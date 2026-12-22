@@ -546,14 +546,38 @@ def ferro(r):
     finish("ferro", h, col, relief=0.8, cav=0.7)
 
 
-ALL = [grama, terra, folhico, cascalho, calcada, lajota, arada, rocha, pedra, cantaria, alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro]
+def couro(r):
+    # couro batido: grão miúdo, vincos compridos e gasto claro nas partes altas
+    _, e, rn, _ = voronoi(r, 26, 26, 0.95, 6)
+    grain = ss(0, 5, blur(e, 0.8))
+    crease = np.abs(noise(r, 60, 16) - 0.5) * 2
+    v = 1 - ss(0.0, 0.10, crease)
+    big = noise(r, 46)
+    h = 0.5 + grain * 0.13 - v * 0.22 + big * 0.3
+    worn = ss(0.55, 0.75, big)
+    col = tint(0.88 + 0.10 * grain + 0.16 * worn - 0.16 * v, (noise(r, 40) - 0.4) * 1.4)
+    finish("couro", h, col, relief=0.9, cav=0.7, soft=3)
+
+
+def pelo(r):
+    # mechas ao longo de y, em tufos que se sobrepõem
+    n = 3000
+    h = np.zeros((N, N))
+    col = np.ones((N, N, 3)) * 0.62
+    c1 = (0.80 + 0.40 * r.random(n))[:, None] * np.repeat(np.ones((n, 1)), 3, 1) * (1 + (r.random(n)[:, None] - 0.5) * np.array([[0.10, 0.0, -0.12]]))
+    z = r.random(n) * 0.6
+    splat(h, col, strokes(r, r.random(n) * N, r.random(n) * N, np.pi / 2 + (r.random(n) - 0.5) * 0.5, 54 + r.random(n) * 46, 8 + r.random(n) * 7, (r.random(n) - 0.5) * 0.7, z, z + 0.35, c1 * 0.72, c1, taper=1.0, ns=104, nw=13))
+    finish("pelo", h, col, relief=0.75, cav=0.7, soft=3)
+
+
+ALL = [couro, pelo, grama, terra, folhico, cascalho, calcada, lajota, arada, rocha, pedra, cantaria, alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro]
 
 
 def prova(path, names):
     """folha de prova: cada textura iluminada de lado, tingida com uma cor típica"""
     tone = dict(grama=(0.33, 0.52, 0.2), terra=(0.62, 0.46, 0.3), folhico=(0.42, 0.36, 0.2), cascalho=(0.75, 0.66, 0.48), calcada=(0.62, 0.59, 0.56), lajota=(0.66, 0.63, 0.58),
                 arada=(0.46, 0.33, 0.22), rocha=(0.55, 0.51, 0.48), pedra=(0.6, 0.57, 0.54), cantaria=(0.62, 0.6, 0.6), alvenaria=(0.6, 0.56, 0.5), tijolo=(0.66, 0.36, 0.26), reboco=(0.88, 0.8, 0.64),
-                madeira=(0.5, 0.35, 0.22), telha=(0.72, 0.34, 0.22), lasca=(0.42, 0.42, 0.5), palha=(0.78, 0.62, 0.34), casca=(0.42, 0.32, 0.23), pano=(0.75, 0.25, 0.25), ferro=(0.4, 0.41, 0.46))
+                madeira=(0.5, 0.35, 0.22), telha=(0.72, 0.34, 0.22), lasca=(0.42, 0.42, 0.5), palha=(0.78, 0.62, 0.34), casca=(0.42, 0.32, 0.23), pano=(0.75, 0.25, 0.25), ferro=(0.4, 0.41, 0.46), couro=(0.5, 0.31, 0.19), pelo=(0.5, 0.48, 0.45))
     cols = 5
     rows = -(-len(names) // cols)
     S = 300

@@ -5,12 +5,19 @@ import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
 import { characterGeometry, faceLook, type Appearance, type Equipment } from "./gear";
 import { CapeWind } from "./jiggle";
+import { LEAN, facing4, turnTo } from "./stance";
 import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
 
 // Personagem no mundo de quadrados: só a aparência. A regra diz onde ele está, pra onde olha e
 // quando bate; aqui a passada, os golpes, a arma guardada fora de combate e a capa.
 
-export const HERO_SCALE = 1.22; // um pouco maior que o real: de cima, lê melhor
+export const HERO_SCALE = 1.0;
+// proporção de peça de tabuleiro: cabeça, mão e pé um tiquinho maiores, pra ler de longe
+export function stocky(B: Record<string, THREE.Bone>) {
+  B.head.scale.setScalar(1.16);
+  for (const b of ["handL", "handR"]) B[b].scale.setScalar(1.18);
+  for (const b of ["footL", "footR"]) B[b]?.scale.setScalar(1.12);
+}
 const SWINGS: Record<"greatsword" | "sword", string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"] };
 
 export class Hero {
@@ -35,9 +42,11 @@ export class Hero {
   private flashC = new THREE.Color();
   private last = new THREE.Vector3();
   private dead = false;
+  private lean = LEAN;
 
   constructor(scene: THREE.Scene) {
     this.rig.group.scale.setScalar(HERO_SCALE);
+    stocky(this.rig.bones);
     this.rig.stow(true);
     scene.add(this.rig.group);
     this.anim.play(GAIT.rest, 0);
@@ -107,8 +116,7 @@ export class Hero {
   update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean) {
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
     this.last.copy(pos);
-    const d = Math.atan2(Math.sin(facing - this.facing), Math.cos(facing - this.facing));
-    const turn = d * Math.min(1, dt * 16);
+    const turn = turnTo(this.facing, facing4(facing), dt * 26);
     this.facing += turn;
     let spin = 0;
     if (!this.dead) {
@@ -148,12 +156,14 @@ export class Hero {
     this.art.preUpdate(dt);
     const g = this.rig.group;
     g.position.copy(pos);
-    g.rotation.y = this.facing + spin;
+    g.rotation.set(0, this.facing + spin, 0); // em pé pra conta de osso, capa e mão…
     g.updateMatrixWorld(true);
     this.art.postUpdate(dt);
     this.aim(dt);
     this.grip(dt, twoHand);
     this.cape.update(dt, this.facing + spin, moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
+    this.lean += ((this.dead ? 0 : LEAN) - this.lean) * Math.min(1, dt * 8);
+    g.rotation.x = -this.lean; // …e inclinado só na hora de desenhar
     this.rig.face?.update(dt, combat ? "angry" : "neutral");
     this.flashT = Math.max(0, this.flashT - dt);
     const m = this.rig.material as THREE.MeshToonMaterial;

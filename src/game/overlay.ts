@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { terrainH } from "../sim/terrain";
+import { headAt } from "./stance";
 
 interface Num {
   el: HTMLDivElement;
@@ -122,7 +123,8 @@ export class Overlay {
       this.me = { el, say: el.querySelector("p")!, name: el.querySelector("span")!, hp: el.querySelector(".h")!, mp: el.querySelector(".m")!, pos: new THREE.Vector3() };
     }
     const m = this.me;
-    m.pos.set(p.x, top, p.z);
+    const [hy, hz] = headAt(p.z, top);
+    m.pos.set(p.x, hy, hz);
     if (m.name.textContent !== name) m.name.textContent = name;
     if (m.say.textContent !== say) m.say.textContent = say;
     m.hp.style.width = `${hp * 100}%`;

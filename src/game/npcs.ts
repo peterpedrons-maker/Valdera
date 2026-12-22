@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { SURF, TRI } from "./surface";
+import { LEAN, facing4, headAt, turnTo } from "./stance";
 import { Animator, compileClip, type Clip, type ClipDef, type PoseDef } from "./anim";
 import { Articulation, HERO_SPRINGS } from "./articulation";
 import { CLIPS } from "./clips";
@@ -121,7 +122,7 @@ export class Npcs {
   private queue: NpcDef[];
   private buildT = 0;
 
-  constructor(private scene: THREE.Scene, private overlay: Overlay, private mark: (id: string) => string) {
+  constructor(private scene: THREE.Object3D, private overlay: Overlay, private mark: (id: string) => string) {
     this.queue = [...NPCS];
     // a turma do portão já nasce pronta (é a primeira coisa que se vê)
     this.buildNear(0, 148, 26);
@@ -140,7 +141,7 @@ export class Npcs {
     a.update(0.01);
     art.preUpdate(0.001);
     rig.group.position.set(LANDMARKS.statue[0], 2.36, LANDMARKS.statue[1]);
-    rig.group.rotation.y = 0.35;
+    rig.group.rotation.set(-LEAN * 0.8, 0.3, 0);
     rig.group.scale.setScalar(2.1);
     this.scene.add(rig.group);
   }
@@ -159,7 +160,7 @@ export class Npcs {
     anim.time = Math.random() * d.clip.dur;
     rig.group.scale.setScalar((d.scale ?? 1) * HERO_SCALE);
     this.scene.add(rig.group);
-    this.list.push({ d, rig, anim, art: new Articulation(rig.bones, { springs: HERO_SPRINGS, fingers: true }), x: d.x, z: d.z, face: d.face, i: 0, wait: 0, sayT: 2 + Math.random() * 4, sayI: 0 });
+    this.list.push({ d, rig, anim, art: new Articulation(rig.bones, { springs: HERO_SPRINGS, fingers: true }), x: d.x, z: d.z, face: d.face, view: facing4(d.face), i: 0, wait: 0, sayT: 2 + Math.random() * 4, sayI: 0 });
   }
 
   // onde cada um está (pra clicar, ocupar o quadrado e aparecer no mapa)
@@ -198,10 +199,11 @@ export class Npcs {
       const vis = dist < 65;
       n.rig.group.visible = dist < 17; // fora da tela não se desenha
       const show = dist < 15;
-      const top = 1.85 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0);
-      this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, n.z), n.d.name, "#8fe0ff", show, "npc-tag");
+      const top0 = 1.9 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0);
+      const [top, tz] = headAt(n.z, top0);
+      this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, tz), n.d.name, "#8fe0ff", show, "npc-tag");
       const mk = this.mark(n.d.id);
-      this.overlay.tag("mark-" + n.d.id, new THREE.Vector3(n.x, top + 0.42, n.z), mk || " ", "#ffd84a", show && !!mk, "quest-mark");
+      this.overlay.tag("mark-" + n.d.id, new THREE.Vector3(n.x, top + 0.42, tz), mk || " ", "#ffd84a", show && !!mk, "quest-mark");
       this.overlay.setText("mark-" + n.d.id, mk);
       if (!vis) continue;
       // passeio: anda de ponto em ponto; para e olha se o jogador chegar bem perto
@@ -233,9 +235,11 @@ export class Npcs {
       n.anim.update(dt);
       n.art.preUpdate(dt);
       n.rig.group.position.set(n.x, n.d.y ?? 0, n.z);
-      n.rig.group.rotation.y = n.face;
+      n.view += turnTo(n.view, facing4(n.face), dt * 14);
+      n.rig.group.rotation.set(0, n.view, 0);
       n.rig.group.updateMatrixWorld(true);
       n.art.postUpdate(dt);
+      n.rig.group.rotation.x = -LEAN * (n.d.clip === CLIPS.sit ? 0.7 : 1);
       n.rig.face?.update(dt, "neutral");
       // fala solta em balão quando alguém passa perto
       if (n.d.say) {
@@ -247,7 +251,7 @@ export class Npcs {
           this.overlay.removeTag("say-" + n.d.id);
         }
         if (n.sayT < 0 && n.sayT > -0.1 && dist >= 9) n.sayT = 1;
-        if (on || n.sayT < 0) this.overlay.tag("say-" + n.d.id, new THREE.Vector3(n.x, top + (mk ? 0.95 : 0.36), n.z), n.d.say[n.sayI], "#ffe04a", on, "say-tag");
+        if (on || n.sayT < 0) this.overlay.tag("say-" + n.d.id, new THREE.Vector3(n.x, top + (mk ? 0.95 : 0.36), tz), n.d.say[n.sayI], "#ffe04a", on, "say-tag");
       }
     }
   }

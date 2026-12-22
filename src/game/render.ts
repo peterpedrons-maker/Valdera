@@ -27,6 +27,7 @@ uniform float uBloom;
 uniform float uImpact;
 uniform float uGrade;
 uniform float uNight;
+uniform float uDeep; // caverna: fora da luz é quase preto
 uniform vec3 uLights[24];
 uniform float uAspect;
 uniform float uLine;
@@ -105,6 +106,7 @@ void main() {
     }
     L = min(1.0, L * 1.35);
     vec3 dark = gc * vec3(0.3, 0.4, 0.66) + vec3(0.0, 0.004, 0.018);
+    dark = mix(dark, gc * vec3(0.045, 0.05, 0.075), uDeep);
     gc = mix(gc, mix(dark, gc * vec3(1.06, 0.97, 0.82), L), uNight);
   }
   col.rgb = pow(gc, vec3(2.2));
@@ -291,6 +293,7 @@ export class PixelRenderer {
         uImpact: { value: 0 },
         uGrade: { value: 0 },
         uNight: { value: 0 },
+        uDeep: { value: 0 },
         uLights: { value: Array.from({ length: 24 }, () => new THREE.Vector3()) },
         uAspect: { value: 1 },
         uLine: { value: 1 },
@@ -320,8 +323,9 @@ export class PixelRenderer {
     this.quadMat.uniforms.uLine.value = on ? 0 : 1;
   }
   // noite (0..1) e luzes na tela: x, y em 0..1 e raio em fração da altura
-  setNight(k: number, lights: [number, number, number][], aspect: number) {
+  setNight(k: number, lights: [number, number, number][], aspect: number, deep = 0) {
     const u = this.quadMat.uniforms;
+    u.uDeep.value = deep;
     u.uNight.value = k;
     u.uAspect.value = aspect;
     (u.uLights.value as THREE.Vector3[]).forEach((v, i) => (lights[i] ? v.set(...lights[i]) : v.set(0, 0, 0)));

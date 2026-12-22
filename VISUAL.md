@@ -9,9 +9,9 @@ usa as mesmas peças; se faltar uma, ela entra aqui primeiro.
 - O que bloqueia ocupa quadrados inteiros: o que se vê é o que se desvia.
 
 ## 2. Superfícies (texturas próprias)
-Pintadas por `tools/texturas.py` (código nosso, sem foto e sem nada baixado), 20 no total:
+Pintadas por `tools/texturas.py` (código nosso, sem foto e sem nada baixado), 22 no total:
 grama, terra, folhiço, cascalho, calçada, lajota, terra arada, rocha, pedra lavrada, cantaria,
-alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro.
+alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, couro, pelo.
 - Cada uma traz **cor + altura + inclinação** (relevo iluminado pelo sol).
 - A textura dá o desenho; **a cor vem da tinta** do modelo. Mudar de cor não pede textura nova.
 - **Escala única** (`SURF_M` em `src/game/surface.ts`): tijolo tem o mesmo tamanho em todo lugar.
@@ -34,14 +34,33 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro.
 - Calçada = cidade; terra = estrada e terreiro; folhiço = mata; cascalho = margem; arada = lavoura.
 - Barrancos (`PLATEAUS` em `src/sim/data/vale.ts`): degrau de rocha que bloqueia, com uma rampa.
 
-## 5. Plantas e pedras
+## 5. Gente e bichos (`src/game/stance.ts`)
+- **Perspectiva fixa**, como nos clássicos: o corpo é inclinado pra câmera (`LEAN`) e aparece quase
+  de frente, com rosto, roupa e arma à vista. Na profundidade ele continua em pé (`materials.ts`).
+- **4 direções** (`facing4`), sempre um pouco de três quartos; na diagonal vence o lado.
+- Roupa, couro, metal e pelo usam as mesmas texturas pintadas do cenário; contorno escuro de pincel.
+- Nome, vida e balão vão no alto da cabeça **inclinada** (`headAt`).
+- Quadrúpede em `monster.ts`; o resto (asa, oito pernas, esqueleto) em `creature.ts`.
+- Pra conferir um modelo sem carregar o vale: `npm run dev` → `/tools/estudio.html`.
+
+## 6. Cavernas (`src/game/cave.ts`)
+- Fora da luz é quase preto; a luz vem do personagem, tocha, vela, cristal, cogumelo e escada.
+- Três estilos: `terra` (raiz e lama), `rocha` (paredão natural) e `cripta` (cantaria e laje).
+- Tocha sempre na parede do norte, a face que a câmera vê. Objeto encostado, nunca fechando corredor.
+- Golpe de chefe avisa com **quadrados vermelhos** no chão. Vermelho no chão nunca é enfeite.
+
+## 7. Plantas e pedras
 - Copa = cachos redondos de folha miúda, claros no lado do sol. Folha do mesmo tamanho em toda árvore.
 - Pedra puxa pro **cinza quente**; nunca azulada.
 
-## 6. Luz
+## 8. Luz
 - Sol do leste-sul, sombra fria, sombra de contato (SSAO) em fresta e pé de parede.
 - Noite azul com círculos de luz quente: janela, lampião, tocha, forja, fogueira.
 
-## 7. Cor
+## 9. Cor
 - O gramado é fundo: verde médio, pouco contraste. Cor viva só em toldo, bandeira, flor e telhado.
 - Nada de branco puro nem preto puro no cenário.
+
+## 10. Tela de início (`src/Start.tsx`)
+- Toda arte é fotografada do próprio jogo (`src/assets/menu/`): a vila ao entardecer, o letreiro de
+  ouro e os heróis. Mudou o visual, fotografa de novo no estúdio.

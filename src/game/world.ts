@@ -11,6 +11,9 @@ import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
 import { buildVillage } from "./village";
 import { buildCliffs } from "./cliffs";
+import { flameMesh } from "./flame";
+import { ENTRANCE_LAMPS, entranceGeo } from "./cave";
+import { CAVE_ENTRANCES } from "../sim/data/caves";
 import { SURF } from "./surface";
 import { C, doorAt, drum, pc, spire, windowAt } from "./kit";
 import {
@@ -38,7 +41,7 @@ const LM = LANDMARKS;
 const QUIET: [number, number, number][] = [
   [STONES.x, STONES.z, 14], [STONES.x + 17, STONES.z - 9, 6], [CAMP.x, CAMP.z, 12], [FARM.x, FARM.z, 19], [MILL.x, MILL.z, 8],
   [LM.pen[0], LM.pen[1], 13], [LM.oak[0], LM.oak[1], 15], [LM.hut[0], LM.hut[1], 9], [LM.fall[0], LM.fall[1], 13], [LM.tower[0], LM.tower[1], 9],
-  [LM.bearCave[0], LM.bearCave[1], 10], [LM.wolfDen[0], LM.wolfDen[1], 8], [LM.statue[0], LM.statue[1], 9], [0, 146, 21], ...TOWN.map(([x, z]) => [x, z, 8.5] as [number, number, number]),
+  [LM.bearCave[0], LM.bearCave[1], 10], [LM.wolfDen[0], LM.wolfDen[1], 8], [LM.statue[0], LM.statue[1], 9], [0, 146, 21], ...CAVE_ENTRANCES.map((e) => [e.x, e.z, 4] as [number, number, number]), ...TOWN.map(([x, z]) => [x, z, 8.5] as [number, number, number]),
 ];
 // ------------------------------------------------------------------ helpers
 // Instâncias divididas em blocos: cada bloco tem a própria esfera envolvente, então o que está
@@ -210,7 +213,7 @@ export interface WorldBuild {
   update(dt: number, focus: THREE.Vector3, cam: THREE.Vector3, player: THREE.Vector3): void;
 }
 
-export function buildWorld(scene: THREE.Scene): WorldBuild {
+export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const rnd = rng(11);
   const g = new THREE.Group();
   scene.add(g);
@@ -263,6 +266,17 @@ export function buildWorld(scene: THREE.Scene): WorldBuild {
   }
 
   buildCliffs({ g, mat, block, bare, shade });
+
+  // ---- bocas das cavernas: a pedra de trás bloqueia, o buraco é a escada (sim/data/caves.ts)
+  CAVE_ENTRANCES.forEach((e, i) => {
+    const m = new THREE.Mesh(merge(entranceGeo(i + 3)), mat);
+    m.position.set(e.x, -0.05, e.z);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+    for (const [dx, dz] of [[-1, -1], [0, -1], [1, -1], [0, -2], [-1, -2], [1, -2]]) block(e.x + dx, e.z + dz, 0.45);
+    shade(e.x, e.z - 0.8, 2.4, 0.7);
+    for (let k = -1; k <= 1; k++) bare(e.x + k, e.z, 1.5);
+  });
 
   // ---- placas nas encruzilhadas
   const signGeo = merge([
@@ -371,7 +385,7 @@ export function buildWorld(scene: THREE.Scene): WorldBuild {
   leafMat.alphaTest = 0.45;
   leafMat.alphaToCoverage = true;
   const glow: { mesh: THREE.Mesh; base: number }[] = [];
-  const mist: [number, number, number][] = [], lamps: [number, number, number][] = [], smokes: [number, number, number][] = [];
+  const mist: [number, number, number][] = [], lamps: [number, number, number][] = [...ENTRANCE_LAMPS], smokes: [number, number, number][] = [];
   const solids: Obstacle[] = [];
   buildVillage({
     g, mat, leaf: leafMat, shade, bare, glow, mist, lamps, smokes,
@@ -380,12 +394,13 @@ export function buildWorld(scene: THREE.Scene): WorldBuild {
       if (r >= 0.95) solids.push({ x, z, r });
     },
     flame(p, size, power) {
-      const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.16 * size, 0), new THREE.MeshBasicMaterial({ color: "#ffb84a" }));
+      const flame = flameMesh();
       flame.position.set(...p);
       g.add(flame);
       const light = new THREE.PointLight("#ff9a40", power, 10, 1.6);
       light.position.set(p[0], p[1] + 0.8, p[2]);
       g.add(light);
+      flame.userData.s = size;
       torches.push({ power, light, flame, pos: flame.position.clone(), seed: p[0] });
     },
   });
@@ -481,7 +496,7 @@ export function buildWorld(scene: THREE.Scene): WorldBuild {
 
   // ---- árvores: a mata fica nas bordas e nos bosques, com espécies e cores de cada bioma
   const clear = (x: number, z: number, pad: number) => {
-    if (onRoad(x, z, pad) || inWheat(x, z) || plaza(x, z) > 0 || yard(x, z) > 0.1) return false;
+    if (onRoad(x, z, pad) || inWheat(x, z) || plaza(x, z) > 0 || yard(x, z) > 0.1 || CAVE_ENTRANCES.some((e) => Math.hypot(x - e.x, z - e.z) < 2.8)) return false;
     const w = water(x, z);
     if (w.depth > 0 || w.bank > 0.2) return false;
     if (Math.hypot(x - START.x, z - START.z) < 8) return false;
@@ -630,7 +645,8 @@ export function buildWorld(scene: THREE.Scene): WorldBuild {
   // ---- chão: um mapa pintado do vale inteiro (visto de longe, e que dá a cor da grama) + blocos
   // detalhados em volta do jogador + a grama
   for (const [x, z, r] of [[FARM.x - 3, FARM.z, 8], [FARM.x + 3, FARM.z, 8], [MILL.x, MILL.z, 5.5]] as const) shade(x, z, r, 0.8), bare(x, z, r * 0.62);
-  const fns: GroundFns = { nearestRoad, water, inWheat, forest, plaza, paved, yard, biome, ao };
+  const trod = (x: number, z: number) => CAVE_ENTRANCES.reduce((k, e) => Math.max(k, 1 - Math.hypot((x - e.x) / 2.6, (z - e.z - 0.8) / 2.2)), yard(x, z));
+  const fns: GroundFns = { nearestRoad, water, inWheat, forest, plaza, paved, yard: trod, biome, ao };
   const BN = MAP_R * 4;
   const baseImg = new Uint8ClampedArray(BN * BN * 4);
   paintGround(baseImg, BN, -MAP_R, -MAP_R, MAP_R * 2, 0, BN, fns);

@@ -253,6 +253,7 @@ export class Face {
   constructor(headBone: THREE.Bone) {
     // polygonOffset: a pintura sempre ganha da pele logo atrás dela
     this.mat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, emissive: "#ffffff", emissiveIntensity: 0.22, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    this.mat.defines = { CHAR: "" }; // mesma profundidade do corpo inclinado (materials.ts)
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat);
     this.mesh.layers.set(LAYER_FX);
     this.mesh.renderOrder = 1;

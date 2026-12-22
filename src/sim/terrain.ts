@@ -23,6 +23,7 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
   return { f: (1 - l) * Math.min(p.rx, p.rz) + wob, w: 0.28 + (p.h * 1.25 - 0.28) * ss(0.8, 0.93, c) };
 }
 export function terrainH(x: number, z: number): number {
+  if (x > 300) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
   for (const p of PLATEAUS) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
@@ -87,6 +88,7 @@ float terrainBase(vec2 p) {
 const vec4 PLA[${PLATEAUS.length}] = vec4[${PLATEAUS.length}](${PLATEAUS.map((p) => `vec4(${[p.x, p.z, p.rx, p.rz].map(fl).join(", ")})`).join(", ")});
 const vec3 PLB[${PLATEAUS.length}] = vec3[${PLATEAUS.length}](${PLATEAUS.map((p) => `vec3(${[p.h, p.dx, p.dz].map(fl).join(", ")})`).join(", ")});
 float terrainH(vec2 p) {
+  if (p.x > 300.0) return 0.0;
   float h = terrainBase(p);
   for (int i = 0; i < ${PLATEAUS.length}; i++) {
     vec4 a = PLA[i];

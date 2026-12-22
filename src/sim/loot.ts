@@ -32,12 +32,13 @@ export function modValue(stat: StatKey, grade: Grade, itemLevel: number, rng: Rn
   return PCT_STATS.has(stat) ? Math.max(0.5, Math.round(v * 10) / 10) : Math.max(1, Math.round(v));
 }
 
-export function rollGrade(rng: Rng): Grade {
+export function rollGrade(rng: Rng, boss = false): Grade {
+  if (boss) return rng.weighted({ encantado: 45, raro: 35, heroico: 16, lendario: 4 }) as Grade;
   return rng.weighted({ comum: 60, encantado: 25, raro: 10, heroico: 4, lendario: 1 });
 }
 
-export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string): ItemInstance {
-  const grade = rollGrade(rng);
+export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false): ItemInstance {
+  const grade = rollGrade(rng, boss);
   const n = rng.weighted({ 0: 40, 1: 45, 2: 15 });
   const pool = [...MOD_POOL[slot]];
   const mods: Mod[] = [];
@@ -53,13 +54,14 @@ export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng
 export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string): Drop[] {
   const out: Drop[] = [];
   const d = m.drops;
-  if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round((3 + mLevel * 2.2) * rng.range(0.6, 1.5)) });
+  if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round((3 + mLevel * 2.2) * rng.range(0.6, 1.5) * (m.boss ? 9 : 1)) });
   const penalty = mLevel - pLevel <= DROP_PENALTY_DIFF;
   if (penalty) return out;
-  if (rng.chance(d.potHp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-vida-m" : "pocao-vida-p", qty: rng.int(1, 2) } });
+  if (rng.chance(d.potHp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-vida-m" : "pocao-vida-p", qty: m.boss ? rng.int(4, 8) : rng.int(1, 2) } });
   if (rng.chance(d.potMp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-mana-m" : "pocao-mana-p", qty: 1 } });
-  if (rng.chance(d.refine)) out.push({ kind: "item", item: { uid: uid(), tpl: "pedra-refino-baixo", qty: 1 } });
-  if (rng.chance(d.equip)) {
+  if (rng.chance(d.refine)) out.push({ kind: "item", item: { uid: uid(), tpl: "pedra-refino-baixo", qty: m.boss ? rng.int(2, 4) : 1 } });
+  for (let k = 0; k < (m.boss ? 2 : 1); k++) {
+    if (!rng.chance(d.equip)) continue;
     const hi = rng.chance(0.05) ? mLevel + 5 : mLevel + 3;
     let cands = EQUIP_TPLS.filter((t) => t.level >= mLevel - 5 && t.level <= hi);
     // 70% das vezes, algo que a própria classe usa (os outros servem pra vender/trocar)
@@ -67,7 +69,7 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
     if (mine.length && rng.chance(0.7)) cands = mine;
     if (!cands.length) cands = EQUIP_TPLS.filter((t) => t.level <= hi).slice(-6);
     const t = rng.pick(cands);
-    out.push({ kind: "item", item: makeEquip(t.id, t.slot!, t.level, rng, uid()) });
+    out.push({ kind: "item", item: makeEquip(t.id, t.slot!, t.level, rng, uid(), !!m.boss) });
   }
   return out;
 }

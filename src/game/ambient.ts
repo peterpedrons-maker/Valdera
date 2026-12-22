@@ -40,7 +40,7 @@ class Soft {
   private p = Array.from({ length: this.n }, () => ({ t: 1, life: 1, v: new THREE.Vector3(), c: new THREE.Color(), s: 1, a: 1 }));
   private i = 0;
   private geo = new THREE.BufferGeometry();
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Object3D) {
     this.geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     this.geo.setAttribute("col", new THREE.BufferAttribute(this.col, 4));
     this.geo.setAttribute("size", new THREE.BufferAttribute(this.size, 1));
@@ -104,7 +104,7 @@ export class Ambient {
   private smokeT = 0;
   private pollen: THREE.Points;
 
-  constructor(scene: THREE.Scene, private mist: [number, number, number][], private smokes: [number, number, number][]) {
+  constructor(scene: THREE.Object3D, private mist: [number, number, number][], private smokes: [number, number, number][]) {
     this.soft = new Soft(scene);
     // borboleta: duas asas (triângulos) abrindo e fechando pela escala x
     const wing = new THREE.BufferGeometry();

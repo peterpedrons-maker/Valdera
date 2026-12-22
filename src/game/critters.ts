@@ -180,7 +180,7 @@ export class Critters {
   private cache = new Map<string, Model>();
   private mat = animeMaterial({ vertexColors: true, char: true });
 
-  constructor(private scene: THREE.Scene, private free: (x: number, z: number, r: number) => boolean) {
+  constructor(private scene: THREE.Object3D, private free: (x: number, z: number, r: number) => boolean) {
     const r = rng(2024);
     const [px, pz, pw, pd] = LANDMARKS.pen;
     const herd = (kind: string, n: number, x: number, z: number, rad: number, s = 1) => {

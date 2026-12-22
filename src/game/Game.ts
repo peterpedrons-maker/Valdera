@@ -5,12 +5,15 @@ import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS } from "../sim/data/monsters";
 import { PEOPLE, QUESTS } from "../sim/data/people";
 import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt } from "../sim/data/vale";
+import { FLOORS, PORTALS, caveBlocked, floorAt, inCave } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import { terrainH } from "../sim/terrain";
 import { TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
 import type { EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { sfx, unlockAudio } from "./audio";
+import { caveScene, forgetCaves, type CaveScene } from "./cave";
+import { CreatureView, isCreature } from "./creature";
 import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
 import { HERO_SCALE, Hero } from "./hero";
@@ -20,12 +23,14 @@ import { MonsterView } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
 import { PixelRenderer } from "./render";
+import { headAt } from "./stance";
 import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 
 const PITCH = THREE.MathUtils.degToRad(57);
 const FOV = 9; // teleobjetiva de longe: quase sem perspectiva, como um mapa de quadrados
 const SUN_OFFSET = new THREE.Vector3(15, 17, 9);
+const CAVE_SUN = new THREE.Vector3(7, 20, 9); // na caverna é só um claro fraco de cima, pra dar volume
 const TEMPLE: [number, number] = [1, 146];
 const DAY = 14 * 60; // segundos de um dia inteiro
 
@@ -68,6 +73,7 @@ export interface Hud {
   banner: { text: string; sub: string; k: number } | null;
   warn: string;
   version: number;
+  fade: number;
 }
 export interface Talk {
   id: string;
@@ -88,6 +94,10 @@ export class Game {
   private canvas: HTMLCanvasElement;
   private overlay: Overlay;
   private scene = new THREE.Scene();
+  private outdoor = new THREE.Group(); // tudo do vale: some de uma vez quando se entra numa caverna
+  private cave: CaveScene | null = null;
+  private fade = 0; // tela preta que abre depois de trocar de andar
+  private marks: { m: THREE.Mesh; t: number; dur: number }[] = [];
   private camera = new THREE.PerspectiveCamera(FOV, 1, 20, 200);
   private sun: THREE.DirectionalLight;
   private hemi: THREE.HemisphereLight;
@@ -98,7 +108,7 @@ export class Game {
   private npcs: Npcs;
   private hero: Hero;
   private pos = new THREE.Vector3();
-  private views = new Map<number, MonsterView>();
+  private views = new Map<number, MonsterView | CreatureView>();
   private camAt = new THREE.Vector3();
   private rows = 11.4; // altura da vista em metros (roda do mouse muda)
   private rowsT = 11.4;
@@ -113,6 +123,7 @@ export class Game {
   private warnT = 0;
   private banner = { text: "", sub: "", t: 99 };
   private area = "";
+  private areaKey = "";
   private dead: { by: string; loss: number } | null = null;
   private corpse: Corpse | null = null;
   private talk: Talk | null = null;
@@ -156,25 +167,29 @@ export class Game {
     this.sun.shadow.bias = -0.0008;
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.hemi, this.sun, this.sun.target);
-    this.land = buildWorld(this.scene);
+    this.scene.add(this.outdoor);
+    this.land = buildWorld(this.outdoor);
     this.minimap = this.land.minimap;
     this.vfx = new VFX(this.scene);
-    this.ambient = new Ambient(this.scene, this.land.mist, this.land.smokes);
-    this.critters = new Critters(this.scene, (x, z, r) => this.land.grid.free(x, z, r));
-    this.npcs = new Npcs(this.scene, this.overlay, (id) => this.questMark(id));
+    this.ambient = new Ambient(this.outdoor, this.land.mist, this.land.smokes);
+    this.critters = new Critters(this.outdoor, (x, z, r) => this.land.grid.free(x, z, r));
+    this.npcs = new Npcs(this.outdoor, this.overlay, (id) => this.questMark(id));
     this.hero = new Hero(this.scene);
 
     // mapa de quadrados: livre se um corpo cabe no centro do quadrado
     const S = MAP_HALF * 2 + 1;
     const cache = new Int8Array(S * S);
     const blocked = (x: number, z: number) => {
+      if (inCave(x)) return caveBlocked(x, z);
       const i = x + MAP_HALF, j = z + MAP_HALF;
       if (i < 3 || j < 3 || i >= S - 3 || j >= S - 3 || z > WALL_Z - 2) return true;
       const k = j * S + i;
       if (!cache[k]) cache[k] = this.land.grid.free(x, z, 0.27) ? 1 : 2;
       return cache[k] === 2;
     };
-    this.world = new TileWorld(this.ch, { blocked }, new Rng(Date.now() >>> 0), SPAWN_ZONES, TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
+    const stairs = new Map(PORTALS.map((p) => [`${p.x},${p.z}`, p]));
+    const portal = (x: number, z: number) => stairs.get(`${x},${z}`) ?? null;
+    this.world = new TileWorld(this.ch, { blocked, portal }, new Rng(Date.now() >>> 0), [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
     this.camAt.copy(this.pos);
     this.applyLook();
 
@@ -420,6 +435,7 @@ export class Game {
   respawn() {
     this.dead = null;
     this.world.respawn(...TEMPLE);
+    if (this.cave) this.setFloor(-1), (this.fade = 1);
     this.camAt.copy(this.pos);
     this.hero.revive();
     sfx.respawn();
@@ -482,6 +498,23 @@ export class Game {
         this.say(`${q.title}: ${s.n}/${q.n}`, "#ffd84a");
         if (s.n === q.n) this.show("Objetivo cumprido", `Volte e conte a novidade: ${q.title}`);
       }
+    } else if (e.k === "floor") this.changeFloor(e.floor, e.dir);
+    else if (e.k === "mark") {
+      // chefe preparando o golpe de área: quadrados vermelhos que enchem até a pancada
+      for (const [x, z] of e.tiles) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ff3a1a", transparent: true, opacity: 0.2, depthWrite: false }));
+        m.position.set(x, 0.1, z);
+        m.renderOrder = 3;
+        this.scene.add(m);
+        this.marks.push({ m, t: 0, dur: e.t });
+      }
+      sfx.charge();
+    } else if (e.k === "slam") {
+      const p = new THREE.Vector3(e.x, 0, e.z);
+      this.vfx.crack(p, 1.6);
+      this.vfx.ring(p, 1.9, 0.4, "#ff7a3a", 0.2);
+      this.vfx.dustBurst(p, 26, 3.4);
+      sfx.slam();
     } else if (e.k === "open") this.corpse = W.corpses.find((c) => c.id === e.id) ?? null;
     else if (e.k === "npc") this.open(e.id);
     else if (e.k === "despawn") this.dropView(e.id);
@@ -540,6 +573,29 @@ export class Game {
     }
   }
 
+  // ------------------------------------------------------------------ cavernas
+  private changeFloor(i: number, dir: "up" | "down") {
+    this.setFloor(i);
+    this.fade = 1;
+    sfx.dash();
+    const f = FLOORS[i];
+    this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : "Você voltou para a luz do dia.", "#cfc4a8");
+  }
+  private setFloor(i: number) {
+    if (this.cave) this.scene.remove(this.cave.group);
+    this.cave = i >= 0 ? caveScene(i) : null;
+    if (this.cave) this.scene.add(this.cave.group);
+    this.outdoor.visible = !this.cave;
+    (this.scene.background as THREE.Color).set(this.cave ? "#050406" : "#31402a");
+    for (const q of this.marks) this.scene.remove(q.m);
+    this.marks = [];
+    this.camAt.copy(this.pos);
+  }
+  // minimapa do lugar: desenho e canto dele no mundo (1 pixel = 1 metro)
+  get mini(): { canvas: HTMLCanvasElement; ox: number; oz: number } {
+    return this.cave ? { canvas: this.cave.map, ox: this.cave.floor.ox, oz: this.cave.floor.oz } : { canvas: this.minimap, ox: -MAP_HALF, oz: -MAP_HALF };
+  }
+
   // ------------------------------------------------------------------ laço
   start() {
     this.last = performance.now();
@@ -556,6 +612,7 @@ export class Game {
     this.ro.disconnect();
     this.overlay.dispose();
     this.icons.dispose();
+    forgetCaves();
     this.pr.dispose();
     this.canvas.remove();
   }
@@ -632,10 +689,12 @@ export class Game {
       const n = this.npcs.spots().find((q) => q.id === this.talk!.id);
       if (!n || Math.hypot(n.x - this.pos.x, n.z - this.pos.z) > 5) this.talk = null;
     }
-    const a = areaAt(this.pos.x, this.pos.z);
-    if (a !== this.area) {
+    const fl = FLOORS[floorAt(this.pos.x, this.pos.z)];
+    const a = fl ? fl.name : areaAt(this.pos.x, this.pos.z), key = a + (fl?.sub ?? "");
+    if (key !== this.areaKey) {
+      this.areaKey = key;
       this.area = a;
-      if (this.time > 1) this.show(a);
+      if (this.time > 1) this.show(a, fl?.sub);
     }
     this.banner.t += dt;
     this.warnT -= dt;
@@ -661,14 +720,14 @@ export class Game {
     for (const m of seen) {
       const d = cheb(m.x, m.z, me.x, me.z);
       let v = this.views.get(m.id);
-      if (!v && d < 17) this.views.set(m.id, (v = new MonsterView(m.sim, this.scene)));
+      if (!v && d < 17) this.views.set(m.id, (v = isCreature(m.sim.tpl.id) ? new CreatureView(m.sim, this.scene) : new MonsterView(m.sim, this.scene)));
       if (v && d > 24) this.dropView(m.id), (v = undefined);
       if (!v) continue;
       v.group.visible = d < 18;
       v.update(dt);
       const alive = m.sim.state !== "dead";
       const f = m.sim.hp / m.sim.stats.hpMax;
-      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, v.topY + 0.2, m.pos.z), f, alive && d < 13, m.sim.tpl.name.split(" ")[0], f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
+      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && d < 13, m.sim.tpl.boss ? m.sim.tpl.name : m.sim.tpl.name.split(" ")[0], f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
@@ -692,12 +751,22 @@ export class Game {
       }
     }
 
+    for (const q of [...this.marks]) {
+      q.t += dt;
+      const k = q.t / q.dur;
+      (q.m.material as THREE.MeshBasicMaterial).opacity = 0.16 + 0.4 * k + 0.12 * Math.sin(q.t * 18);
+      if (k < 1) continue;
+      this.scene.remove(q.m);
+      this.marks.splice(this.marks.indexOf(q), 1);
+    }
+    this.fade = Math.max(0, this.fade - dt * 2.2);
     this.vfx.update(dt);
     this.vfx.trail.update(this.time);
     for (const tc of this.land.torches) {
       const f = 0.75 + 0.25 * Math.sin(this.time * 13 + tc.seed) * Math.sin(this.time * 7.3 + tc.seed * 2);
       tc.light.intensity = tc.power * f;
-      tc.flame.scale.set(1, 1.2 + f * 0.7, 1);
+      const s = (tc.flame.userData.s as number | undefined) ?? 1;
+      tc.flame.scale.set(s, s * (0.95 + f * 0.15), s);
     }
     for (const sp of this.land.spinners) sp.obj.rotation.z -= dt * sp.speed;
 
@@ -715,35 +784,47 @@ export class Game {
     this.camera.updateMatrixWorld();
     LOOK.uTime.value = this.time;
     LOOK.uCamD.value = d;
-    this.land.update(dt, this.camAt, this.camAt, p);
-    this.ambient.update(dt, this.time, p);
+    if (this.cave) {
+      for (const fl of this.cave.flames) {
+        const f = 0.75 + 0.25 * Math.sin(this.time * 13 + fl.seed) * Math.sin(this.time * 7.3 + fl.seed * 2), s = fl.mesh.userData.s as number;
+        fl.mesh.scale.set(s, s * (0.95 + f * 0.15), s);
+      }
+    } else {
+      this.land.update(dt, this.camAt, this.camAt, p);
+      this.ambient.update(dt, this.time, p);
+    }
     this.critters.update(dt, p);
     this.npcs.update(dt, p);
     const sx = Math.round(this.camAt.x), sz = Math.round(this.camAt.z);
     this.sun.target.position.set(sx, terrainH(sx, sz), sz);
-    this.sun.position.copy(this.sun.target.position).add(SUN_OFFSET);
+    this.sun.position.copy(this.sun.target.position).add(this.cave ? CAVE_SUN : SUN_OFFSET);
     this.sun.target.updateMatrixWorld();
 
     // dia e noite: a luz do sol esquenta no fim da tarde; à noite só tochas, janelas e a lanterna
     const night = this.night;
     const hr = this.clock * 24, gold = Math.max(0, 1 - Math.abs(hr - 18) / 1.8, 1 - Math.abs(hr - 6.4) / 1.4);
     this.sun.color.set("#fff0d2").lerp(new THREE.Color("#ff9a52"), gold * 0.75);
+    this.sun.intensity = this.cave ? 1.7 : 2.25;
+    this.hemi.intensity = this.cave ? 1.25 : 1.75;
+    if (this.cave) this.sun.color.set("#e6dcd0");
     const lights: [number, number, number][] = [];
-    if (night > 0) {
+    if (night > 0 || this.cave) {
       const add = (x: number, y: number, z: number, r: number) => {
         const [a, b] = this.toScreen(x, y, z);
         if (a > -200 && b > -200 && a < this.cssW + 200 && b < this.cssH + 200 && lights.length < 24) lights.push([a / this.cssW, 1 - b / this.cssH, r / h]);
       };
-      add(p.x, 0.8, p.z, 4.6);
+      add(p.x, 0.8, p.z, this.cave ? 5.6 : 4.6);
+      if (this.cave) for (const l of [...this.cave.lights].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 23)) if (Math.abs(l.x - p.x) < 20 && Math.abs(l.z - p.z) < 16) add(l.x, l.y, l.z, l.r * (1 + (l.seed ? Math.sin(this.time * 9 + l.seed) * 0.025 : 0)));
+      if (!this.cave)
       for (const tc of this.land.torches) if (Math.abs(tc.pos.x - p.x) < 18 && Math.abs(tc.pos.z - p.z) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);
-      for (const [x, y, z] of this.land.lamps) if (Math.abs(x - p.x) < 14 && Math.abs(z - p.z) < 12) add(x, y, z, 3.1);
+      if (!this.cave) for (const [x, y, z] of this.land.lamps) if (Math.abs(x - p.x) < 14 && Math.abs(z - p.z) < 12) add(x, y, z, 3.1);
     }
-    this.pr.setNight(night, lights, this.cssW / this.cssH);
+    this.pr.setNight(this.cave ? 1 : night, lights, this.cssW / this.cssH, this.cave ? 1 : 0);
     this.pr.flash = 0;
     this.pr.impact = 0;
     this.pr.render(this.scene, this.camera);
 
-    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.78, this.bubble?.text ?? "");
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86, this.bubble?.text ?? "");
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
   }
   private get night() {
@@ -779,6 +860,7 @@ export class Game {
       banner: this.banner.t < 3.4 ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t } : null,
       warn: this.warnT > 0 ? this.warnText : "",
       version: this.version,
+      fade: this.fade,
     };
   }
 }

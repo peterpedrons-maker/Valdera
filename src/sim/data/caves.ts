@@ -1,0 +1,235 @@
+// Cavernas com andares (TypeScript puro). Cada andar é um tabuleiro de 48 × 48 quadrados que mora
+// longe do vale, na mesma malha de coordenadas (x ≥ 400): a regra não sabe a diferença, só troca o
+// que é parede. Pisar numa escada leva pro andar ligado a ela. Tudo é sorteado de uma semente
+// fixa: o mapa é sempre o mesmo, pra todo mundo.
+import { Rng } from "../rng";
+import { LANDMARKS, type SpawnZone } from "./vale";
+
+export const FS = 48; // lado do tabuleiro
+export const CAVE_X = 400;
+export const inCave = (x: number) => x > 300;
+
+export type Style = "terra" | "rocha" | "cripta";
+export interface Prop {
+  k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
+  x: number;
+  z: number;
+  s: number; // sorteio 0..1 (tamanho, giro)
+}
+export interface Floor {
+  id: string;
+  name: string; // aparece ao entrar
+  sub: string;
+  depth: number; // −1, −2…
+  levels: [number, number];
+  style: Style;
+  ox: number; // canto do tabuleiro no mundo
+  oz: number;
+  open: Uint8Array; // 1 = chão
+  up: [number, number]; // escada que sobe (mundo)
+  down: [number, number] | null;
+  props: Prop[];
+  zones: SpawnZone[];
+}
+export interface Portal {
+  x: number;
+  z: number;
+  to: [number, number]; // quadrado ao lado da escada do outro lado
+  dir: "up" | "down";
+  floor: number; // andar de destino (−1 = vale)
+}
+
+interface Plan {
+  id: string;
+  name: string;
+  entrance: [number, number];
+  floors: { sub: string; style: Style; levels: [number, number]; rooms: number; mobs: [string, number, [number, number]][]; boss?: string }[];
+}
+const L = LANDMARKS;
+const PLANS: Plan[] = [
+  {
+    id: "carvalho", name: "Gruta do Carvalho", entrance: [L.oak[0] + 9, L.oak[1] + 9],
+    floors: [
+      { sub: "Raízes · 1º andar", style: "terra", levels: [2, 4], rooms: 8, mobs: [["ratazana", 5, [2, 3]], ["morcego", 3, [1, 2]]] },
+      { sub: "O ninho · 2º andar", style: "terra", levels: [4, 7], rooms: 8, mobs: [["aranha", 5, [1, 2]], ["morcego", 3, [2, 3]]], boss: "aranha-mae" },
+    ],
+  },
+  {
+    id: "alcateia", name: "Toca da Alcateia", entrance: [L.wolfDen[0] - 3, L.wolfDen[1] + 3],
+    floors: [
+      { sub: "A garganta · 1º andar", style: "rocha", levels: [9, 11], rooms: 9, mobs: [["lobo", 5, [2, 3]], ["morcego", 3, [2, 3]]] },
+      { sub: "O covil · 2º andar", style: "rocha", levels: [11, 13], rooms: 9, mobs: [["lobo", 5, [2, 4]], ["aranha", 3, [2, 2]]], boss: "lobo-alfa" },
+    ],
+  },
+  {
+    id: "urso-rei", name: "Gruta do Urso-Rei", entrance: [L.bearCave[0], L.bearCave[1] + 5],
+    floors: [
+      { sub: "A toca · 1º andar", style: "rocha", levels: [12, 14], rooms: 9, mobs: [["urso", 4, [1, 1]], ["aranha", 4, [2, 2]]] },
+      { sub: "Porta esquecida · 2º andar", style: "cripta", levels: [14, 16], rooms: 9, mobs: [["esqueleto", 7, [1, 3]], ["morcego", 2, [2, 3]]] },
+      { sub: "Cripta do rei · 3º andar", style: "cripta", levels: [16, 18], rooms: 9, mobs: [["esqueleto", 8, [2, 3]]], boss: "rei-sepulto" },
+    ],
+  },
+];
+export const CAVE_ENTRANCES = PLANS.map((p) => ({ id: p.id, name: p.name, x: Math.round(p.entrance[0]), z: Math.round(p.entrance[1]) }));
+
+export const FLOORS: Floor[] = [];
+export const PORTALS: Portal[] = [];
+const at = (x: number, z: number) => z * FS + x;
+
+interface Room {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+}
+function carve(seed: number, style: Style, want: number) {
+  const r = new Rng(seed), open = new Uint8Array(FS * FS), rooms: Room[] = [];
+  for (let k = 0; k < 400 && rooms.length < want; k++) {
+    const q = style === "cripta" ? { rx: r.int(3, 5), rz: r.int(3, 4) } : { rx: r.range(2.8, 5), rz: r.range(2.6, 4.2) };
+    const x = r.int(8, FS - 9), z = r.int(8, FS - 9);
+    if (rooms.some((o) => Math.abs(o.x - x) < o.rx + q.rx + 3 && Math.abs(o.z - z) < o.rz + q.rz + 3)) continue;
+    rooms.push({ x, z, ...q });
+  }
+  const dig = (x: number, z: number) => {
+    if (x > 2 && z > 3 && x < FS - 3 && z < FS - 3) open[at(x, z)] = 1;
+  };
+  for (const o of rooms)
+    for (let z = Math.floor(o.z - o.rz - 1); z <= o.z + o.rz + 1; z++)
+      for (let x = Math.floor(o.x - o.rx - 1); x <= o.x + o.rx + 1; x++) {
+        if (style === "cripta") {
+          if (Math.abs(x - o.x) <= o.rx && Math.abs(z - o.z) <= o.rz) dig(x, z);
+        } else {
+          const a = Math.atan2(z - o.z, x - o.x), w = 1 + 0.16 * Math.sin(a * 3 + seed + o.x) + 0.1 * Math.sin(a * 5 + o.z);
+          if (Math.hypot((x - o.x) / o.rx, (z - o.z) / o.rz) < w) dig(x, z);
+        }
+      }
+  // corredores: liga cada sala à mais perto das já ligadas, e mais dois atalhos (dá volta)
+  const done = [rooms[0]], rest = rooms.slice(1), links: [Room, Room][] = [];
+  const dist = (a: Room, b: Room) => Math.hypot(a.x - b.x, a.z - b.z);
+  while (rest.length) {
+    let best: [Room, Room] | null = null;
+    for (const a of done) for (const b of rest) if (!best || dist(a, b) < dist(...best)) best = [a, b];
+    links.push(best!);
+    done.push(best![1]);
+    rest.splice(rest.indexOf(best![1]), 1);
+  }
+  for (let k = 0; k < 2; k++) {
+    const a = r.pick(rooms), b = rooms.filter((q) => q !== a && !links.some(([m, n]) => (m === a && n === q) || (m === q && n === a))).sort((p, q) => dist(a, p) - dist(a, q))[0];
+    if (b) links.push([a, b]);
+  }
+  for (const [a, b] of links) {
+    let x = a.x, z = a.z;
+    const first = r.chance(0.5);
+    for (let k = 0; k < 160 && (x !== b.x || z !== b.z); k++) {
+      const dx = Math.sign(b.x - x), dz = Math.sign(b.z - z);
+      if (style === "cripta") {
+        if (first ? dx : !dz) x += dx;
+        else z += dz;
+      } else if (dx && (r.chance(Math.abs(b.x - x) / (Math.abs(b.x - x) + Math.abs(b.z - z))) || !dz)) x += dx;
+      else z += dz;
+      // corredor de 2 a 3 quadrados: dá pra cercar e pra fugir
+      for (let i = 0; i <= 1; i++) for (let j = 0; j <= 1; j++) dig(x + i, z + j);
+      if (style !== "cripta" && r.chance(0.3)) dig(x - 1, z), dig(x, z - 1);
+      if (style === "cripta") dig(x - 1, z), dig(x, z - 1), dig(x - 1, z - 1), dig(x + 1, z - 1), dig(x - 1, z + 1);
+    }
+  }
+  if (style !== "cripta")
+    // alisa: tira dente solto de parede e buraco de 1 quadrado
+    for (let pass = 0; pass < 2; pass++) {
+      const c = open.slice();
+      for (let z = 3; z < FS - 3; z++)
+        for (let x = 3; x < FS - 3; x++) {
+          let n = 0;
+          for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (i || j) n += c[at(x + i, z + j)];
+          if (!c[at(x, z)] && n >= 5) open[at(x, z)] = 1;
+        }
+    }
+  return { open, rooms, r };
+}
+// distância andando a partir de um ponto (pra escada de descer ficar longe da de subir)
+function flood(open: Uint8Array, x: number, z: number) {
+  const d = new Int16Array(FS * FS).fill(-1), q = [at(x, z)];
+  d[q[0]] = 0;
+  for (let i = 0; i < q.length; i++) for (const s of [1, -1, FS, -FS]) if (open[q[i] + s] && d[q[i] + s] < 0) (d[q[i] + s] = d[q[i]] + 1), q.push(q[i] + s);
+  return d;
+}
+
+PLANS.forEach((p, pi) => {
+  p.floors.forEach((f, fi) => {
+    const id = FLOORS.length, ox = CAVE_X + pi * 70, oz = -100 + fi * 70;
+    const { open, rooms, r } = carve(901 + pi * 37 + fi * 11, f.style, f.rooms);
+    const W = (q: { x: number; z: number }): [number, number] => [ox + q.x, oz + q.z];
+    // entra pela sala mais ao sul e desce (ou enfrenta o chefe) na mais longe
+    const start = [...rooms].sort((a, b) => b.z - a.z)[0];
+    const d = flood(open, start.x, start.z);
+    const far = [...rooms].sort((a, b) => d[at(b.x, b.z)] - d[at(a.x, a.z)])[0];
+    const last = fi === p.floors.length - 1;
+    const props: Prop[] = [], used = new Set<number>([at(start.x, start.z), at(far.x, far.z)]);
+    const put = (k: Prop["k"], x: number, z: number, solid = false) => {
+      if (used.has(at(x, z)) || (!open[at(x, z)] && k !== "tocha")) return;
+      if (k === "teia" && open[at(x, z - 1)]) k = "osso"; // teia só encostada na parede do norte
+      used.add(at(x, z));
+      props.push({ k, x: ox + x, z: oz + z, s: r.next() });
+      if (solid) open[at(x, z)] = 2; // chão com um objeto em cima: bloqueia, mas não é parede
+    };
+    const wall = (x: number, z: number) => !open[at(x, z)];
+    // tochas na parede do norte de cada sala (a face que a câmera vê)
+    for (const o of rooms)
+      for (const dx of f.style === "cripta" ? [-2, 2] : [r.int(-1, 1)]) {
+        const x = Math.round(o.x + dx);
+        for (let z = o.z; z > 2; z--) if (wall(x, z)) { put("tocha", x, z); break; }
+      }
+    // objetos: encostados na parede, nunca no meio do caminho
+    const free: [number, number][] = [];
+    for (let z = 4; z < FS - 4; z++)
+      for (let x = 4; x < FS - 4; x++) {
+        if (open[at(x, z)] !== 1 || Math.hypot(x - start.x, z - start.z) < 3 || Math.hypot(x - far.x, z - far.z) < 3) continue;
+        let n = 0;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) n += wall(x + i, z + j) ? 1 : 0;
+        // só canto de sala: 3 a 5 paredes de um lado e sala aberta do outro (não fecha corredor)
+        if (n >= 3 && n <= 5 && rooms.some((o) => Math.abs(o.x - x) <= o.rx + 0.5 && Math.abs(o.z - z) <= o.rz + 0.5)) free.push([x, z]);
+      }
+    const bag: Prop["k"][] = f.style === "cripta" ? ["osso", "vela", "sarcofago", "teia", "osso", "barril"] : f.style === "terra" ? ["cogumelo", "estalagmite", "caixote", "barril", "cogumelo", "osso", "teia"] : ["estalagmite", "osso", "cristal", "estalagmite", "teia", "cogumelo", "osso"];
+    for (const [x, z] of free) {
+      if (r.chance(0.42)) continue;
+      const k = r.pick(bag);
+      put(k, x, z, k === "estalagmite" || k === "caixote" || k === "barril" || k === "cristal" || k === "sarcofago");
+    }
+    if (f.style === "cripta") for (const o of rooms) if (o.rx >= 4 && o !== start && o !== far) for (const [i, j] of [[-2, -1], [2, -1], [-2, 2], [2, 2]]) put("pilar", o.x + i, o.z + j, true);
+    if (f.style !== "cripta") for (const o of rooms) if (r.chance(0.6)) put("poca", o.x + r.int(-1, 1), o.z + r.int(-1, 1));
+    if (last) {
+      put(f.boss === "rei-sepulto" ? "trono" : f.boss === "aranha-mae" ? "ninho" : "osso", far.x, far.z - Math.floor(far.rz) + 1);
+      for (const [i, j] of [[-2, 0], [2, 1], [1, -1], [-1, 2]]) put(f.boss === "aranha-mae" ? "teia" : "osso", far.x + i, far.z + j);
+    }
+    const zones: SpawnZone[] = [];
+    const spots = rooms.filter((o) => o !== start && !(last && o === far));
+    for (const [monster, groups, size] of f.mobs)
+      for (let g = 0; g < groups; g++) {
+        const o = spots[(g + zones.length) % spots.length], [x, z] = W(o);
+        zones.push({ monster, x, z, radius: 1.5, groups: 1, groupSize: size, respawn: 45, levels: f.levels });
+      }
+    if (f.boss) {
+      const [x, z] = W(far);
+      zones.push({ monster: f.boss, x, z, radius: 0, groups: 1, groupSize: [1, 1], respawn: 420, levels: [f.levels[1] + 1, f.levels[1] + 1] });
+    }
+    FLOORS.push({ id: `${p.id}-${fi + 1}`, name: p.name, sub: f.sub, depth: -(fi + 1), levels: f.levels, style: f.style, ox, oz, open, up: W(start), down: last ? null : W(far), props, zones });
+    // liga com o andar de cima (ou com o vale)
+    const above = fi ? FLOORS[id - 1] : null;
+    const top: [number, number] = above ? above.down! : [CAVE_ENTRANCES[pi].x, CAVE_ENTRANCES[pi].z];
+    const beside = (q: [number, number], o: Floor | null): [number, number] => {
+      for (const [i, j] of [[0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, -1]]) if (!o || o.open[at(q[0] + i - o.ox, q[1] + j - o.oz)] === 1) return [q[0] + i, q[1] + j];
+      return q;
+    };
+    const me = FLOORS[id];
+    PORTALS.push({ x: top[0], z: top[1], to: beside(me.up, me), dir: "down", floor: id }, { x: me.up[0], z: me.up[1], to: beside(top, above), dir: "up", floor: fi ? id - 1 : -1 });
+  });
+});
+
+export function floorAt(x: number, z: number): number {
+  if (!inCave(x)) return -1;
+  return FLOORS.findIndex((f) => x >= f.ox && z >= f.oz && x < f.ox + FS && z < f.oz + FS);
+}
+export function caveBlocked(x: number, z: number): boolean {
+  const f = FLOORS[floorAt(x, z)];
+  return !f || f.open[at(x - f.ox, z - f.oz)] !== 1;
+}

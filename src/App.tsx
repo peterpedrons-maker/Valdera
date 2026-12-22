@@ -1,10 +1,11 @@
+import Start, { Controls, Loading } from "./Start";
+import { GLYPH } from "@/glyphs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isMuted, setMuted, unlockAudio } from "@/game/audio";
 import { Game, type Hud } from "@/game/Game";
-import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
+import type { CharacterData } from "@/sim/character";
 import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
 import { ITEM_TPL, tpl } from "@/sim/data/items";
-import { MAP_HALF } from "@/sim/data/vale";
 import { INV_H, INV_W } from "@/sim/inventory";
 import { GRADE_COLOR, GRADE_NAME, fmtStat, itemStats, meetsReq } from "@/sim/stats";
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
@@ -12,69 +13,6 @@ import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/t
 export default function App() {
   const [char, setChar] = useState<CharacterData | null>(null);
   return char ? <Play data={char} onExit={() => setChar(null)} /> : <Start onStart={setChar} />;
-}
-
-// ------------------------------------------------------------------ entrada
-function Start({ onStart }: { onStart: (d: CharacterData) => void }) {
-  const [saved] = useState(() => loadCharacter());
-  const [creating, setCreating] = useState(!saved);
-  const [sure, setSure] = useState(false);
-  const [name, setName] = useState("");
-  const [cls, setCls] = useState<ClassId>("guerreiro");
-  const [busy, setBusy] = useState(false);
-  const ok = name.trim().length >= 3;
-  const go = (d: CharacterData) => {
-    setBusy(true);
-    unlockAudio();
-    setTimeout(() => onStart(d), 60); // deixa o "carregando" aparecer antes de montar o mundo
-  };
-  const create = () => {
-    if (!ok) return;
-    const d = newCharacter(name.trim(), cls);
-    saveCharacter(d);
-    go(d);
-  };
-  return (
-    <div className="start">
-      <div className="box start-box">
-        <h1>Valdera</h1>
-        <p className="sub">clássico · mundo em quadrados</p>
-        {busy ? (
-          <p className="loading">Montando o Vale do Trigal…</p>
-        ) : !creating && saved ? (
-          <>
-            <button className="btn main" onClick={() => go(saved)}>
-              Entrar com {saved.name}
-              <small>
-                {CLASSES[saved.cls].name}, nível {saved.level}
-              </small>
-            </button>
-            <button className="btn" onClick={() => (sure ? (deleteCharacter(), setCreating(true)) : setSure(true))}>
-              {sure ? "Apagar o atual e criar outro" : "Criar outro personagem"}
-            </button>
-          </>
-        ) : (
-          <>
-            <label>
-              Nome do personagem
-              <input value={name} maxLength={14} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="3 a 14 letras" />
-            </label>
-            <div className="classes">
-              {(Object.keys(CLASSES) as ClassId[]).map((c) => (
-                <button key={c} className={`btn cls${cls === c ? " on" : ""}`} onClick={() => setCls(c)}>
-                  {CLASSES[c].name}
-                  <small>{CLASSES[c].desc}</small>
-                </button>
-              ))}
-            </div>
-            <button className="btn main" disabled={!ok} onClick={create}>
-              Entrar no mundo
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
 }
 
 // ------------------------------------------------------------------ jogo
@@ -93,19 +31,24 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const [muted, setMute] = useState(isMuted());
 
   useEffect(() => {
-    const g = new Game(host.current!, data);
-    setGame(g);
-    g.start();
-    const poll = setInterval(() => setHud(g.getHud()), 90);
+    // a montagem do vale trava a página por alguns segundos: deixa a tela de carregar aparecer antes
+    let g: Game | null = null, poll = 0;
+    const boot = window.setTimeout(() => {
+      g = new Game(host.current!, data);
+      setGame(g);
+      g.start();
+      poll = window.setInterval(() => setHud(g!.getHud()), 90);
+    }, 120);
     const rs = () => setM(mode());
-    const hide = () => g.save();
+    const hide = () => g?.save();
     window.addEventListener("resize", rs);
     window.addEventListener("pagehide", hide);
     return () => {
+      clearTimeout(boot);
       clearInterval(poll);
       window.removeEventListener("resize", rs);
       window.removeEventListener("pagehide", hide);
-      g.dispose();
+      g?.dispose();
     };
   }, [data]);
   useEffect(() => {
@@ -141,6 +84,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
 
   return (
     <div className={`play ${m}`}>
+      <Loading name={data.name} gone={!!hud} />
       <div className="view">
         <div className="canvas" ref={host} />
         {ui && (
@@ -151,6 +95,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
                 {hud!.banner.sub && <small>{hud!.banner.sub}</small>}
               </div>
             )}
+            {hud!.fade > 0 && <div className="fade" style={{ opacity: hud!.fade }} />}
             {hud!.warn && <div className="warn">{hud!.warn}</div>}
             <div className="top-left">
               {m !== "desk" && <Bars {...ui} />}
@@ -197,18 +142,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           <div className="modal" onClick={() => setHelp(false)}>
             <div className="box help" onClick={(e) => e.stopPropagation()}>
               <h2>Como jogar</h2>
-              <dl>
-                <dt>Andar</dt>
-                <dd>{m === "desk" ? "WASD ou setas (Q e E nas diagonais), ou clique no chão" : "toque no chão; segure pra ir andando"}</dd>
-                <dt>Atacar</dt>
-                <dd>{m === "desk" ? "clique no monstro ou aperte Espaço; ele bate sozinho" : "toque no monstro; ele bate sozinho"}</dd>
-                <dt>Golpes</dt>
-                <dd>{m === "desk" ? "1 a 4 · poções em 5 e 6" : "botões embaixo da tela"}</dd>
-                <dt>Saque</dt>
-                <dd>{m === "desk" ? "clique no corpo, ou G pega tudo por perto" : "toque no corpo do monstro"}</dd>
-                <dt>Conversar</dt>
-                <dd>{m === "desk" ? 'clique na pessoa, ou diga "oi" no chat (Enter)' : "toque na pessoa"}</dd>
-              </dl>
+              <Controls touch={m !== "desk"} />
               <p>Comece pelo Guarda Henrique, no portão: ele tem trabalho pra você.</p>
               <button className="btn main" onClick={() => setHelp(false)}>
                 Jogar
@@ -356,7 +290,16 @@ function Skills({ game, hud }: P) {
   );
 }
 
-const MOB_TINT: Record<string, string> = { lobo: "#8d8a84", javali: "#7a5c42", urso: "#6a4a34" };
+const MOB_TINT: Record<string, string> = { lobo: "#8d8a84", "lobo-alfa": "#55505e", javali: "#7a5c42", urso: "#6a4a34", ratazana: "#7a6658", morcego: "#5b4a45", aranha: "#5a4a40", "aranha-mae": "#6a2f40", esqueleto: "#cbbd9b", "rei-sepulto": "#d8b45a" };
+// silhueta de cada bicho na lista de batalha
+const WOLF = "M3 2l4 5h6l4-5v9l-4 5-3 2-3-2-4-5z";
+const SPIDER = "M10 5a4 5 0 0 1 4 5 4 5 0 0 1-8 0 4 5 0 0 1 4-5zM6 8L2 4M6 11H1M6 13l-4 4M14 8l4-4M14 11h5M14 13l4 4";
+const SKULL = "M10 2c5 0 7 3 7 7 0 3-1 4-3 5v4H6v-4C4 13 3 12 3 9c0-4 2-7 7-7z";
+const MOB_ICON: Record<string, string> = {
+  lobo: WOLF, "lobo-alfa": WOLF, javali: "M3 5l3 1c2-2 6-2 8 0l3-1-1 4c1 4-2 8-6 8s-7-4-6-8z", urso: "M3 6a3 3 0 0 1 5-2h4a3 3 0 1 1 5 2c2 6-2 12-7 12S1 12 3 6z",
+  ratazana: "M4 3a3 3 0 0 1 4 2h4a3 3 0 1 1 4 3l-3 7-3 3-3-3-3-7a3 3 0 0 1 0-5z", morcego: "M10 6l2-3 1 4c3-2 5-2 6-1-2 1-3 4-3 7l-3-2-3 5-3-5-3 2c0-3-1-6-3-7 1-1 3-1 6 1l1-4z",
+  aranha: SPIDER, "aranha-mae": SPIDER, esqueleto: SKULL, "rei-sepulto": "M4 7L3 1l4 3 3-3 3 3 4-3-1 6c1 4 0 6-2 7v4H6v-4c-2-1-3-3-2-7z",
+};
 function Battle({ game, hud }: P) {
   if (!hud.battle.length) return <p className="empty">Ninguém por perto.</p>;
   return (
@@ -364,7 +307,7 @@ function Battle({ game, hud }: P) {
       {hud.battle.map((b) => (
         <button key={b.id} className={b.target ? "on" : ""} onClick={() => game.selectMob(b.id)}>
           <svg viewBox="0 0 20 20">
-            <path d={b.kind === "lobo" ? "M3 2l4 5h6l4-5v9l-4 5-3 2-3-2-4-5z" : b.kind === "javali" ? "M3 5l3 1c2-2 6-2 8 0l3-1-1 4c1 4-2 8-6 8s-7-4-6-8z" : "M3 6a3 3 0 0 1 5-2h4a3 3 0 1 1 5 2c2 6-2 12-7 12S1 12 3 6z"} fill={MOB_TINT[b.kind]} stroke="#000" />
+            <path d={MOB_ICON[b.kind]} fill={MOB_TINT[b.kind]} stroke={b.kind.startsWith("aranha") ? MOB_TINT[b.kind] : "#000"} />
             <circle cx="7.4" cy="10" r="1.1" fill="#ffd84a" />
             <circle cx="12.6" cy="10" r="1.1" fill="#ffd84a" />
           </svg>
@@ -382,14 +325,15 @@ function Battle({ game, hud }: P) {
 
 function MiniMap({ game, hud, size }: P & { size: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const span = 72; // metros visíveis
+  const span = game.mini.ox > 0 ? 44 : 72; // metros visíveis
   useEffect(() => {
     const c = ref.current!.getContext("2d")!, S = size * 2, k = S / span;
     c.imageSmoothingEnabled = false;
-    c.fillStyle = "#1a2a1c";
+    c.fillStyle = game.mini.ox > 0 ? "#120f12" : "#1a2a1c";
     c.fillRect(0, 0, S, S);
     const ox = hud.x - span / 2, oz = hud.z - span / 2;
-    c.drawImage(game.minimap, ox + MAP_HALF, oz + MAP_HALF, span, span, 0, 0, S, S);
+    const mp = game.mini;
+    c.drawImage(mp.canvas, ox - mp.ox, oz - mp.oz, span, span, 0, 0, S, S);
     const dot = (x: number, z: number, r: number, col: string) => {
       c.fillStyle = "#000";
       c.fillRect((x - ox) * k - r - 1, (z - oz) * k - r - 1, r * 2 + 2, r * 2 + 2);
@@ -415,17 +359,6 @@ function MiniMap({ game, hud, size }: P & { size: number }) {
   );
 }
 
-// desenho de cada golpe (traço grosso, lido de relance)
-const GLYPH: Record<string, string> = {
-  brutal: "M7 25L23 9l-2-4 6 0 0 6-4-2M6 20l6 6M4 28l4-4",
-  giro: "M16 5a11 11 0 1 1-10 6M6 4v8h8M16 12v8M12 16h8",
-  investida: "M4 10h9M3 16h12M4 22h9M15 7l11 9-11 9",
-  grito: "M5 13v6l5 0 8 6V7l-8 6zM22 12c2 2 2 6 0 8M25 8c4 4 4 12 0 16",
-  sagrado: "M16 3v18M10 9h12M16 21v7M6 26l3-3M26 26l-3-3",
-  cura: "M16 6v20M6 16h20",
-  consagrar: "M6 24h20M9 20h14M16 4v12M11 9h10",
-  escudo: "M16 4l10 4v8c0 7-5 10-10 12C11 26 6 23 6 16V8z",
-};
 function Hotbar({ game, hud }: P) {
   const pots = ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"];
   return (

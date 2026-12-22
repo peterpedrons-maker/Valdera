@@ -1,0 +1,266 @@
+import * as THREE from "three";
+import type { MonsterSim } from "../sim/monsterAI";
+import { animeMaterial } from "./materials";
+import { skinBones } from "./monster";
+import { box, cone, ell, paint, ring, sculpt, type Prim } from "./sculpt";
+import { LEAN, LEAN_BEAST, facing4, turnTo } from "./stance";
+
+// Bichos que não são quadrúpedes (morcego, aranha, esqueletos): uma lista de ossos, cada um com as
+// suas formas, esculpida numa pele só — e a animação de cada espécie numa função curta.
+// Quadrúpedes (lobo, javali, urso, ratazana) ficam em monster.ts.
+
+type V3 = [number, number, number];
+interface Bone {
+  at: V3; // articulação na pose de descanso (coordenadas do modelo)
+  parent: number;
+  prims: Prim[]; // também em coordenadas do modelo
+  sheet?: { pts: V3[]; color: string; back: string }; // membrana ou pano: polígono plano em leque
+}
+interface Pose {
+  t: number; // relógio do bicho
+  phase: number; // passada (radianos)
+  run: number; // 0 parado … 1 correndo
+  st: string;
+  k: number; // 0..1 dentro do estado (preparo, golpe, queda)
+  B: THREE.Bone[];
+  root: THREE.Object3D;
+}
+interface Def {
+  bones: Bone[];
+  voxel: number;
+  blend: number;
+  top: number;
+  scale: number;
+  lean: number;
+  stride: number;
+  tex: (hex: string) => number;
+  anim: (p: Pose) => void;
+}
+const E = (B: THREE.Bone, x: number, y = 0, z = 0) => B.rotation.set(x, y, z);
+const { sin, max, PI } = Math;
+
+// --------------------------------------------------------------- morcego
+function bat(): Def {
+  const f = "#5b4a45", fd = "#3a2e2e", fl = "#8c7466", mem = "#6a4038";
+  const wing = (s: number): Bone[] => [
+    { at: [0.07 * s, 1.03, 0.0], parent: 0, prims: [cone([0.07 * s, 1.03, 0], [0.44 * s, 1.12, 0.04], 0.03, 0.018, fd, 0.02)], sheet: { pts: [[0.06 * s, 1.03, 0.02], [0.44 * s, 1.12, 0.04], [0.42 * s, 1.0, -0.26], [0.24 * s, 0.98, -0.2], [0.07 * s, 0.94, -0.2]], color: mem, back: "#4e2e2a" } },
+    { at: [0.44 * s, 1.12, 0.04], parent: s > 0 ? 2 : 4, prims: [cone([0.44 * s, 1.12, 0.04], [0.86 * s, 1.04, -0.14], 0.018, 0.008, fd, 0.012), cone([0.44 * s, 1.12, 0.04], [0.66 * s, 1.02, -0.3], 0.013, 0.007, fd, 0.012)], sheet: { pts: [[0.44 * s, 1.12, 0.04], [0.86 * s, 1.04, -0.14], [0.74 * s, 1.03, -0.2], [0.66 * s, 1.02, -0.3], [0.54 * s, 1.02, -0.24], [0.42 * s, 1.0, -0.26]], color: mem, back: "#4e2e2a" } },
+  ];
+  return {
+    voxel: 0.016, blend: 0.05, top: 1.45, scale: 1.15, lean: 0.34, stride: 1.4, tex: (h) => (h === f || h === fd || h === fl ? 12 : 0),
+    bones: [
+      { at: [0, 1.0, 0], parent: -1, prims: [ell([0, 1.0, -0.02], [0.115, 0.12, 0.17], f, 0.05), paint(ell([0, 0.94, 0.06], [0.09, 0.08, 0.1], fl)), cone([0.05, 0.9, -0.1], [0.06, 0.8, -0.13], 0.02, 0.01, fd, 0.01), cone([-0.05, 0.9, -0.1], [-0.06, 0.8, -0.13], 0.02, 0.01, fd, 0.01)] },
+      { at: [0, 1.08, 0.13], parent: 0, prims: [ell([0, 1.09, 0.18], [0.1, 0.09, 0.09], f, 0.04), ell([0, 1.06, 0.27], [0.035, 0.028, 0.03], fd, 0.02), cone([0.05, 1.15, 0.17], [0.11, 1.31, 0.14], 0.045, 0.008, fd, 0.02), cone([-0.05, 1.15, 0.17], [-0.11, 1.31, 0.14], 0.045, 0.008, fd, 0.02), paint(ell([0.05, 1.11, 0.255], [0.022, 0.018, 0.02], "#ffb02a")), paint(ell([-0.05, 1.11, 0.255], [0.022, 0.018, 0.02], "#ffb02a")), cone([0.018, 1.04, 0.27], [0.018, 1.0, 0.272], 0.009, 0.002, "#f4f0e4", 0.003), cone([-0.018, 1.04, 0.27], [-0.018, 1.0, 0.272], 0.009, 0.002, "#f4f0e4", 0.003)] },
+      ...wing(1),
+      ...wing(-1),
+    ],
+    anim({ t, run, st, k, B, root }) {
+      const beat = t * (st === "chase" ? 17 : 12), dead = st === "dead";
+      const w = dead ? -0.9 : sin(beat) * 0.75 + 0.1;
+      E(B[2], 0, 0, w);
+      E(B[4], 0, 0, -w);
+      E(B[3], 0, 0, dead ? -0.8 : sin(beat - 0.9) * 0.55);
+      E(B[5], 0, 0, dead ? 0.8 : -sin(beat - 0.9) * 0.55);
+      E(B[1], st === "windup" ? -0.4 * k : st === "strike" ? 0.5 : sin(t * 2) * 0.1);
+      root.position.y = dead ? -0.86 * k : -sin(beat) * 0.05 + sin(t * 2.3) * 0.08 + (st === "windup" ? 0.22 * k : st === "strike" ? -0.3 * sin(k * PI) : 0);
+      root.position.z = st === "strike" ? 0.4 * sin(k * PI) : 0;
+      root.rotation.set(run * 0.25 + (st === "strike" ? 0.4 : 0), 0, dead ? 0.5 * k : 0);
+    },
+  };
+}
+
+// --------------------------------------------------------------- aranha
+function spider(boss = false): Def {
+  const c = boss ? "#4a2430" : "#4c4038", cd = boss ? "#2a141c" : "#2b2422", mark = boss ? "#e0a030" : "#c2502c", l = boss ? "#6c3a40" : "#6e5a48";
+  const bones: Bone[] = [
+    { at: [0, 0.4, 0.06], parent: -1, prims: [ell([0, 0.42, 0.1], [0.19, 0.13, 0.2], c, 0.05), ...[0, 1, 2, 3].flatMap((i) => [-1, 1].map((s) => paint(ell([s * (0.035 + (i % 2) * 0.05), 0.47 + (i > 1 ? 0.045 : 0), 0.275 - (i > 1 ? 0.03 : 0)], [0.022, 0.022, 0.026], i % 2 ? "#ff5a2a" : "#ffb03a")))), cone([0.055, 0.36, 0.26], [0.045, 0.24, 0.34], 0.035, 0.008, cd, 0.02), cone([-0.055, 0.36, 0.26], [-0.045, 0.24, 0.34], 0.035, 0.008, cd, 0.02)] },
+    { at: [0, 0.45, -0.1], parent: 0, prims: [ell([0, 0.52, -0.36], [0.27, 0.24, 0.32], c, 0.07), paint(ell([0, 0.75, -0.36], [0.07, 0.05, 0.2], mark)), paint(ell([0.1, 0.73, -0.3], [0.05, 0.04, 0.05], mark)), paint(ell([-0.1, 0.73, -0.3], [0.05, 0.04, 0.05], mark)), paint(ell([0.1, 0.71, -0.46], [0.045, 0.04, 0.05], mark)), paint(ell([-0.1, 0.71, -0.46], [0.045, 0.04, 0.05], mark)), cone([0, 0.44, -0.62], [0, 0.42, -0.72], 0.05, 0.02, cd, 0.03)] },
+  ];
+  const ang = [0.95, 0.3, -0.3, -0.95];
+  for (const s of [1, -1])
+    for (const a of ang) {
+      const d: V3 = [Math.cos(a) * s, 0, sin(a)], hip: V3 = [d[0] * 0.15, 0.4, 0.1 + d[2] * 0.14], knee: V3 = [d[0] * 0.5, 0.76, 0.1 + d[2] * 0.52], foot: V3 = [d[0] * 0.86, 0.02, 0.1 + d[2] * 0.95];
+      const p = bones.length;
+      bones.push({ at: hip, parent: 0, prims: [cone(hip, knee, 0.05, 0.034, l, 0.025)] });
+      bones.push({ at: knee, parent: p, prims: [cone(knee, foot, 0.038, 0.012, cd, 0.02), paint(ell([(knee[0] * 2 + foot[0]) / 3, 0.5, (knee[2] * 2 + foot[2]) / 3], [0.05, 0.05, 0.05], l))] });
+    }
+  return {
+    voxel: 0.019, blend: 0.05, top: boss ? 1.0 : 0.95, scale: boss ? 1.6 : 1.05, lean: LEAN_BEAST, stride: 0.8, tex: (h) => (h === mark || h.startsWith("#ff") ? 0 : 12), bones,
+    anim({ t, phase, run, st, k, B, root }) {
+      const dead = st === "dead";
+      for (let i = 0; i < 8; i++) {
+        const s = i < 4 ? 1 : -1, up = B[2 + i * 2], lo = B[3 + i * 2];
+        const ph = phase * 1.6 + (((i % 4) + (s > 0 ? 0 : 1)) % 2) * PI, sw = sin(ph) * 0.34 * run, li = max(0, Math.cos(ph)) * 0.4 * run;
+        if (dead) E(up, 0, 0, s * 0.75 * k), E(lo, 0, 0, -s * 1.5 * k); // pernas encolhem
+        else {
+          const front = i % 4 === 0 ? (st === "windup" ? k : st === "strike" ? 1 - k : 0) : 0;
+          E(up, 0, -s * sw + s * front * -0.3, s * (li + front * 0.95 + sin(t * 2 + i) * 0.02));
+          E(lo, 0, 0, s * front * 0.5);
+        }
+      }
+      E(B[1], sin(t * 2.4) * 0.05 + (st === "windup" ? 0.3 * k : 0));
+      root.position.set(0, dead ? -0.16 * k : sin(t * 2.4) * 0.012 + (st === "windup" ? -0.05 * k : 0), st === "strike" ? 0.38 * sin(k * PI) : st === "windup" ? -0.12 * k : 0);
+      root.rotation.set(st === "windup" ? -0.22 * k : st === "strike" ? 0.12 : 0, 0, dead ? 0.35 * k : 0);
+    },
+  };
+}
+
+// --------------------------------------------------------------- esqueletos
+function bones(king = false): Def {
+  const b = king ? "#c2b28a" : "#cbbd9b", bd = "#7e6f56", dk = "#1c1416", eye = king ? "#5ad8ff" : "#ff8a2a", st0 = "#9aa2b0", go = "#d0a23c", rag = king ? "#6a1f2c" : "#5a4a3a", iron = king ? "#5d6270" : "#6b6460";
+  const leg = (s: number, p: number): Bone[] => [
+    { at: [0.1 * s, 0.9, 0], parent: 0, prims: [cone([0.1 * s, 0.9, 0], [0.11 * s, 0.5, 0.02], 0.042, 0.034, b, 0.015), ell([0.11 * s, 0.49, 0.025], [0.05, 0.045, 0.05], b, 0.02)] },
+    { at: [0.11 * s, 0.49, 0.01], parent: p, prims: [cone([0.11 * s, 0.47, 0.01], [0.11 * s, 0.1, -0.01], 0.036, 0.028, b, 0.015), box([0.11 * s, 0.04, 0.05], [0.05, 0.035, 0.11], king ? iron : bd, 0.02), ...(king ? [box([0.11 * s, 0.28, 0.02], [0.055, 0.13, 0.05], iron, 0.03)] : [])] },
+  ];
+  const arm = (s: number, p: number): Bone[] => [
+    { at: [0.21 * s, 1.41, 0], parent: 1, prims: [ell([0.21 * s, 1.42, 0], [0.055, 0.05, 0.05], b, 0.02), cone([0.215 * s, 1.41, 0], [0.24 * s, 1.14, 0], 0.034, 0.028, b, 0.012), ...(king || s > 0 ? [ell([0.23 * s, 1.46, 0], [0.1, 0.07, 0.1], iron, 0.02)] : [])] },
+    { at: [0.24 * s, 1.14, 0], parent: p, prims: [ell([0.24 * s, 1.14, 0], [0.036, 0.036, 0.036], b, 0.01), cone([0.24 * s, 1.13, 0], [0.25 * s, 0.9, 0.05], 0.028, 0.022, b, 0.01), ell([0.25 * s, 0.86, 0.06], [0.036, 0.045, 0.04], bd, 0.015),
+      ...(s < 0
+        ? [cone([-0.25, 0.86, -0.1], [-0.25, 0.86, 0.13], 0.02, 0.02, "#4a3020", 0.004), box([-0.25, 0.86, 0.15], [king ? 0.13 : 0.09, 0.022, 0.022], king ? go : iron, 0.008), box([-0.25, 0.86, king ? 0.62 : 0.5], [king ? 0.05 : 0.036, 0.014, king ? 0.46 : 0.34], st0, 0.006), cone([-0.25, 0.86, king ? 1.06 : 0.83], [-0.25, 0.86, king ? 1.2 : 0.94], king ? 0.03 : 0.022, 0.003, st0, 0.01)]
+        : king ? [] : [ring([0.31, 0.92, 0.07], 0.001, 0.02, iron), box([0.32, 0.92, 0.06], [0.022, 0.19, 0.17], "#6a4a30", 0.03), box([0.345, 0.92, 0.06], [0.012, 0.06, 0.055], iron, 0.02)])] },
+  ];
+  const ribs: Prim[] = [0, 1, 2, 3].map((i) => ring([0, 1.13 + i * 0.075, 0.015], 0.112 + (i === 2 ? 0.015 : i === 3 ? 0 : i * 0.012), 0.017, b, 0.006, { sz: 0.8 } as Partial<Prim>));
+  const skull: Prim[] = [
+    ell([0, 1.62, 0], [0.105, 0.115, 0.125], b, 0.03), box([0, 1.525, 0.05], [0.06, 0.045, 0.06], b, 0.02, undefined, 0.02), paint(ell([0.042, 1.61, 0.115], [0.034, 0.036, 0.05], dk)), paint(ell([-0.042, 1.61, 0.115], [0.034, 0.036, 0.05], dk)),
+    paint(ell([0.042, 1.605, 0.125], [0.013, 0.013, 0.03], eye)), paint(ell([-0.042, 1.605, 0.125], [0.013, 0.013, 0.03], eye)), paint(ell([0, 1.56, 0.125], [0.013, 0.02, 0.03], dk)), ...[-2, -1, 0, 1, 2].map((i) => paint(ell([i * 0.02, 1.512, 0.11], [0.0045, 0.022, 0.03], dk))),
+  ];
+  if (king) {
+    skull.push(ring([0, 1.7, 0], 0.112, 0.02, go, 0.004));
+    for (let i = 0; i < 8; i++) skull.push(cone([sin((i * PI) / 4) * 0.115, 1.71, Math.cos((i * PI) / 4) * 0.115], [sin((i * PI) / 4) * 0.13, 1.82 + (i % 2 ? 0 : 0.03), Math.cos((i * PI) / 4) * 0.13], 0.022, 0.004, go, 0.004));
+  } else skull.push(ell([0, 1.67, -0.01], [0.122, 0.09, 0.142], iron, 0.004), ring([0, 1.65, -0.01], 0.124, 0.014, bd, 0.004));
+  return {
+    voxel: 0.0135, blend: 0.04, top: 1.95, scale: king ? 1.5 : 1.04, lean: LEAN, stride: 1.35, tex: (h) => (h === st0 || h === iron || h === go ? 7 : h === rag ? 5 : h === "#4a3020" || h === "#6a4a30" ? 6 : 0),
+    bones: [
+      { at: [0, 0.94, 0], parent: -1, prims: [ell([0.05, 0.93, 0], [0.085, 0.06, 0.06], b, 0.02), ell([-0.05, 0.93, 0], [0.085, 0.06, 0.06], b, 0.02), box([0, 0.94, 0], [0.13, 0.025, 0.085], "#4a3020", 0.02)], sheet: { pts: [[0.12, 0.95, 0.09], [-0.12, 0.95, 0.09], [-0.15, 0.62, 0.13], [-0.05, 0.54, 0.13], [0.02, 0.62, 0.13], [0.09, 0.5, 0.13], [0.15, 0.62, 0.13]], color: rag, back: "#3a2a26" } },
+      { at: [0, 1.02, 0], parent: 0, prims: [cone([0, 0.96, -0.03], [0, 1.47, -0.02], 0.032, 0.028, b, 0.01), ...ribs, cone([0.03, 1.42, 0.02], [0.2, 1.43, 0], 0.022, 0.02, b, 0.01), cone([-0.03, 1.42, 0.02], [-0.2, 1.43, 0], 0.022, 0.02, b, 0.01), box([0, 1.27, 0.105], [0.018, 0.1, 0.012], b, 0.01)], sheet: king ? { pts: [[0.24, 1.46, -0.07], [-0.24, 1.46, -0.07], [-0.36, 0.25, -0.24], [-0.18, 0.14, -0.26], [0, 0.24, -0.26], [0.18, 0.12, -0.26], [0.36, 0.25, -0.24]], color: rag, back: "#8a2a38" } : undefined },
+      { at: [0, 1.5, 0], parent: 1, prims: skull },
+      ...arm(1, 3), ...arm(-1, 5), ...leg(1, 7), ...leg(-1, 9),
+    ],
+    anim({ t, phase, run, st, k, B, root }) {
+      const s = sin(phase), dead = st === "dead";
+      E(B[7], -s * 0.55 * run), E(B[8], max(0, Math.cos(phase)) * 0.9 * run), E(B[9], s * 0.55 * run), E(B[10], max(0, -Math.cos(phase)) * 0.9 * run);
+      E(B[1], 0.06 + run * 0.12 + sin(t * 1.8) * 0.02, sin(phase) * 0.12 * run);
+      E(B[2], sin(t * 1.3) * 0.05, sin(t * 0.8) * 0.18);
+      E(B[3], s * 0.35 * run - 0.5, 0, 0.12), E(B[4], -0.75); // escudo (ou mão livre) à frente
+      E(B[5], -s * 0.25 * run - 0.25, 0, -0.1), E(B[6], -0.55);
+      if (st === "windup") E(B[5], -0.25 - 2.35 * k, 0, -0.3), E(B[6], -0.55 - 0.5 * k), E(B[1], 0.05 - 0.2 * k, -0.45 * k);
+      else if (st === "strike") E(B[5], -2.6 + 2.7 * k, 0, -0.2), E(B[6], -1.05 + 0.95 * k), E(B[1], -0.15 + 0.5 * k, -0.45 + 0.95 * k);
+      else if (st === "hit") E(B[1], -0.35 * (1 - k)), E(B[2], -0.4 * (1 - k));
+      root.position.set(0, dead ? -0.78 * k : Math.abs(sin(phase)) * 0.03 * run, st === "strike" ? 0.22 * sin(k * PI) : 0);
+      root.rotation.set(dead ? -1.35 * k : 0, 0, dead ? 0.2 * k : 0);
+      if (dead) E(B[2], 0.7 * k, 0.8 * k), E(B[7], -0.7 * k), E(B[9], -0.3 * k);
+    },
+  };
+}
+
+const DEFS: Record<string, () => Def> = { morcego: bat, aranha: () => spider(), "aranha-mae": () => spider(true), esqueleto: () => bones(), "rei-sepulto": () => bones(true) };
+export const isCreature = (id: string) => id in DEFS;
+interface Built {
+  def: Def;
+  skin: THREE.BufferGeometry;
+  sheets: { bone: number; geo: THREE.BufferGeometry }[];
+}
+const cache = new Map<string, Built>();
+function build(id: string): Built {
+  let g = cache.get(id);
+  if (g) return g;
+  const def = DEFS[id]();
+  const groups = def.bones.map((b) => b.prims);
+  const skin = sculpt(groups.flat(), def.voxel, 0.22, { groups, k: 0.012, texFn: def.tex, tie: 0.003 });
+  skinBones(skin, def.bones, def.blend);
+  const sheets = def.bones.flatMap((b, i) => {
+    if (!b.sheet) return [];
+    const { pts, color, back } = b.sheet, pos: number[] = [], col: number[] = [], c1 = new THREE.Color(color), c2 = new THREE.Color(back);
+    // leque a partir do primeiro ponto; a ponta é mais escura
+    for (let k = 1; k + 1 < pts.length; k++)
+      for (const j of [0, k, k + 1]) {
+        pos.push(pts[j][0] - b.at[0], pts[j][1] - b.at[1], pts[j][2] - b.at[2]);
+        const c = j < 2 ? c1 : c2;
+        col.push(c.r, c.g, c.b);
+      }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute("tex", new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(5), 1));
+    geo.computeVertexNormals();
+    return [{ bone: i, geo }];
+  });
+  g = { def, skin, sheets };
+  cache.set(id, g);
+  return g;
+}
+
+export class CreatureView {
+  group = new THREE.Group();
+  private root = new THREE.Group();
+  private B: THREE.Bone[] = [];
+  private mat = animeMaterial({ vertexColors: true, char: true });
+  private def: Def;
+  private size: number;
+  private t = Math.random() * 50;
+  private phase = 0;
+  private run = 0;
+  private face: number;
+  private flashT = 0;
+  private last = new THREE.Vector3();
+
+  constructor(private sim: MonsterSim, scene: THREE.Scene) {
+    const g = build(sim.tpl.id);
+    this.def = g.def;
+    const [lo, hi] = sim.tpl.levels;
+    this.size = g.def.scale * (1 + ((sim.level - lo) / max(1, hi - lo)) * 0.14);
+    g.def.bones.forEach((b, i) => {
+      const o = new THREE.Bone(), pa = b.parent < 0 ? [0, 0, 0] : g.def.bones[b.parent].at;
+      o.position.set(b.at[0] - pa[0], b.at[1] - pa[1], b.at[2] - pa[2]);
+      if (b.parent >= 0) this.B[b.parent].add(o);
+      this.B[i] = o;
+    });
+    const m = new THREE.SkinnedMesh(g.skin, this.mat);
+    m.castShadow = true;
+    m.frustumCulled = false;
+    m.add(this.B[0]);
+    this.root.add(m);
+    this.group.add(this.root);
+    m.updateMatrixWorld(true);
+    m.bind(new THREE.Skeleton(this.B));
+    for (const s of g.sheets) {
+      const q = new THREE.Mesh(s.geo, this.mat);
+      q.castShadow = true;
+      this.B[s.bone].add(q);
+    }
+    this.group.scale.setScalar(this.size);
+    this.face = facing4(sim.facing);
+    this.last.set(sim.pos.x, 0, sim.pos.z);
+    scene.add(this.group);
+  }
+  get lean() {
+    return this.def.lean;
+  }
+  get topY() {
+    return this.def.top * this.size * 0.92;
+  }
+  flash() {
+    this.flashT = 0.1;
+  }
+  update(dt: number) {
+    const s = this.sim, st = s.state;
+    this.t += dt;
+    const v = Math.hypot(s.pos.x - this.last.x, s.pos.z - this.last.z) / max(dt, 1e-4);
+    this.last.set(s.pos.x, 0, s.pos.z);
+    this.run += (Math.min(1, v / max(1, s.tpl.speed * 0.8)) - this.run) * Math.min(1, dt * 10);
+    this.phase += dt * (Math.min(v, 6) / (this.def.stride * this.size)) * PI * 2;
+    this.face += turnTo(this.face, facing4(s.facing), dt * 14);
+    const dead = st === "dead";
+    const k = st === "windup" ? s.t / s.tpl.windup : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
+    this.def.anim({ t: this.t, phase: this.phase, run: this.run, st, k: Math.min(1, max(0, k)), B: this.B, root: this.root });
+    this.group.position.set(s.pos.x, dead ? -max(0, s.deadT - 2) * 0.5 : 0, s.pos.z);
+    this.group.rotation.set(dead ? 0 : -this.def.lean, this.face, 0);
+    this.flashT = max(0, this.flashT - dt);
+    this.mat.emissive.setScalar(this.flashT > 0 ? 1 : 0);
+    this.group.visible = !(dead && s.deadT > 3.2);
+  }
+  dispose() {
+    this.group.removeFromParent();
+    this.mat.dispose();
+  }
+}

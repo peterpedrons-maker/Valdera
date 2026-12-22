@@ -8,7 +8,7 @@ import * as THREE from "three";
 const FILES = import.meta.glob("../assets/surf/*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const NAMES = [
   "grama", "terra", "folhico", "cascalho", "calcada", "lajota", "arada", "rocha", "pedra", "cantaria",
-  "alvenaria", "tijolo", "reboco", "madeira", "telha", "lasca", "palha", "casca", "pano", "ferro",
+  "alvenaria", "tijolo", "reboco", "madeira", "telha", "lasca", "palha", "casca", "pano", "ferro", "couro", "pelo",
 ] as const;
 export type SurfName = (typeof NAMES)[number];
 // código gravado no atributo "tex" dos modelos: 0 = liso, 1 + índice = superfície; +TRI = projeção
@@ -17,7 +17,7 @@ export const SURF = Object.fromEntries(NAMES.map((n, i) => [n, i + 1])) as Recor
 export const TRI = 100;
 export const SURF_N = NAMES.length;
 // metros de mundo por repetição da textura — a MESMA escala em todo lugar (tijolo é tijolo)
-export const SURF_M: number[] = [2.6, 3.0, 2.0, 2.4, 2.5, 3.2, 2.4, 3.0, 2.4, 3.0, 2.4, 2.2, 3.4, 1.5, 2.1, 2.0, 1.7, 1.5, 1.6, 1.2];
+export const SURF_M: number[] = [2.6, 3.0, 2.0, 2.4, 2.5, 3.2, 2.4, 3.0, 2.4, 3.0, 2.4, 2.2, 3.4, 1.5, 2.1, 2.0, 1.7, 1.5, 1.6, 1.2, 1.2, 1.0];
 export const metres = (code: number) => SURF_M[(code % TRI) - 1] ?? 1;
 // superfícies com direção (veio, sulco): u corre no comprimento da peça
 export const ALONG = new Set<number>([SURF.madeira, SURF.casca]);
@@ -107,6 +107,17 @@ vec3 surfTri(float layer) {
   vec3 w = pow(abs(normalize(vSN)) + 1e-4, vec3(5.0));
   w /= (w.x + w.y + w.z);
   vec3 q = vSP / uSurfM[int(layer + 0.5)];
+  vec2 a = vec2(q.z, -q.y), b = q.xz, c = vec2(q.x, -q.y);
+  vec2 sa = 1.0 - 2.0 * texture(tSurfN, vec3(a, layer)).rg, sb = 1.0 - 2.0 * texture(tSurfN, vec3(b, layer)).rg, sc = 1.0 - 2.0 * texture(tSurfN, vec3(c, layer)).rg;
+  vec3 g = vec3(0.0, -sa.y, sa.x) * w.x + vec3(sb.x, 0.0, sb.y) * w.y + vec3(sc.x, -sc.y, 0.0) * w.z;
+  surfDh = vec2(dot(g, dFdx(vSP)), dot(g, dFdy(vSP)));
+  return (texture(tSurfC, vec3(a, layer)).rgb * w.x + texture(tSurfC, vec3(b, layer)).rgb * w.y + texture(tSurfC, vec3(c, layer)).rgb * w.z) * 2.0;
+}
+// gente e bicho: a mesma pintura, na pose de descanso do modelo e em escala menor (k)
+vec3 surfTriK(float layer, float k) {
+  vec3 w = pow(abs(normalize(vSN)) + 1e-4, vec3(5.0));
+  w /= (w.x + w.y + w.z);
+  vec3 q = vSP * k / uSurfM[int(layer + 0.5)];
   vec2 a = vec2(q.z, -q.y), b = q.xz, c = vec2(q.x, -q.y);
   vec2 sa = 1.0 - 2.0 * texture(tSurfN, vec3(a, layer)).rg, sb = 1.0 - 2.0 * texture(tSurfN, vec3(b, layer)).rg, sc = 1.0 - 2.0 * texture(tSurfN, vec3(c, layer)).rg;
   vec3 g = vec3(0.0, -sa.y, sa.x) * w.x + vec3(sb.x, 0.0, sb.y) * w.y + vec3(sc.x, -sc.y, 0.0) * w.z;

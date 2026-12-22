@@ -1,0 +1,227 @@
+import { useEffect, useRef, useState } from "react";
+import bg from "@/assets/menu/tresvias.webp";
+import logo from "@/assets/menu/logo.webp";
+import guerreiro from "@/assets/menu/guerreiro.webp";
+import paladino from "@/assets/menu/paladino.webp";
+import { isMuted, setMuted, unlockAudio } from "@/game/audio";
+import { GLYPH } from "@/glyphs";
+import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
+import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
+import { SPELLS } from "@/sim/data/spells";
+import type { ClassId, Primary } from "@/sim/types";
+
+// Tela de início. Toda a arte (vila, letreiro e heróis) foi fotografada dos modelos do próprio
+// jogo em tools/estudio.html — quando o visual mudar, é só fotografar de novo.
+const ART: Record<ClassId, string> = { guerreiro, paladino };
+const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem" };
+
+// fagulhas da forja subindo na frente da vila
+function Embers() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cv = ref.current!, c = cv.getContext("2d")!;
+    const mk = (y = 1.05) => ({ x: Math.random(), y: y === 1.05 ? 1.05 : Math.random(), v: 0.03 + Math.random() * 0.06, s: 0.8 + Math.random() * 1.9, p: Math.random() * 7 });
+    const list = Array.from({ length: 46 }, () => mk(0));
+    let raf = 0, last = performance.now();
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (t - last) / 1000), W = (cv.width = cv.clientWidth), H = (cv.height = cv.clientHeight);
+      last = t;
+      list.forEach((q, i) => {
+        q.y -= q.v * dt;
+        q.x += Math.sin(t / 1400 + q.p) * 0.012 * dt;
+        if (q.y < -0.03) list[i] = mk();
+        const a = Math.max(0, Math.min(1, (1 - q.y) * 5, q.y * 1.8)) * (0.45 + 0.35 * Math.sin(t / 260 + q.p));
+        c.fillStyle = `rgba(255, ${150 + Math.round(60 * Math.sin(q.p))}, 70, ${a})`;
+        c.beginPath();
+        c.arc(q.x * W, q.y * H, q.s, 0, 7);
+        c.fill();
+      });
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return <canvas ref={ref} className="embers" aria-hidden="true" />;
+}
+
+export function Backdrop() {
+  return (
+    <div className="backdrop" aria-hidden="true">
+      <img src={bg} alt="" />
+      <Embers />
+    </div>
+  );
+}
+
+// enquanto o vale é montado
+export function Loading({ name, gone }: { name: string; gone: boolean }) {
+  return (
+    <div className={`start loading-screen${gone ? " gone" : ""}`}>
+      <Backdrop />
+      <img className="logo" src={logo} alt="Valdera" />
+      <div className="load-bar">
+        <i />
+      </div>
+      <p>Abrindo os portões de Tresvias para {name}…</p>
+    </div>
+  );
+}
+
+export function Controls({ touch }: { touch: boolean }) {
+  return (
+    <dl className="controls">
+      <dt>Andar</dt>
+      <dd>{touch ? "toque no chão; segure pra ir andando" : "WASD ou setas (Q e E nas diagonais), ou clique no chão"}</dd>
+      <dt>Atacar</dt>
+      <dd>{touch ? "toque no monstro; ele bate sozinho" : "clique no monstro ou aperte Espaço; ele bate sozinho"}</dd>
+      <dt>Golpes</dt>
+      <dd>{touch ? "botões embaixo da tela" : "1 a 4 · poções em 5 e 6"}</dd>
+      <dt>Saque</dt>
+      <dd>{touch ? "toque no corpo do monstro" : "clique no corpo, ou G pega tudo por perto"}</dd>
+      <dt>Conversar</dt>
+      <dd>{touch ? "toque na pessoa" : 'clique na pessoa, ou diga "oi" no chat (Enter)'}</dd>
+      <dt>Cavernas</dt>
+      <dd>ande até o buraco pra descer e até a escada pra subir</dd>
+    </dl>
+  );
+}
+
+type Page = "home" | "create" | "how";
+export default function Start({ onStart }: { onStart: (d: CharacterData) => void }) {
+  const [saved, setSaved] = useState(() => loadCharacter());
+  const [page, setPage] = useState<Page>("home");
+  const [name, setName] = useState("");
+  const [cls, setCls] = useState<ClassId>("guerreiro");
+  const [sure, setSure] = useState(false);
+  const [muted, setMute] = useState(isMuted());
+  const ok = name.trim().length >= 3;
+  const go = (d: CharacterData) => {
+    unlockAudio();
+    onStart(d);
+  };
+  const create = () => {
+    if (!ok) return;
+    if (saved && !sure) return setSure(true);
+    if (saved) deleteCharacter(), setSaved(null);
+    const d = newCharacter(name.trim(), cls);
+    saveCharacter(d);
+    go(d);
+  };
+  const back = () => (setPage("home"), setSure(false));
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && back();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+
+  const C = CLASSES[cls];
+  return (
+    <div className={`start p-${page}`}>
+      <Backdrop />
+      <img className="logo" src={logo} alt="Valdera" />
+      {page !== "create" ? (
+        <div className="heroes" aria-hidden="true">
+          {saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : [<img key="p" className="h-pal" src={ART.paladino} alt="" />, <img key="g" className="h-gue" src={ART.guerreiro} alt="" />]}
+        </div>
+      ) : (
+        <div className="heroes" aria-hidden="true">
+          <img key={cls} className="solo swap" src={ART[cls]} alt="" />
+        </div>
+      )}
+
+      {page === "home" && (
+        <nav className="menu">
+          {saved && (
+            <button className="plate main" onClick={() => go(saved)}>
+              Continuar
+              <small>
+                {saved.name} · {CLASSES[saved.cls].name} nível {saved.level}
+              </small>
+            </button>
+          )}
+          <button className={`plate${saved ? "" : " main"}`} onClick={() => setPage("create")}>
+            {saved ? "Novo personagem" : "Começar aventura"}
+          </button>
+          <button className="plate" onClick={() => setPage("how")}>
+            Como jogar
+          </button>
+          <button className="plate" onClick={() => (setMuted(!muted), setMute(!muted))}>
+            Som: {muted ? "desligado" : "ligado"}
+          </button>
+        </nav>
+      )}
+
+      {page === "how" && (
+        <section className="box sheet">
+          <h2>Como jogar</h2>
+          <Controls touch={matchMedia("(pointer: coarse)").matches} />
+          <button className="plate" onClick={back}>
+            Voltar
+          </button>
+        </section>
+      )}
+
+      {page === "create" && (
+        <section className="box sheet create">
+          <div className="scroll">
+            <h2>Novo personagem</h2>
+            <div className="picks" role="radiogroup" aria-label="Classe">
+              {(Object.keys(CLASSES) as ClassId[]).map((c) => (
+                <button key={c} role="radio" aria-checked={cls === c} className={`pick${cls === c ? " on" : ""}`} onClick={() => setCls(c)}>
+                  <span className="face">
+                    <img src={ART[c]} alt="" className={c} />
+                  </span>
+                  {CLASSES[c].name}
+                </button>
+              ))}
+            </div>
+            <p className="epithet">{EPITHET[cls]}</p>
+            <p>{C.desc}</p>
+            <div className="attrs">
+              {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
+                <div key={k}>
+                  <span>{PRIMARY_NAMES[k]}</span>
+                  <i>
+                    <u style={{ transform: `scaleX(${C.base[k] / 14})` }} />
+                  </i>
+                  <b>{C.base[k]}</b>
+                </div>
+              ))}
+            </div>
+            <ul className="moves">
+              {SPELLS[cls].map((s) => (
+                <li key={s.id}>
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <path d={GLYPH[s.id]} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <div>
+                    <b>{s.name}</b>
+                    {s.desc}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <label>
+            Nome do personagem
+            <input value={name} maxLength={14} onChange={(e) => (setName(e.target.value), setSure(false))} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="3 a 14 letras" />
+          </label>
+          {sure && saved && (
+            <p className="alert">
+              {saved.name} (nível {saved.level}) será apagado. Toque de novo pra confirmar.
+            </p>
+          )}
+          <div className="row">
+            <button className="plate" onClick={back}>
+              Voltar
+            </button>
+            <button className="plate main" disabled={!ok} onClick={create}>
+              {sure ? "Apagar e entrar" : "Entrar no mundo"}
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

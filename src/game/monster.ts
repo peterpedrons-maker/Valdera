@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
+import { LEAN_BEAST, facing4, turnTo } from "./stance";
 import { cone, ell, paint, sculpt, type Prim } from "./sculpt";
 
 type P3 = [number, number, number];
@@ -41,8 +42,8 @@ interface ModelDef {
 }
 
 // --------------------------------------------------------------- Lobo Cinzento
-function wolf(): ModelDef {
-  const g = "#7d7b76", gl = "#bdb6a6", gd = "#4b4946", dk = "#25231f", pk = "#d88a8a";
+function wolf(alfa = false): ModelDef {
+  const g = alfa ? "#4a4650" : "#7d7b76", gl = alfa ? "#8f8478" : "#bdb6a6", gd = alfa ? "#26232b" : "#4b4946", dk = "#25231f", pk = "#d88a8a";
   const front = (s: number): LegDef => ({
     hip: [0.1 * s, 0.57, 0.3],
     upper: [cone([0, 0.03, 0], [0, -0.26, 0.02], 0.075, 0.05, g, 0.03)],
@@ -239,7 +240,36 @@ function bear(): ModelDef {
   };
 }
 
-const DEFS: Record<string, () => ModelDef> = { lobo: wolf, javali: boar, urso: bear };
+// --------------------------------------------------------------- Ratazana
+function rat(): ModelDef {
+  const b = "#6a5a50", bl = "#a08c7c", bd = "#43372f", pk = "#d29a90", dk = "#1a1212";
+  const leg = (s: number, front: boolean): LegDef => ({
+    hip: [0.1 * s, 0.24, front ? 0.2 : -0.2],
+    upper: [ell([0, -0.02, 0], [0.06, front ? 0.07 : 0.1, front ? 0.06 : 0.1], b, 0.03)],
+    knee: [0.01 * s, -0.1, front ? 0.02 : 0.03],
+    lower: [cone([0, 0, 0], [0, -0.1, 0.01], 0.03, 0.02, b, 0.015), ell([0, -0.12, 0.035], [0.032, 0.018, 0.055], pk, 0.01)],
+    front,
+  });
+  return {
+    body: [ell([0, 0.32, -0.08], [0.17, 0.17, 0.3], b, 0.07), ell([0, 0.31, 0.16], [0.13, 0.13, 0.18], b, 0.06), paint(ell([0, 0.18, 0], [0.12, 0.05, 0.28], bl)), paint(ell([0, 0.47, -0.06], [0.08, 0.05, 0.3], bd)), ...[0, 1, 2, 3, 4].map((i) => cone([0, 0.46 - i * 0.01, 0.12 - i * 0.09], [0, 0.53 - i * 0.012, 0.05 - i * 0.09], 0.035, 0.006, bd, 0.02))],
+    neck: [0, 0.34, 0.3],
+    head: [ell([0, 0.02, 0.05], [0.1, 0.09, 0.12], b, 0.04), cone([0, 0, 0.1], [0, -0.04, 0.27], 0.07, 0.026, b, 0.03), ell([0, -0.035, 0.285], [0.02, 0.017, 0.017], pk, 0.008), ell([0.085, 0.1, 0.0], [0.055, 0.06, 0.02], pk, 0.015), ell([-0.085, 0.1, 0.0], [0.055, 0.06, 0.02], pk, 0.015), paint(ell([0.062, 0.045, 0.13], [0.018, 0.018, 0.022], "#ff4a2a")), paint(ell([-0.062, 0.045, 0.13], [0.018, 0.018, 0.022], "#ff4a2a")), cone([0.012, -0.06, 0.26], [0.012, -0.1, 0.265], 0.011, 0.004, "#f0e8c8", 0.003), cone([-0.012, -0.06, 0.26], [-0.012, -0.1, 0.265], 0.011, 0.004, "#f0e8c8", 0.003), paint(ell([0, -0.05, 0.27], [0.03, 0.008, 0.02], dk))],
+    jawPivot: [0, -0.05, 0.1],
+    jaw: [cone([0, 0, 0], [0, -0.012, 0.13], 0.035, 0.016, bl, 0.02)],
+    legs: [leg(1, true), leg(-1, true), leg(1, false), leg(-1, false)],
+    tailPivot: [0, 0.3, -0.36],
+    tail: [[cone([0, 0, 0], [0, -0.06, -0.2], 0.035, 0.026, pk, 0.02)], [cone([0, 0, 0], [0, -0.05, -0.2], 0.026, 0.018, pk, 0.01)], [cone([0, 0, 0], [0, 0.02, -0.2], 0.018, 0.005, pk, 0.01)]],
+    tailSeg: [0, -0.055, -0.2],
+    hipZ: -0.2,
+    hipY: 0.24,
+    stride: 0.62,
+    chestY: 0.32,
+    topY: 0.62,
+  };
+}
+
+const DEFS: Record<string, () => ModelDef> = { lobo: () => wolf(), javali: boar, urso: bear, ratazana: rat, "lobo-alfa": () => wolf(true) };
+const BIG: Record<string, number> = { ratazana: 1.35, "lobo-alfa": 1.62 };
 interface Geos {
   def: ModelDef;
   skin: THREE.BufferGeometry; // corpo, cabeça, pernas e cauda numa superfície só (com pesos por osso)
@@ -275,6 +305,8 @@ const SCULPT: Record<string, { voxel: number; k: number; blend: number }> = {
   lobo: { voxel: 0.018, k: 0.035, blend: 0.12 },
   javali: { voxel: 0.02, k: 0.04, blend: 0.13 },
   urso: { voxel: 0.026, k: 0.06, blend: 0.2 },
+  ratazana: { voxel: 0.015, k: 0.03, blend: 0.07 },
+  "lobo-alfa": { voxel: 0.018, k: 0.035, blend: 0.12 },
 };
 
 const geoCache = new Map<string, Geos>();
@@ -295,7 +327,7 @@ function geometries(kind: string): Geos {
     // pelo no corpo todo; dente, garra e olho ficam lisos
     const fur = (hex: string) => (new THREE.Color(hex).getHSL(FURHSL).l > 0.82 || FURHSL.s > 0.6 ? 0 : 12);
     const geo = sculpt(groups.flat(), cfg.voxel, 0.18, { groups, k: cfg.k, texFn: fur, counter: 0.3, tie: 0.004 });
-    skinQuadruped(geo, bones, cfg.blend);
+    skinBones(geo, bones, cfg.blend);
     g = { def, skin: geo, jaw: sculpt(def.jaw, 0.014, 0.18, {}) };
     geoCache.set(kind, g);
   }
@@ -304,7 +336,7 @@ function geometries(kind: string): Geos {
 
 // Pesos: cada vértice segue o osso do seu grupo; perto de uma junta, divide o peso com o osso
 // do outro lado (pai ou filho) — assim joelho, ombro, pescoço e base da cauda dobram como pele.
-function skinQuadruped(geo: THREE.BufferGeometry, bones: BoneRest[], R: number) {
+export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: number) {
   const pos = geo.attributes.position, grp = geo.attributes.grp;
   const n = pos.count;
   const idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
@@ -358,6 +390,7 @@ export class MonsterView {
   private phase = Math.random() * 10;
   private last = new THREE.Vector3();
   private lastFacing = 0;
+  private face = 0;
   private turn = 0;
   private speed = 0;
   private flashT = 0;
@@ -376,6 +409,7 @@ export class MonsterView {
     const d = (this.def = g.def);
     const [lo, hi] = sim.tpl.levels;
     this.size = 1.06 + ((sim.level - lo) / Math.max(1, hi - lo)) * 0.18;
+    this.size *= BIG[sim.tpl.id] ?? 1;
     this.mat = animeMaterial({ vertexColors: true, char: true, fur: true });
     // esqueleto: os mesmos pivôs de antes, agora como ossos de uma malha só
     this.root.position.set(0, d.hipY, d.hipZ);
@@ -428,9 +462,10 @@ export class MonsterView {
     this.group.add(this.warn);
     scene.add(this.group);
     this.last.set(sim.pos.x, sim.pos.y, sim.pos.z);
-    this.lastFacing = sim.facing;
+    this.lastFacing = this.face = facing4(sim.facing);
   }
 
+  readonly lean = LEAN_BEAST;
   get topY() {
     return this.def.topY * this.size;
   }
@@ -446,16 +481,18 @@ export class MonsterView {
     const s = this.sim;
     const st = s.state;
     const beh = s.tpl.behavior;
-    const kind = s.tpl.id;
+    const kind = s.tpl.id === "lobo-alfa" || s.tpl.id === "ratazana" ? "lobo" : s.tpl.id;
     this.t += dt;
     this.group.position.set(s.pos.x, s.pos.y, s.pos.z);
-    this.group.rotation.y = s.facing;
+    // 4 direções, como a gente (o corpo vira rápido, sem deslizar)
+    this.face += turnTo(this.face, facing4(s.facing), dt * 14);
+    this.group.rotation.set(st === "dead" ? 0 : -LEAN_BEAST, this.face, 0);
     const moved = Math.hypot(s.pos.x - this.last.x, s.pos.z - this.last.z) / Math.max(dt, 1e-4);
     this.last.set(s.pos.x, s.pos.y, s.pos.z);
     this.speed += (Math.min(moved, 12) - this.speed) * Math.min(1, dt * 10);
-    let dTurn = s.facing - this.lastFacing;
+    let dTurn = this.face - this.lastFacing;
     dTurn = Math.atan2(Math.sin(dTurn), Math.cos(dTurn));
-    this.lastFacing = s.facing;
+    this.lastFacing = this.face;
     this.turn += (dTurn / Math.max(dt, 1e-4) - this.turn) * Math.min(1, dt * 6);
     const run = Math.min(1, this.speed / Math.max(0.5, s.tpl.speed));
     const moving = this.speed > 0.25;

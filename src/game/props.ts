@@ -223,8 +223,8 @@ export function mushroomGeo(seed: number): THREE.BufferGeometry {
   for (let i = 0; i < 3; i++) {
     const x = (r() - 0.5) * 0.4, z = (r() - 0.5) * 0.4, s = 0.6 + r() * 0.6;
     parts.push(piece(cyl(0.035, 0.045, 0.14, 5), "#efe6d2", { p: [x, 0.07 * s, z], s, seed: i }));
-    parts.push(piece(new THREE.SphereGeometry(0.11, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), "#c83a2e", { p: [x, 0.13 * s, z], s, top: "#e85a3e", seed: i }));
-    parts.push(piece(ico(0.022, 0), "#fff4e4", { p: [x + 0.04 * s, 0.2 * s, z], seed: i }));
+    parts.push(piece(new THREE.SphereGeometry(0.11, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), "#8f3226", { p: [x, 0.13 * s, z], s, top: "#b0503a", seed: i }));
+    parts.push(piece(ico(0.022, 0), "#d8ccb4", { p: [x + 0.04 * s, 0.2 * s, z], seed: i }));
   }
   return merge(parts);
 }

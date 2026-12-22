@@ -10,6 +10,7 @@ if (!THREE.ShaderChunk.common.includes("terrainH")) {
   THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace(
     "mvPosition = modelViewMatrix * mvPosition;",
     `vec4 tWp = modelMatrix * mvPosition;
+    float tRel = tWp.y; // altura acima do chão
 #if defined(USE_INSTANCING)
     tWp.y += terrainH((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz);
 #elif defined(USE_SKINNING) || defined(CHAR)
@@ -19,6 +20,18 @@ if (!THREE.ShaderChunk.common.includes("terrainH")) {
 #endif
     mvPosition = viewMatrix * tWp;`,
   );
+  // gente e bicho são desenhados inclinados pra câmera (stance.ts), mas na profundidade continuam em
+  // pé: a cabeça não entra na parede de trás nem o pé no chão
+  THREE.ShaderChunk.project_vertex += `
+#ifdef CHAR
+  {
+    vec4 q = mvPosition;
+    q.z += max(0.0, tRel) * 0.4 + 0.42;
+    vec4 c = projectionMatrix * q;
+    gl_Position.z = c.z / c.w * gl_Position.w;
+  }
+#endif
+`;
   THREE.ShaderChunk.worldpos_vertex = THREE.ShaderChunk.worldpos_vertex.replace(
     "worldPosition = modelMatrix * worldPosition;",
     `worldPosition = modelMatrix * worldPosition;
@@ -268,10 +281,8 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
     sh.uniforms.uSoft = LOOK.uSoft;
     if (opts.char && !DETAIL_UNIFORMS.tDetail.value) DETAIL_UNIFORMS.tDetail.value = detailTexture();
     if (opts.char) Object.assign(sh.uniforms, DETAIL_UNIFORMS);
-    else {
-      loadSurfaces();
-      Object.assign(sh.uniforms, SURF_UNIFORMS);
-    }
+    loadSurfaces();
+    Object.assign(sh.uniforms, SURF_UNIFORMS);
     const world = !opts.char && !opts.leaf; // cenário: superfícies do padrão visual, com relevo
     sh.uniforms.uTime = LOOK.uTime;
     sh.uniforms.uSwayAll = { value: opts.sway ? 1 : 0 };
@@ -288,7 +299,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         "#include <beginnormal_vertex>\n\tobjectNormal = terrainNormal((modelMatrix * vec4(position, 1.0)).xz);",
       );
     sh.uniforms.uCamD = LOOK.uCamD;
-    sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + (opts.char ? DETAIL_GLSL : opts.leaf ? "varying float vTex;\n" : "varying float vTex;\n" + SURF_GLSL + (opts.ground ? GROUND_GLSL : "")) + sh.fragmentShader.replace(
+    sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + (opts.char ? DETAIL_GLSL + SURF_GLSL : opts.leaf ? "varying float vTex;\n" : "varying float vTex;\n" + SURF_GLSL + (opts.ground ? GROUND_GLSL : "")) + sh.fragmentShader.replace(
       "#include <color_fragment>",
       opts.ground
         ? "#include <color_fragment>\n\tdiffuseColor.rgb = groundColor(diffuseColor, vMapUv);"
@@ -298,7 +309,21 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
             ? "#include <color_fragment>"
             : /* glsl */ `#include <color_fragment>
         #ifdef CHAR
-        if (vTex > 0.5) diffuseColor.rgb *= triDetail(vTex);
+        {
+          // pano, couro, metal e pelo com a mesma pintura do cenário (surface.ts)
+          int li = int(vTex + 0.5);
+          float L = li == 5 ? ${SURF.pano - 1}.0 : li == 6 ? ${SURF.couro - 1}.0 : li == 7 ? ${SURF.ferro - 1}.0 : li == 12 ? ${SURF.pelo - 1}.0 : -1.0;
+          if (L >= 0.0) {
+            #ifdef FUR
+              vec3 sc = surfTriK(L, 1.5);
+            #else
+              vec3 sc = surfTriK(L, li == 12 ? 4.2 : li == 7 ? 2.4 : 2.6);
+            #endif
+            diffuseColor.rgb *= pow(sc, vec3(li == 7 ? 1.1 : 1.7));
+          }
+          // pintura de sprite: mais claro em cima, mais escuro perto do chão
+          diffuseColor.rgb *= mix(0.66, 1.06, smoothstep(-0.05, 1.25, vWY));
+        }
         #else
         diffuseColor.rgb *= pow(surfAny(vTex), vec3(2.2));
         {
@@ -311,12 +336,15 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
     if (world) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n\tvec3 flatN = normal;\n\tnormal = surfBump(normal, vViewPosition);");
     if (opts.char)
       sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", /* glsl */ `#include <normal_fragment_maps>
+        vec3 flatN = normal;
         if (vTex > 4.5) {
           vec3 hw = pow(abs(normalize(vLN)) + 1e-4, vec3(4.0));
           hw /= (hw.x + hw.y + hw.z);
           float h0 = charH(vLP, hw);
           float hx = charH(vLP + dFdx(vLP), hw) - h0, hy = charH(vLP + dFdy(vLP), hw) - h0;
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+          hx += surfDh.x * 0.9;
+          hy += surfDh.y * 0.9;
           vec3 r1 = cross(py, normal), r2 = cross(normal, px);
           float dt = dot(px, r1);
           if (abs(dt) > 1e-10) normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2));
@@ -357,12 +385,12 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         #endif
         float ndl = dot(nv, ld);
         float lit = mix(smoothstep(-0.02, 0.06, ndl), smoothstep(-0.35, 0.55, ndl), uSoft);
-        ${world ? `
+        ${world || opts.char ? `
         // relevo da superfície: a face virada pro sol acende, a de costas escurece (também na sombra)
         outgoingLight *= 1.0 + clamp((dot(normal, ld) - dot(flatN, ld)) * 0.95, -0.5, 0.42);` : ""}
         // sombra com tom frio/roxo, luz levemente quente
         outgoingLight *= mix(vec3(0.76, 0.72, 1.0), vec3(1.05, 1.0, 0.95), lit);
-        float rimMask = ${world ? "0.0 *" : ""} mix(smoothstep(0.62, 0.68, rim), smoothstep(0.5, 0.85, rim) * 0.45, uSoft) * smoothstep(-0.15, 0.25, ndl);
+        float rimMask = ${world || opts.char ? "0.0 *" : ""} mix(smoothstep(0.62, 0.68, rim), smoothstep(0.5, 0.85, rim) * 0.45, uSoft) * smoothstep(-0.15, 0.25, ndl);
         outgoingLight += diffuseColor.rgb * vec3(1.0, 0.95, 0.85) * rimMask * 0.55;
         #ifdef CHAR
           // personagem e bicho sempre legíveis: luz de preenchimento na sombra
@@ -376,8 +404,11 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
             vec3 rw = inverseTransformDirection(reflect(-normalize(vViewPosition), nv), viewMatrix);
             float fr = pow(1.0 - clamp(dot(nv, normalize(vViewPosition)), 0.0, 1.0), 3.0);
             vec3 env = envRef(rw) * mix(diffuseColor.rgb * 1.25, vec3(1.0), fr * 0.5);
-            outgoingLight = mix(outgoingLight, env * (0.55 + 0.55 * lit), 0.62 * vShine);
+            outgoingLight = mix(outgoingLight, env * diffuseColor.rgb * 1.5 * (0.5 + 0.6 * lit), 0.42 * vShine);
           }
+          // contorno de pincel: a borda do corpo escurece e puxa pro roxo, como nos sprites clássicos
+          float edge = smoothstep(0.62, 0.12, nv.z);
+          outgoingLight *= mix(vec3(1.0), vec3(0.34, 0.27, 0.36), edge * 0.85);
         #endif
         #ifdef LEAF
           outgoingLight += diffuseColor.rgb * vec3(0.16, 0.2, 0.12) * (1.0 - lit);

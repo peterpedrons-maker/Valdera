@@ -42,8 +42,14 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "ursos", title: "Caça grande", monster: "urso", n: 5, xp: 5200, gold: 420, item: ["pocao-vida-m", 15], ask: "Quer caça de verdade? Tem urso no bosque ao norte do rio. Traga 5 pra conta e fico te devendo.", wait: "Cinco ursos. Nem um a menos.", thanks: "Você é caçador de verdade. Isto é seu." },
   },
   tereza: { hello: "Shhh… você vai espantar os peixes." },
-  selene: { hello: "As runas respondem à Pedra-Mãe. Não toque nas lascas." },
-  kaelen: { hello: "Opa! Chame um lobo por vez. Se juntar mais de três, corra pro portão." },
+  selene: {
+    hello: "As runas respondem à Pedra-Mãe. Não toque nas lascas.",
+    quest: { id: "rei-sepulto", title: "O rei que não dorme", monster: "rei-sepulto", n: 1, xp: 21000, gold: 1400, item: ["shoulders-bronze", 1], ask: "Debaixo da toca dos ursos, ao norte, há uma cripta mais antiga que Tresvias. Quem está enterrado lá voltou a andar. Desça três andares e devolva o sossego a ele.", wait: "A cripta fica no terceiro andar. Não vá sem uma boa armadura.", thanks: "O silêncio voltou às pedras. O reino lhe deve isto." },
+  },
+  kaelen: {
+    hello: "Opa! Chame um lobo por vez. Se juntar mais de três, corra pro portão.",
+    quest: { id: "aranha-mae", title: "O ninho debaixo do carvalho", monster: "aranha-mae", n: 1, xp: 2600, gold: 260, item: ["shoulders-enferrujado", 1], ask: "Tem uma gruta do lado do Carvalho Ancião, a oeste da estrada. No fundo dela vive uma aranha do tamanho de um boi. Ela marca o chão antes de atacar: quando ficar vermelho, saia andando. Acaba com ela?", wait: "Ela fica no segundo andar. Leve poção.", thanks: "Você acabou com a Aranha-Mãe? A primeira rodada é minha!" },
+  },
   morwen: { hello: "Deixe a poção no atalho. Quem para pra procurar na mochila morre." },
 };
 export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest] : []));
