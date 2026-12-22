@@ -1,9 +1,11 @@
 import * as THREE from "three";
-import { DETAIL, stoneBlockTexture } from "./detail";
-import { LOOK, animeMaterial } from "./materials";
-import { barrelGeo, crateGeo, hayGeo, merge, piece, rng, texturedBox, woodpileGeo } from "./props";
+import { DETAIL } from "./detail";
+import { LOOK } from "./materials";
+import { C, type HouseOpts, box, drum, doorAt, house, lantern, pc, roof, sign, spire, wall, windowAt } from "./kit";
+import { SURF } from "./surface";
+import { barrelGeo, crateGeo, hayGeo, merge, piece, rng, woodpileGeo } from "./props";
 import { CELL, boulder, ivyPatch, oak, placed, rosette, standing, tube } from "./flora";
-import { BRIDGE, CAMP, FARM, LANDMARKS, PIER, STONES, WALL_Z, onRoad, roadX } from "../sim/data/vale";
+import { BRIDGE, CAMP, FARM, LANDMARKS, PIER, STONES, TOWN, WALL_Z, onRoad, roadX } from "../sim/data/vale";
 
 // Construções e marcos do vale: portão e feira de Tresvias (com a cidade aparecendo por cima da
 // muralha), sítio, acampamento, Pedras Antigas, cabana do lago, cachoeira, carvalho ancião, torre
@@ -22,12 +24,14 @@ export interface Site {
   flame(p: V3, size: number, light: number): void; // chama com luz que tremula
   glow: { mesh: THREE.Mesh; base: number }[]; // runas que pulsam
   mist: V3[]; // pontos que soltam névoa (cachoeira)
+  lamps: V3[]; // luzes da noite (janelas, lampiões)
+  smokes: V3[]; // bocas de chaminé
 }
 
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 const cyl = (a: number, b: number, h: number, s = 8) => new THREE.CylinderGeometry(a, b, h, s);
 const ball = (r: number) => new THREE.SphereGeometry(r, 9, 6);
-const W1 = "#8a6440", W2 = "#6a4a2e", W3 = "#4e3422", WT = "#a88456", IRON = "#4a4a54", STONE = "#8a8790", STONE_T = "#b4b0b6";
+const W1 = "#8a6440", W2 = "#6a4a2e", W3 = "#4e3422", WT = "#a88456", IRON = "#4a4a54", STONE = "#857d74", STONE_T = "#a1988c";
 
 // normais suaves pra peças redondas (frutas, potes, sacos)
 function smooth(src: Geo, color: string, p: V3, s: V3 | number = 1, top?: string, tex: number = DETAIL.none, r: V3 = [0, 0, 0]): Geo {
@@ -54,167 +58,146 @@ const add = (S: Site, parts: Geo[], x = 0, z = 0, ry = 0, mat = S.mat) => {
 // ponto local → mundo (mesma rotação do `add`)
 const at = (x: number, z: number, ry: number, lx: number, lz: number): [number, number] => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)];
 
-// ------------------------------------------------------------------ casa de enxaimel (peças)
-function house(w: number, d: number, h: number, rh: number, wall: string, roof: string, roofT: string, seed: number, detail = true): Geo[] {
-  const r = rng(seed * 17 + 3);
+// ------------------------------------------------------------------ casas (kit.ts)
+// monta a casa no lugar: malha, quadrados bloqueados, sombra no chão, luz das janelas e fumaça
+function put(S: Site, x: number, z: number, o: HouseOpts, extra: Geo[] = []) {
+  const h = house(o);
+  add(S, [...h.geo, ...extra], x, z);
+  footprint(S, x, z, o.w, o.d);
+  for (const l of h.lamps) S.lamps.push([x + l[0], l[1], z + l[2]]);
+  if (h.smoke) S.smokes.push([x + h.smoke[0], h.smoke[1], z + h.smoke[2]]);
+}
+function footprint(S: Site, x: number, z: number, w: number, d: number) {
+  for (let i = Math.ceil(x - w / 2 - 0.2); i <= x + w / 2 + 0.2; i++) for (let j = Math.ceil(z - d / 2 - 0.2); j <= z + d / 2 + 0.35; j++) S.block(i, j, 0.45);
+  for (let i = -w / 2; i <= w / 2; i += 1.2) for (const s of [-1, 1]) S.shade(x + i, z + (s * d) / 2, 1.7, 0.6);
+  for (let j = -d / 2; j <= d / 2; j += 1.2) for (const s of [-1, 1]) S.shade(x + (s * w) / 2, z + j, 1.7, 0.6);
+  for (let i = -w / 2 + 0.8; i <= w / 2; i += 1.4) for (let j = -d / 2 + 0.8; j <= d / 2 + 0.6; j += 1.4) S.bare(x + i, z + j, 1.3);
+}
+// canteiro de flores com borda de pedra encostado na parede
+function bed(S: Site, x: number, z: number, w: number, seed: number) {
+  const p: Geo[] = [], f: Geo[] = [], r = rng(seed * 31);
+  p.push(pc(box(w, 0.18, 0.7, 0.05), "#5e432e", [0, 0.08, 0], { surf: SURF.terra }));
+  for (let i = 0; i <= w / 0.36; i++) p.push(pc(box(0.33, 0.24, 0.2, 0.06), C.stone, [-w / 2 + i * 0.36, 0.1, 0.4], { surf: SURF.pedra, top: C.stoneT, seed: seed + i, r: [0, (r() - 0.5) * 0.3, 0] }));
+  for (let i = 0; i < w * 2.4; i++) f.push(placed(standing([CELL.daisy, CELL.poppy, CELL.lavender, CELL.mixed][(seed + (i % 3 ? 0 : 1)) % 4], 0.62, 0.55 + r() * 0.2, 2, "#d8d8d0", "#ffffff", i + seed), [-w / 2 + 0.2 + r() * (w - 0.4), 0.12, (r() - 0.5) * 0.4], 1, r() * 6));
+  add(S, p, x, z);
+  add(S, f, x, z, 0, S.leaf).castShadow = false;
+  for (let i = -w / 2 + 0.4; i < w / 2; i += 0.9) S.block(Math.round(x + i), Math.round(z), 0.4);
+}
+// cerca de ripas (quintal)
+function pickets(S: Site, x0: number, x1: number, z: number, seed: number) {
   const p: Geo[] = [];
-  p.push(piece(box(w + 0.3, 0.7, d + 0.3), STONE, { p: [0, 0.35, 0], top: STONE_T }));
-  p.push(piece(box(w, h, d), wall, { p: [0, h / 2 + 0.3, 0], tex: DETAIL.plaster, vary: 0.02 }));
-  const gable = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, rh)]);
-  p.push(piece(new THREE.ExtrudeGeometry(gable, { depth: d, bevelEnabled: false }), wall, { p: [0, h + 0.3, -d / 2], tex: DETAIL.plaster, vary: 0.02 }));
-  // telhado em fiadas de telha: cada fiada é uma tábua um pouco levantada (dá relevo à silhueta)
-  const ang = Math.atan2(rh, w / 2), len = Math.hypot(w / 2, rh) + 0.55, rows = detail ? 6 : 3;
-  for (const s of [-1, 1])
-    for (let i = 0; i < rows; i++) {
-      const t = (i + 0.5) / rows, q = len * (1 - t);
-      p.push(piece(box(len / rows + 0.12, 0.13, d + 0.9), roof, { tex: DETAIL.shingle, p: [s * Math.cos(ang) * q, h + 0.3 + rh - Math.sin(ang) * q + 0.1, 0], r: [0, 0, s * -(ang - 0.07)], top: roofT, vary: 0.08, seed: seed + i }));
-    }
-  p.push(piece(box(0.24, 0.2, d + 1.0), W3, { p: [0, h + rh + 0.4, 0] }));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.push(piece(box(0.22, h, 0.22), W3, { p: [sx * (w / 2), h / 2 + 0.3, sz * (d / 2)] }));
-  if (!detail) return p;
-  for (const sz of [-1, 1]) {
-    for (const y of [h + 0.25, h * 0.5 + 0.3]) p.push(piece(box(w, 0.18, 0.1), W3, { p: [0, y, sz * (d / 2 + 0.02)] }));
-    p.push(piece(box(0.16, rh * 0.9, 0.1), W3, { p: [0, h + rh * 0.45 + 0.3, sz * (d / 2 + 0.02)] }));
-    // mãos-francesas do enxaimel
-    for (const sx of [-1, 1]) p.push(piece(box(0.13, h * 0.62, 0.08), W2, { p: [sx * w * 0.36, h * 0.27 + 0.3, sz * (d / 2 + 0.02)], r: [0, 0, sx * 0.6] }));
-  }
-  p.push(piece(box(0.75, rh + 1.5, 0.75), "#8a7f7c", { p: [w * 0.26, h + rh * 0.65 + 0.3, -d * 0.2], top: "#a89c98" }));
-  p.push(piece(box(0.95, 0.2, 0.95), "#6e6462", { p: [w * 0.26, h + rh * 1.15 + 1.05, -d * 0.2] }));
-  void r;
-  return p;
+  for (let x = x0; x <= x1; x += 0.3) p.push(pc(box(0.17, 0.78 + ((Math.round(x * 10) * 7) % 5) * 0.015, 0.05), "#b9a88c", [x, 0.42, z], { top: "#d8cab0", seed: Math.round(x * 10) + seed }));
+  for (const y of [0.28, 0.62]) p.push(pc(box(x1 - x0 + 0.2, 0.08, 0.05), "#a08e72", [(x0 + x1) / 2, y, z - 0.05], { top: "#bfae92" }));
+  add(S, p);
+  for (let x = Math.ceil(x0); x <= x1; x++) S.block(x, Math.round(z), 0.4);
 }
-// janela com moldura, veneziana e floreira (na face +z de profundidade zf)
-function windowAt(x: number, y: number, zf: number, shutter: string, flowers = true): Geo[] {
-  const p = [
-    piece(box(0.86, 0.96, 0.08), W3, { p: [x, y, zf] }),
-    piece(box(0.66, 0.76, 0.1), "#ffdc92", { p: [x, y, zf + 0.01], tex: DETAIL.none, top: "#fff0c0" }),
-    piece(box(0.06, 0.76, 0.12), W3, { p: [x, y, zf + 0.015] }),
-    piece(box(0.66, 0.06, 0.12), W3, { p: [x, y, zf + 0.015] }),
-  ];
-  for (const s of [-1, 1]) p.push(piece(box(0.36, 0.92, 0.06), shutter, { p: [x + s * 0.64, y, zf + 0.06], r: [0, s * -0.25, 0], tex: DETAIL.wood }));
-  if (flowers) {
-    p.push(piece(box(0.95, 0.18, 0.26), W1, { p: [x, y - 0.6, zf + 0.18], top: WT }));
-    for (let i = 0; i < 6; i++) p.push(smooth(ball(0.09), i % 2 ? "#e8485a" : "#5a9a3c", [x - 0.4 + i * 0.16, y - 0.46 + (i % 2) * 0.06, zf + 0.2], 1, i % 2 ? "#ff8a8a" : "#8ac858"));
-  }
-  return p;
-}
-const door = (x: number, zf: number, h = 2.1): Geo[] => [
-  piece(box(1.35, h + 0.15, 0.12), W3, { p: [x, h / 2 + 0.3, zf] }),
-  ...[-0.4, -0.13, 0.13, 0.4].map((dx, i) => piece(box(0.25, h - 0.08, 0.1), W1, { p: [x + dx, h / 2 + 0.3, zf + 0.05], top: WT, seed: i, vary: 0.14 })),
-  piece(box(1.05, 0.09, 0.05), IRON, { p: [x, 0.75, zf + 0.11] }),
-  piece(box(1.05, 0.09, 0.05), IRON, { p: [x, h - 0.05, zf + 0.11] }),
-  smooth(new THREE.TorusGeometry(0.07, 0.018, 5, 10), "#c8a04a", [x + 0.36, 1.25, zf + 0.13]),
-  piece(box(1.7, 0.16, 0.7), STONE, { p: [x, 0.12, zf + 0.35], top: STONE_T }),
-];
 
 // ------------------------------------------------------------------ Tresvias
 function town(S: Site) {
-  const stone = animeMaterial({ vertexColors: false, detail: DETAIL.stone });
-  stone.map = stoneBlockTexture();
-  // portão: arco de pedra maciço entre as torres, portas de tábua com ferragem
+  // muralha (vista de cima e por dentro da câmera): cantaria, passeio de lajes, ameias e torres
   {
-    const sh = new THREE.Shape();
-    sh.moveTo(-3.4, 0);
-    sh.lineTo(-2.15, 0);
-    sh.lineTo(-2.15, 3.1);
-    sh.absarc(0, 3.1, 2.15, Math.PI, 0, true);
-    sh.lineTo(2.15, 0);
-    sh.lineTo(3.4, 0);
-    sh.lineTo(3.4, 6.45);
-    sh.lineTo(-3.4, 6.45);
-    sh.closePath();
-    const eg = new THREE.ExtrudeGeometry(sh, { depth: 2.3, bevelEnabled: false, curveSegments: 14 });
-    const uv = eg.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.4, uv.getY(i) / 2.4);
-    const arch = new THREE.Mesh(eg, stone);
-    arch.position.set(0, -0.05, WALL_Z - 1.25);
-    arch.castShadow = arch.receiveShadow = true;
-    S.g.add(arch);
     const p: Geo[] = [];
-    // aduelas claras em volta do arco
-    for (let i = 0; i <= 12; i++) {
-      const a = (i / 12) * Math.PI;
-      p.push(piece(box(0.5, 0.62, 0.3), i === 6 ? "#d8c08a" : "#a8a2a4", { p: [Math.cos(a) * 2.42, 3.1 + Math.sin(a) * 2.42, WALL_Z - 1.32], r: [0, 0, a - Math.PI / 2], top: "#c8c2c2", jitter: 0.02, seed: i }));
+    const H = 6.2, D = 2.4, far = 172;
+    for (const s of [-1, 1])
+      for (let x = 6.4; x < far; x += 12) {
+        const w = 12, cx = s * (x + w / 2);
+        p.push(wall(w, H, D, SURF.cantaria, "#8c857c", C.cutT, [cx, H / 2, WALL_Z], 0.05));
+        p.push(wall(w, 0.16, D + 0.36, SURF.lajota, "#918a80", "#b0a89c", [cx, H + 0.06, WALL_Z], 0.05));
+        for (let k = 0; k < 9; k++) for (const dz of [-1, 1]) p.push(pc(box(0.8, 0.85, 0.42, 0.05), C.cut, [cx - w / 2 + 0.68 + k * 1.333, H + 0.54, WALL_Z + dz * (D / 2 - 0.05)], { surf: SURF.pedra, top: C.cutT, seed: k + Math.round(x) }));
+      }
+    // casa do portão
+    p.push(wall(5.4, 7.4, 3.4, SURF.cantaria, "#8c857c", C.cutT, [0, 3.7, WALL_Z], 0.06), wall(5.8, 0.2, 3.8, SURF.lajota, "#918a80", "#b0a89c", [0, 7.45, WALL_Z], 0.05));
+    for (let k = 0; k < 5; k++) for (const dz of [-1, 1]) p.push(pc(box(0.72, 0.9, 0.45, 0.05), C.cut, [-2.4 + k * 1.2, 7.95, WALL_Z + dz * 1.65], { surf: SURF.pedra, top: C.cutT, seed: k }));
+    for (const x of [-4.7, 4.7, -48, 48, -96, 96, -144, 144]) {
+      p.push(drum(2.3, 2.05, 8.6, 22, SURF.cantaria, "#8c857c", C.cutT, [x, 0, WALL_Z], 3), drum(2.4, 2.5, 0.4, 22, SURF.pedra, C.cut, C.cutT, [x, 8.4, WALL_Z]));
+      p.push(spire(2.95, 3.6, 22, "ardosia", [x, 8.7, WALL_Z], Math.round(Math.abs(x))));
+      p.push(pc(cyl(0.05, 0.06, 1.8, 6), C.dark, [x, 13.0, WALL_Z], { surf: SURF.madeira }), pc(new THREE.SphereGeometry(0.12, 8, 6), C.gold, [x, 13.95, WALL_Z], { surf: SURF.ferro, top: C.goldT }));
+      const flag = new THREE.PlaneGeometry(1.5, 0.8, 8, 1);
+      const fp = flag.attributes.position;
+      for (let i = 0; i < fp.count; i++) fp.setZ(i, Math.sin(fp.getX(i) * 4) * 0.1);
+      p.push(pc(flag, "#2f55a8", [x + 0.78, 13.35, WALL_Z], { surf: SURF.pano, top: "#4a74c8", vary: 0 }));
+      S.block(x, WALL_Z, 2.3);
     }
-    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) p.push(piece(box(i % 2 ? 0.46 : 0.62, 0.6, 0.3), "#a8a2a4", { p: [s * 2.42, 0.3 + i * 0.62, WALL_Z - 1.32], top: "#c8c2c2", jitter: 0.02, seed: i + 20 }));
-    // portas
-    for (let i = 0; i < 13; i++) {
-      const x = -2.0 + i * 0.333, top = 3.1 + Math.sqrt(Math.max(0, 2.15 ** 2 - x * x));
-      p.push(piece(box(0.345, top, 0.16), "#7a5436", { p: [x, top / 2, WALL_Z - 0.55 + (i % 2) * 0.02], top: "#96703f", seed: i, vary: 0.12 }));
-    }
-    for (const y of [0.7, 2.2, 3.7]) {
-      p.push(piece(box(4.1, 0.2, 0.08), IRON, { p: [0, y, WALL_Z - 0.68], tex: DETAIL.metal, top: "#74747e" }));
-      for (let i = 0; i < 10; i++) p.push(smooth(ball(0.06), "#8a8a96", [-1.9 + i * 0.42, y, WALL_Z - 0.73], [1, 1, 0.6]));
-    }
-    for (const s of [-1, 1]) p.push(smooth(new THREE.TorusGeometry(0.2, 0.035, 6, 14), "#c8a04a", [s * 0.4, 1.7, WALL_Z - 0.75]));
-    p.push(piece(box(0.08, 5.2, 0.12), "#2e2018", { p: [0, 2.6, WALL_Z - 0.66] }));
-    // brasão da coroa em cima do arco: escudo com sol
-    p.push(piece(cyl(0.75, 0.75, 0.14, 6), "#2a52b8", { p: [0, 6.0, WALL_Z - 1.36], r: [Math.PI / 2, 0, 0], top: "#3a6ad8", tex: DETAIL.metal }));
-    for (let i = 0; i < 8; i++) p.push(piece(new THREE.ConeGeometry(0.09, 0.3, 4), "#f0c84a", { p: [Math.cos(i * 0.785) * 0.4, 6.0 + Math.sin(i * 0.785) * 0.4, WALL_Z - 1.45], r: [0, 0, i * 0.785 - Math.PI / 2] }));
-    p.push(smooth(ball(0.26), "#f0c84a", [0, 6.0, WALL_Z - 1.44], [1, 1, 0.4], "#ffe48a"));
     add(S, p);
+    const leaves: Geo[] = [], r = rng(404);
+    for (let k = 0; k < 16; k++) leaves.push(placed(ivyPatch(k + 1, 2 + r() * 4.5, 2.4 + r() * 2.4), [(k % 2 ? -1 : 1) * (9 + r() * 120), 6.2, WALL_Z - 1.25]));
+    add(S, leaves, 0, 0, 0, S.leaf).castShadow = false;
   }
-  // contrafortes, seteiras e hera ao longo da muralha
-  {
-    const p: Geo[] = [], tb: Geo[] = [], leaves: Geo[] = [];
-    const r = rng(404);
-    for (let x = -156; x <= 156; x += 12) {
-      if (Math.abs(x) < 9 || [48, 96, 144].some((t) => Math.abs(Math.abs(x) - t) < 4)) continue;
-      tb.push(texturedBox(1.3, 4.4, 1.0, new THREE.Vector3(x, 2.15, WALL_Z - 1.2), 2.4));
-      p.push(piece(box(1.5, 0.35, 1.2), "#a8a2a4", { p: [x, 4.45, WALL_Z - 1.2], top: "#c4bebe", r: [0.25, 0, 0] }));
-    }
-    for (let x = -150; x <= 150; x += 6) if (Math.abs(x) > 8) p.push(piece(box(0.16, 1.1, 0.1), "#17131c", { p: [x + 3, 4.0, WALL_Z - 0.86], tex: DETAIL.none }));
-    add(S, tb, 0, 0, 0, stone);
-    add(S, p);
-    for (let k = 0; k < 20; k++) {
-      const x = (r() < 0.5 ? -1 : 1) * (9 + r() * 120), w = 2 + r() * 4.5;
-      leaves.push(placed(ivyPatch(k + 1, w, 2.4 + r() * 3.2), [x, 6.2, WALL_Z - 0.86]));
-    }
-    leaves.push(placed(ivyPatch(31, 2.4, 3.4), [-4.7, 6.8, WALL_Z - 1.75]), placed(ivyPatch(34, 1.8, 2.6), [4.9, 5.4, WALL_Z - 1.72]));
-    const lm = add(S, leaves, 0, 0, 0, S.leaf);
-    lm.castShadow = false;
+  // arrabalde: taverna, ferraria, casas e a capela do Sol, em volta da feira
+  const mug = [pc(cyl(0.13, 0.15, 0.3, 10), C.gold, [-0.04, -0.02, 0.05], { surf: SURF.ferro, top: C.goldT }), pc(new THREE.TorusGeometry(0.085, 0.025, 6, 12), C.gold, [0.14, -0.02, 0.05], { tex: 0 }), pc(new THREE.SphereGeometry(0.14, 10, 6), "#f6eedc", [-0.04, 0.14, 0.05], { tex: 0, s: [1, 0.5, 1] })];
+  const anvil = [pc(box(0.5, 0.13, 0.1), "#c8ccd6", [0.03, 0.1, 0.04], { tex: 0 }), pc(box(0.16, 0.16, 0.09), "#a8adba", [0, -0.02, 0.04], { tex: 0 }), pc(box(0.34, 0.09, 0.1), "#c8ccd6", [0, -0.14, 0.04], { tex: 0 })];
+  const loaf = [pc(new THREE.SphereGeometry(0.2, 12, 8), "#c98a44", [0, 0, 0.04], { tex: 0, s: [1.5, 0.75, 0.5], top: "#edbb72" })];
+  const T = TOWN;
+  put(S, T[0][0], T[0][1], { w: 9, d: 6, floors: 2, roof: "telha", walls: "enxaimel", color: C.cream, door: -1.4, dormers: [-2.4, 2.2], chimney: [3.2, -1.1], shutter: "#3f6670", seed: 3, rise: 2.7 }, sign(1.0, 2.75, 3.3, "#6e2f2a", mug));
+  put(S, T[1][0], T[1][1], { w: 8, d: 6, roof: "ardosia", walls: "pedra", door: 2.2, chimney: [-2.5, 0.4], shutter: "#5c4634", seed: 5, h: 3.0, flowers: false, rise: 2.5 }, sign(0.4, 2.5, 3.0, "#2f3f5a", anvil));
+  put(S, T[2][0], T[2][1], { w: 6.8, d: 5, roof: "palha", walls: "reboco", color: C.white, door: 1.2, chimney: [-2.0, -0.6], shutter: "#6d7f4a", seed: 8, h: 2.5, rise: 2.7 });
+  put(S, T[3][0], T[3][1], { w: 6.6, d: 5.4, floors: 2, h: 2.5, roof: "telhaVelha", walls: "enxaimel", color: C.ochre, turn: true, door: -1.3, shutter: "#7a3a2e", chimney: [2.0, -1.0], seed: 11, rise: 2.9 }, sign(0.75, 2.6, 2.9, "#7a5a2e", loaf));
+  put(S, T[4][0], T[4][1], { w: 6.4, d: 5, roof: "verde", walls: "enxaimel", color: C.rose, turn: true, door: -0.2, shutter: "#4a5a7a", seed: 14, h: 2.6, rise: 2.8, chimney: [1.9, -1.2] });
+  chapel(S, T[5][0], T[5][1]);
+  forge(S, 14.6, 143.6);
+  bed(S, -20.4, 144.9, 2.6, 1);
+  bed(S, -15.0, 144.9, 2.2, 2);
+  bed(S, -22.4, 155.6, 2.4, 3);
+  bed(S, 21.6, 155.9, 2.4, 4);
+  bed(S, -19.4, 132.6, 1.8, 5);
+  pickets(S, -25.8, -23.9, 156, 1);
+  pickets(S, 24.4, 27.0, 156, 2);
+  pickets(S, -23.6, -21.2, 132, 3);
+  const p: Geo[] = [];
+  const near = (q: Geo, x: number, z: number, ry = 0, r = 0.4) => {
+    p.push(placed(q, [x, 0, z], 1, ry));
+    S.block(x, z, r);
+    S.shade(x, z, 0.95, 0.6);
+    S.bare(x, z, 0.7);
+  };
+  near(barrelGeo(11), -23, 145, 0.3);
+  near(barrelGeo(12), -23.8, 144.4, 1);
+  near(crateGeo(13), -13, 144.9, 0.2);
+  near(woodpileGeo(14), 24.8, 144.8, 0.1, 0.8);
+  near(woodpileGeo(15), -24.6, 154, 1.5, 0.7);
+  near(barrelGeo(16), 24.4, 154.8, 0.6);
+  add(S, p);
+}
+
+// capela do Sol: nave de cantaria, contrafortes, torre sineira com flecha
+function chapel(S: Site, x: number, z: number) {
+  const o: HouseOpts = { w: 6, d: 8, roof: "ardosia", walls: "cantaria", turn: true, door: 0, h: 4.0, rise: 3.0, seed: 6, flowers: false, shutter: null };
+  const p: Geo[] = [];
+  for (const s of [-1, 1]) {
+    p.push(wall(0.7, 3.4, 0.9, SURF.cantaria, "#8c857c", C.cutT, [s * 2.9, 1.7, 4.1], 0.05), pc(box(0.86, 0.3, 1.1, 0.06), C.cut, [s * 2.9, 3.45, 4.1], { r: [0.35, 0, 0], surf: SURF.pedra, top: C.cutT }));
+    p.push(pc(box(0.7, 1.7, 0.08), "#2f55a8", [s * 1.75, 2.35, 4.08], { surf: SURF.pano, top: "#4a74c8" }), pc(box(0.8, 0.09, 0.1), C.gold, [s * 1.75, 3.2, 4.1], { tex: 0, top: C.goldT }));
+    p.push(pc(new THREE.SphereGeometry(0.15, 10, 8), C.gold, [s * 1.75, 2.5, 4.13], { tex: 0, s: [1, 1, 0.3], top: C.goldT }));
   }
-  // a cidade por cima da muralha: telhados, igreja e o castelo de Tresvias (cenário de fundo)
-  {
-    const p: Geo[] = [], tw: Geo[] = [];
-    const r = rng(77);
-    const roofs: [string, string][] = [["#9a4632", "#c86a48"], ["#8a3a2e", "#b85240"], ["#6a5a72", "#8e7c96"], ["#a8603a", "#d08a54"]];
-    for (let i = 0; i < 26; i++) {
-      const x = -92 + (i % 13) * 15 + r() * 5, z = WALL_Z + 12 + Math.floor(i / 13) * 17 + r() * 6;
-      const [a, b] = roofs[Math.floor(r() * 4)];
-      const hs = house(6 + r() * 3, 6 + r() * 3, 5.2 + r() * 3 + Math.floor(i / 13) * 2, 3.4 + r() * 1.4, ["#e8dcc0", "#e2cfae", "#d8d2c8"][i % 3], a, b, i, false);
-      const m = new THREE.Matrix4().makeRotationY((r() < 0.5 ? 0 : Math.PI / 2) + (r() - 0.5) * 0.3).setPosition(x, 0, z);
-      for (const q of hs) p.push(q.applyMatrix4(m));
-    }
-    const tower = (x: number, z: number, rad: number, h: number, roof: string, roofT: string, flag: string) => {
-      const t = cyl(rad, rad * 1.08, h, 14);
-      const uv = t.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.round(rad * 2.6), (uv.getY(i) * h) / 2.6);
-      tw.push(t.translate(x, h / 2, z));
-      p.push(piece(cyl(rad * 1.22, rad * 1.02, 0.9, 14), "#a8a2a4", { p: [x, h, z], top: "#c4bebe" }));
-      for (let i = 0; i < 9; i++) p.push(piece(box(rad * 0.42, 0.9, 0.5), "#a8a2a4", { p: [x + Math.cos(i * 0.698) * rad * 1.12, h + 0.8, z + Math.sin(i * 0.698) * rad * 1.12], r: [0, -i * 0.698 + Math.PI / 2, 0], top: "#c4bebe" }));
-      p.push(piece(new THREE.ConeGeometry(rad * 1.15, rad * 2.5, 14), roof, { p: [x, h + 0.6 + rad * 1.25, z], top: roofT, tex: DETAIL.shingle }));
-      p.push(piece(cyl(0.05, 0.05, 2.4, 4), W3, { p: [x, h + rad * 2.5 + 1.6, z] }), piece(box(1.5, 0.8, 0.05), flag, { p: [x + 0.8, h + rad * 2.5 + 2.3, z], tex: DETAIL.cloth }));
-      for (const y of [0.45, 0.72]) for (const a of [-1.2, -1.9]) p.push(piece(box(0.5, 1.2, 0.3), "#ffdf9a", { p: [x + Math.cos(a) * rad, h * y, z + Math.sin(a) * rad], r: [0, -a + Math.PI / 2, 0], tex: DETAIL.none }));
-    };
-    const BL = "#3e4f86", BT = "#6a80bc";
-    const kx = 20, kz = WALL_Z + 58;
-    tw.push(texturedBox(24, 24, 16, new THREE.Vector3(kx, 12, kz), 2.6), texturedBox(13, 33, 12, new THREE.Vector3(kx + 2, 16.5, kz + 3), 2.6));
-    for (let i = 0; i < 12; i++) p.push(piece(box(1.2, 1.4, 0.8), "#a8a2a4", { p: [kx - 11.4 + i * 2.07, 24.6, kz - 8], top: "#c4bebe" }));
-    p.push(piece(new THREE.ConeGeometry(10.4, 9, 4), BL, { p: [kx + 2, 37.5, kz + 3], r: [0, Math.PI / 4, 0], top: BT, tex: DETAIL.shingle }));
-    for (let i = 0; i < 5; i++) p.push(piece(box(1.1, 3.0, 0.3), "#ffdf9a", { p: [kx - 8 + i * 4, 17, kz - 8.05], tex: DETAIL.none }));
-    tower(kx - 13, kz - 7, 3.4, 29, BL, BT, "#2f5fd0");
-    tower(kx + 13, kz - 7, 3.4, 27, BL, BT, "#2f5fd0");
-    tower(kx + 9, kz + 8, 3.0, 38, BL, BT, "#d8b03a");
-    // igreja
-    const cx = -34, cz = WALL_Z + 44;
-    tw.push(texturedBox(7, 22, 7, new THREE.Vector3(cx, 11, cz), 2.6), texturedBox(10, 13, 20, new THREE.Vector3(cx, 6.5, cz + 12), 2.6));
-    p.push(piece(new THREE.ConeGeometry(5.6, 13, 4), "#4a6a62", { p: [cx, 28.4, cz], r: [0, Math.PI / 4, 0], top: "#7aa294", tex: DETAIL.shingle }));
-    p.push(piece(box(0.25, 2.6, 0.25), "#e8c04a", { p: [cx, 36, cz] }), piece(box(1.5, 0.25, 0.25), "#e8c04a", { p: [cx, 36.3, cz] }));
-    p.push(piece(cyl(1.6, 1.6, 0.3, 14), "#f4ecd4", { p: [cx, 17.5, cz - 3.55], r: [Math.PI / 2, 0, 0], tex: DETAIL.none }));
-    const m1 = add(S, p), m2 = add(S, tw, 0, 0, 0, stone);
-    m1.castShadow = m2.castShadow = false;
-  }
+  // sol dourado no frontão
+  p.push(pc(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 18).rotateX(Math.PI / 2), C.gold, [0, 6.35, 4.12], { surf: SURF.ferro, top: C.goldT }));
+  for (let i = 0; i < 12; i++) p.push(pc(new THREE.ConeGeometry(0.08, 0.3, 4), C.gold, [Math.sin(i * 0.5236) * 0.5, 6.35 + Math.cos(i * 0.5236) * 0.5, 4.12], { r: [0, 0, -i * 0.5236], tex: 0, top: C.goldT }));
+  // torre sineira atrás
+  const tz = -2.4;
+  p.push(wall(2.7, 9.6, 2.7, SURF.cantaria, "#8c857c", C.cutT, [0, 4.8, tz], 0.06), wall(3.0, 0.24, 3.0, SURF.pedra, C.cut, C.cutT, [0, 9.7, tz], 0.05));
+  for (const a of [-1, 1]) for (const b of [-1, 1]) p.push(wall(0.5, 1.7, 0.5, SURF.pedra, C.cut, C.cutT, [a * 1.1, 10.6, tz + b * 1.1], 0.05));
+  p.push(smooth(lathe([[0.001, 0.75], [0.16, 0.72], [0.3, 0.5], [0.36, 0.18], [0.5, 0.0], [0.44, 0.0]], 16), "#a87a34", [0, 10.2, tz], 1, "#ecc56a", DETAIL.metal), wall(3.0, 0.22, 3.0, SURF.pedra, C.cut, C.cutT, [0, 11.5, tz], 0.05));
+  p.push(spire(2.2, 3.4, 4, "ardosia", [0, 11.6, tz], 4, Math.PI / 4), pc(new THREE.SphereGeometry(0.17, 10, 8), C.gold, [0, 15.1, tz], { surf: SURF.ferro, top: C.goldT }));
+  put(S, x, z, o, p);
+}
+
+// telheiro da ferraria: fornalha acesa, bigorna, cepo e barril de têmpera
+function forge(S: Site, x: number, z: number) {
+  const p: Geo[] = [];
+  const W = 3.0, D = 3.2;
+  for (const s of [-1, 1]) p.push(pc(box(0.2, 2.35, 0.2), C.dark, [s * (W / 2 - 0.1), 1.17, D / 2 - 0.1], { top: C.darkT }), pc(box(0.2, 3.0, 0.2), C.dark, [s * (W / 2 - 0.1), 1.5, -D / 2 + 0.1], { top: C.darkT }));
+  p.push(pc(box(W + 0.2, 0.18, 0.18), C.dark, [0, 2.36, D / 2 - 0.1], { top: C.darkT }));
+  // só o fundo é coberto: de cima dá pra ver a forja trabalhando
+  const lean = roof({ w: W, d: 2.7, rise: 0.9, y: 2.75, kind: "lasca", seed: 9, over: 0.15, gable: 0.2, sag: 0.04 }).map((q) => q.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0, -D / 2 + 0.7)));
+  p.push(...lean);
+  p.push(wall(1.6, 0.95, 1.1, SURF.tijolo, C.brick, C.brickT, [-0.4, 0.48, 0.5], 0.05), pc(box(1.3, 0.12, 0.8, 0.04), "#b8431a", [-0.4, 0.96, 0.5], { tex: 0, top: "#e0702a" }), pc(box(1.75, 0.14, 0.2, 0.04), C.cut, [-0.4, 1.0, 1.06], { surf: SURF.pedra, top: C.cutT }));
+  for (let i = 0; i < 9; i++) p.push(pc(new THREE.IcosahedronGeometry(0.1, 0), i % 3 ? "#2a2222" : "#e8752a", [-0.95 + (i % 5) * 0.27, 1.02, 0.3 + Math.floor(i / 5) * 0.34], { tex: 0 }));
+  p.push(smooth(cyl(0.26, 0.3, 0.55, 12), "#6a4a30", [0.95, 0.27, 1.5], 1, "#94704a", DETAIL.bark));
+  p.push(pc(box(0.62, 0.14, 0.24, 0.03), C.iron, [0.95, 0.78, 1.5], { surf: SURF.ferro, top: C.ironT }), pc(box(0.24, 0.18, 0.18), C.iron, [0.95, 0.63, 1.5], { surf: SURF.ferro }), pc(new THREE.ConeGeometry(0.1, 0.32, 8).rotateZ(-Math.PI / 2), C.iron, [1.4, 0.78, 1.5], { surf: SURF.ferro, top: C.ironT }));
+  add(S, p, x, z);
+  for (const [a, b] of [[-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [-1, -1], [0, -1], [1, -1]]) S.block(Math.round(x + a), Math.round(z + b), 0.4);
+  S.flame([x - 0.4, 1.12, z + 0.5], 1.1, 6);
+  S.shade(x, z, 3, 0.6);
+  S.bare(x, z, 2.4);
 }
 
 // barraca de feira: toldo listrado, balcão e mercadoria de cada tipo
@@ -277,20 +260,20 @@ function stall(S: Site, x: number, z: number, ry: number, c1: string, c2: string
 }
 
 function market(S: Site) {
-  stall(S, -9.2, 151.5, 1.15, "#c8303c", "#f4ead8", "fruta", 1);
-  stall(S, -11.2, 145.2, 1.45, "#2f6a9a", "#f4ead8", "pote", 2);
-  stall(S, 9.6, 151.8, -1.1, "#3e8a4a", "#f4ead8", "pao", 3);
-  stall(S, 11.4, 145.4, -1.4, "#d8942a", "#f4ead8", "pano", 4);
-  stall(S, 13.0, 138.6, -1.55, "#7a4aa8", "#f4ead8", "arma", 5);
+  stall(S, -9.5, 147.6, 0, "#a8323a", "#e6dcc6", "fruta", 1);
+  stall(S, -10.0, 140.6, 0.12, "#356488", "#e6dcc6", "pote", 2);
+  stall(S, 11.0, 150.4, -0.06, "#467a48", "#e6dcc6", "pao", 3);
+  stall(S, 9.2, 144.6, 0.08, "#c08a34", "#e6dcc6", "pano", 4);
+  stall(S, 13.4, 138.2, -0.1, "#6a4a88", "#e6dcc6", "arma", 5);
   const p: Geo[] = [];
   const g0 = (geo: Geo, x: number, z: number, ry = 0, r = 0.4, y = 0) => {
     p.push(placed(geo, [x, y, z], 1, ry));
     if (r) S.block(x, z, r), S.shade(x, z, r * 2.4, 0.6), S.bare(x, z, r * 1.6);
   };
   const crate = crateGeo(1), barrel = barrelGeo(2);
-  for (const [x, z, k] of [[-7.4, 154.0, 0], [-7.0, 154.7, 1], [-13.4, 148.6, 1], [-13.0, 149.4, 0], [7.8, 154.4, 1], [8.5, 154.9, 0], [13.6, 148.8, 0], [13.9, 142.0, 1], [-12.6, 141.8, 0]] as const) g0(k ? barrel : crate, x, z, x * 3, 0.4);
+  for (const [x, z, k] of [[-7.4, 154.0, 0], [-7.0, 154.7, 1], [-12.4, 148.4, 1], [-12.6, 149.4, 0], [7.8, 154.4, 1], [8.5, 154.9, 0], [13.8, 150.8, 0], [15.8, 137.4, 1], [-12.4, 139.6, 0]] as const) g0(k ? barrel : crate, x, z, x * 3, 0.4);
   g0(crate, -7.3, 154.1, 0.5, 0, 0.62);
-  for (const [x, z] of [[-8.0, 148.6], [-8.5, 148.2], [8.4, 148.4], [15.0, 136.2]] as const) {
+  for (const [x, z] of [[-11.8, 146.4], [-12.4, 146.0], [13.6, 151.8], [15.6, 138.6]] as const) {
     p.push(sack(x < -8.2 ? "#c8b48a" : "#d8c49a", [x, 0, z], 1.05));
     S.block(x, z, 0.3);
   }
@@ -335,16 +318,16 @@ function market(S: Site) {
   }
   wag.push(sack("#d8c49a", [-0.4, 1.0, 1.2]), sack("#c8b48a", [0.35, 1.0, 1.25]));
   wag.push(piece(box(0.09, 0.09, 2.2), W2, { p: [-0.4, 0.75, 2.6], r: [0.12, 0, 0] }), piece(box(0.09, 0.09, 2.2), W2, { p: [0.4, 0.75, 2.6], r: [0.12, 0, 0] }));
-  add(S, wag, -14.6, 137.4, 0.5);
-  for (const dz of [-1, 0, 1]) S.block(...at(-14.6, 137.4, 0.5, 0, dz * 1.1), 0.95);
-  S.shade(-14.6, 137.4, 3, 0.75);
-  S.bare(-14.6, 137.4, 1.8);
+  add(S, wag, -11.6, 134.0, 0.5);
+  for (const dz of [-1, 0, 1]) S.block(...at(-11.6, 134.0, 0.5, 0, dz * 1.1), 0.95);
+  S.shade(-11.6, 134.0, 3, 0.75);
+  S.bare(-11.6, 134.0, 1.8);
   add(S, p);
   // pedestal da estátua do primeiro rei (a figura vem de npcs.ts)
   const [sx, sz] = LANDMARKS.statue;
   const st: Geo[] = [];
   st.push(piece(cyl(2.3, 2.5, 0.35, 8), STONE, { p: [0, 0.17, 0], top: STONE_T }), piece(cyl(1.8, 1.95, 0.35, 8), STONE, { p: [0, 0.5, 0], top: STONE_T }));
-  st.push(piece(box(1.7, 1.6, 1.7), "#98949a", { p: [0, 1.45, 0], top: "#c4c0c4" }), piece(box(2.0, 0.24, 2.0), STONE_T, { p: [0, 2.3, 0], top: "#d0ccce" }));
+  st.push(piece(box(1.7, 1.6, 1.7), "#8d857c", { p: [0, 1.45, 0], top: "#a59c90" }), piece(box(2.0, 0.24, 2.0), STONE_T, { p: [0, 2.3, 0], top: "#aea598" }));
   st.push(piece(box(1.0, 0.6, 0.05), "#c8a04a", { p: [0, 1.45, -0.88], tex: DETAIL.metal, top: "#f0d07a" }));
   add(S, st, sx, sz);
   S.block(sx, sz, 2.3);
@@ -358,46 +341,17 @@ function market(S: Site) {
   add(S, beds, 0, 0, 0, S.leaf).castShadow = false;
 }
 
-// calçamento: pedras chatas na estrada perto do portão, rareando pra fora
-function paving(S: Site) {
-  const r = rng(515);
-  const geos = [boulder(61, 1, "#8e887e", "#bcb4a6", null, 1), boulder(62, 1, "#86828a", "#b0acb2", null, 1), boulder(63, 1, "#968c7c", "#c4b8a2", null, 1)];
-  const lists: THREE.Matrix4[][] = [[], [], []];
-  const step = 0.62;
-  for (let z = WALL_Z - 1.6; z > 118; z -= step * 0.92) {
-    const cx = roadX(z), k = Math.min(1, (z - 118) / 26);
-    const hw = 1.9 + Math.max(0, z - 150) * 0.28;
-    for (let x = -hw; x <= hw; x += step) {
-      const off = (Math.round(z / step) % 2) * step * 0.5;
-      if (r() > 0.25 + k * 0.72) continue;
-      const s = step * (0.52 + r() * 0.1);
-      lists[Math.floor(r() * 3)].push(new THREE.Matrix4().compose(new THREE.Vector3(cx + x + off + (r() - 0.5) * 0.1, -0.055 + r() * 0.02, z + (r() - 0.5) * 0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 0.08, r() * 6.28, (r() - 0.5) * 0.08)), new THREE.Vector3(s, 0.085, s * (0.85 + r() * 0.25))));
-    }
-  }
-  geos.forEach((g, i) => {
-    const m = new THREE.InstancedMesh(g, S.mat, lists[i].length);
-    lists[i].forEach((q, k) => m.setMatrixAt(k, q));
-    m.receiveShadow = true;
-    m.frustumCulled = false;
-    S.g.add(m);
-  });
-}
-
 // ------------------------------------------------------------------ sítio
 function farm(S: Site) {
   const { x: fx, z: fz } = FARM;
   const ry = 0; // alinhada aos quadrados
   {
-    const p = house(10.4, 7.4, 4.3, 3.6, "#eadfc4", "#94402e", "#c8644a", 9);
-    p.push(...door(0, 3.74), ...windowAt(-3.3, 2.3, 3.74, "#3e6a8a"), ...windowAt(3.3, 2.3, 3.74, "#3e6a8a"), ...windowAt(0, 6.0, 3.74, "#3e6a8a", false));
-    // alpendre com telhadinho e banco
-    p.push(piece(box(3.4, 0.12, 1.9), "#94402e", { p: [0, 3.15, 4.55], r: [0.3, 0, 0], tex: DETAIL.shingle, top: "#c8644a" }));
-    for (const s of [-1, 1]) p.push(piece(box(0.16, 2.9, 0.16), W2, { p: [s * 1.5, 1.45, 5.3], top: W1 }));
-    p.push(piece(box(1.8, 0.1, 0.45), W1, { p: [-3.3, 0.55, 4.5], top: WT }), piece(box(0.1, 0.5, 0.4), W2, { p: [-4.0, 0.28, 4.5] }), piece(box(0.1, 0.5, 0.4), W2, { p: [-2.6, 0.28, 4.5] }));
-    add(S, p, fx, fz, ry);
-    const iv = placed(ivyPatch(5, 2.6, 3.2), [0, 0, 0], 1, Math.PI);
-    add(S, [placed(iv, [4.2, 4.5, 3.7]), placed(ivyPatch(8, 3.4, 3.6), [-5.25, 4.4, 0.4], 1, Math.PI / 2)], fx, fz, ry, S.leaf);
-    for (const [dx, dz] of [[-3.4, -1.6], [0, -1.6], [3.4, -1.6], [-3.4, 1.6], [0, 1.6], [3.4, 1.6]] as const) S.block(...at(fx, fz, ry, dx, dz), 2.3);
+    // alpendre de telha na frente da porta
+    const porch: Geo[] = roof({ w: 3.0, d: 2.4, rise: 0.8, y: 2.55, kind: "telha", seed: 33, over: 0.15, gable: 0.2, sag: 0.03 }).map((q) => q.applyMatrix4(new THREE.Matrix4().makeTranslation(-2.2, 0, 4.6)));
+    for (const s of [-1, 1]) porch.push(pc(box(0.18, 2.55, 0.18), C.dark, [-2.2 + s * 1.35, 1.27, 5.6], { top: C.darkT }), pc(box(0.36, 0.3, 0.36, 0.05), C.cut, [-2.2 + s * 1.35, 0.12, 5.6], { surf: SURF.pedra, top: C.cutT }));
+    porch.push(pc(box(1.9, 0.1, 0.45), C.plank, [2.4, 0.52, 4.35], { top: C.plankT }), pc(box(0.1, 0.5, 0.4), C.oak, [1.6, 0.26, 4.35]), pc(box(0.1, 0.5, 0.4), C.oak, [3.2, 0.26, 4.35]));
+    put(S, fx, fz, { w: 10.4, d: 7, floors: 1, h: 3.0, roof: "telha", walls: "enxaimel", color: C.cream, door: -2.2, dormers: [1.4, 3.6], chimney: [3.6, -1.6], shutter: "#3e6478", seed: 21, rise: 3.3 }, porch);
+    add(S, [placed(ivyPatch(5, 2.2, 2.6), [4.6, 3.1, 3.62], 1, Math.PI)], fx, fz, ry, S.leaf);
   }
   // horta: canteiros com repolho, abóbora e folhas, cercada de vime
   {
@@ -513,7 +467,7 @@ function camp(S: Site) {
   // fogueira com tripé e caldeirão
   for (let i = 0; i < 11; i++) {
     const a = (i / 11) * 6.283;
-    p.push(placed(boulder(70 + i, 1, "#6e6a70", "#a09ca2", null), [Math.cos(a) * 0.85, 0.05, Math.sin(a) * 0.85], 0.2 + (i % 3) * 0.03, a));
+    p.push(placed(boulder(70 + i, 1, "#6e6862", "#9d958b", null), [Math.cos(a) * 0.85, 0.05, Math.sin(a) * 0.85], 0.2 + (i % 3) * 0.03, a));
   }
   for (let i = 0; i < 5; i++) p.push(smooth(cyl(0.07, 0.09, 1.0, 7), "#3a2618", [Math.cos(i * 1.257) * 0.2, 0.25, Math.sin(i * 1.257) * 0.2], 1, "#6a3a1e", DETAIL.bark, [Math.sin(i * 1.257) * -0.9, 0, Math.cos(i * 1.257) * 0.9]));
   for (let i = 0; i < 3; i++) p.push(tube([[Math.cos(i * 2.09) * 0.95, 0, Math.sin(i * 2.09) * 0.95], [0, 1.9, 0]], [0.045, 0.035], W2, W1, 6));
@@ -554,7 +508,7 @@ function camp(S: Site) {
 function stones(S: Site) {
   const p: Geo[] = [], runes: Geo[] = [];
   const menhir = (seed: number, x: number, z: number, h: number, w: number, ry: number, tilt: V3 = [0, 0, 0]) => {
-    const b = boulder(seed, 3, "#6e7078", "#aeb0b8", "#6a8a3c", 1, 5);
+    const b = boulder(seed, 3, "#736f6b", "#a8a29a", "#6a8a3c", 1, 5);
     p.push(placed(b, [x, h * 0.46, z], [w * 0.62, h * 0.56, w * 0.42], ry, tilt[0], tilt[2]));
     S.block(STONES.x + x, STONES.z + z, w * 0.6);
     S.shade(STONES.x + x, STONES.z + z, w * 1.8, 0.75);
@@ -589,10 +543,10 @@ function stones(S: Site) {
   for (const a of [1.6, 0.1]) {
     const c = [Math.cos(a) * 4.6, Math.sin(a) * 4.6];
     for (const s of [-1, 1]) menhir(120 + s + Math.round(a), c[0] - Math.sin(a) * s * 1.35, c[1] + Math.cos(a) * s * 1.35, 3.5, 1.15, -a + Math.PI / 2);
-    p.push(placed(boulder(131 + Math.round(a), 3, "#74767e", "#b4b6be", "#6a8a3c", 1, 6), [c[0], 3.75, c[1]], [2.3, 0.42, 0.72], -a + Math.PI / 2, 0, 0.03));
+    p.push(placed(boulder(131 + Math.round(a), 3, "#77736e", "#aaa49b", "#6a8a3c", 1, 6), [c[0], 3.75, c[1]], [2.3, 0.42, 0.72], -a + Math.PI / 2, 0, 0.03));
   }
   // altar com lascas da Pedra-Mãe
-  p.push(placed(boulder(140, 3, "#5e606a", "#9ea0aa", "#6a8a3c", 1, 5), [0, 0.4, 0], [1.9, 0.62, 1.3], 0.3));
+  p.push(placed(boulder(140, 3, "#65615d", "#98928a", "#6a8a3c", 1, 5), [0, 0.4, 0], [1.9, 0.62, 1.3], 0.3));
   S.block(STONES.x, STONES.z, 1.7);
   add(S, p, STONES.x, STONES.z);
   for (const [dx, dy, dz, s, rz] of [[0, 1.35, 0, 0.42, 0.1], [0.42, 1.1, 0.2, 0.24, -0.4], [-0.38, 1.12, -0.12, 0.27, 0.45], [0.1, 1.05, -0.36, 0.2, -0.2]] as const) {
@@ -662,7 +616,7 @@ function den(S: Site, x: number, z: number, face: number, scale: number, seed: n
   const p: Geo[] = [];
   const put = (lx: number, y: number, lz: number, s: V3) => {
     const [wx, wz] = at(x, z, face, lx * scale, lz * scale);
-    p.push(placed(boulder(Math.floor(r() * 900), 3, "#6c6a6e", "#aaa6a6", "#5e7a36", 1), [wx, y * scale, wz], [s[0] * scale, s[1] * scale, s[2] * scale], face + r() * 0.5));
+    p.push(placed(boulder(Math.floor(r() * 900), 3, "#6d6863", "#a19a90", "#5e7a36", 1), [wx, y * scale, wz], [s[0] * scale, s[1] * scale, s[2] * scale], face + r() * 0.5));
     if (y < 1.2) S.block(wx, wz, Math.max(s[0], s[2]) * scale * 0.85);
   };
   put(-1.9, 0.8, 0, [1.35, 1.7, 1.5]);
@@ -678,11 +632,11 @@ function den(S: Site, x: number, z: number, face: number, scale: number, seed: n
   if (bones) {
     for (let i = 0; i < 12; i++) {
       const [bx, bz] = at(x, z, face, (r() - 0.5) * 4.5, 2 * scale + r() * 3.4);
-      const g = [smooth(cyl(0.035, 0.035, 0.5, 6), "#e8e0cc", [0, 0, 0], 1, undefined, DETAIL.none, [0, 0, Math.PI / 2]), smooth(ball(0.065), "#f4eedc", [0.26, 0, 0]), smooth(ball(0.065), "#f4eedc", [-0.26, 0, 0])];
+      const g = [smooth(cyl(0.035, 0.035, 0.5, 6), "#b9ae96", [0, 0, 0], 1, undefined, DETAIL.none, [0, 0, Math.PI / 2]), smooth(ball(0.065), "#c9bfa8", [0.26, 0, 0]), smooth(ball(0.065), "#c9bfa8", [-0.26, 0, 0])];
       for (const q of g) p.push(placed(q, [bx, 0.05, bz], 1, r() * 6));
     }
     const [sx, sz] = at(x, z, face, 1.5, 2.6 * scale);
-    p.push(smooth(ball(0.24), "#f0e8d4", [sx, 0.2, sz], [1, 0.9, 1.25]), smooth(ball(0.13), "#e8e0cc", [sx, 0.12, sz + 0.3], [0.9, 0.7, 1.3]));
+    p.push(smooth(ball(0.24), "#c9bfa8", [sx, 0.2, sz], [1, 0.9, 1.25]), smooth(ball(0.13), "#b9ae96", [sx, 0.12, sz + 0.3], [0.9, 0.7, 1.3]));
     for (const s of [-1, 1]) p.push(smooth(ball(0.06), "#1a1418", [sx + s * 0.1, 0.24, sz + 0.2]));
   }
   add(S, p);
@@ -697,7 +651,7 @@ function waterfall(S: Site) {
   const p: Geo[] = [];
   const H = 11;
   const rock = (dx: number, y: number, dz: number, sx: number, sy: number, sz: number, solid = true) => {
-    p.push(placed(boulder(Math.floor(r() * 900), 3, "#66686e", "#a6a8aa", "#55803a", 1), [x + dx, y, z + dz], [sx, sy, sz], r() * 6));
+    p.push(placed(boulder(Math.floor(r() * 900), 3, "#686460", "#9d978e", "#55803a", 1), [x + dx, y, z + dz], [sx, sy, sz], r() * 6));
     if (solid) S.block(x + dx, z + dz, Math.max(sx, sz) * 0.85);
   };
   for (const s of [-1, 1]) {
@@ -768,9 +722,7 @@ function greatOak(S: Site) {
   const s = 6.6;
   const m = new THREE.Matrix4().makeScale(s, s * 0.92, s);
   add(S, [o.wood!.applyMatrix4(m)], x, z);
-  // copa mais cheia: a folhagem repetida, menor e girada
-  const l2 = o.leaves.clone().applyMatrix4(new THREE.Matrix4().makeRotationY(1.9)).applyMatrix4(new THREE.Matrix4().makeScale(s * 0.86, s * 0.94, s * 0.86));
-  add(S, [o.leaves.applyMatrix4(m), l2], x, z, 0, S.leaf);
+  add(S, [o.leaves.applyMatrix4(m)], x, z, 0, S.leaf);
   S.block(x, z, 1.9);
   S.shade(x, z, 11, 0.6);
   S.bare(x, z, 2.6);
@@ -801,9 +753,12 @@ function greatOak(S: Site) {
 // ------------------------------------------------------------------ cabana do pescador e ponte
 function lakeside(S: Site) {
   const [x, z] = LANDMARKS.hut;
-  const ry = 2.15; // de frente pro lago
-  const p = house(5.4, 4.4, 2.7, 2.0, "#a88a62", "#5a6a5a", "#86987e", 21);
-  p.push(...door(0, 2.24, 1.95), ...windowAt(1.75, 1.75, 2.24, "#8a3a2e", false));
+  const ry = 0;
+  const hs = house({ w: 5.6, d: 4.4, roof: "lasca", walls: "reboco", color: C.sage, door: -0.9, shutter: "#7a3a2e", seed: 25, h: 2.5, rise: 2.1, chimney: [1.7, -0.8], flowers: false });
+  const p = hs.geo;
+  for (const l of hs.lamps) S.lamps.push([x + l[0], l[1], z + l[2]]);
+  if (hs.smoke) S.smokes.push([x + hs.smoke[0], hs.smoke[1], z + hs.smoke[2]]);
+  footprint(S, x, z, 5.6, 4.4);
   // pilha de redes, remos, peixes secando
   for (const s of [-1, 1]) p.push(piece(cyl(0.05, 0.06, 1.9, 6), W2, { p: [4.4 + s * 1.2, 0.95, 1.4] }));
   p.push(piece(box(2.6, 0.06, 0.06), W2, { p: [4.4, 1.82, 1.4] }));
@@ -811,7 +766,7 @@ function lakeside(S: Site) {
   p.push(placed(barrelGeo(8), [-2.0, 0, 3.0]), placed(crateGeo(9), [-3.3, 0, 1.6], 1, 0.4), placed(woodpileGeo(6), [-3.9, 0, -0.6], 1, 1.57));
   for (const s of [0, 1]) p.push(smooth(cyl(0.03, 0.03, 2.4, 6), WT, [2.6 + s * 0.2, 1.2, 2.45], 1, undefined, DETAIL.wood, [-0.12, 0, 0.05 - s * 0.12]), piece(box(0.18, 0.55, 0.04), W1, { p: [2.65 + s * 0.35, 2.35, 2.35], r: [-0.12, 0, 0.05 - s * 0.12] }));
   add(S, p, x, z, ry);
-  for (const [a, b] of [[-1.4, 0], [1.4, 0], [4.4, 1.4], [-3.4, 0.6], [-2, 3]] as const) S.block(...at(x, z, ry, a, b), a > 4 ? 1.0 : Math.abs(a) < 1.5 ? 2.0 : 0.6);
+  for (const [a, b] of [[4.4, 1.4], [-3.4, 0.6], [-2, 3]] as const) S.block(...at(x, z, ry, a, b), a > 4 ? 1.0 : 0.6);
   S.shade(x, z, 5, 0.75);
   S.bare(x, z, 3.6);
   // píer: lampião na ponta, balde e vara
@@ -876,7 +831,6 @@ function roadside(S: Site) {
 export function buildVillage(S: Site) {
   town(S);
   market(S);
-  paving(S);
   farm(S);
   camp(S);
   stones(S);

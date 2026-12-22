@@ -14,6 +14,8 @@ const frag = /* glsl */ `
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform sampler2D tNormal;
+uniform sampler2D tAO;
+uniform float uAO;
 uniform vec2 uRes;
 uniform float uScale;
 uniform vec2 uOffset;
@@ -25,7 +27,7 @@ uniform float uBloom;
 uniform float uImpact;
 uniform float uGrade;
 uniform float uNight;
-uniform vec3 uLights[12];
+uniform vec3 uLights[24];
 uniform float uAspect;
 uniform float uLine;
 uniform float uSpeed;
@@ -76,6 +78,11 @@ void main() {
   } else if (nEdge > 0.18) {
     col.rgb *= 1.0 + 0.35 * clamp(nEdge, 0.0, 1.0);
   }
+  // sombra de contato: fresta, pé de parede, embaixo de beiral (fria, nunca preta)
+  if (uAO > 0.0) {
+    float ao = texture2D(tAO, uv).r;
+    col.rgb *= mix(vec3(1.0), mix(vec3(0.3, 0.27, 0.36), vec3(1.0), ao), uAO);
+  }
   col.rgb += texture2D(tBloom, uv).rgb * uBloom;
   // gradação de cor: saturação, contraste e "split toning" (sombra fria, luz quente) — é o
   // contraste quente × frio que faz a pixel art saltar sem precisar de cor berrante.
@@ -87,11 +94,11 @@ void main() {
   gc = max((gc - 0.5) * mix(1.05, 1.1, uGrade) + 0.5, vec3(0.0));
   float lum1 = dot(gc, vec3(0.299, 0.587, 0.114));
   gc *= mix(vec3(0.92, 0.95, 1.07), vec3(1.03, 1.0, 0.95), smoothstep(0.2, 0.75, lum1));
-  gc *= 1.1 - dot(q, q) * 0.22;
+  gc *= 1.17 - dot(q, q) * 0.2;
   if (uNight > 0.0) {
     // noite: tudo azulado e escuro, menos dentro dos círculos de luz (tocha, fogueira, lanterna)
     float L = 0.0;
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 24; i++) {
       if (uLights[i].z <= 0.0) continue;
       vec2 dl = (q + 0.5 - uLights[i].xy) * vec2(uAspect, 1.0);
       L += pow(max(0.0, 1.0 - length(dl) / uLights[i].z), 1.3);
@@ -131,6 +138,7 @@ uniform float uThreshold;
 varying vec2 vUv;
 void main() {
   vec3 c = texture2D(tColor, vUv).rgb;
+  if (!(c.r + c.g + c.b >= 0.0)) c = vec3(0.0); // pixel inválido não se espalha no brilho
   float l = max(c.r, max(c.g, c.b));
   float k = smoothstep(uThreshold, uThreshold + 0.6, l);
   gl_FragColor = vec4(c * k, 1.0);
@@ -149,6 +157,49 @@ void main() {
   gl_FragColor = vec4(s, 1.0);
 }
 `;
+
+// sombra de contato (SSAO) em meia resolução: 12 amostras em espiral, giradas num padrão 4×4 que
+// o borrão seguinte desfaz sem passar por cima das bordas
+const aoFrag = /* glsl */ `
+uniform sampler2D tDepth;
+uniform vec4 uCam; // perto, longe, tan(fov/2), aspecto
+uniform vec2 uPx;
+varying vec2 vUv;
+vec3 at(vec2 uv) {
+  float d = texture2D(tDepth, uv).r, n = uCam.x, f = uCam.y;
+  float z = (n * f) / (f - d * (f - n));
+  return vec3((uv * 2.0 - 1.0) * vec2(uCam.w, 1.0) * uCam.z * z, -z);
+}
+void main() {
+  vec3 p = at(vUv);
+  vec3 r = at(vUv + vec2(uPx.x, 0.0)) - p, l = p - at(vUv - vec2(uPx.x, 0.0));
+  vec3 u = at(vUv + vec2(0.0, uPx.y)) - p, b = p - at(vUv - vec2(0.0, uPx.y));
+  vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
+  vec2 c = mod(floor(gl_FragCoord.xy), 4.0);
+  float a0 = (c.x * 4.0 + mod(c.x + c.y * 2.0, 4.0)) * 0.3927, R = 0.85 / (2.0 * uCam.z * -p.z), occ = 0.0;
+  for (int i = 0; i < 12; i++) {
+    float t = (float(i) + 0.5) / 12.0, a = a0 + float(i) * 2.39996;
+    vec3 v = at(vUv + vec2(cos(a) / uCam.w, sin(a)) * R * t) - p;
+    float d2 = dot(v, v);
+    occ += max(dot(v, n) - 0.03, 0.0) / (d2 + 0.03) * smoothstep(1.6, 0.4, sqrt(d2)) * 0.34;
+  }
+  gl_FragColor = vec4(clamp(1.0 - occ / 12.0 * 2.2, 0.0, 1.0), clamp((-p.z - uCam.x) / (uCam.y - uCam.x), 0.0, 1.0), 0.0, 1.0);
+}`;
+const aoBlurFrag = /* glsl */ `
+uniform sampler2D tSrc;
+uniform vec2 uPx;
+varying vec2 vUv;
+void main() {
+  vec2 c = texture2D(tSrc, vUv).rg;
+  float s = 0.0, w = 0.0;
+  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+    vec2 q = texture2D(tSrc, vUv + (vec2(float(x), float(y)) - 1.5) * uPx).rg;
+    float k = max(0.02, 1.0 - abs(q.g - c.g) * 90.0);
+    s += q.r * k;
+    w += k;
+  }
+  gl_FragColor = vec4(s / w, c.g, 0.0, 1.0);
+}`;
 
 // passada de normais que também grava o material de cada pixel (atributo "mid" dos modelos
 // esculpidos) no canal alfa — 0 onde o modelo não tem (cenário, efeitos)
@@ -178,6 +229,11 @@ export class PixelRenderer {
   private brightMat: THREE.ShaderMaterial;
   private blurMat: THREE.ShaderMaterial;
   private quad: THREE.Mesh;
+  private aoA = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  private aoB = this.aoA.clone();
+  private aoMat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: aoFrag, uniforms: { tDepth: { value: null }, uCam: { value: new THREE.Vector4() }, uPx: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
+  private aoBlur = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: aoBlurFrag, uniforms: { tSrc: { value: null }, uPx: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
+  contact = true; // sombra de contato ligada (a qualidade automática desliga em máquina lenta)
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -229,11 +285,13 @@ export class PixelRenderer {
         uFlashColor: { value: new THREE.Color(1, 1, 1) },
         uOutline: { value: new THREE.Color("#120c1c") },
         tBloom: { value: this.bloomA.texture },
+        tAO: { value: this.aoB.texture },
+        uAO: { value: 1 },
         uBloom: { value: 0.95 },
         uImpact: { value: 0 },
         uGrade: { value: 0 },
         uNight: { value: 0 },
-        uLights: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) },
+        uLights: { value: Array.from({ length: 24 }, () => new THREE.Vector3()) },
         uAspect: { value: 1 },
         uLine: { value: 1 },
         uSpeed: { value: 0 },
@@ -287,6 +345,8 @@ export class PixelRenderer {
     this.normalRT.setSize(this.lowW, this.lowH);
     this.bloomA.setSize(Math.ceil(this.lowW / 2), Math.ceil(this.lowH / 2));
     this.bloomB.setSize(Math.ceil(this.lowW / 2), Math.ceil(this.lowH / 2));
+    this.aoA.setSize(Math.ceil(this.lowW / 2), Math.ceil(this.lowH / 2));
+    this.aoB.setSize(this.aoA.width, this.aoA.height);
     this.quadMat.uniforms.uRes.value.set(this.lowW, this.lowH);
     this.quadMat.uniforms.uScale.value = this.scale;
   }
@@ -321,7 +381,26 @@ export class PixelRenderer {
     // normais, só do mundo (efeitos transparentes ficam de fora pra não gerar contorno).
     // No visual liso não há contorno: pula essa passada inteira (economiza uma cena por quadro)
     if (!this.smoothUp) this.renderNormals(scene, camera);
+    this.contactShadow(camera as THREE.PerspectiveCamera);
     this.bloomAndCompose();
+  }
+
+  private contactShadow(cam: THREE.PerspectiveCamera) {
+    this.quadMat.uniforms.uAO.value = this.contact ? 1 : 0;
+    if (!this.contact) return;
+    const r = this.renderer, px = [1 / this.aoA.width, 1 / this.aoA.height] as const;
+    const a = this.aoMat.uniforms, b = this.aoBlur.uniforms;
+    a.tDepth.value = this.colorRT.depthTexture;
+    a.uCam.value.set(cam.near, cam.far, Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), cam.aspect);
+    a.uPx.value.set(...px);
+    b.uPx.value.set(...px);
+    b.tSrc.value = this.aoA.texture;
+    this.quad.material = this.aoMat;
+    r.setRenderTarget(this.aoA);
+    r.render(this.quadScene, this.quadCam);
+    this.quad.material = this.aoBlur;
+    r.setRenderTarget(this.aoB);
+    r.render(this.quadScene, this.quadCam);
   }
 
   private renderNormals(scene: THREE.Scene, camera: THREE.Camera) {
@@ -369,6 +448,8 @@ export class PixelRenderer {
     this.normalRT.dispose();
     this.bloomA.dispose();
     this.bloomB.dispose();
+    this.aoA.dispose();
+    this.aoB.dispose();
     this.quadMat.dispose();
     this.renderer.dispose();
   }

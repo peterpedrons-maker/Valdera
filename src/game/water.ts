@@ -66,15 +66,20 @@ void main() {
   vec3 toCam = cameraPosition - vP;
   float dist = length(toCam);
   vec3 V = toCam / dist;
-  float calm = 1.0 / (1.0 + dist * dist * 0.0035); // de longe as ondas se misturam
+  float calm = 1.0; // a câmera é teleobjetiva: a distância não apaga as ondas
   float amp = (sp > 0.01 ? 0.42 : 0.26) * calm * smoothstep(0.0, 0.15, d);
   vec3 N = normalize(vec3(-(hx - h0) / e * amp, 1.0, -(hz - h0) / e * amp));
 
   // corpo d'água: verde-claro transparente no raso → azul-petróleo no fundo
   float dd = clamp(d + (h0 - 0.48) * 0.1, 0.0, 1.0);
-  vec3 col = mix(vec3(0.16, 0.34, 0.28), vec3(0.035, 0.2, 0.23), smoothstep(0.05, 0.5, dd));
-  col = mix(col, vec3(0.012, 0.085, 0.13), smoothstep(0.45, 1.0, dd));
-  float alpha = mix(0.32, 0.95, smoothstep(0.0, 0.6, dd));
+  vec3 col = mix(vec3(0.17, 0.36, 0.30), vec3(0.05, 0.225, 0.25), smoothstep(0.05, 0.5, dd));
+  col = mix(col, vec3(0.022, 0.12, 0.17), smoothstep(0.45, 1.0, dd));
+  float alpha = mix(0.22, 0.93, smoothstep(0.0, 0.75, dd));
+  // pincelada: a onda clareia a face virada pro sol e escurece o vale (mesmo traço das texturas)
+  float wv = (h0 - hx) / e * uSunDir.x + (h0 - hz) / e * uSunDir.z;
+  col *= 1.0 + clamp(wv * 0.3, -0.25, 0.4) * smoothstep(0.02, 0.3, d);
+  float cr = smoothstep(0.60, 0.72, h0) * smoothstep(0.82, 0.70, h0);
+  col += vec3(0.05, 0.09, 0.09) * cr * smoothstep(0.1, 0.5, d);
   // luz dançando no fundo raso
   float ca = abs(vn(vW * 2.6 + uTime * 0.35) - vn(vW * 2.9 - uTime * 0.3 + 9.0));
   col += vec3(0.5, 0.6, 0.42) * smoothstep(0.09, 0.0, ca) * (1.0 - smoothstep(0.1, 0.5, d)) * 0.3;
@@ -105,8 +110,8 @@ void main() {
     foam += smoothstep(0.66, 0.9, st) * 0.4 * calm;
   }
   foam = clamp(foam, 0.0, 1.0);
-  col = mix(col, vec3(0.78, 0.86, 0.86), foam * 0.85);
-  alpha = max(alpha, foam * 0.9);
+  col = mix(col, vec3(0.62, 0.74, 0.74), foam * 0.6);
+  alpha = max(alpha, foam * 0.6);
   alpha *= smoothstep(0.0, 0.03, d + 0.012); // borda macia contra a areia
 
   gl_FragColor = vec4(col, alpha);

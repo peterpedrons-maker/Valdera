@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { PHOTO, photoTexture } from "./photo";
-import { DETAIL, DETAIL_AMOUNT, DETAIL_SCALE, detailTexture } from "./detail";
+import { SURF, SURF_GLSL, SURF_M, SURF_UNIFORMS, loadSurfaces } from "./surface";
+import { DETAIL_AMOUNT, DETAIL_SCALE, detailTexture } from "./detail";
 import { TERRAIN_GLSL } from "../sim/terrain";
 
 // Relevo: todo shader de vértice padrão do three soma a altura do terreno (no xz do mundo) à
@@ -9,11 +9,26 @@ if (!THREE.ShaderChunk.common.includes("terrainH")) {
   THREE.ShaderChunk.common += TERRAIN_GLSL;
   THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace(
     "mvPosition = modelViewMatrix * mvPosition;",
-    "mvPosition = viewMatrix * tW(modelMatrix * mvPosition);",
+    `vec4 tWp = modelMatrix * mvPosition;
+#if defined(USE_INSTANCING)
+    tWp.y += terrainH((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz);
+#elif defined(USE_SKINNING) || defined(CHAR)
+    tWp.y += terrainH(modelMatrix[3].xz);
+#else
+    tWp = tW(tWp);
+#endif
+    mvPosition = viewMatrix * tWp;`,
   );
   THREE.ShaderChunk.worldpos_vertex = THREE.ShaderChunk.worldpos_vertex.replace(
     "worldPosition = modelMatrix * worldPosition;",
-    "worldPosition = tW(modelMatrix * worldPosition);",
+    `worldPosition = modelMatrix * worldPosition;
+#if defined(USE_INSTANCING)
+    worldPosition.y += terrainH((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz);
+#elif defined(USE_SKINNING) || defined(CHAR)
+    worldPosition.y += terrainH(modelMatrix[3].xz);
+#else
+    worldPosition = tW(worldPosition);
+#endif`,
   );
 }
 
@@ -89,7 +104,6 @@ const DETAIL_UNIFORMS = {
   tDetail: { value: null as THREE.DataArrayTexture | null },
   uDetailScale: { value: DETAIL_SCALE },
   uDetailAmount: { value: DETAIL_AMOUNT },
-  tPhoto: { value: null as THREE.DataArrayTexture | null },
 };
 
 // Detalhe por projeção triplanar nas coordenadas do próprio modelo (sem UV): a camada vem do
@@ -99,27 +113,13 @@ const DETAIL_GLSL = /* glsl */ `
 uniform highp sampler2DArray tDetail;
 uniform float uDetailScale[14];
 uniform float uDetailAmount[14];
-uniform highp sampler2DArray tPhoto;
 varying float vTex;
 varying vec3 vLP;
 varying vec3 vLN;
-// camadas que usam textura de foto: índice na tPhoto, escala (repetições por unidade) e força
-const float PH_IDX[14] = float[14](-1.0, 5.0, 4.0, 6.0, -1.0, -1.0, -1.0, -1.0, 8.0, 7.0, -1.0, -1.0, -1.0, -1.0);
-const float PH_SC[14] = float[14](1.0, 0.55, 0.32, 0.45, 1.0, 1.0, 1.0, 1.0, 0.42, 0.3, 1.0, 1.0, 1.0, 1.0);
-const float PH_AM[14] = float[14](0.0, 1.0, 1.0, 0.85, 0.0, 0.0, 0.0, 0.0, 0.9, 0.7, 0.0, 0.0, 0.0, 0.0);
 vec3 triDetail(float layer) {
   int li = int(layer + 0.5);
   vec3 w = pow(abs(normalize(vLN)) + 1e-4, vec3(4.0));
   w /= (w.x + w.y + w.z);
-  float pi = PH_IDX[li];
-  if (pi >= 0.0) {
-    float ps = PH_SC[li];
-    vec3 a = texture(tPhoto, vec3(vLP.zy * ps, pi)).rgb;
-    vec3 b = texture(tPhoto, vec3(vLP.xz * ps, pi)).rgb;
-    vec3 c = texture(tPhoto, vec3(vLP.xy * ps, pi)).rgb;
-    vec3 d = a * w.x + b * w.y + c * w.z;
-    return mix(vec3(1.0), d * 2.0, PH_AM[li]);
-  }
   float sc = uDetailScale[li];
   vec3 a = texture(tDetail, vec3(vLP.zy * sc, layer)).rgb;
   vec3 b = texture(tDetail, vec3(vLP.xz * sc, layer)).rgb;
@@ -152,11 +152,17 @@ vec3 envRef(vec3 r) {
   return mix(gnd, sky, smoothstep(-0.3, 0.16, r.y + sin(r.x * 7.0 + r.z * 5.0) * 0.05));
 }
 #endif
-vec3 ph(vec2 uv, float i) { return texture(tPhoto, vec3(uv, i)).rgb * 2.0; }
 `;
 
 // Vento: folhagem (camada "foliage"), grama/trigo (camada "grass") e materiais com `sway` balançam,
 // mais no alto que na base, com fase pela posição de cada instância (cada árvore no seu tempo)
+const INST_GLSL = /* glsl */ `
+  #ifdef USE_INSTANCING
+    vWY = (instanceMatrix * vec4(position, 1.0)).y;
+  #else
+    vWY = (modelMatrix * vec4(position, 1.0)).y;
+  #endif
+`;
 const SWAY_GLSL = /* glsl */ `
 {
   #ifdef USE_INSTANCING
@@ -174,7 +180,7 @@ const SWAY_GLSL = /* glsl */ `
       transformed += normal * fl * 0.012 * swK;
     }
   #else
-    float swK = (abs(tex - 11.0) < 0.5 || abs(tex - 4.0) < 0.5) ? 1.0 : uSwayAll;
+    float swK = uSwayAll;
   #endif
   if (swK > 0.0 && position.y > 0.05) {
     float y = position.y;
@@ -186,7 +192,67 @@ const SWAY_GLSL = /* glsl */ `
 }
 `;
 
-export function animeMaterial(opts: { vertexColors?: boolean; color?: string; ground?: boolean; detail?: number; sway?: boolean; leaf?: boolean; char?: boolean; fur?: boolean } = {}): THREE.MeshToonMaterial {
+// Chão em camadas. O mapa pintado (16 pontos por metro) diz o TOM do gramado e quanto de cada
+// material tem ali; quem desenha a borda é a altura das próprias texturas: a grama entra pelas
+// juntas do calçamento, a folha cai por cima da terra — sem borrão.
+let none: THREE.DataTexture | null = null;
+const noWeights = () => {
+  if (!none) (none = new THREE.DataTexture(new Uint8Array(4), 1, 1)).needsUpdate = true;
+  return none;
+};
+const L = (code: number) => `${code - 1}.0, ${SURF_M[code - 1].toFixed(2)}`;
+const GROUND_GLSL = /* glsl */ `
+uniform sampler2D tW1;
+uniform sampler2D tW2;
+vec2 gDx, gDy, gP;
+vec3 gCol; vec2 gSl; float gTop, gH;
+// amostra um material (cor e inclinação) e devolve a altura dele
+float gSample(float layer, float m, vec2 off, out vec3 c, out vec2 s) {
+  vec2 uv = gP / m + off;
+  vec4 t = textureGrad(tSurfC, vec3(uv, layer), gDx / m, gDy / m);
+  s = 1.0 - 2.0 * textureGrad(tSurfN, vec3(uv, layer), gDx / m, gDy / m).rg;
+  c = pow(t.rgb * 2.0, vec3(2.2));
+  return t.a;
+}
+void gPut(float w, float layer, float m, vec3 tint, float bias, float hk, float sk) {
+  if (w < 0.01) return;
+  vec3 c; vec2 s;
+  float h = gSample(layer, m, vec2(0.0), c, s);
+  // cobre quem está embaixo onde peso + altura vencem (transição de uns 4 cm)
+  float a = smoothstep(-0.09, 0.09, w + (h - 0.5) * hk - (gH - 0.5) * 0.35 - 0.5 + bias) * step(0.01, w);
+  gCol = mix(gCol, c * tint, a);
+  gSl = mix(gSl, s * sk, a);
+  gH = mix(gH, h, a);
+}
+vec3 groundColor(vec4 base, vec2 mapUv) {
+  gP = vWXZ;
+  gDx = dFdx(gP);
+  gDy = dFdy(gP);
+  vec4 w1 = texture2D(tW1, mapUv), w2 = texture2D(tW2, mapUv);
+  // gramado: duas amostras deslocadas, trocadas em manchas, pra não repetir
+  vec3 c0, c1; vec2 s0, s1;
+  float h0 = gSample(${L(SURF.grama)}, vec2(0.0), c0, s0);
+  float h1 = gSample(${L(SURF.grama)} * 1.13, vec2(0.37, 0.61), c1, s1);
+  float k = sin(gP.x * 0.83 + sin(gP.y * 0.61) * 1.7) * sin(gP.y * 0.71 + sin(gP.x * 0.47) * 1.9);
+  k = smoothstep(-0.12, 0.12, k * 0.6 + (h1 - h0) * 0.7);
+  gCol = mix(c0, c1, k) * base.rgb;
+  gSl = mix(s0, s1, k) * 0.9;
+  gH = mix(h0, h1, k);
+  gPut(w1.g, ${L(SURF.folhico)}, mix(vec3(0.155, 0.112, 0.045), vec3(0.235, 0.112, 0.042), w2.a), 0.0, 0.7, 0.9);
+  gPut(w1.r, ${L(SURF.terra)}, vec3(0.27, 0.168, 0.09), 0.0, 0.35, 1.0);
+  gPut(w1.a, ${L(SURF.cascalho)}, vec3(0.40, 0.32, 0.19), 0.0, 0.35, 1.0);
+  gPut(w2.r, ${L(SURF.arada)}, vec3(0.215, 0.118, 0.055), 0.0, 0.3, 1.0);
+  gPut(w2.g, ${L(SURF.rocha)}, vec3(0.27, 0.235, 0.20), 0.0, 0.6, 1.0);
+  gPut(w1.b, ${L(SURF.calcada)}, vec3(0.245, 0.212, 0.178), 0.0, 0.75, 1.0);
+  // molhado: fundo do raso e beira d'água
+  gCol *= mix(vec3(1.0), vec3(0.5, 0.56, 0.58), w2.b);
+  surfDh = vec2(dot(gSl, gDx), dot(gSl, gDy));
+  // sombra de contato pintada
+  return gCol * base.a;
+}
+`;
+
+export function animeMaterial(opts: { vertexColors?: boolean; color?: string; ground?: boolean; weights?: [THREE.Texture, THREE.Texture]; detail?: number; sway?: boolean; leaf?: boolean; char?: boolean; fur?: boolean } = {}): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({
     vertexColors: opts.vertexColors ?? true,
     color: opts.color ?? "#ffffff",
@@ -198,17 +264,22 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
   if (opts.fur) m.defines = { ...m.defines, FUR: "" };
   if (opts.leaf) m.defines = { ...m.defines, LEAF: "" };
   m.onBeforeCompile = (sh) => {
+    if (opts.ground) Object.assign(sh.uniforms, { tW1: { value: opts.weights?.[0] ?? noWeights() }, tW2: { value: opts.weights?.[1] ?? noWeights() } });
     sh.uniforms.uSoft = LOOK.uSoft;
-    if (!DETAIL_UNIFORMS.tDetail.value) DETAIL_UNIFORMS.tDetail.value = detailTexture();
-    if (!DETAIL_UNIFORMS.tPhoto.value) DETAIL_UNIFORMS.tPhoto.value = photoTexture();
-    Object.assign(sh.uniforms, DETAIL_UNIFORMS);
+    if (opts.char && !DETAIL_UNIFORMS.tDetail.value) DETAIL_UNIFORMS.tDetail.value = detailTexture();
+    if (opts.char) Object.assign(sh.uniforms, DETAIL_UNIFORMS);
+    else {
+      loadSurfaces();
+      Object.assign(sh.uniforms, SURF_UNIFORMS);
+    }
+    const world = !opts.char && !opts.leaf; // cenário: superfícies do padrão visual, com relevo
     sh.uniforms.uTime = LOOK.uTime;
     sh.uniforms.uSwayAll = { value: opts.sway ? 1 : 0 };
     sh.vertexShader =
-      "attribute float tex;\nuniform float uTime;\nuniform float uSwayAll;\nvarying float vTex;\nvarying vec3 vLP;\nvarying vec3 vLN;\nvarying vec2 vWXZ;\nvarying float vWY;\n" +
+      "attribute float tex;\nattribute vec2 suv;\nvarying vec2 vSuv;\nvarying vec3 vSP;\nvarying vec3 vSN;\nuniform float uTime;\nuniform float uSwayAll;\nvarying float vTex;\nvarying vec3 vLP;\nvarying vec3 vLN;\nvarying vec2 vWXZ;\nvarying float vWY;\n" +
       sh.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\n\tvTex = tex;\n\tvLP = position;\n\tvLN = normal;\n#ifdef FUR\n\tvLP = position.xzy;\n\tvLN = normal.xzy;\n#endif\n\tvWXZ = (modelMatrix * vec4(position, 1.0)).xz;\n" + SWAY_GLSL,
+        "#include <begin_vertex>\n\tvTex = tex;\n\tvSuv = suv;\n\tvSP = position;\n\tvSN = normal;\n\tvLP = position;\n\tvLN = normal;\n#ifdef FUR\n\tvLP = position.xzy;\n\tvLN = normal.xzy;\n#endif\n\tvWXZ = (modelMatrix * vec4(position, 1.0)).xz;\n" + (opts.sway || opts.leaf ? SWAY_GLSL : INST_GLSL),
       );
     // chão: a normal vem da inclinação do relevo (encosta iluminada / na sombra)
     if (opts.ground)
@@ -217,48 +288,19 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         "#include <beginnormal_vertex>\n\tobjectNormal = terrainNormal((modelMatrix * vec4(position, 1.0)).xz);",
       );
     sh.uniforms.uCamD = LOOK.uCamD;
-    sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + DETAIL_GLSL + sh.fragmentShader.replace(
+    sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + (opts.char ? DETAIL_GLSL : opts.leaf ? "varying float vTex;\n" : "varying float vTex;\n" + SURF_GLSL + (opts.ground ? GROUND_GLSL : "")) + sh.fragmentShader.replace(
       "#include <color_fragment>",
       opts.ground
-        ? /* glsl */ `#include <color_fragment>
-        {
-          // chão: folhinhas de grama no verde, torrões na terra (2 tamanhos pra não repetir;
-          // escalas com número inteiro de repetições por bloco de 32 m, sem emenda entre blocos)
-          // texturas de foto (grama, terra, chão de mata, musgo, rocha) em 2 escalas pra não
-          // repetir; a pintura do chão escolhe qual e dá a cor
-          vec3 base = diffuseColor.rgb;
-          float lum = dot(base, vec3(0.333));
-          float green = clamp((base.g - max(base.r, base.b)) * 6.0, 0.0, 1.0);
-          float dark = smoothstep(0.24, 0.12, lum);
-          vec3 tn = terrainNormal(vWXZ);
-          float slope = smoothstep(0.32, 0.55, 1.0 - tn.y);
-          vec2 p = vLP.xz;
-          vec2 q = p * 0.25 + vec2(0.37, 0.11);
-          vec3 gA = ph(p * 0.5, ${PHOTO.grass}.0) * mix(vec3(1.0), ph(q * 0.5, ${PHOTO.moss}.0), 0.35);
-          vec3 dA = ph(p * 0.4375, ${PHOTO.dirt}.0) * mix(vec3(1.0), ph(q, ${PHOTO.dirt}.0), 0.3);
-          vec3 fA = ph(p * 0.375, ${PHOTO.forest}.0) * mix(vec3(1.0), ph(q * 0.75, ${PHOTO.moss}.0), 0.5);
-          vec3 rA = ph(p * 0.3125, ${PHOTO.rock}.0) * mix(vec3(1.0), ph(q * 0.5, ${PHOTO.rock}.0), 0.3);
-          vec3 det = mix(dA, gA, green);
-          det = mix(det, fA, dark * 0.85);
-          det = mix(det, rA, slope);
-          // manchas grandes (a própria foto de grama/musgo bem ampliada) quebram o verde chapado
-          vec3 big = ph(p * 0.0625 + 0.21, ${PHOTO.moss}.0) * ph(p * 0.03125 + 0.63, ${PHOTO.grass}.0);
-          det *= mix(vec3(1.0), big, 0.55);
-          diffuseColor.rgb *= pow(max(det, vec3(0.0)), vec3(1.45));
-          // sombras de nuvem passando devagar pelo chão
-          vec2 cp = vWXZ * 0.011 + uTime * vec2(0.012, 0.005);
-          vec3 c1 = texture(tDetail, vec3(cp * 0.25, ${DETAIL.plaster}.0)).rgb;
-          float cl = smoothstep(0.5, 0.62, c1.r + sin(cp.x * 3.1) * 0.05 + sin(cp.y * 2.3 + 1.0) * 0.05);
-          diffuseColor.rgb *= 1.0 - cl * 0.2;
-        }`
+        ? "#include <color_fragment>\n\tdiffuseColor.rgb = groundColor(diffuseColor, vMapUv);"
         : opts.detail
-          ? /* glsl */ `#include <color_fragment>
-        diffuseColor.rgb *= triDetail(${opts.detail}.0);`
+          ? `#include <color_fragment>\n\tdiffuseColor.rgb *= pow(surfAny(${opts.detail}.0), vec3(2.2));`
           : opts.leaf
             ? "#include <color_fragment>"
             : /* glsl */ `#include <color_fragment>
+        #ifdef CHAR
         if (vTex > 0.5) diffuseColor.rgb *= triDetail(vTex);
-        #ifndef CHAR
+        #else
+        diffuseColor.rgb *= pow(surfAny(vTex), vec3(2.2));
         {
           // recorte: telhado, tronco ou parede na frente do personagem vira transparência pontilhada
           float hd = (1.0 - smoothstep(0.9, 1.9, length(vViewPosition.xy))) * (1.0 - smoothstep(uCamD - 2.4, uCamD - 1.3, vViewPosition.z)) * smoothstep(1.3, 1.9, vWY);
@@ -266,6 +308,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         }
         #endif`,
     );
+    if (world) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n\tvec3 flatN = normal;\n\tnormal = surfBump(normal, vViewPosition);");
     if (opts.char)
       sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", /* glsl */ `#include <normal_fragment_maps>
         if (vTex > 4.5) {
@@ -314,9 +357,12 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         #endif
         float ndl = dot(nv, ld);
         float lit = mix(smoothstep(-0.02, 0.06, ndl), smoothstep(-0.35, 0.55, ndl), uSoft);
+        ${world ? `
+        // relevo da superfície: a face virada pro sol acende, a de costas escurece (também na sombra)
+        outgoingLight *= 1.0 + clamp((dot(normal, ld) - dot(flatN, ld)) * 0.95, -0.5, 0.42);` : ""}
         // sombra com tom frio/roxo, luz levemente quente
         outgoingLight *= mix(vec3(0.76, 0.72, 1.0), vec3(1.05, 1.0, 0.95), lit);
-        float rimMask = mix(smoothstep(0.62, 0.68, rim), smoothstep(0.5, 0.85, rim) * 0.45, uSoft) * smoothstep(-0.15, 0.25, ndl);
+        float rimMask = ${world ? "0.0 *" : ""} mix(smoothstep(0.62, 0.68, rim), smoothstep(0.5, 0.85, rim) * 0.45, uSoft) * smoothstep(-0.15, 0.25, ndl);
         outgoingLight += diffuseColor.rgb * vec3(1.0, 0.95, 0.85) * rimMask * 0.55;
         #ifdef CHAR
           // personagem e bicho sempre legíveis: luz de preenchimento na sombra
@@ -349,6 +395,6 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
       #include <opaque_fragment>`,
     );
   };
-  m.customProgramCacheKey = () => (opts.ground ? "anime-c1-ground" : opts.leaf ? "anime-c1-leaf" : opts.char ? `anime-c1-char${opts.fur ? "-fur" : ""}` : opts.detail ? `anime-c1-d${opts.detail}` : `anime-c1${opts.sway ? "-sw" : ""}`);
+  m.customProgramCacheKey = () => (opts.ground ? "anime-c1-ground2" : opts.leaf ? "anime-c1-leaf" : opts.char ? `anime-c1-char${opts.fur ? "-fur" : ""}` : opts.detail ? `anime-c1-d${opts.detail}` : `anime-c1${opts.sway ? "-sw" : ""}`);
   return m;
 }

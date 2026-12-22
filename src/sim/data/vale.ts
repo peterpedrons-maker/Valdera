@@ -151,6 +151,46 @@ export const LANDMARKS = {
   pen: [70, 63, 9, 6] as [number, number, number, number], // pasto das ovelhas (x, z, meia-largura, meia-profundidade)
 };
 
+// barrancos: degraus de terreno com paredão de pedra em volta e uma rampa de grama (dx, dz = lado
+// da rampa). Quem anda sobe só pela rampa; a parede bloqueia (world.ts).
+export interface Plateau {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+  h: number;
+  dx: number;
+  dz: number;
+}
+const P = (x: number, z: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });
+export const PLATEAUS: Plateau[] = [
+  P(-27, 114, 8.5, 6.2, 2.7, 0.5),
+  P(35, 109, 11, 7.5, 3.0, 1.5),
+  P(-50, 45, 14, 9, 3.0, 1.2),
+  P(-53, 42.5, 6.5, 4.2, 2.3, 0.9),
+  P(30, 55, 9, 7, 2.8, 2.8),
+  P(38, -31, 15, 11, 3.2, 0.9),
+  P(35, -34, 7, 5, 2.4, 1.3),
+  P(-76, -45, 17, 11, 3.2, 1.4),
+  P(20, -70, 9.5, 7, 2.8, 2.4),
+  P(-69, 95, 10, 7, 2.8, 0.2),
+];
+
+// calçamento: inteiro dentro da feira, rareando até uns 40 m do portão
+export const paved = (_x: number, z: number) => Math.max(0, Math.min(1, (z - 112) / 16));
+// arrabalde: as casas do lado de fora do portão (x, z do meio; o desenho fica em game/village.ts)
+export const TOWN: [number, number][] = [[-18, 141], [20, 141], [-20.5, 152.5], [20.5, 152.5], [-17.5, 129.5], [17, 127.5]];
+// terra pisada: terreiros e o caminho de cada porta até a estrada
+export function yard(x: number, z: number): number {
+  let k = 0;
+  if (z > 120 && Math.abs(x) < 28)
+    for (const [hx, hz] of TOWN) {
+      const s = Math.sign(hx), fz = hz + 3.9, t = Math.max(0, Math.min(1, (x - hx) / (roadX(fz) - hx)));
+      k = Math.max(k, 1 - Math.hypot((x - hx) / 5.6, (z - fz) / 2.2), 1 - Math.abs(z - fz - Math.sin(x * 0.5 + s) * 0.4) / 1.2 - (t <= 0 ? 1 : 0));
+    }
+  k = Math.max(k, 1 - Math.hypot((x - FARM.x) / 8, (z - FARM.z - 6) / 3.4), 1 - Math.hypot(x - MILL.x, z - MILL.z - 1) / 5, 1 - Math.hypot(x - CAMP.x, z - CAMP.z) / 7);
+  return Math.max(0, k);
+}
 export const plaza = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x * 0.8, (z - WALL_Z) * 1.1) / 9);
 
 // densidade de floresta 0..1 (onde as árvores nascem e o chão escurece)

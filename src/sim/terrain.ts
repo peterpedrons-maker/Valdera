@@ -6,14 +6,32 @@
 // posicionado em JS (câmera, nomes, números de dano). Por isso a mesma função existe em
 // TypeScript e em GLSL, e as duas precisam bater.
 
-import { LAKE } from "./data/vale";
+import { LAKE, PLATEAUS, type Plateau } from "./data/vale";
 
 const ss = (a: number, b: number, t: number) => {
   const c = Math.max(0, Math.min(1, (t - a) / (b - a)));
   return c * c * (3 - 2 * c);
 };
 
+// barranco: `f` = metros pra dentro da borda (contorno irregular), `w` = meia-largura do degrau
+// (quase vertical no paredão, comprida na rampa) — a mesma conta existe em GLSL lá embaixo
+export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: number } {
+  const dx = x - p.x, dz = z - p.z;
+  const l = Math.hypot(dx / p.rx, dz / p.rz);
+  const wob = 0.42 * Math.sin(x * 0.55 + p.z) + 0.36 * Math.sin(z * 0.6 + p.x) + 0.16 * Math.sin((x + z) * 0.9);
+  const c = (dx * p.dx + dz * p.dz) / (Math.hypot(dx, dz) + 1e-4);
+  return { f: (1 - l) * Math.min(p.rx, p.rz) + wob, w: 0.28 + (p.h * 1.25 - 0.28) * ss(0.8, 0.93, c) };
+}
 export function terrainH(x: number, z: number): number {
+  let h = terrainBase(x, z);
+  for (const p of PLATEAUS) {
+    if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
+    const { f, w } = plateauAt(p, x, z);
+    h += p.h * ss(-w, w, f);
+  }
+  return h;
+}
+export function terrainBase(x: number, z: number): number {
   // ondulação: morros largos e colinas menores
   let h =
     1.7 * Math.sin(x * 0.045 + 0.7) * Math.sin(z * 0.038 + 1.9) +
@@ -40,10 +58,11 @@ export function terrainH(x: number, z: number): number {
   return (h - edge) * flat + edge * Math.max(flat, ss(150, 175, e));
 }
 
+const fl = (v: number) => v.toFixed(5);
 // mesma coisa em GLSL (entra no começo de todo shader de vértice)
 export const TERRAIN_GLSL = /* glsl */ `
 float tSS(float a, float b, float t) { float c = clamp((t - a) / (b - a), 0.0, 1.0); return c * c * (3.0 - 2.0 * c); }
-float terrainH(vec2 p) {
+float terrainBase(vec2 p) {
   float x = p.x, z = p.y;
   float h = 1.7 * sin(x * 0.045 + 0.7) * sin(z * 0.038 + 1.9)
           + 1.2 * sin(x * 0.021 - z * 0.017 + 2.3)
@@ -64,6 +83,22 @@ float terrainH(vec2 p) {
   tFl *= tSS(10.0, 22.0, length(vec2(x + 112.0, z - 60.0)));
   tFl *= tSS(13.0, 26.0, length(vec2(x + 8.0, z + 40.0)));
   return (h - edge) * tFl + edge * max(tFl, tSS(150.0, 175.0, e));
+}
+const vec4 PLA[${PLATEAUS.length}] = vec4[${PLATEAUS.length}](${PLATEAUS.map((p) => `vec4(${[p.x, p.z, p.rx, p.rz].map(fl).join(", ")})`).join(", ")});
+const vec3 PLB[${PLATEAUS.length}] = vec3[${PLATEAUS.length}](${PLATEAUS.map((p) => `vec3(${[p.h, p.dx, p.dz].map(fl).join(", ")})`).join(", ")});
+float terrainH(vec2 p) {
+  float h = terrainBase(p);
+  for (int i = 0; i < ${PLATEAUS.length}; i++) {
+    vec4 a = PLA[i];
+    vec3 b = PLB[i];
+    vec2 d = p - a.xy;
+    if (abs(d.x) > a.z * 1.2 + 4.5 || abs(d.y) > a.w * 1.2 + 4.5) continue;
+    float wob = 0.42 * sin(p.x * 0.55 + a.y) + 0.36 * sin(p.y * 0.6 + a.x) + 0.16 * sin((p.x + p.y) * 0.9);
+    float f = (1.0 - length(d / a.zw)) * min(a.z, a.w) + wob;
+    float w = 0.28 + (b.x * 1.25 - 0.28) * tSS(0.8, 0.93, dot(d, b.yz) / (length(d) + 1e-4));
+    h += b.x * tSS(-w, w, f);
+  }
+  return h;
 }
 vec4 tW(vec4 w) { w.y += terrainH(w.xz); return w; }
 vec3 terrainNormal(vec2 p) {

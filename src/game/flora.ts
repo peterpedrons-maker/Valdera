@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { DETAIL } from "./detail";
-import { merge, rng } from "./props";
+import { merge, rng, surfOf } from "./props";
+import { SURF, SURF_M, TRI } from "./surface";
 
 // Vegetação feita de "cartões": quadrados com folhas recortadas (alpha test), como nos MMOs 3D.
 // Um atlas só (4 × 4 células de 512 px, pintado por código) serve pra tudo: copa, ramo de
@@ -50,10 +51,10 @@ function leaf(ctx: Ctx, x: number, y: number, l: number, w: number, rot: number,
   ctx.fillStyle = fill;
   ctx.fill();
   ctx.strokeStyle = "rgba(20,20,20,0.35)";
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = l < 44 ? 1 : 1.4;
   ctx.stroke();
   ctx.strokeStyle = rib;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = l < 44 ? 1 : 1.6;
   ctx.beginPath();
   ctx.moveTo(0, -l * 0.05);
   ctx.lineTo(0, -l * 0.88);
@@ -102,8 +103,8 @@ function clump(count: number, len: [number, number], rad: number): Painter {
 }
 
 const PAINT: Painter[] = [
-  // 0 oak: cacho denso
-  clump(210, [44, 74], 196),
+  // 0 oak: cacho denso de folha miúda (a mesma escala de folha em toda copa do jogo)
+  clump(430, [32, 54], 206),
   // 1 spray: ramo com folhas dos dois lados, subindo
   (ctx, r) => {
     for (let b = 0; b < 7; b++) {
@@ -497,6 +498,10 @@ export function tube(points: V3[], radii: number[], color: string, top: string, 
     }
     rings.push(ring);
   });
+  // casca/madeira correm no comprimento; em volta, número inteiro de repetições (sem emenda)
+  const code = surfOf(tex), M = code ? SURF_M[code - 1] : 1, suv: number[] = [];
+  const around = Math.max(1, Math.round((Math.max(...radii) * 6.28) / M)), u0 = r(), along = [u0];
+  for (let i = 1; i < P.length; i++) along.push(along[i - 1] + P[i].distanceTo(P[i - 1]) / M);
   const pos: number[] = [], nor: number[] = [], col: number[] = [];
   const cb = new THREE.Color(color), ct = new THREE.Color(top), c = new THREE.Color();
   const push = (q: { p: THREE.Vector3; n: THREE.Vector3 }, t: number) => {
@@ -511,13 +516,16 @@ export function tube(points: V3[], radii: number[], color: string, top: string, 
       const a = rings[i][k], b = rings[i][(k + 1) % seg], d = rings[i + 1][k], e = rings[i + 1][(k + 1) % seg];
       push(a, ta), push(d, tb), push(b, ta);
       push(b, ta), push(d, tb), push(e, tb);
+      const v0 = (k / seg) * around, v1 = ((k + 1) / seg) * around, ua = along[i], ub = along[i + 1];
+      suv.push(ua, v0, ub, v0, ua, v1, ua, v1, ub, v0, ub, v1);
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute("tex", new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(tex), 1));
+  g.setAttribute("suv", new THREE.Float32BufferAttribute(suv, 2));
+  g.setAttribute("tex", new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(code), 1));
   return g;
 }
 
@@ -532,16 +540,16 @@ interface Pal {
   light: string;
 }
 export const PALETTES: Record<string, Pal> = {
-  green: { dark: "#2c5426", mid: "#5c9440", light: "#a8d468" },
-  deep: { dark: "#1e4426", mid: "#3e7a3c", light: "#7cb858" },
-  lime: { dark: "#4a6a20", mid: "#92b43a", light: "#dcec78" },
-  gold: { dark: "#8a5a12", mid: "#e0a42c", light: "#ffe27a" },
-  orange: { dark: "#8a3a10", mid: "#e8782a", light: "#ffc060" },
-  red: { dark: "#7a1c14", mid: "#d8442c", light: "#ff9a5a" },
-  willow: { dark: "#4a6e34", mid: "#8cb454", light: "#d0e68c" },
-  pine: { dark: "#143a30", mid: "#2e6a4c", light: "#74ac68" },
-  pineBlue: { dark: "#16383c", mid: "#34686a", light: "#80b4a4" },
-  dry: { dark: "#6a5a30", mid: "#a8924e", light: "#dcc87e" },
+  green: { dark: "#21401f", mid: "#4f8038", light: "#93b956" },
+  deep: { dark: "#1a3a24", mid: "#3a6e3a", light: "#74a250" },
+  lime: { dark: "#3c541e", mid: "#7f9a3a", light: "#c2cf6c" },
+  gold: { dark: "#7a5420", mid: "#d09f40", light: "#f4d888" },
+  orange: { dark: "#743816", mid: "#d07434", light: "#f4b468" },
+  red: { dark: "#5a1c18", mid: "#a8412f", light: "#dc7d50" },
+  willow: { dark: "#40602f", mid: "#7ba04e", light: "#bfd482" },
+  pine: { dark: "#16372f", mid: "#2f6249", light: "#6f9c64" },
+  pineBlue: { dark: "#173539", mid: "#356163", light: "#77a497" },
+  dry: { dark: "#5e5030", mid: "#978550", light: "#c9b87c" },
 };
 
 const dirRand = (r: () => number) => {
@@ -549,33 +557,36 @@ const dirRand = (r: () => number) => {
   return new THREE.Vector3(Math.cos(a) * s, y, Math.sin(a) * s);
 };
 
-// cacho de folhas: cartões virados pra todo lado em volta de `c`; a normal mistura "pra fora do
-// cacho" com "pra fora da copa", e a cor vai do escuro (dentro/embaixo) ao claro (fora/em cima)
+// cacho de folhas: cartões encostados numa bola, virados pra fora como escamas. A normal é a da
+// bola (cada cacho vira um volume arredondado, com lado de sol e lado de sombra) e a cor já vem
+// pintada: funda embaixo e nas fendas entre cachos, clara no alto virado pro sol.
+const SUNWARD = new THREE.Vector3(0.45, 0.82, 0.32).normalize();
 function puff(cards: Cards, c: THREE.Vector3, rad: number, n: number, cell: number, pal: Pal, r: () => number, crown: THREE.Vector3, crownR: number, size = 1.45) {
   const dk = new THREE.Color(pal.dark), md = new THREE.Color(pal.mid), lt = new THREE.Color(pal.light);
-  const tint = 0.88 + r() * 0.24;
-  const out = new THREE.Color();
+  const tint = 0.9 + r() * 0.2, out = new THREE.Color();
   const color = (p: THREE.Vector3) => {
-    const up = (p.y - c.y) / rad * 0.32 + (p.y - crown.y) / crownR * 0.34 + 0.44;
-    const o = Math.min(1, p.distanceTo(crown) / crownR);
-    const t = Math.max(0, Math.min(1, up * 0.72 + o * 0.3));
+    const own = _b.copy(p).sub(c).divideScalar(rad).dot(SUNWARD), all = _c.copy(p).sub(crown).divideScalar(crownR).dot(SUNWARD);
+    const t = Math.max(0, Math.min(1, 0.4 + own * 0.36 + all * 0.26));
     if (t < 0.5) out.copy(dk).lerp(md, t * 2);
     else out.copy(md).lerp(lt, (t - 0.5) * 2);
     return out.multiplyScalar(tint);
   };
-  const normal = (p: THREE.Vector3) =>
-    _b.copy(p).sub(c).divideScalar(rad).add(_c.copy(p).sub(crown).divideScalar(crownR)).add(new THREE.Vector3(0, 0.35, 0)).normalize().clone();
-  for (let i = 0; i < n; i++) {
-    const d = dirRand(r);
-    const at = c.clone().addScaledVector(d, rad * (0.25 + r() * 0.5));
-    at.y = c.y + (at.y - c.y) * 0.8;
-    const f = dirRand(r).multiplyScalar(0.8).add(d).normalize(); // de frente mais ou menos pra fora
+  const normal = (p: THREE.Vector3) => _b.copy(p).sub(c).divideScalar(rad).addScaledVector(_c.copy(p).sub(crown).divideScalar(crownR), 0.55).add(new THREE.Vector3(0, 0.25, 0)).normalize().clone();
+  const m = Math.round(n * 1.7), golden = 2.39996, a0 = r() * 6.28;
+  for (let i = 0; i < m; i++) {
+    // direções bem distribuídas; quase nada por baixo (a câmera não vê)
+    const y = 1 - (i + 0.5) / m * 1.55, q = Math.sqrt(Math.max(0, 1 - y * y)), a = a0 + i * golden;
+    const d = new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q);
+    const at = c.clone().addScaledVector(d, rad * (0.62 + r() * 0.16));
+    const f = dirRand(r).multiplyScalar(0.58).add(d).normalize();
     const right = new THREE.Vector3().crossVectors(UP, f);
     if (right.lengthSq() < 0.01) right.set(1, 0, 0);
     right.normalize();
     const up = new THREE.Vector3().crossVectors(f, right).normalize();
-    const s = rad * (size + r() * 0.5);
-    cards.quad(at, right, up, s, s, cell, color, normal);
+    // gira o cartão no próprio plano: nenhum cacho repete o desenho do vizinho
+    const g = r() * 6.28, r2 = right.clone().multiplyScalar(Math.cos(g)).addScaledVector(up, Math.sin(g)), u2 = up.clone().multiplyScalar(Math.cos(g)).addScaledVector(right, -Math.sin(g));
+    const s = rad * (size * 0.84 + r() * 0.34);
+    cards.quad(at, r2, u2, s, s, cell, color, normal);
   }
 }
 
@@ -607,12 +618,28 @@ export function oak(seed: number, palName: string, big = false): Plant {
     ends.push({ p: new THREE.Vector3(...e2), s: 0.38 + r() * 0.12 });
   }
   parts.push(tube([[lean, H - 0.05, lean * 0.4], [lean * 0.8, H + 0.7, lean * 0.2]], [0.13, 0.04], bark, barkT, 6, 0, DETAIL.bark, seed + 50));
-  ends.push({ p: new THREE.Vector3(lean, H + 1.35, lean * 0.4), s: 0.62 });
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * 6.28 + r();
-    ends.push({ p: new THREE.Vector3(lean + Math.cos(a) * 0.55, H + 1.0 + r() * 0.25, lean * 0.4 + Math.sin(a) * 0.55), s: 0.52 });
+  // copa em cachos redondos de tamanhos diferentes: miolo alto, anel do meio e saia mais baixa
+  const cl = (x: number, y: number, z: number, q: number) => puff(cards, new THREE.Vector3(lean + x, H + y, lean * 0.4 + z), q, big ? 9 : Math.round(5 + q * 13), CELL.oak, pal, r, crown, crownR);
+  const ring = (k: number, rad: number, y: number, q: number, off: number) => {
+    for (let i = 0; i < k; i++) {
+      const a = off + (i / k) * 6.283 + (r() - 0.5) * 0.45, d = rad * (0.86 + r() * 0.28);
+      cl(Math.cos(a) * d, y + (r() - 0.5) * 0.28, Math.sin(a) * d, q * (0.82 + r() * 0.36));
+    }
+  };
+  if (big) {
+    // carvalho gigante: muitos cachos pequenos, pra folha ficar no tamanho das outras árvores
+    ring(26, 1.32, 0.42, 0.21, 0.3);
+    ring(24, 1.1, 0.66, 0.23, 1.1);
+    ring(18, 0.86, 0.9, 0.24, 2.0);
+    ring(13, 0.58, 1.1, 0.25, 0.7);
+    ring(7, 0.3, 1.24, 0.26, 1.6);
+    cl(0, 1.32, 0, 0.26);
+  } else {
+    ring(8, 1.2, 0.48, 0.46, r() * 6);
+    ring(5, 0.7, 1.02, 0.56, r() * 6);
+    cl((r() - 0.5) * 0.3, 1.42, (r() - 0.5) * 0.3, 0.62);
   }
-  for (const e of ends) puff(cards, e.p, e.s, Math.round(6 + e.s * 9), CELL.oak, pal, r, crown, crownR);
+  void ends;
   return { wood: merge(parts), leaves: cards.build() };
 }
 
@@ -636,9 +663,10 @@ export function birch(seed: number, palName: string): Plant {
     const out = 0.62 - i * 0.045 + r() * 0.15;
     const p0 = at(y0), e: V3 = [p0[0] + Math.cos(a) * out, y0 + 0.42, p0[2] + Math.sin(a) * out];
     parts.push(tube([p0, e], [0.03, 0.01], bark, "#8a7a6a", 5, 0, DETAIL.none, seed + 30 + i));
-    puff(cards, new THREE.Vector3(e[0], e[1] - 0.08, e[2]), 0.36, 6, CELL.birch, pal, r, crown, 1.25, 1.75);
+    puff(cards, new THREE.Vector3(e[0], e[1] - 0.05, e[2]), 0.38 - i * 0.012, 7, CELL.oak, pal, r, crown, 1.25);
+    if (i % 3 === 0) puff(cards, new THREE.Vector3(e[0] * 1.12, e[1] - 0.22, e[2] * 1.12), 0.24, 3, CELL.birch, pal, r, crown, 1.25, 1.6);
   }
-  puff(cards, new THREE.Vector3(at(3.4)[0], 3.35, at(3.4)[2]), 0.32, 6, CELL.birch, pal, r, crown, 1.25, 1.7);
+  puff(cards, new THREE.Vector3(at(3.4)[0], 3.35, at(3.4)[2]), 0.36, 7, CELL.oak, pal, r, crown, 1.25);
   return { wood: merge(parts), leaves: cards.build() };
 }
 
@@ -701,16 +729,19 @@ export function willow(seed: number): Plant {
     const a = (i / 9) * 6.28 + r() * 0.3, out = 0.95 + r() * 0.35;
     const e = new THREE.Vector3(Math.cos(a) * out, 2.25 + r() * 0.3, Math.sin(a) * out);
     parts.push(tube([[0.05, 1.55, 0], [e.x * 0.5, 2.3, e.z * 0.5], [e.x, e.y, e.z]], [0.09, 0.05, 0.015], "#5a4a36", "#8a7656", 5, 0, DETAIL.bark, seed + i));
-    puff(cards, e.clone().multiplyScalar(0.8).setY(e.y + 0.1), 0.42, 5, CELL.oak, pal, r, crown, 1.5);
-    for (let k = 0; k < 3; k++) {
-      const a2 = a + (k - 1) * 0.3, o2 = out * (0.9 + r() * 0.35);
-      const top = new THREE.Vector3(Math.cos(a2) * o2, e.y - 0.02 + r() * 0.15, Math.sin(a2) * o2);
-      const len = 1.35 + r() * 0.6;
-      const side = new THREE.Vector3(-Math.sin(a2 + (r() - 0.5) * 0.8), 0, Math.cos(a2)).normalize();
-      const path = [0, 0.5, 1].map((s) => top.clone().add(new THREE.Vector3(Math.cos(a2) * 0.16 * Math.sin(s * 2), -len * (1 - s), Math.sin(a2) * 0.16 * Math.sin(s * 2))));
-      cards.strip(path, side, () => 0.78, CELL.willow, (s) => c.copy(s > 0.5 ? md : dk).lerp(s > 0.5 ? lt : md, s > 0.5 ? (s - 0.5) * 2 : s * 2), (p) => _b.set(p.x, 0.5, p.z).normalize(), (s) => 1.6 - s);
+    puff(cards, e.clone().multiplyScalar(0.92).setY(e.y + 0.02), 0.44, 9, CELL.oak, pal, r, crown, 1.5);
+    // franjas: tiras estreitas que caem por fora da copa e afinam
+    for (let k = 0; k < 4; k++) {
+      const a2 = a + (k - 1.5) * 0.19 + (r() - 0.5) * 0.1, o2 = out * (1.05 + r() * 0.22);
+      const top = new THREE.Vector3(Math.cos(a2) * o2, e.y + 0.05 - r() * 0.15, Math.sin(a2) * o2);
+      const len = 0.8 + r() * 0.65;
+      const side = new THREE.Vector3(-Math.sin(a2 + (r() - 0.5) * 0.9), 0, Math.cos(a2)).normalize();
+      const path = [0, 0.5, 1].map((q) => top.clone().add(new THREE.Vector3(Math.cos(a2) * 0.2 * Math.sin(q * 2), -len * (1 - q), Math.sin(a2) * 0.2 * Math.sin(q * 2))));
+      cards.strip(path, side, () => 0.4, CELL.willow, (q) => c.copy(q > 0.5 ? md : dk).lerp(q > 0.5 ? lt : md, q > 0.5 ? (q - 0.5) * 1.4 : q * 2), (p2) => _b.set(p2.x, 0.6, p2.z).normalize(), (q) => 1.6 - q);
     }
   }
+  for (let i = 0; i < 5; i++) puff(cards, new THREE.Vector3(Math.cos(i * 1.257) * 0.55, 2.62 + r() * 0.15, Math.sin(i * 1.257) * 0.55), 0.5, 10, CELL.oak, pal, r, crown, 1.5);
+  puff(cards, new THREE.Vector3(0.05, 2.95, 0), 0.5, 10, CELL.oak, pal, r, crown, 1.5);
   return { wood: merge(parts), leaves: cards.build() };
 }
 
@@ -737,8 +768,8 @@ export function bush(seed: number, palName: string, accent: string | null): THRE
   const cards = new Cards();
   const crown = new THREE.Vector3(0, 0.25, 0);
   const lobes: [number, number, number, number][] = [[0, 0.38, 0, 0.46], [0.42, 0.28, 0.1, 0.34], [-0.34, 0.27, 0.24, 0.33], [0.05, 0.25, -0.4, 0.33]];
-  for (const [x, y, z, s] of lobes) puff(cards, new THREE.Vector3(x, y, z), s, 8, CELL.spray, pal, r, crown, 0.85, 1.35);
-  puff(cards, new THREE.Vector3(0, 0.5, 0), 0.4, 5, CELL.oak, pal, r, crown, 0.85, 1.3);
+  for (const [x, y, z, s] of lobes) puff(cards, new THREE.Vector3(x, y, z), s, 10, CELL.oak, pal, r, crown, 0.85, 1.25);
+  puff(cards, new THREE.Vector3(0, 0.52, 0), 0.38, 8, CELL.oak, pal, r, crown, 0.85, 1.25);
   if (accent) {
     const c = new THREE.Color(accent);
     for (let i = 0; i < 26; i++) {
@@ -869,12 +900,13 @@ export function boulder(seed: number, sub = 3, base = "#77757a", top = "#b0adae"
     c.multiplyScalar(0.72 + Math.min(1, Math.max(0, y + 0.55)) * 0.32); // escurece junto do chão
     if (moss) {
       const m = Math.max(0, Math.min(1, (ny - 0.5) * 2.6 + Math.sin(pos.getX(i) * 7 + seed) * Math.sin(pos.getZ(i) * 6) * 0.6));
-      c.lerp(cm, m * 0.75);
+      c.lerp(cm, m * 0.5);
     }
     col.set([c.r, c.g, c.b], i * 3);
   }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  g.setAttribute("tex", new THREE.BufferAttribute(new Float32Array(pos.count).fill(DETAIL.stone), 1));
+  g.setAttribute("tex", new THREE.BufferAttribute(new Float32Array(pos.count).fill(TRI + SURF.pedra), 1));
+  g.setAttribute("suv", new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2));
   return g;
 }
 
@@ -884,7 +916,7 @@ export const placed = (g: THREE.BufferGeometry, p: V3, s: V3 | number = 1, ry = 
 // conjunto de pedras: uma grande, uma ou duas encostadas e seixos
 export function rockCluster(seed: number): THREE.BufferGeometry {
   const r = rng(seed * 83 + 1);
-  const tone = [["#77757a", "#b2afb0"], ["#7c746a", "#b8ac9c"], ["#6c727a", "#a6aeb6"]][seed % 3];
+  const tone = [["#77706a", "#a89f95"], ["#7c7368", "#ada190"], ["#716d6a", "#a09a94"]][seed % 3];
   const mk = (s: number, sub: number) => boulder(seed * 7 + s, sub, tone[0], tone[1], "#6a8a3c", 0.7 + r() * 0.35);
   const parts = [placed(mk(1, 3), [0, 0.28, 0], [0.72, 0.72, 0.72], r() * 6)];
   parts.push(placed(mk(2, 2), [0.72, 0.1, 0.25], 0.36, r() * 6));

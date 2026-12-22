@@ -1,0 +1,47 @@
+# Padrão visual — Valdera Clássico
+
+Tudo que aparece no cenário segue estas regras. Conteúdo novo (cidade, caverna, item de mapa)
+usa as mesmas peças; se faltar uma, ela entra aqui primeiro.
+
+## 1. Câmera e escala
+- Câmera fixa de cima (57°), quase sem perspectiva. O que conta é **o topo e a face sul** das coisas.
+- 1 quadrado = 1 metro. Personagem ≈ 1,8 m; porta 2 m; pé-direito 2,5–3 m; muralha 6 m.
+- O que bloqueia ocupa quadrados inteiros: o que se vê é o que se desvia.
+
+## 2. Superfícies (texturas próprias)
+Pintadas por `tools/texturas.py` (código nosso, sem foto e sem nada baixado), 20 no total:
+grama, terra, folhiço, cascalho, calçada, lajota, terra arada, rocha, pedra lavrada, cantaria,
+alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro.
+- Cada uma traz **cor + altura + inclinação** (relevo iluminado pelo sol).
+- A textura dá o desenho; **a cor vem da tinta** do modelo. Mudar de cor não pede textura nova.
+- **Escala única** (`SURF_M` em `src/game/surface.ts`): tijolo tem o mesmo tamanho em todo lugar.
+- Mesma pincelada em todas: fresta escura, quina clara, luz de cima à esquerda, sem ruído fino.
+- Pra mudar ou criar: função nova em `texturas.py`, nome em `surface.ts`, rodar
+  `/usr/bin/python3 tools/texturas.py <nome> --prova=/tmp/prova.png`.
+
+## 3. Kit de construção (`src/game/kit.ts`)
+- `box` sempre com quina chanfrada; nada de canto vivo. `drum` pra torre e poço, `wall` pra parede contínua.
+- `roof` / `spire`: telhado em fiadas com relevo, cumeeira, testeira e beiral. Tipos: telha, telha
+  velha, ardósia, lasca, verde, palha.
+- `house({...})`: embasamento de alvenaria + corpo (enxaimel, reboco, pedra ou cantaria), 1 ou 2
+  andares, água-furtada, chaminé com fumaça, floreira, placa. Janela e lampião acendem à noite.
+- Telhado diz o que a casa é: telha = moradia/taverna, ardósia = ofício e templo, palha = gente
+  simples, lasca = beira d'água e mata.
+
+## 4. Chão em camadas
+- Um mapa diz quanto de cada material há em cada ponto; quem desenha a borda é a **altura das
+  texturas** (a grama entra na junta da calçada, a folha cai por cima da terra). Nada de borrão.
+- Calçada = cidade; terra = estrada e terreiro; folhiço = mata; cascalho = margem; arada = lavoura.
+- Barrancos (`PLATEAUS` em `src/sim/data/vale.ts`): degrau de rocha que bloqueia, com uma rampa.
+
+## 5. Plantas e pedras
+- Copa = cachos redondos de folha miúda, claros no lado do sol. Folha do mesmo tamanho em toda árvore.
+- Pedra puxa pro **cinza quente**; nunca azulada.
+
+## 6. Luz
+- Sol do leste-sul, sombra fria, sombra de contato (SSAO) em fresta e pé de parede.
+- Noite azul com círculos de luz quente: janela, lampião, tocha, forja, fogueira.
+
+## 7. Cor
+- O gramado é fundo: verde médio, pouco contraste. Cor viva só em toldo, bandeira, flor e telhado.
+- Nada de branco puro nem preto puro no cenário.

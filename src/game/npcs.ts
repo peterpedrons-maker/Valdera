@@ -1,11 +1,11 @@
 import * as THREE from "three";
+import { SURF, TRI } from "./surface";
 import { Animator, compileClip, type Clip, type ClipDef, type PoseDef } from "./anim";
 import { Articulation, HERO_SPRINGS } from "./articulation";
 import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
 import { characterGeometry, faceLook, type Appearance, type Equipment } from "./gear";
 import { animeMaterial } from "./materials";
-import { DETAIL } from "./detail";
 import { HERO_SCALE } from "./hero";
 import { Rig, type WeaponId } from "./rig";
 import type { Overlay } from "./overlay";
@@ -130,7 +130,7 @@ export class Npcs {
 
   // estátua do primeiro rei: o cavaleiro da guarda em pedra, espada erguida
   private statue() {
-    const mat = animeMaterial({ vertexColors: false, color: "#b8b4b2", detail: DETAIL.stone });
+    const mat = animeMaterial({ vertexColors: false, color: "#a0978c", detail: TRI + SURF.pedra });
     const rig = new Rig({ parts: () => characterGeometry(GUARD, GUARD_EQ, LOD), weapon: "sword", material: mat, weaponMaterial: mat });
     rig.setGeometry(characterGeometry(GUARD, GUARD_EQ, LOD));
     rig.setWeapon("sword", 2);
@@ -196,8 +196,7 @@ export class Npcs {
     for (const n of this.list) {
       const dist = Math.hypot(n.x - player.x, n.z - player.z);
       const vis = dist < 65;
-      n.rig.group.visible = vis;
-      n.rig.mesh.castShadow = dist < 32;
+      n.rig.group.visible = dist < 17; // fora da tela não se desenha
       const show = dist < 15;
       const top = 1.85 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0);
       this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, n.z), n.d.name, "#8fe0ff", show, "npc-tag");

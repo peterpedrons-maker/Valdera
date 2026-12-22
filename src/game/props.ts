@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { DETAIL } from "./detail";
-import { terrainH } from "../sim/terrain";
+import { ALONG, SURF, SURF_M } from "./surface";
+import { terrainBase } from "../sim/terrain";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // Modelos de cenário em low-poly facetado (faces chapadas + cor por vértice). Com o cel shading
@@ -16,6 +17,7 @@ export interface PieceOpts {
   top?: string; // cor no topo da peça (gradiente vertical)
   vary?: number; // variação de tom por face
   moss?: string; // cor nas faces voltadas pra cima
+  at?: [number, number]; // deslocamento fixo da textura (peças que precisam emendar)
   tex?: number; // camada de textura de detalhe (DETAIL.*); sem isso, escolhe pela cor
 }
 
@@ -30,6 +32,47 @@ function texFor(color: string): number {
   if (h >= 15 && h < 48) return hsl.l < 0.5 ? DETAIL.wood : DETAIL.grass;
   if (h >= 48 && h < 70) return DETAIL.grass;
   return DETAIL.cloth;
+}
+
+// as peças antigas falam em DETAIL; o cenário usa as superfícies do padrão visual (surface.ts)
+const FROM_DETAIL: Record<number, number> = {
+  [DETAIL.bark]: SURF.casca, [DETAIL.stone]: SURF.pedra, [DETAIL.wood]: SURF.madeira, [DETAIL.grass]: SURF.palha, [DETAIL.cloth]: SURF.pano, [DETAIL.leather]: SURF.pano,
+  [DETAIL.metal]: SURF.ferro, [DETAIL.shingle]: SURF.telha, [DETAIL.plaster]: SURF.reboco, [DETAIL.dirt]: SURF.terra, [DETAIL.fur]: SURF.pano,
+};
+export const SF = 1000; // tex: SF + SURF.x pede a superfície direto
+export const surfOf = (tex: number) => (tex >= SF ? tex - SF : (FROM_DETAIL[tex] ?? 0));
+
+// UV em metros, no espaço da própria peça (antes de girar): cada triângulo é projetado pelo lado
+// que ele encara, e madeira/casca correm no comprimento da peça
+export function surfaceUV(pos: ArrayLike<number>, code: number, off: [number, number] = [0, 0]): Float32Array {
+  const n = pos.length / 3, uv = new Float32Array(n * 2);
+  if (!code) return uv;
+  const m = SURF_M[code - 1];
+  let grain = -1, mid: number[] = [0, 0, 0];
+  if (ALONG.has(code)) {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < pos.length; i++) (lo[i % 3] = Math.min(lo[i % 3], pos[i])), (hi[i % 3] = Math.max(hi[i % 3], pos[i]));
+    const e = [0, 1, 2].map((k) => hi[k] - lo[k]);
+    grain = e.indexOf(Math.max(...e));
+    mid = [0, 1, 2].map((k) => (hi[k] + lo[k]) / 2);
+  }
+  for (let f = 0; f < n; f += 3) {
+    const o = f * 3;
+    const ax = pos[o + 3] - pos[o], ay = pos[o + 4] - pos[o + 1], az = pos[o + 5] - pos[o + 2];
+    const bx = pos[o + 6] - pos[o], by = pos[o + 7] - pos[o + 1], bz = pos[o + 8] - pos[o + 2];
+    const nn = [Math.abs(ay * bz - az * by), Math.abs(az * bx - ax * bz), Math.abs(ax * by - ay * bx)];
+    if (grain >= 0) nn[grain] = 0; // topo da tábua: usa o mesmo veio
+    let face = nn[0] > nn[1] && nn[0] > nn[2] ? 0 : nn[1] > nn[2] ? 1 : 2;
+    if (face === grain) face = (grain + 1) % 3; // topo da peça
+    let u = face === 0 ? 2 : 0, v = face === 1 ? 2 : 1;
+    if (grain >= 0) (u = grain), (v = 3 - grain - face);
+    for (let k = 0; k < 3; k++) {
+      const q = o + k * 3;
+      uv[(f + k) * 2] = pos[q + u] / m + off[0];
+      uv[(f + k) * 2 + 1] = (grain >= 0 ? pos[q + v] - mid[v] : v === 1 ? -pos[q + v] : pos[q + v]) / m + off[1];
+    }
+  }
+  return uv;
 }
 
 export function rng(seed: number) {
@@ -48,6 +91,40 @@ function hash3(x: number, y: number, z: number, seed: number) {
   const k = Math.round(x * 1000) * 73856093 ^ Math.round(y * 1000) * 19349663 ^ Math.round(z * 1000) * 83492791 ^ seed * 2654435761;
   const r = rng(k);
   return [r() - 0.5, r() - 0.5, r() - 0.5];
+}
+
+type Geo = THREE.BufferGeometry;
+// caixa de quina chanfrada: padrão de toda peça reta do jogo (a quina pega luz)
+export function box(w: number, h: number, d: number, b = Math.min(0.035, Math.min(w, h, d) * 0.22)): Geo {
+  const X = w / 2, Y = h / 2, Z = d / 2, pos: number[] = [];
+  // cada canto vira três pontos (um por face)
+  const P = (sx: number, sy: number, sz: number, a: number): V3 => [sx * (X - (a === 0 ? 0 : b)), sy * (Y - (a === 1 ? 0 : b)), sz * (Z - (a === 2 ? 0 : b))];
+  const mid = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const tri = (a: V3, c: V3, d2: V3) => {
+    e1.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+    e2.set(d2[0] - a[0], d2[1] - a[1], d2[2] - a[2]);
+    n.crossVectors(e1, e2);
+    mid.set(a[0] + c[0] + d2[0], a[1] + c[1] + d2[1], a[2] + c[2] + d2[2]);
+    pos.push(...a, ...(n.dot(mid) > 0 ? [...c, ...d2] : [...d2, ...c]));
+  };
+  const quad = (a: V3, c: V3, d2: V3, e: V3) => (tri(a, c, d2), tri(a, d2, e));
+  const S = [-1, 1];
+  for (const s of S) {
+    quad(P(s, -1, -1, 0), P(s, 1, -1, 0), P(s, 1, 1, 0), P(s, -1, 1, 0));
+    quad(P(-1, s, -1, 1), P(1, s, -1, 1), P(1, s, 1, 1), P(-1, s, 1, 1));
+    quad(P(-1, -1, s, 2), P(1, -1, s, 2), P(1, 1, s, 2), P(-1, 1, s, 2));
+    for (const t of S) {
+      quad(P(s, t, -1, 0), P(s, t, 1, 0), P(s, t, 1, 1), P(s, t, -1, 1));
+      quad(P(s, -1, t, 0), P(s, 1, t, 0), P(s, 1, t, 2), P(s, -1, t, 2));
+      quad(P(-1, s, t, 1), P(1, s, t, 1), P(1, s, t, 2), P(-1, s, t, 2));
+      for (const u of S) tri(P(s, t, u, 0), P(s, t, u, 1), P(s, t, u, 2));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  return g;
 }
 
 const tmpC = new THREE.Color();
@@ -75,22 +152,34 @@ export function piece(src: THREE.BufferGeometry, color: string, o: PieceOpts = {
   g.computeBoundingBox();
   const bb = g.boundingBox!;
   const ys = Array.from({ length: pos.count }, (_, i) => (pos.getY(i) - bb.min.y) / Math.max(1e-4, bb.max.y - bb.min.y));
+  const code = surfOf(o.tex ?? texFor(color));
+  {
+    const lp = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) (lp[i * 3] = pos.getX(i) * s[0]), (lp[i * 3 + 1] = pos.getY(i) * s[1]), (lp[i * 3 + 2] = pos.getZ(i) * s[2]);
+    const h = rng(seed * 131 + Math.round((o.p?.[0] ?? 0) * 97 + (o.p?.[1] ?? 0) * 57 + (o.p?.[2] ?? 0) * 31));
+    // tábua: cai sempre dentro de uma das 3 tábuas pintadas, em ponto sorteado
+    const off: [number, number] = code === SURF.madeira ? [h(), (Math.floor(h() * 3) + 0.5) / 3] : o.at ? o.at : [h(), h()];
+    g.setAttribute("suv", new THREE.BufferAttribute(surfaceUV(lp, code, off), 2));
+  }
   g.applyMatrix4(m);
   g.computeVertexNormals();
   const nrm = g.attributes.normal as THREE.BufferAttribute;
+  // triângulo sem área não tem normal (viraria NaN no shader): aponta pra cima
+  for (let i = 0; i < nrm.count; i++) if (!(Math.abs(nrm.getX(i)) + Math.abs(nrm.getY(i)) + Math.abs(nrm.getZ(i)) > 0.1)) nrm.setXYZ(i, 0, 1, 0);
   const col = new Float32Array(pos.count * 3);
   const base = new THREE.Color(color);
   const top = o.top ? new THREE.Color(o.top) : null;
   const moss = o.moss ? new THREE.Color(o.moss) : null;
   const r = rng(seed * 7 + 3);
   const vary = o.vary ?? 0.08;
+  const whole = 1 - vary / 2 + r() * vary; // peça com textura: um tom só (sem triângulo aparecendo)
   for (let f = 0; f < pos.count; f += 3) {
-    const k = 1 - vary / 2 + r() * vary;
+    const k = code ? whole : 1 - vary / 2 + r() * vary;
     const mossy = moss && nrm.getY(f) > 0.55 && r() < 0.8;
     for (let v = f; v < f + 3; v++) {
       tmpC.copy(base);
       if (top) tmpC.lerp(tmpC2.copy(top), ys[v]);
-      if (mossy) tmpC.lerp(moss!, 0.65);
+      if (mossy) tmpC.lerp(moss!, code ? 0.35 : 0.65);
       tmpC.multiplyScalar(k);
       col[v * 3] = tmpC.r;
       col[v * 3 + 1] = tmpC.g;
@@ -98,10 +187,11 @@ export function piece(src: THREE.BufferGeometry, color: string, o: PieceOpts = {
     }
   }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  g.setAttribute("tex", new THREE.BufferAttribute(new Float32Array(pos.count).fill(o.tex ?? texFor(color)), 1));
+  g.setAttribute("tex", new THREE.BufferAttribute(new Float32Array(pos.count).fill(code), 1));
   return g;
 }
 
+export const PIECE_RNG = rng;
 export const merge = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts, false)!;
 
 const ico = (r: number, d = 1) => new THREE.IcosahedronGeometry(r, d);
@@ -156,19 +246,19 @@ export function logGeo(seed: number): THREE.BufferGeometry {
 
 export function hayGeo(seed: number): THREE.BufferGeometry {
   return merge([
-    piece(cyl(0.55, 0.55, 1.0, 10), "#c8a24a", { p: [0, 0.55, 0], r: [Math.PI / 2, 0, 0], jitter: 0.03, seed, vary: 0.12 }),
-    piece(cyl(0.56, 0.56, 0.06, 10), "#8a6a30", { p: [0, 0.55, 0.2], r: [Math.PI / 2, 0, 0], seed }),
-    piece(cyl(0.56, 0.56, 0.06, 10), "#8a6a30", { p: [0, 0.55, -0.2], r: [Math.PI / 2, 0, 0], seed }),
+    piece(cyl(0.55, 0.55, 1.0, 10), "#c8a24a", { tex: DETAIL.grass, p: [0, 0.55, 0], r: [Math.PI / 2, 0, 0], jitter: 0.03, seed, vary: 0.12 }),
+    piece(cyl(0.56, 0.56, 0.06, 10), "#8a6a30", { tex: DETAIL.grass, p: [0, 0.55, 0.2], r: [Math.PI / 2, 0, 0], seed }),
+    piece(cyl(0.56, 0.56, 0.06, 10), "#8a6a30", { tex: DETAIL.grass, p: [0, 0.55, -0.2], r: [Math.PI / 2, 0, 0], seed }),
   ]);
 }
 
 export function scarecrowGeo(): THREE.BufferGeometry {
   return merge([
-    piece(new THREE.BoxGeometry(0.1, 2.0, 0.1), "#6e4c30", { p: [0, 1.0, 0] }),
-    piece(new THREE.BoxGeometry(1.5, 0.08, 0.08), "#6e4c30", { p: [0, 1.45, 0] }),
-    piece(new THREE.BoxGeometry(0.55, 0.62, 0.3), "#a84a3a", { p: [0, 1.32, 0], jitter: 0.03, top: "#c85a46" }),
-    piece(new THREE.BoxGeometry(0.42, 0.2, 0.2), "#a84a3a", { p: [0.42, 1.45, 0], r: [0, 0, -0.1] }),
-    piece(new THREE.BoxGeometry(0.42, 0.2, 0.2), "#a84a3a", { p: [-0.42, 1.45, 0], r: [0, 0, 0.1] }),
+    piece(box(0.1, 2.0, 0.1), "#6e4c30", { p: [0, 1.0, 0] }),
+    piece(box(1.5, 0.08, 0.08), "#6e4c30", { p: [0, 1.45, 0] }),
+    piece(box(0.55, 0.62, 0.3), "#a84a3a", { p: [0, 1.32, 0], jitter: 0.03, top: "#c85a46" }),
+    piece(box(0.42, 0.2, 0.2), "#a84a3a", { p: [0.42, 1.45, 0], r: [0, 0, -0.1] }),
+    piece(box(0.42, 0.2, 0.2), "#a84a3a", { p: [-0.42, 1.45, 0], r: [0, 0, 0.1] }),
     piece(ico(0.2, 1), "#e8d8a0", { p: [0, 1.82, 0], jitter: 0.03 }),
     piece(new THREE.ConeGeometry(0.42, 0.34, 8), "#d8b45a", { p: [0, 2.03, 0], top: "#ecd078", jitter: 0.03 }),
     piece(cyl(0.42, 0.42, 0.03, 8), "#c89a44", { p: [0, 1.95, 0] }),
@@ -178,7 +268,7 @@ export function scarecrowGeo(): THREE.BufferGeometry {
 }
 
 // ------------------------------------------------------------------ objetos de vila e estrada
-const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+
 const WOOD = "#7a5634", WOOD_T = "#94704a", WOOD_D = "#5e4129", IRON = "#4a4a54";
 
 export function crateGeo(seed: number): THREE.BufferGeometry {
@@ -294,77 +384,43 @@ export interface GroundFns {
   water: (x: number, z: number) => { depth: number; bank: number };
   inWheat: (x: number, z: number) => boolean;
   forest: (x: number, z: number) => number; // 0..1
-  plaza: (x: number, z: number) => number; // 0..1 (terra batida perto do portão)
+  plaza: (x: number, z: number) => number; // 0..1 (praça calçada perto do portão)
+  paved: (x: number, z: number) => number; // 0..1 (calçamento da estrada, rareando pra fora da cidade)
+  yard: (x: number, z: number) => number; // 0..1 (terra pisada em volta das casas)
   biome: (x: number, z: number) => { autumn: number; dark: number; dry: number; lush: number; waste: number };
   ao: (x: number, z: number) => number; // 0..1 (sombra de contato de árvores, casas e pedras)
 }
 
-const PAL = {
-  grass: ["#33582b", "#416a33", "#4f7d3b", "#5e8f47", "#72a256"].map(hex),
-  forestG: ["#25431f", "#2d5126", "#365e2d", "#406b33", "#4c783b"].map(hex),
-  dirt: ["#644428", "#795634", "#8e6a42", "#a37e50", "#b89262"].map(hex),
-  soil: ["#5e4430", "#6c5038", "#7a5c40", "#8a6a48"].map(hex),
-  sand: ["#a8966a", "#b8a678", "#c8b688"].map(hex),
-  bed: ["#22383e", "#2a4448", "#325050", "#3a5c58"].map(hex),
-  wet: ["#5a5e48", "#6a6c52", "#7a7a5c", "#8c8a68"].map(hex),
-  pebble: [hex("#8a8690"), hex("#a8a4ae"), hex("#6a6670")],
-  flowers: ["#f4f2ee", "#ffd65a", "#f49ac2", "#9ab8ff"].map(hex),
-  leaf: ["#b0642a", "#d08a34", "#8e4424", "#c8a03c"].map(hex),
-  waste: ["#5e5648", "#746a58", "#8a7e68", "#a09478"].map(hex),
-  rock: ["#5a524c", "#6e655c", "#857a6e", "#9c9184"].map(hex),
+// tons do gramado (a textura "grama" dá o desenho; aqui só a cor)
+const TONE = {
+  grass: hex("#64843f"), shade: hex("#50753a"), dry: hex("#95894a"), lush: hex("#55883e"), moss: hex("#426435"), olive: hex("#847c40"), forest: hex("#3f5e36"), waste: hex("#7d7452"),
 };
 const NOISE = [makeNoise(3), makeNoise(7), makeNoise(11)];
 
-// hash de texel: aleatório estável por posição no mundo (os blocos podem ser pintados em qualquer ordem)
-function th(x: number, z: number) {
-  let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-// Pinta as linhas [row0, row1) de um bloco de chão que começa em (x0, z0) e mede `size` metros.
-// Pintura "à mão" lisa, na linha dos MMOs 3D antigos: manchas grandes de cor (grama mais seca ou
-// mais viçosa), clareiras de terra, sombreado suave que finge ondulação do terreno, e bordas
-// misturadas (estrada → grama, campo → mata) em vez de cortes secos.
 const sm01 = (t: number) => {
   const c = Math.max(0, Math.min(1, t));
   return c * c * (3 - 2 * c);
 };
-export function paintGround(d: Uint8ClampedArray, N: number, x0: number, z0: number, size: number, row0: number, row1: number, f: GroundFns) {
+// Pinta as linhas [row0, row1) de um bloco de chão que começa em (x0, z0) e mede `size` metros.
+// `d` recebe o tom do gramado (rgb) e a sombra de contato (alfa). Com `w1`/`w2`, os materiais vão
+// separados (terra, folhiço, calçada, cascalho | arada, rocha, molhado, outono) e o shader do chão
+// decide a borda pela altura das texturas; sem eles, sai só o tom do gramado (cor do capim 3D).
+export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: number, z0: number, size: number, row0: number, row1: number, f: GroundFns, w1?: Uint8Array, w2?: Uint8Array) {
   const [n1, n2, n3] = NOISE;
-  const tpm = N / size; // texels por metro
-  const C = [0, 0, 0], T = [0, 0, 0];
-  // amostra contínua da paleta (sem pontilhado)
-  const samp = (pal: [number, number, number][], v: number, out: number[]) => {
-    const t = Math.max(0, Math.min(0.999, v)) * (pal.length - 1);
-    const i = Math.floor(t), k = t - i;
-    const a = pal[i], b2 = pal[Math.min(pal.length - 1, i + 1)];
-    out[0] = a[0] + (b2[0] - a[0]) * k;
-    out[1] = a[1] + (b2[1] - a[1]) * k;
-    out[2] = a[2] + (b2[2] - a[2]) * k;
+  const C = [0, 0, 0];
+  const mix = (c: ArrayLike<number>, w: number) => {
+    C[0] += (c[0] - C[0]) * w;
+    C[1] += (c[1] - C[1]) * w;
+    C[2] += (c[2] - C[2]) * w;
   };
-  const mixTo = (out: number[], c: ArrayLike<number>, w: number) => {
-    out[0] += (c[0] - out[0]) * w;
-    out[1] += (c[1] - out[1]) * w;
-    out[2] += (c[2] - out[2]) * w;
-  };
-  const put = (i: number, c: number[], mul: number) => {
-    d[i] = c[0] * mul;
-    d[i + 1] = c[1] * mul;
-    d[i + 2] = c[2] * mul;
-    d[i + 3] = 255;
-  };
-  const DRY = hex("#b8a452"), LUSH = hex("#3f7a3e"), LITTER = hex("#6e5a36"), LUSH2 = hex("#4f9a3c"), MOSS = hex("#3a5a2a"), OLIVE = hex("#8a8238");
-  // altura do relevo numa grade de 1 m (barato) — morro mais seco, encosta com pedra
+  // relevo e biomas numa grade de 1 m (barato)
   const GH = Math.ceil(size) + 3;
-  const hg = new Float32Array(GH * GH);
-  for (let j = 0; j < GH; j++) for (let k = 0; k < GH; k++) hg[j * GH + k] = terrainH(x0 - 1 + k, z0 - 1 + j);
-  // biomas na mesma grade (5 pesos por ponto)
-  const bg = new Float32Array(GH * GH * 5);
+  const hg = new Float32Array(GH * GH), bg = new Float32Array(GH * GH * 5);
   let anyB = false;
   for (let j = 0; j < GH; j++)
     for (let k = 0; k < GH; k++) {
-      const b = f.biome(x0 - 1 + k, z0 - 1 + j), o = (j * GH + k) * 5;
+      const gx = x0 - 1 + k, gz = z0 - 1 + j, b = f.biome(gx, gz), o = (j * GH + k) * 5;
+      hg[j * GH + k] = terrainBase(gx, gz); // sem os barrancos: eles têm parede própria (cliffs.ts)
       bg[o] = b.autumn;
       bg[o + 1] = b.dark;
       bg[o + 2] = b.dry;
@@ -373,129 +429,101 @@ export function paintGround(d: Uint8ClampedArray, N: number, x0: number, z0: num
       anyB ||= b.autumn + b.dark + b.dry + b.lush + b.waste > 0;
     }
   const B = [0, 0, 0, 0, 0];
-  const biomeAt = (x: number, z: number) => {
+  const cell = (x: number, z: number) => {
     const fx = x - x0 + 1, fz = z - z0 + 1;
     const k = Math.min(GH - 2, Math.max(0, Math.floor(fx))), j = Math.min(GH - 2, Math.max(0, Math.floor(fz)));
-    const u = fx - k, v = fz - j, o = (j * GH + k) * 5, o2 = o + GH * 5;
-    for (let q = 0; q < 5; q++) B[q] = (bg[o + q] * (1 - u) + bg[o + 5 + q] * u) * (1 - v) + (bg[o2 + q] * (1 - u) + bg[o2 + 5 + q] * u) * v;
+    return [j * GH + k, fx - k, fz - j] as const;
   };
   const hAt = (x: number, z: number) => {
-    const fx = x - x0 + 1, fz = z - z0 + 1;
-    const k = Math.min(GH - 2, Math.max(0, Math.floor(fx))), j = Math.min(GH - 2, Math.max(0, Math.floor(fz)));
-    const u = fx - k, v = fz - j;
-    const a = hg[j * GH + k], b = hg[j * GH + k + 1], c = hg[(j + 1) * GH + k], d2 = hg[(j + 1) * GH + k + 1];
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d2) * u * v;
+    const [o, u, v] = cell(x, z);
+    return (hg[o] * (1 - u) + hg[o + 1] * u) * (1 - v) + (hg[o + GH] * (1 - u) + hg[o + GH + 1] * u) * v;
   };
   for (let row = row0; row < row1; row++) {
     const z = z0 + ((row + 0.5) / N) * size;
-    const gz = Math.round(z * tpm);
     for (let col = 0; col < N; col++) {
       const x = x0 + ((col + 0.5) / N) * size;
-      const gx = Math.round(x * tpm);
       const i = (row * N + col) * 4;
-      const q = th(gx, gz);
-      const grain = (q - 0.5) * 0.07;
-      const big = n1(x / 7, z / 7) * 0.6 + n2(x / 2.2, z / 2.2) * 0.3 + n3(x / 0.7, z / 0.7) * 0.1;
-      // sombreado suave que imita ondulação do terreno (luz e sombra largas)
-      const shade = 1 + (n1(x / 19, z / 19) - 0.5) * 0.2 + (n2(x / 6.5, z / 6.5) - 0.5) * 0.12;
+      const a1 = n1(x / 9, z / 9), a2 = n2(x / 3.1, z / 3.1), a3 = n3(x / 0.9, z / 0.9), wide = n2(x / 42 + 30, z / 42 - 11);
+      let dirt = 0, leaf = 0, paved = 0, sand = 0, soil = 0, rock = 0, wet = 0, autumn = 0;
+      // --- tom do gramado: manchas largas de sol, sombra, seco e viçoso
+      C[0] = TONE.grass[0];
+      C[1] = TONE.grass[1];
+      C[2] = TONE.grass[2];
+      mix(TONE.shade, sm01((a1 - 0.35) * 2.2) * 0.8);
+      mix(TONE.dry, sm01((wide - 0.5) * 3) * 0.42 * (0.6 + a2 * 0.8));
+      B.fill(0);
+      if (anyB) {
+        const [o, u, v] = cell(x, z);
+        for (let q = 0; q < 5; q++) B[q] = (bg[o * 5 + q] * (1 - u) + bg[o * 5 + 5 + q] * u) * (1 - v) + (bg[(o + GH) * 5 + q] * (1 - u) + bg[(o + GH) * 5 + 5 + q] * u) * v;
+        mix(TONE.dry, B[2] * (0.5 + (a2 - 0.5) * 0.5));
+        mix(TONE.lush, B[3] * 0.7);
+        mix(TONE.moss, B[1] * 0.7);
+        mix(TONE.olive, B[0] * 0.6);
+        mix(TONE.waste, B[4] * 0.8);
+        autumn = sm01(B[0] * 1.4);
+      }
+      // --- mata: grama escura e folhas caídas em poças
+      const fw = sm01((f.forest(x, z) + (a2 - 0.5) * 0.3 - 0.3) / 0.35);
+      mix(TONE.forest, fw * 0.75);
+      leaf = Math.max(fw * sm01((a2 * 0.65 + a3 * 0.35 - 0.36) * 3.2), autumn * sm01((a2 * 0.6 + a3 * 0.4 - 0.52) * 4.5) * 0.95);
+      // --- relevo: alto mais dourado; encosta íngreme mostra pedra
+      mix(TONE.dry, sm01((hAt(x, z) - 3) / 6) * 0.35 * (1 - fw * 0.6));
+      const slope = Math.hypot(hAt(x + 0.5, z) - hAt(x - 0.5, z), hAt(x, z + 0.5) - hAt(x, z - 0.5));
+      rock = sm01((slope - 0.62) / 0.3 + (a3 - 0.5) * 0.5);
+      if (B[4] > 0) dirt = sm01(B[4] * 1.6 + (a2 - 0.62) * 1.4), (rock = Math.max(rock, sm01(B[4] * 1.2 + (n1(x / 4 + 9, z / 4) - 0.85) * 2.4)));
+      // clareiras de terra no campo
+      dirt = Math.max(dirt, sm01((n2(x / 7 + 77, z / 7 + 13) + a3 * 0.12 - 0.84) * 7) * (1 - fw));
+      // --- estradas: borda larga aqui, recortada pelas pedras e touceiras no shader
+      const rd = f.nearestRoad(x, z);
+      const e = rd.w - rd.d + (a3 - 0.5) * 0.5 + (a2 - 0.5) * 0.35;
+      const on = sm01(e / 0.9 + 0.5);
+      if (on > 0) {
+        const pv = f.paved(x, z);
+        // calçamento rareando: some em manchas, não em degradê
+        const k = pv >= 1 ? 1 : sm01((pv - 0.5) * 2.4 + (a2 - 0.5) * 1.6 + (a3 - 0.5) * 0.8 + 0.5);
+        paved = on * k;
+        dirt = Math.max(dirt, on * (rd.kind === "path" ? 0.85 : 1));
+        leaf *= 1 - on;
+        rock *= 1 - on;
+        // capim no meio da trilha, entre as marcas das rodas
+        if (rd.kind !== "road" && k < 0.5) dirt *= 1 - 0.55 * sm01(1 - rd.d / 0.45) * a2;
+      }
+      const yd = f.yard(x, z);
+      if (yd > 0) (dirt = Math.max(dirt, sm01(yd * 1.7 + (a3 - 0.5) * 0.7 + (a2 - 0.5) * 0.6 - 0.25))), (leaf *= 1 - yd);
+      const pz = f.plaza(x, z);
+      if (pz > 0) paved = Math.max(paved, sm01(pz * 2.2 + (a3 - 0.5) * 0.5 - 0.15));
+      // --- água: fundo de cascalho, escurecendo; margem de areia
       const w = f.water(x, z);
-      if (w.depth > 0) {
-        if (w.depth < 0.42 + (n3(x * 1.5, z * 1.5) - 0.5) * 0.12) {
-          samp(PAL.wet, 0.75 - w.depth * 1.2 + (big - 0.5) * 0.5 + grain, C);
-          if (q < 0.04) mixTo(C, PAL.pebble[Math.floor(th(gz, gx) * 3)], 0.7);
-        } else samp(PAL.bed, 0.75 - w.depth * 0.7 + (big - 0.5) * 0.4 + grain, C);
-        put(i, C, 1);
+      if (w.depth > 0) (sand = 1), (wet = Math.min(1, 0.35 + w.depth * 1.5)), (dirt = leaf = rock = paved = 0);
+      else if (w.bank > 0) (sand = sm01(w.bank * 1.5 + (a3 - 0.5) * 0.7)), (wet = sm01((w.bank - 0.72) * 4) * 0.45);
+      if (f.inWheat(x, z)) (soil = 1), (dirt = leaf = 0);
+      const ao = 1 - f.ao(x, z) * 0.55;
+      if (w1 && w2) {
+        d[i] = C[0];
+        d[i + 1] = C[1];
+        d[i + 2] = C[2];
+        d[i + 3] = ao * 255;
+        w1[i] = dirt * 255;
+        w1[i + 1] = leaf * 255;
+        w1[i + 2] = paved * 255;
+        w1[i + 3] = sand * 255;
+        w2[i] = soil * 255;
+        w2[i + 1] = rock * 255;
+        w2[i + 2] = wet * 255;
+        w2[i + 3] = autumn * 255;
         continue;
       }
-      // --- grama (base de todo chão seco): mancha grande + tufos médios + grão fino
-      const fe = f.forest(x, z) + (n2(x / 2.5, z / 2.5) - 0.5) * 0.35;
-      samp(PAL.grass, 0.5 + (n1(x / 9, z / 9) - 0.5) * 0.9 + (n3(x / 1.3, z / 1.3) - 0.5) * 0.4 + grain, C);
-      // regiões mais secas (amareladas) e mais viçosas, em escala de dezenas de metros
-      const dry = sm01((n2(x / 42 + 30, z / 42 - 11) - 0.45) * 3);
-      mixTo(C, DRY, dry * 0.32);
-      mixTo(C, LUSH, (1 - dry) * sm01((n1(x / 33 - 7, z / 33 + 5) - 0.5) * 3) * 0.25);
-      // bioma: puxa a grama inteira pra cor da área
-      if (anyB) {
-        biomeAt(x, z);
-        mixTo(C, DRY, B[2] * (0.42 + (big - 0.5) * 0.5));
-        mixTo(C, LUSH2, B[3] * 0.45);
-        mixTo(C, MOSS, B[1] * 0.5);
-        mixTo(C, OLIVE, B[0] * 0.4);
-      }
-      // chão de mata: mistura gradual, mais escuro, com folhas secas
-      const fw = sm01((fe - 0.32) / 0.35);
-      if (fw > 0) {
-        samp(PAL.forestG, 0.5 + (big - 0.5) * 0.9 + grain, T);
-        mixTo(C, T, fw);
-        mixTo(C, LITTER, fw * sm01((n3(x / 1.7 + 9, z / 1.7) - 0.55) * 4) * 0.55);
-      }
-      // relevo: alto do morro mais seco/dourado; encosta íngreme mostra pedra e terra
-      {
-        const hh = hAt(x, z);
-        const slope = Math.hypot(hAt(x + 0.5, z) - hAt(x - 0.5, z), hAt(x, z + 0.5) - hAt(x, z - 0.5));
-        mixTo(C, DRY, sm01((hh - 2.5) / 6) * 0.35 * (1 - fw * 0.6));
-        const rock = sm01((slope - 0.44) / 0.34 + (n3(x / 2, z / 2) - 0.5) * 0.6);
-        if (rock > 0) {
-          samp(PAL.rock, 0.45 + (big - 0.5) * 0.8 + grain, T);
-          mixTo(C, T, rock * 0.85);
-        }
-      }
-      if (anyB) {
-        // tapete de folhas de outono (folhas inteiras, em grupos de texels)
-        if (B[0] > 0.02) {
-          const lq = th(gx >> 1, gz >> 1);
-          const dens = B[0] * (0.05 + fw * 0.26) * (0.45 + n3(x / 2.4, z / 2.4) * 1.1);
-          if (lq < dens) mixTo(C, PAL.leaf[Math.floor(th(gz >> 1, gx >> 1) * 4)], 0.7);
-        }
-        // terra pisada e cinzenta da toca
-        if (B[4] > 0) {
-          samp(PAL.waste, 0.45 + (big - 0.5) * 0.9 + grain, T);
-          mixTo(C, T, sm01(B[4] * 1.5 + (n2(x / 3, z / 3) - 0.6) * 1.2) * 0.8);
-        }
-      }
-      // clareiras de terra no meio do campo
-      const patch = sm01((n2(x / 7 + 77, z / 7 + 13) - 0.74) * 7) * (1 - fw);
-      if (patch > 0) {
-        samp(PAL.dirt, 0.45 + (big - 0.5) * 0.6 + grain, T);
-        mixTo(C, T, patch * 0.85);
-      }
-      // --- estrada / trilha com borda misturada e grama pisada em volta
-      const rd = f.nearestRoad(x, z);
-      const edge = rd.w - 0.1 + (n3(x * 1.3, z * 1.3) - 0.5) * (rd.kind === "path" ? 0.45 : 0.7);
-      const roadW = sm01((edge + 0.25 - rd.d) / 0.5);
-      if (roadW > 0) {
-        let v = 0.45 + (big - 0.5) * 0.55 + (1 - Math.min(1, rd.d / edge)) * 0.15 + grain;
-        if (rd.kind !== "path") v -= 0.22 * sm01(1 - Math.abs(rd.d - rd.w * 0.33) / 0.18); // sulcos das rodas
-        samp(PAL.dirt, v, T);
-        if (q < 0.02 * roadW) mixTo(T, PAL.pebble[Math.floor(th(gz, gx) * 3)], 0.8);
-        mixTo(C, T, roadW);
-      } else if (rd.d < edge + 0.9) mixTo(C, LITTER, (1 - (rd.d - edge) / 0.9) * 0.18);
-      // --- margem de areia
-      if (w.bank > 0) {
-        samp(PAL.sand, 0.5 + (big - 0.5) * 0.8 + grain, T);
-        mixTo(C, T, sm01(w.bank * 1.3 + (n3(x * 2, z * 2) - 0.5) * 0.5));
-      }
-      // --- terra batida em frente ao portão
-      const plaza = f.plaza(x, z);
-      if (plaza > 0) {
-        samp(PAL.dirt, 0.5 + (big - 0.5) * 0.7 + grain, T);
-        mixTo(C, T, sm01(plaza * 1.6 + (n3(x * 2, z * 2) - 0.5) * 0.6));
-      }
-      // --- terra arada em fileiras
-      if (f.inWheat(x, z)) {
-        const furrow = Math.abs(((z % 0.7) + 0.7) % 0.7 - 0.35) / 0.35;
-        samp(PAL.soil, 0.25 + furrow * 0.55 + (big - 0.5) * 0.3 + grain, C);
-      }
-      // florzinhas soltas no campo aberto
-      if (fw < 0.3 && roadW < 0.1 && q < 0.004 && n2(x / 3, z / 3) > 0.55) mixTo(C, PAL.flowers[Math.floor(th(gz, gx) * PAL.flowers.length)], 0.85);
-      put(i, C, shade * (1 - f.ao(x, z) * 0.55));
+      d[i] = C[0] * ao;
+      d[i + 1] = C[1] * ao;
+      d[i + 2] = C[2] * ao;
+      d[i + 3] = 255;
     }
   }
 }
 
 // Caixa com UV em metros (a textura repete a cada `tile` metros, contínua entre peças vizinhas)
 export function texturedBox(w: number, h: number, dd: number, at: THREE.Vector3, tile: number): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(w, h, dd);
+  const g = box(w, h, dd);
   g.translate(at.x, at.y, at.z);
   const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) {

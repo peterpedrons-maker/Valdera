@@ -103,9 +103,8 @@ export class Ambient {
   private leafMesh: THREE.InstancedMesh;
   private smokeT = 0;
   private pollen: THREE.Points;
-  private chimney: THREE.Vector3;
 
-  constructor(scene: THREE.Scene, private mist: [number, number, number][]) {
+  constructor(scene: THREE.Scene, private mist: [number, number, number][], private smokes: [number, number, number][]) {
     this.soft = new Soft(scene);
     // borboleta: duas asas (triângulos) abrindo e fechando pela escala x
     const wing = new THREE.BufferGeometry();
@@ -179,7 +178,6 @@ export class Ambient {
 
     // topo da chaminé da casa do sítio (casa girada 0,15 rad)
     const lx = 2.7, lz = -1.48, a = 0.15;
-    this.chimney = new THREE.Vector3(FARM.x + lx * Math.cos(a) + lz * Math.sin(a), 9.6, FARM.z - lx * Math.sin(a) + lz * Math.cos(a));
   }
 
   update(dt: number, t: number, focus: THREE.Vector3) {
@@ -274,8 +272,8 @@ export class Ambient {
       for (const m of this.mist)
         if (Math.hypot(m[0] - focus.x, m[2] - focus.z) < 60)
           this.soft.emit(m[0] + R() * 1.6, m[1] + Math.random() * 0.8, m[2] + R() * 1.2, v.set(0.9 + Math.random() * 0.9, 0.7 + Math.random() * 0.8, R()), "#eaf4f8", 1.7, 1.9, 0.34);
-      for (const [x, y, z, c, a] of [[this.chimney.x, this.chimney.y, this.chimney.z, "#c8c6cc", 0.42], [CAMP.x, 1.5, CAMP.z, "#a8a4a6", 0.34]] as const)
-        if (Math.hypot(x - focus.x, z - focus.z) < 80) this.soft.emit(x + R() * 0.2, y, z + R() * 0.2, v.set(0.45 + Math.random() * 0.2, 1.2 + Math.random() * 0.4, 0.1), c, 0.95, 4.2, a);
+      for (const [x, y, z, c, a] of [...this.smokes.map((q) => [...q, "#c8c6cc", 0.4] as const), [CAMP.x, 1.5, CAMP.z, "#a8a4a6", 0.34] as const])
+        if (Math.hypot(x - focus.x, z - focus.z) < 24) this.soft.emit(x + R() * 0.2, y, z + R() * 0.2, v.set(0.45 + Math.random() * 0.2, 1.2 + Math.random() * 0.4, 0.1), c, 0.95, 4.2, a);
     }
   }
 }

@@ -159,7 +159,7 @@ export class Game {
     this.land = buildWorld(this.scene);
     this.minimap = this.land.minimap;
     this.vfx = new VFX(this.scene);
-    this.ambient = new Ambient(this.scene, this.land.mist);
+    this.ambient = new Ambient(this.scene, this.land.mist, this.land.smokes);
     this.critters = new Critters(this.scene, (x, z, r) => this.land.grid.free(x, z, r));
     this.npcs = new Npcs(this.scene, this.overlay, (id) => this.questMark(id));
     this.hero = new Hero(this.scene);
@@ -579,6 +579,7 @@ export class Game {
     const [grass, px, sh] = [[1, 1100, 2048], [0.6, 860, 1024], [0.35, 680, 1024], [0.15, 520, 512]][this.quality];
     this.land.setQuality(grass, 1);
     this.pr.artPx = px;
+    this.pr.contact = this.quality < 2;
     this.sun.shadow.mapSize.set(sh, sh);
     this.sun.shadow.map?.dispose();
     this.sun.shadow.map = null;
@@ -731,10 +732,11 @@ export class Game {
     if (night > 0) {
       const add = (x: number, y: number, z: number, r: number) => {
         const [a, b] = this.toScreen(x, y, z);
-        if (a > -200 && b > -200 && a < this.cssW + 200 && b < this.cssH + 200 && lights.length < 12) lights.push([a / this.cssW, 1 - b / this.cssH, r / h]);
+        if (a > -200 && b > -200 && a < this.cssW + 200 && b < this.cssH + 200 && lights.length < 24) lights.push([a / this.cssW, 1 - b / this.cssH, r / h]);
       };
       add(p.x, 0.8, p.z, 4.6);
       for (const tc of this.land.torches) if (Math.abs(tc.pos.x - p.x) < 18 && Math.abs(tc.pos.z - p.z) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);
+      for (const [x, y, z] of this.land.lamps) if (Math.abs(x - p.x) < 14 && Math.abs(z - p.z) < 12) add(x, y, z, 3.1);
     }
     this.pr.setNight(night, lights, this.cssW / this.cssH);
     this.pr.flash = 0;
