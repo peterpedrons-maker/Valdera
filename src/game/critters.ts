@@ -1,0 +1,323 @@
+import * as THREE from "three";
+import { DETAIL } from "./detail";
+import { animeMaterial } from "./materials";
+import { merge, piece, rng } from "./props";
+import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, onRoad, waterAt } from "../sim/data/vale";
+
+// Bichos mansos (só enfeite): ovelhas no pasto, galinhas e vacas no sítio, coelhos e cervos que
+// fogem de quem chega perto, patos no lago, pombos na feira, cavalo na carroça. Cada bicho é um
+// punhado de peças lisas articuladas (corpo, cabeça, pernas) movidas por código.
+
+type V3 = [number, number, number];
+type Geo = THREE.BufferGeometry;
+
+function blob(color: string, c: V3, r: V3, top?: string, rot: V3 = [0, 0, 0], tex: number = DETAIL.fur, jitter = 0): Geo {
+  const src = new THREE.IcosahedronGeometry(1, 3);
+  if (jitter) {
+    const p = src.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const k = 1 + jitter * Math.sin(x * 9 + y * 5) * Math.sin(y * 10 + z * 4) * Math.sin(z * 9 + 1);
+      p.setXYZ(i, x * k, y * k, z * k);
+    }
+  }
+  const nrm = src.attributes.normal.clone();
+  const p = src.attributes.position;
+  for (let i = 0; i < p.count; i++) nrm.setXYZ(i, p.getX(i), p.getY(i), p.getZ(i));
+  const g = piece(src, color, { p: c, s: r, r: rot, top, tex, vary: 0.02 });
+  nrm.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...r))));
+  g.setAttribute("normal", nrm);
+  return g;
+}
+function rod(color: string, a: V3, b: V3, r0: number, r1: number, top?: string, tex: number = DETAIL.fur): Geo {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+  const src = new THREE.CylinderGeometry(r1, r0, d.length(), 8).toNonIndexed();
+  const nrm = src.attributes.normal.clone();
+  const e = new THREE.Euler().setFromQuaternion(q);
+  const g = piece(src, color, { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], r: [e.x, e.y, e.z], top, tex, vary: 0.02 });
+  nrm.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(new THREE.Matrix4().makeRotationFromQuaternion(q)));
+  g.setAttribute("normal", nrm);
+  return g;
+}
+const eyes = (x: number, y: number, z: number, r = 0.022): Geo[] => [-1, 1].map((s) => blob("#120c10", [s * x, y, z], [r, r, r], undefined, [0, 0, 0], DETAIL.none));
+
+interface Model {
+  body: Geo;
+  head: Geo;
+  neck: V3; // pivô da cabeça
+  leg: Geo | null;
+  legs: V3[];
+}
+// quadrúpede genérico (frente = +z)
+function quad(o: { c: string; t: string; leg: string; len: number; h: number; w: number; bh: number; legR: number; head: (neck: V3) => Geo[]; extra?: Geo[]; neck: V3; wool?: number; hoof?: string }): Model {
+  const y = o.h + o.bh * 0.62;
+  const j = o.wool ?? 0;
+  const body = [
+    blob(o.c, [0, y, -o.len * 0.24], [o.w, o.bh, o.len * 0.36], o.t, [0, 0, 0], DETAIL.fur, j),
+    blob(o.c, [0, y + o.bh * 0.04, o.len * 0.2], [o.w * 0.95, o.bh * 1.02, o.len * 0.36], o.t, [0, 0, 0], DETAIL.fur, j),
+    ...(o.extra ?? []),
+  ];
+  const lx = o.w * 0.58, lz = o.len * 0.33;
+  return {
+    body: merge(body),
+    head: merge(o.head(o.neck)),
+    neck: o.neck,
+    leg: merge([
+      rod(o.leg, [0, 0.03, 0], [0, -o.h * 0.5, 0.02], o.legR * 1.5, o.legR, o.c),
+      rod(o.leg, [0, -o.h * 0.5, 0.02], [0, -o.h * 0.94, 0], o.legR, o.legR * 0.8),
+      blob(o.hoof ?? "#2a2022", [0, -o.h * 0.95, 0.015], [o.legR * 1.15, o.h * 0.07, o.legR * 1.4], undefined, [0, 0, 0], DETAIL.none),
+    ]),
+    legs: [[lx, o.h, lz], [-lx, o.h, -lz], [-lx, o.h, lz], [lx, o.h, -lz]],
+  };
+}
+
+const MODELS: Record<string, () => Model> = {
+  ovelha: () =>
+    quad({
+      c: "#d8d0c0", t: "#fffaf0", leg: "#3a3234", len: 1.05, h: 0.42, w: 0.33, bh: 0.33, legR: 0.045, neck: [0, 0.82, 0.48], wool: 0.16,
+      head: () => [blob("#3a3234", [0, 0.02, 0.17], [0.1, 0.115, 0.19], "#564a4a"), blob("#efe8da", [0, 0.11, 0.05], [0.13, 0.11, 0.13], "#fffaf0", [0, 0, 0], DETAIL.fur, 0.2), ...[-1, 1].map((s) => blob("#3a3234", [s * 0.15, 0.05, 0.06], [0.08, 0.03, 0.045], undefined, [0, 0, s * -0.4])), ...eyes(0.085, 0.05, 0.22)],
+      extra: [blob("#e8e0d0", [0, 0.66, -0.55], [0.07, 0.1, 0.07], "#fffaf0", [0, 0, 0], DETAIL.fur, 0.2)],
+    }),
+  vaca: () =>
+    quad({
+      c: "#e8dfd0", t: "#fbf6ec", leg: "#e0d6c6", len: 1.75, h: 0.72, w: 0.42, bh: 0.45, legR: 0.075, neck: [0, 1.3, 0.82],
+      head: () => [rod("#e8dfd0", [0, -0.12, -0.3], [0, 0.02, 0.08], 0.24, 0.16, "#fbf6ec"), blob("#5a3626", [0, 0.02, 0.2], [0.16, 0.18, 0.26], "#7a4c34"), blob("#f0b8a4", [0, -0.05, 0.42], [0.13, 0.11, 0.1], "#ffd0bc", [0, 0, 0], DETAIL.none), ...[-1, 1].flatMap((s) => [blob("#5a3626", [s * 0.24, 0.1, 0.08], [0.12, 0.045, 0.07], undefined, [0, 0, s * -0.3]), rod("#f0e8d4", [s * 0.1, 0.15, 0.1], [s * 0.24, 0.34, 0.12], 0.035, 0.008, undefined, DETAIL.none)]), ...eyes(0.145, 0.08, 0.26, 0.03)],
+      extra: [blob("#5a3626", [0.2, 1.1, 0.15], [0.28, 0.3, 0.34], "#7a4c34"), blob("#5a3626", [-0.22, 1.05, -0.45], [0.26, 0.28, 0.3], "#7a4c34"), blob("#f0b8a4", [0, 0.66, -0.4], [0.17, 0.13, 0.2], undefined, [0, 0, 0], DETAIL.none), rod("#e0d6c6", [0, 1.28, -0.98], [0, 0.62, -1.06], 0.035, 0.02), blob("#4a2c20", [0, 0.56, -1.06], [0.055, 0.12, 0.055])],
+    }),
+  cervo: () =>
+    quad({
+      c: "#a0683c", t: "#c88a54", leg: "#8a5832", len: 1.25, h: 0.78, w: 0.22, bh: 0.26, legR: 0.04, neck: [0, 1.12, 0.5],
+      head: () => [
+        rod("#a0683c", [0, -0.1, -0.12], [0, 0.42, 0.16], 0.15, 0.08, "#c88a54"), blob("#a0683c", [0, 0.5, 0.26], [0.085, 0.1, 0.17], "#c88a54"), blob("#2a1c18", [0, 0.46, 0.42], [0.035, 0.03, 0.03], undefined, [0, 0, 0], DETAIL.none),
+        ...[-1, 1].flatMap((s) => [blob("#a0683c", [s * 0.13, 0.62, 0.14], [0.075, 0.035, 0.055], "#d8a070", [0, 0, s * 0.5]), rod("#d8c4a0", [s * 0.05, 0.58, 0.18], [s * 0.2, 0.86, 0.08], 0.022, 0.016, undefined, DETAIL.none), rod("#d8c4a0", [s * 0.2, 0.86, 0.08], [s * 0.16, 1.12, 0.16], 0.016, 0.006, undefined, DETAIL.none), rod("#d8c4a0", [s * 0.14, 0.76, 0.12], [s * 0.18, 0.92, 0.28], 0.014, 0.005, undefined, DETAIL.none), rod("#d8c4a0", [s * 0.2, 0.86, 0.08], [s * 0.34, 1.02, 0.04], 0.014, 0.005, undefined, DETAIL.none)]),
+        ...eyes(0.075, 0.53, 0.3),
+      ],
+      extra: [blob("#f4ecdc", [0, 0.98, -0.62], [0.07, 0.1, 0.05]), blob("#e8d8bc", [0, 0.82, 0], [0.16, 0.1, 0.42])],
+    }),
+  cavalo: () =>
+    quad({
+      c: "#6e4428", t: "#94603c", leg: "#5a3620", len: 1.75, h: 0.98, w: 0.32, bh: 0.38, legR: 0.07, neck: [0, 1.45, 0.72],
+      head: () => [rod("#6e4428", [0, -0.2, -0.16], [0, 0.55, 0.28], 0.24, 0.12, "#94603c"), blob("#6e4428", [0, 0.56, 0.46], [0.11, 0.14, 0.27], "#94603c", [0.5, 0, 0]), blob("#3a2418", [0, 0.42, 0.66], [0.085, 0.08, 0.08]), ...[0, 1, 2, 3, 4].map((i) => blob("#241812", [0, 0.72 - i * 0.17, 0.2 - i * 0.1], [0.045, 0.13, 0.1])), ...[-1, 1].map((s) => rod("#6e4428", [s * 0.07, 0.7, 0.34], [s * 0.08, 0.86, 0.34], 0.035, 0.008)), ...eyes(0.1, 0.62, 0.48, 0.026)],
+      extra: [rod("#241812", [0, 1.45, -0.86], [0, 0.7, -1.08], 0.1, 0.05), blob("#8a3a2e", [0, 1.6, 0.0], [0.33, 0.07, 0.34], "#b85a48", [0, 0, 0], DETAIL.cloth)],
+    }),
+  cao: () =>
+    quad({
+      c: "#c8965a", t: "#eab878", leg: "#d8a870", len: 0.78, h: 0.34, w: 0.15, bh: 0.17, legR: 0.035, neck: [0, 0.62, 0.32], hoof: "#f4ecdc",
+      head: () => [blob("#c8965a", [0, 0.1, 0.08], [0.125, 0.12, 0.13], "#eab878"), blob("#f4ecdc", [0, 0.05, 0.21], [0.06, 0.055, 0.09]), blob("#1a1014", [0, 0.08, 0.3], [0.025, 0.02, 0.02], undefined, [0, 0, 0], DETAIL.none), ...[-1, 1].map((s) => blob("#7a5230", [s * 0.12, 0.12, 0.04], [0.035, 0.1, 0.06], undefined, [0, 0, s * 0.25])), ...eyes(0.055, 0.13, 0.185, 0.018)],
+      extra: [rod("#c8965a", [0, 0.52, -0.36], [0, 0.78, -0.52], 0.04, 0.02, "#f4ecdc")],
+    }),
+  coelho: () => ({
+    body: merge([blob("#a88a68", [0, 0.15, -0.03], [0.1, 0.12, 0.17], "#c8ac88"), blob("#fbf4e8", [0, 0.16, -0.2], [0.05, 0.05, 0.045]), blob("#a88a68", [0.08, 0.07, -0.06], [0.05, 0.06, 0.1]), blob("#a88a68", [-0.08, 0.07, -0.06], [0.05, 0.06, 0.1])]),
+    head: merge([blob("#a88a68", [0, 0.05, 0.05], [0.07, 0.075, 0.085], "#c8ac88"), ...[-1, 1].map((s) => blob("#a88a68", [s * 0.035, 0.18, 0.0], [0.022, 0.1, 0.03], "#e0b8a0", [-0.25, 0, s * -0.15])), ...eyes(0.058, 0.07, 0.08, 0.014)]),
+    neck: [0, 0.2, 0.11],
+    leg: null,
+    legs: [],
+  }),
+  galinha: () => ({
+    body: merge([blob("#d8b088", [0, 0.27, 0], [0.13, 0.135, 0.19], "#fff2dc"), blob("#a8764a", [0, 0.36, -0.19], [0.045, 0.13, 0.08], "#6a4028", [-0.5, 0, 0]), ...[-1, 1].map((s) => blob("#c89a6c", [s * 0.115, 0.28, -0.02], [0.035, 0.09, 0.14], "#eac898"))]),
+    head: merge([rod("#ecd0a8", [0, -0.06, -0.03], [0, 0.08, 0.02], 0.07, 0.045, "#fff2dc"), blob("#fff2dc", [0, 0.11, 0.03], [0.05, 0.055, 0.055]), blob("#d8281e", [0, 0.17, 0.03], [0.014, 0.04, 0.05], undefined, [0, 0, 0], DETAIL.none), blob("#d8281e", [0, 0.06, 0.08], [0.014, 0.03, 0.014], undefined, [0, 0, 0], DETAIL.none), rod("#f0a828", [0, 0.105, 0.075], [0, 0.095, 0.13], 0.018, 0.003, undefined, DETAIL.none), ...eyes(0.043, 0.125, 0.05, 0.01)]),
+    neck: [0, 0.36, 0.13],
+    leg: rod("#e09a2a", [0, 0, 0], [0, -0.17, 0.02], 0.014, 0.012, undefined, DETAIL.none),
+    legs: [[0.05, 0.17, 0], [-0.05, 0.17, 0]],
+  }),
+  pombo: () => ({
+    body: merge([blob("#7e8494", [0, 0.13, 0], [0.06, 0.065, 0.11], "#b4bac8"), blob("#5a6072", [0, 0.13, -0.13], [0.035, 0.015, 0.07]), ...[-1, 1].map((s) => blob("#9aa0b0", [s * 0.055, 0.14, -0.02], [0.018, 0.045, 0.09], "#c4cad6"))]),
+    head: merge([blob("#4a7a72", [0, 0.0, 0.0], [0.032, 0.05, 0.034]), blob("#6a7084", [0, 0.05, 0.015], [0.032, 0.032, 0.036]), rod("#3a3034", [0, 0.045, 0.045], [0, 0.04, 0.075], 0.008, 0.002, undefined, DETAIL.none), ...eyes(0.027, 0.055, 0.028, 0.007)]),
+    neck: [0, 0.18, 0.07],
+    leg: rod("#c85a5a", [0, 0, 0], [0, -0.08, 0.01], 0.007, 0.006, undefined, DETAIL.none),
+    legs: [[0.025, 0.08, 0], [-0.025, 0.08, 0]],
+  }),
+  pato: () => ({
+    body: merge([blob("#a8a49c", [0, 0.07, 0], [0.13, 0.11, 0.22], "#d8d4ca"), blob("#6a4a34", [0, 0.09, 0.13], [0.11, 0.1, 0.1], "#8a644a"), blob("#2a2a30", [0, 0.13, -0.22], [0.05, 0.04, 0.08], "#f4f0e8", [0.4, 0, 0])]),
+    head: merge([rod("#1e5a44", [0, -0.04, 0], [0, 0.13, 0.03], 0.045, 0.036), blob("#1e6a4c", [0, 0.17, 0.05], [0.05, 0.05, 0.062], "#3a9a70"), blob("#f4f0e8", [0, 0.01, 0.01], [0.048, 0.014, 0.046]), blob("#e8b02a", [0, 0.155, 0.13], [0.028, 0.012, 0.05], undefined, [0, 0, 0], DETAIL.none), ...eyes(0.043, 0.185, 0.07, 0.009)]),
+    neck: [0, 0.14, 0.16],
+    leg: null,
+    legs: [],
+  }),
+};
+
+type Mode = "graze" | "peck" | "hop" | "swim" | "still";
+interface Kind {
+  mode: Mode;
+  speed: number;
+  flee: number; // distância em que foge (0 = manso)
+  stride: number;
+}
+const KIND: Record<string, Kind> = {
+  ovelha: { mode: "graze", speed: 0.5, flee: 0, stride: 6 },
+  vaca: { mode: "graze", speed: 0.45, flee: 0, stride: 4 },
+  cervo: { mode: "graze", speed: 0.7, flee: 13, stride: 5 },
+  cavalo: { mode: "still", speed: 0, flee: 0, stride: 4 },
+  cao: { mode: "graze", speed: 1.3, flee: 0, stride: 9 },
+  coelho: { mode: "hop", speed: 0.6, flee: 7, stride: 7 },
+  galinha: { mode: "peck", speed: 0.5, flee: 1.8, stride: 13 },
+  pombo: { mode: "peck", speed: 0.4, flee: 2.4, stride: 16 },
+  pato: { mode: "swim", speed: 0.45, flee: 0, stride: 0 },
+};
+
+interface Critter {
+  kind: string;
+  k: Kind;
+  root: THREE.Group;
+  tilt: THREE.Group;
+  head: THREE.Mesh;
+  legs: THREE.Mesh[];
+  x: number;
+  z: number;
+  face: number;
+  home: [number, number, number]; // centro e raio
+  goal: [number, number] | null;
+  wait: number;
+  t: number;
+  walk: number; // 0 parado → 1 andando
+  fleeT: number;
+  s: number;
+}
+
+export class Critters {
+  private list: Critter[] = [];
+  private cache = new Map<string, Model>();
+  private mat = animeMaterial({ vertexColors: true, char: true });
+
+  constructor(private scene: THREE.Scene, private free: (x: number, z: number, r: number) => boolean) {
+    const r = rng(2024);
+    const [px, pz, pw, pd] = LANDMARKS.pen;
+    const herd = (kind: string, n: number, x: number, z: number, rad: number, s = 1) => {
+      for (let i = 0; i < n; i++) {
+        const a = r() * 6.28, d = Math.sqrt(r()) * rad;
+        this.add(kind, x + Math.cos(a) * d, z + Math.sin(a) * d, [x, z, rad], s * (0.9 + r() * 0.2), r() * 6.28);
+      }
+    };
+    herd("ovelha", 4, px - pw * 0.4, pz, pd - 1.3);
+    herd("ovelha", 4, px + pw * 0.4, pz, pd - 1.3);
+    herd("ovelha", 2, px, pz, pd - 1.5, 0.62);
+    herd("galinha", 8, FARM.x - 4, FARM.z + 7.2, 2.6);
+    herd("galinha", 3, FARM.x + 3, FARM.z + 7.4, 1.6, 0.55);
+    herd("vaca", 2, FARM.x + 3, FARM.z - 12, 4.5);
+    herd("cao", 1, FARM.x + 1, FARM.z + 7, 4);
+    herd("cao", 1, CAMP.x + 1, CAMP.z + 3, 3.2, 1.05);
+    herd("pombo", 7, 2, 153, 3.4);
+    herd("pombo", 5, -4, 143, 3);
+    herd("galinha", 2, -12, 150, 2);
+    this.add("cavalo", -13.0, 141.0, [-13, 141, 0], 1, 0.5);
+    this.add("cavalo", 17.5, 143.5, [17.5, 143.5, 0], 0.96, -2.2);
+    for (let i = 0; i < 7; i++) {
+      const a = r() * 6.28;
+      this.add("pato", LAKE.x + Math.cos(a) * 9, LAKE.z + Math.sin(a) * 9, [LAKE.x, LAKE.z, 13], i > 3 ? 0.62 : 1, r() * 6);
+    }
+    // soltos pelo vale: coelhos no campo, cervos na orla
+    for (let i = 0, n = 0; i < 900 && n < 26; i++) {
+      const x = (r() - 0.5) * MAP_HALF * 1.85, z = (r() - 0.5) * MAP_HALF * 1.85;
+      const f = forest(x, z), deer = n % 4 === 0;
+      if (z > WALL_Z - 30 || onRoad(x, z, 3) || inWheat(x, z) || waterAt(x, z).inside > -3 || !free(x, z, 0.8)) continue;
+      if (deer ? f < 0.15 || f > 0.8 : f > 0.4) continue;
+      for (let k = 0; k < (deer ? 2 : 2); k++) this.add(deer ? "cervo" : "coelho", x + k * 1.4, z + k, [x, z, deer ? 9 : 5], deer ? 1 - k * 0.12 : 1, r() * 6);
+      n++;
+    }
+  }
+
+  private add(kind: string, x: number, z: number, home: [number, number, number], s: number, face: number) {
+    let m = this.cache.get(kind);
+    if (!m) this.cache.set(kind, (m = MODELS[kind]()));
+    const root = new THREE.Group(), tilt = new THREE.Group();
+    root.add(tilt);
+    root.scale.setScalar(s);
+    const mk = (g: Geo, p?: V3) => {
+      const q = new THREE.Mesh(g, this.mat);
+      if (p) q.position.set(...p);
+      q.castShadow = q.receiveShadow = true;
+      tilt.add(q);
+      return q;
+    };
+    mk(m.body);
+    const head = mk(m.head, m.neck);
+    const legs = m.leg ? m.legs.map((p) => mk(m!.leg!, p)) : [];
+    root.visible = false;
+    this.scene.add(root);
+    this.list.push({ kind, k: KIND[kind], root, tilt, head, legs, x, z, face, home, goal: null, wait: Math.random() * 4, t: Math.random() * 20, walk: 0, fleeT: 0, s });
+  }
+
+  update(dt: number, player: THREE.Vector3) {
+    for (const c of this.list) {
+      const dx = c.x - player.x, dz = c.z - player.z, dist = Math.hypot(dx, dz);
+      c.root.visible = dist < (c.s < 0.7 || c.kind === "pombo" ? 34 : 62);
+      if (!c.root.visible) continue;
+      c.t += dt;
+      // assustou: foge pra longe do jogador
+      if (c.k.flee && dist < c.k.flee && c.fleeT <= 0) {
+        c.fleeT = 1.6 + Math.random();
+        const a = Math.atan2(dx, dz) + (Math.random() - 0.5) * 1.1, d = c.k.flee * 1.5;
+        c.goal = [c.x + Math.sin(a) * d, c.z + Math.cos(a) * d];
+        if (c.kind !== "galinha" && c.kind !== "pombo") c.home = [c.goal[0], c.goal[1], c.home[2]];
+      }
+      c.fleeT -= dt;
+      const running = c.fleeT > 0;
+      if (!c.goal && c.k.speed > 0 && (c.wait -= dt) < 0) {
+        const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * c.home[2];
+        c.goal = [c.home[0] + Math.cos(a) * d, c.home[1] + Math.sin(a) * d];
+      }
+      let moving = 0;
+      if (c.goal) {
+        const gx = c.goal[0] - c.x, gz = c.goal[1] - c.z, gd = Math.hypot(gx, gz);
+        const want = Math.atan2(gx, gz);
+        const da = Math.atan2(Math.sin(want - c.face), Math.cos(want - c.face));
+        c.face += da * Math.min(1, dt * (running ? 9 : 2.5));
+        const sp = c.k.speed * (running ? (c.kind === "cervo" ? 9 : c.kind === "coelho" ? 9 : 5) : 1);
+        const step = sp * dt * Math.max(0, Math.cos(da));
+        const nx = c.x + Math.sin(c.face) * step, nz = c.z + Math.cos(c.face) * step;
+        const w = waterAt(nx, nz);
+        const ok = c.k.mode === "swim" ? w.inside > 1.6 && Math.hypot(nx - LAKE.x, nz - LAKE.z) < lakeR(0) - 2 : w.inside < -0.4 && (dist < 3 || this.free(nx, nz, 0.25 * c.s)) && Math.abs(nx) < MAP_HALF && nz > -MAP_HALF && nz < WALL_Z - 1.6;
+        if (ok) {
+          c.x = nx;
+          c.z = nz;
+          moving = 1;
+        }
+        if (gd < 0.35 || !ok) {
+          c.goal = null;
+          c.wait = running ? 0 : c.k.mode === "swim" ? Math.random() * 2 : 2 + Math.random() * 6;
+        }
+      }
+      c.walk += (moving - c.walk) * Math.min(1, dt * 8);
+      this.pose(c, running);
+    }
+  }
+
+  private pose(c: Critter, running: boolean) {
+    const { t, walk: w } = c;
+    c.root.position.set(c.x, c.k.mode === "swim" ? -0.06 + Math.sin(t * 1.7) * 0.015 : -0.05, c.z);
+    c.root.rotation.y = c.face;
+    const f = c.k.stride * (running ? 2.4 : 1);
+    if (c.k.mode === "hop") {
+      const h = Math.abs(Math.sin(t * f * 0.6)) * w;
+      c.tilt.position.y = h * (running ? 0.24 : 0.12);
+      c.tilt.rotation.x = Math.cos(t * f * 0.6) * 0.25 * w;
+      c.head.rotation.x = Math.sin(t * 9) * 0.05 * (1 - w) + (Math.sin(t * 0.7) > 0.3 ? 0.35 * (1 - w) : 0);
+      return;
+    }
+    c.legs.forEach((l, i) => {
+      const ph = c.legs.length === 4 ? (i < 2 ? 0 : Math.PI) : i * Math.PI;
+      l.rotation.x = Math.sin(t * f + ph) * (running ? 0.75 : 0.42) * w;
+    });
+    c.tilt.position.y = Math.abs(Math.sin(t * f)) * 0.02 * w;
+    if (c.k.mode === "swim") {
+      c.head.rotation.set(Math.sin(t * 0.9) > 0.93 ? 1.3 : Math.sin(t * 2) * 0.06, Math.sin(t * 0.5) * 0.5, 0);
+      c.tilt.rotation.z = Math.sin(t * 1.3) * 0.04;
+    } else if (c.k.mode === "peck") {
+      const pk = Math.sin(t * 0.8) > 0 ? Math.max(0, Math.sin(t * 7)) * (1 - w) : 0;
+      c.tilt.rotation.x = pk * 0.5;
+      c.head.rotation.x = pk * 1.1;
+      c.head.position.z = MODELS_NECK_Z(c, this.cache) + Math.sin(t * f) * 0.02 * w;
+      c.head.rotation.y = Math.sin(t * 1.9) * 0.5 * (1 - pk) * (1 - w);
+    } else {
+      // pastando: cabeça desce até a grama e mastiga; de vez em quando olha em volta
+      const down = c.kind === "cao" ? 0 : (1 - w) * (Math.sin(t * 0.33 + c.home[2]) > -0.35 ? 1 : 0);
+      const cur = c.head.userData.d ?? 0;
+      const d = (c.head.userData.d = cur + (down - cur) * 0.04);
+      c.head.rotation.x = d * (c.kind === "ovelha" ? 0.75 : 1.25) + Math.sin(t * 5) * 0.05 * d;
+      c.head.rotation.y = Math.sin(t * 0.6) * 0.4 * (1 - d);
+      if (c.kind === "cao") c.tilt.rotation.y = Math.sin(t * 11) * 0.03;
+    }
+  }
+}
+const MODELS_NECK_Z = (c: Critter, cache: Map<string, Model>) => cache.get(c.kind)!.neck[2];

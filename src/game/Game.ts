@@ -1,0 +1,782 @@
+import * as THREE from "three";
+import { Character, saveCharacter, type CharacterData } from "../sim/character";
+import { CLASSES } from "../sim/data/classes";
+import { ITEM_TPL, tpl } from "../sim/data/items";
+import { MONSTERS } from "../sim/data/monsters";
+import { PEOPLE, QUESTS } from "../sim/data/people";
+import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt } from "../sim/data/vale";
+import { Rng } from "../sim/rng";
+import { terrainH } from "../sim/terrain";
+import { TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
+import type { EquipSlot, ItemInstance } from "../sim/types";
+import { Ambient } from "./ambient";
+import { sfx, unlockAudio } from "./audio";
+import { Critters } from "./critters";
+import { CLASS_APPEARANCE, type Equipment } from "./gear";
+import { HERO_SCALE, Hero } from "./hero";
+import { Icons } from "./icons";
+import { LOOK, setSmoothLook } from "./materials";
+import { MonsterView } from "./monster";
+import { Npcs } from "./npcs";
+import { Overlay, type NumKind } from "./overlay";
+import { PixelRenderer } from "./render";
+import { VFX } from "./vfx";
+import { buildWorld, type WorldBuild } from "./world";
+
+const PITCH = THREE.MathUtils.degToRad(57);
+const FOV = 9; // teleobjetiva de longe: quase sem perspectiva, como um mapa de quadrados
+const SUN_OFFSET = new THREE.Vector3(15, 17, 9);
+const TEMPLE: [number, number] = [1, 146];
+const DAY = 14 * 60; // segundos de um dia inteiro
+
+export interface LogLine {
+  id: number;
+  time: string;
+  text: string;
+  color: string;
+  ch: "local" | "combate";
+}
+export interface Hud {
+  name: string;
+  cls: string;
+  level: number;
+  xp: number;
+  xpNeed: number;
+  hp: number;
+  hpMax: number;
+  mp: number;
+  mpMax: number;
+  gold: number;
+  points: number;
+  x: number;
+  z: number;
+  facing: number;
+  area: string;
+  clock: string;
+  night: number;
+  combat: boolean;
+  follow: boolean;
+  dead: { by: string; loss: number } | null;
+  spells: { id: string; name: string; mp: number; cd: number; max: number; desc: string; color: string }[];
+  buffs: { id: string; name: string; left: number; max: number }[];
+  battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
+  dots: { x: number; z: number; c: string }[];
+  corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
+  talk: Talk | null;
+  quests: { title: string; name: string; n: number; need: number; ready: boolean }[];
+  log: LogLine[];
+  banner: { text: string; sub: string; k: number } | null;
+  warn: string;
+  version: number;
+}
+export interface Talk {
+  id: string;
+  name: string;
+  role: string;
+  text: string;
+  sells: string[];
+  buys: boolean;
+  quest: "offer" | "wait" | "ready" | null;
+}
+
+export class Game {
+  ch: Character;
+  world: TileWorld;
+  icons = new Icons();
+  minimap: HTMLCanvasElement;
+  private pr: PixelRenderer;
+  private canvas: HTMLCanvasElement;
+  private overlay: Overlay;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(FOV, 1, 20, 200);
+  private sun: THREE.DirectionalLight;
+  private hemi: THREE.HemisphereLight;
+  private land: WorldBuild;
+  private vfx: VFX;
+  private ambient: Ambient;
+  private critters: Critters;
+  private npcs: Npcs;
+  private hero: Hero;
+  private pos = new THREE.Vector3();
+  private views = new Map<number, MonsterView>();
+  private camAt = new THREE.Vector3();
+  private rows = 11.4; // altura da vista em metros (roda do mouse muda)
+  private rowsT = 11.4;
+  private hover: THREE.Mesh;
+  private aimSq: THREE.Mesh;
+  private goalSq: THREE.Mesh;
+  private keys = new Set<string>();
+  private ptr: { x: number; y: number; down: boolean; t: number; moved: boolean } | null = null;
+  private log: LogLine[] = [];
+  private logId = 1;
+  private warnText = "";
+  private warnT = 0;
+  private banner = { text: "", sub: "", t: 99 };
+  private area = "";
+  private dead: { by: string; loss: number } | null = null;
+  private corpse: Corpse | null = null;
+  private talk: Talk | null = null;
+  private bubble: { text: string; t: number } | null = null;
+  private clock = 9.2 / 24; // começa de manhã
+  private time = 0;
+  private last = 0;
+  private raf = 0;
+  private saveT = 0;
+  private version = 0;
+  private cssW = 1;
+  private cssH = 1;
+  private ro: ResizeObserver;
+  private off: (() => void)[] = [];
+  private quality = 0;
+  private slowAcc = 0;
+
+  constructor(private container: HTMLElement, data: CharacterData) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.className = "game-canvas";
+    container.appendChild(this.canvas);
+    this.pr = new PixelRenderer(this.canvas);
+    this.overlay = new Overlay(container);
+    this.ch = new Character(data);
+    data.quests ??= {};
+    setSmoothLook(true);
+    this.pr.smooth = true;
+    this.pr.grade = 1;
+    this.pr.artPx = 1100;
+    this.scene.background = new THREE.Color("#31402a");
+    this.scene.fog = new THREE.Fog("#31402a", 1e5, 2e5);
+    this.hemi = new THREE.HemisphereLight("#dfe8ff", "#8a7a58", 1.75);
+    this.sun = new THREE.DirectionalLight("#fff0d2", 2.25);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -17;
+    sc.right = sc.top = 17;
+    sc.near = 1;
+    sc.far = 60;
+    this.sun.shadow.bias = -0.0008;
+    this.sun.shadow.normalBias = 0.03;
+    this.scene.add(this.hemi, this.sun, this.sun.target);
+    this.land = buildWorld(this.scene);
+    this.minimap = this.land.minimap;
+    this.vfx = new VFX(this.scene);
+    this.ambient = new Ambient(this.scene, this.land.mist);
+    this.critters = new Critters(this.scene, (x, z, r) => this.land.grid.free(x, z, r));
+    this.npcs = new Npcs(this.scene, this.overlay, (id) => this.questMark(id));
+    this.hero = new Hero(this.scene);
+
+    // mapa de quadrados: livre se um corpo cabe no centro do quadrado
+    const S = MAP_HALF * 2 + 1;
+    const cache = new Int8Array(S * S);
+    const blocked = (x: number, z: number) => {
+      const i = x + MAP_HALF, j = z + MAP_HALF;
+      if (i < 3 || j < 3 || i >= S - 3 || j >= S - 3 || z > WALL_Z - 2) return true;
+      const k = j * S + i;
+      if (!cache[k]) cache[k] = this.land.grid.free(x, z, 0.27) ? 1 : 2;
+      return cache[k] === 2;
+    };
+    this.world = new TileWorld(this.ch, { blocked }, new Rng(Date.now() >>> 0), SPAWN_ZONES, TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
+    this.camAt.copy(this.pos);
+    this.applyLook();
+
+    const square = (color: string, w: number, op: number) => {
+      const s = new THREE.Shape([new THREE.Vector2(-0.5, -0.5), new THREE.Vector2(0.5, -0.5), new THREE.Vector2(0.5, 0.5), new THREE.Vector2(-0.5, 0.5)]);
+      const i = 0.5 - w;
+      s.holes.push(new THREE.Path([new THREE.Vector2(-i, -i), new THREE.Vector2(-i, i), new THREE.Vector2(i, i), new THREE.Vector2(i, -i)]));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.13;
+      m.visible = false;
+      m.renderOrder = 3;
+      this.scene.add(m);
+      return m;
+    };
+    this.hover = square("#ffffff", 0.04, 0.55);
+    this.aimSq = square("#ff2a1a", 0.075, 1);
+    this.goalSq = square("#ffe28a", 0.05, 0.8);
+    this.listen();
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(container);
+    this.resize();
+    this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
+    if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
+  }
+
+  // ------------------------------------------------------------------ entrada
+  private listen() {
+    const on = <K extends keyof WindowEventMap>(t: EventTarget, k: K | string, f: (e: never) => void, o?: AddEventListenerOptions) => {
+      t.addEventListener(k as string, f as EventListener, o);
+      this.off.push(() => t.removeEventListener(k as string, f as EventListener));
+    };
+    on(window, "keydown", (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      unlockAudio();
+      if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab") e.preventDefault();
+      this.keys.add(e.code);
+      if (e.repeat) return;
+      const n = /^Digit([1-9])$/.exec(e.code);
+      if (n) this.hotkey(+n[1] - 1);
+      if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
+      if (e.code === "KeyF") this.world.follow = !this.world.follow;
+      if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
+      if (e.code === "Escape") this.escape();
+    });
+    on(window, "keyup", (e: KeyboardEvent) => this.keys.delete(e.code));
+    on(window, "blur", () => this.keys.clear());
+    const at = (e: PointerEvent) => {
+      const r = this.canvas.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top] as const;
+    };
+    on(this.canvas, "pointerdown", (e: PointerEvent) => {
+      unlockAudio();
+      const [x, y] = at(e);
+      this.ptr = { x, y, down: true, t: 0, moved: false };
+      (document.activeElement as HTMLElement)?.blur?.();
+      this.click(x, y);
+    });
+    on(this.canvas, "pointermove", (e: PointerEvent) => {
+      const [x, y] = at(e);
+      if (this.ptr) (this.ptr.x = x), (this.ptr.y = y);
+      else this.ptr = { x, y, down: false, t: 0, moved: false };
+      if (e.pointerType === "touch" && !this.ptr.down) this.ptr = null;
+    });
+    on(window, "pointerup", (e: PointerEvent) => {
+      if (this.ptr) this.ptr.down = false;
+      if (e.pointerType === "touch") this.ptr = null;
+    });
+    on(this.canvas, "pointerleave", () => (this.ptr = this.ptr?.down ? this.ptr : null));
+    on(this.canvas, "contextmenu", (e: Event) => e.preventDefault());
+    on(this.canvas, "wheel", (e: WheelEvent) => {
+      e.preventDefault();
+      this.zoom(Math.sign(e.deltaY));
+    }, { passive: false });
+  }
+  zoom(d: number) {
+    this.rowsT = THREE.MathUtils.clamp(this.rowsT * (1 + d * 0.1), 7.5, 17);
+  }
+  escape() {
+    this.world.stop();
+    this.world.target = null;
+    this.corpse = null;
+    this.talk = null;
+  }
+  hotkey(i: number) {
+    if (i < 4) this.world.cast(i);
+    else {
+      const id = ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"][i - 4];
+      if (id) this.world.potion(id);
+    }
+  }
+
+  // o que está embaixo do cursor: bicho, morador ou corpo (pelo corpo na tela) — senão, o quadrado
+  private v = new THREE.Vector3();
+  private toScreen(x: number, y: number, z: number): [number, number] {
+    this.v.set(x, y + terrainH(x, z), z).project(this.camera);
+    return [(this.v.x * 0.5 + 0.5) * this.cssW, (0.5 - this.v.y * 0.5) * this.cssH];
+  }
+  private pick(px: number, py: number) {
+    const unit = this.cssH / this.rows;
+    let best: { kind: "mob" | "npc" | "corpse"; id: number | string } | null = null, bd = 1;
+    const test = (x: number, z: number, h: number, w: number, kind: "mob" | "npc" | "corpse", id: number | string, bias = 0) => {
+      const [sx, sy] = this.toScreen(x, h * 0.45, z);
+      const d = Math.hypot((px - sx) / (w * unit), (py - sy) / (h * 0.5 * unit)) + bias;
+      if (d < bd) (bd = d), (best = { kind, id });
+    };
+    const me = this.world.me;
+    for (const m of this.world.mobs) if (cheb(m.x, m.z, me.x, me.z) < 16) test(m.pos.x, m.pos.z, 1.3, 0.62, "mob", m.id);
+    for (const n of this.npcs.spots()) if (Math.abs(n.x - me.x) < 16 && Math.abs(n.z - me.z) < 14) test(n.x, n.z, 1.9, 0.45, "npc", n.id);
+    for (const c of this.world.corpses) if (c.gold || c.items.length) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
+    const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
+    const k = (terrainH(this.pos.x, this.pos.z) - this.camera.position.y) / dir.y;
+    const tile: [number, number] = [Math.round(this.camera.position.x + dir.x * k), Math.round(this.camera.position.z + dir.z * k)];
+    return { hit: best as { kind: "mob" | "npc" | "corpse"; id: number | string } | null, tile };
+  }
+  private click(px: number, py: number) {
+    if (this.world.me.dead) return;
+    const { hit, tile } = this.pick(px, py), w = this.world;
+    if (hit?.kind === "mob") return w.attack(w.mobs.find((m) => m.id === hit.id) ?? null);
+    if (hit?.kind === "corpse") return w.openCorpse(w.corpses.find((c) => c.id === hit.id)!);
+    if (hit?.kind === "npc") return this.approach(hit.id as string);
+    this.talk = null;
+    w.walkTo(...tile);
+  }
+  approach(id: string) {
+    const n = this.npcs.spots().find((q) => q.id === id);
+    if (n) this.world.walkTo(Math.round(n.x), Math.round(n.z), 2, () => this.world.events.push({ k: "npc", id }));
+    if (n && !this.world.me.path.length) this.world.events.push({ k: "npc", id });
+  }
+
+  // ------------------------------------------------------------------ mochila, loja, conversa
+  applyLook() {
+    const d = this.ch.d, cls = CLASSES[d.cls], eq: Equipment = {};
+    for (const [slot, it] of Object.entries(d.equip) as [EquipSlot, ItemInstance][]) {
+      const t = tpl(it.tpl);
+      if (t.visual && slot !== "weapon" && slot !== "offhand") eq[slot as "head"] = t.visual;
+    }
+    const w = d.equip.weapon ? tpl(d.equip.weapon.tpl).weaponVisual : undefined;
+    this.hero.setOutfit(cls.weapon, CLASS_APPEARANCE[cls.weapon], eq, w?.variant ?? 0, d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null);
+    this.version++;
+  }
+  use(uid: string) {
+    const e = this.ch.d.inv.find((q) => q.item.uid === uid);
+    if (!e) return;
+    const t = tpl(e.item.tpl);
+    if (this.talk?.buys) return this.sell(uid);
+    if (t.kind === "potion") this.world.potion(t.id);
+    else if (t.slot) {
+      const r = this.ch.equip(uid);
+      if (r.ok) this.applyLook(), sfx.swing(0.6);
+      else if (r.reason) this.warn(r.reason);
+    }
+    this.version++;
+  }
+  unequip(slot: EquipSlot) {
+    const r = this.ch.unequip(slot);
+    if (r.ok) this.applyLook();
+    else if (r.reason) this.warn(r.reason);
+  }
+  allocate(p: "vit" | "int" | "for" | "des") {
+    this.ch.allocate(p);
+    this.version++;
+  }
+  buyPrice = (id: string) => Math.ceil(ITEM_TPL[id].price * (ITEM_TPL[id].kind === "potion" ? 2 : 4));
+  sellPrice = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * ({ comum: 1, encantado: 1.6, raro: 2.6, heroico: 4.5, lendario: 9 }[it.grade ?? "comum"])));
+  buy(id: string, n = 1) {
+    const cost = this.buyPrice(id) * n;
+    if (this.ch.d.gold < cost) return this.warn("Ouro insuficiente.");
+    const eq = ITEM_TPL[id].slot ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {};
+    const left = this.ch.pickUp({ uid: this.ch.uid(), tpl: id, qty: n, ...eq });
+    this.ch.d.gold -= this.buyPrice(id) * (n - left);
+    this.version++;
+  }
+  sell(uid: string) {
+    const it = this.ch.dropItem(uid);
+    if (!it) return;
+    this.ch.d.gold += this.sellPrice(it) * it.qty;
+    this.say(`Vendeu ${tpl(it.tpl).name}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${this.sellPrice(it) * it.qty} de ouro.`, "#ffd84a");
+    this.version++;
+  }
+  discard(uid: string) {
+    const it = this.ch.dropItem(uid);
+    if (it) this.say(`Jogou fora: ${tpl(it.tpl).name}.`, "#b8a88a");
+    this.version++;
+  }
+  take(uid: string | "gold" | "all") {
+    if (this.corpse) this.world.take(this.corpse, uid);
+    this.version++;
+  }
+  closeCorpse() {
+    this.corpse = null;
+  }
+  private questState(id: string): Talk["quest"] {
+    const q = PEOPLE[id]?.quest, s = q && this.ch.d.quests![q.id];
+    if (!q || s?.done) return null;
+    return !s ? "offer" : s.n >= q.n ? "ready" : "wait";
+  }
+  private questMark(id: string) {
+    const s = this.questState(id);
+    return s === "offer" ? "!" : s === "ready" ? "?" : "";
+  }
+  private open(id: string) {
+    const p = PEOPLE[id], n = this.npcs.spots().find((q) => q.id === id);
+    if (!p || !n) return;
+    const q = this.questState(id);
+    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? p.quest!.wait : q === "ready" ? p.quest!.thanks : p.hello, sells: p.sells ?? [], buys: !!p.buys, quest: q };
+    this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
+    this.npcs.lookAt(id, this.pos);
+  }
+  questAnswer() {
+    const t = this.talk, q = t && PEOPLE[t.id].quest;
+    if (!t || !q) return;
+    if (t.quest === "offer") {
+      if (t.text !== q.ask) return void (t.text = q.ask);
+      this.ch.d.quests![q.id] = { n: 0, done: false };
+      this.say(`Missão aceita: ${q.title} (0/${q.n}).`, "#ffd84a");
+      sfx.charge();
+      this.talk = null;
+    } else if (t.quest === "ready") {
+      this.ch.d.quests![q.id].done = true;
+      this.ch.gainXp(q.xp);
+      this.ch.addGold(q.gold);
+      if (q.item) this.ch.pickUp({ uid: this.ch.uid(), tpl: q.item[0], qty: q.item[1], ...(ITEM_TPL[q.item[0]].slot ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
+      this.show("Missão concluída", q.title);
+      sfx.respawn();
+      this.talk = null;
+    }
+  }
+  closeTalk() {
+    this.talk = null;
+  }
+  speak(text: string) {
+    text = text.trim();
+    if (!text) return;
+    this.bubble = { text, t: 4.5 };
+    this.say(`${this.ch.d.name}: ${text}`, "#ffe04a", "local");
+    // "oi" perto de alguém abre a conversa, como nos antigos
+    if (/^(oi|ol[aá]|hi|bom dia|boa tarde|boa noite)\b/i.test(text)) {
+      const n = this.npcs.spots().map((q) => ({ q, d: Math.hypot(q.x - this.pos.x, q.z - this.pos.z) })).filter((q) => q.d < 4.5).sort((a, b) => a.d - b.d)[0];
+      if (n) this.open(n.q.id);
+    }
+  }
+  respawn() {
+    this.dead = null;
+    this.world.respawn(...TEMPLE);
+    this.camAt.copy(this.pos);
+    this.hero.revive();
+    sfx.respawn();
+    this.save();
+  }
+
+  // ------------------------------------------------------------------ mensagens
+  say(text: string, color = "#ffffff", ch: LogLine["ch"] = "combate") {
+    const h = this.clock * 24, time = `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
+    this.log.push({ id: this.logId++, time, text, color, ch });
+    if (this.log.length > 120) this.log.shift();
+  }
+  private warn(t: string) {
+    this.warnText = t;
+    this.warnT = 2.2;
+  }
+  private show(text: string, sub = "") {
+    this.banner = { text, sub, t: 0 };
+  }
+
+  // ------------------------------------------------------------------ eventos da regra → efeitos
+  private head = (p: THREE.Vector3, y: number) => new THREE.Vector3(p.x, y, p.z);
+  private onEvent(e: Ev) {
+    const W = this.world, me = this.pos;
+    if (e.k === "dmg") {
+      const mine = e.who === "me", m = mine ? null : W.mobs.find((q) => q.id === e.who) ?? W.corpses.find((c) => c.mob.id === e.who)?.mob;
+      const p = mine ? me : (m?.pos as THREE.Vector3 | undefined);
+      if (!p) return;
+      const kind: NumKind = e.miss ? "miss" : mine ? (e.blocked ? "block" : "player") : e.crit ? "crit" : "normal";
+      this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.n, kind);
+      if (e.miss) return sfx.swing(0.8);
+      this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a");
+      sfx.hit(e.crit);
+      if (mine) this.hero.hurt();
+      else this.views.get(e.who as number)?.flash();
+      const nm = m?.sim.tpl.name ?? "";
+      if (!mine) this.say(`Você causou ${e.n} de dano em ${nm}${e.crit ? " (crítico!)" : ""}.`, "#d8d2c4");
+    } else if (e.k === "swing") {
+      this.hero.swing();
+      sfx.heavySwing();
+    } else if (e.k === "spell") this.castFx(e.id, e.tiles);
+    else if (e.k === "heal") {
+      if (e.n > 0) this.overlay.damage(this.head(me, 1.9), "+" + e.n, "heal");
+      this.hero.glow("#2aff6a");
+      for (let i = 0; i < 14; i++) this.vfx.spark({ pos: me.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.1 + Math.random(), (Math.random() - 0.5) * 0.9)), vel: new THREE.Vector3(0, 1.4 + Math.random(), 0), color: "#e0ffe8", color2: "#3adf6a", life: 0.7, size: 3, drag: 1 });
+      sfx.respawn();
+    } else if (e.k === "bite") {
+      const m = W.mobs.find((q) => q.id === e.id);
+      if (m) this.vfx.ring(m.pos as THREE.Vector3, 0.7, 0.18, "#ffffff", 0.3);
+    } else if (e.k === "kill") {
+      this.overlay.damage(this.head(me, 2.3), `+${e.xp} XP`, "xp");
+      const c = e.corpse, l = [...(c.gold ? [`${c.gold} de ouro`] : []), ...c.items.map((i) => tpl(i.tpl).name + (i.qty > 1 ? ` ×${i.qty}` : ""))];
+      this.say(`Saque de ${c.name}: ${l.length ? l.join(", ") : "nada"}.`, "#5ae85a");
+      this.vfx.dustBurst(e.mob.pos as THREE.Vector3, 14, 2.6);
+      sfx.ko();
+      for (const q of QUESTS) {
+        const s = this.ch.d.quests![q.id];
+        if (!s || s.done || q.monster !== e.mob.sim.tpl.id || s.n >= q.n) continue;
+        s.n++;
+        this.say(`${q.title}: ${s.n}/${q.n}`, "#ffd84a");
+        if (s.n === q.n) this.show("Objetivo cumprido", `Volte e conte a novidade: ${q.title}`);
+      }
+    } else if (e.k === "open") this.corpse = W.corpses.find((c) => c.id === e.id) ?? null;
+    else if (e.k === "npc") this.open(e.id);
+    else if (e.k === "despawn") this.dropView(e.id);
+    else if (e.k === "warn") this.warn(e.text);
+    else if (e.k === "die") {
+      this.dead = { by: e.by, loss: e.loss };
+      this.hero.die();
+      this.corpse = this.talk = null;
+      this.say(`Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
+      sfx.slam();
+    }
+  }
+
+  private castFx(id: string, tiles: [number, number][]) {
+    const s = this.world.spells.find((q) => q.id === id)!, me = this.pos.clone();
+    this.hero.swing(id);
+    this.say(`Você usou ${s.name}.`, s.color);
+    this.bubble = { text: s.name + "!", t: 1.4 };
+    const at = (t: [number, number]) => new THREE.Vector3(t[0], 0, t[1]);
+    const burst = (p: THREE.Vector3, n = 9, up = 3) => {
+      for (let i = 0; i < n; i++) this.vfx.spark({ pos: p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.1, (Math.random() - 0.5) * 0.8)), vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, up * (0.5 + Math.random()), (Math.random() - 0.5) * 1.4), color: "#ffffff", color2: s.color, life: 0.5, size: 3, drag: 1.5 });
+    };
+    if (id === "giro") {
+      setTimeout(() => {
+        for (const t of tiles) {
+          this.vfx.ring(at(t), 0.62, 0.3, s.color, 0.15);
+          burst(at(t), 6, 2);
+        }
+        this.vfx.ring(me, 1.9, 0.35, "#ffffff", 0.4);
+      }, 130);
+      sfx.whirl();
+      sfx.heavySwing();
+    } else if (id === "brutal" || id === "investida" || id === "sagrado") {
+      setTimeout(() => {
+        const p = at(tiles[0]);
+        this.vfx.impact(p.clone().setY(0.8), true, s.color);
+        this.vfx.ring(p, 1.1, 0.32, s.color, 0.2);
+        if (id === "sagrado") this.vfx.pillar(p, "#fff0a0", 0.5, 0.5);
+        else this.vfx.crack(p, 1.1);
+        burst(p, 16);
+      }, id === "investida" ? 160 : 190);
+      if (id === "investida") this.vfx.dustBurst(me, 12, 2.4), sfx.dash();
+      else sfx.heavySwing();
+    } else if (id === "consagrar") {
+      this.vfx.zone(me, 1.75, s.color, 5);
+      for (const t of tiles) burst(at(t), 5, 2);
+      sfx.release();
+    } else if (id === "escudo") {
+      this.vfx.bubble(this.pos, s.color, 6);
+      sfx.release();
+    } else {
+      this.vfx.pillar(me, s.color, 0.7, 0.8);
+      this.vfx.ring(me, 1.9, 0.5, s.color, 0.2);
+      burst(me, 22);
+      id === "grito" ? sfx.slam() : sfx.release();
+    }
+  }
+
+  // ------------------------------------------------------------------ laço
+  start() {
+    this.last = performance.now();
+    const loop = (t: number) => {
+      this.raf = requestAnimationFrame(loop);
+      this.frame(t);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  dispose() {
+    this.save();
+    cancelAnimationFrame(this.raf);
+    this.off.forEach((f) => f());
+    this.ro.disconnect();
+    this.overlay.dispose();
+    this.icons.dispose();
+    this.pr.dispose();
+    this.canvas.remove();
+  }
+  save() {
+    saveCharacter(this.ch.d);
+  }
+  private resize() {
+    const r = this.container.getBoundingClientRect();
+    this.cssW = Math.max(1, r.width);
+    this.cssH = Math.max(1, r.height);
+    this.pr.setSize(this.cssW, this.cssH);
+    this.camera.aspect = this.cssW / this.cssH;
+    this.camera.updateProjectionMatrix();
+  }
+  private watchFps(dt: number) {
+    if (this.time < 5 || dt > 0.4 || document.hidden) return;
+    this.slowAcc = Math.max(0, this.slowAcc + (dt > 1 / 35 ? dt : -dt * 1.5));
+    if (this.slowAcc < 4 || this.quality >= 3) return;
+    this.slowAcc = 0;
+    this.quality++;
+    const [grass, px, sh] = [[1, 1100, 2048], [0.6, 860, 1024], [0.35, 680, 1024], [0.15, 520, 512]][this.quality];
+    this.land.setQuality(grass, 1);
+    this.pr.artPx = px;
+    this.sun.shadow.mapSize.set(sh, sh);
+    this.sun.shadow.map?.dispose();
+    this.sun.shadow.map = null;
+    this.resize();
+  }
+
+  private readDir() {
+    const k = this.keys, on = (...c: string[]) => c.some((q) => k.has(q));
+    let x = +on("KeyD", "ArrowRight", "Numpad6", "Numpad9", "Numpad3") - +on("KeyA", "ArrowLeft", "Numpad4", "Numpad7", "Numpad1");
+    let z = +on("KeyS", "ArrowDown", "Numpad2", "Numpad1", "Numpad3") - +on("KeyW", "ArrowUp", "Numpad8", "Numpad7", "Numpad9");
+    if (on("KeyQ")) (x = -1), (z = -1);
+    if (on("KeyE")) (x = 1), (z = -1);
+    const w = this.world;
+    if (x || z || w.me.dir[0] || w.me.dir[1]) w.setDir(x, z);
+  }
+
+  frame(t: number) {
+    this.watchFps((t - this.last) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (t - this.last) / 1000));
+    this.last = t;
+    this.time += dt;
+    this.clock = (this.clock + dt / DAY) % 1;
+    const W = this.world;
+    this.readDir();
+    // segurar o botão: vai andando atrás do cursor
+    if (this.ptr?.down && !W.me.dead && (this.ptr.t += dt) > 0.32) {
+      this.ptr.t = 0.12;
+      const { hit, tile } = this.pick(this.ptr.x, this.ptr.y);
+      if (!hit && !W.target) W.walkTo(...tile);
+    }
+    W.update(dt);
+    const evs = W.events;
+    W.events = [];
+    for (const e of evs) this.onEvent(e);
+    for (const ev of this.ch.takeEvents()) {
+      this.version++;
+      if (ev.type === "levelUp") {
+        this.show(`Nível ${ev.level}!`, "+3 pontos de atributo");
+        this.say(`Você avançou para o nível ${ev.level}.`, "#ffd84a");
+        this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9);
+        this.vfx.ring(this.pos, 2.4, 0.6, "#ffd84a");
+        sfx.respawn();
+        this.save();
+      } else if (ev.type === "gold") this.say(`+${ev.amount} de ouro`, "#ffd84a");
+      else if (ev.type === "loot") this.say(`Pegou ${ev.name}${ev.qty > 1 ? ` ×${ev.qty}` : ""}.`, "#cfe8ff");
+      else if (ev.type === "invFull") this.warn(`Mochila cheia: não coube ${ev.name}.`);
+    }
+    if (this.corpse && (!W.corpses.includes(this.corpse) || cheb(this.corpse.x, this.corpse.z, W.me.x, W.me.z) > 2 || (!this.corpse.gold && !this.corpse.items.length))) this.corpse = null;
+    if (this.talk) {
+      const n = this.npcs.spots().find((q) => q.id === this.talk!.id);
+      if (!n || Math.hypot(n.x - this.pos.x, n.z - this.pos.z) > 5) this.talk = null;
+    }
+    const a = areaAt(this.pos.x, this.pos.z);
+    if (a !== this.area) {
+      this.area = a;
+      if (this.time > 1) this.show(a);
+    }
+    this.banner.t += dt;
+    this.warnT -= dt;
+    if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
+    if ((this.saveT += dt) > 15) {
+      this.saveT = 0;
+      this.save();
+    }
+    this.draw(dt);
+  }
+
+  private dropView(id: number) {
+    this.views.get(id)?.dispose();
+    this.views.delete(id);
+    this.overlay.removeBar(id);
+  }
+
+  private draw(dt: number) {
+    const W = this.world, me = W.me, p = this.pos;
+    this.hero.update(dt, p, me.facing, me.t < 1 || !!me.dir[0] || !!me.dir[1], W.combatT > 0 || !!W.target);
+    // monstros: o modelo só existe perto da vista
+    const seen = [...W.mobs, ...W.corpses.map((c) => c.mob)];
+    for (const m of seen) {
+      const d = cheb(m.x, m.z, me.x, me.z);
+      let v = this.views.get(m.id);
+      if (!v && d < 17) this.views.set(m.id, (v = new MonsterView(m.sim, this.scene)));
+      if (v && d > 24) this.dropView(m.id), (v = undefined);
+      if (!v) continue;
+      v.group.visible = d < 18;
+      v.update(dt);
+      const alive = m.sim.state !== "dead";
+      const f = m.sim.hp / m.sim.stats.hpMax;
+      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, v.topY + 0.2, m.pos.z), f, alive && d < 13, m.sim.tpl.name.split(" ")[0], f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
+    }
+    for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
+    // brilho no corpo com saque
+    for (const c of W.corpses) if ((c.gold || c.items.length) && Math.random() < dt * 3) this.vfx.spark({ pos: new THREE.Vector3(c.x + (Math.random() - 0.5) * 0.7, 0.4, c.z + (Math.random() - 0.5) * 0.5), vel: new THREE.Vector3(0, 0.9, 0), color: "#fff6c8", color2: c.items.length ? "#5ac8ff" : "#ffc83a", life: 0.7, size: 2.5, drag: 1 });
+
+    // marcadores
+    const tg = W.target;
+    this.aimSq.visible = !!tg;
+    if (tg) this.aimSq.position.set(tg.pos.x, 0.13, tg.pos.z);
+    const end = me.path[me.path.length - 1];
+    this.goalSq.visible = !!end;
+    if (end) this.goalSq.position.set(end[0], 0.13, end[1]);
+    this.hover.visible = false;
+    if (this.ptr) {
+      const { hit, tile } = this.pick(this.ptr.x, this.ptr.y);
+      this.canvas.style.cursor = hit ? "pointer" : "default";
+      if (!hit) {
+        this.hover.visible = true;
+        this.hover.position.set(tile[0], 0.13, tile[1]);
+        (this.hover.material as THREE.MeshBasicMaterial).color.set(W.map.blocked(...tile) ? "#ff6a5a" : "#ffffff");
+      }
+    }
+
+    this.vfx.update(dt);
+    this.vfx.trail.update(this.time);
+    for (const tc of this.land.torches) {
+      const f = 0.75 + 0.25 * Math.sin(this.time * 13 + tc.seed) * Math.sin(this.time * 7.3 + tc.seed * 2);
+      tc.light.intensity = tc.power * f;
+      tc.flame.scale.set(1, 1.2 + f * 0.7, 1);
+    }
+    for (const sp of this.land.spinners) sp.obj.rotation.z -= dt * sp.speed;
+
+    // câmera: sempre no personagem
+    this.camAt.lerp(p, 1 - Math.exp(-14 * dt));
+    this.rows += (this.rowsT - this.rows) * (1 - Math.exp(-9 * dt));
+    const tall = this.cssH > this.cssW ? Math.min(1.7, this.cssH / this.cssW) : 1;
+    const h = this.rows * tall, d = h / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const ty = 0.7 + terrainH(this.camAt.x, this.camAt.z);
+    this.camera.position.set(this.camAt.x, ty + Math.sin(PITCH) * d, this.camAt.z + Math.cos(PITCH) * d);
+    this.camera.near = d - 26;
+    this.camera.far = d + 34;
+    this.camera.lookAt(this.camAt.x, ty, this.camAt.z);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    LOOK.uTime.value = this.time;
+    LOOK.uCamD.value = d;
+    this.land.update(dt, this.camAt, this.camAt, p);
+    this.ambient.update(dt, this.time, p);
+    this.critters.update(dt, p);
+    this.npcs.update(dt, p);
+    const sx = Math.round(this.camAt.x), sz = Math.round(this.camAt.z);
+    this.sun.target.position.set(sx, terrainH(sx, sz), sz);
+    this.sun.position.copy(this.sun.target.position).add(SUN_OFFSET);
+    this.sun.target.updateMatrixWorld();
+
+    // dia e noite: a luz do sol esquenta no fim da tarde; à noite só tochas, janelas e a lanterna
+    const night = this.night;
+    const hr = this.clock * 24, gold = Math.max(0, 1 - Math.abs(hr - 18) / 1.8, 1 - Math.abs(hr - 6.4) / 1.4);
+    this.sun.color.set("#fff0d2").lerp(new THREE.Color("#ff9a52"), gold * 0.75);
+    const lights: [number, number, number][] = [];
+    if (night > 0) {
+      const add = (x: number, y: number, z: number, r: number) => {
+        const [a, b] = this.toScreen(x, y, z);
+        if (a > -200 && b > -200 && a < this.cssW + 200 && b < this.cssH + 200 && lights.length < 12) lights.push([a / this.cssW, 1 - b / this.cssH, r / h]);
+      };
+      add(p.x, 0.8, p.z, 4.6);
+      for (const tc of this.land.torches) if (Math.abs(tc.pos.x - p.x) < 18 && Math.abs(tc.pos.z - p.z) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);
+    }
+    this.pr.setNight(night, lights, this.cssW / this.cssH);
+    this.pr.flash = 0;
+    this.pr.impact = 0;
+    this.pr.render(this.scene, this.camera);
+
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.78, this.bubble?.text ?? "");
+    this.overlay.update(dt, this.camera, this.cssW, this.cssH);
+  }
+  private get night() {
+    const h = this.clock * 24;
+    return h < 12 ? 1 - THREE.MathUtils.smoothstep(h, 5, 7.2) : THREE.MathUtils.smoothstep(h, 18.2, 20.6);
+  }
+
+  // ------------------------------------------------------------------ interface
+  selectMob(id: number) {
+    this.world.attack(this.world.mobs.find((m) => m.id === id) ?? null);
+  }
+  toggleFollow() {
+    this.world.follow = !this.world.follow;
+  }
+  walk(x: number, z: number) {
+    this.world.walkTo(x, z);
+  }
+  getHud(): Hud {
+    const c = this.ch, d = c.d, W = this.world, me = W.me;
+    const near = W.mobs.filter((m) => cheb(m.x, m.z, me.x, me.z) <= 9);
+    const hr = this.clock * 24;
+    return {
+      name: d.name, cls: CLASSES[d.cls].name, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
+      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead,
+      spells: W.spells.map((s, i) => ({ id: s.id, name: s.name, mp: s.mp, cd: W.cds[i], max: s.cd, desc: s.desc, color: s.color })),
+      buffs: W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })),
+      battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: m.sim.tpl.id, name: MONSTERS[m.sim.tpl.id].name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
+      dots: [...W.mobs.filter((m: Mob) => cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, c: m.angry ? "#ff3a2a" : "#ffb04a" })), ...this.npcs.spots().map((n) => ({ x: n.x, z: n.z, c: "#fff27a" }))],
+      corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
+      talk: this.talk && { ...this.talk },
+      quests: QUESTS.filter((q) => d.quests![q.id] && !d.quests![q.id].done).map((q) => ({ title: q.title, name: MONSTERS[q.monster].name, n: d.quests![q.id].n, need: q.n, ready: d.quests![q.id].n >= q.n })),
+      log: this.log.slice(-60),
+      banner: this.banner.t < 3.4 ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t } : null,
+      warn: this.warnT > 0 ? this.warnText : "",
+      version: this.version,
+    };
+  }
+}

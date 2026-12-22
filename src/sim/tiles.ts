@@ -1,0 +1,586 @@
+import type { Character } from "./character";
+import { rollHit } from "./combat";
+import { MONSTERS } from "./data/monsters";
+import { SPELLS, type Spell } from "./data/spells";
+import { rollDrops, type Drop } from "./loot";
+import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
+import { levelDiffXp } from "./progression";
+import type { Rng } from "./rng";
+import type { SpawnZone } from "./data/vale";
+import type { ItemInstance } from "./types";
+
+// =============================================================================
+// Mundo em quadrados (1 quadrado = 1 m). Tudo que anda ocupa UM quadrado e passa de um pro
+// outro em 8 direções; o combate é por alvo (marca, chega perto e bate sozinho no ritmo da
+// arma) e as magias acertam quadrados. Nada aqui desenha nem lê teclado: é a parte que, no
+// online, roda no servidor. O desenho lê as posições e os eventos (`events`).
+// =============================================================================
+
+export interface TileMap {
+  blocked(x: number, z: number): boolean;
+}
+export const cheb = (ax: number, az: number, bx: number, bz: number) => Math.max(Math.abs(ax - bx), Math.abs(az - bz));
+const key = (x: number, z: number) => (x + 2048) * 4096 + (z + 2048);
+const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
+
+// andarilho: o quadrado de destino é ocupado na hora; `pos` desliza até ele
+export interface Walker {
+  x: number;
+  z: number;
+  fx: number;
+  fz: number;
+  t: number; // 0..1 dentro do passo atual (1 = parado no quadrado)
+  dur: number;
+  facing: number;
+  pos: Vec3;
+}
+const walker = (x: number, z: number, pos: Vec3): Walker => {
+  pos.x = x;
+  pos.y = 0;
+  pos.z = z;
+  return { x, z, fx: x, fz: z, t: 1, dur: 0.3, facing: 0, pos };
+};
+
+export interface Mob extends Walker {
+  id: number;
+  sim: MonsterSim;
+  zone: number;
+  home: [number, number];
+  wait: number;
+  repath: number;
+  path: [number, number][];
+  cd: number;
+  stun: number;
+  angry: boolean;
+  hurtT: number;
+}
+export interface Corpse {
+  id: number;
+  mob: Mob;
+  name: string;
+  x: number;
+  z: number;
+  t: number;
+  gold: number;
+  items: ItemInstance[];
+}
+export type Ev =
+  | { k: "dmg"; who: "me" | number; n: number; crit: boolean; miss: boolean; blocked: boolean }
+  | { k: "swing"; spell?: string }
+  | { k: "heal"; n: number }
+  | { k: "spell"; id: string; tiles: [number, number][] }
+  | { k: "bite"; id: number }
+  | { k: "kill"; mob: Mob; xp: number; corpse: Corpse }
+  | { k: "loot"; text: string }
+  | { k: "log"; text: string; color?: string }
+  | { k: "warn"; text: string }
+  | { k: "die"; by: string; loss: number }
+  | { k: "despawn"; id: number }
+  | { k: "open"; id: number }
+  | { k: "npc"; id: string };
+
+export const ATTACK_TIME = 1.7; // segundos entre golpes sem bônus de velocidade
+const LEASH = 15;
+const VIEW = 26; // monstros mais longe que isso dormem
+
+export class TileWorld {
+  mobs: Mob[] = [];
+  corpses: Corpse[] = [];
+  events: Ev[] = [];
+  me: Walker & { path: [number, number][]; dir: [number, number]; atk: number; swing: number; dead: boolean; goal: (() => void) | null; reach: { x: number; z: number; r: number } | null };
+  target: Mob | null = null;
+  follow = true;
+  cds: number[] = [0, 0, 0, 0];
+  potCd = 0;
+  combatT = 0;
+  buffs: { id: string; name: string; t: number; max: number }[] = [];
+  private zoneFx: { x: number; z: number; t: number; tick: number; power: number }[] = [];
+  private respawns: { zone: number; at: number }[] = [];
+  private occ = new Set<number>();
+  private time = 0;
+  private corpseId = 1;
+  private pendingHit: { mob: Mob; t: number; power: number; stun?: number }[] = [];
+
+  constructor(public ch: Character, public map: TileMap, private rng: Rng, private zones: SpawnZone[], start: [number, number], pos: Vec3, private mkPos: () => Vec3, private npcAt: (x: number, z: number) => boolean) {
+    this.me = { ...walker(start[0], start[1], pos), path: [], dir: [0, 0], atk: 0, swing: 0, dead: false, goal: null, reach: null };
+    this.occ.add(key(start[0], start[1]));
+    zones.forEach((z, i) => {
+      for (let g = 0; g < z.groups; g++) this.spawnGroup(i);
+    });
+  }
+
+  // ------------------------------------------------------------------ quadrados
+  free(x: number, z: number) {
+    return !this.map.blocked(x, z) && !this.occ.has(key(x, z)) && !this.npcAt(x, z);
+  }
+  mobAt(x: number, z: number) {
+    return this.mobs.find((m) => m.x === x && m.z === z && m.sim.state !== "dead") ?? null;
+  }
+  corpseAt(x: number, z: number) {
+    return this.corpses.filter((c) => c.x === x && c.z === z).pop() ?? null;
+  }
+  // linha de visão: nenhum quadrado de cenário no meio
+  sees(ax: number, az: number, bx: number, bz: number) {
+    const n = cheb(ax, az, bx, bz);
+    for (let i = 1; i < n; i++) if (this.map.blocked(Math.round(ax + ((bx - ax) * i) / n), Math.round(az + ((bz - az) * i) / n))) return false;
+    return true;
+  }
+  // diagonal só passa se não "cortar" a quina de dois obstáculos
+  private open(x: number, z: number, dx: number, dz: number) {
+    return !dx || !dz || !this.map.blocked(x + dx, z) || !this.map.blocked(x, z + dz);
+  }
+
+  // A* em 8 direções; `near` = para quando estiver a essa distância do destino
+  path(sx: number, sz: number, tx: number, tz: number, near = 0, max = 900, ignoreMobs = false): [number, number][] {
+    const h = (x: number, z: number) => {
+      const a = Math.abs(x - tx), b = Math.abs(z - tz);
+      return Math.max(a, b) + 0.42 * Math.min(a, b);
+    };
+    type N = { x: number; z: number; g: number; f: number; p: N | null };
+    const openL: N[] = [{ x: sx, z: sz, g: 0, f: h(sx, sz), p: null }];
+    const best = new Map<number, number>([[key(sx, sz), 0]]);
+    let close: N = openL[0], ch = h(sx, sz), n = 0;
+    while (openL.length && n++ < max) {
+      let bi = 0;
+      for (let i = 1; i < openL.length; i++) if (openL[i].f < openL[bi].f) bi = i;
+      const c = openL.splice(bi, 1)[0];
+      const hc = h(c.x, c.z);
+      if (hc < ch) {
+        ch = hc;
+        close = c;
+      }
+      if (cheb(c.x, c.z, tx, tz) <= near) {
+        close = c;
+        break;
+      }
+      for (const [dx, dz] of DIRS) {
+        const x = c.x + dx, z = c.z + dz;
+        if (this.map.blocked(x, z) || !this.open(c.x, c.z, dx, dz)) continue;
+        if (!ignoreMobs && (this.occ.has(key(x, z)) || this.npcAt(x, z)) && !(x === tx && z === tz)) continue;
+        const g = c.g + (dx && dz ? 1.45 : 1), k = key(x, z);
+        if ((best.get(k) ?? 1e9) <= g) continue;
+        best.set(k, g);
+        openL.push({ x, z, g, f: g + h(x, z), p: c });
+      }
+    }
+    const out: [number, number][] = [];
+    for (let c: N | null = close; c && c.p; c = c.p) out.unshift([c.x, c.z]);
+    return out;
+  }
+
+  private step(w: Walker, dx: number, dz: number, speed: number): boolean {
+    const x = w.x + dx, z = w.z + dz;
+    if (!this.free(x, z) || !this.open(w.x, w.z, dx, dz)) return false;
+    this.occ.delete(key(w.x, w.z));
+    this.occ.add(key(x, z));
+    w.fx = w.x;
+    w.fz = w.z;
+    w.x = x;
+    w.z = z;
+    // guarda a sobra do passo anterior: andar segurando a tecla sai contínuo
+    w.t = w.t > 1 ? Math.min(0.5, w.t - 1) : 0;
+    w.dur = (dx && dz ? 1.35 : 1) / speed;
+    w.facing = Math.atan2(dx, dz);
+    return true;
+  }
+  private glide(w: Walker, dt: number) {
+    if (w.t < 1) w.t += dt / w.dur;
+    const k = Math.min(1, w.t);
+    w.pos.x = w.fx + (w.x - w.fx) * k;
+    w.pos.z = w.fz + (w.z - w.fz) * k;
+  }
+  private face(w: Walker, x: number, z: number) {
+    if (x !== w.x || z !== w.z) w.facing = Math.atan2(x - w.x, z - w.z);
+  }
+
+  // ------------------------------------------------------------------ comandos do jogador
+  setDir(dx: number, dz: number) {
+    this.me.dir = [Math.sign(dx), Math.sign(dz)];
+    if (dx || dz) {
+      this.me.path = [];
+      this.me.goal = this.me.reach = null;
+    }
+  }
+  walkTo(x: number, z: number, near = 0, then: (() => void) | null = null) {
+    const m = this.me;
+    if (m.dead) return;
+    m.goal = then;
+    m.reach = then ? { x, z, r: near } : null;
+    if (cheb(m.x, m.z, x, z) <= near) m.path = [];
+    else {
+      m.path = this.path(m.x, m.z, x, z, near, 5000);
+      if (!m.path.length) {
+        m.goal = m.reach = null;
+        this.events.push({ k: "warn", text: "Não há caminho até lá." });
+      }
+    }
+  }
+  stop() {
+    this.me.path = [];
+    this.me.goal = this.me.reach = null;
+  }
+  attack(m: Mob | null) {
+    if (m && m.sim.state === "dead") return;
+    this.target = this.target === m ? null : m;
+    this.stop();
+  }
+  nextTarget() {
+    const m = this.me;
+    const l = this.mobs.filter((q) => q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= 8 && this.sees(m.x, m.z, q.x, q.z)).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z) || a.id - b.id);
+    if (!l.length) return;
+    this.target = l[(l.indexOf(this.target!) + 1) % l.length];
+  }
+
+  buff(id: string) {
+    return this.buffs.find((b) => b.id === id);
+  }
+  get spells(): Spell[] {
+    return SPELLS[this.ch.d.cls];
+  }
+
+  cast(i: number) {
+    const s = this.spells[i], me = this.me;
+    if (!s || me.dead) return;
+    const warn = (text: string) => this.events.push({ k: "warn", text });
+    if (this.cds[i] > 0) return;
+    if (this.ch.d.mp < s.mp) return warn("Mana insuficiente.");
+    let t = this.target;
+    if (s.kind === "melee" || s.kind === "rush") {
+      if (!t || t.sim.state === "dead") {
+        this.nextTarget();
+        t = this.target;
+      }
+      if (!t) return warn("Marque um alvo primeiro.");
+      const d = cheb(me.x, me.z, t.x, t.z);
+      if (d > s.range) return warn("O alvo está longe demais.");
+      if (d > 1) {
+        if (!this.sees(me.x, me.z, t.x, t.z)) return warn("Não dá pra ver o alvo.");
+        // investida: percorre o caminho livre até encostar
+        const p = this.path(me.x, me.z, t.x, t.z, 1, 300);
+        if (!p.length || p.length > s.range + 1 || cheb(...p[p.length - 1], t.x, t.z) > 1) return warn("O caminho está bloqueado.");
+        const [x, z] = p[p.length - 1];
+        this.occ.delete(key(me.x, me.z));
+        this.occ.add(key(x, z));
+        me.fx = me.pos.x;
+        me.fz = me.pos.z;
+        me.x = x;
+        me.z = z;
+        me.t = 0;
+        me.dur = 0.045 * p.length + 0.1;
+        this.stop();
+      }
+      this.face(me, t.x, t.z);
+    }
+    this.ch.spendMp(s.mp);
+    this.cds[i] = s.cd;
+    this.combatT = s.kind === "heal" ? this.combatT : 6;
+    const tiles: [number, number][] = [];
+    if (s.kind === "melee" || s.kind === "rush") {
+      tiles.push([t!.x, t!.z]);
+      this.pendingHit.push({ mob: t!, t: s.kind === "rush" ? me.dur : 0.2, power: s.power, stun: s.stun });
+      me.atk = Math.max(me.atk, 0.6);
+    } else if (s.kind === "ring") {
+      for (const [dx, dz] of DIRS) tiles.push([me.x + dx, me.z + dz]);
+      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 1) this.pendingHit.push({ mob: m, t: 0.2, power: s.power });
+    } else if (s.kind === "ground") {
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) tiles.push([me.x + dx, me.z + dz]);
+      this.zoneFx.push({ x: me.x, z: me.z, t: s.dur!, tick: 0.2, power: s.power });
+    } else if (s.kind === "heal") {
+      const n = Math.round(Math.min(this.ch.stats.hpMax - this.ch.d.hp, this.ch.stats.hpMax * s.power + this.ch.stats.matk));
+      this.ch.d.hp += n;
+      tiles.push([me.x, me.z]);
+      this.events.push({ k: "heal", n });
+    } else if (s.kind === "buff") {
+      tiles.push([me.x, me.z]);
+      this.buffs = this.buffs.filter((b) => b.id !== s.id);
+      this.buffs.push({ id: s.id, name: s.name, t: s.dur!, max: s.dur! });
+    }
+    this.events.push({ k: "spell", id: s.id, tiles });
+  }
+
+  potion(tplId: string) {
+    if (this.me.dead || this.potCd > 0) return;
+    const hp = this.ch.d.hp;
+    if (!this.ch.count(tplId)) return void this.events.push({ k: "warn", text: "Acabou essa poção." });
+    if (this.ch.usePotion(tplId)) {
+      this.potCd = 1;
+      this.events.push({ k: "heal", n: Math.round(this.ch.d.hp - hp) });
+    }
+  }
+
+  // ------------------------------------------------------------------ saque
+  openCorpse(c: Corpse) {
+    this.walkTo(c.x, c.z, 1, () => this.events.push({ k: "open", id: c.id }));
+    if (!this.me.path.length) this.arrive();
+  }
+  take(c: Corpse, uid: string | "gold" | "all") {
+    if (cheb(c.x, c.z, this.me.x, this.me.z) > 1) return void this.events.push({ k: "warn", text: "Chegue mais perto." });
+    if ((uid === "gold" || uid === "all") && c.gold) {
+      this.ch.addGold(c.gold);
+      c.gold = 0;
+    }
+    for (const it of [...c.items]) {
+      if (uid !== "all" && uid !== it.uid) continue;
+      it.qty = this.ch.pickUp(it);
+      if (it.qty <= 0) c.items.splice(c.items.indexOf(it), 1);
+    }
+  }
+  takeNear() {
+    for (const c of this.corpses) if (cheb(c.x, c.z, this.me.x, this.me.z) <= 1 && (c.gold || c.items.length)) this.take(c, "all");
+  }
+
+  // ------------------------------------------------------------------ monstros
+  private spawnGroup(zone: number) {
+    const z = this.zones[zone];
+    const n = this.rng.int(...z.groupSize);
+    const a = this.rng.range(0, Math.PI * 2), r = Math.sqrt(this.rng.next()) * z.radius;
+    const cx = Math.round(z.x + Math.cos(a) * r), cz = Math.round(z.z + Math.sin(a) * r);
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < 24; k++) {
+        const x = cx + this.rng.int(-3, 3), y = cz + this.rng.int(-3, 3);
+        if (!this.free(x, y) || cheb(x, y, this.me.x, this.me.z) < 9) continue;
+        const pos = this.mkPos(), sim = spawnMonster(z.monster, this.rng.int(...z.levels), x, y, zone, pos, this.mkPos(), this.rng);
+        this.mobs.push({ ...walker(x, y, pos), id: sim.id, sim, zone, home: [x, y], wait: this.rng.range(0, 4), repath: 0, path: [], cd: 1, stun: 0, angry: false, hurtT: 0, facing: sim.facing });
+        this.occ.add(key(x, y));
+        break;
+      }
+  }
+  private setState(m: Mob, s: MState) {
+    if (m.sim.state === s) return;
+    m.sim.state = s;
+    m.sim.t = 0;
+  }
+  private anger(m: Mob) {
+    if (m.angry) return;
+    m.angry = true;
+    m.repath = 0;
+    // alcateia: quem está perto vem junto
+    for (const q of this.mobs) if (q !== m && !q.angry && q.sim.tpl.id === m.sim.tpl.id && q.sim.tpl.behavior === "pack" && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= 5) this.anger(q);
+  }
+
+  private hitMob(m: Mob, power: number, stun = 0) {
+    if (m.sim.state === "dead") return;
+    const s = this.ch.stats, st = m.sim.stats;
+    const r = rollHit({ atk: s.atk * (this.buff("grito") ? 1.3 : 1), acc: s.acc, critRate: s.critRate, critDmg: s.critDmg, pen: s.pen }, { def: st.def, eva: st.eva }, power, this.rng);
+    this.events.push({ k: "dmg", who: m.id, n: r.dmg, crit: r.crit, miss: r.miss, blocked: false });
+    this.anger(m);
+    this.combatT = 6;
+    if (r.miss) return;
+    m.sim.hp -= r.dmg;
+    m.hurtT = 0.28;
+    if (stun) m.stun = Math.max(m.stun, stun);
+    if (m.sim.hp > 0) return;
+    // morreu: vira corpo com o saque dentro
+    m.sim.hp = 0;
+    this.setState(m, "dead");
+    m.sim.deadT = 0;
+    this.occ.delete(key(m.x, m.z));
+    m.pos.x = m.x;
+    m.pos.z = m.z;
+    const lv = this.ch.d.level;
+    const xp = Math.max(1, Math.round(st.xp * levelDiffXp(m.sim.level - lv)));
+    const c: Corpse = { id: this.corpseId++, mob: m, name: MONSTERS[m.sim.tpl.id].name, x: m.x, z: m.z, t: 75, gold: 0, items: [] };
+    for (const d of rollDrops(m.sim.tpl, m.sim.level, lv, this.ch.d.cls, this.rng, () => this.ch.uid()) as Drop[]) d.kind === "gold" ? (c.gold += d.amount) : c.items.push(d.item);
+    this.corpses.push(c);
+    this.mobs.splice(this.mobs.indexOf(m), 1);
+    if (this.target === m) this.target = null;
+    this.respawns.push({ zone: m.zone, at: this.time + this.zones[m.zone].respawn * this.rng.range(0.9, 1.5) });
+    this.ch.gainXp(xp);
+    this.events.push({ k: "kill", mob: m, xp, corpse: c });
+  }
+
+  private hitMe(m: Mob) {
+    const s = this.ch.stats, me = this.me;
+    if (me.dead) return;
+    const r = rollHit({ atk: m.sim.stats.atk, acc: m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: s.block }, m.sim.tpl.power, this.rng);
+    if (this.buff("escudo")) r.dmg = Math.round(r.dmg * 0.25);
+    this.events.push({ k: "dmg", who: "me", n: r.dmg, crit: r.crit, miss: r.miss, blocked: r.blocked });
+    this.combatT = 6;
+    if (!this.target && !me.path.length && !me.dir[0] && !me.dir[1]) this.target = m; // revida
+    if (r.miss) return;
+    if (this.ch.takeDamage(r.dmg)) {
+      me.dead = true;
+      this.stop();
+      this.target = null;
+      this.buffs = [];
+      this.zoneFx = [];
+      this.pendingHit = [];
+      for (const q of this.mobs) q.angry = false;
+      this.events.push({ k: "die", by: m.sim.tpl.name, loss: this.ch.die() });
+    }
+  }
+  respawn(x: number, z: number) {
+    const m = this.me;
+    this.occ.delete(key(m.x, m.z));
+    m.x = m.fx = x;
+    m.z = m.fz = z;
+    m.t = 1;
+    m.dead = false;
+    m.facing = Math.PI;
+    this.occ.add(key(x, z));
+    this.ch.revive();
+    this.glide(m, 0);
+  }
+
+  // ------------------------------------------------------------------ um tique
+  update(dt: number) {
+    this.time += dt;
+    this.updateMe(dt);
+    for (const m of [...this.mobs]) {
+      const d = cheb(m.x, m.z, this.me.x, this.me.z);
+      if (d < VIEW || m.angry) this.updateMob(m, dt, d);
+    }
+    for (const h of [...this.pendingHit]) {
+      if ((h.t -= dt) > 0) continue;
+      this.pendingHit.splice(this.pendingHit.indexOf(h), 1);
+      this.hitMob(h.mob, h.power, h.stun);
+    }
+    for (const z of this.zoneFx) {
+      z.t -= dt;
+      if ((z.tick -= dt) > 0) continue;
+      z.tick = 1;
+      for (const m of [...this.mobs]) if (cheb(m.x, m.z, z.x, z.z) <= 1) this.hitMob(m, z.power);
+    }
+    this.zoneFx = this.zoneFx.filter((z) => z.t > 0);
+    for (const c of [...this.corpses]) {
+      c.t -= c.gold || c.items.length ? dt : dt * 9; // vazio some logo
+      c.mob.sim.deadT = c.t > 1.4 ? Math.min(1.95, c.mob.sim.deadT + dt) : c.mob.sim.deadT + dt;
+      if (c.t <= 0) {
+        this.corpses.splice(this.corpses.indexOf(c), 1);
+        this.events.push({ k: "despawn", id: c.mob.id });
+      }
+    }
+    for (const r of [...this.respawns])
+      if (this.time >= r.at) {
+        this.respawns.splice(this.respawns.indexOf(r), 1);
+        const z = this.zones[r.zone];
+        if (this.mobs.filter((m) => m.zone === r.zone).length < z.groups * z.groupSize[1]) this.spawnGroup(r.zone);
+      }
+  }
+
+  private arrive() {
+    const m = this.me, g = m.goal, r = m.reach;
+    m.goal = m.reach = null;
+    if (g && r && cheb(m.x, m.z, r.x, r.z) <= Math.max(1, r.r)) {
+      this.face(m, r.x, r.z);
+      g();
+    }
+  }
+
+  private updateMe(dt: number) {
+    const m = this.me, ch = this.ch;
+    this.combatT = Math.max(0, this.combatT - dt);
+    this.potCd = Math.max(0, this.potCd - dt);
+    this.cds = this.cds.map((c) => Math.max(0, c - dt));
+    for (const b of this.buffs) b.t -= dt;
+    this.buffs = this.buffs.filter((b) => b.t > 0);
+    if (m.dead) return;
+    ch.regen(dt * 0.8, this.combatT > 0);
+    this.glide(m, dt);
+    m.atk = Math.max(0, m.atk - dt);
+    m.swing = Math.max(0, m.swing - dt);
+    const t = this.target;
+    if (t && (t.sim.state === "dead" || cheb(t.x, t.z, m.x, m.z) > 14)) this.target = null;
+
+    if (m.t >= 1) {
+      const speed = 4.5 * (1 + ch.stats.moveSpd / 100);
+      const [dx, dz] = m.dir;
+      if (dx || dz) {
+        // tenta a direção pedida; na diagonal bloqueada, escorrega pelo eixo livre
+        if (!this.step(m, dx, dz, speed) && !(dx && dz && (this.step(m, dx, 0, speed) || this.step(m, 0, dz, speed)))) {
+          m.facing = Math.atan2(dx, dz);
+          m.t = 1;
+        }
+      } else if (m.path.length) {
+        const [x, z] = m.path[0];
+        if (this.step(m, x - m.x, z - m.z, speed)) m.path.shift();
+        else {
+          const [ex, ez] = m.path[m.path.length - 1];
+          m.path = m.reach ? this.path(m.x, m.z, m.reach.x, m.reach.z, m.reach.r) : this.path(m.x, m.z, ex, ez);
+          if (!m.path.length || !this.free(m.path[0][0], m.path[0][1])) m.path = [];
+          m.t = 1;
+        }
+        if (!m.path.length && m.goal) this.arrive();
+      } else {
+        m.t = 1;
+        if (m.goal) this.arrive();
+        else if (this.target && this.follow && cheb(this.target.x, this.target.z, m.x, m.z) > 1) {
+          const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
+          if (p.length) this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed);
+        }
+      }
+    }
+    // golpe automático no alvo encostado
+    const q = this.target;
+    if (q && m.atk <= 0 && cheb(q.x, q.z, m.x, m.z) <= 1 && m.t >= 0.55) {
+      this.face(m, q.x, q.z);
+      m.atk = ATTACK_TIME / (1 + ch.stats.atkSpd / 100);
+      m.swing = 0.5;
+      this.events.push({ k: "swing" });
+      this.pendingHit.push({ mob: q, t: 0.24, power: 1 });
+    }
+  }
+
+  private updateMob(m: Mob, dt: number, dist: number) {
+    const s = m.sim, me = this.me;
+    s.t += dt;
+    m.cd -= dt;
+    m.hurtT = Math.max(0, m.hurtT - dt);
+    this.glide(m, dt);
+    s.facing += Math.atan2(Math.sin(m.facing - s.facing), Math.cos(m.facing - s.facing)) * Math.min(1, dt * 12);
+    if (m.stun > 0) {
+      m.stun -= dt;
+      this.setState(m, "hit");
+      return;
+    }
+    // golpe em andamento
+    if (s.state === "windup") {
+      if (s.t < s.tpl.windup) return;
+      this.setState(m, "strike");
+      this.events.push({ k: "bite", id: m.id });
+      if (cheb(m.x, m.z, me.x, me.z) <= 1) this.hitMe(m);
+      return;
+    }
+    if (s.state === "strike" && s.t < 0.22) return;
+
+    if (!m.angry) {
+      if (!me.dead && dist <= Math.min(6, s.tpl.aggro) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);
+    } else if (me.dead || (dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26) {
+      m.angry = false;
+      m.path = [];
+    }
+    if (m.t < 1) return void this.setState(m, m.angry ? "chase" : "wander");
+
+    if (m.angry) {
+      if (dist <= 1) {
+        this.face(m, me.x, me.z);
+        if (m.cd <= 0 && me.t >= 0.4) {
+          m.cd = this.rng.range(...s.tpl.attackCd);
+          this.setState(m, "windup");
+        } else this.setState(m, m.hurtT > 0 ? "hit" : "recover");
+        m.t = 1;
+        return;
+      }
+      if ((m.repath -= dt) <= 0) {
+        m.path = this.path(m.x, m.z, me.x, me.z, 1, 260);
+        m.repath = 0.4;
+      }
+      const n = m.path.shift();
+      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, s.tpl.speed * 0.95)) return void this.setState(m, "chase");
+      m.t = 1;
+      m.path = [];
+      this.setState(m, "recover");
+      return;
+    }
+    // passeia pelo território (volta pra casa se saiu de longe; cura aos poucos)
+    s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * 0.05 * dt);
+    m.t = 1;
+    this.setState(m, "idle");
+    if ((m.wait -= dt) > 0) return;
+    const far = cheb(m.x, m.z, ...m.home) > 5;
+    m.wait = far ? 0 : this.rng.chance(0.55) ? 0.02 : this.rng.range(1.5, 5);
+    const d = far ? this.path(m.x, m.z, ...m.home, 0, 300, true)[0] : null;
+    const [dx, dz] = d ? [d[0] - m.x, d[1] - m.z] : this.rng.pick(DIRS.slice(0, 4));
+    if (this.step(m, dx, dz, s.tpl.speed * (far ? 0.8 : 0.42))) this.setState(m, "wander");
+  }
+}

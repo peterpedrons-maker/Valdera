@@ -1,0 +1,273 @@
+// Vale do Trigal (níveis 1–15): traçado do mapa em TypeScript puro (sem Three.js), pra ser
+// usado tanto pelo desenho quanto, no futuro, pelo servidor (onde dá pra andar, onde nasce o quê).
+//
+// 320 × 320 m. Norte = −z. Tresvias fica no sul (muralha em z ≈ +162); a estrada principal
+// sobe serpenteando até a saída pra Estrada Velha no norte. O Rio Manso corta o vale de oeste
+// a leste e deságua no Lago Espelho; quanto mais longe da cidade, mais forte o monstro.
+
+export const MAP_HALF = 160;
+export const WALL_Z = MAP_HALF + 2.2;
+export const PLAYER_START = { x: 0, z: 148 };
+
+// ------------------------------------------------------------------ estradas
+// estrada principal (sul → norte)
+export const roadX = (z: number) => Math.sin(z / 23) * 14 + Math.sin(z / 9) * 3 + Math.sin(z / 4.3) * 0.8;
+// ramal leste até o Sítio do Moleiro
+const FARM_ROAD = { z0: 96, x1: 84 };
+export const farmRoadZ = (x: number) => FARM_ROAD.z0 - (x - roadX(FARM_ROAD.z0)) * 0.22 + Math.sin(x / 11) * 2.5;
+// trilha oeste até o Acampamento do Caçador
+const CAMP_PATH = { z0: 64, x1: -110 };
+export const campPathZ = (x: number) => CAMP_PATH.z0 + Math.sin(x / 9) * 2.2 + (x - roadX(CAMP_PATH.z0)) * -0.1;
+
+export type RoadKind = "road" | "lane" | "path";
+// distância até o caminho mais próximo e a meia-largura dele
+export function nearestRoad(x: number, z: number): { d: number; w: number; kind: RoadKind } {
+  let best = { d: Math.abs(x - roadX(z)), w: 1.9, kind: "road" as RoadKind };
+  if (z > WALL_Z + 2 || z < -MAP_HALF - 12) best.d = 99;
+  const fx0 = roadX(FARM_ROAD.z0);
+  if (x > fx0 && x < FARM_ROAD.x1) {
+    const d = Math.abs(z - farmRoadZ(x));
+    if (d < best.d) best = { d, w: 1.5, kind: "lane" };
+  }
+  const cx0 = roadX(CAMP_PATH.z0);
+  if (x < cx0 && x > CAMP_PATH.x1) {
+    const d = Math.abs(z - campPathZ(x));
+    if (d < best.d) best = { d, w: 1.05, kind: "path" };
+  }
+  return best;
+}
+export const distToRoad = (x: number, z: number) => {
+  const r = nearestRoad(x, z);
+  return r.d - r.w + 1.9; // normalizado pra largura da estrada principal (compatível com o código antigo)
+};
+export const onRoad = (x: number, z: number, pad = 0) => {
+  const r = nearestRoad(x, z);
+  return r.d < r.w + pad;
+};
+
+// ------------------------------------------------------------------ água
+export const LAKE = { x: 118, z: 30, r: 21 };
+export const riverZ = (x: number) => 22 + Math.sin(x / 31) * 10 + Math.sin(x / 11) * 3;
+export const riverW = (x: number) => 3.2 + Math.sin(x / 17) * 0.7;
+export const lakeR = (a: number) => LAKE.r + Math.sin(a * 3) * 2.2 + Math.sin(a * 7 + 1) * 1.1;
+
+// ponte: onde a estrada principal cruza o rio (resolvido uma vez)
+export const BRIDGE = (() => {
+  let z = 20;
+  for (let i = 0; i < 40; i++) z = riverZ(roadX(z));
+  const x = roadX(z);
+  // direção da estrada naquele ponto
+  const dx = roadX(z - 0.5) - roadX(z + 0.5);
+  const ang = Math.atan2(dx, -1); // rotação em y da estrada
+  return { x, z, ang, halfLen: riverW(x) + 2.2, halfW: 1.9 };
+})();
+// píer de madeira no Lago Espelho (lado sudoeste), saindo da margem pra dentro d'água
+export const PIER = (() => {
+  const a = 2.4, len = 7;
+  const R = lakeR(a);
+  const dx = Math.cos(a), dz = Math.sin(a);
+  return { x: LAKE.x + dx * (R + 1.0), z: LAKE.z + dz * (R + 1.0), fx: -dx, fz: -dz, ry: Math.atan2(-dx, -dz), len };
+})();
+export const onPier = (x: number, z: number, pad = 0) => {
+  const rx = x - PIER.x, rz = z - PIER.z;
+  const t = rx * PIER.fx + rz * PIER.fz, s = rx * PIER.fz - rz * PIER.fx;
+  return t > -2 - pad && t < PIER.len + 0.5 + pad && Math.abs(s) < 1.0 + pad;
+};
+export const onBridge = (x: number, z: number) => Math.abs(z - BRIDGE.z) < BRIDGE.halfLen && Math.abs(x - roadX(z)) < BRIDGE.halfW + 0.2;
+
+// 0 = seco; >0 = água (1 no meio). Também diz se é margem (areia)
+// profundidade normalizada (0..1, 1 = 3 m pra dentro) e margem de areia (1 na beira → 0)
+export function water(x: number, z: number): { depth: number; bank: number } {
+  const w = waterAt(x, z);
+  if (w.inside > 0) return { depth: Math.min(1, w.inside / 3), bank: 0 };
+  if (w.inside > -1.3) return { depth: 0, bank: 1 + w.inside / 1.3 };
+  return { depth: 0, bank: 0 };
+}
+
+// Quantos metros pra dentro da água o ponto está (≤ 0 = seco), e se é rio (correnteza) ou lago.
+// Até SHALLOW metros é água rasa: dá pra pisar; além disso é funda e bloqueia.
+export const SHALLOW = 1.25;
+export function waterAt(x: number, z: number): { inside: number; kind: "river" | "lake" | null } {
+  let inside = -99, kind: "river" | "lake" | null = null;
+  if (x < LAKE.x - 2 && Math.abs(z - 22) < 20) {
+    inside = riverW(x) - Math.abs(z - riverZ(x));
+    if (inside > 0) kind = "river";
+  }
+  const lx = x - LAKE.x, lz = z - LAKE.z;
+  if (Math.abs(lx) < LAKE.r + 6 && Math.abs(lz) < LAKE.r + 6) {
+    const li = lakeR(Math.atan2(lz, lx)) - Math.hypot(lx, lz);
+    if (li > inside) {
+      inside = li;
+      if (li > 0) kind = "lake";
+    }
+  }
+  return { inside, kind };
+}
+export const deepWater = (x: number, z: number, pad = 0) => !onBridge(x, z) && !onPier(x, z) && waterAt(x, z).inside > SHALLOW - pad;
+
+// empurra um ponto pra fora da água funda (pra margem mais próxima), deixando ficar no raso
+export function pushFromDeepWater(p: { x: number; z: number }) {
+  if (onBridge(p.x, p.z) || onPier(p.x, p.z)) return;
+  if (p.x < LAKE.x - 2 && Math.abs(p.z - 22) < 20) {
+    const zc = riverZ(p.x), lim = riverW(p.x) - SHALLOW;
+    const dz = p.z - zc;
+    if (Math.abs(dz) < lim) p.z = zc + (dz >= 0 ? lim : -lim);
+  }
+  const lx = p.x - LAKE.x, lz = p.z - LAKE.z;
+  const ld = Math.hypot(lx, lz);
+  if (ld < LAKE.r + 6 && ld > 1e-3) {
+    const lim = lakeR(Math.atan2(lz, lx)) - SHALLOW;
+    if (ld < lim) {
+      p.x = LAKE.x + (lx / ld) * lim;
+      p.z = LAKE.z + (lz / ld) * lim;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ plantações, praça, floresta
+export const WHEAT_FIELDS = [
+  { x0: 56, x1: 100, z0: 104, z1: 130 },
+  { x0: 92, x1: 126, z0: 64, z1: 90 },
+  { x0: 30, x1: 54, z0: 70, z1: 88 },
+];
+export const inWheat = (x: number, z: number) =>
+  WHEAT_FIELDS.some((f) => x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) && !onRoad(x, z, 1.2);
+
+export const FARM = { x: 84, z: 94 }; // casa do moleiro; o moinho fica ao lado
+export const MILL = { x: 104, z: 98 };
+export const CAMP = { x: -112, z: 60 };
+export const STONES = { x: -8, z: -40 };
+export const NORTH_EXIT = { x: roadX(-152), z: -152 };
+
+// marcos do vale (posições fixas; o desenho fica em game/village.ts)
+export const LANDMARKS = {
+  statue: [6.5, 130] as [number, number], // estátua do primeiro rei, na saída da feira
+  oak: [-31, 92] as [number, number], // Carvalho Ancião
+  hut: [91, 50] as [number, number], // cabana do pescador
+  fall: [-149, riverZ(-149)] as [number, number], // cachoeira na nascente do Rio Manso
+  tower: [78, -38] as [number, number], // torre de vigia em ruínas
+  bearCave: [30, -146] as [number, number],
+  wolfDen: [101, -127] as [number, number],
+  pen: [70, 63, 9, 6] as [number, number, number, number], // pasto das ovelhas (x, z, meia-largura, meia-profundidade)
+};
+
+export const plaza = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x * 0.8, (z - WALL_Z) * 1.1) / 9);
+
+// densidade de floresta 0..1 (onde as árvores nascem e o chão escurece)
+function hashNoise(x: number, z: number) {
+  const s = Math.sin(x * 0.113 + z * 0.071) * Math.cos(x * 0.051 - z * 0.093) + Math.sin(x * 0.031 + z * 0.047) * 0.6;
+  return s * 0.5 + 0.5;
+}
+export function forest(x: number, z: number): number {
+  let f = 0;
+  // mata fechada a oeste e ao norte, e o Bosque dos Ursos
+  f = Math.max(f, smooth((-88 - x) / 16));
+  f = Math.max(f, smooth((-118 - z) / 18));
+  f = Math.max(f, smooth(1 - Math.hypot((x + 45) / 48, (z + 82) / 34)));
+  f = Math.max(f, smooth(1 - Math.hypot((x - 82) / 34, (z + 112) / 26)) * 0.85);
+  // poucos bosquetes espalhados pelos campos (campo aberto é campo aberto, como nos MMOs antigos)
+  f = Math.max(f, smooth((hashNoise(x, z) - 0.8) * 5) * 0.75);
+  // borda do mapa sempre fechada (menos a muralha ao sul)
+  if (z < WALL_Z - 10) f = Math.max(f, smooth((Math.max(Math.abs(x), -z) - (MAP_HALF - 10)) / 6));
+  return f;
+}
+
+// ------------------------------------------------------------------ biomas (só aparência)
+// Cada área tem a sua cara: outono na orla oeste, mata escura nos ursos, colinas douradas com
+// papoulas, beira de lago viçosa, terra seca na toca dos lobos. Pesos 0..1.
+export interface Biome {
+  autumn: number;
+  dark: number;
+  dry: number;
+  lush: number;
+  waste: number;
+}
+export function biome(x: number, z: number): Biome {
+  const wob = (hashNoise(x * 2.3 + 40, z * 2.3 - 20) - 0.5) * 0.35;
+  const blob = (cx: number, cz: number, rx: number, rz: number) => smooth((1.25 + wob - Math.hypot((x - cx) / rx, (z - cz) / rz)) / 0.5);
+  return {
+    autumn: Math.max(blob(-108, 108, 40, 46), blob(12, -130, 34, 26) * 0.9),
+    dark: blob(-48, -84, 52, 40),
+    dry: Math.max(blob(62, -16, 40, 30), blob(38, 128, 14, 12) * 0.4),
+    lush: Math.max(blob(LAKE.x, LAKE.z, 38, 34), blob(-60, 20, 30, 16) * 0.6),
+    waste: blob(90, -114, 28, 24),
+  };
+}
+// canteiros naturais de flores: densidade e espécie (0 margarida, 1 papoula, 2 lavanda, 3 mista)
+export function flowersAt(x: number, z: number): { d: number; kind: number } {
+  const n = hashNoise(x * 3.1 + 11, z * 3.1 - 47) * 0.6 + hashNoise(x * 7.7 - 5, z * 7.7 + 31) * 0.4;
+  const near = (cx: number, cz: number, r: number) => smooth((r - Math.hypot(x - cx, z - cz)) / (r * 0.5));
+  const lav = Math.max(near(-52, 122, 32), near(-8, -58, 20)), pop = Math.max(near(58, -18, 36), near(22, 100, 20)), mix = near(LAKE.x - 12, LAKE.z + 10, 42);
+  const kind = lav > 0.15 && lav >= pop && lav >= mix ? 2 : pop > 0.15 && pop >= mix ? 1 : mix > 0.1 ? 3 : hashNoise(x * 0.9, z * 0.9) > 0.5 ? 0 : 3;
+  const boost = Math.max(lav, pop, mix * 0.6);
+  return { d: smooth((n - 0.62 + boost * 0.2) * 4) * (0.35 + boost * 0.55), kind };
+}
+
+const smooth = (t: number) => {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+};
+
+// ------------------------------------------------------------------ áreas com nome (HUD e minimapa)
+export interface Area {
+  name: string;
+  x: number;
+  z: number;
+  r: number;
+}
+export const AREAS: Area[] = [
+  { name: "Portão de Tresvias", x: 0, z: 150, r: 20 },
+  { name: "Campina dos Lobos", x: -45, z: 118, r: 28 },
+  { name: "Sítio do Moleiro", x: 88, z: 98, r: 40 },
+  { name: "Orla da Mata", x: -100, z: 102, r: 30 },
+  { name: "Acampamento do Caçador", x: CAMP.x, z: CAMP.z, r: 16 },
+  { name: "Ponte do Rio Manso", x: BRIDGE.x, z: BRIDGE.z, r: 14 },
+  { name: "Lago Espelho", x: LAKE.x, z: LAKE.z, r: 32 },
+  { name: "Colinas do Leste", x: 60, z: -14, r: 34 },
+  { name: "Pedras Antigas", x: STONES.x, z: STONES.z, r: 16 },
+  { name: "Bosque dos Ursos", x: -45, z: -82, r: 36 },
+  { name: "Clareira do Urso-Rei", x: 12, z: -128, r: 26 },
+  { name: "Carvalho Ancião", x: LANDMARKS.oak[0], z: LANDMARKS.oak[1], r: 13 },
+  { name: "Queda do Rio Manso", x: LANDMARKS.fall[0] + 6, z: LANDMARKS.fall[1], r: 18 },
+  { name: "Torre de Vigia", x: LANDMARKS.tower[0], z: LANDMARKS.tower[1], r: 14 },
+  { name: "Toca da Alcateia", x: 88, z: -112, r: 28 },
+  { name: "Saída para a Estrada Velha", x: NORTH_EXIT.x, z: NORTH_EXIT.z, r: 16 },
+];
+export function areaAt(x: number, z: number): string {
+  let best: Area | null = null, bd = 1e9;
+  for (const a of AREAS) {
+    const d = Math.hypot(x - a.x, z - a.z) / a.r;
+    if (d < 1 && d < bd) {
+      bd = d;
+      best = a;
+    }
+  }
+  return best ? best.name : "Vale do Trigal";
+}
+
+// ------------------------------------------------------------------ zonas de monstros
+export interface SpawnZone {
+  monster: string;
+  x: number;
+  z: number;
+  radius: number;
+  groups: number;
+  groupSize: [number, number];
+  respawn: number; // segundos
+  levels: [number, number];
+}
+export const SPAWN_ZONES: SpawnZone[] = [
+  // perto da cidade (sul do rio)
+  { monster: "lobo", x: -45, z: 118, radius: 15, groups: 6, groupSize: [1, 2], respawn: 24, levels: [2, 4] },
+  { monster: "lobo", x: 38, z: 130, radius: 11, groups: 4, groupSize: [1, 2], respawn: 24, levels: [2, 4] },
+  { monster: "javali", x: 78, z: 112, radius: 18, groups: 8, groupSize: [1, 1], respawn: 28, levels: [5, 7] },
+  { monster: "lobo", x: -96, z: 96, radius: 15, groups: 5, groupSize: [2, 3], respawn: 26, levels: [4, 6] },
+  { monster: "javali", x: -22, z: 62, radius: 13, groups: 5, groupSize: [1, 1], respawn: 28, levels: [6, 8] },
+  { monster: "javali", x: 106, z: 74, radius: 14, groups: 5, groupSize: [1, 1], respawn: 28, levels: [6, 8] },
+  // norte do rio
+  { monster: "lobo", x: -72, z: -18, radius: 15, groups: 5, groupSize: [2, 3], respawn: 26, levels: [7, 9] },
+  { monster: "javali", x: 60, z: -14, radius: 16, groups: 7, groupSize: [1, 1], respawn: 30, levels: [8, 10] },
+  { monster: "urso", x: -45, z: -82, radius: 16, groups: 6, groupSize: [1, 1], respawn: 40, levels: [10, 12] },
+  { monster: "lobo", x: 88, z: -112, radius: 13, groups: 4, groupSize: [3, 3], respawn: 30, levels: [9, 11] },
+  { monster: "urso", x: 12, z: -128, radius: 17, groups: 7, groupSize: [1, 1], respawn: 42, levels: [12, 15] },
+];

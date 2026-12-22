@@ -1,0 +1,114 @@
+import { CLASSES } from "./data/classes";
+import { tpl } from "./data/items";
+import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey, Stats } from "./types";
+
+// ------------------------------------------------------------------ nomes e formatação
+export const STAT_NAMES: Record<StatKey, string> = {
+  hpMax: "HP máx.",
+  mpMax: "MP máx.",
+  atk: "Ataque",
+  atkPct: "Ataque",
+  matk: "Ataque mágico",
+  def: "Defesa",
+  mres: "Resistência mágica",
+  acc: "Precisão",
+  eva: "Esquiva",
+  critRate: "Taxa crítica",
+  critDmg: "Dano crítico",
+  atkSpd: "Velocidade de ataque",
+  moveSpd: "Velocidade de movimento",
+  pen: "Penetração",
+  hpRegen: "Regeneração de HP",
+  mpRegen: "Regeneração de MP",
+  block: "Bloqueio",
+};
+export const PCT_STATS = new Set<StatKey>(["atkPct", "mres", "critRate", "critDmg", "atkSpd", "moveSpd", "pen", "block"]);
+export const fmtStat = (k: StatKey, v: number) => `+${PCT_STATS.has(k) ? (Math.round(v * 10) / 10).toString() + "%" : Math.round(v)} ${STAT_NAMES[k]}`;
+
+// limites dos secundários (seção 7 do documento de design)
+export const CAPS: Partial<Record<StatKey, number>> = {
+  critRate: 55,
+  critDmg: 150,
+  atkSpd: 100,
+  moveSpd: 60,
+  pen: 40,
+  mres: 60,
+  block: 40,
+};
+
+// ------------------------------------------------------------------ grau
+export const GRADES: Grade[] = ["comum", "encantado", "raro", "heroico", "lendario"];
+export const GRADE_NAME: Record<Grade, string> = { comum: "Comum", encantado: "Encantado", raro: "Raro", heroico: "Heroico", lendario: "Lendário" };
+export const GRADE_COLOR: Record<Grade, string> = { comum: "#e8e8e8", encantado: "#6ee07a", raro: "#4aa8ff", heroico: "#c070ff", lendario: "#ffa53a" };
+export const GRADE_MULT: Record<Grade, number> = { comum: 1, encantado: 2.5, raro: 4.5, heroico: 6.5, lendario: 9 };
+// o grau também melhora um pouco a base, pra um Lendário "sem sorte" ainda valer algo
+export const GRADE_BASE_BONUS: Record<Grade, number> = { comum: 0, encantado: 0.025, raro: 0.05, heroico: 0.075, lendario: 0.1 };
+
+// refino: multiplicador da base
+export const refineMult = (r = 0) => 1 + r * 0.08 + (r >= 7 ? (r - 6) * 0.05 : 0);
+
+export function emptyStats(): Stats {
+  return { hpMax: 0, mpMax: 0, atk: 0, atkPct: 0, matk: 0, def: 0, mres: 0, acc: 0, eva: 0, critRate: 0, critDmg: 0, atkSpd: 0, moveSpd: 0, pen: 0, hpRegen: 0, mpRegen: 0, block: 0 };
+}
+
+// requisitos: item sem requisito cumprido não conta (fica "inativo")
+export function meetsReq(item: ItemInstance, prim: Record<Primary, number>, level: number, cls: ClassId) {
+  const t = tpl(item.tpl);
+  if (t.level > level) return false;
+  if (t.classes && !t.classes.includes(cls)) return false;
+  for (const [k, v] of Object.entries(t.req ?? {}) as [Primary, number][]) if (prim[k] < v) return false;
+  return true;
+}
+
+// atributos que o item adiciona (base × refino × bônus do grau + modificadores)
+export function itemStats(item: ItemInstance): Partial<Stats> {
+  const t = tpl(item.tpl);
+  const out: Partial<Stats> = {};
+  const mult = refineMult(item.refine) * (1 + (item.grade ? GRADE_BASE_BONUS[item.grade] : 0));
+  for (const [k, v] of Object.entries(t.base ?? {}) as [StatKey, number][]) out[k] = (out[k] ?? 0) + (k === "block" ? v : v * mult);
+  for (const m of item.mods ?? []) out[m.stat] = (out[m.stat] ?? 0) + m.value;
+  return out;
+}
+
+// ------------------------------------------------------------------ cálculo completo
+// Ordem fixa: base da classe + primários → secundários base → equipamento → modificadores →
+// buffs → limites. Os primários nunca entram direto no dano.
+export function computeStats(
+  cls: ClassId,
+  level: number,
+  prim: Record<Primary, number>,
+  equip: Partial<Record<EquipSlot, ItemInstance>>,
+): { stats: Stats; inactive: EquipSlot[] } {
+  const c = CLASSES[cls];
+  const s = emptyStats();
+  const { vit, int, des } = prim;
+  const fr = prim.for;
+  s.hpMax = c.hpBase + level * c.hpPerLevel + vit * c.hpPerVit;
+  s.mpMax = c.mpBase + level * c.mpPerLevel + int * c.mpPerInt;
+  s.atk = fr * 2 + des * 0.5 + level * 1.5;
+  s.matk = int * 2.4 + level;
+  s.def = vit * 0.5 + level * 0.8;
+  s.mres = int * 0.2;
+  s.acc = 50 + des * 2 + level * 2;
+  s.eva = 10 + des * 1.3 + level;
+  s.critRate = 5 + des * 0.15;
+  s.critDmg = 50;
+  s.atkSpd = des * 0.2;
+  s.hpRegen = 1 + vit * 0.12 + level * 0.3;
+  s.mpRegen = 1 + int * 0.15 + level * 0.2;
+
+  const inactive: EquipSlot[] = [];
+  for (const [slot, it] of Object.entries(equip) as [EquipSlot, ItemInstance][]) {
+    if (!it) continue;
+    if (!meetsReq(it, prim, level, cls)) {
+      inactive.push(slot);
+      continue;
+    }
+    for (const [k, v] of Object.entries(itemStats(it)) as [StatKey, number][]) s[k] += v;
+  }
+  s.atk *= 1 + s.atkPct / 100;
+  for (const [k, cap] of Object.entries(CAPS) as [StatKey, number][]) s[k] = Math.min(s[k], cap);
+  s.hpMax = Math.round(s.hpMax);
+  s.mpMax = Math.round(s.mpMax);
+  return { stats: s, inactive };
+}

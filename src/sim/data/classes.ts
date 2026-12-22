@@ -1,0 +1,52 @@
+import type { ClassId, Primary } from "../types";
+
+export interface ClassDef {
+  id: ClassId;
+  name: string;
+  weapon: "greatsword" | "sword";
+  desc: string;
+  base: Record<Primary, number>; // primários iniciais
+  hpBase: number;
+  hpPerLevel: number;
+  hpPerVit: number;
+  mpBase: number;
+  mpPerLevel: number;
+  mpPerInt: number;
+  start: { equip: string[]; inv: [string, number][] };
+}
+
+export const CLASSES: Record<ClassId, ClassDef> = {
+  guerreiro: {
+    id: "guerreiro",
+    name: "Guerreiro",
+    weapon: "greatsword",
+    desc: "Montante de duas mãos. Golpes largos e pesados, muito dano em área.",
+    base: { vit: 10, int: 3, for: 12, des: 6 },
+    hpBase: 140,
+    hpPerLevel: 20,
+    hpPerVit: 14,
+    mpBase: 40,
+    mpPerLevel: 4,
+    mpPerInt: 8,
+    start: { equip: ["montante-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
+  },
+  paladino: {
+    id: "paladino",
+    name: "Paladino",
+    weapon: "sword",
+    desc: "Espada e escudo. Mais resistente, bloqueia golpes e se mantém de pé.",
+    base: { vit: 11, int: 6, for: 10, des: 5 },
+    hpBase: 150,
+    hpPerLevel: 21,
+    hpPerVit: 15,
+    mpBase: 55,
+    mpPerLevel: 5,
+    mpPerInt: 9,
+    start: { equip: ["espada-enferrujado", "escudo-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
+  },
+};
+
+export const PRIMARY_NAMES: Record<Primary, string> = { vit: "Vitalidade", int: "Inteligência", for: "Força", des: "Destreza" };
+export const POINTS_PER_LEVEL = 3;
+export const PRIMARY_CAP = 90; // limite de pontos distribuídos em cada primário
+export const SKILL_MP = [14, 18, 22, 28]; // custo de mana das 4 skills básicas (U I O P)

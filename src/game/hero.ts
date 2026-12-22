@@ -1,0 +1,219 @@
+import * as THREE from "three";
+import { Animator, BONE_IDX } from "./anim";
+import { Articulation, HERO_SPRINGS } from "./articulation";
+import { CLIPS } from "./clips";
+import { GAIT } from "./gait";
+import { characterGeometry, faceLook, type Appearance, type Equipment } from "./gear";
+import { CapeWind } from "./jiggle";
+import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
+
+// Personagem no mundo de quadrados: só a aparência. A regra diz onde ele está, pra onde olha e
+// quando bate; aqui a passada, os golpes, a arma guardada fora de combate e a capa.
+
+export const HERO_SCALE = 1.22; // um pouco maior que o real: de cima, lê melhor
+const SWINGS: Record<"greatsword" | "sword", string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"] };
+
+export class Hero {
+  rig = new Rig({ parts: EMPTY_PARTS, weapon: "greatsword", face: true });
+  private anim = new Animator(this.rig.bones);
+  private art = new Articulation(this.rig.bones, { springs: HERO_SPRINGS, fingers: true, pads: true });
+  private cape = new CapeWind([
+    ["cape1", "cape2", "cape3", "cape4", "cape5"].map((b) => this.rig.bones[b]),
+    ["scarf1", "scarf2", "scarf3", "scarf4", "scarf5"].map((b) => this.rig.bones[b]),
+  ]);
+  weapon: WeaponId = "greatsword";
+  facing = Math.PI;
+  private action: { t: number; dur: number; spin: number } | null = null;
+  private swingN = 0;
+  private armed = false;
+  private stowT = -1;
+  private over = new Animator(this.rig.bones, true);
+  private ikW = 0;
+  private aimW = 0;
+  private idleT = 0;
+  private flashT = 0;
+  private flashC = new THREE.Color();
+  private last = new THREE.Vector3();
+  private dead = false;
+
+  constructor(scene: THREE.Scene) {
+    this.rig.group.scale.setScalar(HERO_SCALE);
+    this.rig.stow(true);
+    scene.add(this.rig.group);
+    this.anim.play(GAIT.rest, 0);
+  }
+
+  setOutfit(id: WeaponId, app: Appearance, eq: Equipment, variant: number, shield: number | null) {
+    this.weapon = id;
+    this.rig.setGeometry(characterGeometry(app, eq));
+    this.rig.setWeapon(id, variant);
+    this.rig.setShield(id === "sword" ? shield : null);
+    this.rig.stow(!this.armed && canStow(id), eq.back ? 0.075 : 0);
+    this.rig.face?.setLook(faceLook(app, eq));
+  }
+
+  private draw() {
+    this.armed = true;
+    this.stowT = -1;
+    this.rig.stow(false);
+  }
+  private act(clip: string, dur: number, speed = 1, spin = 0) {
+    this.draw();
+    this.anim.play(CLIPS[clip], 0.06, speed);
+    this.action = { t: 0, dur, spin };
+  }
+  swing(spell?: string) {
+    const two = this.weapon === "greatsword";
+    if (spell === "giro") this.act("whirl", 0.55, 1, Math.PI * 4);
+    else if (spell === "investida") this.act("dashSlash", 0.5);
+    else if (spell === "grito") this.act("warcry", 0.95);
+    else if (spell === "cura" || spell === "escudo") this.act("divine", 0.95);
+    else if (spell === "consagrar") this.act("consecrate", 0.85);
+    else if (spell === "brutal" || spell === "sagrado") this.act(two ? "gs3" : "a4", 0.8);
+    else {
+      const l = SWINGS[two ? "greatsword" : "sword"];
+      const c = l[this.swingN++ % 2];
+      this.act(c, Math.min(0.62, CLIPS[c].dur));
+    }
+    this.rig.face?.flash("angry", 0.7);
+  }
+  hurt() {
+    this.flashT = 0.12;
+    this.flashC.set("#ff2a1a");
+    this.rig.face?.flash("hurt", 0.4);
+  }
+  glow(color: string) {
+    this.flashT = 0.3;
+    this.flashC.set(color);
+  }
+  gesture(clip: string) {
+    if (this.dead || this.action) return;
+    this.anim.play(CLIPS[clip], 0.15);
+    this.action = { t: 0, dur: CLIPS[clip].dur, spin: 0 };
+  }
+  die() {
+    this.dead = true;
+    this.action = null;
+    this.anim.play(CLIPS.die, 0.06);
+    this.rig.face?.flash("hurt", 99);
+  }
+  revive() {
+    this.dead = false;
+    this.anim.play(CLIPS.respawn, 0);
+    this.action = { t: 0, dur: CLIPS.respawn.dur, spin: 0 };
+    this.rig.face?.flash("neutral", 0.1);
+  }
+
+  update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean) {
+    const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
+    this.last.copy(pos);
+    const d = Math.atan2(Math.sin(facing - this.facing), Math.cos(facing - this.facing));
+    const turn = d * Math.min(1, dt * 16);
+    this.facing += turn;
+    let spin = 0;
+    if (!this.dead) {
+      if (combat && !this.armed) this.draw();
+      if (!combat && this.armed && this.stowT < 0 && !this.action) {
+        this.stowT = 0;
+        this.over.play(this.weapon === "sword" ? GAIT.stowHip : GAIT.stowBack, 0);
+      }
+      if (this.action) {
+        const a = this.action;
+        a.t += dt;
+        if (a.spin) spin = a.spin * THREE.MathUtils.smoothstep(a.t / a.dur, 0, 1);
+        if (a.t >= a.dur || (moving && a.t > 0.3 && !a.spin)) this.action = null;
+      }
+      if (!this.action) {
+        const stowed = !this.armed && canStow(this.weapon);
+        if (moving) {
+          this.anim.play(stowed ? GAIT.jog : this.weapon === "sword" ? GAIT.jogSh : GAIT.jogGs, 0.12, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
+          this.idleT = 0;
+        } else {
+          this.idleT += dt;
+          const rest = stowed ? GAIT.rest : this.weapon === "sword" ? CLIPS.idle : CLIPS.gsIdle;
+          if (this.idleT > 9 && stowed) {
+            this.idleT = 0;
+            const c = Math.random() < 0.5 ? GAIT.restHips : GAIT.restRoll;
+            this.anim.play(c, 0.2);
+            this.action = { t: 0, dur: c.dur, spin: 0 };
+          } else this.anim.play(rest, 0.22, 1, false);
+        }
+      }
+    }
+    this.anim.update(dt);
+    this.stow(dt);
+    const twoHand = !!WEAPON_INFO[this.weapon].grip && this.armed && this.stowT < 0 && !this.dead;
+    this.art.handR = this.armed ? "grip" : "relax";
+    this.art.handL = twoHand ? "grip" : this.armed ? "fist" : "relax";
+    this.art.preUpdate(dt);
+    const g = this.rig.group;
+    g.position.copy(pos);
+    g.rotation.y = this.facing + spin;
+    g.updateMatrixWorld(true);
+    this.art.postUpdate(dt);
+    this.aim(dt);
+    this.grip(dt, twoHand);
+    this.cape.update(dt, this.facing + spin, moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
+    this.rig.face?.update(dt, combat ? "angry" : "neutral");
+    this.flashT = Math.max(0, this.flashT - dt);
+    const m = this.rig.material as THREE.MeshToonMaterial;
+    m.emissive.copy(this.flashC).multiplyScalar(this.flashT > 0 ? Math.min(0.6, this.flashT * 5) : 0);
+  }
+
+  private stow(dt: number) {
+    if (this.stowT < 0) return;
+    const was = this.stowT;
+    this.stowT += dt;
+    if (was < 0.33 && this.stowT >= 0.33) {
+      this.armed = false;
+      this.rig.stow(true);
+    }
+    this.over.update(dt);
+    const w = THREE.MathUtils.smoothstep(this.stowT, 0, 0.14) * (1 - THREE.MathUtils.smoothstep(this.stowT, 0.42, 0.62));
+    for (const b of ["chest", "head", "clavicleR", "upperArmR", "foreArmR", "handR", "clavicleL", "upperArmL", "foreArmL"] as const) this.rig.bones[b].quaternion.slerp(this.over.out[BONE_IDX[b]], w);
+    if (this.stowT > 0.62) this.stowT = -1;
+  }
+
+  // correndo com o montante sacado: a lâmina descansa no ombro
+  private aim(dt: number) {
+    const on = this.armed && this.anim.clip === GAIT.jogGs;
+    this.aimW += ((on ? 1 : 0) - this.aimW) * (1 - Math.exp(-13 * dt));
+    if (this.aimW < 0.02) return;
+    const B = this.rig.bones;
+    B.foreArmR2.updateWorldMatrix(true, false);
+    const cq = this.rig.group.getWorldQuaternion(new THREE.Quaternion());
+    const z = new THREE.Vector3(-0.1, 0.46, -0.88).normalize().applyQuaternion(cq);
+    const x = new THREE.Vector3(1, 0, 0.1).applyQuaternion(cq);
+    x.addScaledVector(z, -x.dot(z)).normalize();
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, new THREE.Vector3().crossVectors(z, x), z));
+    q.premultiply(B.foreArmR2.getWorldQuaternion(new THREE.Quaternion()).invert());
+    B.handR.quaternion.slerp(q, this.aimW);
+    B.handR.updateMatrixWorld(true);
+  }
+
+  // mão esquerda no cabo (IK de 2 ossos)
+  private grip(dt: number, on: boolean) {
+    this.ikW += ((on ? 1 : 0) - this.ikW) * (1 - Math.exp(-16 * dt));
+    const info = WEAPON_INFO[this.weapon];
+    if (!info.grip || this.ikW < 0.02 || !this.rig.weapon) return;
+    const B = this.rig.bones, up = B.upperArmL, fore = B.foreArmL;
+    const target = this.rig.weapon.localToWorld(new THREE.Vector3(...info.grip));
+    const S = up.getWorldPosition(new THREE.Vector3());
+    const a = ARM_UPPER * HERO_SCALE, b = ARM_LOWER * HERO_SCALE;
+    const n = target.clone().sub(S);
+    const d = THREE.MathUtils.clamp(n.length(), 0.08, a + b - 0.005);
+    n.normalize();
+    const cosA = THREE.MathUtils.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+    const pole = new THREE.Vector3(0.7, -1, -0.3).applyQuaternion(this.rig.group.quaternion).normalize();
+    const perp = pole.sub(n.clone().multiplyScalar(pole.dot(n))).normalize();
+    const elbow = S.clone().addScaledVector(n, a * cosA).addScaledVector(perp, a * sinA);
+    const down = new THREE.Vector3(0, -1, 0);
+    const pq = up.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
+    up.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(down, elbow.sub(S).normalize().applyQuaternion(pq)), this.ikW);
+    up.updateMatrixWorld(true);
+    const E = fore.getWorldPosition(new THREE.Vector3());
+    const pq2 = fore.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
+    fore.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(down, target.sub(E).normalize().applyQuaternion(pq2)), this.ikW);
+    fore.updateMatrixWorld(true);
+  }
+}
