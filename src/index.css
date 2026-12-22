@@ -58,13 +58,13 @@ h4 { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--gold); backgroun
 .heroes .solo { right: 8%; height: 94%; }
 .heroes .swap { animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.3, 1); }
 @keyframes rise { from { opacity: 0; transform: translateX(34px); } }
-.sheet { position: absolute; left: clamp(20px, 6vw, 96px); top: calc(clamp(18px, 7vh, 72px) + min(540px, 84vw) * 0.253 + 24px); width: min(460px, calc(100vw - 40px)); padding: 18px 20px; display: grid; gap: 12px; }
-.sheet h2 { margin: 0; font: 700 25px/1.1 var(--serif); color: var(--gold); }
-.sheet p { margin: 0; }
-.sheet .plate { padding: 11px 18px; font-size: 17px; }
-.sheet .plate:hover:not(:disabled), .sheet .plate:focus-visible { transform: none; }
+.mpanel { position: absolute; left: clamp(20px, 6vw, 96px); top: calc(clamp(18px, 7vh, 72px) + min(540px, 84vw) * 0.253 + 24px); width: min(460px, calc(100vw - 40px)); padding: 18px 20px; display: grid; gap: 12px; }
+.mpanel h2 { margin: 0; font: 700 25px/1.1 var(--serif); color: var(--gold); }
+.mpanel p { margin: 0; }
+.mpanel .plate { padding: 11px 18px; font-size: 17px; }
+.mpanel .plate:hover:not(:disabled), .mpanel .plate:focus-visible { transform: none; }
 .p-create .logo { width: min(300px, 60vw); top: clamp(12px, 3vh, 30px); }
-.sheet.create { top: calc(clamp(12px, 3vh, 30px) + min(300px, 60vw) * 0.253 + 14px); bottom: clamp(10px, 3vh, 30px); grid-template-rows: minmax(0, 1fr); align-content: end; max-height: 660px; }
+.mpanel.create { top: calc(clamp(12px, 3vh, 30px) + min(300px, 60vw) * 0.253 + 14px); bottom: clamp(10px, 3vh, 30px); grid-template-rows: minmax(0, 1fr); align-content: end; max-height: 660px; }
 .create .scroll { overflow-y: auto; display: grid; gap: 11px; align-content: start; min-height: 0; padding-right: 4px; }
 .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 7px; font: 700 17px/1 var(--serif); color: var(--dim); background: var(--well); border: 1px solid #0b0a08; box-shadow: inset -1px -1px var(--hi), inset 1px 1px #000; }
@@ -85,11 +85,11 @@ h4 { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--gold); backgroun
 .moves li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; color: #c8bca2; }
 .moves svg { width: 34px; height: 34px; background: var(--well); border: 1px solid #000; }
 .moves b { display: block; color: var(--text); }
-.sheet label { display: grid; gap: 6px; }
+.mpanel label { display: grid; gap: 6px; }
 .start input, .chat input { background: var(--well); border: 1px solid #000; box-shadow: 1px 1px var(--hi); padding: 10px; font-size: 16px; user-select: text; -webkit-user-select: text; min-width: 0; }
 .chat input { font-size: 14px; }
-.sheet .row { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
-.sheet .row .main { text-align: center; }
+.mpanel .row { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+.mpanel .row .main { text-align: center; }
 .alert { padding: 8px 10px; background: #4a1c14; border: 1px solid #0b0a08; color: #ffd8c8; }
 .controls { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; }
 .controls dt { color: var(--gold); font-weight: bold; }
@@ -117,8 +117,8 @@ h4 { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--gold); backgroun
   .heroes .h-gue { right: 40%; height: 70%; }
   .heroes .h-pal { right: -1%; height: 64%; }
   .heroes .solo { right: 50%; translate: 50% 0; }
-  .sheet, .sheet.create { left: 12px; width: calc(100vw - 24px); bottom: max(12px, env(safe-area-inset-bottom)); top: auto; }
-  .sheet.create { top: calc(28px + 52vw * 0.253); max-height: none; }
+  .mpanel, .mpanel.create { left: 12px; width: calc(100vw - 24px); bottom: max(12px, env(safe-area-inset-bottom)); top: auto; }
+  .mpanel.create { top: calc(28px + 52vw * 0.253); max-height: none; }
   .p-create .heroes { opacity: 0; }
 }
 /* celular deitado */
@@ -126,8 +126,8 @@ h4 { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--gold); backgroun
   .logo, .p-create .logo { top: 12px; width: 220px; }
   .menu { top: 78px; gap: 7px; width: 270px; }
   .menu .plate { padding: 8px 16px; font-size: 16px; }
-  .sheet { top: 74px; bottom: 10px; overflow-y: auto; }
-  .sheet.create { top: 10px; left: auto; right: 10px; width: min(430px, 58vw); }
+  .mpanel { top: 74px; bottom: 10px; overflow-y: auto; }
+  .mpanel.create { top: 10px; left: auto; right: 10px; width: min(430px, 58vw); }
   .p-create .heroes { right: auto; left: 0; width: 40vw; height: 78vh; }
 }
 @media (prefers-reduced-motion: reduce) { .backdrop img, .heroes .swap { animation: none; } }

@@ -153,7 +153,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
       )}
 
       {page === "how" && (
-        <section className="box sheet">
+        <section className="box mpanel">
           <h2>Como jogar</h2>
           <Controls touch={matchMedia("(pointer: coarse)").matches} />
           <button className="plate" onClick={back}>
@@ -163,7 +163,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
       )}
 
       {page === "create" && (
-        <section className="box sheet create">
+        <section className="box mpanel create">
           <div className="scroll">
             <h2>Novo personagem</h2>
             <div className="picks" role="radiogroup" aria-label="Classe">
