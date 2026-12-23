@@ -6,6 +6,7 @@ import { Hero } from "../src/game/hero";
 import { LOOK, setSmoothLook } from "../src/game/materials";
 import { MonsterView } from "../src/game/monster";
 import { CreatureView, isCreature } from "../src/game/creature";
+import { PersonView, isPessoa } from "../src/game/pessoas";
 import { PixelRenderer } from "../src/game/render";
 import { loadSurfaces } from "../src/game/surface";
 import { MAIN_OF, type WeaponId } from "../src/game/rig";
@@ -54,6 +55,21 @@ export const estudio = {
     const v = isCreature(id) ? new CreatureView(m, scene) : new MonsterView(m, scene);
     things.push({ update(dt) { m.t += dt; v.update(dt); } });
     return m;
+  },
+  // bicho da oficina, mesmo que ainda não esteja nas regras
+  bicho(id: string, x: number, z: number, facing: number, state = "idle", kk = 0.7) {
+    const m = spawnMonster("lobo", 2, x, 150 + z, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));
+    m.tpl = { ...m.tpl, id, levels: [2, 2] };
+    m.facing = facing;
+    m.state = state as typeof m.state;
+    const v = isPessoa(id) ? new PersonView(m, scene) : new CreatureView(m, scene);
+    things.push({ update(dt) {
+      if (state === "chase") v["last"].set(m.pos.x - 3 * dt, 0, m.pos.z);
+      m.t = state === "windup" ? m.tpl.windup * kk : state === "strike" ? 0.22 * kk : 0.1;
+      m.deadT = 0.6;
+      v.update(dt);
+    } });
+    return v;
   },
   step(n = 10, dt = 0.04) {
     for (let i = 0; i < n; i++) (t += dt), things.forEach((q) => q.update(dt));

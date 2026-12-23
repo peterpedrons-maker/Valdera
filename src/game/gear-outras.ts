@@ -11,7 +11,7 @@ markShiny(0.8, "#d8a84a", "#cdd6e0", "#d09a4a", "#b8c2ce", "#f0bd4a");
 const shin = (c: Ctx) => (c.fem ? 0.92 : 1);
 
 // colete que veste o tronco todo
-function vest(c: Ctx, m: string, k = 1) {
+export function vest(c: Ctx, m: string, k = 1) {
   const f = (c.fem ? 0.84 : 1) * k;
   c.torso.push(
     ell(P("hips", 0, 0.055), [0.142 * f, 0.05, 0.115], m, 0.03),
@@ -25,13 +25,14 @@ function vest(c: Ctx, m: string, k = 1) {
   );
   if (c.fem) for (const q of [1, -1]) c.torso.push(ell(P("chest2", q * 0.056, -0.045, 0.08), [0.068, 0.064, 0.062], m, 0.045));
 }
-const skirtOn = (c: Ctx, col: string, edge: string, len: number, r: number, n: number, flare: number, arc?: [number, number][]) => {
+export const skirtOn = (c: Ctx, col: string, edge: string, len: number, r: number, n: number, flare: number, arc?: [number, number][]) => {
+  col = c.a.dye?.[col] ?? col, edge = c.a.dye?.[edge] ?? edge;
   const st = (Math.PI * 2) / n, G = n > 8 ? 0.012 : 0.03, long = len > 0.4;
   const panels = arc ?? Array.from({ length: n }, (_, i): [number, number] => (n === 1 ? [0, Math.PI * 2] : [(i - 0.5) * st + G, (i + 0.5) * st - G]));
   c.cloth.push(skin(skirtCloth(restHead("hips").y + 0.05, len, r, flare, long ? 0.88 : 0.84, panels, col, edge, 5), long ? ["hips", "thighL", "thighR", "shinL", "shinR"] : ["hips", "thighL", "thighR"], null, long ? 2.4 : 3));
 };
 // tufos de pelo em volta de um osso, apontando pra fora e pra baixo
-function fur(out: Prim[], bone: string, at: [number, number, number], rx: number, rz: number, n: number, len: number, r: number, a: string, b: string, drop = 0.8, from = 0, to = Math.PI * 2) {
+export function fur(out: Prim[], bone: string, at: [number, number, number], rx: number, rz: number, n: number, len: number, r: number, a: string, b: string, drop = 0.8, from = 0, to = Math.PI * 2) {
   for (let i = 0; i < n; i++) {
     const t = from + ((to - from) * (i + 0.5)) / n, s = Math.sin(t), k = Math.cos(t), l = len * (i % 2 ? 0.8 : 1);
     out.push(cone(P(bone, at[0] + s * rx * 0.8, at[1], at[2] + k * rz * 0.8), P(bone, at[0] + s * (rx + l * 0.5), at[1] - l * drop, at[2] + k * (rz + l * 0.5)), r, r * 0.18, i % 2 ? a : b, 0.008));

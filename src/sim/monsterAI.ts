@@ -30,6 +30,8 @@ export interface MonsterSim {
   struck: boolean; // o golpe atual já acertou?
   lastHurt: number; // tempo desde o último dano recebido
   deadT: number;
+  cast?: number; // preparando um golpe especial: quantos segundos ele leva
+  castK?: string; // e qual é
 }
 
 export interface AttackEvent {

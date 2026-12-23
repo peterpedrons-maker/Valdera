@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { animeMaterial } from "./materials";
 import { Face } from "./face";
-import { buildCrossbow, buildKatana, buildMace, buildOrb, buildTwinAxe, buildWand } from "./armas";
+import { buildCrossbow, buildFoe, buildKatana, buildMace, buildOrb, buildTwinAxe, buildWand } from "./armas";
 import { box, charTex, cone, ell, markShiny, mirrorPrim, paint, ring, sculpt, shineOf, type Prim, type SculptOpts, type Spread } from "./sculpt";
 
 export type V3 = [number, number, number];
@@ -553,6 +553,7 @@ export const taperHalf = (w: number, taper: number, tip: number) => (t: number) 
 };
 
 function buildWeapon(id: WeaponId, v = 0): Geo {
+  if (v >= 10) return buildFoe(v);
   if (id === "greatsword") return buildGreatsword(v);
   if (id === "sword") return buildSword(v);
   if (id === "axe") return buildAxe(v);
@@ -1009,7 +1010,7 @@ function mirrored(g: Geo): Geo {
   return m;
 }
 export function offhandGeometry(id: WeaponId, variant = 0): Geo | null {
-  if (id !== "axes" && id !== "wand") return null;
+  if ((id !== "axes" && id !== "wand") || (id === "wand" && variant >= 10) || variant === 22) return null;
   const key = id + ":" + variant;
   let g = offCache.get(key);
   if (!g) offCache.set(key, (g = id === "wand" ? buildOrb(variant) : mirrored(weaponGeometry(id, variant))));

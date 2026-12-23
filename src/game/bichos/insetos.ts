@@ -1,0 +1,124 @@
+import { LEAN_BEAST } from "../stance";
+import { box, cone, ell, paint, type Prim } from "../sculpt";
+import { DK, E, IV, PI, both, chain, cos, max, sin, type Bone, type Def, type Pose, type V3 } from "./base";
+
+// ================================================================= insetos e parentes
+// oito ou seis pernas dobradas em volta do corpo (aranha, escorpião, caranguejo, besouro)
+function legs(bones: Bone[], n: number, o: { y: number; z: number; rx: number; rz: number; reach: number; knee: number; r: number; c: string; d: string; span?: number }) {
+  const N = n / 2, sp = o.span ?? 1.0;
+  for (const s of [1, -1]) for (let i = 0; i < N; i++) {
+    const a = N === 1 ? 0 : sp - (i / (N - 1)) * sp * 2, d: V3 = [cos(a) * s, 0, sin(a)];
+    const hip: V3 = [d[0] * o.rx, o.y, o.z + d[2] * o.rz], kn: V3 = [d[0] * (o.rx + o.reach * 0.45), o.knee, o.z + d[2] * (o.rz + o.reach * 0.48)], ft: V3 = [d[0] * (o.rx + o.reach), 0.02, o.z + d[2] * (o.rz + o.reach)], p = bones.length;
+    bones.push({ at: hip, parent: 0, prims: [cone(hip, kn, o.r, o.r * 0.72, o.c, 0.02)] }, { at: kn, parent: p, prims: [ell(kn, [o.r * 0.85, o.r * 0.85, o.r * 0.85], o.c, 0.02), cone(kn, ft, o.r * 0.74, o.r * 0.22, o.d, 0.02)] });
+  }
+}
+function legAnim({ t, phase, run, st, k, B }: Pose, first: number, n: number, rear = 0) {
+  const N = n / 2;
+  for (let i = 0; i < n; i++) {
+    const s = i < N ? 1 : -1, j = i % N, up = B[first + i * 2], lo = B[first + 1 + i * 2], ph = phase * 1.6 + ((j + (s > 0 ? 0 : 1)) % 2) * PI;
+    if (st === "dead") E(up, 0, 0, s * 0.75 * k), E(lo, 0, 0, -s * 1.5 * k);
+    else {
+      const f = j === 0 ? rear : 0;
+      E(up, 0, -s * sin(ph) * 0.34 * run - s * f * 0.3, s * (max(0, cos(ph)) * 0.4 * run + f * 0.95 + sin(t * 2 + i) * 0.02));
+      E(lo, 0, 0, s * f * 0.5);
+    }
+  }
+}
+const lunge = ({ t, st, k, root }: Pose, d = 0.4) => {
+  const dead = st === "dead";
+  root.position.set(0, dead ? -0.1 * k : sin(t * 2.4) * 0.012 - (st === "windup" ? 0.05 * k : 0), st === "strike" ? d * sin(k * PI) : st === "windup" ? -0.12 * k : 0);
+  root.rotation.set(st === "windup" ? -0.2 * k : st === "strike" ? 0.12 : st === "hit" ? -0.2 * (1 - k) : 0, 0, dead ? 0.35 * k : 0);
+};
+const base = (o: Partial<Def> & Pick<Def, "bones" | "anim">): Def => ({ voxel: 0.018, blend: 0.05, top: 0.95, scale: 1.1, lean: LEAN_BEAST, stride: 0.8, tex: () => 0, ...o });
+const orbs = (y: number, z: number, c: string, r = 0.055, x = 0.08): Prim[] => both((s) => [ell([x * s, y, z], [r, r * 1.1, r * 0.8], c, 0.004), ell([x * 0.92 * s, y + 0.005, z + r * 0.6], [r * 0.4, r * 0.6, r * 0.35], DK, 0.003)]);
+
+interface SpO { c: string; d: string; l: string; mark: string; eye?: string; ab?: V3; mk?: "ampulheta" | "faixa" | "olhos" | "penas" | "pelo"; hairy?: boolean; thin?: number; scale?: number }
+function spider(o: SpO): Def {
+  const ab = o.ab ?? [0.33, 0.3, 0.36], ay = 0.26 + ab[1], az = -0.06 - ab[2] * 0.9, bones: Bone[] = [
+    { at: [0, 0.4, 0.06], parent: -1, prims: [ell([0, 0.43, 0.11], [0.22, 0.165, 0.21], o.c, 0.05), paint(ell([0, 0.6, 0.1], [0.12, 0.06, 0.2], o.d)), ...orbs(0.545, 0.27, o.eye ?? "#ffe08a", 0.06),
+      ...both((s) => [ell([0.175 * s, 0.55, 0.2], [0.028, 0.028, 0.022], o.mark, 0.004), ell([0.045 * s, 0.63, 0.2], [0.022, 0.022, 0.02], o.mark, 0.004), cone([0.028 * s, 0.6, 0.3], [0.15 * s, 0.655, 0.22], 0.022, 0.016, o.d, 0.01), cone([0.07 * s, 0.38, 0.3], [0.075 * s, 0.28, 0.4], 0.055, 0.035, o.l, 0.02), cone([0.075 * s, 0.28, 0.4], [0.045 * s, 0.15, 0.4], 0.03, 0.004, IV, 0.006)])] },
+    { at: [0, 0.45, -0.1], parent: 0, prims: [ell([0, ay, az], ab, o.c, 0.07), cone([0, 0.44, -0.04], [0, 0.48, az + ab[2] * 0.7], 0.08, 0.1, o.d, 0.04)] },
+  ], A = bones[1].prims, top = ay + ab[1];
+  if (o.mk === "ampulheta") A.push(...[1, -1].map((s) => paint(cone([0, top, az], [0, top - 0.02, az + 0.17 * s], 0.012, 0.075, o.mark, 0))), ...both((s) => [paint(ell([ab[0] * 0.95 * s, ay, az], [0.05, 0.1, 0.12], o.d))]));
+  if (o.mk === "faixa") for (let i = 0; i < 3; i++) A.push(paint(ell([0, ay + 0.1, az + 0.18 - i * 0.18], [0.5, 0.4, 0.035], i % 2 ? o.d : o.mark)));
+  if (o.mk === "olhos") A.push(...both((s) => [paint(ell([0.13 * s, top - 0.05, az], [0.1, 0.09, 0.11], o.mark)), paint(ell([0.13 * s, top - 0.03, az + 0.01], [0.05, 0.08, 0.06], DK))]));
+  if (o.mk === "penas") for (let i = 0; i < 9; i++) { const a = ((i / 8) * 2 - 1) * 1.25; A.push(cone([sin(a) * 0.12, ay + 0.14, az - 0.18], [sin(a) * 0.5, ay + 0.22 + cos(a) * 0.36, az - 0.42], 0.075, 0.03, ["#3aa8e0", "#f0c83a", "#e0483a"][i % 3], 0.012)); }
+  if (o.hairy) for (let i = 0; i < 12; i++) { const a = i * 2.4; A.push(cone([sin(a) * ab[0] * 0.7, ay + 0.1, az + cos(a) * ab[2] * 0.7], [sin(a) * ab[0] * 1.2, ay + 0.24, az + cos(a) * ab[2] * 1.15 - 0.04], 0.05, 0.006, i % 2 ? o.d : o.c, 0.02)); }
+  legs(bones, 8, { y: 0.4, z: 0.1, rx: 0.15, rz: 0.14, reach: 0.72, knee: 0.76, r: 0.075 * (o.thin ?? 1), c: o.l, d: o.d, span: 0.95 });
+  return base({ bones, scale: o.scale ?? 1.15, tex: (h) => (o.hairy && h === o.d ? 12 : 0), anim: (p) => { legAnim(p, 2, 8, p.st === "windup" ? p.k : p.st === "strike" ? 1 - p.k : 0); E(p.B[1], sin(p.t * 2.4) * 0.05 + (p.st === "windup" ? 0.3 * p.k : 0)); lunge(p); } });
+}
+function crab(o: { c: string; d: string; l: string; eye: string; rock?: string; bone?: boolean; scale?: number }): Def {
+  const bones: Bone[] = [{ at: [0, 0.34, 0], parent: -1, prims: [ell([0, 0.36, 0], [0.4, 0.17, 0.29], o.c, 0.05), paint(ell([0, 0.2, 0], [0.4, 0.09, 0.3], o.l)), paint(ell([0, 0.53, -0.04], [0.26, 0.06, 0.18], o.d)),
+    ...both((s) => [cone([0.1 * s, 0.46, 0.22], [0.12 * s, 0.63, 0.27], 0.026, 0.022, o.c, 0.01), ell([0.12 * s, 0.67, 0.28], [0.062, 0.066, 0.058], o.eye, 0.004), ell([0.115 * s, 0.67, 0.325], [0.026, 0.036, 0.022], DK, 0.003), cone([0.05 * s, 0.73, 0.32], [0.17 * s, 0.77, 0.26], 0.022, 0.016, o.d, 0.006), cone([0.04 * s, 0.27, 0.27], [0.05 * s, 0.2, 0.33], 0.035, 0.012, o.l, 0.01)]),
+    ...(o.rock ? [ell([0, 0.55, -0.06], [0.38, 0.22, 0.27], o.rock, 0.01), ell([0.17, 0.72, -0.12], [0.15, 0.13, 0.13], o.rock, 0.03), ell([-0.16, 0.68, -0.02], [0.13, 0.12, 0.12], o.d, 0.02), paint(ell([-0.05, 0.8, -0.1], [0.14, 0.07, 0.12], "#6f9a4a"))] : []),
+    ...(o.bone ? [ell([0, 0.62, -0.08], [0.17, 0.16, 0.18], "#efe2c0", 0.01), ...both((s) => [ell([0.06 * s, 0.63, 0.07], [0.04, 0.045, 0.03], DK, 0.002)]), box([0, 0.5, 0.06], [0.08, 0.04, 0.06], "#efe2c0", 0.02), ...[-1, 0, 1].map((i) => cone([i * 0.25, 0.48, -0.1], [i * 0.34, 0.66, -0.16], 0.04, 0.004, o.d, 0.01))] : [])] }];
+  // pinças: braço e a tesoura que abre
+  for (const s of [1, -1]) {
+    const a: V3 = [0.32 * s, 0.36, 0.18], b: V3 = [0.56 * s, 0.44, 0.36], big = s > 0 ? 1.18 : 0.95, p = bones.length;
+    bones.push({ at: a, parent: 0, prims: [cone(a, b, 0.075, 0.065, o.c, 0.02)] });
+    bones.push({ at: b, parent: p, prims: [ell([b[0] * 1.02, b[1] + 0.02, b[2] + 0.14 * big], [0.13 * big, 0.115 * big, 0.17 * big], o.c, 0.03), paint(ell([b[0], b[1] + 0.13, b[2] + 0.12], [0.1, 0.05, 0.14], o.d)), ...chain([[b[0] + 0.05 * s, b[1] + 0.05, b[2] + 0.24 * big], [b[0] + 0.03 * s, b[1] + 0.09, b[2] + 0.38 * big], [b[0] - 0.05 * s, b[1] + 0.04, b[2] + 0.47 * big]], 0.075 * big, 0.012, o.c), ...chain([[b[0] - 0.05 * s, b[1] - 0.03, b[2] + 0.22 * big], [b[0] - 0.12 * s, b[1] - 0.03, b[2] + 0.34 * big], [b[0] - 0.08 * s, b[1] + 0.0, b[2] + 0.44 * big]], 0.05 * big, 0.01, o.l)] });
+  }
+  legs(bones, 6, { y: 0.32, z: -0.03, rx: 0.3, rz: 0.16, reach: 0.42, knee: 0.5, r: 0.058, c: o.c, d: o.d, span: 0.85 });
+  return base({ bones, top: 0.85, scale: o.scale ?? 1.15, tex: (h) => (h === o.rock ? 9 : 0), anim: (p) => {
+    legAnim(p, 5, 6); lunge(p, 0.3);
+    const w = p.st === "windup" ? p.k : p.st === "strike" ? 1 - p.k : 0, g = p.st === "recover" ? 0.2 : 0;
+    for (const [i, s] of [[1, 1], [3, -1]]) E(p.B[i], -0.9 * w - sin(p.t * 1.8 + i) * 0.06 - g, s * (0.35 * w + sin(p.t * 1.3 + i) * 0.08)), E(p.B[i + 1], -0.35 * w, -s * (p.st === "strike" ? 0.5 * p.k : 0));
+  } });
+}
+function scorpion(o: { c: string; d: string; l: string; eye: string }): Def {
+  const bones: Bone[] = [{ at: [0, 0.26, 0], parent: -1, prims: [ell([0, 0.28, 0.12], [0.2, 0.12, 0.2], o.c, 0.04), ...[0, 1, 2].map((i) => ell([0, 0.28, -0.08 - i * 0.12], [0.21 - i * 0.025, 0.115, 0.09], i % 2 ? o.d : o.c, 0.012)), ...orbs(0.37, 0.25, o.eye, 0.045, 0.06), ...both((s) => [cone([0.02 * s, 0.42, 0.28], [0.12 * s, 0.45, 0.2], 0.02, 0.014, o.d, 0.006), cone([0.05 * s, 0.24, 0.28], [0.04 * s, 0.2, 0.36], 0.036, 0.014, o.l, 0.01)])] }];
+  for (const s of [1, -1]) {
+    const a: V3 = [0.15 * s, 0.27, 0.22], b: V3 = [0.36 * s, 0.33, 0.4], p = bones.length;
+    bones.push({ at: a, parent: 0, prims: [cone(a, b, 0.05, 0.05, o.l, 0.02)] }, { at: b, parent: p, prims: [ell([b[0], b[1] + 0.01, b[2] + 0.1], [0.095, 0.08, 0.13], o.c, 0.03), ...chain([[b[0] + 0.04 * s, b[1] + 0.02, b[2] + 0.18], [b[0] + 0.02 * s, b[1] + 0.03, b[2] + 0.34]], 0.05, 0.008, o.c), ...chain([[b[0] - 0.04 * s, b[1], b[2] + 0.17], [b[0] - 0.07 * s, b[1] + 0.01, b[2] + 0.31]], 0.036, 0.006, o.d)] });
+  }
+  const T: V3[] = [[0, 0.32, -0.42], [0, 0.5, -0.62], [0, 0.76, -0.66], [0, 0.98, -0.5], [0, 1.06, -0.24]];
+  for (let i = 0; i < 4; i++) bones.push({ at: T[i], parent: i ? bones.length - 1 : 0, prims: [cone(T[i], T[i + 1], 0.088 - i * 0.008, 0.075 - i * 0.008, i % 2 ? o.d : o.c, 0.006), ...(i === 3 ? [ell([0, 1.07, -0.2], [0.085, 0.09, 0.1], o.l, 0.01), cone([0, 1.05, -0.12], [0, 0.9, 0.04], 0.045, 0.004, DK, 0.01)] : [])] });
+  legs(bones, 8, { y: 0.25, z: -0.02, rx: 0.17, rz: 0.2, reach: 0.4, knee: 0.42, r: 0.042, c: o.l, d: o.d });
+  return base({ bones, top: 1.15, scale: 1.2, voxel: 0.0165, anim: (p) => {
+    legAnim(p, 9, 8); lunge(p, 0.25);
+    const w = p.st === "windup" ? p.k : 0, h = p.st === "strike" ? sin(p.k * PI) : 0;
+    E(p.B[1], 0, -0.2 * w + sin(p.t * 1.5) * 0.08), E(p.B[3], 0, 0.2 * w - sin(p.t * 1.5) * 0.08);
+    E(p.B[5], -0.35 * w + 0.75 * h, sin(p.t * 1.2) * 0.12), E(p.B[6], -0.15 * w + 0.45 * h), E(p.B[7], -0.1 * w + 0.35 * h), E(p.B[8], 0.3 * h + sin(p.t * 2) * 0.05);
+  } });
+}
+function beetle(o: { c: string; d: string; l: string; eye: string; horn?: "chifre" | "tenaz"; seams?: string; long?: number; glow?: string }): Def {
+  const g = o.long ?? 1, bones: Bone[] = [{ at: [0, 0.3, 0], parent: -1, prims: [ell([0, 0.36, -0.14 * g], [0.32, 0.25, 0.38 * g], o.c, 0.03), ell([0, 0.34, 0.22], [0.25, 0.19, 0.16], o.d, 0.012), paint(box([0, 0.55, -0.16 * g], [0.012, 0.12, 0.4 * g], o.seams ?? o.d, 0.004)),
+    ...(o.seams ? Array.from({ length: 6 }, (_, i) => paint(cone([(i % 2 ? 1 : -1) * 0.02, 0.56, 0.05 - (i >> 1) * 0.16], [(i % 2 ? 1 : -1) * 0.34, 0.42, -0.05 - (i >> 1) * 0.16], 0.022, 0.008, o.seams!, 0))) : [])] },
+    { at: [0, 0.34, 0.34], parent: 0, prims: [ell([0, 0.34, 0.42], [0.17, 0.135, 0.13], o.d, 0.02), ...orbs(0.41, 0.49, o.eye, 0.048, 0.095), ...both((s) => [cone([0.07 * s, 0.45, 0.46], [0.2 * s, 0.58, 0.62], 0.014, 0.01, o.l, 0.004)]),
+      ...(o.horn === "chifre" ? [...chain([[0, 0.4, 0.5], [0, 0.56, 0.66], [0, 0.8, 0.66]], 0.055, 0.02, o.l), cone([0, 0.8, 0.66], [0.08, 0.9, 0.62], 0.02, 0.005, o.l, 0.008), cone([0, 0.8, 0.66], [-0.08, 0.9, 0.62], 0.02, 0.005, o.l, 0.008)] : [])] }];
+  if (o.horn === "tenaz") for (const s of [1, -1]) bones.push({ at: [0.09 * s, 0.32, 0.5], parent: 1, prims: [...chain([[0.09 * s, 0.32, 0.5], [0.3 * s, 0.33, 0.68], [0.28 * s, 0.33, 0.92], [0.09 * s, 0.33, 1.06]], 0.062, 0.022, o.l, 0.012), ...[0, 1, 2].map((i) => cone([(0.26 - i * 0.04) * s, 0.33, 0.76 + i * 0.09], [(0.17 - i * 0.04) * s, 0.33, 0.78 + i * 0.09], 0.028, 0.005, o.l, 0.006))] });
+  const f = bones.length;
+  legs(bones, 6, { y: 0.26, z: -0.03, rx: 0.22, rz: 0.22, reach: 0.34, knee: 0.4, r: 0.05, c: o.l, d: o.d, span: 0.9 });
+  return base({ bones, top: 0.9, scale: 1.2, glow: o.glow, anim: (p) => { legAnim(p, f, 6); lunge(p, 0.35); E(p.B[1], p.st === "windup" ? -0.4 * p.k : p.st === "strike" ? 0.4 : 0, sin(p.t) * 0.12); if (o.horn === "tenaz") { const w = p.st === "windup" ? 0.5 * p.k : p.st === "strike" ? 0.5 - 0.8 * p.k : 0.1 + sin(p.t * 3) * 0.06; E(p.B[2], 0, w), E(p.B[3], 0, -w); } } });
+}
+function flyer(o: { c: string; d: string; l: string; eye: string; wing: string; sting?: "ferrao" | "tromba"; ab?: [number, number]; stripe?: boolean; fuzz?: boolean; scale?: number; y?: number }): Def {
+  const y = o.y ?? 0.86, [ar, al] = o.ab ?? [0.17, 0.3], tl: V3 = [0, y - 0.2, -0.2 - al * 1.5], bones: Bone[] = [
+    { at: [0, y, 0], parent: -1, prims: [ell([0, y, 0], [0.16, 0.15, 0.17], o.fuzz ? o.l : o.d, 0.03), ...both((s) => [0, 1, 2].flatMap((i) => chain([[0.08 * s, y - 0.1, 0.09 - i * 0.09], [0.19 * s, y - 0.17, 0.12 - i * 0.13], [0.15 * s, y - 0.38, 0.1 - i * 0.17]], 0.026, 0.01, o.d, 0.01)))] },
+    { at: [0, y + 0.02, 0.13], parent: 0, prims: [ell([0, y + 0.03, 0.22], [0.14, 0.125, 0.11], o.c, 0.02), ...both((s) => [ell([0.1 * s, y + 0.05, 0.26], [0.072, 0.09, 0.066], o.eye, 0.004), ell([0.105 * s, y + 0.045, 0.318], [0.022, 0.034, 0.016], DK, 0.003), cone([0.02 * s, y + 0.13, 0.31], [0.14 * s, y + 0.17, 0.25], 0.022, 0.014, o.d, 0.006), ...chain([[0.04 * s, y + 0.13, 0.27], [0.1 * s, y + 0.3, 0.32], [0.16 * s, y + 0.36, 0.42]], 0.016, 0.01, o.d, 0.004)]), ...(o.sting === "tromba" ? [cone([0, y - 0.02, 0.31], [0, y - 0.26, 0.68], 0.03, 0.006, o.d, 0.008)] : both((s) => [cone([0.045 * s, y - 0.06, 0.3], [0.015 * s, y - 0.12, 0.37], 0.026, 0.006, o.d, 0.006)]))] },
+    { at: [0, y - 0.03, -0.14], parent: 0, prims: [cone([0, y, -0.1], [0, y - 0.05, -0.2], 0.05, 0.055, o.d, 0.02), ell([0, y - 0.12, -0.2 - al * 0.75], [ar, ar, al], o.c, 0.02), ...(o.stripe ? [0, 1, 2, 3].map((i) => paint(ell([0, y - 0.12, -0.24 - i * al * 0.36], [ar * 1.5, ar * 1.6, al * 0.1], o.d))) : [paint(ell([0, y - 0.05, -0.2 - al], [ar * 0.7, ar, al * 0.7], o.d))]), ...(o.sting === "ferrao" ? [cone(tl, [0, tl[1] - 0.08, tl[2] - 0.17], 0.045, 0.003, DK, 0.01)] : [])] },
+  ];
+  for (const s of [1, -1]) for (const j of [0, 1]) {
+    const a: V3 = [0.06 * s, y + 0.13, 0.02 - j * 0.07], L = j ? 0.42 : 0.62;
+    bones.push({ at: a, parent: 0, prims: [ell(a, [0.02, 0.02, 0.02], o.d, 0.004)], sheet: { pts: [a, [a[0] + L * 0.5 * s, y + 0.2, a[2] + 0.06], [a[0] + L * s, y + 0.22, a[2] - 0.06], [a[0] + L * 0.95 * s, y + 0.2, a[2] - 0.2], [a[0] + L * 0.5 * s, y + 0.16, a[2] - 0.22]], color: o.wing, back: "#ffffff" } });
+  }
+  return base({ bones, top: y + 0.42, scale: o.scale ?? 1.1, stride: 1.4, lean: 0.34, voxel: 0.0165, anim: ({ t, run, st, k, B, root }) => {
+    const dead = st === "dead", f = dead ? 0 : sin(t * 46) * 0.7;
+    for (let i = 0; i < 4; i++) E(B[3 + i], 0, 0, (i < 2 ? 1 : -1) * (dead ? -0.5 : f * (i % 2 ? 0.8 : 1) + 0.25));
+    E(B[2], (st === "windup" ? 0.9 * k : st === "strike" ? 0.9 : 0) * (o.sting === "ferrao" ? 1 : 0.2) + sin(t * 3) * 0.06), E(B[1], st === "windup" && o.sting === "tromba" ? -0.5 * k : 0);
+    root.position.set(sin(t * 1.9) * 0.05, dead ? -(y - 0.15) * k : sin(t * 3.1) * 0.06 + (st === "windup" ? 0.2 * k : st === "strike" ? -0.25 * sin(k * PI) : 0), st === "strike" ? 0.45 * sin(k * PI) : 0);
+    root.rotation.set(run * 0.22 + (st === "strike" ? (o.sting === "ferrao" ? -0.5 : 0.35) : 0), 0, dead ? 0.6 * k : 0);
+  } });
+}
+export const INSETOS: Record<string, () => Def> = {
+  "vespa-trigal": () => flyer({ c: "#f0b83a", d: "#4a2f1c", l: "#f8e0a0", eye: "#ff7a4a", wing: "#e8f4ff", sting: "ferrao", stripe: true, scale: 0.92 }),
+  "vespa-gigante": () => flyer({ c: "#e0582a", d: "#241a2a", l: "#f0a04a", eye: "#a8ff5a", wing: "#ffe0b0", sting: "ferrao", stripe: true, ab: [0.2, 0.42], scale: 1.28 }),
+  mosquito: () => flyer({ c: "#8a7a9a", d: "#3e3550", l: "#c8b0c0", eye: "#ff4a6a", wing: "#d8e8f0", sting: "tromba", ab: [0.12, 0.36], scale: 1.05 }),
+  "aranha-gigante": () => spider({ c: "#5a4a68", d: "#2e2438", l: "#8a789a", mark: "#a8e04a", mk: "faixa", hairy: true, scale: 1.4 }),
+  "viuva-cinza": () => spider({ c: "#8f929e", d: "#3a3c48", l: "#b8bcc8", mark: "#e03a3a", eye: "#ff6a5a", ab: [0.36, 0.36, 0.36], mk: "ampulheta", thin: 0.72, scale: 1.22 }),
+  "aranha-papagaio": () => spider({ c: "#2f9a5a", d: "#1a4a3a", l: "#f0c83a", mark: "#e0483a", eye: "#fff0a0", ab: [0.28, 0.25, 0.32], mk: "penas", scale: 1.3 }),
+  escorpiao: () => scorpion({ c: "#e8dcc4", d: "#b89a74", l: "#f8f2e2", eye: "#ff8a3a" }),
+  caranguejo: () => crab({ c: "#c8604a", d: "#7f3a30", l: "#f0c0a0", eye: "#fff4d0", rock: "#8a8f94", scale: 1.25 }),
+  "caranguejo-carniceiro": () => crab({ c: "#6a5a7a", d: "#3a2e48", l: "#b8a4c0", eye: "#a8ff8a", bone: true, scale: 1.35 }),
+  "besouro-brasa": () => beetle({ c: "#3a2e30", d: "#1f1719", l: "#7a5648", eye: "#ffd84a", horn: "chifre", seams: "#ff7a1a" }),
+  tenaz: () => beetle({ c: "#7a8494", d: "#454e5c", l: "#c0ccd8", eye: "#ffa83a", horn: "tenaz", long: 1.25 }),
+};

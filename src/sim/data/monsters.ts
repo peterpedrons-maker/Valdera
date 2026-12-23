@@ -23,6 +23,8 @@ export interface MonsterTpl {
   power: number; // força do golpe normal
   radius: number;
   scale: number;
+  body?: string; // desenho usado (senão, o próprio id)
+  tint?: string; // raro: o corpo do parente, com outra luz
   drops: { gold: number; potHp: number; potMp: number; equip: number; refine: number };
   // golpe especial: avisa com quadrados vermelhos antes de cair, e dá pra sair andando
   //  arrancada: dispara em linha reta; se errar, fica tonto · patada: os 3 quadrados da frente

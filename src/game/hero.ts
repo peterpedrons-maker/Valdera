@@ -73,9 +73,9 @@ export class Hero {
     this.anim.play(GAIT.rest, 0);
   }
 
-  setOutfit(id: WeaponId, app: Appearance, eq: Equipment, variant: number, shield: number | null) {
+  setOutfit(id: WeaponId, app: Appearance, eq: Equipment, variant: number, shield: number | null, lod = 1) {
     this.weapon = id;
-    this.rig.setGeometry(characterGeometry(app, eq));
+    this.rig.setGeometry(characterGeometry(app, eq, lod));
     this.rig.setWeapon(id, variant);
     this.rig.setShield(MAIN_OF[id] === "sword" ? shield : null);
     this.rig.stow(!this.armed && canStow(id), eq.back ? 0.075 : 0);

@@ -2,6 +2,8 @@ import * as THREE from "three";
 import type { MonsterSim } from "../sim/monsterAI";
 import { animeMaterial } from "./materials";
 import { skinBones } from "./monster";
+import { BICHOS } from "./bichos";
+import { E, type Bone, type Def, type V3 } from "./bichos/base";
 import { box, cone, ell, paint, ring, sculpt, type Prim } from "./sculpt";
 import { LEAN, LEAN_BEAST, turnTo } from "./stance";
 
@@ -9,35 +11,6 @@ import { LEAN, LEAN_BEAST, turnTo } from "./stance";
 // suas formas, esculpida numa pele só — e a animação de cada espécie numa função curta.
 // Quadrúpedes (lobo, javali, urso, ratazana) ficam em monster.ts.
 
-type V3 = [number, number, number];
-interface Bone {
-  at: V3; // articulação na pose de descanso (coordenadas do modelo)
-  parent: number;
-  prims: Prim[]; // também em coordenadas do modelo
-  sheet?: { pts: V3[]; color: string; back: string }; // membrana ou pano: polígono plano em leque
-}
-interface Pose {
-  t: number; // relógio do bicho
-  phase: number; // passada (radianos)
-  run: number; // 0 parado … 1 correndo
-  st: string;
-  k: number; // 0..1 dentro do estado (preparo, golpe, queda)
-  B: THREE.Bone[];
-  root: THREE.Object3D;
-}
-interface Def {
-  bones: Bone[];
-  voxel: number;
-  blend: number;
-  top: number;
-  scale: number;
-  lean: number;
-  stride: number;
-  big?: [number, number][]; // osso → escala (cabeça e mão grandes, como no resto da gente)
-  tex: (hex: string) => number;
-  anim: (p: Pose) => void;
-}
-const E = (B: THREE.Bone, x: number, y = 0, z = 0) => B.rotation.set(x, y, z);
 const { sin, max, PI } = Math;
 
 // --------------------------------------------------------------- morcego
@@ -126,18 +99,22 @@ function spider(boss = false): Def {
 }
 
 // --------------------------------------------------------------- esqueletos
-function bones(king = false): Def {
-  const b = king ? "#dcc99a" : "#e9dcbc", bd = "#8a7658", dk = "#1c1416", eye = king ? "#5ad8ff" : "#ff8a2a", st0 = "#9aa2b0", go = "#d0a23c", rag = king ? "#6a1f2c" : "#5a4a3a", iron = king ? "#5d6270" : "#6b6460";
+type Bones = "guarda" | "rei" | "soldado" | "arqueiro" | "remador";
+function bones(kind: Bones = "guarda"): Def {
+  const king = kind === "rei", sol = kind === "soldado", arq = kind === "arqueiro", rem = kind === "remador";
+  const b = king ? "#dcc99a" : "#e9dcbc", bd = "#8a7658", dk = "#1c1416", eye = king ? "#5ad8ff" : "#ff8a2a", st0 = "#9aa2b0", go = "#d0a23c", rag = king ? "#6a1f2c" : sol ? "#7a2a34" : arq ? "#4a3a5e" : rem ? "#3a5a64" : "#5a4a3a", iron = king ? "#5d6270" : sol ? "#8a7440" : "#6b6460";
   const leg = (s: number, p: number): Bone[] => [
     { at: [0.1 * s, 0.9, 0], parent: 0, prims: [cone([0.1 * s, 0.9, 0], [0.115 * s, 0.5, 0.02], 0.056, 0.046, b, 0.015), ell([0.115 * s, 0.49, 0.025], [0.068, 0.06, 0.066], b, 0.02)] },
     { at: [0.11 * s, 0.49, 0.01], parent: p, prims: [cone([0.115 * s, 0.47, 0.01], [0.12 * s, 0.1, -0.01], 0.05, 0.042, b, 0.015), box([0.12 * s, 0.05, 0.055], [0.072, 0.045, 0.135], king ? iron : bd, 0.03), ...(king ? [box([0.11 * s, 0.28, 0.02], [0.055, 0.13, 0.05], iron, 0.03)] : [])] },
   ];
   const arm = (s: number, p: number): Bone[] => [
-    { at: [0.21 * s, 1.41, 0], parent: 1, prims: [ell([0.22 * s, 1.42, 0], [0.075, 0.066, 0.066], b, 0.02), cone([0.22 * s, 1.41, 0], [0.245 * s, 1.14, 0], 0.046, 0.038, b, 0.012), ...(king || s > 0 ? [ell([0.24 * s, 1.47, 0], [0.135, 0.1, 0.13], iron, 0.02), ring([0.24 * s, 1.43, 0], 0.125, 0.02, king ? go : bd, 0.006)] : [])] },
+    { at: [0.21 * s, 1.41, 0], parent: 1, prims: [ell([0.22 * s, 1.42, 0], [0.075, 0.066, 0.066], b, 0.02), cone([0.22 * s, 1.41, 0], [0.245 * s, 1.14, 0], 0.046, 0.038, b, 0.012), ...(!rem && !arq && (king || sol || s > 0) ? [ell([0.24 * s, 1.47, 0], [0.135, 0.1, 0.13], iron, 0.02), ring([0.24 * s, 1.43, 0], 0.125, 0.02, king ? go : bd, 0.006)] : [])] },
     { at: [0.24 * s, 1.14, 0], parent: p, prims: [ell([0.245 * s, 1.14, 0], [0.052, 0.052, 0.052], b, 0.01), cone([0.245 * s, 1.13, 0], [0.25 * s, 0.9, 0.05], 0.04, 0.034, b, 0.01), ell([0.25 * s, 0.86, 0.06], [0.062, 0.068, 0.066], b, 0.015),
-      ...(s < 0
+      ...(rem ? (s < 0 ? [cone([-0.25, 0.86, -0.75], [-0.25, 0.86, 0.75], 0.026, 0.026, "#6a4a30", 0.004), box([-0.25, 0.86, 0.98], [0.1, 0.018, 0.25], "#7a5a3a", 0.02), box([-0.25, 0.86, 1.16], [0.09, 0.02, 0.03], bd, 0.01)] : [])
+        : arq ? (s > 0 ? [...[-1, 1].flatMap((q) => [cone([0.26, 0.86, 0.12], [0.26, 0.86 + q * 0.32, 0.06], 0.024, 0.02, "#4a3020", 0.004), cone([0.26, 0.86 + q * 0.32, 0.06], [0.26, 0.86 + q * 0.5, -0.1], 0.02, 0.012, b, 0.004)]), cone([0.26, 0.38, -0.09], [0.26, 1.34, -0.09], 0.0065, 0.0065, "#f0e8d8", 0.001)] : [cone([-0.25, 0.86, -0.1], [-0.25, 0.86, 0.34], 0.01, 0.01, "#6a4a30", 0.002), cone([-0.25, 0.86, 0.34], [-0.25, 0.86, 0.44], 0.03, 0.003, st0, 0.004)])
+        : s < 0
         ? [cone([-0.25, 0.86, -0.1], [-0.25, 0.86, 0.13], 0.02, 0.02, "#4a3020", 0.004), box([-0.25, 0.86, 0.15], [king ? 0.13 : 0.09, 0.022, 0.022], king ? go : iron, 0.008), box([-0.25, 0.86, king ? 0.62 : 0.5], [king ? 0.075 : 0.058, 0.02, king ? 0.46 : 0.34], st0, 0.006), cone([-0.25, 0.86, king ? 1.06 : 0.83], [-0.25, 0.86, king ? 1.2 : 0.94], king ? 0.045 : 0.036, 0.004, st0, 0.01)]
-        : king ? [] : [ring([0.31, 0.92, 0.07], 0.001, 0.02, iron), box([0.32, 0.92, 0.06], [0.022, 0.19, 0.17], "#6a4a30", 0.03), box([0.345, 0.92, 0.06], [0.012, 0.06, 0.055], iron, 0.02)])] },
+        : king ? [] : sol ? [box([0.33, 0.95, 0.07], [0.022, 0.36, 0.22], "#7a2a34", 0.04), box([0.352, 0.95, 0.07], [0.01, 0.3, 0.025], "#d0a23c", 0.01), box([0.352, 0.95, 0.07], [0.01, 0.025, 0.17], "#d0a23c", 0.01), ell([0.36, 0.95, 0.07], [0.03, 0.06, 0.06], iron, 0.01)] : [ring([0.31, 0.92, 0.07], 0.001, 0.02, iron), box([0.32, 0.92, 0.06], [0.022, 0.19, 0.17], "#6a4a30", 0.03), box([0.345, 0.92, 0.06], [0.012, 0.06, 0.055], iron, 0.02)])] },
   ];
   const ribs: Prim[] = [0, 1, 2, 3].map((i) => ring([0, 1.13 + i * 0.075, 0.015], 0.128 + (i === 2 ? 0.018 : i === 3 ? 0.004 : i * 0.014), 0.023, b, 0.006, { sz: 0.8 } as Partial<Prim>));
   const skull: Prim[] = [
@@ -147,7 +124,9 @@ function bones(king = false): Def {
   if (king) {
     skull.push(ring([0, 1.7, 0], 0.112, 0.02, go, 0.004));
     for (let i = 0; i < 8; i++) skull.push(cone([sin((i * PI) / 4) * 0.115, 1.71, Math.cos((i * PI) / 4) * 0.115], [sin((i * PI) / 4) * 0.13, 1.82 + (i % 2 ? 0 : 0.03), Math.cos((i * PI) / 4) * 0.13], 0.022, 0.004, go, 0.004));
-  } else skull.push(ell([0, 1.67, -0.01], [0.122, 0.09, 0.142], iron, 0.004), ring([0, 1.65, -0.01], 0.124, 0.014, bd, 0.004));
+  } else if (rem) skull.push(ell([0, 1.685, -0.012], [0.116, 0.075, 0.136], rag, 0.01), ring([0, 1.655, -0.01], 0.114, 0.02, rag, 0.005), cone([0.03, 1.65, -0.13], [0.08, 1.5, -0.22], 0.03, 0.012, rag, 0.01));
+  else if (arq) skull.push(ell([0, 1.665, -0.035], [0.135, 0.125, 0.14], rag, 0.02), ring([0, 1.62, 0.055], 0.105, 0.024, rag, 0.01, { sz: 0.7 } as Partial<Prim>), cone([0, 1.72, -0.1], [0, 1.6, -0.24], 0.07, 0.02, rag, 0.03));
+  else skull.push(...(sol ? [-3, -2, -1, 0, 1, 2, 3].map((i) => cone([0, 1.74, i * 0.032], [0, 1.88 - Math.abs(i) * 0.012, i * 0.055 - 0.02], 0.03, 0.016, "#a82a34", 0.01)) : []), ell([0, 1.67, -0.01], [0.122, 0.09, 0.142], iron, 0.004), ring([0, 1.65, -0.01], 0.124, 0.014, bd, 0.004));
   return {
     voxel: 0.0135, blend: 0.04, top: 1.95, scale: king ? 1.5 : 1.13, lean: LEAN, stride: 1.35, big: [[2, king ? 1.42 : 1.5], [4, 1.12], [6, 1.12]], tex: (h) => (h === st0 || h === iron || h === go ? 7 : h === rag ? 5 : h === "#4a3020" || h === "#6a4a30" ? 6 : 0),
     bones: [
@@ -173,7 +152,7 @@ function bones(king = false): Def {
   };
 }
 
-const DEFS: Record<string, () => Def> = { morcego: bat, aranha: () => spider(), "aranha-mae": () => spider(true), esqueleto: () => bones(), "rei-sepulto": () => bones(true) };
+const DEFS: Record<string, () => Def> = { morcego: bat, aranha: () => spider(), "aranha-mae": () => spider(true), esqueleto: () => bones(), "rei-sepulto": () => bones("rei"), "soldado-ossos": () => bones("soldado"), "arqueiro-ossos": () => bones("arqueiro"), remador: () => bones("remador"), ...BICHOS };
 export const isCreature = (id: string) => id in DEFS;
 interface Built {
   def: Def;
@@ -186,11 +165,11 @@ function build(id: string): Built {
   if (g) return g;
   const def = DEFS[id]();
   const groups = def.bones.map((b) => b.prims);
-  const skin = sculpt(groups.flat(), def.voxel, 0.22, { groups, k: 0.012, texFn: def.tex, tie: 0.003 });
+  const skin = sculpt(groups.flat(), def.voxel, 0.22, { groups, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003 });
   skinBones(skin, def.bones, def.blend);
   const sheets = def.bones.flatMap((b, i) => {
-    if (!b.sheet) return [];
-    const { pts, color, back } = b.sheet, pos: number[] = [], col: number[] = [], c1 = new THREE.Color(color), c2 = new THREE.Color(back);
+    return [...(b.sheet ? [b.sheet] : []), ...(b.sheets ?? [])].map(({ pts, color, back }) => {
+    const pos: number[] = [], col: number[] = [], c1 = new THREE.Color(color), c2 = new THREE.Color(back);
     // leque a partir do primeiro ponto; a ponta é mais escura
     for (let k = 1; k + 1 < pts.length; k++)
       for (const j of [0, k, k + 1]) {
@@ -203,7 +182,8 @@ function build(id: string): Built {
     geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     geo.setAttribute("tex", new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(5), 1));
     geo.computeVertexNormals();
-    return [{ bone: i, geo }];
+    return { bone: i, geo };
+    });
   });
   g = { def, skin, sheets };
   cache.set(id, g);
@@ -225,10 +205,10 @@ export class CreatureView {
   private last = new THREE.Vector3();
 
   constructor(private sim: MonsterSim, scene: THREE.Scene) {
-    const g = build(sim.tpl.id);
+    const g = build(sim.tpl.body ?? sim.tpl.id);
     this.def = g.def;
     const [lo, hi] = sim.tpl.levels;
-    this.size = g.def.scale * (1 + ((sim.level - lo) / max(1, hi - lo)) * 0.14);
+    this.size = g.def.scale * (sim.tpl.body && sim.tpl.body !== sim.tpl.id ? sim.tpl.scale : 1) * (1 + ((sim.level - lo) / max(1, hi - lo)) * 0.14);
     g.def.bones.forEach((b, i) => {
       const o = new THREE.Bone(), pa = b.parent < 0 ? [0, 0, 0] : g.def.bones[b.parent].at;
       o.position.set(b.at[0] - pa[0], b.at[1] - pa[1], b.at[2] - pa[2]);
@@ -239,6 +219,7 @@ export class CreatureView {
     const m = new THREE.SkinnedMesh(g.skin, this.mat);
     m.castShadow = true;
     m.frustumCulled = false;
+    if (g.def.alpha) (this.mat.transparent = true), (this.mat.opacity = g.def.alpha);
     m.add(this.B[0]);
     this.root.add(m);
     this.group.add(this.root);
@@ -272,12 +253,13 @@ export class CreatureView {
     this.phase += dt * (Math.min(v, 6) / (this.def.stride * this.size)) * PI * 2;
     this.face += turnTo(this.face, s.facing, dt * 12);
     const dead = st === "dead";
-    const k = st === "windup" ? s.t / s.tpl.windup : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
+    const k = st === "windup" ? s.t / (s.cast ?? s.tpl.windup) : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
     this.def.anim({ t: this.t, phase: this.phase, run: this.run, st, k: Math.min(1, max(0, k)), B: this.B, root: this.root });
     this.group.position.set(s.pos.x, dead ? -max(0, s.deadT - 2) * 0.5 : 0, s.pos.z);
     this.group.rotation.set(dead ? 0 : -this.def.lean, this.face, 0);
     this.flashT = max(0, this.flashT - dt);
-    this.mat.emissive.setScalar(this.flashT > 0 ? 1 : 0);
+    if (this.flashT > 0 || !this.def.glow) this.mat.emissive.setScalar(this.flashT > 0 ? 1 : 0);
+    else this.mat.emissive.set(this.def.glow).multiplyScalar(dead ? 0.05 : 0.22 + Math.sin(this.t * 4) * 0.06);
     this.group.visible = !(dead && s.deadT > 3.2);
   }
   dispose() {

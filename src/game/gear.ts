@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { ROUPAS_INIMIGOS } from "./gear-inimigos";
 import { ROUPAS } from "./gear-outras";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Spread } from "./sculpt";
@@ -40,6 +41,7 @@ export interface Appearance {
   beard: "short" | "big" | "long" | "none";
   shirt: string; // roupa de baixo (aparece onde nenhuma peça cobre)
   pants: string;
+  dye?: Record<string, string>; // troca de cor das peças (inimigos): cor original → cor nova
 }
 
 // regiões onde as peças acrescentam formas
@@ -191,7 +193,8 @@ export function strap(c: Ctx, pts: [string, number, number][], r: number, col: s
   }
 }
 // saiote em abas que nasce no cinto e acompanha as coxas
-function skirt(c: Ctx, col: string, edge: string, len: number, r = 0.146, n = 6, flare = 0.095) {
+export function skirt(c: Ctx, col: string, edge: string, len: number, r = 0.146, n = 6, flare = 0.095) {
+  col = c.a.dye?.[col] ?? col, edge = c.a.dye?.[edge] ?? edge;
   const y0 = restHead("hips").y + 0.05, G = n > 8 ? 0.012 : 0.03, st = (Math.PI * 2) / n;
   // começa com uma aba centrada na frente
   const panels = Array.from({ length: n }, (_, i): [number, number] => [(i - 0.5) * st + G, (i + 0.5) * st - G]);
@@ -836,6 +839,7 @@ const ITEM_LIST: Item[] = [
   },
 
   ...ROUPAS,
+  ...ROUPAS_INIMIGOS,
 
   // ---------------- armas (o tipo define a classe/moveset; a variante é só o visual)
   { id: "montante-ferro", name: "Montante de Ferro", slot: "weapon", rarity: "comum", atk: 14, weapon: { type: "greatsword", variant: 0 } },
@@ -952,6 +956,7 @@ function boot(c: Ctx, main: string, cuff: string, trim: string) {
 
 const CAPE_BONES = ["chest2", "cape1", "cape2", "cape3", "cape4", "cape5", "scarf1", "scarf2", "scarf3", "scarf4", "scarf5"];
 function capeBody(c: Ctx, width: number, len: number, main: string, trim: string, st: CapeStyle) {
+  main = c.a.dye?.[main] ?? main, trim = c.a.dye?.[trim] ?? trim;
   const c1 = restHead("cape1");
   c.cloth.push(skin(capeCloth([0, c1.y + 0.04, c1.z - 0.01], width, len, main, trim, st), CAPE_BONES, null, 6));
 }
@@ -1002,6 +1007,7 @@ export function buildCharacter(a: Appearance, eq: Equipment): Geo {
     const it = eq[s] ? ITEMS[eq[s]!] : null;
     it?.build?.(c);
   }
+  if (a.dye) for (const l of [c.torso, c.hair, c.hat, c.collar, c.pad, c.arm, c.hand, c.pelvis, c.leg, c.foot, c.trim, c.armTrim, c.legTrim]) for (let i = 0; i < l.length; i++) if (a.dye[l[i].color]) l[i] = { ...l[i], color: a.dye[l[i].color] };
   const g: Geo[] = [];
   // cada região é esculpida uma vez por combinação de formas (cache pela descrição das
   // primitivas): trocar as botas só reesculpe as pernas, o resto vem pronto
