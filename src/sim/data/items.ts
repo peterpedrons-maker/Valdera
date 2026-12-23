@@ -1,4 +1,4 @@
-import type { ClassId, EquipSlot, Primary, Stats, Tier } from "../types";
+import type { ClassId, EquipSlot, Primary, Stats, Tier, WeaponModel } from "../types";
 
 // Modelos de item (os dados fixos). Uma instância (ItemInstance) aponta pra um destes e
 // guarda só o que foi sorteado (grau, modificadores, encaixes, refino).
@@ -22,7 +22,7 @@ export interface ItemTpl {
   tier?: Tier;
   // aparência no personagem (ids do sistema visual em game/gear.ts e game/rig.ts)
   visual?: string;
-  weaponVisual?: { type: "greatsword" | "sword"; variant: number };
+  weaponVisual?: { type: WeaponModel; variant: number };
   shieldVisual?: number;
   desc?: string;
 }
@@ -93,6 +93,24 @@ for (const b of BANDS) {
     classes: ["paladino"], base: { atk: r(13 + L * 3.9), acc: r(10 + L * 0.9) }, req: { for: r(8 + L * 0.7), des: r(4 + L * 0.4) },
     price: r(18 + L * L * 2.6), weaponVisual: { type: "sword", variant: b.swVariant },
   });
+  // Arco: Destreza na frente, um pouco de Força
+  add({
+    id: `arco-${b.key}`, name: b.key === "enferrujado" ? "Arco Gasto" : b.key === "bronze" ? "Arco de Caça" : "Arco Longo", kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
+    classes: ["cacador"], base: { atk: r(12 + L * 3.7), acc: r(10 + L * 0.9) }, req: { des: r(9 + L * 0.8), for: r(4 + L * 0.3) },
+    price: r(18 + L * L * 2.8), weaponVisual: { type: "bow", variant: b.swVariant },
+  });
+  // Machado grande: o golpe mais pesado e mais lento
+  add({
+    id: `machado-${b.key}`, name: wName("Machado"), kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
+    classes: ["barbaro"], base: { atk: r(18 + L * 4.6), acc: r(5 + L * 0.5) }, req: { for: r(11 + L * 1.08) },
+    price: r(20 + L * L * 3), weaponVisual: { type: "axe", variant: b.gsVariant },
+  });
+  // Cajado: ataque mágico
+  add({
+    id: `cajado-${b.key}`, name: b.key === "enferrujado" ? "Cajado de Galho" : b.key === "bronze" ? "Cajado de Bronze" : "Cajado de Cristal", kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
+    classes: ["mago"], base: { matk: r(16 + L * 4.5), acc: r(14 + L * 1.4) }, req: { int: r(12 + L * 1.05) },
+    price: r(20 + L * L * 3), weaponVisual: { type: "staff", variant: b.gsVariant },
+  });
   add({
     id: `escudo-${b.key}`, name: b.key === "enferrujado" ? "Broquel Enferrujado" : `Escudo de ${b.faixa}`, kind: "shield", slot: "offhand", level: L, faixa: b.faixa, size: [1, 1],
     classes: ["paladino"], base: { def: r(6 + L * 1.8), block: r(8 + L * 0.3) }, req: { for: r(6 + L * 0.6) },
@@ -109,11 +127,48 @@ for (const b of BANDS) {
   for (const [slot, base] of pieces) {
     add({
       id: `${slot}-${b.key}`, name: b.armorNames[slot], kind: "armor", slot, level: L, faixa: b.faixa, size: [1, 1],
-      classes: ["guerreiro", "paladino"], base, req: { vit: r(5 + L * 0.7) },
+      classes: L < 10 ? undefined : ["guerreiro", "paladino"], base, req: { vit: r(5 + L * 0.7) },
       price: r(10 + L * L * 1.8), visual: b.visuals[slot],
     });
   }
 }
+
+// ------------------------------------------------------------------ roupas das outras classes (nível 10 e 20)
+// A faixa 1 é de couro gasto e serve em todo mundo; daqui em diante cada classe tem a sua roupa.
+type ArmorSlot = Exclude<EquipSlot, "weapon" | "offhand">;
+interface Family { key: string; cls: ClassId; names: Record<ArmorSlot, string>; tiers: { level: number; of: string; faixa: string }[]; def: number; req: (L: number) => Partial<Record<Primary, number>>; plus: Partial<Record<ArmorSlot, (L: number) => Partial<Stats>>> }
+const FAMILIES: Family[] = [
+  {
+    // couro: menos defesa, mais esquiva
+    key: "couro", cls: "cacador", def: 0.74, req: (L) => ({ des: r(6 + L * 0.6) }),
+    names: { head: "Capuz", chest: "Colete", shoulders: "Ombreiras", hands: "Braçadeiras", legs: "Calça", feet: "Botas" },
+    tiers: [{ level: 10, of: "Couro Batido", faixa: "Couro Batido" }, { level: 20, of: "Couro Reforçado", faixa: "Couro Reforçado" }],
+    plus: { head: (L) => ({ acc: 2 + L * 0.25 }), chest: (L) => ({ hpMax: 14 + L * 6, eva: 2 + L * 0.3 }), shoulders: (L) => ({ eva: 1 + L * 0.2 }), hands: (L) => ({ acc: 3 + L * 0.35 }), legs: (L) => ({ eva: 1 + L * 0.25 }), feet: (L) => ({ eva: 1 + L * 0.2 }) },
+  },
+  {
+    // peles: quase a defesa das placas, com mais vida
+    key: "pele", cls: "barbaro", def: 0.86, req: (L) => ({ vit: r(5 + L * 0.7) }),
+    names: { head: "Gorro", chest: "Colete", shoulders: "Ombreiras", hands: "Braçadeiras", legs: "Calça", feet: "Botas" },
+    tiers: [{ level: 10, of: "Javali", faixa: "Pele de Javali" }, { level: 20, of: "Urso", faixa: "Pele de Urso" }],
+    plus: { head: (L) => ({ hpMax: 6 + L * 2.5 }), chest: (L) => ({ hpMax: 24 + L * 10 }), shoulders: (L) => ({ hpMax: 5 + L * 2 }), hands: (L) => ({ acc: 2 + L * 0.3 }), legs: (L) => ({ hpMax: 6 + L * 2.5 }), feet: (L) => ({ hpMax: 4 + L * 1.5 }) },
+  },
+  {
+    // tecido: pouca defesa, mais mana e resistência mágica
+    key: "tecido", cls: "mago", def: 0.52, req: (L) => ({ int: r(8 + L * 0.7) }),
+    names: { head: "Chapéu", chest: "Túnica", shoulders: "Mantelete", hands: "Luvas", legs: "Calça", feet: "Sapatos" },
+    tiers: [{ level: 10, of: "Linho", faixa: "Linho" }, { level: 20, of: "Veludo", faixa: "Veludo" }],
+    plus: { head: (L) => ({ mpMax: 8 + L * 1.6 }), chest: (L) => ({ hpMax: 14 + L * 6, mpMax: 12 + L * 2.4 }), shoulders: (L) => ({ mres: 2 + L * 0.1 }), hands: (L) => ({ matk: 1 + L * 0.35 }), legs: (L) => ({ mpMax: 6 + L * 1.2 }), feet: (L) => ({ mpMax: 4 + L }) },
+  },
+];
+const DEF: Record<ArmorSlot, (L: number) => number> = { head: (L) => 5 + L * 1.6, chest: (L) => 10 + L * 3, shoulders: (L) => 4 + L * 1.4, hands: (L) => 3 + L * 1.1, legs: (L) => 6 + L * 2, feet: (L) => 3 + L * 1.1 };
+for (const f of FAMILIES)
+  for (const { level: L, of, faixa } of f.tiers)
+    for (const slot of Object.keys(DEF) as ArmorSlot[])
+      add({
+        id: `${slot}-${f.key}${L}`, name: `${f.names[slot]} de ${of}`, kind: "armor", slot, level: L, faixa, size: [1, 1],
+        classes: [f.cls], base: { def: r(DEF[slot](L) * f.def), ...Object.fromEntries(Object.entries(f.plus[slot]!(L)).map(([k, v]) => [k, r(v)])) }, req: f.req(L),
+        price: r(10 + L * L * 1.8), visual: `${slot}-${f.key}${L}`,
+      });
 
 // ------------------------------------------------------------------ consumíveis e materiais
 add({ id: "pocao-vida-p", name: "Poção de Vida Pequena", kind: "potion", level: 1, size: [1, 1], stack: 200, price: 4, heal: { hp: 160 }, desc: "Recupera 160 de HP." });

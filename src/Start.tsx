@@ -3,6 +3,9 @@ import bg from "@/assets/menu/tresvias.webp";
 import logo from "@/assets/menu/logo.webp";
 import guerreiro from "@/assets/menu/guerreiro.webp";
 import paladino from "@/assets/menu/paladino.webp";
+import cacador from "@/assets/menu/cacador.webp";
+import barbaro from "@/assets/menu/barbaro.webp";
+import mago from "@/assets/menu/mago.webp";
 import { isMuted, setMuted, unlockAudio } from "@/game/audio";
 import { Icon } from "@/ui/kit";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
@@ -12,8 +15,8 @@ import type { ClassId, Primary } from "@/sim/types";
 
 // Tela de início. Toda a arte (vila, letreiro e heróis) foi fotografada dos modelos do próprio
 // jogo em tools/estudio.html — quando o visual mudar, é só fotografar de novo.
-const ART: Record<ClassId, string> = { guerreiro, paladino };
-const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem" };
+const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago };
+const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez" };
 
 // fagulhas da forja subindo na frente da vila
 function Embers() {
@@ -130,7 +133,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
       <img className="logo" src={logo} alt="Valdera" />
       {page !== "create" ? (
         <div className="heroes" aria-hidden="true">
-          {saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : [<img key="p" className="h-pal" src={ART.paladino} alt="" />, <img key="g" className="h-gue" src={ART.guerreiro} alt="" />]}
+          {saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : (["mago", "cacador", "barbaro", "paladino", "guerreiro"] as ClassId[]).map((c) => <img key={c} className={`h-${c}`} src={ART[c]} alt="" />)}
         </div>
       ) : (
         <div className="heroes" aria-hidden="true">
@@ -180,7 +183,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
                   <span className="face">
                     <img src={ART[c]} alt="" className={c} />
                   </span>
-                  {CLASSES[c].name}
+                  <span>{CLASSES[c].name}</span>
                 </button>
               ))}
             </div>
@@ -191,7 +194,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
                 <div key={k}>
                   <span>{PRIMARY_NAMES[k]}</span>
                   <i>
-                    <u style={{ transform: `scaleX(${C.base[k] / 14})` }} />
+                    <u style={{ transform: `scaleX(${C.base[k] / 15})` }} />
                   </i>
                   <b>{C.base[k]}</b>
                 </div>

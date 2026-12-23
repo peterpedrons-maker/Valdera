@@ -1,4 +1,4 @@
-// Fotografa os heróis da tela de início (src/assets/menu/{guerreiro,paladino}.webp) com fundo
+// Fotografa os heróis da tela de início (src/assets/menu/{guerreiro,paladino,cacador,barbaro,mago}.webp) com fundo
 // transparente: a mesma pose em fundo preto e em fundo branco dá o recorte exato.
 // Uso: `npm run dev` em outro terminal, depois `node tools/capa.mjs` (precisa do Playwright).
 import { createRequire } from "node:module";
@@ -11,15 +11,25 @@ p.setDefaultTimeout(120000);
 p.on("pageerror", (e) => console.log("ERRO", e.message));
 await p.goto(process.env.URL ?? "http://127.0.0.1:8085/tools/estudio.html");
 await p.waitForFunction(() => window.estudio);
-for (const who of ["guerreiro", "paladino"]) {
+const want = process.argv.slice(2);
+for (const who of ["guerreiro", "paladino", "cacador", "barbaro", "mago"]) {
+  if (want.length && !want.includes(who)) continue;
   const r = await p.evaluate(async (who) => {
     const e = window.estudio, aco = { chest: "couraca-cavaleiro", shoulders: "ombreiras-aco", hands: "manoplas-aco", legs: "grevas-aco", feet: "botas-aco", back: "capa-carmesim" };
     await e.ready;
     window.__h?.h.rig.group.removeFromParent();
-    const q = (window.__h = who === "guerreiro" ? e.hero(0, 0, 0.42, "greatsword", aco, 1, null, { combat: true }) : e.hero(0, 0, -0.38, "sword", { ...aco, chest: "couraca-sagrada", shoulders: "ombreiras-sagradas", legs: "perneiras-sagradas", back: "capa-sagrada" }, 1, 1, { combat: true }));
+    const roupa = (k) => Object.fromEntries(["head", "chest", "shoulders", "hands", "legs", "feet"].map((q) => [q, `${q}-${k}`]));
+    const mk = {
+      guerreiro: () => e.hero(0, 0, 0.42, "greatsword", aco, 1, null, { combat: true }),
+      paladino: () => e.hero(0, 0, -0.38, "sword", { ...aco, chest: "couraca-sagrada", shoulders: "ombreiras-sagradas", legs: "perneiras-sagradas", back: "capa-sagrada" }, 1, 1, { combat: true }),
+      cacador: () => e.hero(0, 0, 0.5, "bow", roupa("couro20"), 1, null, { combat: true }),
+      barbaro: () => e.hero(0, 0, -0.3, "axe", roupa("pele20"), 1, null, { combat: true }),
+      mago: () => e.hero(0, 0, -0.5, "staff", roupa("tecido20"), 1, null, { combat: true }),
+    };
+    window.__h = mk[who]();
     e.step(24);
     e.floor.visible = false;
-    Object.assign(e.look, { rows: 2.5, y: 0.92, pitch: 30 }); // de frente pro corpo inclinado
+    Object.assign(e.look, { rows: who === "mago" ? 2.8 : 2.5, y: who === "mago" ? 1.05 : 0.92, pitch: 30 }); // de frente pro corpo inclinado
     const W = innerWidth, H = innerHeight, shot = (c) => {
       e.scene.background.set(c);
       e.render();

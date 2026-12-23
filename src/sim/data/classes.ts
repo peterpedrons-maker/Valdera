@@ -1,9 +1,12 @@
-import type { ClassId, Primary } from "../types";
+import type { ClassId, Primary, WeaponModel } from "../types";
 
 export interface ClassDef {
   id: ClassId;
   name: string;
-  weapon: "greatsword" | "sword";
+  weapon: WeaponModel;
+  train: string; // treino da arma
+  range: number; // alcance do golpe automático, em quadrados
+  magic?: boolean; // bate com o ataque mágico
   desc: string;
   base: Record<Primary, number>; // primários iniciais
   hpBase: number;
@@ -21,6 +24,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: "guerreiro",
     name: "Guerreiro",
     weapon: "greatsword",
+    train: "montante",
+    range: 1,
     desc: "Montante de duas mãos. Golpes largos e pesados, muito dano em área.",
     base: { vit: 10, int: 3, for: 12, des: 7 },
     hpBase: 140,
@@ -36,6 +41,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: "paladino",
     name: "Paladino",
     weapon: "sword",
+    train: "espada",
+    range: 1,
     desc: "Espada, escudo e luz. Bloqueia, se cura e fica de pé quando a luta aperta.",
     base: { vit: 11, int: 6, for: 10, des: 5 },
     hpBase: 150,
@@ -46,6 +53,58 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     mpPerInt: 9,
     attackTime: 1.5,
     start: { equip: ["espada-enferrujado", "escudo-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
+  },
+  cacador: {
+    id: "cacador",
+    name: "Caçadora",
+    weapon: "bow",
+    train: "arco",
+    range: 6,
+    desc: "Arco e pés leves. Atira de longe e não deixa ninguém chegar perto.",
+    base: { vit: 7, int: 5, for: 7, des: 13 },
+    hpBase: 125,
+    hpPerLevel: 17,
+    hpPerVit: 12,
+    mpBase: 45,
+    mpPerLevel: 5,
+    mpPerInt: 8,
+    attackTime: 1.7,
+    start: { equip: ["arco-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
+  },
+  barbaro: {
+    id: "barbaro",
+    name: "Bárbaro",
+    weapon: "axe",
+    train: "machado",
+    range: 1,
+    desc: "Machado enorme e nenhum medo. Fica mais perigoso quanto mais apanha.",
+    base: { vit: 12, int: 2, for: 13, des: 5 },
+    hpBase: 160,
+    hpPerLevel: 23,
+    hpPerVit: 15,
+    mpBase: 40,
+    mpPerLevel: 4,
+    mpPerInt: 8,
+    attackTime: 1.9,
+    start: { equip: ["machado-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
+  },
+  mago: {
+    id: "mago",
+    name: "Mago",
+    weapon: "staff",
+    train: "cajado",
+    range: 5,
+    magic: true,
+    desc: "Fogo, gelo e raio de longe. Derruba grupos inteiros, mas cai fácil.",
+    base: { vit: 7, int: 15, for: 3, des: 7 },
+    hpBase: 110,
+    hpPerLevel: 14,
+    hpPerVit: 11,
+    mpBase: 60,
+    mpPerLevel: 6,
+    mpPerInt: 8,
+    attackTime: 1.7,
+    start: { equip: ["cajado-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 8], ["pocao-mana-p", 12]] },
   },
 };
 

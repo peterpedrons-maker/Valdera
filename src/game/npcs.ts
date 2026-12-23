@@ -111,6 +111,7 @@ interface Npc {
   x: number;
   z: number;
   face: number;
+  view: number; // pra onde o corpo está virado agora (gira macio até `face`)
   i: number;
   wait: number;
   sayT: number;

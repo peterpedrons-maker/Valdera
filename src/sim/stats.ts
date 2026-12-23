@@ -79,7 +79,7 @@ export function computeStats(
   level: number,
   prim: Record<Primary, number>,
   equip: Partial<Record<EquipSlot, ItemInstance>>,
-  train: { weapon: number; armor: number; shield: number } = { weapon: 0, armor: 0, shield: 0 }, // nível do treino da arma e do escudo; % a mais na armadura
+  train: { weapon: number; armor: number; shield: number; crit?: number; hp?: number } = { weapon: 0, armor: 0, shield: 0 }, // crit: % a mais de crítico; hp: % a mais de vida; nível do treino da arma e do escudo; % a mais na armadura
 ): { stats: Stats; inactive: EquipSlot[] } {
   const c = CLASSES[cls];
   const s = emptyStats();
@@ -87,13 +87,14 @@ export function computeStats(
   const fr = prim.for;
   s.hpMax = c.hpBase + level * c.hpPerLevel + vit * c.hpPerVit;
   s.mpMax = c.mpBase + level * c.mpPerLevel + int * c.mpPerInt;
-  s.atk = fr * 2 + des * 0.5 + level * 1.5;
+  // no arco, quem puxa a corda é a Destreza
+  s.atk = c.weapon === "bow" ? des * 1.7 + fr * 0.8 + level * 1.5 : fr * 2 + des * 0.5 + level * 1.5;
   s.matk = int * 2.4 + level;
   s.def = vit * 0.5 + level * 0.8;
   s.mres = int * 0.2;
   s.acc = 50 + des * 1.2 + level * 2 + train.weapon * TRAIN_ACC;
   s.eva = 10 + des * 0.8 + level;
-  s.critRate = 5 + des * 0.15;
+  s.critRate = 5 + des * 0.15 + (train.crit ?? 0);
   s.critDmg = 50;
   s.atkSpd = des * 0.2 + trainSpeed(train.weapon);
   s.hpRegen = 1 + vit * 0.12 + level * 0.3;
@@ -109,9 +110,11 @@ export function computeStats(
     for (const [k, v] of Object.entries(itemStats(it)) as [StatKey, number][]) s[k] += k === "def" && tpl(it.tpl).kind === "armor" ? v * (1 + train.armor / 100) : v;
   }
   if (s.block) s.block += train.shield * 0.1;
-  s.atk *= (1 + s.atkPct / 100) * (1 + (train.weapon * TRAIN_DMG) / 100);
+  const up = (1 + s.atkPct / 100) * (1 + (train.weapon * TRAIN_DMG) / 100);
+  s.atk *= up;
+  s.matk *= up;
   for (const [k, cap] of Object.entries(CAPS) as [StatKey, number][]) s[k] = Math.min(s[k], cap);
-  s.hpMax = Math.round(s.hpMax);
+  s.hpMax = Math.round(s.hpMax * (1 + (train.hp ?? 0) / 100));
   s.mpMax = Math.round(s.mpMax);
   return { stats: s, inactive };
 }

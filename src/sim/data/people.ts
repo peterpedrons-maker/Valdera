@@ -22,7 +22,7 @@ export const PEOPLE: Record<string, Person> = {
   tobias: { hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo." },
   nilo: {
     hello: "Aço bom não é barato. Compro o que você não usa e vendo o que você precisa.",
-    sells: ["montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze"],
+    sells: ["montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
     buys: true,
   },
   g1: {

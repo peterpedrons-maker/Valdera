@@ -32,7 +32,7 @@ export const SURF_UNIFORMS = {
 let started: Promise<void> | null = null;
 
 function array(data: Uint8Array, format: THREE.PixelFormat) {
-  const t = new THREE.DataArrayTexture(data, S, S, SURF_N);
+  const t = new THREE.DataArrayTexture(data as Uint8Array<ArrayBuffer>, S, S, SURF_N);
   t.format = format;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;

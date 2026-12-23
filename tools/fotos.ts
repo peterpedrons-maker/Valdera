@@ -78,7 +78,7 @@ export function geometryOf(id: string): THREE.BufferGeometry | null {
   if (MISC[id]) return MISC[id]();
   const t = ITEM_TPL[id];
   if (!t) return null;
-  if (t.weaponVisual) return weaponGeometry(t.weaponVisual.type, t.weaponVisual.variant).clone().rotateX(-Math.PI / 2).rotateZ(-0.78);
+  if (t.weaponVisual) return weaponGeometry(t.weaponVisual.type, t.weaponVisual.variant).clone().rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(-0.78);
   if (t.shieldVisual !== undefined) return shieldGeometry(t.shieldVisual).clone().rotateY(-Math.PI / 2 + 0.35);
   if (t.visual) {
     const turn = { head: 0.5, chest: 0.35, shoulders: 0.6, hands: 0.9, legs: 0.5, feet: 0.9 }[t.slot as "head"] ?? 0.4;

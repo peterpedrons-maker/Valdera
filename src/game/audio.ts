@@ -87,6 +87,18 @@ export const sfx = {
   heavySwing() {
     noiseBurst(0.26, 400, 2400, 0.9, 0.45);
   },
+  bow() {
+    noiseBurst(0.09, 2400, 700, 2.2, 0.3);
+    tone(0.12, 190, 90, 0.2, "triangle");
+  },
+  magic(k = 1) {
+    tone(0.22, 700 * k, 1300 * k, 0.09, "sine");
+    noiseBurst(0.2, 2200 * k, 900 * k, 1.6, 0.16);
+  },
+  zap() {
+    noiseBurst(0.22, 5200, 900, 0.5, 0.5);
+    tone(0.16, 1900, 220, 0.12, "sawtooth");
+  },
   hit(heavy = false) {
     noiseBurst(heavy ? 0.2 : 0.12, 2600, 500, 0.8, heavy ? 0.7 : 0.5);
     tone(heavy ? 0.22 : 0.12, heavy ? 160 : 220, 50, heavy ? 0.5 : 0.32, "square");

@@ -1,4 +1,4 @@
-import { EQUIP_TPLS } from "./data/items";
+import { EQUIP_TPLS, tpl } from "./data/items";
 import type { MonsterTpl } from "./data/monsters";
 import { DROP_PENALTY_DIFF } from "./progression";
 import type { Rng } from "./rng";
@@ -40,7 +40,8 @@ export function rollGrade(rng: Rng, boss = false): Grade {
 export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false): ItemInstance {
   const grade = rollGrade(rng, boss);
   const n = rng.weighted({ 0: 40, 1: 45, 2: 15 });
-  const pool = [...MOD_POOL[slot]];
+  // cajado sorteia ataque mágico no lugar do físico
+  const pool = MOD_POOL[slot].map((k) => (k === "atk" && tpl(tplId).base?.matk ? "matk" : k));
   const mods: Mod[] = [];
   for (let i = 0; i < Number(n) && pool.length; i++) {
     const k = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];

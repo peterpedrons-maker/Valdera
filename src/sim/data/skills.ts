@@ -1,12 +1,15 @@
 import type { ClassId } from "../types";
+import { OUTRAS } from "./skills-outras";
 
-// Habilidades (REGRAS.md, seções 5 a 7). Cada uma sobe do nível 1 ao 19 com pontos: a força vai a
+// Habilidades (REGRAS.md, seções 5 a 10). Cada uma sobe do nível 1 ao 19 com pontos: a força vai a
 // ×1,82, o custo de mana dobra e `val` anda do primeiro ao segundo número.
 //  melee: alvo encostado · rush: corre até o alvo · ring: os 8 quadrados em volta
 //  bolt: de longe, no alvo · line: em linha reta na direção do alvo · cone: leque de 3 quadrados à frente · ground: área 3×3 que fica no chão
+//  arc: os 3 quadrados da frente · blast: 3×3 no alvo, de longe · leap: salta no alvo e acerta 3×3 · shout: efeito em volta, sem dano
+//  curse: efeito no alvo · back: recua do alvo · blink: some e aparece adiante · trap e totem: coisa fincada no chão
 //  heal: cura na hora · buff: efeito em si mesmo · channel: parado, fora de luta · passive: sobe com o uso
-export type SkillKind = "melee" | "rush" | "bolt" | "ring" | "line" | "cone" | "ground" | "heal" | "buff" | "channel" | "passive";
-export type PathId = "lamina" | "fortaleza" | "cruzado" | "guardiao";
+export type SkillKind = "melee" | "rush" | "bolt" | "ring" | "line" | "cone" | "arc" | "blast" | "leap" | "shout" | "curse" | "back" | "blink" | "trap" | "totem" | "ground" | "heal" | "buff" | "channel" | "passive";
+export type PathId = "lamina" | "fortaleza" | "cruzado" | "guardiao" | "atirador" | "sombra" | "furia-c" | "totem" | "elemental" | "arcano";
 export type SkillGroup = "basica" | "geral" | "passiva" | PathId;
 export const isPath = (g: SkillGroup): g is PathId => g !== "basica" && g !== "geral" && g !== "passiva";
 export interface Skill {
@@ -29,6 +32,10 @@ export interface Skill {
   slow?: number; // segundos 40% mais lento
   push?: number;
   bounce?: number; // salta pra mais inimigos que já estão na luta
+  dot?: number; // × ataque, somado, ao longo de `dur` (veneno, sangramento)
+  root?: number; // segundos preso no lugar
+  delay?: number; // segundos até cair (dá pra ver no chão)
+  pace?: number; // linha lenta: segundos por quadrado
   shield?: boolean; // só com escudo na mão
   fixed?: boolean; // não tem níveis
   color: string;
@@ -38,20 +45,22 @@ export interface Skill {
 
 export const SKILL_MAX = 19;
 export const skillPower = (s: Skill, n: number) => (s.power ?? 0) * (1 + ((n - 1) / 18) * (180 / 220));
+export const skillDot = (s: Skill, n: number) => (s.dot ?? 0) * (1 + ((n - 1) / 18) * (180 / 220));
 export const skillMp = (s: Skill, n: number) => Math.round(s.mp * (1 + (n - 1) / 18));
 export const skillVal = (s: Skill, n: number) => (s.val ? s.val[0] + ((s.val[1] - s.val[0]) * (n - 1)) / (s.kind === "passive" ? 99 : 18) : 0);
 const pct = (v: number) => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
-export const describe = (s: Skill, n: number) => s.desc.replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", `${pct(skillVal(s, n))}%`);
+export const describe = (s: Skill, n: number) => s.desc.replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", `${pct(skillVal(s, n))}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];
-  if (s.power) out.push([s.hits ? "Dano de cada corte" : "Dano", `${Math.round(skillPower(s, n) * 100)}%`, `${Math.round(skillPower(s, n + 1) * 100)}%`]);
+  if (s.power) out.push([s.hits ? "Dano de cada golpe" : "Dano", `${Math.round(skillPower(s, n) * 100)}%`, `${Math.round(skillPower(s, n + 1) * 100)}%`]);
+  if (s.dot) out.push(["Dano ao longo do tempo", `${Math.round(skillDot(s, n) * 100)}%`, `${Math.round(skillDot(s, n + 1) * 100)}%`]);
   if (s.val) out.push([s.valName ?? "Efeito", `${pct(skillVal(s, n))}%`, `${pct(skillVal(s, n + 1))}%`]);
   if (s.mp && skillMp(s, n) !== skillMp(s, n + 1)) out.push(["Mana", String(skillMp(s, n)), String(skillMp(s, n + 1))]);
   return out;
 }
 
-export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: string; art: "a" | "o"; text: string }[]>> = {
+export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: string; art: "a" | "o" | "os"; text: string }[]>> = {
   guerreiro: [
     { id: "lamina", name: "Caminho da Lâmina", short: "Lâmina", art: "a", text: "Mata mais rápido e limpa grupos. Aguenta menos." },
     { id: "fortaleza", name: "Caminho da Fortaleza", short: "Fortaleza", art: "a", text: "Segura muitos inimigos e protege. Causa menos dano." },
@@ -59,6 +68,18 @@ export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: s
   paladino: [
     { id: "cruzado", name: "Caminho do Cruzado", short: "Cruzado", art: "o", text: "Luta com a luz: acerta de longe, em leque e com a lâmina acesa." },
     { id: "guardiao", name: "Caminho do Guardião", short: "Guardião", art: "o", text: "Cura enquanto bate, bloqueia mais e enfraquece os inimigos. Causa menos dano." },
+  ],
+  cacador: [
+    { id: "atirador", name: "Caminho do Tiro", short: "Tiro", art: "o", text: "O maior dano de longe: rajadas, explosões e mais alcance." },
+    { id: "sombra", name: "Caminho da Sombra", short: "Sombra", art: "a", text: "Veneno, armadilhas e sumiço. Escolhe a hora de cada luta." },
+  ],
+  barbaro: [
+    { id: "furia-c", name: "Caminho da Fúria", short: "Fúria", art: "a", text: "Quanto mais ferido, mais perigoso. Sangra o inimigo e bebe da luta." },
+    { id: "totem", name: "Caminho do Totem", short: "Totem", art: "o", text: "Finca totens, chama o urso e atordoa quem chega perto. Aguenta mais." },
+  ],
+  mago: [
+    { id: "elemental", name: "Caminho dos Elementos", short: "Elementos", art: "os", text: "Fogo, gelo e raio em área. O maior estrago do jogo, com a menor vida." },
+    { id: "arcano", name: "Caminho Arcano", short: "Arcano", art: "o", text: "Prende, controla e luta com um familiar do lado." },
   ],
 };
 
@@ -86,7 +107,7 @@ export const SKILLS: Skill[] = [
   later("sangria", "Sangria", "lamina", 30, "Um corte fundo que continua sangrando.", 40),
   later("redemoinho", "Redemoinho de Aço", "lamina", 50, "Gira por 4 segundos, andando, e fere tudo em volta.", 60),
   later("sede", "Sede de Sangue", "lamina", 50, "Bate mais rápido e parte do dano vira vida."),
-  later("salto", "Salto Cortante", "lamina", 70, "Salta sobre o alvo e acerta uma área de 3 × 3."),
+  later("salto-cortante", "Salto Cortante", "lamina", 70, "Salta sobre o alvo e acerta uma área de 3 × 3."),
   later("ritmo", "Ritmo de Batalha", "lamina", 80, "Cada acerto seguido aumenta o seu dano."),
   later("duelo", "Duelo", "lamina", 90, "Marca um inimigo e causa mais dano nele."),
   later("tempestade", "Tempestade de Lâminas", "lamina", 99, "Oito cortes em toda a volta. A habilidade máxima do caminho."),
@@ -144,6 +165,7 @@ export const SKILLS: Skill[] = [
   { id: "purificar", name: "Luz Purificadora", cls: P, group: "passiva", lv: 15, kind: "passive", mp: 0, cd: 0, val: [8, 25], color: "#fff0a0", desc: "+{v} de dano em mortos-vivos. Treina batendo neles." },
   laterP("placas-sagradas", "Placas Consagradas", "passiva", 30, "Mais defesa nas peças de armadura."),
   laterP("vigilia", "Vigília", "passiva", 60, "Bloquear também devolve mana."),
+  ...OUTRAS,
   // ---------------------------------------------------------------- iguais pra todas as classes
   { id: "socorros", name: "Primeiros Socorros", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 60, dur: 5, fixed: true, color: "#9cffb0", desc: "Parado por 5 segundos, recupera 25% da vida. Só fora de luta." },
   { id: "descansar", name: "Descansar", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 0, fixed: true, color: "#ffd9a0", desc: "Senta e recupera vida e mana 3 vezes mais rápido. Andar ou lutar levanta." },
@@ -155,7 +177,7 @@ export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.cls || s.cl
 
 // ------------------------------------------------------------------ treino: sobe usando (seção 4)
 export const TRAIN_MAX = 100;
-export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", fe: "Fé no Escudo", purificar: "Luz Purificadora" };
+export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", fe: "Fé no Escudo", purificar: "Luz Purificadora", arco: "Arco", machado: "Machado", cajado: "Cajado", ...Object.fromEntries(OUTRAS.filter((s) => s.kind === "passive").map((s) => [s.id, s.name])) };
 export const trainNeed = (n: number) => Math.round(40 * Math.pow(1.077, n - 1));
 export const trainCap = (monsterLevel: number) => Math.min(TRAIN_MAX, 25 + monsterLevel);
 export const TRAIN_DMG = 0.3; // % de dano por nível

@@ -201,7 +201,7 @@ export function caveScene(i: number): CaveScene {
         w2[o + 2] = b8(ss(0.62, 0.85, n1 * 0.6 + n2 * 0.4) * 0.5);
       }
     const tx = (d: Uint8Array, srgb = false) => {
-      const t = new THREE.DataTexture(d, N, N);
+      const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, N, N);
       t.magFilter = t.minFilter = THREE.LinearFilter;
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       t.needsUpdate = true;

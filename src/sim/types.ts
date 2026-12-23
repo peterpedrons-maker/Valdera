@@ -1,7 +1,9 @@
 // Tipos da lógica do jogo. Nada aqui depende de Three.js nem do navegador: esta pasta
 // (src/sim) é a parte que, no online, roda no servidor.
 
-export type ClassId = "guerreiro" | "paladino";
+export type ClassId = "guerreiro" | "paladino" | "cacador" | "barbaro" | "mago";
+// modelo de arma (game/rig.ts) de cada classe
+export type WeaponModel = "greatsword" | "sword" | "axe" | "bow" | "staff";
 export type Primary = "vit" | "int" | "for" | "des";
 
 // atributos secundários (os únicos que itens, modificadores e buffs alteram)

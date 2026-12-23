@@ -719,7 +719,28 @@ function axeHead(scale: number, sx: number, z: number, color: string, thick = 0.
   g.translate(0.02 * sx, 0, z);
   return paintGeo(g, color);
 }
+// lâmina em meia-lua: raiz estreita, pontas compridas e fio bem curvo
+function crescent(k: number, z: number, color: string, edge: string, drop = 0) {
+  const mk = (s: number, col: string, th: number, x0: number) => {
+    const h = new THREE.Shape();
+    h.moveTo(x0, -0.06 * k);
+    h.quadraticCurveTo(0.13 * k, -0.07 * k, 0.17 * k * s, (-0.27 - drop) * k * s);
+    h.quadraticCurveTo(0.41 * k * s, -0.02 * k, 0.17 * k * s, 0.27 * k * s);
+    h.quadraticCurveTo(0.13 * k, 0.07 * k, x0, 0.06 * k);
+    h.lineTo(x0, -0.06 * k);
+    return paintGeo(alongZ(ext(h, th, 0.01), 0).translate(0.015, 0, z), col);
+  };
+  return [mk(1, edge, 0.016, 0), mk(0.86, color, 0.03, 0)];
+}
 function buildAxe(v: number): Geo {
+  if (v === 3) {
+    // bronze: lâmina barbada que desce pelo cabo, espigão atrás e faixas de couro vermelho
+    return mergeGeometries([
+      carved([cone([0, 0, -0.35], [0, 0, 0.92], 0.025, 0.023, "#6a4a2c"), ...[-0.2, -0.12, -0.04].map((z) => ell([0, 0, z], [0.032, 0.032, 0.02], "#8e2a26", 0.006)), ell([0, 0, -0.37], [0.036, 0.036, 0.036], BRZG, 0.01)], 0.013),
+      ...crescent(0.92, 0.8, "#b87a3e", "#e6b874", 0.12),
+      carved([ell([0, 0, 0.79], [0.044, 0.042, 0.1], BRZD, 0.014), cone([-0.03, 0, 0.8], [-0.17, 0, 0.83], 0.032, 0.004, "#dba05a", 0.012), ell([0, 0, 0.94], [0.026, 0.026, 0.03], BRZG, 0.01)], 0.011),
+    ])!;
+  }
   if (v === 0) {
     // Machado de Lenhador: cunha pequena de ferro, cabo de madeira clara
     return mergeGeometries([
@@ -732,7 +753,7 @@ function buildAxe(v: number): Geo {
     // Machado de Guerra: lâmina em meia-lua, colar de aço, cabo longo
     return mergeGeometries([
       carved([cone([0, 0, -0.35], [0, 0, 0.95], 0.026, 0.024, "#6b4426"), ell([0, 0, -0.36], [0.035, 0.035, 0.04], LEATH, 0.02)], 0.014),
-      axeHead(1, 1, 0.82, "#cfd9e4"),
+      ...crescent(1.05, 0.82, "#8493a6", "#c3ced9"),
       carved([ell([0, 0, 0.82], [0.05, 0.045, 0.1], "#6f7e92", 0.02), ell([-0.06, 0, 0.82], [0.06, 0.02, 0.03], "#6f7e92", 0.02)], 0.012),
     ])!;
   }
@@ -771,6 +792,14 @@ function bowString(len: number, color: string, r = 0.004) {
   return paintGeo(s, color);
 }
 function buildBow(v: number): Geo {
+  if (v === 3) {
+    // Arco de Caça: madeira avermelhada, ponteiras e colar de bronze, punho vermelho
+    return mergeGeometries([
+      paintGeo(bowLimb(0.88, 0.085, 0.03, 0.0175), "#9a5228"),
+      carved([cone([0, -0.08, -0.06], [0, -0.08, 0.06], 0.0255, 0.0255, "#8e2a26"), ell([0, -0.08, 0.07], [0.029, 0.029, 0.012], BRZG, 0.004), ell([0, -0.08, -0.07], [0.029, 0.029, 0.012], BRZG, 0.004), ell([0, -0.055, 0.44], [0.021, 0.024, 0.034], BRZG, 0.01), ell([0, -0.055, -0.44], [0.021, 0.024, 0.034], BRZG, 0.01)], 0.01),
+      bowString(0.86, "#efe6d2"),
+    ])!;
+  }
   if (v === 0) {
     // Arco Curto: madeira simples, empunhadura de couro
     return mergeGeometries([
@@ -814,6 +843,17 @@ function buildBow(v: number): Geo {
 }
 
 function buildStaff(v: number): Geo {
+  if (v === 3) {
+    // Cajado de Bronze: haste escura, aro de bronze aberto em cima e âmbar no meio
+    return mergeGeometries([
+      carved([
+        cone([0, 0, -0.55], [0, 0, 0.6], 0.023, 0.027, "#5a3a24", 0.02), cone([0, 0, -0.55], [0, 0, -0.62], 0.026, 0.006, BRZG, 0.01),
+        ell([0, 0, -0.18], [0.033, 0.033, 0.016], BRZG, 0.006), ell([0, 0, 0.28], [0.033, 0.033, 0.016], BRZG, 0.006), ell([0, 0, 0.58], [0.04, 0.04, 0.034], BRZD, 0.01),
+        ...[-1, 1].flatMap((q) => [cone([0, 0, 0.6], [q * 0.1, 0, 0.68], 0.022, 0.02, BRZG, 0.02), cone([q * 0.1, 0, 0.68], [q * 0.1, 0, 0.8], 0.02, 0.016, BRZG, 0.02), cone([q * 0.1, 0, 0.8], [q * 0.035, 0, 0.88], 0.016, 0.005, BRZG, 0.02)]),
+      ], 0.011),
+      carved([ell([0, 0, 0.75], [0.052, 0.052, 0.06], "#ffab3a", 0)], 0.009),
+    ])!;
+  }
   if (v === 0) {
     // Cajado de Carvalho: galho torto com nós e a ponta enrolada, folhinhas
     const w = "#7a5434";
@@ -881,6 +921,8 @@ export const WEAPON_INFO: Record<WeaponId, WeaponInfo> = {
 const STOW: Partial<Record<WeaponId, { bone: string; pos: V3; dir: V3; face: V3 }>> = {
   greatsword: { bone: "chest2", pos: [-0.2, 0.17, -0.185], dir: [0.52, -0.85, -0.03], face: [0, 0, -1] },
   axe: { bone: "chest2", pos: [0.1, -0.18, -0.19], dir: [-0.45, 0.89, 0], face: [0, 0, -1] },
+  bow: { bone: "chest2", pos: [0.03, -0.05, -0.25], dir: [0.5, 0.86, 0], face: [0, 0, 1] },
+  staff: { bone: "chest2", pos: [0.03, -0.05, -0.2], dir: [0.42, 0.9, 0], face: [0, 0, -1] },
   sword: { bone: "hips", pos: [0.196, 0.055, 0.075], dir: [0.1, -0.74, -0.67], face: [1, 0, 0] },
 };
 export const canStow = (id: WeaponId) => !!STOW[id];

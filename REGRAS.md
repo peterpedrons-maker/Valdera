@@ -1,13 +1,13 @@
 # Valdera Clássico: regras de base
 
 Este documento define como o personagem funciona: atributos, treino, habilidades e ritmo de luta.
-As duas primeiras classes são o **Guerreiro** e o **Paladino**; as outras três seguem o mesmo molde.
+As cinco classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro** e **Mago**.
 
-- **Vale mais que o `apps/valdera/DESIGN-MMO.md`** onde os dois discordarem (ver [seção 10](#10-o-que-muda-em-relação-ao-documento-antigo)).
+- **Vale mais que o `apps/valdera/DESIGN-MMO.md`** onde os dois discordarem (ver [seção 13](#13-o-que-muda-em-relação-ao-documento-antigo)).
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
 - **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 99, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
-- **Já está no jogo até o nível 20 do Guerreiro e do Paladino.** A [seção 9](#9-o-que-já-existe-e-o-que-falta) diz o que
+- **Já está no jogo até o nível 20 das cinco classes.** O que tem 🕓 ainda não dá pra usar. A [seção 12](#12-o-que-já-existe-e-o-que-falta) diz o que
   existe e o que falta, e onde fica no código.
 
 ---
@@ -32,7 +32,8 @@ A luta é ágil. A evolução é lenta.
 3. **Intervalo de 1 segundo entre habilidades**, qualquer que seja. O golpe automático não conta.
 4. **Recargas em três faixas:** curtas (4 a 12 s), médias (15 a 45 s) e fortes (1 a 3 min).
 5. **Desviar é andar:** golpe forte de monstro marca os quadrados antes de cair.
-6. **Sem mira livre:** tudo sai no alvo marcado, em volta do personagem ou na direção dele.
+6. **Arco e cajado só atiram parados.** Chegar perto e recuar é a graça de quem luta de longe.
+7. **Sem mira livre:** tudo sai no alvo marcado, em volta do personagem ou na direção dele.
 
 ### Metas de duração (monstro do mesmo nível)
 
@@ -57,9 +58,9 @@ São 4. Todos servem pras 5 classes, com pesos diferentes.
 
 | Atributo | O que dá por ponto, pra qualquer classe |
 |---|---|
-| **Força (FOR)** | +2 de ataque corpo a corpo e mais peso que consegue carregar |
+| **Força (FOR)** | +2 de ataque corpo a corpo (+0,8 com arco) e mais peso que consegue carregar |
 | **Vitalidade (VIT)** | +14 de vida, +0,5 de defesa e recuperação de vida |
-| **Destreza (DES)** | +1,2 de acerto, +0,8 de esquiva, +0,15% de crítico, +0,2% de velocidade de ataque e +0,5 de ataque |
+| **Destreza (DES)** | +1,2 de acerto, +0,8 de esquiva, +0,15% de crítico, +0,2% de velocidade de ataque e +0,5 de ataque (+1,7 com arco) |
 | **Inteligência (INT)** | +8 de mana, +2,4 de ataque mágico, +0,2% de resistência mágica, recuperação de mana e +0,2% na força de buffs e curas |
 
 Peso ainda não existe no jogo. Até existir, Força quase não ajuda o Mago; fica registrado.
@@ -71,7 +72,7 @@ Peso ainda não existe no jogo. Até existir, Força quase não ajuda o Mago; fi
 | Guerreiro | 12 | 10 | 7 | 3 |
 | Paladino | 10 | 11 | 5 | 6 |
 | Bárbaro | 13 | 12 | 5 | 2 |
-| Caçador | 7 | 7 | 13 | 5 |
+| Caçadora | 7 | 7 | 13 | 5 |
 | Mago | 3 | 7 | 7 | 15 |
 
 ### Pontos por nível e custo crescente
@@ -111,7 +112,7 @@ habilidade.
 
 - **Por nível de treino:** +0,3% de dano e +0,5 de acerto com aquela arma.
 - **A cada 10 níveis:** +2% de velocidade de ataque, até +20%.
-- **Escudo** treina bloqueando e dá +0,1% de chance de bloquear por nível. **Magia** treina gastando mana.
+- **Escudo** treina bloqueando e dá +0,1% de chance de bloquear por nível. O **cajado** treina como as outras armas, acertando.
 - **Trocar de arma tem custo:** o outro treino começa do 1.
 
 ### Cada monstro só treina até certo ponto
@@ -390,7 +391,225 @@ ainda parecer fácil demais contra grupos, o primeiro número a baixar é o da C
 
 ---
 
-## 8. Os números do jogo
+## 8. Caçadora
+
+Arco, passo leve e distância. O golpe automático alcança 6 quadrados, mas **só sai parada**: andar e atirar ao
+mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém encostar.
+
+- **Ataque com arco:** `1,7 × DES + 0,8 × FOR + 1,5 × nível`. A Destreza faz aqui o papel da Força.
+- **Armadura de couro:** 74% da defesa das placas, com esquiva e precisão. Pede Destreza.
+
+### Básicas
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Tiro Certeiro** | Uma flecha puxada até o fim: **210% → 382%** de dano num alvo a até 6 quadrados. | 10 | 4 s |
+| 1 | **Chuva de Flechas** | Flechas caem numa área de 3 × 3 no alvo: **45% → 82%** de dano por segundo, por 5 segundos. | 20 | 10 s |
+| 10 | **Tiro na Perna** | Causa **120% → 218%** de dano, e o alvo fica 40% mais lento por 5 segundos. | 9 | 9 s |
+| 20 | **Flecha Perfurante** | Atravessa todos em linha reta, até 6 quadrados: **170% → 309%** de dano em cada um. | 18 | 8 s |
+| 50 | **Tiro de Abate** 🕓 | Um tiro enorme, só em alvo com menos de 25% da vida. |  |  |
+| 60 | **Leque de Flechas** 🕓 | Acerta tudo num leque de 5 quadrados à frente. |  |  |
+
+### Gerais
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Salto para Trás** | Salta 3 quadrados pra longe do alvo. Quem estava encostado fica 40% mais lento por 3 segundos. | 8 | 10 s |
+| 1 | **Marca da Caça** | Marca um inimigo: ele recebe **12% → 24%** a mais de dano por 12 segundos. | 15 | 20 s |
+| 30 | **Assobio** 🕓 | Chama a atenção de um inimigo e o tira de cima de um aliado. |  |  |
+| 40 | **Ervas do Mato** 🕓 | Recupera boa parte da vida em 4 segundos, andando. |  |  |
+
+### Passivas
+
+| Nv | Passiva | Efeito (1 → 100) |
+|---|---|---|
+| 10 | **Passo Leve** | **2% → 10%** de chance de desviar de qualquer golpe. Treina quando atacam você. |
+| 15 | **Olho Treinado** | +**2% → 10%** de chance de crítico. Treina acertando críticos. |
+| 30 | **Couro Bem Cuidado** 🕓 | Mais esquiva nas peças de couro. |
+| 60 | **Rastro** 🕓 | Anda mais rápido fora de luta. |
+
+### Caminho do Tiro
+
+O maior dano de longe: rajadas, explosões e mais alcance.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Tiro Triplo** | Três flechas seguidas no alvo, cada uma com **80% → 145%** de dano. | 14 | 6 s |
+| 15 | **Olho de Águia** | Você causa **8% → 16%** a mais de dano e o golpe automático alcança 1 quadrado a mais, por 3 minutos. | 30 | 10 s |
+| 20 | **Flecha Explosiva** | Explode no alvo: **160% → 291%** de dano numa área de 3 × 3. | 18 | 8 s |
+| 30 | **Prender o Fôlego** 🕓 | O próximo tiro sai com crítico garantido. |  |  |
+| 50 | **Rajada** 🕓 | Atira sem parar por 4 segundos. |  |  |
+| 50 | **Passo do Vento** 🕓 | Anda e desvia mais por um tempo. |  |  |
+| 70 | **Flecha Fincada** 🕓 | Prende um inimigo no chão de longe. |  |  |
+| 80 | **Cadência** 🕓 | Cada acerto seguido no mesmo alvo aumenta o dano. |  |  |
+| 90 | **Atalaia** 🕓 | Parada, você alcança muito mais longe. |  |  |
+| 99 | **Céu de Flechas** 🕓 | Flechas caem por toda a volta. A habilidade máxima do caminho. |  |  |
+
+### Caminho da Sombra
+
+Veneno, armadilhas e sumiço. Escolhe a hora de cada luta.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Flecha Envenenada** | Causa **90% → 164%** de dano, e o veneno tira mais **150% → 273%** em 6 segundos. | 12 | 7 s |
+| 15 | **Armadilha de Espinhos** | Arma no chão uma armadilha que dura 30 segundos. Quem chega perto leva **190% → 345%** de dano e fica preso por 3 segundos. | 16 | 14 s |
+| 20 | **Sumiço** | Os inimigos perdem você de vista por 6 segundos. O próximo ataque causa **60% → 120%** a mais de dano. | 25 | 45 s |
+| 30 | **Rede** 🕓 | Prende todos numa área de 3 × 3. |  |  |
+| 50 | **Névoa** 🕓 | Uma área onde os inimigos erram muito mais. |  |  |
+| 50 | **Peçonha** 🕓 | Seu veneno passa de um inimigo pro outro. |  |  |
+| 70 | **Ponto Cego** 🕓 | Mais dano em quem não está olhando pra você. |  |  |
+| 80 | **Isca** 🕓 | Um boneco de palha que atrai os inimigos. |  |  |
+| 90 | **Mão Firme** 🕓 | Cada armadilha que dispara recarrega o Sumiço. |  |  |
+| 99 | **Última Caça** 🕓 | Marca e envenena todos por perto. A habilidade máxima do caminho. |  |  |
+
+---
+
+## 9. Bárbaro
+
+Machado grande, golpe a cada 1,9 s, o mais pesado de todos. Tem mais vida que o Guerreiro e menos defesa.
+
+- **Armadura de peles:** 86% da defesa das placas, com mais vida. Pede Vitalidade.
+
+### Básicas
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Machadada** | O machado desce com tudo: **260% → 473%** de dano no alvo. | 10 | 4.5 s |
+| 1 | **Ceifada** | Um golpe largo: **140% → 255%** de dano nos 3 quadrados da frente. | 14 | 5 s |
+| 10 | **Grito Feroz** | Um berro que assusta: todos a até 2 quadrados perdem **15% → 30%** da defesa por 8 segundos. | 12 | 14 s |
+| 20 | **Machado Arremessado** | O machado voa 5 quadrados em linha reta e volta: **95% → 173%** de dano na ida e de novo na volta. | 16 | 9 s |
+| 50 | **Golpe Final** 🕓 | Um golpe enorme, só em alvo com menos de 25% da vida. |  |  |
+| 60 | **Terremoto** 🕓 | Racha o chão à frente e derruba quem estiver em cima. |  |  |
+
+### Gerais
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Salto Esmagador** | Salta no alvo, a até 5 quadrados: **120% → 218%** de dano numa área de 3 × 3, e todos ficam 40% mais lentos por 2 segundos. | 14 | 10 s |
+| 1 | **Fúria** | Você ataca **20% → 40%** mais rápido por 12 segundos, mas recebe 10% a mais de dano. | 18 | 25 s |
+| 30 | **Chamar pra Briga** 🕓 | Um inimigo a até 6 quadrados passa a atacar só você. |  |  |
+| 40 | **Teimosia** 🕓 | O próximo golpe que derrubaria você deixa um fio de vida. |  |  |
+
+### Passivas
+
+| Nv | Passiva | Efeito (1 → 100) |
+|---|---|---|
+| 10 | **Casca Grossa** | Com menos da metade da vida, você recebe **5% → 20%** menos dano. Treina apanhando. |
+| 15 | **Sangue Quente** | Cada inimigo abatido devolve **2% → 8%** da vida máxima. Treina abatendo. |
+| 30 | **Peles Curtidas** 🕓 | Mais defesa nas peças de pele. |
+| 60 | **Vigor** 🕓 | Recupera vida mesmo durante a luta. |
+
+### Caminho da Fúria
+
+Quanto mais ferido, mais perigoso. Sangra o inimigo e bebe da luta.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Dilacerar** | Causa **120% → 218%** de dano e abre um corte que sangra mais **150% → 273%** em 5 segundos. | 12 | 7 s |
+| 15 | **Sede de Guerra** | **3% → 6%** do dano que você causa volta como vida, por 3 minutos. | 30 | 10 s |
+| 20 | **Frenesi** | Quatro golpes sem parar, cada um com **62% → 113%** de dano. Quanto menos vida você tem, mais forte: até 50% a mais. | 18 | 8 s |
+| 30 | **Arranque** 🕓 | Corre em linha reta e leva todo mundo junto. |  |  |
+| 50 | **Sangue Fervendo** 🕓 | Fúria dura mais a cada inimigo abatido. |  |  |
+| 50 | **Dois Gumes** 🕓 | Gasta vida no lugar de mana e bate mais forte. |  |  |
+| 70 | **Furacão** 🕓 | Gira o machado por 4 segundos, andando. |  |  |
+| 80 | **Cicatrizes** 🕓 | Cada golpe recebido aumenta o seu próximo golpe. |  |  |
+| 90 | **Sem Freio** 🕓 | Fica imune a lentidão, prisão e atordoamento. |  |  |
+| 99 | **Última Batalha** 🕓 | Por 10 segundos você não cai, não importa o golpe. A habilidade máxima do caminho. |  |  |
+
+### Caminho do Totem
+
+Finca totens, chama o urso e atordoa quem chega perto. Aguenta mais.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Totem da Brasa** | Finca um totem por 8 segundos. Ele queima quem estiver a até 2 quadrados: **42% → 76%** de dano por segundo. | 18 | 14 s |
+| 15 | **Pele de Urso** | Mais **10% → 20%** de vida máxima por 3 minutos. | 30 | 10 s |
+| 20 | **Rugido do Urso** | O rugido causa **90% → 164%** de dano a até 2 quadrados e atordoa por 1,2 segundo. Depois, todos causam **12% → 24%** menos dano por 6 segundos. | 20 | 14 s |
+| 30 | **Totem de Guerra** 🕓 | Mais ataque pra você e o grupo em volta dele. |  |  |
+| 50 | **Totem de Pedra** 🕓 | Atordoa em pulsos quem chega perto. |  |  |
+| 50 | **Espíritos do Mato** 🕓 | Dois lobos de fumaça lutam do seu lado. |  |  |
+| 70 | **Raízes** 🕓 | Prende todos numa área de 5 × 5. |  |  |
+| 80 | **Totem da Fonte** 🕓 | Recupera a vida do grupo em volta dele. |  |  |
+| 90 | **Elo dos Totens** 🕓 | Todos os totens agem duas vezes mais rápido. |  |  |
+| 99 | **Grande Urso** 🕓 | Você vira o urso por 20 segundos. A habilidade máxima do caminho. |  |  |
+
+---
+
+## 10. Mago
+
+Cajado e magia. O golpe automático alcança 5 quadrados, também **só parado**. É quem mais machuca grupos e quem
+menos aguenta.
+
+- **Bate com o ataque mágico:** `2,4 × INT + nível + cajado`. O treino de cajado conta como o de arma.
+- **Armadura de tecido:** 52% da defesa das placas, com mana e resistência mágica. Pede Inteligência.
+- A roupa de couro gasto do nível 1 serve em todas as classes; as próprias começam no 10.
+
+### Básicas
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Dardo de Fogo** | Um dardo em brasa: **220% → 400%** de dano num alvo a até 6 quadrados. | 11 | 4 s |
+| 1 | **Nova Gélida** | O ar congela em volta: **120% → 218%** de dano nos 8 quadrados, e todos ficam 40% mais lentos por 4 segundos. | 16 | 8 s |
+| 10 | **Corrente de Raios** | Um raio de **130% → 236%** de dano, que salta pra mais 2 inimigos que estejam na luta. | 16 | 8 s |
+| 20 | **Estaca de Gelo** | Causa **150% → 273%** de dano e congela o alvo por 1,6 segundo. | 14 | 12 s |
+| 50 | **Virar Cinzas** 🕓 | Um golpe enorme, só em alvo com menos de 25% da vida. |  |  |
+| 60 | **Vendaval** 🕓 | Empurra tudo num leque à frente. |  |  |
+
+### Gerais
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Passo Arcano** | Some e aparece até 4 quadrados adiante: pra onde estiver andando ou, parado, pra longe do alvo. | 12 | 12 s |
+| 1 | **Escudo de Mana** | Por 12 segundos, **45% → 65%** do dano sai da mana (1 de mana segura 2 de dano). | 10 | 25 s |
+| 30 | **Contramagia** 🕓 | Corta o golpe especial de um inimigo. |  |  |
+| 40 | **Fonte de Mana** 🕓 | Recupera boa parte da mana em 4 segundos. |  |  |
+
+### Passivas
+
+| Nv | Passiva | Efeito (1 → 100) |
+|---|---|---|
+| 10 | **Concentração** | +**20% → 100%** de recuperação de mana durante a luta. Treina acertando habilidades. |
+| 15 | **Ponto Fraco** | +**5% → 20%** de dano em alvo lento, preso ou atordoado. Treina batendo neles. |
+| 30 | **Tecido Bem Costurado** 🕓 | Mais resistência mágica nas peças de tecido. |
+| 60 | **Memória** 🕓 | Chance de a habilidade não gastar mana. |
+
+### Caminho dos Elementos
+
+Fogo, gelo e raio em área. O maior estrago do jogo, com a menor vida.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Bola de Fogo** | Explode no alvo: **180% → 327%** de dano numa área de 3 × 3. | 16 | 7 s |
+| 15 | **Foco Elemental** | Você causa **8% → 16%** a mais de dano por 3 minutos. | 30 | 10 s |
+| 20 | **Meteoro** | Uma pedra em chamas cai depois de 1 segundo: **300% → 545%** de dano numa área de 3 × 3. | 26 | 14 s |
+| 30 | **Chão de Geada** 🕓 | Uma área que deixa lento quem pisa. |  |  |
+| 50 | **Tempestade de Raios** 🕓 | Raios caem numa área por 6 segundos. |  |  |
+| 50 | **Brasa Viva** 🕓 | Seu fogo deixa o alvo queimando. |  |  |
+| 70 | **Parede de Fogo** 🕓 | Uma linha de chamas que fere quem atravessa. |  |  |
+| 80 | **Armadura de Gelo** 🕓 | Quem bate em você fica lento. |  |  |
+| 90 | **Três Elementos** 🕓 | Fogo, gelo e raio em sequência causam mais dano. |  |  |
+| 99 | **Chuva de Fogo** 🕓 | Meteoros caem por toda a volta. A habilidade máxima do caminho. |  |  |
+
+### Caminho Arcano
+
+Prende, controla e luta com um familiar do lado.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Orbe Arcano** | Uma esfera lenta que atravessa 6 quadrados: **180% → 327%** de dano em tudo que tocar. | 14 | 8 s |
+| 15 | **Familiar Arcano** | Uma luz viva voa com você por 3 minutos e atira no seu alvo a cada 2 segundos: **30% → 55%** de dano. | 35 | 10 s |
+| 20 | **Prisão Arcana** | Correntes de luz numa área de 3 × 3: **120% → 218%** de dano, e ninguém sai do lugar por 2,5 segundos. | 18 | 12 s |
+| 30 | **Silêncio** 🕓 | O alvo não usa golpes especiais por um tempo. |  |  |
+| 50 | **Clareza** 🕓 | Mais recuperação de mana em outro jogador, por 5 minutos. |  |  |
+| 50 | **Eco** 🕓 | A próxima habilidade sai duas vezes. |  |  |
+| 70 | **Porta Arcana** 🕓 | Abre uma passagem entre dois lugares por perto. |  |  |
+| 80 | **Dreno Arcano** 🕓 | Tira mana do alvo e devolve pra você. |  |  |
+| 90 | **Tempo Parado** 🕓 | Congela todos por perto, menos você. |  |  |
+| 99 | **Colapso** 🕓 | Puxa tudo pro mesmo ponto e explode. A habilidade máxima do caminho. |  |  |
+
+---
+
+## 11. Os números do jogo
 
 A simulação mostrou três problemas nos números antigos, que estas fórmulas corrigem:
 
@@ -437,7 +656,27 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 - **Renascem** em cerca de 1 minuto; os chefes, em 7.
 
 Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 em uns 50 minutos e ao 13 em
-2 horas, sem morrer, nos dois caminhos do Guerreiro e nos dois do Paladino.
+2 horas, sem morrer, nos dez caminhos das cinco classes.
+
+### As cinco classes lado a lado, nível 20
+
+Jogador automático com equipamento comum, sem poção. Os 5 javalis atacam todos de uma vez:
+
+| | 1 javali | 1 urso | 3 javalis | 5 javalis |
+|---|---|---|---|---|
+| Guerreiro, Lâmina | 7,3 s | 12,2 s | 20,9 s, sobra 55% | morre 8 em 10 |
+| Guerreiro, Fortaleza | 7,8 s | 17,0 s | 24,9 s, sobra 57% | morre 5 em 10 |
+| Paladino, Cruzado | 7,4 s | 16,6 s | 24,8 s, sobra 76% | 36,6 s, sobra 51% |
+| Paladino, Guardião | 9,8 s | 19,6 s | 24,8 s, sobra 87% | 34,9 s, sobra 67% |
+| Caçadora, Tiro | 7,7 s | 15,6 s | 25,1 s, sobra 42% | morre 8 em 10 |
+| Caçadora, Sombra | 7,0 s | 16,7 s | 28,8 s, sobra 40% | morre 9 em 10 |
+| Bárbaro, Fúria | 7,7 s | 14,6 s | 23,6 s, sobra 78% | 38,0 s, sobra 31% |
+| Bárbaro, Totem | 8,1 s | 17,9 s | 21,3 s, sobra 68% | 27,4 s, sobra 41% |
+| Mago, Elementos | 6,4 s | 14,5 s | 17,4 s, sobra 39% | morre 8 em 10 |
+| Mago, Arcano | 7,8 s | 16,6 s | 21,2 s, sobra 36% | morre sempre |
+
+Quem luta de longe parece fraco contra grupos porque o robô recua mal e fica parado apanhando. É o que mais precisa
+de teste jogando.
 
 ### O golpe de cada bicho
 
@@ -456,11 +695,11 @@ Os quadrados ficam vermelhos antes de o golpe cair; sair deles é a defesa. **At
 
 Ela não sabe desviar, fugir, usar poção de vida nem escolher a hora da habilidade. As habilidades de
 defesa e controle, e o que elas valem em grupo, só dá pra acertar jogando. A conta até o 99 só foi feita com o
-Guerreiro; o Paladino foi testado até o nível 20.
+Guerreiro; as outras quatro classes foram testadas até o nível 20.
 
 ---
 
-## 9. O que já existe e o que falta
+## 12. O que já existe e o que falta
 
 | | Situação |
 |---|---|
@@ -475,21 +714,23 @@ Guerreiro; o Paladino foi testado até o nível 20.
 | Golpe forte de cada espécie, com aviso no chão | ✅ `special` em `src/sim/data/monsters.ts` |
 | Paladino até o nível 20: 15 ativas e 2 passivas, somando os dois caminhos | ✅ `src/sim/data/skills.ts` |
 | Habilidades do nível 30 em diante | 🕓 Aparecem na janela com cadeado |
-| Peso, daikatana, maça, treino de magia | 🕓 Falta |
+| Peso, daikatana, maça e as outras segundas armas | 🕓 Falta |
 | Livros, cristais e estágio Mestre | 🕓 Depois |
-| Bárbaro, Caçador e Mago no mesmo molde | 🕓 Próximas |
+| Caçadora, Bárbaro e Mago até o nível 20: 15 ativas e 2 passivas cada | ✅ `src/sim/data/skills-outras.ts` |
+| Ataque à distância, magia, veneno, armadilha, totem, familiar | ✅ `src/sim/tiles.ts`; desenho em `src/game/shots.ts` |
+| Roupa própria por classe no nível 10 e 20 | ✅ `FAMILIES` em `data/items.ts`, `src/game/gear-outras.ts` |
 
 **Ordem de trabalho:**
 
 1. ✅ Fórmulas, treino, pontos, janela de habilidades, atalhos e Guerreiro até o nível 20.
 2. **Teste jogando** e ajuste dos números.
-3. ✅ Paladino até o nível 20. Faltam Bárbaro, Caçador e Mago.
+3. ✅ As cinco classes até o nível 20.
 4. Itens e sistemas, com a daikatana e a maça.
 5. Mapas e monstros de nível mais alto, com as habilidades do 30 em diante.
 
 ---
 
-## 10. O que muda em relação ao documento antigo
+## 13. O que muda em relação ao documento antigo
 
 | Antes | Agora |
 |---|---|

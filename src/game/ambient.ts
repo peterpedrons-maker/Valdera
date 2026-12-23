@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CAMP, FARM, forest, water } from "../sim/data/vale";
+import { CAMP, forest, water } from "../sim/data/vale";
 
 // Vida do ambiente (só enfeite, nada de regra de jogo): borboletas nos campos, bandos de pássaros
 // no céu, folhas caindo perto das árvores e fumaça na chaminé do sítio e na fogueira.
@@ -175,9 +175,6 @@ export class Ambient {
     this.pollen.frustumCulled = false;
     this.pollen.renderOrder = 3;
     scene.add(this.pollen);
-
-    // topo da chaminé da casa do sítio (casa girada 0,15 rad)
-    const lx = 2.7, lz = -1.48, a = 0.15;
   }
 
   update(dt: number, t: number, focus: THREE.Vector3) {

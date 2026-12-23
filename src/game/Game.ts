@@ -19,6 +19,7 @@ import { CreatureView, isCreature } from "./creature";
 import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
 import { HERO_SCALE, Hero } from "./hero";
+import { Shots } from "./shots";
 import { LOOK, setSmoothLook } from "./materials";
 import { MonsterView } from "./monster";
 import { Npcs } from "./npcs";
@@ -125,6 +126,7 @@ export class Game {
   private critters: Critters;
   private npcs: Npcs;
   private hero: Hero;
+  private shots!: Shots;
   private pos = new THREE.Vector3();
   private views = new Map<number, MonsterView | CreatureView>();
   private camAt = new THREE.Vector3();
@@ -211,6 +213,7 @@ export class Game {
     const stairs = new Map(PORTALS.map((p) => [`${p.x},${p.z}`, p]));
     const portal = (x: number, z: number) => stairs.get(`${x},${z}`) ?? null;
     this.world = new TileWorld(this.ch, { blocked, portal }, new Rng(Date.now() >>> 0), [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
+    this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.camAt.copy(this.pos);
     this.applyLook();
 
@@ -580,6 +583,15 @@ export class Game {
       const m = W.mobs.find((q) => q.id === e.id);
       if (m) this.overlay.damage(this.head(m.pos as THREE.Vector3, 1.5), "interrompido", "block");
     } else if (e.k === "special") this.specialFx(e);
+    else if (e.k === "shot") this.shots.shot(e);
+    else if (e.k === "burst") this.burstFx(e.id, new THREE.Vector3(e.x, 0, e.z));
+    else if (e.k === "trap") {
+      const p = new THREE.Vector3(e.x, 0, e.z);
+      for (let i = 0; i < 10; i++) this.vfx.spike(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.4, 0, (Math.random() - 0.5) * 2.4)), i * 0.012, 0.6);
+      this.vfx.ring(p, 1.8, 0.35, "#e8c890", 0.3);
+      this.vfx.dustBurst(p, 22, 3);
+      sfx.slam();
+    }
     else if (e.k === "summon") {
       const m = W.mobs.find((q) => q.id === e.id);
       if (m) {
@@ -700,6 +712,8 @@ export class Game {
       }, id === "investida" ? 160 : 190);
       if (id === "investida") this.vfx.dustBurst(me, 12, 2.4), sfx.dash();
       else sfx.heavySwing();
+    } else if (this.castOther(id, tiles.map(at), me, burst)) {
+      /* Caçadora, Bárbaro e Mago */
     } else if (id === "pancada" || id === "graca") {
       setTimeout(() => {
         const p = at(tiles[0]);
@@ -766,6 +780,118 @@ export class Game {
     }
   }
 
+  // explosões que caem num quadrado
+  private burstFx(id: string, p: THREE.Vector3) {
+    const c = SKILL[id].color, big = id === "meteoro";
+    this.vfx.impact(p.clone().setY(0.5), true, c);
+    this.vfx.ring(p, big ? 2.9 : 2, 0.4, c, 0.3);
+    this.vfx.light(p.clone().setY(1), c, big ? 14 : 9, 0.4, 8);
+    for (let i = 0; i < (big ? 60 : 30); i++) {
+      const a = Math.random() * 6.283, v = 1.5 + Math.random() * (big ? 4.5 : 3);
+      this.vfx.spark({ pos: p.clone().setY(0.3), vel: new THREE.Vector3(Math.cos(a) * v, 1 + Math.random() * 3, Math.sin(a) * v), color: "#fff6d0", color2: c, life: 0.6, size: big ? 5 : 4, drag: 2, gravity: 5 });
+    }
+    if (id === "prisao") {
+      // correntes de luz: anel no chão que fica enquanto prende
+      this.vfx.zone(p, 1.6, c, SKILL[id].root!);
+      return sfx.release();
+    }
+    if (id !== "prisao") this.vfx.crack(p, big ? 2.2 : id === "salto" ? 1.8 : 1.3), this.vfx.dustBurst(p, big ? 30 : 16, 3);
+    sfx.slam();
+  }
+  // Caçadora, Bárbaro e Mago: o que aparece na hora de usar (o que voa fica em shots.ts)
+  private castOther(id: string, t: THREE.Vector3[], me: THREE.Vector3, burst: (p: THREE.Vector3, n?: number, up?: number) => void): boolean {
+    const s = SKILL[id], V = this.vfx, W = this.world, up = (y: number, p = me) => p.clone().setY(y);
+    const later = (ms: number, f: () => void) => setTimeout(f, ms);
+    if (!s.cls || s.cls === "guerreiro" || s.cls === "paladino") return false;
+    if (s.kind === "blast" || s.kind === "leap") {
+      const q = W.target, p = q ? new THREE.Vector3(q.x, 0, q.z) : t[0], d = Math.max(Math.abs(p.x - W.me.x), Math.abs(p.z - W.me.z));
+      this.shots.lob(id, p, s.delay ?? 0.26 + d * 0.045);
+      if (id === "salto") V.dustBurst(me, 14, 2.6), sfx.jump(), sfx.heavySwing();
+      else if (s.cls === "mago") sfx.charge();
+    } else if (id === "chuva") {
+      const q = W.target, p = q ? new THREE.Vector3(q.x, 0, q.z) : t[0];
+      V.zone(p, 1.6, s.color, s.dur!);
+      later(220, () => (this.shots.rain(p, s.dur! - 0.2), sfx.bow()));
+    } else if (id === "perfurante" || id === "orbe") {
+      this.shots.line(id, t, s.pace ?? 0.05);
+      later(160, () => (id === "orbe" ? sfx.release() : sfx.bow()));
+      if (id === "perfurante") t.forEach((p, i) => later(180 + i * 50, () => V.ring(p, 0.55, 0.22, s.color, 0.1)));
+    } else if (id === "machado-voa") this.throwAxe(t, s.color), sfx.heavySwing();
+    else if (id === "raios") {
+      later(200, () => V.zap([up(1.1).add(new THREE.Vector3(Math.sin(W.me.facing) * 0.4, 0, Math.cos(W.me.facing) * 0.4)), up(0.8, t[0])], s.color));
+      t.slice(1).forEach((p, i) => later(200 + (i + 1) * 160, () => (V.zap([up(0.8, t[i]), up(0.8, p)], s.color), sfx.zap())));
+      sfx.zap();
+    } else if (id === "nova") {
+      later(210, () => {
+        for (const p of t) V.spike(p, Math.random() * 0.05, 0.5), burst(p, 5, 1.6);
+        V.ring(me, 2.3, 0.4, s.color, 0.3);
+        V.ring(me, 1.4, 0.5, "#ffffff", 0.2);
+        sfx.release();
+      });
+    } else if (id === "rugido" || id === "berro") {
+      later(160, () => {
+        for (let i = 0; i < 3; i++) later(i * 110, () => V.ring(this.pos, 2.7, 0.45, s.color, 0.4));
+        V.dustBurst(me, 24, 4);
+        sfx.slam();
+      });
+    } else if (s.kind === "melee" || s.kind === "arc") {
+      const n = s.hits ?? 1;
+      for (let i = 0; i < n; i++) later(200 + i * 200, () => {
+        for (const p of t) V.impact(up(0.7 + i * 0.12, p), i === n - 1, s.color), burst(p, n > 1 ? 7 : 12);
+        V.ring(t[t.length >> 1], 1 + i * 0.1, 0.28, s.color, 0.2);
+        if (id === "machadada") V.crack(t[0], 1.2);
+        if (id === "dilacerar") V.dustBurst(up(0.7, t[0]), 10, 2.4, "#a8181c");
+        sfx.heavySwing();
+      });
+    } else if (id === "recuo") V.dustBurst(me, 14, 2.4), sfx.jump();
+    else if (id === "passo-arcano") {
+      for (const p of t) V.ring(p, 1, 0.35, s.color, 0.2), V.pillar(p, s.color, 0.35, 0.35, 0.5), burst(p, 16, 2.4);
+      sfx.magic(1.4);
+    } else if (id === "marca") {
+      later(180, () => (V.ring(t[0], 1.3, 0.5, s.color, 1.1), V.ring(t[0], 0.7, 0.4, "#ffffff", 0.6), burst(t[0], 12)));
+      sfx.bow();
+    } else if (id === "sumico") {
+      for (let i = 0; i < 26; i++) V.puff({ pos: me.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.1, 0.2 + Math.random() * 1.3, (Math.random() - 0.5) * 1.1)), vel: new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.5, (Math.random() - 0.5) * 1.2), color: "#7a7290", color2: "#3a3448", life: 0.9, size: 11, drag: 2 });
+      sfx.dash();
+    } else if (s.kind === "trap") V.dustBurst(me, 8, 1.4), sfx.land();
+    else if (s.kind === "totem") V.crack(t[0], 1), V.dustBurst(t[0], 16, 2.2), V.ring(t[0], 2.6, 0.6, s.color, 0.4), sfx.slam();
+    else if (id === "escudo-magico") V.bubble(this.pos, s.color, s.dur!), sfx.magic(0.7);
+    else if (s.kind === "buff") {
+      V.ring(me, 1.9, 0.5, s.color, 0.2);
+      V.pillar(me, s.color, 0.6, 0.6, 0.45);
+      burst(me, 22);
+      s.cls === "barbaro" ? sfx.slam() : sfx.magic(0.8);
+    }
+    return true;
+  }
+  // machado arremessado: vai girando até o fim da linha e volta pra mão
+  private axe: { m: THREE.Mesh; to: THREE.Vector3; from: THREE.Vector3; t: number; dur: number; color: string } | null = null;
+  private throwAxe(t: THREE.Vector3[], color: string) {
+    const src = this.hero.rig.weapon;
+    if (!src || !t.length) return;
+    if (this.axe) this.scene.remove(this.axe.m);
+    const m = new THREE.Mesh(src.geometry, src.material);
+    m.castShadow = true;
+    m.layers.mask = src.layers.mask;
+    m.scale.setScalar(HERO_SCALE);
+    m.visible = false;
+    this.scene.add(m);
+    const dur = t.length * 0.14 + 0.1;
+    this.axe = { m, to: t[t.length - 1].clone().setY(0.8), from: this.pos.clone().setY(1), t: -0.16, dur, color };
+    this.hero.bare(dur + 0.16);
+  }
+  private updateAxe(dt: number) {
+    const a = this.axe;
+    if (!a) return;
+    if ((a.t += dt) < 0) return;
+    const k = a.t / a.dur;
+    if (k >= 1) return void (this.scene.remove(a.m), (this.axe = null));
+    a.m.visible = true;
+    k < 0.5 ? a.m.position.lerpVectors(a.from, a.to, k * 2) : a.m.position.lerpVectors(a.to, this.pos.clone().setY(1), k * 2 - 1);
+    a.m.rotation.set(Math.PI / 2 - 0.35, 0, a.t * 26);
+    this.vfx.spark({ pos: a.m.position.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.3, (Math.random() - 0.5) * 0.8), color: "#ffffff", color2: a.color, life: 0.35, size: 3.4, drag: 1 });
+  }
+
   // o escudo voa girando por cada alvo e volta pro braço
   private disc: { m: THREE.Mesh; at: THREE.Vector3[]; t: number; color: string } | null = null;
   private throwShield(at: THREE.Vector3[], color: string) {
@@ -812,7 +938,7 @@ export class Game {
   }
   // arma acesa: a lâmina brilha e solta fagulhas enquanto o efeito dura
   private litBlade(dt: number) {
-    const w = this.hero.rig.weapon, lit = this.world.buff("fulgor") ? "#ffb83a" : this.world.buff("fio") ? "#6ac0ff" : null;
+    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), lit = B("fulgor") || B("foco") ? "#ffb83a" : B("fio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : null;
     const mat = this.hero.rig.weaponMaterial as THREE.MeshToonMaterial;
     mat.emissive?.set(lit ?? "#000000").multiplyScalar(lit ? 0.3 + Math.sin(this.time * 5) * 0.08 : 0);
     if (!lit || !w || Math.random() > dt * 22) return;
@@ -837,6 +963,7 @@ export class Game {
     (this.scene.background as THREE.Color).set(this.cave ? "#050406" : "#31402a");
     for (const q of this.marks) this.scene.remove(q.m);
     this.marks = [];
+    this.shots.reset();
     this.camAt.copy(this.pos);
   }
   // minimapa do lugar: desenho e canto dele no mundo (1 pixel = 1 metro)
@@ -974,6 +1101,7 @@ export class Game {
   private draw(dt: number) {
     const W = this.world, me = W.me, p = this.pos;
     this.hero.update(dt, p, me.facing, me.t < 1 || !!me.dir[0] || !!me.dir[1], W.combatT > 0 || !!W.target, !!W.chan);
+    this.hero.ghost(!!W.buff("sumico"));
     if (W.chan && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.1, 0.1, p.z + (Math.random() - 0.5) * 0.9), vel: new THREE.Vector3(0, 1.1, 0), color: "#ffffff", color2: SKILL[W.chan.id].color, life: 0.9, size: 2.6, drag: 0.6 });
     // monstros: o modelo só existe perto da vista
     const seen = [...W.mobs, ...W.corpses.map((c) => c.mob)];
@@ -996,6 +1124,15 @@ export class Game {
         const slow = m.slowT > 0 && (m.weakT <= 0 || Math.random() < 0.5);
         this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.8, slow ? 0.12 : 0.8, m.pos.z + (Math.random() - 0.5) * 0.7), vel: new THREE.Vector3(0, slow ? 0.4 : -0.7, 0), color: "#ffffff", color2: slow ? "#6aa8ff" : "#ffb45a", life: 0.6, size: 2.6, drag: 1 });
       }
+      // veneno e sangue pingando, marca da caça em cima da cabeça, preso nas correntes
+      if (alive && v.group.visible) {
+        for (const q of m.dots) if (Math.random() < dt * 12) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.6, 0.7, m.pos.z + (Math.random() - 0.5) * 0.5), vel: new THREE.Vector3(0, q.tint === "#e03a2a" ? -0.6 : 0.5, 0), color: q.tint, color2: q.tint, life: 0.6, size: 3.4, drag: 1 });
+        if (m.markT > 0 && Math.random() < dt * 16) {
+          const a = this.time * 4;
+          this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + Math.cos(a) * 0.6, 0.12, m.pos.z + Math.sin(a) * 0.6), vel: new THREE.Vector3(0, 0.3, 0), color: "#fff0d0", color2: "#ff7a2a", life: 0.5, size: 3.4, drag: 1 });
+        }
+        if (m.rootT > 0 && Math.random() < dt * 16) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.9, 0.1, m.pos.z + (Math.random() - 0.5) * 0.9), vel: new THREE.Vector3(0, 0.9, 0), color: "#ffffff", color2: "#c08aff", life: 0.4, size: 3, drag: 1 });
+      }
       // ofuscado pelo Clarão: pontos de luz na frente dos olhos
       if (alive && v.group.visible && m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, v.topY - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
       const f = m.sim.hp / m.sim.stats.hpMax;
@@ -1006,6 +1143,8 @@ export class Game {
     for (const c of W.corpses) if ((c.gold || c.items.length) && Math.random() < dt * 3) this.vfx.spark({ pos: new THREE.Vector3(c.x + (Math.random() - 0.5) * 0.7, 0.4, c.z + (Math.random() - 0.5) * 0.5), vel: new THREE.Vector3(0, 0.9, 0), color: "#fff6c8", color2: c.items.length ? "#5ac8ff" : "#ffc83a", life: 0.7, size: 2.5, drag: 1 });
 
     this.updateDisc(dt);
+    this.shots.update(dt);
+    this.updateAxe(dt);
     this.litBlade(dt);
 
     // marcadores

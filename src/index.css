@@ -83,8 +83,13 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .plate.main { color: #fff3d0; border-image-source: url(@/assets/ui/botao.webp); }
 .heroes { position: absolute; right: 0; bottom: 0; width: 60vw; height: 92vh; z-index: -1; pointer-events: none; }
 .heroes img { position: absolute; bottom: -5%; height: 84%; width: auto; filter: drop-shadow(0 14px 18px #000a); }
-.heroes .h-gue { right: 34%; height: 88%; }
-.heroes .h-pal { right: -1%; height: 80%; bottom: 0; }
+/* os cinco heróis: três atrás, dois na frente */
+.heroes .h-guerreiro { right: 35%; height: 82%; }
+.heroes .h-paladino { right: 3%; height: 76%; }
+.heroes .h-barbaro { right: 20%; height: 76%; bottom: 17%; }
+.heroes .h-mago { right: 73%; height: 64%; bottom: 14%; }
+.heroes .h-cacador { right: -9%; height: 66%; bottom: 20%; }
+.heroes .h-barbaro, .heroes .h-mago, .heroes .h-cacador { filter: brightness(0.86) drop-shadow(0 12px 14px #000a); }
 .heroes .solo { right: 8%; height: 94%; }
 .heroes .swap { animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.3, 1); }
 @keyframes rise { from { opacity: 0; transform: translateX(34px); } }
@@ -96,12 +101,16 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .p-create .logo { width: min(300px, 60vw); top: clamp(12px, 3vh, 30px); }
 .mpanel.create { top: calc(clamp(12px, 3vh, 30px) + min(300px, 60vw) * 0.253 + 14px); bottom: clamp(10px, 3vh, 30px); grid-template-rows: minmax(0, 1fr); align-content: end; max-height: 740px; }
 .create .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a8782e #0000; display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; align-content: start; min-height: 0; padding-right: 4px; }
-.picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 2px; }
-.pick { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 0; font: 700 18px/1 var(--serif); color: var(--dim); background: #120d0ab0; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; transition: color 0.2s, box-shadow 0.2s; }
-.pick .face { flex: none; width: 54px; height: 54px; overflow: hidden; background: #2f3a2a; }
-.pick .face img { display: block; height: 230px; max-width: none; filter: grayscale(0.7) brightness(0.8); transition: filter 0.2s; }
-.pick .face .guerreiro { margin: -16px 0 0 -30px; }
-.pick .face .paladino { margin: -10px 0 0 -57px; }
+.picks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; padding: 2px; }
+.pick { display: grid; justify-items: stretch; gap: 7px; padding: 0 0 8px; text-align: center; font: 700 15px/1 var(--serif); color: var(--dim); background: #120d0ab0; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; transition: color 0.2s, box-shadow 0.2s; }
+.pick .face { position: relative; height: 74px; overflow: hidden; background: #2f3a2a; }
+.pick .face img { pointer-events: none; position: absolute; left: 50%; top: 0; height: 290px; max-width: none; filter: grayscale(0.7) brightness(0.8); transition: filter 0.2s; }
+/* o rosto de cada retrato no meio do quadrinho */
+.pick .face .guerreiro { translate: -52px -22px; }
+.pick .face .paladino { translate: -86px -14px; }
+.pick .face .cacador { translate: -72px -28px; }
+.pick .face .barbaro { translate: -65px -48px; }
+.pick .face .mago { translate: -66px -30px; }
 .pick:hover { color: var(--text); }
 .pick.on { color: #fff0c4; background: linear-gradient(90deg, #6a1c14, #3a120d); box-shadow: 0 0 0 1px #1a0c05, 0 0 0 2px #e3bd66, 0 0 14px #e3bd6640; }
 .pick.on img { filter: none; }
@@ -144,14 +153,18 @@ button.slot:hover > .icon { filter: brightness(1.14); }
   .menu { left: 20px; right: 20px; width: auto; top: auto; bottom: max(22px, env(safe-area-inset-bottom)); }
   .heroes { left: 0; width: 100%; height: auto; top: calc(20px + 88vw * 0.253 + 6px); bottom: 210px; }
   .heroes img { bottom: 0; }
-  .heroes .h-gue { right: 40%; height: 70%; }
-  .heroes .h-pal { right: -1%; height: 64%; }
+  .heroes .h-guerreiro { right: 38%; height: 58%; }
+  .heroes .h-paladino { right: 2%; height: 54%; }
+  .heroes .h-barbaro { right: 22%; height: 52%; bottom: 25%; }
+  .heroes .h-mago { right: 62%; height: 48%; bottom: 23%; }
+  .heroes .h-cacador { right: -12%; height: 48%; bottom: 27%; }
   .heroes .solo { right: 50%; translate: 50% 0; }
   .mpanel, .mpanel.create { left: 12px; width: calc(100vw - 24px); bottom: max(12px, env(safe-area-inset-bottom)); top: auto; }
   .mpanel.create { top: calc(28px + 52vw * 0.253); max-height: none; }
   .p-create .heroes { opacity: 0; }
   .mpanel.box { border-width: 26px 20px; }
-  .pick { font-size: 16.5px; gap: 8px; }
+  .pick { font-size: 13px; }
+  .picks { gap: 6px; }
 }
 /* celular deitado */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -590,7 +603,7 @@ button.q:hover { filter: brightness(1.25); }
 .land .doll canvas { height: 214px; }
 .land .area { font-size: 9.5px; max-width: 58px; }
 .land .modal .win, .port .modal .win { position: relative; }
-@media (min-width: 980px) and (max-width: 1240px) { .desk .chat { height: 150px; bottom: 98px; width: 300px; } }
+@media (min-width: 980px) and (max-width: 1240px) { .desk .chat { height: 150px; bottom: 140px; width: 300px; } .desk .dock { left: min(50%, calc(100% - 608px)); } }
 @media (min-width: 980px) and (max-height: 760px) { .desk .w-personagem, .desk .w-loja { top: 50px; left: 350px; max-height: calc(100% - 70px); } .desk .w-loja { max-height: calc(100% - 160px); } }
 /* janela alta por cima do chat em tela baixa: o chat dá licença */
 @media (max-height: 940px) { .desk .hud:has(> .w-personagem, > .w-loja) > .chat { visibility: hidden; } }

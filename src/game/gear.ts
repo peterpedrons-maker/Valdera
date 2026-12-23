@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { ROUPAS } from "./gear-outras";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Spread } from "./sculpt";
 
@@ -42,7 +43,7 @@ export interface Appearance {
 }
 
 // regiões onde as peças acrescentam formas
-interface Ctx {
+export interface Ctx {
   a: Appearance;
   fem: boolean;
   torso: Prim[];
@@ -85,6 +86,8 @@ export interface Item {
   hides?: { fringe?: boolean; hair?: boolean; tail?: boolean; locks?: boolean; beard?: boolean };
   // roupa de baixo que vem com a peça (cota de malha, gibão acolchoado, calça grossa)
   under?: { shirt?: string; pants?: string };
+  open?: boolean; // deixa o decote de fora
+  slim?: boolean; // tem saiote curto: quadril mais justo por baixo
   build?: (c: Ctx) => void;
 }
 
@@ -96,7 +99,7 @@ const BRONZE: Metal = { m: "#b87a3e", d: "#7d4a24", l: "#dba764", gold: "#e6bd66
 const STEEL: Metal = { m: "#b3bfcd", d: "#75849a", l: "#e6edf5", gold: "#e8b448", goldD: "#a87828", cloth: "#2f55a8", clothD: "#203a78", gem: "#d23a3a" };
 const HOLY: Metal = { m: "#efe6d2", d: "#bfae8a", l: "#fffaf0", gold: "#f0bd4a", goldD: "#b3852c", cloth: "#f2ead6", clothD: "#d4c8ab", gem: "#3fa8e8" };
 const MAIL = "#6d7684"; // cota de malha
-const LEATHER = { m: "#a8683a", d: "#6a3f24", l: "#cc9058", stitch: "#edcb90" };
+export const LEATHER = { m: "#a8683a", d: "#6a3f24", l: "#cc9058", stitch: "#edcb90" };
 const SCARF = "#b8382c";
 markShiny(0.35, MAIL);
 markShiny(0.85, BRONZE.m, BRONZE.l, STEEL.m, STEEL.l, HOLY.m, HOLY.l);
@@ -156,7 +159,7 @@ function baseBody(c: Ctx) {
 
 // ponto da superfície do tronco visto de frente (s = 1) ou de trás (s = -1): peças finas
 // (fivela, cadarço, bolsa) assentam exatamente em cima da roupa
-function onTorso(c: Ctx, bone: string, x: number, y: number, s = 1, lift = 0): [number, number, number] {
+export function onTorso(c: Ctx, bone: string, x: number, y: number, s = 1, lift = 0): [number, number, number] {
   const p = P(bone, x, y);
   let z = 0.3 * s;
   for (let i = 0; i < 40; i++) {
@@ -167,7 +170,7 @@ function onTorso(c: Ctx, bone: string, x: number, y: number, s = 1, lift = 0): [
   return [p[0], p[1], z + s * lift];
 }
 // tira fina que segue a superfície do tronco entre pontos (x, altura no mundo)
-function strap(c: Ctx, pts: [string, number, number][], r: number, col: string, s = 1, sz = 1) {
+export function strap(c: Ctx, pts: [string, number, number][], r: number, col: string, s = 1, sz = 1) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const [b0, x0, y0] = pts[i], [b1, x1, y1] = pts[i + 1];
     const p0 = P(b0, x0, y0), p1 = P(b1, x1, y1);
@@ -196,7 +199,7 @@ function skirt(c: Ctx, col: string, edge: string, len: number, r = 0.146, n = 6,
 }
 
 // mão de desenho animado: palma cheia e dedos grossos, sem falange nem unha
-function handPrims(col: string, hk: number, plate?: string): Prim[] {
+export function handPrims(col: string, hk: number, plate?: string): Prim[] {
   const h: Prim[] = [
     box(P("handL", 0, -0.045, 0.01), [0.033 * hk, 0.048 * hk, 0.053 * hk], col, 0.028, [0, 0, 0], 0.024),
     ell(P("fingL1", 0, -0.02, -0.012), [0.032 * hk, 0.031 * hk, 0.039 * hk], col, 0.018),
@@ -209,14 +212,14 @@ function handPrims(col: string, hk: number, plate?: string): Prim[] {
   return h;
 }
 
-function shade(hex: string, k: number) {
+export function shade(hex: string, k: number) {
   const c = new THREE.Color(hex);
   c.multiplyScalar(k);
   return "#" + c.getHexString();
 }
 
 // mistura duas cores (tons de mecha, bordas gastas)
-function mixc(a: string, b: string, t: number) {
+export function mixc(a: string, b: string, t: number) {
   return "#" + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 }
 
@@ -385,7 +388,7 @@ const tabard = (c: Ctx, main: string, dark: string, trim: string, emblem: string
   c.cloth.push(skin(panelCloth([0, hipY - 0.01, -0.166], 0.25, len, -1, dark, trim, null, 0.92, 2.5), ["hips", "tabardB1", "tabardB2"], null, 6));
 };
 // cinto largo com fivela grande, que se lê de longe
-const belt = (c: Ctx, col: string, buckle: string, r = 0.15, pouch: string | null = null) => {
+export function belt(c: Ctx, col: string, buckle: string, r = 0.15, pouch: string | null = null) {
   for (const y of [0.034, 0.05, 0.066]) c.trim.push(ring(P("hips", 0, y), r + (y === 0.05 ? 0.003 : 0), 0.0145, col, 0.004, { sz: 0.84 }));
   const z = r * 0.84 + 0.015;
   c.trim.push(box(P("hips", 0, 0.05, z), [0.04, 0.033, 0.009], buckle, 0.01, [0, 0, 0], 0), box(P("hips", 0, 0.05, z + 0.006), [0.024, 0.018, 0.008], col, 0.006, [0, 0, 0], 0), box(P("hips", 0.006, 0.05, z + 0.012), [0.022, 0.0055, 0.005], buckle, 0.003, [0, 0, 0], 0));
@@ -393,7 +396,7 @@ const belt = (c: Ctx, col: string, buckle: string, r = 0.15, pouch: string | nul
     const q = 0.95, px = Math.sin(q) * (r + 0.045), pz = Math.cos(q) * (r + 0.045) * 0.84;
     c.trim.push(box(P("hips", px, -0.002, pz), [0.044, 0.045, 0.028], pouch, 0.02, [0, q, 0], 0.004), box(P("hips", px * 1.03, 0.022, pz * 1.03), [0.047, 0.025, 0.03], shade(pouch, 0.76), 0.014, [0, q, 0], 0.002), ell(P("hips", px * 1.17, 0.002, pz * 1.17), [0.009, 0.009, 0.009], buckle, 0));
   }
-};
+}
 const band = (b: string, y: number, h: number, col: string) => paint(ell(P(b, 0, y), [0.24, h, 0.24], col));
 
 // peitoral: uma concha só, polida, com peito cheio, cintura fina e debrum grosso
@@ -821,6 +824,8 @@ const ITEM_LIST: Item[] = [
     },
   },
 
+  ...ROUPAS,
+
   // ---------------- armas (o tipo define a classe/moveset; a variante é só o visual)
   { id: "montante-ferro", name: "Montante de Ferro", slot: "weapon", rarity: "comum", atk: 14, weapon: { type: "greatsword", variant: 0 } },
   { id: "montante-cavaleiro", name: "Montante do Cavaleiro", slot: "weapon", rarity: "raro", atk: 22, weapon: { type: "greatsword", variant: 1 } },
@@ -974,8 +979,9 @@ export function buildCharacter(a: Appearance, eq: Equipment): Geo {
     if (it.hides?.locks) c.hideLocks = true;
     if (it.hides?.beard) c.hideBeard = true;
   }
-  c.closed = !!eq.chest && !["gibao-couro", "tunica", "vestido"].includes(eq.chest);
-  c.slim = ["gibao-couro", "couraca-bronze", "tunica", "vestido"].includes(eq.chest ?? "");
+  const top = eq.chest ? ITEMS[eq.chest] : null;
+  c.closed = !!eq.chest && !top?.open && !["gibao-couro", "tunica", "vestido"].includes(eq.chest);
+  c.slim = ["gibao-couro", "couraca-bronze", "tunica", "vestido"].includes(eq.chest ?? "") || !!top?.slim;
   baseBody(c);
   buildHead(c);
   buildHair(c);
@@ -1104,8 +1110,9 @@ export function buildPartPrims(id: string): Prim[] {
   const it = ITEMS[id];
   if (!it?.build) return [];
   const c = newCtx(CLASS_APPEARANCE.sword);
+  if (it.open) baseBody(c); // peça aberta no peito: as correias assentam no corpo
   it.build(c);
   const right = [...c.pad, ...c.hand, ...c.arm, ...c.armTrim, ...c.leg, ...c.foot, ...c.legTrim];
   const both = it.slot === "legs" || it.slot === "feet";
-  return it.slot === "chest" ? [...c.torso, ...c.trim] : it.slot === "head" ? c.hat : both ? [...right, ...right.map(mirrorPrim)] : right;
+  return it.slot === "chest" ? [...c.torso, ...c.trim, ...(it.open ? c.collar : [])] : it.slot === "head" ? c.hat : both ? [...right, ...right.map(mirrorPrim)] : right;
 }

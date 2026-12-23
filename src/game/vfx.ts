@@ -539,6 +539,20 @@ export class VFX {
     });
   }
 
+  // raio: linha quebrada que pisca de um ponto ao outro
+  zap(pts: THREE.Vector3[], color: string, dur = 0.26) {
+    const g = new THREE.Group();
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1], n = 6, mid = Array.from({ length: n + 1 }, (_, k) => a.clone().lerp(b, k / n).add(k && k < n ? new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.4) : new THREE.Vector3()));
+      for (const [r, c, o] of [[0.085, color, 0.55], [0.03, "#ffffff", 1]] as [number, string, number][]) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mid, false, "catmullrom", 0), n * 2, r, 5, false), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })));
+      this.light(b, color, 6, dur, 5);
+    }
+    return this.addTimed(g, dur, (o, k) => {
+      o.visible = k < 0.35 || Math.random() > 0.3;
+      o.children.forEach((m, i) => (((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (i % 2 ? 1 : 0.55) * (1 - k)));
+    });
+  }
+
   // área no chão que pulsa (consagração): disco + anel + runas girando
   zone(p: THREE.Vector3, radius: number, color: string, dur: number) {
     const g = new THREE.Group();

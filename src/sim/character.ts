@@ -78,6 +78,7 @@ export class Character {
   d: CharacterData;
   stats: Stats = emptyStats();
   inactive: EquipSlot[] = [];
+  hpPct = 0; // vida a mais de um efeito (Pele de Urso)
   // eventos desde a última leitura (a interface mostra no registro de mensagens)
   events: CharEvent[] = [];
 
@@ -98,7 +99,7 @@ export class Character {
 
   recompute() {
     const arm = SKILL.armadura;
-    const train = { weapon: this.trainLv(this.weaponTrain), armor: this.passive("armadura") ? skillVal(arm, this.trainLv("armadura")) : 0, shield: this.trainLv("escudo") };
+    const train = { weapon: this.trainLv(this.weaponTrain), armor: this.passive("armadura") ? skillVal(arm, this.trainLv("armadura")) : 0, shield: this.trainLv("escudo"), crit: this.passive("olho") ? skillVal(SKILL.olho, this.trainLv("olho")) : 0, hp: this.hpPct };
     const r = computeStats(this.d.cls, this.d.level, this.prim, this.d.equip, train);
     this.stats = r.stats;
     this.inactive = r.inactive;
@@ -205,7 +206,7 @@ export class Character {
 
   // ---------------------------------------------------------------- treino
   get weaponTrain() {
-    return CLASSES[this.d.cls].weapon === "greatsword" ? "montante" : "espada";
+    return CLASSES[this.d.cls].train;
   }
   trainLv(id: string) {
     return this.d.train[id]?.[0] ?? 1;

@@ -26,7 +26,7 @@ export function hitChance(acc: number, eva: number) {
 }
 
 export function rollHit(a: Attacker, d: Defender, power: number, rng: Rng): HitResult {
-  if (!rng.chance(hitChance(a.acc, d.eva))) return { dmg: 0, miss: true, crit: false, blocked: false };
+  if (a.acc !== Infinity && !rng.chance(hitChance(a.acc, d.eva))) return { dmg: 0, miss: true, crit: false, blocked: false };
   const raw = a.atk * power * rng.range(0.92, 1.08);
   const defEff = d.def * (1 - a.pen / 100);
   let dmg = raw * (100 / (100 + defEff));

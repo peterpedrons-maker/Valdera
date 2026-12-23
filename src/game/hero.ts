@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Animator, BONE_IDX } from "./anim";
+import { Animator, BONE_IDX, type Clip } from "./anim";
 import { Articulation, HERO_SPRINGS } from "./articulation";
 import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
@@ -17,7 +17,18 @@ export function stocky(B: Record<string, THREE.Bone>) {
   B.head.scale.setScalar(1.27);
   for (const b of ["handL", "handR"]) B[b].scale.setScalar(1.12);
 }
-const SWINGS: Record<"greatsword" | "sword", string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"] };
+const SWINGS: Record<WeaponId, string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"], axe: ["ax1", "ax2"], bow: ["bowShot", "bowShot"], staff: ["staffCast", "staffCast2"] };
+// parado e andando com a arma na mão
+const IDLE: Record<WeaponId, string> = { greatsword: "gsIdle", sword: "idle", axe: "axIdle", bow: "bowIdle", staff: "stIdle" };
+const RUN: Record<WeaponId, Clip> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, axe: CLIPS.runAx, bow: CLIPS.runBow, staff: CLIPS.runSt };
+// gesto de cada habilidade das outras classes: clipe, duração, velocidade
+const ACTS: Record<string, [string, number, number]> = {
+  certeiro: ["bowPower", 0.5, 2], chuva: ["bowSky", 0.55, 2], perna: ["bowShot", 0.42, 1], veneno: ["bowShot", 0.42, 1], marca: ["bowShot", 0.4, 1], perfurante: ["bowPower", 0.5, 2.2], explosiva: ["bowPower", 0.5, 2.2],
+  recuo: ["backflipShot", 0.5, 1.1], aguia: ["bowSky", 0.7, 1.2], espinhos: ["pickup", 0.6, 1.5], sumico: ["pickup", 0.5, 1.6],
+  machadada: ["ax3", 0.62, 1.25], ceifada: ["ax2", 0.55, 1], berro: ["warcry", 0.85, 1.1], "machado-voa": ["axeThrow", 0.62, 1.1], salto: ["leap", 0.7, 1.5], furia: ["warcry", 0.85, 1.1], dilacerar: ["ax1", 0.5, 1.1], "sede-guerra": ["warcry", 0.85, 1.1],
+  "totem-brasa": ["consecrate", 0.7, 1.2], "pele-urso": ["warcry", 0.85, 1.1], rugido: ["warcry", 0.85, 1.3],
+  dardo: ["staffCast", 0.45, 1.1], nova: ["staffSlam", 0.7, 1.3], raios: ["staffCast2", 0.5, 1.1], estaca: ["staffCast", 0.45, 1.1], "escudo-magico": ["staffBig", 0.7, 1.4], bola: ["staffCast2", 0.5, 1.1], foco: ["staffBig", 0.8, 1.2], meteoro: ["staffBig", 0.8, 1.3], orbe: ["staffCast2", 0.5, 1], familiar: ["staffBig", 0.8, 1.2], prisao: ["staffSlam", 0.7, 1.3],
+};
 
 export class Hero {
   rig = new Rig({ parts: EMPTY_PARTS, weapon: "greatsword", face: true });
@@ -32,7 +43,7 @@ export class Hero {
   private action: { t: number; dur: number; spin: number } | null = null;
   private swingN = 0;
   private chain: [string, number, number][] = []; // golpes encadeados: clipe, duração, velocidade
-  private bareT = 0; // escudo voando: some do braço até voltar
+  private bareT = 0; // escudo ou machado voando: some da mão até voltar
   private sat = 0; // 0 em pé · 1 sentando · 2 sentado
   private armed = false;
   private stowT = -1;
@@ -77,7 +88,15 @@ export class Hero {
     const two = this.weapon === "greatsword";
     this.chain = [];
     this.sat = 0;
-    if (spell === "triplo") {
+    if (spell && ACTS[spell]) this.act(...ACTS[spell]);
+    else if (spell === "trio") {
+      this.act("bowShot", 0.2, 2);
+      this.chain = [["bowShot", 0.2, 2], ["bowShot", 0.42, 1.6]];
+    } else if (spell === "frenesi") {
+      this.act("ax1", 0.2, 2.2);
+      this.chain = [["ax2", 0.2, 2.2], ["ax1", 0.2, 2.2], ["ax3", 0.55, 1.4]];
+    } else if (spell === "passo-arcano") return;
+    else if (spell === "triplo") {
       this.act("gs1", 0.21, 1.9);
       this.chain = [["gs2", 0.21, 1.9], ["gs3", 0.55, 1.35]];
     } else if (spell === "abalo") this.act("quake", CLIPS.quake.dur);
@@ -100,11 +119,20 @@ export class Hero {
     else if (spell === "consagrar") this.act("consecrate", 0.85);
     else if (spell === "brutal" || spell === "sagrado") this.act(two ? "gs3" : "a4", 0.8);
     else {
-      const l = SWINGS[two ? "greatsword" : "sword"];
+      const l = SWINGS[this.weapon];
       const c = l[this.swingN++ % 2];
       this.act(c, Math.min(0.62, CLIPS[c].dur));
     }
     this.rig.face?.flash("angry", 0.7);
+  }
+  // sumiço: o corpo fica quase transparente
+  ghost(on: boolean) {
+    for (const m of [this.rig.material, this.rig.weaponMaterial] as THREE.MeshToonMaterial[]) {
+      if (m.transparent === on) continue;
+      m.transparent = on;
+      m.opacity = on ? 0.38 : 1;
+      m.needsUpdate = true;
+    }
   }
   // o escudo saiu voando por `t` segundos
   bare(t: number) {
@@ -140,7 +168,8 @@ export class Hero {
   update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean, sit = false) {
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
     this.bareT = Math.max(0, this.bareT - dt);
-    if (this.rig.shield) this.rig.shield.visible = this.bareT <= 0;
+    const thrown = this.weapon === "axe" ? this.rig.weapon : this.rig.shield;
+    if (thrown) thrown.visible = this.bareT <= 0;
     this.last.copy(pos);
     // vira pra direção exata do passo (diagonal também), num giro macio: travar em 4 lados fazia
     // o corpo andar de lado e dar tranco a cada curva do caminho
@@ -179,11 +208,11 @@ export class Hero {
       if (!this.action && !this.sat) {
         const stowed = !this.armed && canStow(this.weapon);
         if (moving) {
-          this.anim.play(stowed ? GAIT.jog : this.weapon === "sword" ? GAIT.jogSh : GAIT.jogGs, 0.12, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
+          this.anim.play(stowed ? GAIT.jog : RUN[this.weapon], 0.12, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
           this.idleT = 0;
         } else {
           this.idleT += dt;
-          const rest = stowed ? GAIT.rest : this.weapon === "sword" ? CLIPS.idle : CLIPS.gsIdle;
+          const rest = stowed ? GAIT.rest : CLIPS[IDLE[this.weapon]];
           if (this.idleT > 9 && stowed) {
             this.idleT = 0;
             const c = Math.random() < 0.5 ? GAIT.restHips : GAIT.restRoll;
@@ -196,8 +225,9 @@ export class Hero {
     this.anim.update(dt);
     this.stow(dt);
     const twoHand = !!WEAPON_INFO[this.weapon].grip && this.armed && this.stowT < 0 && !this.dead;
-    this.art.handR = this.armed ? "grip" : "relax";
-    this.art.handL = twoHand ? "grip" : this.armed ? "fist" : "relax";
+    const bow = this.weapon === "bow";
+    this.art.handR = this.armed ? (bow ? "fist" : "grip") : "relax";
+    this.art.handL = twoHand || (bow && this.armed) ? "grip" : this.armed ? "fist" : "relax";
     this.art.preUpdate(dt);
     const g = this.rig.group;
     g.position.copy(pos);

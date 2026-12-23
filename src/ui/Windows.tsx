@@ -8,7 +8,7 @@ import { QUESTS } from "@/sim/data/people";
 import { AREAS, SPAWN_ZONES } from "@/sim/data/vale";
 import { INV_H, INV_W } from "@/sim/inventory";
 import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, fmtStat, itemStats, meetsReq } from "@/sim/stats";
-import type { EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
+import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 
@@ -87,6 +87,14 @@ const WHAT: Record<Primary, string> = {
   des: "Precisão, esquiva, velocidade de ataque e um pouco de crítico e de ataque.",
   int: "+8 de mana, recuperação de mana, resistência mágica e força dos buffs e das curas.",
 };
+// a Caçadora puxa o arco com a Destreza e o Mago bate com a Inteligência
+const what = (cls: ClassId, k: Primary) =>
+  cls === "cacador" && k === "des" ? "+1,7 de ataque com o arco, precisão, esquiva, crítico e velocidade de ataque. Arcos e roupas de couro pedem Destreza."
+  : cls === "cacador" && k === "for" ? "+0,8 de ataque com o arco, que também pede um pouco de Força."
+  : cls === "mago" && k === "int" ? "+2,4 de ataque mágico, +8 de mana, recuperação de mana e força dos buffs. Cajados e roupas de tecido pedem Inteligência."
+  : cls === "mago" && k === "for" ? "Quase não ajuda o Mago."
+  : cls === "mago" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico."
+  : WHAT[k];
 export function Character({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
   const c = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35), s = game.ch.stats, p = game.ch.prim;
   useEffect(() => {
@@ -124,7 +132,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
       <hr />
       <div className="prims">
         {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
-          <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5><p>{WHAT[k]}</p><p className="dim">O próximo custa {attrCost(p[k]) === 1 ? "1 ponto" : `${attrCost(p[k])} pontos`}.</p></>)}>
+          <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5><p>{what(game.ch.d.cls, k)}</p><p className="dim">O próximo custa {attrCost(p[k]) === 1 ? "1 ponto" : `${attrCost(p[k])} pontos`}.</p></>)}>
             <Icon of="menu" id={k} />
             <span>{PRIMARY_NAMES[k]}</span>
             <b>{p[k]}</b>
@@ -134,7 +142,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
       </div>
       {hud.points > 0 && <p className="points">{hud.points === 1 ? "1 ponto pra distribuir" : `${hud.points} pontos pra distribuir`}</p>}
       <div className="sums">
-        {row("Ataque", String(Math.round(s.atk)))}
+        {CLASSES[game.ch.d.cls].magic ? row("Ataque mágico", String(Math.round(s.matk))) : row("Ataque", String(Math.round(s.atk)))}
         {row("Defesa", String(Math.round(s.def)))}
         {row("Precisão", String(Math.round(s.acc)))}
         {row("Esquiva", String(Math.round(s.eva)))}

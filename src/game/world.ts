@@ -143,7 +143,7 @@ class GroundChunks {
     c.row = r1;
     if (c.row < GN) return;
     const tx = (d: Uint8Array, color: boolean) => {
-      const t = new THREE.DataTexture(d, GN, GN);
+      const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, GN, GN);
       t.magFilter = t.minFilter = THREE.LinearFilter;
       if (color) t.colorSpace = THREE.SRGBColorSpace;
       t.needsUpdate = true;
