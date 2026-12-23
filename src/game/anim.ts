@@ -92,24 +92,36 @@ export function compileClip(name: string, def: ClipDef): Clip {
   return { name, dur: def.dur, loop: !!def.loop, keys };
 }
 
+// Ação encadeada: o quadril e a cabeça puxam, o peito vem atrás, depois braço, antebraço e mão. Cada osso lê o
+// clipe num instante um pouco diferente (segundos; negativo = adiantado), então o corpo nunca para todo junto.
+const CHAIN: Partial<Record<AnimBone, number>> = {
+  hips: -0.03, head: -0.035, neck: -0.02, spine: -0.015, chest: 0.004,
+  clavicleL: 0.012, upperArmL: 0.018, foreArmL: 0.034, handL: 0.048, clavicleR: 0.01, upperArmR: 0.014, foreArmR: 0.026, handR: 0.036,
+};
+const LAG = ANIM_BONES.map((b) => CHAIN[b] ?? 0);
+
+function find(ks: CompiledKey[], t: number) {
+  let i = 0;
+  while (i < ks.length - 2 && ks[i + 1].t <= t) i++;
+  return i;
+}
 function sampleClip(clip: Clip, time: number, out: THREE.Quaternion[]): number {
-  const ks = clip.keys;
-  if (time <= ks[0].t || ks.length === 1) {
-    for (let i = 0; i < out.length; i++) out[i].copy(ks[0].q[i]);
+  const ks = clip.keys, last = ks[ks.length - 1];
+  if (ks.length === 1) {
+    for (let j = 0; j < out.length; j++) out[j].copy(ks[0].q[j]);
     return ks[0].h;
   }
-  const last = ks[ks.length - 1];
-  if (time >= last.t) {
-    for (let i = 0; i < out.length; i++) out[i].copy(last.q[i]);
-    return last.h;
+  const f0 = (i: number, t: number) => ease(ks[i + 1].e, Math.min(1, Math.max(0, (t - ks[i].t) / Math.max(1e-6, ks[i + 1].t - ks[i].t))));
+  for (let j = 0; j < out.length; j++) {
+    // em ciclo (passada) o quadril não se adianta: o pé de apoio tem que ficar no chão
+    let t = time - (clip.loop ? Math.max(0, LAG[j]) : LAG[j]);
+    if (clip.loop) t = (t + clip.dur) % clip.dur;
+    t = Math.min(last.t, Math.max(ks[0].t, t));
+    const i = find(ks, t);
+    out[j].copy(ks[i].q[j]).slerp(ks[i + 1].q[j], f0(i, t));
   }
-  let i = 0;
-  while (i < ks.length - 1 && ks[i + 1].t <= time) i++;
-  const a = ks[i];
-  const b = ks[i + 1];
-  const f = ease(b.e, (time - a.t) / Math.max(1e-6, b.t - a.t));
-  for (let j = 0; j < out.length; j++) out[j].copy(a.q[j]).slerp(b.q[j], f);
-  return a.h + (b.h - a.h) * f;
+  const t = Math.min(last.t, Math.max(ks[0].t, time)), i = find(ks, t);
+  return ks[i].h + (ks[i + 1].h - ks[i].h) * f0(i, t);
 }
 
 // Toca um clipe por vez nos ossos de um esqueleto, com crossfade a partir da pose atual

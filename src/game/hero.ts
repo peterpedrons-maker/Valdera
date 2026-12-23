@@ -3,7 +3,8 @@ import { Animator, BONE_IDX, type Clip } from "./anim";
 import { Articulation, HERO_SPRINGS } from "./articulation";
 import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
-import { characterGeometry, faceLook, type Appearance, type Equipment } from "./gear";
+import { esculpir } from "./escultor";
+import { faceLook, type Appearance, type Equipment } from "./gear";
 import { CapeWind } from "./jiggle";
 import { LEAN, turnTo } from "./stance";
 import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
@@ -38,6 +39,8 @@ const ACTS: Record<string, [string, number, number]> = {
 };
 const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand"]); // guardadas na cintura
 
+const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1);
+
 export class Hero {
   rig = new Rig({ parts: EMPTY_PARTS, weapon: "greatsword", face: true });
   private anim = new Animator(this.rig.bones);
@@ -47,6 +50,8 @@ export class Hero {
     ["scarf1", "scarf2", "scarf3", "scarf4", "scarf5"].map((b) => this.rig.bones[b]),
   ]);
   weapon: WeaponId = "greatsword";
+  ready = false; // a malha já chegou
+  private look = 0;
   facing = Math.PI;
   private action: { t: number; dur: number; spin: number } | null = null;
   private swingN = 0;
@@ -59,6 +64,9 @@ export class Hero {
   private ikW = 0;
   private aimW = 0;
   private idleT = 0;
+  private live = 0; // quanto o corpo respira (parado)
+  private ran = 0;
+  private bank = 0;
   private flashT = 0;
   private flashC = new THREE.Color();
   private last = new THREE.Vector3();
@@ -73,13 +81,19 @@ export class Hero {
     this.anim.play(GAIT.rest, 0);
   }
 
-  setOutfit(id: WeaponId, app: Appearance, eq: Equipment, variant: number, shield: number | null, lod = 1) {
+  setOutfit(id: WeaponId, app: Appearance, eq: Equipment, variant: number, shield: number | null, lod = 1, now = false, done?: () => void) {
     this.weapon = id;
-    this.rig.setGeometry(characterGeometry(app, eq, lod));
+    const n = ++this.look;
+    esculpir(app, eq, lod, now, (g) => {
+      if (n !== this.look) return; // já trocou de roupa de novo
+      this.rig.setGeometry(g);
+      this.rig.face?.setLook(faceLook(app, eq));
+      this.ready = true;
+      done?.();
+    });
     this.rig.setWeapon(id, variant);
     this.rig.setShield(MAIN_OF[id] === "sword" ? shield : null);
     this.rig.stow(!this.armed && canStow(id), eq.back ? 0.075 : 0);
-    this.rig.face?.setLook(faceLook(app, eq));
   }
 
   private draw() {
@@ -218,7 +232,13 @@ export class Hero {
         if (moving) {
           this.anim.play(stowed ? GAIT.jog : RUN[this.weapon], 0.12, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
           this.idleT = 0;
+          this.ran += dt;
         } else {
+          // parou de correr: planta o pé, o corpo passa um pouco e volta
+          if (this.ran > 0.55 && stowed) (this.anim.play(GAIT.halt, 0.09), (this.action = { t: 0, dur: GAIT.halt.dur, spin: 0 }));
+          const settle = !!this.action;
+          this.ran = 0;
+          if (!settle) {
           this.idleT += dt;
           const rest = stowed ? GAIT.rest : CLIPS[IDLE[this.weapon]];
           if (this.idleT > 9 && stowed) {
@@ -227,6 +247,7 @@ export class Hero {
             this.anim.play(c, 0.2);
             this.action = { t: 0, dur: c.dur, spin: 0 };
           } else this.anim.play(rest, 0.22, 1, false);
+          }
         }
       }
     }
@@ -236,13 +257,18 @@ export class Hero {
     const bow = this.weapon === "bow";
     this.art.handR = this.armed ? (bow ? "fist" : "grip") : "relax";
     this.art.handL = twoHand || (bow && this.armed) ? "grip" : this.armed ? "fist" : "relax";
-    this.art.preUpdate(dt);
+    this.live += ((!moving && !this.action && !this.dead && !this.sat ? (combat ? 1.25 : 0.85) : 0) - this.live) * Math.min(1, dt * 6);
+    // correndo em curva, o corpo deita pra dentro dela
+    this.bank += ((moving ? THREE.MathUtils.clamp(-turn / Math.max(dt, 1e-3), -7, 7) * 0.035 : 0) - this.bank) * Math.min(1, dt * 7);
+    if (Math.abs(this.bank) > 0.003) this.rig.bones.spine.quaternion.multiply(BANK.setFromAxisAngle(AXZ, this.bank));
+    this.art.preUpdate(dt, this.live);
     const g = this.rig.group;
     g.position.copy(pos);
     g.rotation.set(0, this.facing + spin, 0); // em pé pra conta de osso, capa e mão…
     g.updateMatrixWorld(true);
     this.art.postUpdate(dt);
     this.aim(dt);
+    if (this.armed && this.action) this.ground();
     this.grip(dt, twoHand);
     this.orb(dt);
     this.cape.update(dt, this.facing + spin, moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
@@ -297,6 +323,22 @@ export class Hero {
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, new THREE.Vector3().crossVectors(z, x), z));
     q.premultiply(B.foreArmR2.getWorldQuaternion(new THREE.Quaternion()).invert());
     B.handR.quaternion.slerp(q, this.aimW);
+    B.handR.updateMatrixWorld(true);
+  }
+
+  // a arma bate no chão e para: se a ponta passaria da terra, o punho gira até ela encostar
+  private ground() {
+    const w = this.rig.weapon, tip = WEAPON_INFO[this.weapon].tip, B = this.rig.bones;
+    if (!w || tip[2] < 0.5) return; // arco, besta e varinha não batem no chão
+    const T = w.localToWorld(new THREE.Vector3(0, 0, tip[2] * 1.05)), H = B.handR.getWorldPosition(new THREE.Vector3()), floor = this.rig.group.position.y + 0.07;
+    if (T.y >= floor) return;
+    const d = T.clone().sub(H), L = d.length(), y = THREE.MathUtils.clamp((floor - H.y) / L, -0.98, 0.98);
+    // passou do prumo (a ponta iria pra trás por baixo da terra): fica cravada à frente do corpo
+    const fx = Math.sin(this.facing), fz = Math.cos(this.facing), go = d.x * fx + d.z * fz, need = L * 0.45;
+    if (go < need) (d.x += fx * (need - go)), (d.z += fz * (need - go));
+    const n = new THREE.Vector3(d.x, 0, d.z).normalize().multiplyScalar(Math.sqrt(1 - y * y)).setY(y);
+    const q = new THREE.Quaternion().setFromUnitVectors(T.sub(H).normalize(), n), pq = B.handR.parent!.getWorldQuaternion(new THREE.Quaternion());
+    B.handR.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));
     B.handR.updateMatrixWorld(true);
   }
 

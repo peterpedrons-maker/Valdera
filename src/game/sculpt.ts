@@ -16,7 +16,47 @@ export type Prim =
   | { kind: "ring"; c: V3; R: number; r: number; sz?: number; k?: number; color: string; paint?: boolean; sub?: boolean }
   // caixa com cantos arredondados e rotação (placas de armadura, fivelas, cintos): dá borda
   // definida onde ellipsoides ficariam "massinha"
-  | { kind: "box"; c: V3; h: V3; round: number; rot?: V3; k?: number; color: string; paint?: boolean; sub?: boolean; m?: number[] };
+  | { kind: "box"; c: V3; h: V3; round: number; rot?: V3; k?: number; color: string; paint?: boolean; sub?: boolean; m?: number[] }
+  | Saia;
+
+// saia maciça: nasce no cinto e abre até a barra. Vira parte do corpo, então a perna não atravessa o pano.
+// `n` gomos (ou pregas, se `liso`); `faixas` são painéis de outra cor pintados nela
+export interface Saia {
+  kind: "saia"; c: V3; len: number; r: number; flare: number; sz: number; n: number; amp: number; liso?: boolean; hem: number;
+  color: string; edge: string; fundo?: string; faixas?: [number, number, string, string, number][]; k?: number; paint?: boolean; sub?: boolean;
+}
+const saiaR = (p: Saia, t: number, a: number) => {
+  let R = p.r + p.flare * (1 - (1 - t) ** 3);
+  if (p.liso) R += p.amp * t * Math.cos(p.n * a + 0.6 * Math.sin(a * 2)) + p.amp * 0.4 * t * Math.cos(p.n * 1.7 * a + 1);
+  else {
+    const g = Math.abs(Math.cos((p.n * a) / 2)); // 0 na divisa entre dois gomos
+    R -= p.amp * Math.max(0, 1 - g * 3.4) * (0.3 + 0.7 * t);
+    R += p.amp * 0.35 * t * g;
+  }
+  return R;
+};
+function sdSaia(p: Saia, x: number, y: number, z: number) {
+  const dx = x - p.c[0], dz = (z - p.c[2]) / p.sz, t = (p.c[1] - y) / p.len, a = Math.atan2(dx, dz);
+  const side = (hyp(dx, dz) - saiaR(p, Math.min(1, Math.max(0, t)), a)) * 0.82;
+  // barra levemente ondulada
+  const low = p.c[1] - p.len - y - p.hem * Math.cos(p.n * a) * 0.5, up = y - p.c[1];
+  return smax(side, Math.max(low, up), 0.014);
+}
+// cor do ponto: barra, divisa dos gomos e faixas
+function saiaColor(p: Saia, x: number, y: number, z: number) {
+  const a = Math.atan2(x - p.c[0], (z - p.c[2]) / p.sz), t = (p.c[1] - y) / p.len, eb = 0.02 / p.len;
+  // avesso: por baixo só sombra
+  if (p.fundo && t > 0.93 && hyp(x - p.c[0], (z - p.c[2]) / p.sz) < saiaR(p, 1, a) - 0.02) return p.fundo;
+  for (const [a0, a1, col, edge, tl] of p.faixas ?? []) {
+    let d = a - (a0 + a1) / 2;
+    d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2;
+    const h = (a1 - a0) / 2, e = 0.017 / (p.r + p.flare * 0.7);
+    if (Math.abs(d) < h && t < tl) return Math.abs(d) > h - e || t > tl - eb ? edge : col;
+  }
+  if (t > 1 - eb) return p.edge;
+  if (!p.liso && t > 0.06 && Math.abs(Math.cos((p.n * a) / 2)) < (0.0075 * p.n) / (p.r + p.flare)) return p.edge;
+  return p.color;
+}
 
 export const ell = (c: V3, r: V3, color: string, k = 0.04, extra: Partial<Prim> = {}): Prim => ({ kind: "ell", c, r, color, k, ...extra }) as Prim;
 export const cone = (a: V3, b: V3, ra: number, rb: number, color: string, k = 0.04, extra: Partial<Prim> = {}): Prim =>
@@ -29,6 +69,7 @@ export const paint = (p: Prim): Prim => ({ ...p, paint: true });
 export const carve = (p: Prim, k = 0.006): Prim => ({ ...p, sub: true, k });
 
 export function mirrorPrim(p: Prim): Prim {
+  if (p.kind === "saia") return p;
   if (p.kind === "cone") return { ...p, a: [-p.a[0], p.a[1], p.a[2]], b: [-p.b[0], p.b[1], p.b[2]] };
   if (p.kind === "box") return { ...p, c: [-p.c[0], p.c[1], p.c[2]], rot: p.rot ? [p.rot[0], -p.rot[1], -p.rot[2]] : undefined, m: undefined };
   return { ...p, c: [-p.c[0], p.c[1], p.c[2]] } as Prim;
@@ -74,6 +115,7 @@ function boxMatrix(p: Extract<Prim, { kind: "box" }>) {
 
 function primDist(p: Prim, x: number, y: number, z: number): number {
   if (p.kind === "ell") return sdEll(x - p.c[0], y - p.c[1], z - p.c[2], p.r);
+  if (p.kind === "saia") return sdSaia(p, x, y, z);
   if (p.kind === "box") {
     const m = boxMatrix(p);
     const dx = x - p.c[0], dy = y - p.c[1], dz = z - p.c[2];
@@ -114,6 +156,7 @@ function sphere(p: Prim): [number, number, number, number] {
   let s = SPHERES.get(p);
   if (s) return s;
   if (p.kind === "ell") s = [p.c[0], p.c[1], p.c[2], Math.max(...p.r)];
+  else if (p.kind === "saia") s = [p.c[0], p.c[1] - p.len / 2, p.c[2], hyp(p.len / 2 + p.hem, p.r + p.flare + p.amp * 1.5)];
   else if (p.kind === "box") s = [p.c[0], p.c[1], p.c[2], hyp(p.h[0], p.h[1], p.h[2])];
   else if (p.kind === "cone") {
     const z = Math.max(1, p.sz ?? 1);
@@ -143,9 +186,9 @@ function fast(prims: Prim[]): Fast["list"] {
   return f.list;
 }
 
-export function field(prims: Prim[], x: number, y: number, z: number) {
+export const field = (prims: Prim[], x: number, y: number, z: number) => run(fast(prims), x, y, z);
+function run(list: Fast["list"], x: number, y: number, z: number) {
   let d = 1e9;
-  const list = fast(prims);
   for (let i = 0; i < list.length; i++) {
     const q = list[i], k = q.k;
     // limite inferior da distância: se nem a esfera envolvente alcança, a forma não muda nada
@@ -184,6 +227,10 @@ function bounds(prims: Prim[]) {
   for (const p of prims) {
     if (p.paint || p.sub) continue;
     if (p.kind === "ell") grow(p.c, Math.max(...p.r));
+    else if (p.kind === "saia") {
+      const R = p.r + p.flare + p.amp * 1.5;
+      min.min(new THREE.Vector3(p.c[0] - R, p.c[1] - p.len - p.hem, p.c[2] - R)), max.max(new THREE.Vector3(p.c[0] + R, p.c[1], p.c[2] + R));
+    }
     else if (p.kind === "box") grow(p.c, hyp(p.h[0], p.h[1], p.h[2]));
     else if (p.kind === "cone") {
       const s = Math.max(1, p.sz ?? 1);
@@ -211,6 +258,9 @@ export interface SculptOpts {
   // primitivas continuam descritas na pose de repouso
   spread?: (Spread | null)[];
   k?: number;
+  // o que estiver nesta altura (quadril e coxa) fica vestido pela saia: a perna faz volume por baixo do pano
+  cover?: { groups: number[]; saia: Saia };
+  ks?: number[]; // junção de cada grupo com os anteriores (padrão: `k`)
   // camada de textura de detalhe por cor (DETAIL.*); padrão: roupa de personagem
   texFn?: (hex: string, shine: number) => number;
   // folga de empate: a peça declarada depois vence se estiver até isso mais funda
@@ -238,7 +288,7 @@ export const SCULPT_LOD = { k: 1 };
 export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: SculptOpts = {}): THREE.BufferGeometry {
   voxel *= SCULPT_LOD.k;
   const groups = opts.groups;
-  const kx = opts.k ?? 0.025;
+  const kx = opts.k ?? 0.025, kOf = (g: number) => opts.ks?.[g] ?? kx;
   // caixa de cada grupo: um grupo longe do ponto nem é avaliado
   const sp = groups?.map((_, i) => {
     const q = opts.spread?.[i];
@@ -262,14 +312,14 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
     const dx = x - q.x, dy = y - q.y;
     return field(groups![g], q.x + dx * q.c + dy * q.s, q.y - dx * q.s + dy * q.c, z);
   };
-  const F = groups
+  const slow = groups
     ? (x: number, y: number, z: number) => {
         let d = 1e9;
         for (let g = 0; g < groups.length; g++) {
           const b = gb![g];
           const dx = Math.max(b.min.x - x, 0, x - b.max.x), dy = Math.max(b.min.y - y, 0, y - b.max.y), dz = Math.max(b.min.z - z, 0, z - b.max.z);
-          if (hyp(dx, dy, dz) > d + kx) continue;
-          d = smin(d, gField(g, x, y, z), kx);
+          if (hyp(dx, dy, dz) > d + kOf(g)) continue;
+          d = smin(d, gField(g, x, y, z), kOf(g));
         }
         return d;
       }
@@ -278,14 +328,54 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
   const nx = Math.ceil((max.x - min.x) / voxel) + 1;
   const ny = Math.ceil((max.y - min.y) / voxel) + 1;
   const nz = Math.ceil((max.z - min.z) / voxel) + 1;
+  // Blocos: cada pedaço do espaço guarda só os grupos e as formas que podem mudar o resultado ali dentro
+  // (limites pela esfera envolvente e pelo valor no centro do bloco). O campo é o mesmo; a conta é bem menor.
+  const BS = voxel * 6, HALF = (BS * Math.sqrt(3)) / 2, bx = Math.ceil((nx * voxel) / BS) + 1, by = Math.ceil((ny * voxel) / BS) + 1;
+  const bz = Math.ceil((nz * voxel) / BS) + 1, blocks: ({ l: Fast["list"]; k: number; q: { x: number; y: number; c: number; s: number } | null }[] | undefined)[] = new Array(bx * by * bz);
+  const src = (groups ?? [prims]).map((l, g) => ({ l: fast(l), k: kOf(g), q: sp?.[g] ?? null }));
+  const F = (x: number, y: number, z: number) => {
+    const i = Math.min(bx - 1, Math.max(0, Math.floor((x - min.x) / BS))), j = Math.min(by - 1, Math.max(0, Math.floor((y - min.y) / BS))), k = Math.min(bz - 1, Math.max(0, Math.floor((z - min.z) / BS)));
+    const id = i + bx * (j + by * k);
+    let b = blocks[id];
+    if (!b) {
+      const cx = min.x + (i + 0.5) * BS, cy = min.y + (j + 0.5) * BS, cz = min.z + (k + 0.5) * BS, c = slow(cx, cy, cz), up = c + HALF * 1.25, lo = c - HALF * 1.25;
+      b = blocks[id] = [];
+      for (const { l, k: kg, q } of src) {
+        let px = cx, py = cy;
+        if (q) (px = q.x + (cx - q.x) * q.c + (cy - q.y) * q.s), (py = q.y - (cx - q.x) * q.s + (cy - q.y) * q.c);
+        let solid = false;
+        const m = l.filter((e) => {
+          const near = hyp(px - e.x, py - e.y, cz - e.z) - e.r - HALF, on = near < (e.sub ? e.k + kg - lo : up + kg + e.k);
+          if (on && !e.sub) solid = true;
+          return on;
+        });
+        if (solid) b.push({ l: m, k: kg, q });
+      }
+    }
+    let d = 1e9;
+    for (let n = 0; n < b.length; n++) {
+      const e = b[n], q = e.q;
+      const v = q ? run(e.l, q.x + (x - q.x) * q.c + (y - q.y) * q.s, q.y - (x - q.x) * q.s + (y - q.y) * q.c, z) : run(e.l, x, y, z);
+      d = d === 1e9 ? v : smin(d, v, e.k);
+    }
+    return d === 1e9 ? slow(x, y, z) : d;
+  };
   const f = new Float32Array(nx * ny * nz);
   const id = (i: number, j: number, k: number) => i + nx * (j + ny * k);
   // grade grossa (a cada 2 voxels) e só refina perto da superfície: longe dela, o valor da
   // amostra grossa vizinha basta (o campo muda no máximo ~1 por unidade de distância)
   const even = (i: number, n: number) => Math.min(n - 1 - ((n - 1) % 2), 2 * Math.round(i / 2));
+  const q4 = (i: number, n: number) => Math.min(n - 1 - ((n - 1) % 4), 4 * Math.round(i / 4)), FAR4 = voxel * 9;
+  for (let k = 0; k < nz; k += 4)
+    for (let j = 0; j < ny; j += 4)
+      for (let i = 0; i < nx; i += 4) f[id(i, j, k)] = F(min.x + i * voxel, min.y + j * voxel, min.z + k * voxel);
   for (let k = 0; k < nz; k += 2)
     for (let j = 0; j < ny; j += 2)
-      for (let i = 0; i < nx; i += 2) f[id(i, j, k)] = F(min.x + i * voxel, min.y + j * voxel, min.z + k * voxel);
+      for (let i = 0; i < nx; i += 2) {
+        if (i % 4 === 0 && j % 4 === 0 && k % 4 === 0) continue;
+        const c = f[id(q4(i, nx), q4(j, ny), q4(k, nz))];
+        f[id(i, j, k)] = Math.abs(c) > FAR4 ? c : F(min.x + i * voxel, min.y + j * voxel, min.z + k * voxel);
+      }
   const far = voxel * 3;
   for (let k = 0; k < nz; k++)
     for (let j = 0; j < ny; j++)
@@ -299,7 +389,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
   const cx = nx - 1, cy = ny - 1, cz = nz - 1;
   const cellV = new Int32Array(cx * cy * cz).fill(-1);
   const cid = (i: number, j: number, k: number) => i + cx * (j + cy * k);
-  const pos: number[] = [];
+  const pos: number[] = [], g0: number[] = [];
   const corners = [
     [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0],
     [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1],
@@ -330,6 +420,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
           n++;
         }
         cellV[cid(i, j, k)] = pos.length / 3;
+        g0.push(v[1] + v[3] + v[5] + v[7] - v[0] - v[2] - v[4] - v[6], v[2] + v[3] + v[6] + v[7] - v[0] - v[1] - v[4] - v[5], v[4] + v[5] + v[6] + v[7] - v[0] - v[1] - v[2] - v[3]);
         pos.push(min.x + (i + sx / n) * voxel, min.y + (j + sy / n) * voxel, min.z + (k + sz / n) * voxel);
       }
 
@@ -375,10 +466,12 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
   const g = [0, 0, 0];
   for (let i = 0; i < nv; i++) {
     let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-    grad(x, y, z, g);
-    for (let it = 0; it < 2; it++) {
+    const gl = hyp(g0[i * 3], g0[i * 3 + 1], g0[i * 3 + 2]) || 1;
+    (g[0] = g0[i * 3] / gl), (g[1] = g0[i * 3 + 1] / gl), (g[2] = g0[i * 3 + 2] / gl);
+    for (let it = 0; it < 3; it++) {
       const step = THREE.MathUtils.clamp(F(x, y, z), -voxel, voxel);
-      if (Math.abs(step) < voxel * 0.02) break;
+      if (Math.abs(step) < voxel * 0.03) break;
+      if (it) grad(x, y, z, g); // a grade só dá o primeiro palpite; canto vivo pede a direção exata
       x -= g[0] * step;
       y -= g[1] * step;
       z -= g[2] * step;
@@ -435,6 +528,8 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
     if (!groups) return 0;
     let best = 0, bd = 1e9;
     for (let i = 0; i < groups.length; i++) {
+      const b = gb![i];
+      if (hyp(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.y - y, 0, y - b.max.y), Math.max(b.min.z - z, 0, z - b.max.z)) > bd) continue;
       const d = gField(i, x, y, z);
       if (d < bd) {
         bd = d;
@@ -452,7 +547,9 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
       x = q.x + dx * q.c + dy * q.s;
       y = q.y - dx * q.s + dy * q.c;
     }
-    let best = sm[0] ?? 0, bd = 1e9;
+    const cv = opts.cover;
+    if (cv && y > cv.saia.c[1] - cv.saia.len + 0.03 && y < cv.saia.c[1] + 0.012 && cv.groups.includes(gi)) return matIndex(saiaColor(cv.saia, x, y, z));
+    let best = sm[0] ?? 0, bd = 1e9, on: Prim | null = null;
     for (let i = 0; i < so.length; i++) {
       // empate: a forma declarada depois (peça vestida por cima) ganha
       const c = ss[i], dx = x - c[0], dy = y - c[1], dz = z - c[2], lim = bd + tie + c[3];
@@ -461,8 +558,10 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
       if (d <= bd + (sm[i] === best ? 0 : tie)) {
         bd = Math.min(bd, d);
         best = sm[i];
+        on = so[i];
       }
     }
+    if (on?.kind === "saia") best = matIndex(saiaColor(on, x, y, z));
     for (let i = 0; i < pa.length; i++) {
       const c = ps[i], dx = x - c[0], dy = y - c[1], dz = z - c[2];
       if (dx * dx + dy * dy + dz * dz < c[3] * c[3] * 1.05 && primDist(pa[i], x, y, z) < 0) best = pm[i];
@@ -488,10 +587,12 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
     let t = tCache.get(key);
     if (t !== undefined) return t;
     let lo = 0, hi = 1;
-    const ma = vm[a];
+    const ma = vm[a], same = vg[a] === vg[b];
     for (let i = 0; i < 6; i++) {
       const m = (lo + hi) / 2;
-      const q = matAt(pos[a * 3] + (pos[b * 3] - pos[a * 3]) * m, pos[a * 3 + 1] + (pos[b * 3 + 1] - pos[a * 3 + 1]) * m, pos[a * 3 + 2] + (pos[b * 3 + 2] - pos[a * 3 + 2]) * m, vg[a]);
+      const X = pos[a * 3] + (pos[b * 3] - pos[a * 3]) * m, Y = pos[a * 3 + 1] + (pos[b * 3 + 1] - pos[a * 3 + 1]) * m, Z = pos[a * 3 + 2] + (pos[b * 3 + 2] - pos[a * 3 + 2]) * m;
+      // entre dois grupos (manga e ombreira, gola e peito) a divisa também é procurada
+      const q = matAt(X, Y, Z, same ? vg[a] : groupAt(X, Y, Z));
       if (q === ma) lo = m;
       else hi = m;
     }

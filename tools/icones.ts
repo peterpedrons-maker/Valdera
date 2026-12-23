@@ -1,6 +1,7 @@
 // Fotografa os modelos do jogo e monta os atlas de ícones. Rode com tools/icones.mjs.
 //   itens     cada item da mochila          golpes  habilidades e treinos (modelo + efeito pintado)
 //   retratos  moradores e monstros          menu    botões e atributos       cursores  ponteiros
+import { ESCULTOR } from "../src/game/escultor";
 import * as THREE from "three";
 import { Animator } from "../src/game/anim";
 import { Articulation } from "../src/game/articulation";
@@ -21,6 +22,7 @@ import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
 import { geometryOf } from "./fotos";
 import { totemGeo, trapGeo } from "../src/game/shots";
+ESCULTOR.agora = true;
 
 type Ctx = CanvasRenderingContext2D;
 type V = [number, number, number];

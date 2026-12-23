@@ -50,6 +50,13 @@ realista, não é anime, não é chibi.
 - **Corpo base primeiro, equipamento por cima.** Existe um esqueleto só e um corpo só (pele, camisa,
   calça e sapato: `baseBody`). Cada peça é esculpida POR CIMA dele, um encaixe por vez, presa aos
   mesmos ossos: trocar a peça muda a forma, e toda animação serve pra toda roupa.
+- **O personagem é UMA escultura só, do pescoço ao pé** (`buildCharacter` em `gear.ts`): tronco, gola, braço com
+  mão, ombreira, quadril, saia e perna se fundem no mesmo volume, com junção macia (`ks` em `sculpt.ts`). Nada de
+  peça pousada em cima: ombreira veste o ombro (`wear`), correia é relevo do braço, e saia, túnica e robe são volume
+  maciço do corpo (`saia`), que anda com a coxa (`skirtWeights`). Pano solto só capa e tabardo.
+- **O movimento é encadeado**: quadril e cabeça puxam, depois peito, braço e mão (`CHAIN` em `anim.ts`); nenhuma pose
+  para com todas as juntas ao mesmo tempo. Parado, o corpo inteiro respira (`sway` em `articulation.ts`).
+- A escultura roda num Worker (`escultor.ts`): trocar de roupa ou aparecer inimigo novo não para o jogo.
 - **Cada faixa tem desenho, metal e pano próprios**, nunca a mesma peça repintada:
   1 aventureiro (couro, linho, chapéu de pena, lenço vermelho) → 2 bronze (legionário: formas
   redondas, saiote carmesim) → 3 ferro (cavaleiro: aço, azul do reino, placas em leque, penacho).

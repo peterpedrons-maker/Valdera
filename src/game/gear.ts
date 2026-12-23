@@ -4,7 +4,7 @@ import { ROUPAS_INIMIGOS } from "./gear-inimigos";
 import { ROUPAS_CLASSE } from "./gear-classe";
 import { ROUPAS } from "./gear-outras";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
-import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Spread } from "./sculpt";
+import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Saia, type Spread } from "./sculpt";
 
 // =============================================================================
 // Equipamentos: o personagem é um corpo base (aparência: pele, rosto, cabelo, barba,
@@ -61,6 +61,8 @@ export interface Ctx {
   leg: Prim[];
   foot: Prim[];
   cloth: Geo[];
+  saia: Saia[]; // saias maciças, parte do corpo
+  arcos: { arc: [number, number][]; col: string; edge: string; len: number; geo: () => Geo }[]; // aba ou painel: pintado na saia, ou pano solto se não houver
   hideHair: boolean;
   hideTail: boolean;
   hideLocks: boolean;
@@ -72,7 +74,7 @@ export interface Ctx {
   trim: Prim[];
   armTrim: Prim[];
   legTrim: Prim[];
-  fringe: boolean; // chapéu que deixa franja e nuca de fora
+  fringe: boolean | "frente"; // chapéu que deixa franja e nuca de fora
   under?: string; // cor da roupa de baixo que a peça de peito impõe
   texFn: (hex: string, shine: number) => number;
 }
@@ -86,7 +88,8 @@ export interface Item {
   atk?: number;
   weapon?: { type: WeaponId; variant: number };
   shield?: number;
-  hides?: { fringe?: boolean; hair?: boolean; tail?: boolean; locks?: boolean; beard?: boolean };
+  hides?: { fringe?: boolean | "frente"; // "frente" = capuz: só a franja, sem costeleta nem nuca
+    hair?: boolean; tail?: boolean; locks?: boolean; beard?: boolean };
   // roupa de baixo que vem com a peça (cota de malha, gibão acolchoado, calça grossa)
   under?: { shirt?: string; pants?: string };
   open?: boolean; // deixa o decote de fora
@@ -123,13 +126,13 @@ function baseBody(c: Ctx) {
     ell(P("spine2", 0, 0.04, 0.008), [fem ? 0.118 : 0.144, 0.09, 0.112], sh, 0.07),
     ell(P("chest", 0, 0.055, 0.012), [fem ? 0.148 : 0.194, 0.115, 0.134], sh, 0.07),
     ell(P("chest2", 0, 0.015, -0.002), [fem ? 0.158 : 0.212, 0.1, 0.132], sh, 0.07),
-    cone(P("neck", 0.025, -0.02, -0.02), P("chest2", 0.195, 0.07, -0.006), 0.046, 0.054, sh, 0.06),
-    cone(P("neck", -0.025, -0.02, -0.02), P("chest2", -0.195, 0.07, -0.006), 0.046, 0.054, sh, 0.06),
+    // trapézio: do pescoço ao ombro (mais baixo quando há peça fechada por cima, senão a camisa vaza na gola)
+    ...[1, -1].map((q) => (c.closed ? cone(P("neck", q * 0.025, -0.024, -0.02), P("chest2", q * 0.195, 0.062, -0.006), 0.044, 0.052, sh, 0.06) : cone(P("neck", q * 0.03, -0.008, -0.022), P("chest2", q * 0.2, 0.066, -0.006), fem ? 0.044 : 0.056, 0.056, sh, 0.07))),
   );
   if (fem) c.torso.push(ell(P("chest2", 0.056, -0.045, 0.075), [0.062, 0.058, 0.056], sh, 0.05), ell(P("chest2", -0.056, -0.045, 0.075), [0.062, 0.058, 0.056], sh, 0.05));
   else c.torso.push(ell(P("chest2", 0.075, -0.025, 0.084), [0.086, 0.06, 0.046], sh, 0.06), ell(P("chest2", -0.075, -0.025, 0.084), [0.086, 0.06, 0.046], sh, 0.06));
   c.torso.push(
-    cone(P("neck", 0, -0.05), P("neck2", 0, 0.05, 0.006), fem ? 0.046 : 0.062, fem ? 0.042 : 0.056, a.skin, 0.03),
+    cone(P("neck", 0, -0.05), P("neck2", 0, 0.05, 0.006), fem ? 0.049 : 0.069, fem ? 0.045 : 0.064, a.skin, 0.035),
     ...(c.closed ? [] : [paint(ell(P("chest2", 0, 0.115, 0.095), [0.05, 0.06, 0.09], a.skin))]),
     ...(nu ? [] : [ring(P("neck", 0, -0.034, -0.004), 0.073, 0.014, shD, 0.008, { sz: 1.02 })]),
   );
@@ -141,7 +144,7 @@ function baseBody(c: Ctx) {
     cone(P("upperArmL2", 0, -0.06), P("foreArmL", 0, 0.0), 0.05 * ak, 0.047 * ak, a.skin, 0.02),
     ell(P("foreArmL", 0.004, -0.05, 0.004), [0.055 * ak, 0.072, 0.052 * ak], a.skin, 0.04),
     cone(P("foreArmL", 0, -0.03), P("handL", 0, 0.012), 0.05 * ak, 0.034 * ak, a.skin, 0.05),
-    ...(nu ? [ell(P("upperArmL", 0.006, -0.1, 0.012), [0.056 * ak, 0.07, 0.056 * ak], sh, 0.04)] : [ring(P("upperArmL2", 0, -0.066), 0.049 * ak, 0.0215, shD, 0.006)]),
+    ...(nu ? [ell(P("upperArmL", 0.006, -0.1, 0.012), [0.056 * ak, 0.07, 0.056 * ak], sh, 0.04)] : [ring(P("upperArmL2", 0, -0.066), 0.049 * ak, 0.0165, shD, 0.008)]),
   );
   c.hand.push(...handPrims(a.skin, fem ? 0.9 : 1.06));
   const tk = fem ? 0.92 : 1;
@@ -198,14 +201,20 @@ export function strap(c: Ctx, pts: [string, number, number][], r: number, col: s
     }
   }
 }
-// saiote em abas que nasce no cinto e acompanha as coxas
-export function skirt(c: Ctx, col: string, edge: string, len: number, r = 0.146, n = 6, flare = 0.095) {
+// saia que nasce no cinto. Volta inteira = volume do próprio corpo; pedaço (avental, aba, faixa) = painel
+// pintado na saia de baixo ou, sem saia, um pano solto
+export function saia(c: Ctx, col: string, edge: string, len: number, r = 0.146, n = 6, flare = 0.095, arc?: [number, number][], y = 0.05) {
   col = c.a.dye?.[col] ?? col, edge = c.a.dye?.[edge] ?? edge;
-  const y0 = restHead("hips").y + 0.05, G = n > 8 ? 0.012 : 0.03, st = (Math.PI * 2) / n;
-  // começa com uma aba centrada na frente
-  const panels = Array.from({ length: n }, (_, i): [number, number] => [(i - 0.5) * st + G, (i + 0.5) * st - G]);
-  c.cloth.push(skin(skirtCloth(y0, len, r, flare, 0.84, panels, col, edge, charTex(col, 0)), ["hips", "thighL", "thighR"], null, 3));
+  const long = len > 0.4, sz = long ? 0.88 : 0.84, y0 = restHead("hips").y + y;
+  if (arc && arc.reduce((q, [a, b]) => q + b - a, 0) < 5) {
+    const bones = long ? ["hips", "thighL", "thighR", "shinL", "shinR"] : ["hips", "thighL", "thighR"];
+    c.arcos.push({ arc, col, edge, len, geo: () => skin(skirtCloth(y0, len, r, flare, sz, arc, col, edge, 5), bones, null, long ? 2.4 : 3) });
+    return;
+  }
+  const liso = n <= 2;
+  c.saia.push({ kind: "saia", c: [0, y0, 0], len, r: r - 0.004, flare, sz, n: liso ? 7 : arc ? arc.length : n, amp: liso ? 0.009 : n > 8 ? 0.011 : 0.014, liso, hem: liso ? 0.006 : 0.014, color: col, edge, fundo: shade(col, 0.34), k: 0.004 });
 }
+export const skirt = (c: Ctx, col: string, edge: string, len: number, r = 0.146, n = 6, flare = 0.095) => saia(c, col, edge, len, r, n, flare);
 
 // mão de desenho animado: palma cheia e dedos grossos, sem falange nem unha
 export function handPrims(col: string, hk: number, plate?: string): Prim[] {
@@ -314,9 +323,11 @@ function buildHair(c: Ctx) {
     for (const [x, t] of [[-0.066, d], [0.066, d], [-0.033, h], [0.033, l], [0, h]] as [number, string][]) lock(O, [x, 0.2, -0.105], [x * 1.12, 0.115, -0.138], [x * 0.92, low - 0.02 + Math.abs(x) * 0.2, -0.112], 0.031, t);
   };
   if (c.hideHair) {
-    if (c.fringe) {
-      O.push(ell(P("head", 0, 0.158, -0.02), [0.1115 * f, 0.098, 0.119], d, 0.02));
+    if (c.fringe && c.fringe !== "frente") {
+      O.push(ell(P("head", 0, 0.158, -0.026), [0.1115 * f, 0.098, 0.119], d, 0.02), ell(P("head", 0, 0.222, -0.002), [0.108 * f, 0.056, 0.121], h, 0.02));
       sides();
+    }
+    if (c.fringe) {
       for (const [x, t] of [[-0.06, h], [-0.02, l], [0.024, h]] as [number, string][]) lock(O, [x, 0.21, 0.09], [x + 0.022, 0.196, 0.114], [x + 0.052, 0.165, 0.108], 0.014, t);
     }
     return;
@@ -427,7 +438,7 @@ function newCtx(a: Appearance): Ctx {
   [h, a.hair2, l5, mixc(h, a.hair2, 0.42), mixc(h, a.hair2, 0.5), d72, shade(h, 0.82), mixc(h, d72, 0.35)].forEach(add);
   const skins = new Set([a.skin.toLowerCase(), lipColor(a).toLowerCase()]);
   return {
-    a, fem: a.female, torso: [], head: [], hair: [], hat: [], collar: [], pad: [], arm: [], hand: [], pelvis: [], leg: [], foot: [], cloth: [], trim: [], armTrim: [], legTrim: [],
+    a, fem: a.female, torso: [], head: [], hair: [], hat: [], collar: [], pad: [], arm: [], hand: [], pelvis: [], leg: [], foot: [], cloth: [], saia: [], arcos: [], trim: [], armTrim: [], legTrim: [],
     hideHair: false, hideTail: false, hideLocks: false, hideBeard: false, fringe: false, longSkirt: false, slim: false, closed: false,
     // pele e cabelo lisos (o volume já está na escultura); o resto pela cor
     texFn: (hex, sh) => {
@@ -462,15 +473,15 @@ function cuirass(c: Ctx, M: Metal, keel: boolean) {
     ell(P("chest2", 0, 0.012, 0.006), [0.226, 0.108, 0.15], M.m, 0.05),
     ell(P("spine2", 0, 0.035, 0.012), [0.166, 0.085, 0.132], M.m, 0.06),
     ell(P("spine", 0, 0.05, 0.008), [0.146, 0.06, 0.12], M.d, 0.004),
-    cone(P("neck", 0.04, -0.035, -0.015), P("chest2", 0.17, 0.078, -0.005), 0.048, 0.05, M.m, 0.04),
-    cone(P("neck", -0.04, -0.035, -0.015), P("chest2", -0.17, 0.078, -0.005), 0.048, 0.05, M.m, 0.04),
+    cone(P("neck", 0.04, -0.014, -0.022), P("chest2", 0.19, 0.074, -0.005), 0.062, 0.062, M.m, 0.04),
+    cone(P("neck", -0.04, -0.014, -0.022), P("chest2", -0.19, 0.074, -0.005), 0.062, 0.062, M.m, 0.04),
   );
   if (keel) c.torso.push(cone(P("chest2", 0, 0.03, 0.128), P("spine2", 0, 0.04, 0.136), 0.022, 0.03, M.m, 0.07));
   else c.torso.push(ell(P("chest2", 0.082, -0.02, 0.1), [0.088, 0.062, 0.05], M.m, 0.035), ell(P("chest2", -0.082, -0.02, 0.1), [0.088, 0.062, 0.05], M.m, 0.035));
   c.torso.push(band("spine2", -0.02, 0.0125, M.gold));
 }
 function gorget(c: Ctx, M: Metal) {
-  c.torso.push(cone(P("neck", 0, -0.06), P("neck", 0, -0.022, 0.002), 0.108, 0.092, M.m, 0.014), ring(P("neck", 0, -0.008, 0.003), 0.084, 0.0165, M.gold, 0.004));
+  c.torso.push(cone(P("neck", 0, -0.06), P("neck", 0, -0.014, 0.002), 0.124, 0.096, M.m, 0.014), ring(P("neck", 0, -0.008, 0.003), 0.084, 0.0165, M.gold, 0.004));
 }
 // brasão redondo (sol do Trigal): disco, raios grossos e gema
 function boss(c: Ctx, M: Metal, y: number, r: number, rays: number) {
@@ -514,8 +525,8 @@ const ITEM_LIST: Item[] = [
         ell(P("spine2", 0, 0.04, 0.01), [0.156 * f, 0.09, 0.124], L.m, 0.06),
         ell(P("chest", 0, 0.058, 0.016), [0.204 * f, 0.118, 0.146], L.m, 0.06),
         ell(P("chest2", 0, 0.01, 0.002), [0.216 * f, 0.102, 0.144], L.m, 0.06),
-        cone(P("neck", 0.035, -0.032, -0.022), P("chest2", 0.19, 0.072, -0.006), 0.057, 0.064, L.m, 0.05),
-        cone(P("neck", -0.035, -0.032, -0.022), P("chest2", -0.19, 0.072, -0.006), 0.057, 0.064, L.m, 0.05),
+        cone(P("neck", 0.035, -0.012, -0.024), P("chest2", 0.196, 0.07, -0.006), 0.063, 0.066, L.m, 0.05),
+        cone(P("neck", -0.035, -0.012, -0.024), P("chest2", -0.196, 0.07, -0.006), 0.063, 0.066, L.m, 0.05),
         ell(P("chest2", 0, 0.06, -0.05), [0.15, 0.075, 0.1], L.m, 0.05),
       );
       if (c.fem) c.torso.push(ell(P("chest2", 0.056, -0.045, 0.08), [0.068, 0.064, 0.062], L.m, 0.045), ell(P("chest2", -0.056, -0.045, 0.08), [0.068, 0.064, 0.062], L.m, 0.045));
@@ -716,9 +727,8 @@ const ITEM_LIST: Item[] = [
       );
       // manga bufante
       c.arm.push(ell(P("upperArmL", -0.008, -0.05), [0.074, 0.074, 0.076], linen, 0.04), ring(P("upperArmL2", 0, 0.0), 0.046, 0.013, "#d8c8a4", 0.004));
-      const hy = restHead("hips").y, bones = ["hips", "thighL", "thighR", "shinL", "shinR"];
-      c.cloth.push(skin(skirtCloth(hy + 0.055, 0.64, 0.13, 0.215, 0.88, [[0, Math.PI * 2]], m, L, 5), bones, null, 2.4));
-      c.cloth.push(skin(skirtCloth(hy + 0.058, 0.44, 0.137, 0.2, 0.88, [[-0.6, 0.6]], linen, "#d8c8a4", 5), bones, null, 2.4));
+      saia(c, m, L, 0.64, 0.13, 1, 0.215, undefined, 0.055);
+      saia(c, linen, "#d8c8a4", 0.44, 0.137, 1, 0.2, [[-0.6, 0.6]], 0.058);
       c.trim.push(ring(P("hips", 0, 0.055), 0.133, 0.0155, "#d8c8a4", 0.003, { sz: 0.86 }));
     },
   },
@@ -745,7 +755,7 @@ const ITEM_LIST: Item[] = [
         band("foreArmL2", -0.066, 0.016, tr),
       );
       const hipY = restHead("hips").y;
-      c.cloth.push(skin(skirtCloth(hipY + 0.05, 0.68, 0.135 * f, 0.22, 0.88, [[0, Math.PI * 2]], cd, tr, 5), ["hips", "thighL", "thighR", "shinL", "shinR"], null, 2.4));
+      saia(c, cd, tr, 0.68, 0.135 * f, 1, 0.22);
       c.cloth.push(skin(panelCloth([0, hipY + 0.03, 0.17], 0.2, 0.6, 1, cl, tr, null, 1.25, 3), ["hips", "tabardF1", "tabardF2"], null, 6));
     },
   },
@@ -813,21 +823,21 @@ const ITEM_LIST: Item[] = [
   {
     id: "avental", name: "Avental de Trabalho", slot: "shoulders", rarity: "comum", def: 1,
     build: (c) => {
-      const W = "#e8dabb", D = "#bda97f", hy = restHead("hips").y;
+      const W = "#e8dabb", D = "#bda97f";
       c.torso.push(paint(box(P("spine2", 0, 0.03, 0.16), [0.088, 0.13, 0.12], W, 0.03)));
       strap(c, [["chest2", 0.075, 0.0], ["chest2", 0.075, 0.085]], 0.011, D);
       strap(c, [["chest2", -0.075, 0.0], ["chest2", -0.075, 0.085]], 0.011, D);
-      c.cloth.push(skin(skirtCloth(hy + 0.045, 0.36, 0.158, 0.13, 0.86, [[-0.78, 0.78]], W, D, 5), ["hips", "thighL", "thighR"], null, 2.6));
+      saia(c, W, D, 0.36, 0.158, 1, 0.13, [[-0.78, 0.78]], 0.045);
     },
   },
   {
     id: "avental-couro", name: "Avental de Ferreiro", slot: "shoulders", rarity: "comum", def: 1,
     build: (c) => {
-      const W = "#8a5632", D = "#573420", hy = restHead("hips").y;
+      const W = "#8a5632", D = "#573420";
       c.torso.push(paint(box(P("spine2", 0, 0.03, 0.16), [0.1, 0.14, 0.12], W, 0.03)));
       strap(c, [["chest2", 0.085, 0.01], ["chest2", 0.085, 0.085]], 0.013, D);
       strap(c, [["chest2", -0.085, 0.01], ["chest2", -0.085, 0.085]], 0.013, D);
-      c.cloth.push(skin(skirtCloth(hy + 0.045, 0.42, 0.158, 0.13, 0.86, [[-0.85, 0.85]], W, D, 6), ["hips", "thighL", "thighR"], null, 2.6));
+      saia(c, W, D, 0.4, 0.158, 1, 0.13, [[-0.85, 0.85]], 0.045);
     },
   },
 
@@ -1001,7 +1011,6 @@ function boot(c: Ctx, main: string, cuff: string, trim: string) {
     paint(ell(P("toeL", 0, 0.0, 0.05), [0.1, 0.06, 0.056], dk)),
     // cano dobrado
     cone(P("shinL2", 0, 0.092), P("shinL2", 0, 0.03), 0.094 * tk, 0.086 * tk, cuff, 0.004),
-    carve(ell(P("shinL2", 0, 0.125, 0), [0.08 * tk, 0.04, 0.08 * tk], cuff), 0.006),
     paint(ell(P("shinL2", 0, 0.026), [0.12, 0.01, 0.12], dk)),
   );
   const r = 0.063 * tk;
@@ -1038,6 +1047,16 @@ function emboss(prims: Prim[]): Prim[] {
 // ------------------------------------------------------------------ montagem
 export type Equipment = Partial<Record<Slot, string>>;
 
+const BODY = 0.0122; // tamanho do voxel do corpo inteiro
+// encolhe e assenta uma peça de ombro em volta do pivô
+function wear(p: Prim, o: [number, number, number]): Prim {
+  const K = [0.97, 0.92, 0.98], D = [-0.014, -0.018, 0], v = (q: [number, number, number]) => q.map((x, i) => o[i] + (x - o[i]) * K[i] + D[i]) as [number, number, number], m = 0.93;
+  if (p.kind === "cone") return { ...p, a: v(p.a), b: v(p.b), ra: p.ra * m, rb: p.rb * m };
+  if (p.kind === "ell") return { ...p, c: v(p.c), r: p.r.map((x, i) => x * K[i]) as [number, number, number] };
+  if (p.kind === "box") return { ...p, c: v(p.c), h: p.h.map((x, i) => x * K[i]) as [number, number, number], m: undefined };
+  return { ...p, c: v(p.c) } as Prim;
+}
+
 export function buildCharacter(a: Appearance, eq: Equipment): Geo {
   for (const id of Object.values(eq)) if (id && ITEMS[id]?.under) a = { ...a, ...ITEMS[id].under };
   if (a.shirt === "pele") a = { ...a, shirt: a.skin }; // peça que deixa o corpo à mostra
@@ -1045,7 +1064,7 @@ export function buildCharacter(a: Appearance, eq: Equipment): Geo {
   const items = SLOTS.map((s) => (eq[s.id] ? ITEMS[eq[s.id]!] : null)).filter((i): i is Item => !!i);
   for (const it of items) {
     if (it.hides?.hair) c.hideHair = true;
-    if (it.hides?.fringe) c.fringe = true;
+    if (it.hides?.fringe) c.fringe = it.hides.fringe;
     if (it.hides?.tail) c.hideTail = true;
     if (it.hides?.locks) c.hideLocks = true;
     if (it.hides?.beard) c.hideBeard = true;
@@ -1063,6 +1082,12 @@ export function buildCharacter(a: Appearance, eq: Equipment): Geo {
     it?.build?.(c);
   }
   if (a.dye) for (const l of [c.torso, c.hair, c.hat, c.collar, c.pad, c.arm, c.hand, c.pelvis, c.leg, c.foot, c.trim, c.armTrim, c.legTrim]) for (let i = 0; i < l.length; i++) if (a.dye[l[i].color]) l[i] = { ...l[i], color: a.dye[l[i].color] };
+  // painel vai na saia mais comprida; sem saia, fica como pano solto
+  const base = c.saia.reduce<Saia | null>((b, q) => (!b || q.len > b.len ? q : b), null);
+  for (const q of c.arcos) {
+    if (base) for (const [a0, a1] of q.arc) (base.faixas ??= []).push([a0, a1, q.col, q.edge, Math.min(1, q.len / base.len)]);
+    else c.cloth.push(q.geo());
+  }
   const g: Geo[] = [];
   // cada região é esculpida uma vez por combinação de formas (cache pela descrição das
   // primitivas): trocar as botas só reesculpe as pernas, o resto vem pronto
@@ -1074,44 +1099,42 @@ export function buildCharacter(a: Appearance, eq: Equipment): Geo {
   });
   // corpo contínuo: tronco + braços + pernas numa superfície só (cada parte com os próprios ossos)
   const TORSO = ["hips", "spine", "spine2", "chest", "chest2", "neck", "neck2"];
-  const ARM = ["chest2", "clavicleL", "upperArmL", "upperArmL2", "foreArmL", "foreArmL2", "handL"];
+  const ARM = ["chest2", "clavicleL", "upperArmL", "upperArmL2", "foreArmL", "foreArmL2", "handL", "idxL1", "idxL2", "fingL1", "fingL2", "thumbL"];
   const LEG = ["hips", "thighL", "thighL2", "shinL", "shinL2", "footL", "toeL"];
-  const legs = emboss([...c.leg, ...c.foot]);
+  // Uma escultura só, do pescoço ao pé: tronco, gola, braço com mão, ombreira, quadril, saia e perna se
+  // fundem no mesmo volume; cada grupo guarda os próprios ossos, e a junção entre dois é macia. Os braços
+  // são esculpidos abertos (`OPEN`), longe do tronco e da coxa, e voltam ao lugar no skinning.
+  const rings = (l: Prim[]) => l.filter((p) => p.kind === "ring").map((p) => ({ ...p, r: (p as { r: number }).r * 0.78, k: 0.006 }) as Prim);
+  const legs = emboss([...c.leg, ...c.foot, ...rings(c.legTrim)]);
   const torso = emboss(c.torso);
-  const arm = emboss(c.arm);
-  // duas malhas contínuas: tronco + braços e pelve + pernas. Separadas porque, na pose de
-  // montagem, a mão encosta na coxa — juntas, a pele grudaria uma na outra
-  const body = (key: string, groups: [Prim[], string[]][], spread: (Spread | null)[] = []) =>
-    cached(key, groups.flatMap(([p]) => p), [], 0.0135, () =>
-      skinGroups(
-        sculpt(groups.flatMap(([p]) => p), 0.0135, 0.4, { groups: groups.map(([p]) => p), k: 0.03, texFn: c.texFn, spread }),
-        groups.map(([, b]) => b),
-        4,
-        spread,
-      ),
-    );
-  const OPEN = 0.75, sh = restHead("upperArmL");
-  g.push(
-    body("up", [
-      [torso, TORSO],
-      [arm, ARM],
-      [arm.map(mirrorPrim), ARM.map((b) => LR(b, "R"))],
-    ], [null, { x: sh.x, y: sh.y, ang: OPEN }, { x: -sh.x, y: sh.y, ang: -OPEN }]),
-    body("low", [
-      [c.pelvis, ["hips", "thighL", "thighR"]],
-      [legs, LEG],
-      [legs.map(mirrorPrim), LEG.map((b) => LR(b, "R"))],
-    ]),
-  );
+  const arm = [...emboss(c.arm), ...rings(c.armTrim), ...c.hand];
+  c.legTrim = c.legTrim.filter((p) => p.kind !== "ring"), (c.armTrim = c.armTrim.filter((p) => p.kind !== "ring"));
+  // a ombreira veste o ombro: mais baixa e colada que a bola solta do lado
+  const o = P("padL"), pad = c.pad.filter((p) => !p.sub).map((p) => wear(p, o)); // maciça: o oco deixava a borda rasgada
+  const OPEN = 0.46, sh = restHead("upperArmL"), L = { x: sh.x, y: sh.y, ang: OPEN }, R = { x: -sh.x, y: sh.y, ang: -OPEN };
+  const right = (l: string[]) => l.map((b) => LR(b, "R")), mir = (l: Prim[]) => l.map(mirrorPrim);
+  const all: [Prim[], string[] | "saia", Spread | null, number][] = [
+    [torso, TORSO, null, 0],
+    [c.collar, ["chest2", "neck"], null, 0.016],
+    [arm, ARM, L, 0.034],
+    [mir(arm), right(ARM), R, 0.034],
+    [pad, ["padL"], L, 0.006],
+    [mir(pad), ["padR"], R, 0.006],
+    [c.pelvis, ["hips", "thighL", "thighR"], null, 0.03],
+    [legs, LEG, null, 0.03],
+    [mir(legs), right(LEG), null, 0.03],
+    [c.saia, "saia", null, 0.008],
+  ];
+  const on = all.filter(([p]) => p.some((q) => !q.paint && !q.sub)), spread = on.map((q) => q[2]);
+  // quadril e coxa por baixo da saia mais comprida
+  const cover = base ? { groups: on.flatMap(([, b], i) => (b !== "saia" && b.includes("thighL") || b !== "saia" && b.includes("thighR") ? [i] : [])), saia: base } : undefined;
+  g.push(cached("corpo" + on.map(([p, b]) => b + ":" + p.length).join(), on.flatMap(([p]) => p), [], BODY, () => skinGroups(sculpt(on.flatMap(([p]) => p), BODY, 0.4, { groups: on.map(([p]) => p), ks: on.map((q) => q[3]), texFn: c.texFn, spread, tie: 0.004, cover }), on.map((q) => q[1]), 4, spread, cover && { groups: cover.groups, y: base!.c[1] - base!.len + 0.004 })));
   g.push(part(c.head, ["neck2", "head"], 0.0065, 0.22, 0.001));
   if (c.hair.length) g.push(part(c.hair, ["head"], 0.0075, 0.34, 0));
   if (c.hat.length) g.push(part(c.hat, ["head"], 0.011));
-  if (c.collar.length) g.push(part(c.collar, ["chest2", "neck"], 0.013));
   const chains: Geo[] = [];
   buildHairChains(c, chains);
   g.push(...chains);
-  if (c.pad.length) g.push(both(c.pad, ["padL"], 0.012));
-  g.push(both(c.hand, ["handL", "idxL1", "idxL2", "fingL1", "fingL2", "thumbL"], 0.009));
   if (c.trim.length) g.push(part(c.trim, TORSO, 0.0068, 0.3, 0.001));
   if (c.armTrim.length) g.push(both(c.armTrim, ARM, 0.0068));
   if (c.legTrim.length) g.push(both(c.legTrim, LEG, 0.0068));
@@ -1131,9 +1154,12 @@ function cached(kind: string, prims: Prim[], bones: string[], voxel: number, mak
 }
 
 const charCache = new Map<string, Geo>();
+// a arma não muda o corpo
+export const charKey = (a: Appearance, eq: Equipment, lod = 1) => JSON.stringify(a) + "|" + SLOTS.filter((s) => s.id !== "weapon" && s.id !== "offhand").map((s) => eq[s.id] ?? "-").join(",") + "@" + lod;
+export const madeGeometry = (key: string) => charCache.get(key);
+export const keepGeometry = (key: string, g: Geo) => void charCache.set(key, g);
 export function characterGeometry(a: Appearance, eq: Equipment, lod = 1): Geo {
-  // a arma não muda o corpo
-  const key = JSON.stringify(a) + "|" + SLOTS.filter((s) => s.id !== "weapon" && s.id !== "offhand").map((s) => eq[s.id] ?? "-").join(",") + "@" + lod;
+  const key = charKey(a, eq, lod);
   let g = charCache.get(key);
   if (!g) {
     SCULPT_LOD.k = lod;

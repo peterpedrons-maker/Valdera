@@ -1,5 +1,6 @@
 // Estúdio (npm run dev → /tools/estudio.html): confere modelos sem montar o vale e gera a arte
 // da tela de início. Use pelo console: estudio.add(...), estudio.pose(...), estudio.render().
+import { ESCULTOR } from "../src/game/escultor";
 import * as THREE from "three";
 import { CLASS_APPEARANCE, type Equipment } from "../src/game/gear";
 import { vestir } from "../src/game/gear-classe";
@@ -14,6 +15,7 @@ import { MAIN_OF, type WeaponId } from "../src/game/rig";
 import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
 import { MONSTERS } from "../src/sim/data/monsters";
+ESCULTOR.agora = true;
 
 const canvas = document.body.appendChild(document.createElement("canvas"));
 setSmoothLook(true);

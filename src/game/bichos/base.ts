@@ -64,6 +64,7 @@ export const mvAll = (l: Prim[], o: V3) => l.map((p) => mv(p, o));
 export const grow = (l: Prim[], k: number): Prim[] =>
   k === 1 ? l : l.map((p) => {
     const v = (a: V3): V3 => [a[0] * k, a[1] * k, a[2] * k];
+    if (p.kind === "saia") return p;
     if (p.kind === "cone") return { ...p, a: v(p.a), b: v(p.b), ra: p.ra * k, rb: p.rb * k };
     if (p.kind === "ring") return { ...p, c: v(p.c), R: p.R * k, r: p.r * k };
     if (p.kind === "box") return { ...p, c: v(p.c), h: v(p.h), round: p.round * k, m: undefined };

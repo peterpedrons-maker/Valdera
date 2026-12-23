@@ -336,19 +336,32 @@ export const P = (b: string, dx = 0, dy = 0, dz = 0): V3 => {
 // ossos do próprio grupo — o braço nunca puxa o tronco e vice-versa, mesmo com a pele contínua
 // `spread`: grupos esculpidos com o braço aberto — depois de pesar, cada vértice volta pra pose
 // de repouso pelo inverso do próprio skinning (a axila sai limpa e a dobra do ombro, contínua)
-export function skinGroups(g: Geo, boneLists: string[][], sharp = 4, spread: (Spread | null)[] = []): Geo {
+// pano da saia: preso no quadril em cima, vai com a coxa do seu lado embaixo (e um pouco com a canela, se for comprida)
+export function skirtWeights(p: THREE.Vector3): [string, number][] {
+  const hy = REST.get("thighL")!.head.y, ky = REST.get("shinL")!.head.y, s = THREE.MathUtils.smoothstep(p.x, -0.13, 0.13);
+  const sh = THREE.MathUtils.smoothstep(ky + 0.06 - p.y, 0, 0.3) * 0.42, th = THREE.MathUtils.smoothstep(hy + 0.05 - p.y, 0, 0.17) * 0.9 * (1 - sh);
+  const l: [string, number][] = [["hips", 1 - th - sh], ["thighL", th * s], ["thighR", th * (1 - s)]];
+  if (sh > 0) l.push(s > 0.5 ? ["shinL", sh * (s * 2 - 1)] : ["shinR", sh * (1 - s * 2)]), (l[0][1] += sh * (1 - Math.abs(s * 2 - 1)));
+  return l;
+}
+
+export function skinGroups(g: Geo, boneLists: (string[] | "saia")[], sharp = 4, spread: (Spread | null)[] = [], cover?: { groups: number[]; y: number }): Geo {
   const pos = g.attributes.position, nor = g.attributes.normal;
   const grp = g.attributes.grp;
   const n = pos.count;
   const skinIndex = new Uint16Array(n * 4);
   const skinWeight = new Float32Array(n * 4);
   const p = new THREE.Vector3(), q = new THREE.Vector3();
-  const moves = (b: string) => /^(upperArm|foreArm|hand)/.test(b);
-  const lists = boneLists.map((bones) => ({ ids: bones.map((b) => BONE_INDEX.get(b)!), segs: bones.map((b) => REST.get(b)!), mv: bones.map(moves) }));
+  const moves = (b: string) => /^(upperArm|foreArm|hand|idx|fing|thumb|pad)/.test(b);
+  const lists = boneLists.map((l) => (l === "saia" ? ["hips"] : l)).map((bones) => ({ ids: bones.map((b) => BONE_INDEX.get(b)!), segs: bones.map((b) => REST.get(b)!), mv: bones.map(moves) }));
   for (let i = 0; i < n; i++) {
     p.fromBufferAttribute(pos, i);
     const gi = Math.round(grp.getX(i));
     const L = lists[gi] ?? lists[0], sp = spread[gi];
+    if (boneLists[gi] === "saia" || (cover && p.y > cover.y && cover.groups.includes(gi))) {
+      skirtWeights(p).forEach(([b, w], k) => ((skinIndex[i * 4 + k] = BONE_INDEX.get(b)!), (skinWeight[i * 4 + k] = w)));
+      continue;
+    }
     if (sp) {
       const c = Math.cos(sp.ang), s = Math.sin(sp.ang), dx = p.x - sp.x, dy = p.y - sp.y;
       q.set(sp.x + dx * c + dy * s, sp.y - dx * s + dy * c, p.z);

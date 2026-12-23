@@ -60,6 +60,8 @@ export interface ArticulationOptions {
 }
 
 export const HERO_SPRINGS: SpringDef[] = [
+  { bone: "spine", k: 46, z: 0.8 },
+  { bone: "chest2", k: 34, z: 0.62 },
   { bone: "upperArmL", k: 60, z: 0.75 },
   { bone: "foreArmL", k: 42, z: 0.55 },
   { bone: "handL", k: 34, z: 0.45 },
@@ -108,10 +110,30 @@ export class Articulation {
     for (const s of this.springs) s.init = false;
   }
 
+  private sway(w: number) {
+    const B = this.B, t = this.t, bob = (0.5 - 0.5 * Math.cos(t * 2.3)) * w, side = Math.sin(t * 1.15) * w;
+    const drop = (q: THREE.Quaternion, r: THREE.Quaternion) => { const a = 2 * Math.atan2(q.x, q.w), b = 2 * Math.atan2(r.x, r.w); return Math.cos(a) + Math.cos(a + b); };
+    let down = 9;
+    for (const s of ["L", "R"]) {
+      const th = B["thigh" + s].quaternion, sh = B["shin" + s].quaternion, ft = B["foot" + s].quaternion, was = drop(th, sh);
+      const a = (1 + 4.2 * bob + (s === "L" ? 1 : -1) * side * 1.1) * DEG;
+      th.multiply(qc.setFromAxisAngle(X, -a)), sh.multiply(qc.setFromAxisAngle(X, 2 * a)), ft.multiply(qc.setFromAxisAngle(X, -a));
+      down = Math.min(down, was - drop(th, sh));
+    }
+    B.hips.position.y -= Math.max(0, down) * 0.316;
+    B.hips.quaternion.multiply(qc.setFromAxisAngle(Z, side * 1.6 * DEG));
+    B.spine.quaternion.multiply(qc.setFromAxisAngle(Z, -side * 2.2 * DEG)).multiply(qc.setFromAxisAngle(X, bob * 1.6 * DEG));
+    B.chest.quaternion.multiply(qc.setFromAxisAngle(Y, Math.sin(t * 1.15 - 0.6) * 2.4 * DEG * w));
+    B.head.quaternion.multiply(qc.setFromAxisAngle(X, -bob * 1.8 * DEG)).multiply(qc.setFromAxisAngle(Z, side * 1.2 * DEG));
+    for (const s of ["L", "R"] as const) B["upperArm" + s].quaternion.multiply(qc.setFromAxisAngle(Z, (s === "L" ? 1 : -1) * (1 + 1.6 * bob) * DEG)), B["foreArm" + s].quaternion.multiply(qc.setFromAxisAngle(X, -(2.6 * (0.5 - 0.5 * Math.cos(t * 2.3 - 0.7))) * w * DEG));
+  }
+
   // parte local (antes de montar as matrizes de mundo)
-  preUpdate(dt: number) {
+  // `live` (0–1): parado, o corpo inteiro respira — joelho cede, quadril desce e balança, tronco compensa
+  preUpdate(dt: number, live = 0) {
     const B = this.B;
     this.t += dt;
+    if (live > 0.01) this.sway(live);
     // 1. coluna em arco: a rotação do peito se divide em 3 (spine2, chest, chest2) e a do
     //    pescoço em 2 (neck, neck2) — curva contínua em vez de dobrar num ponto só
     qa.copy(B.chest.quaternion);
@@ -150,7 +172,7 @@ export class Articulation {
     }
     // respiração: peito expande, ombros sobem levemente
     const br = Math.sin(this.t * 2.3) * this.breathe;
-    B.chest.quaternion.multiply(qc.setFromAxisAngle(X, -br * 1.2 * DEG));
+    B.chest.quaternion.multiply(qc.setFromAxisAngle(X, -br * 1.9 * DEG));
     // 2. ombro automático
     for (const side of ["L", "R"] as const) {
       const s = side === "L" ? 1 : -1;

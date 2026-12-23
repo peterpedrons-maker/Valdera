@@ -291,6 +291,11 @@ export class CreatureView {
     this.mat.opacity = a;
     this.group.visible = !(dead && s.deadT > 3.2) && this.op > 0.03;
   }
+  private depth(i: number) {
+    let d = 0;
+    for (let k = this.def.bones[i]?.parent ?? -1; k > 0; k = this.def.bones[k].parent) d++;
+    return d;
+  }
   // mistura a pose do golpe por cima da animação de base: arma, solta com força e volta macio
   private play(a: Act, dt: number, w: number, pose: Parameters<Def["anim"]>[0]) {
     const dur = a.dur ?? 0.55, hold = (this.sim.hold ?? 0) > 0 && this.sim.act !== "brado";
@@ -301,6 +306,9 @@ export class CreatureView {
     const hit = s <= 0 ? 0 : 1 - (1 - Math.min(1, s / 0.26)) ** 3, end = ease(Math.min(1, Math.max(0, (s - 0.3) / 0.32)));
     const at = (v: number[] | undefined, d = 0) => (v ? v[0] + ((v[1] ?? v[0]) - v[0]) * hit + ((v[2] ?? v[1] ?? v[0]) - (v[1] ?? v[0])) * end : d);
     for (const [i, k] of Object.entries(a.b ?? {})) {
+      // encadeado: tronco solta primeiro, a ponta do braço por último
+      const dl = this.depth(+i) * 0.022, hit = s <= 0 ? 0 : 1 - (1 - Math.min(1, Math.max(0, s - dl) / 0.26)) ** 3, end = ease(Math.min(1, Math.max(0, (s - dl - 0.3) / 0.32)));
+      const at = (v: number[]) => v[0] + ((v[1] ?? v[0]) - v[0]) * hit + ((v[2] ?? v[1] ?? v[0]) - (v[1] ?? v[0])) * end;
       const o = this.B[+i], q = (this.rest[+i] ??= new THREE.Quaternion()).copy(o.quaternion);
       E(o, at(k.map((v) => v[0])), at(k.map((v) => v[1])), at(k.map((v) => v[2])));
       o.quaternion.copy(q.slerp(o.quaternion, W));

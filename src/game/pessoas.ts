@@ -168,7 +168,7 @@ export class PersonView {
       if (m.transparent !== tr) (m.transparent = tr), (m.needsUpdate = true);
       m.opacity = a;
     }
-    this.group.visible = !(st === "dead" && s.deadT > 3.2) && this.op > 0.03;
+    this.group.visible = !(st === "dead" && s.deadT > 3.2) && this.op > 0.03 && this.h.ready;
   }
   dispose() {
     this.group.removeFromParent();

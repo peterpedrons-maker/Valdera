@@ -23,7 +23,7 @@ const sleeve = (c: Ctx, col: string, edge: string, wide = 1) => {
 const longSleeve = (c: Ctx, col: string, edge: string, mouth: number) => {
   const k = ak(c);
   sleeve(c, col, col);
-  c.arm.push(cone(P("upperArmL2", 0, -0.04), P("foreArmL", 0, -0.02), 0.06 * k, 0.058 * k, col, 0.03), cone(P("foreArmL", 0, -0.02), P("foreArmL2", 0, -0.075), 0.058 * k, mouth * k, col, 0.02), carve(ell(P("foreArmL2", 0, -0.112), [mouth * 0.82 * k, 0.045, mouth * 0.82 * k], shade(col, 0.6)), 0.006), band("foreArmL2", -0.07, 0.011, edge));
+  c.arm.push(cone(P("upperArmL2", 0, -0.04), P("foreArmL", 0, -0.02), 0.06 * k, 0.058 * k, col, 0.03), cone(P("foreArmL", 0, -0.02), P("foreArmL2", 0, -0.075), 0.058 * k, mouth * k, col, 0.02), carve(ell(P("foreArmL2", 0, -0.112), [mouth * 0.68 * k, 0.036, mouth * 0.68 * k], shade(col, 0.6)), 0.01), cone(P("foreArmL2", 0, -0.03), P("handL", 0, 0.0), 0.04 * k, 0.036 * k, c.a.skin, 0.004), band("foreArmL2", -0.07, 0.011, edge));
 };
 const trousers = (c: Ctx, m: string, knee: string | null) => {
   const k = lk(c);
@@ -58,7 +58,7 @@ const guerreiro: Item[] = [
     vest(c, RED);
     // matelassê: losangos riscados no pano grosso
     for (let i = -4; i <= 4; i++) for (const s of q2) c.torso.push(paint(box(P("chest", i * 0.058, -0.03, 0), [0.0034, 0.3, 0.4], REDD, 0.001, [0, 0, s * 0.5])));
-    c.torso.push(cone(P("neck", 0, -0.062), P("neck", 0, -0.012, 0), 0.102, 0.086, RED, 0.014), ring(P("neck", 0, -0.002, 0.002), 0.081, 0.0145, REDD, 0.004), paint(box(P("spine2", 0, 0.03, 0.16), [0.014, 0.2, 0.1], REDD, 0.002)));
+    c.torso.push(cone(P("neck", 0, -0.062), P("neck", 0, -0.004, 0), 0.12, 0.092, RED, 0.016), ring(P("neck", 0, -0.002, 0.002), 0.081, 0.0145, REDD, 0.004), paint(box(P("spine2", 0, 0.03, 0.16), [0.014, 0.2, 0.1], REDD, 0.002)));
     for (const [b, y] of [["chest2", 0.03], ["chest", 0.02], ["spine2", 0.0]] as const) c.trim.push(box(onTorso(c, b, 0, y, 1, 0.003), [0.03, 0.009, 0.008], LEATHER.d, 0.006, [0, 0, 0], 0), ell(onTorso(c, b, 0.026, y, 1, 0.01), [0.009, 0.009, 0.006], GOLD, 0));
     const line: [string, number, number][] = [["chest2", 0.16, 0.08], ["chest", 0.05, 0.03], ["spine", -0.12, 0.03]];
     strap(c, line, 0.018, LEATHER.m, 1), strap(c, line, 0.018, LEATHER.m, -1);
@@ -90,7 +90,7 @@ const sol = (c: Ctx, y: number, r: number, col: string, gem: string) => {
 const surcoat = (c: Ctx, m: string, edge: string, len: number) => {
   vest(c, m, 1.02);
   for (const s of q2) c.torso.push(paint(ell(P("chest2", s * 0.235, 0.0, 0), [0.075, 0.14, 0.2], MAIL)), paint(ell(P("chest2", s * 0.222, -0.0, 0), [0.075, 0.15, 0.2], edge)), paint(ell(P("chest2", s * 0.24, 0.0, 0), [0.078, 0.14, 0.2], MAIL)));
-  skirtOn(c, m, edge, len, 0.15, 2, 0.13, [[-0.95, 0.95], [Math.PI - 0.95, Math.PI + 0.95]]);
+  skirtOn(c, m, edge, len, 0.15, 2, 0.13);
   skirtOn(c, edge, GOLD, len - 0.05, 0.17, 2, 0.135, [[-0.24, 0.24], [Math.PI - 0.3, Math.PI + 0.3]]);
 };
 const coif = (c: Ctx, m: string) => c.hat.push(ell(H(0, 0.172, -0.012), [0.129, 0.137, 0.144], m, 0.03), ell(H(0, 0.045, -0.012), [0.115, 0.075, 0.112], m, 0.05), carve(ell(H(0, 0.118, 0.13), [0.084, 0.088, 0.13], m), 0.01));
@@ -146,10 +146,10 @@ const templo: Item[] = PAL.flatMap((M, t): Item[] => {
       surcoat(c, M.cloth, t ? M.clothD : M.clothD, t ? 0.52 : 0.42);
       if (t) {
         // placas de peito por cima da sobrecota, gola alta e faixa azul de honra
-        c.torso.push(ell(P("chest2", 0, -0.005, 0.016), [0.206, 0.09, 0.148], M.m, 0.004), ell(P("chest", 0, 0.075, 0.03), [0.188, 0.085, 0.146], M.m, 0.02), cone(P("neck", 0, -0.06), P("neck", 0, -0.016, 0.002), 0.108, 0.09, M.m, 0.012), ring(P("neck", 0, -0.002, 0.002), 0.083, 0.015, M.gold, 0.004));
+        c.torso.push(ell(P("chest2", 0, -0.005, 0.016), [0.206, 0.09, 0.148], M.m, 0.004), ell(P("chest", 0, 0.075, 0.03), [0.188, 0.085, 0.146], M.m, 0.02), cone(P("neck", 0, -0.06), P("neck", 0, -0.008, 0.002), 0.126, 0.096, M.m, 0.012), ring(P("neck", 0, -0.002, 0.002), 0.083, 0.015, M.gold, 0.004));
         sol(c, 0.075, 0.027, M.gold, M.gem);
       } else {
-        c.torso.push(cone(P("neck", 0, -0.06), P("neck", 0, -0.02, 0.002), 0.106, 0.09, MAIL, 0.014), ring(P("neck", 0, -0.008, 0.002), 0.083, 0.013, M.gold, 0.004));
+        c.torso.push(cone(P("neck", 0, -0.06), P("neck", 0, -0.01, 0.002), 0.124, 0.096, MAIL, 0.014), ring(P("neck", 0, -0.008, 0.002), 0.083, 0.013, M.gold, 0.004));
         sol(c, 0.045, 0.03, M.gold, M.gem);
       }
       sleeve(c, MAIL, M.gold);
@@ -190,7 +190,7 @@ const placas: Item[] = [
     // peito em quina, com duas lâminas de barriga por baixo
     c.torso.push(ell(P("chest", 0, 0.06, 0.018), [0.216, 0.118, 0.15], G3.m, 0.01), ell(P("chest2", 0, 0.012, 0.006), [0.228, 0.106, 0.15], G3.m, 0.04), cone(P("chest2", 0, 0.05, 0.118), P("chest", 0, -0.02, 0.152), 0.02, 0.03, G3.m, 0.07), ell(P("spine2", 0, 0.03, 0.012), [0.172, 0.05, 0.138], G3.l, 0.002), ell(P("spine", 0, 0.04, 0.008), [0.156, 0.05, 0.126], G3.m, 0.002));
     for (const s of q2) c.torso.push(paint(box(P("chest", s * 0.075, 0.055, 0.16), [0.0095, 0.11, 0.1], G3.gold, 0.002, [0, 0, s * 0.62])));
-    c.torso.push(paint(ell(P("chest", 0, -0.045, 0), [0.3, 0.0115, 0.3], G3.gold)), cone(P("neck", 0, -0.06), P("neck", 0, -0.008, 0.002), 0.112, 0.1, G3.m, 0.012), carve(ell(P("neck", 0, 0.012, 0.02), [0.078, 0.04, 0.084], G3.d), 0.004), ring(P("neck", 0, 0.0, 0.002), 0.094, 0.013, G3.gold, 0.004));
+    c.torso.push(paint(ell(P("chest", 0, -0.045, 0), [0.3, 0.0115, 0.3], G3.gold)), cone(P("neck", 0, -0.06), P("neck", 0, 0.0, 0.002), 0.126, 0.104, G3.m, 0.012), carve(ell(P("neck", 0, 0.012, 0.02), [0.078, 0.04, 0.084], G3.d), 0.004), ring(P("neck", 0, 0.0, 0.002), 0.094, 0.013, G3.gold, 0.004));
     c.leg.push(box(P("thighL", 0.034, 0.026, 0.066), [0.084, 0.042, 0.034], G3.m, 0.016, [0.1, 0.34, 0], 0.003), box(P("thighL", 0.042, -0.034, 0.07), [0.076, 0.036, 0.034], G3.d, 0.016, [0.06, 0.34, 0], 0.003), box(P("thighL", 0.048, -0.088, 0.07), [0.064, 0.032, 0.032], G3.m, 0.016, [0.02, 0.34, 0], 0.003));
     belt(c, LEATHER.d, G3.gold, 0.156);
     skirtOn(c, G3.cloth, G3.gold, 0.36, 0.142, 2, 0.1, [[-0.36, 0.36], [Math.PI - 0.6, Math.PI + 0.6]]);
@@ -224,7 +224,7 @@ const cacadora: Item[] = [
     // bota de cano longo até o joelho, com boca virada
     shoe(c, BARK, "#33241a");
     const k = lk(c);
-    c.leg.push(cone(P("shinL", 0, 0.0, 0), P("shinL2", 0, 0.0, 0), 0.079 * k, 0.068 * k, BARK, 0.006), cone(P("shinL", 0, 0.03, 0.004), P("shinL", 0, -0.012, 0.002), 0.093 * k, 0.086 * k, "#a87848", 0.004), carve(ell(P("shinL", 0, 0.066, 0), [0.08 * k, 0.04, 0.08 * k], BARKD), 0.004));
+    c.leg.push(cone(P("shinL", 0, 0.0, 0), P("shinL2", 0, 0.0, 0), 0.079 * k, 0.068 * k, BARK, 0.006), cone(P("shinL", 0, 0.03, 0.004), P("shinL", 0, -0.012, 0.002), 0.093 * k, 0.086 * k, "#a87848", 0.004));
     for (const y of [-0.06, -0.12]) c.legTrim.push(ring(P("shinL", 0, y), 0.075 * k, 0.01, BARKD, 0.002));
   }),
 ];
@@ -247,7 +247,7 @@ const barbaro: Item[] = [
     c.torso.push(ell(P("hips", 0, 0.05), [0.158, 0.056, 0.13], HIDE, 0.006), band("hips", 0.088, 0.008, PELTL));
     belt(c, "#3e2818", IRON, 0.16);
     fur(c.trim, "hips", [0, 0.03, 0], 0.152, 0.13, 16, 0.07, 0.028, PELT, PELTL, 0.85);
-    skirtOn(c, PELT, HIDE, 0.26, 0.15, 4, 0.1, [[-0.4, 0.4], [0.55, 1.35], [Math.PI - 0.7, Math.PI + 0.7], [4.93, 5.73]]);
+    skirtOn(c, PELT, HIDE, 0.26, 0.15, 5, 0.1);
   }, { slim: true, open: true, under: { shirt: "pele" } }),
   piece("b1-shoulders", "shoulders", (c) => { c.pad.push(ell(P("padL", 0, -0.008, 0), [0.1, 0.062, 0.104], PELT, 0.012), carve(ell(P("padL", 0.016, -0.075, 0), [0.084, 0.05, 0.09], PELT), 0.006)); fur(c.pad, "padL", [0.018, 0.012, 0], 0.075, 0.08, 11, 0.075, 0.03, PELT, PELTL, 0.8); }),
   piece("b1-hands", "hands", (c) => { wraps("foreArmL", -0.05, -0.17, 6, 0.057, 0.044, "#c8b48c", c.armTrim); c.arm.push(band("foreArmL", -0.035, 0.012, HIDE)); bare(c, 1.04); }),

@@ -50,10 +50,10 @@ const RUN: Gait = {
   shin: [[0, 20], [0.08, 41], [0.18, 38], [0.29, 21], [0.37, 26], [0.48, 78], [0.6, 114], [0.74, 96], [0.88, 42]],
   pitch: [[0, -9], [0.07, 0], [0.18, 4], [0.29, 36], [0.38, 74], [0.5, 112], [0.63, 98], [0.78, 34], [0.9, -8]],
   stance: 0.35,
-  fly: 0.045,
-  lean: 9,
-  yaw: 9,
-  roll: 4,
+  fly: 0.055,
+  lean: 15,
+  yaw: 12,
+  roll: 6,
   wide: 3,
 };
 const WALK: Gait = {
@@ -93,7 +93,7 @@ function gait(g: Gait, arms: (s: number, p: number) => PoseDef, n = 28): ClipDef
       h,
       hips: [g.lean * 0.45, -g.yaw * s, -g.roll * sup],
       spine: [g.lean * 0.6, g.yaw * 0.7 * s, g.roll * 0.6 * sup],
-      chest: [g.lean * 0.35, g.yaw * 1.5 * s, g.roll * 0.5 * sup],
+      chest: [g.lean * 0.35, g.yaw * 1.85 * s, g.roll * 0.7 * sup],
       neck: [-g.lean * 0.3, -g.yaw * 0.5 * s, 0],
       head: [-g.lean * 0.75, -g.yaw * 0.8 * s, 0],
       thighL: [l.a - g.lean * 0.45, 0, g.wide + g.roll * sup],
@@ -112,8 +112,8 @@ function gait(g: Gait, arms: (s: number, p: number) => PoseDef, n = 28): ClipDef
 
 // braços soltos: pendulam contra as pernas, cotovelo fecha na frente e abre atrás
 const swing = (amp: number, elbow: number, elAmp: number, out: number) => (s: number): PoseDef => ({
-  upperArmL: [6 + amp * s, -6, out], foreArmL: [-elbow + elAmp * s, 0, 0], handL: [0, 0, 4], clavicleL: [0, 7 * -s, -5],
-  upperArmR: [6 - amp * s, 6, -out], foreArmR: [-elbow - elAmp * s, 0, 0], handR: [0, 0, -4], clavicleR: [0, 7 * -s, 5],
+  upperArmL: [6 + amp * s, -6, out], foreArmL: [-elbow + elAmp * s, 0, 0], handL: [0, 0, 4], clavicleL: [0, 12 * -s, -4 - 3 * Math.abs(s)],
+  upperArmR: [6 - amp * s, 6, -out], foreArmR: [-elbow - elAmp * s, 0, 0], handR: [0, 0, -4], clavicleR: [0, 12 * -s, 4 + 3 * Math.abs(s)],
 });
 const mix = (a: PoseDef, b: PoseDef) => P(a, b);
 
@@ -134,7 +134,7 @@ const TUCK: PoseDef = {
   thighL: [-112, 0, 8], shinL: [124, 0, 0], footL: [20, 0, 0], thighR: [-98, 0, -8], shinR: [132, 0, 0], footR: [20, 0, 0],
 };
 const DEFS: Record<string, ClipDef> = {
-  jog: gait(RUN, swing(44, 82, 20, 12)),
+  jog: gait(RUN, swing(50, 84, 26, 15)),
   walk: gait(WALK, swing(24, 24, 10, 10)),
   // montante no ombro direito, esquerda no cabo (IK); a mira da lâmina é do Player.aimBlade
   jogGs: gait(RUN, (s) => ({ upperArmR: [-14 - 5 * s, 0, -15], foreArmR: [-108 + 4 * s, 0, 0], handR: [0, 0, 0], upperArmL: [-40, 0, 14], foreArmL: [-80, 0, 0], clavicleR: [0, 4, -4], chest: [5, 7 * s, 0] })),

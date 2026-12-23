@@ -402,9 +402,12 @@ export class Game {
     const w = (d.equip.weapon && tpl(d.equip.weapon.tpl).weaponVisual) ?? { type: cls.weapon, variant: 0 };
     const look = vestir(MAIN_OF[w.type], eq);
     const shield = d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null;
-    this.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield);
-    this.doll.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield);
-    this.portrait = this.doll.portrait();
+    this.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield, 1, !this.hero.ready);
+    // retrato e janela de equipamento só trocam quando a malha nova chega
+    this.doll.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield, 1, !this.doll.hero.ready, () => {
+      this.portrait = this.doll.portrait();
+      this.version++;
+    });
     this.version++;
   }
   use(uid: string, to?: EquipSlot) {

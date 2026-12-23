@@ -238,7 +238,7 @@ export class Npcs {
         n.face += Math.atan2(Math.sin(want - n.face), Math.cos(want - n.face)) * Math.min(1, dt * 4);
       }
       n.anim.update(dt);
-      n.art.preUpdate(dt);
+      n.art.preUpdate(dt, moving || n.d.clip === CLIPS.sit ? 0 : 0.7);
       n.rig.group.position.set(n.x, n.d.y ?? 0, n.z);
       n.view += turnTo(n.view, moving ? n.face : facing4(n.face), dt * 10);
       n.rig.group.rotation.set(0, n.view, 0);

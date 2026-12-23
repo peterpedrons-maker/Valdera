@@ -1,5 +1,5 @@
-import { LEATHER, belt, handPrims, mixc, onTorso, shade, strap, type Ctx, type Item } from "./gear";
-import { P, restHead, skin, skirtCloth } from "./rig";
+import { LEATHER, belt, handPrims, mixc, onTorso, saia, shade, strap, type Ctx, type Item } from "./gear";
+import { P } from "./rig";
 import { box, carve, cone, ell, markShiny, paint, ring, type Prim } from "./sculpt";
 
 // Roupas da Caçadora (couro), do Bárbaro (peles) e do Mago (tecido), em duas faixas cada. Cada
@@ -19,18 +19,13 @@ export function vest(c: Ctx, m: string, k = 1) {
     ell(P("spine2", 0, 0.04, 0.01), [0.156 * f, 0.09, 0.124], m, 0.06),
     ell(P("chest", 0, 0.058, 0.016), [0.204 * f, 0.118, 0.146], m, 0.06),
     ell(P("chest2", 0, 0.01, 0.002), [0.216 * f, 0.102, 0.144], m, 0.06),
-    cone(P("neck", 0.035, -0.032, -0.022), P("chest2", 0.19, 0.072, -0.006), 0.057, 0.064, m, 0.05),
-    cone(P("neck", -0.035, -0.032, -0.022), P("chest2", -0.19, 0.072, -0.006), 0.057, 0.064, m, 0.05),
+    cone(P("neck", 0.036, -0.012, -0.024), P("chest2", 0.196, 0.07, -0.006), 0.063, 0.066, m, 0.05),
+    cone(P("neck", -0.036, -0.012, -0.024), P("chest2", -0.196, 0.07, -0.006), 0.063, 0.066, m, 0.05),
     ell(P("chest2", 0, 0.06, -0.05), [0.15, 0.075, 0.1], m, 0.05),
   );
   if (c.fem) for (const q of [1, -1]) c.torso.push(ell(P("chest2", q * 0.056, -0.045, 0.08), [0.068, 0.064, 0.062], m, 0.045));
 }
-export const skirtOn = (c: Ctx, col: string, edge: string, len: number, r: number, n: number, flare: number, arc?: [number, number][]) => {
-  col = c.a.dye?.[col] ?? col, edge = c.a.dye?.[edge] ?? edge;
-  const st = (Math.PI * 2) / n, G = n > 8 ? 0.012 : 0.03, long = len > 0.4;
-  const panels = arc ?? Array.from({ length: n }, (_, i): [number, number] => (n === 1 ? [0, Math.PI * 2] : [(i - 0.5) * st + G, (i + 0.5) * st - G]));
-  c.cloth.push(skin(skirtCloth(restHead("hips").y + 0.05, len, r, flare, long ? 0.88 : 0.84, panels, col, edge, 5), long ? ["hips", "thighL", "thighR", "shinL", "shinR"] : ["hips", "thighL", "thighR"], null, long ? 2.4 : 3));
-};
+export const skirtOn = (c: Ctx, col: string, edge: string, len: number, r: number, n: number, flare: number, arc?: [number, number][]) => saia(c, col, edge, len, r, n, flare, arc);
 // tufos de pelo em volta de um osso, apontando pra fora e pra baixo
 export function fur(out: Prim[], bone: string, at: [number, number, number], rx: number, rz: number, n: number, len: number, r: number, a: string, b: string, drop = 0.8, from = 0, to = Math.PI * 2) {
   for (let i = 0; i < n; i++) {
@@ -61,7 +56,7 @@ const couro: Item[] = COURO.flatMap((H, t): Item[] => {
   const L = t ? 20 : 10, id = (s: string) => `${s}-couro${L}`, of = t ? "Couro Reforçado" : "Couro Batido";
   return [
     {
-      id: id("head"), name: `Capuz de ${of}`, slot: "head", rarity: "comum", def: 3, hides: { hair: true, tail: true, locks: true, fringe: !t },
+      id: id("head"), name: `Capuz de ${of}`, slot: "head", rarity: "comum", def: 3, hides: { hair: true, tail: true, locks: true, fringe: t ? undefined : "frente" },
       build: (c) => {
         const G = H.cloth, D = H.clothD;
         c.hat.push(
