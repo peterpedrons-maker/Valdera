@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { HandPose } from "./articulation";
 
 export type V3 = [number, number, number];
 
@@ -51,12 +52,26 @@ interface CompiledKey {
   q: THREE.Quaternion[];
   h: number;
   e: Ease;
+  // só nos golpes do coreógrafo: deslocamento do quadril, giro das armas no cabo, mão esquerda no cabo, giro do corpo
+  x?: number;
+  z?: number;
+  r?: number;
+  rl?: number;
+  g?: number;
+  giro?: number;
+  vira?: number;
+  corda?: number;
 }
 export interface Clip {
   name: string;
   dur: number;
   loop: boolean;
   keys: CompiledKey[];
+  crava?: boolean;
+  mL?: HandPose;
+  mR?: HandPose;
+  exact?: boolean; // já vem com o corpo encadeado: toca como está
+  vel?: number[]; // velocidade da ponta da arma em cada pose
 }
 
 const DEG = Math.PI / 180;
@@ -114,7 +129,7 @@ function sampleClip(clip: Clip, time: number, out: THREE.Quaternion[]): number {
   const f0 = (i: number, t: number) => ease(ks[i + 1].e, Math.min(1, Math.max(0, (t - ks[i].t) / Math.max(1e-6, ks[i + 1].t - ks[i].t))));
   for (let j = 0; j < out.length; j++) {
     // em ciclo (passada) o quadril não se adianta: o pé de apoio tem que ficar no chão
-    let t = time - (clip.loop ? Math.max(0, LAG[j]) : LAG[j]);
+    let t = clip.exact ? time : time - (clip.loop ? Math.max(0, LAG[j]) : LAG[j]);
     if (clip.loop) t = (t + clip.dur) % clip.dur;
     t = Math.min(last.t, Math.max(ks[0].t, t));
     const i = find(ks, t);
@@ -134,12 +149,16 @@ export class Animator {
   speed = 1;
   out: THREE.Quaternion[];
   outH = 0;
+  // extras do coreógrafo no instante atual
+  ex = { x: 0, z: 0, r: 0, rl: 0, g: 0, giro: 0, vira: 0, corda: 0, vel: 0 };
   private bones: THREE.Bone[];
   private hips: THREE.Bone;
   private hipsRestY: number;
   private from: THREE.Quaternion[];
   private cur: THREE.Quaternion[];
   private fromH = 0;
+  private fromX = 0;
+  private fromZ = 0;
   private blendT = 1;
   private blendDur = 0;
   private dry: boolean;
@@ -161,6 +180,8 @@ export class Animator {
     }
     for (let i = 0; i < this.out.length; i++) this.from[i].copy(this.out[i]);
     this.fromH = this.outH;
+    this.fromX = this.ex.x;
+    this.fromZ = this.ex.z;
     this.blendT = fade > 0 ? 0 : 1;
     this.blendDur = fade;
     this.clip = clip;
@@ -183,11 +204,17 @@ export class Animator {
     const w = this.blendT >= 1 ? 1 : 1 - Math.pow(1 - this.blendT, 2);
     for (let i = 0; i < this.out.length; i++) this.out[i].copy(this.from[i]).slerp(this.cur[i], w);
     this.outH = this.fromH + (h - this.fromH) * w;
+    const X = this.ex, ks = clip.keys;
+    if (clip.exact) {
+      const f = Math.min(ks.length - 1, (this.time / clip.dur) * (ks.length - 1)), i = Math.min(ks.length - 2, Math.floor(f)), u = f - i, a = ks[i], b = ks[i + 1], L = (k: "x" | "z" | "r" | "rl" | "g" | "giro" | "vira") => a[k]! + (b[k]! - a[k]!) * u;
+      X.r = L("r"), X.rl = L("rl"), X.g = L("g"), X.giro = L("giro"), X.vira = L("vira"), X.vel = clip.vel![i], X.corda = a.corda!;
+      X.x = this.fromX + (L("x") - this.fromX) * w, X.z = this.fromZ + (L("z") - this.fromZ) * w;
+    } else (X.r = X.rl = X.giro = X.vira = X.corda = X.vel = 0), (X.x = this.fromX * (1 - w)), (X.z = this.fromZ * (1 - w));
     if (!this.dry) this.apply();
   }
 
   apply() {
     for (let i = 0; i < this.bones.length; i++) this.bones[i].quaternion.copy(this.out[i]);
-    this.hips.position.y = this.hipsRestY + this.outH;
+    this.hips.position.set(this.ex.x, this.hipsRestY + this.outH, this.ex.z);
   }
 }

@@ -80,6 +80,7 @@ export const DUMMY_SPRINGS: SpringDef[] = [
 ];
 
 export class Articulation {
+  tight = 0; // golpe coreografado: as molas quase não atrasam, a pancada cai na hora certa
   handL: HandPose = "relax";
   handR: HandPose = "relax";
   private B: Record<string, THREE.Bone>;
@@ -221,6 +222,7 @@ export class Articulation {
         s.init = true;
         continue;
       }
+      const K = s.k * (1 + 2.2 * this.tight);
       for (let i = 0; i < steps; i++) {
         // erro de rotação (alvo * atual⁻¹) como vetor eixo·ângulo
         qc.copy(target).multiply(qd.copy(s.cur).invert());
@@ -229,7 +231,7 @@ export class Articulation {
         const sn = Math.sqrt(Math.max(1e-12, 1 - qc.w * qc.w));
         va.set(qc.x / sn, qc.y / sn, qc.z / sn).multiplyScalar(ang);
         // mola amortecida: a = k²·erro − 2ζk·ω
-        s.w.addScaledVector(va, s.k * s.k * h).multiplyScalar(1 / (1 + 2 * s.z * s.k * h));
+        s.w.addScaledVector(va, K * K * h).multiplyScalar(1 / (1 + 2 * s.z * K * h));
         const wl = s.w.length();
         if (wl > 1e-6) {
           qc.setFromAxisAngle(va.copy(s.w).divideScalar(wl), wl * h);

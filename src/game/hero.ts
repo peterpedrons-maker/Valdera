@@ -5,6 +5,7 @@ import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
 import { esculpir } from "./escultor";
 import { faceLook, type Appearance, type Equipment } from "./gear";
+import { AUTOS, coreo, guarda } from "./coreos";
 import { CapeWind } from "./jiggle";
 import { LEAN, turnTo } from "./stance";
 import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
@@ -19,8 +20,7 @@ export function stocky(B: Record<string, THREE.Bone>) {
   for (const b of ["handL", "handR"]) B[b].scale.setScalar(1.12);
 }
 const SWINGS: Record<WeaponId, string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"], axe: ["ax1", "ax2"], bow: ["bowShot", "bowShot"], staff: ["staffCast", "staffCast2"], katana: ["ka1", "ka2"], mace: ["a1", "a2"], axes: ["tw1", "tw2"], crossbow: ["xbShot", "xbShot"], wand: ["wdCast", "wdCast2"] };
-// parado e andando com a arma na mão
-const IDLE: Record<WeaponId, string> = { greatsword: "gsIdle", sword: "idle", axe: "axIdle", bow: "bowIdle", staff: "stIdle", katana: "kaIdle", mace: "idle", axes: "twIdle", crossbow: "xbIdle", wand: "wdIdle" };
+// andando com a arma na mão
 const RUN: Record<WeaponId, Clip> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, axe: CLIPS.runAx, bow: CLIPS.runBow, staff: CLIPS.runSt, katana: GAIT.jogGs, mace: GAIT.jogSh, axes: CLIPS.runTw, crossbow: CLIPS.runXb, wand: CLIPS.runWd };
 // a mesma habilidade com a segunda arma da classe: troca o gesto da primeira pelo dela
 const SWAP: Partial<Record<WeaponId, Record<string, string>>> = {
@@ -39,6 +39,7 @@ const ACTS: Record<string, [string, number, number]> = {
 };
 const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand"]); // guardadas na cintura
 
+const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1);
 
 export class Hero {
@@ -61,6 +62,7 @@ export class Hero {
   private armed = false;
   private stowT = -1;
   private over = new Animator(this.rig.bones, true);
+  private legs = new Animator(this.rig.bones, true);
   private ikW = 0;
   private aimW = 0;
   private idleT = 0;
@@ -101,15 +103,26 @@ export class Hero {
     this.stowT = -1;
     this.rig.stow(false);
   }
+  // golpe coreografado; `hit` = quando a regra diz que ele acerta (acelera ou segura o gesto pra bater junto)
+  private dance(id: string, speed = 1) {
+    const c = coreo(id, this.weapon);
+    if (!c) return false;
+    this.draw();
+    this.anim.play(c, 0.05, speed);
+    this.action = { t: 0, dur: c.dur / speed, spin: 0 };
+    return true;
+  }
   private act(clip: string, dur: number, speed = 1, spin = 0) {
     this.draw();
     this.anim.play(CLIPS[SWAP[this.weapon]?.[clip] ?? clip], 0.06, speed);
     this.action = { t: 0, dur, spin };
   }
-  swing(spell?: string) {
+  swing(spell?: string, speed = 1) {
     const two = MAIN_OF[this.weapon] === "greatsword";
     this.chain = [];
     this.sat = 0;
+    this.rig.face?.flash("angry", 0.7);
+    if (this.dance(spell ?? AUTOS[this.weapon][this.swingN % AUTOS[this.weapon].length], speed)) return void (spell || this.swingN++);
     if (spell && ACTS[spell]) this.act(...ACTS[spell]);
     else if (spell === "trio") {
       this.act("bowShot", 0.2, 2);
@@ -145,7 +158,6 @@ export class Hero {
       const c = l[this.swingN++ % 2];
       this.act(c, Math.min(0.62, CLIPS[c].dur));
     }
-    this.rig.face?.flash("angry", 0.7);
   }
   // sumiço: o corpo fica quase transparente
   ghost(on: boolean) {
@@ -240,7 +252,7 @@ export class Hero {
           this.ran = 0;
           if (!settle) {
           this.idleT += dt;
-          const rest = stowed ? GAIT.rest : CLIPS[IDLE[this.weapon]];
+          const rest = stowed ? GAIT.rest : guarda(this.weapon);
           if (this.idleT > 9 && stowed) {
             this.idleT = 0;
             const c = Math.random() < 0.5 ? GAIT.restHips : GAIT.restRoll;
@@ -252,32 +264,68 @@ export class Hero {
       }
     }
     this.anim.update(dt);
+    this.stride(dt, moving, speed);
     this.stow(dt);
-    const twoHand = !!WEAPON_INFO[this.weapon].grip && this.armed && this.stowT < 0 && !this.dead;
+    const X = this.anim.ex, exact = !!this.anim.clip?.exact;
+    if (this.armed) {
+      if (this.rig.weapon) this.rig.weapon.rotation.z = X.r;
+      if (this.rig.off && this.weapon === "axes") this.rig.off.rotation.z = X.rl;
+    }
+    const twoHand = !!WEAPON_INFO[this.weapon].grip && this.armed && this.stowT < 0 && !this.dead && (!exact || X.g > 0.5);
     const bow = this.weapon === "bow";
     this.art.handR = this.armed ? (bow ? "fist" : "grip") : "relax";
     this.art.handL = twoHand || (bow && this.armed) ? "grip" : this.armed ? "fist" : "relax";
+    if (exact) {
+      // mão livre: aberta na magia, apontando na marca… no arco, a que puxa segura a corda. Só vale sem nada na mão
+      const c = this.anim.clip!;
+      if (c.mL && !twoHand && !bow && this.weapon !== "axes" && !(MAIN_OF[this.weapon] === "sword")) this.art.handL = c.mL;
+      if (c.mR && (bow || !this.armed)) this.art.handR = c.mR;
+    }
     this.live += ((!moving && !this.action && !this.dead && !this.sat ? (combat ? 1.25 : 0.85) : 0) - this.live) * Math.min(1, dt * 6);
     // correndo em curva, o corpo deita pra dentro dela
     this.bank += ((moving ? THREE.MathUtils.clamp(-turn / Math.max(dt, 1e-3), -7, 7) * 0.035 : 0) - this.bank) * Math.min(1, dt * 7);
     if (Math.abs(this.bank) > 0.003) this.rig.bones.spine.quaternion.multiply(BANK.setFromAxisAngle(AXZ, this.bank));
+    this.art.tight += ((exact && this.action ? 1 : 0) - this.art.tight) * Math.min(1, dt * 20);
     this.art.preUpdate(dt, this.live);
     const g = this.rig.group;
     g.position.copy(pos);
-    g.rotation.set(0, this.facing + spin, 0); // em pé pra conta de osso, capa e mão…
+    g.rotation.set(0, this.facing + spin, 0, "XYZ"); // em pé pra conta de osso, capa e mão…
+    if (X.vira) {
+      // cambalhota: roda em volta do quadril
+      const a = X.vira * (Math.PI / 180), y = (0.8 + this.anim.outH) * HERO_SCALE;
+      g.rotateX(a);
+      g.position.add(new THREE.Vector3(0, y, 0).sub(new THREE.Vector3(0, y, 0).applyQuaternion(g.quaternion)));
+    }
     g.updateMatrixWorld(true);
     this.art.postUpdate(dt);
     this.aim(dt);
-    if (this.armed && this.action) this.ground();
+    if (this.armed && this.action && !this.anim.clip?.crava) this.ground();
     this.grip(dt, twoHand);
     this.orb(dt);
+    this.corda(exact && X.corda > 0.5 && !!this.action);
     this.cape.update(dt, this.facing + spin, moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
     this.lean += ((this.dead ? 0 : LEAN) - this.lean) * Math.min(1, dt * 8);
-    g.rotation.x = -this.lean; // …e inclinado só na hora de desenhar
+    if (!X.vira) g.rotation.x = -this.lean; // …e inclinado só na hora de desenhar
     this.rig.face?.update(dt, combat ? "angry" : "neutral");
     this.flashT = Math.max(0, this.flashT - dt);
     const m = this.rig.material as THREE.MeshToonMaterial;
     m.emissive.copy(this.flashC).multiplyScalar(this.flashT > 0 ? Math.min(0.6, this.flashT * 5) : 0);
+  }
+
+  // golpeando enquanto anda: as pernas seguem na passada e só o tronco faz o golpe
+  private legW = 0;
+  private stride(dt: number, moving: boolean, speed: number) {
+    const on = moving && !!this.action && !!this.anim.clip?.exact;
+    this.legW += ((on ? 1 : 0) - this.legW) * Math.min(1, dt * 14);
+    if (this.legW < 0.02) return;
+    this.legs.play(RUN[this.weapon], 0, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
+    this.legs.update(dt);
+    const B = this.rig.bones, w = this.legW, was = B.hips.quaternion.clone();
+    // o quadril mira pra frente; o que o golpe pedia dele passa pra cintura
+    B.hips.quaternion.slerp(this.legs.out[BONE_IDX.hips], w * 0.7);
+    B.spine.quaternion.premultiply(was.premultiply(B.hips.quaternion.clone().invert()));
+    B.hips.position.set(B.hips.position.x * (1 - w), THREE.MathUtils.lerp(B.hips.position.y, 0.752 + this.legs.outH, w), B.hips.position.z * (1 - w));
+    for (const b of LEGS) B[b].quaternion.slerp(this.legs.out[BONE_IDX[b]], w);
   }
 
   private stow(dt: number) {
@@ -292,6 +340,32 @@ export class Hero {
     const w = THREE.MathUtils.smoothstep(this.stowT, 0, 0.14) * (1 - THREE.MathUtils.smoothstep(this.stowT, 0.42, 0.62));
     for (const b of ["chest", "head", "clavicleR", "upperArmR", "foreArmR", "handR", "clavicleL", "upperArmL", "foreArmL"] as const) this.rig.bones[b].quaternion.slerp(this.over.out[BONE_IDX[b]], w);
     if (this.stowT > 0.62) this.stowT = -1;
+  }
+
+  // corda puxada e flecha encaixada, do nock até a frente do arco
+  private nock: THREE.Group | null = null;
+  private corda(on: boolean) {
+    const w = this.rig.weapon, g = this.rig.group;
+    if (this.weapon !== "bow" || !w || !on) return void (this.nock && (this.nock.visible = false));
+    if (!this.nock) {
+      const line = new THREE.MeshBasicMaterial({ color: "#f4ecd8" }), cyl = new THREE.CylinderGeometry(0.006, 0.006, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+      this.nock = new THREE.Group();
+      this.nock.add(new THREE.Mesh(cyl, line), new THREE.Mesh(cyl, line), new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 6).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: "#b98a52" })), new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#d8e0ea" })));
+      this.nock.traverse((o) => (o.layers.mask = this.rig.mesh.layers.mask));
+      g.add(this.nock);
+    }
+    this.nock.visible = w.visible;
+    w.geometry.boundingBox ?? w.geometry.computeBoundingBox();
+    const L = Math.min(0.5, w.geometry.boundingBox!.max.z * 0.97), P = (o: THREE.Object3D, x: number, y: number, z: number) => g.worldToLocal(o.localToWorld(new THREE.Vector3(x, y, z)));
+    const hand = P(this.rig.bones.handR, 0, -0.07, 0), front = P(w, 0, -0.09, 0);
+    const put = (m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) => {
+      m.position.copy(a);
+      m.quaternion.setFromUnitVectors(AXZ, b.clone().sub(a).normalize());
+      m.scale.z = a.distanceTo(b);
+    };
+    const [up, dn, shaft, head] = this.nock.children, tip = front.clone().sub(hand).setLength(0.66).add(hand);
+    put(up, P(w, 0, 0, L), hand), put(dn, P(w, 0, 0, -L), hand), put(shaft, hand, tip);
+    head.position.copy(tip), head.quaternion.copy(shaft.quaternion);
   }
 
   // orbe da varinha: boia sobre a palma na luta e do lado do ombro fora dela
