@@ -110,7 +110,7 @@ export const SKILLS: Skill[] = [
   later("salto-cortante", "Salto Cortante", "lamina", 70, "Salta sobre o alvo e acerta uma área de 3 × 3."),
   later("ritmo", "Ritmo de Batalha", "lamina", 80, "Cada acerto seguido aumenta o seu dano."),
   later("duelo", "Duelo", "lamina", 90, "Marca um inimigo e causa mais dano nele."),
-  later("tempestade", "Tempestade de Lâminas", "lamina", 99, "Oito cortes em toda a volta. A habilidade máxima do caminho."),
+  later("tempestade", "Tempestade de Lâminas", "lamina", 100, "Oito cortes em toda a volta. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Fortaleza
   { id: "ombro", name: "Golpe de Ombro", cls: G, group: "fortaleza", lv: 5, altLv: 15, kind: "melee", mp: 10, cd: 8, power: 1.3, range: 1, stun: 1, push: 2, color: "#e8c890", desc: "Causa {p} de dano, empurra o alvo 2 quadrados e atordoa por 1 segundo." },
   { id: "pele", name: "Pele de Ferro", cls: G, group: "fortaleza", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Dano evitado", dur: 180, color: "#c8d0dc", desc: "Você recebe {v} menos dano por 3 minutos." },
@@ -121,7 +121,7 @@ export const SKILLS: Skill[] = [
   later("escudo-grupo", "Escudo do Grupo", "fortaleza", 70, "Protege você e um aliado com um escudo."),
   later("corrente", "Corrente de Ferro", "fortaleza", 80, "Puxa um inimigo de longe e segura."),
   later("sangue-frio", "Sangue-Frio", "fortaleza", 90, "Tira atordoamento e lentidão e fica imune."),
-  later("baluarte", "Baluarte", "fortaleza", 99, "Um estandarte que protege o grupo inteiro. A habilidade máxima do caminho."),
+  later("baluarte", "Baluarte", "fortaleza", 100, "Um estandarte que protege o grupo inteiro. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Guerreiro: passivas
   { id: "aparar", name: "Aparar", cls: G, group: "passiva", lv: 10, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#e0e6ee", desc: "{v} de chance de cortar pela metade um golpe corpo a corpo. Treina apanhando de perto." },
   { id: "armadura", name: "Armadura Pesada", cls: G, group: "passiva", lv: 15, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#c8d0dc", desc: "+{v} na defesa das peças de armadura. Treina apanhando com armadura no corpo." },
@@ -148,7 +148,7 @@ export const SKILLS: Skill[] = [
   laterP("martelo-luz", "Martelo de Luz", "cruzado", 70, "Um martelo de luz cai numa área de 3 × 3 e atordoa."),
   laterP("chama-votiva", "Chama Votiva", "cruzado", 80, "Cada habilidade acende uma chama; com cinco, elas explodem no alvo."),
   laterP("sentenca", "Sentença", "cruzado", 90, "Marca um inimigo; parte do dano causado nele cai de novo no fim."),
-  laterP("meio-dia", "Sol do Meio-Dia", "cruzado", 99, "Colunas de luz caem por toda a volta. A habilidade máxima do caminho."),
+  laterP("meio-dia", "Sol do Meio-Dia", "cruzado", 100, "Colunas de luz caem por toda a volta. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Guardião
   { id: "graca", name: "Golpe da Graça", cls: P, group: "guardiao", lv: 5, altLv: 15, kind: "melee", mp: 12, cd: 8, power: 1.3, range: 1, val: [4, 8], valName: "Vida recuperada", color: "#b8ffb0", desc: "Causa {p} de dano no alvo, e você recupera {v} da vida máxima." },
   { id: "bencao", name: "Bênção da Guarda", cls: P, group: "guardiao", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Chance de bloquear", dur: 180, shield: true, color: "#9fc8ff", desc: "Mais {v} de chance de bloquear com o escudo por 3 minutos." },
@@ -159,7 +159,7 @@ export const SKILLS: Skill[] = [
   laterP("socorro", "Socorro", "guardiao", 70, "Corre até um aliado e recebe os golpes no lugar dele."),
   laterP("bencao-celeridade", "Bênção da Celeridade", "guardiao", 80, "Mais velocidade em outro jogador, por 5 minutos."),
   laterP("reerguer", "Reerguer", "guardiao", 90, "Levanta um aliado caído, com menos perda de experiência."),
-  laterP("santuario", "Santuário", "guardiao", 99, "Chão sagrado de 5 × 5 em que ninguém do grupo morre. A habilidade máxima do caminho."),
+  laterP("santuario", "Santuário", "guardiao", 100, "Chão sagrado de 5 × 5 em que ninguém do grupo morre. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Paladino: passivas
   { id: "fe", name: "Fé no Escudo", cls: P, group: "passiva", lv: 10, kind: "passive", mp: 0, cd: 0, val: [1, 4], color: "#9fc8ff", desc: "Cada golpe bloqueado devolve {v} da vida máxima. Treina bloqueando." },
   { id: "purificar", name: "Luz Purificadora", cls: P, group: "passiva", lv: 15, kind: "passive", mp: 0, cd: 0, val: [8, 25], color: "#fff0a0", desc: "+{v} de dano em mortos-vivos. Treina batendo neles." },

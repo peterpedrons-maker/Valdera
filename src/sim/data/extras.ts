@@ -7,7 +7,7 @@ import type { ItemTpl } from "./items";
 
 // ------------------------------------------------------------------ tiers
 export const TIER_NAME: Record<Tier, string> = { baixo: "Baixo", medio: "Médio", alto: "Alto", altissimo: "Altíssimo", supremo: "Supremo" };
-const TIER_MAX: [Tier, number][] = [["baixo", 20], ["medio", 40], ["alto", 60], ["altissimo", 80], ["supremo", 99]];
+const TIER_MAX: [Tier, number][] = [["baixo", 20], ["medio", 40], ["alto", 60], ["altissimo", 80], ["supremo", 100]];
 export const tierOf = (level: number): Tier => TIER_MAX.find(([, n]) => level <= n)![0];
 
 // ------------------------------------------------------------------ gravação

@@ -5,7 +5,7 @@ As cinco classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora*
 
 - **Vale mais que o `apps/valdera/DESIGN-MMO.md`** onde os dois discordarem (ver [seção 14](#14-o-que-muda-em-relação-ao-documento-antigo)).
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
-- **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 99, com
+- **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 100, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
 - **Já está no jogo até o nível 20 das cinco classes.** O que tem 🕓 ainda não dá pra usar. A [seção 13](#13-o-que-já-existe-e-o-que-falta) diz o que
   existe e o que falta, e onde fica no código.
@@ -16,7 +16,7 @@ As cinco classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora*
 
 | | Como sobe | O que dá |
 |---|---|---|
-| **Nível** (1 a 99) | Matando monstros | 3 pontos de atributo e 1 de habilidade |
+| **Nível** (1 a 100) | Matando monstros | 3 pontos de atributo e 1 de habilidade |
 | **Treino** (1 a 100) | Usando a arma, o escudo ou a magia | Acerto, dano e velocidade com aquilo |
 | **Equipamento** | Drop raro e refino | O maior salto de força |
 
@@ -77,7 +77,7 @@ Peso ainda não existe no jogo. Até existir, Força quase não ajuda o Mago; fi
 
 ### Pontos por nível e custo crescente
 
-**3 pontos por nível**, 294 até o 99. Quanto mais alto o atributo, mais caro:
+**3 pontos por nível**, 297 até o 100. Quanto mais alto o atributo, mais caro:
 
 | Valor do atributo | Custo de cada +1 |
 |---|---|
@@ -85,7 +85,7 @@ Peso ainda não existe no jogo. Até existir, Força quase não ajuda o Mago; fi
 | 61 a 100 | 2 pontos |
 | acima de 100 | 3 pontos |
 
-Não há limite fixo. Levar dois atributos a 100 gasta uns 258 pontos e deixa uns 36 pro resto. O
+Não há limite fixo. Levar dois atributos a 100 gasta uns 258 pontos e deixa uns 39 pro resto. O
 personagem do fim do jogo tem dois pontos fortes, não quatro.
 
 ### O que o equipamento pede
@@ -100,7 +100,7 @@ personagem do fim do jogo tem dois pontos fortes, não quatro.
 | 90 | FOR 105 | FOR 71, DES 51 | VIT 68 |
 
 Fórmulas: montante `10 + 1,05 × nível`; daikatana `8 + 0,7 × nível` e `6 + 0,5 × nível`; placas
-`5 + 0,7 × nível`. No 99, a arma e a armadura consomem uns 70% dos pontos do Guerreiro de montante e
+`5 + 0,7 × nível`. No 100, a arma e a armadura consomem uns 70% dos pontos do Guerreiro de montante e
 60% do de daikatana. O resto é escolha.
 
 ### As duas armas de cada classe
@@ -192,7 +192,7 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 | **50** | 3 | 5ª e 6ª do caminho, Golpe de Misericórdia |
 | **60** | 2 | Varredura, Postura Firme |
 | **70, 80, 90** | 1 em cada | 7ª, 8ª e 9ª do caminho |
-| **99** | 1 | A habilidade máxima do caminho |
+| **100** | 1 | A habilidade máxima do caminho |
 
 ### Níveis da habilidade
 
@@ -294,7 +294,7 @@ Sobem com o uso, de 1 a 100, no mesmo ritmo do treino de arma.
 | 7 | 70 | **Salto Cortante** | Salta até 5 quadrados e acerta 3 × 3: 200% → 365% | 24 | 20 s |
 | 8 | 80 | **Ritmo de Batalha** | Fica ligado: cada acerto dá +1% → +2% de dano, até 10 vezes. Some após 5 s sem bater | 20 | 10 s |
 | 9 | 90 | **Duelo** | Marca um inimigo: +15% → +25% de dano nele por 15 s | 25 | 60 s |
-| 10 | 99 | **Tempestade de Lâminas** | 8 cortes de 100% → 180% em 5 × 5, por 3 s | 60 | 150 s |
+| 10 | 100 | **Tempestade de Lâminas** | 8 cortes de 100% → 180% em 5 × 5, por 3 s | 60 | 150 s |
 
 ### Caminho da Fortaleza
 
@@ -309,11 +309,11 @@ Sobem com o uso, de 1 a 100, no mesmo ritmo do treino de arma.
 | 7 | 70 | **Escudo do Grupo** | Absorve 8% → 15% da sua vida máxima em você e num aliado, por 10 s | 28 | 45 s |
 | 8 | 80 | **Corrente de Ferro** | Puxa um inimigo a até 6 quadrados e segura por 2 s | 18 | 25 s |
 | 9 | 90 | **Sangue-Frio** | Tira atordoamento e lentidão e fica imune por 4 → 8 s | 25 | 90 s |
-| 10 | 99 | **Baluarte** | Finca um estandarte em 5 × 5 por 12 s: o grupo recebe 25% → 40% menos dano e recupera 2% → 3% da vida por segundo | 60 | 180 s |
+| 10 | 100 | **Baluarte** | Finca um estandarte em 5 × 5 por 12 s: o grupo recebe 25% → 40% menos dano e recupera 2% → 3% da vida por segundo | 60 | 180 s |
 
 Chefes não são empurrados nem puxados, e o atordoamento neles dura metade.
 
-### Três exemplos de Guerreiro no nível 99
+### Três exemplos de Guerreiro no nível 100
 
 | | Atributos | Onde põe os pontos |
 |---|---|---|
@@ -381,7 +381,7 @@ O dano contra morto-vivo é da classe, nunca da arma.
 | 7 | 70 | **Martelo de Luz** | 200% → 365% em 3 × 3, a até 6 quadrados, e atordoa por 1 s | 26 | 22 s |
 | 8 | 80 | **Chama Votiva** | Fica ligada: cada habilidade acende uma chama; com cinco, explodem em 250% → 455% | 20 | 10 s |
 | 9 | 90 | **Sentença** | Marca um inimigo por 10 s; 15% → 25% do dano causado nele cai de novo no fim | 25 | 60 s |
-| 10 | 99 | **Sol do Meio-Dia** | Colunas de luz em 7 × 7 por 4 s: 200% → 365% por segundo | 60 | 150 s |
+| 10 | 100 | **Sol do Meio-Dia** | Colunas de luz em 7 × 7 por 4 s: 200% → 365% por segundo | 60 | 150 s |
 
 ### Caminho do Guardião
 
@@ -396,7 +396,7 @@ O dano contra morto-vivo é da classe, nunca da arma.
 | 7 | 70 | **Socorro** | Corre até um aliado e recebe metade do dano dele por 4 → 8 s | 20 | 30 s |
 | 8 | 80 | **Bênção da Celeridade** | Em outro jogador: +8% → +15% de velocidade de ataque e de andar por 5 min | 35 | 10 s |
 | 9 | 90 | **Reerguer** | Levanta um aliado caído com 30% → 60% da vida e metade da perda de experiência | 60 | 180 s |
-| 10 | 99 | **Santuário** | Chão de 5 × 5 por 8 s em que ninguém do grupo cai abaixo de 1 de vida, e recupera 2% → 3% por segundo | 60 | 180 s |
+| 10 | 100 | **Santuário** | Chão de 5 × 5 por 8 s em que ninguém do grupo cai abaixo de 1 de vida, e recupera 2% → 3% por segundo | 60 | 180 s |
 
 As bênçãos em outro jogador só fazem sentido no online: é o Guardião que todo mundo vai procurar na cidade.
 
@@ -468,7 +468,7 @@ O maior dano de longe: rajadas, explosões e mais alcance.
 | 70 | **Flecha Fincada** 🕓 | Prende um inimigo no chão de longe. |  |  |
 | 80 | **Cadência** 🕓 | Cada acerto seguido no mesmo alvo aumenta o dano. |  |  |
 | 90 | **Atalaia** 🕓 | Parada, você alcança muito mais longe. |  |  |
-| 99 | **Céu de Flechas** 🕓 | Flechas caem por toda a volta. A habilidade máxima do caminho. |  |  |
+| 100 | **Céu de Flechas** 🕓 | Flechas caem por toda a volta. A habilidade máxima do caminho. |  |  |
 
 ### Caminho da Sombra
 
@@ -485,7 +485,7 @@ Veneno, armadilhas e sumiço. Escolhe a hora de cada luta.
 | 70 | **Ponto Cego** 🕓 | Mais dano em quem não está olhando pra você. |  |  |
 | 80 | **Isca** 🕓 | Um boneco de palha que atrai os inimigos. |  |  |
 | 90 | **Mão Firme** 🕓 | Cada armadilha que dispara recarrega o Sumiço. |  |  |
-| 99 | **Última Caça** 🕓 | Marca e envenena todos por perto. A habilidade máxima do caminho. |  |  |
+| 100 | **Última Caça** 🕓 | Marca e envenena todos por perto. A habilidade máxima do caminho. |  |  |
 
 ---
 
@@ -539,7 +539,7 @@ Quanto mais ferido, mais perigoso. Sangra o inimigo e bebe da luta.
 | 70 | **Furacão** 🕓 | Gira o machado por 4 segundos, andando. |  |  |
 | 80 | **Cicatrizes** 🕓 | Cada golpe recebido aumenta o seu próximo golpe. |  |  |
 | 90 | **Sem Freio** 🕓 | Fica imune a lentidão, prisão e atordoamento. |  |  |
-| 99 | **Última Batalha** 🕓 | Por 10 segundos você não cai, não importa o golpe. A habilidade máxima do caminho. |  |  |
+| 100 | **Última Batalha** 🕓 | Por 10 segundos você não cai, não importa o golpe. A habilidade máxima do caminho. |  |  |
 
 ### Caminho do Totem
 
@@ -556,7 +556,7 @@ Finca totens, chama o urso e atordoa quem chega perto. Aguenta mais.
 | 70 | **Raízes** 🕓 | Prende todos numa área de 5 × 5. |  |  |
 | 80 | **Totem da Fonte** 🕓 | Recupera a vida do grupo em volta dele. |  |  |
 | 90 | **Elo dos Totens** 🕓 | Todos os totens agem duas vezes mais rápido. |  |  |
-| 99 | **Grande Urso** 🕓 | Você vira o urso por 20 segundos. A habilidade máxima do caminho. |  |  |
+| 100 | **Grande Urso** 🕓 | Você vira o urso por 20 segundos. A habilidade máxima do caminho. |  |  |
 
 ---
 
@@ -613,7 +613,7 @@ Fogo, gelo e raio em área. O maior estrago do jogo, com a menor vida.
 | 70 | **Parede de Fogo** 🕓 | Uma linha de chamas que fere quem atravessa. |  |  |
 | 80 | **Armadura de Gelo** 🕓 | Quem bate em você fica lento. |  |  |
 | 90 | **Três Elementos** 🕓 | Fogo, gelo e raio em sequência causam mais dano. |  |  |
-| 99 | **Chuva de Fogo** 🕓 | Meteoros caem por toda a volta. A habilidade máxima do caminho. |  |  |
+| 100 | **Chuva de Fogo** 🕓 | Meteoros caem por toda a volta. A habilidade máxima do caminho. |  |  |
 
 ### Caminho Arcano
 
@@ -630,7 +630,7 @@ Prende, controla e luta com um familiar do lado.
 | 70 | **Porta Arcana** 🕓 | Abre uma passagem entre dois lugares por perto. |  |  |
 | 80 | **Dreno Arcano** 🕓 | Tira mana do alvo e devolve pra você. |  |  |
 | 90 | **Tempo Parado** 🕓 | Congela todos por perto, menos você. |  |  |
-| 99 | **Colapso** 🕓 | Puxa tudo pro mesmo ponto e explode. A habilidade máxima do caminho. |  |  |
+| 100 | **Colapso** 🕓 | Puxa tudo pro mesmo ponto e explode. A habilidade máxima do caminho. |  |  |
 
 ---
 
@@ -660,7 +660,7 @@ A simulação mostrou três problemas nos números antigos, que estas fórmulas 
 Poções de mana maiores entram junto com as faixas de equipamento. A conta usou uma poção que devolve
 20% da mana a cada 12 segundos, quando ela está acabando.
 
-### Tempo até o 99
+### Tempo até o 100
 
 Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Contando 200 por hora:
 
@@ -671,7 +671,7 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 | 50 | 97 |
 | 75 | 460 |
 | 90 | 1.200 |
-| 99 | 2.250 |
+| 100 | 2.420 |
 
 ### Como os monstros se juntam
 
@@ -732,7 +732,7 @@ Os quadrados ficam vermelhos antes de o golpe cair; sair deles é a defesa. **At
 ### O que a simulação não vê
 
 Ela não sabe desviar, fugir, usar poção de vida nem escolher a hora da habilidade. As habilidades de
-defesa e controle, e o que elas valem em grupo, só dá pra acertar jogando. A conta até o 99 só foi feita com o
+defesa e controle, e o que elas valem em grupo, só dá pra acertar jogando. A conta até o topo só foi feita com o
 Guerreiro; as outras quatro classes foram testadas até o nível 20.
 
 ---
@@ -850,7 +850,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 3. ✅ As cinco classes até o nível 20.
 4. ✅ Refino, encaixes, acessórios e armazém.
 5. ✅ A segunda arma de cada classe: daikatana, maça, besta, dois machados, varinha e orbe.
-6. Mapas e monstros de nível mais alto, com as habilidades do 30 em diante.
+6. Do 20 ao 100: faixas de equipamento, habilidades, regiões e masmorras. O plano está no [`MUNDO.md`](MUNDO.md).
 
 ---
 

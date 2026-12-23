@@ -1,0 +1,42 @@
+<!doctype html><!-- Desenha o mapa do continente (regiões do MUNDO.md). Abrir com o npm run dev: /tools/continente.html --><meta charset=utf8><style>
+@font-face{font-family:A;src:url(../src/assets/fonts/alegreya-latin-500-normal.woff2);font-weight:500}@font-face{font-family:A;src:url(../src/assets/fonts/alegreya-latin-700-normal.woff2);font-weight:700}
+body{margin:0;background:#20343c}canvas{display:block}</style><canvas id=c width=1400 height=1500></canvas><script>
+const W=1400,H=1500,c=document.getElementById('c'),x=c.getContext('2d');
+let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const G=Array.from({length:65536},()=>R());const h=(i,j)=>G[((i*73856093)^(j*19349663))&65535];
+const sm=t=>t*t*(3-2*t);const N=(a,b)=>{const i=Math.floor(a),j=Math.floor(b),u=sm(a-i),v=sm(b-j);return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v};
+const F=(a,b)=>N(a,b)*.55+N(a*2.1+9,b*2.1)*.27+N(a*4.3,b*4.3+5)*.18;
+// nome, nível, x, y, cor, peso
+const Z=[["Vale do Trigal","1–15",690,1235,[156,176,84],1],["Estrada Velha","15–30",700,1010,[178,162,104],1],["Mata do Breu","25–40",360,985,[58,92,66],1],["Brejo Fundo","30–45",330,1245,[104,122,82],1],["Salinas Mortas","35–50",1035,985,[222,208,176],1],["Serra Branca","45–60",330,650,[214,224,232],1],["Costa dos Naufrágios","55–70",1075,1240,[138,152,146],1],["Cratera de Brasa","60–80",1060,650,[106,70,62],1],["Necrópole de Aurem","70–90",700,520,[132,128,146],1],["Aurem, a Cidadela Caída","85–100",700,270,[112,84,116],1],["Marca de Cinza","30+",700,770,[126,118,110],1]];
+const id=x.createImageData(W,H),D=id.data,own=new Int8Array(W*H),land=new Float32Array(W*H);
+for(let j=0;j<H;j++)for(let i=0;i<W;i++){const nx=(F(i/95,j/95)-.5)*150,ny=(F(i/95+40,j/95+7)-.5)*150;let b=1e9,b2=1e9,k=0;Z.forEach((z,q)=>{const d=Math.hypot(i+nx-z[2],(j+ny-z[3])*1.06);if(d<b){b2=b;b=d;k=q}else if(d<b2)b2=d});
+ const e=Math.max(Math.abs(i-W/2+4)/560,0),f=(j-H*.51)/640;const coast=1-(e**2.6+Math.abs(f)**2.8)+(F(i/120+3,j/120+90)-.5)*1.05;const p=j*W+i;land[p]=coast;own[p]=coast>.12?k:-1;
+ const hgt=F(i/26,j/26),hg2=F((i-2)/26,(j-2)/26),sh=(hgt-hg2)*(k===5||k===7?420:k===4?90:190);let col;
+ if(coast>.12){col=Z[k][4].slice();const edge=Math.min(1,(b2-b)/26);const mix=.5+.5*edge;col=col.map(v=>v*(.93+.14*F(i/9,j/9))+sh);if(b2-b<3.2)col=col.map(v=>v*.62);if(coast<.17)col=col.map((v,q)=>v*.5+[214,196,150][q]*.5)}
+ else{const dp=Math.min(1,(.12-coast)*2.6);col=[92-52*dp,140-62*dp,146-52*dp].map(v=>v+(F(i/14,j/5)-.5)*8);if(coast>.09)col=col.map(v=>v+26)}
+ D[p*4]=col[0];D[p*4+1]=col[1];D[p*4+2]=col[2];D[p*4+3]=255}
+x.putImageData(id,0,0);const at=(i,j)=>own[(j|0)*W+(i|0)];
+// enfeites por região
+const spots=[];for(let t=0;t<5200;t++){const i=40+R()*(W-80),j=60+R()*(H-110),k=at(i,j);if(k<0||at(i,j+14)!==k||at(i-14,j)!==k||at(i+14,j)!==k)continue;const z=Z[k];if(Math.abs(i-z[2])<185&&Math.abs(j-z[3])<62)continue;spots.push([i,j,k,R()])}
+spots.sort((a,b)=>a[1]-b[1]);const used=[];
+const tri=(i,j,w,hh,a,b)=>{x.fillStyle=a;x.beginPath();x.moveTo(i-w,j);x.lineTo(i,j-hh);x.lineTo(i,j);x.fill();x.fillStyle=b;x.beginPath();x.moveTo(i+w,j);x.lineTo(i,j-hh);x.lineTo(i,j);x.fill()};
+const gap=[24,40,17,24,46,38,42,36,26,30,60];for(const [i,j,k,r] of spots){if(used.some(u=>Math.hypot(u[0]-i,(u[1]-j)*1.5)<gap[k]))continue;used.push([i,j]);x.fillStyle='#0003';x.beginPath();x.ellipse(i+4,j+1,11,4,0,0,7);x.fill();
+ if(k===5){tri(i,j,19+r*9,34+r*20,'#eef4fa','#9fb0c4')}else if(k===7){tri(i,j,17+r*8,24+r*16,'#7d5044','#4a2e2c');if(r>.72){x.fillStyle='#ff9a3a';x.beginPath();x.ellipse(i,j-24-r*16,5,3,0,0,7);x.fill()}}
+ else if(k===2){tri(i,j,9,24+r*9,'#3f6e4e','#26483a')}else if(k===0||k===1){if(r<(k?.3:.45)){x.fillStyle='#e4c45a';for(let q=0;q<4;q++)x.fillRect(i-11+q*6,j-7-q%2*2,3,8)}else{x.fillStyle='#5a3a22';x.fillRect(i-1.5,j-6,3,7);x.fillStyle=k?'#8a8a44':'#6f9a44';x.beginPath();x.arc(i,j-12,8+r*3,0,7);x.fill();x.fillStyle='#ffffff22';x.beginPath();x.arc(i-3,j-15,4,0,7);x.fill()}}
+ else if(k===3){if(r<.45){x.fillStyle='#4f7f86aa';x.beginPath();x.ellipse(i,j,15,6,0,0,7);x.fill()}else{x.strokeStyle='#4c5c30';x.lineWidth=2.5;for(let q=-1;q<2;q++){x.beginPath();x.moveTo(i+q*4,j);x.lineTo(i+q*7,j-13-r*5);x.stroke()}}}
+ else if(k===4){x.fillStyle='#fffaf0';x.beginPath();x.ellipse(i,j-3,13,6+r*4,0,Math.PI,0);x.fill()}
+ else if(k===6){x.fillStyle='#59463a';x.beginPath();x.moveTo(i-13,j-4);x.quadraticCurveTo(i,j+7,i+13,j-6);x.lineTo(i+8,j+2);x.lineTo(i-8,j+2);x.fill();x.strokeStyle='#59463a';x.lineWidth=2.5;x.beginPath();x.moveTo(i,j);x.lineTo(i+5,j-20);x.stroke()}
+ else if(k===8){x.fillStyle='#dcd8e4';x.beginPath();x.roundRect(i-5,j-13,10,13,[5,5,0,0]);x.fill();x.fillStyle='#85809a';x.fillRect(i+2,j-10,3,10)}
+ else if(k===9){x.fillStyle='#cdbccf';x.fillRect(i-7,j-12-r*18,6,12+r*18);x.fillStyle='#8a6f90';x.fillRect(i+1,j-8-r*9,6,8+r*9)}
+ else{x.fillStyle='#e6ddd0';x.fillRect(i-1.5,j-19,3,19);x.fillStyle=r<.5?'#3f6fb8':'#b8382f';x.beginPath();x.moveTo(i+1,j-19);x.lineTo(i+14,j-14);x.lineTo(i+1,j-9);x.fill()}}
+// estradas
+const road=[[0,1],[1,2],[2,3],[1,4],[4,6],[1,10],[2,5],[10,5],[10,7],[4,7],[10,8],[5,8],[7,8],[8,9]];x.setLineDash([11,8]);x.lineCap='round';
+for(const w of [[8,'#0004'],[4.5,'#f6e6bc']]){x.lineWidth=w[0];x.strokeStyle=w[1];for(const [a,b] of road){const A=Z[a],B=Z[b],dx=B[2]-A[2],dy=B[3]-A[3];x.beginPath();x.moveTo(A[2]+dx*.3,A[3]+dy*.3);x.quadraticCurveTo((A[2]+B[2])/2+dy*.07,(A[3]+B[3])/2-dx*.07,B[2]-dx*.3,B[3]-dy*.3);x.stroke()}}x.setLineDash([]);
+// nomes
+const txt=(t,i,j,s,w,f)=>{x.font=`${w} ${s}px A`;x.textAlign='center';x.lineJoin='round';x.lineWidth=s*.24;x.strokeStyle='#1c130cdd';x.strokeText(t,i,j);x.fillStyle=f;x.fillText(t,i,j)};
+document.fonts.ready.then(async()=>{await document.fonts.load('700 30px A');await document.fonts.load('500 30px A');
+for(const [n,l,i,j] of Z){const two=n.includes(',')?n.split(', '):[n];two.forEach((q,m)=>txt(m?q[0].toUpperCase()+q.slice(1):q,i,j-6+m*36-(two.length-1)*18,two.length>1?36:34,700,'#fff3d2'));const y=j+30+(two.length-1)*18;x.font='700 26px A';const w=x.measureText('nível '+l).width+30;x.fillStyle='#4a1712';x.strokeStyle='#e4b95c';x.lineWidth=2.5;x.beginPath();x.roundRect(i-w/2,y-20,w,36,8);x.fill();x.stroke();x.fillStyle='#ffe7a8';x.fillText(l==='30+'?'guerra 30+':'nível '+l,i,y+7)}
+// Tresvias
+const tx=690,ty=1345;x.fillStyle='#0005';x.beginPath();x.ellipse(tx,ty+3,48,12,0,0,7);x.fill();for(const [a,b,w,q] of [[-30,0,20,22],[-6,-4,22,34],[18,0,20,24]]){x.fillStyle='#e6d6b4';x.fillRect(tx+a,ty+b-q,w,q);x.fillStyle='#b8452f';x.beginPath();x.moveTo(tx+a-4,ty+b-q);x.lineTo(tx+a+w/2,ty+b-q-17);x.lineTo(tx+a+w+4,ty+b-q);x.fill()}txt('Tresvias',tx,ty+34,27,700,'#ffd98a');
+txt('Valdera',W/2-505,110,64,700,'#ffe7a8');document.title='ok'});
+</script>
