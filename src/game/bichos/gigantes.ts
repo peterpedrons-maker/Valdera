@@ -9,6 +9,7 @@ export interface BipO {
   T?: [number, number, number]; // meia-largura do peito, altura do tronco, meia-profundidade
   belly?: number; // barriga: 0 nenhuma
   arm?: [number, number, number]; // comprimento, raio no ombro, raio no punho
+  open?: number; // braços abertos na escultura (barriga larga)
   hand?: number;
   head: (y: number) => Prim[]; // a cabeça, com o pescoço na altura y
   neck?: number; // quanto a cabeça sai pra frente (corcunda)
@@ -33,7 +34,7 @@ export function biped(o: BipO): Def {
   ];
   const len = al, elb = sh - len * 0.46, hy = sh - len * 0.98;
   for (const s of [1, -1]) {
-    const x = W + a0 * 0.35, a: V3 = [x * s, sh, 0], e: V3 = [(x + 0.11) * s, elb, 0], h: V3 = [(x + 0.2) * s, hy + 0.02, 0.06], p = bones.length, hold = s > 0 ? o.L : o.R;
+    const x = W + a0 * 0.35, a: V3 = [x * s, sh, 0], e: V3 = [(x + 0.11 + (o.open ?? 0)) * s, elb, 0], h: V3 = [(x + 0.2 + (o.open ?? 0) * 1.5) * s, hy + 0.02, 0.06], p = bones.length, hold = s > 0 ? o.L : o.R;
     bones.push({ at: a, parent: 1, prims: o.rock ? (o.arms?.(s, a, e, h) ?? []) .slice(0, 0).concat([ell(a, [a0, a0, a0], o.c, k), cone(a, e, a0 * 0.8, a0 * 0.72, o.d, k)]) : [ell(a, [a0 * 1.12, a0 * 1.1, a0 * 1.1], o.c, 0.05), cone(a, e, a0 * 0.95, (a0 + a1) * 0.45, o.c, 0.05)] });
     bones.push({ at: e, parent: p, prims: [cone(e, h, (a0 + a1) * 0.46, a1, o.c, k), ell([h[0], h[1] - hd * 0.4, h[2] + 0.02], [hd * 0.85, hd, hd * 0.95], o.c, k), ...(o.arms?.(s, a, e, h) ?? []), ...(hold?.([h[0], h[1] - hd * 0.4, h[2] + 0.02]) ?? [])] });
   }

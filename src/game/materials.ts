@@ -326,7 +326,8 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
             diffuseColor.rgb *= mix(0.66, 1.06, smoothstep(-0.05, 1.25, vWY));
           #else
             // cor chapada precisa de um pouco menos de luz que a texturizada, senão branco e pele estouram
-            diffuseColor.rgb *= mix(0.6, 0.86, smoothstep(-0.05, 1.2, vWY));
+            float gy = smoothstep(-0.05, 1.45, vWY);
+            diffuseColor.rgb *= mix(vec3(0.5, 0.48, 0.55), vec3(0.89, 0.87, 0.85), gy);
           #endif
         }
         #else
@@ -418,6 +419,10 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
           }
           // contorno de pincel: a borda do corpo escurece e puxa pro roxo, como nos sprites clássicos
           float edge = smoothstep(0.62, 0.12, nv.z);
+          // do lado do sol a borda acende em vez de escurecer: o corpo descola do chão
+          float sunny = smoothstep(0.05, 0.6, ndl);
+          edge *= 1.0 - 0.8 * sunny;
+          outgoingLight += (diffuseColor.rgb * 0.75 + vec3(0.1, 0.09, 0.07)) * smoothstep(0.55, 0.95, rim) * sunny * 0.6 * (1.0 - 0.75 * smoothstep(0.35, 0.8, dot(diffuseColor.rgb, vec3(0.33))));
           // lâmina: a face inteira é chata, então sem contorno (senão some escura); as duas faces já vêm pintadas
           if (vTex > 2.5 && vTex < 3.5) {
             edge = 0.0;

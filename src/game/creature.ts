@@ -3,6 +3,7 @@ import type { MonsterSim } from "../sim/monsterAI";
 import { animeMaterial } from "./materials";
 import { skinBones } from "./monster";
 import { BICHOS } from "./bichos";
+import { ENFEITES, enfeitar } from "./bichos/enfeites";
 import { E, type Act, type Bone, type Def, type V3 } from "./bichos/base";
 import { box, cone, ell, paint, ring, sculpt, type Prim } from "./sculpt";
 import { LEAN, LEAN_BEAST, turnTo } from "./stance";
@@ -160,11 +161,13 @@ interface Built {
   sheets: { bone: number; geo: THREE.BufferGeometry }[];
 }
 const cache = new Map<string, Built>();
-function build(id: string): Built {
+function build(body: string, id = body): Built {
+  if (!(id in ENFEITES)) id = body;
   let g = cache.get(id);
   if (g) return g;
-  const def = DEFS[id]();
-  const groups = def.bones.map((b) => b.prims);
+  const def = DEFS[body]();
+  const groups = def.bones.map((b) => [...b.prims]);
+  enfeitar(id, groups); // raro: o corpo do parente com a marca dele
   const skin = sculpt(groups.flat(), def.voxel, 0.22, { groups, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003 });
   skinBones(skin, def.bones, def.blend);
   const sheets = def.bones.flatMap((b, i) => {
@@ -191,7 +194,7 @@ function build(id: string): Built {
 }
 
 // esculpe antes, pra não travar quando o chefe aparecer
-export const prebuild = (id: string) => void (isCreature(id) && build(id));
+export const prebuild = (id: string, rare?: string) => void (isCreature(id) && build(id, rare));
 
 export class CreatureView {
   group = new THREE.Group();
@@ -216,7 +219,7 @@ export class CreatureView {
   private rest: THREE.Quaternion[] = [];
 
   constructor(private sim: MonsterSim, scene: THREE.Scene) {
-    const g = build(sim.tpl.body ?? sim.tpl.id);
+    const g = build(sim.tpl.body ?? sim.tpl.id, sim.tpl.id);
     this.def = g.def;
     const [lo, hi] = sim.tpl.levels;
     this.size = g.def.scale * (sim.tpl.body && sim.tpl.body !== sim.tpl.id ? sim.tpl.scale : 1) * (1 + ((sim.level - lo) / max(1, hi - lo)) * 0.14);

@@ -23,6 +23,7 @@ import { fighter } from "../sim/prova";
 import { colorOf } from "../sim/bicho";
 import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
+import { vestir } from "./gear-classe";
 import { HERO_SCALE, Hero } from "./hero";
 import { MAIN_OF, WEAPON_INFO } from "./rig";
 import { Shots } from "./shots";
@@ -399,9 +400,10 @@ export class Game {
       if (t.visual && slot !== "weapon" && slot !== "offhand") eq[slot as "head"] = t.visual;
     }
     const w = (d.equip.weapon && tpl(d.equip.weapon.tpl).weaponVisual) ?? { type: cls.weapon, variant: 0 };
+    const look = vestir(MAIN_OF[w.type], eq);
     const shield = d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null;
-    this.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], eq, w.variant, shield);
-    this.doll.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], eq, w.variant, shield);
+    this.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield);
+    this.doll.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield);
     this.portrait = this.doll.portrait();
     this.version++;
   }
@@ -781,7 +783,7 @@ export class Game {
   release(id: string, level: number, n: number, match: boolean) {
     if (match && this.ch.d.level !== level) this.become(this.ch.d.cls, level);
     this.refresh();
-    prebuild(MONSTERS[id].body ?? id);
+    prebuild(MONSTERS[id].body ?? id, id);
     this.golpes.warm(MONSTERS[id].moves ?? []);
     this.golpes.clear();
     this.world.clear();

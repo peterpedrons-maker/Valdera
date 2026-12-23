@@ -1,3 +1,4 @@
+import { ENFEITES, enfeitar } from "./bichos/enfeites";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { LEAN_BEAST, turnTo } from "./stance";
@@ -326,10 +327,12 @@ const SCULPT: Record<string, { voxel: number; k: number; blend: number }> = {
 
 const geoCache = new Map<string, Geos>();
 const FURHSL = { h: 0, s: 0, l: 0 };
-function geometries(kind: string): Geos {
-  let g = geoCache.get(kind);
+function geometries(kind: string, id = kind): Geos {
+  if (!(id in ENFEITES)) id = kind;
+  let g = geoCache.get(id);
   if (!g) {
     const def = DEFS[kind]();
+    enfeitar(id, [def.body, def.head]);
     const cfg = SCULPT[kind];
     const bones = restBones(def);
     // cada grupo de primitivas pertence a um osso; o SDF une tudo com uma mistura suave entre grupos
@@ -344,7 +347,7 @@ function geometries(kind: string): Geos {
     const geo = sculpt(groups.flat(), cfg.voxel, 0.18, { groups, k: cfg.k, texFn: fur, counter: 0.3, tie: 0.004 });
     skinBones(geo, bones, cfg.blend);
     g = { def, skin: geo, jaw: sculpt(def.jaw, 0.014, 0.18, {}) };
-    geoCache.set(kind, g);
+    geoCache.set(id, g);
   }
   return g;
 }
@@ -420,7 +423,7 @@ export class MonsterView {
 
   constructor(sim: MonsterSim, scene: THREE.Scene) {
     this.sim = sim;
-    const g = geometries(sim.tpl.body ?? sim.tpl.id);
+    const g = geometries(sim.tpl.body ?? sim.tpl.id, sim.tpl.id);
     const d = (this.def = g.def);
     const [lo, hi] = sim.tpl.levels;
     this.size = 1.06 + ((sim.level - lo) / Math.max(1, hi - lo)) * 0.18;

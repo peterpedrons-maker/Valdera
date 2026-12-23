@@ -56,10 +56,11 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
 
   for (const q of [1, -1]) {
     // coordenadas do olho: u pra fora do rosto, v pra cima
-    const ux = (u: number) => X(q * (EX + u)), vy = (v: number) => Y(EY + v);
+    const E = L.female ? 1.2 : 1.07;
+    const ux = (u: number) => X(q * (EX + u * E)), vy = (v: number) => Y(EY + v * E);
     // olho grande e limpo, de desenho animado: uma forma, uma íris, um brilho
     const w = 0.0225, up = 0.0145 * p.open, dn = 0.0088 * (0.35 + 0.65 * p.open);
-    const inn = -0.0205, innV = -0.0028, outV = L.female ? 0.003 : 0.0012;
+    const inn = -0.0195, innV = -0.0028, outV = L.female ? 0.0042 : 0.0012;
     const almond = () => {
       g.beginPath();
       g.moveTo(ux(inn), vy(innV));
@@ -73,7 +74,7 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
       g.fillStyle = "#fffaf2";
       g.fill();
       g.clip();
-      const ix = ux(-0.0022), iy = vy(0.001), ir = 0.0118 * K;
+      const ix = ux(-0.0022), iy = vy(0.001), ir = 0.0121 * E * K;
       const gr = g.createRadialGradient(ix, iy + ir * 0.3, ir * 0.1, ix, iy, ir);
       const c = new THREE.Color(L.eye);
       gr.addColorStop(0, "#" + c.clone().lerp(new THREE.Color("#ffffff"), 0.35).getHexString());
@@ -128,8 +129,8 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
     g.bezierCurveTo(ux(-0.01), vy(-dn * 1.3), ux(0.012), vy(-dn * 1.3), ux(w), vy(outV));
     g.stroke();
     // sobrancelha: base cheia + fios
-    const by = 0.0265 + p.lift * 1.6, th = L.female ? 0.0034 : 0.0066;
-    const bv = (t: number) => by - p.tilt * (1 - t) * 1.3 + p.tilt * t * 0.7 + Math.sin(t * Math.PI * 0.85) * (L.female ? 0.0045 : 0.003);
+    const by = (L.female ? 0.0262 : 0.0258) + p.lift * (L.female ? 0.8 : 1.6), th = L.female ? 0.0027 : 0.0062, tl = p.tilt * (L.female ? 0.5 : 1);
+    const bv = (t: number) => by - tl * (1 - t) * 1.3 + tl * t * 0.7 + Math.sin(t * Math.PI * 0.85) * (L.female ? 0.0045 : 0.003);
     const bu = (t: number) => -0.024 + t * 0.049;
     g.fillStyle = L.brow;
     g.beginPath();
@@ -140,7 +141,7 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
   }
   // lábios pintados: cheios no feminino, discretos no masculino
   {
-    const c = new THREE.Color(L.lip), rgb = "#" + c.getHexString(), mw = L.female ? 0.0205 : 0.024, my = 0.0555, o = 0.0165 * p.mouth;
+    const c = new THREE.Color(L.lip), rgb = "#" + c.getHexString(), mw = L.female ? 0.0175 : 0.024, my = 0.0555, o = 0.0165 * p.mouth;
     g.globalAlpha = L.female ? 0.85 : 0.35;
     g.fillStyle = rgb;
     g.beginPath();
@@ -154,7 +155,7 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
     soft(0, my - 0.0065 - o, 0.009, 0.003, "#ffe8dc", 0.35);
   }
   // boca: linha entre os lábios que sobe/desce nos cantos; aberta mostra dentes e língua
-  const mw = 0.021 + p.mouth * 0.002, my = 0.0555;
+  const mw = (L.female ? 0.0165 : 0.021) + p.mouth * 0.002, my = 0.0555;
   if (p.mouth > 0.1) {
     const o = 0.0165 * p.mouth;
     g.save();
@@ -176,7 +177,7 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
     g.stroke();
   } else {
     g.strokeStyle = "rgba(70,26,20,0.75)";
-    g.lineWidth = 0.0024 * K;
+    g.lineWidth = (L.female ? 0.0016 : 0.0024) * K;
     g.lineCap = "round";
     g.beginPath();
     g.moveTo(X(-mw), Y(my + p.smile * 0.012));

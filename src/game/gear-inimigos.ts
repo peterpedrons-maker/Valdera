@@ -209,4 +209,94 @@ export const ROUPAS_INIMIGOS: Item[] = [
   piece("x-ombreira-pele", "shoulders", (c) => { c.pad.push(ell(P("padL", 0.01, -0.01, 0), [0.1, 0.06, 0.1], "#e8dcc8", 0.01)); fur(c.pad, "padL", [0.012, -0.01, 0], 0.085, 0.085, 9, 0.06, 0.036, "#cbbca4", "#f4ecdc", 1.1); }),
   piece("x-ombreira-legiao", "shoulders", (c) => { const M = "#aab4c0", D = "#6a7484"; for (let i = 0; i < 4; i++) c.pad.push(ell(P("padL", 0.0 + i * 0.022, 0.02 - i * 0.036, 0), [0.108 - i * 0.005, 0.044, 0.112 - i * 0.004], i % 2 ? D : M, 0.003)); c.pad.push(carve(ell(P("padL", 0.05, -0.17, 0), [0.1, 0.07, 0.11], M), 0.004)); }),
   piece("x-ombreira-unica", "shoulders", (c) => { const L = "#5a4030"; c.pad.push(ell(P("padL", 0.01, -0.012, 0), [0.106, 0.07, 0.108], L, 0.01), ...[-1, 0, 1].map((i): Prim => cone(P("padL", 0.03, 0.03, i * 0.05), P("padL", 0.07, 0.12, i * 0.075), 0.022, 0.003, "#c8d0da", 0.006))); }),
+
+  // ---- peças que só um raro usa
+  piece("r-gelo", "head", (c) => {
+    // coroa de gelo com pontas que crescem pra trás
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a), h = 0.09 + (i % 2) * 0.05 + (z < 0 ? 0.05 : 0); c.hat.push(cone(H(x * 0.115, 0.195, z * 0.125 - 0.01), H(x * 0.165, 0.2 + h, z * 0.17 - 0.03), 0.032, 0.004, i % 2 ? "#e0f8ff" : "#8ad0f0", 0.006)); }
+  }),
+  piece("r-coral", "head", (c) => {
+    for (const s of [1, -1]) for (const [x, y, z, l] of [[0.07, 0.27, 0.02, 0.16], [0.1, 0.22, -0.03, 0.12], [0.03, 0.29, -0.03, 0.2]]) for (const q of [-1, 0, 1]) c.hat.push(cone(H(x * s, y - 0.03, z), H((x + 0.02) * s + q * 0.02, y + l * 0.5, z), 0.017, 0.014, "#ff7a8a", 0.008), cone(H((x + 0.02) * s + q * 0.02, y + l * 0.5, z), H((x + 0.02) * s + q * 0.055, y + l * (q ? 0.85 : 1), z + q * 0.01), 0.014, 0.01, q ? "#ffb0b8" : "#ff7a8a", 0.006));
+    c.hat.push(ring(H(0, 0.215, -0.01), 0.115, 0.016, "#f4e8d0", 0.004, { sz: 1.12 }), ell(H(0, 0.222, 0.128), [0.02, 0.024, 0.014], "#5ae0d0", 0.002));
+  }),
+  piece("r-chamas", "head", (c) => {
+    // cabeleira de fogo
+    for (let i = 0; i < 15; i++) { const u = (i % 5) / 2 - 1, v = Math.floor(i / 5); c.hat.push(cone(H(u * 0.08, 0.2 + (1 - u * u) * 0.06, 0.07 - v * 0.075), H(u * 0.12, 0.35 + (1 - u * u) * 0.12 + (i % 2) * 0.05, -0.02 - v * 0.1), 0.04, 0.004, ["#ff4a1a", "#ff8a1a", "#ffd23a"][i % 3], 0.01)); }
+  }),
+  piece("r-venda", "head", (c) => {
+    c.hat.push(ring(H(0, 0.13, 0.004), 0.108, 0.024, "#8a2f2a", 0.006, { sz: 1.12 }), cone(H(0.02, 0.13, -0.125), H(0.06, -0.02, -0.19), 0.02, 0.012, "#8a2f2a", 0.006), cone(H(-0.02, 0.13, -0.125), H(-0.03, 0.0, -0.21), 0.02, 0.012, "#a83a32", 0.006), ring(H(0, 0.2, -0.004), 0.113, 0.012, "#3a3440", 0.004, { sz: 1.1 }));
+  }),
+  piece("r-totem", "head", (c) => {
+    // máscara de madeira maior que a cabeça, com penas em leque
+    const W = "#8a5a30", G = "#e8b84a", T = "#2f8a7a";
+    c.hat.push(box(H(0, 0.13, 0.1), [0.17, 0.24, 0.05], W, 0.05), box(H(0, 0.12, 0.155), [0.03, 0.075, 0.03], G, 0.014, [0.15, 0, 0]), box(H(0, 0.0, 0.15), [0.09, 0.03, 0.02], "#2a1812", 0.012), box(H(0, 0.32, 0.14), [0.13, 0.022, 0.02], G, 0.01));
+    for (const s of [1, -1]) c.hat.push(ell(H(0.075 * s, 0.185, 0.15), [0.045, 0.045, 0.016], G, 0.003), ell(H(0.075 * s, 0.185, 0.16), [0.024, 0.026, 0.014], "#2a1812", 0.001), box(H(0.075 * s, 0.245, 0.15), [0.055, 0.014, 0.02], T, 0.008, [0, 0, s * 0.3]), box(H(0.12 * s, 0.08, 0.145), [0.014, 0.075, 0.015], T, 0.006, [0, 0, s * 0.2]), cone(H(0.05 * s, 0.005, 0.165), H(0.05 * s, -0.045, 0.17), 0.014, 0.003, "#efe4c8", 0.002), ell(H(0.185 * s, 0.1, 0.09), [0.03, 0.05, 0.03], G, 0.004));
+    for (let i = -4; i <= 4; i++) { const a = i * 0.27; c.hat.push(cone(H(Math.sin(a) * 0.14, 0.24 + Math.cos(a) * 0.1, 0.08), H(Math.sin(a) * 0.32, 0.24 + Math.cos(a) * 0.32, 0.04), 0.022, 0.036, i % 2 ? T : "#d8483a", 0.004), ell(H(Math.sin(a) * 0.32, 0.24 + Math.cos(a) * 0.32, 0.04), [0.03, 0.03, 0.016], G, 0.004)); }
+  }, { hides: { ...no, beard: true } }),
+  piece("r-sino", "head", (c) => {
+    // sino de bronze no lugar do elmo
+    const M = "#c8923e", D = "#7a5220";
+    c.hat.push(cone(H(0, 0.3, 0), H(0, 0.14, 0), 0.125, 0.155, M, 0.02), cone(H(0, 0.14, 0), H(0, 0.02, 0), 0.155, 0.19, M, 0.02), carve(ell(H(0, -0.06, 0), [0.175, 0.13, 0.175], "#1a1218"), 0.006), ring(H(0, 0.02, 0), 0.196, 0.022, D, 0.004), ring(H(0, 0.24, 0), 0.142, 0.012, D, 0.003), ring(H(0, 0.12, 0), 0.164, 0.01, D, 0.003), cone(H(0, 0.4, 0), H(0, 0.47, 0), 0.034, 0.028, D, 0.01), ell(H(0, 0.5, 0), [0.05, 0.032, 0.02], D, 0.006));
+    for (const s of [1, -1]) c.hat.push(paint(ell(H(0.055 * s, 0.155, 0.16), [0.032, 0.014, 0.06], "#ff9a3a")));
+  }, { hides: { ...no, beard: true } }),
+  piece("r-parafusos", "head", (c) => {
+    for (const s of [1, -1]) c.hat.push(cone(H(0.1 * s, 0.16, 0), H(0.17 * s, 0.17, 0), 0.02, 0.02, "#8a94a2", 0.002), box(H(0.178 * s, 0.171, 0), [0.014, 0.036, 0.036], "#aab4c0", 0.008));
+    c.hat.push(ell(H(0, 0.25, -0.02), [0.1, 0.075, 0.11], "#ffb0c8", 0.012), paint(box(H(0, 0.3, -0.02), [0.008, 0.06, 0.2], "#c8607a")), ring(H(0, 0.218, -0.01), 0.112, 0.012, "#8a94a2", 0.003, { sz: 1.1 }));
+    for (let i = -2; i <= 2; i++) c.hat.push(ell(H(i * 0.032, 0.29 - Math.abs(i) * 0.012, 0.05), [0.022, 0.022, 0.03], "#ffb0c8", 0.004));
+  }),
+  piece("r-toque", "head", (c) => {
+    const W = "#f0ead8";
+    c.hat.push(cone(H(0, 0.2, -0.01), H(0, 0.32, -0.02), 0.122, 0.13, W, 0.01), ring(H(0, 0.215, -0.01), 0.122, 0.018, "#c8a04a", 0.004));
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; c.hat.push(ell(H(Math.sin(a) * 0.1, 0.39, Math.cos(a) * 0.1 - 0.02), [0.088, 0.075, 0.088], W, 0.012)); }
+    c.hat.push(ell(H(0, 0.43, -0.02), [0.1, 0.06, 0.1], W, 0.02));
+  }, { hides: { ...no, fringe: true } }),
+  piece("r-peruca", "head", (c) => {
+    // penteado de torre com caravela em cima
+    const W = "#f4eef4", D = "#d8c8dc";
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + k * 0.35, R = 0.115 - k * 0.012; if (k === 0 && Math.cos(a) > 0.75) continue; c.hat.push(ell(H(Math.sin(a) * R, 0.2 + k * 0.085, Math.cos(a) * R - 0.02), [0.05, 0.052, 0.05], i % 2 ? W : D, 0.008)); }
+    c.hat.push(ell(H(0, 0.32, -0.02), [0.1, 0.17, 0.1], W, 0.01), ell(H(0, 0.53, -0.02), [0.05, 0.03, 0.095], "#8a5a34", 0.004), cone(H(0, 0.54, -0.02), H(0, 0.7, -0.02), 0.01, 0.008, "#6a4426", 0.002), box(H(0, 0.63, -0.01), [0.055, 0.045, 0.01], "#ffd0e8", 0.008));
+    for (const s of [1, -1]) for (let i = 0; i < 4; i++) c.hat.push(ell(H(s * (0.125 - i * 0.004), 0.13 - i * 0.05, -0.04), [0.034, 0.03, 0.034], i % 2 ? W : D, 0.004));
+    for (const [x, y] of [[0.07, 0.33], [-0.08, 0.27], [0.02, 0.42]]) c.hat.push(ell(H(x, y, 0.08), [0.024, 0.024, 0.016], "#d84a8a", 0.002));
+  }, { hides: no }),
+  piece("r-barril", "chest", (c) => {
+    // veste um barril preso por cordas
+    const W = "#9a6a3e", D = "#6a4526", I = "#7a828c";
+    c.torso.push(cone(P("chest", 0, 0.03), P("hips", 0, 0.03), 0.225, 0.225, W, 0.004), ell(P("spine", 0, 0.08), [0.262, 0.2, 0.25], W, 0.02), carve(ell(P("chest2", 0, 0.08), [0.2, 0.09, 0.19], D), 0.006));
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; c.torso.push(paint(box(P("spine", Math.sin(a) * 0.26, 0.05, Math.cos(a) * 0.25), [0.005, 0.4, 0.05], D, 0.001, [0, a, 0]))); }
+    c.torso.push(paint(ell(P("chest", 0, -0.0), [0.4, 0.018, 0.4], I)), paint(ell(P("hips", 0, 0.06), [0.4, 0.018, 0.4], I)));
+    strap(c, [["chest2", 0.12, 0.02], ["chest2", 0.12, 0.09]], 0.014, "#c8b48a"), strap(c, [["chest2", -0.12, 0.02], ["chest2", -0.12, 0.09]], 0.014, "#c8b48a");
+  }, { open: true }),
+  piece("r-moedas", "chest", (c) => {
+    // colete aberto coberto de moedas e um colar de corrente grossa
+    const G = "#f0c040", R = "#8a2440";
+    vest(c, R);
+    c.torso.push(paint(cone(P("chest2", 0, 0.12, 0.14), P("spine", 0, 0.0, 0.14), 0.06, 0.045, c.a.skin, 0)));
+    for (let i = 0; i < 26; i++) { const x = ((i % 7) - 3) * 0.042, y = 0.09 - Math.floor(i / 7) * 0.055; if (Math.abs(x) < 0.05) continue; c.trim.push(ell(onTorso(c, "chest", x, y, 1, 0.004), [0.02, 0.02, 0.007], G, 0.001)); }
+    for (let i = -5; i <= 5; i++) c.trim.push(ell(onTorso(c, "chest2", i * 0.02, 0.03 + i * i * 0.0028, 1, 0.01), [0.015, 0.015, 0.012], G, 0.002));
+    c.trim.push(ell(onTorso(c, "chest2", 0, -0.01, 1, 0.014), [0.034, 0.038, 0.013], G, 0.002), ell(onTorso(c, "chest2", 0, -0.01, 1, 0.026), [0.016, 0.018, 0.01], "#3ac08a", 0.001));
+    belt(c, "#4a2a34", G, 0.152);
+    kilt(c, R, G, 0.26, 5);
+  }, { slim: true, open: true }),
+  piece("r-perna", "legs", (c) => {
+    // perna de placas de ferro com rebites e joelho de engrenagem
+    const M = "#8a94a2", D = "#4e5664";
+    c.leg.push(cone(P("thighL", 0, 0.0), P("thighL2", 0, -0.06), 0.112, 0.086, M, 0.004), cone(P("shinL", 0, -0.02), P("shinL2", 0, -0.09), 0.082, 0.056, M, 0.004), ell(P("shinL", 0, 0.015, 0), [0.094, 0.05, 0.094], D, 0.003), paint(ell(P("thighL2", 0, 0.0), [0.2, 0.012, 0.2], D)));
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; c.legTrim.push(box(P("shinL", Math.sin(a) * 0.035, 0.015 + Math.cos(a) * 0.035, 0.1), [0.012, 0.012, 0.012], "#c88a3a", 0.003, [0, 0, -a])); }
+    c.legTrim.push(ell(P("shinL", 0, 0.015, 0.1), [0.03, 0.03, 0.012], "#c88a3a", 0.002));
+  }, { under: { pants: "#4e5664" } }),
+  piece("r-arpoes", "back", (c) => {
+    for (const [x, a, h] of [[-0.12, 0.35, 0.5], [0, 0.05, 0.58], [0.12, -0.3, 0.5]]) { const p = P("chest2", x, -0.25, -0.21), e: [number, number, number] = [p[0] - Math.sin(a) * h * 1.3, p[1] + Math.cos(a) * h * 1.3, p[2] - 0.02]; c.collar.push(cone(p, e, 0.014, 0.014, "#7a5a3a", 0.002), cone(e, [e[0] - Math.sin(a) * 0.14, e[1] + Math.cos(a) * 0.14, e[2]], 0.026, 0.003, "#c8d2de", 0.003)); for (const s of [1, -1]) c.collar.push(cone([e[0], e[1] + 0.05, e[2]], [e[0] + s * 0.045, e[1] - 0.015, e[2]], 0.012, 0.004, "#c8d2de", 0.003)); }
+    c.collar.push(box(P("chest2", 0, -0.1, -0.2), [0.14, 0.1, 0.045], "#8a5a38", 0.03));
+  }),
+  piece("r-tonel", "back", (c) => {
+    // alambique nas costas: caldeira de cobre, serpentina e chaminé
+    const M = "#c87a4a", G = "#8affc0";
+    c.collar.push(ell(P("chest2", 0, -0.12, -0.29), [0.17, 0.2, 0.15], M, 0.01), ring(P("chest2", 0, -0.12, -0.29), 0.165, 0.018, "#7a4426", 0.003, { sz: 0.92 }), cone(P("chest2", 0, 0.05, -0.29), P("chest2", 0, 0.24, -0.29), 0.055, 0.04, M, 0.01), cone(P("chest2", 0, 0.24, -0.29), P("chest2", 0.17, 0.27, -0.25), 0.036, 0.026, M, 0.01), cone(P("chest2", 0.17, 0.27, -0.25), P("chest2", 0.2, 0.12, -0.23), 0.026, 0.022, M, 0.01), ell(P("chest2", 0.2, 0.06, -0.23), [0.055, 0.065, 0.055], G, 0.002), ell(P("chest2", -0.1, 0.0, -0.4), [0.036, 0.036, 0.02], "#f0ead8", 0.002));
+  }),
+  piece("r-farol", "back", (c) => {
+    // lampião de farol num mastro preso às costas
+    const M = "#4a4650", Y = "#ffdc6a";
+    c.collar.push(cone(P("chest2", 0, -0.3, -0.2), P("chest2", 0, 0.42, -0.22), 0.02, 0.018, "#6a4a30", 0.003), ell(P("chest2", 0, 0.56, -0.22), [0.085, 0.1, 0.085], Y, 0.002), ring(P("chest2", 0, 0.46, -0.22), 0.09, 0.018, M, 0.003), ring(P("chest2", 0, 0.65, -0.22), 0.085, 0.016, M, 0.003), cone(P("chest2", 0, 0.66, -0.22), P("chest2", 0, 0.77, -0.22), 0.09, 0.014, M, 0.004));
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; c.collar.push(cone(P("chest2", Math.sin(a) * 0.092, 0.46, -0.22 + Math.cos(a) * 0.092), P("chest2", Math.sin(a) * 0.088, 0.65, -0.22 + Math.cos(a) * 0.088), 0.009, 0.009, M, 0.001)); }
+  }),
 ];

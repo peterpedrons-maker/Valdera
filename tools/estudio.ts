@@ -2,6 +2,7 @@
 // da tela de início. Use pelo console: estudio.add(...), estudio.pose(...), estudio.render().
 import * as THREE from "three";
 import { CLASS_APPEARANCE, type Equipment } from "../src/game/gear";
+import { vestir } from "../src/game/gear-classe";
 import { Hero } from "../src/game/hero";
 import { LOOK, setSmoothLook } from "../src/game/materials";
 import { MonsterView } from "../src/game/monster";
@@ -12,6 +13,7 @@ import { loadSurfaces } from "../src/game/surface";
 import { MAIN_OF, type WeaponId } from "../src/game/rig";
 import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
+import { MONSTERS } from "../src/sim/data/monsters";
 
 const canvas = document.body.appendChild(document.createElement("canvas"));
 setSmoothLook(true);
@@ -43,7 +45,7 @@ export const estudio = {
   scene, cam, sun, hemi, floor, look, pr, THREE,
   hero(x: number, z: number, facing: number, weapon: WeaponId, eq: Equipment, variant = 1, shield: number | null = null, o: { moving?: boolean; combat?: boolean; app?: object } = {}) {
     const h = new Hero(scene), p = new THREE.Vector3(x, 0, 150 + z);
-    h.setOutfit(weapon, { ...CLASS_APPEARANCE[MAIN_OF[weapon]], ...o.app }, eq, variant, shield);
+    h.setOutfit(weapon, { ...CLASS_APPEARANCE[MAIN_OF[weapon]], ...o.app }, vestir(MAIN_OF[weapon], eq), variant, shield);
     const e = { h, facing, moving: !!o.moving, combat: !!o.combat, p, update(dt: number) { h.update(dt, p, e.facing, e.moving, e.combat); } };
     things.push(e);
     return e;
@@ -59,12 +61,13 @@ export const estudio = {
   // bicho da oficina, mesmo que ainda não esteja nas regras
   bicho(id: string, x: number, z: number, facing: number, state = "idle", kk = 0.7) {
     const m = spawnMonster("lobo", 2, x, 150 + z, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));
-    m.tpl = { ...m.tpl, id, levels: [2, 2] };
+    const R = MONSTERS[id]?.rare ? MONSTERS[id] : null, body = R?.body ?? id;
+    m.tpl = { ...m.tpl, id, levels: [2, 2], ...(R && { body, tint: R.tint, scale: R.scale, rare: true }) };
     m.facing = facing;
     m.state = state as typeof m.state;
-    const v = isPessoa(id) ? new PersonView(m, scene) : new CreatureView(m, scene);
+    const v = isPessoa(body) ? new PersonView(m, scene) : isCreature(body) ? new CreatureView(m, scene) : new MonsterView(m, scene);
     things.push({ update(dt) {
-      if (state === "chase") v["last"].set(m.pos.x - 3 * dt, 0, m.pos.z);
+      if (state === "chase") (v as CreatureView)["last"].set(m.pos.x - 3 * dt, 0, m.pos.z);
       m.t = state === "windup" ? m.tpl.windup * kk : state === "strike" ? 0.22 * kk : 0.1;
       m.deadT = 0.6;
       v.update(dt);

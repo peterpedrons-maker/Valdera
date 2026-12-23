@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ROUPAS_INIMIGOS } from "./gear-inimigos";
+import { ROUPAS_CLASSE } from "./gear-classe";
 import { ROUPAS } from "./gear-outras";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Spread } from "./sculpt";
@@ -35,7 +36,7 @@ export const RARITY_LEVEL: Record<Rarity, number> = { comum: 1, raro: 20, épico
 export interface Appearance {
   female: boolean;
   skin: string;
-  hair: "swept" | "wild" | "braid" | "short" | "none";
+  hair: "swept" | "wild" | "braid" | "short" | "medio" | "calvo" | "none";
   hair1: string;
   hair2: string;
   beard: "short" | "big" | "long" | "none";
@@ -96,7 +97,7 @@ export interface Item {
 
 // ------------------------------------------------------------------ paletas de material
 // Cada faixa tem o SEU metal, o seu pano e o seu recorte; nunca a mesma peça repintada.
-interface Metal { m: string; d: string; l: string; gold: string; goldD: string; cloth: string; clothD: string; gem: string }
+export interface Metal { m: string; d: string; l: string; gold: string; goldD: string; cloth: string; clothD: string; gem: string }
 const BRONZE: Metal = { m: "#b87a3e", d: "#7d4a24", l: "#dba764", gold: "#e6bd66", goldD: "#a8762f", cloth: "#a5302a", clothD: "#74201d", gem: "#a5302a" };
 const STEEL: Metal = { m: "#b3bfcd", d: "#75849a", l: "#e6edf5", gold: "#e8b448", goldD: "#a87828", cloth: "#2f55a8", clothD: "#203a78", gem: "#d23a3a" };
 const HOLY: Metal = { m: "#efe6d2", d: "#bfae8a", l: "#fffaf0", gold: "#f0bd4a", goldD: "#b3852c", cloth: "#f2ead6", clothD: "#d4c8ab", gem: "#3fa8e8" };
@@ -114,7 +115,7 @@ markShiny(0.5, BRONZE.d, STEEL.d, HOLY.d, BRONZE.goldD, STEEL.goldD, HOLY.goldD,
 // membros que afinam e abrem de novo (coxa → joelho → bota), poucas formas, grandes e limpas.
 function baseBody(c: Ctx) {
   const { a, fem } = c;
-  const sh = a.shirt, shD = shade(sh, 0.78), pt = a.pants;
+  const nu = a.shirt === a.skin, sh = a.shirt, shD = nu ? sh : shade(sh, 0.78), pt = a.pants;
   c.pelvis.push(ell(P("hips", 0, -0.02), [fem ? 0.158 : 0.146, 0.1, 0.115], pt, 0.05), ell(P("hips", 0, 0.03), [fem ? 0.132 : 0.136, 0.05, 0.108], pt, 0.04));
   c.torso.push(
     ell(P("hips", 0, 0.055), [fem ? 0.124 : 0.132, 0.05, 0.106], sh, 0.03),
@@ -130,7 +131,7 @@ function baseBody(c: Ctx) {
   c.torso.push(
     cone(P("neck", 0, -0.05), P("neck2", 0, 0.05, 0.006), fem ? 0.046 : 0.062, fem ? 0.042 : 0.056, a.skin, 0.03),
     ...(c.closed ? [] : [paint(ell(P("chest2", 0, 0.115, 0.095), [0.05, 0.06, 0.09], a.skin))]),
-    ring(P("neck", 0, -0.034, -0.004), 0.073, 0.014, shD, 0.008, { sz: 1.02 }),
+    ...(nu ? [] : [ring(P("neck", 0, -0.034, -0.004), 0.073, 0.014, shD, 0.008, { sz: 1.02 })]),
   );
   // braço: ombro redondo, manga arregaçada com dobra grossa, antebraço em gota
   const ak = fem ? 0.82 : 1;
@@ -140,7 +141,7 @@ function baseBody(c: Ctx) {
     cone(P("upperArmL2", 0, -0.06), P("foreArmL", 0, 0.0), 0.05 * ak, 0.047 * ak, a.skin, 0.02),
     ell(P("foreArmL", 0.004, -0.05, 0.004), [0.055 * ak, 0.072, 0.052 * ak], a.skin, 0.04),
     cone(P("foreArmL", 0, -0.03), P("handL", 0, 0.012), 0.05 * ak, 0.034 * ak, a.skin, 0.05),
-    ring(P("upperArmL2", 0, -0.066), 0.049 * ak, 0.0215, shD, 0.006),
+    ...(nu ? [ell(P("upperArmL", 0.006, -0.1, 0.012), [0.056 * ak, 0.07, 0.056 * ak], sh, 0.04)] : [ring(P("upperArmL2", 0, -0.066), 0.049 * ak, 0.0215, shD, 0.006)]),
   );
   c.hand.push(...handPrims(a.skin, fem ? 0.9 : 1.06));
   const tk = fem ? 0.92 : 1;
@@ -168,6 +169,7 @@ export function onTorso(c: Ctx, bone: string, x: number, y: number, s = 1, lift 
     const d = field(c.torso, p[0], p[1], z);
     if (d < 0.001) break;
     z -= s * Math.max(0.001, d * 0.8);
+    if (z * s < -0.05) return [p[0], p[1], s * (0.13 + lift)]; // passou direto (peça vazada): não some no infinito
   }
   return [p[0], p[1], z + s * lift];
 }
@@ -185,6 +187,10 @@ export function strap(c: Ctx, pts: [string, number, number][], r: number, col: s
         const d = field(c.torso, x, y, z);
         if (d < 0.001) break;
         z -= s * Math.max(0.001, d * 0.8);
+        if (z * s < -0.05) {
+          z = s * 0.13;
+          break;
+        }
       }
       const q: [number, number, number] = [x, y, z + s * r * 0.55];
       if (prev) c.trim.push(cone(prev, q, r, r, col, 0.004, sz !== 1 ? { sz } : {}));
@@ -237,11 +243,11 @@ function buildHead(c: Ctx) {
   // forma só; o resto (olho, sobrancelha, boca) é pintura
   c.head.push(
     ell(H(0, 0.165, -0.01), [0.11 * f, 0.114, 0.122], s, 0.03),
-    ell(H(0, 0.1, 0.02), [0.094 * f, 0.096, 0.094], s, 0.05),
-    fem ? ell(H(0, 0.036, 0.05), [0.052, 0.036, 0.052], s, 0.055) : box(H(0, 0.042, 0.034), [0.069, 0.036, 0.058], s, 0.034, [0.12, 0, 0], 0.05),
-    ell(H(0, 0.016, 0.082), fem ? [0.021, 0.017, 0.018] : [0.034, 0.022, 0.022], s, 0.04),
-    cone(H(0, 0.132, 0.108), H(0, 0.093, 0.134), 0.01, fem ? 0.0125 : 0.0165, s, 0.02),
-    ell(H(0, 0.088, 0.132), [fem ? 0.0155 : 0.0225, fem ? 0.0125 : 0.0155, 0.0145], s, 0.014),
+    ell(H(0, 0.1, 0.02), [(fem ? 0.09 : 0.094) * f, 0.096, 0.094], s, 0.05),
+    fem ? ell(H(0, 0.04, 0.048), [0.046, 0.034, 0.05], s, 0.06) : box(H(0, 0.042, 0.034), [a.beard === "none" ? 0.062 : 0.069, 0.036, 0.058], s, 0.034, [0.12, 0, 0], 0.05),
+    ell(H(0, 0.016, 0.082), fem ? [0.018, 0.015, 0.016] : [0.034, 0.022, 0.022], s, 0.04),
+    cone(H(0, fem ? 0.12 : 0.132, 0.108), H(0, 0.093, fem ? 0.127 : 0.134), fem ? 0.008 : 0.01, fem ? 0.009 : 0.0165, s, 0.022),
+    ell(H(0, 0.088, fem ? 0.126 : 0.132), [fem ? 0.0125 : 0.0225, fem ? 0.0105 : 0.0155, fem ? 0.012 : 0.0145], s, 0.014),
   );
   for (const q of [1, -1])
     c.head.push(
@@ -258,7 +264,8 @@ function buildHead(c: Ctx) {
   if (a.beard !== "none") {
     // barba de uma massa só, com contorno limpo e costeleta
     c.head.push(
-      box(H(0, 0.03, 0.036), [0.075, 0.038, 0.064], h, 0.036, [0.12, 0, 0], 0.03),
+      box(H(0, 0.03, 0.04), [0.077, 0.04, 0.07], h, 0.036, [0.12, 0, 0], 0.03),
+      ell(H(0, 0.02, 0.09), [0.042, 0.028, 0.026], h, 0.02),
       paint(cone(H(0.108 * f, 0.14, 0.024), H(0.066 * f, 0.045, 0.062), 0.019, 0.04, h, 0)),
       paint(cone(H(-0.108 * f, 0.14, 0.024), H(-0.066 * f, 0.045, 0.062), 0.019, 0.04, h, 0)),
       carve(ell(H(0, 0.057, 0.13), [0.024, 0.0095, 0.02], h), 0.01),
@@ -268,67 +275,113 @@ function buildHead(c: Ctx) {
     c.head.push(cone(H(0, 0.02, 0.078), H(0, -0.028, 0.1), 0.034, 0.012, h, 0.03));
     stache(0.05, 0.016, 0.0125);
   } else if (a.beard === "big" || a.beard === "long") {
-    const long = a.beard === "long", len = long ? 0.24 : 0.12;
-    // três mechas largas, a do meio mais comprida
-    for (const [u, k, t] of [[-1, 0.72, h], [1, 0.72, h], [0, 1, hl]] as [number, number, string][]) c.head.push(cone(H(u * 0.045, 0.025, 0.07), H(u * 0.018, 0.01 - len * k, 0.11), 0.044, 0.012, t, 0.018));
+    const long = a.beard === "long", len = long ? 0.25 : 0.125;
+    // cinco mechas em ponta, a do meio mais comprida
+    for (const [u, k, t] of [[-1, 0.5, shade(h, 0.85)], [1, 0.5, shade(h, 0.85)], [-0.5, 0.8, h], [0.5, 0.8, h], [0, 1, hl]] as [number, number, string][])
+      lock(c.head, [u * 0.06, 0.04, 0.062], [u * 0.05, 0.01 - len * k * 0.45, 0.094 - Math.abs(u) * 0.016], [u * 0.016, 0.01 - len * k, 0.1], 0.029, t, 0.08, 0.012);
     stache(long ? 0.08 : 0.068, long ? 0.05 : 0.026, 0.0165);
-    if (!long) c.head.push(ring(H(0, -0.068, 0.1), 0.022, 0.009, "#e0b23e", 0.004));
+    if (!long) c.head.push(ring(H(0, -0.07, 0.1), 0.021, 0.009, "#e0b23e", 0.003));
   }
 }
 
-// mecha: fuso curvo em 2 trechos (raiz → meio → ponta)
-function lock(out: Prim[], a: [number, number, number], m: [number, number, number], b: [number, number, number], r: number, col: string, tip = 0.3, k = 0.012) {
-  const p = (v: [number, number, number]) => P("head", v[0], v[1], v[2]);
-  out.push(cone(p(a), p(m), r * 0.8, r * 1.1, col, k), cone(p(m), p(b), r * 1.1, r * tip, col, k));
+// mecha: fita que nasce fina, engorda no meio e acaba em ponta (curva em 5 trechos)
+type V = [number, number, number];
+function lock(out: Prim[], a: V, m: V, b: V, r: number, col: string, tip = 0.12, k = 0.007) {
+  const N = 5, at = (t: number): V => {
+    const u = 1 - t, q = [0, 1, 2].map((i) => u * u * a[i] + 2 * u * t * (2 * m[i] - (a[i] + b[i]) / 2) + t * t * b[i]);
+    return P("head", q[0], q[1], q[2]);
+  };
+  const w = (t: number) => r * (t < 0.4 ? 0.7 + 0.75 * t : 1 - (1 - tip) * ((t - 0.4) / 0.6) ** 2.6);
+  for (let i = 0; i < N; i++) out.push(cone(at(i / N), at((i + 1) / N), w(i / N), w((i + 1) / N), col, i ? 0.004 : k));
 }
 
-// Cabelo em POUCAS mechas grandes, como escultura de madeira: a silhueta conta mais que o fio.
+// Cabelo em mechas pontudas que se sobrepõem, em três tons: a silhueta tem ponta e os sulcos
+// entre as mechas dão o desenho do penteado.
 function buildHair(c: Ctx) {
   const { a, fem } = c;
   if (a.hair === "none") return;
-  const h = a.hair1, l = mixc(h, a.hair2, 0.42), d = shade(h, 0.82);
+  const h = a.hair1, l = mixc(h, a.hair2, 0.42), d = shade(h, 0.74), T = [h, l, h, d];
   const f = fem ? 0.95 : 1;
   const O = c.hair;
-  // chapéu e elmo aberto: só a franja, a costeleta e a nuca aparecem por baixo
-  const sides = () => {
+  // costeleta e nuca: aparecem também por baixo de chapéu e elmo aberto
+  const sides = (low = 0.05) => {
     for (const q of [1, -1]) {
-      lock(O, [q * 0.1 * f, 0.2, 0.035], [q * 0.113 * f, 0.16, 0.02], [q * 0.105 * f, 0.095, 0.022], 0.02, h, 0.35);
-      lock(O, [q * 0.09 * f, 0.19, -0.05], [q * 0.108 * f, 0.13, -0.06], [q * 0.08 * f, 0.045, -0.085], 0.034, d, 0.3);
+      lock(O, [q * 0.101 * f, 0.2, 0.046], [q * 0.114 * f, 0.155, 0.04], [q * 0.104 * f, 0.09, 0.036], 0.015, h);
+      lock(O, [q * 0.103 * f, 0.21, 0.01], [q * 0.12 * f, 0.155, -0.012], [q * 0.108 * f, 0.1, -0.03], 0.02, l);
+      lock(O, [q * 0.095 * f, 0.2, -0.045], [q * 0.117 * f, 0.13, -0.06], [q * 0.09 * f, low + 0.004, -0.08], 0.031, h);
+      lock(O, [q * 0.09 * f, 0.2, -0.075], [q * 0.104 * f, 0.12, -0.1], [q * 0.078 * f, low - 0.004, -0.1], 0.03, d);
     }
-    for (const [x, t] of [[-0.045, h], [0.045, h], [0, l]] as [number, string][]) lock(O, [x, 0.18, -0.11], [x * 1.1, 0.11, -0.13], [x * 0.7, 0.025, -0.115], 0.038, t, 0.25);
+    for (const [x, t] of [[-0.066, d], [0.066, d], [-0.033, h], [0.033, l], [0, h]] as [number, string][]) lock(O, [x, 0.2, -0.105], [x * 1.12, 0.115, -0.138], [x * 0.92, low - 0.02 + Math.abs(x) * 0.2, -0.112], 0.031, t);
   };
   if (c.hideHair) {
     if (c.fringe) {
+      O.push(ell(P("head", 0, 0.158, -0.02), [0.1115 * f, 0.098, 0.119], d, 0.02));
       sides();
-      lock(O, [-0.05, 0.205, 0.092], [0.0, 0.196, 0.116], [0.06, 0.172, 0.1], 0.02, l, 0.3);
+      for (const [x, t] of [[-0.06, h], [-0.02, l], [0.024, h]] as [number, string][]) lock(O, [x, 0.21, 0.09], [x + 0.022, 0.196, 0.114], [x + 0.052, 0.165, 0.108], 0.014, t);
     }
     return;
   }
-  O.push(ell(P("head", 0, 0.178, -0.022), [0.115 * f, 0.114, 0.125], d, 0.02), ell(P("head", 0, 0.115, -0.058), [0.102 * f, 0.085, 0.082], d, 0.03));
+  O.push(ell(P("head", 0, 0.176, -0.024), [0.113 * f, 0.112, 0.122], d, 0.02), ell(P("head", 0, 0.115, -0.058), [0.101 * f, 0.085, 0.08], d, 0.03));
+  // mechas penteadas pra trás, nascendo na linha da testa
+  const back = (n: number, w: number, lift: number, end: V, r: number, skew = 0) => {
+    for (let i = 0; i < n; i++) {
+      const u = (i / (n - 1)) * 2 - 1, e = 1 - u * u;
+      lock(O, [u * w, 0.214 + e * 0.022, 0.05 + e * 0.045], [u * w * 1.12 + skew, 0.235 + e * lift, -0.005 + e * 0.012], [u * end[0] + skew, end[1] + (i % 2) * 0.012, end[2] - e * 0.02], r, T[i % 4]);
+    }
+  };
   if (a.hair === "swept" || a.hair === "short") {
-    // topete: quatro ondas que nascem na testa e correm pra trás, de lado
-    for (let i = 0; i < 4; i++) {
-      const u = -0.072 + i * 0.046, t = i % 2 ? h : l;
-      lock(O, [u, 0.222 - Math.abs(u) * 0.22, 0.082 - Math.abs(u) * 0.3], [u * 1.15 + 0.012, 0.3 - Math.abs(u) * 0.35, 0.03], [u * 1.05 + 0.02, 0.215, -0.125], 0.0375, t, 0.4);
+    const s = a.hair === "short";
+    back(7, 0.088, s ? 0.042 : 0.062, [0.09, 0.19, -0.105], s ? 0.026 : 0.029, s ? 0 : 0.012);
+    if (!s) {
+      // topete solto pro lado
+      lock(O, [-0.04, 0.236, 0.088], [0.014, 0.276, 0.115], [0.082, 0.232, 0.1], 0.022, l);
+      lock(O, [-0.012, 0.236, 0.09], [0.042, 0.258, 0.108], [0.096, 0.205, 0.084], 0.018, h);
     }
-    lock(O, [-0.045, 0.232, 0.088], [0.02, 0.272, 0.112], [0.088, 0.222, 0.075], 0.03, l, 0.25);
     sides();
-  } else if (a.hair === "wild") {
-    // juba: sete pontas grossas em volta e um tufo em cima
-    for (let i = 0; i < 7; i++) {
-      const t = (i / 6) * Math.PI, cx = Math.cos(t), sz = Math.sin(t);
-      lock(O, [cx * 0.085, 0.2, 0.0 - sz * 0.07], [cx * 0.14, 0.17, -0.01 - sz * 0.13], [cx * 0.17, 0.03 + (i % 2) * 0.035, -0.02 - sz * 0.16], 0.042, i % 2 ? h : l, 0.12);
-    }
-    for (let i = -1; i <= 1; i++) lock(O, [i * 0.045, 0.24, 0.07], [i * 0.062, 0.315, 0.02], [i * 0.07, 0.285, -0.11], 0.04, i ? h : l, 0.15);
-    lock(O, [-0.02, 0.24, 0.082], [0.03, 0.268, 0.11], [0.078, 0.205, 0.095], 0.026, l, 0.15);
-  } else if (a.hair === "braid") {
-    // repartido: duas asas de cabelo que emolduram o rosto e se juntam na trança
+  } else if (a.hair === "medio") {
+    // repartido de lado, cai até o ombro e vira pra dentro na ponta
+    back(5, 0.07, 0.045, [0.07, 0.14, -0.13], 0.03);
     for (const q of [1, -1]) {
-      lock(O, [q * 0.008, 0.258, 0.07], [q * 0.088 * f, 0.236, 0.055], [q * 0.108 * f, 0.1, 0.035], 0.034, l, 0.35);
-      lock(O, [q * 0.01, 0.268, 0.02], [q * 0.092 * f, 0.25, -0.01], [q * 0.06, 0.15, -0.125], 0.044, h, 0.5);
-      lock(O, [q * 0.01, 0.262, -0.04], [q * 0.07 * f, 0.23, -0.09], [q * 0.02, 0.12, -0.14], 0.042, d, 0.5);
+      const o = q > 0 ? 0.03 : -0.004;
+      lock(O, [o, 0.258, 0.07], [q * 0.092, 0.238, 0.078], [q * 0.112, 0.12, 0.056], 0.024, l);
+      lock(O, [o, 0.262, 0.04], [q * 0.112, 0.222, 0.036], [q * 0.108, 0.035, 0.03], 0.03, h);
+      lock(O, [o, 0.264, 0.0], [q * 0.124, 0.19, -0.014], [q * 0.103, 0.0, -0.016], 0.037, l);
+      lock(O, [o, 0.26, -0.04], [q * 0.115, 0.17, -0.07], [q * 0.086, -0.012, -0.066], 0.041, h);
+      lock(O, [q * 0.03, 0.25, -0.08], [q * 0.062, 0.14, -0.138], [q * 0.045, -0.018, -0.102], 0.042, d);
     }
-    lock(O, [0, 0.18, -0.12], [0, 0.13, -0.14], [0, 0.07, -0.125], 0.045, h, 0.5);
+    lock(O, [0, 0.24, -0.09], [0, 0.13, -0.15], [0, -0.022, -0.112], 0.042, h);
+  } else if (a.hair === "wild") {
+    // juba: crista alta que corre pra trás, laterais em ponta e nuca comprida
+    for (let i = 0; i < 9; i++) {
+      const t = (i / 8) * Math.PI, cx = Math.cos(t), sz = Math.sin(t);
+      lock(O, [cx * 0.088, 0.205, -sz * 0.08], [cx * 0.142, 0.14, -0.01 - sz * 0.13], [cx * 0.146, 0.0 + (i % 2) * 0.03 - sz * 0.06, -0.03 - sz * 0.125], 0.042, T[i % 4], 0.06);
+    }
+    for (let i = -2; i <= 2; i++) lock(O, [i * 0.034, 0.236 - Math.abs(i) * 0.008, 0.082 - Math.abs(i) * 0.01], [i * 0.05, 0.312 - Math.abs(i) * 0.018, 0.02], [i * 0.06, 0.262, -0.15], 0.03, i % 2 ? l : h, 0.06);
+    lock(O, [-0.03, 0.24, 0.086], [0.02, 0.272, 0.115], [0.074, 0.21, 0.108], 0.02, l, 0.06);
+    lock(O, [0.02, 0.238, 0.086], [-0.022, 0.262, 0.112], [-0.066, 0.212, 0.102], 0.016, h, 0.06);
+    // trancinha de cada lado do rosto, com argola
+    for (const q of [1, -1]) {
+      for (let i = 0; i < 5; i++) O.push(ell(P("head", q * (0.116 - i * 0.002), 0.13 - i * 0.032, 0.05 + i * 0.004), [0.0165 - i * 0.001, 0.02, 0.0165 - i * 0.001], i % 2 ? l : h, 0.003));
+      O.push(ring(P("head", q * 0.107, -0.02, 0.069), 0.0115, 0.006, "#e0b23e", 0.002), cone(P("head", q * 0.107, -0.022, 0.069), P("head", q * 0.105, -0.058, 0.07), 0.012, 0.003, h, 0.002));
+    }
+  } else if (a.hair === "braid") {
+    // franja jogada de lado, mechas soltas emoldurando o rosto e o resto puxado pra trança
+    lock(O, [0.036, 0.25, 0.07], [-0.04, 0.24, 0.104], [-0.098, 0.15, 0.072], 0.024, l);
+    lock(O, [0.036, 0.25, 0.076], [-0.012, 0.228, 0.118], [-0.072, 0.17, 0.104], 0.017, h);
+    lock(O, [0.034, 0.25, 0.07], [0.082, 0.232, 0.084], [0.102, 0.15, 0.064], 0.021, l);
+    for (const q of [1, -1]) {
+      lock(O, [q * 0.092, 0.2, 0.05], [q * 0.108, 0.13, 0.056], [q * 0.088, 0.03, 0.066], 0.0125, l, 0.08);
+      lock(O, [q * 0.03, 0.262, 0.05], [q * 0.108, 0.226, 0.004], [q * 0.05, 0.13, -0.125], 0.038, h, 0.5);
+      lock(O, [q * 0.016, 0.27, 0.02], [q * 0.082, 0.258, -0.05], [q * 0.024, 0.15, -0.14], 0.038, l, 0.5);
+      lock(O, [q * 0.1, 0.17, 0.0], [q * 0.108, 0.12, -0.055], [q * 0.028, 0.09, -0.125], 0.036, d, 0.5);
+    }
+    lock(O, [0, 0.272, 0.0], [0, 0.262, -0.09], [0, 0.13, -0.146], 0.03, h, 0.5);
+  } else if (a.hair === "calvo") {
+    // careca no alto, cabelo comprido dos lados e atrás
+    O.length = 0;
+    for (const q of [1, -1])
+      for (let i = 0; i < 4; i++) lock(O, [q * (0.1 - i * 0.012), 0.165 + i * 0.008, 0.02 - i * 0.036], [q * (0.124 - i * 0.014), 0.09, 0.006 - i * 0.045], [q * (0.11 - i * 0.02), -0.02 - i * 0.012, 0.0 - i * 0.04], 0.033, T[i % 4], 0.08);
+    for (const x of [-0.03, 0.03, 0]) lock(O, [x, 0.17, -0.118], [x * 1.1, 0.08, -0.14], [x, -0.05, -0.118], 0.037, x ? l : h, 0.1);
   }
 }
 
@@ -840,6 +893,7 @@ const ITEM_LIST: Item[] = [
 
   ...ROUPAS,
   ...ROUPAS_INIMIGOS,
+  ...ROUPAS_CLASSE,
 
   // ---------------- armas (o tipo define a classe/moveset; a variante é só o visual)
   { id: "montante-ferro", name: "Montante de Ferro", slot: "weapon", rarity: "comum", atk: 14, weapon: { type: "greatsword", variant: 0 } },
@@ -986,6 +1040,7 @@ export type Equipment = Partial<Record<Slot, string>>;
 
 export function buildCharacter(a: Appearance, eq: Equipment): Geo {
   for (const id of Object.values(eq)) if (id && ITEMS[id]?.under) a = { ...a, ...ITEMS[id].under };
+  if (a.shirt === "pele") a = { ...a, shirt: a.skin }; // peça que deixa o corpo à mostra
   const c = newCtx(a);
   const items = SLOTS.map((s) => (eq[s.id] ? ITEMS[eq[s.id]!] : null)).filter((i): i is Item => !!i);
   for (const it of items) {
@@ -1108,10 +1163,10 @@ export function equipStats(eq: Equipment) {
 export const CLASS_APPEARANCE: Record<MainWeapon, Appearance> = {
   // Guerreiro (montante de 2 mãos) e Paladino (espada + escudo)
   greatsword: { female: false, skin: "#e9b48e", hair: "swept", hair1: "#6b4229", hair2: "#a87446", beard: "short", shirt: "#ddd2b8", pants: "#434b5e" },
-  sword: { female: false, skin: "#eab48e", hair: "swept", hair1: "#c9a05a", hair2: "#ecd49a", beard: "short", shirt: "#e8e0cc", pants: "#5a5648" },
-  axe: { female: false, skin: "#e2a47c", hair: "wild", hair1: "#c4502a", hair2: "#f08a4a", beard: "big", shirt: "#8a6a4a", pants: "#5a3a22" },
-  bow: { female: true, skin: "#f4c4a0", hair: "braid", hair1: "#e8c060", hair2: "#fff0a0", beard: "none", shirt: "#d8ccb0", pants: "#4a4030" },
-  staff: { female: false, skin: "#f0bf9a", hair: "none", hair1: "#e8e8f0", hair2: "#ffffff", beard: "long", shirt: "#d8ccb0", pants: "#2a2450" },
+  sword: { female: false, skin: "#eab48e", hair: "medio", hair1: "#c08a42", hair2: "#f0d08a", beard: "none", shirt: "#e8e0cc", pants: "#5a5648" },
+  axe: { female: false, skin: "#e2a47c", hair: "wild", hair1: "#a8431f", hair2: "#e8803a", beard: "big", shirt: "#e2a47c", pants: "#5a3a22" },
+  bow: { female: true, skin: "#f4c4a0", hair: "braid", hair1: "#c8642c", hair2: "#f4a85c", beard: "none", shirt: "#d8ccb0", pants: "#4a4030" },
+  staff: { female: false, skin: "#f0bf9a", hair: "calvo", hair1: "#d4d6e2", hair2: "#ffffff", beard: "long", shirt: "#d8ccb0", pants: "#2a2450" },
 };
 
 export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {
