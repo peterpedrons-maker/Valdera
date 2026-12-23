@@ -3,7 +3,7 @@ import type { MonsterSim } from "../sim/monsterAI";
 import { animeMaterial } from "./materials";
 import { skinBones } from "./monster";
 import { box, cone, ell, paint, ring, sculpt, type Prim } from "./sculpt";
-import { LEAN, LEAN_BEAST, facing4, turnTo } from "./stance";
+import { LEAN, LEAN_BEAST, turnTo } from "./stance";
 
 // Bichos que não são quadrúpedes (morcego, aranha, esqueletos): uma lista de ossos, cada um com as
 // suas formas, esculpida numa pele só — e a animação de cada espécie numa função curta.
@@ -229,7 +229,7 @@ export class CreatureView {
       this.B[s.bone].add(q);
     }
     this.group.scale.setScalar(this.size);
-    this.face = facing4(sim.facing);
+    this.face = sim.facing;
     this.last.set(sim.pos.x, 0, sim.pos.z);
     scene.add(this.group);
   }
@@ -249,7 +249,7 @@ export class CreatureView {
     this.last.set(s.pos.x, 0, s.pos.z);
     this.run += (Math.min(1, v / max(1, s.tpl.speed * 0.8)) - this.run) * Math.min(1, dt * 10);
     this.phase += dt * (Math.min(v, 6) / (this.def.stride * this.size)) * PI * 2;
-    this.face += turnTo(this.face, facing4(s.facing), dt * 14);
+    this.face += turnTo(this.face, s.facing, dt * 12);
     const dead = st === "dead";
     const k = st === "windup" ? s.t / s.tpl.windup : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
     this.def.anim({ t: this.t, phase: this.phase, run: this.run, st, k: Math.min(1, max(0, k)), B: this.B, root: this.root });

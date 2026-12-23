@@ -66,6 +66,21 @@ function tone(dur: number, f0: number, f1: number, vol: number, type: Oscillator
 }
 
 export const sfx = {
+  // interface: couro, metal leve e papel
+  click() {
+    tone(0.05, 1500, 900, 0.05, "triangle");
+    noiseBurst(0.03, 3200, 2200, 1.4, 0.1);
+  },
+  open() {
+    noiseBurst(0.13, 700, 1900, 0.8, 0.2);
+  },
+  close() {
+    noiseBurst(0.11, 1700, 600, 0.8, 0.16);
+  },
+  coin() {
+    tone(0.09, 2300, 2500, 0.07, "triangle");
+    tone(0.12, 3100, 3000, 0.05, "triangle", 0.05);
+  },
   swing(pitch = 1) {
     noiseBurst(0.16, 900 * pitch, 3800 * pitch, 1.2, 0.35);
   },

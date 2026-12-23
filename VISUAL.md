@@ -37,7 +37,9 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, cou
 ## 5. Gente e bichos (`src/game/stance.ts`)
 - **Perspectiva fixa**, como nos clássicos: o corpo é inclinado pra câmera (`LEAN`) e aparece quase
   de frente, com rosto, roupa e arma à vista. Na profundidade ele continua em pé (`materials.ts`).
-- **4 direções** (`facing4`), sempre um pouco de três quartos; na diagonal vence o lado.
+- **Quem anda vira pra direção exata do passo**, num giro macio (jogador, bicho e morador). Nunca travar o
+  corpo em 4 lados: na diagonal ele anda de lado e dá tranco. Só o morador parado usa a pose de três
+  quartos (`facing4`).
 - Roupa, couro, metal e pelo usam as mesmas texturas pintadas do cenário; contorno escuro de pincel.
 - Nome, vida e balão vão no alto da cabeça **inclinada** (`headAt`).
 - Quadrúpede em `monster.ts`; o resto (asa, oito pernas, esqueleto) em `creature.ts`.
@@ -64,3 +66,21 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, cou
 ## 10. Tela de início (`src/Start.tsx`)
 - Toda arte é fotografada do próprio jogo (`src/assets/menu/`): a vila ao entardecer, o letreiro de
   ouro e os heróis. Mudou o visual, fotografa de novo no estúdio.
+
+## 11. Interface (`src/ui/`, `src/index.css`)
+- **O mapa ocupa a tela toda**; a interface flutua por cima e o meio fica livre. Retrato em cima à
+  esquerda, alvo em cima no centro, minimapa e missões à direita, golpes embaixo no centro, conversa
+  embaixo à esquerda, botões das janelas embaixo à direita.
+- **Material diz pra que serve**: couro + latão = o que é seu (`.leather`); pergaminho = palavras
+  (`.paper`: conversa, missão, mapa, ajuda); chapa escura com fio de latão = informação rápida
+  (`.fine`: dica, alvo); ferro = encaixe de item (`.slot`), que fica de latão com o mouse em cima.
+- As peças são **esculpidas** por `tools/interface.py` (altura + luz, → `src/assets/ui/`). Nada de
+  degradê de CSS fingindo relevo, nem quina reta de 1 px.
+- **Ícone é fotografia do modelo do jogo** (`tools/icones.mjs`, com o `npm run dev` rodando): itens,
+  retratos, botões e ponteiros. Golpe = modelo + efeito pintado na cor do golpe. Item novo no
+  `items.ts` pede rodar `node tools/icones.mjs itens` de novo.
+- Letra: Alegreya (títulos e falas) e Alegreya Sans (números e botões), em `src/assets/fonts/`.
+- Vermelho-vinho com texto creme = ação principal; uma só por janela.
+- Toda coisa clicável tem dica com o mouse; item mostra ▲/▼ comparado com o que está vestido.
+- Esc desfaz de fora pra dentro: cartão, conversa/saque, janela da frente, alvo e, por fim, opções.
+- Celular: uma janela por vez, presa embaixo; golpes e botões na altura do polegar.

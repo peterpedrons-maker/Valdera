@@ -1,6 +1,6 @@
 import { CLASSES, POINTS_PER_LEVEL, PRIMARY_CAP } from "./data/classes";
 import { tpl } from "./data/items";
-import { addItem, canPlace, consume, countItem, findSpot, removeEntry } from "./inventory";
+import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry } from "./inventory";
 import { MAX_LEVEL, deathXpLossPct, xpToNext } from "./progression";
 import { computeStats, emptyStats } from "./stats";
 import type { ClassId, EquipSlot, InvEntry, ItemInstance, Primary, Stats } from "./types";
@@ -181,7 +181,20 @@ export class Character {
 
   moveItem(uid: string, x: number, y: number): boolean {
     const e = this.d.inv.find((q) => q.item.uid === uid);
-    if (!e || !canPlace(this.d.inv, e.item, x, y, uid)) return false;
+    if (!e || x < 0 || y < 0 || x >= INV_W || y >= INV_H) return false;
+    const o = this.d.inv.find((q) => q !== e && q.x === x && q.y === y);
+    if (o) {
+      // em cima de outro item: junta pilhas iguais; senão, os dois trocam de lugar
+      const max = tpl(o.item.tpl).stack;
+      if (max && o.item.tpl === e.item.tpl) {
+        const n = Math.min(max - o.item.qty, e.item.qty);
+        o.item.qty += n;
+        if ((e.item.qty -= n) <= 0) this.d.inv.splice(this.d.inv.indexOf(e), 1);
+        return true;
+      }
+      o.x = e.x;
+      o.y = e.y;
+    }
     e.x = x;
     e.y = y;
     return true;

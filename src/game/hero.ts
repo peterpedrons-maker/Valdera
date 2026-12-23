@@ -5,7 +5,7 @@ import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
 import { characterGeometry, faceLook, type Appearance, type Equipment } from "./gear";
 import { CapeWind } from "./jiggle";
-import { LEAN, facing4, turnTo } from "./stance";
+import { LEAN, turnTo } from "./stance";
 import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
 
 // Personagem no mundo de quadrados: só a aparência. A regra diz onde ele está, pra onde olha e
@@ -116,7 +116,9 @@ export class Hero {
   update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean) {
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
     this.last.copy(pos);
-    const turn = turnTo(this.facing, facing4(facing), dt * 26);
+    // vira pra direção exata do passo (diagonal também), num giro macio: travar em 4 lados fazia
+    // o corpo andar de lado e dar tranco a cada curva do caminho
+    const turn = turnTo(this.facing, facing, dt * 15);
     this.facing += turn;
     let spin = 0;
     if (!this.dead) {

@@ -1,0 +1,348 @@
+import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
+import { isMuted, setMuted, sfx } from "@/game/audio";
+import { Controls } from "@/Start";
+import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
+import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
+import { ITEM_TPL, tpl } from "@/sim/data/items";
+import { QUESTS } from "@/sim/data/people";
+import { AREAS, MAP_HALF, SPAWN_ZONES } from "@/sim/data/vale";
+import { INV_H, INV_W } from "@/sim/inventory";
+import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, fmtStat, itemStats, meetsReq } from "@/sim/stats";
+import type { EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
+import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
+import type { P } from "./Hud";
+
+export type WinId = "personagem" | "mochila" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda";
+export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
+const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda" };
+
+// ------------------------------------------------------------------ ficha do item (dica e cartão)
+export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance; from: From | "loja"; price?: number }) {
+  const t = tpl(it.tpl), st = itemStats(it), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
+  const worn = t.slot ? game.ch.d.equip[t.slot] : null, cmp = worn && worn.uid !== it.uid && from !== t.slot ? itemStats(worn) : null;
+  const keys = [...new Set([...Object.keys(st), ...(cmp ? Object.keys(cmp) : [])])] as StatKey[];
+  const base = new Set(Object.keys(t.base ?? {}));
+  return (
+    <div className="info">
+      <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{t.name}</h5>
+      <p className="dim">{t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.kind === "potion" ? "Poção" : "Material"}</p>
+      {t.desc && <p>{t.desc}</p>}
+      {keys.length > 0 && (
+        <ul>
+          {keys.map((k) => {
+            const v = st[k] ?? 0, d = cmp ? v - (cmp[k] ?? 0) : 0, r = Math.round(d * 10) / 10;
+            return (
+              <li key={k} className={base.has(k) ? "" : "mod"}>
+                {st[k] ? fmtStat(k, v) : <span className="dim">{STAT_NAMES[k]}</span>}
+                {cmp && Math.abs(r) >= (PCT_STATS.has(k) ? 0.1 : 0.5) && <em className={d > 0 ? "good" : "bad"}>{d > 0 ? "▲" : "▼"} {PCT_STATS.has(k) ? Math.abs(r) + "%" : Math.round(Math.abs(d))}</em>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {cmp && <p className="dim">Comparado com {tpl(worn!.tpl).name}</p>}
+      {t.req && (
+        <p className={can ? "dim" : "bad"}>
+          Requer {[`nível ${t.level}`, ...Object.entries(t.req).map(([k, v]) => `${v} de ${PRIMARY_NAMES[k as Primary]}`)].join(", ")}
+          {t.classes?.length === 1 ? ` · só ${CLASSES[t.classes[0]].name}` : ""}
+        </p>
+      )}
+      {price !== undefined ? <p className="price"><Coins n={price} /></p> : from === "bag" && <p className="price dim">Vale <Coins n={game.sellPrice(it) * it.qty} /></p>}
+    </div>
+  );
+}
+const HINT: Record<string, string> = { bag: "Botão direito: usar ou vestir", loot: "Botão direito: pegar", eq: "Botão direito: tirar" };
+const itemTip = (p: P, it: ItemInstance, from: From) => () => (
+  <>
+    <ItemInfo {...p} it={it} from={from} />
+    <p className="hint">{from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : HINT[from] ?? HINT.eq}</p>
+  </>
+);
+
+// ------------------------------------------------------------------ mochila
+export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
+  const inv = game.ch.d.inv, cells: ReactNode[] = [];
+  for (let y = 0; y < INV_H; y++)
+    for (let x = 0; x < INV_W; x++) {
+      const it = inv.find((e) => e.x === x && e.y === y)?.item;
+      const off = !!it && !!tpl(it.tpl).slot && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
+      cells.push(<Slot key={`${x},${y}`} it={it} drop={`bag:${x},${y}`} off={off || drag?.it.uid === it?.uid} onDown={it && start(it, "bag")} onUse={it && (() => game.use(it.uid))} tipNode={it && itemTip({ game, hud }, it, "bag")} />);
+    }
+  return (
+    <>
+      <div className="grid bag">{cells}</div>
+      <footer className="foot">
+        <Coins n={hud.gold} />
+        <span className="dim">{inv.length} de {INV_W * INV_H}</span>
+      </footer>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ personagem
+const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipSlot[] = ["weapon", "offhand", "legs", "feet"];
+const WHAT: Record<Primary, string> = {
+  for: "Aumenta o ataque. Armas e escudos pesados pedem Força.",
+  vit: "Aumenta a vida, a defesa e a recuperação. Armaduras pedem Vitalidade.",
+  des: "Aumenta a precisão, a esquiva, a velocidade de ataque e um pouco do crítico.",
+  int: "Aumenta a mana, a recuperação de mana e a resistência mágica.",
+};
+export function Character({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
+  const c = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35), s = game.ch.stats, p = game.ch.prim;
+  useEffect(() => {
+    let raf = 0, last = 0;
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop);
+      if (t - last < 40) return; // 25 quadros por segundo bastam aqui
+      game.doll.draw(c.current!, yaw.current, Math.min(0.08, (t - last) / 1000));
+      last = t;
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [game]);
+  const turn = (e: PE) => {
+    const x0 = e.clientX, y0 = yaw.current;
+    const move = (q: PointerEvent) => (yaw.current = y0 + (q.clientX - x0) * 0.014);
+    const up = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up));
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const want = drag && tpl(drag.it.tpl).slot;
+  const cell = (k: EquipSlot) => {
+    const it = game.ch.d.equip[k], off = !!it && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
+    return <Slot key={k} it={it} drop={`eq:${k}`} sel={want === k} off={off} hint={<small>{SLOT_NAME[k]}</small>} onDown={it && start(it, k)} onUse={() => game.unequip(k)} tipNode={it && itemTip({ game, hud }, it, k)} />;
+  };
+  const row = (n: string, v: string) => <div key={n}><span>{n}</span><b>{v}</b></div>;
+  return (
+    <div className="char">
+      <div className="doll">
+        <div className="col">{LEFT.map(cell)}</div>
+        <canvas ref={c} onPointerDown={turn} aria-label="Seu personagem: arraste pra girar" />
+        <div className="col">{RIGHT.map(cell)}</div>
+      </div>
+      <p className="who">{hud.cls}, nível {hud.level}</p>
+      <hr />
+      <div className="prims">
+        {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
+          <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5><p>{WHAT[k]}</p></>)}>
+            <Icon of="menu" id={k} />
+            <span>{PRIMARY_NAMES[k]}</span>
+            <b>{p[k]}</b>
+            {hud.points > 0 && <button className="plus" aria-label={`Aumentar ${PRIMARY_NAMES[k]}`} onClick={() => (sfx.click(), game.allocate(k))}>+</button>}
+          </div>
+        ))}
+      </div>
+      {hud.points > 0 && <p className="points">{hud.points === 1 ? "1 ponto pra distribuir" : `${hud.points} pontos pra distribuir`}</p>}
+      <div className="sums">
+        {row("Ataque", String(Math.round(s.atk)))}
+        {row("Defesa", String(Math.round(s.def)))}
+        {row("Precisão", String(Math.round(s.acc)))}
+        {row("Esquiva", String(Math.round(s.eva)))}
+        {row("Crítico", `${Math.round(s.critRate)}%`)}
+        {row("Dano crítico", `+${Math.round(s.critDmg)}%`)}
+        {row("Bloqueio", `${Math.round(s.block)}%`)}
+        {row("Vel. de ataque", `+${Math.round(s.atkSpd)}%`)}
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ missões
+export function Quests({ hud }: P) {
+  const list = [...hud.quests].sort((a, b) => +a.done - +b.done);
+  const [sel, setSel] = useState<string | null>(null);
+  if (!list.length)
+    return (
+      <div className="none">
+        <p>Nenhuma missão aceita ainda.</p>
+        <p>Quem tem trabalho aparece com <b>!</b> em cima da cabeça e no minimapa. O primeiro é o Guarda Henrique, no portão de Tresvias.</p>
+      </div>
+    );
+  const q = list.find((e) => e.id === sel) ?? list[0], d = QUESTS.find((e) => e.id === q.id)!;
+  return (
+    <div className="quests">
+      <ul>
+        {list.map((e) => (
+          <li key={e.id}>
+            <button className={`${e === q ? "on" : ""}${e.done ? " done" : ""}`} onClick={() => (sfx.click(), setSel(e.id))}>
+              {e.title}
+              <small>{e.done ? "concluída" : e.ready ? "pronta pra entregar" : `${e.n} de ${e.need}`}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <article>
+        <h4>{q.title}</h4>
+        <p>{q.done ? d.thanks : q.ready ? `Trabalho feito. Volte e fale com ${q.giver}.` : d.ask}</p>
+        {!q.done && <p className="goal"><Icon of="retratos" id={d.monster} /> {q.name} <b>{q.n} / {q.need}</b></p>}
+        <hr />
+        <p className="reward">
+          <span>{q.done ? "Recebido" : "Recompensa"}</span>
+          <Coins n={d.gold} />
+          <span>{d.xp.toLocaleString("pt-BR")} XP</span>
+          {d.item && <span className="gift" {...tipFor(() => <h5>{ITEM_TPL[d.item![0]].name}</h5>)}><Icon of="itens" id={d.item[0]} label={ITEM_TPL[d.item[0]].name} />{d.item[1] > 1 && `×${d.item[1]}`}</span>}
+        </p>
+        <p className="dim">Pedido de {q.giver}</p>
+      </article>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ mapa
+// nome vai em cima do ponto; se já tem outro lugar logo ali em cima, vai embaixo
+const LOW = new Set(AREAS.filter((a) => [...AREAS, ...CAVE_ENTRANCES].some((b) => b.name !== a.name && Math.abs(b.x - a.x) < 48 && a.z - b.z >= -4 && a.z - b.z < 46 && a.z < 135) || CAVE_ENTRANCES.some((b) => b.name === a.name)).map((a) => a.name));
+export function WorldMap({ game, hud }: P) {
+  const ref = useRef<HTMLCanvasElement>(null), mp = game.mini, S = mp.canvas.width;
+  const fl = FLOORS[floorAt(hud.x, hud.z)];
+  useEffect(() => {
+    const c = ref.current!.getContext("2d")!;
+    c.imageSmoothingEnabled = true;
+    c.clearRect(0, 0, 960, 960);
+    c.filter = fl ? "sepia(.5) brightness(1.5)" : "sepia(.62) saturate(1.05) contrast(.96) brightness(1.42)";
+    c.drawImage(mp.canvas, 0, 0, 960, 960);
+    c.filter = "none";
+    // onde caçar o que as missões pedem
+    if (!fl)
+      for (const q of hud.quests.filter((e) => !e.done && !e.ready))
+        for (const z of SPAWN_ZONES.filter((e) => e.monster === QUESTS.find((d) => d.id === q.id)!.monster)) {
+          c.beginPath();
+          c.arc(((z.x - mp.ox) / S) * 960, ((z.z - mp.oz) / S) * 960, (z.radius / S) * 960, 0, 7);
+          c.fillStyle = "#b0281e30";
+          c.strokeStyle = "#8a1a14";
+          c.lineWidth = 4;
+          c.setLineDash([12, 9]);
+          c.fill();
+          c.stroke();
+        }
+    c.setLineDash([]);
+  }, [mp.canvas, S, mp.ox, mp.oz, fl, hud.quests.map((q) => `${q.id}${q.ready}${q.done}`).join()]);
+  const pos = (x: number, z: number) => ({ left: `${((x - mp.ox) / S) * 100}%`, top: `${((z - mp.oz) / S) * 100}%` });
+  return (
+    <>
+      <div className="chart">
+        <canvas
+          ref={ref}
+          width={960}
+          height={960}
+          aria-label="Clique pra andar até lá"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            game.walk(Math.round(mp.ox + ((e.clientX - r.left) / r.width) * S), Math.round(mp.oz + ((e.clientY - r.top) / r.height) * S));
+          }}
+        />
+        {!fl && AREAS.map((a) => <span key={a.name} className={`area${LOW.has(a.name) ? " low" : ""}`} style={pos(Math.max(mp.ox + S * 0.075, Math.min(mp.ox + S * 0.925, a.x)), Math.max(mp.oz + S * 0.06, a.z))}>{a.name}</span>)}
+        {!fl && CAVE_ENTRANCES.map((a) => <span key={a.id} className="cave" style={pos(a.x, a.z)} {...tipFor(() => <><h5>{a.name}</h5><p>Entrada de caverna</p></>)} />)}
+        {hud.dots.filter((d) => d.k === "offer" || d.k === "ready").map((d, i) => <span key={i} className="qm" style={pos(d.x, d.z)}>{d.k === "offer" ? "!" : "?"}</span>)}
+        {fl && <><span className="stair" style={pos(...fl.up)}>▲</span>{fl.down && <span className="stair" style={pos(...fl.down)}>▼</span>}</>}
+        <span className="you" style={{ ...pos(hud.x, hud.z), rotate: `${Math.PI - hud.facing}rad` }} />
+      </div>
+      <p className="legend">{fl ? `${fl.name}, ${-fl.depth}º andar. ▲ sobe${fl.down ? ", ▼ desce" : ""}.` : "Clique pra andar até um lugar. ! é missão, ◆ é entrada de caverna e o tracejado mostra onde caçar."}</p>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ opções
+export function Options({ game, hud, near, setNear, help, exit, close }: P & { near: boolean; setNear: (v: boolean) => void; help: () => void; exit: () => void; close: () => void }) {
+  const [mute, setMute] = useState(isMuted());
+  return (
+    <div className="opts">
+      <Check on={!mute} onChange={() => (setMuted(!mute), setMute(!mute))}>Som</Check>
+      <Check on={hud.follow} onChange={() => game.toggleFollow()}>Seguir o alvo sozinho <small>tecla F</small></Check>
+      <Check on={near} onChange={() => setNear(!near)}>Lista de monstros por perto</Check>
+      <hr />
+      <Btn onClick={help}>Como jogar</Btn>
+      <Btn onClick={exit}>Salvar e sair</Btn>
+      <Btn main onClick={close}>Voltar ao jogo</Btn>
+    </div>
+  );
+}
+export const Help = ({ touch, close }: { touch: boolean; close: () => void }) => (
+  <>
+    <Controls touch={touch} />
+    <Btn main onClick={close}>Jogar</Btn>
+  </>
+);
+
+// ------------------------------------------------------------------ saque, conversa e loja
+export function Loot({ game, hud, start }: P & { start: Start }) {
+  const c = hud.corpse!;
+  return (
+    <>
+      <div className="grid">
+        {c.gold > 0 && (
+          <button className="slot full" aria-label={`${c.gold} de ouro`} onClick={() => (sfx.coin(), game.take("gold"))} {...tipFor(() => <h5>{c.gold} de ouro</h5>)}>
+            <Icon of="itens" id="ouro" />
+            <b>{c.gold}</b>
+          </button>
+        )}
+        {c.items.map((it) => <Slot key={it.uid} it={it} onDown={start(it, "loot")} onUse={() => game.take(it.uid)} tipNode={itemTip({ game, hud }, it, "loot")} />)}
+      </div>
+      <Btn main onClick={() => game.take("all")}>Pegar tudo</Btn>
+    </>
+  );
+}
+
+export function Talk({ game, hud }: P) {
+  const t = hud.talk!, q = t.quest === "offer" || t.quest === "ready";
+  return (
+    <div className="says">
+      <div className="bust"><Icon of="retratos" id={t.id} /></div>
+      <div>
+        <h4>{t.name} <small>{t.role}</small></h4>
+        <p>{t.text}</p>
+        <div className="row">
+          {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : /\d|\?/.test(t.text) ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
+          <Btn onClick={() => game.closeTalk()}>Até logo</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Shop({ game, hud }: P) {
+  const t = hud.talk!;
+  return (
+    <>
+      <ul className="shop" data-drop="loja">
+        {t.sells.filter((id) => !ITEM_TPL[id].classes || ITEM_TPL[id].classes!.includes(game.ch.d.cls)).map((id) => {
+          const i = ITEM_TPL[id], cost = game.buyPrice(id), it = { uid: "loja-" + id, tpl: id, qty: 1, ...(i.slot ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {}) } as ItemInstance;
+          const buy = (n: number) => () => (sfx.coin(), game.buy(id, n));
+          return (
+            <li key={id} {...tipFor(() => <ItemInfo game={game} hud={hud} it={it} from="loja" price={cost} />)}>
+              <Slot it={it} />
+              <span>{i.name}<Coins n={cost} /></span>
+              <Btn small disabled={hud.gold < cost} onClick={buy(1)}>Comprar</Btn>
+              {i.stack && <Btn small disabled={hud.gold < cost * 10} onClick={buy(10)}>×10</Btn>}
+            </li>
+          );
+        })}
+      </ul>
+      <footer className="foot">
+        <Coins n={hud.gold} />
+        {t.buys && <span className="dim">Pra vender, arraste um item da mochila pra cá.</span>}
+      </footer>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ cartão com as ações do item
+export function ItemCard({ game, hud, sel, close }: P & { sel: Drag; close: () => void }) {
+  const { it, from } = sel, t = tpl(it.tpl), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
+  const [sure, setSure] = useState(false);
+  const act = (f: () => void) => () => (f(), close());
+  const up = sel.y > innerHeight * 0.5, worn = from !== "bag" && from !== "loot";
+  return (
+    <div className="veil" onPointerDown={close}>
+      <div className="card fine" style={{ left: Math.max(8, Math.min(sel.x - 130, innerWidth - 276)), ...(up ? { bottom: innerHeight - sel.y + 16 } : { top: sel.y + 16 }) }} onPointerDown={(e) => e.stopPropagation()}>
+        <ItemInfo game={game} hud={hud} it={it} from={from} />
+        <div className="row">
+          {from === "loot" && <Btn main onClick={act(() => game.take(it.uid))}>Pegar</Btn>}
+          {from === "bag" && hud.talk?.buys && <Btn main onClick={act(() => (sfx.coin(), game.sell(it.uid)))}>Vender</Btn>}
+          {from === "bag" && !hud.talk?.buys && (t.slot || t.heal) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : "Usar"}</Btn>}
+          {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Jogar mesmo?" : "Jogar fora"}</Btn>}
+          {worn && from !== "weapon" && <Btn main onClick={act(() => game.unequip(from as EquipSlot))}>Tirar</Btn>}
+        </div>
+      </div>
+    </div>
+  );
+}

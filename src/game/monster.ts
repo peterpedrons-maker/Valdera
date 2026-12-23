@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
-import { LEAN_BEAST, facing4, turnTo } from "./stance";
+import { LEAN_BEAST, turnTo } from "./stance";
 import { cone, ell, paint, sculpt, type Prim } from "./sculpt";
 
 type P3 = [number, number, number];
@@ -462,7 +462,7 @@ export class MonsterView {
     this.group.add(this.warn);
     scene.add(this.group);
     this.last.set(sim.pos.x, sim.pos.y, sim.pos.z);
-    this.lastFacing = this.face = facing4(sim.facing);
+    this.lastFacing = this.face = sim.facing;
   }
 
   readonly lean = LEAN_BEAST;
@@ -484,8 +484,7 @@ export class MonsterView {
     const kind = s.tpl.id === "lobo-alfa" || s.tpl.id === "ratazana" ? "lobo" : s.tpl.id;
     this.t += dt;
     this.group.position.set(s.pos.x, s.pos.y, s.pos.z);
-    // 4 direções, como a gente (o corpo vira rápido, sem deslizar)
-    this.face += turnTo(this.face, facing4(s.facing), dt * 14);
+    this.face += turnTo(this.face, s.facing, dt * 12);
     this.group.rotation.set(st === "dead" ? 0 : -LEAN_BEAST, this.face, 0);
     const moved = Math.hypot(s.pos.x - this.last.x, s.pos.z - this.last.z) / Math.max(dt, 1e-4);
     this.last.set(s.pos.x, s.pos.y, s.pos.z);

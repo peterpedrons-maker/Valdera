@@ -48,7 +48,7 @@ const N: Record<string, Clip> = {
   statue: def("statue", { dur: 1, loop: true, keys: [{ t: 0, p: P(REST, { hips: [0, 0, 0], chest: [-6, 0, 0], head: [-6, 0, 0], upperArmR: [-168, 0, -14], foreArmR: [-12, 0, 0], handR: [66, 0, 0], upperArmL: [-14, 10, 22], foreArmL: [-66, 0, 0], thighL: [-18, 0, 8], shinL: [18, 0, 0], thighR: [10, 0, -8], shinR: [6, 0, 0] }) }] }),
 };
 
-const LOD = 1.75; // figurante: escultura mais grossa que a do jogador (monta ~3× mais rápido)
+export const LOD = 1.75; // figurante: escultura mais grossa que a do jogador (monta ~3× mais rápido)
 
 interface NpcDef {
   id: string;
@@ -85,7 +85,7 @@ const walkRoad = (z0: number, z1: number, off: number): [number, number][] => {
   return out;
 };
 
-const NPCS: NpcDef[] = [
+export const NPCS: NpcDef[] = [
   { id: "kaelen", name: "Kaelen", role: "Aventureiro", app: A({ hair1: "#c9a05a", hair2: "#ecd49a", beard: "short" }), eq: { chest: "couraca-sagrada", shoulders: "ombreiras-sagradas", hands: "manoplas-aco", legs: "perneiras-sagradas", feet: "botas-aco", back: "capa-sagrada" }, weapon: ["sword", 1, 1], x: 5, z: 146, face: -1.2, clip: N.guard, say: ["Alguém pra caçar lobo?", "Junta mais um e a gente vai nos ursos."] },
   { id: "morwen", name: "Morwen", role: "Aventureira", app: A({ female: true, hair: "braid", hair1: "#8a2f1e", hair2: "#d8703a", skin: "#f4c4a0" }), eq: { chest: "robe-arcano", hands: "luvas-seda", feet: "sapatos-arcanos" }, weapon: ["staff", 1, null], x: 4, z: 143, face: 0.3, clip: CLIPS.stIdle, say: ["Preciso de mana. Muita mana.", "Quem morreu no bosque dos ursos levanta a mão."] },
   { id: "g1", name: "Guarda Henrique", role: "Guarda de Tresvias", app: GUARD, eq: GUARD_EQ, weapon: ["sword", 1, 1], x: 3, z: 149, face: -0.5, clip: N.guard, say: ["Portão fechado por ordem da guarda. Volte mais tarde.", "Cuidado com os lobos da Campina."] },
@@ -235,7 +235,7 @@ export class Npcs {
       n.anim.update(dt);
       n.art.preUpdate(dt);
       n.rig.group.position.set(n.x, n.d.y ?? 0, n.z);
-      n.view += turnTo(n.view, facing4(n.face), dt * 14);
+      n.view += turnTo(n.view, moving ? n.face : facing4(n.face), dt * 10);
       n.rig.group.rotation.set(0, n.view, 0);
       n.rig.group.updateMatrixWorld(true);
       n.art.postUpdate(dt);

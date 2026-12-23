@@ -1,6 +1,7 @@
 // PADRÃO VISUAL — perspectiva dos personagens. A câmera olha o chão de cima (57°), mas gente e
 // bicho são mostrados como nos clássicos de quadrados: quase de frente, com o corpo inclinado pra
-// câmera, e só em 4 direções (sul, leste, norte, oeste), sempre um pouco de três quartos.
+// câmera. Quem anda vira pra direção exata do passo, num giro macio (jogador, bicho e morador);
+// só o morador PARADO usa a pose de três quartos (facing4), que mostra melhor o rosto e a roupa.
 
 export const LEAN = 0.46; // ≈ 26°: gente
 export const LEAN_BEAST = 0.2; // bicho de quatro patas (inclinar mais afundaria a garupa)

@@ -17,13 +17,19 @@ import { CreatureView, isCreature } from "./creature";
 import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
 import { HERO_SCALE, Hero } from "./hero";
-import { Icons } from "./icons";
 import { LOOK, setSmoothLook } from "./materials";
 import { MonsterView } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
 import { PixelRenderer } from "./render";
 import { headAt } from "./stance";
+import { Doll } from "./doll";
+import seta from "@/assets/ui/cursor-seta.png";
+import nao from "@/assets/ui/cursor-nao.png";
+import ataque from "@/assets/ui/cursor-ataque.png";
+import saque from "@/assets/ui/cursor-saque.png";
+import conversa from "@/assets/ui/cursor-conversa.png";
+import escada from "@/assets/ui/cursor-escada.png";
 import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 
@@ -32,6 +38,8 @@ const FOV = 9; // teleobjetiva de longe: quase sem perspectiva, como um mapa de 
 const SUN_OFFSET = new THREE.Vector3(15, 17, 9);
 const CAVE_SUN = new THREE.Vector3(7, 20, 9); // na caverna é só um claro fraco de cima, pra dar volume
 const TEMPLE: [number, number] = [1, 146];
+// ponteiro do mouse: diz o que o clique vai fazer
+const CURSOR = { walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, npc: `url(${conversa}) 6 34, pointer`, stairs: `url(${escada}) 20 34, pointer` };
 const DAY = 14 * 60; // segundos de um dia inteiro
 
 export interface LogLine {
@@ -65,10 +73,12 @@ export interface Hud {
   spells: { id: string; name: string; mp: number; cd: number; max: number; desc: string; color: string }[];
   buffs: { id: string; name: string; left: number; max: number }[];
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
-  dots: { x: number; z: number; c: string }[];
+  dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" }[];
+  target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean } | null;
+  toasts: { id: number; icon: string; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
   talk: Talk | null;
-  quests: { title: string; name: string; n: number; need: number; ready: boolean }[];
+  quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; giver: string; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number } | null;
   warn: string;
@@ -88,7 +98,8 @@ export interface Talk {
 export class Game {
   ch: Character;
   world: TileWorld;
-  icons = new Icons();
+  doll = new Doll(); // o personagem fora do mundo: retrato e janela de equipamento
+  portrait = "";
   minimap: HTMLCanvasElement;
   private pr: PixelRenderer;
   private canvas: HTMLCanvasElement;
@@ -119,6 +130,7 @@ export class Game {
   private ptr: { x: number; y: number; down: boolean; t: number; moved: boolean } | null = null;
   private log: LogLine[] = [];
   private logId = 1;
+  private cursor = "";
   private warnText = "";
   private warnT = 0;
   private banner = { text: "", sub: "", t: 99 };
@@ -132,6 +144,8 @@ export class Game {
   private time = 0;
   private last = 0;
   private raf = 0;
+  private toasts: Hud["toasts"] = [];
+  private toastId = 1;
   private saveT = 0;
   private version = 0;
   private cssW = 1;
@@ -233,7 +247,6 @@ export class Game {
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
       if (e.code === "KeyF") this.world.follow = !this.world.follow;
       if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
-      if (e.code === "Escape") this.escape();
     });
     on(window, "keyup", (e: KeyboardEvent) => this.keys.delete(e.code));
     on(window, "blur", () => this.keys.clear());
@@ -273,6 +286,9 @@ export class Game {
     this.world.target = null;
     this.corpse = null;
     this.talk = null;
+  }
+  dropTarget() {
+    this.world.target = null;
   }
   hotkey(i: number) {
     if (i < 4) this.world.cast(i);
@@ -328,7 +344,10 @@ export class Game {
       if (t.visual && slot !== "weapon" && slot !== "offhand") eq[slot as "head"] = t.visual;
     }
     const w = d.equip.weapon ? tpl(d.equip.weapon.tpl).weaponVisual : undefined;
-    this.hero.setOutfit(cls.weapon, CLASS_APPEARANCE[cls.weapon], eq, w?.variant ?? 0, d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null);
+    const shield = d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null;
+    this.hero.setOutfit(cls.weapon, CLASS_APPEARANCE[cls.weapon], eq, w?.variant ?? 0, shield);
+    this.doll.hero.setOutfit(cls.weapon, CLASS_APPEARANCE[cls.weapon], eq, w?.variant ?? 0, shield);
+    this.portrait = this.doll.portrait();
     this.version++;
   }
   use(uid: string) {
@@ -348,6 +367,10 @@ export class Game {
     const r = this.ch.unequip(slot);
     if (r.ok) this.applyLook();
     else if (r.reason) this.warn(r.reason);
+  }
+  moveItem(uid: string, x: number, y: number) {
+    this.ch.moveItem(uid, x, y);
+    this.version++;
   }
   allocate(p: "vit" | "int" | "for" | "des") {
     this.ch.allocate(p);
@@ -451,6 +474,10 @@ export class Game {
   private warn(t: string) {
     this.warnText = t;
     this.warnT = 2.2;
+  }
+  private toast(icon: string, text: string, color = "#f2e6c8") {
+    this.toasts.push({ id: this.toastId++, icon, text, color, t: 0 });
+    if (this.toasts.length > 6) this.toasts.shift();
   }
   private show(text: string, sub = "") {
     this.banner = { text, sub, t: 0 };
@@ -611,7 +638,7 @@ export class Game {
     this.off.forEach((f) => f());
     this.ro.disconnect();
     this.overlay.dispose();
-    this.icons.dispose();
+    this.doll.dispose();
     forgetCaves();
     this.pr.dispose();
     this.canvas.remove();
@@ -680,8 +707,13 @@ export class Game {
         this.vfx.ring(this.pos, 2.4, 0.6, "#ffd84a");
         sfx.respawn();
         this.save();
-      } else if (ev.type === "gold") this.say(`+${ev.amount} de ouro`, "#ffd84a");
-      else if (ev.type === "loot") this.say(`Pegou ${ev.name}${ev.qty > 1 ? ` ×${ev.qty}` : ""}.`, "#cfe8ff");
+      } else if (ev.type === "gold") {
+        this.say(`+${ev.amount} de ouro`, "#ffd84a");
+        this.toast("ouro", `${ev.amount} de ouro`, "#ffdf7a");
+      } else if (ev.type === "loot") {
+        this.say(`Pegou ${ev.name}${ev.qty > 1 ? ` ×${ev.qty}` : ""}.`, "#cfe8ff");
+        this.toast(Object.values(ITEM_TPL).find((q) => q.name === ev.name)?.id ?? "", ev.name + (ev.qty > 1 ? ` ×${ev.qty}` : ""));
+      }
       else if (ev.type === "invFull") this.warn(`Mochila cheia: não coube ${ev.name}.`);
     }
     if (this.corpse && (!W.corpses.includes(this.corpse) || cheb(this.corpse.x, this.corpse.z, W.me.x, W.me.z) > 2 || (!this.corpse.gold && !this.corpse.items.length))) this.corpse = null;
@@ -698,6 +730,8 @@ export class Game {
     }
     this.banner.t += dt;
     this.warnT -= dt;
+    for (const q of this.toasts) q.t += dt;
+    while (this.toasts.length && this.toasts[0].t > 4) this.toasts.shift();
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     if ((this.saveT += dt) > 15) {
       this.saveT = 0;
@@ -743,7 +777,8 @@ export class Game {
     this.hover.visible = false;
     if (this.ptr) {
       const { hit, tile } = this.pick(this.ptr.x, this.ptr.y);
-      this.canvas.style.cursor = hit ? "pointer" : "default";
+      const cur = hit ? CURSOR[hit.kind] : W.map.portal?.(...tile) ? CURSOR.stairs : W.map.blocked(...tile) ? CURSOR.no : CURSOR.walk;
+      if (cur !== this.cursor) this.canvas.style.cursor = this.cursor = cur;
       if (!hit) {
         this.hover.visible = true;
         this.hover.position.set(tile[0], 0.13, tile[1]);
@@ -852,10 +887,18 @@ export class Game {
       spells: W.spells.map((s, i) => ({ id: s.id, name: s.name, mp: s.mp, cd: W.cds[i], max: s.cd, desc: s.desc, color: s.color })),
       buffs: W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })),
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: m.sim.tpl.id, name: MONSTERS[m.sim.tpl.id].name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
-      dots: [...W.mobs.filter((m: Mob) => cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, c: m.angry ? "#ff3a2a" : "#ffb04a" })), ...this.npcs.spots().map((n) => ({ x: n.x, z: n.z, c: "#fff27a" }))],
+      dots: [...W.mobs.filter((m: Mob) => cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
+        const q = this.questState(n.id);
+        return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
+      })],
+      target: W.target && { id: W.target.id, kind: W.target.sim.tpl.id, name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss },
+      toasts: [...this.toasts],
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },
-      quests: QUESTS.filter((q) => d.quests![q.id] && !d.quests![q.id].done).map((q) => ({ title: q.title, name: MONSTERS[q.monster].name, n: d.quests![q.id].n, need: q.n, ready: d.quests![q.id].n >= q.n })),
+      quests: QUESTS.filter((q) => d.quests![q.id]).map((q) => {
+        const s = d.quests![q.id], giverId = Object.keys(PEOPLE).find((k) => PEOPLE[k].quest === q)!;
+        return { id: q.id, title: q.title, name: MONSTERS[q.monster].name, n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, giverId, giver: this.npcs.spots().find((n) => n.id === giverId)?.name ?? "" };
+      }),
       log: this.log.slice(-60),
       banner: this.banner.t < 3.4 ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t } : null,
       warn: this.warnT > 0 ? this.warnText : "",

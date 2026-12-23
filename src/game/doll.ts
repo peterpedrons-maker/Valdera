@@ -1,0 +1,59 @@
+import * as THREE from "three";
+import { Hero } from "./hero";
+import { LOOK } from "./materials";
+
+// O personagem fora do mundo, em pé e de frente: vira o retrato do canto da tela e o boneco da
+// janela de equipamento (dá pra girar). Usa o mesmo Hero do jogo, então o que veste aqui é o que
+// aparece no mapa.
+const FLAT = 600; // o material soma o relevo do vale: aqui o chão é plano
+const W = 300, H = 440;
+
+export class Doll {
+  private r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  private scene = new THREE.Scene();
+  private cam = new THREE.PerspectiveCamera(12, W / H, 1, 60);
+  private at = new THREE.Vector3(FLAT, 0, 0);
+  hero = new Hero(this.scene);
+
+  constructor() {
+    const key = new THREE.DirectionalLight("#fff0d6", 2.6), rim = new THREE.DirectionalLight("#9fc0ff", 1.5), aim = new THREE.Object3D();
+    aim.position.copy(this.at);
+    key.target = rim.target = aim;
+    key.position.set(FLAT - 5, 8, 7);
+    rim.position.set(FLAT + 6, 4, -4);
+    this.scene.add(new THREE.HemisphereLight("#dfe8ff", "#6a5440", 1.4), key, rim, aim);
+    this.cam.layers.enableAll();
+  }
+  private shoot(w: number, h: number, y: number, size: number, x = 0) {
+    const d = size / 2 / Math.tan(THREE.MathUtils.degToRad(6)), cut = LOOK.uCamD.value;
+    this.hero.rig.group.rotation.x = 0; // a inclinação é só pra câmera de cima
+    this.r.setSize(w, h, false);
+    this.cam.aspect = w / h;
+    this.cam.position.set(FLAT + x, y + d * 0.07, d);
+    this.cam.lookAt(FLAT + x, y, 0);
+    this.cam.updateProjectionMatrix();
+    LOOK.uCamD.value = 0;
+    this.r.render(this.scene, this.cam);
+    LOOK.uCamD.value = cut;
+  }
+  portrait(): string {
+    this.hero.facing = 0.42;
+    for (let i = 0; i < 3; i++) this.hero.update(0.05, this.at, 0.42, false, false);
+    this.shoot(176, 176, 1.66, 0.74, 0.02);
+    return this.r.domElement.toDataURL();
+  }
+  // desenha no canvas da janela, virado pra `yaw`
+  draw(to: HTMLCanvasElement, yaw: number, dt: number) {
+    this.hero.facing = yaw;
+    this.hero.update(dt, this.at, yaw, false, false);
+    this.shoot(W, H, 0.99, 2.2);
+    const c = to.getContext("2d")!;
+    if (to.width !== W || to.height !== H) (to.width = W), (to.height = H);
+    c.clearRect(0, 0, W, H);
+    c.drawImage(this.r.domElement, 0, 0);
+  }
+  dispose() {
+    this.r.dispose();
+    this.r.forceContextLoss();
+  }
+}

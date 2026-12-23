@@ -4,7 +4,7 @@ import logo from "@/assets/menu/logo.webp";
 import guerreiro from "@/assets/menu/guerreiro.webp";
 import paladino from "@/assets/menu/paladino.webp";
 import { isMuted, setMuted, unlockAudio } from "@/game/audio";
-import { GLYPH } from "@/glyphs";
+import { Icon } from "@/ui/kit";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
 import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
 import { SPELLS } from "@/sim/data/spells";
@@ -76,11 +76,17 @@ export function Controls({ touch }: { touch: boolean }) {
       <dt>Atacar</dt>
       <dd>{touch ? "toque no monstro; ele bate sozinho" : "clique no monstro ou aperte Espaço; ele bate sozinho"}</dd>
       <dt>Golpes</dt>
-      <dd>{touch ? "botões embaixo da tela" : "1 a 4 · poções em 5 e 6"}</dd>
+      <dd>{touch ? "botões embaixo da tela" : "teclas 1 a 4; poções de 5 a 8"}</dd>
       <dt>Saque</dt>
       <dd>{touch ? "toque no corpo do monstro" : "clique no corpo, ou G pega tudo por perto"}</dd>
       <dt>Conversar</dt>
       <dd>{touch ? "toque na pessoa" : 'clique na pessoa, ou diga "oi" no chat (Enter)'}</dd>
+      {!touch && (
+        <>
+          <dt>Janelas</dt>
+          <dd>C personagem, B mochila, L missões, M mapa, Esc opções</dd>
+        </>
+      )}
       <dt>Cavernas</dt>
       <dd>ande até o buraco pra descer e até a escada pra subir</dd>
     </dl>
@@ -192,9 +198,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
             <ul className="moves">
               {SPELLS[cls].map((s) => (
                 <li key={s.id}>
-                  <svg viewBox="0 0 32 32" aria-hidden="true">
-                    <path d={GLYPH[s.id]} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <Icon of="golpes" id={s.id} />
                   <div>
                     <b>{s.name}</b>
                     {s.desc}

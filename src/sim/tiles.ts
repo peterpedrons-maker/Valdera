@@ -542,6 +542,7 @@ export class TileWorld {
           if (p.length) this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed);
         }
       }
+      if (m.t < 1) this.glide(m, 0); // a sobra do passo já conta neste quadro: anda sem engasgar
     }
     // golpe automático no alvo encostado
     const q = this.target;
