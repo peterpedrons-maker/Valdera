@@ -55,7 +55,11 @@ export const skillDot = (s: Skill, n: number) => (s.dot ?? 0) * (1 + ((n - 1) / 
 export const skillMp = (s: Skill, n: number) => Math.round(s.mp * (1 + (n - 1) / 18));
 export const skillVal = (s: Skill, n: number) => (s.val ? s.val[0] + ((s.val[1] - s.val[0]) * (n - 1)) / (s.kind === "passive" ? 99 : 18) : 0);
 const pct = (v: number) => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
-export const valTxt = (s: Skill, n: number, short = false) => pct(skillVal(s, n)) + (s.unit !== "s" ? "%" : short ? " s" : skillVal(s, n) === 1 ? " segundo" : " segundos");
+// segundos com duas casas, pra o ganho de cada nível aparecer
+export const valTxt = (s: Skill, n: number, short = false) => {
+  const v = skillVal(s, n);
+  return s.unit !== "s" ? pct(v) + "%" : (Math.round(v * 100) / 100).toLocaleString("pt-BR") + (short ? " s" : v < 2 ? " segundo" : " segundos");
+};
 export const describe = (s: Skill, n: number) => s.desc.replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
