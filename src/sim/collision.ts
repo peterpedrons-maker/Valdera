@@ -57,3 +57,23 @@ export class ObstacleGrid {
     });
   }
 }
+
+// quadrados onde dá pra chegar andando a partir de um ponto (mesma regra de quina do passo): canto
+// fechado vira parede, e ninguém nasce preso nele
+export function flood(free: (i: number, j: number) => boolean, S: number, si: number, sj: number): Uint8Array {
+  const ok = new Uint8Array(S * S), out = new Uint8Array(S * S), q = [sj * S + si];
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) ok[j * S + i] = free(i, j) ? 1 : 0;
+  out[q[0]] = 1;
+  while (q.length) {
+    const k = q.pop()!, i = k % S, j = (k - i) / S;
+    for (let dj = -1; dj <= 1; dj++)
+      for (let di = -1; di <= 1; di++) {
+        const x = i + di, z = j + dj, n = z * S + x;
+        if (x < 0 || z < 0 || x >= S || z >= S || !ok[n] || out[n]) continue;
+        if (di && dj && !ok[j * S + x] && !ok[z * S + i]) continue;
+        out[n] = 1;
+        q.push(n);
+      }
+  }
+  return out;
+}

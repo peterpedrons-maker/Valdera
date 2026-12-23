@@ -11,6 +11,7 @@ import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
 import { buildVillage } from "./village";
 import { buildCliffs } from "./cliffs";
+import { solidTiles } from "./solid";
 import { flameMesh } from "./flame";
 import { ENTRANCE_LAMPS, entranceGeo } from "./cave";
 import { CAVE_ENTRANCES } from "../sim/data/caves";
@@ -18,7 +19,7 @@ import { SURF } from "./surface";
 import { C, doorAt, drum, pc, spire, windowAt } from "./kit";
 import {
   BRIDGE, CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, MILL, NORTH_EXIT, PLAYER_START as START, SPAWN_ZONES, STONES, WALL_Z, WHEAT_FIELDS,
-  PIER, SHALLOW, TOWN, biome, forest, lakeR, inWheat, nearestRoad, onPier, onRoad, paved, plaza, roadX, water, yard, waterAt,
+  PIER, SHALLOW, TOWN, biome, fieldFence, forest, lakeR, inWheat, nearestRoad, onPier, onRoad, paved, plaza, roadX, water, yard, waterAt,
 } from "../sim/data/vale";
 
 // Vale do Trigal: 320 × 320 m (traçado em sim/data/vale.ts). Aqui só se constrói o desenho.
@@ -338,30 +339,38 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     }
   }
 
-  // cercas em volta dos trigais (com aberturas onde passa caminho)
+  // cercas em volta dos trigais: moirão a cada 2 quadrados, duas varas roliças; porteira aberta nas
+  // passagens e vara caída nos rombos dos javalis
   {
     const parts: THREE.BufferGeometry[] = [];
-    const fence = (x0: number, z0: number, x1: number, z1: number) => {
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      const n = Math.max(1, Math.round(len / 1.6));
-      for (let i = 0; i < n; i++) {
-        const ax = x0 + ((x1 - x0) * i) / n, az = z0 + ((z1 - z0) * i) / n;
-        const bx = x0 + ((x1 - x0) * (i + 1)) / n, bz = z0 + ((z1 - z0) * (i + 1)) / n;
-        if (onRoad((ax + bx) / 2, (az + bz) / 2, 1.2)) continue;
-        parts.push(piece(box(0.15, 0.9, 0.15), "#6a4a2e", { p: [ax, 0.38, az], r: [(rnd() - 0.5) * 0.1, rnd(), (rnd() - 0.5) * 0.1], top: "#8a6440", seed: i }));
-        const ry = Math.atan2(bx - ax, bz - az);
-        for (const h of [0.32, 0.62]) parts.push(piece(box(0.06, 0.09, len / n), "#7a5634", { p: [(ax + bx) / 2, h, (az + bz) / 2], r: [0, ry, 0], top: "#94704a" }));
-      }
+    const post = (x: number, z: number, h = 1.12, w = 0.2) => parts.push(pc(box(w, h, w, 0.05), C.dark, [x, h / 2 - 0.05, z], { surf: SURF.madeira, top: C.oakT, r: [(rnd() - 0.5) * 0.07, rnd() * 0.5, (rnd() - 0.5) * 0.07], seed: Math.round(x * 3 + z) }));
+    const bar = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, r = 0.055) => {
+      const d = Math.hypot(x1 - x0, z1 - z0) + 0.24, g = new THREE.CylinderGeometry(r, r * 1.15, d, 7).rotateX(Math.PI / 2);
+      parts.push(pc(g, C.oak, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], { surf: SURF.madeira, top: C.plankT, r: [Math.atan2(y0 - y1, d), Math.atan2(x1 - x0, z1 - z0), 0], seed: Math.round(x0 * 7 + z0 + y0 * 9) }));
     };
-    for (const f of WHEAT_FIELDS) {
-      const m = 0.6;
-      fence(f.x0 - m, f.z0 - m, f.x1 + m, f.z0 - m);
-      fence(f.x1 + m, f.z0 - m, f.x1 + m, f.z1 + m);
-      fence(f.x1 + m, f.z1 + m, f.x0 - m, f.z1 + m);
-      fence(f.x0 - m, f.z1 + m, f.x0 - m, f.z0 - m);
-    }
+    WHEAT_FIELDS.forEach((_, i) => {
+      const f = fieldFence(i), at = (k: number) => f[(k + f.length) % f.length];
+      f.forEach((q, k) => {
+        const next = at(k + 1), prev = at(k - 1);
+        const end = !q.gap && (next.gap || prev.gap), corner = q.side !== prev.side;
+        if (!q.gap && (k % 2 === 0 || end || corner)) post(q.x, q.z, end && (next.gap === "gate" || prev.gap === "gate") ? 1.5 : 1.12, end ? 0.24 : 0.2);
+        if (!q.gap && !next.gap) for (const y of [0.4, 0.78]) bar(q.x, q.z, next.x, next.z, y + (rnd() - 0.5) * 0.05, y + (rnd() - 0.5) * 0.05);
+        // porteira: folha de tábuas aberta pra fora do campo, encostada no moirão
+        if (next.gap === "gate" && !q.gap) {
+          const [ox, oz] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[q.side];
+          for (const y of [0.3, 0.6, 0.9]) bar(q.x + ox * 0.15, q.z + oz * 0.15, q.x + ox * 1.9, q.z + oz * 1.9, y, y, 0.05);
+          bar(q.x + ox * 0.2, q.z + oz * 0.2, q.x + ox * 1.85, q.z + oz * 1.85, 0.25, 0.95, 0.045);
+          post(q.x + ox * 1.95, q.z + oz * 1.95, 1.05, 0.13);
+        }
+        // rombo: varas no chão
+        if (q.gap === "broken" && !onRoad(q.x, q.z, 1) && k % 2) {
+          const a = rnd() * 6.28;
+          bar(q.x - Math.cos(a) * 0.7, q.z - Math.sin(a) * 0.7, q.x + Math.cos(a) * 0.7, q.z + Math.sin(a) * 0.7, 0.07, 0.16);
+        }
+      });
+    });
     const fm = new THREE.Mesh(merge(parts), mat);
-    fm.castShadow = true;
+    fm.castShadow = fm.receiveShadow = true;
     g.add(fm);
   }
 
@@ -414,6 +423,13 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     }
   }
 
+  // o que foi montado até aqui e é sólido bloqueia, tenha sido marcado à mão ou não (solid.ts). Vem
+  // antes das plantas e pedras, que assim já nascem em volta.
+  const seal = () => {
+    const mouth = (x: number, z: number) => CAVE_ENTRANCES.some((e) => Math.abs(x - e.x) < 2 && (z - e.z === 1 || (x === e.x && z === e.z))); // a boca da caverna fica livre
+    for (const [x, z] of solidTiles(g)) if (!mouth(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  };
+
   // lampiões ao longo da estrada perto da cidade (com luzinha que tremula)
   {
     const lamp = lampPostGeo();
@@ -449,6 +465,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     block(px + fx * (len + 0.3), pz + fz * (len + 0.3), 0.6);
     g.add(mesh(boatGeo(), mat, px + fx * (len - 1.5) + fz * 2.5, -0.28, pz + fz * (len - 1.5) - fx * 2.5, ry + 0.15));
   }
+  seal();
   const low = new Plants({
     reed: () => ({ wood: null, leaves: standing(CELL.cattail, 1.0, 1.5, 3, "#c8c8b8", "#ffffff", 1) }),
     reed2: () => ({ wood: null, leaves: standing(CELL.cattail, 1.3, 1.15, 3, "#b8c0a8", "#f4ffe8", 2) }),
@@ -591,26 +608,31 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     if (!clear(x, z, 0.9)) return;
     const b = biome(x, z), q = rnd();
     const s = 0.85 + rnd() * 0.6, m = mtx(x, -0.05, z, s, rnd() * 6.28);
-    if (b.waste > 0.4) return low.add(q < 0.5 ? "bushDry" : "tall", m);
-    const big = () => {
-      shade(x, z, 1.1 * s, 0.6);
-      bare(x, z, 0.5 * s);
+    // arbusto é grande e fechado: fica no centro do quadrado e bloqueia. Folha baixa dá pra pisar.
+    const thick = (kind: string) => {
+      const X = Math.round(x), Z = Math.round(z);
+      if (!clear(X, Z, 1.2) || !grid.free(X, Z, 0.4, 0.15)) return low.add("fern", m);
+      low.add(kind, mtx(X, -0.05, Z, s, rnd() * 6.28));
+      block(X, Z, 0.4);
+      shade(X, Z, 1.1 * s, 0.6);
+      bare(X, Z, 0.5 * s);
     };
+    if (b.waste > 0.4) return q < 0.5 ? thick("bushDry") : low.add("tall", m);
     if (b.autumn > 0.4) {
       if (q < 0.34) low.add("fernGold", m);
-      else if (q < 0.62) big(), low.add("bushRed", m);
+      else if (q < 0.62) thick("bushRed");
       else if (q < 0.72) shrooms.push(m);
       else low.add(q < 0.86 ? "fern" : "tall", m);
     } else if (b.dark > 0.35 || f > 0.6) {
       if (q < 0.45) low.add("fernDark", m);
       else if (q < 0.66) low.add("broadDark", m);
       else if (q < 0.76) shrooms.push(m);
-      else big(), low.add(q < 0.88 ? "bushBerry" : "bush", m);
-    } else if (b.dry > 0.4) low.add(q < 0.55 ? "tall" : q < 0.8 ? "bushLime" : "bushDry", m);
+      else thick(q < 0.88 ? "bushBerry" : "bush");
+    } else if (b.dry > 0.4) q < 0.55 ? low.add("tall", m) : thick(q < 0.8 ? "bushLime" : "bushDry");
     else if (q < 0.25) low.add("fern", m);
     else if (q < 0.42) low.add("broad", m);
     else if (q < 0.5) low.add("tall", m);
-    else big(), low.add(pickOf(["bush", "bush", "bushWhite", "bushPink", "bushLime"]), m);
+    else thick(pickOf(["bush", "bush", "bushWhite", "bushPink", "bushLime"]));
   };
   for (const t of treeAt) {
     const n = t.f > 0.4 ? 1 + Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 2);

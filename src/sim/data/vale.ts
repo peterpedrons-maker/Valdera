@@ -133,6 +133,28 @@ export const WHEAT_FIELDS = [
 export const inWheat = (x: number, z: number) =>
   WHEAT_FIELDS.some((f) => x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) && !onRoad(x, z, 1.2);
 
+// cercas dos trigais: uma fila de quadrados em volta de cada campo. `gates` = passagens (lado, onde
+// começa, largura); as `broken` são rombos que os javalis abriram.
+export type Side = "n" | "s" | "w" | "e";
+export const FIELD_GATES: { gates: [Side, number, number][]; broken: [Side, number, number][] }[] = [
+  { gates: [["n", 90, 3], ["w", 115, 3], ["s", 70, 3]], broken: [["e", 120, 3], ["n", 64, 3], ["s", 92, 4]] },
+  { gates: [["w", 78, 3], ["s", 108, 3]], broken: [["n", 104, 4], ["e", 74, 3]] },
+  { gates: [["s", 40, 3], ["w", 78, 3]], broken: [["n", 44, 3], ["e", 80, 3]] },
+];
+// quadrados da cerca de um campo, em ordem, com o vão marcado
+export function fieldFence(i: number): { x: number; z: number; side: Side; gap: "" | "gate" | "broken" }[] {
+  const f = WHEAT_FIELDS[i], { gates, broken } = FIELD_GATES[i], out: ReturnType<typeof fieldFence> = [];
+  const put = (x: number, z: number, side: Side, t: number) => {
+    const has = (l: [Side, number, number][]) => l.some(([s, a, n]) => s === side && t >= a && t < a + n);
+    out.push({ x, z, side, gap: has(gates) ? "gate" : has(broken) || onRoad(x, z, 1) ? "broken" : "" });
+  };
+  for (let x = f.x0 - 1; x < f.x1 + 1; x++) put(x, f.z0 - 1, "n", x);
+  for (let z = f.z0 - 1; z < f.z1 + 1; z++) put(f.x1 + 1, z, "e", z);
+  for (let x = f.x1 + 1; x > f.x0 - 1; x--) put(x, f.z1 + 1, "s", x);
+  for (let z = f.z1 + 1; z > f.z0 - 1; z--) put(f.x0 - 1, z, "w", z);
+  return out;
+}
+
 export const FARM = { x: 84, z: 94 }; // casa do moleiro; o moinho fica ao lado
 export const MILL = { x: 104, z: 98 };
 export const CAMP = { x: -112, z: 60 };

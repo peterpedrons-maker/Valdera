@@ -5,10 +5,11 @@ import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS } from "../sim/data/monsters";
 import { PEOPLE, QUESTS } from "../sim/data/people";
 import { SKILL, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
-import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt } from "../sim/data/vale";
+import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/vale";
 import { FLOORS, PORTALS, caveBlocked, floorAt, inCave } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import { terrainH } from "../sim/terrain";
+import { flood } from "../sim/collision";
 import { GCD, TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
 import type { EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
@@ -112,7 +113,7 @@ export class Game {
   private outdoor = new THREE.Group(); // tudo do vale: some de uma vez quando se entra numa caverna
   private cave: CaveScene | null = null;
   private fade = 0; // tela preta que abre depois de trocar de andar
-  private marks: { m: THREE.Mesh; t: number; dur: number }[] = [];
+  private marks: { m: THREE.Mesh; t: number; dur: number; id: number }[] = [];
   private camera = new THREE.PerspectiveCamera(FOV, 1, 20, 200);
   private sun: THREE.DirectionalLight;
   private hemi: THREE.HemisphereLight;
@@ -194,16 +195,16 @@ export class Game {
     this.npcs = new Npcs(this.outdoor, this.overlay, (id) => this.questMark(id));
     this.hero = new Hero(this.scene);
 
-    // mapa de quadrados: livre se um corpo cabe no centro do quadrado
+    // mapa de quadrados: livre se um corpo cabe no centro do quadrado e dá pra chegar lá a pé
     const S = MAP_HALF * 2 + 1;
-    const cache = new Int8Array(S * S);
+    const open = flood((i, j) => {
+      const x = i - MAP_HALF, z = j - MAP_HALF;
+      return i >= 3 && j >= 3 && i < S - 3 && j < S - 3 && z <= WALL_Z - 2 && this.land.grid.free(x, z, 0.27) && !deepWater(x, z);
+    }, S, TEMPLE[0] + MAP_HALF, TEMPLE[1] + MAP_HALF);
     const blocked = (x: number, z: number) => {
       if (inCave(x)) return caveBlocked(x, z);
       const i = x + MAP_HALF, j = z + MAP_HALF;
-      if (i < 3 || j < 3 || i >= S - 3 || j >= S - 3 || z > WALL_Z - 2) return true;
-      const k = j * S + i;
-      if (!cache[k]) cache[k] = this.land.grid.free(x, z, 0.27) ? 1 : 2;
-      return cache[k] === 2;
+      return i < 0 || j < 0 || i >= S || j >= S || !open[j * S + i];
     };
     const stairs = new Map(PORTALS.map((p) => [`${p.x},${p.z}`, p]));
     const portal = (x: number, z: number) => stairs.get(`${x},${z}`) ?? null;
@@ -562,15 +563,29 @@ export class Game {
       sfx.respawn();
     } else if (e.k === "floor") this.changeFloor(e.floor, e.dir);
     else if (e.k === "mark") {
-      // chefe preparando o golpe de área: quadrados vermelhos que enchem até a pancada
+      // golpe forte a caminho: quadrados vermelhos que enchem até a pancada
       for (const [x, z] of e.tiles) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ff3a1a", transparent: true, opacity: 0.2, depthWrite: false }));
         m.position.set(x, 0.1, z);
         m.renderOrder = 3;
         this.scene.add(m);
-        this.marks.push({ m, t: 0, dur: e.t });
+        this.marks.push({ m, t: 0, dur: e.t, id: e.id });
       }
       sfx.charge();
+    } else if (e.k === "unmark") {
+      for (const q of this.marks) if (q.id === e.id) q.t = q.dur;
+      const m = W.mobs.find((q) => q.id === e.id);
+      if (m) this.overlay.damage(this.head(m.pos as THREE.Vector3, 1.5), "interrompido", "block");
+    } else if (e.k === "special") this.specialFx(e);
+    else if (e.k === "summon") {
+      const m = W.mobs.find((q) => q.id === e.id);
+      if (m) {
+        this.vfx.ring(m.pos as THREE.Vector3, 3, 0.7, "#ff8a5a", 0.4);
+        this.vfx.dustBurst(m.pos as THREE.Vector3, 30, 4);
+        this.say(`${m.sim.tpl.name} chamou ajuda!`, "#ffb060");
+        this.warn(`${m.sim.tpl.name} chamou ajuda!`);
+      }
+      sfx.slam();
     } else if (e.k === "slam") {
       const p = new THREE.Vector3(e.x, 0, e.z);
       this.vfx.crack(p, 1.6);
@@ -587,6 +602,31 @@ export class Game {
       this.corpse = this.talk = null;
       this.say(`Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
       sfx.slam();
+    }
+  }
+
+  private specialFx(e: Extract<Ev, { k: "special" }>) {
+    const m = this.world.mobs.find((q) => q.id === e.id), at = (t: [number, number]) => new THREE.Vector3(t[0], 0, t[1]);
+    if (!m) return;
+    if (e.kind === "patada") {
+      for (const t of e.tiles) this.vfx.crack(at(t), 0.85), this.vfx.dustBurst(at(t), 7, 1.8);
+      this.vfx.ring(at(e.tiles[1]), 1.5, 0.3, "#ffd0a0", 0.3);
+      sfx.slam();
+    } else if (e.kind === "teia") {
+      // fios brancos abertos no chão, que somem quando o passo solta
+      const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: "#f4f0ff", transparent: true, opacity: 0.85, depthWrite: false });
+      for (let i = 0; i < 6; i++) g.add(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.035).rotateX(-Math.PI / 2).rotateY((i / 6) * Math.PI), mat));
+      for (const r of [0.22, 0.44, 0.68]) g.add(new THREE.Mesh(new THREE.RingGeometry(r, r + 0.035, 12).rotateX(-Math.PI / 2), mat));
+      g.position.copy(at(e.tiles[0])).setY(0.12);
+      this.scene.add(g);
+      setTimeout(() => (this.scene.remove(g), mat.dispose()), 3000);
+      if (e.hit) this.warn("Preso na teia! Você anda mais devagar.");
+      sfx.release();
+    } else {
+      this.vfx.dustBurst(m.pos as THREE.Vector3, e.kind === "arrancada" ? 18 : 9, 2.6);
+      if (e.kind === "arrancada") for (const t of e.tiles) this.vfx.dustBurst(at(t), 3, 1.2);
+      if (!e.hit && e.kind === "arrancada") this.overlay.damage(this.head(m.pos as THREE.Vector3, 1.6), "tonto", "miss");
+      sfx.dash();
     }
   }
 
@@ -838,6 +878,11 @@ export class Game {
       v.group.visible = d < 18;
       v.update(dt);
       const alive = m.sim.state !== "dead";
+      // tonto: estrelinhas girando na cabeça
+      if (alive && v.group.visible && m.stun > 0.2 && Math.random() < dt * 14) {
+        const a = this.time * 7 + m.id;
+        this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + Math.cos(a) * 0.35, v.topY + 0.1, m.pos.z + Math.sin(a) * 0.35), vel: new THREE.Vector3(0, 0.2, 0), color: "#ffffff", color2: "#ffd84a", life: 0.45, size: 3.2, drag: 1 });
+      }
       // lento: poeira azul nos pés · guarda quebrada: lascas claras no corpo
       if (alive && v.group.visible && (m.slowT > 0 || m.weakT > 0) && Math.random() < dt * 12) {
         const slow = m.slowT > 0 && (m.weakT <= 0 || Math.random() < 0.5);
