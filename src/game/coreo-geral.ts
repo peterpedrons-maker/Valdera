@@ -3,19 +3,19 @@ import type { Coreo } from "./coreo";
 // Habilidades que todos têm: sem arma na mão, então só braços, tronco e pernas.
 export const GERAL: Record<string, Coreo> = {
   // Primeiros Socorros: joelho no chão, enrola a faixa no antebraço
-  socorros: { dur: 1.2, loop: true, passos: [
+  socorros: { dur: 1.2, loop: true, nua: true, passos: [
     { t: 0, h: -0.4, q: [8, 0, 0], c: [24, 8, 0], o: [10, 34], L: [0.14, 0.98, 0.36], pL: [0, 1, 0], dL: [-0.8, 0.1, 0.4], cL: [1, -0.5, 0], R: [-0.06, 1.12, 0.36], pR: [0, -1, 0], dR: [0.7, 0, 0.5], cR: [-1, -0.2, 0], e: [0.17, 0.28, 8], d: [-0.16, -0.2, -14] },
     { t: 0.3, R: [0.06, 1.02, 0.5], c: [25, 6, 0] },
     { t: 0.6, h: -0.41, R: [0.04, 0.9, 0.36], L: [0.14, 1.0, 0.37] },
     { t: 0.9, R: [-0.02, 1.0, 0.24], c: [23, 10, 0] },
   ] },
   // Retorno: mãos postas, corpo leve, luz subindo
-  retorno: { dur: 3, loop: true, passos: [
+  retorno: { dur: 3, loop: true, nua: true, passos: [
     { t: 0, h: 0.02, q: [0, 0, 0], c: [-4, 0, 0], o: [0, 16], L: [0.04, 1.18, 0.3], pL: [-1, 0, 0], dL: [0, 1, 0.1], cL: [1, -0.5, 0], R: [-0.04, 1.18, 0.3], pR: [1, 0, 0], dR: [0, 1, 0.1], cR: [-1, -0.5, 0], e: [0.09, 0.02, 8, 0.05], d: [-0.09, -0.02, -8, 0.05] },
     { t: 1.5, h: 0.07, c: [-8, 0, 0], o: [0, 6], L: [0.04, 1.22, 0.3], R: [-0.04, 1.22, 0.3], e: [0.09, 0.02, 10, 0.1], d: [-0.09, -0.02, -10, 0.1] },
   ] },
   // Corrida: agacha na largada e dispara
-  corrida: { dur: 0.7, passos: [
+  corrida: { dur: 0.7, nua: true, passos: [
     { t: 0.16, h: -0.36, z: -0.04, q: [26, 0, 0], c: [22, 0, 0], o: [0, -4], R: [-0.26, 0.6, 0.34], L: [0.26, 0.86, -0.26], e: [0.13, 0.28, 4], d: [-0.13, -0.4, -4] },
     { t: 0.34, h: -0.08, z: 0.14, q: [22, 0, 0], c: [10, 14, 0], o: [0, 0], R: [-0.28, 0.98, -0.24], L: [0.22, 1.14, 0.42], e: [0.12, 0.1, 4], d: [-0.12, 0.4, -4, 0.22] },
   ] },

@@ -16,13 +16,15 @@ ${TERRAIN_GLSL}
 attribute float aSize;
 attribute float aAlpha;
 attribute vec3 aColor;
+uniform float uH;
 varying float vAlpha;
 varying vec3 vColor;
 void main() {
   vAlpha = aAlpha;
   vColor = aColor;
   gl_Position = projectionMatrix * viewMatrix * tW(modelMatrix * vec4(position, 1.0));
-  gl_PointSize = aSize;
+  // tamanho em metros (3 centímetros por ponto): igual em qualquer tela e em qualquer aproximação
+  gl_PointSize = max(1.5, aSize * 0.038 * projectionMatrix[1][1] * uH * 0.5 / gl_Position.w);
 }
 `;
 const pFrag = /* glsl */ `
@@ -30,8 +32,10 @@ uniform float uBoost;
 varying float vAlpha;
 varying vec3 vColor;
 void main() {
-  if (vAlpha <= 0.01) discard;
-  gl_FragColor = vec4(vColor * uBoost, vAlpha);
+  float r = length(gl_PointCoord - 0.5) * 2.0;
+  float a = uBoost > 1.0 ? pow(max(0.0, 1.0 - r), 1.5) : smoothstep(1.0, 0.35, r) * 0.85;
+  if (vAlpha * a <= 0.01) discard;
+  gl_FragColor = vec4(vColor * uBoost, vAlpha * a);
 }
 `;
 
@@ -89,13 +93,15 @@ class ParticleSystem {
     const m = new THREE.ShaderMaterial({
       vertexShader: pVert,
       fragmentShader: pFrag,
-      uniforms: { uBoost: { value: additive ? 1.8 : 1 } },
+      uniforms: { uBoost: { value: additive ? 1.8 : 1 }, uH: { value: 600 } },
       transparent: true,
       depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
     this.points = fx(new THREE.Points(g, m));
     this.points.frustumCulled = false;
+    const sz = new THREE.Vector2();
+    this.points.onBeforeRender = (r) => { const t = r.getRenderTarget(); m.uniforms.uH.value = t ? t.height : r.getDrawingBufferSize(sz).y; };
   }
 
   spawn(o: ParticleOpts) {
@@ -148,7 +154,7 @@ class ParticleSystem {
       ap[i * 3 + 2] = this.pos[i * 3 + 2];
       for (let c = 0; c < 3; c++) ac[i * 3 + c] = this.col2[i * 3 + c] + (this.col[i * 3 + c] - this.col2[i * 3 + c]) * f;
       aa[i] = Math.min(1, f * 1.6);
-      as[i] = Math.max(1, Math.round(this.size[i] * (0.4 + 0.6 * f)));
+      as[i] = this.size[i] * (0.4 + 0.6 * f);
     }
     this.aPos.needsUpdate = this.aCol.needsUpdate = this.aAlpha.needsUpdate = this.aSize.needsUpdate = true;
     this.points.geometry.setDrawRange(0, n);
@@ -418,16 +424,24 @@ export interface Wave {
   hitCounts: Map<unknown, number>;
 }
 
+// anel de choque: transparente por dentro, aceso perto da borda
+function shock() {
+  const g = new THREE.RingGeometry(0.62, 1, 56, 4), p = g.getAttribute("position"), c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const u = Math.max(0, (Math.hypot(p.getX(i), p.getY(i)) - 0.62) / 0.38), a = u > 0.98 ? 0.25 : u ** 2.4; c.set([a, a, a], i * 3); }
+  return g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+}
+
 export class VFX {
   group = new THREE.Group();
   sparks = new ParticleSystem(1600, true);
   dust = new ParticleSystem(900, false);
   trail = new SwordTrail();
+  trail2 = new SwordTrail(); // segunda arma
   waves: Wave[] = [];
   private rings: Ring[] = [];
   private spikes: Spike[] = [];
   private ghosts: Ghost[] = [];
-  private ringGeo = new THREE.RingGeometry(0.82, 1, 40);
+  private ringGeo = shock();
   private spikeGeo = new THREE.ConeGeometry(0.32, 1, 4);
   private spikeMat = toon("#8b7a66");
   private tmp = new THREE.Vector3();
@@ -451,7 +465,7 @@ export class VFX {
       scene.add(l);
       this.lights.push({ l, t: 1, dur: 1, i0: 0 });
     }
-    this.group.add(this.sparks.points, this.dust.points, this.trail.mesh);
+    this.group.add(this.sparks.points, this.dust.points, this.trail.mesh, this.trail2.mesh);
     for (let i = 0; i < 10; i++) {
       const ghostMat = new THREE.MeshBasicMaterial({
         color: "#6fd6ff",
@@ -487,7 +501,7 @@ export class VFX {
     s.i0 = intensity;
   }
 
-  private addTimed(obj: THREE.Object3D, dur: number, tick?: (o: THREE.Object3D, k: number, t: number) => void, follow?: THREE.Vector3) {
+  addTimed(obj: THREE.Object3D, dur: number, tick?: (o: THREE.Object3D, k: number, t: number) => void, follow?: THREE.Vector3) {
     fx(obj);
     obj.traverse((o) => fx(o));
     this.group.add(obj);
@@ -577,9 +591,9 @@ export class VFX {
 
   // flash em estrela + risco de corte atravessando o ponto de impacto
   impact(p: THREE.Vector3, heavy: boolean, color: THREE.ColorRepresentation = "#fff2b0") {
-    this.light(p, color, heavy ? 9 : 5, heavy ? 0.3 : 0.18, heavy ? 7 : 5);
+    this.light(p, color, heavy ? 4.5 : 2.6, heavy ? 0.3 : 0.18, heavy ? 6 : 4.5);
     const r = Math.random() * Math.PI;
-    const big = heavy ? 1.9 : 1.3;
+    const big = heavy ? 1.45 : 1.0;
     this.flash(this.texStar, p, color, new THREE.Vector2(0.3, 0.3), new THREE.Vector2(big, big), heavy ? 0.16 : 0.11, r);
     this.flash(this.texStreak, p, "#ffffff", new THREE.Vector2(0.4, 0.5), new THREE.Vector2(heavy ? 3.6 : 2.6, 0.5), 0.1, r + Math.PI / 2 + (Math.random() - 0.5));
     if (heavy) this.flash(this.texStreak, p, color, new THREE.Vector2(0.4, 0.6), new THREE.Vector2(3.2, 0.6), 0.13, r + 0.4);
@@ -637,7 +651,7 @@ export class VFX {
 
   hitBurst(p: THREE.Vector3, dir: THREE.Vector3, heavy: boolean, color = "#fff2b0") {
     this.impact(p, heavy, color);
-    const n = heavy ? 26 : 14;
+    const n = heavy ? 18 : 9;
     for (let i = 0; i < n; i++) {
       const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 - 0.2, Math.random() - 0.5).normalize();
       v.addScaledVector(dir, 0.8).normalize().multiplyScalar(5 + Math.random() * (heavy ? 12 : 8));
@@ -649,7 +663,7 @@ export class VFX {
         color: "#ffffff",
         color2: color,
         life: 0.08,
-        size: heavy ? 9 : 6,
+        size: heavy ? 6 : 4,
         drag: 0,
       });
     }
@@ -677,7 +691,7 @@ export class VFX {
       const mesh = fx(
         new THREE.Mesh(
           this.ringGeo,
-          new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+          new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, vertexColors: true }),
         ),
       );
       mesh.rotation.x = -Math.PI / 2;

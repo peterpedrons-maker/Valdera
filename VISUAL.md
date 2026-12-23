@@ -54,7 +54,7 @@ realista, não é anime, não é chibi.
   mão, ombreira, quadril, saia e perna se fundem no mesmo volume, com junção macia (`ks` em `sculpt.ts`). Nada de
   peça pousada em cima: ombreira veste o ombro (`wear`), correia é relevo do braço, e saia, túnica e robe são volume
   maciço do corpo (`saia`), que anda com a coxa (`skirtWeights`). Pano solto só capa e tabardo.
-- **O movimento é encadeado**: quadril e cabeça puxam, depois peito, braço e mão (`CHAIN` em `anim.ts`); nenhuma pose
+- **O movimento é encadeado**: quadril e cabeça puxam, depois peito, braço e mão (`CHAIN` em `anim.ts`; nos golpes, quem faz isso é o coreógrafo, seção 12); nenhuma pose
   para com todas as juntas ao mesmo tempo. Parado, o corpo inteiro respira (`sway` em `articulation.ts`).
 - A escultura roda num Worker (`escultor.ts`): trocar de roupa ou aparecer inimigo novo não para o jogo.
 - **Cada faixa tem desenho, metal e pano próprios**, nunca a mesma peça repintada:
@@ -130,3 +130,24 @@ realista, não é anime, não é chibi.
 - Toda coisa clicável tem dica com o mouse; item mostra ▲/▼ comparado com o que está vestido.
 - Esc desfaz de fora pra dentro: cartão, conversa/saque, janela da frente, alvo e, por fim, opções.
 - Celular: uma janela por vez, presa embaixo; golpes e botões na altura do polegar.
+
+## 12. Golpes do jogador: gesto, efeito e som
+
+Toda habilidade usável tem **gesto, efeito e som só dela**, e os três mostram o que ela faz: estocada estoca, giro gira,
+flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples, mas também têm gesto próprio.
+
+- **Gesto** (`src/game/coreo.ts` + `coreo-<classe>.ts`): o coreógrafo recebe *passos* — por onde passa o punho, pra onde a
+  lâmina aponta, onde está o peso, onde cada pé pisa — e devolve o corpo inteiro, **40 poses por segundo**. O pé só sai do
+  chão quando dá um passo; cotovelo e joelho são resolvidos; a arma roda no cabo pro fio ir na frente do corte. `w: "seco"`
+  é a pancada que trava; `seg(t)` segura a pose; `giro` roda o corpo, `vira` é cambalhota, `crava` deixa a lâmina entrar na terra.
+- **Tempo**: a pancada do gesto cai na hora da regra (`tiles.ts`): 0,2 s de perto, 0,16 s pra soltar flecha ou magia, 0,32 s no
+  abalo e na nova, 0,4 s no salto, 1 s no meteoro. O gesto pode continuar depois; a regra não muda.
+- **Duas armas**: `coreos.ts` diz que tabela cada arma usa. A segunda herda a da primeira e troca só o que pede outro gesto.
+  Dois machados sem ordem pra esquerda batem juntos. Inimigo humano usa os mesmos gestos.
+- **Andando**: o tronco golpeia e as pernas seguem na corrida (`Hero.stride`).
+- **Efeito** (`golpes-heroi.ts`, peças em `fx-heroi.ts`): corte em arco, lança de luz, onda de grito, símbolo no chão, brasão sobre
+  a cabeça, lascas, fumaça, objeto que brota. O rastro da lâmina segue a arma de verdade (`Game.rastro`). Nada de clarão branco
+  que esconda o personagem: a cor da habilidade manda, o branco é só o fio.
+- **Som** (`sons.ts`): receita por habilidade com camadas de material (lâmina no ar, aço, terra, fogo, gelo, raio, voz, corda),
+  no tempo do gesto. Golpe automático tem um som por arma (`auto-<arma>`).
+- **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `SONS`, com o mesmo `id`.

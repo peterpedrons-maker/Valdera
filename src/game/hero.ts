@@ -5,7 +5,7 @@ import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
 import { esculpir } from "./escultor";
 import { faceLook, type Appearance, type Equipment } from "./gear";
-import { AUTOS, coreo, guarda } from "./coreos";
+import { AUTOS, correr, coreo, guarda } from "./coreos";
 import { CapeWind } from "./jiggle";
 import { LEAN, turnTo } from "./stance";
 import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
@@ -19,24 +19,9 @@ export function stocky(B: Record<string, THREE.Bone>) {
   B.head.scale.setScalar(1.27);
   for (const b of ["handL", "handR"]) B[b].scale.setScalar(1.12);
 }
-const SWINGS: Record<WeaponId, string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"], axe: ["ax1", "ax2"], bow: ["bowShot", "bowShot"], staff: ["staffCast", "staffCast2"], katana: ["ka1", "ka2"], mace: ["a1", "a2"], axes: ["tw1", "tw2"], crossbow: ["xbShot", "xbShot"], wand: ["wdCast", "wdCast2"] };
 // andando com a arma na mão
-const RUN: Record<WeaponId, Clip> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, axe: CLIPS.runAx, bow: CLIPS.runBow, staff: CLIPS.runSt, katana: GAIT.jogGs, mace: GAIT.jogSh, axes: CLIPS.runTw, crossbow: CLIPS.runXb, wand: CLIPS.runWd };
-// a mesma habilidade com a segunda arma da classe: troca o gesto da primeira pelo dela
-const SWAP: Partial<Record<WeaponId, Record<string, string>>> = {
-  katana: { gs1: "ka1", gs2: "ka2" },
-  axes: { ax1: "tw1", ax2: "twCross", ax3: "twBoth" },
-  crossbow: { bowShot: "xbShot", bowPower: "xbPower", bowSky: "xbSky", backflipShot: "xbFlip" },
-  wand: { staffCast: "wdCast", staffCast2: "wdCast2", staffBig: "wdBig", staffSlam: "wdSlam" },
-};
-// gesto de cada habilidade das outras classes: clipe, duração, velocidade
-const ACTS: Record<string, [string, number, number]> = {
-  certeiro: ["bowPower", 0.5, 2], chuva: ["bowSky", 0.55, 2], perna: ["bowShot", 0.42, 1], veneno: ["bowShot", 0.42, 1], marca: ["bowShot", 0.4, 1], perfurante: ["bowPower", 0.5, 2.2], explosiva: ["bowPower", 0.5, 2.2],
-  recuo: ["backflipShot", 0.5, 1.1], aguia: ["bowSky", 0.7, 1.2], espinhos: ["pickup", 0.6, 1.5], sumico: ["pickup", 0.5, 1.6],
-  machadada: ["ax3", 0.62, 1.25], ceifada: ["ax2", 0.55, 1], berro: ["warcry", 0.85, 1.1], "machado-voa": ["axeThrow", 0.62, 1.1], salto: ["leap", 0.7, 1.5], furia: ["warcry", 0.85, 1.1], dilacerar: ["ax1", 0.5, 1.1], "sede-guerra": ["warcry", 0.85, 1.1],
-  "totem-brasa": ["consecrate", 0.7, 1.2], "pele-urso": ["warcry", 0.85, 1.1], rugido: ["warcry", 0.85, 1.3],
-  dardo: ["staffCast", 0.45, 1.1], nova: ["staffSlam", 0.7, 1.3], raios: ["staffCast2", 0.5, 1.1], estaca: ["staffCast", 0.45, 1.1], "escudo-magico": ["staffBig", 0.7, 1.4], bola: ["staffCast2", 0.5, 1.1], foco: ["staffBig", 0.8, 1.2], meteoro: ["staffBig", 0.8, 1.3], orbe: ["staffCast2", 0.5, 1], familiar: ["staffBig", 0.8, 1.2], prisao: ["staffSlam", 0.7, 1.3],
-};
+// espada, montante e as parecidas têm corrida própria; as outras levam a guarda e as pernas da corrida
+const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh };
 const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
@@ -54,9 +39,8 @@ export class Hero {
   ready = false; // a malha já chegou
   private look = 0;
   facing = Math.PI;
-  private action: { t: number; dur: number; spin: number } | null = null;
+  private action: { t: number; dur: number } | null = null;
   private swingN = 0;
-  private chain: [string, number, number][] = []; // golpes encadeados: clipe, duração, velocidade
   private bareT = 0; // escudo ou machado voando: some da mão até voltar
   private sat = 0; // 0 em pé · 1 sentando · 2 sentado
   private armed = false;
@@ -103,61 +87,29 @@ export class Hero {
     this.stowT = -1;
     this.rig.stow(false);
   }
+  // comprimento da arma até a ponta, e a velocidade dela agora (m/s; 0 fora de golpe)
+  get tip() {
+    return WEAPON_INFO[this.weapon].tip[2] || 0.5;
+  }
+  get tipSpeed() {
+    return this.action && this.action.t > 0.09 && this.anim.clip?.exact ? this.anim.ex.vel * this.anim.speed : 0;
+  }
   // golpe coreografado; `hit` = quando a regra diz que ele acerta (acelera ou segura o gesto pra bater junto)
   private dance(id: string, speed = 1) {
     const c = coreo(id, this.weapon);
     if (!c) return false;
     this.draw();
     this.anim.play(c, 0.05, speed);
-    this.action = { t: 0, dur: c.dur / speed, spin: 0 };
+    this.action = { t: 0, dur: c.dur / speed };
     return true;
   }
-  private act(clip: string, dur: number, speed = 1, spin = 0) {
-    this.draw();
-    this.anim.play(CLIPS[SWAP[this.weapon]?.[clip] ?? clip], 0.06, speed);
-    this.action = { t: 0, dur, spin };
-  }
+  golpe: string | undefined; // habilidade em curso (cor do rastro)
   swing(spell?: string, speed = 1) {
-    const two = MAIN_OF[this.weapon] === "greatsword";
-    this.chain = [];
+    this.golpe = spell;
     this.sat = 0;
     this.rig.face?.flash("angry", 0.7);
-    if (this.dance(spell ?? AUTOS[this.weapon][this.swingN % AUTOS[this.weapon].length], speed)) return void (spell || this.swingN++);
-    if (spell && ACTS[spell]) this.act(...ACTS[spell]);
-    else if (spell === "trio") {
-      this.act("bowShot", 0.2, 2);
-      this.chain = [["bowShot", 0.2, 2], ["bowShot", 0.42, 1.6]];
-    } else if (spell === "frenesi") {
-      this.act("ax1", 0.2, 2.2);
-      this.chain = this.weapon === "axes" ? [["tw2", 0.2, 2.2], ["ax1", 0.2, 2.2], ["ax2", 0.2, 2.2], ["ax3", 0.55, 1.4]] : [["ax2", 0.2, 2.2], ["ax1", 0.2, 2.2], ["ax3", 0.55, 1.4]];
-    } else if (spell === "passo-arcano") return;
-    else if (spell === "triplo") {
-      this.act("gs1", 0.21, 1.9);
-      this.chain = [["gs2", 0.21, 1.9], ["gs3", 0.55, 1.35]];
-    } else if (spell === "abalo") this.act("quake", CLIPS.quake.dur);
-    else if (spell === "ombro") this.act("dash", 0.4);
-    else if (spell === "rasteira") this.act("gs1", 0.55);
-    else if (spell === "quebra" || spell === "linha") this.act("gs3", 0.8);
-    else if (spell === "fio") this.act("warcry", 0.95);
-    else if (spell === "pele") this.act("divine", 0.95);
-    else if (spell === "giro") this.act("whirl", 0.55, 1, Math.PI * 4);
-    else if (spell === "investida") this.act("dashSlash", 0.5);
-    else if (spell === "grito") this.act("warcry", 0.95);
-    else if (spell === "pancada") this.act("shieldBash", 0.6);
-    else if (spell === "arremesso") this.act("shieldThrow", 0.72);
-    else if (spell === "julgamento") this.act("judgment", 0.85);
-    else if (spell === "aurora") this.act("a1", 0.6);
-    else if (spell === "clarao") this.act("consecrate", 0.85);
-    else if (spell === "graca") this.act("a4", 0.8);
-    else if (spell === "fulgor" || spell === "bencao") this.act("divine", 0.95);
-    else if (spell === "cura" || spell === "escudo") this.act("divine", 0.95);
-    else if (spell === "consagrar") this.act("consecrate", 0.85);
-    else if (spell === "brutal" || spell === "sagrado") this.act(two ? "gs3" : "a4", 0.8);
-    else {
-      const l = SWINGS[this.weapon];
-      const c = l[this.swingN++ % 2];
-      this.act(c, Math.min(0.62, CLIPS[c].dur));
-    }
+    const l = AUTOS[this.weapon];
+    if (!spell || !this.dance(spell, speed)) this.dance(l[this.swingN++ % l.length]);
   }
   // sumiço: o corpo fica quase transparente
   ghost(on: boolean) {
@@ -184,7 +136,7 @@ export class Hero {
   gesture(clip: string) {
     if (this.dead || this.action) return;
     this.anim.play(CLIPS[clip], 0.15);
-    this.action = { t: 0, dur: CLIPS[clip].dur, spin: 0 };
+    this.action = { t: 0, dur: CLIPS[clip].dur };
   }
   die() {
     this.dead = true;
@@ -195,11 +147,12 @@ export class Hero {
   revive() {
     this.dead = false;
     this.anim.play(CLIPS.respawn, 0);
-    this.action = { t: 0, dur: CLIPS.respawn.dur, spin: 0 };
+    this.action = { t: 0, dur: CLIPS.respawn.dur };
     this.rig.face?.flash("neutral", 0.1);
   }
 
-  update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean, sit = false) {
+  update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean, chan: string | false = false) {
+    const sit = chan === "descansar";
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
     this.bareT = Math.max(0, this.bareT - dt);
     const thrown = MAIN_OF[this.weapon] === "axe" ? this.rig.weapon : this.rig.shield;
@@ -209,7 +162,6 @@ export class Hero {
     // o corpo andar de lado e dar tranco a cada curva do caminho
     const turn = turnTo(this.facing, facing, dt * 15);
     this.facing += turn;
-    let spin = 0;
     if (!this.dead) {
       if (combat && !this.armed) this.draw();
       if (!combat && this.armed && this.stowT < 0 && !this.action) {
@@ -219,35 +171,36 @@ export class Hero {
       if (this.action) {
         const a = this.action;
         a.t += dt;
-        if (a.spin) spin = a.spin * THREE.MathUtils.smoothstep(a.t / a.dur, 0, 1);
-        if (a.t >= a.dur || (moving && a.t > 0.3 && !a.spin)) {
-          this.action = null;
-          const c = this.chain.shift();
-          if (c && !moving) this.act(...c);
-        }
+        if (a.t >= a.dur || (moving && a.t > 0.42)) this.action = null;
       }
-      if (sit && !moving) {
+      const parado = chan && !sit && !moving ? coreo(chan, this.weapon) : null;
+      if (parado) {
+        // primeiros socorros, retorno: o gesto se repete enquanto dura
+        this.action = null;
+        this.anim.play(parado, 0.25, 1, false);
+        this.idleT = 0;
+      } else if (sit && !moving) {
         if (!this.sat) this.sat = 1;
         if (this.sat === 1) {
           this.action = null;
           this.anim.play(CLIPS.sitDown, 0.12);
-          this.action = { t: 0, dur: CLIPS.sitDown.dur, spin: 0 };
+          this.action = { t: 0, dur: CLIPS.sitDown.dur };
           this.sat = 2;
         } else if (!this.action) this.anim.play(CLIPS.sit, 0.15, 1, false);
       } else if (this.sat) {
         this.sat = 0;
         this.action = null;
-        if (!moving && !combat) (this.anim.play(CLIPS.standUp, 0.1), (this.action = { t: 0, dur: CLIPS.standUp.dur, spin: 0 }));
+        if (!moving && !combat) (this.anim.play(CLIPS.standUp, 0.1), (this.action = { t: 0, dur: CLIPS.standUp.dur }));
       }
-      if (!this.action && !this.sat) {
+      if (!parado && !this.action && !this.sat) {
         const stowed = !this.armed && canStow(this.weapon);
         if (moving) {
-          this.anim.play(stowed ? GAIT.jog : RUN[this.weapon], 0.12, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
+          this.anim.play(stowed ? GAIT.jog : RUN[this.weapon] ?? correr(this.weapon), 0.12, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
           this.idleT = 0;
           this.ran += dt;
         } else {
           // parou de correr: planta o pé, o corpo passa um pouco e volta
-          if (this.ran > 0.55 && stowed) (this.anim.play(GAIT.halt, 0.09), (this.action = { t: 0, dur: GAIT.halt.dur, spin: 0 }));
+          if (this.ran > 0.55 && stowed) (this.anim.play(GAIT.halt, 0.09), (this.action = { t: 0, dur: GAIT.halt.dur }));
           const settle = !!this.action;
           this.ran = 0;
           if (!settle) {
@@ -257,7 +210,7 @@ export class Hero {
             this.idleT = 0;
             const c = Math.random() < 0.5 ? GAIT.restHips : GAIT.restRoll;
             this.anim.play(c, 0.2);
-            this.action = { t: 0, dur: c.dur, spin: 0 };
+            this.action = { t: 0, dur: c.dur };
           } else this.anim.play(rest, 0.22, 1, false);
           }
         }
@@ -280,6 +233,7 @@ export class Hero {
       const c = this.anim.clip!;
       if (c.mL && !twoHand && !bow && this.weapon !== "axes" && !(MAIN_OF[this.weapon] === "sword")) this.art.handL = c.mL;
       if (c.mR && (bow || !this.armed)) this.art.handR = c.mR;
+      if (c.mL && !this.armed) this.art.handL = c.mL;
     }
     this.live += ((!moving && !this.action && !this.dead && !this.sat ? (combat ? 1.25 : 0.85) : 0) - this.live) * Math.min(1, dt * 6);
     // correndo em curva, o corpo deita pra dentro dela
@@ -289,7 +243,7 @@ export class Hero {
     this.art.preUpdate(dt, this.live);
     const g = this.rig.group;
     g.position.copy(pos);
-    g.rotation.set(0, this.facing + spin, 0, "XYZ"); // em pé pra conta de osso, capa e mão…
+    g.rotation.set(0, this.facing, 0, "XYZ"); // em pé pra conta de osso, capa e mão…
     if (X.vira) {
       // cambalhota: roda em volta do quadril
       const a = X.vira * (Math.PI / 180), y = (0.8 + this.anim.outH) * HERO_SCALE;
@@ -303,7 +257,7 @@ export class Hero {
     this.grip(dt, twoHand);
     this.orb(dt);
     this.corda(exact && X.corda > 0.5 && !!this.action);
-    this.cape.update(dt, this.facing + spin, moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
+    this.cape.update(dt, this.facing, moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
     this.lean += ((this.dead ? 0 : LEAN) - this.lean) * Math.min(1, dt * 8);
     if (!X.vira) g.rotation.x = -this.lean; // …e inclinado só na hora de desenhar
     this.rig.face?.update(dt, combat ? "angry" : "neutral");
@@ -315,15 +269,17 @@ export class Hero {
   // golpeando enquanto anda: as pernas seguem na passada e só o tronco faz o golpe
   private legW = 0;
   private stride(dt: number, moving: boolean, speed: number) {
-    const on = moving && !!this.action && !!this.anim.clip?.exact;
-    this.legW += ((on ? 1 : 0) - this.legW) * Math.min(1, dt * 14);
+    const run = !this.action && !RUN[this.weapon] && this.anim.clip === correr(this.weapon), on = moving && !!this.anim.clip?.exact && (!!this.action || run);
+    if (run) this.legW = 1;
+    else this.legW += ((on ? 1 : 0) - this.legW) * Math.min(1, dt * 14);
     if (this.legW < 0.02) return;
-    this.legs.play(RUN[this.weapon], 0, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
-    this.legs.update(dt);
+    this.legs.play(RUN[this.weapon] ?? GAIT.jog, 0, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
+    if (run) this.legs.time = this.anim.time;
+    this.legs.update(run ? 0 : dt);
     const B = this.rig.bones, w = this.legW, was = B.hips.quaternion.clone();
     // o quadril mira pra frente; o que o golpe pedia dele passa pra cintura
-    B.hips.quaternion.slerp(this.legs.out[BONE_IDX.hips], w * 0.7);
-    B.spine.quaternion.premultiply(was.premultiply(B.hips.quaternion.clone().invert()));
+    B.hips.quaternion.slerp(this.legs.out[BONE_IDX.hips], run ? 1 : w * 0.7);
+    if (!run) B.spine.quaternion.premultiply(was.premultiply(B.hips.quaternion.clone().invert()));
     B.hips.position.set(B.hips.position.x * (1 - w), THREE.MathUtils.lerp(B.hips.position.y, 0.752 + this.legs.outH, w), B.hips.position.z * (1 - w));
     for (const b of LEGS) B[b].quaternion.slerp(this.legs.out[BONE_IDX[b]], w);
   }

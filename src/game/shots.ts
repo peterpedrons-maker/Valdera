@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { SKILL } from "@/sim/data/skills";
 import type { TileWorld } from "@/sim/tiles";
 import { sfx } from "./audio";
+import { geoOf } from "./golpes-fx";
 import { animeMaterial } from "./materials";
 import { cone, ell, ring, sculpt, type Prim } from "./sculpt";
 import type { VFX } from "./vfx";
@@ -14,6 +15,7 @@ type Kind = "arrow" | "orb" | "ice" | "axe" | "rock";
 interface Shot {
   m: THREE.Object3D;
   from: THREE.Vector3;
+  sai?: () => THREE.Vector3; // de onde sai, medido na hora em que sai
   to: () => THREE.Vector3;
   t: number; // negativo = ainda não saiu
   dur: number;
@@ -30,6 +32,13 @@ const paintGeo = (g: THREE.BufferGeometry, hex: string) => {
 };
 const r3 = (k: number) => new THREE.Vector3((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, (Math.random() - 0.5) * k);
 
+function halo() {
+  const cv = document.createElement("canvas"), c = cv.getContext("2d")!, g = ((cv.width = cv.height = 64), c.createRadialGradient(32, 32, 0, 32, 32, 32));
+  for (const [t, a] of [[0, 1], [0.18, 0.75], [0.45, 0.24], [0.75, 0.05], [1, 0]]) g.addColorStop(t, `rgba(255,255,255,${a})`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+}
 // flecha ao longo do +Z, grande o bastante pra ler de cima
 function arrowGeo() {
   const parts = [paintGeo(new THREE.CylinderGeometry(0.018, 0.018, 0.62, 5).rotateX(Math.PI / 2), "#b98a52"), paintGeo(new THREE.ConeGeometry(0.05, 0.14, 4).rotateX(Math.PI / 2).translate(0, 0, 0.37), "#d8e0ea")];
@@ -64,7 +73,7 @@ export class Shots {
   private rains: { x: number; z: number; t: number; acc: number }[] = [];
   private props = new Map<number, THREE.Mesh>();
   private wisp: THREE.Group;
-  private geo = { arrow: arrowGeo(), ball: new THREE.SphereGeometry(1, 14, 10), ice: new THREE.ConeGeometry(0.1, 0.62, 5).rotateX(Math.PI / 2), rock: new THREE.IcosahedronGeometry(0.5, 1) };
+  private geo = { arrow: arrowGeo(), ball: new THREE.SphereGeometry(1, 14, 10), ice: new THREE.ConeGeometry(0.1, 0.62, 5).rotateX(Math.PI / 2) };
   private shaft = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   private solid = animeMaterial({ char: true });
   private made: Partial<Record<string, THREE.BufferGeometry>> = {};
@@ -75,12 +84,13 @@ export class Shots {
     this.wisp.visible = false;
     scene.add(this.wisp);
   }
-  // bola de luz: miolo branco e halo da cor
+  private halo: THREE.Texture | null = null;
+  // bola de luz: miolo branco e halo da cor, que some aos poucos
   private glow(color: string, r: number) {
     const g = new THREE.Group();
-    const a = new THREE.Mesh(this.geo.ball, new THREE.MeshBasicMaterial({ color: "#fffaf0" })), b = new THREE.Mesh(this.geo.ball, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
-    a.scale.setScalar(r * 0.62);
-    b.scale.setScalar(r * 1.5);
+    const a = new THREE.Mesh(this.geo.ball, new THREE.MeshBasicMaterial({ color: "#fffaf0" })), b = new THREE.Sprite(new THREE.SpriteMaterial({ map: (this.halo ??= halo()), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    a.scale.setScalar(r * 0.55);
+    b.scale.setScalar(r * 5.2);
     g.add(a, b);
     return g;
   }
@@ -92,19 +102,22 @@ export class Shots {
       return m;
     }
     if (kind === "rock") {
-      const g = this.glow("#ff6a1a", 0.6), m = new THREE.Mesh(this.geo.rock, new THREE.MeshBasicMaterial({ color: "#5a2a18" }));
+      const g = this.glow("#ff6a1a", 0.62), m = new THREE.Mesh(geoOf("brasa"), this.solid);
       g.children[0].visible = false;
+      m.scale.setScalar(2.4);
+      m.position.y = -0.5;
       g.add(m);
       return g;
     }
     return this.glow(color, 0.15 * size);
   }
-  fire(kind: Kind, color: string, from: THREE.Vector3, to: () => THREE.Vector3, dur: number, delay = 0, o: { size?: number; arc?: number; hit?: () => void } = {}) {
+  fire(kind: Kind, color: string, from: THREE.Vector3, to: () => THREE.Vector3, dur: number, delay = 0, o: { size?: number; arc?: number; hit?: () => void; sai?: string } = {}) {
     const m = this.make(kind, color, o.size ?? 1);
     m.visible = false;
     this.scene.add(m);
-    this.list.push({ m, from, to, t: -delay, dur: Math.max(0.05, dur), arc: o.arc ?? 0, color, kind, hit: o.hit });
+    this.list.push({ m, from, to, t: -delay, dur: Math.max(0.05, dur), arc: o.arc ?? 0, color, kind, hit: o.hit, sai: o.sai && this.origem ? () => this.origem!(o.sai!) : undefined });
   }
+  origem: ((kind: string) => THREE.Vector3) | null = null; // boca da arma ou palma, de quem desenha o personagem
   private hand() {
     const f = this.world.me.facing;
     return new THREE.Vector3(this.me.x + Math.sin(f) * 0.45, 1.05, this.me.z + Math.cos(f) * 0.45);
@@ -132,24 +145,22 @@ export class Shots {
     const lead = Math.min(0.16, e.t * 0.55), n = e.n ?? 1;
     for (let i = 0; i < n; i++) {
       const kind: Kind = cls === "mago" ? (e.kind === "estaca" ? "ice" : "orb") : "arrow", col = e.kind === "auto" ? (cls === "mago" ? "#a8c0ff" : "") : color;
-      this.fire(kind, col, this.hand(), to, e.t - lead, lead + i * 0.2, { size: e.kind === "auto" ? 0.85 : 1.25, arc: kind === "arrow" ? 0.12 : 0, hit: e.kind === "auto" ? undefined : () => this.vfx.ring(new THREE.Vector3(last.x, 0, last.z), 0.95, 0.28, col, 0.2) });
-      setTimeout(() => (cls === "mago" ? sfx.magic(e.kind === "auto" ? 1.2 : 0.9) : sfx.bow()), (lead + i * 0.2) * 1000);
+      this.fire(kind, col, this.hand(), to, e.t - lead, lead + i * 0.2, { sai: e.kind, size: e.kind === "auto" ? 0.85 : 1.25, arc: kind === "arrow" ? 0.12 : 0, hit: e.kind === "auto" ? undefined : () => this.vfx.ring(new THREE.Vector3(last.x, 0, last.z), 0.95, 0.28, col, 0.2) });
     }
   }
   // golpe de área a caminho do quadrado
   lob(id: string, at: THREE.Vector3, t: number) {
     const s = SKILL[id], to = at.clone().setY(0.5), lead = Math.min(0.16, t * 0.55);
     if (id === "meteoro") {
-      this.vfx.zone(at, 1.6, "#ff7a2a", t + 0.1);
       this.fire("rock", s.color, at.clone().add(new THREE.Vector3(-3.2, 9, -1.5)), () => to.setY(0.3), 0.55, t - 0.55);
-    } else if (id === "explosiva") this.fire("arrow", s.color, this.hand(), () => to, t - lead, lead, { arc: 0.4 }), setTimeout(() => sfx.bow(), lead * 1000);
-    else if (id !== "salto") this.fire("orb", s.color, this.hand(), () => to, t - lead, lead, { size: id === "bola" ? 1.9 : 1.3, arc: 0.3 });
+    } else if (id === "explosiva") this.fire("arrow", s.color, this.hand(), () => to, t - lead, lead, { arc: 0.4, sai: id });
+    else if (id !== "salto") this.fire("orb", s.color, this.hand(), () => to, t - lead, lead, { sai: id, size: id === "bola" ? 1.9 : 1.3, arc: 0.3 });
   }
   // atravessa uma linha de quadrados
   line(id: string, tiles: THREE.Vector3[], pace: number) {
     if (!tiles.length) return;
     const s = SKILL[id], end = tiles[tiles.length - 1].clone().setY(0.85), from = this.hand().setY(0.85);
-    this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: 2.4 });
+    this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: 2.4, sai: id });
   }
   rain(at: THREE.Vector3, t: number) {
     this.rains.push({ x: at.x, z: at.z, t, acc: 0 });
@@ -167,6 +178,7 @@ export class Shots {
     for (const s of [...this.list]) {
       s.t += dt;
       if (s.t < 0) continue;
+      if (s.sai) (s.from = s.sai()), (s.sai = undefined);
       const k = Math.min(1, s.t / s.dur), to = s.to(), p = s.m.position;
       p.lerpVectors(s.from, to, k);
       p.y += Math.sin(k * Math.PI) * s.arc;
@@ -176,7 +188,7 @@ export class Shots {
         const d = to.clone().sub(s.from);
         d.y += Math.cos(k * Math.PI) * Math.PI * s.arc;
         s.m.lookAt(p.clone().add(d));
-      } else if (s.kind === "rock") s.m.rotation.set(this.time * 7, this.time * 5, 0);
+      } else if (s.kind === "rock") s.m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), s.from.clone().sub(to).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.time * 5)); // o fogo fica pra trás
       if (s.color) for (let i = 0; i < (s.kind === "rock" ? 5 : s.kind === "arrow" ? 1 : 2); i++) this.vfx.spark({ pos: p.clone().add(r3(s.kind === "rock" ? 0.7 : 0.12)), vel: r3(0.6), color: s.kind === "rock" ? "#fff0b0" : "#ffffff", color2: s.color, life: s.kind === "rock" ? 0.5 : 0.3, size: s.kind === "rock" ? 5 : 3, drag: 1 });
       if (k < 1) continue;
       this.scene.remove(s.m);

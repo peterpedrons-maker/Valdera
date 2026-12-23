@@ -44,6 +44,7 @@ export interface Coreo {
   passos: Passo[];
   solta?: boolean; // não começa nem termina em guarda
   loop?: boolean;
+  nua?: boolean; // de mãos vazias: ignora a guarda da arma
   mL?: HandPose; // dedos da mão livre
   mR?: HandPose;
   crava?: boolean; // a lâmina entra na terra (sem isso ela para no chão)
@@ -123,6 +124,8 @@ function pisada(pts: Pt[]) {
 // ------------------------------------------------------------------ ossos
 const SPINE = 0.084, UP = 0.244, LOW = 0.23, LEG = 0.316, HIP_Y = 0.752;
 interface Quadro { q: THREE.Quaternion[]; h: number; x: number; z: number; r: number; rl: number; g: number; giro: number; vira: number; corda: number }
+// o que o braço fez na pose anterior: cotovelo e torção mudam aos poucos, nunca num quadro só
+interface Memo { perp?: THREE.Vector3; tw?: number; y?: THREE.Vector3; mao?: THREE.Quaternion }
 interface Mao { p: THREE.Vector3; q: THREE.Quaternion }
 // 2 ossos: devolve o cotovelo (ou joelho) e o alvo possível
 function dobra(S: THREE.Vector3, T: THREE.Vector3, a: number, b: number, pole: THREE.Vector3) {
@@ -142,7 +145,7 @@ function osso(dir: THREE.Vector3, z: THREE.Vector3) {
 }
 
 export function coreografar(name: string, c: Coreo, w: WeaponId): Clip {
-  const guard: Passo = { ...BASE, ...GUARDA[w], t: 0 }, first = { ...guard, ...c.passos[0], t: 0 };
+  const guard: Passo = { ...BASE, ...(!c.nua && GUARDA[w]), t: 0 }, first = { ...guard, ...c.passos[0], t: 0 };
   const list: Passo[] = c.passos[0].t === 0 ? [first, ...c.passos.slice(1)] : [guard, ...c.passos];
   const last = list[list.length - 1];
   if (c.loop) list.push({ ...first, t: c.dur });
@@ -178,7 +181,7 @@ export function coreografar(name: string, c: Coreo, w: WeaponId): Clip {
   const fe = pisada(pts("e")), fd = pisada(pts("d"));
   const info = WEAPON_INFO[w], n = max(2, Math.ceil(c.dur * HZ)), out: Quadro[] = [], tips: THREE.Vector3[] = [], tipsL: THREE.Vector3[] = [], handQ: THREE.Quaternion[] = [], handLQ: THREE.Quaternion[] = [], bs: THREE.Vector3[] = [], bls: THREE.Vector3[] = [];
   const wrap = (t: number) => (c.loop ? ((t % c.dur) + c.dur) % c.dur : t);
-  let twR = 0, twL = 0;
+  const mR: Memo = {}, mL: Memo = {};
   const drops: number[] = [];
   // 1º: quanto o quadril tem que descer pros dois pés alcançarem o chão
   for (let i = 0; i <= n; i++) {
@@ -214,8 +217,7 @@ export function coreografar(name: string, c: Coreo, w: WeaponId): Clip {
     // mãos no espaço do corpo: andam com o quadril e rodam com ele
     const at = (v: ArrayLike<number>) => v3(v).applyQuaternion(GQ).add(new THREE.Vector3(x, h, z));
     const tR = at(fR(t)), b = fb ? fb(t).applyQuaternion(GQ) : null, gr = fgr(t);
-    const right = braco(-1, P, R, tR, fcR(t).applyQuaternion(GQ), (F, f) => (b ? empunha(f, b, F) : livre(f, F, fpR?.(t).applyQuaternion(GQ), fdR?.(t).applyQuaternion(GQ), -1)), twR);
-    twR = right.tw;
+    const right = braco(-1, P, R, tR, fcR(t).applyQuaternion(GQ), (F, f) => (b ? empunha(f, b, F, mR) : livre(f, F, fpR?.(t).applyQuaternion(GQ), fdR?.(t).applyQuaternion(GQ), -1)), mR);
     set("upperArmR", right.up), set("foreArmR", right.fore), set("handR", right.hand);
     const tL = at(fL(t));
     if (info.grip && gr > 0) {
@@ -224,8 +226,7 @@ export function coreografar(name: string, c: Coreo, w: WeaponId): Clip {
       tL.lerp(g, gr);
     }
     const bl = fbL ? fbL(t).applyQuaternion(GQ) : null, sh = fsh?.(t).applyQuaternion(GQ);
-    const left = braco(1, P, R, tL, fcL(t).applyQuaternion(GQ), (F, f) => (bl ? empunha(f, bl, F) : sh ? face(f, sh) : livre(f, F, fpL?.(t).applyQuaternion(GQ), fdL?.(t).applyQuaternion(GQ), 1)), twL);
-    twL = left.tw;
+    const left = braco(1, P, R, tL, fcL(t).applyQuaternion(GQ), (F, f) => (bl ? empunha(f, bl, F, mL) : sh ? face(f, sh) : livre(f, F, fpL?.(t).applyQuaternion(GQ), fdL?.(t).applyQuaternion(GQ), 1)), mL);
     set("upperArmL", left.up), set("foreArmL", left.fore), set("handL", left.hand);
     // pernas
     for (const s of [1, -1]) {
@@ -278,35 +279,57 @@ function calcanhar(A: { p: THREE.Vector3; yaw: number }, J: THREE.Vector3) {
 }
 
 // braço: ombro (com a clavícula que sobe sozinha), cotovelo pro lado pedido, e o giro da mão repartido com o antebraço
-function braco(s: number, P: THREE.Vector3, R: THREE.Quaternion, T: THREE.Vector3, pole: THREE.Vector3, mao: (F: THREE.Quaternion, f: THREE.Vector3) => THREE.Quaternion, last: number) {
+function braco(s: number, P: THREE.Vector3, R: THREE.Quaternion, T: THREE.Vector3, pole: THREE.Vector3, mao: (F: THREE.Quaternion, f: THREE.Vector3) => THREE.Quaternion, memo: Memo) {
   const base = P.clone().add(new THREE.Vector3(0.06 * s, 0.09, 0).applyQuaternion(R));
   let cq = R.clone(), up = Q(), D!: ReturnType<typeof dobra>, uq = Q();
   for (let k = 0; k < 4; k++) {
     const S = base.clone().add(new THREE.Vector3(0.2 * s, 0, 0).applyQuaternion(cq));
-    D = dobra(S, T, UP, LOW, pole);
+    const n = T.clone().sub(S).normalize();
+    let alvo = pole.clone().addScaledVector(n, -pole.dot(n));
+    if (memo.perp) {
+      const was = memo.perp.clone().addScaledVector(n, -memo.perp.dot(n)).normalize();
+      if (alvo.lengthSq() < 1e-4) alvo = was;
+      else {
+        alvo.normalize();
+        const a = Math.atan2(new THREE.Vector3().crossVectors(was, alvo).dot(n), was.dot(alvo));
+        alvo = was.applyAxisAngle(n, min(0.42, max(-0.42, a)));
+      }
+    }
+    D = dobra(S, T, UP, LOW, alvo);
     uq = osso(D.m.clone().sub(S).normalize(), D.perp.clone().negate());
     up = cq.clone().invert().multiply(uq);
     const va = DOWN.clone().applyQuaternion(up), lift = max(0, Math.acos(min(1, max(-1, -va.y))) - 55 * DEG) * 0.32, fwd = min(1, max(-1, va.z)) * 0.22;
     cq = R.clone().multiply(Q().setFromAxisAngle(AZ, s * lift)).multiply(Q().setFromAxisAngle(AY, -s * fwd));
   }
+  memo.perp = D.perp.clone();
   const f = D.t.clone().sub(D.m).normalize(), u = new THREE.Vector3(0, -1, 0).applyQuaternion(uq), bend = Math.acos(min(1, max(-1, u.dot(f))));
   const hinge = Q().setFromAxisAngle(AX, -bend), F = uq.clone().multiply(hinge);
   const want = mao(F, f), loc = F.clone().invert().multiply(want);
   // a torção em volta do antebraço fica nele; o resto dobra no punho
   let tw = 2 * Math.atan2(loc.y, loc.w);
-  while (tw - last > PI) tw -= 2 * PI;
-  while (tw - last < -PI) tw += 2 * PI;
-  const use = min(2.3, max(-2.3, tw)), T2 = Q().setFromAxisAngle(AY, use);
-  return { up, fore: hinge.clone().multiply(T2), hand: T2.invert().multiply(loc), tw, w: { p: D.t, q: want } as Mao };
+  tw = Math.atan2(sin(tw), cos(tw));
+  const lim = (a: number) => min(2.5, max(-2.5, a)), was = memo.tw ?? lim(tw), custo = (a: number) => abs(lim(a) - was) + 1.2 * abs(a - lim(a));
+  const want2 = lim([tw, tw + 2 * PI, tw - 2 * PI].reduce((a, b) => (custo(b) < custo(a) ? b : a))), use = memo.tw === undefined ? want2 : was + min(0.6, max(-0.6, want2 - was)), T2 = Q().setFromAxisAngle(AY, use);
+  memo.tw = use;
+  const hand = T2.clone().invert().multiply(loc);
+  if (memo.mao && !memo.y) hand.copy(memo.mao.clone().rotateTowards(hand, 0.7));
+  memo.mao = hand.clone();
+  return { up, fore: hinge.clone().multiply(T2), hand, w: { p: D.t, q: want } as Mao };
 }
 // mão fechada no cabo: o punho só dobra no próprio plano; a lâmina pode ficar de pé ou seguir o antebraço
-function empunha(f: THREE.Vector3, b: THREE.Vector3, F: THREE.Quaternion) {
+function empunha(f: THREE.Vector3, b: THREE.Vector3, F: THREE.Quaternion, memo: Memo) {
   const z0 = AZ.clone().applyQuaternion(F), side = b.clone().addScaledVector(f, -b.dot(f)), m = side.length();
   // quase em linha com o braço: usa a dobra natural do cotovelo pra não rodar à toa
   const k = smooth(min(1, m / 0.42)), Zf = z0.clone().multiplyScalar(1 - k).addScaledVector(side, k / max(m, 1e-3));
   Zf.addScaledVector(f, -Zf.dot(f)).normalize();
   const ph = Math.atan2(b.dot(f), max(1e-4, m)), y = f.clone().multiplyScalar(-cos(ph)).addScaledVector(Zf, sin(ph));
   y.addScaledVector(b, -y.dot(b)).normalize();
+  if (memo.y) {
+    // a mão roda em volta do cabo aos poucos (a lâmina não sente: o fio é acertado depois)
+    const was = memo.y.clone().addScaledVector(b, -memo.y.dot(b)).normalize(), a = Math.atan2(new THREE.Vector3().crossVectors(was, y).dot(b), was.dot(y));
+    y.copy(was.applyAxisAngle(b, min(0.45, max(-0.45, a))));
+  }
+  memo.y = y.clone();
   return basis(new THREE.Vector3().crossVectors(y, b), y, b);
 }
 function livre(f: THREE.Vector3, F: THREE.Quaternion, palm: THREE.Vector3 | undefined, dir: THREE.Vector3 | undefined, s: number) {

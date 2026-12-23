@@ -1,8 +1,11 @@
+import { SONS, Synth } from "./sons";
+
 // Efeitos sonoros 100% sintetizados em Web Audio — nada de arquivo de áudio externo.
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 let muted = false;
+let synth: Synth | null = null;
 
 export function unlockAudio() {
   if (ctx) {
@@ -14,6 +17,7 @@ export function unlockAudio() {
     master = ctx.createGain();
     master.gain.value = 0.5;
     master.connect(ctx.destination);
+    synth = new Synth(ctx, master);
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -28,6 +32,12 @@ export function setMuted(m: boolean) {
 }
 export function isMuted() {
   return muted;
+}
+
+// som próprio de cada habilidade (receitas em sons.ts)
+export function som(id: string) {
+  if (!synth || muted || !SONS[id]) return;
+  SONS[id](synth.novo());
 }
 
 function noiseBurst(dur: number, f0: number, f1: number, q: number, vol: number, type: BiquadFilterType = "bandpass", delay = 0) {

@@ -854,7 +854,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Golpe forte de cada espécie, com aviso no chão | ✅ `special` em `src/sim/data/monsters.ts` |
 | Paladino até o nível 20: 15 ativas e 2 passivas, somando os dois caminhos | ✅ `src/sim/data/skills.ts` |
 | Habilidades do nível 30 em diante | 🕓 Aparecem na janela com cadeado |
-| Segunda arma de cada classe, com treino, desenho e golpes próprios | ✅ `data/items.ts`, `src/game/armas.ts`, `src/game/clips.ts` |
+| Segunda arma de cada classe, com treino, desenho e golpes próprios | ✅ `data/items.ts`, `src/game/armas.ts`, `src/game/coreos.ts` |
 | Peso da mochila | 🕓 Falta |
 | Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |
 | Armazém da conta | ✅ `src/sim/vault.ts` |

@@ -722,7 +722,7 @@ export class MonsterView {
     } else wm.opacity = 0;
 
     this.flashT = Math.max(0, this.flashT - dt);
-    this.mat.emissive.setRGB(this.flashT > 0 ? 1 : 0, this.flashT > 0 ? 1 : 0, this.flashT > 0 ? 1 : 0);
+    this.mat.emissive.setScalar(this.flashT * 3.2);
     this.group.visible = !(st === "dead" && s.deadT > 3.2);
   }
 

@@ -1,0 +1,208 @@
+import * as THREE from "three";
+import { TERRAIN_GLSL } from "../sim/terrain";
+import type { VFX } from "./vfx";
+
+// Peças de efeito dos golpes do jogador: rastro de corte, lança de luz, símbolo no chão, brasão sobre a cabeça,
+// onda de grito, luz que junta e luz que sobe. Cada golpe (golpes-heroi.ts) monta o seu com elas.
+export type V3 = THREE.Vector3;
+export const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const { sin, cos, PI, random: rnd, max, min } = Math;
+const DEG = PI / 180;
+const CL = new Map<string, string>();
+// a cor puxada pro branco (o miolo da fagulha), sem estourar
+const claro = (c: string) => CL.get(c) ?? (CL.set(c, "#" + new THREE.Color(c).lerp(new THREE.Color("#ffffff"), 0.5).getHexString()), CL.get(c)!);
+export const sorte = (k: number) => (rnd() - 0.5) * k;
+
+const VERT = `${TERRAIN_GLSL}\nvarying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * tW(modelMatrix * vec4(position,1.0)); }`;
+const luz = (frag: string, u: Record<string, THREE.IUniform>) =>
+  new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: VERT, fragmentShader: `uniform vec3 uC; uniform float uK; uniform float uS; varying vec2 vUv;\n${frag}` });
+// corte: a cabeça corre pelo arco e deixa a cauda; branco no fio, cor pra dentro, riscos finos
+const CORTE = `void main(){ float head = min(1.0, uK * 2.6), u = vUv.x, v = vUv.y;
+  float tail = smoothstep(head - 0.75 + max(0.0, uK - 0.38) * 1.5, head, u) * step(u, head);
+  float edge = pow(v, 2.2) * smoothstep(1.0, 0.93, v), ends = smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.9, u);
+  float st = 0.72 + 0.28 * sin(v * 46.0 + uS * 9.0 + sin(u * 7.0) * 1.5);
+  float a = tail * edge * ends * st * (1.0 - smoothstep(0.45, 1.0, uK));
+  gl_FragColor = vec4(mix(uC, vec3(1.0), smoothstep(0.8, 0.95, v) * 0.85) * 1.1, a); }`;
+const LANCA = `void main(){ float u = vUv.x, y = abs(vUv.y - 0.5) * 2.0, head = min(1.0, uK * 4.0);
+  float w = (1.0 - pow(u / max(head, 0.01), 3.0)) * step(u, head) * smoothstep(0.0, 0.3, u + uK * 0.2);
+  float a = smoothstep(w, w * 0.2, y) * step(0.01, w) * (1.0 - smoothstep(0.35, 1.0, uK));
+  gl_FragColor = vec4(mix(uC, vec3(1.0), smoothstep(w * 0.3, 0.0, y) * 0.8), a * 0.9); }`;
+const ONDA = `void main(){ float u = abs(vUv.x - 0.5) * 2.0, v = vUv.y;
+  float a = smoothstep(1.0, 0.6, u) * smoothstep(0.0, 0.7, v) * smoothstep(1.0, 0.86, v) * (1.0 - uK) * (0.75 + 0.25 * sin(vUv.x * 60.0 + uS));
+  gl_FragColor = vec4(mix(uC, vec3(1.0), smoothstep(0.6, 0.85, v) * 0.6), a); }`;
+
+// ------------------------------------------------------------------ símbolos desenhados
+type Pen = (c: CanvasRenderingContext2D) => void;
+const line = (c: CanvasRenderingContext2D, ...p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
+const fill = (c: CanvasRenderingContext2D, ...p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
+const circ = (c: CanvasRenderingContext2D, x: number, y: number, r: number, f = false) => { c.beginPath(); c.arc(x, y, r, 0, 7); f ? c.fill() : c.stroke(); };
+const em = (c: CanvasRenderingContext2D, n: number, f: (i: number) => void) => { for (let i = 0; i < n; i++) { c.save(); c.rotate((i / n) * 2 * PI); f(i); c.restore(); } };
+const aro: Pen = (c) => { circ(c, 0, 0, 0.94); c.lineWidth = 0.02; circ(c, 0, 0, 0.84); };
+const DESENHO: Record<string, Pen> = {
+  sol: (c) => { aro(c); c.lineWidth = 0.035; circ(c, 0, 0, 0.34); circ(c, 0, 0, 0.2, true); em(c, 16, (i) => fill(c, -0.05, -0.4, 0.05, -0.4, 0, i % 2 ? -0.6 : -0.8)); },
+  cruz: (c) => { aro(c); fill(c, -0.09, -0.72, 0.09, -0.72, 0.09, -0.2, 0.46, -0.2, 0.46, -0.02, 0.09, -0.02, 0.09, 0.72, -0.09, 0.72, -0.09, -0.02, -0.46, -0.02, -0.46, -0.2, -0.09, -0.2); em(c, 4, () => line(c, 0.5, 0.5, 0.62, 0.62)); },
+  mais: (c) => fill(c, -0.24, -0.8, 0.24, -0.8, 0.24, -0.24, 0.8, -0.24, 0.8, 0.24, 0.24, 0.24, 0.24, 0.8, -0.24, 0.8, -0.24, 0.24, -0.8, 0.24, -0.8, -0.24, -0.24, -0.24),
+  escudo: (c) => { c.lineWidth = 0.09; c.beginPath(); c.moveTo(-0.66, -0.7); c.quadraticCurveTo(0, -0.52, 0.66, -0.7); c.quadraticCurveTo(0.74, 0.3, 0, 0.88); c.quadraticCurveTo(-0.74, 0.3, -0.66, -0.7); c.stroke(); c.globalAlpha = 0.35; c.fill(); c.globalAlpha = 1; fill(c, -0.07, -0.42, 0.07, -0.42, 0.07, 0.5, -0.07, 0.5); fill(c, -0.36, -0.2, 0.36, -0.2, 0.36, -0.06, -0.36, -0.06); },
+  quebrado: (c) => { DESENHO.escudo(c); c.globalCompositeOperation = "destination-out"; c.lineWidth = 0.11; line(c, 0.2, -0.9, -0.1, -0.3, 0.22, 0.0, -0.14, 0.4, 0.06, 0.95); },
+  espada: (c) => { fill(c, 0, -0.95, 0.11, -0.74, 0.11, 0.3, -0.11, 0.3, -0.11, -0.74); fill(c, -0.42, 0.3, 0.42, 0.3, 0.36, 0.44, -0.36, 0.44); fill(c, -0.06, 0.44, 0.06, 0.44, 0.06, 0.78, -0.06, 0.78); circ(c, 0, 0.84, 0.1, true); },
+  mira: (c) => { circ(c, 0, 0, 0.8); c.lineWidth = 0.025; circ(c, 0, 0, 0.45); em(c, 4, () => { fill(c, -0.06, -0.98, 0.06, -0.98, 0, -0.5); line(c, 0.24, -0.5, 0.5, -0.5, 0.5, -0.24); }); circ(c, 0, 0, 0.08, true); },
+  olho: (c) => { c.lineWidth = 0.08; c.beginPath(); c.moveTo(-0.9, 0); c.quadraticCurveTo(0, -0.78, 0.9, 0); c.quadraticCurveTo(0, 0.78, -0.9, 0); c.stroke(); circ(c, 0, 0, 0.27); circ(c, 0, 0, 0.13, true); em(c, 3, (i) => i < 3 && line(c, -0.26 + i * 0.001, -0.62, -0.32, -0.88)); },
+  pata: (c) => { c.beginPath(); c.ellipse(0, 0.28, 0.46, 0.4, 0, 0, 7); c.fill(); for (const [x, y, r] of [[-0.56, -0.14, 0.17], [-0.2, -0.42, 0.19], [0.2, -0.42, 0.19], [0.56, -0.14, 0.17]]) { circ(c, x, y, r, true); fill(c, x - 0.06, y - r, x + 0.06, y - r, x * 1.14, y - r - 0.24); } },
+  gota: (c) => { c.beginPath(); c.moveTo(0, -0.88); c.bezierCurveTo(0.2, -0.4, 0.58, -0.02, 0.58, 0.34); c.arc(0, 0.34, 0.58, 0, PI); c.bezierCurveTo(-0.58, -0.02, -0.2, -0.4, 0, -0.88); c.fill(); },
+  floco: (c) => { c.lineWidth = 0.05; em(c, 6, () => { line(c, 0, 0, 0, -0.92); line(c, -0.18, -0.74, 0, -0.56, 0.18, -0.74); line(c, -0.14, -0.46, 0, -0.32, 0.14, -0.46); }); c.lineWidth = 0.025; circ(c, 0, 0, 0.5); },
+  runa: (c) => { aro(c); c.lineWidth = 0.03; em(c, 3, () => line(c, 0, -0.8, 0.69, 0.4, -0.69, 0.4, 0, -0.8)); c.rotate(PI / 3); line(c, 0, -0.8, 0.69, 0.4, -0.69, 0.4, 0, -0.8); c.rotate(-PI / 3); em(c, 12, (i) => { c.lineWidth = 0.022; line(c, -0.03, -0.92, 0.03, -0.87); if (i % 2) line(c, 0, -0.92, 0, -0.86); }); circ(c, 0, 0, 0.26); circ(c, 0, 0, 0.07, true); },
+  estrela: (c) => em(c, 4, () => fill(c, 0, -0.95, 0.14, -0.14, 0, 0, -0.14, -0.14)),
+  chama: (c) => { c.beginPath(); c.moveTo(0.02, -0.95); c.bezierCurveTo(0.16, -0.45, 0.62, -0.3, 0.58, 0.24); c.bezierCurveTo(0.54, 0.7, 0.24, 0.86, 0, 0.86); c.bezierCurveTo(-0.34, 0.86, -0.6, 0.6, -0.56, 0.2); c.bezierCurveTo(-0.52, -0.06, -0.34, -0.14, -0.3, -0.42); c.bezierCurveTo(-0.12, -0.3, -0.08, -0.16, -0.06, -0.02); c.bezierCurveTo(0.1, -0.3, 0.1, -0.6, 0.02, -0.95); c.fill(); },
+};
+const TEX = new Map<string, THREE.Texture>();
+function simbolo(id: string) {
+  const ok = TEX.get(id);
+  if (ok) return ok;
+  const cv = document.createElement("canvas"), n = 256;
+  cv.width = cv.height = n;
+  const c = cv.getContext("2d")!;
+  c.translate(n / 2, n / 2);
+  c.scale(n / 2 - 14, n / 2 - 14);
+  c.strokeStyle = c.fillStyle = "#fff";
+  c.lineWidth = 0.05;
+  c.lineJoin = c.lineCap = "round";
+  c.shadowColor = "rgba(255,255,255,.75)";
+  c.shadowBlur = 9;
+  DESENHO[id](c);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  TEX.set(id, t);
+  return t;
+}
+
+export class FxHeroi {
+  private fila: { t: number; f: () => void }[] = [];
+  constructor(readonly V: VFX) {}
+  // agenda no tempo do jogo (segundos)
+  em(t: number, f: () => void) {
+    this.fila.push({ t, f });
+  }
+  update(dt: number) {
+    for (const q of [...this.fila]) if ((q.t -= dt) <= 0) this.fila.splice(this.fila.indexOf(q), 1), q.f();
+  }
+  limpa() {
+    this.fila = [];
+  }
+
+  // corte em arco: de `de` até `ate` graus (0 = frente, + = esquerda), com o plano tombado em `tilt`
+  lua(p: V3, yaw: number, cor: string, o: { r?: number; de?: number; ate?: number; tilt?: number; y?: number; dur?: number; larg?: number; follow?: V3 } = {}) {
+    const { r = 1.7, de = -95, ate = 95, tilt = 0, y = 0.85, dur = 0.34, larg = 0.55 } = o, n = 56, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, a = (de + (ate - de) * u) * DEG, w = larg * (0.35 + 0.65 * sin(u * PI));
+      for (const k of [0, 1]) pos.push(sin(a) * (r - w * (1 - k)), 0, cos(a) * (r - w * (1 - k))), uv.push(u, k);
+      if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)).setIndex(idx);
+    const m = luz(CORTE, { uC: { value: new THREE.Color(cor) }, uK: { value: 0 }, uS: { value: rnd() * 9 } }), q = new THREE.Mesh(g, m), box = new THREE.Group();
+    q.rotation.set(0, yaw, tilt * DEG, "YXZ");
+    q.position.y = y;
+    q.frustumCulled = false;
+    box.add(q);
+    box.position.copy(p);
+    return this.V.addTimed(box, dur, (_o, k) => (m.uniforms.uK.value = k), o.follow);
+  }
+  // estocada, flecha ou raio de luz reto
+  lanca(p: V3, dir: V3, cor: string, len = 2.6, larg = 0.42, dur = 0.3) {
+    const g = new THREE.Group(), m = luz(LANCA, { uC: { value: new THREE.Color(cor) }, uK: { value: 0 }, uS: { value: 0 } });
+    for (const a of [0, PI / 2]) g.add(new THREE.Mesh(new THREE.PlaneGeometry(len, larg).translate(len / 2, 0, 0).rotateX(a), m));
+    g.position.copy(p);
+    g.quaternion.setFromUnitVectors(v(1, 0, 0), dir.clone().normalize());
+    this.V.addTimed(g, dur, (_o, k) => (m.uniforms.uK.value = k));
+  }
+  // onda de grito: arcos que saem da boca e abrem pra frente
+  onda(p: V3, yaw: number, cor: string, alcance = 3, abre = 70, y = 1.1, n = 3) {
+    for (let i = 0; i < n; i++) this.em(i * 0.09, () => {
+      const g = new THREE.RingGeometry(0.72, 1, 30, 1, PI / 2 - abre * DEG, abre * 2 * DEG), uv = g.getAttribute("uv"), ps = g.getAttribute("position");
+      for (let k = 0; k < uv.count; k++) { const x = ps.getX(k), z = ps.getY(k), r = Math.hypot(x, z); uv.setXY(k, 0.5 + (Math.atan2(x, z) / DEG / abre) * 0.5, (r - 0.72) / 0.28); }
+      g.rotateX(PI / 2);
+      const m = luz(ONDA, { uC: { value: new THREE.Color(cor) }, uK: { value: 0 }, uS: { value: rnd() * 6 } }), q = new THREE.Mesh(g, m), box = new THREE.Group();
+      q.rotation.y = yaw;
+      box.add(q);
+      box.position.copy(p).setY(y);
+      this.V.addTimed(box, 0.42, (o, k) => (o.scale.setScalar(0.35 + (alcance - 0.35) * (1 - (1 - k) ** 2)), (m.uniforms.uK.value = k), (o.position.y = y * (1 - k * 0.6))));
+    });
+  }
+  // símbolo aceso no chão
+  glifo(p: V3, id: string, cor: string, r = 1.2, dur = 0.9, o: { gira?: number; follow?: V3; op?: number; yaw?: number } = {}) {
+    const mk = (c: string) => new THREE.MeshBasicMaterial({ map: simbolo(id), color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const m = mk(cor), h = mk("#ffffff"), g = new THREE.Group(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), m), w = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), h);
+    w.position.y = 0.01;
+    g.add(q, w);
+    g.position.copy(p).setY(0.07);
+    return this.V.addTimed(g, dur, (x, k, t) => {
+      const s = r * (1 - (1 - min(1, t / 0.16)) ** 3) * (1 + k * 0.06), a = min(1, t * 12) * (k > 0.7 ? (1 - k) / 0.3 : 1) * (o.op ?? (id === "pata" || id === "chama" ? 0.45 : 1));
+      x.position.y = 0.07;
+      x.scale.setScalar(max(0.01, s));
+      x.rotation.y = (o.yaw ?? 0) + t * (o.gira ?? 0.5);
+      m.opacity = a * (0.85 + 0.15 * sin(t * 9)), (h.opacity = a * max(0, 1 - t / 0.3) * 0.5 + a * 0.1);
+    }, o.follow);
+  }
+  // brasão que aparece sobre a cabeça e acompanha o personagem
+  brasao(follow: V3, id: string, cor: string, dur = 1, tam = 0.62) {
+    const mk = (c: string, b: THREE.Blending) => new THREE.Sprite(new THREE.SpriteMaterial({ map: simbolo(id), color: c, transparent: true, blending: b, depthWrite: false, depthTest: false }));
+    const g = new THREE.Group(), back = mk("#1a1008", THREE.NormalBlending), a = mk(cor, THREE.NormalBlending), b = mk("#ffffff", THREE.AdditiveBlending);
+    back.scale.setScalar(1.18), g.add(back, a, b);
+    g.children.forEach((c, i) => (c.renderOrder = 20 + i));
+    this.V.addTimed(g, dur, (o, k, t) => {
+      const pop = t < 0.12 ? (t / 0.12) * 1.25 : 1 + 0.25 * max(0, 1 - (t - 0.12) / 0.12), al = k > 0.7 ? (1 - k) / 0.3 : 1;
+      o.position.y += 2.75 + k * 0.28;
+      o.scale.setScalar(tam * pop);
+      back.material.opacity = al * 0.55, (a.material.opacity = al), (b.material.opacity = max(0, 1 - t / 0.3) * 0.9);
+    }, follow);
+  }
+  // fagulhas pra todo lado (ou num jato)
+  jorro(p: V3, cor: string, n = 14, vel = 3, dir?: V3, o: { size?: number; grav?: number; life?: number; branco?: string } = {}) {
+    for (let i = 0; i < n; i++) {
+      const d = v(sorte(1), rnd() * 0.8 - 0.1, sorte(1)).normalize();
+      if (dir) d.multiplyScalar(0.45).add(dir).normalize();
+      this.V.spark({ pos: p.clone().add(v(sorte(0.2), sorte(0.2), sorte(0.2))), vel: d.multiplyScalar(vel * (0.5 + rnd())), color: o.branco ?? claro(cor), color2: cor, life: (o.life ?? 0.45) * (0.7 + rnd() * 0.6), size: o.size ?? 3, drag: 2.4, gravity: o.grav ?? 4 });
+    }
+  }
+  // luz que sobe em volta
+  sobe(p: V3, cor: string, n = 18, r = 0.7, vel = 1.6, o: { size?: number; life?: number; branco?: string } = {}) {
+    for (let i = 0; i < n; i++) { const a = rnd() * 2 * PI, q = r * (0.5 + rnd() * 0.5); this.V.spark({ pos: v(p.x + cos(a) * q, 0.1 + rnd() * 0.5, p.z + sin(a) * q), vel: v(-sin(a) * 0.7, vel * (0.6 + rnd() * 0.8), cos(a) * 0.7), color: o.branco ?? "#ffffff", color2: cor, life: (o.life ?? 0.8) * (0.7 + rnd() * 0.6), size: o.size ?? 3.4, drag: 0.7 }); }
+  }
+  // luz que vem de fora e se junta num ponto
+  junta(p: () => V3, cor: string, t = 0.16, n = 14, r = 0.8, size = 3.2) {
+    for (let i = 0; i < n; i++) this.em(rnd() * t * 0.6, () => { const q = p(), d = v(sorte(1), sorte(1), sorte(1)).normalize().multiplyScalar(r * (0.6 + rnd() * 0.6)); this.V.spark({ pos: q.clone().add(d), vel: d.clone().multiplyScalar(-1 / t), color: cor, color2: "#ffffff", life: t, size, drag: 0 }); });
+  }
+  fumaca(p: V3, cor: string, n = 10, vel = 1, size = 6, o: { sobe?: number; r?: number; cor2?: string; life?: number; dir?: V3 } = {}) {
+    for (let i = 0; i < n; i++) { const a = rnd() * 2 * PI, d = v(cos(a) * vel * rnd(), (o.sobe ?? 0.7) * (0.4 + rnd()), sin(a) * vel * rnd()); if (o.dir) d.add(o.dir); this.V.puff({ pos: v(p.x + cos(a) * (o.r ?? 0.3) * rnd(), max(0.08, p.y + sorte(0.3)), p.z + sin(a) * (o.r ?? 0.3) * rnd()), vel: d, color: cor, color2: o.cor2 ?? cor, life: (o.life ?? 0.7) * (0.7 + rnd() * 0.6), size: size * (0.7 + rnd() * 0.6), drag: 1.6 }); }
+  }
+  // folhas, penas, lascas: pedacinhos com peso
+  lascas(p: V3, cores: string[], n = 12, vel = 3, o: { grav?: number; size?: number; life?: number; dir?: V3 } = {}) {
+    for (let i = 0; i < n; i++) { const d = v(sorte(2) * vel, vel * (0.5 + rnd()), sorte(2) * vel); if (o.dir) d.addScaledVector(o.dir, vel); this.V.puff({ pos: p.clone().add(v(sorte(0.3), sorte(0.3), sorte(0.3))), vel: d, color: cores[i % cores.length], life: (o.life ?? 0.7) * (0.7 + rnd() * 0.6), size: (o.size ?? 3) * (0.7 + rnd() * 0.6), gravity: o.grav ?? 9, drag: 1.4 }); }
+  }
+  // espada de luz que despenca do céu
+  espadaDoCeu(p: V3, cor: string, cai = 0.19, fica = 0.5) {
+    const g = new THREE.Group(), mk = (c: string, op: number, s: number) => {
+      const sh = new THREE.Shape();
+      for (const [i, [x, y]] of [[0, 0], [0.17, 0.4], [0.17, 2.1], [0.6, 2.1], [0.6, 2.28], [0.09, 2.28], [0.09, 2.85], [-0.09, 2.85], [-0.09, 2.28], [-0.6, 2.28], [-0.6, 2.1], [-0.17, 2.1], [-0.17, 0.4]].entries()) i ? sh.lineTo(x * s, y) : sh.moveTo(x, y);
+      return new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    };
+    const parts = [mk(cor, 0.8, 1.5), mk("#fffbe8", 1, 0.8), mk(cor, 0.5, 1.5)];
+    parts[2].rotation.y = PI / 2;
+    g.add(...parts);
+    g.position.copy(p);
+    const op = parts.map((m) => (m.material as THREE.MeshBasicMaterial).opacity);
+    this.V.addTimed(g, cai + fica, (o, _k, t) => {
+      o.position.y = t < cai ? 7 * (1 - (t / cai) ** 2) : 0;
+      const a = t < cai ? 1 : 1 - (t - cai) / fica;
+      parts.forEach((m, i) => ((m.material as THREE.MeshBasicMaterial).opacity = op[i] * a));
+    });
+  }
+  // placas de luz rodando em volta do corpo
+  roda(follow: V3, id: string, cor: string, n = 3, dur = 1.2, r = 0.85, y = 0.95, tam = 0.5) {
+    const g = new THREE.Group(), ms: THREE.MeshBasicMaterial[] = [];
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.MeshBasicMaterial({ map: simbolo(id), color: cor, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), q = new THREE.Mesh(new THREE.PlaneGeometry(tam * 2, tam * 2), m), a = (i / n) * 2 * PI;
+      q.position.set(sin(a) * r, y, cos(a) * r), (q.rotation.y = a), ms.push(m), g.add(q);
+    }
+    this.V.addTimed(g, dur, (o, k, t) => ((o.rotation.y = t * 4.2), o.scale.setScalar(0.6 + 0.4 * min(1, t * 6)), ms.forEach((m) => (m.opacity = min(1, t * 8) * (k > 0.7 ? (1 - k) / 0.3 : 1)))), follow);
+  }
+}

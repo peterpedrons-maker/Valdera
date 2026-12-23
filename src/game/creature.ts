@@ -277,7 +277,7 @@ export class CreatureView {
     this.group.position.set(s.pos.x, dead ? -max(0, s.deadT - 2) * 0.5 : 0, s.pos.z);
     this.group.rotation.set(dead ? 0 : -this.def.lean, this.face, 0);
     this.flashT = max(0, this.flashT - dt);
-    if (this.flashT > 0 || !this.def.glow) this.mat.emissive.setScalar(this.flashT > 0 ? 1 : 0);
+    if (this.flashT > 0 || !this.def.glow) this.mat.emissive.setScalar(this.flashT * 3.2);
     else this.mat.emissive.set(this.def.glow).multiplyScalar(dead ? 0.05 : 0.22 + Math.sin(this.t * 4) * 0.06);
     if (s.rage && !dead && this.flashT <= 0) this.mat.emissive.set("#ff2a10").multiplyScalar(0.16 + Math.sin(this.t * 9) * 0.08);
     // escondido, crescido e fechado na defesa
