@@ -10,12 +10,15 @@ import { isMuted, setMuted, unlockAudio } from "@/game/audio";
 import { Icon } from "@/ui/kit";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
 import { fighter } from "@/sim/prova";
+import { MONSTERS } from "@/sim/data/monsters";
 import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
 import { SKILLS, describe } from "@/sim/data/skills";
 import type { ClassId, Primary } from "@/sim/types";
 
 // Tela de início. Toda a arte (vila, letreiro e heróis) foi fotografada dos modelos do próprio
 // jogo em tools/estudio.html — quando o visual mudar, é só fotografar de novo.
+// os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
+const FOES = Object.values(MONSTERS).filter((t) => t.map || t.boss || ["ratazana", "morcego", "aranha", "esqueleto"].includes(t.id));
 const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago };
 const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez" };
 
@@ -157,7 +160,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
           </button>
           <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>
             Campo de Prova
-            <small>lute com qualquer um dos 239 monstros</small>
+            <small>lute com {FOES.length} monstros, {FOES.filter((t) => t.boss).length} deles chefes</small>
           </button>
           <button className="plate" onClick={() => setPage("how")}>
             Como jogar
