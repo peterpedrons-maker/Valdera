@@ -118,10 +118,11 @@ const medalha = (c: Ctx, col: string, gem: string, r = 0.034, y = 0.05) => { con
   const C: Cores = { m: "#9fabb8", d: "#626e7d", l: "#d4dce4", g: "#d9b14a", p: "#3f7a4e", pd: "#244a33", k: "#7a5034", kd: "#462c1c", x: "#e9e0c4" };
   brilha(C);
   const trigo = (c: Ctx, y = 0.045, l = 0.004) => { const e = onTorso(c, "chest", 0, y, 1, l); c.trim.push(cone(dy(e, -0.06), dy(e, 0.05), 0.0055, 0.0055, C.g, 0.001)); for (let i = 0; i < 4; i++) for (const s of PAR) c.trim.push(cone([e[0], e[1] - 0.012 + i * 0.019, e[2]], [e[0] + s * 0.026, e[1] + 0.012 + i * 0.019, e[2]], 0.009, 0.004, C.g, 0.001)); };
+  const rebiteLinha = (c: Ctx) => tachas(c, C.g, [["chest2", 0.05]], [-0.11, -0.055, 0.055, 0.11], 0.009);
   const chapeuFerro = (c: Ctx, R = 0.198) => { calota(c, C.m, 0.2, 1.02, 1.0); aba(c, C.m, R, 0.036, 0.212); c.hat.push(paint(ell(H(0, 0.216, -0.01), [0.15, 0.009, 0.16], C.d)), cone(H(0, 0.318, 0.06), H(0, 0.312, -0.11), 0.012, 0.012, C.l, 0.01)); };
   traje("milicia", "g", {
     cab: (c) => { chapeuFerro(c); coifa(c, "#7f8896"); },
-    sob: { shirt: "#7f8896" }, peito: (c) => { vest(c, C.p, 1.02); metade(c, C.x, 1); porCima(c, () => c.torso.push(ell(P("chest", 0, 0.055, 0.026), [0.2, 0.108, 0.172], C.m, 0.004), paint(ell(P("chest", 0, -0.034, 0), [0.3, 0.0095, 0.3], C.g)))); trigo(c, 0.05, 0.034); golaAlta(c, "#7f8896", C.g); manga(c, C.p, C.x, 1.1); cinto(c, C.kd, C.g, 0.156, C.k); saiote(c, C.p, C.g, 0.3, 0.148, 2, 0.11); saiote(c, C.x, C.g, 0.3, 0.151, 2, 0.11, [[0, Math.PI]]); },
+    sob: { shirt: "#7f8896" }, peito: (c) => { vest(c, C.p, 1.02); metade(c, C.x, 1); c.torso.push(paint(ell(P("chest2", 0, 0.05, 0), [0.32, 0.034, 0.32], C.m)), paint(ell(P("chest2", 0, 0.014, 0), [0.32, 0.0095, 0.32], C.g))); trigo(c, 0.03); rebiteLinha(c); golaAlta(c, "#7f8896", C.g); manga(c, C.p, C.x, 1.1); cinto(c, C.kd, C.g, 0.156, C.k); saiote(c, C.p, C.g, 0.3, 0.148, 2, 0.11); saiote(c, C.x, C.g, 0.3, 0.151, 2, 0.11, [[0, Math.PI]]); },
     ombros: (c) => { laminas(c, [C.m, C.d, C.m], 0.98, undefined, 0.04); c.pad.push(ell(P("padL", 0.034, 0.03, 0.055), [0.022, 0.022, 0.022], C.g, 0.003)); },
     maos: { m: C.m, e: C.g, mao: C.kd, dorso: C.m }, pernas: { m: C.pd, canela: C.m, joelho: C.d }, pes: { m: C.kd, ponta: C.m, boca: C.k },
   });
@@ -134,7 +135,7 @@ const medalha = (c: Ctx, col: string, gem: string, r = 0.034, y = 0.05) => { con
   traje("milicia", "c", {
     esc: FRANJA,
     cab: (c) => { calota(c, C.p, 0.19, 1.03); pala(c, C.kd, 0.085, 0.198); c.hat.push(paint(ell(H(0, 0.2, -0.012), [0.18, 0.014, 0.18], C.x)), ell(H(0, 0.225, 0.128), [0.022, 0.026, 0.012], C.g, 0.002)); pena(c.hat, H(0.115, 0.22, -0.01), H(0.13, 0.36, -0.13), 0.026, C.x, C.p); },
-    sob: { shirt: C.x }, peito: (c) => { vest(c, C.p); metade(c, C.x, -1); porCima(c, () => c.torso.push(ell(P("chest", 0, 0.05, 0.02), [0.176, 0.094, 0.166], C.k, 0.004))); trigo(c, 0.05, 0.03); golaAlta(c, C.k, C.g); aljava(c, C.p, C.pd, C.g, [C.x, C.p, C.x]); correia(c, C.kd, 0.014); manga(c, C.x, C.p, 1.06); cinto(c, C.kd, C.g, 0.137, C.k); saiote(c, C.p, C.g, 0.26, 0.139, 4, 0.105); saiote(c, C.x, C.g, 0.26, 0.141, 2, 0.105, [[-Math.PI, 0]]); },
+    sob: { shirt: C.x }, peito: (c) => { vest(c, C.p); metade(c, C.x, -1); c.torso.push(paint(ell(P("chest2", 0, 0.05, 0), [0.32, 0.034, 0.32], C.k)), paint(ell(P("chest2", 0, 0.014, 0), [0.32, 0.009, 0.32], C.g))); trigo(c, 0.03); golaAlta(c, C.k, C.g); aljava(c, C.p, C.pd, C.g, [C.x, C.p, C.x]); correia(c, C.kd, 0.014); manga(c, C.x, C.p, 1.06); cinto(c, C.kd, C.g, 0.137, C.k); saiote(c, C.p, C.g, 0.26, 0.139, 4, 0.105); saiote(c, C.x, C.g, 0.26, 0.141, 2, 0.105, [[-Math.PI, 0]]); },
     ombros: (c) => { laminas(c, [C.k, C.p], 0.86, C.g, 0.048); c.pad.push(ell(P("padL", 0.02, 0.034, 0.03), [0.018, 0.018, 0.018], C.g, 0.002)); franja(c, [C.g, C.x], 7, 0.05, -0.05); },
     maos: { m: C.k, e: C.g, placa: C.m }, pernas: { m: C.pd, joelho: C.m, aneis: [C.kd, 1] }, pes: { m: C.kd, alta: true, boca: C.x, aneis: [C.g, 1] },
   });
