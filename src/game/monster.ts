@@ -284,8 +284,8 @@ function rat(): ModelDef {
   };
 }
 
-const DEFS: Record<string, () => ModelDef> = { lobo: () => wolf(), javali: boar, urso: bear, ratazana: rat, "lobo-alfa": () => wolf(true) };
-const BIG: Record<string, number> = { ratazana: 1.35, "lobo-alfa": 1.62 };
+const DEFS: Record<string, () => ModelDef> = { lobo: () => wolf(), javali: boar, urso: bear, ratazana: rat };
+const BIG: Record<string, number> = { ratazana: 1.35 };
 interface Geos {
   def: ModelDef;
   skin: THREE.BufferGeometry; // corpo, cabeça, pernas e cauda numa superfície só (com pesos por osso)
@@ -322,7 +322,6 @@ const SCULPT: Record<string, { voxel: number; k: number; blend: number }> = {
   javali: { voxel: 0.02, k: 0.04, blend: 0.13 },
   urso: { voxel: 0.026, k: 0.06, blend: 0.2 },
   ratazana: { voxel: 0.015, k: 0.03, blend: 0.07 },
-  "lobo-alfa": { voxel: 0.018, k: 0.035, blend: 0.12 },
 };
 
 const geoCache = new Map<string, Geos>();
@@ -499,7 +498,7 @@ export class MonsterView {
     const s = this.sim;
     const st = s.state;
     const beh = s.tpl.behavior;
-    const kind = s.tpl.id === "lobo-alfa" || s.tpl.id === "ratazana" ? "lobo" : s.tpl.body ?? s.tpl.id;
+    const kind = s.tpl.id === "ratazana" ? "lobo" : s.tpl.body ?? s.tpl.id;
     this.t += dt;
     this.group.position.set(s.pos.x, s.pos.y, s.pos.z);
     this.face += turnTo(this.face, s.facing, dt * 12);

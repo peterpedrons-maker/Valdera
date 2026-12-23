@@ -1,4 +1,5 @@
 import { BESTIARIO, RAROS, rarify } from "./bestiario";
+import { CHEFES } from "./chefes";
 
 // Monstros: atributos saem do nível × multiplicadores da espécie. Cada espécie tem uma
 // esquiva diferente (lobo ágil, urso lento) — é isso que faz a precisão importar.
@@ -10,7 +11,10 @@ export type Special = "arrancada" | "patada" | "bote" | "teia";
 //  alvo: 1 quadrado, embaixo de você · area: 3 × 3 embaixo de você · linha: reta de r quadrados · leque: abre à frente
 //  arco: os 3 da frente · volta: em volta dele, raio r · cruz: 4 braços de r · tabuleiro: xadrez em volta de você
 //  curva: meia-lua na sua distância · x: as 4 diagonais
-export type Shape = "alvo" | "area" | "linha" | "leque" | "arco" | "volta" | "cruz" | "tabuleiro" | "curva" | "x";
+// Desenhos de chefe — anel: tudo até r, menos encostado nele · estrela: as 8 direções · corredor: linha de 3 de largura
+//  meia: meio círculo à frente · chuva: n pancadas espalhadas em volta de você · faixas: linhas alternadas do chão
+//  gaiola: um anel fechado em volta de você, com uma saída
+export type Shape = "alvo" | "area" | "linha" | "leque" | "arco" | "volta" | "cruz" | "tabuleiro" | "curva" | "x" | "anel" | "estrela" | "corredor" | "meia" | "chuva" | "faixas" | "gaiola";
 export type Pool = "fogo" | "veneno" | "gelo" | "sombra";
 export type Status = "slow" | "root" | "stun" | "blind" | "weak" | "noheal" | "expose" | "confuse";
 // o que o golpe deixa em você (em segundos)
@@ -32,6 +36,14 @@ export interface Move {
   pool?: [Pool, number]; // o chão fica assim por n segundos
   name?: string; // aparece em cima dele
   c?: string; // cor do efeito
+  // ---- só chefe
+  id?: string; // pose própria do golpe (src/game/chefes) e chave do efeito
+  v?: string; // efeito próprio (src/game/golpes-fx.ts), com objeto depois dos dois pontos: "cai:ancora"
+  wave?: [number, number]; // cai em n vezes, com este intervalo: a volta se abre, a cruz vira x, a chuva pinga
+  again?: number; // repete mirando de novo em você, cada vez mais rápido
+  then?: Move; // emenda outro golpe
+  f?: [number, number]; // só nestas fases
+  call?: [string, number]; // chama ajuda junto
 }
 export interface Traits {
   range?: number; // golpe normal de longe, neste alcance
@@ -72,6 +84,14 @@ export interface Traits {
 }
 export type Behavior = "pack" | "charger" | "brute";
 
+// virada de fase de um chefe: abaixo desta parte da vida ele brada, e a luta muda
+export interface Phase {
+  at: number;
+  say: string;
+  rage?: number; // bate e corre este tanto mais dali em diante
+  call?: [string, number];
+  shut?: number; // segundos fechado: não leva dano
+}
 export interface MonsterTpl {
   id: string;
   name: string;
@@ -104,6 +124,8 @@ export interface MonsterTpl {
   bite?: Fx & { p: number }; // o golpe normal, com esta chance, também faz isto
   moves?: Move[];
   t?: Traits;
+  title?: string; // chefe: o que aparece embaixo do nome quando a luta começa
+  phases?: Phase[];
   relics?: { from: string; v: number; p: number }[]; // acessórios que derruba: de que caverna, versão +N e chance
   retreat?: boolean; // morde e se afasta
   summon?: [string, number]; // chefe: chama ajuda na metade da vida
@@ -164,36 +186,9 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     drops: { gold: 0.9, potHp: 0.14, potMp: 0.1, equip: 0.13, refine: 0.09 },
     relics: [{ from: "Gruta do Urso-Rei", v: 0, p: 0.006 }, { from: "Gruta do Urso-Rei", v: 1, p: 0.002 }],
   },
-  "aranha-mae": {
-    id: "aranha-mae", name: "Aranha-Mãe", levels: [8, 8], behavior: "charger", boss: true,
-    hp: 14, atk: 1.35, def: 1.2, acc: 1.15, eva: 0.8, xp: 9,
-    speed: 2.6, aggro: 7, reach: 1.6, attackCd: [1.5, 2.2], windup: 0.5, power: 1.35, radius: 0.9, scale: 1,
-    special: { kind: "teia", every: [8, 12], warn: 0.75, power: 0.5 },
-    summon: ["aranha", 2],
-    drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.8 },
-    relics: [{ from: "Gruta do Carvalho", v: 0, p: 0.3 }, { from: "Gruta do Carvalho", v: 1, p: 0.1 }],
-  },
-  "lobo-alfa": {
-    id: "lobo-alfa", name: "Lobo Alfa", levels: [14, 14], behavior: "pack", boss: true,
-    hp: 19, atk: 1.4, def: 1.25, acc: 1.15, eva: 1.3, xp: 10,
-    speed: 3.8, aggro: 7, reach: 1.5, attackCd: [1.2, 2.0], windup: 0.42, power: 1.3, radius: 0.7, scale: 1,
-    special: { kind: "bote", every: [7, 10], warn: 0.6, power: 1.3 },
-    summon: ["lobo", 2],
-    drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.9 },
-    relics: [{ from: "Toca da Alcateia", v: 0, p: 0.25 }, { from: "Toca da Alcateia", v: 1, p: 0.18 }, { from: "Toca da Alcateia", v: 2, p: 0.04 }],
-  },
-  "rei-sepulto": {
-    id: "rei-sepulto", name: "Rei Sepulto", levels: [19, 19], behavior: "brute", undead: true, boss: true,
-    hp: 25, atk: 1.6, def: 1.5, acc: 1.15, eva: 0.8, xp: 13,
-    speed: 2.3, aggro: 7, reach: 1.7, attackCd: [1.6, 2.4], windup: 0.6, power: 1.45, radius: 0.8, scale: 1,
-    special: { kind: "patada", every: [7, 10], warn: 0.9, power: 1.4 },
-    summon: ["esqueleto", 2],
-    drops: { gold: 1, potHp: 1, potMp: 0.8, equip: 1, refine: 1 },
-    relics: [{ from: "Gruta do Urso-Rei", v: 1, p: 0.3 }, { from: "Gruta do Urso-Rei", v: 2, p: 0.12 }],
-  },
 };
 
-Object.assign(MONSTERS, BESTIARIO);
+Object.assign(MONSTERS, BESTIARIO, CHEFES);
 for (const id of ["lobo", "javali", "urso"]) MONSTERS[id].map = "Vale do Trigal";
 MONSTERS.lobo.how = "Em bando; bote";
 MONSTERS.javali.how = "Arrancada em linha";

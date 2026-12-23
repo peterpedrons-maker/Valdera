@@ -22,7 +22,23 @@ export interface Pose {
   B: THREE.Bone[];
   root: THREE.Object3D;
 }
+// Pose própria de um golpe de chefe. Cada osso tem três momentos: armando, na pancada e no fim do movimento.
+// Os giros são os mesmos de `E` (x pra frente, y torce, z abre). O corpo todo sobe (`up`), avança (`fwd`),
+// inclina (`tip`), tomba de lado (`roll`), gira (`spin`, em voltas) e achata (`sq`).
+export interface Act {
+  b?: Record<number, V3[]>;
+  up?: number[];
+  fwd?: number[];
+  tip?: number[];
+  roll?: number[];
+  spin?: number[];
+  sq?: number[];
+  wob?: number; // tremor enquanto arma
+  dur?: number; // tempo da pancada até soltar a pose
+  f?: (p: Pose, w: number, s: number) => void; // o que não cabe na tabela
+}
 export interface Def {
+  acts?: Record<string, Act>;
   bones: Bone[];
   voxel: number;
   blend: number;

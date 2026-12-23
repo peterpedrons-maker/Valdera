@@ -15,7 +15,8 @@ import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { sfx, unlockAudio } from "./audio";
 import { caveScene, forgetCaves, type CaveScene } from "./cave";
-import { CreatureView, isCreature } from "./creature";
+import { CreatureView, isCreature, prebuild } from "./creature";
+import { GolpesFx } from "./golpes-fx";
 import { PersonView, isPessoa } from "./pessoas";
 import { Ground, ILLS, ills } from "./perigo";
 import { fighter } from "../sim/prova";
@@ -146,6 +147,8 @@ export class Game {
   private hero: Hero;
   private shots!: Shots;
   private ground!: Ground;
+  private golpes!: GolpesFx;
+  private shake = 0; // tremor da câmera nas pancadas de chefe
   private pos = new THREE.Vector3();
   private views = new Map<number, MonsterView | CreatureView | PersonView>();
   private camAt = new THREE.Vector3();
@@ -233,6 +236,7 @@ export class Game {
     const portal = (x: number, z: number) => stairs.get(`${x},${z}`) ?? null;
     this.world = new TileWorld(this.ch, { blocked, portal }, new Rng(Date.now() >>> 0), data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
+    this.golpes = new GolpesFx(this.scene, this.vfx);
     this.ground = new Ground(this.scene, this.vfx, this.world);
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     this.camAt.copy(this.pos);
@@ -648,6 +652,7 @@ export class Game {
         this.scene.add(m);
         this.marks.push({ m, t: 0, dur: e.t, id: e.id });
       }
+      if (e.move?.v) this.golpes.warn(e.move, e.tiles, e.t);
       const by = e.name && (W.mobs.find((q) => q.id === e.id) ?? W.corpses.find((c) => c.mob.id === e.id)?.mob);
       if (by) this.overlay.damage(this.above(by), e.name!, "cry");
       sfx.charge();
@@ -673,6 +678,22 @@ export class Game {
       if (e.k === "cry") return void this.overlay.damage(this.above(m), e.text, "cry");
       if (e.n > 0) this.overlay.damage(this.head(p, 1.5), "+" + e.n, "heal");
       for (let i = 0; i < 6; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, 0.3, p.z + (Math.random() - 0.5) * 0.6), vel: new THREE.Vector3(0, 1.3, 0), color: "#e0ffe8", color2: "#3adf6a", life: 0.6, size: 3, drag: 1 });
+    } else if (e.k === "boss" || e.k === "phase") {
+      const m = W.mobs.find((q) => q.id === e.id), t = m?.sim.tpl;
+      if (!m || !t) return;
+      const p = m.pos as THREE.Vector3;
+      if (e.k === "boss") {
+        this.golpes.warm(t.moves ?? []);
+        if (t.title) this.show(t.name, t.title);
+        return sfx.charge();
+      }
+      this.warn(`${t.name}: “${t.phases![e.n - 1].say}”`);
+      this.say(`${t.name}: ${t.phases![e.n - 1].say}`, "#ffb060");
+      this.vfx.pillar(p.clone(), "#ff8a5a", 0.9, 1.1);
+      for (let i = 0; i < 3; i++) setTimeout(() => this.vfx.ring(p, 3 + i * 1.4, 0.55, "#ffb08a", 0.5), i * 120);
+      this.vfx.dustBurst(p, 34, 5);
+      this.shake = 0.7;
+      sfx.slam();
     } else if (e.k === "morph") {
       const m = W.mobs.find((q) => q.id === e.id);
       this.dropView(e.id);
@@ -721,6 +742,12 @@ export class Game {
     const m = this.world.mobs.find((q) => q.id === e.id), q = e.move, c = colorOf(q), many = e.tiles.length > 9;
     if (!m) return;
     const from = m.pos as THREE.Vector3;
+    if (q.v) {
+      this.golpes.hit(q, e.tiles, from.clone(), m.facing);
+      if (this.near(from, 12)) this.shake = Math.max(this.shake, q.p >= 1.4 ? 0.5 : q.p >= 1 ? 0.3 : 0.12);
+      if (q.go === "corre" && m.stun > 0) this.overlay.damage(this.head(from, 1.6), "tonto", "miss");
+      return;
+    }
     e.tiles.forEach(([x, z], i) => {
       const p = new THREE.Vector3(x, 0, z), wait = q.s === "linha" || q.s === "cruz" || q.s === "x" ? Math.hypot(x - from.x, z - from.z) * 32 : 0;
       setTimeout(() => {
@@ -754,6 +781,9 @@ export class Game {
   release(id: string, level: number, n: number, match: boolean) {
     if (match && this.ch.d.level !== level) this.become(this.ch.d.cls, level);
     this.refresh();
+    prebuild(MONSTERS[id].body ?? id);
+    this.golpes.warm(MONSTERS[id].moves ?? []);
+    this.golpes.clear();
     this.world.clear();
     const [x, z] = PROVA_AT;
     this.world.place(id, level, x, z - (MONSTERS[id].t?.still ? 4 : 9), n);
@@ -1118,6 +1148,7 @@ export class Game {
     this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : "Você voltou para a luz do dia.", "#cfc4a8");
   }
   private setFloor(i: number) {
+    for (const z of FLOORS[i]?.zones ?? []) if (MONSTERS[z.monster].boss) prebuild(z.monster), this.golpes.warm(MONSTERS[z.monster].moves ?? []);
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
     if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group));
@@ -1127,6 +1158,7 @@ export class Game {
     for (const q of this.marks) this.scene.remove(q.m);
     this.marks = [];
     this.shots.reset();
+    this.golpes.clear();
     this.camAt.copy(this.pos);
   }
   // minimapa do lugar: desenho e canto dele no mundo (1 pixel = 1 metro)
@@ -1308,6 +1340,7 @@ export class Game {
     this.updateDisc(dt);
     this.shots.update(dt);
     this.ground.update(dt, p);
+    this.golpes.update(dt);
     this.updateAxe(dt);
     this.litBlade(dt);
 
@@ -1356,10 +1389,12 @@ export class Game {
     const tall = this.cssH > this.cssW ? Math.min(1.7, this.cssH / this.cssW) : 1;
     const h = this.rows * tall, d = h / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const ty = 0.7 + terrainH(this.camAt.x, this.camAt.z);
-    this.camera.position.set(this.camAt.x, ty + Math.sin(PITCH) * d, this.camAt.z + Math.cos(PITCH) * d);
+    this.shake = Math.max(0, this.shake - dt * 1.7);
+    const sh = this.shake * this.shake * 0.42, kx = Math.sin(this.time * 71) * sh, kz = Math.cos(this.time * 57) * sh;
+    this.camera.position.set(this.camAt.x + kx, ty + Math.sin(PITCH) * d, this.camAt.z + Math.cos(PITCH) * d + kz);
     this.camera.near = d - 26;
     this.camera.far = d + 34;
-    this.camera.lookAt(this.camAt.x, ty, this.camAt.z);
+    this.camera.lookAt(this.camAt.x + kx, ty, this.camAt.z + kz);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     LOOK.uTime.value = this.time;

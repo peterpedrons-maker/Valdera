@@ -154,17 +154,17 @@ export function gait4({ t, phase, run, st, k, B, root }: Pose, a: "bando" | "chi
 const ram = (col = "#cdb68c"): Prim[] => both((s) => chain([[0.08 * s, 0.17, -0.02], [0.2 * s, 0.22, -0.1], [0.27 * s, 0.1, -0.13], [0.25 * s, -0.03, -0.03], [0.21 * s, 0.0, 0.09]], 0.068, 0.018, col, 0.012));
 const goat = (n = 1, col = "#8a7454"): Prim[] => both((s) => chain([[0.055 * s, 0.17, 0.02], [0.08 * s, 0.17 + 0.17 * n, -0.05], [0.12 * s, 0.17 + 0.25 * n, -0.05 - 0.17 * n]], 0.036, 0.008, col, 0.01));
 const bull = (col = "#efe4c8"): Prim[] => both((s) => chain([[0.12 * s, 0.14, 0.0], [0.28 * s, 0.17, 0.0], [0.35 * s, 0.31, 0.05]], 0.055, 0.008, col, 0.012));
-const antler = (col: string, n = 1): Prim[] => both((s) => [
+export const antler = (col: string, n = 1): Prim[] => both((s) => [
   ...chain([[0.06 * s, 0.16, 0.0], [0.13 * s, 0.33 * n, -0.05], [0.27 * s, 0.47 * n, -0.05], [0.3 * s, 0.66 * n, 0.0]], 0.034, 0.012, col, 0.01),
   cone([0.13 * s, 0.33 * n, -0.05], [0.09 * s, 0.47 * n, 0.09], 0.022, 0.005, col, 0.008), cone([0.25 * s, 0.45 * n, -0.05], [0.2 * s, 0.62 * n, 0.02], 0.02, 0.005, col, 0.008), cone([0.28 * s, 0.53 * n, -0.03], [0.41 * s, 0.6 * n, 0.02], 0.02, 0.005, col, 0.008),
 ]);
 const spots = (l: V3[], r: number, col: string): Prim[] => l.map((p) => paint(ell(p, [r, r, r], col)));
 const flank = (y: number, L: number, W: number, n: number, r: number, col: string): Prim[] => Array.from({ length: n * 2 }, (_, i) => paint(ell([W * (i % 2 ? 1 : -1) * 0.95, y + sin(i * 2.4) * 0.09 + 0.05, -L * 0.75 + (i >> 1) * ((L * 1.5) / max(1, n - 1))], [r * 0.9, r, r], col)));
 const collar = (y: number, z: number, r: number, col: string, stud: string): Prim[] => [ring([0, y, z], r, 0.03, col, 0.006), ...Array.from({ length: 7 }, (_, i) => { const a = ((i / 6) * 2 - 1) * 2; return cone([sin(a) * r, y, z + cos(a) * r], [sin(a) * (r + 0.09), y + 0.01, z + cos(a) * (r + 0.09)], 0.022, 0.003, stud, 0.004); })];
-const canine: HeadO = { nose: ["#211f22", 0.044], ear: { t: "ponta" }, cheek: true, fang: -0.05 };
-const hoofed: HeadO = { r: [0.115, 0.12, 0.14], sn: [0.17, 0.09, 0.07, 0.1], nose: ["#4a3a38", 0.036], ear: { t: "folha" }, eye: [0.085, 0.075, 0.1, 0.034] };
+export const canine: HeadO = { nose: ["#211f22", 0.044], ear: { t: "ponta" }, cheek: true, fang: -0.05 };
+export const hoofed: HeadO = { r: [0.115, 0.12, 0.14], sn: [0.17, 0.09, 0.07, 0.1], nose: ["#4a3a38", 0.036], ear: { t: "folha" }, eye: [0.085, 0.075, 0.1, 0.034] };
 const feline: HeadO = { r: [0.165, 0.14, 0.14], sn: [0.06, 0.085, 0.062, 0.03], nose: ["#c07a78", 0.03], ear: { t: "redonda", n: 0.85 }, eye: [0.075, 0.075, 0.145, 0.043], fang: -0.055 };
-const ursine: HeadO = { r: [0.21, 0.19, 0.19], sn: [0.12, 0.12, 0.085, 0.07], nose: ["#1f1512", 0.055], ear: { t: "redonda", n: 1.1 }, eye: [0.085, 0.09, 0.2, 0.034], fang: -0.05 };
+export const ursine: HeadO = { r: [0.21, 0.19, 0.19], sn: [0.12, 0.12, 0.085, 0.07], nose: ["#1f1512", 0.055], ear: { t: "redonda", n: 1.1 }, eye: [0.085, 0.09, 0.2, 0.034], fang: -0.05 };
 
 export const QUADS: Record<string, () => Def> = {
   raposa: () => quad({ c: { m: "#e07a34", l: "#fbf0dc", d: "#a84a1e", eye: "#ffe08a" }, L: 0.32, W: 0.14, H: 0.135, leg: 0.34, lr: 0.046, fc: "#3a2420", neck: [0.14, 0.05, 0.11], head: { ...canine, r: [0.15, 0.125, 0.14], sn: [0.17, 0.08, 0.035, 0.05], ear: { t: "ponta", n: 1.25 } }, tail: "peluda", scale: 1.2, extra: ({ y, L }) => [ell([0, y - 0.02, L * 0.9], [0.1, 0.1, 0.08], "#fbf0dc", 0.05)] }),

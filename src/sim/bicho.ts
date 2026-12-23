@@ -79,6 +79,40 @@ function tilesOf(W: TileWorld, m: Mob, q: Move, dist: number): T[] | null {
   }
   return out.length ? out : null;
 }
+// desenhos de chefe: cada onda é uma lista de quadrados e quando ela cai, depois da primeira
+function wavesOf(W: TileWorld, m: Mob, q: Move, dist: number): { tiles: T[]; t: number }[] | null {
+  const me = W.me, R = q.r ?? 4, [n, gap] = q.wave ?? [1, 0], cx = m.x, cz = m.z, out: { tiles: T[]; t: number }[] = [];
+  const all = (r: number, f: (i: number, j: number) => boolean, ox = cx, oz = cz) => {
+    const l: T[] = [];
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (f(i, j) && !W.map.blocked(ox + i, oz + j)) l.push([ox + i, oz + j]);
+    return l;
+  };
+  const ch = (i: number, j: number) => Math.max(Math.abs(i), Math.abs(j)), a0 = Math.atan2(me.x - cx, me.z - cz);
+  const near = (i: number, j: number, a: number, w: number) => { const d = Math.atan2(i, j) - a; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < w; };
+  const max = q.s === "chuva" || q.s === "faixas" || q.s === "gaiola" ? 8 : q.s === "volta" || q.s === "anel" || q.s === "meia" ? R + 1 : R;
+  if (dist > max || (q.go !== "cava" && q.go !== "some" && !W.sees(cx, cz, me.x, me.z))) return null;
+  for (let k = 0; k < n; k++) {
+    let l: T[] = [];
+    if (q.s === "volta") l = n > 1 ? all(R, (i, j) => ch(i, j) > (R * k) / n && ch(i, j) <= (R * (k + 1)) / n) : all(R, (i, j) => ch(i, j) > 0);
+    else if (q.s === "anel") l = n > 1 ? all(R, (i, j) => ch(i, j) > 1 && ch(i, j) <= R - ((R - 1) * k) / n && ch(i, j) > R - ((R - 1) * (k + 1)) / n) : all(R, (i, j) => ch(i, j) > 1);
+    else if (q.s === "estrela" || q.s === "cruz" || q.s === "x") l = all(R, (i, j) => (i || j) !== 0 && (i === 0 || j === 0 || Math.abs(i) === Math.abs(j)) && (q.s === "estrela" && n === 1 ? true : ((i && j ? 1 : 0) + (q.s === "x" ? 1 : 0) + k) % 2 === 0));
+    else if (q.s === "corredor") {
+      const dx = Math.sin(a0), dz = Math.cos(a0);
+      l = all(R, (i, j) => { const f = i * dx + j * dz; return f > 0.3 && f <= R + 0.3 && Math.abs(i * dz - j * dx) < 1.45; });
+    } else if (q.s === "meia") l = all(R, (i, j) => ch(i, j) > 0 && Math.hypot(i, j) < R + 0.6 && near(i, j, a0 + k * Math.PI, 1.62));
+    else if (q.s === "leque") l = all(R, (i, j) => ch(i, j) > 0 && Math.hypot(i, j) < R + 0.6 && near(i, j, a0 + (k - (n - 1) / 2) * 1.05, 0.56));
+    else if (q.s === "chuva") {
+      // a primeira cai em cima de você; as outras em volta
+      const [ox, oz] = k ? [me.x + W.rng.int(-3, 3), me.z + W.rng.int(-3, 3)] : [me.x, me.z];
+      l = all(1, () => true, ox, oz);
+    } else if (q.s === "faixas") l = all(4, (i, j) => ((q.r === 1 ? i : j) + k + 40) % 2 === 0, me.x, me.z);
+    else if (q.s === "gaiola") { const o = W.rng.int(0, 7); l = all(2, (i, j) => ch(i, j) === 2 && !(Math.round((Math.atan2(i, j) / Math.PI) * 4 + 8) % 8 === o), me.x, me.z); }
+    else l = tilesOf(W, m, q, dist) ?? [];
+    if (l.length) out.push({ tiles: l, t: k * gap });
+  }
+  return out.length ? out : null;
+}
+const BIG = new Set(["anel", "estrela", "corredor", "meia", "chuva", "faixas", "gaiola"]);
 
 // o que o papagaio repete, conforme a última habilidade usada contra ele
 const ECHO: Partial<Record<string, Move>> = {
@@ -106,7 +140,8 @@ export function tryMove(W: TileWorld, m: Mob, dist: number): boolean {
   const tpl = m.sim.tpl, l = m.echo ? [ECHO[m.echo]!] : tpl.moves ?? [], t = traits(m);
   if (!l.length || (m.calm ??= 0.3) > 0) return false;
   for (let k = 0; k < l.length; k++) {
-    const i = t.seq ? (m.seq ?? 0) % l.length : k, q = l[i];
+    const i = t.seq ? (m.seq ?? 0) % l.length : tpl.phases ? (k + (m.seq ?? 0)) % l.length : k, q = l[i];
+    if (q.f && ((m.sim.phase ?? 0) < q.f[0] || (m.sim.phase ?? 0) > q.f[1])) continue;
     if (!m.echo && (m.mv![i] ??= W.rng.range(0, 3)) > 0) {
       if (t.seq) return false;
       continue;
@@ -117,7 +152,7 @@ export function tryMove(W: TileWorld, m: Mob, dist: number): boolean {
       if (hop(W, m)) return true;
       continue;
     }
-    const tiles = tilesOf(W, m, q, dist);
+    const waves = BIG.has(q.s) || q.wave ? wavesOf(W, m, q, dist) : null, tiles = waves ? waves[0].tiles : BIG.has(q.s) || q.wave ? null : tilesOf(W, m, q, dist);
     if (!tiles) {
       if (t.seq) return false;
       continue;
@@ -125,20 +160,47 @@ export function tryMove(W: TileWorld, m: Mob, dist: number): boolean {
     if (m.echo) m.echo = undefined;
     else m.mv![i] = W.rng.range(...q.every);
     m.seq = i + 1;
-    m.calm = 1.4; // respiro entre um golpe forte e outro
-    const w = q.w / (m.sim.rage ? 1.15 : 1);
-    m.busy = m.sim.cast = w;
-    m.path = [];
-    W.face(m, W.me.x, W.me.z);
-    W.setState(m, "windup");
-    if (m.sim.hide && t.hide) m.sneak = true;
-    m.sim.hide = q.go === "cava" || q.go === "some";
-    m.under = q.go === "cava";
-    W.marks.push({ mob: m, tiles, t: w, kind: "golpe", power: q.p, move: q });
-    W.events.push({ k: "mark", id: m.id, tiles, t: w, name: q.name, color: colorOf(q) });
+    m.calm = m.sim.tpl.phases ? 1.1 : 1.4; // respiro entre um golpe forte e outro
+    begin(W, m, q, tiles, waves);
     return true;
   }
   return false;
+}
+function begin(W: TileWorld, m: Mob, q: Move, tiles: T[], waves: { tiles: T[]; t: number }[] | null) {
+  const t = traits(m), w = q.w / (m.sim.rage ? 1.15 : 1);
+  m.busy = m.sim.cast = w;
+  m.path = [];
+  W.face(m, W.me.x, W.me.z);
+  W.setState(m, "windup");
+  if (m.sim.hide && t.hide) m.sneak = true;
+  m.sim.hide = q.go === "cava" || q.go === "some";
+  m.under = q.go === "cava";
+  W.marks.push({ mob: m, tiles, t: w, kind: "golpe", power: q.p, move: q });
+  W.events.push({ k: "mark", id: m.id, tiles, t: w, name: q.name, color: colorOf(q), move: q });
+  m.sim.act = q.id;
+  m.sim.actN = (m.sim.actN ?? 0) + 1;
+  m.hold = 0;
+  for (const o of waves?.slice(1) ?? []) {
+    W.marks.push({ mob: m, tiles: o.tiles, t: w + o.t, kind: "onda", power: q.p, move: q });
+    W.events.push({ k: "mark", id: m.id, tiles: o.tiles, t: w + o.t, color: colorOf(q), move: q });
+  }
+  if (waves && waves.length > 1) m.hold = waves[waves.length - 1].t + 0.15;
+}
+// outra onda do mesmo golpe
+export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
+  const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
+  W.events.push({ k: "golpe", id: m.id, tiles, hit, move: { ...q, go: undefined } });
+  if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
+  if (!hit) return;
+  const n = W.hitMe(m, q.p, true);
+  if (n >= 0 && q.fx) apply(W, m, q.fx, n);
+}
+// emenda: repete mirando de novo, ou passa pro golpe seguinte
+function follow(W: TileWorld, m: Mob, q: Move) {
+  const o = q.again ? { ...q, again: q.again - 1, w: Math.max(0.45, q.w * 0.72), call: undefined } : q.then;
+  if (!o || W.me.dead || m.stun > 0) return;
+  const d = cheb(m.x, m.z, W.me.x, W.me.z), waves = BIG.has(o.s) || o.wave ? wavesOf(W, m, o, d) : null, tiles = waves ? waves[0].tiles : BIG.has(o.s) || o.wave ? null : tilesOf(W, m, o, d);
+  if (tiles) begin(W, m, o, tiles, waves);
 }
 function hop(W: TileWorld, m: Mob): boolean {
   const me = W.me, a = Math.atan2(m.x - me.x, m.z - me.z);
@@ -168,8 +230,17 @@ export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
   if (q.go) {
     let to: T | null = null;
     if (q.go === "corre") {
-      for (const [x, z] of tiles) if (W.free(x, z)) to = [x, z]; // passa por cima de quem estiver no meio
-      if (!hit && tiles.length < q.r!) m.stun = Math.max(m.stun, 1.5); // bateu na parede
+      // passa por cima de quem estiver no meio, até a parede
+      const line: T[] = [];
+      if (q.s === "corredor") {
+        for (let i = 1; i <= q.r!; i++) {
+          const x = m.x + Math.round(Math.sin(m.facing) * i), z = m.z + Math.round(Math.cos(m.facing) * i);
+          if (W.map.blocked(x, z)) break;
+          line.push([x, z]);
+        }
+      } else line.push(...tiles);
+      for (const [x, z] of line) if (W.free(x, z)) to = [x, z];
+      if (!hit && line.length < q.r!) m.stun = Math.max(m.stun, 1.5); // bateu na parede
     } else {
       const c = q.go === "pula" && !hit ? tiles[tiles.length >> 1] : ([me.x, me.z] as T);
       to = W.free(...c) ? c : (DIRS.map(([a, b]): T => [c[0] + a, c[1] + b]).filter(([x, z]) => W.free(x, z)).sort((a, b) => cheb(...a, m.x, m.z) - cheb(...b, m.x, m.z))[0] ?? null);
@@ -184,9 +255,12 @@ export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
     W.events.push({ k: "bite", id: m.id });
   }
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
-  if (!hit) return;
-  const n = W.hitMe(m, q.p, true);
-  if (n >= 0 && q.fx) apply(W, m, q.fx, n);
+  if (q.call) W.bring(m, q.call[0], q.call[1], 0.6);
+  if (hit) {
+    const n = W.hitMe(m, q.p, true);
+    if (n >= 0 && q.fx) apply(W, m, q.fx, n);
+  }
+  if (q.again || q.then) m.next = q;
 }
 
 // ------------------------------------------------------------------ efeitos no jogador
@@ -291,7 +365,7 @@ const near = (W: TileWorld, m: Mob, r: number) => W.mobs.filter((q) => q !== m &
 // quanto do dano ele leva
 export function taken(W: TileWorld, m: Mob) {
   const t = traits(m);
-  let k = m.sim.shut ? 1 - t.guard![2] / 100 : 1;
+  let k = m.sim.shut ? 1 - (t.guard?.[2] ?? 95) / 100 : 1;
   if (t.gaze && held(W, m) && cheb(m.x, m.z, W.me.x, W.me.z) > 1) k *= 0.5; // parado, é só pedra: de longe não adianta
   if (t.form) k *= 1 - Math.min(0.6, (near(W, m, 1).filter((q) => q.sim.tpl.id === m.sim.tpl.id).length * t.form) / 100);
   const w = near(W, m, 1).reduce((a, q) => Math.max(a, traits(q).wall ?? 0), 0);
@@ -311,7 +385,7 @@ const looks = (W: TileWorld, m: Mob) => {
   const a = Math.atan2(m.x - W.me.x, m.z - W.me.z) - W.me.facing;
   return Math.cos(a) > 0.2;
 };
-export const pace = (m: Mob) => (m.sim.rage ? 1.25 : 1);
+export const pace = (m: Mob) => (m.sim.rage ? 1.25 : 1) * (m.sim.tpl.phases && m.warT ? 1.12 : 1);
 export const reach = (m: Mob) => traits(m).range ?? 1;
 
 // golpe normal: de perto na hora; de longe, algo voa
@@ -339,6 +413,38 @@ export function habits(W: TileWorld, m: Mob, dt: number, dist: number): boolean 
   if (t.moss && m.angry && s.hp < max && DIRS.some(([a, b]) => W.map.blocked(m.x + a, m.z + b))) s.hp = Math.min(max, s.hp + max * t.moss * big * dt);
   if (t.rage && !s.rage && s.hp < max * t.rage[0]) (s.rage = true), W.events.push({ k: "cry", id: m.id, text: "Fúria!" });
   if (t.turn && s.hp < max / 2) return turn(W, m, t.turn), true;
+  // chefe: vira de fase, segura a pose das ondas e emenda o próximo golpe
+  const ph = s.tpl.phases;
+  if (ph && m.angry && s.hp > 0) {
+    const n = s.phase ?? 0;
+    if (n < ph.length && s.hp < max * ph[n].at && m.busy <= 0) {
+      const p = ph[n];
+      s.phase = n + 1;
+      s.act = "brado";
+      s.actN = (s.actN ?? 0) + 1;
+      m.next = undefined;
+      m.hold = 1.4;
+      m.calm = 0.5;
+      m.stun = 0;
+      m.mv = m.mv.map((c) => Math.min(c, 2.5));
+      if (p.rage) (m.warT = 9999), (m.warV = p.rage);
+      if (p.call) W.bring(m, p.call[0], p.call[1], 0.6);
+      if (p.shut) (s.shut = true), (m.guardT = p.shut);
+      W.events.push({ k: "phase", id: m.id, n: n + 1 }, { k: "cry", id: m.id, text: p.say });
+    }
+    if (!t.guard && s.shut && (m.guardT = (m.guardT ?? 0) - dt) <= 0) s.shut = false;
+  }
+  s.hold = m.hold;
+  if (m.hold && m.hold > 0 && m.busy <= 0) {
+    m.hold -= dt;
+    if (m.t >= 1 && !m.rush) return W.setState(m, "recover"), true;
+  }
+  if (m.next && m.busy <= 0 && !m.rush && m.t >= 1 && s.state !== "strike") {
+    const q = m.next;
+    m.next = undefined;
+    follow(W, m, q);
+    if (m.busy > 0) return true;
+  }
   if (t.guard && m.angry && m.busy <= 0) {
     m.guardT = (m.guardT ?? t.guard[0]) - dt;
     if (m.guardT <= 0) (s.shut = !s.shut), (m.guardT = t.guard[s.shut ? 1 : 0]), s.shut && W.events.push({ k: "cry", id: m.id, text: "Defesa" });
@@ -436,6 +542,7 @@ export function onHurt(W: TileWorld, m: Mob, act: boolean) {
   }
 }
 export function onAnger(W: TileWorld, m: Mob) {
+  if (m.sim.tpl.boss) W.events.push({ k: "boss", id: m.id });
   if (traits(m).twin && !m.called) (m.called = true), W.bring(m, m.sim.tpl.id, 1, 0.5);
 }
 // caiu: devolve true se vai levantar de novo

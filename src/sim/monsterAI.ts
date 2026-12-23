@@ -31,6 +31,10 @@ export interface MonsterSim {
   lastHurt: number; // tempo desde o último dano recebido
   deadT: number;
   cast?: number; // preparando um golpe especial: quantos segundos ele leva
+  act?: string; // golpe de chefe em andamento (qual pose usar)
+  actN?: number; // conta os golpes, pra repetir a mesma pose
+  hold?: number; // segurando a pose enquanto as ondas caem
+  phase?: number; // fase da luta
   hide?: boolean; // invisível
   shut?: boolean; // fechado na defesa
   grow?: number; // cresceu (comeu os caídos)

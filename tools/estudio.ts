@@ -71,6 +71,24 @@ export const estudio = {
     } });
     return v;
   },
+  // chefe no meio de um golpe: fase < 1 armando; de 1 a 2, da pancada até soltar
+  chefe(id: string, x: number, z: number, facing: number, act: string, fase: number) {
+    const m = spawnMonster("lobo", 2, x, 150 + z, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));
+    m.tpl = { ...m.tpl, id, levels: [2, 2] };
+    m.facing = facing;
+    m.act = act;
+    m.actN = 1;
+    m.cast = 1;
+    const v = new CreatureView(m, scene);
+    let n = 0;
+    things.push({ update() {
+      m.state = "windup";
+      m.t = Math.min(1, fase);
+      if (n++ > 6 && fase > 1) (m.state = "recover"), (v["actT"] = Math.max(0.001, (fase - 1) * (v["def"].acts?.[act]?.dur ?? 0.5)));
+      v.update(0.0001);
+    } });
+    return v;
+  },
   step(n = 10, dt = 0.04) {
     for (let i = 0; i < n; i++) (t += dt), things.forEach((q) => q.update(dt));
   },

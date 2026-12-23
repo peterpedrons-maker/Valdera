@@ -86,6 +86,8 @@ export interface Mob extends Walker {
   dullT: number; // segundos causando menos dano
   dullV: number;
   // manias do bestiário (ver bicho.ts)
+  next?: Move; // golpe que vai emendar
+  hold?: number; // ondas de um golpe de chefe ainda caindo
   mv?: number[]; // recarga de cada golpe
   seq?: number;
   calm?: number; // respiro entre golpes fortes
@@ -136,7 +138,7 @@ export type Ev =
   | { k: "home" }
   | { k: "open"; id: number }
   | { k: "npc"; id: string }
-  | { k: "mark"; id: number; tiles: [number, number][]; t: number; name?: string; color?: string } // aviso de onde um golpe vai cair
+  | { k: "mark"; id: number; tiles: [number, number][]; t: number; name?: string; color?: string; move?: Move } // aviso de onde um golpe vai cair
   | { k: "unmark"; id: number } // o golpe foi interrompido
   | { k: "slam"; x: number; z: number; r: number }
   | { k: "special"; kind: Special; id: number; tiles: [number, number][]; hit: boolean }
@@ -147,6 +149,8 @@ export type Ev =
   | { k: "mend"; id: number; n: number } // monstro se curou
   | { k: "cry"; id: number; text: string }
   | { k: "morph"; id: number }
+  | { k: "phase"; id: number; n: number } // chefe virou de fase
+  | { k: "boss"; id: number } // a luta com o chefe começou
   | { k: "summon"; id: number }
   | { k: "floor"; dir: "up" | "down"; floor: number };
 
@@ -176,7 +180,7 @@ export class TileWorld {
   private time = 0;
   private corpseId = 1;
   private groupId = 0;
-  marks: { mob: Mob; tiles: [number, number][]; t: number; kind: Special | "area" | "golpe" | "boom"; power: number; move?: Move }[] = [];
+  marks: { mob: Mob; tiles: [number, number][]; t: number; kind: Special | "area" | "golpe" | "onda" | "boom"; power: number; move?: Move }[] = [];
   slowT = 0; // jogador preso na teia: anda 40% mais devagar
   st: Partial<Record<Status, number>> = {}; // o que os monstros deixaram no jogador, em segundos
   stMax: Partial<Record<Status, number>> = {};
@@ -695,6 +699,7 @@ export class TileWorld {
   // o golpe marcado cai: acerta quem ainda está nos quadrados
   private land(q: (typeof this.marks)[number]) {
     if (q.kind === "golpe") return B.landMove(this, q.mob, q.move!, q.tiles);
+    if (q.kind === "onda") return B.landWave(this, q.mob, q.move!, q.tiles);
     if (q.kind === "boom") return B.boom(this, q.mob, q.move!, q.tiles);
     const m = q.mob, me = this.me, hit = !me.dead && q.tiles.some(([x, z]) => x === me.x && z === me.z);
     if (q.kind === "area") {
@@ -838,6 +843,7 @@ export class TileWorld {
       m.stun = Math.max(m.stun, o.stun * (boss ? 0.5 : 1)); // chefe se recupera na metade do tempo
       if (this.marks.some((q) => q.mob === m)) {
         this.marks = this.marks.filter((q) => q.mob !== m);
+        m.hold = 0;
         this.events.push({ k: "unmark", id: m.id });
       }
     }
@@ -1223,6 +1229,8 @@ export class TileWorld {
       if (!me.dead && dist <= this.notice(m) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);
     } else if (me.dead || (!(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26))) {
       m.angry = false;
+      m.hold = 0;
+      if (s.phase) (s.phase = 0), (m.called = false), (m.warT = 0), (m.next = undefined);
       s.shut = s.rage = false;
       m.alarmed = false;
       if (T?.hide) s.hide = true;
@@ -1242,7 +1250,7 @@ export class TileWorld {
     if (m.angry && m.t >= 1 && !me.dead && s.tpl.moves && B.tryMove(this, m, dist)) return;
     if (m.angry && m.t >= 1 && m.echo && B.tryMove(this, m, dist)) return;
     // chefe: de tempos em tempos marca 3 × 3 quadrados embaixo do jogador; dá pra sair andando
-    if (s.tpl.boss && m.angry && (m.slam -= dt) <= 0 && dist <= 5) {
+    if (s.tpl.boss && !s.tpl.moves && m.angry && (m.slam -= dt) <= 0 && dist <= 5) {
       m.slam = this.rng.range(6, 9);
       const T = 1.25, tiles: [number, number][] = [];
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (!this.map.blocked(me.x + i, me.z + j)) tiles.push([me.x + i, me.z + j]);

@@ -7,4 +7,6 @@ import { QUADS } from "./quad";
 import { RASTEIROS } from "./rasteiros";
 
 // de qual desenho sai cada monstro (id do bestiário → construtor)
-export const BICHOS: Record<string, () => Def> = { ...QUADS, ...INSETOS, ...AVES, ...RASTEIROS, ...GIGANTES, ...COISAS };
+import { CHEFES_FERAS } from "./chefes-feras";
+import { CHEFES_GENTE } from "./chefes-gente";
+export const BICHOS: Record<string, () => Def> = { ...QUADS, ...INSETOS, ...AVES, ...RASTEIROS, ...GIGANTES, ...COISAS, ...CHEFES_GENTE, ...CHEFES_FERAS };

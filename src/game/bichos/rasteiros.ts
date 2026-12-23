@@ -59,8 +59,8 @@ export function lizard(o: LizO): Def {
     fall(p, dead ? 2.7 : 0, y * 1.3, 0.4);
   } });
 }
-interface SealO { c: string; d: string; l: string; eye: string; tusk?: boolean; spots?: string; whisk?: boolean; scale: number; fat?: number; fringe?: string }
-function seal(o: SealO): Def {
+export interface SealO { c: string; d: string; l: string; eye: string; tusk?: boolean; spots?: string; whisk?: boolean; scale: number; fat?: number; fringe?: string }
+export function seal(o: SealO): Def {
   const f = o.fat ?? 1, bones: Bone[] = [
     { at: [0, 0.25, 0], parent: -1, prims: [ell([0, 0.3, 0.05], [0.27 * f, 0.25 * f, 0.36], o.c, 0.08), ell([0, 0.42, 0.26], [0.22 * f, 0.24 * f, 0.2], o.c, 0.1), paint(ell([0, 0.25, 0.3], [0.24 * f, 0.25, 0.22], o.l)), paint(ell([0, 0.58, -0.02], [0.18, 0.12, 0.4], o.d)), ...(o.spots ? Array.from({ length: 10 }, (_, i) => paint(ell([sin(i * 2.4) * 0.24, 0.44 + cos(i * 1.7) * 0.08, 0.25 - i * 0.075], [0.035, 0.035, 0.035], o.spots!))) : [])] },
     { at: [0, 0.56, 0.32], parent: 0, prims: [cone([0, 0.5, 0.28], [0, 0.66, 0.38], 0.19 * f, 0.15 * f, o.c, 0.07), ell([0, 0.7, 0.42], [0.165 * f, 0.145 * f, 0.16], o.c, 0.05), ...both((s) => [ell([0.055 * s * f, 0.645, 0.56], [0.075 * f, 0.062 * f, 0.062], o.l, 0.02), ...(o.tusk ? chain([[0.06 * s, 0.61, 0.58], [0.075 * s, 0.42, 0.62], [0.06 * s, 0.25, 0.58]], 0.036, 0.008, IV) : [cone([0.03 * s, 0.6, 0.58], [0.03 * s, 0.53, 0.59], 0.016, 0.003, IV, 0.004)]), ...(o.whisk === false ? [] : [-1, 0, 1].map((i) => cone([0.09 * s, 0.645 + i * 0.018, 0.585], [0.24 * s, 0.63 + i * 0.05, 0.6], 0.007, 0.004, "#fbf5e8", 0.002)))]), ell([0, 0.69, 0.585], [0.042, 0.03, 0.03], DK, 0.006), ...eyes(0.085 * f, 0.745, 0.53, 0.038, o.eye, o.d), ...(o.fringe ? [ell([0, 0.83, 0.42], [0.12, 0.05, 0.12], o.fringe, 0.02)] : [])] },

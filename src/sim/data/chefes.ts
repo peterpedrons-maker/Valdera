@@ -1,0 +1,218 @@
+import type { Fx, MonsterTpl, Move, Phase, Shape, Traits } from "./monsters";
+
+// Os 31 chefes de mapa. Cada um tem corpo, quatro golpes com pose e efeito próprios e viradas de fase com fala.
+// `id` do golpe = pose em src/game/bichos/chefes-*.ts; `v` = receita do efeito em src/game/golpes-fx.ts.
+// Régua: dá pra sair de todo golpe forte andando; quem fica leva. O último golpe da lista só entra depois da virada.
+type M = Omit<Move, "id" | "name" | "s" | "w" | "p" | "every" | "v" | "c">;
+const g = (id: string, name: string, s: Shape, w: number, p: number, v: string, c: string, o: M & { every?: [number, number] } = {}): Move => ({ id, name, s, w, p, v, c, every: [7, 11], ...o });
+const D1: [number, number] = [5, 8], D2: [number, number] = [9, 14];
+const dot = (n: string, p: number, s: number): Fx => ({ dot: [n, p, s] });
+interface Row { id: string; name: string; title: string; map: string; lv: number; a: "agil" | "forte" | "bruto" | "mago"; mv: Move[]; ph: Phase[]; t?: Traits; o?: Partial<MonsterTpl> }
+const FASE2: [number, number] = [1, 9];
+
+const L: Row[] = [
+  // ================================================================= Vale do Trigal (cavernas)
+  { id: "aranha-mae", name: "Aranha-Mãe", title: "Senhora da Gruta do Carvalho", map: "", lv: 8, a: "forte", mv: [
+    g("teia", "Teia", "gaiola", 0.95, 0.5, "teia", "#f4f0ff", { fx: { slow: 3 } }),
+    g("bote", "Bote", "area", 0.95, 1.25, "terra", "#ffb83a", { r: 5, go: "pula", every: D1 }),
+    g("fios", "Chuva de fios", "chuva", 1.1, 0.7, "cai:ovo teia", "#f4f0ff", { wave: [4, 0.45], fx: { root: 1 } }),
+    g("ninhada", "Ninhada", "volta", 1.2, 0.6, "sobe:ovo", "#f4e8d0", { r: 1, call: ["aranha", 2], every: [16, 22], f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "Os ovos tremem!", rage: 15 }], o: { hp: 14, atk: 1.3, def: 1.2, xp: 9, speed: 2.6, power: 1.25, relics: [{ from: "Gruta do Carvalho", v: 0, p: 0.3 }, { from: "Gruta do Carvalho", v: 1, p: 0.1 }], drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.8 } } },
+  { id: "lobo-alfa", name: "Lobo Alfa", title: "O primeiro da alcateia", map: "", lv: 14, a: "agil", mv: [
+    g("cacada", "Caçada", "linha", 0.7, 1.15, "garras", "#ffd0a0", { r: 6, go: "corre", again: 1, every: D1 }),
+    g("rasgo", "Rasgo", "leque", 0.9, 1.3, "garras sangue", "#ff8a7a", { r: 3, fx: dot("sangue", 0.8, 5) }),
+    g("uivo", "Uivo", "volta", 1.1, 0.7, "uivo", "#c8d8ff", { r: 3, wave: [3, 0.3], fx: { weak: 5 }, call: ["lobo", 1], every: D2 }),
+    g("luar", "Luar", "chuva", 1.1, 1, "luz", "#c8d8ff", { wave: [5, 0.38], f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "A alcateia responde!", call: ["lobo", 2] }, { at: 0.25, say: "Auuuuu!", rage: 25 }], o: { hp: 16, atk: 1.25, def: 1.25, eva: 1.3, xp: 10, speed: 3.8, power: 1.2, relics: [{ from: "Toca da Alcateia", v: 0, p: 0.25 }, { from: "Toca da Alcateia", v: 1, p: 0.18 }, { from: "Toca da Alcateia", v: 2, p: 0.04 }], drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.9 } } },
+  { id: "rei-sepulto", name: "Rei Sepulto", title: "Aquele que não quis morrer", map: "", lv: 19, a: "bruto", mv: [
+    g("golpe", "Golpe real", "meia", 1.05, 1.5, "corte", "#9ae0ff", { r: 2, every: D1 }),
+    g("cortejo", "Cortejo", "estrela", 1.15, 1.2, "sobe:lapide", "#9ae0ff", { r: 5, wave: [2, 0.7] }),
+    g("decreto", "Decreto", "corredor", 1.1, 1.25, "sobe:mao", "#9ae0ff", { r: 7, fx: { root: 1.2 } }),
+    g("coroa", "Corte dos mortos", "gaiola", 1.1, 1, "sobe:lapide", "#5ad8ff", { then: { id: "golpe", name: "Sentença", s: "area", w: 1, p: 1.4, v: "luz", c: "#5ad8ff", r: 9, every: [0, 0] }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Levantem-se, minha guarda!", call: ["esqueleto", 2] }, { at: 0.3, say: "Eu sou o Trigal!", rage: 20 }], o: { undead: true, hp: 18, atk: 1.35, def: 1.45, xp: 13, power: 1.3, relics: [{ from: "Gruta do Urso-Rei", v: 1, p: 0.3 }, { from: "Gruta do Urso-Rei", v: 2, p: 0.12 }], drops: { gold: 1, potHp: 1, potMp: 0.8, equip: 1, refine: 1 } } },
+  // ================================================================= Continente
+  { id: "varro", name: "Varro, o Rei dos Bandidos", title: "Cobra pedágio até de defunto", map: "Estrada Velha", lv: 20, a: "agil", mv: [
+    g("triplo", "Três talhos", "arco", 0.6, 1.05, "corte", "#ffe0b0", { r: 2, again: 2, every: D1 }),
+    g("moedas", "Troco!", "chuva", 1, 0.9, "cai:moeda moedas", "#ffd84a", { wave: [5, 0.32], fx: { blind: 2 } }),
+    g("fumaca", "Sumiu na fumaça", "area", 1, 1.4, "nevoa corte", "#a89a90", { r: 9, go: "some" }),
+    g("flechas", "Fogo, rapazes!", "faixas", 1.25, 1.1, "cai:flecha", "#e8c890", { wave: [2, 0.9], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Comigo, seus inúteis!", call: ["bandido", 2] }, { at: 0.3, say: "Ninguém me rouba!", rage: 25 }] },
+  { id: "capataz", name: "O Capataz", title: "Dono do morro e de quem passa nele", map: "Morro dos Ogros", lv: 26, a: "bruto", mv: [
+    g("chicote", "Chicote", "corredor", 0.95, 1, "corte", "#ff9a7a", { r: 6, fx: { pull: true }, every: D1 }),
+    g("bola", "Bola de ferro", "volta", 1, 1.4, "terra", "#c8d0da", { r: 3, wave: [3, 0.28] }),
+    g("pedreira", "Pedreira", "chuva", 1.15, 1.35, "cai:pedra", "#c8b8a0", { wave: [5, 0.42] }),
+    g("ordem", "Trabalhem!", "leque", 0.9, 1, "uivo terra", "#ffd0a0", { r: 3, call: ["ogro-filhote", 2], every: [16, 22], f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "Mais rápido, vermes!", rage: 15 }, { at: 0.25, say: "Eu mesmo resolvo!", rage: 35 }] },
+  { id: "coveiro-mor", name: "O Coveiro-Mor", title: "Já cavou a sua", map: "Baixada dos Corvos", lv: 28, a: "forte", mv: [
+    g("cova", "Cova aberta", "gaiola", 1, 1.1, "sobe:lapide", "#c8ff6a", { every: D1, then: { id: "terra", name: "Pá de terra", s: "leque", w: 0.7, p: 1.2, v: "terra", c: "#a88a60", r: 4, every: [0, 0], fx: { blind: 2 } } }),
+    g("terra", "Pá de terra", "leque", 0.85, 1.25, "terra", "#a88a60", { r: 3, fx: { blind: 2.5 } }),
+    g("enterro", "Enterro", "area", 1.2, 1.5, "sobe:mao terra", "#c8ff6a", { r: 9, go: "cava", again: 1 }),
+    g("corvos", "Solta os corvos", "corredor", 1, 1.1, "voa:corvo sangue", "#8a80a8", { r: 8, wave: [1, 0], again: 2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Ainda cabe mais um…", call: ["aldeao-corrompido", 2] }, { at: 0.3, say: "Todos voltam pra terra!", rage: 25 }], o: { undead: true } },
+  { id: "uivo", name: "O Uivo", title: "O que a Mata do Breu escuta de noite", map: "Mata do Breu", lv: 33, a: "agil", mv: [
+    g("dilacerar", "Dilacerar", "arco", 0.55, 1.05, "garras sangue", "#c6ff6a", { r: 2, again: 3, every: D1, fx: dot("sangue", 0.5, 4) }),
+    g("salto", "Salto", "area", 0.95, 1.5, "terra garras", "#c6ff6a", { r: 7, go: "pula" }),
+    g("uivo", "O uivo", "volta", 1.15, 0.8, "uivo", "#c6ff6a", { r: 4, wave: [4, 0.24], fx: { confuse: 1.5 }, every: D2 }),
+    g("nevoa", "Dentro da névoa", "area", 0.85, 1.3, "nevoa garras", "#5a6478", { r: 12, go: "some", again: 2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "A lua subiu…", call: ["lobo-negro", 2] }, { at: 0.3, say: "Fome!", rage: 35 }] },
+  { id: "boca-larga", name: "Boca-Larga", title: "O jacaré que virou brejo", map: "Brejo Fundo", lv: 36, a: "bruto", mv: [
+    g("bocarra", "Bocarra", "corredor", 0.9, 1.6, "terra sangue", "#d8c88a", { r: 3, every: D1, fx: { stun: 0.8 } }),
+    g("rolamento", "Rolamento", "linha", 1, 1.4, "onda terra", "#8ac8a0", { r: 8, go: "corre", fx: { push: 2 } }),
+    g("rabo", "Rabada", "volta", 0.95, 1.3, "vento onda", "#a8d8a8", { r: 2, fx: { push: 3 } }),
+    g("mare", "Maré de lama", "faixas", 1.3, 0.9, "onda", "#8a7a4a", { wave: [2, 1], pool: ["gelo", 3], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "O brejo inteiro ronca.", rage: 20, call: ["sapo-boi", 1] }] },
+  { id: "conde", name: "O Conde sem Terra", title: "Perdeu tudo, menos o orgulho", map: "Campos de Altamonte", lv: 38, a: "forte", mv: [
+    g("duelo", "Estocada", "linha", 0.6, 1.2, "corte", "#ff8a7a", { r: 3, again: 2, every: D1 }),
+    g("carga", "Carga do Conde", "corredor", 1.05, 1.5, "vento terra", "#ff9a8a", { r: 8, go: "corre", fx: { push: 2 } }),
+    g("estandartes", "Isto era meu!", "chuva", 1.1, 1.2, "cai:bandeira", "#ff6a5a", { wave: [5, 0.36] }),
+    g("contradanca", "Contradança", "x", 1, 1.3, "corte vento", "#ffb0a0", { r: 4, wave: [4, 0.5], f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Em guarda!", rage: 15 }, { at: 0.3, say: "Por Altamonte!", rage: 35, call: ["desertor", 2] }] },
+  { id: "broca", name: "A Broca", title: "Os mineiros soltaram, ninguém prendeu", map: "Minas de Ferrovale", lv: 38, a: "bruto", mv: [
+    g("perfurar", "Perfurar", "corredor", 1, 1.6, "terra", "#ffb070", { r: 8, go: "corre", every: D1 }),
+    g("subsolo", "Debaixo de você", "area", 1.15, 1.5, "terra", "#c8a078", { r: 12, go: "cava", again: 2 }),
+    g("desmoronar", "Desmoronamento", "chuva", 1.15, 1.3, "cai:estalactite", "#c8b0a0", { wave: [6, 0.32] }),
+    g("tremor", "Vibração", "volta", 1.1, 1.1, "terra uivo", "#ffb070", { r: 4, wave: [4, 0.3], fx: { stun: 0.7 }, f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "A broca esquenta!", rage: 25 }] },
+  { id: "galhada", name: "O Galhada", title: "A floresta em quatro patas", map: "Floresta Funda", lv: 40, a: "forte", mv: [
+    g("investida", "Investida", "corredor", 1, 1.5, "folhas terra", "#b8e07a", { r: 8, go: "corre", fx: { push: 3 }, every: D1 }),
+    g("raizes", "Raízes", "estrela", 1.1, 1.1, "sobe:raiz", "#a8d86a", { r: 6, wave: [2, 0.75], fx: { root: 1.4 } }),
+    g("florada", "Florada", "chuva", 1.1, 0.9, "petalas folhas", "#ffb0d0", { wave: [5, 0.35], pool: ["veneno", 4] }),
+    g("ciclo", "O ciclo", "anel", 1.2, 1.3, "sobe:espinho folhas", "#94c85a", { r: 5, wave: [4, 0.3], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "A mata inteira se mexe.", rage: 15, call: ["tronco-vivo", 1] }], t: { moss: 0.004 } },
+  { id: "rainha-sal", name: "A Rainha do Sal", title: "Tudo que toca, seca", map: "Salinas Mortas", lv: 44, a: "forte", mv: [
+    g("ferrao", "Ferrão", "linha", 0.6, 1.2, "sobe:sal", "#ff8aa8", { r: 4, again: 2, every: D1, fx: dot("veneno", 1, 6) }),
+    g("cristal", "Prisão de sal", "gaiola", 1, 1, "sobe:sal", "#ffd8e4", { then: { id: "pincas", name: "Pinçada", s: "area", w: 1, p: 1.4, v: "sobe:sal", c: "#ffd8e4", r: 9, every: [0, 0] } }),
+    g("pincas", "Pinças", "meia", 0.9, 1.35, "corte", "#ffc8d8", { r: 2, fx: { root: 1 } }),
+    g("tempestade", "Tempestade de sal", "faixas", 1.3, 1, "vento", "#ffffff", { wave: [3, 0.85], fx: { noheal: 5 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "O sal estala!", call: ["escorpiao", 2] }, { at: 0.25, say: "Vire sal!", rage: 30 }] },
+  { id: "olho-branco", name: "Olho Branco", title: "Não vê, mas ouve você respirar", map: "Subida do Passo", lv: 48, a: "bruto", mv: [
+    g("bolas", "Bola de neve", "area", 0.75, 1.1, "cai:neve", "#e8f6ff", { r: 8, again: 2, every: D1, fx: { slow: 2 } }),
+    g("pisada", "Pisada", "volta", 1.05, 1.3, "terra onda", "#c8e8ff", { r: 4, wave: [4, 0.26] }),
+    g("urro", "Urro gelado", "meia", 1.1, 1, "vento nevoa", "#d8f0ff", { r: 4, fx: { slow: 4, push: 2 } }),
+    g("avalanche", "Avalanche", "corredor", 1.2, 1.6, "cai:neve terra", "#ffffff", { r: 9, again: 1, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "A montanha desaba!", rage: 25 }] },
+  { id: "khaled", name: "Khaled", title: "Senhor dos Saqueadores", map: "Garganta dos Saqueadores", lv: 50, a: "agil", mv: [
+    g("cortes", "Mil cortes", "x", 0.55, 1.05, "corte", "#ffe0a0", { r: 2, again: 3, every: D1 }),
+    g("danca", "Dança das lâminas", "volta", 0.95, 1.2, "corte vento", "#ffd070", { r: 3, wave: [3, 0.3] }),
+    g("miragem", "Miragem", "area", 0.9, 1.35, "nevoa corte", "#ffe8b0", { r: 12, go: "some", again: 2 }),
+    g("areia", "Tempestade de areia", "faixas", 1.25, 1, "vento", "#e8c888", { r: 1, wave: [3, 0.8], fx: { blind: 3 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Cerquem!", call: ["saqueador", 2] }, { at: 0.3, say: "Agora é entre nós.", rage: 35 }] },
+  // ================================================================= Ilhas da Bruma
+  { id: "velho-casco", name: "O Velho Casco", title: "Mora num galeão e não aluga", map: "Praia Cinza", lv: 46, a: "bruto", mv: [
+    g("pinca", "Pinçada", "corredor", 0.9, 1.4, "terra", "#ffb090", { r: 4, fx: { pull: true }, every: D1 }),
+    g("canhoes", "Banda de canhões", "chuva", 1.15, 1.35, "cai:bala tiro", "#ffc070", { wave: [6, 0.28] }),
+    g("mare", "Onda", "faixas", 1.25, 1.1, "onda", "#8ad8f0", { wave: [2, 0.95], fx: { push: 2 } }),
+    g("tranca", "Dentro do casco", "volta", 1, 1.2, "onda terra", "#c8a070", { r: 2, then: { id: "canhoes", name: "Fogo de dentro", s: "anel", w: 1.1, p: 1.3, v: "cai:bala", c: "#ffc070", r: 5, every: [0, 0] }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Fechou a escotilha!", shut: 4 }, { at: 0.3, say: "Todos ao convés!", rage: 25, call: ["caranguejo", 1] }] },
+  { id: "ferrugem", name: "Capitã Ferrugem", title: "Perdeu o braço, ganhou o porto", map: "Porto Quebrado", lv: 52, a: "agil", mv: [
+    g("salva", "Salva", "leque", 0.8, 1.2, "tiro", "#ffd070", { r: 5, wave: [3, 0.4], every: D1 }),
+    g("abordagem", "Abordagem", "corredor", 0.9, 1.35, "corte vento", "#ffb080", { r: 7, go: "corre" }),
+    g("barris", "Barris!", "chuva", 1.2, 1.3, "cai:barril fogo", "#ff8a3a", { wave: [5, 0.38], pool: ["fogo", 3] }),
+    g("punho", "Punho de ferro", "area", 1, 1.7, "terra", "#d8804a", { r: 2, fx: { stun: 1 }, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Homens ao mar!", call: ["pirata", 2] }, { at: 0.3, say: "Ferrugem não quebra!", rage: 30 }] },
+  { id: "capitao-afogado", name: "O Capitão Afogado", title: "Afundou de pé e continua de pé", map: "Cemitério de Navios", lv: 58, a: "forte", mv: [
+    g("ancora", "Âncora", "corredor", 1, 1.4, "cai:ancora", "#8ad8c0", { r: 7, fx: { pull: true }, every: D1 }),
+    g("redemoinho", "Redemoinho", "anel", 1.15, 1.2, "vortice onda", "#6ac8d8", { r: 5, wave: [4, 0.3] }),
+    g("tentaculos", "Tentáculos", "estrela", 1.1, 1.15, "sobe:tentaculo onda", "#6ab8c8", { r: 6, wave: [2, 0.8], fx: { root: 1.4 } }),
+    g("nevoa", "Bafo do fundo", "meia", 1.1, 0.9, "nevoa", "#7ac8b0", { r: 5, fx: { weak: 6, blind: 3 }, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Subam, tripulação!", call: ["marujo-afogado", 2] }, { at: 0.3, say: "O mar cobra!", rage: 30 }], o: { undead: true } },
+  // ================================================================= Terra Branca
+  { id: "presa-longa", name: "Presa Longa", title: "Quebra navio por esporte", map: "Costa Gelada", lv: 54, a: "bruto", mv: [
+    g("presas", "Presas", "meia", 0.95, 1.5, "corte terra", "#d8f0ff", { r: 3, every: D1, fx: { push: 2 } }),
+    g("deslize", "Deslize", "corredor", 1, 1.4, "onda vento", "#c8f0ff", { r: 9, go: "corre", again: 1 }),
+    g("quebra", "Quebra-gelo", "estrela", 1.15, 1.25, "sobe:gelo", "#a8e4ff", { r: 6, wave: [2, 0.7], fx: { slow: 3 } }),
+    g("banho", "Banho gelado", "faixas", 1.3, 1, "onda sobe:gelo", "#a8e4ff", { wave: [2, 1], pool: ["gelo", 4], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "O gelo racha embaixo!", rage: 25 }] },
+  { id: "avo-trolls", name: "O Avô dos Trolls", title: "Tão velho que nasceu montanha nele", map: "Vale dos Trolls", lv: 60, a: "bruto", mv: [
+    g("tronco", "Varrida de tronco", "meia", 1, 1.5, "vento terra", "#c8b090", { r: 4, wave: [2, 0.7], fx: { push: 2 }, every: D1 }),
+    g("montanha", "Pedaço de montanha", "chuva", 1.2, 1.4, "cai:pedra", "#b8bcc4", { wave: [5, 0.4] }),
+    g("ronco", "Ronco", "leque", 1.1, 0.8, "vento nevoa", "#d8e4f0", { r: 5, fx: { stun: 1 } }),
+    g("tremor", "Terremoto", "volta", 1.2, 1.3, "terra sobe:basalto", "#b8a890", { r: 5, wave: [5, 0.24], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "No meu tempo…", call: ["troll-gelo", 1] }, { at: 0.25, say: "Agora acordei!", rage: 35 }], t: { regen: 0.0015 } },
+  { id: "grifo-serra", name: "O Grifo da Serra", title: "Ninguém passa por cima dele", map: "Penhasco dos Grifos", lv: 66, a: "agil", mv: [
+    g("penas", "Lâminas de pena", "leque", 0.75, 1.15, "penas corte", "#ffe08a", { r: 5, wave: [3, 0.35], every: D1 }),
+    g("mergulho", "Mergulho", "area", 1, 1.6, "terra penas", "#ffe8a0", { r: 10, go: "pula", again: 1 }),
+    g("vendaval", "Vendaval", "corredor", 1, 0.9, "vento penas", "#d8ecff", { r: 9, fx: { push: 4 } }),
+    g("tormenta", "Tormenta", "estrela", 1.2, 1.4, "raio", "#8ac8ff", { r: 7, wave: [4, 0.55], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "As nuvens fecham.", rage: 25 }] },
+  // ================================================================= Ilhas de Brasa
+  { id: "queimado-rei", name: "O Queimado-Rei", title: "Mandou acender e ficou pra ver", map: "Campos de Cinza", lv: 64, a: "mago", mv: [
+    g("abraco", "Abraço em chamas", "arco", 0.85, 1.4, "fogo", "#ff8a3a", { r: 2, fx: dot("fogo", 1.6, 5), every: D1 }),
+    g("pira", "Pira", "chuva", 1.15, 1.2, "cai:brasa fogo", "#ff7a1a", { wave: [6, 0.32], pool: ["fogo", 4] }),
+    g("cinzas", "Virou cinza", "area", 0.95, 1.35, "nevoa fogo", "#8a7a78", { r: 12, go: "some", again: 1 }),
+    g("coroa", "Coroa de fogo", "anel", 1.2, 1.4, "sobe:labareda", "#ffb02a", { r: 5, wave: [4, 0.28], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Ainda arde…", call: ["queimado", 2] }, { at: 0.3, say: "Queimem comigo!", rage: 30 }], t: { range: 4, shot: "#ff7a1a" }, o: { undead: true } },
+  { id: "mestre-bigorna", name: "O Mestre da Bigorna", title: "Só larga o martelo quando acabar", map: "Forjas Mortas", lv: 70, a: "bruto", mv: [
+    g("martelada", "Martelada", "volta", 1, 1.35, "terra fogo", "#ffb04a", { r: 4, wave: [4, 0.24], every: D1 }),
+    g("bigornas", "Chuva de bigornas", "chuva", 1.2, 1.5, "cai:bigorna", "#c8ccd8", { wave: [6, 0.34], fx: { stun: 0.7 } }),
+    g("fole", "Boca da fornalha", "leque", 1, 1.1, "fogo vento", "#ff7a1a", { r: 5, fx: dot("fogo", 1.4, 4), pool: ["fogo", 2.5] }),
+    g("tempera", "Têmpera", "x", 0.8, 1.2, "fogo terra", "#ffd04a", { r: 5, wave: [4, 0.45], f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Falta têmpera!", shut: 3 }, { at: 0.3, say: "No ponto!", rage: 40 }] },
+  { id: "colosso-basalto", name: "Colosso de Basalto", title: "O que esfriou na boca da cratera", map: "Boca da Cratera", lv: 76, a: "bruto", mv: [
+    g("punho", "Punho", "area", 1.1, 1.7, "terra fogo", "#ff9a4a", { r: 3, every: D1, fx: { stun: 0.8 } }),
+    g("colunas", "Colunas", "estrela", 1.2, 1.4, "sobe:basalto", "#ff8a3a", { r: 6, wave: [2, 0.8] }),
+    g("erupcao", "Erupção", "chuva", 1.15, 1.2, "cai:brasa fogo", "#ff6a1a", { wave: [7, 0.28], pool: ["fogo", 4] }),
+    g("magma", "Magma", "anel", 1.3, 1.5, "sobe:labareda fogo", "#ffb02a", { r: 5, wave: [4, 0.32], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "As rachaduras acendem.", rage: 25 }] },
+  // ================================================================= Ilha Verde
+  { id: "rosa-brava", name: "Rosa-Brava", title: "Regada com quem se perdeu", map: "Mata Alta", lv: 70, a: "mago", mv: [
+    g("cipo", "Chicotada de cipó", "corredor", 0.75, 1.15, "sobe:espinho", "#ff8aa0", { r: 7, again: 1, every: D1 }),
+    g("espinheiro", "Espinheiro", "estrela", 1.1, 1.2, "sobe:espinho", "#94d86a", { r: 6, wave: [3, 0.6], fx: { root: 1.2 } }),
+    g("perfume", "Perfume", "volta", 1.15, 0.6, "petalas nevoa", "#ffb0d0", { r: 4, fx: { confuse: 3 } }),
+    g("petalas", "Vendaval de pétalas", "faixas", 1.3, 1.2, "petalas corte", "#ff6a88", { wave: [3, 0.8], fx: dot("sangue", 1, 4), every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.5, say: "Ela floresce de novo.", rage: 20, call: ["planta-boca", 1] }], t: { still: true, range: 7, shot: "#ff6a88" }, o: { speed: 0 } },
+  { id: "rei-gorila", name: "O Rei Gorila", title: "A máscara escolheu ele", map: "Ruínas Cobertas", lv: 78, a: "bruto", mv: [
+    g("furia", "Socos", "arco", 0.55, 1.15, "terra", "#ffe08a", { r: 2, again: 3, every: D1 }),
+    g("salto", "Salto do rei", "area", 1, 1.6, "terra folhas", "#ffe08a", { r: 9, go: "pula", again: 1 }),
+    g("tambor", "Tambor de guerra", "volta", 1.15, 0.9, "uivo terra", "#5affc8", { r: 4, wave: [4, 0.26], fx: { stun: 0.7 } }),
+    g("ruinas", "Joga as ruínas", "chuva", 1.15, 1.5, "cai:coluna", "#c8b898", { wave: [6, 0.32], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Bate no peito!", rage: 20 }, { at: 0.3, say: "A máscara brilha!", rage: 45 }] },
+  // ================================================================= Aurem
+  { id: "porta-estandarte", name: "O Porta-Estandarte", title: "O exército acabou, a ordem não", map: "Praia dos Mortos", lv: 82, a: "forte", mv: [
+    g("investida", "Investida", "corredor", 0.95, 1.4, "vento terra", "#d08aff", { r: 8, go: "corre", every: D1 }),
+    g("avante", "Avante!", "faixas", 1.25, 1.25, "sobe:lanca", "#ff9aa8", { wave: [2, 0.85] }),
+    g("toque", "Volta do estandarte", "meia", 0.95, 1.4, "corte vento", "#ff8a9a", { r: 3, wave: [2, 0.55] }),
+    g("fincar", "Fincar bandeira", "anel", 1.2, 1.3, "cai:bandeira sobe:lanca", "#ff6a8a", { r: 5, call: ["soldado-ossos", 1], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Formem fileira!", call: ["soldado-ossos", 2] }, { at: 0.3, say: "Por Aurem, até o osso!", rage: 30 }], o: { undead: true } },
+  { id: "rei-ossudo", name: "O Rei Ossudo", title: "Quatro braços e nenhuma piedade", map: "Necrópole de Aurem", lv: 88, a: "bruto", mv: [
+    g("maos", "Mãos da cova", "estrela", 1.1, 1.3, "sobe:mao", "#d0a8ff", { r: 6, wave: [2, 0.7], fx: { root: 1.3 }, every: D1 }),
+    g("costelas", "Caixa de costelas", "gaiola", 1, 1.1, "sobe:costela", "#e8dcc0", { then: { id: "maos", name: "Fecha a mão", s: "area", w: 0.95, p: 1.5, v: "sobe:mao", c: "#d0a8ff", r: 9, every: [0, 0] } }),
+    g("ossada", "Ossada", "chuva", 1.15, 1.3, "cai:cranio", "#e8dcc0", { wave: [7, 0.28] }),
+    g("sopro", "Sopro da tumba", "meia", 1.2, 1.2, "nevoa vento", "#a86aff", { r: 5, fx: { weak: 6, noheal: 5 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Meus ossos são muitos.", call: ["cao-ossos", 2] }, { at: 0.3, say: "Junte-se à coleção!", rage: 35 }], o: { undead: true } },
+  { id: "centuriao", name: "O Centurião", title: "Cem homens num só", map: "Arrabalde", lv: 92, a: "forte", mv: [
+    g("pilo", "Pilo", "linha", 0.6, 1.3, "voa:lanca", "#e8d8ff", { r: 9, again: 2, every: D1 }),
+    g("escudada", "Escudada", "meia", 0.85, 1.4, "terra vento", "#c8b0ff", { r: 2, fx: { push: 4, stun: 0.6 } }),
+    g("legiao", "Legião", "faixas", 1.2, 1.3, "sobe:lanca", "#c08aff", { wave: [3, 0.7] }),
+    g("testudo", "Testudo", "volta", 1.1, 1.2, "terra", "#c8b0ff", { r: 2, then: { id: "legiao", name: "Abrir fileiras!", s: "estrela", w: 0.9, p: 1.5, v: "sobe:lanca", c: "#c08aff", r: 7, every: [0, 0] }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.65, say: "Escudos!", shut: 4, call: ["legionario", 2] }, { at: 0.3, say: "Nenhum passo atrás!", rage: 35 }], t: { counter: 12 } },
+  { id: "morvan", name: "Morvan, a Sombra", title: "Abriu a ferida e ficou do lado de dentro", map: "Bairro dos Alquimistas", lv: 96, a: "mago", mv: [
+    g("passo", "Passo na sombra", "area", 0.75, 1.3, "nevoa corte", "#a85aff", { r: 12, go: "some", again: 2, every: D1 }),
+    g("maos", "Mãos de baixo", "estrela", 1.05, 1.3, "sobe:sombra", "#c07aff", { r: 6, wave: [3, 0.55], fx: { root: 1.2 } }),
+    g("veu", "Véu", "faixas", 1.2, 1.1, "nevoa luz", "#8a5ae0", { wave: [3, 0.75], pool: ["sombra", 3] }),
+    g("eclipse", "Eclipse", "anel", 1.4, 1.8, "vortice raio", "#e08aff", { r: 6, wave: [5, 0.3], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.65, say: "Você não devia estar aqui.", call: ["vulto-partido", 1] }, { at: 0.35, say: "Então veja o que eu vi!", rage: 35 }], t: { range: 6, shot: "#c07aff" } },
+  { id: "camareiro", name: "O Camareiro", title: "O jantar será servido", map: "Cidade Alta", lv: 100, a: "mago", mv: [
+    g("reverencia", "Reverência", "corredor", 0.85, 1.3, "corte luz", "#ffe08a", { r: 8, again: 1, every: D1 }),
+    g("etiqueta", "Etiqueta", "tabuleiro", 1.05, 1.3, "luz", "#fff0c0", { then: { id: "etiqueta", name: "O outro talher", s: "tabuleiro", w: 0.95, p: 1.3, v: "luz", c: "#fff0c0", every: [0, 0] } }),
+    g("lustres", "Lustres", "chuva", 1.15, 1.5, "cai:lustre fogo", "#ffd84a", { wave: [7, 0.26], pool: ["fogo", 2.5] }),
+    g("sino", "Sino do jantar", "volta", 1.2, 0.8, "sino", "#ffe8a0", { r: 5, wave: [5, 0.2], fx: { confuse: 2.5 }, call: ["armadura-vazia", 1], every: [14, 19], f: FASE2 }),
+  ], ph: [{ at: 0.65, say: "Mais convidados!", call: ["dama-corte", 1] }, { at: 0.3, say: "Isto é inadmissível!", rage: 40 }], t: { range: 4, shot: "#ffe08a" } },
+  { id: "coracao-pedra", name: "Coração da Pedra", title: "Ainda bate", map: "Ferida da Pedra-Mãe", lv: 100, a: "bruto", mv: [
+    g("batida", "Batida", "volta", 1.05, 1.3, "uivo onda", "#e08aff", { r: 6, wave: [6, 0.2], every: D1 }),
+    g("estilhacos", "Estilhaços", "estrela", 1.1, 1.4, "sobe:cristal", "#e0a0ff", { r: 7, wave: [4, 0.5] }),
+    g("fenda", "Fenda", "corredor", 0.85, 1.35, "sobe:cristal terra", "#c04aff", { r: 9, again: 2 }),
+    g("fim", "O fim do mundo", "faixas", 1.35, 1.6, "raio sobe:cristal", "#f0c0ff", { wave: [4, 0.7], every: [14, 18], f: FASE2 }),
+  ], ph: [{ at: 0.7, say: "Tum… tum… tum…", call: ["estilhaco", 2] }, { at: 0.4, say: "O chão canta.", rage: 25, shut: 3 }, { at: 0.15, say: "TUM. TUM. TUM.", rage: 60 }], t: { still: true, range: 7, shot: "#e08aff" }, o: { speed: 0, hp: 25 } },
+];
+
+const A: Record<Row["a"], Partial<MonsterTpl>> = {
+  agil: { behavior: "charger", hp: 18, atk: 1.35, def: 1.2, acc: 1.15, eva: 1.3, speed: 3.6, attackCd: [1.2, 1.9], windup: 0.42, power: 1.2, radius: 0.6 },
+  forte: { behavior: "brute", hp: 20, atk: 1.42, def: 1.4, acc: 1.12, eva: 0.95, speed: 2.9, attackCd: [1.5, 2.3], windup: 0.52, power: 1.3, radius: 0.7 },
+  bruto: { behavior: "brute", hp: 21, atk: 1.5, def: 1.5, acc: 1.1, eva: 0.7, speed: 2.4, attackCd: [1.8, 2.7], windup: 0.62, power: 1.4, radius: 0.9 },
+  mago: { behavior: "charger", hp: 18.5, atk: 1.42, def: 1.15, acc: 1.15, eva: 1, speed: 2.7, attackCd: [1.6, 2.4], windup: 0.55, power: 1.15, radius: 0.6 },
+};
+export const CHEFES: Record<string, MonsterTpl> = Object.fromEntries(L.map((r) => [r.id, {
+  id: r.id, name: r.name, title: r.title, map: r.map || undefined, levels: [r.lv, r.lv], boss: true, aggro: 7, reach: 1.7, scale: 1, xp: 16, ...A[r.a],
+  moves: r.mv, phases: r.ph, t: r.t ?? {}, how: r.mv.map((q) => q.name).join(" · "), drops: { gold: 1, potHp: 1, potMp: 0.8, equip: 1, refine: 1 }, ...r.o,
+} as MonsterTpl]));

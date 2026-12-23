@@ -77,7 +77,7 @@ function batty(o: { c: string; d: string; l: string; mem: string; eye: string | 
   return def;
 }
 // corpo de fera, cabeça e asa de ave
-function griffin(o: { c: string; d: string; l: string; fur: string; furD: string; bk: string; eye: string; scale: number; crest?: string }): Def {
+export function griffin(o: { c: string; d: string; l: string; fur: string; furD: string; bk: string; eye: string; scale: number; crest?: string }): Def {
   let first = 0;
   const d = quad({ c: { m: o.fur, l: o.l, d: o.furD, eye: o.eye }, L: 0.42, W: 0.2, H: 0.2, leg: 0.5, lr: 0.075, foot: "garra", neck: [0.24, 0.1, 0.16], tail: "gato", ruff: false, tex: { [o.furD]: 0 }, scale: o.scale,
     head: { r: [0.155, 0.145, 0.15], sn: [0.01, 0.07, 0.06, 0.02], eye: [0.085, 0.085, 0.13, 0.042], mark: [...chain([[0, 0.05, 0.15], [0, 0.05, 0.31], [0, -0.05, 0.36]], 0.075, 0.012, o.bk, 0.012), cone([0, -0.02, 0.15], [0, -0.04, 0.27], 0.04, 0.014, o.bk, 0.01), paint(ell([0, 0.02, 0.0], [0.24, 0.24, 0.13], o.c)), ...both((s) => [cone([0.09 * s, 0.13, 0.0], [0.17 * s, 0.33, -0.12], 0.05, 0.008, o.crest ?? o.d, 0.015)]), cone([0, 0.17, 0.02], [0, 0.34, -0.14], 0.06, 0.008, o.crest ?? o.d, 0.02)] },

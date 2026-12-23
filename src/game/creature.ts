@@ -3,7 +3,7 @@ import type { MonsterSim } from "../sim/monsterAI";
 import { animeMaterial } from "./materials";
 import { skinBones } from "./monster";
 import { BICHOS } from "./bichos";
-import { E, type Bone, type Def, type V3 } from "./bichos/base";
+import { E, type Act, type Bone, type Def, type V3 } from "./bichos/base";
 import { box, cone, ell, paint, ring, sculpt, type Prim } from "./sculpt";
 import { LEAN, LEAN_BEAST, turnTo } from "./stance";
 
@@ -152,7 +152,7 @@ function bones(kind: Bones = "guarda"): Def {
   };
 }
 
-const DEFS: Record<string, () => Def> = { morcego: bat, aranha: () => spider(), "aranha-mae": () => spider(true), esqueleto: () => bones(), "rei-sepulto": () => bones("rei"), "soldado-ossos": () => bones("soldado"), "arqueiro-ossos": () => bones("arqueiro"), remador: () => bones("remador"), ...BICHOS };
+const DEFS: Record<string, () => Def> = { morcego: bat, aranha: () => spider(), esqueleto: () => bones(), "soldado-ossos": () => bones("soldado"), "arqueiro-ossos": () => bones("arqueiro"), remador: () => bones("remador"), ...BICHOS };
 export const isCreature = (id: string) => id in DEFS;
 interface Built {
   def: Def;
@@ -190,6 +190,9 @@ function build(id: string): Built {
   return g;
 }
 
+// esculpe antes, pra não travar quando o chefe aparecer
+export const prebuild = (id: string) => void (isCreature(id) && build(id));
+
 export class CreatureView {
   group = new THREE.Group();
   private root = new THREE.Group();
@@ -206,6 +209,11 @@ export class CreatureView {
   private g = 1;
   private sq = 1;
   private last = new THREE.Vector3();
+  // pose do golpe de chefe
+  private act: Act | null = null;
+  private actN = 0;
+  private actT = -1; // −1 armando; depois, tempo desde a pancada
+  private rest: THREE.Quaternion[] = [];
 
   constructor(private sim: MonsterSim, scene: THREE.Scene) {
     const g = build(sim.tpl.body ?? sim.tpl.id);
@@ -257,7 +265,12 @@ export class CreatureView {
     this.face += turnTo(this.face, s.facing, dt * 12);
     const dead = st === "dead";
     const k = st === "windup" ? s.t / (s.cast ?? s.tpl.windup) : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
-    this.def.anim({ t: this.t, phase: this.phase, run: this.run, st, k: Math.min(1, max(0, k)), B: this.B, root: this.root });
+    if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.def.acts?.[s.act ?? ""] ?? null), (this.actT = s.act === "brado" ? 0 : -1);
+    if (dead || (st === "hit" && this.actT < 0)) this.act = null;
+    const pose = { t: this.t, phase: this.phase, run: this.run, st: this.act && !dead ? "recover" : st, k: Math.min(1, max(0, k)), B: this.B, root: this.root };
+    this.def.anim(pose);
+    if (this.act) this.play(this.act, dt, st === "windup" ? Math.min(1, k) : -1, pose);
+    else if (this.root.scale.y !== 1) this.root.scale.setScalar(1);
     this.group.position.set(s.pos.x, dead ? -max(0, s.deadT - 2) * 0.5 : 0, s.pos.z);
     this.group.rotation.set(dead ? 0 : -this.def.lean, this.face, 0);
     this.flashT = max(0, this.flashT - dt);
@@ -274,6 +287,31 @@ export class CreatureView {
     if (this.mat.transparent !== tr) (this.mat.transparent = tr), (this.mat.needsUpdate = true);
     this.mat.opacity = a;
     this.group.visible = !(dead && s.deadT > 3.2) && this.op > 0.03;
+  }
+  // mistura a pose do golpe por cima da animação de base: arma, solta com força e volta macio
+  private play(a: Act, dt: number, w: number, pose: Parameters<Def["anim"]>[0]) {
+    const dur = a.dur ?? 0.55, hold = (this.sim.hold ?? 0) > 0 && this.sim.act !== "brado";
+    if (w < 0 || this.actT >= 0) this.actT = Math.max(0, this.actT) + (hold && this.actT > dur * 0.4 ? 0 : dt);
+    const s = this.actT < 0 ? 0 : this.actT / dur, brado = this.sim.act === "brado";
+    if (s >= 1) return void ((this.act = null), this.root.scale.setScalar(1));
+    const ease = (x: number) => x * x * (3 - 2 * x), W = (this.actT < 0 ? ease(Math.min(1, w * 1.9)) : brado ? ease(Math.min(1, s * 6)) : 1) * (s > 0.62 ? 1 - ease((s - 0.62) / 0.38) : 1);
+    const hit = s <= 0 ? 0 : 1 - (1 - Math.min(1, s / 0.26)) ** 3, end = ease(Math.min(1, Math.max(0, (s - 0.3) / 0.32)));
+    const at = (v: number[] | undefined, d = 0) => (v ? v[0] + ((v[1] ?? v[0]) - v[0]) * hit + ((v[2] ?? v[1] ?? v[0]) - (v[1] ?? v[0])) * end : d);
+    for (const [i, k] of Object.entries(a.b ?? {})) {
+      const o = this.B[+i], q = (this.rest[+i] ??= new THREE.Quaternion()).copy(o.quaternion);
+      E(o, at(k.map((v) => v[0])), at(k.map((v) => v[1])), at(k.map((v) => v[2])));
+      o.quaternion.copy(q.slerp(o.quaternion, W));
+    }
+    const r = this.root, sh = this.actT < 0 && a.wob ? Math.sin(this.t * 46) * a.wob * w : 0;
+    r.position.y += at(a.up) * W;
+    r.position.z += at(a.fwd) * W;
+    r.position.x += sh;
+    r.rotation.x += at(a.tip) * W;
+    r.rotation.z += at(a.roll) * W;
+    r.rotation.y = a.spin ? at(a.spin) * PI * 2 * (s > 0.62 ? 1 : W) : 0;
+    const sq = 1 + (at(a.sq, 1) - 1) * W;
+    r.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+    a.f?.(pose, this.actT < 0 ? w : 1, s);
   }
   dispose() {
     this.group.removeFromParent();
