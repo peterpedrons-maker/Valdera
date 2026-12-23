@@ -11,7 +11,7 @@ interface Num {
   dx: number;
 }
 
-export type NumKind = "normal" | "big" | "crit" | "miss" | "player" | "heal" | "xp" | "block";
+export type NumKind = "normal" | "big" | "crit" | "miss" | "player" | "heal" | "xp" | "block" | "cry" | "ill";
 
 interface Tag {
   el: HTMLDivElement;
@@ -44,7 +44,7 @@ export class Overlay {
     }
     n.alive = true;
     n.t = 0;
-    n.dur = kind === "big" || kind === "crit" || kind === "xp" ? 1.1 : 0.8;
+    n.dur = kind === "big" || kind === "crit" || kind === "xp" || kind === "cry" || kind === "ill" ? 1.1 : 0.8;
     n.pos.copy(pos).add(new THREE.Vector3(0, 0.4, 0));
     n.dx = (Math.random() - 0.5) * 30;
     n.el.textContent = typeof text === "number" ? String(Math.round(text)) : text;

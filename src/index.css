@@ -222,6 +222,12 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .buffs > span > .icon { width: 36px; height: 36px; box-shadow: 0 0 0 1px #000, 0 0 0 2.5px #c1903e, 0 0 0 3.5px #000; }
 .buffs b { position: absolute; right: 2px; bottom: 0; font: 800 14px/1 var(--sans); text-shadow: 0 0 3px #000, 0 0 3px #000; }
 
+.buffs .ill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 7px; font: 700 13px/1 var(--sans); background: rgba(18, 10, 6, 0.86); box-shadow: 0 0 0 1px #000, 0 0 0 2px currentColor; text-shadow: 0 1px 2px #000; }
+.buffs .ill b { position: static; color: #fff; }
+.buffs { flex-wrap: wrap; max-width: 330px; }
+.target.rare strong { color: #ffd98a; }
+.target.rare > .icon { box-shadow: 0 0 0 1px #000, 0 0 0 3px #d9a63e; }
+
 .target { position: absolute !important; left: 50%; top: 12px; translate: -50% 0; display: grid; grid-template-columns: 50px 240px; gap: 10px; align-items: center; animation: drop 0.18s ease-out; }
 @keyframes drop { from { transform: translateY(-14px); opacity: 0; } }
 .target > .icon { width: 50px; height: 50px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; }
@@ -493,6 +499,8 @@ button.q:hover { filter: brightness(1.25); }
 .me-tag .m { background: #4a78f0; }
 .dmg { font-size: 23px; line-height: 1; color: #ffe9cf; }
 .dmg.crit { font-size: 34px; color: #ffb82a; }
+.dmg.cry { color: #ffe9b8; font-size: 18px; }
+.dmg.ill { color: #ff9ae0; font-size: 18px; }
 .dmg.miss { color: #d8d0c4; font-size: 17px; }
 .dmg.player { color: #ff5140; }
 .dmg.block { color: #a8c8e8; }
@@ -668,3 +676,31 @@ button.q:hover { filter: brightness(1.25); }
 .port .cofre .slot .plus-n { font-size: 11px; left: 4px; top: 3px; }
 .port .accs { --slot: 46px; }
 @media (max-height: 760px) { .desk .doll canvas { height: 206px; } }
+
+/* ------------------------------------------------------------------ Campo de Prova */
+.prova { width: min(372px, calc(100vw - 48px)); display: grid; gap: 10px; }
+.prova .maps { display: grid; grid-template-columns: 34px 1fr 34px; gap: 6px; }
+.prova select, .prova .step { height: 34px; font: 700 15px/1 var(--sans); color: #ffeec4; background: #24150b; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; cursor: pointer; }
+.prova select { padding: 0 8px; min-width: 0; }
+.prova .step { font-size: 22px; padding: 0 0 3px; }
+.prova .foes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.prova .foes button { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 5px 2px; background: none; border: 0; color: #e8dcc0; cursor: pointer; }
+.prova .foes .icon { width: 64px; height: 64px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; }
+.prova .foes span:last-child { font: 600 13px/1.15 var(--sans); text-align: center; }
+.prova .foes .rare { color: #ffd98a; }
+.prova .foes .on .icon { box-shadow: 0 0 0 1px #000, 0 0 0 3px #ffd070; }
+.prova .foes button:hover .icon { filter: brightness(1.15); }
+.prova .how { margin: 0; font: 500 14px/1.35 var(--sans); min-height: 38px; }
+.prova .how b { color: #ffd98a; }
+.prova .dials { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.prova label:has(input[type="range"]) { display: block; font: 600 14px/1.2 var(--sans); }
+.prova label b { color: #ffd98a; }
+.prova input[type="range"] { display: block; width: 100%; margin: 6px 0 0; accent-color: #d9a63e; }
+.prova .row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.prova hr { width: 100%; margin: 0; border: 0; height: 1px; background: #7d5a26; }
+.prova .who { display: flex; flex-wrap: wrap; gap: 6px; }
+.prova .who button { padding: 7px 9px; font: 700 13px/1 var(--sans); color: #d8c8a4; background: #24150b; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5a4020; cursor: pointer; }
+.prova .who .on { color: #fff4d0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #ffd070; }
+.provaBtn { position: absolute; left: 14px; top: 118px; pointer-events: auto; }
+.port .provaBtn { top: 150px; }
+.land .provaBtn { top: 84px; }

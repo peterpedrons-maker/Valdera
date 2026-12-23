@@ -31,7 +31,10 @@ export interface MonsterSim {
   lastHurt: number; // tempo desde o último dano recebido
   deadT: number;
   cast?: number; // preparando um golpe especial: quantos segundos ele leva
-  castK?: string; // e qual é
+  hide?: boolean; // invisível
+  shut?: boolean; // fechado na defesa
+  grow?: number; // cresceu (comeu os caídos)
+  rage?: boolean; // enfurecido
 }
 
 export interface AttackEvent {

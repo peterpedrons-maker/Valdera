@@ -737,6 +737,26 @@ Guerreiro; as outras quatro classes foram testadas até o nível 20.
 
 ---
 
+### O que os monstros deixam em você
+
+Golpe forte sempre avisa no chão antes. Quem fica pode levar, além do dano:
+
+| Efeito | O que faz |
+|---|---|
+| Lento | Anda 40% mais devagar |
+| Preso | Não sai do lugar; não dá pra usar investida, salto nem recuo |
+| Atordoado | Não anda, não bate, não usa habilidade |
+| Cego | Precisão cai pra 45% |
+| Fraco | Causa 25% menos dano |
+| Exposto | Recebe 25% mais dano |
+| Confuso | Quase metade dos passos sai pro lado errado |
+| Sem cura | Nem poção nem habilidade cura a vida |
+| Veneno, sangue, fogo… | Tira vida por segundo; junta até 4 |
+
+- **Não emenda:** depois de preso, atordoado ou confuso, são 5 segundos de resistência ao mesmo efeito.
+- Fogo e veneno no chão só pegam quem para em cima: atravessar correndo dá tempo.
+- Ataque dos monstros: `10 + 3,6 L + 0,1 L²`, mais `0,2 × (L − 20)²` depois do nível 20, vezes a espécie.
+
 ## 12. Itens, refino e gravação
 
 As decisões vêm do documento antigo; aqui estão os números que valem no jogo. Por enquanto existe só o tier **Baixo**
@@ -869,5 +889,5 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 
 - **Regiões de origem:** 8 ou mais, cada uma com um ganho e uma perda. Exemplos: mais vida e menos XP;
   mais dano e menos defesa; mais mana e menos vida.
-- **Pesca, mineração e coleta**, já descritas no documento antigo.
+- **Coleta, reforço e runas**, no [`OFICIOS.md`](OFICIOS.md).
 - **Nações, PvP e guildas**, que dependem do jogo online.

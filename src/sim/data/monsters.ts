@@ -1,7 +1,75 @@
+import { BESTIARIO, RAROS, rarify } from "./bestiario";
+
 // Monstros: atributos saem do nível × multiplicadores da espécie. Cada espécie tem uma
 // esquiva diferente (lobo ágil, urso lento) — é isso que faz a precisão importar.
 
 export type Special = "arrancada" | "patada" | "bote" | "teia";
+// ---------------------------------------------------------------- jeito de lutar (bestiário)
+// Todo golpe forte é um desenho de quadrados que avisa antes de cair. O que muda de um monstro pro outro é o
+// desenho, o que o golpe faz em quem é pego, e as manias (`Traits`).
+//  alvo: 1 quadrado, embaixo de você · area: 3 × 3 embaixo de você · linha: reta de r quadrados · leque: abre à frente
+//  arco: os 3 da frente · volta: em volta dele, raio r · cruz: 4 braços de r · tabuleiro: xadrez em volta de você
+//  curva: meia-lua na sua distância · x: as 4 diagonais
+export type Shape = "alvo" | "area" | "linha" | "leque" | "arco" | "volta" | "cruz" | "tabuleiro" | "curva" | "x";
+export type Pool = "fogo" | "veneno" | "gelo" | "sombra";
+export type Status = "slow" | "root" | "stun" | "blind" | "weak" | "noheal" | "expose" | "confuse";
+// o que o golpe deixa em você (em segundos)
+export interface Fx extends Partial<Record<Status, number>> {
+  dot?: [string, number, number]; // nome (veneno, sangue, fogo, febre), força total e duração
+  push?: number;
+  pull?: boolean;
+  steal?: "ouro" | "poção" | "bênção";
+  leech?: number; // cura o monstro nesta parte do dano
+}
+export interface Move {
+  s: Shape;
+  r?: number; // alcance ou raio, conforme o desenho
+  w: number; // aviso (s)
+  p: number; // força
+  every: [number, number];
+  go?: "corre" | "pula" | "cava" | "some"; // o corpo vai junto: atropela, salta, surge do chão, teleporta
+  fx?: Fx;
+  pool?: [Pool, number]; // o chão fica assim por n segundos
+  name?: string; // aparece em cima dele
+  c?: string; // cor do efeito
+}
+export interface Traits {
+  range?: number; // golpe normal de longe, neste alcance
+  shot?: string; // cor do que ele atira
+  kite?: boolean; // recua se você encosta
+  still?: boolean; // não anda
+  calm?: number; // fica parado feito estátua até você chegar a esta distância
+  flee?: boolean; // roubou, foge
+  alarm?: boolean; // apanhou: chama todo mundo em volta
+  boom?: { p: number; w: number; fx?: Fx; pool?: [Pool, number] }; // explode ao morrer
+  split?: [string, number]; // ao morrer, aparecem estes
+  revive?: [number, number]; // levanta uma vez, com esta parte da vida, depois de n segundos
+  smash?: boolean; // ...a não ser que caia com uma habilidade
+  bond?: boolean; // levanta enquanto houver outro do bando de pé
+  leave?: [Pool, number]; // deixa uma poça ao morrer
+  trail?: Pool; // deixa rastro por onde passa
+  heal?: number; // cura os outros nesta parte da vida
+  war?: number; // grita: os outros batem este tanto mais forte
+  raise?: string; // levanta um destes de cada corpo caído
+  eat?: boolean; // come os caídos e cresce
+  rage?: [number, number]; // abaixo desta parte da vida, bate e corre este tanto mais
+  regen?: number; // parte da vida que recupera por segundo
+  moss?: number; // idem, encostado em árvore ou pedra
+  hide?: number; // invisível até bater; o primeiro golpe multiplica por isto
+  guard?: [number, number, number]; // segundos aberto, segundos fechado, e % que segura fechado
+  wall?: number; // quem está do lado dele leva este % a menos
+  form?: number; // cada igual do lado: este % a menos
+  counter?: number; // a cada n golpes seguidos, revida na hora
+  gaze?: "anda" | "costas"; // só anda quando você anda · só anda quando você não está olhando
+  copy?: "habilidade" | "classe"; // luta com o que você usou por último · com a sua classe
+  turn?: string; // na metade da vida, vira isto
+  twin?: boolean; // quando a luta começa, são dois
+  combo?: number; // golpes por ataque
+  back?: number; // pelas costas, multiplica por isto
+  hungry?: number; // com você ferido, multiplica por isto
+  scent?: boolean; // percebe de longe quem está com pouca vida, e não perde o rastro
+  seq?: boolean; // usa os golpes sempre na mesma ordem
+}
 export type Behavior = "pack" | "charger" | "brute";
 
 export interface MonsterTpl {
@@ -30,6 +98,12 @@ export interface MonsterTpl {
   //  arrancada: dispara em linha reta; se errar, fica tonto · patada: os 3 quadrados da frente
   //  bote: salta de longe em cima · teia: prende o passo de longe
   special?: { kind: Special; every: [number, number]; warn: number; power: number; from?: number }; // from = nível em que passa a usar
+  map?: string; // em que mapa vive
+  rare?: boolean; // raro, com nome próprio
+  how?: string; // como luta, em uma linha
+  bite?: Fx & { p: number }; // o golpe normal, com esta chance, também faz isto
+  moves?: Move[];
+  t?: Traits;
   relics?: { from: string; v: number; p: number }[]; // acessórios que derruba: de que caverna, versão +N e chance
   retreat?: boolean; // morde e se afasta
   summon?: [string, number]; // chefe: chama ajuda na metade da vida
@@ -119,6 +193,13 @@ export const MONSTERS: Record<string, MonsterTpl> = {
   },
 };
 
+Object.assign(MONSTERS, BESTIARIO);
+for (const id of ["lobo", "javali", "urso"]) MONSTERS[id].map = "Vale do Trigal";
+MONSTERS.lobo.how = "Em bando; bote";
+MONSTERS.javali.how = "Arrancada em linha";
+MONSTERS.urso.how = "Patada larga";
+for (const r of RAROS) MONSTERS[r.id] = rarify(MONSTERS[r.from], r);
+
 export interface MonsterStats {
   hpMax: number;
   atk: number;
@@ -131,7 +212,7 @@ export interface MonsterStats {
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
   return {
     hpMax: Math.round((120 + L * 112) * t.hp),
-    atk: Math.round((10 + L * 3.6 + L * L * 0.1) * t.atk),
+    atk: Math.round((10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
     def: Math.round((4 + L * 3) * t.def),
     acc: Math.round((18 + L) * t.acc),
     eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),

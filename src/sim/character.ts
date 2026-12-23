@@ -26,6 +26,7 @@ export interface CharacterData {
   train: Record<string, [number, number]>; // treino: [nível, golpes desde o último nível]
   bar: (string | null)[]; // 2 fileiras de 10 atalhos: "s:habilidade" ou "i:item"
   uidSeq: number;
+  prova?: boolean; // personagem do Campo de Prova: não vai pro save
   quests?: Record<string, { n: number; done: boolean }>; // missões aceitas (abates contados)
 }
 
@@ -429,6 +430,7 @@ export function loadCharacter(): CharacterData | null {
   }
 }
 export function saveCharacter(d: CharacterData) {
+  if (d.prova) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
   } catch {

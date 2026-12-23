@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
-import { ITEM_TPL } from "@/sim/data/items";
+import { ITEM_TPL, iconOf } from "@/sim/data/items";
 import { SKILL, describe } from "@/sim/data/skills";
 import { BAR } from "@/sim/character";
-import { Bar, Icon, hideTip, tipFor } from "./kit";
+import { Bar, Icon, hideTip, tipFor, Face } from "./kit";
 import { SkillInfo, type StartRef } from "./Skills";
+import { ILLS } from "@/game/perigo";
 import type { WinId } from "./Windows";
 
 // Tudo que fica sempre na tela, por cima do mapa.
@@ -33,6 +34,11 @@ export function Me({ game, hud }: P) {
             <b>{left(b.left)}</b>
           </span>
         ))}
+        {hud.ills.map((q) => ILLS[q.id] && (
+          <span key={q.id} className="ill" style={{ color: ILLS[q.id].color }} {...tipFor(() => <><h5>{ILLS[q.id].name}</h5><p>{ILLS[q.id].text}</p></>)}>
+            {ILLS[q.id].name}{q.n > 1 && ` ×${q.n}`}<b>{Math.ceil(q.left)}</b>
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -45,8 +51,8 @@ export function Target({ game, hud }: P) {
   const t = hud.target;
   if (!t) return null;
   return (
-    <div className={`target fine${t.boss ? " boss" : ""}`}>
-      <Icon of="retratos" id={t.kind} />
+    <div className={`target fine${t.boss ? " boss" : t.rare ? " rare" : ""}`} {...tipFor(() => <><h5>{t.name}</h5>{t.how && <p>{t.how}.</p>}</>)}>
+      <Face id={t.kind} />
       <div>
         <strong>
           {t.name} <em style={{ color: threat(t.level, hud.level) }}>nível {t.level}</em>
@@ -159,7 +165,7 @@ export function Nearby({ game, hud }: P) {
     <div className="nearby">
       {hud.battle.slice(0, 6).map((b) => (
         <button key={b.id} className={b.target ? "on" : ""} onClick={() => game.selectMob(b.id)}>
-          <Icon of="retratos" id={b.kind} />
+          <Face id={b.kind} />
           <span>
             {b.name} <em style={{ color: threat(b.level, hud.level) }}>{b.level}</em>
             <i><u style={{ transform: `scaleX(${b.frac})` }} /></i>
@@ -200,7 +206,7 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
         onKeyDown={(e) => e.key === "Enter" && tap()}
         {...tipFor(() => (s ? <SkillInfo game={game} s={s} /> : <><h5>{t!.name}</h5><p>{t!.desc}</p><p className="dim">{q.n ? `Você tem ${q.n}.` : "Você não tem. A Berta vende na entrada da cidade."}</p></>))}
       >
-        <Icon of={s ? "golpes" : "itens"} id={q.id} />
+        <Icon of={s ? "golpes" : "itens"} id={s ? q.id : iconOf(q.id)} />
         {s && (q.cd > 0 ? <u style={{ background: `conic-gradient(#0000 ${(1 - Math.min(1, q.cd / q.max)) * 360}deg, #0a0604d0 0)` }} /> : <i className="pop" />)}
         {s && q.cd > 0 && q.max > 1 && <strong>{q.cd < 1 ? q.cd.toFixed(1).replace(".", ",") : q.cd > 99 ? `${Math.ceil(q.cd / 60)}m` : Math.ceil(q.cd)}</strong>}
         <em>{key}</em>

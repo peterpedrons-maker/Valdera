@@ -1,4 +1,4 @@
-// Gera src/assets/ui/{itens,golpes,retratos,menu}.webp, os cursores e src/atlas.json.
+// Gera src/assets/ui/{itens,golpes,retratos,bichos,menu}.webp, os cursores e src/atlas.json.
 // Uso: `npm run dev` em outro terminal, depois `node tools/icones.mjs [grupo…]` (precisa do Playwright).
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -14,7 +14,7 @@ await p.goto(process.env.URL ?? "http://127.0.0.1:8085/tools/icones.html");
 await p.waitForFunction(() => window.icones);
 const want = process.argv.slice(2), file = path.join(root, "src/atlas.json");
 const atlas = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
-for (const g of ["itens", "golpes", "retratos", "menu", "cursores"]) {
+for (const g of ["itens", "golpes", "retratos", "bichos", "menu", "cursores"]) {
   if (want.length && !want.includes(g)) continue;
   const t = Date.now(), r = await p.evaluate((q) => window.icones.build(q), g);
   for (const [name, url] of Object.entries(r.files)) fs.writeFileSync(path.join(root, "src/assets/ui", name), Buffer.from(url.split(",")[1], "base64"));

@@ -317,6 +317,7 @@ export function caveScene(i: number): CaveScene {
   beam.rotation.x = -0.7;
   beam.renderOrder = 4;
   group.add(beam);
+  if (f.id === "prova") beam.visible = false;
   if (f.down) {
     for (const g of stairDown(i + 3)) parts.push(shift(g, f.down[0] - f.ox, 0, f.down[1] - f.oz));
     lights.push({ x: f.down[0], y: 0.3, z: f.down[1], r: 2.4, seed: 0 });

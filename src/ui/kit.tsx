@@ -4,6 +4,7 @@ import golpes from "@/assets/ui/golpes.webp";
 import itens from "@/assets/ui/itens.webp";
 import menu from "@/assets/ui/menu.webp";
 import retratos from "@/assets/ui/retratos.webp";
+import bichos from "@/assets/ui/bichos.webp";
 import { sfx } from "@/game/audio";
 import { iconOf, tpl } from "@/sim/data/items";
 import { GRADE_COLOR } from "@/sim/stats";
@@ -13,7 +14,7 @@ import type { ItemInstance } from "@/sim/types";
 // palavras; ferro = encaixe de item. As imagens vêm de tools/interface.py e tools/icones.mjs.
 
 // ------------------------------------------------------------------ ícones
-const SRC = { itens, golpes, retratos, menu };
+const SRC = { itens, golpes, retratos, bichos, menu };
 export type Sheet = keyof typeof SRC;
 export function Icon({ of, id, label, className = "" }: { of: Sheet; id: string; label?: string; className?: string }) {
   const a = ATLAS[of] as { cols: number; rows: number; map: Record<string, number> }, i = a.map[id];
@@ -22,6 +23,9 @@ export function Icon({ of, id, label, className = "" }: { of: Sheet; id: string;
   const style: CSSProperties = { backgroundImage: `url(${SRC[of]})`, backgroundSize: `${a.cols * 100}% ${a.rows * 100}%`, backgroundPosition: `${px}% ${py}%` };
   return <span className={`icon ${className}`} style={style} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} />;
 }
+
+// cara de morador ou monstro: os do bestiário ficam numa folha separada
+export const Face = ({ id, label }: { id: string; label?: string }) => <Icon of={(ATLAS.retratos.map as Record<string, number>)[id] === undefined ? "bichos" : "retratos"} id={id} label={label} />;
 
 // ------------------------------------------------------------------ dica que segue o mouse
 type TipState = { node: () => ReactNode; x: number; y: number; el: Element } | null;

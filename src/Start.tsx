@@ -9,6 +9,7 @@ import mago from "@/assets/menu/mago.webp";
 import { isMuted, setMuted, unlockAudio } from "@/game/audio";
 import { Icon } from "@/ui/kit";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
+import { fighter } from "@/sim/prova";
 import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
 import { SKILLS, describe } from "@/sim/data/skills";
 import type { ClassId, Primary } from "@/sim/types";
@@ -153,6 +154,10 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
           )}
           <button className={`plate${saved ? "" : " main"}`} onClick={() => setPage("create")}>
             {saved ? "Novo personagem" : "Começar aventura"}
+          </button>
+          <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>
+            Campo de Prova
+            <small>experimente os 243 monstros</small>
           </button>
           <button className="plate" onClick={() => setPage("how")}>
             Como jogar

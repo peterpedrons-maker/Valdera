@@ -79,6 +79,8 @@ export const PESSOAS: Record<string, Pessoa> = {
   "eco-imperio": { app: { skin: "#c8a8f0", hair: "swept", hair1: "#8a5ae0", hair2: "#d8b8ff", beard: "none", shirt: "#7a4ac0", pants: "#4a2a80", dye: { ...PL("#a87af0", "#5a34a0", "#e0ccff", "#ffd8ff"), "#2f55a8": "#5a2ab0", "#203a78": "#34186a" } }, eq: { chest: "couraca-cavaleiro", shoulders: "ombreiras-aco", hands: "manoplas-aco", legs: "grevas-aco", feet: "botas-aco" }, w: ["sword", 2, 2], act: "triplo", glow: "#4a10a0", alpha: 0.8 },
   "vulto-partido": { app: { skin: "#1a1024", hair: "none", beard: "none", shirt: "#2a1a3a", dye: { "#4a3e5e": "#3a1a5e", "#2a2238": "#14081e", "#a88ad0": "#ff5ad0", "#ff8a3a": "#ff5ad0" } }, eq: { head: "x-capuz-sombra", chest: "x-manto-longo", shoulders: "x-ombreira-unica" }, w: ["axes", 17], act: "ceifada", glow: "#3a0a5a", alpha: 0.82 },
 };
+// o Eco do Império luta com a classe de quem encontra: mesma luz roxa, a arma muda
+for (const [cls, w] of Object.entries({ guerreiro: ["greatsword", 2], paladino: ["sword", 2, 2], cacador: ["bow", 2], barbaro: ["axe", 2], mago: ["staff", 2] }) as [string, Pessoa["w"]][]) PESSOAS["eco-" + cls] = { ...PESSOAS["eco-imperio"], w };
 export const isPessoa = (id: string) => id in PESSOAS;
 const LOD = 1.6; // escultura mais grossa que a do jogador: monta bem mais rápido
 
@@ -94,6 +96,7 @@ export class PersonView {
   private t = Math.random() * 20;
   private dead = false;
   private glow: THREE.Color | null;
+  private op = 1;
 
   constructor(private sim: MonsterSim, scene: THREE.Scene, body = sim.tpl.body ?? sim.tpl.id) {
     const d = (this.d = PESSOAS[body]), h = (this.h = new Hero(scene));
@@ -104,7 +107,6 @@ export class PersonView {
     this.group.scale.setScalar(HERO_SCALE * this.size);
     this.glow = d.glow ? new THREE.Color(d.glow) : null;
     for (const m of [h.rig.material, h.rig.weaponMaterial] as THREE.MeshToonMaterial[]) {
-      if (d.alpha) (m.transparent = true), (m.opacity = d.alpha);
       if (sim.tpl.tint) m.color.set(sim.tpl.tint);
     }
     this.last.set(sim.pos.x, 0, sim.pos.z);
@@ -129,7 +131,15 @@ export class PersonView {
     const at = st === "dead" ? new THREE.Vector3(p.x, -Math.max(0, s.deadT - 2) * 0.5, p.z) : p;
     this.h.update(dt, at, s.facing, this.moveT > 0 && st !== "windup", st !== "idle" && st !== "wander");
     if (this.glow) for (const m of [this.h.rig.material, this.h.rig.weaponMaterial] as THREE.MeshToonMaterial[]) m.emissive.lerp(this.glow, m.emissive.r > 0.4 ? 0 : 1).multiplyScalar(0.8 + Math.sin(this.t * 3.4) * 0.2);
-    this.group.visible = !(st === "dead" && s.deadT > 3.2);
+    if (s.rage && st !== "dead") (this.h.rig.material as THREE.MeshToonMaterial).emissive.set("#ff2a10").multiplyScalar(0.14 + Math.sin(this.t * 9) * 0.07);
+    const op = s.hide && st !== "dead" ? (st === "windup" ? 0 : 0.16) : 1;
+    this.op += (op - this.op) * Math.min(1, dt * 9);
+    const a = (this.d.alpha ?? 1) * this.op, tr = a < 0.985;
+    for (const m of [this.h.rig.material, this.h.rig.weaponMaterial] as THREE.MeshToonMaterial[]) {
+      if (m.transparent !== tr) (m.transparent = tr), (m.needsUpdate = true);
+      m.opacity = a;
+    }
+    this.group.visible = !(st === "dead" && s.deadT > 3.2) && this.op > 0.03;
   }
   dispose() {
     this.group.removeFromParent();

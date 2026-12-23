@@ -33,7 +33,7 @@ export function biped(o: BipO): Def {
   ];
   const len = al, elb = sh - len * 0.46, hy = sh - len * 0.98;
   for (const s of [1, -1]) {
-    const x = W + a0 * 0.35, a: V3 = [x * s, sh, 0], e: V3 = [(x + 0.05) * s, elb, 0], h: V3 = [(x + 0.06) * s, hy, 0.06], p = bones.length, hold = s > 0 ? o.L : o.R;
+    const x = W + a0 * 0.35, a: V3 = [x * s, sh, 0], e: V3 = [(x + 0.11) * s, elb, 0], h: V3 = [(x + 0.2) * s, hy + 0.02, 0.06], p = bones.length, hold = s > 0 ? o.L : o.R;
     bones.push({ at: a, parent: 1, prims: o.rock ? (o.arms?.(s, a, e, h) ?? []) .slice(0, 0).concat([ell(a, [a0, a0, a0], o.c, k), cone(a, e, a0 * 0.8, a0 * 0.72, o.d, k)]) : [ell(a, [a0 * 1.12, a0 * 1.1, a0 * 1.1], o.c, 0.05), cone(a, e, a0 * 0.95, (a0 + a1) * 0.45, o.c, 0.05)] });
     bones.push({ at: e, parent: p, prims: [cone(e, h, (a0 + a1) * 0.46, a1, o.c, k), ell([h[0], h[1] - hd * 0.4, h[2] + 0.02], [hd * 0.85, hd, hd * 0.95], o.c, k), ...(o.arms?.(s, a, e, h) ?? []), ...(hold?.([h[0], h[1] - hd * 0.4, h[2] + 0.02]) ?? [])] });
   }
@@ -53,7 +53,7 @@ export function biped(o: BipO): Def {
       E(B[2], -lean * 0.8 + sin(t * 1.3) * 0.05 + (on ? 0.1 : 0) + (dead ? 0.4 * k : 0), run < 0.3 ? sin(t * 0.8) * 0.3 * stiff : 0);
       E(B[7], -s * 0.6 * run), E(B[8], max(0, cos(phase)) * 0.9 * run), E(B[9], s * 0.6 * run), E(B[10], max(0, -cos(phase)) * 0.9 * run);
       const lx = s * 0.45 * run - lean, rx = -s * 0.45 * run - lean, both2 = m === "punho" || m === "macaco" || m === "duro";
-      E(B[3], lx, 0, 0.14 + br * 0.02), E(B[4], -0.35 - 0.25 * run), E(B[5], rx * (o.R ? 0.6 : 1) - (o.R ? 0.15 : 0), 0, -0.14 - br * 0.02), E(B[6], (o.R ? -0.95 : -0.35) - 0.2 * run);
+      E(B[3], lx, 0, -0.04 + br * 0.02), E(B[4], -0.35 - 0.25 * run), E(B[5], rx * (o.R ? 0.6 : 1) - (o.R ? 0.15 : 0), 0, 0.04 - br * 0.02), E(B[6], (o.R ? -0.95 : -0.35) - 0.2 * run);
       if (st === "windup") { E(B[5], -2.6 * k, 0, -0.25), E(B[6], -0.7 * k); if (both2) E(B[3], -2.6 * k, 0, 0.25), E(B[4], -0.7 * k); else E(B[3], -0.6 * k, 0, 0.35); }
       if (st === "strike") { E(B[5], -2.6 + 2.5 * k, 0, -0.2), E(B[6], -0.7 + 0.5 * k); if (both2) E(B[3], -2.6 + 2.5 * k, 0, 0.2), E(B[4], -0.7 + 0.5 * k); }
       root.position.set(0, dead ? -(leg * 0.75) * k : abs(s) * 0.04 * run - 0.05 * h, st === "strike" ? 0.2 * sin(k * PI) : 0);

@@ -13,7 +13,7 @@ import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/t
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 
-export type WinId = "personagem" | "habilidades" | "mochila" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda";
+export type WinId = "personagem" | "habilidades" | "mochila" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = (it: ItemInstance) => tpl(it.tpl).name + (it.refine ? ` +${it.refine}` : "");

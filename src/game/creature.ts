@@ -202,6 +202,9 @@ export class CreatureView {
   private run = 0;
   private face: number;
   private flashT = 0;
+  private op = 1;
+  private g = 1;
+  private sq = 1;
   private last = new THREE.Vector3();
 
   constructor(private sim: MonsterSim, scene: THREE.Scene) {
@@ -219,7 +222,7 @@ export class CreatureView {
     const m = new THREE.SkinnedMesh(g.skin, this.mat);
     m.castShadow = true;
     m.frustumCulled = false;
-    if (g.def.alpha) (this.mat.transparent = true), (this.mat.opacity = g.def.alpha);
+    if (sim.tpl.tint) this.mat.color.set(sim.tpl.tint);
     m.add(this.B[0]);
     this.root.add(m);
     this.group.add(this.root);
@@ -239,7 +242,7 @@ export class CreatureView {
     return this.def.lean;
   }
   get topY() {
-    return this.def.top * this.size * 0.92;
+    return this.def.top * this.size * this.g * 0.92;
   }
   flash() {
     this.flashT = 0.1;
@@ -260,7 +263,17 @@ export class CreatureView {
     this.flashT = max(0, this.flashT - dt);
     if (this.flashT > 0 || !this.def.glow) this.mat.emissive.setScalar(this.flashT > 0 ? 1 : 0);
     else this.mat.emissive.set(this.def.glow).multiplyScalar(dead ? 0.05 : 0.22 + Math.sin(this.t * 4) * 0.06);
-    this.group.visible = !(dead && s.deadT > 3.2);
+    if (s.rage && !dead && this.flashT <= 0) this.mat.emissive.set("#ff2a10").multiplyScalar(0.16 + Math.sin(this.t * 9) * 0.08);
+    // escondido, crescido e fechado na defesa
+    const op = s.hide && !dead ? (st === "windup" ? 0 : 0.16) : 1;
+    this.op += (op - this.op) * Math.min(1, dt * 9);
+    this.g += ((s.grow ?? 1) - this.g) * Math.min(1, dt * 4);
+    this.sq += ((s.shut ? 0.74 : 1) - this.sq) * Math.min(1, dt * 10);
+    this.group.scale.set(this.size * this.g * (2 - this.sq), this.size * this.g * this.sq, this.size * this.g * (2 - this.sq));
+    const a = (this.def.alpha ?? 1) * this.op, tr = a < 0.985;
+    if (this.mat.transparent !== tr) (this.mat.transparent = tr), (this.mat.needsUpdate = true);
+    this.mat.opacity = a;
+    this.group.visible = !(dead && s.deadT > 3.2) && this.op > 0.03;
   }
   dispose() {
     this.group.removeFromParent();

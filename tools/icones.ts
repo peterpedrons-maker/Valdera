@@ -10,6 +10,7 @@ import { CLASS_APPEARANCE, characterGeometry, faceLook, type Appearance, type Eq
 import { LOOK, animeMaterial, setSmoothLook } from "../src/game/materials";
 import { stocky } from "../src/game/hero";
 import { MonsterView } from "../src/game/monster";
+import { PESSOAS, PersonView, isPessoa } from "../src/game/pessoas";
 import { NPCS } from "../src/game/npcs";
 import { Rig, shieldGeometry, weaponPhoto, type WeaponId } from "../src/game/rig";
 import { loadSurfaces } from "../src/game/surface";
@@ -213,6 +214,28 @@ function beast(id: string, cut = false) {
   at.add(new THREE.Vector3(...f.at));
   const im = snap(s, at, f.size, f.yaw, f.pitch ?? 0.14);
   return cut ? inked(im, 5) : framed(im, ...f.bg);
+}
+// monstro do bestiário: gente de busto, bicho de corpo inteiro, enquadrado pelo que apareceu na foto
+const LAND: [RegExp, string, string][] = [[/Campos de Cinza|Forjas|Cratera/, "#a8705a", "#2e1a18"], [/Gelada|Trolls|Grifos|Passo/, "#9ab4c8", "#26323e"], [/Aurem|Mortos|Arrabalde|Alquimistas|Cidade|Ferida/, "#9086a8", "#262032"], [/Praia|Porto|Navios/, "#8ab0b0", "#1e3034"], [/Salinas|Garganta/, "#c8ac80", "#3a2c1c"]];
+function wild(id: string) {
+  const t = MONSTERS[id], bg = LAND.find(([r]) => r.test(t.map ?? "")) ?? [0, "#93a87a", "#2c3a2a"];
+  const s = stage(), sim = spawnMonster(id, t.levels[0], 0, 0, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));
+  sim.facing = 0;
+  sim.state = "recover";
+  const who = isPessoa(id), v = who ? new PersonView(sim, s as THREE.Scene) : new CreatureView(sim, s as THREE.Scene);
+  for (let i = 0; i < 6; i++) (sim.t += 0.05), v.update(0.05);
+  v.group.rotation.x = 0;
+  v.group.visible = true;
+  if (who) v.group.rotation.y = PESSOAS[id].w[0] === "greatsword" ? 0.75 : -0.35;
+  v.group.updateMatrixWorld(true);
+  if (who) return framed(snap(s, new THREE.Vector3(FLAT, v.topY * 0.765, 0), v.topY * 0.54, 0, 0.1), bg[1], bg[2]);
+  // corpo inteiro: foto larga, mede o que saiu e refaz justo
+  const size = Math.max(2.4, v.topY * 1.9), at = new THREE.Vector3(FLAT, v.topY * 0.5, 0), wide = snap(s, at, size, 0.5, 0.2), px = wide.getContext("2d")!.getImageData(0, 0, PX, PX).data;
+  let x0 = PX, x1 = 0, y0 = PX, y1 = 0;
+  for (let y = 0; y < PX; y += 2) for (let x = 0; x < PX; x += 2) if (px[(y * PX + x) * 4 + 3] > 60) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+  const w = Math.max(x1 - x0, y1 - y0, 40), k = size / PX, cx = (x0 + x1) / 2 - PX / 2, cy = PX / 2 - (y0 + y1) / 2;
+  at.add(new THREE.Vector3(Math.cos(0.5) * cx * k, cy * k, -Math.sin(0.5) * cx * k));
+  return framed(snap(s, at, w * k * 1.06, 0.5, 0.2), bg[1], bg[2]);
 }
 const beastCut = (id: string) => beast(id, true);
 
@@ -1191,9 +1214,15 @@ const icones = {
       const mood: Record<string, "happy" | "neutral"> = { berta: "happy", lia: "happy", pip: "happy", tobias: "happy", kaelen: "happy" };
       const a = atlas([
         ...NPCS.map((d): [string, HTMLCanvasElement] => [d.id, framed(person(d.app, d.eq, { mood: mood[d.id], size: 0.86, dy: 0.04 }), "#93a87a", "#2c3a2a")]),
-        ...Object.keys(MONSTERS).map((id): [string, HTMLCanvasElement] => [id, beast(id)]),
+        ...["lobo", "javali", "urso", "ratazana", "morcego", "aranha", "esqueleto", "aranha-mae", "lobo-alfa", "rei-sepulto"].map((id): [string, HTMLCanvasElement] => [id, beast(id)]),
       ], 144, 6);
       return { files: { "retratos.webp": a.url }, index: a.index };
+    }
+    if (g === "bichos") {
+      // bestiário: um por corpo (o raro usa a cara do parente). Vem em fatias, pra caber no tempo de cada chamada
+      const ids = [...new Set(Object.values(MONSTERS).filter((t) => !FRAME[t.id] && !t.body).map((t) => t.id))];
+      const a = atlas(ids.map((id): [string, HTMLCanvasElement] => [id, wild(id)]), 112, 14);
+      return { files: { "bichos.webp": a.url }, index: a.index };
     }
     if (g === "menu") {
       const pic = (id: string, o = {}) => inked(model(geometryOf(id)!, o), 7);

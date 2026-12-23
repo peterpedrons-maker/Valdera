@@ -110,6 +110,11 @@ export class Shots {
     return new THREE.Vector3(this.me.x + Math.sin(f) * 0.45, 1.05, this.me.z + Math.cos(f) * 0.45);
   }
 
+  // o que um monstro atira: bola de luz ou coisa jogada, da cor dele, até o jogador
+  foe(e: { id: number; t: number; color: string }) {
+    const m = this.world.mobs.find((q) => q.id === e.id), f = m?.facing ?? 0;
+    if (m) this.fire("orb", e.color, new THREE.Vector3(m.pos.x + Math.sin(f) * 0.4, 1, m.pos.z + Math.cos(f) * 0.4), () => new THREE.Vector3(this.me.x, 0.85, this.me.z), e.t, 0, { size: 0.8, arc: 0.35 });
+  }
   // algo sai do personagem (ou do totem) e chega no monstro em t segundos
   shot(e: { id: number; t: number; kind: string; n?: number }) {
     const mob = this.world.mobs.find((m) => m.id === e.id);

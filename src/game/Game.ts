@@ -2,20 +2,24 @@ import * as THREE from "three";
 import { BAR, Character, saveCharacter, type CharacterData } from "../sim/character";
 import { CLASSES } from "../sim/data/classes";
 import { ITEM_TPL, tpl } from "../sim/data/items";
-import { MONSTERS } from "../sim/data/monsters";
+import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, PEOPLE, QUESTS } from "../sim/data/people";
 import { SKILL, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/vale";
-import { FLOORS, PORTALS, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
+import { FLOORS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import { terrainH } from "../sim/terrain";
 import { flood } from "../sim/collision";
 import { GCD, TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
-import type { EquipSlot, ItemInstance } from "../sim/types";
+import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { sfx, unlockAudio } from "./audio";
 import { caveScene, forgetCaves, type CaveScene } from "./cave";
 import { CreatureView, isCreature } from "./creature";
+import { PersonView, isPessoa } from "./pessoas";
+import { Ground, ILLS, ills } from "./perigo";
+import { fighter } from "../sim/prova";
+import { colorOf } from "../sim/bicho";
 import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
 import { HERO_SCALE, Hero } from "./hero";
@@ -83,9 +87,10 @@ export interface Hud {
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
   cast: { id: string; name: string; k: number } | null; // parado usando algo
   buffs: { id: string; name: string; left: number; max: number }[];
+  ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" }[];
-  target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean } | null;
+  target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string } | null;
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
   talk: Talk | null;
@@ -106,6 +111,14 @@ export interface Talk {
   service: Service | null;
   quest: "offer" | "wait" | "ready" | null;
 }
+
+const viewOf = (m: Mob, scene: THREE.Scene) => {
+  const id = m.sim.tpl.body ?? m.sim.tpl.id;
+  return isPessoa(id) ? new PersonView(m.sim, scene) : isCreature(id) ? new CreatureView(m.sim, scene) : new MonsterView(m.sim, scene);
+};
+const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.body ?? t.id);
+// embaixo da barra de vida cabe pouco: "Golem de Ferro", mas "Lobo"
+const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
 
 export class Game {
   ch: Character;
@@ -132,8 +145,9 @@ export class Game {
   private npcs: Npcs;
   private hero: Hero;
   private shots!: Shots;
+  private ground!: Ground;
   private pos = new THREE.Vector3();
-  private views = new Map<number, MonsterView | CreatureView>();
+  private views = new Map<number, MonsterView | CreatureView | PersonView>();
   private camAt = new THREE.Vector3();
   private rows = 11.4; // altura da vista em metros (roda do mouse muda)
   private rowsT = 11.4;
@@ -217,8 +231,10 @@ export class Game {
     };
     const stairs = new Map(PORTALS.map((p) => [`${p.x},${p.z}`, p]));
     const portal = (x: number, z: number) => stairs.get(`${x},${z}`) ?? null;
-    this.world = new TileWorld(this.ch, { blocked, portal }, new Rng(Date.now() >>> 0), [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
+    this.world = new TileWorld(this.ch, { blocked, portal }, new Rng(Date.now() >>> 0), data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
+    this.ground = new Ground(this.scene, this.vfx, this.world);
+    if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     this.camAt.copy(this.pos);
     this.applyLook();
 
@@ -241,7 +257,8 @@ export class Game {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.resize();
-    this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
+    if (data.prova) this.say("Campo de Prova: escolha um monstro na janela e solte. Nada daqui vai pro seu personagem.", "#ffd47f");
+    else this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
     if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
   }
 
@@ -347,7 +364,7 @@ export class Game {
       if (d < bd) (bd = d), (best = { kind, id });
     };
     const me = this.world.me;
-    for (const m of this.world.mobs) if (cheb(m.x, m.z, me.x, me.z) < 16) test(m.pos.x, m.pos.z, 1.3, 0.62, "mob", m.id);
+    for (const m of this.world.mobs) if (cheb(m.x, m.z, me.x, me.z) < 16 && !m.sim.hide && m.sim.state !== "dead") test(m.pos.x, m.pos.z, 1.3, 0.62, "mob", m.id);
     for (const n of this.npcs.spots()) if (Math.abs(n.x - me.x) < 16 && Math.abs(n.z - me.z) < 14) test(n.x, n.z, 1.9, 0.45, "npc", n.id);
     for (const c of this.world.corpses) if (c.gold || c.items.length) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
     const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
@@ -531,8 +548,8 @@ export class Game {
   }
   respawn() {
     this.dead = null;
-    this.world.respawn(...TEMPLE);
-    if (this.cave) this.setFloor(-1), (this.fade = 1);
+    this.world.respawn(...(this.prova ? PROVA_AT : TEMPLE));
+    if (this.cave && !this.prova) this.setFloor(-1), (this.fade = 1);
     this.camAt.copy(this.pos);
     this.hero.revive();
     sfx.respawn();
@@ -614,6 +631,7 @@ export class Game {
       if (e.lv % 5 === 0) this.toast(e.id, `${TRAIN_NAME[e.id]} ${e.lv}`, "#9fe0ff", "golpes");
     } else if (e.k === "log") this.say(e.text, e.color);
     else if (e.k === "home") {
+      if (this.prova) return void W.moveTo(...PROVA_AT);
       W.moveTo(...TEMPLE);
       if (this.cave) this.setFloor(-1);
       this.fade = 1;
@@ -630,12 +648,37 @@ export class Game {
         this.scene.add(m);
         this.marks.push({ m, t: 0, dur: e.t, id: e.id });
       }
+      const by = e.name && (W.mobs.find((q) => q.id === e.id) ?? W.corpses.find((c) => c.mob.id === e.id)?.mob);
+      if (by) this.overlay.damage(this.above(by), e.name!, "cry");
       sfx.charge();
     } else if (e.k === "unmark") {
       for (const q of this.marks) if (q.id === e.id) q.t = q.dur;
       const m = W.mobs.find((q) => q.id === e.id);
       if (m) this.overlay.damage(this.head(m.pos as THREE.Vector3, 1.5), "interrompido", "block");
     } else if (e.k === "special") this.specialFx(e);
+    else if (e.k === "golpe") this.moveFx(e);
+    else if (e.k === "mshot") this.shots.foe(e);
+    else if (e.k === "burn") {
+      this.overlay.damage(this.head(me, 1.5), e.n, "player");
+      this.hero.glow("#ff5a3a");
+    } else if (e.k === "status") {
+      const q = ILLS[e.id];
+      if (q) this.overlay.damage(this.head(me, 2.1), q.name, e.id === "resistiu" ? "block" : "ill");
+      if (q?.text) this.warn(`${q.name}: ${q.text}`);
+      if (e.id === "roubo") sfx.coin(), this.version++;
+    } else if (e.k === "mend" || e.k === "cry") {
+      const m = W.mobs.find((q) => q.id === e.id);
+      if (!m) return;
+      const p = m.pos as THREE.Vector3;
+      if (e.k === "cry") return void this.overlay.damage(this.above(m), e.text, "cry");
+      if (e.n > 0) this.overlay.damage(this.head(p, 1.5), "+" + e.n, "heal");
+      for (let i = 0; i < 6; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, 0.3, p.z + (Math.random() - 0.5) * 0.6), vel: new THREE.Vector3(0, 1.3, 0), color: "#e0ffe8", color2: "#3adf6a", life: 0.6, size: 3, drag: 1 });
+    } else if (e.k === "morph") {
+      const m = W.mobs.find((q) => q.id === e.id);
+      this.dropView(e.id);
+      if (m) this.vfx.pillar((m.pos as THREE.Vector3).clone(), "#a8ff8a", 0.8, 0.8), this.vfx.dustBurst(m.pos as THREE.Vector3, 26, 3);
+      sfx.slam();
+    }
     else if (e.k === "shot") this.shots.shot(e);
     else if (e.k === "burst") this.burstFx(e.id, new THREE.Vector3(e.x, 0, e.z));
     else if (e.k === "trap") {
@@ -671,6 +714,68 @@ export class Game {
       this.say(`Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
       sfx.slam();
     }
+  }
+
+  // golpe do bestiário caindo: o efeito segue o desenho dos quadrados e a cor do que ele deixa
+  private moveFx(e: Extract<Ev, { k: "golpe" }>) {
+    const m = this.world.mobs.find((q) => q.id === e.id), q = e.move, c = colorOf(q), many = e.tiles.length > 9;
+    if (!m) return;
+    const from = m.pos as THREE.Vector3;
+    e.tiles.forEach(([x, z], i) => {
+      const p = new THREE.Vector3(x, 0, z), wait = q.s === "linha" || q.s === "cruz" || q.s === "x" ? Math.hypot(x - from.x, z - from.z) * 32 : 0;
+      setTimeout(() => {
+        if (q.p >= 1.3 && !q.c && !q.pool && (!many || i % 2 === 0)) this.vfx.crack(p, 0.8);
+        if (!many || q.s === "tabuleiro" || q.s === "cruz" || q.s === "x") this.vfx.ring(p, 0.66, 0.28, c, 0.16);
+        for (let k = 0; k < (many ? 3 : 6); k++) this.vfx.spark({ pos: new THREE.Vector3(x + (Math.random() - 0.5) * 0.8, 0.12, z + (Math.random() - 0.5) * 0.8), vel: new THREE.Vector3((Math.random() - 0.5) * 1.2, 1.4 + Math.random() * 1.8, (Math.random() - 0.5) * 1.2), color: "#ffffff", color2: c, life: 0.5, size: 3.4, drag: 1.5 });
+        if (q.s === "tabuleiro" && this.near(p, 9)) this.vfx.zap([new THREE.Vector3(x + 0.4, 3.4, z), new THREE.Vector3(x - 0.15, 2, z), new THREE.Vector3(x + 0.12, 1, z), p], c, 0.24);
+      }, wait);
+    });
+    if (q.go) this.vfx.dustBurst(from, 14, 2.6);
+    if (q.s === "volta") this.vfx.ring(from, (q.r ?? 1) + 0.9, 0.4, c, 0.3);
+    if (q.go === "corre" && m.stun > 0) this.overlay.damage(this.head(from, 1.6), "tonto", "miss");
+    if (q.s === "leque" || q.s === "curva") sfx.release();
+    else if (q.go) sfx.dash();
+    else if (q.p >= 1.2) sfx.slam();
+    else sfx.release();
+  }
+  // acima do nome dele, pra não ficar atrás da barra de vida
+  private above(m: Mob) {
+    return this.head(m.pos as THREE.Vector3, (this.views.get(m.id)?.topY ?? 1.5) + 0.55);
+  }
+  private near(p: THREE.Vector3, r: number) {
+    return Math.abs(p.x - this.pos.x) < r && Math.abs(p.z - this.pos.z) < r;
+  }
+
+  // ------------------------------------------------------------------ Campo de Prova
+  get prova() {
+    return !!this.ch.d.prova;
+  }
+  // solta n monstros; `match` deixa o seu personagem no nível deles
+  release(id: string, level: number, n: number, match: boolean) {
+    if (match && this.ch.d.level !== level) this.become(this.ch.d.cls, level);
+    this.refresh();
+    this.world.clear();
+    const [x, z] = PROVA_AT;
+    this.world.place(id, level, x, z - (MONSTERS[id].t?.still ? 4 : 9), n);
+    this.world.moveTo(x, z);
+    this.show(MONSTERS[id].name, `Nível ${level}${n > 1 ? ` · ${n} de uma vez` : ""}`);
+  }
+  clearMobs() {
+    this.world.clear();
+  }
+  become(cls: ClassId, level: number) {
+    Object.assign(this.ch.d, fighter(cls, level));
+    this.world.buffs = [];
+    this.world.cds = {};
+    this.ch.hpPct = 0;
+    this.ch.recompute();
+    this.refresh();
+    this.applyLook();
+  }
+  private refresh() {
+    if (this.world.me.dead) this.respawn();
+    this.ch.d.hp = this.ch.stats.hpMax;
+    this.ch.d.mp = this.ch.stats.mpMax;
   }
 
   private specialFx(e: Extract<Ev, { k: "special" }>) {
@@ -1166,11 +1271,11 @@ export class Game {
     for (const m of seen) {
       const d = cheb(m.x, m.z, me.x, me.z);
       let v = this.views.get(m.id);
-      if (!v && d < 17) this.views.set(m.id, (v = isCreature(m.sim.tpl.id) ? new CreatureView(m.sim, this.scene) : new MonsterView(m.sim, this.scene)));
+      if (!v && d < 17) this.views.set(m.id, (v = viewOf(m, this.scene)));
       if (v && d > 24) this.dropView(m.id), (v = undefined);
       if (!v) continue;
-      v.group.visible = d < 18;
       v.update(dt);
+      if (d >= 18) v.group.visible = false;
       const alive = m.sim.state !== "dead";
       // tonto: estrelinhas girando na cabeça
       if (alive && v.group.visible && m.stun > 0.2 && Math.random() < dt * 14) {
@@ -1194,7 +1299,7 @@ export class Game {
       // ofuscado pelo Clarão: pontos de luz na frente dos olhos
       if (alive && v.group.visible && m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, v.topY - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
       const f = m.sim.hp / m.sim.stats.hpMax;
-      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && d < 13, m.sim.tpl.boss ? m.sim.tpl.name : m.sim.tpl.name.split(" ")[0], f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
+      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
@@ -1202,6 +1307,7 @@ export class Game {
 
     this.updateDisc(dt);
     this.shots.update(dt);
+    this.ground.update(dt, p);
     this.updateAxe(dt);
     this.litBlade(dt);
 
@@ -1293,7 +1399,9 @@ export class Game {
       for (const tc of this.land.torches) if (Math.abs(tc.pos.x - p.x) < 18 && Math.abs(tc.pos.z - p.z) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);
       if (!this.cave) for (const [x, y, z] of this.land.lamps) if (Math.abs(x - p.x) < 14 && Math.abs(z - p.z) < 12) add(x, y, z, 3.1);
     }
-    this.pr.setNight(this.cave ? 1 : night, lights, this.cssW / this.cssH, this.cave ? 1 : 0);
+    const open = this.prova; // o pátio de prova é claro: é pra ver os monstros
+    this.pr.setNight(open ? 0 : this.cave ? 1 : night, lights, this.cssW / this.cssH, this.cave && !open ? 1 : 0);
+    if (open) (this.sun.intensity = 2.5), (this.hemi.intensity = 1.9);
     this.pr.flash = 0;
     this.pr.impact = 0;
     this.pr.render(this.scene, this.camera);
@@ -1318,7 +1426,7 @@ export class Game {
   }
   getHud(): Hud {
     const c = this.ch, d = c.d, W = this.world, me = W.me;
-    const near = W.mobs.filter((m) => cheb(m.x, m.z, me.x, me.z) <= 9);
+    const near = W.mobs.filter((m) => !m.sim.hide && m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 9);
     const hr = this.clock * 24;
     return {
       name: d.name, cls: CLASSES[d.cls].name, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
@@ -1333,12 +1441,13 @@ export class Game {
       }),
       cast: W.chan && { id: W.chan.id, name: SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
       buffs: W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })),
-      battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: m.sim.tpl.id, name: MONSTERS[m.sim.tpl.id].name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
-      dots: [...W.mobs.filter((m: Mob) => cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
+      ills: ills(W),
+      battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: faceOf(m.sim.tpl), name: m.sim.tpl.name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
+      dots: [...W.mobs.filter((m: Mob) => !m.sim.hide && cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
         const q = this.questState(n.id);
         return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
       })],
-      target: W.target && { id: W.target.id, kind: W.target.sim.tpl.id, name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss },
+      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "" },
       toasts: [...this.toasts],
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },

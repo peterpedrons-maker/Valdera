@@ -334,4 +334,12 @@ export const SPAWN_ZONES: SpawnZone[] = [
   { monster: "urso", x: -45, z: -82, radius: 16, groups: 6, groupSize: [1, 1], respawn: 40, levels: [10, 12] },
   { monster: "lobo", x: 88, z: -112, radius: 13, groups: 4, groupSize: [3, 3], respawn: 30, levels: [9, 11] },
   { monster: "urso", x: 12, z: -128, radius: 17, groups: 7, groupSize: [1, 1], respawn: 42, levels: [12, 15] },
+  // vespas nos campos, raposas perto dos sítios, espinheiros na beira do mato
+  { monster: "vespa-trigal", x: 20, z: 108, radius: 13, groups: 3, groupSize: [2, 3], respawn: 28, levels: [2, 4] },
+  { monster: "raposa", x: -72, z: 78, radius: 14, groups: 4, groupSize: [1, 1], respawn: 34, levels: [3, 6] },
+  { monster: "raposa", x: 52, z: 44, radius: 12, groups: 3, groupSize: [1, 1], respawn: 34, levels: [5, 7] },
+  { monster: "espinheiro", x: 12, z: -44, radius: 16, groups: 5, groupSize: [1, 1], respawn: 36, levels: [7, 10] },
+  // raros: um de cada, e demoram pra voltar
+  { monster: "orelha-cortada", x: 88, z: -104, radius: 9, groups: 1, groupSize: [1, 1], respawn: 5400, levels: [12, 12] },
+  { monster: "presa-de-ferro", x: 66, z: -20, radius: 11, groups: 1, groupSize: [1, 1], respawn: 4200, levels: [11, 11] },
 ];

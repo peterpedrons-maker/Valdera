@@ -225,6 +225,16 @@ PLANS.forEach((p, pi) => {
   });
 });
 
+// Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
+export const PROVA = FLOORS.length;
+{
+  const ox = CAVE_X, oz = 200, open = new Uint8Array(FS * FS), props: Prop[] = [];
+  for (let z = 10; z < 38; z++) for (let x = 7; x < 41; x++) open[at(x, z)] = 1;
+  for (const [x, z] of [[14, 17], [33, 17], [14, 30], [33, 30], [24, 14]]) (open[at(x, z)] = 2), props.push({ k: "pilar", x: ox + x, z: oz + z, s: 0.5 });
+  for (const x of [11, 18, 24, 30, 37]) props.push({ k: "tocha", x: ox + x, z: oz + 9, s: x / 40 });
+  FLOORS.push({ id: "prova", name: "Campo de Prova", sub: "Aqui ninguém perde nada", depth: 0, levels: [1, 100], style: "cripta", ox, oz, open, up: [ox + 2, oz + 2], down: null, props, zones: [] });
+}
+export const PROVA_AT: [number, number] = [CAVE_X + 24, 200 + 29];
 export function floorAt(x: number, z: number): number {
   if (!inCave(x)) return -1;
   return FLOORS.findIndex((f) => x >= f.ox && z >= f.oz && x < f.ox + FS && z < f.oz + FS);

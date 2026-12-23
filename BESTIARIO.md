@@ -3,8 +3,11 @@
 Todo monstro dos mapas abertos: **174 comuns**, cada um só no seu mapa e com um jeito próprio de lutar, mais **58 raros com nome** e os
 chefes. O plano geral está no [`MUNDO.md`](MUNDO.md). As masmorras têm os seus próprios, que entram aqui quando cada uma for feita.
 
-✅ já está no jogo: Lobo Cinzento, Javali Selvagem, Urso Pardo e os quatro das cavernas (Ratazana, Morcego da Gruta, Aranha das Fendas,
-Esqueleto da Guarda).
+✅ **Os 174 comuns e os 58 raros já existem**, com corpo, retrato, números e jeito de lutar. Dá pra enfrentar qualquer um no **Campo de Prova**, na
+tela de início. No mundo, por enquanto, só os do Vale do Trigal e das cavernas têm onde morar: os outros entram junto com o mapa deles.
+🕓 Os chefes de cada mapa e os monstros das masmorras vêm depois, com corpo próprio.
+
+Os dados ficam em `src/sim/data/bestiario.ts`, e quem executa golpes e manias é `src/sim/bicho.ts`.
 
 **Como ler:** são 6 comuns por mapa, espalhados pelas áreas de nível dele. O **raro** demora de 1 a 3 horas pra voltar, é mais forte e
 sempre derruba algo bom; cada um tem um item que só ele dá.

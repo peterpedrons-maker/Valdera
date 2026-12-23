@@ -9,6 +9,7 @@ import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, Track
 import { Skills } from "@/ui/Skills";
 import { Btn, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
+import { Prova } from "@/ui/Prova";
 import { Bag, Character, Help, ItemCard, Loot, Options, Quests, Talk, WorldMap, type WinId } from "@/ui/Windows";
 
 export default function App() {
@@ -19,14 +20,14 @@ export default function App() {
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
 const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", missoes: "Missões", mapa: "Vale do Trigal", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", missoes: "Missões", mapa: "Vale do Trigal", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [hud, setHud] = useState<Hud | null>(null);
   const [m, setM] = useState<Mode>(mode);
-  const [open, setOpen] = useState<WinId[]>(() => (data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
+  const [open, setOpen] = useState<WinId[]>(() => (data.prova ? (mode() === "desk" ? ["prova"] : []) : data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
   const [sel, setSel] = useState<Drag | null>(null);
   const [near, setNear] = useState(true);
   const [placing, setPlacing] = useState<string | null>(null); // escolhendo o atalho com um toque
@@ -141,6 +142,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
     if (w === "missoes") return <Quests {...p} />;
     if (w === "mapa") return <WorldMap {...p} />;
     if (w === "conversa") return <Chat {...p} big />;
+    if (w === "prova") return <Prova {...p} />;
     if (w === "ajuda") return <Help touch={m !== "desk"} close={() => close(w)} />;
     return <Options {...p} near={near} setNear={setNear} help={() => (close(w), toggle("ajuda"))} exit={onExit} close={() => close(w)} />;
   };
@@ -157,7 +159,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           <Target {...ui} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
-            <Tracker hud={hud!} open={() => toggle("missoes")} />
+            {!data.prova && <Tracker hud={hud!} open={() => toggle("missoes")} />}
             {near && <Nearby {...ui} />}
           </div>
           {hud!.banner && (
@@ -175,6 +177,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
             {placing && <div className="warn put">Toque no atalho onde quer pôr</div>}
             <Hotbar {...ui} wide={m === "desk"} start={startRef} placing={placing} place={put} />
           </div>
+          {data.prova && !open.includes("prova") && <div className="provaBtn"><Btn main onClick={() => toggle("prova")}>Escolher monstro</Btn></div>}
           <Menu hud={hud!} open={open} toggle={toggle} />
 
           {open.map((w, i) => (
@@ -191,8 +194,8 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           {hud!.dead && (
             <div className="modal">
               <Win id="morte" title="Você caiu" paper>
-                <p>{hud!.dead.by} foi forte demais. Você perdeu {hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.</p>
-                <Btn main onClick={() => game!.respawn()}>Acordar no portão</Btn>
+                <p>{hud!.dead.by} foi forte demais. {data.prova ? "Aqui não se perde nada: tente de novo." : `Você perdeu ${hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.`}</p>
+                <Btn main onClick={() => game!.respawn()}>{data.prova ? "Levantar" : "Acordar no portão"}</Btn>
               </Win>
             </div>
           )}

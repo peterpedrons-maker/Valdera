@@ -362,7 +362,7 @@ Como tudo anda em quadrados, as mecânicas são claras de ler. Cada chefe combin
 | **Fama com o povoado** | Missões e caça abrem itens, receitas e descontos em cada terra |
 | **Treino** | ✅ Sobe usando a arma, além do nível |
 | **Refino e gravação** | ✅ Uma peça boa continua crescendo por muito tempo |
-| **Coleta e ofícios** | Pesca, mineração, couro e alquimia, já descritos no documento antigo |
+| **Coleta, reforço e runas** | Madeira, minério, ervas, couro e pesca viram material de reforço e runas. Equipamento não se fabrica: só cai. Desenho no [`OFICIOS.md`](OFICIOS.md) |
 
 O bestiário inteiro soma +58 de ataque e +290 de vida no nível 100: uns 6%, pra quem explorou o mundo todo.
 
@@ -372,7 +372,7 @@ O bestiário inteiro soma +58 de ataque e +290 de vida no nível 100: uns 6%, pr
 
 Fazer 304 monstros e 1.719 peças um por um, à mão, daria coisa repetida e mal feita. Então a primeira etapa é construir as ferramentas:
 
-- **Oficina de monstros:** 10 corpos-base (quadrúpede, gente, morto-vivo, inseto, gigante, rasteiro, ave, pedra, planta e objeto). Cada monstro
+- **Oficina de monstros (✅ pronta):** os 174 comuns e os 58 raros dos mapas já existem, com corpo, retrato e jeito de lutar próprios. 10 corpos-base (quadrúpede, gente, morto-vivo, inseto, gigante, rasteiro, ave, pedra, planta e objeto). Cada monstro
   escolhe o corpo e troca proporção, cabeça, partes, pele, movimento e golpe.
 - **Oficina de peças:** forma, acabamento, tecido e brasão se combinam, com as partes exclusivas de cada conjunto esculpidas por cima.
 - **Oficina de chefes:** as mecânicas da seção 6 viram peças prontas de encaixar.
@@ -391,8 +391,9 @@ no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 
 | Etapa | O que entra | Pronta quando |
 |---|---|---|
-| **1. Oficinas e Campo de Prova** | As três oficinas, e um lugar à parte pra escolher classe, nível, equipamento e inimigo | Dá pra entrar com um Guerreiro 100 e lutar |
+| **1. Oficinas e Campo de Prova** | ✅ Oficina de monstros e Campo de Prova (na tela de início: escolhe classe, nível e inimigo). Faltam a de peças e a de chefes | Dá pra entrar com um Guerreiro 100 e lutar |
 | **2. Guerreiro até o 100** | 21 habilidades, armas, placas e os 38 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
+| **2b. Ofícios** | Coleta, reforço e runas ([`OFICIOS.md`](OFICIOS.md)), começando pelo Vale | Dá pra juntar, fazer uma runa e encaixar |
 | **3. As outras quatro classes** | Habilidades, armas e conjuntos. O Paladino primeiro, porque aproveita as placas | As cinco lado a lado, equilibradas |
 | **4. Continente** (1–50) | Mapas, monstros, masmorras e covis, de baixo pra cima. Bestiário, álbum e títulos | Dá pra jogar do 1 ao 50 |
 | **5. As quatro terras do meio** (38–78) | Barco, 11 mapas, masmorras, covis e a Torre de Morvan | Do 1 ao 78 |
