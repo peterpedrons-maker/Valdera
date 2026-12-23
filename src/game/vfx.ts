@@ -519,7 +519,7 @@ export class VFX {
   }
 
   // coluna de luz descendo do céu (julgamento)
-  pillar(p: THREE.Vector3, color: string, dur = 0.7, radius = 0.9) {
+  pillar(p: THREE.Vector3, color: string, dur = 0.7, radius = 0.9, op = 1) {
     const g = new THREE.Group();
     const mk = (r: number, c: string, op: number) =>
       new THREE.Mesh(new THREE.CylinderGeometry(r, r, 12, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -534,8 +534,8 @@ export class VFX {
       const w = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85;
       outer.scale.set(w * (1 + k * 0.6), 1, w * (1 + k * 0.6));
       core.scale.set(w * 0.9, 1, w * 0.9);
-      (outer.material as THREE.MeshBasicMaterial).opacity = 0.55 * w;
-      (core.material as THREE.MeshBasicMaterial).opacity = 0.9 * w;
+      (outer.material as THREE.MeshBasicMaterial).opacity = 0.55 * w * op;
+      (core.material as THREE.MeshBasicMaterial).opacity = 0.9 * w * op;
     });
   }
 

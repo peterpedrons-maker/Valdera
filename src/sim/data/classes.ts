@@ -36,7 +36,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: "paladino",
     name: "Paladino",
     weapon: "sword",
-    desc: "Espada e escudo. Mais resistente, bloqueia golpes e se mantém de pé.",
+    desc: "Espada, escudo e luz. Bloqueia, se cura e fica de pé quando a luta aperta.",
     base: { vit: 11, int: 6, for: 10, des: 5 },
     hpBase: 150,
     hpPerLevel: 21,

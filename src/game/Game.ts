@@ -532,6 +532,7 @@ export class Game {
     } else if (e.k === "spell") this.castFx(e.id, e.tiles);
     else if (e.k === "heal") {
       if (e.n > 0) this.overlay.damage(this.head(me, 1.9), "+" + e.n, "heal");
+      if (e.small) return; // a cada bloqueio: só o número
       this.hero.glow("#2aff6a");
       for (let i = 0; i < 14; i++) this.vfx.spark({ pos: me.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.1 + Math.random(), (Math.random() - 0.5) * 0.9)), vel: new THREE.Vector3(0, 1.4 + Math.random(), 0), color: "#e0ffe8", color2: "#3adf6a", life: 0.7, size: 3, drag: 1 });
       sfx.respawn();
@@ -699,6 +700,56 @@ export class Game {
       }, id === "investida" ? 160 : 190);
       if (id === "investida") this.vfx.dustBurst(me, 12, 2.4), sfx.dash();
       else sfx.heavySwing();
+    } else if (id === "pancada" || id === "graca") {
+      setTimeout(() => {
+        const p = at(tiles[0]);
+        this.vfx.impact(p.clone().setY(0.9), true, s.color);
+        this.vfx.ring(p, 1.05, 0.3, s.color, 0.2);
+        burst(p, 14);
+        if (id === "graca") {
+          // a luz sai do golpe e volta pra quem bateu
+          for (let i = 0; i < 16; i++) {
+            const q = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.4 + Math.random() * 0.9, (Math.random() - 0.5) * 0.8));
+            this.vfx.spark({ pos: q, vel: this.pos.clone().setY(1).sub(q).multiplyScalar(2.2), color: "#ffffff", color2: "#8affa0", life: 0.5, size: 3.4, drag: 0.4 });
+          }
+          this.vfx.ring(this.pos, 1.2, 0.5, "#8affa0", 0.3);
+        }
+      }, 190);
+      if (id === "pancada") this.vfx.dustBurst(me, 8, 1.8), sfx.slam();
+      else sfx.heavySwing();
+    } else if (id === "arremesso") {
+      this.throwShield(tiles.map(at), s.color);
+      sfx.dash();
+    } else if (id === "julgamento") {
+      const p = at(tiles[0]);
+      this.vfx.ring(p, 0.9, 0.24, s.color, 0.7); // marca onde vai cair
+      setTimeout(() => {
+        this.vfx.pillar(p, "#ffcf5a", 0.7, 0.5, 0.55);
+        this.vfx.crack(p, 1.1);
+        burst(p, 22, 4);
+        sfx.slam();
+      }, 190);
+      sfx.release();
+    } else if (id === "aurora") {
+      const m = this.world.me, dir = new THREE.Vector3(Math.sin(m.facing), 0, Math.cos(m.facing));
+      for (const t of tiles) setTimeout(() => {
+        this.vfx.ring(at(t), 0.66, 0.3, s.color, 0.12);
+        burst(at(t), 6, 3);
+      }, 100 + Math.max(Math.abs(t[0] - m.x), Math.abs(t[1] - m.z)) * 70);
+      setTimeout(() => {
+        for (const a of [-0.42, 0, 0.42]) this.vfx.wave(me.clone().setY(0.6), dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a), a ? "#ffc85a" : "#fff0b0", 0.7).dur = 0.22;
+        this.vfx.light(me.clone().setY(1.4).addScaledVector(dir, 1.5), s.color, 9, 0.4, 7);
+      }, 110);
+      sfx.heavySwing();
+      sfx.release();
+    } else if (id === "clarao") {
+      setTimeout(() => {
+                this.vfx.ring(me, 2.4, 0.4, "#ffffff", 0.3);
+        this.vfx.ring(me, 1.7, 0.55, s.color, 0.2);
+        for (const t of tiles) burst(at(t), 6, 2.4);
+        sfx.slam();
+      }, 210);
+      sfx.release();
     } else if (id === "consagrar") {
       this.vfx.zone(me, 1.75, s.color, 5);
       for (const t of tiles) burst(at(t), 5, 2);
@@ -710,9 +761,63 @@ export class Game {
       this.vfx.pillar(me, s.color, 0.7, 0.8);
       this.vfx.ring(me, 1.9, 0.5, s.color, 0.2);
       burst(me, 22);
-      if (id === "pele") this.vfx.bubble(this.pos, s.color, 1.2);
+      if (id === "pele" || id === "bencao") this.vfx.bubble(this.pos, s.color, 1.2);
       id === "grito" ? sfx.slam() : sfx.release();
     }
+  }
+
+  // o escudo voa girando por cada alvo e volta pro braço
+  private disc: { m: THREE.Mesh; at: THREE.Vector3[]; t: number; color: string } | null = null;
+  private throwShield(at: THREE.Vector3[], color: string) {
+    const src = this.hero.rig.shield;
+    if (!src) return;
+    if (this.disc) this.scene.remove(this.disc.m);
+    const m = new THREE.Mesh(src.geometry, src.material);
+    m.castShadow = true;
+    m.layers.mask = src.layers.mask;
+    m.scale.setScalar(HERO_SCALE * 1.15);
+    m.visible = false;
+    this.scene.add(m);
+    this.disc = { m, at: [this.pos.clone(), ...at], t: -0.12, color };
+    this.hero.bare(0.12 + this.discTime(at.length) + 0.2);
+  }
+  // sai em 0,08 s até o primeiro, 0,16 s entre um e outro (o mesmo tempo da regra)
+  private discTime(n: number) {
+    return 0.08 + (n - 1) * 0.16;
+  }
+  private updateDisc(dt: number) {
+    const d = this.disc;
+    if (!d) return;
+    const from = d.t;
+    d.t += dt;
+    if (d.t < 0) return;
+    const n = d.at.length - 1, end = this.discTime(n), k = d.t < 0.08 ? 0 : Math.floor((d.t - 0.08) / 0.16) + 1;
+    for (let i = 1; i <= n; i++) if (from < this.discTime(i) && d.t >= this.discTime(i)) {
+      this.vfx.impact(d.at[i].clone().setY(0.85), i === 1, d.color);
+      this.vfx.ring(d.at[i], 0.9, 0.28, d.color, 0.2);
+      sfx.swing(1.2 + i * 0.15);
+    }
+    if (d.t >= end + 0.2) {
+      this.scene.remove(d.m);
+      this.disc = null;
+      return;
+    }
+    const a = d.t >= end ? d.at[n] : d.at[k], b = d.t >= end ? this.pos : d.at[k + 1];
+    const f = d.t >= end ? (d.t - end) / 0.2 : k ? (d.t - this.discTime(k)) / 0.16 : d.t / 0.08;
+    d.m.visible = true;
+    d.m.position.lerpVectors(a, b, f).setY(0.95 + Math.sin(f * Math.PI) * 0.15);
+    d.m.rotation.set(0, 0, Math.PI / 2 - 0.35); // deitado, um pouco virado pra câmera
+    d.m.rotateX(d.t * 34);
+    for (let i = 0; i < 2; i++) this.vfx.spark({ pos: d.m.position.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.3, (Math.random() - 0.5) * 0.8), color: "#ffffff", color2: d.color, life: 0.35, size: 3.2, drag: 1 });
+  }
+  // arma acesa: a lâmina brilha e solta fagulhas enquanto o efeito dura
+  private litBlade(dt: number) {
+    const w = this.hero.rig.weapon, lit = this.world.buff("fulgor") ? "#ffb83a" : this.world.buff("fio") ? "#6ac0ff" : null;
+    const mat = this.hero.rig.weaponMaterial as THREE.MeshToonMaterial;
+    mat.emissive?.set(lit ?? "#000000").multiplyScalar(lit ? 0.3 + Math.sin(this.time * 5) * 0.08 : 0);
+    if (!lit || !w || Math.random() > dt * 22) return;
+    const p = w.localToWorld(new THREE.Vector3(0, 0, 0.25 + Math.random() * 0.75));
+    this.vfx.spark({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.7, (Math.random() - 0.5) * 0.3), color: "#ffffff", color2: lit, life: 0.45, size: 2.8, drag: 1 });
   }
 
   // ------------------------------------------------------------------ cavernas
@@ -891,12 +996,17 @@ export class Game {
         const slow = m.slowT > 0 && (m.weakT <= 0 || Math.random() < 0.5);
         this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.8, slow ? 0.12 : 0.8, m.pos.z + (Math.random() - 0.5) * 0.7), vel: new THREE.Vector3(0, slow ? 0.4 : -0.7, 0), color: "#ffffff", color2: slow ? "#6aa8ff" : "#ffb45a", life: 0.6, size: 2.6, drag: 1 });
       }
+      // ofuscado pelo Clarão: pontos de luz na frente dos olhos
+      if (alive && v.group.visible && m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, v.topY - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
       const f = m.sim.hp / m.sim.stats.hpMax;
       this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && d < 13, m.sim.tpl.boss ? m.sim.tpl.name : m.sim.tpl.name.split(" ")[0], f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
     for (const c of W.corpses) if ((c.gold || c.items.length) && Math.random() < dt * 3) this.vfx.spark({ pos: new THREE.Vector3(c.x + (Math.random() - 0.5) * 0.7, 0.4, c.z + (Math.random() - 0.5) * 0.5), vel: new THREE.Vector3(0, 0.9, 0), color: "#fff6c8", color2: c.items.length ? "#5ac8ff" : "#ffc83a", life: 0.7, size: 2.5, drag: 1 });
+
+    this.updateDisc(dt);
+    this.litBlade(dt);
 
     // marcadores
     const tg = W.target;

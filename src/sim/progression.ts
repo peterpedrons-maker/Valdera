@@ -2,7 +2,7 @@
 
 export const MAX_LEVEL = 99;
 
-// monstros comuns do mesmo nível pra sair do nível n (REGRAS.md, seção 7)
+// monstros comuns do mesmo nível pra sair do nível n (REGRAS.md, seção 8)
 export const killsFor = (n: number) => 8 + 0.35 * n * n + 6 * Math.pow(1.09, n);
 // XP pra sair do nível n e ir pro n+1
 export function xpToNext(n: number): number {

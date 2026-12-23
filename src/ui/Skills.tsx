@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { sfx } from "@/game/audio";
 import { CLASSES } from "@/sim/data/classes";
-import { PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, nextLevel, skillMp, trainNeed, trainSpeed, type PathId, type Skill } from "@/sim/data/skills";
+import { PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillMp, trainNeed, trainSpeed, type PathId, type Skill } from "@/sim/data/skills";
 import { Btn, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
 
@@ -80,7 +80,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
   const [sel, setSel] = useState(all[0].id);
   const [sure, setSure] = useState<PathId | null>(null);
   const list = (f: (s: Skill) => boolean) => all.filter(f).sort((a, b) => a.lv - b.lv).map((s) => <Row key={s.id} game={game} hud={hud} s={s} sel={sel === s.id} pick={() => setSel(s.id)} start={start} />);
-  const chosen = SKILL[sel], show = tab === "treino" ? chosen.kind === "passive" : tab === "caminhos" ? chosen.group === "lamina" || chosen.group === "fortaleza" : chosen.group === "basica" || chosen.group === "geral";
+  const chosen = SKILL[sel], show = tab === "treino" ? chosen.kind === "passive" : tab === "caminhos" ? isPath(chosen.group) : chosen.group === "basica" || chosen.group === "geral";
   const weapon = [c.weaponTrain, ...(d.cls === "paladino" ? ["escudo"] : [])];
   return (
     <div className="skills">
@@ -109,7 +109,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
                 {!d.path && (
                   <div className="choice">
                     <p>{p.text}</p>
-                    <Btn small main={sure !== p.id} disabled={!hud.choose} onClick={() => (sure === p.id ? game.choosePath(p.id) : setSure(p.id))}>{!hud.choose ? "Escolha no nível 5" : sure === p.id ? "Confirmar: é pra valer" : `Seguir a ${p.short}`}</Btn>
+                    <Btn small main={sure !== p.id} disabled={!hud.choose} onClick={() => (sure === p.id ? game.choosePath(p.id) : setSure(p.id))}>{!hud.choose ? "Escolha no nível 5" : sure === p.id ? "Confirmar: é pra valer" : `Seguir ${p.art} ${p.short}`}</Btn>
                   </div>
                 )}
                 <ul>{list((s) => s.group === p.id)}</ul>

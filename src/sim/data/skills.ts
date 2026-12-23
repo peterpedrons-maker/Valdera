@@ -1,13 +1,14 @@
 import type { ClassId } from "../types";
 
-// Habilidades (REGRAS.md, seções 5 e 6). Cada uma sobe do nível 1 ao 19 com pontos: a força vai a
+// Habilidades (REGRAS.md, seções 5 a 7). Cada uma sobe do nível 1 ao 19 com pontos: a força vai a
 // ×1,82, o custo de mana dobra e `val` anda do primeiro ao segundo número.
 //  melee: alvo encostado · rush: corre até o alvo · ring: os 8 quadrados em volta
-//  line: em linha reta na direção do alvo · ground: área 3×3 que fica no chão
+//  bolt: de longe, no alvo · line: em linha reta na direção do alvo · cone: leque de 3 quadrados à frente · ground: área 3×3 que fica no chão
 //  heal: cura na hora · buff: efeito em si mesmo · channel: parado, fora de luta · passive: sobe com o uso
-export type SkillKind = "melee" | "rush" | "ring" | "line" | "ground" | "heal" | "buff" | "channel" | "passive";
-export type SkillGroup = "basica" | "geral" | "lamina" | "fortaleza" | "passiva";
-export type PathId = "lamina" | "fortaleza";
+export type SkillKind = "melee" | "rush" | "bolt" | "ring" | "line" | "cone" | "ground" | "heal" | "buff" | "channel" | "passive";
+export type PathId = "lamina" | "fortaleza" | "cruzado" | "guardiao";
+export type SkillGroup = "basica" | "geral" | "passiva" | PathId;
+export const isPath = (g: SkillGroup): g is PathId => g !== "basica" && g !== "geral" && g !== "passiva";
 export interface Skill {
   id: string;
   name: string;
@@ -27,6 +28,8 @@ export interface Skill {
   stun?: number;
   slow?: number; // segundos 40% mais lento
   push?: number;
+  bounce?: number; // salta pra mais inimigos que já estão na luta
+  shield?: boolean; // só com escudo na mão
   fixed?: boolean; // não tem níveis
   color: string;
   desc: string; // {p} = dano em %, {v} = val
@@ -48,15 +51,20 @@ export function nextLevel(s: Skill, n: number): [string, string, string][] {
   return out;
 }
 
-export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: string; text: string }[]>> = {
+export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: string; art: "a" | "o"; text: string }[]>> = {
   guerreiro: [
-    { id: "lamina", name: "Caminho da Lâmina", short: "Lâmina", text: "Mata mais rápido e limpa grupos. Aguenta menos." },
-    { id: "fortaleza", name: "Caminho da Fortaleza", short: "Fortaleza", text: "Segura muitos inimigos e protege. Causa menos dano." },
+    { id: "lamina", name: "Caminho da Lâmina", short: "Lâmina", art: "a", text: "Mata mais rápido e limpa grupos. Aguenta menos." },
+    { id: "fortaleza", name: "Caminho da Fortaleza", short: "Fortaleza", art: "a", text: "Segura muitos inimigos e protege. Causa menos dano." },
+  ],
+  paladino: [
+    { id: "cruzado", name: "Caminho do Cruzado", short: "Cruzado", art: "o", text: "Luta com a luz: acerta de longe, em leque e com a lâmina acesa." },
+    { id: "guardiao", name: "Caminho do Guardião", short: "Guardião", art: "o", text: "Cura enquanto bate, bloqueia mais e enfraquece os inimigos. Causa menos dano." },
   ],
 };
 
 const G = "guerreiro" as const, P = "paladino" as const;
-const later = (id: string, name: string, group: SkillGroup, lv: number, desc: string, altLv?: number): Skill => ({ id, name, cls: G, group, lv, altLv, kind: group === "passiva" ? "passive" : "melee", mp: 0, cd: 0, color: "#c8b48a", desc, soon: true });
+const later = (id: string, name: string, group: SkillGroup, lv: number, desc: string, altLv?: number, cls: ClassId = G): Skill => ({ id, name, cls, group, lv, altLv, kind: group === "passiva" ? "passive" : "melee", mp: 0, cd: 0, color: "#c8b48a", desc, soon: true });
+const laterP = (id: string, name: string, group: SkillGroup, lv: number, desc: string, altLv?: number) => later(id, name, group, lv, desc, altLv, P);
 
 export const SKILLS: Skill[] = [
   // ---------------------------------------------------------------- Guerreiro: básicas
@@ -98,11 +106,44 @@ export const SKILLS: Skill[] = [
   { id: "armadura", name: "Armadura Pesada", cls: G, group: "passiva", lv: 15, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#c8d0dc", desc: "+{v} na defesa das peças de armadura. Treina apanhando com armadura no corpo." },
   later("contragolpe", "Contragolpe", "passiva", 30, "Chance de revidar na hora quando apara um golpe."),
   later("postura", "Postura Firme", "passiva", 60, "Atordoamento, lentidão e empurrão duram menos."),
-  // ---------------------------------------------------------------- Paladino (as regras completas dele ainda vão ser escritas)
+  // ---------------------------------------------------------------- Paladino: básicas e gerais
   { id: "sagrado", name: "Golpe Sagrado", cls: P, group: "basica", lv: 1, kind: "melee", mp: 10, cd: 4, power: 2.2, range: 1, color: "#ffe28a", desc: "Lâmina de luz: {p} de dano no alvo." },
-  { id: "consagrar", name: "Consagração", cls: P, group: "basica", lv: 1, kind: "ground", mp: 20, cd: 10, power: 0.7, dur: 5, color: "#ffd04a", desc: "Solo sagrado de 3 × 3: {p} de dano por segundo, por 5 segundos." },
-  { id: "cura", name: "Luz Curativa", cls: P, group: "geral", lv: 1, kind: "heal", mp: 18, cd: 15, val: [18, 32], valName: "Vida recuperada", color: "#9cffb0", desc: "Recupera {v} da vida máxima." },
-  { id: "escudo", name: "Escudo da Fé", cls: P, group: "geral", lv: 1, kind: "buff", mp: 22, cd: 28, val: [50, 70], valName: "Dano evitado", dur: 6, color: "#8fc8ff", desc: "Você recebe {v} menos dano por 6 segundos." },
+  { id: "consagrar", name: "Consagração", cls: P, group: "basica", lv: 1, kind: "ground", mp: 20, cd: 10, power: 0.5, dur: 5, color: "#ffd04a", desc: "Solo sagrado de 3 × 3: {p} de dano por segundo, por 5 segundos." },
+  { id: "pancada", name: "Pancada de Escudo", cls: P, group: "basica", lv: 10, kind: "melee", mp: 10, cd: 10, power: 1.2, range: 1, stun: 1.4, shield: true, color: "#cfe0ff", desc: "Bate com o escudo: {p} de dano, e o alvo fica atordoado por 1,4 segundo." },
+  { id: "arremesso", name: "Escudo Arremessado", cls: P, group: "basica", lv: 20, kind: "bolt", mp: 16, cd: 9, power: 1.35, range: 6, bounce: 2, shield: true, color: "#ffe9a8", desc: "Arremessa o escudo a até 6 quadrados: {p} de dano, e ele salta pra mais 2 inimigos que estejam na luta." },
+  laterP("veredito", "Veredito", "basica", 50, "Um golpe enorme, só em alvo com menos de 25% da vida."),
+  laterP("arco-luz", "Arco de Luz", "basica", 60, "Acerta os 3 quadrados da frente."),
+  { id: "cura", name: "Luz Curativa", cls: P, group: "geral", lv: 1, kind: "heal", mp: 18, cd: 20, val: [16, 30], valName: "Vida recuperada", color: "#9cffb0", desc: "Recupera {v} da vida máxima." },
+  { id: "escudo", name: "Escudo da Fé", cls: P, group: "geral", lv: 1, kind: "buff", mp: 22, cd: 30, val: [40, 60], valName: "Dano evitado", dur: 6, color: "#8fc8ff", desc: "Você recebe {v} menos dano por 6 segundos." },
+  laterP("avanco", "Avanço de Escudo", "geral", 30, "Corre atrás do escudo até o alvo e o derruba."),
+  laterP("voto", "Voto de Coragem", "geral", 40, "Você e o grupo causam mais dano por um tempo."),
+  // ---------------------------------------------------------------- Cruzado
+  { id: "julgamento", name: "Julgamento", cls: P, group: "cruzado", lv: 5, altLv: 15, kind: "bolt", mp: 14, cd: 7, power: 1.9, range: 5, color: "#fff0a0", desc: "Uma coluna de luz desce no alvo, a até 5 quadrados: {p} de dano." },
+  { id: "fulgor", name: "Lâmina Acesa", cls: P, group: "cruzado", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [25, 50], valName: "Dano do golpe automático", dur: 180, color: "#ffc24a", desc: "Sua arma queima com luz: o golpe automático causa {v} a mais de dano por 3 minutos." },
+  { id: "aurora", name: "Aurora", cls: P, group: "cruzado", lv: 20, altLv: 30, kind: "cone", mp: 18, cd: 8, power: 1.6, range: 3, color: "#ffd98a", desc: "Uma onda de luz se abre em leque: {p} de dano em até 3 quadrados à frente." },
+  laterP("lanca-luz", "Lança de Luz", "cruzado", 30, "Atravessa todos os inimigos em linha reta.", 40),
+  laterP("fervor", "Fervor", "cruzado", 50, "Bate mais rápido e com mais crítico.", 60),
+  laterP("brasa", "Solo em Brasa", "cruzado", 50, "A Consagração fica maior e anda com você."),
+  laterP("martelo-luz", "Martelo de Luz", "cruzado", 70, "Um martelo de luz cai numa área de 3 × 3 e atordoa."),
+  laterP("chama-votiva", "Chama Votiva", "cruzado", 80, "Cada habilidade acende uma chama; com cinco, elas explodem no alvo."),
+  laterP("sentenca", "Sentença", "cruzado", 90, "Marca um inimigo; parte do dano causado nele cai de novo no fim."),
+  laterP("meio-dia", "Sol do Meio-Dia", "cruzado", 99, "Colunas de luz caem por toda a volta. A habilidade máxima do caminho."),
+  // ---------------------------------------------------------------- Guardião
+  { id: "graca", name: "Golpe da Graça", cls: P, group: "guardiao", lv: 5, altLv: 15, kind: "melee", mp: 12, cd: 8, power: 1.3, range: 1, val: [4, 8], valName: "Vida recuperada", color: "#b8ffb0", desc: "Causa {p} de dano no alvo, e você recupera {v} da vida máxima." },
+  { id: "bencao", name: "Bênção da Guarda", cls: P, group: "guardiao", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Chance de bloquear", dur: 180, shield: true, color: "#9fc8ff", desc: "Mais {v} de chance de bloquear com o escudo por 3 minutos." },
+  { id: "clarao", name: "Clarão", cls: P, group: "guardiao", lv: 20, altLv: 30, kind: "ring", mp: 20, cd: 10, power: 1.3, val: [12, 24], valName: "Dano tirado do inimigo", dur: 6, color: "#fff6d0", desc: "Uma explosão de luz: {p} de dano em volta, e todos causam {v} menos dano por 6 segundos." },
+  laterP("manto", "Manto de Luz", "guardiao", 30, "Um escudo de luz que absorve dano, em você ou num aliado.", 40),
+  laterP("muralha-fe", "Muralha de Fé", "guardiao", 50, "Uma área de 3 × 3 onde o grupo recebe muito menos dano.", 60),
+  laterP("bencao-coragem", "Bênção da Coragem", "guardiao", 50, "Mais ataque e crítico em outro jogador, por 5 minutos."),
+  laterP("socorro", "Socorro", "guardiao", 70, "Corre até um aliado e recebe os golpes no lugar dele."),
+  laterP("bencao-celeridade", "Bênção da Celeridade", "guardiao", 80, "Mais velocidade em outro jogador, por 5 minutos."),
+  laterP("reerguer", "Reerguer", "guardiao", 90, "Levanta um aliado caído, com menos perda de experiência."),
+  laterP("santuario", "Santuário", "guardiao", 99, "Chão sagrado de 5 × 5 em que ninguém do grupo morre. A habilidade máxima do caminho."),
+  // ---------------------------------------------------------------- Paladino: passivas
+  { id: "fe", name: "Fé no Escudo", cls: P, group: "passiva", lv: 10, kind: "passive", mp: 0, cd: 0, val: [1, 4], color: "#9fc8ff", desc: "Cada golpe bloqueado devolve {v} da vida máxima. Treina bloqueando." },
+  { id: "purificar", name: "Luz Purificadora", cls: P, group: "passiva", lv: 15, kind: "passive", mp: 0, cd: 0, val: [8, 25], color: "#fff0a0", desc: "+{v} de dano em mortos-vivos. Treina batendo neles." },
+  laterP("placas-sagradas", "Placas Consagradas", "passiva", 30, "Mais defesa nas peças de armadura."),
+  laterP("vigilia", "Vigília", "passiva", 60, "Bloquear também devolve mana."),
   // ---------------------------------------------------------------- iguais pra todas as classes
   { id: "socorros", name: "Primeiros Socorros", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 60, dur: 5, fixed: true, color: "#9cffb0", desc: "Parado por 5 segundos, recupera 25% da vida. Só fora de luta." },
   { id: "descansar", name: "Descansar", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 0, fixed: true, color: "#ffd9a0", desc: "Senta e recupera vida e mana 3 vezes mais rápido. Andar ou lutar levanta." },
@@ -114,7 +155,7 @@ export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.cls || s.cl
 
 // ------------------------------------------------------------------ treino: sobe usando (seção 4)
 export const TRAIN_MAX = 100;
-export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada" };
+export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", fe: "Fé no Escudo", purificar: "Luz Purificadora" };
 export const trainNeed = (n: number) => Math.round(40 * Math.pow(1.077, n - 1));
 export const trainCap = (monsterLevel: number) => Math.min(TRAIN_MAX, 25 + monsterLevel);
 export const TRAIN_DMG = 0.3; // % de dano por nível

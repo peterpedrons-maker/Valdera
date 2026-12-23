@@ -1,13 +1,13 @@
 # Valdera Clássico: regras de base
 
 Este documento define como o personagem funciona: atributos, treino, habilidades e ritmo de luta.
-A primeira classe completa é o **Guerreiro**; as outras quatro seguem o mesmo molde.
+As duas primeiras classes são o **Guerreiro** e o **Paladino**; as outras três seguem o mesmo molde.
 
-- **Vale mais que o `apps/valdera/DESIGN-MMO.md`** onde os dois discordarem (ver [seção 9](#9-o-que-muda-em-relação-ao-documento-antigo)).
+- **Vale mais que o `apps/valdera/DESIGN-MMO.md`** onde os dois discordarem (ver [seção 10](#10-o-que-muda-em-relação-ao-documento-antigo)).
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
 - **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 99, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
-- **Já está no jogo até o nível 20 do Guerreiro.** A [seção 8](#8-o-que-já-existe-e-o-que-falta) diz o que
+- **Já está no jogo até o nível 20 do Guerreiro e do Paladino.** A [seção 9](#9-o-que-já-existe-e-o-que-falta) diz o que
   existe e o que falta, e onde fica no código.
 
 ---
@@ -152,6 +152,8 @@ Mais os 2 treinos de arma.
 
 ### Quando chegam
 
+As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
+
 | Nível | Novas | Quais (Guerreiro) |
 |---|---|---|
 | **1** | 4 | Golpe Brutal, Giro de Aço, Investida, Grito de Guerra |
@@ -295,7 +297,100 @@ Chefes não são empurrados nem puxados, e o atordoamento neles dura metade.
 
 ---
 
-## 7. Os números do jogo
+## 7. Paladino
+
+Espada, escudo e luz. Mata mais devagar que o Guerreiro do caminho parecido (de 5 a 40%, conforme o alvo), e em
+troca bloqueia, se cura e termina a luta com mais vida.
+
+- **Cruzado:** o dano dele. Acerta de longe, em leque e com a lâmina acesa.
+- **Guardião:** cura enquanto bate, bloqueia mais e enfraquece os inimigos. É o que protege o grupo.
+
+A segunda arma dele, a **maça** (mais ataque, menos acerto, só FOR), entra junto com a daikatana.
+
+### Básicas
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Golpe Sagrado** | 220% → 400% no alvo | 10 | 4 s |
+| 1 | **Consagração** | Chão de 3 × 3: 50% → 91% por segundo, por 5 s | 20 | 10 s |
+| 10 | **Pancada de Escudo** | 120% → 218% e atordoa por 1,4 s | 10 | 10 s |
+| 20 | **Escudo Arremessado** | 135% → 245% a até 6 quadrados; salta pra mais 2 inimigos que já estejam na luta | 16 | 9 s |
+| 50 | **Veredito** | 300% → 545%, só em alvo com menos de 25% da vida | 16 | 10 s |
+| 60 | **Arco de Luz** | 170% → 310% nos 3 quadrados da frente | 18 | 7 s |
+
+As duas de escudo pedem um escudo na mão. O Arremessado não acorda bicho parado.
+
+### Gerais
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Luz Curativa** *(emergência)* | Recupera 16% → 30% da vida na hora | 18 | 20 s |
+| 1 | **Escudo da Fé** *(defesa)* | Recebe 40% → 60% menos dano por 6 s | 22 | 30 s |
+| 30 | **Avanço de Escudo** *(escapar)* | Corre até 5 quadrados: 130% → 235% e derruba por 1 s | 14 | 14 s |
+| 40 | **Voto de Coragem** *(grupo)* | +12% → +24% de dano pra você e o grupo por 12 s | 24 | 30 s |
+
+Mais as 4 iguais pra todos: Primeiros Socorros, Descansar, Retorno à Cidade e Corrida.
+
+### Passivas
+
+| Nv | Passiva | Efeito (1 → 100) | Como treina |
+|---|---|---|---|
+| 10 | **Fé no Escudo** | Cada golpe bloqueado devolve 1% → 4% da vida | Bloqueando |
+| 15 | **Luz Purificadora** | +8% → +25% de dano em mortos-vivos | Batendo neles |
+| 30 | **Placas Consagradas** | +3% → +15% na defesa das placas | Apanhando com placas |
+| 60 | **Vigília** | Bloquear devolve 1% → 3% da mana | Bloqueando |
+
+O dano contra morto-vivo é da classe, nunca da arma.
+
+### Caminho do Cruzado
+
+| # | Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|---|
+| 1 | 5 | **Julgamento** | Coluna de luz a até 5 quadrados: 190% → 345% | 14 | 7 s |
+| 2 | 15 | **Lâmina Acesa** | O golpe automático causa +25% → +50% por 3 min | 30 | 10 s |
+| 3 | 20 | **Aurora** | Leque de 3 quadrados à frente: 160% → 290% | 18 | 8 s |
+| 4 | 30 | **Lança de Luz** | 200% → 365% em 6 quadrados em linha reta | 20 | 11 s |
+| 5 | 50 | **Fervor** | 30 s: +10% → +20% de velocidade de ataque e +5% → +10% de crítico | 30 | 90 s |
+| 6 | 50 | **Solo em Brasa** | Por 6 s a Consagração anda com você e vira 5 × 5 | 34 | 30 s |
+| 7 | 70 | **Martelo de Luz** | 200% → 365% em 3 × 3, a até 6 quadrados, e atordoa por 1 s | 26 | 22 s |
+| 8 | 80 | **Chama Votiva** | Fica ligada: cada habilidade acende uma chama; com cinco, explodem em 250% → 455% | 20 | 10 s |
+| 9 | 90 | **Sentença** | Marca um inimigo por 10 s; 15% → 25% do dano causado nele cai de novo no fim | 25 | 60 s |
+| 10 | 99 | **Sol do Meio-Dia** | Colunas de luz em 7 × 7 por 4 s: 200% → 365% por segundo | 60 | 150 s |
+
+### Caminho do Guardião
+
+| # | Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|---|
+| 1 | 5 | **Golpe da Graça** | 130% → 235% no alvo, e recupera 4% → 8% da vida | 12 | 8 s |
+| 2 | 15 | **Bênção da Guarda** | +10% → +20% de chance de bloquear por 3 min | 30 | 10 s |
+| 3 | 20 | **Clarão** | 130% → 235% em volta; os atingidos causam 12% → 24% menos dano por 6 s | 20 | 10 s |
+| 4 | 30 | **Manto de Luz** | Absorve 8% → 15% da sua vida máxima, em você ou num aliado, por 10 s | 22 | 20 s |
+| 5 | 50 | **Muralha de Fé** | Área de 3 × 3 por 8 s: o grupo recebe 20% → 35% menos dano | 30 | 45 s |
+| 6 | 50 | **Bênção da Coragem** | Em outro jogador: +8% → +15% de ataque e +3% → +6% de crítico por 5 min | 35 | 10 s |
+| 7 | 70 | **Socorro** | Corre até um aliado e recebe metade do dano dele por 4 → 8 s | 20 | 30 s |
+| 8 | 80 | **Bênção da Celeridade** | Em outro jogador: +8% → +15% de velocidade de ataque e de andar por 5 min | 35 | 10 s |
+| 9 | 90 | **Reerguer** | Levanta um aliado caído com 30% → 60% da vida e metade da perda de experiência | 60 | 180 s |
+| 10 | 99 | **Santuário** | Chão de 5 × 5 por 8 s em que ninguém do grupo cai abaixo de 1 de vida, e recupera 2% → 3% por segundo | 60 | 180 s |
+
+As bênçãos em outro jogador só fazem sentido no online: é o Guardião que todo mundo vai procurar na cidade.
+
+### Paladino e Guerreiro lado a lado, nível 20
+
+Jogador automático, sem poção e sem desviar:
+
+| | 1 javali | 1 urso | 5 javalis |
+|---|---|---|---|
+| Guerreiro, Lâmina | 7,0 s | 12,3 s | 35 s, sobra 31% da vida |
+| Paladino, Cruzado | 7,6 s | 17,0 s | 41 s, sobra 66% |
+| Guerreiro, Fortaleza | 7,9 s | 17,1 s | 40 s, morre 1 em 10 |
+| Paladino, Guardião | 9,7 s | 19,4 s | 42 s, sobra 83% |
+
+O robô não desvia, não empurra e não foge, e é aí que o Guerreiro ganha tempo. Se no jogo de verdade o Paladino
+ainda parecer fácil demais contra grupos, o primeiro número a baixar é o da Consagração.
+
+---
+
+## 8. Os números do jogo
 
 A simulação mostrou três problemas nos números antigos, que estas fórmulas corrigem:
 
@@ -342,7 +437,7 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 - **Renascem** em cerca de 1 minuto; os chefes, em 7.
 
 Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 em uns 50 minutos e ao 13 em
-2 horas, sem morrer, nos dois caminhos do Guerreiro e no Paladino.
+2 horas, sem morrer, nos dois caminhos do Guerreiro e nos dois do Paladino.
 
 ### O golpe de cada bicho
 
@@ -360,11 +455,12 @@ Os quadrados ficam vermelhos antes de o golpe cair; sair deles é a defesa. **At
 ### O que a simulação não vê
 
 Ela não sabe desviar, fugir, usar poção de vida nem escolher a hora da habilidade. As habilidades de
-defesa e controle, e o que elas valem em grupo, só dá pra acertar jogando. Também só testei o Guerreiro.
+defesa e controle, e o que elas valem em grupo, só dá pra acertar jogando. A conta até o 99 só foi feita com o
+Guerreiro; o Paladino foi testado até o nível 20.
 
 ---
 
-## 8. O que já existe e o que falta
+## 9. O que já existe e o que falta
 
 | | Situação |
 |---|---|
@@ -377,23 +473,23 @@ defesa e controle, e o que elas valem em grupo, só dá pra acertar jogando. Tam
 | Vida dos três chefes | ✅ Espécie 14, 19 e 25: o primeiro é mais fácil que a fórmula |
 | Personagem salvo antes das regras novas | ✅ Ganha pontos, treino e habilidades pelo nível |
 | Golpe forte de cada espécie, com aviso no chão | ✅ `special` em `src/sim/data/monsters.ts` |
-| Paladino | 🟡 As 4 habilidades com níveis, pontos e treino. Faltam o resto, as passivas e os caminhos |
+| Paladino até o nível 20: 15 ativas e 2 passivas, somando os dois caminhos | ✅ `src/sim/data/skills.ts` |
 | Habilidades do nível 30 em diante | 🕓 Aparecem na janela com cadeado |
-| Peso, daikatana, treino de magia | 🕓 Falta |
+| Peso, daikatana, maça, treino de magia | 🕓 Falta |
 | Livros, cristais e estágio Mestre | 🕓 Depois |
-| Outras classes no mesmo molde | 🕓 Depois do teste do Guerreiro |
+| Bárbaro, Caçador e Mago no mesmo molde | 🕓 Próximas |
 
 **Ordem de trabalho:**
 
 1. ✅ Fórmulas, treino, pontos, janela de habilidades, atalhos e Guerreiro até o nível 20.
 2. **Teste jogando** e ajuste dos números.
-3. Mapas e monstros de nível mais alto, com as habilidades até o 30.
-4. Daikatana e o resto das habilidades do Guerreiro.
-5. As outras classes.
+3. ✅ Paladino até o nível 20. Faltam Bárbaro, Caçador e Mago.
+4. Itens e sistemas, com a daikatana e a maça.
+5. Mapas e monstros de nível mais alto, com as habilidades do 30 em diante.
 
 ---
 
-## 9. O que muda em relação ao documento antigo
+## 10. O que muda em relação ao documento antigo
 
 | Antes | Agora |
 |---|---|

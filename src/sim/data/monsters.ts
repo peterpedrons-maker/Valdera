@@ -30,6 +30,7 @@ export interface MonsterTpl {
   special?: { kind: Special; every: [number, number]; warn: number; power: number; from?: number }; // from = nível em que passa a usar
   retreat?: boolean; // morde e se afasta
   summon?: [string, number]; // chefe: chama ajuda na metade da vida
+  undead?: boolean; // morto-vivo: a luz do Paladino pega mais forte
   boss?: boolean; // chefe: golpe de área avisado no chão e saque garantido
 }
 
@@ -78,7 +79,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     drops: { gold: 0.75, potHp: 0.12, potMp: 0.08, equip: 0.09, refine: 0.06 },
   },
   esqueleto: {
-    id: "esqueleto", name: "Esqueleto da Guarda", levels: [14, 18], behavior: "brute",
+    id: "esqueleto", name: "Esqueleto da Guarda", levels: [14, 18], behavior: "brute", undead: true,
     hp: 1.35, atk: 1.2, def: 1.3, acc: 1.05, eva: 0.8, xp: 1.5,
     speed: 2.5, aggro: 6, reach: 1.3, attackCd: [1.6, 2.6], windup: 0.5, power: 1.25, radius: 0.45, scale: 1,
     special: { kind: "patada", every: [6, 9], warn: 0.85, power: 1.5 },
@@ -101,7 +102,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.9 },
   },
   "rei-sepulto": {
-    id: "rei-sepulto", name: "Rei Sepulto", levels: [19, 19], behavior: "brute", boss: true,
+    id: "rei-sepulto", name: "Rei Sepulto", levels: [19, 19], behavior: "brute", undead: true, boss: true,
     hp: 25, atk: 1.6, def: 1.5, acc: 1.15, eva: 0.8, xp: 13,
     speed: 2.3, aggro: 7, reach: 1.7, attackCd: [1.6, 2.4], windup: 0.6, power: 1.45, radius: 0.8, scale: 1,
     special: { kind: "patada", every: [7, 10], warn: 0.9, power: 1.4 },

@@ -1,6 +1,6 @@
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
 import { tpl } from "./data/items";
-import { PATHS, SKILL, SKILL_MAX, classSkills, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
+import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry } from "./inventory";
 import { MAX_LEVEL, deathXpLossPct, xpToNext } from "./progression";
 import { computeStats, emptyStats } from "./stats";
@@ -150,13 +150,13 @@ export class Character {
   }
   // é do caminho que a pessoa NÃO escolheu?
   other(s: Skill) {
-    return !!this.d.path && (s.group === "lamina" || s.group === "fortaleza") && s.group !== this.d.path;
+    return !!this.d.path && isPath(s.group) && s.group !== this.d.path;
   }
   // aprende sozinho tudo que o nível já libera e põe no primeiro atalho vago
   learn() {
     for (const s of classSkills(this.d.cls)) {
       if (s.soon || s.kind === "passive" || s.lv > this.d.level || this.d.skills[s.id]) continue;
-      if ((s.group === "lamina" || s.group === "fortaleza") && s.group !== this.d.path) continue;
+      if (isPath(s.group) && s.group !== this.d.path) continue;
       this.gain(s);
     }
   }
@@ -366,7 +366,10 @@ const emptyBar = (): (string | null)[] => {
 
 // personagem salvo antes das regras novas: ganha pontos, treino e atalhos de acordo com o nível
 function upgrade(d: CharacterData): CharacterData {
-  if (d.skills) return d;
+  if (d.skills) {
+    new Character(d).learn(); // habilidade que entrou no jogo depois do último save
+    return d;
+  }
   const old = 40 * Math.pow(d.level, 2.2) + 60 * d.level;
   if (d.level < MAX_LEVEL) d.xp = Math.round(Math.min(0.99, d.xp / old) * xpToNext(d.level));
   Object.assign(d, { sp: d.level - 1, skills: {}, path: null, train: {}, bar: emptyBar() });

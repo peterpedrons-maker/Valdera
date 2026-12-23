@@ -161,7 +161,7 @@ const FRAME: Record<string, { at: V; size: number; yaw?: number; pitch?: number;
   esqueleto: { at: [0, -0.3, 0], size: 0.72, yaw: -0.4, bg: ["#6a8a9a", "#18262e"] },
   "rei-sepulto": { at: [0, -0.2, 0], size: 1.2, yaw: -0.4, bg: ["#a08a4a", "#2c1a12"] },
 };
-function beast(id: string) {
+function beast(id: string, cut = false) {
   const s = stage(), sim = spawnMonster(id, MONSTERS[id].levels[0], 0, 0, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));
   sim.facing = 0;
   const v = isCreature(id) ? new CreatureView(sim, s as THREE.Scene) : new MonsterView(sim, s as THREE.Scene);
@@ -173,8 +173,10 @@ function beast(id: string) {
   const at = head ? wp(head) : new THREE.Vector3(FLAT, v.topY, 0);
   const f = FRAME[id];
   at.add(new THREE.Vector3(...f.at));
-  return framed(snap(s, at, f.size, f.yaw, f.pitch ?? 0.14), ...f.bg);
+  const im = snap(s, at, f.size, f.yaw, f.pitch ?? 0.14);
+  return cut ? inked(im, 5) : framed(im, ...f.bg);
 }
+const beastCut = (id: string) => beast(id, true);
 
 // ------------------------------------------------------------------ golpes: modelo + efeito pintado
 // lua de luz de um corte: arco grosso no meio, fino nas pontas
@@ -688,6 +690,164 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   espada(x) {
     backdrop(x, "#7a5a34", "#1a1008");
     x.drawImage(inked(turned(blade("sword", 1), 0.72, 1.12), 7), 0, 0);
+  },
+  pancada(x) {
+    backdrop(x, "#4a6a9a", "#0a1222");
+    burst(x, C + 96, C + 6, 190, 20, "#cfe0ff", 5);
+    x.drawImage(inked(turned(model(shieldGeometry(1).clone().rotateY(-Math.PI / 2 + 0.85), { pad: 1.3 }), 0.22, 1, -44, 0), 7), 0, 0);
+    slash(x, C + 6, C, 160, -0.85, 0.85, 40, "#e6efff");
+    burst(x, C + 128, C - 6, 78, 11, "#fff6dc", 8);
+  },
+  arremesso(x) {
+    backdrop(x, "#a87a24", "#221404");
+    slash(x, C - 40, C + 60, 240, -1.75, -0.35, 60, "#ffd98a", 0.8);
+    slash(x, C - 40, C + 90, 200, -1.9, -0.5, 26, "#fff0c0", 0.8);
+    x.drawImage(inked(turned(model(shieldGeometry(1).clone().rotateY(-Math.PI / 2).rotateX(-0.95), { pad: 1.66 }), 0.7, 1, 22, 18), 7), 0, 0);
+    burst(x, C + 104, C + 100, 74, 10, "#ffe9a8", 4);
+  },
+  julgamento(x) {
+    backdrop(x, "#a8842a", "#1e1204");
+    x.save();
+    x.globalCompositeOperation = "lighter";
+    x.shadowColor = "#ffd76a";
+    x.shadowBlur = 30;
+    for (const [w, a, c] of [[128, 0.35, "#ffc84a"], [82, 0.6, "#ffe28a"], [36, 1, "#ffffff"]] as [number, number, string][]) {
+      const q = x.createLinearGradient(0, 0, 0, PX - 70);
+      q.addColorStop(0, c);
+      q.addColorStop(1, c + "aa");
+      x.globalAlpha = a;
+      x.fillStyle = q;
+      x.beginPath();
+      x.moveTo(C - w * 0.55, -10);
+      x.lineTo(C + w * 0.55, -10);
+      x.lineTo(C + w, PX - 84);
+      x.lineTo(C - w, PX - 84);
+      x.fill();
+    }
+    x.globalAlpha = 1;
+    x.strokeStyle = "#fff0b0";
+    for (const [r, w] of [[162, 12], [112, 6]]) {
+      x.lineWidth = w;
+      x.beginPath();
+      x.ellipse(C, PX - 84, r, r * 0.34, 0, 0, 7);
+      x.stroke();
+    }
+    x.restore();
+    burst(x, C, PX - 88, 150, 16, "#ffe28a", 6);
+  },
+  fulgor(x) {
+    backdrop(x, "#a8541a", "#220a04");
+    glow(x, C, C, 220, "#ffb040", 0.6);
+    // chamas de luz lambendo a lâmina
+    x.save();
+    x.translate(C, C);
+    x.rotate(0.6);
+    x.globalCompositeOperation = "lighter";
+    x.shadowColor = "#ff9a2a";
+    x.shadowBlur = 26;
+    const g = new Rng(12);
+    for (let i = 0; i < 15; i++) {
+      const y = 70 - i * 17, side = i % 2 ? 1 : -1, l = g.range(44, 84), w = g.range(20, 32);
+      x.globalAlpha = 0.85;
+      x.fillStyle = i % 3 ? "#ff9a2a" : "#ffd75a";
+      x.beginPath();
+      x.moveTo(side * 10, y + w);
+      x.quadraticCurveTo(side * (l + 6), y, side * l * 0.8, y - l);
+      x.quadraticCurveTo(side * l * 0.3, y - 14, side * 8, y - w);
+      x.fill();
+    }
+    x.restore();
+    x.drawImage(inked(turned(blade("sword", 1), 0.6, 1.14), 7), 0, 0);
+    burst(x, C + 98, C - 144, 84, 10, "#fff0b0", 5);
+  },
+  aurora(x) {
+    backdrop(x, "#b0702a", "#200c08");
+    glow(x, C, PX - 30, 260, "#ffd98a", 0.7);
+    for (let i = 0; i < 4; i++) slash(x, C, PX - 24, 120 + i * 66, Math.PI * 1.17, Math.PI * 1.83, 36 + i * 8, i % 2 ? "#ffe9a8" : "#ffab4a");
+    burst(x, C, PX - 30, 130, 14, "#fff0c0", 7);
+  },
+  graca(x) {
+    backdrop(x, "#4a8a4a", "#081e10");
+    glow(x, C + 50, C + 40, 210, "#a8ffb0", 0.6);
+    x.drawImage(inked(turned(blade("sword", 1), 2.36, 1.1, -30, -30), 7), 0, 0);
+    slash(x, C - 50, C + 60, 220, -1.7, 0.25, 58, "#b8ffa8");
+    burst(x, C + 74, C + 74, 104, 13, "#e8ffd0", 9);
+    // gotas de luz subindo
+    for (const [a, b, r] of [[62, 250, 40], [112, 318, 30], [318, 74, 44], [262, 40, 28]]) burst(x, a, b, r, 4, "#d8ffc8", a);
+  },
+  bencao(x) {
+    backdrop(x, "#3a5a9a", "#0a1024");
+    glow(x, C, C, 230, "#ffe9a8", 0.5);
+    x.save();
+    x.translate(C, C - 6);
+    x.globalCompositeOperation = "lighter";
+    x.fillStyle = "#ffe28a";
+    x.shadowColor = "#ffd04a";
+    x.shadowBlur = 22;
+    for (let i = 0; i < 16; i++) {
+      x.save();
+      x.rotate((i * Math.PI) / 8);
+      x.globalAlpha = i % 2 ? 0.5 : 0.85;
+      x.beginPath();
+      x.moveTo(i % 2 ? 168 : 190, 0);
+      x.lineTo(104, -11);
+      x.lineTo(104, 11);
+      x.fill();
+      x.restore();
+    }
+    x.restore();
+    x.drawImage(inked(model(shieldGeometry(2).clone().rotateY(-Math.PI / 2 + 0.16), { pad: 1.62 }), 7), 0, 0);
+    burst(x, C - 46, C - 76, 54, 8, "#ffffff", 3);
+  },
+  clarao(x) {
+    backdrop(x, "#c8a85a", "#241a0a");
+    burst(x, C, C, 260, 30, "#fff0b0", 14);
+    slash(x, C, C, 160, Math.PI * 1.05, Math.PI * 1.95, 24, "#fff6d8");
+    slash(x, C, C, 160, 0.05 * Math.PI, 0.95 * Math.PI, 24, "#fff6d8");
+    burst(x, C, C, 150, 16, "#ffffff", 4);
+  },
+  fe(x) {
+    backdrop(x, "#4a5a78", "#0c1018");
+    x.drawImage(inked(model(shieldGeometry(1).clone().rotateY(-Math.PI / 2 + 0.3), { pad: 1.2 }), 7), 0, 0);
+    // coração de luz no meio do escudo
+    x.save();
+    x.translate(C, C - 8);
+    x.scale(1.5, 1.5);
+    x.shadowColor = "#7affa0";
+    x.shadowBlur = 30;
+    x.beginPath();
+    x.moveTo(0, 46);
+    x.bezierCurveTo(-74, -2, -46, -54, 0, -22);
+    x.bezierCurveTo(46, -54, 74, -2, 0, 46);
+    x.fillStyle = "#d8ffd8";
+    x.fill();
+    x.lineWidth = 5;
+    x.strokeStyle = "#0d3a1a";
+    x.shadowBlur = 0;
+    x.stroke();
+    x.restore();
+  },
+  purificar(x) {
+    backdrop(x, "#5a6a7a", "#0c1218");
+    x.drawImage(beastCut("esqueleto"), -6, 34);
+    x.save();
+    x.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 6; i++) {
+      const q = x.createLinearGradient(C, -20, C, PX);
+      q.addColorStop(0, "#fff0a8");
+      q.addColorStop(1, "#0000");
+      x.fillStyle = q;
+      x.globalAlpha = i % 2 ? 0.55 : 0.8;
+      const a = -190 + i * 76;
+      x.beginPath();
+      x.moveTo(C - 12, -30);
+      x.lineTo(C + 12, -30);
+      x.lineTo(C + a + 34, PX);
+      x.lineTo(C + a - 20, PX);
+      x.fill();
+    }
+    x.restore();
+    burst(x, C, 18, 130, 14, "#fff6c8", 5);
   },
 };
 

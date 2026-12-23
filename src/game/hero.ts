@@ -32,6 +32,7 @@ export class Hero {
   private action: { t: number; dur: number; spin: number } | null = null;
   private swingN = 0;
   private chain: [string, number, number][] = []; // golpes encadeados: clipe, duração, velocidade
+  private bareT = 0; // escudo voando: some do braço até voltar
   private sat = 0; // 0 em pé · 1 sentando · 2 sentado
   private armed = false;
   private stowT = -1;
@@ -88,6 +89,13 @@ export class Hero {
     else if (spell === "giro") this.act("whirl", 0.55, 1, Math.PI * 4);
     else if (spell === "investida") this.act("dashSlash", 0.5);
     else if (spell === "grito") this.act("warcry", 0.95);
+    else if (spell === "pancada") this.act("shieldBash", 0.6);
+    else if (spell === "arremesso") this.act("shieldThrow", 0.72);
+    else if (spell === "julgamento") this.act("judgment", 0.85);
+    else if (spell === "aurora") this.act("a1", 0.6);
+    else if (spell === "clarao") this.act("consecrate", 0.85);
+    else if (spell === "graca") this.act("a4", 0.8);
+    else if (spell === "fulgor" || spell === "bencao") this.act("divine", 0.95);
     else if (spell === "cura" || spell === "escudo") this.act("divine", 0.95);
     else if (spell === "consagrar") this.act("consecrate", 0.85);
     else if (spell === "brutal" || spell === "sagrado") this.act(two ? "gs3" : "a4", 0.8);
@@ -97,6 +105,10 @@ export class Hero {
       this.act(c, Math.min(0.62, CLIPS[c].dur));
     }
     this.rig.face?.flash("angry", 0.7);
+  }
+  // o escudo saiu voando por `t` segundos
+  bare(t: number) {
+    this.bareT = t;
   }
   hurt() {
     this.flashT = 0.12;
@@ -127,6 +139,8 @@ export class Hero {
 
   update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean, sit = false) {
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
+    this.bareT = Math.max(0, this.bareT - dt);
+    if (this.rig.shield) this.rig.shield.visible = this.bareT <= 0;
     this.last.copy(pos);
     // vira pra direção exata do passo (diagonal também), num giro macio: travar em 4 lados fazia
     // o corpo andar de lado e dar tranco a cada curva do caminho

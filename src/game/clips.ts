@@ -1600,6 +1600,30 @@ DEFS.consecrate = {
     { t: 0.85, p: STANCE },
   ],
 };
+// pancada de escudo: recolhe o ombro esquerdo e empurra a face do escudo pra frente
+const SHIELD_BACK: PoseDef = P(STANCE, { h: -0.13, hips: [4, 14, 0], spine: [6, 14, 0], chest: [2, 26, 0], head: [-4, -34, 0], upperArmL: [-30, -40, 24], foreArmL: [-112, 0, 0], upperArmR: [-10, 0, -34], foreArmR: [-60, 0, 0] });
+const SHIELD_OUT: PoseDef = P(STANCE, LUNGE_L, { h: -0.2, hips: [6, -20, 0], spine: [14, -14, 0], chest: [8, -22, 0], head: [-14, 40, 0], upperArmL: [-88, -34, 10], foreArmL: [-62, 0, 0], upperArmR: [34, 0, -36], foreArmR: [-50, 0, 0] });
+DEFS.shieldBash = {
+  dur: 0.6,
+  keys: [
+    { t: 0, p: STANCE },
+    { t: 0.13, p: SHIELD_BACK, e: "out" },
+    { t: 0.21, p: SHIELD_OUT, e: "snap" },
+    { t: 0.4, p: P(SHIELD_OUT, { h: -0.17 }) },
+    { t: 0.6, p: STANCE },
+  ],
+};
+// escudo arremessado: cruza o braço na frente do peito e solta de costas de mão
+DEFS.shieldThrow = {
+  dur: 0.72,
+  keys: [
+    { t: 0, p: STANCE },
+    { t: 0.12, p: P(STANCE, { h: -0.14, hips: [4, -26, 0], spine: [10, -20, 0], chest: [8, -34, 0], head: [-10, 56, 0], upperArmL: [-74, -72, 0], foreArmL: [-96, 0, 0], upperArmR: [10, 0, -30], foreArmR: [-70, 0, 0] }), e: "out" },
+    { t: 0.21, p: P(STANCE, LUNGE_L, { h: -0.18, hips: [4, 22, 0], spine: [8, 20, 0], chest: [4, 30, 0], head: [-8, -54, 0], upperArmL: [-84, 34, 26], foreArmL: [-8, 0, 0], upperArmR: [26, 0, -40], foreArmR: [-50, 0, 0] }), e: "snap" },
+    { t: 0.46, p: P(STANCE, LUNGE_L, { h: -0.16, chest: [4, 18, 0], head: [-8, -26, 0], upperArmL: [-76, 24, 22], foreArmL: [-22, 0, 0] }) },
+    { t: 0.72, p: STANCE },
+  ],
+};
 // julgamento: aponta o montante pro céu e desce de uma vez
 DEFS.judgment = {
   dur: 0.85,

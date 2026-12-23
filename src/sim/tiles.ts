@@ -1,4 +1,5 @@
 import type { Character } from "./character";
+import { CAPS } from "./stats";
 import { rollHit } from "./combat";
 import { MONSTERS, type Special } from "./data/monsters";
 import { CLASSES } from "./data/classes";
@@ -23,11 +24,19 @@ export interface TileMap {
 }
 export const cheb = (ax: number, az: number, bx: number, bz: number) => Math.max(Math.abs(ax - bx), Math.abs(az - bz));
 const key = (x: number, z: number) => (x + 2048) * 4096 + (z + 2048);
+// leque de 3 quadrados à frente: 3, 3 e 5 de largura; na diagonal, o canto
+const fan = (dx: number, dz: number) => {
+  const out: [number, number][] = [];
+  for (let i = 1; i <= 3; i++)
+    if (dx && dz) for (let j = 1; i + j <= 5 && j <= 3; j++) out.push([dx * i, dz * j]);
+    else for (let w = i < 3 ? 1 : 2, j = -w; j <= w; j++) out.push([dx * i + dz * j, dz * i + dx * j]);
+  return out;
+};
 const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
 
 // uma ação do jogador (golpe automático ou habilidade) treina a arma uma vez só, mesmo acertando vários
 type Act = { done: boolean };
-type HitOpts = { stun?: number; slow?: number; weak?: [number, number]; push?: number; act?: Act };
+type HitOpts = { stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act };
 
 // andarilho: o quadrado de destino é ocupado na hora; `pos` desliza até ele
 export interface Walker {
@@ -69,6 +78,8 @@ export interface Mob extends Walker {
   slowT: number; // segundos 40% mais lento (passo e golpes)
   weakT: number; // segundos com menos defesa
   weakV: number; // % de defesa tirada
+  dullT: number; // segundos causando menos dano
+  dullV: number;
 }
 export interface Corpse {
   id: number;
@@ -83,7 +94,7 @@ export interface Corpse {
 export type Ev =
   | { k: "dmg"; who: "me" | number; n: number; crit: boolean; miss: boolean; blocked: boolean; parry?: boolean }
   | { k: "swing"; spell?: string }
-  | { k: "heal"; n: number }
+  | { k: "heal"; n: number; small?: boolean }
   | { k: "spell"; id: string; tiles: [number, number][] }
   | { k: "bite"; id: number }
   | { k: "kill"; mob: Mob; xp: number; corpse: Corpse }
@@ -324,11 +335,12 @@ export class TileWorld {
       this.chan = { id, t: 0, max: s.dur ?? 0 };
       return;
     }
-    const mp = skillMp(s, n), pw = skillPower(s, n), v = skillVal(s, n) * (s.kind === "heal" || s.kind === "buff" ? this.will : 1);
+    const mp = skillMp(s, n), pw = skillPower(s, n), v = skillVal(s, n) * (s.kind === "heal" || s.kind === "buff" || id === "graca" ? this.will : 1);
     if (this.ch.d.mp < mp) return warn("Mana insuficiente.");
+    if (s.shield && !this.ch.stats.block) return warn("Precisa de um escudo na mão.");
     let t = this.target;
     const tiles: [number, number][] = [], act: Act = { done: false };
-    if (s.kind === "melee" || s.kind === "rush") {
+    if (s.kind === "melee" || s.kind === "rush" || s.kind === "bolt") {
       if (!t || t.sim.state === "dead") {
         this.nextTarget();
         t = this.target;
@@ -338,6 +350,8 @@ export class TileWorld {
       if (d > s.range!) return warn("O alvo está longe demais.");
       if (d > 1) {
         if (!this.sees(me.x, me.z, t.x, t.z)) return warn("Não dá pra ver o alvo.");
+      }
+      if (d > 1 && s.kind === "rush") {
         // investida: percorre o caminho livre até encostar
         const p = this.path(me.x, me.z, t.x, t.z, 1, 300);
         if (!p.length || p.length > s.range! + 1 || cheb(...p[p.length - 1], t.x, t.z) > 1) return warn("O caminho está bloqueado.");
@@ -346,8 +360,18 @@ export class TileWorld {
       }
       this.face(me, t.x, t.z);
       tiles.push([t.x, t.z]);
-      const o: HitOpts = { stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, act };
+      const o: HitOpts = { stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, act };
       for (let i = 0; i < (s.hits ?? 1); i++) this.pendingHit.push({ mob: t, t: (s.kind === "rush" ? me.dur : 0.2) + i * 0.2, power: pw, ...o });
+      // escudo arremessado: salta pro mais perto de quem já está na luta
+      let from = t;
+      const hit = new Set([t]);
+      for (let i = 0; i < (s.bounce ?? 0); i++) {
+        const q = this.mobs.filter((m) => m.angry && !hit.has(m) && m.sim.state !== "dead" && cheb(m.x, m.z, from.x, from.z) <= 4 && this.sees(from.x, from.z, m.x, m.z)).sort((a, b) => cheb(a.x, a.z, from.x, from.z) - cheb(b.x, b.z, from.x, from.z))[0];
+        if (!q) break;
+        hit.add((from = q));
+        tiles.push([q.x, q.z]);
+        this.pendingHit.push({ mob: q, t: 0.2 + (i + 1) * 0.16, power: pw, act });
+      }
       me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "line") {
       // na direção do alvo; sem alvo, pra onde está olhando
@@ -359,9 +383,20 @@ export class TileWorld {
         if (m) this.pendingHit.push({ mob: m, t: 0.18 + i * 0.05, power: pw, act });
       });
       me.atk = Math.max(me.atk, 0.6);
+    } else if (s.kind === "cone") {
+      if (t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= s.range! + 1) this.face(me, t.x, t.z);
+      const a = Math.round(me.facing / (Math.PI / 4)) * (Math.PI / 4), dx = Math.round(Math.sin(a)), dz = Math.round(Math.cos(a));
+      for (const [i, j] of fan(dx, dz)) {
+        const x = me.x + i, z = me.z + j;
+        if (this.map.blocked(x, z) || !this.sees(me.x, me.z, x, z)) continue;
+        tiles.push([x, z]);
+        const m = this.mobAt(x, z);
+        if (m) this.pendingHit.push({ mob: m, t: 0.16 + cheb(x, z, me.x, me.z) * 0.07, power: pw, act });
+      }
+      me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "ring") {
       for (const [dx, dz] of DIRS) tiles.push([me.x + dx, me.z + dz]);
-      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 1) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, slow: s.slow, act });
+      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 1) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, slow: s.slow, dull: id === "clarao" ? [s.dur!, v] : undefined, act });
     } else if (s.kind === "ground") {
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) tiles.push([me.x + dx, me.z + dz]);
       this.zoneFx.push({ x: me.x, z: me.z, t: s.dur!, tick: 0.2, power: pw });
@@ -380,10 +415,10 @@ export class TileWorld {
     if (s.power) this.combatT = 6;
     this.events.push({ k: "spell", id, tiles });
   }
-  private heal(k: number) {
+  private heal(k: number, small = false) {
     const n = Math.round(Math.min(this.ch.stats.hpMax - this.ch.d.hp, this.ch.stats.hpMax * k));
     this.ch.d.hp += n;
-    this.events.push({ k: "heal", n });
+    if (n || !small) this.events.push({ k: "heal", n, small });
   }
   stopChan() {
     this.chan = null;
@@ -405,7 +440,7 @@ export class TileWorld {
     if (lv) this.events.push({ k: "train", id, lv });
     else if (this.ch.trainLv(id) >= cap && cap < 100 && !this.taught.has(id + cap)) {
       this.taught.add(id + cap);
-      this.events.push({ k: "log", text: `Monstros de nível ${m.sim.level} não ensinam mais nada sobre ${id === "escudo" || id === "aparar" ? "defesa" : id === "armadura" ? "armadura" : "a sua arma"}. Procure um mais forte.`, color: "#ffb060" });
+      this.events.push({ k: "log", text: `Monstros de nível ${m.sim.level} não ensinam mais nada sobre ${id === "escudo" || id === "aparar" || id === "fe" ? "defesa" : id === "armadura" ? "armadura" : id === "purificar" ? "mortos-vivos" : "a sua arma"}. Procure um mais forte.`, color: "#ffb060" });
     }
   }
 
@@ -451,7 +486,7 @@ export class TileWorld {
         const x = cx + this.rng.int(-3, 3), y = cz + this.rng.int(-3, 3);
         if (!this.free(x, y) || cheb(x, y, this.me.x, this.me.z) < 9) continue;
         const pos = this.mkPos(), sim = spawnMonster(z.monster, this.rng.int(...z.levels), x, y, zone, pos, this.mkPos(), this.rng);
-        this.mobs.push({ ...walker(x, y, pos), id: sim.id, sim, zone, group: gid, home: [x, y], wait: this.rng.range(0, 4), repath: 0, path: [], cd: 1, stun: 0, angry: false, hurtT: 0, slam: 5, spec: this.rng.range(0, 4), busy: 0, rush: false, away: 0, called: false, slowT: 0, weakT: 0, weakV: 0, facing: sim.facing });
+        this.mobs.push({ ...walker(x, y, pos), id: sim.id, sim, zone, group: gid, home: [x, y], wait: this.rng.range(0, 4), repath: 0, path: [], cd: 1, stun: 0, angry: false, hurtT: 0, slam: 5, spec: this.rng.range(0, 4), busy: 0, rush: false, away: 0, called: false, slowT: 0, weakT: 0, weakV: 0, dullT: 0, dullV: 0, facing: sim.facing });
         this.occ.add(key(x, y));
         break;
       }
@@ -524,7 +559,7 @@ export class TileWorld {
       if (k >= n || !this.free(x, z)) continue;
       const pos = this.mkPos(), sim = spawnMonster(id, Math.max(1, m.sim.level - 2), x, z, m.zone, pos, this.mkPos(), this.rng);
       sim.hp = sim.stats.hpMax = Math.round(sim.stats.hpMax * 0.6);
-      this.mobs.push({ ...walker(x, z, pos), id: sim.id, sim, zone: -1, group: m.group, home: [...m.home], wait: 0, repath: 0, path: [], cd: 1, stun: 0, angry: true, hurtT: 0, slam: 5, spec: 5, busy: 0, rush: false, away: 0, called: true, slowT: 0, weakT: 0, weakV: 0 });
+      this.mobs.push({ ...walker(x, z, pos), id: sim.id, sim, zone: -1, group: m.group, home: [...m.home], wait: 0, repath: 0, path: [], cd: 1, stun: 0, angry: true, hurtT: 0, slam: 5, spec: 5, busy: 0, rush: false, away: 0, called: true, slowT: 0, weakT: 0, weakV: 0, dullT: 0, dullV: 0 });
       this.occ.add(key(x, z));
       k++;
     }
@@ -552,6 +587,9 @@ export class TileWorld {
   private hitMob(m: Mob, power: number, o: HitOpts = {}) {
     if (m.sim.state === "dead") return;
     const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
+    // luz: arma acesa no golpe automático e a passiva contra mortos-vivos
+    const undead = !!m.sim.tpl.undead && this.ch.passive("purificar");
+    power *= (1 + (o.auto ? this.val("fulgor") : 0)) * (undead ? 1 + skillVal(SKILL.purificar, this.ch.trainLv("purificar")) / 100 : 1);
     const r = rollHit({ atk: s.atk * (1 + this.val("grito") + this.val("fio")), acc: s.acc, critRate: s.critRate, critDmg: s.critDmg, pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva }, power, this.rng);
     this.events.push({ k: "dmg", who: m.id, n: r.dmg, crit: r.crit, miss: r.miss, blocked: false });
     this.anger(m);
@@ -562,6 +600,8 @@ export class TileWorld {
     if (o.act && !o.act.done) {
       o.act.done = true;
       this.teach(this.ch.weaponTrain, m);
+      if (undead) this.teach("purificar", m);
+      if (o.heal) this.heal(o.heal / 100);
     }
     if (o.stun) {
       m.stun = Math.max(m.stun, o.stun * (boss ? 0.5 : 1)); // chefe se recupera na metade do tempo
@@ -572,6 +612,7 @@ export class TileWorld {
     }
     if (o.slow) m.slowT = Math.max(m.slowT, o.slow);
     if (o.weak) [m.weakT, m.weakV] = o.weak;
+    if (o.dull) [m.dullT, m.dullV] = o.dull;
     if (o.push && !boss && m.sim.hp > 0) {
       const dx = Math.sign(m.x - this.me.x), dz = Math.sign(m.z - this.me.z);
       let x = m.x, z = m.z;
@@ -604,10 +645,10 @@ export class TileWorld {
   private hitMe(m: Mob, k = 1) {
     const s = this.ch.stats, me = this.me;
     if (me.dead) return;
-    const r = rollHit({ atk: m.sim.stats.atk, acc: m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: s.block }, m.sim.tpl.power * k, this.rng);
+    const r = rollHit({ atk: m.sim.stats.atk, acc: m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: s.block && Math.min(CAPS.block!, s.block + this.val("bencao") * 100) }, m.sim.tpl.power * k, this.rng);
     // aparar: chance de cortar o golpe pela metade
     const parry = !r.miss && !r.blocked && this.ch.passive("aparar") && this.rng.chance(skillVal(SKILL.aparar, this.ch.trainLv("aparar")) / 100);
-    r.dmg = Math.round(r.dmg * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("escudo"))));
+    r.dmg = Math.round(r.dmg * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1));
     this.events.push({ k: "dmg", who: "me", n: r.dmg, crit: r.crit, miss: r.miss, blocked: r.blocked, parry });
     this.combatT = 6;
     this.stopChan();
@@ -615,6 +656,10 @@ export class TileWorld {
     if (!r.miss) for (const id of ["aparar", "armadura"]) if (this.ch.passive(id) && (id === "aparar" || this.ch.d.equip.chest)) this.teach(id, m);
     if (!this.target && !me.path.length && !me.dir[0] && !me.dir[1]) this.target = m; // revida
     if (r.miss) return;
+    if (r.blocked && r.dmg < this.ch.d.hp && this.ch.passive("fe")) {
+      this.teach("fe", m);
+      this.heal(skillVal(SKILL.fe, this.ch.trainLv("fe")) / 100, true);
+    }
     if (this.ch.takeDamage(r.dmg)) {
       me.dead = true;
       this.stop();
@@ -777,7 +822,7 @@ export class TileWorld {
       m.atk = CLASSES[ch.d.cls].attackTime / (1 + ch.stats.atkSpd / 100);
       m.swing = 0.5;
       this.events.push({ k: "swing" });
-      this.pendingHit.push({ mob: q, t: 0.24, power: 1, act: { done: false } });
+      this.pendingHit.push({ mob: q, t: 0.24, power: 1, auto: true, act: { done: false } });
     }
   }
 
@@ -788,6 +833,7 @@ export class TileWorld {
     m.cd -= dt * pace;
     m.slowT -= dt;
     m.weakT -= dt;
+    m.dullT -= dt;
     m.hurtT = Math.max(0, m.hurtT - dt);
     this.glide(m, dt);
     s.facing += Math.atan2(Math.sin(m.facing - s.facing), Math.cos(m.facing - s.facing)) * Math.min(1, dt * 12);
