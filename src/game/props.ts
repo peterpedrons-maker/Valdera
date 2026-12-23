@@ -388,9 +388,11 @@ export interface GroundFns {
   paved: (x: number, z: number) => number; // 0..1 (calçamento da estrada, rareando pra fora da cidade)
   yard: (x: number, z: number) => number; // 0..1 (terra pisada em volta das casas)
   biome: (x: number, z: number) => { autumn: number; dark: number; dry: number; lush: number; waste: number };
+  tons?: Partial<typeof TONE>; // cores próprias do gramado deste mapa
   ao: (x: number, z: number) => number; // 0..1 (sombra de contato de árvores, casas e pedras)
 }
 
+export const tom = (h: string) => hex(h);
 // tons do gramado (a textura "grama" dá o desenho; aqui só a cor)
 const TONE = {
   grass: hex("#64843f"), shade: hex("#50753a"), dry: hex("#95894a"), lush: hex("#55883e"), moss: hex("#426435"), olive: hex("#847c40"), forest: hex("#3f5e36"), waste: hex("#7d7452"),
@@ -406,7 +408,7 @@ const sm01 = (t: number) => {
 // separados (terra, folhiço, calçada, cascalho | arada, rocha, molhado, outono) e o shader do chão
 // decide a borda pela altura das texturas; sem eles, sai só o tom do gramado (cor do capim 3D).
 export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: number, z0: number, size: number, row0: number, row1: number, f: GroundFns, w1?: Uint8Array, w2?: Uint8Array) {
-  const [n1, n2, n3] = NOISE;
+  const [n1, n2, n3] = NOISE, T = f.tons ? { ...TONE, ...f.tons } : TONE;
   const C = [0, 0, 0];
   const mix = (c: ArrayLike<number>, w: number) => {
     C[0] += (c[0] - C[0]) * w;
@@ -446,28 +448,28 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       const a1 = n1(x / 9, z / 9), a2 = n2(x / 3.1, z / 3.1), a3 = n3(x / 0.9, z / 0.9), wide = n2(x / 42 + 30, z / 42 - 11);
       let dirt = 0, leaf = 0, paved = 0, sand = 0, soil = 0, rock = 0, wet = 0, autumn = 0;
       // --- tom do gramado: manchas largas de sol, sombra, seco e viçoso
-      C[0] = TONE.grass[0];
-      C[1] = TONE.grass[1];
-      C[2] = TONE.grass[2];
-      mix(TONE.shade, sm01((a1 - 0.35) * 2.2) * 0.8);
-      mix(TONE.dry, sm01((wide - 0.5) * 3) * 0.42 * (0.6 + a2 * 0.8));
+      C[0] = T.grass[0];
+      C[1] = T.grass[1];
+      C[2] = T.grass[2];
+      mix(T.shade, sm01((a1 - 0.35) * 2.2) * 0.8);
+      mix(T.dry, sm01((wide - 0.5) * 3) * 0.42 * (0.6 + a2 * 0.8));
       B.fill(0);
       if (anyB) {
         const [o, u, v] = cell(x, z);
         for (let q = 0; q < 5; q++) B[q] = (bg[o * 5 + q] * (1 - u) + bg[o * 5 + 5 + q] * u) * (1 - v) + (bg[(o + GH) * 5 + q] * (1 - u) + bg[(o + GH) * 5 + 5 + q] * u) * v;
-        mix(TONE.dry, B[2] * (0.5 + (a2 - 0.5) * 0.5));
-        mix(TONE.lush, B[3] * 0.7);
-        mix(TONE.moss, B[1] * 0.7);
-        mix(TONE.olive, B[0] * 0.6);
-        mix(TONE.waste, B[4] * 0.8);
+        mix(T.dry, B[2] * (0.5 + (a2 - 0.5) * 0.5));
+        mix(T.lush, B[3] * 0.7);
+        mix(T.moss, B[1] * 0.7);
+        mix(T.olive, B[0] * 0.6);
+        mix(T.waste, B[4] * 0.8);
         autumn = sm01(B[0] * 1.4);
       }
       // --- mata: grama escura e folhas caídas em poças
       const fw = sm01((f.forest(x, z) + (a2 - 0.5) * 0.3 - 0.3) / 0.35);
-      mix(TONE.forest, fw * 0.75);
+      mix(T.forest, fw * 0.75);
       leaf = Math.max(fw * sm01((a2 * 0.65 + a3 * 0.35 - 0.36) * 3.2), autumn * sm01((a2 * 0.6 + a3 * 0.4 - 0.52) * 4.5) * 0.95);
       // --- relevo: alto mais dourado; encosta íngreme mostra pedra
-      mix(TONE.dry, sm01((hAt(x, z) - 3) / 6) * 0.35 * (1 - fw * 0.6));
+      mix(T.dry, sm01((hAt(x, z) - 3) / 6) * 0.35 * (1 - fw * 0.6));
       const slope = Math.hypot(hAt(x + 0.5, z) - hAt(x - 0.5, z), hAt(x, z + 0.5) - hAt(x, z - 0.5));
       rock = sm01((slope - 0.62) / 0.3 + (a3 - 0.5) * 0.5);
       if (B[4] > 0) dirt = sm01(B[4] * 1.6 + (a2 - 0.62) * 1.4), (rock = Math.max(rock, sm01(B[4] * 1.2 + (n1(x / 4 + 9, z / 4) - 0.85) * 2.4)));

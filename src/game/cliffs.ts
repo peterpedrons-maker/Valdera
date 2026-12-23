@@ -23,11 +23,11 @@ function edge(p: Plateau, a: number, target = 0): V2 {
   return [p.x + ca * lo, p.z + sa * lo];
 }
 
-export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: number, z: number, r: number): void; bare(x: number, z: number, r: number): void; shade(x: number, z: number, r: number, k: number): void }) {
+export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: number, z: number, r: number): void; bare(x: number, z: number, r: number): void; shade(x: number, z: number, r: number, k: number): void }, lista: Plateau[] = PLATEAUS, relva = "#64843f") {
   const rubble: THREE.BufferGeometry[] = [];
   const pos: number[] = [], col: number[] = [], suv: number[] = [], tex: number[] = [];
   const c = new THREE.Color();
-  PLATEAUS.forEach((p, pi) => {
+  lista.forEach((p, pi) => {
     const r = rng(pi * 77 + 5);
     // contorno em passos de ~0,45 m
     const pts: V2[] = [];
@@ -62,7 +62,7 @@ export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: n
       return { x, y: y - terrainH(x, z), z, open };
     };
     const M = SURF_M[SURF.rocha - 1], G = SURF_M[SURF.grama - 1];
-    const tone = new THREE.Color(["#9a8f82", "#94897e", "#a09482"][pi % 3]), foot = new THREE.Color("#5e564e"), turf = new THREE.Color("#64843f");
+    const tone = new THREE.Color(["#9a8f82", "#94897e", "#a09482"][pi % 3]), foot = new THREE.Color("#5e564e"), turf = new THREE.Color(relva);
     for (let i = 0; i < n; i++) {
       if (at(i, 0).open >= 1 && at(i + 1, 0).open >= 1) continue;
       for (let j = 0; j < ROWS.length - 1; j++) {

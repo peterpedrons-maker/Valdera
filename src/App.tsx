@@ -5,7 +5,7 @@ import { Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
 import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
-import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, Tracker } from "@/ui/Hud";
+import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, SpotBox, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
 import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
@@ -154,12 +154,14 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
       <div className="canvas" ref={host} />
       {ui && (
         <div className="hud">
+          {hud!.viagem && <div className="viagem"><strong>Estrada Velha</strong><span>Viajando para o norte…</span></div>}
           {hud!.fade > 0 && <div className="fade" style={{ opacity: hud!.fade }} />}
           {hud!.hp / hud!.hpMax < 0.3 && !hud!.dead && <div className="danger" />}
           <Me {...ui} />
           <Target {...ui} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
+            {!data.prova && <SpotBox hud={hud!} />}
             {!data.prova && <Tracker hud={hud!} open={() => toggle("missoes")} />}
             {near && <Nearby {...ui} />}
           </div>
@@ -182,7 +184,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           <Menu hud={hud!} open={open} toggle={toggle} />
 
           {open.map((w, i) => (
-            <Win key={w} id={w} title={w === "mapa" && game!.mini.ox > 0 ? hud!.area : TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>
+            <Win key={w} id={w} title={w === "mapa" && game!.mini.ox > 0 ? hud!.area : w === "mapa" && game!.mini.oz < -200 ? "Estrada Velha" : TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>
               {body(w)}
             </Win>
           ))}
@@ -196,7 +198,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
             <div className="modal">
               <Win id="morte" title="Você caiu" paper>
                 <p>{hud!.dead.by} foi forte demais. {data.prova ? "Aqui não se perde nada: tente de novo." : `Você perdeu ${hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.`}</p>
-                <Btn main onClick={() => game!.respawn()}>{data.prova ? "Levantar" : "Acordar no portão"}</Btn>
+                <Btn main onClick={() => game!.respawn()}>{data.prova ? "Levantar" : hud!.z < -200 ? "Acordar no Posto" : "Acordar no portão"}</Btn>
               </Win>
             </div>
           )}

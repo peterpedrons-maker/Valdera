@@ -11,6 +11,7 @@ import { HERO_SCALE, stocky } from "./hero";
 import { Rig, type WeaponId } from "./rig";
 import type { Overlay } from "./overlay";
 import { CAMP, FARM, LANDMARKS, PIER, STONES, roadX } from "../sim/data/vale";
+import { EZ } from "../sim/data/estrada";
 
 // Gente do vale (por enquanto só presença: conversam sozinhos, passeiam e trabalham). Usam o mesmo
 // corpo e roupas do personagem do jogador. O corpo de cada um só é montado quando o jogador chega
@@ -104,6 +105,16 @@ export const NPCS: NpcDef[] = [
   { id: "ivo", name: "Ivo", role: "Caçador", app: A({ beard: "short", hair1: "#4a2e1c", hair2: "#7a5236", shirt: "#5a6a42", pants: "#4a3a2a" }), eq: { head: "capuz-cacador", chest: "gibao-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" }, x: CAMP.x + 1.5, z: CAMP.z + 1.7, face: -2.4, clip: CLIPS.sit, say: ["Senta aí. O ensopado é de javali.", "A alcateia dorme numa toca, lá no nordeste."] },
   { id: "tereza", name: "Tereza", role: "Pescadora", app: A({ female: true, hair: "braid", hair1: "#2a2020", hair2: "#4a3a38", skin: "#c08058", shirt: "#5a8aa8", pants: "#5a4a3a" }), eq: { chest: "vestido", feet: "botas-couro", head: "chapeu-palha" }, x: PIER.x + PIER.fx * (PIER.len - 0.5), z: PIER.z + PIER.fz * (PIER.len - 0.5), face: PIER.ry, clip: CLIPS.sit, y: 0.06, say: ["Shhh… vai espantar os peixes."] },
   { id: "selene", name: "Selene", role: "Erudita", app: A({ female: true, hair: "braid", hair1: "#c8c8d8", hair2: "#ffffff", skin: "#f0c8b0" }), eq: { chest: "robe-arcano", shoulders: "gola-arcana", feet: "sapatos-arcanos", hands: "luvas-seda" }, weapon: ["staff", 1, null], x: STONES.x + 2.6, z: STONES.z + 3.2, face: Math.PI + 0.6, clip: CLIPS.stIdle ?? N.idle, say: ["As runas respondem à Pedra-Mãe. Consegue ouvir?", "Não toque nas lascas. Morvan tocou."] },
+  // ---- Posto da Estrada (sim/data/estrada.ts)
+  { id: "helena", name: "Capitã Helena", role: "Comandante do Posto", app: A({ female: true, hair: "braid", hair1: "#3a2420", hair2: "#6a4438", skin: "#d8a07a" }), eq: { chest: "couraca-cavaleiro", shoulders: "ombreiras-aco", hands: "manoplas-aco", legs: "grevas-aco", feet: "botas-aco", back: "capa-viagem" }, weapon: ["sword", 2, 1], x: -8, z: EZ + 106, face: 0.2, clip: N.guard, say: ["Posto da Estrada: quem entra desarmado sai armado.", "Varro que espere."] },
+  { id: "tome", name: "Soldado Tomé", role: "Milícia de Tresvias", app: GUARD, eq: GUARD_EQ, weapon: ["sword", 1, 1], x: 8, z: EZ + 84, face: 0.4, clip: N.guard, say: ["Encruzilhada à frente. Vá com o alvo já marcado."] },
+  { id: "caio", name: "Soldado Caio", role: "Milícia de Tresvias", app: { ...GUARD, hair1: "#a8682a", hair2: "#d89a4a" }, eq: GUARD_EQ, weapon: ["sword", 1, 1], x: 1, z: EZ + 111, face: 0.5, clip: N.guard, say: ["Bem-vindo ao Posto. O Vale fica pra trás."] },
+  { id: "dita", name: "Dita", role: "Tratadora de cães", app: A({ female: true, hair: "swept", hair1: "#241a18", hair2: "#4a3830", skin: "#7a4a30", shirt: "#a8623a", pants: "#4a3a2a" }), eq: { chest: "gibao-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" }, x: -8, z: EZ + 94, face: 0.8, clip: N.idle, say: ["Aqui, menino! Aqui… Não. Esse não é mais meu."] },
+  { id: "firmino", name: "Firmino", role: "Tropeiro", app: A({ beard: "big", hair1: "#8a8078", hair2: "#c0b8ac", shirt: "#8a6a3a", pants: "#5a4a3a" }), eq: { chest: "tunica", feet: "botas-couro", head: "chapeu-palha" }, x: 2, z: EZ + 96, face: -1.2, clip: N.talk, say: ["Trinta mulas, moço. Trinta."] },
+  { id: "ismael", name: "Ismael", role: "Falcoeiro", app: A({ beard: "short", hair: "none", skin: "#8a5638", shirt: "#4a5a42", pants: "#3a342c" }), eq: { chest: "gibao-couro", hands: "manoplas-aco", legs: "calca-couro", feet: "botas-couro", head: "capuz-cacador" }, x: 17, z: EZ + 92, face: -0.6, clip: N.idle, say: ["Aquele ali já me conhece. Não desce mais."] },
+  { id: "matilde", name: "Matilde", role: "Boticária", app: A({ female: true, hair: "braid", hair1: "#b0a8a0", hair2: "#e8e0d8", skin: "#eab48e", shirt: "#5a7a5a", pants: "#4a3a3a" }), eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, x: 4, z: EZ + 109, face: 0, clip: N.sell, say: ["Atadura limpa! Poção fresca!"] },
+  { id: "bento", name: "Bento", role: "Ferreiro de campanha", app: A({ beard: "long", hair1: "#5a2a1a", hair2: "#a85a34", skin: "#e0a888", shirt: "#5a4a4a" }), eq: { chest: "tunica", shoulders: "avental-couro", feet: "botas-couro", hands: "bracadeiras-couro" }, x: 4, z: EZ + 87, face: 0.9, clip: N.sell, say: ["Lâmina cega mata o dono."] },
+  { id: "jonas", name: "Jonas", role: "Carroceiro", app: A({ beard: "short", hair1: "#4a3428", hair2: "#7a5a44", shirt: "#4a6a8a", pants: "#4a4038" }), eq: { chest: "tunica", feet: "botas-couro", back: "capa-viagem", head: "gorro-couro" }, x: 15, z: EZ + 99, face: -0.9, clip: N.idle, say: ["Tresvias, saindo já! Lugar pra mais um."] },
 ];
 
 interface Npc {

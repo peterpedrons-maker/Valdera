@@ -1,0 +1,254 @@
+import * as THREE from "three";
+import { animeMaterial } from "./materials";
+import type { Plant } from "./flora";
+import { type GroundFns, paintGround } from "./props";
+import { buildGrass, grassData, type GrassFns } from "./grass";
+import { terrainH } from "../sim/terrain";
+
+// OFICINA DE MAPAS: o que todo mapa ao ar livre usa. Instâncias em blocos com distância de desenho, plantas,
+// chão pintado em blocos sob demanda, sombra de contato, grama e o desenho do minimapa. O Vale do Trigal
+// (world.ts) e a Estrada Velha (estrada.ts) são montados com estas peças.
+
+// ------------------------------------------------------------------ helpers
+// Instâncias divididas em blocos: cada bloco tem a própria esfera envolvente, então o que está
+// fora da câmera (e da sombra) nem é desenhado.
+const CHUNK = 32;
+// distância de desenho por bloco de instâncias: a câmera de cima só vê uns 15 m em volta; a sobra
+// é pra árvore alta e pra sombra que entram na tela vindo de fora.
+export type Cull = { mesh: THREE.Object3D; x: number; z: number; r: number }[];
+let CULL: Cull = [];
+// cada mapa junta as suas malhas numa lista própria
+export const novaLista = (): Cull => (CULL = []);
+export const DRAW = { big: 34, mid: 24, small: 18 };
+export function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, mats: THREE.Matrix4[], shadow = true, cullR = DRAW.big, chunk = CHUNK) {
+  const group = new THREE.Group();
+  const cells = new Map<string, THREE.Matrix4[]>();
+  const v = new THREE.Vector3();
+  for (const m of mats) {
+    v.setFromMatrixPosition(m);
+    const k = `${Math.floor(v.x / chunk)},${Math.floor(v.z / chunk)}`;
+    (cells.get(k) ?? cells.set(k, []).get(k)!).push(m);
+  }
+  for (const list of cells.values()) {
+    const m = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((x, i) => m.setMatrixAt(i, x));
+    m.computeBoundingSphere();
+    m.castShadow = shadow;
+    m.receiveShadow = true;
+    group.add(m);
+    // o relevo é somado no shader: sobe a esfera junto (a folga cobre a inclinação dentro do bloco)
+    const c = m.boundingSphere!.center;
+    c.y += terrainH(c.x, c.z);
+    m.boundingSphere!.radius += 6;
+    CULL.push({ mesh: m, x: c.x, z: c.z, r: cullR + m.boundingSphere!.radius });
+  }
+  return group;
+}
+export const mtx = (x: number, y: number, z: number, s: number, ry: number, sy = s) =>
+  new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, sy, s));
+
+export function variants(make: (seed: number) => THREE.BufferGeometry, seeds: number[]) {
+  const geos = seeds.map(make);
+  const lists: THREE.Matrix4[][] = seeds.map(() => []);
+  return {
+    add: (m: THREE.Matrix4, r: number) => lists[Math.floor(r * geos.length) % geos.length].push(m),
+    build: (g: THREE.Group, mat: THREE.Material, shadow = true, cullR = DRAW.big) => geos.forEach((geo, i) => lists[i].length && g.add(instanced(geo, mat, lists[i], shadow, cullR))),
+  };
+}
+
+// plantas: tronco/galhos (material normal) + cartões de folha (alpha test), as duas malhas
+// instanciadas com as mesmas matrizes. Só monta os modelos das espécies que foram usadas.
+export class Plants {
+  private lists = new Map<string, THREE.Matrix4[]>();
+  constructor(private make: Record<string, () => Plant>) {}
+  add(kind: string, m: THREE.Matrix4) {
+    (this.lists.get(kind) ?? this.lists.set(kind, []).get(kind)!).push(m);
+  }
+  build(g: THREE.Group, mat: THREE.Material, leafMat: THREE.Material, shadow: boolean, cullR: number, chunk = CHUNK) {
+    for (const [k, list] of this.lists) {
+      const geo = this.make[k]();
+      if (geo.wood) g.add(instanced(geo.wood, mat, list, shadow, cullR, chunk));
+      g.add(instanced(geo.leaves, leafMat, list, shadow, cullR, chunk));
+    }
+  }
+}
+
+export const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0, shadow = true) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.y = ry;
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  return m;
+};
+
+// ------------------------------------------------------------------ chão em blocos
+// Cada bloco de 32 m tem a própria textura pintada pixel a pixel; os blocos perto da câmera são
+// pintados aos poucos (alguns milissegundos por quadro) e os longe são descartados.
+const GCH = 32;
+const GN = 512;
+interface GroundChunk {
+  ix: number;
+  iz: number;
+  tint: Uint8Array;
+  w1: Uint8Array;
+  w2: Uint8Array;
+  row: number;
+  mesh: THREE.Mesh | null;
+}
+export class GroundChunks {
+  private chunks = new Map<string, GroundChunk>();
+  // malha subdividida (0,5 m) pra acompanhar o relevo e os barrancos
+  private plane = new THREE.PlaneGeometry(GCH, GCH, 64, 64).rotateX(-Math.PI / 2);
+  constructor(private group: THREE.Group, private fns: GroundFns, private mx = 0, private mz = 0, private half = 200) {
+    const uv = this.plane.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+  }
+
+  private paint(c: GroundChunk, rows: number) {
+    const r1 = Math.min(GN, c.row + rows);
+    paintGround(c.tint, GN, c.ix * GCH, c.iz * GCH, GCH, c.row, r1, this.fns, c.w1, c.w2);
+    c.row = r1;
+    if (c.row < GN) return;
+    const tx = (d: Uint8Array, color: boolean) => {
+      const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, GN, GN);
+      t.magFilter = t.minFilter = THREE.LinearFilter;
+      if (color) t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    };
+    const w: [THREE.Texture, THREE.Texture] = [tx(c.w1, false), tx(c.w2, false)];
+    const mat = animeMaterial({ vertexColors: false, ground: true, weights: w });
+    mat.map = tx(c.tint, true);
+    const m = new THREE.Mesh(this.plane, mat);
+    m.userData.tex = [mat.map, ...w];
+    m.position.set(c.ix * GCH + GCH / 2, -0.05, c.iz * GCH + GCH / 2);
+    m.receiveShadow = true;
+    m.frustumCulled = false; // a caixa não conhece o relevo
+    this.group.add(m);
+    c.mesh = m;
+  }
+
+  // pinta o que falta em volta de (fx, fz) gastando no máximo `budgetMs`
+  update(fx: number, fz: number, budgetMs: number, radius = 64) {
+    const t0 = performance.now();
+    const i0 = Math.floor((fx - radius) / GCH), i1 = Math.floor((fx + radius) / GCH);
+    const j0 = Math.floor((fz - radius) / GCH), j1 = Math.floor((fz + radius) / GCH);
+    const want: [number, number, number][] = [];
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        if (Math.abs(i * GCH + GCH / 2 - this.mx) > this.half || Math.abs(j * GCH + GCH / 2 - this.mz) > this.half) continue;
+        want.push([i, j, Math.hypot(i * GCH + GCH / 2 - fx, j * GCH + GCH / 2 - fz)]);
+      }
+    want.sort((a, b) => a[2] - b[2]);
+    for (const [i, j] of want) {
+      const k = `${i},${j}`;
+      let c = this.chunks.get(k);
+      if (!c) {
+        const mk = () => new Uint8Array(GN * GN * 4);
+        c = { ix: i, iz: j, tint: mk(), w1: mk(), w2: mk(), row: 0, mesh: null };
+        this.chunks.set(k, c);
+      }
+      while (!c.mesh) {
+        this.paint(c, 40);
+        if (performance.now() - t0 > budgetMs) return;
+      }
+    }
+    this.larga(fx, fz, radius + 56);
+  }
+  // descarta blocos bem longe (ou todos, ao sair do mapa)
+  larga(fx: number, fz: number, far: number) {
+    for (const [k, c] of this.chunks) {
+      if (Math.hypot(c.ix * GCH + GCH / 2 - fx, c.iz * GCH + GCH / 2 - fz) > far) {
+        if (c.mesh) {
+          this.group.remove(c.mesh);
+          (c.mesh.userData.tex as THREE.Texture[]).forEach((t) => t.dispose());
+          (c.mesh.material as THREE.Material).dispose();
+        }
+        this.chunks.delete(k);
+      }
+    }
+  }
+}
+
+
+// ------------------------------------------------------------------ solo de um mapa
+// Sombra de contato, manchas sem capim, chão de longe, blocos de perto e grama, em volta de (ox, oz).
+export class Solo {
+  readonly R: number;
+  private AN: number;
+  private aoMap: Float32Array;
+  private bareSpots: [number, number, number][] = [];
+  constructor(readonly ox: number, readonly oz: number, readonly half: number) {
+    this.R = half + 16;
+    this.AN = this.R * 4;
+    this.aoMap = new Float32Array(this.AN * this.AN);
+  }
+  shade = (x: number, z: number, r: number, k: number) => {
+    const { AN, R, aoMap } = this, X = x - this.ox, Z = z - this.oz;
+    const i0 = Math.max(0, Math.floor((X - r + R) * 2)), i1 = Math.min(AN - 1, Math.ceil((X + r + R) * 2));
+    const j0 = Math.max(0, Math.floor((Z - r + R) * 2)), j1 = Math.min(AN - 1, Math.ceil((Z + r + R) * 2));
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const d = Math.hypot(i / 2 - R - X, j / 2 - R - Z) / r;
+        if (d < 1) aoMap[j * AN + i] = 1 - (1 - aoMap[j * AN + i]) * (1 - k * (1 - d) * (1 - d * 0.4));
+      }
+  };
+  ao = (x: number, z: number) => {
+    const { AN, R, aoMap } = this;
+    const fx = Math.max(0, Math.min(AN - 1.001, (x - this.ox + R) * 2)), fz = Math.max(0, Math.min(AN - 1.001, (z - this.oz + R) * 2));
+    const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * AN + i;
+    return (aoMap[o] * (1 - u) + aoMap[o + 1] * u) * (1 - v) + (aoMap[o + AN] * (1 - u) + aoMap[o + AN + 1] * u) * v;
+  };
+  bare = (x: number, z: number, r: number) => void this.bareSpots.push([x, z, r]);
+
+  // no fim de tudo: pinta o chão de longe, prepara os blocos de perto e planta a grama
+  fecha(g: THREE.Group, fns: GroundFns, grama: GrassFns, start: { x: number; z: number }, fundo = -0.14, seg = 88) {
+    const { R, ox, oz } = this, BN = R * 4;
+    const baseImg = new Uint8ClampedArray(BN * BN * 4);
+    paintGround(baseImg, BN, ox - R, oz - R, R * 2, 0, BN, fns);
+    const baseMap = new THREE.DataTexture(new Uint8Array(baseImg.buffer), BN, BN);
+    baseMap.colorSpace = THREE.SRGBColorSpace;
+    baseMap.magFilter = THREE.LinearFilter;
+    baseMap.minFilter = THREE.LinearMipmapLinearFilter;
+    baseMap.generateMipmaps = true;
+    baseMap.anisotropy = 4;
+    baseMap.needsUpdate = true;
+    const baseMat = animeMaterial({ vertexColors: false, ground: true });
+    baseMat.map = baseMap;
+    const near = new THREE.PlaneGeometry(R * 2, R * 2, seg, seg).rotateX(-Math.PI / 2);
+    const uv = near.attributes.uv, ps = near.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + R) / (R * 2), (ps.getZ(i) + R) / (R * 2));
+    const base = new THREE.Mesh(near, baseMat);
+    base.position.set(ox, fundo, oz);
+    base.receiveShadow = true;
+    base.frustumCulled = false;
+    g.add(base);
+    const ground = new GroundChunks(g, fns, ox, oz, this.half + 40);
+    ground.update(start.x, start.z, 1e9, 12);
+    const bareMap = new Float32Array((R * 2) ** 2);
+    for (const [x, z, r] of this.bareSpots)
+      for (let j = Math.floor(z - r); j <= z + r; j++)
+        for (let i = Math.floor(x - r); i <= x + r; i++) {
+          const u = i - ox + R, v = j - oz + R;
+          if (u < 0 || v < 0 || u >= R * 2 || v >= R * 2) continue;
+          const k = Math.max(0, Math.min(1, (r + 0.35 - Math.hypot(i + 0.5 - x, j + 0.5 - z)) / 0.7));
+          bareMap[v * R * 2 + u] = Math.max(bareMap[v * R * 2 + u], k);
+        }
+    const small = typeof window !== "undefined" && window.innerWidth < 900;
+    const grass = buildGrass(grassData((x, z) => bareMap[Math.floor(z - oz + R) * R * 2 + Math.floor(x - ox + R)], grama, ox, oz, R), baseMap, small ? 2 : 4.2, ox, oz, R);
+    g.add(grass.mesh);
+    return { ground, grass };
+  }
+}
+
+// minimapa: 1 pixel por metro
+export function desenhaMini(ox: number, oz: number, half: number, cor: (x: number, z: number) => [number, number, number]) {
+  const S = half * 2, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const ctx = c.getContext("2d")!, img = ctx.createImageData(S, S);
+  for (let py = 0; py < S; py++)
+    for (let px = 0; px < S; px++) img.data.set([...cor(ox + px - half + 0.5, oz + py - half + 0.5), 255], (py * S + px) * 4);
+  ctx.putImageData(img, 0, 0);
+  return { canvas: c, ctx };
+}

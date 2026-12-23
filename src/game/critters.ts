@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { DETAIL } from "./detail";
 import { animeMaterial } from "./materials";
 import { merge, piece, rng } from "./props";
+import { EHALF, EZ, mata, naEstrada, noCaminho } from "../sim/data/estrada";
 import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, onRoad, waterAt } from "../sim/data/vale";
 
 // Bichos mansos (só enfeite): ovelhas no pasto, galinhas e vacas no sítio, coelhos e cervos que
@@ -217,6 +218,22 @@ export class Critters {
     }
   }
 
+  // bichos da Estrada Velha (entram quando o mapa é montado)
+  povoaEstrada() {
+    const r = rng(4077);
+    this.add("cavalo", 17.0, EZ + 102.4, [17, EZ + 102.4, 0], 1, 0.35);
+    this.add("cavalo", 19.2, EZ + 103.2, [19.2, EZ + 103.2, 0], 0.96, -0.5);
+    for (const [x, z] of [[-10, 95], [-7, 92.6]]) this.add("cao", x, EZ + z, [x, EZ + z, 2.4], 1, r() * 6);
+    for (let i = 0; i < 6; i++) this.add("galinha", -14 + r() * 3, EZ + 91 + r() * 3, [-13, EZ + 92, 2.4], 1, r() * 6);
+    for (const [cx, cz, n] of [[4, 47, 5], [-8, 84, 4], [101, -58, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, EZ + cz + r() * 3, [cx + 2, EZ + cz + 1, 3], 1, r() * 6);
+    for (let i = 0, n = 0; i < 700 && n < 20; i++) {
+      const x = (r() - 0.5) * EHALF * 1.7, z = EZ + (r() - 0.5) * EHALF * 1.7, f = mata(x, z), deer = n % 3 === 0;
+      if (noCaminho(x, z, 3) || !this.free(x, z, 0.8) || (deer ? f < 0.15 || f > 0.8 : f > 0.4)) continue;
+      for (let k = 0; k < 2; k++) this.add(deer ? "cervo" : "coelho", x + k * 1.4, z + k, [x, z, deer ? 9 : 5], deer ? 1 - k * 0.12 : 1, r() * 6);
+      n++;
+    }
+  }
+
   private add(kind: string, x: number, z: number, home: [number, number, number], s: number, face: number) {
     let m = this.cache.get(kind);
     if (!m) this.cache.set(kind, (m = MODELS[kind]()));
@@ -267,7 +284,7 @@ export class Critters {
         const step = sp * dt * Math.max(0, Math.cos(da));
         const nx = c.x + Math.sin(c.face) * step, nz = c.z + Math.cos(c.face) * step;
         const w = waterAt(nx, nz);
-        const ok = c.k.mode === "swim" ? w.inside > 1.6 && Math.hypot(nx - LAKE.x, nz - LAKE.z) < lakeR(0) - 2 : w.inside < -0.4 && (dist < 3 || this.free(nx, nz, 0.25 * c.s)) && Math.abs(nx) < MAP_HALF && nz > -MAP_HALF && nz < WALL_Z - 1.6;
+        const ok = c.k.mode === "swim" ? w.inside > 1.6 && Math.hypot(nx - LAKE.x, nz - LAKE.z) < lakeR(0) - 2 : w.inside < -0.4 && (dist < 3 || this.free(nx, nz, 0.25 * c.s)) && Math.abs(nx) < MAP_HALF && (naEstrada(nz) || nz > -MAP_HALF) && nz < WALL_Z - 1.6;
         if (ok) {
           c.x = nx;
           c.z = nz;

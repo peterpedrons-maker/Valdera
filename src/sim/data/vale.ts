@@ -5,6 +5,8 @@
 // sobe serpenteando até a saída pra Estrada Velha no norte. O Rio Manso corta o vale de oeste
 // a leste e deságua no Lago Espelho; quanto mais longe da cidade, mais forte o monstro.
 
+import type { Modo, Renda, SpawnZone, Spot } from "./spots";
+
 export const MAP_HALF = 160;
 export const WALL_Z = MAP_HALF + 2.2;
 export const PLAYER_START = { x: 0, z: 148 };
@@ -310,35 +312,27 @@ export function areaAt(x: number, z: number): string {
 }
 
 // ------------------------------------------------------------------ zonas de monstros
-export interface SpawnZone {
-  monster: string;
-  x: number;
-  z: number;
-  radius: number;
-  groups: number;
-  groupSize: [number, number];
-  respawn: number; // segundos
-  levels: [number, number];
-}
+export type { SpawnZone };
+const S = (id: string, name: string, lider: string, renda: Renda, modo: Modo, dica: string): Spot => ({ id, name, lider, renda, modo, dica });
 export const SPAWN_ZONES: SpawnZone[] = [
   // perto da cidade (sul do rio)
-  { monster: "lobo", x: -45, z: 118, radius: 15, groups: 6, groupSize: [1, 2], respawn: 24, levels: [2, 4] },
-  { monster: "lobo", x: 38, z: 130, radius: 11, groups: 4, groupSize: [1, 2], respawn: 24, levels: [2, 4] },
-  { monster: "javali", x: 78, z: 112, radius: 18, groups: 8, groupSize: [1, 1], respawn: 28, levels: [5, 7] },
-  { monster: "lobo", x: -96, z: 96, radius: 15, groups: 5, groupSize: [2, 3], respawn: 26, levels: [4, 6] },
-  { monster: "javali", x: -22, z: 62, radius: 13, groups: 5, groupSize: [1, 1], respawn: 28, levels: [6, 8] },
-  { monster: "javali", x: 106, z: 74, radius: 14, groups: 5, groupSize: [1, 1], respawn: 28, levels: [6, 8] },
+  { monster: "lobo", x: -45, z: 118, radius: 15, groups: 6, groupSize: [1, 2], respawn: 24, levels: [2, 4], spot: S("campina", "Campina dos Lobos", "Pata Branca", "xp", "sozinho", "Lobos de um ou dois. O melhor lugar pra começar.") },
+  { monster: "lobo", x: 38, z: 130, radius: 11, groups: 4, groupSize: [1, 2], respawn: 24, levels: [2, 4], spot: S("beira-muro", "Beira do Muro", "Uivo Rouco", "pocao", "sozinho", "Do lado do portão: morreu, voltou.") },
+  { monster: "javali", x: 78, z: 112, radius: 18, groups: 8, groupSize: [1, 1], respawn: 28, levels: [5, 7], spot: S("trigal-pisado", "Trigal Pisado", "Focinho Torto", "ouro", "sozinho", "Javalis um a um, dentro da plantação.") },
+  { monster: "lobo", x: -96, z: 96, radius: 15, groups: 5, groupSize: [2, 3], respawn: 26, levels: [4, 6], spot: S("orla", "Orla da Mata", "Dente de Folha", "xp", "cuidado", "Bandos de dois e três: puxe pela beirada.") },
+  { monster: "javali", x: -22, z: 62, radius: 13, groups: 5, groupSize: [1, 1], respawn: 28, levels: [6, 8], spot: S("barreiro", "Barreiro dos Javalis", "Casco Rachado", "pedra", "sozinho", "Javalis um a um, perto da trilha oeste.") },
+  { monster: "javali", x: 106, z: 74, radius: 14, groups: 5, groupSize: [1, 1], respawn: 28, levels: [6, 8], spot: S("roca-leste", "Roça do Leste", "Come-Tudo", "ouro", "sozinho", "Campo cercado: dá pra lutar de costas pra cerca.") },
   // norte do rio
-  { monster: "lobo", x: -72, z: -18, radius: 15, groups: 5, groupSize: [2, 3], respawn: 26, levels: [7, 9] },
-  { monster: "javali", x: 60, z: -14, radius: 16, groups: 7, groupSize: [1, 1], respawn: 30, levels: [8, 10] },
-  { monster: "urso", x: -45, z: -82, radius: 16, groups: 6, groupSize: [1, 1], respawn: 40, levels: [10, 12] },
-  { monster: "lobo", x: 88, z: -112, radius: 13, groups: 4, groupSize: [3, 3], respawn: 30, levels: [9, 11] },
-  { monster: "urso", x: 12, z: -128, radius: 17, groups: 7, groupSize: [1, 1], respawn: 42, levels: [12, 15] },
+  { monster: "lobo", x: -72, z: -18, radius: 15, groups: 5, groupSize: [2, 3], respawn: 26, levels: [7, 9], spot: S("varzea", "Várzea dos Lobos", "Sombra do Rio", "xp", "cuidado", "Bandos de dois e três do outro lado do rio.") },
+  { monster: "javali", x: 60, z: -14, radius: 16, groups: 7, groupSize: [1, 1], respawn: 30, levels: [8, 10], spot: S("colinas", "Colinas do Leste", "Lombo de Pedra", "pedra", "sozinho", "Muitos javalis: o que mais rende pedra.") },
+  { monster: "urso", x: -45, z: -82, radius: 16, groups: 6, groupSize: [1, 1], respawn: 40, levels: [10, 12], spot: S("bosque", "Bosque dos Ursos", "Velho Manco", "equip", "cuidado", "Um urso por vez, com poção na mão.") },
+  { monster: "lobo", x: 88, z: -112, radius: 13, groups: 4, groupSize: [3, 3], respawn: 30, levels: [9, 11], spot: S("toca", "Beira da Toca", "Garganta Funda", "essencia", "grupo", "Sempre de três em três.") },
+  { monster: "urso", x: 12, z: -128, radius: 17, groups: 7, groupSize: [1, 1], respawn: 42, levels: [12, 15], spot: S("clareira", "Clareira do Urso-Rei", "Pele Grossa", "equip", "cuidado", "Os ursos mais fortes do Vale.") },
   // vespas nos campos, raposas perto dos sítios, espinheiros na beira do mato
-  { monster: "vespa-trigal", x: 20, z: 108, radius: 13, groups: 3, groupSize: [2, 3], respawn: 28, levels: [2, 4] },
-  { monster: "raposa", x: -72, z: 78, radius: 14, groups: 4, groupSize: [1, 1], respawn: 34, levels: [3, 6] },
-  { monster: "raposa", x: 52, z: 44, radius: 12, groups: 3, groupSize: [1, 1], respawn: 34, levels: [5, 7] },
-  { monster: "espinheiro", x: 12, z: -44, radius: 16, groups: 5, groupSize: [1, 1], respawn: 36, levels: [7, 10] },
+  { monster: "vespa-trigal", x: 20, z: 108, radius: 13, groups: 3, groupSize: [2, 3], respawn: 28, levels: [2, 4], spot: S("canteiro", "Canteiro das Vespas", "Rainha do Canteiro", "pocao", "sozinho", "Pequenas e muitas: golpe em área rende.") },
+  { monster: "raposa", x: -72, z: 78, radius: 14, groups: 4, groupSize: [1, 1], respawn: 34, levels: [3, 6], spot: S("galinheiro", "Trilha das Raposas", "Ligeira", "ouro", "sozinho", "Fogem quando apanham: corte o caminho.") },
+  { monster: "raposa", x: 52, z: 44, radius: 12, groups: 3, groupSize: [1, 1], respawn: 34, levels: [5, 7], spot: S("pasto", "Beira do Pasto", "Rabo Queimado", "ouro", "sozinho", "Poucas, mas a bolsa delas é cheia.") },
+  { monster: "espinheiro", x: 12, z: -44, radius: 16, groups: 5, groupSize: [1, 1], respawn: 36, levels: [7, 10], spot: S("espinhal", "Espinhal das Pedras", "Raiz Velha", "essencia", "sozinho", "Não andam: escolha a distância.") },
   // raros: um de cada, e demoram pra voltar
   { monster: "orelha-cortada", x: 88, z: -104, radius: 9, groups: 1, groupSize: [1, 1], respawn: 5400, levels: [12, 12] },
   { monster: "presa-de-ferro", x: 66, z: -20, radius: 11, groups: 1, groupSize: [1, 1], respawn: 4200, levels: [11, 11] },

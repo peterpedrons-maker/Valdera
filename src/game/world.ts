@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import {
-  type GroundFns, boatGeo, lampPostGeo, lilyGeo, logGeo, merge, mushroomGeo, paintGround,
+  type GroundFns, boatGeo, lampPostGeo, lilyGeo, logGeo, merge, mushroomGeo,
   box, piece, rng, scarecrowGeo, shrineGeo, stumpGeo,
 } from "./props";
-import { CELL, type Plant, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
-import { MAP_R, buildGrass, grassData } from "./grass";
+import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
+import { DRAW, Plants, Solo, desenhaMini, instanced, mesh, mtx, novaLista, variants } from "./mapa";
 import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
@@ -19,10 +19,11 @@ import { SURF } from "./surface";
 import { C, doorAt, drum, pc, spire, windowAt } from "./kit";
 import {
   BRIDGE, CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, MILL, NORTH_EXIT, PLAYER_START as START, SPAWN_ZONES, STONES, WALL_Z, WHEAT_FIELDS,
-  PIER, SHALLOW, TOWN, biome, fieldFence, forest, lakeR, inWheat, nearestRoad, onPier, onRoad, paved, plaza, roadX, water, yard, waterAt,
+  PIER, SHALLOW, TOWN, biome, fieldFence, flowersAt, forest, lakeR, inWheat, nearestRoad, onPier, onRoad, paved, plaza, roadX, water, yard, waterAt,
 } from "../sim/data/vale";
 
-// Vale do Trigal: 320 × 320 m (traçado em sim/data/vale.ts). Aqui só se constrói o desenho.
+// Vale do Trigal: 320 × 320 m (traçado em sim/data/vale.ts). Aqui só se constrói o desenho; as peças que
+// todo mapa usa estão em mapa.ts.
 
 export { SPAWN_ZONES, type Obstacle };
 export const WORLD_HALF = MAP_HALF;
@@ -44,162 +45,6 @@ const QUIET: [number, number, number][] = [
   [LM.pen[0], LM.pen[1], 13], [LM.oak[0], LM.oak[1], 15], [LM.hut[0], LM.hut[1], 9], [LM.fall[0], LM.fall[1], 13], [LM.tower[0], LM.tower[1], 9],
   [LM.bearCave[0], LM.bearCave[1], 10], [LM.wolfDen[0], LM.wolfDen[1], 8], [LM.statue[0], LM.statue[1], 9], [0, 146, 21], ...CAVE_ENTRANCES.map((e) => [e.x, e.z, 4] as [number, number, number]), ...TOWN.map(([x, z]) => [x, z, 8.5] as [number, number, number]),
 ];
-// ------------------------------------------------------------------ helpers
-// Instâncias divididas em blocos: cada bloco tem a própria esfera envolvente, então o que está
-// fora da câmera (e da sombra) nem é desenhado.
-const CHUNK = 32;
-// distância de desenho por bloco de instâncias: a câmera de cima só vê uns 15 m em volta; a sobra
-// é pra árvore alta e pra sombra que entram na tela vindo de fora.
-const CULL: { mesh: THREE.Object3D; x: number; z: number; r: number }[] = [];
-export const DRAW = { big: 34, mid: 24, small: 18 };
-function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, mats: THREE.Matrix4[], shadow = true, cullR = DRAW.big, chunk = CHUNK) {
-  const group = new THREE.Group();
-  const cells = new Map<string, THREE.Matrix4[]>();
-  const v = new THREE.Vector3();
-  for (const m of mats) {
-    v.setFromMatrixPosition(m);
-    const k = `${Math.floor(v.x / chunk)},${Math.floor(v.z / chunk)}`;
-    (cells.get(k) ?? cells.set(k, []).get(k)!).push(m);
-  }
-  for (const list of cells.values()) {
-    const m = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((x, i) => m.setMatrixAt(i, x));
-    m.computeBoundingSphere();
-    m.castShadow = shadow;
-    m.receiveShadow = true;
-    group.add(m);
-    // o relevo é somado no shader: sobe a esfera junto (a folga cobre a inclinação dentro do bloco)
-    const c = m.boundingSphere!.center;
-    c.y += terrainH(c.x, c.z);
-    m.boundingSphere!.radius += 6;
-    CULL.push({ mesh: m, x: c.x, z: c.z, r: cullR + m.boundingSphere!.radius });
-  }
-  return group;
-}
-const mtx = (x: number, y: number, z: number, s: number, ry: number, sy = s) =>
-  new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, sy, s));
-
-function variants(make: (seed: number) => THREE.BufferGeometry, seeds: number[]) {
-  const geos = seeds.map(make);
-  const lists: THREE.Matrix4[][] = seeds.map(() => []);
-  return {
-    add: (m: THREE.Matrix4, r: number) => lists[Math.floor(r * geos.length) % geos.length].push(m),
-    build: (g: THREE.Group, mat: THREE.Material, shadow = true, cullR = DRAW.big) => geos.forEach((geo, i) => lists[i].length && g.add(instanced(geo, mat, lists[i], shadow, cullR))),
-  };
-}
-
-// plantas: tronco/galhos (material normal) + cartões de folha (alpha test), as duas malhas
-// instanciadas com as mesmas matrizes. Só monta os modelos das espécies que foram usadas.
-class Plants {
-  private lists = new Map<string, THREE.Matrix4[]>();
-  constructor(private make: Record<string, () => Plant>) {}
-  add(kind: string, m: THREE.Matrix4) {
-    (this.lists.get(kind) ?? this.lists.set(kind, []).get(kind)!).push(m);
-  }
-  build(g: THREE.Group, mat: THREE.Material, leafMat: THREE.Material, shadow: boolean, cullR: number, chunk = CHUNK) {
-    for (const [k, list] of this.lists) {
-      const geo = this.make[k]();
-      if (geo.wood) g.add(instanced(geo.wood, mat, list, shadow, cullR, chunk));
-      g.add(instanced(geo.leaves, leafMat, list, shadow, cullR, chunk));
-    }
-  }
-}
-
-const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0, shadow = true) => {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.rotation.y = ry;
-  m.castShadow = shadow;
-  m.receiveShadow = true;
-  return m;
-};
-
-// ------------------------------------------------------------------ chão em blocos
-// Cada bloco de 32 m tem a própria textura pintada pixel a pixel; os blocos perto da câmera são
-// pintados aos poucos (alguns milissegundos por quadro) e os longe são descartados.
-const GCH = 32;
-const GN = 512;
-interface GroundChunk {
-  ix: number;
-  iz: number;
-  tint: Uint8Array;
-  w1: Uint8Array;
-  w2: Uint8Array;
-  row: number;
-  mesh: THREE.Mesh | null;
-}
-class GroundChunks {
-  private chunks = new Map<string, GroundChunk>();
-  // malha subdividida (0,5 m) pra acompanhar o relevo e os barrancos
-  private plane = new THREE.PlaneGeometry(GCH, GCH, 64, 64).rotateX(-Math.PI / 2);
-  constructor(private group: THREE.Group, private fns: GroundFns) {
-    const uv = this.plane.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
-  }
-
-  private paint(c: GroundChunk, rows: number) {
-    const r1 = Math.min(GN, c.row + rows);
-    paintGround(c.tint, GN, c.ix * GCH, c.iz * GCH, GCH, c.row, r1, this.fns, c.w1, c.w2);
-    c.row = r1;
-    if (c.row < GN) return;
-    const tx = (d: Uint8Array, color: boolean) => {
-      const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, GN, GN);
-      t.magFilter = t.minFilter = THREE.LinearFilter;
-      if (color) t.colorSpace = THREE.SRGBColorSpace;
-      t.needsUpdate = true;
-      return t;
-    };
-    const w: [THREE.Texture, THREE.Texture] = [tx(c.w1, false), tx(c.w2, false)];
-    const mat = animeMaterial({ vertexColors: false, ground: true, weights: w });
-    mat.map = tx(c.tint, true);
-    const m = new THREE.Mesh(this.plane, mat);
-    m.userData.tex = [mat.map, ...w];
-    m.position.set(c.ix * GCH + GCH / 2, -0.05, c.iz * GCH + GCH / 2);
-    m.receiveShadow = true;
-    m.frustumCulled = false; // a caixa não conhece o relevo
-    this.group.add(m);
-    c.mesh = m;
-  }
-
-  // pinta o que falta em volta de (fx, fz) gastando no máximo `budgetMs`
-  update(fx: number, fz: number, budgetMs: number, radius = 64) {
-    const t0 = performance.now();
-    const i0 = Math.floor((fx - radius) / GCH), i1 = Math.floor((fx + radius) / GCH);
-    const j0 = Math.floor((fz - radius) / GCH), j1 = Math.floor((fz + radius) / GCH);
-    const want: [number, number, number][] = [];
-    for (let i = i0; i <= i1; i++)
-      for (let j = j0; j <= j1; j++) {
-        if (Math.abs(i * GCH + GCH / 2) > MAP_HALF + 40 || Math.abs(j * GCH + GCH / 2) > MAP_HALF + 40) continue;
-        want.push([i, j, Math.hypot(i * GCH + GCH / 2 - fx, j * GCH + GCH / 2 - fz)]);
-      }
-    want.sort((a, b) => a[2] - b[2]);
-    for (const [i, j] of want) {
-      const k = `${i},${j}`;
-      let c = this.chunks.get(k);
-      if (!c) {
-        const mk = () => new Uint8Array(GN * GN * 4);
-        c = { ix: i, iz: j, tint: mk(), w1: mk(), w2: mk(), row: 0, mesh: null };
-        this.chunks.set(k, c);
-      }
-      while (!c.mesh) {
-        this.paint(c, 40);
-        if (performance.now() - t0 > budgetMs) return;
-      }
-    }
-    // descarta blocos bem longe
-    for (const [k, c] of this.chunks) {
-      if (Math.hypot(c.ix * GCH + GCH / 2 - fx, c.iz * GCH + GCH / 2 - fz) > radius + 56) {
-        if (c.mesh) {
-          this.group.remove(c.mesh);
-          (c.mesh.userData.tex as THREE.Texture[]).forEach((t) => t.dispose());
-          (c.mesh.material as THREE.Material).dispose();
-        }
-        this.chunks.delete(k);
-      }
-    }
-  }
-}
-
 // ------------------------------------------------------------------ construção do mundo
 export interface WorldBuild {
   torches: Torch[];
@@ -211,6 +56,7 @@ export interface WorldBuild {
   smokes: [number, number, number][]; // chaminés
   setQuality(grassK: number, drawK: number): void;
   minimap: HTMLCanvasElement;
+  larga(): void; // saiu do mapa: solta o chão pintado
   update(dt: number, focus: THREE.Vector3, cam: THREE.Vector3, player: THREE.Vector3): void;
 }
 
@@ -224,25 +70,8 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const torches: Torch[] = [];
   const mat = animeMaterial({ vertexColors: true });
 
-  // ---- mapas auxiliares: sombra de contato (0,5 m) e chão sem grama (1 m)
-  const AN = MAP_R * 4;
-  const aoMap = new Float32Array(AN * AN);
-  const shade = (x: number, z: number, r: number, k: number) => {
-    const i0 = Math.max(0, Math.floor((x - r + MAP_R) * 2)), i1 = Math.min(AN - 1, Math.ceil((x + r + MAP_R) * 2));
-    const j0 = Math.max(0, Math.floor((z - r + MAP_R) * 2)), j1 = Math.min(AN - 1, Math.ceil((z + r + MAP_R) * 2));
-    for (let j = j0; j <= j1; j++)
-      for (let i = i0; i <= i1; i++) {
-        const d = Math.hypot(i / 2 - MAP_R - x, j / 2 - MAP_R - z) / r;
-        if (d < 1) aoMap[j * AN + i] = 1 - (1 - aoMap[j * AN + i]) * (1 - k * (1 - d) * (1 - d * 0.4));
-      }
-  };
-  const ao = (x: number, z: number) => {
-    const fx = Math.max(0, Math.min(AN - 1.001, (x + MAP_R) * 2)), fz = Math.max(0, Math.min(AN - 1.001, (z + MAP_R) * 2));
-    const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * AN + i;
-    return (aoMap[o] * (1 - u) + aoMap[o + 1] * u) * (1 - v) + (aoMap[o + AN] * (1 - u) + aoMap[o + AN + 1] * u) * v;
-  };
-  const bareSpots: [number, number, number][] = [];
-  const bare = (x: number, z: number, r: number) => bareSpots.push([x, z, r]);
+  const lista = novaLista();
+  const solo = new Solo(0, 0, MAP_HALF), { shade, ao, bare } = solo;
 
   // ---- água: rio com correnteza e lago parado (shader próprio). Quem bloqueia a água funda é
   // sim/data/vale.ts (pushFromDeepWater); o raso dá pra pisar.
@@ -374,18 +203,23 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     g.add(fm);
   }
 
-  // ---- saída norte: paliçada fechada (a Estrada Velha vem numa próxima etapa)
+  // ---- saída norte: portão de troncos aberto, a passagem pra Estrada Velha (sim/data/estrada.ts)
   {
-    const parts: THREE.BufferGeometry[] = [];
-    for (let x = -14; x <= 14; x += 0.55) {
+    const parts: THREE.BufferGeometry[] = [], z0 = NORTH_EXIT.z - 4, x0 = roadX(z0);
+    for (let x = -15; x <= 15; x += 0.55) {
+      if (Math.abs(x) < 3.9) continue;
       const h = 2.6 + Math.sin(x * 3.1) * 0.4;
       parts.push(piece(new THREE.CylinderGeometry(0.24, 0.26, h, 6), "#6a4a2e", { p: [x, h / 2, 0], top: "#8a6440", jitter: 0.03, seed: Math.round(x * 10) }));
       parts.push(piece(new THREE.ConeGeometry(0.25, 0.6, 6), "#a8906a", { p: [x, h + 0.3, 0], seed: Math.round(x * 10) }));
     }
-    parts.push(piece(box(29, 0.2, 0.15), "#4e3422", { p: [0, 1.0, 0.3] }));
-    parts.push(piece(box(29, 0.2, 0.15), "#4e3422", { p: [0, 2.0, 0.3] }));
-    g.add(mesh(merge(parts), mat, NORTH_EXIT.x, -0.05, NORTH_EXIT.z - 4));
-    for (let x = -14; x <= 14; x += 2) block(NORTH_EXIT.x + x, NORTH_EXIT.z - 4, 1.1);
+    for (const s of [-1, 1]) {
+      for (const y of [1, 2]) parts.push(piece(box(11, 0.2, 0.15), "#4e3422", { p: [s * 9.6, y, 0.3] }));
+      parts.push(pc(box(0.46, 4.2, 0.46), C.dark, [s * 3.7, 2.1, 0], { surf: SURF.madeira, top: C.oakT }));
+      block(x0 + s * 3.7, z0, 0.5);
+      for (let x = 4.5; x <= 15; x += 1) block(x0 + s * x, z0, 0.6);
+    }
+    parts.push(pc(box(8.6, 0.42, 0.5), C.dark, [0, 4.15, 0], { surf: SURF.madeira, top: C.oakT }), pc(box(3.6, 0.72, 0.12), "#8a6440", [0, 3.5, 0.3], { surf: SURF.madeira, top: "#b08a5a" }));
+    g.add(mesh(merge(parts), mat, x0, -0.05, z0));
   }
 
   // ---- construções e marcos (village.ts)
@@ -667,71 +501,20 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   for (const [x, z, r] of [[FARM.x - 3, FARM.z, 8], [FARM.x + 3, FARM.z, 8], [MILL.x, MILL.z, 5.5]] as const) shade(x, z, r, 0.8), bare(x, z, r * 0.62);
   const trod = (x: number, z: number) => CAVE_ENTRANCES.reduce((k, e) => Math.max(k, 1 - Math.hypot((x - e.x) / 2.6, (z - e.z - 0.8) / 2.2)), yard(x, z));
   const fns: GroundFns = { nearestRoad, water, inWheat, forest, plaza, paved, yard: trod, biome, ao };
-  const BN = MAP_R * 4;
-  const baseImg = new Uint8ClampedArray(BN * BN * 4);
-  paintGround(baseImg, BN, -MAP_R, -MAP_R, MAP_R * 2, 0, BN, fns);
-  const baseMap = new THREE.DataTexture(new Uint8Array(baseImg.buffer), BN, BN);
-  baseMap.colorSpace = THREE.SRGBColorSpace;
-  baseMap.magFilter = THREE.LinearFilter;
-  baseMap.minFilter = THREE.LinearMipmapLinearFilter;
-  baseMap.generateMipmaps = true;
-  baseMap.anisotropy = 4;
-  baseMap.needsUpdate = true;
-  {
-    const baseMat = animeMaterial({ vertexColors: false, ground: true });
-    baseMat.map = baseMap;
-    const near = new THREE.PlaneGeometry(MAP_R * 2, MAP_R * 2, 88, 88).rotateX(-Math.PI / 2);
-    const uv = near.attributes.uv, ps = near.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + MAP_R) / (MAP_R * 2), (ps.getZ(i) + MAP_R) / (MAP_R * 2));
-    const base = new THREE.Mesh(near, baseMat);
-    base.position.y = -0.14;
-    base.receiveShadow = true;
-    base.frustumCulled = false;
-    g.add(base);
-  }
-  const ground = new GroundChunks(g, fns);
-  ground.update(START.x, START.z, 1e9, 12);
-  const bareMap = new Float32Array((MAP_R * 2) ** 2);
-  for (const [x, z, r] of bareSpots)
-    for (let j = Math.floor(z - r); j <= z + r; j++)
-      for (let i = Math.floor(x - r); i <= x + r; i++) {
-        const u = i + MAP_R, v = j + MAP_R;
-        if (u < 0 || v < 0 || u >= MAP_R * 2 || v >= MAP_R * 2) continue;
-        const k = Math.max(0, Math.min(1, (r + 0.35 - Math.hypot(i + 0.5 - x, j + 0.5 - z)) / 0.7));
-        bareMap[v * MAP_R * 2 + u] = Math.max(bareMap[v * MAP_R * 2 + u], k);
-      }
-  const small = typeof window !== "undefined" && window.innerWidth < 900;
-  const grass = buildGrass(grassData((x, z) => bareMap[Math.floor(z + MAP_R) * MAP_R * 2 + Math.floor(x + MAP_R)]), baseMap, small ? 2 : 4.2);
-  g.add(grass.mesh);
+  const { ground, grass } = solo.fecha(g, fns, { limit: (_x, z) => z > WALL_Z - 1.2, field: inWheat, nearestRoad, waterAt, forest, biome, plaza, yard, flowersAt }, START);
 
   // ---- minimapa: 1 pixel por metro, mesmas regras do chão
-  const minimap = document.createElement("canvas");
+  const { canvas: minimap, ctx } = desenhaMini(0, 0, MAP_HALF, (x, z) => {
+    const w = water(x, z);
+    if (w.depth > 0) return onRoad(x, z) && Math.abs(z - BRIDGE.z) < BRIDGE.halfLen ? [150, 110, 70] : [58, 112, 150];
+    if (onRoad(x, z, 0.6)) return [176, 146, 104];
+    if (w.bank > 0.3) return [176, 162, 120];
+    if (inWheat(x, z)) return [200, 168, 84];
+    if (z > WALL_Z - 1.5) return [130, 126, 140];
+    const f = forest(x, z);
+    return [Math.round(84 - f * 40), Math.round(136 - f * 50), Math.round(62 - f * 22)];
+  });
   {
-    const S = MAP_HALF * 2;
-    minimap.width = minimap.height = S;
-    const ctx = minimap.getContext("2d")!;
-    const img = ctx.createImageData(S, S);
-    for (let py = 0; py < S; py++)
-      for (let px = 0; px < S; px++) {
-        const x = px - MAP_HALF + 0.5, z = py - MAP_HALF + 0.5;
-        let c: [number, number, number];
-        const w = water(x, z);
-        if (w.depth > 0) c = onRoad(x, z) && Math.abs(z - BRIDGE.z) < BRIDGE.halfLen ? [150, 110, 70] : [58, 112, 150];
-        else if (onRoad(x, z, 0.6)) c = [176, 146, 104];
-        else if (w.bank > 0.3) c = [176, 162, 120];
-        else if (inWheat(x, z)) c = [200, 168, 84];
-        else if (z > WALL_Z - 1.5) c = [130, 126, 140];
-        else {
-          const f = forest(x, z);
-          c = [Math.round(84 - f * 40), Math.round(136 - f * 50), Math.round(62 - f * 22)];
-        }
-        const i = (py * S + px) * 4;
-        img.data[i] = c[0];
-        img.data[i + 1] = c[1];
-        img.data[i + 2] = c[2];
-        img.data[i + 3] = 255;
-      }
-    ctx.putImageData(img, 0, 0);
     ctx.fillStyle = "#b04a36";
     ctx.fillRect(FARM.x + MAP_HALF - 3, FARM.z + MAP_HALF - 2, 6, 4);
     ctx.fillRect(MILL.x + MAP_HALF - 2, MILL.z + MAP_HALF - 2, 4, 4);
@@ -775,10 +558,11 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
       grass.setDensity(grassK);
       drawK = dk;
     },
+    larga: () => ground.larga(0, 0, -1),
     update(dt, focus, cam, player) {
       // distância de desenho (a cada poucos quadros)
       if ((cullTick = (cullTick + 1) % 6) === 0)
-        for (const c of CULL) c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < c.r * drawK;
+        for (const c of lista) c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < c.r * drawK;
       t += dt;
       waterMesh.update(t);
       for (const q of glow) (q.mesh.material as THREE.MeshBasicMaterial).color.setRGB(0.25, 0.8, 1.1).multiplyScalar(q.base * (0.85 + 0.35 * Math.sin(t * 1.4)));

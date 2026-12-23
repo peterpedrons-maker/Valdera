@@ -137,6 +137,20 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
   );
 }
 
+// lugar de caça em que se está: nome, o que rende a mais e quanto falta pro líder
+export function SpotBox({ hud }: { hud: Hud }) {
+  const s = hud.spot;
+  if (!s) return null;
+  return (
+    <div className={`spotbox${s.vivo ? " vivo" : ""}`} {...tipFor(() => <><h5>{s.name}</h5><p>{s.dica}</p><p className="good">Aqui: {s.renda}</p><p>A cada {s.need} abates o líder do lugar, {s.lider}, aparece no próximo bando.</p></>)}>
+      <b>{s.name} <em style={{ color: threat(s.lv[1], hud.level) }}>{s.lv[0]}–{s.lv[1]}</em></b>
+      <small>{s.renda}</small>
+      <span>{s.vivo ? `${s.lider} está aqui!` : s.kills >= s.need ? "O líder vem no próximo bando" : <>Líder <em>{s.kills} / {s.need}</em></>}</span>
+      {!s.vivo && <i><u style={{ transform: `scaleX(${s.kills / s.need})` }} /></i>}
+    </div>
+  );
+}
+
 export function Tracker({ hud, open }: { hud: Hud; open: () => void }) {
   const list = hud.quests.filter((q) => !q.done);
   const fresh = !hud.quests.length;

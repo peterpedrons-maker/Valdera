@@ -6,6 +6,9 @@ import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, PEOPLE, QUESTS } from "../sim/data/people";
 import { SKILL, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/vale";
+import { CHEGADA, EHALF, ESTRADA_ZONES, EZ, POSTO_VOLTA, lugarAt, naEstrada, passagem } from "../sim/data/estrada";
+import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
+import { buildEstrada } from "./estrada";
 import { FLOORS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import { terrainH } from "../sim/terrain";
@@ -103,6 +106,8 @@ export interface Hud {
   warn: string;
   version: number;
   fade: number;
+  viagem: boolean; // montando o mapa novo
+  spot: { name: string; lv: [number, number]; renda: string; dica: string; kills: number; need: number; lider: string; vivo: boolean } | null; // lugar de caça em que se está
 }
 export interface Talk {
   id: string;
@@ -113,13 +118,15 @@ export interface Talk {
   buys: boolean;
   service: Service | null;
   quest: "offer" | "wait" | "ready" | null;
+  viagem: { nome: string; cost: number } | null; // carroceiro
 }
 
 const viewOf = (m: Mob, scene: THREE.Scene) => {
   const id = m.sim.tpl.body ?? m.sim.tpl.id;
   return isPessoa(id) ? new PersonView(m.sim, scene) : isCreature(id) ? new CreatureView(m.sim, scene) : new MonsterView(m.sim, scene);
 };
-const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.rare ? t.id : t.body ?? t.id);
+const ESTRADA = -2; // "andar" da Estrada Velha, pras passagens
+const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.rare && !t.lider ? t.id : t.body ?? t.id);
 // embaixo da barra de vida cabe pouco: "Golem de Ferro", mas "Lobo"
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
 
@@ -131,7 +138,6 @@ export class Game {
   world: TileWorld;
   doll = new Doll(); // o personagem fora do mundo: retrato e janela de equipamento
   portrait = "";
-  minimap: HTMLCanvasElement;
   private pr: PixelRenderer;
   private canvas: HTMLCanvasElement;
   private overlay: Overlay;
@@ -144,7 +150,13 @@ export class Game {
   private camera = new THREE.PerspectiveCamera(FOV, 1, 20, 200);
   private sun: THREE.DirectionalLight;
   private hemi: THREE.HemisphereLight;
-  private land: WorldBuild;
+  // os mapas ao ar livre: cada um com o seu desenho; só o de agora aparece
+  private terras: { vale: THREE.Group; estrada: THREE.Group | null } = { vale: new THREE.Group(), estrada: null };
+  private landV!: WorldBuild;
+  private landE: WorldBuild | null = null;
+  private region: "vale" | "estrada" = "vale";
+  private abertos: Uint8Array | null = null; // quadrados livres da Estrada Velha
+  private viagem: { t: number } | null = null;
   private vfx: VFX;
   private ambient: Ambient;
   private critters: Critters;
@@ -220,8 +232,8 @@ export class Game {
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.hemi, this.sun, this.sun.target);
     this.scene.add(this.outdoor);
-    this.land = buildWorld(this.outdoor);
-    this.minimap = this.land.minimap;
+    this.outdoor.add(this.terras.vale);
+    this.land = buildWorld(this.terras.vale);
     this.vfx = new VFX(this.scene);
     this.ambient = new Ambient(this.outdoor, this.land.mist, this.land.smokes);
     this.critters = new Critters(this.outdoor, (x, z, r) => this.land.grid.free(x, z, r));
@@ -236,11 +248,18 @@ export class Game {
     }, S, TEMPLE[0] + MAP_HALF, TEMPLE[1] + MAP_HALF);
     const blocked = (x: number, z: number) => {
       if (inCave(x)) return caveBlocked(x, z);
+      if (naEstrada(z)) {
+        const S2 = EHALF * 2 + 1, a = x + EHALF, b = z - EZ + EHALF;
+        return !this.abertos || a < 0 || b < 0 || a >= S2 || b >= S2 || !this.abertos[b * S2 + a];
+      }
       const i = x + MAP_HALF, j = z + MAP_HALF;
       return i < 0 || j < 0 || i >= S || j >= S || !open[j * S + i];
     };
     const stairs = new Map(PORTALS.map((p) => [`${p.x},${p.z}`, p]));
-    const portal = (x: number, z: number) => stairs.get(`${x},${z}`) ?? null;
+    const portal = (x: number, z: number) => {
+      const p = !inCave(x) && passagem(x, z);
+      return p ? { to: p.to, dir: "up" as const, floor: p.map === "estrada" ? ESTRADA : -1 } : stairs.get(`${x},${z}`) ?? null;
+    };
     this.world = new TileWorld(this.ch, { blocked, portal }, new Rng(Date.now() >>> 0), data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.shots.origem = (id) => this.cena.saida(id);
@@ -251,6 +270,7 @@ export class Game {
     this.cena.prepara((g) => this.pr.renderer.compile(g, this.camera, this.scene));
     this.ground = new Ground(this.scene, this.vfx, this.world);
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
+    else if (data.mapa === "estrada") this.world.moveTo(...POSTO_VOLTA), this.viaja();
     this.camAt.copy(this.pos);
     this.applyLook();
 
@@ -274,7 +294,7 @@ export class Game {
     this.ro.observe(container);
     this.resize();
     if (data.prova) this.say("Campo de Prova: escolha um monstro na janela e solte. Nada daqui vai pro seu personagem.", "#ffd47f");
-    else this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
+    else if (data.mapa !== "estrada") this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
     if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
   }
 
@@ -492,9 +512,23 @@ export class Game {
     const p = PEOPLE[id], n = this.npcs.spots().find((q) => q.id === id);
     if (!p || !n) return;
     const q = this.questState(id);
-    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? p.quest!.wait : q === "ready" ? p.quest!.thanks : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, quest: q };
+    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? p.quest!.wait : q === "ready" ? p.quest!.thanks : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, quest: q, viagem: p.viagem && (!p.viagem.visto || this.ch.d.viu?.includes(p.viagem.visto)) ? p.viagem : null };
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     this.npcs.lookAt(id, this.pos);
+  }
+  // passagem de carroça
+  carroca() {
+    const v = this.talk && PEOPLE[this.talk.id].viagem;
+    if (!v) return;
+    if (this.ch.d.gold < v.cost) return this.warn("Ouro insuficiente.");
+    if (this.world.combatT > 0) return this.warn("Em combate a carroça não sai.");
+    this.ch.d.gold -= v.cost;
+    this.talk = null;
+    this.version++;
+    if (v.to === "estrada") this.world.moveTo(...POSTO_VOLTA), this.viaja();
+    else this.world.moveTo(...TEMPLE), this.setFloor(-1), this.say("A carroça deixou você em Tresvias.", "#cfc4a8");
+    this.fade = 1;
+    sfx.dash();
   }
   questAnswer() {
     const t = this.talk, q = t && PEOPLE[t.id].quest;
@@ -509,7 +543,8 @@ export class Game {
       this.ch.d.quests![q.id].done = true;
       this.ch.gainXp(q.xp);
       this.ch.addGold(q.gold);
-      if (q.item) this.ch.pickUp({ uid: this.ch.uid(), tpl: q.item[0], qty: q.item[1], ...(ITEM_TPL[q.item[0]].slot && ITEM_TPL[q.item[0]].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
+      const premio = q.item?.[0].endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(q.item![0].slice(0, -1)) && e.classes?.includes(this.ch.d.cls))!.id : q.item?.[0]; // "*": a versão da classe
+      if (q.item && premio) this.ch.pickUp({ uid: this.ch.uid(), tpl: premio, qty: q.item[1], ...(ITEM_TPL[premio].slot && ITEM_TPL[premio].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
       this.show("Missão concluída", q.title);
       sfx.respawn();
       this.talk = null;
@@ -570,7 +605,7 @@ export class Game {
   }
   respawn() {
     this.dead = null;
-    this.world.respawn(...(this.prova ? PROVA_AT : TEMPLE));
+    this.world.respawn(...(this.prova ? PROVA_AT : this.naEstrada ? POSTO_VOLTA : TEMPLE));
     if (this.cave && !this.prova) this.setFloor(-1), (this.fade = 1);
     this.camAt.copy(this.pos);
     this.hero.revive();
@@ -665,7 +700,7 @@ export class Game {
     else if (e.k === "home") {
       if (this.prova) return void W.moveTo(...PROVA_AT);
       W.moveTo(...TEMPLE);
-      if (this.cave) this.setFloor(-1);
+      if (this.cave || this.region === "estrada") this.setFloor(-1);
       this.fade = 1;
       this.camAt.copy(this.pos);
       this.vfx.pillar(this.pos.clone(), "#c8b0ff", 1, 0.9);
@@ -737,7 +772,17 @@ export class Game {
       this.vfx.dustBurst(p, 22, 3);
       sfx.slam();
     }
-    else if (e.k === "summon") {
+    else if (e.k === "nasce") {
+      const m = W.mobs.find((q) => q.id === e.id);
+      if (m && cheb(m.x, m.z, W.me.x, W.me.z) < 14) this.vfx.dustBurst(m.pos as THREE.Vector3, 12, 2.2);
+    } else if (e.k === "lider") {
+      const m = W.mobs.find((q) => q.id === e.id);
+      if (!m || cheb(m.x, m.z, W.me.x, W.me.z) > 45) return;
+      this.show(e.name, "O líder do lugar apareceu");
+      this.say(`${e.name} apareceu por perto!`, "#ffd84a");
+      this.vfx.pillar(new THREE.Vector3(m.x, 0, m.z), "#ffd84a", 2.2, 0.3, 0.8);
+      sfx.rare();
+    } else if (e.k === "summon") {
       const m = W.mobs.find((q) => q.id === e.id);
       if (m) {
         this.vfx.ring(m.pos as THREE.Vector3, 3, 0.7, "#ff8a5a", 0.4);
@@ -983,11 +1028,59 @@ export class Game {
 
   // ------------------------------------------------------------------ cavernas
   private changeFloor(i: number, dir: "up" | "down") {
+    if (i === ESTRADA) return this.viaja();
+    const vim = this.region === "estrada";
     this.setFloor(i);
     this.fade = 1;
     sfx.dash();
     const f = FLOORS[i];
-    this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : "Você voltou para a luz do dia.", "#cfc4a8");
+    this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : vim ? "Você voltou ao Vale do Trigal." : "Você voltou para a luz do dia.", "#cfc4a8");
+  }
+  // muda pra Estrada Velha. A primeira vez monta o mapa inteiro: a tela mostra a viagem enquanto isso
+  private viaja() {
+    if (this.terras.estrada) return this.chega();
+    this.viagem = { t: 0 };
+  }
+  private chega() {
+    this.viagem = null;
+    if (!this.terras.estrada) {
+      const G = new THREE.Group();
+      this.terras.estrada = G;
+      this.outdoor.add(G);
+      const land = buildEstrada(G);
+      this.landE = land;
+      // o mesmo número de luzes do Vale: senão todos os shaders seriam refeitos na troca
+      const luzes = (g: THREE.Object3D) => { const l: THREE.Object3D[] = []; g.traverse((o) => (o as THREE.PointLight).isPointLight && l.push(o)); return l; };
+      const want = luzes(this.terras.vale).length, have = luzes(G);
+      for (const l of have.slice(want)) l.removeFromParent();
+      for (let k = have.length; k < want; k++) G.add(new THREE.PointLight("#000000", 0, 1));
+      const S = EHALF * 2 + 1;
+      this.abertos = flood((i, j) => {
+        const x = i - EHALF, z = j - EHALF + EZ;
+        return i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && land.grid.free(x, z, 0.27);
+      }, S, CHEGADA[0] + EHALF, CHEGADA[1] - EZ + EHALF);
+      this.region = "estrada"; // daqui pra frente `land` é o mapa novo
+      this.critters.povoaEstrada();
+      this.ambient.junta(land.smokes);
+      land.setQuality([1, 0.6, 0.35, 0.15][this.quality], 1);
+      this.world.addZones(ESTRADA_ZONES);
+      for (const z of ESTRADA_ZONES) if (MONSTERS[z.monster].boss) prebuild(z.monster), this.golpes.warm(MONSTERS[z.monster].moves ?? []);
+    }
+    this.world.moveTo(this.world.me.x, this.world.me.z);
+    this.setFloor(-1);
+    this.fade = 1;
+    if (!this.ch.d.viu?.includes("estrada")) (this.ch.d.viu ??= []).push("estrada");
+    this.say("Você chegou à Estrada Velha (níveis 12 a 20). O Posto da milícia fica logo à frente.", "#cfc4a8");
+    this.save();
+  }
+  get naEstrada() {
+    return !this.cave && naEstrada(this.world.me.z);
+  }
+  private get land(): WorldBuild {
+    return this.region === "estrada" ? this.landE! : this.landV;
+  }
+  private set land(l: WorldBuild) {
+    this.landV = l;
   }
   private setFloor(i: number) {
     for (const z of FLOORS[i]?.zones ?? []) if (MONSTERS[z.monster].boss) prebuild(z.monster), this.golpes.warm(MONSTERS[z.monster].moves ?? []);
@@ -996,6 +1089,11 @@ export class Game {
     if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group));
     if (this.cave) this.scene.add(this.cave.group);
     this.outdoor.visible = !this.cave;
+    const reg = this.naEstrada ? "estrada" : "vale";
+    if (reg !== this.region) (this.region = reg);
+    (reg === "vale" ? this.landE : this.landV)?.larga();
+    this.terras.vale.visible = reg === "vale";
+    if (this.terras.estrada) this.terras.estrada.visible = reg === "estrada";
     (this.scene.background as THREE.Color).set(this.cave ? "#050406" : "#31402a");
     for (const q of this.marks) this.scene.remove(q.m);
     this.marks = [];
@@ -1006,7 +1104,7 @@ export class Game {
   }
   // minimapa do lugar: desenho e canto dele no mundo (1 pixel = 1 metro)
   get mini(): { canvas: HTMLCanvasElement; ox: number; oz: number } {
-    return this.cave ? { canvas: this.cave.map, ox: this.cave.floor.ox, oz: this.cave.floor.oz } : { canvas: this.minimap, ox: -MAP_HALF, oz: -MAP_HALF };
+    return this.cave ? { canvas: this.cave.map, ox: this.cave.floor.ox, oz: this.cave.floor.oz } : this.region === "estrada" ? { canvas: this.land.minimap, ox: -EHALF, oz: EZ - EHALF } : { canvas: this.land.minimap, ox: -MAP_HALF, oz: -MAP_HALF };
   }
 
   // ------------------------------------------------------------------ laço
@@ -1030,6 +1128,7 @@ export class Game {
     this.canvas.remove();
   }
   save() {
+    if (!this.prova) this.ch.d.mapa = this.naEstrada || this.viagem ? "estrada" : "vale";
     saveCharacter(this.ch.d);
   }
   private resize() {
@@ -1070,6 +1169,11 @@ export class Game {
     this.watchFps((t - this.last) / 1000);
     const dt = Math.max(0, Math.min(0.05, (t - this.last) / 1000));
     this.last = t;
+    if (this.viagem) {
+      // dá tempo da tela de viagem aparecer antes do trabalho pesado
+      if ((this.viagem.t += dt) > 0.35) this.chega();
+      return;
+    }
     this.time += dt;
     this.clock = (this.clock + dt / DAY) % 1;
     const W = this.world;
@@ -1112,7 +1216,7 @@ export class Game {
       if (!n || Math.hypot(n.x - this.pos.x, n.z - this.pos.z) > 5) this.talk = null;
     }
     const fl = FLOORS[floorAt(this.pos.x, this.pos.z)];
-    const a = fl ? fl.name : areaAt(this.pos.x, this.pos.z), key = a + (fl?.sub ?? "");
+    const a = fl ? fl.name : (this.region === "estrada" ? lugarAt : areaAt)(this.pos.x, this.pos.z), key = a + (fl?.sub ?? "");
     if (key !== this.areaKey) {
       this.areaKey = key;
       this.area = a;
@@ -1307,6 +1411,10 @@ export class Game {
   walk(x: number, z: number) {
     this.world.walkTo(x, z);
   }
+  private spotHud(): Hud["spot"] {
+    const s = this.prova ? null : this.world.spotAt(this.world.me.x, this.world.me.z);
+    return s && { name: s.name, lv: s.zone.levels, renda: RENDA[s.renda].nome, dica: s.dica, kills: s.due ? LIDER_A_CADA : s.kills, need: LIDER_A_CADA, lider: s.lider, vivo: !!s.boss };
+  }
   getHud(): Hud {
     const c = this.ch, d = c.d, W = this.world, me = W.me;
     const near = W.mobs.filter((m) => !m.sim.hide && m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 9);
@@ -1343,6 +1451,8 @@ export class Game {
       warn: this.warnT > 0 ? this.warnText : "",
       version: this.version,
       fade: this.fade,
+      viagem: !!this.viagem,
+      spot: this.spotHud(),
     };
   }
 }

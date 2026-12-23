@@ -18,6 +18,7 @@ export interface Person {
   sells?: string[];
   buys?: boolean;
   quest?: Quest;
+  viagem?: { to: "vale" | "estrada"; nome: string; cost: number; visto?: string }; // carroceiro: leva de um mapa ao outro
 }
 export const PEOPLE: Record<string, Person> = {
   berta: { hello: "Bom dia, freguês! Tenho poções fresquinhas. Quem vai pro mato sem poção não volta.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
@@ -45,7 +46,7 @@ export const PEOPLE: Record<string, Person> = {
   g2: { hello: "Ninguém entra sem ordem da Coroa. Fale com o Henrique se quiser trabalho." },
   lia: { hello: "Oi! Se for pro sítio, siga a estrada e vire a leste depois da estátua." },
   davi: { hello: "Vim do sul a pé. Se ficar sem vida, sente longe dos bichos que você se recupera." },
-  rui: { hello: "Minha carroça tombou perto das Pedras Antigas. Não chegue lá sem uma boa armadura." },
+  rui: { hello: "Consertei a carroça. Quem já foi a pé até o Posto da Estrada, eu levo de volta. Quem nunca foi, vá andando primeiro: o portão do norte está aberto.", viagem: { to: "estrada", nome: "Posto da Estrada", cost: 120, visto: "estrada" } },
   anselmo: {
     hello: "Você tem cara de quem sabe usar isso aí nas costas.",
     quest: { id: "javalis", title: "O trigal do moleiro", monster: "javali", n: 8, xp: 1500, gold: 160, item: ["legs-enferrujado", 1], ask: "Os javalis estão acabando com o meu trigal! Dê um jeito em 8 deles e eu pago bem.", wait: "Ainda tem javali pisando no meu trigo!", thanks: "Meu trigal agradece! Tome, você mereceu." },
@@ -64,5 +65,33 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "aranha-mae", title: "O ninho debaixo do carvalho", monster: "aranha-mae", n: 1, xp: 2600, gold: 260, item: ["shoulders-enferrujado", 1], ask: "Tem uma gruta do lado do Carvalho Ancião, a oeste da estrada. No fundo dela vive uma aranha do tamanho de um boi. Ela marca o chão antes de atacar: quando ficar vermelho, saia andando. Acaba com ela?", wait: "Ela fica no segundo andar. Leve poção.", thanks: "Você acabou com a Aranha-Mãe? A primeira rodada é minha!" },
   },
   morwen: { hello: "Deixe a poção no atalho. Quem para pra procurar na mochila morre." },
+  // ---- Posto da Estrada (Estrada Velha, 12 a 20)
+  helena: {
+    hello: "Capitã Helena, milícia de Tresvias. Daqui pra frente a lei sou eu, e olhe lá.",
+    quest: { id: "varro", title: "O rei do pedágio", monster: "varro", n: 1, xp: 42000, gold: 2600, item: ["hands-milicia-*", 1], ask: "Um tal de Varro tomou o forte do império, a noroeste, e cobra pedágio de quem passa. Some na fumaça, joga moeda nos olhos e chama gente. Vá com poção, limpe a guarda da porta e me traga a notícia de que ele caiu.", wait: "A bandeira vermelha ainda está no forte. Eu vejo daqui.", thanks: "Então acabou? Homem, a estrada volta a respirar. Isto saiu do cofre da milícia." },
+  },
+  tome: {
+    hello: "Fique dentro da paliçada se não quiser virar notícia.",
+    quest: { id: "bandidos", title: "Limpeza na estrada", monster: "bandido", n: 25, xp: 13000, gold: 900, item: ["pocao-vida-m", 20], ask: "Os bandidos param todo mundo na Encruzilhada da Forca, logo ao norte, e andam aos pares. Derrube 25, onde quiser. Se estiver só, comece por ali: no Pedágio tem besteiro.", wait: "Ainda tem capuz vermelho demais nessa estrada.", thanks: "Hoje passaram três carroças sem parar uma vez. Bom trabalho." },
+  },
+  caio: {
+    hello: "Se jogarem areia, feche os olhos e bata assim mesmo.",
+    quest: { id: "batedores", title: "Os olhos da quadrilha", monster: "batedor-bandido", n: 15, xp: 14000, gold: 950, item: ["essencia-medio", 3], ask: "Varro sabe de tudo porque tem batedor em todo canto. A Olaria Velha, a leste, é o ninho deles. Quinze a menos e ele fica cego.", wait: "Alguém avisou a quadrilha de novo. Continue.", thanks: "Esta noite ninguém avisou ninguém. Obrigado." },
+  },
+  dita: {
+    hello: "Meus cachorros fugiram quando a quadrilha soltou os deles. Os que sobraram não são mais meus.",
+    quest: { id: "caes", title: "Cães sem dono", monster: "cao-selvagem", n: 20, xp: 6500, gold: 480, item: ["pocao-vida-m", 12], ask: "Tem um bando na Vala dos Ossos, aqui do lado, a oeste. Atacam de três em três. Vinte deles, por favor: não tem mais volta pra esses.", wait: "Ainda escuto os latidos de noite.", thanks: "Doeu, mas precisava. Tome, fique com isto." },
+  },
+  firmino: {
+    hello: "Trinta mulas eu tinha. Trinta!",
+    quest: { id: "mulas", title: "Mulas endoidadas", monster: "mula", n: 12, xp: 7500, gold: 620, item: ["pedra-refino-medio", 4], ask: "O susto do ataque endoidou minhas mulas. Estão no Pasto Abandonado, a leste, dando coice em quem chega. Doze já me deixam dormir. E veja os alforjes: o que achar é seu.", wait: "Cuidado com o coice. Ele joga longe.", thanks: "Descansem, coitadas. Aqui, você ganhou." },
+  },
+  ismael: {
+    hello: "Olhe pra cima antes de olhar pra frente.",
+    quest: { id: "gavioes", title: "Asas sobre os arcos", monster: "gaviao-estrada", n: 18, xp: 9000, gold: 700, item: ["essencia-medio", 2], ask: "Os gaviões fizeram dos Arcos Partidos a casa deles. Mergulham em linha reta: saia de lado e eles passam. Dezoito, e a estrada do leste abre.", wait: "Saia da linha do mergulho e bata quando ele passar.", thanks: "O céu ficou mais quieto. Boa mira a sua." },
+  },
+  matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
+  bento: { hello: "Bigorna no chão, mas o braço é o mesmo. O que vai ser?", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  jonas: { hello: "Desço pra Tresvias quando você quiser. Subir de novo é com o Rui, na feira.", viagem: { to: "vale", nome: "Tresvias", cost: 60 } },
 };
 export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest] : []));

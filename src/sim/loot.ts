@@ -58,7 +58,7 @@ function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
   return l[l.length - 1];
 }
 // Drop de um monstro. O nível do equipamento acompanha a fonte (N−5 a N+3; às vezes N+5).
-export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string): Drop[] {
+export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1): Drop[] {
   const out: Drop[] = [];
   const d = m.drops;
   if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round((3 + mLevel * 2.2) * rng.range(0.6, 1.5) * (m.boss ? 9 : 1)) });
@@ -70,7 +70,7 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   // progressão: tudo do tier da fonte (REGRAS.md, seção 12)
   const tier = tierOf(mLevel), mat = (id: string, p: number, qty = 1) => void (ITEM_TPL[id] && rng.chance(p) && out.push({ kind: "item", item: { uid: uid(), tpl: id, qty } }));
   const B = m.boss ? 1 + Math.min(2, Math.max(0, (mLevel - 8) / 5.5)) : 0; // chefe: 1 na Aranha-Mãe, 3 no Rei Sepulto
-  mat(`essencia-${tier}`, B ? 1 : 0.035, B ? rng.int(2, 3 + Math.round(B)) : 1);
+  mat(`essencia-${tier}`, B ? 1 : 0.035 * ess, B ? rng.int(2, 3 + Math.round(B)) : 1);
   if (rng.chance(B ? 0.75 : 0.012)) {
     // pergaminho de gravação: o atributo sai pela raridade; no chefe os raros aparecem mais
     const l = Object.entries(ENGRAVE) as [StatKey, { r: Rarity }][];

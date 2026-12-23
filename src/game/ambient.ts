@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { CAMP, forest, water } from "../sim/data/vale";
+import { CAMP, forest as mataVale, water } from "../sim/data/vale";
+import { mata, naEstrada } from "../sim/data/estrada";
 
 // Vida do ambiente (só enfeite, nada de regra de jogo): borboletas nos campos, bandos de pássaros
 // no céu, folhas caindo perto das árvores e fumaça na chaminé do sítio e na fogueira.
@@ -9,6 +10,7 @@ const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
+const forest = (x: number, z: number) => (naEstrada(z) ? mata : mataVale)(x, z);
 const UP = new THREE.Vector3(0, 1, 0);
 
 interface Fly {
@@ -177,6 +179,10 @@ export class Ambient {
     scene.add(this.pollen);
   }
 
+  // chaminés e fornos de outro mapa
+  junta(s: [number, number, number][]) {
+    this.smokes.push(...s);
+  }
   update(dt: number, t: number, focus: THREE.Vector3) {
     {
       const u = (this.pollen.material as THREE.ShaderMaterial).uniforms;

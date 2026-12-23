@@ -187,6 +187,9 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hud { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .hud > *, .right > *, .dock > * { pointer-events: auto; }
+.viagem { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 6px; background: #0b0806; }
+.viagem strong { font: 700 34px/1.1 Alegreya, serif; color: #f0d9a4; }
+.viagem span { color: #b8a88a; font-size: 17px; }
 .fade { position: absolute; inset: 0; background: #000; pointer-events: none !important; }
 .danger { position: absolute; inset: 0; pointer-events: none !important; box-shadow: inset 0 0 120px #c01408b0; animation: beat 0.9s ease-in-out infinite alternate; }
 @keyframes beat { from { opacity: 0.35; } }
@@ -257,6 +260,14 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .q.ready { border-color: #8fe07a; }
 .q.ready span { color: #baf0a4; }
 button.q:hover { filter: brightness(1.25); }
+.spotbox { width: 100%; padding: 7px 10px 8px; display: grid; gap: 1px; background: #140d09c8; border-left: 3px solid #d9a63e; text-shadow: 0 1px 2px #000; font: 500 14px/1.25 var(--sans); }
+.spotbox b { font: 700 16px/1.15 var(--serif); color: #f6e0a8; }
+.spotbox em { font-style: normal; float: right; font-family: var(--sans); }
+.spotbox small { font-size: 13px; color: #9fe08a; }
+.spotbox i { display: block; height: 5px; margin-top: 3px; background: #000a; box-shadow: 0 0 0 1px #000; overflow: hidden; }
+.spotbox u { display: block; height: 100%; transform-origin: left; background: linear-gradient(#f2cb70, #a8701e); transition: transform 0.2s; }
+.spotbox.vivo { border-color: #ff6a3a; }
+.spotbox.vivo span { color: #ffb06a; font-weight: 700; }
 .nearby { width: 178px; display: grid; gap: 3px; }
 .nearby button { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: center; padding: 3px 7px 3px 3px; text-align: left; font: 700 14px/1.15 var(--sans); background: #140d09a8; border: 0; text-shadow: 0 1px 2px #000; }
 .nearby .icon { width: 30px; height: 30px; }
@@ -427,6 +438,10 @@ button.q:hover { filter: brightness(1.25); }
 .chart canvas { display: block; width: 100%; aspect-ratio: 1; cursor: pointer; box-shadow: 0 0 0 2px #7d5a2c, 0 0 0 5px #7d5a2c40; mix-blend-mode: multiply; }
 .chart span { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 .chart .area { transform: translate(-50%, -135%); font: 700 15px/1 var(--serif); color: #2a1408; text-align: center; max-width: 118px; text-shadow: 0 0 4px #f6e6bf, 0 0 4px #f6e6bf, 0 0 3px #f6e6bf, 0 0 2px #f6e6bf; }
+.chart .spot { position: absolute; transform: translate(-50%, -13px); display: grid; justify-items: center; gap: 1px; padding: 0; background: none; border: 0; cursor: pointer; }
+.chart .spot b { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #2a1408; color: var(--c); font: 800 15px/1 var(--sans); box-shadow: 0 0 0 2px #f6e6bf, 0 0 0 3px #7d5a2c; }
+.chart .spot i { font: 700 13.5px/1 var(--serif); font-style: normal; color: #2a1408; max-width: 104px; text-align: center; text-shadow: 0 0 4px #f6e6bf, 0 0 4px #f6e6bf, 0 0 3px #f6e6bf, 0 0 2px #f6e6bf; }
+.chart .spot:hover b, .chart .spot:focus-visible b { background: #7a2418; }
 .chart .cave { width: 14px; height: 14px; margin: -7px 0 0 -7px; transform: rotate(45deg); background: #2a1408; box-shadow: 0 0 0 2px #f6e6bf; pointer-events: auto; }
 .chart .qm { font: 800 27px/1 var(--sans); color: #b0281e; text-shadow: 0 0 3px #fff6d8, 0 0 3px #fff6d8, 0 0 3px #fff6d8, 0 0 2px #fff6d8; }
 .chart .stair { font: 800 24px/1 var(--sans); color: #2a1408; text-shadow: 0 0 4px #fff6d8, 0 0 4px #fff6d8; }

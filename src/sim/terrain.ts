@@ -1,4 +1,4 @@
-// Relevo do Vale do Trigal: morros suaves, encostas subindo nas bordas (o vale fica cercado) e
+// Relevo dos mapas ao ar livre. Vale do Trigal: morros suaves, encostas subindo nas bordas (o vale fica cercado) e
 // trechos planos onde precisa (água, muralha, sítio, acampamento, Pedras Antigas).
 //
 // A lógica do jogo continua num plano (y = altura acima do chão): o relevo é só uma altura somada
@@ -7,6 +7,7 @@
 // TypeScript e em GLSL, e as duas precisam bater.
 
 import { LAKE, PLATEAUS, type Plateau } from "./data/vale";
+import { ATERRO, BARRANCOS, EZ, LEITO_W, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
 
 const ss = (a: number, b: number, t: number) => {
   const c = Math.max(0, Math.min(1, (t - a) / (b - a)));
@@ -25,14 +26,25 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
 export function terrainH(x: number, z: number): number {
   if (x > 300) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
-  for (const p of PLATEAUS) {
+  for (const p of naEstrada(z) ? BARRANCOS : PLATEAUS) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
     const { f, w } = plateauAt(p, x, z);
     h += p.h * ss(-w, w, f);
   }
   return h;
 }
+// Estrada Velha: campos ondulados, serra em volta (com garganta onde a estrada passa) e o leito seco afundado
+function estradaBase(x: number, z: number): number {
+  const lz = z - EZ, road = Math.abs(x - estradaX(lz));
+  const h = 1.5 * Math.sin(x * 0.05 + 2.1) * Math.sin(lz * 0.043 + 0.4) + 1.0 * Math.sin(x * 0.023 + lz * 0.019 + 1.1) + 0.6 * Math.sin(x * 0.09 - lz * 0.055) + 1.0;
+  const vale = ss(LEITO_W - 1.6, LEITO_W + 2.6, Math.abs(lz - leitoZ(x)));
+  let flat = 1 - (1 - ss(LEITO_W + 1, LEITO_W + 12, Math.abs(lz - leitoZ(x)))) * 0.75;
+  for (const [cx, cz, a, b] of PLANOS) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
+  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = Math.abs(lz) > 95 ? ss(5, 17, road) : 1;
+  return h * flat - 1.15 * (1 - vale) * ss(3.2, ATERRO.r, road) + ss(112, 142, e) * 15 * pass;
+}
 export function terrainBase(x: number, z: number): number {
+  if (naEstrada(z)) return estradaBase(x, z);
   // ondulação: morros largos e colinas menores
   let h =
     1.7 * Math.sin(x * 0.045 + 0.7) * Math.sin(z * 0.038 + 1.9) +
@@ -60,10 +72,25 @@ export function terrainBase(x: number, z: number): number {
 }
 
 const fl = (v: number) => v.toFixed(5);
+const tabela = (n: string, l: Plateau[]) => `const vec4 ${n}LA[${l.length}] = vec4[${l.length}](${l.map((p) => `vec4(${[p.x, p.z, p.rx, p.rz].map(fl).join(", ")})`).join(", ")});
+const vec3 ${n}LB[${l.length}] = vec3[${l.length}](${l.map((p) => `vec3(${[p.h, p.dx, p.dz].map(fl).join(", ")})`).join(", ")});`;
 // mesma coisa em GLSL (entra no começo de todo shader de vértice)
 export const TERRAIN_GLSL = /* glsl */ `
 float tSS(float a, float b, float t) { float c = clamp((t - a) / (b - a), 0.0, 1.0); return c * c * (3.0 - 2.0 * c); }
+const vec4 PLN[${PLANOS.length}] = vec4[${PLANOS.length}](${PLANOS.map((p) => `vec4(${p.map(fl).join(", ")})`).join(", ")});
+float estradaBase(vec2 p) {
+  float x = p.x, z = p.y - (${fl(EZ)});
+  float road = abs(x - (sin(z / 37.0) * 16.0 + sin(z / 13.0) * 3.0));
+  float h = 1.5 * sin(x * 0.05 + 2.1) * sin(z * 0.043 + 0.4) + sin(x * 0.023 + z * 0.019 + 1.1) + 0.6 * sin(x * 0.09 - z * 0.055) + 1.0;
+  float ld = abs(z - (14.0 + sin(x / 26.0) * 9.0 + sin(x / 9.0) * 2.5));
+  float vale = tSS(${fl(LEITO_W - 1.6)}, ${fl(LEITO_W + 2.6)}, ld);
+  float tFl = 1.0 - (1.0 - tSS(${fl(LEITO_W + 1)}, ${fl(LEITO_W + 12)}, ld)) * 0.75;
+  for (int i = 0; i < ${PLANOS.length}; i++) tFl *= tSS(PLN[i].z, PLN[i].w, length(vec2(x, z) - PLN[i].xy));
+  float e = max(abs(x), abs(z)), pass = abs(z) > 95.0 ? tSS(5.0, 17.0, road) : 1.0;
+  return h * tFl - 1.15 * (1.0 - vale) * tSS(3.2, ${fl(ATERRO.r)}, road) + tSS(112.0, 142.0, e) * 15.0 * pass;
+}
 float terrainBase(vec2 p) {
+  if (p.y < -200.0) return estradaBase(p);
   float x = p.x, z = p.y;
   float h = 1.7 * sin(x * 0.045 + 0.7) * sin(z * 0.038 + 1.9)
           + 1.2 * sin(x * 0.021 - z * 0.017 + 2.3)
@@ -85,21 +112,21 @@ float terrainBase(vec2 p) {
   tFl *= tSS(13.0, 26.0, length(vec2(x + 8.0, z + 40.0)));
   return (h - edge) * tFl + edge * max(tFl, tSS(150.0, 175.0, e));
 }
-const vec4 PLA[${PLATEAUS.length}] = vec4[${PLATEAUS.length}](${PLATEAUS.map((p) => `vec4(${[p.x, p.z, p.rx, p.rz].map(fl).join(", ")})`).join(", ")});
-const vec3 PLB[${PLATEAUS.length}] = vec3[${PLATEAUS.length}](${PLATEAUS.map((p) => `vec3(${[p.h, p.dx, p.dz].map(fl).join(", ")})`).join(", ")});
+${tabela("P", PLATEAUS)}
+${tabela("Q", BARRANCOS)}
+float degrau(vec2 p, vec4 a, vec3 b) {
+  vec2 d = p - a.xy;
+  if (abs(d.x) > a.z * 1.2 + 4.5 || abs(d.y) > a.w * 1.2 + 4.5) return 0.0;
+  float wob = 0.42 * sin(p.x * 0.55 + a.y) + 0.36 * sin(p.y * 0.6 + a.x) + 0.16 * sin((p.x + p.y) * 0.9);
+  float f = (1.0 - length(d / a.zw)) * min(a.z, a.w) + wob;
+  float w = 0.28 + (b.x * 1.25 - 0.28) * tSS(0.8, 0.93, dot(d, b.yz) / (length(d) + 1e-4));
+  return b.x * tSS(-w, w, f);
+}
 float terrainH(vec2 p) {
   if (p.x > 300.0) return 0.0;
   float h = terrainBase(p);
-  for (int i = 0; i < ${PLATEAUS.length}; i++) {
-    vec4 a = PLA[i];
-    vec3 b = PLB[i];
-    vec2 d = p - a.xy;
-    if (abs(d.x) > a.z * 1.2 + 4.5 || abs(d.y) > a.w * 1.2 + 4.5) continue;
-    float wob = 0.42 * sin(p.x * 0.55 + a.y) + 0.36 * sin(p.y * 0.6 + a.x) + 0.16 * sin((p.x + p.y) * 0.9);
-    float f = (1.0 - length(d / a.zw)) * min(a.z, a.w) + wob;
-    float w = 0.28 + (b.x * 1.25 - 0.28) * tSS(0.8, 0.93, dot(d, b.yz) / (length(d) + 1e-4));
-    h += b.x * tSS(-w, w, f);
-  }
+  if (p.y < -200.0) { for (int i = 0; i < ${BARRANCOS.length}; i++) h += degrau(p, QLA[i], QLB[i]); }
+  else for (int i = 0; i < ${PLATEAUS.length}; i++) h += degrau(p, PLA[i], PLB[i]);
   return h;
 }
 vec4 tW(vec4 w) { w.y += terrainH(w.xz); return w; }

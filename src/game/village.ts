@@ -29,13 +29,13 @@ export interface Site {
 }
 
 // com o 4º número, a quina sai chanfrada (peça grande, que pega luz); sem ele, caixa simples (miudeza)
-const box = (w: number, h: number, d: number, b?: number) => (b === undefined ? new THREE.BoxGeometry(w, h, d) : bevel(w, h, d, b));
-const cyl = (a: number, b: number, h: number, s = 8) => new THREE.CylinderGeometry(a, b, h, s);
-const ball = (r: number) => new THREE.SphereGeometry(r, 9, 6);
-const W1 = "#8a6440", W2 = "#6a4a2e", W3 = "#4e3422", WT = "#a88456", IRON = "#4a4a54", STONE = "#857d74", STONE_T = "#a1988c";
+export const box = (w: number, h: number, d: number, b?: number) => (b === undefined ? new THREE.BoxGeometry(w, h, d) : bevel(w, h, d, b));
+export const cyl = (a: number, b: number, h: number, s = 8) => new THREE.CylinderGeometry(a, b, h, s);
+export const ball = (r: number) => new THREE.SphereGeometry(r, 9, 6);
+export const W1 = "#8a6440", W2 = "#6a4a2e", W3 = "#4e3422", WT = "#a88456", IRON = "#4a4a54", STONE = "#857d74", STONE_T = "#a1988c";
 
 // normais suaves pra peças redondas (frutas, potes, sacos)
-function smooth(src: Geo, color: string, p: V3, s: V3 | number = 1, top?: string, tex: number = DETAIL.none, r: V3 = [0, 0, 0]): Geo {
+export function smooth(src: Geo, color: string, p: V3, s: V3 | number = 1, top?: string, tex: number = DETAIL.none, r: V3 = [0, 0, 0]): Geo {
   const g = src.index ? src.toNonIndexed() : src;
   const nrm = g.attributes.normal.clone();
   const out = piece(g, color, { p, s, r, top, tex, vary: 0.02 });
@@ -44,11 +44,11 @@ function smooth(src: Geo, color: string, p: V3, s: V3 | number = 1, top?: string
   out.setAttribute("normal", nrm);
   return out;
 }
-const lathe = (pts: [number, number][], seg = 10) => new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(...p)), seg);
-const pot = (color: string, p: V3, s = 1) => smooth(lathe([[0.001, 0], [0.13, 0], [0.2, 0.12], [0.2, 0.24], [0.11, 0.36], [0.15, 0.42], [0.12, 0.41]]), color, p, s, undefined, DETAIL.plaster);
-const sack = (color: string, p: V3, s = 1) => smooth(lathe([[0.001, 0], [0.26, 0.02], [0.3, 0.2], [0.22, 0.42], [0.09, 0.5], [0.14, 0.6], [0.001, 0.56]]), color, p, s, undefined, DETAIL.cloth);
+export const lathe = (pts: [number, number][], seg = 10) => new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(...p)), seg);
+export const pot = (color: string, p: V3, s = 1) => smooth(lathe([[0.001, 0], [0.13, 0], [0.2, 0.12], [0.2, 0.24], [0.11, 0.36], [0.15, 0.42], [0.12, 0.41]]), color, p, s, undefined, DETAIL.plaster);
+export const sack = (color: string, p: V3, s = 1) => smooth(lathe([[0.001, 0], [0.26, 0.02], [0.3, 0.2], [0.22, 0.42], [0.09, 0.5], [0.14, 0.6], [0.001, 0.56]]), color, p, s, undefined, DETAIL.cloth);
 
-const add = (S: Site, parts: Geo[], x = 0, z = 0, ry = 0, mat = S.mat) => {
+export const add = (S: Site, parts: Geo[], x = 0, z = 0, ry = 0, mat = S.mat) => {
   const m = new THREE.Mesh(merge(parts), mat);
   m.position.set(x, -0.05, z);
   m.rotation.y = ry;
@@ -57,7 +57,7 @@ const add = (S: Site, parts: Geo[], x = 0, z = 0, ry = 0, mat = S.mat) => {
   return m;
 };
 // ponto local → mundo (mesma rotação do `add`)
-const at = (x: number, z: number, ry: number, lx: number, lz: number): [number, number] => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)];
+export const at = (x: number, z: number, ry: number, lx: number, lz: number): [number, number] => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)];
 
 // ------------------------------------------------------------------ casas (kit.ts)
 // monta a casa no lugar: malha, quadrados bloqueados, sombra no chão, luz das janelas e fumaça
@@ -197,7 +197,7 @@ function fountain(S: Site, x: number, z: number) {
 }
 
 // muro baixo de pedra seca com capeamento, de quadrado em quadrado
-function lowWall(p: Geo[], S: Site, pts: [number, number][], seed: number, ox = 0, oz = 0) {
+export function lowWall(p: Geo[], S: Site, pts: [number, number][], seed: number, ox = 0, oz = 0) {
   for (let k = 0; k + 1 < pts.length; k++) {
     const [x0, z0] = pts[k], [x1, z1] = pts[k + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L), ry = Math.atan2(-(z1 - z0), x1 - x0);
     for (let i = k ? 1 : 0; i <= n; i++) {
@@ -431,20 +431,7 @@ function market(S: Site) {
   line(poles[0], poles[1], 17);
   line(poles[2], poles[3], 19);
   // carroça com toldo parada
-  const wag: Geo[] = [];
-  wag.push(piece(box(1.7, 0.14, 3.2), W1, { p: [0, 0.95, 0], top: WT }));
-  for (const s of [-1, 1]) wag.push(piece(box(0.08, 0.55, 3.2), "#7a4a2e", { p: [s * 0.85, 1.25, 0], top: W1 }));
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 9) * Math.PI;
-    wag.push(piece(box(0.4, 0.05, 3.1), i % 2 ? "#e8dcc0" : "#f4ecd8", { p: [Math.cos(a) * 0.95, 1.5 + Math.sin(a) * 1.15, 0], r: [0, 0, a + Math.PI / 2], tex: DETAIL.cloth, s: [1.1, 1, 1] }));
-  }
-  for (const [sx, sz, rr] of [[-1, -1.05, 0.55], [1, -1.05, 0.55], [-1, 1.05, 0.48], [1, 1.05, 0.48]] as const) {
-    wag.push(smooth(new THREE.TorusGeometry(rr, 0.07, 6, 18), W3, [sx * 0.98, rr, sz], 1, undefined, DETAIL.wood, [0, Math.PI / 2, 0]));
-    for (let k = 0; k < 4; k++) wag.push(piece(box(0.05, rr * 1.9, 0.07), W2, { p: [sx * 0.98, rr, sz], r: [k * 0.785, 0, 0] }));
-    wag.push(smooth(ball(0.11), IRON, [sx * 1.0, rr, sz]));
-  }
-  wag.push(sack("#d8c49a", [-0.4, 1.0, 1.2]), sack("#c8b48a", [0.35, 1.0, 1.25]));
-  wag.push(piece(box(0.09, 0.09, 2.2), W2, { p: [-0.4, 0.75, 2.6], r: [0.12, 0, 0] }), piece(box(0.09, 0.09, 2.2), W2, { p: [0.4, 0.75, 2.6], r: [0.12, 0, 0] }));
+  const wag = carroca(true);
   add(S, wag, -11.6, 134.0, 0.5);
   for (const dz of [-1, 0, 1]) S.block(...at(-11.6, 134.0, 0.5, 0, dz * 1.1), 0.95);
   S.shade(-11.6, 134.0, 3, 0.75);
@@ -559,31 +546,54 @@ function farm(S: Site) {
   }
 }
 
+// barraca de lona com colchão, boca pra +z
+export function tenda(c: string, ct: string): Geo[] {
+  const q: Geo[] = [];
+  const W = 1.5, L = 3.2, H = 2.1;
+  // lona caída (com barriga) dos dois lados do varão
+  for (const s of [-1, 1]) {
+    const g = new THREE.PlaneGeometry(L, 1, 6, 5);
+    const ps = g.attributes.position;
+    for (let i = 0; i < ps.count; i++) {
+      const u = ps.getX(i), v = 0.5 - ps.getY(i); // 0 no varão → 1 no chão
+      const belly = Math.sin(v * Math.PI) * 0.14, sag = Math.cos((u / L) * Math.PI) * 0.1 * (1 - v);
+      ps.setXYZ(i, s * (v * W - belly * 0.6), H * (1 - v) - belly - sag + 0.02, u * (1 + v * 0.08));
+    }
+    g.computeVertexNormals();
+    const n = g.toNonIndexed();
+    q.push(piece(n, c, { tex: DETAIL.cloth, top: ct, vary: 0.03 }));
+  }
+  q.push(piece(new THREE.ConeGeometry(W * 0.96, H * 0.97, 3), "#2a2018", { p: [0, H * 0.47, -L / 2 + 0.1], r: [0, 0, 0], s: [1, 1, 0.06], tex: DETAIL.none }));
+  q.push(smooth(cyl(0.045, 0.045, L + 0.7, 6), W2, [0, H, 0], 1, undefined, DETAIL.wood, [Math.PI / 2, 0, 0]));
+  for (const sz of [-1, 1]) for (const sx of [-1, 1]) q.push(smooth(cyl(0.04, 0.05, H + 0.7, 6), W2, [sx * 0.36, (H + 0.3) / 2, sz * (L / 2 + 0.12)], 1, W1, DETAIL.wood, [0, 0, sx * 0.3]));
+  q.push(piece(box(1.0, 0.1, 1.9), "#8a4a3a", { p: [0, 0.1, 0.3], tex: DETAIL.cloth, top: "#a8604a" }), smooth(ball(0.24), "#e8dcc4", [0, 0.2, -0.6], [1.4, 0.5, 0.8]));
+  return q;
+}
+// carroça de viagem (varais pra +z), com ou sem o toldo
+export function carroca(cover: boolean): Geo[] {
+  const wag: Geo[] = [];
+  wag.push(piece(box(1.7, 0.14, 3.2), W1, { p: [0, 0.95, 0], top: WT }));
+  for (const s of [-1, 1]) wag.push(piece(box(0.08, 0.55, 3.2), "#7a4a2e", { p: [s * 0.85, 1.25, 0], top: W1 }));
+  if (cover) for (let i = 0; i < 10; i++) {
+    const a = (i / 9) * Math.PI;
+    wag.push(piece(box(0.4, 0.05, 3.1), i % 2 ? "#e8dcc0" : "#f4ecd8", { p: [Math.cos(a) * 0.95, 1.5 + Math.sin(a) * 1.15, 0], r: [0, 0, a + Math.PI / 2], tex: DETAIL.cloth, s: [1.1, 1, 1] }));
+  }
+  for (const [sx, sz, rr] of [[-1, -1.05, 0.55], [1, -1.05, 0.55], [-1, 1.05, 0.48], [1, 1.05, 0.48]] as const) {
+    wag.push(smooth(new THREE.TorusGeometry(rr, 0.07, 6, 18), W3, [sx * 0.98, rr, sz], 1, undefined, DETAIL.wood, [0, Math.PI / 2, 0]));
+    for (let k = 0; k < 4; k++) wag.push(piece(box(0.05, rr * 1.9, 0.07), W2, { p: [sx * 0.98, rr, sz], r: [k * 0.785, 0, 0] }));
+    wag.push(smooth(ball(0.11), IRON, [sx * 1.0, rr, sz]));
+  }
+  wag.push(sack("#d8c49a", [-0.4, 1.0, 1.2]), sack("#c8b48a", [0.35, 1.0, 1.25]));
+  wag.push(piece(box(0.09, 0.09, 2.2), W2, { p: [-0.4, 0.75, 2.6], r: [0.12, 0, 0] }), piece(box(0.09, 0.09, 2.2), W2, { p: [0.4, 0.75, 2.6], r: [0.12, 0, 0] }));
+  return wag;
+}
+
 // ------------------------------------------------------------------ acampamento do caçador
 function camp(S: Site) {
   const p: Geo[] = [];
   const tent = (x: number, z: number, ry: number, c: string, ct: string) => {
-    const q: Geo[] = [];
-    const W = 1.5, L = 3.2, H = 2.1;
-    // lona caída (com barriga) dos dois lados do varão
-    for (const s of [-1, 1]) {
-      const g = new THREE.PlaneGeometry(L, 1, 6, 5);
-      const ps = g.attributes.position;
-      for (let i = 0; i < ps.count; i++) {
-        const u = ps.getX(i), v = 0.5 - ps.getY(i); // 0 no varão → 1 no chão
-        const belly = Math.sin(v * Math.PI) * 0.14, sag = Math.cos((u / L) * Math.PI) * 0.1 * (1 - v);
-        ps.setXYZ(i, s * (v * W - belly * 0.6), H * (1 - v) - belly - sag + 0.02, u * (1 + v * 0.08));
-      }
-      g.computeVertexNormals();
-      const n = g.toNonIndexed();
-      q.push(piece(n, c, { tex: DETAIL.cloth, top: ct, vary: 0.03 }));
-    }
-    q.push(piece(new THREE.ConeGeometry(W * 0.96, H * 0.97, 3), "#2a2018", { p: [0, H * 0.47, -L / 2 + 0.1], r: [0, 0, 0], s: [1, 1, 0.06], tex: DETAIL.none }));
-    q.push(smooth(cyl(0.045, 0.045, L + 0.7, 6), W2, [0, H, 0], 1, undefined, DETAIL.wood, [Math.PI / 2, 0, 0]));
-    for (const sz of [-1, 1]) for (const sx of [-1, 1]) q.push(smooth(cyl(0.04, 0.05, H + 0.7, 6), W2, [sx * 0.36, (H + 0.3) / 2, sz * (L / 2 + 0.12)], 1, W1, DETAIL.wood, [0, 0, sx * 0.3]));
-    q.push(piece(box(1.0, 0.1, 1.9), "#8a4a3a", { p: [0, 0.1, 0.3], tex: DETAIL.cloth, top: "#a8604a" }), smooth(ball(0.24), "#e8dcc4", [0, 0.2, -0.6], [1.4, 0.5, 0.8]));
     const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z);
-    for (const g of q) p.push(g.applyMatrix4(m));
+    for (const g of tenda(c, ct)) p.push(g.applyMatrix4(m));
     for (const d of [-0.9, 0.9]) S.block(...at(CAMP.x + x, CAMP.z + z, ry, 0, d), 1.0);
     S.shade(CAMP.x + x, CAMP.z + z, 3, 0.75);
     S.bare(CAMP.x + x, CAMP.z + z, 1.9);
@@ -699,7 +709,7 @@ function stones(S: Site) {
 }
 
 // torre redonda em ruínas: anel de blocos com o topo quebrado, porta e hera
-function ruinTower(S: Site, x: number, z: number, R: number, H: number, breakA: number, seed: number) {
+export function ruinTower(S: Site, x: number, z: number, R: number, H: number, breakA: number, seed: number) {
   const r = rng(seed);
   const p: Geo[] = [];
   const n = Math.round((R * 6.283) / 0.95), rows = Math.round(H / 0.52);
@@ -738,7 +748,7 @@ function ruinTower(S: Site, x: number, z: number, R: number, H: number, breakA: 
 }
 
 // ------------------------------------------------------------------ rochedos com toca
-function den(S: Site, x: number, z: number, face: number, scale: number, seed: number, bones: boolean) {
+export function den(S: Site, x: number, z: number, face: number, scale: number, seed: number, bones: boolean) {
   const r = rng(seed);
   const p: Geo[] = [];
   const put = (lx: number, y: number, lz: number, s: V3) => {

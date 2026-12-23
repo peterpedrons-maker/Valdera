@@ -1,34 +1,45 @@
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { CELL, floraAtlas } from "./flora";
-import { MAP_HALF, WALL_Z, biome, flowersAt, forest, inWheat, nearestRoad, plaza, waterAt, yard } from "../sim/data/vale";
+import type { Biome, RoadKind } from "../sim/data/vale";
 
 // Grama de verdade em volta da câmera: milhares de touceiras que "andam" com o jogador. Cada
 // instância mora numa célula fixa de um quadrado de L metros que se repete; o shader decide em
 // que cópia do quadrado ela cai, lê no mapa se ali cresce grama (ou flor, e qual), pega a cor do
 // próprio chão e dobra com o vento e quando o personagem passa por cima. A CPU não faz nada.
 
-export const MAP_R = MAP_HALF + 16; // meia-largura do mapa pintado (chão de longe e grama)
+// o que a grama pergunta ao mapa
+export interface GrassFns {
+  limit(x: number, z: number): boolean; // fora do campo
+  field(x: number, z: number): boolean; // plantação
+  nearestRoad(x: number, z: number): { d: number; w: number; kind: RoadKind };
+  waterAt(x: number, z: number): { inside: number };
+  forest(x: number, z: number): number;
+  biome(x: number, z: number): Biome;
+  plaza(x: number, z: number): number;
+  yard(x: number, z: number): number;
+  flowersAt(x: number, z: number): { d: number; kind: number };
+}
 const L = 34;
 
 // R = densidade de grama, G = densidade de flor, B = espécie (0..3), A = altura
-export function grassData(blocked: (x: number, z: number) => number): THREE.DataTexture {
-  const S = MAP_R * 2;
+export function grassData(blocked: (x: number, z: number) => number, F: GrassFns, ox: number, oz: number, R: number): THREE.DataTexture {
+  const S = R * 2;
   const d = new Uint8Array(S * S * 4);
   for (let j = 0; j < S; j++)
     for (let i = 0; i < S; i++) {
-      const x = i - MAP_R + 0.5, z = j - MAP_R + 0.5;
+      const x = ox + i - R + 0.5, z = oz + j - R + 0.5;
       const o = (j * S + i) * 4;
-      if (z > WALL_Z - 1.2 || inWheat(x, z)) continue;
-      const rd = nearestRoad(x, z);
-      const w = waterAt(x, z);
-      const f = forest(x, z), b = biome(x, z);
+      if (F.limit(x, z) || F.field(x, z)) continue;
+      const rd = F.nearestRoad(x, z);
+      const w = F.waterAt(x, z);
+      const f = F.forest(x, z), b = F.biome(x, z);
       let g = Math.min(1, Math.max(0, (rd.d - rd.w + 0.1) / 1.1)) * Math.min(1, Math.max(0, (-w.inside - 1.25) / 0.9));
-      g *= Math.max(0, 1 - plaza(x, z) * 5) * (1 - blocked(x, z));
+      g *= Math.max(0, 1 - F.plaza(x, z) * 5) * (1 - blocked(x, z));
       const patch = Math.sin(x * 0.19 + Math.sin(z * 0.13) * 2) * Math.sin(z * 0.17 + Math.sin(x * 0.11) * 2) * 0.5 + 0.5;
       // capim só onde o chão é capim: nada em terreiro, pouco no folhiço
-      const dens = g * Math.max(0, 1 - yard(x, z) * 3.2) * (0.72 + patch * 0.28) * (1 - f * 0.7) * (1 - b.autumn * 0.6) * (1 - b.waste * 0.75);
-      const fl = flowersAt(x, z);
+      const dens = g * Math.max(0, 1 - F.yard(x, z) * 3.2) * (0.72 + patch * 0.28) * (1 - f * 0.7) * (1 - b.autumn * 0.6) * (1 - b.waste * 0.75);
+      const fl = F.flowersAt(x, z);
       d[o] = dens * 255;
       d[o + 1] = g * fl.d * (1 - Math.min(1, f * 2)) * (1 - b.waste) * 255;
       d[o + 2] = fl.kind * 64 + 32;
@@ -46,7 +57,7 @@ export interface Grass {
   setDensity(k: number): void; // 0..1
 }
 
-export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM2: number): Grass {
+export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM2: number, ox: number, oz: number, R: number): Grass {
   // touceira: 2 cartões cruzados com 2 segmentos (dobra com o vento)
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let c = 0; c < 2; c++) {
@@ -81,7 +92,7 @@ export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM
   geo.setAttribute("inst", new THREE.InstancedBufferAttribute(inst, 4));
   geo.instanceCount = n * n;
 
-  const uni = { uFocus: { value: new THREE.Vector2() }, uPlayer: { value: new THREE.Vector3() }, tData: { value: data }, tBase: { value: baseMap } };
+  const uni = { uFocus: { value: new THREE.Vector2() }, uPlayer: { value: new THREE.Vector3() }, tData: { value: data }, tBase: { value: baseMap }, uMapa: { value: new THREE.Vector3(ox, oz, R) } };
   const mat = animeMaterial({ vertexColors: true, leaf: true });
   mat.map = floraAtlas();
   mat.alphaTest = 0.4;
@@ -91,13 +102,13 @@ export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM
   mat.onBeforeCompile = (sh, r) => {
     prev.call(mat, sh, r);
     Object.assign(sh.uniforms, uni);
-    sh.vertexShader = "attribute vec4 inst;\nuniform vec2 uFocus;\nuniform vec3 uPlayer;\nuniform sampler2D tData;\nuniform sampler2D tBase;\n" + sh.vertexShader
+    sh.vertexShader = "attribute vec4 inst;\nuniform vec2 uFocus;\nuniform vec3 uPlayer;\nuniform sampler2D tData;\nuniform sampler2D tBase;\nuniform vec3 uMapa;\n" + sh.vertexShader
       .replace("#include <beginnormal_vertex>", /* glsl */ `
         vec2 gw = inst.xy + ${L.toFixed(1)} * floor((uFocus - inst.xy) / ${L.toFixed(1)} + 0.5);
         vec3 objectNormal = normalize(terrainNormal(gw) + vec3(0.0, 0.6, 0.0));`)
       .replace("#include <begin_vertex>", /* glsl */ `#include <begin_vertex>
         {
-          vec2 muv = (gw + ${MAP_R.toFixed(1)}) / ${(MAP_R * 2).toFixed(1)};
+          vec2 muv = (gw - uMapa.xy + uMapa.z) / (uMapa.z * 2.0);
           vec4 gd = textureLod(tData, muv, 0.0);
           vec3 gc = textureLod(tBase, muv, 1.6).rgb;
           float dist = length(gw - uFocus);

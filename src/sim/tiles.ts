@@ -7,9 +7,10 @@ import { CLASSES } from "./data/classes";
 import { SKILL, skillDot, skillMp, skillPower, skillVal, trainCap } from "./data/skills";
 import { rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
+import { monsterStats } from "./data/monsters";
 import { levelDiffXp } from "./progression";
 import type { Rng } from "./rng";
-import type { SpawnZone } from "./data/vale";
+import { LIDER_A_CADA, RENDA, alcance, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
 import type { ItemInstance } from "./types";
 
 // =============================================================================
@@ -60,6 +61,8 @@ const walker = (x: number, z: number, pos: Vec3): Walker => {
 export interface Mob extends Walker {
   id: number;
   sim: MonsterSim;
+  volta?: boolean; // foi levado longe demais: desistiu e está voltando pra casa
+  born?: number; // recém-nascido: até esta hora ainda não reparou em ninguém
   zone: number;
   group: number; // bando: quem nasceu junto luta junto
   home: [number, number];
@@ -137,6 +140,8 @@ export type Ev =
   | { k: "warn"; text: string }
   | { k: "die"; by: string; loss: number }
   | { k: "despawn"; id: number }
+  | { k: "nasce"; id: number } // voltou pro ninho
+  | { k: "lider"; id: number; name: string } // o líder do spot apareceu
   | { k: "train"; id: string; lv: number }
   | { k: "riposte"; id: number } // revidou na hora
   | { k: "endure" } // ia cair e não caiu
@@ -164,6 +169,14 @@ const SLOW = 0.6;
 const LEASH = 15;
 const VIEW = 26; // monstros mais longe que isso dormem
 
+// ninho: uma vaga fixa de um spot (ou uma zona comum, sem `in`)
+type Nest = SpawnZone & { in?: SpotState };
+export interface SpotState extends Spot {
+  zone: SpawnZone;
+  kills: number; // abates desde o último líder
+  due: boolean; // o próximo bando traz o líder
+  boss: Mob | null;
+}
 export class TileWorld {
   mobs: Mob[] = [];
   corpses: Corpse[] = [];
@@ -181,6 +194,8 @@ export class TileWorld {
   buffs: { id: string; name: string; t: number; max: number; v: number; tick?: number; pool?: number }[] = []; // tick: o que recupera aos poucos; pool: dano que ainda segura
   private zoneFx: { x: number; z: number; t: number; tick: number; power: number; r: number; slow: number }[] = [];
   private respawns: { zone: number; at: number }[] = [];
+  private zones: Nest[] = [];
+  spots: SpotState[] = [];
   private occ = new Set<number>();
   private time = 0;
   private corpseId = 1;
@@ -198,17 +213,40 @@ export class TileWorld {
   props: { id: number; kind: "espinhos" | "totem-brasa" | "totem-guerra"; x: number; z: number; t: number; age: number; tick: number; power: number; root: number }[] = [];
   private propId = 1;
   stillT = 0; // parado há quanto tempo (o arco e o cajado só atiram parados)
+  private presoT = 0; // há quanto tempo o alvo está fora de alcance e sem caminho
   private famT = 0;
   private leech = 0;
   private leechT = 0;
   private pendingHit: ({ mob: Mob; t: number; power: number } & HitOpts)[] = [];
 
-  constructor(public ch: Character, public map: TileMap, public rng: Rng, private zones: SpawnZone[], start: [number, number], pos: Vec3, private mkPos: () => Vec3, private npcAt: (x: number, z: number) => boolean) {
+  constructor(public ch: Character, public map: TileMap, public rng: Rng, zones: SpawnZone[], start: [number, number], pos: Vec3, private mkPos: () => Vec3, private npcAt: (x: number, z: number) => boolean) {
     this.me = { ...walker(start[0], start[1], pos), path: [], dir: [0, 0], atk: 0, swing: 0, dead: false, goal: null, reach: null };
     this.occ.add(key(start[0], start[1]));
-    zones.forEach((z, i) => {
-      for (let g = 0; g < z.groups; g++) this.spawnGroup(i);
-    });
+    this.addZones(zones);
+  }
+  // entra um mapa: cada spot vira os seus ninhos, e tudo nasce
+  addZones(zones: SpawnZone[]) {
+    const from = this.zones.length;
+    for (const z of zones) {
+      if (!z.spot) this.zones.push(z);
+      else {
+        const s: SpotState = { ...z.spot, zone: z, kills: 0, due: false, boss: null };
+        this.spots.push(s);
+        for (const [x, y] of ninhos(z)) this.zones.push({ ...z, x, z: y, radius: 0, groups: 1, spot: undefined, in: s });
+      }
+    }
+    for (let i = from; i < this.zones.length; i++) for (let g = 0; g < this.zones[i].groups; g++) this.spawnGroup(i, true);
+  }
+  // de que spot este monstro é
+  zoneSpot = (m: Mob) => this.zones[m.zone]?.in ?? null;
+  // em que spot este quadrado está
+  spotAt(x: number, z: number): SpotState | null {
+    let best: SpotState | null = null, bd = 1;
+    for (const s of this.spots) {
+      const d = Math.hypot(x - s.zone.x, z - s.zone.z) / alcance(s.zone);
+      if (d < bd) (bd = d), (best = s);
+    }
+    return best;
   }
 
   // ------------------------------------------------------------------ quadrados
@@ -239,6 +277,7 @@ export class TileWorld {
       return Math.max(a, b) + 0.42 * Math.min(a, b);
     };
     type N = { x: number; z: number; g: number; f: number; p: N | null };
+    const toPortal = !!this.map.portal?.(tx, tz);
     const openL: N[] = [{ x: sx, z: sz, g: 0, f: h(sx, sz), p: null }];
     const best = new Map<number, number>([[key(sx, sz), 0]]);
     let close: N = openL[0], ch = h(sx, sz), n = 0;
@@ -274,7 +313,7 @@ export class TileWorld {
       for (const [dx, dz] of DIRS) {
         const x = c.x + dx, z = c.z + dz;
         if (this.map.blocked(x, z) || !this.open(c.x, c.z, dx, dz)) continue;
-        if (this.map.portal?.(x, z) && !(x === tx && z === tz)) continue; // escada só se for o destino
+        if (!toPortal && this.map.portal?.(x, z)) continue; // escada e passagem só se for pra lá que se vai
         if (!ignoreMobs && (this.occ.has(key(x, z)) || this.npcAt(x, z)) && !(x === tx && z === tz)) continue;
         const g = c.g + (dx && dz ? 1.45 : 1), k = key(x, z);
         if ((best.get(k) ?? 1e9) <= g) continue;
@@ -753,8 +792,9 @@ export class TileWorld {
   }
 
   // ------------------------------------------------------------------ monstros
-  private spawnGroup(zone: number): boolean {
+  private spawnGroup(zone: number, first = false): boolean {
     const z = this.zones[zone], had = this.mobs.length;
+    if (z.in) return this.spawnNest(zone, first);
     const n = this.rng.int(...z.groupSize), gid = ++this.groupId;
     const a = this.rng.range(0, Math.PI * 2), r = Math.sqrt(this.rng.next()) * z.radius;
     const cx = Math.round(z.x + Math.cos(a) * r), cz = Math.round(z.z + Math.sin(a) * r);
@@ -767,6 +807,47 @@ export class TileWorld {
         break;
       }
     return this.mobs.length > had;
+  }
+  // ninho de um spot: o bando inteiro no mesmo lugar de sempre, mesmo com o jogador por perto
+  private spawnNest(zone: number, first: boolean): boolean {
+    const z = this.zones[zone], s = z.in!, gid = ++this.groupId;
+    if (!first && !this.me.dead && cheb(z.x, z.z, this.me.x, this.me.z) < (this.combatT > 0 ? 7 : 4)) return false; // no meio da briga não nasce em cima
+    const who = z.mix ? z.mix.flatMap(([id, n]) => Array<string>(n).fill(id)) : Array<string>(this.rng.int(...z.groupSize)).fill(z.monster);
+    const lead = !first && s.due && !s.boss;
+    let k = 0;
+    // do meio pra fora, em anéis; o sorteio só embaralha dentro do anel
+    for (let r = 0; r < 9 && k < who.length; r++) {
+      const ring: [number, number][] = [];
+      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && !((i + j) & 1)) ring.push([z.x + i, z.z + j]);
+      while (ring.length && k < who.length) {
+        const [x, y] = ring.splice(this.rng.int(0, ring.length - 1), 1)[0];
+        if (!this.free(x, y) || this.map.portal?.(x, y)) continue;
+        const pos = this.mkPos(), sim = spawnMonster(who[k], this.rng.int(...z.levels), x, y, zone, pos, this.mkPos(), this.rng);
+        const boss = lead && !k;
+        if (boss) {
+          const t = sim.tpl;
+          sim.tpl = { ...t, name: s.lider, rare: true, lider: true, hp: t.hp * 4, atk: t.atk * 1.2, scale: t.scale * 1.22, xp: t.xp * 6, how: `Líder de ${s.name}. ${t.how ?? ""}`, drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 1 }, relics: t.relics?.map((q) => ({ ...q, p: Math.min(1, q.p * 6) })) };
+          sim.level = z.levels[1] + 1;
+          sim.stats = monsterStats(sim.tpl, sim.level);
+          sim.hp = sim.stats.hpMax;
+        }
+        const m = this.enlist(this.mk(sim, x, y, pos, zone, gid));
+        if (boss) (s.boss = m), (s.due = false), (s.kills = 0), this.events.push({ k: "lider", id: m.id, name: s.lider });
+        if (!first) (m.born = this.time + 1.5), this.events.push({ k: "nasce", id: m.id });
+        k++;
+      }
+    }
+    return k > 0;
+  }
+  // caiu alguém de um ninho: a hora do próximo só corre com o bando inteiro no chão
+  private vaga(m: Mob, killed: boolean) {
+    const z = this.zones[m.zone];
+    if (!z) return;
+    const s = z.in;
+    if (!s) return void this.respawns.push({ zone: m.zone, at: this.time + z.respawn * (killed ? (m.sim.tpl.boss ? 1 : 1.8) * this.rng.range(0.9, 1.5) : 1) });
+    if (s.boss === m) (s.boss = null), (s.due ||= !killed);
+    else if (killed && !s.boss && !s.due && ++s.kills >= LIDER_A_CADA) s.due = true;
+    if (!this.mobs.some((q) => q.zone === m.zone)) this.respawns.push({ zone: m.zone, at: this.time + z.respawn * this.rng.range(0.9, 1.2) });
   }
   // tenta começar o golpe especial da espécie; marca os quadrados e devolve se deu
   private special(m: Mob, dist: number): boolean {
@@ -870,7 +951,7 @@ export class TileWorld {
     this.occ.delete(key(m.x, m.z));
     this.mobs.splice(this.mobs.indexOf(m), 1);
     this.drop(m);
-    if (m.zone >= 0) this.respawns.push({ zone: m.zone, at: this.time + this.zones[m.zone].respawn });
+    this.vaga(m, false);
     this.events.push({ k: "despawn", id: m.id });
   }
   clear() {
@@ -902,12 +983,13 @@ export class TileWorld {
     return m.sim.level < 8 ? 3 : m.sim.level < 14 ? 4 : 5;
   }
   anger(m: Mob) {
-    if (m.angry) return;
+    if (m.angry || (m.volta && cheb(m.x, m.z, ...m.home) > 12)) return;
+    m.volta = false;
     m.angry = true;
     m.repath = 0;
     B.onAnger(this, m);
     // alcateia: o bando dele vem junto (só o bando: senão um chama o outro e vem a campina inteira)
-    if (m.sim.tpl.behavior === "pack") for (const q of this.mobs) if (q.group === m.group && !q.angry && cheb(q.x, q.z, m.x, m.z) <= 7) this.anger(q);
+    if (m.sim.tpl.behavior === "pack" || this.zones[m.zone]?.mix) for (const q of this.mobs) if (q.group === m.group && !q.angry && cheb(q.x, q.z, m.x, m.z) <= 7) this.anger(q);
   }
 
   private hitMob(m: Mob, power: number, o: HitOpts = {}) {
@@ -972,13 +1054,15 @@ export class TileWorld {
     m.pos.x = m.x;
     m.pos.z = m.z;
     const lv = this.ch.d.level;
-    const xp = Math.max(1, Math.round(st.xp * levelDiffXp(m.sim.level - lv)));
+    const renda = this.zones[m.zone]?.in?.renda, bom = (q: Renda) => (renda === q ? RENDA[q].k : 1);
+    const xp = Math.max(1, Math.round(st.xp * levelDiffXp(m.sim.level - lv) * bom("xp"))), dr = m.sim.tpl.drops;
+    const tpl = renda ? { ...m.sim.tpl, drops: { ...dr, equip: dr.equip * bom("equip"), refine: dr.refine * bom("pedra"), potHp: dr.potHp * bom("pocao"), potMp: dr.potMp * bom("pocao") } } : m.sim.tpl;
     const c: Corpse = { id: this.corpseId++, mob: m, name: m.sim.tpl.name, x: m.x, z: m.z, t: 75, gold: m.stole ?? 0, items: [] };
-    for (const d of rollDrops(m.sim.tpl, m.sim.level, lv, this.ch.d.cls, this.rng, () => this.ch.uid()) as Drop[]) d.kind === "gold" ? (c.gold += d.amount) : c.items.push(d.item);
+    for (const d of rollDrops(tpl, m.sim.level, lv, this.ch.d.cls, this.rng, () => this.ch.uid(), bom("essencia")) as Drop[]) d.kind === "gold" ? (c.gold += Math.round(d.amount * bom("ouro"))) : c.items.push(d.item);
     this.corpses.push(c);
     this.mobs.splice(this.mobs.indexOf(m), 1);
     if (this.target === m) this.target = null;
-    if (m.zone >= 0) this.respawns.push({ zone: m.zone, at: this.time + this.zones[m.zone].respawn * (m.sim.tpl.boss ? 1 : 1.8) * this.rng.range(0.9, 1.5) });
+    this.vaga(m, true);
     if (this.ch.passive("sangue-quente") && !this.me.dead) {
       this.heal(skillVal(SKILL["sangue-quente"], this.ch.trainLv("sangue-quente")) / 100, true);
       for (let i = 0; i < 6; i++) this.teach("sangue-quente", m); // abate é bem mais raro que golpe
@@ -1178,7 +1262,7 @@ export class TileWorld {
       if (this.time >= r.at) {
         this.respawns.splice(this.respawns.indexOf(r), 1);
         const z = this.zones[r.zone];
-        if (this.mobs.filter((m) => m.zone === r.zone).length < z.groups * z.groupSize[1] && !this.spawnGroup(r.zone)) this.respawns.push({ zone: r.zone, at: this.time + 5 }); // jogador em cima do lugar: tenta de novo
+        if ((z.in ? !this.mobs.some((m) => m.zone === r.zone) : this.mobs.filter((m) => m.zone === r.zone).length < z.groups * z.groupSize[1]) && !this.spawnGroup(r.zone)) this.respawns.push({ zone: r.zone, at: this.time + (z.in ? 3 : 5) }); // jogador em cima do lugar: tenta de novo
       }
   }
 
@@ -1299,7 +1383,13 @@ export class TileWorld {
         if (m.goal) this.arrive();
         else if (this.target && this.follow && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
           const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
-          if (p.length) this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed);
+          if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
+          else if ((this.presoT += dt) > 0.8) {
+            // cercado e sem passagem até o alvo: bate em quem está na frente
+            this.presoT = 0;
+            const l = this.mobs.filter((o) => o.angry && !o.sim.hide && cheb(o.x, o.z, m.x, m.z) <= this.range && this.sees(m.x, m.z, o.x, o.z)).sort((a, b) => a.sim.hp - b.sim.hp);
+            if (l.length) this.target = l[0];
+          }
         }
       }
       if (m.t < 1) this.glide(m, 0); // a sobra do passo já conta neste quadro: anda sem engasgar
@@ -1373,9 +1463,11 @@ export class TileWorld {
     if (s.state === "strike" && s.t < 0.22) return;
 
     if (!m.angry) {
-      if (!me.dead && dist <= this.notice(m) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);
+      if (!me.dead && !m.volta && this.time > (m.born ?? 0) && dist <= this.notice(m) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);
     } else if (me.dead || (!(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26))) {
       m.angry = false;
+      m.volta = cheb(m.x, m.z, ...m.home) > 5;
+      if (m.volta && this.target === m) this.target = null; // desistiu: o jogador também larga
       m.hold = 0;
       if (s.phase) (s.phase = 0), (m.called = false), (m.warT = 0), (m.next = undefined);
       s.shut = s.rage = false;
@@ -1457,14 +1549,15 @@ export class TileWorld {
     }
     if (m.called && s.hp >= s.stats.hpMax) m.called = false;
     // passeia pelo território (volta pra casa se saiu de longe; cura aos poucos)
-    s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * 0.05 * dt);
+    s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * (m.volta ? 0.2 : 0.05) * dt);
     m.t = 1;
     this.setState(m, "idle");
     if ((m.wait -= dt) > 0 || T?.still || T?.calm) return;
     const far = cheb(m.x, m.z, ...m.home) > 5;
+    if (!far) m.volta = false;
     m.wait = far ? 0 : this.rng.chance(0.55) ? 0.02 : this.rng.range(1.5, 5);
-    const d = far ? this.path(m.x, m.z, ...m.home, 0, 300, true)[0] : null;
+    const d = far ? this.path(m.x, m.z, ...m.home, 0, 300, !m.volta)[0] : null;
     const [dx, dz] = d ? [d[0] - m.x, d[1] - m.z] : this.rng.pick(DIRS.slice(0, 4));
-    if (this.step(m, dx, dz, s.tpl.speed * (far ? 0.8 : 0.42))) this.setState(m, "wander");
+    if (this.step(m, dx, dz, s.tpl.speed * (m.volta ? 1.15 : far ? 0.8 : 0.42))) this.setState(m, "wander");
   }
 }
