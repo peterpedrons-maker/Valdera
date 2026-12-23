@@ -3,7 +3,9 @@
 
 export type ClassId = "guerreiro" | "paladino" | "cacador" | "barbaro" | "mago";
 // modelo de arma (game/rig.ts) de cada classe
-export type WeaponModel = "greatsword" | "sword" | "axe" | "bow" | "staff";
+// (a segunda linha é a outra arma de cada classe: daikatana, maça, dois machados, besta, varinha com orbe)
+export type WeaponModel = "greatsword" | "sword" | "axe" | "bow" | "staff"
+  | "katana" | "mace" | "axes" | "crossbow" | "wand";
 export type Primary = "vit" | "int" | "for" | "des";
 
 // atributos secundários (os únicos que itens, modificadores e buffs alteram)

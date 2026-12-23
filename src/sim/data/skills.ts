@@ -177,7 +177,7 @@ export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.cls || s.cl
 
 // ------------------------------------------------------------------ treino: sobe usando (seção 4)
 export const TRAIN_MAX = 100;
-export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", fe: "Fé no Escudo", purificar: "Luz Purificadora", arco: "Arco", machado: "Machado", cajado: "Cajado", ...Object.fromEntries(OUTRAS.filter((s) => s.kind === "passive").map((s) => [s.id, s.name])) };
+export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", fe: "Fé no Escudo", purificar: "Luz Purificadora", arco: "Arco", machado: "Machado", cajado: "Cajado", daikatana: "Daikatana", maca: "Maça", besta: "Besta", machados: "Machados Gêmeos", varinha: "Varinha e Orbe", ...Object.fromEntries(OUTRAS.filter((s) => s.kind === "passive").map((s) => [s.id, s.name])) };
 export const trainNeed = (n: number) => Math.round(40 * Math.pow(1.077, n - 1));
 export const trainCap = (monsterLevel: number) => Math.min(TRAIN_MAX, 25 + monsterLevel);
 export const TRAIN_DMG = 0.3; // % de dano por nível

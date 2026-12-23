@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { animeMaterial } from "./materials";
 import { Face } from "./face";
+import { buildCrossbow, buildKatana, buildMace, buildOrb, buildTwinAxe, buildWand } from "./armas";
 import { box, charTex, cone, ell, markShiny, mirrorPrim, paint, ring, sculpt, shineOf, type Prim, type SculptOpts, type Spread } from "./sculpt";
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
 // [nome, pai, offset local em repouso, ponta (fim do osso)]. Personagem olha pra +Z; a
 // esquerda dele é +X. Proporção anime "heroica atarracada": ~1,5 m, cabeça grande, ombros largos.
@@ -455,9 +456,12 @@ function bodyGeometry(def: BodyDef) {
 }
 
 // ------------------------------------------------------------------ armas
-export type WeaponId = "sword" | "greatsword" | "axe" | "bow" | "staff";
+export type MainWeapon = "sword" | "greatsword" | "axe" | "bow" | "staff";
+export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand";
+// de que classe é cada arma, dito pela primeira arma dela
+export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff" };
 
-function paintGeo(g: Geo, hex: string): Geo {
+export function paintGeo(g: Geo, hex: string): Geo {
   if (g.index) g = g.toNonIndexed();
   for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
   const c = new THREE.Color(hex);
@@ -471,7 +475,7 @@ function paintGeo(g: Geo, hex: string): Geo {
   return g;
 }
 // escultura sem skinning (armas): mesma técnica do corpo, convertida pra não indexada
-function carved(prims: Prim[], voxel: number): Geo {
+export function carved(prims: Prim[], voxel: number): Geo {
   const g = sculpt(prims, voxel).toNonIndexed();
   g.deleteAttribute("mid"); // armas se juntam com peças sem esse atributo
   return g;
@@ -481,20 +485,20 @@ function carved(prims: Prim[], voxel: number): Geo {
 // Cada tipo tem 3 níveis com DESENHO próprio (não só cor): o inicial é simples e enxuto,
 // o intermediário ganha guarda trabalhada e acabamento, o de fim de jogo é maior, com
 // silhueta marcante (lâmina ondulada, asas, gemas, runas brilhando).
-const GOLD = "#f2bd3e";
-const IRON = "#7a828e";
-const LEATH = "#4a2d18";
+export const GOLD = "#f2bd3e";
+export const IRON = "#7a828e";
+export const LEATH = "#4a2d18";
 // metais das armas
 markShiny(1, "#b9c2cc", "#d6e2ee", "#c0ccd8", "#c4ccd6", "#dfe9f3", "#f2ead8", "#cfd9e4", GOLD);
 markShiny(0.7, IRON, "#8e98a4", "#8fa3b8", "#9aa8b8", "#40444f", "#ffd84a");
 
-function ext(s: THREE.Shape, thick: number, bevel = thick, curve = 8): Geo {
+export function ext(s: THREE.Shape, thick: number, bevel = thick, curve = 8): Geo {
   const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: curve });
   g.translate(0, 0, -thick / 2);
   return g;
 }
 // desenho em XY (comprimento em +Y) → ao longo de +Z da mão
-function alongZ(g: Geo, z0: number) {
+export function alongZ(g: Geo, z0: number) {
   g.rotateX(Math.PI / 2);
   g.translate(0, 0, z0);
   return g;
@@ -510,7 +514,7 @@ function profBlade(len: number, z0: number, half: (t: number) => number, thick: 
 }
 // Lâmina de desenho animado: seção em losango (fio, quilha, fio) com uma face clara e a outra
 // escura já pintadas — o fio e a ponta se leem mesmo pequenos na tela.
-function blade(len: number, z0: number, half: (t: number) => number, thick: number, lit: string, dark: string, n = 26): Geo {
+export function blade(len: number, z0: number, half: (t: number) => number, thick: number, lit: string, dark: string, n = 26): Geo {
   const pos: number[] = [], nor: number[] = [], col: number[] = [];
   const A = new THREE.Color(lit), B = new THREE.Color(dark);
   const tri = (a: V3, b: V3, c: V3, k: THREE.Color, f: number): void => {
@@ -543,7 +547,7 @@ const leafHalf = (w: number, belly: number, tip: number) => (t: number) => {
   return t < 1 - tip ? b : b * Math.pow(Math.max(0, (1 - t) / tip), 0.8);
 };
 // afunila de `w` com `taper` ao longo do comprimento e termina em ponta na fração `tip`
-const taperHalf = (w: number, taper: number, tip: number) => (t: number) => {
+export const taperHalf = (w: number, taper: number, tip: number) => (t: number) => {
   const body = w * (1 - taper * t);
   return t < 1 - tip ? body : body * Math.max(0, (1 - t) / tip);
 };
@@ -553,11 +557,12 @@ function buildWeapon(id: WeaponId, v = 0): Geo {
   if (id === "sword") return buildSword(v);
   if (id === "axe") return buildAxe(v);
   if (id === "bow") return buildBow(v);
-  return buildStaff(v);
+  if (id === "staff") return buildStaff(v);
+  return { katana: buildKatana, mace: buildMace, axes: buildTwinAxe, crossbow: buildCrossbow, wand: buildWand }[id](v);
 }
 
 // Desenhos por faixa: 0 enferrujado · 3 bronze · 1 ferro · 2 fim de jogo.
-const RUST = "#8a6a56", RUSTD = "#5e463a", BRZ = "#c08142", BRZD = "#7d4a24", BRZG = "#e6bd66";
+export const RUST = "#8a6a56", RUSTD = "#5e463a", BRZ = "#c08142", BRZD = "#7d4a24", BRZG = "#e6bd66";
 markShiny(0.7, BRZ, BRZG);
 function buildGreatsword(v: number): Geo {
   if (v === 0) {
@@ -707,7 +712,7 @@ export function shieldGeometry(v: number) {
   return g;
 }
 
-function axeHead(scale: number, sx: number, z: number, color: string, thick = 0.02) {
+export function axeHead(scale: number, sx: number, z: number, color: string, thick = 0.02) {
   const h = new THREE.Shape();
   h.moveTo(0, -0.12 * scale);
   h.quadraticCurveTo(0.12 * scale, -0.16 * scale, 0.26 * scale, -0.22 * scale);
@@ -720,7 +725,7 @@ function axeHead(scale: number, sx: number, z: number, color: string, thick = 0.
   return paintGeo(g, color);
 }
 // lâmina em meia-lua: raiz estreita, pontas compridas e fio bem curvo
-function crescent(k: number, z: number, color: string, edge: string, drop = 0) {
+export function crescent(k: number, z: number, color: string, edge: string, drop = 0) {
   const mk = (s: number, col: string, th: number, x0: number) => {
     const h = new THREE.Shape();
     h.moveTo(x0, -0.06 * k);
@@ -914,6 +919,11 @@ export const WEAPON_INFO: Record<WeaponId, WeaponInfo> = {
   axe: { hand: "handR", trail: [[0, 0, 0.66], [0.3, 0, 0.82]], grip: [0, 0, -0.26], tip: [0.3, 0, 0.82] },
   bow: { hand: "handL", trail: null, grip: null, tip: [0, -0.06, 0] },
   staff: { hand: "handR", trail: [[0, 0, 0.45], [0, 0, 0.78]], grip: [0, 0, -0.28], tip: [0, 0, 0.74] },
+  katana: { hand: "handR", trail: [[0, 0, 0.3], [-0.16, 0, 1.16]], grip: [0, 0, -0.18], tip: [-0.16, 0, 1.16] },
+  mace: { hand: "handR", trail: [[0, 0, 0.35], [0, 0, 0.68]], grip: null, tip: [0, 0, 0.68] },
+  axes: { hand: "handR", trail: [[0, 0, 0.35], [0.2, 0, 0.45]], grip: null, tip: [0.15, 0, 0.45] },
+  crossbow: { hand: "handR", trail: null, grip: [0, -0.02, 0.21], tip: [0, 0.03, 0.46] },
+  wand: { hand: "handR", trail: null, grip: null, tip: [0, 0, 0.42] },
 };
 
 // onde a arma fica guardada fora de combate: osso, posição da empunhadura, direção da lâmina e
@@ -924,6 +934,11 @@ const STOW: Partial<Record<WeaponId, { bone: string; pos: V3; dir: V3; face: V3 
   bow: { bone: "chest2", pos: [0.03, -0.05, -0.25], dir: [0.5, 0.86, 0], face: [0, 0, 1] },
   staff: { bone: "chest2", pos: [0.03, -0.05, -0.2], dir: [0.42, 0.9, 0], face: [0, 0, -1] },
   sword: { bone: "hips", pos: [0.196, 0.055, 0.075], dir: [0.1, -0.74, -0.67], face: [1, 0, 0] },
+  katana: { bone: "hips", pos: [0.196, 0.07, 0.13], dir: [0.14, -0.56, -0.82], face: [1, 0, 0] },
+  mace: { bone: "hips", pos: [0.215, 0.05, 0.04], dir: [0.16, -0.95, -0.26], face: [1, 0, 0] },
+  axes: { bone: "chest2", pos: [0.13, -0.2, -0.185], dir: [-0.42, 0.9, 0], face: [0, 0, -1] },
+  crossbow: { bone: "chest2", pos: [0, -0.06, -0.2], dir: [0.3, 0.95, 0], face: [0, 0, -1] },
+  wand: { bone: "hips", pos: [-0.2, 0.05, 0.05], dir: [-0.12, -0.92, -0.36], face: [1, 0, 0] },
 };
 export const canStow = (id: WeaponId) => !!STOW[id];
 function stowQuat(dir: V3, face: V3) {
@@ -934,7 +949,8 @@ function stowQuat(dir: V3, face: V3) {
 }
 // bainha da espada (na cintura mesmo com a espada na mão)
 const scabbards = new Map<number, Geo>();
-function scabbardGeometry(v: number): Geo {
+function scabbardGeometry(id: WeaponId, v: number): Geo {
+  if (id === "katana") return saya(v);
   let g = scabbards.get(v);
   if (g) return g;
   const len = [0.66, 0.83, 0.96, 0.7][v] ?? 0.8, w = [0.054, 0.062, 0.076, 0.07][v] ?? 0.06;
@@ -950,6 +966,25 @@ function scabbardGeometry(v: number): Geo {
   return g;
 }
 
+// bainha da daikatana: laca, na mesma curva da lâmina
+const sayas = new Map<number, Geo>();
+function saya(v: number): Geo {
+  let g = sayas.get(v);
+  if (g) return g;
+  const len = [0.98, 1.08, 1.2, 1.02][v]!, k = [0.13, 0.18, 0.22, 0.16][v]!, col = ["#6a4228", "#1f2748", "#5a1820", "#7a2420"][v]!, metal = v === 0 ? IRON : v === 3 ? BRZG : GOLD;
+  const w = [0.046, 0.052, 0.06, 0.05][v]!, tie = v === 0 ? "#c9a888" : v === 3 ? "#f0d8a0" : "#e8e2d0", z = (t: number) => 0.11 + len * t;
+  g = carved([
+    box([0, 0, z(0.5)], [w, 0.021, len / 2], col, 0.016),
+    box([0, 0, z(0.02)], [w + 0.006, 0.026, 0.022], metal, 0.012, [0, 0, 0], 0.002),
+    box([0, 0, z(0.24)], [w + 0.005, 0.025, 0.016], tie, 0.01, [0, 0, 0], 0.002),
+    box([0, 0, z(0.985)], [w + 0.003, 0.024, 0.04], metal, 0.014, [0, 0, 0], 0.002),
+  ], 0.0092);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) - k * Math.max(0, (p.getZ(i) - 0.11) / len) ** 2);
+  sayas.set(v, g);
+  return g;
+}
+
 const weaponGeoCache = new Map<string, Geo>();
 export function weaponGeometry(id: WeaponId, variant = 0) {
   const key = id + ":" + variant;
@@ -959,6 +994,33 @@ export function weaponGeometry(id: WeaponId, variant = 0) {
     weaponGeoCache.set(key, g);
   }
   return g;
+}
+// o que vai na outra mão: o segundo machado (espelhado) ou o orbe da varinha
+const offCache = new Map<string, Geo>();
+function mirrored(g: Geo): Geo {
+  const m = g.clone().scale(-1, 1, 1);
+  for (const a of Object.values(m.attributes) as THREE.BufferAttribute[])
+    for (let i = 0; i < a.count; i += 3) // desfaz a inversão das faces trocando dois vértices
+      for (let c = 0; c < a.itemSize; c++) {
+        const q = a.array[(i + 1) * a.itemSize + c];
+        a.array[(i + 1) * a.itemSize + c] = a.array[(i + 2) * a.itemSize + c];
+        a.array[(i + 2) * a.itemSize + c] = q;
+      }
+  return m;
+}
+export function offhandGeometry(id: WeaponId, variant = 0): Geo | null {
+  if (id !== "axes" && id !== "wand") return null;
+  const key = id + ":" + variant;
+  let g = offCache.get(key);
+  if (!g) offCache.set(key, (g = id === "wand" ? buildOrb(variant) : mirrored(weaponGeometry(id, variant))));
+  return g;
+}
+// a arma inteira numa malha só, pros ícones: machados cruzados, varinha com o orbe do lado
+export function weaponPhoto(id: WeaponId, variant = 0): Geo {
+  const g = weaponGeometry(id, variant).clone(), off = offhandGeometry(id, variant)?.clone();
+  if (!off) return g;
+  if (id === "wand") return mergeGeometries([g.translate(-0.06, 0, 0), off.rotateX(Math.PI / 2).translate(0.13, 0, 0.16)])!;
+  return mergeGeometries([g.translate(0, 0, -0.16).rotateY(0.62).translate(0, 0.03, 0), off.translate(0, 0, -0.16).rotateY(-0.62).translate(0, -0.03, 0)])!;
 }
 
 // flecha (projétil) — haste, ponta e penas
@@ -999,6 +1061,8 @@ export class Rig {
   weapon: THREE.Mesh | null = null;
   weaponId: WeaponId | null = null;
   weaponVariant = 0;
+  // segundo machado ou orbe (o orbe flutua: quem o move é o Hero)
+  off: THREE.Mesh | null = null;
   // escudo preso no antebraço esquerdo (Paladino)
   shield: THREE.Mesh | null = null;
   shieldVariant: number | null = null;
@@ -1058,9 +1122,19 @@ export class Rig {
     this.weapon.layers.mask = this.mesh.layers.mask;
     this.scabbard?.removeFromParent();
     this.scabbard = null;
-    if (id === "sword") {
-      const st = STOW.sword!;
-      this.scabbard = new THREE.Mesh(scabbardGeometry(variant), this.weaponMaterial);
+    this.off?.removeFromParent();
+    this.off = null;
+    const other = offhandGeometry(id, variant);
+    if (other) {
+      this.off = new THREE.Mesh(other, this.weaponMaterial);
+      this.off.visible = wasVisible;
+      this.off.castShadow = true;
+      this.off.layers.mask = this.mesh.layers.mask;
+      if (id === "wand") this.group.add(this.off);
+    }
+    if (id === "sword" || id === "katana") {
+      const st = STOW[id]!;
+      this.scabbard = new THREE.Mesh(scabbardGeometry(id, variant), this.weaponMaterial);
       this.scabbard.castShadow = true;
       this.scabbard.layers.mask = this.mesh.layers.mask;
       this.scabbard.position.set(...st.pos);
@@ -1085,6 +1159,14 @@ export class Rig {
       this.weapon.quaternion.identity();
       this.weapon.position.set(0, info.hand === "handR" ? -0.06 : -0.055, 0.01);
       this.bones[info.hand].add(this.weapon);
+    }
+    if (this.off && this.weaponId === "axes") {
+      // o segundo machado repete o primeiro, espelhado
+      this.off.removeFromParent();
+      const p = this.weapon.position, q = this.weapon.quaternion;
+      this.off.position.set(-p.x, p.y, p.z - (st ? 0.03 : 0));
+      this.off.quaternion.set(q.x, -q.y, -q.z, q.w);
+      this.bones[st ? st.bone : "handL"].add(this.off);
     }
     if (this.shield) {
       this.shield.removeFromParent();
@@ -1125,6 +1207,7 @@ export class Rig {
     if (src.weaponId) this.setWeapon(src.weaponId, src.weaponVariant);
     this.setShield(src.shieldVariant);
     this.stow(src.stowed, src.backOff);
+    if (this.off && src.off && src.weaponId === "wand") this.off.position.copy(src.off.position);
     if (this.mesh.geometry !== src.mesh.geometry) this.mesh.geometry = src.mesh.geometry;
     this.group.position.copy(src.group.position);
     this.group.quaternion.copy(src.group.quaternion);

@@ -23,6 +23,7 @@ export interface ItemTpl {
   tier?: Tier;
   // aparência no personagem (ids do sistema visual em game/gear.ts e game/rig.ts)
   visual?: string;
+  arm?: { train: string; time: number; range: number }; // arma: treino, segundos entre golpes automáticos e alcance em quadrados
   weaponVisual?: { type: WeaponModel; variant: number };
   shieldVisual?: number;
   desc?: string;
@@ -42,7 +43,6 @@ interface Band {
   armorNames: Record<"head" | "chest" | "shoulders" | "hands" | "legs" | "feet", string>;
   visuals: Record<"head" | "chest" | "shoulders" | "hands" | "legs" | "feet", string | undefined>;
   gsVariant: number;
-  swVariant: number;
   shieldVariant: number;
 }
 
@@ -55,7 +55,6 @@ const BANDS: Band[] = [
     armorNames: { head: "Chapéu Gasto", chest: "Gibão Gasto", shoulders: "Ombreiras Gastas", hands: "Luvas Gastas", legs: "Calça Gasta", feet: "Botas Gastas" },
     visuals: { head: "gorro-couro", chest: "gibao-couro", shoulders: "ombreiras-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" },
     gsVariant: 0,
-    swVariant: 0,
     shieldVariant: 0,
   },
   {
@@ -65,7 +64,6 @@ const BANDS: Band[] = [
     armorNames: { head: "Elmo de Bronze", chest: "Peitoral de Bronze", shoulders: "Ombreiras de Bronze", hands: "Manoplas de Bronze", legs: "Grevas de Bronze", feet: "Botas de Bronze" },
     visuals: { head: "elmo-bronze", chest: "couraca-bronze", shoulders: "ombreiras-bronze", hands: "manoplas-bronze", legs: "grevas-bronze", feet: "botas-bronze" },
     gsVariant: 3,
-    swVariant: 3,
     shieldVariant: 3,
   },
   {
@@ -75,7 +73,6 @@ const BANDS: Band[] = [
     armorNames: { head: "Elmo de Ferro", chest: "Peitoral de Ferro", shoulders: "Ombreiras de Ferro", hands: "Manoplas de Ferro", legs: "Grevas de Ferro", feet: "Botas de Ferro" },
     visuals: { head: "elmo-cavaleiro", chest: "couraca-cavaleiro", shoulders: "ombreiras-aco", hands: "manoplas-aco", legs: "grevas-aco", feet: "botas-aco" },
     gsVariant: 1,
-    swVariant: 1,
     shieldVariant: 1,
   },
 ];
@@ -84,37 +81,27 @@ const r = (v: number) => Math.round(v);
 
 for (const b of BANDS) {
   const L = b.level;
-  const wName = b.key === "enferrujado" ? (n: string) => `${n} Enferrujad${n === "Espada" ? "a" : "o"}` : (n: string) => `${n} de ${b.faixa}`;
-  // Montante (Guerreiro): arma "pesada" — mais ataque, menos precisão, pede muita Força
-  add({
-    id: `montante-${b.key}`, name: wName("Montante"), kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
-    classes: ["guerreiro"], base: { atk: r(16 + L * 4.2), acc: r(6 + L * 0.6) }, req: { for: r(10 + L * 1.05) },
-    price: r(20 + L * L * 3), weaponVisual: { type: "greatsword", variant: b.gsVariant },
-  });
-  // Espada (Paladino): uma mão, mais precisa; o escudo compensa a defesa
-  add({
-    id: `espada-${b.key}`, name: wName("Espada"), kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
-    classes: ["paladino"], base: { atk: r(13 + L * 3.9), acc: r(10 + L * 0.9) }, req: { for: r(8 + L * 0.7), des: r(4 + L * 0.4) },
-    price: r(18 + L * L * 2.6), weaponVisual: { type: "sword", variant: b.swVariant },
-  });
-  // Arco: Destreza na frente, um pouco de Força
-  add({
-    id: `arco-${b.key}`, name: b.key === "enferrujado" ? "Arco Gasto" : b.key === "bronze" ? "Arco de Caça" : "Arco Longo", kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
-    classes: ["cacador"], base: { atk: r(12 + L * 3.7), acc: r(10 + L * 0.9) }, req: { des: r(9 + L * 0.8), for: r(4 + L * 0.3) },
-    price: r(18 + L * L * 2.8), weaponVisual: { type: "bow", variant: b.swVariant },
-  });
-  // Machado grande: o golpe mais pesado e mais lento
-  add({
-    id: `machado-${b.key}`, name: wName("Machado"), kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
-    classes: ["barbaro"], base: { atk: r(18 + L * 4.6), acc: r(5 + L * 0.5) }, req: { for: r(11 + L * 1.08) },
-    price: r(20 + L * L * 3), weaponVisual: { type: "axe", variant: b.gsVariant },
-  });
-  // Cajado: ataque mágico
-  add({
-    id: `cajado-${b.key}`, name: b.key === "enferrujado" ? "Cajado de Galho" : b.key === "bronze" ? "Cajado de Bronze" : "Cajado de Cristal", kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
-    classes: ["mago"], base: { matk: r(16 + L * 4.5), acc: r(14 + L * 1.4) }, req: { int: r(12 + L * 1.05) },
-    price: r(20 + L * L * 3), weaponVisual: { type: "staff", variant: b.gsVariant },
-  });
+  const tier = b.key === "enferrujado" ? 0 : b.key === "bronze" ? 1 : 2;
+  const rust = (n: string, end = "o") => (tier ? `${n} de ${b.faixa}` : `${n} Enferrujad${end}`);
+  // Cada classe tem duas armas: uma pesada (mais ataque, erra mais, bate devagar, pede só o atributo principal)
+  // e uma precisa (menos ataque, acerta mais, bate mais rápido, divide o requisito com a Destreza).
+  // Sem efeito especial: a diferença está nos números e em como o jogador distribui os pontos.
+  const arm = (o: { id: string; name: string; cls: ClassId; type: WeaponModel; train: string; time: number; range?: number; base: Partial<Stats>; req: Partial<Record<Primary, number>>; price?: number; desc?: string }) =>
+    add({
+      id: `${o.id}-${b.key}`, name: o.name, kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1], classes: [o.cls],
+      base: Object.fromEntries(Object.entries(o.base).map(([k, v]) => [k, r(v)])), req: Object.fromEntries(Object.entries(o.req).map(([k, v]) => [k, r(v)])),
+      price: r(20 + L * L * (o.price ?? 3)), arm: { train: o.train, time: o.time, range: o.range ?? 1 }, weaponVisual: { type: o.type, variant: b.gsVariant }, desc: o.desc,
+    });
+  arm({ id: "montante", name: rust("Montante"), cls: "guerreiro", type: "greatsword", train: "montante", time: 1.7, base: { atk: 16 + L * 4.2, acc: 6 + L * 0.6 }, req: { for: 10 + L * 1.05 } });
+  arm({ id: "daikatana", name: rust("Daikatana", "a"), cls: "guerreiro", type: "katana", train: "daikatana", time: 1.45, base: { atk: 14 + L * 3.75, acc: 10 + L }, req: { for: 8 + L * 0.7, des: 6 + L * 0.5 } });
+  arm({ id: "espada", name: rust("Espada", "a"), cls: "paladino", type: "sword", train: "espada", time: 1.5, base: { atk: 13 + L * 3.9, acc: 10 + L * 0.9 }, req: { for: 8 + L * 0.7, des: 4 + L * 0.4 }, price: 2.6 });
+  arm({ id: "maca", name: rust("Maça", "a"), cls: "paladino", type: "mace", train: "maca", time: 1.7, base: { atk: 14 + L * 4.3, acc: 6 + L * 0.6 }, req: { for: 9 + L }, price: 2.6 });
+  arm({ id: "arco", name: ["Arco Gasto", "Arco de Caça", "Arco Longo"][tier], cls: "cacador", type: "bow", train: "arco", time: 1.7, range: 6, base: { atk: 12 + L * 3.7, acc: 10 + L * 0.9 }, req: { des: 9 + L * 0.8, for: 4 + L * 0.3 }, price: 2.8 });
+  arm({ id: "besta", name: ["Besta Gasta", "Besta de Bronze", "Besta de Ferro"][tier], cls: "cacador", type: "crossbow", train: "besta", time: 2, range: 6, base: { atk: 14 + L * 4.05, acc: 6 + L * 0.6 }, req: { des: 11 + L * 1.05 }, price: 2.8 });
+  arm({ id: "machado", name: rust("Machado"), cls: "barbaro", type: "axe", train: "machado", time: 1.9, base: { atk: 18 + L * 4.6, acc: 5 + L * 0.5 }, req: { for: 11 + L * 1.08 } });
+  arm({ id: "machados", name: tier ? `Machados Gêmeos de ${b.faixa}` : "Machados Gêmeos Enferrujados", cls: "barbaro", type: "axes", train: "machados", time: 1.55, base: { atk: 15 + L * 4.15, acc: 9 + L * 0.9 }, req: { for: 9 + L * 0.72, des: 5 + L * 0.42 }, desc: "Um machado em cada mão." });
+  arm({ id: "cajado", name: ["Cajado de Galho", "Cajado de Bronze", "Cajado de Cristal"][tier], cls: "mago", type: "staff", train: "cajado", time: 1.7, range: 5, base: { matk: 16 + L * 4.5, acc: 14 + L * 1.4 }, req: { int: 12 + L * 1.05 } });
+  arm({ id: "varinha", name: ["Varinha de Galho e Orbe", "Varinha de Bronze e Orbe", "Varinha de Cristal e Orbe"][tier], cls: "mago", type: "wand", train: "varinha", time: 1.45, range: 5, base: { matk: 14 + L * 4.2, acc: 18 + L * 1.8 }, req: { int: 9 + L * 0.75, des: 4 + L * 0.42 }, desc: "Varinha numa mão, orbe flutuando na outra." });
   add({
     id: `escudo-${b.key}`, name: b.key === "enferrujado" ? "Broquel Enferrujado" : `Escudo de ${b.faixa}`, kind: "shield", slot: "offhand", level: L, faixa: b.faixa, size: [1, 1],
     classes: ["paladino"], base: { def: r(6 + L * 1.8), block: r(8 + L * 0.3) }, req: { for: r(6 + L * 0.6) },
@@ -181,6 +168,9 @@ add({ id: "pocao-mana-m", name: "Poção de Mana Média", kind: "potion", level:
 add({ id: "pedra-refino-baixo", name: "Pedra de Refino (Baixo)", kind: "material", level: 1, tier: "baixo", size: [1, 1], stack: 200, price: 6, desc: "Material de refino do Ferreiro, pra itens até o nível 20." });
 
 export const ITEM_TPL: Record<string, ItemTpl> = Object.fromEntries(T.map((t) => [t.id, t]));
+// treinos das duas armas de cada classe, na ordem: a inicial e a outra
+export const CLASS_ARMS = {} as Record<ClassId, string[]>;
+for (const t of T) if (t.arm && t.level === 1) (CLASS_ARMS[t.classes![0]] ??= []).push(t.arm.train);
 // o que cai sorteado (acessório e capa são fixos e têm lugar certo pra cair)
 export const EQUIP_TPLS = T.filter((t) => t.slot && t.kind !== "acc");
 // espaços onde um item pode ir: 4 anéis, 2 brincos, 2 braceletes

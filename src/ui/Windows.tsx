@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
 import { isMuted, setMuted, sfx } from "@/game/audio";
 import { Controls } from "@/Start";
+import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
 import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
 import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
@@ -29,6 +30,7 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
       <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
       <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.kind === "potion" ? "Poção" : "Material"}</p>
       {t.desc && <p>{t.desc}</p>}
+      {t.arm && <p className="arm">{TRAIN_NAME[t.arm.train]}: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}{cmp && tpl(worn!.tpl).arm!.time !== t.arm.time && <em className={t.arm.time < tpl(worn!.tpl).arm!.time ? "good" : "bad"}> {t.arm.time < tpl(worn!.tpl).arm!.time ? "▲ mais rápida" : "▼ mais lenta"}</em>}</p>}
       {keys.length > 0 && (
         <ul>
           {keys.map((k) => {

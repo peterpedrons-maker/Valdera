@@ -11,7 +11,7 @@ import { LOOK, animeMaterial, setSmoothLook } from "../src/game/materials";
 import { stocky } from "../src/game/hero";
 import { MonsterView } from "../src/game/monster";
 import { NPCS } from "../src/game/npcs";
-import { Rig, shieldGeometry, weaponGeometry, type WeaponId } from "../src/game/rig";
+import { Rig, shieldGeometry, weaponPhoto, type WeaponId } from "../src/game/rig";
 import { loadSurfaces } from "../src/game/surface";
 import { ITEM_TPL, iconOf } from "../src/sim/data/items";
 import { MONSTERS } from "../src/sim/data/monsters";
@@ -292,7 +292,7 @@ const turned = (im: HTMLCanvasElement, a: number, k = 1, dx = 0, dy = 0) => {
   return c;
 };
 // espada em pé, ponta pra cima
-const blade = (id: WeaponId, v: number) => model(weaponGeometry(id, v).clone().rotateZ(id === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateY(0.22), { pad: 1.08 });
+const blade = (id: WeaponId, v: number) => model(weaponPhoto(id, v).rotateZ(id === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateY(0.22), { pad: 1.08 });
 const vignette = (x: Ctx) => {
   const g = x.createRadialGradient(PX / 2, PX / 2, PX * 0.4, PX / 2, PX / 2, PX * 0.74);
   g.addColorStop(0, "#0000");
@@ -510,6 +510,11 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   prisao(x) { backdrop(x, "#4a2a8a", "#0a0418"); glow(x, C, C + 60, 200, "#b06aff", 0.6); x.save(); x.shadowColor = "#b06aff"; x.shadowBlur = 22; x.strokeStyle = "#d8b0ff"; for (const y of [92, 300]) { x.lineWidth = 14; x.beginPath(); x.ellipse(C, y, 126, 38, 0, 0, 7); x.stroke(); } for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI, u = C - Math.cos(a) * 126, d = Math.sin(a) * 36; x.lineWidth = 12; x.beginPath(); x.moveTo(u, 92 + d); x.lineTo(u, 300 + d); x.stroke(); } x.restore(); ball(x, C, C + 6, 40, "#ffb0c8", "#a03a8a"); },
   concentracao(x) { backdrop(x, "#2a5aa8", "#060e24"); glow(x, C, C, 220, "#7ab8ff", 0.5); drop(x, C, C + 44, 92, "#d8f0ff", "#1a5ad8", "#06122e"); burst(x, C + 100, 96, 50, 7, "#ffffff", 3); },
   "ponto-fraco"(x) { backdrop(x, "#4a7a9a", "#08141e"); shard(x, C - 8, C + 10, 0.16, 168, 72); bolt(x, [[C - 60, 90], [C + 10, 168], [C - 30, 226], [C + 46, 318]], "#ffb04a", 9); x.save(); x.globalAlpha = 0.95; reticle(x, 112, "#ff9a3a", 9); x.restore(); },
+  daikatana(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("katana", 1, 0.72, 1.2)); },
+  maca(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("mace", 1, 0.72, 1.1)); },
+  besta(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("crossbow", 1, 0.72, 0.9)); },
+  machados(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("axes", 1, 0, 0.95)); },
+  varinha(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("wand", 1, 0.5, 0.86)); },
   cajado(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("staff", 1, 0.72, 1.2)); },
 
   brutal(x) {

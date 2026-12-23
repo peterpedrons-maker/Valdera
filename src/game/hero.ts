@@ -6,7 +6,7 @@ import { GAIT } from "./gait";
 import { characterGeometry, faceLook, type Appearance, type Equipment } from "./gear";
 import { CapeWind } from "./jiggle";
 import { LEAN, turnTo } from "./stance";
-import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
+import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
 
 // Personagem no mundo de quadrados: só a aparência. A regra diz onde ele está, pra onde olha e
 // quando bate; aqui a passada, os golpes, a arma guardada fora de combate e a capa.
@@ -17,10 +17,17 @@ export function stocky(B: Record<string, THREE.Bone>) {
   B.head.scale.setScalar(1.27);
   for (const b of ["handL", "handR"]) B[b].scale.setScalar(1.12);
 }
-const SWINGS: Record<WeaponId, string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"], axe: ["ax1", "ax2"], bow: ["bowShot", "bowShot"], staff: ["staffCast", "staffCast2"] };
+const SWINGS: Record<WeaponId, string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"], axe: ["ax1", "ax2"], bow: ["bowShot", "bowShot"], staff: ["staffCast", "staffCast2"], katana: ["ka1", "ka2"], mace: ["a1", "a2"], axes: ["tw1", "tw2"], crossbow: ["xbShot", "xbShot"], wand: ["wdCast", "wdCast2"] };
 // parado e andando com a arma na mão
-const IDLE: Record<WeaponId, string> = { greatsword: "gsIdle", sword: "idle", axe: "axIdle", bow: "bowIdle", staff: "stIdle" };
-const RUN: Record<WeaponId, Clip> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, axe: CLIPS.runAx, bow: CLIPS.runBow, staff: CLIPS.runSt };
+const IDLE: Record<WeaponId, string> = { greatsword: "gsIdle", sword: "idle", axe: "axIdle", bow: "bowIdle", staff: "stIdle", katana: "kaIdle", mace: "idle", axes: "twIdle", crossbow: "xbIdle", wand: "wdIdle" };
+const RUN: Record<WeaponId, Clip> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, axe: CLIPS.runAx, bow: CLIPS.runBow, staff: CLIPS.runSt, katana: GAIT.jogGs, mace: GAIT.jogSh, axes: CLIPS.runTw, crossbow: CLIPS.runXb, wand: CLIPS.runWd };
+// a mesma habilidade com a segunda arma da classe: troca o gesto da primeira pelo dela
+const SWAP: Partial<Record<WeaponId, Record<string, string>>> = {
+  katana: { gs1: "ka1", gs2: "ka2" },
+  axes: { ax1: "tw1", ax2: "twCross", ax3: "twBoth" },
+  crossbow: { bowShot: "xbShot", bowPower: "xbPower", bowSky: "xbSky", backflipShot: "xbFlip" },
+  wand: { staffCast: "wdCast", staffCast2: "wdCast2", staffBig: "wdBig", staffSlam: "wdSlam" },
+};
 // gesto de cada habilidade das outras classes: clipe, duração, velocidade
 const ACTS: Record<string, [string, number, number]> = {
   certeiro: ["bowPower", 0.5, 2], chuva: ["bowSky", 0.55, 2], perna: ["bowShot", 0.42, 1], veneno: ["bowShot", 0.42, 1], marca: ["bowShot", 0.4, 1], perfurante: ["bowPower", 0.5, 2.2], explosiva: ["bowPower", 0.5, 2.2],
@@ -29,6 +36,7 @@ const ACTS: Record<string, [string, number, number]> = {
   "totem-brasa": ["consecrate", 0.7, 1.2], "pele-urso": ["warcry", 0.85, 1.1], rugido: ["warcry", 0.85, 1.3],
   dardo: ["staffCast", 0.45, 1.1], nova: ["staffSlam", 0.7, 1.3], raios: ["staffCast2", 0.5, 1.1], estaca: ["staffCast", 0.45, 1.1], "escudo-magico": ["staffBig", 0.7, 1.4], bola: ["staffCast2", 0.5, 1.1], foco: ["staffBig", 0.8, 1.2], meteoro: ["staffBig", 0.8, 1.3], orbe: ["staffCast2", 0.5, 1], familiar: ["staffBig", 0.8, 1.2], prisao: ["staffSlam", 0.7, 1.3],
 };
+const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand"]); // guardadas na cintura
 
 export class Hero {
   rig = new Rig({ parts: EMPTY_PARTS, weapon: "greatsword", face: true });
@@ -69,7 +77,7 @@ export class Hero {
     this.weapon = id;
     this.rig.setGeometry(characterGeometry(app, eq));
     this.rig.setWeapon(id, variant);
-    this.rig.setShield(id === "sword" ? shield : null);
+    this.rig.setShield(MAIN_OF[id] === "sword" ? shield : null);
     this.rig.stow(!this.armed && canStow(id), eq.back ? 0.075 : 0);
     this.rig.face?.setLook(faceLook(app, eq));
   }
@@ -81,11 +89,11 @@ export class Hero {
   }
   private act(clip: string, dur: number, speed = 1, spin = 0) {
     this.draw();
-    this.anim.play(CLIPS[clip], 0.06, speed);
+    this.anim.play(CLIPS[SWAP[this.weapon]?.[clip] ?? clip], 0.06, speed);
     this.action = { t: 0, dur, spin };
   }
   swing(spell?: string) {
-    const two = this.weapon === "greatsword";
+    const two = MAIN_OF[this.weapon] === "greatsword";
     this.chain = [];
     this.sat = 0;
     if (spell && ACTS[spell]) this.act(...ACTS[spell]);
@@ -94,7 +102,7 @@ export class Hero {
       this.chain = [["bowShot", 0.2, 2], ["bowShot", 0.42, 1.6]];
     } else if (spell === "frenesi") {
       this.act("ax1", 0.2, 2.2);
-      this.chain = [["ax2", 0.2, 2.2], ["ax1", 0.2, 2.2], ["ax3", 0.55, 1.4]];
+      this.chain = this.weapon === "axes" ? [["tw2", 0.2, 2.2], ["ax1", 0.2, 2.2], ["ax2", 0.2, 2.2], ["ax3", 0.55, 1.4]] : [["ax2", 0.2, 2.2], ["ax1", 0.2, 2.2], ["ax3", 0.55, 1.4]];
     } else if (spell === "passo-arcano") return;
     else if (spell === "triplo") {
       this.act("gs1", 0.21, 1.9);
@@ -168,7 +176,7 @@ export class Hero {
   update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean, sit = false) {
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
     this.bareT = Math.max(0, this.bareT - dt);
-    const thrown = this.weapon === "axe" ? this.rig.weapon : this.rig.shield;
+    const thrown = MAIN_OF[this.weapon] === "axe" ? this.rig.weapon : this.rig.shield;
     if (thrown) thrown.visible = this.bareT <= 0;
     this.last.copy(pos);
     // vira pra direção exata do passo (diagonal também), num giro macio: travar em 4 lados fazia
@@ -180,7 +188,7 @@ export class Hero {
       if (combat && !this.armed) this.draw();
       if (!combat && this.armed && this.stowT < 0 && !this.action) {
         this.stowT = 0;
-        this.over.play(this.weapon === "sword" ? GAIT.stowHip : GAIT.stowBack, 0);
+        this.over.play(HIP.has(this.weapon) ? GAIT.stowHip : GAIT.stowBack, 0);
       }
       if (this.action) {
         const a = this.action;
@@ -236,6 +244,7 @@ export class Hero {
     this.art.postUpdate(dt);
     this.aim(dt);
     this.grip(dt, twoHand);
+    this.orb(dt);
     this.cape.update(dt, this.facing + spin, moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
     this.lean += ((this.dead ? 0 : LEAN) - this.lean) * Math.min(1, dt * 8);
     g.rotation.x = -this.lean; // …e inclinado só na hora de desenhar
@@ -257,6 +266,21 @@ export class Hero {
     const w = THREE.MathUtils.smoothstep(this.stowT, 0, 0.14) * (1 - THREE.MathUtils.smoothstep(this.stowT, 0.42, 0.62));
     for (const b of ["chest", "head", "clavicleR", "upperArmR", "foreArmR", "handR", "clavicleL", "upperArmL", "foreArmL"] as const) this.rig.bones[b].quaternion.slerp(this.over.out[BONE_IDX[b]], w);
     if (this.stowT > 0.62) this.stowT = -1;
+  }
+
+  // orbe da varinha: boia sobre a palma na luta e do lado do ombro fora dela
+  private orbT = 0;
+  private orb(dt: number) {
+    const o = this.rig.off, g = this.rig.group;
+    if (!o || this.weapon !== "wand") return;
+    this.orbT += dt;
+    const p = new THREE.Vector3();
+    if (this.dead) p.set(0.5, 0.1, 0.2);
+    else if (this.armed) g.worldToLocal(this.rig.bones.handL.getWorldPosition(p)).add(new THREE.Vector3(0.02, 0.2, 0.05));
+    else p.set(0.4, 1.12, -0.06);
+    p.y += Math.sin(this.orbT * 2.4) * 0.025;
+    o.position.lerp(p, o.position.lengthSq() < 0.01 ? 1 : 1 - Math.exp(-14 * dt));
+    o.rotation.y = this.orbT * 0.9;
   }
 
   // correndo com o montante sacado: a lâmina descansa no ombro

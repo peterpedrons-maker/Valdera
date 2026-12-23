@@ -325,7 +325,7 @@ export class TileWorld {
   }
   // alcance do golpe automático
   get range() {
-    const r = CLASSES[this.ch.d.cls].range;
+    const r = this.ch.arm.range;
     return r > 1 && this.buff("aguia") ? r + 1 : r;
   }
   private val(id: string) {
@@ -416,7 +416,7 @@ export class TileWorld {
       this.face(me, t.x, t.z);
       tiles.push([t.x, t.z]);
       // flecha e magia levam um instante pra chegar
-      const shot = s.kind === "bolt" && !s.bounce && CLASSES[this.ch.d.cls].range > 1, fly = shot ? 0.24 + d * 0.045 : 0.2;
+      const shot = s.kind === "bolt" && !s.bounce && this.ch.arm.range > 1, fly = shot ? 0.24 + d * 0.045 : 0.2;
       if (shot) this.events.push({ k: "shot", id: t.id, t: fly, kind: id, n: s.hits });
       const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, act };
       for (let i = 0; i < (s.hits ?? 1); i++) this.pendingHit.push({ mob: t, t: (s.kind === "rush" ? me.dur : fly) + i * 0.2, power: pw, ...o });
@@ -1021,12 +1021,12 @@ export class TileWorld {
       if (m.t < 1) this.glide(m, 0); // a sobra do passo já conta neste quadro: anda sem engasgar
     }
     // golpe automático no alvo encostado
-    const q = this.target, C = CLASSES[ch.d.cls], R = this.range;
+    const q = this.target, R = this.range;
     this.stillT = m.t >= 1 && !m.dir[0] && !m.dir[1] ? this.stillT + dt : 0;
     const d = q ? cheb(q.x, q.z, m.x, m.z) : 99;
     if (q && m.atk <= 0 && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {
       this.face(m, q.x, q.z);
-      m.atk = C.attackTime / (1 + ch.stats.atkSpd / 100 + this.val("furia"));
+      m.atk = ch.arm.time / (1 + ch.stats.atkSpd / 100 + this.val("furia"));
       m.swing = 0.5;
       this.events.push({ k: "swing" });
       const fly = R > 1 ? 0.26 + d * 0.05 : 0.24;

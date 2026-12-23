@@ -1893,4 +1893,168 @@ DEFS.dance = {
   ],
 };
 
+// ================================================================ a segunda arma de cada classe
+// a mesma pose do outro lado (esquerda ↔ direita)
+function mirrorPose(p: PoseDef): PoseDef {
+  const out: PoseDef = { h: p.h };
+  for (const [b, v] of Object.entries(p) as [string, [number, number, number] | number][]) {
+    if (typeof v === "number") continue;
+    const o = b.replace(/([LR])(\d?)$/, (_, s: string, n: string) => (s === "L" ? "R" : "L") + n) as "handL";
+    out[o] = [v[0], -v[1], -v[2]];
+  }
+  if (p.h === undefined) delete out.h;
+  return out;
+}
+const mirrorClip = (d: ClipDef): ClipDef => ({ ...d, keys: d.keys.map((k) => ({ ...k, p: mirrorPose(k.p) })) });
+
+// daikatana: guarda baixa à frente do corpo, cortes curtos que saem do quadril
+const KA_IDLE: PoseDef = P(STANCE, { h: -0.13, hips: [0, -22, 0], spine: [8, 6, 0], chest: [4, 12, 0], head: [-8, 6, 0], upperArmR: [-32, 26, -6], foreArmR: [-48, 0, 0], handR: [52, 0, -50], thighL: [-34, 0, 8], shinL: [38, 0, 0], thighR: [20, 0, -10], shinR: [30, 0, 0], footR: [-44, 0, 0] });
+DEFS.kaIdle = { dur: 2, loop: true, keys: [{ t: 0, p: KA_IDLE }, { t: 1, p: P(KA_IDLE, { h: -0.145, chest: [6, 11, 0], handR: [50, 0, -50] }) }, { t: 2, p: KA_IDLE }] };
+// corte em diagonal, do ombro direito ao quadril esquerdo
+DEFS.ka1 = {
+  dur: 0.5,
+  keys: [
+    { t: 0, p: KA_IDLE },
+    { t: 0.12, p: P(LUNGE_L, { h: -0.08, hips: [-2, -30, 0], spine: [-4, -10, 0], chest: [-6, -28, 0], head: [6, 45, 0], upperArmR: [-140, -20, -40], foreArmR: [-40, 0, 0], handR: [70, 0, 0], clavicleR: [0, 0, -12] }), e: "out" },
+    { t: 0.19, p: P(LUNGE_L, { h: -0.24, hips: [16, 18, 0], spine: [14, 10, 0], chest: [10, 32, 0], head: [-22, -35, 0], upperArmR: [-48, 52, -34], foreArmR: [-4, 0, 0], handR: [86, 0, 0], clavicleR: [0, 20, 4] }), e: "snap" },
+    { t: 0.29, p: P(LUNGE_L, { h: -0.25, hips: [16, 26, 0], spine: [14, 12, 0], chest: [10, 42, 0], head: [-20, -50, 0], upperArmR: [-20, 72, -28], foreArmR: [-8, 0, 0], handR: [84, 0, 0] }), e: "out" },
+    { t: 0.5, p: KA_IDLE },
+  ],
+};
+// volta rente, da esquerda pra direita
+DEFS.ka2 = {
+  dur: 0.48,
+  keys: [
+    { t: 0, p: P(KA_IDLE, { h: -0.16 }) },
+    { t: 0.1, p: P(SLASH2_WIND, LUNGE_R, { h: -0.18, upperArmR: [-12, 108, -62] }), e: "out" },
+    { t: 0.16, p: P(SLASH2_HIT, LUNGE_R, { h: -0.22 }), e: "snap" },
+    { t: 0.25, p: P(SLASH2_FOLLOW, LUNGE_R, { h: -0.22, chest: [0, -42, 0], upperArmR: [-10, 30, -84] }), e: "out" },
+    { t: 0.48, p: KA_IDLE },
+  ],
+};
+
+// machados gêmeos: um braço de cada vez, e os dois juntos nos golpes fortes
+const TW_IDLE: PoseDef = P(STANCE, { h: -0.13, hips: [2, -10, 0], spine: [10, 2, 0], chest: [6, 6, 0], head: [-14, 4, 0], upperArmR: [-20, 0, -26], foreArmR: [-74, 0, 0], handR: [30, 0, 0], upperArmL: [-34, 0, 26], foreArmL: [-70, 0, 0], handL: [34, 0, 0], thighL: [-34, 0, 12], shinL: [38, 0, 0], thighR: [16, 0, -14], shinR: [30, 0, 0], footR: [-40, 0, 0] });
+DEFS.twIdle = { dur: 1.6, loop: true, keys: [{ t: 0, p: TW_IDLE }, { t: 0.8, p: P(TW_IDLE, { h: -0.155, chest: [9, 4, 0], handR: [24, 0, 0], handL: [40, 0, 0] }) }, { t: 1.6, p: TW_IDLE }] };
+const TW_OFF: PoseDef = { upperArmL: [10, 0, 34], foreArmL: [-80, 0, 0], handL: [30, 0, 0] };
+DEFS.tw1 = {
+  dur: 0.44,
+  keys: [
+    { t: 0, p: TW_IDLE },
+    { t: 0.1, p: P(LUNGE_L, TW_OFF, { h: -0.08, hips: [-2, -26, 0], spine: [-4, -8, 0], chest: [-6, -28, 0], head: [6, 42, 0], upperArmR: [-150, -15, -34], foreArmR: [-60, 0, 0], handR: [60, 0, 0], clavicleR: [0, 0, -12] }), e: "out" },
+    { t: 0.17, p: P(LUNGE_L, TW_OFF, { h: -0.24, hips: [16, 18, 0], spine: [16, 8, 0], chest: [12, 30, 0], head: [-26, -32, 0], upperArmR: [-46, 40, -20], foreArmR: [-6, 0, 0], handR: [76, 0, 0], clavicleR: [0, 18, 4] }), e: "snap" },
+    { t: 0.27, p: P(LUNGE_L, TW_OFF, { h: -0.24, hips: [16, 24, 0], spine: [16, 10, 0], chest: [12, 38, 0], head: [-24, -44, 0], upperArmR: [-24, 56, -18], foreArmR: [-10, 0, 0], handR: [78, 0, 0] }), e: "out" },
+    { t: 0.44, p: TW_IDLE },
+  ],
+};
+DEFS.tw2 = mirrorClip(DEFS.tw1);
+// os dois de cima pra baixo
+DEFS.twBoth = {
+  dur: 0.66,
+  keys: [
+    { t: 0, p: TW_IDLE },
+    { t: 0.2, p: P(OVERHEAD, { h: 0.03, chest: [-18, 0, 0], upperArmR: [-168, 0, -22], upperArmL: [-168, 0, 22], foreArmR: [-34, 0, 0], foreArmL: [-34, 0, 0], handR: [70, 0, 0], handL: [70, 0, 0] }), e: "out" },
+    { t: 0.28, p: P(SLAM, { handL: [90, 0, 0], upperArmR: [-45, 0, -14], upperArmL: [-45, 0, 14] }), e: "snap" },
+    { t: 0.44, p: P(SLAM, { h: -0.28, handL: [90, 0, 0], upperArmR: [-42, 0, -14], upperArmL: [-42, 0, 14] }) },
+    { t: 0.66, p: TW_IDLE },
+  ],
+};
+// os dois abertos que se cruzam na frente
+DEFS.twCross = {
+  dur: 0.56,
+  keys: [
+    { t: 0, p: TW_IDLE },
+    { t: 0.14, p: P(LUNGE_L, { h: -0.08, hips: [-4, 0, 0], spine: [-8, 0, 0], chest: [-14, 0, 0], head: [12, 0, 0], upperArmR: [-10, -20, -96], foreArmR: [-20, 0, 0], handR: [88, 0, 0], upperArmL: [-10, 20, 96], foreArmL: [-20, 0, 0], handL: [88, 0, 0] }), e: "out" },
+    { t: 0.22, p: P(LUNGE_L, { h: -0.24, hips: [14, 0, 0], spine: [14, 0, 0], chest: [10, 0, 0], head: [-26, 0, 0], upperArmR: [-30, 62, -70], foreArmR: [-8, 0, 0], handR: [88, 0, 0], upperArmL: [-30, -62, 70], foreArmL: [-8, 0, 0], handL: [88, 0, 0], clavicleR: [0, 20, 0], clavicleL: [0, -20, 0] }), e: "snap" },
+    { t: 0.34, p: P(LUNGE_L, { h: -0.24, hips: [14, 0, 0], spine: [16, 0, 0], chest: [12, 0, 0], head: [-26, 0, 0], upperArmR: [-20, 84, -56], foreArmR: [-20, 0, 0], handR: [84, 0, 0], upperArmL: [-20, -84, 56], foreArmL: [-20, 0, 0], handL: [84, 0, 0] }), e: "out" },
+    { t: 0.56, p: TW_IDLE },
+  ],
+};
+DEFS.runTw = runCarry((s) => ({ upperArmR: [12 - s * 24, 0, -22], foreArmR: [-70, 0, 0], handR: [36, 0, 0], upperArmL: [12 + s * 24, 0, 22], foreArmL: [-70, 0, 0], handL: [36, 0, 0], chest: [12, 8 * s, 0] }));
+
+// besta: segura com as duas mãos, a coronha vai ao ombro e dá o coice
+const XB_IDLE: PoseDef = P(STANCE, { h: -0.08, hips: [0, -14, 0], chest: [5, 0, 0], upperArmR: [6, 14, -14], foreArmR: [-72, 0, 0], handR: [86, 0, 0] });
+const XB_AIM: PoseDef = P(STANCE, { h: -0.11, hips: [0, -30, 0], spine: [6, -6, 0], chest: [4, -8, 0], head: [-4, 42, -8], upperArmR: [-46, 44, -42], foreArmR: [-62, 0, 0], handR: [85, 0, 0], clavicleR: [0, 8, -8], thighL: [-32, 0, 10], shinL: [30, 0, 0], thighR: [18, 0, -10], shinR: [22, 0, 0], footR: [-36, 0, 0] });
+const XB_KICK: PoseDef = P(XB_AIM, { spine: [-2, -10, 0], chest: [-4, -14, 0], upperArmR: [-36, 44, -44], foreArmR: [-78, 0, 0], handR: [86, 0, 0], head: [2, 46, -8] });
+DEFS.xbIdle = { dur: 2, loop: true, keys: [{ t: 0, p: XB_IDLE }, { t: 1, p: P(XB_IDLE, { h: -0.092, chest: [7, 0, 0] }) }, { t: 2, p: XB_IDLE }] };
+DEFS.xbShot = {
+  dur: 0.5,
+  keys: [
+    { t: 0, p: P(XB_AIM, { h: -0.09 }) },
+    { t: 0.11, p: XB_AIM, e: "out" },
+    { t: 0.145, p: XB_KICK, e: "snap" },
+    { t: 0.26, p: XB_AIM, e: "out" },
+    // baixa a ponta pra armar a corda de novo
+    { t: 0.5, p: P(XB_IDLE, { h: -0.13, spine: [16, 4, 0], head: [8, 8, 0], handR: [104, 0, 0] }) },
+  ],
+};
+DEFS.xbPower = {
+  dur: 0.78,
+  keys: [
+    { t: 0, p: P(XB_AIM, { h: -0.09 }) },
+    { t: 0.2, p: P(XB_AIM, { h: -0.17, spine: [10, -8, 0] }), e: "out" },
+    { t: 0.5, p: P(XB_AIM, { h: -0.18, spine: [11, -8, 0] }) },
+    { t: 0.54, p: P(XB_KICK, { h: -0.12, hips: [-8, -34, 0] }), e: "snap" },
+    { t: 0.78, p: XB_AIM },
+  ],
+};
+DEFS.xbSky = {
+  dur: 0.8,
+  keys: [
+    { t: 0, p: XB_AIM },
+    { t: 0.22, p: P(XB_AIM, { hips: [-10, -24, 0], spine: [-14, -4, 0], chest: [-16, -4, 0], head: [-14, 26, 0], upperArmR: [-74, 34, -30] }), e: "out" },
+    { t: 0.44, p: P(XB_AIM, { hips: [-11, -24, 0], spine: [-15, -4, 0], chest: [-17, -4, 0], head: [-14, 26, 0], upperArmR: [-76, 34, -30] }) },
+    { t: 0.48, p: P(XB_AIM, { hips: [-16, -26, 0], spine: [-18, -6, 0], chest: [-20, -6, 0], head: [-10, 26, 0], upperArmR: [-66, 34, -32], foreArmR: [-76, 0, 0] }), e: "snap" },
+    { t: 0.8, p: XB_IDLE },
+  ],
+};
+DEFS.xbFlip = { ...DEFS.backflipShot, keys: DEFS.backflipShot.keys.map((k, i) => (i === 3 ? { ...k, p: P(XB_AIM, AIR_LEGS, { h: 0, hips: [-350, -30, 0] }) } : i === 4 ? { ...k, p: P(XB_KICK, AIR_LEGS, { h: 0, hips: [0, -30, 0] }) } : k)) };
+DEFS.runXb = runCarry((s) => ({ upperArmR: [4 - s * 4, 16, -14], foreArmR: [-78, 0, 0], handR: [92, 0, 0], clavicleR: [0, 4, 0], chest: [8, 5 * s, 0] }));
+
+// varinha e orbe: a direita risca o ar, a esquerda sustenta o orbe com a palma pra cima
+const ORB_ARM: PoseDef = { upperArmL: [-30, -14, 24], foreArmL: [-72, 0, 0], handL: [-20, 0, 0] };
+const WD_IDLE: PoseDef = P(STANCE, ORB_ARM, { h: -0.05, hips: [0, -14, 0], spine: [2, 4, 0], chest: [0, 8, 0], head: [-4, 4, 0], upperArmR: [-10, 0, -16], foreArmR: [-66, 0, 0], handR: [26, 0, 0], thighL: [-16, 0, 6], shinL: [18, 0, 0], thighR: [10, 0, -6], shinR: [16, 0, 0], footR: [-26, 0, 0] });
+DEFS.wdIdle = { dur: 2.4, loop: true, keys: [{ t: 0, p: WD_IDLE }, { t: 1.2, p: P(WD_IDLE, { h: -0.062, chest: [2, 6, 0], upperArmL: [-34, -14, 24], handR: [20, 0, 0] }) }, { t: 2.4, p: WD_IDLE }] };
+const WD_POINT: PoseDef = P(LUNGE_L, { h: -0.13, hips: [6, 12, 0], spine: [8, 6, 0], chest: [2, 22, 0], head: [-10, -30, 0], upperArmR: [-84, 6, -8], foreArmR: [-6, 0, 0], handR: [84, 0, 0], clavicleR: [0, 18, 0], upperArmL: [14, 0, 40], foreArmL: [-70, 0, 0], handL: [-20, 0, 0] });
+DEFS.wdCast = {
+  dur: 0.4,
+  keys: [
+    { t: 0, p: WD_IDLE },
+    { t: 0.09, p: P(WD_IDLE, { hips: [0, -26, 0], chest: [-4, -20, 0], head: [0, 34, 0], upperArmR: [-120, -20, -40], foreArmR: [-88, 0, 0], handR: [30, 0, 0] }), e: "out" },
+    { t: 0.15, p: WD_POINT, e: "snap" },
+    { t: 0.4, p: P(WD_IDLE, { h: -0.08 }) },
+  ],
+};
+DEFS.wdCast2 = {
+  dur: 0.4,
+  keys: [
+    { t: 0, p: WD_IDLE },
+    { t: 0.09, p: P(WD_IDLE, { hips: [0, 14, 0], chest: [0, 30, 0], head: [0, -34, 0], upperArmR: [-46, 78, -30], foreArmR: [-60, 0, 0], handR: [60, 0, 0] }), e: "out" },
+    { t: 0.15, p: P(WD_POINT, LUNGE_R, { hips: [6, -6, 0], chest: [2, -4, 0], head: [-10, 8, 0], upperArmR: [-78, -6, -20] }), e: "snap" },
+    { t: 0.4, p: P(WD_IDLE, { h: -0.08 }) },
+  ],
+};
+DEFS.wdBig = {
+  dur: 0.72,
+  keys: [
+    { t: 0, p: WD_IDLE },
+    { t: 0.28, p: P(RAISE_HIGH, { h: 0.0, chest: [-14, 0, 0], upperArmR: [-164, 0, -20], upperArmL: [-150, 0, 26], foreArmL: [-24, 0, 0] }), e: "out" },
+    { t: 0.36, p: P(WD_POINT, { h: -0.2, spine: [18, 5, 0], upperArmL: [-76, 0, 14], foreArmL: [-10, 0, 0], chest: [4, 4, 0], head: [-16, -10, 0] }), e: "snap" },
+    { t: 0.5, p: P(WD_POINT, { h: -0.19, spine: [16, 5, 0], upperArmL: [-74, 0, 14], foreArmL: [-10, 0, 0], chest: [4, 4, 0], head: [-16, -10, 0] }) },
+    { t: 0.72, p: WD_IDLE },
+  ],
+};
+// os dois braços descem abertos: a magia sai em volta
+DEFS.wdSlam = {
+  dur: 0.66,
+  keys: [
+    { t: 0, p: WD_IDLE },
+    { t: 0.2, p: P(RAISE_HIGH, { h: 0.04, upperArmR: [-166, 0, -24], upperArmL: [-160, 0, 24], foreArmL: [-20, 0, 0] }), e: "out" },
+    { t: 0.28, p: P(STANCE, { h: -0.26, spine: [18, 0, 0], chest: [8, 0, 0], head: [-20, 0, 0], upperArmR: [-24, 0, -62], foreArmR: [-10, 0, 0], handR: [70, 0, 0], upperArmL: [-24, 0, 62], foreArmL: [-10, 0, 0], handL: [0, 0, 0], thighL: [-55, 0, 8], shinL: [80, 0, 0], thighR: [10, 0, -8], shinR: [60, 0, 0], footR: [-60, 0, 0] }), e: "snap" },
+    { t: 0.46, p: P(STANCE, { h: -0.24, spine: [16, 0, 0], upperArmR: [-22, 0, -58], foreArmR: [-14, 0, 0], handR: [70, 0, 0], upperArmL: [-22, 0, 58], foreArmL: [-14, 0, 0], thighL: [-50, 0, 8], shinL: [74, 0, 0], thighR: [10, 0, -8], shinR: [56, 0, 0], footR: [-56, 0, 0] }) },
+    { t: 0.66, p: WD_IDLE },
+  ],
+};
+DEFS.runWd = runCarry((s) => ({ ...ORB_ARM, upperArmR: [4 - s * 26, 0, -16], foreArmR: [-62, 0, 0], handR: [30, 0, 0], chest: [8, 7 * s, 0] }));
+
 export const CLIPS: Record<string, Clip> = Object.fromEntries(Object.entries(DEFS).map(([k, d]) => [k, compileClip(k, d)]));

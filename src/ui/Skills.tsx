@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { sfx } from "@/game/audio";
 import { CLASSES } from "@/sim/data/classes";
+import { CLASS_ARMS } from "@/sim/data/items";
 import { PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillMp, trainNeed, trainSpeed, type PathId, type Skill } from "@/sim/data/skills";
 import { Btn, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
@@ -81,7 +82,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
   const [sure, setSure] = useState<PathId | null>(null);
   const list = (f: (s: Skill) => boolean) => all.filter(f).sort((a, b) => a.lv - b.lv).map((s) => <Row key={s.id} game={game} hud={hud} s={s} sel={sel === s.id} pick={() => setSel(s.id)} start={start} />);
   const chosen = SKILL[sel], show = tab === "treino" ? chosen.kind === "passive" : tab === "caminhos" ? isPath(chosen.group) : chosen.group === "basica" || chosen.group === "geral";
-  const weapon = [c.weaponTrain, ...(d.cls === "paladino" ? ["escudo"] : [])];
+  const weapon = [...CLASS_ARMS[d.cls], ...(d.cls === "paladino" ? ["escudo"] : [])];
   return (
     <div className="skills">
       <nav className="tabs">
@@ -120,7 +121,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
         {tab === "treino" && (
           <div className="two">
             <section>
-              <h4>Arma</h4>
+              <h4>Armas</h4>
               <ul>
                 {weapon.map((id) => {
                   const [lv, k] = d.train[id] ?? [1, 0], need = trainNeed(lv);
@@ -130,7 +131,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
                       <div>
                         <b>{TRAIN_NAME[id]} <em>{lv}</em></b>
                         <i style={{ "--k": k / need } as CSSProperties}><u /></i>
-                        <small>{id === "escudo" ? "Sobe quando você bloqueia" : `${k.toLocaleString("pt-BR")} de ${need.toLocaleString("pt-BR")} golpes`}</small>
+                        <small>{id === c.weaponTrain && <span className="held">Na mão · </span>}{id === "escudo" ? "Sobe quando você bloqueia" : `${k.toLocaleString("pt-BR")} de ${need.toLocaleString("pt-BR")} golpes`}</small>
                         {id !== "escudo" && <small className="good">+{(lv * TRAIN_DMG).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de dano, +{Math.round(lv * TRAIN_ACC)} de precisão{trainSpeed(lv) ? `, +${trainSpeed(lv)}% de velocidade` : ""}</small>}
                         {id === "escudo" && <small className="good">+{(lv * 0.1).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de chance de bloquear</small>}
                       </div>
@@ -138,7 +139,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
                   );
                 })}
               </ul>
-              <p className="dim">Sobe a cada golpe que acerta. Monstro fraco só ensina até certo ponto: o nível dele mais 25.</p>
+              <p className="dim">Cada arma tem o seu treino, que sobe a cada golpe que acerta. Monstro fraco só ensina até certo ponto: o nível dele mais 25.</p>
             </section>
             <section>
               <h4>Passivas</h4>

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ROUPAS } from "./gear-outras";
-import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type WeaponId } from "./rig";
+import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Spread } from "./sculpt";
 
 // =============================================================================
@@ -1099,7 +1099,7 @@ export function equipStats(eq: Equipment) {
 }
 
 // ------------------------------------------------------------------ classes: aparência + equipamento inicial
-export const CLASS_APPEARANCE: Record<WeaponId, Appearance> = {
+export const CLASS_APPEARANCE: Record<MainWeapon, Appearance> = {
   // Guerreiro (montante de 2 mãos) e Paladino (espada + escudo)
   greatsword: { female: false, skin: "#e9b48e", hair: "swept", hair1: "#6b4229", hair2: "#a87446", beard: "short", shirt: "#ddd2b8", pants: "#434b5e" },
   sword: { female: false, skin: "#eab48e", hair: "swept", hair1: "#c9a05a", hair2: "#ecd49a", beard: "short", shirt: "#e8e0cc", pants: "#5a5648" },
@@ -1108,7 +1108,7 @@ export const CLASS_APPEARANCE: Record<WeaponId, Appearance> = {
   staff: { female: false, skin: "#f0bf9a", hair: "none", hair1: "#e8e8f0", hair2: "#ffffff", beard: "long", shirt: "#d8ccb0", pants: "#2a2450" },
 };
 
-export const CLASS_LOADOUT: Record<WeaponId, Equipment> = {
+export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {
   greatsword: { weapon: "montante-cavaleiro", chest: "couraca-cavaleiro", shoulders: "ombreiras-aco", hands: "manoplas-aco", legs: "grevas-aco", feet: "botas-couro", back: "capa-carmesim" },
   sword: { weapon: "espada-templario", offhand: "escudo-templario", chest: "couraca-sagrada", shoulders: "ombreiras-sagradas", hands: "manoplas-aco", legs: "perneiras-sagradas", feet: "botas-aco", back: "capa-sagrada" },
   axe: { weapon: "machado-guerra", chest: "gibao-couro", shoulders: "ombreiras-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" },

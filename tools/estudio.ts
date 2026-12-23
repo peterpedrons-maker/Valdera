@@ -8,7 +8,7 @@ import { MonsterView } from "../src/game/monster";
 import { CreatureView, isCreature } from "../src/game/creature";
 import { PixelRenderer } from "../src/game/render";
 import { loadSurfaces } from "../src/game/surface";
-import type { WeaponId } from "../src/game/rig";
+import { MAIN_OF, type WeaponId } from "../src/game/rig";
 import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
 
@@ -42,7 +42,7 @@ export const estudio = {
   scene, cam, sun, hemi, floor, look, pr, THREE,
   hero(x: number, z: number, facing: number, weapon: WeaponId, eq: Equipment, variant = 1, shield: number | null = null, o: { moving?: boolean; combat?: boolean; app?: object } = {}) {
     const h = new Hero(scene), p = new THREE.Vector3(x, 0, 150 + z);
-    h.setOutfit(weapon, { ...CLASS_APPEARANCE[weapon], ...o.app }, eq, variant, shield);
+    h.setOutfit(weapon, { ...CLASS_APPEARANCE[MAIN_OF[weapon]], ...o.app }, eq, variant, shield);
     const e = { h, facing, moving: !!o.moving, combat: !!o.combat, p, update(dt: number) { h.update(dt, p, e.facing, e.moving, e.combat); } };
     things.push(e);
     return e;

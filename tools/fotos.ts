@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { buildPartPrims } from "../src/game/gear";
 import { ENGRAVE } from "../src/sim/data/extras";
 import { ITEM_TPL } from "../src/sim/data/items";
-import { shieldGeometry, weaponGeometry } from "../src/game/rig";
+import { shieldGeometry, weaponPhoto } from "../src/game/rig";
 import { box, carve, cone, ell, markShiny, paint, ring, sculpt, type Prim } from "../src/game/sculpt";
 
 // Modelos pros ícones: cada item é o PRÓPRIO modelo do jogo (a espada da mochila é a mesma que
@@ -120,7 +120,7 @@ export function geometryOf(id: string): THREE.BufferGeometry | null {
   const t = ITEM_TPL[id];
   if (!t) return null;
   if (t.engrave) return rolo("#ecd6a2", WAX[ENGRAVE[t.engrave]!.r]);
-  if (t.weaponVisual) return weaponGeometry(t.weaponVisual.type, t.weaponVisual.variant).clone().rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(-0.78);
+  if (t.weaponVisual) return weaponPhoto(t.weaponVisual.type, t.weaponVisual.variant).rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(t.weaponVisual.type === "axes" ? 0 : -0.78);
   if (t.shieldVisual !== undefined) return shieldGeometry(t.shieldVisual).clone().rotateY(-Math.PI / 2 + 0.35);
   if (t.visual) {
     const turn = { head: 0.5, chest: 0.35, shoulders: 0.6, hands: 0.9, legs: 0.5, feet: 0.9 }[t.slot as "head"] ?? 0.4;

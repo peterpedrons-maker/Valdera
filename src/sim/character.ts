@@ -205,8 +205,13 @@ export class Character {
   }
 
   // ---------------------------------------------------------------- treino
+  // a arma na mão (sem arma: os números da arma inicial da classe)
+  get arm() {
+    const w = this.d.equip.weapon, c = CLASSES[this.d.cls];
+    return (w && tpl(w.tpl).arm) ?? { train: c.train, time: c.attackTime, range: c.range };
+  }
   get weaponTrain() {
-    return CLASSES[this.d.cls].train;
+    return this.arm.train;
   }
   trainLv(id: string) {
     return this.d.train[id]?.[0] ?? 1;

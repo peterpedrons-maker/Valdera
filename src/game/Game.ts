@@ -19,6 +19,7 @@ import { CreatureView, isCreature } from "./creature";
 import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
 import { HERO_SCALE, Hero } from "./hero";
+import { MAIN_OF, WEAPON_INFO } from "./rig";
 import { Shots } from "./shots";
 import { GRADE_COLOR } from "@/sim/stats";
 import { chisel, dissolve, engrave, refine, type CraftResult } from "@/sim/craft";
@@ -376,10 +377,10 @@ export class Game {
       const t = tpl(it.tpl);
       if (t.visual && slot !== "weapon" && slot !== "offhand") eq[slot as "head"] = t.visual;
     }
-    const w = d.equip.weapon ? tpl(d.equip.weapon.tpl).weaponVisual : undefined;
+    const w = (d.equip.weapon && tpl(d.equip.weapon.tpl).weaponVisual) ?? { type: cls.weapon, variant: 0 };
     const shield = d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null;
-    this.hero.setOutfit(cls.weapon, CLASS_APPEARANCE[cls.weapon], eq, w?.variant ?? 0, shield);
-    this.doll.hero.setOutfit(cls.weapon, CLASS_APPEARANCE[cls.weapon], eq, w?.variant ?? 0, shield);
+    this.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], eq, w.variant, shield);
+    this.doll.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], eq, w.variant, shield);
     this.portrait = this.doll.portrait();
     this.version++;
   }
@@ -999,7 +1000,7 @@ export class Game {
     const mat = this.hero.rig.weaponMaterial as THREE.MeshToonMaterial;
     mat.emissive?.set(lit ?? "#000000").multiplyScalar(lit ? 0.3 + (ref >= 7 ? (ref - 6) * 0.13 : 0) + Math.sin(this.time * 5) * 0.08 : 0);
     if (!lit || !w || Math.random() > dt * (22 + (ref >= 7 ? (ref - 6) * 14 : 0))) return;
-    const p = w.localToWorld(new THREE.Vector3(0, 0, 0.25 + Math.random() * 0.75));
+    const p = w.localToWorld(new THREE.Vector3(0, 0, 0.2 + Math.random() * (WEAPON_INFO[this.hero.weapon].tip[2] - 0.2)));
     this.vfx.spark({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.7, (Math.random() - 0.5) * 0.3), color: "#ffffff", color2: lit, life: 0.45, size: 2.8, drag: 1 });
   }
 

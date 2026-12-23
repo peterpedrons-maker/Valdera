@@ -27,8 +27,8 @@ A luta é ágil. A evolução é lenta.
 ## 2. Ritmo de luta
 
 1. **Andar** fica como está: 4,5 quadrados por segundo.
-2. **Golpe automático** no alvo encostado: a cada 1,7 s com montante e 1,5 s com daikatana, antes dos
-   bônus de velocidade.
+2. **Golpe automático** no alvo encostado: o tempo entre um e outro é o da arma (1,45 s com daikatana, 1,7 s com
+   montante, 2 s com besta), antes dos bônus de velocidade.
 3. **Intervalo de 1 segundo entre habilidades**, qualquer que seja. O golpe automático não conta.
 4. **Recargas em três faixas:** curtas (4 a 12 s), médias (15 a 45 s) e fortes (1 a 3 min).
 5. **Desviar é andar:** golpe forte de monstro marca os quadrados antes de cair.
@@ -102,6 +102,31 @@ personagem do fim do jogo tem dois pontos fortes, não quatro.
 Fórmulas: montante `10 + 1,05 × nível`; daikatana `8 + 0,7 × nível` e `6 + 0,5 × nível`; placas
 `5 + 0,7 × nível`. No 99, a arma e a armadura consomem uns 70% dos pontos do Guerreiro de montante e
 60% do de daikatana. O resto é escolha.
+
+### As duas armas de cada classe
+
+Uma é **pesada** e a outra é **precisa**. Nenhuma tem efeito especial: a diferença está nos números e em como os
+pontos são divididos. Os pontos que cada par pede são quase os mesmos.
+
+| Classe | Arma | Ataque (nível 20) | Acerto | Golpe | Pede no nível 20 |
+|---|---|---|---|---|---|
+| Guerreiro | Montante (pesada) | 100 | 18 | 1,7 s | FOR 31 |
+| | Daikatana (precisa) | 89 | 30 | 1,45 s | FOR 22, DES 16 |
+| Paladino | Espada e escudo (precisa) | 91 | 28 | 1,5 s | FOR 22, DES 12 |
+| | Maça e escudo (pesada) | 100 | 18 | 1,7 s | FOR 29 |
+| Caçadora | Arco (precisa) | 86 | 28 | 1,7 s | DES 25, FOR 10 |
+| | Besta (pesada) | 95 | 18 | 2 s | DES 32 |
+| Bárbaro | Machado (pesada) | 110 | 15 | 1,9 s | FOR 33 |
+| | Machados gêmeos (precisa) | 98 | 27 | 1,55 s | FOR 23, DES 13 |
+| Mago | Cajado (pesada) | 106 mágico | 42 | 1,7 s | INT 33 |
+| | Varinha e orbe (precisa) | 98 mágico | 54 | 1,45 s | INT 24, DES 12 |
+
+- **Todas as habilidades da classe funcionam com as duas armas.** O gesto muda junto: os machados gêmeos batem um
+  braço de cada vez, a besta dá coice, a varinha risca o ar.
+- **A pesada rende mais nas habilidades**, porque o dano delas sai do ataque. **A precisa rende mais no golpe
+  automático** e contra quem desvia.
+- **Trocar no meio do caminho:** o treino é separado e o requisito é outro, então a troca custa tempo, não ouro.
+- A besta tem o mesmo alcance do arco (6), e a varinha o mesmo do cajado (5).
 
 ---
 
@@ -207,8 +232,8 @@ Dois jeitos de lutar, com qualquer uma das duas armas:
 
 | | Montante | Daikatana |
 |---|---|---|
-| Ataque da arma | 100% | 86% |
-| Golpe automático | 1,7 s | 1,5 s |
+| Ataque da arma | 100% | 89% |
+| Golpe automático | 1,7 s | 1,45 s |
 | Acerto | menor | maior |
 | Atributos | FOR alta, sobra pra VIT | FOR e DES divididas |
 | Rende mais contra | alvo lento (uns 2 a 7% a mais) | alvo que desvia (uns 5 a 18% a mais, do nível 30 pra cima) |
@@ -306,7 +331,7 @@ troca bloqueia, se cura e termina a luta com mais vida.
 - **Cruzado:** o dano dele. Acerta de longe, em leque e com a lâmina acesa.
 - **Guardião:** cura enquanto bate, bloqueia mais e enfraquece os inimigos. É o que protege o grupo.
 
-A segunda arma dele, a **maça** (mais ataque, menos acerto, só FOR), entra junto com a daikatana.
+A segunda arma dele, a **maça** (mais ataque, menos acerto, só FOR), também vai com o escudo.
 
 ### Básicas
 
@@ -393,10 +418,10 @@ ainda parecer fácil demais contra grupos, o primeiro número a baixar é o da C
 
 ## 8. Caçadora
 
-Arco, passo leve e distância. O golpe automático alcança 6 quadrados, mas **só sai parada**: andar e atirar ao
+Arco ou besta, passo leve e distância. O golpe automático alcança 6 quadrados, mas **só sai parada**: andar e atirar ao
 mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém encostar.
 
-- **Ataque com arco:** `1,7 × DES + 0,8 × FOR + 1,5 × nível`. A Destreza faz aqui o papel da Força.
+- **Ataque com arco ou besta:** `1,7 × DES + 0,8 × FOR + 1,5 × nível`. A Destreza faz aqui o papel da Força.
 - **Armadura de couro:** 74% da defesa das placas, com esquiva e precisão. Pede Destreza.
 
 ### Básicas
@@ -466,7 +491,7 @@ Veneno, armadilhas e sumiço. Escolhe a hora de cada luta.
 
 ## 9. Bárbaro
 
-Machado grande, golpe a cada 1,9 s, o mais pesado de todos. Tem mais vida que o Guerreiro e menos defesa.
+Machado grande, golpe a cada 1,9 s, o mais pesado de todos; ou um machado em cada mão, a cada 1,55 s. Tem mais vida que o Guerreiro e menos defesa.
 
 - **Armadura de peles:** 86% da defesa das placas, com mais vida. Pede Vitalidade.
 
@@ -537,10 +562,10 @@ Finca totens, chama o urso e atordoa quem chega perto. Aguenta mais.
 
 ## 10. Mago
 
-Cajado e magia. O golpe automático alcança 5 quadrados, também **só parado**. É quem mais machuca grupos e quem
+Cajado, ou varinha com orbe. O golpe automático alcança 5 quadrados, também **só parado**. É quem mais machuca grupos e quem
 menos aguenta.
 
-- **Bate com o ataque mágico:** `2,4 × INT + nível + cajado`. O treino de cajado conta como o de arma.
+- **Bate com o ataque mágico:** `2,4 × INT + nível + arma`. O treino de cajado e o de varinha contam como os das outras armas.
 - **Armadura de tecido:** 52% da defesa das placas, com mana e resistência mágica. Pede Inteligência.
 - A roupa de couro gasto do nível 1 serve em todas as classes; as próprias começam no 10.
 
@@ -678,6 +703,19 @@ Jogador automático com equipamento comum, sem poção. Os 5 javalis atacam todo
 Quem luta de longe parece fraco contra grupos porque o robô recua mal e fica parado apanhando. É o que mais precisa
 de teste jogando.
 
+Esses números são com a primeira arma. Com a segunda, no nível 20 e no mesmo caminho:
+
+| | 1 javali | 1 urso | 3 javalis | Rei Sepulto |
+|---|---|---|---|---|
+| Guerreiro: montante / daikatana | 7,3 / 7,1 s | 12,2 / 13,2 s | 21,1 / 22,5 s | 151 / 155 s |
+| Paladino: espada / maça | 7,4 / 7,2 s | 16,6 / 15,8 s | 24,4 / 24,3 s | 180 / 171 s |
+| Caçadora: arco / besta | 7,7 / 7,6 s | 15,8 / 15,4 s | 25,3 / 24,2 s | 259 / 235 s |
+| Bárbaro: machado / gêmeos | 8,0 / 7,8 s | 13,8 / 16,0 s | 22,5 / 23,6 s | 172 / 176 s |
+| Mago: cajado / varinha | 6,5 / 7,0 s | 14,4 / 15,2 s | 17,9 / 19,3 s | 231 / 240 s |
+
+Quase tudo fica a até 9% de diferença. A exceção é o Bárbaro com machados gêmeos contra o urso (16% mais lento).
+Poucos monstros desviam até o nível 20; é nos mapas de cima que a arma precisa vai se pagar mais.
+
 ### O golpe de cada bicho
 
 Os quadrados ficam vermelhos antes de o golpe cair; sair deles é a defesa. **Atordoar interrompe.**
@@ -796,7 +834,8 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Golpe forte de cada espécie, com aviso no chão | ✅ `special` em `src/sim/data/monsters.ts` |
 | Paladino até o nível 20: 15 ativas e 2 passivas, somando os dois caminhos | ✅ `src/sim/data/skills.ts` |
 | Habilidades do nível 30 em diante | 🕓 Aparecem na janela com cadeado |
-| Peso, daikatana, maça e as outras segundas armas | 🕓 Falta |
+| Segunda arma de cada classe, com treino, desenho e golpes próprios | ✅ `data/items.ts`, `src/game/armas.ts`, `src/game/clips.ts` |
+| Peso da mochila | 🕓 Falta |
 | Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |
 | Armazém da conta | ✅ `src/sim/vault.ts` |
 | Livros, cristais e estágio Mestre | 🕓 Depois |
@@ -810,7 +849,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 2. **Teste jogando** e ajuste dos números.
 3. ✅ As cinco classes até o nível 20.
 4. ✅ Refino, encaixes, acessórios e armazém.
-5. A segunda arma de cada classe: daikatana, maça, besta, dois machados, varinha e orbe.
+5. ✅ A segunda arma de cada classe: daikatana, maça, besta, dois machados, varinha e orbe.
 6. Mapas e monstros de nível mais alto, com as habilidades do 30 em diante.
 
 ---
