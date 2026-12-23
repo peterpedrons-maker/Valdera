@@ -7,6 +7,10 @@ usa as mesmas peças; se faltar uma, ela entra aqui primeiro.
 - Câmera fixa de cima (57°), quase sem perspectiva. O que conta é **o topo e a face sul** das coisas.
 - 1 quadrado = 1 metro. Personagem ≈ 1,8 m; porta 2 m; pé-direito 2,5–3 m; muralha 6 m.
 - O que bloqueia ocupa quadrados inteiros: o que se vê é o que se desvia.
+- **Colisão sai do desenho** (`src/game/solid.ts`): tudo que é sólido entre a canela e o peito bloqueia o
+  quadrado sozinho, no vale e nas cavernas. Peça fina (cerca, muro, varal) vai no **centro** do quadrado.
+  Folha, capim e flor não bloqueiam; arbusto fechado sim. Coisa sólida que se deve atravessar: `userData.soft`.
+- Cerca de campo: `fieldFence` no `vale.ts`, sempre com porteira ou rombo dos dois lados.
 
 ## 2. Superfícies (texturas próprias)
 Pintadas por `tools/texturas.py` (código nosso, sem foto e sem nada baixado), 22 no total:
@@ -25,6 +29,10 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, cou
   velha, ardósia, lasca, verde, palha.
 - `house({...})`: embasamento de alvenaria + corpo (enxaimel, reboco, pedra ou cantaria), 1 ou 2
   andares, água-furtada, chaminé com fumaça, floreira, placa. Janela e lampião acendem à noite.
+- Nenhuma casa é um caixote: `wing` (ala em L com frontão), `porch` (alpendre com pilares), `dormers`, `turn`
+  e `moss` (musgo e tábua de remendo) mudam a silhueta. Vizinhas nunca repetem a mesma combinação.
+- Em volta da casa há vida: muro baixo (`lowWall`), horta, varal, banco, vaso. No campo, cada área tem uma
+  cena pequena que conta algo (`scenes` em `village.ts`).
 - Telhado diz o que a casa é: telha = moradia/taverna, ardósia = ofício e templo, palha = gente
   simples, lasca = beira d'água e mata.
 
@@ -53,7 +61,9 @@ realista, não é anime, não é chibi.
 - **Lâmina** em losango, com uma face clara e a outra escura já pintadas (`blade` em `rig.ts`).
 - Rosto: olho grande e limpo, sobrancelha cheia, nariz de uma forma só, bochecha corada.
 - Morador se reconhece pelo ofício de longe: touca de padeiro, avental de ferreiro, chapéu de palha.
-- Bicho no mesmo traço: pelo em manchas largas, cabeça um pouco maior.
+- Bicho no mesmo traço da gente: cabeça grande, olho com sobrancelha que mostra a intenção, focinho e
+  peito claros, dorso escuro, cor chapada (textura de pelo só na crina e no dorso). De cima se lê orelha,
+  cara e dorso, então é ali que vai o contraste. Nunca marrom-escuro inteiro: some no chão.
 - **Perspectiva fixa**: o corpo é inclinado pra câmera (`LEAN`); quem anda vira pra direção exata do
   passo, num giro macio. Só o morador parado usa a pose de três quartos (`facing4`).
 - Nome, vida e balão vão no alto da cabeça **inclinada** (`headAt`).

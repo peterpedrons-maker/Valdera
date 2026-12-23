@@ -233,3 +233,19 @@ export function caveBlocked(x: number, z: number): boolean {
   const f = FLOORS[floorAt(x, z)];
   return !f || f.open[at(x - f.ox, z - f.oz)] !== 1;
 }
+// Marca como ocupado (2) o quadrado que o desenho mostrou sólido (game/solid.ts), desde que isso não
+// feche passagem: os vizinhos livres continuam ligados entre si sem passar por ele.
+const RING: [number, number][] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
+export function solidify(i: number, tiles: [number, number][]) {
+  const f = FLOORS[i], gates = [f.up, f.down, ...PORTALS.map((p) => p.to)];
+  for (const [wx, wz] of tiles) {
+    const x = wx - f.ox, z = wz - f.oz;
+    if (x < 1 || z < 1 || x >= FS - 1 || z >= FS - 1 || f.open[at(x, z)] !== 1) continue;
+    if (gates.some((g) => g && Math.max(Math.abs(g[0] - wx), Math.abs(g[1] - wz)) < 2)) continue;
+    const o = RING.map(([a, b]) => f.open[at(x + a, z + b)] === 1);
+    // quantos trechos livres separados existem em volta (canto só conta se encosta num lado livre)
+    let runs = 0;
+    for (let k = 0; k < 8; k++) if (o[k] && !o[(k + 7) % 8]) runs++;
+    if (runs <= 1) f.open[at(x, z)] = 2;
+  }
+}

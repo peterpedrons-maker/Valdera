@@ -172,10 +172,26 @@ export class TileWorld {
     const openL: N[] = [{ x: sx, z: sz, g: 0, f: h(sx, sz), p: null }];
     const best = new Map<number, number>([[key(sx, sz), 0]]);
     let close: N = openL[0], ch = h(sx, sz), n = 0;
+    // fila de prioridade (heap binário): atravessar o vale inteiro custa poucos milissegundos
+    const push = (e: N) => {
+      let i = openL.push(e) - 1;
+      while (i && openL[(i - 1) >> 1].f > e.f) (openL[i] = openL[(i - 1) >> 1]), (i = (i - 1) >> 1);
+      openL[i] = e;
+    };
+    const pop = () => {
+      const top = openL[0], e = openL.pop()!, len = openL.length;
+      if (!len) return top;
+      for (let i = 0; ; ) {
+        let k = 2 * i + 1;
+        if (k + 1 < len && openL[k + 1].f < openL[k].f) k++;
+        if (k >= len || openL[k].f >= e.f) return (openL[i] = e), top;
+        openL[i] = openL[k];
+        i = k;
+      }
+    };
     while (openL.length && n++ < max) {
-      let bi = 0;
-      for (let i = 1; i < openL.length; i++) if (openL[i].f < openL[bi].f) bi = i;
-      const c = openL.splice(bi, 1)[0];
+      const c = pop();
+      if (c.g > (best.get(key(c.x, c.z)) ?? 1e9)) continue; // já saiu por um caminho melhor
       const hc = h(c.x, c.z);
       if (hc < ch) {
         ch = hc;
@@ -193,7 +209,7 @@ export class TileWorld {
         const g = c.g + (dx && dz ? 1.45 : 1), k = key(x, z);
         if ((best.get(k) ?? 1e9) <= g) continue;
         best.set(k, g);
-        openL.push({ x, z, g, f: g + h(x, z), p: c });
+        push({ x, z, g, f: g + h(x, z), p: c });
       }
     }
     const out: [number, number][] = [];
@@ -238,11 +254,20 @@ export class TileWorld {
   walkTo(x: number, z: number, near = 0, then: (() => void) | null = null) {
     const m = this.me;
     if (m.dead) return;
+    // clicou em lugar fechado (água, telhado, pedra): vai até o quadrado livre mais perto dele
+    if (!then && this.map.blocked(x, z)) {
+      let to: [number, number] | null = null;
+      for (let r = 1; r <= 24 && !to; r++)
+        for (let i = -r; i <= r; i++)
+          for (let j = -r; j <= r; j++)
+            if (Math.max(Math.abs(i), Math.abs(j)) === r && !this.map.blocked(x + i, z + j) && !this.map.portal?.(x + i, z + j) && (!to || Math.hypot(x + i - m.x, z + j - m.z) < Math.hypot(to[0] - m.x, to[1] - m.z))) to = [x + i, z + j];
+      if (to) [x, z] = to;
+    }
     m.goal = then;
     m.reach = then ? { x, z, r: near } : null;
     if (cheb(m.x, m.z, x, z) <= near) m.path = [];
     else {
-      m.path = this.path(m.x, m.z, x, z, near, 5000);
+      m.path = this.path(m.x, m.z, x, z, near, 60000);
       if (!m.path.length) {
         m.goal = m.reach = null;
         this.events.push({ k: "warn", text: "Não há caminho até lá." });
@@ -730,7 +755,7 @@ export class TileWorld {
         if (this.step(m, x - m.x, z - m.z, speed)) m.path.shift();
         else {
           const [ex, ez] = m.path[m.path.length - 1];
-          m.path = m.reach ? this.path(m.x, m.z, m.reach.x, m.reach.z, m.reach.r) : this.path(m.x, m.z, ex, ez);
+          m.path = m.reach ? this.path(m.x, m.z, m.reach.x, m.reach.z, m.reach.r, 60000) : this.path(m.x, m.z, ex, ez, 0, 60000);
           if (!m.path.length || !this.free(m.path[0][0], m.path[0][1])) m.path = [];
           m.t = 1;
         }

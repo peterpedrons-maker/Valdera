@@ -423,6 +423,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     }
   }
 
+  // o píer não precisa de beirada: a água funda em volta já segura (deepWater em Game.ts)
   // o que foi montado até aqui e é sólido bloqueia, tenha sido marcado à mão ou não (solid.ts). Vem
   // antes das plantas e pedras, que assim já nascem em volta.
   const seal = () => {
@@ -460,9 +461,6 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
       parts.push(piece(box(1.6, 0.1, 0.36), "#7a5634", { p: [0, 0.08, t], top: "#94704a", seed: Math.round(t * 10) + 300, vary: 0.16 }));
     for (let t = 0; t < len; t += 2) for (const sx of [-0.75, 0.75]) parts.push(piece(new THREE.CylinderGeometry(0.1, 0.1, 1.0, 6), "#4e3422", { p: [sx, -0.2, t + 0.2], top: "#6a4a30" }));
     g.add(mesh(merge(parts), mat, px, -0.05, pz, ry));
-    // o píer é chão firme: blocos nas laterais seguram quem anda nele
-    for (let t = 0.5; t < len; t += 0.5) for (const sx of [-1, 1]) block(px + fx * t + fz * sx * 1.05, pz + fz * t - fx * sx * 1.05, 0.2);
-    block(px + fx * (len + 0.3), pz + fz * (len + 0.3), 0.6);
     g.add(mesh(boatGeo(), mat, px + fx * (len - 1.5) + fz * 2.5, -0.28, pz + fz * (len - 1.5) - fx * 2.5, ry + 0.15));
   }
   seal();

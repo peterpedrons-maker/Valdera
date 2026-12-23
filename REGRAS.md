@@ -344,6 +344,19 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 em uns 50 minutos e ao 13 em
 2 horas, sem morrer, nos dois caminhos do Guerreiro e no Paladino.
 
+### O golpe de cada bicho
+
+Os quadrados ficam vermelhos antes de o golpe cair; sair deles é a defesa. **Atordoar interrompe.**
+
+| Bicho | Golpe | Como escapar |
+|---|---|---|
+| Javali | **Arrancada**: dispara em linha reta, de 2 a 5 quadrados | Sair da linha: ele passa direto e fica tonto 1,6 s |
+| Lobo (nível 6 ou mais) e Lobo Alfa | **Bote**: salta de até 3 quadrados | Dar um passo pro lado |
+| Urso, Esqueleto e Rei Sepulto | **Patada**: os 3 quadrados da frente | Ir pro lado ou pra trás dele |
+| Aranha e Aranha-Mãe | **Teia**: de até 5 quadrados; prende e deixa 40% mais lento por 3 s | Sair do quadrado |
+| Morcego | Morde e se afasta por 1 s | |
+| Chefes | Área de 3 × 3, e **chamam 2 ajudantes** na metade da vida | |
+
 ### O que a simulação não vê
 
 Ela não sabe desviar, fugir, usar poção de vida nem escolher a hora da habilidade. As habilidades de
@@ -363,7 +376,7 @@ defesa e controle, e o que elas valem em grupo, só dá pra acertar jogando. Tam
 | Guerreiro até o nível 20: 15 ativas e 2 passivas, somando os dois caminhos | ✅ `src/sim/data/skills.ts` |
 | Vida dos três chefes | ✅ Espécie 14, 19 e 25: o primeiro é mais fácil que a fórmula |
 | Personagem salvo antes das regras novas | ✅ Ganha pontos, treino e habilidades pelo nível |
-| Aviso no chão antes do golpe forte | 🟡 Só nos chefes |
+| Golpe forte de cada espécie, com aviso no chão | ✅ `special` em `src/sim/data/monsters.ts` |
 | Paladino | 🟡 As 4 habilidades com níveis, pontos e treino. Faltam o resto, as passivas e os caminhos |
 | Habilidades do nível 30 em diante | 🕓 Aparecem na janela com cadeado |
 | Peso, daikatana, treino de magia | 🕓 Falta |

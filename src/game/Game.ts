@@ -6,7 +6,7 @@ import { MONSTERS } from "../sim/data/monsters";
 import { PEOPLE, QUESTS } from "../sim/data/people";
 import { SKILL, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/vale";
-import { FLOORS, PORTALS, caveBlocked, floorAt, inCave } from "../sim/data/caves";
+import { FLOORS, PORTALS, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import { terrainH } from "../sim/terrain";
 import { flood } from "../sim/collision";
@@ -24,6 +24,7 @@ import { MonsterView } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
 import { PixelRenderer } from "./render";
+import { solidTiles } from "./solid";
 import { headAt } from "./stance";
 import { Doll } from "./doll";
 import seta from "@/assets/ui/cursor-seta.png";
@@ -112,6 +113,7 @@ export class Game {
   private scene = new THREE.Scene();
   private outdoor = new THREE.Group(); // tudo do vale: some de uma vez quando se entra numa caverna
   private cave: CaveScene | null = null;
+  private sealed = new Set<number>(); // andares cuja colisão já foi conferida com o desenho
   private fade = 0; // tela preta que abre depois de trocar de andar
   private marks: { m: THREE.Mesh; t: number; dur: number; id: number }[] = [];
   private camera = new THREE.PerspectiveCamera(FOV, 1, 20, 200);
@@ -724,6 +726,7 @@ export class Game {
   private setFloor(i: number) {
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
+    if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group));
     if (this.cave) this.scene.add(this.cave.group);
     this.outdoor.visible = !this.cave;
     (this.scene.background as THREE.Color).set(this.cave ? "#050406" : "#31402a");

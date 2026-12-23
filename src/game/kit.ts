@@ -292,6 +292,9 @@ export interface HouseOpts {
   seed?: number;
   trim?: string;
   back?: boolean; // casa de fundo: sem porta nem miudeza
+  wing?: { x: number; w: number; d: number }; // ala avançada com frontão próprio (planta em L)
+  porch?: { x: number; w: number; d: number }; // alpendre com pilares na frente
+  moss?: number; // 0..1: musgo e remendo no telhado
 }
 export interface House {
   geo: Geo[];
@@ -328,6 +331,19 @@ export function house(o: HouseOpts): House {
     for (const s of [-1, 1]) for (let i = 0; i * 0.42 < h * (floors === 2 && walls === "pedra" ? 1 : floors) - 0.2; i++) p.push(pc(box(i % 2 ? 0.5 : 0.34, 0.39, 0.34, 0.04), C.cut, [s * (w / 2 - (i % 2 ? 0.17 : 0.09)), 0.35 + i * 0.42, zf - 0.09], { surf: SURF.pedra, top: C.cutT, seed: i + s * 9 }));
   // enxaimel na fachada (peças saltadas)
   const beam = (x: number, y: number, len: number, wd: number, z: number, rz = 0, s = 0) => p.push(pc(box(rz || wd < len ? wd : len, rz || wd < len ? len : wd, 0.13, 0.03), trim, [x, y, z + 0.03], { r: [0, 0, rz], top: C.darkT, seed: Math.round(x * 13 + y * 7) + s }));
+  // musgo que desce do beiral e tábua de remendo: telhado velho conta história
+  if (o.moss && !turn) {
+    const half = (d + jet * 2) / 2, run = half + 0.45, drop = rise * (run / half), ang = Math.atan2(drop, run), top = H + rise + 0.12;
+    const at = (x: number, t: number, up: number): V3 => [x, top - drop * t + up * Math.cos(ang), run * t + up * Math.sin(ang)];
+    for (let i = 0; i < Math.round(o.moss * 15); i++) {
+      const x = (r() - 0.5) * (w - 0.6), t = 1 - r() * r() * 0.6, s = 0.12 + r() * 0.2;
+      for (let k = 0; k < 3; k++) p.push(pc(new THREE.IcosahedronGeometry(1, 1), "#3d5528", at(x + (r() - 0.5) * s * 2.8, Math.min(0.98, t + (r() - 0.5) * 0.1), 0.035), { r: [ang, r() * 3, 0], s: [s * (0.6 + r() * 0.6), 0.055 + r() * 0.03, s * (0.5 + r() * 0.4)], tex: 0, top: "#5b7638", vary: 0.1 }));
+    }
+    if (o.moss > 0.4) {
+      const x = (r() - 0.5) * w * 0.6, t = 0.35 + r() * 0.3;
+      for (let k = 0; k < 3; k++) p.push(pc(box(0.95 - k * 0.12, 0.05, 0.2), C.plank, at(x + (r() - 0.5) * 0.12, t + k * 0.055, 0.11), { r: [ang, 0, (r() - 0.5) * 0.12], top: C.plankT, seed: seed + k }));
+    }
+  }
   const doors = door === null || o.back ? [] : [door];
   const wx: number[][] = [];
   for (let f = 0; f < floors; f++) {
@@ -338,6 +354,7 @@ export function house(o: HouseOpts): House {
     for (let i = 0; i < slots; i++) {
       const x = ((i + 0.5) / slots - 0.5) * (ww - 0.7);
       if (f === 0 && doors.some((q) => Math.abs(q - x) < 1.45)) continue;
+      if (o.wing && Math.abs(x - o.wing.x) < o.wing.w / 2 + 0.55) continue;
       xs.push(x);
     }
     wx.push(xs);
@@ -383,6 +400,27 @@ export function house(o: HouseOpts): House {
     p.push(...doorAt(x, zf, { arched: walls === "cantaria" || (walls === "pedra" && seed % 2 === 0), color: c1, top: c2, frame: trim }));
     p.push(...lantern(x + 1.0, 2.0, zf + 0.04));
     lamps.push([x + 1.0, 2.0, zf + 0.6]);
+  }
+  // pináculo na ponta do frontão
+  if (turn) p.push(pc(box(0.13, 0.9, 0.13), trim, [0, H + rise + 0.35, (d + jet * 2) / 2 + 0.36], { top: C.darkT }), pc(new THREE.SphereGeometry(0.11, 8, 6), C.gold, [0, H + rise + 0.86, (d + jet * 2) / 2 + 0.36], { surf: SURF.ferro, top: C.goldT }));
+  if (o.porch) {
+    const { x, w: pw, d: pd } = o.porch, rs = 0.55 + pd * 0.22, y = Math.min(2.45, h - 0.15);
+    // meia-água apoiada na parede, com pilares, mãos-francesas e um degrau de laje
+    roof({ w: pw, d: pd * 2, rise: rs, y, kind: o.roof, seed: seed + 80, over: 0.2, gable: 0.18, sag: 0.02, trim }).forEach((g) => p.push(g.applyMatrix4(new THREE.Matrix4().makeTranslation(x, 0, zf - 0.02))));
+    p.push(wall(pw + 0.1, 0.12, pd, SURF.lajota, "#8d857a", "#aaa094", [x, 0.05, zf + pd / 2], 0.03));
+    for (const s of [-1, 1]) {
+      const px = x + s * (pw / 2 - 0.1), pz = zf + pd - 0.12;
+      p.push(pc(box(0.17, y, 0.17), trim, [px, y / 2, pz], { top: C.darkT, seed: s + 4 }), pc(box(0.32, 0.26, 0.32, 0.05), C.cut, [px, 0.13, pz], { surf: SURF.pedra, top: C.cutT }));
+      p.push(pc(box(0.1, 0.62, 0.1), trim, [px - s * 0.22, y - 0.28, pz], { r: [0, 0, s * -0.8], top: C.darkT }));
+    }
+    p.push(pc(box(pw + 0.1, 0.16, 0.16), trim, [x, y - 0.02, zf + pd - 0.12], { top: C.darkT }));
+  }
+  if (o.wing) {
+    const { x, w: ww, d: wd } = o.wing, D = d / 2 + wd;
+    const q = house({ w: ww, d: D, floors, h, rise: Math.min(rise * 0.92, ww * 0.62), roof: o.roof, walls, color, turn: true, shutter, door: null, seed: seed + 17, trim, flowers });
+    const m = new THREE.Matrix4().makeTranslation(x, 0, D / 2);
+    q.geo.forEach((g) => p.push(g.applyMatrix4(m)));
+    q.lamps.forEach((l) => lamps.push([l[0] + x, l[1], l[2] + D / 2]));
   }
   // água-furtada
   for (const x of dormers) {

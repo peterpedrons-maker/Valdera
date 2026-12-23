@@ -201,11 +201,11 @@ export const PLATEAUS: Plateau[] = [
 // calçamento: inteiro dentro da feira, rareando até uns 40 m do portão
 export const paved = (_x: number, z: number) => Math.max(0, Math.min(1, (z - 112) / 16));
 // arrabalde: as casas do lado de fora do portão (x, z do meio; o desenho fica em game/village.ts)
-export const TOWN: [number, number][] = [[-18, 141], [20, 141], [-20.5, 152.5], [20.5, 152.5], [-17.5, 129.5], [17, 127.5]];
+export const TOWN: [number, number][] = [[-18, 141], [20, 141], [-20.5, 152.5], [20.5, 152.5], [-17.5, 129.5], [17, 127.5], [-31, 141], [32, 141], [-30.5, 152.5], [31, 152.5]];
 // terra pisada: terreiros e o caminho de cada porta até a estrada
 export function yard(x: number, z: number): number {
   let k = 0;
-  if (z > 120 && Math.abs(x) < 28)
+  if (z > 120 && Math.abs(x) < 40)
     for (const [hx, hz] of TOWN) {
       const s = Math.sign(hx), fz = hz + 3.9, t = Math.max(0, Math.min(1, (x - hx) / (roadX(fz) - hx)));
       k = Math.max(k, 1 - Math.hypot((x - hx) / 5.6, (z - fz) / 2.2), 1 - Math.abs(z - fz - Math.sin(x * 0.5 + s) * 0.4) / 1.2 - (t <= 0 ? 1 : 0));
@@ -213,7 +213,9 @@ export function yard(x: number, z: number): number {
   k = Math.max(k, 1 - Math.hypot((x - FARM.x) / 8, (z - FARM.z - 6) / 3.4), 1 - Math.hypot(x - MILL.x, z - MILL.z - 1) / 5, 1 - Math.hypot(x - CAMP.x, z - CAMP.z) / 7);
   return Math.max(0, k);
 }
-export const plaza = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x * 0.8, (z - WALL_Z) * 1.1) / 9);
+// calçada: em frente ao portão e na praça da feira inteira
+export const plaza = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x * 0.8, (z - WALL_Z) * 1.1) / 9, Math.min(1, 1.35 - Math.hypot((x - 1) / 13.5, (z - 145.5) / 8)));
+export const FOUNTAIN: [number, number] = [-6, 144];
 
 // densidade de floresta 0..1 (onde as árvores nascem e o chão escurece)
 function hashNoise(x: number, z: number) {
