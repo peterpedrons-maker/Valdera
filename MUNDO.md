@@ -21,7 +21,7 @@ nível ao último. Três regras guiam tudo:
 | Monstros comuns | **304** (174 nos mapas, 4 nas cavernas, 126 nas masmorras) |
 | Raros, chefes de mapa e chefes de masmorra | cerca de **255** |
 | Peças de equipamento | **1.719** |
-| Conjuntos com bônus | **38**, cada um em 4 versões (placas, couro, pele e tecido) |
+| Conjuntos com bônus | **39**, quase todos em 4 versões (placas, couro, pele e tecido) |
 | Mapas | **30**, em 6 terras |
 | Masmorras | **42** |
 | Covis, com um chefe só | **26** |
@@ -75,7 +75,10 @@ Fora os acessórios: de 14 tipos de anel, colar, brinco, bracelete e capa que ex
 A silhueta muda a cada faixa: solta e gasta no começo, fechada no meio, imponente no 70, preta e pesada no 90, clara e com brilho próprio
 no 100.
 
-### Conjuntos, desde o nível 12
+### Conjuntos, desde o nível 1
+
+**A roupa de Couro Gasto do começo já é um conjunto**, o do **Viajante**: +8 de vida com 2 peças, +3 de defesa com 3, +2 de acerto com 4 e +15 de
+vida com 5. É pequeno, mas ensina a regra na primeira hora. Do nível 12 em diante vêm os outros.
 
 - São 6 peças de roupa. O bônus aparece com **2, 3, 4 e 5 vestidas**, e vai somando. A 6ª é livre.
 - **O bônus é fixo, não é porcentagem.** Um conjunto do nível 12 dá +19 de vida; um do 100 dá +160. É mais fácil de entender, de comparar
@@ -94,7 +97,7 @@ no 100.
 | **Velocidade** | +11 esquiva | +2 velocidade de ataque | +11 acerto | +18 esquiva e +15 ataque |
 | **Bênção** | +60 mana | +25 em cada cura | +45 defesa | +50 em cada cura |
 
-**Como o bônus de 5 peças cresce:**
+**Como o bônus da 5ª peça cresce:**
 
 | Estilo | Nível 12 | Nível 25 a 28 | Nível 50 | Nível 75 | Nível 100 |
 |---|---|---|---|---|---|
@@ -109,7 +112,7 @@ Taxa crítica, dano crítico e velocidade são em pontos: +2 de taxa crítica le
 Mago. "Dano por habilidade" soma uma vez por uso em cada alvo. Os 5 bônus de Força somam uns 7 a 9% do ataque de um Guerreiro do mesmo
 nível; é um primeiro número, pra acertar no Campo de Prova.
 
-**Os 38 conjuntos:**
+**Os 39 conjuntos** (o Viajante e mais estes):
 
 | Nível | Conjunto | Estilo | Onde cai mais |
 |---|---|---|---|
@@ -319,7 +322,7 @@ O covil é a prova de habilidade: **quem aprende a luta vence, quem só bate mor
 | 94 | **Morvan, a Sombra** | Bairro dos Alquimistas | Três frascos: a ordem importa; troca de lugar com a sua sombra; cópias que lançam as suas habilidades |
 | 97 | **O Camareiro** | Cidade Alta | Baile: o chão marca os passos certos; máscaras que trocam a fraqueza; o relógio dá doze badaladas |
 | 99 | **O Primeiro Eco** | Ferida da Pedra-Mãe | Luta com a sua classe e as suas habilidades; aprende o que você repete |
-| 100 | **Coração da Pedra** | Ferida da Pedra-Mãe | Cinco fases, uma por terra do mundo, e a última junta todas. O mais difícil do jogo pra uma pessoa só |
+| 100 | **Coração da Pedra** | Ferida da Pedra-Mãe | Seis fases, uma pra cada terra do mundo. O mais difícil do jogo pra uma pessoa só |
 
 ### As peças que montam uma luta
 
