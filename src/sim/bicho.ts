@@ -292,7 +292,7 @@ const near = (W: TileWorld, m: Mob, r: number) => W.mobs.filter((q) => q !== m &
 export function taken(W: TileWorld, m: Mob) {
   const t = traits(m);
   let k = m.sim.shut ? 1 - t.guard![2] / 100 : 1;
-  if (t.gaze && held(W, m) && cheb(m.x, m.z, W.me.x, W.me.z) > 1) k *= 0.35; // parado, é só pedra: de longe não adianta
+  if (t.gaze && held(W, m) && cheb(m.x, m.z, W.me.x, W.me.z) > 1) k *= 0.5; // parado, é só pedra: de longe não adianta
   if (t.form) k *= 1 - Math.min(0.6, (near(W, m, 1).filter((q) => q.sim.tpl.id === m.sim.tpl.id).length * t.form) / 100);
   const w = near(W, m, 1).reduce((a, q) => Math.max(a, traits(q).wall ?? 0), 0);
   return k * (1 - w / 100);

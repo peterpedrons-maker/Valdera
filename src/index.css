@@ -701,6 +701,6 @@ button.q:hover { filter: brightness(1.25); }
 .prova .who { display: flex; flex-wrap: wrap; gap: 6px; }
 .prova .who button { padding: 7px 9px; font: 700 13px/1 var(--sans); color: #d8c8a4; background: #24150b; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5a4020; cursor: pointer; }
 .prova .who .on { color: #fff4d0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #ffd070; }
-.provaBtn { position: absolute; left: 14px; top: 118px; pointer-events: auto; }
-.port .provaBtn { top: 150px; }
-.land .provaBtn { top: 84px; }
+.provaBtn { position: absolute; left: 14px; top: 196px; pointer-events: auto; }
+.port .provaBtn { top: auto; bottom: calc(196px + env(safe-area-inset-bottom)); }
+.land .provaBtn { top: 132px; }

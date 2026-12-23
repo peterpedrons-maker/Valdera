@@ -421,12 +421,13 @@ export class MonsterView {
 
   constructor(sim: MonsterSim, scene: THREE.Scene) {
     this.sim = sim;
-    const g = geometries(sim.tpl.id);
+    const g = geometries(sim.tpl.body ?? sim.tpl.id);
     const d = (this.def = g.def);
     const [lo, hi] = sim.tpl.levels;
     this.size = 1.06 + ((sim.level - lo) / Math.max(1, hi - lo)) * 0.18;
-    this.size *= BIG[sim.tpl.id] ?? 1;
+    this.size *= BIG[sim.tpl.id] ?? sim.tpl.scale;
     this.mat = animeMaterial({ vertexColors: true, char: true, fur: true });
+    if (sim.tpl.tint) this.mat.color.set(sim.tpl.tint);
     // esqueleto: os mesmos pivôs de antes, agora como ossos de uma malha só
     this.root.position.set(0, d.hipY, d.hipZ);
     this.body.position.set(0, -d.hipY, -d.hipZ);
@@ -498,7 +499,7 @@ export class MonsterView {
     const s = this.sim;
     const st = s.state;
     const beh = s.tpl.behavior;
-    const kind = s.tpl.id === "lobo-alfa" || s.tpl.id === "ratazana" ? "lobo" : s.tpl.id;
+    const kind = s.tpl.id === "lobo-alfa" || s.tpl.id === "ratazana" ? "lobo" : s.tpl.body ?? s.tpl.id;
     this.t += dt;
     this.group.position.set(s.pos.x, s.pos.y, s.pos.z);
     this.face += turnTo(this.face, s.facing, dt * 12);
@@ -596,7 +597,7 @@ export class MonsterView {
 
     if (st === "chase" && kind === "lobo") jawOpen = 0.12 + Math.sin(this.t * 9) * 0.05; // ofegando
     if (st === "windup") {
-      const k = Math.min(1, s.t / s.tpl.windup);
+      const k = Math.min(1, s.t / (s.cast ?? s.tpl.windup));
       if (beh === "pack") {
         // agacha, baixa a cabeça e rosna
         lift = -0.1 * k;
@@ -711,7 +712,7 @@ export class MonsterView {
 
     const wm = this.warn.material as THREE.MeshBasicMaterial;
     if (st === "windup") {
-      const k = Math.min(1, s.t / s.tpl.windup);
+      const k = Math.min(1, s.t / (s.cast ?? s.tpl.windup));
       wm.opacity = 0; // sem aviso no chão: aqui o combate é por alvo
       const r = s.tpl.reach + 0.3;
       this.warn.scale.setScalar((r / this.size) * (0.6 + 0.4 * k));

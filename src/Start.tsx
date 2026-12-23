@@ -157,7 +157,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
           </button>
           <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>
             Campo de Prova
-            <small>experimente os 243 monstros</small>
+            <small>lute com qualquer um dos 239 monstros</small>
           </button>
           <button className="plate" onClick={() => setPage("how")}>
             Como jogar

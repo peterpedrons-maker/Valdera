@@ -32,16 +32,17 @@ Todo personagem pode aprender todos. Cada um tem nível próprio, de 1 a 100, e 
 
 ### Os níveis do recurso
 
-Os mesmos quatro tiers dos itens. O nível do ofício libera o recurso, e o mapa diz onde ele está.
+Os mesmos cinco tiers dos itens. O nível do ofício libera o recurso, e o mapa diz onde ele está.
 
 | Tier | Serve em itens | Ofício | Madeira | Minério | Erva | Couro | Peixe |
 |---|---|---|---|---|---|---|---|
 | **Baixo** | até o 20 | 1 | Pinho | Ferro bruto | Erva-do-trigal | Couro cru | Lambari |
-| **Médio** | 21 a 50 | 25 | Carvalho | Prata | Folha-do-breu | Couro grosso | Dourado |
-| **Alto** | 51 a 80 | 50 | Freixo | Aço negro | Flor-de-gelo | Couro de urso | Atum |
-| **Altíssimo** | 81 a 100 | 75 | Teixo | Mítrio | Raiz-da-pedra | Couro imperial | Peixe-lua |
+| **Médio** | 21 a 40 | 20 | Carvalho | Prata | Folha-do-breu | Couro grosso | Dourado |
+| **Alto** | 41 a 60 | 40 | Freixo | Aço negro | Flor-de-gelo | Couro de urso | Atum |
+| **Altíssimo** | 61 a 80 | 60 | Ébano | Basalto | Pimenta-de-brasa | Couro de lagarto | Peixe-brasa |
+| **Supremo** | 81 a 100 | 80 | Teixo | Mítrio | Raiz-da-pedra | Couro imperial | Peixe-lua |
 
-**Ritmo pretendido:** nível 25 em umas 5 horas de coleta, 50 em 25 horas e 100 em 150 horas. Quem só coleta de passagem, indo caçar,
+**Ritmo pretendido:** nível 20 em umas 4 horas de coleta, 40 em 15 horas, 60 em 40 e 100 em 150 horas. Quem só coleta de passagem, indo caçar,
 acompanha com o tier do próprio nível.
 
 ---
@@ -59,8 +60,8 @@ O refino do Nilo **continua como está**: mesmas chances, mesmo risco, item nunc
 | **Óleo de têmpera** (novo) | 5 óleos de peixe + 3 seivas | +3% de chance. Dá pra somar com o Pergaminho de Precisão |
 
 - **Monstro continua derrubando pedra**, na mesma quantidade de hoje. Coletar é o caminho de quem quer mais ou quer vender.
-- Conta de conferência: levar uma arma do +0 ao +6 gasta em média umas 30 pedras, com as falhas. São uns 120 minérios e 180 lenhas: perto de
-  **3 horas de coleta**, ou o que cai em 2 horas de caça.
+- Conta de conferência: levar uma arma do +0 ao +6 gasta em média 34 pedras, com as falhas. São uns 140 minérios e 200 lenhas: perto de
+  **1 hora de coleta**, ou o que cai em 2 horas de caça.
 
 ---
 
