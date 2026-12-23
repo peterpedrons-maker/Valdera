@@ -27,12 +27,12 @@ export interface Opcao { id: string; nome: string; nivel: number }
 export const roupasDe = (cls: ClassId): Opcao[] => daClasse(cls).filter((t) => t.slot === "chest").map((t) => ({ id: t.id.replace("chest-", ""), nome: t.set ? `Conjunto ${CONJUNTO[t.set].de}` : t.faixa!, nivel: t.level })).sort((a, b) => a.nivel - b.nivel);
 export const laminasDe = (cls: ClassId, second = false): Opcao[] => daClasse(cls).filter((t) => t.arm && tipo(t.id) === armasDe(cls)[second ? 1 : 0]).map((t) => ({ id: t.id.replace(/^[^-]+-/, ""), nome: t.name, nivel: t.level })).sort((a, b) => a.nivel - b.nivel);
 
-// `o` escolhe a roupa e a arma (sem ele, as do nível mais alto que o personagem alcança)
-export function fighter(cls: ClassId, L: number, second = false, o: { roupa?: string; arma?: string } = {}): CharacterData {
+// `o` escolhe a roupa e a arma (sem ele, as do nível mais alto que o personagem alcança) e o caminho (0 ou 1)
+export function fighter(cls: ClassId, L: number, second = false, o: { roupa?: string; arma?: string; via?: number } = {}): CharacterData {
   const d = newCharacter("Aprendiz", cls), ch = new Character(d);
   d.prova = true;
   for (let i = 1; i < L; i++) ch.gainXp(ch.xpNeed);
-  if (ch.canChoose) ch.choosePath(PATHS[cls]![0].id);
+  if (ch.canChoose) ch.choosePath(PATHS[cls]![o.via ?? 0].id);
   // equipamento da classe: o de verdade até o 40, projetado daí pra frente
   const arm = armasDe(cls)[second ? 1 : 0], tudo = daClasse(cls);
   const need: Partial<Record<Primary, number>> = {};

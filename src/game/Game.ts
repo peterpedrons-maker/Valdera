@@ -822,10 +822,10 @@ export class Game {
   clearMobs() {
     this.world.clear();
   }
-  provaVeste: { roupa?: string; arma?: string; outra?: boolean } = {}; // o que se escolheu vestir no Campo de Prova
+  provaVeste: { roupa?: string; arma?: string; outra?: boolean; via?: number } = {}; // o que se escolheu vestir no Campo de Prova
   become(cls: ClassId, level: number) {
-    const { roupa, arma, outra } = this.provaVeste;
-    Object.assign(this.ch.d, fighter(cls, level, outra, { roupa, arma }));
+    const { roupa, arma, outra, via } = this.provaVeste;
+    Object.assign(this.ch.d, fighter(cls, level, outra, { roupa, arma, via }));
     this.world.buffs = [];
     this.world.cds = {};
     this.ch.hpPct = 0;

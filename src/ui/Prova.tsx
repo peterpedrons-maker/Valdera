@@ -4,7 +4,7 @@ import { CLASSES } from "@/sim/data/classes";
 import { MAPAS, RAROS } from "@/sim/data/bestiario";
 import { MONSTERS } from "@/sim/data/monsters";
 import type { ClassId } from "@/sim/types";
-import { TRAIN_NAME } from "@/sim/data/skills";
+import { PATHS, TRAIN_NAME } from "@/sim/data/skills";
 import { armasDe, laminasDe, roupasDe, type Opcao } from "@/sim/prova";
 import { Btn, Check, Face } from "./kit";
 
@@ -24,11 +24,11 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
   const [match, setMatch] = useState(true);
   const cls = game.ch.d.cls;
   // roupa e arma escolhidas ("" = a melhor do nível); escolher algo acima do seu nível leva você até ele
-  const { roupa = "", arma = "", outra = false } = game.provaVeste;
-  const veste = (c: ClassId, lv: number, r = roupa, a = arma, q = outra) => {
+  const { roupa = "", arma = "", outra = false, via = 0 } = game.provaVeste;
+  const veste = (c: ClassId, lv: number, r = roupa, a = arma, q = outra, v = via) => {
     const nome = roupasDe(cls).find((k) => k.id === r)?.nome; // o mesmo conjunto existe em cada classe
     const R = roupasDe(c).find((k) => (k.id === r || k.nome === nome) && k.nivel <= lv), A = laminasDe(c, q).find((k) => k.id === a && k.nivel <= lv);
-    game.provaVeste = { roupa: R?.id, arma: A?.id, outra: q };
+    game.provaVeste = { roupa: R?.id, arma: A?.id, outra: q, via: v };
     game.become(c, lv);
   };
   const nivel = (l: Opcao[], v: string) => Math.max(hud.level, l.find((k) => k.id === v)?.nivel ?? 1);
@@ -94,6 +94,11 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
       <div className="who" role="radiogroup" aria-label="Tipo de arma">
         {armasDe(cls).map((k, i) => <button key={k} role="radio" aria-checked={outra === !!i} className={outra === !!i ? "on" : ""} onClick={() => veste(cls, hud.level, roupa, arma, !!i)}>{TRAIN_NAME[k]}</button>)}
       </div>
+      {hud.level >= 5 && (
+        <div className="who" role="radiogroup" aria-label="Caminho">
+          {PATHS[cls]!.map((k, i) => <button key={k.id} role="radio" aria-checked={via === i} className={via === i ? "on" : ""} onClick={() => veste(cls, hud.level, roupa, arma, outra, i)}>{k.name}</button>)}
+        </div>
+      )}
       <Check on={match} onChange={() => setMatch(!match)}>Ficar no nível do monstro ao soltar</Check>
     </div>
   );
