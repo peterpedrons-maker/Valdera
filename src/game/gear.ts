@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { ROUPAS_INIMIGOS } from "./gear-inimigos";
 import { ROUPAS_CLASSE } from "./gear-classe";
 import { ROUPAS } from "./gear-outras";
+import { TRAJES } from "./trajes";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Saia, type Spread } from "./sculpt";
 
@@ -904,6 +905,7 @@ const ITEM_LIST: Item[] = [
   ...ROUPAS,
   ...ROUPAS_INIMIGOS,
   ...ROUPAS_CLASSE,
+  ...TRAJES,
 
   // ---------------- armas (o tipo define a classe/moveset; a variante é só o visual)
   { id: "montante-ferro", name: "Montante de Ferro", slot: "weapon", rarity: "comum", atk: 14, weapon: { type: "greatsword", variant: 0 } },

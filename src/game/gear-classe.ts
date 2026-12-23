@@ -296,6 +296,7 @@ const VESTE: Record<MainWeapon, Record<string, string>> = {
 };
 // troca a peça genérica pela versão da classe (se ela tiver uma)
 export function pecaDaClasse(w: MainWeapon, id: string): string {
+  if (w === "sword" && id.endsWith("-g")) return id.slice(0, -1) + "p"; // placas dos trajes: corte do Paladino
   const v = VESTE[w][id];
   return v && have.has(v) ? v : id;
 }
