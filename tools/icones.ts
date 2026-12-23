@@ -1,5 +1,5 @@
 // Fotografa os modelos do jogo e monta os atlas de ícones. Rode com tools/icones.mjs.
-//   itens     cada item da mochila          golpes  as 8 habilidades (modelo + efeito pintado)
+//   itens     cada item da mochila          golpes  habilidades e treinos (modelo + efeito pintado)
 //   retratos  moradores e monstros          menu    botões e atributos       cursores  ponteiros
 import * as THREE from "three";
 import { Animator } from "../src/game/anim";
@@ -423,6 +423,272 @@ const SPELL: Record<string, (x: Ctx) => void> = {
     slash(x, C, C, 166, Math.PI * 1.05, Math.PI * 1.62, 30, "#bfe6ff");
     burst(x, C + 96, C - 104, 52, 8, "#e8f8ff", 6);
   },
+  triplo(x) {
+    backdrop(x, "#a85a24", "#240c04");
+    x.drawImage(inked(turned(blade("greatsword", 1), 0.78, 1.05, 10, -10), 7), 0, 0);
+    for (let i = 0; i < 3; i++) slash(x, C - 96 + i * 66, C + 40 - i * 8, 196, -1.15, 0.75, 46, i === 1 ? "#ffd0a0" : "#ff9a4a");
+  },
+  rasteira(x) {
+    backdrop(x, "#8a744a", "#1e1508");
+    glow(x, C, PX - 40, 200, "#e8d2a0", 0.45);
+    x.drawImage(inked(turned(model(geometryOf("feet-ferro")!, { pad: 1.3, yaw: 0.9 }), -0.34, 1, -14, -34), 7), 0, 0);
+    slash(x, C, PX - 96, 176, 0.1, Math.PI * 0.96, 62, "#f2dcae", 0.34);
+    for (const [a, b, r] of [[64, 316, 46], [322, 300, 54], [250, 348, 34]]) burst(x, a, b, r, 8, "#e8d2a0", a);
+  },
+  quebra(x) {
+    backdrop(x, "#3a5a9a", "#0a1024");
+    x.drawImage(inked(model(shieldGeometry(3).clone().rotateY(-Math.PI / 2 + 0.2), { pad: 1.3 }), 7), 0, 0);
+    // racha de cima a baixo
+    x.save();
+    x.lineJoin = "round";
+    for (const [w, c] of [[26, "#0a0c18"], [9, "#e8f4ff"]] as [number, string][]) {
+      x.lineWidth = w;
+      x.strokeStyle = c;
+      x.shadowColor = "#8fc8ff";
+      x.shadowBlur = c === "#e8f4ff" ? 22 : 0;
+      x.beginPath();
+      for (const [a, b] of [[C + 46, 34], [C - 6, 112], [C + 34, 168], [C - 34, 240], [C + 4, 288], [C - 30, 356]]) x.lineTo(a, b);
+      x.moveTo(C + 34, 168);
+      x.lineTo(C + 112, 214);
+      x.moveTo(C - 6, 112);
+      x.lineTo(C - 92, 134);
+      x.stroke();
+    }
+    x.restore();
+    burst(x, C + 18, 166, 120, 14, "#a8d4ff", 9);
+  },
+  fio(x) {
+    backdrop(x, "#2a5a8a", "#06101e");
+    glow(x, C, C, 220, "#8fd0ff", 0.55);
+    x.drawImage(inked(turned(blade("greatsword", 1), 0.6, 1.2, 0, 0), 7), 0, 0);
+    x.save();
+    x.translate(C, C);
+    x.rotate(0.6);
+    x.globalCompositeOperation = "lighter";
+    x.shadowColor = "#8fd8ff";
+    x.shadowBlur = 26;
+    const q = x.createLinearGradient(0, -190, 0, 80);
+    q.addColorStop(0, "#ffffff");
+    q.addColorStop(1, "#4aa8ff00");
+    x.strokeStyle = q;
+    x.lineWidth = 9;
+    for (const k of [-27, 27]) {
+      x.beginPath();
+      x.moveTo(k, 70);
+      x.lineTo(k * 0.9, -128);
+      x.lineTo(0, -184);
+      x.stroke();
+    }
+    x.restore();
+    burst(x, C + 104, C - 152, 78, 8, "#dff4ff", 5);
+  },
+  linha(x) {
+    backdrop(x, "#2a7a8a", "#041418");
+    for (let i = 0; i < 4; i++) slash(x, C - 150 + i * 74, C, 116 + i * 24, -0.95, 0.95, 34 + i * 12, i === 3 ? "#d8fbff" : "#5ad0e8");
+    x.save();
+    x.globalCompositeOperation = "lighter";
+    const q = x.createLinearGradient(0, 0, PX, 0);
+    q.addColorStop(0, "#0000");
+    q.addColorStop(0.8, "#c8f8ff");
+    q.addColorStop(1, "#ffffff");
+    x.fillStyle = q;
+    x.beginPath();
+    x.moveTo(20, C);
+    x.lineTo(PX - 70, C - 13);
+    x.lineTo(PX - 8, C);
+    x.lineTo(PX - 70, C + 13);
+    x.fill();
+    x.restore();
+  },
+  ombro(x) {
+    backdrop(x, "#9a7a3a", "#221604");
+    burst(x, PX - 86, C + 10, 170, 20, "#ffd890", 7);
+    x.drawImage(inked(person(CLASS_APPEARANCE.greatsword, { head: "elmo-cavaleiro", chest: "couraca-cavaleiro", shoulders: "ombreiras-aco" }, { clip: "dash", mood: "angry", size: 0.86, yaw: 1.15, dx: 0.12, dy: -0.1 }), 6), -34, 8);
+    slash(x, C + 44, C + 16, 150, -0.8, 0.8, 38, "#ffe8b8");
+  },
+  pele(x) {
+    backdrop(x, "#5a6a7a", "#10151c");
+    glow(x, C, C, 230, "#dfe8f4", 0.4);
+    x.drawImage(inked(model(geometryOf("chest-ferro")!, { pad: 1.16 }), 7), 0, 0);
+    x.save();
+    x.globalCompositeOperation = "lighter";
+    x.strokeStyle = "#e8f2ff";
+    x.shadowColor = "#a8c8f0";
+    x.shadowBlur = 20;
+    for (const [r, w] of [[158, 9], [176, 4]]) {
+      x.lineWidth = w;
+      x.beginPath();
+      for (let i = 0; i < 7; i++) x.lineTo(C + Math.cos((i * Math.PI) / 3 - Math.PI / 2) * r, C + Math.sin((i * Math.PI) / 3 - Math.PI / 2) * r);
+      x.stroke();
+    }
+    x.restore();
+  },
+  abalo(x) {
+    backdrop(x, "#a84a14", "#200a02");
+    glow(x, C, PX - 90, 190, "#ffb060", 0.7);
+    x.drawImage(inked(turned(blade("greatsword", 1), Math.PI, 1.05, 0, -52), 7), 0, 0);
+    x.save();
+    x.translate(C, PX - 92);
+    x.strokeStyle = "#ffe0a8";
+    x.shadowColor = "#ff7a2a";
+    x.shadowBlur = 24;
+    x.lineCap = "round";
+    const g = new Rng(6);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * 6.283 + 0.2, l = g.range(110, 180);
+      x.lineWidth = g.range(6, 13);
+      x.beginPath();
+      x.moveTo(Math.cos(a) * 26, Math.sin(a) * 10);
+      x.lineTo(Math.cos(a + 0.16) * l * 0.55, Math.sin(a + 0.16) * l * 0.24);
+      x.lineTo(Math.cos(a) * l, Math.sin(a) * l * 0.4);
+      x.stroke();
+    }
+    x.restore();
+    burst(x, C, PX - 92, 84, 12, "#ffc070", 3);
+  },
+  socorros(x) {
+    backdrop(x, "#5a8a4a", "#0e1e0a");
+    glow(x, C, C, 220, "#c8ffb8", 0.45);
+    // rolo de atadura com a ponta solta
+    x.save();
+    x.translate(C, C + 6);
+    x.rotate(-0.28);
+    x.lineJoin = "round";
+    x.lineWidth = 12;
+    x.strokeStyle = "#1a120a";
+    const cloth = (a: string, b: string) => {
+      const q = x.createLinearGradient(-120, 0, 120, 0);
+      q.addColorStop(0, a);
+      q.addColorStop(0.45, "#fffaf0");
+      q.addColorStop(1, b);
+      return q;
+    };
+    x.fillStyle = cloth("#c8b89a", "#a8926e");
+    x.beginPath();
+    x.moveTo(60, 60);
+    x.quadraticCurveTo(150, 70, 176, 140);
+    x.lineTo(120, 156);
+    x.quadraticCurveTo(100, 112, 40, 112);
+    x.closePath();
+    x.stroke();
+    x.fill();
+    x.beginPath();
+    x.roundRect(-104, -92, 190, 204, 26);
+    x.stroke();
+    x.fill();
+    x.strokeStyle = "#b09a74";
+    x.lineWidth = 5;
+    for (const y of [-48, -4, 40, 80]) {
+      x.beginPath();
+      x.moveTo(-96, y - 10);
+      x.lineTo(78, y + 8);
+      x.stroke();
+    }
+    x.fillStyle = "#c03a2a";
+    x.strokeStyle = "#5a0e08";
+    x.lineWidth = 6;
+    x.beginPath();
+    for (const [a, b] of [[-24, -64], [16, -64], [16, -20], [60, -20], [60, 20], [16, 20], [16, 64], [-24, 64], [-24, 20], [-68, 20], [-68, -20], [-24, -20]]) x.lineTo(a, b + 8);
+    x.closePath();
+    x.stroke();
+    x.fill();
+    x.restore();
+  },
+  descansar(x) {
+    backdrop(x, "#8a4a1c", "#120a10");
+    glow(x, C, C + 70, 240, "#ffb050", 0.75);
+    // fogueira
+    x.save();
+    x.translate(C, PX - 96);
+    x.lineCap = "round";
+    for (const a of [-0.42, 0.42]) {
+      for (const [w, c] of [[50, "#140a06"], [36, "#7a4a24"], [10, "#b07a44"]] as [number, string][]) {
+        x.save();
+        x.rotate(a);
+        x.lineWidth = w;
+        x.strokeStyle = c;
+        x.beginPath();
+        x.moveTo(-104, w === 10 ? -8 : 0);
+        x.lineTo(104, w === 10 ? -8 : 0);
+        x.stroke();
+        x.restore();
+      }
+    }
+    x.globalCompositeOperation = "lighter";
+    x.shadowColor = "#ff8a2a";
+    x.shadowBlur = 34;
+    for (const [w, h, c] of [[84, 238, "#ff6a1a"], [56, 176, "#ffb03a"], [28, 104, "#fff0b0"]] as [number, number, string][]) {
+      x.fillStyle = c;
+      x.globalAlpha = 0.85;
+      x.beginPath();
+      x.moveTo(-w, -6);
+      x.bezierCurveTo(-w * 1.2, -h * 0.5, -w * 0.1, -h * 0.55, w * 0.12, -h);
+      x.bezierCurveTo(w * 0.3, -h * 0.62, w * 1.25, -h * 0.42, w, -6);
+      x.quadraticCurveTo(0, 22, -w, -6);
+      x.fill();
+    }
+    x.restore();
+    for (const [a, b, r] of [[92, 96, 18], [286, 70, 22], [320, 170, 16]]) burst(x, a, b, r, 4, "#ffd890", a);
+  },
+  retorno(x) {
+    backdrop(x, "#5a3a9a", "#0e0820");
+    x.save();
+    x.translate(C, C);
+    x.globalCompositeOperation = "lighter";
+    x.shadowColor = "#b08aff";
+    x.shadowBlur = 26;
+    x.lineCap = "round";
+    for (let k = 0; k < 3; k++) {
+      x.strokeStyle = ["#7a5ae0", "#b89aff", "#f4ecff"][k];
+      x.lineWidth = [26, 14, 5][k];
+      for (let a = 0; a < 3; a++) {
+        x.beginPath();
+        for (let i = 0; i <= 30; i++) {
+          const t = i / 30, r = 168 * (1 - t * 0.72), q = a * 2.094 + t * 3.1;
+          x.lineTo(Math.cos(q) * r, Math.sin(q) * r);
+        }
+        x.stroke();
+      }
+    }
+    x.restore();
+    // portão da cidade no meio
+    x.save();
+    x.fillStyle = "#fff4d8";
+    x.strokeStyle = "#1c1030";
+    x.lineWidth = 12;
+    x.lineJoin = "round";
+    x.beginPath();
+    for (const [a, b] of [[-74, 74], [-74, -44], [-52, -44], [-52, -66], [-30, -66], [-30, -44], [30, -44], [30, -66], [52, -66], [52, -44], [74, -44], [74, 74]]) x.lineTo(C + a, C + b);
+    x.closePath();
+    x.stroke();
+    x.fill();
+    x.fillStyle = "#3a2260";
+    x.beginPath();
+    x.arc(C, C + 18, 32, Math.PI, 0);
+    x.lineTo(C + 32, C + 74);
+    x.lineTo(C - 32, C + 74);
+    x.fill();
+    x.restore();
+  },
+  aparar(x) {
+    backdrop(x, "#6a7280", "#12141a");
+    x.drawImage(inked(turned(blade("sword", 1), 0.95, 1.1, -10, 20), 7), 0, 0);
+    x.drawImage(inked(turned(blade("greatsword", 1), -0.7, 1.12, 10, 10), 7), 0, 0);
+    burst(x, C + 4, C - 24, 150, 18, "#fff0c0", 11);
+  },
+  armadura(x) {
+    backdrop(x, "#4a5a78", "#0c1018");
+    x.drawImage(inked(model(geometryOf("chest-bronze")!, { pad: 1.1 }), 7), 0, 0);
+    glow(x, C - 50, C - 70, 110, "#fff4d0", 0.35);
+  },
+  montante(x) {
+    backdrop(x, "#7a5a34", "#1a1008");
+    x.drawImage(inked(turned(blade("greatsword", 1), 0.72, 1.22), 7), 0, 0);
+  },
+  espada(x) {
+    backdrop(x, "#7a5a34", "#1a1008");
+    x.drawImage(inked(turned(blade("sword", 1), 0.72, 1.12), 7), 0, 0);
+  },
 };
 
 // ------------------------------------------------------------------ ponteiros do mouse (40 px)
@@ -501,7 +767,7 @@ const icones = {
         f(x);
         vignette(x);
         return [id, c];
-      }), 112, 4);
+      }), 112, 6);
       return { files: { "golpes.webp": a.url }, index: a.index };
     }
     if (g === "retratos") {

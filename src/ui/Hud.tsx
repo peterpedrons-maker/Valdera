@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL } from "@/sim/data/items";
+import { SKILL, describe } from "@/sim/data/skills";
+import { BAR } from "@/sim/character";
 import { Bar, Icon, hideTip, tipFor } from "./kit";
+import { SkillInfo, type StartRef } from "./Skills";
 import type { WinId } from "./Windows";
 
 // Tudo que fica sempre na tela, por cima do mapa.
 export type P = { game: Game; hud: Hud };
 
+const left = (t: number) => (t > 60 ? `${Math.ceil(t / 60)} min` : `${Math.ceil(t)} s`);
 export function Me({ game, hud }: P) {
   const xp = hud.xpNeed ? hud.xp / hud.xpNeed : 0;
   return (
@@ -24,9 +28,9 @@ export function Me({ game, hud }: P) {
       </div>
       <div className="buffs">
         {hud.buffs.map((b) => (
-          <span key={b.id} {...tipFor(() => <><h5>{b.name}</h5><p>Acaba em {Math.ceil(b.left)} s</p></>)}>
+          <span key={b.id} {...tipFor(() => <><h5>{b.name}</h5><p>{describe(SKILL[b.id], Math.max(1, game.ch.skillLv(b.id)))}</p><p className="dim">Acaba em {left(b.left)}</p></>)}>
             <Icon of="golpes" id={b.id} label={b.name} />
-            <b>{Math.ceil(b.left)}</b>
+            <b>{left(b.left)}</b>
           </span>
         ))}
       </div>
@@ -166,68 +170,84 @@ export function Nearby({ game, hud }: P) {
   );
 }
 
-const POTS = ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"];
-export function Hotbar({ game, hud }: P) {
+// duas fileiras de 10 atalhos: teclas 1 a 0 e Shift + 1 a 0. No celular, uma por vez.
+export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: boolean; start: StartRef; placing: string | null; place: (i: number) => void }) {
   const [hit, setHit] = useState(-1);
+  const [page, setPage] = useState(0);
   // tecla apertada afunda o botão, igual ao clique
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      const n = /^Digit([1-8])$/.exec(e.code);
+      const n = /^Digit(\d)$/.exec(e.code);
       if (!n || (e.target as HTMLElement).tagName === "INPUT") return;
-      setHit(e.type === "keydown" ? +n[1] - 1 : -1);
+      setHit(e.type === "keydown" ? ((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0) : -1);
     };
     window.addEventListener("keydown", k);
     window.addEventListener("keyup", k);
     return () => (window.removeEventListener("keydown", k), window.removeEventListener("keyup", k));
   }, []);
+  const cell = (i: number) => {
+    const q = hud.bar[i], key = `${i >= BAR ? "⇧" : ""}${(i + 1) % 10}`, on = placing ? " put" : "";
+    const tap = () => (hideTip(), placing ? place(i) : game.hotkey(i));
+    if (!q) return <button key={i} className={`slot sp free${on}`} data-drop={`bar:${i}`} aria-label={`Atalho ${key}, vazio`} onClick={placing ? tap : undefined}><em>{key}</em></button>;
+    const s = q.kind === "s" ? SKILL[q.id] : null, t = s ? null : ITEM_TPL[q.id];
+    return (
+      <button
+        key={i}
+        className={`slot sp${hud.mp < q.mp ? " nomp" : ""}${s || q.n ? "" : " none"}${hit === i ? " hit" : ""}${on}`}
+        data-drop={`bar:${i}`}
+        aria-label={s ? q.name : `${q.name}: ${q.n}`}
+        onPointerDown={start(q.ref, `bar:${i}`)}
+        onKeyDown={(e) => e.key === "Enter" && tap()}
+        {...tipFor(() => (s ? <SkillInfo game={game} s={s} /> : <><h5>{t!.name}</h5><p>{t!.desc}</p><p className="dim">{q.n ? `Você tem ${q.n}.` : "Você não tem. A Berta vende na entrada da cidade."}</p></>))}
+      >
+        <Icon of={s ? "golpes" : "itens"} id={q.id} />
+        {s && (q.cd > 0 ? <u style={{ background: `conic-gradient(#0000 ${(1 - Math.min(1, q.cd / q.max)) * 360}deg, #0a0604d0 0)` }} /> : <i className="pop" />)}
+        {s && q.cd > 0 && q.max > 1 && <strong>{q.cd < 1 ? q.cd.toFixed(1).replace(".", ",") : q.cd > 99 ? `${Math.ceil(q.cd / 60)}m` : Math.ceil(q.cd)}</strong>}
+        <em>{key}</em>
+        {!s && <b>{q.n}</b>}
+      </button>
+    );
+  };
+  const row = (r: number) => Array.from({ length: BAR }, (_, i) => cell(r * BAR + i));
   return (
     <div className="hotbar">
-      {hud.spells.map((s, i) => (
-        <button
-          key={s.id}
-          className={`slot sp${hud.mp < s.mp ? " nomp" : ""}${hit === i ? " hit" : ""}`}
-          aria-label={s.name}
-          onClick={() => (hideTip(), game.hotkey(i))}
-          {...tipFor(() => (
-            <>
-              <h5>{s.name}</h5>
-              <p className="cost"><span>{s.mp} de mana</span><span>recarga {s.max} s</span></p>
-              <p>{s.desc}</p>
-            </>
-          ))}
-        >
-          <Icon of="golpes" id={s.id} />
-          {s.cd > 0 ? <u style={{ background: `conic-gradient(#0000 ${(1 - s.cd / s.max) * 360}deg, #0a0604d0 0)` }} /> : <i className="pop" />}
-          {s.cd > 0 && <strong>{s.cd < 1 ? s.cd.toFixed(1).replace(".", ",") : Math.ceil(s.cd)}</strong>}
-          <em>{i + 1}</em>
-        </button>
-      ))}
-      <span className="gap" />
-      {POTS.map((id, i) => {
-        const n = game.ch.count(id), t = ITEM_TPL[id];
-        return (
-          <button key={id} className={`slot sp${n ? "" : " none"}${hit === i + 4 ? " hit" : ""}`} aria-label={`${t.name}: ${n}`} onClick={() => (hideTip(), game.hotkey(i + 4))} {...tipFor(() => <><h5>{t.name}</h5><p>{t.desc}</p><p className="dim">{n ? `Você tem ${n}.` : "Você não tem. A Berta vende na entrada da cidade."}</p></>)}>
-            <Icon of="itens" id={id} />
-            <em>{i + 5}</em>
-            <b>{n}</b>
-          </button>
-        );
-      })}
+      {wide ? (
+        <>
+          {(placing || hud.bar.slice(BAR).some(Boolean)) && <div className="line">{row(1)}</div>}
+          <div className="line">{row(0)}</div>
+        </>
+      ) : (
+        <>
+          <div className="line">{row(page)}</div>
+          <button className="page" aria-label={`Trocar de fileira, mostrando a ${page + 1}`} onClick={() => setPage(1 - page)}>{page + 1}</button>
+        </>
+      )}
+    </div>
+  );
+}
+export function CastBar({ hud }: { hud: Hud }) {
+  const c = hud.cast;
+  if (!c) return null;
+  return (
+    <div className="castbar">
+      <Icon of="golpes" id={c.id} />
+      <span>{c.k < 0 ? "Descansando. Ande pra levantar" : c.name}</span>
+      {c.k >= 0 && <i><u style={{ transform: `scaleX(${c.k})` }} /></i>}
     </div>
   );
 }
 
 const MENU: [WinId, string, string, string][] = [
-  ["personagem", "personagem", "Personagem", "C"], ["mochila", "mochila", "Mochila", "B"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
+  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
 ];
 export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (w: WinId) => void }) {
-  const ready = hud.quests.some((q) => q.ready);
+  const ready = hud.quests.some((q) => q.ready), left: Partial<Record<WinId, number>> = { personagem: hud.points, habilidades: hud.sp };
   return (
     <nav className="micro" aria-label="Janelas">
       {MENU.map(([id, icon, name, key]) => (
-        <button key={id} className={`m-${id}${open.includes(id) ? " on" : ""}`} aria-label={name} aria-pressed={open.includes(id)} onClick={() => (hideTip(), toggle(id))} {...tipFor(() => <><h5>{name}</h5>{key && <p>Tecla {key}</p>}{id === "personagem" && hud.points > 0 && <p className="good">{hud.points} pontos pra distribuir</p>}</>)}>
+        <button key={id} className={`m-${id}${open.includes(id) ? " on" : ""}`} aria-label={name} aria-pressed={open.includes(id)} onClick={() => (hideTip(), toggle(id))} {...tipFor(() => <><h5>{name}</h5>{key && <p>Tecla {key}</p>}{!!left[id] && <p className="good">{left[id] === 1 ? "1 ponto" : `${left[id]} pontos`} pra gastar</p>}{id === "habilidades" && hud.choose && <p className="good">Você já pode escolher o seu caminho</p>}</>)}>
           <Icon of="menu" id={icon} />
-          {id === "personagem" && hud.points > 0 && <b>{hud.points}</b>}
+          {(!!left[id] || (id === "habilidades" && hud.choose)) && <b>{id === "habilidades" && hud.choose ? "!" : left[id]}</b>}
           {id === "missoes" && ready && <b>!</b>}
         </button>
       ))}
@@ -240,7 +260,7 @@ export function Toasts({ hud }: { hud: Hud }) {
     <div className="toasts" aria-live="polite">
       {hud.toasts.map((t) => (
         <div key={t.id} style={{ opacity: Math.min(1, (4 - t.t) * 2) }}>
-          <Icon of="itens" id={t.icon} />
+          <Icon of={t.sheet} id={t.icon} />
           <span style={{ color: t.color }}>{t.text}</span>
         </div>
       ))}

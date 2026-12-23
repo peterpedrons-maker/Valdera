@@ -58,12 +58,14 @@ export function TipLayer() {
 
 // ------------------------------------------------------------------ arrastar item
 export type From = "bag" | "loot" | string; // string = encaixe do corpo
-export type Drag = { it: ItemInstance; from: From; x: number; y: number };
+// `ref` = "s:habilidade" ou "i:item" (coisa de atalho); senão é um item de verdade
+export type Drag = { it: ItemInstance; ref?: string; from: From; x: number; y: number };
+const GHOST = (ref: string) => ({ uid: ref, tpl: ref.slice(2), qty: 1 }) as ItemInstance;
 export function useDrag(onDrop: (d: Drag, where: string) => void, onClick: (d: Drag) => void) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const cb = useRef({ onDrop, onClick });
   cb.current = { onDrop, onClick };
-  const start = useCallback((it: ItemInstance, from: From) => (e: PE) => {
+  const begin = useCallback((it: ItemInstance, from: From, ref?: string) => (e: PE) => {
     if (e.button !== 0) return;
     const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== "mouse";
     let on = false;
@@ -71,7 +73,7 @@ export function useDrag(onDrop: (d: Drag, where: string) => void, onClick: (d: D
       if (!on && (touch || Math.hypot(q.clientX - x0, q.clientY - y0) < 6)) return;
       on = true;
       hideTip();
-      setDrag({ it, from, x: q.clientX, y: q.clientY });
+      setDrag({ it, ref, from, x: q.clientX, y: q.clientY });
     };
     const stop = () => {
       window.removeEventListener("pointermove", move);
@@ -81,7 +83,7 @@ export function useDrag(onDrop: (d: Drag, where: string) => void, onClick: (d: D
     };
     const up = (q: PointerEvent) => {
       stop();
-      const d = { it, from, x: q.clientX, y: q.clientY };
+      const d = { it, ref, from, x: q.clientX, y: q.clientY };
       if (!on) return void (Math.hypot(q.clientX - x0, q.clientY - y0) < 10 && cb.current.onClick(d));
       const el = document.elementFromPoint(q.clientX, q.clientY)?.closest<HTMLElement>("[data-drop], .canvas");
       if (el) cb.current.onDrop(d, el.dataset.drop ?? "chao");
@@ -90,12 +92,14 @@ export function useDrag(onDrop: (d: Drag, where: string) => void, onClick: (d: D
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", stop);
   }, []);
+  const start = useCallback((it: ItemInstance, from: From) => begin(it, from), [begin]);
+  const startRef = useCallback((ref: string, from: string) => begin(GHOST(ref), from, ref), [begin]);
   const ghost = drag && (
     <div className="ghost" style={{ transform: `translate(${drag.x - 26}px, ${drag.y - 26}px)` }}>
-      <Icon of="itens" id={drag.it.tpl} />
+      <Icon of={drag.ref?.[0] === "s" ? "golpes" : "itens"} id={drag.it.tpl} />
     </div>
   );
-  return { drag, start, ghost };
+  return { drag, start, startRef, ghost };
 }
 
 // ------------------------------------------------------------------ encaixe de item

@@ -22,7 +22,7 @@ export interface HitResult {
 }
 
 export function hitChance(acc: number, eva: number) {
-  return Math.min(0.98, Math.max(0.55, 0.88 + (acc - eva) * 0.004));
+  return Math.min(0.98, Math.max(0.5, 0.9 + (0.6 * (acc - eva)) / (eva + 60)));
 }
 
 export function rollHit(a: Attacker, d: Defender, power: number, rng: Rng): HitResult {

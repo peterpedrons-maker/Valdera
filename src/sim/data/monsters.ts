@@ -73,19 +73,19 @@ export const MONSTERS: Record<string, MonsterTpl> = {
   },
   "aranha-mae": {
     id: "aranha-mae", name: "Aranha-Mãe", levels: [8, 8], behavior: "charger", boss: true,
-    hp: 5, atk: 1.35, def: 1.2, acc: 1.15, eva: 0.8, xp: 9,
+    hp: 14, atk: 1.35, def: 1.2, acc: 1.15, eva: 0.8, xp: 9,
     speed: 2.6, aggro: 7, reach: 1.6, attackCd: [1.5, 2.2], windup: 0.5, power: 1.35, radius: 0.9, scale: 1,
     drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.8 },
   },
   "lobo-alfa": {
     id: "lobo-alfa", name: "Lobo Alfa", levels: [14, 14], behavior: "pack", boss: true,
-    hp: 5.5, atk: 1.4, def: 1.25, acc: 1.15, eva: 1.3, xp: 10,
+    hp: 19, atk: 1.4, def: 1.25, acc: 1.15, eva: 1.3, xp: 10,
     speed: 3.8, aggro: 7, reach: 1.5, attackCd: [1.2, 2.0], windup: 0.42, power: 1.3, radius: 0.7, scale: 1,
     drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.9 },
   },
   "rei-sepulto": {
     id: "rei-sepulto", name: "Rei Sepulto", levels: [19, 19], behavior: "brute", boss: true,
-    hp: 7, atk: 1.6, def: 1.5, acc: 1.15, eva: 0.8, xp: 13,
+    hp: 25, atk: 1.6, def: 1.5, acc: 1.15, eva: 0.8, xp: 13,
     speed: 2.3, aggro: 7, reach: 1.7, attackCd: [1.6, 2.4], windup: 0.6, power: 1.45, radius: 0.8, scale: 1,
     drops: { gold: 1, potHp: 1, potMp: 0.8, equip: 1, refine: 1 },
   },
@@ -102,11 +102,11 @@ export interface MonsterStats {
 
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
   return {
-    hpMax: Math.round((50 + L * 34) * t.hp),
-    atk: Math.round((10 + L * 5) * t.atk),
+    hpMax: Math.round((120 + L * 112) * t.hp),
+    atk: Math.round((10 + L * 3.6 + L * L * 0.1) * t.atk),
     def: Math.round((4 + L * 3) * t.def),
-    acc: Math.round((60 + L * 3) * t.acc),
-    eva: Math.round((8 + L * 1.6) * t.eva),
+    acc: Math.round((18 + L) * t.acc),
+    eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
     xp: Math.round((8 + L * 9 + L * L * 0.8) * t.xp),
   };
 }

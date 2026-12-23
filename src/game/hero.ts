@@ -31,6 +31,8 @@ export class Hero {
   facing = Math.PI;
   private action: { t: number; dur: number; spin: number } | null = null;
   private swingN = 0;
+  private chain: [string, number, number][] = []; // golpes encadeados: clipe, duração, velocidade
+  private sat = 0; // 0 em pé · 1 sentando · 2 sentado
   private armed = false;
   private stowT = -1;
   private over = new Animator(this.rig.bones, true);
@@ -72,7 +74,18 @@ export class Hero {
   }
   swing(spell?: string) {
     const two = this.weapon === "greatsword";
-    if (spell === "giro") this.act("whirl", 0.55, 1, Math.PI * 4);
+    this.chain = [];
+    this.sat = 0;
+    if (spell === "triplo") {
+      this.act("gs1", 0.21, 1.9);
+      this.chain = [["gs2", 0.21, 1.9], ["gs3", 0.55, 1.35]];
+    } else if (spell === "abalo") this.act("quake", CLIPS.quake.dur);
+    else if (spell === "ombro") this.act("dash", 0.4);
+    else if (spell === "rasteira") this.act("gs1", 0.55);
+    else if (spell === "quebra" || spell === "linha") this.act("gs3", 0.8);
+    else if (spell === "fio") this.act("warcry", 0.95);
+    else if (spell === "pele") this.act("divine", 0.95);
+    else if (spell === "giro") this.act("whirl", 0.55, 1, Math.PI * 4);
     else if (spell === "investida") this.act("dashSlash", 0.5);
     else if (spell === "grito") this.act("warcry", 0.95);
     else if (spell === "cura" || spell === "escudo") this.act("divine", 0.95);
@@ -112,7 +125,7 @@ export class Hero {
     this.rig.face?.flash("neutral", 0.1);
   }
 
-  update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean) {
+  update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean, sit = false) {
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
     this.last.copy(pos);
     // vira pra direção exata do passo (diagonal também), num giro macio: travar em 4 lados fazia
@@ -130,9 +143,26 @@ export class Hero {
         const a = this.action;
         a.t += dt;
         if (a.spin) spin = a.spin * THREE.MathUtils.smoothstep(a.t / a.dur, 0, 1);
-        if (a.t >= a.dur || (moving && a.t > 0.3 && !a.spin)) this.action = null;
+        if (a.t >= a.dur || (moving && a.t > 0.3 && !a.spin)) {
+          this.action = null;
+          const c = this.chain.shift();
+          if (c && !moving) this.act(...c);
+        }
       }
-      if (!this.action) {
+      if (sit && !moving) {
+        if (!this.sat) this.sat = 1;
+        if (this.sat === 1) {
+          this.action = null;
+          this.anim.play(CLIPS.sitDown, 0.12);
+          this.action = { t: 0, dur: CLIPS.sitDown.dur, spin: 0 };
+          this.sat = 2;
+        } else if (!this.action) this.anim.play(CLIPS.sit, 0.15, 1, false);
+      } else if (this.sat) {
+        this.sat = 0;
+        this.action = null;
+        if (!moving && !combat) (this.anim.play(CLIPS.standUp, 0.1), (this.action = { t: 0, dur: CLIPS.standUp.dur, spin: 0 }));
+      }
+      if (!this.action && !this.sat) {
         const stowed = !this.armed && canStow(this.weapon);
         if (moving) {
           this.anim.play(stowed ? GAIT.jog : this.weapon === "sword" ? GAIT.jogSh : GAIT.jogGs, 0.12, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);

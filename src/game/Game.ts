@@ -1,14 +1,15 @@
 import * as THREE from "three";
-import { Character, saveCharacter, type CharacterData } from "../sim/character";
+import { BAR, Character, saveCharacter, type CharacterData } from "../sim/character";
 import { CLASSES } from "../sim/data/classes";
 import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS } from "../sim/data/monsters";
 import { PEOPLE, QUESTS } from "../sim/data/people";
+import { SKILL, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt } from "../sim/data/vale";
 import { FLOORS, PORTALS, caveBlocked, floorAt, inCave } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import { terrainH } from "../sim/terrain";
-import { TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
+import { GCD, TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
 import type { EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { sfx, unlockAudio } from "./audio";
@@ -70,12 +71,15 @@ export interface Hud {
   combat: boolean;
   follow: boolean;
   dead: { by: string; loss: number } | null;
-  spells: { id: string; name: string; mp: number; cd: number; max: number; desc: string; color: string }[];
+  sp: number; // pontos de habilidade livres
+  choose: boolean; // já pode escolher o caminho?
+  bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
+  cast: { id: string; name: string; k: number } | null; // parado usando algo
   buffs: { id: string; name: string; left: number; max: number }[];
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" }[];
   target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean } | null;
-  toasts: { id: number; icon: string; text: string; color: string; t: number }[];
+  toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
   talk: Talk | null;
   quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; giver: string; giverId: string }[];
@@ -242,8 +246,8 @@ export class Game {
       if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab") e.preventDefault();
       this.keys.add(e.code);
       if (e.repeat) return;
-      const n = /^Digit([1-9])$/.exec(e.code);
-      if (n) this.hotkey(+n[1] - 1);
+      const n = /^Digit(\d)$/.exec(e.code);
+      if (n && !e.ctrlKey && !e.metaKey && !e.altKey) this.hotkey(((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0));
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
       if (e.code === "KeyF") this.world.follow = !this.world.follow;
       if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
@@ -291,11 +295,30 @@ export class Game {
     this.world.target = null;
   }
   hotkey(i: number) {
-    if (i < 4) this.world.cast(i);
-    else {
-      const id = ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"][i - 4];
-      if (id) this.world.potion(id);
-    }
+    const ref = this.ch.d.bar[i];
+    if (ref) ref[0] === "s" ? this.world.cast(ref.slice(2)) : this.world.potion(ref.slice(2));
+  }
+  setBar(i: number, ref: string | null) {
+    this.ch.setBar(i, ref);
+    this.version++;
+  }
+  swapBar(a: number, b: number) {
+    this.ch.swapBar(a, b);
+    this.version++;
+  }
+  raise(id: string) {
+    const why = this.ch.canRaise(id);
+    if (why) return this.warn(why);
+    this.ch.raise(id);
+    sfx.charge();
+    this.version++;
+  }
+  choosePath(p: PathId) {
+    if (!this.ch.choosePath(p)) return;
+    this.show(p === "lamina" ? "Caminho da Lâmina" : "Caminho da Fortaleza", "Sua escolha está feita");
+    this.vfx.pillar(this.pos.clone(), p === "lamina" ? "#8fd0ff" : "#ffc070", 1.2, 0.9);
+    sfx.respawn();
+    this.save();
   }
 
   // o que está embaixo do cursor: bicho, morador ou corpo (pelo corpo na tela) — senão, o quadrado
@@ -475,8 +498,8 @@ export class Game {
     this.warnText = t;
     this.warnT = 2.2;
   }
-  private toast(icon: string, text: string, color = "#f2e6c8") {
-    this.toasts.push({ id: this.toastId++, icon, text, color, t: 0 });
+  private toast(icon: string, text: string, color = "#f2e6c8", sheet: "itens" | "golpes" = "itens") {
+    this.toasts.push({ id: this.toastId++, icon, sheet, text, color, t: 0 });
     if (this.toasts.length > 6) this.toasts.shift();
   }
   private show(text: string, sub = "") {
@@ -491,8 +514,8 @@ export class Game {
       const mine = e.who === "me", m = mine ? null : W.mobs.find((q) => q.id === e.who) ?? W.corpses.find((c) => c.mob.id === e.who)?.mob;
       const p = mine ? me : (m?.pos as THREE.Vector3 | undefined);
       if (!p) return;
-      const kind: NumKind = e.miss ? "miss" : mine ? (e.blocked ? "block" : "player") : e.crit ? "crit" : "normal";
-      this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.n, kind);
+      const kind: NumKind = e.miss ? "miss" : mine ? (e.blocked || e.parry ? "block" : "player") : e.crit ? "crit" : "normal";
+      this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.parry ? `aparou ${e.n}` : e.n, kind);
       if (e.miss) return sfx.swing(0.8);
       this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a");
       sfx.hit(e.crit);
@@ -525,6 +548,18 @@ export class Game {
         this.say(`${q.title}: ${s.n}/${q.n}`, "#ffd84a");
         if (s.n === q.n) this.show("Objetivo cumprido", `Volte e conte a novidade: ${q.title}`);
       }
+    } else if (e.k === "train") {
+      this.version++;
+      this.say(`${TRAIN_NAME[e.id]}: treino ${e.lv}.`, "#9fe0ff");
+      if (e.lv % 5 === 0) this.toast(e.id, `${TRAIN_NAME[e.id]} ${e.lv}`, "#9fe0ff", "golpes");
+    } else if (e.k === "log") this.say(e.text, e.color);
+    else if (e.k === "home") {
+      W.moveTo(...TEMPLE);
+      if (this.cave) this.setFloor(-1);
+      this.fade = 1;
+      this.camAt.copy(this.pos);
+      this.vfx.pillar(this.pos.clone(), "#c8b0ff", 1, 0.9);
+      sfx.respawn();
     } else if (e.k === "floor") this.changeFloor(e.floor, e.dir);
     else if (e.k === "mark") {
       // chefe preparando o golpe de área: quadrados vermelhos que enchem até a pancada
@@ -556,7 +591,7 @@ export class Game {
   }
 
   private castFx(id: string, tiles: [number, number][]) {
-    const s = this.world.spells.find((q) => q.id === id)!, me = this.pos.clone();
+    const s = SKILL[id], me = this.pos.clone();
     this.hero.swing(id);
     this.say(`Você usou ${s.name}.`, s.color);
     this.bubble = { text: s.name + "!", t: 1.4 };
@@ -574,6 +609,43 @@ export class Game {
       }, 130);
       sfx.whirl();
       sfx.heavySwing();
+    } else if (id === "triplo") {
+      [150, 350, 550].forEach((ms, i) => setTimeout(() => {
+        const p = at(tiles[0]).setY(0.55 + i * 0.25);
+        this.vfx.impact(p, i === 2, s.color);
+        this.vfx.ring(at(tiles[0]), 0.7 + i * 0.2, 0.22, s.color, 0.2);
+        burst(at(tiles[0]), 6);
+        i < 2 ? sfx.swing(1.1 - i * 0.15) : sfx.heavySwing();
+      }, ms));
+    } else if (id === "linha") {
+      const dir = tiles[0] ? at(tiles[0]).sub(at([this.world.me.x, this.world.me.z])).normalize() : new THREE.Vector3(Math.sin(this.world.me.facing), 0, Math.cos(this.world.me.facing));
+      tiles.forEach((t, i) => setTimeout(() => {
+        this.vfx.crack(at(t), 0.8);
+        this.vfx.ring(at(t), 0.75, 0.28, s.color, 0.15);
+        burst(at(t), 8, 3.4);
+      }, 150 + i * 50));
+      setTimeout(() => (this.vfx.wave(me.clone().setY(0.6), dir, s.color, 0.75).dur = 0.34), 130);
+      sfx.heavySwing();
+      sfx.release();
+    } else if (id === "abalo") {
+      setTimeout(() => {
+        this.vfx.crack(me, 2.1);
+        this.vfx.ring(me, 2.2, 0.45, s.color, 0.3);
+        this.vfx.dustBurst(me, 30, 3.6);
+        for (const t of tiles) this.vfx.spike(at(t), 0, 0.55), burst(at(t), 4, 2);
+        sfx.slam();
+      }, 310);
+      sfx.heavySwing();
+    } else if (id === "ombro" || id === "rasteira" || id === "quebra") {
+      setTimeout(() => {
+        const p = at(tiles[0]);
+        this.vfx.impact(p.clone().setY(id === "rasteira" ? 0.3 : 0.8), id !== "rasteira", s.color);
+        this.vfx.ring(p, id === "quebra" ? 1.2 : 0.9, 0.3, s.color, 0.2);
+        id === "rasteira" ? this.vfx.dustBurst(p, 16, 2.6) : burst(p, 14);
+        if (id === "quebra") this.vfx.crack(p, 1);
+      }, 190);
+      if (id === "ombro") this.vfx.dustBurst(me, 10, 2), sfx.dash();
+      else sfx.heavySwing();
     } else if (id === "brutal" || id === "investida" || id === "sagrado") {
       setTimeout(() => {
         const p = at(tiles[0]);
@@ -596,6 +668,7 @@ export class Game {
       this.vfx.pillar(me, s.color, 0.7, 0.8);
       this.vfx.ring(me, 1.9, 0.5, s.color, 0.2);
       burst(me, 22);
+      if (id === "pele") this.vfx.bubble(this.pos, s.color, 1.2);
       id === "grito" ? sfx.slam() : sfx.release();
     }
   }
@@ -701,12 +774,16 @@ export class Game {
     for (const ev of this.ch.takeEvents()) {
       this.version++;
       if (ev.type === "levelUp") {
-        this.show(`Nível ${ev.level}!`, "+3 pontos de atributo");
+        this.show(`Nível ${ev.level}!`, ev.level === 5 && this.ch.canChoose ? "Escolha o seu caminho na janela de habilidades (K)" : "+3 pontos de atributo e +1 de habilidade");
         this.say(`Você avançou para o nível ${ev.level}.`, "#ffd84a");
         this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9);
         this.vfx.ring(this.pos, 2.4, 0.6, "#ffd84a");
         sfx.respawn();
         this.save();
+      } else if (ev.type === "skill") {
+        const s = SKILL[ev.id];
+        this.say(`Habilidade nova: ${s.name}.`, "#ffd84a");
+        this.toast(s.id, s.name, "#ffd98a", "golpes");
       } else if (ev.type === "gold") {
         this.say(`+${ev.amount} de ouro`, "#ffd84a");
         this.toast("ouro", `${ev.amount} de ouro`, "#ffdf7a");
@@ -748,7 +825,8 @@ export class Game {
 
   private draw(dt: number) {
     const W = this.world, me = W.me, p = this.pos;
-    this.hero.update(dt, p, me.facing, me.t < 1 || !!me.dir[0] || !!me.dir[1], W.combatT > 0 || !!W.target);
+    this.hero.update(dt, p, me.facing, me.t < 1 || !!me.dir[0] || !!me.dir[1], W.combatT > 0 || !!W.target, !!W.chan);
+    if (W.chan && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.1, 0.1, p.z + (Math.random() - 0.5) * 0.9), vel: new THREE.Vector3(0, 1.1, 0), color: "#ffffff", color2: SKILL[W.chan.id].color, life: 0.9, size: 2.6, drag: 0.6 });
     // monstros: o modelo só existe perto da vista
     const seen = [...W.mobs, ...W.corpses.map((c) => c.mob)];
     for (const m of seen) {
@@ -760,6 +838,11 @@ export class Game {
       v.group.visible = d < 18;
       v.update(dt);
       const alive = m.sim.state !== "dead";
+      // lento: poeira azul nos pés · guarda quebrada: lascas claras no corpo
+      if (alive && v.group.visible && (m.slowT > 0 || m.weakT > 0) && Math.random() < dt * 12) {
+        const slow = m.slowT > 0 && (m.weakT <= 0 || Math.random() < 0.5);
+        this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.8, slow ? 0.12 : 0.8, m.pos.z + (Math.random() - 0.5) * 0.7), vel: new THREE.Vector3(0, slow ? 0.4 : -0.7, 0), color: "#ffffff", color2: slow ? "#6aa8ff" : "#ffb45a", life: 0.6, size: 2.6, drag: 1 });
+      }
       const f = m.sim.hp / m.sim.stats.hpMax;
       this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && d < 13, m.sim.tpl.boss ? m.sim.tpl.name : m.sim.tpl.name.split(" ")[0], f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
     }
@@ -795,6 +878,7 @@ export class Game {
       this.marks.splice(this.marks.indexOf(q), 1);
     }
     this.fade = Math.max(0, this.fade - dt * 2.2);
+    this.vfx.advanceWaves(dt);
     this.vfx.update(dt);
     this.vfx.trail.update(this.time);
     for (const tc of this.land.torches) {
@@ -884,7 +968,15 @@ export class Game {
     return {
       name: d.name, cls: CLASSES[d.cls].name, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
       x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead,
-      spells: W.spells.map((s, i) => ({ id: s.id, name: s.name, mp: s.mp, cd: W.cds[i], max: s.cd, desc: s.desc, color: s.color })),
+      sp: d.sp, choose: c.canChoose,
+      bar: d.bar.map((ref) => {
+        if (!ref) return null;
+        const id = ref.slice(2);
+        if (ref[0] === "i") return { ref, kind: "i", id, name: tpl(id).name, mp: 0, cd: W.potCd, max: 1, n: c.count(id) };
+        const s = SKILL[id], own = W.cds[id] ?? 0;
+        return { ref, kind: "s", id, name: s.name, mp: skillMp(s, Math.max(1, c.skillLv(id))), cd: W.wait(id), max: own > W.gcd ? s.cd : GCD, n: c.skillLv(id) };
+      }),
+      cast: W.chan && { id: W.chan.id, name: SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
       buffs: W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })),
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: m.sim.tpl.id, name: MONSTERS[m.sim.tpl.id].name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
       dots: [...W.mobs.filter((m: Mob) => cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {

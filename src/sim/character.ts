@@ -1,5 +1,6 @@
-import { CLASSES, POINTS_PER_LEVEL, PRIMARY_CAP } from "./data/classes";
+import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
 import { tpl } from "./data/items";
+import { PATHS, SKILL, SKILL_MAX, classSkills, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry } from "./inventory";
 import { MAX_LEVEL, deathXpLossPct, xpToNext } from "./progression";
 import { computeStats, emptyStats } from "./stats";
@@ -19,13 +20,18 @@ export interface CharacterData {
   mp: number;
   inv: InvEntry[];
   equip: Partial<Record<EquipSlot, ItemInstance>>;
-  hotbar: (string | null)[]; // atalhos 1–4 (ids de modelo de poção)
+  sp: number; // pontos de habilidade livres
+  skills: Record<string, number>; // nível de cada habilidade aprendida
+  path: PathId | null; // caminho principal
+  train: Record<string, [number, number]>; // treino: [nível, golpes desde o último nível]
+  bar: (string | null)[]; // 2 fileiras de 10 atalhos: "s:habilidade" ou "i:item"
   uidSeq: number;
   quests?: Record<string, { n: number; done: boolean }>; // missões aceitas (abates contados)
 }
 
 export type CharEvent =
   | { type: "levelUp"; level: number }
+  | { type: "skill"; id: string }
   | { type: "xp"; amount: number }
   | { type: "gold"; amount: number }
   | { type: "loot"; name: string; qty: number }
@@ -47,7 +53,11 @@ export function newCharacter(name: string, cls: ClassId): CharacterData {
     mp: 1,
     inv: [],
     equip: {},
-    hotbar: ["pocao-vida-p", "pocao-mana-p", null, null],
+    sp: 0,
+    skills: {},
+    path: null,
+    train: {},
+    bar: emptyBar(),
     uidSeq: 1,
   };
   const ch = new Character(d);
@@ -56,6 +66,8 @@ export function newCharacter(name: string, cls: ClassId): CharacterData {
     d.equip[t.slot!] = { uid: ch.uid(), tpl: id, qty: 1, grade: "comum", mods: [], sockets: 0, refine: 0 };
   }
   for (const [id, n] of c.start.inv) addItem(d.inv, { uid: ch.uid(), tpl: id, qty: n });
+  ch.learn();
+  ch.takeEvents();
   ch.recompute();
   d.hp = ch.stats.hpMax;
   d.mp = ch.stats.mpMax;
@@ -85,7 +97,9 @@ export class Character {
   }
 
   recompute() {
-    const r = computeStats(this.d.cls, this.d.level, this.prim, this.d.equip);
+    const arm = SKILL.armadura;
+    const train = { weapon: this.trainLv(this.weaponTrain), armor: this.passive("armadura") ? skillVal(arm, this.trainLv("armadura")) : 0, shield: this.trainLv("escudo") };
+    const r = computeStats(this.d.cls, this.d.level, this.prim, this.d.equip, train);
     this.stats = r.stats;
     this.inactive = r.inactive;
     this.d.hp = Math.min(this.d.hp, this.stats.hpMax);
@@ -104,20 +118,106 @@ export class Character {
       this.d.xp -= this.xpNeed;
       this.d.level++;
       this.d.points += POINTS_PER_LEVEL;
+      this.d.sp++;
       this.recompute();
       this.d.hp = this.stats.hpMax;
       this.d.mp = this.stats.mpMax;
       this.events.push({ type: "levelUp", level: this.d.level });
+      this.learn();
     }
   }
 
-  allocate(p: Primary, n = 1): boolean {
-    n = Math.min(n, this.d.points, PRIMARY_CAP - this.d.alloc[p]);
-    if (n <= 0) return false;
-    this.d.alloc[p] += n;
-    this.d.points -= n;
+  allocate(p: Primary): boolean {
+    const c = attrCost(this.prim[p]);
+    if (this.d.points < c) return false;
+    this.d.alloc[p]++;
+    this.d.points -= c;
     this.recompute();
     return true;
+  }
+
+  // ---------------------------------------------------------------- habilidades
+  skillLv(id: string) {
+    return this.d.skills[id] ?? 0;
+  }
+  // teto pelo nível do personagem, pra ninguém ter um golpe no máximo cedo demais
+  get skillCap() {
+    return Math.min(SKILL_MAX, 1 + Math.floor(this.d.level / 2));
+  }
+  passive(id: string) {
+    const s = SKILL[id];
+    return !s.soon && s.cls === this.d.cls && this.d.level >= s.lv;
+  }
+  // é do caminho que a pessoa NÃO escolheu?
+  other(s: Skill) {
+    return !!this.d.path && (s.group === "lamina" || s.group === "fortaleza") && s.group !== this.d.path;
+  }
+  // aprende sozinho tudo que o nível já libera e põe no primeiro atalho vago
+  learn() {
+    for (const s of classSkills(this.d.cls)) {
+      if (s.soon || s.kind === "passive" || s.lv > this.d.level || this.d.skills[s.id]) continue;
+      if ((s.group === "lamina" || s.group === "fortaleza") && s.group !== this.d.path) continue;
+      this.gain(s);
+    }
+  }
+  private gain(s: Skill) {
+    this.d.skills[s.id] = 1;
+    const i = this.d.bar.indexOf(null);
+    if (i >= 0 && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
+    this.events.push({ type: "skill", id: s.id });
+  }
+  get canChoose() {
+    return !this.d.path && this.d.level >= 5 && !!PATHS[this.d.cls];
+  }
+  choosePath(p: PathId): boolean {
+    if (!this.canChoose || !PATHS[this.d.cls]?.some((q) => q.id === p)) return false;
+    this.d.path = p;
+    this.learn();
+    return true;
+  }
+  // gasta 1 ponto: sobe a habilidade, ou abre uma do outro caminho. Devolve por que não deu.
+  canRaise(id: string): string | null {
+    const s = SKILL[id], n = this.skillLv(id);
+    if (s.fixed) return "Esta não tem níveis.";
+    if (s.kind === "passive") return "Sobe sozinha, com o uso.";
+    if (s.soon) return "Ainda não dá pra usar.";
+    if (n >= SKILL_MAX) return "No máximo.";
+    if (!n) {
+      if (!this.other(s)) return `Chega no nível ${s.lv}.`;
+      if (!s.altLv || this.d.level < s.altLv) return s.altLv ? `Abre no nível ${s.altLv}.` : "Só pra quem escolheu este caminho.";
+    } else if (n >= this.skillCap) return `Pode subir de novo no seu nível ${n * 2}.`;
+    return this.d.sp > 0 ? null : "Sem pontos de habilidade.";
+  }
+  raise(id: string): boolean {
+    if (this.canRaise(id)) return false;
+    this.d.sp--;
+    if (this.skillLv(id)) this.d.skills[id]++;
+    else this.gain(SKILL[id]);
+    return true;
+  }
+  setBar(i: number, ref: string | null) {
+    if (ref) this.d.bar = this.d.bar.map((q) => (q === ref ? null : q)); // cada coisa num atalho só
+    this.d.bar[i] = ref;
+  }
+  swapBar(a: number, b: number) {
+    [this.d.bar[a], this.d.bar[b]] = [this.d.bar[b], this.d.bar[a]];
+  }
+
+  // ---------------------------------------------------------------- treino
+  get weaponTrain() {
+    return CLASSES[this.d.cls].weapon === "greatsword" ? "montante" : "espada";
+  }
+  trainLv(id: string) {
+    return this.d.train[id]?.[0] ?? 1;
+  }
+  // conta um golpe; devolve o nível novo quando sobe
+  addTrain(id: string, cap: number): number {
+    const t = (this.d.train[id] ??= [1, 0]);
+    if (t[0] >= cap || ++t[1] < trainNeed(t[0])) return 0;
+    t[0]++;
+    t[1] = 0;
+    this.recompute();
+    return t[0];
   }
 
   addGold(n: number) {
@@ -227,11 +327,10 @@ export class Character {
     return true;
   }
 
-  // regeneração por segundo (fora de combate é 4× maior)
+  // regeneração por segundo (em luta, um quarto da vida e metade da mana)
   regen(dt: number, inCombat: boolean) {
-    const k = inCombat ? 0.25 : 1;
-    this.d.hp = Math.min(this.stats.hpMax, this.d.hp + this.stats.hpRegen * k * dt);
-    this.d.mp = Math.min(this.stats.mpMax, this.d.mp + this.stats.mpRegen * k * dt);
+    this.d.hp = Math.min(this.stats.hpMax, this.d.hp + this.stats.hpRegen * (inCombat ? 0.25 : 1) * dt);
+    this.d.mp = Math.min(this.stats.mpMax, this.d.mp + this.stats.mpRegen * (inCombat ? 0.5 : 1) * dt);
   }
 
   takeDamage(n: number): boolean {
@@ -258,6 +357,34 @@ export class Character {
   }
 }
 
+export const BAR = 10;
+const emptyBar = (): (string | null)[] => {
+  const b: (string | null)[] = Array(BAR * 2).fill(null);
+  ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"].forEach((id, i) => (b[4 + i] = "i:" + id));
+  return b;
+};
+
+// personagem salvo antes das regras novas: ganha pontos, treino e atalhos de acordo com o nível
+function upgrade(d: CharacterData): CharacterData {
+  if (d.skills) return d;
+  const old = 40 * Math.pow(d.level, 2.2) + 60 * d.level;
+  if (d.level < MAX_LEVEL) d.xp = Math.round(Math.min(0.99, d.xp / old) * xpToNext(d.level));
+  Object.assign(d, { sp: d.level - 1, skills: {}, path: null, train: {}, bar: emptyBar() });
+  const ch = new Character(d);
+  for (const id of [ch.weaponTrain, ...(d.cls === "paladino" ? ["escudo"] : [])]) d.train[id] = [Math.min(40, 1 + (d.level - 1) * 2), 0];
+  if (d.train.escudo) d.train.escudo[0] = Math.ceil(d.train.escudo[0] / 2);
+  ch.learn();
+  ch.recompute();
+  // alguma peça deixou de valer com os requisitos novos: devolve os pontos e cumpre o que ela pede
+  if (ch.inactive.length) {
+    d.alloc = { vit: 0, int: 0, for: 0, des: 0 };
+    d.points = POINTS_PER_LEVEL * (d.level - 1);
+    for (const it of Object.values(d.equip)) for (const [k, v] of Object.entries(tpl(it.tpl).req ?? {}) as [Primary, number][]) while (ch.prim[k] < v && ch.allocate(k));
+    ch.recompute();
+  }
+  return d;
+}
+
 // ------------------------------------------------------------------ save no navegador
 const SAVE_KEY = "valdera-classico:personagem:v1";
 export function loadCharacter(): CharacterData | null {
@@ -275,7 +402,7 @@ export function loadCharacter(): CharacterData | null {
         return false;
       }
     });
-    return d;
+    return upgrade(d);
   } catch {
     return null;
   }

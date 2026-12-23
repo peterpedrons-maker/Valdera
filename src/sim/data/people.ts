@@ -39,12 +39,12 @@ export const PEOPLE: Record<string, Person> = {
   },
   ivo: {
     hello: "Senta aí. O ensopado é de javali.",
-    quest: { id: "ursos", title: "Caça grande", monster: "urso", n: 5, xp: 5200, gold: 420, item: ["pocao-vida-m", 15], ask: "Quer caça de verdade? Tem urso no bosque ao norte do rio. Traga 5 pra conta e fico te devendo.", wait: "Cinco ursos. Nem um a menos.", thanks: "Você é caçador de verdade. Isto é seu." },
+    quest: { id: "ursos", title: "Caça grande", monster: "urso", n: 5, xp: 6500, gold: 420, item: ["pocao-vida-m", 15], ask: "Quer caça de verdade? Tem urso no bosque ao norte do rio. Traga 5 pra conta e fico te devendo.", wait: "Cinco ursos. Nem um a menos.", thanks: "Você é caçador de verdade. Isto é seu." },
   },
   tereza: { hello: "Shhh… você vai espantar os peixes." },
   selene: {
     hello: "As runas respondem à Pedra-Mãe. Não toque nas lascas.",
-    quest: { id: "rei-sepulto", title: "O rei que não dorme", monster: "rei-sepulto", n: 1, xp: 21000, gold: 1400, item: ["shoulders-bronze", 1], ask: "Debaixo da toca dos ursos, ao norte, há uma cripta mais antiga que Tresvias. Quem está enterrado lá voltou a andar. Desça três andares e devolva o sossego a ele.", wait: "A cripta fica no terceiro andar. Não vá sem uma boa armadura.", thanks: "O silêncio voltou às pedras. O reino lhe deve isto." },
+    quest: { id: "rei-sepulto", title: "O rei que não dorme", monster: "rei-sepulto", n: 1, xp: 30000, gold: 1400, item: ["shoulders-bronze", 1], ask: "Debaixo da toca dos ursos, ao norte, há uma cripta mais antiga que Tresvias. Quem está enterrado lá voltou a andar. Desça três andares e devolva o sossego a ele.", wait: "A cripta fica no terceiro andar. Não vá sem uma boa armadura.", thanks: "O silêncio voltou às pedras. O reino lhe deve isto." },
   },
   kaelen: {
     hello: "Opa! Chame um lobo por vez. Se juntar mais de três, corra pro portão.",

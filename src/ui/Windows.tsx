@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
 import { isMuted, setMuted, sfx } from "@/game/audio";
 import { Controls } from "@/Start";
-import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
+import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
 import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
 import { ITEM_TPL, tpl } from "@/sim/data/items";
 import { QUESTS } from "@/sim/data/people";
-import { AREAS, MAP_HALF, SPAWN_ZONES } from "@/sim/data/vale";
+import { AREAS, SPAWN_ZONES } from "@/sim/data/vale";
 import { INV_H, INV_W } from "@/sim/inventory";
 import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, fmtStat, itemStats, meetsReq } from "@/sim/stats";
 import type { EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 
-export type WinId = "personagem" | "mochila" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda";
+export type WinId = "personagem" | "habilidades" | "mochila" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda" };
 
@@ -82,10 +82,10 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
 // ------------------------------------------------------------------ personagem
 const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipSlot[] = ["weapon", "offhand", "legs", "feet"];
 const WHAT: Record<Primary, string> = {
-  for: "Aumenta o ataque. Armas e escudos pesados pedem Força.",
-  vit: "Aumenta a vida, a defesa e a recuperação. Armaduras pedem Vitalidade.",
-  des: "Aumenta a precisão, a esquiva, a velocidade de ataque e um pouco do crítico.",
-  int: "Aumenta a mana, a recuperação de mana e a resistência mágica.",
+  for: "+2 de ataque. Armas e escudos pesados pedem Força.",
+  vit: "+14 de vida, defesa e recuperação de vida. Armaduras pedem Vitalidade.",
+  des: "Precisão, esquiva, velocidade de ataque e um pouco de crítico e de ataque.",
+  int: "+8 de mana, recuperação de mana, resistência mágica e força dos buffs e das curas.",
 };
 export function Character({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
   const c = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35), s = game.ch.stats, p = game.ch.prim;
@@ -107,7 +107,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  const want = drag && tpl(drag.it.tpl).slot;
+  const want = drag && !drag.ref && tpl(drag.it.tpl).slot;
   const cell = (k: EquipSlot) => {
     const it = game.ch.d.equip[k], off = !!it && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
     return <Slot key={k} it={it} drop={`eq:${k}`} sel={want === k} off={off} hint={<small>{SLOT_NAME[k]}</small>} onDown={it && start(it, k)} onUse={() => game.unequip(k)} tipNode={it && itemTip({ game, hud }, it, k)} />;
@@ -124,11 +124,11 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
       <hr />
       <div className="prims">
         {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
-          <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5><p>{WHAT[k]}</p></>)}>
+          <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5><p>{WHAT[k]}</p><p className="dim">O próximo custa {attrCost(p[k]) === 1 ? "1 ponto" : `${attrCost(p[k])} pontos`}.</p></>)}>
             <Icon of="menu" id={k} />
             <span>{PRIMARY_NAMES[k]}</span>
             <b>{p[k]}</b>
-            {hud.points > 0 && <button className="plus" aria-label={`Aumentar ${PRIMARY_NAMES[k]}`} onClick={() => (sfx.click(), game.allocate(k))}>+</button>}
+            {hud.points >= attrCost(p[k]) && <button className="plus" aria-label={`Aumentar ${PRIMARY_NAMES[k]}`} onClick={() => (sfx.click(), game.allocate(k))}>+</button>}
           </div>
         ))}
       </div>
@@ -326,7 +326,7 @@ export function Shop({ game, hud }: P) {
 }
 
 // ------------------------------------------------------------------ cartão com as ações do item
-export function ItemCard({ game, hud, sel, close }: P & { sel: Drag; close: () => void }) {
+export function ItemCard({ game, hud, sel, close, place }: P & { sel: Drag; close: () => void; place: (ref: string) => void }) {
   const { it, from } = sel, t = tpl(it.tpl), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
   const [sure, setSure] = useState(false);
   const act = (f: () => void) => () => (f(), close());
@@ -339,6 +339,7 @@ export function ItemCard({ game, hud, sel, close }: P & { sel: Drag; close: () =
           {from === "loot" && <Btn main onClick={act(() => game.take(it.uid))}>Pegar</Btn>}
           {from === "bag" && hud.talk?.buys && <Btn main onClick={act(() => (sfx.coin(), game.sell(it.uid)))}>Vender</Btn>}
           {from === "bag" && !hud.talk?.buys && (t.slot || t.heal) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : "Usar"}</Btn>}
+          {from === "bag" && !hud.talk?.buys && t.heal && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
           {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Jogar mesmo?" : "Jogar fora"}</Btn>}
           {worn && from !== "weapon" && <Btn main onClick={act(() => game.unequip(from as EquipSlot))}>Tirar</Btn>}
         </div>

@@ -12,6 +12,7 @@ export interface ClassDef {
   mpBase: number;
   mpPerLevel: number;
   mpPerInt: number;
+  attackTime: number; // segundos entre golpes automáticos, sem bônus
   start: { equip: string[]; inv: [string, number][] };
 }
 
@@ -21,13 +22,14 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     name: "Guerreiro",
     weapon: "greatsword",
     desc: "Montante de duas mãos. Golpes largos e pesados, muito dano em área.",
-    base: { vit: 10, int: 3, for: 12, des: 6 },
+    base: { vit: 10, int: 3, for: 12, des: 7 },
     hpBase: 140,
     hpPerLevel: 20,
     hpPerVit: 14,
     mpBase: 40,
-    mpPerLevel: 4,
+    mpPerLevel: 5,
     mpPerInt: 8,
+    attackTime: 1.7,
     start: { equip: ["montante-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
   },
   paladino: {
@@ -42,11 +44,12 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     mpBase: 55,
     mpPerLevel: 5,
     mpPerInt: 9,
+    attackTime: 1.5,
     start: { equip: ["espada-enferrujado", "escudo-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
   },
 };
 
 export const PRIMARY_NAMES: Record<Primary, string> = { vit: "Vitalidade", int: "Inteligência", for: "Força", des: "Destreza" };
 export const POINTS_PER_LEVEL = 3;
-export const PRIMARY_CAP = 90; // limite de pontos distribuídos em cada primário
-export const SKILL_MP = [14, 18, 22, 28]; // custo de mana das 4 skills básicas (U I O P)
+// custo crescente: subir de v pra v+1 (REGRAS.md, seção 3)
+export const attrCost = (v: number) => (v < 60 ? 1 : v < 100 ? 2 : 3);

@@ -5,7 +5,8 @@ import { Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
 import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
-import { Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, Tracker } from "@/ui/Hud";
+import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, Tracker } from "@/ui/Hud";
+import { Skills } from "@/ui/Skills";
 import { Btn, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Bag, Character, Help, ItemCard, Loot, Options, Quests, Shop, Talk, WorldMap, type WinId } from "@/ui/Windows";
 
@@ -16,8 +17,8 @@ export default function App() {
 
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
-const KEY: Record<string, WinId> = { KeyC: "personagem", KeyB: "mochila", KeyI: "mochila", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", mochila: "Mochila", missoes: "Missões", mapa: "Vale do Trigal", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar" };
+const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", missoes: "Missões", mapa: "Vale do Trigal", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar" };
 
 function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const host = useRef<HTMLDivElement>(null);
@@ -27,6 +28,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const [open, setOpen] = useState<WinId[]>(() => (data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
   const [sel, setSel] = useState<Drag | null>(null);
   const [near, setNear] = useState(true);
+  const [placing, setPlacing] = useState<string | null>(null); // escolhendo o atalho com um toque
   const g = useRef<Game | null>(null);
 
   useEffect(() => {
@@ -65,14 +67,15 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const front = (w: WinId) => setOpen((o) => (o[o.length - 1] === w ? o : [...o.filter((q) => q !== w), w]));
 
   // Esc desfaz de fora pra dentro: cartão → conversa/saque → janela da frente → alvo → abre as opções
-  const live = useRef({ sel, open, hud });
-  live.current = { sel, open, hud };
+  const live = useRef({ sel, open, hud, placing });
+  live.current = { sel, open, hud, placing };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      const { sel, open, hud } = live.current;
+      const { sel, open, hud, placing } = live.current;
       if ((e.target as HTMLElement).tagName === "INPUT" || e.repeat || !hud) return;
       if (e.code === "Escape") {
-        if (sel) setSel(null);
+        if (placing) setPlacing(null);
+        else if (sel) setSel(null);
         else if (hud.talk) g.current!.closeTalk();
         else if (hud.corpse) g.current!.closeCorpse();
         else if (open.length) close(open[open.length - 1]);
@@ -99,7 +102,15 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   }, [shop]);
 
   const drop = (d: Drag, where: string) => {
-    const q = g.current!, [k, v] = where.split(":"), uid = d.it.uid, slot = tpl(d.it.tpl).slot;
+    const q = g.current!, [k, v] = where.split(":"), uid = d.it.uid;
+    if (d.ref) {
+      const from = d.from.startsWith("bar:") ? +d.from.slice(4) : -1;
+      if (k === "bar") from >= 0 ? q.swapBar(from, +v) : q.setBar(+v, d.ref);
+      else if (from >= 0) q.setBar(from, null); // arrastou pra fora: esvazia o atalho
+      return sfx.click();
+    }
+    const slot = tpl(d.it.tpl).slot;
+    if (k === "bar") return tpl(d.it.tpl).heal && d.from === "bag" ? (q.setBar(+v, "i:" + d.it.tpl), sfx.click()) : undefined;
     if (d.from === "loot") return k === "bag" || k === "eq" ? q.take(uid) : undefined;
     if (d.from === "bag") {
       if (k === "bag") q.moveItem(uid, ...(v.split(",").map(Number) as [number, number]));
@@ -108,13 +119,21 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
       else if (k === "chao") setSel(d); // soltou no chão: pergunta antes de jogar fora
     } else if (k === "bag") q.unequip(d.from as EquipSlot);
   };
-  const { drag, start, ghost } = useDrag(drop, (d) => (sfx.click(), setSel(d)));
+  const put = (i: number) => (g.current!.setBar(i, placing), sfx.click(), setPlacing(null));
+  const place = (ref: string) => (setPlacing(ref), mode() !== "desk" && setOpen([]));
+  const { drag, start, startRef, ghost } = useDrag(drop, (d) => {
+    if (!d.ref) return sfx.click(), setSel(d);
+    if (!d.from.startsWith("bar:")) return;
+    const i = +d.from.slice(4);
+    placing ? put(i) : g.current!.hotkey(i);
+  });
 
   const ui = game && hud ? { game, hud } : null;
   const body = (w: WinId): ReactNode => {
     const p = ui!;
     if (w === "mochila") return <Bag {...p} start={start} drag={drag} />;
     if (w === "personagem") return <Character {...p} start={start} drag={drag} />;
+    if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
     if (w === "missoes") return <Quests {...p} />;
     if (w === "mapa") return <WorldMap {...p} />;
     if (w === "conversa") return <Chat {...p} big />;
@@ -148,7 +167,9 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           <Toasts hud={hud!} />
           <div className="dock">
             {hud!.warn && <div className="warn" role="status">{hud!.warn}</div>}
-            <Hotbar {...ui} />
+            <CastBar hud={hud!} />
+            {placing && <div className="warn put">Toque no atalho onde quer pôr</div>}
+            <Hotbar {...ui} wide={m === "desk"} start={startRef} placing={placing} place={put} />
           </div>
           <Menu hud={hud!} open={open} toggle={toggle} />
 
@@ -171,7 +192,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
               </Win>
             </div>
           )}
-          {sel && <ItemCard {...ui} sel={sel} close={() => setSel(null)} />}
+          {sel && <ItemCard {...ui} sel={sel} place={place} close={() => setSel(null)} />}
           {ghost}
           <TipLayer />
         </div>

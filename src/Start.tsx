@@ -7,7 +7,7 @@ import { isMuted, setMuted, unlockAudio } from "@/game/audio";
 import { Icon } from "@/ui/kit";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
 import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
-import { SPELLS } from "@/sim/data/spells";
+import { SKILLS, describe } from "@/sim/data/skills";
 import type { ClassId, Primary } from "@/sim/types";
 
 // Tela de início. Toda a arte (vila, letreiro e heróis) foi fotografada dos modelos do próprio
@@ -76,7 +76,9 @@ export function Controls({ touch }: { touch: boolean }) {
       <dt>Atacar</dt>
       <dd>{touch ? "toque no monstro; ele bate sozinho" : "clique no monstro ou aperte Espaço; ele bate sozinho"}</dd>
       <dt>Golpes</dt>
-      <dd>{touch ? "botões embaixo da tela" : "teclas 1 a 4; poções de 5 a 8"}</dd>
+      <dd>{touch ? "botões embaixo da tela" : "teclas 1 a 0, e Shift + número pra segunda fileira"}</dd>
+      <dt>Atalhos</dt>
+      <dd>{touch ? "em Habilidades, escolha uma e toque em Pôr no atalho" : "arraste habilidades e poções pra barra"}</dd>
       <dt>Saque</dt>
       <dd>{touch ? "toque no corpo do monstro" : "clique no corpo, ou G pega tudo por perto"}</dd>
       <dt>Conversar</dt>
@@ -84,7 +86,7 @@ export function Controls({ touch }: { touch: boolean }) {
       {!touch && (
         <>
           <dt>Janelas</dt>
-          <dd>C personagem, B mochila, L missões, M mapa, Esc opções</dd>
+          <dd>C personagem, K habilidades, B mochila, L missões, M mapa, Esc opções</dd>
         </>
       )}
       <dt>Cavernas</dt>
@@ -196,12 +198,12 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
               ))}
             </div>
             <ul className="moves">
-              {SPELLS[cls].map((s) => (
+              {SKILLS.filter((s) => s.cls === cls && s.lv === 1).map((s) => (
                 <li key={s.id}>
                   <Icon of="golpes" id={s.id} />
                   <div>
                     <b>{s.name}</b>
-                    {s.desc}
+                    {describe(s, 1)}
                   </div>
                 </li>
               ))}

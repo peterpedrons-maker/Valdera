@@ -1,5 +1,6 @@
 import { CLASSES } from "./data/classes";
 import { tpl } from "./data/items";
+import { TRAIN_ACC, TRAIN_DMG, trainSpeed } from "./data/skills";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey, Stats } from "./types";
 
 // ------------------------------------------------------------------ nomes e formatação
@@ -78,6 +79,7 @@ export function computeStats(
   level: number,
   prim: Record<Primary, number>,
   equip: Partial<Record<EquipSlot, ItemInstance>>,
+  train: { weapon: number; armor: number; shield: number } = { weapon: 0, armor: 0, shield: 0 }, // nível do treino da arma e do escudo; % a mais na armadura
 ): { stats: Stats; inactive: EquipSlot[] } {
   const c = CLASSES[cls];
   const s = emptyStats();
@@ -89,11 +91,11 @@ export function computeStats(
   s.matk = int * 2.4 + level;
   s.def = vit * 0.5 + level * 0.8;
   s.mres = int * 0.2;
-  s.acc = 50 + des * 2 + level * 2;
-  s.eva = 10 + des * 1.3 + level;
+  s.acc = 50 + des * 1.2 + level * 2 + train.weapon * TRAIN_ACC;
+  s.eva = 10 + des * 0.8 + level;
   s.critRate = 5 + des * 0.15;
   s.critDmg = 50;
-  s.atkSpd = des * 0.2;
+  s.atkSpd = des * 0.2 + trainSpeed(train.weapon);
   s.hpRegen = 1 + vit * 0.12 + level * 0.3;
   s.mpRegen = 1 + int * 0.15 + level * 0.2;
 
@@ -104,9 +106,10 @@ export function computeStats(
       inactive.push(slot);
       continue;
     }
-    for (const [k, v] of Object.entries(itemStats(it)) as [StatKey, number][]) s[k] += v;
+    for (const [k, v] of Object.entries(itemStats(it)) as [StatKey, number][]) s[k] += k === "def" && tpl(it.tpl).kind === "armor" ? v * (1 + train.armor / 100) : v;
   }
-  s.atk *= 1 + s.atkPct / 100;
+  if (s.block) s.block += train.shield * 0.1;
+  s.atk *= (1 + s.atkPct / 100) * (1 + (train.weapon * TRAIN_DMG) / 100);
   for (const [k, cap] of Object.entries(CAPS) as [StatKey, number][]) s[k] = Math.min(s[k], cap);
   s.hpMax = Math.round(s.hpMax);
   s.mpMax = Math.round(s.mpMax);

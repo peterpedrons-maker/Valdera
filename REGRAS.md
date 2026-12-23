@@ -7,7 +7,8 @@ A primeira classe completa é o **Guerreiro**; as outras quatro seguem o mesmo m
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
 - **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 99, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
-- **Nada daqui está no jogo ainda**, fora o que a [seção 8](#8-o-que-já-existe-e-o-que-falta) marca como pronto.
+- **Já está no jogo até o nível 20 do Guerreiro.** A [seção 8](#8-o-que-já-existe-e-o-que-falta) diz o que
+  existe e o que falta, e onde fica no código.
 
 ---
 
@@ -110,7 +111,7 @@ habilidade.
 
 - **Por nível de treino:** +0,3% de dano e +0,5 de acerto com aquela arma.
 - **A cada 10 níveis:** +2% de velocidade de ataque, até +20%.
-- **Escudo** treina bloqueando. **Magia** treina gastando mana.
+- **Escudo** treina bloqueando e dá +0,1% de chance de bloquear por nível. **Magia** treina gastando mana.
 - **Trocar de arma tem custo:** o outro treino começa do 1.
 
 ### Cada monstro só treina até certo ponto
@@ -294,12 +295,12 @@ Chefes não são empurrados nem puxados, e o atordoamento neles dura metade.
 
 ---
 
-## 7. O que precisa mudar nos números do jogo
+## 7. Os números do jogo
 
-A simulação mostrou três problemas nos números de hoje:
+A simulação mostrou três problemas nos números antigos, que estas fórmulas corrigem:
 
-1. **Monstro comum morre em 1 a 2 segundos.** Precisa de umas 3 vezes mais vida.
-2. **O acerto fica sempre no máximo (98%).** A daikatana não teria razão de existir.
+1. **Monstro comum morria em 1 a 2 segundos.** Agora tem umas 3 vezes mais vida.
+2. **O acerto ficava sempre no máximo (98%).** A daikatana não teria razão de existir.
 3. **O nível 99 viria em umas 35 horas**, contra as milhares que a gente tinha combinado.
 
 ### Fórmulas novas (L = nível)
@@ -333,6 +334,16 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 | 90 | 1.200 |
 | 99 | 2.250 |
 
+### Como os monstros se juntam
+
+- **O bando luta junto**, mas só quem nasceu junto. Lobo não chama o bando do lado.
+- **Percebem você** a 3 quadrados até o nível 7, a 4 até o 13 e a 5 depois. Chefe percebe a 6.
+- **Monstro 10 níveis abaixo ou mais** não ataca sozinho.
+- **Renascem** em cerca de 1 minuto; os chefes, em 7.
+
+Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 em uns 50 minutos e ao 13 em
+2 horas, sem morrer, nos dois caminhos do Guerreiro e no Paladino.
+
 ### O que a simulação não vê
 
 Ela não sabe desviar, fugir, usar poção de vida nem escolher a hora da habilidade. As habilidades de
@@ -344,25 +355,27 @@ defesa e controle, e o que elas valem em grupo, só dá pra acertar jogando. Tam
 
 | | Situação |
 |---|---|
-| Andar, golpe automático, alvo marcado | ✅ Pronto |
-| 4 habilidades do nível 1 do Guerreiro | ✅ Existem, sem níveis |
-| Aviso no chão antes do golpe forte | ✅ Só nos chefes |
-| Intervalo de 1 s entre habilidades | 🕓 Falta |
-| Fórmulas novas, custo crescente, requisitos | 🕓 Falta |
-| Treino de arma e passivas | 🕓 Falta |
-| Janela de habilidades, com os dois caminhos e os pontos | 🕓 Falta |
-| Barras de atalho configuráveis | 🕓 Falta |
-| Habilidades novas do Guerreiro (34 na soma dos dois caminhos) | 🕓 Falta |
-| Daikatana (modelos e golpes) | 🕓 Falta |
+| Fórmulas novas, custo crescente, requisitos | ✅ `src/sim/stats.ts`, `data/monsters.ts`, `data/items.ts`, `progression.ts` |
+| Intervalo de 1 s entre habilidades (apertar um pouco antes deixa na fila) | ✅ `src/sim/tiles.ts` |
+| Treino de montante, espada e escudo, com teto por monstro | ✅ `src/sim/data/skills.ts`, `character.ts` |
+| Janela de habilidades (K), dois caminhos, pontos | ✅ `src/ui/Skills.tsx` |
+| Duas fileiras de 10 atalhos que se monta arrastando | ✅ `src/ui/Hud.tsx` |
+| Guerreiro até o nível 20: 15 ativas e 2 passivas, somando os dois caminhos | ✅ `src/sim/data/skills.ts` |
+| Vida dos três chefes | ✅ Espécie 14, 19 e 25: o primeiro é mais fácil que a fórmula |
+| Personagem salvo antes das regras novas | ✅ Ganha pontos, treino e habilidades pelo nível |
+| Aviso no chão antes do golpe forte | 🟡 Só nos chefes |
+| Paladino | 🟡 As 4 habilidades com níveis, pontos e treino. Faltam o resto, as passivas e os caminhos |
+| Habilidades do nível 30 em diante | 🕓 Aparecem na janela com cadeado |
+| Peso, daikatana, treino de magia | 🕓 Falta |
 | Livros, cristais e estágio Mestre | 🕓 Depois |
 | Outras classes no mesmo molde | 🕓 Depois do teste do Guerreiro |
 
 **Ordem de trabalho:**
 
-1. Fórmulas novas, intervalo de 1 s, treino e pontos.
-2. Janela de habilidades e barras de atalho.
-3. Habilidades até o nível 20, que é até onde vão os monstros de hoje. **Teste jogando.**
-4. Daikatana e o resto das habilidades, junto com mapas de nível mais alto.
+1. ✅ Fórmulas, treino, pontos, janela de habilidades, atalhos e Guerreiro até o nível 20.
+2. **Teste jogando** e ajuste dos números.
+3. Mapas e monstros de nível mais alto, com as habilidades até o 30.
+4. Daikatana e o resto das habilidades do Guerreiro.
 5. As outras classes.
 
 ---

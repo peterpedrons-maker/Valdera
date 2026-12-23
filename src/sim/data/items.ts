@@ -84,18 +84,18 @@ for (const b of BANDS) {
   // Montante (Guerreiro): arma "pesada" — mais ataque, menos precisão, pede muita Força
   add({
     id: `montante-${b.key}`, name: wName("Montante"), kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
-    classes: ["guerreiro"], base: { atk: r(16 + L * 4.2), acc: r(6 + L * 0.6) }, req: { for: r(8 + L * 1.6) },
+    classes: ["guerreiro"], base: { atk: r(16 + L * 4.2), acc: r(6 + L * 0.6) }, req: { for: r(10 + L * 1.05) },
     price: r(20 + L * L * 3), weaponVisual: { type: "greatsword", variant: b.gsVariant },
   });
   // Espada (Paladino): uma mão, mais precisa; o escudo compensa a defesa
   add({
     id: `espada-${b.key}`, name: wName("Espada"), kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1],
-    classes: ["paladino"], base: { atk: r(12 + L * 3.4), acc: r(10 + L * 0.9) }, req: { for: r(7 + L * 1.3) },
+    classes: ["paladino"], base: { atk: r(13 + L * 3.9), acc: r(10 + L * 0.9) }, req: { for: r(8 + L * 0.7), des: r(4 + L * 0.4) },
     price: r(18 + L * L * 2.6), weaponVisual: { type: "sword", variant: b.swVariant },
   });
   add({
     id: `escudo-${b.key}`, name: b.key === "enferrujado" ? "Broquel Enferrujado" : `Escudo de ${b.faixa}`, kind: "shield", slot: "offhand", level: L, faixa: b.faixa, size: [1, 1],
-    classes: ["paladino"], base: { def: r(6 + L * 1.8), block: r(8 + L * 0.3) }, req: { for: r(6 + L * 1.1) },
+    classes: ["paladino"], base: { def: r(6 + L * 1.8), block: r(8 + L * 0.3) }, req: { for: r(6 + L * 0.6) },
     price: r(15 + L * L * 2.2), shieldVisual: b.shieldVariant,
   });
   const pieces: [Exclude<EquipSlot, "weapon" | "offhand">, Partial<Stats>][] = [
@@ -109,7 +109,7 @@ for (const b of BANDS) {
   for (const [slot, base] of pieces) {
     add({
       id: `${slot}-${b.key}`, name: b.armorNames[slot], kind: "armor", slot, level: L, faixa: b.faixa, size: [1, 1],
-      classes: ["guerreiro", "paladino"], base, req: { vit: r(5 + L * 0.9) },
+      classes: ["guerreiro", "paladino"], base, req: { vit: r(5 + L * 0.7) },
       price: r(10 + L * L * 1.8), visual: b.visuals[slot],
     });
   }
