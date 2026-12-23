@@ -25,7 +25,7 @@ export const PEOPLE: Record<string, Person> = {
   nilo: {
     hello: "Aço bom não é barato. Compro o que você não usa, vendo o que falta e refino o que presta.",
     service: "refino",
-    sells: ["pedra-refino-baixo", "montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "daikatana-enferrujado", "maca-enferrujado", "besta-enferrujado", "machados-enferrujado", "varinha-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "daikatana-bronze", "maca-bronze", "besta-bronze", "machados-bronze", "varinha-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
+    sells: ["pedra-refino-baixo", "pedra-refino-medio", "montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "daikatana-enferrujado", "maca-enferrujado", "besta-enferrujado", "machados-enferrujado", "varinha-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "daikatana-bronze", "maca-bronze", "besta-bronze", "machados-bronze", "varinha-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
     buys: true,
   },
   iolanda: {
@@ -35,7 +35,7 @@ export const PEOPLE: Record<string, Person> = {
   vasco: {
     hello: "Traga o pergaminho e a essência. Do encaixe cuido eu.",
     service: "gravacao",
-    sells: ["essencia-baixo", "gravacao-atk-baixo", "gravacao-hpMax-baixo", "gravacao-def-baixo"],
+    sells: ["essencia-baixo", "gravacao-atk-baixo", "gravacao-hpMax-baixo", "gravacao-def-baixo", "essencia-medio", "gravacao-atk-medio", "gravacao-hpMax-medio", "gravacao-def-medio"],
   },
   olivia: { hello: "O que entra aqui, fica aqui. Até você voltar.", service: "armazem" },
   g1: {

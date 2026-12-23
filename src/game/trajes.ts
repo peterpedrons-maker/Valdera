@@ -17,7 +17,9 @@ function traje(key: string, corte: Corte, o: Pecas) {
   add("head", o.cab, { hides: o.esc ?? TAPA });
   add("chest", o.peito, { slim: true, open: o.aberto, under: o.sob });
   add("shoulders", o.ombros);
-  add("hands", (c) => luva(c, o.maos));
+  // nas placas o cotovelo vai coberto pela malha ou pano de baixo (a luva é que o cobre: sem ela, o braço fica como estava)
+  const forro = (corte === "g" || corte === "p") && o.sob?.shirt;
+  add("hands", (c) => (forro && c.arm.push(cone(P("upperArmL2", 0, -0.03), P("foreArmL", 0, -0.05), 0.059, 0.057, forro, 0.02)), luva(c, o.maos)));
   add("legs", (c) => calca(c, o.pernas), { under: { pants: o.pernas.m } });
   add("feet", (c) => bota(c, o.pes));
 }

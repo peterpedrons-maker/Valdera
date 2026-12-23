@@ -2,8 +2,8 @@ import type { EquipSlot, StatKey, Tier } from "../types";
 import type { ItemTpl } from "./items";
 
 // Tudo que entra nos sistemas de item (REGRAS.md, seção 12): pergaminhos de gravação, essência,
-// Cinzel, solvente, pergaminhos de refino, acessórios e capas. Por enquanto só o tier Baixo
-// (itens até o nível 20) e as versões +0 a +2 dos acessórios, que é o que o mapa de hoje alcança.
+// Cinzel, solvente, pergaminhos de refino, acessórios e capas. Por enquanto os tiers
+// Baixo (itens até o nível 20) e Médio (21 a 40) e as versões +0 a +2 dos acessórios.
 
 // ------------------------------------------------------------------ tiers
 export const TIER_NAME: Record<Tier, string> = { baixo: "Baixo", medio: "Médio", alto: "Alto", altissimo: "Altíssimo", supremo: "Supremo" };
@@ -66,19 +66,25 @@ export const accId = (id: string, n: number) => (n ? `${id}-${n}` : id);
 
 // ------------------------------------------------------------------ os itens
 const one = { size: [1, 1] as [number, number] };
-const T: Tier = "baixo", tag = `(${TIER_NAME[T]})`;
+// [tier, até que nível, quanto o preço cresce]
+const TIERS: [Tier, string, number][] = [["baixo", "até o nível 20", 1], ["medio", "do nível 21 ao 40", 4]];
 export const EXTRAS: ItemTpl[] = [
-  ...(Object.keys(ENGRAVE) as StatKey[]).map((s): ItemTpl => ({
-    id: scrollId(s, T), name: `Gravação: ${SCROLL_NAME[s]} ${tag}`, kind: "material", level: 1, tier: T, stack: 50, engrave: s, ...one,
-    price: { facil: 45, media: 90, dificil: 260, muito: 800, rarissima: 2600 }[ENGRAVE[s]!.r],
-    desc: `Grava ${SCROLL_NAME[s]!.toLowerCase()} num encaixe de item até o nível 20. ${RARITY_NAME[ENGRAVE[s]!.r][0].toUpperCase() + RARITY_NAME[ENGRAVE[s]!.r].slice(1)}. Leve ao Gravador.`,
-  })),
-  { id: "essencia-baixo", name: `Essência Rúnica ${tag}`, kind: "material", level: 1, tier: T, stack: 200, price: 10, desc: "Usada na gravação, de 1 a 10 de cada vez. Quanto mais, maior a chance e melhor o resultado.", ...one },
-  { id: "essencia-pura-baixo", name: `Essência Pura ${tag}`, kind: "material", level: 1, tier: T, stack: 50, price: 900, desc: "Só cai de chefe. Sem ela, uma gravação nunca chega ao nível 4.", ...one },
-  { id: "cinzel-baixo", name: `Cinzel ${tag}`, kind: "material", level: 1, tier: T, stack: 20, price: 1600, desc: "Abre mais 1 encaixe num item até o nível 20. Nunca falha, mas cada item só aceita um na vida.", ...one },
-  { id: "solvente-baixo", name: `Solvente ${tag}`, kind: "material", level: 1, tier: T, stack: 50, price: 180, desc: "Limpa um encaixe gravado, pra gravar de novo. O que estava nele se perde.", ...one },
-  { id: "bencao-baixo", name: `Pergaminho de Bênção ${tag}`, kind: "material", level: 1, tier: T, stack: 50, price: 320, desc: "No refino: se falhar, o item não volta de nível.", ...one },
-  { id: "precisao-baixo", name: `Pergaminho de Precisão ${tag}`, kind: "material", level: 1, tier: T, stack: 50, price: 700, desc: "No refino: +10% de chance naquela tentativa.", ...one },
+  ...TIERS.flatMap(([T, ate, K]): ItemTpl[] => {
+    const tag = `(${TIER_NAME[T]})`, level = T === "baixo" ? 1 : 21;
+    return [
+      ...(Object.keys(ENGRAVE) as StatKey[]).map((s): ItemTpl => ({
+        id: scrollId(s, T), name: `Gravação: ${SCROLL_NAME[s]} ${tag}`, kind: "material", level, tier: T, stack: 50, engrave: s, ...one,
+        price: { facil: 45, media: 90, dificil: 260, muito: 800, rarissima: 2600 }[ENGRAVE[s]!.r] * K,
+        desc: `Grava ${SCROLL_NAME[s]!.toLowerCase()} num encaixe de item ${ate}. ${RARITY_NAME[ENGRAVE[s]!.r][0].toUpperCase() + RARITY_NAME[ENGRAVE[s]!.r].slice(1)}. Leve ao Gravador.`,
+      })),
+      { id: `essencia-${T}`, name: `Essência Rúnica ${tag}`, kind: "material", level, tier: T, stack: 200, price: 10 * K, desc: "Usada na gravação, de 1 a 10 de cada vez. Quanto mais, maior a chance e melhor o resultado.", ...one },
+      { id: `essencia-pura-${T}`, name: `Essência Pura ${tag}`, kind: "material", level, tier: T, stack: 50, price: 900 * K, desc: "Só cai de chefe. Sem ela, uma gravação nunca chega ao nível 4.", ...one },
+      { id: `cinzel-${T}`, name: `Cinzel ${tag}`, kind: "material", level, tier: T, stack: 20, price: 1600 * K, desc: `Abre mais 1 encaixe num item ${ate}. Nunca falha, mas cada item só aceita um na vida.`, ...one },
+      { id: `solvente-${T}`, name: `Solvente ${tag}`, kind: "material", level, tier: T, stack: 50, price: 180 * K, desc: "Limpa um encaixe gravado, pra gravar de novo. O que estava nele se perde.", ...one },
+      { id: `bencao-${T}`, name: `Pergaminho de Bênção ${tag}`, kind: "material", level, tier: T, stack: 50, price: 320 * K, desc: "No refino: se falhar, o item não volta de nível.", ...one },
+      { id: `precisao-${T}`, name: `Pergaminho de Precisão ${tag}`, kind: "material", level, tier: T, stack: 50, price: 700 * K, desc: "No refino: +10% de chance naquela tentativa.", ...one },
+    ];
+  }),
   ...ACCS.flatMap((c) => Array.from({ length: ACC_MAX + 1 }, (_, n): ItemTpl => ({
     id: accId(c.id, n), name: c.name + (n ? ` +${n}` : ""), kind: "acc", slot: c.slot, level: c.level + n * 4, icon: c.id, ver: n, ...one,
     base: Object.fromEntries([at(c.a, n), at(c.b, n)]), price: Math.round(c.price * [1, 3.2, 9][n]), visual: c.visual,

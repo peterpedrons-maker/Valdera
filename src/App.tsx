@@ -7,7 +7,7 @@ import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
 import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
-import { Btn, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
+import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
 import { Prova } from "@/ui/Prova";
 import { Bag, Character, Help, ItemCard, Loot, Options, Quests, Talk, WorldMap, type WinId } from "@/ui/Windows";
@@ -25,6 +25,7 @@ const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "H
 function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [game, setGame] = useState<Game | null>(null);
+  corte.paladino = data.cls === "paladino";
   const [hud, setHud] = useState<Hud | null>(null);
   const [m, setM] = useState<Mode>(mode);
   const [open, setOpen] = useState<WinId[]>(() => (data.prova ? (mode() === "desk" ? ["prova"] : []) : data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente

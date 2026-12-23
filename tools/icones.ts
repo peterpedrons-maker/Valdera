@@ -84,7 +84,8 @@ function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: 
   m.frustumCulled = false;
   mat.color.set(o.tint ?? "#ffffff");
   g.computeBoundingBox();
-  const c = g.boundingBox!.getCenter(new THREE.Vector3()).add(new THREE.Vector3(FLAT, 0, 0)), z = g.boundingBox!.getSize(new THREE.Vector3());
+  const up = (m.position.y = 0.02 - g.boundingBox!.min.y); // apoiado no chão: abaixo dele a profundidade dos personagens (materials.ts) embaralha as faces
+  const c = g.boundingBox!.getCenter(new THREE.Vector3()).add(new THREE.Vector3(FLAT, up, 0)), z = g.boundingBox!.getSize(new THREE.Vector3());
   s.add(m);
   const out = snap(s, c, Math.max(z.x, z.y) * (o.pad ?? 1.16), o.yaw, o.pitch);
   mat.color.set("#ffffff");
@@ -93,6 +94,20 @@ function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: 
 // espada e poção pequena ocupam menos do quadro: dá pra comparar tamanho batendo o olho
 const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /-p$/.test(id) ? 1.5 : /^hands/.test(id) ? 1.0 : 1.14);
 
+// marca do tier Médio no canto de baixo: dois riscos dourados
+function dois(x: Ctx) {
+  x.save();
+  x.lineCap = "round";
+  for (const [w, c] of [[34, "#120a06"], [19, "#ffd36a"]] as [number, string][]) for (const i of [0, 1]) {
+    x.lineWidth = w;
+    x.strokeStyle = c;
+    x.beginPath();
+    x.moveTo(PX - 84 + i * 40, PX - 100);
+    x.lineTo(PX - 84 + i * 40, PX - 40);
+    x.stroke();
+  }
+  x.restore();
+}
 // desenho no meio do pergaminho: diz de longe o que ele grava
 function rune(x: Ctx, k: string) {
   const T = Math.PI * 2, L = (...p: [number, number][]) => { x.beginPath(); for (const q of p) x.lineTo(...q); };
@@ -1196,12 +1211,14 @@ const icones = {
   async build(g: string): Promise<{ files: Record<string, string>; index?: unknown }> {
     await loadSurfaces();
     if (g === "itens") {
-      const ids = [...new Set(Object.keys(ITEM_TPL).map(iconOf)), "ouro"];
+      const placas = Object.values(ITEM_TPL).filter((t) => t.kind === "armor" && t.level >= 10 && t.classes?.includes("paladino")).map((t) => t.id + "~p");
+      const ids = [...new Set(Object.keys(ITEM_TPL).map(iconOf)), ...placas, "ouro"];
       const a = atlas(ids.map((id) => {
         const im = inked(model(geometryOf(id)!, { pad: padOf(id) }), 6), k = ITEM_TPL[id]?.engrave ?? (id.startsWith("bencao") ? "bencao" : id.startsWith("precisao") ? "acc" : null);
         if (k) rune(im.getContext("2d")!, k);
+        if (id.endsWith("-medio")) dois(im.getContext("2d")!);
         return [id, im];
-      }), 104, 10);
+      }), 104, 22);
       return { files: { "itens.webp": a.url }, index: a.index };
     }
     if (g === "golpes") {

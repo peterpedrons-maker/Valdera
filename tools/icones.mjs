@@ -8,7 +8,7 @@ const { chromium } = require("playwright");
 const root = path.resolve(import.meta.dirname, "..");
 const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const p = await b.newPage({ viewport: { width: 1500, height: 1000 } });
-p.setDefaultTimeout(240000);
+p.setDefaultTimeout(1500000);
 p.on("pageerror", (e) => console.log("ERRO", e.message));
 await p.goto(process.env.URL ?? "http://127.0.0.1:8085/tools/icones.html");
 await p.waitForFunction(() => window.icones);

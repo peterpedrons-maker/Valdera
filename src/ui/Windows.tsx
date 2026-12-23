@@ -1,3 +1,4 @@
+import { CONJUNTO, degraus } from "@/sim/data/conjuntos";
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
 import { isMuted, setMuted, sfx } from "@/game/audio";
 import { Controls } from "@/Start";
@@ -19,6 +20,15 @@ const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", 
 export const itemName = (it: ItemInstance) => tpl(it.tpl).name + (it.refine ? ` +${it.refine}` : "");
 
 // ------------------------------------------------------------------ ficha do item (dica e cartão)
+// degraus de um conjunto: os já alcançados ficam acesos
+function SetInfo({ id, n, magic }: { id: string; n: number; magic: boolean }) {
+  return (
+    <ul className="set">
+      <li className="t">Conjunto {CONJUNTO[id].de} <b>{n}/6</b></li>
+      {degraus(id, magic).map(([q, k, v], i) => <li key={i} className={n >= q ? "on" : ""}><span>{q} peças</span>{fmtStat(k, v)}</li>)}
+    </ul>
+  );
+}
 export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number }) {
   const t = tpl(it.tpl), st = itemStats(it), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
   // anel, brinco e bracelete: compara com o espaço que ele ocuparia
@@ -52,6 +62,7 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
           })}
         </ul>
       )}
+      {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
       {it.chis && <p className="dim">Já levou o Cinzel</p>}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
       {cmp && <p className="dim">Comparado com {itemName(worn!)}</p>}
@@ -145,6 +156,9 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
       </div>
       <div className="accs">{ACCS_ROW.map(cell)}</div>
       <p className="who">{hud.cls}, nível {hud.level}</p>
+      {Object.entries(game.ch.sets).filter(([, n]) => n > 1).map(([id, n]) => (
+        <p key={id} className="setline" {...tipFor(() => <SetInfo id={id} n={n} magic={!!CLASSES[game.ch.d.cls].magic} />)}>Conjunto {CONJUNTO[id].de}, {n} de 6 peças</p>
+      ))}
       <hr />
       <div className="prims">
         {(["for", "vit", "des", "int"] as Primary[]).map((k) => (

@@ -1,3 +1,4 @@
+import { pecaDaClasse } from "../src/game/gear-classe";
 import * as THREE from "three";
 import { buildPartPrims } from "../src/game/gear";
 import { ENGRAVE } from "../src/sim/data/extras";
@@ -116,15 +117,16 @@ const MISC: Record<string, () => THREE.BufferGeometry> = {
 };
 
 export function geometryOf(id: string): THREE.BufferGeometry | null {
-  if (MISC[id]) return MISC[id]();
-  const t = ITEM_TPL[id];
+  const misc = MISC[id] ?? MISC[id.replace(/-medio$/, "-baixo")]; // material Médio: o mesmo modelo, com a marca II no canto
+  if (misc) return misc();
+  const pal = id.endsWith("~p"), t = ITEM_TPL[id.replace("~p", "")]; // ~p: a placa no corte do Paladino
   if (!t) return null;
   if (t.engrave) return rolo("#ecd6a2", WAX[ENGRAVE[t.engrave]!.r]);
   if (t.weaponVisual) return weaponPhoto(t.weaponVisual.type, t.weaponVisual.variant).rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(t.weaponVisual.type === "axes" ? 0 : -0.78);
   if (t.shieldVisual !== undefined) return shieldGeometry(t.shieldVisual).clone().rotateY(-Math.PI / 2 + 0.35);
   if (t.visual) {
     const turn = { head: 0.5, chest: 0.35, shoulders: 0.6, hands: 0.9, legs: 0.5, feet: 0.9 }[t.slot as "head"] ?? 0.4;
-    const g = N(buildPartPrims(t.visual), 0.0105).rotateY(turn);
+    const g = N(buildPartPrims(pal ? pecaDaClasse("sword", t.visual) : t.visual), 0.0105).rotateY(turn);
     return t.slot === "hands" ? g.rotateZ(2.45) : g; // luva na diagonal: enche o quadro
   }
   return null;

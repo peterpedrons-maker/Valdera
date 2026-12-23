@@ -4,6 +4,8 @@ import { CLASSES } from "@/sim/data/classes";
 import { MAPAS, RAROS } from "@/sim/data/bestiario";
 import { MONSTERS } from "@/sim/data/monsters";
 import type { ClassId } from "@/sim/types";
+import { TRAIN_NAME } from "@/sim/data/skills";
+import { armasDe, laminasDe, roupasDe, type Opcao } from "@/sim/prova";
 import { Btn, Check, Face } from "./kit";
 
 // Campo de Prova: escolhe um monstro de qualquer mapa e solta no pátio. Também é o rascunho do Bestiário.
@@ -21,6 +23,15 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
   const [n, setN] = useState(1);
   const [match, setMatch] = useState(true);
   const cls = game.ch.d.cls;
+  // roupa e arma escolhidas ("" = a melhor do nível); escolher algo acima do seu nível leva você até ele
+  const { roupa = "", arma = "", outra = false } = game.provaVeste;
+  const veste = (c: ClassId, lv: number, r = roupa, a = arma, q = outra) => {
+    const nome = roupasDe(cls).find((k) => k.id === r)?.nome; // o mesmo conjunto existe em cada classe
+    const R = roupasDe(c).find((k) => (k.id === r || k.nome === nome) && k.nivel <= lv), A = laminasDe(c, q).find((k) => k.id === a && k.nivel <= lv);
+    game.provaVeste = { roupa: R?.id, arma: A?.id, outra: q };
+    game.become(c, lv);
+  };
+  const nivel = (l: Opcao[], v: string) => Math.max(hud.level, l.find((k) => k.id === v)?.nivel ?? 1);
   const list = useMemo(() => GROUPS[g].ids.map((k) => MONSTERS[k]), [g]);
   const pick = (k: string) => {
     const q = MONSTERS[k];
@@ -62,10 +73,27 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
       <hr />
       <div className="who" role="radiogroup" aria-label="Sua classe">
         {(Object.keys(CLASSES) as ClassId[]).map((c) => (
-          <button key={c} role="radio" aria-checked={c === cls} className={c === cls ? "on" : ""} onClick={() => game.become(c, hud.level)}>{CLASSES[c].name}</button>
+          <button key={c} role="radio" aria-checked={c === cls} className={c === cls ? "on" : ""} onClick={() => veste(c, hud.level)}>{CLASSES[c].name}</button>
         ))}
       </div>
-      <label className="mine">Seu nível <b>{hud.level}</b><input type="range" min={1} max={100} value={hud.level} onChange={(e) => game.become(cls, +e.target.value)} /></label>
+      <label className="mine">Seu nível <b>{hud.level}</b><input type="range" min={1} max={100} value={hud.level} onChange={(e) => veste(cls, +e.target.value)} /></label>
+      <div className="veste">
+        <label>Roupa
+          <select value={roupa} onChange={(e) => veste(cls, nivel(roupasDe(cls), e.target.value), e.target.value)}>
+            <option value="">A melhor do seu nível</option>
+            {roupasDe(cls).map((k) => <option key={k.id} value={k.id}>{k.nivel} · {k.nome}</option>)}
+          </select>
+        </label>
+        <label>Arma
+          <select value={arma} onChange={(e) => veste(cls, nivel(laminasDe(cls, outra), e.target.value), roupa, e.target.value)}>
+            <option value="">A melhor do seu nível</option>
+            {laminasDe(cls, outra).map((k) => <option key={k.id} value={k.id}>{k.nivel} · {k.nome}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="who" role="radiogroup" aria-label="Tipo de arma">
+        {armasDe(cls).map((k, i) => <button key={k} role="radio" aria-checked={outra === !!i} className={outra === !!i ? "on" : ""} onClick={() => veste(cls, hud.level, roupa, arma, !!i)}>{TRAIN_NAME[k]}</button>)}
+      </div>
       <Check on={match} onChange={() => setMatch(!match)}>Ficar no nível do monstro ao soltar</Check>
     </div>
   );

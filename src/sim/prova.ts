@@ -1,4 +1,5 @@
 import { Character, newCharacter, type CharacterData } from "./character";
+import { CONJUNTO } from "./data/conjuntos";
 import { ITEM_TPL, type ItemTpl } from "./data/items";
 import { PATHS, SKILL_MAX, classSkills } from "./data/skills";
 import type { ClassId, EquipSlot, Primary, Stats } from "./types";
@@ -6,31 +7,42 @@ import type { ClassId, EquipSlot, Primary, Stats } from "./types";
 // Campo de Prova: monta um personagem pronto de qualquer classe e nível, pra experimentar os monstros antes de
 // existirem os mapas e os equipamentos deles. Nada aqui vai pro save.
 
-// peça de um nível que ainda não tem item próprio: a reta das fórmulas de items.ts (nível 10 → 20) levada adiante
+// peça de um nível que ainda não tem item próprio (depois do 40): a reta das fórmulas de items.ts levada adiante
 function ahead(a: ItemTpl, b: ItemTpl, L: number): ItemTpl {
   const id = `prova-${b.id}-${L}`;
   if (ITEM_TPL[id]) return ITEM_TPL[id];
   const base: Partial<Stats> = {};
-  for (const [k, v] of Object.entries(b.base ?? {}) as [keyof Stats, number][]) base[k] = k === "block" ? Math.min(40, v + (L - 20) * 0.3) : Math.round(v + ((v - (a.base?.[k] ?? 0)) / 10) * (L - 20));
-  return (ITEM_TPL[id] = { ...b, id, icon: b.icon ?? b.id, level: L, base, req: {}, price: 0, name: `${b.name.replace(/ de (Ferro|Couro Reforçado|Urso|Veludo|Cristal)/, "")} de Prova`, desc: `Peça de treino do nível ${L}: só existe no Campo de Prova.` });
+  for (const [k, v] of Object.entries(b.base ?? {}) as [keyof Stats, number][]) base[k] = k === "block" ? Math.min(40, v + (L - b.level) * 0.3) : Math.round(v + ((v - (a.base?.[k] ?? 0)) / Math.max(1, b.level - a.level)) * (L - b.level));
+  return (ITEM_TPL[id] = { ...b, id, icon: b.icon ?? b.id, level: L, base, req: {}, price: 0, name: `${b.name.replace(/ (de|do|da) .*$/, "")} de Prova`, set: undefined, desc: `Peça de treino do nível ${L}: só existe no Campo de Prova.` });
 }
 const WANT: Record<ClassId, Partial<Record<Primary, number>>> = {
   guerreiro: { for: 5, vit: 4, des: 1 }, paladino: { for: 4, vit: 5, des: 1 }, cacador: { des: 6, vit: 3, for: 1 }, barbaro: { for: 5, vit: 4, des: 1 }, mago: { int: 6, vit: 4 },
 };
 
-export function fighter(cls: ClassId, L: number, second = false): CharacterData {
+const daClasse = (cls: ClassId) => Object.values(ITEM_TPL).filter((t) => t.slot && t.kind !== "acc" && !t.id.startsWith("prova-") && (!t.classes || t.classes.includes(cls)));
+const tipo = (id: string) => id.replace(/-.*/, "");
+export const armasDe = (cls: ClassId) => daClasse(cls).filter((t) => t.arm && t.level === 1).map((t) => tipo(t.id));
+export interface Opcao { id: string; nome: string; nivel: number }
+// o que dá pra vestir no Campo de Prova: cada faixa e cada conjunto; cada arma do tipo escolhido
+export const roupasDe = (cls: ClassId): Opcao[] => daClasse(cls).filter((t) => t.slot === "chest").map((t) => ({ id: t.id.replace("chest-", ""), nome: t.set ? `Conjunto ${CONJUNTO[t.set].de}` : t.faixa!, nivel: t.level })).sort((a, b) => a.nivel - b.nivel);
+export const laminasDe = (cls: ClassId, second = false): Opcao[] => daClasse(cls).filter((t) => t.arm && tipo(t.id) === armasDe(cls)[second ? 1 : 0]).map((t) => ({ id: t.id.replace(/^[^-]+-/, ""), nome: t.name, nivel: t.level })).sort((a, b) => a.nivel - b.nivel);
+
+// `o` escolhe a roupa e a arma (sem ele, as do nível mais alto que o personagem alcança)
+export function fighter(cls: ClassId, L: number, second = false, o: { roupa?: string; arma?: string } = {}): CharacterData {
   const d = newCharacter("Aprendiz", cls), ch = new Character(d);
   d.prova = true;
   for (let i = 1; i < L; i++) ch.gainXp(ch.xpNeed);
   if (ch.canChoose) ch.choosePath(PATHS[cls]![0].id);
-  // equipamento da classe: o de verdade até o 20, projetado daí pra frente
-  const arms = Object.values(ITEM_TPL).filter((t) => t.arm && t.level === 1 && t.classes!.includes(cls)).map((t) => t.id.replace(/-.*/, "")), arm = arms[second ? 1 : 0];
+  // equipamento da classe: o de verdade até o 40, projetado daí pra frente
+  const arm = armasDe(cls)[second ? 1 : 0], tudo = daClasse(cls);
   const need: Partial<Record<Primary, number>> = {};
   for (const slot of ["weapon", "offhand", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]) {
-    const l = Object.values(ITEM_TPL).filter((t) => t.slot === slot && t.kind !== "acc" && !t.id.startsWith("prova-") && t.level <= L && (!t.classes || t.classes.includes(cls)) && (slot !== "weapon" || t.id.replace(/-.*/, "") === arm)).sort((a, b) => a.level - b.level);
+    const l = tudo.filter((t) => t.slot === slot && t.level <= L && (slot !== "weapon" || tipo(t.id) === arm)).sort((a, b) => a.level - b.level);
     if (!l.length) continue;
     let t = l[l.length - 1];
-    if (L > 20) t = ahead(l.find((q) => q.level === 10) ?? l[0], t, L);
+    const quer = slot === "weapon" || slot === "offhand" ? o.arma : o.roupa, sua = quer && l.find((q) => q.id === `${slot === "weapon" ? arm : slot === "offhand" ? "escudo" : slot}-${quer}`);
+    if (sua) t = sua;
+    else if (L > 40) t = ahead(l.find((q) => q.level === 10) ?? l[0], t, L);
     for (const [k, v] of Object.entries(t.req ?? {}) as [Primary, number][]) need[k] = Math.max(need[k] ?? 0, v);
     d.equip[slot] = { uid: ch.uid(), tpl: t.id, qty: 1, grade: L >= 40 ? "raro" : L >= 15 ? "encantado" : "comum", mods: [], sockets: 0, refine: Math.min(8, Math.floor(L / 11)) };
   }

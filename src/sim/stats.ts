@@ -1,5 +1,6 @@
 import { CLASSES } from "./data/classes";
 import { tpl } from "./data/items";
+import { bonus } from "./data/conjuntos";
 import { ENGRAVE } from "./data/extras";
 import { TRAIN_ACC, TRAIN_DMG, trainSpeed } from "./data/skills";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey, Stats } from "./types";
@@ -97,7 +98,7 @@ export function computeStats(
   prim: Record<Primary, number>,
   equip: Partial<Record<EquipSlot, ItemInstance>>,
   train: { weapon: number; armor: number; shield: number; crit?: number; hp?: number } = { weapon: 0, armor: 0, shield: 0 }, // crit: % a mais de crítico; hp: % a mais de vida; nível do treino da arma e do escudo; % a mais na armadura
-): { stats: Stats; inactive: EquipSlot[] } {
+): { stats: Stats; inactive: EquipSlot[]; sets: Record<string, number> } {
   const c = CLASSES[cls];
   const s = emptyStats();
   const { vit, int, des } = prim;
@@ -117,17 +118,21 @@ export function computeStats(
   s.hpRegen = 1 + vit * 0.12 + level * 0.3;
   s.mpRegen = 1 + int * 0.15 + level * 0.2;
 
-  const inactive: EquipSlot[] = [], ring: Partial<Stats> = {};
+  const inactive: EquipSlot[] = [], ring: Partial<Stats> = {}, sets: Record<string, number> = {};
   for (const [slot, it] of Object.entries(equip) as [EquipSlot, ItemInstance][]) {
     if (!it) continue;
     if (!meetsReq(it, prim, level, cls)) {
       inactive.push(slot);
       continue;
     }
+    const set = tpl(it.tpl).set;
+    if (set) sets[set] = (sets[set] ?? 0) + 1;
     for (const [k, v] of Object.entries(itemStats(it)) as [StatKey, number][])
       if (slot.startsWith("ring") && RING_CAP[k]) ring[k] = (ring[k] ?? 0) + v;
       else s[k] += k === "def" && tpl(it.tpl).kind === "armor" ? v * (1 + train.armor / 100) : v;
   }
+  // conjuntos: soma os degraus já alcançados de cada um
+  for (const [id, n] of Object.entries(sets)) for (const [k, v] of Object.entries(bonus(id, n, !!c.magic)) as [StatKey, number][]) s[k] += v;
   for (const [k, v] of Object.entries(ring) as [StatKey, number][]) s[k] += Math.min(v, RING_CAP[k]!);
   if (s.block) s.block += train.shield * 0.1;
   const up = (1 + s.atkPct / 100) * (1 + (train.weapon * TRAIN_DMG) / 100);
@@ -136,5 +141,5 @@ export function computeStats(
   for (const [k, cap] of Object.entries(CAPS) as [StatKey, number][]) s[k] = Math.min(s[k], cap + (k === "critRate" ? Math.min(s.critCap, CAPS.critCap!) : 0));
   s.hpMax = Math.round(s.hpMax * (1 + (train.hp ?? 0) / 100));
   s.mpMax = Math.round(s.mpMax);
-  return { stats: s, inactive };
+  return { stats: s, inactive, sets };
 }

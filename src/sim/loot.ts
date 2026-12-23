@@ -52,6 +52,11 @@ export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng
   return { uid, tpl: tplId, qty: 1, grade, mods, sockets, refine: 0 };
 }
 
+function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
+  let k = rng.next() * l.reduce((s, q) => s + w(q), 0);
+  for (const q of l) if ((k -= w(q)) <= 0) return q;
+  return l[l.length - 1];
+}
 // Drop de um monstro. O nível do equipamento acompanha a fonte (N−5 a N+3; às vezes N+5).
 export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string): Drop[] {
   const out: Drop[] = [];
@@ -61,7 +66,7 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   if (penalty) return out;
   if (rng.chance(d.potHp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-vida-m" : "pocao-vida-p", qty: m.boss ? rng.int(4, 8) : rng.int(1, 2) } });
   if (rng.chance(d.potMp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-mana-m" : "pocao-mana-p", qty: 1 } });
-  if (rng.chance(d.refine)) out.push({ kind: "item", item: { uid: uid(), tpl: "pedra-refino-baixo", qty: m.boss ? rng.int(2, 4) : 1 } });
+  if (rng.chance(d.refine)) out.push({ kind: "item", item: { uid: uid(), tpl: `pedra-refino-${ITEM_TPL[`pedra-refino-${tierOf(mLevel)}`] ? tierOf(mLevel) : "medio"}`, qty: m.boss ? rng.int(2, 4) : 1 } });
   // progressão: tudo do tier da fonte (REGRAS.md, seção 12)
   const tier = tierOf(mLevel), mat = (id: string, p: number, qty = 1) => void (ITEM_TPL[id] && rng.chance(p) && out.push({ kind: "item", item: { uid: uid(), tpl: id, qty } }));
   const B = m.boss ? 1 + Math.min(2, Math.max(0, (mLevel - 8) / 5.5)) : 0; // chefe: 1 na Aranha-Mãe, 3 no Rei Sepulto
@@ -87,7 +92,8 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
     const mine = cands.filter((t) => !t.classes || t.classes.includes(cls));
     if (mine.length && rng.chance(0.7)) cands = mine;
     if (!cands.length) cands = EQUIP_TPLS.filter((t) => t.level <= hi).slice(-6);
-    const t = rng.pick(cands);
+    // peça de conjunto e arma de masmorra ou covil caem bem menos que o comum da faixa; no chefe, mais
+    const t = pesado(cands, (q) => (q.set && q.level > 1 ? (m.boss ? 0.6 : 0.16) : q.fonte === "covil" ? (m.boss ? 0.4 : 0.05) : q.fonte ? (m.boss ? 0.6 : 0.12) : 1), rng);
     out.push({ kind: "item", item: makeEquip(t.id, t.slot!, t.level, rng, uid(), !!m.boss) });
   }
   return out;

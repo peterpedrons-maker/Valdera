@@ -79,6 +79,7 @@ export class Character {
   d: CharacterData;
   stats: Stats = emptyStats();
   inactive: EquipSlot[] = [];
+  sets: Record<string, number> = {}; // peças vestidas de cada conjunto
   hpPct = 0; // vida a mais de um efeito (Pele de Urso)
   // eventos desde a última leitura (a interface mostra no registro de mensagens)
   events: CharEvent[] = [];
@@ -104,6 +105,7 @@ export class Character {
     const r = computeStats(this.d.cls, this.d.level, this.prim, this.d.equip, train);
     this.stats = r.stats;
     this.inactive = r.inactive;
+    this.sets = r.sets;
     this.d.hp = Math.min(this.d.hp, this.stats.hpMax);
     this.d.mp = Math.min(this.d.mp, this.stats.mpMax);
   }

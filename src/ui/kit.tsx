@@ -16,8 +16,10 @@ import type { ItemInstance } from "@/sim/types";
 // ------------------------------------------------------------------ ícones
 const SRC = { itens, golpes, retratos, bichos, menu };
 export type Sheet = keyof typeof SRC;
+// o Paladino vê as placas no corte dele (ícones com ~p)
+export const corte = { paladino: false };
 export function Icon({ of, id, label, className = "" }: { of: Sheet; id: string; label?: string; className?: string }) {
-  const a = ATLAS[of] as { cols: number; rows: number; map: Record<string, number> }, i = a.map[id];
+  const a = ATLAS[of] as { cols: number; rows: number; map: Record<string, number> }, i = (corte.paladino && of === "itens" ? a.map[id + "~p"] : undefined) ?? a.map[id];
   if (i === undefined) return <span className={`icon ${className}`} />;
   const px = a.cols > 1 ? ((i % a.cols) / (a.cols - 1)) * 100 : 0, py = a.rows > 1 ? (Math.floor(i / a.cols) / (a.rows - 1)) * 100 : 0;
   const style: CSSProperties = { backgroundImage: `url(${SRC[of]})`, backgroundSize: `${a.cols * 100}% ${a.rows * 100}%`, backgroundPosition: `${px}% ${py}%` };

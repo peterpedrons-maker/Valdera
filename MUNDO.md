@@ -63,8 +63,8 @@ Fora os acessórios: de 14 tipos de anel, colar, brinco, bracelete e capa que ex
 | 1 | Enferrujado | Couro Gasto, pra todos | | | Baixo | ✅ |
 | 10 | Bronze | Couro Batido | Javali | Linho | Baixo | ✅ |
 | 20 | Ferro | Couro Reforçado | Urso | Veludo | Baixo | ✅ |
-| 30 | Aço | Couro Fervido | Lobo Negro | Lã Fina | Médio | 🕓 |
-| 40 | Aço Temperado | Couro de Lagarto | Hiena | Algodão Real | Médio | 🕓 |
+| 30 | Aço | Couro Fervido | Lobo Negro | Lã Fina | Médio | ✅ |
+| 40 | Aço Temperado | Couro de Lagarto | Hiena | Algodão Real | Médio | ✅ |
 | 50 | Aço Damasco | Couro de Foca | Lobo Branco | Seda | Alto | 🕓 |
 | 60 | Cobalto | Couro de Pantera | Troll | Brocado | Alto | 🕓 |
 | 70 | Platina | Couro de Salamandra | Gorila | Cetim | Altíssimo | 🕓 |
@@ -112,7 +112,8 @@ Taxa crítica, dano crítico e velocidade são em pontos: +2 de taxa crítica le
 Mago. "Dano por habilidade" soma uma vez por uso em cada alvo. Os 5 bônus de Força somam uns 7 a 9% do ataque de um Guerreiro do mesmo
 nível; é um primeiro número, pra acertar no Campo de Prova.
 
-**Os 39 conjuntos** (o Viajante e mais estes):
+**Os 39 conjuntos** (o Viajante e mais estes). Do Viajante ao Desertor (nível 38) já estão no jogo ✅, nos quatro materiais e com o corte
+de cada classe:
 
 | Nível | Conjunto | Estilo | Onde cai mais |
 |---|---|---|---|
@@ -157,6 +158,22 @@ nível; é um primeiro número, pra acertar no Campo de Prova.
 
 **Regra de desenho:** cabeça, peito e ombros são sempre exclusivos do conjunto. Luva, calça e bota podem partir da mesma forma dentro da faixa, com
 acabamento próprio. Mudar só a cor não vale.
+
+### As armas de masmorra e de covil até o nível 40 ✅
+
+Cada uma existe nos 10 tipos de arma e em escudo, com desenho próprio e um atributo a mais que a comum. Num monstro
+comum, cada arma de masmorra tem um oitavo da chance de uma peça comum, e cada arma de covil, um vigésimo; no chefe, bem mais.
+
+| Nível | Tema | De onde | Desenho | A mais na arma | A mais no escudo |
+|---|---|---|---|---|---|
+| 15 | **do Corvo** | Mina do Corvo | Lâmina em penas pretas, bico e âmbar | +2% penetração | Esquiva |
+| 17 | **da Quadrilha** | Varro, o Rei dos Bandidos | Ferro lascado, pregos e pano vermelho | +5% dano crítico | Vida |
+| 22 | **da Cripta** | Cripta da Vila Velha | Aço pálido, cruz, caveira e chama fria | +1,5% taxa crítica | Resistência mágica |
+| 24 | **do Coveiro** | O Coveiro-Mor | Ferro preto em forma de caixão e lampião verde | Vida | Vida |
+| 33 | **de Ferrovale** | Poços de Ferrovale | Blocos, rebites, cobre e engrenagem | +3,5% penetração | Defesa |
+| 35 | **da Tecelã** | A Tecelã | Fina e roxa, com patas de aranha e seda | +4% velocidade de ataque | Esquiva |
+| 40 | **do Castelo** | Castelo dos Desertores | Esmalte branco, ouro e coroa | +2% taxa crítica | Bloqueio |
+| 40 | **do Galhada** | O Galhada | Osso, chifre, musgo e seiva | Vida e regeneração | Vida e regeneração |
 
 **Contra o azar:** todo chefe derruba uma **Marca do Chefe**, sempre. Juntando bastante, dá pra trocar pela peça que falta.
 
@@ -374,7 +391,9 @@ Fazer 304 monstros e 1.719 peças um por um, à mão, daria coisa repetida e mal
 
 - **Oficina de monstros (✅ pronta):** os 174 comuns e os 58 raros dos mapas já existem, com corpo, retrato e jeito de lutar próprios. 10 corpos-base (quadrúpede, gente, morto-vivo, inseto, gigante, rasteiro, ave, pedra, planta e objeto). Cada monstro
   escolhe o corpo e troca proporção, cabeça, partes, pele, movimento e golpe.
-- **Oficina de peças:** forma, acabamento, tecido e brasão se combinam, com as partes exclusivas de cada conjunto esculpidas por cima.
+- **Oficina de peças (✅ pronta):** roupas em `src/game/oficina.ts` (moldes e enfeites) e `trajes.ts` (cada traje em cinco cortes); armas em
+  `src/game/oficina-armas.ts` (cada tema define lâmina, guarda, pomo, machado, maça, cajado, arco, besta, orbe e escudo). No jogo hoje: 461
+  equipamentos, 130 deles armas, 13 escudos e 222 peças de conjunto. Faixa ou conjunto novo é um bloco nesses arquivos e uma linha nos dados.
 - **Oficina de chefes:** as mecânicas da seção 6 viram peças prontas de encaixar.
 - **A régua é uma só:** colocado do lado dos outros, dá pra dizer o nome sem ler. Se parecer o mesmo bicho pintado, volta pra mesa.
 
@@ -391,7 +410,7 @@ no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 
 | Etapa | O que entra | Pronta quando |
 |---|---|---|
-| **1. Oficinas e Campo de Prova** | ✅ Oficina de monstros e Campo de Prova (na tela de início: escolhe classe, nível e inimigo). ✅ Oficina de chefes, com os 31 chefes de mapa prontos (fases, ondas de golpe, objetos que caem). Falta a de peças | Dá pra entrar com um Guerreiro 100 e lutar |
+| **1. Oficinas e Campo de Prova** | ✅ Oficina de monstros e Campo de Prova (na tela de início: escolhe classe, nível e inimigo). ✅ Oficina de chefes, com os 31 chefes de mapa prontos (fases, ondas de golpe, objetos que caem). ✅ Oficina de peças, com tudo até o nível 40 | Dá pra entrar com um Guerreiro 100 e lutar |
 | **2. Guerreiro até o 100** | 21 habilidades, armas, placas e os 38 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
 | **2b. Ofícios** | Coleta, reforço e runas ([`OFICIOS.md`](OFICIOS.md)), começando pelo Vale | Dá pra juntar, fazer uma runa e encaixar |
 | **3. As outras quatro classes** | Habilidades, armas e conjuntos. O Paladino primeiro, porque aproveita as placas | As cinco lado a lado, equilibradas |

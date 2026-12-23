@@ -759,10 +759,25 @@ Golpe forte sempre avisa no chão antes. Quem fica pode levar, além do dano:
 
 ## 12. Itens, refino e gravação
 
-As decisões vêm do documento antigo; aqui estão os números que valem no jogo. Por enquanto existe só o tier **Baixo**
-(itens até o nível 20) e as versões **+0 a +2** dos acessórios, que é o que o mapa de hoje alcança.
+As decisões vêm do documento antigo; aqui estão os números que valem no jogo. Existem os tiers **Baixo**
+(itens até o nível 20) e **Médio** (21 a 40, com os próprios materiais) e as versões **+0 a +2** dos acessórios.
 
 **Um item nunca quebra.** No refino ele pode voltar de nível; na gravação só se perde o material.
+
+### Conjuntos
+
+Seis peças de roupa com o mesmo nome. O bônus aparece com 2, 3, 4 e 5 vestidas e vai somando; a 6ª é livre. É um valor fixo, que cresce com o
+nível do conjunto (L), e peça que você não consegue usar não conta. A tabela dos conjuntos está no [`MUNDO.md`](MUNDO.md).
+
+| Estilo | 2 peças | 3 peças | 4 peças | 5 peças |
+|---|---|---|---|---|
+| Força | `0,3 L` ataque | `0,22 L` precisão | `1,6 L` vida | `0,6 + 0,595 L` ataque |
+| Resistência | `1,6 L` vida | `0,9 L` defesa | `1 + 0,12 L` res. mágica | `3,2 L` vida |
+| Crítico | `1 + 0,02 L` taxa | `0,85 + 0,1 L` dano crítico | `0,3 L` ataque | `1,7 + 0,2 L` dano crítico |
+| Velocidade | `0,22 L` esquiva | `1 + 0,02 L` vel. de ataque | `0,22 L` precisão | `0,36 L` esquiva e `0,3 L` ataque |
+
+No Mago, ataque é ataque mágico. **Chance de cair**, comparada com uma peça comum da faixa (1): conjunto 0,16, arma de masmorra 0,12, arma de
+covil 0,05. No chefe: 0,6, 0,6 e 0,4. Num monstro do nível 14, dá uma peça de conjunto a cada 40 abatidos, somando todas as classes.
 
 ### Refino: Nilo, o Ferreiro
 
@@ -861,7 +876,10 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Livros, cristais e estágio Mestre | 🕓 Depois |
 | Caçadora, Bárbaro e Mago até o nível 20: 15 ativas e 2 passivas cada | ✅ `src/sim/data/skills-outras.ts` |
 | Ataque à distância, magia, veneno, armadilha, totem, familiar | ✅ `src/sim/tiles.ts`; desenho em `src/game/shots.ts` |
-| Roupa própria por classe no nível 10 e 20 | ✅ `FAMILIES` em `data/items.ts`, `src/game/gear-outras.ts` |
+| Roupa própria por classe do nível 10 ao 40 | ✅ `FAMILIES` em `data/items.ts`, `src/game/gear-outras.ts`, `trajes.ts` |
+| Conjuntos do nível 1 ao 38, com bônus | ✅ `src/sim/data/conjuntos.ts`, desenho em `src/game/trajes.ts` |
+| Armas de masmorra e de covil até o nível 40 | ✅ `TEMAS` em `data/items.ts`, desenho em `src/game/oficina-armas.ts` |
+| Materiais do tier Médio (itens 21 a 40) | ✅ `src/sim/data/extras.ts` |
 
 **Ordem de trabalho:**
 
