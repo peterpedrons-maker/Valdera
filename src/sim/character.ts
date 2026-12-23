@@ -1,7 +1,7 @@
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
-import { tpl } from "./data/items";
+import { slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
-import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry } from "./inventory";
+import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
 import { MAX_LEVEL, deathXpLossPct, xpToNext } from "./progression";
 import { computeStats, emptyStats } from "./stats";
 import type { ClassId, EquipSlot, InvEntry, ItemInstance, Primary, Stats } from "./types";
@@ -237,8 +237,18 @@ export class Character {
     return left;
   }
 
+  // um item da mochila ou do corpo
+  find(uid: string): ItemInstance | null {
+    return this.d.inv.find((e) => e.item.uid === uid)?.item ?? Object.values(this.d.equip).find((i) => i?.uid === uid) ?? null;
+  }
+  consume(tplId: string, n: number) {
+    return consume(this.d.inv, tplId, n);
+  }
+  sortBag() {
+    sortInv(this.d.inv);
+  }
   // equipa um item da mochila; o que estava no espaço volta pra mochila (no mesmo lugar, se der)
-  equip(uid: string): { ok: boolean; reason?: string } {
+  equip(uid: string, to?: EquipSlot): { ok: boolean; reason?: string } {
     const entry = this.d.inv.find((e) => e.item.uid === uid);
     if (!entry) return { ok: false };
     const t = tpl(entry.item.tpl);
@@ -249,7 +259,9 @@ export class Character {
     for (const [k, v] of Object.entries(t.req ?? {}) as [Primary, number][]) {
       if (prim[k] < v) return { ok: false, reason: "Atributos insuficientes pra usar esse item." };
     }
-    const old = this.d.equip[t.slot];
+    // anel, brinco e bracelete: no espaço pedido, no primeiro vago ou no lugar do primeiro
+    const opts = slotsOf(t.slot), slot = to && opts.includes(to) ? to : opts.find((k) => !this.d.equip[k]) ?? opts[0];
+    const old = this.d.equip[slot];
     removeEntry(this.d.inv, uid);
     if (old) {
       // tenta pôr o antigo no lugar do novo; senão, em qualquer espaço
@@ -263,7 +275,7 @@ export class Character {
         this.d.inv.push({ item: old, x: spot[0], y: spot[1] });
       }
     }
-    this.d.equip[t.slot] = entry.item;
+    this.d.equip[slot] = entry.item;
     this.recompute();
     return { ok: true };
   }

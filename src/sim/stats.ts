@@ -1,5 +1,6 @@
 import { CLASSES } from "./data/classes";
 import { tpl } from "./data/items";
+import { ENGRAVE } from "./data/extras";
 import { TRAIN_ACC, TRAIN_DMG, trainSpeed } from "./data/skills";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey, Stats } from "./types";
 
@@ -22,8 +23,11 @@ export const STAT_NAMES: Record<StatKey, string> = {
   hpRegen: "Regeneração de HP",
   mpRegen: "Regeneração de MP",
   block: "Bloqueio",
+  critCap: "Limite de crítico",
+  skillDmg: "Dano de habilidade",
+  buffPow: "Força de buff e cura",
 };
-export const PCT_STATS = new Set<StatKey>(["atkPct", "mres", "critRate", "critDmg", "atkSpd", "moveSpd", "pen", "block"]);
+export const PCT_STATS = new Set<StatKey>(["atkPct", "mres", "critRate", "critDmg", "atkSpd", "moveSpd", "pen", "block", "critCap", "skillDmg", "buffPow"]);
 export const fmtStat = (k: StatKey, v: number) => `+${PCT_STATS.has(k) ? (Math.round(v * 10) / 10).toString() + "%" : Math.round(v)} ${STAT_NAMES[k]}`;
 
 // limites dos secundários (seção 7 do documento de design)
@@ -35,7 +39,15 @@ export const CAPS: Partial<Record<StatKey, number>> = {
   pen: 40,
   mres: 60,
   block: 40,
+  critCap: 15,
 };
+// teto da soma dos 4 anéis (só deles)
+export const RING_CAP: Partial<Record<StatKey, number>> = { critDmg: 33, critRate: 10 };
+// valor de uma gravação: pelo nível dela e pelo nível do item
+export function engraveValue(stat: StatKey, lv: number, itemLevel: number) {
+  const k = PCT_STATS.has(stat) ? 0.6 + (0.4 * itemLevel) / 50 : Math.max(itemLevel, 5) / 50, v = (ENGRAVE[stat]?.v[lv - 1] ?? 0) * k;
+  return PCT_STATS.has(stat) ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v));
+}
 
 // ------------------------------------------------------------------ grau
 export const GRADES: Grade[] = ["comum", "encantado", "raro", "heroico", "lendario"];
@@ -49,7 +61,7 @@ export const GRADE_BASE_BONUS: Record<Grade, number> = { comum: 0, encantado: 0.
 export const refineMult = (r = 0) => 1 + r * 0.08 + (r >= 7 ? (r - 6) * 0.05 : 0);
 
 export function emptyStats(): Stats {
-  return { hpMax: 0, mpMax: 0, atk: 0, atkPct: 0, matk: 0, def: 0, mres: 0, acc: 0, eva: 0, critRate: 0, critDmg: 0, atkSpd: 0, moveSpd: 0, pen: 0, hpRegen: 0, mpRegen: 0, block: 0 };
+  return { hpMax: 0, mpMax: 0, atk: 0, atkPct: 0, matk: 0, def: 0, mres: 0, acc: 0, eva: 0, critRate: 0, critDmg: 0, atkSpd: 0, moveSpd: 0, pen: 0, hpRegen: 0, mpRegen: 0, block: 0, critCap: 0, skillDmg: 0, buffPow: 0 };
 }
 
 // requisitos: item sem requisito cumprido não conta (fica "inativo")
@@ -68,6 +80,11 @@ export function itemStats(item: ItemInstance): Partial<Stats> {
   const mult = refineMult(item.refine) * (1 + (item.grade ? GRADE_BASE_BONUS[item.grade] : 0));
   for (const [k, v] of Object.entries(t.base ?? {}) as [StatKey, number][]) out[k] = (out[k] ?? 0) + (k === "block" ? v : v * mult);
   for (const m of item.mods ?? []) out[m.stat] = (out[m.stat] ?? 0) + m.value;
+  for (const g of item.engr ?? []) {
+    if (!g) continue;
+    const k = g.stat === "atk" && t.base?.matk ? "matk" : g.stat; // no cajado, ataque é ataque mágico
+    out[k] = (out[k] ?? 0) + engraveValue(g.stat, g.lv, t.level);
+  }
   return out;
 }
 
@@ -100,20 +117,23 @@ export function computeStats(
   s.hpRegen = 1 + vit * 0.12 + level * 0.3;
   s.mpRegen = 1 + int * 0.15 + level * 0.2;
 
-  const inactive: EquipSlot[] = [];
+  const inactive: EquipSlot[] = [], ring: Partial<Stats> = {};
   for (const [slot, it] of Object.entries(equip) as [EquipSlot, ItemInstance][]) {
     if (!it) continue;
     if (!meetsReq(it, prim, level, cls)) {
       inactive.push(slot);
       continue;
     }
-    for (const [k, v] of Object.entries(itemStats(it)) as [StatKey, number][]) s[k] += k === "def" && tpl(it.tpl).kind === "armor" ? v * (1 + train.armor / 100) : v;
+    for (const [k, v] of Object.entries(itemStats(it)) as [StatKey, number][])
+      if (slot.startsWith("ring") && RING_CAP[k]) ring[k] = (ring[k] ?? 0) + v;
+      else s[k] += k === "def" && tpl(it.tpl).kind === "armor" ? v * (1 + train.armor / 100) : v;
   }
+  for (const [k, v] of Object.entries(ring) as [StatKey, number][]) s[k] += Math.min(v, RING_CAP[k]!);
   if (s.block) s.block += train.shield * 0.1;
   const up = (1 + s.atkPct / 100) * (1 + (train.weapon * TRAIN_DMG) / 100);
   s.atk *= up;
   s.matk *= up;
-  for (const [k, cap] of Object.entries(CAPS) as [StatKey, number][]) s[k] = Math.min(s[k], cap);
+  for (const [k, cap] of Object.entries(CAPS) as [StatKey, number][]) s[k] = Math.min(s[k], cap + (k === "critRate" ? Math.min(s.critCap, CAPS.critCap!) : 0));
   s.hpMax = Math.round(s.hpMax * (1 + (train.hp ?? 0) / 100));
   s.mpMax = Math.round(s.mpMax);
   return { stats: s, inactive };

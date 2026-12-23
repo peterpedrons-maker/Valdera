@@ -1,4 +1,5 @@
-import { EQUIP_TPLS, tpl } from "./data/items";
+import { ACCS, ENGRAVE, RARITY_W, accId, scrollId, tierOf, type Rarity } from "./data/extras";
+import { EQUIP_TPLS, ITEM_TPL, tpl } from "./data/items";
 import type { MonsterTpl } from "./data/monsters";
 import { DROP_PENALTY_DIFF } from "./progression";
 import type { Rng } from "./rng";
@@ -10,11 +11,11 @@ export type Drop = { kind: "gold"; amount: number } | { kind: "item"; item: Item
 // valor do modificador no grau Comum, no nível de item 50 (escala com o nível)
 const MOD_BASE50: Record<StatKey, number> = {
   hpMax: 20, mpMax: 12, atk: 4, atkPct: 1, matk: 4, def: 3, mres: 2, acc: 4, eva: 3,
-  critRate: 1, critDmg: 3, atkSpd: 1, moveSpd: 1, pen: 1, hpRegen: 2, mpRegen: 1, block: 1,
+  critRate: 1, critDmg: 3, atkSpd: 1, moveSpd: 1, pen: 1, hpRegen: 2, mpRegen: 1, block: 1, critCap: 0, skillDmg: 0, buffPow: 0,
 };
 
 // cada espaço sorteia só da sua lista
-const MOD_POOL: Record<EquipSlot, StatKey[]> = {
+export const MOD_POOL: Partial<Record<EquipSlot, StatKey[]>> = {
   weapon: ["atk", "atkPct", "acc", "critRate", "critDmg", "pen", "atkSpd"],
   offhand: ["block", "def", "hpMax", "mres"],
   head: ["hpMax", "def", "mres", "hpRegen"],
@@ -41,7 +42,7 @@ export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng
   const grade = rollGrade(rng, boss);
   const n = rng.weighted({ 0: 40, 1: 45, 2: 15 });
   // cajado sorteia ataque mágico no lugar do físico
-  const pool = MOD_POOL[slot].map((k) => (k === "atk" && tpl(tplId).base?.matk ? "matk" : k));
+  const pool = (MOD_POOL[slot] ?? []).map((k) => (k === "atk" && tpl(tplId).base?.matk ? "matk" : k));
   const mods: Mod[] = [];
   for (let i = 0; i < Number(n) && pool.length; i++) {
     const k = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
@@ -61,6 +62,23 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   if (rng.chance(d.potHp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-vida-m" : "pocao-vida-p", qty: m.boss ? rng.int(4, 8) : rng.int(1, 2) } });
   if (rng.chance(d.potMp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-mana-m" : "pocao-mana-p", qty: 1 } });
   if (rng.chance(d.refine)) out.push({ kind: "item", item: { uid: uid(), tpl: "pedra-refino-baixo", qty: m.boss ? rng.int(2, 4) : 1 } });
+  // progressão: tudo do tier da fonte (REGRAS.md, seção 12)
+  const tier = tierOf(mLevel), mat = (id: string, p: number, qty = 1) => void (ITEM_TPL[id] && rng.chance(p) && out.push({ kind: "item", item: { uid: uid(), tpl: id, qty } }));
+  const B = m.boss ? 1 + Math.min(2, Math.max(0, (mLevel - 8) / 5.5)) : 0; // chefe: 1 na Aranha-Mãe, 3 no Rei Sepulto
+  mat(`essencia-${tier}`, B ? 1 : 0.035, B ? rng.int(2, 3 + Math.round(B)) : 1);
+  if (rng.chance(B ? 0.75 : 0.012)) {
+    // pergaminho de gravação: o atributo sai pela raridade; no chefe os raros aparecem mais
+    const l = Object.entries(ENGRAVE) as [StatKey, { r: Rarity }][];
+    const w = Object.fromEntries(l.map(([k, e]) => [k, Math.pow(RARITY_W[e.r], B ? 0.62 : 1)])) as Record<string, number>;
+    mat(scrollId(rng.weighted(w) as StatKey, tier), 1);
+  }
+  mat(`bencao-${tier}`, B ? 0.18 : 0.0025);
+  mat(`solvente-${tier}`, B ? 0.18 : 0.0025);
+  mat(`precisao-${tier}`, B ? 0.08 : 0.0004);
+  mat(`cinzel-${tier}`, B ? 0.04 * B : mLevel >= 15 ? 0.0008 : 0);
+  mat(`essencia-pura-${tier}`, B ? 0.05 * B : 0);
+  // acessórios e capas: cada fonte tem os seus, na versão certa
+  for (const q of m.relics ?? []) if (rng.chance(q.p)) mat(accId(rng.pick(ACCS.filter((a) => a.from === q.from)).id, q.v), 1);
   for (let k = 0; k < (m.boss ? 2 : 1); k++) {
     if (!rng.chance(d.equip)) continue;
     const hi = rng.chance(0.05) ? mLevel + 5 : mLevel + 3;

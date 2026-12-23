@@ -1,0 +1,180 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { sfx } from "@/game/audio";
+import { ESS_MAX, REFINE_MAX, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
+import { SCROLL_NAME, scrollId, tierOf } from "@/sim/data/extras";
+import { iconOf, tpl } from "@/sim/data/items";
+import { PCT_STATS, STAT_NAMES, engraveValue, itemStats } from "@/sim/stats";
+import type { ItemInstance, StatKey } from "@/sim/types";
+import { VAULT_H, VAULT_W } from "@/sim/vault";
+import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
+import type { P } from "./Hud";
+import { Bag, ItemInfo, Shop, itemName, type Start } from "./Windows";
+
+// Balcão de quem trabalha com itens: Ferreiro (refino), Gravador (encaixes) e armazém.
+
+const pct = (v: number) => `${Math.round(v)}%`;
+const list = (game: P["game"], ok: (it: ItemInstance) => boolean) => [...Object.values(game.ch.d.equip).filter((i): i is ItemInstance => !!i && ok(i)), ...game.ch.d.inv.map((e) => e.item).filter(ok)];
+
+// peças que dá pra trabalhar: primeiro o que está no corpo, depois a mochila
+function Picker({ game, hud, items, sel, pick, none }: P & { items: ItemInstance[]; sel: ItemInstance | null; pick: (uid: string) => void; none: string }) {
+  const worn = new Set(Object.values(game.ch.d.equip).map((i) => i?.uid));
+  if (!items.length) return <p className="none">{none}</p>;
+  return (
+    <div className="picker">
+      {items.map((it) => (
+        <Slot key={it.uid} it={it} sel={sel?.uid === it.uid} onDown={() => (sfx.click(), pick(it.uid))} onUse={() => pick(it.uid)} tipNode={() => <ItemInfo game={game} hud={hud} it={it} from="obra" />}>
+          {worn.has(it.uid) && <i className="worn" aria-label="vestido" />}
+        </Slot>
+      ))}
+    </div>
+  );
+}
+const Have = ({ game, id, need }: { game: P["game"]; id: string; need: number }) => {
+  const n = game.ch.count(id);
+  return (
+    <span className={`have${n < need ? " bad" : ""}`} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p></>)}>
+      <Icon of="itens" id={iconOf(id)} label={tpl(id).name} />
+      {need} <small>de {n}</small>
+    </span>
+  );
+};
+// resultado que pisca e some
+function useResult() {
+  const [r, setR] = useState<{ ok: boolean; text: string; k: number } | null>(null);
+  useEffect(() => {
+    if (!r) return;
+    const t = setTimeout(() => setR(null), 3600);
+    return () => clearTimeout(t);
+  }, [r]);
+  const put = (c: CraftResult) => setR({ ok: c.ok && c.done, text: c.ok ? c.text : c.reason, k: Math.random() });
+  return [r && <p key={r.k} className={`result ${r.ok ? "good" : "bad"}`} role="status">{r.text}</p>, put] as const;
+}
+
+// ------------------------------------------------------------------ refino
+export function Forge({ game, hud }: P) {
+  const [uid, setUid] = useState<string | null>(null), [bless, setBless] = useState(false), [precise, setPrecise] = useState(false), [res, put] = useResult();
+  const items = list(game, refinable), it = items.find((q) => q.uid === uid) ?? items[0] ?? null;
+  if (!it) return <Picker game={game} hud={hud} items={items} sel={null} pick={setUid} none="Você não tem nada que dê pra refinar." />;
+  const r = it.refine ?? 0, c = refineCost(it), max = r >= REFINE_MAX, t = tierOf(tpl(it.tpl).level), B = `bencao-${t}`, X = `precisao-${t}`;
+  const nb = game.ch.count(B), nx = game.ch.count(X), useB = bless && nb > 0 && r > 2, useX = precise && nx > 0, chance = Math.min(100, c.chance + (useX ? 10 : 0)), to = fallTo(r);
+  const now = itemStats(it), next = itemStats({ ...it, refine: r + 1 }), up = (Object.keys(tpl(it.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now[k]);
+  return (
+    <div className="craft">
+      <Picker game={game} hud={hud} items={items} sel={it} pick={setUid} none="" />
+      <div className="bench">
+        <h4>{itemName(it)}</h4>
+        {max ? <p>Este item chegou ao máximo. Não há ferreiro no vale que faça melhor.</p> : (
+          <>
+            <div className="odds">
+              <b>+{r}</b>
+              <div className="meter" role="img" aria-label={`${chance}% de chance`}><i style={{ transform: `scaleX(${chance / 100})` }} /><span>{chance}% de chance</span></div>
+              <b>+{r + 1}</b>
+            </div>
+            <ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now[k]!)} <em>▸ {Math.round(next[k]!)}</em></span></li>)}</ul>
+            <p className={r > 2 && !useB ? "risk" : "dim"}>{useB ? `Se falhar, continua +${r}.` : r <= 2 ? "Se falhar, só o material se perde." : `Se falhar, volta para +${to}.`}</p>
+            {nb > 0 && r > 2 && <Check on={useB} onChange={() => setBless(!useB)}>Usar Bênção <small>tem {nb}</small></Check>}
+            {nx > 0 && <Check on={useX} onChange={() => setPrecise(!useX)}>Usar Precisão, +10% <small>tem {nx}</small></Check>}
+            <div className="cost"><Have game={game} id={stoneOf(it)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
+            <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => put(game.refine(it.uid, useB, useX))}>Refinar</Btn>
+          </>
+        )}
+        {res}
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ encaixes e gravação
+export function Engrave({ game, hud }: P) {
+  const [uid, setUid] = useState<string | null>(null), [slot, setSlot] = useState(0), [scroll, setScroll] = useState<string | null>(null), [ess, setEss] = useState(5), [pure, setPure] = useState(false), [sure, setSure] = useState(""), [res, put] = useResult();
+  const items = list(game, (i) => socketed(i) && ((i.sockets ?? 0) > 0 || !i.chis)), it = items.find((q) => q.uid === uid) ?? items.find((q) => q.sockets) ?? items[0] ?? null;
+  if (!it) return <Picker game={game} hud={hud} items={items} sel={null} pick={setUid} none="Você não tem nenhum item com encaixe." />;
+  const t = tierOf(tpl(it.tpl).level), L = tpl(it.tpl).level, n = it.sockets ?? 0, i = Math.min(slot, Math.max(0, n - 1)), cur = it.engr?.[i] ?? null;
+  const fits = engravable(it), taken = new Set(it.engr?.map((g) => g?.stat)), owned = fits.map((k) => scrollId(k, t)).filter((id) => game.ch.count(id) > 0 && !taken.has(tpl(id).engrave!));
+  const s = owned.includes(scroll ?? "") ? scroll! : owned[0] ?? null, st = s ? tpl(s).engrave! : null;
+  const E = `essencia-${t}`, U = `essencia-pura-${t}`, ne = game.ch.count(E), np = game.ch.count(U), e = Math.max(1, Math.min(ess, ne || 1)), useP = pure && np > 0, odds = levelOdds(e, useP), gold = engraveGold(it);
+  const cz = game.ch.count(`cinzel-${t}`), sv = game.ch.count(`solvente-${t}`), val = (k: StatKey, lv: number) => `+${engraveValue(k, lv, L).toLocaleString("pt-BR")}${PCT_STATS.has(k) ? "%" : ""}`;
+  // gasto que não volta: pede um segundo toque
+  const twice = (key: string, f: () => void) => () => (sure === key ? (setSure(""), f()) : setSure(key));
+  return (
+    <div className="craft">
+      <Picker game={game} hud={hud} items={items} sel={it} pick={(u) => (setUid(u), setSlot(0), setSure(""))} none="" />
+      <div className="bench">
+        <h4>{itemName(it)}</h4>
+        <div className="sockets" role="radiogroup" aria-label="Encaixe">
+          {Array.from({ length: n }, (_, k) => {
+            const g = it.engr?.[k];
+            return (
+              <button key={k} role="radio" aria-checked={k === i} className={`${k === i ? "on" : ""}${g ? " full" : ""}`} onClick={() => (sfx.click(), setSlot(k), setSure(""))}>
+                <i />{g ? <span>{SCROLL_NAME[g.stat]} {val(g.stat, g.lv)}<small>nível {g.lv}</small></span> : <span>vazio</span>}
+              </button>
+            );
+          })}
+          {!n && <p className="dim">Este item não tem encaixe.</p>}
+        </div>
+        {!it.chis && cz > 0 && <div className="row"><Btn small main={sure === "cinzel"} onClick={twice("cinzel", () => put(game.chisel(it.uid)))}>{sure === "cinzel" ? "Usar o Cinzel mesmo?" : "Abrir mais um encaixe"}</Btn><small className="dim">Cinzel: tem {cz}. Só um por item.</small></div>}
+        {n > 0 && cur && (
+          <div className="row">
+            <Btn small main={sure === "solv"} disabled={!sv} onClick={twice("solv", () => put(game.dissolve(it.uid, i)))}>{sure === "solv" ? "Apagar mesmo?" : "Limpar este encaixe"}</Btn>
+            <small className="dim">{sv ? `Solvente: tem ${sv}.` : "Precisa de um Solvente."}</small>
+          </div>
+        )}
+        {n > 0 && !cur && (!owned.length ? (
+          <p className="dim">Você não tem pergaminho que sirva aqui. Este item aceita: {fits.map((k) => SCROLL_NAME[k]!.toLowerCase()).join(", ")}.</p>
+        ) : (
+          <>
+            <div className="scrolls" role="radiogroup" aria-label="Pergaminho">
+              {owned.map((id) => <button key={id} role="radio" aria-checked={id === s} aria-label={tpl(id).name} className={`slot${id === s ? " sel" : ""}`} onClick={() => (sfx.click(), setScroll(id))} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p></>)}><Icon of="itens" id={iconOf(id)} /><b>{game.ch.count(id)}</b></button>)}
+            </div>
+            <p><b>{SCROLL_NAME[st!]}</b> <span className="dim">nível 1 a 4: {[1, 2, 3, 4].map((k) => val(st!, k)).join(" · ")}</span></p>
+            <label className="ess">Essência Rúnica <b>{e}</b> <small className="dim">de {ne}</small><input type="range" min={1} max={ESS_MAX} value={e} onChange={(q) => setEss(+q.target.value)} /></label>
+            {np > 0 && <Check on={useP} onChange={() => setPure(!useP)}>Usar Essência Pura <small>tem {np}</small></Check>}
+            <div className="meter" role="img" aria-label={`${engraveChance(e)}% de chance`}><i style={{ transform: `scaleX(${engraveChance(e) / 100})` }} /><span>{engraveChance(e)}% de chance</span></div>
+            <p className="lv">{odds.map((o, k) => o > 0 && <span key={k}>nível {k + 1}: <b>{pct(o)}</b></span>)}</p>
+            <div className="cost"><Have game={game} id={E} need={e} /><span className={hud.gold < gold ? "bad" : ""}><Coins n={gold} /></span></div>
+            <Btn main disabled={!ne || hud.gold < gold} onClick={() => put(game.engrave(it.uid, i, s!, e, useP))}>Gravar</Btn>
+          </>
+        ))}
+        {res}
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ armazém
+export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start; drag: Drag | null; withBag: boolean }) {
+  const v = game.vault, cells: ReactNode[] = [];
+  for (let y = 0; y < VAULT_H; y++)
+    for (let x = 0; x < VAULT_W; x++) {
+      const it = v.inv.find((e) => e.x === x && e.y === y)?.item;
+      cells.push(<Slot key={`${x},${y}`} it={it} drop="cofre" off={drag?.it.uid === it?.uid && !!it} onDown={it && start(it, "cofre" as From)} onUse={it && (() => game.withdraw(it.uid))} tipNode={it && (() => <><ItemInfo game={game} hud={hud} it={it} from="obra" /><p className="hint">Botão direito: tirar</p></>)} />);
+    }
+  const step = [100, 1000, 10000];
+  return (
+    <div className="vault">
+      <div className="grid cofre">{cells}</div>
+      <div className="purse">
+        <span>Ouro guardado <Coins n={v.gold} /></span>
+        <span className="row">{step.map((n) => <Btn key={n} small disabled={!hud.gold} onClick={() => (sfx.coin(), game.moveGold(n))}>+{n.toLocaleString("pt-BR")}</Btn>)}<Btn small disabled={!v.gold} onClick={() => (sfx.coin(), game.moveGold(-v.gold))}>Tirar tudo</Btn></span>
+      </div>
+      <p className="dim">{v.inv.length} de {VAULT_W * VAULT_H}. O armazém é seu, não do personagem: outro herói encontra tudo aqui.</p>
+      {withBag && <><h4>Mochila</h4><Bag game={game} hud={hud} start={start} drag={drag} /></>}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ balcão: loja e serviço em abas
+export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
+  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja">("loja");
+  if (t.service === "armazem") return <VaultWin {...p} />;
+  if (!t.service) return <Shop game={p.game} hud={p.hud} />;
+  return (
+    <>
+      <nav className="tabs">
+        <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>
+        <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Refinar" : "Gravar"}</button>
+      </nav>
+      {tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
+    </>
+  );
+}

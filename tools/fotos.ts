@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { buildPartPrims } from "../src/game/gear";
+import { ENGRAVE } from "../src/sim/data/extras";
 import { ITEM_TPL } from "../src/sim/data/items";
 import { shieldGeometry, weaponGeometry } from "../src/game/rig";
 import { box, carve, cone, ell, markShiny, paint, ring, sculpt, type Prim } from "../src/game/sculpt";
@@ -18,7 +19,47 @@ const potion = (c: string, big: boolean) => {
     ...(big ? [ring([0, 0.115, 0], 0.085, 0.02, GOLD, 0.003), ring([0, 0, 0], 0.152, 0.013, GOLD, 0.003)] : []),
   ]);
 };
+// anel de pé, virado pra frente, com a pedra em cima
+const anel = (metal: string, gem: string, extra: Prim[] = [], r = 0.13, g: V = [0.055, 0.05, 0.05]) => N([ring([0, 0, 0], r, 0.03, metal, 0.004), ell([0, 0, -r - 0.008], [0.075, 0.04, 0.05], metal, 0.012), ell([0, 0, -r - 0.05], g, gem, 0.002), ...extra], 0.0085).rotateX(Math.PI / 2).rotateY(0.45);
+const colar = (metal: string, gem: Prim[]) => {
+  const p: Prim[] = [];
+  for (let i = 0; i < 22; i++) {
+    const a = -2.55 + (i / 21) * 5.1;
+    p.push(ell([Math.sin(a) * 0.19, 0.06 - Math.cos(a) * -0.17, 0], [0.024, 0.024, 0.018], metal, 0.004));
+  }
+  return N([...p, ...gem], 0.0085);
+};
+const brinco = (metal: string, f: (x: number) => Prim[]) => N([-0.11, 0.11].flatMap((x) => [ell([x, 0.17, 0], [0.026, 0.026, 0.02], metal, 0.004), cone([x, 0.17, 0], [x, 0.09, 0], 0.01, 0.012, metal, 0.004), ...f(x)]), 0.0085);
+const bracelete = (metal: string, trim: string, gems: string) => N([0.05, 0, -0.05].flatMap((y): Prim[] => [ring([0, y, 0], 0.16, 0.036, y ? trim : metal, 0.01, { sz: 0.8 } as Partial<Prim>)]).concat([-0.6, 0, 0.6].map((a) => ell([Math.sin(a) * 0.185, 0, Math.cos(a) * 0.155], [0.032, 0.036, 0.024], gems, 0.002))), 0.0095).rotateX(0.5);
+const capa = (main: string, trim: string, pin: string) => N([cone([0, 0.17, 0], [0, -0.2, 0], 0.1, 0.2, main, 0.01, { sz: 0.42 } as Partial<Prim>), paint(ell([0, -0.27, 0], [0.4, 0.05, 0.4], trim)), ...[-0.13, -0.045, 0.045, 0.13].map((x) => cone([x * 0.4, 0.12, 0.05], [x, -0.24, 0.085], 0.02, 0.035, main, 0.02)), ring([0, 0.18, 0], 0.09, 0.034, trim, 0.008, { sz: 0.7 } as Partial<Prim>), ell([0, 0.16, 0.085], [0.03, 0.03, 0.018], pin, 0.002)], 0.0095);
+// rolo de pergaminho deitado, com lacre de cera
+const rolo = (paper: string, wax: string) => N([box([0, 0.0, 0], [0.17, 0.15, 0.012], paper, 0.01, [-0.1, 0, 0], 0.004), cone([-0.2, 0.17, 0.02], [0.2, 0.17, 0.02], 0.045, 0.045, mixHex(paper), 0.004), cone([-0.2, -0.17, 0.03], [0.2, -0.17, 0.03], 0.045, 0.045, mixHex(paper), 0.004), ...[-0.215, 0.215].flatMap((x) => [0.17, -0.17].map((y) => ell([x, y, 0.025], [0.026, 0.034, 0.034], wax, 0.004)))], 0.0095);
+const mixHex = (h: string) => "#" + new THREE.Color(h).multiplyScalar(0.82).getHexString();
+type V = [number, number, number];
+const OURO = "#e8b84a", PRATA = "#c8d2de", FERRO = "#7a8494";
+export const WAX: Record<string, string> = { facil: "#6a8a4a", media: "#3a78b8", dificil: "#8a4ab8", muito: "#d8782a", rarissima: "#c8202c" };
+
 const MISC: Record<string, () => THREE.BufferGeometry> = {
+  "anel-critico": () => anel(OURO, "#e0202c", [cone([-0.05, 0, -0.15], [-0.1, 0, -0.23], 0.018, 0.003, OURO, 0.004), cone([0.05, 0, -0.15], [0.1, 0, -0.23], 0.018, 0.003, OURO, 0.004)]),
+  "anel-mira": () => anel(PRATA, "#ffd23a", [ring([0, 0, -0.185], 0.065, 0.012, PRATA, 0.002)], 0.13, [0.045, 0.04, 0.045]),
+  "anel-combatente": () => anel(FERRO, "#ff8a2a", [box([0, 0, -0.17], [0.07, 0.035, 0.03], FERRO, 0.01, [0, 0, 0], 0.004)]),
+  "anel-arcano": () => anel("#8a7ab8", "#b05aff", [ell([-0.075, 0, -0.13], [0.022, 0.022, 0.022], "#5ae0ff", 0.002), ell([0.075, 0, -0.13], [0.022, 0.022, 0.022], "#5ae0ff", 0.002)], 0.13, [0.048, 0.045, 0.07]),
+  "anel-muralha": () => anel("#a87a4a", "#4a78b8", [box([0, 0, -0.18], [0.075, 0.03, 0.055], "#8a929e", 0.012, [0, 0, 0], 0.004)], 0.13, [0.035, 0.05, 0.035]),
+  "colar-vida": () => colar(OURO, [ell([-0.035, -0.13, 0.01], [0.05, 0.05, 0.036], "#d8242c", 0.02), ell([0.035, -0.13, 0.01], [0.05, 0.05, 0.036], "#d8242c", 0.02), cone([0, -0.14, 0.01], [0, -0.23, 0.01], 0.062, 0.008, "#c01c26", 0.02)]),
+  "colar-fonte": () => colar(PRATA, [ell([0, -0.17, 0.01], [0.055, 0.055, 0.04], "#2f78e8", 0.01), cone([0, -0.14, 0.01], [0, -0.06, 0.01], 0.044, 0.006, "#2f78e8", 0.02)]),
+  "brinco-sabio": () => brinco(PRATA, (x) => [ell([x, 0.03, 0], [0.05, 0.075, 0.036], "#3a8af0", 0.004), ell([x, -0.075, 0], [0.026, 0.034, 0.022], "#9ad0ff", 0.004)]),
+  "brinco-raposa": () => brinco(OURO, (x) => [cone([x, 0.07, 0], [x, -0.09, 0], 0.062, 0.008, "#e8702a", 0.006), paint(ell([x, -0.075, 0], [0.05, 0.04, 0.06], "#fff0dc")), cone([x - 0.03, 0.07, 0], [x - 0.052, 0.14, 0], 0.024, 0.004, "#e8702a", 0.006), cone([x + 0.03, 0.07, 0], [x + 0.052, 0.14, 0], 0.024, 0.004, "#e8702a", 0.006)]),
+  "bracelete-furia": () => bracelete("#8a2a24", OURO, "#ff4a2a"),
+  "bracelete-pedra": () => bracelete("#8a8a86", "#5e605e", "#c8d0d8"),
+  "capa-guardiao": () => capa("#2f4f92", "#d8dfe8", "#d8dfe8"),
+  "capa-andarilho": () => capa("#5a6a34", "#a87a3a", "#c8955c"),
+  "capa-arcanista": () => capa("#4a2a78", "#e0b84a", "#5ae0ff"),
+  "essencia-baixo": () => N([ell([0, 0, 0], [0.13, 0.17, 0.07], "#4a5a86", 0.02), box([0, 0, 0.066], [0.013, 0.1, 0.014], "#9ae8ff", 0.004, [0, 0, 0], 0.002), box([0.035, 0.045, 0.062], [0.012, 0.05, 0.014], "#9ae8ff", 0.004, [0, 0, -0.8], 0.002), box([-0.035, -0.02, 0.062], [0.012, 0.05, 0.014], "#9ae8ff", 0.004, [0, 0, -0.8], 0.002)], 0.0085).rotateY(0.3),
+  "essencia-pura-baixo": () => N([cone([0, 0, 0], [0, 0.22, 0], 0.095, 0.004, "#ffe9a0", 0.004), cone([0, 0, 0], [0, -0.22, 0], 0.095, 0.004, "#ffd05a", 0.004), ...[0, 1, 2, 3, 4].map((i) => ell([Math.cos(i * 1.257) * 0.17, Math.sin(i * 1.257) * 0.17, 0.03], [0.022, 0.022, 0.022], "#fff6d0", 0.002)), ring([0, 0, 0], 0.12, 0.014, OURO, 0.003)], 0.0085).rotateX(0.25),
+  "cinzel-baixo": () => N([cone([0, 0.24, 0], [0, 0.06, 0], 0.042, 0.034, "#8a5a34", 0.01), ell([0, 0.25, 0], [0.056, 0.026, 0.056], "#c8955c", 0.006), ring([0, 0.05, 0], 0.036, 0.014, OURO, 0.003), box([0, -0.06, 0], [0.026, 0.1, 0.022], "#aeb9c6", 0.006, [0, 0, 0], 0.003), cone([0, -0.15, 0], [0, -0.25, 0], 0.04, 0.03, "#e0e8f0", 0.01, { sz: 0.35 } as Partial<Prim>)], 0.0085).rotateZ(-0.7),
+  "solvente-baixo": () => potion("#5ad86a", false),
+  "bencao-baixo": () => rolo("#fff8e8", OURO),
+  "precisao-baixo": () => rolo("#e0ecf8", "#3a78d8"),
   "pocao-vida-p": () => potion("#c8202c", false),
   "pocao-vida-m": () => potion("#e02434", true),
   "pocao-mana-p": () => potion("#2a50d0", false),
@@ -78,6 +119,7 @@ export function geometryOf(id: string): THREE.BufferGeometry | null {
   if (MISC[id]) return MISC[id]();
   const t = ITEM_TPL[id];
   if (!t) return null;
+  if (t.engrave) return rolo("#ecd6a2", WAX[ENGRAVE[t.engrave]!.r]);
   if (t.weaponVisual) return weaponGeometry(t.weaponVisual.type, t.weaponVisual.variant).clone().rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(-0.78);
   if (t.shieldVisual !== undefined) return shieldGeometry(t.shieldVisual).clone().rotateY(-Math.PI / 2 + 0.35);
   if (t.visual) {

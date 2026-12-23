@@ -24,14 +24,19 @@ export type StatKey =
   | "pen"
   | "hpRegen"
   | "mpRegen"
-  | "block";
+  | "block"
+  | "critCap" // aumenta o teto da taxa crítica
+  | "skillDmg" // dano de habilidade
+  | "buffPow"; // força de buff e cura
 
 export type Stats = Record<StatKey, number>;
 
 export type Grade = "comum" | "encantado" | "raro" | "heroico" | "lendario";
 export type Tier = "baixo" | "medio" | "alto" | "altissimo" | "supremo";
 
-export type EquipSlot = "weapon" | "offhand" | "head" | "chest" | "shoulders" | "hands" | "legs" | "feet";
+export type EquipSlot = "weapon" | "offhand" | "head" | "chest" | "shoulders" | "hands" | "legs" | "feet" | "back" | "neck" | "ring1" | "ring2" | "ring3" | "ring4" | "ear1" | "ear2" | "wrist1" | "wrist2";
+// as peças de armadura, que mudam o corpo e têm refino e encaixe
+export type ArmorSlot = "head" | "chest" | "shoulders" | "hands" | "legs" | "feet";
 
 export interface Mod {
   stat: StatKey;
@@ -47,6 +52,8 @@ export interface ItemInstance {
   mods?: Mod[];
   sockets?: number; // encaixes (0–2 no drop; o Cinzel chega a 3)
   refine?: number; // +0 a +9
+  engr?: ({ stat: StatKey; lv: number } | null)[]; // o que foi gravado em cada encaixe (nível 1 a 4)
+  chis?: boolean; // já levou o Cinzel
 }
 
 // item no inventário em grade: posição da célula superior esquerda

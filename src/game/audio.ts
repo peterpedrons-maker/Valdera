@@ -87,6 +87,18 @@ export const sfx = {
   heavySwing() {
     noiseBurst(0.26, 400, 2400, 0.9, 0.45);
   },
+  // bigorna: três batidas e o brilho; falha: pancada surda e estalo
+  forge() {
+    for (const [d, k] of [[0, 1], [0.16, 1.06], [0.34, 1.5]]) tone(0.3, 1700 * k, 1500 * k, 0.1, "triangle", d), noiseBurst(0.07, 4200, 1800, 1.5, 0.25, "bandpass", d);
+    tone(0.5, 2600, 3400, 0.05, "sine", 0.4);
+  },
+  crack() {
+    noiseBurst(0.25, 1400, 160, 0.7, 0.6);
+    tone(0.35, 210, 60, 0.25, "square", 0.04);
+  },
+  rare() {
+    for (let i = 0; i < 4; i++) tone(0.5, [784, 988, 1175, 1568][i], [784, 988, 1175, 1568][i], 0.09, "triangle", i * 0.09);
+  },
   bow() {
     noiseBurst(0.09, 2400, 700, 2.2, 0.3);
     tone(0.12, 190, 90, 0.2, "triangle");

@@ -1,9 +1,10 @@
-import type { ClassId, EquipSlot, Primary, Stats, Tier, WeaponModel } from "../types";
+import { EXTRAS } from "./extras";
+import type { ClassId, EquipSlot, ArmorSlot, Primary, StatKey, Stats, Tier, WeaponModel } from "../types";
 
 // Modelos de item (os dados fixos). Uma instância (ItemInstance) aponta pra um destes e
 // guarda só o que foi sorteado (grau, modificadores, encaixes, refino).
 
-export type ItemKind = "weapon" | "armor" | "shield" | "potion" | "material";
+export type ItemKind = "weapon" | "armor" | "shield" | "acc" | "potion" | "material";
 
 export interface ItemTpl {
   id: string;
@@ -25,9 +26,12 @@ export interface ItemTpl {
   weaponVisual?: { type: WeaponModel; variant: number };
   shieldVisual?: number;
   desc?: string;
+  icon?: string; // ícone de outro item (as versões +N usam o mesmo)
+  ver?: number; // versão +N de acessório e capa
+  engrave?: StatKey; // pergaminho de gravação: qual atributo
 }
 
-const T: ItemTpl[] = [];
+const T: ItemTpl[] = [...EXTRAS];
 const add = (t: ItemTpl) => T.push(t);
 
 // ------------------------------------------------------------------ faixas (por enquanto até Ferro)
@@ -116,7 +120,7 @@ for (const b of BANDS) {
     classes: ["paladino"], base: { def: r(6 + L * 1.8), block: r(8 + L * 0.3) }, req: { for: r(6 + L * 0.6) },
     price: r(15 + L * L * 2.2), shieldVisual: b.shieldVariant,
   });
-  const pieces: [Exclude<EquipSlot, "weapon" | "offhand">, Partial<Stats>][] = [
+  const pieces: [ArmorSlot, Partial<Stats>][] = [
     ["head", { def: r(5 + L * 1.6) }],
     ["chest", { def: r(10 + L * 3), hpMax: r(20 + L * 8) }],
     ["shoulders", { def: r(4 + L * 1.4) }],
@@ -135,7 +139,6 @@ for (const b of BANDS) {
 
 // ------------------------------------------------------------------ roupas das outras classes (nível 10 e 20)
 // A faixa 1 é de couro gasto e serve em todo mundo; daqui em diante cada classe tem a sua roupa.
-type ArmorSlot = Exclude<EquipSlot, "weapon" | "offhand">;
 interface Family { key: string; cls: ClassId; names: Record<ArmorSlot, string>; tiers: { level: number; of: string; faixa: string }[]; def: number; req: (L: number) => Partial<Record<Primary, number>>; plus: Partial<Record<ArmorSlot, (L: number) => Partial<Stats>>> }
 const FAMILIES: Family[] = [
   {
@@ -178,7 +181,11 @@ add({ id: "pocao-mana-m", name: "Poção de Mana Média", kind: "potion", level:
 add({ id: "pedra-refino-baixo", name: "Pedra de Refino (Baixo)", kind: "material", level: 1, tier: "baixo", size: [1, 1], stack: 200, price: 6, desc: "Material de refino do Ferreiro, pra itens até o nível 20." });
 
 export const ITEM_TPL: Record<string, ItemTpl> = Object.fromEntries(T.map((t) => [t.id, t]));
-export const EQUIP_TPLS = T.filter((t) => t.slot);
+// o que cai sorteado (acessório e capa são fixos e têm lugar certo pra cair)
+export const EQUIP_TPLS = T.filter((t) => t.slot && t.kind !== "acc");
+// espaços onde um item pode ir: 4 anéis, 2 brincos, 2 braceletes
+export const slotsOf = (s: EquipSlot): EquipSlot[] => (s === "ring1" ? ["ring1", "ring2", "ring3", "ring4"] : s === "ear1" ? ["ear1", "ear2"] : s === "wrist1" ? ["wrist1", "wrist2"] : [s]);
+export const iconOf = (id: string) => ITEM_TPL[id]?.icon ?? id;
 export const tpl = (id: string) => {
   const t = ITEM_TPL[id];
   if (!t) throw new Error("item desconhecido: " + id);

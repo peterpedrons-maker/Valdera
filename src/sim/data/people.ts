@@ -11,8 +11,10 @@ export interface Quest {
   wait: string;
   thanks: string;
 }
+export type Service = "refino" | "gravacao" | "armazem";
 export interface Person {
   hello: string;
+  service?: Service;
   sells?: string[];
   buys?: boolean;
   quest?: Quest;
@@ -21,10 +23,21 @@ export const PEOPLE: Record<string, Person> = {
   berta: { hello: "Bom dia, freguês! Tenho poções fresquinhas. Quem vai pro mato sem poção não volta.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
   tobias: { hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo." },
   nilo: {
-    hello: "Aço bom não é barato. Compro o que você não usa e vendo o que você precisa.",
-    sells: ["montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
+    hello: "Aço bom não é barato. Compro o que você não usa, vendo o que falta e refino o que presta.",
+    service: "refino",
+    sells: ["pedra-refino-baixo", "montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
     buys: true,
   },
+  iolanda: {
+    hello: "Pode olhar de perto. Anel bom muda uma luta inteira.",
+    sells: ["anel-combatente", "anel-arcano", "anel-muralha", "anel-critico", "anel-mira", "colar-vida", "colar-fonte", "brinco-sabio", "brinco-raposa", "bracelete-furia", "bracelete-pedra", "capa-guardiao", "capa-andarilho", "capa-arcanista"],
+  },
+  vasco: {
+    hello: "Traga o pergaminho e a essência. Do encaixe cuido eu.",
+    service: "gravacao",
+    sells: ["essencia-baixo", "gravacao-atk-baixo", "gravacao-hpMax-baixo", "gravacao-def-baixo"],
+  },
+  olivia: { hello: "O que entra aqui, fica aqui. Até você voltar.", service: "armazem" },
   g1: {
     hello: "Alto lá! O portão está fechado, mas a guarda paga por quem ajuda.",
     quest: { id: "lobos", title: "Lobos na Campina", monster: "lobo", n: 8, xp: 420, gold: 60, item: ["pocao-vida-p", 10], ask: "Os lobos da Campina, a oeste da estrada, estão atacando os viajantes. Abata 8 lobos e volte aqui.", wait: "Ainda ouço uivos lá fora. Termine o serviço.", thanks: "A estrada está mais segura. Aqui está o combinado." },

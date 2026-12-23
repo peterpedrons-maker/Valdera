@@ -793,6 +793,17 @@ const ITEM_LIST: Item[] = [
       capeBody(c, 0.42, 0.66, "#2f6a3c", "#1e4a2a", { ragged: true, hem: 0.08 });
     },
   },
+  // capas que se compram e que caem (cada uma com o recorte de quem usa)
+  { id: "capa-guardiao", name: "Capa do Guardião", slot: "back", rarity: "raro", build: (c) => cape(c, "#2f4f92", "#d8dfe8", 0.82, { emblem: "#d8dfe8" }) },
+  {
+    id: "capa-andarilho", name: "Capa do Andarilho", slot: "back", rarity: "raro",
+    build: (c) => {
+      c.collar.push(ell(P("chest2", 0, 0.13, -0.12), [0.17, 0.07, 0.09], "#5a6a34", 0.04), carve(ell(P("chest2", 0, 0.17, -0.1), [0.12, 0.05, 0.06], "#5a6a34"), 0.01));
+      clasps(c, "#c8955c", true);
+      capeBody(c, 0.44, 0.7, "#5a6a34", "#a87a3a", { ragged: true, hem: 0.05 });
+    },
+  },
+  { id: "capa-arcanista", name: "Capa do Arcanista", slot: "back", rarity: "raro", build: (c) => cape(c, "#4a2a78", "#e0b84a", 0.86, { stars: "#f4e6b0", hem: 0.05, flare: 0.4 }) },
   { id: "capa-carmesim", name: "Capa Carmesim", slot: "back", rarity: "raro", def: 3, build: (c) => cape(c, "#93232f", "#c99a3e", 0.86, {}) },
   {
     id: "capa-sagrada", name: "Capa Sagrada", slot: "back", rarity: "épico", def: 5,

@@ -321,7 +321,7 @@ export class TileWorld {
   }
   // força de buffs e curas: +0,2% por ponto de Inteligência
   private get will() {
-    return 1 + this.ch.prim.int * 0.002;
+    return 1 + this.ch.prim.int * 0.002 + this.ch.stats.buffPow / 100;
   }
   // alcance do golpe automático
   get range() {
@@ -724,6 +724,7 @@ export class TileWorld {
     power *= (1 + (o.auto ? this.val("fulgor") : 0)) * (undead ? 1 + skillVal(SKILL.purificar, this.ch.trainLv("purificar")) / 100 : 1);
     const held = m.slowT > 0 || m.rootT > 0 || m.stun > 0, soft = held && this.ch.passive("ponto-fraco");
     if (soft) power *= 1 + skillVal(SKILL["ponto-fraco"], this.ch.trainLv("ponto-fraco")) / 100;
+    if (o.skill) power *= 1 + s.skillDmg / 100;
     if (m.markT > 0) power *= 1 + m.markV / 100;
     const base = CLASSES[this.ch.d.cls].magic ? s.matk : s.atk;
     const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("foco")), acc: o.sure ? Infinity : s.acc, critRate: o.sure ? 0 : s.critRate, critDmg: s.critDmg, pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva }, power, this.rng);

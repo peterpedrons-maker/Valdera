@@ -3,29 +3,31 @@ import { isMuted, setMuted, sfx } from "@/game/audio";
 import { Controls } from "@/Start";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
 import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
-import { ITEM_TPL, tpl } from "@/sim/data/items";
+import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { QUESTS } from "@/sim/data/people";
 import { AREAS, SPAWN_ZONES } from "@/sim/data/vale";
 import { INV_H, INV_W } from "@/sim/inventory";
-import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, fmtStat, itemStats, meetsReq } from "@/sim/stats";
+import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq } from "@/sim/stats";
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 
 export type WinId = "personagem" | "habilidades" | "mochila" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
-const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda" };
+const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
+export const itemName = (it: ItemInstance) => tpl(it.tpl).name + (it.refine ? ` +${it.refine}` : "");
 
 // ------------------------------------------------------------------ ficha do item (dica e cartão)
-export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance; from: From | "loja"; price?: number }) {
+export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number }) {
   const t = tpl(it.tpl), st = itemStats(it), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
-  const worn = t.slot ? game.ch.d.equip[t.slot] : null, cmp = worn && worn.uid !== it.uid && from !== t.slot ? itemStats(worn) : null;
+  // anel, brinco e bracelete: compara com o espaço que ele ocuparia
+  const opts = t.slot ? slotsOf(t.slot) : [], worn = opts.length ? (opts.every((k) => game.ch.d.equip[k]) || opts.length === 1 ? game.ch.d.equip[opts[0]] : null) : null, cmp = worn && worn.uid !== it.uid && from !== "obra" && !opts.includes(from as EquipSlot) ? itemStats(worn) : null;
   const keys = [...new Set([...Object.keys(st), ...(cmp ? Object.keys(cmp) : [])])] as StatKey[];
   const base = new Set(Object.keys(t.base ?? {}));
   return (
     <div className="info">
-      <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{t.name}</h5>
-      <p className="dim">{t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.kind === "potion" ? "Poção" : "Material"}</p>
+      <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
+      <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.kind === "potion" ? "Poção" : "Material"}</p>
       {t.desc && <p>{t.desc}</p>}
       {keys.length > 0 && (
         <ul>
@@ -40,7 +42,17 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
           })}
         </ul>
       )}
-      {cmp && <p className="dim">Comparado com {tpl(worn!.tpl).name}</p>}
+      {(it.sockets ?? 0) > 0 && (
+        <ul className="engr">
+          {Array.from({ length: it.sockets! }, (_, i) => {
+            const g = it.engr?.[i];
+            return <li key={i} className={g ? "on" : ""}><span>{g ? `${STAT_NAMES[g.stat]} gravado` : "encaixe vazio"}</span>{g && <span>+{engraveValue(g.stat, g.lv, t.level).toLocaleString("pt-BR")}{PCT_STATS.has(g.stat) ? "%" : ""}</span>}</li>;
+          })}
+        </ul>
+      )}
+      {it.chis && <p className="dim">Já levou o Cinzel</p>}
+      {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
+      {cmp && <p className="dim">Comparado com {itemName(worn!)}</p>}
       {t.req && (
         <p className={can ? "dim" : "bad"}>
           Requer {[`nível ${t.level}`, ...Object.entries(t.req).map(([k, v]) => `${v} de ${PRIMARY_NAMES[k as Primary]}`)].join(", ")}
@@ -55,7 +67,7 @@ const HINT: Record<string, string> = { bag: "Botão direito: usar ou vestir", lo
 const itemTip = (p: P, it: ItemInstance, from: From) => () => (
   <>
     <ItemInfo {...p} it={it} from={from} />
-    <p className="hint">{from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : HINT[from] ?? HINT.eq}</p>
+    <p className="hint">{from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : HINT[from] ?? HINT.eq}</p>
   </>
 );
 
@@ -73,6 +85,7 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
       <div className="grid bag">{cells}</div>
       <footer className="foot">
         <Coins n={hud.gold} />
+        <button className="sort" onClick={() => (sfx.open(), game.sortBag())}>Organizar</button>
         <span className="dim">{inv.length} de {INV_W * INV_H}</span>
       </footer>
     </>
@@ -80,7 +93,7 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
 }
 
 // ------------------------------------------------------------------ personagem
-const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipSlot[] = ["weapon", "offhand", "legs", "feet"];
+const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipSlot[] = ["weapon", "offhand", "legs", "feet"], ACCS_ROW: EquipSlot[] = ["back", "neck", "ear1", "ear2", "wrist1", "ring1", "ring2", "ring3", "ring4", "wrist2"];
 const WHAT: Record<Primary, string> = {
   for: "+2 de ataque. Armas e escudos pesados pedem Força.",
   vit: "+14 de vida, defesa e recuperação de vida. Armaduras pedem Vitalidade.",
@@ -115,10 +128,10 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  const want = drag && !drag.ref && tpl(drag.it.tpl).slot;
+  const wants = drag && !drag.ref && tpl(drag.it.tpl).slot ? slotsOf(tpl(drag.it.tpl).slot!) : [];
   const cell = (k: EquipSlot) => {
     const it = game.ch.d.equip[k], off = !!it && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
-    return <Slot key={k} it={it} drop={`eq:${k}`} sel={want === k} off={off} hint={<small>{SLOT_NAME[k]}</small>} onDown={it && start(it, k)} onUse={() => game.unequip(k)} tipNode={it && itemTip({ game, hud }, it, k)} />;
+    return <Slot key={k} it={it} drop={`eq:${k}`} sel={wants.includes(k)} off={off} hint={<small>{SLOT_NAME[k]}</small>} onDown={it && start(it, k)} onUse={() => game.unequip(k)} tipNode={it && itemTip({ game, hud }, it, k)} />;
   };
   const row = (n: string, v: string) => <div key={n}><span>{n}</span><b>{v}</b></div>;
   return (
@@ -128,6 +141,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
         <canvas ref={c} onPointerDown={turn} aria-label="Seu personagem: arraste pra girar" />
         <div className="col">{RIGHT.map(cell)}</div>
       </div>
+      <div className="accs">{ACCS_ROW.map(cell)}</div>
       <p className="who">{hud.cls}, nível {hud.level}</p>
       <hr />
       <div className="prims">
@@ -188,7 +202,7 @@ export function Quests({ hud }: P) {
           <span>{q.done ? "Recebido" : "Recompensa"}</span>
           <Coins n={d.gold} />
           <span>{d.xp.toLocaleString("pt-BR")} XP</span>
-          {d.item && <span className="gift" {...tipFor(() => <h5>{ITEM_TPL[d.item![0]].name}</h5>)}><Icon of="itens" id={d.item[0]} label={ITEM_TPL[d.item[0]].name} />{d.item[1] > 1 && `×${d.item[1]}`}</span>}
+          {d.item && <span className="gift" {...tipFor(() => <h5>{ITEM_TPL[d.item![0]].name}</h5>)}><Icon of="itens" id={iconOf(d.item[0])} label={ITEM_TPL[d.item[0]].name} />{d.item[1] > 1 && `×${d.item[1]}`}</span>}
         </p>
         <p className="dim">Pedido de {q.giver}</p>
       </article>
@@ -313,7 +327,7 @@ export function Shop({ game, hud }: P) {
     <>
       <ul className="shop" data-drop="loja">
         {t.sells.filter((id) => !ITEM_TPL[id].classes || ITEM_TPL[id].classes!.includes(game.ch.d.cls)).map((id) => {
-          const i = ITEM_TPL[id], cost = game.buyPrice(id), it = { uid: "loja-" + id, tpl: id, qty: 1, ...(i.slot ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {}) } as ItemInstance;
+          const i = ITEM_TPL[id], cost = game.buyPrice(id), it = { uid: "loja-" + id, tpl: id, qty: 1, ...(i.slot && i.kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {}) } as ItemInstance;
           const buy = (n: number) => () => (sfx.coin(), game.buy(id, n));
           return (
             <li key={id} {...tipFor(() => <ItemInfo game={game} hud={hud} it={it} from="loja" price={cost} />)}>
@@ -338,15 +352,17 @@ export function ItemCard({ game, hud, sel, close, place }: P & { sel: Drag; clos
   const { it, from } = sel, t = tpl(it.tpl), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
   const [sure, setSure] = useState(false);
   const act = (f: () => void) => () => (f(), close());
-  const up = sel.y > innerHeight * 0.5, worn = from !== "bag" && from !== "loot";
+  const up = sel.y > innerHeight * 0.5, worn = from !== "bag" && from !== "loot" && from !== "cofre", store = hud.talk?.service === "armazem";
   return (
     <div className="veil" onPointerDown={close}>
       <div className="card fine" style={{ left: Math.max(8, Math.min(sel.x - 130, innerWidth - 276)), ...(up ? { bottom: innerHeight - sel.y + 16 } : { top: sel.y + 16 }) }} onPointerDown={(e) => e.stopPropagation()}>
         <ItemInfo game={game} hud={hud} it={it} from={from} />
         <div className="row">
           {from === "loot" && <Btn main onClick={act(() => game.take(it.uid))}>Pegar</Btn>}
+          {from === "cofre" && <Btn main onClick={act(() => game.withdraw(it.uid))}>Tirar</Btn>}
+          {from === "bag" && store && <Btn main onClick={act(() => game.deposit(it.uid))}>Guardar</Btn>}
           {from === "bag" && hud.talk?.buys && <Btn main onClick={act(() => (sfx.coin(), game.sell(it.uid)))}>Vender</Btn>}
-          {from === "bag" && !hud.talk?.buys && (t.slot || t.heal) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : "Usar"}</Btn>}
+          {from === "bag" && !hud.talk?.buys && !store && (t.slot || t.heal) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : "Usar"}</Btn>}
           {from === "bag" && !hud.talk?.buys && t.heal && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
           {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Jogar mesmo?" : "Jogar fora"}</Btn>}
           {worn && from !== "weapon" && <Btn main onClick={act(() => game.unequip(from as EquipSlot))}>Tirar</Btn>}

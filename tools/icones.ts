@@ -13,7 +13,7 @@ import { MonsterView } from "../src/game/monster";
 import { NPCS } from "../src/game/npcs";
 import { Rig, shieldGeometry, weaponGeometry, type WeaponId } from "../src/game/rig";
 import { loadSurfaces } from "../src/game/surface";
-import { ITEM_TPL } from "../src/sim/data/items";
+import { ITEM_TPL, iconOf } from "../src/sim/data/items";
 import { MONSTERS } from "../src/sim/data/monsters";
 import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
@@ -88,6 +88,43 @@ function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: 
 }
 // espada e poção pequena ocupam menos do quadro: dá pra comparar tamanho batendo o olho
 const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /-p$/.test(id) ? 1.5 : /^hands/.test(id) ? 1.0 : 1.14);
+
+// desenho no meio do pergaminho: diz de longe o que ele grava
+function rune(x: Ctx, k: string) {
+  const T = Math.PI * 2, L = (...p: [number, number][]) => { x.beginPath(); for (const q of p) x.lineTo(...q); };
+  x.save();
+  x.translate(PX / 2, PX / 2 + 2);
+  x.scale(1.5, 1.5);
+  x.lineJoin = x.lineCap = "round";
+  x.strokeStyle = x.fillStyle = "#5a2a14";
+  x.lineWidth = 9;
+  const heart = () => { x.beginPath(); x.moveTo(0, 34); x.bezierCurveTo(-52, 0, -32, -38, 0, -14); x.bezierCurveTo(32, -38, 52, 0, 0, 34); };
+  const shield = () => { x.beginPath(); x.moveTo(-28, -32); x.lineTo(28, -32); x.lineTo(28, 2); x.quadraticCurveTo(24, 26, 0, 38); x.quadraticCurveTo(-24, 26, -28, 2); x.closePath(); };
+  const sword = () => { L([0, -38], [0, 20]); x.stroke(); L([-18, 14], [18, 14]); x.stroke(); L([0, 16], [0, 34]); x.stroke(); };
+  const target = (r = 30) => { x.beginPath(); x.arc(0, 0, r, 0, T); x.stroke(); x.beginPath(); x.arc(0, 0, 7, 0, T); x.fill(); };
+  const wind = () => { for (const y of [-20, 0, 20]) { L([-34, y], [14, y]); x.stroke(); x.beginPath(); x.arc(16, y - 9, 9, Math.PI * 0.5, Math.PI * 1.9, true); x.stroke(); } };
+  const D: Record<string, () => void> = {
+    atk: sword,
+    atkPct: () => { x.save(); x.translate(-12, 0); sword(); x.restore(); L([14, -4], [28, -22], [42, -4]); x.stroke(); L([28, -20], [28, 24]); x.stroke(); },
+    hpMax: () => (heart(), x.fill()),
+    hpRegen: () => { heart(); x.stroke(); L([-13, 2], [13, 2]); x.stroke(); L([0, -11], [0, 15]); x.stroke(); },
+    def: () => (shield(), x.fill()),
+    block: () => { shield(); x.stroke(); L([-15, -8], [15, -8]); x.stroke(); L([0, -20], [0, 20]); x.stroke(); },
+    mres: () => { shield(); x.stroke(); x.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * T, r = i % 2 ? 7 : 17; x.lineTo(Math.sin(a) * r, -Math.cos(a) * r - 2); } x.fill(); },
+    acc: () => { target(); for (let i = 0; i < 4; i++) { x.rotate(T / 4); L([24, 0], [40, 0]); x.stroke(); } },
+    eva: () => { x.beginPath(); x.moveTo(-30, 34); x.quadraticCurveTo(-14, -36, 34, -36); x.quadraticCurveTo(28, 14, -30, 34); x.stroke(); L([-30, 34], [16, -18]); x.stroke(); },
+    moveSpd: wind,
+    atkSpd: () => { L([10, -40], [-20, 4], [6, 4], [-10, 40], [24, -8], [-2, -8], [10, -40]); x.fill(); },
+    pen: () => { shield(); x.stroke(); L([-40, 30], [36, -34]); x.stroke(); L([16, -38], [38, -36], [38, -14]); x.stroke(); },
+    critRate: () => { x.beginPath(); x.moveTo(-42, 0); x.quadraticCurveTo(0, -42, 42, 0); x.quadraticCurveTo(0, 42, -42, 0); x.stroke(); x.beginPath(); x.arc(0, 0, 13, 0, T); x.fill(); },
+    critDmg: () => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * T, r = i % 2 ? 16 : 40; x.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } x.closePath(); x.fill(); },
+    critCap: () => { x.save(); x.translate(0, 12); x.scale(0.8, 0.8); D.critRate(); x.restore(); L([-18, -18], [0, -38], [18, -18]); x.stroke(); },
+    skillDmg: () => { x.beginPath(); x.moveTo(0, 38); x.bezierCurveTo(-42, 24, -24, -8, -6, -40); x.bezierCurveTo(2, -16, 14, -20, 14, -28); x.bezierCurveTo(40, 4, 34, 30, 0, 38); x.fill(); },
+    bencao: () => { x.beginPath(); x.arc(0, 0, 13, 0, T); x.fill(); for (let i = 0; i < 8; i++) { x.rotate(T / 8); L([22, 0], [36, 0]); x.stroke(); } },
+  };
+  D[k]?.();
+  x.restore();
+}
 
 // ------------------------------------------------------------------ atlas
 function atlas(list: [string, HTMLCanvasElement][], cell: number, cols: number) {
@@ -1128,8 +1165,12 @@ const icones = {
   async build(g: string): Promise<{ files: Record<string, string>; index?: unknown }> {
     await loadSurfaces();
     if (g === "itens") {
-      const ids = [...Object.keys(ITEM_TPL), "ouro"];
-      const a = atlas(ids.map((id) => [id, inked(model(geometryOf(id)!, { pad: padOf(id) }), 6)]), 104, 8);
+      const ids = [...new Set(Object.keys(ITEM_TPL).map(iconOf)), "ouro"];
+      const a = atlas(ids.map((id) => {
+        const im = inked(model(geometryOf(id)!, { pad: padOf(id) }), 6), k = ITEM_TPL[id]?.engrave ?? (id.startsWith("bencao") ? "bencao" : id.startsWith("precisao") ? "acc" : null);
+        if (k) rune(im.getContext("2d")!, k);
+        return [id, im];
+      }), 104, 10);
       return { files: { "itens.webp": a.url }, index: a.index };
     }
     if (g === "golpes") {

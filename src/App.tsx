@@ -8,7 +8,8 @@ import type { EquipSlot } from "@/sim/types";
 import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
 import { Btn, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
-import { Bag, Character, Help, ItemCard, Loot, Options, Quests, Shop, Talk, WorldMap, type WinId } from "@/ui/Windows";
+import { Counter } from "@/ui/Craft";
+import { Bag, Character, Help, ItemCard, Loot, Options, Quests, Talk, WorldMap, type WinId } from "@/ui/Windows";
 
 export default function App() {
   const [char, setChar] = useState<CharacterData | null>(null);
@@ -91,7 +92,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   }, [close, toggle]);
 
   // entrou numa loja: a mochila abre junto, pra comparar e vender
-  const shop = !!hud?.talk?.sells.length || !!hud?.talk?.buys;
+  const shop = !!hud?.talk?.sells.length || !!hud?.talk?.buys || !!hud?.talk?.service;
   useEffect(() => {
     if (!shop || mode() !== "desk") return;
     let mine = false; // foi a loja que abriu? então fecha junto com ela
@@ -114,9 +115,12 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
     if (d.from === "loot") return k === "bag" || k === "eq" ? q.take(uid) : undefined;
     if (d.from === "bag") {
       if (k === "bag") q.moveItem(uid, ...(v.split(",").map(Number) as [number, number]));
-      else if (k === "eq" && slot) q.use(uid);
+      else if (k === "eq" && slot) q.use(uid, v as EquipSlot);
+      else if (k === "cofre") q.deposit(uid);
       else if (k === "loja" && q.getHud().talk?.buys) sfx.coin(), q.sell(uid);
       else if (k === "chao") setSel(d); // soltou no chão: pergunta antes de jogar fora
+    } else if (d.from === "cofre") {
+      if (k === "bag") q.withdraw(uid);
     } else if (k === "bag") q.unequip(d.from as EquipSlot);
   };
   const put = (i: number) => (g.current!.setBar(i, placing), sfx.click(), setPlacing(null));
@@ -180,7 +184,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           ))}
           {hud!.corpse && <Win id="saque" title={hud!.corpse.name} onClose={() => game!.closeCorpse()} z={12}><Loot {...ui} start={start} /></Win>}
           {hud!.talk && (shop && !hud!.talk.quest ? (
-            <Win id="loja" title={`${hud!.talk.name}, ${hud!.talk.role.toLowerCase()}`} onClose={() => game!.closeTalk()} z={11}><Shop {...ui} /></Win>
+            <Win id="loja" className={hud!.talk.service ?? ""} title={hud!.talk.service === "armazem" ? "Armazém de Tresvias" : `${hud!.talk.name}, ${hud!.talk.role.toLowerCase()}`} onClose={() => game!.closeTalk()} z={11}><Counter key={hud!.talk.id} {...ui} start={start} drag={drag} withBag={m !== "desk"} /></Win>
           ) : (
             <Win id="fala" title="Conversa" paper onClose={() => game!.closeTalk()} z={11}><Talk {...ui} /></Win>
           ))}

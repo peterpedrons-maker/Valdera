@@ -305,7 +305,7 @@ function forge(S: Site, x: number, z: number) {
 }
 
 // barraca de feira: toldo listrado, balcão e mercadoria de cada tipo
-function stall(S: Site, x: number, z: number, ry: number, c1: string, c2: string, goods: "fruta" | "pano" | "pao" | "arma" | "pote", seed: number) {
+function stall(S: Site, x: number, z: number, ry: number, c1: string, c2: string, goods: "fruta" | "pano" | "pao" | "arma" | "pote" | "joia" | "runa", seed: number) {
   const r = rng(seed * 91);
   const p: Geo[] = [];
   const W = 3.4, D = 1.9;
@@ -342,6 +342,19 @@ function stall(S: Site, x: number, z: number, ry: number, c1: string, c2: string
     const cs = ["#b8283a", "#2f5fd0", "#e0a83a", "#3e8a5a", "#8a4ab0", "#e8e0d0"];
     for (let i = 0; i < 6; i++) p.push(smooth(cyl(0.12, 0.12, 0.8, 12), cs[i], [-1.3 + i * 0.52, 1.12, 0.45], 1, undefined, DETAIL.cloth, [Math.PI / 2, 0, 0]));
     for (let i = 0; i < 4; i++) p.push(piece(box(0.6, 1.0, 0.05), cs[(i + 2) % 6], { p: [-1.1 + i * 0.75, 1.72, -0.9], tex: DETAIL.cloth, top: cs[(i + 2) % 6] }));
+  } else if (goods === "joia") {
+    // almofadas de veludo com anéis e pedras, colares no fundo
+    const cs = ["#7a1f3a", "#2a2f6a", "#3a1f5a"], gem = ["#e03a4a", "#3aa8f0", "#7ae06a", "#f0c23a", "#c070ff", "#ff8a3a"];
+    for (let i = 0; i < 3; i++) {
+      p.push(smooth(ball(0.3), cs[i], [-1.05 + i * 1.05, 1.02, 0.42], [1.3, 0.34, 0.85], undefined, DETAIL.cloth));
+      for (let k = 0; k < 3; k++) p.push(smooth(new THREE.TorusGeometry(0.075, 0.022, 6, 14), "#e8b84a", [-1.25 + i * 1.05 + k * 0.2, 1.17, 0.44 + (k % 2) * 0.12], 1, "#fff0b0", DETAIL.metal, [0.5, 0, 0]), smooth(ball(0.045), gem[(i * 3 + k) % 6], [-1.25 + i * 1.05 + k * 0.2, 1.24, 0.42 + (k % 2) * 0.12], 1, "#ffffff"));
+    }
+    for (let i = 0; i < 4; i++) p.push(smooth(new THREE.TorusGeometry(0.15, 0.018, 6, 18), "#e8b84a", [-1.1 + i * 0.75, 1.75, -0.86], 1, "#fff0b0", DETAIL.metal), smooth(ball(0.065), gem[i], [-1.1 + i * 0.75, 1.57, -0.84], [0.8, 1.2, 0.7], "#ffffff"));
+  } else if (goods === "runa") {
+    // pedras rúnicas, rolos de pergaminho e a bancada de gravar
+    for (let i = 0; i < 4; i++) p.push(piece(box(0.24, 0.36, 0.12), ["#6a7a9a", "#7a6a9a", "#5a8a9a", "#8a7a6a"][i], { p: [-1.2 + i * 0.42, 1.14, 0.35 + (i % 2) * 0.18], r: [-0.2, 0.3 * (i - 1.5), 0.05], top: "#a8b8d8" }), piece(box(0.05, 0.2, 0.02), ["#8fd8ff", "#d0a0ff", "#9affc8", "#ffd87a"][i], { p: [-1.2 + i * 0.42, 1.15, 0.43 + (i % 2) * 0.18], r: [-0.2, 0.3 * (i - 1.5), 0.5] }));
+    for (let i = 0; i < 6; i++) p.push(smooth(cyl(0.06, 0.06, 0.52, 10), i % 2 ? "#ecd6a2" : "#e0c488", [0.65 + (i % 3) * 0.24, 1.0 + Math.floor(i / 3) * 0.11, 0.42], 1, undefined, DETAIL.cloth, [Math.PI / 2, 0, 0.1 * (i - 2)]));
+    for (let i = 0; i < 5; i++) p.push(piece(box(0.4, 0.55, 0.03), i % 2 ? "#ecd6a2" : "#dcc188", { p: [-1.2 + i * 0.6, 1.72, -0.88], r: [0, 0, 0.05 * (i - 2)], tex: DETAIL.cloth }));
   } else if (goods === "arma") {
     for (let i = 0; i < 4; i++) {
       p.push(piece(box(0.09, 0.95, 0.025), "#c8ccd8", { p: [-1.2 + i * 0.5, 1.75, -0.85], tex: DETAIL.metal, top: "#f0f4fa" }));
@@ -365,9 +378,9 @@ function stall(S: Site, x: number, z: number, ry: number, c1: string, c2: string
 
 function market(S: Site) {
   stall(S, -9.5, 147.6, 0, "#a8323a", "#e6dcc6", "fruta", 1);
-  stall(S, -10.0, 140.6, 0.12, "#356488", "#e6dcc6", "pote", 2);
+  stall(S, -10.0, 140.6, 0.12, "#356488", "#e6dcc6", "runa", 2);
   stall(S, 11.0, 150.4, -0.06, "#467a48", "#e6dcc6", "pao", 3);
-  stall(S, 9.2, 144.6, 0.08, "#c08a34", "#e6dcc6", "pano", 4);
+  stall(S, 9.2, 144.6, 0.08, "#c08a34", "#e6dcc6", "joia", 4);
   stall(S, 13.4, 138.2, -0.1, "#6a4a88", "#e6dcc6", "arma", 5);
   const p: Geo[] = [];
   const g0 = (geo: Geo, x: number, z: number, ry = 0, r = 0.4, y = 0) => {
@@ -380,6 +393,16 @@ function market(S: Site) {
   for (const [x, z] of [[-11.8, 146.4], [-12.4, 146.0], [13.6, 151.8], [15.6, 138.6]] as const) {
     p.push(sack(x < -8.2 ? "#c8b48a" : "#d8c49a", [x, 0, z], 1.05));
     S.block(x, z, 0.3);
+  }
+  // armazém: dois baús ferrados e o livro de registro num barril
+  for (const [x, z, ry, k] of [[-13.6, 142.6, 0.35, 1.1], [-13.9, 144.4, 0.1, 0.9]] as const) {
+    const q: Geo[] = [piece(box(1.25, 0.6, 0.8), "#7a4a28", { p: [0, 0.32, 0], top: "#8f5c34" }), smooth(cyl(0.4, 0.4, 1.25, 14), "#8f5c34", [0, 0.62, 0], [0.72, 1, 1], "#a86e40", DETAIL.wood, [0, 0, Math.PI / 2])];
+    for (const dx of [-0.48, 0, 0.48]) q.push(piece(box(0.1, 0.62, 0.84), "#5a6472", { p: [dx, 0.33, 0], tex: DETAIL.metal, top: "#7a8694" }), smooth(cyl(0.42, 0.42, 0.1, 14), "#5a6472", [dx, 0.62, 0], [0.74, 1, 1.01], "#8a96a4", DETAIL.metal, [0, 0, Math.PI / 2]));
+    q.push(piece(box(0.2, 0.24, 0.06), "#d8a84a", { p: [0, 0.56, 0.43], tex: DETAIL.metal, top: "#f0cc7a" }));
+    for (const g of q) p.push(placed(g, [x, 0, z], k, ry));
+    S.block(x, z, 0.6);
+    S.shade(x, z, 1.4, 0.6);
+    S.bare(x, z, 1.1);
   }
   // quadro de avisos na beira da estrada
   p.push(piece(box(0.14, 2.3, 0.14), W2, { p: [5.2, 1.15, 139.5] }), piece(box(0.14, 2.3, 0.14), W2, { p: [6.8, 1.15, 139.1] }));

@@ -5,7 +5,7 @@ import itens from "@/assets/ui/itens.webp";
 import menu from "@/assets/ui/menu.webp";
 import retratos from "@/assets/ui/retratos.webp";
 import { sfx } from "@/game/audio";
-import { tpl } from "@/sim/data/items";
+import { iconOf, tpl } from "@/sim/data/items";
 import { GRADE_COLOR } from "@/sim/stats";
 import type { ItemInstance } from "@/sim/types";
 
@@ -96,7 +96,7 @@ export function useDrag(onDrop: (d: Drag, where: string) => void, onClick: (d: D
   const startRef = useCallback((ref: string, from: string) => begin(GHOST(ref), from, ref), [begin]);
   const ghost = drag && (
     <div className="ghost" style={{ transform: `translate(${drag.x - 26}px, ${drag.y - 26}px)` }}>
-      <Icon of={drag.ref?.[0] === "s" ? "golpes" : "itens"} id={drag.it.tpl} />
+      <Icon of={drag.ref?.[0] === "s" ? "golpes" : "itens"} id={iconOf(drag.it.tpl)} />
     </div>
   );
   return { drag, start, startRef, ghost };
@@ -119,8 +119,9 @@ export function Slot({ it, drop, hint, off, sel, onDown, onUse, tipNode, childre
       {...(tipNode ? tipFor(tipNode) : {})}
     >
       {g && <i className="grade" />}
-      <Icon of="itens" id={it.tpl} />
+      <Icon of="itens" id={iconOf(it.tpl)} />
       {it.qty > 1 && <b>{it.qty}</b>}
+      {!!(it.refine || tpl(it.tpl).ver) && <u className={`plus-n${(it.refine ?? 0) >= 7 ? " hot" : ""}`}>+{it.refine || tpl(it.tpl).ver}</u>}
       {children}
     </button>
   );

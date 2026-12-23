@@ -3,7 +3,7 @@ import { BAR, Character, saveCharacter, type CharacterData } from "../sim/charac
 import { CLASSES } from "../sim/data/classes";
 import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS } from "../sim/data/monsters";
-import { PEOPLE, QUESTS } from "../sim/data/people";
+import { type Service, PEOPLE, QUESTS } from "../sim/data/people";
 import { SKILL, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/vale";
 import { FLOORS, PORTALS, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
@@ -20,6 +20,9 @@ import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
 import { HERO_SCALE, Hero } from "./hero";
 import { Shots } from "./shots";
+import { GRADE_COLOR } from "@/sim/stats";
+import { chisel, dissolve, engrave, refine, type CraftResult } from "@/sim/craft";
+import { deposit, loadVault, moveGold, saveVault, withdraw } from "@/sim/vault";
 import { LOOK, setSmoothLook } from "./materials";
 import { MonsterView } from "./monster";
 import { Npcs } from "./npcs";
@@ -99,6 +102,7 @@ export interface Talk {
   text: string;
   sells: string[];
   buys: boolean;
+  service: Service | null;
   quest: "offer" | "wait" | "ready" | null;
 }
 
@@ -379,14 +383,15 @@ export class Game {
     this.portrait = this.doll.portrait();
     this.version++;
   }
-  use(uid: string) {
+  use(uid: string, to?: EquipSlot) {
     const e = this.ch.d.inv.find((q) => q.item.uid === uid);
     if (!e) return;
     const t = tpl(e.item.tpl);
-    if (this.talk?.buys) return this.sell(uid);
+    if (this.talk?.service === "armazem") return this.deposit(uid);
+    if (this.talk?.buys && !to) return this.sell(uid);
     if (t.kind === "potion") this.world.potion(t.id);
     else if (t.slot) {
-      const r = this.ch.equip(uid);
+      const r = this.ch.equip(uid, to);
       if (r.ok) this.applyLook(), sfx.swing(0.6);
       else if (r.reason) this.warn(r.reason);
     }
@@ -410,7 +415,7 @@ export class Game {
   buy(id: string, n = 1) {
     const cost = this.buyPrice(id) * n;
     if (this.ch.d.gold < cost) return this.warn("Ouro insuficiente.");
-    const eq = ITEM_TPL[id].slot ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {};
+    const eq = ITEM_TPL[id].slot && ITEM_TPL[id].kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {};
     const left = this.ch.pickUp({ uid: this.ch.uid(), tpl: id, qty: n, ...eq });
     this.ch.d.gold -= this.buyPrice(id) * (n - left);
     this.version++;
@@ -447,7 +452,7 @@ export class Game {
     const p = PEOPLE[id], n = this.npcs.spots().find((q) => q.id === id);
     if (!p || !n) return;
     const q = this.questState(id);
-    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? p.quest!.wait : q === "ready" ? p.quest!.thanks : p.hello, sells: p.sells ?? [], buys: !!p.buys, quest: q };
+    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? p.quest!.wait : q === "ready" ? p.quest!.thanks : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, quest: q };
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     this.npcs.lookAt(id, this.pos);
   }
@@ -464,11 +469,50 @@ export class Game {
       this.ch.d.quests![q.id].done = true;
       this.ch.gainXp(q.xp);
       this.ch.addGold(q.gold);
-      if (q.item) this.ch.pickUp({ uid: this.ch.uid(), tpl: q.item[0], qty: q.item[1], ...(ITEM_TPL[q.item[0]].slot ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
+      if (q.item) this.ch.pickUp({ uid: this.ch.uid(), tpl: q.item[0], qty: q.item[1], ...(ITEM_TPL[q.item[0]].slot && ITEM_TPL[q.item[0]].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
       this.show("Missão concluída", q.title);
       sfx.respawn();
       this.talk = null;
     }
+  }
+  // ------------------------------------------------------------------ ferreiro, gravador e armazém
+  vault = loadVault();
+  private rng = new Rng((Date.now() ^ 0x5bd1e995) >>> 0);
+  private made(r: CraftResult, color: string): CraftResult {
+    if (r.ok) {
+      this.applyLook();
+      this.say(r.text, r.done ? "#8fe08f" : "#ff9a7a");
+      r.done ? sfx.forge() : sfx.crack();
+      if (r.done) this.vfx.ring(this.pos, 1.6, 0.5, color, 0.3), this.hero.glow(color);
+      this.save();
+    }
+    this.version++;
+    return r;
+  }
+  refine(uid: string, bless: boolean, precise: boolean) {
+    const r = this.made(refine(this.ch, uid, { bless, precise }, this.rng), "#ffb84a"), it = this.ch.find(uid);
+    if (r.ok && r.done && (it?.refine ?? 0) >= 7) this.show(`+${it!.refine}`, tpl(it!.tpl).name);
+    return r;
+  }
+  engrave = (uid: string, i: number, scroll: string, ess: number, pure: boolean) => this.made(engrave(this.ch, uid, i, scroll, ess, pure, this.rng), "#9ab8ff");
+  chisel = (uid: string) => this.made(chisel(this.ch, uid), "#ffe07a");
+  dissolve = (uid: string, i: number) => this.made(dissolve(this.ch, uid, i), "#c8ffb0");
+  private vaulted(err: string | null) {
+    if (err) this.warn(err);
+    else sfx.close();
+    saveVault(this.vault);
+    this.save();
+    this.version++;
+  }
+  deposit = (uid: string) => this.vaulted(deposit(this.vault, this.ch, uid));
+  withdraw = (uid: string) => this.vaulted(withdraw(this.vault, this.ch, uid));
+  moveGold(n: number) {
+    moveGold(this.vault, this.ch, n);
+    this.vaulted(null);
+  }
+  sortBag() {
+    this.ch.sortBag();
+    this.version++;
   }
   closeTalk() {
     this.talk = null;
@@ -547,6 +591,14 @@ export class Game {
       const c = e.corpse, l = [...(c.gold ? [`${c.gold} de ouro`] : []), ...c.items.map((i) => tpl(i.tpl).name + (i.qty > 1 ? ` ×${i.qty}` : ""))];
       this.say(`Saque de ${c.name}: ${l.length ? l.join(", ") : "nada"}.`, "#5ae85a");
       this.vfx.dustBurst(e.mob.pos as THREE.Vector3, 14, 2.6);
+      const rare = c.items.find((i) => i.grade === "lendario") ?? c.items.find((i) => /^(cinzel|essencia-pura|gravacao-crit)/.test(i.tpl) || (tpl(i.tpl).ver ?? 0) >= 2) ?? c.items.find((i) => i.grade === "heroico");
+      if (rare) {
+        const col = rare.grade ? GRADE_COLOR[rare.grade] : "#ffd84a";
+        this.vfx.pillar(new THREE.Vector3(c.x, 0, c.z), col, 2.6, 0.32, 0.8);
+        this.say(`Um achado: ${tpl(rare.tpl).name}!`, col);
+        this.toast(tpl(rare.tpl).icon ?? rare.tpl, tpl(rare.tpl).name, col);
+        sfx.rare();
+      }
       sfx.ko();
       for (const q of QUESTS) {
         const s = this.ch.d.quests![q.id];
@@ -938,10 +990,15 @@ export class Game {
   }
   // arma acesa: a lâmina brilha e solta fagulhas enquanto o efeito dura
   private litBlade(dt: number) {
-    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), lit = B("fulgor") || B("foco") ? "#ffb83a" : B("fio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : null;
+    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), ref = this.ch.d.equip.weapon?.refine ?? 0, lit = B("fulgor") || B("foco") ? "#ffb83a" : B("fio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : ref >= 9 ? "#ff7ae0" : ref >= 8 ? "#7ab8ff" : ref >= 7 ? "#8affd0" : null;
+    if (ref >= 9 && Math.random() < dt * 26) {
+      // aura do +9: sobe em volta de quem usa
+      const a = Math.random() * 6.283;
+      this.vfx.spark({ pos: this.pos.clone().add(new THREE.Vector3(Math.cos(a) * 0.55, 0.1, Math.sin(a) * 0.45)), vel: new THREE.Vector3(0, 1.1, 0), color: "#ffffff", color2: "#ff7ae0", life: 0.9, size: 3.6, drag: 0.5 });
+    }
     const mat = this.hero.rig.weaponMaterial as THREE.MeshToonMaterial;
-    mat.emissive?.set(lit ?? "#000000").multiplyScalar(lit ? 0.3 + Math.sin(this.time * 5) * 0.08 : 0);
-    if (!lit || !w || Math.random() > dt * 22) return;
+    mat.emissive?.set(lit ?? "#000000").multiplyScalar(lit ? 0.3 + (ref >= 7 ? (ref - 6) * 0.13 : 0) + Math.sin(this.time * 5) * 0.08 : 0);
+    if (!lit || !w || Math.random() > dt * (22 + (ref >= 7 ? (ref - 6) * 14 : 0))) return;
     const p = w.localToWorld(new THREE.Vector3(0, 0, 0.25 + Math.random() * 0.75));
     this.vfx.spark({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.7, (Math.random() - 0.5) * 0.3), color: "#ffffff", color2: lit, life: 0.45, size: 2.8, drag: 1 });
   }

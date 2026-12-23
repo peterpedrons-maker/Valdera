@@ -1,37 +1,37 @@
 import { tpl } from "./data/items";
 import type { InvEntry, ItemInstance } from "./types";
 
-// Mochila clássica: cada item ocupa um espaço.
+// Mochila clássica: cada item ocupa um espaço. O armazém usa as mesmas contas com outro tamanho.
 export const INV_W = 6;
-export const INV_H = 5;
+export const INV_H = 7;
 
 export const itemSize = (it: ItemInstance): [number, number] => tpl(it.tpl).size;
 
-function occupied(inv: InvEntry[], ignoreUid?: string) {
-  const g: (string | null)[][] = Array.from({ length: INV_H }, () => Array(INV_W).fill(null));
+function occupied(inv: InvEntry[], ignoreUid: string | undefined, W: number, H: number) {
+  const g: (string | null)[][] = Array.from({ length: H }, () => Array(W).fill(null));
   for (const e of inv) {
     if (e.item.uid === ignoreUid) continue;
     const [w, h] = itemSize(e.item);
-    for (let y = e.y; y < e.y + h; y++) for (let x = e.x; x < e.x + w; x++) if (y < INV_H && x < INV_W) g[y][x] = e.item.uid;
+    for (let y = e.y; y < e.y + h; y++) for (let x = e.x; x < e.x + w; x++) if (y < H && x < W) g[y][x] = e.item.uid;
   }
   return g;
 }
 
-export function canPlace(inv: InvEntry[], it: ItemInstance, x: number, y: number, ignoreUid?: string) {
+export function canPlace(inv: InvEntry[], it: ItemInstance, x: number, y: number, ignoreUid?: string, W = INV_W, H = INV_H) {
   const [w, h] = itemSize(it);
-  if (x < 0 || y < 0 || x + w > INV_W || y + h > INV_H) return false;
-  const g = occupied(inv, ignoreUid);
+  if (x < 0 || y < 0 || x + w > W || y + h > H) return false;
+  const g = occupied(inv, ignoreUid, W, H);
   for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (g[yy][xx]) return false;
   return true;
 }
 
-export function findSpot(inv: InvEntry[], it: ItemInstance): [number, number] | null {
-  for (let y = 0; y < INV_H; y++) for (let x = 0; x < INV_W; x++) if (canPlace(inv, it, x, y)) return [x, y];
+export function findSpot(inv: InvEntry[], it: ItemInstance, W = INV_W, H = INV_H): [number, number] | null {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (canPlace(inv, it, x, y, undefined, W, H)) return [x, y];
   return null;
 }
 
 // adiciona (empilhando quando dá); devolve a quantidade que NÃO coube
-export function addItem(inv: InvEntry[], it: ItemInstance): number {
+export function addItem(inv: InvEntry[], it: ItemInstance, W = INV_W, H = INV_H): number {
   const t = tpl(it.tpl);
   let left = it.qty;
   if (t.stack) {
@@ -46,7 +46,7 @@ export function addItem(inv: InvEntry[], it: ItemInstance): number {
   while (left > 0) {
     const n = t.stack ? Math.min(t.stack, left) : 1;
     const piece: ItemInstance = { ...it, qty: n, uid: left === it.qty ? it.uid : it.uid + "-" + left };
-    const spot = findSpot(inv, piece);
+    const spot = findSpot(inv, piece, W, H);
     if (!spot) break;
     inv.push({ item: piece, x: spot[0], y: spot[1] });
     left -= n;
@@ -75,4 +75,15 @@ export function consume(inv: InvEntry[], tplId: string, n = 1): boolean {
 export function removeEntry(inv: InvEntry[], uid: string): InvEntry | null {
   const i = inv.findIndex((e) => e.item.uid === uid);
   return i < 0 ? null : inv.splice(i, 1)[0];
+}
+
+// junta as pilhas e põe tudo em ordem: arma, armadura, acessório, poção, material
+const RANK: Record<string, number> = { weapon: 0, shield: 1, armor: 2, acc: 3, potion: 4, material: 5 };
+export function sortInv(inv: InvEntry[], W = INV_W, H = INV_H) {
+  const l = inv.map((e) => e.item).sort((a, b) => {
+    const s = tpl(a.tpl), t = tpl(b.tpl);
+    return RANK[s.kind] - RANK[t.kind] || (s.slot ?? "").localeCompare(t.slot ?? "") || t.level - s.level || s.name.localeCompare(t.name);
+  });
+  inv.length = 0;
+  for (const it of l) addItem(inv, it, W, H);
 }

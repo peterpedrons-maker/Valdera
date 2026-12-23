@@ -1,0 +1,110 @@
+import type { Character } from "./character";
+import { ENGRAVE, ONLY_ENGRAVED, tierOf } from "./data/extras";
+import { ITEM_TPL, tpl } from "./data/items";
+import { MOD_POOL } from "./loot";
+import type { Rng } from "./rng";
+import type { ItemInstance, StatKey } from "./types";
+
+// Ferreiro e Gravador (REGRAS.md, seção 12). O item nunca quebra: no refino ele pode voltar de
+// nível; na gravação só se perde o material.
+
+export const REFINE_MAX = 9;
+const CHANCE = [95, 90, 85, 70, 60, 45, 30, 18, 10];
+const STONES = [1, 1, 2, 2, 3, 4, 5, 6, 8];
+export const refinable = (it: ItemInstance) => ["weapon", "armor", "shield"].includes(tpl(it.tpl).kind);
+// pra onde volta quando falha
+export const fallTo = (r: number) => (r <= 2 ? r : r <= 5 ? r - 1 : 3);
+export const stoneOf = (it: ItemInstance) => `pedra-refino-${tierOf(tpl(it.tpl).level)}`;
+export function refineCost(it: ItemInstance) {
+  const L = tpl(it.tpl).level, r = it.refine ?? 0;
+  return { chance: CHANCE[r] ?? 0, stones: STONES[r] ?? 0, gold: Math.round((30 + L * 12 + L * L * 0.5) * (1 + r * 0.6)) };
+}
+export type CraftResult = { ok: false; reason: string } | { ok: true; done: boolean; text: string };
+const no = (reason: string): CraftResult => ({ ok: false, reason });
+
+export function refine(ch: Character, uid: string, o: { bless?: boolean; precise?: boolean }, rng: Rng): CraftResult {
+  const it = ch.find(uid);
+  if (!it || !refinable(it)) return no("Isto não se refina.");
+  const r = it.refine ?? 0, c = refineCost(it), stone = stoneOf(it), t = tierOf(tpl(it.tpl).level);
+  if (r >= REFINE_MAX) return no("Já está no máximo.");
+  if (!ITEM_TPL[stone] || ch.count(stone) < c.stones) return no("Faltam Pedras de Refino.");
+  if (ch.d.gold < c.gold) return no("Ouro insuficiente.");
+  if (o.bless && !ch.count(`bencao-${t}`)) return no("Você não tem Pergaminho de Bênção.");
+  if (o.precise && !ch.count(`precisao-${t}`)) return no("Você não tem Pergaminho de Precisão.");
+  ch.d.gold -= c.gold;
+  ch.consume(stone, c.stones);
+  if (o.bless) ch.consume(`bencao-${t}`, 1);
+  if (o.precise) ch.consume(`precisao-${t}`, 1);
+  const done = rng.chance(Math.min(1, (c.chance + (o.precise ? 10 : 0)) / 100));
+  const to = done ? r + 1 : o.bless ? r : fallTo(r);
+  it.refine = to;
+  ch.recompute();
+  const n = tpl(it.tpl).name;
+  return { ok: true, done, text: done ? `${n} agora é +${to}!` : to < r ? `Falhou. ${n} voltou para +${to}.` : `Falhou. ${n} continua +${to}.` };
+}
+
+// ------------------------------------------------------------------ encaixes
+export const socketed = (it: ItemInstance) => refinable(it);
+// quais atributos este item aceita gravar ("atk" vira ataque mágico no cajado)
+export function engravable(it: ItemInstance): StatKey[] {
+  const s = tpl(it.tpl).slot;
+  return s ? ([...new Set([...(MOD_POOL[s] ?? []), ...(ONLY_ENGRAVED[s] ?? [])])] as StatKey[]).filter((k) => ENGRAVE[k]) : [];
+}
+export const ESS_MAX = 10;
+export const engraveChance = (ess: number) => 35 + 6 * ess; // 1 → 41%, 10 → 95%
+// chance de cada nível quando dá certo
+export function levelOdds(ess: number, pure: boolean): [number, number, number, number] {
+  const w = [12 - ess, 2 + ess * 0.8, ess * 0.55], s = w[0] + w[1] + w[2];
+  return pure ? [0, 0, 65, 35] : [(w[0] / s) * 100, (w[1] / s) * 100, (w[2] / s) * 100, 0];
+}
+export const engraveGold = (it: ItemInstance) => Math.round(80 + tpl(it.tpl).level * 22);
+
+export function engrave(ch: Character, uid: string, i: number, scroll: string, ess: number, pure: boolean, rng: Rng): CraftResult {
+  const it = ch.find(uid), s = ITEM_TPL[scroll], g = it && engraveGold(it);
+  if (!it || !s?.engrave || !socketed(it)) return no("Isto não dá pra gravar.");
+  const t = tierOf(tpl(it.tpl).level), e = `essencia-${t}`, p = `essencia-pura-${t}`;
+  if (i >= (it.sockets ?? 0) || i < 0) return no("Este encaixe não existe.");
+  if (it.engr?.[i]) return no("Este encaixe já está gravado. Use o Solvente antes.");
+  if (s.tier !== t) return no("O pergaminho não alcança o nível deste item.");
+  if (!engravable(it).includes(s.engrave)) return no("Este atributo não entra neste tipo de item.");
+  if (it.engr?.some((q) => q?.stat === s.engrave)) return no("Este item já tem esse atributo gravado.");
+  ess = Math.max(1, Math.min(ESS_MAX, Math.round(ess)));
+  if (!ch.count(scroll)) return no("Você não tem esse pergaminho.");
+  if (ch.count(e) < ess) return no("Falta Essência Rúnica.");
+  if (pure && !ch.count(p)) return no("Você não tem Essência Pura.");
+  if (ch.d.gold < g!) return no("Ouro insuficiente.");
+  ch.d.gold -= g!;
+  ch.consume(scroll, 1);
+  ch.consume(e, ess);
+  if (pure) ch.consume(p, 1);
+  if (!rng.chance(engraveChance(ess) / 100)) return { ok: true, done: false, text: "A gravação falhou. O pergaminho e a essência se perderam." };
+  const o = levelOdds(ess, pure);
+  let roll = rng.next() * 100, lv = 1;
+  for (let k = 0; k < 4; k++) if ((roll -= o[k]) <= 0 && o[k] > 0) { lv = k + 1; break; }
+  it.engr ??= [];
+  while (it.engr.length < it.sockets!) it.engr.push(null);
+  it.engr[i] = { stat: s.engrave, lv };
+  ch.recompute();
+  return { ok: true, done: true, text: `Gravação de nível ${lv}!` };
+}
+export function chisel(ch: Character, uid: string): CraftResult {
+  const it = ch.find(uid);
+  if (!it || !socketed(it)) return no("O Cinzel não serve nisto.");
+  const c = `cinzel-${tierOf(tpl(it.tpl).level)}`;
+  if (it.chis) return no("Este item já foi cinzelado.");
+  if (!ch.count(c)) return no("Você não tem um Cinzel.");
+  ch.consume(c, 1);
+  it.chis = true;
+  it.sockets = (it.sockets ?? 0) + 1;
+  return { ok: true, done: true, text: `${tpl(it.tpl).name} ganhou um encaixe.` };
+}
+export function dissolve(ch: Character, uid: string, i: number): CraftResult {
+  const it = ch.find(uid);
+  if (!it?.engr?.[i]) return no("Este encaixe já está vazio.");
+  const c = `solvente-${tierOf(tpl(it.tpl).level)}`;
+  if (!ch.count(c)) return no("Você não tem Solvente.");
+  ch.consume(c, 1);
+  it.engr[i] = null;
+  ch.recompute();
+  return { ok: true, done: true, text: "O encaixe está limpo." };
+}

@@ -3,11 +3,11 @@
 Este documento define como o personagem funciona: atributos, treino, habilidades e ritmo de luta.
 As cinco classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro** e **Mago**.
 
-- **Vale mais que o `apps/valdera/DESIGN-MMO.md`** onde os dois discordarem (ver [seção 13](#13-o-que-muda-em-relação-ao-documento-antigo)).
+- **Vale mais que o `apps/valdera/DESIGN-MMO.md`** onde os dois discordarem (ver [seção 14](#14-o-que-muda-em-relação-ao-documento-antigo)).
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
 - **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 99, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
-- **Já está no jogo até o nível 20 das cinco classes.** O que tem 🕓 ainda não dá pra usar. A [seção 12](#12-o-que-já-existe-e-o-que-falta) diz o que
+- **Já está no jogo até o nível 20 das cinco classes.** O que tem 🕓 ainda não dá pra usar. A [seção 13](#13-o-que-já-existe-e-o-que-falta) diz o que
   existe e o que falta, e onde fica no código.
 
 ---
@@ -699,7 +699,89 @@ Guerreiro; as outras quatro classes foram testadas até o nível 20.
 
 ---
 
-## 12. O que já existe e o que falta
+## 12. Itens, refino e gravação
+
+As decisões vêm do documento antigo; aqui estão os números que valem no jogo. Por enquanto existe só o tier **Baixo**
+(itens até o nível 20) e as versões **+0 a +2** dos acessórios, que é o que o mapa de hoje alcança.
+
+**Um item nunca quebra.** No refino ele pode voltar de nível; na gravação só se perde o material.
+
+### Refino: Nilo, o Ferreiro
+
+Arma, escudo e armadura vão de +0 a +9. Cada nível soma 8% na base, e a partir do +7 mais 5% por nível: o +9 dá +87%.
+
+| Refino | Chance | Pedras | Se falhar |
+|---|---|---|---|
+| +0 → +1 | 95% | 1 | Só perde o material |
+| +1 → +2 | 90% | 1 | Só perde o material |
+| +2 → +3 | 85% | 2 | Só perde o material |
+| +3 → +4 | 70% | 2 | Volta 1 nível |
+| +4 → +5 | 60% | 3 | Volta 1 nível |
+| +5 → +6 | 45% | 4 | Volta 1 nível |
+| +6 → +7 | 30% | 5 | Volta pra +3 |
+| +7 → +8 | 18% | 6 | Volta pra +3 |
+| +8 → +9 | 10% | 8 | Volta pra +3 |
+
+- **Ouro:** `(30 + 12 L + 0,5 L²) × (1 + 0,6 × refino)`, com L = nível do item.
+- **Pergaminho de Bênção:** se falhar, não volta. **Pergaminho de Precisão:** +10% de chance.
+- **Brilho:** a arma acende no +7, muda de cor no +8 e ganha aura no +9.
+
+### Encaixes: Vasco, o Gravador
+
+O item cai com 0 (50%), 1 (35%) ou 2 (15%) encaixes. O **Cinzel** abre mais um, nunca falha, e cada item só aceita um
+na vida. Por isso só quem caiu com 2 chega a 3.
+
+- **Gravar** gasta 1 pergaminho, de 1 a 10 essências e ouro (`80 + 22 L`).
+- **Chance:** `35% + 6% × essências`: de 41% com uma a 95% com dez.
+- **Nível da gravação:** mais essência, melhor resultado. O nível 4 só sai com **Essência Pura**, 35% das vezes.
+- **Solvente** limpa um encaixe. O mesmo atributo não entra duas vezes no mesmo item.
+- **Só existem gravados:** Dano de Habilidade (arma) e Limite de Crítico (arma e mãos), que leva o teto de 55% até 70%.
+
+| Pergaminho | Atributos | Ponta do rolo |
+|---|---|---|
+| Fácil | Ataque, Vida, Defesa | Verde |
+| Média | Precisão, Resistência, Regeneração, Movimento, Bloqueio | Azul |
+| Difícil | Esquiva, Velocidade de Ataque, Penetração | Roxo |
+| Muito difícil | Ataque em %, Dano Crítico, Dano de Habilidade | Laranja |
+| Raríssima | Taxa Crítica, Limite de Crítico | Vermelho |
+
+### Acessórios e capas: Iolanda, a Joalheira
+
+4 anéis, 1 colar, 2 brincos, 2 braceletes e a capa, que aparece no corpo. São itens fixos, sem sorteio, sem refino e
+sem encaixe. A Iolanda vende o +0; daí em diante **só cai pronto**.
+
+| Caverna | O que cai lá |
+|---|---|
+| Gruta do Carvalho | Anel da Mira, Colar da Fonte, Brinco do Sábio, Capa do Arcanista |
+| Toca da Alcateia | Anel do Crítico, Brinco da Raposa, Bracelete da Fúria, Capa do Andarilho |
+| Gruta do Urso-Rei | Anel do Combatente, do Arcano e da Muralha, Colar da Vida, Bracelete de Pedra, Capa do Guardião |
+
+**Teto só nos 4 anéis juntos:** 33% de dano crítico e 10% de taxa crítica.
+
+### O que cai, na prática
+
+Média simulada: 300 javalis por hora, 200 esqueletos por hora, e por chefe abatido.
+
+| | Javali, 1 hora | Esqueleto, 1 hora | Aranha-Mãe | Lobo Alfa | Rei Sepulto |
+|---|---|---|---|---|---|
+| Pedra de Refino | 15 | 18 | 2,4 | 2,7 | 3 |
+| Essência Rúnica | 10 | 7 | 3 | 3,5 | 4 |
+| Pergaminho de gravação | 3,6 | 2,5 | 75% | 75% | 75% |
+| Pergaminho de crítico | 1 a cada 20 h | 1 a cada 25 h | 3% | 3% | 3% |
+| Bênção | 0,7 | 0,4 | 18% | 18% | 18% |
+| Cinzel | não cai | 1 a cada 5 h | 4% | 8% | 12% |
+| Essência Pura | não cai | não cai | 5% | 10% | 15% |
+| Acessório +1 | não cai | 1 a cada 3 h | 10% | 18% | 30% |
+| Acessório +2 | não cai | não cai | não cai | 4% | 12% |
+
+### Armazém: Olívia
+
+45 espaços e o ouro que quiser. É da conta, não do personagem: quem começa outro herói encontra tudo lá. A senha entra
+com o jogo online. A mochila tem 42 espaços e um botão que organiza.
+
+---
+
+## 13. O que já existe e o que falta
 
 | | Situação |
 |---|---|
@@ -715,6 +797,8 @@ Guerreiro; as outras quatro classes foram testadas até o nível 20.
 | Paladino até o nível 20: 15 ativas e 2 passivas, somando os dois caminhos | ✅ `src/sim/data/skills.ts` |
 | Habilidades do nível 30 em diante | 🕓 Aparecem na janela com cadeado |
 | Peso, daikatana, maça e as outras segundas armas | 🕓 Falta |
+| Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |
+| Armazém da conta | ✅ `src/sim/vault.ts` |
 | Livros, cristais e estágio Mestre | 🕓 Depois |
 | Caçadora, Bárbaro e Mago até o nível 20: 15 ativas e 2 passivas cada | ✅ `src/sim/data/skills-outras.ts` |
 | Ataque à distância, magia, veneno, armadilha, totem, familiar | ✅ `src/sim/tiles.ts`; desenho em `src/game/shots.ts` |
@@ -725,12 +809,13 @@ Guerreiro; as outras quatro classes foram testadas até o nível 20.
 1. ✅ Fórmulas, treino, pontos, janela de habilidades, atalhos e Guerreiro até o nível 20.
 2. **Teste jogando** e ajuste dos números.
 3. ✅ As cinco classes até o nível 20.
-4. Itens e sistemas, com a daikatana e a maça.
-5. Mapas e monstros de nível mais alto, com as habilidades do 30 em diante.
+4. ✅ Refino, encaixes, acessórios e armazém.
+5. A segunda arma de cada classe: daikatana, maça, besta, dois machados, varinha e orbe.
+6. Mapas e monstros de nível mais alto, com as habilidades do 30 em diante.
 
 ---
 
-## 13. O que muda em relação ao documento antigo
+## 14. O que muda em relação ao documento antigo
 
 | Antes | Agora |
 |---|---|

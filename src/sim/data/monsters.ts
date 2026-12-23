@@ -28,6 +28,7 @@ export interface MonsterTpl {
   //  arrancada: dispara em linha reta; se errar, fica tonto · patada: os 3 quadrados da frente
   //  bote: salta de longe em cima · teia: prende o passo de longe
   special?: { kind: Special; every: [number, number]; warn: number; power: number; from?: number }; // from = nível em que passa a usar
+  relics?: { from: string; v: number; p: number }[]; // acessórios que derruba: de que caverna, versão +N e chance
   retreat?: boolean; // morde e se afasta
   summon?: [string, number]; // chefe: chama ajuda na metade da vida
   undead?: boolean; // morto-vivo: a luz do Paladino pega mais forte
@@ -77,6 +78,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     speed: 2.8, aggro: 5, reach: 1.25, attackCd: [1.5, 2.6], windup: 0.45, power: 1.15, radius: 0.45, scale: 1,
     special: { kind: "teia", every: [7, 11], warn: 0.75, power: 0.5 },
     drops: { gold: 0.75, potHp: 0.12, potMp: 0.08, equip: 0.09, refine: 0.06 },
+    relics: [{ from: "Gruta do Carvalho", v: 0, p: 0.004 }, { from: "Gruta do Carvalho", v: 1, p: 0.0012 }],
   },
   esqueleto: {
     id: "esqueleto", name: "Esqueleto da Guarda", levels: [14, 18], behavior: "brute", undead: true,
@@ -84,6 +86,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     speed: 2.5, aggro: 6, reach: 1.3, attackCd: [1.6, 2.6], windup: 0.5, power: 1.25, radius: 0.45, scale: 1,
     special: { kind: "patada", every: [6, 9], warn: 0.85, power: 1.5 },
     drops: { gold: 0.9, potHp: 0.14, potMp: 0.1, equip: 0.13, refine: 0.09 },
+    relics: [{ from: "Gruta do Urso-Rei", v: 0, p: 0.006 }, { from: "Gruta do Urso-Rei", v: 1, p: 0.002 }],
   },
   "aranha-mae": {
     id: "aranha-mae", name: "Aranha-Mãe", levels: [8, 8], behavior: "charger", boss: true,
@@ -92,6 +95,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     special: { kind: "teia", every: [8, 12], warn: 0.75, power: 0.5 },
     summon: ["aranha", 2],
     drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.8 },
+    relics: [{ from: "Gruta do Carvalho", v: 0, p: 0.3 }, { from: "Gruta do Carvalho", v: 1, p: 0.1 }],
   },
   "lobo-alfa": {
     id: "lobo-alfa", name: "Lobo Alfa", levels: [14, 14], behavior: "pack", boss: true,
@@ -100,6 +104,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     special: { kind: "bote", every: [7, 10], warn: 0.6, power: 1.3 },
     summon: ["lobo", 2],
     drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 0.9 },
+    relics: [{ from: "Toca da Alcateia", v: 0, p: 0.25 }, { from: "Toca da Alcateia", v: 1, p: 0.18 }, { from: "Toca da Alcateia", v: 2, p: 0.04 }],
   },
   "rei-sepulto": {
     id: "rei-sepulto", name: "Rei Sepulto", levels: [19, 19], behavior: "brute", undead: true, boss: true,
@@ -108,6 +113,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     special: { kind: "patada", every: [7, 10], warn: 0.9, power: 1.4 },
     summon: ["esqueleto", 2],
     drops: { gold: 1, potHp: 1, potMp: 0.8, equip: 1, refine: 1 },
+    relics: [{ from: "Gruta do Urso-Rei", v: 1, p: 0.3 }, { from: "Gruta do Urso-Rei", v: 2, p: 0.12 }],
   },
 };
 
