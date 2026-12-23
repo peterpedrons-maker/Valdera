@@ -99,9 +99,9 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 2px; }
 .pick { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 0; font: 700 18px/1 var(--serif); color: var(--dim); background: #120d0ab0; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; transition: color 0.2s, box-shadow 0.2s; }
 .pick .face { flex: none; width: 54px; height: 54px; overflow: hidden; background: #2f3a2a; }
-.pick .face img { display: block; height: 285px; max-width: none; filter: grayscale(0.7) brightness(0.8); transition: filter 0.2s; }
-.pick .face .guerreiro { margin: -8px 0 0 -39px; }
-.pick .face .paladino { margin: -4px 0 0 -98px; }
+.pick .face img { display: block; height: 230px; max-width: none; filter: grayscale(0.7) brightness(0.8); transition: filter 0.2s; }
+.pick .face .guerreiro { margin: -16px 0 0 -30px; }
+.pick .face .paladino { margin: -10px 0 0 -57px; }
 .pick:hover { color: var(--text); }
 .pick.on { color: #fff0c4; background: linear-gradient(90deg, #6a1c14, #3a120d); box-shadow: 0 0 0 1px #1a0c05, 0 0 0 2px #e3bd66, 0 0 14px #e3bd6640; }
 .pick.on img { filter: none; }

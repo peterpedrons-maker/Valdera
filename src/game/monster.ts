@@ -416,6 +416,7 @@ export class MonsterView {
     this.body.position.set(0, -d.hipY, -d.hipZ);
     this.root.add(this.body);
     this.head.position.set(...d.neck);
+    this.head.scale.setScalar(1.2); // cabeça maior: mesma proporção de desenho animado da gente
     this.body.add(this.head);
     const jawMesh = new THREE.Mesh(g.jaw, this.mat);
     jawMesh.castShadow = true;

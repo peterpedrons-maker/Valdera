@@ -148,12 +148,12 @@ float triH(vec3 p, vec3 w, float layer) {
 }
 float charH(vec3 p, vec3 w) {
   int li = int(vTex + 0.5);
-  if (li == 5) return triH(p * 1.7, w, 13.0) * 0.022 + triH(p * 9.0, w, 5.0) * 0.0009;
-  if (li == 6) return triH(p * 2.1 + 0.3, w, 13.0) * 0.011 + triH(p * 4.0, w, 6.0) * 0.0022;
-  if (li == 7) return triH(p * 2.6, w, 7.0) * 0.0006;
+  if (li == 5) return triH(p * 1.1, w, 13.0) * 0.012;
+  if (li == 6) return triH(p * 1.3 + 0.3, w, 13.0) * 0.006;
+  if (li == 7) return 0.0;
   #ifdef FUR
   // pelo do bicho: fios ao longo do corpo, em tufos
-  if (li == 12) return triH(p * vec3(3.2, 1.7, 3.2), w, 12.0) * 0.02 + triH(p * vec3(1.5, 0.8, 1.5), w, 13.0) * 0.03;
+  if (li == 12) return triH(p * vec3(1.5, 0.8, 1.5), w, 13.0) * 0.012; // só tufos largos: desenho animado, não fio a fio
   #endif
   if (li == 12) return triH(p * vec3(5.0, 2.4, 5.0), w, 12.0) * 0.0045;
   return 0.0;
@@ -315,14 +315,19 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
           float L = li == 5 ? ${SURF.pano - 1}.0 : li == 6 ? ${SURF.couro - 1}.0 : li == 7 ? ${SURF.ferro - 1}.0 : li == 12 ? ${SURF.pelo - 1}.0 : -1.0;
           if (L >= 0.0) {
             #ifdef FUR
-              vec3 sc = surfTriK(L, 1.5);
+              diffuseColor.rgb *= pow(surfTriK(L, 0.9), vec3(0.5));
             #else
-              vec3 sc = surfTriK(L, li == 12 ? 4.2 : li == 7 ? 2.4 : 2.6);
+              // gente: a pintura é só um sopro por cima da cor chapada (desenho animado)
+              diffuseColor.rgb *= pow(surfTriK(L, li == 12 ? 4.2 : 1.3), vec3(li == 12 ? 1.4 : li == 7 ? 0.3 : li == 6 ? 0.16 : 0.3));
             #endif
-            diffuseColor.rgb *= pow(sc, vec3(li == 7 ? 1.1 : 1.7));
           }
           // pintura de sprite: mais claro em cima, mais escuro perto do chão
-          diffuseColor.rgb *= mix(0.66, 1.06, smoothstep(-0.05, 1.25, vWY));
+          #ifdef FUR
+            diffuseColor.rgb *= mix(0.66, 1.06, smoothstep(-0.05, 1.25, vWY));
+          #else
+            // cor chapada precisa de um pouco menos de luz que a texturizada, senão branco e pele estouram
+            diffuseColor.rgb *= mix(0.6, 0.86, smoothstep(-0.05, 1.2, vWY));
+          #endif
         }
         #else
         diffuseColor.rgb *= pow(surfAny(vTex), vec3(2.2));
@@ -343,8 +348,13 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
           float h0 = charH(vLP, hw);
           float hx = charH(vLP + dFdx(vLP), hw) - h0, hy = charH(vLP + dFdy(vLP), hw) - h0;
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
-          hx += surfDh.x * 0.9;
-          hy += surfDh.y * 0.9;
+          #ifdef FUR
+            hx += surfDh.x * 0.22;
+            hy += surfDh.y * 0.22;
+          #else
+            hx += surfDh.x * (vTex > 11.5 ? 0.7 : 0.16);
+            hy += surfDh.y * (vTex > 11.5 ? 0.7 : 0.16);
+          #endif
           vec3 r1 = cross(py, normal), r2 = cross(normal, px);
           float dt = dot(px, r1);
           if (abs(dt) > 1e-10) normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2));
@@ -408,6 +418,11 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
           }
           // contorno de pincel: a borda do corpo escurece e puxa pro roxo, como nos sprites clássicos
           float edge = smoothstep(0.62, 0.12, nv.z);
+          // lâmina: a face inteira é chata, então sem contorno (senão some escura); as duas faces já vêm pintadas
+          if (vTex > 2.5 && vTex < 3.5) {
+            edge = 0.0;
+            outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.12, 0.6);
+          }
           outgoingLight *= mix(vec3(1.0), vec3(0.34, 0.27, 0.36), edge * 0.85);
         #endif
         #ifdef LEAF

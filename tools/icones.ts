@@ -8,6 +8,7 @@ import { CLIPS } from "../src/game/clips";
 import { CreatureView, isCreature } from "../src/game/creature";
 import { CLASS_APPEARANCE, characterGeometry, faceLook, type Appearance, type Equipment } from "../src/game/gear";
 import { LOOK, animeMaterial, setSmoothLook } from "../src/game/materials";
+import { stocky } from "../src/game/hero";
 import { MonsterView } from "../src/game/monster";
 import { NPCS } from "../src/game/npcs";
 import { Rig, shieldGeometry, weaponGeometry, type WeaponId } from "../src/game/rig";
@@ -86,10 +87,6 @@ function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: 
 }
 // espada e poção pequena ocupam menos do quadro: dá pra comparar tamanho batendo o olho
 const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /-p$/.test(id) ? 1.5 : /^hands/.test(id) ? 1.0 : 1.14);
-const tintOf = (id: string) => {
-  const t = ITEM_TPL[id], f = t?.faixa;
-  return f === "Bronze" ? "#eab070" : f === "Enferrujado" && t.kind !== "armor" ? "#d8b096" : "#ffffff";
-};
 
 // ------------------------------------------------------------------ atlas
 function atlas(list: [string, HTMLCanvasElement][], cell: number, cols: number) {
@@ -138,7 +135,7 @@ function person(app: Appearance, eq: Equipment, o: { weapon?: [WeaponId, number,
   rig.setGeometry(geo);
   rig.face!.setLook(faceLook(app, eq));
   if (o.weapon) rig.setWeapon(o.weapon[0], o.weapon[1]), rig.setShield(o.weapon[2]);
-  rig.bones.head.scale.setScalar(1.12);
+  stocky(rig.bones);
   const an = new Animator(rig.bones), art = new Articulation(rig.bones, { fingers: true });
   an.play(CLIPS[o.clip ?? "idle"], 0);
   an.update(o.t ?? 0.02);
@@ -495,7 +492,7 @@ const icones = {
     await loadSurfaces();
     if (g === "itens") {
       const ids = [...Object.keys(ITEM_TPL), "ouro"];
-      const a = atlas(ids.map((id) => [id, inked(model(geometryOf(id)!, { tint: tintOf(id), pad: padOf(id) }), 6)]), 104, 8);
+      const a = atlas(ids.map((id) => [id, inked(model(geometryOf(id)!, { pad: padOf(id) }), 6)]), 104, 8);
       return { files: { "itens.webp": a.url }, index: a.index };
     }
     if (g === "golpes") {

@@ -11,12 +11,11 @@ import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, Rig, WEAPON_INFO, canStow, type Weap
 // Personagem no mundo de quadrados: só a aparência. A regra diz onde ele está, pra onde olha e
 // quando bate; aqui a passada, os golpes, a arma guardada fora de combate e a capa.
 
-export const HERO_SCALE = 1.0;
-// proporção de peça de tabuleiro: cabeça, mão e pé um tiquinho maiores, pra ler de longe
+export const HERO_SCALE = 1.08;
+// proporção de desenho animado: cabeça, mão e pé maiores leem melhor na câmera de cima
 export function stocky(B: Record<string, THREE.Bone>) {
-  B.head.scale.setScalar(1.16);
-  for (const b of ["handL", "handR"]) B[b].scale.setScalar(1.18);
-  for (const b of ["footL", "footR"]) B[b]?.scale.setScalar(1.12);
+  B.head.scale.setScalar(1.27);
+  for (const b of ["handL", "handR"]) B[b].scale.setScalar(1.12);
 }
 const SWINGS: Record<"greatsword" | "sword", string[]> = { greatsword: ["gs1", "gs2", "gs3"], sword: ["a1", "a2", "a4"] };
 

@@ -5,7 +5,7 @@ import type { FaceLook } from "./gear";
 
 // =============================================================================
 // Rosto pintado: um atlas de expressões desenhado em alta resolução (olho com íris, pálpebra
-// e brilho, sobrancelha em fios, sombra da órbita, corado), aplicado numa malha fina que é
+// e brilho, sobrancelha cheia, corado), aplicado numa malha fina que é
 // projetada na superfície esculpida da cabeça — a pintura acompanha nariz, órbita e barba.
 // Trocar de expressão = trocar a célula do atlas (piscar, raiva, dor, grito, alegria).
 // =============================================================================
@@ -16,16 +16,16 @@ const ORDER: Expr[] = ["neutral", "blink", "angry", "hurt", "shout", "happy"];
 const PX = 320; // pixels por célula
 const X0 = -0.088, X1 = 0.088, Y0 = 0.02, Y1 = 0.196; // janela do rosto no osso da cabeça (m)
 const K = PX / (X1 - X0);
-const EX = 0.0385, EY = 0.1255; // centro do olho
+const EX = 0.0415, EY = 0.127; // centro do olho
 
 // abertura (0–1), inclinação da sobrancelha, altura da sobrancelha, boca aberta
 const POSE: Record<Expr, { open: number; tilt: number; lift: number; mouth: number; smile: number }> = {
-  neutral: { open: 1, tilt: 0, lift: 0, mouth: 0, smile: 0.15 },
-  blink: { open: 0, tilt: 0, lift: -0.001, mouth: 0, smile: 0.15 },
+  neutral: { open: 1, tilt: -0.0022, lift: 0, mouth: 0, smile: 0.35 },
+  blink: { open: 0, tilt: -0.0022, lift: -0.001, mouth: 0, smile: 0.35 },
   angry: { open: 0.78, tilt: 0.0058, lift: -0.0045, mouth: 0.18, smile: -0.5 },
   hurt: { open: 0.12, tilt: -0.005, lift: -0.002, mouth: 0.45, smile: -0.7 },
   shout: { open: 1, tilt: 0.005, lift: -0.001, mouth: 1, smile: 0 },
-  happy: { open: 0.45, tilt: -0.001, lift: 0.003, mouth: 0.3, smile: 1 },
+  happy: { open: 0.82, tilt: -0.001, lift: 0.003, mouth: 0.3, smile: 1 },
 };
 
 function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
@@ -47,11 +47,9 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
   };
   const dark = "#6a3420";
   for (const q of [1, -1]) {
-    soft(q * EX, EY + 0.004, 0.027, 0.017, dark, 0.42); // órbita
-    soft(q * 0.017, 0.134, 0.011, 0.02, dark, 0.3); // lado da ponte do nariz
-    soft(q * 0.054, 0.093, 0.024, 0.016, L.female ? "#e8604a" : "#c85a3a", L.female ? 0.4 : 0.24);
-    soft(q * 0.014, 0.081, 0.009, 0.006, "#5a2416", 0.6); // narina
-    soft(q * 0.026, 0.075, 0.008, 0.017, dark, 0.2); // sulco da bochecha
+    soft(q * EX, EY + 0.006, 0.032, 0.02, dark, 0.2); // órbita
+    soft(q * 0.058, 0.09, 0.027, 0.018, "#f0604a", L.female ? 0.5 : 0.3); // bochecha corada
+    soft(q * 0.013, 0.0775, 0.008, 0.005, "#7a3420", 0.5); // narina
   }
   soft(0, 0.0765, 0.02, 0.006, dark, 0.35);
   soft(0, 0.0415, 0.02, 0.005, dark, 0.35);
@@ -59,22 +57,23 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
   for (const q of [1, -1]) {
     // coordenadas do olho: u pra fora do rosto, v pra cima
     const ux = (u: number) => X(q * (EX + u)), vy = (v: number) => Y(EY + v);
-    const w = 0.0185, up = 0.0088 * p.open, dn = 0.0056 * (0.35 + 0.65 * p.open);
-    const inn = -0.0165, innV = -0.0022, outV = L.female ? 0.0022 : 0.0008;
+    // olho grande e limpo, de desenho animado: uma forma, uma íris, um brilho
+    const w = 0.0225, up = 0.0145 * p.open, dn = 0.0088 * (0.35 + 0.65 * p.open);
+    const inn = -0.0205, innV = -0.0028, outV = L.female ? 0.003 : 0.0012;
     const almond = () => {
       g.beginPath();
       g.moveTo(ux(inn), vy(innV));
-      g.bezierCurveTo(ux(-0.008), vy(up * 1.25), ux(0.009), vy(up * 1.2), ux(w), vy(outV));
-      g.bezierCurveTo(ux(0.01), vy(-dn * 1.2), ux(-0.007), vy(-dn * 1.2), ux(inn), vy(innV));
+      g.bezierCurveTo(ux(-0.012), vy(up * 1.3), ux(0.012), vy(up * 1.3), ux(w), vy(outV));
+      g.bezierCurveTo(ux(0.012), vy(-dn * 1.3), ux(-0.01), vy(-dn * 1.3), ux(inn), vy(innV));
       g.closePath();
     };
     if (p.open > 0.05) {
       g.save();
       almond();
-      g.fillStyle = "#f0e8e0";
+      g.fillStyle = "#fffaf2";
       g.fill();
       g.clip();
-      const ix = ux(-0.0006), iy = vy(0.0012), ir = 0.0082 * K;
+      const ix = ux(-0.0022), iy = vy(0.001), ir = 0.0118 * K;
       const gr = g.createRadialGradient(ix, iy + ir * 0.3, ir * 0.1, ix, iy, ir);
       const c = new THREE.Color(L.eye);
       gr.addColorStop(0, "#" + c.clone().lerp(new THREE.Color("#ffffff"), 0.35).getHexString());
@@ -86,17 +85,17 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
       g.fill();
       g.fillStyle = "#0c0808";
       g.beginPath();
-      g.arc(ix, iy, ir * 0.45, 0, 7);
+      g.arc(ix, iy, ir * 0.5, 0, 7);
       g.fill();
       // sombra da pálpebra sobre o globo
       const sg = g.createLinearGradient(0, vy(up), 0, vy(-dn));
-      sg.addColorStop(0, "rgba(60,30,30,0.62)");
-      sg.addColorStop(0.45, "rgba(60,30,30,0)");
+      sg.addColorStop(0, "rgba(60,30,30,0.4)");
+      sg.addColorStop(0.34, "rgba(60,30,30,0)");
       g.fillStyle = sg;
       g.fillRect(0, 0, PX, PX);
       g.fillStyle = "rgba(255,255,255,0.95)";
       g.beginPath();
-      g.arc(ix + ir * 0.36, iy - ir * 0.38, ir * 0.24, 0, 7);
+      g.arc(ix + ir * 0.36, iy - ir * 0.36, ir * 0.3, 0, 7);
       g.fill();
       g.restore();
     }
@@ -108,51 +107,41 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
       g.lineWidth = lw * K;
       g.beginPath();
       g.moveTo(ux(inn), vy(innV + dy));
-      g.bezierCurveTo(ux(-0.008), vy(up * 1.25 + dy - (p.open < 0.05 ? 0.003 : 0)), ux(0.009), vy(up * 1.2 + dy - (p.open < 0.05 ? 0.003 : 0)), ux(w + 0.001), vy(outV + dy));
+      g.bezierCurveTo(ux(-0.012), vy(up * 1.3 + dy - (p.open < 0.05 ? 0.005 : 0)), ux(0.012), vy(up * 1.3 + dy - (p.open < 0.05 ? 0.005 : 0)), ux(w + 0.001), vy(outV + dy));
       g.stroke();
     };
-    lid(0.004, 0.0014, "rgba(110,55,35,0.55)");
-    lid(0.0003, L.female ? 0.0026 : 0.0021, "#24130e");
+    lid(0.0003, L.female ? 0.0042 : 0.0034, "#24130e");
     if (L.female) {
       g.strokeStyle = "#24130e";
-      g.lineWidth = 0.0016 * K;
-      for (const [u, v, l] of [[w, outV, 0.006], [w - 0.004, up * 0.55, 0.005], [w - 0.008, up * 0.85, 0.004]]) {
+      g.lineWidth = 0.0026 * K;
+      for (const [u, v, l] of [[w, outV, 0.0075], [w - 0.005, up * 0.62, 0.006]]) {
         g.beginPath();
         g.moveTo(ux(u), vy(v));
         g.lineTo(ux(u + l * 0.9), vy(v + l * 0.75));
         g.stroke();
       }
     }
-    g.strokeStyle = "rgba(90,40,28,0.6)";
-    g.lineWidth = 0.001 * K;
+    g.strokeStyle = "rgba(90,40,28,0.45)";
+    g.lineWidth = 0.0012 * K;
     g.beginPath();
     g.moveTo(ux(inn), vy(innV));
-    g.bezierCurveTo(ux(-0.007), vy(-dn * 1.2), ux(0.01), vy(-dn * 1.2), ux(w), vy(outV));
+    g.bezierCurveTo(ux(-0.01), vy(-dn * 1.3), ux(0.012), vy(-dn * 1.3), ux(w), vy(outV));
     g.stroke();
     // sobrancelha: base cheia + fios
-    const by = 0.0185 + p.lift, th = L.female ? 0.0024 : 0.0042;
+    const by = 0.0265 + p.lift * 1.6, th = L.female ? 0.0034 : 0.0066;
     const bv = (t: number) => by - p.tilt * (1 - t) * 1.3 + p.tilt * t * 0.7 + Math.sin(t * Math.PI * 0.85) * (L.female ? 0.0045 : 0.003);
-    const bu = (t: number) => -0.021 + t * 0.045;
+    const bu = (t: number) => -0.024 + t * 0.049;
     g.fillStyle = L.brow;
     g.beginPath();
     for (let i = 0; i <= 12; i++) g.lineTo(ux(bu(i / 12)), vy(bv(i / 12) + th * (0.75 - 0.55 * (i / 12) ** 2)));
     for (let i = 12; i >= 0; i--) g.lineTo(ux(bu(i / 12)), vy(bv(i / 12) - th * (0.75 - 0.65 * (i / 12) ** 2)));
     g.closePath();
     g.fill();
-    g.strokeStyle = L.brow;
-    g.lineWidth = 0.0009 * K;
-    for (let i = 0; i < 16; i++) {
-      const t = i / 16;
-      g.beginPath();
-      g.moveTo(ux(bu(t)), vy(bv(t) - th * 0.5));
-      g.lineTo(ux(bu(t) + 0.0045), vy(bv(t) + th * (1.15 - 0.6 * t)));
-      g.stroke();
-    }
   }
   // lábios pintados: cheios no feminino, discretos no masculino
   {
     const c = new THREE.Color(L.lip), rgb = "#" + c.getHexString(), mw = L.female ? 0.0205 : 0.024, my = 0.0555, o = 0.0165 * p.mouth;
-    g.globalAlpha = L.female ? 0.85 : 0.5;
+    g.globalAlpha = L.female ? 0.85 : 0.35;
     g.fillStyle = rgb;
     g.beginPath();
     g.moveTo(X(-mw), Y(my));
@@ -187,10 +176,11 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
     g.stroke();
   } else {
     g.strokeStyle = "rgba(70,26,20,0.75)";
-    g.lineWidth = 0.0014 * K;
+    g.lineWidth = 0.0024 * K;
+    g.lineCap = "round";
     g.beginPath();
-    g.moveTo(X(-mw), Y(my + p.smile * 0.004));
-    g.quadraticCurveTo(X(0), Y(my - p.smile * 0.002), X(mw), Y(my + p.smile * 0.004));
+    g.moveTo(X(-mw), Y(my + p.smile * 0.012));
+    g.quadraticCurveTo(X(0), Y(my - p.smile * 0.012), X(mw), Y(my + p.smile * 0.012));
     g.stroke();
   }
 }

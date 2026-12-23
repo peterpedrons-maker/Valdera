@@ -8,20 +8,20 @@ type V3 = [number, number, number];
 
 // [nome, pai, offset local em repouso, ponta (fim do osso)]. Personagem olha pra +Z; a
 // esquerda dele é +X. Proporção anime "heroica atarracada": ~1,5 m, cabeça grande, ombros largos.
-// Proporção "herói de fantasia estilizada" (~1,75 m): cabeça um pouco grande, ombros e mãos
-// largos, pernas firmes. Cada osso longo é dividido em 2 (X e X2): o primeiro leva a dobra, a
+// Proporção de desenho animado elegante: cabeça ≈ 1/4,5 da altura (o osso da cabeça ainda é
+// aumentado em hero.ts), tronco em V, mãos e pés grandes, membros curtos que afinam e abrem. Cada osso longo é dividido em 2 (X e X2): o primeiro leva a dobra, a
 // segunda metade divide a torção — o membro gira sem "torcer como bala de papel" e a pele
 // dobra mais suave nas juntas (4 segmentos por braço/perna pra pesar os vértices).
 const BONE_DEFS: [string, string | null, V3, V3?][] = [
   ["root", null, [0, 0, 0], [0, 0.01, 0]],
-  ["hips", "root", [0, 0.84, 0], [0, 0.09, 0]],
-  ["spine", "hips", [0, 0.09, 0], [0, 0.09, 0]],
-  ["spine2", "spine", [0, 0.09, 0], [0, 0.09, 0]],
-  ["chest", "spine2", [0, 0.09, 0], [0, 0.09, 0]],
-  ["chest2", "chest", [0, 0.09, 0], [0, 0.13, 0]],
-  ["neck", "chest2", [0, 0.13, 0], [0, 0.045, 0]],
-  ["neck2", "neck", [0, 0.045, 0], [0, 0.045, 0]],
-  ["head", "neck2", [0, 0.045, 0], [0, 0.27, 0]],
+  ["hips", "root", [0, 0.752, 0], [0, 0.09, 0]],
+  ["spine", "hips", [0, 0.084, 0], [0, 0.09, 0]],
+  ["spine2", "spine", [0, 0.084, 0], [0, 0.09, 0]],
+  ["chest", "spine2", [0, 0.084, 0], [0, 0.09, 0]],
+  ["chest2", "chest", [0, 0.084, 0], [0, 0.13, 0]],
+  ["neck", "chest2", [0, 0.125, 0], [0, 0.035, 0]],
+  ["neck2", "neck", [0, 0.035, 0], [0, 0.035, 0]],
+  ["head", "neck2", [0, 0.035, 0], [0, 0.27, 0]],
   // cabelo: rabo curto (3) e mechas laterais (2 cada) com física
   ["hairB1", "head", [0, 0.2, -0.13], [0, -0.066, -0.088]],
   ["hairB2", "hairB1", [0, -0.066, -0.088], [0, -0.066, -0.088]],
@@ -32,11 +32,11 @@ const BONE_DEFS: [string, string | null, V3, V3?][] = [
   ["hairSR2", "hairSR1", [0, -0.07, 0], [0, -0.07, 0]],
   ["clavicleL", "chest2", [0.06, 0.09, 0], [0.2, 0, 0]],
   ["padL", "clavicleL", [0.2, 0.04, 0], [0.09, 0, 0]],
-  ["upperArmL", "clavicleL", [0.2, 0, 0], [0, -0.135, 0]],
-  ["upperArmL2", "upperArmL", [0, -0.135, 0], [0, -0.135, 0]],
-  ["foreArmL", "upperArmL2", [0, -0.135, 0], [0, -0.125, 0]],
-  ["foreArmL2", "foreArmL", [0, -0.125, 0], [0, -0.125, 0]],
-  ["handL", "foreArmL2", [0, -0.125, 0], [0, -0.09, 0]],
+  ["upperArmL", "clavicleL", [0.2, 0, 0], [0, -0.122, 0]],
+  ["upperArmL2", "upperArmL", [0, -0.122, 0], [0, -0.122, 0]],
+  ["foreArmL", "upperArmL2", [0, -0.122, 0], [0, -0.115, 0]],
+  ["foreArmL2", "foreArmL", [0, -0.115, 0], [0, -0.115, 0]],
+  ["handL", "foreArmL2", [0, -0.115, 0], [0, -0.09, 0]],
   ["idxL1", "handL", [0, -0.085, 0.042], [0, -0.04, 0]],
   ["idxL2", "idxL1", [0, -0.04, 0], [0, -0.035, 0]],
   ["fingL1", "handL", [0, -0.085, 0], [0, -0.04, 0]],
@@ -44,27 +44,27 @@ const BONE_DEFS: [string, string | null, V3, V3?][] = [
   ["thumbL", "handL", [-0.015, -0.03, 0.052], [0, -0.035, 0.03]],
   ["clavicleR", "chest2", [-0.06, 0.09, 0], [-0.2, 0, 0]],
   ["padR", "clavicleR", [-0.2, 0.04, 0], [-0.09, 0, 0]],
-  ["upperArmR", "clavicleR", [-0.2, 0, 0], [0, -0.135, 0]],
-  ["upperArmR2", "upperArmR", [0, -0.135, 0], [0, -0.135, 0]],
-  ["foreArmR", "upperArmR2", [0, -0.135, 0], [0, -0.125, 0]],
-  ["foreArmR2", "foreArmR", [0, -0.125, 0], [0, -0.125, 0]],
-  ["handR", "foreArmR2", [0, -0.125, 0], [0, -0.09, 0]],
+  ["upperArmR", "clavicleR", [-0.2, 0, 0], [0, -0.122, 0]],
+  ["upperArmR2", "upperArmR", [0, -0.122, 0], [0, -0.122, 0]],
+  ["foreArmR", "upperArmR2", [0, -0.122, 0], [0, -0.115, 0]],
+  ["foreArmR2", "foreArmR", [0, -0.115, 0], [0, -0.115, 0]],
+  ["handR", "foreArmR2", [0, -0.115, 0], [0, -0.09, 0]],
   ["idxR1", "handR", [0, -0.085, 0.042], [0, -0.04, 0]],
   ["idxR2", "idxR1", [0, -0.04, 0], [0, -0.035, 0]],
   ["fingR1", "handR", [0, -0.085, 0], [0, -0.04, 0]],
   ["fingR2", "fingR1", [0, -0.04, 0], [0, -0.035, 0]],
   ["thumbR", "handR", [0.015, -0.03, 0.052], [0, -0.035, 0.03]],
-  ["thighL", "hips", [0.12, -0.05, 0], [0, -0.18, 0]],
-  ["thighL2", "thighL", [0, -0.18, 0], [0, -0.18, 0]],
-  ["shinL", "thighL2", [0, -0.18, 0], [0, -0.18, 0]],
-  ["shinL2", "shinL", [0, -0.18, 0], [0, -0.18, 0]],
-  ["footL", "shinL2", [0, -0.18, 0], [0, -0.03, 0.12]],
+  ["thighL", "hips", [0.12, -0.05, 0], [0, -0.158, 0]],
+  ["thighL2", "thighL", [0, -0.158, 0], [0, -0.158, 0]],
+  ["shinL", "thighL2", [0, -0.158, 0], [0, -0.158, 0]],
+  ["shinL2", "shinL", [0, -0.158, 0], [0, -0.158, 0]],
+  ["footL", "shinL2", [0, -0.158, 0], [0, -0.03, 0.12]],
   ["toeL", "footL", [0, -0.03, 0.12], [0, 0, 0.07]],
-  ["thighR", "hips", [-0.12, -0.05, 0], [0, -0.18, 0]],
-  ["thighR2", "thighR", [0, -0.18, 0], [0, -0.18, 0]],
-  ["shinR", "thighR2", [0, -0.18, 0], [0, -0.18, 0]],
-  ["shinR2", "shinR", [0, -0.18, 0], [0, -0.18, 0]],
-  ["footR", "shinR2", [0, -0.18, 0], [0, -0.03, 0.12]],
+  ["thighR", "hips", [-0.12, -0.05, 0], [0, -0.158, 0]],
+  ["thighR2", "thighR", [0, -0.158, 0], [0, -0.158, 0]],
+  ["shinR", "thighR2", [0, -0.158, 0], [0, -0.158, 0]],
+  ["shinR2", "shinR", [0, -0.158, 0], [0, -0.158, 0]],
+  ["footR", "shinR2", [0, -0.158, 0], [0, -0.03, 0.12]],
   ["toeR", "footR", [0, -0.03, 0.12], [0, 0, 0.07]],
   // capa única: duas cadeias de física (borda esquerda cape*, direita scarf*) — o pano é
   // pesado entre elas, então balança e torce como um tecido só
@@ -508,6 +508,40 @@ function profBlade(len: number, z0: number, half: (t: number) => number, thick: 
   s.closePath();
   return alongZ(ext(s, thick, thick * 0.8, 4), z0);
 }
+// Lâmina de desenho animado: seção em losango (fio, quilha, fio) com uma face clara e a outra
+// escura já pintadas — o fio e a ponta se leem mesmo pequenos na tela.
+function blade(len: number, z0: number, half: (t: number) => number, thick: number, lit: string, dark: string, n = 26): Geo {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [];
+  const A = new THREE.Color(lit), B = new THREE.Color(dark);
+  const tri = (a: V3, b: V3, c: V3, k: THREE.Color, f: number): void => {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const m = new THREE.Vector3(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]).normalize();
+    if (m.y * f < 0) return tri(a, c, b, k, f); // normal sempre pra fora (senão a face se sombreia sozinha)
+    for (const q of [a, b, c]) pos.push(...q), nor.push(m.x, m.y, m.z), col.push(k.r, k.g, k.b);
+  };
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n, w0 = half(t0), w1 = Math.max(half(t1), 0.0004), y0 = thick * Math.min(1, w0 / half(0) + 0.15), y1 = i === n - 1 ? 0.0004 : thick * Math.min(1, w1 / half(0) + 0.15);
+    const za = z0 + t0 * len, zb = z0 + t1 * len;
+    for (const s of [1, -1]) for (const f of [1, -1]) {
+      // face entre a quilha (x = 0) e o fio (x = ±w)
+      const q0: V3 = [0, f * y0, za], q1: V3 = [0, f * y1, zb], e0: V3 = [s * w0, 0, za], e1: V3 = [s * w1, 0, zb], k = s > 0 ? A : B;
+      tri(q0, q1, e0, k, f);
+      tri(e0, q1, e1, k, f);
+    }
+  }
+  const g = new THREE.BufferGeometry(), c = pos.length / 3;
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute("shine", new THREE.BufferAttribute(new Float32Array(c).fill(0.35), 1));
+  g.setAttribute("tex", new THREE.BufferAttribute(new Float32Array(c).fill(3), 1)); // 3 = lâmina (materials.ts)
+  return g;
+}
+// folha: estreita na base, larga a dois terços e ponta longa
+const leafHalf = (w: number, belly: number, tip: number) => (t: number) => {
+  const b = w * (1 + belly * Math.sin(Math.min(1, t / (1 - tip * 0.6)) * Math.PI * 0.82) ** 2);
+  return t < 1 - tip ? b : b * Math.pow(Math.max(0, (1 - t) / tip), 0.8);
+};
 // afunila de `w` com `taper` ao longo do comprimento e termina em ponta na fração `tip`
 const taperHalf = (w: number, taper: number, tip: number) => (t: number) => {
   const body = w * (1 - taper * t);
@@ -522,117 +556,89 @@ function buildWeapon(id: WeaponId, v = 0): Geo {
   return buildStaff(v);
 }
 
+// Desenhos por faixa: 0 enferrujado · 3 bronze · 1 ferro · 2 fim de jogo.
+const RUST = "#8a6a56", RUSTD = "#5e463a", BRZ = "#c08142", BRZD = "#7d4a24", BRZG = "#e6bd66";
+markShiny(0.7, BRZ, BRZG);
 function buildGreatsword(v: number): Geo {
   if (v === 0) {
-    // Montante de Ferro: lâmina reta e lisa, guarda em barra, cabo de couro
+    // enferrujado: lâmina reta e lascada, guarda torta de ferro, cabo de trapo
+    const chip = (t: number) => taperHalf(0.066, 0.12, 0.13)(t) - (Math.abs(t - 0.36) < 0.022 ? 0.016 : 0) - (Math.abs(t - 0.66) < 0.02 ? 0.014 : 0);
     return mergeGeometries([
-      paintGeo(profBlade(1.0, 0.14, taperHalf(0.05, 0.15, 0.12), 0.01), "#b9c2cc"),
-      paintGeo(profBlade(0.72, 0.17, taperHalf(0.009, 0, 0.1), 0.0125), "#8e98a4"),
-      carved([box([0, 0, 0.12], [0.15, 0.02, 0.022], IRON, 0.008)], 0.01),
-      carved([cone([0, 0, 0.1], [0, 0, -0.3], 0.024, 0.026, "#6a4428"), ell([0, 0, -0.32], [0.034, 0.034, 0.03], IRON, 0.02)], 0.012),
+      blade(0.98, 0.14, chip, 0.017, "#b3aaa0", "#7d6a5c", 40),
+      carved([box([0, 0, 0.125], [0.155, 0.024, 0.026], RUSTD, 0.012, [0, 0.07, 0])], 0.011),
+      carved([cone([0, 0, 0.1], [0, 0, -0.29], 0.029, 0.03, "#8a5a38"), ell([0, 0, 0.02], [0.037, 0.037, 0.02], "#c9a888", 0.004), ell([0, 0, -0.13], [0.037, 0.037, 0.02], "#c9a888", 0.004), ell([0, 0, -0.32], [0.045, 0.045, 0.038], RUSTD, 0.014)], 0.012),
+    ])!;
+  }
+  if (v === 3) {
+    // bronze: lâmina em folha, guarda em lua crescente e pomo redondo
+    return mergeGeometries([
+      blade(1.04, 0.15, leafHalf(0.06, 0.5, 0.24), 0.02, "#e3a95e", "#a0662e", 34),
+      carved([
+        cone([0, 0, 0.125], [0.17, 0, 0.16], 0.036, 0.024, BRZG, 0.02), cone([0, 0, 0.125], [-0.17, 0, 0.16], 0.036, 0.024, BRZG, 0.02),
+        cone([0.17, 0, 0.16], [0.2, 0, 0.23], 0.024, 0.009, BRZG, 0.02), cone([-0.17, 0, 0.16], [-0.2, 0, 0.23], 0.024, 0.009, BRZG, 0.02),
+        ell([0, 0, 0.135], [0.05, 0.044, 0.044], BRZD, 0.004),
+      ], 0.011),
+      carved([cone([0, 0, 0.1], [0, 0, -0.29], 0.029, 0.031, "#8e2a26"), ell([0, 0, -0.1], [0.036, 0.036, 0.014], BRZG, 0.004), ell([0, 0, -0.335], [0.052, 0.052, 0.046], BRZG, 0.012)], 0.012),
     ])!;
   }
   if (v === 1) {
-    // Montante do Cavaleiro: lâmina larga com sulco, ricasso, guarda dourada com pontas
-    // curvadas pra lâmina, cabo com anéis e pomo com gema
+    // ferro: lâmina larga de cavaleiro, guarda dourada com pontas viradas pra lâmina e gema azul
     return mergeGeometries([
-      paintGeo(profBlade(1.12, 0.16, taperHalf(0.066, 0.2, 0.16), 0.011), "#d6e2ee"),
-      paintGeo(profBlade(0.78, 0.22, taperHalf(0.014, 0.3, 0.1), 0.0135), "#8fa3b8"),
+      blade(1.14, 0.17, taperHalf(0.09, 0.2, 0.17), 0.022, "#eef4fb", "#9fb0c4"),
       carved([
-        box([0, 0, 0.2], [0.072, 0.016, 0.05], "#c0ccd8", 0.006),
-        cone([-0.19, 0, 0.13], [0.19, 0, 0.13], 0.026, 0.026, GOLD, 0.02),
-        cone([0.19, 0, 0.13], [0.24, 0, 0.22], 0.026, 0.012, GOLD, 0.02),
-        cone([-0.19, 0, 0.13], [-0.24, 0, 0.22], 0.026, 0.012, GOLD, 0.02),
-        ell([0, 0, 0.13], [0.06, 0.042, 0.045], GOLD, 0.02),
-        ell([0, 0, 0.13], [0.028, 0.05, 0.03], "#3fa8ff", 0),
+        box([0, 0, 0.2], [0.094, 0.024, 0.045], GOLD, 0.014),
+        cone([-0.2, 0, 0.135], [0.2, 0, 0.135], 0.033, 0.033, GOLD, 0.02),
+        cone([0.2, 0, 0.135], [0.255, 0, 0.24], 0.033, 0.012, GOLD, 0.02), cone([-0.2, 0, 0.135], [-0.255, 0, 0.24], 0.033, 0.012, GOLD, 0.02),
+        ell([0, 0, 0.155], [0.046, 0.05, 0.046], "#3fa8ff", 0),
       ], 0.011),
-      carved([
-        cone([0, 0, 0.1], [0, 0, -0.3], 0.026, 0.028, LEATH),
-        ell([0, 0, -0.02], [0.032, 0.032, 0.01], GOLD, 0.004),
-        ell([0, 0, -0.16], [0.032, 0.032, 0.01], GOLD, 0.004),
-        box([0, 0, -0.34], [0.04, 0.04, 0.04], GOLD, 0.014, [0, 0, Math.PI / 4]),
-        ell([0, 0, -0.34], [0.02, 0.046, 0.02], "#3fa8ff", 0),
-      ], 0.012),
+      carved([cone([0, 0, 0.1], [0, 0, -0.29], 0.03, 0.032, "#2f3f78"), ell([0, 0, -0.02], [0.038, 0.038, 0.013], GOLD, 0.004), ell([0, 0, -0.16], [0.038, 0.038, 0.013], GOLD, 0.004), box([0, 0, -0.34], [0.05, 0.05, 0.05], GOLD, 0.016, [0, 0, Math.PI / 4]), ell([0, 0, -0.34], [0.026, 0.06, 0.026], "#3fa8ff", 0)], 0.012),
     ])!;
   }
-  // Montante do Dragão Ancião: lâmina enorme e ondulada (flamberge) de aço escuro com
-  // núcleo em brasa, guarda em asas de dragão com cabeça e olhos de rubi, pomo em espinho
+  // fim de jogo: lâmina enorme e ondulada de aço escuro com núcleo em brasa, guarda em asas
   const flame = (t: number) => {
-    const w = 0.1 - 0.035 * t;
-    const tip = t < 0.84 ? 1 : (1 - t) / 0.16;
-    return Math.max(0, (w + 0.014 * Math.sin(t * Math.PI * 8) * (1 - t)) * tip);
+    const w = 0.108 - 0.035 * t, tip = t < 0.84 ? 1 : (1 - t) / 0.16;
+    return Math.max(0, (w + 0.016 * Math.sin(t * Math.PI * 8) * (1 - t)) * tip);
   };
-  const guard: Prim[] = [ell([0, 0, 0.15], [0.075, 0.05, 0.07], "#2a2a32", 0.02), ell([0, 0, 0.15], [0.034, 0.06, 0.034], "#ff3a3a", 0)];
-  for (const s of [1, -1]) {
-    guard.push(
-      cone([s * 0.05, 0, 0.16], [s * 0.3, 0, 0.32], 0.034, 0.008, "#2a2a32", 0.02),
-      cone([s * 0.05, 0, 0.14], [s * 0.34, 0, 0.18], 0.03, 0.006, "#2a2a32", 0.02),
-      cone([s * 0.04, 0, 0.13], [s * 0.26, 0, 0.06], 0.026, 0.005, "#2a2a32", 0.02),
-      cone([s * 0.2, 0, 0.21], [s * 0.24, 0, 0.36], 0.014, 0.003, "#b03030", 0.01),
-      ell([s * 0.03, 0.045, 0.19], [0.012, 0.01, 0.012], "#ff5a3a", 0),
-      ell([s * 0.03, -0.045, 0.19], [0.012, 0.01, 0.012], "#ff5a3a", 0),
-    );
-  }
+  const guard: Prim[] = [ell([0, 0, 0.15], [0.078, 0.052, 0.07], "#2a2a32", 0.02), ell([0, 0, 0.15], [0.036, 0.062, 0.036], "#ff3a3a", 0)];
+  for (const q of [1, -1]) guard.push(cone([q * 0.05, 0, 0.16], [q * 0.3, 0, 0.32], 0.038, 0.008, "#2a2a32", 0.02), cone([q * 0.05, 0, 0.14], [q * 0.34, 0, 0.18], 0.034, 0.006, "#2a2a32", 0.02), cone([q * 0.04, 0, 0.13], [q * 0.26, 0, 0.06], 0.028, 0.005, "#2a2a32", 0.02));
   return mergeGeometries([
-    paintGeo(profBlade(1.3, 0.16, flame, 0.012, 48), "#40444f"),
-    paintGeo(profBlade(1.08, 0.2, taperHalf(0.018, 0.5, 0.15), 0.0145), "#ff7a2a"),
+    blade(1.3, 0.16, flame, 0.022, "#5a606e", "#30343e", 48),
+    paintGeo(profBlade(1.05, 0.2, taperHalf(0.018, 0.5, 0.15), 0.02), "#ff7a2a"),
     carved(guard, 0.011),
-    carved([
-      cone([0, 0, 0.1], [0, 0, -0.36], 0.027, 0.029, "#4a1a1a"),
-      ell([0, 0, 0.0], [0.034, 0.034, 0.012], GOLD, 0.004),
-      ell([0, 0, -0.14], [0.034, 0.034, 0.012], GOLD, 0.004),
-      ell([0, 0, -0.28], [0.034, 0.034, 0.012], GOLD, 0.004),
-      ell([0, 0, -0.38], [0.05, 0.05, 0.04], "#2a2a32", 0.02),
-      cone([0, 0, -0.4], [0, 0, -0.52], 0.04, 0.003, "#2a2a32", 0.01),
-      ell([0, 0, -0.38], [0.022, 0.056, 0.022], "#ff3a3a", 0),
-    ], 0.012),
+    carved([cone([0, 0, 0.1], [0, 0, -0.34], 0.03, 0.032, "#4a1a1a"), ell([0, 0, 0.0], [0.038, 0.038, 0.013], GOLD, 0.004), ell([0, 0, -0.18], [0.038, 0.038, 0.013], GOLD, 0.004), ell([0, 0, -0.38], [0.052, 0.052, 0.042], "#2a2a32", 0.02), ell([0, 0, -0.38], [0.024, 0.06, 0.024], "#ff3a3a", 0)], 0.012),
   ])!;
 }
 
 function buildSword(v: number): Geo {
   if (v === 0) {
-    // Espada Curta: lâmina curta e simples, guarda pequena de ferro, cabo de madeira
+    const chip = (t: number) => taperHalf(0.047, 0.1, 0.17)(t) - (Math.abs(t - 0.5) < 0.03 ? 0.013 : 0);
     return mergeGeometries([
-      paintGeo(profBlade(0.66, 0.1, taperHalf(0.032, 0.1, 0.15), 0.008), "#c4ccd6"),
-      carved([box([0, 0, 0.095], [0.075, 0.016, 0.016], IRON, 0.007)], 0.01),
-      carved([cone([0, 0, 0.07], [0, 0, -0.09], 0.02, 0.022, "#7a5030"), ell([0, 0, -0.1], [0.026, 0.026, 0.024], IRON, 0.02)], 0.011),
+      blade(0.64, 0.1, chip, 0.014, "#b3aaa0", "#7d6a5c", 34),
+      carved([box([0, 0, 0.095], [0.088, 0.02, 0.02], RUSTD, 0.01)], 0.01),
+      carved([cone([0, 0, 0.07], [0, 0, -0.09], 0.024, 0.026, "#8a5a38"), ell([0, 0, -0.105], [0.034, 0.034, 0.03], RUSTD, 0.014)], 0.011),
+    ])!;
+  }
+  if (v === 3) {
+    // gládio de bronze: folha curta e larga
+    return mergeGeometries([
+      blade(0.68, 0.11, leafHalf(0.044, 0.42, 0.26), 0.016, "#e3a95e", "#a0662e", 30),
+      carved([cone([0, 0, 0.1], [0.095, 0, 0.115], 0.03, 0.022, BRZG, 0.02), cone([0, 0, 0.1], [-0.095, 0, 0.115], 0.03, 0.022, BRZG, 0.02)], 0.01),
+      carved([cone([0, 0, 0.07], [0, 0, -0.09], 0.025, 0.027, "#8e2a26"), ell([0, 0, -0.115], [0.042, 0.042, 0.036], BRZG, 0.008)], 0.011),
     ])!;
   }
   if (v === 1) {
-    // Espada do Templário: lâmina longa com sulco, guarda em cruz com pontas alargadas e gema
     return mergeGeometries([
-      paintGeo(profBlade(0.82, 0.11, taperHalf(0.038, 0.12, 0.15), 0.008), "#dfe9f3"),
-      paintGeo(profBlade(0.6, 0.14, taperHalf(0.008, 0.2, 0.1), 0.0098), "#9aa8b8"),
-      carved([
-        cone([-0.12, 0, 0.1], [0.12, 0, 0.1], 0.02, 0.02, GOLD, 0.02),
-        ell([0.13, 0, 0.1], [0.026, 0.024, 0.03], GOLD, 0.01),
-        ell([-0.13, 0, 0.1], [0.026, 0.024, 0.03], GOLD, 0.01),
-        ell([0, 0, 0.1], [0.04, 0.03, 0.032], GOLD, 0.02),
-        ell([0, 0, 0.1], [0.02, 0.036, 0.022], "#3fa8ff", 0.0),
-      ], 0.01),
-      carved([cone([0, 0, 0.07], [0, 0, -0.1], 0.022, 0.024, LEATH), ell([0, 0, -0.12], [0.035, 0.035, 0.035], GOLD, 0.02)], 0.012),
+      blade(0.8, 0.12, taperHalf(0.056, 0.14, 0.18), 0.016, "#eef4fb", "#9fb0c4"),
+      carved([cone([-0.13, 0, 0.105], [0.13, 0, 0.105], 0.024, 0.024, GOLD, 0.02), ell([0.14, 0, 0.105], [0.034, 0.03, 0.036], GOLD, 0.01), ell([-0.14, 0, 0.105], [0.034, 0.03, 0.036], GOLD, 0.01), ell([0, 0, 0.11], [0.034, 0.04, 0.034], "#3fa8ff", 0)], 0.01),
+      carved([cone([0, 0, 0.07], [0, 0, -0.1], 0.025, 0.027, "#2f3f78"), ell([0, 0, -0.125], [0.044, 0.044, 0.042], GOLD, 0.01)], 0.012),
     ])!;
   }
-  // Lâmina da Aurora: lâmina larga em folha de aço claro com sulco dourado brilhante,
-  // guarda em sol com asas, cabo branco com faixas de ouro e pomo solar
-  const leaf = (t: number) => {
-    const w = 0.046 * (1 + 0.28 * Math.sin(t * Math.PI * 0.9));
-    return t < 0.8 ? w : w * Math.max(0, (1 - t) / 0.2);
-  };
-  const guard: Prim[] = [ell([0, 0, 0.1], [0.06, 0.03, 0.06], GOLD, 0.02), ell([0, 0, 0.1], [0.026, 0.04, 0.026], "#3ab8ff", 0)];
-  for (const s of [1, -1])
-    for (let i = 0; i < 3; i++) guard.push(cone([s * 0.04, 0, 0.1 - i * 0.01], [s * (0.15 + i * 0.03), 0, 0.17 + i * 0.03 - i * i * 0.025], 0.02 - i * 0.003, 0.004, i === 1 ? "#fff4d0" : GOLD, 0.012));
+  const guard: Prim[] = [ell([0, 0, 0.1], [0.06, 0.034, 0.06], GOLD, 0.02), ell([0, 0, 0.1], [0.03, 0.044, 0.03], "#3ab8ff", 0)];
+  for (const q of [1, -1]) for (let i = 0; i < 3; i++) guard.push(cone([q * 0.04, 0, 0.1 - i * 0.01], [q * (0.15 + i * 0.03), 0, 0.17 + i * 0.03 - i * i * 0.025], 0.023 - i * 0.003, 0.005, i === 1 ? "#fff4d0" : GOLD, 0.012));
   return mergeGeometries([
-    paintGeo(profBlade(0.94, 0.11, leaf, 0.009, 36), "#f2ead8"),
-    paintGeo(profBlade(0.72, 0.15, taperHalf(0.012, 0.3, 0.12), 0.0112), "#ffd84a"),
+    blade(0.92, 0.11, leafHalf(0.05, 0.4, 0.22), 0.018, "#fffaf0", "#e0c884", 34),
     carved(guard, 0.009),
-    carved([
-      cone([0, 0, 0.07], [0, 0, -0.11], 0.022, 0.024, "#ece4d0"),
-      ell([0, 0, 0.0], [0.028, 0.028, 0.01], GOLD, 0.004),
-      ell([0, 0, -0.07], [0.028, 0.028, 0.01], GOLD, 0.004),
-      ell([0, 0, -0.14], [0.04, 0.04, 0.04], GOLD, 0.02),
-      cone([0, 0, -0.16], [0, 0, -0.21], 0.02, 0.003, GOLD, 0.01),
-    ], 0.01),
+    carved([cone([0, 0, 0.07], [0, 0, -0.11], 0.025, 0.027, "#ece4d0"), ell([0, 0, -0.035], [0.032, 0.032, 0.012], GOLD, 0.004), ell([0, 0, -0.145], [0.044, 0.044, 0.044], GOLD, 0.02)], 0.01),
   ])!;
 }
 
@@ -649,32 +655,34 @@ function heater(w: number, h: number) {
   s.quadraticCurveTo(-w * 1.02, -h * 0.12, -w, h * 0.42);
   return s;
 }
+function round(r: number, main: string, rim: string, extra: Prim[], bulge: string): Geo {
+  const disc = new THREE.CylinderGeometry(r, r, 0.032, 30).rotateZ(Math.PI / 2), hoop = new THREE.TorusGeometry(r, 0.023, 8, 34).rotateY(Math.PI / 2);
+  return mergeGeometries([paintGeo(disc, main), paintGeo(hoop, rim), carved([...extra, ell([0.022, 0, 0], [0.048, 0.072, 0.072], bulge, 0.01)], 0.009)])!;
+}
 function buildShield(v: number): Geo {
   if (v === 0) {
-    // Broquel de Madeira: redondo, tábuas, aro e umbo de ferro
-    const disc = new THREE.CylinderGeometry(0.19, 0.19, 0.03, 22);
-    disc.rotateZ(Math.PI / 2);
-    const rim = new THREE.TorusGeometry(0.19, 0.016, 6, 26);
-    rim.rotateY(Math.PI / 2);
-    const planks: Prim[] = [];
-    for (const z of [-0.095, 0, 0.095]) planks.push(box([0.016, 0, z + 0.047], [0.004, Math.sqrt(0.19 * 0.19 - (z + 0.047) ** 2) * 0.95, 0.003], "#5e3a20", 0.002));
-    return mergeGeometries([
-      paintGeo(disc, "#9a6a3c"),
-      paintGeo(rim, IRON),
-      carved([...planks.map((p) => ({ ...p, paint: false })), ell([0.03, 0, 0], [0.035, 0.05, 0.05], IRON, 0.01)], 0.008),
-    ])!;
+    // broquel de tábuas com aro e umbo enferrujados
+    const p: Prim[] = [];
+    for (const z of [-0.09, 0, 0.09]) p.push(box([0.017, 0, z], [0.004, Math.sqrt(0.23 * 0.23 - z * z) * 0.96, 0.006], "#5c3820", 0.002));
+    return round(0.23, "#b07a45", RUSTD, p, RUST);
+  }
+  if (v === 3) {
+    // escudo redondo de bronze: campo carmesim, aro grosso e raios
+    const p: Prim[] = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      p.push(cone([0.016, Math.cos(a) * 0.06, Math.sin(a) * 0.06], [0.014, Math.cos(a) * 0.2, Math.sin(a) * 0.2], 0.02, 0.008, BRZG, 0.004));
+    }
+    return round(0.26, "#a5302a", BRZ, p, BRZG);
   }
   if (v === 1) {
-    // Escudo do Templário: escudo de cavaleiro (heater) de aço com campo azul e cruz dourada
-    return mergeGeometries([
-      paintGeo(shieldFace(ext(heater(0.2, 0.58), 0.02, 0.012)), "#c8d2de"),
-      paintGeo(shieldFace(ext(heater(0.17, 0.5), 0.05, 0.006)), "#2f5fd0"),
-      carved([
-        box([0.032, 0.02, 0], [0.006, 0.2, 0.024], GOLD, 0.004),
-        box([0.032, 0.08, 0], [0.006, 0.024, 0.13], GOLD, 0.004),
-        ell([0.036, 0.08, 0], [0.012, 0.03, 0.03], GOLD, 0.006),
-      ], 0.007),
-    ])!;
+    // escudo de cavaleiro: aço, campo azul e o sol dourado do reino
+    const p: Prim[] = [ell([0.046, 0.05, 0], [0.022, 0.062, 0.062], GOLD, 0.004)];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, k = i % 2 ? 0.115 : 0.15;
+      p.push(cone([0.044, 0.05 + Math.cos(a) * 0.055, Math.sin(a) * 0.055], [0.042, 0.05 + Math.cos(a) * k, Math.sin(a) * k], 0.018, 0.005, GOLD, 0.004));
+    }
+    return mergeGeometries([paintGeo(shieldFace(ext(heater(0.235, 0.66), 0.022, 0.016)), "#d8e0ea"), paintGeo(shieldFace(ext(heater(0.193, 0.555), 0.08, 0.006)), "#2f55a8"), carved(p, 0.0075)])!;
   }
   // Égide Solar: grande, borda dourada larga, sol em relevo com raios e gema, asas no topo
   // e ponta inferior em lança
@@ -887,8 +895,8 @@ const scabbards = new Map<number, Geo>();
 function scabbardGeometry(v: number): Geo {
   let g = scabbards.get(v);
   if (g) return g;
-  const len = [0.68, 0.84, 0.97][v] ?? 0.8, w = [0.044, 0.05, 0.068][v] ?? 0.05;
-  const main = ["#5a3a26", "#6b2430", "#e4dcc8"][v] ?? "#5a3a26", metal = v === 0 ? IRON : GOLD;
+  const len = [0.66, 0.83, 0.96, 0.7][v] ?? 0.8, w = [0.054, 0.062, 0.076, 0.07][v] ?? 0.06;
+  const main = ["#6a4228", "#2f3f78", "#e4dcc8", "#8e2a26"][v] ?? "#5a3a26", metal = v === 0 ? IRON : v === 3 ? BRZG : GOLD;
   g = carved([
     box([0, 0, 0.1 + len / 2], [w, 0.0165, len / 2], main, 0.014),
     box([0, 0, 0.135], [w + 0.005, 0.021, 0.034], metal, 0.012, [0, 0, 0], 0.002),

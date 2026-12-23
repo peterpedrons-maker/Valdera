@@ -48,7 +48,7 @@ const BANDS: Band[] = [
     faixa: "Enferrujado",
     level: 1,
     // a faixa mais baixa de armadura é de couro gasto (o metal enferrujado fica nas armas)
-    armorNames: { head: "Gorro Gasto", chest: "Gibão Gasto", shoulders: "Ombreiras Gastas", hands: "Luvas Gastas", legs: "Calça Gasta", feet: "Botas Gastas" },
+    armorNames: { head: "Chapéu Gasto", chest: "Gibão Gasto", shoulders: "Ombreiras Gastas", hands: "Luvas Gastas", legs: "Calça Gasta", feet: "Botas Gastas" },
     visuals: { head: "gorro-couro", chest: "gibao-couro", shoulders: "ombreiras-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" },
     gsVariant: 0,
     swVariant: 0,
@@ -59,10 +59,10 @@ const BANDS: Band[] = [
     faixa: "Bronze",
     level: 10,
     armorNames: { head: "Elmo de Bronze", chest: "Peitoral de Bronze", shoulders: "Ombreiras de Bronze", hands: "Manoplas de Bronze", legs: "Grevas de Bronze", feet: "Botas de Bronze" },
-    visuals: { head: "elmo-cavaleiro", chest: "couraca-cavaleiro", shoulders: "ombreiras-aco", hands: "manoplas-aco", legs: "grevas-aco", feet: "botas-aco" },
-    gsVariant: 0,
-    swVariant: 1,
-    shieldVariant: 0,
+    visuals: { head: "elmo-bronze", chest: "couraca-bronze", shoulders: "ombreiras-bronze", hands: "manoplas-bronze", legs: "grevas-bronze", feet: "botas-bronze" },
+    gsVariant: 3,
+    swVariant: 3,
+    shieldVariant: 3,
   },
   {
     key: "ferro",

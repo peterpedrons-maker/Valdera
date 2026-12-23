@@ -34,16 +34,32 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, cou
 - Calçada = cidade; terra = estrada e terreiro; folhiço = mata; cascalho = margem; arada = lavoura.
 - Barrancos (`PLATEAUS` em `src/sim/data/vale.ts`): degrau de rocha que bloqueia, com uma rampa.
 
-## 5. Gente e bichos (`src/game/stance.ts`)
-- **Perspectiva fixa**, como nos clássicos: o corpo é inclinado pra câmera (`LEAN`) e aparece quase
-  de frente, com rosto, roupa e arma à vista. Na profundidade ele continua em pé (`materials.ts`).
-- **Quem anda vira pra direção exata do passo**, num giro macio (jogador, bicho e morador). Nunca travar o
-  corpo em 4 lados: na diagonal ele anda de lado e dá tranco. Só o morador parado usa a pose de três
-  quartos (`facing4`).
-- Roupa, couro, metal e pelo usam as mesmas texturas pintadas do cenário; contorno escuro de pincel.
+## 5. Gente e bichos (`src/game/gear.ts`, `rig.ts`, `stance.ts`)
+**O jogo é um MMO clássico de quadrados, e a gente dele é de desenho animado ELEGANTE**: não é
+realista, não é anime, não é chibi.
+- **Proporção**: cabeça ≈ 1/4,5 da altura, tronco em V, cintura fina, mãos e pés grandes; braço e perna
+  afinam e abrem de novo (joelho fino → bota larga). `BONE_DEFS` + `stocky` em `hero.ts`.
+- **Corpo base primeiro, equipamento por cima.** Existe um esqueleto só e um corpo só (pele, camisa,
+  calça e sapato: `baseBody`). Cada peça é esculpida POR CIMA dele, um encaixe por vez, presa aos
+  mesmos ossos: trocar a peça muda a forma, e toda animação serve pra toda roupa.
+- **Cada faixa tem desenho, metal e pano próprios**, nunca a mesma peça repintada:
+  1 aventureiro (couro, linho, chapéu de pena, lenço vermelho) → 2 bronze (legionário: formas
+  redondas, saiote carmesim) → 3 ferro (cavaleiro: aço, azul do reino, placas em leque, penacho).
+  Faixa nova = silhueta nova, mais imponente que a anterior.
+- **Poucas formas, grandes e limpas.** Uma ombreira são 2 ou 3 volumes, o cabelo são umas dez mechas
+  grossas, a barba é uma massa só. Se some a 60 px de altura, não precisa existir.
+- **Cor chapada com um sopro de textura.** Pele, cabelo e lâmina são lisos; pano, couro e metal quase.
+  Volume vem da escultura, do sombreado e do contorno escuro. Um detalhe dourado por peça.
+- **Lâmina** em losango, com uma face clara e a outra escura já pintadas (`blade` em `rig.ts`).
+- Rosto: olho grande e limpo, sobrancelha cheia, nariz de uma forma só, bochecha corada.
+- Morador se reconhece pelo ofício de longe: touca de padeiro, avental de ferreiro, chapéu de palha.
+- Bicho no mesmo traço: pelo em manchas largas, cabeça um pouco maior.
+- **Perspectiva fixa**: o corpo é inclinado pra câmera (`LEAN`); quem anda vira pra direção exata do
+  passo, num giro macio. Só o morador parado usa a pose de três quartos (`facing4`).
 - Nome, vida e balão vão no alto da cabeça **inclinada** (`headAt`).
 - Quadrúpede em `monster.ts`; o resto (asa, oito pernas, esqueleto) em `creature.ts`.
-- Pra conferir um modelo sem carregar o vale: `npm run dev` → `/tools/estudio.html`.
+- Pra conferir sem carregar o vale: `npm run dev` → `/tools/estudio.html`. Mudou alguém? Rode
+  `node tools/icones.mjs` (ícones e retratos) e `node tools/capa.mjs` (heróis da tela de início).
 
 ## 6. Cavernas (`src/game/cave.ts`)
 - Fora da luz é quase preto; a luz vem do personagem, tocha, vela, cristal, cogumelo e escada.
