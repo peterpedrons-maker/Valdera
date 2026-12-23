@@ -202,6 +202,28 @@ pequeno.
 
 ## 5. Os 30 mapas
 
+### Todo lugar conta uma história
+
+Nada entra no cenário "pra encher". Antes de desenhar um lugar, a história dele é escrita em quatro respostas, e cada objeto tem que
+sair de uma delas:
+
+1. **Quem fez, e por que aqui?** Olaria perto do barro, forca na encruzilhada, mina na encosta, fonte onde o aqueduto termina.
+2. **O que aconteceu?** O que mudou deixa marca: tábua arrancada, telhado caído, mesa posta que ninguém tirou.
+3. **Quem usa hoje?** Bandido em mina velha traz caixa, cama e braseiro. Bicho traz ninho, osso e pena.
+4. **Como se chega?** Construção tem caminho até ela. Carga tem por onde entrar e sair.
+
+**O que isso proíbe:**
+
+- Construção no meio do nada. Ruína solta só vale se for pedaço de algo que se vê ou se lê ali perto.
+- Construção dentro de caverna, a não ser que seja obra de quem cavou (escora, trilho, bomba) ou que a história explique.
+- Árvore sozinha no campo. Ela nasce em mata, na beira da água ou plantada em fila na estrada.
+- Pedra solta no plano. Ela rola da encosta ou do paredão.
+- Tocha acesa onde não passa ninguém. Em gruta natural só está aceso o caminho que os caçadores marcaram.
+- Janela acesa em casa abandonada.
+
+**E o jogador lê isso.** Os marcos têm uma etiqueta; ao chegar do lado, aparece um texto curto (`src/sim/data/notas.ts`, e as da masmorra no
+arquivo da planta). Duas frases no máximo, sempre um fato, nunca uma explicação.
+
 ### Todo mapa tem spots
 
 Um mapa novo nasce com **10 a 14 lugares fixos de caça**, do mais fraco ao mais forte, cada um com nome, marco que se reconhece de
@@ -223,8 +245,8 @@ longe, bando próprio, bônus e líder (a regra está no [`REGRAS.md`](REGRAS.md
 | 12 | Portas do Forte | 18–20 | 3 bandidos e 2 besteiros | Ouro |
 
 O acampamento seguro é o **Posto da Estrada** (Capitã Helena, dois soldados, boticária, ferreiro, tropeiro, tratadora, falcoeiro e
-carroceiro): quem morre no mapa acorda ali, e a carroça liga o Posto a Tresvias. Varro mora no forte, a noroeste. A Mina do Corvo e o
-Celeiro Abandonado já têm a entrada no lugar, fechada, e o norte está tapado por um desabamento até o Morro dos Ogros existir.
+carroceiro): quem morre no mapa acorda ali, e a carroça liga o Posto a Tresvias. Varro mora no forte, a noroeste. A Mina do Corvo
+fica a oeste, com caminho próprio. O Celeiro Abandonado já tem a entrada no lugar, fechada, e o norte está tapado por um desabamento até o Morro dos Ogros existir.
 
 ### A lista
 
@@ -286,7 +308,7 @@ entrada por dia). As três cavernas do Vale do Trigal ✅ ficam de fora da conta
 
 | Nível | Masmorra | Mapa | Tipo | O que se busca |
 |---|---|---|---|---|
-| 15 | Mina do Corvo | Estrada Velha | E | Armas pesadas, conjunto Batedor |
+| 15 | Mina do Corvo ✅ | Estrada Velha | E | Armas pesadas, conjunto Batedor |
 | 18 | Celeiro Abandonado | Estrada Velha | G | Bronze e Ferro em quantidade, conjunto Milícia |
 | 20 | Cripta da Vila Velha | Baixada dos Corvos | E | Armas mágicas, conjunto Caminhante |
 | 24 | Esconderijo dos Bandidos | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
@@ -328,6 +350,22 @@ entrada por dia). As três cavernas do Vale do Trigal ✅ ficam de fora da conta
 | 100 | Catedral de Aurem | Cidade Alta | E | Conjunto Misericórdia |
 | 100 | Palácio dos Generais | Ferida da Pedra-Mãe | E | Conjunto Conquista |
 | 100 | Sala do Trono | Ferida da Pedra-Mãe | D | Conjunto Império. Último chefe: Ausônio, o Último Imperador |
+
+### Mina do Corvo ✅ (14 a 18)
+
+**A história:** o império abriu a mina pra tirar ferro. Depois dele, quatorze famílias de Tresvias continuaram, cada mineiro com um corvo na
+gaiola: se ele calasse, o ar estava ruim. No fundo acharam âmbar, e Mestre Brandão mandou parar de escorar pra ir mais depressa. O corvo
+calou, Brandão não deixou subir, a galeria caiu. A lasca da Pedra-Mãe dentro do âmbar não deixou que morressem direito. As famílias
+lacraram tudo. Este ano a quadrilha de Varro fez da entrada um depósito, e Pavio-Curto estourou o lacre atrás do âmbar.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. O depósito | Trilho limpo, lampião aceso, carga roubada, beliche ocupado. O quadro do ponto ainda tem as quatorze plaquinhas | Quadrilha e barrileiros | **Pavio-Curto**, na sala de triagem, ao lado do lacre arrombado |
+| 2. A galeria caída | O desabamento, a gruta que ele abriu, a mesa posta pra quatorze, vinte e três riscos na parede, o livro do mestre | Mineiros e carregadores soterrados; morcegos e aranhas na gruta | **Mestre Brandão**, na casa da bomba, ainda contando gente |
+| 3. O veio de âmbar | Quase sem escora, galeria torta atrás do veio, trilho que acaba, gaiolas quebradas | Presos no âmbar e corvos | **Cala-Bico**, no ninho feito com as plaquinhas |
+
+Os poços caem um em cima do outro. Do lado de fora, Nuno, o aprendiz que ficou doente naquele dia, guarda as quatorze cruzes e dá as três
+missões. Masmorra não tem bônus de spot: os bandos voltam em 4 minutos, os chefes em 10, e chefe não sai da sala dele.
 
 ### Os 26 covis
 

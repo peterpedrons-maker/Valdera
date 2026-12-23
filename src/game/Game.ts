@@ -3,7 +3,8 @@ import { BAR, Character, saveCharacter, type CharacterData } from "../sim/charac
 import { CLASSES } from "../sim/data/classes";
 import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
-import { type Service, PEOPLE, QUESTS } from "../sim/data/people";
+import { type Service, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
+import { NOTAS } from "../sim/data/notas";
 import { SKILL, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/vale";
 import { CHEGADA, EHALF, ESTRADA_ZONES, EZ, POSTO_VOLTA, lugarAt, naEstrada, passagem } from "../sim/data/estrada";
@@ -106,6 +107,7 @@ export interface Hud {
   warn: string;
   version: number;
   fade: number;
+  nota: { titulo: string; texto: string } | null; // o que dá pra ler aqui do lado
   viagem: boolean; // montando o mapa novo
   spot: { name: string; lv: [number, number]; renda: string; dica: string; kills: number; need: number; lider: string; vivo: boolean } | null; // lugar de caça em que se está
 }
@@ -118,6 +120,7 @@ export interface Talk {
   buys: boolean;
   service: Service | null;
   quest: "offer" | "wait" | "ready" | null;
+  pediu?: boolean; // já ouviu o pedido: agora é aceitar ou não
   viagem: { nome: string; cost: number } | null; // carroceiro
 }
 
@@ -500,8 +503,8 @@ export class Game {
     this.corpse = null;
   }
   private questState(id: string): Talk["quest"] {
-    const q = PEOPLE[id]?.quest, s = q && this.ch.d.quests![q.id];
-    if (!q || s?.done) return null;
+    const q = missaoDe(id, this.ch.d.quests!), s = q && this.ch.d.quests![q.id];
+    if (!q) return null;
     return !s ? "offer" : s.n >= q.n ? "ready" : "wait";
   }
   private questMark(id: string) {
@@ -512,7 +515,7 @@ export class Game {
     const p = PEOPLE[id], n = this.npcs.spots().find((q) => q.id === id);
     if (!p || !n) return;
     const q = this.questState(id);
-    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? p.quest!.wait : q === "ready" ? p.quest!.thanks : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, quest: q, viagem: p.viagem && (!p.viagem.visto || this.ch.d.viu?.includes(p.viagem.visto)) ? p.viagem : null };
+    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? missaoDe(id, this.ch.d.quests!)!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!)!.thanks : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, quest: q, viagem: p.viagem && (!p.viagem.visto || this.ch.d.viu?.includes(p.viagem.visto)) ? p.viagem : null };
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     this.npcs.lookAt(id, this.pos);
   }
@@ -531,10 +534,10 @@ export class Game {
     sfx.dash();
   }
   questAnswer() {
-    const t = this.talk, q = t && PEOPLE[t.id].quest;
+    const t = this.talk, q = t && missaoDe(t.id, this.ch.d.quests!);
     if (!t || !q) return;
     if (t.quest === "offer") {
-      if (t.text !== q.ask) return void (t.text = q.ask);
+      if (t.text !== q.ask) return void ((t.text = q.ask), (t.pediu = true));
       this.ch.d.quests![q.id] = { n: 0, done: false };
       this.say(`Missão aceita: ${q.title} (0/${q.n}).`, "#ffd84a");
       sfx.charge();
@@ -605,7 +608,7 @@ export class Game {
   }
   respawn() {
     this.dead = null;
-    this.world.respawn(...(this.prova ? PROVA_AT : this.naEstrada ? POSTO_VOLTA : TEMPLE));
+    this.world.respawn(...(this.prova ? PROVA_AT : this.naEstrada || this.cave?.floor.mapa === "estrada" ? POSTO_VOLTA : TEMPLE));
     if (this.cave && !this.prova) this.setFloor(-1), (this.fade = 1);
     this.camAt.copy(this.pos);
     this.hero.revive();
@@ -1034,6 +1037,7 @@ export class Game {
     this.fade = 1;
     sfx.dash();
     const f = FLOORS[i];
+    if (f?.id === "mina-1" && dir === "down") return this.say("Você entrou na Mina do Corvo (masmorra, níveis 14 a 18).", "#cfc4a8");
     this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : vim ? "Você voltou ao Vale do Trigal." : "Você voltou para a luz do dia.", "#cfc4a8");
   }
   // muda pra Estrada Velha. A primeira vez monta o mapa inteiro: a tela mostra a viagem enquanto isso
@@ -1086,7 +1090,7 @@ export class Game {
     for (const z of FLOORS[i]?.zones ?? []) if (MONSTERS[z.monster].boss) prebuild(z.monster), this.golpes.warm(MONSTERS[z.monster].moves ?? []);
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
-    if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group));
+    if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola();
     if (this.cave) this.scene.add(this.cave.group);
     this.outdoor.visible = !this.cave;
     const reg = this.naEstrada ? "estrada" : "vale";
@@ -1128,7 +1132,7 @@ export class Game {
     this.canvas.remove();
   }
   save() {
-    if (!this.prova) this.ch.d.mapa = this.naEstrada || this.viagem ? "estrada" : "vale";
+    if (!this.prova) this.ch.d.mapa = this.naEstrada || this.viagem || this.cave?.floor.mapa === "estrada" ? "estrada" : "vale";
     saveCharacter(this.ch.d);
   }
   private resize() {
@@ -1222,6 +1226,7 @@ export class Game {
       this.area = a;
       if (this.time > 1) this.show(a, fl?.sub);
     }
+    this.leNotas();
     this.banner.t += dt;
     this.warnT -= dt;
     for (const q of this.toasts) q.t += dt;
@@ -1234,6 +1239,24 @@ export class Game {
     this.draw(dt);
   }
 
+  // coisas pra ler: a etiqueta aparece de longe, o texto quando se chega perto
+  private nota: Hud["nota"] = null;
+  private etiquetas = new Set<string>();
+  private leNotas() {
+    const p = this.pos, f = this.cave?.floor, l = f ? (f.notas ?? []).map((n) => ({ ...n, x: n.x + f.ox, z: n.z + f.oz })) : NOTAS, vivas = new Set<string>();
+    let best = 2.1;
+    this.nota = null;
+    for (const n of l) {
+      const d = Math.hypot(n.x - p.x, n.z - p.z);
+      if (d > 8) continue;
+      const id = "nota-" + n.titulo, [y, z] = headAt(n.z, 1.5);
+      vivas.add(id);
+      this.overlay.tag(id, new THREE.Vector3(n.x, y, z), n.titulo, "#f2dca8", d > 2.1, "nota-tag");
+      if (d < best && this.world.combatT <= 0) (best = d), (this.nota = { titulo: n.titulo, texto: n.texto });
+    }
+    for (const id of this.etiquetas) if (!vivas.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#f2dca8", false, "nota-tag");
+    this.etiquetas = vivas;
+  }
   private dropView(id: number) {
     this.views.get(id)?.dispose();
     this.views.delete(id);
@@ -1443,7 +1466,7 @@ export class Game {
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id]).map((q) => {
-        const s = d.quests![q.id], giverId = Object.keys(PEOPLE).find((k) => PEOPLE[k].quest === q)!;
+        const s = d.quests![q.id], giverId = Object.keys(PEOPLE).find((k) => PEOPLE[k].quest === q || PEOPLE[k].depois?.includes(q))!;
         return { id: q.id, title: q.title, name: MONSTERS[q.monster].name, n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, giverId, giver: this.npcs.spots().find((n) => n.id === giverId)?.name ?? "" };
       }),
       log: this.log.slice(-60),
@@ -1452,6 +1475,7 @@ export class Game {
       version: this.version,
       fade: this.fade,
       viagem: !!this.viagem,
+      nota: this.nota,
       spot: this.spotHud(),
     };
   }

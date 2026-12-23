@@ -5,7 +5,7 @@ import { Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
 import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
-import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, SpotBox, Tracker } from "@/ui/Hud";
+import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
 import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
@@ -175,6 +175,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           {m === "desk" && <Chat {...ui} />}
           <Toasts hud={hud!} />
           <div className="dock">
+            <NotaBox hud={hud!} />
             {hud!.warn && <div className="warn" role="status">{hud!.warn}</div>}
             <CastBar hud={hud!} />
             {placing && <div className="warn put">Toque no atalho onde quer pôr</div>}

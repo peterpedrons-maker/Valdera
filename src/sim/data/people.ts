@@ -18,6 +18,7 @@ export interface Person {
   sells?: string[];
   buys?: boolean;
   quest?: Quest;
+  depois?: Quest[]; // as que vêm em seguida, uma de cada vez
   viagem?: { to: "vale" | "estrada"; nome: string; cost: number; visto?: string }; // carroceiro: leva de um mapa ao outro
 }
 export const PEOPLE: Record<string, Person> = {
@@ -90,8 +91,21 @@ export const PEOPLE: Record<string, Person> = {
     hello: "Olhe pra cima antes de olhar pra frente.",
     quest: { id: "gavioes", title: "Asas sobre os arcos", monster: "gaviao-estrada", n: 18, xp: 9000, gold: 700, item: ["essencia-medio", 2], ask: "Os gaviões fizeram dos Arcos Partidos a casa deles. Mergulham em linha reta: saia de lado e eles passam. Dezoito, e a estrada do leste abre.", wait: "Saia da linha do mergulho e bata quando ele passar.", thanks: "O céu ficou mais quieto. Boa mira a sua." },
   },
+  nuno: {
+    hello: "Eu era aprendiz. No dia, fiquei de cama com febre. Quatorze desceram e eu não.",
+    quest: { id: "pavio", title: "Quem abriu a mina", monster: "pavio", n: 1, xp: 21000, gold: 1300, item: ["hands-batedor-*", 1], ask: "As famílias lacraram a passagem com corrente e cruz. Agora a quadrilha usa a parte de cima de depósito, e um tal de Pavio-Curto estourou o lacre com pólvora. Desde então eu ouço picareta de noite. Você entra lá e acaba com ele?", wait: "Ele fica no salão de triagem, no fim da galeria. Cuidado com o que ele joga.", thanks: "Menos um. Mas a picareta continua batendo, e não é da quadrilha." },
+    depois: [
+      { id: "brandao", title: "Quatorze desceram", monster: "brandao", n: 1, xp: 26000, gold: 1700, item: ["shoulders-batedor-*", 1], ask: "O corvo calou e o Mestre Brandão não deixou subir. É ele que está lá embaixo mandando os outros cavarem, eu conheço aquele apito. Desce até a casa da bomba e dispensa essa gente do serviço. Faz isso por mim?", wait: "O desabamento fechou a galeria. Tem uma gruta que dá a volta.", thanks: "Então ele parou de contar. Obrigado. Só falta entender por que o corvo calou." },
+      { id: "cala-bico", title: "O corvo que não avisou", monster: "cala-bico", n: 1, xp: 34000, gold: 2400, item: ["chest-batedor-*", 1], ask: "Era meu, o corvo. Fui eu que criei. Ele não calou por causa do ar: calou porque achou alguma coisa que brilhava mais que grão. O que ele virou está no fim do veio de âmbar. Pode dar descanso pra ele também?", wait: "Vai até onde acabam os trilhos, e depois mais um pouco.", thanks: "Você trouxe as plaquinhas? As quatorze… Vou pôr uma em cada cruz. Agora sim, eles subiram." },
+    ],
+  },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   bento: { hello: "Bigorna no chão, mas o braço é o mesmo. O que vai ser?", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   jonas: { hello: "Desço pra Tresvias quando você quiser. Subir de novo é com o Rui, na feira.", viagem: { to: "vale", nome: "Tresvias", cost: 60 } },
 };
-export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest] : []));
+export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []));
+// a missão que este morador tem agora: a primeira que ainda não foi concluída
+export const missaoDe = (id: string, feitas: Record<string, { done: boolean }>): Quest | undefined => {
+  const p = PEOPLE[id];
+  return p?.quest && [p.quest, ...(p.depois ?? [])].find((q) => !feitas[q.id]?.done);
+};

@@ -137,6 +137,14 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
   );
 }
 
+// texto de um marco, quando se está ao lado dele
+export const NotaBox = ({ hud }: { hud: Hud }) => hud.nota && !hud.talk && !hud.corpse && !hud.dead ? (
+  <div className="notabox" role="status">
+    <b>{hud.nota.titulo}</b>
+    <p>{hud.nota.texto}</p>
+  </div>
+) : null;
+
 // lugar de caça em que se está: nome, o que rende a mais e quanto falta pro líder
 export function SpotBox({ hud }: { hud: Hud }) {
   const s = hud.spot;

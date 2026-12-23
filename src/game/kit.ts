@@ -291,6 +291,7 @@ export interface HouseOpts {
   flowers?: boolean;
   seed?: number;
   trim?: string;
+  dark?: boolean; // ninguém mora aqui: janela apagada
   back?: boolean; // casa de fundo: sem porta nem miudeza
   wing?: { x: number; w: number; d: number }; // ala avançada com frontão próprio (planta em L)
   porch?: { x: number; w: number; d: number }; // alpendre com pilares na frente
@@ -303,6 +304,7 @@ export interface House {
   top: number;
 }
 export function house(o: HouseOpts): House {
+  const win = (x: number, y: number, z: number, q: WinOpts = {}) => windowAt(x, y, z, { lit: !o.dark, ...q });
   const { w, d, floors = 1, h = 2.65, walls, color = C.cream, turn = false, shutter = "#4d6a78", door = 0, chimney = null, dormers = [], flowers = true, seed = 1, trim = C.dark } = o;
   const span = turn ? w : d, rise = o.rise ?? span * 0.46;
   const r = rng(seed * 911 + 7), p: Geo[] = [], lamps: V3[] = [];
@@ -380,7 +382,7 @@ export function house(o: HouseOpts): House {
     }
     xs.forEach((x, i) => {
       const y = y0 + (y1 - y0) * (f ? 0.56 : 0.6);
-      p.push(...windowAt(x, y, z, { shutter: walls === "cantaria" ? null : shutter, flowers: flowers && (i + f + seed) % 2 === 0, arched: walls === "cantaria", trim, seed: seed + i + f * 5, h: walls === "cantaria" ? 1.25 : 0.95 }));
+      p.push(...win(x, y, z, { shutter: walls === "cantaria" ? null : shutter, flowers: flowers && (i + f + seed) % 2 === 0, arched: walls === "cantaria", trim, seed: seed + i + f * 5, h: walls === "cantaria" ? 1.25 : 0.95 }));
       if (i % 2 === 0) lamps.push([x, y, z + 0.4]);
     });
     // cabeças de viga sob o andar saltado
@@ -392,7 +394,7 @@ export function house(o: HouseOpts): House {
       beam(0, H + rise * 0.42, rise * 0.84, 0.17, z);
       for (const s of [-1, 1]) beam(s * w * 0.19, H + rise * 0.26, rise * 0.62, 0.14, z - 0.01, s * 0.5);
     }
-    p.push(...windowAt(0, H + rise * 0.36, z + 0.02, { w: 0.62, h: 0.72, shutter: null, arched: walls === "cantaria", trim, seed: seed + 40 }));
+    p.push(...win(0, H + rise * 0.36, z + 0.02, { w: 0.62, h: 0.72, shutter: null, arched: walls === "cantaria", trim, seed: seed + 40 }));
     lamps.push([0, H + rise * 0.36, z + 0.4]);
   }
   for (const x of doors) {
@@ -426,7 +428,7 @@ export function house(o: HouseOpts): House {
   for (const x of dormers) {
     const t = 0.42, y = H + rise * (1 - t) - 0.55, z = (d / 2 + jet) * t + 1.05;
     p.push(wall(1.25, 1.3, 1.9, SURF.reboco, color, color, [x, y + 0.5, z - 0.95]));
-    p.push(...windowAt(x, y + 0.55, z, { w: 0.6, h: 0.7, shutter: null, trim, seed: seed + 60 + Math.round(x) }));
+    p.push(...win(x, y + 0.55, z, { w: 0.6, h: 0.7, shutter: null, trim, seed: seed + 60 + Math.round(x) }));
     for (const s of [-1, 1]) p.push(pc(box(0.13, 1.2, 0.12), trim, [x + s * 0.6, y + 0.55, z + 0.02], { top: C.darkT }));
     const m = new THREE.Matrix4().makeTranslation(x, 0, z - 0.85);
     roof({ w: 1.7, d: 1.25, rise: 0.72, y: y + 1.12, kind: o.roof, seed: seed + 70, turn: true, over: 0.22, gable: 0.25, sag: 0, trim }).forEach((g) => p.push(g.applyMatrix4(m)));

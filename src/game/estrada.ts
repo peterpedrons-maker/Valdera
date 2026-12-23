@@ -9,7 +9,7 @@ import { flameMesh } from "./flame";
 import { solidTiles } from "./solid";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { ATERRO, BARRANCOS, CHEGADA, EHALF, ESTRADA_ZONES, EZ, LIMPO, bioma, caminho, flores, lajes, leito, mata, noCaminho, passagem, terreiro } from "../sim/data/estrada";
+import { ATERRO, BARRANCOS, arvoreSo, CHEGADA, EHALF, ESTRADA_ZONES, EZ, LIMPO, bioma, caminho, flores, lajes, leito, mata, noCaminho, passagem, terreiro } from "../sim/data/estrada";
 import type { Torch, WorldBuild } from "./world";
 
 // Estrada Velha: monta o desenho do segundo mapa (traçado em sim/data/estrada.ts, construções em estrada-marcos.ts).
@@ -73,7 +73,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   for (let i = 0; i < 12500; i++) {
     const x = Math.round((rnd() - 0.5) * (EHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (EHALF * 2 + 22)), z = lz + EZ;
     const f = mata(x, z), cacada = spot(x, z);
-    if (rnd() > (f < 0.3 || cacada ? 0.03 : f * 0.75) || quieto(x, lz) || !clear(x, z, 2)) continue;
+    if (rnd() > (cacada ? 0 : f < 0.3 ? arvoreSo(x, z) : f * 0.75) || quieto(x, lz) || !clear(x, z, 2)) continue;
     const b = bioma(x, z), q = rnd();
     if (b.waste > 0.35 ? q < 0.7 : q < 0.05) {
       const s = 1.2 + rnd() * 0.6;
@@ -99,7 +99,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
   for (let i = 0; i < 2600; i++) {
     const x = Math.round((rnd() - 0.5) * EHALF * 2.05), lz = Math.round((rnd() - 0.5) * EHALF * 2.05), z = lz + EZ;
-    if (rnd() > 0.12 + slope(x, z) * 1.5 + bioma(x, z).waste * 0.4 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
+    if (rnd() > 0.02 + Math.max(0, slope(x, z) - 0.12) * 2 + mata(x, z) * 0.1 + bioma(x, z).waste * 0.4 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.05 ? 2.2 + rnd() * 1.2 : 0.55 + rnd() * 0.35;
     if ((s > 1 && spot(x, z)) || !grid.free(x, z, 0.7 * s, 0.8)) continue;
     rocks.add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());

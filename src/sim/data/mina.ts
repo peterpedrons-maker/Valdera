@@ -1,0 +1,211 @@
+// MINA DO CORVO (masmorra 14–18, Estrada Velha). A planta é feita à mão, porque cada sala conta um pedaço da mesma
+// história, na ordem em que se desce:
+//
+//   O império abriu a mina pra tirar ferro da serra. Caído o império, quatorze famílias de Tresvias continuaram. Todo
+//   mineiro descia com um corvo na gaiola: se ele calasse, o ar estava ruim e era hora de subir. No fundo acharam âmbar,
+//   e âmbar paga mais que ferro. Mestre Brandão mandou parar de escorar pra ir mais depressa. Um dia o corvo calou,
+//   Brandão não deixou ninguém subir, e a galeria caiu. Quatorze lá dentro. O que havia no âmbar (uma lasca da
+//   Pedra-Mãe) não deixou que morressem direito. As famílias lacraram a passagem.
+//   Este ano a quadrilha de Varro achou a boca aberta e fez dela depósito. Pavio-Curto, o sapador, ouviu falar do âmbar
+//   e estourou o lacre.
+//
+// 1º andar, em uso: trilho limpo, lampiões acesos, coisa roubada. 2º, o dia do desabamento: tudo parado no lugar.
+// 3º, a pressa: quase sem escora, a galeria torta atrás do veio, e no fim o ninho do corvo.
+import type { SpawnZone } from "./spots";
+
+const FS = 48;
+export type ObraK =
+  | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
+  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas";
+// objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
+export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
+export interface Nota { x: number; z: number; titulo: string; texto: string } // coisa que se lê ao chegar perto
+export interface AndarMina {
+  sub: string;
+  levels: [number, number];
+  open: Uint8Array;
+  up: [number, number];
+  down: [number, number] | null;
+  obras: Obra[];
+  trilhos: [number, number][][];
+  notas: Nota[];
+  props: { k: "poca" | "estalagmite" | "cogumelo" | "teia" | "osso"; x: number; z: number }[];
+  zones: { mix: [string, number][]; x: number; z: number; levels?: [number, number]; boss?: boolean }[];
+}
+
+class Planta {
+  open = new Uint8Array(FS * FS);
+  // galeria ou sala cavada a picareta: cantos retos
+  sala(x0: number, z0: number, x1: number, z1: number) {
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.open[z * FS + x] = 1;
+    return this;
+  }
+  // móvel comprido: ocupa os quadrados inteiros
+  fecha(x0: number, z0: number, x1: number, z1: number) {
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (this.open[z * FS + x]) this.open[z * FS + x] = 2;
+    return this;
+  }
+  // rocha natural: contorno irregular
+  gruta(cx: number, cz: number, rx: number, rz: number, sem = 0) {
+    for (let z = Math.floor(cz - rz - 1); z <= cz + rz + 1; z++)
+      for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+        const a = Math.atan2(z - cz, x - cx);
+        if (Math.hypot((x - cx) / rx, (z - cz) / rz) < 1 + 0.13 * Math.sin(a * 3 + sem) + 0.08 * Math.sin(a * 5 + sem * 2) && x > 2 && z > 2 && x < FS - 3 && z < FS - 3) this.open[z * FS + x] = 1;
+      }
+    return this;
+  }
+  // galeria que segue uma linha torta (o veio), com largura w
+  veio(pts: [number, number][], w: number) {
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
+      for (let i = 0; i <= n; i++) {
+        const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
+        for (let q = Math.floor(z - w); q <= z + w; q++) for (let p = Math.floor(x - w); p <= x + w; p++) if (Math.hypot(p - x, q - z) <= w) this.open[q * FS + p] = 1;
+      }
+    }
+    return this;
+  }
+}
+// escoras a cada `passo` numa galeria reta de norte a sul (x do meio, largura) ou de oeste a leste
+const escorasNS = (x: number, z0: number, z1: number, w: number, passo = 4): Obra[] => Array.from({ length: Math.floor((z1 - z0) / passo) + 1 }, (_, i) => ({ k: "escora", x, z: z0 + i * passo, n: w }));
+const escorasLO = (z: number, x0: number, x1: number, w: number, passo = 4): Obra[] => Array.from({ length: Math.floor((x1 - x0) / passo) + 1 }, (_, i) => ({ k: "escora", x: x0 + i * passo, z, ry: Math.PI / 2, n: w }));
+
+// ================================================================= 1º andar: o depósito da quadrilha
+function deposito(): AndarMina {
+  const P = new Planta()
+    .sala(23, 13, 26, 44) // galeria mestra, da boca ao salão: reta, porque foi o império que cavou
+    .sala(18, 36, 31, 41) // casa do ponto: onde se entrava e saía do turno
+    .sala(8, 26, 41, 28) // primeira travessa
+    .sala(6, 22, 15, 31) // dormitório
+    .sala(34, 22, 43, 31) // depósito
+    .sala(7, 15, 22, 17).sala(7, 14, 9, 14).sala(13, 14, 15, 14).sala(18, 14, 19, 14) // frente do ferro: nichos onde se seguiu o minério
+    .sala(14, 5, 36, 12); // salão de triagem
+  P.fecha(17, 7, 18, 10).fecha(24, 9, 24, 11).fecha(35, 27, 37, 27);
+  for (let z = 45; z <= 47; z++) for (let x = 23; x <= 26; x++) P.open[z * FS + x] = 2; // a boca continua pra fora: vê-se, mas quem chega na soleira já saiu
+  return {
+    sub: "O depósito · 1º andar", levels: [14, 15], open: P.open, up: [24, 44], down: [25, 5],
+    trilhos: [
+      [[24, 45.4], [24, 9]], // tronco: do salão até a luz do dia
+      [[24, 29], [25.2, 27], [36, 27]], // ramal do depósito
+      [[24, 19], [22.6, 16.4], [9, 16.4]], // ramal da frente do ferro
+    ],
+    obras: [
+      { k: "boca", x: 24.5, z: 44.5 },
+      // casa do ponto: o quadro com as quatorze plaquinhas que ninguém voltou pra tirar
+      { k: "quadro", x: 20, z: 36 }, { k: "gaiola", x: 29, z: 36, v: "vazia" }, { k: "rack", x: 30.6, z: 38.5, ry: -Math.PI / 2 }, { k: "lampiao", x: 21.9, z: 36 }, { k: "lampiao", x: 27.6, z: 36 }, { k: "carrinho", x: 19.4, z: 40.4, ry: 0.5 },
+      ...escorasNS(24.5, 15, 33, 4), ...escorasLO(27, 18, 20, 3), ...escorasLO(27, 29, 32, 3, 3),
+      { k: "lampiao", x: 22.7, z: 33 }, { k: "lampiao", x: 26.3, z: 21, v: "esq" }, { k: "lampiao", x: 18, z: 26 }, { k: "lampiao", x: 31, z: 26 },
+      // dormitório: eram os beliches dos mineiros; agora dorme aqui quem guarda o saque
+      { k: "beliche", x: 7, z: 22.6 }, { k: "beliche", x: 9.4, z: 22.6 }, { k: "beliche", x: 11.8, z: 22.6 }, { k: "mesa-cartas", x: 9.6, z: 28.4 }, { k: "braseiro", x: 13, z: 25.4 }, { k: "varal", x: 10, z: 30.8 }, { k: "sacos", x: 6.3, z: 30.4 }, { k: "bau", x: 14.4, z: 22.5 },
+      // depósito: a carga das caravanas, empilhada por tipo junto do trilho
+      { k: "caixas", x: 36, z: 22.8, n: 3 }, { k: "caixas", x: 39, z: 22.8, n: 4 }, { k: "caixas", x: 42.4, z: 23.6, n: 3 }, { k: "rolos", x: 42.3, z: 26.6 }, { k: "rolos", x: 42.3, z: 28.6 }, { k: "sacos", x: 41.6, z: 31 }, { k: "sacos", x: 38.8, z: 31 }, { k: "bau", x: 35, z: 30.8 }, { k: "vagonete", x: 36, z: 27, ry: Math.PI / 2, v: "saque" }, { k: "lampiao", x: 37.6, z: 22 },
+      // frente do ferro: a quadrilha voltou a cavar, porque ferro vira ponta de flecha
+      { k: "veio-ferro", x: 8, z: 14, n: 2.6 }, { k: "veio-ferro", x: 14, z: 14, n: 2.6 }, { k: "veio-ferro", x: 18.5, z: 14, n: 1.8 }, { k: "vagonete", x: 12, z: 16.4, ry: Math.PI / 2, v: "ferro" }, { k: "monte", x: 10.6, z: 15, v: "ferro", n: 0.8 }, { k: "monte", x: 16.4, z: 15, v: "ferro", n: 0.65 }, { k: "rack", x: 21.4, z: 15 }, { k: "lampiao", x: 11.6, z: 15 }, { k: "lampiao", x: 17.2, z: 15 },
+      // salão de triagem: o minério era separado aqui; Pavio guarda a pólvora longe dos lampiões e estourou o lacre
+      { k: "calha", x: 17.6, z: 8.6 }, { k: "monte", x: 15.4, z: 6.2, v: "ferro", n: 1.2 }, { k: "monte", x: 15.4, z: 11.2, v: "pedra", n: 1.1 }, { k: "polvora", x: 34.2, z: 6, n: 5 }, { k: "polvora", x: 35.2, z: 11, n: 3 }, { k: "vagonete", x: 24, z: 10, v: "vazio" },
+      { k: "lacre", x: 25, z: 5 }, { k: "guincho", x: 25, z: 5 }, { k: "lampiao", x: 21, z: 5 }, { k: "lampiao", x: 29, z: 5 }, { k: "lampiao", x: 17.6, z: 5 },
+    ],
+    notas: [
+      { x: 20, z: 37, titulo: "Quadro do ponto", texto: "Quatorze ganchos, quatorze plaquinhas de latão. Quem subia no fim do turno levava a sua. Ninguém veio buscar estas." },
+      { x: 29, z: 37, titulo: "Gaiola vazia", texto: "“Se o corvo calar, larga tudo e sobe.” A letra é de criança." },
+      { x: 9, z: 23, titulo: "Beliches", texto: "Nomes riscados na madeira: Amaro, Quim, Zeferino… Por cima, à faca: PERTENCE À QUADRILHA." },
+      { x: 39, z: 24, titulo: "Carga roubada", texto: "O brasão raspado das caixas é o mesmo da caravana que queimou na estrada." },
+      { x: 25, z: 6, titulo: "O lacre", texto: "Tábuas dobradas, corrente e um crucifixo de cada família. Tudo estourado de fora pra dentro, faz pouco tempo." },
+    ],
+    props: [],
+    zones: [
+      { mix: [["bandido", 1], ["batedor-bandido", 1]], x: 28, z: 39 }, { mix: [["bandido", 2]], x: 24, z: 31 }, { mix: [["bandido", 2], ["besteiro-bandido", 1]], x: 10, z: 26 }, { mix: [["batedor-bandido", 1], ["barrileiro", 1]], x: 18, z: 27 },
+      { mix: [["bandido", 2], ["barrileiro", 1]], x: 38, z: 26 }, { mix: [["besteiro-bandido", 2]], x: 40, z: 29 }, { mix: [["bandido", 1], ["barrileiro", 1]], x: 25, z: 20 }, { mix: [["bandido", 2]], x: 14, z: 16 }, { mix: [["barrileiro", 2]], x: 9, z: 16 },
+      { mix: [["pavio", 1]], x: 25, z: 9, levels: [16, 16], boss: true },
+    ],
+  };
+}
+
+// ================================================================= 2º andar: a galeria que caiu
+function caida(): AndarMina {
+  const P = new Planta()
+    .sala(20, 5, 30, 10) // chegada do guincho
+    .sala(23, 11, 26, 34) // a mesma galeria mestra, um lance abaixo
+    .gruta(35, 14, 6, 4.4, 1).gruta(39, 23, 4.6, 5.6, 2).gruta(34, 30, 4.6, 3.4, 4).veio([[27, 13], [31, 13]], 1.2).veio([[36, 17], [38, 20]], 1.8).veio([[37, 27], [35, 29]], 1.6).veio([[31, 31], [26, 31]], 1.2) // a fenda: o tremor abriu uma gruta que já existia
+    .sala(7, 24, 19, 31).sala(20, 27, 22, 28) // refeitório
+    .sala(7, 35, 14, 40).sala(10, 32, 11, 34) // quarto do mestre
+    .sala(16, 35, 35, 44); // casa da bomba
+  P.fecha(10, 28, 16, 28).fecha(18, 36, 22, 37).fecha(8, 36, 9, 36);
+  // o desabamento: a galeria mestra entupida de parede a parede
+  for (let z = 17; z <= 21; z++) for (let x = 23; x <= 26; x++) P.open[z * FS + x] = 0;
+  return {
+    sub: "A galeria caída · 2º andar", levels: [15, 17], open: P.open, up: [25, 5], down: [33, 43],
+    trilhos: [[[24, 8], [24, 17.4]], [[24, 21], [24, 38]], [[24, 36], [25, 40], [31, 42.6]]],
+    obras: [
+      { k: "guincho", x: 25, z: 5, v: "corda" }, { k: "lampiao", x: 22, z: 5, v: "apagado" }, { k: "lampiao", x: 28.4, z: 5 }, { k: "caixas", x: 29.4, z: 6, n: 2 }, { k: "rack", x: 20.6, z: 8, ry: Math.PI / 2 },
+      { k: "escora", x: 24.5, z: 12, n: 4 }, { k: "escora", x: 24.5, z: 15, n: 4, v: "torta" }, { k: "escora", x: 24.5, z: 23, n: 4, v: "torta" }, { k: "escora", x: 24.5, z: 26, n: 4 }, { k: "escora", x: 24.5, z: 33, n: 4 },
+      // o desabamento, dos dois lados: um vagonete esmagado, capacetes, e marcas de quem cavou com a mão
+      { k: "entulho", x: 24.5, z: 16.9, n: 1 }, { k: "entulho", x: 24.5, z: 21.4, n: -1 }, { k: "vagonete", x: 24, z: 22.9, ry: 0.35, v: "tombado" }, { k: "capacete", x: 25.6, z: 22.4 }, { k: "capacete", x: 23.2, z: 24 }, { k: "capacete", x: 26, z: 15.8 }, { k: "carrinho", x: 25.8, z: 24.6, ry: 2.2 },
+      { k: "lampiao", x: 22.7, z: 30, v: "apagado" },
+      // refeitório: ficaram presos do lado de cá. A mesa posta, os dias riscados na parede
+      { k: "mesa-longa", x: 13, z: 28 }, { k: "riscos", x: 11, z: 24 }, { k: "riscos", x: 15.6, z: 24, n: 2 }, { k: "sacos", x: 7.4, z: 24.6 }, { k: "polvora", x: 18.4, z: 24.6, n: 2, v: "agua" }, { k: "gaiola", x: 18.4, z: 30.6, v: "aberta" }, { k: "lampiao", x: 13.4, z: 24, v: "ambar" },
+      // quarto do mestre: cama feita, contas em dia
+      { k: "escrivaninha", x: 8.4, z: 36 }, { k: "beliche", x: 13, z: 35.6, v: "uma" }, { k: "bau", x: 7.6, z: 39.6 }, { k: "lampiao", x: 11, z: 35, v: "ambar" },
+      // casa da bomba: a roda que tirava a água parou, e a água voltou
+      { k: "bomba", x: 18.6, z: 36.8 }, { k: "escora", x: 29, z: 35.2, n: 4 }, { k: "monte", x: 34.2, z: 36.2, v: "pedra", n: 1.1 }, { k: "vagonete", x: 29.6, z: 41.8, ry: 1.0, v: "ambar" }, { k: "guincho", x: 33, z: 43, v: "poco" }, { k: "lampiao", x: 20.6, z: 35, v: "ambar" }, { k: "lampiao", x: 27.4, z: 35, v: "ambar" }, { k: "lampiao", x: 31.6, z: 35, v: "ambar" }, { k: "capacete", x: 21, z: 43.4 }, { k: "rack", x: 16.6, z: 42, ry: Math.PI / 2 },
+    ],
+    notas: [
+      { x: 24, z: 15, titulo: "O desabamento", texto: "As escoras daqui são mais finas e mais espaçadas que as de cima. Alguém estava com pressa." },
+      { x: 24, z: 23, titulo: "Do outro lado", texto: "Marcas de unha na pedra. Cavaram de dentro pra fora, até a mão não aguentar." },
+      { x: 13, z: 25, titulo: "Riscos na parede", texto: "Um risco por dia. São vinte e três. Os últimos cinco são de outra mão." },
+      { x: 13, z: 30, titulo: "Mesa posta", texto: "Quatorze tigelas. A comida acabou no nono dia, mas eles continuaram pondo a mesa." },
+      { x: 9, z: 37, titulo: "Livro do Mestre Brandão", texto: "“O corvo calou às dez. Mandei continuar. Faltam dois palmos pro veio grande. Subimos amanhã.” É a última página." },
+      { x: 19, z: 39, titulo: "Roda da bomba", texto: "Precisava de dois homens por turno. Parou, e a água voltou a subir." },
+    ],
+    props: [
+      ...([[33, 11], [38, 12], [41, 20], [42, 25], [36, 32]] as const).map(([x, z]) => ({ k: "estalagmite" as const, x, z })), ...([[31, 12], [35, 24], [40, 27], [32, 32]] as const).map(([x, z]) => ({ k: "cogumelo" as const, x, z })),
+      ...([[35, 15], [39, 23], [22, 40], [26, 42]] as const).map(([x, z]) => ({ k: "poca" as const, x, z })),
+    ],
+    zones: [
+      { mix: [["mineiro-soterrado", 2]], x: 27, z: 8 }, { mix: [["morcego", 3]], x: 35, z: 13 }, { mix: [["aranha", 2]], x: 39, z: 23 }, { mix: [["morcego", 2], ["aranha", 1]], x: 34, z: 30 },
+      { mix: [["mineiro-soterrado", 2], ["carregador-soterrado", 1]], x: 25, z: 28 }, { mix: [["mineiro-soterrado", 3]], x: 10, z: 26 }, { mix: [["mineiro-soterrado", 2], ["carregador-soterrado", 1]], x: 16, z: 30 }, { mix: [["carregador-soterrado", 2]], x: 11, z: 38 },
+      { mix: [["brandao", 1]], x: 26, z: 40, levels: [17, 17], boss: true },
+    ],
+  };
+}
+
+// ================================================================= 3º andar: o veio de âmbar
+function ambar(): AndarMina {
+  const P = new Planta()
+    .sala(29, 38, 35, 44) // pé do poço
+    .veio([[31, 38], [30, 34], [27, 31], [28, 27], [25, 24]], 1.7) // a galeria torta: cada curva é o veio que virou
+    .veio([[29, 33], [35, 31]], 1.3).gruta(38, 30, 4.4, 3.4, 3) // bolsão do leste
+    .veio([[27, 29], [21, 31], [16, 33]], 1.4).gruta(12, 34, 5, 4, 5) // bolsão do oeste
+    .gruta(23, 21, 9, 5, 2) // salão das asas
+    .veio([[24, 17], [24, 13]], 2).gruta(24, 9, 12, 5.4, 1); // o geodo
+  return {
+    sub: "O veio de âmbar · 3º andar", levels: [16, 18], open: P.open, up: [33, 43], down: null,
+    trilhos: [[[32, 42], [31, 38], [30, 34], [28.4, 32]]], // acabaram os trilhos: dali em diante foi no ombro
+    obras: [
+      { k: "guincho", x: 33, z: 43, v: "corda" }, { k: "escora", x: 31.5, z: 37.4, n: 5 }, { k: "vagonete", x: 30.6, z: 36, ry: 0.35, v: "ambar" }, { k: "lampiao", x: 33.4, z: 38, v: "ambar" }, { k: "rack", x: 35, z: 40.4, ry: -Math.PI / 2 }, { k: "carrinho", x: 27.2, z: 32.2, ry: 0.8 },
+      // bolsões: quem cavava aqui ficou onde estava
+      { k: "veio-ambar", x: 38, z: 27, n: 4 }, { k: "ambar", x: 41, z: 29, n: 1 }, { k: "ambar", x: 40.6, z: 32, n: 0.7 }, { k: "capacete", x: 37, z: 31.6 },
+      { k: "veio-ambar", x: 12, z: 30.6, n: 5 }, { k: "ambar", x: 8, z: 33, n: 1.1 }, { k: "ambar", x: 9.4, z: 36.6, n: 0.8 }, { k: "ambar", x: 15.4, z: 36.4, n: 0.6 }, { k: "capacete", x: 13.6, z: 35.4 }, { k: "monte", x: 11, z: 32, v: "ambar", n: 0.8 },
+      // salão das asas: as gaiolas que o corvo trouxe pra cá, uma por uma, e quebrou
+      { k: "gaiola", x: 17, z: 20, v: "aberta" }, { k: "gaiola", x: 28.6, z: 18.6, v: "aberta" }, { k: "gaiola", x: 21, z: 24.4, v: "aberta" }, { k: "penas", x: 20, z: 21 }, { k: "penas", x: 26, z: 22 }, { k: "penas", x: 24, z: 14 }, { k: "ambar", x: 30.4, z: 22, n: 0.9 }, { k: "ambar", x: 15.6, z: 23, n: 0.8 }, { k: "veio-ambar", x: 20, z: 16.6, n: 3 },
+      // geodo: a lasca da Pedra-Mãe no fundo, e na frente o ninho feito com as coisas dos quatorze
+      { k: "lasca", x: 24, z: 4.6 }, { k: "ninho-corvo", x: 24, z: 7 }, { k: "ambar", x: 15, z: 6.4, n: 1.4 }, { k: "ambar", x: 33, z: 6.4, n: 1.4 }, { k: "ambar", x: 13.6, z: 10.6, n: 1 }, { k: "ambar", x: 34.6, z: 10.4, n: 1 }, { k: "ambar", x: 19, z: 4.8, n: 0.9 }, { k: "ambar", x: 29.2, z: 4.8, n: 0.9 }, { k: "penas", x: 21, z: 10 }, { k: "penas", x: 28, z: 11 },
+    ],
+    notas: [
+      { x: 32, z: 39, titulo: "Últimas escoras", texto: "Daqui pra frente não há mais madeira segurando o teto. Só pressa." },
+      { x: 38, z: 29, titulo: "Âmbar", texto: "Lá dentro, bem fundo, tem a sombra de uma mão." },
+      { x: 23, z: 23, titulo: "Gaiolas quebradas", texto: "São quatorze. Foram abertas de fora pra dentro, a bicadas." },
+      { x: 24, z: 8, titulo: "O ninho", texto: "Fivelas, botões, colheres… e plaquinhas de latão iguais às do quadro lá em cima. Ele guardou todos." },
+    ],
+    props: [{ k: "poca", x: 31, z: 41 }, { k: "osso", x: 20, z: 9 }, { k: "osso", x: 29, z: 9 }],
+    zones: [
+      { mix: [["mineiro-soterrado", 2]], x: 29, z: 33 }, { mix: [["preso-ambar", 1], ["mineiro-soterrado", 2]], x: 38, z: 30 }, { mix: [["preso-ambar", 2]], x: 11, z: 34 }, { mix: [["corvo-mina", 2]], x: 20, z: 31 },
+      { mix: [["corvo-mina", 4]], x: 18, z: 21 }, { mix: [["corvo-mina", 3], ["preso-ambar", 1]], x: 28, z: 21 },
+      { mix: [["cala-bico", 1]], x: 24, z: 10, levels: [18, 18], boss: true },
+    ],
+  };
+}
+export const MINA_ANDARES: (() => AndarMina)[] = [deposito, caida, ambar];
+export const MINA_ENTRADA: [number, number] = [-108, 53 - 420];
+export const zonaDaMina = (a: AndarMina, ox: number, oz: number): SpawnZone[] =>
+  a.zones.map((z) => ({ monster: z.mix[0][0], mix: z.mix, x: ox + z.x, z: oz + z.z, radius: 0, groups: 1, groupSize: [1, 1], respawn: z.boss ? 600 : 240, levels: z.levels ?? a.levels }));

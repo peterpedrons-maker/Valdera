@@ -48,6 +48,20 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 - **Varro, o Rei dos Bandidos**: *Cobra pedágio até de defunto.* Golpes: Três talhos · Troco! · Sumiu na fumaça; depois da virada, **Fogo, rapazes!**.
 
+### Mina do Corvo ✅ (masmorra da Estrada Velha, 14–18)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Barrileiro da Quadrilha | Gente | Joga barril de pólvora de longe |
+| Mineiro Soterrado | Morto-vivo | A picareta quebra a sua defesa |
+| Carregador Soterrado | Morto-vivo | Pedra de longe, pancada de perto |
+| Corvo da Mina | Ave | Em revoada; cega por um instante |
+| Preso no Âmbar | Morto-vivo | Lento e duro; a resina prende |
+
+- **Pavio-Curto**: *Abriu o que era pra ficar fechado.* Golpes: Marretada · Olha o barril! · Pra todo lado; depois da virada, **Estopim**.
+- **Mestre Brandão**: *Quatorze desceram. Ele ainda conta.* Golpes: Picareta do Mestre · A escora cedeu · De volta ao serviço!; depois da virada, **O dia que caiu**.
+- **Cala-Bico**: *O corvo que não avisou.* Golpes: Bicada · Rasante · Gaiola vazia · Revoada; depois da virada, **Silêncio**.
+
 ### Morro dos Ogros (16–26)
 
 | Monstro | Corpo | Como luta |

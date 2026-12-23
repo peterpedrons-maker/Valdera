@@ -129,6 +129,7 @@ export interface MonsterTpl {
   title?: string; // chefe: o que aparece embaixo do nome quando a luta começa
   phases?: Phase[];
   relics?: { from: string; v: number; p: number }[]; // acessórios que derruba: de que caverna, versão +N e chance
+  tesouro?: [string, string]; // masmorra: as armas (chave do tema) e o conjunto que se vem buscar aqui
   retreat?: boolean; // morde e se afasta
   summon?: [string, number]; // chefe: chama ajuda na metade da vida
   undead?: boolean; // morto-vivo: a luz do Paladino pega mais forte

@@ -284,6 +284,14 @@ for (const { nome, nv: [lo, hi], l } of MAPAS)
     const w = Math.max(2, Math.round((hi - lo) * 0.42)), a = lo + Math.round(((hi - lo - w) * i) / Math.max(1, l.length - 1));
     add(id, name, arch, [a, a + w], how, moves, t, { map: nome, ...more });
   });
+// ---- masmorra da Estrada Velha: Mina do Corvo (data/mina.ts). Em cima, a quadrilha; embaixo, quem nunca subiu.
+const MINA = { map: "Mina do Corvo", tesouro: ["corvo", "batedor"] as [string, string] };
+add("barrileiro", "Barrileiro da Quadrilha", "longe", [14, 16], "Joga barril de pólvora de longe", [area(1.5, 5, { w: 1.25, every: MID, name: "Barril", v: "cai:barril fogo", c: "#ff9a3a" })], { range: 4, shot: "#ffb04a", kite: true }, MINA);
+add("mineiro-soterrado", "Mineiro Soterrado", "comum", [15, 17], "Continua cavando; a picareta quebra a defesa", [arco(1.4, { fx: { expose: 4 }, name: "Picaretada" })], {}, { ...MINA, undead: true });
+add("carregador-soterrado", "Carregador Soterrado", "forte", [15, 18], "Atira pedra de longe e esmaga de perto", [area(1.45, 5, { w: 1.15, every: MID, name: "Pedregulho", v: "cai:pedra terra", c: "#c8b8a0" })], {}, { ...MINA, undead: true });
+add("corvo-mina", "Corvo da Mina", "enxame", [16, 18], "Em revoada; cega por um instante", [pula(1, 4, { fx: { blind: 2 } })], {}, MINA);
+add("preso-ambar", "Preso no Âmbar", "pedra", [17, 18], "Lento e duro; a resina prende quem encosta", [volta(1.2, 1, { w: 1.1, fx: { root: 1.2 }, name: "Resina", c: "#ffb02a" })], {}, { ...MINA, undead: true });
+export const MASMORRAS = [{ nome: "Mina do Corvo", nv: [14, 18] as [number, number], ids: ["barrileiro", "mineiro-soterrado", "carregador-soterrado", "corvo-mina", "preso-ambar", "pavio", "brandao", "cala-bico"] }];
 // quem só aparece por causa de outro
 const small = { drops: { gold: 0.2, potHp: 0.04, potMp: 0.03, equip: 0.01, refine: 0.02 } };
 add("golem-sal-menor", "Lasca de Golem", "comum", [36, 44], "Metade de um golem de sal", [], {}, { body: "golem-sal", scale: 0.6, hp: 0.5, def: 1.3, xp: 0.3, ...small });

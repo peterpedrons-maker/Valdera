@@ -93,7 +93,7 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
     if (mine.length && rng.chance(0.7)) cands = mine;
     if (!cands.length) cands = EQUIP_TPLS.filter((t) => t.level <= hi).slice(-6);
     // peça de conjunto e arma de masmorra ou covil caem bem menos que o comum da faixa; no chefe, mais
-    const t = pesado(cands, (q) => (q.set && q.level > 1 ? (m.boss ? 0.6 : 0.16) : q.fonte === "covil" ? (m.boss ? 0.4 : 0.05) : q.fonte ? (m.boss ? 0.6 : 0.12) : 1), rng);
+    const t = pesado(cands, (q) => (m.tesouro && (q.set === m.tesouro[1] || (q.fonte && q.id.endsWith(`-${m.tesouro[0]}`))) ? (m.boss ? 5 : 1.6) : q.set && q.level > 1 ? (m.boss ? 0.6 : 0.16) : q.fonte === "covil" ? (m.boss ? 0.4 : 0.05) : q.fonte ? (m.boss ? 0.6 : 0.12) : 1), rng);
     out.push({ kind: "item", item: makeEquip(t.id, t.slot!, t.level, rng, uid(), !!m.boss) });
   }
   return out;

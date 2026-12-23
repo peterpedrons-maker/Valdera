@@ -239,6 +239,23 @@ export class TileWorld {
   }
   // de que spot este monstro é
   zoneSpot = (m: Mob) => this.zones[m.zone]?.in ?? null;
+  // o desenho fechou quadrados novos: quem estava em cima de um deles vai pro livre mais perto
+  desatola() {
+    for (const m of this.mobs)
+      if (this.map.blocked(m.x, m.z))
+        busca: for (let r = 1; r < 5; r++)
+          for (let i = -r; i <= r; i++)
+            for (let j = -r; j <= r; j++)
+              if (Math.max(Math.abs(i), Math.abs(j)) === r && this.free(m.x + i, m.z + j)) {
+                this.occ.delete(key(m.x, m.z));
+                m.x = m.fx = m.pos.x = m.x + i;
+                m.z = m.fz = m.pos.z = m.z + j;
+                m.home = [m.x, m.z];
+                m.t = 1;
+                this.occ.add(key(m.x, m.z));
+                break busca;
+              }
+  }
   // em que spot este quadrado está
   spotAt(x: number, z: number): SpotState | null {
     let best: SpotState | null = null, bd = 1;
@@ -794,7 +811,7 @@ export class TileWorld {
   // ------------------------------------------------------------------ monstros
   private spawnGroup(zone: number, first = false): boolean {
     const z = this.zones[zone], had = this.mobs.length;
-    if (z.in) return this.spawnNest(zone, first);
+    if (z.in || z.mix) return this.spawnNest(zone, first);
     const n = this.rng.int(...z.groupSize), gid = ++this.groupId;
     const a = this.rng.range(0, Math.PI * 2), r = Math.sqrt(this.rng.next()) * z.radius;
     const cx = Math.round(z.x + Math.cos(a) * r), cz = Math.round(z.z + Math.sin(a) * r);
@@ -810,10 +827,10 @@ export class TileWorld {
   }
   // ninho de um spot: o bando inteiro no mesmo lugar de sempre, mesmo com o jogador por perto
   private spawnNest(zone: number, first: boolean): boolean {
-    const z = this.zones[zone], s = z.in!, gid = ++this.groupId;
+    const z = this.zones[zone], s = z.in, gid = ++this.groupId;
     if (!first && !this.me.dead && cheb(z.x, z.z, this.me.x, this.me.z) < (this.combatT > 0 ? 7 : 4)) return false; // no meio da briga não nasce em cima
     const who = z.mix ? z.mix.flatMap(([id, n]) => Array<string>(n).fill(id)) : Array<string>(this.rng.int(...z.groupSize)).fill(z.monster);
-    const lead = !first && s.due && !s.boss;
+    const lead = !first && !!s?.due && !s.boss;
     let k = 0;
     // do meio pra fora, em anéis; o sorteio só embaralha dentro do anel
     for (let r = 0; r < 9 && k < who.length; r++) {
@@ -824,7 +841,7 @@ export class TileWorld {
         if (!this.free(x, y) || this.map.portal?.(x, y)) continue;
         const pos = this.mkPos(), sim = spawnMonster(who[k], this.rng.int(...z.levels), x, y, zone, pos, this.mkPos(), this.rng);
         const boss = lead && !k;
-        if (boss) {
+        if (boss && s) {
           const t = sim.tpl;
           sim.tpl = { ...t, name: s.lider, rare: true, lider: true, hp: t.hp * 4, atk: t.atk * 1.2, scale: t.scale * 1.22, xp: t.xp * 6, how: `Líder de ${s.name}. ${t.how ?? ""}`, drops: { gold: 1, potHp: 1, potMp: 0.6, equip: 1, refine: 1 }, relics: t.relics?.map((q) => ({ ...q, p: Math.min(1, q.p * 6) })) };
           sim.level = z.levels[1] + 1;
@@ -832,7 +849,7 @@ export class TileWorld {
           sim.hp = sim.stats.hpMax;
         }
         const m = this.enlist(this.mk(sim, x, y, pos, zone, gid));
-        if (boss) (s.boss = m), (s.due = false), (s.kills = 0), this.events.push({ k: "lider", id: m.id, name: s.lider });
+        if (boss && s) (s.boss = m), (s.due = false), (s.kills = 0), this.events.push({ k: "lider", id: m.id, name: s.lider });
         if (!first) (m.born = this.time + 1.5), this.events.push({ k: "nasce", id: m.id });
         k++;
       }
@@ -844,8 +861,9 @@ export class TileWorld {
     const z = this.zones[m.zone];
     if (!z) return;
     const s = z.in;
-    if (!s) return void this.respawns.push({ zone: m.zone, at: this.time + z.respawn * (killed ? (m.sim.tpl.boss ? 1 : 1.8) * this.rng.range(0.9, 1.5) : 1) });
-    if (s.boss === m) (s.boss = null), (s.due ||= !killed);
+    if (!s && !z.mix) return void this.respawns.push({ zone: m.zone, at: this.time + z.respawn * (killed ? (m.sim.tpl.boss ? 1 : 1.8) * this.rng.range(0.9, 1.5) : 1) });
+    if (!s) void 0;
+    else if (s.boss === m) (s.boss = null), (s.due ||= !killed);
     else if (killed && !s.boss && !s.due && ++s.kills >= LIDER_A_CADA) s.due = true;
     if (!this.mobs.some((q) => q.zone === m.zone)) this.respawns.push({ zone: m.zone, at: this.time + z.respawn * this.rng.range(0.9, 1.2) });
   }
@@ -921,6 +939,7 @@ export class TileWorld {
   }
   // gente nova no meio da luta (ajuda, metades, mortos levantados): some se a luta acabar
   bring(m: Mob, id: string, n: number, k: number, at: [number, number] = [m.x, m.z]) {
+    n = Math.min(n, 4 - this.mobs.filter((q) => q.group === m.group && q !== m && q.called).length); // no máximo quatro ajudantes de cada vez
     let c = 0;
     for (const [dx, dz] of [[0, 0], ...DIRS, ...DIRS.map(([a, b]) => [a * 2, b * 2])]) {
       const x = at[0] + dx, z = at[1] + dz;
@@ -1262,7 +1281,7 @@ export class TileWorld {
       if (this.time >= r.at) {
         this.respawns.splice(this.respawns.indexOf(r), 1);
         const z = this.zones[r.zone];
-        if ((z.in ? !this.mobs.some((m) => m.zone === r.zone) : this.mobs.filter((m) => m.zone === r.zone).length < z.groups * z.groupSize[1]) && !this.spawnGroup(r.zone)) this.respawns.push({ zone: r.zone, at: this.time + (z.in ? 3 : 5) }); // jogador em cima do lugar: tenta de novo
+        if ((z.in || z.mix ? !this.mobs.some((m) => m.zone === r.zone) : this.mobs.filter((m) => m.zone === r.zone).length < z.groups * z.groupSize[1]) && !this.spawnGroup(r.zone)) this.respawns.push({ zone: r.zone, at: this.time + (z.in || z.mix ? 3 : 5) }); // jogador em cima do lugar: tenta de novo
       }
   }
 
@@ -1464,7 +1483,7 @@ export class TileWorld {
 
     if (!m.angry) {
       if (!me.dead && !m.volta && this.time > (m.born ?? 0) && dist <= this.notice(m) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);
-    } else if (me.dead || (!(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26))) {
+    } else if (me.dead || (!(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26 || (s.tpl.boss && this.zones[m.zone]?.mix && cheb(me.x, me.z, ...m.home) > 17)))) { // chefe de masmorra não sai da sala dele
       m.angry = false;
       m.volta = cheb(m.x, m.z, ...m.home) > 5;
       if (m.volta && this.target === m) this.target = null; // desistiu: o jogador também larga

@@ -15,14 +15,14 @@ type P2 = readonly [number, number];
 const WD = "#5a4330", WDT = "#80644a", RED = "#8a2f2a", REDT = "#b04a3c", BLUE = "#2f55a8", BLUET = "#4a74c8", CAL = "#b9ae96", CALT = "#d2c8b0";
 
 const add = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => addW(S, p, x, lz + EZ, ry);
-const mv = (g: Geo[], x: number, z: number, ry = 0, y = 0, rx = 0, rz = 0): Geo[] => {
+export const mv = (g: Geo[], x: number, z: number, ry = 0, y = 0, rx = 0, rz = 0): Geo[] => {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, "YXZ")), new THREE.Vector3(1, 1, 1));
   return g.map((q) => q.applyMatrix4(m));
 };
 const sombra = (S: Site, x: number, lz: number, r: number, k = 0.65) => (S.shade(x, lz + EZ, r, k), S.bare(x, lz + EZ, r * 0.62));
-const pau = (p: V3, h: number, r = 0.08, rot: V3 = [0, 0, 0], c = WD, t = WDT) => smooth(cyl(r * 0.9, r * 1.1, h, 7), c, p, 1, t, DETAIL.wood, rot);
-const viga = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], c = WD, t = WDT, seed = 1) => pc(box(w, h, d, 0.03), c, p, { surf: SURF.madeira, top: t, r, seed });
-const pedra = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], seed = 1) => pc(box(w, h, d, 0.06), "#857c71", p, { surf: SURF.pedra, top: "#aca192", r, seed, moss: seed % 3 ? undefined : "#7a7c40" });
+export const pau = (p: V3, h: number, r = 0.08, rot: V3 = [0, 0, 0], c = WD, t = WDT) => smooth(cyl(r * 0.9, r * 1.1, h, 7), c, p, 1, t, DETAIL.wood, rot);
+export const viga = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], c = WD, t = WDT, seed = 1) => pc(box(w, h, d, 0.03), c, p, { surf: SURF.madeira, top: t, r, seed });
+export const pedra = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], seed = 1) => pc(box(w, h, d, 0.06), "#857c71", p, { surf: SURF.pedra, top: "#aca192", r, seed, moss: seed % 3 ? undefined : "#7a7c40" });
 
 // ------------------------------------------------------------------ peças que se repetem
 // paliçada: troncos apontados ao longo de uma linha; onde passa caminho (ou em `vaos`), abre
@@ -107,7 +107,7 @@ function pavilhao(S: Site, x: number, lz: number, w: number, d: number, c1: stri
   for (let i = Math.ceil(-w / 2); i <= w / 2; i++) for (let j = Math.ceil(-d / 2); j <= d / 2; j++) S.block(x + i, lz + EZ + j, 0.45);
   sombra(S, x, lz, Math.max(w, d) * 0.8, 0.7);
 }
-const bau = (x: number, z: number, ry: number, aberto = false): Geo[] => {
+export const bau = (x: number, z: number, ry: number, aberto = false): Geo[] => {
   const p = [pc(box(0.95, 0.5, 0.6, 0.04), "#6a4226", [0, 0.25, 0], { surf: SURF.madeira, top: "#8a5c36" })];
   const lid = [smooth(new THREE.CylinderGeometry(0.31, 0.31, 0.95, 12, 1, false, 0, Math.PI), "#70482a", [0, 0, 0], 1, "#94643a", DETAIL.wood, [0, 0, Math.PI / 2])];
   p.push(...mv(lid, 0, aberto ? -0.3 : 0, 0, aberto ? 0.72 : 0.48, aberto ? -1.2 : 0));
@@ -115,9 +115,9 @@ const bau = (x: number, z: number, ry: number, aberto = false): Geo[] => {
   if (aberto) for (let i = 0; i < 14; i++) p.push(smooth(ball(0.075), "#d8a83a", [((i * 37) % 17) / 17 * 0.76 - 0.38, 0.5 + (i % 4) * 0.03, ((i * 53) % 13) / 13 * 0.44 - 0.22], [1, 0.45, 1], "#ffe08a"));
   return mv(p, x, z, ry);
 };
-const osso = (x: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(cyl(0.035 * k, 0.035 * k, 0.5 * k, 6), CAL, [0, 0, 0], 1, CALT, DETAIL.none, [0, 0, Math.PI / 2]), ...[-1, 1].flatMap((s) => [-1, 1].map((b) => smooth(ball(0.055 * k), CALT, [s * 0.26 * k, 0, b * 0.035 * k])))], x, z, ry, 0.05 * k);
-const caveira = (x: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(ball(0.24 * k), CAL, [0, 0.2 * k, 0], [1, 0.9, 1.2], CALT), smooth(ball(0.13 * k), CAL, [0, 0.12 * k, 0.3 * k], [0.9, 0.7, 1.4], CALT), ...[-1, 1].map((s) => smooth(ball(0.065 * k), "#1a1418", [s * 0.1 * k, 0.24 * k, 0.2 * k]))], x, z, ry);
-const caixas = (seed: number): Geo[] => [placed(crateGeo(seed), [0, 0, 0], 1.05, 0.2), placed(crateGeo(seed + 1), [0.95, 0, 0.2], 0.95, 0.9), placed(crateGeo(seed + 2), [0.35, 0.66, 0.05], 0.8, 0.5), placed(barrelGeo(seed), [-0.85, 0, 0.35], 1)];
+export const osso = (x: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(cyl(0.035 * k, 0.035 * k, 0.5 * k, 6), CAL, [0, 0, 0], 1, CALT, DETAIL.none, [0, 0, Math.PI / 2]), ...[-1, 1].flatMap((s) => [-1, 1].map((b) => smooth(ball(0.055 * k), CALT, [s * 0.26 * k, 0, b * 0.035 * k])))], x, z, ry, 0.05 * k);
+export const caveira = (x: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(ball(0.24 * k), CAL, [0, 0.2 * k, 0], [1, 0.9, 1.2], CALT), smooth(ball(0.13 * k), CAL, [0, 0.12 * k, 0.3 * k], [0.9, 0.7, 1.4], CALT), ...[-1, 1].map((s) => smooth(ball(0.065 * k), "#1a1418", [s * 0.1 * k, 0.24 * k, 0.2 * k]))], x, z, ry);
+export const caixas = (seed: number): Geo[] => [placed(crateGeo(seed), [0, 0, 0], 1.05, 0.2), placed(crateGeo(seed + 1), [0.95, 0, 0.2], 0.95, 0.9), placed(crateGeo(seed + 2), [0.35, 0.66, 0.05], 0.8, 0.5), placed(barrelGeo(seed), [-0.85, 0, 0.35], 1)];
 // placa de madeira de encruzilhada, com braços apontados
 function placa(S: Site, x: number, lz: number, bracos: number[]) {
   const p = [pau([0, 1.2, 0], 2.5, 0.1)];
@@ -223,7 +223,7 @@ function pasto(S: Site) {
   for (const s of [-1, 1]) p.push(pau([67 + s * 0.95, 1.1, 98.5], 2.2, 0.08));
   p.push(...mv(roof({ w: 2, d: 1.5, rise: 0.6, y: 2.1, kind: "lasca", seed: 6, over: 0.25, gable: 0.2 }), 67, 98.5));
   // o celeiro: grande, torto e trancado (a masmorra abre depois)
-  const [cx, cz] = M.celeiro, h = house({ w: 9, d: 7, h: 3.4, rise: 3.6, roof: "lasca", walls: "enxaimel", color: "#8a6a4a", turn: true, door: null, back: true, flowers: false, shutter: null, seed: 41, moss: 1 });
+  const [cx, cz] = M.celeiro, h = house({ w: 9, d: 7, h: 3.4, rise: 3.6, roof: "lasca", walls: "enxaimel", color: "#8a6a4a", turn: true, door: null, back: true, flowers: false, shutter: null, seed: 41, moss: 1, dark: true });
   const q = [...h.geo, viga(3.2, 3, 0.12, [0, 1.5, 3.62], [0, 0, 0], "#5a3e28", "#7a583a"), viga(3.4, 0.22, 0.14, [0, 1.6, 3.76], [0, 0, 0.72]), viga(3.4, 0.22, 0.14, [0, 1.6, 3.78], [0, 0, -0.72]), viga(3.7, 0.24, 0.16, [0, 1.6, 3.82], [0, 0, 0.04])];
   for (const s of [-1, 1]) q.push(viga(0.2, 3.2, 0.2, [s * 1.7, 1.6, 3.66]));
   add(S, q, cx, cz - 1);
@@ -266,6 +266,13 @@ function aqueduto(S: Site) {
     q.push(pedra(W, 0.16, 1.8, [0, H + vao + 0.92, 0], [0, 0, 0], i));
     p.push(...mv(q, x, z, ry));
   }
+  // o que sobrou dos pilares: de um lado até a fonte da estrada, do outro até a serra de onde a água vinha
+  for (const [x, z, h] of [[51.6, 31, 2.6], [43, 30.4, 1.5], [34.4, 30.8, 3.1], [26.4, 31, 1.2], [119.6, 61.6, 3.6], [126.6, 65, 2.4]] as const) {
+    if (noCaminho(x, z + EZ, 1.3)) continue;
+    p.push(...mv([wall(1.7, h, 1.9, SURF.cantaria, "#9a8f80", "#bdb2a0", [0, h / 2, 0], 0.06), pedra(2.1, 0.4, 2.3, [0, 0.18, 0], [0, 0, 0], 3), pedra(1.2, 0.5, 1.4, [0.15, h + 0.12, 0], [0.1, 0.3, 0.12], 8)], x, z, x > 100 ? ry : 0));
+    for (let k = 0; k < 5; k++) p.push(pedra(0.6 + r() * 0.6, 0.45, 0.6, [x + (r() - 0.5) * 5, 0.15, z + 1.2 + r() * 1.8], [r() * 0.6, r() * 6, r() * 0.4], k));
+    sombra(S, x, z, 2.6, 0.7);
+  }
   add(S, p);
 }
 // ------------------------------------------------------------------ 4 · Encruzilhada da Forca
@@ -283,10 +290,6 @@ function forca(S: Site) {
   add(S, p, x, z, 0.12);
   sombra(S, x, z, 3, 0.65);
   placa(S, 18.2, 47.4, [Math.PI, 0, Math.PI / 2, -Math.PI / 2]);
-  const q: Geo[] = [];
-  lowWall(q, S, [[-2, 38], [4, 37]], 3, 0, EZ), lowWall(q, S, [[21, 40], [25, 41]], 8, 0, EZ);
-  q.push(...mv(caixas(51), 21.5, 50.6, 1));
-  add(S, q);
 }
 // ------------------------------------------------------------------ 5 · Caravana Queimada
 const carvao = (g: Geo[]) => {
@@ -473,22 +476,48 @@ function forte(S: Site) {
   fogo(S, cx - 10.6, cz - 6, 1.1), fogo(S, cx + 10.8, cz - 6.4, 1.1);
   barraca(S, cx - 13, cz - 11, 0.9, "#6a4a3a", "#9a7458"), barraca(S, cx + 13, cz - 2, -1.6, "#5e5648", "#8c8068");
 }
-// ------------------------------------------------------------------ masmorras ainda fechadas, aterro, beira de estrada
+// ------------------------------------------------------------------ Mina do Corvo: a boca, o pátio de carga e as cruzes
 function mina(S: Site) {
-  const [x, z] = M.mina, p: Geo[] = [];
+  const [x, z] = M.mina, p: Geo[] = [], r = rng(414);
   const pedrao = (dx: number, y: number, dz: number, s: V3, k: number) => p.push(placed(boulder(k, 3, "#6b655e", "#a0988c", "#7a7c40", 1), [x + dx, y, z + dz], s, k));
-  pedrao(-3, 1.1, -1.4, [1.9, 2.4, 1.9], 401), pedrao(3, 1.1, -1.4, [1.9, 2.2, 1.9], 402), pedrao(0, 3.6, -2, [3.4, 1.5, 2.2], 403), pedrao(0, 1.4, -3.6, [3.4, 2.8, 1.6], 404), pedrao(-4.8, 0.4, 0.4, [1.1, 1, 1.1], 405), pedrao(4.9, 0.4, 0.2, [1.2, 0.9, 1], 406);
-  p.push(pc(box(2.7, 2.7, 0.2), "#0c0a0c", [x, 1.3, z - 0.7], { tex: 0 }));
-  for (const s of [-1, 1]) p.push(viga(0.3, 2.9, 0.3, [x + s * 1.4, 1.4, z], [0, 0, s * -0.05]));
-  p.push(viga(3.5, 0.34, 0.34, [x, 2.85, z], [0, 0, 0.02]));
-  for (const [y, a] of [[0.55, 0.1], [1.2, -0.13], [1.9, 0.08]] as const) p.push(viga(3.1, 0.3, 0.1, [x, y, z + 0.2], [0, 0, a], "#6b5238", "#93754f"));
-  for (const s of [-0.42, 0.42]) p.push(pc(box(0.08, 0.09, 6), C.iron, [x + s, 0.1, z + 3.4], { surf: SURF.ferro, top: C.ironT }));
-  for (let i = 0; i < 8; i++) p.push(viga(1.5, 0.08, 0.24, [x, 0.04, z + 0.8 + i * 0.74], [0, 0, 0], WD, WDT, i));
-  // vagonete
-  p.push(...mv([viga(1.05, 0.75, 1.4, [0, 0.72, 0]), pc(box(0.85, 0.12, 1.2), "#2e2a2c", [0, 1.1, 0], { surf: SURF.cascalho }), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => smooth(cyl(0.21, 0.21, 0.1, 12), C.iron, [a * 0.46, 0.24, b * 0.45], 1, C.ironT, DETAIL.metal, [0, 0, Math.PI / 2])))], x, z + 4.6));
+  pedrao(-3.3, 1.1, -1.2, [1.7, 2.4, 1.9], 401), pedrao(3.3, 1.1, -1.2, [1.7, 2.2, 1.9], 402), pedrao(0, 4.5, -2.2, [3.4, 1.25, 1.9], 403), pedrao(0, 1.4, -3.8, [3.4, 2.8, 1.6], 404), pedrao(-5, 0.4, 0.6, [1.1, 1, 1.1], 405), pedrao(5.1, 0.4, 0.4, [1.2, 0.9, 1], 406);
+  // a galeria sumindo no escuro, com duas escoras à vista
+  p.push(pc(box(3.2, 2.9, 0.2), "#0a0809", [x, 1.4, z - 0.9], { tex: 0 }));
+  for (const [d, h] of [[0.55, 3], [-0.5, 2.75]] as const) { for (const s of [-1, 1]) p.push(viga(0.3, h, 0.3, [x + s * 1.75, h / 2, z + d], [0, 0, s * -0.04])); p.push(viga(4.2, 0.36, 0.36, [x, h + 0.04, z + d], [0, 0, 0.015])); }
+  // as tábuas do lacre, arrancadas e jogadas de lado
+  for (const [a, b, t] of [[-2.5, 2.4, 0.4], [-3, 3.1, -0.3], [2.7, 2.2, 1.9], [-2.1, 3.5, 1.1]] as const) p.push(viga(2.4, 0.09, 0.28, [x + a, 0.07, z + b], [0, t, 0.03], "#6b5238", "#93754f", a * 5));
+  // trilho até a rampa de carga
+  for (const s of [-0.36, 0.36]) p.push(pc(box(0.07, 0.09, 8.4), C.iron, [x + s, 0.1, z + 3.8], { surf: SURF.ferro, top: "#a8a0a0" }));
+  for (let i = 0; i < 13; i++) p.push(viga(1.2, 0.08, 0.22, [x, 0.04, z + 0.2 + i * 0.64], [0, 0, 0], WD, WDT, i));
+  p.push(...mv([viga(1.05, 0.7, 1.5, [0, 0.76, 0]), pc(box(0.9, 0.05, 1.35), "#1e1814", [0, 1.12, 0], { tex: 0 }), pc(box(1.12, 0.08, 1.6), C.iron, [0, 1.12, 0], { surf: SURF.ferro, top: C.ironT }), pc(box(0.9, 0.06, 1.3), "#1e1814", [0, 1.14, 0], { tex: 0 }), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => smooth(cyl(0.21, 0.21, 0.1, 12), C.iron, [a * 0.4, 0.24, b * 0.45], 1, C.ironT, DETAIL.metal, [0, 0, Math.PI / 2])))], x, z + 7));
+  // rampa: o vagonete despejava daqui pra carroça, no fim do caminho
+  p.push(viga(3, 0.16, 1.6, [x, 0.42, z + 8.9], [0, 0, 0], C.plank, C.plankT), ...[-1.3, 1.3].flatMap((a) => [-0.6, 0.6].map((b) => pau([x + a, 0.2, z + 8.9 + b], 0.45, 0.1))), ...mv(caixas(231), x + 3.4, z + 8.2, 0.5));
+  // rejeito antigo do lado de baixo da boca: pedra sem ferro, que não valia o frete
+  for (let k = 0; k < 40; k++) { const q = Math.sqrt(r()) * 2, t = r() * 6.28; p.push(placed(boulder(850 + (k % 9), 1, "#6b5a4e", "#a08a78", null), [x - 6.4 + Math.cos(t) * q, (1 - q / 2) * 1.05 + 0.04, z + 6.2 + Math.sin(t) * q * 0.8], 0.17 + r() * 0.2, r() * 6)); }
   add(S, p);
-  for (const dx of [-3, -2, -1, 0, 1, 2, 3]) S.block(x + dx, z + EZ, 0.45);
-  sombra(S, x, z - 0.5, 5, 0.8);
+  add(S, carroca(true), x + 7.6, z + 10, 1.25), sombra(S, x + 7.6, z + 10, 3); // a quadrilha carregando
+  // as quatorze cruzes, em duas fileiras viradas pra boca, com flor e vela
+  const c: Geo[] = [];
+  for (let k = 0; k < 14; k++) {
+    const X = x + 8.4 + (k % 7) * 1.05, Z = z - 1.6 + Math.floor(k / 7) * 1.9, t = (r() - 0.5) * 0.14;
+    c.push(viga(0.1, 1.05, 0.08, [X, 0.5, Z], [0, 0, t]), viga(0.56, 0.1, 0.08, [X, 0.76, Z], [0, 0, t + (r() - 0.5) * 0.06]), placed(boulder(440 + (k % 5), 1, "#7a7268", "#a89e90", null), [X, 0.05, Z + 0.12], 0.2, k));
+    if (k % 3 !== 1) c.push(...[0, 1, 2].map((q) => smooth(ball(0.055), ["#d8c04a", "#e8e2d8", "#c85a5a"][(k + q) % 3], [X - 0.1 + q * 0.1, 0.12 + (q % 2) * 0.05, Z + 0.32])));
+    if (k % 5 === 0) S.lamps.push([X, 0.3, Z + EZ + 0.3]);
+  }
+  add(S, c);
+  for (let k = 0; k < 7; k++) S.bare(x + 8.4 + k * 1.05, z + EZ - 0.6, 1.5);
+  // Nuno acampou onde dá pra ver as cruzes e a boca ao mesmo tempo
+  barraca(S, x + 11.8, z + 4.6, -0.5, "#8a7a5a", "#b8a880"), fogo(S, x + 8.6, z + 4.4, 0.75);
+  for (const dx of [-4, -3, -2, -1, 0, 1, 2, 3, 4]) S.block(x + dx, z + EZ, 0.45);
+  sombra(S, x, z - 0.4, 5, 0.8);
+}
+// fonte seca: bacia redonda, coluna quebrada e a bica por onde a água do aqueduto chegava
+function fonte(S: Site) {
+  const [x, z] = M.fonte, p: Geo[] = [drum(1.75, 1.65, 0.62, 18, SURF.cantaria, "#8f8679", "#b8ad9d"), pc(cyl(1.4, 1.4, 0.05, 18), "#7a6a4e", [0, 0.6, 0], { surf: SURF.terra, top: "#94805e" })];
+  for (let k = 0; k < 16; k++) if (k !== 3 && k !== 4 && k !== 11) p.push(pedra(0.68, 0.2, 0.42, [Math.cos(k * 0.3927) * 1.62, 0.68, Math.sin(k * 0.3927) * 1.62], [0, -k * 0.3927 + Math.PI / 2, 0], k));
+  p.push(...coluna(0, 0, 1.5, 4), pedra(0.8, 0.45, 0.5, [2.3, 0.2, 1.1], [0.3, 0.7, 0.2], 5), pedra(0.7, 0.4, 0.5, [-1.6, 0.18, 1.9], [0, 1.9, 0.3], 7));
+  add(S, p, x, z);
+  sombra(S, x, z, 2.8, 0.7);
 }
 function aterro(S: Site) {
   // muretas dos dois lados do aterro, com bueiro em arco por onde passava o ribeirão
@@ -532,5 +561,5 @@ function beira(S: Site) {
 }
 
 export function buildMarcos(S: Site) {
-  posto(S), vala(S), pasto(S), aqueduto(S), forca(S), caravana(S), olaria(S), canil(S), pedagio(S), ninho(S), curral(S), quadrilha(S), forte(S), mina(S), aterro(S), beira(S);
+  posto(S), vala(S), pasto(S), aqueduto(S), forca(S), caravana(S), olaria(S), canil(S), pedagio(S), ninho(S), curral(S), quadrilha(S), forte(S), mina(S), fonte(S), aterro(S), beira(S);
 }

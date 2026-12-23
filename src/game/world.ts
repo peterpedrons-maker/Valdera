@@ -386,7 +386,9 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     const x = Math.round((rnd() - 0.5) * (MAP_HALF * 2 + 24)), z = Math.round(-MAP_HALF - 12 + rnd() * (WALL_Z - 6 + MAP_HALF + 12));
     const f = forest(x, z), field = inClearing(x, z);
     // campo aberto quase sem árvore (uma ou outra solta); a mata fica nas bordas e nos bosques
-    if (rnd() > (f < 0.3 || field ? 0.03 : f * 0.75)) continue;
+    // árvore sozinha só na beira d'água ou em fila na estrada, pra dar sombra; o resto é mata ou campo
+    const ag = -waterAt(x, z).inside, es = Math.abs(x - roadX(z)), so = ag > 2.4 && ag < 6 ? 0.14 : es > 4 && es < 5.6 && z % 9 === 0 ? 0.8 : 0;
+    if (rnd() > (field ? 0 : f < 0.3 ? so : f * 0.75)) continue;
     if (!clear(x, z, 2) || QUIET.some(([cx, cz, q]) => Math.hypot(x - cx, z - cz) < q) || waterAt(x, z).inside > -2.4) continue;
     const b = biome(x, z);
     const q = rnd();
@@ -422,7 +424,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
   for (let i = 0; i < 3600; i++) {
     const x = Math.round((rnd() - 0.5) * MAP_HALF * 2.05), z = Math.round((rnd() - 0.5) * MAP_HALF * 2.05);
-    const want = 0.13 + slope(x, z) * 1.6 + biome(x, z).waste * 0.6;
+    const want = 0.02 + Math.max(0, slope(x, z) - 0.12) * 2 + forest(x, z) * 0.1 + biome(x, z).waste * 0.6; // pedra solta desce da encosta
     if (rnd() > want || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.05 ? 2.2 + rnd() * 1.2 : 0.55 + rnd() * 0.35;
     if (!grid.free(x, z, 0.7 * s, 0.8)) continue;

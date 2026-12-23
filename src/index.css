@@ -260,6 +260,10 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .q.ready { border-color: #8fe07a; }
 .q.ready span { color: #baf0a4; }
 button.q:hover { filter: brightness(1.25); }
+.nota-tag { font: 700 14px/1 var(--serif); text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; padding-bottom: 3px; border-bottom: 1px solid #f2dca880; }
+.notabox { justify-self: center; width: min(430px, calc(100vw - 24px)); margin-bottom: 8px; padding: 10px 16px 12px; color: #3a2210; background: linear-gradient(#f6e6bf, #e6cf9c); box-shadow: 0 0 0 1px #5a3a1c, 0 0 0 4px #b8925a, 0 0 0 5px #3a2210, 0 8px 20px #000a; pointer-events: none !important; }
+.notabox b { display: block; font: 700 17px/1.2 var(--serif); color: #7a2418; }
+.notabox p { margin: 3px 0 0; font: 500 15.5px/1.38 var(--serif); }
 .spotbox { width: 100%; padding: 7px 10px 8px; display: grid; gap: 1px; background: #140d09c8; border-left: 3px solid #d9a63e; text-shadow: 0 1px 2px #000; font: 500 14px/1.25 var(--sans); }
 .spotbox b { font: 700 16px/1.15 var(--serif); color: #f6e0a8; }
 .spotbox em { font-style: normal; float: right; font-family: var(--sans); }

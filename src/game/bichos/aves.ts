@@ -98,6 +98,7 @@ export function griffin(o: { c: string; d: string; l: string; fur: string; furD:
 }
 export const AVES: Record<string, () => Def> = {
   "gaviao-estrada": () => bird({ c: "#a86f42", d: "#5a3624", l: "#f0dcb8", eye: "#ffd84a", bk: "#e8b84a", scale: 1.05 }),
+  "corvo-mina": () => bird({ c: "#46425a", d: "#2a2738", l: "#5a5570", eye: "#ffb02a", bk: "#5a5662", beak: "reto", span: 1.05, body: [0.17, 0.17, 0.29], glowEye: true, scale: 1.12 }),
   corvo: () => bird({ c: "#3a3a50", d: "#1e1e2e", l: "#4e4e6a", eye: "#ff5a4a", bk: "#6a6a78", beak: "reto", span: 1.1, body: [0.18, 0.18, 0.3], crest: [0, 1, 2].map((i) => cone([0, 1.28 - i * 0.04, 0.24 - i * 0.07], [0, 1.41 - i * 0.03, 0.1 - i * 0.08], 0.04, 0.005, "#1e1e2e", 0.015)), scale: 1.3 }),
   "morcego-tronco": () => batty({ c: "#8a6a4a", d: "#4a3524", l: "#d8bc94", mem: "#b07a4a", eye: "#ffd84a", ear: 0.8, scale: 1.25, extra: [cone([0, 1.3, 0.16], [0.03, 1.44, 0.1], 0.03, 0.01, "#6f9a4a", 0.01), ell([0.05, 1.45, 0.1], [0.06, 0.02, 0.04], "#7fb84a", 0.004)] }),
   "morcego-cego": () => batty({ c: "#c4bcc8", d: "#7a7088", l: "#ece4ea", mem: "#d89aa8", eye: null, ear: 1.5, scale: 1.12 }),

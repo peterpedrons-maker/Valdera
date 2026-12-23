@@ -26,7 +26,8 @@ export const VOLTAS: { kind: RoadKind; w: number; p: P2[] }[] = [
   { kind: "lane", w: 1.35, p: [R(44), [-20, 43], [-40, 38], [-58, 34], [-76, 26], [-88, 8], [-94, -6], [-92, -30], [-86, -50], [-83, -72], [-84, -94]] },
   { kind: "lane", w: 1.35, p: [R(44), [26, 47], [46, 46], [66, 46], [80, 38], [90, 22], [88, 8], [74, -3], [66, -18], [60, -40], [50, -58], [46, -72]] },
   { kind: "path", w: 1, p: [R(92), [-14, 92], [-30, 93], [-46, 89], [-60, 87]] }, // Posto → Vala dos Ossos
-  { kind: "path", w: 1, p: [R(92), [26, 91], [42, 91], [56, 91]] }, // Posto → Pasto Abandonado
+  { kind: "path", w: 1, p: [R(92), [26, 91], [42, 91], [56, 91], [68, 97], [79, 103]] }, // Posto → Pasto e celeiro
+  { kind: "path", w: 1.1, p: [[-77, 27], [-87, 36], [-97, 47], [-104, 57], [-108, 61]] }, // volta do oeste → Mina do Corvo: por aqui descia o minério
   { kind: "path", w: 1, p: [R(-66), [-26, -68], [-42, -70]] }, // estrada → Curral
   { kind: "path", w: 1, p: [[-62, -78], [-74, -78], [-83, -76]] }, // Curral → volta do oeste
   { kind: "path", w: 1, p: [[62, -36], [74, -44], [86, -50], [92, -54]] }, // volta do leste → Ninho Alto
@@ -122,18 +123,19 @@ export const MARCOS = {
   acampamento: [44, -78] as P2,
   forte: [-84, -106] as P2,
   celeiro: [80, 98] as P2, // masmorra (nv 18), ainda fechada
-  mina: [-108, 52] as P2, // masmorra (nv 15), ainda fechada
+  mina: [-108, 52] as P2, // Mina do Corvo (mina.ts)
+  fonte: [19, 31] as P2, // onde o aqueduto desaguava, na beira da estrada
   norte: [estradaX(-124), -124] as P2, // desabamento: o Morro dos Ogros vem depois
 };
 // chão limpo em volta das construções (x, z local, raio): sem árvore nem pedra
 export const LIMPO: [number, number, number][] = [
-  [2, 97, 23], [4, 51, 7], [-70, 34, 11], [64, -4, 15], [-92, -22, 13], [-14, -30, 12], [104, -65, 6], [-44, -70, 14], [44, -78, 15], [-84, -106, 20], [80, 98, 9], [-106, 54, 8], [estradaX(-124), -124, 9],
+  [2, 97, 23], [4, 51, 7], [-70, 34, 11], [64, -4, 15], [-92, -22, 13], [-14, -30, 12], [104, -65, 6], [-44, -70, 14], [44, -78, 15], [-84, -106, 20], [80, 98, 9], [-104, 55, 12], [19, 31, 4], [estradaX(-124), -124, 9],
   [70, 38, 5], [80, 43, 5], [90, 48, 5], [100, 52, 5], [ATERRO.x, ATERRO.z, 8],
 ];
 
 export function terreiro(x: number, z: number): number {
   const lz = z - EZ, c = (cx: number, cz: number, rx: number, rz = rx) => 1 - Math.hypot((x - cx) / rx, (lz - cz) / rz);
-  return Math.max(0, c(2, 98, 19, 14) * 1.2, c(-70, 34, 9) * 0.8, c(64, -4, 13) * 1.1, c(-92, -22, 11) * 1.1, c(-13, -30, 9), c(-44, -70, 11) * 1.2, c(44, -78, 12) * 1.2, c(-84, -108, 17, 15) * 1.2, c(6, 50, 6), c(80, 101, 5, 4), c(-104, 55, 5));
+  return Math.max(0, c(2, 98, 19, 14) * 1.2, c(-70, 34, 9) * 0.8, c(64, -4, 13) * 1.1, c(-92, -22, 11) * 1.1, c(-13, -30, 9), c(-44, -70, 11) * 1.2, c(44, -78, 12) * 1.2, c(-84, -108, 17, 15) * 1.2, c(6, 50, 6), c(80, 101, 5, 4), c(-105, 58, 8, 6) * 1.1, c(19, 31, 4));
 }
 // a estrada do império: laje quase inteira no Posto, aos pedaços pelo resto
 export const lajes = (x: number, z: number) => {
@@ -147,6 +149,13 @@ export function mata(x: number, z: number): number {
     blob(108, -20, 20, 26) * 0.7, blob(78, -112, 40, 20) * 0.7, blob(112, 104, 24, 26) * 0.8, blob(30, 118, 30, 12) * 0.6);
   f = Math.max(f, smooth((hashNoise(x + 31, z) - 0.84) * 5) * 0.6);
   return Math.max(f, smooth((Math.max(Math.abs(x), Math.abs(lz)) - (EHALF - 11)) / 6));
+}
+// árvore sozinha só onde alguma coisa explica: na beira do ribeirão (a raiz ainda acha água) e na estrada, em
+// fila, plantada pra dar sombra a quem viaja. Fora disso, ou é mata ou é campo aberto.
+export function arvoreSo(x: number, z: number): number {
+  const lz = z - EZ, m = Math.abs(lz - leitoZ(x)) - LEITO_W, d = Math.abs(x - estradaX(lz));
+  if (m > 0.6 && m < 4) return 0.16;
+  return d > 4 && d < 5.6 && Math.round(lz) % 9 === 0 && lz < 80 ? 0.8 : 0;
 }
 // cada pedaço com a sua cara: oeste de outono, meio dourado e seco, terra batida onde a quadrilha mora
 export function bioma(x: number, z: number): Biome {

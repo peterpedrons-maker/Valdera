@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { CLASSES } from "@/sim/data/classes";
-import { MAPAS, RAROS } from "@/sim/data/bestiario";
+import { MAPAS, MASMORRAS, RAROS } from "@/sim/data/bestiario";
 import { MONSTERS } from "@/sim/data/monsters";
 import type { ClassId } from "@/sim/types";
 import { PATHS, TRAIN_NAME } from "@/sim/data/skills";
@@ -12,6 +12,7 @@ import { Btn, Check, Face } from "./kit";
 const CAVES = ["ratazana", "morcego", "aranha", "esqueleto", "aranha-mae", "lobo-alfa", "rei-sepulto"];
 const GROUPS = [
   ...MAPAS.map((m) => ({ name: m.nome, nv: `${m.nv[0]}–${m.nv[1]}`, ids: [...Object.values(MONSTERS).filter((t) => t.map === m.nome && !t.rare).map((t) => t.id), ...RAROS.filter((r) => r.map === m.nome).map((r) => r.id)] })),
+  ...MASMORRAS.map((m) => ({ name: m.nome, nv: m.nv.join("–"), ids: m.ids })),
   { name: "Cavernas do Vale", nv: "2–19", ids: CAVES },
 ];
 

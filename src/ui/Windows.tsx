@@ -9,6 +9,7 @@ import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { QUESTS } from "@/sim/data/people";
 import { AREAS } from "@/sim/data/vale";
 import { LUGARES } from "@/sim/data/estrada";
+import { MINA_ENTRADA } from "@/sim/data/mina";
 import { LIDER_A_CADA, MODO, RENDA } from "@/sim/data/spots";
 import { MONSTERS } from "@/sim/data/monsters";
 import { threat } from "./Hud";
@@ -300,6 +301,7 @@ export function WorldMap({ game, hud }: P) {
             {!areas.some((a) => Math.hypot(a.x - s.zone.x, a.z - s.zone.z) < 32) && <i>{s.name}</i>}
           </button>
         ))}
+        {norte && <span className="cave" style={pos(MINA_ENTRADA[0], MINA_ENTRADA[1])} {...tipFor(() => <><h5>Mina do Corvo</h5><p>Masmorra, níveis 14 a 18, três andares e três chefes</p></>)} />}
         {hud.dots.filter((d) => d.k === "offer" || d.k === "ready").map((d, i) => <span key={i} className="qm" style={pos(d.x, d.z)}>{d.k === "offer" ? "!" : "?"}</span>)}
         {fl && <><span className="stair" style={pos(...fl.up)}>▲</span>{fl.down && <span className="stair" style={pos(...fl.down)}>▼</span>}</>}
         <span className="you" style={{ ...pos(hud.x, hud.z), rotate: `${Math.PI - hud.facing}rad` }} />
@@ -359,7 +361,7 @@ export function Talk({ game, hud }: P) {
         <h4>{t.name} <small>{t.role}</small></h4>
         <p>{t.text}</p>
         <div className="row">
-          {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : /\d|\?/.test(t.text) ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
+          {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : t.pediu ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
           {t.viagem && <Btn main disabled={hud.gold < t.viagem.cost} onClick={() => game.carroca()}>Ir para {t.viagem.nome} ({t.viagem.cost} de ouro)</Btn>}
           <Btn onClick={() => game.closeTalk()}>Até logo</Btn>
         </div>

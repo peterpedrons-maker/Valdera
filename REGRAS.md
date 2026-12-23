@@ -705,6 +705,16 @@ Velha, conforme a classe e o spot. É o mesmo ritmo por nível que o Vale já ti
 
 Dados em `src/sim/data/spots.ts` (regra), `vale.ts` e `estrada.ts` (lugares); a conta fica em `src/sim/tiles.ts`.
 
+### Masmorras
+
+- O bando volta 4 minutos depois de morrer inteiro; o chefe, 10.
+- **Chefe não sai da sala dele.** Se você for pra longe, ele desiste, volta e se cura.
+- Chefe tem no máximo 4 ajudantes ao mesmo tempo.
+- Quem cai na Mina do Corvo acorda no Posto da Estrada.
+- **O que se vem buscar** cai bem mais ali: na Mina do Corvo, as armas do Corvo e o conjunto do Batedor.
+- Robô das cinco classes no nível 16, com equipamento do nível: 16 a 25 minutos pra limpar os três andares, sem morrer, e pouco mais de um
+  nível de experiência.
+
 ### As cinco classes lado a lado, nível 20
 
 Jogador automático com equipamento comum, sem poção. Os 5 javalis atacam todos de uma vez:
@@ -895,6 +905,8 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Segunda arma de cada classe, com treino, desenho e golpes próprios | ✅ `data/items.ts`, `src/game/armas.ts`, `src/game/coreos.ts` |
 | Spots de caça: ninhos fixos, líder e bônus | ✅ `src/sim/data/spots.ts`, `src/sim/tiles.ts`, caixa em `src/ui/Hud.tsx` |
 | Segundo mapa: Estrada Velha, com 12 spots, Posto, missões e Varro | ✅ `src/sim/data/estrada.ts`, `src/game/estrada.ts`, `estrada-marcos.ts` |
+| Masmorra: Mina do Corvo, três andares, três chefes | ✅ `src/sim/data/mina.ts` (planta e história), `src/game/mina.ts` (desenho) |
+| Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |
 | Peso da mochila | 🕓 Falta |
 | Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |
 | Armazém da conta | ✅ `src/sim/vault.ts` |

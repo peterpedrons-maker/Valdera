@@ -4,12 +4,13 @@
 // fixa: o mapa é sempre o mesmo, pra todo mundo.
 import { Rng } from "../rng";
 import { LANDMARKS, type SpawnZone } from "./vale";
+import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type Nota, type Obra } from "./mina";
 
 export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 400;
 export const inCave = (x: number) => x > 300;
 
-export type Style = "terra" | "rocha" | "cripta";
+export type Style = "terra" | "rocha" | "cripta" | "mina";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -30,6 +31,10 @@ export interface Floor {
   down: [number, number] | null;
   props: Prop[];
   zones: SpawnZone[];
+  mapa?: "vale" | "estrada"; // em que mapa fica a entrada (Vale, se não disser)
+  obras?: Obra[]; // o que foi construído ou largado aqui, em coordenadas do tabuleiro (mina.ts)
+  trilhos?: [number, number][][];
+  notas?: Nota[];
 }
 export interface Portal {
   x: number;
@@ -174,8 +179,10 @@ PLANS.forEach((p, pi) => {
     };
     const wall = (x: number, z: number) => !open[at(x, z)];
     // tochas na parede do norte de cada sala (a face que a câmera vê)
+    // na cripta elas nunca se apagaram; na gruta, quem caça aqui deixou acesas só as do caminho até o fundo
+    const back = flood(open, far.x, far.z), way = d[at(far.x, far.z)] + 8;
     for (const o of rooms)
-      for (const dx of f.style === "cripta" ? [-2, 2] : [r.int(-1, 1)]) {
+      for (const dx of f.style === "cripta" ? [-2, 2] : d[at(o.x, o.z)] + back[at(o.x, o.z)] <= way ? [r.int(-1, 1)] : []) {
         const x = Math.round(o.x + dx);
         for (let z = o.z; z > 2; z--) if (wall(x, z)) { put("tocha", x, z); break; }
       }
@@ -189,7 +196,7 @@ PLANS.forEach((p, pi) => {
         // só canto de sala: 3 a 5 paredes de um lado e sala aberta do outro (não fecha corredor)
         if (n >= 3 && n <= 5 && rooms.some((o) => Math.abs(o.x - x) <= o.rx + 0.5 && Math.abs(o.z - z) <= o.rz + 0.5)) free.push([x, z]);
       }
-    const bag: Prop["k"][] = f.style === "cripta" ? ["osso", "vela", "sarcofago", "teia", "osso", "barril"] : f.style === "terra" ? ["cogumelo", "estalagmite", "caixote", "barril", "cogumelo", "osso", "teia"] : ["estalagmite", "osso", "cristal", "estalagmite", "teia", "cogumelo", "osso"];
+    const bag: Prop["k"][] = f.style === "cripta" ? ["osso", "vela", "sarcofago", "teia", "sarcofago", "osso"] : f.style === "terra" ? ["cogumelo", "cogumelo", "teia", "cogumelo", "osso", "teia"] : ["estalagmite", "osso", "estalagmite", "cogumelo", "estalagmite", "osso"];
     for (const [x, z] of free) {
       if (r.chance(0.42)) continue;
       const k = r.pick(bag);
@@ -223,6 +230,20 @@ PLANS.forEach((p, pi) => {
     const me = FLOORS[id];
     PORTALS.push({ x: top[0], z: top[1], to: beside(me.up, me), dir: "down", floor: id }, { x: me.up[0], z: me.up[1], to: beside(top, above), dir: "up", floor: fi ? id - 1 : -1 });
   });
+});
+
+// Mina do Corvo: planta feita à mão, uma sala de cada vez (data/mina.ts)
+MINA_ANDARES.forEach((mk, fi) => {
+  const a = mk(), id = FLOORS.length, ox = CAVE_X + 210, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
+  const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
+  for (const p of a.props) if (p.k === "estalagmite") a.open[at(p.x, p.z)] = 2;
+  FLOORS.push({ id: `mina-${fi + 1}`, name: "Mina do Corvo", sub: a.sub, depth: -(fi + 1), levels: a.levels, style: "mina", ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa: "estrada", obras: a.obras, trilhos: a.trilhos, notas: a.notas });
+  const me = FLOORS[id], above = fi ? FLOORS[id - 1] : null, top = above ? above.down! : MINA_ENTRADA;
+  // na boca se sai andando pro sul; nos poços, sempre pro lado do salão
+  const perto = (q: [number, number], f: Floor | null): [number, number] => (!f ? [q[0], q[1] + 2] : [q[0], q[1] + (q[1] - f.oz > 24 ? -1 : 1)]);
+  // a boca é larga: entra-se e sai-se por qualquer quadrado dela
+  for (const dx of fi ? [0] : [-1, 0, 1]) PORTALS.push({ x: top[0] + dx, z: top[1], to: perto(me.up, me), dir: "down", floor: id });
+  for (const dx of fi ? [0] : [-1, 0, 1, 2]) PORTALS.push({ x: me.up[0] + dx, z: me.up[1], to: perto(top, above), dir: "up", floor: fi ? id - 1 : -1 });
 });
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.

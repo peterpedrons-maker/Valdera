@@ -204,6 +204,26 @@ const L: Row[] = [
     g("fenda", "Fenda", "corredor", 0.85, 1.35, "sobe:cristal terra", "#c04aff", { r: 9, again: 2 }),
     g("fim", "O fim do mundo", "faixas", 1.35, 1.6, "raio sobe:cristal", "#f0c0ff", { wave: [4, 0.7], every: [14, 18], f: FASE2 }),
   ], ph: [{ at: 0.7, say: "Tum… tum… tum…", call: ["estilhaco", 2] }, { at: 0.4, say: "O chão canta.", rage: 25, shut: 3 }, { at: 0.15, say: "TUM. TUM. TUM.", rage: 60 }], t: { still: true, range: 7, shot: "#e08aff" }, o: { speed: 0, hp: 21 } },
+  // ================================================================= masmorra: Mina do Corvo
+  { id: "pavio", name: "Pavio-Curto", title: "Abriu o que era pra ficar fechado", map: "Mina do Corvo", lv: 16, a: "forte", mv: [
+    g("marreta", "Marretada", "arco", 0.8, 1.25, "terra", "#ffd0a0", { r: 2, every: D1, fx: { push: 1 } }),
+    g("rola", "Olha o barril!", "linha", 1, 1.35, "cai:barril fogo", "#ff9a3a", { r: 7 }),
+    g("pacote", "Pra todo lado", "chuva", 1.15, 1.1, "cai:barril fogo", "#ff9a3a", { wave: [4, 0.42], fx: dot("fogo", 0.6, 3) }),
+    g("estopim", "Estopim", "cruz", 1.25, 1.2, "fogo", "#ffb84a", { r: 6, wave: [3, 0.35], pool: ["fogo", 3], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "Eu já derrubei montanha maior!", call: ["barrileiro", 1] }, { at: 0.25, say: "Se eu cair, cai tudo!", rage: 25 }], o: { tesouro: ["corvo", "batedor"] } },
+  { id: "brandao", name: "Mestre Brandão", title: "Quatorze desceram. Ele ainda conta.", map: "Mina do Corvo", lv: 17, a: "bruto", mv: [
+    g("picareta", "Picareta do Mestre", "meia", 1, 1.4, "terra", "#ffc86a", { r: 2, every: D1, fx: { expose: 4 } }),
+    g("escora", "A escora cedeu", "faixas", 1.25, 1.15, "cai:pedra terra", "#c8b8a0", { wave: [2, 0.9] }),
+    g("apito", "De volta ao serviço!", "volta", 1.1, 0.7, "uivo", "#ffe0a0", { r: 2, call: ["mineiro-soterrado", 2], every: [16, 22] }),
+    g("desaba", "O dia que caiu", "chuva", 1.15, 1.3, "cai:estalactite terra", "#c8b0a0", { wave: [6, 0.34], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Faltam três na contagem…", rage: 10 }, { at: 0.3, say: "Ninguém sobe sem a minha ordem!", rage: 25, call: ["mineiro-soterrado", 2] }], o: { undead: true, tesouro: ["corvo", "batedor"] } },
+  { id: "cala-bico", name: "Cala-Bico", title: "O corvo que não avisou", map: "Mina do Corvo", lv: 18, a: "agil", mv: [
+    g("bicada", "Bicada", "area", 0.8, 1.25, "terra sangue", "#ffc040", { r: 5, go: "pula", every: D1 }),
+    g("rasante", "Rasante", "corredor", 1, 1.35, "vento garras", "#ffc040", { r: 8, go: "corre", fx: { push: 2 } }),
+    g("gaiola", "Gaiola vazia", "gaiola", 1.1, 0.8, "cai:gaiola", "#e0b24a", { fx: { root: 1.2 }, then: { id: "bicada", name: "Bicada", s: "area", w: 0.9, p: 1.3, v: "terra sangue", c: "#ffc040", r: 9, go: "pula", every: [0, 0] } }),
+    g("revoada", "Revoada", "leque", 1, 1.1, "voa:corvo sangue", "#8a80a8", { r: 5, fx: { blind: 3 }, call: ["corvo-mina", 2], every: D2 }),
+    g("silencio", "Silêncio", "tabuleiro", 1.35, 1.25, "sobe:ambar", "#ffb02a", { r: 5, wave: [2, 1], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Cráá! Cráá!", rage: 12 }, { at: 0.3, say: "…", rage: 30 }], o: { tesouro: ["corvo", "batedor"], xp: 20 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

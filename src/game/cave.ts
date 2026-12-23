@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CAVE_ENTRANCES, FLOORS, FS, type Floor, type Prop } from "../sim/data/caves";
 import { flameMesh } from "./flame";
+import { montaMina } from "./mina";
 import { boulder, placed } from "./flora";
 import { C, box, pc, wall as slab, type Geo, type V3 } from "./kit";
 import { animeMaterial } from "./materials";
@@ -115,7 +116,7 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const crypt = f.style === "cripta";
+  const crypt = f.style === "cripta", mina = f.style === "mina", ambar = f.id === "mina-3";
   const mat = animeMaterial({ vertexColors: true });
   const add = (g: THREE.BufferGeometry, m: THREE.Material = mat, cast = true) => {
     const q = new THREE.Mesh(g, m);
@@ -138,7 +139,9 @@ export function caveScene(i: number): CaveScene {
   };
   const occ = (x: number, z: number) => (open(x, z) ? 1 : 0);
   const dp = (x: number, z: number) => (x < 0 || z < 0 || x >= FS || z >= FS ? 9 : deep[z * FS + x]);
-  const wob = (x: number, z: number) => Math.sin(x * 1.9 + i) * Math.sin(z * 2.3 + x * 0.7) * 0.07 + Math.sin(x * 4.1 + z * 1.3) * Math.sin(z * 3.7) * 0.05;
+  // galeria cavada a picareta tem parede quase reta; a gruta, não
+  const wk = mina && !ambar ? 0.45 : 1;
+  const wob = (x: number, z: number) => wk * (Math.sin(x * 1.9 + i) * Math.sin(z * 2.3 + x * 0.7) * 0.07 + Math.sin(x * 4.1 + z * 1.3) * Math.sin(z * 3.7) * 0.05);
 
   if (crypt) {
     const pos: number[] = [], suv: number[] = [], col: number[] = [], tex: number[] = [], c = new THREE.Color();
@@ -227,7 +230,7 @@ export function caveScene(i: number): CaveScene {
         pz[o] = z + (r() - 0.5) * q;
       }
     const pos: number[] = [], col: number[] = [], idx: number[] = [], map = new Int32Array(M * M).fill(-1);
-    const tone = new THREE.Color(rocky ? "#77716a" : "#7d6c58");
+    const tone = new THREE.Color(ambar ? "#80683f" : mina ? "#74675a" : rocky ? "#77716a" : "#7d6c58");
     const vert = (o: number) => {
       if (map[o] >= 0) return map[o];
       const d = sample(dp, px[o], pz[o]), top = Math.max(0, hs[o]) / H;
@@ -309,7 +312,7 @@ export function caveScene(i: number): CaveScene {
     }
   }
   const ux = f.up[0] - f.ox, uz = f.up[1] - f.oz;
-  for (const g of stairUp()) parts.push(shift(g, ux, 0, uz));
+  if (!mina) for (const g of stairUp()) parts.push(shift(g, ux, 0, uz));
   lights.push({ x: f.up[0], y: 0.8, z: f.up[1], r: 4.4, seed: 0 });
   // claridade que desce pela escada
   const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.4), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }".replace("modelViewMatrix", "viewMatrix * modelMatrix"), fragmentShader: "varying vec2 u; void main(){ float x = abs(u.x * 2.0 - 1.0) / mix(0.95, 0.5, u.y); float a = smoothstep(1.0, 0.1, x) * smoothstep(0.0, 0.25, u.y) * smoothstep(1.0, 0.45, u.y); gl_FragColor = vec4(vec3(0.8, 0.88, 1.0) * a * 0.3, 1.0); }" }));
@@ -317,8 +320,25 @@ export function caveScene(i: number): CaveScene {
   beam.rotation.x = -0.7;
   beam.renderOrder = 4;
   group.add(beam);
-  if (f.id === "prova") beam.visible = false;
-  if (f.down) {
+  if (f.id === "prova" || f.id === "mina-1") beam.visible = false;
+  if (mina) {
+    const brilho: Geo[] = [], escuro: Geo[] = [];
+    montaMina(f, {
+      parts, brilho, escuro,
+      luz: (x, y, z, r) => void lights.push({ x: f.ox + x, y, z: f.oz + z, r, seed: 0 }),
+      chama: flame,
+      claro(x, z, w, d) {
+        // o dia entrando pela boca: mancha clara no chão, mais forte perto da saída
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; void main(){ float a = pow(1.0 - u.y, 1.6) * smoothstep(0.0, 0.25, u.x) * smoothstep(1.0, 0.75, u.x); gl_FragColor = vec4(vec3(1.0, 0.94, 0.78) * a * 0.75, 1.0); }" }));
+        m.position.set(f.ox + x, 0.13, f.oz + z);
+        m.renderOrder = 4;
+        group.add(m);
+      },
+    });
+    if (brilho.length) add(merge(brilho), new THREE.MeshLambertMaterial({ color: "#ffa02a", emissive: "#6a2c02", flatShading: true }), false);
+    if (escuro.length) add(merge(escuro), new THREE.MeshLambertMaterial({ color: "#6a4a9a", emissive: "#2e1650", flatShading: true }), false);
+  }
+  if (f.down && !mina) {
     for (const g of stairDown(i + 3)) parts.push(shift(g, f.down[0] - f.ox, 0, f.down[1] - f.oz));
     lights.push({ x: f.down[0], y: 0.3, z: f.down[1], r: 2.4, seed: 0 });
   }
