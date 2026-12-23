@@ -401,7 +401,7 @@ Fazer 304 monstros e 1.719 peças um por um, à mão, daria coisa repetida e mal
 
 ## 9. Habilidades que faltam
 
-Cada classe tem 38, contando os dois caminhos, e hoje 17 funcionam. **Faltam 21 por classe, 105 no total:** 4 no nível 30, 2 no 40, 5 no 50, 2
+Cada classe tem 38, contando os dois caminhos, e hoje 23 funcionam (tudo até o nível 40). **Faltam 15 por classe, 75 no total:** 5 no nível 50, 2
 no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 
 ---
@@ -411,7 +411,7 @@ no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 | Etapa | O que entra | Pronta quando |
 |---|---|---|
 | **1. Oficinas e Campo de Prova** | ✅ Oficina de monstros e Campo de Prova (na tela de início: escolhe classe, nível e inimigo). ✅ Oficina de chefes, com os 31 chefes de mapa prontos (fases, ondas de golpe, objetos que caem). ✅ Oficina de peças, com tudo até o nível 40 | Dá pra entrar com um Guerreiro 100 e lutar |
-| **2. Guerreiro até o 100** | 21 habilidades, armas, placas e os 38 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
+| **2. Guerreiro até o 100** | 15 habilidades, armas, placas e os 38 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
 | **2b. Ofícios** | Coleta, reforço e runas ([`OFICIOS.md`](OFICIOS.md)), começando pelo Vale | Dá pra juntar, fazer uma runa e encaixar |
 | **3. As outras quatro classes** | Habilidades, armas e conjuntos. O Paladino primeiro, porque aproveita as placas | As cinco lado a lado, equilibradas |
 | **4. Continente** (1–50) | Mapas, monstros, masmorras e covis, de baixo pra cima. Bestiário, álbum e títulos | Dá pra jogar do 1 ao 50 |

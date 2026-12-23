@@ -21,7 +21,7 @@ import { MONSTERS } from "../src/sim/data/monsters";
 import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
 import { geometryOf } from "./fotos";
-import { totemGeo, trapGeo } from "../src/game/shots";
+import { totemGeo, totemGuerraGeo, trapGeo } from "../src/game/shots";
 ESCULTOR.agora = true;
 
 type Ctx = CanvasRenderingContext2D;
@@ -503,7 +503,234 @@ function shard(x: Ctx, cx: number, cy: number, a: number, l: number, w: number) 
 }
 const claws = (x: Ctx, col: string, n = 3) => { for (let i = 0; i < n; i++) slash(x, C - 130 + i * 76, C + 60 - i * 12, 220, -0.95, 0.6, 40, col); };
 
+// ---- peças dos desenhos do nível 30 e 40
+function ringOf(x: Ctx, cx: number, cy: number, r: number, w: number, col: string, flat = 1, rot = 0) {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(rot);
+  x.scale(1, flat);
+  x.globalCompositeOperation = "lighter";
+  x.shadowColor = col;
+  x.shadowBlur = 22;
+  x.strokeStyle = col;
+  x.lineWidth = w;
+  x.beginPath();
+  x.arc(0, 0, r, 0, 7);
+  x.stroke();
+  x.restore();
+}
+function inkFill(x: Ctx, a: string, b: string, line: string, r: number, w = 13) {
+  const q = x.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.05, 0, 0, r * 1.25);
+  q.addColorStop(0, a);
+  q.addColorStop(1, b);
+  x.lineJoin = "round";
+  x.lineWidth = w;
+  x.strokeStyle = line;
+  x.stroke();
+  x.fillStyle = q;
+  x.fill();
+}
+function heart(x: Ctx, cx: number, cy: number, k: number, a: string, b: string, line: string) {
+  x.save();
+  x.translate(cx, cy);
+  x.beginPath();
+  x.moveTo(0, 46 * k);
+  x.bezierCurveTo(-66 * k, 4 * k, -48 * k, -50 * k, -17 * k, -42 * k);
+  x.quadraticCurveTo(-4 * k, -38 * k, 0, -24 * k);
+  x.quadraticCurveTo(4 * k, -38 * k, 17 * k, -42 * k);
+  x.bezierCurveTo(48 * k, -50 * k, 66 * k, 4 * k, 0, 46 * k);
+  inkFill(x, a, b, line, 48 * k);
+  x.beginPath();
+  x.ellipse(-22 * k, -22 * k, 6 * k, 11 * k, 0.6, 0, 7);
+  x.fillStyle = "#ffffffc0";
+  x.fill();
+  x.restore();
+}
+function arrowHead(x: Ctx, cx: number, cy: number, a: number, r: number, col: string) {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(a);
+  x.beginPath();
+  x.moveTo(r, 0);
+  x.lineTo(-r * 0.7, -r * 0.8);
+  x.lineTo(-r * 0.7, r * 0.8);
+  x.closePath();
+  x.lineWidth = 11;
+  x.lineJoin = "round";
+  x.strokeStyle = "#1a1006";
+  x.stroke();
+  x.fillStyle = col;
+  x.fill();
+  x.restore();
+}
+function spear(x: Ctx, cx: number, cy: number, a: number, l: number, col: string, glowC: string) {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(a);
+  const q = x.createLinearGradient(-l, 0, 0, 0);
+  q.addColorStop(0, glowC + "00");
+  q.addColorStop(0.3, glowC);
+  q.addColorStop(1, col);
+  x.beginPath();
+  x.moveTo(0, 0);
+  for (const [u, w] of [[-104, 40], [-88, 12], [-l, 10], [-l, -10], [-88, -12], [-104, -40]]) x.lineTo(u, w);
+  x.closePath();
+  x.lineJoin = "round";
+  x.lineWidth = 14;
+  x.strokeStyle = "#2a1804";
+  x.stroke();
+  x.shadowColor = glowC;
+  x.shadowBlur = 30;
+  x.fillStyle = q;
+  x.fill();
+  x.restore();
+}
+function note(x: Ctx, cx: number, cy: number, k: number, col: string) {
+  x.save();
+  x.translate(cx, cy);
+  x.scale(k, k);
+  for (const [w, c] of [[20, "#0e2a16"], [9, col]] as [number, string][]) {
+    x.strokeStyle = x.fillStyle = c;
+    x.lineWidth = w;
+    x.lineCap = "round";
+    x.beginPath();
+    x.moveTo(12, 30);
+    x.lineTo(12, -40);
+    x.quadraticCurveTo(18, -14, 42, -12);
+    x.stroke();
+    x.beginPath();
+    x.ellipse(-4, 34, 17 + w * 0.32, 12 + w * 0.32, -0.4, 0, 7);
+    x.fill();
+  }
+  x.restore();
+}
+function leafOf(x: Ctx, cx: number, cy: number, a: number, l: number, c1: string, c2: string) {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(a);
+  x.beginPath();
+  x.moveTo(0, 0);
+  x.bezierCurveTo(l * 0.34, -l * 0.25, l * 0.26, -l * 0.7, 0, -l);
+  x.bezierCurveTo(-l * 0.26, -l * 0.7, -l * 0.34, -l * 0.25, 0, 0);
+  const q = x.createLinearGradient(-l * 0.25, 0, l * 0.25, 0);
+  q.addColorStop(0, c1);
+  q.addColorStop(1, c2);
+  x.lineWidth = 13;
+  x.lineJoin = "round";
+  x.strokeStyle = "#0e2408";
+  x.stroke();
+  x.fillStyle = q;
+  x.fill();
+  x.lineWidth = 6;
+  x.strokeStyle = "#0e2408a0";
+  x.beginPath();
+  x.moveTo(0, 0);
+  x.lineTo(0, -l * 0.88);
+  for (let i = 1; i < 5; i++) for (const s of [-1, 1]) x.moveTo(0, -l * i * 0.17), x.lineTo(s * l * 0.15, -l * (i * 0.17 + 0.11));
+  x.stroke();
+  x.restore();
+}
+function netOf(x: Ctx) {
+  x.save();
+  x.translate(C, C - 6);
+  x.lineCap = "round";
+  const N = 10, at = (i: number, r: number): [number, number] => [Math.sin((i / N) * 6.283) * r, Math.cos((i / N) * 6.283) * r];
+  for (const [w, c] of [[17, "#1c1408"], [8, "#f0dcb0"]] as [number, string][]) {
+    x.lineWidth = w;
+    x.strokeStyle = c;
+    x.beginPath();
+    for (let i = 0; i < N; i++) x.moveTo(0, 0), x.lineTo(...at(i, 152));
+    for (const r of [44, 82, 118, 152]) for (let i = 0; i < N; i++) { x.moveTo(...at(i, r)); const [a, b] = at(i + 0.5, r * 0.88); x.quadraticCurveTo(a, b, ...at(i + 1, r)); }
+    x.stroke();
+  }
+  for (let i = 0; i < N; i++) { const [a, b] = at(i, 156); x.beginPath(); x.arc(a, b, 16, 0, 7); x.lineWidth = 9; x.strokeStyle = "#120e0a"; x.stroke(); x.fillStyle = "#8a8480"; x.fill(); x.beginPath(); x.arc(a - 4, b - 5, 4, 0, 7); x.fillStyle = "#ffffffb0"; x.fill(); }
+  x.restore();
+}
+function crackOf(x: Ctx, cx: number, y0: number, y1: number) {
+  x.save();
+  x.lineJoin = "round";
+  for (const [w, c] of [[24, "#120608"], [8, "#fff0d8"]] as [number, string][]) {
+    x.lineWidth = w;
+    x.strokeStyle = c;
+    x.beginPath();
+    for (let i = 0; i <= 6; i++) x.lineTo(cx + (i % 2 ? 24 : -20) * (i === 0 || i === 6 ? 0.4 : 1), y0 + ((y1 - y0) * i) / 6);
+    x.stroke();
+  }
+  x.restore();
+}
+// curativo pregado no coração
+function stitch(x: Ctx, cx: number, cy: number) {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(cx < C ? 0.6 : -0.5);
+  for (const [w, c] of [[20, "#2a0804"], [10, "#ffe8c8"]] as [number, string][]) {
+    x.strokeStyle = c;
+    x.lineWidth = w;
+    x.lineCap = "round";
+    x.beginPath();
+    x.moveTo(-26, -9), x.lineTo(26, -9), x.moveTo(-26, 13), x.lineTo(26, 13);
+    x.stroke();
+  }
+  x.restore();
+}
+function lips(x: Ctx) {
+  x.save();
+  x.translate(C, C + 4);
+  x.beginPath();
+  x.moveTo(-128, 0);
+  x.bezierCurveTo(-80, -58, -34, -66, 0, -40);
+  x.bezierCurveTo(34, -66, 80, -58, 128, 0);
+  x.bezierCurveTo(78, 74, -78, 74, -128, 0);
+  inkFill(x, "#f0b8d8", "#a03a78", "#1c0620", 120, 15);
+  x.lineCap = "round";
+  x.strokeStyle = "#3a0a30";
+  x.lineWidth = 11;
+  x.beginPath();
+  x.moveTo(-122, 0);
+  x.quadraticCurveTo(-40, 16, 0, 4);
+  x.quadraticCurveTo(40, 16, 122, 0);
+  x.stroke();
+  x.shadowColor = "#c08aff";
+  x.shadowBlur = 20;
+  for (const [w, c] of [[19, "#1c0620"], [9, "#f0e0ff"]] as [number, string][]) {
+    x.strokeStyle = c;
+    x.lineWidth = w;
+    x.beginPath();
+    for (let i = -2; i <= 2; i++) x.moveTo(i * 44 - 12, -44 + Math.abs(i) * 8), x.lineTo(i * 44 + 12, 50 - Math.abs(i) * 9);
+    x.stroke();
+  }
+  x.restore();
+}
+
 const SPELL: Record<string, (x: Ctx) => void> = {
+  // ================ nível 30 e 40
+  provocar(x) { backdrop(x, "#a83a1c", "#240604"); burst(x, C, C, 230, 20, "#ff6a3a", 6, false); put(x, arm("greatsword", 3, 0.72, 1.05, 16, -8)); put(x, arm("greatsword", 3, -0.72, 1.05, -16, -8)); burst(x, C, C - 18, 90, 12, "#ffd0a0", 4); },
+  folego(x) { backdrop(x, "#3a8a4a", "#06200e"); glow(x, C, C, 220, "#8affa0", 0.6); heart(x, C, C + 14, 2.5, "#b8ffb0", "#2a9a4a", "#0a3018"); for (const [a, r] of [[200, 9], [160, 6]]) ringOf(x, C, C, a, r, "#c8ffc8"); burst(x, C + 92, C - 96, 60, 8, "#ffffff", 5); },
+  sangria(x) { backdrop(x, "#8a1a1c", "#1c0406"); put(x, arm("greatsword", 3, 0.86, 1.08, 26, -20)); slash(x, C - 60, C + 40, 230, -1.35, 0.5, 60, "#ff4a3a"); drop(x, 122, 296, 38, "#ff9a8a", "#b0101a", "#2a0406"); drop(x, 206, 336, 24, "#ff9a8a", "#b0101a", "#2a0406"); drop(x, 60, 330, 18, "#ff9a8a", "#b0101a", "#2a0406"); },
+  contra(x) { backdrop(x, "#6a6a7a", "#12121a"); slash(x, C, C, 168, Math.PI * 0.85, Math.PI * 1.95, 40, "#ffd890"); put(x, arm("greatsword", 3, 1.57, 1.08, 0, 6)); burst(x, C - 4, C + 4, 130, 16, "#fff0c0", 5); arrowHead(x, C + 164, C - 2, 1.75, 46, "#fff0c0"); },
+  contragolpe(x) { backdrop(x, "#8a6a3a", "#1c1206"); put(x, arm("greatsword", 1, -0.8, 1.0, -30, 10)); put(x, arm("sword", 3, 0.7, 1.0, 40, 4)); burst(x, C + 4, C - 30, 120, 15, "#ffe0a0", 8); },
+  avanco(x) { backdrop(x, "#3a5a9a", "#081024"); for (let i = 0; i < 3; i++) trail(x, C - 20, C - 70 + i * 74, 0, 250, 26, "#a8c8ff"); put(x, turned(model(shieldGeometry(3).clone().rotateY(-Math.PI / 2 + 0.75), { pad: 1.3 }), 0.06, 1, 34, 0)); slash(x, C + 10, C, 176, -0.9, 0.9, 40, "#ffe9b0"); burst(x, PX - 34, C, 74, 12, "#fff4d0", 3); },
+  voto(x) { backdrop(x, "#b88a2a", "#281804"); burst(x, C, 92, 260, 26, "#ffd86a", 6, false); glow(x, C, C - 40, 220, "#fff0b0", 0.6); put(x, arm("sword", 3, 0, 1.12, 0, 4)); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) slash(x, C + q * 6, C + 64, 150 - i * 30, q > 0 ? 0.1 : Math.PI * 0.62, q > 0 ? Math.PI * 0.38 : Math.PI * 0.9, 16, "#ffe9a0"); burst(x, C, 56, 80, 10, "#ffffff", 9); },
+  "lanca-luz"(x) { backdrop(x, "#a8842a", "#201404"); glow(x, 250, 134, 210, "#ffcf5a", 0.6); spear(x, 346, 38, -Math.PI / 4, 440, "#fffbe8", "#ffcf4a"); burst(x, 340, 44, 60, 8, "#ffffff", 4); for (const [a, b] of [[120, 176], [210, 266]]) ringOf(x, a, b, 40, 7, "#ffe9a0", 0.45, -0.78); },
+  manto(x) { backdrop(x, "#a8924a", "#1e1808"); glow(x, C, C, 230, "#fff4c8", 0.6); x.drawImage(inked(person(CLASS_APPEARANCE.sword, { chest: "couraca-cavaleiro", shoulders: "ombreiras-aco" }, { mood: "neutral", size: 0.98, dy: 0.02 }), 6), 0, 26); for (const q of [-1, 1]) for (let i = 0; i < 4; i++) slash(x, C + q * -30, C + 70, 200 - i * 22, q > 0 ? -1.2 : Math.PI + 0.05, q > 0 ? -0.05 : Math.PI + 1.2, 22, i % 2 ? "#fff8dc" : "#ffd86a"); burst(x, C, 44, 80, 10, "#ffffff", 4); },
+  "placas-sagradas"(x) { backdrop(x, "#7a7468", "#16130c"); glow(x, C, C, 220, "#ffe9a8", 0.5); put(x, model(geometryOf("shoulders-ferro")!, { pad: 1.1 })); burst(x, C, C + 10, 70, 8, "#ffe9a0", 3); },
+  assobio(x) { backdrop(x, "#4a8a5a", "#08180e"); put(x, turned(person(CLASS_APPEARANCE.bow, { chest: "chest-couro20" }, { mood: "shout", size: 0.74, yaw: 0.8, dx: -0.12, dy: 0.05 }), 0, 1, -24, 10), 6); for (let i = 0; i < 3; i++) slash(x, C + 6, C + 26, 76 + i * 44, -0.75, 0.55, 15, "#d8ffc8"); note(x, 300, 116, 1.1, "#f0ffe0"); note(x, 344, 60, 0.7, "#f0ffe0"); },
+  ervas(x) { backdrop(x, "#4a7a2a", "#0c1a06"); glow(x, C, C, 210, "#c8ff8a", 0.45); leafOf(x, C - 8, C + 130, -0.5, 250, "#b8f06a", "#3a7a1a"); leafOf(x, C + 8, C + 130, 0.52, 250, "#9ae04a", "#2a6a1a"); leafOf(x, C, C + 140, 0, 290, "#d8ff9a", "#4a9a2a"); drop(x, 306, 300, 20, "#f0fff0", "#6ac84a", "#14280a"); burst(x, 86, 92, 46, 7, "#ffffff", 3); },
+  "folego-arq"(x) { backdrop(x, "#3a7a92", "#051620"); eye(x, "#8ae8ff", "#1a6a9a", "#0a1c26"); reticle(x, 146, "#e8fcff", 10); burst(x, C, C - 6, 70, 8, "#ffffff", 5); },
+  rede(x) { backdrop(x, "#7a6a42", "#181208"); glow(x, C, C, 200, "#e8d8a0", 0.35); netOf(x); },
+  "couro-leve"(x) { backdrop(x, "#7a5a34", "#180e06"); put(x, model(geometryOf("chest-couro20")!, { pad: 1.12 })); burst(x, 300, 92, 60, 8, "#fff0c0", 4); },
+  "chamar-briga"(x) { backdrop(x, "#b0381a", "#260604"); burst(x, C, C, 250, 22, "#ff5a2a", 9, false); put(x, person(CLASS_APPEARANCE.axe, { shoulders: "shoulders-pele20", chest: "chest-pele20" }, { mood: "shout", size: 0.8, dy: 0.04 }), 6); for (const q of [-1, 1]) for (let i = 0; i < 2; i++) slash(x, C + q * 60, C + 10, 116 + i * 40, q > 0 ? -0.6 : Math.PI - 0.6, q > 0 ? 0.6 : Math.PI + 0.6, 22, "#ffb070"); },
+  teimosia(x) { backdrop(x, "#a8541a", "#1e0a04"); burst(x, C, C, 240, 22, "#ff8a2a", 5, false); heart(x, C, C + 14, 2.6, "#ffc07a", "#c8301a", "#2a0804"); crackOf(x, C, C - 70, C + 96); for (const [a, b] of [[C - 78, C - 24], [C + 64, C + 34]]) stitch(x, a, b); },
+  arranque(x) { backdrop(x, "#a8602a", "#200c04"); for (let i = 0; i < 4; i++) trail(x, C + 10, C - 96 + i * 66, 0, 300, 26, i % 2 ? "#ffb060" : "#ff8a3a"); put(x, turned(model(geometryOf("shoulders-pele20")!, { pad: 1.3, yaw: 0.9 }), 0.1, 1.05, 20, 0)); slash(x, C - 20, C, 200, -0.85, 0.85, 56, "#ffd0a0"); burst(x, PX - 36, C, 88, 13, "#fff0d0", 4); },
+  "totem-guerra"(x) { backdrop(x, "#982a20", "#1c0406"); burst(x, C, 110, 230, 20, "#ff5a3a", 7, false); put(x, model(totemGuerraGeo().rotateY(0.3), { pad: 1.08 })); },
+  peles(x) { backdrop(x, "#6a4a2a", "#160c06"); put(x, model(geometryOf("feet-pele20")!, { pad: 1.16, yaw: 0.7 })); burst(x, 92, 92, 54, 8, "#ffe0b0", 4); },
+  "contra-magia"(x) { backdrop(x, "#5a3a9a", "#0e0620"); for (let i = 0; i < 3; i++) { x.save(); x.globalAlpha = 0.9; ringOf(x, C + (i - 1) * 7, C + (i - 1) * 5, 150 - i * 38, 12 - i * 2, "#c89aff"); x.restore(); } crackOf(x, C + 8, 40, PX - 40); bolt(x, [[34, C + 92], [150, C + 20], [206, C + 46], [PX - 30, C - 104]], "#d8b0ff", 18); burst(x, C, C + 10, 130, 16, "#ffffff", 6); },
+  "fonte-mana"(x) { backdrop(x, "#2a5aa8", "#050e24"); glow(x, C, C + 60, 220, "#7ab8ff", 0.6); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) slash(x, C + q * (30 + i * 26), C + 46 + i * 6, 118 - i * 12, q > 0 ? Math.PI * 1.02 : Math.PI * 1.45, q > 0 ? Math.PI * 1.55 : Math.PI * 1.98, 26 - i * 4, "#8ac8ff"); drop(x, C, 138, 48, "#e8f8ff", "#2a6ae8", "#06122e"); ringOf(x, C, 306, 146, 11, "#a8d8ff", 0.34); ringOf(x, C, 306, 84, 8, "#ffffff", 0.34); burst(x, 86, 84, 40, 6, "#ffffff", 3); },
+  geada(x) { backdrop(x, "#3a7aa8", "#061422"); glow(x, C, C + 70, 210, "#c8f4ff", 0.6); x.save(); x.translate(C, 262); x.scale(1, 0.46); x.strokeStyle = "#e8fbff"; x.shadowColor = "#6ad0ff"; x.shadowBlur = 24; x.lineCap = "round"; for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.lineWidth = 13; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -178); x.moveTo(-40, -150); x.lineTo(0, -108); x.lineTo(40, -150); x.moveTo(-32, -92); x.lineTo(0, -58); x.lineTo(32, -92); x.stroke(); } x.restore(); shard(x, 118, 178, -0.16, 74, 24); shard(x, 262, 166, 0.2, 88, 28); shard(x, 190, 120, 0.02, 104, 32); },
+  silencio(x) { backdrop(x, "#5a2a8a", "#0e041c"); glow(x, C, C, 210, "#b06aff", 0.5); ringOf(x, C, C, 158, 13, "#c89aff"); lips(x); },
+  "tecido-runico"(x) { backdrop(x, "#4a3a7a", "#0e0a1e"); glow(x, C, C, 210, "#b8a0ff", 0.45); put(x, model(geometryOf("chest-tecido20")!, { pad: 1.12 })); burst(x, 298, 96, 58, 8, "#e8d8ff", 4); },
+  corrida(x) { backdrop(x, "#a88a3a", "#1e1606"); for (let i = 0; i < 4; i++) trail(x, C - 10, C - 80 + i * 62, 0, 260, 22, "#ffe9a0"); put(x, turned(model(geometryOf("feet-couro20")!, { pad: 1.3, yaw: 1.2 }), -0.3, 1.05, 34, 0)); for (const [a, b, r] of [[54, 316, 44], [118, 336, 34]]) burst(x, a, b, r, 8, "#f0e0b0", a); },
+
   // ================ Caçadora
   certeiro(x) { backdrop(x, "#b07a2a", "#241404"); trail(x, 250, 134, -Math.PI / 4, 300, 46, "#ffd07a"); dart(x, 312, 72, -Math.PI / 4, 300, 1.25); burst(x, 312, 72, 96, 12, "#ffe8b0", 4); },
   chuva(x) { backdrop(x, "#6a8a3a", "#10180a"); glow(x, C, PX - 60, 190, "#d8f0a0", 0.5); x.save(); x.strokeStyle = "#e0f5a8"; x.shadowColor = "#b8e060"; x.shadowBlur = 20; x.lineWidth = 9; x.beginPath(); x.ellipse(C, PX - 66, 158, 44, 0, 0, 7); x.stroke(); x.restore(); for (const [a, b, l] of [[92, 236, 190], [312, 226, 180], [152, 330, 230], [262, 334, 240], [206, 214, 170]]) dart(x, a, b, 1.32, l, 0.82); },

@@ -39,6 +39,10 @@ const circ = (c: CanvasRenderingContext2D, x: number, y: number, r: number, f = 
 const em = (c: CanvasRenderingContext2D, n: number, f: (i: number) => void) => { for (let i = 0; i < n; i++) { c.save(); c.rotate((i / n) * 2 * PI); f(i); c.restore(); } };
 const aro: Pen = (c) => { circ(c, 0, 0, 0.94); c.lineWidth = 0.02; circ(c, 0, 0, 0.84); };
 const DESENHO: Record<string, Pen> = {
+  desafio: (c) => { for (const s of [1, -1]) { c.save(); c.scale(s, 1); c.rotate(0.72); fill(c, 0, -0.98, 0.1, -0.8, 0.1, 0.34, -0.1, 0.34, -0.1, -0.8); fill(c, -0.32, 0.34, 0.32, 0.34, 0.28, 0.46, -0.28, 0.46); fill(c, -0.06, 0.46, 0.06, 0.46, 0.06, 0.74, -0.06, 0.74); circ(c, 0, 0.8, 0.1, true); c.restore(); } },
+  boca: (c) => { c.lineWidth = 0.13; c.beginPath(); c.moveTo(-0.82, 0); c.quadraticCurveTo(0, 0.2, 0.82, 0); c.stroke(); c.lineWidth = 0.085; for (let i = -2; i <= 2; i++) line(c, i * 0.29 - 0.07, 0.36 - Math.abs(i) * 0.04, i * 0.29 + 0.07, -0.2 - Math.abs(i) * 0.02); c.lineWidth = 0.05; circ(c, 0, 0.03, 0.93); },
+  folha: (c) => { c.beginPath(); c.moveTo(0.1, -0.95); c.bezierCurveTo(0.85, -0.3, 0.6, 0.45, -0.1, 0.62); c.bezierCurveTo(-0.75, 0.2, -0.55, -0.55, 0.1, -0.95); c.fill(); c.lineWidth = 0.08; line(c, -0.1, 0.55, -0.28, 0.95); c.globalCompositeOperation = "destination-out"; c.lineWidth = 0.06; line(c, 0.04, -0.66, -0.12, 0.6); for (let i = 0; i < 3; i++) (line(c, 0.02 - i * 0.03, -0.24 + i * 0.27, 0.32, -0.46 + i * 0.27), line(c, 0.02 - i * 0.03, -0.18 + i * 0.27, -0.3, -0.36 + i * 0.27)); },
+  coracao: (c) => { c.beginPath(); c.moveTo(0, 0.86); c.bezierCurveTo(-1.25, 0.05, -0.85, -0.95, -0.3, -0.76); c.quadraticCurveTo(-0.08, -0.68, 0, -0.42); c.quadraticCurveTo(0.08, -0.68, 0.3, -0.76); c.bezierCurveTo(0.85, -0.95, 1.25, 0.05, 0, 0.86); c.fill(); },
   sol: (c) => { aro(c); c.lineWidth = 0.035; circ(c, 0, 0, 0.34); circ(c, 0, 0, 0.2, true); em(c, 16, (i) => fill(c, -0.05, -0.4, 0.05, -0.4, 0, i % 2 ? -0.6 : -0.8)); },
   cruz: (c) => { aro(c); fill(c, -0.09, -0.72, 0.09, -0.72, 0.09, -0.2, 0.46, -0.2, 0.46, -0.02, 0.09, -0.02, 0.09, 0.72, -0.09, 0.72, -0.09, -0.02, -0.46, -0.02, -0.46, -0.2, -0.09, -0.2); em(c, 4, () => line(c, 0.5, 0.5, 0.62, 0.62)); },
   mais: (c) => fill(c, -0.24, -0.8, 0.24, -0.8, 0.24, -0.24, 0.8, -0.24, 0.8, 0.24, 0.24, 0.24, 0.24, 0.8, -0.24, 0.8, -0.24, 0.24, -0.8, 0.24, -0.8, -0.24, -0.24, -0.24),
@@ -197,6 +201,27 @@ export class FxHeroi {
     });
   }
   // placas de luz rodando em volta do corpo
+  // rede com pesos: voa se abrindo até o ponto, cai em cima e fica
+  rede(de: V3, a: V3, voa: number, fica: number, r = 1.45) {
+    const g = new THREE.Group(), pts: number[] = [], N = 12, R = 5, at = (i: number, k: number) => { const u = (i / N) * 2 * PI + (k % 2) * 0.13; return [sin(u) * (k / R), 0, cos(u) * (k / R)]; };
+    for (let i = 0; i < N; i++) for (let k = 0; k < R; k++) pts.push(...at(i, k), ...at(i, k + 1), ...at(i, k + 1), ...at(i + 1, k + 1));
+    const seg = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 5).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: "#d8c094", roughness: 1, transparent: true }), pts.length / 6), o = new THREE.Object3D();
+    for (let i = 0; i < pts.length; i += 6) { const p = v(pts[i], 0, pts[i + 2]), q = v(pts[i + 3], 0, pts[i + 5]); o.position.copy(p).add(q).multiplyScalar(0.5); o.lookAt(q); o.scale.set(1, 1, p.distanceTo(q)); o.updateMatrix(); seg.setMatrixAt(i / 6, o.matrix); }
+    const peso = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshStandardMaterial({ color: "#5a5048", roughness: 0.8, transparent: true }), N);
+    for (let i = 0; i < N; i++) { const [x, , z] = at(i, R); o.position.set(x, 0, z), o.scale.setScalar(1), o.rotation.set(0, 0, 0), o.updateMatrix(), peso.setMatrixAt(i, o.matrix); }
+    for (const m of [seg, peso]) (m.frustumCulled = false), (m.castShadow = true);
+    g.add(seg, peso);
+    g.position.copy(de);
+    const s0 = de.clone(), end = voa + fica;
+    this.V.addTimed(g, end, (x, _k, t) => {
+      const u = min(1, t / voa), cai = min(1, max(0, t - voa) / 0.14);
+      x.position.lerpVectors(s0, a, u).setY((s0.y + 0.55) * (1 - u) + 0.75 * u + sin(u * PI) * 0.6 - 0.66 * cai);
+      x.scale.set(0.2 + (r - 0.2) * u, 1, 0.2 + (r - 0.2) * u);
+      x.rotation.set((1 - u) * 1.1, u * 5, 0);
+      const al = min(1, (end - t) / 0.35);
+      (seg.material as THREE.MeshStandardMaterial).opacity = al, ((peso.material as THREE.MeshStandardMaterial).opacity = al);
+    });
+  }
   roda(follow: V3, id: string, cor: string, n = 3, dur = 1.2, r = 0.85, y = 0.95, tam = 0.5) {
     const g = new THREE.Group(), ms: THREE.MeshBasicMaterial[] = [];
     for (let i = 0; i < n; i++) {

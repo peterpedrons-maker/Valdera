@@ -158,4 +158,6 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
   que esconda o personagem: a cor da habilidade manda, o branco é só o fio.
 - **Som** (`sons.ts`): receita por habilidade com camadas de material (lâmina no ar, aço, terra, fogo, gelo, raio, voz, corda),
   no tempo do gesto. Golpe automático tem um som por arma (`auto-<arma>`).
+- **Troco** (Contra-ataque e Contragolpe): evento `riposte` da regra → gesto `revide` e `GolpesHeroi.revida`. Efeito que fica no corpo
+  enquanto dura (manto, teimosia, voto, corrida, mira) é `GolpesHeroi.aura`.
 - **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `SONS`, com o mesmo `id`.

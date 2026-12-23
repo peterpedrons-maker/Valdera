@@ -68,6 +68,26 @@ export function totemGeo() {
   return sculpt(p, 0.02);
 }
 
+// totem de guerra: poste pintado de vermelho, caveira de touro com chifres, duas armas cruzadas e fitas
+export function totemGuerraGeo() {
+  const W = "#6a4a36", D = "#3e2618", R = "#c8322a", M = "#b8c0cc";
+  const p: Prim[] = [
+    cone([0, 0, 0], [0, 1.12, 0], 0.13, 0.11, W, 0.02), cone([0, -0.02, 0], [0, 0.1, 0], 0.21, 0.16, D, 0.03),
+    ring([0, 0.3, 0], 0.135, 0.028, R, 0.006), ring([0, 0.4, 0], 0.132, 0.018, "#e0b23e", 0.006), ring([0, 0.62, 0], 0.13, 0.028, R, 0.006),
+    // caveira
+    ell([0, 1.08, 0.1], [0.15, 0.12, 0.12], IVORY, 0.03), ell([0, 0.94, 0.18], [0.085, 0.13, 0.075], IVORY, 0.04), ell([0, 0.84, 0.215], [0.06, 0.035, 0.05], "#d8c8a4", 0.012),
+  ];
+  for (const q of [1, -1]) p.push(
+    ell([q * 0.075, 1.06, 0.2], [0.036, 0.034, 0.03], "#1c1210", 0.004), ell([q * 0.028, 0.86, 0.255], [0.014, 0.02, 0.012], "#1c1210", 0.002),
+    cone([q * 0.11, 1.14, 0.08], [q * 0.3, 1.2, 0.1], 0.05, 0.042, "#d8c8a4", 0.02), cone([q * 0.3, 1.2, 0.1], [q * 0.4, 1.42, 0.14], 0.042, 0.006, "#5a4030", 0.02),
+    // machados cruzados atrás
+    cone([q * -0.3, 0.5, -0.1], [q * 0.32, 1.36, -0.12], 0.026, 0.022, D, 0.004), ell([q * 0.35, 1.27, -0.12], [0.11, 0.13, 0.024], M, 0.01), ell([q * 0.27, 1.34, -0.12], [0.05, 0.05, 0.03], "#5a6270", 0.006),
+    // fitas
+    cone([q * 0.13, 0.62, 0.04], [q * 0.24, 0.24, 0.1], 0.03, 0.014, R, 0.006), cone([q * 0.12, 0.6, 0.08], [q * 0.17, 0.32, 0.18], 0.024, 0.01, "#e8b83e", 0.006),
+  );
+  return sculpt(p, 0.018);
+}
+
 export class Shots {
   private list: Shot[] = [];
   private rains: { x: number; z: number; t: number; acc: number }[] = [];
@@ -149,12 +169,17 @@ export class Shots {
     }
   }
   // golpe de área a caminho do quadrado
+  // esculpe antes da hora o que esta classe finca no chão
+  aquece(cls: string) {
+    const l: [string, () => THREE.BufferGeometry][] = cls === "barbaro" ? [["totem-brasa", totemGeo], ["totem-guerra", totemGuerraGeo]] : cls === "cacador" ? [["espinhos", trapGeo]] : [];
+    l.forEach(([k, f], i) => setTimeout(() => void (this.made[k] ??= f()), 1200 + i * 300));
+  }
   lob(id: string, at: THREE.Vector3, t: number) {
     const s = SKILL[id], to = at.clone().setY(0.5), lead = Math.min(0.16, t * 0.55);
     if (id === "meteoro") {
       this.fire("rock", s.color, at.clone().add(new THREE.Vector3(-3.2, 9, -1.5)), () => to.setY(0.3), 0.55, t - 0.55);
     } else if (id === "explosiva") this.fire("arrow", s.color, this.hand(), () => to, t - lead, lead, { arc: 0.4, sai: id });
-    else if (id !== "salto") this.fire("orb", s.color, this.hand(), () => to, t - lead, lead, { sai: id, size: id === "bola" ? 1.9 : 1.3, arc: 0.3 });
+    else if (id !== "salto" && id !== "rede") this.fire("orb", s.color, this.hand(), () => to, t - lead, lead, { sai: id, size: id === "bola" ? 1.9 : 1.3, arc: 0.3 });
   }
   // atravessa uma linha de quadrados
   line(id: string, tiles: THREE.Vector3[], pace: number) {
@@ -211,7 +236,7 @@ export class Shots {
       live.add(q.id);
       let m = this.props.get(q.id);
       if (!m) {
-        const g = (this.made[q.kind] ??= q.kind === "espinhos" ? trapGeo() : totemGeo());
+        const g = (this.made[q.kind] ??= q.kind === "espinhos" ? trapGeo() : q.kind === "totem-guerra" ? totemGuerraGeo() : totemGeo());
         m = new THREE.Mesh(g, this.solid);
         m.castShadow = m.receiveShadow = true;
         m.position.set(q.x, 0, q.z);
@@ -219,7 +244,13 @@ export class Shots {
         this.props.set(q.id, m);
       }
       const k = Math.min(1, q.age / 0.25), out = Math.min(1, q.t / 0.25);
-      if (q.kind === "totem-brasa") {
+      if (q.kind === "totem-guerra") {
+        m.position.y = -1.3 * (1 - k) - 1.5 * (1 - out);
+        // a borda de até onde ele alcança, em brasas que correm no chão
+        const R = SKILL[q.kind].range! + 0.5, col = SKILL[q.kind].color;
+        for (let i = 0; i < 2; i++) { const a = this.time * 1.4 + i * Math.PI + Math.random() * 0.5; this.vfx.spark({ pos: new THREE.Vector3(q.x + Math.cos(a) * R, 0.1, q.z + Math.sin(a) * R), vel: new THREE.Vector3(0, 0.5, 0), color: "#ffe0c0", color2: col, life: 0.9, size: 3.6, drag: 1 }); }
+        if (Math.random() < dt * 0.9) this.vfx.ring(new THREE.Vector3(q.x, 0, q.z), R, 0.9, col, 0.4);
+      } else if (q.kind === "totem-brasa") {
         m.position.y = -1.1 * (1 - k) - 1.2 * (1 - out);
         if (Math.random() < dt * 34) this.vfx.spark({ pos: new THREE.Vector3(q.x + (Math.random() - 0.5) * 0.2, 1.15, q.z + (Math.random() - 0.5) * 0.2), vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 1.3, 0), color: "#fff0a0", color2: "#ff6a1a", life: 0.5, size: 4, drag: 1 });
       } else m.scale.setScalar((0.6 + 0.4 * k) * 1.15);

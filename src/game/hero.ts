@@ -104,6 +104,9 @@ export class Hero {
     return true;
   }
   golpe: string | undefined; // habilidade em curso (cor do rastro)
+  get busy() {
+    return !!this.action;
+  }
   swing(spell?: string, speed = 1) {
     this.golpe = spell;
     this.sat = 0;

@@ -97,7 +97,7 @@ export function computeStats(
   level: number,
   prim: Record<Primary, number>,
   equip: Partial<Record<EquipSlot, ItemInstance>>,
-  train: { weapon: number; armor: number; shield: number; crit?: number; hp?: number } = { weapon: 0, armor: 0, shield: 0 }, // crit: % a mais de crítico; hp: % a mais de vida; nível do treino da arma e do escudo; % a mais na armadura
+  train: { weapon: number; armor: number; shield: number; crit?: number; hp?: number; eva?: number; mres?: number } = { weapon: 0, armor: 0, shield: 0 }, // crit: % a mais de crítico; hp: % a mais de vida; nível do treino da arma e do escudo; % a mais na armadura
 ): { stats: Stats; inactive: EquipSlot[]; sets: Record<string, number> } {
   const c = CLASSES[cls];
   const s = emptyStats();
@@ -135,6 +135,8 @@ export function computeStats(
   for (const [id, n] of Object.entries(sets)) for (const [k, v] of Object.entries(bonus(id, n, !!c.magic)) as [StatKey, number][]) s[k] += v;
   for (const [k, v] of Object.entries(ring) as [StatKey, number][]) s[k] += Math.min(v, RING_CAP[k]!);
   if (s.block) s.block += train.shield * 0.1;
+  s.eva *= 1 + (train.eva ?? 0) / 100;
+  s.mres += train.mres ?? 0;
   const up = (1 + s.atkPct / 100) * (1 + (train.weapon * TRAIN_DMG) / 100);
   s.atk *= up;
   s.matk *= up;

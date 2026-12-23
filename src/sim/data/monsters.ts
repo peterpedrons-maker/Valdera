@@ -48,6 +48,7 @@ export interface Move {
 export interface Traits {
   range?: number; // golpe normal de longe, neste alcance
   shot?: string; // cor do que ele atira
+  seta?: boolean; // atira flecha, pedra ou bala (o resto é magia: a resistência mágica segura)
   kite?: boolean; // recua se você encosta
   still?: boolean; // não anda
   calm?: number; // fica parado feito estátua até você chegar a esta distância

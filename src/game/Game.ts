@@ -124,7 +124,7 @@ const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : 
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
 
 // habilidades em que a arma corta o ar: só nelas (e no golpe comum) a lâmina deixa rastro
-const CORTAM = new Set("brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa".split(" "));
+const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa".split(" "));
 
 export class Game {
   ch: Character;
@@ -247,6 +247,7 @@ export class Game {
     this.golpes = new GolpesFx(this.scene, this.vfx);
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
     this.cena.aquece(this.ch.d.cls);
+    this.shots.aquece(this.ch.d.cls);
     this.cena.prepara((g) => this.pr.renderer.compile(g, this.camera, this.scene));
     this.ground = new Ground(this.scene, this.vfx, this.world);
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
@@ -405,6 +406,7 @@ export class Game {
   // ------------------------------------------------------------------ mochila, loja, conversa
   applyLook() {
     this.cena?.aquece(this.ch.d.cls);
+    this.shots?.aquece(this.ch.d.cls);
     const d = this.ch.d, cls = CLASSES[d.cls], eq: Equipment = {};
     for (const [slot, it] of Object.entries(d.equip) as [EquipSlot, ItemInstance][]) {
       const t = tpl(it.tpl);
@@ -603,7 +605,7 @@ export class Game {
       const p = mine ? me : (m?.pos as THREE.Vector3 | undefined);
       if (!p) return;
       const kind: NumKind = e.miss ? "miss" : mine ? (e.blocked || e.parry ? "block" : "player") : e.crit ? "crit" : "normal";
-      this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.parry ? `aparou ${e.n}` : e.n, kind);
+      this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.parry ? `aparou ${e.n}` : e.soaked && !e.n ? "absorveu" : e.n, e.soaked && !e.n ? "block" : kind);
       if (e.miss) return sfx.swing(0.8);
       this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a");
       sfx.hit(e.crit);
@@ -615,6 +617,16 @@ export class Game {
       this.hero.swing();
       som("auto-" + this.hero.weapon);
     } else if (e.k === "spell") this.castFx(e.id, e.tiles);
+    else if (e.k === "riposte") {
+      const m = W.mobs.find((q) => q.id === e.id);
+      if (!m) return;
+      if (!this.hero.busy) this.hero.swing("revide");
+      this.cena.revida(me.clone().setY(0), (m.pos as THREE.Vector3).clone().setY(0));
+    } else if (e.k === "endure") {
+      this.cena.resiste(me);
+      this.say("Você se recusou a cair.", SKILL.teimosia.color);
+      this.warn("Teimosia: você não caiu!");
+    }
     else if (e.k === "heal") {
       if (e.n > 0) this.overlay.damage(this.head(me, 1.9), "+" + e.n, "heal");
       if (e.small) return; // a cada bloqueio: só o número
@@ -856,7 +868,7 @@ export class Game {
   private castFx(id: string, tiles: [number, number][]) {
     const s = SKILL[id], m = this.world.me, t = this.world.target, q = tiles.map(([x, z]) => new THREE.Vector3(x, 0, z));
     // investida: o corpo chega junto com a pancada, longa ou curta
-    this.hero.swing(id, s.kind === "rush" ? THREE.MathUtils.clamp(0.21 / Math.max(0.1, m.dur), 0.65, 1.4) : 1);
+    this.hero.swing(id, s.kind === "rush" ? THREE.MathUtils.clamp(0.21 / Math.max(0.1, m.dur), 0.65, 1.4) : s.kind === "plow" ? THREE.MathUtils.clamp(0.38 / Math.max(0.12, m.dur), 0.9, 1.6) : 1);
     this.say(`Você usou ${s.name}.`, s.color);
     this.bubble = { text: s.name + "!", t: 1.4 };
     const alvo = t && (s.range ?? 0) > 1 && s.kind !== "line" && s.kind !== "cone" ? new THREE.Vector3(t.x, 0, t.z) : null;
@@ -1130,6 +1142,7 @@ export class Game {
     if ((W.chan?.id ?? "") !== this.chanId) (this.chanId = W.chan?.id ?? ""), W.chan && som(this.chanId);
     if (W.chan) this.cena.canal(this.chanId, p, dt);
     this.hero.ghost(!!W.buff("sumico"));
+    if (!W.me.dead) for (const b of W.buffs) this.cena.aura(b.id, p, dt);
     // monstros: o modelo só existe perto da vista
     const seen = [...W.mobs, ...W.corpses.map((c) => c.mob)];
     for (const m of seen) {

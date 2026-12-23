@@ -192,7 +192,7 @@ export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
   W.events.push({ k: "golpe", id: m.id, tiles, hit, move: { ...q, go: undefined } });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (!hit) return;
-  const n = W.hitMe(m, q.p, true);
+  const n = W.hitMe(m, q.p, true, arcane(m, q));
   if (n >= 0 && q.fx) apply(W, m, q.fx, n);
 }
 // emenda: repete mirando de novo, ou passa pro golpe seguinte
@@ -257,7 +257,7 @@ export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (q.call) W.bring(m, q.call[0], q.call[1], 0.6);
   if (hit) {
-    const n = W.hitMe(m, q.p, true);
+    const n = W.hitMe(m, q.p, true, arcane(m, q));
     if (n >= 0 && q.fx) apply(W, m, q.fx, n);
   }
   if (q.again || q.then) m.next = q;
@@ -293,7 +293,7 @@ export function apply(W: TileWorld, m: Mob, fx: Fx, dmg: number) {
     const [name, p, s] = fx.dot, same = W.bleed.filter((q) => q.name === name);
     if (same.length >= 4) W.bleed.splice(W.bleed.indexOf(same[0]), 1);
     if (!same.length) W.events.push({ k: "status", id: name });
-    W.bleed.push({ name, t: s + 0.05, max: s, tick: 1, n: Math.max(1, Math.round(W.soak(m.sim.stats.atk * (p / s)))), by: m.sim.tpl.name });
+    W.bleed.push({ name, t: s + 0.05, max: s, tick: 1, n: Math.max(1, Math.round(W.soak(m.sim.stats.atk * (p / s), MAGIA.has(name)))), by: m.sim.tpl.name });
   }
   if (fx.leech && dmg > 0) {
     m.sim.hp = Math.min(m.sim.stats.hpMax, m.sim.hp + dmg * fx.leech);
@@ -354,7 +354,7 @@ export function status(W: TileWorld, dt: number) {
     p.tick = 1;
     if (p.kind === "gelo") W.slowT = Math.max(W.slowT, 1.6);
     else if (p.kind === "sombra") (W.st.blind = Math.max(W.st.blind ?? 0, 1.6)), (W.stMax.blind = Math.max(W.stMax.blind ?? 0, 1.6));
-    else W.burn(Math.max(1, Math.round(W.soak(p.atk * POOL_HURT))), p.kind === "fogo" ? "o fogo no chão" : "o veneno no chão");
+    else W.burn(Math.max(1, Math.round(W.soak(p.atk * POOL_HURT, true))), p.kind === "fogo" ? "o fogo no chão" : "o veneno no chão");
     if (W.me.dead) return;
   }
   W.pools = W.pools.filter((p) => p.t > 0);
@@ -386,7 +386,10 @@ const looks = (W: TileWorld, m: Mob) => {
   return Math.cos(a) > 0.2;
 };
 export const pace = (m: Mob) => (m.sim.rage ? 1.25 : 1) * (m.sim.tpl.phases && m.warT ? 1.12 : 1);
-export const reach = (m: Mob) => traits(m).range ?? 1;
+export const reach = (m: Mob) => (m.tauntT > 0 && !traits(m).still ? 1 : traits(m).range ?? 1); // provocado, vem pra perto
+// golpe de fogo, gelo, veneno ou magia: a resistência mágica segura
+const MAGIA = new Set(["veneno", "fogo", "febre", "ácido"]);
+const arcane = (m: Mob, q?: Move) => !!q?.pool || MAGIA.has(q?.fx?.dot?.[0] ?? "") || (!!traits(m).shot && !traits(m).seta);
 
 // golpe normal: de perto na hora; de longe, algo voa
 export function strike(W: TileWorld, m: Mob) {
@@ -394,7 +397,7 @@ export function strike(W: TileWorld, m: Mob) {
   if (d > R || (R > 1 && !W.sees(m.x, m.z, me.x, me.z))) return;
   const b = m.sim.tpl.bite, n = t.combo ?? 1;
   if (m.sim.hide) (m.sim.hide = false), (m.sneak = true);
-  for (let i = 0; i < n; i++) W.hurts.push({ mob: m, t: (d > 1 && t.shot ? 0.2 + d * 0.05 : 0) + i * 0.22, power: n > 1 ? 0.62 : 1, fx: b && W.rng.chance(b.p) ? b : undefined });
+  for (let i = 0; i < n; i++) W.hurts.push({ mob: m, t: (d > 1 && t.shot ? 0.2 + d * 0.05 : 0) + i * 0.22, power: n > 1 ? 0.62 : 1, fx: b && W.rng.chance(b.p) ? b : undefined, magic: d > 1 && arcane(m) });
   if (d > 1 && t.shot) W.events.push({ k: "mshot", id: m.id, t: 0.2 + d * 0.05, color: t.shot });
 }
 
@@ -459,7 +462,7 @@ export function habits(W: TileWorld, m: Mob, dt: number, dist: number): boolean 
     W.setState(m, best && m.rootT <= 0 && W.step(m, ...best, s.tpl.speed * 1.05 * (m.slowT > 0 ? 0.6 : 1)) ? "chase" : "recover");
     return true;
   }
-  if (!m.angry || m.busy > 0 || m.t < 1 || (m.helpT = (m.helpT ?? 2) - dt) > 0) return false;
+  if (!m.angry || m.busy > 0 || m.t < 1 || m.muteT > 0 || (m.helpT = (m.helpT ?? 2) - dt) > 0) return false;
   // quem ajuda os outros
   if (t.heal) {
     const q = [m, ...near(W, m, 6)].filter((q) => q.sim.hp < q.sim.stats.hpMax * 0.8 && q.angry).sort((a, b) => a.sim.hp / a.sim.stats.hpMax - b.sim.hp / b.sim.stats.hpMax)[0];
@@ -593,7 +596,7 @@ export function boom(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
   W.events.push({ k: "slam", x: m.x, z: m.z, r: 1 });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (!hit) return;
-  const n = W.hitMe(m, q.p, true);
+  const n = W.hitMe(m, q.p, true, arcane(m, q));
   if (n >= 0 && q.fx) apply(W, m, q.fx, n);
 }
 // a pessoa usou uma habilidade: quem copia, aprende

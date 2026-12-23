@@ -7,7 +7,7 @@ As cinco classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora*
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
 - **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 100, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
-- **Já está no jogo até o nível 20 das cinco classes.** O que tem 🕓 ainda não dá pra usar. A [seção 13](#13-o-que-já-existe-e-o-que-falta) diz o que
+- **Já está no jogo até o nível 40 das cinco classes.** O que tem 🕓 ainda não dá pra usar. A [seção 13](#13-o-que-já-existe-e-o-que-falta) diz o que
   existe e o que falta, e onde fica no código.
 
 ---
@@ -261,7 +261,7 @@ ataque. A mana é a do nível 1.
 |---|---|---|---|---|
 | 1 | **Investida** *(escapar)* | Corre até 5 quadrados: 140% → 255% e atordoa por 1,4 s | 12 | 8 s |
 | 1 | **Grito de Guerra** *(grupo)* | +15% → +30% de dano pra você e o grupo por 12 s | 20 | 25 s |
-| 30 | **Provocar** *(controle)* | Um inimigo a até 6 quadrados ataca só você por 4 → 8 s | 8 | 15 s |
+| 30 | **Provocar** *(controle)* | Um inimigo a até 6 quadrados ataca só você por 4 → 8 s. Quem atira de longe larga a distância e vem pra perto; quem fugia volta | 8 | 15 s |
 | 40 | **Segundo Fôlego** *(emergência)* | Recupera 20% → 35% da vida em 4 s | 25 | 90 s |
 | 5 | **Primeiros Socorros** | Parado por 5 s, recupera 25% da vida. Fora de luta | — | 60 s |
 | 5 | **Descansar** | Sentado, recupera vida e mana 3 vezes mais rápido | — | — |
@@ -303,7 +303,7 @@ Sobem com o uso, de 1 a 100, no mesmo ritmo do treino de arma.
 | 1 | 5 | **Golpe de Ombro** | 130% → 235%, empurra 2 quadrados e atordoa por 1 s | 10 | 8 s |
 | 2 | 15 | **Pele de Ferro** | Recebe 10% → 20% menos dano por 3 min | 30 | 10 s |
 | 3 | 20 | **Abalo** | Crava a arma no chão: 150% → 275% em 3 × 3 e lentidão de 40% por 3 s | 20 | 10 s |
-| 4 | 30 | **Contra-ataque** | Por 4 s, devolve 40% → 75% do dano corpo a corpo que recebe | 18 | 25 s |
+| 4 | 30 | **Contra-ataque** | Por 4 s, cada golpe corpo a corpo que pega em você leva troco na hora: 50% → 90% do seu ataque | 18 | 25 s |
 | 5 | 50 | **Chamado à Luta** | Todos a até 4 quadrados atacam você por 5 s, causando 10% → 20% menos dano | 24 | 30 s |
 | 6 | 50 | **Muralha** | Por 8 s, recebe 35% → 55% menos dano e anda 30% mais devagar | 30 | 60 s |
 | 7 | 70 | **Escudo do Grupo** | Absorve 8% → 15% da sua vida máxima em você e num aliado, por 10 s | 28 | 45 s |
@@ -441,8 +441,8 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 |---|---|---|---|---|
 | 1 | **Salto para Trás** | Salta 3 quadrados pra longe do alvo. Quem estava encostado fica 40% mais lento por 3 segundos. | 8 | 10 s |
 | 1 | **Marca da Caça** | Marca um inimigo: ele recebe **12% → 24%** a mais de dano por 12 segundos. | 15 | 20 s |
-| 30 | **Assobio** 🕓 | Chama a atenção de um inimigo e o tira de cima de um aliado. |  |  |
-| 40 | **Ervas do Mato** 🕓 | Recupera boa parte da vida em 4 segundos, andando. |  |  |
+| 30 | **Assobio** | O inimigo larga você e vai ver o que foi, por **3 → 6 s**. Golpe nele quebra o engano. Chefe: metade do tempo. | 10 | 18 s |
+| 40 | **Ervas do Mato** | Recupera **18% → 32%** da vida em 4 s, mesmo andando. | 22 | 75 s |
 
 ### Passivas
 
@@ -450,7 +450,7 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 |---|---|---|
 | 10 | **Passo Leve** | **2% → 10%** de chance de desviar de qualquer golpe. Treina quando atacam você. |
 | 15 | **Olho Treinado** | +**2% → 10%** de chance de crítico. Treina acertando críticos. |
-| 30 | **Couro Bem Cuidado** 🕓 | Mais esquiva nas peças de couro. |
+| 30 | **Couro Bem Cuidado** | **+3% → +15%** de esquiva com couro no peito. Treina quando atacam você. |
 | 60 | **Rastro** 🕓 | Anda mais rápido fora de luta. |
 
 ### Caminho do Tiro
@@ -462,7 +462,7 @@ O maior dano de longe: rajadas, explosões e mais alcance.
 | 5 | **Tiro Triplo** | Três flechas seguidas no alvo, cada uma com **80% → 145%** de dano. | 14 | 6 s |
 | 15 | **Olho de Águia** | Você causa **8% → 16%** a mais de dano e o golpe automático alcança 1 quadrado a mais, por 3 minutos. | 30 | 10 s |
 | 20 | **Flecha Explosiva** | Explode no alvo: **160% → 291%** de dano numa área de 3 × 3. | 18 | 8 s |
-| 30 | **Prender o Fôlego** 🕓 | O próximo tiro sai com crítico garantido. |  |  |
+| 30 | **Prender o Fôlego** | O próximo tiro (ou a próxima habilidade inteira) não erra, sai crítico e com **+20% → +40%** de dano crítico. Dura 8 s. | 14 | 16 s |
 | 50 | **Rajada** 🕓 | Atira sem parar por 4 segundos. |  |  |
 | 50 | **Passo do Vento** 🕓 | Anda e desvia mais por um tempo. |  |  |
 | 70 | **Flecha Fincada** 🕓 | Prende um inimigo no chão de longe. |  |  |
@@ -479,7 +479,7 @@ Veneno, armadilhas e sumiço. Escolhe a hora de cada luta.
 | 5 | **Flecha Envenenada** | Causa **90% → 164%** de dano, e o veneno tira mais **150% → 273%** em 6 segundos. | 12 | 7 s |
 | 15 | **Armadilha de Espinhos** | Arma no chão uma armadilha que dura 30 segundos. Quem chega perto leva **190% → 345%** de dano e fica preso por 3 segundos. | 16 | 14 s |
 | 20 | **Sumiço** | Os inimigos perdem você de vista por 6 segundos. O próximo ataque causa **60% → 120%** a mais de dano. | 25 | 45 s |
-| 30 | **Rede** 🕓 | Prende todos numa área de 3 × 3. |  |  |
+| 30 | **Rede** | **60% → 109%** numa área de 3 × 3, e todos ficam presos por 3 s. | 16 | 16 s |
 | 50 | **Névoa** 🕓 | Uma área onde os inimigos erram muito mais. |  |  |
 | 50 | **Peçonha** 🕓 | Seu veneno passa de um inimigo pro outro. |  |  |
 | 70 | **Ponto Cego** 🕓 | Mais dano em quem não está olhando pra você. |  |  |
@@ -512,8 +512,8 @@ Machado grande, golpe a cada 1,9 s, o mais pesado de todos; ou um machado em cad
 |---|---|---|---|---|
 | 1 | **Salto Esmagador** | Salta no alvo, a até 5 quadrados: **120% → 218%** de dano numa área de 3 × 3, e todos ficam 40% mais lentos por 2 segundos. | 14 | 10 s |
 | 1 | **Fúria** | Você ataca **20% → 40%** mais rápido por 12 segundos, mas recebe 10% a mais de dano. | 18 | 25 s |
-| 30 | **Chamar pra Briga** 🕓 | Um inimigo a até 6 quadrados passa a atacar só você. |  |  |
-| 40 | **Teimosia** 🕓 | O próximo golpe que derrubaria você deixa um fio de vida. |  |  |
+| 30 | **Chamar pra Briga** | Um inimigo a até 6 quadrados ataca só você por 6 s, sem guardar distância, e recebe **+10% → +20%** de dano. | 8 | 15 s |
+| 40 | **Teimosia** | Por 10 s, o golpe que derrubaria deixa você com **5% → 15%** da vida. Vale uma vez. | 20 | 120 s |
 
 ### Passivas
 
@@ -521,7 +521,7 @@ Machado grande, golpe a cada 1,9 s, o mais pesado de todos; ou um machado em cad
 |---|---|---|
 | 10 | **Casca Grossa** | Com menos da metade da vida, você recebe **5% → 20%** menos dano. Treina apanhando. |
 | 15 | **Sangue Quente** | Cada inimigo abatido devolve **2% → 8%** da vida máxima. Treina abatendo. |
-| 30 | **Peles Curtidas** 🕓 | Mais defesa nas peças de pele. |
+| 30 | **Peles Curtidas** | **+3% → +15%** na defesa das peças de pele. Treina apanhando com peles no corpo. |
 | 60 | **Vigor** 🕓 | Recupera vida mesmo durante a luta. |
 
 ### Caminho da Fúria
@@ -533,7 +533,7 @@ Quanto mais ferido, mais perigoso. Sangra o inimigo e bebe da luta.
 | 5 | **Dilacerar** | Causa **120% → 218%** de dano e abre um corte que sangra mais **150% → 273%** em 5 segundos. | 12 | 7 s |
 | 15 | **Sede de Guerra** | **3% → 6%** do dano que você causa volta como vida, por 3 minutos. | 30 | 10 s |
 | 20 | **Frenesi** | Quatro golpes sem parar, cada um com **62% → 113%** de dano. Quanto menos vida você tem, mais forte: até 50% a mais. | 18 | 8 s |
-| 30 | **Arranque** 🕓 | Corre em linha reta e leva todo mundo junto. |  |  |
+| 30 | **Arranque** | Corre 5 quadrados em linha reta e leva até 6 inimigos na frente: **120% → 218%** e atordoa por 0,6 s. Chefe segura a corrida. | 16 | 12 s |
 | 50 | **Sangue Fervendo** 🕓 | Fúria dura mais a cada inimigo abatido. |  |  |
 | 50 | **Dois Gumes** 🕓 | Gasta vida no lugar de mana e bate mais forte. |  |  |
 | 70 | **Furacão** 🕓 | Gira o machado por 4 segundos, andando. |  |  |
@@ -550,7 +550,7 @@ Finca totens, chama o urso e atordoa quem chega perto. Aguenta mais.
 | 5 | **Totem da Brasa** | Finca um totem por 8 segundos. Ele queima quem estiver a até 2 quadrados: **42% → 76%** de dano por segundo. | 18 | 14 s |
 | 15 | **Pele de Urso** | Mais **10% → 20%** de vida máxima por 3 minutos. | 30 | 10 s |
 | 20 | **Rugido do Urso** | O rugido causa **90% → 164%** de dano a até 2 quadrados e atordoa por 1,2 segundo. Depois, todos causam **12% → 24%** menos dano por 6 segundos. | 20 | 14 s |
-| 30 | **Totem de Guerra** 🕓 | Mais ataque pra você e o grupo em volta dele. |  |  |
+| 30 | **Totem de Guerra** | Totem por 12 s: a até 3 quadrados dele, **+10% → +20%** de dano. Fica junto do Totem da Brasa. | 20 | 20 s |
 | 50 | **Totem de Pedra** 🕓 | Atordoa em pulsos quem chega perto. |  |  |
 | 50 | **Espíritos do Mato** 🕓 | Dois lobos de fumaça lutam do seu lado. |  |  |
 | 70 | **Raízes** 🕓 | Prende todos numa área de 5 × 5. |  |  |
@@ -586,8 +586,8 @@ menos aguenta.
 |---|---|---|---|---|
 | 1 | **Passo Arcano** | Some e aparece até 4 quadrados adiante: pra onde estiver andando ou, parado, pra longe do alvo. | 12 | 12 s |
 | 1 | **Escudo de Mana** | Por 12 segundos, **45% → 65%** do dano sai da mana (1 de mana segura 2 de dano). | 10 | 25 s |
-| 30 | **Contramagia** 🕓 | Corta o golpe especial de um inimigo. |  |  |
-| 40 | **Fonte de Mana** 🕓 | Recupera boa parte da mana em 4 segundos. |  |  |
+| 30 | **Contramagia** | Corta o golpe que o inimigo está preparando e atordoa por **1 → 2,5 s** (chefe: metade). Não espera nem gasta o intervalo de 1 s; sem nada pra cortar, não gasta nada. | 10 | 20 s |
+| 40 | **Fonte de Mana** | Recupera **25% → 45%** da mana em 4 s. | — | 90 s |
 
 ### Passivas
 
@@ -595,7 +595,7 @@ menos aguenta.
 |---|---|---|
 | 10 | **Concentração** | +**20% → 100%** de recuperação de mana durante a luta. Treina acertando habilidades. |
 | 15 | **Ponto Fraco** | +**5% → 20%** de dano em alvo lento, preso ou atordoado. Treina batendo neles. |
-| 30 | **Tecido Bem Costurado** 🕓 | Mais resistência mágica nas peças de tecido. |
+| 30 | **Tecido Bem Costurado** | **+4% → +16%** de resistência mágica com a túnica no corpo. Treina quando atacam você. |
 | 60 | **Memória** 🕓 | Chance de a habilidade não gastar mana. |
 
 ### Caminho dos Elementos
@@ -607,7 +607,7 @@ Fogo, gelo e raio em área. O maior estrago do jogo, com a menor vida.
 | 5 | **Bola de Fogo** | Explode no alvo: **180% → 327%** de dano numa área de 3 × 3. | 16 | 7 s |
 | 15 | **Foco Elemental** | Você causa **8% → 16%** a mais de dano por 3 minutos. | 30 | 10 s |
 | 20 | **Meteoro** | Uma pedra em chamas cai depois de 1 segundo: **300% → 545%** de dano numa área de 3 × 3. | 26 | 14 s |
-| 30 | **Chão de Geada** 🕓 | Uma área que deixa lento quem pisa. |  |  |
+| 30 | **Chão de Geada** | Área de 5 × 5 por 6 s: **30% → 55%** por segundo, e quem pisa fica 40% mais lento. | 20 | 13 s |
 | 50 | **Tempestade de Raios** 🕓 | Raios caem numa área por 6 segundos. |  |  |
 | 50 | **Brasa Viva** 🕓 | Seu fogo deixa o alvo queimando. |  |  |
 | 70 | **Parede de Fogo** 🕓 | Uma linha de chamas que fere quem atravessa. |  |  |
@@ -624,7 +624,7 @@ Prende, controla e luta com um familiar do lado.
 | 5 | **Orbe Arcano** | Uma esfera lenta que atravessa 6 quadrados: **180% → 327%** de dano em tudo que tocar. | 14 | 8 s |
 | 15 | **Familiar Arcano** | Uma luz viva voa com você por 3 minutos e atira no seu alvo a cada 2 segundos: **30% → 55%** de dano. | 35 | 10 s |
 | 20 | **Prisão Arcana** | Correntes de luz numa área de 3 × 3: **120% → 218%** de dano, e ninguém sai do lugar por 2,5 segundos. | 18 | 12 s |
-| 30 | **Silêncio** 🕓 | O alvo não usa golpes especiais por um tempo. |  |  |
+| 30 | **Silêncio** | O alvo não usa golpes especiais por **4 → 8 s** (chefe: metade). | 16 | 18 s |
 | 50 | **Clareza** 🕓 | Mais recuperação de mana em outro jogador, por 5 minutos. |  |  |
 | 50 | **Eco** 🕓 | A próxima habilidade sai duas vezes. |  |  |
 | 70 | **Porta Arcana** 🕓 | Abre uma passagem entre dois lugares por perto. |  |  |
@@ -654,6 +654,7 @@ A simulação mostrou três problemas nos números antigos, que estas fórmulas 
 | Chance de acertar | `90% + 60% × (acerto − esquiva) ÷ (esquiva + 60)`, entre 50% e 98% |
 | Acerto do jogador | `50 + 1,2 DES + 2 L + equipamento + treino` |
 | Esquiva do jogador | `10 + 0,8 DES + L` |
+| Resistência mágica | corta esta % do dano de fogo, gelo, veneno, ácido, chão perigoso e de quem atira magia; flecha, pedra e bala não contam. Limite de 60% |
 | Mana do Guerreiro | `40 + 5 L + 8 INT`, e metade da recuperação normal durante a luta |
 | Vida do chefe | a mesma fórmula, com 25 no lugar da espécie (um javali usa 1,25) |
 
@@ -868,7 +869,8 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Personagem salvo antes das regras novas | ✅ Ganha pontos, treino e habilidades pelo nível |
 | Golpe forte de cada espécie, com aviso no chão | ✅ `special` em `src/sim/data/monsters.ts` |
 | Paladino até o nível 20: 15 ativas e 2 passivas, somando os dois caminhos | ✅ `src/sim/data/skills.ts` |
-| Habilidades do nível 30 em diante | 🕓 Aparecem na janela com cadeado |
+| Habilidades do nível 30 e 40: 20 ativas, 5 passivas e a Corrida | ✅ `data/skills.ts`, `skills-outras.ts`; gestos, efeitos e sons conforme `VISUAL.md`, seção 12 |
+| Habilidades do nível 50 em diante | 🕓 Aparecem na janela com cadeado |
 | Segunda arma de cada classe, com treino, desenho e golpes próprios | ✅ `data/items.ts`, `src/game/armas.ts`, `src/game/coreos.ts` |
 | Peso da mochila | 🕓 Falta |
 | Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |

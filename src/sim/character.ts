@@ -75,6 +75,8 @@ export function newCharacter(name: string, cls: ClassId): CharacterData {
   return d;
 }
 
+export const ROUPA: Record<ClassId, string> = { guerreiro: "armadura", paladino: "placas-sagradas", cacador: "couro-leve", barbaro: "peles", mago: "tecido-runico" };
+
 export class Character {
   d: CharacterData;
   stats: Stats = emptyStats();
@@ -100,8 +102,9 @@ export class Character {
   }
 
   recompute() {
-    const arm = SKILL.armadura;
-    const train = { weapon: this.trainLv(this.weaponTrain), armor: this.passive("armadura") ? skillVal(arm, this.trainLv("armadura")) : 0, shield: this.trainLv("escudo"), crit: this.passive("olho") ? skillVal(SKILL.olho, this.trainLv("olho")) : 0, hp: this.hpPct };
+    // a passiva que melhora a roupa de cada classe: só conta com a peça do peito vestida
+    const id = ROUPA[this.d.cls], on = !!this.d.equip.chest && this.passive(id), v = on ? skillVal(SKILL[id], this.trainLv(id)) : 0;
+    const train = { weapon: this.trainLv(this.weaponTrain), armor: id === "couro-leve" || id === "tecido-runico" ? 0 : v, eva: id === "couro-leve" ? v : 0, mres: id === "tecido-runico" ? v : 0, shield: this.trainLv("escudo"), crit: this.passive("olho") ? skillVal(SKILL.olho, this.trainLv("olho")) : 0, hp: this.hpPct };
     const r = computeStats(this.d.cls, this.d.level, this.prim, this.d.equip, train);
     this.stats = r.stats;
     this.inactive = r.inactive;
