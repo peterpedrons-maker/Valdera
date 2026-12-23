@@ -297,7 +297,7 @@ export function WorldMap({ game, hud }: P) {
             ))}
           >
             <b>{i + 1}</b>
-            <i>{s.name}</i>
+            {!areas.some((a) => Math.hypot(a.x - s.zone.x, a.z - s.zone.z) < 32) && <i>{s.name}</i>}
           </button>
         ))}
         {hud.dots.filter((d) => d.k === "offer" || d.k === "ready").map((d, i) => <span key={i} className="qm" style={pos(d.x, d.z)}>{d.k === "offer" ? "!" : "?"}</span>)}

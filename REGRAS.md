@@ -679,10 +679,31 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 - **O bando luta junto**, mas só quem nasceu junto. Lobo não chama o bando do lado.
 - **Percebem você** a 3 quadrados até o nível 7, a 4 até o 13 e a 5 depois. Chefe percebe a 6.
 - **Monstro 10 níveis abaixo ou mais** não ataca sozinho.
-- **Renascem** em cerca de 1 minuto; os chefes, em 7.
+- **Voltam** pro mesmo lugar em 25 a 45 segundos, sempre o bando inteiro (veja os spots, logo abaixo). Chefes de caverna, em 7
+  minutos; Varro, em 15.
+- **Desistem** se forem levados longe demais de casa: param de notar você, se curam e voltam andando.
+- **Cercado e sem caminho até o alvo**, o personagem passa a bater em quem está na frente.
 
 Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 em uns 50 minutos e ao 13 em
 2 horas, sem morrer, nos dez caminhos das cinco classes.
+
+### Spots: os lugares fixos de caça
+
+Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo.
+
+| Regra | Como é |
+|---|---|
+| Ninhos | 5 a 8 por spot, sempre nos mesmos quadrados, longe uns dos outros o bastante pra puxar um por vez |
+| Volta | Só quando o bando daquele ninho morreu inteiro. Não nasce em cima de quem está lutando, e o recém-nascido leva 1,5 s pra reparar em alguém |
+| Bônus | Cada spot rende mais de uma coisa: +60% de ouro, +60% de equipamento, +80% de pedra de refino, o dobro de essência ou de poção, ou +15% de experiência |
+| Líder | A cada 30 abates no spot, o bando seguinte traz o líder: 4 vezes a vida, 6 vezes a experiência, equipamento e pedra garantidos |
+| Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
+| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), o número do spot, com tudo na dica, e clique pra andar até lá |
+
+**Quanto rende** (robô com equipamento do nível, pagando as poções, uma hora sem parar): 200 a 550 abates por hora na Estrada
+Velha, conforme a classe e o spot. É o mesmo ritmo por nível que o Vale já tinha: o spot organiza a caça, não acelera a subida.
+
+Dados em `src/sim/data/spots.ts` (regra), `vale.ts` e `estrada.ts` (lugares); a conta fica em `src/sim/tiles.ts`.
 
 ### As cinco classes lado a lado, nível 20
 
@@ -872,6 +893,8 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Habilidades do nível 30 e 40: 20 ativas, 5 passivas e a Corrida | ✅ `data/skills.ts`, `skills-outras.ts`; gestos, efeitos e sons conforme `VISUAL.md`, seção 12 |
 | Habilidades do nível 50 em diante | 🕓 Aparecem na janela com cadeado |
 | Segunda arma de cada classe, com treino, desenho e golpes próprios | ✅ `data/items.ts`, `src/game/armas.ts`, `src/game/coreos.ts` |
+| Spots de caça: ninhos fixos, líder e bônus | ✅ `src/sim/data/spots.ts`, `src/sim/tiles.ts`, caixa em `src/ui/Hud.tsx` |
+| Segundo mapa: Estrada Velha, com 12 spots, Posto, missões e Varro | ✅ `src/sim/data/estrada.ts`, `src/game/estrada.ts`, `estrada-marcos.ts` |
 | Peso da mochila | 🕓 Falta |
 | Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |
 | Armazém da conta | ✅ `src/sim/vault.ts` |

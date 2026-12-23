@@ -202,13 +202,39 @@ pequeno.
 
 ## 5. Os 30 mapas
 
+### Todo mapa tem spots
+
+Um mapa novo nasce com **10 a 14 lugares fixos de caça**, do mais fraco ao mais forte, cada um com nome, marco que se reconhece de
+longe, bando próprio, bônus e líder (a regra está no [`REGRAS.md`](REGRAS.md), "Spots"). O primeiro mapa feito assim do zero:
+
+| | Estrada Velha | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Vala dos Ossos | 12–13 | 3 cães | Experiência |
+| 2 | Pasto Abandonado | 12–14 | 1 mula | Ouro |
+| 3 | Arcos Partidos | 13–15 | 2 gaviões | Essência |
+| 4 | Encruzilhada da Forca | 14–15 | 2 bandidos | Pedra |
+| 5 | Caravana Queimada | 14–16 | 2 bandidos e 1 besteiro | Ouro |
+| 6 | Olaria Velha | 15–17 | 2 batedores | Essência |
+| 7 | Canil | 16–17 | 4 cães e 1 batedor | Experiência |
+| 8 | Pedágio | 16–18 | 2 bandidos e 1 besteiro | Equipamento |
+| 9 | Ninho Alto | 17–18 | 3 gaviões | Essência |
+| 10 | Curral dos Roubados | 17–19 | 2 mulas | Pedra |
+| 11 | Acampamento da Quadrilha | 17–19 | 2 bandidos, 1 besteiro e 1 batedor | Equipamento |
+| 12 | Portas do Forte | 18–20 | 3 bandidos e 2 besteiros | Ouro |
+
+O acampamento seguro é o **Posto da Estrada** (Capitã Helena, dois soldados, boticária, ferreiro, tropeiro, tratadora, falcoeiro e
+carroceiro): quem morre no mapa acorda ali, e a carroça liga o Posto a Tresvias. Varro mora no forte, a noroeste. A Mina do Corvo e o
+Celeiro Abandonado já têm a entrada no lugar, fechada, e o norte está tapado por um desabamento até o Morro dos Ogros existir.
+
+### A lista
+
 Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
 [`BESTIARIO.md`](BESTIARIO.md). Do nível 12 ao 100 há sempre pelo menos dois mapas do seu nível.
 
 | Mapa | Terra | Nível | Monstros |
 |---|---|---|---|
-| Vale do Trigal | Continente | 1–15 | Lobo Cinzento, Javali Selvagem, Urso Pardo e mais 3 |
-| Estrada Velha | Continente | 12–20 | Cão Selvagem, Bandido, Besteiro Bandido e mais 3 |
+| Vale do Trigal ✅ | Continente | 1–15 | Lobo Cinzento, Javali Selvagem, Urso Pardo e mais 3 |
+| Estrada Velha ✅ | Continente | 12–20 | Cão Selvagem, Bandido, Besteiro Bandido e mais 3 |
 | Morro dos Ogros | Continente | 16–26 | Bode Montês, Ogro, Ogro Atirador e mais 3 |
 | Baixada dos Corvos | Continente | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo e mais 3 |
 | Mata do Breu | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |

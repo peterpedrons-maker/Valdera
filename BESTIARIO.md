@@ -33,7 +33,7 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 - **Lobo Alfa**: *O primeiro da alcateia.* Golpes: Caçada · Rasgo · Uivo; depois da virada, **Luar**.
 - **Rei Sepulto**: *Aquele que não quis morrer.* Golpes: Golpe real · Cortejo · Decreto; depois da virada, **Corte dos mortos**.
 
-### Estrada Velha (12–20)
+### Estrada Velha (12–20) ✅ mapa pronto
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
