@@ -224,7 +224,7 @@ function wild(id: string) {
   for (let i = 0; i < 6; i++) (sim.t += 0.05), v.update(0.05);
   v.group.rotation.x = 0;
   v.group.visible = true;
-  if (who) v.group.rotation.y = PESSOAS[id].w[0] === "greatsword" ? 0.75 : -0.35;
+  if (who) v.group.rotation.y = ["greatsword", "axe"].includes(PESSOAS[id].w[0]) ? 0.75 : -0.35;
   v.group.updateMatrixWorld(true);
   if (t.boss) (bg[1] = "#b0503c"), (bg[2] = "#2a0e10");
   else if (t.rare) (bg[1] = "#c89a48"), (bg[2] = "#32200c");
