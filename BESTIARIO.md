@@ -1,0 +1,406 @@
+# Bestiário de Valdera
+
+Todo monstro dos mapas abertos: **174 comuns**, cada um só no seu mapa e com um jeito próprio de lutar, mais **58 raros com nome** e os
+chefes. O plano geral está no [`MUNDO.md`](MUNDO.md). As masmorras têm os seus próprios, que entram aqui quando cada uma for feita.
+
+✅ já está no jogo: Lobo Cinzento, Javali Selvagem, Urso Pardo e os quatro das cavernas (Ratazana, Morcego da Gruta, Aranha das Fendas,
+Esqueleto da Guarda).
+
+**Como ler:** são 6 comuns por mapa, espalhados pelas áreas de nível dele. O **raro** demora de 1 a 3 horas pra voltar, é mais forte e
+sempre derruba algo bom; cada um tem um item que só ele dá.
+
+
+## Continente
+
+
+### Vale do Trigal (1–15)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Lobo Cinzento | Quadrúpede | Em bando; bote |
+| Javali Selvagem | Quadrúpede | Arrancada em linha |
+| Urso Pardo | Quadrúpede | Patada larga |
+| Raposa Ladra | Quadrúpede | Rouba ouro e foge |
+| Vespa do Trigal | Inseto | Enxame rápido |
+| Espinheiro | Planta | Não anda; prende quem passa |
+
+**Raros:** Orelha-Cortada, a loba velha; Presa de Ferro, o javali. **Chefe do mapa:** Aranha-Mãe, Lobo Alfa e Rei Sepulto, nas cavernas.
+
+### Estrada Velha (12–20)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Cão Selvagem | Quadrúpede | Em bando; morde e recua |
+| Bandido | Gente | Golpe duplo |
+| Besteiro Bandido | Gente | De longe; foge de perto |
+| Batedor Bandido | Gente | Joga areia: você erra mais |
+| Mula Endoidada | Quadrúpede | Coice que empurra |
+| Gavião da Estrada | Ave | Mergulha em linha |
+
+**Raros:** Zé Três-Dedos, o cobrador; Mula-Sem-Dono. **Chefe do mapa:** Varro, o Rei dos Bandidos.
+
+### Morro dos Ogros (16–26)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Bode Montês | Quadrúpede | Cabeçada que atordoa |
+| Ogro | Gigante | Pancada em área |
+| Ogro Atirador | Gigante | Pedra de longe, com aviso |
+| Filhote de Ogro | Gigante | Chama os grandes quando apanha |
+| Texugo Bravo | Quadrúpede | Enterra e sai do outro lado |
+| Rocha Rolante | Pedra | Desce o morro em linha reta |
+
+**Raros:** Panela-Funda, o ogro cozinheiro; Chifre-Torto. **Chefe do mapa:** O Capataz.
+
+### Baixada dos Corvos (20–28)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Corvo Gigante | Ave | Em bando; cega por um instante |
+| Aldeão Corrompido | Morto-vivo | Lento; agarra |
+| Espantalho Vivo | Objeto | Parado até você chegar perto |
+| Coveiro Corrompido | Morto-vivo | Pá em meia-lua |
+| Cão de Curral Morto | Morto-vivo | Rápido; sangra |
+| Abóbora Brava | Planta | Explode ao morrer |
+
+**Raros:** A Noiva do Poço; Penas-Negras. **Chefe do mapa:** O Coveiro-Mor.
+
+### Mata do Breu (25–33)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Lobo Negro | Quadrúpede | Em bando; ataca pelas costas |
+| Aranha Gigante | Inseto | Teia que prende |
+| Viúva-Cinza | Inseto | Veneno forte |
+| Morcego de Tronco | Ave | Suga vida |
+| Cogumelo Andante | Planta | Nuvem de esporo no chão |
+| Lenhador Perdido | Gente | Machado pesado, com aviso |
+
+**Raros:** Oito-Olhos; O Lenhador sem Sombra. **Chefe do mapa:** O Uivo.
+
+### Brejo Fundo (28–36)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Sapo-Boi | Rasteiro | Puxa com a língua |
+| Sanguessuga | Rasteiro | Gruda e rouba vida |
+| Lagarto do Brejo | Rasteiro | Rabada pra trás |
+| Mosquito Gigante | Inseto | Enxame; febre |
+| Afogado do Brejo | Morto-vivo | Sai da água de surpresa |
+| Catador do Brejo | Gente | Rede que prende |
+
+**Raros:** Dona Lama; Papo-Verde. **Chefe do mapa:** Boca-Larga, o Jacaré Ancião.
+
+### Campos de Altamonte (30–38)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Desertor | Gente | Em dupla; um defende o outro |
+| Cavaleiro Desertor | Gente | Carga em linha longa |
+| Mastim de Guerra | Quadrúpede | Segura e não solta |
+| Arqueiro Desertor | Gente | Chuva de flecha em área |
+| Touro Bravo | Quadrúpede | Arrancada que vira na parede |
+| Falcão de Caça | Ave | Marca você pros outros |
+
+**Raros:** Sir Ulrico, o Traidor; Chifre-de-Prata. **Chefe do mapa:** O Conde sem Terra.
+
+### Minas de Ferrovale (30–38)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Mineiro Corrompido | Gente | Picareta que quebra a defesa |
+| Morcego Cego | Ave | Grito que atordoa |
+| Golem de Ferro | Pedra | Defesa alta, lento |
+| Toupeira de Rocha | Quadrúpede | Surge embaixo de você |
+| Carrinho Desgovernado | Objeto | Corre no trilho |
+| Lampião Vivo | Objeto | Queima quem encosta |
+
+**Raros:** O Vagoneiro; Veio-Vivo. **Chefe do mapa:** A Broca.
+
+### Floresta Funda (32–40)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Cervo Corrompido | Quadrúpede | Galhada em leque |
+| Urso Negro | Quadrúpede | Fúria com pouca vida |
+| Tronco Vivo | Planta | Raiz que prende em volta |
+| Coruja de Pedra | Ave | Encara: você fica lento |
+| Javali de Musgo | Quadrúpede | Cura encostado em árvore |
+| Gato-do-Mato | Quadrúpede | Invisível até atacar |
+
+**Raros:** Musgo-Velho; A Dama da Raiz. **Chefe do mapa:** O Galhada.
+
+### Salinas Mortas (36–44)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Escorpião do Sal | Inseto | Ferroada venenosa em linha |
+| Hiena | Quadrúpede | Em bando; mais fortes com você ferido |
+| Abutre | Ave | Vem atrás de quem está com pouca vida |
+| Catador de Sal | Gente | Joga sal: você não cura |
+| Golem de Sal | Pedra | Quebra em dois ao morrer |
+| Lagartixa de Vidro | Rasteiro | Cega com o reflexo |
+
+**Raros:** Ossada-Andante; Riso-Seco. **Chefe do mapa:** A Rainha do Sal.
+
+### Subida do Passo (40–48)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Carneiro da Serra | Quadrúpede | Cabeçada que empurra no abismo |
+| Lince | Quadrúpede | Dois botes seguidos |
+| Montanhês Desgarrado | Gente | Machado de arremesso |
+| Águia da Serra | Ave | Mergulho |
+| Marmota Brava | Quadrúpede | Avisa as outras |
+| Bloco Vivo | Pedra | Desaba em área |
+
+**Raros:** Barba-de-Gelo; A Velha do Passo. **Chefe do mapa:** Olho Branco.
+
+### Garganta dos Saqueadores (42–50)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Saqueador | Gente | Cimitarra em giro |
+| Lanceiro Saqueador | Gente | Alcança 2 quadrados |
+| Víbora | Rasteiro | Veneno que acumula |
+| Atirador de Funda | Gente | Atordoa de longe |
+| Camelo de Guerra | Quadrúpede | Atropela em linha |
+| Curandeira Saqueadora | Gente | Cura os outros: mate primeiro |
+
+**Raros:** Dente-de-Ouro; A Serpente do Poço. **Chefe do mapa:** Khaled, Senhor dos Saqueadores.
+
+## Ilhas da Bruma
+
+
+### Praia Cinza (38–46)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Caranguejo-Rocha | Inseto | Fecha e fica quase imune |
+| Foca-Leopardo | Rasteiro | Desliza e atropela |
+| Náufrago Louco | Gente | Ataca sem ritmo |
+| Gaivota Ladra | Ave | Rouba poção |
+| Água-Viva da Areia | Rasteiro | Choque em volta |
+| Estrela-Espinho | Rasteiro | Espinhos em cruz |
+
+**Raros:** Pinça-de-Coral; O Último Náufrago. **Chefe do mapa:** O Velho Casco.
+
+### Porto Quebrado (44–52)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Pirata | Gente | Corte duplo |
+| Atirador Pirata | Gente | Tiro em linha, com aviso |
+| Papagaio de Briga | Ave | Repete a última habilidade contra você |
+| Grumete Bombeiro | Gente | Bomba no chão |
+| Rato de Porão | Quadrúpede | Enxame |
+| Brutamontes do Cais | Gigante | Barril em área |
+
+**Raros:** Perna-de-Ferro; A Contramestra. **Chefe do mapa:** Capitã Ferrugem.
+
+### Cemitério de Navios (50–58)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Marujo Afogado | Morto-vivo | Agarra em grupo |
+| Serpente da Maré | Rasteiro | Jato em linha |
+| Polvo da Proa | Rasteiro | Prende com 4 tentáculos |
+| Âncora Viva | Objeto | Puxa e esmaga |
+| Canhoneiro Fantasma | Morto-vivo | Tiro em área, longe |
+| Peixe-Lanterna | Rasteiro | Atrai e morde |
+
+**Raros:** Sete-Mastros; A Sereia Muda. **Chefe do mapa:** O Capitão Afogado.
+
+## Terra Branca
+
+
+### Costa Gelada (46–54)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Lobo Branco | Quadrúpede | Em bando; congela o passo |
+| Morsa | Rasteiro | Presas em cone |
+| Caçador de Gelo | Gente | Arpão que puxa |
+| Pinguim-Rei | Ave | Em fila; escorrega em linha |
+| Vulto da Nevasca | Morto-vivo | Some na neve |
+| Gelo Vivo | Pedra | Estilhaça ao morrer |
+
+**Raros:** Bigode-Branco; O Arpoador. **Chefe do mapa:** Presa Longa.
+
+### Vale dos Trolls (52–60)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Troll do Gelo | Gigante | Recupera vida: não pare |
+| Troll Arremessador | Gigante | Bola de neve em área |
+| Mamute Jovem | Quadrúpede | Pisão em volta |
+| Xamã Troll | Gigante | Fortalece os outros |
+| Lobo Montado | Quadrúpede | O cavaleiro continua a pé |
+| Doninha das Neves | Quadrúpede | Rouba e foge |
+
+**Raros:** Nariz-de-Pedra; Mãe-Troll. **Chefe do mapa:** O Avô dos Trolls.
+
+### Penhasco dos Grifos (58–66)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Águia Gigante | Ave | Ergue e solta |
+| Grifo Jovem | Ave | Mergulho e patada |
+| Urso Branco | Quadrúpede | Patada que congela |
+| Harpia da Rocha | Ave | Grito que confunde |
+| Cabra do Abismo | Quadrúpede | Pula por cima de você |
+| Sentinela Congelada | Morto-vivo | Acorda quando você passa |
+
+**Raros:** Pena-de-Prata; O Vigia Eterno. **Chefe do mapa:** O Grifo da Serra.
+
+## Ilhas de Brasa
+
+
+### Campos de Cinza (56–64)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Javali das Cinzas | Quadrúpede | Deixa rastro de fogo |
+| Besouro de Brasa | Inseto | Explode ao morrer |
+| Cão de Fuligem | Quadrúpede | Em bando; fumaça que cega |
+| Queimado | Morto-vivo | Abraça e incendeia |
+| Arbusto em Chamas | Planta | Fogo que se espalha |
+| Urubu de Cinza | Ave | Joga brasa de cima |
+
+**Raros:** Casca-Quente; A Queimada. **Chefe do mapa:** O Queimado-Rei.
+
+### Forjas Mortas (62–70)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Ferreiro Corrompido | Gente | Martelada que atordoa |
+| Golem de Pedra | Pedra | Punho em área |
+| Fole Vivo | Objeto | Sopro em cone |
+| Corrente Viva | Objeto | Prende dois quadrados |
+| Aprendiz Queimado | Gente | Conserta os golens |
+| Tenaz | Inseto | Segura e aperta |
+
+**Raros:** Malho-Cego; A Primeira Forja. **Chefe do mapa:** O Mestre da Bigorna.
+
+### Boca da Cratera (68–76)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Salamandra | Rasteiro | Cuspe de fogo em linha |
+| Golem de Brasa | Pedra | Chão quente em volta |
+| Lagarto de Lava | Rasteiro | Mergulha na lava |
+| Ave de Fogo | Ave | Renasce uma vez |
+| Bolha de Enxofre | Objeto | Veneno em área |
+| Adorador da Cratera | Gente | Chama fogo do chão |
+
+**Raros:** Língua-de-Fogo; A Ave que Não Morre. **Chefe do mapa:** Colosso de Basalto.
+
+## Ilha Verde
+
+
+### Mata Alta (62–70)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Pantera | Quadrúpede | Invisível; primeiro golpe fortíssimo |
+| Jiboia | Rasteiro | Aperta e segura |
+| Vespa Gigante | Inseto | Enxame; veneno |
+| Macaco Atirador | Quadrúpede | Joga coco de longe |
+| Planta-Boca | Planta | Engole quem chega perto |
+| Caçador da Mata | Gente | Dardo que adormece |
+
+**Raros:** Sombra-Pintada; O Cipó Vivo. **Chefe do mapa:** Rosa-Brava.
+
+### Ruínas Cobertas (70–78)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Gorila | Gigante | Bate no peito e enfurece |
+| Aranha-Papagaio | Inseto | Teia colorida que confunde |
+| Guardião de Pedra | Pedra | Só anda quando você anda |
+| Serpente Emplumada | Rasteiro | Sopro em curva |
+| Sacerdote do Musgo | Gente | Cura e amaldiçoa |
+| Tatu de Pedra | Quadrúpede | Enrola e rola |
+
+**Raros:** Costas-de-Prata; A Máscara. **Chefe do mapa:** O Rei Gorila.
+
+## Aurem
+
+
+### Praia dos Mortos (72–82)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Soldado de Ossos | Morto-vivo | Escudo erguido de frente |
+| Arqueiro de Ossos | Morto-vivo | Salva em linha |
+| Caranguejo Carniceiro | Inseto | Come os caídos e cresce |
+| Cavalo de Ossos | Morto-vivo | Carga |
+| Gaivota Morta | Morto-vivo | Bando que atrapalha a mira |
+| Remador Eterno | Morto-vivo | Remo em meia-lua |
+
+**Raros:** O Faroleiro; Quilha-Partida. **Chefe do mapa:** O Porta-Estandarte.
+
+### Necrópole de Aurem (78–88)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Cão de Ossos | Morto-vivo | Em bando; não morre sozinho |
+| Carpideira | Morto-vivo | Choro que enfraquece |
+| Cavaleiro sem Rosto | Morto-vivo | Golpe carregado |
+| Anjo de Pedra | Pedra | Só anda quando você olha pro outro lado |
+| Vela Viva | Objeto | Apaga a luz em volta |
+| Zelador | Gente | Levanta os mortos em volta |
+
+**Raros:** A Viúva de Mármore; O Sineiro. **Chefe do mapa:** O Rei Ossudo.
+
+### Arrabalde (82–92)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Legionário Corrompido | Gente | Em formação: juntos, defendem mais |
+| Mastim Imperial | Quadrúpede | Rastreia; não perde o alvo |
+| Balestreiro Imperial | Gente | Virote que atravessa |
+| Porta-Escudo | Gente | Protege quem está atrás |
+| Mendigo Louco | Gente | Foge e volta com ajuda |
+| Carroça de Guerra | Objeto | Atropela pela rua |
+
+**Raros:** Capitão Severo; A Cadela do Imperador. **Chefe do mapa:** O Centurião.
+
+### Bairro dos Alquimistas (88–96)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Alquimista Corrompido | Gente | Frasco: fogo, gelo ou veneno |
+| Cobaia | Gente | Muda de forma na metade da vida |
+| Frasco Vivo | Objeto | Deixa poça ao morrer |
+| Homúnculo | Gente | Pequeno, rápido, em grupo |
+| Autômato | Objeto | Segue um padrão fixo de golpes |
+| Gosma | Rasteiro | Se divide em duas |
+
+**Raros:** Experimento Doze; O Destilador. **Chefe do mapa:** Morvan, a Sombra.
+
+### Cidade Alta (92–100)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Guarda Imperial | Gente | Contra-ataca se você insistir |
+| Estátua Viva | Pedra | Golpe lento e devastador |
+| Dama da Corte | Gente | Encanta: você ataca errado |
+| Lebréu de Prata | Quadrúpede | Rapidíssimo |
+| Mago da Corte | Gente | Raios em tabuleiro |
+| Armadura Vazia | Objeto | Levanta de novo se não for quebrada |
+
+**Raros:** O Provador Real; A Duquesa. **Chefe do mapa:** O Camareiro.
+
+### Ferida da Pedra-Mãe (96–100)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Estilhaço Vivo | Pedra | Teleporta entre cristais |
+| Eco do Império | Morto-vivo | Copia a sua classe |
+| Devorador | Rasteiro | Rouba bênçãos |
+| Raiz de Cristal | Pedra | Fura o chão em linha |
+| Vulto Partido | Morto-vivo | Existe em dois lugares |
+| Rasgo | Objeto | Puxa tudo pra perto |
+
+**Raros:** O Eco Perdido; A Lasca. **Chefe do mapa:** Coração da Pedra.

@@ -1,39 +1,62 @@
 # Valdera Clássico: do nível 1 ao 100
 
-O plano inteiro do jogo antes de construir: faixas de equipamento, conjuntos, terras, mapas, monstros, masmorras e a
-ordem de trabalho. As regras do personagem ficam no [`REGRAS.md`](REGRAS.md); a história, as nações e a economia, no
-[`DESIGN-MMO.md`](../valdera/DESIGN-MMO.md). Onde este documento discordar do antigo, **vale este**.
+O plano inteiro do jogo antes de construir. As regras do personagem ficam no [`REGRAS.md`](REGRAS.md); os monstros, no
+[`BESTIARIO.md`](BESTIARIO.md); a história, as nações e a economia, no [`DESIGN-MMO.md`](../valdera/DESIGN-MMO.md). Onde este documento
+discordar do antigo, **vale este**.
 
 ✅ já está no jogo · 🕓 falta fazer
 
-**Em números:** 11 faixas de equipamento · 8 conjuntos com bônus a partir do 80 · 6 terras · 30 mapas · 87 monstros
-comuns · 36 masmorras · nível máximo 100.
+## 1. A ideia: um jogo rico
 
----
+**O jogador joga pra sentir que está evoluindo.** Então o jogo precisa ter muita coisa pra encontrar, comparar e desejar, do primeiro
+nível ao último. Três regras guiam tudo:
 
-## 1. O nível vai até o 100
+1. **Sempre tem novidade perto.** Do nível 10 ao 100, nunca se passa mais de **3 níveis** sem um conjunto, uma masmorra, um covil ou um
+   mapa novo.
+2. **Sempre tem escolha.** Mais de um lugar pra caçar, mais de um conjunto pra juntar, mais de um jeito de lutar.
+3. **Toda conquista aparece** no personagem: no desenho da roupa, no título, no bestiário.
 
-297 pontos de atributo no total, e a habilidade máxima do caminho chega no 100.
-
-| Até o nível | Horas de caça somadas |
+| | Quantidade |
 |---|---|
-| 10 | 1,3 |
-| 20 | 6,6 |
-| 30 | 20 |
-| 50 | 97 |
-| 70 | 337 |
-| 80 | 625 |
-| 90 | 1.200 |
-| **100** | **2.420** |
+| Monstros comuns | **304** (174 nos mapas, 4 nas cavernas, 126 nas masmorras) |
+| Raros, chefes de mapa e chefes de masmorra | cerca de **255** |
+| Peças de equipamento | **1.719** |
+| Conjuntos com bônus | **38**, cada um em 4 versões (placas, couro, pele e tecido) |
+| Mapas | **30**, em 6 terras |
+| Masmorras | **42** |
+| Covis, com um chefe só | **26** |
+| Torre de Morvan | **100 andares** |
+| Incursões, pra grupo grande | **4** |
 
-A conta é de 200 monstros do mesmo nível por hora. **O endgame começa no 80:** dali até o 100 são três quartos do tempo de
-jogo. É por isso que a variedade de item, de mapa e de masmorra se concentra nesse trecho.
+São números de partida. O jogo é montado pra crescer: monstro, peça e masmorra entram sem mexer no resto.
 
 ---
 
-## 2. Faixas de equipamento
+## 2. Níveis
 
-Uma a cada 10 níveis. Cada classe tem duas armas e a própria roupa em todas elas.
+O último nível é o **100**. São 297 pontos de atributo, e a habilidade máxima do caminho chega no fim.
+
+| Até o nível | 10 | 20 | 30 | 50 | 70 | 80 | 90 | 100 |
+|---|---|---|---|---|---|---|---|---|
+| Horas de caça somadas | 1,3 | 6,6 | 20 | 97 | 337 | 625 | 1.200 | 2.420 |
+
+---
+
+## 3. Equipamento
+
+### De onde vem cada peça
+
+| Fonte | O que é | Quantas |
+|---|---|---|
+| **Comum da faixa** | O material do nível, sem conjunto. Fácil de achar | 246 roupas |
+| **Conjunto** | Roupa com desenho próprio e bônus | 912 |
+| **Armas** | Por faixa, 3 de cada tipo: a comum, a de masmorra e a de covil, com desenho e números diferentes | 341, com os escudos |
+| **Peça única** | Tem nome, desenho e dono: só cai daquele raro ou daquele chefe | 220 |
+| **Total** | | **1.719** |
+
+Fora os acessórios: de 14 tipos de anel, colar, brinco, bracelete e capa que existem hoje, a meta é **60**.
+
+### As 11 faixas de material
 
 | Nível | Armas e placas (Guerreiro, Paladino) | Couro (Caçadora) | Pele (Bárbaro) | Tecido (Mago) | Refino | |
 |---|---|---|---|---|---|---|
@@ -45,59 +68,94 @@ Uma a cada 10 níveis. Cada classe tem duas armas e a própria roupa em todas el
 | 50 | Aço Damasco | Couro de Foca | Lobo Branco | Seda | Alto | 🕓 |
 | 60 | Cobalto | Couro de Pantera | Troll | Brocado | Alto | 🕓 |
 | 70 | Platina | Couro de Salamandra | Gorila | Cetim | Altíssimo | 🕓 |
-| **80** | Tungstênio, **2 conjuntos** | Couro Cravejado | Urso Cinzento | Tafetá | Altíssimo | 🕓 |
-| **90** | Aço Negro, **3 conjuntos** | Couro Negro | Mastim Negro | Seda Negra | Supremo | 🕓 |
-| **100** | Mítrio, **3 conjuntos** | Couro e Mítrio | Pele e Mítrio | Fio de Mítrio | Supremo | 🕓 |
+| 80 | Tungstênio | Couro Cravejado | Urso Cinzento | Tafetá | Altíssimo | 🕓 |
+| 90 | Aço Negro | Couro Negro | Mastim Negro | Seda Negra | Supremo | 🕓 |
+| **100** | Mítrio | Couro e Mítrio | Pele e Mítrio | Fio de Mítrio | Supremo | 🕓 |
 
-**O desenho muda junto, não só a cor:** solto e gasto (1), conjunto simples (10 e 20), fechado (30 e 40), trabalhado com
-brasão (50 e 60), imponente (70 e 80), preto fosco e pesado (90), claro e limpo com brilho próprio (100).
+A silhueta muda a cada faixa: solta e gasta no começo, fechada no meio, imponente no 70, preta e pesada no 90, clara e com brilho próprio
+no 100.
 
-**Do 1 ao 70 é uma opção por faixa.** A pessoa troca de roupa rápido, e a variedade vem do que é sorteado: grau, modificadores
-e encaixes. **Do 80 em diante** existem os conjuntos.
+### Conjuntos, desde o nível 12
 
-**Armas:** não entram nos conjuntos. No 100, cada uma das 10 armas tem, além da versão de Mítrio, uma **versão com nome** e
-desenho próprio, que só cai do chefe final.
+- São 6 peças de roupa. O bônus aparece com **2, 3, 4 e 5 vestidas**, e vai somando. A 6ª é livre.
+- **O bônus é fixo, não é porcentagem.** Um conjunto do nível 12 dá +19 de vida; um do 100 dá +160. É mais fácil de entender, de comparar
+  e de equilibrar, e o conjunto baixo não vira o melhor do jogo.
+- **Dá pra misturar** 3 de um com 3 de outro, ou 4 com 2.
+- **Cada estilo é um jeito de jogar**, e o mesmo estilo volta mais forte em níveis mais altos. Quem gosta de crítico sabe que o próximo vem.
 
----
+**Os seis estilos** (exemplo no nível 50):
 
-## 3. Conjuntos
+| Estilo | 2 peças | 3 peças | 4 peças | 5 peças |
+|---|---|---|---|---|
+| **Força** | +15 ataque | +11 acerto | +80 vida | +30 ataque |
+| **Resistência** | +80 vida | +45 defesa | +7 resistência mágica | +160 vida |
+| **Crítico** | +2 taxa crítica | +6 dano crítico | +15 ataque | +12 dano crítico |
+| **Habilidade** | +60 mana | +35 dano por habilidade | +15 ataque | +70 dano por habilidade |
+| **Velocidade** | +11 esquiva | +2 velocidade de ataque | +11 acerto | +18 esquiva e +15 ataque |
+| **Bênção** | +60 mana | +25 em cada cura | +45 defesa | +50 em cada cura |
 
-No 80, 90 e 100, o material é o mesmo, mas a roupa vem em **conjuntos** diferentes, cada um com desenho e bônus próprios.
-Todas as classes têm a sua versão de cada um: o Império do Mago é uma túnica, o do Guerreiro é uma armadura.
+**Como o bônus de 5 peças cresce:**
 
-### Como o bônus funciona
+| Estilo | Nível 12 | Nível 25 a 28 | Nível 50 | Nível 75 | Nível 100 |
+|---|---|---|---|---|---|
+| Força | +8 ataque | +16 ataque | +30 ataque | +44 ataque | +60 ataque |
+| Resistência | +38 vida | +80 vida | +160 vida | +240 vida | +320 vida |
+| Crítico | +4 dano crítico | +7 dano crítico | +12 dano crítico | +17 dano crítico | +22 dano crítico |
+| Habilidade | +17 dano por habilidade | +35 dano por habilidade | +70 dano por habilidade | +105 dano por habilidade | +140 dano por habilidade |
+| Velocidade | +5 esquiva e +4 ataque | +10 esquiva e +8 ataque | +18 esquiva e +15 ataque | +27 esquiva e +22 ataque | +36 esquiva e +30 ataque |
+| Bênção | +12 em cada cura | +25 em cada cura | +50 em cada cura | +75 em cada cura | +100 em cada cura |
 
-- São 6 peças de roupa: cabeça, peito, ombros, mãos, pernas e pés.
-- O bônus aparece com **2, 3, 4 e 5 peças vestidas**, e vai somando.
-- **A 6ª peça é livre.** Dá pra completar os 5 bônus e ainda usar uma luva ou uma bota rara de outro lugar.
-- **Dá pra misturar:** 3 de um e 3 de outro, ou 4 e 2. São caminhos de verdade, não erro.
-- O bônus não depende do grau nem do refino da peça. Uma peça comum já conta.
-- "Ataque" vale pro ataque mágico, no caso do Mago.
+Taxa crítica, dano crítico e velocidade são em pontos: +2 de taxa crítica leva de 20% pra 22%. "Ataque" vale pro ataque mágico, no caso do
+Mago. "Dano por habilidade" soma uma vez por uso em cada alvo. Os 5 bônus de Força somam uns 7 a 9% do ataque de um Guerreiro do mesmo
+nível; é um primeiro número, pra acertar no Campo de Prova.
 
-### Os oito conjuntos
+**Os 38 conjuntos:**
 
-| Nível | Conjunto | Pra quem | 2 peças | 3 peças | 4 peças | 5 peças |
-|---|---|---|---|---|---|---|
-| 80 | **Cerco** | Dano | +3% ataque | +15 acerto | +4% dano de habilidade | +5% ataque |
-| 80 | **Vigília** | Resistir | +4% vida | +6% defesa | +10 resistência mágica | +6% vida |
-| 90 | **Legião** | Habilidades | +4% ataque | +5% dano de habilidade | +6% penetração | +8% dano de habilidade |
-| 90 | **Sentinela** | Resistir e proteger | +5% vida | +8% defesa | +8% cura e bênçãos | +8% vida |
-| 90 | **Carrasco** | Crítico | +3% taxa crítica | +10% dano crítico | +4% velocidade de ataque | +15% dano crítico |
-| 100 | **Império** | Habilidades | +5% ataque | +7% dano de habilidade | +8% penetração | +12% dano de habilidade |
-| 100 | **Juramento** | Resistir e proteger | +7% vida | +10% defesa | +12% cura e bênçãos | +12% vida |
-| 100 | **Tormenta** | Crítico e velocidade | +4% taxa crítica | +15% dano crítico | +6% velocidade de ataque | +3% no teto da taxa crítica e +20% dano crítico |
+| Nível | Conjunto | Estilo | Onde cai mais |
+|---|---|---|---|
+| 12 | **Lenhador** | Resistência | Gruta do Urso-Rei e Estrada Velha |
+| 15 | **Batedor** | Crítico | Mina do Corvo |
+| 18 | **Milícia** | Força | Celeiro Abandonado |
+| 22 | **Caminhante** | Velocidade | Cripta da Vila Velha |
+| 25 | **Carcereiro** | Resistência | Esconderijo dos Bandidos |
+| 28 | **Forasteiro** | Força | Fortim Abandonado |
+| 32 | **Vigia** | Resistência | Serraria Velha |
+| 35 | **Caçada** | Crítico | Casulos do Breu |
+| 38 | **Desertor** | Força | Castelo dos Desertores |
+| 42 | **Salineiro** | Resistência | Templo Afundado |
+| 45 | **Saqueador** | Força | Forte dos Saqueadores |
+| 48 | **Alcateia** | Velocidade | Forte dos Saqueadores |
+| 50 | **Marujo** | Velocidade | Fortaleza dos Piratas |
+| 52 | **Corsário** | Crítico | Fortaleza dos Piratas |
+| 55 | **Geleira** | Resistência | Passo Soterrado |
+| 58 | **Monastério** | Habilidade | Mosteiro do Silêncio |
+| 60 | **Troll** | Resistência | Câmaras de Gelo |
+| 62 | **Forja** | Força | Câmaras de Gelo |
+| 65 | **Grifo** | Velocidade | Ninho dos Grifos |
+| 68 | **Monteiro** | Crítico | Forja da Cratera |
+| 70 | **Selva** | Velocidade | Ruínas da Serpente |
+| 72 | **Brasa** | Força | Forja da Cratera |
+| 75 | **Serpente** | Crítico | Ruínas da Serpente |
+| 78 | **Alquimista** | Habilidade | Templo Verde |
+| 80 | **Cerco** | Força | Catacumbas Imperiais |
+| 82 | **Vigília** | Resistência | Farol Apagado |
+| 85 | **Carpideira** | Bênção | Capela das Carpideiras |
+| 88 | **Ossário** | Crítico | Ossário Real |
+| 90 | **Legião** | Habilidade | Quartel da Legião |
+| 92 | **Sentinela** | Resistência | Muralha Partida |
+| 95 | **Carrasco** | Crítico | Cárcere Imperial |
+| 98 | **Centurião** | Força | Circo Imperial |
+| 100 | **Império** | Habilidade | Sala do Trono |
+| 100 | **Conquista** | Força | Palácio dos Generais |
+| 100 | **Tormenta** | Crítico | Torre do Relógio |
+| 100 | **Juramento** | Resistência | Jardins Imperiais |
+| 100 | **Vendaval** | Velocidade | Telhados de Aurem |
+| 100 | **Misericórdia** | Bênção | Catedral de Aurem |
 
-São os primeiros números, pra testar no Campo de Prova. **A meta:** 5 peças de um conjunto valem de 10% a 15% a mais que peças
-soltas do mesmo nível. Forte o bastante pra querer muito, sem apagar o valor de uma peça solta excelente.
+**Regra de desenho:** cabeça, peito e ombros são sempre exclusivos do conjunto. Luva, calça e bota podem partir da mesma forma dentro da faixa, com
+acabamento próprio. Mudar só a cor não vale.
 
-### Onde cai
-
-- **Cada conjunto tem a sua masmorra** ([seção 6](#6-masmorras)), e cada peça tem o seu chefe. Quem quer o peito do Tormenta sabe
-  qual chefe matar.
-- **Nos mapas abertos do mesmo nível** também cai, bem mais raro.
-- **Marca do Chefe:** todo chefe dessas masmorras derruba 1 marca, sempre. Juntando bastante, dá pra trocar pela peça que falta.
-  Quem tem azar ainda chega lá.
-- **Tempo pra juntar 5 peças** (meta): umas 15 horas no 80, 40 no 90 e 120 no 100.
+**Contra o azar:** todo chefe derruba uma **Marca do Chefe**, sempre. Juntando bastante, dá pra trocar pela peça que falta.
 
 ---
 
@@ -124,175 +182,205 @@ pequeno.
 
 ## 5. Os 30 mapas
 
-**A regra:** cada mapa cobre de 8 a 10 níveis e tem **3 monstros que só vivem ali**, um chefe de campo e um visual próprio. Eles são
-menores que o Vale do Trigal, então dá pra fazer mais. Do nível 12 ao 100 há **sempre pelo menos dois mapas** do seu
-nível, e em muitos trechos três ou quatro.
+Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
+[`BESTIARIO.md`](BESTIARIO.md). Do nível 12 ao 100 há sempre pelo menos dois mapas do seu nível.
 
-### Continente
-
-| Mapa | Nível | Monstros | Chefe de campo | |
-|---|---|---|---|---|
-| Vale do Trigal | 1–15 | Lobo Cinzento, Javali Selvagem, Urso Pardo | Os 3 das cavernas | ✅ |
-| Estrada Velha | 12–20 | Cão Selvagem, Bandido, Besteiro Bandido | Varro, o Rei dos Bandidos | 🕓 |
-| Morro dos Ogros | 16–26 | Bode Montês, Ogro, Ogro Atirador de Pedra | O Capataz | 🕓 |
-| Baixada dos Corvos | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo | O Coveiro | 🕓 |
-| Mata do Breu | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza | A Tecelã | 🕓 |
-| Brejo Fundo | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo | Boca-Larga, o Jacaré Ancião | 🕓 |
-| Campos de Altamonte | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra | O Conde sem Terra | 🕓 |
-| Minas de Ferrovale | 30–38 | Mineiro Corrompido, Morcego Cego, Golem de Ferro | A Broca | 🕓 |
-| Floresta Funda | 32–40 | Cervo Corrompido, Urso Negro, Tronco Vivo | O Galhada | 🕓 |
-| Salinas Mortas | 36–44 | Escorpião do Sal, Hiena, Abutre | A Rainha do Sal | 🕓 |
-| Subida do Passo | 40–48 | Carneiro da Serra, Lince, Montanhês Desgarrado | Olho Branco | 🕓 |
-| Garganta dos Saqueadores | 42–50 | Saqueador, Lanceiro Saqueador, Víbora | Khaled, Senhor dos Saqueadores | 🕓 |
-| Marca de Cinza | 30+ | Mapa de guerra das 2 nações | | Só no online |
-
-### Ilhas da Bruma
-
-| Mapa | Nível | Monstros | Chefe de campo |
+| Mapa | Terra | Nível | Monstros |
 |---|---|---|---|
-| Praia Cinza | 38–46 | Caranguejo-Rocha, Foca-Leopardo, Náufrago Louco | O Velho Casco |
-| Porto Quebrado | 44–52 | Pirata, Atirador Pirata, Papagaio de Briga | Capitã Ferrugem |
-| Cemitério de Navios | 50–58 | Marujo Afogado, Serpente da Maré, Polvo da Proa | O Capitão Afogado |
-
-### Terra Branca
-
-| Mapa | Nível | Monstros | Chefe de campo |
-|---|---|---|---|
-| Costa Gelada | 46–54 | Lobo Branco, Morsa, Caçador de Gelo | Presa Longa |
-| Vale dos Trolls | 52–60 | Troll do Gelo, Troll Arremessador, Mamute Jovem | O Avô dos Trolls |
-| Penhasco dos Grifos | 58–66 | Águia Gigante, Grifo Jovem, Urso Branco | O Grifo da Serra |
-
-### Ilhas de Brasa
-
-| Mapa | Nível | Monstros | Chefe de campo |
-|---|---|---|---|
-| Campos de Cinza | 56–64 | Javali das Cinzas, Besouro de Brasa, Cão de Fuligem | O Queimado |
-| Forjas Mortas | 62–70 | Ferreiro Corrompido, Golem de Pedra, Fole Vivo | O Mestre da Bigorna |
-| Boca da Cratera | 68–76 | Salamandra, Golem de Brasa, Lagarto de Lava | Colosso de Basalto |
-
-### Ilha Verde
-
-| Mapa | Nível | Monstros | Chefe de campo |
-|---|---|---|---|
-| Mata Alta | 62–70 | Pantera, Jiboia, Vespa Gigante | Rosa-Brava (planta) |
-| Ruínas Cobertas | 70–78 | Gorila, Aranha-Papagaio, Guardião de Pedra | O Rei Gorila |
-
-### Aurem
-
-| Mapa | Nível | Monstros | Chefe de campo |
-|---|---|---|---|
-| Praia dos Mortos | 72–82 | Soldado de Ossos, Arqueiro de Ossos, Caranguejo Carniceiro | O Porta-Estandarte |
-| Necrópole de Aurem | 78–88 | Cão de Ossos, Carpideira (magia), Cavaleiro sem Rosto | O Rei Ossudo |
-| Arrabalde | 82–92 | Legionário Corrompido, Mastim Imperial, Balestreiro Imperial | O Centurião |
-| Bairro dos Alquimistas | 88–96 | Alquimista Corrompido, Cobaia, Frasco Vivo | Morvan, a Sombra |
-| Cidade Alta | 92–100 | Guarda Imperial, Estátua Viva, Dama da Corte | O Camareiro |
-| Ferida da Pedra-Mãe | 96–100 | Estilhaço Vivo, Eco do Império, Devorador | Coração da Pedra |
+| Vale do Trigal | Continente | 1–15 | Lobo Cinzento, Javali Selvagem, Urso Pardo e mais 3 |
+| Estrada Velha | Continente | 12–20 | Cão Selvagem, Bandido, Besteiro Bandido e mais 3 |
+| Morro dos Ogros | Continente | 16–26 | Bode Montês, Ogro, Ogro Atirador e mais 3 |
+| Baixada dos Corvos | Continente | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo e mais 3 |
+| Mata do Breu | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |
+| Brejo Fundo | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
+| Campos de Altamonte | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
+| Minas de Ferrovale | Continente | 30–38 | Mineiro Corrompido, Morcego Cego, Golem de Ferro e mais 3 |
+| Floresta Funda | Continente | 32–40 | Cervo Corrompido, Urso Negro, Tronco Vivo e mais 3 |
+| Salinas Mortas | Continente | 36–44 | Escorpião do Sal, Hiena, Abutre e mais 3 |
+| Subida do Passo | Continente | 40–48 | Carneiro da Serra, Lince, Montanhês Desgarrado e mais 3 |
+| Garganta dos Saqueadores | Continente | 42–50 | Saqueador, Lanceiro Saqueador, Víbora e mais 3 |
+| Praia Cinza | Ilhas da Bruma | 38–46 | Caranguejo-Rocha, Foca-Leopardo, Náufrago Louco e mais 3 |
+| Porto Quebrado | Ilhas da Bruma | 44–52 | Pirata, Atirador Pirata, Papagaio de Briga e mais 3 |
+| Cemitério de Navios | Ilhas da Bruma | 50–58 | Marujo Afogado, Serpente da Maré, Polvo da Proa e mais 3 |
+| Costa Gelada | Terra Branca | 46–54 | Lobo Branco, Morsa, Caçador de Gelo e mais 3 |
+| Vale dos Trolls | Terra Branca | 52–60 | Troll do Gelo, Troll Arremessador, Mamute Jovem e mais 3 |
+| Penhasco dos Grifos | Terra Branca | 58–66 | Águia Gigante, Grifo Jovem, Urso Branco e mais 3 |
+| Campos de Cinza | Ilhas de Brasa | 56–64 | Javali das Cinzas, Besouro de Brasa, Cão de Fuligem e mais 3 |
+| Forjas Mortas | Ilhas de Brasa | 62–70 | Ferreiro Corrompido, Golem de Pedra, Fole Vivo e mais 3 |
+| Boca da Cratera | Ilhas de Brasa | 68–76 | Salamandra, Golem de Brasa, Lagarto de Lava e mais 3 |
+| Mata Alta | Ilha Verde | 62–70 | Pantera, Jiboia, Vespa Gigante e mais 3 |
+| Ruínas Cobertas | Ilha Verde | 70–78 | Gorila, Aranha-Papagaio, Guardião de Pedra e mais 3 |
+| Praia dos Mortos | Aurem | 72–82 | Soldado de Ossos, Arqueiro de Ossos, Caranguejo Carniceiro e mais 3 |
+| Necrópole de Aurem | Aurem | 78–88 | Cão de Ossos, Carpideira, Cavaleiro sem Rosto e mais 3 |
+| Arrabalde | Aurem | 82–92 | Legionário Corrompido, Mastim Imperial, Balestreiro Imperial e mais 3 |
+| Bairro dos Alquimistas | Aurem | 88–96 | Alquimista Corrompido, Cobaia, Frasco Vivo e mais 3 |
+| Cidade Alta | Aurem | 92–100 | Guarda Imperial, Estátua Viva, Dama da Corte e mais 3 |
+| Ferida da Pedra-Mãe | Aurem | 96–100 | Estilhaço Vivo, Eco do Império, Devorador e mais 3 |
+| Marca de Cinza | Continente | 30+ | Mapa de guerra das nações, só no online |
 
 ---
 
-## 6. Masmorras
+## 6. Masmorras, covis, torre e incursões
 
-**36 masmorras, do nível 15 ao 100.** Uma nova a cada 2 ou 3 níveis: sempre tem a próxima. Abaixo do 15 ficam as três
-**cavernas** do vale, que já existem e são parte do mapa, sem entrada separada.
+São quatro formas de desafio, cada uma com o seu clima:
 
-### Como é uma masmorra
+| | O que é | Tempo | Pra quê |
+|---|---|---|---|
+| **Masmorra** | Caminho com monstros próprios e **3 a 5 chefes** | 15 a 25 min | Montar conjunto e farmar |
+| **Covil** | **Um chefe só**, muito difícil, cheio de mecânica. Sem monstro no caminho | 5 a 10 min | Arma de covil e peça única |
+| **Torre de Morvan** | 100 andares, uma luta em cada, chefe a cada 10. Você continua de onde parou | 1 a 3 min por andar | Medir a própria força |
+| **Incursão** | Grupo de 10, vários chefes de covil juntos | 1 h ou mais | O topo do jogo, quando houver online |
 
-- **3 a 5 chefes**, com monstros no caminho, de 15 a 25 minutos.
-- **É um lugar só seu ou do seu grupo.** Dá pra entrar sozinho; com mais gente (até 5), os monstros ficam mais fortes.
-- **Cada chefe tem a própria lista de saque**, que dá pra ver na porta. É o que faz valer a pena repetir.
-- **Três tipos**, como já combinado:
-  - **Especialidade** (E): um tipo de item. É onde se monta o equipamento.
-  - **Garimpo** (G): muito monstro, muito item, sem limite de entradas. É onde se faz ouro.
-  - **Desafio** (D): chefes difíceis, com Cinzel e pergaminho raro. 1 entrada por dia.
+Tudo, menos a incursão, dá pra fazer sozinho. Com grupo de até 5, os monstros ficam mais fortes.
 
-### Do 15 ao 79: subindo de nível
+### As 42 masmorras
+
+**E** é especialidade (um tipo de item), **G** é garimpo (muito item, sem limite de entradas) e **D** é desafio (Cinzel e pergaminho raro, 1
+entrada por dia). As três cavernas do Vale do Trigal ✅ ficam de fora da conta.
 
 | Nível | Masmorra | Mapa | Tipo | O que se busca |
 |---|---|---|---|---|
-| 15 | Mina do Corvo | Estrada Velha | E | Armas pesadas |
-| 18 | Celeiro Abandonado | Estrada Velha | G | Bronze e Ferro em quantidade |
-| 20 | Cripta da Vila Velha | Baixada dos Corvos | E | Armas mágicas e tecido |
-| 24 | Esconderijo dos Bandidos | Morro dos Ogros | E | Armas precisas e couro |
-| 27 | Fortim Abandonado | Morro dos Ogros | D | Placas, Cinzel (Baixo) |
-| 30 | Serraria Velha | Mata do Breu | G | Aço em quantidade |
-| 33 | Covil da Tecelã | Mata do Breu | E | Arcos, bestas e couro |
+| 15 | Mina do Corvo | Estrada Velha | E | Armas pesadas, conjunto Batedor |
+| 18 | Celeiro Abandonado | Estrada Velha | G | Bronze e Ferro em quantidade, conjunto Milícia |
+| 20 | Cripta da Vila Velha | Baixada dos Corvos | E | Armas mágicas, conjunto Caminhante |
+| 24 | Esconderijo dos Bandidos | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
+| 27 | Fortim Abandonado | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo) |
+| 30 | Serraria Velha | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
+| 33 | Casulos do Breu | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
 | 35 | Moinho Submerso | Brejo Fundo | D | Cinzel (Médio) |
-| 37 | Poços de Ferrovale | Minas de Ferrovale | E | Armas pesadas e peles |
-| 39 | Castelo dos Desertores | Campos de Altamonte | E | Placas e escudos |
-| 42 | Templo Afundado | Praia Cinza | E | Armas mágicas e tecido |
+| 37 | Poços de Ferrovale | Minas de Ferrovale | E | Armas pesadas |
+| 39 | Castelo dos Desertores | Campos de Altamonte | E | Escudos, conjunto Desertor |
+| 42 | Templo Afundado | Praia Cinza | E | Armas mágicas, conjunto Salineiro |
 | 44 | Pedreira de Salgema | Salinas Mortas | G | Aço Temperado em quantidade |
-| 47 | Forte dos Saqueadores | Garganta dos Saqueadores | E | Armas pesadas e peles |
-| 50 | Fortaleza dos Piratas | Porto Quebrado | E | Armas precisas e couro |
-| 53 | Torre de Morvan, base | Subida do Passo | D | Cinzel (Médio e Alto) |
-| 55 | Mosteiro do Silêncio | Costa Gelada | E | Armas mágicas e tecido |
+| 47 | Forte dos Saqueadores | Garganta dos Saqueadores | E | Conjuntos Saqueador e Alcateia |
+| 50 | Fortaleza dos Piratas | Porto Quebrado | E | Armas precisas, conjuntos Marujo e Corsário |
+| 53 | Passo Soterrado | Costa Gelada | D | Conjunto Geleira, Cinzel (Alto) |
+| 55 | Mosteiro do Silêncio | Costa Gelada | E | Armas mágicas, conjunto Monastério |
 | 57 | Galeão Encalhado | Cemitério de Navios | D | Cinzel (Alto) |
 | 60 | Minas de Cobalto | Vale dos Trolls | G | Cobalto em quantidade |
-| 62 | Câmaras de Gelo | Vale dos Trolls | E | Placas, escudos e peles |
-| 65 | Ninho dos Grifos | Penhasco dos Grifos | E | Arcos, bestas e couro |
-| 68 | Forja da Cratera | Forjas Mortas | E | Armas pesadas |
-| 70 | Ruínas da Serpente | Mata Alta | E | Armas mágicas e tecido |
-| 72 | Torre de Morvan, topo | Subida do Passo | D | Cinzel (Alto e Altíssimo) |
+| 61 | Câmaras de Gelo | Vale dos Trolls | E | Conjuntos Troll e Forja |
+| 65 | Ninho dos Grifos | Penhasco dos Grifos | E | Arcos e bestas, conjunto Grifo |
+| 68 | Forja da Cratera | Forjas Mortas | E | Armas pesadas, conjuntos Monteiro e Brasa |
+| 70 | Ruínas da Serpente | Mata Alta | E | Armas mágicas, conjuntos Selva e Serpente |
+| 72 | Cofre Imperial | Praia dos Mortos | D | Cinzel (Altíssimo) |
 | 75 | Galerias de Enxofre | Boca da Cratera | G | Platina em quantidade |
-| 78 | Templo Verde | Ruínas Cobertas | E | Armas precisas, placas |
+| 78 | Templo Verde | Ruínas Cobertas | E | Armas precisas, conjunto Alquimista |
+| 80 | Catacumbas Imperiais | Praia dos Mortos | E | Conjunto Cerco |
+| 82 | Farol Apagado | Praia dos Mortos | E | Conjunto Vigília |
+| 85 | Capela das Carpideiras | Necrópole de Aurem | E | Conjunto Carpideira |
+| 87 | Salão do Rei Ossudo | Necrópole de Aurem | D | Armas de Tungstênio, Cinzel (Supremo) |
+| 88 | Ossário Real | Necrópole de Aurem | E | Conjunto Ossário |
+| 90 | Quartel da Legião | Arrabalde | E | Conjunto Legião |
+| 92 | Muralha Partida | Arrabalde | E | Conjunto Sentinela |
+| 94 | Laboratório Imperial | Bairro dos Alquimistas | D | Armas de Aço Negro, Cinzel (Supremo) |
+| 95 | Cárcere Imperial | Bairro dos Alquimistas | E | Conjunto Carrasco |
+| 98 | Circo Imperial | Cidade Alta | E | Conjunto Centurião |
+| 100 | Arsenal de Aurem | Cidade Alta | E | Armas de Mítrio |
+| 100 | Jardins Imperiais | Cidade Alta | E | Conjunto Juramento |
+| 100 | Torre do Relógio | Cidade Alta | E | Conjunto Tormenta |
+| 100 | Telhados de Aurem | Cidade Alta | E | Conjunto Vendaval |
+| 100 | Catedral de Aurem | Cidade Alta | E | Conjunto Misericórdia |
+| 100 | Palácio dos Generais | Ferida da Pedra-Mãe | E | Conjunto Conquista |
+| 100 | Sala do Trono | Ferida da Pedra-Mãe | D | Conjunto Império. Último chefe: Ausônio, o Último Imperador |
 
-### Do 80 ao 100: o endgame
+### Os 26 covis
 
-| Nível | Masmorra | Mapa | Tipo | O que se busca |
-|---|---|---|---|---|
-| 80 | **Catacumbas Imperiais** | Praia dos Mortos | E | **Conjunto Cerco** |
-| 83 | **Capela das Carpideiras** | Necrópole de Aurem | E | **Conjunto Vigília** |
-| 87 | Salão do Rei Ossudo | Necrópole de Aurem | D | Armas de Tungstênio, Cinzel (Altíssimo) |
-| 90 | **Quartel da Legião** | Arrabalde | E | **Conjunto Legião** |
-| 92 | **Muralha Partida** | Arrabalde | E | **Conjunto Sentinela** |
-| 94 | **Cárcere Imperial** | Bairro dos Alquimistas | E | **Conjunto Carrasco** |
-| 96 | Laboratório Imperial | Bairro dos Alquimistas | D | Armas de Aço Negro, Cinzel (Supremo) |
-| 97 | Arsenal de Aurem | Cidade Alta | E | **Armas de Mítrio** |
-| 98 | **Jardins Imperiais** | Cidade Alta | E | **Conjunto Juramento** |
-| 99 | **Torre do Relógio** | Cidade Alta | E | **Conjunto Tormenta** |
-| 100 | **Sala do Trono** | Ferida da Pedra-Mãe | D | **Conjunto Império**, armas com nome. Chefe: Ausônio, o Último Imperador |
+O covil é a prova de habilidade: **quem aprende a luta vence, quem só bate morre.**
 
-### Modo Heroico, no nível 100
+- Cada chefe tem **de 3 a 5 mecânicas** e muda de fase com 70%, 40% e 10% da vida.
+- Tudo que mata avisa antes, no chão ou no gesto. A culpa é sempre de quem não viu.
+- **Três dificuldades:** Normal, Difícil e Mestre. Cada uma soma uma mecânica e melhora o saque.
+- Derruba a **arma de covil** da faixa, 3 peças únicas e um título.
 
-Toda semana, **3 masmorras antigas** voltam em versão de nível 100, com chefes mais fortes e saque de nível 100. A Mina do Corvo
-do nível 15 vira conteúdo de novo, sem precisar construir outra.
+| Nível | Chefe | Mapa | A luta |
+|---|---|---|---|
+| 17 | **Varro, o Rei dos Bandidos** | Estrada Velha | Chama a quadrilha em três ondas; bombas em cruz; com pouca vida, luta com duas espadas |
+| 21 | **O Capataz** | Morro dos Ogros | Bate o tambor e os ogros entram em ordem; joga pedra em tabuleiro; o chicote marca uma linha e puxa |
+| 24 | **O Coveiro-Mor** | Baixada dos Corvos | Abre covas que engolem quem parar; levanta quem você já matou na luta; apaga as tochas |
+| 28 | **O Uivo** | Mata do Breu | Some no escuro e volta pelas costas; o uivo precisa ser interrompido; chama a matilha |
+| 32 | **A Tecelã** | Mata do Breu | Cobre o chão de teia aos poucos; casulo que prende; filhotes que explodem; desce do teto na metade da vida |
+| 35 | **Boca-Larga** | Brejo Fundo | A água sobe e só sobram ilhas; bote que atravessa a sala; engole e precisa ser atacado por dentro |
+| 38 | **O Conde sem Terra** | Campos de Altamonte | Duelo: só recebe dano de frente; muda de postura; chama o cavalo e cruza a sala |
+| 40 | **O Galhada** | Floresta Funda | Raízes fecham caminhos; árvores que o curam precisam cair primeiro; carga em linha dupla |
+| 43 | **A Rainha do Sal** | Salinas Mortas | Espelhos de sal: só uma é a verdadeira; tempestade que obriga a andar junto com ela |
+| 47 | **Olho Branco** | Subida do Passo | Nevasca com brecha que muda de lugar; blocos de gelo servem de abrigo; avalanche no fim |
+| 50 | **Khaled** | Garganta dos Saqueadores | Quatro armas, uma por fase; areia movediça; jogue o fogo dele de volta na tenda |
+| 53 | **Capitã Ferrugem** | Porto Quebrado | Canhões do navio atiram em tabuleiro; corda que balança; bomba que passa de mão em mão |
+| 57 | **O Capitão Afogado** | Cemitério de Navios | A maré enche e esvazia; âncora que puxa; tripulação que só morre toda junta |
+| 60 | **O Avô dos Trolls** | Vale dos Trolls | Recupera vida se você parar de bater; joga os netos; quebra o chão e diminui a sala |
+| 64 | **O Grifo da Serra** | Penhasco dos Grifos | Vento que empurra pro abismo; fase no ar com penas em linha; mergulho no alvo marcado |
+| 67 | **O Mestre da Bigorna** | Forjas Mortas | Forja uma arma nova a cada fase; metal quente no chão; esfrie-o levando-o até a água |
+| 70 | **Rosa-Brava** | Mata Alta | Cresce a cada minuto; botões que precisam ser cortados; perfume que inverte o caminho |
+| 74 | **Colosso de Basalto** | Boca da Cratera | Defesa quase total até quebrar as três placas; lava que sobe; pisão em anel |
+| 77 | **O Rei Gorila** | Ruínas Cobertas | Enfurece com barulho: habilidade demais acorda; colunas caem; arremessa você |
+| 81 | **O Porta-Estandarte** | Praia dos Mortos | Cada bandeira dá um poder diferente ao exército; escolha qual derrubar primeiro |
+| 86 | **A Dama de Mármore** | Necrópole de Aurem | Transforma em pedra quem olha de frente; estátuas viram abrigo; coro que precisa ser calado |
+| 90 | **O Centurião** | Arrabalde | Formações: linha, cunha e tartaruga, cada uma com um ponto fraco; carga em toda a sala |
+| 94 | **Morvan, a Sombra** | Bairro dos Alquimistas | Três frascos: a ordem importa; troca de lugar com a sua sombra; cópias que lançam as suas habilidades |
+| 97 | **O Camareiro** | Cidade Alta | Baile: o chão marca os passos certos; máscaras que trocam a fraqueza; o relógio dá doze badaladas |
+| 99 | **O Primeiro Eco** | Ferida da Pedra-Mãe | Luta com a sua classe e as suas habilidades; aprende o que você repete |
+| 100 | **Coração da Pedra** | Ferida da Pedra-Mãe | Cinco fases, uma por terra do mundo, e a última junta todas. O mais difícil do jogo pra uma pessoa só |
+
+### As peças que montam uma luta
+
+Como tudo anda em quadrados, as mecânicas são claras de ler. Cada chefe combina algumas destas:
+
+| Mecânica | O que o jogador faz |
+|---|---|
+| Marca no chão, linha, cruz, leque | Sai dos quadrados marcados |
+| Tabuleiro | Quadrados alternados explodem: troca de cor na hora certa |
+| Anel | Ou cola no chefe, ou foge pra longe |
+| Onda com brecha | Acha a passagem e atravessa |
+| Esconderijo | Fica atrás de pedra ou coluna na hora do golpe grande |
+| Chão que some | A sala diminui: administra o espaço |
+| Fardo | Uma marca em você vai explodir: leva pra longe, ou pra cima do inimigo |
+| Reza | O chefe se cura ou carrega um golpe: atordoa pra interromper |
+| Escudo | Só quebra de um jeito: por trás, com ajudante morto, com água |
+| Ajudantes | Escolhe quem matar primeiro |
+| Cópias | Descobre qual é o verdadeiro |
+| Corrente | Puxa ou prende: quebra a tempo |
+| Fúria | Passou do tempo, ele fica impossível |
+
+### Modo Heroico e incursões
+
+- **Modo Heroico (nível 100):** toda semana, 3 masmorras antigas voltam em versão de nível 100, com saque de nível 100.
+- **Incursões (online):** Fortaleza de Gelo (65), Frota Fantasma (80), Palácio Imperial (95) e o Coração da Pedra-Mãe (100).
 
 ---
 
-## 7. Monstros: quantos corpos
+## 7. O que faz o jogador sentir que evolui
 
-São 84 monstros comuns a fazer (3 prontos), mais os chefes. Eles saem de poucos **corpos-base**, cada um com desenho, tamanho,
-movimento e golpe próprios:
+| Sistema | Como funciona |
+|---|---|
+| **Bestiário** | Cada monstro tem uma página. Com 50, 300 e 1.000 abates ela vai revelando vida, fraqueza e o que ele derruba. Completar o mapa dá um bônus fixo pra sempre: +2 de ataque e +10 de vida |
+| **Álbum de conjuntos** | Guarda o desenho de tudo que você já completou, e deixa usar o visual de um com os números de outro |
+| **Títulos** | De covil, de bestiário e de façanha, embaixo do nome |
+| **Recordes da Torre** | O andar mais alto e o melhor tempo |
+| **Fama com o povoado** | Missões e caça abrem itens, receitas e descontos em cada terra |
+| **Treino** | ✅ Sobe usando a arma, além do nível |
+| **Refino e gravação** | ✅ Uma peça boa continua crescendo por muito tempo |
+| **Coleta e ofícios** | Pesca, mineração, couro e alquimia, já descritos no documento antigo |
 
-| Corpo | Já existe | Exemplos |
-|---|---|---|
-| Quadrúpede | ✅ lobo, javali, urso | Bode, Hiena, Lince, Carneiro, Pantera, Mamute, Mastim |
-| Gente | ✅ corpo do personagem | Bandido, Desertor, Pirata, Saqueador, Legionário, Alquimista |
-| Morto-vivo | ✅ esqueleto | Aldeão Corrompido, Marujo Afogado, Soldado de Ossos, Carpideira |
-| Aranha e inseto | ✅ aranha | Viúva-Cinza, Escorpião, Caranguejo, Besouro, Vespa |
-| Gigante | 🕓 | Ogro, Troll, Gorila |
-| Rasteiro | 🕓 | Sapo-Boi, Lagarto, Jacaré, Serpente, Foca, Salamandra |
-| Ave | ✅ morcego, como ponto de partida | Corvo, Abutre, Águia, Grifo |
-| Pedra e objeto vivo | 🕓 | Golens, Estátua, Espantalho, Tronco Vivo, Frasco Vivo, Estilhaço |
-
----
-
-## 8. Habilidades que faltam
-
-Cada classe tem 38, contando os dois caminhos. Hoje 17 funcionam (até o nível 20). **Faltam 21 por classe, 105 no total:** 4 no
-nível 30, 2 no 40, 5 no 50, 2 no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100. As do Guerreiro e do Paladino já têm número no
-`REGRAS.md`; as das outras três têm nome e ideia, sem número.
+O bestiário inteiro soma +58 de ataque e +290 de vida no nível 100: uns 6%, pra quem explorou o mundo todo.
 
 ---
 
-## 9. O tamanho do trabalho
+## 8. Como dar conta de tanta coisa
 
-| | Pronto | Falta |
-|---|---|---|
-| Peças de equipamento | 87 | 410 (175 do 30 ao 70, 235 do 80 ao 100) |
-| Habilidades | 85 | 105 |
-| Mapas | 1 | 29, contando o de guerra |
-| Monstros comuns | 3, e os 4 das cavernas | 84 |
-| Masmorras | 3 cavernas | 36 |
+Fazer 304 monstros e 1.719 peças um por um, à mão, daria coisa repetida e mal feita. Então a primeira etapa é construir as ferramentas:
+
+- **Oficina de monstros:** 10 corpos-base (quadrúpede, gente, morto-vivo, inseto, gigante, rasteiro, ave, pedra, planta e objeto). Cada monstro
+  escolhe o corpo e troca proporção, cabeça, partes, pele, movimento e golpe.
+- **Oficina de peças:** forma, acabamento, tecido e brasão se combinam, com as partes exclusivas de cada conjunto esculpidas por cima.
+- **Oficina de chefes:** as mecânicas da seção 6 viram peças prontas de encaixar.
+- **A régua é uma só:** colocado do lado dos outros, dá pra dizer o nome sem ler. Se parecer o mesmo bicho pintado, volta pra mesa.
+
+---
+
+## 9. Habilidades que faltam
+
+Cada classe tem 38, contando os dois caminhos, e hoje 17 funcionam. **Faltam 21 por classe, 105 no total:** 4 no nível 30, 2 no 40, 5 no 50, 2
+no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 
 ---
 
@@ -300,13 +388,12 @@ nível 30, 2 no 40, 5 no 50, 2 no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100. 
 
 | Etapa | O que entra | Pronta quando |
 |---|---|---|
-| **1. Campo de Prova** | Lugar à parte: escolhe classe, nível, equipamento, conjunto e monstro | Dá pra entrar com um Guerreiro 100 e lutar |
-| **2. Guerreiro até o 100** | 21 habilidades, 8 faixas de montante, daikatana e placas, os 8 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
-| **3. As outras quatro classes** | Habilidades, armas, roupas e conjuntos. O Paladino primeiro, porque aproveita as placas | As cinco lado a lado, equilibradas |
-| **4. Continente** (1–50) | 11 mapas e 13 masmorras, de baixo pra cima | Dá pra jogar do 1 ao 50 |
-| **5. As quatro terras do meio** (38–78) | Barco, 11 mapas e 12 masmorras | Do 1 ao 78 |
-| **6. Aurem** (72–100) | 6 mapas, 11 masmorras, Modo Heroico | O jogo inteiro |
-| **7. Online** | Servidor, grupo, comércio, guilda, nações e Marca de Cinza | |
+| **1. Oficinas e Campo de Prova** | As três oficinas, e um lugar à parte pra escolher classe, nível, equipamento e inimigo | Dá pra entrar com um Guerreiro 100 e lutar |
+| **2. Guerreiro até o 100** | 21 habilidades, armas, placas e os 38 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
+| **3. As outras quatro classes** | Habilidades, armas e conjuntos. O Paladino primeiro, porque aproveita as placas | As cinco lado a lado, equilibradas |
+| **4. Continente** (1–50) | Mapas, monstros, masmorras e covis, de baixo pra cima. Bestiário, álbum e títulos | Dá pra jogar do 1 ao 50 |
+| **5. As quatro terras do meio** (38–78) | Barco, 11 mapas, masmorras, covis e a Torre de Morvan | Do 1 ao 78 |
+| **6. Aurem** (72–100) | 6 mapas, o endgame e o Modo Heroico | O jogo inteiro |
+| **7. Online** | Servidor, grupo, comércio, guilda, nações e incursões | |
 
-**O risco dessa ordem:** os números altos vão ser acertados contra monstro de teste. Quando cada terra entrar, um ajuste vai ser
-necessário.
+**O risco dessa ordem:** os números altos vão ser acertados contra inimigo de teste. Quando cada terra entrar, um ajuste vai ser necessário.
