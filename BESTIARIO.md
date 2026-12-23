@@ -5,7 +5,7 @@ chefes. O plano geral está no [`MUNDO.md`](MUNDO.md). As masmorras têm os seus
 
 ✅ **Os 174 comuns e os 58 raros já existem**, com corpo, retrato, números e jeito de lutar. Dá pra enfrentar qualquer um no **Campo de Prova**, na
 tela de início. No mundo, por enquanto, só os do Vale do Trigal e das cavernas têm onde morar: os outros entram junto com o mapa deles.
-🕓 Os chefes de cada mapa e os monstros das masmorras vêm depois, com corpo próprio.
+✅ Os 58 raros têm marca própria (peça, coroa, roupa ou arma que só eles usam) e os 31 chefes têm corpo, golpes, poses, efeitos e fases só deles (`src/sim/data/chefes.ts`). Todos dá pra enfrentar no Campo de Prova. 🕓 Os monstros das masmorras vêm depois.
 
 Os dados ficam em `src/sim/data/bestiario.ts`, e quem executa golpes e manias é `src/sim/bicho.ts`.
 
@@ -29,6 +29,10 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Orelha-Cortada, a loba velha; Presa de Ferro, o javali. **Chefe do mapa:** Aranha-Mãe, Lobo Alfa e Rei Sepulto, nas cavernas.
 
+- **Aranha-Mãe**: *Senhora da Gruta do Carvalho.* Golpes: Teia · Bote · Chuva de fios; depois da virada, **Ninhada**.
+- **Lobo Alfa**: *O primeiro da alcateia.* Golpes: Caçada · Rasgo · Uivo; depois da virada, **Luar**.
+- **Rei Sepulto**: *Aquele que não quis morrer.* Golpes: Golpe real · Cortejo · Decreto; depois da virada, **Corte dos mortos**.
+
 ### Estrada Velha (12–20)
 
 | Monstro | Corpo | Como luta |
@@ -41,6 +45,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Gavião da Estrada | Ave | Mergulha em linha |
 
 **Raros:** Zé Três-Dedos, o cobrador; Mula-Sem-Dono. **Chefe do mapa:** Varro, o Rei dos Bandidos.
+
+- **Varro, o Rei dos Bandidos**: *Cobra pedágio até de defunto.* Golpes: Três talhos · Troco! · Sumiu na fumaça; depois da virada, **Fogo, rapazes!**.
 
 ### Morro dos Ogros (16–26)
 
@@ -55,6 +61,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Panela-Funda, o ogro cozinheiro; Chifre-Torto. **Chefe do mapa:** O Capataz.
 
+- **O Capataz**: *Dono do morro e de quem passa nele.* Golpes: Chicote · Bola de ferro · Pedreira; depois da virada, **Trabalhem!**.
+
 ### Baixada dos Corvos (20–28)
 
 | Monstro | Corpo | Como luta |
@@ -67,6 +75,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Abóbora Brava | Planta | Explode ao morrer |
 
 **Raros:** A Noiva do Poço; Penas-Negras. **Chefe do mapa:** O Coveiro-Mor.
+
+- **O Coveiro-Mor**: *Já cavou a sua.* Golpes: Cova aberta · Pá de terra · Enterro; depois da virada, **Solta os corvos**.
 
 ### Mata do Breu (25–33)
 
@@ -81,6 +91,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Oito-Olhos; O Lenhador sem Sombra. **Chefe do mapa:** O Uivo.
 
+- **O Uivo**: *O que a Mata do Breu escuta de noite.* Golpes: Dilacerar · Salto · O uivo; depois da virada, **Dentro da névoa**.
+
 ### Brejo Fundo (28–36)
 
 | Monstro | Corpo | Como luta |
@@ -93,6 +105,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Catador do Brejo | Gente | Rede que prende |
 
 **Raros:** Dona Lama; Papo-Verde. **Chefe do mapa:** Boca-Larga, o Jacaré Ancião.
+
+- **Boca-Larga**: *O jacaré que virou brejo.* Golpes: Bocarra · Rolamento · Rabada; depois da virada, **Maré de lama**.
 
 ### Campos de Altamonte (30–38)
 
@@ -107,6 +121,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Sir Ulrico, o Traidor; Chifre-de-Prata. **Chefe do mapa:** O Conde sem Terra.
 
+- **O Conde sem Terra**: *Perdeu tudo, menos o orgulho.* Golpes: Estocada · Carga do Conde · Isto era meu!; depois da virada, **Contradança**.
+
 ### Minas de Ferrovale (30–38)
 
 | Monstro | Corpo | Como luta |
@@ -119,6 +135,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Lampião Vivo | Objeto | Queima quem encosta |
 
 **Raros:** O Vagoneiro; Veio-Vivo. **Chefe do mapa:** A Broca.
+
+- **A Broca**: *Os mineiros soltaram, ninguém prendeu.* Golpes: Perfurar · Debaixo de você · Desmoronamento; depois da virada, **Vibração**.
 
 ### Floresta Funda (32–40)
 
@@ -133,6 +151,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Musgo-Velho; A Dama da Raiz. **Chefe do mapa:** O Galhada.
 
+- **O Galhada**: *A floresta em quatro patas.* Golpes: Investida · Raízes · Florada; depois da virada, **O ciclo**.
+
 ### Salinas Mortas (36–44)
 
 | Monstro | Corpo | Como luta |
@@ -145,6 +165,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Lagartixa de Vidro | Rasteiro | Cega com o reflexo |
 
 **Raros:** Ossada-Andante; Riso-Seco. **Chefe do mapa:** A Rainha do Sal.
+
+- **A Rainha do Sal**: *Tudo que toca, seca.* Golpes: Ferrão · Prisão de sal · Pinças; depois da virada, **Tempestade de sal**.
 
 ### Subida do Passo (40–48)
 
@@ -159,6 +181,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Barba-de-Gelo; A Velha do Passo. **Chefe do mapa:** Olho Branco.
 
+- **Olho Branco**: *Não vê, mas ouve você respirar.* Golpes: Bola de neve · Pisada · Urro gelado; depois da virada, **Avalanche**.
+
 ### Garganta dos Saqueadores (42–50)
 
 | Monstro | Corpo | Como luta |
@@ -171,6 +195,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Curandeira Saqueadora | Gente | Cura os outros: mate primeiro |
 
 **Raros:** Dente-de-Ouro; A Serpente do Poço. **Chefe do mapa:** Khaled, Senhor dos Saqueadores.
+
+- **Khaled**: *Senhor dos Saqueadores.* Golpes: Mil cortes · Dança das lâminas · Miragem; depois da virada, **Tempestade de areia**.
 
 ## Ilhas da Bruma
 
@@ -188,6 +214,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Pinça-de-Coral; O Último Náufrago. **Chefe do mapa:** O Velho Casco.
 
+- **O Velho Casco**: *Mora num galeão e não aluga.* Golpes: Pinçada · Banda de canhões · Onda; depois da virada, **Dentro do casco**.
+
 ### Porto Quebrado (44–52)
 
 | Monstro | Corpo | Como luta |
@@ -201,6 +229,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Perna-de-Ferro; A Contramestra. **Chefe do mapa:** Capitã Ferrugem.
 
+- **Capitã Ferrugem**: *Perdeu o braço, ganhou o porto.* Golpes: Salva · Abordagem · Barris!; depois da virada, **Punho de ferro**.
+
 ### Cemitério de Navios (50–58)
 
 | Monstro | Corpo | Como luta |
@@ -213,6 +243,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Peixe-Lanterna | Rasteiro | Atrai e morde |
 
 **Raros:** Sete-Mastros; A Sereia Muda. **Chefe do mapa:** O Capitão Afogado.
+
+- **O Capitão Afogado**: *Afundou de pé e continua de pé.* Golpes: Âncora · Redemoinho · Tentáculos; depois da virada, **Bafo do fundo**.
 
 ## Terra Branca
 
@@ -230,6 +262,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Bigode-Branco; O Arpoador. **Chefe do mapa:** Presa Longa.
 
+- **Presa Longa**: *Quebra navio por esporte.* Golpes: Presas · Deslize · Quebra-gelo; depois da virada, **Banho gelado**.
+
 ### Vale dos Trolls (52–60)
 
 | Monstro | Corpo | Como luta |
@@ -243,6 +277,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Nariz-de-Pedra; Mãe-Troll. **Chefe do mapa:** O Avô dos Trolls.
 
+- **O Avô dos Trolls**: *Tão velho que nasceu montanha nele.* Golpes: Varrida de tronco · Pedaço de montanha · Ronco; depois da virada, **Terremoto**.
+
 ### Penhasco dos Grifos (58–66)
 
 | Monstro | Corpo | Como luta |
@@ -255,6 +291,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Sentinela Congelada | Morto-vivo | Acorda quando você passa |
 
 **Raros:** Pena-de-Prata; O Vigia Eterno. **Chefe do mapa:** O Grifo da Serra.
+
+- **O Grifo da Serra**: *Ninguém passa por cima dele.* Golpes: Lâminas de pena · Mergulho · Vendaval; depois da virada, **Tormenta**.
 
 ## Ilhas de Brasa
 
@@ -272,6 +310,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Casca-Quente; A Queimada. **Chefe do mapa:** O Queimado-Rei.
 
+- **O Queimado-Rei**: *Mandou acender e ficou pra ver.* Golpes: Abraço em chamas · Pira · Virou cinza; depois da virada, **Coroa de fogo**.
+
 ### Forjas Mortas (62–70)
 
 | Monstro | Corpo | Como luta |
@@ -285,6 +325,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Malho-Cego; A Primeira Forja. **Chefe do mapa:** O Mestre da Bigorna.
 
+- **O Mestre da Bigorna**: *Só larga o martelo quando acabar.* Golpes: Martelada · Chuva de bigornas · Boca da fornalha; depois da virada, **Têmpera**.
+
 ### Boca da Cratera (68–76)
 
 | Monstro | Corpo | Como luta |
@@ -297,6 +339,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Adorador da Cratera | Gente | Chama fogo do chão |
 
 **Raros:** Língua-de-Fogo; A Ave que Não Morre. **Chefe do mapa:** Colosso de Basalto.
+
+- **Colosso de Basalto**: *O que esfriou na boca da cratera.* Golpes: Punho · Colunas · Erupção; depois da virada, **Magma**.
 
 ## Ilha Verde
 
@@ -314,6 +358,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Sombra-Pintada; O Cipó Vivo. **Chefe do mapa:** Rosa-Brava.
 
+- **Rosa-Brava**: *Regada com quem se perdeu.* Golpes: Chicotada de cipó · Espinheiro · Perfume; depois da virada, **Vendaval de pétalas**.
+
 ### Ruínas Cobertas (70–78)
 
 | Monstro | Corpo | Como luta |
@@ -326,6 +372,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Tatu de Pedra | Quadrúpede | Enrola e rola |
 
 **Raros:** Costas-de-Prata; A Máscara. **Chefe do mapa:** O Rei Gorila.
+
+- **O Rei Gorila**: *A máscara escolheu ele.* Golpes: Socos · Salto do rei · Tambor de guerra; depois da virada, **Joga as ruínas**.
 
 ## Aurem
 
@@ -343,6 +391,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** O Faroleiro; Quilha-Partida. **Chefe do mapa:** O Porta-Estandarte.
 
+- **O Porta-Estandarte**: *O exército acabou, a ordem não.* Golpes: Investida · Avante! · Volta do estandarte; depois da virada, **Fincar bandeira**.
+
 ### Necrópole de Aurem (78–88)
 
 | Monstro | Corpo | Como luta |
@@ -355,6 +405,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Zelador | Gente | Levanta os mortos em volta |
 
 **Raros:** A Viúva de Mármore; O Sineiro. **Chefe do mapa:** O Rei Ossudo.
+
+- **O Rei Ossudo**: *Quatro braços e nenhuma piedade.* Golpes: Mãos da cova · Caixa de costelas · Ossada; depois da virada, **Sopro da tumba**.
 
 ### Arrabalde (82–92)
 
@@ -369,6 +421,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** Capitão Severo; A Cadela do Imperador. **Chefe do mapa:** O Centurião.
 
+- **O Centurião**: *Cem homens num só.* Golpes: Pilo · Escudada · Legião; depois da virada, **Testudo**.
+
 ### Bairro dos Alquimistas (88–96)
 
 | Monstro | Corpo | Como luta |
@@ -381,6 +435,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Gosma | Rasteiro | Se divide em duas |
 
 **Raros:** Experimento Doze; O Destilador. **Chefe do mapa:** Morvan, a Sombra.
+
+- **Morvan, a Sombra**: *Abriu a ferida e ficou do lado de dentro.* Golpes: Passo na sombra · Mãos de baixo · Véu; depois da virada, **Eclipse**.
 
 ### Cidade Alta (92–100)
 
@@ -395,6 +451,8 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 **Raros:** O Provador Real; A Duquesa. **Chefe do mapa:** O Camareiro.
 
+- **O Camareiro**: *O jantar será servido.* Golpes: Reverência · Etiqueta · Lustres; depois da virada, **Sino do jantar**.
+
 ### Ferida da Pedra-Mãe (96–100)
 
 | Monstro | Corpo | Como luta |
@@ -407,3 +465,5 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Rasgo | Objeto | Puxa tudo pra perto |
 
 **Raros:** O Eco Perdido; A Lasca. **Chefe do mapa:** Coração da Pedra.
+
+- **Coração da Pedra**: *Ainda bate.* Golpes: Batida · Estilhaços · Fenda; depois da virada, **O fim do mundo**.

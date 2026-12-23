@@ -128,7 +128,7 @@ const L: Row[] = [
     g("montanha", "Pedaço de montanha", "chuva", 1.2, 1.4, "cai:pedra", "#b8bcc4", { wave: [5, 0.4] }),
     g("ronco", "Ronco", "leque", 1.1, 0.8, "vento nevoa", "#d8e4f0", { r: 5, fx: { stun: 1 } }),
     g("tremor", "Terremoto", "volta", 1.2, 1.3, "terra sobe:basalto", "#b8a890", { r: 5, wave: [5, 0.24], every: D2, f: FASE2 }),
-  ], ph: [{ at: 0.6, say: "No meu tempo…", call: ["troll-gelo", 1] }, { at: 0.25, say: "Agora acordei!", rage: 35 }], t: { regen: 0.0015 } },
+  ], ph: [{ at: 0.6, say: "No meu tempo…", call: ["troll-gelo", 1] }, { at: 0.25, say: "Agora acordei!", rage: 35 }], t: { regen: 0.0009 }, o: { hp: 18 } },
   { id: "grifo-serra", name: "O Grifo da Serra", title: "Ninguém passa por cima dele", map: "Penhasco dos Grifos", lv: 66, a: "agil", mv: [
     g("penas", "Lâminas de pena", "leque", 0.75, 1.15, "penas corte", "#ffe08a", { r: 5, wave: [3, 0.35], every: D1 }),
     g("mergulho", "Mergulho", "area", 1, 1.6, "terra penas", "#ffe8a0", { r: 10, go: "pula", again: 1 }),
@@ -160,7 +160,7 @@ const L: Row[] = [
     g("espinheiro", "Espinheiro", "estrela", 1.1, 1.2, "sobe:espinho", "#94d86a", { r: 6, wave: [3, 0.6], fx: { root: 1.2 } }),
     g("perfume", "Perfume", "volta", 1.15, 0.6, "petalas nevoa", "#ffb0d0", { r: 4, fx: { confuse: 3 } }),
     g("petalas", "Vendaval de pétalas", "faixas", 1.3, 1.2, "petalas corte", "#ff6a88", { wave: [3, 0.8], fx: dot("sangue", 1, 4), every: D2, f: FASE2 }),
-  ], ph: [{ at: 0.5, say: "Ela floresce de novo.", rage: 20, call: ["planta-boca", 1] }], t: { still: true, range: 7, shot: "#ff6a88" }, o: { speed: 0 } },
+  ], ph: [{ at: 0.5, say: "Ela floresce de novo.", rage: 20, call: ["planta-boca", 1] }], t: { still: true, range: 7, shot: "#ff6a88" }, o: { speed: 0, hp: 15.5 } },
   { id: "rei-gorila", name: "O Rei Gorila", title: "A máscara escolheu ele", map: "Ruínas Cobertas", lv: 78, a: "bruto", mv: [
     g("furia", "Socos", "arco", 0.55, 1.15, "terra", "#ffe08a", { r: 2, again: 3, every: D1 }),
     g("salto", "Salto do rei", "area", 1, 1.6, "terra folhas", "#ffe08a", { r: 9, go: "pula", again: 1 }),
@@ -203,7 +203,7 @@ const L: Row[] = [
     g("estilhacos", "Estilhaços", "estrela", 1.1, 1.4, "sobe:cristal", "#e0a0ff", { r: 7, wave: [4, 0.5] }),
     g("fenda", "Fenda", "corredor", 0.85, 1.35, "sobe:cristal terra", "#c04aff", { r: 9, again: 2 }),
     g("fim", "O fim do mundo", "faixas", 1.35, 1.6, "raio sobe:cristal", "#f0c0ff", { wave: [4, 0.7], every: [14, 18], f: FASE2 }),
-  ], ph: [{ at: 0.7, say: "Tum… tum… tum…", call: ["estilhaco", 2] }, { at: 0.4, say: "O chão canta.", rage: 25, shut: 3 }, { at: 0.15, say: "TUM. TUM. TUM.", rage: 60 }], t: { still: true, range: 7, shot: "#e08aff" }, o: { speed: 0, hp: 25 } },
+  ], ph: [{ at: 0.7, say: "Tum… tum… tum…", call: ["estilhaco", 2] }, { at: 0.4, say: "O chão canta.", rage: 25, shut: 3 }, { at: 0.15, say: "TUM. TUM. TUM.", rage: 60 }], t: { still: true, range: 7, shot: "#e08aff" }, o: { speed: 0, hp: 21 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

@@ -118,7 +118,7 @@ const viewOf = (m: Mob, scene: THREE.Scene) => {
   const id = m.sim.tpl.body ?? m.sim.tpl.id;
   return isPessoa(id) ? new PersonView(m.sim, scene) : isCreature(id) ? new CreatureView(m.sim, scene) : new MonsterView(m.sim, scene);
 };
-const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.body ?? t.id);
+const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.rare ? t.id : t.body ?? t.id);
 // embaixo da barra de vida cabe pouco: "Golem de Ferro", mas "Lobo"
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
 

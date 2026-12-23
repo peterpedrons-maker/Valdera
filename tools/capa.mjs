@@ -21,7 +21,7 @@ for (const who of ["guerreiro", "paladino", "cacador", "barbaro", "mago"]) {
     const roupa = (k) => Object.fromEntries(["head", "chest", "shoulders", "hands", "legs", "feet"].map((q) => [q, `${q}-${k}`]));
     const mk = {
       guerreiro: () => e.hero(0, 0, 0.42, "greatsword", aco, 1, null, { combat: true }),
-      paladino: () => e.hero(0, 0, -0.38, "sword", { ...aco, chest: "couraca-sagrada", shoulders: "ombreiras-sagradas", legs: "perneiras-sagradas", back: "capa-sagrada" }, 1, 1, { combat: true }),
+      paladino: () => e.hero(0, 0, -0.38, "sword", { ...aco, back: "capa-sagrada" }, 1, 1, { combat: true }),
       cacador: () => e.hero(0, 0, 0.5, "bow", roupa("couro20"), 1, null, { combat: true }),
       barbaro: () => e.hero(0, 0, -0.3, "axe", roupa("pele20"), 1, null, { combat: true }),
       mago: () => e.hero(0, 0, -0.5, "staff", roupa("tecido20"), 1, null, { combat: true }),

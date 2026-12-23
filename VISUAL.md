@@ -54,12 +54,20 @@ realista, não é anime, não é chibi.
   1 aventureiro (couro, linho, chapéu de pena, lenço vermelho) → 2 bronze (legionário: formas
   redondas, saiote carmesim) → 3 ferro (cavaleiro: aço, azul do reino, placas em leque, penacho).
   Faixa nova = silhueta nova, mais imponente que a anterior.
-- **Poucas formas, grandes e limpas.** Uma ombreira são 2 ou 3 volumes, o cabelo são umas dez mechas
-  grossas, a barba é uma massa só. Se some a 60 px de altura, não precisa existir.
+- **O mesmo item veste diferente em cada classe** (`gear-classe.ts`, função `vestir`): a roupa gasta do nível 1
+  vira gambeson de recruta (Guerreiro), túnica do templo (Paladino), batedora do bosque (Caçadora), peito nu
+  com peles (Bárbaro) e manto de aprendiz (Mago). No ferro o Guerreiro é placa nua, bico e carmesim; o
+  Paladino, do bronze em diante, é cota de malha, sobrecota comprida, marfim e asas.
+- **Poucas formas, grandes e limpas.** Uma ombreira são 2 ou 3 volumes. O cabelo são mechas largas que só
+  afinam na ponta (`lock`), em três tons, encostadas umas nas outras: mecha solta vira dedo, mecha redonda
+  vira balão. Se some a 60 px de altura, não precisa existir.
 - **Cor chapada com um sopro de textura.** Pele, cabelo e lâmina são lisos; pano, couro e metal quase.
   Volume vem da escultura, do sombreado e do contorno escuro. Um detalhe dourado por peça.
 - **Lâmina** em losango, com uma face clara e a outra escura já pintadas (`blade` em `rig.ts`).
-- Rosto: olho grande e limpo, sobrancelha cheia, nariz de uma forma só, bochecha corada.
+- Rosto: olho grande e limpo, sobrancelha cheia, nariz de uma forma só, bochecha corada. No feminino,
+  olho maior com cílio, sobrancelha fina, nariz e boca pequenos.
+- **Luz**: a borda do lado do sol acende e a do lado da sombra escurece (contorno de pincel); o pé é mais
+  escuro e azulado que a cabeça. Branco puro estoura: marfim e aço ficam um tom abaixo.
 - Morador se reconhece pelo ofício de longe: touca de padeiro, avental de ferreiro, chapéu de palha.
 - Bicho no mesmo traço da gente: cabeça grande, olho com sobrancelha que mostra a intenção, focinho e
   peito claros, dorso escuro, cor chapada (textura de pelo só na crina e no dorso). De cima se lê orelha,
@@ -68,6 +76,11 @@ realista, não é anime, não é chibi.
   passo, num giro macio. Só o morador parado usa a pose de três quartos (`facing4`).
 - Nome, vida e balão vão no alto da cabeça **inclinada** (`headAt`).
 - Quadrúpede em `monster.ts`; o resto (asa, oito pernas, esqueleto) em `creature.ts`.
+- **Raro não é parente pintado**: o de bicho leva peças assentadas no corpo (`bichos/enfeites.ts`: crista, coral,
+  panela, mastro, coroa); o de gente tem figurino próprio em `pessoas.ts`. A marca tem que se ler na sombra.
+- **Chefe é único em tudo**: corpo próprio (`bichos/chefes-gente.ts`, `bichos/chefes-feras.ts`), uma pose por golpe com
+  três tempos (arma, pancada, solta; tabela `acts`), objeto de verdade caindo ou brotando no quadrado
+  marcado (`golpes-fx.ts`: bigorna, lápide, âncora, cristal), nome na tela quando entra e fala na virada de fase.
 - Pra conferir sem carregar o vale: `npm run dev` → `/tools/estudio.html`. Mudou alguém? Rode
   `node tools/icones.mjs` (ícones e retratos) e `node tools/capa.mjs` (heróis da tela de início).
 

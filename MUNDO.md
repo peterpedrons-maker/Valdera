@@ -391,7 +391,7 @@ no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 
 | Etapa | O que entra | Pronta quando |
 |---|---|---|
-| **1. Oficinas e Campo de Prova** | ✅ Oficina de monstros e Campo de Prova (na tela de início: escolhe classe, nível e inimigo). Faltam a de peças e a de chefes | Dá pra entrar com um Guerreiro 100 e lutar |
+| **1. Oficinas e Campo de Prova** | ✅ Oficina de monstros e Campo de Prova (na tela de início: escolhe classe, nível e inimigo). ✅ Oficina de chefes, com os 31 chefes de mapa prontos (fases, ondas de golpe, objetos que caem). Falta a de peças | Dá pra entrar com um Guerreiro 100 e lutar |
 | **2. Guerreiro até o 100** | 21 habilidades, armas, placas e os 38 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
 | **2b. Ofícios** | Coleta, reforço e runas ([`OFICIOS.md`](OFICIOS.md)), começando pelo Vale | Dá pra juntar, fazer uma runa e encaixar |
 | **3. As outras quatro classes** | Habilidades, armas e conjuntos. O Paladino primeiro, porque aproveita as placas | As cinco lado a lado, equilibradas |

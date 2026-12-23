@@ -507,7 +507,7 @@ button.q:hover { filter: brightness(1.25); }
 .dmg.heal { color: #6aff8a; }
 .dmg.xp { color: #ffe28a; font-size: 18px; }
 .say-tag, .say-bubble { padding: 3px 11px; color: var(--ink) !important; font: 700 14.5px/1.2 var(--serif); background: #f2dfb2; border-radius: 9px; box-shadow: 0 0 0 1.5px #5a3616, 0 3px 6px #0008; }
-.banner { position: absolute; left: 50%; top: 19%; translate: -50% 0; width: min(620px, 92vw); padding: 12px 0; text-align: center; pointer-events: none !important; background: radial-gradient(ellipse at center, #0c0705b0, #0c070500 70%); }
+.banner { position: absolute; left: 50%; bottom: 168px; translate: -50% 0; width: min(620px, 92vw); padding: 12px 0; text-align: center; pointer-events: none !important; background: radial-gradient(ellipse at center, #0c0705b0, #0c070500 70%); }
 .banner h2 { font: 700 38px/1.1 var(--serif); color: #ffe6a8; text-shadow: 0 2px 6px #000, 0 0 2px #000; }
 .banner i { display: block; height: 14px; margin: 4px auto; background: url(@/assets/ui/divisor.webp) center / 280px 14px no-repeat; }
 .banner p { font: 700 17px/1.25 var(--sans); text-shadow: 0 1px 3px #000, 0 0 2px #000; }
@@ -541,7 +541,8 @@ button.q:hover { filter: brightness(1.25); }
 .port .target .bar, .land .target .bar { height: 19px; }
 .port .buffs { margin-top: 74px; }
 .port .buffs:empty { display: none; }
-.port .banner { top: 25%; }
+.port .banner { top: 25%; bottom: auto; }
+.land .banner { bottom: 96px; }
 .port .banner h2, .land .banner h2 { font-size: 27px; }
 .port .banner p, .land .banner p { font-size: 15px; }
 .port .dock { left: 0; right: 0; translate: none; bottom: calc(56px + env(safe-area-inset-bottom)); }

@@ -45,7 +45,7 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
       <div className="foes" role="radiogroup" aria-label="Monstro">
         {list.map((m) => (
           <button key={m.id} role="radio" aria-checked={m.id === id} className={`${m.id === id ? "on" : ""}${m.rare || m.boss ? " rare" : ""}`} onClick={() => pick(m.id)}>
-            <Face id={m.body ?? m.id} />
+            <Face id={m.rare ? m.id : m.body ?? m.id} />
             <span>{m.name}</span>
           </button>
         ))}
