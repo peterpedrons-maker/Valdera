@@ -65,6 +65,8 @@ export interface Pelo {
   ossos?: number[]; // só nestes
   cor?: string[]; // tons do tufo (senão, os da pele)
   y?: [number, number]; // só nesta faixa de altura
+  z?: [number, number]; // e nesta de comprimento (fora da cara)
+  alt?: string; // um tufo em cada três sai neste tom
   sai?: number; // quanto a ponta levanta (0.25)
   sz?: number;
 }
@@ -85,15 +87,19 @@ export const grow = (l: Prim[], k: number): Prim[] =>
     if (p.kind === "box") return { ...p, c: v(p.c), h: v(p.h), round: p.round * k, m: undefined };
     return { ...p, c: v(p.c), r: v(p.r) };
   });
-// olho saltado com pupila e sobrancelha de bravo
-export const eyes = (x: number, y: number, z: number, r: number, color: string, brow: string, dark = DK): Prim[] =>
-  both((s) => [
-    ell([x * s, y, z], [r, r * 1.08, r * 0.8], color, 0.004),
-    ell([x * s * 0.95, y - r * 0.05, z + r * 0.62], [r * 0.44, r * 0.62, r * 0.4], dark, 0.003),
-    cone([x * s * 0.42, y + r * 0.72, z + r * 0.75], [x * s * 1.5, y + r * 1.75, z - r * 0.35], r * 0.5, r * 0.36, brow, 0.012),
-  ]);
-// olho aceso, sem pupila (morto-vivo, pedra, fogo)
-export const glowEyes = (x: number, y: number, z: number, r: number, color: string): Prim[] => both((s) => [ell([x * s, y, z], [r, r * 0.8, r * 0.7], color, 0.003)]);
+// olho de bicho: órbita escura, íris na cor do bicho, pupila, brilho, pálpebra pesada e a sobrancelha de bravo
+export const eyes = (x: number, y: number, z: number, r: number, color: string, brow: string, dark = DK, fenda = false): Prim[] => [
+  ...both((s) => [
+    ell([x * s, y, z], [r * 1.02, r * 1.0, r * 0.78], dark, 0.004),
+    ell([x * s * 0.985, y - r * 0.02, z + r * 0.22], [r * 0.84, r * 0.84, r * 0.66], color, 0.002),
+    ell([x * s * 0.96, y - r * 0.02, z + r * 0.62], [r * (fenda ? 0.17 : 0.36), r * (fenda ? 0.6 : 0.42), r * 0.33], dark, 0.001),
+    ell([x * s, y + r * 0.82, z - r * 0.02], [r * 1.14, r * 0.42, r * 0.94], brow, 0.006), ell([x * s, y - r * 0.95, z - r * 0.06], [r * 1.0, r * 0.26, r * 0.74], brow, 0.008),
+    cone([x * s * 0.5, y + r * 0.9, z + r * 0.58], [x * s * 1.45, y + r * 1.62, z - r * 0.4], r * 0.38, r * 0.24, brow, 0.012),
+  ]),
+  ...[1, -1].map((s) => ell([x * s + r * 0.24, y + r * 0.2, z + r * 0.86], [r * 0.14, r * 0.14, r * 0.1], "#ffffff", 0)),
+];
+// olho aceso, sem pupila (morto-vivo, pedra, fogo): brasa no fundo da órbita
+export const glowEyes = (x: number, y: number, z: number, r: number, color: string): Prim[] => both((s) => [ell([x * s, y, z - r * 0.2], [r * 1.25, r * 1.05, r * 0.7], DK, 0.004), ell([x * s, y, z + r * 0.06], [r * 0.95, r * 0.74, r * 0.66], color, 0.002), ell([x * s, y, z + r * 0.42], [r * 0.45, r * 0.38, r * 0.36], mistura(color, "#ffffff", 0.6), 0.001)]);
 export const flat = () => 0;
 // linha de cones encadeados (cauda, chifre, tentáculo, galho)
 export function chain(pts: V3[], r0: number, r1: number, col: string, k = 0.02): Prim[] {

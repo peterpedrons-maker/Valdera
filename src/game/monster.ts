@@ -1,11 +1,10 @@
-import { ENFEITES, enfeitar } from "./bichos/enfeites";
-import { skinBones, type BoneRest } from "./bichos/pele";
+import { ENFEITES } from "./bichos/enfeites";
+import { VAZIA } from "./bichos/pele";
+import { FERAS, esculpeMandibula, type ModelDef } from "./bichos/vale";
+import { esculpirBicho } from "./escultor";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { LEAN_BEAST, turnTo } from "./stance";
-import { cone, ell, paint, sculpt, type Prim } from "./sculpt";
-
-type P3 = [number, number, number];
 import type { MonsterSim } from "../sim/monsterAI";
 
 // Apresentação dos monstros: modelo esculpido em partes articuladas e animado por código a
@@ -17,334 +16,22 @@ import type { MonsterSim } from "../sim/monsterAI";
 //            ├ 4 pernas: coxa → canela (joelho/jarrete) com a pata
 //            └ cauda em 3 segmentos (cada um segue o anterior com atraso)
 
-type V3 = [number, number, number];
-
-interface LegDef {
-  hip: V3; // relativo ao corpo
-  upper: Prim[]; // relativo ao quadril
-  knee: V3; // relativo ao quadril
-  lower: Prim[]; // relativo ao joelho
-  front: boolean;
-}
-interface ModelDef {
-  body: Prim[];
-  neck: V3;
-  head: Prim[];
-  jawPivot: V3; // relativo à cabeça
-  jaw: Prim[];
-  legs: LegDef[]; // frente-esq, frente-dir, trás-esq, trás-dir
-  tailPivot: V3;
-  tail: Prim[][]; // segmentos, cada um relativo ao próprio pivô
-  tailSeg: V3; // deslocamento de um segmento pro próximo
-  hipZ: number; // z da anca traseira (pivô da raiz)
-  hipY: number;
-  stride: number; // metros por ciclo de passada
-  chestY: number;
-  topY: number;
-}
-
-// Traço dos bichos (VISUAL.md, seção 5): cabeça grande, formas cheias, olho com sobrancelha que mostra
-// a intenção, focinho e peito claros, dorso escuro. De cima, o que se lê é orelha, cara e dorso.
-// olho saltado com pupila e sobrancelha inclinada (de bravo): `in`/`out` = pontas da sobrancelha
-const eye = (x: number, y: number, z: number, r: number, color: string, dark: string, brow: string): Prim[] =>
-  [1, -1].flatMap((s) => [
-    ell([x * s, y, z], [r, r * 1.08, r * 0.8], color, 0.004),
-    ell([x * s * 0.95, y - r * 0.05, z + r * 0.62], [r * 0.44, r * 0.62, r * 0.4], dark, 0.003),
-    cone([x * s * 0.42, y + r * 0.72, z + r * 0.75], [x * s * 1.5, y + r * 1.75, z - r * 0.35], r * 0.5, r * 0.36, brow, 0.012),
-  ]);
-
-// --------------------------------------------------------------- Lobo Cinzento
-function wolf(alfa = false): ModelDef {
-  const g = alfa ? "#5a5563" : "#8b919d", gl = alfa ? "#b7a994" : "#ece6d8", gd = alfa ? "#2c2833" : "#50545f", dk = "#211f22", pk = "#d99a90";
-  const front = (s: number): LegDef => ({
-    hip: [0.135 * s, 0.6, 0.27],
-    upper: [ell([0.01 * s, 0.0, 0], [0.09, 0.15, 0.11], g, 0.05), cone([0, -0.02, 0], [0, -0.28, 0.02], 0.09, 0.056, g, 0.04)],
-    knee: [0, -0.28, 0.02],
-    lower: [cone([0, 0, 0], [0, -0.25, 0], 0.055, 0.05, g, 0.02), ell([0, -0.27, 0.035], [0.072, 0.05, 0.095], gl, 0.03)],
-    front: true,
-  });
-  const hind = (s: number): LegDef => ({
-    hip: [0.12 * s, 0.6, -0.38],
-    upper: [ell([0.015 * s, -0.04, 0.01], [0.1, 0.17, 0.15], g, 0.05), cone([0, -0.1, 0.02], [0, -0.26, 0.07], 0.09, 0.052, g, 0.04)],
-    knee: [0, -0.26, 0.07],
-    lower: [cone([0, 0, 0], [0, -0.27, -0.07], 0.05, 0.044, g, 0.02), ell([0, -0.29, -0.03], [0.07, 0.048, 0.092], gl, 0.03)],
-    front: false,
-  });
-  const body: Prim[] = [
-    ell([0, 0.66, -0.14], [0.175, 0.165, 0.32], g, 0.08),
-    ell([0, 0.67, 0.2], [0.235, 0.25, 0.25], g, 0.08),
-    ell([0, 0.65, -0.4], [0.18, 0.175, 0.16], g, 0.07),
-    cone([0, 0.74, 0.28], [0, 0.88, 0.42], 0.2, 0.17, g, 0.06),
-    paint(ell([0, 0.46, 0], [0.16, 0.08, 0.42], gl)),
-    paint(ell([0, 0.9, -0.2], [0.13, 0.12, 0.46], gd)),
-    paint(ell([0, 0.6, 0.47], [0.17, 0.22, 0.13], gl)),
-  ];
-  // juba: poucas mechas grandes, escuras em cima e claras embaixo
-  const N = alfa ? 9 : 7;
-  for (let i = 0; i < N; i++) {
-    const a = ((i / (N - 1)) * 2 - 1) * 2.05, R = alfa ? 0.36 : 0.31, up = Math.cos(a);
-    body.push(cone([Math.sin(a) * 0.12, 0.8 + up * 0.1, 0.36], [Math.sin(a) * R, 0.78 + up * (R * 0.86), 0.08 - (alfa ? 0.05 : 0)], 0.1, 0.012, up > 0.55 ? gd : up > -0.1 ? g : gl, 0.03));
-  }
-  if (alfa) for (let i = 0; i < 4; i++) body.push(cone([0, 0.82 - i * 0.01, 0.02 - i * 0.12], [0, 0.99 - i * 0.03, -0.1 - i * 0.12], 0.06, 0.008, gd, 0.03));
-  return {
-    body,
-    neck: [0, 0.9, 0.44],
-    head: [
-      ell([0, 0.05, 0.06], [0.165, 0.15, 0.16], g, 0.05),
-      cone([0, -0.015, 0.13], [0, -0.045, 0.31], 0.1, 0.066, gl, 0.05),
-      paint(ell([0, 0.075, 0.22], [0.04, 0.06, 0.15], g)),
-      paint(ell([0, 0.2, 0.05], [0.07, 0.08, 0.14], gd)),
-      ell([0, -0.005, 0.365], [0.046, 0.036, 0.032], dk, 0.01),
-      ...[1, -1].flatMap((s) => [
-        cone([0.09 * s, -0.02, 0.08], [0.235 * s, -0.07, -0.05], 0.085, 0.01, gl, 0.04),
-        cone([0.11 * s, 0.05, 0.05], [0.24 * s, 0.05, -0.08], 0.075, 0.01, g, 0.04),
-        cone([0.095 * s, 0.14, 0.03], [0.145 * s, 0.37, -0.01], 0.075, 0.01, gd, 0.02),
-        paint(ell([0.118 * s, 0.24, 0.06], [0.03, 0.075, 0.035], pk)),
-        cone([0.04 * s, -0.06, 0.32], [0.042 * s, -0.115, 0.325], 0.014, 0.002, "#fbf7ec", 0.004),
-      ]),
-      ...eye(0.082, 0.078, 0.185, 0.04, alfa ? "#ff5a3a" : "#ffcf3f", dk, gd),
-    ],
-    jawPivot: [0, -0.075, 0.13],
-    jaw: [cone([0, 0, 0], [0, -0.012, 0.19], 0.06, 0.04, gl, 0.03), paint(ell([0, 0.03, 0.12], [0.034, 0.018, 0.1], "#b8404e"))],
-    legs: [front(1), front(-1), hind(1), hind(-1)],
-    tailPivot: [0, 0.7, -0.52],
-    tail: [
-      [cone([0, 0, 0], [0, -0.04, -0.15], 0.058, 0.09, g, 0.04)],
-      [cone([0, 0, 0], [0, -0.03, -0.15], 0.092, 0.095, g, 0.04), paint(ell([0, 0.08, -0.06], [0.06, 0.05, 0.12], gd))],
-      [cone([0, 0, 0], [0, 0.0, -0.2], 0.094, 0.014, gd, 0.03)],
-    ],
-    tailSeg: [0, -0.035, -0.15],
-    hipZ: -0.38,
-    hipY: 0.6,
-    stride: 1.25,
-    chestY: 0.68,
-    topY: 1.22,
-  };
-}
-
-// --------------------------------------------------------------- Javali Selvagem
-function boar(): ModelDef {
-  const b = "#9a6d4a", bd = "#4a3129", bl = "#c99b72", pk = "#e8a596", iv = "#fbf3df", hoof = "#33241d", dk = "#1c1213";
-  const leg = (s: number, f: boolean): LegDef => ({
-    hip: [0.2 * s, 0.4, f ? 0.26 : -0.36],
-    upper: f ? [ell([0, 0.02, 0], [0.12, 0.14, 0.13], b, 0.05), cone([0, 0, 0], [0, -0.17, 0.01], 0.115, 0.08, b, 0.03)] : [ell([0, -0.01, 0], [0.125, 0.16, 0.16], b, 0.05), cone([0, -0.04, 0], [0, -0.16, 0.03], 0.1, 0.075, b, 0.03)],
-    knee: [0, -0.17, f ? 0.01 : 0.03],
-    lower: [cone([0, 0, 0], [0, -0.15, f ? 0 : -0.03], 0.075, 0.066, bd, 0.02), ell([0, -0.185, f ? 0.02 : -0.01], [0.08, 0.045, 0.085], hoof, 0.012)],
-    front: f,
-  });
-  const body: Prim[] = [
-    ell([0, 0.58, -0.18], [0.31, 0.28, 0.4], b, 0.1),
-    ell([0, 0.7, 0.13], [0.36, 0.35, 0.31], b, 0.1),
-    paint(ell([0, 0.33, -0.05], [0.28, 0.1, 0.5], bl)),
-    paint(ell([0, 0.98, -0.05], [0.13, 0.16, 0.6], bd)),
-  ];
-  // crina: moicano de cerdas grossas da testa até a garupa
-  for (let i = 0; i < 7; i++) {
-    const k = i / 6, z = 0.36 - i * 0.135, h = 0.27 - k * 0.14, y = 0.98 - k * k * 0.17 - (i === 0 ? 0.03 : 0);
-    body.push(cone([0, y - 0.05, z], [0, y + h * 0.75, z - 0.14], 0.085 - k * 0.025, 0.01, bd, 0.025));
-  }
-  return {
-    body,
-    neck: [0, 0.66, 0.4],
-    head: [
-      cone([0, 0.04, -0.03], [0, -0.06, 0.24], 0.245, 0.15, b, 0.06),
-      paint(ell([0, 0.24, 0.02], [0.08, 0.12, 0.2], bd)),
-      paint(ell([0, -0.02, 0.3], [0.16, 0.12, 0.08], bl)),
-      ell([0, -0.055, 0.335], [0.125, 0.105, 0.05], pk, 0.012),
-      ell([0.045, -0.05, 0.375], [0.022, 0.034, 0.016], "#7a3a36", 0.004),
-      ell([-0.045, -0.05, 0.375], [0.022, 0.034, 0.016], "#7a3a36", 0.004),
-      ...[1, -1].flatMap((s) => [
-        cone([0.11 * s, -0.12, 0.2], [0.225 * s, -0.09, 0.29], 0.046, 0.038, iv, 0.008),
-        cone([0.225 * s, -0.09, 0.29], [0.235 * s, 0.09, 0.35], 0.038, 0.005, iv, 0.01),
-        cone([0.16 * s, 0.17, -0.04], [0.31 * s, 0.27, -0.12], 0.085, 0.014, b, 0.02),
-        paint(ell([0.24 * s, 0.24, -0.06], [0.07, 0.05, 0.04], pk)),
-      ]),
-      ...eye(0.125, 0.1, 0.155, 0.036, "#fff0c0", dk, bd),
-    ],
-    jawPivot: [0, -0.14, 0.1],
-    jaw: [cone([0, 0, 0], [0, -0.01, 0.17], 0.1, 0.07, bl, 0.03)],
-    legs: [leg(1, true), leg(-1, true), leg(1, false), leg(-1, false)],
-    tailPivot: [0, 0.66, -0.55],
-    tail: [
-      [cone([0, 0, 0], [0, 0.03, -0.08], 0.026, 0.022, b, 0.02)],
-      [cone([0, 0, 0], [0, -0.05, -0.05], 0.022, 0.02, b, 0.02)],
-      [ell([0, -0.04, -0.01], [0.04, 0.07, 0.04], bd, 0.02)],
-    ],
-    tailSeg: [0, -0.01, -0.07],
-    hipZ: -0.36,
-    hipY: 0.4,
-    stride: 0.95,
-    chestY: 0.6,
-    topY: 1.28,
-  };
-}
-
-// --------------------------------------------------------------- Urso Pardo
-function bear(): ModelDef {
-  const b = "#8c5c3a", bl = "#dcb48a", bd = "#573625", dk = "#1f1512", cl = "#f3ead6";
-  const paw = (y: number, z: number): Prim[] => [ell([0, y, z], [0.175, 0.09, 0.2], bd, 0.04), ...[0, 1, 2, 3].map((i) => cone([-0.105 + i * 0.07, y - 0.01, z + 0.15], [-0.11 + i * 0.073, y - 0.055, z + 0.27], 0.028, 0.004, cl, 0.006))];
-  const front = (s: number): LegDef => ({
-    hip: [0.3 * s, 0.78, 0.34],
-    upper: [ell([0.02 * s, 0, 0], [0.2, 0.26, 0.22], b, 0.08), cone([0, 0, 0], [0.01 * s, -0.36, 0.03], 0.2, 0.165, b, 0.06)],
-    knee: [0.01 * s, -0.36, 0.03],
-    lower: [cone([0, 0, 0], [0, -0.28, 0.02], 0.165, 0.155, b, 0.05), ...paw(-0.32, 0.05)],
-    front: true,
-  });
-  const hind = (s: number): LegDef => ({
-    hip: [0.27 * s, 0.78, -0.48],
-    upper: [ell([0.02 * s, -0.08, 0], [0.2, 0.28, 0.25], b, 0.08), cone([0, -0.1, 0], [0, -0.36, 0.05], 0.18, 0.145, b, 0.06)],
-    knee: [0, -0.36, 0.05],
-    lower: [cone([0, 0, 0], [0, -0.28, -0.03], 0.145, 0.14, b, 0.05), ...paw(-0.32, 0.0)],
-    front: false,
-  });
-  return {
-    body: [
-      ell([0, 0.88, -0.18], [0.44, 0.42, 0.56], b, 0.12),
-      ell([0, 1.05, 0.22], [0.48, 0.42, 0.4], b, 0.12),
-      ell([0, 0.9, -0.52], [0.4, 0.38, 0.26], b, 0.1),
-      cone([0, 1.12, 0.36], [0, 1.18, 0.62], 0.36, 0.28, b, 0.1),
-      paint(ell([0, 0.5, -0.05], [0.34, 0.12, 0.62], bl)),
-      paint(ell([0, 1.44, -0.12], [0.2, 0.26, 0.85], bd)),
-      paint(ell([0, 0.92, 0.62], [0.26, 0.1, 0.16], bl)), // meia-lua clara no peito
-    ],
-    neck: [0, 1.17, 0.62],
-    head: [
-      ell([0, 0.05, 0.1], [0.3, 0.27, 0.27], b, 0.08),
-      ell([0.17, -0.05, 0.14], [0.155, 0.14, 0.15], b, 0.07),
-      ell([-0.17, -0.05, 0.14], [0.155, 0.14, 0.15], b, 0.07),
-      ell([0, -0.07, 0.33], [0.155, 0.115, 0.15], bl, 0.04),
-      ell([0, 0.005, 0.46], [0.075, 0.052, 0.045], dk, 0.01),
-      paint(ell([0, 0.3, 0.1], [0.12, 0.1, 0.2], bd)),
-      ...[1, -1].flatMap((s) => [
-        ell([0.225 * s, 0.26, 0.02], [0.11, 0.11, 0.065], bd, 0.03),
-        ell([0.222 * s, 0.255, 0.07], [0.062, 0.062, 0.03], bl, 0.01),
-        ell([0.112 * s, 0.09, 0.315], [0.036, 0.042, 0.03], dk, 0.004),
-        ell([0.1 * s, 0.108, 0.34], [0.012, 0.012, 0.01], "#ffffff", 0.002),
-        cone([0.045 * s, 0.13, 0.345], [0.2 * s, 0.205, 0.27], 0.034, 0.024, bd, 0.012),
-      ]),
-    ],
-    jawPivot: [0, -0.15, 0.22],
-    jaw: [
-      cone([0, 0, 0], [0, -0.015, 0.2], 0.105, 0.075, bl, 0.03),
-      paint(ell([0, 0.05, 0.13], [0.065, 0.03, 0.12], "#b8404e")),
-      cone([0.055, 0.03, 0.18], [0.055, 0.09, 0.19], 0.018, 0.003, cl, 0.004),
-      cone([-0.055, 0.03, 0.18], [-0.055, 0.09, 0.19], 0.018, 0.003, cl, 0.004),
-    ],
-    legs: [front(1), front(-1), hind(1), hind(-1)],
-    tailPivot: [0, 1.0, -0.76],
-    tail: [[ell([0, 0.02, -0.02], [0.1, 0.1, 0.085], bd, 0.03)], [ell([0, 0, 0], [0.02, 0.02, 0.02], bd, 0.01)], [ell([0, 0, 0], [0.02, 0.02, 0.02], bd, 0.01)]],
-    tailSeg: [0, 0, -0.02],
-    hipZ: -0.48,
-    hipY: 0.78,
-    stride: 1.5,
-    chestY: 0.95,
-    topY: 1.85,
-  };
-}
-
-// --------------------------------------------------------------- Ratazana
-function rat(): ModelDef {
-  const b = "#8a7466", bl = "#d9c3ae", bd = "#4d3e38", pk = "#e8a79a", dk = "#1a1212";
-  const leg = (s: number, front: boolean): LegDef => ({
-    hip: [0.12 * s, 0.24, front ? 0.17 : -0.2],
-    upper: [ell([0, -0.02, 0], [front ? 0.065 : 0.09, front ? 0.08 : 0.12, front ? 0.07 : 0.12], b, 0.03)],
-    knee: [0.01 * s, -0.1, front ? 0.02 : 0.03],
-    lower: [cone([0, 0, 0], [0, -0.09, 0.01], 0.034, 0.026, b, 0.015), ell([0, -0.115, 0.04], [0.042, 0.024, 0.07], pk, 0.012)],
-    front,
-  });
-  return {
-    body: [
-      ell([0, 0.33, -0.12], [0.2, 0.2, 0.28], b, 0.08),
-      ell([0, 0.32, 0.12], [0.155, 0.155, 0.18], b, 0.07),
-      paint(ell([0, 0.15, 0], [0.16, 0.08, 0.34], bl)),
-      paint(ell([0, 0.54, -0.1], [0.1, 0.09, 0.34], bd)),
-      ...[0, 1, 2, 3].map((i) => cone([0, 0.47 - i * 0.012, 0.1 - i * 0.12], [0, 0.6 - i * 0.02, -0.01 - i * 0.12], 0.05, 0.008, bd, 0.025)),
-    ],
-    neck: [0, 0.37, 0.24],
-    head: [
-      ell([0, 0.02, 0.05], [0.13, 0.115, 0.13], b, 0.05),
-      cone([0, 0, 0.1], [0, -0.035, 0.25], 0.09, 0.04, bl, 0.04),
-      ell([0, -0.02, 0.29], [0.032, 0.026, 0.024], pk, 0.008),
-      ...[1, -1].flatMap((s) => [
-        ell([0.13 * s, 0.13, -0.01], [0.085, 0.09, 0.028], b, 0.02),
-        ell([0.13 * s, 0.128, 0.016], [0.058, 0.062, 0.016], pk, 0.008),
-        cone([0.014 * s, -0.055, 0.25], [0.014 * s, -0.115, 0.255], 0.017, 0.009, "#fdf6dc", 0.003),
-      ]),
-      ...eye(0.07, 0.055, 0.135, 0.03, "#ff5438", dk, bd),
-    ],
-    jawPivot: [0, -0.055, 0.1],
-    jaw: [cone([0, 0, 0], [0, -0.012, 0.12], 0.045, 0.022, bl, 0.02)],
-    legs: [leg(1, true), leg(-1, true), leg(1, false), leg(-1, false)],
-    tailPivot: [0, 0.3, -0.38],
-    tail: [[cone([0, 0, 0], [0, -0.04, -0.2], 0.044, 0.034, pk, 0.02)], [cone([0, 0, 0], [0, 0.0, -0.2], 0.034, 0.024, pk, 0.01)], [cone([0, 0, 0], [0, 0.07, -0.18], 0.024, 0.006, pk, 0.01)]],
-    tailSeg: [0, -0.02, -0.2],
-    hipZ: -0.2,
-    hipY: 0.24,
-    stride: 0.62,
-    chestY: 0.32,
-    topY: 0.72,
-  };
-}
-
-const DEFS: Record<string, () => ModelDef> = { lobo: () => wolf(), javali: boar, urso: bear, ratazana: rat };
 const BIG: Record<string, number> = { ratazana: 1.35 };
 interface Geos {
   def: ModelDef;
-  skin: THREE.BufferGeometry; // corpo, cabeça, pernas e cauda numa superfície só (com pesos por osso)
+  skin: THREE.BufferGeometry | null; // corpo, cabeça, pernas e cauda numa superfície só (com pesos por osso)
+  espera: ((g: THREE.BufferGeometry) => void)[]; // a escultura sai do Worker
   jaw: THREE.BufferGeometry; // a mandíbula continua solta (pra boca abrir de verdade)
 }
 
-// desloca uma primitiva (as partes são escritas relativas ao próprio pivô)
-function shift(p: Prim, o: P3): Prim {
-  const add = (v: P3): P3 => [v[0] + o[0], v[1] + o[1], v[2] + o[2]];
-  if (p.kind === "cone") return { ...p, a: add(p.a), b: add(p.b) };
-  if (p.kind === "box") return { ...p, c: add(p.c), m: undefined };
-  return { ...p, c: add(p.c) } as Prim;
-}
-const addV = (a: P3, b: P3): P3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-
-// Ossos do quadrúpede em pose de descanso (coordenadas do modelo). Ordem: corpo, cabeça,
-// coxa/canela de cada perna, segmentos da cauda. `parent` aponta pro índice do pai.
-function restBones(d: ModelDef): BoneRest[] {
-  const out: BoneRest[] = [{ at: [0, d.hipY, d.hipZ], parent: -1 }, { at: d.neck, parent: 0 }];
-  for (const l of d.legs) {
-    out.push({ at: l.hip, parent: 0 });
-    out.push({ at: addV(l.hip, l.knee), parent: out.length - 1 });
-  }
-  d.tail.forEach((_, i) => out.push({ at: i === 0 ? d.tailPivot : addV(d.tailPivot, [d.tailSeg[0] * i, d.tailSeg[1] * i, d.tailSeg[2] * i]), parent: i === 0 ? 0 : out.length - 1 }));
-  return out;
-}
-
-const SCULPT: Record<string, { voxel: number; k: number; blend: number }> = {
-  lobo: { voxel: 0.018, k: 0.035, blend: 0.12 },
-  javali: { voxel: 0.02, k: 0.04, blend: 0.13 },
-  urso: { voxel: 0.026, k: 0.06, blend: 0.2 },
-  ratazana: { voxel: 0.015, k: 0.03, blend: 0.07 },
-};
-
 const geoCache = new Map<string, Geos>();
-const FURHSL = { h: 0, s: 0, l: 0 };
 function geometries(kind: string, id = kind): Geos {
   if (!(id in ENFEITES)) id = kind;
   let g = geoCache.get(id);
   if (!g) {
-    const def = DEFS[kind]();
-    enfeitar(id, [def.body, def.head]);
-    const cfg = SCULPT[kind];
-    const bones = restBones(def);
-    // cada grupo de primitivas pertence a um osso; o SDF une tudo com uma mistura suave entre grupos
-    const groups: Prim[][] = [def.body, def.head.map((p) => shift(p, def.neck))];
-    def.legs.forEach((l) => {
-      groups.push(l.upper.map((p) => shift(p, l.hip)));
-      groups.push(l.lower.map((p) => shift(p, addV(l.hip, l.knee))));
-    });
-    def.tail.forEach((t, i) => groups.push(t.map((p) => shift(p, bones[2 + def.legs.length * 2 + i].at))));
-    // cor chapada, como a gente do jogo; só as partes escuras (crina, dorso) levam textura de pelo
-    const fur = (hex: string) => (new THREE.Color(hex).getHSL(FURHSL).l < 0.055 && FURHSL.l > 0.016 ? 12 : 0);
-    const geo = sculpt(groups.flat(), cfg.voxel, 0.18, { groups, k: cfg.k, texFn: fur, counter: 0.3, tie: 0.004 });
-    skinBones(geo, bones, cfg.blend);
-    g = { def, skin: geo, jaw: sculpt(def.jaw, 0.014, 0.18, {}) };
-    geoCache.set(id, g);
+    const def = FERAS[kind](), q: Geos = { def, skin: null, espera: [], jaw: esculpeMandibula(def) };
+    esculpirBicho("fera:" + kind, id, (skin) => ((q.skin = skin), q.espera.splice(0).forEach((f) => f(skin))));
+    geoCache.set(id, (g = q));
   }
   return g;
 }
@@ -361,6 +48,7 @@ export class MonsterView {
   private upper: THREE.Bone[] = [];
   private lower: THREE.Bone[] = [];
   private tail: THREE.Bone[] = [];
+  private falta = false; // a malha ainda está sendo esculpida
   private mat: THREE.MeshToonMaterial;
   private warn: THREE.Mesh;
   private phase = Math.random() * 10;
@@ -423,7 +111,8 @@ export class MonsterView {
     const order: THREE.Bone[] = [this.body, this.head];
     for (let i = 0; i < 4; i++) order.push(this.upper[i], this.lower[i]);
     order.push(...this.tail);
-    const skinned = new THREE.SkinnedMesh(g.skin, this.mat);
+    const skinned = new THREE.SkinnedMesh(g.skin ?? VAZIA, this.mat);
+    if (!g.skin) (this.falta = true), g.espera.push((skin) => ((skinned.geometry = skin), (this.falta = false)));
     skinned.castShadow = true;
     skinned.frustumCulled = false;
     skinned.add(this.root);
@@ -681,7 +370,7 @@ export class MonsterView {
 
     this.flashT = Math.max(0, this.flashT - dt);
     this.mat.emissive.setScalar(this.flashT * 3.2);
-    this.group.visible = !(st === "dead" && s.deadT > 3.2);
+    this.group.visible = !(st === "dead" && s.deadT > 3.2) && !this.falta;
   }
 
   dispose() {

@@ -44,4 +44,8 @@ export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: numbe
   geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(idx, 4));
   geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(wt, 4));
 }
-
+// malha vazia: o lugar da pele enquanto o Worker esculpe
+export const VAZIA = new THREE.BufferGeometry();
+VAZIA.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+VAZIA.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(12), 4));
+VAZIA.setAttribute("skinWeight", new THREE.Float32BufferAttribute(new Float32Array(12), 4));

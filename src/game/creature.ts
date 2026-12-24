@@ -5,6 +5,7 @@ import { ENFEITES } from "./bichos/enfeites";
 import { E, type Act, type Def } from "./bichos/base";
 import { defDe, temBicho } from "./bichos/esculpe";
 import { CorpoHeroi, preparaCorpo, temFigurino } from "./corpo-heroi";
+import { VAZIA } from "./bichos/pele";
 import { esculpirBicho } from "./escultor";
 import { turnTo } from "./stance";
 
@@ -56,10 +57,6 @@ function build(body: string, id = body): Built {
   return q;
 }
 
-const VAZIA = new THREE.BufferGeometry();
-VAZIA.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
-VAZIA.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(12), 4));
-VAZIA.setAttribute("skinWeight", new THREE.Float32BufferAttribute(new Float32Array(12), 4));
 // esculpe antes, pra não travar quando o chefe aparecer
 export const prebuild = (id: string, rare?: string) => void (isCreature(id) && build(id, rare));
 

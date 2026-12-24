@@ -1,10 +1,10 @@
 import { bounds, campo, cone, type Prim } from "../sculpt";
-import { dado, type Def, type V3 } from "./base";
+import { dado, type Pelo, type V3 } from "./base";
 
 // Espalha os tufos: sorteia pontos na superfície de cada osso (só onde a cor é de pelo, e só do lado de
 // fora do corpo inteiro) e deita uma cunha em cada um, acompanhando o sentido do pelo.
-export function espalhaPelo(def: Def, groups: Prim[][]): Prim[][] {
-  const lista = def.pelo ? (Array.isArray(def.pelo) ? def.pelo : [def.pelo]) : [];
+export function espalhaPelo(pelo: Pelo | Pelo[] | undefined, groups: Prim[][]): Prim[][] {
+  const lista = pelo ? (Array.isArray(pelo) ? pelo : [pelo]) : [];
   if (!lista.length) return groups;
   const solidos = groups.map((g) => g.filter((p) => !p.paint)), caixas = solidos.map((g) => (g.length ? bounds(g) : null)), campos = solidos.map((g) => campo(g));
   const dist = (x: number, y: number, z: number, m = 0.12) => {
@@ -34,7 +34,7 @@ export function espalhaPelo(def: Def, groups: Prim[][]): Prim[][] {
         // sai até a pele de verdade; se ainda ficar enterrado, outro lugar
         let d = dist(x, y, z), k = 0;
         for (; k < 5 && Math.abs(d) > 0.006; k++) (x -= dx * d), (y -= dy * d), (z -= dz * d), (d = dist(x, y, z));
-        if (Math.abs(d) > 0.012 || y < 0.05 || (o.y && (y < o.y[0] || y > o.y[1]))) continue;
+        if (Math.abs(d) > 0.012 || y < 0.05 || (o.y && (y < o.y[0] || y > o.y[1])) || (o.z && (z < o.z[0] || z > o.z[1]))) continue;
         if (postos.some((v) => (v[0] - x) ** 2 + (v[1] - y) ** 2 + (v[2] - z) ** 2 < min2)) continue;
         // a peça mais próxima ali tem que ser pelo mesmo (não cinto, olho, armadura)
         let perto = 1e9, cor = "";
@@ -48,7 +48,7 @@ export function espalhaPelo(def: Def, groups: Prim[][]): Prim[][] {
         const base: V3 = [x - n[0] * R * 0.45, y - n[1] * R * 0.45, z - n[2] * R * 0.45], ponta: V3 = [x + (T[0] / tl) * L + n[0] * L * s, y + (T[1] / tl) * L + n[1] * L * s, z + (T[2] / tl) * L + n[2] * L * s];
         if (ponta[1] < 0.02) continue;
         postos.push([x, y, z]);
-        novos[gi].push(cone(base, ponta, R, R * 0.08, tons ? tons[Math.floor(rnd() * tons.length)] : cor, R * 0.5, o.sz ? ({ sz: o.sz } as Partial<Prim>) : undefined));
+        novos[gi].push(cone(base, ponta, R, R * 0.08, tons ? tons[Math.floor(rnd() * tons.length)] : o.alt && rnd() < 0.33 ? o.alt : cor, R * 0.5, o.sz ? ({ sz: o.sz } as Partial<Prim>) : undefined));
       }
     });
   });

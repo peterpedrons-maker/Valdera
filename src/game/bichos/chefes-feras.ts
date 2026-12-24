@@ -95,7 +95,7 @@ export const CHEFES_FERAS: Record<string, () => Def> = {
     });
   },
   // ------------------------------------------------------------ Lobo Alfa: juba prateada, cicatriz, colar de ossos
-  "lobo-alfa": () => quad({
+  "lobo-alfa": () => quad({ pelo: 1.5, pele: ["#a8aebd", "#8a90a2"],
     c: { m: "#6e7486", l: "#dfe2ea", d: "#3a3e4e", eye: "#ffb02a" }, L: 0.52, W: 0.235, H: 0.235, leg: 0.62, lr: 0.078, chest: 1.24, foot: "garra", neck: [0.22, 0.14, 0.2], ruff: true, mane: 0.16,
     head: { ...canine, r: [0.17, 0.15, 0.165], sn: [0.21, 0.115, 0.066, 0.055], fang: -0.1, mark: [paint(cone([-0.12, 0.16, 0.14], [-0.03, -0.02, 0.22], 0.012, 0.008, "#d8606a", 0))] }, hs: 1.2, tail: "peluda", scale: 1.5,
     extra: ({ y, L, W, H }) => [...Array.from({ length: 9 }, (_, i) => { const a = ((i / 8) * 2 - 1) * 1.9; return cone([sin(a) * W * 0.95, y + H * 0.35 + cos(a) * H * 0.95, L * 0.62], [sin(a) * W * 1.6, y + H * 0.15 + cos(a) * H * 1.65, L * 0.05], 0.1, 0.012, i % 2 ? "#a8aebd" : "#8a90a2", 0.05); }), ...Array.from({ length: 7 }, (_, i) => { const a = ((i / 6) * 2 - 1) * 1.1; return cone([sin(a) * W * 1.1, y - H * 0.55 * cos(a) + 0.02, L * 0.92], [sin(a) * W * 1.15, y - H * 0.55 * cos(a) - 0.13, L * 0.98], 0.026, 0.005, IV, 0.006); }), ...[0, 1, 2].map((i) => paint(cone([W, y + 0.1 - i * 0.05, -L * 0.1], [W * 0.95, y - 0.02 - i * 0.05, -L * 0.4], 0.013, 0.006, "#d8606a", 0)))],

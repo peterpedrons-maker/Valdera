@@ -4,6 +4,7 @@ import { E, type Bone, type Def, type V3 } from "./base";
 import { ENFEITES, enfeitar } from "./enfeites";
 import { espalhaPelo } from "./pelo";
 import { skinBones } from "./pele";
+import { esculpeFera } from "./vale";
 import { box, cone, ell, paint, ring, sculpt, type Prim } from "../sculpt";
 import { LEAN, LEAN_BEAST } from "../stance";
 
@@ -155,10 +156,11 @@ const DEFS: Record<string, () => Def> = { morcego: bat, aranha: () => spider(), 
 export const temBicho = (id: string) => id in DEFS;
 export const defDe = (body: string): Def => DEFS[body]();
 export function esculpeBicho(body: string, id: string): THREE.BufferGeometry {
+  if (body.startsWith("fera:")) return esculpeFera(body.slice(5), id);
   const def = DEFS[body]();
   let groups = def.bones.map((b) => [...b.prims]);
   if (id in ENFEITES) enfeitar(id, groups); // raro: o corpo do parente com a marca dele
-  groups = espalhaPelo(def, groups);
+  groups = espalhaPelo(def.pelo, groups);
   const familia = def.pele ? new Set(def.pele) : undefined;
   const skin = sculpt(groups.flat(), def.voxel, 0.34, { groups, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003, counter: def.dorso, familia });
   skinBones(skin, def.bones, def.blend);
