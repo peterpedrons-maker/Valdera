@@ -146,7 +146,7 @@ export function biped(o: BipO): Def {
   }
   const m = o.mode ?? "bate";
   return {
-    bones, voxel: o.voxel ?? 0.0185, blend: o.rock ? 0.03 : a0 * 1.3, k: o.rock ? 0.008 : 0.04, top: o.top ?? leg + H + 0.4 * (o.hs ?? 1.15), scale: o.scale ?? 1.2, lean: LEAN, stride: leg * 2.4, big: [[2, o.hs ?? 1.15]], tex: (h) => o.tex?.[h] ?? (vivo && T.set.has(h) ? (o.peludo ? 12 : 14) : 0), glow: o.glow, alpha: o.alpha, dorso: vivo ? 0.2 : undefined, pele: vivo ? [...T.set, ...(o.pele ?? [])] : undefined, pelo: o.pelo ?? (o.peludo ? { cols: [o.c, T.ds], n: 60, len: 0.13, r: 0.036, flow: [0, -1, -0.15], cor: [o.c, T.ds, T.ds, T.c1] } : undefined),
+    bones, voxel: o.voxel ?? 0.0205, blend: o.rock ? 0.03 : a0 * 1.3, k: o.rock ? 0.008 : 0.04, top: o.top ?? leg + H + 0.4 * (o.hs ?? 1.15), scale: o.scale ?? 1.2, lean: LEAN, stride: leg * 2.4, big: [[2, o.hs ?? 1.15]], tex: (h) => o.tex?.[h] ?? (vivo && T.set.has(h) ? (o.peludo ? 12 : 14) : 0), glow: o.glow, alpha: o.alpha, dorso: vivo ? 0.2 : undefined, abre: { 3: 0.42, 5: -0.42 }, pele: vivo ? [...T.set, ...(o.pele ?? [])] : undefined, pelo: o.pelo ?? (o.peludo ? { cols: [o.c, T.ds], n: 60, len: 0.13, r: 0.036, flow: [0, -1, -0.15], cor: [o.c, T.ds, T.ds, T.c1] } : undefined),
     anim({ t, phase, run, st, k, B, root }) {
       const s = sin(phase), dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? k : 0, hit = st === "hit" ? 1 - k : 0, on = st === "windup" || st === "strike", br = sin(t * 1.9), stiff = m === "duro" ? 0.6 : 1;
       const lean = m === "macaco" ? 0.42 : 0.04 + run * 0.1;

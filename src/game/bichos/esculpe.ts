@@ -161,8 +161,11 @@ export function esculpeBicho(body: string, id: string): THREE.BufferGeometry {
   let groups = def.bones.map((b) => [...b.prims]);
   if (id in ENFEITES) enfeitar(id, groups); // raro: o corpo do parente com a marca dele
   groups = espalhaPelo(def.pelo, groups);
+  // braço, antebraço e o que estiver preso neles giram juntos, em volta do ombro
+  const ombro = (i: number): number => { const p = def.bones[i].parent, o = p >= 0 ? ombro(p) : -1; return o >= 0 ? o : def.abre?.[i] ? i : -1; };
+  const spread = def.abre && def.bones.map((_, i) => { const o = ombro(i); return o < 0 ? null : { x: def.bones[o].at[0], y: def.bones[o].at[1], ang: def.abre![o] }; });
   const familia = def.pele ? new Set(def.pele) : undefined;
-  const skin = sculpt(groups.flat(), def.voxel, 0.34, { groups, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003, counter: def.dorso, familia });
-  skinBones(skin, def.bones, def.blend);
+  const skin = sculpt(groups.flat(), def.voxel, 0.34, { groups, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003, counter: def.dorso, familia, spread });
+  skinBones(skin, def.bones, def.blend, spread);
   return skin;
 }

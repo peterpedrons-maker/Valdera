@@ -54,6 +54,7 @@ export interface Def {
   k?: number; // fusão entre ossos
   pele?: Iterable<string>; // tons da mesma pele ou pelagem: viram degradê
   pelo?: Pelo | Pelo[]; // tufos espalhados pela superfície
+  abre?: Record<number, number>; // osso → ângulo: esculpido de braço aberto, volta pro descanso ao pesar (axila limpa)
   dorso?: number; // costas mais escuras que a barriga, com mancha (0 = nada)
 }
 // Tufos de pelo (ou de musgo, de pena curta): cunhas deitadas na superfície, no sentido `flow`.
