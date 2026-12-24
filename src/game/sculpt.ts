@@ -16,7 +16,7 @@ export type Prim =
   | { kind: "ring"; c: V3; R: number; r: number; sz?: number; k?: number; color: string; paint?: boolean; sub?: boolean }
   // caixa com cantos arredondados e rotação (placas de armadura, fivelas, cintos): dá borda
   // definida onde ellipsoides ficariam "massinha"
-  | { kind: "box"; c: V3; h: V3; round: number; rot?: V3; k?: number; color: string; paint?: boolean; sub?: boolean; m?: number[] }
+  | { kind: "box"; c: V3; h: V3; round: number; rot?: V3; k?: number; color: string; paint?: boolean; sub?: boolean; m?: number[]; pena?: { haste: string; ponta?: string } }
   | Saia;
 
 // saia maciça: nasce no cinto e abre até a barra. Vira parte do corpo, então a perna não atravessa o pano.
@@ -123,6 +123,12 @@ function primDist(p: Prim, x: number, y: number, z: number): number {
     const ly = m[3] * dx + m[4] * dy + m[5] * dz;
     const lz = m[6] * dx + m[7] * dy + m[8] * dz;
     const r = p.round;
+    // pena (ou folha): a caixa afina na raiz e fecha em ponta redonda (a ponta fica em -z)
+    if (p.pena) {
+      const u = 0.5 - lz / (2 * p.h[2]), v = Math.max(0, (u - 0.5) / 0.5), w = p.h[0] * (u < 0.22 ? 0.45 + u * 2.5 : 1) * Math.sqrt(Math.max(0.0004, 1 - Math.min(1, v) ** 2.4));
+      const qx = Math.abs(lx) - Math.max(w, r) + r, qy = Math.abs(ly) - p.h[1] * (1 - 0.35 * Math.abs(lx) / p.h[0]) + r * 0.5, qz = Math.abs(lz) - p.h[2] + r;
+      return (hyp(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r * 0.6) * 0.85;
+    }
     const qx = Math.abs(lx) - p.h[0] + r, qy = Math.abs(ly) - p.h[1] + r, qz = Math.abs(lz) - p.h[2] + r;
     return hyp(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
   }
@@ -567,6 +573,11 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
       }
     }
     if (on?.kind === "saia") best = matIndex(saiaColor(on, x, y, z));
+    if (on?.kind === "box" && on.pena) {
+      const m = boxMatrix(on), dx = x - on.c[0], dy = y - on.c[1], dz = z - on.c[2], lx = m[0] * dx + m[1] * dy + m[2] * dz, u = 0.5 - (m[6] * dx + m[7] * dy + m[8] * dz) / (2 * on.h[2]);
+      if (Math.abs(lx) < on.h[0] * 0.13 && u < 0.86) best = matIndex(on.pena.haste);
+      else if (on.pena.ponta && u > 0.74 - 0.1 * Math.abs(lx / on.h[0])) best = matIndex(on.pena.ponta);
+    }
     for (let i = 0; i < pa.length; i++) {
       const c = ps[i], dx = x - c[0], dy = y - c[1], dz = z - c[2];
       // tinta de pele só pega em pele: a correia por cima da barriga continua correia

@@ -1,5 +1,5 @@
 import { box, cone, ell, paint, ring, type Prim } from "../sculpt";
-import { DK, E, IV, PI, abs, both, chain, cos, eyes, glowEyes, sin, type Bone, type Def, type V3 } from "./base";
+import { DK, E, IV, PI, abs, both, chain, cos, eyes, glowEyes, mistura, sin, type Bone, type Def, type V3 } from "./base";
 import { quad } from "./quad";
 
 // ================================================================= aves
@@ -10,22 +10,34 @@ interface BirdO {
   walk?: boolean; // anda no chão (pinguim)
   ears?: boolean; glow?: string; glowEye?: boolean; scale?: number; y?: number; ribs?: boolean; mark?: Prim[];
 }
-const feather = (x: number, y: number, z: number, L: number, w: number, a: number, s: number, col: string): Prim =>
-  box([x + (sin(a) * L * 0.5) * s, y, z - cos(a) * L * 0.5], [w, 0.011, L * 0.5], col, 0.01, [0, -a * s, 0], 0.012);
+// pena deitada: nasce em (x, y, z), aponta pra trás e abre `a` pro lado de fora; `cai` baixa a ponta
+const feather = (x: number, y: number, z: number, L: number, w: number, a: number, s: number, col: string, ponta?: string, cai = 0): Prim =>
+  ({ ...box([x + sin(a) * L * 0.5 * s, y - sin(cai) * L * 0.5, z - cos(a) * L * 0.5], [w, 0.0105, L * 0.5], col, 0.008, [-cai, -a * s, 0], 0.006), pena: { haste: mistura(col, "#1a1210", 0.4), ponta } }) as Prim;
+// asa em três camadas: rêmiges compridas embaixo, coberteiras e as penas miúdas do ombro por cima
 export function wingBones(s: number, y: number, z: number, span: number, c: string, d: string, l: string, parent: number, first: number): Bone[] {
   const a: V3 = [0.11 * s, y, z], b: V3 = [(0.11 + span * 0.42) * s, y + 0.05, z + 0.05], e: V3 = [(0.11 + span * 0.8) * s, y + 0.02, z - 0.03];
+  const c1 = mistura(c, "#ffffff", 0.04), c2 = mistura(c, d, 0.35), d1 = mistura(d, "#000000", 0.08), dp = mistura(d, "#000000", 0.45), l1 = mistura(l, c, 0.35);
+  const sob = (i: number, n: number): V3 => { const t = i / (n - 1); return [0.09 + span * 0.42 * t, y + 0.05 * t, z + 0.05 * t]; }, fora = (i: number, n: number): V3 => { const t = i / (n - 1); return [0.11 + span * (0.4 + 0.4 * t), y + 0.05 - 0.03 * t, z + 0.05 - 0.08 * t]; };
   return [
-    { at: a, parent, prims: [cone(a, b, 0.06, 0.045, c, 0.02), ...[0, 1, 2, 3].map((i) => feather((0.15 + span * 0.12 * i) * s, y - 0.005 + i * 0.008, z + 0.02, 0.33 * span + 0.05, 0.052 * span + 0.012, 0.05 + i * 0.05, s, i % 2 ? d : c)), ...[0, 1, 2].map((i) => feather((0.17 + span * 0.13 * i) * s, y + 0.022 + i * 0.008, z + 0.045, 0.2 * span, 0.052 * span + 0.01, 0.1, s, l))] },
-    { at: b, parent: first, prims: [cone(b, e, 0.044, 0.022, c, 0.02), ...[0, 1, 2, 3, 4].map((i) => feather(b[0] + (0.04 + i * span * 0.095) * s, y + 0.045 - i * 0.004, z + 0.035 - i * 0.012, (0.36 - i * 0.02) * span + 0.05, 0.043 * span + 0.01, 0.3 + i * 0.27, s, d)), ...[0, 1, 2].map((i) => feather(b[0] + (0.02 + i * span * 0.12) * s, y + 0.07, z + 0.045, 0.19 * span, 0.046 * span + 0.008, 0.35 + i * 0.2, s, c))] },
+    { at: a, parent, prims: [cone(a, b, 0.056, 0.042, c, 0.02),
+      ...Array.from({ length: 7 }, (_, i) => { const q = sob(i, 7); return feather(q[0] * s, q[1] - 0.012 + (i % 2) * 0.006, q[2] - 0.01, (0.34 + i * 0.012) * span + 0.05, 0.044 * span + 0.012, 0.02 + i * 0.035, s, i % 2 ? d : d1, dp); }),
+      ...Array.from({ length: 6 }, (_, i) => { const q = sob(i + 0.4, 6.4); return feather(q[0] * s, q[1] + 0.016 + (i % 2) * 0.005, q[2] + 0.012, 0.21 * span + 0.03, 0.044 * span + 0.01, 0.06 + i * 0.03, s, i % 2 ? c1 : c2, d); }),
+      ...Array.from({ length: 6 }, (_, i) => { const q = sob(i, 6); return feather(q[0] * s, q[1] + 0.036 + (i % 2) * 0.004, q[2] + 0.034, 0.115 * span + 0.02, 0.04 * span + 0.008, 0.08, s, i % 2 ? l1 : l, c); })] },
+    { at: b, parent: first, prims: [cone(b, e, 0.042, 0.02, c, 0.02),
+      ...Array.from({ length: 8 }, (_, i) => { const q = fora(i, 8); return feather(q[0] * s, q[1] - 0.008 + (i % 2) * 0.006, q[2] - 0.004, (0.38 + 0.05 * sin(i * 0.5)) * span + 0.05, 0.032 * span + 0.011, 0.24 + i * 0.165, s, i % 2 ? d : d1, dp); }),
+      ...Array.from({ length: 6 }, (_, i) => { const q = fora(i, 6); return feather(q[0] * s, q[1] + 0.018 + (i % 2) * 0.004, q[2] + 0.014, 0.2 * span + 0.02, 0.034 * span + 0.009, 0.24 + i * 0.17, s, i % 2 ? c1 : c2, d); }),
+      ...Array.from({ length: 5 }, (_, i) => { const q = fora(i, 5); return feather(q[0] * s, q[1] + 0.036, q[2] + 0.026, 0.1 * span + 0.02, 0.032 * span + 0.008, 0.26 + i * 0.19, s, i % 2 ? l1 : c1, c); })] },
   ];
 }
 export function bird(o: BirdO): Def {
   const y = o.y ?? (o.walk ? 0.42 : 1.0), [bw, bh, bl] = o.body ?? [0.17, 0.17, 0.27], sp = o.span ?? 1, nk = o.neck ?? 0.13, hc = o.hd ?? o.c, hy = y + bh * 0.6 + nk, hz = bl * 0.85 + nk * 0.35;
   const torso: Prim[] = o.ribs
     ? [cone([0, y + 0.08, -bl], [0, y + 0.1, bl * 0.8], 0.036, 0.04, o.c, 0.01), ...[0, 1, 2, 3].map((i) => box([0, y, -bl * 0.5 + i * bl * 0.36], [bw * 0.85, bh * 0.8, 0.016], o.c, 0.02)), ell([0, y, 0], [bw * 0.6, bh * 0.6, bl * 0.7], "#2a2238", 0.002)]
-    : [ell([0, y, 0], [bw, bh, bl], o.c, 0.05), paint(ell([0, y - bh * 0.6, bl * 0.3], [bw * 0.95, bh, bl], o.l)), paint(ell([0, y + bh * 1.1, -bl * 0.1], [bw * 0.8, bh * 0.55, bl], o.d))];
+    : [ell([0, y, 0], [bw, bh, bl], o.c, 0.05), ...both((s) => [ell([bw * 0.45 * s, y - bh * 0.12, bl * 0.45], [bw * 0.6, bh * 0.75, bl * 0.5], o.c, 0.04), ell([bw * 0.62 * s, y + bh * 0.35, bl * 0.12], [bw * 0.45, bh * 0.5, bl * 0.5], o.c, 0.04)]), paint(ell([0, y - bh * 0.6, bl * 0.3], [bw * 0.95, bh, bl], o.l)), paint(ell([0, y + bh * 1.1, -bl * 0.1], [bw * 0.8, bh * 0.55, bl], o.d))];
   torso.push(cone([0, y + bh * 0.35, bl * 0.6], [0, hy, hz], nk > 0.2 ? 0.06 : 0.1, nk > 0.2 ? 0.052 : 0.09, nk > 0.2 ? hc : o.c, 0.04));
-  if (!o.walk) torso.push(...both((s) => [cone([0.07 * s, y - bh * 0.7, -0.02], [0.085 * s, y - bh - 0.13, 0.03], 0.045, 0.022, o.c, 0.02), ...[-1, 0, 1].map((i) => cone([0.085 * s, y - bh - 0.13, 0.03], [(0.085 + i * 0.04) * s, y - bh - 0.2, 0.1], 0.017, 0.005, o.bk, 0.005))]));
+  // coxa emplumada, canela escamada, três dedos na frente e um atrás, com garra curva
+  if (!o.walk) torso.push(...both((s) => { const f: V3 = [0.09 * s, y - bh - 0.15, 0.035], kd = mistura(o.bk, "#2a2018", 0.35); return [cone([0.07 * s, y - bh * 0.62, -0.02], [0.084 * s, y - bh - 0.05, 0.0], 0.06, 0.026, o.ribs ? o.bk : o.c, 0.02), cone([0.084 * s, y - bh - 0.04, 0.0], f, 0.018, 0.015, kd, 0.006), ...[0.35, 0.7].map((t) => ell([0.087 * s, y - bh - 0.04 - t * 0.1, t * 0.03], [0.02, 0.007, 0.02], o.bk, 0.003)),
+    ...[-0.7, 0, 0.7, PI].flatMap((a) => { const L = a === PI ? 0.06 : 0.085, m: V3 = [f[0] + sin(a) * L * s, f[1] - 0.022, f[2] + cos(a) * L], g: V3 = [f[0] + sin(a) * L * 1.5 * s, f[1] - 0.062, f[2] + cos(a) * L * 1.45]; return [cone(f, m, 0.0165, 0.0145, kd, 0.005), cone(m, g, 0.013, 0.002, DK, 0.004)]; })]; }));
   if (o.extra) torso.push(...o.extra);
   const k = o.beak ?? "gancho", B0: V3 = [0, hy - 0.005, hz + 0.09];
   const beak: Prim[] =
@@ -33,18 +45,20 @@ export function bird(o: BirdO): Def {
     : k === "adunco" ? [...chain([[0, hy + 0.01, hz + 0.08], [0, hy + 0.0, hz + 0.19], [0, hy - 0.12, hz + 0.2]], 0.08, 0.014, o.bk, 0.012), ell([0, hy - 0.075, hz + 0.1], [0.05, 0.04, 0.05], o.bk, 0.01)]
     : k === "largo" ? [box([0, hy - 0.02, hz + 0.2], [0.05, 0.022, 0.11], o.bk, 0.02), box([0, hy - 0.055, hz + 0.18], [0.042, 0.012, 0.09], o.bk, 0.01)]
     : [cone(B0, [0, hy - 0.03, hz + 0.32], 0.052, 0.006, o.bk, 0.012)];
+  const pl = [o.c, o.l, o.d, hc, mistura(o.c, o.d, 0.4), mistura(hc, o.d, 0.4)];
   const bones: Bone[] = [
     { at: [0, y, 0], parent: -1, prims: torso },
-    { at: [0, hy - 0.06, hz - 0.04], parent: 0, prims: [ell([0, hy, hz], [0.125, 0.12, 0.13], hc, 0.04), ...beak, ...(o.glowEye ? glowEyes(0.075, hy + 0.035, hz + 0.09, 0.034, o.eye) : eyes(0.07, hy + 0.035, hz + 0.08, 0.036, o.eye, o.d)), ...(o.ears ? both((s) => [cone([0.07 * s, hy + 0.08, hz], [0.13 * s, hy + 0.23, hz - 0.03], 0.045, 0.006, o.d, 0.015)]) : []), ...(o.crest ?? []).map((p) => p)] },
+    { at: [0, hy - 0.06, hz - 0.04], parent: 0, prims: [ell([0, hy, hz], [0.118, 0.115, 0.128], hc, 0.04), ...both((s) => [ell([0.055 * s, hy - 0.025, hz + 0.05], [0.058, 0.06, 0.062], hc, 0.03), cone([0.028 * s, hy + 0.062, hz + 0.118], [0.1 * s, hy + 0.092, hz + 0.035], 0.021, 0.013, k === "largo" ? hc : mistura(hc, o.d, 0.4), 0.012), paint(ell([0.03 * s, hy + 0.012, hz + 0.155], [0.0085, 0.006, 0.014], "#2a1c14"))]), ell([0, hy + 0.012, hz + 0.105], [0.05, 0.04, 0.035], mistura(o.bk, "#f0c860", 0.35), 0.008), ...beak, ...(o.glowEye ? glowEyes(0.075, hy + 0.035, hz + 0.09, 0.034, o.eye) : eyes(0.07, hy + 0.035, hz + 0.08, 0.036, o.eye, o.d)), ...(o.ears ? both((s) => [cone([0.07 * s, hy + 0.08, hz], [0.13 * s, hy + 0.23, hz - 0.03], 0.045, 0.006, o.d, 0.015)]) : []), ...(o.crest ?? []).map((p) => p)] },
   ];
   if (o.walk) bones.push(...[1, -1].flatMap((s, i): Bone[] => [
     { at: [bw * 0.9 * s, y + bh * 0.45, 0], parent: 0, prims: [ell([bw * 1.12 * s, y - 0.02, -0.01], [0.035, bh * 0.75, 0.09], o.d, 0.01)] }, { at: [bw * 1.1 * s, y - bh * 0.4, 0], parent: 2 + i * 2, prims: [ell([bw * 1.18 * s, y - bh * 0.55, -0.01], [0.028, bh * 0.3, 0.07], o.d, 0.01)] }]));
   else bones.push(...wingBones(1, y + bh * 0.45, 0.02, sp, o.c, o.d, o.l, 0, 2), ...wingBones(-1, y + bh * 0.45, 0.02, sp, o.c, o.d, o.l, 0, 4));
   const tl = o.tail ?? 0.3, ti = bones.length;
-  bones.push({ at: [0, y + 0.02, -bl * 0.85], parent: 0, prims: o.walk ? [cone([0, y - bh * 0.5, -bl * 0.9], [0, y - bh * 0.95, -bl * 1.5], 0.07, 0.02, o.d, 0.02)] : [-2, -1, 0, 1, 2].map((i) => feather(i * 0.022, y + 0.02 - abs(i) * 0.008, -bl * 0.75, tl, 0.036, i * 0.2, 1, i % 2 ? o.c : o.d)) });
+  bones.push({ at: [0, y + 0.02, -bl * 0.85], parent: 0, prims: o.walk ? [cone([0, y - bh * 0.5, -bl * 0.9], [0, y - bh * 0.95, -bl * 1.5], 0.07, 0.02, o.d, 0.02)] : [...[-3, -2, -1, 0, 1, 2, 3].map((i) => feather(i * 0.02, y + 0.012 - abs(i) * 0.007, -bl * 0.72, tl * (1.04 - abs(i) * 0.04), 0.034, i * 0.16, 1, i % 2 ? o.d : mistura(o.d, o.c, 0.35), mistura(o.d, "#000000", 0.45))), ...[-1.5, -0.5, 0.5, 1.5].map((i) => feather(i * 0.03, y + 0.038 - abs(i) * 0.006, -bl * 0.62, tl * 0.5 + 0.03, 0.036, i * 0.2, 1, i % 1 ? mistura(o.c, o.d, 0.25) : o.c, o.d))] });
   if (o.walk) bones.push(...[1, -1].map((s): Bone => ({ at: [0.09 * s, 0.14, 0], parent: 0, prims: [cone([0.09 * s, 0.14, 0], [0.095 * s, 0.05, 0.02], 0.05, 0.04, o.bk, 0.01), ell([0.1 * s, 0.03, 0.07], [0.075, 0.028, 0.11], o.bk, 0.01)] })));
   return {
-    bones, voxel: 0.0155, blend: 0.05, top: hy + 0.2, scale: o.scale ?? 1.15, lean: o.walk ? 0.3 : 0.34, stride: o.walk ? 0.6 : 1.6, tex: () => 0, glow: o.glow, big: [[1, 1.15]],
+    bones, voxel: o.walk ? 0.014 : 0.0152, blend: 0.05, top: hy + 0.2, scale: o.scale ?? 1.15, lean: o.walk ? 0.3 : 0.34, stride: o.walk ? 0.6 : 1.6, tex: (h) => (o.ribs ? 0 : pl.includes(h) ? 12 : 0), pele: o.ribs ? undefined : pl, dorso: o.ribs ? undefined : 0.2,
+    pelo: o.ribs ? undefined : [{ cols: [o.c, o.l, o.d], n: o.walk ? 0 : 64, len: 0.075, r: 0.027, flow: [0, -0.45, -1], ossos: [0], sai: 0.12, alt: mistura(o.c, o.d, 0.4), y: [y - bh * 1.1, 9] }, { cols: [hc], n: o.walk ? 0 : 18, len: 0.05, r: 0.018, flow: [0, -0.3, -1], ossos: [1], z: [-9, hz + 0.04], sai: 0.15 }], glow: o.glow, big: [[1, 1.15]],
     anim({ t, phase, run, st, k, B, root }) {
       const dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0;
       E(B[1], sin(t * 1.9) * 0.08 - 0.35 * w + 0.4 * h, run < 0.3 ? sin(t * 0.9) * 0.4 : 0);
@@ -73,6 +87,9 @@ function batty(o: { c: string; d: string; l: string; mem: string; eye: string | 
     def.bones[i] = { at: a, parent: 0, prims: [cone(a, b, 0.045, 0.028, o.d, 0.02), cone(b, [0.54 * s, y + 0.27, 0.08], 0.02, 0.004, IV, 0.006)], sheet: { pts: [[0.08 * s, y + 0.05, 0.04], b, [0.47 * s, y, -0.36], [0.28 * s, y - 0.02, -0.25], [0.1 * s, y - 0.1, -0.26]], color: o.mem, back: o.d } };
     def.bones[i + 1] = { at: b, parent: i, prims: [cone(b, e, 0.026, 0.01, o.d, 0.01), cone(b, [0.77 * s, y + 0.02, -0.4], 0.018, 0.008, o.d, 0.01)], sheet: { pts: [b, e, [0.88 * s, y + 0.03, -0.24], [0.77 * s, y + 0.02, -0.4], [0.62 * s, y + 0.02, -0.29], [0.47 * s, y, -0.36]], color: o.mem, back: o.d } };
   }
+  const pl = [o.c, o.d, o.l, "#e39aa4"];
+  def.pele = pl, def.tex = (h) => (pl.includes(h) ? 12 : 0), def.pelo = [{ cols: [o.c], n: 90, len: 0.08, r: 0.024, flow: [0, -1, -0.4], ossos: [0], cor: [o.c, o.c, mistura(o.c, o.d, 0.45)] }, { cols: [o.c], n: 26, len: 0.055, r: 0.018, flow: [0, -0.4, -1], ossos: [1], z: [-9, 0.24] }];
+  def.pele = [...pl, mistura(o.c, o.d, 0.45)], def.tex = (h) => ([...def.pele!].includes(h) ? 12 : 0);
   def.bones[6].prims = [ell([0, y, -0.17], [0.03, 0.03, 0.03], o.d, 0.02)];
   return def;
 }
