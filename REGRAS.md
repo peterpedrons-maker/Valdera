@@ -701,9 +701,9 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo.
 | Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), o número do spot, com tudo na dica, e clique pra andar até lá |
 
 **Quanto rende** (robô com equipamento do nível, pagando as poções, uma hora sem parar): 200 a 550 abates por hora na Estrada
-Velha, conforme a classe e o spot. É o mesmo ritmo por nível que o Vale já tinha: o spot organiza a caça, não acelera a subida.
+Velha e 160 a 520 no Morro dos Ogros, conforme a classe e o spot (de 1 a 4 níveis por hora no Morro, contra 2 a 6 na Estrada). É o mesmo ritmo por nível que o Vale já tinha: o spot organiza a caça, não acelera a subida.
 
-Dados em `src/sim/data/spots.ts` (regra), `vale.ts` e `estrada.ts` (lugares); a conta fica em `src/sim/tiles.ts`.
+Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (lugares); a conta fica em `src/sim/tiles.ts`.
 
 ### Masmorras
 
@@ -909,6 +909,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Segunda arma de cada classe, com treino, desenho e golpes próprios | ✅ `data/items.ts`, `src/game/armas.ts`, `src/game/coreos.ts` |
 | Spots de caça: ninhos fixos, líder e bônus | ✅ `src/sim/data/spots.ts`, `src/sim/tiles.ts`, caixa em `src/ui/Hud.tsx` |
 | Segundo mapa: Estrada Velha, com 12 spots, Posto, missões e Varro | ✅ `src/sim/data/estrada.ts`, `src/game/estrada.ts`, `estrada-marcos.ts` |
+| Terceiro mapa: Morro dos Ogros, com 12 spots, Pouso, missões e o Capataz | ✅ `src/sim/data/morro.ts`, `src/game/morro.ts`, `morro-marcos.ts` |
 | Masmorra: Mina do Corvo, três andares, três chefes | ✅ `src/sim/data/mina.ts` (planta e história), `src/game/mina.ts` (desenho) |
 | Masmorra de garimpo: Celeiro Abandonado, três andares, três chefes | ✅ `src/sim/data/celeiro.ts` (planta e história), `src/game/celeiro.ts` (desenho) |
 | Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |

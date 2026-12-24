@@ -32,7 +32,7 @@ export interface Floor {
   down: [number, number] | null;
   props: Prop[];
   zones: SpawnZone[];
-  mapa?: "vale" | "estrada"; // em que mapa fica a entrada (Vale, se não disser)
+  mapa?: "vale" | "estrada" | "morro"; // em que mapa fica a entrada (Vale, se não disser)
   obras?: Obra[]; // o que foi construído ou largado aqui, em coordenadas do tabuleiro (mina.ts)
   trilhos?: [number, number][][];
   notas?: Nota[];

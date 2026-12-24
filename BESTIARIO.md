@@ -77,7 +77,7 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 - **A Barriguda**: *Comeu a colheita de três anos.* Golpes: Bocarra · Rolo de banha · Rabada · Ninhada; depois da virada, **Centeio azedo**.
 - **Sargento Rangel**: *Ainda espera o inimigo.* Golpes: Alabarda · Limpa a frente · Besteiros, fogo! · Fecha a muralha!; depois da virada, **Ninguém passa da porta!**.
 
-### Morro dos Ogros (16–26)
+### Morro dos Ogros ✅ (16–26)
 
 | Monstro | Corpo | Como luta |
 |---|---|---|

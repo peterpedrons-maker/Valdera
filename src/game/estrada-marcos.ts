@@ -5,50 +5,53 @@ import { SURF } from "./surface";
 import { barrelGeo, crateGeo, hayGeo, rng, woodpileGeo } from "./props";
 import { boulder, deadTree, placed, tube } from "./flora";
 import { type Site, add as addW, ball, box, carroca, cyl, den, lathe, lowWall, pot, ruinTower, sack, smooth, tenda } from "./village";
-import { ATERRO, EZ, MARCOS as M, estradaX, noCaminho } from "../sim/data/estrada";
+import { ATERRO, EZ as EZ0, MARCOS as M, estradaX, noCaminho as noCaminho0 } from "../sim/data/estrada";
 
-// Construções e marcos da Estrada Velha, um grupo por lugar de caça. Posições em z local (o meio do mapa é EZ).
+// Construções e marcos da Estrada Velha, um grupo por lugar de caça. Posições em z local (o meio do mapa é OZ).
 // Aqui só se desenha: o que fica na altura do corpo vira parede sozinho (solid.ts).
+// Os ajudantes (paliçada, fogo, barraca, muro…) servem a outro mapa também: `usaMapa` diz onde fica o meio dele.
+let OZ = EZ0, noCaminho = noCaminho0;
+export const usaMapa = (oz: number, nc: typeof noCaminho0) => void ((OZ = oz), (noCaminho = nc));
 type V3 = [number, number, number];
 type Geo = THREE.BufferGeometry;
 type P2 = readonly [number, number];
 const WD = "#5a4330", WDT = "#80644a", RED = "#8a2f2a", REDT = "#b04a3c", BLUE = "#2f55a8", BLUET = "#4a74c8", CAL = "#b9ae96", CALT = "#d2c8b0";
 
-const add = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => addW(S, p, x, lz + EZ, ry);
+export const add = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => addW(S, p, x, lz + OZ, ry);
 export const mv = (g: Geo[], x: number, z: number, ry = 0, y = 0, rx = 0, rz = 0): Geo[] => {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, "YXZ")), new THREE.Vector3(1, 1, 1));
   return g.map((q) => q.applyMatrix4(m));
 };
-const sombra = (S: Site, x: number, lz: number, r: number, k = 0.65) => (S.shade(x, lz + EZ, r, k), S.bare(x, lz + EZ, r * 0.62));
+export const sombra = (S: Site, x: number, lz: number, r: number, k = 0.65) => (S.shade(x, lz + OZ, r, k), S.bare(x, lz + OZ, r * 0.62));
 export const pau = (p: V3, h: number, r = 0.08, rot: V3 = [0, 0, 0], c = WD, t = WDT) => smooth(cyl(r * 0.9, r * 1.1, h, 7), c, p, 1, t, DETAIL.wood, rot);
 export const viga = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], c = WD, t = WDT, seed = 1) => pc(box(w, h, d, 0.03), c, p, { surf: SURF.madeira, top: t, r, seed });
 export const pedra = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], seed = 1) => pc(box(w, h, d, 0.06), "#857c71", p, { surf: SURF.pedra, top: "#aca192", r, seed, moss: seed % 3 ? undefined : "#7a7c40" });
 
 // ------------------------------------------------------------------ peças que se repetem
 // paliçada: troncos apontados ao longo de uma linha; onde passa caminho (ou em `vaos`), abre
-function palicada(S: Site, pts: P2[], vaos: [number, number, number][] = [], h = 2.3, c = "#6a4a2e", t = "#8a6440") {
+export function palicada(S: Site, pts: P2[], vaos: [number, number, number][] = [], h = 2.3, c = "#6a4a2e", t = "#8a6440") {
   const p: Geo[] = [], r = rng(Math.round(pts[0][0] * 31 + pts[0][1] * 7) + 5);
   for (let k = 0; k + 1 < pts.length; k++) {
     const [ax, az] = pts[k], [bx, bz] = pts[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 0.5));
     for (let i = 0; i < n; i++) {
       const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
-      if (noCaminho(x, z + EZ, 0.9) || vaos.some(([vx, vz, vr]) => Math.hypot(x - vx, z - vz) < vr)) continue;
+      if (noCaminho(x, z + OZ, 0.9) || vaos.some(([vx, vz, vr]) => Math.hypot(x - vx, z - vz) < vr)) continue;
       const H = h + (r() - 0.5) * 0.4, tilt = (r() - 0.5) * 0.07;
       p.push(smooth(cyl(0.21, 0.24, H, 7), c, [x, H / 2, z], 1, t, DETAIL.bark, [tilt, r() * 6, tilt]), smooth(new THREE.ConeGeometry(0.215, 0.5, 7), "#a8906a", [x, H + 0.24, z], 1, "#c4aa80", DETAIL.wood, [tilt, 0, tilt]));
-      if (i % 2 === 0) S.shade(x, z + EZ, 1, 0.5), S.bare(x, z + EZ, 0.7);
+      if (i % 2 === 0) S.shade(x, z + OZ, 1, 0.5), S.bare(x, z + OZ, 0.7);
     }
   }
   if (p.length) add(S, p);
 }
-const anel = (cx: number, cz: number, rx: number, rz: number, a0 = 0, a1 = Math.PI * 2, n = 26): P2[] => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos(a0 + ((a1 - a0) * i) / n) * rx, cz + Math.sin(a0 + ((a1 - a0) * i) / n) * rz]);
+export const anel = (cx: number, cz: number, rx: number, rz: number, a0 = 0, a1 = Math.PI * 2, n = 26): P2[] => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos(a0 + ((a1 - a0) * i) / n) * rx, cz + Math.sin(a0 + ((a1 - a0) * i) / n) * rz]);
 // bandeira num mastro
-function bandeira(h: number, c: string, t: string): Geo[] {
+export function bandeira(h: number, c: string, t: string): Geo[] {
   const f = new THREE.PlaneGeometry(1.25, 0.8, 8, 1), ps = f.attributes.position;
   for (let i = 0; i < ps.count; i++) ps.setZ(i, Math.sin(ps.getX(i) * 4.4) * 0.1);
   return [pau([0, h / 2, 0], h, 0.055), pc(f, c, [0.66, h - 0.5, 0], { surf: SURF.pano, top: t, vary: 0 }), smooth(ball(0.09), C.gold, [0, h + 0.05, 0])];
 }
 // torre de vigia de madeira
-function vigia(S: Site, x: number, lz: number, ry: number, c: string, t: string) {
+export function vigia(S: Site, x: number, lz: number, ry: number, c: string, t: string) {
   const p: Geo[] = [];
   for (const a of [-1, 1]) for (const b of [-1, 1]) p.push(pau([a * 0.92, 1.75, b * 0.92], 3.6, 0.11, [b * -0.07, 0, a * 0.07]));
   for (const y of [0.9, 2.3]) for (const s of [-1, 1]) p.push(viga(2, 0.1, 0.1, [0, y, s * 0.95], [0, 0, s * 0.5 * (y > 1 ? 1 : -1)]), viga(0.1, 0.1, 2, [s * 0.95, y, 0], [s * 0.5, 0, 0]));
@@ -63,7 +66,7 @@ function vigia(S: Site, x: number, lz: number, ry: number, c: string, t: string)
   sombra(S, x, lz, 2.2);
 }
 // fogueira com pedras em volta
-function fogo(S: Site, x: number, lz: number, k = 1, panela = false) {
+export function fogo(S: Site, x: number, lz: number, k = 1, panela = false) {
   const p: Geo[] = [];
   for (let i = 0; i < 11; i++) p.push(placed(boulder(170 + i, 1, "#6e6862", "#9d958b", null), [Math.cos(i * 0.571) * 0.8 * k, 0.05, Math.sin(i * 0.571) * 0.8 * k], (0.2 + (i % 3) * 0.03) * k, i));
   for (let i = 0; i < 6; i++) p.push(smooth(cyl(0.07, 0.09, 1.05 * k, 7), "#3a2618", [Math.cos(i * 1.047) * 0.2, 0.26 * k, Math.sin(i * 1.047) * 0.2], 1, "#6a3a1e", DETAIL.bark, [Math.sin(i * 1.047) * -0.9, 0, Math.cos(i * 1.047) * 0.9]));
@@ -72,17 +75,17 @@ function fogo(S: Site, x: number, lz: number, k = 1, panela = false) {
     p.push(smooth(lathe([[0.001, 0], [0.2, 0.03], [0.32, 0.2], [0.29, 0.42], [0.33, 0.46], [0.28, 0.45], [0.001, 0.4]], 14), "#3a3a44", [0, 0.88, 0], 1, "#5a5a66", DETAIL.metal));
   }
   add(S, p, x, lz);
-  S.block(x, lz + EZ, 0.6);
+  S.block(x, lz + OZ, 0.6);
   sombra(S, x, lz, 2.4 * k, 0.6);
-  S.flame([x, 0.42 * k, lz + EZ], 1.5 * k, 11);
+  S.flame([x, 0.42 * k, lz + OZ], 1.5 * k, 11);
 }
-function barraca(S: Site, x: number, lz: number, ry: number, c: string, t: string) {
+export function barraca(S: Site, x: number, lz: number, ry: number, c: string, t: string) {
   add(S, tenda(c, t), x, lz, ry);
-  for (const d of [-0.9, 0.9]) S.block(x + d * Math.sin(ry), lz + EZ + d * Math.cos(ry), 0.95);
+  for (const d of [-0.9, 0.9]) S.block(x + d * Math.sin(ry), lz + OZ + d * Math.cos(ry), 0.95);
   sombra(S, x, lz, 2.9, 0.7);
 }
 // tenda grande de campanha: planta quadrada, pano listrado, beiral
-function pavilhao(S: Site, x: number, lz: number, w: number, d: number, c1: string, c2: string) {
+export function pavilhao(S: Site, x: number, lz: number, w: number, d: number, c1: string, c2: string) {
   const p: Geo[] = [], H = 2.3, n = Math.round(w / 0.55);
   for (let i = 0; i < n; i++) p.push(pc(box(w / n + 0.02, H, 0.08), i % 2 ? c1 : c2, [-w / 2 + ((i + 0.5) * w) / n, H / 2, -d / 2], { surf: SURF.pano, vary: 0.02 }));
   const m = Math.round(d / 0.55);
@@ -104,7 +107,7 @@ function pavilhao(S: Site, x: number, lz: number, w: number, d: number, c1: stri
   }
   p.push(smooth(ball(0.13), C.gold, [0, H + top + 0.08, 0]), pc(box(1.1, 1.9, 0.05), "#1e1814", [0, 0.95, d / 2 - 0.4], { tex: 0 }));
   add(S, p, x, lz);
-  for (let i = Math.ceil(-w / 2); i <= w / 2; i++) for (let j = Math.ceil(-d / 2); j <= d / 2; j++) S.block(x + i, lz + EZ + j, 0.45);
+  for (let i = Math.ceil(-w / 2); i <= w / 2; i++) for (let j = Math.ceil(-d / 2); j <= d / 2; j++) S.block(x + i, lz + OZ + j, 0.45);
   sombra(S, x, lz, Math.max(w, d) * 0.8, 0.7);
 }
 export const bau = (x: number, z: number, ry: number, aberto = false): Geo[] => {
@@ -119,14 +122,14 @@ export const osso = (x: number, z: number, ry: number, k = 1): Geo[] => mv([smoo
 export const caveira = (x: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(ball(0.24 * k), CAL, [0, 0.2 * k, 0], [1, 0.9, 1.2], CALT), smooth(ball(0.13 * k), CAL, [0, 0.12 * k, 0.3 * k], [0.9, 0.7, 1.4], CALT), ...[-1, 1].map((s) => smooth(ball(0.065 * k), "#1a1418", [s * 0.1 * k, 0.24 * k, 0.2 * k]))], x, z, ry);
 export const caixas = (seed: number): Geo[] => [placed(crateGeo(seed), [0, 0, 0], 1.05, 0.2), placed(crateGeo(seed + 1), [0.95, 0, 0.2], 0.95, 0.9), placed(crateGeo(seed + 2), [0.35, 0.66, 0.05], 0.8, 0.5), placed(barrelGeo(seed), [-0.85, 0, 0.35], 1)];
 // placa de madeira de encruzilhada, com braços apontados
-function placa(S: Site, x: number, lz: number, bracos: number[]) {
+export function placa(S: Site, x: number, lz: number, bracos: number[]) {
   const p = [pau([0, 1.2, 0], 2.5, 0.1)];
   bracos.forEach((a, i) => p.push(...mv([viga(1.15, 0.27, 0.07, [0.62, 0, 0.09], [0, 0, 0], "#8a6440", "#b08a5a", i), pc(new THREE.ConeGeometry(0.19, 0.22, 3), "#8a6440", [1.3, 0, 0.09], { r: [0, 0, -Math.PI / 2], s: [1, 1, 0.36], surf: SURF.madeira, top: "#b08a5a" })], 0, 0, a, 2.15 - i * 0.34)));
   add(S, p, x, lz);
   sombra(S, x, lz, 0.9);
 }
 // coluna do império: inteira, quebrada ou deitada
-function coluna(x: number, z: number, h: number, seed: number): Geo[] {
+export function coluna(x: number, z: number, h: number, seed: number): Geo[] {
   const p = [pedra(1.15, 0.3, 1.15, [0, 0.13, 0], [0, seed * 0.13, 0], seed), drum(0.42, 0.36, h, 14, SURF.pedra, "#9a9184", "#c2b8a8", [0, 0.26, 0], 3)];
   if (h > 2.6) p.push(pedra(1.0, 0.26, 1.0, [0, h + 0.38, 0], [0, 0, 0], seed + 1));
   else p.push(placed(boulder(seed + 300, 1, "#8f8679", "#b8ad9d", null), [0, h + 0.2, 0], [0.38, 0.22, 0.38], seed));
@@ -170,7 +173,7 @@ function posto(S: Site) {
   p.push(viga(0.08, 0.08, 2, [-4.8, 1.15, 93.7]));
   for (let i = 0; i < 4; i++) p.push(pau([-4.65, 1.1, 93 + i * 0.45], 2.3, 0.03, [0, 0, 0.14]), smooth(new THREE.ConeGeometry(0.07, 0.32, 6), "#b8c0cc", [-4.82, 2.36, 93 + i * 0.45], 1, "#f0f4fa", DETAIL.metal, [0, 0, 0.14]));
   add(S, p);
-  S.flame([7.4, 0.95, 86.2 + EZ], 0.8, 5);
+  S.flame([7.4, 0.95, 86.2 + OZ], 0.8, 5);
   add(S, carroca(true), 17.4, 97.6, -0.25); // a carroça de Jonas
   sombra(S, 17.4, 97.6, 3);
   sombra(S, 6.5, 86.7, 2.4), sombra(S, 4, 106.6, 2.2);
@@ -179,7 +182,7 @@ function posto(S: Site) {
 
 // ------------------------------------------------------------------ 1 · Vala dos Ossos
 function vala(S: Site) {
-  den(S, -74, 80 + EZ, 0.5, 1.15, 88, true);
+  den(S, -74, 80 + OZ, 0.5, 1.15, 88, true);
   const r = rng(61), p: Geo[] = [];
   // costelas de um bicho enorme, meio enterrado
   for (let i = 0; i < 7; i++) {
@@ -195,18 +198,18 @@ function vala(S: Site) {
   sombra(S, -55, 90.6, 3.4, 0.5);
 }
 // ------------------------------------------------------------------ 2 · Pasto e Celeiro Abandonado
-function cerca(p: Geo[], S: Site, pts: P2[], seed: number, falta = 0.2) {
+export function cerca(p: Geo[], S: Site, pts: P2[], seed: number, falta = 0.2) {
   const r = rng(seed);
   for (let k = 0; k + 1 < pts.length; k++) {
     const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 2)), ry = Math.atan2(-(bz - az), bx - ax);
     for (let i = 0; i <= n; i++) {
       const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
-      if (noCaminho(x, z + EZ, 0.6)) continue;
+      if (noCaminho(x, z + OZ, 0.6)) continue;
       p.push(pau([x, 0.55, z], 1.2, 0.1, [(r() - 0.5) * 0.2, 0, (r() - 0.5) * 0.2]));
-      S.bare(x, z + EZ, 0.5);
+      S.bare(x, z + OZ, 0.5);
       if (i === n) continue;
       const mx = x + (bx - ax) / n / 2, mz = z + (bz - az) / n / 2;
-      if (noCaminho(mx, mz + EZ, 1)) continue;
+      if (noCaminho(mx, mz + OZ, 1)) continue;
       if (r() < falta) p.push(viga(1.8, 0.1, 0.1, [mx + 0.3, 0.08, mz + 0.4], [0, ry + 0.6, 0]));
       else for (const y of [0.42, 0.85]) p.push(viga(2.05, 0.1, 0.09, [mx, y + (r() - 0.5) * 0.08, mz], [0, ry, (r() - 0.5) * 0.06]));
     }
@@ -234,8 +237,8 @@ function pasto(S: Site) {
   add(S, q, cx, cz - 1);
   // o que a família não conseguiu levar: a carroça carregada e largada, e os sacos pretos que ninguém quis
   add(S, [...mv(carroca(true), 0, 0, 0.5), sack("#8a7a5a", [1.6, 0, -0.4]), sack("#7a6a4c", [1.9, 0, 0.2], 0.9)], cx + 9.6, cz + 5.4);
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) S.block(cx + 9.6 + i, cz + 5.4 + j + EZ, 0.5);
-  for (let i = -6; i <= 6; i++) for (let j = -5; j <= 2; j++) S.block(cx + i, cz + j + EZ, 0.45);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) S.block(cx + 9.6 + i, cz + 5.4 + j + OZ, 0.5);
+  for (let i = -6; i <= 6; i++) for (let j = -5; j <= 2; j++) S.block(cx + i, cz + j + OZ, 0.45);
   sombra(S, cx, cz - 1, 8.4, 0.8);
   add(S, p);
 }
@@ -244,7 +247,7 @@ function aqueduto(S: Site) {
   const [[ax, az], [bx, bz]] = M.aqueduto, L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(-(bz - az), bx - ax), n = 8, W = L / n, H = 4.2;
   const p: Geo[] = [], r = rng(303);
   const at = (u: number): P2 => [ax + ((bx - ax) * u) / L, az + ((bz - az) * u) / L];
-  const perto = (u: number) => noCaminho(at(u)[0], at(u)[1] + EZ, 1.3);
+  const perto = (u: number) => noCaminho(at(u)[0], at(u)[1] + OZ, 1.3);
   const caiu = new Set([2, 5]); // vãos que ruíram
   for (let i = 0; i <= n; i++) {
     const u = i * W, [x, z] = at(u);
@@ -260,7 +263,7 @@ function aqueduto(S: Site) {
     if (caiu.has(i) || perto(i * W) || perto((i + 1) * W)) {
       for (let k = 0; k < 13; k++) {
         const [qx, qz] = at((i + r()) * W), o = (r() - 0.5) * 4.6, X = qx + Math.sin(ry) * o, Z = qz + Math.cos(ry) * o;
-        if (!noCaminho(X, Z + EZ, 0.8)) p.push(pedra(0.6 + r() * 0.7, 0.45 + r() * 0.3, 0.6 + r() * 0.4, [X, 0.15, Z], [r() * 0.7, r() * 6, r() * 0.5], k));
+        if (!noCaminho(X, Z + OZ, 0.8)) p.push(pedra(0.6 + r() * 0.7, 0.45 + r() * 0.3, 0.6 + r() * 0.4, [X, 0.15, Z], [r() * 0.7, r() * 6, r() * 0.5], k));
       }
       continue;
     }
@@ -276,7 +279,7 @@ function aqueduto(S: Site) {
   }
   // o que sobrou dos pilares: de um lado até a fonte da estrada, do outro até a serra de onde a água vinha
   for (const [x, z, h] of [[51.6, 31, 2.6], [43, 30.4, 1.5], [34.4, 30.8, 3.1], [26.4, 31, 1.2], [119.6, 61.6, 3.6], [126.6, 65, 2.4]] as const) {
-    if (noCaminho(x, z + EZ, 1.3)) continue;
+    if (noCaminho(x, z + OZ, 1.3)) continue;
     p.push(...mv([wall(1.7, h, 1.9, SURF.cantaria, "#9a8f80", "#bdb2a0", [0, h / 2, 0], 0.06), pedra(2.1, 0.4, 2.3, [0, 0.18, 0], [0, 0, 0], 3), pedra(1.2, 0.5, 1.4, [0.15, h + 0.12, 0], [0.1, 0.3, 0.12], 8)], x, z, x > 100 ? ry : 0));
     for (let k = 0; k < 5; k++) p.push(pedra(0.6 + r() * 0.6, 0.45, 0.6, [x + (r() - 0.5) * 5, 0.15, z + 1.2 + r() * 1.8], [r() * 0.6, r() * 6, r() * 0.4], k));
     sombra(S, x, z, 2.6, 0.7);
@@ -328,8 +331,8 @@ function forno(S: Site, x: number, lz: number, ry: number, aceso: boolean) {
   p.push(pc(arch(1.25, 1.35, 0.5, 10), "#7c7166", [0, 0.02, 1.4], { surf: SURF.pedra, top: C.stoneT }), pc(arch(0.85, 1.05, 0.06, 10), aceso ? "#ff8a2a" : "#140e0c", [0, 0.06, 1.9], { tex: 0, top: aceso ? "#ffd070" : "#1c1410", vary: 0 }));
   add(S, p, x, lz, ry);
   sombra(S, x, lz, 3, 0.8);
-  S.block(x, lz + EZ, 1.5);
-  if (aceso) S.flame([x + Math.sin(ry) * 2, 0.3, lz + EZ + Math.cos(ry) * 2], 0.7, 7), S.smokes.push([x, 3.7, lz + EZ - 0.2]);
+  S.block(x, lz + OZ, 1.5);
+  if (aceso) S.flame([x + Math.sin(ry) * 2, 0.3, lz + OZ + Math.cos(ry) * 2], 0.7, 7), S.smokes.push([x, 3.7, lz + OZ - 0.2]);
 }
 function olaria(S: Site) {
   forno(S, 58, -8.4, 0.3, true);
@@ -410,7 +413,7 @@ function ninho(S: Site) {
   p.push(smooth(cyl(1.5, 1.3, 0.22, 16), "#a08c5a", [x, 0.12, z], 1, "#c8b47c", DETAIL.cloth));
   for (const [dx, dz] of [[-0.45, 0.1], [0.4, 0.35], [0.1, -0.5]] as const) p.push(smooth(ball(0.36), "#d8ccb0", [x + dx, 0.5, z + dz], [1, 1.3, 1], "#f4ecd8", DETAIL.plaster, [0.2, 0, dx]));
   for (let i = 0; i < 16; i++) p.push(...osso(x + (r() - 0.5) * 12, z + 3 + (r() - 0.5) * 9, r() * 6, 0.9));
-  for (const [dx, dz] of [[-6.4, -3], [7.4, 3.6], [-3.4, 8.4]] as const) p.push(...mv([deadTree(dx > 0 ? 2 : 1)], x + dx, z + dz, dx)), S.block(x + dx, z + dz + EZ, 0.4), sombra(S, x + dx, z + dz, 1.4);
+  for (const [dx, dz] of [[-6.4, -3], [7.4, 3.6], [-3.4, 8.4]] as const) p.push(...mv([deadTree(dx > 0 ? 2 : 1)], x + dx, z + dz, dx)), S.block(x + dx, z + dz + OZ, 0.4), sombra(S, x + dx, z + dz, 1.4);
   add(S, p);
   sombra(S, x, z, 3.2, 0.7);
 }
@@ -448,7 +451,7 @@ function quadrilha(S: Site) {
   vigia(S, x + 14, z - 9, -0.6, RED, REDT);
 }
 // ------------------------------------------------------------------ 12 · Forte de Varro
-function muro(S: Site, a: P2, b: P2, H: number, seed: number) {
+export function muro(S: Site, a: P2, b: P2, H: number, seed: number) {
   const p: Geo[] = [], r = rng(seed), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 1.5), ry = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
   let h = H;
   for (let i = 0; i < n; i++) {
@@ -456,7 +459,7 @@ function muro(S: Site, a: P2, b: P2, H: number, seed: number) {
     h = Math.max(H * 0.45, Math.min(H, h + (r() - 0.46) * 1.7));
     p.push(...mv([wall(L / n + 0.04, h, 1.3, SURF.cantaria, "#80776c", "#a89d8e", [0, h / 2, 0], 0.05), ...(h > H - 0.5 && i % 2 ? [pedra(0.8, 0.7, 1.2, [0, h + 0.33, 0], [0, 0, 0], i)] : [pedra(L / n, 0.18, 1.45, [0, h + 0.05, 0], [0, 0, (r() - 0.5) * 0.1], i)])], x, z, ry));
     if (r() < 0.4) p.push(pedra(0.8, 0.5, 0.6, [x + Math.sin(ry) * 1.6, 0.15, z + Math.cos(ry) * 1.6], [r() * 0.6, r() * 6, r() * 0.4], i));
-    S.block(x, z + EZ, 0.75);
+    S.block(x, z + OZ, 0.75);
     sombra(S, x, z, 1.9, 0.7);
   }
   add(S, p);
@@ -465,7 +468,7 @@ function forte(S: Site) {
   const [cx, cz] = M.forte, x0 = cx - 18, x1 = cx + 18, z0 = cz - 16, z1 = cz + 6;
   muro(S, [x0, z0], [x1, z0], 4.2, 1201), muro(S, [x0, z0], [x0, z1], 3.6, 1202), muro(S, [x1, z0], [x1, z1], 3.6, 1203);
   muro(S, [x0, z1], [cx - 5, z1], 2.6, 1204), muro(S, [cx + 5, z1], [x1, z1], 2.6, 1205);
-  ruinTower(S, x0, z1 + EZ, 2.7, 6, 1.6, 71), ruinTower(S, x1, z1 + EZ, 2.7, 7, 1.4, 72), ruinTower(S, x0, z0 + EZ, 3, 8, 0.7, 73), ruinTower(S, x1, z0 + EZ, 3, 7.4, 2.4, 74);
+  ruinTower(S, x0, z1 + OZ, 2.7, 6, 1.6, 71), ruinTower(S, x1, z1 + OZ, 2.7, 7, 1.4, 72), ruinTower(S, x0, z0 + OZ, 3, 8, 0.7, 73), ruinTower(S, x1, z0 + OZ, 3, 7.4, 2.4, 74);
   const p: Geo[] = [];
   // arco do portão
   for (const s of [-1, 1]) p.push(wall(1.6, 3.4, 1.9, SURF.cantaria, "#857c70", "#aea393", [cx + s * 4.3, 1.7, z1], 0.06), pedra(2, 0.3, 2.2, [cx + s * 4.3, 3.45, z1], [0, 0, 0], s + 5));
@@ -510,13 +513,13 @@ function mina(S: Site) {
     const X = x + 8.4 + (k % 7) * 1.05, Z = z - 1.6 + Math.floor(k / 7) * 1.9, t = (r() - 0.5) * 0.14;
     c.push(viga(0.1, 1.05, 0.08, [X, 0.5, Z], [0, 0, t]), viga(0.56, 0.1, 0.08, [X, 0.76, Z], [0, 0, t + (r() - 0.5) * 0.06]), placed(boulder(440 + (k % 5), 1, "#7a7268", "#a89e90", null), [X, 0.05, Z + 0.12], 0.2, k));
     if (k % 3 !== 1) c.push(...[0, 1, 2].map((q) => smooth(ball(0.055), ["#d8c04a", "#e8e2d8", "#c85a5a"][(k + q) % 3], [X - 0.1 + q * 0.1, 0.12 + (q % 2) * 0.05, Z + 0.32])));
-    if (k % 5 === 0) S.lamps.push([X, 0.3, Z + EZ + 0.3]);
+    if (k % 5 === 0) S.lamps.push([X, 0.3, Z + OZ + 0.3]);
   }
   add(S, c);
-  for (let k = 0; k < 7; k++) S.bare(x + 8.4 + k * 1.05, z + EZ - 0.6, 1.5);
+  for (let k = 0; k < 7; k++) S.bare(x + 8.4 + k * 1.05, z + OZ - 0.6, 1.5);
   // Nuno acampou onde dá pra ver as cruzes e a boca ao mesmo tempo
   barraca(S, x + 11.8, z + 4.6, -0.5, "#8a7a5a", "#b8a880"), fogo(S, x + 8.6, z + 4.4, 0.75);
-  for (const dx of [-4, -3, -2, -1, 0, 1, 2, 3, 4]) S.block(x + dx, z + EZ, 0.45);
+  for (const dx of [-4, -3, -2, -1, 0, 1, 2, 3, 4]) S.block(x + dx, z + OZ, 0.45);
   sombra(S, x, z - 0.4, 5, 0.8);
 }
 // fonte seca: bacia redonda, coluna quebrada e a bica por onde a água do aqueduto chegava
@@ -532,7 +535,7 @@ function aterro(S: Site) {
   const p: Geo[] = [];
   for (const s of [-1, 1]) {
     const pts: P2[] = [-7, -3.5, 0, 3.5, 7].map((d) => [estradaX(ATERRO.z + d) + s * 3.4, ATERRO.z + d]);
-    lowWall(p, S, pts as [number, number][], 40 + s, 0, EZ);
+    lowWall(p, S, pts as [number, number][], 40 + s, 0, OZ);
     p.push(...mv([pc(arch(2.1, 1.3, 0.3, 10), C.cut, [0, -0.7, 0], { surf: SURF.pedra, top: C.cutT }), pc(arch(1.5, 1, 0.34, 10), "#0e0c0c", [0, -0.7, 0.02], { tex: 0 })], estradaX(ATERRO.z) + s * 3.5, ATERRO.z, (s * Math.PI) / 2));
   }
   add(S, p);
@@ -554,20 +557,25 @@ function beira(S: Site) {
   add(S, p);
   // carroça largada no meio do caminho de quem sobe
   add(S, mv(carroca(false), 0, 0, 0, 0.95, 0, 1.3), estradaX(-18) + 6.5, -18, 0.7), sombra(S, estradaX(-18) + 6.5, -18, 3);
-  // o desabamento que fecha o norte
+  // o desabamento que fechava o norte: os ogros levaram o miolo numa noite, arrastando. Ficou o que não prestava, dos lados
   const q: Geo[] = [], [nx, nz] = M.norte;
   for (let i = 0; i < 34; i++) {
-    const x = nx + (r() - 0.5) * 15, z = nz + (r() - 0.5) * 4.5, k = 0.8 + r() * 1.3;
+    const x = nx + (r() - 0.5) * 17, z = nz + (r() - 0.5) * 4.5, k = 0.8 + r() * 1.3;
+    if (Math.abs(x - estradaX(z)) < 3 + k) continue;
     q.push(placed(boulder(500 + i, 2, "#6d675f", "#a39a8d", r() < 0.4 ? "#7a7c40" : null), [x, 0.3 + r() * 0.9, z], [k, k * 0.85, k], r() * 6));
-    S.block(x, z + EZ, k * 0.85);
+    S.block(x, z + OZ, k * 0.85);
   }
-  for (let x = Math.ceil(nx - 8); x <= nx + 8; x++) S.block(x, nz + EZ, 0.6), S.block(x, nz - 1 + EZ, 0.6);
+  for (let x = Math.ceil(nx - 9); x <= nx + 9; x++) if (Math.abs(x - estradaX(nz)) > 3.6) S.block(x, nz + OZ, 0.6), S.block(x, nz - 1 + OZ, 0.6);
+  // sulcos do arrasto, sumindo na garganta, e os troncos que serviram de rolete
+  for (const d of [-1.3, 0.2, 1.5]) for (let z = nz + 5; z > nz - 8; z -= 0.6) S.bare(estradaX(z) + d, z + OZ, 0.35), S.shade(estradaX(z) + d, z + OZ, 0.6, 0.45);
+  for (const [a, b, t] of [[3.9, 3.4, 0.4], [4.6, 4.2, 0.7], [-4.2, 4.6, -0.5]] as const) q.push(smooth(cyl(0.16, 0.18, 2.4, 8), "#6a4e34", [nx + a, 0.16, nz + b], 1, "#98764e", DETAIL.bark, [Math.PI / 2, 0, t]));
   add(S, q);
-  for (let i = -8; i <= 8; i += 2) sombra(S, nx + i, nz, 3, 0.7);
+  for (let i = -8; i <= 8; i += 2) if (Math.abs(i) > 3) sombra(S, nx + i, nz, 3, 0.7);
   placa(S, nx + 4.6, nz + 6.4, [-Math.PI / 2]);
   // juncos secos e pedras do leito são postos junto com as plantas (estrada.ts)
 }
 
 export function buildMarcos(S: Site) {
+  usaMapa(EZ0, noCaminho0);
   posto(S), vala(S), pasto(S), aqueduto(S), forca(S), caravana(S), olaria(S), canil(S), pedagio(S), ninho(S), curral(S), quadrilha(S), forte(S), mina(S), fonte(S), aterro(S), beira(S);
 }

@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { DETAIL } from "./detail";
 import { animeMaterial } from "./materials";
 import { merge, piece, rng } from "./props";
-import { EHALF, EZ, mata, naEstrada, noCaminho } from "../sim/data/estrada";
+import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
+import { MHALF, MZ, mata as mataMorro, noCaminho as noCaminhoM } from "../sim/data/morro";
 import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, onRoad, waterAt } from "../sim/data/vale";
 
 // Bichos mansos (só enfeite): ovelhas no pasto, galinhas e vacas no sítio, coelhos e cervos que
@@ -234,6 +235,21 @@ export class Critters {
     }
   }
 
+  // bichos do Morro dos Ogros: os do pouso, e cervo e coelho nas dobras com mato
+  povoaMorro() {
+    const r = rng(5077);
+    this.add("cavalo", 15.4, MZ + 103, [15.4, MZ + 103, 0], 1, 0.4);
+    this.add("cao", -3, MZ + 100, [-3, MZ + 100, 2.4], 1, 2);
+    for (let i = 0; i < 5; i++) this.add("galinha", -10 + r() * 3, MZ + 104 + r() * 3, [-9, MZ + 105, 2.4], 1, r() * 6);
+    for (const [cx, cz, n] of [[62, 38, 5], [30, 18, 4], [104, 56, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, MZ + cz + r() * 3, [cx + 2, MZ + cz + 1, 3], 1, r() * 6);
+    for (let i = 0, n = 0; i < 700 && n < 16; i++) {
+      const x = (r() - 0.5) * MHALF * 1.7, z = MZ + (r() - 0.35) * MHALF * 1.5, f = mataMorro(x, z), deer = n % 3 === 0;
+      if (noCaminhoM(x, z, 3) || !this.free(x, z, 0.8) || (deer ? f < 0.15 || f > 0.8 : f > 0.4)) continue;
+      for (let k = 0; k < 2; k++) this.add(deer ? "cervo" : "coelho", x + k * 1.4, z + k, [x, z, deer ? 9 : 5], deer ? 1 - k * 0.12 : 1, r() * 6);
+      n++;
+    }
+  }
+
   private add(kind: string, x: number, z: number, home: [number, number, number], s: number, face: number) {
     let m = this.cache.get(kind);
     if (!m) this.cache.set(kind, (m = MODELS[kind]()));
@@ -284,7 +300,7 @@ export class Critters {
         const step = sp * dt * Math.max(0, Math.cos(da));
         const nx = c.x + Math.sin(c.face) * step, nz = c.z + Math.cos(c.face) * step;
         const w = waterAt(nx, nz);
-        const ok = c.k.mode === "swim" ? w.inside > 1.6 && Math.hypot(nx - LAKE.x, nz - LAKE.z) < lakeR(0) - 2 : w.inside < -0.4 && (dist < 3 || this.free(nx, nz, 0.25 * c.s)) && Math.abs(nx) < MAP_HALF && (naEstrada(nz) || nz > -MAP_HALF) && nz < WALL_Z - 1.6;
+        const ok = c.k.mode === "swim" ? w.inside > 1.6 && Math.hypot(nx - LAKE.x, nz - LAKE.z) < lakeR(0) - 2 : w.inside < -0.4 && (dist < 3 || this.free(nx, nz, 0.25 * c.s)) && Math.abs(nx) < MAP_HALF && (nz < -200 || nz > -MAP_HALF) && nz < WALL_Z - 1.6;
         if (ok) {
           c.x = nx;
           c.z = nz;

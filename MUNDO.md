@@ -246,7 +246,31 @@ longe, bando próprio, bônus e líder (a regra está no [`REGRAS.md`](REGRAS.md
 
 O acampamento seguro é o **Posto da Estrada** (Capitã Helena, dois soldados, boticária, ferreiro, tropeiro, tratadora, falcoeiro e
 carroceiro): quem morre no mapa acorda ali, e a carroça liga o Posto a Tresvias. Varro mora no forte, a noroeste. A Mina do Corvo
-fica a oeste, com caminho próprio. O Celeiro Abandonado fica a leste, no fim do pasto, e o norte está tapado por um desabamento até o Morro dos Ogros existir.
+fica a oeste, com caminho próprio. O Celeiro Abandonado fica a leste, no fim do pasto, e a garganta do norte, que um
+desabamento fechava, abriu: os ogros levaram a pedra numa noite, e por ali se sobe pro Morro dos Ogros.
+
+| | Morro dos Ogros | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Subida das Cabras | 16–17 | 1 bode | Ouro |
+| 2 | Toca dos Texugos | 16–18 | 1 texugo | Essência |
+| 3 | Pomar Velho | 17–18 | 2 filhotes | Poção |
+| 4 | Encosta Solta | 18–19 | 2 rochas | Pedra |
+| 5 | Estrada Nova | 18–20 | 1 ogro e 1 filhote | Ouro |
+| 6 | Cozinha do Morro | 19–21 | 2 ogros | Poção |
+| 7 | Posto das Fundas | 20–21 | 2 atiradores | Essência |
+| 8 | Pedreira de Baixo | 20–22 | 2 ogros | Pedra |
+| 9 | Casario dos Ogros | 21–23 | 1 ogro e 3 filhotes | Experiência |
+| 10 | Monte dos Blocos | 22–23 | 3 rochas | Pedra |
+| 11 | Terreiro dos Tambores | 23–24 | 2 ogros e 1 atirador | Equipamento |
+| 12 | Pedreira de Cima | 24–26 | 2 ogros e 2 atiradores | Ouro |
+
+**A história do Morro.** O império trouxe quarenta ogros acorrentados pra cortar a pedra da estrada, e pôs um deles, o Capataz, pra
+chicotear os outros. O império caiu. Trinta e nove quebraram os grilhões; ele não. Só que ninguém mandou parar, e nenhum sabia fazer
+outra coisa: continuam cortando, arrastando e assentando pedra no toque do tambor, trezentos anos depois. Sem saber pra onde ir, a
+estrada nova vira pro oeste, sobe um barranco e acaba no ar. Tudo no mapa sai daí: o arco sem a pedra do meio (quem sabia a medida foi
+embora), o caldeirão que era sino, a conta dos dias no trono, o monte de grilhões. O acampamento seguro é o **Pouso dos Canteiros**
+(Mestre Abílio, a cozinheira Quitéria, o pastor Zeca, a Cabo Iva, ferreiro, boticária e carroceiro, que desce até o Posto e Tresvias).
+O **Fortim Abandonado** já está de pé a leste, com o portão entupido por fora; a masmorra vem depois.
 
 ### A lista
 
@@ -257,7 +281,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 |---|---|---|---|
 | Vale do Trigal ✅ | Continente | 1–15 | Lobo Cinzento, Javali Selvagem, Urso Pardo e mais 3 |
 | Estrada Velha ✅ | Continente | 12–20 | Cão Selvagem, Bandido, Besteiro Bandido e mais 3 |
-| Morro dos Ogros | Continente | 16–26 | Bode Montês, Ogro, Ogro Atirador e mais 3 |
+| Morro dos Ogros ✅ | Continente | 16–26 | Bode Montês, Ogro, Ogro Atirador e mais 3 |
 | Baixada dos Corvos | Continente | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo e mais 3 |
 | Mata do Breu | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |
 | Brejo Fundo | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |

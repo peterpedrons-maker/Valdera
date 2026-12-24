@@ -9,6 +9,8 @@ import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { QUESTS } from "@/sim/data/people";
 import { AREAS } from "@/sim/data/vale";
 import { LUGARES } from "@/sim/data/estrada";
+import { LUGARES_M } from "@/sim/data/morro";
+import { mapaDe } from "@/sim/data/passagens";
 import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
 import { MINA_ENTRADA } from "@/sim/data/mina";
 import { LIDER_A_CADA, MODO, RENDA } from "@/sim/data/spots";
@@ -237,11 +239,11 @@ export function Quests({ hud }: P) {
 const LOW = new Set(AREAS.filter((a) => [...AREAS, ...CAVE_ENTRANCES].some((b) => b.name !== a.name && Math.abs(b.x - a.x) < 48 && a.z - b.z >= -4 && a.z - b.z < 46 && a.z < 135) || CAVE_ENTRANCES.some((b) => b.name === a.name)).map((a) => a.name));
 export function WorldMap({ game, hud }: P) {
   const ref = useRef<HTMLCanvasElement>(null), mp = game.mini, S = mp.canvas.width;
-  const fl = FLOORS[floorAt(hud.x, hud.z)], norte = !fl && mp.oz < -200;
+  const fl = FLOORS[floorAt(hud.x, hud.z)], mapa = hud.mapa, norte = !fl && mapa === "estrada";
   // os lugares de caça deste mapa, do mais fraco ao mais forte
-  const spots = fl ? [] : game.world.spots.filter((s) => s.zone.z < -200 === norte).sort((a, b) => a.zone.levels[0] - b.zone.levels[0] || a.zone.levels[1] - b.zone.levels[1]);
+  const spots = fl ? [] : game.world.spots.filter((s) => mapaDe(s.zone.z) === mapa).sort((a, b) => a.zone.levels[0] - b.zone.levels[0] || a.zone.levels[1] - b.zone.levels[1]);
   const quem = (z: (typeof spots)[number]["zone"]) => z.mix ?? [[z.monster, z.groupSize[1]] as [string, number]];
-  const areas = fl ? [] : norte ? LUGARES.filter((a) => !spots.some((s) => s.name === a.name)) : AREAS.filter((a) => !spots.some((s) => s.name === a.name));
+  const areas = fl ? [] : { vale: AREAS, estrada: LUGARES, morro: LUGARES_M }[mapa].filter((a) => !spots.some((s) => s.name === a.name));
   useEffect(() => {
     const c = ref.current!.getContext("2d")!;
     c.imageSmoothingEnabled = true;
@@ -279,7 +281,7 @@ export function WorldMap({ game, hud }: P) {
           }}
         />
         {areas.map((a) => <span key={a.name} className={`area${LOW.has(a.name) ? " low" : ""}`} style={pos(Math.max(mp.ox + S * 0.075, Math.min(mp.ox + S * 0.925, a.x)), Math.max(mp.oz + S * 0.06, a.z))}>{a.name}</span>)}
-        {!fl && !norte && CAVE_ENTRANCES.map((a) => <span key={a.id} className="cave" style={pos(a.x, a.z)} {...tipFor(() => <><h5>{a.name}</h5><p>Entrada de caverna</p></>)} />)}
+        {!fl && mapa === "vale" && CAVE_ENTRANCES.map((a) => <span key={a.id} className="cave" style={pos(a.x, a.z)} {...tipFor(() => <><h5>{a.name}</h5><p>Entrada de caverna</p></>)} />)}
         {spots.map((s, i) => (
           <button
             key={s.id}
@@ -364,7 +366,7 @@ export function Talk({ game, hud }: P) {
         <p>{t.text}</p>
         <div className="row">
           {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : t.pediu ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
-          {t.viagem && <Btn main disabled={hud.gold < t.viagem.cost} onClick={() => game.carroca()}>Ir para {t.viagem.nome} ({t.viagem.cost} de ouro)</Btn>}
+          {t.viagem.map((v) => <Btn key={v.to} main disabled={hud.gold < v.cost} onClick={() => game.carroca(v.to)}>Ir para {v.nome} ({v.cost} de ouro)</Btn>)}
           <Btn onClick={() => game.closeTalk()}>Até logo</Btn>
         </div>
       </div>

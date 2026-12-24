@@ -9,7 +9,8 @@ import { flameMesh } from "./flame";
 import { solidTiles } from "./solid";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { ATERRO, BARRANCOS, arvoreSo, CHEGADA, EHALF, ESTRADA_ZONES, EZ, LIMPO, bioma, caminho, flores, lajes, leito, mata, noCaminho, passagem, terreiro } from "../sim/data/estrada";
+import { ATERRO, BARRANCOS, arvoreSo, CHEGADA, EHALF, ESTRADA_ZONES, EZ, LIMPO, bioma, caminho, flores, lajes, leito, mata, noCaminho, terreiro } from "../sim/data/estrada";
+import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
 
 // Estrada Velha: monta o desenho do segundo mapa (traçado em sim/data/estrada.ts, construções em estrada-marcos.ts).

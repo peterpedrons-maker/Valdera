@@ -12,6 +12,12 @@ export interface Quest {
   thanks: string;
 }
 export type Service = "refino" | "gravacao" | "armazem";
+export interface Viagem {
+  to: "vale" | "estrada" | "morro";
+  nome: string;
+  cost: number;
+  visto?: string; // só pra quem já foi lá a pé
+}
 export interface Person {
   hello: string;
   service?: Service;
@@ -19,7 +25,7 @@ export interface Person {
   buys?: boolean;
   quest?: Quest;
   depois?: Quest[]; // as que vêm em seguida, uma de cada vez
-  viagem?: { to: "vale" | "estrada"; nome: string; cost: number; visto?: string }; // carroceiro: leva de um mapa ao outro
+  viagem?: Viagem[]; // carroceiro: leva de um mapa ao outro
 }
 export const PEOPLE: Record<string, Person> = {
   berta: { hello: "Bom dia, freguês! Tenho poções fresquinhas. Quem vai pro mato sem poção não volta.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
@@ -47,7 +53,7 @@ export const PEOPLE: Record<string, Person> = {
   g2: { hello: "Ninguém entra sem ordem da Coroa. Fale com o Henrique se quiser trabalho." },
   lia: { hello: "Oi! Se for pro sítio, siga a estrada e vire a leste depois da estátua." },
   davi: { hello: "Vim do sul a pé. Se ficar sem vida, sente longe dos bichos que você se recupera." },
-  rui: { hello: "Consertei a carroça. Quem já foi a pé até o Posto da Estrada, eu levo de volta. Quem nunca foi, vá andando primeiro: o portão do norte está aberto.", viagem: { to: "estrada", nome: "Posto da Estrada", cost: 120, visto: "estrada" } },
+  rui: { hello: "Consertei a carroça. Aonde você já chegou a pé, eu levo de volta. Quem nunca foi, vá andando primeiro: o portão do norte está aberto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 120, visto: "estrada" }, { to: "morro", nome: "Pouso dos Canteiros", cost: 260, visto: "morro" }] },
   anselmo: {
     hello: "Você tem cara de quem sabe usar isso aí nas costas.",
     quest: { id: "javalis", title: "O trigal do moleiro", monster: "javali", n: 8, xp: 1500, gold: 160, item: ["legs-enferrujado", 1], ask: "Os javalis estão acabando com o meu trigal! Dê um jeito em 8 deles e eu pago bem.", wait: "Ainda tem javali pisando no meu trigo!", thanks: "Meu trigal agradece! Tome, você mereceu." },
@@ -109,7 +115,34 @@ export const PEOPLE: Record<string, Person> = {
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   bento: { hello: "Bigorna no chão, mas o braço é o mesmo. O que vai ser?", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
-  jonas: { hello: "Desço pra Tresvias quando você quiser. Subir de novo é com o Rui, na feira.", viagem: { to: "vale", nome: "Tresvias", cost: 60 } },
+  jonas: { hello: "Desço pra Tresvias quando você quiser. E se você já conhece o Pouso dos Canteiros, subo até lá também.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }] },
+  // ---- Pouso dos Canteiros (Morro dos Ogros, 16 a 26)
+  abilio: {
+    hello: "Meu avô comprava pedra aqui. Dizia que não havia outra igual, e não há.",
+    quest: { id: "rochas", title: "Pedra que anda", monster: "rocha-rolante", n: 15, xp: 17000, gold: 1200, item: ["pedra-refino-medio", 5], ask: "Pedra eu conheço desde menino, e nunca vi pedra descer morro sozinha pra cima de gente. Ali na Encosta Solta, a oeste, elas vêm aos pares. Quebre quinze, por favor. Não fique na frente: elas só sabem ir reto.", wait: "Ouviu? Lá vem outra.", thanks: "Por dentro é pedra comum. Eu olhei. Não sei se isso me acalma ou me piora." },
+    depois: [
+      { id: "capataz", title: "O último grilhão", monster: "capataz", n: 1, xp: 78000, gold: 5200, item: ["chest-caminhante-*", 1], ask: "Você viu o monte de grilhões no meio do morro? Contei: trinta e nove pares. Eram quarenta ogros. Falta o dele. O império deu um chicote pra um deles bater nos outros, e é esse que ainda usa o ferro no pé. Enquanto o Capataz mandar, eles não param, e a estrada deles vai engolir o Pouso. Suba até o fim da calçada e acabe com isso.", wait: "Ele fica no alto, depois do arco sem a pedra do meio. Quando chamar a turma, cuide da turma primeiro.", thanks: "Calou o tambor. Escute só… Não. Começou de novo, mais devagar. Eles não sabem que podem parar. Mas agora ninguém apanha. Isto aqui é seu." },
+    ],
+  },
+  quiteria: {
+    hello: "Sopa de osso, pão de ontem e queijo nenhum. Pergunte ao texugo cadê o queijo.",
+    quest: { id: "texugos", title: "Ladrão de despensa", monster: "texugo", n: 16, xp: 12000, gold: 850, item: ["pocao-vida-m", 20], ask: "Toda noite some uma caixa. Cavaram por baixo do muro! A toca fica a leste, logo ali, e tem nome de queijo escrito em cada buraco. Dezesseis texugos a menos e esse Pouso volta a jantar. Se um sumir na terra, não fique parado.", wait: "Hoje foi o toucinho. O toucinho!", thanks: "Dormi a noite inteira e a despensa também. Leve isto, e volte na hora da sopa." },
+  },
+  zeca: {
+    hello: "Bode bom conhece o dono. Os meus conheciam.",
+    quest: { id: "bodes", title: "O sal da subida", monster: "bode", n: 18, xp: 11000, gold: 800, item: ["pocao-mana-m", 15], ask: "Botei um cocho de sal na Subida das Cabras pra chamar umas perdidas. Vieram os de cima, os bravos, e não saem mais. Derrubaram a cerca e a mim. Dezoito, e eu recolho o cocho. A cabeçada é em linha: pule de lado.", wait: "Eles ainda estão lambendo o meu sal.", thanks: "Vou buscar o cocho antes que venha coisa pior. Obrigado, viu?" },
+  },
+  iva: {
+    hello: "Cabo Iva, milícia de Tresvias. Eram seis comigo. Agora sou eu e a torre.",
+    quest: { id: "ogros", title: "Braço a menos", monster: "ogro", n: 24, xp: 24000, gold: 1700, item: ["legs-caminhante-*", 1], ask: "Eles não descem pra brigar. Descem pra medir. Semana passada fincaram estaca a cem passos daqui, e a linha passa no meio do Pouso. Vinte e quatro ogros, onde achar. Comece pela Estrada Nova. Bata depois da porretada, nunca antes.", wait: "Fincaram outra estaca. Mais perto.", thanks: "Recolheram a linha. Por ora. Isto era de um dos cinco. Ele ia querer que servisse." },
+    depois: [
+      { id: "atiradores", title: "Pedra do céu", monster: "ogro-atirador", n: 18, xp: 27000, gold: 1900, item: ["essencia-medio", 4], ask: "O Posto das Fundas, a leste. De lá eles acertam quem anda na volta da cozinha, e foi de lá que veio a pedra que levou o Sargento Mauro. Dezoito. De longe você perde: chegue perto, que de perto eles não sabem o que fazer.", wait: "Se a sombra no chão crescer, saia dela.", thanks: "Subi a torre hoje de manhã e ninguém atirou em mim. Que coisa boa é uma manhã." },
+    ],
+  },
+  ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  luzia: { hello: "Poeira de pedra no peito, eu curo com chá. Porretada, com sorte.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
+  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }, { to: "vale", nome: "Tresvias", cost: 150 }] },
+  eloi: { hello: "Mestre Abílio disse que se eu acertar cem blocos no esquadro eu viro oficial. Acertei quatro. Um era pequeno." },
 };
 export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []));
 // a missão que este morador tem agora: a primeira que ainda não foi concluída

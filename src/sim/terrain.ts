@@ -8,6 +8,7 @@
 
 import { LAKE, PLATEAUS, type Plateau } from "./data/vale";
 import { ATERRO, BARRANCOS, EZ, LEITO_W, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
+import { BARRANCOS_M, MZ, PLANOS_M, morroX, naMorro } from "./data/morro";
 
 const ss = (a: number, b: number, t: number) => {
   const c = Math.max(0, Math.min(1, (t - a) / (b - a)));
@@ -26,7 +27,7 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
 export function terrainH(x: number, z: number): number {
   if (x > 300) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
-  for (const p of naEstrada(z) ? BARRANCOS : PLATEAUS) {
+  for (const p of naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
     const { f, w } = plateauAt(p, x, z);
     h += p.h * ss(-w, w, f);
@@ -43,7 +44,17 @@ function estradaBase(x: number, z: number): number {
   const e = Math.max(Math.abs(x), Math.abs(lz)), pass = Math.abs(lz) > 95 ? ss(5, 17, road) : 1;
   return h * flat - 1.15 * (1 - vale) * ss(3.2, ATERRO.r, road) + ss(112, 142, e) * 15 * pass;
 }
+// Morro dos Ogros: lombas grandes, serra alta em volta (garganta só no sul) e o chão plano onde se trabalha
+function morroBase(x: number, z: number): number {
+  const lz = z - MZ;
+  const h = 2.3 * Math.sin(x * 0.043 + 0.6) * Math.sin(lz * 0.039 + 1.2) + 1.3 * Math.sin(x * 0.027 - lz * 0.021 + 2.0) + 0.8 * Math.sin(x * 0.081 + lz * 0.06) + 1.6;
+  let flat = 1;
+  for (const [cx, cz, a, b] of PLANOS_M) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
+  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = lz > 95 ? ss(5, 17, Math.abs(x - morroX(lz))) : 1;
+  return h * flat + ss(112, 142, e) * 18 * pass;
+}
 export function terrainBase(x: number, z: number): number {
+  if (naMorro(z)) return morroBase(x, z);
   if (naEstrada(z)) return estradaBase(x, z);
   // ondulação: morros largos e colinas menores
   let h =
@@ -89,7 +100,17 @@ float estradaBase(vec2 p) {
   float e = max(abs(x), abs(z)), pass = abs(z) > 95.0 ? tSS(5.0, 17.0, road) : 1.0;
   return h * tFl - 1.15 * (1.0 - vale) * tSS(3.2, ${fl(ATERRO.r)}, road) + tSS(112.0, 142.0, e) * 15.0 * pass;
 }
+const vec4 PLM[${PLANOS_M.length}] = vec4[${PLANOS_M.length}](${PLANOS_M.map((p) => `vec4(${p.map(fl).join(", ")})`).join(", ")});
+float morroBase(vec2 p) {
+  float x = p.x, z = p.y - (${fl(MZ)});
+  float h = 2.3 * sin(x * 0.043 + 0.6) * sin(z * 0.039 + 1.2) + 1.3 * sin(x * 0.027 - z * 0.021 + 2.0) + 0.8 * sin(x * 0.081 + z * 0.06) + 1.6;
+  float tFl = 1.0;
+  for (int i = 0; i < ${PLANOS_M.length}; i++) tFl *= tSS(PLM[i].z, PLM[i].w, length(vec2(x, z) - PLM[i].xy));
+  float e = max(abs(x), abs(z)), pass = z > 95.0 ? tSS(5.0, 17.0, abs(x - (sin(z / 41.0 + 0.9) * 14.0 + sin(z / 16.0) * 3.0))) : 1.0;
+  return h * tFl + tSS(112.0, 142.0, e) * 18.0 * pass;
+}
 float terrainBase(vec2 p) {
+  if (p.y <= -560.0) return morroBase(p);
   if (p.y < -200.0) return estradaBase(p);
   float x = p.x, z = p.y;
   float h = 1.7 * sin(x * 0.045 + 0.7) * sin(z * 0.038 + 1.9)
@@ -114,6 +135,7 @@ float terrainBase(vec2 p) {
 }
 ${tabela("P", PLATEAUS)}
 ${tabela("Q", BARRANCOS)}
+${tabela("M", BARRANCOS_M)}
 float degrau(vec2 p, vec4 a, vec3 b) {
   vec2 d = p - a.xy;
   if (abs(d.x) > a.z * 1.2 + 4.5 || abs(d.y) > a.w * 1.2 + 4.5) return 0.0;
@@ -125,7 +147,8 @@ float degrau(vec2 p, vec4 a, vec3 b) {
 float terrainH(vec2 p) {
   if (p.x > 300.0) return 0.0;
   float h = terrainBase(p);
-  if (p.y < -200.0) { for (int i = 0; i < ${BARRANCOS.length}; i++) h += degrau(p, QLA[i], QLB[i]); }
+  if (p.y <= -560.0) { for (int i = 0; i < ${BARRANCOS_M.length}; i++) h += degrau(p, MLA[i], MLB[i]); }
+  else if (p.y < -200.0) { for (int i = 0; i < ${BARRANCOS.length}; i++) h += degrau(p, QLA[i], QLB[i]); }
   else for (int i = 0; i < ${PLATEAUS.length}; i++) h += degrau(p, PLA[i], PLB[i]);
   return h;
 }

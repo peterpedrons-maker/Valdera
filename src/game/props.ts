@@ -388,6 +388,7 @@ export interface GroundFns {
   paved: (x: number, z: number) => number; // 0..1 (calçamento da estrada, rareando pra fora da cidade)
   yard: (x: number, z: number) => number; // 0..1 (terra pisada em volta das casas)
   biome: (x: number, z: number) => { autumn: number; dark: number; dry: number; lush: number; waste: number };
+  po?: (x: number, z: number) => number; // 0..1 (pó e lasca de pedra cobrindo a terra: pedreira)
   tons?: Partial<typeof TONE>; // cores próprias do gramado deste mapa
   ao: (x: number, z: number) => number; // 0..1 (sombra de contato de árvores, casas e pedras)
 }
@@ -498,6 +499,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       const w = f.water(x, z);
       if (w.depth > 0) (sand = 1), (wet = Math.min(1, 0.35 + w.depth * 1.5)), (dirt = leaf = rock = paved = 0);
       else if (w.bank > 0) (sand = sm01(w.bank * 1.5 + (a3 - 0.5) * 0.7)), (wet = sm01((w.bank - 0.72) * 4) * 0.45);
+      if (f.po) sand = Math.max(sand, sm01(f.po(x, z) * 1.5 + (a2 - 0.5) * 1.1 + (a3 - 0.5) * 0.5 - 0.35) * (1 - on * 0.75));
       if (f.inWheat(x, z)) (soil = 1), (dirt = leaf = 0);
       const ao = 1 - f.ao(x, z) * 0.55;
       if (w1 && w2) {

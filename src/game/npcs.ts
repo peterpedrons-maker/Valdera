@@ -12,6 +12,7 @@ import { Rig, type WeaponId } from "./rig";
 import type { Overlay } from "./overlay";
 import { CAMP, FARM, LANDMARKS, PIER, STONES, roadX } from "../sim/data/vale";
 import { EZ } from "../sim/data/estrada";
+import { MZ } from "../sim/data/morro";
 
 // Gente do vale (por enquanto só presença: conversam sozinhos, passeiam e trabalham). Usam o mesmo
 // corpo e roupas do personagem do jogador. O corpo de cada um só é montado quando o jogador chega
@@ -117,6 +118,15 @@ export const NPCS: NpcDef[] = [
   { id: "matilde", name: "Matilde", role: "Boticária", app: A({ female: true, hair: "braid", hair1: "#b0a8a0", hair2: "#e8e0d8", skin: "#eab48e", shirt: "#5a7a5a", pants: "#4a3a3a" }), eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, x: 4, z: EZ + 109, face: 0, clip: N.sell, say: ["Atadura limpa! Poção fresca!"] },
   { id: "bento", name: "Bento", role: "Ferreiro de campanha", app: A({ beard: "long", hair1: "#5a2a1a", hair2: "#a85a34", skin: "#e0a888", shirt: "#5a4a4a" }), eq: { chest: "tunica", shoulders: "avental-couro", feet: "botas-couro", hands: "bracadeiras-couro" }, x: 4, z: EZ + 87, face: 0.9, clip: N.sell, say: ["Lâmina cega mata o dono."] },
   { id: "jonas", name: "Jonas", role: "Carroceiro", app: A({ beard: "short", hair1: "#4a3428", hair2: "#7a5a44", shirt: "#4a6a8a", pants: "#4a4038" }), eq: { chest: "tunica", feet: "botas-couro", back: "capa-viagem", head: "gorro-couro" }, x: 15, z: EZ + 99, face: -0.9, clip: N.idle, say: ["Tresvias, saindo já! Lugar pra mais um."] },
+  // ---- Pouso dos Canteiros (sim/data/morro.ts)
+  { id: "abilio", name: "Mestre Abílio", role: "Canteiro", app: A({ beard: "long", hair: "none", hair1: "#a8a098", hair2: "#e0dad0", skin: "#c89070", shirt: "#8a7a5e", pants: "#5a5040" }), eq: { chest: "tunica", shoulders: "avental-couro", hands: "bracadeiras-couro", feet: "botas-couro" }, x: 4, z: MZ + 102, face: 0.5, clip: N.idle, say: ["Pedra boa canta quando a gente bate.", "Trinta e nove pares. Eu contei duas vezes."] },
+  { id: "eloi", name: "Elói", role: "Aprendiz", app: { ...KID, hair1: "#3a2a20", hair2: "#6a4c38", shirt: "#a08a5a", skin: "#b87a54" }, eq: { chest: "tunica", shoulders: "avental-couro" }, x: -10, z: MZ + 89, face: 2.8, clip: N.idle, scale: 0.78, say: ["Saiu torto de novo.", "Quatro! Já são quatro no esquadro!"] },
+  { id: "quiteria", name: "Quitéria", role: "Cozinheira", app: A({ female: true, hair: "braid", hair1: "#4a2a1c", hair2: "#8a5636", skin: "#9a6242", shirt: "#c08a4a", pants: "#5a4030" }), eq: { chest: "vestido", head: "touca-padeiro", shoulders: "avental", feet: "botas-couro" }, x: 12, z: MZ + 96, face: 0.2, clip: N.sell, say: ["Quem pegou o queijo? Eu sei quem pegou o queijo.", "Sopa! De osso, mas sopa!"] },
+  { id: "zeca", name: "Zeca", role: "Pastor", app: A({ beard: "short", hair1: "#8a5a34", hair2: "#c89058", shirt: "#7a8a6a", pants: "#5a4a38" }), eq: { chest: "tunica", head: "chapeu-palha", feet: "botas-couro", back: "capa-viagem" }, weapon: ["staff", 0, null], x: -17, z: MZ + 93, face: -0.6, clip: CLIPS.stIdle ?? N.idle, say: ["Mimosa! Ô, Mimosa! Essa não volta mais."] },
+  { id: "iva", name: "Cabo Iva", role: "Milícia de Tresvias", app: A({ female: true, hair: "swept", hair1: "#2a2024", hair2: "#54404a", skin: "#e0a888" }), eq: { ...GUARD_EQ, head: undefined }, weapon: ["sword", 1, 1], x: 3, z: MZ + 86, face: 2.7, clip: N.guard, say: ["Conte os tambores. Quando param, eles vêm.", "Cem passos. A estaca está a cem passos."] },
+  { id: "ciro", name: "Ciro", role: "Ferreiro", app: A({ beard: "big", hair: "short", hair1: "#1e1a1c", hair2: "#46383a", skin: "#7a4a32", shirt: "#5a4a3e", pants: "#3a342e" }), eq: { chest: "tunica", shoulders: "avental-couro", hands: "bracadeiras-couro", feet: "botas-couro" }, x: 16, z: MZ + 89, face: 0.5, clip: N.sell, say: ["Mais uma talhadeira sem ponta. Que pedra, essa."] },
+  { id: "luzia", name: "Luzia", role: "Boticária", app: A({ female: true, hair: "braid", hair1: "#c8a060", hair2: "#f0d8a0", skin: "#f4c8a8", shirt: "#6a8a7a", pants: "#4a4a42" }), eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, x: 10, z: MZ + 89, face: 0, clip: N.sell, say: ["Chá de malva pra poeira!", "Osso quebrado, só na terça."] },
+  { id: "rufino", name: "Rufino", role: "Carroceiro", app: A({ beard: "big", hair1: "#9a4a24", hair2: "#d8804a", shirt: "#6a5a7a", pants: "#4a4038" }), eq: { chest: "tunica", feet: "botas-couro", head: "gorro-couro" }, x: 15, z: MZ + 100, face: -0.7, clip: N.idle, say: ["Farinha subindo, pedra descendo!"] },
 ];
 
 interface Npc {

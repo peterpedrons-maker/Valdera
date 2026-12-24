@@ -3,11 +3,12 @@
 // norte = −130). A estrada calçada do império corta o mapa ao meio; duas voltas de carroça saem da Encruzilhada da
 // Forca, uma pro oeste (caravana, canil, forte de Varro) e outra pro leste (olaria, aqueduto, acampamento).
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
-import { NORTH_EXIT, roadX, type Area, type Biome, type Plateau, type RoadKind } from "./vale";
+import { tracado, type P2, type Volta } from "./tracado";
+import { roadX, type Area, type Biome, type Plateau } from "./vale";
 
 export const EZ = -420; // z do meio do mapa
 export const EHALF = 130;
-export const naEstrada = (z: number) => z < -200;
+export const naEstrada = (z: number) => z < -200 && z > EZ - 140; // mais ao norte já é o Morro dos Ogros (morro.ts)
 
 const smooth = (t: number) => {
   const c = Math.max(0, Math.min(1, t));
@@ -20,9 +21,8 @@ function hashNoise(x: number, z: number) {
 
 // ------------------------------------------------------------------ caminhos
 export const estradaX = (lz: number) => Math.sin(lz / 37) * 16 + Math.sin(lz / 13) * 3;
-type P2 = [number, number];
 const R = (lz: number): P2 => [estradaX(lz), lz];
-export const VOLTAS: { kind: RoadKind; w: number; p: P2[] }[] = [
+export const VOLTAS: Volta[] = [
   { kind: "lane", w: 1.35, p: [R(44), [-20, 43], [-40, 38], [-58, 34], [-76, 26], [-88, 8], [-94, -6], [-92, -30], [-86, -50], [-83, -72], [-84, -94]] },
   { kind: "lane", w: 1.35, p: [R(44), [26, 47], [46, 46], [66, 46], [80, 38], [90, 22], [88, 8], [74, -3], [66, -18], [60, -40], [50, -58], [46, -72]] },
   { kind: "path", w: 1, p: [R(92), [-14, 92], [-30, 93], [-46, 89], [-60, 87]] }, // Posto → Vala dos Ossos
@@ -32,45 +32,7 @@ export const VOLTAS: { kind: RoadKind; w: number; p: P2[] }[] = [
   { kind: "path", w: 1, p: [[-62, -78], [-74, -78], [-83, -76]] }, // Curral → volta do oeste
   { kind: "path", w: 1, p: [[62, -36], [74, -44], [86, -50], [92, -54]] }, // volta do leste → Ninho Alto
 ];
-// distância até a borda da volta mais perto, em quadradinhos de meio metro (só marca em volta de cada trecho)
-const DN = EHALF * 4;
-const dist = new Float32Array(DN * DN).fill(9), tipo = new Uint8Array(DN * DN);
-VOLTAS.forEach((v, vi) => {
-  // curva suave pelos pontos
-  const pts: P2[] = [], p = v.p, g = (i: number) => p[Math.max(0, Math.min(p.length - 1, i))];
-  for (let i = 0; i < p.length - 1; i++)
-    for (let k = 0; k < 14; k++) {
-      const t = k / 14, [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
-      const q = (n: 0 | 1) => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t * t * t);
-      pts.push([q(0), q(1)]);
-    }
-  pts.push(p[p.length - 1]);
-  for (let s = 0; s < pts.length - 1; s++) {
-    const [ax, az] = pts[s], [bx, bz] = pts[s + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
-    for (let j = Math.max(0, Math.floor((Math.min(az, bz) - 8 + EHALF) * 2)); j < Math.min(DN, (Math.max(az, bz) + 8 + EHALF) * 2); j++)
-      for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - 8 + EHALF) * 2)); i < Math.min(DN, (Math.max(ax, bx) + 8 + EHALF) * 2); i++) {
-        const x = i / 2 - EHALF, z = j / 2 - EHALF, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
-        const d = Math.hypot(x - ax - dx * t, z - az - dz * t) - v.w;
-        if (d < dist[j * DN + i]) (dist[j * DN + i] = d), (tipo[j * DN + i] = vi);
-      }
-  }
-});
-export function caminho(x: number, z: number): { d: number; w: number; kind: RoadKind } {
-  const lz = z - EZ, best = { d: Math.abs(x - estradaX(lz)) * 0.93, w: 2.3, kind: "road" as RoadKind };
-  const fx = (x + EHALF) * 2, fz = (lz + EHALF) * 2;
-  if (fx < 0 || fz < 0 || fx >= DN - 1 || fz >= DN - 1) return best;
-  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * DN + i;
-  const d = (dist[o] * (1 - u) + dist[o + 1] * u) * (1 - v) + (dist[o + DN] * (1 - u) + dist[o + DN + 1] * u) * v;
-  if (d < best.d - best.w) {
-    const q = VOLTAS[tipo[o]];
-    return { d: Math.max(0, d + q.w), w: q.w, kind: q.kind };
-  }
-  return best;
-}
-export const noCaminho = (x: number, z: number, pad = 0) => {
-  const r = caminho(x, z);
-  return r.d < r.w + pad;
-};
+export const { caminho, noCaminho } = tracado(VOLTAS, EHALF, EZ, { x: estradaX, w: 2.3 });
 
 // ------------------------------------------------------------------ leito seco do ribeirão (corta de oeste a leste)
 export const leitoZ = (x: number) => 14 + Math.sin(x / 26) * 9 + Math.sin(x / 9) * 2.5;
@@ -105,12 +67,7 @@ export const POSTO = { x: 2, z: 97 + EZ }; // meio do acampamento da milícia
 export const CHEGADA: [number, number] = [Math.round(estradaX(122)), 122 + EZ]; // vindo do Vale
 export const POSTO_VOLTA: [number, number] = [5, 101 + EZ]; // onde se acorda depois de morrer aqui
 export const SAIDA_VALE: [number, number] = [Math.round(roadX(-148)), -148]; // vindo da Estrada, no Vale
-// quadrados que levam de um mapa ao outro
-export function passagem(x: number, z: number): { to: [number, number]; map: "vale" | "estrada" } | null {
-  if (z <= NORTH_EXIT.z - 4 && z >= NORTH_EXIT.z - 7 && Math.abs(x - roadX(z)) < 3.4) return { to: CHEGADA, map: "estrada" };
-  if (z >= 126 + EZ && z <= 129 + EZ && Math.abs(x - estradaX(z - EZ)) < 3.6) return { to: SAIDA_VALE, map: "vale" };
-  return null;
-}
+export const CHEGADA_NORTE: [number, number] = [Math.round(estradaX(-120)), -120 + EZ]; // descendo do Morro dos Ogros
 export const MARCOS = {
   forca: [4, 51] as P2,
   aqueduto: [[60, 34], [112, 58]] as [P2, P2],
@@ -125,7 +82,7 @@ export const MARCOS = {
   celeiro: [80, 98] as P2, // Celeiro Abandonado (celeiro.ts)
   mina: [-108, 52] as P2, // Mina do Corvo (mina.ts)
   fonte: [19, 31] as P2, // onde o aqueduto desaguava, na beira da estrada
-  norte: [estradaX(-124), -124] as P2, // desabamento: o Morro dos Ogros vem depois
+  norte: [estradaX(-124), -124] as P2, // desabamento, aberto no meio: a passagem pro Morro dos Ogros
 };
 // chão limpo em volta das construções (x, z local, raio): sem árvore nem pedra
 export const LIMPO: [number, number, number][] = [
