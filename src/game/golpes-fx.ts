@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Move } from "../sim/data/monsters";
 import { sfx } from "./audio";
 import { animeMaterial } from "./materials";
@@ -33,10 +34,15 @@ export const MODELOS: Record<string, () => Prim[]> = {
     const x = i * 0.07, y = 0.02 + i * 0.17, c = i % 2 ? "#c8b0ff" : "#8a6ad8", o = (a: number, b: number): [number, number, number] => (i % 2 ? [x + a, y + b, 0] : [x, y + b, a]);
     return [cone(o(-0.055, 0.03), o(-0.055, 0.17), 0.021, 0.021, c, 0.02), cone(o(0.055, 0.03), o(0.055, 0.17), 0.021, 0.021, c, 0.02), cone(o(-0.055, 0.03), o(0.055, 0.03), 0.021, 0.021, c, 0.02), cone(o(-0.055, 0.17), o(0.055, 0.17), 0.021, 0.021, c, 0.02)];
   }),
+  // fita de nascimento: brota de pé, com o desenho da família e a ponta de ouro
+  fita: () => [-0.2, 0.04, 0.24].flatMap((x, i) => { const c = ["#d9822e", "#2f8a8a", "#e6dac0"][i], d = ["#e2bf6a", "#f2e8d0", "#b8482e"][i], h = 1.0 + i * 0.14, z = (i - 1) * 0.12; return [cone([x, 0, z], [x + 0.05, h * 0.5, z + 0.05], 0.06, 0.075, c, 0.01, { sz: 0.3 } as Partial<Prim>), cone([x + 0.05, h * 0.5, z + 0.05], [x - 0.03, h, z], 0.075, 0.06, c, 0.01, { sz: 0.3 } as Partial<Prim>), ...[0.3, 0.55, 0.8].map((t) => paint(ell([x + 0.02, h * t, z + 0.03], [0.04, 0.05, 0.12], d))), ell([x - 0.03, h + 0.03, z], [0.05, 0.05, 0.03], GO, 0.003)]; }),
   ambar: () => [...lanca("#ffc04a", "#d8781a", 5, 1.0), ell([0, 0.16, 0], [0.2, 0.14, 0.19], "#e8942a", 0.03)],
   // ---- caem
   gaiola: () => [ring([0, 0.06, 0], 0.27, 0.028, "#8a7a4a", 0.003), ring([0, 0.62, 0], 0.27, 0.022, "#8a7a4a", 0.003), ...R(10, (a) => cone([sin(a) * 0.27, 0.05, cos(a) * 0.27], [sin(a) * 0.27, 0.64, cos(a) * 0.27], 0.012, 0.012, "#a8925a", 0.002)), ...R(6, (a) => cone([sin(a) * 0.26, 0.62, cos(a) * 0.26], [0, 0.9, 0], 0.014, 0.014, "#a8925a", 0.002)), ring([0, 0.97, 0], 0.06, 0.016, "#8a7a4a", 0.002), ell([0, 0.05, 0], [0.26, 0.02, 0.26], "#5a4a30", 0.002)],
   pedra: () => [ell([0, 0.3, 0], [0.36, 0.3, 0.33], "#8a8d92", 0.02), ell([0.17, 0.42, 0.06], [0.2, 0.17, 0.2], "#a0a3a8", 0.03), ell([-0.16, 0.2, 0.12], [0.2, 0.17, 0.18], "#75787e", 0.03), paint(ell([0.05, 0.55, 0], [0.22, 0.09, 0.2], "#6f9a4a"))],
+  // terra do teto do túnel, com a raiz junto; e o bloco claro que os ogros empilharam no portão
+  torrao: () => [ell([0, 0.28, 0], [0.34, 0.27, 0.32], "#5c4632", 0.02), ell([0.17, 0.4, 0.07], [0.19, 0.16, 0.18], "#6e553c", 0.03), ell([-0.18, 0.2, 0.12], [0.19, 0.15, 0.17], "#4a3828", 0.03), ell([0.05, 0.2, 0.26], [0.09, 0.08, 0.08], "#8a8078", 0.004), ...[-1, 0, 1].map((i) => cone([i * 0.14, 0.48, 0], [i * 0.24, 0.78 - Math.abs(i) * 0.08, 0.06], 0.022, 0.005, "#c8b08a", 0.006))],
+  bloco: () => [box([0, 0.3, 0], [0.42, 0.29, 0.33], "#9a8e78", 0.012), paint(box([0, 0.56, 0], [0.5, 0.05, 0.4], "#c4b89c", 0.002)), ...[-0.22, 0, 0.22].map((x) => paint(box([x, 0.34, 0.33], [0.016, 0.12, 0.03], "#5e5546", 0)))],
   neve: () => [ell([0, 0.32, 0], [0.36, 0.34, 0.36], "#f4faff", 0.02), ell([0.14, 0.44, 0.1], [0.18, 0.17, 0.18], "#ffffff", 0.04), ell([-0.15, 0.24, 0.13], [0.17, 0.15, 0.15], "#d4e6f4", 0.04)],
   estalactite: () => [cone([0, 1.05, 0], [0, 0, 0], 0.26, 0.006, "#6a5a52", 0.01), cone([0.15, 1.05, 0.05], [0.13, 0.42, 0.05], 0.13, 0.006, "#7e6c62", 0.02), cone([-0.13, 1.05, -0.05], [-0.13, 0.55, -0.03], 0.12, 0.006, "#5a4a44", 0.02)],
   bala: () => [ell([0, 0.22, 0], [0.22, 0.22, 0.22], "#2e323c", 0.002), paint(ell([-0.07, 0.35, 0.1], [0.07, 0.05, 0.06], "#7a8494"))],
@@ -132,6 +138,18 @@ export class GolpesFx {
         V.ring(from, 0.6, 0.6, c, (q.r ?? 4) + 0.5);
       } else if (k === "teia") {
         for (const p of few) for (let i = 0; i < 4; i++) { const a = (i / 4) * 3.14 + rnd(); V.zap([new THREE.Vector3(p.x + cos(a) * 0.5, 0.12, p.z + sin(a) * 0.5), new THREE.Vector3(p.x - cos(a) * 0.5, 0.12, p.z - sin(a) * 0.5)], "#f4f0ff", 0.7); }
+      } else if (k === "fio") {
+        // fios esticados: cada quadrado liga com os vizinhos marcados, e um fio sai da mão do dono
+        const tem = new Set(tiles.map((t) => `${t}`)), g: THREE.BufferGeometry[] = [], cs = [c, "#f4e8cc", "#2fa8a8", "#e2bf6a"];
+        const estica = (a: P3, b: P3, r: number, cor: string) => { const d = b.clone().sub(a), q = new THREE.CylinderGeometry(r, r, d.length(), 5).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), k2 = new THREE.Color(cor), col = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) k2.toArray(col, i); q.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.push(q); };
+        for (const [x, z] of tiles) for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]]) if (tem.has(`${[x + i, z + j]}`)) for (const e of [-0.22, 0.04, 0.27]) if (tiles.length < 40 || rnd() < 0.7) estica(new THREE.Vector3(x + j * e, 0.14 + rnd() * 0.12, z - i * e), new THREE.Vector3(x + i + j * e, 0.14 + rnd() * 0.12, z + j - i * e), 0.022, cs[Math.floor(rnd() * 4)]);
+        const l = few.reduce((p, q2) => (far(q2) > far(p) ? q2 : p), few[0]);
+        if (l) for (const e of [-0.12, 0.12]) estica(from.clone().add(new THREE.Vector3(e, 1.35, 0)), l.clone().setY(0.16), 0.024, c);
+        if (g.length) {
+          const m = new THREE.Mesh(mergeGeometries(g)!, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }));
+          this.scene.add(m), this.fios.push({ m, t: 0 });
+        }
+        for (const p of few) this.burst(p, c, 2, 1.1);
       } else if (k === "tiro") {
         const g = from.clone().add(fwd.clone().multiplyScalar(1)).setY(1.4);
         V.impact(g, true, "#ffd070");
@@ -152,7 +170,19 @@ export class GolpesFx {
     else sfx.release();
   }
 
+  private fios: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number }[] = []; // fio esticado: vibra, afrouxa e some
+  private fio(dt: number) {
+    for (const o of [...this.fios]) {
+      o.t += dt;
+      o.m.position.y = sin(o.t * 90) * 0.03 * Math.max(0, 1 - o.t * 3);
+      o.m.material.opacity = Math.min(1, (0.75 - o.t) * 4);
+      if (o.t < 0.75) continue;
+      this.scene.remove(o.m), o.m.geometry.dispose(), o.m.material.dispose();
+      this.fios.splice(this.fios.indexOf(o), 1);
+    }
+  }
   update(dt: number) {
+    this.fio(dt);
     for (const o of [...this.list]) {
       o.t += dt;
       if (o.t < 0) continue;
@@ -185,6 +215,8 @@ export class GolpesFx {
   clear() {
     for (const o of this.list) this.scene.remove(o.m);
     this.list = [];
+    for (const o of this.fios) this.scene.remove(o.m), o.m.geometry.dispose(), o.m.material.dispose();
+    this.fios = [];
   }
 }
 // onde cada objeto cai: no meio de cada pancada 3 × 3, ou espalhado se o desenho for outro

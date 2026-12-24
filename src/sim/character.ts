@@ -29,6 +29,7 @@ export interface CharacterData {
   mapa?: "vale" | "estrada" | "morro"; // onde estava ao sair
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
+  dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
   quests?: Record<string, { n: number; done: boolean }>; // missões aceitas (abates contados)
 }
 
@@ -41,6 +42,8 @@ export type CharEvent =
   | { type: "invFull"; name: string }
   | { type: "msg"; text: string };
 
+// o dia de hoje no relógio de quem joga (no online, o do servidor)
+export const hoje = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 export function newCharacter(name: string, cls: ClassId): CharacterData {
   const c = CLASSES[cls];
   const d: CharacterData = {

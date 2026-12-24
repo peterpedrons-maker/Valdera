@@ -246,6 +246,36 @@ const L: Row[] = [
     g("muralha", "Fecha a muralha!", "gaiola", 1.15, 0.9, "sobe:lanca", "#5c9a6a", { fx: { root: 0.8 }, then: { id: "alabarda", name: "Avança!", s: "corredor", w: 1, p: 1.4, v: "corte terra", c: "#d4dce4", r: 6, go: "corre", every: [0, 0], fx: { push: 2 } }, every: D2 }),
     g("porta", "Ninguém passa da porta!", "estrela", 1.15, 1.25, "sobe:estaca", "#d9b14a", { r: 6, wave: [3, 0.55], every: D2, f: FASE2 }),
   ], ph: [{ at: 0.65, say: "Em formação! Eles vêm pela porta!", call: ["miliciano-endoidado", 2] }, { at: 0.35, say: "A capitã… mandou segurar…", rage: 25, call: ["besteiro-endoidado", 1] }], o: { tesouro: ["-", "milicia"], garimpo: true, hp: 17.5, xp: 20 } },
+  // ================================================================= masmorra de desafio: Fortim Abandonado
+  { id: "boldo", name: "Boldo, o do Portão", title: "Segura uma porta que ninguém empurra", map: "Fortim Abandonado", lv: 26, a: "bruto", mv: [
+    g("tranca", "A tranca", "meia", 0.95, 1.35, "vento terra", "#e2bf6a", { r: 3, fx: { push: 3 }, every: D1 }),
+    g("empurra", "Empurra!", "corredor", 1.05, 1.45, "terra vento", "#dcbd80", { r: 7, go: "corre", fx: { push: 3, stun: 0.5 } }),
+    g("rebate", "Rebate", "volta", 1.2, 0.8, "sino", "#ffd84a", { r: 4, wave: [3, 0.3], call: ["vigia-forasteiro", 2], fx: { stun: 0.6 }, every: [17, 23] }),
+    g("escora", "Escora!", "gaiola", 1.1, 0.9, "sobe:estaca", "#b08a52", { fx: { root: 0.8 }, then: { id: "tranca", name: "A tranca desce", s: "area", w: 1.05, p: 1.5, v: "terra", c: "#e2bf6a", r: 6, every: [0, 0], fx: { stun: 0.8 } }, every: D2 }),
+    g("rui", "O portão cede", "chuva", 1.15, 1.25, "cai:bloco", "#c8b8a0", { wave: [6, 0.36], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.65, say: "Eles vieram! ELES VIERAM!", rage: 10 }, { at: 0.3, say: "Meu pai segurou. Eu seguro!", rage: 25, call: ["arqueiro-forasteiro", 2] }], o: { tesouro: ["-", "forasteiro"], desafio: true, hp: 17.5, xp: 19, aggro: 5 } },
+  { id: "sarnai", name: "Sarnai, a Tecelã", title: "Sabe o nome de todos que nasceram aqui", map: "Fortim Abandonado", lv: 27, a: "agil", mv: [
+    g("lancadeira", "Lançadeira", "linha", 0.6, 1, "fio", "#d9822e", { r: 6, again: 2, every: D1, fx: dot("sangue", 0.6, 4) }),
+    g("urdume", "Urdume e trama", "faixas", 1.2, 1.05, "fio", "#2fa8a8", { wave: [2, 0.95], fx: { slow: 2 } }),
+    g("lacada", "Laçada", "gaiola", 1, 0.6, "fio", "#e2bf6a", { fx: { root: 1.4 }, then: { id: "corta", name: "Corta o fio", s: "x", w: 1.05, p: 1.55, v: "fio vento", c: "#ff9a4a", r: 5, every: [0, 0] }, every: D2 }),
+    g("fuso", "O fuso gira", "volta", 1.05, 1.2, "vortice corte", "#e0d3b6", { r: 3, wave: [3, 0.34] }),
+    g("fitas", "Doze gerações", "estrela", 1.2, 1.2, "sobe:fita fio", "#d9822e", { r: 7, wave: [3, 0.62], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "A sua fita eu ainda não teci. Qual é o seu nome?", rage: 12, call: ["tecela-forasteira", 2] }, { at: 0.28, say: "Todo fio acaba. O meu, não hoje!", rage: 28 }], o: { tesouro: ["-", "forasteiro"], desafio: true, hp: 16.5, xp: 19 } },
+  { id: "baio", name: "Baio", title: "O último dos quarenta cavalos", map: "Fortim Abandonado", lv: 27, a: "agil", mv: [
+    g("disparada", "Disparada", "corredor", 1, 1.4, "terra vento", "#f0e4c8", { r: 10, go: "corre", again: 1, fx: { push: 2 }, every: D1 }),
+    g("coice", "Coice", "arco", 0.8, 1.3, "vento", "#dcbd80", { r: 2, fx: { push: 3, stun: 0.7 }, every: D1 }),
+    g("empina", "Empina", "area", 1.05, 1.45, "terra", "#c8b8a0", { r: 5 }),
+    g("escuta", "Ele escuta você", "area", 1.35, 1.6, "uivo terra", "#fff4d8", { r: 12, go: "pula", fx: { slow: 2.5 }, every: D2 }),
+    g("estouro", "Estouro", "faixas", 1.15, 1.25, "terra vento", "#ffb890", { wave: [3, 0.8], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "Ele nunca correu mais que quarenta passos.", rage: 20 }, { at: 0.25, say: "Hoje ele não vai parar na parede.", rage: 35 }], o: { tesouro: ["-", "forasteiro"], desafio: true, hp: 16, speed: 4, radius: 0.85, xp: 19 } },
+  { id: "arslan", name: "Arslan, o Décimo Segundo", title: "Comandante do que sobrou", map: "Fortim Abandonado", lv: 28, a: "forte", mv: [
+    g("sabre", "Sabre", "arco", 0.6, 1.1, "corte", "#ffe0b0", { r: 2, again: 2, every: D1 }),
+    g("laco", "Laço", "linha", 0.9, 0.6, "fio", "#e2bf6a", { r: 8, fx: { pull: true, root: 0.5 }, then: { id: "degola", name: "Talho de volta", s: "meia", w: 0.95, p: 1.6, v: "corte vento", c: "#ffb070", r: 2, every: [0, 0], fx: dot("sangue", 0.9, 5) } }),
+    g("arqueiros", "À muralha!", "chuva", 1.1, 1, "cai:flecha", "#e8c890", { wave: [6, 0.34], call: ["arqueiro-forasteiro", 1], every: D2 }),
+    g("cerco", "Ninguém sai", "gaiola", 1.1, 0.9, "sobe:estaca", "#d9822e", { fx: { root: 0.7 }, then: { id: "carga", name: "Carga da estepe", s: "corredor", w: 1, p: 1.6, v: "terra corte", c: "#dcbd80", r: 9, go: "corre", every: [0, 0], fx: { push: 2 } }, every: D2 }),
+    g("roda", "Roda da estepe", "volta", 1.1, 1.3, "corte vento", "#ffe0b0", { r: 4, wave: [4, 0.3], f: FASE2 }),
+    g("palmos", "Dois palmos de terra", "tabuleiro", 1.35, 1.4, "cai:torrao terra", "#c8b8a0", { r: 6, wave: [2, 1.05], every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "Você veio de fora. Então é verdade que existe um fora.", rage: 10 }, { at: 0.4, say: "Eu sei onde fica a saída. Todos nós soubemos!", rage: 22, call: ["vigia-forasteiro", 2] }, { at: 0.15, say: "Se você abrir, eles vão embora…", rage: 40 }], o: { tesouro: ["-", "forasteiro"], desafio: true, hp: 19, atk: 1.5, xp: 24 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

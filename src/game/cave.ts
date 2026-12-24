@@ -116,7 +116,7 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const mad = f.style === "celeiro", crypt = f.style === "cripta" || mad, porao = f.style === "porao", mina = f.style === "mina" || porao, ambar = f.id === "mina-3";
+  const mad = f.style === "celeiro", patio = f.style === "patio", crypt = f.style === "cripta" || mad || patio, porao = f.style === "porao", mina = f.style === "mina" || f.style === "cava" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
   const mao = !!f.obras; // planta feita à mão: a passagem costuma ser um objeto dela
   const mat = animeMaterial({ vertexColors: true });
   const add = (g: THREE.BufferGeometry, m: THREE.Material = mat, cast = true) => {
@@ -144,6 +144,48 @@ export function caveScene(i: number): CaveScene {
   const wk = mina && !ambar ? 0.45 : 1;
   const wob = (x: number, z: number) => wk * (Math.sin(x * 1.9 + i) * Math.sin(z * 2.3 + x * 0.7) * 0.07 + Math.sin(x * 4.1 + z * 1.3) * Math.sin(z * 3.7) * 0.05);
 
+  const chao = () => {
+    // --- chão: a mesma pintura em camadas do vale (terra, cascalho, rocha), 8 pontos por metro
+    const N = FS * 8, tint = new Uint8Array(N * N * 4), w1 = new Uint8Array(N * N * 4), w2 = new Uint8Array(N * N * 4);
+    const b8 = (v: number) => 255 * Math.max(0, Math.min(1, v));
+    for (let j = 0; j < N; j++)
+      for (let k = 0; k < N; k++) {
+        const x = (k + 0.5) / 8 - 0.5, z = (j + 0.5) / 8 - 0.5, o = (j * N + k) * 4, v = sample(occ, x, z);
+        const n1 = Math.sin(x * 0.55 + i * 3) * Math.sin(z * 0.62 + x * 0.21) * 0.5 + 0.5, n2 = Math.sin(x * 1.7 + z * 0.8) * Math.sin(z * 1.9 - x * 0.4) * 0.5 + 0.5;
+        tint[o] = 90;
+        tint[o + 1] = 80;
+        tint[o + 2] = 60;
+        tint[o + 3] = b8(0.42 + 0.58 * ss(0.42, 1, v + wob(x, z)));
+        w1[o] = 255;
+        w1[o + 3] = b8(ss(0.95, 0.55, v) * 0.7 + (n2 - 0.72) * 2);
+        w2[o + 1] = b8((n1 - (rocky ? 0.38 : 0.74)) * 3 + (n2 - 0.5) * 0.8);
+        w2[o + 2] = b8(ss(0.62, 0.85, n1 * 0.6 + n2 * 0.4) * 0.5);
+        if (!patio) continue;
+        // a céu aberto: terra batida no meio, capim no pé do muro e nos becos, e o morro do lado de fora
+        const d = sample(dp, x, z), pe = ss(0.72, 1, v + wob(x, z) * 2), g = 0.86 + n1 * 0.2;
+        tint[o] = 104 * g, tint[o + 1] = 124 * g, tint[o + 2] = 66 * g;
+        tint[o + 3] = b8(v > 0.5 ? 0.62 + 0.38 * ss(0.5, 1, v) : 0.9 - 0.4 * ss(6, 9, d));
+        w1[o] = b8(v > 0.45 ? pe * (1.2 - ss(0.6, 0.9, n1 * 0.62 + n2 * 0.38) * 1.05) : (n2 - 0.62) * 1.4), w1[o + 3] = b8(v > 0.45 ? (n1 - 0.55) * 1.5 * pe : 0), w2[o + 1] = 0, w2[o + 2] = b8((n1 - 0.8) * 2 * pe);
+      }
+    const tx = (d: Uint8Array, srgb = false) => {
+      const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, N, N);
+      t.magFilter = t.minFilter = THREE.LinearFilter;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    };
+    const gm = animeMaterial({ vertexColors: false, ground: true, weights: [tx(w1), tx(w2)] });
+    gm.map = tx(tint, true);
+    const plane = new THREE.PlaneGeometry(FS, FS, 1, 1).rotateX(-Math.PI / 2).translate(FS / 2 - 0.5, -0.02, FS / 2 - 0.5), uv = plane.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - uv.getY(k));
+    if (patio) {
+      // o morro continua pra além do tabuleiro
+      const M = 34, k = (FS + M * 2) / FS;
+      plane.translate(0.5 - FS / 2, 0, 0.5 - FS / 2).scale(k, 1, k).translate(FS / 2 - 0.5, 0, FS / 2 - 0.5);
+      for (let q = 0; q < uv.count; q++) uv.setXY(q, (uv.getX(q) - 0.5) * k + 0.5, (uv.getY(q) - 0.5) * k + 0.5);
+    }
+    add(plane, gm, false);
+  };
   if (crypt) {
     const pos: number[] = [], suv: number[] = [], col: number[] = [], tex: number[] = [], c = new THREE.Color();
     const quad = (v: V3[], uv: [number, number][], surf: number, shades: number[], tint: string) => {
@@ -156,6 +198,8 @@ export function caveScene(i: number): CaveScene {
       }
     };
     // parede de pedra aparada ou, no celeiro, tábua em pé sobre a fundação antiga
+    const fora = (x: number, z: number) => patio && !!f.ceu?.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d);
+    if (patio) chao();
     const H = mad ? 2.45 : 2.15, trims: Geo[] = [];
     const ao = (x: number, z: number) => 0.45 + 0.55 * ss(0.45, 1, sample(occ, x, z));
     const edge = (x: number, z: number) => (sample((q, w) => (dp(q, w) <= 1 ? 1 : 0), x, z) > 0.6 ? 1 : 0.45);
@@ -165,10 +209,13 @@ export function caveScene(i: number): CaveScene {
       for (let x = 0; x < FS; x++) {
         const x0 = x - 0.5, x1 = x + 0.5, z0 = z - 0.5, z1 = z + 0.5;
         const uv: [number, number][] = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
+        if (open(x, z) && fora(x, z)) continue;
         if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], uv, mad ? SURF.madeira : SURF.lajota, uv.map((q) => ao(...q)), mad ? "#8f6f4c" : "#7f7972");
-        else if (dp(x, z) <= 2) {
-          const t = dp(x, z) === 1 ? 0.62 : 0.2;
-          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * edge(...q)), mad ? "#5e4632" : "#6f6963");
+        else if (dp(x, z) <= (patio ? 1 : 2) && !f.vao?.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)) {
+          // no pátio o muro tem um quadrado de grossura e se vê também por fora
+          if (patio) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) if (dp(x + a, z + b) > 1) face(...(b > 0 ? [[x0, z1], [x1, z1], x0, x1, 0.9] : b < 0 ? [[x1, z0], [x0, z0], x1, x0, 0.7] : a > 0 ? [[x1, z1], [x1, z0], z1, z0, 0.78] : [[x0, z0], [x0, z1], z0, z1, 0.78]) as Parameters<typeof face>);
+          const t = dp(x, z) === 1 ? (patio ? 0.95 : 0.62) : 0.2;
+          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * (patio ? 1 : edge(...q))), mad ? "#5e4632" : "#6f6963");
           const cap = (w: number, d: number, px: number, pz: number) => trims.push(mad ? slab(w, 0.2, d, SURF.madeira, "#5e4632", "#8a6a48", [px, H, pz], 0.02) : slab(w, 0.18, d, SURF.pedra, C.cut, C.cutT, [px, H, pz], 0.03));
           if (open(x, z + 1)) {
             face([x0, z1], [x1, z1], x0, x1, 1);
@@ -189,34 +236,7 @@ export function caveScene(i: number): CaveScene {
     add(g);
     add(merge(trims));
   } else {
-    // --- chão: a mesma pintura em camadas do vale (terra, cascalho, rocha), 8 pontos por metro
-    const N = FS * 8, tint = new Uint8Array(N * N * 4), w1 = new Uint8Array(N * N * 4), w2 = new Uint8Array(N * N * 4), rocky = f.style === "rocha";
-    const b8 = (v: number) => 255 * Math.max(0, Math.min(1, v));
-    for (let j = 0; j < N; j++)
-      for (let k = 0; k < N; k++) {
-        const x = (k + 0.5) / 8 - 0.5, z = (j + 0.5) / 8 - 0.5, o = (j * N + k) * 4, v = sample(occ, x, z);
-        const n1 = Math.sin(x * 0.55 + i * 3) * Math.sin(z * 0.62 + x * 0.21) * 0.5 + 0.5, n2 = Math.sin(x * 1.7 + z * 0.8) * Math.sin(z * 1.9 - x * 0.4) * 0.5 + 0.5;
-        tint[o] = 90;
-        tint[o + 1] = 80;
-        tint[o + 2] = 60;
-        tint[o + 3] = b8(0.42 + 0.58 * ss(0.42, 1, v + wob(x, z)));
-        w1[o] = 255;
-        w1[o + 3] = b8(ss(0.95, 0.55, v) * 0.7 + (n2 - 0.72) * 2);
-        w2[o + 1] = b8((n1 - (rocky ? 0.38 : 0.74)) * 3 + (n2 - 0.5) * 0.8);
-        w2[o + 2] = b8(ss(0.62, 0.85, n1 * 0.6 + n2 * 0.4) * 0.5);
-      }
-    const tx = (d: Uint8Array, srgb = false) => {
-      const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, N, N);
-      t.magFilter = t.minFilter = THREE.LinearFilter;
-      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      t.needsUpdate = true;
-      return t;
-    };
-    const gm = animeMaterial({ vertexColors: false, ground: true, weights: [tx(w1), tx(w2)] });
-    gm.map = tx(tint, true);
-    const plane = new THREE.PlaneGeometry(FS, FS, 1, 1).rotateX(-Math.PI / 2).translate(FS / 2 - 0.5, -0.02, FS / 2 - 0.5), uv = plane.attributes.uv;
-    for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - uv.getY(k));
-    add(plane, gm, false);
+    chao();
 
     // --- parede: campo de altura que segue o contorno do chão, com rocha pintada por três lados
     const S = 4, M = FS * S + 1, H = 2.0;
@@ -232,7 +252,7 @@ export function caveScene(i: number): CaveScene {
         pz[o] = z + (r() - 0.5) * q;
       }
     const pos: number[] = [], col: number[] = [], idx: number[] = [], map = new Int32Array(M * M).fill(-1);
-    const tone = new THREE.Color(ambar ? "#80683f" : porao ? "#7d654c" : mina ? "#74675a" : rocky ? "#77716a" : "#7d6c58");
+    const tone = new THREE.Color(f.style === "cava" ? "#86684a" : ambar ? "#80683f" : porao ? "#7d654c" : mina ? "#74675a" : rocky ? "#77716a" : "#7d6c58");
     const vert = (o: number) => {
       if (map[o] >= 0) return map[o];
       const d = sample(dp, px[o], pz[o]), top = Math.max(0, hs[o]) / H;
@@ -363,8 +383,8 @@ export function caveScene(i: number): CaveScene {
   c.fillRect(0, 0, FS, FS);
   for (let z = 0; z < FS; z++)
     for (let x = 0; x < FS; x++) {
-      if (!open(x, z) && dp(x, z) > 1) continue;
-      c.fillStyle = !open(x, z) ? "#3a3436" : mad ? "#8a6c4a" : crypt ? "#7d7770" : f.style === "terra" || porao ? "#7a6248" : "#6d665e";
+      if (!open(x, z) && dp(x, z) > 1 && !patio) continue;
+      c.fillStyle = patio && (open(x, z) ? f.ceu!.some(([a, b, q, d]) => x >= a && x <= q && z >= b && z <= d) : dp(x, z) > 1) ? (open(x, z) ? "#86754f" : "#4e5c34") : !open(x, z) ? "#3a3436" : mad ? "#8a6c4a" : crypt ? "#7d7770" : f.style === "terra" || f.style === "cava" || porao ? "#7a6248" : "#6d665e";
       c.fillRect(x, z, 1, 1);
     }
   c.fillStyle = "#7ad0ff";

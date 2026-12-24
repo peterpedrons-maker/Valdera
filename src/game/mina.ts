@@ -3,6 +3,7 @@ import type { Floor } from "../sim/data/caves";
 import type { Obra } from "../sim/data/mina";
 import { doCeleiro } from "./celeiro";
 import { DETAIL } from "./detail";
+import { doFortim } from "./fortim";
 import { bau, caixas, mv, pau, viga } from "./estrada-marcos";
 import { boulder, placed } from "./flora";
 import { C, box, pc, type Geo } from "./kit";
@@ -265,7 +266,7 @@ function uma(o: Obra, c: CenaMina, i: number): Geo[] {
       c.luz(x, 1.2, z - 0.4, 7.5), c.luz(x, 1, z - 4, 4.5);
       return mv(escora(4, false), 0, -0.6);
     }
-    default: return doCeleiro(o, c, r, i);
+    default: return doFortim(o, c, r, i) ?? doCeleiro(o, c, r, i);
   }
 }
 

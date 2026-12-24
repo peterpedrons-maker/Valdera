@@ -1,5 +1,5 @@
 import * as B from "./bicho";
-import { ROUPA, type Character } from "./character";
+import { ROUPA, hoje, type Character } from "./character";
 import { CAPS } from "./stats";
 import { rollHit } from "./combat";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
@@ -7,7 +7,7 @@ import { CLASSES } from "./data/classes";
 import { SKILL, skillDot, skillMp, skillPower, skillVal, trainCap } from "./data/skills";
 import { rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
-import { monsterStats } from "./data/monsters";
+import { MONSTERS, monsterStats } from "./data/monsters";
 import { levelDiffXp } from "./progression";
 import type { Rng } from "./rng";
 import { LIDER_A_CADA, RENDA, alcance, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
@@ -236,8 +236,10 @@ export class TileWorld {
         for (const [x, y] of ninhos(z)) this.zones.push({ ...z, x, z: y, radius: 0, groups: 1, spot: undefined, in: s });
       }
     }
-    for (let i = from; i < this.zones.length; i++) for (let g = 0; g < this.zones[i].groups; g++) this.spawnGroup(i, true);
+    for (let i = from; i < this.zones.length; i++) for (let g = 0; g < this.zones[i].groups; g++) if (!this.spawnGroup(i, true) && this.folgou(this.zones[i])) this.respawns.push({ zone: i, at: this.time + 60 });
   }
+  // chefe de masmorra de desafio já vencido hoje: o lugar fica vazio até amanhã
+  folgou = (z: SpawnZone) => !!MONSTERS[z.monster].desafio && !this.ch.d.prova && this.ch.d.dia?.[z.monster] === hoje();
   // de que spot este monstro é
   zoneSpot = (m: Mob) => this.zones[m.zone]?.in ?? null;
   // o desenho fechou quadrados novos: quem estava em cima de um deles vai pro livre mais perto
@@ -829,6 +831,7 @@ export class TileWorld {
   // ninho de um spot: o bando inteiro no mesmo lugar de sempre, mesmo com o jogador por perto
   private spawnNest(zone: number, first: boolean): boolean {
     const z = this.zones[zone], s = z.in, gid = ++this.groupId;
+    if (this.folgou(z)) return false;
     if (!first && !this.me.dead && cheb(z.x, z.z, this.me.x, this.me.z) < (this.combatT > 0 ? 7 : 4)) return false; // no meio da briga não nasce em cima
     const who = z.mix ? z.mix.flatMap(([id, n]) => Array<string>(n).fill(id)) : Array<string>(this.rng.int(...z.groupSize)).fill(z.monster);
     const lead = !first && !!s?.due && !s.boss;
@@ -1094,6 +1097,7 @@ export class TileWorld {
       for (let i = 0; i < 6; i++) this.teach("sangue-quente", m); // abate é bem mais raro que golpe
     }
     this.ch.gainXp(xp);
+    if (m.sim.tpl.boss && m.sim.tpl.desafio) (this.ch.d.dia ??= {})[m.sim.tpl.id] = hoje();
     this.events.push({ k: "kill", mob: m, xp, corpse: c });
     B.onDeath(this, m);
   }

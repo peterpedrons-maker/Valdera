@@ -19,9 +19,14 @@ export type ObraCeleiro =
   | "portao" | "barricada" | "esteio" | "fardos" | "fresta" | "grao" | "mangual" | "peneira" | "baia" | "cocho" | "arreio" | "meda" | "foices" | "arado" | "tonel" | "alcapao" | "saco-podre" | "balanca" | "carroca"
   | "escada-mao" | "prateleira" | "botas" | "derrame" | "tonel-deitado" | "queijos" | "buraco" | "esteira" | "caldeirao" | "olhos" | "ninho-rato" | "parede-rota" | "marretas"
   | "brasao" | "bigorna" | "bancada" | "lingotes" | "armeiro" | "pilastra" | "manequim" | "ordens" | "estandarte";
+// as do Fortim Abandonado (fortim.ts, desenhadas em game/fortim.ts)
+export type ObraFortim =
+  | "vao-torre" | "cama-vigia" | "candeia" | "portao-entupido" | "estacas" | "sino-guarda" | "posto" | "conta-ano" | "poco" | "tugue" | "horta" | "espantalho-ogro" | "fogao" | "peixes" | "berco" | "tapete" | "mapa-mundo" | "banco-escola" | "ogro-pano"
+  | "pontas" | "arcos" | "alvo" | "varal-tear" | "tina" | "baldes" | "fitas" | "canteiro-cogumelo" | "cisterna" | "pilastra-agua" | "rede-peixe" | "marca-agua" | "tear" | "novelos" | "manjedoura" | "selas" | "baias-vazias"
+  | "cestos" | "marco" | "monte-terra" | "picaretas" | "picareta-quebrada" | "elmo-lanca" | "arca-soldo" | "livro-soldo" | "cadeira-sela" | "mapa-tunel" | "saida-lacrada";
 export type ObraK =
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
-  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro;
+  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string } // coisa que se lê ao chegar perto
@@ -35,6 +40,8 @@ export interface AndarMina {
   trilhos: [number, number][][];
   notas: Nota[];
   degraus?: ("sobe" | "desce")[]; // onde a passagem é a escada de pedra comum, e não um objeto da planta
+  ceu?: [number, number, number, number][]; // partes a céu aberto: chão de terra e capim (x0, z0, x1, z1)
+  vao?: [number, number, number, number][]; // muro caído: aqui não se desenha parede
   props: { k: "poca" | "estalagmite" | "cogumelo" | "teia" | "osso"; x: number; z: number }[];
   zones: { mix: [string, number][]; x: number; z: number; levels?: [number, number]; boss?: boolean }[];
 }

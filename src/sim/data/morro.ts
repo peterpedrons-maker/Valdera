@@ -43,6 +43,7 @@ const VOLTAS: Volta[] = [
   { kind: "path", w: 1, p: [R(92), [-18, 92], [-36, 90], [-52, 91]] }, // pouso → Subida das Cabras
   { kind: "path", w: 1, p: [R(92), [22, 92], [42, 93], [58, 92]] }, // pouso → Toca dos Texugos
   { kind: "path", w: 1, p: [[82, 31], [92, 42], [98, 52], [102, 58]] }, // volta do leste → Fortim
+  { kind: "path", w: 1, p: [[98, 52], [99, 62], [101, 71], [105, 73]] }, // portão entupido → torre caída (a entrada)
 ];
 export const { caminho, noCaminho } = tracado(VOLTAS, MHALF, MZ, { x: morroX, w: 2.3, fim: FIM });
 
@@ -82,7 +83,7 @@ export const MARCOS_M = {
   trono: [-14, -117] as P2,
   intendente: [31, 22] as P2, // a casa de quem contava os blocos
   grilhoes: [15, -25] as P2,
-  fortim: [106, 62] as P2, // masmorra (nv 27), ainda fechada
+  fortim: [106, 62] as P2, // a masmorra está em data/fortim.ts
 };
 export const LIMPO_M: [number, number, number][] = [[4, 97, 24], [-56, 92, 8], [62, 92, 8], [62, 44, 19], [48, -2, 13], [102, 2, 10], [-52, -40, 14], [48, -52, 16], [-102, -72, 9], [90, -78, 15], [-12, -86, 16], [-14, -117, 11], [31, 22, 8], [15, -25, 5], [106, 62, 12], [-99, 4, 8], [morroX(124), 124, 8]];
 // pomar plantado em fileira pelos canteiros antigos: `null` é cova vazia (o filhote arrancou o pé)

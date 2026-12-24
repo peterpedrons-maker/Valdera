@@ -270,7 +270,7 @@ outra coisa: continuam cortando, arrastando e assentando pedra no toque do tambo
 estrada nova vira pro oeste, sobe um barranco e acaba no ar. Tudo no mapa sai daí: o arco sem a pedra do meio (quem sabia a medida foi
 embora), o caldeirão que era sino, a conta dos dias no trono, o monte de grilhões. O acampamento seguro é o **Pouso dos Canteiros**
 (Mestre Abílio, a cozinheira Quitéria, o pastor Zeca, a Cabo Iva, ferreiro, boticária e carroceiro, que desce até o Posto e Tresvias).
-O **Fortim Abandonado** já está de pé a leste, com o portão entupido por fora; a masmorra vem depois.
+O **Fortim Abandonado** fica a leste, com o portão entupido por fora; entra-se pelo vão da torre do sul, que caiu no fim do inverno.
 
 ### A lista
 
@@ -327,8 +327,8 @@ Tudo, menos a incursão, dá pra fazer sozinho. Com grupo de até 5, os monstros
 
 ### As 42 masmorras
 
-**E** é especialidade (um tipo de item), **G** é garimpo (muito item, sem limite de entradas) e **D** é desafio (Cinzel e pergaminho raro, 1
-entrada por dia). As três cavernas do Vale do Trigal ✅ ficam de fora da conta.
+**E** é especialidade (um tipo de item), **G** é garimpo (muito item, sem limite de entradas) e **D** é desafio (Cinzel e pergaminho raro, cada
+chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do Vale do Trigal ✅ ficam de fora da conta.
 
 | Nível | Masmorra | Mapa | Tipo | O que se busca |
 |---|---|---|---|---|
@@ -336,7 +336,7 @@ entrada por dia). As três cavernas do Vale do Trigal ✅ ficam de fora da conta
 | 18 | Celeiro Abandonado ✅ | Estrada Velha | G | Bronze e Ferro em quantidade, conjunto Milícia |
 | 20 | Cripta da Vila Velha | Baixada dos Corvos | E | Armas mágicas, conjunto Caminhante |
 | 24 | Esconderijo dos Bandidos | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
-| 27 | Fortim Abandonado | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo) |
+| 27 | Fortim Abandonado ✅ | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo e Médio) |
 | 30 | Serraria Velha | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
 | 33 | Casulos do Breu | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
 | 35 | Moinho Submerso | Brejo Fundo | D | Cinzel (Médio) |
@@ -407,6 +407,24 @@ Helena mandou pregar a porta por fora e não contou a ninguém. As mulas do Firm
 
 O corredor do porão está entupido de grão: o caminho é pela adega, por onde os ratos passam. Do lado de fora, Rosa Salgado arrancou as
 tábuas e dá as três missões.
+
+### Fortim Abandonado ✅ (25 a 28, desafio)
+
+**A história:** com os quarenta ogros, o império trouxe quem os vigiasse: quarenta cavaleiros da estepe, com família, cavalo e tear. No Morro
+chamavam todos de forasteiros. O império caiu, o soldo parou, o Intendente fugiu com o cofre. Na noite em que quebraram os grilhões, os ogros
+não mataram ninguém: entupiram o portão por fora, com a pedra que tinham sido obrigados a cortar. Trezentos anos depois, quem está lá dentro são
+os netos dos netos. Vivem de peixe de cisterna, cogumelo e cabra, rendem a guarda na hora certa e acham que o cerco continua. Pra eles, o
+forasteiro é você. Cada comandante cavou um pedaço de túnel; o décimo chegou do outro lado, viu a luz, voltou e mandou lacrar, porque ninguém
+ali sabia viver do lado de fora. Só o comandante sabe, e conta pro seguinte. O de hoje é Arslan, o décimo segundo.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. O pátio | A céu aberto: o portão com os blocos estufando por trás, um risco por ano do cerco, horta, escola com o mapa do mundo (quatro muros e, em volta, PEDRA), pontas de flecha feitas de moeda | Vigias, arqueiros, laçadores, tecelãs | **Boldo**, segurando o portão |
+| 2. A cisterna | O tanque com peixe branco, os riscos de seca com nomes, a fita de cada criança que nasceu ali, três berços, quarenta selas | As mesmas famílias e as cabras-cegas | **Sarnai**, entre os teares, e **Baio**, o último cavalo, num corredor de quarenta passos |
+| 3. A cava | Um marco por comandante, a sala feita só pra guardar terra, onze elmos em onze lanças, a arca com as mesmas quarenta moedas | Cavadores e a guarda | **Arslan**, na frente dos dois palmos de terra |
+
+A saída lacrada funciona: quem passa por Arslan empurra a terra e sai no capim, atrás do Fortim, num buraco que de fora não se abre. A Cabo
+Iva dá três missões e o pastor Zeca, uma; no fim, os dezenove saem.
 
 ### Os 26 covis
 

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BAR, Character, saveCharacter, type CharacterData } from "../sim/character";
+import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
 import { CLASSES } from "../sim/data/classes";
 import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
@@ -539,7 +539,7 @@ export class Game {
     if (!t || !q) return;
     if (t.quest === "offer") {
       if (t.text !== q.ask) return void ((t.text = q.ask), (t.pediu = true));
-      this.ch.d.quests![q.id] = { n: 0, done: false };
+      this.ch.d.quests![q.id] = { n: this.ch.d.dia?.[q.monster] === hoje() ? 1 : 0, done: false }; // chefe de desafio que já caiu hoje conta: ele só volta amanhã
       this.say(`Missão aceita: ${q.title} (0/${q.n}).`, "#ffd84a");
       sfx.charge();
       this.talk = null;
@@ -689,6 +689,7 @@ export class Game {
         sfx.rare();
       }
       sfx.ko();
+      if (e.mob.sim.tpl.boss && e.mob.sim.tpl.desafio) this.say(`${e.mob.sim.tpl.name} só volta amanhã.`, "#cfc4a8");
       for (const q of QUESTS) {
         const s = this.ch.d.quests![q.id];
         if (!s || s.done || q.monster !== e.mob.sim.tpl.id || s.n >= q.n) continue;
@@ -1038,6 +1039,7 @@ export class Game {
     this.fade = 1;
     sfx.dash();
     const f = FLOORS[i];
+    if (f?.id === "fortim-1" && dir === "down") return this.say("Você entrou no Fortim Abandonado (masmorra de desafio, níveis 25 a 28). Cada chefe aparece uma vez por dia.", "#cfc4a8");
     if (f?.id === "celeiro-1" && dir === "down") return this.say("Você entrou no Celeiro Abandonado (masmorra, níveis 17 a 20).", "#cfc4a8");
     if (f?.id === "mina-1" && dir === "down") return this.say("Você entrou na Mina do Corvo (masmorra, níveis 14 a 18).", "#cfc4a8");
     this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : vim ? "Você voltou ao Vale do Trigal." : "Você voltou para a luz do dia.", "#cfc4a8");

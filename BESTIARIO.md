@@ -77,6 +77,22 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 - **A Barriguda**: *Comeu a colheita de três anos.* Golpes: Bocarra · Rolo de banha · Rabada · Ninhada; depois da virada, **Centeio azedo**.
 - **Sargento Rangel**: *Ainda espera o inimigo.* Golpes: Alabarda · Limpa a frente · Besteiros, fogo! · Fecha a muralha!; depois da virada, **Ninguém passa da porta!**.
 
+### Fortim Abandonado ✅ (masmorra de desafio do Morro dos Ogros, 25–28)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Vigia do Fortim | Gente | Lança que fura 3 quadrados e empurra; lado a lado, um cobre o outro |
+| Arqueiro do Fortim | Gente | Três flechas seguidas, cada uma onde você está; foge de perto |
+| Laçador do Fortim | Gente | O laço puxa você pra perto e a faca vem logo atrás |
+| Tecelã do Fortim | Gente | Estica o fio no chão: quem pisa fica preso |
+| Cavador do Fortim | Gente | A picareta quebra a defesa; ferido, não para mais |
+| Cabra-Cega | Quadrúpede | Em bando; marrada em linha reta que atordoa |
+
+- **Boldo, o do Portão**: *Segura uma porta que ninguém empurra.* Golpes: A tranca · Empurra! · Rebate (chama vigias) · Escora! seguida da tranca; depois da virada, **O portão cede**.
+- **Sarnai, a Tecelã**: *Sabe o nome de todos que nasceram aqui.* Golpes: Lançadeira · Urdume e trama · Laçada seguida de Corta o fio · O fuso gira; depois da virada, **Doze gerações**.
+- **Baio**: *O último dos quarenta cavalos.* Golpes: Disparada · Coice · Empina · Ele escuta você; depois da virada, **Estouro**.
+- **Arslan, o Décimo Segundo**: *Comandante do que sobrou.* Golpes: Sabre · Laço seguido de Talho de volta · À muralha! · Ninguém sai seguido de Carga da estepe; depois da virada, **Roda da estepe** e, na última fase, **Dois palmos de terra**.
+
 ### Morro dos Ogros ✅ (16–26)
 
 | Monstro | Corpo | Como luta |

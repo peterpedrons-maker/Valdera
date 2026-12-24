@@ -44,4 +44,6 @@ export const NOTAS: Nota[] = [
   O(31, 23, "Casa do Intendente", "“Cota do dia: quarenta blocos.” O livro de contas para no meio de uma linha."),
   O(15, -22, "Grilhões", "Trinta e nove pares, abertos a marretada. O mourão tem quarenta argolas."),
   O(102, 58, "Fortim Abandonado", "O portão foi entupido por fora, com bloco de ogro. O que quer que esteja lá dentro, eles não querem que saia."),
+  O(102, 71, "Torre caída", "A pedra quebrou de novo, por dentro ainda está clara. Do vão sai cheiro de pão."),
+  O(114, 74, "Buraco no capim", "Do tamanho de uma pessoa. Dois palmos pra dentro, terra batida, e dela sopra um ar de porão."),
 ];

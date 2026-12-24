@@ -5,13 +5,14 @@
 import { Rng } from "../rng";
 import { LANDMARKS, type SpawnZone } from "./vale";
 import { CELEIRO_ANDARES, CELEIRO_ENTRADA } from "./celeiro";
+import { FORTIM_ANDARES, FORTIM_ENTRADA, FORTIM_SAIDA } from "./fortim";
 import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Nota, type Obra } from "./mina";
 
 export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 400;
 export const inCave = (x: number) => x > 300;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -37,6 +38,8 @@ export interface Floor {
   trilhos?: [number, number][][];
   notas?: Nota[];
   degraus?: ("sobe" | "desce")[];
+  ceu?: [number, number, number, number][];
+  vao?: [number, number, number, number][];
   claro?: number; // luz que entra de fora, de 0 (breu) a 1
 }
 export interface Portal {
@@ -237,12 +240,12 @@ PLANS.forEach((p, pi) => {
 
 // Masmorras de planta feita à mão, uma sala de cada vez (data/mina.ts, data/celeiro.ts). A entrada é larga: entra-se e
 // sai-se por qualquer quadrado dela (`dentro` e `fora`: quantos pra cada lado do quadrado da planta).
-function feitaAMao(id0: string, name: string, col: number, andares: (() => AndarMina)[], styles: Style[], entrada: [number, number], fora: number[], dentro: number[], claro = 0) {
+function feitaAMao(id0: string, name: string, col: number, andares: (() => AndarMina)[], styles: Style[], entrada: [number, number], fora: number[], dentro: number[], claro = 0, mapa: Floor["mapa"] = "estrada") {
   andares.forEach((mk, fi) => {
     const a = mk(), id = FLOORS.length, ox = CAVE_X + col, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
     const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
     for (const p of a.props) if (p.k === "estalagmite") a.open[at(p.x, p.z)] = 2;
-    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa: "estrada", obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, claro: fi ? 0 : claro });
+    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, ceu: a.ceu, vao: a.vao, claro: fi ? 0 : claro });
     const me = FLOORS[id], above = fi ? FLOORS[id - 1] : null, top = above ? above.down! : entrada;
     // na boca se sai andando pro sul; nas outras passagens, sempre pro lado do salão
     const perto = (q: [number, number], f: Floor | null): [number, number] => (!f ? [q[0], q[1] + 2] : [q[0], q[1] + (q[1] - f.oz > 24 ? -1 : 1)]);
@@ -252,6 +255,12 @@ function feitaAMao(id0: string, name: string, col: number, andares: (() => Andar
 }
 feitaAMao("mina", "Mina do Corvo", 210, MINA_ANDARES, ["mina", "mina", "mina"], MINA_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2]);
 feitaAMao("celeiro", "Celeiro Abandonado", 280, CELEIRO_ANDARES, ["celeiro", "porao", "cripta"], CELEIRO_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2], 0.62);
+feitaAMao("fortim", "Fortim Abandonado", 350, FORTIM_ANDARES, ["patio", "cripta", "cava"], FORTIM_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2], 0.94, "morro");
+{
+  // a saída do fundo: sai no capim, atrás do fortim, e não volta
+  const f = FLOORS[FLOORS.length - 1];
+  for (const [x, z] of FORTIM_SAIDA.de) PORTALS.push({ x: f.ox + x, z: f.oz + z, to: FORTIM_SAIDA.para, dir: "up", floor: -1 });
+}
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;
@@ -275,7 +284,7 @@ export function caveBlocked(x: number, z: number): boolean {
 // feche passagem: os vizinhos livres continuam ligados entre si sem passar por ele.
 const RING: [number, number][] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
 export function solidify(i: number, tiles: [number, number][]) {
-  const f = FLOORS[i], gates = [f.up, f.down, ...PORTALS.map((p) => p.to)];
+  const f = FLOORS[i], gates = [f.up, f.down, ...PORTALS.map((p) => p.to), ...PORTALS.map((p): [number, number] => [p.x, p.z])];
   for (const [wx, wz] of tiles) {
     const x = wx - f.ox, z = wz - f.oz;
     if (x < 1 || z < 1 || x >= FS - 1 || z >= FS - 1 || f.open[at(x, z)] !== 1) continue;

@@ -711,11 +711,15 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (
 - **Chefe não sai da sala dele.** Se você for pra longe, ele desiste e volta. Por 12 segundos ele fica como estava (a briga pode ter
   escorregado pro corredor); depois esquece a luta e se cura.
 - Chefe tem no máximo 4 ajudantes ao mesmo tempo.
-- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada.
+- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada; no Fortim, no Pouso dos Canteiros.
 - **O que se vem buscar** cai bem mais ali: na Mina do Corvo, as armas do Corvo e o conjunto do Batedor; no Celeiro Abandonado, o
-  conjunto da Milícia.
+  conjunto da Milícia; no Fortim Abandonado, o do Forasteiro.
 - **Garimpo** (Celeiro Abandonado): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia três peças em vez de duas, e o metal da
   faixa de baixo também cai. É onde se junta bronze e ferro.
+- **Desafio** (Fortim Abandonado): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos voltam
+  normal. O chefe sempre derruba um pergaminho de gravação (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel (Baixo).
+  Missão aceita depois de o chefe já ter caído no mesmo dia conta na hora. O dia muda à meia-noite do relógio de quem joga (no online, do servidor).
+  Robô de quatro classes no nível 28, com equipamento do nível: 22 a 26 minutos (34 com o Bárbaro), sem morrer, gastando de 140 a 330 poções.
 - Robô das cinco classes no nível 16, com equipamento do nível: 16 a 25 minutos pra limpar os três andares, sem morrer, e pouco mais de um
   nível de experiência.
 
@@ -912,6 +916,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Terceiro mapa: Morro dos Ogros, com 12 spots, Pouso, missões e o Capataz | ✅ `src/sim/data/morro.ts`, `src/game/morro.ts`, `morro-marcos.ts` |
 | Masmorra: Mina do Corvo, três andares, três chefes | ✅ `src/sim/data/mina.ts` (planta e história), `src/game/mina.ts` (desenho) |
 | Masmorra de garimpo: Celeiro Abandonado, três andares, três chefes | ✅ `src/sim/data/celeiro.ts` (planta e história), `src/game/celeiro.ts` (desenho) |
+| Masmorra de desafio: Fortim Abandonado, três andares, quatro chefes, uma vez por dia | ✅ `src/sim/data/fortim.ts` (planta e história), `src/game/fortim.ts` (desenho) |
 | Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |
 | Peso da mochila | 🕓 Falta |
 | Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |

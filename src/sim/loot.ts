@@ -73,16 +73,19 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   const tier = tierOf(mLevel), mat = (id: string, p: number, qty = 1) => void (ITEM_TPL[id] && rng.chance(p) && out.push({ kind: "item", item: { uid: uid(), tpl: id, qty } }));
   const B = m.boss ? 1 + Math.min(2, Math.max(0, (mLevel - 8) / 5.5)) : 0; // chefe: 1 na Aranha-Mãe, 3 no Rei Sepulto
   mat(`essencia-${tier}`, B ? 1 : 0.035 * ess, B ? rng.int(2, 3 + Math.round(B)) : 1);
-  if (rng.chance(B ? 0.75 : 0.012)) {
+  // desafio: pergaminho garantido (e puxado pros raros) e bem mais Cinzel, também o da faixa de baixo
+  const D = B && m.desafio;
+  if (rng.chance(D ? 1 : B ? 0.75 : m.desafio ? 0.02 : 0.012)) {
     // pergaminho de gravação: o atributo sai pela raridade; no chefe os raros aparecem mais
     const l = Object.entries(ENGRAVE) as [StatKey, { r: Rarity }][];
-    const w = Object.fromEntries(l.map(([k, e]) => [k, Math.pow(RARITY_W[e.r], B ? 0.62 : 1)])) as Record<string, number>;
+    const w = Object.fromEntries(l.map(([k, e]) => [k, Math.pow(RARITY_W[e.r], D ? 0.38 : B ? 0.62 : 1)])) as Record<string, number>;
     mat(scrollId(rng.weighted(w) as StatKey, tier), 1);
   }
   mat(`bencao-${tier}`, B ? 0.18 : 0.0025);
   mat(`solvente-${tier}`, B ? 0.18 : 0.0025);
   mat(`precisao-${tier}`, B ? 0.08 : 0.0004);
-  mat(`cinzel-${tier}`, B ? 0.04 * B : mLevel >= 15 ? 0.0008 : 0);
+  mat(`cinzel-${tier}`, D ? 0.2 : B ? 0.04 * B : mLevel >= 15 ? 0.0008 : 0);
+  if (D && tier !== "baixo") mat("cinzel-baixo", 0.35);
   mat(`essencia-pura-${tier}`, B ? 0.05 * B : 0);
   // acessórios e capas: cada fonte tem os seus, na versão certa
   for (const q of m.relics ?? []) if (rng.chance(q.p)) mat(accId(rng.pick(ACCS.filter((a) => a.from === q.from)).id, q.v), 1);

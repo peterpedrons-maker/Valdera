@@ -424,16 +424,26 @@ function grilhoes(S: Site) {
   p.push(bloco(0.8, 2.5, 0.8, [x, 1.25, z - 2.8], [0, 0.1, 0], 2), ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((j) => [0, 1, 2, 3, 4].map((k) => [0.5 + j * 0.26, -0.28 + k * 0.14] as const).map(([y, d]) => smooth(new THREE.TorusGeometry(0.052, 0.018, 5, 8), F, [x + d, y, z - 2.36], 1, FT, DETAIL.metal))));
   add(S, p, 0, 0), S.block(x, z + MZ, 1.4), sombra(S, x, z, 2.8, 0.75), sombra(S, x, z - 2.8, 1.4, 0.7);
 }
+const chatoM = (g: Geo, c: string, p: V3, r: V3 = [0, 0, 0]) => pc(g, c, p, { tex: 0, top: c, vary: 0, r });
 function fortim(S: Site) {
   const x0 = 105, x1 = 121, z0 = 51, z1 = 66;
   muro(S, [x0 + 2.8, z0], [x1, z0], 3.8, 1501), muro(S, [x0 + 2.8, z1], [x1, z1], 2.8, 1502), muro(S, [x0, z0 + 2.8], [x0, 55.4], 3.4, 1503), muro(S, [x0, 60.6], [x0, z1 - 2.8], 3.2, 1504), muro(S, [x1, z0], [x1, z1], 3.4, 1505);
-  ruinTower(S, x0, z0 + MZ, 2.5, 6.6, 0.6, 76), ruinTower(S, x0, z1 + MZ, 2.5, 5.6, 5.2, 77);
+  ruinTower(S, x0, z0 + MZ, 2.5, 6.6, 0.6, 76), ruinTower(S, x0, z1 + MZ, 2.5, 5.0, 2.5, 77);
   // o portão entupido de bloco: foi por fora que fecharam
   const p: Geo[] = [], r = rng(1515);
   for (let i = 0; i < 30; i++) p.push(bloco(1.4 + r() * 0.5, 0.85, 1 + r() * 0.3, [x0 + (r() - 0.5) * 3.2, 0.3 + r() * 2, 58 + (r() - 0.5) * 4.6], [(r() - 0.5) * 0.7, r() * 6, (r() - 0.5) * 0.7], i));
   for (let b = 55; b <= 61; b++) S.block(x0, b + MZ, 0.9), S.block(x0 + 1, b + MZ, 0.9);
   // lá dentro: o alojamento sem telhado e o mastro sem bandeira
   p.push(wall(6, 2.2, 0.6, SURF.cantaria, "#80776c", "#a89d8e", [114, 1.1, 54.6], 0.06), wall(0.6, 1.8, 4, SURF.cantaria, "#80776c", "#a89d8e", [111, 0.9, 56.4], 0.06), pau([110.4, 2.6, 61], 5.2, 0.12), viga(4.4, 0.24, 0.24, [115, 0.5, 58], [0, 0.6, 0.12], "#4e3a2a", "#6e563e"));
+  // a torre do sul caiu no fim do inverno: o vão por onde se entra, escuro, com a pedra ainda clara de quebrada
+  p.push(chatoM(box(2.3, 2.3, 0.5, 0.2), "#0d0b0c", [x0 + 0.6, 1.0, z1 + 1.7]));
+  for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1; p.push(pc(box(0.8, 0.46, 0.55, 0.05), "#9a9286", [x0 + 0.3 + s * (2.0 + r() * 0.7), 0.16 + (i % 3) * 0.32, z1 + 2.5 + r() * 0.9], { surf: SURF.cantaria, top: "#cfc6b6", r: [(r() - 0.5) * 0.6, r() * 6, (r() - 0.5) * 0.5], seed: i })); }
+  sombra(S, x0 + 0.4, z1 + 3.4, 1.9, 0.8);
+  // e o buraco no capim que ninguém entendeu: o outro lado dos dois palmos de terra
+  const bx = 114, bz = 72.2;
+  p.push(placed(boulder(1717, 3, "#6d6357", "#8f8474", "#64843a"), [bx - 1.2, 0.2, bz - 0.2], 0.62, 1), placed(boulder(1718, 3, "#6d6357", "#8f8474", "#64843a"), [bx + 1.2, 0.2, bz - 0.3], 0.54, 2.4), placed(boulder(1719, 3, "#5e4a36", "#7e6a4c", "#64843a"), [bx, 0.3, bz - 0.7], [1.3, 0.75, 0.7], 0.3), chatoM(cyl(0.52, 0.52, 0.03, 18), "#120d0a", [bx, 0.36, bz + 0.02], [1.15, 0, 0]));
+  for (let i = 0; i < 5; i++) p.push(tube([[bx - 0.45 + i * 0.22, 0.82, bz - 0.15], [bx - 0.42 + i * 0.21, 0.6, bz + 0.2], [bx - 0.4 + i * 0.2 + (r() - 0.5) * 0.2, 0.38, bz + 0.24]], [0.022, 0.016, 0.006], "#8a744e", "#b89c70", 4));
+  S.block(bx - 1.1, bz + MZ, 0.6), S.block(bx + 1.1, bz + MZ, 0.6), S.block(bx, bz + MZ - 0.6, 0.6), sombra(S, bx, bz, 1.8, 0.7);
   add(S, p), sombra(S, x0, 58, 3.4, 0.8);
 }
 // ------------------------------------------------------------------ beira da estrada: o império embaixo, os ogros em cima
