@@ -1,0 +1,53 @@
+# Valdera
+
+MMO oldschool em quadrados (câmera fixa de cima, tudo anda de quadrado em quadrado), por enquanto para um jogador, em Three.js + React + Vite +
+TypeScript. Tudo é feito por código: modelos, texturas, animações e sons. Nasceu em `peterpedrons-maker/dungeon-depths`
+(`apps/valdera-classico`) e agora mora aqui: **trabalhe só neste repositório**.
+
+- `npm install`, depois `npm run dev` (porta 8085). Conferir tipos: `npx tsc --noEmit -p tsconfig.app.json`.
+- **Publicação**: cada push no `main` publica o jogo pelo GitHub Pages (`.github/workflows/deploy.yml`). O `base` do Vite é relativo.
+- História, nações e economia: `DESIGN-MMO.md` (onde discordar, valem o `REGRAS.md` e o `MUNDO.md`).
+
+## Como o projeto é organizado
+
+As regras ficam em `src/sim/tiles.ts` (TypeScript puro, sem Three.js: ocupação de quadrados, A*, alvo e golpe automático, IA,
+corpos com saque, renascimento), 5 classes (`data/classes.ts`): habilidades (prontas até o nível 40), caminhos e treino em `src/sim/data/skills.ts` (Guerreiro e Paladino) e `skills-outras.ts` (Caçadora, Bárbaro e Mago), moradores/lojas/missões em `src/sim/data/people.ts`, refino/encaixes/gravação em `src/sim/craft.ts`, acessórios e materiais em `src/sim/data/extras.ts`, armazém da conta em `src/sim/vault.ts` (balcões em `src/ui/Craft.tsx`).
+`src/game/Game.ts` só desenha e lê a entrada (teleobjetiva quase ortográfica, dia e noite, recorte do que tapa o personagem),
+a colisão sai do próprio desenho (`src/game/solid.ts`: o que é sólido na altura do corpo fecha o quadrado; enfeite pisável leva `userData.soft`),
+golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo inteiro a 40 poses/s) com `coreo-<classe>.ts`, efeito em `golpes-heroi.ts` (peças em `fx-heroi.ts`) e som em `sons.ts`, um de cada por habilidade (VISUAL.md, seção 12),
+`src/game/shots.ts` desenha o que voa e o que fica fincado (flechas, magias, totem, armadilha), roupas da Caçadora, do Bárbaro e do Mago em `src/game/gear-outras.ts`, a segunda arma de cada classe (daikatana, maça, machados gêmeos, besta, varinha com orbe) em `src/game/armas.ts`,
+`src/game/hero.ts` é o personagem e `src/game/doll.ts` o mesmo personagem fora do mundo (retrato e janela de equipamento). Interface em
+`src/ui/` (`kit.tsx` peças, `Hud.tsx` o que fica na tela, `Windows.tsx` janelas, `Skills.tsx` a de habilidades) montada em `src/App.tsx`: molduras esculpidas por
+`tools/interface.py`, ícones fotografados dos modelos por `tools/icones.mjs` (rodar de novo ao criar item, monstro ou morador).
+
+- **Regras do personagem (atributos, treino, habilidades, ritmo, números): siga `REGRAS.md`**.
+
+- **Plano do nível 1 ao 100 (faixas de equipamento, regiões, monstros, masmorras, ordem de trabalho): siga `MUNDO.md`; monstros por mapa em `BESTIARIO.md`**.
+
+- **Coleta, reforço e runas (desenho, ainda não construído): `OFICIOS.md`**. 
+
+- **Monstros dos mapas**: dados em `src/sim/data/bestiario.ts` (raros incluídos), golpes e manias em `src/sim/bicho.ts`, corpos em `src/game/bichos/` (bichos e coisas) e `src/game/pessoas.ts` (gente e mortos-vivos, com `gear-inimigos.ts`), poças e efeitos no jogador em `src/game/perigo.ts`. Chefes: dados e fases em `src/sim/data/chefes.ts`, uma pose por golpe em `src/game/bichos/chefes-gente.ts` e `chefes-feras.ts` (estes também com o corpo); os humanos vestem o corpo do personagem (`src/game/corpo-heroi.ts`, figurino em `figurinos.ts`, armas em `armas-chefes.ts`), objetos dos golpes em `src/game/golpes-fx.ts`. Escultura dos bichos (pele em degradê, pelo, pena, cristal, braço aberto): `src/game/bichos/esculpe.ts`, `pelo.ts`, `pele.ts`; receita em VISUAL.md, seção 5. Feras do Vale em `src/game/bichos/vale.ts`. Marca de cada raro em `src/game/bichos/enfeites.ts` (bichos) e no fim de `pessoas.ts` (gente). O mesmo item veste diferente por classe: `src/game/gear-classe.ts`. Roupas do nível 12 ao 40: moldes em `src/game/oficina.ts`, trajes (conjuntos e faixas) em `src/game/trajes.ts`; armas de faixa, masmorra e covil por tema em `src/game/oficina-armas.ts`; conjuntos e bônus em `src/sim/data/conjuntos.ts`.
+
+- **Mapas ao ar livre**: Vale (`data/vale.ts` + `src/game/world.ts` + `village.ts`), Estrada Velha (`data/estrada.ts` + `src/game/estrada.ts` + `estrada-marcos.ts`, em z < −200) e Morro dos Ogros (`data/morro.ts` + `src/game/morro.ts` + `morro-marcos.ts`, em −840 < z ≤ −560) e Baixada dos Corvos (`data/baixada.ts` + `src/game/baixada.ts` + `baixada-marcos.ts`, em z ≤ −840), na mesma malha; todos menos o Vale são montados só na primeira visita. Corpos de monstro são esculpidos num Worker por ordem de pressa (`src/game/escultor.ts`); `Game.adianta` pede os do mapa atual ao chegar.
+
+- **Mapa novo**: dados em `src/sim/data`, caminhos com `tracado.ts`, passagens em `passagens.ts`, uma linha na tabela de `src/game/terras.ts`; peças comuns em `src/game/mapa.ts`, relevo de todos em `src/sim/terrain.ts` (TS e GLSL).
+
+- **Todo mapa é feito de spots de caça** (`src/sim/data/spots.ts`: ninhos fixos, bônus, líder; regra em REGRAS.md, "Spots").
+
+- **Todo lugar conta uma história** (regra em MUNDO.md): nada entra no cenário sem motivo; textos dos marcos em `src/sim/data/notas.ts`.
+
+- **Mina do Corvo** (masmorra 14–18): planta feita à mão e história em `src/sim/data/mina.ts`, desenho das peças em `src/game/mina.ts`, montada por `caves.ts`/`cave.ts` (estilo `mina`).
+
+- **Celeiro Abandonado** (masmorra de garimpo 17–20): mesma receita em `src/sim/data/celeiro.ts` e `src/game/celeiro.ts`.
+
+- **Fortim Abandonado** (masmorra de desafio 25–28, no Morro: cada chefe uma vez por dia, `desafio` em `monsters.ts` e `folgou` em `tiles.ts`): `src/sim/data/fortim.ts` e `src/game/fortim.ts`, com o 1º andar a céu aberto (estilo `patio` em `cave.ts`).
+
+- **Campo de Prova** (tela de início → `src/ui/Prova.tsx`, personagem montado por `src/sim/prova.ts`, nunca vai pro save) pra lutar com qualquer monstro em qualquer nível.
+
+- **Visual: siga `VISUAL.md`** — texturas próprias pintadas por
+`tools/texturas.py` (→ `src/assets/surf/`, usadas por `src/game/surface.ts`, com relevo), casas/telhados/muros montados com o kit
+`src/game/kit.ts`, chão em camadas (`paintGround` + `GROUND_GLSL`) e barrancos (`PLATEAUS` no `vale.ts`, parede em `src/game/cliffs.ts`). Personagens de desenho animado elegante
+(cabeça ≈ 1/4,5 da altura, formas grandes e limpas, cor quase chapada): um corpo base e um esqueleto só, e cada peça de `src/game/gear.ts`
+esculpida por cima, com desenho próprio por faixa (aventureiro, bronze, ferro); perspectiva fixa, com o corpo inclinado pra câmera e giro
+livre ao andar (`src/game/stance.ts`). Heróis da tela de início fotografados por `tools/capa.mjs`. Cavernas com andares: mapas, escadas, zonas e chefes em `src/sim/data/caves.ts` (mesma malha, x ≥ 400), desenho em
+`src/game/cave.ts`, bichos novos em `src/game/creature.ts`. Tela de início em `src/Start.tsx`; estúdio de modelos em `tools/estudio.html`. Save em `localStorage` (as chaves começam com `valdera-classico:`; não mude, senão quem já joga perde o personagem).

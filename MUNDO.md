@@ -1,7 +1,7 @@
 # Valdera Clássico: do nível 1 ao 100
 
 O plano inteiro do jogo antes de construir. As regras do personagem ficam no [`REGRAS.md`](REGRAS.md); os monstros, no
-[`BESTIARIO.md`](BESTIARIO.md); a história, as nações e a economia, no [`DESIGN-MMO.md`](../valdera/DESIGN-MMO.md). Onde este documento
+[`BESTIARIO.md`](BESTIARIO.md); a história, as nações e a economia, no [`DESIGN-MMO.md`](DESIGN-MMO.md). Onde este documento
 discordar do antigo, **vale este**.
 
 ✅ já está no jogo · 🕓 falta fazer

@@ -3,7 +3,7 @@
 Este documento define como o personagem funciona: atributos, treino, habilidades e ritmo de luta.
 As cinco classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro** e **Mago**.
 
-- **Vale mais que o `apps/valdera/DESIGN-MMO.md`** onde os dois discordarem (ver [seção 14](#14-o-que-muda-em-relação-ao-documento-antigo)).
+- **Vale mais que o [`DESIGN-MMO.md`](DESIGN-MMO.md)** onde os dois discordarem (ver [seção 14](#14-o-que-muda-em-relação-ao-documento-antigo)).
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
 - **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 100, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
