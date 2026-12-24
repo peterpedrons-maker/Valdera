@@ -160,7 +160,7 @@ export const BAIXADA_ZONES: SpawnZone[] = [
   Z(2, 8, 15, 6, [23, 24], 32, S("praca", "Praça de Vila Velha", "Padrinho", "xp", "grupo", "Os convidados, de três em três. Puxe um grupo por vez, pra longe da mesa."), ["aldeao-corrompido", 3]),
   Z(88, 4, 12, 6, [24, 25], 32, S("vala-b", "Vala da Febre", "Cal-na-Mão", "pedra", "grupo", "Um coveiro e os dois que ele estava enterrando. Tire o da pá primeiro."), ["coveiro-corrompido", 1], ["aldeao-corrompido", 2]),
   Z(-78, -20, 13, 6, [24, 25], 30, S("milharal", "Milharal Seco", "Vestido de Noiva", "pocao", "cuidado", "Espantalhos aos pares. O giro de um pega você enquanto olha pro outro."), ["espantalho", 2]),
-  Z(-13, -35, 12, 6, [25, 26], 34, S("igreja", "Igreja sem Sino", "Sacristão", "equip", "grupo", "Dois da missa e o cão que esperava na porta."), ["aldeao-corrompido", 2], ["cao-morto", 1]),
+  Z(-5, -36, 11, 6, [25, 26], 34, S("igreja", "Igreja sem Sino", "Sacristão", "equip", "grupo", "Dois da missa e o cão que esperava na porta."), ["aldeao-corrompido", 2], ["cao-morto", 1]),
   Z(66, -60, 14, 6, [25, 27], 34, S("cemiterio", "Cemitério de Vila Velha", "Pá-de-Prata", "equip", "grupo", "Os ajudantes de Anísio. O melhor lugar da Baixada pra equipamento."), ["coveiro-corrompido", 2], ["aldeao-corrompido", 1]),
   Z(-56, -82, 14, 6, [26, 28], 36, S("covas", "Covas Abertas", "O Que Falta", "pedra", "grupo", "Dois coveiros e dois cães. Não pare na beira das covas."), ["coveiro-corrompido", 2], ["cao-morto", 2]),
   // o chefe e os dois raros

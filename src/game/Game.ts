@@ -17,7 +17,8 @@ import { flood } from "../sim/collision";
 import { GCD, TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
-import { GOLPE, aqueceChefe, daClasse, golpeDeChefe, sfx, som, unlockAudio } from "./audio";
+import { GOLPE, aqueceChefe, daClasse, golpeDeChefe, sfx, som, toca, unlockAudio } from "./audio";
+import { CRIPTA_ENTRADA } from "../sim/data/cripta";
 import { vinheta } from "./musica";
 import { Sonoplasta } from "./sonoplasta";
 import { fala, falaHeroi, material, vozesDe } from "./vozes";
@@ -521,7 +522,7 @@ export class Game {
     const p = PEOPLE[id], n = this.npcs.spots().find((q) => q.id === id);
     if (!p || !n) return;
     const q = this.questState(id);
-    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? missaoDe(id, this.ch.d.quests!)!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!)!.thanks : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)) };
+    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? missaoDe(id, this.ch.d.quests!)!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!)!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)) };
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     this.npcs.lookAt(id, this.pos);
   }
@@ -556,9 +557,17 @@ export class Game {
       const premio = q.item?.[0].endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(q.item![0].slice(0, -1)) && e.classes?.includes(this.ch.d.cls))!.id : q.item?.[0]; // "*": a versão da classe
       if (q.item && premio) this.ch.pickUp({ uid: this.ch.uid(), tpl: premio, qty: q.item[1], ...(ITEM_TPL[premio].slot && ITEM_TPL[premio].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
       this.show("Missão concluída", q.title);
-      vinheta("missao");
+      if (q.id === "honorio") this.tresToques();
+      else vinheta("missao");
       this.talk = null;
     }
+  }
+  // Damião toca o sino da Vila Velha, sessenta anos atrasado
+  private tresToques() {
+    const s = new THREE.Vector3(CRIPTA_ENTRADA[0], 0, CRIPTA_ENTRADA[1]);
+    toca("sino-grande sino-grande@2.4 sino-grande@4.8");
+    for (let i = 0; i < 3; i++) setTimeout(() => { this.vfx.ring(s, 9, 1.6, "#ffd890", 0.5, 0.6), this.vfx.light(s.clone().setY(2), "#ffd890", 8, 0.8, 12), (this.shake = Math.max(this.shake, 0.25)); }, i * 2400);
+    setTimeout(() => vinheta("missao"), 7400);
   }
   // ------------------------------------------------------------------ ferreiro, gravador e armazém
   vault = loadVault();
@@ -1056,6 +1065,7 @@ export class Game {
     sfx.escada();
     const f = FLOORS[i];
     if (f?.id === "fortim-1" && dir === "down") return this.say("Você entrou no Fortim Abandonado (masmorra de desafio, níveis 25 a 28). Cada chefe aparece uma vez por dia.", "#cfc4a8");
+    if (f?.id === "cripta-1" && dir === "down") return this.say("Você entrou na Cripta da Vila Velha (masmorra, níveis 20 a 22).", "#cfc4a8");
     if (f?.id === "celeiro-1" && dir === "down") return this.say("Você entrou no Celeiro Abandonado (masmorra, níveis 17 a 20).", "#cfc4a8");
     if (f?.id === "mina-1" && dir === "down") return this.say("Você entrou na Mina do Corvo (masmorra, níveis 14 a 18).", "#cfc4a8");
     this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : vim ? "Você voltou ao Vale do Trigal." : "Você voltou para a luz do dia.", "#cfc4a8");

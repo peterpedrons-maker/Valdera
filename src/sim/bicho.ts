@@ -465,9 +465,10 @@ export function habits(W: TileWorld, m: Mob, dt: number, dist: number): boolean 
   if (!m.angry || m.busy > 0 || m.t < 1 || m.muteT > 0 || (m.helpT = (m.helpT ?? 2) - dt) > 0) return false;
   // quem ajuda os outros
   if (t.heal) {
-    const q = [m, ...near(W, m, 6)].filter((q) => q.sim.hp < q.sim.stats.hpMax * 0.8 && q.angry).sort((a, b) => a.sim.hp / a.sim.stats.hpMax - b.sim.hp / b.sim.stats.hpMax)[0];
+    // curandeiro não cura curandeiro (nem a si): caindo ele, a cura acaba. Em chefe e raro, a cura é do tamanho de quem cura
+    const q = near(W, m, 6).filter((q) => q.sim.hp < q.sim.stats.hpMax * 0.8 && q.angry && !q.sim.tpl.t?.heal).sort((a, b) => a.sim.hp / a.sim.stats.hpMax - b.sim.hp / b.sim.stats.hpMax)[0];
     if (q) {
-      const n = Math.round(q.sim.stats.hpMax * t.heal * (q.sim.tpl.rare || q.sim.tpl.boss ? 0.3 : 1));
+      const n = Math.round((q.sim.tpl.rare || q.sim.tpl.boss ? s.stats.hpMax : q.sim.stats.hpMax) * t.heal);
       q.sim.hp = Math.min(q.sim.stats.hpMax, q.sim.hp + n);
       W.events.push({ k: "mend", id: q.id, n }, { k: "bite", id: m.id });
       return (m.helpT = 5), (m.cd = Math.max(m.cd, 1)), false;

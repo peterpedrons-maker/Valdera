@@ -123,7 +123,43 @@ function flyer(o: { c: string; d: string; l: string; eye: string; wing: string; 
     root.rotation.set(run * 0.22 + (st === "strike" ? (o.sting === "ferrao" ? -0.5 : 0.35) : 0), 0, dead ? 0.6 * k : 0);
   } });
 }
+// mariposa: peito de pelo com a caveira desenhada, antena de pluma, asa larga de pano velho
+export interface MoO { c: string; d: string; l: string; wing: string; wd: string; mark: string; eye: string; scale?: number; y?: number; voxel?: number; em?: Prim[]; bate?: number }
+export function moth(o: MoO): Def {
+  const y = o.y ?? 0.9, d2 = mistura(o.d, "#000000", 0.3), bones: Bone[] = [
+    { at: [0, y, 0], parent: -1, prims: [ell([0, y, 0], [0.19, 0.18, 0.21], o.c, 0.04), ell([0, y + 0.06, 0.1], [0.17, 0.13, 0.12], o.l, 0.04), ell([0, y + 0.09, -0.1], [0.15, 0.12, 0.12], o.d, 0.03),
+      // a caveira nas costas
+      paint(ell([0, y + 0.19, 0.0], [0.082, 0.07, 0.08], o.mark)), paint(ell([0, y + 0.19, -0.075], [0.05, 0.07, 0.035], o.mark)), ...both((s) => [paint(ell([0.034 * s, y + 0.19, -0.004], [0.022, 0.08, 0.026], d2))]), paint(ell([0, y + 0.19, -0.048], [0.01, 0.08, 0.014], d2)),
+      ...both((s) => [0, 1, 2].flatMap((i) => chain([[0.1 * s, y - 0.12, 0.1 - i * 0.09], [0.25 * s, y - 0.16, 0.16 - i * 0.15], [0.21 * s, y - 0.4, 0.13 - i * 0.2]], 0.026, 0.009, o.d, 0.01))), ...(o.em ?? [])] },
+    { at: [0, y + 0.02, 0.16], parent: 0, prims: [ell([0, y + 0.03, 0.25], [0.115, 0.105, 0.1], o.c, 0.03), ...both((s) => [ell([0.082 * s, y + 0.045, 0.29], [0.052, 0.056, 0.05], DK, 0.004), ell([0.088 * s, y + 0.05, 0.3], [0.046, 0.05, 0.045], o.eye, 0.002), ell([0.1 * s, y + 0.07, 0.335], [0.011, 0.011, 0.008], "#ffffff", 0),
+      // antena de pluma
+      ...chain([[0.045 * s, y + 0.12, 0.3], [0.15 * s, y + 0.25, 0.4], [0.3 * s, y + 0.3, 0.42]], 0.014, 0.006, o.d, 0.006), ...[0, 1, 2, 3, 4, 5].map((i) => { const u = i / 5, x = (0.09 + u * 0.2) * s, yy = y + 0.17 + Math.sin(u * 1.5) * 0.13, z = 0.35 + u * 0.07; return cone([x, yy, z], [x + 0.02 * s, yy - 0.075 * (1.1 - u * 0.6), z + 0.06], 0.0085, 0.002, o.l, 0.003); })]),
+      ...chain([[0, y - 0.03, 0.33], [0, y - 0.1, 0.37], [0, y - 0.08, 0.33]], 0.013, 0.008, d2, 0.004)] },
+    { at: [0, y - 0.03, -0.16], parent: 0, prims: [0, 1, 2, 3, 4, 5].map((i) => { const u = i / 5; return ell([0, y - 0.03 - i * 0.022, -0.2 - i * 0.085], [0.145 * (1 - u * 0.55), 0.135 * (1 - u * 0.55), 0.07], i % 2 ? o.d : o.l, 0.012); }) },
+  ];
+  // asa de cima larga, asa de baixo redonda; o contorno é puído, como lençol velho
+  const CIMA: [number, number][] = [[0.12, 0.09], [0.5, 0.26], [0.86, 0.3], [1.04, 0.2], [0.98, 0.1], [1.02, 0.0], [0.92, -0.08], [0.93, -0.18], [0.78, -0.22], [0.52, -0.23], [0.24, -0.16]], BAIXO: [number, number][] = [[0.1, 0.02], [0.4, 0.04], [0.66, -0.06], [0.68, -0.2], [0.62, -0.26], [0.63, -0.38], [0.5, -0.42], [0.45, -0.52], [0.3, -0.5], [0.16, -0.34]];
+  for (const s of [1, -1]) for (const j of [0, 1]) {
+    const a: V3 = [0.09 * s, y + 0.1 - j * 0.02, 0.03 - j * 0.09], L = j ? 0.92 : 1.0, q = ([u, v]: [number, number], h = 0): V3 => [a[0] + L * u * s, a[1] + 0.07 * u + h, a[2] + v];
+    bones.push({ at: a, parent: 0, prims: [
+      ell(a, [0.03, 0.03, 0.04], o.d, 0.01), ...(j ? [[0.62, -0.08], [0.6, -0.3], [0.4, -0.45]] : [[0.98, 0.21], [0.95, 0.0], [0.82, -0.18]]).map((e) => cone(q([0.05, 0]), q(e as [number, number], 0.004), 0.013, 0.005, o.wd, 0.005)),
+      // olho falso: aro escuro, miolo claro, pupila
+      ell(q(j ? [0.42, -0.2] : [0.64, 0.05], 0.004), [j ? 0.1 : 0.125, 0.008, j ? 0.1 : 0.115], o.wd, 0.002), ell(q(j ? [0.42, -0.2] : [0.64, 0.05], 0.008), [j ? 0.068 : 0.086, 0.009, j ? 0.068 : 0.08], o.mark, 0.002), ell(q(j ? [0.42, -0.2] : [0.64, 0.05], 0.013), [j ? 0.03 : 0.04, 0.009, j ? 0.03 : 0.038], d2, 0.001),
+      // costura e franja da mortalha que ela comeu
+      ...[0, 1, 2, 3].map((i) => { const e = (j ? BAIXO : CIMA)[4 + i], b = q(e); return cone(b, [b[0] + 0.03 * s, b[1] - 0.09 - (i % 2) * 0.05, b[2] - 0.03], 0.014, 0.003, o.wing, 0.004); }),
+    ], sheet: { pts: [a, ...(j ? BAIXO : CIMA).map((e) => q(e))], color: o.wing, back: mistura(o.wing, o.wd, 0.35) } });
+  }
+  const pl = [o.c, o.d, o.l, mistura(o.c, o.d, 0.5)];
+  return base({ bones, top: y + 0.42, scale: o.scale ?? 1, stride: 1.3, lean: 0.3, voxel: o.voxel ?? 0.0125, pele: pl, dorso: 0.1, tex: (h) => (pl.includes(h) ? 12 : 0), pelo: { cols: [o.c, o.l], n: 90, len: 0.08, r: 0.0125, flow: [0, 0.1, -1], ossos: [0, 1], sai: 0.6, cor: [o.l, pl[3]] }, anim: ({ t, run, st, k, B, root }) => {
+    const dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, f = dead ? 0 : sin(t * (o.bate ?? 13)) * 0.62;
+    // plana entre uma batida e outra, e fecha a asa pra mergulhar
+    for (let i = 0; i < 4; i++) { const s = i < 2 ? 1 : -1; E(B[3 + i], 0, -s * 0.35 * h, s * (dead ? -0.7 * k : f * (i % 2 ? 0.75 : 1) + 0.2 + 0.5 * w - 0.35 * h)); }
+    E(B[1], sin(t * 2.1) * 0.08 - 0.3 * w + 0.3 * h, sin(t * 1.3) * 0.12), E(B[2], sin(t * 2.4) * 0.1 + 0.35 * w - 0.25 * h);
+    root.position.set(sin(t * 1.7) * 0.07, dead ? -(y - 0.16) * k : sin(t * 2.6) * 0.08 - f * 0.05 + 0.2 * w - 0.25 * h, 0.45 * h), root.rotation.set(run * 0.2 + 0.3 * h - 0.15 * w, 0, dead ? 0.8 * k : sin(t * 1.4) * 0.08);
+  } });
+}
 export const INSETOS: Record<string, () => Def> = {
+  "traca-mortalha": () => moth({ c: "#8a7a66", d: "#4e4238", l: "#d8ccb4", wing: "#cfc4ac", wd: "#6e5e4c", mark: "#e8dcc0", eye: "#3a5a8a", scale: 0.92, bate: 17 }),
   "vespa-trigal": () => flyer({ c: "#f0b83a", d: "#4a2f1c", l: "#f8e0a0", eye: "#ff7a4a", wing: "#e8f4ff", sting: "ferrao", stripe: true, scale: 0.92 }),
   "vespa-gigante": () => flyer({ c: "#e0582a", d: "#241a2a", l: "#f0a04a", eye: "#a8ff5a", wing: "#ffe0b0", sting: "ferrao", stripe: true, ab: [0.2, 0.42], scale: 1.28 }),
   mosquito: () => flyer({ c: "#8a7a9a", d: "#3e3550", l: "#c8b0c0", eye: "#ff4a6a", wing: "#d8e8f0", sting: "tromba", ab: [0.12, 0.36], scale: 1.05 }),

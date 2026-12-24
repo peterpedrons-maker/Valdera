@@ -246,6 +246,36 @@ const L: Row[] = [
     g("muralha", "Fecha a muralha!", "gaiola", 1.15, 0.9, "sobe:lanca", "#5c9a6a", { fx: { root: 0.8 }, then: { id: "alabarda", name: "Avança!", s: "corredor", w: 1, p: 1.4, v: "corte terra", c: "#d4dce4", r: 6, go: "corre", every: [0, 0], fx: { push: 2 } }, every: D2 }),
     g("porta", "Ninguém passa da porta!", "estrela", 1.15, 1.25, "sobe:estaca", "#d9b14a", { r: 6, wave: [3, 0.55], every: D2, f: FASE2 }),
   ], ph: [{ at: 0.65, say: "Em formação! Eles vêm pela porta!", call: ["miliciano-endoidado", 2] }, { at: 0.35, say: "A capitã… mandou segurar…", rage: 25, call: ["besteiro-endoidado", 1] }], o: { tesouro: ["-", "milicia"], garimpo: true, hp: 17.5, xp: 20 } },
+  // ================================================================= masmorra: Cripta da Vila Velha
+  { id: "elias", name: "Irmão Elias, o Acendedor", title: "Noventa e sete acesas. Faltam cento e quinze.", map: "Cripta da Vila Velha", lv: 20, a: "agil", mv: [
+    g("vara", "Vara de acender", "linha", 0.75, 1.15, "corte", "#8ad8ff", { r: 4, again: 1, every: D1 }),
+    g("acende", "Uma por uma", "chuva", 1.1, 1, "cai:vela chama", "#8ad8ff", { wave: [5, 0.36], pool: ["gelo", 3] }),
+    g("apaga", "Apagador", "leque", 1, 0.9, "nevoa vento", "#5a6a9a", { r: 4, fx: { blind: 3 } }),
+    g("cera", "Cera derretida", "volta", 1.05, 1.1, "onda", "#f0e4c0", { r: 3, wave: [3, 0.32], fx: { slow: 2 } }),
+    g("noventa", "Noventa e sete", "faixas", 1.25, 1.1, "sobe:vela chama", "#8ad8ff", { wave: [2, 0.95], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Esta é a sua. Já está pronta faz tempo.", rage: 10, call: ["irmao-vela", 1] }, { at: 0.28, say: "Não deixa apagar. NÃO DEIXA APAGAR!", rage: 25 }], o: { undead: true, tesouro: ["cripta", "caminhante"] } },
+  { id: "mortalha", name: "A Mortalha", title: "Comeu a roupa de trezentos anos de mortos", map: "Cripta da Vila Velha", lv: 21, a: "agil", mv: [
+    g("rasante", "Voo rasante", "corredor", 0.95, 1.3, "vento", "#d8ccb0", { r: 8, go: "corre", fx: { push: 2 }, every: D1 }),
+    g("po", "Pó das asas", "leque", 1, 0.85, "nevoa", "#c8b898", { r: 5, fx: { blind: 2.5, weak: 3 } }),
+    g("enrola", "Enrola", "gaiola", 1.05, 0.7, "sobe:casulo", "#e8e0cc", { fx: { root: 1.2 }, then: { id: "mergulho", name: "Mergulho", s: "area", w: 0.95, p: 1.45, v: "terra vento", c: "#d8ccb0", r: 9, go: "pula", every: [0, 0] }, every: D2 }),
+    g("larvas", "Casulos abertos", "volta", 1.2, 0.6, "sobe:casulo nevoa", "#d8ccb0", { r: 2, call: ["traca-mortalha", 3], every: [15, 21] }),
+    g("chama", "Atrás da luz", "estrela", 1.15, 1.2, "vento chama", "#8ad8ff", { r: 7, wave: [3, 0.5], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "As mortalhas do varal começam a se mexer.", rage: 15, call: ["traca-mortalha", 2] }, { at: 0.25, say: "Ela engoliu a última vela da sala.", rage: 28 }], o: { tesouro: ["cripta", "caminhante"], hp: 17 } },
+  { id: "celestino", name: "Dom Celestino, o Regente", title: "Há sessenta anos na mesma página", map: "Cripta da Vila Velha", lv: 21, a: "mago", mv: [
+    g("baixos", "Os baixos", "volta", 1.1, 1.2, "onda terra", "#8a9ad8", { r: 4, wave: [4, 0.3], every: D1 }),
+    g("tenores", "Os tenores", "corredor", 1, 1.25, "uivo", "#a8b8f0", { r: 7, fx: { push: 2 } }),
+    g("sopranos", "Os sopranos", "chuva", 1.1, 1.05, "raio", "#d8e4ff", { wave: [5, 0.34] }),
+    g("pausa", "Pausa", "anel", 1.35, 1.35, "vortice", "#5a5a98", { r: 4, fx: { stun: 0.6 }, every: D2 }),
+    g("tutti", "Todos", "tabuleiro", 1.35, 1.25, "cai:tubo onda", "#e0b24a", { r: 6, wave: [2, 1], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.65, say: "Do começo. E desta vez com fôlego.", rage: 10, call: ["coralista", 2] }, { at: 0.3, say: "Mais alto! Têm que ouvir lá de cima!", rage: 25 }], o: { undead: true, tesouro: ["cripta", "caminhante"] } },
+  { id: "honorio", name: "Vigário Honório", title: "Ainda não tocou", map: "Cripta da Vila Velha", lv: 22, a: "forte", mv: [
+    g("cajado", "Cajado", "meia", 0.9, 1.3, "corte terra", "#ffc04a", { r: 3, fx: { push: 1 }, every: D1 }),
+    g("turibulo", "Turíbulo", "volta", 1.1, 1.15, "nevoa fogo", "#8ad8ff", { r: 4, wave: [3, 0.32], fx: { noheal: 4 } }),
+    g("penitencia", "Penitência", "gaiola", 1.1, 0.9, "sobe:vela", "#8ad8ff", { fx: { root: 0.9 }, then: { id: "absolvicao", name: "Absolvição", s: "area", w: 1.05, p: 1.55, v: "luz terra", c: "#ffe0a0", r: 9, every: [0, 0] }, every: D2 }),
+    g("toques", "Três toques", "volta", 1.25, 1.25, "sino", "#ffd890", { r: 5, wave: [3, 0.62], fx: { stun: 0.5 }, every: D2 }),
+    g("faltam", "Os que faltam", "faixas", 1.25, 1.3, "sobe:vela chama", "#ffb02a", { wave: [3, 0.75], every: D2, f: FASE2 }),
+    g("sua", "A sua vela", "chuva", 1.1, 1.2, "cai:vela chama", "#ffb02a", { wave: [7, 0.3], pool: ["gelo", 2], every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "Você veio de cima. Então tocou? Eu não ouvi.", rage: 8 }, { at: 0.4, say: "Eu teria ouvido. Eu nunca dormi.", rage: 20, call: ["irmao-vela", 2] }, { at: 0.15, say: "Sessenta anos… e ninguém tocou?", rage: 38 }], o: { undead: true, tesouro: ["cripta", "caminhante"], hp: 21, xp: 22 } },
   // ================================================================= masmorra de desafio: Fortim Abandonado
   { id: "boldo", name: "Boldo, o do Portão", title: "Segura uma porta que ninguém empurra", map: "Fortim Abandonado", lv: 26, a: "bruto", mv: [
     g("tranca", "A tranca", "meia", 0.95, 1.35, "vento terra", "#e2bf6a", { r: 3, fx: { push: 3 }, every: D1 }),

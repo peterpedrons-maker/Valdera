@@ -24,9 +24,13 @@ export type ObraFortim =
   | "vao-torre" | "cama-vigia" | "candeia" | "portao-entupido" | "estacas" | "sino-guarda" | "posto" | "conta-ano" | "poco" | "tugue" | "horta" | "espantalho-ogro" | "fogao" | "peixes" | "berco" | "tapete" | "mapa-mundo" | "banco-escola" | "ogro-pano"
   | "pontas" | "arcos" | "alvo" | "varal-tear" | "tina" | "baldes" | "fitas" | "canteiro-cogumelo" | "cisterna" | "pilastra-agua" | "rede-peixe" | "marca-agua" | "tear" | "novelos" | "manjedoura" | "selas" | "baias-vazias"
   | "cestos" | "marco" | "monte-terra" | "picaretas" | "picareta-quebrada" | "elmo-lanca" | "arca-soldo" | "livro-soldo" | "cadeira-sela" | "mapa-tunel" | "saida-lacrada";
+// as da Cripta da Vila Velha (cripta.ts, desenhadas em game/cripta.ts)
+export type ObraCripta =
+  | "escada-sino" | "grade" | "cirio" | "pia" | "castical-gasto" | "banco-igreja" | "tacho" | "moldes" | "bancada-cera" | "aparas" | "catre" | "relogio-vela" | "habitos" | "velario" | "poca-cera" | "corda-sino" | "livro-velas"
+  | "jazigo" | "tumulo" | "ossario" | "arca-pano" | "mortalhas" | "casulo" | "mesa-lavar" | "orgao" | "estante" | "cadeiral" | "partituras" | "foles" | "mesa-irmaos" | "pe-altar";
 export type ObraK =
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
-  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim;
+  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string } // coisa que se lê ao chegar perto

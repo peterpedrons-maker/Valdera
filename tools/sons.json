@@ -63,6 +63,7 @@
   "asas": ["golpes", -20, 0.95, [[["fsd:dev/409779", 0.04, 0.98, 0.0, 0.8]], [["fsd:dev/409779", 2.01, 2.82, 0.0, 0.8]], [["fsd:dev/240476", 0.01, 0.58, 0.0, 0.75]]]],
   "assobio": ["geral", -21, 1.2, [[["oga:fantasy-sound-effects-tinysized-sfx/sfx-cc0__tin-whistle-whoosh-01.wav", 0.0, 99.0, 0.0, 1.0]]]],
   "ave": ["bichos", -21, 1.3, [[["oga:solo-seagull-sound-effects/Seagull_Big_Hit.wav", 0.0, 1.4, 0.0, 0.88]], [["oga:solo-seagull-sound-effects/Seagull_Ambient_5.wav", 0.14, 1.26, 0.0, 0.88]]]],
+  "batida": ["lugar", -24, 1.6, [[["oga:75-cc0-breaking-falling-hit-sfx/bfh1_metal_hit_02.ogg", 0.0, 0.5, 0.0, 0.5], ["oga:100-cc0-metal-and-wood-sfx/metal_falling_02.ogg", 0.0, 0.9, -9.0, 0.55]], [["oga:75-cc0-breaking-falling-hit-sfx/bfh1_metal_hit_03.ogg", 0.0, 0.46, 0.0, 0.48], ["oga:100-cc0-metal-and-wood-sfx/metal_falling_02.ogg", 0.0, 0.9, -9.0, 0.5]]]],
   "bebe": ["geral", -23, 1.1, [[["fsd:dev/418853", 1.88, 3.15, 0.0, 1.0]], [["fsd:dev/271456", 3.1, 4.1, 0.0, 1.0]]]],
   "besta": ["geral", -16, 0.4, [[["fsd:eval/394178", 0.05, 0.35, 0.0, 0.85], ["oga:50-rpg-sound-effects/OGG__metalLatch.ogg", 0.0, 0.3, -6.0, 1.1]], [["fsd:eval/394185", 0.08, 0.4, 0.0, 0.85], ["oga:100-cc0-metal-and-wood-sfx/wood_hit_04.ogg", 0.0, 0.2, -7.0, 1.1]]]],
   "bigorna": ["geral", -20, 0.8, [[["fsd:dev/420102", 3.972, 4.295, 0.0, 1.0]], [["fsd:dev/420102", 0.957, 1.34, 0.0, 1.0]], [["fsd:dev/420102", 1.667, 2.08, 0.0, 1.0]], [["fsd:dev/420102", 2.422, 2.75, 0.0, 1.0]]]],

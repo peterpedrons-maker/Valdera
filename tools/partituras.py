@@ -256,6 +256,31 @@ def mina():
     v.canto(8, "D3:4 | F3:2 E3:2 | D3:4 | r:4 | Bb2:4 | D3:2 G3:2 | A3:4 | C#3:4", 56)
     return m
 
+def cripta():
+    # o coro da cripta: órgão e voz de homem, sempre a mesma página, e param sempre no mesmo lugar, esperando um sino que não toca
+    m = Musica("cripta", 62, 4, 24, 31, "igreja", -22)
+    A = "Dm | Gm | C | F | Bb | Gm | A | A"
+    a = "A3:1 D4:1 E4:1 F4:1 | G4:2 F4:1 D4:1 | E4:2 D4:1 C4:1 | F4:3 r:1 | F4:1 E4:1 D4:2 | Bb3:1 D4:1 G4:2 | E4:2 D4:1 C#4:1 | E4:2 r:2"
+    b = "F3:2 A3:2 | Bb3:2 G3:2 | G3:2 E3:2 | A3:3 r:1 | F3:2 Bb3:2 | G3:2 Bb3:2 | A3:2 G3:1 E3:1 | C#4:2 r:2"
+    for q in (4, 14): confere("cripta", q, A, a, 4), confere("cripta", q, A, b, 4)
+    p = m.parte(43, -30, 0, 0.6)
+    p.cama(0, " | ".join(["D5"] * 4), 33, 2, 52, 1.1), p.cama(12, "D5 | D5", 33, 2, 46, 1.1), p.cama(22, "D5 | D5", 33, 2, 46, 1.1)
+    o = m.parte(19, -25, -0.1, 0.9)
+    o.canto(1, "D3:4 | A3:2 D3:2 | r:4", 52)
+    o.cama(4, "Dm | Gm | C | F | Bb | Gm | A", 55, 3, 54), o.cama(14, "Dm | Gm | C | F | Bb | Gm | A", 57, 4, 74)
+    o.n(44, 1.9, 45, 54), o.n(84, 1.9, 45, 74), o.n(84, 1.9, 57, 74)
+    for i, k in enumerate((38, 43, 36, 41, 46, 43, 45)): o.n((14 + i) * 4, 3.9, k, 72)
+    t = m.parte(52, -22, 0.12, 0.9)
+    t.canto(4, a, 74), t.canto(14, a, 96)
+    g = m.parte(53, -24.5, -0.2, 0.9)
+    g.canto(4, b, 62), g.canto(14, b, 88, -1), g.canto(14, b, 74)
+    v = m.parte(42, -26, 0.25, 0.7)
+    v.canto(14, a, 70, -1)
+    # o lugar do sino: só a sala, e alguém que vira a mesma página
+    h = m.parte(46, -31, 0.3, 1.0)
+    h.n(50, 5, 57, 46), h.n(91, 5, 57, 46), h.n(93, 3, 62, 38)
+    return m
+
 def chefe():
     m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
     A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
@@ -365,4 +390,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, acampamento, fortim, mina, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, acampamento, fortim, mina, cripta, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

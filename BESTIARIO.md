@@ -77,6 +77,22 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 - **A Barriguda**: *Comeu a colheita de três anos.* Golpes: Bocarra · Rolo de banha · Rabada · Ninhada; depois da virada, **Centeio azedo**.
 - **Sargento Rangel**: *Ainda espera o inimigo.* Golpes: Alabarda · Limpa a frente · Besteiros, fogo! · Fecha a muralha!; depois da virada, **Ninguém passa da porta!**.
 
+### Cripta da Vila Velha ✅ (masmorra da Baixada dos Corvos, 20–22)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Traça de Mortalha | Inseto | Em nuvem; o pó da asa cega por um instante |
+| Cera Viva | Coisa | Lenta; espalha cera e deixa uma poça fria ao cair |
+| Finado de Família | Morto-vivo | Segura pela mão; levanta de novo se não cair com uma habilidade |
+| Irmão da Vela | Morto-vivo | Atira chama fria e cura os outros |
+| Irmão do Coro | Morto-vivo | Enquanto canta, os outros batem mais forte |
+| Jacente | Pedra | Estátua de túmulo: parado até você chegar perto |
+
+- **Irmão Elias, o Acendedor**: *Noventa e sete acesas. Faltam cento e quinze.* Golpes: Vara de acender · Uma por uma · Apagador · Cera derretida; depois da virada, **Noventa e sete**.
+- **A Mortalha**: *Comeu a roupa de trezentos anos de mortos.* Golpes: Voo rasante · Pó das asas · Enrola seguido de Mergulho · Casulos abertos (chama traças); depois da virada, **Atrás da luz**.
+- **Dom Celestino, o Regente**: *Há sessenta anos na mesma página.* Golpes: Os baixos · Os tenores · Os sopranos · Pausa; depois da virada, **Todos**.
+- **Vigário Honório**: *Ainda não tocou.* Golpes: Cajado · Turíbulo (corta a cura) · Penitência seguida de Absolvição · Três toques; depois da virada, **Os que faltam** e, na última fase, **A sua vela**.
+
 ### Fortim Abandonado ✅ (masmorra de desafio do Morro dos Ogros, 25–28)
 
 | Monstro | Corpo | Como luta |

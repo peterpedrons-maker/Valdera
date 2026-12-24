@@ -8,7 +8,7 @@ Os **efeitos sonoros** são gravações de verdade, cortadas e misturadas por `t
 
 | Gravação | Autor | Usada em |
 |---|---|---|
-| [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | besta, escudo, ferro-cai, flechada, madeira, metal, quebra, range, tronco |
+| [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | batida, besta, escudo, ferro-cai, flechada, madeira, metal, quebra, range, tronco |
 | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | desaba, porta |
 | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | raio, trovao, vidro |
 | [15 vocal male strain/hurt/pain/jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | esforco-h, homem-ataca, homem-dor |
@@ -19,7 +19,7 @@ Os **efeitos sonoros** são gravações de verdade, cortadas e misturadas por `t
 | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | agua-jorra, passo-agua, veneno |
 | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney | armadilha, besta, botao, corda, corte, corte-forte, couro, livro-abre, livro-fecha, moeda, pano, papel, pega-pano, veste-couro |
 | [68 Workshop Sounds](https://opengameart.org/content/68-workshop-sounds) | bart | malho, picareta |
-| [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | chao, coice, corte, corte-forte, desaba, escudo, ferro-cai, flechada, gelo-lasca, lustre, metal, metal-cai, neve, palha, pancada, pancada-forte, pedra, pisada, quebra, racha, tronco, vidro-quebra |
+| [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | batida, chao, coice, corte, corte-forte, desaba, escudo, ferro-cai, flechada, gelo-lasca, lustre, metal, metal-cai, neve, palha, pancada, pancada-forte, pedra, pisada, quebra, racha, tronco, vidro-quebra |
 | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | aranha, mal |
 | [80 CC0 creture SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | gosma, homem-dor |
 | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | corrente, fogo-sopra, madeira, pedrinha, pega-pedra, racha |

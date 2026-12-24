@@ -452,6 +452,8 @@ function newCtx(a: Appearance): Ctx {
 
 // ------------------------------------------------------------------ peças que se repetem
 const tabard = (c: Ctx, main: string, dark: string, trim: string, emblem: string | null, len = 0.34) => {
+  const t = (x: string) => c.a.dye?.[x] ?? x;
+  main = t(main), dark = t(dark), trim = t(trim), emblem = emblem && t(emblem);
   const hipY = restHead("hips").y;
   c.cloth.push(skin(panelCloth([0, hipY - 0.01, 0.166], 0.24, len, 1, main, trim, emblem, 0.92, 2.5), ["hips", "tabardF1", "tabardF2"], null, 6));
   c.cloth.push(skin(panelCloth([0, hipY - 0.01, -0.166], 0.25, len, -1, dark, trim, null, 0.92, 2.5), ["hips", "tabardB1", "tabardB2"], null, 6));

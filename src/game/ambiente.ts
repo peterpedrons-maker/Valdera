@@ -35,7 +35,7 @@ export function silencio() {
   if (mesa) for (const c of CAMAS) mesa.nivel(c, 0);
 }
 
-export type CoisaId = "passaro" | "pomba" | "coruja" | "sapo" | "corvo" | "ave" | "cao-late" | "uivo" | "goteira" | "pedrinha" | "range" | "picareta" | "rato" | "malho" | "bigorna" | "galinha" | "galo" | "ovelha" | "boi" | "cavalo-bufa" | "pato";
+export type CoisaId = "passaro" | "pomba" | "coruja" | "sapo" | "corvo" | "ave" | "cao-late" | "uivo" | "goteira" | "pedrinha" | "range" | "picareta" | "rato" | "malho" | "bigorna" | "galinha" | "galo" | "ovelha" | "boi" | "cavalo-bufa" | "pato" | "batida";
 export function acontece(id: CoisaId, onde?: Lugar, vol = 1) {
   const m = mesaAmbiente(), a = audio();
   if (!m || a!.ctx.state !== "running" || volumes.mudo || !volumes.ambiente) return;

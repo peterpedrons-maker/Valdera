@@ -37,9 +37,15 @@ const mat = new THREE.ShaderMaterial({
       gl_FragColor = vec4(mix(vec3(1.0, 0.45, 0.1), c * 1.35, a), max(a, g));
     }`,
 });
+// chama fria da cripta: a mesma cera queimada tantas vezes que o fogo ficou azul
+const fria = mat.clone();
+fria.uniforms = mat.uniforms;
+fria.fragmentShader = mat.fragmentShader
+  .replace("vec3(1.0, 0.24, 0.03), vec3(1.0, 0.62, 0.1)", "vec3(0.08, 0.3, 1.0), vec3(0.24, 0.68, 1.0)")
+  .replace("vec3(1.0, 0.95, 0.62)", "vec3(0.86, 0.97, 1.0)").replace("vec3(1.0, 0.45, 0.1)", "vec3(0.2, 0.55, 1.0)");
 const geo = new THREE.PlaneGeometry(0.62, 0.86).translate(0, 0.26, 0).rotateX(-THREE.MathUtils.degToRad(40));
-export function flameMesh() {
-  const m = new THREE.Mesh(geo, mat);
+export function flameMesh(azul = false) {
+  const m = new THREE.Mesh(geo, azul ? fria : mat);
   m.renderOrder = 5;
   return m;
 }

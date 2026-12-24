@@ -41,6 +41,9 @@ export const VOZ = {
   mar: "gosma-viva casca*.6 casca*.5 casca^.85 gosma-viva*.4",
   gelo: "gelo-lasca gelo-lasca*.7^1.15 - gelo gelo-lasca*.3",
   fogo: "fogo-sopra*.8 fogo-sopra*.6^1.2 - fogo-sopra^.75 fogo-arde*.3",
+  traca: "asas^1.5 asas*.8^1.7 casca*.6^1.3 casca^1.1 asas*.4^1.5",
+  cera: "lava^1.1 lava*.8^1.25 gosma*.6 lava^.85 lava*.3",
+  irmao: "coro*.6^.75 coro*.45^.85 morto*.7^1.2 morto^.9 coro*.25^.7",
   cristal: "vidro^.8 vidro*.6 - vidro-quebra vidro*.3^.8",
 };
 export type Familia = keyof typeof VOZ;
@@ -68,7 +71,7 @@ const FAMILIA: Record<string, string> = {
   ogro: "ogro:1 ogro-atirador:1.1 ogro-filhote:1.7 capataz:.8 troll-gelo:.8 troll-arremessador:.85 xama-troll:1 avo-trolls:.62 brutamontes:1.35 cobaia:1.1",
   osso: "esqueleto:1 cao-ossos:1.4 rei-ossudo:.7",
   vulto: "vulto-nevasca:1 vulto-partido:.8 devorador:.5 vela:1.5 lampiao:1.3 morvan:.7",
-  pedra: "rocha-rolante:1.2 golem-sal:.9 golem-sal-menor:1.4 bloco-vivo:1.1 golem-pedra:.8 guardiao-pedra:.75 anjo-pedra:.9 estatua-viva:.9 colosso-basalto:.5 coracao-pedra:.55 broca:.7",
+  pedra: "jacente:.95 rocha-rolante:1.2 golem-sal:.9 golem-sal-menor:1.4 bloco-vivo:1.1 golem-pedra:.8 guardiao-pedra:.75 anjo-pedra:.9 estatua-viva:.9 colosso-basalto:.5 coracao-pedra:.55 broca:.7",
   metal: "golem-ferro:.8 carrinho:1.3 ancora:.7 corrente:1.4 tenaz:1.2 automato:1 armadura-vazia:1 carroca-guerra:.7 fole:1.1",
   planta: "espinheiro:1 tronco-vivo:.7 cogumelo:1.4 planta-boca:.9 arbusto-chamas:1.1 rosa-brava:.7",
   palha: "espantalho:1 abobora:1.2 joao-palha:.8",
@@ -78,7 +81,10 @@ const FAMILIA: Record<string, string> = {
   fogo: "golem-brasa:.7 queimado:1 queimado-rei:.7 pavio:1",
   cristal: "estilhaco:1.2 raiz-cristal:.8 rasgo:.6",
   // chefe de carne e osso não fala como gente comum: tem o seu tom
-  homem: "varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95",
+  traca: "traca-mortalha:1.1 mortalha:.62",
+  cera: "cera-viva:1",
+  irmao: "irmao-vela:1 coralista:1.18",
+  homem: "elias:1.06 celestino:1.14 honorio:.84 varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95",
   mulher: "ferrugem:.9 sarnai:.96",
 };
 const DE: Record<string, [Familia, number]> = {};
@@ -96,7 +102,7 @@ export function familia(t: MonsterTpl): [Familia, number] {
 // quem ficou sem voz própria (gente e morto falam sozinhos): usado por tools/confere-sons.mjs, que barra a publicação
 export const semVoz = () => Object.values(MONSTERS).filter((t) => !DE[t.id] && !DE[t.body ?? t.id] && !isPessoa(t.body ?? t.id) && !t.undead).map((t) => t.id);
 
-const FEITO: Partial<Record<Familia, Material>> = { osso: "osso", pedra: "pedra", metal: "metal", planta: "madeira", palha: "palha", gosma: "gosma", gelo: "gelo", cristal: "cristal", vulto: "nada", mar: "gosma", aranha: "osso" };
+const FEITO: Partial<Record<Familia, Material>> = { osso: "osso", pedra: "pedra", metal: "metal", planta: "madeira", palha: "palha", gosma: "gosma", gelo: "gelo", cristal: "cristal", vulto: "nada", mar: "gosma", aranha: "osso", cera: "gosma", traca: "palha" };
 export const material = (t: MonsterTpl): Material => FEITO[familia(t)[0]] ?? "carne";
 
 const ESPERA: Record<Fala, number> = { alerta: 0.35, ataque: 0.5, dor: 0.45, morte: 0.12, manso: 1.2 };

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { CRIPTA_ENTRADA } from "../sim/data/cripta";
 import { DETAIL } from "./detail";
 import { C, arch, house, pc, roof, spire, wall } from "./kit";
 import { SURF } from "./surface";
@@ -308,11 +309,20 @@ function igreja(S: Site) {
   for (let i = -5; i <= 5; i++) for (let j = -6; j <= 6; j++) if (Math.abs(i) <= 4) S.block(x + i, z + j + BZ, 0.5);
   for (const [a, b] of [[-6, 3], [-6, 5], [-5, 4]] as const) S.block(x + a, z + b + BZ, 1);
   sombra(S, x, z, 7.4, 0.75), sombra(S, x, z + 5, 5, 0.6), sombra(S, x - 5.2, z + 4.2, 3, 0.7);
-  // o sino caiu da torre e tapou a escada da cripta
-  const [sx, sz] = [x - 8.6, z + 9.4], q: Geo[] = [];
-  for (const [a, b, w, d] of [[0, -1.6, 3.6, 0.5], [-1.6, 0, 0.5, 3.2], [1.6, 0, 0.5, 3.2]] as const) q.push(wall(w, 0.7, d, SURF.cantaria, "#7d766c", "#b0a898", [a, 0.35, b]));
-  q.push(chato(box(2.7, 0.03, 2.9), "#0a080a", [0, 0.04, 0]), ...mv([smooth(lathe([[1.25, 0], [1.18, 0.14], [0.86, 0.8], [0.74, 1.35], [0.4, 1.62], [0.001, 1.66]], 24), "#6a5a3a", [0, 0, 0], 1, "#a89460", DETAIL.metal), smooth(new THREE.TorusGeometry(1.22, 0.07, 6, 26), "#7a6844", [0, 0.08, 0], 1, "#b8a470", DETAIL.metal, [Math.PI / 2, 0, 0]), smooth(new THREE.TorusGeometry(0.2, 0.06, 6, 14), "#6a5a3a", [0, 1.8, 0], 1, "#a89460", DETAIL.metal), chato(box(0.035, 0.9, 0.03), "#2a2218", [0.98, 0.55, 0.2], [0.1, 0.2, 0.42])], 0.1, 0.1, 0.4, 0.42, 0.26, -0.16));
-  add(S, q, sx, sz), S.block(sx, sz + BZ, 1.7), sombra(S, sx, sz, 2.5, 0.75);
+  // o sino caiu da torre e tapou a escada da cripta. Damião levantou: três paus, uma talha e a corda amarrada na torre
+  const sx = CRIPTA_ENTRADA[0], sz = CRIPTA_ENTRADA[1] - BZ, q: Geo[] = [], topo: V3 = [0, 4.5, -0.1];
+  for (const [a, b, w, d] of [[0, -1.55, 4.1, 0.5], [-1.85, 0, 0.42, 3.4], [1.85, 0, 0.42, 3.4]] as const) q.push(wall(w, 0.62, d, SURF.cantaria, "#7d766c", "#b0a898", [a, 0.31, b]));
+  // degraus que somem no escuro, com claridade azul no fundo
+  for (let k = 0; k < 6; k++) q.push(pc(box(3.3, 0.03, 0.5, 0.006), ["#8f8679", "#716960", "#544e4a", "#33333c", "#1e2436", "#121a30"][k], [0, 0.07 - k * 0.004, 1.4 - k * 0.5], k < 3 ? { surf: SURF.pedra, vary: 0 } : { tex: 0, vary: 0 }));
+  // o sino, pendurado torto; a boca amassada por dentro
+  q.push(...mv([smooth(lathe([[1.25, 0], [1.18, 0.14], [0.86, 0.8], [0.74, 1.35], [0.4, 1.62], [0.001, 1.66]], 28), "#6a5a3a", [0, 0, 0], 1, "#a89460", DETAIL.metal), smooth(new THREE.TorusGeometry(1.22, 0.07, 6, 28), "#7a6844", [0, 0.08, 0], 1, "#b8a470", DETAIL.metal, [Math.PI / 2, 0, 0]), smooth(new THREE.TorusGeometry(0.79, 0.03, 5, 26), "#7a6844", [0, 1.1, 0], 1, "#b8a470", DETAIL.metal, [Math.PI / 2, 0, 0]), chato(cyl(1.16, 1.16, 0.02, 24), "#120e0c", [0, 0.06, 0]), smooth(new THREE.TorusGeometry(0.2, 0.06, 6, 14), "#6a5a3a", [0, 1.8, 0], 1, "#a89460", DETAIL.metal), chato(box(0.035, 0.9, 0.03), "#2a2218", [0.98, 0.55, 0.2], [0.1, 0.2, 0.42]), smooth(new THREE.SphereGeometry(0.17, 10, 8), "#4a4238", [0.06, -0.12, 0.05], [1, 1.2, 1], "#7a7060", DETAIL.metal)], 0, -0.1, 0.4, 1.95, 0.05, -0.1));
+  for (const [a, b] of [[-2.7, 0.9], [2.7, 1.1], [0.2, -3.1]]) { const L = Math.hypot(a, topo[1], b + 0.1); q.push(smooth(cyl(0.1, 0.13, L + 0.5, 9), "#6a4c32", [a / 2, topo[1] / 2 + 0.1, (b - 0.1) / 2], 1, "#9a7650", DETAIL.bark, [Math.atan2(-(b + 0.1), topo[1]), 0, Math.atan2(a, topo[1])])); }
+  q.push(smooth(new THREE.TorusGeometry(0.24, 0.07, 6, 16), "#a08a58", [topo[0], topo[1], topo[2]], 1, "#d0b880", DETAIL.none, [Math.PI / 2, 0, 0]), ...[0.02, -0.12].map((e) => smooth(cyl(0.13, 0.13, 0.09, 14), "#6a4a30", [e, 4.12 - (e < 0 ? 0.1 : 0), -0.1], 1, "#9a7450", DETAIL.wood, [0, 0, Math.PI / 2])), tube([[0.04, 4.1, -0.1], [0.02, 3.85, -0.1]], [0.03, 0.03], "#8a7a5a", "#c8b080", 5), tube([[-0.12, 4.02, -0.1], [2.4, 2.4, 0.4], [4.6, 0.75, 1.1]], [0.026, 0.026, 0.026], "#8a7a5a", "#c8b080", 5), viga(0.2, 1.0, 0.2, [4.7, 0.42, 1.15], [0, 0, -0.2]), ...[0, 1, 2].map((k) => smooth(new THREE.TorusGeometry(0.15, 0.03, 5, 14), "#8a7a5a", [4.68, 0.5 + k * 0.07, 1.15], 1, "#c8b080", DETAIL.none, [Math.PI / 2, 0, 0])));
+  // a alavanca, a marreta e o lampião dele
+  q.push(pau([-2.7, 0.14, 2.3], 2.6, 0.06, [Math.PI / 2, 0, 0.6]), viga(0.5, 0.2, 0.3, [-2.4, 0.1, 1.5], [0, 0.3, 0]));
+  add(S, q, sx, sz);
+  for (let k = -1; k <= 1; k++) S.block(sx - 2.1, sz + k * 1.2 + BZ, 0.45), S.block(sx + 2.1, sz + k * 1.2 + BZ, 0.45), S.block(sx + k * 1.3, sz - 1.75 + BZ, 0.45);
+  S.block(sx + 0.2, sz - 3.1 + BZ, 0.4), S.block(sx + 4.7, sz + 1.15 + BZ, 0.4), sombra(S, sx, sz, 3, 0.7), lampiao(S, sx + 3.2, sz + 3.2, true);
   // bancos carregados pra fora: era onde deitavam os doentes
   const e: Geo[] = [], r = rng(1010);
   for (const [a, b, c] of [[6.8, 8.4, 0.1], [7.2, 10.2, -0.06], [6.9, 12, 0.15]] as const) e.push(...mv([viga(2.4, 0.09, 0.42, [0, 0.45, 0]), viga(2.4, 0.5, 0.07, [0, 0.78, -0.22], [-0.1, 0, 0]), ...[-1, 1].map((s) => viga(0.09, 0.9, 0.5, [s, 0.45, 0])), ...(r() < 0.7 ? [pano(1.7, 0.07, 0.44, "#8a8478", [0.1, 0.53, 0.02], [0, 0, 0], "#b8b0a2")] : [])], x + a, z + b, c)), S.block(x + a, z + b + BZ, 0.5), S.block(x + a + 0.9, z + b + BZ, 0.45), S.block(x + a - 0.9, z + b + BZ, 0.45), sombra(S, x + a, z + b, 1.5, 0.6);

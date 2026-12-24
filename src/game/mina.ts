@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Floor } from "../sim/data/caves";
 import type { Obra } from "../sim/data/mina";
 import { doCeleiro } from "./celeiro";
+import { doCripta } from "./cripta";
 import { DETAIL } from "./detail";
 import { doFortim } from "./fortim";
 import { bau, caixas, mv, pau, viga } from "./estrada-marcos";
@@ -18,7 +19,7 @@ export interface CenaMina {
   brilho: Geo[]; // âmbar: acende sozinho
   escuro: Geo[]; // lasca da Pedra-Mãe
   luz(x: number, y: number, z: number, r: number): void;
-  chama(x: number, y: number, z: number, r: number, size: number): void;
+  chama(x: number, y: number, z: number, r: number, size: number, fria?: boolean): void;
   claro(x: number, z: number, w: number, d: number, k?: number): void; // luz do dia no chão
 }
 const FE = "#4b4c56", FT = "#6d6f7c", LA = "#a8843c", LT = "#dcb866", MD = "#5a4330", MT = "#80644a", CAL = "#b9ae96", CALT = "#d2c8b0";
@@ -266,7 +267,7 @@ function uma(o: Obra, c: CenaMina, i: number): Geo[] {
       c.luz(x, 1.2, z - 0.4, 7.5), c.luz(x, 1, z - 4, 4.5);
       return mv(escora(4, false), 0, -0.6);
     }
-    default: return doFortim(o, c, r, i) ?? doCeleiro(o, c, r, i);
+    default: return doCripta(o, c, r, i) ?? doFortim(o, c, r, i) ?? doCeleiro(o, c, r, i);
   }
 }
 

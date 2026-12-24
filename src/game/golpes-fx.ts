@@ -36,6 +36,10 @@ export const MODELOS: Record<string, () => Prim[]> = {
   // fita de nascimento: brota de pé, com o desenho da família e a ponta de ouro
   fita: () => [-0.2, 0.04, 0.24].flatMap((x, i) => { const c = ["#d9822e", "#2f8a8a", "#e6dac0"][i], d = ["#e2bf6a", "#f2e8d0", "#b8482e"][i], h = 1.0 + i * 0.14, z = (i - 1) * 0.12; return [cone([x, 0, z], [x + 0.05, h * 0.5, z + 0.05], 0.06, 0.075, c, 0.01, { sz: 0.3 } as Partial<Prim>), cone([x + 0.05, h * 0.5, z + 0.05], [x - 0.03, h, z], 0.075, 0.06, c, 0.01, { sz: 0.3 } as Partial<Prim>), ...[0.3, 0.55, 0.8].map((t) => paint(ell([x + 0.02, h * t, z + 0.03], [0.04, 0.05, 0.12], d))), ell([x - 0.03, h + 0.03, z], [0.05, 0.05, 0.03], GO, 0.003)]; }),
   ambar: () => [...lanca("#ffc04a", "#d8781a", 5, 1.0), ell([0, 0.16, 0], [0.2, 0.14, 0.19], "#e8942a", 0.03)],
+  // vela acesa do tamanho de um joelho, com a cera escorrida; tubo de órgão; casulo de mortalha
+  vela: () => [ell([0, 0.05, 0], [0.24, 0.05, 0.22], "#e4d8b6", 0.02), cone([0, 0, 0], [0, 0.62, 0], 0.105, 0.09, "#f6eed4", 0.008), ...R(7, (a, i) => cone([sin(a) * 0.085, 0.6, cos(a) * 0.085], [sin(a) * 0.115, 0.2 + ((i * 3) % 5) * 0.07, cos(a) * 0.115], 0.024, 0.03, "#fff8e4", 0.012)), cone([0, 0.62, 0], [0, 0.68, 0], 0.009, 0.007, "#1c1614", 0.001), ell([0, 0.76, 0], [0.05, 0.085, 0.05], "#4aa8ff", 0.004), cone([0, 0.76, 0], [0.01, 0.95, 0], 0.035, 0.003, "#d8f4ff", 0.01)],
+  tubo: () => [cone([-0.03, 0.02, 0], [0.12, 1.45, 0.04], 0.12, 0.125, "#a8acb8", 0.004), ell([0.122, 1.46, 0.04], [0.118, 0.02, 0.118], "#2a2830", 0.002), ring([0.02, 0.5, 0.012], 0.128, 0.016, GO, 0.003), ring([0.11, 1.38, 0.037], 0.128, 0.016, GO, 0.003), box([0.0, 0.32, 0.115], [0.06, 0.05, 0.03], "#1c1a20", 0.01)],
+  casulo: () => [ell([0, 0.42, 0], [0.2, 0.44, 0.19], "#d8ceb4", 0.01), ...[0, 1, 2, 3, 4, 5].map((i) => ring([0, 0.12 + i * 0.13, 0], 0.19 * Math.sqrt(1 - ((i - 2.3) / 3.6) ** 2), 0.022, i % 2 ? "#b8ac90" : "#f0e8d4", 0.006)), ...R(5, (a) => cone([sin(a) * 0.12, 0.3, cos(a) * 0.12], [sin(a) * 0.4, 0, cos(a) * 0.4], 0.02, 0.012, "#f0e8d4", 0.008))],
   // ---- caem
   gaiola: () => [ring([0, 0.06, 0], 0.27, 0.028, "#8a7a4a", 0.003), ring([0, 0.62, 0], 0.27, 0.022, "#8a7a4a", 0.003), ...R(10, (a) => cone([sin(a) * 0.27, 0.05, cos(a) * 0.27], [sin(a) * 0.27, 0.64, cos(a) * 0.27], 0.012, 0.012, "#a8925a", 0.002)), ...R(6, (a) => cone([sin(a) * 0.26, 0.62, cos(a) * 0.26], [0, 0.9, 0], 0.014, 0.014, "#a8925a", 0.002)), ring([0, 0.97, 0], 0.06, 0.016, "#8a7a4a", 0.002), ell([0, 0.05, 0], [0.26, 0.02, 0.26], "#5a4a30", 0.002)],
   pedra: () => [ell([0, 0.3, 0], [0.36, 0.3, 0.33], "#8a8d92", 0.02), ell([0.17, 0.42, 0.06], [0.2, 0.17, 0.2], "#a0a3a8", 0.03), ell([-0.16, 0.2, 0.12], [0.2, 0.17, 0.18], "#75787e", 0.03), paint(ell([0.05, 0.55, 0], [0.22, 0.09, 0.2], "#6f9a4a"))],
@@ -154,6 +158,13 @@ export class GolpesFx {
         V.impact(g, true, "#ffd070");
         for (let i = 0; i < 14; i++) V.puff({ pos: g.clone(), vel: new THREE.Vector3(fwd.x * 3 + (rnd() - 0.5) * 3, rnd() * 1.6, fwd.z * 3 + (rnd() - 0.5) * 3), color: "#d8d0c8", color2: "#8a8078", life: 0.8, size: 5, drag: 2 });
         for (const p of few) this.burst(p, "#ffd070", 5, 2.2);
+      } else if (k === "chama") {
+        // labareda baixa de vela: sobe da altura do joelho, sem tapar a luta
+        for (const p of few) {
+          for (let i = 0; i < 9; i++) V.spark({ pos: new THREE.Vector3(p.x + (rnd() - 0.5) * 0.5, 0.15 + rnd() * 0.3, p.z + (rnd() - 0.5) * 0.5), vel: new THREE.Vector3((rnd() - 0.5) * 0.7, 1.6 + rnd() * 2, (rnd() - 0.5) * 0.7), color: i % 3 ? c : "#ffffff", color2: c, life: 0.5 + rnd() * 0.3, size: 5.5, drag: 1.6 });
+          V.ring(p, 0.7, 0.36, c, 0.16);
+        }
+        V.light(pts[pts.length >> 1].clone().setY(0.8), c, 5, 0.45, 6);
       } else if (k === "luz") for (const p of few) V.pillar(p, c, 0.55, 0.42, 0.85);
       else if (k === "sangue") for (const p of few) this.burst(p, "#e03a2a", 5, 2.2);
       else if (k === "folhas" || k === "petalas" || k === "penas" || k === "moedas") {
@@ -164,7 +175,7 @@ export class GolpesFx {
       }
     }
     if ((q.v ?? "").includes("cai:")) for (const [x, z] of centers(q, tiles)) { const p = new THREE.Vector3(x, 0, z); V.crack(p, 1.3), V.dustBurst(p, 12, 3), V.ring(p, 1.5, 0.35, c, 0.3); }
-    V.light(from.clone().setY(1.4), c, 6, 0.35, 7);
+    V.light(from.clone().setY(1.4), c, 4, 0.35, 7);
   }
 
   private fios: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number }[] = []; // fio esticado: vibra, afrouxa e some

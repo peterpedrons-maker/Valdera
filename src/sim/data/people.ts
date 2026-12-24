@@ -20,6 +20,7 @@ export interface Viagem {
 }
 export interface Person {
   hello: string;
+  fim?: string; // o que diz depois da última missão
   service?: Service;
   sells?: string[];
   buys?: boolean;
@@ -171,6 +172,15 @@ export const PEOPLE: Record<string, Person> = {
   raimundo: {
     hello: "Soldado Raimundo, milícia. A Capitã mandou gente desta vez, e disse pra que era.",
     quest: { id: "caes-baixada", title: "Três dias", monster: "cao-morto", n: 24, xp: 46000, gold: 3000, item: ["legs-carcereiro-*", 1], ask: "Tem um curral aí embaixo com seis casinhas de cachorro. A corrente está arrebentada nas seis. Os donos foram embora e disseram que voltavam em três dias. Dona Amália fala nisso toda noite. Eles ainda guardam a rua, só não lembram de quem. Vinte e quatro. Eu tentei. Um deles abanou o rabo antes de morder.", wait: "Vêm aos pares. Encoste numa parede.", thanks: "Achei a plaquinha do que abanou o rabo. “Fiel”. Vou levar pra Dona Amália. Acho que era o dela." },
+  },
+  damiao: {
+    hello: "Fui embora daqui no colo, com oito anos. Meu pai era o sineiro. Fala baixo, que eu estou ouvindo.",
+    fim: "Toquei três vezes, como estava combinado. Ontem à noite ninguém bateu no bronze.",
+    quest: { id: "elias", title: "Três toques", monster: "elias", n: 1, xp: 46000, gold: 3000, item: ["hands-caminhante-*", 1], ask: "O Vigário Honório desceu com os Irmãos da Vela pra rezar até a febre passar, e trancou por dentro. O combinado era com o meu pai: três toques quando acabasse. Meu pai fugiu com a gente na mesma noite, e não tocou. Eu soube disso ontem, na carta que ele deixou. Levantei o sino e lá embaixo tem luz acesa. O primeiro deles, o que acende as velas, veio até a grade e me perguntou se era a hora. Eu não soube responder. Desça lá?", wait: "Fica na sala das velas, no fim da travessa. Não deixe ele apagar a luz com você dentro.", thanks: "Ele perguntou o seu nome? É pra pôr no pé da vela. Tomara que tenha dito errado." },
+    depois: [
+      { id: "celestino", title: "A mesma página", monster: "celestino", n: 1, xp: 54000, gold: 3500, item: ["shoulders-caminhante-*", 1], ask: "De noite, quando o vento para, sobe música por essa escada. Órgão e voz de homem. Eu fiquei aqui até decorar: é sempre a mesma página, e eles param sempre no mesmo lugar, como quem espera alguma coisa responder. É o Dom Celestino. Ele ensinou o meu pai a tocar. Alguém tem que virar a folha.", wait: "Fica embaixo de tudo, na frente do órgão. Quando ele levantar a mão e ficar quieto, corra.", thanks: "Parou hoje de tarde. Eu não sabia que dava pra sentir falta de um barulho desses." },
+      { id: "honorio", title: "Ainda não tocou", monster: "honorio", n: 1, xp: 68000, gold: 4600, item: ["head-caminhante-*", 1], ask: "Só falta ele. Deve estar no pé do altar, de costas pra porta, contando. Ele não vai acreditar em você. Se eu tocar agora, com ele lá embaixo, eles sobem todos, e a vila já tem gente demais andando. Primeiro você. Depois eu toco. Pode ser assim?", wait: "Passe pelos lados do órgão. E não ouça o que ele fala por último, que aquilo não é pra você.", thanks: "Então agora é comigo. Chegue pra lá, que o bronze é grande… Um. Dois. Três. Pronto, pai." },
+    ],
   },
   olavo: { hello: "Aqui a lâmina volta com terra de cova. Limpe antes de guardar.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   alzira: { hello: "Água, só da que eu trouxe. Do poço, nem pra lavar a mão.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },

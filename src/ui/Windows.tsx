@@ -14,6 +14,7 @@ import { LUGARES_B } from "@/sim/data/baixada";
 import { LUGARES_M } from "@/sim/data/morro";
 import { mapaDe } from "@/sim/data/passagens";
 import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
+import { CRIPTA_ENTRADA } from "@/sim/data/cripta";
 import { FORTIM_ENTRADA } from "@/sim/data/fortim";
 import { MINA_ENTRADA } from "@/sim/data/mina";
 import { LIDER_A_CADA, MODO, RENDA } from "@/sim/data/spots";
@@ -307,6 +308,7 @@ export function WorldMap({ game, hud }: P) {
             {!areas.some((a) => Math.hypot(a.x - s.zone.x, a.z - s.zone.z) < 32) && <i>{s.name}</i>}
           </button>
         ))}
+        {mapa === "baixada" && <span className="cave" style={pos(CRIPTA_ENTRADA[0], CRIPTA_ENTRADA[1])} {...tipFor(() => <><h5>Cripta da Vila Velha</h5><p>Masmorra, níveis 20 a 22, três andares e quatro chefes. Armas mágicas e o conjunto do Caminhante</p></>)} />}
         {mapa === "morro" && <span className="cave" style={pos(FORTIM_ENTRADA[0], FORTIM_ENTRADA[1])} {...tipFor(() => <><h5>Fortim Abandonado</h5><p>Masmorra de desafio, níveis 25 a 28, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro</p></>)} />}
         {norte && <span className="cave" style={pos(MINA_ENTRADA[0], MINA_ENTRADA[1])} {...tipFor(() => <><h5>Mina do Corvo</h5><p>Masmorra, níveis 14 a 18, três andares e três chefes</p></>)} />}
         {norte && <span className="cave" style={pos(CELEIRO_ENTRADA[0], CELEIRO_ENTRADA[1])} {...tipFor(() => <><h5>Celeiro Abandonado</h5><p>Masmorra de garimpo, níveis 17 a 20, três andares e três chefes. Cai muito bronze e ferro</p></>)} />}

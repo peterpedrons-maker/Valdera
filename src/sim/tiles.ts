@@ -1586,11 +1586,14 @@ export class TileWorld {
     } else s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * (m.volta ? 0.2 : 0.05) * dt);
     m.t = 1;
     this.setState(m, "idle");
-    if ((m.wait -= dt) > 0 || T?.still || T?.calm) return;
-    const far = cheb(m.x, m.z, ...m.home) > 5;
+    if (T?.still) return void (m.volta = false);
+    // estátua e espantalho não passeiam, mas voltam pro lugar deles
+    const far = cheb(m.x, m.z, ...m.home) > (T?.calm ? 0 : 5);
     if (!far) m.volta = false;
+    if ((m.wait -= dt) > 0 || (T?.calm && !far)) return;
     m.wait = far ? 0 : this.rng.chance(0.55) ? 0.02 : this.rng.range(1.5, 5);
     const d = far ? this.path(m.x, m.z, ...m.home, 0, 300, !m.volta)[0] : null;
+    if (T?.calm && !d) return void ((m.volta = false), (m.wait = 2)); // tem alguém no lugar
     const [dx, dz] = d ? [d[0] - m.x, d[1] - m.z] : this.rng.pick(DIRS.slice(0, 4));
     if (this.step(m, dx, dz, s.tpl.speed * (m.volta ? 1.15 : far ? 0.8 : 0.42))) this.setState(m, "wander");
   }

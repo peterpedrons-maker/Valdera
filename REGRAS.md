@@ -711,9 +711,12 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (
 - **Chefe não sai da sala dele.** Se você for pra longe, ele desiste e volta. Por 12 segundos ele fica como estava (a briga pode ter
   escorregado pro corredor); depois esquece a luta e se cura.
 - Chefe tem no máximo 4 ajudantes ao mesmo tempo.
-- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada; no Fortim, no Pouso dos Canteiros.
+- Quem cura não cura a si nem a outro que cura: caindo ele, a cura acaba. Em chefe e raro, a cura é uma parte da vida **de quem cura**.
+- Estátua e espantalho não passeiam, mas, quando desistem de você, voltam andando pro lugar deles.
+- **Cripta da Vila Velha**: robô das cinco classes no nível 22, com equipamento do nível: 17 a 24 minutos, sem morrer, gastando de 64 a 138 poções.
+- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada; no Fortim, no Pouso dos Canteiros; na Cripta, na Porteira da Baixada.
 - **O que se vem buscar** cai bem mais ali: na Mina do Corvo, as armas do Corvo e o conjunto do Batedor; no Celeiro Abandonado, o
-  conjunto da Milícia; no Fortim Abandonado, o do Forasteiro.
+  conjunto da Milícia; na Cripta da Vila Velha, as armas da Cripta e o conjunto do Caminhante; no Fortim Abandonado, o do Forasteiro.
 - **Garimpo** (Celeiro Abandonado): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia três peças em vez de duas, e o metal da
   faixa de baixo também cai. É onde se junta bronze e ferro.
 - **Desafio** (Fortim Abandonado): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos voltam
@@ -917,6 +920,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Quarto mapa: Baixada dos Corvos, com 12 spots, Porteira, missões e o Coveiro-Mor | ✅ `src/sim/data/baixada.ts`, `src/game/baixada.ts`, `baixada-marcos.ts` |
 | Masmorra: Mina do Corvo, três andares, três chefes | ✅ `src/sim/data/mina.ts` (planta e história), `src/game/mina.ts` (desenho) |
 | Masmorra de garimpo: Celeiro Abandonado, três andares, três chefes | ✅ `src/sim/data/celeiro.ts` (planta e história), `src/game/celeiro.ts` (desenho) |
+| Masmorra: Cripta da Vila Velha, três andares, quatro chefes | ✅ `src/sim/data/cripta.ts` (planta e história), `src/game/cripta.ts` (desenho) |
 | Masmorra de desafio: Fortim Abandonado, três andares, quatro chefes, uma vez por dia | ✅ `src/sim/data/fortim.ts` (planta e história), `src/game/fortim.ts` (desenho) |
 | Música por lugar, som ambiente, voz dos monstros, passos e vinhetas | ✅ [`SOM.md`](SOM.md) |
 | Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |

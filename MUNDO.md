@@ -295,7 +295,7 @@ Tresvias numa noite, e deixaram os cães presos: "três dias". Faz sessenta anos
 a mesa posta na praça, as casinhas vazias no curral, as covas abertas com tábua, e uma delas nova, com o nome de quem está jogando.
 O acampamento seguro é a **Porteira da Baixada** (Amália, Bia, Tião, Justino, Raimundo, ferreiro, boticária e carroceiro). Chega-se a
 pé pelo **leito seco** do ribeirão, a leste da Estrada Velha. A estrada do sul, pra Tresvias, segue fechada pelo Muro da Febre. O sino
-caiu em cima da escada da igreja: é ali embaixo que vai ficar a Cripta da Vila Velha.
+caiu em cima da escada da igreja; este mês Damião, o filho do sineiro, o levantou com três paus e uma talha, e a **Cripta da Vila Velha** abriu.
 
 ### A lista
 
@@ -359,7 +359,7 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 |---|---|---|---|---|
 | 15 | Mina do Corvo ✅ | Estrada Velha | E | Armas pesadas, conjunto Batedor |
 | 18 | Celeiro Abandonado ✅ | Estrada Velha | G | Bronze e Ferro em quantidade, conjunto Milícia |
-| 20 | Cripta da Vila Velha | Baixada dos Corvos | E | Armas mágicas, conjunto Caminhante |
+| 20 | Cripta da Vila Velha ✅ | Baixada dos Corvos | E | Armas mágicas, conjunto Caminhante |
 | 24 | Esconderijo dos Bandidos | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
 | 27 | Fortim Abandonado ✅ | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo e Médio) |
 | 30 | Serraria Velha | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
@@ -432,6 +432,24 @@ Helena mandou pregar a porta por fora e não contou a ninguém. As mulas do Firm
 
 O corredor do porão está entupido de grão: o caminho é pela adega, por onde os ratos passam. Do lado de fora, Rosa Salgado arrancou as
 tábuas e dá as três missões.
+
+### Cripta da Vila Velha ✅ (20 a 22)
+
+**A história:** embaixo da igreja há uma cripta do tempo do império. Cuidavam dela os vinte e dois Irmãos da Vela, com um ofício só: acender
+uma vela por morto, com o nome, e não deixar apagar. Na semana da febre, o Vigário Honório desceu com eles pra rezar até passar e trancou a
+grade por dentro. O combinado com o sineiro eram três toques, quando acabasse. O sineiro fugiu na mesma noite, com o filho no colo, a corda
+apodreceu e o sino caiu em cima da escada. Ninguém tocou. A pedra do altar atravessa o chão da igreja e o pé dela chega até lá embaixo: por
+isso não morreram direito. A cera acabou no segundo mês; juntam o que escorre e fazem a vela de novo, e de tanto queimar a mesma cera a chama
+ficou azul, e fria. Noventa e sete acesas, a conta do coveiro. As outras cento e quinze estão prontas, com o nome, esperando.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. A capela de baixo | O bronze amassado por dentro, na altura da mão; a cera que volta pro tacho; vinte e dois catres; o relógio de vela; de um lado as velas acesas, do outro as que faltam | Traças, ceras vivas, Irmãos da Vela | **Irmão Elias**, na sala das velas |
+| 2. As famílias | Jazigos quebrados pelo lado de dentro; três capelas de família, uma com o túmulo vazio; ossário com nome a tinta; as arcas de roupa de domingo que alguma coisa comeu | Finados, jacentes, traças | **A Mortalha**, na rouparia |
+| 3. O coro | O órgão, os foles de dois homens, a mesa com vinte e três pratos lavados e, na nave, o pé do altar com um polegar de âmbar | Irmãos do Coro, da Vela e jacentes | **Dom Celestino**, na estante, e o **Vigário Honório**, no pé do altar |
+
+Entra-se por baixo do sino, ao lado da torre. Damião dá três missões (Elias, Celestino e Honório). Depois da última ele toca o sino três
+vezes, sessenta anos atrasado, e o mapa ouve.
 
 ### Fortim Abandonado ✅ (25 a 28, desafio)
 

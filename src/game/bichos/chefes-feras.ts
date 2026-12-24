@@ -3,7 +3,7 @@ import { box, carve, cone, ell, markShiny, paint, ring, type Prim } from "../scu
 import { bird, griffin } from "./aves";
 import { DK, E, IV, PI, abs, both, chain, copa, cos, cristal, dado, entre, folha, max, mistura, sin, type Act, type Bone, type Def, type Pose, type V3 } from "./base";
 import { biped, bracelete, chifre, cinta, curva, golem, loin, mecha, ogre } from "./gigantes";
-import { base, crab, scorpion, spider } from "./insetos";
+import { base, crab, moth, scorpion, spider } from "./insetos";
 import { canine, quad } from "./quad";
 import { lizard, seal } from "./rasteiros";
 
@@ -71,6 +71,29 @@ export const CHEFES_FERAS: Record<string, () => Def> = {
         gaiola: { dur: 0.8, roll: [0, 0, 0], tip: [0.2, -0.3, 0], b: { 1: [[0.6, -0.8, 0], [-0.5, 0.8, 0], [0, 0, 0]], 2: [[0, 0, 0.2], [0, 0, 0.8]], 4: [[0, 0, -0.2], [0, 0, -0.8]] }, wob: 0.03 },
         revoada: { dur: 0.95, tip: [0.15, -0.35, -0.2], up: [0, 0.3, 0.15], b: { 1: [[0.35, 0, 0], [-0.55, 0, 0]], 2: [[0, -0.3, 0.2], [0, 0.6, 1.0]], 4: [[0, 0.3, -0.2], [0, -0.6, -1.0]], 3: [[0, 0, -0.3], [0, 0.3, 0.4]], 5: [[0, 0, 0.3], [0, -0.3, -0.4]] } },
         silencio: { dur: 1.1, tip: [0.35, 0.1, 0], up: [-0.25, 0.1, 0], sq: [0.9, 1.08, 1], b: { 1: [[0.8, 0, 0], [0.2, 0, 0]], 2: [[0, -0.9, -0.5], [0, 0.2, 1.2]], 4: [[0, 0.9, 0.5], [0, -0.2, -1.2]] }, wob: 0.02 },
+      },
+    });
+  },
+  // ------------------------------------------------------------ A Mortalha: mariposa-caveira do tamanho de um altar, vestida com a roupa de quem ela comeu
+  mortalha: () => {
+    const LI = "#d8ceb4", LD = "#a89c80", B = "#8a6a34", bate = (a: number, b: number, c = 0): Record<number, V3[]> => ({ 3: [[0, 0, a], [0, c, b]], 4: [[0, 0, a * 0.8], [0, c, b * 0.8]], 5: [[0, 0, -a], [0, -c, -b]], 6: [[0, 0, -a * 0.8], [0, -c, -b * 0.8]] });
+    return mais(moth({ c: "#5e5048", d: "#2e2628", l: "#b8a888", wing: "#c4b898", wd: "#4a3c38", mark: "#efe4c8", eye: "#8ad8ff", scale: 2.15, y: 1.0, voxel: 0.0165, bate: 7 }), {
+      em: {
+        0: [// gola de renda, botões e a faixa de luto que ficaram presos no peito
+          ...R(12, (a, i) => cone([sin(a) * 0.16, 1.08, 0.13 + cos(a) * 0.1], [sin(a) * 0.27, 1.02 + (i % 2) * 0.03, 0.15 + cos(a) * 0.17], 0.045, 0.014, i % 2 ? LI : "#f0e8d4", 0.012)), ...[0, 1, 2, 3].map((i) => ell([0.02, 0.9 - i * 0.012, 0.2 - i * 0.085], [0.018, 0.012, 0.018], B, 0.002)),
+          ...both((s) => [0, 1, 2].map((i) => cone([(0.1 + i * 0.03) * s, 0.92, 0.04 - i * 0.1], [(0.16 + i * 0.05) * s, 0.42 + i * 0.07, -0.06 - i * 0.14], 0.05, 0.016, i % 2 ? LD : LI, 0.014))), ...both((s) => [cone([0.02 * s, 0.9, -0.14], [0.07 * s, 0.34, -0.36], 0.065, 0.02, LI, 0.016)])],
+        1: [...both((s) => [cone([0.05 * s, 0.98, 0.36], [0.09 * s, 0.85, 0.42], 0.022, 0.004, "#1c1418", 0.006)]), ring([0, 1.13, 0.24], 0.075, 0.012, B, 0.002), ...[-1, 0, 1].map((i) => cone([i * 0.05, 1.135, 0.27 - Math.abs(i) * 0.02], [i * 0.07, 1.21 - Math.abs(i) * 0.02, 0.27], 0.012, 0.003, B, 0.002))],
+        2: [...R(7, (a) => cone([sin(a) * 0.09, 0.9, -0.5 + cos(a) * 0.05], [sin(a) * 0.17, 0.5, -0.62 + cos(a) * 0.09], 0.04, 0.01, sin(a) > 0 ? LI : LD, 0.012))],
+      },
+      top: 1.5, glow: "#06080e",
+      acts: {
+        brado: { dur: 1.35, tip: [0.1, -0.7, -0.55], up: [0, 0.35, 0.3], b: { 1: [[0.3, 0, 0], [-0.5, 0, 0]], ...bate(-0.5, 0.95) } },
+        rasante: { dur: 0.75, tip: [-0.35, 0.45, 0.2], up: [0.5, -0.35, -0.1], b: { 1: [[-0.3, 0, 0], [0.3, 0, 0]], 2: [[0.4, 0, 0], [-0.4, 0, 0]], ...bate(0.9, -0.15, -0.7) } },
+        po: { dur: 0.95, tip: [0.15, -0.4, -0.2], up: [0.1, 0.25, 0.1], b: { 2: [[-0.3, 0, 0], [0.5, 0, 0]], ...bate(-0.7, 0.8) }, wob: 0.035 },
+        enrola: { dur: 0.9, spin: [-0.1, 1, 2], up: [0.15, 0.3, 0.1], b: bate(0.4, 1.25) },
+        mergulho: { dur: 0.6, tip: [-0.7, 1.0, 0.2], up: [0.9, -0.45, 0], b: { 1: [[-0.4, 0, 0], [0.5, 0, 0]], ...bate(1.1, -0.5, -0.9) } },
+        larvas: { dur: 1.1, tip: [0.25, -0.15, 0], sq: [0.88, 1.12, 1], b: { 2: [[0.9, 0, 0], [-0.6, 0, 0], [0.2, 0, 0]], ...bate(0.9, 0.2) }, wob: 0.04 },
+        chama: { dur: 1, tip: [0.2, -0.55, -0.3], up: [-0.2, 0.55, 0.3], b: { 1: [[0.5, 0, 0], [-0.6, 0, 0]], ...bate(-0.6, 1.05) }, spin: [0, 0.5, 1] },
       },
     });
   },

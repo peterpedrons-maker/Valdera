@@ -63,7 +63,7 @@ export const NOTAS: Nota[] = [
   V(11, 3, "O poço", "O único que não secou naquele verão. No fundo, com o balde, tem um corvo."),
   V(80, 4, "Vala da Febre", "Noventa e sete em onze dias. No fim já não dava pra fazer um buraco pra cada."),
   V(-80, -12, "Milharal", "Plantaram dois espantalhos por fila. Não adiantou: os corvos não vinham mais pelo milho."),
-  V(-24, -39, "O sino", "Despencou da torre e tapou a escada da cripta. De noite alguém bate, e não é por fora."),
+  V(-24, -39, "O sino", "Despencou da torre e tapou a escada da cripta. Damião levantou com três paus e uma talha, e quem batia por dentro parou de bater."),
   V(-17, -43, "Porta da igreja", "A pedra do altar foi presente dos mineiros, com um pedaço de âmbar no meio. Está morna."),
   V(64, -54, "Cemitério", "Noventa e sete covas no prumo, na mesma distância. O coveiro Anísio nunca atrasou um enterro."),
   V(76, -66, "Jazigo do moleiro", "“Clarice, nossa alegria.” A data é três dias depois da festa."),
