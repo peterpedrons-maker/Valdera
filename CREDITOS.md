@@ -50,7 +50,6 @@ Os **efeitos sonoros** são gravações de verdade, cortadas e misturadas por `t
 
 | Gravação | Autor | Usada em |
 |---|---|---|
-| [Wind in Stanford Trees.wav](https://freesound.org/s/79253/) | RoofDog | cama-folhas |
 | [eagle-owl.wav](https://freesound.org/s/115608/) | greither | coruja |
 | [Pigeons Taking Off](https://freesound.org/s/138029/) | AMTR | asa |
 | [ratSqueak.wav](https://freesound.org/s/143125/) | Zabuhailo | rato |
@@ -91,6 +90,7 @@ Os **efeitos sonoros** são gravações de verdade, cortadas e misturadas por `t
 | [Sheep bleating](https://freesound.org/s/362283/) | zaem | ovelha |
 | [Eat_Slime_01.wav](https://freesound.org/s/365844/) | niittymaa | gosma-viva |
 | [Cock a doodle doo.wav](https://freesound.org/s/371216/) | Mrthenoronha | galo |
+| [F8_wind leaves.mp3](https://freesound.org/s/371719/) | Iamgiorgio | cama-folhas |
 | [S034_Goat_Bleeting_Mono.wav](https://freesound.org/s/385913/) | Pól | cabra |
 | [Water splash & drops 3](https://freesound.org/s/387949/) | giddster | goteira |
 | [Explosion.wav](https://freesound.org/s/388329/) | morganpurkis | explosao |

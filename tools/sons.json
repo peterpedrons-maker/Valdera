@@ -42,7 +42,7 @@
   "cama-caverna": ["oga:loopable-dungeon-ambience/dungeon_ambient_1_0.ogg", 1, 16, -31, [1]],
   "cama-feira": ["fsd:dev/424866", 0.2, 11.8, -32, [1]],
   "cama-fogo": ["oga:fireplace-sound-loop/fire.wav", 1, 14, -30, [1]],
-  "cama-folhas": ["fsd:dev/79253", 0.2, 7.8, -31, [1, 0.92]],
+  "cama-folhas": ["fsd:dev/371719", 0.3, 13.4, -31, [1]],
   "cama-grilos": ["fsd:dev/395207", 2, 14, -33, [1]],
   "cama-lago": ["oga:sea-and-river-wave-sounds/VistulaShort_0.mp3", 2, 16, -31, [1]],
   "cama-rio": ["fsd:dev/420482", 2, 14, -30, [1]],
