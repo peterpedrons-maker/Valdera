@@ -44,10 +44,13 @@ import { LOOK, setSmoothLook } from "./materials";
 import { MonsterView, prebuildFera } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
-import { graficos, Medidor, NIVEIS, nivelAtual, salvaGraficos, type Modo } from "./qualidade";
+import { conhecePlaca, graficos, Medidor, NIVEIS, nivelAtual, placa, salvaGraficos, type Modo } from "./qualidade";
 import { PixelRenderer } from "./render";
 import { solidTiles } from "./solid";
 import { headAt } from "./stance";
+import { aquecimento } from "./aquecimento";
+import { arvoreLeve } from "./arvore";
+import { Luzes } from "./luzes";
 import { Doll } from "./doll";
 import seta from "@/assets/ui/cursor-seta.png";
 import nao from "@/assets/ui/cursor-nao.png";
@@ -165,6 +168,7 @@ export class Game {
   private montadas: Partial<Record<Mapa, Montada>> = {}; // os que já foram visitados (terras.ts)
   private region: Mapa = "vale";
   private viagem: { t: number; to: Exclude<Mapa, "vale"> } | null = null;
+  private luzes: Luzes;
   private vfx: VFX;
   private ambient: Ambient;
   private critters: Critters;
@@ -218,6 +222,7 @@ export class Game {
     this.canvas.className = "game-canvas";
     container.appendChild(this.canvas);
     this.pr = new PixelRenderer(this.canvas);
+    conhecePlaca(this.pr.placa);
     this.overlay = new Overlay(container);
     this.ch = new Character(data);
     data.quests ??= {};
@@ -242,6 +247,9 @@ export class Game {
     this.scene.add(this.outdoor);
     this.outdoor.add(this.vale);
     this.landV = buildWorld(this.vale);
+    this.luzes = new Luzes(this.scene);
+    this.luzes.adota(this.vale);
+    arvoreLeve(this.scene);
     this.vfx = new VFX(this.scene);
     this.ambient = new Ambient(this.outdoor, this.land.mist, this.land.smokes);
     this.critters = new Critters(this.outdoor, (x, z, r) => this.land.grid.free(x, z, r));
@@ -277,7 +285,7 @@ export class Game {
     this.cena.aquece(this.ch.d.cls);
     daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon]);
     this.shots.aquece(this.ch.d.cls);
-    this.cena.prepara((g) => this.pr.renderer.compile(g, this.camera, this.scene));
+    this.cena.prepara((g) => this.pr.compila(g, this.camera, this.scene));
     this.ground = new Ground(this.scene, this.vfx, this.world);
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     else if (data.mapa && data.mapa !== "vale") this.world.moveTo(...VOLTA[data.mapa]), this.viaja(data.mapa);
@@ -304,6 +312,8 @@ export class Game {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.poeQualidade();
+    this.aquece();
+    if (placa.semAceleracao) this.say("O navegador está sem usar a placa de vídeo, e assim o jogo fica lento. Ligue a “aceleração gráfica” nas configurações do navegador (Sistema) e abra de novo.", "#ff9a6a");
     if (data.prova) this.say("Campo de Prova: escolha um monstro na janela e solte. Nada daqui vai pro seu personagem.", "#ffd47f");
     else if (!data.mapa || data.mapa === "vale") this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
     if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
@@ -1084,11 +1094,8 @@ export class Game {
       const g = new THREE.Group();
       this.outdoor.add(g);
       const land = T.build(g);
-      // o mesmo número de luzes do Vale: senão todos os shaders seriam refeitos na troca
-      const luzes = (o: THREE.Object3D) => { const l: THREE.Object3D[] = []; o.traverse((q) => (q as THREE.PointLight).isPointLight && l.push(q)); return l; };
-      const want = luzes(this.vale).length, have = luzes(g);
-      for (const l of have.slice(want)) l.removeFromParent();
-      for (let k = have.length; k < want; k++) g.add(new THREE.PointLight("#000000", 0, 1));
+      this.luzes.adota(g);
+      this.pr.compila(g, this.camera, this.scene);
       const S = T.half * 2 + 1;
       const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && land.grid.free(i - T.half, j - T.half + T.cz, 0.27), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
       this.montadas[to] = { g, land, abertos };
@@ -1150,6 +1157,15 @@ export class Game {
     return this.cave ? { canvas: this.cave.map, ox: this.cave.floor.ox, oz: this.cave.floor.oz } : this.region !== "vale" ? { canvas: this.land.minimap, ox: -TERRAS[this.region].half, oz: TERRAS[this.region].cz - TERRAS[this.region].half } : { canvas: this.land.minimap, ox: -MAP_HALF, oz: -MAP_HALF };
   }
 
+  // monta todos os materiais antes de a tela de carregar sair (aquecimento.ts): depois disso, nenhum no meio da luta
+  private aquece() {
+    const a = aquecimento(this.pos.clone(), this.vfx);
+    this.scene.add(a);
+    this.pr.compila(this.scene, this.camera, this.scene);
+    this.pr.render(this.scene, this.camera);
+    a.removeFromParent();
+  }
+
   // ------------------------------------------------------------------ laço
   start() {
     this.last = performance.now();
@@ -1195,7 +1211,7 @@ export class Game {
   // escolha do jogador em Opções
   graficos(m: Modo) {
     graficos.modo = m;
-    if (m === "auto") graficos.auto = 0;
+    if (m === "auto") (graficos.auto = -1), conhecePlaca(this.pr.placa);
     salvaGraficos();
     this.medidor.reinicia();
     this.poeQualidade();
@@ -1204,7 +1220,7 @@ export class Game {
     const q = NIVEIS[(this.quality = nivelAtual())];
     this.landV.setQuality(q.grama, 1);
     for (const m of Object.values(this.montadas)) m.land.setQuality(q.grama, 1);
-    this.pr.qualidade(q.px, q.serrilhado, q.teto, q.contato);
+    this.pr.qualidade(q.px, q.serrilhado, q.teto, q.contato, q.leve);
     const sh = this.sun.shadow;
     if (sh.mapSize.x !== q.sombra) sh.mapSize.set(q.sombra, q.sombra), sh.map?.dispose(), (sh.map = null);
     this.resize();
@@ -1491,6 +1507,7 @@ export class Game {
     const claro = this.cave?.floor.claro ?? 0; // luz que entra pelas frestas
     this.pr.setNight(open ? 0 : this.cave ? 1 - claro * (1 - night) : night, lights, this.cssW / this.cssH, this.cave && !open ? 1 - claro : 0);
     if (open) (this.sun.intensity = 2.5), (this.hemi.intensity = 1.9);
+    this.luzes.update(this.camAt, this.cave ? null : this.region === "vale" ? this.vale : this.montadas[this.region]!.g, this.vfx.soltas);
     this.pr.flash = 0;
     this.pr.impact = 0;
     this.pr.render(this.scene, this.camera);

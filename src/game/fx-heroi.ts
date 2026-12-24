@@ -133,7 +133,7 @@ export class FxHeroi {
   }
   // símbolo aceso no chão
   glifo(p: V3, id: string, cor: string, r = 1.2, dur = 0.9, o: { gira?: number; follow?: V3; op?: number; yaw?: number } = {}) {
-    const mk = (c: string) => new THREE.MeshBasicMaterial({ map: simbolo(id), color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const mk = (c: string) => new THREE.MeshBasicMaterial({ map: simbolo(id), color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     const m = mk(cor), h = mk("#ffffff"), g = new THREE.Group(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), m), w = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), h);
     w.position.y = 0.01;
     g.add(q, w);
@@ -187,7 +187,7 @@ export class FxHeroi {
     const g = new THREE.Group(), mk = (c: string, op: number, s: number) => {
       const sh = new THREE.Shape();
       for (const [i, [x, y]] of [[0, 0], [0.17, 0.4], [0.17, 2.1], [0.6, 2.1], [0.6, 2.28], [0.09, 2.28], [0.09, 2.85], [-0.09, 2.85], [-0.09, 2.28], [-0.6, 2.28], [-0.6, 2.1], [-0.17, 2.1], [-0.17, 0.4]].entries()) i ? sh.lineTo(x * s, y) : sh.moveTo(x, y);
-      return new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      return new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
     };
     const parts = [mk(cor, 0.8, 1.5), mk("#fffbe8", 1, 0.8), mk(cor, 0.5, 1.5)];
     parts[2].rotation.y = PI / 2;
@@ -225,7 +225,7 @@ export class FxHeroi {
   roda(follow: V3, id: string, cor: string, n = 3, dur = 1.2, r = 0.85, y = 0.95, tam = 0.5) {
     const g = new THREE.Group(), ms: THREE.MeshBasicMaterial[] = [];
     for (let i = 0; i < n; i++) {
-      const m = new THREE.MeshBasicMaterial({ map: simbolo(id), color: cor, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), q = new THREE.Mesh(new THREE.PlaneGeometry(tam * 2, tam * 2), m), a = (i / n) * 2 * PI;
+      const m = new THREE.MeshBasicMaterial({ map: simbolo(id), color: cor, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending }), q = new THREE.Mesh(new THREE.PlaneGeometry(tam * 2, tam * 2), m), a = (i / n) * 2 * PI;
       q.position.set(sin(a) * r, y, cos(a) * r), (q.rotation.y = a), ms.push(m), g.add(q);
     }
     this.V.addTimed(g, dur, (o, k, t) => ((o.rotation.y = t * 4.2), o.scale.setScalar(0.6 + 0.4 * min(1, t * 6)), ms.forEach((m) => (m.opacity = min(1, t * 8) * (k > 0.7 ? (1 - k) / 0.3 : 1)))), follow);

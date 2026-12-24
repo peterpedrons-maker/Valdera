@@ -201,7 +201,7 @@ class Ribbon {
     this.mesh = fx(
       new THREE.Mesh(
         this.geo,
-        new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+        new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending }),
       ),
     );
     this.mesh.frustumCulled = false;
@@ -461,9 +461,8 @@ export class VFX {
     scene.add(this.group);
     for (let i = 0; i < 6; i++) {
       const l = new THREE.PointLight("#ffffff", 0, 6, 1.6);
-      l.visible = false;
-      scene.add(l);
       this.lights.push({ l, t: 1, dur: 1, i0: 0 });
+      this.soltas.push(l);
     }
     this.group.add(this.sparks.points, this.dust.points, this.trail.mesh, this.trail2.mesh);
     for (let i = 0; i < 10; i++) {
@@ -488,6 +487,8 @@ export class VFX {
     this.sparks.spawn(o);
   }
 
+  // clarões acesos agora (quem põe na cena é Luzes, em número fixo)
+  readonly soltas: THREE.PointLight[] = [];
   // luz pontual que acende e apaga (impactos, explosões, magias)
   light(p: THREE.Vector3, color: THREE.ColorRepresentation, intensity = 6, dur = 0.25, dist = 6) {
     const s = this.lights.reduce((a, b) => (a.t / a.dur > b.t / b.dur ? a : b));
@@ -495,7 +496,6 @@ export class VFX {
     s.l.color.set(color);
     s.l.distance = dist;
     s.l.intensity = intensity;
-    s.l.visible = true;
     s.t = 0;
     s.dur = dur;
     s.i0 = intensity;
@@ -536,7 +536,7 @@ export class VFX {
   pillar(p: THREE.Vector3, color: string, dur = 0.7, radius = 0.9, op = 1) {
     const g = new THREE.Group();
     const mk = (r: number, c: string, op: number) =>
-      new THREE.Mesh(new THREE.CylinderGeometry(r, r, 12, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.Mesh(new THREE.CylinderGeometry(r, r, 12, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
     const outer = mk(radius, color, 0.55);
     const core = mk(radius * 0.45, "#ffffff", 0.9);
     outer.position.y = core.position.y = 6;
@@ -691,7 +691,7 @@ export class VFX {
       const mesh = fx(
         new THREE.Mesh(
           this.ringGeo,
-          new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, vertexColors: true }),
+          new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, vertexColors: true }),
         ),
       );
       mesh.rotation.x = -Math.PI / 2;
@@ -750,7 +750,7 @@ export class VFX {
           opacity: op,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
-          side: THREE.DoubleSide,
+          side: THREE.DoubleSide, forceSinglePass: true,
         }),
       );
       m.rotation.y = -Math.PI / 2;
@@ -777,11 +777,10 @@ export class VFX {
 
   update(dt: number) {
     for (const s of this.lights) {
-      if (!s.l.visible) continue;
+      if (s.l.intensity <= 0) continue;
       s.t += dt;
       const k = s.t / s.dur;
       if (k >= 1) {
-        s.l.visible = false;
         s.l.intensity = 0;
         continue;
       }

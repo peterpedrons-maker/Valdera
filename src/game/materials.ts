@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import "./shader-leve";
 import { SURF, SURF_GLSL, SURF_M, SURF_UNIFORMS, loadSurfaces } from "./surface";
 import { DETAIL_AMOUNT, DETAIL_SCALE, detailTexture } from "./detail";
 import { TERRAIN_GLSL } from "../sim/terrain";
@@ -245,11 +246,15 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
   gDy = dFdy(gP);
   vec4 w1 = texture2D(tW1, mapUv), w2 = texture2D(tW2, mapUv);
   // gramado: duas amostras deslocadas, trocadas em manchas, pra não repetir
-  vec3 c0, c1; vec2 s0, s1;
-  float h0 = gSample(${L(SURF.grama)}, vec2(0.0), c0, s0);
-  float h1 = gSample(${L(SURF.grama)} * 1.13, vec2(0.37, 0.61), c1, s1);
   float k = sin(gP.x * 0.83 + sin(gP.y * 0.61) * 1.7) * sin(gP.y * 0.71 + sin(gP.x * 0.47) * 1.9);
-  k = smoothstep(-0.12, 0.12, k * 0.6 + (h1 - h0) * 0.7);
+  vec3 c0, c1; vec2 s0, s1;
+  // no meio de cada mancha só uma das duas aparece: a outra nem é lida
+  float h0 = 0.5, h1 = 0.5;
+  if (k < 0.72) h0 = gSample(${L(SURF.grama)}, vec2(0.0), c0, s0);
+  if (k > -0.72) h1 = gSample(${L(SURF.grama)} * 1.13, vec2(0.37, 0.61), c1, s1);
+  if (k >= 0.72) (c0 = c1), (s0 = s1), (h0 = h1), (k = 1.0);
+  else if (k <= -0.72) (c1 = c0), (s1 = s0), (h1 = h0), (k = 0.0);
+  else k = smoothstep(-0.12, 0.12, k * 0.6 + (h1 - h0) * 0.7);
   gCol = mix(c0, c1, k) * base.rgb;
   gSl = mix(s0, s1, k) * 0.9;
   gH = mix(h0, h1, k);
@@ -275,6 +280,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
     emissive: new THREE.Color(0, 0, 0),
     side: THREE.DoubleSide,
   });
+  m.forceSinglePass = true; // transparente (sumiço, sombra) numa passada só: em duas, o three troca de programa a cada quadro
   if (opts.char) m.defines = { ...m.defines, CHAR: "" };
   if (opts.fur) m.defines = { ...m.defines, FUR: "" };
   if (opts.leaf) m.defines = { ...m.defines, LEAF: "" };

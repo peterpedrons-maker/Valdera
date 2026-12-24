@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Game } from "@/game/Game";
-import { graficos, NIVEIS, nivelAtual, salvaGraficos, type Modo } from "@/game/qualidade";
+import { graficos, NIVEIS, nivelAtual, placa, salvaGraficos, type Modo } from "@/game/qualidade";
 import { sfx } from "@/game/audio";
 import { Check } from "./kit";
 
@@ -17,6 +17,7 @@ export function Graficos({ game }: { game: Game }) {
         ))}
       </div>
       {graficos.modo === "auto" && <small>Agora: {NIVEIS[nivelAtual()].nome}. Desce sozinho se o jogo ficar lento.</small>}
+      {placa.nome && <small>{placa.semAceleracao ? "Sem placa de vídeo: ligue a aceleração gráfica nas configurações do navegador." : `Placa: ${placa.nome}`}</small>}
       <Check on={graficos.fps} onChange={() => ((graficos.fps = !graficos.fps), salvaGraficos(), ve((n) => n + 1))}>Mostrar quadros por segundo</Check>
     </div>
   );

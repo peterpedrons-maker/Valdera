@@ -33,7 +33,6 @@ uniform float uNight;
 uniform float uDeep; // caverna: fora da luz é quase preto
 uniform vec3 uLights[24];
 uniform float uAspect;
-uniform float uLine;
 uniform float uSpeed;
 uniform vec2 uCenter;
 uniform float uTime;
@@ -48,6 +47,7 @@ void main() {
   vec2 px = 1.0 / uRes;
   vec2 uv = (gl_FragCoord.xy / uScale + uOffset) * px;
   vec4 col = texture2D(tColor, uv);
+#ifndef LISO
   float d = D(uv);
   vec2 offs[4];
   offs[0] = vec2(px.x, 0.0); offs[1] = vec2(-px.x, 0.0); offs[2] = vec2(0.0, px.y); offs[3] = vec2(0.0, -px.y);
@@ -70,9 +70,7 @@ void main() {
     float mn = texture2D(tNormal, o).a;
     if (m0 > 0.0005 && mn > 0.0005 && abs(m0 - mn) > 0.0008 && abs(D(o) - d) < 0.004) inner = 1.0;
   }
-  if (uLine < 0.5) {
-    // estilo 3 (liso): sem contorno nem traço interno
-  } else if (d < 0.9999 && dEdge > mix(0.0035, 0.006, uGrade)) {
+  if (d < 0.9999 && dEdge > mix(0.0035, 0.006, uGrade)) {
     // contorno colorido ("selout"): versão escura e fria da própria cor, puxada pro roxo
     vec3 ol = mix(col.rgb * vec3(0.3, 0.24, 0.42), uOutline, 0.4);
     // estilo 2: contorno mais leve, só escurece a borda
@@ -82,6 +80,7 @@ void main() {
   } else if (nEdge > 0.18) {
     col.rgb *= 1.0 + 0.35 * clamp(nEdge, 0.0, 1.0);
   }
+#endif
   // sombra de contato: fresta, pé de parede, embaixo de beiral (fria, nunca preta)
   if (uAO > 0.0) {
     float ao = texture2D(tAO, uv).r;
@@ -103,7 +102,7 @@ void main() {
     // noite: tudo azulado e escuro, menos dentro dos círculos de luz (tocha, fogueira, lanterna)
     float L = 0.0;
     for (int i = 0; i < 24; i++) {
-      if (uLights[i].z <= 0.0) continue;
+      if (uLights[i].z <= 0.0) break; // a lista vem sem buracos
       vec2 dl = (q + 0.5 - uLights[i].xy) * vec2(uAspect, 1.0);
       L += pow(max(0.0, 1.0 - length(dl) / uLights[i].z), 1.3);
     }
@@ -140,9 +139,11 @@ void main() {
 const brightFrag = /* glsl */ `
 uniform sampler2D tColor;
 uniform float uThreshold;
+uniform vec2 uPx;
 varying vec2 vUv;
 void main() {
-  vec3 c = texture2D(tColor, vUv).rgb;
+  // média de 4 pontos: um quarto do tamanho sem o brilho piscar
+  vec3 c = (texture2D(tColor, vUv + uPx).rgb + texture2D(tColor, vUv - uPx).rgb + texture2D(tColor, vUv + vec2(uPx.x, -uPx.y)).rgb + texture2D(tColor, vUv + vec2(-uPx.x, uPx.y)).rgb) * 0.25;
   if (!(c.r + c.g + c.b >= 0.0)) c = vec3(0.0); // pixel inválido não se espalha no brilho
   float l = max(c.r, max(c.g, c.b));
   float k = smoothstep(uThreshold, uThreshold + 0.6, l);
@@ -234,14 +235,16 @@ export class PixelRenderer {
   private brightMat: THREE.ShaderMaterial;
   private blurMat: THREE.ShaderMaterial;
   private quad: THREE.Mesh;
-  private aoA = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  private aoA = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGFormat, type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   private aoB = this.aoA.clone();
   private aoMat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: aoFrag, uniforms: { tDepth: { value: null }, uCam: { value: new THREE.Vector4() }, uPx: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   private aoBlur = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: aoBlurFrag, uniforms: { tSrc: { value: null }, uPx: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   contact = true; // sombra de contato ligada (a qualidade automática desliga em máquina lenta)
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: "high-performance" });
+    // conferir erro de programa obriga a placa a parar e responder: só no desenvolvimento
+    this.renderer.debug.checkShaderErrors = !!import.meta.env.DEV;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -264,7 +267,7 @@ export class PixelRenderer {
     this.brightMat = new THREE.ShaderMaterial({
       vertexShader: vert,
       fragmentShader: brightFrag,
-      uniforms: { tColor: { value: this.colorRT.texture }, uThreshold: { value: 0.92 } },
+      uniforms: { tColor: { value: this.colorRT.texture }, uThreshold: { value: 0.92 }, uPx: { value: new THREE.Vector2() } },
       depthTest: false,
       depthWrite: false,
     });
@@ -299,7 +302,6 @@ export class PixelRenderer {
         uDeep: { value: 0 },
         uLights: { value: Array.from({ length: 24 }, () => new THREE.Vector3()) },
         uAspect: { value: 1 },
-        uLine: { value: 1 },
         uSpeed: { value: 0 },
         uCenter: { value: new THREE.Vector2() },
         uTime: { value: 0 },
@@ -323,17 +325,29 @@ export class PixelRenderer {
     // visual liso: resolução cheia com antisserrilhado (MSAA) — imagem nítida, bordas suaves
     this.colorRT.samples = on ? 4 : 0;
     this.colorRT.dispose(); // recria com o filtro novo
-    this.quadMat.uniforms.uLine.value = on ? 0 : 1;
+    // liso: sem contorno nem traço interno, e sem as leituras de vizinho que eles pedem em cada pixel da tela
+    this.quadMat.defines = on ? { LISO: "" } : {};
+    this.quadMat.needsUpdate = true;
   }
   private teto = 1440;
   // linhas desenhadas, antisserrilhado, linhas na tela e sombra de contato (níveis em qualidade.ts). Pede um setSize depois
-  qualidade(px: number, samples: number, teto: number, contato: boolean) {
+  qualidade(px: number, samples: number, teto: number, contato: boolean, leve: boolean) {
     this.artPx = px;
     this.teto = teto;
     this.contact = contato;
-    if (!this.smoothUp || this.colorRT.samples === samples) return;
+    this.sombraEm = leve ? 26 : 0; // Baixo e Mínimo: sombra refeita quadro sim, quadro não
+    // leve: cor em 4 bytes por ponto em vez de 8 (metade da memória que vai e volta a cada quadro)
+    const t = this.colorRT.texture, f = leve && this.renderer.extensions.has("EXT_color_buffer_float") ? "R11F_G11F_B10F" : null;
+    if (this.colorRT.samples === samples && t.internalFormat === f) return;
+    t.internalFormat = f;
+    t.format = f ? THREE.RGBFormat : THREE.RGBAFormat;
     this.colorRT.samples = samples;
     this.colorRT.dispose();
+  }
+  // nome da placa de vídeo que o navegador está usando
+  get placa(): string {
+    const gl = this.renderer.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info");
+    return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
   }
   // noite (0..1) e luzes na tela: x, y em 0..1 e raio em fração da altura
   setNight(k: number, lights: [number, number, number][], aspect: number, deep = 0) {
@@ -361,8 +375,8 @@ export class PixelRenderer {
     this.lowH = Math.ceil(dh / this.scale) + 1;
     this.colorRT.setSize(this.lowW, this.lowH);
     this.normalRT.setSize(this.lowW, this.lowH);
-    this.bloomA.setSize(Math.ceil(this.lowW / 2), Math.ceil(this.lowH / 2));
-    this.bloomB.setSize(Math.ceil(this.lowW / 2), Math.ceil(this.lowH / 2));
+    this.bloomA.setSize(Math.ceil(this.lowW / 4), Math.ceil(this.lowH / 4));
+    this.bloomB.setSize(this.bloomA.width, this.bloomA.height);
     this.aoA.setSize(Math.ceil(this.lowW / 2), Math.ceil(this.lowH / 2));
     this.aoB.setSize(this.aoA.width, this.aoA.height);
     this.quadMat.uniforms.uRes.value.set(this.lowW, this.lowH);
@@ -389,10 +403,18 @@ export class PixelRenderer {
     this.quadMat.uniforms.uFlashColor.value.copy(c);
   }
 
+  // prepara os materiais antes de aparecerem (com o alvo certo: a versão pra tela é outro programa)
+  compila(o: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene) {
+    const r = this.renderer, t = r.getRenderTarget();
+    r.setRenderTarget(this.colorRT);
+    r.compile(o, camera, scene);
+    r.setRenderTarget(t);
+  }
+  sombraEm = 0; // de quanto em quanto tempo a sombra é refeita (ms); 0 = todo quadro
+  private sombraT = 0;
   render(scene: THREE.Scene, camera: THREE.Camera) {
-    const r = this.renderer;
-    // cor (com sombras atualizadas uma vez por quadro)
-    r.shadowMap.needsUpdate = true;
+    const r = this.renderer, agora = performance.now();
+    if (agora - this.sombraT >= this.sombraEm) (r.shadowMap.needsUpdate = true), (this.sombraT = agora);
     camera.layers.enableAll();
     r.setRenderTarget(this.colorRT);
     r.render(scene, camera);
@@ -440,6 +462,7 @@ export class PixelRenderer {
     const r = this.renderer;
     // bloom: claros → borrão separável (2 rodadas = halo mais largo)
     this.quad.material = this.brightMat;
+    this.brightMat.uniforms.uPx.value.set(1 / this.lowW, 1 / this.lowH);
     r.setRenderTarget(this.bloomA);
     r.render(this.quadScene, this.quadCam);
     const bw = 1 / this.bloomA.width;
@@ -447,11 +470,11 @@ export class PixelRenderer {
     for (let i = 0; i < 2; i++) {
       this.quad.material = this.blurMat;
       this.blurMat.uniforms.tSrc.value = this.bloomA.texture;
-      this.blurMat.uniforms.uDir.value.set(bw * (1 + i), 0);
+      this.blurMat.uniforms.uDir.value.set(bw * (0.6 + i * 0.4), 0);
       r.setRenderTarget(this.bloomB);
       r.render(this.quadScene, this.quadCam);
       this.blurMat.uniforms.tSrc.value = this.bloomB.texture;
-      this.blurMat.uniforms.uDir.value.set(0, bh * (1 + i));
+      this.blurMat.uniforms.uDir.value.set(0, bh * (0.6 + i * 0.4));
       r.setRenderTarget(this.bloomA);
       r.render(this.quadScene, this.quadCam);
     }

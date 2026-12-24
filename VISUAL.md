@@ -186,5 +186,11 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 - **Malha passa por `enxuga`** (corpo, arma, peça solta de chefe) antes de ir pra cena.
 - **Fora da tela não se anima nem se desenha** (`Game.naVista`): monstro, morador, barra de vida. Chefe tem folga maior.
 - **Tela que sumiu sai da página**: escondida por CSS ela continua animando (foi o caso da tela de carregamento).
+- **Nenhum material é montado no meio do jogo**: a placa compila um programa por tipo de material e por quantidade de luzes, e no
+  PC isso congela a tela. Por isso as luzes pontuais são sempre 6 (`luzes.ts`: quem quer luz entra na lista, nunca
+  `scene.add(new PointLight)`), e todo tipo de material de efeito aparece uma vez no carregamento (`aquecimento.ts`). Efeito com
+  material de tipo novo entra lá. Transparente de dois lados leva `forceSinglePass: true`.
+- **Posições** (`arvore.ts`): só se refaz a conta do que está visível e mudou. Esconder (`visible = false`) já economiza tudo.
+- **Contas por pixel** (`shader-leve.ts`): sombra lê 4 pontos e só na borda lê os 17; luz fora do alcance é pulada.
 - **Qualidade** (`qualidade.ts`, janela Opções): Alto, Médio, Baixo, Mínimo ou Automático, que mede os quadros por segundo, desce
   até passar de 50 e lembra na próxima vez. Efeito novo pesado entra na tabela `NIVEIS`.

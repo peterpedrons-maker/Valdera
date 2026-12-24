@@ -1,24 +1,35 @@
 // Qualidade do desenho. No automático o jogo mede os quadros por segundo e desce até ficar liso, e lembra disso na
 // próxima vez que abrir; quem quiser escolhe na mão, em Opções. `px` = linhas desenhadas, `teto` = linhas na tela.
-export interface Nivel { nome: string; grama: number; px: number; sombra: number; serrilhado: number; teto: number; contato: boolean }
+export interface Nivel { nome: string; grama: number; px: number; sombra: number; serrilhado: number; teto: number; contato: boolean; leve: boolean }
 export const NIVEIS: Nivel[] = [
-  { nome: "Alto", grama: 1, px: 1080, sombra: 2048, serrilhado: 4, teto: 1440, contato: true },
-  { nome: "Médio", grama: 0.6, px: 900, sombra: 1536, serrilhado: 2, teto: 1080, contato: true },
-  { nome: "Baixo", grama: 0.35, px: 720, sombra: 1024, serrilhado: 2, teto: 900, contato: false },
-  { nome: "Mínimo", grama: 0.15, px: 540, sombra: 768, serrilhado: 0, teto: 720, contato: false },
+  { nome: "Alto", grama: 1, px: 1080, sombra: 2048, serrilhado: 4, teto: 1440, contato: true, leve: false },
+  { nome: "Médio", grama: 0.6, px: 900, sombra: 1536, serrilhado: 2, teto: 1080, contato: true, leve: false },
+  { nome: "Baixo", grama: 0.35, px: 720, sombra: 1024, serrilhado: 2, teto: 900, contato: false, leve: true },
+  { nome: "Mínimo", grama: 0.15, px: 540, sombra: 768, serrilhado: 0, teto: 720, contato: false, leve: true },
 ];
-const SALVO = "valdera-graficos";
+const SALVO = "valdera-graficos", VERSAO = 2; // versão nova = jogo mais leve: o automático mede de novo
 export type Modo = "auto" | number;
-export const graficos: { modo: Modo; auto: number; fps: boolean } = { modo: "auto", auto: 0, fps: false };
+export const graficos: { modo: Modo; auto: number; fps: boolean; v: number; placa: string } = { modo: "auto", auto: -1, fps: false, v: VERSAO, placa: "" };
 try {
-  Object.assign(graficos, JSON.parse(localStorage.getItem(SALVO) ?? "{}"));
+  const g = JSON.parse(localStorage.getItem(SALVO) ?? "{}");
+  Object.assign(graficos, g, g.v === VERSAO ? {} : { auto: -1, v: VERSAO });
 } catch {
   /* sem armazenamento: começa do padrão */
 }
 const cabe = (n: unknown) => Math.max(0, Math.min(NIVEIS.length - 1, Math.round(Number(n) || 0)));
-graficos.auto = cabe(graficos.auto);
 if (graficos.modo !== "auto") graficos.modo = cabe(graficos.modo);
 export const nivelAtual = () => (graficos.modo === "auto" ? graficos.auto : graficos.modo);
+// A placa diz por onde começar: a do próprio processador começa no Médio; sem placa nenhuma (aceleração desligada no
+// navegador), no Mínimo, e o jogo avisa, porque aí não há qualidade que resolva
+export const placa = { nome: "", semAceleracao: false };
+export function conhecePlaca(nome: string) {
+  placa.nome = nome.replace(/ANGLE Metal Renderer: /, "").replace(/^ANGLE \((?:[^,]+, )?/, "").replace(/ \(0x[\da-f]+\)/i, "").replace(/ (?:Direct3D|OpenGL|Metal|vs_|, ).*$/i, "").replace(/[,)]+$/, "").trim();
+  placa.semAceleracao = /swiftshader|basic render|llvmpipe|software/i.test(nome);
+  const integrada = /intel|radeon\(tm\) graphics|radeon graphics|vega \d|mali|adreno|powervr/i.test(nome) && !/arc\b/i.test(nome);
+  if (graficos.auto < 0 || graficos.placa !== placa.nome) graficos.auto = placa.semAceleracao ? 3 : integrada ? 1 : 0;
+  graficos.auto = cabe(graficos.auto);
+  graficos.placa = placa.nome;
+}
 export function salvaGraficos() {
   try {
     localStorage.setItem(SALVO, JSON.stringify(graficos));
