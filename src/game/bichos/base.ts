@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { cone, ell, type Prim } from "../sculpt";
+import { box, cone, ell, type Prim } from "../sculpt";
 
 // Oficina de monstros: peças comuns a todos os construtores de corpo desta pasta. Um monstro é uma
 // lista de ossos (`Bone`), cada um com as suas formas, mais uma função de animação. Quem desenha é o
@@ -75,14 +75,14 @@ export const { sin, cos, max, min, abs, PI } = Math;
 export const both = (f: (s: number) => Prim[]) => [1, -1].flatMap(f);
 export const DK = "#1c1216", IV = "#f6ecd4";
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-export const mv = (p: Prim, o: V3): Prim => (p.kind === "cone" ? { ...p, a: add(p.a, o), b: add(p.b, o) } : ({ ...p, c: add(p.c, o), m: undefined } as Prim));
+export const mv = (p: Prim, o: V3): Prim => (p.kind === "cone" ? { ...p, a: add(p.a, o), b: add(p.b, o), q: undefined } : ({ ...p, c: add(p.c, o), m: undefined } as Prim));
 export const mvAll = (l: Prim[], o: V3) => l.map((p) => mv(p, o));
 // aumenta tudo em volta da origem (as peças de cabeça são escritas num tamanho só)
 export const grow = (l: Prim[], k: number): Prim[] =>
   k === 1 ? l : l.map((p) => {
     const v = (a: V3): V3 => [a[0] * k, a[1] * k, a[2] * k];
     if (p.kind === "saia") return p;
-    if (p.kind === "cone") return { ...p, a: v(p.a), b: v(p.b), ra: p.ra * k, rb: p.rb * k };
+    if (p.kind === "cone") return { ...p, a: v(p.a), b: v(p.b), ra: p.ra * k, rb: p.rb * k, q: undefined };
     if (p.kind === "ring") return { ...p, c: v(p.c), R: p.R * k, r: p.r * k };
     if (p.kind === "box") return { ...p, c: v(p.c), h: v(p.h), round: p.round * k, m: undefined };
     return { ...p, c: v(p.c), r: v(p.r) };
@@ -116,4 +116,21 @@ export const entre = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t,
 export function dado(seed: number) {
   let s = seed * 9301 + 49297;
   return () => ((s = (s * 1103515245 + 12345) & 0x7fffffff), s / 0x7fffffff);
+}
+// folha, pétala ou pena de `a` até `b`: `w` é meia-largura; `gira` roda em volta do próprio eixo
+export function folha(a: V3, b: V3, w: number, cor: string, o: { haste?: string; ponta?: string; esp?: number; gira?: number; k?: number } = {}): Prim {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), d.normalize());
+  // a face larga fica virada pra cima
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q), alvo = new THREE.Vector3(0, 1, 0).addScaledVector(d, -d.y);
+  if (alvo.lengthSq() > 1e-4) q.premultiply(new THREE.Quaternion().setFromUnitVectors(up, alvo.normalize()));
+  if (o.gira) q.premultiply(new THREE.Quaternion().setFromAxisAngle(d, o.gira));
+  const e = new THREE.Euler().setFromQuaternion(q);
+  return { ...box(entre(a, b, 0.5), [w, o.esp ?? 0.011, L / 2], cor, 0.008, [e.x, e.y, e.z], o.k ?? 0.004), pena: { haste: o.haste ?? mistura(cor, "#101408", 0.3), ponta: o.ponta } } as Prim;
+}
+// cristal: prisma de seis lados com a ponta lapidada
+export const cristal = (a: V3, b: V3, r: number, cor: string, luz?: string, fac = 6): Prim[] => { const m = entre(a, b, 0.62); return [cone(a, m, r * 0.86, r, cor, 0.004, { fac, reto: true } as Partial<Prim>), cone(m, b, r, 0.004, luz ?? mistura(cor, "#ffffff", 0.35), 0, { fac, reto: true, q: undefined } as Partial<Prim>)]; };
+// touceira de folhas em volta de um ponto
+export function copa(c: V3, r: number, n: number, w: number, cores: string[], seed: number): Prim[] {
+  const rnd = dado(seed);
+  return Array.from({ length: n }, (_, i) => { const u = rnd() * 1.5 - 0.5, a = i * 2.4 + rnd(), q = Math.sqrt(Math.max(0, 1 - u * u)), k = 0.75 + rnd() * 0.5, v: V3 = [Math.cos(a) * q, u, Math.sin(a) * q]; return folha([c[0] + v[0] * r * 0.15, c[1] + v[1] * r * 0.15, c[2] + v[2] * r * 0.15], [c[0] + v[0] * r * k, c[1] + v[1] * r * k * 0.85, c[2] + v[2] * r * k], w * k, cores[i % cores.length]); });
 }

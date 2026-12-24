@@ -12,7 +12,7 @@ const hyp = (a: number, b: number, c = 0) => Math.sqrt(a * a + b * b + c * c);
 
 export type Prim =
   | { kind: "ell"; c: V3; r: V3; k?: number; color: string; paint?: boolean; sub?: boolean }
-  | { kind: "cone"; a: V3; b: V3; ra: number; rb: number; k?: number; color: string; paint?: boolean; sub?: boolean; sz?: number }
+  | { kind: "cone"; a: V3; b: V3; ra: number; rb: number; k?: number; color: string; paint?: boolean; sub?: boolean; sz?: number; fac?: number; reto?: boolean; q?: number[] }
   | { kind: "ring"; c: V3; R: number; r: number; sz?: number; k?: number; color: string; paint?: boolean; sub?: boolean }
   // caixa com cantos arredondados e rotação (placas de armadura, fivelas, cintos): dá borda
   // definida onde ellipsoides ficariam "massinha"
@@ -70,7 +70,7 @@ export const carve = (p: Prim, k = 0.006): Prim => ({ ...p, sub: true, k });
 
 export function mirrorPrim(p: Prim): Prim {
   if (p.kind === "saia") return p;
-  if (p.kind === "cone") return { ...p, a: [-p.a[0], p.a[1], p.a[2]], b: [-p.b[0], p.b[1], p.b[2]] };
+  if (p.kind === "cone") return { ...p, a: [-p.a[0], p.a[1], p.a[2]], b: [-p.b[0], p.b[1], p.b[2]], q: undefined };
   if (p.kind === "box") return { ...p, c: [-p.c[0], p.c[1], p.c[2]], rot: p.rot ? [p.rot[0], -p.rot[1], -p.rot[2]] : undefined, m: undefined };
   return { ...p, c: [-p.c[0], p.c[1], p.c[2]] } as Prim;
 }
@@ -113,6 +113,14 @@ function boxMatrix(p: Extract<Prim, { kind: "box" }>) {
   return p.m;
 }
 
+function facetas(p: Extract<Prim, { kind: "cone" }>) {
+  const A = new THREE.Vector3(...p.a), D = new THREE.Vector3(...p.b).sub(A), L = D.length();
+  D.divideScalar(L || 1);
+  const U = new THREE.Vector3(Math.abs(D.y) > 0.9 ? 1 : 0, Math.abs(D.y) > 0.9 ? 0 : 1, 0).cross(D).normalize(), W = D.clone().cross(U), out = [D.x, D.y, D.z, L], g = Math.PI / 6;
+  for (let i = 0; i < p.fac!; i++) { const a = g + (i / p.fac!) * Math.PI * 2, v = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(W, Math.sin(a)); out.push(v.x, v.y, v.z); }
+  return out;
+}
+
 function primDist(p: Prim, x: number, y: number, z: number): number {
   if (p.kind === "ell") return sdEll(x - p.c[0], y - p.c[1], z - p.c[2], p.r);
   if (p.kind === "saia") return sdSaia(p, x, y, z);
@@ -133,6 +141,16 @@ function primDist(p: Prim, x: number, y: number, z: number): number {
     return hyp(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
   }
   if (p.kind === "cone") {
+    // cristal e coluna: seção de `fac` lados (e topo cortado reto, com `reto`)
+    if (p.fac) {
+      const f = p.q ?? (p.q = facetas(p)), t = (x - p.a[0]) * f[0] + (y - p.a[1]) * f[1] + (z - p.a[2]) * f[2];
+      const ax = p.a[0] + f[0] * t, ay = p.a[1] + f[1] * t, az = p.a[2] + f[2] * t, ex = x - ax, ey = y - ay, ez = z - az, ro = hyp(ex, ey, ez);
+      if (ro < 1e-5) return sdCone(x, y, z, p.a, p.b, p.ra, p.rb);
+      let m = 0;
+      for (let i = 4; i < f.length; i += 3) m = Math.max(m, ex * f[i] + ey * f[i + 1] + ez * f[i + 2]);
+      const w = m / ro, d = sdCone(ax + ex * w, ay + ey * w, az + ez * w, p.a, p.b, p.ra, p.rb);
+      return p.reto ? Math.max(d, t - f[3], -t) : d;
+    }
     if (p.sz && p.sz !== 1) {
       // seção elíptica: achata o espaço em z em torno do eixo
       const cz = (p.a[2] + p.b[2]) / 2;
@@ -165,7 +183,7 @@ function sphere(p: Prim): [number, number, number, number] {
   else if (p.kind === "saia") s = [p.c[0], p.c[1] - p.len / 2, p.c[2], hyp(p.len / 2 + p.hem, p.r + p.flare + p.amp * 1.5)];
   else if (p.kind === "box") s = [p.c[0], p.c[1], p.c[2], hyp(p.h[0], p.h[1], p.h[2])];
   else if (p.kind === "cone") {
-    const z = Math.max(1, p.sz ?? 1);
+    const z = Math.max(1, p.sz ?? 1, p.fac ? 1 / Math.cos(Math.PI / p.fac) : 1);
     s = [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2, (p.a[2] + p.b[2]) / 2, (hyp(p.b[0] - p.a[0], p.b[1] - p.a[1], p.b[2] - p.a[2]) / 2 + Math.max(p.ra, p.rb)) * z];
   } else s = [p.c[0], p.c[1], p.c[2], (p.R + p.r) * Math.max(1, p.sz ?? 1)];
   SPHERES.set(p, s);
