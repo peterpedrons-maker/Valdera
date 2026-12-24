@@ -58,7 +58,7 @@ function patio(): AndarMina {
       { x: 7, z: 23, titulo: "O portão", texto: "A trave está no lugar, gasta de mão. Entre as tábuas só se vê pedra." },
       { x: 9, z: 18, titulo: "Conta do cerco", texto: "Um risco por ano, trezentos e quatro. O primeiro foi feito com espada, os últimos com prego." },
       { x: 29, z: 22, titulo: "Estandarte", texto: "Rabo de cavalo num mastro. O pelo é de cabra faz tempo." },
-      { x: 24, z: 12, titulo: "Mesa", texto: "Quarenta lugares riscados na tábua. Hoje só põem dezenove tigelas." },
+      { x: 24, z: 12, titulo: "Mesa", texto: "Quarenta lugares riscados na tábua, um por família. Vinte e um estão limpos demais." },
       { x: 38, z: 8, titulo: "O mundo", texto: "O desenho começa num muro e termina no outro. Em volta escreveram: PEDRA." },
       { x: 40, z: 21, titulo: "Pontas de flecha", texto: "Batidas em cima de moeda. Ainda dá pra ver meio rosto do imperador." },
       { x: 39, z: 35, titulo: "Faixas de família", texto: "Quarenta desenhos diferentes. Vinte e um não têm mais ninguém pra usar." },

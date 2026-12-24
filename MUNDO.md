@@ -424,7 +424,7 @@ ali sabia viver do lado de fora. Só o comandante sabe, e conta pro seguinte. O 
 | 3. A cava | Um marco por comandante, a sala feita só pra guardar terra, onze elmos em onze lanças, a arca com as mesmas quarenta moedas | Cavadores e a guarda | **Arslan**, na frente dos dois palmos de terra |
 
 A saída lacrada funciona: quem passa por Arslan empurra a terra e sai no capim, atrás do Fortim, num buraco que de fora não se abre. A Cabo
-Iva dá três missões e o pastor Zeca, uma; no fim, os dezenove saem.
+Iva dá três missões e o pastor Zeca, uma; no fim, as dezenove famílias que sobraram saem.
 
 ### Os 26 covis
 
