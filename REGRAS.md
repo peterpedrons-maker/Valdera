@@ -918,6 +918,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Masmorra: Mina do Corvo, três andares, três chefes | ✅ `src/sim/data/mina.ts` (planta e história), `src/game/mina.ts` (desenho) |
 | Masmorra de garimpo: Celeiro Abandonado, três andares, três chefes | ✅ `src/sim/data/celeiro.ts` (planta e história), `src/game/celeiro.ts` (desenho) |
 | Masmorra de desafio: Fortim Abandonado, três andares, quatro chefes, uma vez por dia | ✅ `src/sim/data/fortim.ts` (planta e história), `src/game/fortim.ts` (desenho) |
+| Música por lugar, som ambiente, voz dos monstros, passos e vinhetas | ✅ [`SOM.md`](SOM.md) |
 | Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |
 | Peso da mochila | 🕓 Falta |
 | Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |

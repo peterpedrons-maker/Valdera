@@ -9,6 +9,9 @@ export class Synth {
   private sala: GainNode;
   private t0 = 0;
   private k = 1; // afinação deste uso: nunca sai duas vezes igual
+  private molhado: GainNode;
+  private dir: AudioNode; // por onde sai este uso: no meio, ou de um lado e mais longe
+  private rev: AudioNode;
   constructor(private c: BaseAudioContext, out: AudioNode) {
     const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = rnd() * 2 - 1;
@@ -29,15 +32,27 @@ export class Synth {
     const wet = c.createGain();
     wet.gain.value = 0.55;
     this.sala.connect(conv).connect(wet).connect(comp);
+    this.molhado = wet;
+    this.dir = this.seco, (this.rev = this.sala);
   }
-  novo() {
+  // pan: −1 esquerda, 1 direita; vol: distância. Longe chega mais eco do que som
+  novo(pan = 0, vol = 1) {
     this.t0 = this.c.currentTime + 0.005;
     this.k = 0.96 + rnd() * 0.08;
+    this.dir = this.seco, (this.rev = this.sala);
+    if (pan || vol !== 1) {
+      const lado = (v: number, para: AudioNode) => { const g = this.c.createGain(), p = this.c.createStereoPanner(); g.gain.value = v, (p.pan.value = max(-1, Math.min(1, pan))); g.connect(p).connect(para); return g; };
+      this.dir = lado(vol, this.seco), (this.rev = lado(vol ** 0.7, this.sala));
+    }
     return this;
   }
+  // quanto o lugar responde: campo aberto, ou pedra em volta
+  local(eco: number) {
+    this.molhado.gain.setTargetAtTime(eco, this.c.currentTime, 0.4);
+  }
   private saida(g: GainNode, eco: number) {
-    g.connect(this.seco);
-    if (eco) { const w = this.c.createGain(); w.gain.value = eco; g.connect(w).connect(this.sala); }
+    g.connect(this.dir);
+    if (eco) { const w = this.c.createGain(); w.gain.value = eco; g.connect(w).connect(this.rev); }
   }
   // envelope: sobe em `a`, cai até `d`
   private env(t: number, a: number, d: number, v: number) {

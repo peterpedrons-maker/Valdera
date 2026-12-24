@@ -285,6 +285,11 @@ export class Critters {
     this.list.push({ kind, k: KIND[kind], root, tilt, head, legs, x, z, face, home, goal: null, wait: Math.random() * 4, t: Math.random() * 20, walk: 0, fleeT: 0, s });
   }
 
+  // os que estão à vista, pra se ouvirem
+  vistos() {
+    return this.list.filter((c) => c.root.visible);
+  }
+
   update(dt: number, player: THREE.Vector3) {
     for (const c of this.list) {
       const dx = c.x - player.x, dz = c.z - player.z, dist = Math.hypot(dx, dz);

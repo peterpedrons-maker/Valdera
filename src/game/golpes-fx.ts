@@ -166,8 +166,8 @@ export class GolpesFx {
     }
     if ((q.v ?? "").includes("cai:")) for (const [x, z] of centers(q, tiles)) { const p = new THREE.Vector3(x, 0, z); V.crack(p, 1.3), V.dustBurst(p, 12, 3), V.ring(p, 1.5, 0.35, c, 0.3); }
     V.light(from.clone().setY(1.4), c, 6, 0.35, 7);
-    if (q.p >= 1.2) sfx.slam();
-    else sfx.release();
+    if (q.p >= 1.2) sfx.slam(from);
+    else sfx.release(from);
   }
 
   private fios: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number }[] = []; // fio esticado: vibra, afrouxa e some

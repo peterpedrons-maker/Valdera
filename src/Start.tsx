@@ -6,7 +6,9 @@ import paladino from "@/assets/menu/paladino.webp";
 import cacador from "@/assets/menu/cacador.webp";
 import barbaro from "@/assets/menu/barbaro.webp";
 import mago from "@/assets/menu/mago.webp";
-import { isMuted, setMuted, unlockAudio } from "@/game/audio";
+import { sfx, unlockAudio } from "@/game/audio";
+import { musica } from "@/game/musica";
+import { Som } from "@/ui/Som";
 import { Icon } from "@/ui/kit";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
 import { fighter } from "@/sim/prova";
@@ -102,14 +104,13 @@ export function Controls({ touch }: { touch: boolean }) {
   );
 }
 
-type Page = "home" | "create" | "how";
+type Page = "home" | "create" | "how" | "som";
 export default function Start({ onStart }: { onStart: (d: CharacterData) => void }) {
   const [saved, setSaved] = useState(() => loadCharacter());
   const [page, setPage] = useState<Page>("home");
   const [name, setName] = useState("");
   const [cls, setCls] = useState<ClassId>("guerreiro");
   const [sure, setSure] = useState(false);
-  const [muted, setMute] = useState(isMuted());
   const ok = name.trim().length >= 3;
   const go = (d: CharacterData) => {
     unlockAudio();
@@ -128,6 +129,15 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
     const k = (e: KeyboardEvent) => e.key === "Escape" && back();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
+  }, []);
+
+  // o tema do Valdera entra no primeiro toque (antes disso o navegador não deixa) e fica até entrar no mundo
+  useEffect(() => {
+    musica("menu");
+    const toque = (e: Event) => (unlockAudio(), e.type === "pointerdown" && (e.target as Element).closest?.("button, input[type=range]") && sfx.click());
+    window.addEventListener("pointerdown", toque);
+    window.addEventListener("keydown", toque);
+    return () => (window.removeEventListener("pointerdown", toque), window.removeEventListener("keydown", toque));
   }, []);
 
   const C = CLASSES[cls];
@@ -165,10 +175,20 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
           <button className="plate" onClick={() => setPage("how")}>
             Como jogar
           </button>
-          <button className="plate" onClick={() => (setMuted(!muted), setMute(!muted))}>
-            Som: {muted ? "desligado" : "ligado"}
+          <button className="plate" onClick={() => setPage("som")}>
+            Som
           </button>
         </nav>
+      )}
+
+      {page === "som" && (
+        <section className="box mpanel">
+          <h2>Som</h2>
+          <Som />
+          <button className="plate" onClick={back}>
+            Voltar
+          </button>
+        </section>
       )}
 
       {page === "how" && (

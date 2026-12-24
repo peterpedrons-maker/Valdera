@@ -1,7 +1,7 @@
 # Valdera
 
 MMO oldschool em quadrados (câmera fixa de cima, tudo anda de quadrado em quadrado), por enquanto para um jogador, em Three.js + React + Vite +
-TypeScript. Tudo é feito por código: modelos, texturas, animações e sons. Nasceu em `peterpedrons-maker/dungeon-depths`
+TypeScript. Tudo é feito por código: modelos, texturas, animações e sons (a música é composta aqui e gravada com instrumentos do banco livre FluidR3). Nasceu em `peterpedrons-maker/dungeon-depths`
 (`apps/valdera-classico`) e agora mora aqui: **trabalhe só neste repositório**.
 
 - `npm install`, depois `npm run dev` (porta 8085). Conferir tipos: `npx tsc --noEmit -p tsconfig.app.json`.
@@ -31,6 +31,8 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 - **Mapas ao ar livre**: Vale (`data/vale.ts` + `src/game/world.ts` + `village.ts`), Estrada Velha (`data/estrada.ts` + `src/game/estrada.ts` + `estrada-marcos.ts`, em z < −200) e Morro dos Ogros (`data/morro.ts` + `src/game/morro.ts` + `morro-marcos.ts`, em −840 < z ≤ −560) e Baixada dos Corvos (`data/baixada.ts` + `src/game/baixada.ts` + `baixada-marcos.ts`, em z ≤ −840), na mesma malha; todos menos o Vale são montados só na primeira visita. Corpos de monstro são esculpidos num Worker por ordem de pressa (`src/game/escultor.ts`); `Game.adianta` pede os do mapa atual ao chegar.
 
 - **Mapa novo**: dados em `src/sim/data`, caminhos com `tracado.ts`, passagens em `passagens.ts`, uma linha na tabela de `src/game/terras.ts`; peças comuns em `src/game/mapa.ts`, relevo de todos em `src/sim/terrain.ts` (TS e GLSL).
+
+- **Som: siga `SOM.md`. Nada entra no jogo mudo**: mapa, masmorra, monstro, chefe e habilidade já vêm com som na mesma entrega. Mesa em `src/game/audio.ts`, música gravada em `musica.ts` (partituras em `tools/partituras.py`), quem escolhe o que se ouve em `sonoplasta.ts`, ambiente em `ambiente.ts`, voz dos monstros em `vozes.ts`, receitas dos golpes em `sons.ts`.
 
 - **Todo mapa é feito de spots de caça** (`src/sim/data/spots.ts`: ninhos fixos, bônus, líder; regra em REGRAS.md, "Spots").
 

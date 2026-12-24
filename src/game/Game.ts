@@ -10,7 +10,7 @@ import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/va
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
 import { ANDAR, TEMPLE, TERRAS, VOLTA, type Montada } from "./terras";
-import { FLOORS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
+import { type Floor, FLOORS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import { terrainH } from "../sim/terrain";
 import { flood } from "../sim/collision";
@@ -18,6 +18,9 @@ import { GCD, TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/til
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { sfx, som, unlockAudio } from "./audio";
+import { vinheta } from "./musica";
+import { Sonoplasta } from "./sonoplasta";
+import { fala, falaHeroi, material } from "./vozes";
 import { GolpesHeroi } from "./golpes-heroi";
 import { caveScene, forgetCaves, type CaveScene } from "./cave";
 import { CreatureView, isCreature, prebuild } from "./creature";
@@ -192,6 +195,7 @@ export class Game {
   private corpse: Corpse | null = null;
   private talk: Talk | null = null;
   private bubble: { text: string; t: number } | null = null;
+  private sono = new Sonoplasta();
   private clock = 9.2 / 24; // começa de manhã
   private time = 0;
   private last = 0;
@@ -378,14 +382,14 @@ export class Game {
     const why = this.ch.canRaise(id);
     if (why) return this.warn(why);
     this.ch.raise(id);
-    sfx.charge();
+    sfx.treino();
     this.version++;
   }
   choosePath(p: PathId) {
     if (!this.ch.choosePath(p)) return;
     this.show(p === "lamina" ? "Caminho da Lâmina" : "Caminho da Fortaleza", "Sua escolha está feita");
     this.vfx.pillar(this.pos.clone(), p === "lamina" ? "#8fd0ff" : "#ffc070", 1.2, 0.9);
-    sfx.respawn();
+    vinheta("nivel");
     this.save();
   }
 
@@ -456,14 +460,14 @@ export class Game {
     if (t.kind === "potion") this.world.potion(t.id);
     else if (t.slot) {
       const r = this.ch.equip(uid, to);
-      if (r.ok) this.applyLook(), sfx.swing(0.6);
+      if (r.ok) this.applyLook(), sfx.veste(!!t.weaponVisual || t.shieldVisual !== undefined || /ferro|bronze|aco|placas|malha/.test(t.id));
       else if (r.reason) this.warn(r.reason);
     }
     this.version++;
   }
   unequip(slot: EquipSlot) {
     const r = this.ch.unequip(slot);
-    if (r.ok) this.applyLook();
+    if (r.ok) this.applyLook(), sfx.veste(false);
     else if (r.reason) this.warn(r.reason);
   }
   moveItem(uid: string, x: number, y: number) {
@@ -533,7 +537,7 @@ export class Game {
     if (to !== "vale") this.viaja(to);
     else this.setFloor(-1), this.say("A carroça deixou você em Tresvias.", "#cfc4a8");
     this.fade = 1;
-    sfx.dash();
+    sfx.viagem();
   }
   questAnswer() {
     const t = this.talk, q = t && missaoDe(t.id, this.ch.d.quests!);
@@ -542,7 +546,7 @@ export class Game {
       if (t.text !== q.ask) return void ((t.text = q.ask), (t.pediu = true));
       this.ch.d.quests![q.id] = { n: this.ch.d.dia?.[q.monster] === hoje() ? 1 : 0, done: false }; // chefe de desafio que já caiu hoje conta: ele só volta amanhã
       this.say(`Missão aceita: ${q.title} (0/${q.n}).`, "#ffd84a");
-      sfx.charge();
+      vinheta("aceita");
       this.talk = null;
     } else if (t.quest === "ready") {
       this.ch.d.quests![q.id].done = true;
@@ -551,7 +555,7 @@ export class Game {
       const premio = q.item?.[0].endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(q.item![0].slice(0, -1)) && e.classes?.includes(this.ch.d.cls))!.id : q.item?.[0]; // "*": a versão da classe
       if (q.item && premio) this.ch.pickUp({ uid: this.ch.uid(), tpl: premio, qty: q.item[1], ...(ITEM_TPL[premio].slot && ITEM_TPL[premio].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
       this.show("Missão concluída", q.title);
-      sfx.respawn();
+      vinheta("missao");
       this.talk = null;
     }
   }
@@ -614,7 +618,7 @@ export class Game {
     if (this.cave && !this.prova) this.setFloor(-1), (this.fade = 1);
     this.camAt.copy(this.pos);
     this.hero.revive();
-    sfx.respawn();
+    sfx.renasce();
     this.save();
   }
 
@@ -646,9 +650,11 @@ export class Game {
       if (!p) return;
       const kind: NumKind = e.miss ? "miss" : mine ? (e.blocked || e.parry ? "block" : "player") : e.crit ? "crit" : "normal";
       this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.parry ? `aparou ${e.n}` : e.soaked && !e.n ? "absorveu" : e.n, e.soaked && !e.n ? "block" : kind);
-      if (e.miss) return sfx.swing(0.8);
+      if (e.miss) return void sfx.errou(p);
       this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a");
-      sfx.hit(e.crit);
+      if (mine && (e.blocked || e.parry)) sfx.apara(!e.parry);
+      else if (mine) sfx.hit(false, "carne"), e.n > this.ch.stats.hpMax * 0.07 && falaHeroi(this.ch.d.cls, "dor");
+      else if (m) sfx.hit(e.crit, material(m.sim.tpl), p), Math.random() < (e.crit ? 0.75 : 0.3) && fala(m.sim.tpl, "dor", p);
       if (mine) this.hero.hurt();
       else this.views.get(e.who as number)?.flash();
       const nm = m?.sim.tpl.name ?? "";
@@ -672,10 +678,10 @@ export class Game {
       if (e.small) return; // a cada bloqueio: só o número
       this.hero.glow("#2aff6a");
       for (let i = 0; i < 14; i++) this.vfx.spark({ pos: me.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.1 + Math.random(), (Math.random() - 0.5) * 0.9)), vel: new THREE.Vector3(0, 1.4 + Math.random(), 0), color: "#e0ffe8", color2: "#3adf6a", life: 0.7, size: 3, drag: 1 });
-      sfx.respawn();
+      e.pot ? sfx.bebe() : sfx.cura();
     } else if (e.k === "bite") {
       const m = W.mobs.find((q) => q.id === e.id);
-      if (m) this.vfx.ring(m.pos as THREE.Vector3, 0.7, 0.18, "#ffffff", 0.3);
+      if (m) this.vfx.ring(m.pos as THREE.Vector3, 0.7, 0.18, "#ffffff", 0.3), Math.random() < 0.55 && fala(m.sim.tpl, "ataque", m);
     } else if (e.k === "kill") {
       this.overlay.damage(this.head(me, 2.3), `+${e.xp} XP`, "xp");
       const c = e.corpse, l = [...(c.gold ? [`${c.gold} de ouro`] : []), ...c.items.map((i) => tpl(i.tpl).name + (i.qty > 1 ? ` ×${i.qty}` : ""))];
@@ -687,9 +693,10 @@ export class Game {
         this.vfx.pillar(new THREE.Vector3(c.x, 0, c.z), col, 2.6, 0.32, 0.8);
         this.say(`Um achado: ${tpl(rare.tpl).name}!`, col);
         this.toast(tpl(rare.tpl).icon ?? rare.tpl, tpl(rare.tpl).name, col);
-        sfx.rare();
+        vinheta("raro");
       }
-      sfx.ko();
+      fala(e.mob.sim.tpl, "morte", e.mob);
+      if (e.mob.sim.tpl.boss) setTimeout(() => vinheta("vitoria"), 900);
       if (e.mob.sim.tpl.boss && e.mob.sim.tpl.desafio) this.say(`${e.mob.sim.tpl.name} só volta amanhã.`, "#cfc4a8");
       for (const q of QUESTS) {
         const s = this.ch.d.quests![q.id];
@@ -700,6 +707,7 @@ export class Game {
       }
     } else if (e.k === "train") {
       this.version++;
+      sfx.treino();
       this.say(`${TRAIN_NAME[e.id]}: treino ${e.lv}.`, "#9fe0ff");
       if (e.lv % 5 === 0) this.toast(e.id, `${TRAIN_NAME[e.id]} ${e.lv}`, "#9fe0ff", "golpes");
     } else if (e.k === "log") this.say(e.text, e.color);
@@ -710,7 +718,7 @@ export class Game {
       this.fade = 1;
       this.camAt.copy(this.pos);
       this.vfx.pillar(this.pos.clone(), "#c8b0ff", 1, 0.9);
-      sfx.respawn();
+      sfx.renasce();
     } else if (e.k === "floor") this.changeFloor(e.floor, e.dir);
     else if (e.k === "mark") {
       // golpe forte a caminho: quadrados vermelhos que enchem até a pancada
@@ -724,7 +732,8 @@ export class Game {
       if (e.move?.v) this.golpes.warn(e.move, e.tiles, e.t);
       const by = e.name && (W.mobs.find((q) => q.id === e.id) ?? W.corpses.find((c) => c.mob.id === e.id)?.mob);
       if (by) this.overlay.damage(this.above(by), e.name!, "cry");
-      sfx.charge();
+      sfx.aviso(by || undefined);
+      if (by) fala(by.sim.tpl, "ataque", by);
     } else if (e.k === "unmark") {
       for (const q of this.marks) if (q.id === e.id) q.t = q.dur;
       const m = W.mobs.find((q) => q.id === e.id);
@@ -735,16 +744,18 @@ export class Game {
     else if (e.k === "burn") {
       this.overlay.damage(this.head(me, 1.5), e.n, "player");
       this.hero.glow("#ff5a3a");
+      sfx.mal();
     } else if (e.k === "status") {
       const q = ILLS[e.id];
       if (q) this.overlay.damage(this.head(me, 2.1), q.name, e.id === "resistiu" ? "block" : "ill");
       if (q?.text) this.warn(`${q.name}: ${q.text}`);
       if (e.id === "roubo") sfx.coin(), this.version++;
+      else if (e.id !== "resistiu") sfx.mal();
     } else if (e.k === "mend" || e.k === "cry") {
       const m = W.mobs.find((q) => q.id === e.id);
       if (!m) return;
       const p = m.pos as THREE.Vector3;
-      if (e.k === "cry") return void this.overlay.damage(this.above(m), e.text, "cry");
+      if (e.k === "cry") return fala(m.sim.tpl, "alerta", m), void this.overlay.damage(this.above(m), e.text, "cry");
       if (e.n > 0) this.overlay.damage(this.head(p, 1.5), "+" + e.n, "heal");
       for (let i = 0; i < 6; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, 0.3, p.z + (Math.random() - 0.5) * 0.6), vel: new THREE.Vector3(0, 1.3, 0), color: "#e0ffe8", color2: "#3adf6a", life: 0.6, size: 3, drag: 1 });
     } else if (e.k === "boss" || e.k === "phase") {
@@ -754,8 +765,9 @@ export class Game {
       if (e.k === "boss") {
         this.golpes.warm(t.moves ?? []);
         if (t.title) this.show(t.name, t.title);
-        return sfx.charge();
+        return fala(t, "alerta", m);
       }
+      fala(t, "alerta", m);
       this.warn(`${t.name}: “${t.phases![e.n - 1].say}”`);
       this.say(`${t.name}: ${t.phases![e.n - 1].say}`, "#ffb060");
       this.vfx.pillar(p.clone(), "#ff8a5a", 0.9, 1.1);
@@ -780,14 +792,14 @@ export class Game {
     }
     else if (e.k === "nasce") {
       const m = W.mobs.find((q) => q.id === e.id);
-      if (m && cheb(m.x, m.z, W.me.x, W.me.z) < 14) this.vfx.dustBurst(m.pos as THREE.Vector3, 12, 2.2);
+      if (m && cheb(m.x, m.z, W.me.x, W.me.z) < 14) sfx.baque(0.8, 0.22, m), this.vfx.dustBurst(m.pos as THREE.Vector3, 12, 2.2);
     } else if (e.k === "lider") {
       const m = W.mobs.find((q) => q.id === e.id);
       if (!m || cheb(m.x, m.z, W.me.x, W.me.z) > 45) return;
       this.show(e.name, "O líder do lugar apareceu");
       this.say(`${e.name} apareceu por perto!`, "#ffd84a");
       this.vfx.pillar(new THREE.Vector3(m.x, 0, m.z), "#ffd84a", 2.2, 0.3, 0.8);
-      sfx.rare();
+      fala(m.sim.tpl, "alerta", m), sfx.aviso(m);
     } else if (e.k === "summon") {
       const m = W.mobs.find((q) => q.id === e.id);
       if (m) {
@@ -803,8 +815,8 @@ export class Game {
       this.vfx.ring(p, 1.9, 0.4, "#ff7a3a", 0.2);
       this.vfx.dustBurst(p, 26, 3.4);
       sfx.slam();
-    } else if (e.k === "open") this.corpse = W.corpses.find((c) => c.id === e.id) ?? null;
-    else if (e.k === "npc") this.open(e.id);
+    } else if (e.k === "open") sfx.open(), this.corpse = W.corpses.find((c) => c.id === e.id) ?? null;
+    else if (e.k === "npc") this.open(e.id), sfx.papel();
     else if (e.k === "despawn") this.dropView(e.id);
     else if (e.k === "warn") this.warn(e.text);
     else if (e.k === "die") {
@@ -812,7 +824,7 @@ export class Game {
       this.hero.die();
       this.corpse = this.talk = null;
       this.say(`Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
-      sfx.slam();
+      sfx.baque(1.2, 0.6), falaHeroi(this.ch.d.cls, "morte"), vinheta("morte");
     }
   }
 
@@ -839,10 +851,10 @@ export class Game {
     if (q.go) this.vfx.dustBurst(from, 14, 2.6);
     if (q.s === "volta") this.vfx.ring(from, (q.r ?? 1) + 0.9, 0.4, c, 0.3);
     if (q.go === "corre" && m.stun > 0) this.overlay.damage(this.head(from, 1.6), "tonto", "miss");
-    if (q.s === "leque" || q.s === "curva") sfx.release();
-    else if (q.go) sfx.dash();
-    else if (q.p >= 1.2) sfx.slam();
-    else sfx.release();
+    if (q.s === "leque" || q.s === "curva") sfx.release(m);
+    else if (q.go) sfx.dash(m);
+    else if (q.p >= 1.2) sfx.slam(m);
+    else sfx.release(m);
   }
   // acima do nome dele, pra não ficar atrás da barra de vida
   private above(m: Mob) {
@@ -1039,7 +1051,7 @@ export class Game {
     const vim = this.region !== "vale";
     this.setFloor(i);
     this.fade = 1;
-    sfx.dash();
+    sfx.escada();
     const f = FLOORS[i];
     if (f?.id === "fortim-1" && dir === "down") return this.say("Você entrou no Fortim Abandonado (masmorra de desafio, níveis 25 a 28). Cada chefe aparece uma vez por dia.", "#cfc4a8");
     if (f?.id === "celeiro-1" && dir === "down") return this.say("Você entrou no Celeiro Abandonado (masmorra, níveis 17 a 20).", "#cfc4a8");
@@ -1075,7 +1087,7 @@ export class Game {
     this.world.moveTo(this.world.me.x, this.world.me.z);
     this.setFloor(-1);
     this.fade = 1;
-    if (!this.ch.d.viu?.includes(to)) (this.ch.d.viu ??= []).push(to);
+    if (!this.ch.d.viu?.includes(to)) (this.ch.d.viu ??= []).push(to), vinheta("lugar");
     this.say(T.ola, "#cfc4a8");
     this.save();
   }
@@ -1134,6 +1146,7 @@ export class Game {
   }
   dispose() {
     this.save();
+    this.sono.para();
     cancelAnimationFrame(this.raf);
     this.off.forEach((f) => f());
     this.ro.disconnect();
@@ -1211,7 +1224,7 @@ export class Game {
         this.say(`Você avançou para o nível ${ev.level}.`, "#ffd84a");
         this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9);
         this.vfx.ring(this.pos, 2.4, 0.6, "#ffd84a");
-        sfx.respawn();
+        vinheta("nivel");
         this.save();
       } else if (ev.type === "skill") {
         const s = SKILL[ev.id];
@@ -1220,9 +1233,12 @@ export class Game {
       } else if (ev.type === "gold") {
         this.say(`+${ev.amount} de ouro`, "#ffd84a");
         this.toast("ouro", `${ev.amount} de ouro`, "#ffdf7a");
+        sfx.coin();
       } else if (ev.type === "loot") {
         this.say(`Pegou ${ev.name}${ev.qty > 1 ? ` ×${ev.qty}` : ""}.`, "#cfe8ff");
-        this.toast(Object.values(ITEM_TPL).find((q) => q.name === ev.name)?.id ?? "", ev.name + (ev.qty > 1 ? ` ×${ev.qty}` : ""));
+        const it = Object.values(ITEM_TPL).find((q) => q.name === ev.name);
+        sfx.pega(it?.kind === "potion" ? "vidro" : it?.weaponVisual || it?.shieldVisual !== undefined || /ferro|bronze|aco|placas/.test(it?.id ?? "") ? "ferro" : /pedra|essencia|cinzel|runa/.test(it?.id ?? "") ? "pedra" : "pano");
+        this.toast(it?.id ?? "", ev.name + (ev.qty > 1 ? ` ×${ev.qty}` : ""));
       }
       else if (ev.type === "invFull") this.warn(`Mochila cheia: não coube ${ev.name}.`);
     }
@@ -1239,6 +1255,7 @@ export class Game {
       if (this.time > 1) this.show(a, fl?.sub);
     }
     this.leNotas();
+    this.escuta(dt, fl ?? null);
     this.banner.t += dt;
     this.warnT -= dt;
     for (const q of this.toasts) q.t += dt;
@@ -1249,6 +1266,19 @@ export class Game {
       this.save();
     }
     this.draw(dt);
+  }
+
+  // o que os ouvidos do personagem alcançam agora
+  private escuta(dt: number, fl: Floor | null) {
+    const W = this.world, f = this.cave;
+    this.sono.update(dt, {
+      pos: this.pos, mapa: this.region, andar: this.prova ? null : fl, prova: this.prova, area: this.area, hora: this.clock * 24, morto: W.me.dead,
+      andando: W.me.t < 1, mobs: W.mobs, bichos: f ? [] : this.critters.vistos(), ferreiros: this.ferreiros,
+      fogos: f ? f.flames.map((q) => ({ x: q.mesh.position.x, z: q.mesh.position.z })) : this.land.torches.filter((q) => q.flame.visible).map((q) => ({ x: q.pos.x, z: q.pos.z })),
+    });
+  }
+  private get ferreiros() {
+    return this.npcs.spots().filter((n) => PEOPLE[n.id]?.service === "refino");
   }
 
   // coisas pra ler: a etiqueta aparece de longe, o texto quando se chega perto

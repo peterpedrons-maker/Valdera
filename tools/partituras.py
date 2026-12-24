@@ -1,0 +1,368 @@
+"""As partituras do Valdera. Cada função devolve uma Musica (musica.py). Tempos em batidas; "nota:duração", ~ enfeite, ! acento, r pausa.
+
+O motivo do Valdera (lá-ré-mi-fá#) abre o menu, aparece calmo no Vale, virado pra menor na Estrada e com raiva nos chefes.
+Instrumentos do banco GM: 15 saltério, 24 alaúde, 41 viola, 42 violoncelo, 43 contrabaixo, 46 harpa, 47 tímpano, 48/49 cordas, 52/53 coro,
+56 trompete, 57 trombone, 60 trompa, 68 oboé, 69 corne inglês, 70 fagote, 73 flauta, 74 flauta doce, 79 ocarina, 109 gaita, 110 rabeca, 116 tambor grande.
+"""
+from musica import Musica, confere
+
+# bateria (canal 10)
+BUMBO, SURDO, TOM, PANDEIRO, CHOCALHO, CONGA, CONGA_ABAFADA, PALMA, TRIANGULO, BLOCO = 35, 41, 45, 54, 70, 64, 62, 39, 81, 77
+
+def menu():
+    m = Musica("menu", 76, 4, 28, 3, "salao", -18)
+    A = "D | C | G/B | D | Bm | G | A | A"
+    A2 = "D | C | G/B | D | Bm | G | A | D"
+    B = "Bm | F#m | G | D | Em | Bm | G | A"
+    a = "A4:1.5 D5:.5 E5:1 F#5:1 | E5:1.5 D5:.5 C5:2 | B4:1 D5:1 G5:1.5 F#5:.5 | F#5:1 E5:1 D5:2 | D5:1.5 E5:.5 F#5:1 B5:1 | A5:1 G5:1 D5:2 | E5:1.5 D5:.5 C#5:1 B4:1 | A4:3 r:1"
+    a2 = "A4:1.5 D5:.5 E5:1 F#5:1 | E5:1.5 D5:.5 C5:2 | B4:1 D5:1 G5:1.5 F#5:.5 | F#5:1 E5:1 D5:2 | D5:1.5 E5:.5 F#5:1 B5:1 | A5:1 G5:1 D5:2 | E5:1 G5:1 F#5:1 E5:1 | D5:4"
+    b = "F#5:2 D5:1 F#5:1 | A5:2 F#5:1 C#5:1 | B4:1 D5:1 G5:1 A5:1 | F#5:3 E5:1 | G5:2 B5:1 G5:1 | F#5:2 D5:2 | E5:1 D5:1 B4:1 D5:1 | C#5:2 E5:2"
+    for i, (x, y) in enumerate(((A, a), (A2, a2), (B, b))): confere("menu", 4 + i * 8, x, y, 4)
+    h = m.parte(46, -25, -0.35, 0.35)
+    arp = [(0, 0, 1.1), (.5, 1, .8), (1, 2, .85), (1.5, 3, .9), (2, 4, 1), (2.5, 3, .8), (3, 2, .8), (3.5, 1, .7)]
+    h.dedilha(0, "D | C | G | A", arp, 38, 62, 2.4)
+    for c, x in ((4, A), (12, A2), (20, B)): h.dedilha(c, x, arp, 38, 66, 2.4)
+    f = m.parte(73, -21, 0.12, 0.4)
+    f.canto(4, a, 78)
+    v = m.parte(110, -23.5, 0.3, 0.35, agudo=6500)
+    v.canto(12, a2, 78)
+    t = m.parte(60, -23, -0.15, 0.5)
+    t.canto(20, b, 80, -1)
+    t.canto(12, "D4:4 | G4:2 E4:2 | G4:2 D4:2 | A4:3 F#4:1 | F#4:2 D4:2 | B3:2 G4:2 | A4:2 C#4:2 | D4:4", 60)
+    c = m.parte(48, -25, 0, 0.45)
+    c.cama(0, "D | C | G | A", 62, 3, 44), c.cama(4, A, 62, 3, 50), c.cama(12, A2, 62, 4, 62), c.cama(20, B, 62, 4, 72)
+    c.expr((0, 60), (4, 84), (12, 96), (20, 110), (27, 116), (28, 90))
+    k = m.parte(52, -27, 0, 0.6)
+    k.cama(20, B, 66, 3, 66)
+    x = m.parte(42, -25, 0.2, 0.3)
+    p = [(0, "r", 2, 1), (2, "q", 1.9, .8)]
+    x.baixo(4, A, [(0, "r", 3.9, 1)], 38, 66), x.baixo(12, A2, p, 38, 72), x.baixo(20, B, p, 38, 80)
+    q = m.parte(47, -28, 0, 0.5)
+    q.baixo(20, B, [(0, "r", 1, 1), (3.5, "r", .5, .6)], 38, 76)
+    return m
+
+def tresvias():
+    # dança de feira em 6/8 (o tempo aqui é a colcheia)
+    m = Musica("tresvias", 268, 6, 66, 5, "taverna", -20)
+    A = "G | G | F | C | G | Em | F | G"
+    B = "C | G | F | C | C | G | F | G"
+    C = "Em | Dm | C | G | Am | Em | F | D"
+    a = "D5:2 G5:1 G5:2 A5:1 | B5:2 A5:1 G5:3~ | A5:2 F5:1 F5:2 G5:1 | G5:2 E5:1 C5:3 | D5:2 G5:1 G5:2 A5:1 | B5:2 C6:1 B5:2 G5:1 | A5:2 G5:1 F5:2 A5:1 | G5:5 r:1"
+    b = "E5:1 G5:1 C6:1 C6:2 B5:1 | B5:1 A5:1 G5:1 D5:3~ | F5:1 A5:1 C6:1 C6:2 A5:1 | G5:3 E5:3 | E5:1 G5:1 C6:1 D6:2 C6:1 | B5:2 G5:1 D5:2 G5:1 | A5:1 G5:1 F5:1 A5:2 F5:1 | G5:5 r:1"
+    c = "E5:3 G5:3 | F5:2 E5:1 D5:3~ | E5:2 G5:1 C5:3 | B4:3 D5:3 | C5:2 E5:1 A5:3 | G5:2 A5:1 B5:3 | A5:2 G5:1 F5:2 C5:1 | D5:5 r:1"
+    form = [(2, A, a, "f"), (10, A, a, "r"), (18, B, b, "f"), (26, B, b, "r"), (34, C, c, "f"), (42, C, c, "r"), (50, A, a, "fr"), (58, B, b, "fr")]
+    for x, y in ((A, a), (B, b), (C, c)): confere("tresvias", 0, x, y, 6)
+    fl = m.parte(74, -22, 0.2, 0.3)
+    ra = m.parte(110, -23, -0.25, 0.3, agudo=6000)
+    al = m.parte(24, -23.5, -0.4, 0.22)
+    sa = m.parte(15, -27, 0.45, 0.3)
+    bx = m.parte(43, -25, 0.05, 0.2)
+    pa = m.parte(0, -28, 0.3, 0.2, bateria=True)
+    tb = m.parte(0, -27, -0.1, 0.25, bateria=True)
+    ga = m.parte(109, -34, 0, 0.3, agudo=2600)
+    jig = [(0, 1), (2, -.6), (3, .85), (5, -.6)]
+    al.rasga(0, "G | G", jig, 43, 60)
+    pa.bate(0, 2, {PANDEIRO: [(0, 1), (2, .5), (3, .8), (5, .5)]})
+    for c0, x, y, quem in form:
+        i = form.index((c0, x, y, quem))
+        if "f" in quem: fl.canto(c0, y, 82, 0, 0.92)
+        if "r" in quem: ra.canto(c0, y, 80, 0 if quem == "r" else -1, 0.96)
+        al.rasga(c0, x, jig, 43, 62)
+        bx.baixo(c0, x, [(0, "r", 2.6, 1), (3, "q", 2.4, .8)], 36, 74)
+        tb.bate(c0, 8, {CONGA: [(0, 1), (3, .7)], CONGA_ABAFADA: [(2, .5), (5, .55)]}, 78)
+        pa.bate(c0, 8, {PANDEIRO: [(0, .9), (1, .35), (2, .5), (3, .8), (4, .35), (5, .5)]}, 74)
+        if i in (3, 5, 6, 7): sa.dedilha(c0, x, [(0, 2, 1), (1, 3, .7), (2, 4, .8), (3, 5, .9), (4, 4, .7), (5, 3, .7)], 48, 56, 1.2)
+        if i in (0, 1, 6, 7): ga.cama(c0, " | ".join(["G5"] * 8), 50, 2, 60)
+    return m
+
+def vale():
+    m = Musica("vale", 84, 3, 44, 7, "campo", -21)
+    A = "F | C/E | Dm | Am | Bb | F | Gm | C"
+    A2 = "F | C/E | Dm | Am | Bb | F | C | F"
+    B = "Dm | Bb | F | C | Dm | Bb | Gm | C"
+    I = "F | Bb | F | C | Dm | Bb | C | F"
+    a = "C5:2 F5:1 | G5:2 E5:1 | F5:1 E5:1 D5:1 | C5:3 | D5:2 F5:1 | A5:2 G5:.5 F5:.5 | G5:1.5 A5:.5 Bb5:1 | G5:3"
+    a2 = "C5:2 F5:1 | G5:2 E5:1 | F5:1 E5:1 D5:1 | C5:3 | D5:1 F5:1 Bb5:1 | A5:2 F5:1 | G5:1 F5:1 E5:1 | F5:3"
+    b = "A5:2 F5:1 | Bb5:1.5 A5:.5 F5:1 | A5:1 G5:1 F5:1 | E5:2 G5:1 | F5:1 A5:1 D6:1 | D6:1.5 C6:.5 Bb5:1 | Bb5:1 A5:1 G5:1 | G5:2 E5:1"
+    for x, y in ((A, a), (A2, a2), (B, b)): confere("vale", 0, x, y, 3)
+    h = m.parte(46, -25, -0.3, 0.35)
+    val = [(0, 0, 1.1), (.5, 2, .75), (1, 3, .85), (1.5, 4, .85), (2, 3, .8), (2.5, 2, .7)]
+    h.dedilha(0, "F | Bb | F | C", val, 41, 58, 2.6)
+    for c, x in ((4, A), (12, A2), (20, B), (28, I), (36, A2)): h.dedilha(c, x, val, 41, 62, 2.6)
+    f = m.parte(73, -23, 0.15, 0.45)
+    f.canto(4, a, 74), f.canto(12, a2, 78), f.canto(36, a2, 80)
+    o = m.parte(68, -24, -0.1, 0.4)
+    o.canto(20, b, 74)
+    ca = m.parte(24, -26.5, 0.35, 0.25)
+    ca.dedilha(28, I, [(0, 3, 1), (.5, 4, .8), (1, 5, 1), (2, 4, .8)], 46, 66, 1.8)
+    ca.dedilha(12, A2, [(1, 3, .7), (2, 4, .7)], 46, 56, 1.2), ca.dedilha(36, A2, [(1, 3, .8), (2, 4, .8)], 46, 56, 1.2)
+    c = m.parte(49, -28, 0, 0.5)
+    c.cama(4, A, 60, 3, 48), c.cama(12, A2, 60, 3, 56), c.cama(20, B, 60, 4, 64), c.cama(28, I, 60, 3, 46), c.cama(36, A2, 60, 4, 62)
+    x = m.parte(42, -27.5, 0.2, 0.3)
+    for q, y, v in ((12, A2, 60), (20, B, 70), (36, A2, 68)): x.baixo(q, y, [(0, "r", 2.9, 1)], 41, v)
+    vi = m.parte(41, -27.5, -0.35, 0.4)
+    vi.canto(36, "A4:3 | G4:3 | A4:2 F4:1 | E4:3 | F4:3 | F4:2 A4:1 | Bb4:1 A4:1 G4:1 | A4:3", 62)
+    return m
+
+def estrada():
+    m = Musica("estrada", 92, 4, 36, 11, "campo", -20)
+    A = "Dm | C | Dm | Am | F | C | G | Dm"
+    B = "Bb | F | C | Dm | Bb | F | A | A"
+    a = "D5:1 A5:1.5 G5:.5 F5:1 | E5:1.5 F5:.5 G5:1 E5:1 | F5:1 E5:.5 D5:.5 A4:2 | C5:1 D5:1 E5:2 | F5:1.5 G5:.5 A5:1 C6:1 | G5:1.5 F5:.5 E5:1 C5:1 | D5:1 G5:1 B5:1 A5:.5 G5:.5 | A5:1 F5:1 D5:2"
+    b = "D6:2 Bb5:1 F5:1 | C6:2 A5:1 F5:1 | G5:1 E5:1 G5:1 C6:1 | A5:3 r:1 | Bb5:1.5 A5:.5 F5:1 D5:1 | A5:1.5 G5:.5 F5:1 C5:1 | E5:1 C#5:1 E5:1 A5:1 | C#5:2 E5:2"
+    for x, y in ((A, a), (B, b)): confere("estrada", 0, x, y, 4)
+    al = m.parte(24, -23, -0.35, 0.25)
+    os = [(0, 0, 1.15), (.5, 3, .7), (1, 2, .85), (1.5, 4, .75), (2, 1, 1), (2.5, 3, .7), (3, 2, .85), (3.5, 4, .8)]
+    al.dedilha(0, "Dm | Dm | C | Dm", os, 38, 66, 1.4)
+    form = [(4, A, a, 0), (12, A, a, 1), (20, B, b, 2), (28, A, a, 3)]
+    for c, x, y, i in form: al.dedilha(c, x, os, 38, 66, 1.4)
+    ci = m.parte(69, -22.5, 0.15, 0.4)
+    ci.canto(4, a, 78, -1), ci.canto(28, a, 74, -1)
+    ra = m.parte(110, -23, 0.25, 0.4, agudo=5800)
+    ra.canto(12, a, 80), ra.canto(20, b, 84), ra.canto(28, a, 84)
+    c = m.parte(48, -27, 0, 0.45)
+    c.cama(12, A, 60, 3, 52), c.cama(20, B, 60, 4, 66), c.cama(28, A, 60, 4, 66)
+    x = m.parte(42, -25, 0.1, 0.3)
+    x.baixo(4, A, [(0, "r", 3.9, 1)], 38, 62)
+    for q, y in ((12, A), (20, B), (28, A)): x.baixo(q, y, [(0, "r", 1.4, 1), (1.5, "r", .5, .6), (2, "q", 1.8, .85)], 38, 74)
+    t = m.parte(0, -26, 0, 0.35, bateria=True)
+    marcha = {SURDO: [(0, 1), (2.5, .5)], CONGA_ABAFADA: [(1, .5), (3, .6), (3.5, .4)]}
+    t.bate(2, 2, marcha, 60), t.bate(4, 8, marcha, 62), t.bate(12, 24, marcha, 76)
+    p = m.parte(0, -31, 0.4, 0.3, bateria=True)
+    p.bate(12, 24, {PANDEIRO: [(1, .8), (3, .9)]}, 64)
+    tr = m.parte(60, -27, -0.2, 0.5)
+    tr.canto(28, "D4:4 | E4:2 G4:2 | F4:2 D4:2 | E4:4 | F4:2 A4:2 | G4:2 E4:2 | D4:2 G4:2 | F4:2 D4:2", 66)
+    return m
+
+def morro():
+    # canto de trabalho: o malho bate no 1 e no 3, e ninguém mandou parar
+    m = Musica("morro", 74, 4, 28, 13, "salao", -20)
+    A = "Em | Em | F | Em | Am | G | F | Em"
+    B = "C | G | Am | Em | C | G | F | Em"
+    a = "E3:2! G3:1 F3:1 | E3:3 B2:1 | F3:2! A3:1 G3:1 | G3:1 F3:1 E3:2 | A3:1.5! B3:.5 C4:1 A3:1 | B3:1.5 A3:.5 G3:2 | A3:1! G3:1 F3:1 A3:1 | E3:3 r:1"
+    b = "G4:2 E4:1 G4:1 | B3:2 D4:2 | E4:1.5 D4:.5 C4:1 A3:1 | B3:3 r:1 | C4:1 E4:1 G4:1 E4:1 | D4:1 B3:1 G4:2 | A4:1.5 G4:.5 F4:1 C4:1 | E4:4"
+    for x, y in ((A, a), (B, b)): confere("morro", 0, x, y, 4)
+    t = m.parte(116, -23, 0, 0.45)
+    for c in range(28):
+        f = .7 if c < 4 else .8 if 12 <= c < 20 else 1
+        for q, k, v in ((0, 40, 100), (2, 40, 84), (2.75, 45, 54), (3.5, 45, 62)): t.n(c * 4 + q, 1, k, v * f)
+    # o malho na pedra: bigorna seca e bloco
+    p = m.parte(0, -28.5, 0.35, 0.5, bateria=True)
+    p.bate(0, 12, {BLOCO: [(1, .8), (3, 1)], 76: [(3, .5)]}, 84), p.bate(20, 8, {BLOCO: [(1, .8), (3, 1)], 76: [(3, .5)]}, 92)
+    g = m.parte(70, -22, -0.2, 0.35)
+    vc = m.parte(42, -24, 0.15, 0.35)
+    for q in (g, vc): q.canto(4, a, 86), q.canto(20, a, 94)
+    tb = m.parte(57, -26, 0.3, 0.45)
+    tb.canto(20, a, 78)
+    co = m.parte(53, -25.5, 0, 0.6)
+    co.cama(12, B, 55, 3, 66), co.canto(20, "E3:4 | E3:4 | F3:4 | E3:4 | A3:4 | G3:4 | F3:4 | E3:4", 74, 0)
+    tr = m.parte(60, -22.5, -0.1, 0.5)
+    tr.canto(12, b, 80)
+    c = m.parte(48, -27, 0, 0.45)
+    c.cama(12, B, 57, 4, 62), c.cama(20, A, 52, 3, 66)
+    x = m.parte(43, -25, 0, 0.3)
+    x.baixo(2, "Em | Em", [(0, "r", 3.9, 1)], 28, 66), x.baixo(4, A, [(0, "r", 1.8, 1), (2, "r", 1.9, .8)], 28, 76), x.baixo(12, B, [(0, "r", 3.9, 1)], 33, 70), x.baixo(20, A, [(0, "r", 1.8, 1), (2, "r", 1.9, .8)], 28, 82)
+    return m
+
+def baixada():
+    # a valsa do casamento de Clarice, sessenta anos depois. Sem sino: ele caiu
+    m = Musica("baixada", 88, 3, 42, 17, "igreja", -21)
+    A = "Am | Am | Dm | E | Am | F | E | Am"
+    B = "C | G | Am | F | C | G | E | E"
+    a = "E5:2 A5:1 | C6:1.5 B5:.5 A5:1 | F5:2 A5:1 | G#5:2 E5:1 | A5:1 C6:1 E6:1 | C6:2 A5:1 | B5:1 G#5:1 E5:1 | A5:3"
+    b = "G5:2 E5:1 | D5:2 G5:1 | E5:1 A5:1 C6:1 | A5:2 F5:1 | G5:1 E5:1 C5:1 | B4:1 D5:1 G5:1 | G#5:2 B5:1 | E5:3"
+    for x, y in ((A, a), (B, b)): confere("baixada", 0, x, y, 3)
+    dr = m.parte(109, -33, 0, 0.5, agudo=1500)
+    dr.cama(0, " | ".join(["A5"] * 12), 48, 2, 56, 1.1), dr.cama(30, " | ".join(["A5"] * 12), 48, 2, 56, 1.1)
+    # saltério: a valsa com dentes faltando
+    sa = m.parte(15, -24.5, -0.3, 0.45)
+    oco = [(0, 0, 1), (1, 3, .55), (2, 4, .5)]
+    falha = [(0, 0, 1), (2, 3, .5)]
+    for i, q in enumerate(A.split("|")): sa.dedilha(4 + i, q, falha if i % 3 == 1 else oco, 45, 60, 1.6)
+    for i, q in enumerate((A + "|" + B).split("|")): sa.dedilha(12 + i, q, falha if i % 4 == 3 else oco, 45, 64, 1.6)
+    for i, q in enumerate(A.split("|")): sa.dedilha(32 + i, q, falha if i % 2 else oco, 45, 58, 1.6)
+    cx = m.parte(10, -26, 0.3, 0.6)
+    cx.canto(4, a, 58)
+    cx.canto(28, "E5:1 A5:1 C6:1 | B5:3 | r:3 | r:3", 50)
+    ra = m.parte(40, -23, 0.1, 0.5, agudo=5200)
+    ra.canto(12, a, 74), ra.canto(20, b, 82), ra.canto(32, a, 66, -1)
+    c = m.parte(49, -27.5, 0, 0.6)
+    c.cama(12, A, 58, 3, 46), c.cama(20, B, 60, 4, 64), c.cama(32, A, 57, 3, 50)
+    k = m.parte(52, -27.5, 0, 0.75)
+    k.cama(32, A, 62, 3, 56), k.cama(28, "Am | E | Am | E", 60, 2, 40)
+    x = m.parte(43, -27, 0, 0.35)
+    for q, y in ((12, A), (20, B), (32, A)): x.baixo(q, y, [(0, "r", 2.5, 1)], 33, 66)
+    sa.dedilha(40, "Am | Am", [(0, 0, .8)], 45, 50, 3)
+    return m
+
+def acampamento():
+    m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
+    P = "G | D/F# | Em | C | G | D | C | G"
+    Q = "Em | C | G | D | Em | C | Am | D"
+    p = "B4:1 D5:1 G5:2 | F#5:1.5 E5:.5 D5:2 | E5:1 G5:1 B4:2 | C5:1 E5:1 D5:1 C5:1 | B4:1 D5:1 G5:1 A5:1 | A5:1 F#5:1 D5:2 | E5:1.5 D5:.5 C5:1 E5:1 | D5:4"
+    q = "G5:2 F#5:1 E5:1 | E5:1 D5:1 C5:2 | B4:1 D5:1 G5:2 | F#5:3 r:1 | B5:1.5 A5:.5 G5:1 E5:1 | G5:1 E5:1 C5:2 | C5:1 E5:1 A5:1 G5:1 | F#5:2 A5:1 F#5:1"
+    for x, y in ((P, p), (Q, q)): confere("acampamento", 0, x, y, 4)
+    a = m.parte(24, -23, -0.12, 0.3)
+    b = m.parte(24, -26, -0.12, 0.3)
+    ar = [(0, 0, 1.15), (.5, 2, .7), (1, 3, .8), (1.5, 2, .65), (2, 1, 1), (2.5, 3, .7), (3, 2, .75), (3.5, 3, .65)]
+    b.dedilha(0, "G", ar, 43, 58, 2.2), b.dedilha(1, P, ar, 43, 60, 2.2), b.dedilha(9, Q, ar, 43, 60, 2.2), b.dedilha(17, "G | D | C | G", ar, 43, 58, 2.2), b.dedilha(21, "G", [(0, 0, 1), (.12, 2, .8), (.24, 3, .8), (.36, 4, .8)], 43, 56, 3.5)
+    a.canto(1, p, 74, 0, 1.4), a.canto(17, "B4:1 D5:1 G5:1 A5:1 | A5:1 F#5:1 D5:2 | E5:1.5 D5:.5 C5:1 E5:1 | D5:4", 68, 0, 1.4)
+    o = m.parte(79, -26, 0.3, 0.5)
+    o.canto(9, q, 66)
+    vc = m.parte(42, -29, 0.2, 0.4)
+    vc.baixo(9, Q, [(0, "r", 3.9, 1)], 38, 54)
+    return m
+
+def fortim():
+    # gente de longe acampada num forte morto: escala de fora, tambor de mão, saltério
+    m = Musica("fortim", 100, 4, 36, 23, "salao", -21)
+    A = "E | E5 | E | E5 | Am | Dm | F | E"
+    a = "E4:.5 F4:.5 G#4:1 A4:.5 G#4:.5 F4:1 | E4:3 r:1 | r:1 B4:1 C5:.5 B4:.5 A4:1 | G#4:1 F4:1 E4:2 | A4:1 C5:1 B4:1 A4:1 | D5:1.5 C5:.5 A4:1 F4:1 | C5:1 A4:1 F4:1 A4:1 | G#4:1 F4:1 E4:2"
+    confere("fortim", 0, A, a, 4)
+    dr = m.parte(42, -26, -0.1, 0.45)
+    dr.cama(0, " | ".join(["E5"] * 36), 40, 2, 54, 1.1)
+    t = m.parte(0, -23, 0, 0.4, bateria=True)
+    r1 = {CONGA: [(0, 1), (1.5, .7), (3, .8)], CONGA_ABAFADA: [(.5, .4), (1, .5), (2, .55), (2.5, .5), (3.5, .6)]}
+    t.bate(2, 34, r1, 72)
+    tk = m.parte(116, -26, 0, 0.5)
+    for c in range(4, 36):
+        for q, v in ((0, 92), (2.5, 62)): tk.n(c * 4 + q, 1, 40, v)
+    pa = m.parte(0, -31, 0.4, 0.4, bateria=True)
+    pa.bate(12, 24, {PANDEIRO: [(1, .6), (2, .4), (3, .8), (3.5, .4)]}, 66)
+    s = m.parte(15, -23, 0.25, 0.4)
+    s.canto(4, a, 76), s.canto(28, a, 80)
+    ch = m.parte(111, -26, -0.25, 0.45, agudo=4200)
+    ch.canto(12, a, 72, 0, 1.0)
+    vi = m.parte(41, -24, -0.2, 0.45)
+    vi.canto(20, "E4:4 | F4:2 G#4:2 | A4:3 G#4:1 | E4:4 | C5:2 B4:1 A4:1 | A4:2 F4:2 | F4:1 A4:1 C5:2 | B4:2 G#4:2", 74), vi.canto(28, a, 74, -1)
+    c = m.parte(48, -28, 0, 0.5)
+    c.cama(20, "E5 | F | Am | E5 | Am | Dm | F | E", 56, 3, 60), c.cama(28, A, 56, 3, 62)
+    return m
+
+def mina():
+    # quase nada: um bordão, vozes longe e uma nota de harpa que se perde no escuro
+    m = Musica("mina", 56, 4, 22, 29, "caverna", -26)
+    P = "Dm | Dm | Bb | Bb | Gm | Gm | Eb | Eb | Dm | Dm | Bb | Bb | Gm | Gm | A | A | Dm | Dm | Eb | Eb | Dm | Dm"
+    b = m.parte(43, -27, 0, 0.5)
+    b.cama(0, " | ".join(["D5"] * 22), 33, 2, 58, 1.1)
+    k = m.parte(53, -27, 0, 1.0)
+    k.cama(4, " | ".join(P.split(" | ")[4:]), 55, 3, 52)
+    k.expr((0, 40), (4, 50), (8, 95), (12, 55), (16, 100), (19, 60), (22, 40))
+    h = m.parte(46, -29, 0.35, 0.9)
+    for t, n, v in ((3, "A4", 54), (7, "D5", 46), (8, "F5", 50), (18, "D5", 50), (19, "Bb4", 44), (27, "G4", 52), (29, "Bb4", 46), (36, "A4", 54), (38, "F4", 46), (39, "D4", 50), (50, "G5", 40), (51, "D5", 44), (58, "E4", 52), (61, "C#5", 48), (67, "A4", 54), (70, "D5", 46), (75, "G4", 48), (79, "Bb4", 40), (82, "D4", 52)):
+        from musica import nota
+        h.n(t, 6, nota(n), v)
+    v = m.parte(42, -29, -0.3, 0.8)
+    v.canto(8, "D3:4 | F3:2 E3:2 | D3:4 | r:4 | Bb2:4 | D3:2 G3:2 | A3:4 | C#3:4", 56)
+    return m
+
+def chefe():
+    m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
+    A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
+    B = "Gm | Dm | Bb | F | Gm | Dm | Eb | A"
+    a = "A4:1.5! D5:.5 E5:1 F5:1 | F5:1.5 E5:.5 D5:2 | Bb4:1! D5:1 F5:2 | E5:1.5 D5:.5 C5:2 | D5:1.5! E5:.5 F5:1 A5:1 | A5:2 F5:1 D5:1 | G5:1.5! F5:.5 D5:1 Bb4:1 | C#5:2 E5:2"
+    b = "G5:2 Bb5:2 | A5:3 F5:1 | F5:2 D5:2 | C5:2 A5:2 | Bb5:2 G5:2 | F5:2 A5:2 | G5:2 Bb5:2 | A5:4"
+    for x, y in ((A, a), (B, b)): confere("chefe", 0, x, y, 4)
+    os = m.parte(48, -23, -0.25, 0.25, grave=70)
+    pat = [(0, 0, 1.2), (.5, 0, .7), (1, 2, .9), (1.5, 0, .7), (2, 1, 1.05), (2.5, 0, .7), (3, 2, .95), (3.5, 1, .8)]
+    form = [(4, A), (12, A), (20, B), (32, A), (40, B)]
+    os.dedilha(0, "Dm | Dm | Dm | Dm", pat, 38, 88, .32, 4), os.dedilha(28, "Dm | Dm | Eb | A", pat, 38, 84, .32, 4), os.dedilha(48, "Dm | Dm | Eb | A", pat, 38, 92, .32, 4)
+    for c, x in form: os.dedilha(c, x, pat, 38, 94, .32, 4)
+    x = m.parte(43, -24, 0.1, 0.2)
+    for c, y in [(0, "Dm | Dm | Dm | Dm"), (28, "Dm | Dm | Eb | A"), (48, "Dm | Dm | Eb | A")] + form: x.baixo(c, y, [(0, "r", .9, 1), (1.5, "r", .4, .8), (2, "r", .9, .9), (3, "q", .8, .85)], 28, 92)
+    t = m.parte(116, -21.5, 0, 0.35)
+    for c in range(52):
+        vazio = 28 <= c < 32
+        for q, k, v in ((0, 38, 112), (1.5, 43, 76), (2, 38, 92), (3, 43, 82), (3.5, 43, 90)):
+            if not (vazio and q in (1.5, 3.5)): t.n(c * 4 + q, .6, k, v)
+        if c % 8 == 3 or c in (31, 51):
+            for i in range(4): t.n(c * 4 + 2 + i * .5, .4, 48 - i * 2, 88 + i * 7)
+    p = m.parte(0, -27, 0.3, 0.3, bateria=True)
+    p.bate(4, 48, {SURDO: [(0, 1), (2, .8)], PANDEIRO: [(1, .7), (3, .8)]}, 84)
+    tp = m.parte(60, -20.5, -0.1, 0.35)
+    tp.canto(4, a, 100, -1), tp.canto(12, a, 104, 0, .95), tp.canto(32, a, 108, 0, .95)
+    tb = m.parte(57, -24, 0.2, 0.35)
+    tb.canto(12, a, 92, -1, .95), tb.canto(32, a, 98, -1, .95), tb.cama(20, B, 50, 3, 74), tb.cama(40, B, 50, 3, 82)
+    vi = m.parte(48, -22, 0.25, 0.4)
+    vi.canto(20, b, 96), vi.canto(40, b, 104)
+    k = m.parte(52, -23, 0, 0.55)
+    k.cama(20, B, 62, 4, 84), k.cama(40, B, 62, 4, 96), k.cama(28, "Dm | Dm | Eb | A", 57, 2, 60), k.cama(48, "Dm | Dm | Eb | A", 60, 3, 76)
+    ti = m.parte(47, -26, 0, 0.45)
+    for c, y in form: ti.baixo(c, y, [(0, "r", 1, 1), (3.5, "r", .5, .7)], 38, 94)
+    return m
+
+# ---------------------------------------------------------------- vinhetas (tocam uma vez, por cima)
+def _v(nome, bpm, comp, sala="salao", lufs=-17, semente=1):
+    return Musica(nome, bpm, 4, comp, semente, sala, lufs, True)
+def nivel():
+    m = _v("v-nivel", 116, 2)
+    h = m.parte(46, -24, -0.3, 0.4)
+    for i, k in enumerate((50, 54, 57, 62, 66, 69, 74, 78, 81, 86)): h.n(i * .1, 3, k, 66 + i * 2)
+    t = m.parte(60, -20, 0, 0.45)
+    t.canto(0, "A4:.75 D5:.25 E5:.5 F#5:2.5 | r:4", 96)
+    b = m.parte(57, -24, 0.2, 0.4)
+    b.canto(0, "D4:1.5 A3:2.5 | r:4", 84)
+    c = m.parte(48, -25, 0, 0.5)
+    c.cama(0, "G D", 62, 4, 80)
+    q = m.parte(47, -25, 0, 0.4)
+    q.n(1.5, 2, 38, 100)
+    return m
+def missao():
+    m = _v("v-missao", 104, 2, "taverna")
+    f = m.parte(74, -20, 0.1, 0.35)
+    f.canto(0, "G5:.5 A5:.5 B5:.5 D6:1.5~ r:1 | r:4", 84)
+    a = m.parte(24, -21, -0.2, 0.3)
+    a.rasga(0, "C G", [(0, 1)], 43, 78, 3)
+    s = m.parte(15, -24, 0.3, 0.4)
+    s.n(1.5, 3, 79, 70), s.n(1.75, 3, 83, 64), s.n(2, 3, 86, 66)
+    return m
+def aceita():
+    m = _v("v-aceita", 104, 1, "taverna", -19)
+    a = m.parte(24, -20, 0, 0.3)
+    a.rasga(0, "Em D", [(0, 1)], 43, 74, 2.4)
+    f = m.parte(74, -22, 0.15, 0.35)
+    f.canto(0, "B4:.5 E5:.5 F#5:1.5 r:1.5", 74)
+    return m
+def morte():
+    m = _v("v-morte", 66, 2, "igreja", -18)
+    v = m.parte(42, -20, 0, 0.45)
+    v.canto(0, "D4:1 C4:1 Bb3:1 A3:1 | D3:4", 84)
+    k = m.parte(52, -23, 0, 0.7)
+    k.cama(0, "Gm A | Dm", 57, 3, 66)
+    t = m.parte(116, -24, 0, 0.5)
+    t.n(0, 1, 38, 96), t.n(4, 1, 36, 104)
+    return m
+def vitoria():
+    m = _v("v-vitoria", 112, 3, "salao", -16.5)
+    t = m.parte(60, -19, -0.1, 0.4)
+    t.canto(0, "A4:.75 D5:.25 E5:1 F#5:1 A5:1 | G5:1 F#5:.5 E5:.5 D5:2 | r:4", 104)
+    b = m.parte(57, -22, 0.2, 0.4)
+    b.cama(0, "D A | G D | D", 52, 3, 88)
+    c = m.parte(48, -22, 0, 0.45)
+    c.cama(0, "D A | G D | D", 62, 4, 90)
+    k = m.parte(52, -24, 0, 0.6)
+    k.cama(1, "G D | D", 64, 4, 82)
+    q = m.parte(47, -23, 0, 0.4)
+    for z, n, v in ((0, 38, 104), (2, 45, 90), (4, 43, 96), (5.5, 38, 74), (5.75, 38, 80), (6, 38, 110)): q.n(z, 2, n, v)
+    return m
+def raro():
+    m = _v("v-raro", 120, 2, "salao", -18)
+    h = m.parte(46, -21, -0.1, 0.5)
+    for i, k in enumerate((62, 66, 69, 73, 78, 81, 85, 90)): h.n(i * .16, 4, k, 64 + i * 3)
+    s = m.parte(10, -25, 0.25, 0.6)
+    s.n(1.3, 4, 86, 66), s.n(1.6, 4, 90, 60), s.n(1.9, 4, 93, 62)
+    c = m.parte(48, -26, 0, 0.6)
+    c.cama(0, "D", 66, 3, 66)
+    return m
+def lugar():
+    m = _v("v-lugar", 84, 2, "salao", -20)
+    t = m.parte(60, -21, 0, 0.6)
+    t.canto(0, "D4:1.5 A4:.5 G4:2 | r:4", 72)
+    h = m.parte(46, -24, -0.3, 0.5)
+    h.dedilha(0, "D G", [(0, 0, 1), (.25, 1, .8), (.5, 2, .8), (.75, 3, .8), (1, 4, .9)], 38, 64, 3)
+    c = m.parte(49, -26, 0, 0.6)
+    c.cama(0, "D G", 62, 3, 54)
+    return m
+
+MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
+           for f in (menu, tresvias, vale, estrada, morro, baixada, acampamento, fortim, mina, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

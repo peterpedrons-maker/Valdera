@@ -129,7 +129,7 @@ export interface Corpse {
 export type Ev =
   | { k: "dmg"; who: "me" | number; n: number; crit: boolean; miss: boolean; blocked: boolean; parry?: boolean; soaked?: number }
   | { k: "swing"; spell?: string }
-  | { k: "heal"; n: number; small?: boolean }
+  | { k: "heal"; n: number; small?: boolean; pot?: boolean } // pot: bebeu uma poção
   | { k: "spell"; id: string; tiles: [number, number][] }
   | { k: "bite"; id: number }
   | { k: "shot"; id: number; t: number; kind: string; n?: number } // algo voa até o inimigo e chega em t segundos
@@ -786,7 +786,7 @@ export class TileWorld {
     if (!this.ch.count(tplId)) return void this.events.push({ k: "warn", text: "Acabou essa poção." });
     if (this.ch.usePotion(tplId)) {
       this.potCd = 1;
-      this.events.push({ k: "heal", n: Math.round(this.ch.d.hp - hp) });
+      this.events.push({ k: "heal", n: Math.round(this.ch.d.hp - hp), pot: true });
     }
   }
 

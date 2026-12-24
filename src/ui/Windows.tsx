@@ -1,6 +1,7 @@
 import { CONJUNTO, degraus } from "@/sim/data/conjuntos";
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
-import { isMuted, setMuted, sfx } from "@/game/audio";
+import { sfx } from "@/game/audio";
+import { Som } from "./Som";
 import { Controls } from "@/Start";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
@@ -320,10 +321,10 @@ export function WorldMap({ game, hud }: P) {
 
 // ------------------------------------------------------------------ opções
 export function Options({ game, hud, near, setNear, help, exit, close }: P & { near: boolean; setNear: (v: boolean) => void; help: () => void; exit: () => void; close: () => void }) {
-  const [mute, setMute] = useState(isMuted());
   return (
     <div className="opts">
-      <Check on={!mute} onChange={() => (setMuted(!mute), setMute(!mute))}>Som</Check>
+      <Som />
+      <hr />
       <Check on={hud.follow} onChange={() => game.toggleFollow()}>Seguir o alvo sozinho <small>tecla F</small></Check>
       <Check on={near} onChange={() => setNear(!near)}>Lista de monstros por perto</Check>
       <hr />
