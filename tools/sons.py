@@ -90,6 +90,11 @@ def instrumentos():
     "harpa":[sf("h",46,har((62,66,69,74,78)),1.8,-22),sf("h",46,har((62,67,71,74,79)),1.8,-22)],
     "cura":[sf("h",46,har((67,71,74,79,83,86),.055),1.9,-22),sf("h",46,har((66,69,74,78,81,86),.055),1.9,-22)],
     "sagrado":[som(sf("s",14,[(0,2,74,80)],2.0,-24),sf("c",52,[(0,1,k,80) for k in(62,66,69)],1.6,-24)),som(sf("s",14,[(0,2,76,80)],2.0,-24),sf("c",52,[(0,1,k,80) for k in(64,67,71)],1.6,-24))]}
+def semestalo(x,lim=2.4):
+    """cama de vento: abaixa estalo de galho, que repetido a cada volta vira defeito"""
+    n=int(.004*SR); k=len(x)//n; e=np.abs(x[:k*n]).reshape(k,n).max(1); m=np.median(e)
+    q=np.minimum.reduce([np.roll(np.minimum(1,lim*m/(e+1e-9)),j) for j in range(-2,4)]); q=np.convolve(np.pad(q,2,"edge"),np.ones(5)/5,"valid")
+    return x*np.interp(np.arange(len(x)),(np.arange(k)+.5)*n,q)
 def camas():
     out={}
     for k,(f,a,d,db,tons) in R["camas"].items():
@@ -100,6 +105,7 @@ def camas():
             else: x=np.r_[x[:-n],x[-n:]*np.cos(w)+q[:n]*np.sin(w),q[n:]]
         L=len(x)-n
         if k=="cama-caverna": x=sosfilt(butter(2,900,"low",fs=SR,output="sos"),x)
+        if k=="cama-folhas": x=semestalo(x)
         w=np.linspace(0,np.pi/2,n); y=x[:L].copy(); y[:n]=x[:n]*np.sin(w)+x[L:L+n]*np.cos(w) # a ponta do fim entra por cima do começo: emenda
         out[k]=[limita(y*10**((db-10*np.log10((y**2).mean()+1e-12))/20))]
     return out
