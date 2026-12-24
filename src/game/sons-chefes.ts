@@ -51,6 +51,11 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   "joao-palha": { ceifa: "corte-forte palha@.04 lamina-canta@.05*.4^.9", fardo: "palha*1.2^.8 pancada-forte*.8^.85", po: "sopro palha@.05*.6 respira@.1*.8^.7", roda: "lamina-canta*.8^.8 | corte^.85 palha@.05*.6", fogo: "fogo-sopra palha@.03*.8 fogo-arde@.12" },
   barriguda: { roer: "mordida porco-guincha@.08*.6^.75", rolo: "pisada*1.4^.8 pancada-forte@.02^.85 palha@.05*.8", rabo: "chicote*.7^.75 pancada@.01^.85", ninhada: "rato rato@.12^1.2 rato@.22^.9 rato@.34^1.3", vomito: "vomito^.9 gosma@.12 palha@.05*.6" },
   rangel: { alabarda: "corte metal@.03*.6^1.1", varre: "corte-forte^.92 madeira@.03*.6 passo-madeira@.1*1.4", fogo: "besta*.8 flechada@.03 flechada@.09^1.1 madeira@.05*.6", muralha: "homem-ataca^.9 escudo@.02 escudo@.09^.9 madeira@.14", "alabarda>": "passo-corre*1.4^.95 corte-forte metal@.05*.7", porta: "madeira-quebra madeira@.05^.75 porta@.02*.8" },
+  // ---- Esconderijo dos Bandidos
+  trinco: { chave: "pancada-forte corrente@.03*.8^.8 metal@.02*.6^.7", porta: "portao^.9 pisada*.8 pancada@.05", cadeado: "corrente^.8 portao@.04*.6^1.3 metal-cai@.12*.6", "tranca>": "chao portao@.03^.75 ferro-cai@.08*.8", molho: "metal-cai*.8^1.4 moedas@.03*.5^.8 corrente@.06*.6^1.4", silencio: "portao^.65 | chao*.7 corrente@.04*.7^.7" },
+  cunha: { concha: "lava fogo-sopra@.03 vapor@.1*.8", carimbo: "bigorna^.7 chao*.8 moeda@.08*.7", troco: "moedas metal-cai@.05*.5^1.5", martelo: "malho bigorna@.02^.85 | tremor*.4", forja: "fornalha fogo-sopra@.05^.8 lava@.12*.7" },
+  nalva: { certeiro: "besta flechada@.05", dois: "besta^1.1 besta@.14^1.05 flecha-passa@.06*.8", recua: "pano*.9 passo-corre@.04 rajada@.02*.6^1.4", "costas>": "besta^.85 flecha-passa@.03", moeda: "moeda^1.2 besta@.1*.7^1.2 vidro@.16*.4^1.6", salva: "arco-puxa*.6 | flechada*.9 flecha-passa@.05*.9 flechada@.12*.7^1.1" },
+  brites: { estocada: "lamina-canta*.6 lamina@.02 corte@.05*.7", saldo: "livro-abre*1.4^.8 papel@.05 corrente@.1*.4^1.3", "cobranca>": "corte-forte lamina-canta@.03*.7^1.2 rajada@.05*.5", juros: "moedas*.8 sino@.02*.35^1.4 | moeda*.8^1.1", tinta: "vidro-quebra*.6 gosma@.03 papel@.08*.6", rubrica: "corte^1.2 papel@.04 lamina-canta@.06*.6^1.3", liquida: "livro-fecha*1.6^.7 chao@.02*.7 | papel*.8 moedas@.05*.6" },
   // ---- Cripta da Vila Velha
   elias: { vara: "madeira^1.25 corte*.7^1.2 fogo-sopra@.04*.4^1.5", acende: "madeira*.7^1.3 fogo-sopra@.02*.7^1.4 cristal@.06*.4^1.2", apaga: "sopro^.85 vapor@.03*.7 rajada*.4^1.2", cera: "lava^1.15 gosma@.03 vapor@.08*.6", noventa: "coro*.5 | fogo-sopra*.9^1.2 cristal@.04*.6" },
   mortalha: { rasante: "asas^.75 rajada*.8^1.1 pano@.04*1.2", po: "asas*.7^1.1 sopro@.03 pedrinha@.1*.7^1.4", enrola: "pano*1.3^.85 fio@.05*.6^.8 pano@.12*1.1", "mergulho>": "chao asas@.02^.85 pano@.05", larvas: "pano*1.2 gosma-viva@.05*.8^1.3 casca@.12*.8^1.2 casca@.2*.7^1.4", chama: "asas^.95 fogo-sopra@.03*.7^1.3 vapor@.08*.4" },
@@ -62,6 +67,9 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   baio: { disparada: "galope chao*.6 cavalo-bufa@.1", coice: "coice coice@.08^.9 pancada-forte*.6", empina: "coice^.75 chao*.8 cavalo@.05*.8", escuta: "cavalo^.8 coice@.03^.8 chao@.05*.9", estouro: "galope^.9 galope@.09*.8^1.08 tremor*.5" },
   arslan: { sabre: "corte^1.08 lamina-canta@.03*.6^1.1", laco: "corda*1.4^.9 couro@.04 fio@.06*.7^.7", "degola>": "corte-forte^.95 lamina@.04*.7 galope*.6", arqueiros: "trompa*.7^1.1 | arco*.5 flechada@.03 flechada@.09*.8^1.1", cerco: "madeira*1.2^.75 madeira@.06^.85 corrente@.1*.7", "carga>": "galope^1.05 corte-forte@.02 cavalo@.08*.7", roda: "corte*.9^1.12 coice*.7", palmos: "passo-terra*2^.5 desaba@.02*.8^.9 range*.5^.7" },
   // ---- gente comum com golpe de objeto (sem `id`)
+  "carcereiro-falso": { "": "corrente^1.1 pancada@.02*.7^.9 metal-cai@.1*.4^1.2" },
+  "besteiro-tocaia": { "": "besta^.95 flecha-passa@.03*.8 flechada@.09*.6" },
+  moedeiro: { "": "lava^1.1 fogo-sopra@.02*.7^1.1 vapor@.09*.6" },
   barrileiro: { "": "madeira-quebra^1.1 explosao@.03*.8^1.2" },
   "carregador-soterrado": { "": "pedra*1.3^.75 desaba@.02*.7^1.1" },
   "lacador-forasteiro": { "": "corda*1.3 fio@.03*.6^.8" },

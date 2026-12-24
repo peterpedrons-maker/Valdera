@@ -6,6 +6,7 @@ import { Rng } from "../rng";
 import { LANDMARKS, type SpawnZone } from "./vale";
 import { CELEIRO_ANDARES, CELEIRO_ENTRADA } from "./celeiro";
 import { CRIPTA_ANDARES, CRIPTA_ENTRADA } from "./cripta";
+import { ESCONDERIJO_ANDARES, ESCONDERIJO_ENTRADA } from "./esconderijo";
 import { FORTIM_ANDARES, FORTIM_ENTRADA, FORTIM_SAIDA } from "./fortim";
 import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Nota, type Obra } from "./mina";
 
@@ -13,7 +14,7 @@ export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 400;
 export const inCave = (x: number) => x > 300;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -264,6 +265,8 @@ feitaAMao("fortim", "Fortim Abandonado", 350, FORTIM_ANDARES, ["patio", "cripta"
 }
 
 feitaAMao("cripta", "Cripta da Vila Velha", 420, CRIPTA_ANDARES, ["capela", "capela", "capela"], CRIPTA_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2], 0, "baixada");
+
+feitaAMao("esconderijo", "Esconderijo dos Bandidos", 490, ESCONDERIJO_ANDARES, ["carcere", "carcere", "carcere"], ESCONDERIJO_ENTRADA, [0, 1], [-1, 0, 1, 2], 0, "morro");
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;

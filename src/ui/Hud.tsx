@@ -130,7 +130,7 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
       />
       <i />
       <button className="place" onClick={onMap} {...tipFor(() => <><h5>Abrir o mapa</h5><p>Tecla M</p></>)}>
-        <b>{hud.area}</b>
+        <b style={hud.area.length > 20 ? { fontSize: 14.5 * (18.5 / hud.area.length) } : undefined}>{hud.area}</b>
         <span>{hud.clock}</span>
       </button>
     </div>

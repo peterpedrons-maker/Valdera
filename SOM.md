@@ -69,6 +69,7 @@ O motivo lá-ré-mi-fá liga tudo: abre o menu em maior, aparece virado pra meno
 | `acampamento` | Posto, Pouso, Porteira e acampamento do caçador | Um alaúde na fogueira, e uma ocarina que passa |
 | `fortim` | Fortim Abandonado | Gente de longe: tambor de mão, saltério, escala de fora |
 | `cripta` | Cripta da Vila Velha | Órgão baixo e vozes de homem, devagar, com notas que demoram a resolver. De longe, uma batida no bronze |
+| `esconderijo` | Esconderijo dos Bandidos | Ponta de pé: corda beliscada, fagote sonso e um cravo que conta moeda |
 | `mina` | Mina do Corvo | Quase nada: bordão, vozes longe e uma harpa que se perde no escuro |
 | `chefe` | Luta com chefe | Tambor grande, cordas batidas, trompas e coro |
 

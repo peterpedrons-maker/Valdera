@@ -406,10 +406,17 @@ function intendente(S: Site) {
   const [x, z] = M.intendente, p: Geo[] = [], r = rng(1313);
   for (const [a, b, w, d, h] of [[0, -2.6, 6.4, 0.6, 2.7], [-3.1, -0.4, 0.6, 4.4, 1.9], [3.1, -1.2, 0.6, 2.8, 1.3], [-2, 1.9, 2.2, 0.6, 1.1]] as const) p.push(wall(w, h, d, SURF.cantaria, "#7f7562", "#a69a81", [a, h / 2, b], 0.06));
   for (let i = 0; i < 6; i++) p.push(bloco(0.85, 0.45, 0.6, [-2.7 + i * 1.07, 2.85 - Math.abs(i - 1) * 0.1, -2.6], [0, 0, (r() - 0.5) * 0.12], i));
-  for (let i = 0; i < 12; i++) p.push(bloco(0.6, 0.36, 0.45, [2.4 + (r() - 0.5) * 3, 0.14, 1.8 + (r() - 0.5) * 2.4], [r() * 0.5, r() * 6, r() * 0.4], i));
+  for (let i = 0; i < 12; i++) { const a = 2.4 + (r() - 0.5) * 3, b = 1.8 + (r() - 0.5) * 2.4, g = bloco(0.6, 0.36, 0.45, [a, 0.14, b], [r() * 0.5, r() * 6, r() * 0.4], i); if (a > 3) p.push(g); } // a quadrilha tirou o entulho da frente do cofre
   // escrivaninha, livro de contas e o cofre sem fundo; na parede, a tábua com a cota do dia
   p.push(viga(1.9, 0.1, 0.9, [-0.4, 0.82, -0.9]), ...[-0.8, 0.8].map((d) => viga(0.12, 0.78, 0.75, [-0.4 + d, 0.4, -0.9])), pc(box(0.62, 0.09, 0.44), "#6a2f28", [-0.6, 0.92, -0.9], { r: [0, 0.2, 0], surf: SURF.pano, top: "#e8dcc0" }), viga(0.55, 0.5, 0.5, [-0.3, 0.26, 0.1], [0, 0.4, 0]), pc(box(0.8, 0.6, 0.6, 0.03), C.iron, [1.7, 0.3, -1.6], { surf: SURF.ferro, top: C.ironT, r: [0, -0.3, 0] }));
   p.push(viga(2.2, 1.1, 0.08, [0.4, 1.7, -2.25], [0, 0, 0.03], "#8a6440", "#b89468"), ...risco(20, -0.45, 1.86, -2.18), ...risco(20, -0.45, 1.44, -2.18));
+  // o cofre grande, no canto: a porta arrancada, o fundo tirado e a escada larga demais pra gente
+  const f = (g: Geo, c: string, q: V3, t: string, r: V3 = [0, 0, 0]) => pc(g, c, q, { surf: SURF.ferro, top: t, r });
+  p.push(chatoM(box(2.0, 0.06, 1.5, 0.01), "#0b0a0c", [1.5, 0.04, 1.0]), ...["#b3a78d", "#80765f", "#4c453a", "#28241f"].map((q, i) => chatoM(box(1.86, 0.03, 0.26, 0.006), q, [1.5, 0.065, 1.58 - i * 0.35])));
+  for (const s of [-1, 1]) p.push(f(box(0.12, 0.34, 1.7, 0.02), "#4b4c56", [1.5 + s * 1.08, 0.17, 1.0], "#7d808e")); p.push(f(box(2.28, 0.34, 0.12, 0.02), "#4b4c56", [1.5, 0.17, 0.18], "#7d808e"));
+  p.push(f(box(2.0, 1.5, 0.12, 0.03), "#565864", [1.5, 0.82, -0.02], "#8a8d9c", [-0.2, 0, 0]), smooth(new THREE.TorusGeometry(0.26, 0.04, 7, 20), "#8a6a34", [1.5, 0.95, 0.1], 1, "#d2ac5c", DETAIL.metal, [-0.2, 0, 0]), ...[0, 1, 2].map((i) => f(box(0.05, 0.62, 0.05, 0.01), "#8a6a34", [1.5, 0.95, 0.12], "#d2ac5c", [-0.2, 0, i * 1.05])), ...[-0.8, 0.8].flatMap((a) => [0.25, 1.35].map((b) => f(box(0.14, 0.14, 0.05, 0.02), "#8a6a34", [1.5 + a, b, 0.06 - (b - 0.8) * 0.2], "#d2ac5c"))));
+  // o banco de quem espera, com o saco do resgate do lado
+  p.push(viga(1.3, 0.09, 0.42, [-3.4, 0.42, 3.3], [0, 0.3, 0]), ...[-0.5, 0.5].map((d) => viga(0.1, 0.4, 0.36, [-3.4 + d, 0.2, 3.3 - d * 0.3], [0, 0.3, 0])), pc(box(0.42, 0.4, 0.34, 0.14), "#a8895c", [-3.7, 0.66, 3.38], { surf: SURF.pano, top: "#d8bc88" }));
   add(S, p, x, z), sombra(S, x, z - 0.6, 4.4, 0.7);
 }
 function grilhoes(S: Site) {

@@ -44,6 +44,8 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Cripta da Vila Velha** (masmorra 20–22, na Baixada, embaixo do sino da igreja): `src/sim/data/cripta.ts` (planta e história) e `src/game/cripta.ts` (peças), estilo `capela` em `cave.ts` (cantaria fria, chama azul).
 
+- **Esconderijo dos Bandidos** (masmorra 23–25, no Morro, por dentro do cofre sem fundo da casa do Intendente): `src/sim/data/esconderijo.ts` (planta e história) e `src/game/esconderijo.ts` (peças), estilo `carcere` em `cave.ts`. Armas do Cofre: tema 40 em `oficina-armas.ts`.
+
 - **Fortim Abandonado** (masmorra de desafio 25–28, no Morro: cada chefe uma vez por dia, `desafio` em `monsters.ts` e `folgou` em `tiles.ts`): `src/sim/data/fortim.ts` e `src/game/fortim.ts`, com o 1º andar a céu aberto (estilo `patio` em `cave.ts`).
 
 - **Campo de Prova** (tela de início → `src/ui/Prova.tsx`, personagem montado por `src/sim/prova.ts`, nunca vai pro save) pra lutar com qualquer monstro em qualquer nível.

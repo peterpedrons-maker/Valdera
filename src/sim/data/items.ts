@@ -107,6 +107,7 @@ const TEMAS: Tema[] = [
   { key: "quadrilha", de: "da Quadrilha", level: 17, variant: 31, fonte: "covil", plus: () => ({ critDmg: 5 }), shield: (L) => ({ hpMax: 3 * L }), onde: "Varro, o Rei dos Bandidos" },
   { key: "cripta", de: "da Cripta", level: 22, variant: 32, fonte: "masmorra", plus: () => ({ critRate: 1.5 }), shield: () => ({ mres: 4 }), onde: "Cripta da Vila Velha" },
   { key: "coveiro", de: "do Coveiro", level: 24, variant: 33, fonte: "covil", plus: (L) => ({ hpMax: 3 * L }), shield: (L) => ({ hpMax: 4 * L }), onde: "Coveiro-Mor" },
+  { key: "cofre", de: "do Cofre", level: 25, variant: 40, fonte: "masmorra", plus: () => ({ critDmg: 8 }), shield: () => ({ block: 1.5 }), onde: "Esconderijo dos Bandidos" },
   { key: "ferrovale", de: "de Ferrovale", level: 33, variant: 35, fonte: "masmorra", plus: () => ({ pen: 3.5 }), shield: (L) => ({ def: 0.35 * L }), onde: "Poços de Ferrovale" },
   { key: "tecela", de: "da Tecelã", level: 35, variant: 36, fonte: "covil", plus: () => ({ atkSpd: 4 }), shield: (L) => ({ eva: 0.4 * L }), onde: "a Tecelã" },
   { key: "castelo", de: "do Castelo", level: 40, variant: 38, fonte: "masmorra", plus: () => ({ critRate: 2 }), shield: () => ({ block: 2 }), onde: "Castelo dos Desertores" },

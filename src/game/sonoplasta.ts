@@ -60,6 +60,7 @@ export const CAVERNA: Record<Style, Gruta> = {
   porao: { musica: null, cama: 0.6, eco: 0.7, vez: [["range", 4], ["rato", 6], ["goteira", 7]] },
   patio: { musica: "fortim", cama: 0, vento: 0.7, eco: 0.4, vez: [["ave", 1.2], ["pedrinha", 1.4], ["range", 1]] },
   capela: { musica: "cripta", cama: 0.45, eco: 1.25, vez: [["goteira", 3], ["range", 2.4], ["batida", 0.8]] },
+  carcere: { musica: "esconderijo", cama: 0.35, eco: 0.8, vez: [["range", 3], ["goteira", 4], ["rato", 2.4], ["cao-late", 0.7]] },
   cava: { musica: "fortim", cama: 0.6, eco: 0.9, vez: [["goteira", 5], ["pedrinha", 3]] },
 };
 const gruta = (f: Floor): Gruta => (f.id.startsWith("fortim") ? { ...(f.style === "patio" ? CAVERNA.patio : CAVERNA.cava) } : CAVERNA[f.style]);

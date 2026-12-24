@@ -13,20 +13,20 @@ import { ball, cyl, lathe, smooth } from "./village";
 type V3 = [number, number, number];
 const { sin, cos, PI } = Math;
 const FE = "#4b4c56", FT = "#6d6f7c", BR = "#8a6a34", BRT = "#d2ac5c", CE = "#d8ccaa", CET = "#f6eed4", ES = "#4a3426", EST = "#6e5038", PE = "#8a867e", PET = "#b8b4aa", LI = "#c8c0ae", LIT = "#ece6d6", OS = "#cfc3a4", OST = "#ece2c8", HA = "#4c4a58", HAT = "#6c6a7c";
-const ferro = (g: Geo, p: V3, r: V3 = [0, 0, 0], c = FE, t = FT) => pc(g, c, p, { surf: SURF.ferro, top: t, r });
-const bronze = (g: Geo, p: V3, r: V3 = [0, 0, 0]) => ferro(g, p, r, BR, BRT);
-const pedra = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], c = PE, t = PET, seed = 1) => pc(box(w, h, d, 0.035), c, p, { surf: SURF.cantaria, top: t, r, seed });
-const pano = (w: number, h: number, d: number, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(box(w, h, d, Math.min(w, h, d) * 0.3), c, p, { surf: SURF.pano, top: t, r });
-const chato = (g: Geo, c: string, p: V3, r: V3 = [0, 0, 0]) => pc(g, c, p, { tex: 0, top: c, vary: 0, r });
+export const ferro = (g: Geo, p: V3, r: V3 = [0, 0, 0], c = FE, t = FT) => pc(g, c, p, { surf: SURF.ferro, top: t, r });
+export const bronze = (g: Geo, p: V3, r: V3 = [0, 0, 0]) => ferro(g, p, r, BR, BRT);
+export const pedra = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], c = PE, t = PET, seed = 1) => pc(box(w, h, d, 0.035), c, p, { surf: SURF.cantaria, top: t, r, seed });
+export const pano = (w: number, h: number, d: number, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(box(w, h, d, Math.min(w, h, d) * 0.3), c, p, { surf: SURF.pano, top: t, r });
+export const chato = (g: Geo, c: string, p: V3, r: V3 = [0, 0, 0]) => pc(g, c, p, { tex: 0, top: c, vary: 0, r });
 const cera = (g: Geo, p: V3, s: V3 | number = 1, r: V3 = [0, 0, 0]) => smooth(g, CE, p, s, CET, DETAIL.none, r);
 const disco = () => new THREE.SphereGeometry(1, 26, 8);
 // pedra lisa, sem fiada: tampa, estátua
-const lisa = (g: Geo, p: V3, r: V3 = [0, 0, 0], s: V3 = [1, 1, 1], c = "#a29e94", t = "#d6d2c6") => pc(g, c, p, { tex: 0, top: t, r, s, vary: 0.06 });
-const corda = (pts: V3[], r = 0.018): Geo => tube(pts, pts.map(() => r), "#8a7448", "#b89c68", 6);
+export const lisa = (g: Geo, p: V3, r: V3 = [0, 0, 0], s: V3 = [1, 1, 1], c = "#a29e94", t = "#d6d2c6") => pc(g, c, p, { tex: 0, top: t, r, s, vary: 0.06 });
+export const corda = (pts: V3[], r = 0.018): Geo => tube(pts, pts.map(() => r), "#8a7448", "#b89c68", 6);
 const rosto = (p: V3, k = 1): Geo[] => [chato(ball(0.05 * k), "#1c1614", [p[0] - 0.045 * k, p[1] + 0.02 * k, p[2] + 0.1 * k]), chato(ball(0.05 * k), "#1c1614", [p[0] + 0.045 * k, p[1] + 0.02 * k, p[2] + 0.1 * k])];
-const cranio = (p: V3, ry = 0, k = 1): Geo[] => mv([smooth(ball(0.13 * k), OS, [0, 0.13 * k, 0], [0.9, 0.95, 1.05], OST), pc(box(0.13 * k, 0.07 * k, 0.1 * k, 0.02), OS, [0, 0.03 * k, 0.06 * k], { tex: 0, top: OST }), ...rosto([0, 0.12 * k, 0], k * 0.72)], p[0], p[2], ry, p[1]);
+export const cranio = (p: V3, ry = 0, k = 1): Geo[] => mv([smooth(ball(0.13 * k), OS, [0, 0.13 * k, 0], [0.9, 0.95, 1.05], OST), pc(box(0.13 * k, 0.07 * k, 0.1 * k, 0.02), OS, [0, 0.03 * k, 0.06 * k], { tex: 0, top: OST }), ...rosto([0, 0.12 * k, 0], k * 0.72)], p[0], p[2], ry, p[1]);
 // vela de verdade: corpo, cera escorrida e o pavio
-const vela = (x: number, y: number, z: number, h: number, r = 0.032, k = 0): Geo[] => [cera(cyl(r, r * 1.08, h, 9), [x, y + h / 2, z]), cera(ball(r * 1.25), [x, y + h, z], [1, 0.35, 1]), ...(k % 3 ? [cera(cyl(r * 0.36, r * 0.5, h * 0.5, 6), [x + cos(k) * r, y + h * 0.7, z + sin(k) * r])] : []), chato(cyl(0.005, 0.005, 0.035, 4), "#1c1614", [x, y + h + 0.018, z])];
+export const vela = (x: number, y: number, z: number, h: number, r = 0.032, k = 0): Geo[] => [cera(cyl(r, r * 1.08, h, 9), [x, y + h / 2, z]), cera(ball(r * 1.25), [x, y + h, z], [1, 0.35, 1]), ...(k % 3 ? [cera(cyl(r * 0.36, r * 0.5, h * 0.5, 6), [x + cos(k) * r, y + h * 0.7, z + sin(k) * r])] : []), chato(cyl(0.005, 0.005, 0.035, 4), "#1c1614", [x, y + h + 0.018, z])];
 // folha de cera no chão ou na borda de um móvel
 const escorre = (w: number, n: number, y: number, z: number, r: () => number): Geo[] => Array.from({ length: n }, (_, i) => { const h = 0.1 + r() * 0.34; return cera(cyl(0.022, 0.012, h, 6), [(i / Math.max(1, n - 1) - 0.5) * w, y - h / 2, z]); });
 
@@ -204,7 +204,7 @@ const DES: Record<ObraCripta, (o: Obra, c: CenaMina, r: () => number, i: number)
   },
 };
 // ponto local da peça → tabuleiro, contando o giro dela
-function girado(o: Obra, x: number, z: number, y: number): [number, number, number] {
+export function girado(o: Obra, x: number, z: number, y: number): [number, number, number] {
   const a = o.ry ?? 0;
   return [o.x + x * cos(a) + z * sin(a), y, o.z - x * sin(a) + z * cos(a)];
 }

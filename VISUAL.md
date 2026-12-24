@@ -118,7 +118,7 @@ realista, não é anime, não é chibi.
 
 ## 6. Cavernas (`src/game/cave.ts`)
 - Fora da luz é quase preto; a luz vem do personagem, tocha, vela, cristal, cogumelo e escada.
-- Estilos: `terra` (raiz e lama), `rocha` (paredão natural), `cripta` (cantaria e laje) e `capela` (a cantaria em azul frio, com chama azul).
+- Estilos: `terra` (raiz e lama), `rocha` (paredão natural), `cripta` (cantaria e laje), `capela` (a cantaria em azul frio, com chama azul) e `carcere` (a cantaria em pedra parda, no tamanho de ogro).
 - Tocha sempre na parede do norte, a face que a câmera vê. Objeto encostado, nunca fechando corredor.
 - Golpe de chefe avisa com **quadrados vermelhos** no chão. Vermelho no chão nunca é enfeite.
 

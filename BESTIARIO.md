@@ -93,6 +93,22 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 - **Dom Celestino, o Regente**: *Há sessenta anos na mesma página.* Golpes: Os baixos · Os tenores · Os sopranos · Pausa; depois da virada, **Todos**.
 - **Vigário Honório**: *Ainda não tocou.* Golpes: Cajado · Turíbulo (corta a cura) · Penitência seguida de Absolvição · Três toques; depois da virada, **Os que faltam** e, na última fase, **A sua vela**.
 
+### Esconderijo dos Bandidos ✅ (masmorra do Morro dos Ogros, 23–25)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Carcereiro Falso | Gente | Grilhão que prende o pé, e a maça vem depois |
+| Mastim das Celas | Quadrúpede | Em matilha; a dentada sangra |
+| Besteiro de Tocaia | Gente | Mira demorada; o tiro atravessa a sala |
+| Arrombador | Gente | O pé de cabra abre a guarda; bate duas vezes |
+| Moedeiro | Gente | Chumbo derretido que fica queimando no chão |
+| Homem do Baú | Objeto | Parece baú até você chegar perto; rouba ouro |
+
+- **Trinco, o Porteiro**: *Ninguém entra. Ninguém sai. Ninguém explica.* Golpes: Chave mestra · Porta na cara · Cadeado seguido de E tranca · Molho de chaves; depois da virada, **Hora do silêncio**.
+- **Mestre Cunha, o Moedeiro**: *O dinheiro é falso. O chumbo, não.* Golpes: Concha de chumbo · Carimbo · Troco errado · Cara ou coroa; depois da virada, **Fundição**.
+- **Nalva Tiro-Certo**: *Acerta a moeda no ar, e fica com a moeda.* Golpes: Tiro certo · Duas no mesmo buraco · Vai mais pra lá seguido de Olha pra trás · Moeda no ar; depois da virada, **Ninguém respira**.
+- **Dona Brites, a Guarda-Livros**: *Varro assinava onde ela mandava.* Golpes: Estocada · Saldo devedor seguido de Cobrança · Juros · Tinta vermelha; depois da virada, **Assine aqui** e, na última fase, **Liquidação**.
+
 ### Fortim Abandonado ✅ (masmorra de desafio do Morro dos Ogros, 25–28)
 
 | Monstro | Corpo | Como luta |

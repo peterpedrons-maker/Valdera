@@ -45,6 +45,7 @@ export const NOTAS: Nota[] = [
   O(-13, -96, "Arco sem fecho", "Falta a pedra do meio, a que segura as outras. Já cortaram dezenas. Quem sabia a medida foi embora."),
   O(-14, -116, "Conta dos dias", "Um risco por dia de trabalho, de cinco em cinco. O último é de hoje."),
   O(31, 23, "Casa do Intendente", "“Cota do dia: quarenta blocos.” O livro de contas para no meio de uma linha."),
+  O(33, 22, "Cofre sem fundo", "Por cima é um cofre arrombado. Por baixo, trinta degraus, gastos no meio por um pé do tamanho de uma mesa."),
   O(15, -22, "Grilhões", "Trinta e nove pares, abertos a marretada. O mourão tem quarenta argolas."),
   O(102, 58, "Fortim Abandonado", "O portão foi entupido por fora, com bloco de ogro. O que quer que esteja lá dentro, eles não querem que saia."),
   O(102, 71, "Torre caída", "A pedra quebrou de novo, por dentro ainda está clara. Do vão sai cheiro de pão."),

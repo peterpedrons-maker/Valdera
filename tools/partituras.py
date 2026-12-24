@@ -281,6 +281,35 @@ def cripta():
     h.n(50, 5, 57, 46), h.n(91, 5, 57, 46), h.n(93, 3, 62, 38)
     return m
 
+def esconderijo():
+    # quem anda na ponta do pé e conta moeda: corda beliscada, fagote sonso e um cravo que não erra a conta
+    m = Musica("esconderijo", 96, 4, 36, 41, "salao", -22)
+    A = "Gm | Gm | Cm | D | Eb | Cm | D | Gm"
+    B = "Bb | F | Gm | D | Eb | Bb | Cm | D"
+    a = "G3:.5! Bb3:.5 D4:1 r:.5 C4:.5 Bb3:1 | G3:1.5 A3:.5 Bb3:1 r:1 | C4:.5! D4:.5 Eb4:1 r:.5 D4:.5 C4:1 | A3:1 F#3:1 D3:1 r:1 | Eb3:.5! G3:.5 Bb3:1 r:.5 Ab3:.5 G3:1 | C4:1 G3:1 Eb3:1 r:1 | D3:.5 F#3:.5 A3:1 C4:1 A3:1 | G3:2 r:2"
+    b = "D5:2 Bb4:1 F4:1 | C5:2 A4:2 | Bb4:1 A4:.5 G4:.5 D4:2 | A4:3 r:1 | G4:2 Bb4:1 Eb5:1 | D5:2 Bb4:2 | C5:1 Bb4:.5 A4:.5 G4:1 Eb4:1 | F#4:3 r:1"
+    for x, y in ((A, a), (B, b)): confere("esconderijo", 0, x, y, 4)
+    pz = m.parte(45, -22, -0.15, 0.35)
+    passo = [(0, "r", .35, 1), (1, "q", .35, .7), (2, "r", .35, .9), (2.5, "r", .3, .5), (3, "q", .35, .75)]
+    form = [(4, A), (12, A), (20, B), (28, A)]
+    pz.baixo(0, "Gm | Gm | Gm | D", passo, 36, 74)
+    for c, x in form: pz.baixo(c, x, passo, 36, 80)
+    fg = m.parte(70, -20.5, 0.1, 0.4)
+    fg.canto(4, a, 86), fg.canto(12, a, 92), fg.canto(28, a, 94)
+    conta = [(q * .5, k, v) for q, (k, v) in enumerate(((0, 1), (2, .6), (1, .75), (2, .6), (3, .9), (2, .6), (1, .75), (2, .55)))]
+    cr = m.parte(6, -27, 0.35, 0.35, agudo=5200)
+    cr.dedilha(12, A, conta, 60, 62, .45), cr.dedilha(20, B, conta, 60, 66, .45), cr.dedilha(28, A, conta, 60, 66, .45)
+    vi = m.parte(42, -23.5, -0.25, 0.5)
+    vi.canto(20, b, 84, -1)
+    ob = m.parte(68, -25, 0.25, 0.45)
+    ob.canto(20, b, 74)
+    st = m.parte(48, -29, 0, 0.5)
+    st.cama(12, A, 55, 3, 50), st.cama(20, B, 57, 3, 60), st.cama(28, A, 57, 3, 58)
+    t = m.parte(0, -27, -0.1, 0.4, bateria=True)
+    t.bate(0, 36, {BLOCO: [(1, .6), (3, .7)], TRIANGULO: [(3.5, .3)]}, 60)
+    t.bate(12, 24, {CONGA_ABAFADA: [(0, .7), (1.5, .45), (2, .6), (3.5, .5)], CHOCALHO: [(q * .5, .4 + .2 * (q % 2)) for q in range(8)]}, 62)
+    return m
+
 def chefe():
     m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
     A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
@@ -390,4 +419,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, acampamento, fortim, mina, cripta, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, acampamento, fortim, mina, cripta, esconderijo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

@@ -28,9 +28,14 @@ export type ObraFortim =
 export type ObraCripta =
   | "escada-sino" | "grade" | "cirio" | "pia" | "castical-gasto" | "banco-igreja" | "tacho" | "moldes" | "bancada-cera" | "aparas" | "catre" | "relogio-vela" | "habitos" | "velario" | "poca-cera" | "corda-sino" | "livro-velas"
   | "jazigo" | "tumulo" | "ossario" | "arca-pano" | "mortalhas" | "casulo" | "mesa-lavar" | "orgao" | "estante" | "cadeiral" | "partituras" | "foles" | "mesa-irmaos" | "pe-altar";
+// as do Esconderijo dos Bandidos (esconderijo.ts, desenhadas em game/esconderijo.ts)
+export type ObraEsconderijo =
+  | "escada-casa" | "garrafeira" | "estante-falsa" | "argolas" | "caixas-etiqueta" | "cabides-guarda" | "espelho" | "banco-ogro" | "quadro-chaves" | "livro-ponto" | "grade-mestra" | "canil" | "rede"
+  | "porta-cela" | "espolio" | "refem" | "cama-ogro" | "chicote" | "boi-riscado" | "forja-chumbo" | "prensa" | "mesa-moeda" | "monte-moeda" | "alvo-moeda" | "cobertura" | "painel-mira"
+  | "cofres" | "balanca-ouro" | "mesa-chaveiro" | "mapa-ramais" | "malotes" | "escrivaninha-brites" | "estante-livros" | "candelabro" | "cama-brites" | "penteadeira" | "malas" | "parede-chaves" | "porta-quarenta" | "intendente";
 export type ObraK =
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
-  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta;
+  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string } // coisa que se lê ao chegar perto

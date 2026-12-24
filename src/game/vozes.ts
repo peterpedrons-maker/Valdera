@@ -51,7 +51,7 @@ export type Familia = keyof typeof VOZ;
 // corpo → família e, se for fora do comum, afinação (menor que 1: mais grave)
 const FAMILIA: Record<string, string> = {
   lobo: "lobo:1 lobo-negro:.92 lobo-branco:.95 lobo-montado:.88 lobo-alfa:.8 uivo:.72",
-  cao: "cao-selvagem:1.05 raposa:1.4 mastim:.85 hiena:1.2 cao-morto:.88 cao-fuligem:.85 mastim-imperial:.75 lebreu:1.15 cadela-do-imperador:.7",
+  cao: "cao-selvagem:1.05 raposa:1.4 mastim:.85 mastim-cela:.9 hiena:1.2 cao-morto:.88 cao-fuligem:.85 mastim-imperial:.75 lebreu:1.15 cadela-do-imperador:.7",
   porco: "javali:1 texugo:1.5 javali-musgo:.8 javali-cinzas:.8 toupeira:1.6 tatu:1.7 barriguda:.55",
   urso: "urso:1 urso-negro:.95 urso-branco:.85 olho-branco:.6",
   felino: "gatodomato:1.5 lince:1.2 pantera:.75 doninha:2 grifo-jovem:.9 grifo-serra:.6",
@@ -84,8 +84,8 @@ const FAMILIA: Record<string, string> = {
   traca: "traca-mortalha:1.1 mortalha:.62",
   cera: "cera-viva:1",
   irmao: "irmao-vela:1 coralista:1.18",
-  homem: "elias:1.06 celestino:1.14 honorio:.84 varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95",
-  mulher: "ferrugem:.9 sarnai:.96",
+  homem: "trinco:.74 cunha:.9 homem-bau:1.18 elias:1.06 celestino:1.14 honorio:.84 varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95",
+  mulher: "ferrugem:.9 sarnai:.96 nalva:1.08 brites:.9",
 };
 const DE: Record<string, [Familia, number]> = {};
 for (const [f, l] of Object.entries(FAMILIA) as [Familia, string][]) for (const q of l.split(" ")) { const [id, k] = q.split(":"); DE[id] = [f, +k]; }

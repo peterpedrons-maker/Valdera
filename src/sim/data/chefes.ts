@@ -276,6 +276,36 @@ const L: Row[] = [
     g("faltam", "Os que faltam", "faixas", 1.25, 1.3, "sobe:vela chama", "#ffb02a", { wave: [3, 0.75], every: D2, f: FASE2 }),
     g("sua", "A sua vela", "chuva", 1.1, 1.2, "cai:vela chama", "#ffb02a", { wave: [7, 0.3], pool: ["gelo", 2], every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Você veio de cima. Então tocou? Eu não ouvi.", rage: 8 }, { at: 0.4, say: "Eu teria ouvido. Eu nunca dormi.", rage: 20, call: ["irmao-vela", 2] }, { at: 0.15, say: "Sessenta anos… e ninguém tocou?", rage: 38 }], o: { undead: true, tesouro: ["cripta", "caminhante"], hp: 21, xp: 22 } },
+  // ================================================================= masmorra do Morro: Esconderijo dos Bandidos
+  { id: "trinco", name: "Trinco, o Porteiro", title: "Ninguém entra. Ninguém sai. Ninguém explica.", map: "Esconderijo dos Bandidos", lv: 23, a: "bruto", mv: [
+    g("chave", "Chave mestra", "meia", 1, 1.35, "corte terra", "#c8b890", { r: 2, every: D1 }),
+    g("porta", "Porta na cara", "corredor", 0.95, 1.2, "vento terra", "#aab0ba", { r: 6, go: "corre", fx: { push: 2 } }),
+    g("cadeado", "Cadeado", "gaiola", 1.05, 0.7, "sobe:grade", "#aab0ba", { fx: { root: 1.2 }, every: D2, then: { id: "tranca", name: "E tranca", s: "area", w: 0.95, p: 1.45, v: "terra onda", c: "#c8b890", r: 9, go: "pula", every: [0, 0] } }),
+    g("molho", "Molho de chaves", "chuva", 1.05, 0.95, "cai:chave", "#d8b060", { wave: [5, 0.34], fx: { blind: 1.6 } }),
+    g("silencio", "Hora do silêncio", "estrela", 1.2, 1.25, "sobe:grade terra", "#aab0ba", { r: 6, wave: [2, 0.8], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Quarenta uniformes. O seu eu já separei.", rage: 10, call: ["carcereiro-falso", 1] }, { at: 0.28, say: "A porta fica. EU fico. Todo mundo FICA!", rage: 28 }], o: { tesouro: ["cofre", "carcereiro"] } },
+  { id: "cunha", name: "Mestre Cunha, o Moedeiro", title: "O dinheiro é falso. O chumbo, não.", map: "Esconderijo dos Bandidos", lv: 24, a: "forte", mv: [
+    g("concha", "Concha de chumbo", "leque", 0.95, 1.05, "fogo", "#ff9a3a", { r: 4, pool: ["fogo", 3], every: D1 }),
+    g("carimbo", "Carimbo", "cruz", 1.1, 1.3, "cai:cunho terra", "#e8c060", { r: 4, wave: [2, 0.6] }),
+    g("troco", "Troco errado", "chuva", 1, 0.85, "cai:moeda moedas", "#c8ccd4", { wave: [6, 0.26], fx: { slow: 2 } }),
+    g("martelo", "Cara ou coroa", "tabuleiro", 1.15, 1.2, "terra onda", "#ffb05a", { r: 5, wave: [2, 0.9], every: D2 }),
+    g("forja", "Fundição", "volta", 1.25, 1.15, "fogo onda", "#ff7a2a", { r: 5, wave: [4, 0.34], pool: ["fogo", 2], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Sabe quanto pesa um homem em moeda? Eu sei.", rage: 12, call: ["moedeiro", 1] }, { at: 0.25, say: "Derrete tudo! Derrete ELE!", rage: 28 }], o: { tesouro: ["cofre", "carcereiro"] } },
+  { id: "nalva", name: "Nalva Tiro-Certo", title: "Acerta a moeda no ar, e fica com a moeda", map: "Esconderijo dos Bandidos", lv: 24, a: "agil", mv: [
+    g("certeiro", "Tiro certo", "linha", 0.85, 1.35, "tiro", "#ffe0a0", { r: 9, every: D1 }),
+    g("dois", "Duas no mesmo buraco", "corredor", 1, 1.05, "tiro vento", "#ffe0a0", { r: 9, again: 1, fx: { push: 1 } }),
+    g("recua", "Vai mais pra lá", "area", 0.9, 0.95, "vento", "#d8c8a0", { r: 9, go: "some", then: { id: "costas", name: "Olha pra trás", s: "linha", w: 0.7, p: 1.3, v: "tiro", c: "#ff8a6a", r: 9, every: [0, 0] }, every: D2 }),
+    g("moeda", "Moeda no ar", "chuva", 1.05, 1, "cai:moeda tiro", "#ffd84a", { wave: [5, 0.36] }),
+    g("salva", "Ninguém respira", "faixas", 1.3, 1.25, "cai:flecha tiro", "#ffe0a0", { wave: [3, 0.75], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "Fica parado que dói menos.", rage: 12, call: ["besteiro-tocaia", 1] }, { at: 0.25, say: "Eu não erro. EU NÃO ERRO!", rage: 26 }], o: { hp: 16.5, speed: 3.4, tesouro: ["cofre", "carcereiro"] } },
+  { id: "brites", name: "Dona Brites, a Guarda-Livros", title: "Varro assinava onde ela mandava", map: "Esconderijo dos Bandidos", lv: 25, a: "agil", mv: [
+    g("estocada", "Estocada", "linha", 0.7, 1.2, "corte", "#f0e0ff", { r: 4, go: "corre", again: 1, every: D1 }),
+    g("saldo", "Saldo devedor", "gaiola", 1.05, 0.7, "sobe:livro", "#e0b24a", { fx: { root: 1.1 }, every: D2, then: { id: "cobranca", name: "Cobrança", s: "corredor", w: 0.8, p: 1.5, v: "corte vento", c: "#f0e0ff", r: 7, go: "corre", every: [0, 0] } }),
+    g("juros", "Juros", "volta", 1.15, 1.1, "onda moedas", "#e0b24a", { r: 5, wave: [4, 0.36], fx: { weak: 4 } }),
+    g("tinta", "Tinta vermelha", "leque", 1, 0.95, "nevoa sangue", "#c83a4a", { r: 5, fx: { blind: 2, dot: ["sangue", 0.8, 5] } }),
+    g("rubrica", "Assine aqui", "estrela", 1.15, 1.2, "fio corte", "#e04a5a", { r: 6, wave: [2, 0.65], every: D2, f: FASE2 }),
+    g("liquida", "Liquidação", "tabuleiro", 1.3, 1.3, "cai:livro moedas", "#e0b24a", { r: 6, wave: [3, 0.8], every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "Você custou caro. Está tudo anotado.", rage: 8 }, { at: 0.42, say: "Varro? Varro ganhava menos que o cozinheiro.", rage: 18, call: ["carcereiro-falso", 1] }, { at: 0.15, say: "Fecha a conta. Fecha a conta AGORA!", rage: 38 }], o: { hp: 20, xp: 24, tesouro: ["cofre", "carcereiro"] } },
   // ================================================================= masmorra de desafio: Fortim Abandonado
   { id: "boldo", name: "Boldo, o do Portão", title: "Segura uma porta que ninguém empurra", map: "Fortim Abandonado", lv: 26, a: "bruto", mv: [
     g("tranca", "A tranca", "meia", 0.95, 1.35, "vento terra", "#e2bf6a", { r: 3, fx: { push: 3 }, every: D1 }),

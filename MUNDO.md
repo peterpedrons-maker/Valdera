@@ -170,6 +170,7 @@ comum, cada arma de masmorra tem um oitavo da chance de uma peça comum, e cada 
 | 17 | **da Quadrilha** | Varro, o Rei dos Bandidos | Ferro lascado, pregos e pano vermelho | +5% dano crítico | Vida |
 | 22 | **da Cripta** | Cripta da Vila Velha | Aço pálido, cruz, caveira e chama fria | +1,5% taxa crítica | Resistência mágica |
 | 24 | **do Coveiro** | O Coveiro-Mor | Ferro preto em forma de caixão e lampião verde | Vida | Vida |
+| 25 | **do Cofre** | Esconderijo dos Bandidos | Aço azulado, segredo de latão, lâmina com dente de chave | +8% dano crítico | Bloqueio |
 | 33 | **de Ferrovale** | Poços de Ferrovale | Blocos, rebites, cobre e engrenagem | +3,5% penetração | Defesa |
 | 35 | **da Tecelã** | A Tecelã | Fina e roxa, com patas de aranha e seda | +4% velocidade de ataque | Esquiva |
 | 40 | **do Castelo** | Castelo dos Desertores | Esmalte branco, ouro e coroa | +2% taxa crítica | Bloqueio |
@@ -270,6 +271,7 @@ outra coisa: continuam cortando, arrastando e assentando pedra no toque do tambo
 estrada nova vira pro oeste, sobe um barranco e acaba no ar. Tudo no mapa sai daí: o arco sem a pedra do meio (quem sabia a medida foi
 embora), o caldeirão que era sino, a conta dos dias no trono, o monte de grilhões. O acampamento seguro é o **Pouso dos Canteiros**
 (Mestre Abílio, a cozinheira Quitéria, o pastor Zeca, a Cabo Iva, ferreiro, boticária e carroceiro, que desce até o Posto e Tresvias).
+O **Esconderijo dos Bandidos** fica embaixo da casa do Intendente, por dentro do cofre sem fundo; Zulmira, a chaveira, espera ali com o resgate do pai.
 O **Fortim Abandonado** fica a leste, com o portão entupido por fora; entra-se pelo vão da torre do sul, que caiu no fim do inverno.
 
 | | Baixada dos Corvos | Nível | Quem | Rende mais |
@@ -360,7 +362,7 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 | 15 | Mina do Corvo ✅ | Estrada Velha | E | Armas pesadas, conjunto Batedor |
 | 18 | Celeiro Abandonado ✅ | Estrada Velha | G | Bronze e Ferro em quantidade, conjunto Milícia |
 | 20 | Cripta da Vila Velha ✅ | Baixada dos Corvos | E | Armas mágicas, conjunto Caminhante |
-| 24 | Esconderijo dos Bandidos | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
+| 24 | Esconderijo dos Bandidos ✅ | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
 | 27 | Fortim Abandonado ✅ | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo e Médio) |
 | 30 | Serraria Velha | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
 | 33 | Casulos do Breu | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
@@ -450,6 +452,26 @@ ficou azul, e fria. Noventa e sete acesas, a conta do coveiro. As outras cento e
 
 Entra-se por baixo do sino, ao lado da torre. Damião dá três missões (Elias, Celestino e Honório). Depois da última ele toca o sino três
 vezes, sessenta anos atrasado, e o mapa ouve.
+
+### Esconderijo dos Bandidos ✅ (23 a 25)
+
+**A história:** os quarenta ogros dormiam embaixo da casa do Intendente, uma cela pra cada um. Quem trancava as outras trinta e nove era o
+Capataz, e por isso a dele, a quarenta, era a única que fecha por dentro. Na noite dos grilhões, trinta e nove portas foram arrombadas. No
+Morro e no Fortim contam que o Intendente fugiu com o cofre do soldo. Não fugiu: desceu correndo pra única porta que ainda trancava, com o
+cofre no colo, e virou a chave. O soldo não vinha fazia vinte e três meses. O cofre estava vazio, e ele tinha vergonha de dizer.
+Trezentos anos depois a quadrilha achou o porão. Varro dava a cara no forte; a casa de verdade é aqui, e quem manda é Dona Brites, a
+guarda-livros. Ela paga a quadrilha com moeda de chumbo, cunhada com o carimbo do Intendente. Todos vestem a farda dos guardas, e quem sabe
+o caminho não sai: são carcereiros e presos ao mesmo tempo. Ela quer a porta quarenta e mandou buscar o chaveiro Anselmo. Ele abriu no
+primeiro dia, viu o que tinha dentro e encostou de novo. Finge há três anos, porque no dia em que contar não precisam mais dele.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. O corpo da guarda | Argolas na altura do pulso de ogro, quarenta uniformes com outro nome costurado, o quadro com trinta e nove chaves, o livro de ponto: "quem sabe o caminho não sai" | Carcereiros falsos, arrombadores, mastins | **Trinco**, na frente da grade |
+| 2. As quarenta celas | Portas caídas pra fora, uma cela pra cada tipo de roubo, a dos reféns com "resgate pago", a cela pequena com um boi riscado à unha, a prensa de moeda | Os mesmos, moedeiros e homens dentro de baú | **Mestre Cunha**, na cunhagem, e **Nalva Tiro-Certo**, na galeria de tiro |
+| 3. A cela quarenta | Dinheiro bom de um lado e chumbo do outro, a bancada do chaveiro, a mala pronta dela, cento e catorze chaves na parede e a porta encostada | A guarda dela | **Dona Brites**, na contadoria |
+
+Quem passa pela porta quarenta acha o Intendente sentado, com o cofre vazio no colo e o livro do soldo no chão: "amanhã eu conto a eles".
+Zulmira dá três missões (Trinco, Cunha e Brites), que completam o conjunto do Carcereiro começado na Baixada.
 
 ### Fortim Abandonado ✅ (25 a 28, desafio)
 
