@@ -84,16 +84,33 @@ realista, não é anime, não é chibi.
 - **Luz**: a borda do lado do sol acende e a do lado da sombra escurece (contorno de pincel); o pé é mais
   escuro e azulado que a cabeça. Branco puro estoura: marfim e aço ficam um tom abaixo.
 - Morador se reconhece pelo ofício de longe: touca de padeiro, avental de ferreiro, chapéu de palha.
-- Bicho no mesmo traço da gente: cabeça grande, olho com sobrancelha que mostra a intenção, focinho e
-  peito claros, dorso escuro, cor chapada (textura de pelo só na crina e no dorso). De cima se lê orelha,
-  cara e dorso, então é ali que vai o contraste. Nunca marrom-escuro inteiro: some no chão.
+- **Bicho tem o mesmo acabamento da gente** (monstro mais pobre que o herói é defeito). De cima se lê orelha, cara e dorso,
+  então é ali que vai o contraste. Nunca marrom-escuro inteiro: some no chão. A receita, igual pra todas as famílias:
+  - **Anatomia antes de enfeite**: omoplata, coxa, costela, barriga recolhida, junta, pata com dedo e unha, casco fendido;
+    no gigante, peitoral, feixes do ombro, antebraço, mão com dedos (`biped` em `gigantes.ts`, `quad` em `quad.ts`).
+  - **Pele é degradê**: os tons do mesmo bicho entram em `pele` (Def) e o escultor mistura um no outro; borda nítida só
+    entre materiais diferentes. Tinta de pele nunca passa por cima de correia ou fivela.
+  - **Pelo é volume** (`pelo` no Def, `bichos/pelo.ts`): tufos deitados no sentido do corpo; cerda em pé no lombo do javali.
+    Pena é forma própria (`pena` no `box`, com haste e ponta); folha e pétala são a mesma peça (`folha`, `copa`).
+  - **Olho** com órbita escura, íris, pupila, brilho e pálpebra pesada (`eyes`); aceso é brasa no fundo da órbita (`glowEyes`).
+  - **Matéria tem forma**: cristal e gelo são prismas lapidados (`cristal`), basalto é coluna de seis lados (`fac` + `reto`),
+    pedra é bloco lascado (`lascas`), chifre tem anel de crescimento (`chifre`), barba e cipó são mechas curvas (`mecha`).
+  - Correia, colar e fivela assentam no músculo: `em(x, y)` dá o ponto da superfície, `cinta` acompanha, `bracelete` abraça.
+  - Texturas de pele em `detail.ts`: 12 pelo, 14 couro grosso, 15 escama. São um sopro: se virar paralelepípedo, está forte demais.
+  - Braço que levanta é **esculpido aberto** (`abre` no Def) e volta pro descanso na hora de pesar: sem isso a pele cola no
+    tronco e vira teia. Bicho novo: fotografe parado, correndo, armando e golpeando.
+  - Peso: comum até ~50 mil triângulos, chefe até ~120 mil. A escultura sai no Worker, e `adianta` (Game.ts) já põe na fila os
+    bichos do mapa, do mais perto pro mais longe.
 - **Perspectiva fixa**: o corpo é inclinado pra câmera (`LEAN`); quem anda vira pra direção exata do
   passo, num giro macio. Só o morador parado usa a pose de três quartos (`facing4`).
 - Nome, vida e balão vão no alto da cabeça **inclinada** (`headAt`).
-- Quadrúpede em `monster.ts`; o resto (asa, oito pernas, esqueleto) em `creature.ts`.
+- As quatro feras do Vale (lobo, javali, urso, ratazana) têm corpo em `bichos/vale.ts` e animação em `monster.ts`; o resto (asa, oito
+  pernas, esqueleto) é animado em `creature.ts`. Quem transforma as formas em malha é `bichos/esculpe.ts` (pesos em `bichos/pele.ts`).
 - **Raro não é parente pintado**: o de bicho leva peças assentadas no corpo (`bichos/enfeites.ts`: crista, coral,
   panela, mastro, coroa); o de gente tem figurino próprio em `pessoas.ts`. A marca tem que se ler na sombra.
-- **Chefe é único em tudo**: corpo próprio (`bichos/chefes-gente.ts`, `bichos/chefes-feras.ts`), uma pose por golpe com
+- **Chefe humano veste o corpo do personagem** (`corpo-heroi.ts`): mesmo esqueleto, rosto, mão e capa do herói, com figurino só dele
+  (`figurinos.ts`) e arma só dele (`armas-chefes.ts`). A tabela `acts` continua escrita nos 15 ossos simples e é passada pro esqueleto fino.
+- **Chefe é único em tudo**: golpes em `bichos/chefes-gente.ts` e corpo e golpes das feras em `bichos/chefes-feras.ts`, uma pose por golpe com
   três tempos (arma, pancada, solta; tabela `acts`), objeto de verdade caindo ou brotando no quadrado
   marcado (`golpes-fx.ts`: bigorna, lápide, âncora, cristal), nome na tela quando entra e fala na virada de fase.
 - Pra conferir sem carregar o vale: `npm run dev` → `/tools/estudio.html`. Mudou alguém? Rode

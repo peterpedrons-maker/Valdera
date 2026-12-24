@@ -36,6 +36,8 @@ function geometries(kind: string, id = kind): Geos {
   return g;
 }
 
+export const prebuildFera = (body: string, id: string) => void (body in FERAS && geometries(body, id));
+
 type Idle = "none" | "sniff" | "look" | "howl" | "root" | "rear";
 
 export class MonsterView {

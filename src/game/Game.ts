@@ -36,7 +36,7 @@ import { GRADE_COLOR } from "@/sim/stats";
 import { chisel, dissolve, engrave, refine, type CraftResult } from "@/sim/craft";
 import { deposit, loadVault, moveGold, saveVault, withdraw } from "@/sim/vault";
 import { LOOK, setSmoothLook } from "./materials";
-import { MonsterView } from "./monster";
+import { MonsterView, prebuildFera } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
 import { PixelRenderer } from "./render";
@@ -273,6 +273,7 @@ export class Game {
     this.ground = new Ground(this.scene, this.vfx, this.world);
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     else if (data.mapa && data.mapa !== "vale") this.world.moveTo(...VOLTA[data.mapa]), this.viaja(data.mapa);
+    if (!data.prova && this.region === "vale") this.adianta(SPAWN_ZONES);
     this.camAt.copy(this.pos);
     this.applyLook();
 
@@ -1064,7 +1065,7 @@ export class Game {
       T.povoa(this.critters);
       this.ambient.junta(land.smokes);
       this.world.addZones(T.zones);
-      for (const z of T.zones) if (MONSTERS[z.monster].boss) prebuild(z.monster), this.golpes.warm(MONSTERS[z.monster].moves ?? []);
+      this.adianta(T.zones);
     }
     this.montadas[to]!.land.setQuality([1, 0.6, 0.35, 0.15][this.quality], 1);
     this.world.moveTo(this.world.me.x, this.world.me.z);
@@ -1081,8 +1082,18 @@ export class Game {
   private get land(): WorldBuild {
     return this.montadas[this.region]?.land ?? this.landV;
   }
+  // esculpe em segundo plano os bichos do lugar, dos mais perto pros mais longe, pra já estarem prontos ao chegar neles
+  private adianta(zones: { monster: string; x: number; z: number }[]) {
+    const { x, z } = this.world.me, d = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - z);
+    for (const id of new Set([...zones].sort((a, b) => d(a) - d(b)).map((q) => q.monster))) {
+      const t = MONSTERS[id], body = t.body ?? id;
+      if (isCreature(id)) prebuild(body, id);
+      else if (!isPessoa(id)) prebuildFera(body, id);
+      if (t.boss) this.golpes.warm(t.moves ?? []);
+    }
+  }
   private setFloor(i: number) {
-    for (const z of FLOORS[i]?.zones ?? []) if (MONSTERS[z.monster].boss) prebuild(z.monster), this.golpes.warm(MONSTERS[z.monster].moves ?? []);
+    this.adianta(FLOORS[i]?.zones ?? []);
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
     if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola();
