@@ -99,7 +99,8 @@ realista, não é anime, não é chibi.
   - Texturas de pele em `detail.ts`: 12 pelo, 14 couro grosso, 15 escama. São um sopro: se virar paralelepípedo, está forte demais.
   - Braço que levanta é **esculpido aberto** (`abre` no Def) e volta pro descanso na hora de pesar: sem isso a pele cola no
     tronco e vira teia. Bicho novo: fotografe parado, correndo, armando e golpeando.
-  - Peso: comum até ~50 mil triângulos, chefe até ~120 mil. A escultura sai no Worker, e `adianta` (Game.ts) já põe na fila os
+  - Peso: esculpa com o detalhe que quiser (comum ~50 mil triângulos, chefe ~120 mil); `enxuga.ts` tira depois os que não
+    aparecem (fica cerca de um terço, igual na tela) e guarda uma versão ainda mais leve só pra sombra. A escultura sai no Worker, e `adianta` (Game.ts) já põe na fila os
     bichos do mapa, do mais perto pro mais longe.
 - **Perspectiva fixa**: o corpo é inclinado pra câmera (`LEAN`); quem anda vira pra direção exata do
   passo, num giro macio. Só o morador parado usa a pose de três quartos (`facing4`).
@@ -178,3 +179,12 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 - **Troco** (Contra-ataque e Contragolpe): evento `riposte` da regra → gesto `revide` e `GolpesHeroi.revida`. Efeito que fica no corpo
   enquanto dura (manto, teimosia, voto, corrida, mira) é `GolpesHeroi.aura`.
 - **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `RECEITAS` (`sons.ts`), com o mesmo `id`.
+
+## 13. Desempenho (vale pra tudo que entrar no jogo)
+- **Nada de trabalho longo num quadro só**: corpo se esculpe no Worker (`esculpir`), nunca na linha principal; chão se pinta em
+  fatias de 4 linhas com o que já foi calculado guardado no bloco (`GroundMem`). Andando, nenhum quadro deve passar de ~15 ms de CPU.
+- **Malha passa por `enxuga`** (corpo, arma, peça solta de chefe) antes de ir pra cena.
+- **Fora da tela não se anima nem se desenha** (`Game.naVista`): monstro, morador, barra de vida. Chefe tem folga maior.
+- **Tela que sumiu sai da página**: escondida por CSS ela continua animando (foi o caso da tela de carregamento).
+- **Qualidade** (`qualidade.ts`, janela Opções): Alto, Médio, Baixo, Mínimo ou Automático, que mede os quadros por segundo, desce
+  até passar de 50 e lembra na próxima vez. Efeito novo pesado entra na tabela `NIVEIS`.

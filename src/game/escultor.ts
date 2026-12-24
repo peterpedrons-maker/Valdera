@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { characterGeometry, charKey, keepGeometry, madeGeometry, type Appearance, type Equipment } from "./gear";
 import { esculpeBicho } from "./bichos/esculpe";
+import { enxuga, marca } from "./enxuga";
 import type { Geo } from "./rig";
 
 // Pede a malha de um personagem. Se já existe, sai na hora; senão é esculpida num Worker (o jogo não para) e
@@ -62,9 +63,9 @@ function worker() {
   try {
     w = new Worker(new URL("./escultor.worker.ts", import.meta.url), { type: "module" });
     w.onerror = fallback;
-    w.onmessage = (e: MessageEvent<{ pronto?: true; erro?: true; key: string; attrs: { name: string; size: number; array: Float32Array | Uint16Array }[]; index: Uint32Array | null }>) => {
+    w.onmessage = (e: MessageEvent<{ pronto?: true; erro?: true; key: string; attrs: { name: string; size: number; array: Float32Array | Uint16Array }[]; index: Uint32Array | null; faixa: [number, number] | null }>) => {
       alive = true;
-      const { pronto, erro, key, attrs, index } = e.data;
+      const { pronto, erro, key, attrs, index, faixa } = e.data;
       if (pronto) return;
       ocupado = false;
       const j = jobs.get(key);
@@ -72,6 +73,7 @@ function worker() {
       const g = new THREE.BufferGeometry();
       for (const q of attrs) g.setAttribute(q.name, new THREE.BufferAttribute(q.array, q.size));
       if (index) g.setIndex(new THREE.BufferAttribute(index, 1));
+      if (faixa) marca(g, ...faixa);
       if (!key.startsWith("bicho:")) keepGeometry(key, g);
       give(key, g);
       proximo();
@@ -89,8 +91,9 @@ function worker() {
 export function esculpir(a: Appearance, eq: Equipment, lod: number, now: boolean, done: (g: Geo) => void, peso = JA) {
   const key = charKey(a, eq, lod), g = madeGeometry(key);
   if (g) return done(g);
-  if (now || ESCULTOR.agora || !worker()) return done(characterGeometry(a, eq, lod));
-  pede(key, { a, eq, lod }, () => characterGeometry(a, eq, lod), done, peso);
+  const aqui = () => { const q = enxuga(characterGeometry(a, eq, lod)); keepGeometry(key, q); return q; };
+  if (now || ESCULTOR.agora || !worker()) return done(aqui());
+  pede(key, { a, eq, lod }, aqui, done, peso);
 }
 
 // adianta um corpo que vai aparecer logo (monstro de gente); sem Worker não adianta nada: travaria o jogo à toa
@@ -98,7 +101,7 @@ export const adiantarCorpo = (a: Appearance, eq: Equipment, lod: number) => void
 
 // corpo de bicho: quem guarda a malha pronta é o creature.ts
 export function esculpirBicho(body: string, id: string, done: (g: Geo) => void) {
-  if (ESCULTOR.agora) return done(esculpeBicho(body, id));
-  pede(`bicho:${body}:${id}`, { bicho: [body, id] }, () => esculpeBicho(body, id), done, leva);
+  if (ESCULTOR.agora) return done(enxuga(esculpeBicho(body, id)));
+  pede(`bicho:${body}:${id}`, { bicho: [body, id] }, () => enxuga(esculpeBicho(body, id)), done, leva);
   if (!worker()) aosPoucos();
 }

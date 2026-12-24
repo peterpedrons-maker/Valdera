@@ -3,6 +3,7 @@ import { Articulation, HERO_SPRINGS } from "./articulation";
 import { ARMAS_CHEFES } from "./armas-chefes";
 import type { Def, V3 } from "./bichos/base";
 import { ARMA, OUTRA } from "./bichos/figura";
+import { enxuga } from "./enxuga";
 import { adiantarCorpo, esculpir } from "./escultor";
 import { FIGURINOS, chefeEq } from "./figurinos";
 import { faceLook } from "./gear";
@@ -32,6 +33,7 @@ const MAPA: [number, [string, number][]][] = [
   [9, [["thighR", 1]]],
   [10, [["shinR", 1]]],
 ];
+const LEVE = { ver: 0.25, erro: 0.004, sombra: 0.05 };
 const pecas = new Map<string, { geo: Geo | null }[]>();
 // arma, escudo e membros a mais: cada um esculpido em volta do próprio osso
 function soltas(id: string, def: Def) {
@@ -39,11 +41,11 @@ function soltas(id: string, def: Def) {
   if (!l) {
     const A = ARMAS_CHEFES[id];
     l = def.bones.map((b, i) => {
-      if (i === ARMA && A?.R) return { geo: A.R() };
-      if (i === OUTRA && A?.L) return { geo: A.L() };
+      if (i === ARMA && A?.R) return { geo: enxuga(A.R(), LEVE) };
+      if (i === OUTRA && A?.L) return { geo: enxuga(A.L(), LEVE) };
       if (i !== ARMA && i !== OUTRA && i <= OUTRA) return { geo: null };
       const o: V3 = [-b.at[0], -b.at[1], -b.at[2]], p = b.prims.map((q) => mv(q, o));
-      return { geo: p.length < 2 && i <= OUTRA ? null : sculpt(p, 0.0105, 0.34, { texFn: def.tex, tie: 0.003 }) };
+      return { geo: p.length < 2 && i <= OUTRA ? null : enxuga(sculpt(p, 0.0105, 0.34, { texFn: def.tex, tie: 0.003 }), LEVE) };
     });
     pecas.set(id, l);
   }

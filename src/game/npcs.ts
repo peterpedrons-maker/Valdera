@@ -5,10 +5,11 @@ import { Animator, compileClip, type Clip, type ClipDef, type PoseDef } from "./
 import { Articulation, HERO_SPRINGS } from "./articulation";
 import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
-import { characterGeometry, faceLook, type Appearance, type Equipment } from "./gear";
+import { faceLook, type Appearance, type Equipment } from "./gear";
 import { animeMaterial } from "./materials";
 import { HERO_SCALE, stocky } from "./hero";
-import { Rig, type WeaponId } from "./rig";
+import { EMPTY_PARTS, Rig, type WeaponId } from "./rig";
+import { esculpir } from "./escultor";
 import type { Overlay } from "./overlay";
 import { CAMP, FARM, LANDMARKS, PIER, STONES, roadX } from "../sim/data/vale";
 import { EZ } from "../sim/data/estrada";
@@ -142,6 +143,7 @@ export const NPCS: NpcDef[] = [
 ];
 
 interface Npc {
+  pronto: boolean;
   d: NpcDef;
   rig: Rig;
   anim: Animator;
@@ -171,8 +173,8 @@ export class Npcs {
   // estátua do primeiro rei: o cavaleiro da guarda em pedra, espada erguida
   private statue() {
     const mat = animeMaterial({ vertexColors: false, color: "#a0978c", detail: TRI + SURF.pedra });
-    const rig = new Rig({ parts: () => characterGeometry(GUARD, GUARD_EQ, LOD), weapon: "sword", material: mat, weaponMaterial: mat });
-    rig.setGeometry(characterGeometry(GUARD, GUARD_EQ, LOD));
+    const rig = new Rig({ parts: EMPTY_PARTS, weapon: "sword", material: mat, weaponMaterial: mat });
+    esculpir(GUARD, GUARD_EQ, LOD, false, (geo) => rig.setGeometry(geo));
     rig.setWeapon("sword", 2);
     rig.setShield(2);
     const a = new Animator(rig.bones), art = new Articulation(rig.bones, {});
@@ -186,10 +188,7 @@ export class Npcs {
   }
 
   private build(d: NpcDef) {
-    const geo = characterGeometry(d.app, d.eq, LOD);
-    const rig = new Rig({ parts: () => geo, face: true });
-    rig.setGeometry(geo);
-    rig.face?.setLook(faceLook(d.app, d.eq));
+    const rig = new Rig({ parts: EMPTY_PARTS, face: true });
     if (d.weapon) {
       rig.setWeapon(d.weapon[0], d.weapon[1]);
       rig.setShield(d.weapon[2]);
@@ -200,7 +199,14 @@ export class Npcs {
     anim.time = Math.random() * d.clip.dur;
     rig.group.scale.setScalar((d.scale ?? 1) * HERO_SCALE);
     this.scene.add(rig.group);
-    this.list.push({ d, rig, anim, art: new Articulation(rig.bones, { springs: HERO_SPRINGS, fingers: true }), x: d.x, z: d.z, face: d.face, view: facing4(d.face), i: 0, wait: 0, sayT: 2 + Math.random() * 4, sayI: 0 });
+    const n: Npc = { pronto: false, d, rig, anim, art: new Articulation(rig.bones, { springs: HERO_SPRINGS, fingers: true }), x: d.x, z: d.z, face: d.face, view: facing4(d.face), i: 0, wait: 0, sayT: 2 + Math.random() * 4, sayI: 0 };
+    this.list.push(n);
+    // o corpo é esculpido fora da linha principal: a pessoa aparece quando fica pronta, e o jogo não para
+    esculpir(d.app, d.eq, LOD, false, (geo) => {
+      rig.setGeometry(geo);
+      rig.face?.setLook(faceLook(d.app, d.eq));
+      n.pronto = true;
+    });
   }
 
   // onde cada um está (pra clicar, ocupar o quadrado e aparecer no mapa)
@@ -229,16 +235,16 @@ export class Npcs {
     }
   }
 
-  update(dt: number, player: THREE.Vector3) {
+  update(dt: number, player: THREE.Vector3, vista: (x: number, z: number) => boolean = () => true) {
     if (this.queue.length && (this.buildT -= dt) < 0) {
-      this.buildT = 0.6;
+      this.buildT = 0.2;
       this.buildNear(player.x, player.z, 70, 1);
     }
     for (const n of this.list) {
       const dist = Math.hypot(n.x - player.x, n.z - player.z);
       const vis = dist < 65;
-      n.rig.group.visible = dist < 17; // fora da tela não se desenha
-      const show = dist < 15;
+      n.rig.group.visible = n.pronto && dist < 30 && vista(n.x, n.z); // fora da tela não se desenha
+      const show = n.pronto && dist < 15;
       const top0 = 1.9 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0);
       const [top, tz] = headAt(n.z, top0);
       this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, tz), n.d.name, "#8fe0ff", show, "npc-tag");
@@ -272,10 +278,11 @@ export class Npcs {
         const want = Math.atan2(player.x - n.x, player.z - n.z);
         n.face += Math.atan2(Math.sin(want - n.face), Math.cos(want - n.face)) * Math.min(1, dt * 4);
       }
+      n.view += turnTo(n.view, moving ? n.face : facing4(n.face), dt * 10);
+      if (!n.rig.group.visible && !(n.d.say && n.sayT < 0)) continue; // nem se anima
       n.anim.update(dt);
       n.art.preUpdate(dt, moving || n.d.clip === CLIPS.sit ? 0 : 0.7);
       n.rig.group.position.set(n.x, n.d.y ?? 0, n.z);
-      n.view += turnTo(n.view, moving ? n.face : facing4(n.face), dt * 10);
       n.rig.group.rotation.set(0, n.view, 0);
       n.rig.group.updateMatrixWorld(true);
       n.art.postUpdate(dt);

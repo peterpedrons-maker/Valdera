@@ -2,6 +2,7 @@ import { CONJUNTO, degraus } from "@/sim/data/conjuntos";
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
 import { sfx } from "@/game/audio";
 import { Som } from "./Som";
+import { Graficos } from "./Graficos";
 import { Controls } from "@/Start";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
@@ -328,6 +329,8 @@ export function Options({ game, hud, near, setNear, help, exit, close }: P & { n
   return (
     <div className="opts">
       <Som />
+      <hr />
+      <Graficos game={game} />
       <hr />
       <Check on={hud.follow} onChange={() => game.toggleFollow()}>Seguir o alvo sozinho <small>tecla F</small></Check>
       <Check on={near} onChange={() => setNear(!near)}>Lista de monstros por perto</Check>

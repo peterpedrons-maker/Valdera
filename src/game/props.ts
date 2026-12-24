@@ -408,7 +408,8 @@ const sm01 = (t: number) => {
 // `d` recebe o tom do gramado (rgb) e a sombra de contato (alfa). Com `w1`/`w2`, os materiais vão
 // separados (terra, folhiço, calçada, cascalho | arada, rocha, molhado, outono) e o shader do chão
 // decide a borda pela altura das texturas; sem eles, sai só o tom do gramado (cor do capim 3D).
-export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: number, z0: number, size: number, row0: number, row1: number, f: GroundFns, w1?: Uint8Array, w2?: Uint8Array) {
+export interface GroundMem { m?: { hg: Float32Array; bg: Float32Array; fg: Float32Array; lg: Uint8Array; lf: Uint8Array } }
+export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: number, z0: number, size: number, row0: number, row1: number, f: GroundFns, w1?: Uint8Array, w2?: Uint8Array, mem: GroundMem = {}) {
   const [n1, n2, n3] = NOISE, T = f.tons ? { ...TONE, ...f.tons } : TONE;
   const C = [0, 0, 0];
   const mix = (c: ArrayLike<number>, w: number) => {
@@ -416,11 +417,14 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
     C[1] += (c[1] - C[1]) * w;
     C[2] += (c[2] - C[2]) * w;
   };
-  // relevo e biomas numa grade de 1 m (barato)
-  const GH = Math.ceil(size) + 3;
-  const hg = new Float32Array(GH * GH), bg = new Float32Array(GH * GH * 5);
-  let anyB = false;
-  for (let j = 0; j < GH; j++)
+  // relevo e biomas numa grade de 1 m; mata, pátio, calçamento, praça e pó numa de 0,5 m. São manchas largas: o recorte
+  // fino vem do ruído, pixel a pixel. As linhas da grade só são calculadas quando a pintura chega nelas, e ficam guardadas.
+  const GH = Math.ceil(size) + 3, FH = Math.ceil(size) * 2 + 3;
+  const M = (mem.m ??= { hg: new Float32Array(GH * GH), bg: new Float32Array(GH * GH * 5), fg: new Float32Array(FH * FH * 5), lg: new Uint8Array(GH), lf: new Uint8Array(FH) });
+  const { hg, bg, fg } = M;
+  const linhaG = (j: number) => {
+    if (j < 0 || j >= GH || M.lg[j]) return;
+    M.lg[j] = 1;
     for (let k = 0; k < GH; k++) {
       const gx = x0 - 1 + k, gz = z0 - 1 + j, b = f.biome(gx, gz), o = (j * GH + k) * 5;
       hg[j * GH + k] = terrainBase(gx, gz); // sem os barrancos: eles têm parede própria (cliffs.ts)
@@ -429,9 +433,21 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       bg[o + 2] = b.dry;
       bg[o + 3] = b.lush;
       bg[o + 4] = b.waste;
-      anyB ||= b.autumn + b.dark + b.dry + b.lush + b.waste > 0;
     }
-  const B = [0, 0, 0, 0, 0];
+  };
+  const linhaF = (j: number) => {
+    if (j < 0 || j >= FH || M.lf[j]) return;
+    M.lf[j] = 1;
+    for (let k = 0; k < FH; k++) {
+      const gx = x0 + (k - 1) / 2, gz = z0 + (j - 1) / 2, o = (j * FH + k) * 5;
+      fg[o] = f.forest(gx, gz);
+      fg[o + 1] = f.yard(gx, gz);
+      fg[o + 2] = f.paved(gx, gz);
+      fg[o + 3] = f.plaza(gx, gz);
+      fg[o + 4] = f.po ? f.po(gx, gz) : 0;
+    }
+  };
+  const B = [0, 0, 0, 0, 0], Q = [0, 0, 0, 0, 0];
   const cell = (x: number, z: number) => {
     const fx = x - x0 + 1, fz = z - z0 + 1;
     const k = Math.min(GH - 2, Math.max(0, Math.floor(fx))), j = Math.min(GH - 2, Math.max(0, Math.floor(fz)));
@@ -442,10 +458,14 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
     return (hg[o] * (1 - u) + hg[o + 1] * u) * (1 - v) + (hg[o + GH] * (1 - u) + hg[o + GH + 1] * u) * v;
   };
   for (let row = row0; row < row1; row++) {
-    const z = z0 + ((row + 0.5) / N) * size;
+    const z = z0 + ((row + 0.5) / N) * size, zg = Math.floor(z - z0 + 1), zf = (z - z0) * 2 + 1, jf = Math.min(FH - 2, Math.floor(zf)), vf = zf - jf;
+    for (let j = zg - 1; j <= zg + 2; j++) linhaG(j);
+    linhaF(jf), linhaF(jf + 1);
     for (let col = 0; col < N; col++) {
       const x = x0 + ((col + 0.5) / N) * size;
       const i = (row * N + col) * 4;
+      const xf = (x - x0) * 2 + 1, kf = Math.min(FH - 2, Math.floor(xf)), uf = xf - kf, of = (jf * FH + kf) * 5;
+      for (let q = 0; q < 5; q++) Q[q] = (fg[of + q] * (1 - uf) + fg[of + 5 + q] * uf) * (1 - vf) + (fg[of + FH * 5 + q] * (1 - uf) + fg[of + FH * 5 + 5 + q] * uf) * vf;
       const a1 = n1(x / 9, z / 9), a2 = n2(x / 3.1, z / 3.1), a3 = n3(x / 0.9, z / 0.9), wide = n2(x / 42 + 30, z / 42 - 11);
       let dirt = 0, leaf = 0, paved = 0, sand = 0, soil = 0, rock = 0, wet = 0, autumn = 0;
       // --- tom do gramado: manchas largas de sol, sombra, seco e viçoso
@@ -455,7 +475,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       mix(T.shade, sm01((a1 - 0.35) * 2.2) * 0.8);
       mix(T.dry, sm01((wide - 0.5) * 3) * 0.42 * (0.6 + a2 * 0.8));
       B.fill(0);
-      if (anyB) {
+      {
         const [o, u, v] = cell(x, z);
         for (let q = 0; q < 5; q++) B[q] = (bg[o * 5 + q] * (1 - u) + bg[o * 5 + 5 + q] * u) * (1 - v) + (bg[(o + GH) * 5 + q] * (1 - u) + bg[(o + GH) * 5 + 5 + q] * u) * v;
         mix(T.dry, B[2] * (0.5 + (a2 - 0.5) * 0.5));
@@ -466,7 +486,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
         autumn = sm01(B[0] * 1.4);
       }
       // --- mata: grama escura e folhas caídas em poças
-      const fw = sm01((f.forest(x, z) + (a2 - 0.5) * 0.3 - 0.3) / 0.35);
+      const fw = sm01((Q[0] + (a2 - 0.5) * 0.3 - 0.3) / 0.35);
       mix(T.forest, fw * 0.75);
       leaf = Math.max(fw * sm01((a2 * 0.65 + a3 * 0.35 - 0.36) * 3.2), autumn * sm01((a2 * 0.6 + a3 * 0.4 - 0.52) * 4.5) * 0.95);
       // --- relevo: alto mais dourado; encosta íngreme mostra pedra
@@ -481,7 +501,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       const e = rd.w - rd.d + (a3 - 0.5) * 0.5 + (a2 - 0.5) * 0.35;
       const on = sm01(e / 0.9 + 0.5);
       if (on > 0) {
-        const pv = f.paved(x, z);
+        const pv = Q[2];
         // calçamento rareando: some em manchas, não em degradê
         const k = pv >= 1 ? 1 : sm01((pv - 0.5) * 2.4 + (a2 - 0.5) * 1.6 + (a3 - 0.5) * 0.8 + 0.5);
         paved = on * k;
@@ -491,15 +511,15 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
         // capim no meio da trilha, entre as marcas das rodas
         if (rd.kind !== "road" && k < 0.5) dirt *= 1 - 0.55 * sm01(1 - rd.d / 0.45) * a2;
       }
-      const yd = f.yard(x, z);
+      const yd = Q[1];
       if (yd > 0) (dirt = Math.max(dirt, sm01(yd * 1.7 + (a3 - 0.5) * 0.7 + (a2 - 0.5) * 0.6 - 0.25))), (leaf *= 1 - yd);
-      const pz = f.plaza(x, z);
+      const pz = Q[3];
       if (pz > 0) paved = Math.max(paved, sm01(pz * 2.2 + (a3 - 0.5) * 0.5 - 0.15));
       // --- água: fundo de cascalho, escurecendo; margem de areia
       const w = f.water(x, z);
       if (w.depth > 0) (sand = 1), (wet = Math.min(1, 0.35 + w.depth * 1.5)), (dirt = leaf = rock = paved = 0);
       else if (w.bank > 0) (sand = sm01(w.bank * 1.5 + (a3 - 0.5) * 0.7)), (wet = sm01((w.bank - 0.72) * 4) * 0.45);
-      if (f.po) sand = Math.max(sand, sm01(f.po(x, z) * 1.5 + (a2 - 0.5) * 1.1 + (a3 - 0.5) * 0.5 - 0.35) * (1 - on * 0.75));
+      if (f.po) sand = Math.max(sand, sm01(Q[4] * 1.5 + (a2 - 0.5) * 1.1 + (a3 - 0.5) * 0.5 - 0.35) * (1 - on * 0.75));
       if (f.inWheat(x, z)) (soil = 1), (dirt = leaf = 0);
       const ao = 1 - f.ao(x, z) * 0.55;
       if (w1 && w2) {

@@ -65,6 +65,14 @@ export function Backdrop() {
 
 // enquanto o vale é montado
 export function Loading({ name, gone }: { name: string; gone: boolean }) {
+  // depois de sumir sai da página: escondida, ela continuava animando em tela cheia durante o jogo inteiro
+  const [fora, setFora] = useState(false);
+  useEffect(() => {
+    if (!gone) return;
+    const t = setTimeout(() => setFora(true), 900);
+    return () => clearTimeout(t);
+  }, [gone]);
+  if (fora) return null;
   return (
     <div className={`start loading-screen${gone ? " gone" : ""}`}>
       <Backdrop />

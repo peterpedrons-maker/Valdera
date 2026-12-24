@@ -50,6 +50,8 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Campo de Prova** (tela de início → `src/ui/Prova.tsx`, personagem montado por `src/sim/prova.ts`, nunca vai pro save) pra lutar com qualquer monstro em qualquer nível.
 
+- **Desempenho** (regra em VISUAL.md, seção 13): malhas simplificadas por `src/game/enxuga.ts` (com versão leve pra sombra), nada fora da tela é desenhado (`Game.naVista`), níveis de gráfico e medidor de quadros em `src/game/qualidade.ts` (`src/ui/Graficos.tsx` em Opções).
+
 - **Visual: siga `VISUAL.md`** — texturas próprias pintadas por
 `tools/texturas.py` (→ `src/assets/surf/`, usadas por `src/game/surface.ts`, com relevo), casas/telhados/muros montados com o kit
 `src/game/kit.ts`, chão em camadas (`paintGround` + `GROUND_GLSL`) e barrancos (`PLATEAUS` no `vale.ts`, parede em `src/game/cliffs.ts`). Personagens de desenho animado elegante

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import type { Plant } from "./flora";
-import { type GroundFns, paintGround } from "./props";
+import { type GroundFns, type GroundMem, paintGround } from "./props";
 import { buildGrass, grassData, type GrassFns } from "./grass";
 import { terrainH } from "../sim/terrain";
 
@@ -94,6 +94,7 @@ interface GroundChunk {
   w1: Uint8Array;
   w2: Uint8Array;
   row: number;
+  mem: GroundMem;
   mesh: THREE.Mesh | null;
 }
 export class GroundChunks {
@@ -107,9 +108,10 @@ export class GroundChunks {
 
   private paint(c: GroundChunk, rows: number) {
     const r1 = Math.min(GN, c.row + rows);
-    paintGround(c.tint, GN, c.ix * GCH, c.iz * GCH, GCH, c.row, r1, this.fns, c.w1, c.w2);
+    paintGround(c.tint, GN, c.ix * GCH, c.iz * GCH, GCH, c.row, r1, this.fns, c.w1, c.w2, c.mem);
     c.row = r1;
     if (c.row < GN) return;
+    c.mem = {};
     const tx = (d: Uint8Array, color: boolean) => {
       const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, GN, GN);
       t.magFilter = t.minFilter = THREE.LinearFilter;
@@ -147,11 +149,11 @@ export class GroundChunks {
       let c = this.chunks.get(k);
       if (!c) {
         const mk = () => new Uint8Array(GN * GN * 4);
-        c = { ix: i, iz: j, tint: mk(), w1: mk(), w2: mk(), row: 0, mesh: null };
+        c = { ix: i, iz: j, tint: mk(), w1: mk(), w2: mk(), row: 0, mem: {}, mesh: null };
         this.chunks.set(k, c);
       }
       while (!c.mesh) {
-        this.paint(c, 40);
+        this.paint(c, 4); // fatia fina: o orçamento de tempo é respeitado
         if (performance.now() - t0 > budgetMs) return;
       }
     }

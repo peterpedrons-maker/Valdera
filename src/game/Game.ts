@@ -44,6 +44,7 @@ import { LOOK, setSmoothLook } from "./materials";
 import { MonsterView, prebuildFera } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
+import { graficos, Medidor, NIVEIS, nivelAtual, salvaGraficos, type Modo } from "./qualidade";
 import { PixelRenderer } from "./render";
 import { solidTiles } from "./solid";
 import { headAt } from "./stance";
@@ -89,6 +90,7 @@ export interface Hud {
   facing: number;
   area: string;
   clock: string;
+  fps: number; // 0: não mostra
   night: number;
   combat: boolean;
   follow: boolean;
@@ -210,7 +212,6 @@ export class Game {
   private ro: ResizeObserver;
   private off: (() => void)[] = [];
   private quality = 0;
-  private slowAcc = 0;
 
   constructor(private container: HTMLElement, data: CharacterData) {
     this.canvas = document.createElement("canvas");
@@ -302,7 +303,7 @@ export class Game {
     this.listen();
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
-    this.resize();
+    this.poeQualidade();
     if (data.prova) this.say("Campo de Prova: escolha um monstro na janela e solte. Nada daqui vai pro seu personagem.", "#ffd47f");
     else if (!data.mapa || data.mapa === "vale") this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
     if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
@@ -1096,7 +1097,7 @@ export class Game {
       this.world.addZones(T.zones);
       this.adianta(T.zones);
     }
-    this.montadas[to]!.land.setQuality([1, 0.6, 0.35, 0.15][this.quality], 1);
+    this.montadas[to]!.land.setQuality(NIVEIS[this.quality].grama, 1);
     this.world.moveTo(this.world.me.x, this.world.me.z);
     this.setFloor(-1);
     this.fade = 1;
@@ -1182,19 +1183,30 @@ export class Game {
     this.camera.aspect = this.cssW / this.cssH;
     this.camera.updateProjectionMatrix();
   }
+  private medidor = new Medidor();
   private watchFps(dt: number) {
-    if (this.time < 5 || dt > 0.4 || document.hidden) return;
-    this.slowAcc = Math.max(0, this.slowAcc + (dt > 1 / 35 ? dt : -dt * 1.5));
-    if (this.slowAcc < 4 || this.quality >= 3) return;
-    this.slowAcc = 0;
-    this.quality++;
-    const [grass, px, sh] = [[1, 1100, 2048], [0.6, 860, 1024], [0.35, 680, 1024], [0.15, 520, 512]][this.quality];
-    this.land.setQuality(grass, 1);
-    this.pr.artPx = px;
-    this.pr.contact = this.quality < 2;
-    this.sun.shadow.mapSize.set(sh, sh);
-    this.sun.shadow.map?.dispose();
-    this.sun.shadow.map = null;
+    if (document.hidden || this.viagem) return;
+    const n = this.medidor.quadro(dt, this.quality);
+    if (n === null || graficos.modo !== "auto") return;
+    graficos.auto = n;
+    salvaGraficos();
+    this.poeQualidade();
+  }
+  // escolha do jogador em Opções
+  graficos(m: Modo) {
+    graficos.modo = m;
+    if (m === "auto") graficos.auto = 0;
+    salvaGraficos();
+    this.medidor.reinicia();
+    this.poeQualidade();
+  }
+  private poeQualidade() {
+    const q = NIVEIS[(this.quality = nivelAtual())];
+    this.landV.setQuality(q.grama, 1);
+    for (const m of Object.values(this.montadas)) m.land.setQuality(q.grama, 1);
+    this.pr.qualidade(q.px, q.serrilhado, q.teto, q.contato);
+    const sh = this.sun.shadow;
+    if (sh.mapSize.x !== q.sombra) sh.mapSize.set(q.sombra, q.sombra), sh.map?.dispose(), (sh.map = null);
     this.resize();
   }
 
@@ -1319,6 +1331,11 @@ export class Game {
     this.overlay.removeBar(id);
   }
 
+  // o pedaço do chão que aparece na tela, com folga pra altura do corpo e pra sombra comprida
+  private naVista(x: number, z: number, mais = 0) {
+    const h = this.rows * (this.cssH > this.cssW ? Math.min(1.7, this.cssH / this.cssW) : 1), dx = Math.abs(x - this.camAt.x), dz = z - this.camAt.z;
+    return dx < (h * this.cssW) / this.cssH / 2 + 2.5 + mais && dz > -h * 0.62 - 2.5 - mais && dz < h * 0.62 + 4 + mais;
+  }
   private draw(dt: number) {
     const W = this.world, me = W.me, p = this.pos;
     this.hero.update(dt, p, me.facing, me.t < 1 || !!me.dir[0] || !!me.dir[1], W.combatT > 0 || !!W.target, W.chan ? W.chan.id : false);
@@ -1334,7 +1351,10 @@ export class Game {
       if (!v && d < 17) this.views.set(m.id, (v = viewOf(m, this.scene)));
       if (v && d > 24) this.dropView(m.id), (v = undefined);
       if (!v) continue;
-      v.update(dt);
+      // fora da tela não se desenha nem se anima
+      const fora = d >= 18 || !this.naVista(m.pos.x, m.pos.z, m.sim.tpl.boss ? 3 : 0);
+      if (fora && m.sim.state !== "dead") v.group.visible = false;
+      else v.update(dt);
       if (d >= 18) v.group.visible = false;
       const alive = m.sim.state !== "dead";
       // tonto: estrelinhas girando na cabeça
@@ -1359,7 +1379,7 @@ export class Game {
       // ofuscado pelo Clarão: pontos de luz na frente dos olhos
       if (alive && v.group.visible && m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, v.topY - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
       const f = m.sim.hp / m.sim.stats.hpMax;
-      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
+      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && !fora && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
@@ -1440,7 +1460,7 @@ export class Game {
       this.ambient.update(dt, this.time, p);
     }
     this.critters.update(dt, p);
-    this.npcs.update(dt, p);
+    this.npcs.update(dt, p, (x, z) => this.naVista(x, z));
     const sx = Math.round(this.camAt.x), sz = Math.round(this.camAt.z);
     this.sun.target.position.set(sx, terrainH(sx, sz), sz);
     this.sun.position.copy(this.sun.target.position).add(this.cave ? CAVE_SUN : SUN_OFFSET);
@@ -1503,7 +1523,7 @@ export class Game {
     const hr = this.clock * 24;
     return {
       name: d.name, cls: CLASSES[d.cls].name, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
-      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead,
+      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead,
       sp: d.sp, choose: c.canChoose,
       bar: d.bar.map((ref) => {
         if (!ref) return null;

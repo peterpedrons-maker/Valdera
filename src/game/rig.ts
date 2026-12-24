@@ -1,3 +1,4 @@
+import { enxuga } from "./enxuga";
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { animeMaterial } from "./materials";
@@ -722,9 +723,11 @@ function buildShield(v: number): Geo {
   ])!;
 }
 const shieldGeoCache = new Map<number, Geo>();
+// arma e escudo também perdem o triângulo que não aparece
+const ARMA_LEVE = { ver: 0.25, erro: 0.004, sombra: 0.05 };
 export function shieldGeometry(v: number) {
   let g = shieldGeoCache.get(v);
-  if (!g) shieldGeoCache.set(v, (g = v >= 30 ? buildEscudoTema(v) : buildShield(v)));
+  if (!g) shieldGeoCache.set(v, (g = enxuga(v >= 30 ? buildEscudoTema(v) : buildShield(v), ARMA_LEVE)));
   return g;
 }
 
@@ -1013,7 +1016,7 @@ export function weaponGeometry(id: WeaponId, variant = 0) {
   const key = id + ":" + variant;
   let g = weaponGeoCache.get(key);
   if (!g) {
-    g = buildWeapon(id, variant);
+    g = enxuga(buildWeapon(id, variant), ARMA_LEVE);
     weaponGeoCache.set(key, g);
   }
   return g;
@@ -1035,7 +1038,7 @@ export function offhandGeometry(id: WeaponId, variant = 0): Geo | null {
   if ((id !== "axes" && id !== "wand") || (id === "wand" && variant >= 10 && variant < 30) || variant === 22) return null;
   const key = id + ":" + variant;
   let g = offCache.get(key);
-  if (!g) offCache.set(key, (g = id === "wand" ? (variant >= 30 ? buildOrbTema(variant) : buildOrb(variant)) : mirrored(weaponGeometry(id, variant))));
+  if (!g) offCache.set(key, (g = id === "wand" ? (enxuga(variant >= 30 ? buildOrbTema(variant) : buildOrb(variant), ARMA_LEVE)) : mirrored(weaponGeometry(id, variant))));
   return g;
 }
 // a arma inteira numa malha só, pros ícones: machados cruzados, varinha com o orbe do lado

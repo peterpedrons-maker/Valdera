@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { ligaSombraLeve } from "./enxuga";
+
+ligaSombraLeve();
 
 export const LAYER_WORLD = 0;
 export const LAYER_FX = 1;
@@ -322,6 +325,16 @@ export class PixelRenderer {
     this.colorRT.dispose(); // recria com o filtro novo
     this.quadMat.uniforms.uLine.value = on ? 0 : 1;
   }
+  private teto = 1440;
+  // linhas desenhadas, antisserrilhado, linhas na tela e sombra de contato (níveis em qualidade.ts). Pede um setSize depois
+  qualidade(px: number, samples: number, teto: number, contato: boolean) {
+    this.artPx = px;
+    this.teto = teto;
+    this.contact = contato;
+    if (!this.smoothUp || this.colorRT.samples === samples) return;
+    this.colorRT.samples = samples;
+    this.colorRT.dispose();
+  }
   // noite (0..1) e luzes na tela: x, y em 0..1 e raio em fração da altura
   setNight(k: number, lights: [number, number, number][], aspect: number, deep = 0) {
     const u = this.quadMat.uniforms;
@@ -336,7 +349,8 @@ export class PixelRenderer {
 
   // escolhe um fator inteiro de pixel tal que o menor lado tenha ~artPx pixels "de arte"
   setSize(cssW: number, cssH: number) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    // tela 4K não precisa de 4K: a passada final custa por pixel
+    const dpr = Math.min(window.devicePixelRatio || 1, 3, this.smoothUp ? this.teto / Math.max(1, Math.min(cssW, cssH)) : 3);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(cssW, cssH, false);
     const dw = Math.round(cssW * dpr);

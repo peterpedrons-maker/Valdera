@@ -4,6 +4,8 @@ As **músicas** foram compostas pra Valdera (`tools/partituras.py`) e tocadas co
 
 Os **efeitos sonoros** são gravações de verdade, cortadas e misturadas por `tools/sons.py`. Todas são de **domínio público (CC0)**: não exigem crédito, mas quem gravou merece o nome aqui.
 
+A simplificação das malhas usa **meshoptimizer**, de Arseny Kapoulkine (licença MIT).
+
 ## OpenGameArt
 
 | Gravação | Autor | Usada em |
