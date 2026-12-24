@@ -8,7 +8,7 @@ import { PESSOAS, isPessoa } from "./pessoas";
 export type Fala = "alerta" | "ataque" | "dor" | "morte" | "manso";
 // Cinco falas de cada família, nesta ordem: alerta, ataque, dor, morte, manso. "som*volume^tom"; "-" não fala.
 const FALAS: Fala[] = ["alerta", "ataque", "dor", "morte", "manso"];
-const VOZ = {
+export const VOZ = {
   cao: "cao-rosna cao-late*.8 cao-dor cao-dor^.72 cao-rosna*.6^1.1",
   lobo: "cao-rosna^.9 cao-rosna*.9^1.15 cao-dor^.9 cao-dor^.68 lobo-uivo*.6",
   porco: "porco-grunhe porco-grunhe*.9^1.15 porco-guincha*.8 porco-guincha^.8 porco-grunhe*.6",
@@ -77,6 +77,9 @@ const FAMILIA: Record<string, string> = {
   gelo: "gelo-vivo:1",
   fogo: "golem-brasa:.7 queimado:1 queimado-rei:.7 pavio:1",
   cristal: "estilhaco:1.2 raiz-cristal:.8 rasgo:.6",
+  // chefe de carne e osso não fala como gente comum: tem o seu tom
+  homem: "varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95",
+  mulher: "ferrugem:.9 sarnai:.96",
 };
 const DE: Record<string, [Familia, number]> = {};
 for (const [f, l] of Object.entries(FAMILIA) as [Familia, string][]) for (const q of l.split(" ")) { const [id, k] = q.split(":"); DE[id] = [f, +k]; }
@@ -90,7 +93,8 @@ export function familia(t: MonsterTpl): [Familia, number] {
   const p = isPessoa(corpo) ? PESSOAS[t.id] ?? PESSOAS[corpo] : null;
   return [p?.app.female || /dama|curandeira|ferrugem|sarnai|tecela|duquesa|queimada|viuva|contramestra/.test(t.id) ? "mulher" : "homem", tam];
 }
-export const semVoz = () => Object.values(MONSTERS).filter((t) => !DE[t.id] && !DE[t.body ?? t.id] && !isPessoa(t.body ?? t.id) && !t.undead).map((t) => t.id); // conferência
+// quem ficou sem voz própria (gente e morto falam sozinhos): usado por tools/confere-sons.mjs, que barra a publicação
+export const semVoz = () => Object.values(MONSTERS).filter((t) => !DE[t.id] && !DE[t.body ?? t.id] && !isPessoa(t.body ?? t.id) && !t.undead).map((t) => t.id);
 
 const FEITO: Partial<Record<Familia, Material>> = { osso: "osso", pedra: "pedra", metal: "metal", planta: "madeira", palha: "palha", gosma: "gosma", gelo: "gelo", cristal: "cristal", vulto: "nada", mar: "gosma", aranha: "osso" };
 export const material = (t: MonsterTpl): Material => FEITO[familia(t)[0]] ?? "carne";

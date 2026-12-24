@@ -1,5 +1,5 @@
 import * as B from "../sim/data/baixada";
-import type { Floor } from "../sim/data/caves";
+import type { Floor, Style } from "../sim/data/caves";
 import * as E from "../sim/data/estrada";
 import * as M from "../sim/data/morro";
 import type { Mapa } from "../sim/data/passagens";
@@ -35,7 +35,7 @@ interface Som {
   dia: Vez[];
   noite: Vez[];
 }
-const MAPA: Record<Mapa, Som> = {
+export const MAPA: Record<Mapa, Som> = {
   vale: { musica: "vale", pouso: "Acampamento do Caçador", vento: 0.3, grilos: 1, dia: [["passaro", 9], ["pomba", 1.4]], noite: [["coruja", 1.8]] },
   estrada: { musica: "estrada", pouso: "Posto da Estrada", vento: 0.5, grilos: 0.7, dia: [["passaro", 4], ["ave", 1.4], ["corvo", 0.8]], noite: [["coruja", 1.4], ["cao-late", 0.7], ["uivo", 0.6]] },
   morro: { musica: "morro", pouso: "Pouso dos Canteiros", vento: 0.8, grilos: 0.35, dia: [["ave", 1.8], ["passaro", 2], ["malho", 2.2], ["pedrinha", 1.6]], noite: [["malho", 2.6], ["uivo", 1]] },
@@ -49,15 +49,19 @@ interface Gruta {
   eco: number;
   vez: Vez[];
 }
-const CAVERNA: Record<string, Gruta> = {
-  gruta: { musica: null, cama: 0.9, eco: 1, vez: [["goteira", 17], ["pedrinha", 2.4]] },
+const GRUTA: Gruta = { musica: null, cama: 0.9, eco: 1, vez: [["goteira", 17], ["pedrinha", 2.4]] };
+// estilo de masmorra novo só compila com a linha dele aqui
+export const CAVERNA: Record<Style, Gruta> = {
+  terra: GRUTA,
+  rocha: GRUTA,
+  cripta: GRUTA,
   mina: { musica: "mina", cama: 0.6, eco: 1, vez: [["goteira", 8], ["range", 4], ["picareta", 1.6], ["pedrinha", 2.4]] },
   celeiro: { musica: null, cama: 0.2, vento: 0.7, eco: 0.35, vez: [["range", 6], ["rato", 4], ["corvo", 0.8]] },
   porao: { musica: null, cama: 0.6, eco: 0.7, vez: [["range", 4], ["rato", 6], ["goteira", 7]] },
   patio: { musica: "fortim", cama: 0, vento: 0.7, eco: 0.4, vez: [["ave", 1.2], ["pedrinha", 1.4], ["range", 1]] },
   cava: { musica: "fortim", cama: 0.6, eco: 0.9, vez: [["goteira", 5], ["pedrinha", 3]] },
 };
-const gruta = (f: Floor): Gruta => (f.id.startsWith("fortim") ? { ...(f.style === "patio" ? CAVERNA.patio : CAVERNA.cava) } : CAVERNA[f.style] ?? CAVERNA.gruta);
+const gruta = (f: Floor): Gruta => (f.id.startsWith("fortim") ? { ...(f.style === "patio" ? CAVERNA.patio : CAVERNA.cava) } : CAVERNA[f.style]);
 
 const perto = <T extends { x: number; z: number }>(l: T[], x: number, z: number, r: number) => {
   let b: T | null = null, bd = r;
@@ -134,7 +138,7 @@ export class Sonoplasta {
   private lugar(dt: number, c: Cena) {
     const a = mesaAmbiente(), { x, z } = c.pos;
     if (!a) return;
-    const g = c.andar ? gruta(c.andar) : c.prova ? CAVERNA.gruta : null, dentro = !!g, noite = c.hora < 5.6 || c.hora > 19.2, m = MAPA[c.mapa];
+    const g = c.andar ? gruta(c.andar) : c.prova ? GRUTA : null, dentro = !!g, noite = c.hora < 5.6 || c.hora > 19.2, m = MAPA[c.mapa];
     const naRua = !dentro && cidade(c);
     audio()!.fita.local(g ? g.eco * 0.55 : naRua ? 0.14 : 0.07), a.fita.local(g ? g.eco * 0.7 : 0.16);
     a.nivel("caverna", g?.cama ?? 0);

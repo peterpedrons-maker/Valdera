@@ -17,7 +17,7 @@ import { flood } from "../sim/collision";
 import { GCD, TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
-import { type Golpe, daClasse, sfx, som, unlockAudio } from "./audio";
+import { GOLPE, daClasse, sfx, som, unlockAudio } from "./audio";
 import { vinheta } from "./musica";
 import { Sonoplasta } from "./sonoplasta";
 import { fala, falaHeroi, material, vozesDe } from "./vozes";
@@ -128,8 +128,6 @@ export interface Talk {
   viagem: Viagem[]; // carroceiro
 }
 
-// com o que cada arma bate, pra pancada soar certa
-const GOLPE: Record<string, Golpe> = { greatsword: "corte", katana: "corte", sword: "corte", axe: "corte", axes: "corte", mace: "pancada", bow: "flecha", crossbow: "flecha", staff: "magia", wand: "magia" };
 const viewOf = (m: Mob, scene: THREE.Scene) => {
   const id = m.sim.tpl.body ?? m.sim.tpl.id;
   return isPessoa(id) ? new PersonView(m.sim, scene) : isCreature(id) ? new CreatureView(m.sim, scene) : new MonsterView(m.sim, scene);

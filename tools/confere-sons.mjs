@@ -1,0 +1,78 @@
+// Nada entra no jogo mudo: confere se todo monstro, arma, habilidade, mapa e masmorra tem som, e se toda gravação tem autor anotado.
+// Roda sozinho no `npm run build`: faltou som, não publica. À mão: `npm run sons`.
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { build } from "vite";
+
+// os módulos do jogo mexem com tela ao carregar; aqui só interessam as tabelas
+const oco = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : oco), set: () => true, apply: () => oco, construct: () => oco });
+globalThis.document ??= { createElement: () => oco, createElementNS: () => oco, addEventListener() {}, documentElement: oco, body: oco };
+globalThis.window ??= globalThis;
+globalThis.addEventListener ??= () => {};
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+
+// junta só o que tem tabela, na mesma ordem de carga do jogo
+const DIR = path.resolve("node_modules/.cache/confere-sons");
+const ENTRA = `import "/src/game/Game.ts";
+export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE } from "/src/game/audio.ts"; export { MAPA, CAVERNA } from "/src/game/sonoplasta.ts";
+export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
+await build({
+  logLevel: "error",
+  plugins: [{ name: "tabelas", enforce: "pre", resolveId: (id) => (id === "tabelas" ? "\0tabelas" : null), load: (id) => (id === "\0tabelas" ? ENTRA : null) }],
+  build: { ssr: true, outDir: DIR, emptyOutDir: true, copyPublicDir: false, minify: false, rollupOptions: { input: "tabelas", output: { entryFileNames: "tabelas.mjs" } } },
+});
+const falta = [], diz = (q) => falta.push(q);
+const conta = {};
+{
+  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, MAPA, CAVERNA, MONSTERS, SKILLS, ITEM_TPL: ITEMS } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
+
+  // monstros e chefes: família de voz, e gravação pra cada fala dela
+  for (const id of semVoz()) diz(`monstro "${id}" sem voz: ponha em FAMILIA (src/game/vozes.ts)`);
+  for (const t of Object.values(MONSTERS)) if (!VOZ[familia(t)[0]]) diz(`monstro "${t.id}": família "${familia(t)[0]}" não existe em VOZ`);
+  for (const [f, l] of Object.entries(VOZ)) {
+    const q = l.split(" ");
+    if (q.length !== 5) diz(`família "${f}": são 5 falas (alerta ataque dor morte manso), tem ${q.length}`);
+    for (const r of q) if (r !== "-") for (const [id] of receita(r)) temSom(id) || diz(`família "${f}": falta a gravação "${id}"`);
+  }
+  conta.monstros = Object.keys(MONSTERS).length;
+
+  // armas: com o que batem e, se atiram, o som do disparo
+  const armas = Object.values(ITEMS).filter((i) => i.kind === "weapon" && i.weaponVisual);
+  for (const tipo of new Set(armas.map((i) => i.weaponVisual.type))) {
+    if (!GOLPE[tipo]) diz(`arma "${tipo}" sem pancada: ponha em GOLPE (src/game/audio.ts)`);
+    if (armas.some((i) => i.weaponVisual.type === tipo && (i.arm?.range ?? 1) > 1) && !SONS["auto-" + tipo]) diz(`arma "${tipo}" atira e não tem "auto-${tipo}" (src/game/sons.ts)`);
+  }
+  conta.armas = armas.length;
+
+  // habilidades que já dá pra usar
+  const usa = SKILLS.filter((s) => s.kind !== "passive" && !s.soon);
+  for (const s of usa) SONS[s.id] || diz(`habilidade "${s.id}" (${s.name}) sem receita em RECEITAS (src/game/sons.ts)`);
+  for (const [k, l] of Object.entries(SONS)) for (const [id] of l) temSom(id) || diz(`receita "${k}": falta a gravação "${id}"`);
+  conta.habilidades = usa.length;
+
+  // mapas e masmorras: a música existe, e o que se ouve nelas também
+  const musicas = JSON.parse(fs.readFileSync("src/assets/musica/tabela.json", "utf8"));
+  for (const [k, m] of [...Object.entries(MAPA), ...Object.entries(CAVERNA)]) {
+    if (m.musica && !(m.musica in musicas) && !fs.existsSync(`src/assets/musica/${m.musica}.mp3`)) diz(`"${k}": falta a música "${m.musica}"`);
+    for (const [id] of [...(m.dia ?? []), ...(m.noite ?? []), ...(m.vez ?? [])]) temSom(id) || diz(`"${k}": falta a gravação "${id}"`);
+  }
+  conta.lugares = Object.keys(MAPA).length + Object.keys(CAVERNA).length;
+
+  // efeitos citados direto no código
+  for (const f of ["audio.ts", "vozes.ts", "ambiente.ts"]) for (const [, r] of fs.readFileSync("src/game/" + f, "utf8").matchAll(/\btoca\("([^"]+)"/g)) if (!r.endsWith("-")) for (const [id] of receita(r)) temSom(id) || diz(`${f}: falta a gravação "${id}"`);
+
+  // toda gravação usada tem página de origem e autor em CREDITOS.md
+  const R = JSON.parse(fs.readFileSync("tools/sons.json", "utf8")), cred = fs.readFileSync("CREDITOS.md", "utf8"), fontes = new Set();
+  for (const v of Object.values(R.sons)) for (const c of v[3]) for (const l of c) fontes.add(l[0]);
+  for (const v of Object.values(R.camas)) fontes.add(v[0]);
+  const origem = (g) => (g.startsWith("oga:") ? `opengameart.org/content/${g.slice(4).split("/")[0]})` : `freesound.org/s/${g.split("/").pop()}/)`);
+  for (const o of new Set([...fontes].map(origem))) cred.includes(o) || diz(`CREDITOS.md: falta ${o.slice(0, -1)}`);
+  conta.gravações = fontes.size;
+}
+if (falta.length) {
+  console.error("\nTem coisa muda no jogo (regra em SOM.md):\n" + falta.map((q) => "  - " + q).join("\n") + "\n");
+  process.exit(1);
+}
+console.log("Sons conferidos: " + Object.entries(conta).map(([k, n]) => `${n} ${k}`).join(", ") + ". Nada mudo.");
+process.exit(0);

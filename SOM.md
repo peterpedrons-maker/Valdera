@@ -5,7 +5,15 @@ bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, pa
 
 ## A regra
 
-**Nada entra no jogo mudo.** O que se cria já vem com som, na mesma entrega:
+**Nada entra no jogo mudo.** O que se cria já vem com som, na mesma entrega. A ordem é sempre esta:
+
+1. **Do que é feito e que barulho faz?** Bicho, gente, ferro, pedra, fogo; o que ele diz quando te vê, bate, apanha e cai.
+2. **Já existe gravação que sirva?** Olhe em `src/assets/sons/indice.json`. Só reaproveite se for a mesma coisa (lobo serve pra lobo maior,
+   mais grave; não serve pra raposa que ri).
+3. **Não existe: procure uma de verdade** (ver "Efeitos são gravações") antes de dar a coisa por pronta. Nunca invente com sintetizador.
+4. **Confira**: `npm run sons`. Ele também roda no `npm run build`: monstro, chefe, arma, habilidade, mapa ou masmorra sem som, gravação que
+   falta ou gravação sem autor em `CREDITOS.md`, e **o jogo não é publicado**.
+
 
 | Criou | O que tem que vir junto | Onde |
 |---|---|---|
@@ -14,7 +22,9 @@ bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, pa
 | Masmorra | o ambiente dela; música só se a história pedir | `CAVERNA` em `sonoplasta.ts` |
 | Monstro | uma família de voz e a afinação (gente e morto se resolvem sozinhos) | `FAMILIA` em `src/game/vozes.ts` |
 | Bicho de corpo inédito | família nova, com as cinco falas: alerta, ataque, dor, morte e manso | `VOZ` em `vozes.ts` |
-| Chefe | usa a música de chefe; o corpo dele tem voz como qualquer outro | nada a fazer |
+| Chefe | voz com tom só dele (gente também: linhas `homem` e `mulher`); a música de chefe já entra sozinha | `FAMILIA` em `vozes.ts` |
+| Tipo de arma | com o que ela bate (corte, pancada, flecha ou magia); se atira, o som do disparo; se é de material ou jeito novo, gravação nova | `GOLPE` em `audio.ts`, `"auto-<arma>"` em `sons.ts` |
+| Corpo de material novo | a pancada nele (carne, osso, pedra, metal, madeira, palha...) | `FEITO` em `vozes.ts`, `BATE` em `audio.ts` |
 | Habilidade | receita própria, no tempo do gesto | `RECEITAS` em `src/game/sons.ts` |
 | Coisa de cenário que faz barulho (fogo, água, oficina, bicho manso) | o som dela, vindo do lugar dela | `lugar` em `sonoplasta.ts`, `ambiente.ts` |
 | Janela, botão, item | os efeitos gerais já cobrem | `sfx` em `src/game/audio.ts` |

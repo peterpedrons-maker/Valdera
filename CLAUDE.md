@@ -32,7 +32,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Mapa novo**: dados em `src/sim/data`, caminhos com `tracado.ts`, passagens em `passagens.ts`, uma linha na tabela de `src/game/terras.ts`; peças comuns em `src/game/mapa.ts`, relevo de todos em `src/sim/terrain.ts` (TS e GLSL).
 
-- **Som: siga `SOM.md`. Nada entra no jogo mudo**: mapa, masmorra, monstro, chefe e habilidade já vêm com som na mesma entrega. Mesa em `src/game/audio.ts`, música gravada em `musica.ts` (partituras em `tools/partituras.py`), quem escolhe o que se ouve em `sonoplasta.ts`, ambiente em `ambiente.ts`, voz dos monstros em `vozes.ts`, receitas dos golpes em `sons.ts`. Efeito é gravação real montada por `tools/sons.py` (receitas em `tools/sons.json`), nunca sintetizada, e a pancada é seca: nada soa antes dela.
+- **Som: siga `SOM.md`. Nada entra no jogo mudo**: inimigo, chefe, arma, habilidade, item com barulho próprio, mapa, masmorra e coisa de cenário já vêm com som na mesma entrega. Se não houver gravação que sirva, procure uma (CC0) antes de dar por pronto. `npm run sons` confere e roda no build: faltou som, não publica. Mesa em `src/game/audio.ts`, música gravada em `musica.ts` (partituras em `tools/partituras.py`), quem escolhe o que se ouve em `sonoplasta.ts`, ambiente em `ambiente.ts`, voz dos monstros em `vozes.ts`, receitas dos golpes em `sons.ts`. Efeito é gravação real montada por `tools/sons.py` (receitas em `tools/sons.json`), nunca sintetizada, e a pancada é seca: nada soa antes dela.
 
 - **Todo mapa é feito de spots de caça** (`src/sim/data/spots.ts`: ninhos fixos, bônus, líder; regra em REGRAS.md, "Spots").
 
