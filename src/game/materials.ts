@@ -124,8 +124,8 @@ const DETAIL_UNIFORMS = {
 // pela cor do pixel: grama onde é verde, terra onde é marrom.
 const DETAIL_GLSL = /* glsl */ `
 uniform highp sampler2DArray tDetail;
-uniform float uDetailScale[14];
-uniform float uDetailAmount[14];
+uniform float uDetailScale[16];
+uniform float uDetailAmount[16];
 varying float vTex;
 varying vec3 vLP;
 varying vec3 vLN;
@@ -156,6 +156,8 @@ float charH(vec3 p, vec3 w) {
   if (li == 12) return triH(p * vec3(1.5, 0.8, 1.5), w, 13.0) * 0.012; // só tufos largos: desenho animado, não fio a fio
   #endif
   if (li == 12) return triH(p * vec3(5.0, 2.4, 5.0), w, 12.0) * 0.0045;
+  if (li == 14) return triH(p * 3.4, w, 14.0) * 0.0026 + triH(p * 0.9 + 0.2, w, 13.0) * 0.009;
+  if (li == 15) return triH(p * 2.3, w, 15.0) * 0.0075;
   return 0.0;
 }
 // o que um metal polido refletiria no vale: céu em cima, linha do horizonte, campo embaixo
@@ -361,6 +363,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
           if (abs(dt) > 1e-10) normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2));
           // o vale da dobra também escurece a cor (pintado, não só iluminado)
           if (vTex < 6.5) diffuseColor.rgb *= 1.0 + clamp(h0 * 18.0, -0.28, 0.16);
+          else if (vTex > 13.5) diffuseColor.rgb *= 1.0 + clamp(h0 * (vTex > 14.5 ? 38.0 : 20.0), -0.16, 0.09);
         }`);
     // folha: a normal é a da copa (não vira no verso do cartão), a borda recortada não some de
     // longe (alpha compensado pelo mipmap) e a luz atravessa quando se olha contra o sol

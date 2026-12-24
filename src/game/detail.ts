@@ -20,13 +20,15 @@ export const DETAIL = {
   foliage: 11,
   fur: 12,
   fold: 13,
+  hide: 14, // couro de bicho: gomos com vinco entre eles
+  scale: 15, // escama em fiadas
 } as const;
-const LAYERS = 14;
+const LAYERS = 16;
 const S = 256;
 
 // escala (repetições por unidade do modelo) e força de cada camada
-export const DETAIL_SCALE = [1, 1.3, 0.9, 1.1, 2.2, 3.5, 2.5, 1.6, 1.4, 0.8, 1.6, 1.8, 3.0, 1.5];
-export const DETAIL_AMOUNT = [0, 0.95, 0.9, 0.8, 0.7, 0.45, 0.55, 0.6, 0.9, 0.55, 0.8, 0.85, 0.75, 0.5];
+export const DETAIL_SCALE = [1, 1.3, 0.9, 1.1, 2.2, 3.5, 2.5, 1.6, 1.4, 0.8, 1.6, 1.8, 3.0, 1.5, 1.6, 2.2];
+export const DETAIL_AMOUNT = [0, 0.95, 0.9, 0.8, 0.7, 0.45, 0.55, 0.6, 0.9, 0.55, 0.8, 0.85, 0.75, 0.5, 0.6, 0.7];
 
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -282,6 +284,48 @@ const PAINT: Painter[] = [
         }
       });
     }
+  },
+  // 14 couro de bicho: gomos irregulares e fofos (célula mais próxima), com vinco escuro entre eles
+  (ctx, r) => {
+    const N = 13, C = S / N, pt = Array.from({ length: N * N }, (_, i): [number, number] => [((i % N) + 0.15 + r() * 0.7) * C, (Math.floor(i / N) + 0.15 + r() * 0.7) * C]);
+    const im = ctx.getImageData(0, 0, S, S), tom = pt.map(() => 0.88 + r() * 0.24);
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        let a = 1e9, b = 1e9, ia = 0;
+        const cx = Math.floor(x / C), cy = Math.floor(y / C);
+        for (let j = -1; j <= 1; j++)
+          for (let i = -1; i <= 1; i++) {
+            const gx = cx + i, gy = cy + j, k = ((gx + N) % N) + ((gy + N) % N) * N, px = pt[k][0] + (gx < 0 ? -S : gx >= N ? S : 0), py = pt[k][1] + (gy < 0 ? -S : gy >= N ? S : 0), d = Math.hypot((x - px) * 1.0, (y - py) * 1.25);
+            if (d < a) (b = a), (a = d), (ia = k);
+            else if (d < b) b = d;
+          }
+        const e = Math.min(1, (b - a) / (C * 0.34)), v = (46 + 110 * (e * e * (3 - 2 * e)) + 26 * (1 - Math.min(1, a / (C * 0.7)))) * tom[ia], o = (y * S + x) * 4;
+        im.data[o] = im.data[o + 1] = im.data[o + 2] = Math.min(255, v);
+      }
+    ctx.putImageData(im, 0, 0);
+    // rugas compridas por cima
+    for (let i = 0; i < 9; i++) crack(ctx, r, 5 + Math.floor(r() * 5), 1.8, 60, 0.3);
+  },
+  // 15 escama: fiadas desencontradas, cada uma com a ponta clara e a sombra da de cima
+  (ctx, r) => {
+    const n = 10, w = S / n, h = w * 0.72, rows = Math.round(S / h), H = S / rows;
+    for (let j = rows; j >= -1; j--)
+      for (let i = -1; i <= n; i++) {
+        const x = i * w + (((j % 2) + 2) % 2) * w * 0.5, y = j * H, v = 118 + r() * 40, g = ctx.createLinearGradient(0, y, 0, y + H * 1.55);
+        g.addColorStop(0, gray(Math.round(v * 0.45)));
+        g.addColorStop(0.55, gray(Math.round(v)));
+        g.addColorStop(1, gray(Math.round(Math.min(255, v * 1.45))));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + w, y);
+        ctx.quadraticCurveTo(x + w * 1.02, y + H * 1.1, x + w / 2, y + H * 1.55);
+        ctx.quadraticCurveTo(x - w * 0.02, y + H * 1.1, x, y);
+        ctx.fill();
+        ctx.strokeStyle = gray(38, 0.75);
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
   },
 ];
 

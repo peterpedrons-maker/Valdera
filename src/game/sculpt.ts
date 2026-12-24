@@ -186,6 +186,8 @@ function fast(prims: Prim[]): Fast["list"] {
   return f.list;
 }
 
+// campo pronto pra ser consultado muitas vezes
+export const campo = (prims: Prim[]) => { const f = fast(prims); return (x: number, y: number, z: number) => run(f, x, y, z); };
 export const field = (prims: Prim[], x: number, y: number, z: number) => run(fast(prims), x, y, z);
 function run(list: Fast["list"], x: number, y: number, z: number) {
   let d = 1e9;
@@ -217,7 +219,7 @@ export function materialId(hex: string) {
   return q / 513;
 }
 
-function bounds(prims: Prim[]) {
+export function bounds(prims: Prim[]) {
   const min = new THREE.Vector3(1e9, 1e9, 1e9);
   const max = new THREE.Vector3(-1e9, -1e9, -1e9);
   const grow = (c: V3, r: number) => {
@@ -266,6 +268,7 @@ export interface SculptOpts {
   // folga de empate: a peça declarada depois vence se estiver até isso mais funda
   tie?: number;
   // pelagem: dorso mais escuro, barriga e parte de dentro mais claras
+  familia?: Set<string>; // tons da mesma pele: degradê em vez de borda
   counter?: number;
   // quanto a divisa entre dois materiais escurece (1 = nada)
   seam?: number;
@@ -538,6 +541,8 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
     }
     return best;
   };
+  // tons da mesma pele (opts.familia): não têm borda entre si, viram um degradê
+  const fam = (hex: string) => (opts.familia?.has(hex) ? 1 : 0);
   const tie = opts.tie ?? 0.009;
   const matAt = (x: number, y: number, z: number, gi: number) => {
     const { so, pa, sm, pm, ss, ps } = lists[gi];
@@ -564,6 +569,8 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
     if (on?.kind === "saia") best = matIndex(saiaColor(on, x, y, z));
     for (let i = 0; i < pa.length; i++) {
       const c = ps[i], dx = x - c[0], dy = y - c[1], dz = z - c[2];
+      // tinta de pele só pega em pele: a correia por cima da barriga continua correia
+      if (opts.familia?.has(pa[i].color) && !opts.familia.has(mats[best].hex)) continue;
       if (dx * dx + dy * dy + dz * dz < c[3] * c[3] * 1.05 && primDist(pa[i], x, y, z) < 0) best = pm[i];
     }
     return best;
@@ -579,6 +586,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
 
   // borda nítida: triângulo com 2 materiais é cortado exatamente na divisa (busca binária ao
   // longo da aresta) e cada lado fica com a sua cor — sem o serrilhado do tamanho do voxel
+  const igual = (a: number, b: number) => a === b || (!!opts.familia && mats[a].tex === mats[b].tex && fam(mats[a].hex) === 1 && fam(mats[b].hex) === 1);
   const cut = new Map<string, number>();
   const seam = new Set<number>(); // vértices na divisa: escurecem de leve (costura/encaixe)
   const tCache = new Map<number, number>();
@@ -593,7 +601,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
       const X = pos[a * 3] + (pos[b * 3] - pos[a * 3]) * m, Y = pos[a * 3 + 1] + (pos[b * 3 + 1] - pos[a * 3 + 1]) * m, Z = pos[a * 3 + 2] + (pos[b * 3 + 2] - pos[a * 3 + 2]) * m;
       // entre dois grupos (manga e ombreira, gola e peito) a divisa também é procurada
       const q = matAt(X, Y, Z, same ? vg[a] : groupAt(X, Y, Z));
-      if (q === ma) lo = m;
+      if (igual(q, ma)) lo = m;
       else hi = m;
     }
     t = THREE.MathUtils.clamp((lo + hi) / 2, 0.04, 0.96);
@@ -628,11 +636,11 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
     for (let t = 0; t < idx.length; t += 3) {
       const tri = [idx[t], idx[t + 1], idx[t + 2]];
       const [ma, mb, mc] = [vm[tri[0]], vm[tri[1]], vm[tri[2]]];
-      if (ma === mb && mb === mc) {
+      if (igual(ma, mb) && igual(mb, mc)) {
         out.push(tri[0], tri[1], tri[2]);
         continue;
       }
-      if (ma !== mb && mb !== mc && ma !== mc) {
+      if (!igual(ma, mb) && !igual(mb, mc) && !igual(ma, mc)) {
         // 3 materiais: cada canto leva o seu pedaço até o centro
         const [a, b, c] = tri;
         const cx3 = [0, 1, 2].map((k) => (pos[a * 3 + k] + pos[b * 3 + k] + pos[c * 3 + k]) / 3);
@@ -645,7 +653,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
         continue;
       }
       // um canto sozinho contra dois iguais
-      const k = ma === mb ? 2 : mb === mc ? 0 : 1;
+      const k = igual(ma, mb) ? 2 : igual(mb, mc) ? 0 : 1;
       const a = tri[k], b = tri[(k + 1) % 3], c = tri[(k + 2) % 3];
       const m1 = vm[a], m2 = vm[b];
       const p1 = edgeV(a, b, m1), q1 = edgeV(a, c, m1), p2 = edgeV(a, b, m2), q2 = edgeV(a, c, m2);
@@ -654,6 +662,20 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
   idx.length = 0;
 
   const nv2 = vm.length;
+  // degradê da pele: a cor escorre pros vizinhos da mesma família, algumas voltas
+  let soft: Float32Array | null = null;
+  if (opts.familia) {
+    soft = new Float32Array(nv2 * 3);
+    for (let i = 0; i < nv2; i++) soft.set([mats[vm[i]].r, mats[vm[i]].g, mats[vm[i]].b], i * 3);
+    const lig: number[] = [];
+    for (let t = 0; t < out.length; t += 3) for (let k = 0; k < 3; k++) { const a = out[t + k], b = out[t + ((k + 1) % 3)]; if (fam(mats[vm[a]].hex) && igual(vm[a], vm[b])) lig.push(a, b); }
+    const sum = new Float32Array(nv2 * 3), cnt = new Float32Array(nv2), voltas = Math.min(14, Math.round((0.045 / voxel) ** 2));
+    for (let v = 0; v < voltas; v++) {
+      sum.fill(0); cnt.fill(0);
+      for (let e = 0; e < lig.length; e += 2) { const a = lig[e], b = lig[e + 1]; for (let q = 0; q < 3; q++) { sum[a * 3 + q] += soft[b * 3 + q]; sum[b * 3 + q] += soft[a * 3 + q]; } cnt[a]++; cnt[b]++; }
+      for (let i = 0; i < nv2; i++) if (cnt[i]) for (let q = 0; q < 3; q++) soft[i * 3 + q] = soft[i * 3 + q] * 0.35 + (sum[i * 3 + q] / cnt[i]) * 0.65;
+    }
+  }
   const colors = new Float32Array(nv2 * 3);
   const mids = new Float32Array(nv2);
   const shine = new Float32Array(nv2);
@@ -676,7 +698,8 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
     if (opts.counter) ao *= 1 - opts.counter * (0.25 + 0.75 * oy) * (oy > 0 ? 1 : 0.8) + opts.counter * 0.25 * Math.sin(x * 17 + Math.sin(z * 11) * 2) * Math.sin(y * 13 + z * 9);
     // sombra de cavidade puxa pro quente (não fica cinza)
     const w = 1 - ao;
-    colors.set([mt.r * ao * (1 + w * 0.16), mt.g * ao, mt.b * ao * (1 - w * 0.08)], i * 3);
+    const cr = soft ? soft[i * 3] : mt.r, cg = soft ? soft[i * 3 + 1] : mt.g, cb = soft ? soft[i * 3 + 2] : mt.b;
+    colors.set([cr * ao * (1 + w * 0.16), cg * ao, cb * ao * (1 - w * 0.08)], i * 3);
   }
 
   const geo = new THREE.BufferGeometry();

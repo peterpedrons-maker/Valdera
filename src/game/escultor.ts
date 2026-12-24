@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { characterGeometry, charKey, keepGeometry, madeGeometry, type Appearance, type Equipment } from "./gear";
+import { esculpeBicho } from "./bichos/esculpe";
 import type { Geo } from "./rig";
 
 // Pede a malha de um personagem. Se já existe, sai na hora; senão é esculpida num Worker (o jogo não para) e
 // chega quando ficar pronta. Onde o Worker não puder rodar, esculpe aqui mesmo.
 export const ESCULTOR = { agora: false }; // ferramentas de foto: sempre na hora
-type Job = { a: Appearance; eq: Equipment; lod: number; done: ((g: Geo) => void)[] };
+type Job = { aqui: () => Geo; done: ((g: Geo) => void)[] };
 const jobs = new Map<string, Job>();
 let w: Worker | null | undefined, alive = false;
 
@@ -18,7 +19,7 @@ function give(key: string, g: Geo) {
 function fallback() {
   w?.terminate();
   w = null;
-  for (const [key, j] of [...jobs]) give(key, characterGeometry(j.a, j.eq, j.lod));
+  for (const [key, j] of [...jobs]) give(key, j.aqui());
 }
 function worker() {
   if (w !== undefined) return w;
@@ -30,11 +31,11 @@ function worker() {
       const { pronto, erro, key, attrs, index } = e.data;
       if (pronto) return;
       const j = jobs.get(key);
-      if (erro) return void (j && give(key, characterGeometry(j.a, j.eq, j.lod)));
+      if (erro) return void (j && give(key, j.aqui()));
       const g = new THREE.BufferGeometry();
       for (const q of attrs) g.setAttribute(q.name, new THREE.BufferAttribute(q.array, q.size));
       if (index) g.setIndex(new THREE.BufferAttribute(index, 1));
-      keepGeometry(key, g);
+      if (!key.startsWith("bicho:")) keepGeometry(key, g);
       give(key, g);
     };
     setTimeout(() => !alive && fallback(), 6000);
@@ -50,6 +51,15 @@ export function esculpir(a: Appearance, eq: Equipment, lod: number, now: boolean
   if (now || ESCULTOR.agora || !worker()) return done(characterGeometry(a, eq, lod));
   const j = jobs.get(key);
   if (j) return void j.done.push(done);
-  jobs.set(key, { a, eq, lod, done: [done] });
+  jobs.set(key, { aqui: () => characterGeometry(a, eq, lod), done: [done] });
   w!.postMessage({ key, a, eq, lod });
+}
+
+// corpo de bicho: quem guarda a malha pronta é o creature.ts
+export function esculpirBicho(body: string, id: string, done: (g: Geo) => void) {
+  if (ESCULTOR.agora || !worker()) return done(esculpeBicho(body, id));
+  const key = `bicho:${body}:${id}`, j = jobs.get(key);
+  if (j) return void j.done.push(done);
+  jobs.set(key, { aqui: () => esculpeBicho(body, id), done: [done] });
+  w!.postMessage({ key, bicho: [body, id] });
 }

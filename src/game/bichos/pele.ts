@@ -1,0 +1,47 @@
+import * as THREE from "three";
+
+type P3 = [number, number, number];
+export interface BoneRest {
+  at: P3;
+  parent: number;
+}
+
+// Pesos: cada vértice segue o osso do seu grupo; perto de uma junta, divide o peso com o osso
+// do outro lado (pai ou filho) — assim joelho, ombro, pescoço e base da cauda dobram como pele.
+export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: number) {
+  const pos = geo.attributes.position, grp = geo.attributes.grp;
+  const n = pos.count;
+  const idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
+  const children = bones.map((_, i) => bones.map((b, j) => (b.parent === i && j !== i ? j : -1)).filter((j) => j >= 0));
+  const sm = (t: number) => t * t * (3 - 2 * t);
+  for (let v = 0; v < n; v++) {
+    const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+    const b = Math.max(0, Math.min(bones.length - 1, Math.round(grp.getX(v))));
+    const dist = (j: number) => Math.hypot(x - bones[j].at[0], y - bones[j].at[1], z - bones[j].at[2]);
+    let other = -1, w = 1;
+    if (b !== 0 && dist(b) < R) {
+      other = bones[b].parent;
+      w = 0.5 + 0.5 * sm(dist(b) / R);
+    } else {
+      let best = R;
+      for (const c of children[b]) {
+        const d = dist(c);
+        if (d < best) {
+          best = d;
+          other = c;
+        }
+      }
+      if (other >= 0) w = 0.5 + 0.5 * sm(best / R);
+    }
+    idx[v * 4] = b;
+    wt[v * 4] = w;
+    if (other >= 0) {
+      idx[v * 4 + 1] = other;
+      wt[v * 4 + 1] = 1 - w;
+    }
+  }
+  geo.deleteAttribute("grp");
+  geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(idx, 4));
+  geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(wt, 4));
+}
+

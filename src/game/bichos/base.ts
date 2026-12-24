@@ -52,6 +52,21 @@ export interface Def {
   glow?: string; // acende sozinho (brasa, cristal, fantasma)
   alpha?: number; // transparente (vulto)
   k?: number; // fusão entre ossos
+  pele?: Iterable<string>; // tons da mesma pele ou pelagem: viram degradê
+  pelo?: Pelo | Pelo[]; // tufos espalhados pela superfície
+  dorso?: number; // costas mais escuras que a barriga, com mancha (0 = nada)
+}
+// Tufos de pelo (ou de musgo, de pena curta): cunhas deitadas na superfície, no sentido `flow`.
+export interface Pelo {
+  cols: string[]; // onde nasce (cor da peça)
+  n: number; // quantos por osso grande
+  len: number; r: number;
+  flow?: V3;
+  ossos?: number[]; // só nestes
+  cor?: string[]; // tons do tufo (senão, os da pele)
+  y?: [number, number]; // só nesta faixa de altura
+  sai?: number; // quanto a ponta levanta (0.25)
+  sz?: number;
 }
 export const E = (B: THREE.Object3D, x: number, y = 0, z = 0) => void B.rotation.set(x, y, z);
 export const { sin, cos, max, min, abs, PI } = Math;
@@ -84,4 +99,15 @@ export const flat = () => 0;
 export function chain(pts: V3[], r0: number, r1: number, col: string, k = 0.02): Prim[] {
   const n = pts.length - 1;
   return Array.from({ length: n }, (_, i) => cone(pts[i], pts[i + 1], r0 + ((r1 - r0) * i) / n, r0 + ((r1 - r0) * (i + 1)) / n, col, k));
+}
+
+// mistura de duas cores (pele mais clara na barriga, mais escura nas costas)
+export function mistura(a: string, b: string, t: number): string {
+  return "#" + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+}
+export const entre = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+// sorteio repetível, pra espalhar verruga, mancha e cicatriz sempre no mesmo lugar
+export function dado(seed: number) {
+  let s = seed * 9301 + 49297;
+  return () => ((s = (s * 1103515245 + 12345) & 0x7fffffff), s / 0x7fffffff);
 }
