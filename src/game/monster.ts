@@ -72,7 +72,7 @@ export class MonsterView {
     const g = geometries(sim.tpl.body ?? sim.tpl.id, sim.tpl.id);
     const d = (this.def = g.def);
     const [lo, hi] = sim.tpl.levels;
-    this.size = 1.06 + ((sim.level - lo) / Math.max(1, hi - lo)) * 0.18;
+    this.size = 1.06 + (Math.min(1, Math.max(0, (sim.level - lo) / Math.max(1, hi - lo)))) * 0.18;
     this.size *= BIG[sim.tpl.id] ?? sim.tpl.scale;
     this.mat = animeMaterial({ vertexColors: true, char: true, fur: true });
     if (sim.tpl.tint) this.mat.color.set(sim.tpl.tint);

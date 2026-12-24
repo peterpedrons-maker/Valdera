@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Articulation, HERO_SPRINGS } from "./articulation";
 import { ARMAS_CHEFES } from "./armas-chefes";
 import type { Def, V3 } from "./bichos/base";
-import { ARMA, CAPA, OUTRA } from "./bichos/figura";
+import { ARMA, OUTRA } from "./bichos/figura";
 import { esculpir } from "./escultor";
 import { FIGURINOS, chefeEq } from "./figurinos";
 import { faceLook } from "./gear";
@@ -64,6 +64,7 @@ export class CorpoHeroi {
   private solto: (THREE.Object3D | null)[] = [];
   private foot = { L: new THREE.Vector3(), R: new THREE.Vector3() };
   private y = 0;
+  private quadril = new THREE.Vector3();
   private base = 1;
   private turn = 0;
   private f;
@@ -72,6 +73,7 @@ export class CorpoHeroi {
     this.k = (def.top / HEAD_TOP_Y) * 0.97;
     rig.group.scale.setScalar(this.k);
     root.add(rig.group);
+    this.quadril.copy(rig.bones.hips.position);
     // porte de chefe: peito e ombro mais largos, cabeça menor em relação ao corpo que a do herói
     const p = f.porte ?? 1.1, B = rig.bones;
     B.chest.scale.set(p, 1 + (p - 1) * 0.3, 1 + (p - 1) * 0.7);
@@ -111,6 +113,7 @@ export class CorpoHeroi {
   // `B`: os ossos simples já posados neste quadro; `root`: o corpo todo (pulo, giro, tombo)
   pose(dt: number, B: THREE.Bone[], root: THREE.Object3D, facing: number, speed: number, turn: number, dead: boolean, bravo: boolean) {
     const R = this.rig.bones, s = 1 / this.k, p = this.f.porte ?? 1.1;
+    R.hips.position.copy(this.quadril); // a respiração desce o quadril a partir daqui, a cada quadro
     for (const [i, l] of MAPA) for (const [b, w] of l) R[b].quaternion.copy(w === 1 ? B[i].quaternion : Q.copy(ID).slerp(B[i].quaternion, w));
     // tornozelo: a sola procura o chão
     for (const [q, a, b] of [["L", 7, 8], ["R", 9, 10]] as const) R["foot" + q].quaternion.copy(Q.copy(B[a].quaternion).multiply(B[b].quaternion).invert()).slerp(ID, dead ? 1 : 0.25);
@@ -159,4 +162,3 @@ export class CorpoHeroi {
     return this.rig.face?.mesh ?? null;
   }
 }
-void CAPA;

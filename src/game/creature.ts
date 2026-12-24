@@ -88,7 +88,7 @@ export class CreatureView {
     const g = build(sim.tpl.body ?? sim.tpl.id, sim.tpl.id);
     this.def = g.def;
     const [lo, hi] = sim.tpl.levels;
-    this.size = g.def.scale * (sim.tpl.body && sim.tpl.body !== sim.tpl.id ? sim.tpl.scale : 1) * (1 + ((sim.level - lo) / max(1, hi - lo)) * 0.14);
+    this.size = g.def.scale * (sim.tpl.body && sim.tpl.body !== sim.tpl.id ? sim.tpl.scale : 1) * (1 + Math.min(1, max(0, (sim.level - lo) / max(1, hi - lo))) * 0.14);
     g.def.bones.forEach((b, i) => {
       const o = new THREE.Bone(), pa = b.parent < 0 ? [0, 0, 0] : g.def.bones[b.parent].at;
       o.position.set(b.at[0] - pa[0], b.at[1] - pa[1], b.at[2] - pa[2]);
