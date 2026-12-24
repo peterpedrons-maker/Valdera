@@ -224,7 +224,7 @@ function pasto(S: Site) {
   p.push(...mv(roof({ w: 2, d: 1.5, rise: 0.6, y: 2.1, kind: "lasca", seed: 6, over: 0.25, gable: 0.2 }), 67, 98.5));
   // o celeiro: grande e torto. A milícia pregou a porta por fora; hoje cedo a dona arrancou as tábuas
   const [cx, cz] = M.celeiro, h = house({ w: 12, d: 8, h: 3.7, rise: 4.1, roof: "lasca", walls: "enxaimel", color: "#8a6a4a", turn: true, door: null, back: true, flowers: false, shutter: null, seed: 41, moss: 1, dark: true });
-  const q = [...h.geo, pc(box(3.4, 3.05, 0.2), "#060405", [0, 1.52, 4.12], { tex: 0, top: "#060405", vary: 0 }), viga(3.9, 0.28, 0.3, [0, 3.14, 4.18])];
+  const q = [...h.geo, pc(box(3.4, 3.05, 0.34), "#060405", [0, 1.52, 4.14], { tex: 0, top: "#060405", vary: 0 }), viga(3.9, 0.28, 0.3, [0, 3.14, 4.18])];
   for (const s of [-1, 1]) {
     q.push(viga(0.28, 3.2, 0.3, [s * 1.8, 1.6, 4.18]));
     // folha aberta, com os tocos do que estava pregado
