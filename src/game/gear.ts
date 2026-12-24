@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ROUPAS_INIMIGOS } from "./gear-inimigos";
+import { ROUPAS_CHEFES } from "./figurinos";
 import { ROUPAS_CLASSE } from "./gear-classe";
 import { ROUPAS } from "./gear-outras";
 import { TRAJES } from "./trajes";
@@ -904,6 +905,7 @@ const ITEM_LIST: Item[] = [
 
   ...ROUPAS,
   ...ROUPAS_INIMIGOS,
+  ...ROUPAS_CHEFES,
   ...ROUPAS_CLASSE,
   ...TRAJES,
 
@@ -1020,7 +1022,7 @@ function boot(c: Ctx, main: string, cuff: string, trim: string) {
 }
 
 const CAPE_BONES = ["chest2", "cape1", "cape2", "cape3", "cape4", "cape5", "scarf1", "scarf2", "scarf3", "scarf4", "scarf5"];
-function capeBody(c: Ctx, width: number, len: number, main: string, trim: string, st: CapeStyle) {
+export function capeBody(c: Ctx, width: number, len: number, main: string, trim: string, st: CapeStyle) {
   main = c.a.dye?.[main] ?? main, trim = c.a.dye?.[trim] ?? trim;
   const c1 = restHead("cape1");
   c.cloth.push(skin(capeCloth([0, c1.y + 0.04, c1.z - 0.01], width, len, main, trim, st), CAPE_BONES, null, 6));
@@ -1030,7 +1032,7 @@ function clasps(c: Ctx, color: string, big: boolean) {
   for (const q of [1, -1]) c.collar.push(ell(P("chest2", q * 0.115, 0.085, 0.135), [r, r, 0.011], color, 0.004), ell(P("chest2", q * 0.115, 0.085, 0.145), [r * 0.45, r * 0.45, 0.007], "#8a2430", 0));
 }
 // capa padrão: gola enrolada atrás do pescoço + fivelas na frente dos ombros
-function cape(c: Ctx, main: string, trim: string, len: number, st: CapeStyle) {
+export function cape(c: Ctx, main: string, trim: string, len: number, st: CapeStyle) {
   c.collar.push(
     ell(P("chest2", 0, 0.12, -0.105), [0.2, 0.055, 0.075], main, 0.04),
     ell(P("chest2", 0.13, 0.11, 0.02), [0.05, 0.05, 0.11], main, 0.03),

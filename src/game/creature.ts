@@ -6,6 +6,7 @@ import { BICHOS } from "./bichos";
 import { ENFEITES, enfeitar } from "./bichos/enfeites";
 import { E, type Act, type Bone, type Def, type V3 } from "./bichos/base";
 import { box, cone, ell, paint, ring, sculpt, type Prim } from "./sculpt";
+import { CorpoHeroi, preparaCorpo, temFigurino } from "./corpo-heroi";
 import { LEAN, LEAN_BEAST, turnTo } from "./stance";
 
 // Bichos que não são quadrúpedes (morcego, aranha, esqueletos): uma lista de ossos, cada um com as
@@ -157,7 +158,7 @@ const DEFS: Record<string, () => Def> = { morcego: bat, aranha: () => spider(), 
 export const isCreature = (id: string) => id in DEFS;
 interface Built {
   def: Def;
-  skin: THREE.BufferGeometry;
+  skin: THREE.BufferGeometry | null; // null: veste o corpo do personagem (corpo-heroi.ts)
   sheets: { bone: number; geo: THREE.BufferGeometry }[];
 }
 const cache = new Map<string, Built>();
@@ -166,6 +167,11 @@ function build(body: string, id = body): Built {
   let g = cache.get(id);
   if (g) return g;
   const def = DEFS[body]();
+  if (temFigurino(id)) {
+    preparaCorpo(id, def);
+    cache.set(id, (g = { def, skin: null, sheets: [] }));
+    return g;
+  }
   const groups = def.bones.map((b) => [...b.prims]);
   enfeitar(id, groups); // raro: o corpo do parente com a marca dele
   const skin = sculpt(groups.flat(), def.voxel, 0.22, { groups, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003 });
@@ -200,6 +206,7 @@ export class CreatureView {
   group = new THREE.Group();
   private root = new THREE.Group();
   private B: THREE.Bone[] = [];
+  private corpo: CorpoHeroi | null = null;
   private mat = animeMaterial({ vertexColors: true, char: true });
   private def: Def;
   private size: number;
@@ -230,15 +237,17 @@ export class CreatureView {
       this.B[i] = o;
     });
     for (const [i, k] of g.def.big ?? []) this.B[i].scale.setScalar(k);
-    const m = new THREE.SkinnedMesh(g.skin, this.mat);
-    m.castShadow = true;
-    m.frustumCulled = false;
     if (sim.tpl.tint) this.mat.color.set(sim.tpl.tint);
-    m.add(this.B[0]);
-    this.root.add(m);
     this.group.add(this.root);
-    m.updateMatrixWorld(true);
-    m.bind(new THREE.Skeleton(this.B));
+    if (g.skin) {
+      const m = new THREE.SkinnedMesh(g.skin, this.mat);
+      m.castShadow = true;
+      m.frustumCulled = false;
+      m.add(this.B[0]);
+      this.root.add(m);
+      m.updateMatrixWorld(true);
+      m.bind(new THREE.Skeleton(this.B));
+    } else this.corpo = new CorpoHeroi(this.root, g.def, sim.tpl.id, this.mat);
     for (const s of g.sheets) {
       const q = new THREE.Mesh(s.geo, this.mat);
       q.castShadow = true;
@@ -257,6 +266,7 @@ export class CreatureView {
   }
   flash() {
     this.flashT = 0.1;
+    this.corpo?.dor();
   }
   update(dt: number) {
     const s = this.sim, st = s.state;
@@ -265,10 +275,11 @@ export class CreatureView {
     this.last.set(s.pos.x, 0, s.pos.z);
     this.run += (Math.min(1, v / max(1, s.tpl.speed * 0.8)) - this.run) * Math.min(1, dt * 10);
     this.phase += dt * (Math.min(v, 6) / (this.def.stride * this.size)) * PI * 2;
-    this.face += turnTo(this.face, s.facing, dt * 12);
+    const giro = turnTo(this.face, s.facing, dt * 12);
+    this.face += giro;
     const dead = st === "dead";
     const k = st === "windup" ? s.t / (s.cast ?? s.tpl.windup) : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
-    if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.def.acts?.[s.act ?? ""] ?? null), (this.actT = s.act === "brado" ? 0 : -1);
+    if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.def.acts?.[s.act ?? ""] ?? null), (this.actT = s.act === "brado" ? 0 : -1), s.act && this.corpo?.grita(s.act === "brado" ? 1.4 : 0.9);
     if (dead || (st === "hit" && this.actT < 0)) this.act = null;
     const pose = { t: this.t, phase: this.phase, run: this.run, st: this.act && !dead ? "recover" : st, k: Math.min(1, max(0, k)), B: this.B, root: this.root };
     this.def.anim(pose);
@@ -289,7 +300,11 @@ export class CreatureView {
     const a = (this.def.alpha ?? 1) * this.op, tr = a < 0.985;
     if (this.mat.transparent !== tr) (this.mat.transparent = tr), (this.mat.needsUpdate = true);
     this.mat.opacity = a;
-    this.group.visible = !(dead && s.deadT > 3.2) && this.op > 0.03;
+    this.group.visible = !(dead && s.deadT > 3.2) && this.op > 0.03 && (this.corpo?.ready ?? true);
+    if (this.corpo) {
+      this.corpo.pose(dt, this.B, this.root, this.face, v, giro, dead, st !== "idle" && st !== "wander");
+      if (this.corpo.rosto) this.corpo.rosto.visible = a > 0.9;
+    }
   }
   private depth(i: number) {
     let d = 0;

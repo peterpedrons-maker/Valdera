@@ -1,0 +1,442 @@
+import { type Appearance, type Ctx, type Equipment, type Item, capeBody } from "./gear";
+import type { HandPose } from "./articulation";
+import {
+  H, PAR, aba, aro, bicos, bolsas, bota, calca, calota, cadeia, casaco, chaves, cinto, copa, coifa, correia, corrente, correnteNo, crina, elmo, escarcela, franja, golaAlta, golaPele, laminas, lenco, luva, manga, mangaLonga, manto, onTorso, pelo, pena, placa, rebites, saiote, shade, tachas, vest, type V3,
+} from "./oficina";
+import { cara } from "./bichos/figura";
+import { mvAll } from "./bichos/base";
+import { P } from "./rig";
+import { box, carve, cone, ell, markShiny, paint, ring, type Prim } from "./sculpt";
+
+// Roupa dos chefes de forma humana, vestida no corpo do personagem (corpo-heroi.ts). Cada um tem a sua, montada
+// com os moldes da oficina: camada de baixo, roupa, couraça ou casaco, cinto carregado, ombro, luva, calça, bota,
+// capa e uma cabeça que se reconhece de longe. As cores saem do desenho de `bichos/chefes-gente.ts`.
+export interface Figurino {
+  app: Appearance;
+  rosto?: false; // sem rosto pintado: caveira, máscara, saco
+  porte?: number; // largura do peito e do ombro (1 = herói)
+  cabeca?: number;
+  maos?: HandPose;
+  flutua?: boolean;
+  veste: (c: Ctx) => void;
+}
+const G = "#e0b24a", GD = "#9a7028", AC = "#aeb9c6", AD = "#66707f", AL = "#dfe7f0";
+markShiny(0.8, G, AC, AL, "#c8923a", "#c8a04a"), markShiny(0.5, GD, AD, "#7a5424");
+const A = (o: Partial<Appearance>): Appearance => ({ female: false, skin: "#d09a70", hair: "none", hair1: "#2e1e18", hair2: "#5a4030", beard: "none", shirt: "#d8c8a0", pants: "#4a4038", ...o });
+const h0 = P("head");
+const peito = (c: Ctx, x: number, y: number, r: V3, col: string, lift = 0.004, b = "chest", k = 0.002) => c.trim.push(ell(onTorso(c, b, x, y, 1, lift), r, col, k));
+const { sin, cos, PI, abs } = Math;
+// olho aceso, por cima da pintura
+const olhos = (c: Ctx, col: string, r = 0.019) => { for (const s of PAR) c.hat.push(ell(H(0.0415 * s, 0.127, 0.113), [r, r * 0.72, 0.013], col, 0)); };
+// caveira no lugar da cabeça
+function cranio(c: Ctx, osso: string, luz: string) {
+  c.head.length = 0;
+  c.hideHair = true;
+  c.head.push(...mvAll(cara({ s: osso, skull: true, glow: luz }), h0));
+  for (const s of PAR) c.hat.push(ell(H(0.045 * s, 0.143, 0.104), [0.0185, 0.0185, 0.012], luz, 0));
+  for (const s of PAR) c.head.push(ell(H(0.078 * s, 0.09, 0.07), [0.03, 0.018, 0.034], osso, 0.02));
+}
+const pesc = (c: Ctx, col: string) => c.torso.push(paint(ell(P("neck", 0, 0, 0), [0.09, 0.08, 0.09], col)));
+// capa pesada: gola enrolada atrás do pescoço e um broche de cada lado
+const capa = (c: Ctx, m: string, t: string, len: number, st: Parameters<typeof capeBody>[5], broche = G) => {
+  c.collar.push(ell(P("chest2", 0, 0.115, -0.1), [0.205, 0.05, 0.07], m, 0.03), ell(P("chest2", 0, 0.142, -0.112), [0.15, 0.026, 0.052], shade(m, 0.8), 0.01));
+  for (const s of PAR) c.collar.push(cone(P("chest2", 0.17 * s, 0.112, -0.07), P("chest2", 0.125 * s, 0.095, 0.095), 0.04, 0.026, m, 0.02), ell(P("chest2", 0.118 * s, 0.084, 0.128), [0.027, 0.027, 0.012], broche, 0.003), ell(P("chest2", 0.118 * s, 0.084, 0.14), [0.012, 0.012, 0.007], shade(broche, 0.6), 0));
+  capeBody(c, 0.5, len, m, t, st);
+};
+const coroa = (c: Ctx, y: number, r: number, col: string, gema: string, n = 8, h = 0.085, z = -0.012, torta = 0) => {
+  c.hat.push(ring(H(0, y, z), r, 0.0165, col, 0.004, { sz: 1.08 }), ring(H(0, y + 0.024, z), r * 1.01, 0.008, shade(col, 0.7), 0.002, { sz: 1.08 }));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * PI, s = sin(a), k = cos(a), l = h * (i % 2 ? 0.66 : 1);
+    c.hat.push(cone(H(s * r, y + 0.01, z + k * r * 1.08), H(s * r * 1.14 + torta * 0.1, y + l + torta * s * 0.03, z + k * r * 1.22), 0.0215, 0.005, col, 0.006), ell(H(s * r * 1.15 + torta * 0.1, y + l + torta * s * 0.03, z + k * r * 1.23), [0.0105, 0.0105, 0.0105], i % 2 ? col : gema, 0));
+    if (i % 2 === 0) c.hat.push(ell(H(s * (r + 0.014), y + 0.002, z + k * (r + 0.014) * 1.08), [0.0125, 0.0125, 0.0125], gema, 0));
+  }
+};
+const espinhaco = (c: Ctx, col: string, l: [V3, V3, number][]) => l.forEach(([a, b, r]) => c.collar.push(cone(P("chest2", ...a), P("chest2", ...b), r, r * 0.12, col, 0.008)));
+// chapéu de três bicos
+function tricornio(c: Ctx, m: string, d: string, friso: string, k = 1) {
+  c.hat.push(ell(H(0, 0.225, -0.014), [0.128 * k, 0.098, 0.14 * k], m, 0.012), carve(box(H(0, 0.1, 0), [0.4, 0.092, 0.4], m, 0.002), 0.004), ell(H(0, 0.205, -0.01), [0.17 * k, 0.022, 0.175 * k], m, 0.01));
+  const t: [V3, V3][] = [[[-0.185, 0.225, -0.08], [0, 0.262, 0.215]], [[0.185, 0.225, -0.08], [0, 0.262, 0.215]], [[-0.185, 0.225, -0.08], [0.185, 0.225, -0.08]]];
+  t.forEach(([a, b], i) => {
+    const q: V3 = [(a[0] + b[0]) / 2 * 1.12, 0.3, (a[2] + b[2]) / 2 * 1.02 - (i === 2 ? 0.07 : 0)], v = (p: V3, y = 0): V3 => H(p[0] * k, p[1] + y, p[2] * k);
+    for (const [p, r] of [[a, q], [q, b]] as [V3, V3][]) c.hat.push(cone(v(p, -0.012), v(r, -0.03), 0.02, 0.02, m, 0.008, { sz: 0.7 }), cone(v(p, 0.006), v(r, 0.01), 0.02, 0.022, m, 0.012, { sz: 0.7 }), cone(v(p, 0.022), v(r, 0.036), 0.0095, 0.0095, friso, 0.002));
+  });
+  c.hat.push(paint(ell(H(0, 0.222, -0.012), [0.16 * k, 0.012, 0.17 * k], d)));
+}
+// dragona de oficial
+const dragona = (c: Ctx, m: string, d: string) => {
+  c.pad.push(ell(P("padL", 0.012, 0.012, 0), [0.104, 0.038, 0.1], m, 0.006), ring(P("padL", 0.022, 0.004, 0), 0.088, 0.013, d, 0.003));
+  franja(c, [m, d], 11, 0.085, -0.004);
+};
+const lapela = (c: Ctx, col: string, friso: string, w = 0.07) => {
+  for (const s of PAR) c.torso.push(paint(cone(P("chest2", s * w, 0.12, 0.13), P("spine", s * w * 0.9, 0.0, 0.14), 0.034, 0.024, col, 0)), paint(cone(P("chest2", s * (w + 0.036), 0.12, 0.13), P("spine", s * (w * 0.9 + 0.026), 0.0, 0.14), 0.0075, 0.0065, friso, 0)));
+};
+const frente = (c: Ctx, col: string, w = 0.05) => c.torso.push(paint(cone(P("chest2", 0, 0.13, 0.13), P("hips", 0, 0.05, 0.13), w, w * 0.8, col, 0)));
+const alamares = (c: Ctx, col: string, n = 4, w = 0.075) => { for (let i = 0; i < n; i++) { const b = i < 2 ? "chest" : "spine2", y = (i < 2 ? 0.08 : 0.115) - i * 0.052; for (const s of PAR) { const a = onTorso(c, b, 0.016 * s, y, 1, 0.004), e = onTorso(c, b, w * s, y + 0.012, 1, 0.003); c.trim.push(cone(a, e, 0.0075, 0.0075, col, 0.003), ell(e, [0.014, 0.014, 0.009], col, 0.003), ell(a, [0.0125, 0.0125, 0.009], col, 0.002)); } } };
+
+const F: Record<string, Figurino> = {
+  // ------------------------------------------------------------ Varro: rei de estrada. Coroa torta, tapa-olho, pele de lobo, moeda no peito
+  varro: {
+    app: A({ skin: "#cf9870", hair: "wild", hair1: "#2e1e18", hair2: "#6a4632", beard: "big", shirt: "#d8c8a0", pants: "#443a34" }), porte: 1.14,
+    veste: (c) => {
+      const V = "#7c2a28", D = "#4c1819", K = "#4a3020", KD = "#2c1b12";
+      calca(c, { m: "#4e443c", joelho: K, tiras: "#8a6a44" }), bota(c, { m: K, alta: true, boca: "#7a5636", aneis: [KD, 2], fivela: G, ponta: KD });
+      vest(c, V, 1.03), frente(c, "#d8c8a0", 0.055), lapela(c, K, G, 0.066), mangaLonga(c, "#d8c8a0", "#b8a478", 0.06);
+      saiote(c, V, G, 0.36, 0.152, 5, 0.12, [[0.42, 2.9], [3.38, 5.86]]), saiote(c, D, G, 0.4, 0.15, 1, 0.1, [[-0.32, 0.32]]);
+      cinto(c, KD, G, 0.158, "#8a6238"), bolsas(c, "#8a6238", G, [-0.95, 1.15]), correia(c, KD, 0.021), correia(c, K, 0.015, -1);
+      correnteNo(c, [["chest2", -0.12, 0.07], ["chest", 0.0, -0.02], ["chest2", 0.12, 0.07]], 0.0135, G), correnteNo(c, [["chest2", -0.09, 0.08], ["chest", 0.0, 0.045], ["chest2", 0.09, 0.08]], 0.0105, G);
+      peito(c, 0, -0.045, [0.034, 0.036, 0.011], G, 0.012), peito(c, 0, -0.045, [0.02, 0.022, 0.008], "#c8302a", 0.021);
+      for (let i = 0; i < 5; i++) peito(c, 0.105 - i * 0.05, 0.06 - i * 0.045, [0.0155, 0.0175, 0.007], G, 0.022);
+      capa(c, V, D, 0.94, { ragged: true, hem: 0.05, flare: 0.45 });
+      pelo(c.collar, "chest2", [0, 0.128, -0.02], 0.235, 0.17, 19, 0.17, 0.05, "#8d837a", "#5c534c", 0.8), pelo(c.collar, "chest2", [0, 0.155, -0.02], 0.17, 0.14, 15, 0.12, 0.042, "#b0a498", "#756a61", 0.6);
+      c.pad.push(ell(P("padL", 0.01, -0.006, 0), [0.108, 0.072, 0.112], K, 0.012), ell(P("padL", 0.034, -0.05, 0), [0.1, 0.046, 0.106], KD, 0.003), paint(ell(P("padL", 0.02, -0.036, 0), [0.16, 0.011, 0.16], G))), rebites(c, G, 0.03, 0.02, 0.07, 0.014), bicos(c, AC, [[[0.05, 0.05, 0.03], [0.1, 0.14, 0.05], 0.022], [[0.06, 0.05, -0.035], [0.115, 0.13, -0.055], 0.02]]);
+      luva(c, { m: K, e: G, placa: AD, aneis: [KD, 2], mao: KD, boca: 0.074 });
+      coroa(c, 0.222, 0.124, G, "#c8302a", 8, 0.092, -0.012, 0.35);
+      // tapa-olho e a tira que dá a volta na cabeça
+      c.hat.push(ell(H(0.0415, 0.128, 0.113), [0.03, 0.026, 0.0165], "#17100e", 0.003), ring(H(0, 0.152, -0.008), 0.117, 0.0075, "#17100e", 0.002, { sz: 1.06 }), cone(H(-0.036, 0.19, 0.103), H(-0.052, 0.066, 0.1), 0.0045, 0.004, "#a8503e", 0.004));
+    },
+  },
+  // ------------------------------------------------------------ Pavio-Curto: sapador. Avental chamuscado, barris nas costas, dinamite no peito
+  pavio: {
+    app: A({ skin: "#b88462", hair1: "#2a1a14", hair2: "#54362a", beard: "big", shirt: "#b88462", pants: "#4e463c" }), porte: 1.2, cabeca: 1.16,
+    veste: (c) => {
+      const K = "#6d4c30", KD = "#38261a", M = "#c8923a", MD = "#7a5424", R = "#c03a2a";
+      calca(c, { m: "#4e463c", joelho: KD, canela: KD, larga: true }), bota(c, { m: "#35281e", ponta: "#4a4038", boca: K, aneis: [KD, 2], fivela: M, e: M });
+      vest(c, "#5c4c36", 1.02);
+      // avental de couro de cima a baixo, com remendo e queimado de pólvora
+      c.torso.push(paint(box(P("spine2", 0, 0.01, 0.16), [0.112, 0.2, 0.1], K, 0.012)), paint(ell(P("chest", 0.06, 0.03, 0.15), [0.05, 0.04, 0.06], KD)), paint(ell(P("spine", -0.05, 0.02, 0.14), [0.04, 0.032, 0.06], KD)));
+      tachas(c, M, [["chest2", 0.03], ["chest", -0.03], ["spine2", -0.01]], [-0.108, 0.108], 0.0115);
+      saiote(c, K, KD, 0.44, 0.152, 1, 0.1, [[-0.85, 0.85]]), saiote(c, "#4a3b2a", KD, 0.24, 0.15, 6, 0.09);
+      cinto(c, KD, M, 0.16, K), bolsas(c, K, M, [-1.0, 1.0]), correia(c, KD, 0.028);
+      // bandoleira de bananas de dinamite, cada uma com o pavio
+      for (let i = 0; i < 5; i++) { const e = onTorso(c, i < 2 ? "chest2" : "chest", -0.12 + i * 0.05, (i < 2 ? 0.05 : 0.125) - i * 0.045, 1, 0.034); c.trim.push(cone([e[0] - 0.012, e[1] - 0.042, e[2]], [e[0] + 0.012, e[1] + 0.042, e[2]], 0.017, 0.017, R, 0.002), ring([e[0], e[1], e[2]], 0.0165, 0.005, KD, 0.001), cone([e[0] + 0.012, e[1] + 0.042, e[2]], [e[0] + 0.026, e[1] + 0.072, e[2] + 0.012], 0.004, 0.003, "#e8d8a8", 0.001)); }
+      lenco(c, "#a83a2a", "#74241c", 0.12);
+      // dois barris de pólvora presos às costas
+      for (const s of PAR) {
+        const b = (y: number): V3 => P("spine", 0.085 * s, y, -0.235);
+        c.trim.push(cone(b(-0.02), b(0.1), 0.066, 0.08, "#8a5a32", 0.004), cone(b(0.1), b(0.24), 0.08, 0.066, "#94643a", 0.004)); for (const y of [0.015, 0.1, 0.2]) c.trim.push(ring(b(y), y === 0.1 ? 0.08 : 0.072, 0.0075, "#4a4e58", 0.001)); c.trim.push(cone(b(0.24), P("spine", 0.1 * s, 0.33, -0.21), 0.006, 0.005, "#e8d8a8", 0.001), ell(P("spine", 0.1 * s, 0.335, -0.21), [0.017, 0.022, 0.017], "#ffb03a", 0.004));
+      }
+      c.pad.push(ell(P("padL", 0.008, -0.004, 0), [0.108, 0.076, 0.112], K, 0.012), carve(ell(P("padL", 0.02, -0.084, 0), [0.092, 0.056, 0.1], K), 0.006), paint(ell(P("padL", 0.012, -0.036, 0), [0.17, 0.012, 0.17], M))), rebites(c, M, 0.034, 0.02, 0.068, 0.0145);
+      luva(c, { m: K, e: M, mao: "#5a3e28", boca: 0.08, aneis: [KD, 2] });
+      calota(c, K, 0.2, 1.0, 0.9), aro(c, KD, 0.205, 0.0175), c.hat.push(paint(box(H(0, 0.3, 0), [0.006, 0.08, 0.3], KD)));
+      // óculos de latão na testa e fuligem no rosto
+      for (const s of PAR) { for (const [r, q, col, z] of [[0.034, 0.0095, M, 0.128], [0.026, 0.026, "#2a3a44", 0.122]] as const) c.hat.push(...(q === r ? [ell(H(0.044 * s, 0.208, z), [r, r, 0.016], col, 0.001)] : ring3(H(0.044 * s, 0.208, z), r, q, col))); c.head.push(paint(ell(H(0.066 * s, 0.085, 0.1), [0.03, 0.02, 0.05], "#7a5240"))); }
+      c.hat.push(cone(H(-0.012, 0.208, 0.132), H(0.012, 0.208, 0.132), 0.008, 0.008, MD, 0.002));
+    },
+  },
+  // ------------------------------------------------------------ Mestre Brandão: casaco de mestre, capacete com vela, âmbar brotando do ombro
+  brandao: {
+    app: A({ skin: "#9aa892", hair: "none", hair1: "#cfc9ba", hair2: "#f4f0e6", beard: "long", shirt: "#c8c2b0", pants: "#4a463e" }), porte: 1.12,
+    veste: (c) => {
+      const N = "#3c4658", ND = "#232a38", M = "#c8923a", MD = "#7a5424", AM = "#ffb63a", AMD = "#d8781a";
+      calca(c, { m: "#4a463e", tiras: "#6a6456" }), bota(c, { m: "#2e2620", alta: true, boca: "#4a3a2e", aneis: ["#1e1814", 2], fivela: M });
+      vest(c, N, 1.03), lapela(c, ND, M, 0.058), frente(c, "#c8c2b0", 0.034), casaco(c, N, ND, M, 4), golaAlta(c, ND, M, 0.012), mangaLonga(c, N, M, 0.076, ND);
+      saiote(c, N, M, 0.56, 0.152, 2, 0.14), saiote(c, ND, M, 0.54, 0.15, 1, 0.1, [[-0.26, 0.26]]);
+      cinto(c, "#221c18", M, 0.158, null), chaves(c, MD), bolsas(c, "#4a3626", M, [1.0]);
+      correnteNo(c, [["spine2", -0.09, 0.03], ["spine2", -0.03, -0.005], ["spine2", 0.03, 0.03]], 0.0095, G), peito(c, -0.09, 0.02, [0.021, 0.021, 0.009], G, 0.008, "spine2");
+      manto(c, ND, M, 1.04, M);
+      // cristais de âmbar que cresceram nele enquanto cavava
+      for (const [x, y, z, l, r] of [[-0.2, 0.09, -0.04, 0.2, 0.032], [-0.15, 0.1, -0.1, 0.25, 0.036], [-0.24, 0.05, 0.03, 0.13, 0.024], [-0.09, 0.08, -0.14, 0.17, 0.028], [-0.19, 0.02, -0.12, 0.15, 0.026]] as const) c.collar.push(cone(P("chest2", x, y, z), P("chest2", x * 1.35, y + l * 0.8, z * 1.3 - 0.02), r, r * 0.8, AMD, 0.004), cone(P("chest2", x * 1.35, y + l * 0.8, z * 1.3 - 0.02), P("chest2", x * 1.42, y + l, z * 1.36 - 0.02), r * 0.8, 0.003, AM, 0.002));
+      luva(c, { m: ND, e: M, mao: "#9aa892", curta: true });
+      c.hat.push(cone(H(0, 0.185, -0.012), H(0, 0.26, -0.014), 0.135, 0.12, M, 0.006, { sz: 1.08 }), ell(H(0, 0.262, -0.014), [0.12, 0.062, 0.13], M, 0.01)), aba(c, MD, 0.185, 0.02, 0.208, 1.12, "#4a3014"), aro(c, ND, 0.222, 0.012, 0.132);
+      c.hat.push(cone(H(0, 0.33, 0.06), H(0, 0.318, -0.12), 0.013, 0.013, MD, 0.008), cone(H(0, 0.22, 0.15), H(0, 0.235, 0.17), 0.034, 0.038, MD, 0.004), cone(H(0, 0.235, 0.166), H(0, 0.31, 0.168), 0.02, 0.018, "#f4ecd4", 0.002), cone(H(0, 0.31, 0.168), H(0, 0.385, 0.166), 0.017, 0.002, "#ffd86a", 0.002), cone(H(0.016, 0.3, 0.178), H(0.018, 0.25, 0.184), 0.0075, 0.009, "#f4ecd4", 0.002));
+      olhos(c, AM, 0.016);
+    },
+  },
+  // ------------------------------------------------------------ João-de-Palha: saco na cabeça, roupa remendada, palha saindo por todo canto
+  "joao-palha": {
+    app: A({ skin: "#c89a78", shirt: "#8a4a34", pants: "#565a4a" }), rosto: false, porte: 1.0, cabeca: 1.3,
+    veste: (c) => {
+      const PA = "#d8b45a", PC = "#f0dc94", SA = "#c2ac7e", SD = "#8f7a52", V = "#94503a", VD = "#5e2e22", CO = "#7a5a34";
+      calca(c, { m: "#565a4a", larga: true, tiras: CO }), bota(c, { m: "#4e3826", boca: "#6e5236", aneis: [CO, 2] });
+      c.leg.push(paint(box(P("thighL", 0.06, -0.09, 0.06), [0.05, 0.045, 0.08], "#8a6a3a", 0.004)), paint(box(P("shinL", -0.03, 0.02, 0.07), [0.036, 0.034, 0.06], "#5a7a8a", 0.004)));
+      vest(c, V, 1.0), frente(c, "#c8b488", 0.03);
+      c.torso.push(paint(box(P("chest", 0.1, 0.02, 0.14), [0.048, 0.05, 0.1], "#5a7a8a", 0.003)), paint(box(P("spine2", -0.085, 0.0, 0.14), [0.05, 0.042, 0.1], "#b08a3a", 0.003)), paint(box(P("chest2", -0.12, 0.02, 0.1), [0.04, 0.034, 0.1], "#6a7a44", 0.003)));
+      for (const [b, x, y, w, h] of [["chest", 0.1, 0.02, 0.048, 0.05], ["spine2", -0.085, 0.0, 0.05, 0.042]] as const) for (let i = 0; i < 4; i++) for (const s of PAR) { const e = onTorso(c, b, x + ((i - 1.5) / 1.5) * w * 0.8, y + s * h, 1, 0.002); c.trim.push(cone([e[0], e[1] - 0.009, e[2]], [e[0], e[1] + 0.009, e[2]], 0.0032, 0.0032, "#efe2c0", 0)); }
+      mangaLonga(c, V, VD, 0.074);
+      const palha = (o: Prim[], b: string, y: number, r: number, n: number, l: number, abre: number, z = 0) => { pelo(o, b, [0, y, z], r, r * 0.86, n, l, 0.016, PA, PC, abre); pelo(o, b, [0, y + 0.012, z], r * 0.94, r * 0.8, n, l * 0.75, 0.013, "#c09a42", PA, abre * 0.7, 0.2, 2 * PI + 0.2); };
+      palha(c.collar, "neck", -0.03, 0.115, 19, 0.13, 0.35), palha(c.trim, "hips", 0.035, 0.158, 24, 0.17, 1.0), palha(c.armTrim, "handL", 0.03, 0.05, 11, 0.1, 0.95), palha(c.legTrim, "shinL2", 0.075, 0.075, 12, 0.1, 0.9), palha(c.pad, "padL", -0.02, 0.07, 13, 0.12, 0.3);
+      saiote(c, VD, PA, 0.2, 0.15, 7, 0.08);
+      for (const y of [0.04, 0.062]) c.trim.push(ring(P("hips", 0, y), 0.162, 0.013, CO, 0.003, { sz: 0.86 }));
+      c.trim.push(ell(P("hips", 0.05, 0.05, 0.142), [0.028, 0.024, 0.018], CO, 0.004), cone(P("hips", 0.055, 0.045, 0.148), P("hips", 0.085, -0.13, 0.165), 0.012, 0.009, CO, 0.002), cone(P("hips", 0.045, 0.045, 0.148), P("hips", 0.03, -0.09, 0.165), 0.011, 0.008, CO, 0.002));
+      c.pad.push(ell(P("padL", 0.004, -0.012, 0), [0.09, 0.056, 0.094], V, 0.012));
+      luva(c, { m: SA, curta: true, mao: "#c89a78", tiras: undefined });
+      // o saco: pregas no pescoço, boca costurada, um olho furado maior que o outro
+      c.head.length = 0;
+      c.hideHair = true;
+      c.head.push(ell(H(0, 0.15, -0.004), [0.126, 0.15, 0.134], SA, 0.02), cone(H(0, 0.0, 0), H(0, 0.09, 0), 0.08, 0.115, SA, 0.03), cone(H(-0.006, 0.12, 0.12), H(0.0, 0.092, 0.142), 0.012, 0.018, SA, 0.02));
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * PI; c.head.push(carve(cone(H(sin(a) * 0.09, -0.005, cos(a) * 0.09), H(sin(a) * 0.128, 0.09, cos(a) * 0.132), 0.011, 0.002, SD), 0.012)); }
+      c.head.push(ring(H(0, 0.012, 0), 0.084, 0.014, CO, 0.003), paint(ell(H(0.048, 0.148, 0.122), [0.032, 0.034, 0.05], "#140a0c")), paint(ell(H(-0.046, 0.146, 0.122), [0.022, 0.026, 0.05], "#140a0c")), ell(H(0.048, 0.146, 0.108), [0.012, 0.012, 0.008], "#ff9a3a", 0), ell(H(-0.046, 0.144, 0.112), [0.0085, 0.0085, 0.007], "#ff9a3a", 0));
+      c.head.push(paint(cone(H(-0.07, 0.072, 0.12), H(0.074, 0.06, 0.12), 0.0085, 0.0085, "#2a1812", 0))); for (let i = -3; i <= 3; i++) c.head.push(paint(cone(H(i * 0.022, 0.044 + i * -0.0015, 0.13), H(i * 0.022 + 0.005, 0.09 - i * 0.002, 0.13), 0.0042, 0.0042, "#2a1812", 0)));
+      c.head.push(paint(box(H(-0.075, 0.21, 0.09), [0.034, 0.03, 0.07], SD, 0.004)));
+      aba(c, PA, 0.25, 0.03, 0.225, 1.04, "#a07c34"), copa(c, PA, [[0, 0.21, -0.012, 0.126], [0.004, 0.31, -0.02, 0.1], [0.028, 0.41, -0.05, 0.05], [0.06, 0.45, -0.075, 0.02]]);
+      for (const y of [0.25, 0.29, 0.33]) c.hat.push(paint(ell(H(0, y, -0.02), [0.2, 0.0045, 0.2], "#b08c3c")));
+      c.hat.push(ring(H(0, 0.232, -0.012), 0.124, 0.02, "#8a2f2a", 0.004, { sz: 1.06 })), pelo(c.hat, "head", [0, 0.2, -0.01], 0.23, 0.235, 26, 0.09, 0.013, PC, PA, 0.35);
+      pena(c.hat, H(0.12, 0.24, 0.02), H(0.2, 0.42, -0.06), 0.028, "#2a2430", "#4a4458");
+    },
+  },
+  // ------------------------------------------------------------ Sargento Rangel: uniforme repartido da milícia por cima do aço, chapéu de ferro amassado
+  rangel: {
+    app: A({ skin: "#b89a88", hair: "short", hair1: "#5e564e", hair2: "#a09688", beard: "short", shirt: "#7f8896", pants: "#565c6a" }), porte: 1.18,
+    veste: (c) => {
+      const V = "#3f7a4e", VD = "#244a33", X = "#e9e0c4", K = "#46311c";
+      calca(c, { m: "#565c6a", coxa: AC, canela: AC, joelho: AL, e: G }), escarcela(c, [AC, AD, AC], 3), bota(c, { m: K, peito: AC, ponta: AD, aneis: ["#2c1e12", 2], fivela: G });
+      vest(c, V, 1.04), c.torso.push(paint(box(P("chest", 0.25, -0.05, 0), [0.25, 0.5, 0.5], X, 0.001)));
+      c.torso.push(ell(P("chest2", 0, 0.034, 0.0), [0.226, 0.08, 0.15], AC, 0.006), paint(ell(P("chest2", 0, -0.022, 0), [0.32, 0.0105, 0.32], G)));
+      // espiga da vila, bordada, com o talho que ele levou
+      const e = onTorso(c, "chest", 0, 0.0, 1, 0.006); c.trim.push(cone([e[0], e[1] - 0.075, e[2]], [e[0], e[1] + 0.06, e[2]], 0.007, 0.007, G, 0.001)); for (let i = 0; i < 5; i++) for (const s of PAR) c.trim.push(cone([e[0], e[1] - 0.02 + i * 0.02, e[2]], [e[0] + s * 0.034, e[1] + 0.012 + i * 0.02, e[2]], 0.008, 0.003, G, 0.002));
+      c.torso.push(paint(cone(P("chest", 0.13, 0.05, 0.12), P("spine", 0.05, 0.02, 0.14), 0.008, 0.005, "#6a2a24", 0)));
+      golaAlta(c, AC, G, 0.022), saiote(c, V, G, 0.46, 0.154, 2, 0.12), saiote(c, X, G, 0.46, 0.152, 1, 0.12, [[0.04, 1.5]]);
+      cinto(c, K, G, 0.16, "#6a4a30"), correia(c, K, 0.024), correnteNo(c, [["chest2", -0.12, 0.05], ["chest2", 0.0, 0.0], ["chest2", 0.12, 0.05]], 0.0095, G);
+      laminas(c, [AC, AD, AC], 1.16, G, 0.046), rebites(c, G, 0.04, 0.02, 0.075, 0.014);
+      luva(c, { m: AC, e: G, boca: 0.08, mao: K, dorso: AC, aneis: [AD, 2] });
+      capa(c, VD, G, 0.92, { ragged: true, hem: 0.045, flare: 0.4 });
+      coifa(c, "#7f8896"), calota(c, AC, 0.2, 1.06, 1.02), aba(c, AC, 0.215, 0.036, 0.212, 1.06, AD);
+      c.hat.push(paint(ell(H(0, 0.218, -0.01), [0.15, 0.011, 0.16], K)), cone(H(0, 0.33, 0.07), H(0, 0.322, -0.12), 0.013, 0.013, AL, 0.01), carve(ell(H(0.1, 0.33, 0.06), [0.05, 0.05, 0.06], AC), 0.02)); for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI; c.hat.push(ell(H(sin(a) * 0.155, 0.206, cos(a) * 0.165 - 0.01), [0.009, 0.006, 0.009], G, 0.001)); }
+      for (const s of PAR) c.head.push(paint(ell(H(0.044 * s, 0.103, 0.11), [0.03, 0.011, 0.05], "#6a4658")));
+    },
+  },
+  // ------------------------------------------------------------ O Coveiro-Mor: cartola, sobretudo comprido, corvo no ombro, chaves de todas as covas
+  "coveiro-mor": {
+    app: A({ skin: "#a8b8a0", hair: "calvo", hair1: "#8a8a84", hair2: "#d0d0c8", beard: "long", shirt: "#8a8c84", pants: "#2a2c38" }), porte: 1.02,
+    veste: (c) => {
+      const N = "#343748", D = "#1c1d29", T = "#7d8d6c", K = "#4a3828", M = "#8a8a84";
+      calca(c, { m: "#2a2c38" }), bota(c, { m: "#26201e", alta: true, boca: K, aneis: ["#120e0e", 3], fivela: M });
+      vest(c, N, 1.0), frente(c, "#8a8c84", 0.034), lapela(c, D, T, 0.055), casaco(c, N, D, "#c8a04a", 4), golaAlta(c, D, T, 0.034), mangaLonga(c, N, T, 0.082, D);
+      saiote(c, N, T, 0.66, 0.15, 2, 0.15), saiote(c, D, T, 0.64, 0.148, 1, 0.1, [[-0.24, 0.24]]);
+      cinto(c, K, M, 0.156, null), chaves(c, M), corrente(c.trim, [P("hips", 0.06, 0.03, 0.15), P("hips", 0.14, -0.06, 0.13), P("hips", 0.17, 0.03, 0.06)], 0.0125, M), correia(c, K, 0.02);
+      manto(c, D, T, 1.12, M), pelo(c.collar, "chest2", [0, 0.09, -0.02], 0.2, 0.15, 13, 0.1, 0.03, D, N, 0.9);
+      lenco(c, "#6a3a3a", "#472426", 0.17), luva(c, { m: D, e: T, mao: "#8a9a84", curta: true });
+      capa(c, "#262835", D, 0.8, { ragged: true, hem: 0.03, flare: 0.35 });
+      c.hat.push(cone(H(0, 0.2, -0.014), H(0.008, 0.36, -0.03), 0.122, 0.132, D, 0.006, { sz: 1.06 }), cone(H(0.008, 0.36, -0.03), H(0.03, 0.47, -0.05), 0.132, 0.126, D, 0.012, { sz: 1.06 }), carve(ell(H(0.13, 0.42, 0.06), [0.05, 0.045, 0.05], D), 0.014)), aba(c, D, 0.21, 0.016, 0.212, 1.05), c.hat.push(ring(H(0, 0.232, -0.014), 0.124, 0.022, "#5e2a2c", 0.003, { sz: 1.07 }), ell(H(0.1, 0.235, 0.095), [0.022, 0.026, 0.012], M, 0.002));
+      for (const [x, h] of [[-0.05, 0.05], [-0.015, 0.07], [0.02, 0.045]] as const) c.hat.push(cone(H(x + 0.06, 0.222, 0.145), H(x + 0.06, 0.222 + h, 0.146), 0.0135, 0.012, "#efe6cc", 0.002), cone(H(x + 0.06, 0.222 + h, 0.146), H(x + 0.06, 0.262 + h, 0.146), 0.009, 0.001, "#c8ff7a", 0.001));
+      olhos(c, "#d0ff7a", 0.015);
+      // corvo pousado no ombro
+      const q = (x: number, y: number, z: number): V3 => P("chest2", 0.2 + x, 0.17 + y, z);
+      c.collar.push(ell(q(0, 0.05, 0), [0.042, 0.05, 0.075], "#17171f", 0.01), ell(q(0, 0.115, 0.05), [0.034, 0.034, 0.038], "#17171f", 0.012), cone(q(0, 0.11, 0.08), q(0, 0.1, 0.135), 0.014, 0.003, "#4a4a50", 0.002), cone(q(0, 0.04, -0.05), q(0, 0.0, -0.15), 0.03, 0.014, "#101018", 0.01), ...PAR.map((s) => ell(q(0.022 * s, 0.122, 0.068), [0.007, 0.007, 0.007], "#ffd84a", 0)), ...PAR.map((s) => cone(q(0.036 * s, 0.06, 0.02), q(0.034 * s, 0.02, -0.09), 0.022, 0.008, "#26263a", 0.006)));
+    },
+  },
+  // ------------------------------------------------------------ O Conde sem Terra: armadura negra lascada, elmo de asa quebrada, brasão rasgado
+  conde: {
+    app: A({ skin: "#d8b89a", shirt: "#3a4054", pants: "#2e3244" }), porte: 1.2, cabeca: 1.12,
+    veste: (c) => {
+      const M = "#59637a", D = "#2f3548", L = "#93a0b6", R = "#a8303a", RD = "#641c26", O = "#d8a24a";
+      markShiny(0.85, M, L), markShiny(0.5, D);
+      calca(c, { m: "#2e3244", coxa: M, canela: M, joelho: L, e: O, bico: L }), escarcela(c, [M, D, M], 3), bota(c, { m: M, peito: L, e: O, bico: 0.045, ponta: L });
+      placa(c, M, D, L, "quina"), golaAlta(c, M, O, 0.05), manga(c, D, D);
+      peito(c, 0, 0.03, [0.052, 0.062, 0.01], RD, 0.012, "chest2"), peito(c, 0, 0.035, [0.03, 0.036, 0.009], O, 0.02, "chest2");
+      saiote(c, D, O, 0.24, 0.154, 6, 0.09), saiote(c, R, O, 0.52, 0.154, 1, 0.09, [[-0.42, 0.42]]), saiote(c, RD, O, 0.5, 0.154, 1, 0.09, [[2.6, 3.7]]);
+      cinto(c, "#1a1c26", O, 0.162, null), correnteNo(c, [["chest2", -0.13, 0.05], ["chest", -0.02, 0.0], ["chest2", 0.13, 0.05]], 0.0115, O);
+      laminas(c, [M, D, M, D], 1.2, O, 0.044), bicos(c, L, [[[0.03, 0.06, 0.03], [0.09, 0.2, 0.05], 0.028], [[0.05, 0.05, -0.03], [0.14, 0.16, -0.07], 0.024]]);
+      luva(c, { m: M, e: O, boca: 0.084, mao: D, dorso: L, aneis: [D, 2], bico: L });
+      capa(c, R, O, 0.98, { ragged: true, hem: 0.05, flare: 0.5 });
+      elmo(c, M, "fenda"), aro(c, O, 0.17, 0.0125, 0.137), c.hat.push(paint(ell(H(0, 0.126, 0.1), [0.09, 0.02, 0.09], "#08060a")), cone(H(0, 0.27, 0.115), H(0, 0.03, 0.155), 0.014, 0.02, L, 0.008));
+      for (let i = 0; i < 4; i++) for (const s of PAR) c.hat.push(paint(ell(H(s * (0.03 + i * 0.0), 0.075 - i * 0.017, 0.15), [0.009, 0.0045, 0.05], "#08060a")));
+      for (const s of PAR) c.hat.push(ell(H(0.04 * s, 0.126, 0.118), [0.017, 0.0075, 0.008], "#ff6a3a", 0));
+      // asas do elmo: a direita inteira, a esquerda partida
+      for (const [s, n] of [[-1, 5], [1, 2]] as const) for (let i = 0; i < n; i++) c.hat.push(cone(H(s * 0.125, 0.16 + i * 0.022, -0.01 - i * 0.008), H(s * (0.2 + i * 0.012), 0.24 + i * 0.062, -0.07 - i * 0.03), 0.026 - i * 0.002, 0.006, i % 2 ? L : AL, 0.006, { sz: 0.45 }));
+      crina(c, [R, RD, R], 0.11, 0.026, -0.4, 2.3, 11);
+    },
+  },
+  // ------------------------------------------------------------ Khaled: turbante com pluma, colete azul, ombreira de sol, calça larga, sapato de bico
+  khaled: {
+    app: A({ skin: "#a86c44", hair1: "#1c1210", hair2: "#3a2620", beard: "short", shirt: "pele", pants: "#e8dcc0" }), porte: 1.1,
+    veste: (c) => {
+      const T = "#1f7480", TD = "#124a54", W = "#f0e6cc", WD = "#cbbb94", R = "#c8362e", M = "#e0b24a", MD = "#9a7028";
+      calca(c, { m: W, larga: true, aneis: [WD, 1] }), bota(c, { m: R, bico: 0.075, e: M, boca: M, ponta: M });
+      c.leg.push(cone(P("thighL2", 0, 0.02), P("shinL2", 0, 0.05), 0.112, 0.094, W, 0.03), paint(ell(P("shinL2", 0, 0.045), [0.2, 0.012, 0.2], M)));
+      vest(c, T, 0.98), c.torso.push(paint(cone(P("chest2", 0, 0.14, 0.14), P("hips", 0, 0.05, 0.14), 0.075, 0.085, c.a.skin, 0)));
+      for (const s of PAR) { c.torso.push(paint(cone(P("chest2", 0.088 * s, 0.14, 0.13), P("spine", 0.1 * s, -0.04, 0.13), 0.0125, 0.0125, M, 0))); for (let i = 0; i < 4; i++) peito(c, (0.118 + i * 0.002) * s, 0.08 - i * 0.06, [0.0115, 0.0115, 0.007], M, 0.003); }
+      correnteNo(c, [["chest2", -0.09, 0.09], ["chest2", 0, 0.03], ["chest2", 0.09, 0.09]], 0.014, M), correnteNo(c, [["chest2", -0.075, 0.085], ["chest", 0, 0.055], ["chest2", 0.075, 0.085]], 0.0105, M), peito(c, 0, 0.03, [0.028, 0.034, 0.011], M, 0.012), peito(c, 0, 0.03, [0.017, 0.021, 0.009], "#2ac0b0", 0.02);
+      // faixa vermelha enrolada e a ponta caindo
+      c.torso.push(ell(P("hips", 0, 0.07), [0.164, 0.062, 0.134], R, 0.012)); for (const y of [0.04, 0.07, 0.1]) c.torso.push(paint(ell(P("hips", 0, y), [0.3, 0.005, 0.3], shade(R, 0.7))));
+      saiote(c, R, M, 0.42, 0.158, 1, 0.08, [[0.35, 0.95]]), saiote(c, T, M, 0.36, 0.156, 1, 0.12, [[1.1, 5.2]]), c.trim.push(ell(P("hips", 0.075, 0.07, 0.135), [0.036, 0.034, 0.018], M, 0.004), ell(P("hips", 0.075, 0.07, 0.15), [0.018, 0.017, 0.01], "#2ac0b0", 0));
+      c.pad.push(ell(P("padL", 0.012, -0.002, 0), [0.108, 0.08, 0.11], M, 0.01), ell(P("padL", 0.04, -0.055, 0), [0.096, 0.044, 0.1], MD, 0.003), carve(ell(P("padL", 0.036, -0.11, 0), [0.088, 0.06, 0.094], M), 0.005)), bicos(c, M, [0, 1, 2, 3, 4].map((i) => { const a = -0.9 + i * 0.45; return [[0.03, 0.05, a * 0.075], [0.09 + cos(a) * 0.03, 0.15, a * 0.13], 0.021] as [V3, V3, number]; })), rebites(c, "#2ac0b0", 0.02, 0.05, 0.05, 0.013);
+      luva(c, { m: M, e: MD, boca: 0.074, aneis: [MD, 3], placa: T });
+      capa(c, TD, M, 0.86, { hem: 0.06, flare: 0.5 });
+      for (let i = 0; i < 4; i++) c.hat.push(ring(H(i % 2 ? 0.014 : -0.014, 0.2 + i * 0.042, -0.016), [0.1, 0.102, 0.078, 0.046][i], [0.05, 0.05, 0.05, 0.042][i], i % 2 ? WD : W, 0.008, { sz: 1.08 })); c.hat.push(ell(H(0, 0.34, -0.016), [0.05, 0.034, 0.054], R, 0.01), ell(H(0, 0.232, 0.146), [0.03, 0.036, 0.016], M, 0.004), ell(H(0, 0.232, 0.16), [0.017, 0.022, 0.01], "#2ac0b0", 0));
+      pena(c.hat, H(0, 0.25, 0.15), H(0.012, 0.5, 0.06), 0.034, T, "#2ac0b0"), pena(c.hat, H(0.012, 0.25, 0.146), H(0.07, 0.42, 0.06), 0.024, W, M), c.hat.push(cone(H(0.05, 0.17, -0.14), H(0.11, -0.04, -0.21), 0.032, 0.05, W, 0.01, { sz: 0.4 }));
+      for (const s of PAR) c.hat.push(...ring3(H(0.112 * s, 0.062, 0.0), 0.018, 0.005, M));
+    },
+  },
+  // ------------------------------------------------------------ Capitã Ferrugem: casaca azul, cabelo de fogo, chapéu de pluma, bombas no cinto
+  ferrugem: {
+    app: A({ female: true, skin: "#e8b48e", hair: "medio", hair1: "#c0381c", hair2: "#ff8a4a", shirt: "#f0e8d8", pants: "#3a3440" }), porte: 1.08,
+    veste: (c) => {
+      const N = "#27507c", D = "#183250", W = "#f4ecdc", K = "#5a3420", KD = "#33200f";
+      calca(c, { m: "#3a3440", tiras: undefined }), bota(c, { m: K, alta: true, boca: "#8a5636", aneis: [KD, 2], fivela: G, ponta: KD });
+      vest(c, N, 1.02), frente(c, W, 0.048), lapela(c, D, G, 0.066), alamares(c, G, 4, 0.1), mangaLonga(c, N, G, 0.076, D);
+      for (let i = 0; i < 4; i++) peito(c, 0, 0.09 - i * 0.034, [0.032 - i * 0.004, 0.022, 0.016], i % 2 ? "#ddd2bc" : W, 0.006, "chest2", 0.006);
+      saiote(c, N, G, 0.5, 0.15, 3, 0.15, [[0.62, 3.0], [3.28, 5.66]]), cinto(c, KD, G, 0.156, null), correia(c, K, 0.024), correia(c, KD, 0.014, -1);
+      for (const t of [-0.9, 0.55, 1.15]) { const s = sin(t), k = cos(t), q = (y: number): V3 => P("hips", s * 0.18, y, k * 0.155); c.trim.push(ell(q(-0.03), [0.036, 0.036, 0.036], "#2a2830", 0.002), cone(q(0.0), q(0.02), 0.013, 0.013, G, 0.002), cone(q(0.02), P("hips", s * 0.2, 0.045, k * 0.17), 0.004, 0.003, "#e8d8a8", 0.001)); }
+      dragona(c, G, GD), luva(c, { m: K, e: G, boca: 0.08, mao: KD, aneis: [KD, 1] }), lenco(c, "#c8302a", "#8a1e1c", 0);
+      capa(c, D, G, 0.7, { ragged: true, hem: 0.04, flare: 0.4 });
+      c.hideHair = true, c.fringe = true, tricornio(c, "#22222e", "#c8302a", G);
+      for (const s of PAR) { cadeia(c.hair, [[H(0.095 * s, 0.17, -0.02), 0.04], [H(0.12 * s, 0.05, -0.02), 0.042], [H(0.13 * s, -0.06, 0.02), 0.034], [H(0.12 * s, -0.15, 0.05), 0.01]], ["#c0381c", "#da5a30"], 0.02), cadeia(c.hair, [[H(0.05 * s, 0.17, -0.09), 0.05], [H(0.07 * s, 0.02, -0.12), 0.052], [H(0.08 * s, -0.12, -0.12), 0.036], [H(0.06 * s, -0.22, -0.11), 0.01]], ["#a83018", "#c0381c"], 0.02); }
+      pena(c.hat, H(-0.1, 0.27, 0.06), H(-0.2, 0.48, -0.12), 0.05, "#e84a3a", "#ff8a6a"), pena(c.hat, H(-0.09, 0.26, 0.07), H(-0.24, 0.38, -0.08), 0.036, "#c8302a", "#e84a3a"), c.hat.push(ell(H(-0.08, 0.27, 0.095), [0.026, 0.026, 0.016], G, 0.003));
+      for (const s of PAR) c.hat.push(...ring3(H(0.108 * s, 0.056, 0.0), 0.02, 0.005, G));
+    },
+  },
+  // ------------------------------------------------------------ Capitão Afogado: barba de tentáculo, casaca podre, craca e alga por cima do ouro
+  "capitao-afogado": {
+    app: A({ skin: "#74b4aa", shirt: "#a8c8b8", pants: "#1e3a40" }), porte: 1.18, cabeca: 1.22,
+    veste: (c) => {
+      const V = "#2c625e", D = "#173a38", O = "#c8a04a", OD = "#8a6a28", AL2 = "#3f8a52", CR = "#c8c8b0", TE = "#4a94a0", TD = "#357684";
+      calca(c, { m: "#1e3a40", tiras: AL2 }), bota(c, { m: "#22302e", alta: true, boca: "#3a5048", aneis: [D, 2], fivela: O });
+      vest(c, V, 1.05), frente(c, "#a8c8b8", 0.05), lapela(c, D, O, 0.07), mangaLonga(c, V, O, 0.084, D), casaco(c, V, D, O, 3);
+      saiote(c, V, O, 0.54, 0.156, 3, 0.16, [[0.5, 3.0], [3.28, 5.78]]), cinto(c, D, O, 0.164, null), correia(c, "#3a2e22", 0.028), corrente(c.trim, [P("hips", -0.1, 0.03, 0.15), P("hips", 0.0, -0.09, 0.18), P("hips", 0.12, 0.03, 0.14)], 0.016, "#5a6a70");
+      // alga pendurada e craca grudada
+      for (const [b, x, y, l] of [["chest2", 0.13, 0.05, 0.2], ["chest2", -0.15, 0.06, 0.26], ["spine2", 0.1, 0.0, 0.22], ["hips", -0.09, 0.04, 0.24], ["hips", 0.15, 0.04, 0.18]] as const) { const e = b === "hips" ? P("hips", x, y, 0.15) : onTorso(c, b, x, y, 1, 0.012); cadeia(c.trim, [[e, 0.013], [[e[0] + 0.012, e[1] - l * 0.4, e[2] + 0.014], 0.02], [[e[0] - 0.008, e[1] - l * 0.75, e[2] + 0.016], 0.015], [[e[0] + 0.01, e[1] - l, e[2] + 0.01], 0.004]], [AL2, "#57a866"], 0.004); }
+      const craca = (o: Prim[], p: V3, r: number) => o.push(cone([p[0], p[1] - r * 0.4, p[2]], [p[0], p[1] + r * 0.6, p[2] + r * 0.5], r, r * 0.55, CR, 0.003), ell([p[0], p[1] + r * 0.62, p[2] + r * 0.55], [r * 0.36, r * 0.3, r * 0.36], "#26383a", 0));
+      for (const [b, x, y, r] of [["chest", -0.12, 0.03, 0.026], ["chest", -0.085, 0.07, 0.018], ["spine2", 0.13, 0.03, 0.024], ["chest2", 0.17, -0.02, 0.02]] as const) craca(c.trim, onTorso(c, b, x, y, 1, 0.006), r);
+      dragona(c, O, OD), craca(c.pad, P("padL", 0.03, 0.06, 0.05), 0.026), craca(c.pad, P("padL", 0.06, 0.05, 0.0), 0.02);
+      luva(c, { m: D, e: O, boca: 0.08, mao: "#5a9a92" });
+      capa(c, D, AL2, 0.88, { ragged: true, hem: 0.03, flare: 0.45 });
+      // tentáculos no lugar da barba, com ventosa clara
+      for (let i = -3; i <= 3; i++) { const x = i * 0.024, l = 0.24 - abs(i) * 0.03 + (i % 2 ? 0.03 : 0), g = i % 2 ? TE : TD, w = sin(i * 2.1) * 0.03; cadeia(c.head, [[H(x, 0.052, 0.088), 0.027], [H(x * 1.5, 0.0, 0.122 - abs(i) * 0.012), 0.026], [H(x * 1.9 + w * 0.5, -l * 0.45, 0.13 - abs(i) * 0.014), 0.021], [H(x * 2.1 + w, -l * 0.8, 0.118 - abs(i) * 0.01), 0.013], [H(x * 2.2 + w * 1.9, -l, 0.142 - abs(i) * 0.01), 0.004]], g, 0.008); for (let k = 0; k < 3; k++) c.head.push(ell(H(x * (1.5 + k * 0.2) + w * k * 0.28, -0.015 - k * l * 0.22, 0.148 - abs(i) * 0.013 - k * 0.002), [0.008, 0.008, 0.006], "#a8dcd8", 0)); }
+      c.head.push(paint(ell(H(0.07, 0.17, 0.08), [0.02, 0.018, 0.05], "#8accc0")), paint(ell(H(-0.08, 0.09, 0.07), [0.018, 0.022, 0.05], "#8accc0")));
+      tricornio(c, "#1e2e36", "#122026", O, 1.06), craca(c.hat, H(0.1, 0.3, 0.05), 0.026), craca(c.hat, H(0.135, 0.28, 0.0), 0.018), craca(c.hat, H(-0.12, 0.29, -0.03), 0.022);
+      c.hat.push(cone(H(0, 0.345, 0.17), H(0, 0.26, 0.2), 0.0095, 0.0095, O, 0.002), cone(H(-0.03, 0.33, 0.176), H(0.03, 0.33, 0.176), 0.008, 0.008, O, 0.002)); for (const s of PAR) c.hat.push(cone(H(0, 0.26, 0.2), H(0.034 * s, 0.276, 0.196), 0.0095, 0.008, O, 0.003), cone(H(0.034 * s, 0.276, 0.196), H(0.046 * s, 0.3, 0.19), 0.008, 0.002, O, 0.002));
+      for (const s of PAR) cadeia(c.hat, [[H(0.115 * s, 0.2, -0.05), 0.02], [H(0.135 * s, 0.1, -0.06), 0.024], [H(0.12 * s, 0.0, -0.05), 0.016], [H(0.13 * s, -0.07, -0.05), 0.004]], [AL2, "#57a866"], 0.006);
+      olhos(c, "#d8fff4", 0.017);
+    },
+  },
+  // ------------------------------------------------------------ O Rei Queimado: manto de carvão rachado em brasa, coroa que ainda arde
+  "queimado-rei": {
+    app: A({ skin: "#3e2824", shirt: "#3a2220", pants: "#2a1816" }), rosto: false, porte: 1.16, cabeca: 1.22,
+    veste: (c) => {
+      const M = "#46281f", D = "#241312", B = "#ff7a1a", BC = "#ffd04a", CA = "#1c1012";
+      calca(c, { m: "#2a1816" }), bota(c, { m: CA, e: B });
+      vest(c, M, 1.06), mangaLonga(c, M, B, 0.1, D), saiote(c, M, B, 0.74, 0.156, 2, 0.2), saiote(c, D, B, 0.72, 0.154, 1, 0.12, [[-0.3, 0.3]]);
+      // rachaduras acesas: riscos que se ramificam no peito e na saia
+      const risco = (b: string, l: [number, number][]) => { for (let i = 0; i + 1 < l.length; i++) c.trim.push(cone(onTorso(c, b, l[i][0], l[i][1], 1, 0.0), onTorso(c, b, l[i + 1][0], l[i + 1][1], 1, 0.0), 0.0075, 0.005, i % 2 ? BC : B, 0.002)); };
+      risco("chest", [[-0.13, 0.08], [-0.08, 0.04], [-0.09, -0.01], [-0.04, -0.05]]), risco("chest", [[-0.08, 0.04], [-0.02, 0.05]]), risco("chest", [[0.14, 0.05], [0.1, 0.0], [0.05, 0.01], [0.03, -0.05]]), risco("spine2", [[0.1, 0.03], [0.06, -0.02], [0.08, -0.06]]);
+      cinto(c, CA, B, 0.164, null), peito(c, 0, 0.0, [0.05, 0.056, 0.02], CA, 0.004), peito(c, 0, 0.0, [0.032, 0.038, 0.018], BC, 0.014);
+      c.pad.push(ell(P("padL", 0.012, 0, 0), [0.122, 0.082, 0.124], CA, 0.012), ell(P("padL", 0.044, -0.056, 0), [0.112, 0.05, 0.114], M, 0.003), paint(ell(P("padL", 0.03, -0.03, 0), [0.18, 0.0095, 0.18], B))), bicos(c, CA, [[[0.0, 0.05, 0.05], [0.05, 0.2, 0.08], 0.038], [[0.03, 0.06, 0.0], [0.13, 0.25, -0.01], 0.042], [[0.0, 0.05, -0.05], [0.07, 0.18, -0.09], 0.036]]), bicos(c, B, [[[0.04, 0.1, 0.025], [0.09, 0.2, 0.035], 0.017], [[0.06, 0.08, -0.03], [0.11, 0.17, -0.045], 0.015]]);
+      luva(c, { m: D, e: B, mao: "#3e2824", curta: true });
+      capa(c, D, B, 1.02, { ragged: true, hem: 0.05, flare: 0.55 });
+      c.collar.push(cone(P("chest2", 0.1, 0.09, -0.1), P("chest2", 0.24, 0.3, -0.16), 0.07, 0.014, M, 0.02, { sz: 0.6 }), cone(P("chest2", -0.1, 0.09, -0.1), P("chest2", -0.24, 0.3, -0.16), 0.07, 0.014, M, 0.02, { sz: 0.6 }), cone(P("chest2", 0, 0.1, -0.13), P("chest2", 0, 0.34, -0.2), 0.08, 0.016, M, 0.02, { sz: 0.6 }));
+      cranio(c, "#4a322c", BC), c.head.push(paint(cone(H(0.05, 0.24, 0.08), H(0.07, 0.17, 0.09), 0.006, 0.004, B, 0)), paint(cone(H(0.07, 0.17, 0.09), H(0.055, 0.1, 0.09), 0.004, 0.005, B, 0)), paint(cone(H(-0.03, 0.25, 0.09), H(-0.06, 0.2, 0.09), 0.006, 0.003, B, 0))), pesc(c, "#3e2824");
+      c.hat.push(ring(H(0, 0.222, -0.012), 0.12, 0.021, CA, 0.004, { sz: 1.08 }), ring(H(0, 0.222, -0.012), 0.134, 0.0085, B, 0.002, { sz: 1.08 }));
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI, s = sin(a), k = cos(a), l = 0.13 + (i % 3) * 0.045; c.hat.push(cone(H(s * 0.115, 0.23, -0.012 + k * 0.122), H(s * 0.14 + 0.012, 0.23 + l, -0.03 + k * 0.14), 0.032, 0.003, B, 0.01), cone(H(s * 0.105, 0.23, -0.012 + k * 0.112), H(s * 0.12 + 0.01, 0.23 + l * 0.68, -0.024 + k * 0.12), 0.026, 0.004, BC, 0.004)); }
+    },
+  },
+  // ------------------------------------------------------------ Porta-Estandarte: legionário de osso, pele de leão sobre o elmo, couraça com louros
+  "porta-estandarte": {
+    app: A({ skin: "#e2d3ac", shirt: "#7a2a34", pants: "#d8c8a0" }), rosto: false, porte: 1.08, cabeca: 1.22,
+    veste: (c) => {
+      const B = "#a8783a", BD = "#6a4820", BL = "#d8aa62", R = "#8a2a3a", RD = "#561824", O = "#e2d3ac", P1 = "#c8924e", P2 = "#8a5a2c";
+      markShiny(0.7, B, BL), markShiny(0.4, BD);
+      c.arm.length = 0, c.arm.push(cone(P("upperArmL", 0, -0.02), P("foreArmL", 0, 0.01), 0.038, 0.032, O, 0.02), ell(P("foreArmL", 0, 0, 0), [0.042, 0.04, 0.042], O, 0.014), cone(P("foreArmL", 0.01, 0, 0), P("handL", 0.012, 0.01), 0.026, 0.021, O, 0.006), cone(P("foreArmL", -0.012, 0, 0), P("handL", -0.012, 0.01), 0.024, 0.02, O, 0.006), ell(P("upperArmL", 0, -0.01), [0.06, 0.05, 0.06], R, 0.02));
+      c.leg.length = 0, c.leg.push(cone(P("thighL", 0, 0.01), P("shinL", 0, 0.01), 0.05, 0.038, O, 0.02), ell(P("shinL", 0, 0.006, 0.01), [0.05, 0.046, 0.05], O, 0.014), cone(P("shinL", 0, 0), P("shinL2", 0, -0.08), 0.034, 0.028, O, 0.01), cone(P("shinL", 0, -0.03, 0.012), P("shinL2", 0, -0.07, 0.008), 0.056, 0.048, B, 0.004), ell(P("shinL", 0, 0.014, 0.04), [0.052, 0.054, 0.034], BL, 0.004)), bota(c, { m: "#5a3a24", aneis: ["#3a2414", 3], ponta: O });
+      placa(c, B, BD, BL, "globo"), golaAlta(c, BD, BL, 0.0);
+      const e = onTorso(c, "chest", 0, 0.02, 1, 0.012); for (const s of PAR) for (let i = 0; i < 5; i++) c.trim.push(ell([e[0] + s * (0.03 + i * 0.022), e[1] - 0.02 + i * i * 0.005, e[2] - i * 0.007], [0.017, 0.01, 0.007], G, 0.002)); c.trim.push(ell(e, [0.026, 0.026, 0.012], G, 0.003), ell([e[0], e[1], e[2] + 0.01], [0.014, 0.014, 0.008], R, 0));
+      saiote(c, R, G, 0.24, 0.156, 11, 0.1), saiote(c, RD, G, 0.32, 0.15, 11, 0.08), cinto(c, "#4a2a1c", G, 0.162, null);
+      laminas(c, [B, BD, B], 1.06, G, 0.044), luva(c, { m: B, e: G, mao: O, boca: 0.066 }), capa(c, R, G, 1.0, { ragged: true, hem: 0.05, flare: 0.45 });
+      cranio(c, O, "#ff8a3a"), pesc(c, O);
+      // cabeça e juba do leão por cima do crânio; as patas atadas no peito
+      c.hat.push(ell(H(0, 0.235, -0.02), [0.142, 0.1, 0.152], P1, 0.02), ell(H(0, 0.262, 0.115), [0.075, 0.05, 0.075], P1, 0.03), ell(H(0, 0.268, 0.18), [0.032, 0.022, 0.02], "#2a1a14", 0.006), carve(box(H(0, 0.13, 0.08), [0.3, 0.072, 0.3], P1, 0.004), 0.008)); for (const s of PAR) c.hat.push(ell(H(0.105 * s, 0.33, -0.02), [0.034, 0.036, 0.02], P2, 0.008), ell(H(0.048 * s, 0.302, 0.105), [0.016, 0.012, 0.012], "#1a1210", 0), cone(H(0.044 * s, 0.226, 0.15), H(0.042 * s, 0.17, 0.158), 0.012, 0.002, "#fbf4e0", 0.002));
+      pelo(c.hat, "head", [0, 0.22, -0.03], 0.13, 0.14, 15, 0.15, 0.036, P2, "#a87038", 0.8, 0.8, 5.5), golaPele(c, P2, "#a87038", 0.13, 15, 0.6);
+      for (const s of PAR) cadeia(c.trim, [[onTorso(c, "chest2", 0.11 * s, 0.09, 1, 0.014), 0.034], [onTorso(c, "chest2", 0.06 * s, 0.03, 1, 0.02), 0.03], [onTorso(c, "chest", 0.018 * s, 0.075, 1, 0.024), 0.026]], P1, 0.01);
+    },
+  },
+  // ------------------------------------------------------------ O Rei Ossudo: quatro braços, costelas abertas com luz dentro, coroa de osso
+  "rei-ossudo": {
+    app: A({ skin: "#dccda4", shirt: "#dccda4", pants: "#3a2848" }), rosto: false, porte: 1.14, cabeca: 1.3,
+    veste: (c) => {
+      const O = "#dccda4", OD = "#a8946a", R = "#4e3860", RD = "#2c1c38", L = "#c87aff";
+      c.torso.length = 0;
+      c.torso.push(cone(P("hips", 0, 0.03, -0.03), P("neck", 0, 0, -0.03), 0.046, 0.04, O, 0.01), ell(P("chest", 0, 0.0, 0.0), [0.085, 0.09, 0.075], L, 0.004), cone(P("neck", 0, -0.02, -0.02), P("neck2", 0, 0.03, 0), 0.038, 0.036, O, 0.01));
+      for (let i = 0; i < 5; i++) c.torso.push(ring(P("chest", 0, 0.115 - i * 0.055, 0.0), [0.15, 0.172, 0.172, 0.156, 0.13][i], 0.0165, i % 2 ? O : "#cdbd92", 0.004, { sz: 0.76 }));
+      c.torso.push(box(P("chest", 0, 0.02, 0.122), [0.02, 0.1, 0.012], O, 0.01, [0.06, 0, 0], 0.006)); for (const s of PAR) c.torso.push(cone(P("chest2", 0.02 * s, 0.06, 0.09), P("chest2", 0.2 * s, 0.085, 0.0), 0.022, 0.02, O, 0.008), ell(P("chest2", 0.12 * s, 0.03, -0.1), [0.07, 0.08, 0.02], O, 0.01));
+      c.arm.length = 0, c.arm.push(ell(P("upperArmL", 0, 0), [0.052, 0.05, 0.052], O, 0.02), cone(P("upperArmL", 0, 0), P("foreArmL", 0, 0.01), 0.034, 0.03, O, 0.014), ell(P("foreArmL", 0, 0), [0.042, 0.038, 0.042], O, 0.014), cone(P("foreArmL", 0.012, 0), P("handL", 0.013, 0.01), 0.024, 0.02, O, 0.004), cone(P("foreArmL", -0.013, 0), P("handL", -0.012, 0.01), 0.022, 0.019, O, 0.004), ring(P("handL", 0, 0.03), 0.034, 0.011, L, 0.002));
+      calca(c, { m: RD }), bota(c, { m: RD, e: L });
+      saiote(c, R, L, 0.68, 0.15, 2, 0.22), saiote(c, RD, L, 0.66, 0.148, 1, 0.14, [[-0.34, 0.34]]), cinto(c, RD, L, 0.158, null);
+      for (const s of [-0.75, 0.75, 2.2, -2.2]) { const q = P("hips", sin(s) * 0.175, 0.01, cos(s) * 0.15); c.trim.push(ell(q, [0.036, 0.038, 0.034], O, 0.004), ell([q[0], q[1] - 0.03, q[2] + 0.006], [0.02, 0.018, 0.02], O, 0.006), ...PAR.map((k) => ell([q[0] + k * 0.014 * cos(s), q[1] + 0.002, q[2] + 0.026 * Math.sign(cos(s))], [0.0095, 0.0105, 0.012], "#241430", 0))); }
+      c.pad.push(ell(P("padL", 0.012, 0.016, 0), [0.092, 0.078, 0.094], O, 0.01), carve(ell(P("padL", 0.03, -0.066, 0), [0.08, 0.05, 0.086], O), 0.006), ...PAR.map((k) => paint(ell(P("padL", 0.075, 0.022, k * 0.036), [0.036, 0.024, 0.022], "#241430"))), ell(P("padL", 0.09, 0.022, 0.036), [0.011, 0.011, 0.01], L, 0), ell(P("padL", 0.09, 0.022, -0.036), [0.011, 0.011, 0.01], L, 0)), bicos(c, OD, [[[0, 0.07, 0.05], [0.03, 0.2, 0.08], 0.024], [[0.02, 0.08, 0], [0.06, 0.24, 0], 0.026], [[0, 0.07, -0.05], [0.03, 0.2, -0.09], 0.024]]);
+      espinhaco(c, OD, [[[0, 0.06, -0.13], [0, 0.17, -0.25], 0.03], [[0, -0.03, -0.13], [0, 0.05, -0.27], 0.03], [[0, -0.12, -0.12], [0, -0.06, -0.25], 0.026]]);
+      capa(c, RD, L, 1.0, { ragged: true, hem: 0.04, flare: 0.5 });
+      cranio(c, O, "#e0a8ff"), c.hat.push(ring(H(0, 0.215, -0.01), 0.116, 0.018, OD, 0.006, { sz: 1.08 }), ell(H(0, 0.226, 0.118), [0.026, 0.034, 0.018], L, 0.002)); for (let i = 0; i < 9; i++) { const a = ((i / 8) * 2 - 1) * 2.5; c.hat.push(cone(H(sin(a) * 0.112, 0.215, cos(a) * 0.12 - 0.01), H(sin(a) * 0.19, 0.42 - abs(a) * 0.045, cos(a) * 0.17 - 0.04), 0.028, 0.004, i % 2 ? O : OD, 0.01)); }
+      for (const s of PAR) cadeia(c.hat, [[H(0.1 * s, 0.13, -0.02), 0.034], [H(0.2 * s, 0.1, 0.0), 0.028], [H(0.25 * s, 0.16, 0.06), 0.018], [H(0.235 * s, 0.24, 0.1), 0.004]], OD, 0.01);
+    },
+  },
+  // ------------------------------------------------------------ O Centurião: crista roxa atravessada, lorica de lâminas, medalhas de trezentos anos
+  centuriao: {
+    app: A({ skin: "#b89ac8", hair: "short", hair1: "#4a3a5a", hair2: "#8a78a0", shirt: "#7a2438", pants: "#5a2e2a" }), porte: 1.2,
+    veste: (c) => {
+      const M = "#a8b2c2", D = "#5e687a", L = "#e2e9f2", R = "#8a2440", RD = "#541428", V = "#6a38a8", VD = "#40206c", K = "#4a2a20";
+      calca(c, { m: "#5a2e2a" }), c.leg.push(cone(P("shinL", 0, -0.03, 0.006), P("shinL2", 0, -0.075, 0.002), 0.08, 0.062, M, 0.004), ell(P("shinL", 0, 0.016, 0.03), [0.076, 0.066, 0.062], L, 0.004), paint(ell(P("shinL", 0, -0.05), [0.2, 0.01, 0.2], G))), bota(c, { m: K, aneis: ["#2c1812", 4], ponta: "#b89ac8" });
+      vest(c, R, 1.03); for (let i = 0; i < 6; i++) c.torso.push(ell(P("spine", 0, 0.262 - i * 0.05, 0.008), [0.212 - i * 0.012, 0.031, 0.156 - i * 0.006], i % 2 ? D : M, 0.003)); c.torso.push(ell(P("chest2", 0, 0.036, 0), [0.232, 0.08, 0.154], M, 0.008), paint(ell(P("chest2", 0, -0.02, 0), [0.32, 0.009, 0.32], G))), golaAlta(c, D, G, 0.0);
+      // arreio com discos de bronze
+      correia(c, K, 0.018), correia(c, K, 0.018, -1); for (const [x, y, g] of [[0, 0.06, "#c87aff"], [-0.085, 0.045, G], [0.085, 0.045, G], [-0.06, -0.03, G], [0.06, -0.03, G]] as const) peito(c, x, y, [0.03, 0.03, 0.011], G, 0.022), peito(c, x, y, [0.017, 0.017, 0.008], g === G ? GD : g, 0.031);
+      saiote(c, RD, G, 0.36, 0.158, 12, 0.11), saiote(c, R, G, 0.26, 0.162, 12, 0.12), cinto(c, K, G, 0.168, null);
+      laminas(c, [M, D, M, D], 1.18, G, 0.04), rebites(c, G, 0.04, 0.02, 0.07, 0.014), manga(c, R, G, 1.05), luva(c, { m: M, e: G, boca: 0.078, mao: K, aneis: [D, 2] });
+      capa(c, V, G, 1.0, { hem: 0.07, flare: 0.5, emblem: G });
+      c.hat.push(ell(H(0, 0.19, -0.012), [0.134, 0.128, 0.15], M, 0.016), carve(box(H(0, 0.09, 0.1), [0.09, 0.08, 0.12], M, 0.03), 0.01), ell(H(0, 0.06, -0.1), [0.13, 0.03, 0.09], M, 0.012), box(H(0, 0.196, 0.125), [0.108, 0.013, 0.036], G, 0.008, [0.2, 0, 0], 0.004)); for (const s of PAR) c.hat.push(box(H(0.108 * s, 0.075, 0.035), [0.011, 0.062, 0.05], L, 0.016, [0, 0.25 * s, 0.05 * s], 0.006), ell(H(0.12 * s, 0.14, 0.02), [0.012, 0.022, 0.022], G, 0.003));
+      for (let i = 0; i < 13; i++) { const a = -1.45 + (i / 12) * 2.9, s = sin(a), k = cos(a); c.hat.push(cone(H(s * 0.12, 0.19 + k * 0.13, -0.012), H(s * 0.24, 0.19 + k * 0.27, -0.02), 0.024, 0.032, i % 2 ? V : VD, 0.004, { sz: 0.8 })); } c.hat.push(...ring3(H(0, 0.19, -0.012), 0.138, 0.0135, G));
+      olhos(c, "#f0a8ff", 0.0155);
+    },
+  },
+  // ------------------------------------------------------------ Morvan: máscara branca chorando roxo, capuz de pontas, runas acesas na barra
+  morvan: {
+    app: A({ skin: "#c8c0d8", shirt: "#2e1c4c", pants: "#120a22" }), rosto: false, porte: 1.08, cabeca: 1.26, flutua: true, maos: "spread",
+    veste: (c) => {
+      const C = "#33205a", K = "#150c28", V = "#d866ff", VD = "#7a3cc0", W = "#e2e6f0";
+      calca(c, { m: K }), bota(c, { m: K, bico: 0.05 });
+      vest(c, C, 1.04), frente(c, K, 0.05), lapela(c, K, V, 0.058), mangaLonga(c, C, V, 0.112, K);
+      saiote(c, C, V, 0.78, 0.154, 2, 0.17), saiote(c, K, V, 0.76, 0.152, 1, 0.1, [[-0.26, 0.26]]), saiote(c, VD, V, 0.5, 0.158, 1, 0.13, [[0.5, 1.0], [-1.0, -0.5]]);
+      cinto(c, K, V, 0.162, null), corrente(c.trim, [P("hips", -0.12, 0.04, 0.14), P("hips", 0, -0.05, 0.175), P("hips", 0.12, 0.04, 0.14)], 0.0125, W);
+      peito(c, 0, 0.02, [0.048, 0.055, 0.014], W, 0.006), peito(c, 0, 0.02, [0.034, 0.04, 0.013], V, 0.014), peito(c, 0, 0.02, [0.009, 0.034, 0.01], K, 0.026);
+      for (const [x, y] of [[-0.1, 0.06], [0.1, 0.06], [-0.12, -0.01], [0.12, -0.01]]) { const e = onTorso(c, "chest", x, y, 1, 0.003); c.trim.push(cone([e[0] - 0.012, e[1] - 0.016, e[2]], [e[0] + 0.012, e[1] + 0.016, e[2]], 0.0042, 0.0042, V, 0), cone([e[0] + 0.012, e[1] - 0.006, e[2]], [e[0] - 0.006, e[1] + 0.02, e[2]], 0.0036, 0.0036, V, 0)); }
+      c.pad.push(cone(P("padL", -0.04, 0.02, 0), P("padL", 0.2, 0.13, -0.03), 0.098, 0.008, C, 0.02), ell(P("padL", 0.01, -0.02, 0), [0.108, 0.066, 0.112], C, 0.03), paint(cone(P("padL", 0.02, 0.08, 0.02), P("padL", 0.21, 0.14, -0.03), 0.018, 0.006, V, 0)), paint(ell(P("padL", 0.02, -0.058, 0), [0.17, 0.011, 0.17], V)));
+      espinhaco(c, C, [[[0.1, 0.1, -0.09], [0.27, 0.36, -0.2], 0.075], [[-0.1, 0.1, -0.09], [-0.27, 0.36, -0.2], 0.075]]), luva(c, { m: K, e: V, mao: W, curta: true }), capa(c, "#22143e", V, 1.06, { ragged: true, stars: "#a870ff", hem: 0.05, flare: 0.55 });
+      c.head.length = 0, c.head.push(ell(H(0, 0.13, 0.02), [0.096, 0.122, 0.094], W, 0.01), cone(H(0, 0.14, 0.1), H(0, 0.09, 0.122), 0.01, 0.014, W, 0.014)); for (const s of PAR) c.head.push(paint(cone(H(0.018 * s, 0.132, 0.12), H(0.074 * s, 0.158, 0.09), 0.012, 0.0155, "#0c0616", 0)), ell(H(0.045 * s, 0.146, 0.1), [0.0125, 0.0095, 0.008], V, 0), paint(cone(H(0.046 * s, 0.122, 0.11), H(0.05 * s, 0.03, 0.09), 0.0065, 0.003, V, 0)), paint(cone(H(0.02 * s, 0.19, 0.11), H(0.07 * s, 0.2, 0.08), 0.004, 0.003, "#8a8098", 0))); c.head.push(paint(cone(H(-0.026, 0.066, 0.11), H(0.026, 0.066, 0.11), 0.0045, 0.0045, "#0c0616", 0)), paint(ell(H(0, 0.216, 0.1), [0.016, 0.026, 0.05], V)));
+      c.hat.push(ell(H(0, 0.172, -0.03), [0.152, 0.158, 0.16], C, 0.03), ell(H(0, 0.03, -0.03), [0.146, 0.075, 0.136], C, 0.05), cone(H(0, 0.28, -0.08), H(0, 0.36, -0.3), 0.09, 0.012, C, 0.05), carve(ell(H(0, 0.11, 0.14), [0.099, 0.122, 0.13], C), 0.012), paint(ell(H(0, 0.11, 0.14), [0.113, 0.137, 0.145], VD)), cone(H(0, 0.3, 0.02), H(0, 0.3, 0.13), 0.05, 0.012, C, 0.04)); for (const s of PAR) cadeia(c.hat, [[H(0.12 * s, 0.24, -0.02), 0.036], [H(0.2 * s, 0.32, -0.04), 0.026], [H(0.22 * s, 0.43, -0.02), 0.004]], [VD, V], 0.012);
+    },
+  },
+  // ------------------------------------------------------------ O Camareiro: peruca empoada, casaca de libré, renda, meia branca e monóculo
+  camareiro: {
+    app: A({ skin: "#efe0d4", hair1: "#d8d0c8", hair2: "#ffffff", shirt: "#f8f2e6", pants: "#f0e8d8" }), porte: 1.06,
+    veste: (c) => {
+      const V = "#7e2040", D = "#4a1024", W = "#f8f2e6", WD = "#d4cab8", K = "#1e1618";
+      calca(c, { m: "#3a1420" }), c.leg.push(cone(P("shinL", 0, -0.02), P("shinL2", 0, -0.09), 0.066, 0.052, W, 0.01), paint(ell(P("shinL", 0, -0.012), [0.2, 0.013, 0.2], G))), bota(c, { m: K, sola: D }), c.foot.push(box(P("footL", 0, 0.034, 0.074), [0.03, 0.022, 0.009], G, 0.008, [-0.5, 0, 0], 0.002));
+      vest(c, V, 1.02), frente(c, W, 0.042), lapela(c, D, G, 0.062), alamares(c, G, 4, 0.115), golaAlta(c, D, G, 0.02), mangaLonga(c, V, G, 0.08, D);
+      for (let i = 0; i < 5; i++) peito(c, 0, 0.1 - i * 0.034, [0.036 - i * 0.003, 0.021, 0.018], i % 2 ? WD : W, 0.008, "chest2", 0.006); pelo(c.armTrim, "handL", [0, 0.032, 0], 0.055, 0.055, 11, 0.055, 0.021, W, WD, 0.8);
+      saiote(c, V, G, 0.52, 0.152, 3, 0.15, [[0.72, 3.02], [3.26, 5.56]]), saiote(c, W, G, 0.16, 0.15, 6, 0.06), cinto(c, D, G, 0.156, null), corrente(c.trim, [P("hips", 0.02, 0.05, 0.142), P("hips", 0.08, -0.01, 0.142), P("hips", 0.13, 0.05, 0.115)], 0.009, G), chaves(c, G);
+      dragona(c, G, GD), luva(c, { m: W, e: G, mao: W, dorso: W, curta: true });
+      // peruca: rolos dos lados, topete alto e o rabo com laço preto
+      c.hat.push(ell(H(0, 0.19, -0.026), [0.124, 0.115, 0.13], WD, 0.02), carve(ell(H(0, 0.11, 0.1), [0.092, 0.1, 0.1], WD), 0.012)); for (let k = 0; k < 4; k++) c.hat.push(cone(H(-0.08 + k * 0.012, 0.23 + k * 0.036, 0.055 - k * 0.026), H(0.08 - k * 0.012, 0.23 + k * 0.036, 0.055 - k * 0.026), 0.036, 0.036, k % 2 ? WD : W, 0.01)); for (const s of PAR) for (let i = 0; i < 4; i++) c.hat.push(cone(H(0.112 * s, 0.17 - i * 0.045, 0.045), H(0.124 * s, 0.165 - i * 0.045, -0.055), 0.025, 0.026, i % 2 ? WD : W, 0.004), paint(ell(H(0.112 * s, 0.17 - i * 0.045, 0.075), [0.0105, 0.0105, 0.02], "#a89c8c")));
+      cadeia(c.hat, [[H(0, 0.13, -0.13), 0.034], [H(0, 0.04, -0.16), 0.036], [H(0, -0.06, -0.16), 0.026], [H(0, -0.12, -0.15), 0.006]], [W, WD], 0.008), c.hat.push(...PAR.map((s) => ell(H(0.036 * s, 0.1, -0.155), [0.036, 0.024, 0.014], K, 0.004)));
+      c.hat.push(...ring3(H(0.0415, 0.127, 0.121), 0.026, 0.0045, G), cone(H(0.066, 0.122, 0.112), H(0.09, 0.0, 0.1), 0.003, 0.003, G, 0)), olhos(c, "#ffd84a", 0.0145), c.head.push(ell(H(-0.055, 0.075, 0.103), [0.0065, 0.0065, 0.005], K, 0));
+    },
+  },
+  // ------------------------------------------------------------ Rei Sepulto: armadura de outro tempo, barba de geada, coroa sobre a caveira
+  "rei-sepulto": {
+    app: A({ skin: "#d8caa6", shirt: "#4c5870", pants: "#3a4356" }), rosto: false, porte: 1.16, cabeca: 1.26,
+    veste: (c) => {
+      const M = "#5e6e8a", D = "#37435a", L = "#97a8c4", R = "#6e2030", RD = "#421420", O = "#d8caa6", OS = "#c8a04a", W = "#d8dee6", WD = "#a8b4c4";
+      markShiny(0.8, M, L), markShiny(0.45, D);
+      calca(c, { m: D, coxa: M, canela: M, joelho: L, e: OS }), escarcela(c, [M, D, M], 3), bota(c, { m: D, peito: M, ponta: L, e: OS });
+      placa(c, M, D, L, "laminas"), golaAlta(c, M, OS, 0.03), manga(c, D, OS);
+      peito(c, 0, 0.0, [0.046, 0.058, 0.012], OS, 0.01, "chest2"), peito(c, 0, 0.0, [0.026, 0.035, 0.012], "#7ae0ff", 0.019, "chest2"), correnteNo(c, [["chest2", -0.14, 0.05], ["chest", 0, 0.04], ["chest2", 0.14, 0.05]], 0.0135, OS);
+      saiote(c, D, OS, 0.22, 0.158, 7, 0.09), saiote(c, R, OS, 0.6, 0.158, 1, 0.1, [[-0.4, 0.4]]), saiote(c, RD, OS, 0.46, 0.156, 1, 0.12, [[0.9, 5.38]]), cinto(c, "#2a2024", OS, 0.166, null);
+      laminas(c, [M, D, M], 1.18, OS, 0.048), bicos(c, OS, [[[0.03, 0.06, 0.0], [0.07, 0.19, 0.0], 0.027], [[0.01, 0.06, 0.055], [0.03, 0.15, 0.09], 0.02], [[0.01, 0.06, -0.055], [0.03, 0.15, -0.09], 0.02]]);
+      luva(c, { m: M, e: OS, boca: 0.082, mao: O, dorso: L, aneis: [D, 2] }), capa(c, R, OS, 1.02, { ragged: true, hem: 0.06, flare: 0.5 }), golaPele(c, W, WD, 0.1, 17, 0.6), golaPele(c, "#2a2a32", W, 0.05, 11, 0.3);
+      cranio(c, O, "#7ae8ff"), pesc(c, O);
+      for (const [x, l, t] of [[-0.058, 0.13, WD], [0.058, 0.13, WD], [-0.03, 0.19, W], [0.03, 0.19, W], [0, 0.23, W]] as const) cadeia(c.head, [[H(x, 0.05, 0.07), 0.024], [H(x * 0.95, 0.0 - l * 0.3, 0.1), 0.027], [H(x * 0.6, 0.0 - l * 0.75, 0.11), 0.017], [H(x * 0.3, 0.0 - l, 0.105), 0.004]], t, 0.012);
+      for (const s of PAR) cadeia(c.hat, [[H(0.095 * s, 0.17, -0.04), 0.036], [H(0.12 * s, 0.05, -0.05), 0.04], [H(0.12 * s, -0.08, -0.03), 0.028], [H(0.11 * s, -0.17, -0.01), 0.005]], [W, WD], 0.014); c.hat.push(ell(H(0, 0.18, -0.07), [0.112, 0.1, 0.09], WD, 0.02));
+      coroa(c, 0.216, 0.126, OS, "#7ae0ff", 10, 0.1);
+    },
+  },
+};
+// aro em pé, virado pra frente (brinco, monóculo, óculos): a "ring" da escultura é sempre deitada, então vai em gomos
+function ring3(p: V3, R: number, r: number, col: string, n = 12): Prim[] {
+  const v = (i: number): V3 => [p[0] + sin((i / n) * 2 * PI) * R, p[1] + cos((i / n) * 2 * PI) * R, p[2]];
+  return Array.from({ length: n }, (_, i) => cone(v(i), v(i + 1), r, r, col, 0.001));
+}
+export const FIGURINOS = F;
+export const chefeEq = (id: string): Equipment => ({ chest: "chefe-" + id });
+export const ROUPAS_CHEFES: Item[] = Object.entries(F).map(([id, f]) => ({
+  id: "chefe-" + id, name: id, slot: "chest", rarity: "comum", slim: true,
+  hides: f.app.hair === "none" ? { hair: true, tail: true, locks: true } : { fringe: undefined },
+  build: f.veste,
+}));
