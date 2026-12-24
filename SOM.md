@@ -1,6 +1,6 @@
 # Som do Valdera
 
-Medieval e de fantasia, tocado por instrumento de madeira, corda, couro e metal. **Nada de bipe, nada de sintetizador que se note, nada de
+Medieval e de fantasia, tocado por instrumento de madeira, corda, couro e metal. **Nada de bipe, nada de sintetizador, nada de
 bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, palha, água.
 
 ## A regra
@@ -15,12 +15,23 @@ bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, pa
 | Monstro | uma família de voz e a afinação (gente e morto se resolvem sozinhos) | `FAMILIA` em `src/game/vozes.ts` |
 | Bicho de corpo inédito | família nova, com as cinco falas: alerta, ataque, dor, morte e manso | `VOZ` em `vozes.ts` |
 | Chefe | usa a música de chefe; o corpo dele tem voz como qualquer outro | nada a fazer |
-| Habilidade | receita própria, no tempo do gesto | `SONS` em `src/game/sons.ts` |
-| Coisa de cenário que faz barulho (fogo, água, oficina, bicho manso) | o som dela, vindo do lugar dela | `lugar` em `sonoplasta.ts`, receita em `COISAS` de `ambiente.ts` |
+| Habilidade | receita própria, no tempo do gesto | `RECEITAS` em `src/game/sons.ts` |
+| Coisa de cenário que faz barulho (fogo, água, oficina, bicho manso) | o som dela, vindo do lugar dela | `lugar` em `sonoplasta.ts`, `ambiente.ts` |
 | Janela, botão, item | os efeitos gerais já cobrem | `sfx` em `src/game/audio.ts` |
 
-Depois de mexer em voz, ambiente, passo ou pancada, rode `tools/volumes.mjs` (com o `npm run dev` ligado): ele mede cada um e grava em
-`src/game/acerto.json` quanto subir ou descer pra todos ficarem no volume da sua categoria.
+## Efeitos são gravações
+
+Espada, passo, bicho, fogo, água: **tudo é gravação de verdade**, de domínio público (CC0). Nenhum efeito é feito com oscilador ou ruído de
+computador; tambor, sino, coro e harpa vêm dos mesmos instrumentos da música. Quem gravou cada um está em `CREDITOS.md`.
+
+- **A pancada é seca.** O som começa na batida: nada de ar assobiando, gemido ou chiado antes dela. `seco()`, em `tools/sons.py`, corta tudo o
+  que vem antes do golpe (som novo de pancada entra na lista `SECOS`). O vento da arma só existe quando o golpe **erra**.
+- **Acertou, soa o alvo.** O golpe automático de perto não faz som ao armar: quem soa é a carne, o osso, a pedra ou o ferro atingido.
+- **Nunca igual duas vezes seguidas.** Som que se repete muito tem de 3 a 5 versões, e o jogo ainda mexe um pouco no tom.
+- **Som novo**: ache uma gravação CC0 (OpenGameArt ou FSD50K), ponha o corte em `tools/sons.json`, rode `python3 tools/sons.py`, que corta,
+  mistura, nivela e grava os pacotes em `src/assets/sons/` (`geral`, `bichos` e `lugar`, baixados só quando precisa), e anote em `CREDITOS.md`.
+  Outra licença, só com motivo e com o crédito junto.
+- No código, um som é uma receita em texto: `"corte@.2*.8^.95"` é o som `corte`, aos 0,2 s, com 80% do volume e o tom 5% mais grave.
 
 ## A mesa
 

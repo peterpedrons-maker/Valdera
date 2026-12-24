@@ -31,15 +31,16 @@ interface Som {
   musica: Faixa;
   pouso?: string; // o acampamento seguro: lá toca a música de acampamento
   vento: number;
+  grilos: number; // de noite
   dia: Vez[];
   noite: Vez[];
 }
 const MAPA: Record<Mapa, Som> = {
-  vale: { musica: "vale", pouso: "Acampamento do Caçador", vento: 0.2, dia: [["passaro", 11], ["pomba", 1.4]], noite: [["grilo", 16], ["coruja", 1.6]] },
-  estrada: { musica: "estrada", pouso: "Posto da Estrada", vento: 0.3, dia: [["passaro", 5], ["gaviao", 1.8], ["corvo", 0.8]], noite: [["grilo", 11], ["coruja", 1.4], ["caoLonge", 0.8]] },
-  morro: { musica: "morro", pouso: "Pouso dos Canteiros", vento: 0.44, dia: [["gaviao", 1.8], ["passaro", 2.5], ["malho", 2.2], ["pedrinha", 1.6]], noite: [["malho", 2.6], ["grilo", 5], ["uivo", 1.4]] },
+  vale: { musica: "vale", pouso: "Acampamento do Caçador", vento: 0.3, grilos: 1, dia: [["passaro", 9], ["pomba", 1.4]], noite: [["coruja", 1.8]] },
+  estrada: { musica: "estrada", pouso: "Posto da Estrada", vento: 0.5, grilos: 0.7, dia: [["passaro", 4], ["ave", 1.4], ["corvo", 0.8]], noite: [["coruja", 1.4], ["cao-late", 0.7], ["uivo", 0.6]] },
+  morro: { musica: "morro", pouso: "Pouso dos Canteiros", vento: 0.8, grilos: 0.35, dia: [["ave", 1.8], ["passaro", 2], ["malho", 2.2], ["pedrinha", 1.6]], noite: [["malho", 2.6], ["uivo", 1]] },
   // passarinho não canta na Baixada
-  baixada: { musica: "baixada", pouso: "Porteira da Baixada", vento: 0.36, dia: [["corvo", 7], ["uivo", 1.6], ["madeira", 0.8]], noite: [["corvo", 2], ["uivo", 2.6], ["caoLonge", 1.6], ["coruja", 1]] },
+  baixada: { musica: "baixada", pouso: "Porteira da Baixada", vento: 0.7, grilos: 0, dia: [["corvo", 7], ["range", 0.8]], noite: [["corvo", 2], ["cao-late", 1.6], ["coruja", 1], ["uivo", 0.8]] },
 };
 interface Gruta {
   musica: Faixa | null;
@@ -49,12 +50,12 @@ interface Gruta {
   vez: Vez[];
 }
 const CAVERNA: Record<string, Gruta> = {
-  gruta: { musica: null, cama: 0.5, eco: 1, vez: [["goteira", 17], ["pedrinha", 2.4], ["uivo", 1]] },
-  mina: { musica: "mina", cama: 0.42, eco: 1, vez: [["goteira", 8], ["madeira", 4], ["picareta", 1.6], ["pedrinha", 2.4]] },
-  celeiro: { musica: null, cama: 0.16, vento: 0.34, eco: 0.5, vez: [["madeira", 6], ["rato", 4], ["uivo", 2], ["corvo", 0.8]] },
-  porao: { musica: null, cama: 0.5, eco: 0.8, vez: [["madeira", 4], ["rato", 6], ["goteira", 7]] },
-  patio: { musica: "fortim", cama: 0.05, vento: 0.4, eco: 0.55, vez: [["gaviao", 1.2], ["uivo", 1.2], ["pedrinha", 1.4]] },
-  cava: { musica: "fortim", cama: 0.4, eco: 0.95, vez: [["goteira", 5], ["pedrinha", 3]] },
+  gruta: { musica: null, cama: 0.9, eco: 1, vez: [["goteira", 17], ["pedrinha", 2.4]] },
+  mina: { musica: "mina", cama: 0.6, eco: 1, vez: [["goteira", 8], ["range", 4], ["picareta", 1.6], ["pedrinha", 2.4]] },
+  celeiro: { musica: null, cama: 0.2, vento: 0.7, eco: 0.35, vez: [["range", 6], ["rato", 4], ["corvo", 0.8]] },
+  porao: { musica: null, cama: 0.6, eco: 0.7, vez: [["range", 4], ["rato", 6], ["goteira", 7]] },
+  patio: { musica: "fortim", cama: 0, vento: 0.7, eco: 0.4, vez: [["ave", 1.2], ["pedrinha", 1.4], ["range", 1]] },
+  cava: { musica: "fortim", cama: 0.6, eco: 0.9, vez: [["goteira", 5], ["pedrinha", 3]] },
 };
 const gruta = (f: Floor): Gruta => (f.id.startsWith("fortim") ? { ...(f.style === "patio" ? CAVERNA.patio : CAVERNA.cava) } : CAVERNA[f.style] ?? CAVERNA.gruta);
 
@@ -135,11 +136,11 @@ export class Sonoplasta {
     if (!a) return;
     const g = c.andar ? gruta(c.andar) : c.prova ? CAVERNA.gruta : null, dentro = !!g, noite = c.hora < 5.6 || c.hora > 19.2, m = MAPA[c.mapa];
     const naRua = !dentro && cidade(c);
-    audio()!.synth.local(g ? 0.35 + g.eco * 0.75 : naRua ? 0.6 : 0.42), a.s.local(g ? 0.5 + g.eco : 0.6);
+    audio()!.fita.local(g ? g.eco * 0.55 : naRua ? 0.14 : 0.07), a.fita.local(g ? g.eco * 0.7 : 0.16);
     a.nivel("caverna", g?.cama ?? 0);
     a.nivel("vento", g ? g.vento ?? 0 : m.vento * (naRua ? 0.5 : 1) * (noite ? 1.2 : 1));
     const mata = dentro ? 0 : c.mapa === "vale" ? V.forest(x, z) : c.mapa === "estrada" ? E.mata(x, z) : c.mapa === "morro" ? M.mata(x, z) : B.mata(x, z) * 0.6;
-    a.nivel("folhas", dentro ? 0 : 0.05 + Math.min(1, mata) * 0.26);
+    a.nivel("folhas", dentro ? 0 : 0.12 + Math.min(1, mata) * 0.6);
     // água: só o Vale tem rio e lago; procura a beira mais perto de vez em quando
     if ((this.buscaT -= dt) <= 0) {
       (this.buscaT = 0.75), (this.agua = null);
@@ -155,25 +156,27 @@ export class Sonoplasta {
     }
     if (this.agua) {
       const [pan, v] = daqui(this.agua, 13), queda = Math.max(0, 1 - Math.hypot(V.LANDMARKS.fall[0] - x, V.LANDMARKS.fall[1] - z) / 24);
-      a.nivel("agua", v * (V.waterAt(this.agua.x, this.agua.z).kind === "lake" ? 0.13 : 0.36) + queda * 0.5, pan * 0.7);
-    } else a.nivel("agua", 0);
+      const lago = V.waterAt(this.agua.x, this.agua.z).kind === "lake";
+      a.nivel("lago", lago ? v * 0.7 : 0, pan * 0.7), a.nivel("rio", (lago ? 0 : v * 0.75) + queda * 0.9, pan * 0.7);
+    } else a.nivel("rio", 0), a.nivel("lago", 0);
+    a.nivel("grilos", dentro || !noite ? 0 : m.grilos * (naRua ? 0.3 : 0.6));
+    a.nivel("feira", naRua && !noite ? 0.5 * Math.max(0, 1 - Math.hypot(x, z - 146) / 30) : 0);
     const fogo = perto(c.fogos, x, z, 11);
     if (fogo) {
       const [pan, v] = daqui(fogo, 9);
-      a.nivel("fogo", v * 0.34, pan);
-      if (Math.random() < dt * 3.2) acontece("estalo", fogo, 0.8);
+      a.nivel("fogo", v * 0.9, pan);
     } else a.nivel("fogo", 0);
     // de vez em quando
     const sorteia = (l: Vez[], k = 1) => { for (const [id, n] of l) if (Math.random() < (n / 60) * dt * k) acontece(id, null, 0.55 + Math.random() * 0.6); };
     if (g) sorteia(g.vez);
     else {
       sorteia(noite ? m.noite : m.dia, naRua ? 0.5 : 0.6 + mata * 0.9);
-      if (naRua && !noite) sorteia([["conversa", 20], ["pomba", 3]]);
+      if (naRua && !noite) sorteia([["pomba", 3]]);
       if (c.mapa === "vale" && noite && this.agua) sorteia([["sapo", 9]]);
       const f = c.hora > 7 && c.hora < 19 ? perto(c.ferreiros, x, z, 17) : null;
       if (f && Math.random() < dt * 0.2) acontece("bigorna", f);
       if (c.hora > 5.4 && c.hora < 7.4 && Math.random() < dt * 0.05) { const q = perto(c.bichos.filter((b) => b.kind === "galinha"), x, z, 30); q && acontece("galo", q); }
-      for (const [kind, id, n] of [["galinha", "galinha", 9], ["ovelha", "ovelha", 8], ["vaca", "vaca", 4], ["cao", "cao", 3], ["cavalo", "cavalo", 4], ["pato", "pato", 7]] as [string, CoisaId, number][]) {
+      for (const [kind, id, n] of [["galinha", "galinha", 7], ["ovelha", "ovelha", 6], ["vaca", "boi", 3], ["cao", "cao-late", 2], ["cavalo", "cavalo-bufa", 4], ["pato", "pato", 5]] as [string, CoisaId, number][]) {
         if ((this.bicadaT[kind] = (this.bicadaT[kind] ?? 0) - dt) > 0) continue;
         const q = c.bichos.filter((b) => b.kind === kind && Math.hypot(b.x - x, b.z - z) < 13);
         this.bicadaT[kind] = (60 / n) * (0.4 + Math.random() * 1.2);

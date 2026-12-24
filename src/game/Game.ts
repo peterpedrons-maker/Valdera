@@ -5,7 +5,7 @@ import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
-import { SKILL, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
+import { SKILL, classSkills, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/vale";
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
@@ -17,10 +17,10 @@ import { flood } from "../sim/collision";
 import { GCD, TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
-import { sfx, som, unlockAudio } from "./audio";
+import { type Golpe, daClasse, sfx, som, unlockAudio } from "./audio";
 import { vinheta } from "./musica";
 import { Sonoplasta } from "./sonoplasta";
-import { fala, falaHeroi, material } from "./vozes";
+import { fala, falaHeroi, material, vozesDe } from "./vozes";
 import { GolpesHeroi } from "./golpes-heroi";
 import { caveScene, forgetCaves, type CaveScene } from "./cave";
 import { CreatureView, isCreature, prebuild } from "./creature";
@@ -128,6 +128,8 @@ export interface Talk {
   viagem: Viagem[]; // carroceiro
 }
 
+// com o que cada arma bate, pra pancada soar certa
+const GOLPE: Record<string, Golpe> = { greatsword: "corte", katana: "corte", sword: "corte", axe: "corte", axes: "corte", mace: "pancada", bow: "flecha", crossbow: "flecha", staff: "magia", wand: "magia" };
 const viewOf = (m: Mob, scene: THREE.Scene) => {
   const id = m.sim.tpl.body ?? m.sim.tpl.id;
   return isPessoa(id) ? new PersonView(m.sim, scene) : isCreature(id) ? new CreatureView(m.sim, scene) : new MonsterView(m.sim, scene);
@@ -273,6 +275,7 @@ export class Game {
     this.golpes = new GolpesFx(this.scene, this.vfx);
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
     this.cena.aquece(this.ch.d.cls);
+    daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon]);
     this.shots.aquece(this.ch.d.cls);
     this.cena.prepara((g) => this.pr.renderer.compile(g, this.camera, this.scene));
     this.ground = new Ground(this.scene, this.vfx, this.world);
@@ -653,8 +656,8 @@ export class Game {
       if (e.miss) return void sfx.errou(p);
       this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a");
       if (mine && (e.blocked || e.parry)) sfx.apara(!e.parry);
-      else if (mine) sfx.hit(false, "carne"), e.n > this.ch.stats.hpMax * 0.07 && falaHeroi(this.ch.d.cls, "dor");
-      else if (m) sfx.hit(e.crit, material(m.sim.tpl), p), Math.random() < (e.crit ? 0.75 : 0.3) && fala(m.sim.tpl, "dor", p);
+      else if (mine) sfx.hit(false, "carne", null, "pancada"), e.n > this.ch.stats.hpMax * 0.07 && falaHeroi(this.ch.d.cls, "dor");
+      else if (m) sfx.hit(e.crit, material(m.sim.tpl), p, GOLPE[this.hero.weapon]), Math.random() < (e.crit ? 0.75 : 0.3) && fala(m.sim.tpl, "dor", p);
       if (mine) this.hero.hurt();
       else this.views.get(e.who as number)?.flash();
       const nm = m?.sim.tpl.name ?? "";
@@ -1001,7 +1004,7 @@ export class Game {
     for (let i = 1; i <= n; i++) if (from < this.discTime(i) && d.t >= this.discTime(i)) {
       this.vfx.impact(d.at[i].clone().setY(0.85), i === 1, d.color);
       this.vfx.ring(d.at[i], 0.9, 0.28, d.color, 0.2);
-      sfx.swing(1.2 + i * 0.15);
+      sfx.apara(true);
     }
     if (d.t >= end + 0.2) {
       this.scene.remove(d.m);
@@ -1101,6 +1104,7 @@ export class Game {
   // esculpe em segundo plano os bichos do lugar, dos mais perto pros mais longe, pra já estarem prontos ao chegar neles
   private adianta(zones: { monster: string; x: number; z: number; mix?: [string, number][] }[]) {
     novaLeva();
+    vozesDe(zones.flatMap((q) => (q.mix ? q.mix.map((e) => MONSTERS[e[0]]) : [MONSTERS[q.monster]])));
     const { x, z } = this.world.me, d = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - z);
     for (const id of new Set([...zones].sort((a, b) => d(a) - d(b)).flatMap((q) => (q.mix ? q.mix.map((e) => e[0]) : [q.monster])))) {
       const t = MONSTERS[id], body = t.body ?? id;

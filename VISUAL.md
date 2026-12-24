@@ -173,8 +173,8 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 - **Efeito** (`golpes-heroi.ts`, peças em `fx-heroi.ts`): corte em arco, lança de luz, onda de grito, símbolo no chão, brasão sobre
   a cabeça, lascas, fumaça, objeto que brota. O rastro da lâmina segue a arma de verdade (`Game.rastro`). Nada de clarão branco
   que esconda o personagem: a cor da habilidade manda, o branco é só o fio.
-- **Som** (`sons.ts`): receita por habilidade com camadas de material (lâmina no ar, aço, terra, fogo, gelo, raio, voz, corda),
-  no tempo do gesto. Golpe automático tem um som por arma (`auto-<arma>`).
+- **Som** (`sons.ts`): receita por habilidade feita de gravações (corte, escudo, terra, fogo, gelo, raio, voz, arco), no tempo do gesto.
+  A pancada é seca, sem vento antes; o golpe automático de perto só soa no alvo (SOM.md).
 - **Troco** (Contra-ataque e Contragolpe): evento `riposte` da regra → gesto `revide` e `GolpesHeroi.revida`. Efeito que fica no corpo
   enquanto dura (manto, teimosia, voto, corrida, mira) é `GolpesHeroi.aura`.
-- **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `SONS`, com o mesmo `id`.
+- **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `RECEITAS` (`sons.ts`), com o mesmo `id`.

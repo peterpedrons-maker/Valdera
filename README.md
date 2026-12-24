@@ -1,6 +1,6 @@
 # Valdera
 
-MMO oldschool em quadrados, por enquanto para um jogador. Feito em Three.js, React e TypeScript, com modelos, texturas, animações e sons criados por código. As músicas foram compostas para o jogo e gravadas com o banco de instrumentos FluidR3 GM, de Frank Wen (licença MIT).
+MMO oldschool em quadrados, por enquanto para um jogador. Feito em Three.js, React e TypeScript, com modelos, texturas e animações criados por código. As músicas foram compostas para o jogo e gravadas com o banco de instrumentos FluidR3 GM, de Frank Wen (licença MIT); os efeitos sonoros são gravações de domínio público. Quem gravou: [créditos](CREDITOS.md).
 
 **Jogar: https://peterpedrons-maker.github.io/Valdera/**
 
