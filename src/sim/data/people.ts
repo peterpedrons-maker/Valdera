@@ -85,7 +85,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   firmino: {
     hello: "Trinta mulas eu tinha. Trinta!",
-    quest: { id: "mulas", title: "Mulas endoidadas", monster: "mula", n: 12, xp: 7500, gold: 620, item: ["pedra-refino-medio", 4], ask: "O susto do ataque endoidou minhas mulas. Estão no Pasto Abandonado, a leste, dando coice em quem chega. Doze já me deixam dormir. E veja os alforjes: o que achar é seu.", wait: "Cuidado com o coice. Ele joga longe.", thanks: "Descansem, coitadas. Aqui, você ganhou." },
+    quest: { id: "mulas", title: "Mulas endoidadas", monster: "mula", n: 12, xp: 7500, gold: 620, item: ["pedra-refino-medio", 4], ask: "Minhas mulas endoidaram, e não foi do susto: elas tinham voltado mansas, comeram no cocho do celeiro e viraram o que viraram. Estão no Pasto Abandonado, a leste, dando coice em quem chega. Doze já me deixam dormir. E veja os alforjes: o que achar é seu.", wait: "Cuidado com o coice. Ele joga longe.", thanks: "Descansem, coitadas. Aqui, você ganhou." },
   },
   ismael: {
     hello: "Olhe pra cima antes de olhar pra frente.",
@@ -97,6 +97,14 @@ export const PEOPLE: Record<string, Person> = {
     depois: [
       { id: "brandao", title: "Quatorze desceram", monster: "brandao", n: 1, xp: 26000, gold: 1700, item: ["shoulders-batedor-*", 1], ask: "O corvo calou e o Mestre Brandão não deixou subir. É ele que está lá embaixo mandando os outros cavarem, eu conheço aquele apito. Desce até a casa da bomba e dispensa essa gente do serviço. Faz isso por mim?", wait: "O desabamento fechou a galeria. Tem uma gruta que dá a volta.", thanks: "Então ele parou de contar. Obrigado. Só falta entender por que o corvo calou." },
       { id: "cala-bico", title: "O corvo que não avisou", monster: "cala-bico", n: 1, xp: 34000, gold: 2400, item: ["chest-batedor-*", 1], ask: "Era meu, o corvo. Fui eu que criei. Ele não calou por causa do ar: calou porque achou alguma coisa que brilhava mais que grão. O que ele virou está no fim do veio de âmbar. Pode dar descanso pra ele também?", wait: "Vai até onde acabam os trilhos, e depois mais um pouco.", thanks: "Você trouxe as plaquinhas? As quatorze… Vou pôr uma em cada cruz. Agora sim, eles subiram." },
+    ],
+  },
+  rosa: {
+    hello: "A fazenda é minha. Era. Ainda é.",
+    quest: { id: "joao-palha", title: "Quem ficou pra trás", monster: "joao-palha", n: 1, xp: 27000, gold: 1700, item: ["shoulders-milicia-*", 1], ask: "A milícia pediu o celeiro emprestado por uma semana. Na terceira noite trancaram a porta por dentro e atiraram na gente. Meu irmão João não quis largar a colheita. Arranquei as tábuas hoje e ouvi ele cantando lá dentro. Só que não era música. Você entra e vê o que sobrou dele?", wait: "Ele fica perto da eira, no meio. Cuidado com a foice, é a dele mesmo.", thanks: "Ele vestiu o espantalho… Ele fazia isso pra eu rir. Obrigada por não deixar ele lá assim." },
+    depois: [
+      { id: "barriguda", title: "Três anos de grão", monster: "barriguda", n: 1, xp: 31000, gold: 2000, item: ["legs-milicia-*", 1], ask: "O centeio veio preto por causa da chuva. A gente sabia que não prestava e deixou na tulha, pra queimar depois. Alguma coisa comeu tudo e não morreu: cresceu. Se ela sair pelo buraco do porão, acaba com o pasto e com o Posto. Desce lá?", wait: "O corredor do porão entupiu de grão. Os ratos abriram caminho pela adega.", thanks: "Vou tocar fogo no resto. Era pra ter feito isso no primeiro dia." },
+      { id: "rangel", title: "A última ordem", monster: "rangel", n: 1, xp: 40000, gold: 2700, item: ["chest-milicia-*", 1], ask: "O Sargento Rangel comeu na minha mesa. Homem direito. Ele não trancou a porta de ruim: ele acha que está cercado. A Capitã Helena mandou pregar a porta por fora e nunca contou a ninguém. Alguém tem que dizer pra ele que acabou. Do jeito que der.", wait: "Fica embaixo de tudo, atrás da parede de pedra do império.", thanks: "A capitã veio aqui hoje. Tirou o elmo e ficou parada na porta, sem entrar. Depois pediu treze cruzes ao Nuno. Já é alguma coisa." },
     ],
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },

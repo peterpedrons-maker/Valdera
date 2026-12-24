@@ -224,6 +224,28 @@ const L: Row[] = [
     g("revoada", "Revoada", "leque", 1, 1.1, "voa:corvo sangue", "#8a80a8", { r: 5, fx: { blind: 3 }, call: ["corvo-mina", 2], every: D2 }),
     g("silencio", "Silêncio", "tabuleiro", 1.35, 1.25, "sobe:ambar", "#ffb02a", { r: 5, wave: [2, 1], every: D2, f: FASE2 }),
   ], ph: [{ at: 0.6, say: "Cráá! Cráá!", rage: 12 }, { at: 0.3, say: "…", rage: 30 }], o: { tesouro: ["corvo", "batedor"], xp: 20 } },
+  // ================================================================= masmorra: Celeiro Abandonado
+  { id: "joao-palha", name: "João-de-Palha", title: "Ficou pra guardar a colheita", map: "Celeiro Abandonado", lv: 18, a: "agil", mv: [
+    g("ceifa", "Ceifa", "meia", 0.85, 1.25, "corte folhas", "#ffe08a", { r: 2, every: D1, fx: dot("sangue", 0.6, 4) }),
+    g("fardo", "Fardo!", "chuva", 1.1, 1.05, "cai:fardo", "#e8ca78", { wave: [4, 0.4], fx: { slow: 2 } }),
+    g("po", "Pó de esporão", "leque", 0.95, 0.8, "nevoa", "#8a6aa8", { r: 4, fx: { confuse: 1.6 } }),
+    g("roda", "A foice gira", "volta", 1.05, 1.2, "corte vento", "#ffe08a", { r: 3, wave: [3, 0.32] }),
+    g("fogo", "Ninguém leva a colheita!", "faixas", 1.3, 1.05, "fogo", "#ff9a3a", { wave: [2, 0.95], pool: ["fogo", 3], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Isto é meu! É TUDO MEU!", call: ["peao-endoidado", 2] }, { at: 0.3, say: "Então queima!", rage: 25 }], o: { tesouro: ["-", "milicia"], garimpo: true } },
+  { id: "barriguda", name: "A Barriguda", title: "Comeu a colheita de três anos", map: "Celeiro Abandonado", lv: 19, a: "bruto", mv: [
+    g("roer", "Bocarra", "area", 0.9, 1.35, "terra sangue", "#d8b070", { r: 5, go: "pula", every: D1 }),
+    g("rolo", "Rolo de banha", "corredor", 1.05, 1.4, "terra vento", "#d8b070", { r: 7, go: "corre", fx: { push: 2 } }),
+    g("rabo", "Rabada", "volta", 0.9, 1.15, "vento", "#e8a0a0", { r: 2, fx: { push: 2 } }),
+    g("ninhada", "Ninhada", "volta", 1.2, 0.6, "uivo", "#e8c8a0", { r: 2, call: ["ratazana-silo", 3], every: [15, 21] }),
+    g("vomito", "Centeio azedo", "leque", 1.1, 1.1, "nevoa cai:saco", "#8a6aa8", { r: 5, pool: ["veneno", 4], fx: { weak: 4 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "A tulha inteira treme.", rage: 10, call: ["ratazana-inchada", 1] }, { at: 0.25, say: "Ela ainda tem fome.", rage: 25 }], o: { tesouro: ["-", "milicia"], garimpo: true, hp: 17 } },
+  { id: "rangel", name: "Sargento Rangel", title: "Ainda espera o inimigo", map: "Celeiro Abandonado", lv: 20, a: "forte", mv: [
+    g("alabarda", "Alabarda", "linha", 0.7, 1.15, "corte", "#d4dce4", { r: 3, again: 1, every: D1 }),
+    g("varre", "Limpa a frente", "meia", 0.95, 1.3, "corte vento", "#d4dce4", { r: 3, fx: { push: 2 } }),
+    g("fogo", "Besteiros, fogo!", "faixas", 1.25, 1.05, "cai:flecha", "#e8c890", { wave: [2, 0.9] }),
+    g("muralha", "Fecha a muralha!", "gaiola", 1.15, 0.9, "sobe:lanca", "#5c9a6a", { fx: { root: 0.8 }, then: { id: "alabarda", name: "Avança!", s: "corredor", w: 1, p: 1.4, v: "corte terra", c: "#d4dce4", r: 6, go: "corre", every: [0, 0], fx: { push: 2 } }, every: D2 }),
+    g("porta", "Ninguém passa da porta!", "estrela", 1.15, 1.25, "sobe:estaca", "#d9b14a", { r: 6, wave: [3, 0.55], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.65, say: "Em formação! Eles vêm pela porta!", call: ["miliciano-endoidado", 2] }, { at: 0.35, say: "A capitã… mandou segurar…", rage: 25, call: ["besteiro-endoidado", 1] }], o: { tesouro: ["-", "milicia"], garimpo: true, hp: 17.5, xp: 20 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

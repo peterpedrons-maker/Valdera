@@ -4,13 +4,14 @@
 // fixa: o mapa é sempre o mesmo, pra todo mundo.
 import { Rng } from "../rng";
 import { LANDMARKS, type SpawnZone } from "./vale";
-import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type Nota, type Obra } from "./mina";
+import { CELEIRO_ANDARES, CELEIRO_ENTRADA } from "./celeiro";
+import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Nota, type Obra } from "./mina";
 
 export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 400;
 export const inCave = (x: number) => x > 300;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -35,6 +36,8 @@ export interface Floor {
   obras?: Obra[]; // o que foi construído ou largado aqui, em coordenadas do tabuleiro (mina.ts)
   trilhos?: [number, number][][];
   notas?: Nota[];
+  degraus?: ("sobe" | "desce")[];
+  claro?: number; // luz que entra de fora, de 0 (breu) a 1
 }
 export interface Portal {
   x: number;
@@ -232,19 +235,23 @@ PLANS.forEach((p, pi) => {
   });
 });
 
-// Mina do Corvo: planta feita à mão, uma sala de cada vez (data/mina.ts)
-MINA_ANDARES.forEach((mk, fi) => {
-  const a = mk(), id = FLOORS.length, ox = CAVE_X + 210, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
-  const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
-  for (const p of a.props) if (p.k === "estalagmite") a.open[at(p.x, p.z)] = 2;
-  FLOORS.push({ id: `mina-${fi + 1}`, name: "Mina do Corvo", sub: a.sub, depth: -(fi + 1), levels: a.levels, style: "mina", ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa: "estrada", obras: a.obras, trilhos: a.trilhos, notas: a.notas });
-  const me = FLOORS[id], above = fi ? FLOORS[id - 1] : null, top = above ? above.down! : MINA_ENTRADA;
-  // na boca se sai andando pro sul; nos poços, sempre pro lado do salão
-  const perto = (q: [number, number], f: Floor | null): [number, number] => (!f ? [q[0], q[1] + 2] : [q[0], q[1] + (q[1] - f.oz > 24 ? -1 : 1)]);
-  // a boca é larga: entra-se e sai-se por qualquer quadrado dela
-  for (const dx of fi ? [0] : [-1, 0, 1]) PORTALS.push({ x: top[0] + dx, z: top[1], to: perto(me.up, me), dir: "down", floor: id });
-  for (const dx of fi ? [0] : [-1, 0, 1, 2]) PORTALS.push({ x: me.up[0] + dx, z: me.up[1], to: perto(top, above), dir: "up", floor: fi ? id - 1 : -1 });
-});
+// Masmorras de planta feita à mão, uma sala de cada vez (data/mina.ts, data/celeiro.ts). A entrada é larga: entra-se e
+// sai-se por qualquer quadrado dela (`dentro` e `fora`: quantos pra cada lado do quadrado da planta).
+function feitaAMao(id0: string, name: string, col: number, andares: (() => AndarMina)[], styles: Style[], entrada: [number, number], fora: number[], dentro: number[], claro = 0) {
+  andares.forEach((mk, fi) => {
+    const a = mk(), id = FLOORS.length, ox = CAVE_X + col, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
+    const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
+    for (const p of a.props) if (p.k === "estalagmite") a.open[at(p.x, p.z)] = 2;
+    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa: "estrada", obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, claro: fi ? 0 : claro });
+    const me = FLOORS[id], above = fi ? FLOORS[id - 1] : null, top = above ? above.down! : entrada;
+    // na boca se sai andando pro sul; nas outras passagens, sempre pro lado do salão
+    const perto = (q: [number, number], f: Floor | null): [number, number] => (!f ? [q[0], q[1] + 2] : [q[0], q[1] + (q[1] - f.oz > 24 ? -1 : 1)]);
+    for (const dx of fi ? [0] : fora) PORTALS.push({ x: top[0] + dx, z: top[1], to: perto(me.up, me), dir: "down", floor: id });
+    for (const dx of fi ? [0] : dentro) PORTALS.push({ x: me.up[0] + dx, z: me.up[1], to: perto(top, above), dir: "up", floor: fi ? id - 1 : -1 });
+  });
+}
+feitaAMao("mina", "Mina do Corvo", 210, MINA_ANDARES, ["mina", "mina", "mina"], MINA_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2]);
+feitaAMao("celeiro", "Celeiro Abandonado", 280, CELEIRO_ANDARES, ["celeiro", "porao", "cripta"], CELEIRO_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2], 0.62);
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;

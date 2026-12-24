@@ -66,7 +66,9 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   if (penalty) return out;
   if (rng.chance(d.potHp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-vida-m" : "pocao-vida-p", qty: m.boss ? rng.int(4, 8) : rng.int(1, 2) } });
   if (rng.chance(d.potMp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-mana-m" : "pocao-mana-p", qty: 1 } });
-  if (rng.chance(d.refine)) out.push({ kind: "item", item: { uid: uid(), tpl: `pedra-refino-${ITEM_TPL[`pedra-refino-${tierOf(mLevel)}`] ? tierOf(mLevel) : "medio"}`, qty: m.boss ? rng.int(2, 4) : 1 } });
+  // garimpo: mais que o dobro de equipamento e de pedra, e o metal da faixa de baixo entra no sorteio
+  const farto = m.garimpo ? 2.4 : 1;
+  if (rng.chance(d.refine * farto)) out.push({ kind: "item", item: { uid: uid(), tpl: `pedra-refino-${ITEM_TPL[`pedra-refino-${tierOf(mLevel)}`] ? tierOf(mLevel) : "medio"}`, qty: m.boss ? rng.int(2, 4) : 1 } });
   // progressão: tudo do tier da fonte (REGRAS.md, seção 12)
   const tier = tierOf(mLevel), mat = (id: string, p: number, qty = 1) => void (ITEM_TPL[id] && rng.chance(p) && out.push({ kind: "item", item: { uid: uid(), tpl: id, qty } }));
   const B = m.boss ? 1 + Math.min(2, Math.max(0, (mLevel - 8) / 5.5)) : 0; // chefe: 1 na Aranha-Mãe, 3 no Rei Sepulto
@@ -84,10 +86,10 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   mat(`essencia-pura-${tier}`, B ? 0.05 * B : 0);
   // acessórios e capas: cada fonte tem os seus, na versão certa
   for (const q of m.relics ?? []) if (rng.chance(q.p)) mat(accId(rng.pick(ACCS.filter((a) => a.from === q.from)).id, q.v), 1);
-  for (let k = 0; k < (m.boss ? 2 : 1); k++) {
-    if (!rng.chance(d.equip)) continue;
+  for (let k = 0; k < (m.boss ? (m.garimpo ? 3 : 2) : 1); k++) {
+    if (!rng.chance(d.equip * farto)) continue;
     const hi = rng.chance(0.05) ? mLevel + 5 : mLevel + 3;
-    let cands = EQUIP_TPLS.filter((t) => t.level >= mLevel - 5 && t.level <= hi);
+    let cands = EQUIP_TPLS.filter((t) => t.level >= mLevel - (m.garimpo ? 10 : 5) && t.level <= hi);
     // 70% das vezes, algo que a própria classe usa (os outros servem pra vender/trocar)
     const mine = cands.filter((t) => !t.classes || t.classes.includes(cls));
     if (mine.length && rng.chance(0.7)) cands = mine;

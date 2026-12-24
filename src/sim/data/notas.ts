@@ -2,7 +2,7 @@ import { EZ } from "./estrada";
 import type { Nota } from "./mina";
 
 // O que se lê ao chegar perto dos marcos ao ar livre: cada lugar explica por que está ali e o que aconteceu nele
-// (regra "Todo lugar conta uma história", MUNDO.md). As da Mina do Corvo ficam em mina.ts, junto da planta.
+// (regra "Todo lugar conta uma história", MUNDO.md). As das masmorras ficam junto da planta (mina.ts, celeiro.ts).
 const E = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + EZ, titulo, texto });
 export const NOTAS: Nota[] = [
   E(-98, 53, "Quatorze cruzes", "Amaro, Quim, Zeferino, Bento Velho… Quatorze nomes e nenhuma cova: não havia o que enterrar."),
@@ -15,6 +15,7 @@ export const NOTAS: Nota[] = [
   E(11, 17, "Aterro do ribeirão", "O bueiro ainda está inteiro. O que falta é o ribeirão."),
   E(-60, 91, "Ossada", "Costela de um bicho que não existe mais. Os cães acharam primeiro."),
   E(66, 100, "Poço do pasto", "Corda nova, balde furado. A família saiu levando só o que cabia nos braços."),
+  E(80, 104, "Porta do celeiro", "Oito tábuas, pregadas por fora. Os pregos têm o carimbo da milícia."),
   E(-10, -27, "Pedágio", "Era a guarita da guarda do império. Varro só trocou a bandeira."),
   E(-46, -62, "Curral", "Marcas de fogo de seis fazendas diferentes. Nenhuma é daqui."),
   E(-84, -109, "Pátio do forte", "Varro senta na cadeira do juiz de Tresvias. Roubou a cadeira só por isso."),

@@ -116,7 +116,8 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const crypt = f.style === "cripta", mina = f.style === "mina", ambar = f.id === "mina-3";
+  const mad = f.style === "celeiro", crypt = f.style === "cripta" || mad, porao = f.style === "porao", mina = f.style === "mina" || porao, ambar = f.id === "mina-3";
+  const mao = !!f.obras; // planta feita à mão: a passagem costuma ser um objeto dela
   const mat = animeMaterial({ vertexColors: true });
   const add = (g: THREE.BufferGeometry, m: THREE.Material = mat, cast = true) => {
     const q = new THREE.Mesh(g, m);
@@ -154,20 +155,21 @@ export function caveScene(i: number): CaveScene {
         tex.push(surf);
       }
     };
-    const H = 2.15, trims: Geo[] = [];
+    // parede de pedra aparada ou, no celeiro, tábua em pé sobre a fundação antiga
+    const H = mad ? 2.45 : 2.15, trims: Geo[] = [];
     const ao = (x: number, z: number) => 0.45 + 0.55 * ss(0.45, 1, sample(occ, x, z));
     const edge = (x: number, z: number) => (sample((q, w) => (dp(q, w) <= 1 ? 1 : 0), x, z) > 0.6 ? 1 : 0.45);
     const face = (a: [number, number], b: [number, number], u0: number, u1: number, k: number) =>
-      quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]]], [[u0, 0], [u1, 0], [u1, -H], [u0, -H]], SURF.cantaria, [0.5 * k, 0.5 * k, k, k], "#8d867e");
+      quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]]], mad ? [[0, u0], [0, u1], [-H, u1], [-H, u0]] : [[u0, 0], [u1, 0], [u1, -H], [u0, -H]], mad ? SURF.madeira : SURF.cantaria, [0.5 * k, 0.5 * k, k, k], mad ? "#8a6a4a" : "#8d867e");
     for (let z = 0; z < FS; z++)
       for (let x = 0; x < FS; x++) {
         const x0 = x - 0.5, x1 = x + 0.5, z0 = z - 0.5, z1 = z + 0.5;
         const uv: [number, number][] = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
-        if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], uv, SURF.lajota, uv.map((q) => ao(...q)), "#7f7972");
+        if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], uv, mad ? SURF.madeira : SURF.lajota, uv.map((q) => ao(...q)), mad ? "#8f6f4c" : "#7f7972");
         else if (dp(x, z) <= 2) {
           const t = dp(x, z) === 1 ? 0.62 : 0.2;
-          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, SURF.cantaria, uv.map((q) => t * edge(...q)), "#6f6963");
-          const cap = (w: number, d: number, px: number, pz: number) => trims.push(slab(w, 0.18, d, SURF.pedra, C.cut, C.cutT, [px, H, pz], 0.03));
+          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * edge(...q)), mad ? "#5e4632" : "#6f6963");
+          const cap = (w: number, d: number, px: number, pz: number) => trims.push(mad ? slab(w, 0.2, d, SURF.madeira, "#5e4632", "#8a6a48", [px, H, pz], 0.02) : slab(w, 0.18, d, SURF.pedra, C.cut, C.cutT, [px, H, pz], 0.03));
           if (open(x, z + 1)) {
             face([x0, z1], [x1, z1], x0, x1, 1);
             cap(1.0, 0.2, x, z1 - 0.02);
@@ -230,7 +232,7 @@ export function caveScene(i: number): CaveScene {
         pz[o] = z + (r() - 0.5) * q;
       }
     const pos: number[] = [], col: number[] = [], idx: number[] = [], map = new Int32Array(M * M).fill(-1);
-    const tone = new THREE.Color(ambar ? "#80683f" : mina ? "#74675a" : rocky ? "#77716a" : "#7d6c58");
+    const tone = new THREE.Color(ambar ? "#80683f" : porao ? "#7d654c" : mina ? "#74675a" : rocky ? "#77716a" : "#7d6c58");
     const vert = (o: number) => {
       if (map[o] >= 0) return map[o];
       const d = sample(dp, px[o], pz[o]), top = Math.max(0, hs[o]) / H;
@@ -312,7 +314,7 @@ export function caveScene(i: number): CaveScene {
     }
   }
   const ux = f.up[0] - f.ox, uz = f.up[1] - f.oz;
-  if (!mina) for (const g of stairUp()) parts.push(shift(g, ux, 0, uz));
+  if (!mao || f.degraus?.includes("sobe")) for (const g of stairUp()) parts.push(shift(g, ux, 0, uz));
   lights.push({ x: f.up[0], y: 0.8, z: f.up[1], r: 4.4, seed: 0 });
   // claridade que desce pela escada
   const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.4), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }".replace("modelViewMatrix", "viewMatrix * modelMatrix"), fragmentShader: "varying vec2 u; void main(){ float x = abs(u.x * 2.0 - 1.0) / mix(0.95, 0.5, u.y); float a = smoothstep(1.0, 0.1, x) * smoothstep(0.0, 0.25, u.y) * smoothstep(1.0, 0.45, u.y); gl_FragColor = vec4(vec3(0.8, 0.88, 1.0) * a * 0.3, 1.0); }" }));
@@ -320,16 +322,16 @@ export function caveScene(i: number): CaveScene {
   beam.rotation.x = -0.7;
   beam.renderOrder = 4;
   group.add(beam);
-  if (f.id === "prova" || f.id === "mina-1") beam.visible = false;
-  if (mina) {
+  if (f.id === "prova" || (mao && f.depth === -1)) beam.visible = false;
+  if (mao) {
     const brilho: Geo[] = [], escuro: Geo[] = [];
     montaMina(f, {
       parts, brilho, escuro,
       luz: (x, y, z, r) => void lights.push({ x: f.ox + x, y, z: f.oz + z, r, seed: 0 }),
       chama: flame,
-      claro(x, z, w, d) {
+      claro(x, z, w, d, k = 1) {
         // o dia entrando pela boca: mancha clara no chão, mais forte perto da saída
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; void main(){ float a = pow(1.0 - u.y, 1.6) * smoothstep(0.0, 0.25, u.x) * smoothstep(1.0, 0.75, u.x); gl_FragColor = vec4(vec3(1.0, 0.94, 0.78) * a * 0.75, 1.0); }" }));
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; uniform float k; void main(){ float a = pow(1.0 - u.y, 1.6) * smoothstep(0.0, 0.06, u.y + (1.0 - k)) * smoothstep(0.0, 0.25, u.x) * smoothstep(1.0, 0.75, u.x); gl_FragColor = vec4(vec3(1.0, 0.94, 0.78) * a * k * 0.75, 1.0); }", uniforms: { k: { value: k } } }));
         m.position.set(f.ox + x, 0.13, f.oz + z);
         m.renderOrder = 4;
         group.add(m);
@@ -338,7 +340,7 @@ export function caveScene(i: number): CaveScene {
     if (brilho.length) add(merge(brilho), new THREE.MeshLambertMaterial({ color: "#ffa02a", emissive: "#6a2c02", flatShading: true }), false);
     if (escuro.length) add(merge(escuro), new THREE.MeshLambertMaterial({ color: "#6a4a9a", emissive: "#2e1650", flatShading: true }), false);
   }
-  if (f.down && !mina) {
+  if (f.down && (!mao || f.degraus?.includes("desce"))) {
     for (const g of stairDown(i + 3)) parts.push(shift(g, f.down[0] - f.ox, 0, f.down[1] - f.oz));
     lights.push({ x: f.down[0], y: 0.3, z: f.down[1], r: 2.4, seed: 0 });
   }
@@ -362,7 +364,7 @@ export function caveScene(i: number): CaveScene {
   for (let z = 0; z < FS; z++)
     for (let x = 0; x < FS; x++) {
       if (!open(x, z) && dp(x, z) > 1) continue;
-      c.fillStyle = !open(x, z) ? "#3a3436" : crypt ? "#7d7770" : f.style === "terra" ? "#7a6248" : "#6d665e";
+      c.fillStyle = !open(x, z) ? "#3a3436" : mad ? "#8a6c4a" : crypt ? "#7d7770" : f.style === "terra" || porao ? "#7a6248" : "#6d665e";
       c.fillRect(x, z, 1, 1);
     }
   c.fillStyle = "#7ad0ff";

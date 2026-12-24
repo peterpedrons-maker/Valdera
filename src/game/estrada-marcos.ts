@@ -222,13 +222,21 @@ function pasto(S: Site) {
   p.push(drum(0.95, 0.95, 0.85, 16, SURF.alvenaria, "#7c7166", "#a09384", [67, 0, 98.5]), pc(cyl(0.72, 0.72, 0.03, 16), "#16222a", [67, 0.8, 98.5], { tex: 0 }));
   for (const s of [-1, 1]) p.push(pau([67 + s * 0.95, 1.1, 98.5], 2.2, 0.08));
   p.push(...mv(roof({ w: 2, d: 1.5, rise: 0.6, y: 2.1, kind: "lasca", seed: 6, over: 0.25, gable: 0.2 }), 67, 98.5));
-  // o celeiro: grande, torto e trancado (a masmorra abre depois)
-  const [cx, cz] = M.celeiro, h = house({ w: 9, d: 7, h: 3.4, rise: 3.6, roof: "lasca", walls: "enxaimel", color: "#8a6a4a", turn: true, door: null, back: true, flowers: false, shutter: null, seed: 41, moss: 1, dark: true });
-  const q = [...h.geo, viga(3.2, 3, 0.12, [0, 1.5, 3.62], [0, 0, 0], "#5a3e28", "#7a583a"), viga(3.4, 0.22, 0.14, [0, 1.6, 3.76], [0, 0, 0.72]), viga(3.4, 0.22, 0.14, [0, 1.6, 3.78], [0, 0, -0.72]), viga(3.7, 0.24, 0.16, [0, 1.6, 3.82], [0, 0, 0.04])];
-  for (const s of [-1, 1]) q.push(viga(0.2, 3.2, 0.2, [s * 1.7, 1.6, 3.66]));
+  // o celeiro: grande e torto. A milícia pregou a porta por fora; hoje cedo a dona arrancou as tábuas
+  const [cx, cz] = M.celeiro, h = house({ w: 12, d: 8, h: 3.7, rise: 4.1, roof: "lasca", walls: "enxaimel", color: "#8a6a4a", turn: true, door: null, back: true, flowers: false, shutter: null, seed: 41, moss: 1, dark: true });
+  const q = [...h.geo, pc(box(3.4, 3.05, 0.2), "#060405", [0, 1.52, 4.12], { tex: 0, top: "#060405", vary: 0 }), viga(3.9, 0.28, 0.3, [0, 3.14, 4.18])];
+  for (const s of [-1, 1]) {
+    q.push(viga(0.28, 3.2, 0.3, [s * 1.8, 1.6, 4.18]));
+    // folha aberta, com os tocos do que estava pregado
+    q.push(...mv([...[0, 1, 2, 3].map((k) => viga(0.41, 2.9, 0.09, [s * (0.2 + k * 0.42), 1.48, 0], [0, 0, 0], "#5a3e28", "#7a583a", k + 2)), viga(1.7, 0.18, 0.08, [s * 0.84, 0.6, 0.08]), viga(1.7, 0.18, 0.08, [s * 0.84, 2.3, 0.08]), viga(0.5, 0.2, 0.08, [s * 0.3, 1.55, 0.1], [0, 0, 0.1], "#8a6f4c", "#b8966a")], s * 1.86, 4.36, s * -0.75));
+  }
+  for (const [x, z, l, t] of [[-2.6, 6.3, 1.8, 0.4], [-3.2, 5.6, 1.5, -0.5], [2.9, 5.7, 1.9, 0.9], [-2.2, 7, 1.2, 1.3], [3.4, 6.5, 1.3, -0.2]] as const) q.push(viga(l, 0.07, 0.22, [x, 0.06, z], [0, t, 0.03], "#8a6f4c", "#b8966a", l * 9));
   add(S, q, cx, cz - 1);
-  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 2; j++) S.block(cx + i, cz + j + EZ, 0.45);
-  sombra(S, cx, cz, 6.5, 0.8);
+  // o que a família não conseguiu levar: a carroça carregada e largada, e os sacos pretos que ninguém quis
+  add(S, [...mv(carroca(true), 0, 0, 0.5), sack("#8a7a5a", [1.6, 0, -0.4]), sack("#7a6a4c", [1.9, 0, 0.2], 0.9)], cx + 9.6, cz + 5.4);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) S.block(cx + 9.6 + i, cz + 5.4 + j + EZ, 0.5);
+  for (let i = -6; i <= 6; i++) for (let j = -5; j <= 2; j++) S.block(cx + i, cz + j + EZ, 0.45);
+  sombra(S, cx, cz - 1, 8.4, 0.8);
   add(S, p);
 }
 // ------------------------------------------------------------------ 3 · Arcos Partidos (aqueduto do império)

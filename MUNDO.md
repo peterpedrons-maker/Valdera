@@ -246,7 +246,7 @@ longe, bando próprio, bônus e líder (a regra está no [`REGRAS.md`](REGRAS.md
 
 O acampamento seguro é o **Posto da Estrada** (Capitã Helena, dois soldados, boticária, ferreiro, tropeiro, tratadora, falcoeiro e
 carroceiro): quem morre no mapa acorda ali, e a carroça liga o Posto a Tresvias. Varro mora no forte, a noroeste. A Mina do Corvo
-fica a oeste, com caminho próprio. O Celeiro Abandonado já tem a entrada no lugar, fechada, e o norte está tapado por um desabamento até o Morro dos Ogros existir.
+fica a oeste, com caminho próprio. O Celeiro Abandonado fica a leste, no fim do pasto, e o norte está tapado por um desabamento até o Morro dos Ogros existir.
 
 ### A lista
 
@@ -309,7 +309,7 @@ entrada por dia). As três cavernas do Vale do Trigal ✅ ficam de fora da conta
 | Nível | Masmorra | Mapa | Tipo | O que se busca |
 |---|---|---|---|---|
 | 15 | Mina do Corvo ✅ | Estrada Velha | E | Armas pesadas, conjunto Batedor |
-| 18 | Celeiro Abandonado | Estrada Velha | G | Bronze e Ferro em quantidade, conjunto Milícia |
+| 18 | Celeiro Abandonado ✅ | Estrada Velha | G | Bronze e Ferro em quantidade, conjunto Milícia |
 | 20 | Cripta da Vila Velha | Baixada dos Corvos | E | Armas mágicas, conjunto Caminhante |
 | 24 | Esconderijo dos Bandidos | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
 | 27 | Fortim Abandonado | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo) |
@@ -366,6 +366,23 @@ lacraram tudo. Este ano a quadrilha de Varro fez da entrada um depósito, e Pavi
 
 Os poços caem um em cima do outro. Do lado de fora, Nuno, o aprendiz que ficou doente naquele dia, guarda as quatorze cruzes e dá as três
 missões. Masmorra não tem bônus de spot: os bandos voltam em 4 minutos, os chefes em 10, e chefe não sai da sala dele.
+
+### Celeiro Abandonado ✅ (17 a 20, garimpo)
+
+**A história:** o império guardava aqui, numa cripta de pedra, o trigo da estrada. A família Salgado achou a fundação boa e ergueu em cima o
+celeiro de madeira. Ano passado choveu a colheita inteira e o centeio deu esporão: o grão preto, que faz ver inimigo onde não tem. No mesmo
+mês a milícia pediu o celeiro emprestado, pra esconder de Varro o ferro e o bronze da estrada. Sargento Rangel e doze homens comeram do que
+havia. Na terceira noite trancaram a porta por dentro e atiraram em quem batia. João, o irmão da dona, não quis largar a colheita. A Capitã
+Helena mandou pregar a porta por fora e não contou a ninguém. As mulas do Firmino comiam no cocho daqui: foi por isso que endoidaram.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. O celeiro | A eira com o centeio apodrecido, a porta barrada por dentro, cinco pratos na mesa, seis ganchos e cinco foices | Peões e ratazanas | **João-de-Palha**, na eira, vestido com a roupa do espantalho |
+| 2. O porão | A tulha que estourou pro corredor, os túneis dos ratos, as esteiras da milícia e os olhos riscados a carvão | Ratazanas e os primeiros milicianos | **A Barriguda**, na tulha |
+| 3. O paiol | O celeiro do império: camas esticadas, uma espada pela metade, lingotes com o carimbo das ferrarias roubadas, a ordem escrita | A guarnição em formação | **Sargento Rangel**, na frente da mesa das ordens |
+
+O corredor do porão está entupido de grão: o caminho é pela adega, por onde os ratos passam. Do lado de fora, Rosa Salgado arrancou as
+tábuas e dá as três missões.
 
 ### Os 26 covis
 

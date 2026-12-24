@@ -62,6 +62,21 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 - **Mestre Brandão**: *Quatorze desceram. Ele ainda conta.* Golpes: Picareta do Mestre · A escora cedeu · De volta ao serviço!; depois da virada, **O dia que caiu**.
 - **Cala-Bico**: *O corvo que não avisou.* Golpes: Bicada · Rasante · Gaiola vazia · Revoada; depois da virada, **Silêncio**.
 
+### Celeiro Abandonado ✅ (masmorra de garimpo da Estrada Velha, 17–20)
+
+| Monstro | Corpo | Como luta |
+|---|---|---|
+| Ratazana da Tulha | Quadrúpede | Em bando; a mordida adoece |
+| Ratazana Inchada | Quadrúpede | Ao morrer, estoura em pó de esporão, que confunde |
+| Peão Endoidado | Gente | O forcado fura dois quadrados em linha; ferido, não para mais |
+| Miliciano Endoidado | Gente | Lado a lado, um cobre o outro com o escudo |
+| Besteiro Endoidado | Gente | Atira de longe e recua |
+| Cabo Endoidado | Gente | Grita, e os outros batem mais forte |
+
+- **João-de-Palha**: *Ficou pra guardar a colheita.* Golpes: Ceifa · Fardo! · Pó de esporão · A foice gira; depois da virada, **Ninguém leva a colheita!**.
+- **A Barriguda**: *Comeu a colheita de três anos.* Golpes: Bocarra · Rolo de banha · Rabada · Ninhada; depois da virada, **Centeio azedo**.
+- **Sargento Rangel**: *Ainda espera o inimigo.* Golpes: Alabarda · Limpa a frente · Besteiros, fogo! · Fecha a muralha!; depois da virada, **Ninguém passa da porta!**.
+
 ### Morro dos Ogros (16–26)
 
 | Monstro | Corpo | Como luta |

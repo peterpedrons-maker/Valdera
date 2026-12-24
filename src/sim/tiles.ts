@@ -62,6 +62,7 @@ export interface Mob extends Walker {
   id: number;
   sim: MonsterSim;
   volta?: boolean; // foi levado longe demais: desistiu e está voltando pra casa
+  folga?: number; // chefe de masmorra que voltou pra sala: segundos até esquecer a luta e começar a se curar
   born?: number; // recém-nascido: até esta hora ainda não reparou em ninguém
   zone: number;
   group: number; // bando: quem nasceu junto luta junto
@@ -962,6 +963,12 @@ export class TileWorld {
           c++;
         }
   }
+  // chefe larga a luta: da próxima vez começa do começo
+  private esquece(m: Mob) {
+    const p = m.sim;
+    if (p.phase) (p.phase = 0), (m.called = false), (m.warT = 0), (m.next = undefined);
+    p.rage = false;
+  }
   drop(m: Mob) {
     if (this.target === m) this.target = null;
   }
@@ -1488,8 +1495,10 @@ export class TileWorld {
       m.volta = cheb(m.x, m.z, ...m.home) > 5;
       if (m.volta && this.target === m) this.target = null; // desistiu: o jogador também larga
       m.hold = 0;
-      if (s.phase) (s.phase = 0), (m.called = false), (m.warT = 0), (m.next = undefined);
-      s.shut = s.rage = false;
+      // a briga escorregou pro corredor? quem volta logo encontra o chefe como deixou
+      if (s.tpl.boss && this.zones[m.zone]?.mix && !me.dead) m.folga = 12;
+      else this.esquece(m);
+      s.shut = false;
       m.alarmed = false;
       if (T?.hide) s.hide = true;
       m.path = [];
@@ -1568,7 +1577,9 @@ export class TileWorld {
     }
     if (m.called && s.hp >= s.stats.hpMax) m.called = false;
     // passeia pelo território (volta pra casa se saiu de longe; cura aos poucos)
-    s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * (m.volta ? 0.2 : 0.05) * dt);
+    if ((m.folga ?? 0) > 0) {
+      if ((m.folga! -= dt) <= 0) this.esquece(m);
+    } else s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * (m.volta ? 0.2 : 0.05) * dt);
     m.t = 1;
     this.setState(m, "idle");
     if ((m.wait -= dt) > 0 || T?.still || T?.calm) return;

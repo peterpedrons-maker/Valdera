@@ -708,10 +708,14 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts` e `estrada.ts` (lugares); a 
 ### Masmorras
 
 - O bando volta 4 minutos depois de morrer inteiro; o chefe, 10.
-- **Chefe não sai da sala dele.** Se você for pra longe, ele desiste, volta e se cura.
+- **Chefe não sai da sala dele.** Se você for pra longe, ele desiste e volta. Por 12 segundos ele fica como estava (a briga pode ter
+  escorregado pro corredor); depois esquece a luta e se cura.
 - Chefe tem no máximo 4 ajudantes ao mesmo tempo.
-- Quem cai na Mina do Corvo acorda no Posto da Estrada.
-- **O que se vem buscar** cai bem mais ali: na Mina do Corvo, as armas do Corvo e o conjunto do Batedor.
+- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada.
+- **O que se vem buscar** cai bem mais ali: na Mina do Corvo, as armas do Corvo e o conjunto do Batedor; no Celeiro Abandonado, o
+  conjunto da Milícia.
+- **Garimpo** (Celeiro Abandonado): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia três peças em vez de duas, e o metal da
+  faixa de baixo também cai. É onde se junta bronze e ferro.
 - Robô das cinco classes no nível 16, com equipamento do nível: 16 a 25 minutos pra limpar os três andares, sem morrer, e pouco mais de um
   nível de experiência.
 
@@ -906,6 +910,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Spots de caça: ninhos fixos, líder e bônus | ✅ `src/sim/data/spots.ts`, `src/sim/tiles.ts`, caixa em `src/ui/Hud.tsx` |
 | Segundo mapa: Estrada Velha, com 12 spots, Posto, missões e Varro | ✅ `src/sim/data/estrada.ts`, `src/game/estrada.ts`, `estrada-marcos.ts` |
 | Masmorra: Mina do Corvo, três andares, três chefes | ✅ `src/sim/data/mina.ts` (planta e história), `src/game/mina.ts` (desenho) |
+| Masmorra de garimpo: Celeiro Abandonado, três andares, três chefes | ✅ `src/sim/data/celeiro.ts` (planta e história), `src/game/celeiro.ts` (desenho) |
 | Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |
 | Peso da mochila | 🕓 Falta |
 | Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |

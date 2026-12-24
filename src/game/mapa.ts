@@ -125,6 +125,7 @@ export class GroundChunks {
     m.position.set(c.ix * GCH + GCH / 2, -0.05, c.iz * GCH + GCH / 2);
     m.receiveShadow = true;
     m.frustumCulled = false; // a caixa não conhece o relevo
+    m.renderOrder = 1; // depois do que fica em cima: o que está tapado nem é pintado
     this.group.add(m);
     c.mesh = m;
   }
@@ -223,6 +224,7 @@ export class Solo {
     base.position.set(ox, fundo, oz);
     base.receiveShadow = true;
     base.frustumCulled = false;
+    base.renderOrder = 2; // e o chão de longe por último: perto de você ele está todo debaixo do outro
     g.add(base);
     const ground = new GroundChunks(g, fns, ox, oz, this.half + 40);
     ground.update(start.x, start.z, 1e9, 12);

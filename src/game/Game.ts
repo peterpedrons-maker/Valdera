@@ -1037,6 +1037,7 @@ export class Game {
     this.fade = 1;
     sfx.dash();
     const f = FLOORS[i];
+    if (f?.id === "celeiro-1" && dir === "down") return this.say("Você entrou no Celeiro Abandonado (masmorra, níveis 17 a 20).", "#cfc4a8");
     if (f?.id === "mina-1" && dir === "down") return this.say("Você entrou na Mina do Corvo (masmorra, níveis 14 a 18).", "#cfc4a8");
     this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : vim ? "Você voltou ao Vale do Trigal." : "Você voltou para a luz do dia.", "#cfc4a8");
   }
@@ -1410,7 +1411,8 @@ export class Game {
       if (!this.cave) for (const [x, y, z] of this.land.lamps) if (Math.abs(x - p.x) < 14 && Math.abs(z - p.z) < 12) add(x, y, z, 3.1);
     }
     const open = this.prova; // o pátio de prova é claro: é pra ver os monstros
-    this.pr.setNight(open ? 0 : this.cave ? 1 : night, lights, this.cssW / this.cssH, this.cave && !open ? 1 : 0);
+    const claro = this.cave?.floor.claro ?? 0; // luz que entra pelas frestas
+    this.pr.setNight(open ? 0 : this.cave ? 1 - claro * (1 - night) : night, lights, this.cssW / this.cssH, this.cave && !open ? 1 - claro : 0);
     if (open) (this.sun.intensity = 2.5), (this.hemi.intensity = 1.9);
     this.pr.flash = 0;
     this.pr.impact = 0;

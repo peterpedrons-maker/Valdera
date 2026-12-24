@@ -9,6 +9,7 @@ import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { QUESTS } from "@/sim/data/people";
 import { AREAS } from "@/sim/data/vale";
 import { LUGARES } from "@/sim/data/estrada";
+import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
 import { MINA_ENTRADA } from "@/sim/data/mina";
 import { LIDER_A_CADA, MODO, RENDA } from "@/sim/data/spots";
 import { MONSTERS } from "@/sim/data/monsters";
@@ -302,6 +303,7 @@ export function WorldMap({ game, hud }: P) {
           </button>
         ))}
         {norte && <span className="cave" style={pos(MINA_ENTRADA[0], MINA_ENTRADA[1])} {...tipFor(() => <><h5>Mina do Corvo</h5><p>Masmorra, níveis 14 a 18, três andares e três chefes</p></>)} />}
+        {norte && <span className="cave" style={pos(CELEIRO_ENTRADA[0], CELEIRO_ENTRADA[1])} {...tipFor(() => <><h5>Celeiro Abandonado</h5><p>Masmorra de garimpo, níveis 17 a 20, três andares e três chefes. Cai muito bronze e ferro</p></>)} />}
         {hud.dots.filter((d) => d.k === "offer" || d.k === "ready").map((d, i) => <span key={i} className="qm" style={pos(d.x, d.z)}>{d.k === "offer" ? "!" : "?"}</span>)}
         {fl && <><span className="stair" style={pos(...fl.up)}>▲</span>{fl.down && <span className="stair" style={pos(...fl.down)}>▼</span>}</>}
         <span className="you" style={{ ...pos(hud.x, hud.z), rotate: `${Math.PI - hud.facing}rad` }} />

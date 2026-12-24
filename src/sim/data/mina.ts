@@ -13,10 +13,15 @@
 // 3º, a pressa: quase sem escora, a galeria torta atrás do veio, e no fim o ninho do corvo.
 import type { SpawnZone } from "./spots";
 
-const FS = 48;
+export const FS = 48;
+// as do Celeiro Abandonado (celeiro.ts, desenhadas em game/celeiro.ts)
+export type ObraCeleiro =
+  | "portao" | "barricada" | "esteio" | "fardos" | "fresta" | "grao" | "mangual" | "peneira" | "baia" | "cocho" | "arreio" | "meda" | "foices" | "arado" | "tonel" | "alcapao" | "saco-podre" | "balanca" | "carroca"
+  | "escada-mao" | "prateleira" | "botas" | "derrame" | "tonel-deitado" | "queijos" | "buraco" | "esteira" | "caldeirao" | "olhos" | "ninho-rato" | "parede-rota" | "marretas"
+  | "brasao" | "bigorna" | "bancada" | "lingotes" | "armeiro" | "pilastra" | "manequim" | "ordens" | "estandarte";
 export type ObraK =
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
-  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas";
+  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string } // coisa que se lê ao chegar perto
@@ -29,11 +34,12 @@ export interface AndarMina {
   obras: Obra[];
   trilhos: [number, number][][];
   notas: Nota[];
+  degraus?: ("sobe" | "desce")[]; // onde a passagem é a escada de pedra comum, e não um objeto da planta
   props: { k: "poca" | "estalagmite" | "cogumelo" | "teia" | "osso"; x: number; z: number }[];
   zones: { mix: [string, number][]; x: number; z: number; levels?: [number, number]; boss?: boolean }[];
 }
 
-class Planta {
+export class Planta {
   open = new Uint8Array(FS * FS);
   // galeria ou sala cavada a picareta: cantos retos
   sala(x0: number, z0: number, x1: number, z1: number) {

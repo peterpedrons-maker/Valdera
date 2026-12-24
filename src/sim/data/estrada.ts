@@ -122,14 +122,14 @@ export const MARCOS = {
   curral: [-44, -70] as P2,
   acampamento: [44, -78] as P2,
   forte: [-84, -106] as P2,
-  celeiro: [80, 98] as P2, // masmorra (nv 18), ainda fechada
+  celeiro: [80, 98] as P2, // Celeiro Abandonado (celeiro.ts)
   mina: [-108, 52] as P2, // Mina do Corvo (mina.ts)
   fonte: [19, 31] as P2, // onde o aqueduto desaguava, na beira da estrada
   norte: [estradaX(-124), -124] as P2, // desabamento: o Morro dos Ogros vem depois
 };
 // chão limpo em volta das construções (x, z local, raio): sem árvore nem pedra
 export const LIMPO: [number, number, number][] = [
-  [2, 97, 23], [4, 51, 7], [-70, 34, 11], [64, -4, 15], [-92, -22, 13], [-14, -30, 12], [104, -65, 6], [-44, -70, 14], [44, -78, 15], [-84, -106, 20], [80, 98, 9], [-104, 55, 12], [19, 31, 4], [estradaX(-124), -124, 9],
+  [2, 97, 23], [4, 51, 7], [-70, 34, 11], [64, -4, 15], [-92, -22, 13], [-14, -30, 12], [104, -65, 6], [-44, -70, 14], [44, -78, 15], [-84, -106, 20], [80, 98, 13], [-104, 55, 12], [19, 31, 4], [estradaX(-124), -124, 9],
   [70, 38, 5], [80, 43, 5], [90, 48, 5], [100, 52, 5], [ATERRO.x, ATERRO.z, 8],
 ];
 

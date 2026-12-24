@@ -291,7 +291,15 @@ add("mineiro-soterrado", "Mineiro Soterrado", "comum", [15, 17], "Continua cavan
 add("carregador-soterrado", "Carregador Soterrado", "forte", [15, 18], "Atira pedra de longe e esmaga de perto", [area(1.45, 5, { w: 1.15, every: MID, name: "Pedregulho", v: "cai:pedra terra", c: "#c8b8a0" })], {}, { ...MINA, undead: true });
 add("corvo-mina", "Corvo da Mina", "enxame", [16, 18], "Em revoada; cega por um instante", [pula(1, 4, { fx: { blind: 2 } })], {}, MINA);
 add("preso-ambar", "Preso no Âmbar", "pedra", [17, 18], "Lento e duro; a resina prende quem encosta", [volta(1.2, 1, { w: 1.1, fx: { root: 1.2 }, name: "Resina", c: "#ffb02a" })], {}, { ...MINA, undead: true });
-export const MASMORRAS = [{ nome: "Mina do Corvo", nv: [14, 18] as [number, number], ids: ["barrileiro", "mineiro-soterrado", "carregador-soterrado", "corvo-mina", "preso-ambar", "pavio", "brandao", "cala-bico"] }];
+// ---- masmorra de garimpo: Celeiro Abandonado (data/celeiro.ts). Quem comeu do centeio preto vê inimigo em todo canto
+const CELEIRO = { map: "Celeiro Abandonado", tesouro: ["-", "milicia"] as [string, string], garimpo: true };
+add("ratazana-silo", "Ratazana da Tulha", "enxame", [17, 19], "Em bando; a mordida adoece", [pula(0.9, 3)], {}, { ...CELEIRO, body: "ratazana", scale: 1.5, bite: { p: 0.16, dot: ven(0.6, 5) } });
+add("ratazana-inchada", "Ratazana Inchada", "forte", [17, 19], "Ao morrer, estoura em pó de esporão", [corre(1.3, 4)], { boom: { p: 0.9, w: 1.2, fx: { confuse: 1.2 }, pool: ["veneno", 3] } }, CELEIRO);
+add("peao-endoidado", "Peão Endoidado", "comum", [17, 18], "O forcado fura em linha; ferido, não para mais", [linha(1.3, 2, { w: 0.75, name: "Forcado" })], { rage: [0.35, 1.25] }, CELEIRO);
+add("miliciano-endoidado", "Miliciano Endoidado", "comum", [18, 20], "Lado a lado, um cobre o outro com o escudo", [arco(1.2, { fx: { push: 1 }, name: "Escudada" })], { form: 14 }, CELEIRO);
+add("besteiro-endoidado", "Besteiro Endoidado", "longe", [18, 20], "Atira no que vê e no que não vê", [linha(1.4, 6)], { range: 5, shot: "#d8c8a0", seta: true, kite: true }, CELEIRO);
+add("cabo-endoidado", "Cabo Endoidado", "forte", [19, 20], "Grita, e os outros batem mais forte", [arco(1.5, { name: "Alabarda" })], { war: 25 }, CELEIRO);
+export const MASMORRAS = [{ nome: "Celeiro Abandonado", nv: [17, 20] as [number, number], ids: ["ratazana-silo", "ratazana-inchada", "peao-endoidado", "miliciano-endoidado", "besteiro-endoidado", "cabo-endoidado", "joao-palha", "barriguda", "rangel"] }, { nome: "Mina do Corvo", nv: [14, 18] as [number, number], ids: ["barrileiro", "mineiro-soterrado", "carregador-soterrado", "corvo-mina", "preso-ambar", "pavio", "brandao", "cala-bico"] }];
 // quem só aparece por causa de outro
 const small = { drops: { gold: 0.2, potHp: 0.04, potMp: 0.03, equip: 0.01, refine: 0.02 } };
 add("golem-sal-menor", "Lasca de Golem", "comum", [36, 44], "Metade de um golem de sal", [], {}, { body: "golem-sal", scale: 0.6, hp: 0.5, def: 1.3, xp: 0.3, ...small });
