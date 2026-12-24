@@ -914,6 +914,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Spots de caça: ninhos fixos, líder e bônus | ✅ `src/sim/data/spots.ts`, `src/sim/tiles.ts`, caixa em `src/ui/Hud.tsx` |
 | Segundo mapa: Estrada Velha, com 12 spots, Posto, missões e Varro | ✅ `src/sim/data/estrada.ts`, `src/game/estrada.ts`, `estrada-marcos.ts` |
 | Terceiro mapa: Morro dos Ogros, com 12 spots, Pouso, missões e o Capataz | ✅ `src/sim/data/morro.ts`, `src/game/morro.ts`, `morro-marcos.ts` |
+| Quarto mapa: Baixada dos Corvos, com 12 spots, Porteira, missões e o Coveiro-Mor | ✅ `src/sim/data/baixada.ts`, `src/game/baixada.ts`, `baixada-marcos.ts` |
 | Masmorra: Mina do Corvo, três andares, três chefes | ✅ `src/sim/data/mina.ts` (planta e história), `src/game/mina.ts` (desenho) |
 | Masmorra de garimpo: Celeiro Abandonado, três andares, três chefes | ✅ `src/sim/data/celeiro.ts` (planta e história), `src/game/celeiro.ts` (desenho) |
 | Masmorra de desafio: Fortim Abandonado, três andares, quatro chefes, uma vez por dia | ✅ `src/sim/data/fortim.ts` (planta e história), `src/game/fortim.ts` (desenho) |

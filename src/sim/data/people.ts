@@ -13,7 +13,7 @@ export interface Quest {
 }
 export type Service = "refino" | "gravacao" | "armazem";
 export interface Viagem {
-  to: "vale" | "estrada" | "morro";
+  to: "vale" | "estrada" | "morro" | "baixada";
   nome: string;
   cost: number;
   visto?: string; // só pra quem já foi lá a pé
@@ -53,7 +53,7 @@ export const PEOPLE: Record<string, Person> = {
   g2: { hello: "Ninguém entra sem ordem da Coroa. Fale com o Henrique se quiser trabalho." },
   lia: { hello: "Oi! Se for pro sítio, siga a estrada e vire a leste depois da estátua." },
   davi: { hello: "Vim do sul a pé. Se ficar sem vida, sente longe dos bichos que você se recupera." },
-  rui: { hello: "Consertei a carroça. Aonde você já chegou a pé, eu levo de volta. Quem nunca foi, vá andando primeiro: o portão do norte está aberto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 120, visto: "estrada" }, { to: "morro", nome: "Pouso dos Canteiros", cost: 260, visto: "morro" }] },
+  rui: { hello: "Consertei a carroça. Aonde você já chegou a pé, eu levo de volta. Quem nunca foi, vá andando primeiro: o portão do norte está aberto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 120, visto: "estrada" }, { to: "morro", nome: "Pouso dos Canteiros", cost: 260, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   anselmo: {
     hello: "Você tem cara de quem sabe usar isso aí nas costas.",
     quest: { id: "javalis", title: "O trigal do moleiro", monster: "javali", n: 8, xp: 1500, gold: 160, item: ["legs-enferrujado", 1], ask: "Os javalis estão acabando com o meu trigal! Dê um jeito em 8 deles e eu pago bem.", wait: "Ainda tem javali pisando no meu trigo!", thanks: "Meu trigal agradece! Tome, você mereceu." },
@@ -115,7 +115,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   bento: { hello: "Bigorna no chão, mas o braço é o mesmo. O que vai ser?", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
-  jonas: { hello: "Desço pra Tresvias quando você quiser. E se você já conhece o Pouso dos Canteiros, subo até lá também.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }] },
+  jonas: { hello: "Desço pra Tresvias quando você quiser. E se você já conhece o Pouso dos Canteiros, subo até lá também.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   // ---- Pouso dos Canteiros (Morro dos Ogros, 16 a 26)
   abilio: {
     hello: "Meu avô comprava pedra aqui. Dizia que não havia outra igual, e não há.",
@@ -147,7 +147,35 @@ export const PEOPLE: Record<string, Person> = {
   },
   ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   luzia: { hello: "Poeira de pedra no peito, eu curo com chá. Porretada, com sorte.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }, { to: "vale", nome: "Tresvias", cost: 150 }] },
+  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }, { to: "vale", nome: "Tresvias", cost: 150 }, { to: "baixada", nome: "Porteira da Baixada", cost: 220, visto: "baixada" }] },
+  // ---- Porteira da Baixada (Baixada dos Corvos, 20 a 28)
+  amalia: {
+    hello: "Eu nasci ali embaixo. Saí no colo, com seis anos. Voltei de bengala.",
+    quest: { id: "convidados", title: "Os convidados", monster: "aldeao-corrompido", n: 26, xp: 52000, gold: 3400, item: ["feet-caminhante-*", 1], ask: "Tresvias inteira veio daqui, sabia? Só que ninguém conta. Contam que a gente mudou. A gente fugiu, e deixou os nossos sem reza e sem nome. Eles ainda estão sentados na festa. Eu conheço todos: um me deu bala. Faça eles levantarem da mesa, por favor. Vinte e seis. Eu risco os nomes daqui.", wait: "São lentos. Não tenha pena de perto, tenha de longe.", thanks: "Seu Horácio. Dona Beth. O padrinho… Eu lembrava do rosto e não lembrava do nome. Agora está escrito." },
+    depois: [
+      { id: "coveiros", title: "Cova rasa", monster: "coveiro-corrompido", n: 22, xp: 74000, gold: 4900, item: ["hands-carcereiro-*", 1], ask: "Trouxemos noventa e sete cruzes. Fincamos doze. De manhã estavam arrancadas, empilhadas na porteira, limpas. É a turma do Anísio: ele não aceita cruz que não seja dele. Enquanto tiver quem cave, ninguém ali descansa. Vinte e dois, no cemitério e na vala.", wait: "A pá pega em roda. Espere passar e entre.", thanks: "Fincamos todas hoje. Nenhuma voltou. Fiquei lá até escurecer, só pra ver." },
+      { id: "coveiro-mor", title: "Cento e quinze", monster: "coveiro-mor", n: 1, xp: 118000, gold: 7800, item: ["chest-carcereiro-*", 1], ask: "Anísio não era ruim. Contou a gente no livro da igreja e abriu uma cova pra cada um, pra ninguém ficar sem. Encheu noventa e sete. Os outros foram embora, e ele levou como desaforo. Faltam cento e quinze, e um deles sou eu. Eu vi o meu nome lá, na tábua: “Amália, 6 anos”. E vi o seu do lado, com a terra molhada. Suba até a última e feche esse livro.", wait: "Fica no fim da rua velha, no alto, entre duas árvores secas.", thanks: "Me dê aqui o livro. Vou ler até o fim, em voz alta, os duzentos e doze. Os que estão vivos também. Depois eu fecho. Você ouviu? O sino. Não tem sino. Mas você ouviu." },
+    ],
+  },
+  tiao: {
+    hello: "Meu avô criava corvo. O melhor da baixada. Eu crio galinha.",
+    quest: { id: "corvos", title: "Os netos dos trezentos", monster: "corvo", n: 34, xp: 44000, gold: 2900, item: ["essencia-medio", 5], ask: "Corvo de mina sabia calar quando o ar ficava ruim. Meu avô ensinava no assobio. No dia que soltou os trezentos, chorou o dia todo, achando que fazia um bem. Eles viraram isso: grandes, em bando, e sabem o que é olho de gente. Trinta e quatro a menos. Eu assobiei, e nenhum calou.", wait: "Quando o mundo escurecer, não ande. Bata onde você ouviu.", thanks: "Achei uma anilha na pata de um. Tinha o carimbo do meu avô. Sessenta anos, passada de um pro outro. Não sei o que eu faço com ela." },
+  },
+  justino: {
+    hello: "Terra preta até o joelho. Sessenta anos parada. Dá uma dor.",
+    quest: { id: "espantalhos", title: "Roupa de domingo", monster: "espantalho", n: 18, xp: 42000, gold: 2800, item: ["pocao-vida-m", 25], ask: "Eu quero plantar aqui. Vim com a semente no bolso. Só que os espantalhos descem do pau quando a gente chega. Um deles veste o paletó que o meu bisavô usou no casamento, eu tenho o retrato. Dezoito. E se der, não rasgue o paletó.", wait: "Ele só acorda se você chegar perto. Escolha a hora.", thanks: "Trouxe? Olha a costura. Minha bisavó que fez. Vou plantar o primeiro sulco amanhã, com ele vestido." },
+    depois: [
+      { id: "aboboras", title: "Safra de sessenta anos", monster: "abobora", n: 22, xp: 48000, gold: 3200, item: ["pedra-refino-medio", 6], ask: "Agora o aboboral. Ninguém planta aquilo há sessenta anos e todo ano dá. Cada uma do tamanho de um porco. Abri uma pra ver a semente e ela abriu os olhos. Vinte e duas, e de longe: quando morrem, estouram.", wait: "Dois passos pra trás. Sempre dois passos pra trás.", thanks: "Fui ver o que tinha embaixo da terra lá. Tampei de novo. Ali eu não planto, não. Ali eu cerco." },
+    ],
+  },
+  raimundo: {
+    hello: "Soldado Raimundo, milícia. A Capitã mandou gente desta vez, e disse pra que era.",
+    quest: { id: "caes-baixada", title: "Três dias", monster: "cao-morto", n: 24, xp: 46000, gold: 3000, item: ["legs-carcereiro-*", 1], ask: "Tem um curral aí embaixo com seis casinhas de cachorro. A corrente está arrebentada nas seis. Os donos foram embora e disseram que voltavam em três dias. Dona Amália fala nisso toda noite. Eles ainda guardam a rua, só não lembram de quem. Vinte e quatro. Eu tentei. Um deles abanou o rabo antes de morder.", wait: "Vêm aos pares. Encoste numa parede.", thanks: "Achei a plaquinha do que abanou o rabo. “Fiel”. Vou levar pra Dona Amália. Acho que era o dela." },
+  },
+  olavo: { hello: "Aqui a lâmina volta com terra de cova. Limpe antes de guardar.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  alzira: { hello: "Água, só da que eu trouxe. Do poço, nem pra lavar a mão.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
+  lauro: { hello: "Vim pelo leito seco, carregado de cruz. Volto vazio, se Deus quiser.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 220, visto: "morro" }] },
+  bia: { hello: "Eu assinei o livro com a minha letra! Aí de noite levaram a folha." },
   eloi: { hello: "Mestre Abílio disse que se eu acertar cem blocos no esquadro eu viro oficial. Acertei quatro. Um era pequeno." },
 };
 export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []));

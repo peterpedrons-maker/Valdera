@@ -31,6 +31,7 @@ export const VOLTAS: Volta[] = [
   { kind: "path", w: 1, p: [R(-66), [-26, -68], [-42, -70]] }, // estrada → Curral
   { kind: "path", w: 1, p: [[-62, -78], [-74, -78], [-83, -76]] }, // Curral → volta do oeste
   { kind: "path", w: 1, p: [[62, -36], [74, -44], [86, -50], [92, -54]] }, // volta do leste → Ninho Alto
+  { kind: "path", w: 1.2, p: [[90, 22], [97, 14], [104, 8], [112, 7], [120, 7.5], [134, 8]] }, // volta do leste → leito seco → Baixada dos Corvos
 ];
 export const { caminho, noCaminho } = tracado(VOLTAS, EHALF, EZ, { x: estradaX, w: 2.3 });
 
@@ -67,6 +68,8 @@ export const POSTO = { x: 2, z: 97 + EZ }; // meio do acampamento da milícia
 export const CHEGADA: [number, number] = [Math.round(estradaX(122)), 122 + EZ]; // vindo do Vale
 export const POSTO_VOLTA: [number, number] = [5, 101 + EZ]; // onde se acorda depois de morrer aqui
 export const SAIDA_VALE: [number, number] = [Math.round(roadX(-148)), -148]; // vindo da Estrada, no Vale
+export const LESTE = 8; // z local por onde o leito seco sai pro leste, pra Baixada dos Corvos
+export const CHEGADA_LESTE: [number, number] = [120, 8 + EZ]; // subindo da Baixada
 export const CHEGADA_NORTE: [number, number] = [Math.round(estradaX(-120)), -120 + EZ]; // descendo do Morro dos Ogros
 export const MARCOS = {
   forca: [4, 51] as P2,

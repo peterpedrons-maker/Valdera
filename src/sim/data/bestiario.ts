@@ -266,7 +266,7 @@ export const MAPAS: Mapa[] = [
   ], raros: [["eco-perdido", "O Eco Perdido", "eco-imperio", { tint: "#ffe0ff", m: { s: "tabuleiro", w: 1.1, p: 1.6, every: LONG } }], ["a-lasca", "A Lasca", "estilhaco", { tint: "#8af0ff", m: { s: "x", r: 6, w: 0.9, p: 1.7, every: MID } }]] },
 ];
 
-const drops = (hp: number, k = 1) => ({ gold: 0.75, potHp: 0.1 + hp * 0.02, potMp: 0.07, equip: Math.min(1, (0.05 + hp * 0.03) * k), refine: Math.min(1, (0.04 + hp * 0.015) * k) });
+const drops = (hp: number, k = 1) => ({ gold: hp < 0.6 ? 0.42 : 0.75, potHp: 0.1 + hp * 0.02, potMp: 0.07, equip: Math.min(1, (0.05 + hp * 0.03) * k), refine: Math.min(1, (0.04 + hp * 0.015) * k) });
 // experiência: o que ele aguenta mais o que ele dá trabalho
 const xpOf = (t: Pick<MonsterTpl, "hp" | "atk" | "def"> & { moves?: Move[]; t?: Traits }) => Math.round((0.3 + 0.55 * t.hp + 0.22 * t.atk * t.def + 0.05 * (t.moves?.length ?? 0) + (t.t?.range ? 0.08 : 0)) * 100) / 100;
 

@@ -6,9 +6,30 @@ import type { Geo } from "./rig";
 // Pede a malha de um personagem. Se já existe, sai na hora; senão é esculpida num Worker (o jogo não para) e
 // chega quando ficar pronta. Onde o Worker não puder rodar, esculpe aqui mesmo.
 export const ESCULTOR = { agora: false }; // ferramentas de foto: sempre na hora
-type Job = { aqui: () => Geo; done: ((g: Geo) => void)[] };
+type Job = { aqui: () => Geo; done: ((g: Geo) => void)[]; msg: object; peso: number; ordem: number; foi?: boolean };
 const jobs = new Map<string, Job>();
 let w: Worker | null | undefined, alive = false;
+// Uma escultura por vez no Worker, pela pressa: o que já está em cena, depois o que o lugar atual adianta, depois o resto.
+const JA = 1e9;
+let leva = 0, ordem = 0, ocupado = false;
+export const novaLeva = () => void leva++; // chegou a um lugar novo: o que ele pedir passa na frente do que os outros deixaram na fila
+function proximo() {
+  if (ocupado || !worker()) return;
+  let k = "", b: Job | undefined;
+  for (const [key, j] of jobs) if (!j.foi && (!b || j.peso > b.peso || (j.peso === b.peso && j.ordem < b.ordem))) (k = key), (b = j);
+  if (b) (ocupado = b.foi = true), w!.postMessage({ key: k, ...b.msg });
+}
+function pede(key: string, msg: object, aqui: () => Geo, done: (g: Geo) => void, peso: number) {
+  const j = jobs.get(key);
+  if (j) (j.peso = Math.max(j.peso, peso)), j.done.push(done);
+  else jobs.set(key, { aqui, done: [done], msg, peso, ordem: ordem++ });
+  proximo();
+}
+// o bicho entrou em cena e a malha dele ainda está na fila
+export function apressa(body: string, id: string) {
+  const j = jobs.get(`bicho:${body}:${id}`);
+  if (j) j.peso = JA;
+}
 
 function give(key: string, g: Geo) {
   const j = jobs.get(key);
@@ -45,37 +66,39 @@ function worker() {
       alive = true;
       const { pronto, erro, key, attrs, index } = e.data;
       if (pronto) return;
+      ocupado = false;
       const j = jobs.get(key);
-      if (erro) return void (j && give(key, j.aqui()));
+      if (erro) return void (j && give(key, j.aqui()), proximo());
       const g = new THREE.BufferGeometry();
       for (const q of attrs) g.setAttribute(q.name, new THREE.BufferAttribute(q.array, q.size));
       if (index) g.setIndex(new THREE.BufferAttribute(index, 1));
       if (!key.startsWith("bicho:")) keepGeometry(key, g);
       give(key, g);
+      proximo();
     };
-    setTimeout(() => !alive && fallback(), 6000);
+    // desiste do Worker mudo só depois de 6 segundos com a página livre: montando um mapa ela trava, e a resposta dele espera na porta
+    let livre = 0;
+    const olha = () => void (!alive && (++livre > 12 ? fallback() : setTimeout(olha, 500)));
+    setTimeout(olha, 500);
   } catch {
     w = null;
   }
   return w;
 }
 
-export function esculpir(a: Appearance, eq: Equipment, lod: number, now: boolean, done: (g: Geo) => void) {
+export function esculpir(a: Appearance, eq: Equipment, lod: number, now: boolean, done: (g: Geo) => void, peso = JA) {
   const key = charKey(a, eq, lod), g = madeGeometry(key);
   if (g) return done(g);
   if (now || ESCULTOR.agora || !worker()) return done(characterGeometry(a, eq, lod));
-  const j = jobs.get(key);
-  if (j) return void j.done.push(done);
-  jobs.set(key, { aqui: () => characterGeometry(a, eq, lod), done: [done] });
-  w!.postMessage({ key, a, eq, lod });
+  pede(key, { a, eq, lod }, () => characterGeometry(a, eq, lod), done, peso);
 }
+
+// adianta um corpo que vai aparecer logo (monstro de gente); sem Worker não adianta nada: travaria o jogo à toa
+export const adiantarCorpo = (a: Appearance, eq: Equipment, lod: number) => void (!ESCULTOR.agora && worker() && esculpir(a, eq, lod, false, () => {}, leva));
 
 // corpo de bicho: quem guarda a malha pronta é o creature.ts
 export function esculpirBicho(body: string, id: string, done: (g: Geo) => void) {
   if (ESCULTOR.agora) return done(esculpeBicho(body, id));
-  const key = `bicho:${body}:${id}`, j = jobs.get(key);
-  if (j) return void j.done.push(done);
-  jobs.set(key, { aqui: () => esculpeBicho(body, id), done: [done] });
-  if (worker()) w!.postMessage({ key, bicho: [body, id] });
-  else aosPoucos();
+  pede(`bicho:${body}:${id}`, { bicho: [body, id] }, () => esculpeBicho(body, id), done, leva);
+  if (!worker()) aosPoucos();
 }

@@ -6,7 +6,7 @@ import { E, type Act, type Def } from "./bichos/base";
 import { defDe, temBicho } from "./bichos/esculpe";
 import { CorpoHeroi, preparaCorpo, temFigurino } from "./corpo-heroi";
 import { VAZIA } from "./bichos/pele";
-import { esculpirBicho } from "./escultor";
+import { apressa, esculpirBicho } from "./escultor";
 import { turnTo } from "./stance";
 
 // Bichos que não são quadrúpedes (morcego, aranha, esqueletos): uma lista de ossos, cada um com as
@@ -100,7 +100,7 @@ export class CreatureView {
     this.group.add(this.root);
     if (!g.corpo) {
       const m = new THREE.SkinnedMesh(g.skin ?? VAZIA, this.mat);
-      if (!g.skin) (this.falta = true), g.espera.push((skin) => ((m.geometry = skin), (this.falta = false)));
+      if (!g.skin) (this.falta = true), [sim.tpl.id, sim.tpl.body ?? sim.tpl.id].forEach((q) => apressa(sim.tpl.body ?? sim.tpl.id, q)), g.espera.push((skin) => ((m.geometry = skin), (this.falta = false)));
       m.castShadow = true;
       m.frustumCulled = false;
       m.add(this.B[0]);

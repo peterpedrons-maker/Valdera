@@ -1,3 +1,4 @@
+import { BZ } from "./baixada";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
 import type { Nota } from "./mina";
@@ -6,6 +7,7 @@ import type { Nota } from "./mina";
 // (regra "Todo lugar conta uma história", MUNDO.md). As das masmorras ficam junto da planta (mina.ts, celeiro.ts).
 const E = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + EZ, titulo, texto });
 const O = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + MZ, titulo, texto });
+const V = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + BZ, titulo, texto });
 export const NOTAS: Nota[] = [
   E(-98, 53, "Quatorze cruzes", "Amaro, Quim, Zeferino, Bento Velho… Quatorze nomes e nenhuma cova: não havia o que enterrar."),
   E(-106, 57, "Boca da mina", "As tábuas foram arrancadas faz pouco. Tem marca de roda fresca no barro."),
@@ -25,6 +27,7 @@ export const NOTAS: Nota[] = [
   { x: 6, z: 133, titulo: "Primeiro rei de Tresvias", texto: "“Três estradas, uma cidade.” Ergueu a muralha com pedra tirada da estrada do império." },
   { x: 78, z: -33, titulo: "Torre de vigia", texto: "Vigiava a estrada do norte quando o império ainda pagava os vigias." },
   // ---- Morro dos Ogros
+  E(112, 10, "Leito seco", "A água descia por aqui até uma lagoa, lá na baixada. A pedra redonda ainda mostra o caminho."),
   O(-8, 88, "Pouso dos Canteiros", "A parede velha e a nova são da mesma pedra. Entre uma e outra, trezentos anos sem ninguém pra cortar."),
   O(-55, 93, "Cocho de sal", "O sal trouxe os bodes do alto do morro. Enquanto tiver sal, eles ficam."),
   O(62, 90, "Despensa dos texugos", "As caixas têm a marca do Pouso. O queijo está intacto: texugo não gosta de queijo."),
@@ -46,4 +49,27 @@ export const NOTAS: Nota[] = [
   O(102, 58, "Fortim Abandonado", "O portão foi entupido por fora, com bloco de ogro. O que quer que esteja lá dentro, eles não querem que saia."),
   O(102, 71, "Torre caída", "A pedra quebrou de novo, por dentro ainda está clara. Do vão sai cheiro de pão."),
   O(114, 74, "Buraco no capim", "Do tamanho de uma pessoa. Dois palmos pra dentro, terra batida, e dela sopra um ar de porão."),
+  // ---- Baixada dos Corvos
+  V(-104, 69, "Livro da porteira", "Quem entra assina, pra darem por falta. A última página foi arrancada, e não foi vento."),
+  V(-99, 79, "Cruzes novas", "Noventa e sete, talhadas em Tresvias. Cada uma com o nome que faltava."),
+  V(-45, 107, "Varal", "Paletó, vestido, camisa de criança. O corvo conhece gente pela roupa, então vestiram os espantalhos com a dos mortos."),
+  V(-55, 41, "Viveiros", "Trezentos corvos, criados pra descer com os mineiros. Quando a mina caiu ninguém mais comprou, e abriram tudo numa manhã."),
+  V(-26, 38, "Bote", "Encalhado onde a água deixou. A lagoa secou no mesmo ano que os arcos do império caíram."),
+  V(-22, 93, "Aboboral", "Três cruzes na beira da roça. A primeira vala foi aqui embaixo, e no ano seguinte a abóbora deu o triplo."),
+  V(42, 102, "Casinhas", "Seis correntes esticadas pro lado da rua. Os donos disseram que voltavam em três dias."),
+  V(43, 55, "Casas de Baixo", "Um risco de cal na porta pra cada doente. A casa três não tem mais onde riscar."),
+  V(93, 78, "Mó", "Duas iniciais na pedra, dentro de um coração. Os sacos do dote ainda têm a fita."),
+  V(-9, 12, "Mesa do casamento", "Quarenta metros de toalha emendada, a vila inteira sentada. Beberam à saúde da noiva, e a água era do poço."),
+  V(11, 3, "O poço", "O único que não secou naquele verão. No fundo, com o balde, tem um corvo."),
+  V(80, 4, "Vala da Febre", "Noventa e sete em onze dias. No fim já não dava pra fazer um buraco pra cada."),
+  V(-80, -12, "Milharal", "Plantaram dois espantalhos por fila. Não adiantou: os corvos não vinham mais pelo milho."),
+  V(-24, -39, "O sino", "Despencou da torre e tapou a escada da cripta. De noite alguém bate, e não é por fora."),
+  V(-17, -43, "Porta da igreja", "A pedra do altar foi presente dos mineiros, com um pedaço de âmbar no meio. Está morna."),
+  V(64, -54, "Cemitério", "Noventa e sete covas no prumo, na mesma distância. O coveiro Anísio nunca atrasou um enterro."),
+  V(76, -66, "Jazigo do moleiro", "“Clarice, nossa alegria.” A data é três dias depois da festa."),
+  V(-50, -78, "Covas abertas", "Cento e quinze, uma pra cada um que fugiu, com o nome na tábua. Firmino. Rosa Salgado. Amália, 6 anos."),
+  V(-44, -84, "Cova nova", "A terra ainda está úmida. Na tábua, a canivete: {nome}."),
+  V(4, -110, "O livro da igreja", "Duzentos e doze nomes. Os riscados estão enterrados. Embaixo, com outra tinta, ele foi anotando os que nasceram depois."),
+  V(-99, -61, "Figueira", "Quando soltaram os corvos eles não foram embora. Pousaram aqui e ficaram olhando a vila."),
+  V(-3, 110, "Muro da febre", "Tresvias ergueu numa noite, pra doença não passar. Quem estava fugindo ajudou a empilhar."),
 ];

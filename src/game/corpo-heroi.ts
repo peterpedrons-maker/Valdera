@@ -3,7 +3,7 @@ import { Articulation, HERO_SPRINGS } from "./articulation";
 import { ARMAS_CHEFES } from "./armas-chefes";
 import type { Def, V3 } from "./bichos/base";
 import { ARMA, OUTRA } from "./bichos/figura";
-import { esculpir } from "./escultor";
+import { adiantarCorpo, esculpir } from "./escultor";
 import { FIGURINOS, chefeEq } from "./figurinos";
 import { faceLook } from "./gear";
 import { CapeWind } from "./jiggle";
@@ -52,7 +52,7 @@ function soltas(id: string, def: Def) {
 export function preparaCorpo(id: string, def: Def) {
   soltas(id, def);
   const f = FIGURINOS[id];
-  esculpir(f.app, chefeEq(id), LOD, false, () => 0);
+  adiantarCorpo(f.app, chefeEq(id), LOD);
 }
 
 export class CorpoHeroi {

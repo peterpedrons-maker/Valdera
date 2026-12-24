@@ -1,7 +1,7 @@
 import { ENFEITES } from "./bichos/enfeites";
 import { VAZIA } from "./bichos/pele";
 import { FERAS, esculpeMandibula, type ModelDef } from "./bichos/vale";
-import { esculpirBicho } from "./escultor";
+import { apressa, esculpirBicho } from "./escultor";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { LEAN_BEAST, turnTo } from "./stance";
@@ -114,7 +114,7 @@ export class MonsterView {
     for (let i = 0; i < 4; i++) order.push(this.upper[i], this.lower[i]);
     order.push(...this.tail);
     const skinned = new THREE.SkinnedMesh(g.skin ?? VAZIA, this.mat);
-    if (!g.skin) (this.falta = true), g.espera.push((skin) => ((skinned.geometry = skin), (this.falta = false)));
+    if (!g.skin) (this.falta = true), [sim.tpl.id, sim.tpl.body ?? sim.tpl.id].forEach((q) => apressa("fera:" + (sim.tpl.body ?? sim.tpl.id), q)), g.espera.push((skin) => ((skinned.geometry = skin), (this.falta = false)));
     skinned.castShadow = true;
     skinned.frustumCulled = false;
     skinned.add(this.root);

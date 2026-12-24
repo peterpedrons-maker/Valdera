@@ -3,6 +3,7 @@ import type { MonsterSim } from "../sim/monsterAI";
 import type { Appearance, Equipment } from "./gear";
 import { HERO_SCALE, Hero } from "./hero";
 import type { WeaponId } from "./rig";
+import { adiantarCorpo } from "./escultor";
 import { LEAN } from "./stance";
 
 // Inimigo de forma humana: o mesmo corpo, esqueleto e golpes do personagem, com roupa e arma de bando
@@ -128,6 +129,7 @@ Object.assign(PESSOAS, {
 for (const [cls, w] of Object.entries({ guerreiro: ["greatsword", 2], paladino: ["sword", 2, 2], cacador: ["bow", 2], barbaro: ["axe", 2], mago: ["staff", 2] }) as [string, Pessoa["w"]][]) PESSOAS["eco-" + cls] = { ...PESSOAS["eco-imperio"], w };
 export const isPessoa = (id: string) => id in PESSOAS;
 const LOD = 1.6; // escultura mais grossa que a do jogador: monta bem mais rápido
+export const prebuildPessoa = (body: string) => adiantarCorpo({ ...MAN, ...PESSOAS[body].app }, PESSOAS[body].eq, LOD);
 
 export class PersonView {
   group: THREE.Group;

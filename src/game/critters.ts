@@ -3,6 +3,7 @@ import { DETAIL } from "./detail";
 import { animeMaterial } from "./materials";
 import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
+import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
 import { MHALF, MZ, mata as mataMorro, noCaminho as noCaminhoM } from "../sim/data/morro";
 import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, onRoad, waterAt } from "../sim/data/vale";
 
@@ -235,6 +236,19 @@ export class Critters {
     }
   }
 
+  // bichos da Baixada: os da porteira, e coelho onde ainda tem capim. Pássaro miúdo, nenhum
+  povoaBaixada() {
+    const r = rng(6113);
+    this.add("cavalo", -80.6, BZ + 74, [-80.6, BZ + 74, 0], 1, 0.4);
+    this.add("cao", -95, BZ + 69, [-95, BZ + 69, 2.4], 1, 2);
+    for (let i = 0; i < 4; i++) this.add("galinha", -101 + r() * 3, BZ + 63 + r() * 3, [-100, BZ + 64, 2.4], 1, r() * 6);
+    for (let i = 0, n = 0; i < 500 && n < 7; i++) {
+      const x = (r() - 0.5) * BHALF * 1.6, z = BZ + (r() - 0.3) * BHALF * 1.4;
+      if (noCaminhoB(x, z, 3) || !this.free(x, z, 0.8) || mataBaixada(x, z) > 0.4) continue;
+      for (let k = 0; k < 2; k++) this.add("coelho", x + k * 1.4, z + k, [x, z, 5], 1, r() * 6);
+      n++;
+    }
+  }
   // bichos do Morro dos Ogros: os do pouso, e cervo e coelho nas dobras com mato
   povoaMorro() {
     const r = rng(5077);

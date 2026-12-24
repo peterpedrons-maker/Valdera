@@ -220,6 +220,14 @@ export class Solo {
     const near = new THREE.PlaneGeometry(R * 2, R * 2, seg, seg).rotateX(-Math.PI / 2);
     const uv = near.attributes.uv, ps = near.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + R) / (R * 2), (ps.getZ(i) + R) / (R * 2));
+    // no pé de barranco a malha grossa faria uma rampa e furaria o chão de perto: ali ela desce pro nível de baixo
+    const passo = (R * 2) / seg;
+    for (let i = 0; i < ps.count; i++) {
+      const x = ps.getX(i) + ox, z = ps.getZ(i) + oz, h = terrainH(x, z);
+      let lo = h;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) lo = Math.min(lo, terrainH(x + a * passo, z + b * passo), terrainH(x + a * passo * 0.5, z + b * passo * 0.5));
+      if (h - lo > 1.1) ps.setY(i, lo - h);
+    }
     const base = new THREE.Mesh(near, baseMat);
     base.position.set(ox, fundo, oz);
     base.receiveShadow = true;

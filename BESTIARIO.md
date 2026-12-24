@@ -108,7 +108,7 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 - **O Capataz**: *Dono do morro e de quem passa nele.* Golpes: Chicote · Bola de ferro · Pedreira; depois da virada, **Trabalhem!**.
 
-### Baixada dos Corvos (20–28)
+### Baixada dos Corvos ✅ (20–28)
 
 | Monstro | Corpo | Como luta |
 |---|---|---|

@@ -272,6 +272,31 @@ embora), o caldeirão que era sino, a conta dos dias no trono, o monte de grilh�
 (Mestre Abílio, a cozinheira Quitéria, o pastor Zeca, a Cabo Iva, ferreiro, boticária e carroceiro, que desce até o Posto e Tresvias).
 O **Fortim Abandonado** fica a leste, com o portão entupido por fora; entra-se pelo vão da torre do sul, que caiu no fim do inverno.
 
+| | Baixada dos Corvos | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Roça dos Espantalhos | 20–21 | 1 espantalho | Ouro |
+| 2 | Viveiro Aberto | 20–22 | 3 corvos | Essência |
+| 3 | Aboboral | 21–22 | 2 abóboras | Poção |
+| 4 | Curral da Espera | 21–23 | 2 cães | Experiência |
+| 5 | Casas de Baixo | 22–23 | 2 aldeões | Ouro |
+| 6 | Moinho do Noivo | 22–24 | 4 corvos | Essência |
+| 7 | Praça de Vila Velha | 23–24 | 3 aldeões | Experiência |
+| 8 | Vala da Febre | 24–25 | 1 coveiro e 2 aldeões | Pedra |
+| 9 | Milharal Seco | 24–25 | 2 espantalhos | Poção |
+| 10 | Igreja sem Sino | 25–26 | 2 aldeões e 1 cão | Equipamento |
+| 11 | Cemitério de Vila Velha | 25–27 | 2 coveiros e 1 aldeão | Equipamento |
+| 12 | Covas Abertas | 26–28 | 2 coveiros e 2 cães | Pedra |
+
+**A história da Baixada.** Vila Velha criava corvo pras minas: o pássaro que desmaia antes do mineiro. Quando a Mina do Corvo fechou,
+soltaram os trezentos de uma vez. Quando o aqueduto caiu, o ribeirão e a lagoa secaram e sobrou um poço só, e um corvo com sede morreu
+dentro dele. No casamento de Clarice, a filha do moleiro, a vila inteira bebeu daquela água. O coveiro, Anísio, contou os moradores no
+livro da igreja, duzentos e doze, e abriu uma cova com nome pra cada um. Encheu noventa e sete. Os outros cento e quinze fugiram pra
+Tresvias numa noite, e deixaram os cães presos: "três dias". Faz sessenta anos, e ele ainda espera os que faltam. Tudo no mapa sai daí:
+a mesa posta na praça, as casinhas vazias no curral, as covas abertas com tábua, e uma delas nova, com o nome de quem está jogando.
+O acampamento seguro é a **Porteira da Baixada** (Amália, Bia, Tião, Justino, Raimundo, ferreiro, boticária e carroceiro). Chega-se a
+pé pelo **leito seco** do ribeirão, a leste da Estrada Velha. A estrada do sul, pra Tresvias, segue fechada pelo Muro da Febre. O sino
+caiu em cima da escada da igreja: é ali embaixo que vai ficar a Cripta da Vila Velha.
+
 ### A lista
 
 Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
@@ -282,7 +307,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Vale do Trigal ✅ | Continente | 1–15 | Lobo Cinzento, Javali Selvagem, Urso Pardo e mais 3 |
 | Estrada Velha ✅ | Continente | 12–20 | Cão Selvagem, Bandido, Besteiro Bandido e mais 3 |
 | Morro dos Ogros ✅ | Continente | 16–26 | Bode Montês, Ogro, Ogro Atirador e mais 3 |
-| Baixada dos Corvos | Continente | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo e mais 3 |
+| Baixada dos Corvos ✅ | Continente | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo e mais 3 |
 | Mata do Breu | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |
 | Brejo Fundo | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
 | Campos de Altamonte | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |

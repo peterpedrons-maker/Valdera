@@ -16,7 +16,7 @@ import type { Area, Biome, Plateau } from "./vale";
 
 export const MZ = -700;
 export const MHALF = 130;
-export const naMorro = (z: number) => z <= -560;
+export const naMorro = (z: number) => z <= -560 && z > -840; // mais longe já é a Baixada dos Corvos (baixada.ts)
 
 const smooth = (t: number) => {
   const c = Math.max(0, Math.min(1, t));

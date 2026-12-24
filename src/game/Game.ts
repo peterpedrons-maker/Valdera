@@ -22,7 +22,8 @@ import { GolpesHeroi } from "./golpes-heroi";
 import { caveScene, forgetCaves, type CaveScene } from "./cave";
 import { CreatureView, isCreature, prebuild } from "./creature";
 import { GolpesFx } from "./golpes-fx";
-import { PersonView, isPessoa } from "./pessoas";
+import { novaLeva } from "./escultor";
+import { PersonView, isPessoa, prebuildPessoa } from "./pessoas";
 import { Ground, ILLS, ills } from "./perigo";
 import { fighter } from "../sim/prova";
 import { colorOf } from "../sim/bicho";
@@ -273,7 +274,7 @@ export class Game {
     this.ground = new Ground(this.scene, this.vfx, this.world);
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     else if (data.mapa && data.mapa !== "vale") this.world.moveTo(...VOLTA[data.mapa]), this.viaja(data.mapa);
-    if (!data.prova && this.region === "vale") this.adianta(SPAWN_ZONES);
+    if (!data.prova && (data.mapa ?? "vale") === "vale") this.adianta(SPAWN_ZONES);
     this.camAt.copy(this.pos);
     this.applyLook();
 
@@ -1033,7 +1034,8 @@ export class Game {
 
   // ------------------------------------------------------------------ cavernas
   private changeFloor(i: number, dir: "up" | "down") {
-    if (i === ANDAR.estrada || i === ANDAR.morro) return this.viaja(i === ANDAR.estrada ? "estrada" : "morro");
+    const outro = (Object.keys(TERRAS) as Exclude<Mapa, "vale">[]).find((m) => ANDAR[m] === i);
+    if (outro) return this.viaja(outro);
     const vim = this.region !== "vale";
     this.setFloor(i);
     this.fade = 1;
@@ -1085,17 +1087,20 @@ export class Game {
     return this.montadas[this.region]?.land ?? this.landV;
   }
   // esculpe em segundo plano os bichos do lugar, dos mais perto pros mais longe, pra já estarem prontos ao chegar neles
-  private adianta(zones: { monster: string; x: number; z: number }[]) {
+  private adianta(zones: { monster: string; x: number; z: number; mix?: [string, number][] }[]) {
+    novaLeva();
     const { x, z } = this.world.me, d = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - z);
-    for (const id of new Set([...zones].sort((a, b) => d(a) - d(b)).map((q) => q.monster))) {
+    for (const id of new Set([...zones].sort((a, b) => d(a) - d(b)).flatMap((q) => (q.mix ? q.mix.map((e) => e[0]) : [q.monster])))) {
       const t = MONSTERS[id], body = t.body ?? id;
       if (isCreature(id)) prebuild(body, id);
-      else if (!isPessoa(id)) prebuildFera(body, id);
+      else if (isPessoa(id) || isPessoa(body)) prebuildPessoa(t.rare && isPessoa(id) ? id : body);
+      else prebuildFera(body, id);
       if (t.boss) this.golpes.warm(t.moves ?? []);
     }
   }
   private setFloor(i: number) {
-    this.adianta(FLOORS[i]?.zones ?? []);
+    const fora = mapaDe(this.world.me.z);
+    this.adianta(FLOORS[i]?.zones ?? (fora === "vale" ? SPAWN_ZONES : TERRAS[fora].zones));
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
     if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola();
@@ -1259,7 +1264,7 @@ export class Game {
       const id = "nota-" + n.titulo, [y, z] = headAt(n.z, 1.5);
       vivas.add(id);
       this.overlay.tag(id, new THREE.Vector3(n.x, y, z), n.titulo, "#f2dca8", d > 2.1, "nota-tag");
-      if (d < best && this.world.combatT <= 0) (best = d), (this.nota = { titulo: n.titulo, texto: n.texto });
+      if (d < best && this.world.combatT <= 0) (best = d), (this.nota = { titulo: n.titulo, texto: n.texto.replace("{nome}", this.ch.d.name) });
     }
     for (const id of this.etiquetas) if (!vivas.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#f2dca8", false, "nota-tag");
     this.etiquetas = vivas;
@@ -1404,6 +1409,8 @@ export class Game {
     this.sun.intensity = this.cave ? 1.7 : 2.25;
     this.hemi.intensity = this.cave ? 1.25 : 1.75;
     if (this.cave) this.sun.color.set("#e6dcd0");
+    const luz = this.region !== "vale" ? TERRAS[this.region].luz : undefined;
+    if (luz) this.sun.color.lerp(new THREE.Color(luz.sol), 0.6), (this.sun.intensity *= luz.k), (this.hemi.intensity *= luz.ceu);
     const lights: [number, number, number][] = [];
     if (night > 0 || this.cave) {
       const add = (x: number, y: number, z: number, r: number) => {

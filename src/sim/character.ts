@@ -26,7 +26,7 @@ export interface CharacterData {
   train: Record<string, [number, number]>; // treino: [nível, golpes desde o último nível]
   bar: (string | null)[]; // 2 fileiras de 10 atalhos: "s:habilidade" ou "i:item"
   uidSeq: number;
-  mapa?: "vale" | "estrada" | "morro"; // onde estava ao sair
+  mapa?: "vale" | "estrada" | "morro" | "baixada"; // onde estava ao sair
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
