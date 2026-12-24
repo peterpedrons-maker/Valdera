@@ -1,101 +1,18 @@
 import * as THREE from "three";
 import { BICHOS } from "./index";
-import { E, type Bone, type Def, type V3 } from "./base";
+import { E, mistura, type Bone, type Def, type V3 } from "./base";
 import { ENFEITES, enfeitar } from "./enfeites";
+import { batty } from "./aves";
+import { spider } from "./insetos";
 import { espalhaPelo } from "./pelo";
 import { skinBones } from "./pele";
 import { esculpeFera } from "./vale";
 import { box, cone, ell, paint, ring, sculpt, type Prim } from "../sculpt";
-import { LEAN, LEAN_BEAST } from "../stance";
+import { LEAN } from "../stance";
 
 // Lista de todos os corpos que não são gente nem quadrúpede do Vale, e a escultura deles. Fica separado do
 // desenho na cena (creature.ts) porque roda também no Worker (escultor.worker.ts).
 const { sin, max, PI } = Math;
-
-// --------------------------------------------------------------- morcego
-function bat(): Def {
-  const f = "#7c6480", fd = "#483a52", fl = "#cdb6bd", mem = "#a0586a", pk = "#e39aa4", dk = "#1c1420";
-  const wing = (s: number): Bone[] => [
-    { at: [0.1 * s, 1.03, 0.0], parent: 0, prims: [cone([0.1 * s, 1.03, 0], [0.48 * s, 1.16, 0.06], 0.045, 0.028, fd, 0.02), cone([0.47 * s, 1.16, 0.06], [0.5 * s, 1.26, 0.09], 0.02, 0.004, "#efe6d2", 0.006)], sheet: { pts: [[0.08 * s, 1.03, 0.04], [0.48 * s, 1.16, 0.06], [0.44 * s, 1.0, -0.34], [0.27 * s, 0.98, -0.24], [0.1 * s, 0.9, -0.24]], color: mem, back: "#7a3f52" } },
-    { at: [0.48 * s, 1.16, 0.06], parent: s > 0 ? 2 : 4, prims: [cone([0.48 * s, 1.16, 0.06], [0.98 * s, 1.05, -0.16], 0.026, 0.01, fd, 0.012), cone([0.48 * s, 1.16, 0.06], [0.72 * s, 1.02, -0.38], 0.019, 0.009, fd, 0.012)], sheet: { pts: [[0.48 * s, 1.16, 0.06], [0.98 * s, 1.05, -0.16], [0.82 * s, 1.03, -0.22], [0.72 * s, 1.02, -0.38], [0.58 * s, 1.02, -0.28], [0.44 * s, 1.0, -0.34]], color: mem, back: "#7a3f52" } },
-  ];
-  return {
-    voxel: 0.017, blend: 0.05, top: 1.6, scale: 1.15, lean: 0.34, stride: 1.4, tex: (h) => (h === fd ? 12 : 0),
-    bones: [
-      { at: [0, 1.0, 0], parent: -1, prims: [ell([0, 1.0, -0.04], [0.16, 0.16, 0.19], f, 0.05), paint(ell([0, 0.93, 0.08], [0.12, 0.11, 0.12], fl)), ...[1, -1].map((s) => cone([0.07 * s, 0.88, -0.1], [0.08 * s, 0.76, -0.12], 0.03, 0.014, fd, 0.01)), ...[-1, 0, 1].map((i) => cone([i * 0.06, 1.1, 0.08], [i * 0.13, 1.17, -0.04], 0.05, 0.008, fd, 0.03))] },
-      { at: [0, 1.1, 0.12], parent: 0, prims: [
-        ell([0, 1.13, 0.2], [0.155, 0.135, 0.135], f, 0.04), ell([0, 1.075, 0.31], [0.07, 0.05, 0.05], fl, 0.02), ell([0, 1.1, 0.355], [0.03, 0.026, 0.018], pk, 0.006),
-        ...[1, -1].flatMap((s) => [
-          cone([0.09 * s, 1.21, 0.17], [0.2 * s, 1.47, 0.12], 0.085, 0.012, fd, 0.02), paint(ell([0.142 * s, 1.32, 0.21], [0.045, 0.1, 0.05], pk)),
-          ell([0.068 * s, 1.155, 0.31], [0.042, 0.044, 0.03], "#ffcf3f", 0.004), ell([0.062 * s, 1.15, 0.334], [0.017, 0.026, 0.014], dk, 0.003), cone([0.02 * s, 1.185, 0.335], [0.12 * s, 1.23, 0.28], 0.02, 0.014, fd, 0.01),
-          cone([0.026 * s, 1.045, 0.335], [0.027 * s, 0.985, 0.338], 0.014, 0.002, "#fbf7ec", 0.003),
-        ]),
-      ] },
-      ...wing(1),
-      ...wing(-1),
-    ],
-    anim({ t, run, st, k, B, root }) {
-      const beat = t * (st === "chase" ? 17 : 12), dead = st === "dead";
-      const w = dead ? -0.9 : sin(beat) * 0.75 + 0.1;
-      E(B[2], 0, 0, w);
-      E(B[4], 0, 0, -w);
-      E(B[3], 0, 0, dead ? -0.8 : sin(beat - 0.9) * 0.55);
-      E(B[5], 0, 0, dead ? 0.8 : -sin(beat - 0.9) * 0.55);
-      E(B[1], st === "windup" ? -0.4 * k : st === "strike" ? 0.5 : sin(t * 2) * 0.1);
-      root.position.y = dead ? -0.86 * k : -sin(beat) * 0.05 + sin(t * 2.3) * 0.08 + (st === "windup" ? 0.22 * k : st === "strike" ? -0.3 * sin(k * PI) : 0);
-      root.position.z = st === "strike" ? 0.4 * sin(k * PI) : 0;
-      root.rotation.set(run * 0.25 + (st === "strike" ? 0.4 : 0), 0, dead ? 0.5 * k : 0);
-    },
-  };
-}
-
-// --------------------------------------------------------------- aranha
-function spider(boss = false): Def {
-  const c = boss ? "#7a3348" : "#6f5a50", cd = boss ? "#3d1a2a" : "#3b302e", mark = boss ? "#ffb83a" : "#f0703a", l = boss ? "#a5525c" : "#a08468", dk = "#170f12";
-  const bones: Bone[] = [
-    { at: [0, 0.4, 0.06], parent: -1, prims: [
-      ell([0, 0.43, 0.11], [0.23, 0.17, 0.22], c, 0.05), paint(ell([0, 0.6, 0.1], [0.12, 0.06, 0.2], cd)),
-      ...[1, -1].flatMap((s) => [
-        ell([0.082 * s, 0.545, 0.27], [0.062, 0.066, 0.05], "#ffe08a", 0.004), ell([0.074 * s, 0.56, 0.308], [0.026, 0.036, 0.022], dk, 0.003),
-        ell([0.175 * s, 0.55, 0.2], [0.026, 0.026, 0.022], mark, 0.004), ell([0.04 * s, 0.625, 0.2], [0.022, 0.022, 0.02], mark, 0.004),
-        cone([0.028 * s, 0.6, 0.3], [0.15 * s, 0.655, 0.22], 0.022, 0.016, cd, 0.01),
-        cone([0.07 * s, 0.38, 0.3], [0.075 * s, 0.28, 0.4], 0.055, 0.035, l, 0.02), cone([0.075 * s, 0.28, 0.4], [0.045 * s, 0.17, 0.4], 0.03, 0.004, "#fbf3df", 0.006),
-      ]),
-    ] },
-    { at: [0, 0.45, -0.1], parent: 0, prims: [
-      ell([0, 0.55, -0.38], [0.33, 0.3, 0.36], c, 0.07), paint(ell([0, 0.86, -0.3], [0.075, 0.09, 0.15], mark)), paint(ell([0, 0.84, -0.52], [0.05, 0.09, 0.09], mark)),
-      ...[1, -1].flatMap((s) => [paint(ell([0.13 * s, 0.82, -0.36], [0.07, 0.09, 0.055], mark)), paint(ell([0.11 * s, 0.78, -0.55], [0.055, 0.09, 0.05], mark)), cone([0.2 * s, 0.7, -0.5], [0.3 * s, 0.82, -0.62], 0.05, 0.008, cd, 0.03)]),
-      cone([0, 0.46, -0.68], [0, 0.44, -0.8], 0.06, 0.02, cd, 0.03),
-    ] },
-  ];
-  const ang = [0.95, 0.3, -0.3, -0.95];
-  for (const s of [1, -1])
-    for (const a of ang) {
-      const d: V3 = [Math.cos(a) * s, 0, sin(a)], hip: V3 = [d[0] * 0.15, 0.4, 0.1 + d[2] * 0.14], knee: V3 = [d[0] * 0.5, 0.76, 0.1 + d[2] * 0.52], foot: V3 = [d[0] * 0.86, 0.02, 0.1 + d[2] * 0.95];
-      const p = bones.length;
-      bones.push({ at: hip, parent: 0, prims: [cone(hip, knee, 0.075, 0.052, l, 0.03)] });
-      bones.push({ at: knee, parent: p, prims: [ell(knee, [0.062, 0.062, 0.062], l, 0.02), cone(knee, foot, 0.056, 0.02, cd, 0.02), paint(ell([(knee[0] * 2 + foot[0]) / 3, 0.5, (knee[2] * 2 + foot[2]) / 3], [0.075, 0.06, 0.075], l))] });
-    }
-  return {
-    voxel: 0.019, blend: 0.05, top: boss ? 1.0 : 0.95, scale: boss ? 1.6 : 1.05, lean: LEAN_BEAST, stride: 0.8, tex: (h) => (h === cd ? 12 : 0), bones,
-    anim({ t, phase, run, st, k, B, root }) {
-      const dead = st === "dead";
-      for (let i = 0; i < 8; i++) {
-        const s = i < 4 ? 1 : -1, up = B[2 + i * 2], lo = B[3 + i * 2];
-        const ph = phase * 1.6 + (((i % 4) + (s > 0 ? 0 : 1)) % 2) * PI, sw = sin(ph) * 0.34 * run, li = max(0, Math.cos(ph)) * 0.4 * run;
-        if (dead) E(up, 0, 0, s * 0.75 * k), E(lo, 0, 0, -s * 1.5 * k); // pernas encolhem
-        else {
-          const front = i % 4 === 0 ? (st === "windup" ? k : st === "strike" ? 1 - k : 0) : 0;
-          E(up, 0, -s * sw + s * front * -0.3, s * (li + front * 0.95 + sin(t * 2 + i) * 0.02));
-          E(lo, 0, 0, s * front * 0.5);
-        }
-      }
-      E(B[1], sin(t * 2.4) * 0.05 + (st === "windup" ? 0.3 * k : 0));
-      root.position.set(0, dead ? -0.16 * k : sin(t * 2.4) * 0.012 + (st === "windup" ? -0.05 * k : 0), st === "strike" ? 0.38 * sin(k * PI) : st === "windup" ? -0.12 * k : 0);
-      root.rotation.set(st === "windup" ? -0.22 * k : st === "strike" ? 0.12 : 0, 0, dead ? 0.35 * k : 0);
-    },
-  };
-}
 
 // --------------------------------------------------------------- esqueletos
 type Bones = "guarda" | "rei" | "soldado" | "arqueiro" | "remador";
@@ -151,7 +68,38 @@ function bones(kind: Bones = "guarda"): Def {
   };
 }
 
-const DEFS: Record<string, () => Def> = { morcego: bat, aranha: () => spider(), esqueleto: () => bones(), "soldado-ossos": () => bones("soldado"), "arqueiro-ossos": () => bones("arqueiro"), remador: () => bones("remador"), ...BICHOS };
+// o que faz o osso parecer osso: junta com dois côndilos, vértebras, mão e pé com dedos, trinca e sujeira
+function detalhaOssos(d: Def, king: boolean): Def {
+  const b = king ? "#dcc99a" : "#e9dcbc", b1 = mistura(b, "#6a5638", 0.28), sj = mistura(b, "#4a3a24", 0.5), B = d.bones, two = (f: (s: number) => Prim[]) => [1, -1].flatMap(f);
+  B[1].prims.push(
+    ...[0, 1, 2, 3, 4, 5, 6].flatMap((i) => [ell([0, 1.0 + i * 0.066, -0.045], [0.05, 0.026, 0.045], i % 2 ? b1 : b, 0.008), cone([0, 1.0 + i * 0.066, -0.08], [0, 0.98 + i * 0.066, -0.125], 0.017, 0.006, b1, 0.01)]),
+    box([0, 1.25, 0.115], [0.021, 0.105, 0.014], b, 0.012, [-0.06, 0, 0], 0.01), ...[0, 1, 2, 3].flatMap((i) => two((s) => [ell([0.03 * s, 1.17 + i * 0.056, 0.118 + (i === 2 ? 0.008 : 0)], [0.016, 0.011, 0.014], b1, 0.006)])),
+    ...two((s) => [box([0.1 * s, 1.31, -0.1], [0.052, 0.078, 0.012], b, 0.012, [0.12, 0.25 * s, 0.22 * s], 0.012), cone([0.06 * s, 1.35, -0.125], [0.16 * s, 1.4, -0.095], 0.014, 0.012, b1, 0.01)]));
+  B[0].prims.push(...two((s) => [ell([0.085 * s, 0.965, -0.02], [0.075, 0.062, 0.05], b, 0.02), paint(ell([0.075 * s, 0.955, 0.045], [0.026, 0.024, 0.03], sj))]));
+  B[2].prims.push(
+    ...two((s) => [cone([0.012 * s, 1.655, 0.115], [0.078 * s, 1.662, 0.085], 0.019, 0.016, b, 0.014), ell([0.07 * s, 1.568, 0.075], [0.026, 0.017, 0.03], b, 0.014), cone([0.088 * s, 1.545, 0.02], [0.078 * s, 1.5, 0.03], 0.017, 0.016, b1, 0.012)]),
+    ...[-2, -1, 0, 1, 2].flatMap((i) => [box([i * 0.0185, 1.522, 0.112 - Math.abs(i) * 0.006], [0.0078, 0.0115, 0.007], i === 1 ? "#b8a070" : "#f6ecd4", 0.003, [0, 0, i * 0.05], 0.001), box([i * 0.0185, 1.497, 0.108 - Math.abs(i) * 0.006], [0.0074, 0.0095, 0.007], "#e4d4ac", 0.003, undefined, 0.001)]),
+    ...[[[0.03, 1.735, 0.05], [0.06, 1.69, 0.085]], [[0.06, 1.69, 0.085], [0.052, 1.665, 0.1]], [[0.06, 1.69, 0.085], [0.085, 1.672, 0.055]]].map(([p, q]) => paint(cone(p as V3, q as V3, 0.0036, 0.0028, "#5a4630", 0))));
+  // braço: dois ossos no antebraço, dedos fechados em volta do cabo
+  for (const [k, s] of [[3, 1], [5, -1]] as const) {
+    B[k].prims.push(...two((q) => [ell([(0.245 + 0.022 * q) * s, 1.152, 0.004], [0.024, 0.026, 0.03], b1, 0.01)]));
+    B[k + 1].prims.push(cone([0.268 * s, 1.12, -0.022], [0.272 * s, 0.9, 0.028], 0.019, 0.017, b1, 0.006), ell([0.252 * s, 0.905, 0.045], [0.044, 0.02, 0.036], b1, 0.01),
+      ...[0, 1, 2, 3].flatMap((i) => { const z = 0.112 - i * 0.031; return [cone([0.292 * s, 0.878, z], [0.3 * s, 0.838, z], 0.0145, 0.0135, b, 0.006), cone([0.3 * s, 0.838, z], [0.262 * s, 0.812, z], 0.0135, 0.0125, b1, 0.005), cone([0.262 * s, 0.812, z], [0.225 * s, 0.836, z], 0.0125, 0.009, b, 0.005)]; }), cone([0.222 * s, 0.884, 0.094], [0.208 * s, 0.836, 0.116], 0.015, 0.0115, b, 0.006));
+  }
+  for (const [k, s] of [[7, 1], [9, -1]] as const) {
+    B[k].prims.push(...two((q) => [ell([(0.115 + 0.027 * q) * s, 0.515, 0.02], [0.03, 0.034, 0.042], b1, 0.012)]), ell([0.1 * s, 0.885, 0.01], [0.052, 0.052, 0.052], b1, 0.015));
+    const L = B[k + 1].prims;
+    if (!king) { const j = L.findIndex((p) => p.kind === "box"); if (j >= 0) L.splice(j, 1); }
+    L.push(ell([0.115 * s, 0.495, 0.075], [0.034, 0.038, 0.02], b, 0.008), cone([0.152 * s, 0.45, -0.018], [0.146 * s, 0.12, -0.022], 0.0175, 0.016, b1, 0.006));
+    if (!king) L.push(ell([0.12 * s, 0.075, -0.01], [0.044, 0.046, 0.05], b1, 0.012), ell([0.12 * s, 0.045, -0.055], [0.036, 0.04, 0.04], b, 0.015), ...[-1.5, -0.5, 0.5, 1.5].flatMap((i) => { const x = 0.12 * s + i * 0.027, z = 0.125 - Math.abs(i) * 0.009; return [cone([0.12 * s + i * 0.014, 0.062, 0.015], [x, 0.032, z], 0.017, 0.0145, b, 0.006), ell([x + i * 0.003, 0.026, z + 0.032], [0.0145, 0.016, 0.025], b1, 0.004)]; }));
+  }
+  const base = d.tex;
+  return { ...d, voxel: king ? d.voxel : 0.0136, pele: [b, b1, sj], dorso: 0.14, tex: (h) => (h === b || h === b1 || h === sj ? 0 : base(h)) };
+}
+
+const DEFS: Record<string, () => Def> = {
+  morcego: () => batty({ c: "#6a5470", d: "#3a2e44", l: "#b89ea8", mem: "#8a4a5c", eye: "#ffc83a", ear: 1, scale: 1.18 }),
+  aranha: () => spider({ c: "#6a5448", d: "#2f2624", l: "#8f745c", mark: "#e0683a", eye: "#ffe08a", mk: "flor", scale: 1.05 }), esqueleto: () => detalhaOssos(bones(), false), "soldado-ossos": () => detalhaOssos(bones("soldado"), false), "arqueiro-ossos": () => detalhaOssos(bones("arqueiro"), false), remador: () => detalhaOssos(bones("remador"), false), ...BICHOS };
 
 export const temBicho = (id: string) => id in DEFS;
 export const defDe = (body: string): Def => DEFS[body]();

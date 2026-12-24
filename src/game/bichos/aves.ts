@@ -77,7 +77,7 @@ export function bird(o: BirdO): Def {
   };
 }
 // morcego grande de galho e morcego sem olhos da mina: asa de pele
-function batty(o: { c: string; d: string; l: string; mem: string; eye: string | null; ear: number; scale: number; extra?: Prim[] }): Def {
+export function batty(o: { c: string; d: string; l: string; mem: string; eye: string | null; ear: number; scale: number; extra?: Prim[] }): Def {
   const def = bird({ c: o.c, d: o.d, l: o.l, eye: o.eye ?? o.d, bk: o.l, body: [0.16, 0.18, 0.18], neck: 0.07, scale: o.scale, tail: 0.02 });
   const y = 1.0, hy = y + 0.178, hz = 0.18;
   def.bones[1].prims = [ell([0, hy, hz], [0.15, 0.135, 0.13], o.c, 0.04), ell([0, hy - 0.05, hz + 0.11], [0.075, 0.055, 0.055], o.l, 0.02), ell([0, hy - 0.02, hz + 0.155], [0.036, 0.034, 0.02], "#e39aa4", 0.006),
