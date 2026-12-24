@@ -48,7 +48,7 @@ def ataque(x,lim=-26):
     e=np.abs(x); m=e.max()
     if m<1e-5: return x
     i=int(np.argmax(e>m*10**(lim/20))); return x[max(0,i-int(.003*SR)):]
-SECOS=set("corte corte-forte pancada pancada-forte flechada osso pedra metal madeira palha gelo gosma vidro escudo lamina chao arco besta quebra racha explosao".split())
+SECOS=set("corte corte-forte pancada pancada-forte flechada osso pedra metal madeira palha gelo gosma vidro escudo lamina chao arco besta quebra racha explosao canhao sino-grande chicote desaba coice talheres ferro-cai neve tesoura portao lustre tronco gongo estalo-osso porta fio tentaculo onda".split())
 def seco(x,folga=.003):
     """pancada: joga fora tudo que vem antes do primeiro golpe de verdade (metade do pico). Nada de 'barulhinho antes'"""
     n=max(1,int(.0025*SR)); e=np.array([np.abs(x[i:i+n]).max() for i in range(0,max(1,len(x)-n),n)]); i=int(np.argmax(e>e.max()*.5))*n
@@ -90,6 +90,10 @@ def instrumentos():
     "harpa":[sf("h",46,har((62,66,69,74,78)),1.8,-22),sf("h",46,har((62,67,71,74,79)),1.8,-22)],
     "cura":[sf("h",46,har((67,71,74,79,83,86),.055),1.9,-22),sf("h",46,har((66,69,74,78,81,86),.055),1.9,-22)],
     "sagrado":[som(sf("s",14,[(0,2,74,80)],2.0,-24),sf("c",52,[(0,1,k,80) for k in(62,66,69)],1.6,-24)),som(sf("s",14,[(0,2,76,80)],2.0,-24),sf("c",52,[(0,1,k,80) for k in(64,67,71)],1.6,-24))]}
+def instrumentos_golpes(): # trompa de guerra, e coração (tímpano, dois toques)
+    return {
+    "trompa":[sf("p",60,[(0,1.2,38,112),(0,1.2,45,108),(0,1.2,50,100)],1.7,-18),sf("p",60,[(0,.3,38,108),(0,.3,45,104),(.3,1.1,43,114),(.3,1.1,50,108)],1.9,-18)],
+    "coracao":[sf("b",47,[(0,.4,36,120),(.24,.4,33,96)],1.0,-14),sf("b",47,[(0,.4,35,120),(.24,.4,33,96)],1.0,-14)]}
 def camas():
     out={}
     for k,(f,a,d,db,tons) in R["camas"].items():
@@ -107,12 +111,13 @@ def mp3(x,k):
     r=subprocess.run(["ffmpeg","-v","error","-f","f32le","-ar",str(SR),"-ac","1","-i","-","-c:a","libmp3lame","-b:a",k,"-f","mp3","-"],input=x.astype(np.float32).tobytes(),capture_output=True); assert r.stdout,r.stderr; return r.stdout
 if __name__=="__main__":
     acervo(); T={}
-    def um(kv): k,(p,db,m,v)=kv; return k,p,[faz(k,db,m,c,p!="geral" or k.startswith(("passo","mulher","homem","grito","esforco"))) for c in v]
+    def um(kv): k,(p,db,m,v)=kv; return k,p,[faz(k,db,m,c,p in("bichos","lugar") or k.startswith(("passo","mulher","homem","grito","esforco")) or k in("tremor","galope","ronco","rajada","revoada","lava","pavio","asas")) for c in v]
     with ThreadPoolExecutor(4) as ex:
         for k,p,l in ex.map(um,R["sons"].items()): T[k]=(p,l)
     for k,l in instrumentos().items(): T[k]=("geral",l)
+    for k,l in instrumentos_golpes().items(): T[k]=("golpes",l)
     for k,l in camas().items(): T[k]=("lugar",l)
-    ind={}; pac={p:bytearray() for p in("geral","bichos","lugar")}
+    ind={}; pac={p:bytearray() for p in("geral","bichos","lugar","golpes")}
     for k,(p,l) in sorted(T.items()):
         v=[]
         for i,x in enumerate(l):

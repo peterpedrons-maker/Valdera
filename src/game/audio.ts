@@ -1,4 +1,6 @@
+import type { MonsterTpl, Move } from "../sim/data/monsters";
 import type { WeaponId } from "./rig";
+import { DE_CHEFE } from "./sons-chefes";
 import { Amostras, SONS, type Toque, aquece, le } from "./sons";
 
 // A mesa de som: três canais com volume próprio (música, ambiente, efeitos), guardados no navegador.
@@ -106,6 +108,22 @@ export function som(id: string) {
   if (SONS[id]) toca(SONS[id]);
 }
 export const daClasse = (ids: string[]) => prepara([...new Set(ids.flatMap((id) => [...(SONS[id] ?? []), ...(SONS[id + "!"] ?? [])].map((q) => q[0])))]);
+
+// golpe de chefe (receitas em sons-chefes.ts): `primeira` = a primeira queda de um golpe em série
+const partes = (r: string) => { const [abre, cada] = r.includes("|") ? r.split("|").map((q) => q.trim()) : ["", r]; return { abre, cada }; };
+export function receitaDeChefe(t: MonsterTpl, q: Move) {
+  const l = DE_CHEFE[t.id] ?? DE_CHEFE[t.body ?? ""], topo = t.moves?.some((o) => o.name === q.name && o.id === q.id);
+  return l?.[(q.id ?? "") + (topo ? "" : ">")] ?? l?.[q.id ?? ""] ?? l?.[""];
+}
+export function golpeDeChefe(t: MonsterTpl, q: Move, primeira: boolean, onde: Lugar) {
+  const r = receitaDeChefe(t, q);
+  if (!r) return q.p >= 1.2 ? sfx.slam(onde) : sfx.release(onde);
+  const { abre, cada } = partes(r);
+  if (primeira && abre) toca(abre, onde);
+  toca(cada, onde, primeira || abre ? 1 : 0.85);
+}
+export const sonsDeChefe = (id: string) => [...new Set(Object.values(DE_CHEFE[id] ?? {}).flatMap((r) => r.split(/[ |]+/).map((q) => q.replace(/[@*^].*/, ""))))];
+export const aqueceChefe = (t: MonsterTpl) => prepara(sonsDeChefe(t.id));
 
 // de que o alvo é feito, pra pancada soar certa
 export type Material = "carne" | "osso" | "pedra" | "metal" | "madeira" | "palha" | "gelo" | "gosma" | "cristal" | "nada";

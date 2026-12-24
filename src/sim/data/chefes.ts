@@ -1,7 +1,7 @@
 import type { Fx, MonsterTpl, Move, Phase, Shape, Traits } from "./monsters";
 
 // Os 31 chefes de mapa. Cada um tem corpo, quatro golpes com pose e efeito próprios e viradas de fase com fala.
-// `id` do golpe = pose em src/game/bichos/chefes-*.ts; `v` = receita do efeito em src/game/golpes-fx.ts.
+// `id` do golpe = pose em src/game/bichos/chefes-*.ts; `v` = receita do efeito em src/game/golpes-fx.ts; o som, em src/game/sons-chefes.ts.
 // Régua: dá pra sair de todo golpe forte andando; quem fica leva. O último golpe da lista só entra depois da virada.
 type M = Omit<Move, "id" | "name" | "s" | "w" | "p" | "every" | "v" | "c">;
 const g = (id: string, name: string, s: Shape, w: number, p: number, v: string, c: string, o: M & { every?: [number, number] } = {}): Move => ({ id, name, s, w, p, v, c, every: [7, 11], ...o });

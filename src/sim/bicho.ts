@@ -189,7 +189,7 @@ function begin(W: TileWorld, m: Mob, q: Move, tiles: T[], waves: { tiles: T[]; t
 // outra onda do mesmo golpe
 export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
-  W.events.push({ k: "golpe", id: m.id, tiles, hit, move: { ...q, go: undefined } });
+  W.events.push({ k: "golpe", id: m.id, tiles, hit, move: { ...q, go: undefined }, onda: true });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (!hit) return;
   const n = W.hitMe(m, q.p, true, arcane(m, q));

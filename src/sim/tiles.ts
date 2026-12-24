@@ -153,7 +153,7 @@ export type Ev =
   | { k: "unmark"; id: number } // o golpe foi interrompido
   | { k: "slam"; x: number; z: number; r: number }
   | { k: "special"; kind: Special; id: number; tiles: [number, number][]; hit: boolean }
-  | { k: "golpe"; id: number; tiles: [number, number][]; hit: boolean; move: Move }
+  | { k: "golpe"; id: number; tiles: [number, number][]; hit: boolean; move: Move; onda?: boolean } // onda: segunda queda em diante de um golpe em série
   | { k: "mshot"; id: number; t: number; color: string } // o monstro atirou
   | { k: "status"; id: string } // algo pegou no jogador
   | { k: "burn"; n: number } // veneno, sangue ou fogo comendo a vida

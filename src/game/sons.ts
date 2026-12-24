@@ -2,7 +2,7 @@ import INDICE from "../assets/sons/indice.json";
 
 // Os efeitos são gravações de verdade, em domínio público (origem de cada uma em CREDITOS.md; cortadas e niveladas por tools/sons.py).
 // Cada som tem várias versões: nunca sai a mesma duas vezes seguidas. Vêm em pacotes: `geral` logo no começo, os outros quando fazem falta.
-type Pacote = "geral" | "bichos" | "lugar";
+type Pacote = "geral" | "bichos" | "lugar" | "golpes";
 const DADOS = INDICE as unknown as Record<string, { p: Pacote; v: [number, number][] }>;
 const URLS = import.meta.glob("../assets/sons/*.bin", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 export type Som = string;

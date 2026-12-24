@@ -11,7 +11,7 @@ bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, pa
 2. **Já existe gravação que sirva?** Olhe em `src/assets/sons/indice.json`. Só reaproveite se for a mesma coisa (lobo serve pra lobo maior,
    mais grave; não serve pra raposa que ri).
 3. **Não existe: procure uma de verdade** (ver "Efeitos são gravações") antes de dar a coisa por pronta. Nunca invente com sintetizador.
-4. **Confira**: `npm run sons`. Ele também roda no `npm run build`: monstro, chefe, arma, habilidade, mapa ou masmorra sem som, gravação que
+4. **Confira**: `npm run sons`. Ele também roda no `npm run build`: monstro, chefe, golpe de chefe (ou dois iguais no mesmo chefe), arma, habilidade, mapa ou masmorra sem som, gravação que
    falta ou gravação sem autor em `CREDITOS.md`, e **o jogo não é publicado**.
 
 
@@ -23,6 +23,7 @@ bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, pa
 | Monstro | uma família de voz e a afinação (gente e morto se resolvem sozinhos) | `FAMILIA` em `src/game/vozes.ts` |
 | Bicho de corpo inédito | família nova, com as cinco falas: alerta, ataque, dor, morte e manso | `VOZ` em `vozes.ts` |
 | Chefe | voz com tom só dele (gente também: linhas `homem` e `mulher`); a música de chefe já entra sozinha | `FAMILIA` em `vozes.ts` |
+| Golpe de chefe | um som só dele, saído do que se vê cair ou brotar, com a batida na frente; golpe em série separa o que abre do que se repete | `DE_CHEFE` em `src/game/sons-chefes.ts` |
 | Tipo de arma | com o que ela bate (corte, pancada, flecha ou magia); se atira, o som do disparo; se é de material ou jeito novo, gravação nova | `GOLPE` em `audio.ts`, `"auto-<arma>"` em `sons.ts` |
 | Corpo de material novo | a pancada nele (carne, osso, pedra, metal, madeira, palha...) | `FEITO` em `vozes.ts`, `BATE` em `audio.ts` |
 | Habilidade | receita própria, no tempo do gesto | `RECEITAS` em `src/game/sons.ts` |
@@ -39,7 +40,7 @@ computador; tambor, sino, coro e harpa vêm dos mesmos instrumentos da música. 
 - **Acertou, soa o alvo.** O golpe automático de perto não faz som ao armar: quem soa é a carne, o osso, a pedra ou o ferro atingido.
 - **Nunca igual duas vezes seguidas.** Som que se repete muito tem de 3 a 5 versões, e o jogo ainda mexe um pouco no tom.
 - **Som novo**: ache uma gravação CC0 (OpenGameArt ou FSD50K), ponha o corte em `tools/sons.json`, rode `python3 tools/sons.py`, que corta,
-  mistura, nivela e grava os pacotes em `src/assets/sons/` (`geral`, `bichos` e `lugar`, baixados só quando precisa), e anote em `CREDITOS.md`.
+  mistura, nivela e grava os pacotes em `src/assets/sons/` (`geral`, `bichos`, `lugar` e `golpes`, os de chefe; cada um só é baixado quando precisa), e anote em `CREDITOS.md`.
   Outra licença, só com motivo e com o crédito junto.
 - No código, um som é uma receita em texto: `"corte@.2*.8^.95"` é o som `corte`, aos 0,2 s, com 80% do volume e o tom 5% mais grave.
 

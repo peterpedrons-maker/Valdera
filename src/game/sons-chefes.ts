@@ -1,0 +1,64 @@
+// O som de cada golpe de chefe. A chave é o `id` do golpe em src/sim/data/chefes.ts; com ">" no fim, é a sequência dele (`then`).
+// Receita como em sons.ts ("som@quando*volume^tom"), no instante em que o golpe cai. Golpe que cai em série (`wave`):
+// antes do "|" toca só na primeira queda, depois do "|" toca em todas; sem "|", toca inteiro em todas.
+// Regras: sai do que se vê (sino é sino, bala é canhão), a batida vem primeiro, e dois golpes do mesmo chefe nunca soam igual.
+// tools/confere-sons.mjs barra a publicação se faltar algum ou se houver repetido.
+export const DE_CHEFE: Record<string, Record<string, string>> = {
+  // ---- cavernas do Vale
+  "aranha-mae": { teia: "sopro*.6 fio^1.3 fio@.09*.8^1.5", bote: "chao casca@.05*.8^.8", fios: "ovo gosma@.03*.6^1.2 fio@.06*.4^1.4", ninhada: "ovo ovo@.1^1.2 ovo@.19*.9^.9 aranha@.25*.8^1.3" },
+  "lobo-alfa": { cacada: "passo-corre*1.4 corte@.05 cao-rosna@.05*.8^.8", rasgo: "corte-forte mordida@.08", uivo: "lobo-uivo^.9 | sopro*.4", luar: "sagrado*.6^.8 | cristal*.7 sopro*.3" },
+  "rei-sepulto": { golpe: "corte-forte^.85 chao*.7", cortejo: "racha pedra@.06^.7 ossos@.12*.6", decreto: "ossos estalo-osso@.07*.8 passo-terra@.1*1.4^.7", coroa: "racha^.8 coro@.05*.7^.8", "golpe>": "sagrado^.75 sino-grande*.6^.9" },
+  // ---- Estrada e Morro
+  varro: { triplo: "corte corte@.12^1.08 corte-forte@.24", moedas: "moedas moeda@.08", fumaca: "sopro corte-forte@.06", flechas: "flechada flecha-passa*.6 flechada@.07*.8^1.1 flechada@.13*.7^.93" },
+  capataz: { chicote: "chicote couro@.06*.7", bola: "corrente*.7 | ferro-cai chao*.5", pedreira: "desaba", ordem: "chicote^.85 ogro@.05 pisada@.12*.8" },
+  "coveiro-mor": { cova: "racha^.9 madeira-quebra@.08*.6^.7", "terra>": "metal*.5^1.3 passo-terra@.03*2^.6 pedrinha@.1", terra: "metal*.6^1.2 passo-terra@.03*2^.55 sopro@.05*.4 pedra@.12*.5", enterro: "chao^.85 passo-terra@.08*2^.5 porta@.16*.6^.8", corvos: "revoada asas@.05 corvo@.1" },
+  uivo: { dilacerar: "corte-forte corte@.09^.9 mordida@.18*.7", salto: "chao corte@.05 cao-rosna@.1^.7", uivo: "lobo-uivo^.72 vulto@.1*.5 | rajada*.35^.8", nevoa: "sopro*.8^.7 corte-forte@.05 cao-rosna@.12*.8^.75" },
+  "boca-larga": { bocarra: "mordida^.75 pancada-forte*.8 gosma-viva@.1^.8", rolamento: "onda lava@.05 chao@.08*.8", rabo: "pancada-forte^.8 onda@.04*.7", mare: "onda^.75 gosma-viva@.08*.7^.7" },
+  // ---- Altamonte, floresta e sal
+  conde: { duelo: "corte lamina-canta@.05*.5", carga: "galope pancada-forte lamina@.06*.7", estandartes: "trompa*.8 | estalo-osso*.5^.7 pano@.03 pedra@.05*.7", contradanca: "corte lamina@.08*.7 passo-pedra@.14*1.4" },
+  broca: { perfurar: "desaba picareta@.05 metal@.08^.7", subsolo: "chao desaba@.05^.8 racha@.12", desmoronar: "pedra^.7 desaba*.7^1.1", tremor: "tremor ferro-cai*.5^.6 | chao*.5^.8" },
+  galhada: { investida: "galope chao*.8 passo-folhas@.05*2", raizes: "tronco^1.1 range@.1^.8 passo-terra@.05*1.5^.7", florada: "passo-folhas*2 harpa*.4^1.2", ciclo: "madeira-quebra^1.1 passo-folhas@.05*2 range@.08*.7" },
+  "rainha-sal": { ferrao: "vidro-quebra*.8^1.15 casca@.06", cristal: "cristal gelo-lasca@.05 vidro@.1*.7", "pincas>": "vidro-quebra gelo@.04*.8", pincas: "estalo-osso^.8 casca@.05^.8 escudo@.02*.6", tempestade: "rajada^1.2 pedrinha@.1*.8 gelo-lasca@.2*.4^1.3" },
+  // ---- neve, deserto e mar
+  "olho-branco": { bolas: "neve pancada*.7^.8", pisada: "urso*.8^.8 | pisada*1.3 neve@.03*.8", urro: "rugido^1.05 rajada@.08", avalanche: "neve^.7 desaba@.04^.75 rajada*.7^.8 tremor*.7" },
+  khaled: { cortes: "corte^1.1 corte@.07^1.2 corte@.14^1.05 lamina@.2*.6", danca: "corte*.9 lamina-canta@.05*.4 pano@.08", miragem: "sopro*.8^1.2 corte-forte@.05 lamina-canta@.1*.5", areia: "rajada^.9 passo-terra@.1*1.4^1.3" },
+  "velho-casco": { pinca: "estalo-osso^.65 chao*.7 casca@.06^.7", canhoes: "canhao*.8 desaba@.05*.5", mare: "onda onda@.15*.6^.8", tranca: "porta^.7 ferro-cai@.04*.6 onda@.08*.6", "canhoes>": "canhao^.85 canhao@.12*.7^1.1 fogo-sopra@.1*.6" },
+  ferrugem: { salva: "canhao^1.1 vapor@.12*.6", abordagem: "corda*1.2 corte-forte madeira@.07^.8 passo-madeira@.14*1.6", barris: "madeira-quebra explosao@.04*.8 fogo-arde@.2*.5", punho: "ferro-cai chao@.02 metal@.05^.7" },
+  "capitao-afogado": { ancora: "ferro-cai^.75 corrente@.05^.75 onda@.08*.6", redemoinho: "onda^.7 | bolha*1.2^.7 agua-jorra*.7^.8", tentaculos: "tentaculo onda@.04*.8 gosma-viva@.12*.8^.75", nevoa: "sopro^.6 bolha@.06^.6 vulto@.1*.6^.8" },
+  // ---- gelo e serra
+  "presa-longa": { presas: "pancada-forte^.75 estalo-osso@.04*.7^.7 boi@.1*.6^.7", deslize: "neve^.75 pisada*1.4 gelo@.06*.6^.7", quebra: "gelo^.75 gelo-lasca@.06 racha*.7", banho: "onda gelo-lasca@.1^.9" },
+  "avo-trolls": { tronco: "tronco^.85 pancada-forte*.8^.8", montanha: "desaba^.8 pedra@.04*.8^.7", ronco: "ronco^.85 rajada@.1*.6^.8", tremor: "tremor^.85 ogro@.05*.7^.75 | chao^.8 pedra@.05*.6^.75" },
+  "grifo-serra": { penas: "asas flecha-passa@.03 corte@.05*.7^1.2", mergulho: "chao asas@.03*1.2 ave@.1^.75", vendaval: "asas^.85 rajada", tormenta: "raio trovao@.1*.5" },
+  // ---- cinzas, forja e vulcão
+  "queimado-rei": { abraco: "fogo-sopra^.85 fogo-arde@.1 morto@.06*.7^.85", pira: "fogo-sopra*.9 madeira-quebra@.03*.5 fogo-arde@.1*.5", cinzas: "sopro^.75 fornalha@.03*.8", coroa: "coro*.7^.75 | fornalha*.8 fogo-arde@.1*.5" },
+  "mestre-bigorna": { martelada: "bigorna^.7 chao*.8 vapor@.12*.6", bigornas: "bigorna^.6 ferro-cai*.8", fole: "fornalha couro*1.2^.7 rajada*.4", tempera: "vapor bigorna@.02*.8 fogo-sopra@.06*.6" },
+  "colosso-basalto": { punho: "chao^.7 desaba@.03^.8 lava@.1*.7", colunas: "racha^.7 pedra^.6 tremor*.6", erupcao: "explosao*.7^1.1 lava@.1 pedra@.15*.5", magma: "lava^.8 fornalha@.04 vapor@.15*.7" },
+  // ---- selva
+  "rosa-brava": { cipo: "chicote^1.1 passo-folhas@.05*1.6", espinheiro: "range^.9 madeira-quebra@.04*.8^1.2 passo-folhas@.08*1.6", perfume: "sopro*.6^1.3 harpa@.05*.6^.8", petalas: "corte^1.25 passo-folhas@.03*1.6^1.3 rajada*.5^1.2" },
+  "rei-gorila": { furia: "pancada-forte pancada@.1^.85 pancada-forte@.2^.9 macaco@.15*.7^.7", salto: "chao^.8 passo-folhas@.05*2 macaco@.12^.68", tambor: "rugido*.8^1.1 | tambor pancada*.7^.7", ruinas: "desaba^.9 racha@.04*.8 pedra@.1*.7" },
+  // ---- império
+  "porta-estandarte": { investida: "passo-corre*1.4^.9 pancada-forte veste-ferro@.05", avante: "trompa*.8 | flechada*.8^.75 metal@.05*.7 ossos@.1*.5", toque: "corte^.85 pano@.02*1.4 lamina@.08*.5", fincar: "trompa^.9 madeira*1.2^.65 | metal*.7 ossos@.05*.8" },
+  "rei-ossudo": { maos: "ossos^.85 racha@.03*.8", costelas: "estalo-osso^.75 ossos@.06^.75", "maos>": "estalo-osso^.6 estalo-osso@.07^.7 osso@.12", ossada: "osso^.8 ossos@.04*.6^1.1", sopro: "vulto^.75 rajada@.05*.7^.7" },
+  centuriao: { pilo: "flecha-passa*.8^.75 flechada@.03^.7 madeira@.05*.7", escudada: "escudo^.8 pancada-forte@.01", legiao: "metal^.85 veste-ferro@.05 metal@.1*.8^.95", testudo: "escudo escudo@.08^.9 escudo@.15^1.08 porta@.18*.5", "legiao>": "homem-ataca homem-ataca@.05^.9 metal@.02 flechada@.08^.8 metal@.13*.8" },
+  morvan: { passo: "vulto*.8^1.2 corte-forte@.05^.9", maos: "vulto^.8 tentaculo@.05*.7^.75", veu: "sopro^.8 sagrado@.05*.6^.68", eclipse: "coro^.68 gongo*.8^.7 | raio*.7^.75 vulto@.1*.6^.7" },
+  camareiro: { reverencia: "corte talheres@.05*.8 sagrado@.08*.4^1.2", etiqueta: "talheres talheres@.1*.7^1.15 pega-vidro@.05", "etiqueta>": "talheres^.85 vidro-quebra@.08*.7", lustres: "lustre fogo-sopra@.05*.5^1.2", sino: "sino^1.3 sino@.3^1.3 sino@.6*.8^1.3 | sopro*.2^1.3" },
+  "coracao-pedra": { batida: "coracao", estilhacos: "cristal^.8 vidro-quebra@.03*.7^.85 racha*.5", fenda: "racha^.75 desaba@.05*.8 cristal@.1^.7", fim: "raio^.85 desaba@.05^.7 cristal@.12*.8^.7 tremor*.6^.8" },
+  // ---- Mina do Corvo
+  pavio: { marreta: "pancada-forte malho@.01^.8 pedra@.06*.7", rola: "madeira-quebra pavio*.5 explosao@.05", pacote: "explosao*.8^1.15 madeira@.02^.8 pedrinha@.15", estopim: "pavio explosao@.02*.6^1.25" },
+  brandao: { picareta: "picareta metal*.8 pedra@.05", escora: "tronco desaba@.08*.8", apito: "assobio^1.25 sino@.05*.7^1.2 assobio@.35^1.25", desaba: "desaba^.85 pedra@.08^.8 range@.03*.6^.8" },
+  "cala-bico": { bicada: "corte^.9 pancada@.02 corvo@.06^.7", rasante: "asas corte-forte@.04 rajada*.5", gaiola: "portao^1.15 corrente@.06*.7^1.2", "bicada>": "mordida^.9 corte@.03 asas@.08*.8", revoada: "revoada^.95 asas@.02^.8 asa@.2*1.2", silencio: "cristal^.75 gelo@.03*.6^.8 coro*.3^.7" },
+  // ---- Celeiro
+  "joao-palha": { ceifa: "corte-forte palha@.04 lamina-canta@.05*.4^.9", fardo: "palha*1.2^.8 pancada-forte*.8^.85", po: "sopro palha@.05*.6 respira@.1*.8^.7", roda: "lamina-canta*.8^.8 | corte^.85 palha@.05*.6", fogo: "fogo-sopra palha@.03*.8 fogo-arde@.12" },
+  barriguda: { roer: "mordida porco-guincha@.08*.6^.75", rolo: "pisada*1.4^.8 pancada-forte@.02^.85 palha@.05*.8", rabo: "chicote*.7^.75 pancada@.01^.85", ninhada: "rato rato@.12^1.2 rato@.22^.9 rato@.34^1.3", vomito: "vomito^.9 gosma@.12 palha@.05*.6" },
+  rangel: { alabarda: "corte metal@.03*.6^1.1", varre: "corte-forte^.92 madeira@.03*.6 passo-madeira@.1*1.4", fogo: "besta*.8 flechada@.03 flechada@.09^1.1 madeira@.05*.6", muralha: "homem-ataca^.9 escudo@.02 escudo@.09^.9 madeira@.14", "alabarda>": "passo-corre*1.4^.95 corte-forte metal@.05*.7", porta: "madeira-quebra madeira@.05^.75 porta@.02*.8" },
+  // ---- Fortim
+  boldo: { tranca: "pancada-forte*.8 madeira*.8^.7", empurra: "porta^.85 pancada-forte@.01*.8 grito-h@.06*.6^.8", rebate: "sino-grande gongo*.5 | sino*.7", escora: "madeira^.8 madeira@.07^.72 tronco@.12*.6", "tranca>": "tronco^.8 chao*.8 corrente@.08*.7", rui: "desaba porta*.7^.75 madeira-quebra@.06*.7" },
+  sarnai: { lancadeira: "fio madeira*.6^1.4 flecha-passa*.5^1.3", urdume: "fio^.85 fio@.05^1 fio@.1^1.15 madeira@.14*.6^1.2", lacada: "corda*1.3 fio@.04^.75", "corta>": "tesoura tesoura@.09^.85 fio@.12^1.5", fuso: "range*.8^1.3 corte*.7^1.2 fio@.06*.6^1.2", fitas: "pano*1.4 harpa*.7^.9 fio@.05*.7^.9" },
+  baio: { disparada: "galope chao*.6 cavalo-bufa@.1", coice: "coice coice@.08^.9 pancada-forte*.6", empina: "coice^.75 chao*.8 cavalo@.05*.8", escuta: "cavalo^.8 coice@.03^.8 chao@.05*.9", estouro: "galope^.9 galope@.09*.8^1.08 tremor*.5" },
+  arslan: { sabre: "corte^1.08 lamina-canta@.03*.6^1.1", laco: "corda*1.4^.9 couro@.04 fio@.06*.7^.7", "degola>": "corte-forte^.95 lamina@.04*.7 galope*.6", arqueiros: "trompa*.7^1.1 | arco*.5 flechada@.03 flechada@.09*.8^1.1", cerco: "madeira*1.2^.75 madeira@.06^.85 corrente@.1*.7", "carga>": "galope^1.05 corte-forte@.02 cavalo@.08*.7", roda: "corte*.9^1.12 coice*.7", palmos: "passo-terra*2^.5 desaba@.02*.8^.9 range*.5^.7" },
+  // ---- gente comum com golpe de objeto (sem `id`)
+  barrileiro: { "": "madeira-quebra^1.1 explosao@.03*.8^1.2" },
+  "carregador-soterrado": { "": "pedra*1.3^.75 desaba@.02*.7^1.1" },
+  "lacador-forasteiro": { "": "corda*1.3 fio@.03*.6^.8" },
+  "tecela-forasteira": { "": "fio*.9^1.1 pano@.03" },
+};

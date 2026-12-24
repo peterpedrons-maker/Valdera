@@ -17,7 +17,7 @@ import { flood } from "../sim/collision";
 import { GCD, TileWorld, cheb, type Corpse, type Ev, type Mob } from "../sim/tiles";
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
-import { GOLPE, daClasse, sfx, som, unlockAudio } from "./audio";
+import { GOLPE, aqueceChefe, daClasse, golpeDeChefe, sfx, som, unlockAudio } from "./audio";
 import { vinheta } from "./musica";
 import { Sonoplasta } from "./sonoplasta";
 import { fala, falaHeroi, material, vozesDe } from "./vozes";
@@ -764,7 +764,7 @@ export class Game {
       if (!m || !t) return;
       const p = m.pos as THREE.Vector3;
       if (e.k === "boss") {
-        this.golpes.warm(t.moves ?? []);
+        this.golpes.warm(t.moves ?? []), aqueceChefe(t);
         if (t.title) this.show(t.name, t.title);
         return fala(t, "alerta", m);
       }
@@ -836,6 +836,7 @@ export class Game {
     const from = m.pos as THREE.Vector3;
     if (q.v) {
       this.golpes.hit(q, e.tiles, from.clone(), m.facing);
+      golpeDeChefe(m.sim.tpl, q, !e.onda, m);
       if (this.near(from, 12)) this.shake = Math.max(this.shake, q.p >= 1.4 ? 0.5 : q.p >= 1 ? 0.3 : 0.12);
       if (q.go === "corre" && m.stun > 0) this.overlay.damage(this.head(from, 1.6), "tonto", "miss");
       return;
@@ -874,7 +875,7 @@ export class Game {
     if (match && this.ch.d.level !== level) this.become(this.ch.d.cls, level);
     this.refresh();
     prebuild(MONSTERS[id].body ?? id, id);
-    this.golpes.warm(MONSTERS[id].moves ?? []);
+    this.golpes.warm(MONSTERS[id].moves ?? []), aqueceChefe(MONSTERS[id]);
     this.golpes.clear();
     this.cena.limpa();
     this.world.clear();
@@ -1109,7 +1110,7 @@ export class Game {
       if (isCreature(id)) prebuild(body, id);
       else if (isPessoa(id) || isPessoa(body)) prebuildPessoa(t.rare && isPessoa(id) ? id : body);
       else prebuildFera(body, id);
-      if (t.boss) this.golpes.warm(t.moves ?? []);
+      if (t.boss) this.golpes.warm(t.moves ?? []), aqueceChefe(t);
     }
   }
   private setFloor(i: number) {

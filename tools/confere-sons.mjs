@@ -15,7 +15,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 // junta só o que tem tabela, na mesma ordem de carga do jogo
 const DIR = path.resolve("node_modules/.cache/confere-sons");
 const ENTRA = `import "/src/game/Game.ts";
-export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE } from "/src/game/audio.ts"; export { MAPA, CAVERNA } from "/src/game/sonoplasta.ts";
+export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe } from "/src/game/audio.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { MAPA, CAVERNA } from "/src/game/sonoplasta.ts";
 export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
 await build({
   logLevel: "error",
@@ -25,7 +25,7 @@ await build({
 const falta = [], diz = (q) => falta.push(q);
 const conta = {};
 {
-  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, MAPA, CAVERNA, MONSTERS, SKILLS, ITEM_TPL: ITEMS } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
+  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, MONSTERS, SKILLS, ITEM_TPL: ITEMS } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
 
   // monstros e chefes: família de voz, e gravação pra cada fala dela
   for (const id of semVoz()) diz(`monstro "${id}" sem voz: ponha em FAMILIA (src/game/vozes.ts)`);
@@ -36,6 +36,28 @@ const conta = {};
     for (const r of q) if (r !== "-") for (const [id] of receita(r)) temSom(id) || diz(`família "${f}": falta a gravação "${id}"`);
   }
   conta.monstros = Object.keys(MONSTERS).length;
+
+  // golpes de chefe (e de quem mais tem golpe com efeito próprio): um som pra cada, sem repetir no mesmo chefe
+  let golpes = 0;
+  const usadas = new Set();
+  for (const t of Object.values(MONSTERS)) {
+    const seus = new Map();
+    for (const o of t.moves ?? []) for (const [q, chave] of [[o, o.id ?? ""], [o.then, (o.then?.id ?? "") + ">"]]) {
+      if (!q || (!q.v && !t.boss)) continue;
+      const onde = DE_CHEFE[t.id] ?? DE_CHEFE[t.body], r = onde?.[chave] ?? (t.boss ? undefined : receitaDeChefe(t, q));
+      golpes++;
+      if (!r) { diz(`golpe "${q.name}" de "${t.id}": falta "${chave}" em DE_CHEFE (src/game/sons-chefes.ts)`); continue; }
+      usadas.add(t.id + "/" + chave);
+      if (seus.has(r)) diz(`"${t.id}": "${q.name}" e "${seus.get(r)}" têm o mesmo som`);
+      seus.set(r, q.name);
+    }
+  }
+  for (const [c, l] of Object.entries(DE_CHEFE)) for (const [k, r] of Object.entries(l)) {
+    if (c in MONSTERS && MONSTERS[c].boss && !usadas.has(c + "/" + k)) diz(`DE_CHEFE: "${c}" não tem o golpe "${k}"`);
+    if (!(c in MONSTERS)) diz(`DE_CHEFE: não existe o monstro "${c}"`);
+    for (const p of r.split("|")) for (const [id] of receita(p.trim())) temSom(id) || diz(`"${c}/${k}": falta a gravação "${id}"`);
+  }
+  conta["golpes de chefe"] = golpes;
 
   // armas: com o que batem e, se atiram, o som do disparo
   const armas = Object.values(ITEMS).filter((i) => i.kind === "weapon" && i.weaponVisual);
