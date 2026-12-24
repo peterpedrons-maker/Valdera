@@ -312,7 +312,7 @@ export class Game {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.poeQualidade();
-    this.aquece();
+    // this.aquece(); preparar tudo de uma vez trava o PC inteiro: volta em etapas
     if (placa.semAceleracao) this.say("O navegador está sem usar a placa de vídeo, e assim o jogo fica lento. Ligue a “aceleração gráfica” nas configurações do navegador (Sistema) e abra de novo.", "#ff9a6a");
     if (data.prova) this.say("Campo de Prova: escolha um monstro na janela e solte. Nada daqui vai pro seu personagem.", "#ffd47f");
     else if (!data.mapa || data.mapa === "vale") this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
@@ -1095,7 +1095,6 @@ export class Game {
       this.outdoor.add(g);
       const land = T.build(g);
       this.luzes.adota(g);
-      this.pr.compila(g, this.camera, this.scene);
       const S = T.half * 2 + 1;
       const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && land.grid.free(i - T.half, j - T.half + T.cz, 0.27), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
       this.montadas[to] = { g, land, abertos };
@@ -1158,7 +1157,7 @@ export class Game {
   }
 
   // monta todos os materiais antes de a tela de carregar sair (aquecimento.ts): depois disso, nenhum no meio da luta
-  private aquece() {
+  aquece() {
     const a = aquecimento(this.pos.clone(), this.vfx);
     this.scene.add(a);
     this.pr.compila(this.scene, this.camera, this.scene);
