@@ -36,7 +36,7 @@ export const NOTAS: Nota[] = [
   { x: 78, z: -33, titulo: "Torre de vigia", texto: "Vigiava a estrada do norte quando o império ainda pagava os vigias." },
   // ---- Morro dos Ogros
   E(112, 10, "Leito seco", "A água descia por aqui até uma lagoa, lá na baixada. A pedra redonda ainda mostra o caminho."),
-  O(-8, 88, "Pouso dos Canteiros", "A parede velha e a nova são da mesma pedra. Entre uma e outra, trezentos anos sem ninguém pra cortar."),
+  O(27, 95, "Casa começada", "A parede velha e a nova são da mesma pedra. Entre uma e outra, trezentos anos sem ninguém pra cortar."),
   O(-55, 93, "Cocho de sal", "O sal trouxe os bodes do alto do morro. Enquanto tiver sal, eles ficam."),
   O(62, 90, "Despensa dos texugos", "As caixas têm a marca do Pouso. O queijo está intacto: texugo não gosta de queijo."),
   O(57, 51, "Pomar Velho", "Os canteiros do império plantaram trinta e cinco pés, em fileira. Seis foram arrancados com raiz, de brincadeira."),
@@ -82,9 +82,17 @@ export const NOTAS: Nota[] = [
   V(-99, -61, "Figueira", "Quando soltaram os corvos eles não foram embora. Pousaram aqui e ficaram olhando a vila."),
   V(-3, 110, "Muro da febre", "Tresvias ergueu numa noite, pra doença não passar. Quem estava fugindo ajudou a empilhar."),
   V(100, -1, "Estrada da madeira", "Por aqui chegaram noventa e sete caixões, de cinco em cinco. A marca da roda ainda afunda mais na ida."),
+  // ---- as cidades menores e o Recanto
+  E(-21, 100, "Poleiro do Posto", "As garras já marcaram o estrado inteiro. Ismael troca uma tábua por semana."),
+  E(-12, 81, "Livro de hóspedes", "Trinta nomes por noite, até o ano retrasado. Depois disso, quase sempre o mesmo: Firmino, sem mulas."),
+  E(-12, 105, "Escala do quartel", "Doze nomes na parede, sete riscados. A Capitã aparece em dois turnos por dia."),
+  O(10, 106, "Régua do avô", "Marca a pedra do Fortim, da ponte e da muralha de Tresvias. É tudo o mesmo palmo."),
+  W(-74, 57, "Encomenda de Vila Velha", "Dezessete portas, dezessete camas, trinta e quatro janelas. Embaixo, noutra letra: “desta vez, berço”."),
+  { x: -85, z: 57, titulo: "Receita na parede", texto: "Arruda, água de fonte e paciência. A última palavra foi sublinhada três vezes, com raiva." },
+  { x: -93, z: 66, titulo: "Colmeias", texto: "Três zumbem e cinco viraram lenha. O banco ainda tem lugar pra oito." },
   // ---- Mata do Breu
   W(-88, 47, "A lanterna", "Fogo de breu dentro de vidro grosso. Dá pra ver do outro lado da mata, que é pra isso."),
-  W(-101, 54, "Tábua dos nomes", "Trinta e nove, sem corpo e sem data. No fim sobrou uma linha em branco."),
+  W(-107, 61, "Tábua dos nomes", "Trinta e nove, sem corpo e sem data. No fim sobrou uma linha em branco."),
   W(-63, 82, "Casa do Resineiro", "Duzentas cumbucas empilhadas pela boca. Ele sangrava um pinheiro por dia e deixava os outros seis descansarem."),
   W(-20, 85, "Pinheiro sangrado", "O corte certo tem dois dedos. Estes têm um palmo, um em cima do outro, até secar."),
   W(40, 86, "Forno aceso", "Sessenta anos sem ninguém pra buscar o breu. A lenha é de hoje."),

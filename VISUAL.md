@@ -56,6 +56,17 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, cou
 - Quem está ao sul tapa quem está ao norte: sobrado só na fileira de trás, e nada de cumeeira virada pra câmera com casa logo atrás.
 - Quem trabalha dentro só aparece pra quem entrou. Bicho não entra em casa.
 - Tipo novo só compila com uma linha em `FACHADA`, uma em `FAZ` (interiores; `FAZ_CIMA` pro andar de cima) e uma em `DENTRO` (som, `sonoplasta.ts`).
+- **Cidade nova**: linhas em `casas.ts` (use `v(id, tipo, nome, x, z, W)`, com o id começando pelo nome da cidade), cor dos panos em `COR`
+  (`interiores.ts`) e jeito do telhado em `JEITO` (`casas.ts` do desenho). O mapa chama `montaCasas(site, casasDe(cz))` e devolve `casas`.
+- Fileira de cima com a frente pro terreiro e fileira de baixo de costas pra ele: o meio fica livre pra gente, fogueira, carroça e poleiro.
+- Cerca com a cara do lugar: paliçada no Posto, muro seco nos Canteiros, cerca de vara e lampião na Lanterna, ripa clara no Recanto.
+
+### Poleiro e voo de grifo (`poleiro` em `village.ts`, `src/game/voo.ts`)
+
+- O estrado é igual em toda cidade (tem que ser reconhecido de longe); só a flâmula muda de cor.
+- Um grifo só na cena, no poleiro do mapa em que se está. O corpo é `grifo-montaria` (`bichos/aves.ts`) e as asas obedecem a `MONTA`.
+- Subida e chegada são caminhos calculados uma vez. Durante o voo as regras do mundo param, e a câmera abre e sobe só metade da altura,
+  pra sombra no chão contar o quanto ele subiu.
 
 ## 4. Chão em camadas
 - Um mapa diz quanto de cada material há em cada ponto; quem desenha a borda é a **altura das

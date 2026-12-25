@@ -1,7 +1,8 @@
 // CASAS ONDE SE ENTRA. A planta é em quadrados: a parede ocupa os quadrados da borda (x ± W/2, z ± D/2, sempre inteiros), a porta são
 // `vao` quadrados da parede da frente, e o que sobra dentro é chão. O desenho de cada interior fica em game/interiores.ts.
 // SEGUNDO ANDAR: mesmo x e z do térreo, outra planta por cima (`cima`). Quem está em cima só pisa no que a planta de cima deixa.
-export type TipoCasa = "taverna" | "ferraria" | "botica" | "armazem" | "gravador" | "capela" | "lar" | "joalheria" | "padaria" | "guarda" | "cabana" | "sitio";
+export type TipoCasa = "taverna" | "ferraria" | "botica" | "armazem" | "gravador" | "capela" | "lar" | "joalheria" | "padaria" | "guarda" | "cabana" | "sitio"
+  | "estalagem" | "forja" | "mezinha" | "deposito" | "canteiro" | "marcenaria" | "ervanario"; // cidade menor e vilarejo: as mesmas lojas, em tamanho de quem só passa
 export type Andar = 0 | 1;
 type P = [number, number];
 export interface Casa {
@@ -28,6 +29,9 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   const X = q.x - q.W / 2 + 1 + i, Z = q.z - q.D / 2 + 1;
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
+// z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
+const E = -420, M = -700, D = -1260;
+const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
   sobrado(c("taverna", "Taverna do Caneco", -26, 137, 18, 12, -26), "Quartos da taverna", 16, 8, 4, [
     "#################",
@@ -73,16 +77,36 @@ export const CASAS: Casa[] = [
   c("lar", "Casa da Lia", -44, 139, 10, 8, -44, 1),
   c("cabana", "Cabana da Tereza", 91, 50, 6, 4, 90, 1),
   c("sitio", "Casa do Moleiro", 84, 94, 10, 6, 82, 1),
+  // ---- Recanto das Ervas: vilarejo do Vale, no caminho do acampamento
+  v("recanto-ervas", "ervanario", "Casa das Ervas", -82, 58, 10),
+  v("recanto-casa", "lar", "Casa da Doroteia", -68, 60, 10, 1),
+  // ---- Posto da Estrada: cidade da milícia (Estrada Velha)
+  v("posto-estalagem", "estalagem", "Estalagem do Arrieiro", -17, 83 + E, 12),
+  v("posto-botica", "mezinha", "Botica da Matilde", -2, 83 + E, 10),
+  v("posto-forja", "forja", "Forja do Bento", 24, 83 + E, 10, 3, "pedra"),
+  v("posto-deposito", "deposito", "Depósito da milícia", 23, 107 + E, 10),
+  v("posto-quartel", "guarda", "Quartel do Posto", -16, 107 + E, 12),
+  // ---- Pouso dos Canteiros: cidade de pedreiro (Morro dos Ogros)
+  v("canteiros-forja", "forja", "Forja do Ciro", -14, 83 + M, 10, 3, "pedra"),
+  v("canteiros-estalagem", "estalagem", "Estalagem da Pedra Fria", 13, 83 + M, 12),
+  v("canteiros-botica", "mezinha", "Botica da Luzia", -17, 107 + M, 10),
+  v("canteiros-oficina", "canteiro", "Oficina dos canteiros", 14, 107 + M, 12, 3, "pedra"),
+  // ---- Pouso da Lanterna: cidade de lenhador (Mata do Breu)
+  v("lanterna-forja", "forja", "Forja do Baltasar", -104, 31 + D, 10, 3, "pedra"),
+  v("lanterna-estalagem", "estalagem", "Estalagem da Lanterna", -90, 31 + D, 12),
+  v("lanterna-botica", "mezinha", "Botica da Guiomar", -76, 31 + D, 10),
+  v("lanterna-deposito", "deposito", "Depósito da madeira", -99, 57 + D, 10),
+  v("lanterna-marcenaria", "marcenaria", "Marcenaria do Caetano", -70, 58 + D, 12),
 ];
+// as casas de um mapa, pelo z do meio dele
+export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= 162);
 export const frente = (c: Casa) => c.z + c.D / 2;
 export const naPorta = (c: Casa, x: number, z: number) => Math.abs(x - c.porta) <= (c.vao - 1) / 2 && z === frente(c);
 export const dentroDe = (c: Casa, x: number, z: number) => (Math.abs(x - c.x) < c.W / 2 && Math.abs(z - c.z) < c.D / 2) || naPorta(c, x, z);
 // a casa em que este quadrado está (a soleira conta)
-export function casaEm(x: number, z: number): Casa | null {
-  if (z < 40) return null;
-  for (const c of CASAS) if (Math.abs(x - c.x) <= c.W / 2 && Math.abs(z - c.z) <= c.D / 2 && dentroDe(c, x, z)) return c;
-  return null;
-}
+const CHAO = new Map<string, Casa>();
+for (const q of CASAS) for (let x = q.x - q.W / 2; x <= q.x + q.W / 2; x++) for (let z = q.z - q.D / 2; z <= frente(q); z++) if (dentroDe(q, x, z)) CHAO.set(`${x},${z}`, q);
+export const casaEm = (x: number, z: number): Casa | null => CHAO.get(`${x},${z}`) ?? null;
 // a planta de cima tem chão aqui?
 export const chaoDeCima = (c: Casa, x: number, z: number) => c.cima?.planta[z - (c.z - c.D / 2 + 1)]?.[x - (c.x - c.W / 2 + 1)] === "#";
 // lugar na escada: 0 é o pé, 1 em diante os degraus, o último o patamar; -1 fora dela

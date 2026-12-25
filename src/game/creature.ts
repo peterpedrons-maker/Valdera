@@ -84,7 +84,7 @@ export class CreatureView {
   private actT = -1; // −1 armando; depois, tempo desde a pancada
   private rest: THREE.Quaternion[] = [];
 
-  constructor(private sim: MonsterSim, scene: THREE.Scene) {
+  constructor(private sim: MonsterSim, scene: THREE.Object3D) {
     const g = build(sim.tpl.body ?? sim.tpl.id, sim.tpl.id);
     this.def = g.def;
     const [lo, hi] = sim.tpl.levels;
@@ -123,6 +123,10 @@ export class CreatureView {
   }
   get topY() {
     return this.def.top * this.size * this.g * 0.92;
+  }
+  // onde se senta quem monta (no mundo), a partir do osso do tronco
+  sela(v: THREE.Vector3) {
+    return this.B[0].localToWorld(v.set(0, 0.34, 0.2));
   }
   flash() {
     this.flashT = 0.1;

@@ -4,7 +4,7 @@ import { C, arch, drum, house, pc, roof, wall } from "./kit";
 import { SURF } from "./surface";
 import { barrelGeo, crateGeo, hayGeo, rng, woodpileGeo } from "./props";
 import { boulder, deadTree, placed, tube } from "./flora";
-import { type Site, add as addW, ball, box, carroca, cyl, den, lathe, lowWall, pot, ruinTower, sack, smooth, tenda } from "./village";
+import { type Site, add as addW, ball, box, carroca, cyl, den, lathe, lowWall, poleiro, pot, ruinTower, sack, smooth, tenda } from "./village";
 import { ATERRO, EZ as EZ0, MARCOS as M, estradaX, noCaminho as noCaminho0 } from "../sim/data/estrada";
 
 // Construções e marcos da Estrada Velha, um grupo por lugar de caça. Posições em z local (o meio do mapa é OZ).
@@ -138,45 +138,34 @@ export function coluna(x: number, z: number, h: number, seed: number): Geo[] {
 
 // ------------------------------------------------------------------ Posto da Estrada (milícia de Tresvias)
 function posto(S: Site) {
-  palicada(S, anel(2, 97, 20, 16.5, 0, Math.PI * 2, 34), [[M.celeiro[0], 0, 0]]);
-  for (const [x, z] of [[8.6, 81.6], [16.6, 82.4], [-0.4, 114.2], [8.2, 113.4]] as const) {
+  // a paliçada foi afastada pra caber casa: virou cidade
+  palicada(S, [[-30, 80], [-24, 74], [29, 74], [35, 80], [35, 111], [28, 117], [-24, 117], [-30, 111], [-30, 80]], [[M.celeiro[0], 0, 0]], 2.6);
+  for (const [x, z] of [[9.2, 74.4], [16.8, 74.4], [-3.4, 117], [4, 117]] as const) {
     add(S, [pau([0, 1.7, 0], 3.4, 0.2), smooth(ball(0.24), C.iron, [0, 3.45, 0])], x, z);
     add(S, mv(bandeira(2, BLUE, BLUET), 0, 0, 0, 3.3), x, z).userData.soft = true;
   }
-  vigia(S, 17.5, 88.5, -0.4, BLUE, BLUET);
-  vigia(S, -5, 111, 0.3, BLUE, BLUET);
-  pavilhao(S, -8.5, 102.5, 5, 4, "#3a5a9a", "#d8d2c2");
-  barraca(S, -14.5, 97, 1.3, "#8a8f78", "#c0c4a8");
-  barraca(S, -13, 86.8, 0.5, "#a89468", "#dcc898");
-  barraca(S, -2.6, 84.2, -0.2, "#8a8f78", "#c0c4a8");
+  vigia(S, 17.4, 78, -0.4, BLUE, BLUET);
+  vigia(S, -6, 113.6, 0.3, BLUE, BLUET);
+  poleiro(S, -21, 97 + EZ0, "#3a5a9a", "#6a8ad0");
   fogo(S, -1, 98, 1, true);
   const p: Geo[] = [];
   for (const [dx, dz, ry] of [[1.6, 1.6, 0.7], [-1.9, 1.4, 2.2], [0.1, -2.1, 0.05]] as const) p.push(smooth(cyl(0.25, 0.28, 1.8, 10), "#5e4632", [-1 + dx, 0.24, 98 + dz], 1, "#7a5c40", DETAIL.bark, [0, ry, Math.PI / 2]));
-  // ferreiro de campanha: bigorna, cepo e braseiro
-  p.push(smooth(cyl(0.32, 0.36, 0.6, 12), "#5e4632", [5.4, 0.3, 87], 1, "#8a6a48", DETAIL.bark), pc(box(0.8, 0.22, 0.28, 0.04), "#5a5c66", [5.4, 0.78, 87], { surf: SURF.ferro, top: "#8a8d98" }), pc(new THREE.ConeGeometry(0.12, 0.35, 8), "#5a5c66", [5.95, 0.8, 87], { r: [0, 0, -Math.PI / 2], surf: SURF.ferro, top: "#8a8d98" }));
-  p.push(drum(0.55, 0.62, 0.85, 14, SURF.alvenaria, "#74695e", "#a09384", [7.4, 0, 86.2]));
-  // boticária: balcão coberto com frascos
-  for (const [a, b] of [[-1.3, -0.7], [1.3, -0.7], [-1.3, 0.7], [1.3, 0.7]] as const) p.push(pau([4 + a, 1.15, 106.5 + b], 2.3, 0.06));
-  p.push(...mv(roof({ w: 2.7, d: 1.7, rise: 0.55, y: 2.2, kind: "palha", seed: 4, over: 0.3, gable: 0.2 }), 4, 106.5), viga(2.7, 0.9, 0.6, [4, 0.45, 107.2], [0, 0, 0], C.plank, C.plankT));
-  for (let i = 0; i < 7; i++) p.push(smooth(ball(0.1), ["#c8404e", "#4a8ac8", "#5aa86a"][i % 3], [2.95 + i * 0.35, 1.02, 107.2], [1, 1.25, 1], "#ffffff", DETAIL.none));
   // carga da milícia
-  p.push(...mv(caixas(21), 12.8, 106.4, 0.4), ...mv(caixas(31), -16, 91.6, 1.4), ...mv([placed(woodpileGeo(8), [0, 0, 0], 1)], -3.4, 104.6, 0.3), ...mv([placed(hayGeo(4), [0, 0, 0], 1.1)], 17.6, 104, 0.2));
+  p.push(...mv(caixas(21), 15.4, 105.4, 0.4), ...mv(caixas(31), -27, 90, 1.4), ...mv([placed(woodpileGeo(8), [0, 0, 0], 1)], -3.4, 104.6, 0.3), ...mv([placed(hayGeo(4), [0, 0, 0], 1.1)], 30, 99, 0.2));
   // mesa comprida com canecas, e as macas dos feridos junto da boticária
   p.push(viga(3.4, 0.1, 0.95, [-9.4, 0.84, 89.6], [0, 0.12, 0]), ...[-1.4, 1.4].map((d) => viga(0.12, 0.8, 0.8, [-9.4 + d, 0.42, 89.6 - d * 0.12])));
   for (const s of [-1, 1]) p.push(viga(3.2, 0.09, 0.34, [-9.4, 0.42, 89.6 + s * 0.95], [0, 0.12, 0]));
   for (let i = 0; i < 6; i++) p.push(smooth(cyl(0.085, 0.075, 0.2, 9), i % 2 ? "#8a6440" : "#6d6f7c", [-10.8 + i * 0.56, 1, 89.5 + (i % 3) * 0.16], 1, "#b08a5a"));
-  for (const [x, z] of [[8.6, 108.6], [10.4, 109.4]] as const) p.push(viga(0.9, 0.14, 2, [x, 0.3, z], [0, 0.2, 0]), pc(box(0.8, 0.1, 1.9, 0.03), "#d8ccb4", [x, 0.42, z], { r: [0, 0.2, 0], surf: SURF.pano }), smooth(ball(0.24), "#efe6d2", [x - 0.14, 0.52, z - 0.7], [1.3, 0.5, 0.8]));
+  for (const [x, z] of [[4.6, 82.2], [6.2, 82.6]] as const) p.push(viga(0.9, 0.14, 2, [x, 0.3, z], [0, 0.2, 0]), pc(box(0.8, 0.1, 1.9, 0.03), "#d8ccb4", [x, 0.42, z], { r: [0, 0.2, 0], surf: SURF.pano }), smooth(ball(0.24), "#efe6d2", [x - 0.14, 0.52, z - 0.7], [1.3, 0.5, 0.8]));
   // alvo de treino
-  p.push(smooth(cyl(0.62, 0.62, 0.22, 18), "#c8a85c", [-15.4, 1.15, 103], 1, "#e8cc84", DETAIL.cloth, [1.35, 0, 0.5]), smooth(cyl(0.3, 0.3, 0.24, 14), "#b0362a", [-15.38, 1.16, 103.02], 1, "#d8584a", DETAIL.cloth, [1.35, 0, 0.5]), pau([-15.7, 0.7, 102.6], 1.6, 0.06, [0.3, 0, 0.1]), pau([-15.1, 0.7, 102.6], 1.6, 0.06, [0.3, 0, -0.1]));
+  p.push(smooth(cyl(0.62, 0.62, 0.22, 18), "#c8a85c", [-26.4, 1.15, 104], 1, "#e8cc84", DETAIL.cloth, [1.35, 0, 0.5]), smooth(cyl(0.3, 0.3, 0.24, 14), "#b0362a", [-26.38, 1.16, 104.02], 1, "#d8584a", DETAIL.cloth, [1.35, 0, 0.5]), pau([-26.7, 0.7, 103.6], 1.6, 0.06, [0.3, 0, 0.1]), pau([-26.1, 0.7, 103.6], 1.6, 0.06, [0.3, 0, -0.1]));
   // cavalete de lanças
   for (const s of [-1, 1]) p.push(pau([-4.8, 0.6, 93.7 + s * 0.9], 1.2, 0.05));
   p.push(viga(0.08, 0.08, 2, [-4.8, 1.15, 93.7]));
   for (let i = 0; i < 4; i++) p.push(pau([-4.65, 1.1, 93 + i * 0.45], 2.3, 0.03, [0, 0, 0.14]), smooth(new THREE.ConeGeometry(0.07, 0.32, 6), "#b8c0cc", [-4.82, 2.36, 93 + i * 0.45], 1, "#f0f4fa", DETAIL.metal, [0, 0, 0.14]));
   add(S, p);
-  S.flame([7.4, 0.95, 86.2 + OZ], 0.8, 5);
-  add(S, carroca(true), 17.4, 97.6, -0.25); // a carroça de Jonas
-  sombra(S, 17.4, 97.6, 3);
-  sombra(S, 6.5, 86.7, 2.4), sombra(S, 4, 106.6, 2.2);
+  add(S, carroca(true), 17.6, 95.6, -0.25); // a carroça de Jonas
+  sombra(S, 17.6, 95.6, 3);
   placa(S, 8.6, 95.6, [0, Math.PI, Math.PI / 2]);
 }
 

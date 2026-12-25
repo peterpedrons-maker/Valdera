@@ -1,4 +1,5 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
+import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
 export interface Quest {
   id: string;
   title: string;
@@ -17,6 +18,7 @@ export interface Viagem {
   nome: string;
   cost: number;
   visto?: string; // só pra quem já foi lá a pé
+  voo?: true; // no grifo (sim/data/voo.ts), e não na carroça
 }
 export interface Person {
   hello: string;
@@ -24,10 +26,13 @@ export interface Person {
   service?: Service;
   sells?: string[];
   buys?: boolean;
+  preco?: number; // quanto cobra em relação às outras lojas (1)
   quest?: Quest;
   depois?: Quest[]; // as que vêm em seguida, uma de cada vez
   viagem?: Viagem[]; // carroceiro: leva de um mapa ao outro
 }
+// carroça anda por terra, até o mapa vizinho. Grifo: da capital pra toda cidade conhecida, e de cada cidade de volta pra capital
+const voa = (...l: Poleiro["mapa"][]): Viagem[] => l.map((to) => ({ to, nome: poleiroDe(to)!.nome, cost: PRECO_VOO[to]!, visto: to === "vale" ? undefined : to, voo: true }));
 export const PEOPLE: Record<string, Person> = {
   berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Quem vai pro mato sem poção não volta.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
   tobias: { hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo." },
@@ -54,7 +59,7 @@ export const PEOPLE: Record<string, Person> = {
   g2: { hello: "Ninguém entra sem ordem da Coroa. Fale com o Henrique se quiser trabalho." },
   lia: { hello: "Oi! Se for pro sítio, siga a estrada e vire a leste depois da estátua." },
   davi: { hello: "Vim do sul a pé. Se ficar sem vida, sente longe dos bichos que você se recupera." },
-  rui: { hello: "Consertei a carroça. Aonde você já chegou a pé, eu levo de volta. Quem nunca foi, vá andando primeiro: o portão do norte está aberto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 120, visto: "estrada" }, { to: "morro", nome: "Pouso dos Canteiros", cost: 260, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }, { to: "breu", nome: "Pouso da Lanterna", cost: 280, visto: "breu" }] },
+  rui: { hello: "Consertei a carroça. Pra onde o grifo da Isaura não pousa, quem leva sou eu. E quem nunca foi, vá a pé primeiro: o portão do norte está aberto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 60, visto: "estrada" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   anselmo: {
     hello: "Você tem cara de quem sabe usar isso aí nas costas.",
     quest: { id: "javalis", title: "O trigal do moleiro", monster: "javali", n: 8, xp: 1500, gold: 160, item: ["legs-enferrujado", 1], ask: "Os javalis estão acabando com o meu trigal! Dê um jeito em 8 deles e eu pago bem.", wait: "Ainda tem javali pisando no meu trigo!", thanks: "Meu trigal agradece! Tome, você mereceu." },
@@ -78,6 +83,24 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
+  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu") },
+  jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
+  cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
+  // Recanto das Ervas: um assunto só
+  benta: { hello: "Aqui só se vende o que sai do canteiro. Por isso é mais barato: a Berta paga o frete, você não.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"], preco: 0.8 },
+  lino: { hello: "Estou aprendendo a de mana. A de vida eu já sei. A de sono eu aprendi sem querer." },
+  doroteia: {
+    hello: "Cinco casas o Recanto já teve. Hoje são duas, e erva pra encher dez.",
+    fim: "Voltaram as abelhas! Repare no barulho. É o som de mel.",
+    quest: { id: "vespas-recanto", title: "Lavanda sem abelha", monster: "vespa-trigal", n: 14, xp: 1900, gold: 180, item: ["pocao-vida-p", 20], ask: "As vespas do trigal vêm até aqui e matam as abelhas do Elpídio, uma por uma. Sem abelha não tem flor, e sem flor não tem poção. Catorze delas. O enxame fica no canteiro ao norte de Tresvias.", wait: "Ontem o Elpídio varreu a frente da colmeia. Era abelha morta.", thanks: "Hoje de manhã tinha zumbido, e era do bom. Leve, a Benta fez pra você." },
+  },
+  elpidio: { hello: "Três colmeias. Eram oito no verão passado. Pergunte à Doroteia, que ela conta melhor e chora menos." },
+  // cidades menores: estalagem e depósito
+  genoveva: { hello: "Estalagem do Arrieiro. Eram trinta mulas na porta todo dia; hoje é um arrieiro sem nenhuma, e ele ainda paga." },
+  norberto: { hello: "É o mesmo cofre da Olívia: o que você guarda aqui, ela entrega lá. Não me pergunte como, que eu só anoto.", service: "armazem" },
+  tonho: { hello: "O nome é Pedra Fria porque meu avô dormiu em cima de uma até fazer o primeiro quarto. Os outros quartos ele fez rápido." },
+  marta: { hello: "Entre, a lamparina é por conta da casa. O quarto do canto está pago até o fim do ano pela Dona Otília: ela dorme na janela." },
+  abel: { hello: "Madeira de um lado, coisa de viajante do outro. É o mesmo cofre de Tresvias.", service: "armazem" },
   morwen: { hello: "Deixe a poção no atalho. Quem para pra procurar na mochila morre." },
   // ---- Posto da Estrada (Estrada Velha, 12 a 20)
   helena: {
@@ -101,7 +124,8 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "mulas", title: "Mulas endoidadas", monster: "mula", n: 12, xp: 7500, gold: 620, item: ["pedra-refino-medio", 4], ask: "Minhas mulas endoidaram, e não foi do susto: elas tinham voltado mansas, comeram no cocho do celeiro e viraram o que viraram. Estão no Pasto Abandonado, a leste, dando coice em quem chega. Doze já me deixam dormir. E veja os alforjes: o que achar é seu.", wait: "Cuidado com o coice. Ele joga longe.", thanks: "Descansem, coitadas. Aqui, você ganhou." },
   },
   ismael: {
-    hello: "Olhe pra cima antes de olhar pra frente.",
+    hello: "Olhe pra cima antes de olhar pra frente. O grifo vai pra Tresvias, e de lá pra qualquer cidade.",
+    viagem: voa("vale"),
     quest: { id: "gavioes", title: "Asas sobre os arcos", monster: "gaviao-estrada", n: 18, xp: 9000, gold: 700, item: ["essencia-medio", 2], ask: "Os gaviões fizeram dos Arcos Partidos a casa deles. Mergulham em linha reta: saia de lado e eles passam. Dezoito, e a estrada do leste abre.", wait: "Saia da linha do mergulho e bata quando ele passar.", thanks: "O céu ficou mais quieto. Boa mira a sua." },
   },
   nuno: {
@@ -121,8 +145,8 @@ export const PEOPLE: Record<string, Person> = {
     ],
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  bento: { hello: "Bigorna no chão, mas o braço é o mesmo. O que vai ser?", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
-  jonas: { hello: "Desço pra Tresvias quando você quiser. E se você já conhece o Pouso dos Canteiros, subo até lá também.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }, { to: "breu", nome: "Pouso da Lanterna", cost: 280, visto: "breu" }] },
+  bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e refino, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   // ---- Pouso dos Canteiros (Morro dos Ogros, 16 a 26)
   abilio: {
     hello: "Meu avô comprava pedra aqui. Dizia que não havia outra igual, e não há.",
@@ -163,7 +187,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   luzia: { hello: "Poeira de pedra no peito, eu curo com chá. Porretada, com sorte.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }, { to: "vale", nome: "Tresvias", cost: 150 }, { to: "baixada", nome: "Porteira da Baixada", cost: 220, visto: "baixada" }, { to: "breu", nome: "Pouso da Lanterna", cost: 300, visto: "breu" }] },
+  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo até o Posto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }] },
   // ---- Porteira da Baixada (Baixada dos Corvos, 20 a 28)
   amalia: {
     hello: "Eu nasci ali embaixo. Saí no colo, com seis anos. Voltei de bengala.",
@@ -199,7 +223,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   olavo: { hello: "Aqui a lâmina volta com terra de cova. Limpe antes de guardar.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   alzira: { hello: "Água, só da que eu trouxe. Do poço, nem pra lavar a mão.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  lauro: { hello: "Vim pelo leito seco, carregado de cruz. Volto vazio, se Deus quiser.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 220, visto: "morro" }, { to: "breu", nome: "Pouso da Lanterna", cost: 140, visto: "breu" }] },
+  lauro: { hello: "Grifo não pousa aqui. Diz que é o cheiro. Então é comigo mesmo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "breu", nome: "Pouso da Lanterna", cost: 140, visto: "breu" }] },
   bia: { hello: "Eu assinei o livro com a minha letra! Aí de noite levaram a folha." },
   // ---- Pouso da Lanterna (Mata do Breu, 25 a 33)
   otilia: {
@@ -229,7 +253,7 @@ export const PEOPLE: Record<string, Person> = {
   caetano: { hello: "Vila Velha pediu dezessete casas. Desta vez é casa. Da última encomenda que veio de lá, a mata não se recuperou." },
   baltasar: { hello: "Resina gruda no fio. Limpe com cinza, depois me traga.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   guiomar: { hello: "Leve duas de cada. Uma você vai usar, a outra você vai agradecer.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  zeferino: { hello: "Desço carregado até a Baixada e dali pra onde você quiser. De dia.", viagem: [{ to: "baixada", nome: "Porteira da Baixada", cost: 140 }, { to: "estrada", nome: "Posto da Estrada", cost: 230 }, { to: "vale", nome: "Tresvias", cost: 280 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 300, visto: "morro" }] },
+  zeferino: { hello: "Desço carregado até a Baixada e volto vazio. De dia.", viagem: [{ to: "baixada", nome: "Porteira da Baixada", cost: 140 }] },
   eloi: { hello: "Mestre Abílio disse que se eu acertar cem blocos no esquadro eu viro oficial. Acertei quatro. Um era pequeno." },
 };
 export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []));

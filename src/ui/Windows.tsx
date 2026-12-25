@@ -378,7 +378,7 @@ export function Talk({ game, hud }: P) {
         <p>{t.text}</p>
         <div className="row">
           {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : t.pediu ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
-          {t.viagem.map((v) => <Btn key={v.to} main disabled={hud.gold < v.cost} onClick={() => game.carroca(v.to)}>Ir para {v.nome} ({v.cost} de ouro)</Btn>)}
+          {t.viagem.map((v) => <Btn key={v.to + !!v.voo} main disabled={hud.gold < v.cost} onClick={() => game.leva(v)}>{v.voo ? "Voar" : "Ir"} para {v.nome} ({v.cost} de ouro)</Btn>)}
           <Btn onClick={() => game.closeTalk()}>Até logo</Btn>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { floraAtlas } from "./flora";
 import { animeMaterial, toon } from "./materials";
 import { SURF, TRI } from "./surface";
 import type { VFX } from "./vfx";
@@ -53,6 +54,10 @@ export function aquecimento(at: THREE.Vector3, vfx: VFX): THREE.Group {
   }
   malha(animeMaterial({ char: true, fur: true }), true); // cão solto
   malha(animeMaterial({ vertexColors: false, detail: TRI + SURF.pedra }), true); // estátua
+  // folhagem solta (a que não entra em lote): a sombra dela tem programa próprio
+  const folha = animeMaterial({ vertexColors: true, leaf: true });
+  folha.map = floraAtlas(), folha.alphaTest = 0.45, folha.alphaToCoverage = true;
+  malha(folha, true);
   malha(toon("#ffffff"), true);
   malha(animeMaterial(), true);
   malha(animeMaterial({ vertexColors: false }), true);

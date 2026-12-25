@@ -1759,6 +1759,21 @@ DEFS.sit = {
     { t: 3.2, p: SIT },
   ],
 };
+// montado (voo de grifo): perna aberta em volta da sela, tronco pra frente, as duas mãos na rédea
+const MONTADO: PoseDef = {
+  h: 0, hips: [6, 0, 0], spine: [10, 0, 0], chest: [6, 0, 0], neck: [0, 0, 0], head: [-10, 0, 0],
+  clavicleL: [0, 0, 0], clavicleR: [0, 0, 0], upperArmL: [-34, 0, 14], foreArmL: [-52, 0, 0], handL: [6, 0, 0], upperArmR: [-34, 0, -14], foreArmR: [-52, 0, 0], handR: [6, 0, 0],
+  thighL: [-52, 0, 34], shinL: [72, 0, -10], footL: [-8, 0, 0], thighR: [-52, 0, -34], shinR: [72, 0, 10], footR: [-8, 0, 0],
+};
+DEFS.montaria = {
+  dur: 1.2,
+  loop: true,
+  keys: [
+    { t: 0, p: MONTADO },
+    { t: 0.6, p: P(MONTADO, { h: 0.02, spine: [13, 0, 0], head: [-13, 0, 0], foreArmL: [-56, 0, 0], foreArmR: [-56, 0, 0] }), e: "inOut" },
+    { t: 1.2, p: MONTADO, e: "inOut" },
+  ],
+};
 DEFS.standUp = {
   dur: 0.55,
   keys: [

@@ -62,6 +62,8 @@ import escada from "@/assets/ui/cursor-escada.png";
 import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
+import { Voo } from "./voo";
+import { poleiroDe } from "../sim/data/voo";
 import { type Andar, CASAS, type Casa, casaEm, chaoDeCima, degrau, frente, passa, PE_DIREITO } from "../sim/data/casas";
 
 const PITCH = THREE.MathUtils.degToRad(57);
@@ -148,6 +150,7 @@ const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).
 // habilidades em que a arma corta o ar: só nelas (e no golpe comum) a lâmina deixa rastro
 const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa".split(" "));
 
+const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
 export class Game {
   ch: Character;
   world: TileWorld;
@@ -175,6 +178,7 @@ export class Game {
   private vfx: VFX;
   private ambient: Ambient;
   private casas: Casas; // as casas em que se entra
+  private voo: Voo; // o grifo do poleiro, e quem viaja nele
   private noTerreo: (x: number, z: number) => boolean = () => true; // quadrado fechado no mapa de sempre, sem contar andar de cima
   private critters: Critters;
   private npcs: Npcs;
@@ -267,6 +271,7 @@ export class Game {
     this.outdoor.add(this.vale);
     this.landV = buildWorld(this.vale);
     this.casas = new Casas(this.landV.casas ?? []);
+    this.voo = new Voo(this.outdoor);
     this.luzes = new Luzes(this.scene);
     this.luzes.adota(this.vale);
     arvoreLeve(this.scene);
@@ -352,6 +357,7 @@ export class Game {
       if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab") e.preventDefault();
       this.keys.add(e.code);
       if (e.repeat) return;
+      if (this.voo.ativo) return this.voo.pula();
       const n = /^Digit(\d)$/.exec(e.code);
       if (n && !e.ctrlKey && !e.metaKey && !e.altKey) this.hotkey(((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0));
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
@@ -401,6 +407,7 @@ export class Game {
     this.world.target = null;
   }
   hotkey(i: number) {
+    if (this.voo.ativo) return;
     const ref = this.ch.d.bar[i];
     if (ref) ref[0] === "s" ? this.world.cast(ref.slice(2)) : this.world.potion(ref.slice(2));
   }
@@ -478,12 +485,13 @@ export class Game {
   }
   // casa embaixo do cursor (parede, telhado ou porta), vista por fora
   private casaSob(px: number, py: number): Casa | null {
-    if (this.cave || this.region !== "vale") return null;
+    if (this.cave) return null;
     const c = this.camera.position, chao = terrainH(this.pos.x, this.pos.z);
     const d = new THREE.Vector3((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(c).normalize();
     return this.casas.raio(new THREE.Vector3(c.x, c.y - chao, c.z), d);
   }
   private click(px: number, py: number) {
+    if (this.voo.ativo) return this.voo.pula();
     if (this.world.me.dead) return;
     const { hit, tile, andar } = this.pick(px, py), w = this.world;
     if (hit?.kind === "mob") return w.attack(w.mobs.find((m) => m.id === hit.id) ?? null);
@@ -559,7 +567,7 @@ export class Game {
     this.ch.allocate(p);
     this.version++;
   }
-  buyPrice = (id: string) => Math.ceil(ITEM_TPL[id].price * (ITEM_TPL[id].kind === "potion" ? 2 : 4));
+  buyPrice = (id: string) => Math.ceil(ITEM_TPL[id].price * (ITEM_TPL[id].kind === "potion" ? 2 : 4) * (PEOPLE[this.talk?.id ?? ""]?.preco ?? 1));
   sellPrice = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * ({ comum: 1, encantado: 1.6, raro: 2.6, heroico: 4.5, lendario: 9 }[it.grade ?? "comum"])));
   buy(id: string, n = 1) {
     const cost = this.buyPrice(id) * n;
@@ -605,12 +613,28 @@ export class Game {
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     this.npcs.lookAt(id, this.pos);
   }
-  // passagem de carroça
-  carroca(to: Mapa) {
-    const v = this.talk?.viagem.find((q) => q.to === to);
-    if (!v) return;
+  // passagem de carroça ou de grifo
+  leva(v: Viagem) {
+    const to = v.to;
+    if (!this.talk?.viagem.includes(v) || this.voo.ativo) return;
     if (this.ch.d.gold < v.cost) return this.warn("Ouro insuficiente.");
-    if (this.world.combatT > 0) return this.warn("Em combate a carroça não sai.");
+    if (this.world.combatT > 0) return this.warn(v.voo ? "Em combate o grifo não sai." : "Em combate a carroça não sai.");
+    if (v.voo) {
+      const p = poleiroDe(this.region);
+      if (!p) return;
+      this.talk = null;
+      // vai até o pé do estrado, paga e monta
+      this.world.walkTo(...p.desce, 0, () => {
+        if (this.voo.ativo || this.ch.d.gold < v.cost || this.world.combatT > 0) return;
+        this.ch.d.gold -= v.cost;
+        this.version++;
+        this.world.stop();
+        this.world.target = null;
+        this.voo.parte(this.pos, this.region, to);
+        this.show(`Voando para ${v.nome}`, "Clique para pular a viagem");
+      });
+      return;
+    }
     this.ch.d.gold -= v.cost;
     this.talk = null;
     this.version++;
@@ -1163,6 +1187,7 @@ export class Game {
       this.outdoor.add(g);
       preparaRelevo(T.cz);
       const land = T.build(g);
+      this.casas.junta(land.casas);
       this.luzes.adota(g);
       const S = T.half * 2 + 1;
       const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && land.grid.free(i - T.half, j - T.half + T.cz, 0.27), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
@@ -1320,20 +1345,21 @@ export class Game {
     this.last = t;
     if (this.viagem) {
       // dá tempo da tela de viagem aparecer antes do trabalho pesado
-      if ((this.viagem.t += dt) > 0.35) this.chega(this.viagem.to);
+      if ((this.viagem.t += dt) > 0.35) this.chega(this.viagem.to), this.voo.ativo && this.voo.chega(this.pos);
       return;
     }
     this.time += dt;
     this.clock = (this.clock + dt / DAY) % 1;
     const W = this.world;
-    this.readDir();
+    const voando = this.voo.ativo; // em cima do grifo o resto do mundo espera
+    if (!voando) this.readDir();
     // segurar o botão: vai andando atrás do cursor
-    if (this.ptr?.down && !W.me.dead && (this.ptr.t += dt) > 0.32) {
+    if (!voando && this.ptr?.down && !W.me.dead && (this.ptr.t += dt) > 0.32) {
       this.ptr.t = 0.12;
       const { hit, tile } = this.pick(this.ptr.x, this.ptr.y);
       if (!hit && !W.target) W.walkTo(...tile);
     }
-    W.update(dt);
+    if (!voando) W.update(dt);
     const evs = W.events;
     W.events = [];
     for (const e of evs) this.onEvent(e);
@@ -1433,7 +1459,9 @@ export class Game {
   }
   private draw(dt: number) {
     const W = this.world, me = W.me, p = this.pos;
-    this.hero.update(dt, p, me.facing, me.t < 1 || !!me.dir[0] || !!me.dir[1], W.combatT > 0 || !!W.target, W.chan ? W.chan.id : false);
+    const voa = this.voo.ativo;
+    this.hero.update(dt, p, me.facing, !voa && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target), voa ? "montaria" : W.chan ? W.chan.id : false);
+    const vooFez = this.voo.update(dt, p, this.cave ? null : this.region, this.hero, (x, z) => this.naVista(x, z, 3));
     if ((W.chan?.id ?? "") !== this.chanId) (this.chanId = W.chan?.id ?? ""), W.chan && som(this.chanId);
     if (W.chan) this.cena.canal(this.chanId, p, dt);
     this.hero.ghost(!!W.buff("sumico"));
@@ -1516,7 +1544,15 @@ export class Game {
       this.scene.remove(q.m);
       this.marks.splice(this.marks.indexOf(q), 1);
     }
-    this.fade = Math.max(0, this.fade - dt * 2.2);
+    this.fade = Math.max(0, this.fade - dt * 2.2, this.voo.escuro);
+    if (vooFez === "longe") {
+      const to = this.voo.destino;
+      W.moveTo(...poleiroDe(to)!.desce);
+      if (to !== "vale") this.viaja(to);
+      else this.setFloor(-1), (this.fade = 1), this.say("O grifo deixou você em Tresvias.", "#cfc4a8");
+      // se o mapa ainda vai ser montado, a chegada começa depois dele
+      if (!this.viagem) this.voo.chega(this.pos);
+    } else if (vooFez === "chao") (me.facing = 0), this.save();
     this.vfx.advanceWaves(dt);
     this.vfx.update(dt);
     this.vfx.trail.update(this.time);
@@ -1539,8 +1575,9 @@ export class Game {
     }
 
     // câmera: sempre no personagem
-    this.camAt.lerp(p, 1 - Math.exp(-14 * dt));
-    this.rows += (this.rowsT - this.rows) * (1 - Math.exp(-9 * dt));
+    if (this.voo.ativo) this.camAt.lerp(this.voo.olho, 1 - Math.exp(-7 * dt));
+    else this.camAt.lerp(p, 1 - Math.exp(-14 * dt));
+    this.rows += ((this.voo.ativo ? Math.max(this.rowsT, 14.5) : this.rowsT) - this.rows) * (1 - Math.exp((this.voo.ativo ? -1.6 : -9) * dt));
     const tall = this.cssH > this.cssW ? Math.min(1.7, this.cssH / this.cssW) : 1;
     const h = this.rows * tall, d = h / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const ty = 0.7 + this.camAt.y + terrainH(this.camAt.x, this.camAt.z);
@@ -1560,7 +1597,7 @@ export class Game {
         fl.mesh.scale.set(s, s * (0.95 + f * 0.15), s);
       }
     } else {
-      this.land.update(dt, this.camAt, this.camAt, p);
+      this.land.update(dt, this.camAt, this.camAt, voa ? LONGE : p);
       this.ambient.update(dt, this.time, p);
     }
     this.critters.update(dt, p);

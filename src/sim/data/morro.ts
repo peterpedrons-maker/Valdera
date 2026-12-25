@@ -48,7 +48,7 @@ const VOLTAS: Volta[] = [
 export const { caminho, noCaminho } = tracado(VOLTAS, MHALF, MZ, { x: morroX, w: 2.3, fim: FIM });
 
 // ------------------------------------------------------------------ relevo próprio (a mesma conta em GLSL: terrain.ts)
-export const PLANOS_M: [number, number, number, number][] = [[4, 97, 21, 37], [62, 44, 13, 21], [48, -2, 12, 20], [48, -52, 14, 23], [90, -78, 13, 22], [-52, -40, 12, 20], [-12, -86, 13, 21], [106, 62, 10, 18], [30, 22, 6, 12]];
+export const PLANOS_M: [number, number, number, number][] = [[0, 95, 37, 52], [62, 44, 13, 21], [48, -2, 12, 20], [48, -52, 14, 23], [90, -78, 13, 22], [-52, -40, 12, 20], [-12, -86, 13, 21], [106, 62, 10, 18], [30, 22, 6, 12]];
 const P = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z: lz + MZ, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });
 export const BARRANCOS_M: Plateau[] = [
   P(-68, 99, 12, 8.5, 3.0, 0.1), P(-73, 102, 6.5, 5, 2.6, 0.3), P(-44, 77, 8, 5, 2.4, 1.9), // Subida das Cabras: três degraus de pedra
@@ -85,13 +85,13 @@ export const MARCOS_M = {
   grilhoes: [15, -25] as P2,
   fortim: [106, 62] as P2, // a masmorra está em data/fortim.ts
 };
-export const LIMPO_M: [number, number, number][] = [[4, 97, 24], [-56, 92, 8], [62, 92, 8], [62, 44, 19], [48, -2, 13], [102, 2, 10], [-52, -40, 14], [48, -52, 16], [-102, -72, 9], [90, -78, 15], [-12, -86, 16], [-14, -117, 11], [31, 22, 8], [15, -25, 5], [106, 62, 12], [-99, 4, 8], [morroX(124), 124, 8]];
+export const LIMPO_M: [number, number, number][] = [[0, 95, 38], [-56, 92, 8], [62, 92, 8], [62, 44, 19], [48, -2, 13], [102, 2, 10], [-52, -40, 14], [48, -52, 16], [-102, -72, 9], [90, -78, 15], [-12, -86, 16], [-14, -117, 11], [31, 22, 8], [15, -25, 5], [106, 62, 12], [-99, 4, 8], [morroX(124), 124, 8]];
 // pomar plantado em fileira pelos canteiros antigos: `null` é cova vazia (o filhote arrancou o pé)
 export const POMAR: P2[] = Array.from({ length: 35 }, (_, i): P2 => [50 + (i % 7) * 4, 34 + Math.floor(i / 7) * 5]).filter(([x, z], i) => ![3, 9, 17, 18, 24, 31].includes(i) && !noCaminho(x, z + MZ, 1.6));
 
 export function terreiro(x: number, z: number): number {
   const lz = z - MZ, c = (cx: number, cz: number, rx: number, rz = rx) => 1 - Math.hypot((x - cx) / rx, (lz - cz) / rz);
-  return Math.max(0, c(4, 97, 20, 15) * 1.2, c(48, -2, 12, 10) * 1.2, c(48, -52, 14, 12) * 1.2, c(90, -78, 13, 12) * 1.3, c(-52, -42, 15, 12) * 1.2, c(-12, -86, 19, 12) * 1.3, c(-14, -112, 11, 8) * 1.1, c(31, 22, 7, 6), c(104, 60, 9, 8), c(102, 2, 9, 8) * 0.9, c(-101, 4, 7) * 0.9);
+  return Math.max(0, c(1, 94, 28, 11) * 1.3, c(-17, 113, 9, 3) * 1.2, c(14, 113, 10, 3) * 1.2, c(48, -2, 12, 10) * 1.2, c(48, -52, 14, 12) * 1.2, c(90, -78, 13, 12) * 1.3, c(-52, -42, 15, 12) * 1.2, c(-12, -86, 19, 12) * 1.3, c(-14, -112, 11, 8) * 1.1, c(31, 22, 7, 6), c(104, 60, 9, 8), c(102, 2, 9, 8) * 0.9, c(-101, 4, 7) * 0.9);
 }
 // laje: velha e aos pedaços na subida; do meio pra cima, assentada de novo pelos ogros, justa e sem falha
 export function lajes(x: number, z: number): number {
@@ -127,7 +127,7 @@ export function flores(x: number, z: number): { d: number; kind: number } {
 
 export const LUGARES_M: Area[] = (
   [
-    ["Pouso dos Canteiros", 4, 98, 22], ["Subida das Cabras", -58, 92, 19], ["Toca dos Texugos", 62, 92, 18], ["Pomar Velho", 62, 44, 19], ["Encosta Solta", -80, 46, 19], ["Estrada Nova", -62, 4, 20], ["Fim da Estrada", -101, 4, 11],
+    ["Pouso dos Canteiros", 0, 96, 34], ["Subida das Cabras", -58, 92, 19], ["Toca dos Texugos", 62, 92, 18], ["Pomar Velho", 62, 44, 19], ["Encosta Solta", -80, 46, 19], ["Estrada Nova", -62, 4, 20], ["Fim da Estrada", -101, 4, 11],
     ["Cozinha do Morro", 48, -2, 17], ["Posto das Fundas", 100, 2, 17], ["Pedreira de Baixo", -52, -42, 20], ["Casario dos Ogros", 48, -52, 19], ["Monte dos Blocos", -102, -72, 18], ["Terreiro dos Tambores", 90, -78, 19],
     ["Pedreira de Cima", -12, -86, 20], ["Alto do Capataz", -14, -116, 13], ["Casa do Intendente", 31, 22, 9], ["Grilhões", 15, -25, 7], ["Fortim Abandonado", 106, 62, 13],
   ] as [string, number, number, number][]

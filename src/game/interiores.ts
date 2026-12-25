@@ -230,6 +230,9 @@ function balanca(d: Dentro, x: number, z: number) {
   d.p.push(ferro(cyl(0.02, 0.03, 0.42, 8), [x, 1.23, z], [0, 0, 0], LA, LAT), ferro(cyl(0.12, 0.15, 0.04, 12), [x, 1.04, z], [0, 0, 0], LA, LAT), ferro(box(0.62, 0.025, 0.025), [x, 1.42, z], [0, 0, 0.12], LA, LAT));
   for (const s of [-1, 1]) d.p.push(ferro(cyl(0.12, 0.05, 0.04, 12), [x + s * 0.29, 1.18 + s * 0.035, z], [0, 0, 0], LA, LAT), corda([[x + s * 0.3, 1.42 + s * 0.035, z], [x + s * 0.29, 1.2 + s * 0.035, z]], 0.006));
 }
+const ervasNaMesa = (d: Dentro, x: number, z: number) => { for (let i = 0; i < 6; i++) d.p.push(smooth(ball(0.1), ["#4a7a34", "#7a9a44", "#8a5a8a"][i % 3], [x - 0.28 + (i % 3) * 0.28, 0.88, z - 0.15 + Math.floor(i / 3) * 0.28], [1.1, 0.6, 1], "#b0d070", DETAIL.foliage)); };
+// cor de cada cidade: tapete, barra e cortina
+const COR: Record<string, [string, string, string]> = { posto: ["#2f4f8a", "#c8b078", "#2f4f8a"], canteiros: ["#7a5a3a", "#d8c49a", "#6a4a34"], lanterna: ["#2f5a44", "#c8a858", "#3a6a4e"] };
 const atril = (d: Dentro, x: number, z: number) => d.p.push(T(0.12, 0.85, 0.12, [x, 0.48, z], ME, MET), T(0.5, 0.06, 0.5, [x, 0.09, z], ME, MET), T(0.66, 0.05, 0.48, [x, 0.95, z], MA, MAT, [0.4, 0, 0]), ...[-1, 1].map((s) => pano(0.27, 0.04, 0.38, "#b8a67e", [x + s * 0.14, 1.0, z], [0.4, 0, 0], "#d4c49c")));
 
 // ------------------------------------------------------------------ a casca de dentro: assoalho, vigas, rodapé e o corte escuro das paredes
@@ -533,6 +536,112 @@ const FAZ: Record<TipoCasa, (d: Dentro) => void> = {
     bau(d, X(8), Z(0), 0, 0.9), barril(d, X(10) + 0.05, Z(6), 5), corrida(d, X(6), Z(5), 2.6);
     p.push(...caneco([X(6) - 0.6, 0.82, Z(5)]), ...caneco([X(6) + 0.5, 0.82, Z(5) + 0.1]), ...prato([X(6), 0.84, Z(5)]));
     lampiao(d, X(4) + 0.62), lampiao(d, X(7) + 0.65);
+  },
+  // ---- cidade menor: o mesmo ofício da capital, em casa de um balcão só
+  estalagem(d) {
+    const { p, X, Z } = d, [c, t, b] = COR[d.c.id.split("-")[0]] ?? COR.posto;
+    balcao(d, 0, 4, 1);
+    barrilDeBar(d, X(0)), barrilDeBar(d, X(1));
+    estante(d, X(3) + 0.4, 1.9, [1.0, 1.45, 1.85], (x, y, z, i, k) => p.push(...(k ? vidro(["#4a7a3a", "#7a3a2a", "#3a5a7a"][(i + k) % 3], "#c8e0b0", [x, y, z], 0.9) : caneco([x, y, z]))), 0.24);
+    p.push(...caneco([X(0) + 0.1, 1.02, Z(1) + 0.1]), ...caneco([X(3), 1.02, Z(1)]), ...prato([X(4) - 0.1, 1.04, Z(1) + 0.05]));
+    castical(d, X(1) + 0.4, 1.02, Z(1) - 0.1);
+    lareira(d, X(7), 2.2), tapete(d, X(7), Z(1) + 0.6, 2.8, 1.3, c, t), poltrona(d, X(5) + 0.3, Z(1) + 0.4, 0.9);
+    beliche(d, X(10), Z(0) + 0.5), beliche(d, X(10), Z(3)), cortina(d, X(9) - 0.42, Z(1) + 0.52, b);
+    corrida(d, X(6), Z(4), 3.8);
+    for (let i = 0; i < 4; i++) p.push(...(i % 2 ? prato([X(5) - 0.4 + i * 0.9, 0.84, Z(4) + 0.15]) : caneco([X(5) - 0.4 + i * 0.9, 0.82, Z(4) - 0.15])));
+    castical(d, X(6), 0.82, Z(4));
+    redonda(d, X(1), Z(4)), banco(d, X(0), Z(4)), banco(d, X(2), Z(4)), banco(d, X(1), Z(5)), p.push(...caneco([X(1) - 0.2, 0.82, Z(4) + 0.1]), ...prato([X(1) + 0.2, 0.84, Z(4)]));
+    lampiao(d, X(5) - 0.1), barril(d, X(10) + 0.05, Z(6), 4);
+  },
+  forja(d) {
+    const { p, X, Z, f } = d;
+    fornalha(d, X(0) + 0.6), bigorna(d, X(1), Z(2), 0.1), bigorna(d, X(3), Z(4), -0.25), tina(d, X(0), Z(3));
+    p.push(T(1.0, 0.42, 0.8, [X(0), 0.24, Z(5)], ME, MET));
+    for (let i = 0; i < 18; i++) p.push(pc(new THREE.IcosahedronGeometry(0.13, 0), i % 2 ? "#2a262c" : "#1c1a20", [X(0) - 0.36 + (i % 6) * 0.145, 0.48 + (i % 4) * 0.03, Z(5) - 0.24 + Math.floor(i / 6) * 0.22], { tex: 0, top: "#4a4650", r: [i, i * 2, 0] }));
+    balcao(d, 3, 6, 1, "#6a5544", "#8a7260");
+    p.push(ferro(box(0.1, 0.85, 0.025), [X(5), 1.05, Z(1)], [Math.PI / 2, 0, 1.3], "#a8b0be", "#f2f6fc"), smooth(ball(0.17), "#6a7280", [X(3) + 0.1, 1.14, Z(1)], [0.95, 1.05, 1], "#b0bac8", DETAIL.metal));
+    for (const y of [1.4, 2.1]) p.push(T(4.0, 0.09, 0.06, [X(5) + 0.3, y, f + 0.05], ME, MET));
+    for (let i = 0; i < 3; i++) espada(d, X(3) + 0.5 + i * 0.38, 1.36, [0.9, 0.75, 1.0][i], 0);
+    escudo(d, X(6) - 0.1, 1.76, "#8a3a2e", "#c06a50"), escudo(d, X(6) + 0.75, 1.76, "#4a6a3a", "#7a9a5a", 0.28), machado(d, X(7) + 0.4, 1.75, 0.12);
+    manequim(d, X(8), Z(1), "#565e6c", "#98a2b2", -0.5), manequim(d, X(8), Z(3), "#8a5a34", "#d09a62", -0.6);
+    barril(d, X(8), Z(5) + 0.05, 3), caixa(d, X(7) + 0.05, Z(6), 2), lampiao(d, X(2) + 0.6);
+  },
+  mezinha(d) {
+    const { p, X, Z } = d, [c, t] = COR[d.c.id.split("-")[0]] ?? COR.posto, cores = [["#b8283a", "#ff8a80"], ["#2f5fc0", "#90c0ff"]] as [string, string][];
+    balcao(d, 2, 6, 1, "#6f6a45", "#949060");
+    estante(d, X(1) + 0.2, 2.5, [0.55, 1.0, 1.45, 1.85], (x, y, z, i, k) => p.push(...vidro(...cores[(i + k) % 2], [x, y, z], 0.95)), 0.21);
+    estante(d, X(6) + 0.2, 2.0, [0.7, 1.2, 1.7], (x, y, z, i, k) => p.push(pot(["#b8603a", "#5a7aa0", "#d8b07a", "#6a8a5a"][(i + k) % 4], [x, y, z], 0.64)), 0.3);
+    for (let i = 0; i < 6; i++) p.push(...vidro(...cores[i % 2], [X(5) - 0.2 + (i % 3) * 0.2, 1.02, Z(1) - 0.1 + Math.floor(i / 3) * 0.22], 1.05));
+    p.push(smooth(lathe([[0.001, 0], [0.1, 0], [0.09, 0.04], [0.15, 0.17], [0.12, 0.17], [0.001, 0.09]], 12), "#8a8278", [X(3), 1.02, Z(1)], 1, "#b8b0a4", DETAIL.stone));
+    castical(d, X(4) + 0.2, 1.02, Z(1) - 0.1), tacho(d, X(8), Z(1) + 0.1, 1.05);
+    cama(d, X(0) + 0.05, Z(4), "#c8bca0", "#e0d6bc"), cama(d, X(1) + 0.2, Z(4), "#c8bca0", "#e0d6bc"); // quem chega ferido deita aqui
+    mesa(d, X(7) + 0.3, Z(5), 1.5, 0.8), ervasNaMesa(d, X(7) + 0.3, Z(5));
+    p.push(sack("#9a8660", [X(8), 0.05, Z(3)], 1), pot("#5a7aa0", [X(0), 0.05, Z(6)], 1.4));
+    tapete(d, X(4) + 0.3, Z(4), 2.8, 1.7, c, t), lampiao(d, X(3) + 0.65);
+  },
+  deposito(d) {
+    const { p, X, Z } = d;
+    balcao(d, 2, 6, 1);
+    for (const x of [X(1) + 0.2, X(4), X(7) - 0.2]) estante(d, x, 2.6, [0.5, 1.0, 1.5, 1.9], (px, y, z, i, k) => p.push(k % 2 ? T(0.34, 0.3, 0.3, [px, y + 0.17, z], "#6a4a30", "#a88256", [0, 0, 0], i) : (i + k) % 3 ? T(0.3, 0.27, 0.28, [px, y + 0.15, z], "#8a6440", "#b08a5a", [0, 0, 0], i + k) : sack("#9a8660", [px, y, z], 0.42)), 0.42);
+    livroAberto(d, X(4), Z(1)), balanca(d, X(3) - 0.1, Z(1)), castical(d, X(6), 1.02, Z(1));
+    bau(d, X(0), Z(3), Math.PI / 2), bau(d, X(0), Z(5), Math.PI / 2, 1, "#5a4636", "#7a6450"), bau(d, X(8), Z(3), -Math.PI / 2);
+    if (d.c.id.startsWith("lanterna")) for (let i = 0; i < 6; i++) p.push(smooth(cyl(0.16, 0.17, 2.0, 10), "#6a4e34", [X(7) + 0.35, 0.23 + Math.floor(i / 3) * 0.29, Z(5) - 0.3 + (i % 3) * 0.34 + Math.floor(i / 3) * 0.1], 1, "#9a7a52", DETAIL.bark, [0, 0, Math.PI / 2]));
+    else caixa(d, X(8), Z(5), 3), caixa(d, X(7), Z(6), 5), caixa(d, X(8), Z(6), 7), caixa(d, X(8), Z(6), 9, 0.68);
+    tapete(d, X(4), Z(4), 2.4, 1.8, "#5a5a3a", "#b8a868"), lampiao(d, X(2) + 0.6), lampiao(d, X(5) + 0.5);
+  },
+  // blocos a meio corte, a planta na parede e a peça que o mestre não acaba nunca
+  canteiro(d) {
+    const { p, X, Z, f } = d, PD = "#9a8c70", PDT = "#c8b998", bl = (w: number, h: number, dd: number, q: V3, ry = 0, s = 1) => p.push(pc(chanfro(w, h, dd, 0.05), PD, q, { surf: SURF.pedra, top: PDT, r: [0, ry, 0], seed: s }));
+    for (const [i, j, ry] of [[1, 2, 0.1], [4, 2, -0.15], [8, 3, 0.05]] as const) {
+      p.push(T(1.7, 0.42, 1.0, [X(i), 0.26, Z(j)], ME, MET)), bl(1.25, 0.62, 0.8, [X(i), 0.78, Z(j)], ry, i);
+      p.push(ferro(cyl(0.03, 0.045, 0.32, 6), [X(i) + 0.3, 1.14, Z(j) + 0.1], [0, 0, 1.4]), T(0.045, 0.4, 0.045, [X(i) - 0.25, 1.12, Z(j) + 0.15], MA, MAT, [1.5, 0.6, 0]), ferro(box(0.2, 0.12, 0.12), [X(i) - 0.36, 1.15, Z(j) - 0.05], [0, 0.6, 0]));
+    }
+    for (let i = 0; i < 40; i++) bl(0.07 + (i % 3) * 0.04, 0.05, 0.08, [X(1) + ((i * 37) % 80) / 10, 0.09, Z(2) + 0.7 + ((i * 53) % 24) / 10], i, i);
+    // o boi de pedra, com uma pata por fazer
+    bl(1.3, 0.24, 0.8, [X(5) + 0.5, 0.17, Z(5)], 0, 3), p.push(smooth(ball(0.36), PD, [X(5) + 0.5, 0.82, Z(5)], [1.45, 0.85, 0.8], PDT, DETAIL.stone), smooth(ball(0.22), PD, [X(6) + 0.18, 1.0, Z(5)], [1.05, 1, 0.9], PDT, DETAIL.stone), ...[[-0.35, -0.16], [-0.35, 0.16], [0.32, -0.16]].map(([a, b]) => smooth(cyl(0.09, 0.1, 0.45, 8), PD, [X(5) + 0.5 + a, 0.45, Z(5) + b], 1, PDT, DETAIL.stone)), ...[-1, 1].map((s) => pc(new THREE.ConeGeometry(0.05, 0.26, 6), PDT, [X(6) + 0.2, 1.24, Z(5) + s * 0.17], { tex: 0, r: [s * 0.7, 0, 0] })));
+    // ferramentas e planta
+    for (const y of [1.3, 1.95]) p.push(T(3.4, 0.09, 0.06, [X(2), y, f + 0.05], ME, MET));
+    for (let i = 0; i < 9; i++) p.push(i % 3 ? ferro(cyl(0.025, 0.045, 0.55 + (i % 2) * 0.15, 6), [X(1) - 0.5 + i * 0.36, 1.62, f + 0.11]) : T(0.05, 0.8, 0.05, [X(1) - 0.5 + i * 0.36, 1.6, f + 0.11], MA, MAT));
+    quadro(d, X(6), 1.6, 1.7, 1.0, "#a8905a", "#ccb880");
+    for (let i = 0; i < 5; i++) p.push(pc(box(1.3 - i * 0.12, 0.02, 0.012), "#5a4a34", [X(6), 1.24 + i * 0.18, f + 0.095], { tex: 0 }), pc(box(0.02, 0.18, 0.012), "#5a4a34", [X(6) - 0.4 + i * 0.2, 1.33 + (i % 2) * 0.18, f + 0.095], { tex: 0 }));
+    mesa(d, X(9) + 0.3, Z(0) + 0.1, 1.6, 0.8), livroSobre(d, X(9), 0.82, Z(0) + 0.1), castical(d, X(9) + 0.75, 0.82, Z(0));
+    for (let i = 0; i < 6; i++) bl(0.9, 0.42, 0.6, [X(9) + 0.2 + (i % 2) * 0.05, 0.28 + Math.floor(i / 2) * 0.43, Z(5) + (i % 2) * 0.68], 0, i + 9);
+    p.push(sack("#a8a094", [X(0), 0.05, Z(5)], 1), sack("#a8a094", [X(0) + 0.1, 0.05, Z(6)], 0.95)), lampiao(d, X(4) + 0.1), lampiao(d, X(7) + 0.4);
+  },
+  // bancada, serra de dois, tábua empilhada e a cadeira que virou encomenda
+  marcenaria(d) {
+    const { p, X, Z, f } = d;
+    for (const [i, j] of [[2, 1], [7, 2]] as const) {
+      p.push(T(2.6, 0.14, 0.95, [X(i), 0.84, Z(j)], "#9a7448", "#c89a62"), ...[-1.1, 1.1].flatMap((a) => [-0.35, 0.35].map((b) => T(0.13, 0.78, 0.13, [X(i) + a, 0.4, Z(j) + b], ME, MET))));
+      p.push(T(2.0, 0.08, 0.34, [X(i) + 0.1, 0.95, Z(j) - 0.12], "#c49a64", "#e4c08a", [0, 0.06, 0]), T(0.34, 0.14, 0.1, [X(i) + 0.4, 1.06, Z(j) - 0.1], ME, MET), T(0.32, 0.09, 0.1, [X(i) - 0.6, 0.95, Z(j) + 0.28], ME, MET));
+      for (let k = 0; k < 9; k++) p.push(pc(new THREE.TorusGeometry(0.05, 0.014, 4, 8, 4.5), "#d8b27a", [X(i) - 0.9 + ((k * 37) % 20) / 10, 0.1, Z(j) + 0.5 + ((k * 13) % 7) / 10], { tex: 0, top: "#f0d4a0", r: [1.3, k, 0] }));
+    }
+    // cavalete com a tora e a serra atravessada
+    p.push(smooth(cyl(0.3, 0.3, 2.5, 14), "#6a4e34", [X(4) + 0.5, 0.95, Z(4)], 1, "#9a7a52", DETAIL.bark, [0, 0, Math.PI / 2]), ...[-0.85, 0.85].flatMap((a) => [-1, 1].map((s) => T(0.1, 1.2, 0.1, [X(4) + 0.5 + a, 0.55, Z(4)], ME, MET, [s * 0.5, 0, 0]))), ferro(box(0.03, 0.18, 1.7), [X(5), 1.18, Z(4)], [0, 0, 0], "#98a0ae", "#d8dee8"), ...[-1, 1].map((s) => T(0.05, 0.3, 0.05, [X(5), 1.3, Z(4) + s * 0.88], MA, MAT)));
+    // tábuas em pé e deitadas
+    for (let i = 0; i < 7; i++) p.push(T(0.24, 2.0 + (i % 3) * 0.12, 0.05, [X(9) - 0.3 + i * 0.26, 1.08, f + 0.16 + (i % 2) * 0.05], "#b08a5a", "#d8b07c", [-0.05, 0, 0], i));
+    for (let i = 0; i < 6; i++) p.push(T(2.2, 0.08, 0.34, [X(9), 0.12 + Math.floor(i / 2) * 0.1, Z(6) - 0.2 + (i % 2) * 0.38], "#b08a5a", "#d8b07c", [0, 0, 0], i + 3));
+    for (const y of [1.3, 1.95]) p.push(T(3.8, 0.09, 0.06, [X(3), y, f + 0.05], ME, MET));
+    for (let i = 0; i < 8; i++) p.push(i % 2 ? ferro(box(0.16, 0.6, 0.015), [X(1) + 0.4 + i * 0.44, 1.6, f + 0.1], [0, 0, 0.1 * (i % 3)], "#98a0ae", "#d8dee8") : T(0.06, 0.62, 0.06, [X(1) + 0.4 + i * 0.44, 1.62, f + 0.11], MA, MAT));
+    cadeira(d, X(9), Z(4)), cadeira(d, X(1), Z(5)), mesa(d, X(0) + 0.1, Z(3), 0.9, 0.8);
+    p.push(smooth(cyl(0.12, 0.1, 0.2, 10), "#8a6a3a", [X(0), 0.92, Z(3)], 1, "#c8a060", DETAIL.none)), castical(d, X(0) + 0.3, 0.82, Z(3) - 0.2);
+    lampiao(d, X(5) + 0.4), lampiao(d, X(7) + 0.9);
+  },
+  // tudo que o vilarejo vive de vender: pendurado, moído, fervendo
+  ervanario(d) {
+    const { p, X, Z, f } = d;
+    balcao(d, 2, 6, 1, "#6f6a45", "#949060");
+    p.push(corda([[X(0) - 0.35, 2.42, f + 0.45], [X(4), 2.3, f + 0.45], [X(8) + 0.35, 2.42, f + 0.45]]));
+    for (let i = 0; i < 20; i++) p.push(pc(new THREE.ConeGeometry(0.11, 0.42, 7), ["#5a7a3a", "#8a6ab0", "#7a8a4a", "#c8a83a", "#a85a7a"][i % 5], [X(0) - 0.2 + i * 0.44, 2.14 - Math.sin((i / 19) * Math.PI) * 0.12, f + 0.45], { surf: SURF.palha, top: "#3e5228" }));
+    const verde = [["#3e8a5a", "#a8f0b8"], ["#8a5ab0", "#d8b0ff"], ["#b8283a", "#ff8a80"], ["#2f5fc0", "#90c0ff"]] as [string, string][];
+    estante(d, X(1) + 0.3, 2.7, [0.55, 1.0, 1.45], (x, y, z, i, k) => p.push(k === 1 ? pot(["#6a8a5a", "#b8603a", "#d8b07a"][i % 3], [x, y, z], 0.56) : smooth(ball(0.1), i % 2 ? "#5a8a3a" : "#8a6ab0", [x, y + 0.08, z], [1, 0.7, 1], "#c0e080", DETAIL.foliage)), 0.24);
+    estante(d, X(6) + 0.2, 2.6, [0.55, 1.0, 1.45], (x, y, z, i, k) => p.push(...vidro(...verde[(i + k) % 4], [x, y, z], 1)), 0.21);
+    p.push(smooth(lathe([[0.001, 0], [0.14, 0], [0.12, 0.05], [0.2, 0.22], [0.16, 0.22], [0.001, 0.12]], 12), "#8a8278", [X(3), 1.02, Z(1)], 1, "#b8b0a4", DETAIL.stone), smooth(cyl(0.03, 0.05, 0.34, 8), "#a8a094", [X(3) + 0.07, 1.27, Z(1)], 1, undefined, DETAIL.stone, [0, 0, -0.5]));
+    for (let i = 0; i < 5; i++) p.push(...vidro(...verde[i % 4], [X(5) - 0.2 + i * 0.2, 1.02, Z(1)], 1.05));
+    castical(d, X(4) + 0.1, 1.02, Z(1) - 0.1), tacho(d, X(8), Z(3), 1.15), tacho(d, X(0) + 0.05, Z(3), 1);
+    mesa(d, X(3), Z(5) - 0.1, 2.4, 0.9), ervasNaMesa(d, X(3) - 0.5, Z(5) - 0.1), ervasNaMesa(d, X(3) + 0.6, Z(5) - 0.1);
+    for (const [i, j, c] of [[8, 5, "#8a7a54"], [8, 6, "#9a8660"], [0, 6, "#7a8a54"]] as const) p.push(sack(c, [X(i), 0.05, Z(j)], 1.05), smooth(ball(0.17), "#6a9a44", [X(i), 0.68, Z(j)], [1, 0.45, 1], "#b0d070", DETAIL.foliage));
+    lampiao(d, X(4) + 0.1, 1.8);
   },
   // casa de quem pesca: rede, varas, cama e fogareiro
   cabana(d) {

@@ -169,6 +169,12 @@ export const sfx = {
   renasce: () => toca("coro*.8 harpa@.2*.6"),
   treino: () => toca("harpa*.7"),
   viagem: () => toca("carroca"),
+  // voo de grifo: sobe na sela, cada batida de asa, o vento da subida, as garras no estrado, o pio
+  monta: (onde?: Lugar) => (toca("couro pano@.12*.7", onde), toca("ave*.7^.72 felino@.2*.4^.75", onde)),
+  asa: (v = 1) => toca("asas*.8^.72", null, v),
+  asas: (onde?: Lugar) => toca("rajada*.55^.85 asas@.05^.7", onde),
+  pousa: (onde?: Lugar) => (toca("passo-madeira*2^.7 passo-madeira@.09*1.8^.66 asas@.02*.7^.75", onde), toca("couro@.35*.8", onde)),
+  grifo: (onde?: Lugar, v = 1) => toca("ave^.72", onde, v),
   porta: (abre: boolean, onde?: Lugar) => toca(abre ? "range*.7^1.15 porta@.04*.35^1.2" : "porta*.5^1.05", onde),
   escada: () => toca("passo-pedra passo-pedra@.24 passo-pedra@.48 passo-pedra@.72", null, 1.8),
   // veneno, sangue ou fogo comendo a vida; efeito ruim que pega

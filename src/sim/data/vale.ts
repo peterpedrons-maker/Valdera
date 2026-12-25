@@ -213,6 +213,9 @@ export function yard(x: number, z: number): number {
       const hx = c.porta, sg = Math.sign(hx), fz = c.z + c.D / 2 + 1.5, t = Math.max(0, Math.min(1, (x - hx) / (roadX(fz) - hx)));
       k = Math.max(k, 1 - Math.hypot((x - hx) / (c.W * 0.62), (z - fz) / 2.2), 1 - Math.abs(z - fz - Math.sin(x * 0.5 + sg) * 0.4) / 1.3 - (t <= 0 ? 1 : 0));
     }
+  // Recanto das Ervas: a frente das duas casas, a saída pra trilha e o corredor dos canteiros
+  if (Math.abs(x + 78) < 20 && Math.abs(z - 63) < 14)
+    k = Math.max(k, 1 - Math.hypot((x + 75.5) / 11.5, (z - 64.6) / 2.4), z > 64 && z < 73 ? 1 - Math.abs(x + 75 - Math.sin(z * 0.6) * 0.5) / 1.4 : 0, z > 53 && z < 66 ? 1 - Math.abs(x + 88.7 - Math.sin(z * 0.7) * 0.3) / 1.2 : 0);
   k = Math.max(k, 1 - Math.hypot((x - FARM.x) / 8, (z - FARM.z - 6) / 3.4), 1 - Math.hypot(x - MILL.x, z - MILL.z - 1) / 5, 1 - Math.hypot(x - CAMP.x, z - CAMP.z) / 7);
   return Math.max(0, k);
 }
@@ -288,6 +291,7 @@ export const AREAS: Area[] = [
   { name: "Sítio do Moleiro", x: 88, z: 98, r: 40 },
   { name: "Orla da Mata", x: -100, z: 102, r: 30 },
   { name: "Acampamento do Caçador", x: CAMP.x, z: CAMP.z, r: 16 },
+  { name: "Recanto das Ervas", x: -76, z: 61, r: 17 },
   { name: "Ponte do Rio Manso", x: BRIDGE.x, z: BRIDGE.z, r: 14 },
   { name: "Lago Espelho", x: LAKE.x, z: LAKE.z, r: 32 },
   { name: "Colinas do Leste", x: 60, z: -14, r: 34 },
@@ -331,7 +335,7 @@ export const SPAWN_ZONES: SpawnZone[] = [
   { monster: "urso", x: 12, z: -128, radius: 17, groups: 7, groupSize: [1, 1], respawn: 42, levels: [12, 15], spot: S("clareira", "Clareira do Urso-Rei", "Pele Grossa", "equip", "cuidado", "Os ursos mais fortes do Vale.") },
   // vespas nos campos, raposas perto dos sítios, espinheiros na beira do mato
   { monster: "vespa-trigal", x: 20, z: 104, radius: 12, groups: 3, groupSize: [2, 3], respawn: 28, levels: [2, 4], spot: S("canteiro", "Canteiro das Vespas", "Rainha do Canteiro", "pocao", "sozinho", "Pequenas e muitas: golpe em área rende.") },
-  { monster: "raposa", x: -72, z: 78, radius: 14, groups: 4, groupSize: [1, 1], respawn: 34, levels: [3, 6], spot: S("galinheiro", "Trilha das Raposas", "Ligeira", "ouro", "sozinho", "Fogem quando apanham: corte o caminho.") },
+  { monster: "raposa", x: -53, z: 86, radius: 13, groups: 4, groupSize: [1, 1], respawn: 34, levels: [3, 6], spot: S("galinheiro", "Trilha das Raposas", "Ligeira", "ouro", "sozinho", "Fogem quando apanham: corte o caminho.") },
   { monster: "raposa", x: 52, z: 44, radius: 12, groups: 3, groupSize: [1, 1], respawn: 34, levels: [5, 7], spot: S("pasto", "Beira do Pasto", "Rabo Queimado", "ouro", "sozinho", "Poucas, mas a bolsa delas é cheia.") },
   { monster: "espinheiro", x: 12, z: -44, radius: 16, groups: 5, groupSize: [1, 1], respawn: 36, levels: [7, 10], spot: S("espinhal", "Espinhal das Pedras", "Raiz Velha", "essencia", "sozinho", "Não andam: escolha a distância.") },
   // raros: um de cada, e demoram pra voltar

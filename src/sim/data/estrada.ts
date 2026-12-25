@@ -48,13 +48,13 @@ export const ATERRO = (() => {
 
 // ------------------------------------------------------------------ relevo próprio (a mesma conta em GLSL: terrain.ts)
 // trechos planos: x, z local, raio plano, raio em que o relevo volta inteiro
-export const PLANOS: [number, number, number, number][] = [[2, 97, 21, 38], [-84, -106, 16, 27], [44, -78, 12, 21], [-13, -31, 9, 18], [64, -4, 13, 21], [-44, -70, 12, 20], [10, 44, 9, 17]];
+export const PLANOS: [number, number, number, number][] = [[2, 96, 37, 52], [-84, -106, 16, 27], [44, -78, 12, 21], [-13, -31, 9, 18], [64, -4, 13, 21], [-44, -70, 12, 20], [10, 44, 9, 17]];
 const P = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z: lz + EZ, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });
 export const BARRANCOS: Plateau[] = [
   P(101, -65, 17, 14, 3.4, 2.5), // Ninho Alto
   P(95, -77, 9, 5, 2.6, 1.9),
   P(-40, 66, 12, 7, 2.8, 1.2),
-  P(28, 68, 10, 6.5, 2.7, 2.2),
+  P(28, 61, 10, 6.5, 2.7, 2.2),
   P(32, -10, 11, 6, 2.8, 0.4),
   P(-44, -22, 14, 10, 3.2, 0.7),
   P(-47, -25, 6, 4.6, 2.4, 1.0),
@@ -66,7 +66,7 @@ export const BARRANCOS: Plateau[] = [
 // ------------------------------------------------------------------ lugares
 export const POSTO = { x: 2, z: 97 + EZ }; // meio do acampamento da milícia
 export const CHEGADA: [number, number] = [Math.round(estradaX(122)), 122 + EZ]; // vindo do Vale
-export const POSTO_VOLTA: [number, number] = [5, 101 + EZ]; // onde se acorda depois de morrer aqui
+export const POSTO_VOLTA: [number, number] = [4, 99 + EZ]; // onde se acorda depois de morrer aqui
 export const SAIDA_VALE: [number, number] = [Math.round(roadX(-148)), -148]; // vindo da Estrada, no Vale
 export const LESTE = 8; // z local por onde o leito seco sai pro leste, pra Baixada dos Corvos
 export const CHEGADA_LESTE: [number, number] = [120, 8 + EZ]; // subindo da Baixada
@@ -89,13 +89,13 @@ export const MARCOS = {
 };
 // chão limpo em volta das construções (x, z local, raio): sem árvore nem pedra
 export const LIMPO: [number, number, number][] = [
-  [2, 97, 23], [4, 51, 7], [-70, 34, 11], [64, -4, 15], [-92, -22, 13], [-14, -30, 12], [104, -65, 6], [-44, -70, 14], [44, -78, 15], [-84, -106, 20], [80, 98, 13], [-104, 55, 12], [19, 31, 4], [estradaX(-124), -124, 9],
+  [2, 96, 38], [4, 51, 7], [-70, 34, 11], [64, -4, 15], [-92, -22, 13], [-14, -30, 12], [104, -65, 6], [-44, -70, 14], [44, -78, 15], [-84, -106, 20], [80, 98, 13], [-104, 55, 12], [19, 31, 4], [estradaX(-124), -124, 9],
   [70, 38, 5], [80, 43, 5], [90, 48, 5], [100, 52, 5], [ATERRO.x, ATERRO.z, 8],
 ];
 
 export function terreiro(x: number, z: number): number {
   const lz = z - EZ, c = (cx: number, cz: number, rx: number, rz = rx) => 1 - Math.hypot((x - cx) / rx, (lz - cz) / rz);
-  return Math.max(0, c(2, 98, 19, 14) * 1.2, c(-70, 34, 9) * 0.8, c(64, -4, 13) * 1.1, c(-92, -22, 11) * 1.1, c(-13, -30, 9), c(-44, -70, 11) * 1.2, c(44, -78, 12) * 1.2, c(-84, -108, 17, 15) * 1.2, c(6, 50, 6), c(80, 101, 5, 4), c(-105, 58, 8, 6) * 1.1, c(19, 31, 4));
+  return Math.max(0, c(2, 94, 28, 11) * 1.3, c(-16, 115, 11, 3) * 1.2, c(23, 113, 9, 3) * 1.2, c(-70, 34, 9) * 0.8, c(64, -4, 13) * 1.1, c(-92, -22, 11) * 1.1, c(-13, -30, 9), c(-44, -70, 11) * 1.2, c(44, -78, 12) * 1.2, c(-84, -108, 17, 15) * 1.2, c(6, 50, 6), c(80, 101, 5, 4), c(-105, 58, 8, 6) * 1.1, c(19, 31, 4));
 }
 // a estrada do império: laje quase inteira no Posto, aos pedaços pelo resto
 export const lajes = (x: number, z: number) => {
@@ -135,7 +135,7 @@ export function flores(x: number, z: number): { d: number; kind: number } {
 
 export const LUGARES: Area[] = (
   [
-    ["Posto da Estrada", 2, 98, 22], ["Vala dos Ossos", -62, 88, 19], ["Pasto Abandonado", 58, 94, 19], ["Celeiro Abandonado", 80, 98, 11], ["Encruzilhada da Forca", 10, 45, 17], ["Arcos Partidos", 86, 46, 22],
+    ["Posto da Estrada", 2, 97, 34], ["Vala dos Ossos", -62, 88, 19], ["Pasto Abandonado", 58, 94, 19], ["Celeiro Abandonado", 80, 98, 11], ["Encruzilhada da Forca", 10, 45, 17], ["Arcos Partidos", 86, 46, 22],
     ["Caravana Queimada", -70, 34, 18], ["Mina do Corvo", -108, 54, 11], ["Aterro do Ribeirão Seco", ATERRO.x, ATERRO.z, 11], ["Olaria Velha", 64, -4, 19], ["Canil", -92, -22, 18], ["Pedágio", -13, -31, 18],
     ["Ninho Alto", 101, -64, 19], ["Curral dos Roubados", -44, -70, 17], ["Acampamento da Quadrilha", 44, -78, 19], ["Forte de Varro", -84, -106, 23], ["Desabamento", estradaX(-124), -122, 12],
   ] as [string, number, number, number][]

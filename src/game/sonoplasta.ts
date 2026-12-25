@@ -83,6 +83,13 @@ export const DENTRO: Record<TipoCasa, Lar> = {
   guarda: { eco: 0.22, vez: [["veste-ferro", 1.6], ["range", 2]] },
   cabana: { eco: 0.12, vez: [["range", 4]] },
   sitio: { eco: 0.14, vez: [["range", 2.6]] },
+  estalagem: { eco: 0.14, gente: 0.35, vez: [["talheres", 6], ["range", 2.4]] },
+  forja: { eco: 0.26, vez: [["metal-cai", 1.4], ["vapor", 1.8]] },
+  mezinha: { eco: 0.13, vez: [["bolha", 6], ["vidro", 1.6]] },
+  deposito: { eco: 0.18, vez: [["range", 2.4], ["rato", 1.4]] },
+  canteiro: { eco: 0.3, vez: [["malho", 7], ["pedrinha", 5]] },
+  marcenaria: { eco: 0.18, vez: [["madeira", 6], ["range", 3]] },
+  ervanario: { eco: 0.12, vez: [["bolha", 8], ["vidro", 1.4], ["palha", 2]] },
 };
 const gruta = (f: Floor): Gruta => (f.id.startsWith("fortim") ? { ...(f.style === "patio" ? CAVERNA.patio : CAVERNA.cava) } : CAVERNA[f.style]);
 
@@ -96,9 +103,9 @@ const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 116 && Ma
 // o que se pisa em cada quadrado
 export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
   if (f) return f.style === "celeiro" ? "palha" : f.style === "mina" || f.style === "terra" || f.style === "patio" || f.style === "cava" ? "terra" : "pedra";
+  const c = casaEm(Math.round(x), Math.round(z));
+  if (c) return c.piso;
   if (mapa === "vale") {
-    const c = casaEm(Math.round(x), Math.round(z));
-    if (c) return c.piso;
     if (V.onPier(x, z)) return "madeira";
     if (V.waterAt(x, z).inside > 0) return Math.abs(x - V.roadX(z)) < 2 ? "madeira" : "agua"; // na estrada, é a ponte
     if (V.plaza(x, z) > 0.3) return "pedra";
@@ -151,7 +158,7 @@ export class Sonoplasta {
     if (!c.morto && c.mobs.some((m) => m.sim.tpl.boss && m.angry && m.sim.state !== "dead" && Math.hypot(m.x - c.pos.x, m.z - c.pos.z) < 20)) this.luta = 3.5;
     else this.luta = Math.max(0, this.luta - dt);
     const m = MAPA[c.mapa];
-    const q: Faixa | null = c.morto ? null : this.luta ? "chefe" : c.prova ? null : c.andar ? gruta(c.andar).musica : c.casa && DENTRO[c.casa.tipo].musica ? DENTRO[c.casa.tipo].musica! : cidade(c) ? "tresvias" : m.pouso && c.area === m.pouso ? "acampamento" : m.musica;
+    const q: Faixa | null = c.morto ? null : this.luta ? "chefe" : c.prova ? null : c.andar ? gruta(c.andar).musica : c.casa && DENTRO[c.casa.tipo].musica ? DENTRO[c.casa.tipo].musica! : cidade(c) ? "tresvias" : m.pouso && (c.area === m.pouso || (c.casa && c.mapa !== "vale")) ? "acampamento" : m.musica;
     if (q !== this.quer) (this.quer = q), (this.querT = 0);
     // atravessar a divisa e voltar não troca a música
     if ((this.querT += dt) > (q === "chefe" || c.morto ? 0 : 2.2)) musica(q, q === "chefe" || c.morto ? 0.8 : 3);
@@ -199,7 +206,7 @@ export class Sonoplasta {
     const sorteia = (l: Vez[], k = 1) => { for (const [id, n] of l) if (Math.random() < (n / 60) * dt * k) acontece(id, null, 0.55 + Math.random() * 0.6); };
     if (lar) {
       sorteia(lar.vez);
-      if (c.casa!.tipo === "ferraria" && Math.random() < dt * 0.35) acontece("bigorna", perto(c.ferreiros, x, z, 17) ?? undefined);
+      if ((c.casa!.tipo === "ferraria" || c.casa!.tipo === "forja") && Math.random() < dt * 0.35) acontece("bigorna", perto(c.ferreiros, x, z, 17) ?? undefined);
     } else if (g) sorteia(g.vez);
     else {
       sorteia(noite ? m.noite : m.dia, naRua ? 0.5 : 0.6 + mata * 0.9);

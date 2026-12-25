@@ -176,7 +176,7 @@ export class Hero {
         a.t += dt;
         if (a.t >= a.dur || (moving && a.t > 0.42)) this.action = null;
       }
-      const parado = chan && !sit && !moving ? coreo(chan, this.weapon) : null;
+      const parado = chan === "montaria" ? CLIPS.montaria : chan && !sit && !moving ? coreo(chan, this.weapon) : null;
       if (parado) {
         // primeiros socorros, retorno: o gesto se repete enquanto dura
         this.action = null;
@@ -260,7 +260,7 @@ export class Hero {
     this.grip(dt, twoHand);
     this.orb(dt);
     this.corda(exact && X.corda > 0.5 && !!this.action);
-    this.cape.update(dt, this.facing, moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
+    this.cape.update(dt, this.facing, chan === "montaria" ? 5 : moving ? Math.min(6, speed) : 0, 0, THREE.MathUtils.clamp(turn / Math.max(dt, 1e-3), -6, 6), this.dead ? 1 : 0);
     this.lean += ((this.dead ? 0 : LEAN) - this.lean) * Math.min(1, dt * 8);
     if (!X.vira) g.rotation.x = -this.lean; // …e inclinado só na hora de desenhar
     this.rig.face?.update(dt, combat ? "angry" : "neutral");

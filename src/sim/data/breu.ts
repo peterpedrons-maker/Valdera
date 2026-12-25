@@ -48,7 +48,7 @@ const VOLTAS: Volta[] = [
 export const { caminho, noCaminho } = tracado(VOLTAS, DHALF, DZ, { x: breuX, w: 2.1, fim: FIM_D });
 
 // ------------------------------------------------------------------ relevo próprio (terrain.ts)
-export const PLANOS_D: [number, number, number, number][] = [[-90, 46, 20, 34], [-62, 84, 14, 24], [40, 88, 15, 25], [88, 106, 15, 25], [44, 40, 17, 28], [50, 3, 16, 27], [6, -34, 17, 28], [-40, -14, 13, 23], [2, -113, 14, 24], [104, -54, 13, 22], [-52, -70, 13, 23]];
+export const PLANOS_D: [number, number, number, number][] = [[-88, 45, 33, 47], [-62, 84, 14, 24], [40, 88, 15, 25], [88, 106, 15, 25], [44, 40, 17, 28], [50, 3, 16, 27], [6, -34, 17, 28], [-40, -14, 13, 23], [2, -113, 14, 24], [104, -54, 13, 22], [-52, -70, 13, 23]];
 const P = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z: lz + DZ, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });
 export const BARRANCOS_D: Plateau[] = [
   P(-94, 12, 12, 10, 2.8, 0.1), P(-99, 7, 7, 6, 2.2, 0.3), // o barranco da toca
@@ -85,7 +85,7 @@ export const MARCOS_D = {
 const M = MARCOS_D;
 // clareiras: aqui não nasce árvore (x, z local, raio)
 export const LIMPO_D: [number, number, number][] = [
-  [-90, 46, 21], [-62, 84, 14], [-22, 88, 13], [40, 88, 15], [90, 108, 15], [-74, 9, 14], [94, 47, 13], [44, 40, 18], [-40, -14, 14], [-82, -33, 14], [50, 3, 17], [-52, -70, 13], [8, -34, 17], [104, -53, 14], [2, -109, 21], [M.atoleiro[0], 116, 11],
+  [-88, 45, 32], [-62, 84, 14], [-22, 88, 13], [40, 88, 15], [90, 108, 15], [-74, 9, 14], [94, 47, 13], [44, 40, 18], [-40, -14, 14], [-82, -33, 14], [50, 3, 17], [-52, -70, 13], [8, -34, 17], [104, -53, 14], [2, -109, 21], [M.atoleiro[0], 116, 11],
   [66, 24, 7], [72, -62, 7], // onde andam os dois raros
 ];
 // a pinguela passa por cima de um córrego seco; o atoleiro é barro mole
@@ -93,7 +93,7 @@ export const barro = (x: number, z: number) => smooth((12 - Math.hypot(x - M.ato
 
 export function terreiro(x: number, z: number): number {
   const lz = z - DZ, c = (cx: number, cz: number, rx: number, rz = rx) => 1 - Math.hypot((x - cx) / rx, (lz - cz) / rz);
-  return Math.max(0, barro(x, z) * 1.3, c(-90, 46, 17, 13) * 1.2, c(-62, 85, 9, 8), c(40, 88, 13, 10) * 1.3, c(90, 106, 13, 10) * 1.2, c(44, 40, 14, 12) * 0.8, c(50, 3, 13, 11) * 1.2, c(8, -34, 12, 10), c(-75, 10, 9, 8), c(104, -54, 11, 9) * 0.9, c(2, -113, 10, 8), c(-82, -33, 9, 7) * 0.8);
+  return Math.max(0, barro(x, z) * 1.3, c(-88, 44, 25, 9) * 1.3, c(-99, 63, 9, 3) * 1.2, c(-70, 64, 10, 3) * 1.2, c(-62, 85, 9, 8), c(40, 88, 13, 10) * 1.3, c(90, 106, 13, 10) * 1.2, c(44, 40, 14, 12) * 0.8, c(50, 3, 13, 11) * 1.2, c(8, -34, 12, 10), c(-75, 10, 9, 8), c(104, -54, 11, 9) * 0.9, c(2, -113, 10, 8), c(-82, -33, 9, 7) * 0.8);
 }
 // a mata: fechada em tudo que não é clareira nem caminho. O corte de sessenta anos atrás ainda se vê, mais ralo, em volta da derrubada
 export function mata(x: number, z: number): number {
@@ -119,7 +119,7 @@ export function flores(x: number, z: number): { d: number; kind: number } {
 
 export const LUGARES_D: Area[] = (
   [
-    ["Pouso da Lanterna", -90, 46, 24], ["Casa do Resineiro", -62, 84, 16], ["Pinhal das Cumbucas", -22, 90, 17], ["Fornos de Breu", 40, 88, 17], ["Serraria Velha", 90, 108, 17], ["Toca do Barranco", -75, 10, 16],
+    ["Pouso da Lanterna", -88, 45, 33], ["Casa do Resineiro", -62, 84, 16], ["Pinhal das Cumbucas", -22, 90, 17], ["Fornos de Breu", 40, 88, 17], ["Serraria Velha", 90, 108, 17], ["Toca do Barranco", -75, 10, 16],
     ["Pinguela das Teias", 94, 46, 16], ["Derrubada Velha", 44, 40, 20], ["Roda de Cogumelos", -40, -14, 16], ["Tronco Oco", -82, -34, 16], ["Rancho dos Quarenta", 50, 3, 19], ["Véu das Viúvas", -52, -70, 16],
     ["Pinheiro-Mãe", 8, -34, 19], ["Boca dos Casulos", 104, -54, 16], ["Torre da Corneta", 2, -113, 15], ["Estrada Afundada", M.atoleiro[0], 116, 12],
   ] as [string, number, number, number][]
@@ -139,7 +139,7 @@ const Z = (x: number, lz: number, radius: number, groups: number, levels: P2, re
 export const BREU_ZONES: SpawnZone[] = [
   Z(-62, 84, 12, 7, [25, 26], 28, S("resineiro", "Casa do Resineiro", "Bafo-de-Mofo", "pocao", "sozinho", "Um cogumelo por vez, e lentos. Saia da nuvem que eles soltam no chão."), ["cogumelo", 1]),
   Z(-22, 88, 12, 6, [25, 27], 28, S("cumbucas", "Pinhal das Cumbucas", "Língua-de-Resina", "essencia", "cuidado", "Morcegos de três em três, e a mordida cura eles. Mate um de cada vez, depressa."), ["morcego-tronco", 3]),
-  Z(-74, 9, 12, 6, [26, 27], 28, S("toca", "Toca do Barranco", "Dente-Trincado", "xp", "cuidado", "Lobos aos pares, e pelas costas mordem mais forte. Encoste no barranco."), ["lobo-negro", 2]),
+  Z(-74, 5, 10, 6, [26, 27], 28, S("toca", "Toca do Barranco", "Dente-Trincado", "xp", "cuidado", "Lobos aos pares, e pelas costas mordem mais forte. Encoste no barranco."), ["lobo-negro", 2]),
   Z(40, 88, 13, 6, [26, 28], 30, S("fornos", "Fornos de Breu", "Carvoeiro", "ouro", "sozinho", "Um lenhador só, mas o machado dele derruba árvore. Quando levantar, saia da frente."), ["lenhador-perdido", 1]),
   Z(94, 47, 12, 6, [27, 28], 30, S("pinguela", "Pinguela das Teias", "Perna-Comprida", "pedra", "cuidado", "Duas aranhas. A teia prende de longe: chegue perto logo, ou saia do alcance."), ["aranha-gigante", 2]),
   Z(44, 40, 15, 6, [28, 29], 32, S("derrubada", "Derrubada Velha", "Último Turno", "ouro", "cuidado", "Dois lenhadores. Fique do lado de um e o outro perde o golpe."), ["lenhador-perdido", 2]),

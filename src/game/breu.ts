@@ -8,6 +8,9 @@ import { buildMarcosBreu, troncoMarcado } from "./breu-marcos";
 import { nevoa } from "./baixada";
 import { flameMesh } from "./flame";
 import { solidTiles } from "./solid";
+import { fechaCasas, montaCasas, pintaCasas, reservaChao } from "./casas";
+import type { Site } from "./village";
+import { casaEm, casasDe } from "../sim/data/casas";
 import { merge } from "./props";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
@@ -32,7 +35,7 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
   leafMat.map = floraAtlas();
   leafMat.alphaTest = 0.45;
   leafMat.alphaToCoverage = true;
-  buildMarcosBreu({
+  const site: Site = {
     g, mat, leaf: leafMat, shade, bare, glow: [], mist: [], lamps, smokes,
     block(x, z, r) {
       block(x, z, r);
@@ -48,8 +51,12 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
       torches.push(t);
       return t;
     },
-  });
-  for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  };
+  buildMarcosBreu(site);
+  const casas = montaCasas(site, casasDe(DZ));
+  fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
+  for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
   // ------------------------------------------------------------------ plantas
   const quieto = (x: number, lz: number, k = 1) => LIMPO_D.some(([cx, cz, r]) => Math.hypot(x - cx, lz - cz) < r * k);
@@ -140,7 +147,7 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
   const { ground, grass } = solo.fecha(
     g,
     { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: nada, forest: mata, plaza: zero, paved: zero, yard: terreiro, biome: bioma, ao, folha: 0.32, tons: { grass: tom("#4e6a4a"), shade: tom("#3e5842"), dry: tom("#7c7a50"), forest: tom("#3a4a38"), olive: tom("#55603e"), moss: tom("#3e5c40"), waste: tom("#5c5e54") } },
-    { limit: nada, field: (x, z) => barro(x, z) > 0.45, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
+    { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: (x, z) => barro(x, z) > 0.45, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_D[0], z: CHEGADA_D[1] },
     -0.6, 146,
   );
@@ -155,9 +162,11 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
   casa(-64, 79.4, 6, 5), casa(90, 108, 15, 8, "#5a4634"), casa(43, -4.6, 9, 4), casa(56.4, -5.2, 9, 4), casa(-82, -39, 13, 4, "#6a5440"), casa(2, -120, 4, 4, "#8a6a3a"), casa(-94, 38, 6, 4, "#8a8460");
   for (const [x, z, r, c] of [[33.6, 82, 2, "#8a5a46"], [40, 80.6, 2.4, "#8a5a46"], [46.6, 82.4, 2, "#8a5a46"], [8, -36, 4, "#c89a5c"], [8, -36, 1, "#ffb648"]] as const) (ctx.fillStyle = c), ctx.beginPath(), ctx.arc(x + DHALF, z + DHALF, r, 0, 7), ctx.fill();
 
+  abre();
+  pintaCasas(ctx, casas, -DHALF, DZ - DHALF);
   let t = 0, tick = 0, drawK = 1;
   return {
-    torches, grid, solids, spinners: [], mist: [], lamps, smokes, minimap,
+    casas, torches, grid, solids, spinners: [], mist: [], lamps, smokes, minimap,
     setQuality(grassK, dk) {
       grass.setDensity(grassK);
       drawK = dk;

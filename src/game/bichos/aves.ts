@@ -1,5 +1,6 @@
+import type * as THREE from "three";
 import { box, cone, ell, paint, ring, type Prim } from "../sculpt";
-import { DK, E, IV, PI, abs, both, chain, cos, eyes, glowEyes, mistura, sin, type Bone, type Def, type V3 } from "./base";
+import { DK, E, IV, PI, abs, both, chain, cos, eyes, glowEyes, max, mistura, sin, type Bone, type Def, type V3 } from "./base";
 import { quad } from "./quad";
 
 // ================================================================= aves
@@ -113,7 +114,41 @@ export function griffin(o: { c: string; d: string; l: string; fur: string; furD:
   d.top += 0.12;
   return d;
 }
+// grifo de montaria (viagem rápida, game/voo.ts): o mesmo bicho, criado em casa: sela, manta, peitoral e cabresto.
+// Quem voa manda nas asas por aqui (só existe um grifo desses em cena)
+export const MONTA = { asa: 0, bate: 0.7, fase: 0 }; // asa: 0 fechada, 1 voando · bate: amplitude · fase: da batida
+function montaria(): Def {
+  const d = griffin({ c: "#efe2c4", d: "#8a5a34", l: "#fff6e0", fur: "#c08a4c", furD: "#8a5a30", bk: "#e8ac38", eye: "#ffb03a", scale: 2 });
+  const y = 0.61, H = 0.2, CO = "#5a3422", CO2 = "#7d4c30", MA = "#8a2f3a", OU = "#d8a83a", first = d.bones.length - 4;
+  d.bones[0].prims.push(
+    // manta com barra, sela com arção e patilha, barrigueira, peitoral e estribos
+    ell([0, y + H * 0.62, -0.04], [0.225, 0.125, 0.2], MA, 0.006), ...both((s) => [box([0.212 * s, y + 0.0, -0.04], [0.012, 0.11, 0.165], MA, 0.006), box([0.216 * s, y - 0.1, -0.04], [0.012, 0.014, 0.168], OU, 0.004)]),
+    ell([0, y + H * 1.08, -0.04], [0.12, 0.045, 0.15], CO, 0.01), cone([0, y + H * 1.1, 0.085], [0, y + H * 1.52, 0.105], 0.042, 0.03, CO2, 0.008), cone([-0.085, y + H * 1.36, -0.185], [0.085, y + H * 1.36, -0.185], 0.04, 0.04, CO2, 0.012),
+    ring([0, y + 0.0, 0.03], 0.218, 0.013, CO, 0.004, { sz: 1.4 } as Partial<Prim>), ...both((s) => [cone([0.2 * s, y + 0.1, 0.12], [0.1 * s, y - 0.02, 0.47], 0.016, 0.016, CO, 0.004), cone([0.222 * s, y + 0.1, 0.0], [0.24 * s, y - 0.2, 0.02], 0.011, 0.011, CO, 0.003), ring([0.242 * s, y - 0.235, 0.02], 0.034, 0.009, OU, 0.002)]), ell([0, y - 0.03, 0.485], [0.032, 0.036, 0.02], OU, 0.004),
+  );
+  const n = d.bones[1].at;
+  d.bones[1].prims.push(...both((s) => [cone([n[0] + 0.12 * s, n[1] + 0.02, n[2] + 0.1], [n[0] + 0.05 * s, n[1] + 0.0, n[2] + 0.2], 0.013, 0.013, CO, 0.003)]));
+  const anda = d.anim, tx = d.tex;
+  d.tex = (h) => ([CO, CO2, MA, OU].includes(h) ? 0 : tx(h));
+  d.anim = (p) => {
+    const f = MONTA.asa, { B } = p;
+    anda({ ...p, st: "idle", run: p.run * (1 - f), k: 0 });
+    const misto = (o: THREE.Object3D, x: number, yy = 0, z = 0) => void ((o.rotation.x += (x - o.rotation.x) * f), (o.rotation.y += (yy - o.rotation.y) * f), (o.rotation.z += (z - o.rotation.z) * f));
+    const b = sin(MONTA.fase), b2 = sin(MONTA.fase - 0.95);
+    // patas recolhidas, cauda estendida, pescoço pra frente
+    for (const [i, x, j] of [[2, -0.55, 1.5], [4, -0.45, 1.35], [6, 0.95, 0.35], [8, 1.05, 0.3]]) misto(B[i], x + b * 0.05), misto(B[i + 1], j - b * 0.08);
+    misto(B[1], 0.18 - b * 0.06), misto(B[10], 0.45 + b * 0.1);
+    for (const [i, s] of [[first, 1], [first + 2, -1]]) {
+      // fechada: dobrada pra trás, colada no corpo. Aberta: a ponta atrasa em relação ao ombro
+      const r = sin(p.t * 1.6) * 0.03;
+      E(B[i], (1 - f) * 0.12, (1.28 * (1 - f) + 0.1 * f) * s, ((-0.42 + r) * (1 - f) + (0.14 + b * MONTA.bate) * f) * s);
+      E(B[i + 1], 0, (0.22 * (1 - f) + 0.16 * f * max(0, -b2)) * s, (-0.12 * (1 - f) + b2 * MONTA.bate * 0.72 * f) * s);
+    }
+  };
+  return d;
+}
 export const AVES: Record<string, () => Def> = {
+  "grifo-montaria": montaria,
   "gaviao-estrada": () => bird({ c: "#a86f42", d: "#5a3624", l: "#f0dcb8", eye: "#ffd84a", bk: "#e8b84a", scale: 1.05 }),
   "corvo-mina": () => bird({ c: "#46425a", d: "#2a2738", l: "#5a5570", eye: "#ffb02a", bk: "#5a5662", beak: "reto", span: 1.05, body: [0.17, 0.17, 0.29], glowEye: true, scale: 1.12 }),
   corvo: () => bird({ c: "#3a3a50", d: "#1e1e2e", l: "#4e4e6a", eye: "#ff5a4a", bk: "#6a6a78", beak: "reto", span: 1.1, body: [0.18, 0.18, 0.3], crest: [0, 1, 2].map((i) => cone([0, 1.28 - i * 0.04, 0.24 - i * 0.07], [0, 1.41 - i * 0.03, 0.1 - i * 0.08], 0.04, 0.005, "#1e1e2e", 0.015)), scale: 1.3 }),

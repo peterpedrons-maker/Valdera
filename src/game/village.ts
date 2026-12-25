@@ -971,7 +971,67 @@ function scenes(S: Site) {
   }
 }
 
+// ------------------------------------------------------------------ poleiro de grifo (viagem rápida: sim/data/voo.ts)
+// estrado redondo de tronco sobre pedra, ninho de palha, mourão com a argola e a flâmula da cidade; o grifo mesmo é um bicho (voo.ts)
+export function poleiro(S: Site, x: number, z: number, cor: string, corT: string) {
+  const p: Geo[] = [];
+  p.push(drum(2.35, 2.5, 0.3, 20, SURF.alvenaria, "#7c7166", "#a09384", [0, 0, 0]));
+  for (let i = 0; i < 11; i++) { const a = -2 + i * 0.4, L = 2 * Math.sqrt(Math.max(0.1, 2.2 * 2.2 - a * a)); p.push(pc(bevel(L, 0.1, 0.37, 0.02), i % 2 ? "#7a5a3a" : "#846242", [0, 0.36, a], { surf: SURF.madeira, top: i % 2 ? "#98744c" : "#a27e54", seed: i })); }
+  for (let i = 0; i < 26; i++) { const a = i * 0.2417 * 6.28, r = 1.5 + (i % 3) * 0.1; p.push(pc(cyl(0.05, 0.05, 0.95, 5), i % 2 ? "#a88a4a" : "#c0a05c", [Math.cos(a) * r, 0.47 + (i % 3) * 0.06, Math.sin(a) * r], { r: [Math.PI / 2 + (i % 3) * 0.1, 0, a + 0.2], surf: SURF.palha, top: "#e0c078" })); }
+  p.push(pc(cyl(0.1, 0.14, 4.3, 9), C.dark, [-2.0, 2.15, -1.7], { surf: SURF.madeira, top: C.oakT }), pc(bevel(1.7, 0.12, 0.12), C.dark, [-1.3, 4.0, -1.7], { top: C.oakT }), pc(new THREE.TorusGeometry(0.16, 0.03, 6, 14), C.gold, [-1.95, 1.2, -1.5], { surf: SURF.ferro, top: C.goldT }));
+  p.push(pc(bevel(1.1, 1.7, 0.05), cor, [-1.2, 3.05, -1.68], { surf: SURF.pano, top: corT }));
+  // o desenho da flâmula: uma asa em três penas
+  for (let i = 0; i < 3; i++) p.push(pc(bevel(0.62 - i * 0.13, 0.12, 0.03), C.gold, [-1.2 + i * 0.05, 3.3 - i * 0.24, -1.64], { r: [0, 0, 0.4 - i * 0.08], tex: 0, top: C.goldT }));
+  p.push(smooth(cyl(0.42, 0.36, 0.42, 14), "#6e4a2c", [2.05, 0.24, 2.1], 1, "#8e6540", DETAIL.wood), smooth(ball(0.13), "#8aa0b0", [1.95, 0.5, 2.05], [0.5, 0.45, 1.7], "#dce8f0", DETAIL.metal), smooth(ball(0.13), "#8aa0b0", [2.2, 0.52, 2.15], [0.5, 0.45, 1.6], "#dce8f0", DETAIL.metal));
+  add(S, p, x, z);
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (Math.hypot(i, j) < 2.6) S.block(x + i, z + j, 0.45);
+  S.block(x + 2, z + 2, 0.45);
+  S.shade(x, z, 3.4, 0.7), S.bare(x, z, 3.2);
+}
+
+// ------------------------------------------------------------------ Recanto das Ervas: vilarejo de quatro pessoas, que vive de poção
+function recanto(S: Site) {
+  const p: Geo[] = [], lv: Geo[] = [], r = rng(515);
+  // canteiros compridos, um por erva
+  const beds: [number, number, number, number, string, string][] = [[-93, 57, 6, CELL.lavender, "#d0d0e0", "#ffffff"], [-93, 60, 6, CELL.daisy, "#e0e0d0", "#ffffff"], [-93, 63, 6, CELL.poppy, "#e0d0d0", "#ffffff"], [-93, 54, 6, CELL.mixed, "#d8e0d0", "#ffffff"]];
+  for (const [x, z, w, cel, a, b] of beds) {
+    p.push(pc(box(w, 0.26, 1.15, 0.05), "#5e432e", [x, 0.1, z], { surf: SURF.terra, top: "#73553a" }));
+    for (const s of [-1, 1]) p.push(pc(box(w + 0.2, 0.32, 0.1), C.oak, [x, 0.13, z + s * 0.6], { top: C.oakT }), pc(box(0.1, 0.32, 1.25), C.oak, [x + s * (w / 2 + 0.05), 0.13, z], { top: C.oakT }));
+    for (let i = 0; i < w * 3; i++) lv.push(placed(standing(cel, 0.66, 0.66 + r() * 0.2, 2, a, b, i + z), [x - w / 2 + 0.25 + r() * (w - 0.5), 0.2, z + (r() - 0.5) * 0.7], 1, r() * 6));
+    for (let i = -w / 2 + 0.5; i < w / 2; i++) S.block(Math.round(x + i), z, 0.42);
+    S.bare(x, z, 2.6);
+  }
+  // varais de secar: erva em maço, de cabeça pra baixo
+  for (const [x, z] of [[-75.4, 51.4], [-64, 67]] as const) {
+    for (const s of [-1, 1]) p.push(pc(cyl(0.06, 0.08, 2.0, 7), C.dark, [x + s * 1.9, 1, z], { surf: SURF.madeira, top: C.darkT }));
+    p.push(pc(box(4.1, 0.07, 0.07), C.dark, [x, 1.92, z], { top: C.oakT }));
+    for (let i = 0; i < 9; i++) p.push(pc(new THREE.ConeGeometry(0.15, 0.62, 7), ["#5a7a3a", "#8a6ab0", "#b8983a"][i % 3], [x - 1.65 + i * 0.41, 1.58, z], { surf: SURF.palha, top: "#3e5228" }));
+    S.shade(x, z, 2.2, 0.6);
+  }
+  // colmeias de palha do Elpídio, num banco comprido
+  p.push(pc(box(3.6, 0.1, 0.8), C.plank, [-93, 0.5, 67.4], { top: C.plankT }), ...[-1.5, 0, 1.5].map((k) => pc(box(0.12, 0.5, 0.6), C.dark, [-93 + k, 0.25, 67.4], { top: C.darkT })));
+  for (const k of [-1.25, 0, 1.25]) {
+    for (let i = 0; i < 5; i++) p.push(smooth(cyl(0.34 - i * 0.055 - (i === 4 ? 0.06 : 0), 0.38 - i * 0.05, 0.17, 12), "#c89a44", [-93 + k, 0.64 + i * 0.16, 67.4], 1, "#ecc46a", DETAIL.grass));
+    p.push(pc(cyl(0.07, 0.07, 0.05, 8), "#2a1c14", [-93 + k, 0.76, 67.78], { r: [Math.PI / 2, 0, 0], tex: 0 }));
+  }
+  // cerca de ripa na frente, banco, cesto e o tacho de fora
+  for (let x = -87; x <= -60; x += 0.34) if (Math.abs(x + 82) > 2.4 && Math.abs(x + 68) > 1.6 && Math.abs(x + 75) > 1.6) p.push(pc(box(0.17, 0.72 + ((Math.round(x * 10) * 7) % 5) * 0.015, 0.05), "#a8977c", [x, 0.38, 66], { top: "#c8b898", seed: Math.round(x * 10) }));
+  p.push(pc(box(1.9, 0.1, 0.46), C.plank, [-73, 0.5, 63.4], { top: C.plankT }), ...[-0.75, 0.75].map((k) => pc(box(0.12, 0.5, 0.4), C.dark, [-73 + k, 0.25, 63.4], { top: C.darkT })));
+  p.push(smooth(cyl(0.3, 0.22, 0.3, 14), "#b08a4a", [-74.6, 0.18, 63.6], 1, "#d8b878", DETAIL.grass), ...[0, 1, 2, 3].map((i) => smooth(ball(0.12), i % 2 ? "#6a9a44" : "#8a6ab0", [-74.6 + Math.sin(i * 1.6) * 0.13, 0.38, 63.6 + Math.cos(i * 1.6) * 0.13], [1, 0.6, 1], "#c0e080", DETAIL.foliage)));
+  for (let i = 0; i < 9; i++) p.push(placed(boulder(700 + i, 1, "#6e685f", "#9c958a", null), [-76.5 + Math.cos(i * 0.7) * 0.72, 0.05, 64.6 + Math.sin(i * 0.7) * 0.72], 0.22, i));
+  p.push(smooth(lathe([[0.001, 0], [0.3, 0.04], [0.46, 0.28], [0.42, 0.54], [0.48, 0.58], [0.4, 0.58], [0.36, 0.46], [0.001, 0.44]], 18), "#2c2a30", [-76.5, 0.42, 64.6], 1, "#55525e", DETAIL.metal), pc(cyl(0.37, 0.37, 0.02, 18), "#3e2458", [-76.5, 0.9, 64.6], { tex: 0, top: "#5a3a7c" }));
+  S.flame([-76.5, 0.05, 64.35], 0.26, 1), S.block(-76, 65, 0.6), S.block(-77, 65, 0.6), S.block(-76, 64, 0.5), S.block(-77, 64, 0.5);
+  for (const [x, z] of [[-79, 67.4], [-62.4, 64]] as const) {
+    p.push(pc(cyl(0.055, 0.075, 2.5, 8), C.iron, [x, 1.25, z], { surf: SURF.ferro, top: C.ironT }), ...lantern(x, 2.1, z - 0.2));
+    S.block(x, z, 0.35), S.lamps.push([x, 2.1, z + 0.1]);
+  }
+  add(S, p), add(S, lv, 0, 0, 0, S.leaf).castShadow = false;
+  for (const [x, z, q] of [[-75, 62, 4.5], [-82, 65, 3.4], [-68, 66, 3.2], [-75, 68, 3]] as const) S.bare(x, z, q);
+}
+
 export function buildVillage(S: Site) {
+  poleiro(S, 12, 134, "#8a2f3a", "#b84a54");
+  recanto(S);
   town(S);
   market(S);
   farm(S);

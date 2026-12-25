@@ -7,6 +7,9 @@ import { buildCliffs } from "./cliffs";
 import { buildMarcos } from "./estrada-marcos";
 import { flameMesh } from "./flame";
 import { solidTiles } from "./solid";
+import { fechaCasas, montaCasas, pintaCasas, reservaChao } from "./casas";
+import type { Site } from "./village";
+import { casaEm, casasDe } from "../sim/data/casas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
 import { ATERRO, BARRANCOS, arvoreSo, CHEGADA, EHALF, ESTRADA_ZONES, EZ, LIMPO, bioma, caminho, flores, lajes, leito, mata, noCaminho, terreiro } from "../sim/data/estrada";
@@ -29,7 +32,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   leafMat.map = floraAtlas();
   leafMat.alphaTest = 0.45;
   leafMat.alphaToCoverage = true;
-  buildMarcos({
+  const site: Site = {
     g, mat, leaf: leafMat, shade, bare, glow: [], mist: [], lamps, smokes,
     block(x, z, r) {
       block(x, z, r);
@@ -45,9 +48,13 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
       torches.push(t);
       return t;
     },
-  });
+  };
+  buildMarcos(site);
+  const casas = montaCasas(site, casasDe(EZ));
+  fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
   // tudo que é sólido no desenho vira parede; o caminho em si fica sempre livre onde não foi marcado à mão
-  for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
   // ------------------------------------------------------------------ plantas
   const low = new Plants({
@@ -171,7 +178,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   const { ground, grass } = solo.fecha(
     g,
     { nearestRoad: caminho, water: (x, z) => ({ depth: 0, bank: noCaminho(x, z, 0.4) ? 0 : Math.min(0.72, leito(x, z - EZ) * 2.2) }), inWheat: nada, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#83834a"), shade: tom("#6c6f3d"), dry: tom("#a69660"), forest: tom("#6a5c34"), olive: tom("#94743a"), moss: tom("#5a6438"), waste: tom("#8c7a54") } },
-    { limit: nada, field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: noCaminho(x, z, 0.4) ? -99 : -1.25 - (0.32 - leito(x, z - EZ)) * 6 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
+    { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: noCaminho(x, z, 0.4) ? -99 : -1.25 - (0.32 - leito(x, z - EZ)) * 6 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA[0], z: CHEGADA[1] },
     -0.6, 146, // o chão de longe fica mais fundo: não pode furar o leito nem a beira dos barrancos
   );
@@ -204,9 +211,11 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   ctx.setLineDash([]);
   for (const [x, z, r, c] of [[80, 97, 4, "#6a4a34"], [-108, 51, 3.4, "#3a343c"], [58, -8, 2, "#b0603e"], [64, -10, 2, "#b0603e"], [72, -9, 2, "#b0603e"], [101, -68, 2.4, "#e8d8a8"], [-8.5, 102.5, 3, "#3a5a9a"], [45, -87, 3, "#8a2f2a"]] as const) ponto(x, z, r, c);
 
+  abre();
+  pintaCasas(ctx, casas, -EHALF, EZ - EHALF);
   let t = 0, tick = 0, drawK = 1;
   return {
-    torches, grid, solids, spinners: [], mist: [], lamps, smokes, minimap,
+    casas, torches, grid, solids, spinners: [], mist: [], lamps, smokes, minimap,
     setQuality(grassK, dk) {
       grass.setDensity(grassK);
       drawK = dk;

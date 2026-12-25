@@ -4,16 +4,16 @@ import { C, arch, house, pc, roof, wall } from "./kit";
 import { SURF } from "./surface";
 import { barrelGeo, rng, woodpileGeo } from "./props";
 import { boulder, placed, tube } from "./flora";
-import { type Site, ball, box, carroca, cyl, den, lathe, pot, sack, smooth } from "./village";
+import { type Site, ball, box, carroca, cyl, den, lathe, poleiro, pot, sack, smooth } from "./village";
 import { DZ, MARCOS_D as M, breuX, noCaminho } from "../sim/data/breu";
-import { add, bandeira, barraca, caixas, caveira, cerca, fogo, mv, osso, pau, pedra, placa, sombra, usaMapa, viga } from "./estrada-marcos";
+import { add, bandeira, caixas, caveira, cerca, fogo, mv, osso, pau, pedra, placa, sombra, usaMapa, viga } from "./estrada-marcos";
 
 // Construções e marcos da Mata do Breu (história em sim/data/breu.ts), um grupo por lugar. Posições em z local.
 // Três épocas: o breu dos resineiros; os quarenta lenhadores, que pararam numa noite; e o pouso, que é deste mês.
 // Tudo que tem machado encostado é dos quarenta. Tudo que tem teia é de depois.
 type V3 = [number, number, number];
 type Geo = THREE.BufferGeometry;
-const CS = "#4c3626", CST = "#7a5c40", CORTE = "#c89a5c", CORTET = "#e8c48a", AMB = "#c8721a", AMBT = "#ffb648", FIO = "#b4bcc4", FIOT = "#e8eef2", FE = "#5a5c66", FET = "#8a8d98", LONA = "#6a6a4e", LONAT = "#98967a";
+const CS = "#4c3626", CST = "#7a5c40", CORTE = "#c89a5c", CORTET = "#e8c48a", AMB = "#c8721a", AMBT = "#ffb648", FIO = "#b4bcc4", FIOT = "#e8eef2", FE = "#5a5c66", FET = "#8a8d98";
 const chato = (g: Geo, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(g, c, p, { tex: 0, top: t, vary: 0, r });
 const pano = (w: number, h: number, d: number, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(box(w, h, d, Math.min(w, h, d) * 0.3), c, p, { surf: SURF.pano, top: t, r });
 const ferro = (g: Geo, p: V3, r: V3 = [0, 0, 0]) => pc(g, FE, p, { surf: SURF.ferro, top: FET, r });
@@ -127,27 +127,21 @@ function pouso(S: Site) {
   for (let i = 0; i < 9; i++) p.push(placed(boulder(520 + i, 1, "#6a665e", "#98948a", null), [cx + Math.cos(i * 0.7) * 0.85, 0.05, cz + Math.sin(i * 0.7) * 0.85], 0.26, i));
   S.flame([cx, 2.05, cz + DZ], 1.6, 13), S.block(cx, cz + DZ, 0.9), S.lamps.push([cx, 2.6, cz + DZ], [cx + 2, 1.6, cz + 1 + DZ], [cx - 2, 1.6, cz - 1 + DZ]), sombra(S, cx, cz, 2.2, 0.5);
   // paliçada baixa do lado da mata, com sino de lata na corda: quem encosta faz barulho
-  cerca(p, S, [[-108, 36], [-104, 30], [-92, 28], [-80, 31]], 401, 0.08), cerca(p, S, [[-107, 50], [-102, 60], [-90, 64]], 402, 0.08);
-  for (const [x, z] of [[-98, 29.2], [-86, 29.4], [-104.6, 54.6], [-96, 62.2]]) p.push(smooth(cyl(0.07, 0.11, 0.18, 8), FE, [x, 0.72, z], 1, FET, DETAIL.metal));
-  // bancada do ferreiro e balcão da boticária, debaixo de lona
-  for (const [x, z] of [[-97, 39.4], [-91.4, 39.4], [-97, 36.4], [-91.4, 36.4]] as const) p.push(pau([x, 1.2, z], 2.45, 0.06));
-  p.push(pano(6.4, 0.08, 1.9, LONA, [-94.2, 2.5, 38.8], [0.3, 0, 0], LONAT), pano(6.4, 0.08, 1.9, LONA, [-94.2, 2.52, 37.1], [-0.28, 0, 0], LONAT));
-  p.push(viga(2.2, 0.86, 0.62, [-92.6, 0.43, 38.9], [0, 0, 0], C.plank, C.plankT), smooth(cyl(0.28, 0.32, 0.54, 12), "#5e4632", [-96, 0.27, 38.6], 1, "#8a6a48", DETAIL.bark), ferro(box(0.76, 0.2, 0.25, 0.04), [-96, 0.66, 38.6]), ferro(box(0.3, 0.12, 0.16, 0.03), [-95.5, 0.7, 38.6]));
-  for (let i = 0; i < 6; i++) p.push(smooth(ball(0.1), ["#c8404e", "#4a8ac8", "#8ac84a"][i % 3], [-93.4 + i * 0.32, 0.98, 38.8], [1, 1.3, 1], "#ffffff"));
-  for (let i = 0; i < 4; i++) p.push(...mv(chapeu(0, 0, 0.3, 60 + i), -91.8 + (i % 2) * 0.24, 38.7 + (i > 1 ? 0.2 : 0), 0, 0.86));
+  cerca(p, S, [[-113, 36], [-112, 25], [-92, 23], [-69, 24.6], [-65, 32]], 401, 0.05), cerca(p, S, [[-111, 49], [-108, 64], [-98, 67], [-86, 66]], 402, 0.05), cerca(p, S, [[-62, 51], [-61, 63], [-66, 67], [-76, 67]], 403, 0.05);
+  poleiro(S, -89, 58 + DZ, "#2f6a52", "#5a9a7c");
+  for (const [x, z] of [[-99, 23.7], [-84, 23.6], [-109.6, 56.6], [-94, 66.6], [-61.5, 57]]) p.push(smooth(cyl(0.07, 0.11, 0.18, 8), FE, [x, 0.72, z], 1, FET, DETAIL.metal));
   // madeira nova, já serrada, com o carimbo do carpinteiro; e a carga pronta pra descer
-  p.push(...mv(pilha(3, 4.2, 0.27, 5), -80.6, 37.2, 0.35), ...[0, 1, 2, 3, 4].map((i) => viga(3, 0.09, 0.34, [-98.4 + (i % 2) * 0.1, 0.1 + i * 0.1, 56.2 + (i % 2) * 0.06], [0, 0.1, 0], "#b08a5a", "#deba86", i)), ...mv([placed(woodpileGeo(33), [0, 0, 0], 1)], -86.4, 57.6, 0.4), ...mv(caixas(610), -101.4, 45.6, 1.2));
+  p.push(...mv(pilha(3, 4.2, 0.27, 5), -66.5, 38.4, 0.35), ...[0, 1, 2, 3, 4].map((i) => viga(3, 0.09, 0.34, [-66 + (i % 2) * 0.1, 0.1 + i * 0.1, 50.6 + (i % 2) * 0.06], [0, 0.1, 0], "#b08a5a", "#deba86", i)), ...mv([placed(woodpileGeo(33), [0, 0, 0], 1)], -106.4, 49.6, 0.4), ...mv(caixas(610), -101.4, 45.6, 1.2));
   // a corneta de reserva, na mesa da Otília, e a cadeira virada pra mata
   p.push(viga(1.2, 0.08, 0.7, [-83, 0.8, 47.8]), ...[-0.45, 0.45].map((d) => viga(0.09, 0.78, 0.5, [-83 + d, 0.4, 47.8])), tube([[-83.35, 0.92, 47.8], [-83, 0.98, 47.7], [-82.66, 1.14, 47.8]], [0.035, 0.06, 0.13], "#a88a4a", "#e0c480", 9, 0, DETAIL.metal));
   p.push(viga(0.5, 0.08, 0.5, [-81.4, 0.46, 49.2]), viga(0.08, 0.9, 0.5, [-81.66, 0.7, 49.2]), ...[[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].map(([a, b]) => pau([-81.4 + a, 0.22, 49.2 + b], 0.46, 0.03)));
   // a sepultura vazia, com flor: trinta e nove nomes numa tábua só
-  p.push(viga(1.9, 0.9, 0.08, [-101, 0.95, 52.4], [-0.06, 0, 0], "#8a6844", "#b89266"), pau([-101.8, 0.5, 52.4], 1, 0.06), pau([-100.2, 0.5, 52.4], 1, 0.06), ...[0, 1, 2, 3, 4].flatMap((i) => [-0.45, 0, 0.45].map((d) => chato(box(0.32, 0.035, 0.02), "#3a281a", [-101 + d, 1.26 - i * 0.14, 52.46 + i * 0.008]))));
-  add(S, p), sombra(S, -94, 38.4, 3.2, 0.5), sombra(S, -80.6, 37.2, 2.4), sombra(S, -98.4, 56.2, 1.8);
+  p.push(viga(1.9, 0.9, 0.08, [-106.6, 0.95, 60.4], [-0.06, 0, 0], "#8a6844", "#b89266"), pau([-107.4, 0.5, 60.4], 1, 0.06), pau([-105.8, 0.5, 60.4], 1, 0.06), ...[0, 1, 2, 3, 4].flatMap((i) => [-0.45, 0, 0.45].map((d) => chato(box(0.32, 0.035, 0.02), "#3a281a", [-106.6 + d, 1.26 - i * 0.14, 60.46 + i * 0.008]))));
+  add(S, p), sombra(S, -66.5, 38.4, 2.4), sombra(S, -66, 50.6, 1.8);
   fogo(S, -86.6, 43.2, 0.95, true);
-  barraca(S, -98.6, 48.8, 0.9, "#8a8460", "#c0ba90"), barraca(S, -92.4, 55.6, 0.1, "#6a7c80", "#a4b8ba"), barraca(S, -82.4, 54.4, -0.5, "#8a6a50", "#c09c7c");
   add(S, mv(carroca(false), 0, 0), -78, 48.6, 1.9), add(S, mv(tora(3.6, 0.26, [0, 1.3, 0], Math.PI / 2, 3), 0, 0), -78, 48.6, 1.9), sombra(S, -78, 48.6, 2.8);
   // os lampiões que Irineu já acendeu: do pouso até a estrada de arrasto. Dali pra frente estão todos apagados
-  for (const [x, z] of [[-112, 43.6], [-103, 45.4], [-72, 47.4], [-60, 44.6], [-46, 41.4], [-33, 38.8], [-20, 37]]) lampiao(S, x, z, true);
+  for (const [x, z] of [[-112, 43.6], [-103, 45.4], [-97, 38], [-83, 38], [-94, 51.4], [-76, 51.6], [-72, 47.4], [-60, 44.6], [-46, 41.4], [-33, 38.8], [-20, 37]]) lampiao(S, x, z, true);
   add(S, bandeira(3.4, "#2f6a52", "#5a9a7c"), -106.4, 38.4);
   placa(S, -73.6, 41.4, [0, 1.3, -1.2]);
 }

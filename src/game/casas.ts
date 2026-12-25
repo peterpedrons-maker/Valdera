@@ -4,11 +4,12 @@ import { ivyPatch, placed } from "./flora";
 import { DETAIL } from "./detail";
 import { interior } from "./interiores";
 import { animeMaterial } from "./materials";
+import type { Obstacle, ObstacleGrid } from "../sim/collision";
 import { merge } from "./props";
 import { SURF } from "./surface";
 import { lathe, smooth, type Site } from "./village";
 import type { Torch } from "./world";
-import { alturaEm, type Andar, andarDe, CASAS, type Casa, chaoDeCima, degrau, dentroDe, frente, PE_DIREITO, type TipoCasa } from "../sim/data/casas";
+import { alturaEm, type Andar, andarDe, type Casa, chaoDeCima, degrau, dentroDe, frente, PE_DIREITO, type TipoCasa } from "../sim/data/casas";
 
 // CASAS ONDE SE ENTRA, sem tela de carregar: o lado de dentro já está montado no lugar. As partes de cada casa:
 //   casca  fundo, lados e a mureta da frente: sempre na tela
@@ -48,6 +49,12 @@ const PLACA: Partial<Record<TipoCasa, { cor: string; lado: number; y?: number; g
   padaria: { cor: "#7a5a2e", lado: 1.6, g: () => [pc(new THREE.SphereGeometry(0.2, 12, 8), "#c98a44", [0, 0, 0.04], { tex: 0, s: [1.5, 0.75, 0.5], top: "#edbb72" })] },
   guarda: { cor: "#2f55a8", lado: 1.7, g: () => [pc(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 6).rotateX(Math.PI / 2), "#c8ccd6", [0, 0.02, 0.04], { tex: 0, top: "#eef2f8" }), pc(box(0.05, 0.34, 0.05), C.gold, [0, 0.02, 0.09], { tex: 0, top: C.goldT }), pc(box(0.24, 0.05, 0.05), C.gold, [0, 0.07, 0.09], { tex: 0 })] },
 };
+const IGUAL: Partial<Record<TipoCasa, TipoCasa>> = { estalagem: "taverna", forja: "ferraria", mezinha: "botica", deposito: "armazem" }; // mesmo ofício, mesma placa
+Object.assign(PLACA, {
+  canteiro: { cor: "#5a5244", lado: -1.7, g: () => [pc(box(0.36, 0.24, 0.1), "#c8b998", [0.04, -0.1, 0.04], { tex: 0, top: "#e4d8b8" }), pc(box(0.07, 0.4, 0.07), "#8a6240", [-0.12, 0.08, 0.08], { tex: 0, r: [0, 0, 0.7] }), pc(box(0.22, 0.13, 0.1), "#c8ccd6", [-0.02, 0.2, 0.08], { tex: 0, r: [0, 0, 0.7] })] },
+  marcenaria: { cor: "#3a5a3e", lado: 1.7, g: () => [pc(box(0.52, 0.13, 0.05), "#c8ccd6", [-0.04, -0.02, 0.05], { tex: 0, r: [0, 0, 0.35] }), pc(box(0.14, 0.2, 0.08), "#b08450", [0.24, 0.1, 0.06], { tex: 0, r: [0, 0, 0.35] })] },
+  ervanario: { cor: "#4a3a5e", lado: 1.7, g: () => [0, 1, 2].map((k) => pc(new THREE.SphereGeometry(0.12, 10, 6), k === 1 ? "#8ac85a" : "#5a9a3e", [(k - 1) * 0.12, k === 1 ? 0.1 : -0.03, 0.05], { tex: 0, s: [0.6, 1.3, 0.4], r: [0, 0, (1 - k) * 0.7], top: "#c8f090" })) },
+} satisfies typeof PLACA);
 type Fachada = Omit<HouseOpts, "w" | "d" | "door" | "oca">;
 const FACHADA: Record<TipoCasa, Fachada> = {
   taverna: { floors: 2, h: PE_DIREITO, roof: "telha", walls: "enxaimel", color: C.cream, dormers: [-6, 0, 6], chimney: [4, -4.6], shutter: "#3f6670", seed: 3, rise: 3.6, moss: 0.35 },
@@ -62,7 +69,22 @@ const FACHADA: Record<TipoCasa, Fachada> = {
   guarda: { h: 2.7, roof: "lasca", walls: "pedra", chimney: [-3, -2.4], shutter: "#2f4f8a", seed: 33, rise: 2.7, flowers: false, moss: 0.4 },
   cabana: { h: 2.4, roof: "lasca", walls: "reboco", color: C.sage, shutter: "#7a3a2e", seed: 25, rise: 2.0, chimney: [0, -1.6], flowers: false, moss: 0.8 },
   sitio: { h: 2.9, roof: "telha", walls: "enxaimel", color: C.cream, dormers: [0.2], chimney: [1, -2.2], shutter: "#3e6478", seed: 21, rise: 3.0, moss: 0.35 },
+  // cidade menor e vilarejo (o jeito de cada lugar entra por cima, em JEITO)
+  estalagem: { h: 2.7, roof: "telhaVelha", walls: "enxaimel", color: C.ochre, chimney: [2, -2.6], shutter: "#4a5a7a", seed: 41, rise: 3.0, moss: 0.4, dormers: [-3] },
+  forja: { h: 2.8, roof: "lasca", walls: "pedra", chimney: [-3.4, -2.8], shutter: "#5c4634", seed: 45, rise: 2.7, flowers: false, moss: 0.4 },
+  mezinha: { h: 2.6, roof: "palha", walls: "reboco", color: C.white, chimney: [3.6, -2.6], shutter: "#6d7f4a", seed: 48, rise: 2.8, moss: 0.4 },
+  deposito: { h: 2.7, roof: "lasca", walls: "pedra", shutter: "#4a5a7a", seed: 53, rise: 2.6, flowers: false, moss: 0.4 },
+  canteiro: { h: 2.8, roof: "ardosia", walls: "cantaria", shutter: null, seed: 58, rise: 2.7, flowers: false, chimney: [4.4, -2.6] },
+  marcenaria: { h: 2.8, roof: "lasca", walls: "enxaimel", color: "#b08c5c", shutter: "#3a6a4e", seed: 63, rise: 2.8, flowers: false, moss: 0.8 },
+  ervanario: { h: 2.6, roof: "palha", walls: "reboco", color: C.sage, chimney: [-3.6, -2.6], shutter: "#7a5a8a", seed: 66, rise: 2.9, moss: 0.9 },
 };
+// o material e a cor de cada cidade: a mesma loja não sai igual em duas
+const JEITO: Record<string, Partial<Record<TipoCasa, Partial<Fachada>>> & { todas: Partial<Fachada> }> = {
+  posto: { todas: { shutter: "#2f4f8a", moss: 0.2 }, estalagem: { color: C.cream }, mezinha: { roof: "telhaVelha", walls: "enxaimel", color: C.white }, guarda: { roof: "ardosia" }, deposito: { roof: "telhaVelha" } },
+  canteiros: { todas: { walls: "pedra", roof: "lasca", shutter: "#4a6a5a", moss: 0.6, flowers: false }, estalagem: { roof: "ardosia", dormers: [-3, 3] }, canteiro: { walls: "cantaria", roof: "ardosia" } },
+  lanterna: { todas: { roof: "verde", walls: "enxaimel", color: "#a8845a", shutter: "#3a6a4e", moss: 1, trim: "#3a2a1e" }, forja: { walls: "pedra", roof: "lasca" }, mezinha: { color: "#b89a70", roof: "palha" }, deposito: { roof: "lasca", color: "#947048" } },
+};
+const fachadaDe = (c: Casa): Fachada => { const j = JEITO[c.id.split("-")[0]]; return { ...FACHADA[c.tipo], ...j?.todas, ...j?.[c.tipo], ...(j ? { seed: Math.abs(Math.round(c.x * 3 + c.z)) % 90 + 7 } : {}) }; };
 
 // o que só uma casa tem: vai junto com o alto (some) ou com a casca (fica)
 function proprio(c: Casa, alto: Geo[], casca: Geo[], folhas: Geo[]) {
@@ -93,9 +115,9 @@ function proprio(c: Casa, alto: Geo[], casca: Geo[], folhas: Geo[]) {
   }
 }
 
-export function montaCasas(S: Site): CasaViva[] {
-  return CASAS.map((c) => {
-    const px = c.porta - c.x, w = c.W + PAREDE, d = c.D + PAREDE, F = FACHADA[c.tipo], pl = PLACA[c.tipo];
+export function montaCasas(S: Site, lista: Casa[]): CasaViva[] {
+  return lista.map((c) => {
+    const px = c.porta - c.x, w = c.W + PAREDE, d = c.D + PAREDE, F = fachadaDe(c), pl = PLACA[IGUAL[c.tipo] ?? c.tipo];
     const h: House = house({ ...F, w, d, door: px, oca: true, vao: c.vao + 0.1 });
     const placa = pl ? sign(px + Math.sign(pl.lado) * (c.vao / 2 + 1.55), pl.y ?? 2.35, d / 2, pl.cor, pl.g()) : [], alto = [...h.geo], folhas: Geo[] = [];
     (c.cima ? h.meio : alto).push(...placa);
@@ -142,6 +164,8 @@ export function montaCasas(S: Site): CasaViva[] {
     for (let i = -w / 2; i <= w / 2; i += 1.2) for (const s of [-1, 1]) S.shade(c.x + i, c.z + (s * d) / 2, 1.7, 0.6);
     for (let j = -d / 2; j <= d / 2; j += 1.2) for (const s of [-1, 1]) S.shade(c.x + (s * w) / 2, c.z + j, 1.7, 0.6);
     for (let i = -w / 2 + 0.6; i <= w / 2; i += 1.3) for (let j = -d / 2 + 0.6; j <= d / 2 + 0.6; j += 1.3) S.bare(c.x + i, c.z + j, 1.3);
+    // o caminho batido que sai da porta
+    for (let k = 0; k < 4; k++) S.bare(c.porta + ((k * 7) % 3 - 1) * 0.3, c.z + d / 2 + 1.6 + k * 0.9, (c.vao > 1 ? 1.5 : 1.0) - k * 0.1);
     for (let i = -c.vao / 2 + 0.5; i <= c.vao / 2; i++) S.shade(c.porta + i, c.z + d / 2 + 0.7, 1.9, 0.6), S.bare(c.porta + i, c.z + d / 2 + 0.7, 1.6);
     for (const l of h.lamps) S.lamps.push([c.x + l[0], l[1], c.z + l[2]]);
     if (h.smoke) S.smokes.push([c.x + h.smoke[0], h.smoke[1], c.z + h.smoke[2]]);
@@ -176,6 +200,23 @@ export function fechaCasas(l: CasaViva[], solidos: (o: THREE.Object3D) => [numbe
   }
 }
 
+// fecha o chão das casas e a soleira enquanto o mapa é plantado; devolve quem abre de novo
+export function reservaChao(l: CasaViva[], grid: ObstacleGrid) {
+  const r: Obstacle[] = [];
+  for (const { c } of l) for (let x = c.x - c.W / 2; x <= c.x + c.W / 2; x++) for (let z = c.z - c.D / 2; z <= frente(c) + 1; z++) if (dentroDe(c, x, z) || (Math.abs(x - c.porta) <= c.vao / 2 && z > frente(c))) r.push({ x, z, r: 0.45 });
+  r.forEach((o) => grid.add(o));
+  return () => r.forEach((o) => grid.tira(o));
+}
+// no minimapa: telhado e a porta clara, pra achar a loja (ox, oz: canto do mapa)
+export function pintaCasas(ctx: CanvasRenderingContext2D, l: CasaViva[], ox: number, oz: number) {
+  for (const { c } of l) {
+    const x = c.x - c.W / 2 - ox, z = c.z - c.D / 2 - oz;
+    ctx.fillStyle = "#8a3f2e", ctx.fillRect(x, z, c.W + 1, c.D + 1);
+    ctx.fillStyle = "#c0604a", ctx.fillRect(x + 1, z + 1, c.W - 1, c.D - 1);
+    ctx.fillStyle = "#ffe2a0", ctx.fillRect(c.porta - (c.vao - 1) / 2 - ox, frente(c) - oz, c.vao, 1);
+  }
+}
+
 const ABERTA = 1.72; // radianos
 // folha de madeira pesada: mola com freio. Abrindo, embala e passa um tiquinho do ponto antes de assentar; fechando, vem devagar e
 // encosta no batente com um repique curto. Devolve true no instante em que bate
@@ -199,6 +240,10 @@ export class Casas {
   private ant = { x: 0, z: 0 };
   private vel = { x: 0, z: 0 };
   constructor(private l: CasaViva[]) {}
+  // chegou a um mapa novo: as casas dele entram na conta
+  junta(l: CasaViva[] = []) {
+    this.l.push(...l);
+  }
   // no andar de cima vale a planta de cima (null: vale o mapa de sempre)
   fechado(x: number, z: number): boolean | null {
     const v = this.dentro;

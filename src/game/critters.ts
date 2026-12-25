@@ -224,8 +224,8 @@ export class Critters {
   // bichos da Estrada Velha (entram quando o mapa é montado)
   povoaEstrada() {
     const r = rng(4077);
-    this.add("cavalo", 17.0, EZ + 102.4, [17, EZ + 102.4, 0], 1, 0.35);
-    this.add("cavalo", 19.2, EZ + 103.2, [19.2, EZ + 103.2, 0], 0.96, -0.5);
+    this.add("cavalo", 16.4, EZ + 99.6, [16.4, EZ + 99.6, 0], 1, 0.35);
+    this.add("cavalo", 18.4, EZ + 99.8, [18.4, EZ + 99.8, 0], 0.96, 0.1);
     for (const [x, z] of [[-10, 95], [-7, 92.6]]) this.add("cao", x, EZ + z, [x, EZ + z, 2.4], 1, r() * 6);
     for (let i = 0; i < 6; i++) this.add("galinha", -14 + r() * 3, EZ + 91 + r() * 3, [-13, EZ + 92, 2.4], 1, r() * 6);
     for (const [cx, cz, n] of [[4, 47, 5], [-8, 84, 4], [101, -58, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, EZ + cz + r() * 3, [cx + 2, EZ + cz + 1, 3], 1, r() * 6);
@@ -266,7 +266,7 @@ export class Critters {
   // bichos do Morro dos Ogros: os do pouso, e cervo e coelho nas dobras com mato
   povoaMorro() {
     const r = rng(5077);
-    this.add("cavalo", 15.4, MZ + 103, [15.4, MZ + 103, 0], 1, 0.4);
+    this.add("cavalo", 18.9, MZ + 100.2, [18.9, MZ + 100.2, 0], 1, 0.4);
     this.add("cao", -3, MZ + 100, [-3, MZ + 100, 2.4], 1, 2);
     for (let i = 0; i < 5; i++) this.add("galinha", -10 + r() * 3, MZ + 104 + r() * 3, [-9, MZ + 105, 2.4], 1, r() * 6);
     for (const [cx, cz, n] of [[62, 38, 5], [30, 18, 4], [104, 56, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, MZ + cz + r() * 3, [cx + 2, MZ + cz + 1, 3], 1, r() * 6);

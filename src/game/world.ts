@@ -10,8 +10,8 @@ import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
 import { buildVillage, type Site } from "./village";
-import { type CasaViva, fechaCasas, montaCasas } from "./casas";
-import { CASAS, casaEm, dentroDe } from "../sim/data/casas";
+import { type CasaViva, fechaCasas, montaCasas, pintaCasas, reservaChao } from "./casas";
+import { CASAS, casaEm, casasDe } from "../sim/data/casas";
 import { buildCliffs } from "./cliffs";
 import { solidTiles } from "./solid";
 import { flameMesh } from "./flame";
@@ -253,7 +253,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     },
   };
   buildVillage(site);
-  const casas = montaCasas(site);
+  const casas = montaCasas(site, casasDe(0));
   {
     const shrine = shrineGeo();
     for (const z of [118, 40, -70, -120]) {
@@ -306,10 +306,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     g.add(mesh(boatGeo(), mat, px + fx * (len - 1.5) + fz * 2.5, -0.28, pz + fz * (len - 1.5) - fx * 2.5, ry + 0.15));
   }
   seal();
-  // chão das casas: nada nasce lá dentro nem na soleira
-  const reserva: Obstacle[] = [];
-  for (const c of CASAS) for (let x = c.x - c.W / 2; x <= c.x + c.W / 2; x++) for (let z = c.z - c.D / 2; z <= c.z + c.D / 2 + 1; z++) if (dentroDe(c, x, z) || (Math.abs(x - c.porta) <= c.vao / 2 && z > c.z + c.D / 2)) reserva.push({ x, z, r: 0.45 });
-  reserva.forEach((o) => grid.add(o));
+  const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
   const low = new Plants({
     reed: () => ({ wood: null, leaves: standing(CELL.cattail, 1.0, 1.5, 3, "#c8c8b8", "#ffffff", 1) }),
     reed2: () => ({ wood: null, leaves: standing(CELL.cattail, 1.3, 1.15, 3, "#b8c0a8", "#f4ffe8", 2) }),
@@ -530,15 +527,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   });
   {
     ctx.fillStyle = "#b04a36";
-    // casas em que se entra: telhado e a porta clara, pra achar a loja pelo mapa
-    for (const c of CASAS) {
-      ctx.fillStyle = "#8a3f2e";
-      ctx.fillRect(c.x - c.W / 2 + MAP_HALF, c.z - c.D / 2 + MAP_HALF, c.W + 1, c.D + 1);
-      ctx.fillStyle = "#c0604a";
-      ctx.fillRect(c.x - c.W / 2 + MAP_HALF + 1, c.z - c.D / 2 + MAP_HALF + 1, c.W - 1, c.D - 1);
-      ctx.fillStyle = "#ffe2a0";
-      ctx.fillRect(c.porta - (c.vao - 1) / 2 + MAP_HALF, c.z + c.D / 2 + MAP_HALF, c.vao, 1);
-    }
+    pintaCasas(ctx, casas, -MAP_HALF, -MAP_HALF);
     ctx.fillStyle = "#b04a36";
     ctx.fillRect(MILL.x + MAP_HALF - 2, MILL.z + MAP_HALF - 2, 4, 4);
     ctx.fillStyle = "#e8d8a8";
@@ -564,7 +553,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     ctx.fill();
   }
 
-  reserva.forEach((o) => grid.tira(o));
+  abre();
   let t = 0;
   let cullTick = 0;
   let drawK = 1;

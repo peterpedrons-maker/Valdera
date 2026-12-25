@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { DETAIL } from "./detail";
-import { C, drum, house, pc, roof, wall } from "./kit";
+import { C, house, pc, wall } from "./kit";
 import { SURF } from "./surface";
 import { barrelGeo, crateGeo, hayGeo, rng, woodpileGeo } from "./props";
 import { boulder, placed, tube } from "./flora";
-import { type Site, ball, box, carroca, cyl, lathe, pot, ruinTower, sack, smooth } from "./village";
+import { type Site, ball, box, carroca, cyl, lathe, poleiro, pot, ruinTower, sack, smooth } from "./village";
 import { MARCOS_M as M, MZ, morroX, noCaminho } from "../sim/data/morro";
-import { add, bandeira, barraca, caixas, caveira, cerca, coluna, fogo, muro, mv, osso, palicada, pau, pedra, placa, sombra, usaMapa, viga, vigia } from "./estrada-marcos";
+import { add, bandeira, caixas, caveira, cerca, coluna, fogo, muro, mv, osso, palicada, pau, pedra, placa, sombra, usaMapa, viga, vigia } from "./estrada-marcos";
 
 // Construções e marcos do Morro dos Ogros (história em sim/data/morro.ts), um grupo por lugar. Posições em z local.
 // Duas mãos trabalharam aqui: a dos canteiros (pequena, com telhado e janela) e a dos ogros (bloco do tamanho deles).
@@ -95,49 +95,31 @@ const risco = (n: number, x0: number, y0: number, z: number): Geo[] => Array.fro
 
 // ------------------------------------------------------------------ Pouso dos Canteiros
 function pouso(S: Site) {
-  seco(S, [[-20, 97], [-20, 111], [22, 111], [22, 97]], 11, 0.03);
-  seco(S, [[22, 88], [22, 83], [-20, 83], [-20, 88]], 12, 0.03);
-  // a casa dos canteiros, em pé desde o tempo dos avós
-  const at = (x: number, lz: number, o: Parameters<typeof house>[0]) => {
-    const h = house(o);
-    add(S, h.geo, x, lz);
-    for (let i = Math.ceil(x - o.w / 2); i <= x + o.w / 2; i++) for (let j = Math.ceil(lz - o.d / 2); j <= lz + o.d / 2; j++) S.block(i, j + MZ, 0.45);
-    sombra(S, x, lz, Math.max(o.w, o.d) * 0.72, 0.7);
-    for (const l of h.lamps) S.lamps.push([x + l[0], l[1], lz + MZ + l[2]]);
-    if (h.smoke) S.smokes.push([x + h.smoke[0], h.smoke[1], lz + MZ + h.smoke[2]]);
-  };
-  at(11, 105, { w: 6.4, d: 4.2, h: 2.4, rise: 2, roof: "lasca", walls: "pedra", door: -0.8, shutter: "#4a6a5a", chimney: [2.1, -0.7], seed: 64, moss: 0.6, flowers: false });
-  // a segunda está sendo refeita: parede até a cintura, andaime e pedra nova junto da velha
-  const p: Geo[] = [];
-  for (const [x, z, w, d, h] of [[-13.4, 99.2, 6, 0.6, 2.3], [-16.1, 101.2, 0.6, 3.6, 1.9], [-10.7, 101.2, 0.6, 3.6, 1.2], [-15, 103, 2.6, 0.6, 1.4], [-11.4, 103, 1.6, 0.6, 0.8]] as const) p.push(wall(w, h, d, SURF.alvenaria, "#8c806a", "#b9ab8d", [x, h / 2, z], 0.05)), sombra(S, x, z, 2, 0.6);
-  for (let i = 0; i < 4; i++) p.push(bloco(0.8, 0.4, 0.62, [-15.8 + i * 1.5, 2.5, 99.2], [0, 0, 0], i + 5));
-  for (const x of [-16, -13.4, -10.8]) p.push(pau([x, 1.5, 98], 3, 0.07), pau([x, 1.5, 98.7], 2.6, 0.06));
-  for (let i = 0; i < 4; i++) p.push(viga(1.45, 0.07, 0.8, [-15.6 + i * 1.45, 1.72, 98.3], [0, 0, (i % 2) * 0.02], C.plank, C.plankT, i));
+  seco(S, [[-33, 96], [-33, 115], [32, 115], [32, 96]], 11, 0.03, 0.9);
+  seco(S, [[32, 88], [32, 76], [-33, 76], [-33, 88]], 12, 0.03, 0.9);
+  poleiro(S, 26, 83 + MZ, "#6a5236", "#a08254");
+  // mais uma casa subindo: parede até a cintura, andaime e pedra nova junto da velha
+  const p: Geo[] = [], casa: Geo[] = [], banca: Geo[] = [];
+  for (const [x, z, w, d, h] of [[-13.4, 99.2, 6, 0.6, 2.3], [-16.1, 101.2, 0.6, 3.6, 1.9], [-10.7, 101.2, 0.6, 3.6, 1.2], [-15, 103, 2.6, 0.6, 1.4], [-11.4, 103, 1.6, 0.6, 0.8]] as const) casa.push(wall(w, h, d, SURF.alvenaria, "#8c806a", "#b9ab8d", [x, h / 2, z], 0.05)), sombra(S, x + 41, z - 3, 2, 0.6);
+  for (let i = 0; i < 4; i++) casa.push(bloco(0.8, 0.4, 0.62, [-15.8 + i * 1.5, 2.5, 99.2], [0, 0, 0], i + 5));
+  for (const x of [-16, -13.4, -10.8]) casa.push(pau([x, 1.5, 98], 3, 0.07), pau([x, 1.5, 98.7], 2.6, 0.06));
+  for (let i = 0; i < 4; i++) casa.push(viga(1.45, 0.07, 0.8, [-15.6 + i * 1.45, 1.72, 98.3], [0, 0, (i % 2) * 0.02], C.plank, C.plankT, i));
   // banco de canteiro: bloco a meio corte, esquadro, maço e lascas
-  p.push(viga(2, 0.5, 1, [-10, 0.25, 87.4]), bloco(1.3, 0.62, 0.85, [-10, 0.82, 87.4], [0, 0.06, 0], 4), viga(0.5, 0.05, 0.05, [-9.7, 1.17, 87.4], [0, 0.5, 0]), viga(0.05, 0.05, 0.4, [-9.9, 1.17, 87.5], [0, 0.5, 0]));
+  banca.push(viga(2, 0.5, 1, [-10, 0.25, 87.4]), bloco(1.3, 0.62, 0.85, [-10, 0.82, 87.4], [0, 0.06, 0], 4), viga(0.5, 0.05, 0.05, [-9.7, 1.17, 87.4], [0, 0.5, 0]), viga(0.05, 0.05, 0.4, [-9.9, 1.17, 87.5], [0, 0.5, 0]));
   // o que já está cortado e numerado, esperando carroça
-  for (let i = 0; i < 5; i++) p.push(bloco(1.1, 0.55, 0.75, [-17.4 + (i % 3) * 1.2, 0.27 + Math.floor(i / 3) * 0.56, 86], [0, (i % 2) * 0.05, 0], i + 20), pc(box(0.2, 0.16, 0.02), "#a83a2a", [-17.4 + (i % 3) * 1.2, 0.3 + Math.floor(i / 3) * 0.56, 86.39], { tex: 0 }));
+  for (let i = 0; i < 5; i++) banca.push(bloco(1.1, 0.55, 0.75, [-17.4 + (i % 3) * 1.2, 0.27 + Math.floor(i / 3) * 0.56, 86], [0, (i % 2) * 0.05, 0], i + 20), pc(box(0.2, 0.16, 0.02), "#a83a2a", [-17.4 + (i % 3) * 1.2, 0.3 + Math.floor(i / 3) * 0.56, 86.39], { tex: 0 }));
+  p.push(...mv(casa, 41, -3), ...mv(banca, -14, 9));
   // cozinha: mesa comprida, tacho e pão
   p.push(viga(3.2, 0.1, 0.95, [12.2, 0.84, 97.2]), ...[-1.3, 1.3].map((d) => viga(0.12, 0.8, 0.8, [12.2 + d, 0.42, 97.2])), viga(3, 0.09, 0.34, [12.2, 0.42, 98.2]));
   for (let i = 0; i < 5; i++) p.push(i % 2 ? smooth(ball(0.17), "#b8823e", [11 + i * 0.55, 0.98, 97.1], [1.4, 0.7, 1], "#e0b066") : pot("#a8603e", [11 + i * 0.55, 0.88, 97.3], 0.7));
-  // boticária
-  for (const [a, b] of [[-1.3, -0.7], [1.3, -0.7], [-1.3, 0.7], [1.3, 0.7]] as const) p.push(pau([10 + a, 1.15, 86.4 + b], 2.3, 0.06));
-  p.push(...mv(roof({ w: 2.7, d: 1.7, rise: 0.55, y: 2.2, kind: "palha", seed: 9, over: 0.3, gable: 0.2 }), 10, 86.4), viga(2.7, 0.9, 0.6, [10, 0.45, 87], [0, 0, 0], C.plank, C.plankT));
-  for (let i = 0; i < 7; i++) p.push(smooth(ball(0.1), ["#c8404e", "#4a8ac8", "#5aa86a"][i % 3], [8.95 + i * 0.35, 1.02, 87], [1, 1.25, 1], "#ffffff", DETAIL.none));
-  // ferreiro: as pontas de talhadeira gastam num dia
-  p.push(smooth(cyl(0.32, 0.36, 0.6, 12), "#5e4632", [17, 0.3, 88], 1, "#8a6a48", DETAIL.bark), pc(box(0.8, 0.22, 0.28, 0.04), "#5a5c66", [17, 0.78, 88], { surf: SURF.ferro, top: "#8a8d98" }), drum(0.55, 0.62, 0.85, 14, SURF.alvenaria, "#8c806a", "#b9ab8d", [19, 0, 86.6]));
-  for (let i = 0; i < 7; i++) p.push(smooth(cyl(0.035, 0.05, 0.9, 6), C.iron, [15.2 + i * 0.13, 0.42, 85.2], 1, C.ironT, DETAIL.metal, [-0.3, 0, (i - 3) * 0.05]));
-  p.push(...mv(caixas(131), 17.6, 107.6, 0.3), ...mv([placed(woodpileGeo(14), [0, 0, 0], 1)], 5.6, 108.6, 0.1), ...mv([placed(hayGeo(5), [0, 0, 0], 1)], 19.6, 104.4, 0.5));
+  p.push(...mv(caixas(131), 24.4, 108, 0.3), ...mv([placed(woodpileGeo(14), [0, 0, 0], 1)], 5.6, 108.6, 0.1), ...mv([placed(hayGeo(5), [0, 0, 0], 1)], 27.6, 106, 0.5));
   for (const [dx, dz, ry] of [[1.7, 1.5, 0.7], [-1.8, 1.4, 2.2], [0.1, -2.1, 0.05]] as const) p.push(bloco(1.5, 0.42, 0.55, [7 + dx, 0.2, 95 + dz], [0, ry, 0], 3));
   add(S, p);
-  S.flame([19, 0.95, 86.6 + MZ], 0.8, 5);
   fogo(S, 7, 95, 1, true);
-  guindaste(S, -14.2, 89.4 - 2.6, 0.3, 3.6, 0.8);
-  lascas(S, -11, 88, 3.4, 50, 51);
-  barraca(S, -9.6, 107.4, 0.4, "#8a8f78", "#c0c4a8");
-  barraca(S, -14, 107.8, -0.2, "#a89468", "#dcc898");
-  vigia(S, 6.4, 85.6 + 0, 0.2, BLUE, BLUET);
-  add(S, carroca(true), 18.4, 99.2, -0.2), sombra(S, 18.4, 99.2, 3);
+  guindaste(S, -28.2, 96, 0.3, 3.6, 0.8);
+  lascas(S, -25, 97, 3.4, 50, 51);
+  vigia(S, -6, 78.6, 0.2, BLUE, BLUET);
+  add(S, carroca(true), 19.8, 96.2, -0.2), sombra(S, 19.8, 96.2, 3);
   placa(S, 3.4, 90.4, [0, Math.PI, Math.PI / 2]);
 }
 // ------------------------------------------------------------------ 1 · Subida das Cabras

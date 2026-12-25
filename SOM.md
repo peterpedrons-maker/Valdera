@@ -78,3 +78,8 @@ O motivo lá-ré-mi-fá liga tudo: abre o menu em maior, aparece virado pra meno
 
 Grutas e Celeiro não têm música: são goteira, pedra, madeira que range e rato. Vinhetas curtas tocam por cima: subir de nível, missão aceita,
 missão cumprida, achado raro, chefe derrotado, morte e primeira chegada a um mapa.
+
+## Voo de grifo
+
+`sfx.monta` (couro da sela e pio), `sfx.asa` (uma por batida, no ponto mais baixo da asa), `sfx.asas` (o vento da decolagem e da chegada),
+`sfx.pousa` (garras no estrado) e `sfx.grifo` (o pio de quem está descansando no poleiro). Tudo com gravação que o jogo já tinha.

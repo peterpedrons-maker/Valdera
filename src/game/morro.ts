@@ -7,6 +7,9 @@ import { buildCliffs } from "./cliffs";
 import { buildMarcosMorro } from "./morro-marcos";
 import { flameMesh } from "./flame";
 import { solidTiles } from "./solid";
+import { fechaCasas, montaCasas, pintaCasas, reservaChao } from "./casas";
+import type { Site } from "./village";
+import { casaEm, casasDe } from "../sim/data/casas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
 import { BARRANCOS_M, CHEGADA_M, LIMPO_M, MARCOS_M, MHALF, MORRO_ZONES, MZ, POMAR, arvoreSo, bioma, caminho, flores, lajes, mata, noCaminho, terreiro } from "../sim/data/morro";
@@ -29,7 +32,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   leafMat.map = floraAtlas();
   leafMat.alphaTest = 0.45;
   leafMat.alphaToCoverage = true;
-  buildMarcosMorro({
+  const site: Site = {
     g, mat, leaf: leafMat, shade, bare, glow: [], mist: [], lamps, smokes,
     block(x, z, r) {
       block(x, z, r);
@@ -45,9 +48,13 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
       torches.push(t);
       return t;
     },
-  });
+  };
+  buildMarcosMorro(site);
+  const casas = montaCasas(site, casasDe(MZ));
+  fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
   // tudo que é sólido no desenho vira parede
-  for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
   // ------------------------------------------------------------------ plantas
   const low = new Plants({
@@ -164,7 +171,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   const { ground, grass } = solo.fecha(
     g,
     { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: nada, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, po: (x, z) => bioma(x, z).waste, tons: { grass: tom("#7c8464"), shade: tom("#646e54"), dry: tom("#a09874"), forest: tom("#4e5c44"), olive: tom("#867f58"), moss: tom("#586848"), waste: tom("#a0968a") } },
-    { limit: nada, field: nada, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
+    { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_M[0], z: CHEGADA_M[1] },
     -0.6, 146,
   );
@@ -188,9 +195,11 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   for (const [x, lz] of POMAR) ponto(x, lz, 1.2, "#4a6a30");
   for (const [x, z, r, c] of [[11, 105, 3.4, "#5a4a3a"], [48, -8, 2.2, "#3a342c"], [38, -46, 2.8, "#7a5a3e"], [35.6, -57.4, 2.8, "#7a5a3e"], [46.6, -64, 2.8, "#7a5a3e"], [62.6, -44.6, 2.8, "#7a5a3e"], [59.4, -66.4, 2.8, "#7a5a3e"], [83.4, -86.6, 2, "#d0b88a"], [90.4, -88.4, 2.6, "#d0b88a"], [97.2, -86, 2, "#d0b88a"], [MARCOS_M.trono[0], -121, 3, "#5c3f63"], [15, -25, 1.8, "#5a4a42"]] as const) ponto(x, z, r, c);
 
+  abre();
+  pintaCasas(ctx, casas, -MHALF, MZ - MHALF);
   let t = 0, tick = 0, drawK = 1;
   return {
-    torches, grid, solids, spinners: [], mist: [], lamps, smokes, minimap,
+    casas, torches, grid, solids, spinners: [], mist: [], lamps, smokes, minimap,
     setQuality(grassK, dk) {
       grass.setDensity(grassK);
       drawK = dk;

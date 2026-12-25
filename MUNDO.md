@@ -196,8 +196,37 @@ e a capital, Aurem, foi parar do outro lado do **Mar Partido**. O mapa é desenh
 
 **O barco:** paga a passagem no cais, embarca e desce do outro lado. Uma missão curta libera cada rota na primeira vez.
 
-**Cada terra tem um porto-povoado** com loja, ferreiro, armazém e lugar pra renascer. Os outros mapas têm só um acampamento
-pequeno.
+### Capital, cidade e vilarejo
+
+Todo lugar com gente é de um destes três tamanhos. O tamanho diz o que tem lá, e quem chega já sabe o que esperar.
+
+| | Capital (uma por terra) | Cidade menor (uma por mapa) | Vilarejo (onde couber) |
+|---|---|---|---|
+| Casas | 12 ou mais, com sobrado e praça | 4 a 6 | 2 ou 3 |
+| Gente | 20 ou mais | 8 a 12 | 3 a 5 |
+| Lojas | Todas, com o que há de melhor | Ferreiro, boticária e estalagem; às vezes depósito | **Um assunto só** |
+| Só ali | Gravação, joalheria, arma nova e **todos os ofícios** (`OFICIOS.md`) | Nada: é apoio de quem caça no mapa | O assunto dela mais barato, ou o que ninguém mais tem |
+| Viagem rápida | Grifo pra **toda** cidade conhecida | Grifo só de volta pra capital | Não tem |
+| Renascer | Sim | Sim | Não |
+
+**Cidade menor nunca tem tudo**, e a falta muda de uma pra outra (o Pouso dos Canteiros não tem depósito). **Vilarejo** é gente que vive
+de uma coisa: erva, peixe, mel, corda. Se o assunto não cabe numa frase, é cidade.
+
+**Viagem:** a **carroça** anda por terra, até o mapa vizinho. O **grifo** (`src/sim/data/voo.ts`, desenho em `src/game/voo.ts`) sai do poleiro da
+capital pra qualquer cidade em que o jogador já esteve, e de cada cidade volta pra capital. O jogador monta, sobe, a tela escurece, e ele
+desce do outro lado; um clique pula a cena. O **barco** muda de terra.
+
+| Lugar | Mapa | Tamanho | O que tem | O que falta |
+|---|---|---|---|---|
+| **Tresvias** ✅ | Vale do Trigal | Capital do Continente | Tudo | Os ofícios (ainda não construídos) |
+| **Posto da Estrada** ✅ | Estrada Velha | Cidade | Forja, botica, estalagem, depósito, quartel, grifo, carroça | Gravação, joias, arma nova |
+| **Pouso dos Canteiros** ✅ | Morro dos Ogros | Cidade | Forja, botica, estalagem, oficina de pedra, grifo, carroça | Depósito |
+| **Pouso da Lanterna** ✅ | Mata do Breu | Cidade | Forja, botica, estalagem, depósito, marcenaria, grifo, carroça | Gravação, joias, arma nova |
+| **Porteira da Baixada** | Baixada dos Corvos | Acampamento | Ferreiro, boticária, carroça | Grifo não pousa: é o cheiro |
+| **Recanto das Ervas** ✅ | Vale do Trigal, na trilha oeste | Vilarejo | Poção 20% mais barata (Benta) | O resto |
+
+**Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
+Doroteia pede que se acabe com as vespas que matam as abelhas (missão "Lavanda sem abelha").
 
 ---
 
@@ -254,8 +283,8 @@ longe, bando próprio, bônus e líder (a regra está no [`REGRAS.md`](REGRAS.md
 | 11 | Acampamento da Quadrilha | 17–19 | 2 bandidos, 1 besteiro e 1 batedor | Equipamento |
 | 12 | Portas do Forte | 18–20 | 3 bandidos e 2 besteiros | Ouro |
 
-O acampamento seguro é o **Posto da Estrada** (Capitã Helena, dois soldados, boticária, ferreiro, tropeiro, tratadora, falcoeiro e
-carroceiro): quem morre no mapa acorda ali, e a carroça liga o Posto a Tresvias. Varro mora no forte, a noroeste. A Mina do Corvo
+A cidade do mapa é o **Posto da Estrada** (Capitã Helena, dois soldados, boticária, ferreiro, estalajadeira, encarregado do depósito,
+tropeiro, tratadora, tratador do grifo e carroceiro): quem morre no mapa acorda ali, e a carroça liga o Posto a Tresvias. Varro mora no forte, a noroeste. A Mina do Corvo
 fica a oeste, com caminho próprio. O Celeiro Abandonado fica a leste, no fim do pasto, e a garganta do norte, que um
 desabamento fechava, abriu: os ogros levaram a pedra numa noite, e por ali se sobe pro Morro dos Ogros.
 
