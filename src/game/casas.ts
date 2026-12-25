@@ -25,7 +25,7 @@ export interface CasaViva {
   alto: THREE.Group;
   meio: THREE.Group;
   dentro: [THREE.Group, THREE.Group | null];
-  folhas: { o: THREE.Object3D; lado: number }[];
+  folhas: { o: THREE.Object3D; lado: number; a: number; v: number }[]; // ângulo e velocidade de cada folha
   someAlto: { value: number };
   someMeio: { value: number };
   luzes: { p: V3; andar: Andar }[];
@@ -33,6 +33,8 @@ export interface CasaViva {
   cheio: Set<string>; // quadrados do andar de cima tomados por móvel
   topo: number;
   abre: number; // 0 fechada, 1 aberta
+  quer: boolean; // alguém está passando
+  espera: number; // segundos até começar a fechar
 }
 
 const aro = (r: number, t: number, p: V3) => pc(new THREE.TorusGeometry(r, t, 6, 14), C.gold, p, { tex: 0, top: C.goldT });
@@ -117,11 +119,11 @@ export function montaCasas(S: Site): CasaViva[] {
     if (folhas.length) malha(folhas, S.leaf, gAlto, false);
     // cada folha gira na dobradiça dela
     const v: CasaViva = {
-      c, raiz, alto: gAlto, meio: gMeio, dentro: [g0, g1], someAlto, someMeio, luzes: [], fogos: [], cheio: new Set(), topo: h.top, abre: 0,
+      c, raiz, alto: gAlto, meio: gMeio, dentro: [g0, g1], someAlto, someMeio, luzes: [], fogos: [], cheio: new Set(), topo: h.top, abre: 0, quer: false, espera: 0,
       folhas: h.folhas.map((q) => {
         const o = malha(q.g.map((g) => g.translate(-q.x, 0, -d / 2 + 0.12)), mMeio, raiz);
         o.position.set(q.x, 0, d / 2 - 0.12);
-        return { o, lado: h.folhas.length > 1 && q.x > px ? -1 : 1 };
+        return { o, lado: h.folhas.length > 1 && q.x > px ? -1 : 1, a: 0, v: 0 };
       }),
     };
     for (const andar of (c.cima ? [0, 1] : [0]) as Andar[]) {
@@ -174,11 +176,28 @@ export function fechaCasas(l: CasaViva[], solidos: (o: THREE.Object3D) => [numbe
   }
 }
 
+const ABERTA = 1.72; // radianos
+// folha de madeira pesada: mola com freio. Abrindo, embala e passa um tiquinho do ponto antes de assentar; fechando, vem devagar e
+// encosta no batente com um repique curto. Devolve true no instante em que bate
+function gira(f: CasaViva["folhas"][number], dt: number, abrindo: boolean, atras: boolean): boolean {
+  const alvo = abrindo ? ABERTA : 0, mola = abrindo ? (atras ? 27 : 34) : atras ? 9 : 11, freio = abrindo ? 7.4 : 4.6;
+  let bateu = false;
+  for (let resta = Math.min(dt, 0.1); resta > 0; resta -= 0.012) {
+    const h = Math.min(resta, 0.012);
+    f.v += (mola * (alvo - f.a) - freio * f.v) * h;
+    f.a += f.v * h;
+    if (f.a < 0) (bateu ||= f.v < -0.25), (f.a = 0), (f.v = f.v < -0.5 ? -f.v * 0.16 : 0);
+  }
+  return bateu;
+}
+
 export class Casas {
   dentro: CasaViva | null = null;
   andar: Andar = 0;
   altura = 0; // do pé do jogador acima do chão
   ultima = { x: 0, z: 0 }; // a porta que acabou de mexer
+  private ant = { x: 0, z: 0 };
+  private vel = { x: 0, z: 0 };
   constructor(private l: CasaViva[]) {}
   // no andar de cima vale a planta de cima (null: vale o mapa de sempre)
   fechado(x: number, z: number): boolean | null {
@@ -199,7 +218,12 @@ export class Casas {
     return andar === this.andar || (andar < this.andar && !!this.dentro && !chaoDeCima(this.dentro.c, x, z));
   }
   // o quadrado do jogador manda; devolve o que se ouve
-  update(dt: number, mx: number, mz: number, p: { x: number; z: number }): "abre" | "fecha" | null {
+  update(dt: number, mx: number, mz: number, p: { x: number; z: number }, destino?: [number, number]): "abre" | "fecha" | null {
+    // pra onde ele está indo: a porta abre pra quem vem entrar, não pra quem só passa na rua
+    const k = Math.min(1, dt * 12), pulou = Math.hypot(p.x - this.ant.x, p.z - this.ant.z) > 2;
+    this.vel.x += ((pulou ? 0 : (p.x - this.ant.x) / Math.max(dt, 1e-3)) - this.vel.x) * k;
+    this.vel.z += ((pulou ? 0 : (p.z - this.ant.z) / Math.max(dt, 1e-3)) - this.vel.z) * k;
+    (this.ant.x = p.x), (this.ant.z = p.z);
     let som: "abre" | "fecha" | null = null;
     const antes = this.dentro;
     this.dentro = null;
@@ -211,14 +235,27 @@ export class Casas {
       if (eu) (this.dentro = v), (this.andar = andarDe(c, mx, mz, this.andar)), (this.altura = alturaEm(c, p.x, p.z, this.andar));
       const emCima = eu && this.andar === 1;
       // porta
-      const quer = perto < 1.75 && !emCima ? 1 : 0;
-      if (quer ? v.abre === 0 : v.abre === 1) (som = quer ? "abre" : "fecha"), (this.ultima = { x: c.porta, z: frente(c) });
-      v.abre = quer ? Math.min(1, v.abre + dt * 4.5) : Math.max(0, v.abre - dt * 3);
-      for (const f of v.folhas) f.o.rotation.y = f.lado * 1.75 * v.abre * (2 - v.abre);
-      // telhado e frente
-      const vai = (s: { value: number }, some: boolean) => (s.value = some ? Math.min(1, s.value + dt * 5) : Math.max(0, s.value - dt * 5));
-      vai(v.someAlto, eu);
-      if (v.someMeio !== v.someAlto) vai(v.someMeio, eu && !emCima);
+      const t = Math.abs(this.vel.z) > 1 ? -dz / this.vel.z : -1, cruza = t > 0 && t < 0.75 && Math.abs(p.x + this.vel.x * t - c.porta) < c.vao / 2 + 0.7;
+      const entra = !!destino && dentroDe(c, ...destino) !== eu;
+      const quer = !emCima && (perto < 1.15 || (perto < 4 && (cruza || entra)));
+      if (quer) (v.espera = 0.3), v.quer || v.abre > 0.2 || ((som = "abre"), (this.ultima = { x: c.porta, z: frente(c) })), (v.quer = true);
+      else if ((v.espera -= dt) < 0) v.quer = false;
+      if (v.quer || v.abre > 0) {
+        let maior = 0;
+        v.folhas.forEach((f, i) => {
+          // a segunda folha sai um instante depois da primeira
+          if (i && v.quer && v.folhas[0].a < 0.12 && f.a === 0) return;
+          if (gira(f, dt, v.quer, i > 0) && !i && !v.quer) (som = "fecha"), (this.ultima = { x: c.porta, z: frente(c) });
+          f.o.rotation.y = f.lado * f.a;
+          maior = Math.max(maior, f.a, Math.abs(f.v) * 0.02);
+        });
+        v.abre = !v.quer && maior < 0.004 ? 0 : Math.min(1, maior / ABERTA);
+      }
+      // telhado e frente: só somem depois que ele passou pela porta, e voltam quando ele chega nela pra sair
+      const passou = eu && p.z < frente(c) - 0.3;
+      const vai = (s: { value: number }, some: boolean) => (s.value = some ? Math.min(1, s.value + dt * 3.4) : Math.max(0, s.value - dt * 3.4));
+      vai(v.someAlto, passou);
+      if (v.someMeio !== v.someAlto) vai(v.someMeio, passou && !emCima);
       v.alto.visible = v.someAlto.value < 0.99;
       v.meio.visible = v.someMeio.value < 0.99;
       for (const f of v.folhas) f.o.visible = v.meio.visible;

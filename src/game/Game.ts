@@ -1530,7 +1530,7 @@ export class Game {
     for (const sp of this.land.spinners) sp.obj.rotation.z -= dt * sp.speed;
 
     // casas: a porta abre sozinha, o telhado some com o jogador dentro, e o nome aparece na porta
-    const batente = this.casas.update(dt, me.x, me.z, p);
+    const batente = this.casas.update(dt, me.x, me.z, p, me.path[me.path.length - 1]);
     p.y = this.casas.altura;
     if (batente) sfx.porta(batente === "abre", this.casas.ultima);
     for (const c of CASAS) {

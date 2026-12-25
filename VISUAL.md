@@ -45,7 +45,7 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, cou
 - A planta está em `src/sim/data/casas.ts`, em quadrados inteiros: parede na borda, porta na parede da frente. O chão embaixo tem que ser plano (`terrain.ts`; barranco e
   rampa contam).
 - Partes: **casca** (fundo, lados e mureta de 0,5 m na frente) fica sempre. **Alto** (telhado e resto da frente) some pontilhado com o jogador dentro. **Meio** (só no
-  sobrado: frente do térreo e paredes de cima) some só com ele no térreo. **Folhas** da porta giram sozinhas a 1,75 m. **Dentro** só se desenha com a porta aberta ou com ele lá.
+  sobrado: frente do térreo e paredes de cima) some só com ele no térreo. **Folhas** da porta giram sozinhas pra quem vem entrar ou sair (quem só passa na rua não abre porta), com peso: embalam, assentam, e fecham devagar com a batida no fim. **Dentro** só se desenha com a porta aberta ou com ele lá.
 - **Dois andares** (`cima`): mesmo x e z do térreo, outra planta por cima (`#` chão, `.` vão). Pelo vão se vê o salão lá embaixo, e a beira ganha guarda-corpo sozinha. A escada é
   uma fileira de degraus encostada na parede, que se sobe andando (4 quadrados): só se entra nela pelo pé ou pelo patamar. Clicar na escada, em alguém de cima ou no salão leva até lá.
   Andar de cima precisa de motivo: quarto de hóspede, cofre, ateliê.
