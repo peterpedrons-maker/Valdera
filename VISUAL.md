@@ -188,8 +188,10 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 - **Tela que sumiu sai da página**: escondida por CSS ela continua animando (foi o caso da tela de carregamento).
 - **Nenhum material é montado no meio do jogo**: a placa compila um programa por tipo de material e por quantidade de luzes, e no
   PC isso congela a tela. Por isso as luzes pontuais são sempre 6 (`luzes.ts`: quem quer luz entra na lista, nunca
-  `scene.add(new PointLight)`), e todo tipo de material de efeito aparece uma vez no carregamento (`aquecimento.ts`). Efeito com
+  `scene.add(new PointLight)`), e todo tipo de material de efeito aparece uma vez no carregamento (`aquecimento.ts`), **um por vez** (`preparaAosPoucos` no `render.ts`: tudo junto congela o PC). Efeito com
   material de tipo novo entra lá. Transparente de dois lados leva `forceSinglePass: true`.
+- **Programa curto**: o compilador do Windows leva segundos com laço e fórmula comprida. O relevo entra nos materiais como mapa de
+  alturas (`relevo.ts`), não como conta. Material com `onBeforeCompile` próprio chama `poeRelevo`; mapa novo ganha camada lá.
 - **Posições** (`arvore.ts`): só se refaz a conta do que está visível e mudou. Esconder (`visible = false`) já economiza tudo.
 - **Contas por pixel** (`shader-leve.ts`): sombra lê 4 pontos e só na borda lê os 17; luz fora do alcance é pulada.
 - **Qualidade** (`qualidade.ts`, janela Opções): Alto, Médio, Baixo, Mínimo ou Automático, que mede os quadros por segundo, desce

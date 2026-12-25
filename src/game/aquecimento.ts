@@ -52,6 +52,7 @@ export function aquecimento(at: THREE.Vector3, vfx: VFX): THREE.Group {
   }
   malha(toon("#ffffff"), true);
   malha(animeMaterial(), true);
+  malha(animeMaterial({ vertexColors: false }), true);
   varias(animeMaterial(), true);
   varias(new THREE.MeshStandardMaterial({ transparent: true }), true);
   const sp = new THREE.SpriteMaterial({ map, transparent: true, opacity: 0.01 });

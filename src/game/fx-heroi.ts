@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { TERRAIN_GLSL } from "../sim/terrain";
+import { RELEVO_GLSL } from "./relevo";
 import type { VFX } from "./vfx";
 
 // Peças de efeito dos golpes do jogador: rastro de corte, lança de luz, símbolo no chão, brasão sobre a cabeça,
@@ -13,7 +13,7 @@ const CL = new Map<string, string>();
 const claro = (c: string) => CL.get(c) ?? (CL.set(c, "#" + new THREE.Color(c).lerp(new THREE.Color("#ffffff"), 0.5).getHexString()), CL.get(c)!);
 export const sorte = (k: number) => (rnd() - 0.5) * k;
 
-const VERT = `${TERRAIN_GLSL}\nvarying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * tW(modelMatrix * vec4(position,1.0)); }`;
+const VERT = `${RELEVO_GLSL}\nvarying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * tW(modelMatrix * vec4(position,1.0)); }`;
 const luz = (frag: string, u: Record<string, THREE.IUniform>) =>
   new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: VERT, fragmentShader: `uniform vec3 uC; uniform float uK; uniform float uS; varying vec2 vUv;\n${frag}` });
 // corte: a cabeça corre pelo arco e deixa a cauda; branco no fio, cor pra dentro, riscos finos

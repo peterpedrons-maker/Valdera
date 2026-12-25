@@ -2,12 +2,12 @@ import * as THREE from "three";
 import "./shader-leve";
 import { SURF, SURF_GLSL, SURF_M, SURF_UNIFORMS, loadSurfaces } from "./surface";
 import { DETAIL_AMOUNT, DETAIL_SCALE, detailTexture } from "./detail";
-import { TERRAIN_GLSL } from "../sim/terrain";
+import { poeRelevo, RELEVO_GLSL } from "./relevo";
 
 // Relevo: todo shader de vértice padrão do three soma a altura do terreno (no xz do mundo) à
 // posição — inclusive o das sombras. A lógica do jogo continua plana.
 if (!THREE.ShaderChunk.common.includes("terrainH")) {
-  THREE.ShaderChunk.common += TERRAIN_GLSL;
+  THREE.ShaderChunk.common += RELEVO_GLSL;
   THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace(
     "mvPosition = modelViewMatrix * mvPosition;",
     `vec4 tWp = modelMatrix * mvPosition;
@@ -285,6 +285,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
   if (opts.fur) m.defines = { ...m.defines, FUR: "" };
   if (opts.leaf) m.defines = { ...m.defines, LEAF: "" };
   m.onBeforeCompile = (sh) => {
+    poeRelevo(sh);
     if (opts.ground) Object.assign(sh.uniforms, { tW1: { value: opts.weights?.[0] ?? noWeights() }, tW2: { value: opts.weights?.[1] ?? noWeights() } });
     sh.uniforms.uSoft = LOOK.uSoft;
     if (opts.char && !DETAIL_UNIFORMS.tDetail.value) DETAIL_UNIFORMS.tDetail.value = detailTexture();

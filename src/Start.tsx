@@ -64,7 +64,7 @@ export function Backdrop() {
 }
 
 // enquanto o vale é montado
-export function Loading({ name, gone }: { name: string; gone: boolean }) {
+export function Loading({ name, gone, k }: { name: string; gone: boolean; k: number }) {
   // depois de sumir sai da página: escondida, ela continuava animando em tela cheia durante o jogo inteiro
   const [fora, setFora] = useState(false);
   useEffect(() => {
@@ -78,7 +78,7 @@ export function Loading({ name, gone }: { name: string; gone: boolean }) {
       <Backdrop />
       <img className="logo" src={logo} alt="Valdera" />
       <div className="load-bar">
-        <i />
+        <i style={k ? { width: `${Math.round(k * 100)}%`, animation: "none" } : undefined} />
       </div>
       <p>Abrindo os portões de Tresvias para {name}…</p>
     </div>

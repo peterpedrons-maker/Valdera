@@ -30,7 +30,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Mapas ao ar livre**: Vale (`data/vale.ts` + `src/game/world.ts` + `village.ts`), Estrada Velha (`data/estrada.ts` + `src/game/estrada.ts` + `estrada-marcos.ts`, em z < −200) e Morro dos Ogros (`data/morro.ts` + `src/game/morro.ts` + `morro-marcos.ts`, em −840 < z ≤ −560) e Baixada dos Corvos (`data/baixada.ts` + `src/game/baixada.ts` + `baixada-marcos.ts`, em z ≤ −840), na mesma malha; todos menos o Vale são montados só na primeira visita. Corpos de monstro são esculpidos num Worker por ordem de pressa (`src/game/escultor.ts`); `Game.adianta` pede os do mapa atual ao chegar.
 
-- **Mapa novo**: dados em `src/sim/data`, caminhos com `tracado.ts`, passagens em `passagens.ts`, uma linha na tabela de `src/game/terras.ts`; peças comuns em `src/game/mapa.ts`, relevo de todos em `src/sim/terrain.ts` (TS e GLSL).
+- **Mapa novo**: dados em `src/sim/data`, caminhos com `tracado.ts`, passagens em `passagens.ts`, uma linha na tabela de `src/game/terras.ts`; peças comuns em `src/game/mapa.ts`, relevo de todos em `src/sim/terrain.ts` (na placa, `src/game/relevo.ts`).
 
 - **Som: siga `SOM.md`. Nada entra no jogo mudo**: inimigo, chefe, arma, habilidade, item com barulho próprio, mapa, masmorra e coisa de cenário já vêm com som na mesma entrega. Se não houver gravação que sirva, procure uma (CC0) antes de dar por pronto. `npm run sons` confere e roda no build: faltou som, não publica. Mesa em `src/game/audio.ts`, música gravada em `musica.ts` (partituras em `tools/partituras.py`), quem escolhe o que se ouve em `sonoplasta.ts`, ambiente em `ambiente.ts`, voz dos monstros em `vozes.ts`, receitas dos golpes do jogador em `sons.ts` e dos golpes de chefe em `sons-chefes.ts` (um som por golpe). Efeito é gravação real montada por `tools/sons.py` (receitas em `tools/sons.json`), nunca sintetizada, e a pancada é seca: nada soa antes dela.
 
@@ -50,7 +50,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Campo de Prova** (tela de início → `src/ui/Prova.tsx`, personagem montado por `src/sim/prova.ts`, nunca vai pro save) pra lutar com qualquer monstro em qualquer nível.
 
-- **Desempenho** (regra em VISUAL.md, seção 13): malhas simplificadas por `src/game/enxuga.ts` (com versão leve pra sombra), nada fora da tela é desenhado (`Game.naVista`), luzes em número fixo (`luzes.ts`), materiais montados no carregamento (`aquecimento.ts`), posições só do que está visível (`arvore.ts`), níveis de gráfico e medidor de quadros em `src/game/qualidade.ts` (`src/ui/Graficos.tsx` em Opções).
+- **Desempenho** (regra em VISUAL.md, seção 13): malhas simplificadas por `src/game/enxuga.ts` (com versão leve pra sombra), nada fora da tela é desenhado (`Game.naVista`), luzes em número fixo (`luzes.ts`), materiais montados aos poucos no carregamento (`aquecimento.ts`), relevo como textura na placa (`relevo.ts`), posições só do que está visível (`arvore.ts`), níveis de gráfico e medidor de quadros em `src/game/qualidade.ts` (`src/ui/Graficos.tsx` em Opções).
 
 - **Visual: siga `VISUAL.md`** — texturas próprias pintadas por
 `tools/texturas.py` (→ `src/assets/surf/`, usadas por `src/game/surface.ts`, com relevo), casas/telhados/muros montados com o kit

@@ -44,13 +44,14 @@ import { LOOK, setSmoothLook } from "./materials";
 import { MonsterView, prebuildFera } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
-import { conhecePlaca, graficos, Medidor, NIVEIS, nivelAtual, placa, salvaGraficos, type Modo } from "./qualidade";
+import { conhecePlaca, graficos, marcaEntrada, Medidor, NIVEIS, nivelAtual, placa, salvaGraficos, type Modo } from "./qualidade";
 import { PixelRenderer } from "./render";
 import { solidTiles } from "./solid";
 import { headAt } from "./stance";
 import { aquecimento } from "./aquecimento";
 import { arvoreLeve } from "./arvore";
 import { Luzes } from "./luzes";
+import { preparaRelevo } from "./relevo";
 import { Doll } from "./doll";
 import seta from "@/assets/ui/cursor-seta.png";
 import nao from "@/assets/ui/cursor-nao.png";
@@ -223,6 +224,7 @@ export class Game {
     container.appendChild(this.canvas);
     this.pr = new PixelRenderer(this.canvas);
     conhecePlaca(this.pr.placa);
+    marcaEntrada(true);
     this.overlay = new Overlay(container);
     this.ch = new Character(data);
     data.quests ??= {};
@@ -285,7 +287,7 @@ export class Game {
     this.cena.aquece(this.ch.d.cls);
     daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon]);
     this.shots.aquece(this.ch.d.cls);
-    this.cena.prepara((g) => this.pr.compila(g, this.camera, this.scene));
+    this.cena.prepara((g) => void this.aquecer.add(g));
     this.ground = new Ground(this.scene, this.vfx, this.world);
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     else if (data.mapa && data.mapa !== "vale") this.world.moveTo(...VOLTA[data.mapa]), this.viaja(data.mapa);
@@ -312,11 +314,9 @@ export class Game {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.poeQualidade();
-    // this.aquece(); preparar tudo de uma vez trava o PC inteiro: volta em etapas
     if (placa.semAceleracao) this.say("O navegador está sem usar a placa de vídeo, e assim o jogo fica lento. Ligue a “aceleração gráfica” nas configurações do navegador (Sistema) e abra de novo.", "#ff9a6a");
     if (data.prova) this.say("Campo de Prova: escolha um monstro na janela e solte. Nada daqui vai pro seu personagem.", "#ffd47f");
     else if (!data.mapa || data.mapa === "vale") this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
-    if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
   }
 
   // ------------------------------------------------------------------ entrada
@@ -1093,6 +1093,7 @@ export class Game {
     if (!this.montadas[to]) {
       const g = new THREE.Group();
       this.outdoor.add(g);
+      preparaRelevo(T.cz);
       const land = T.build(g);
       this.luzes.adota(g);
       const S = T.half * 2 + 1;
@@ -1156,17 +1157,21 @@ export class Game {
     return this.cave ? { canvas: this.cave.map, ox: this.cave.floor.ox, oz: this.cave.floor.oz } : this.region !== "vale" ? { canvas: this.land.minimap, ox: -TERRAS[this.region].half, oz: TERRAS[this.region].cz - TERRAS[this.region].half } : { canvas: this.land.minimap, ox: -MAP_HALF, oz: -MAP_HALF };
   }
 
-  // monta todos os materiais antes de a tela de carregar sair (aquecimento.ts): depois disso, nenhum no meio da luta
-  aquece() {
-    const a = aquecimento(this.pos.clone(), this.vfx);
-    this.scene.add(a);
-    this.pr.compila(this.scene, this.camera, this.scene);
-    this.pr.render(this.scene, this.camera);
-    a.removeFromParent();
-  }
-
   // ------------------------------------------------------------------ laço
-  start() {
+  pronto = false;
+  private fim = false;
+  private aquecer = new THREE.Group(); // materiais dos golpes, só pra preparar
+  // monta tudo aos poucos atrás da tela de carregar (`anda` = quanto já foi, 0 a 1) e só então liga o jogo
+  async start(anda: (k: number) => void = () => {}) {
+    this.aquecer.add(aquecimento(this.pos.clone(), this.vfx));
+    this.scene.add(this.aquecer);
+    this.scene.updateMatrixWorld();
+    await this.pr.preparaAosPoucos(this.scene, this.camera, anda, () => !this.fim);
+    this.aquecer.removeFromParent();
+    if (this.fim) return;
+    this.pronto = true;
+    setTimeout(() => marcaEntrada(false), 4000);
+    if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
     this.last = performance.now();
     const loop = (t: number) => {
       this.raf = requestAnimationFrame(loop);
@@ -1175,6 +1180,8 @@ export class Game {
     this.raf = requestAnimationFrame(loop);
   }
   dispose() {
+    this.fim = true;
+    marcaEntrada(false);
     this.save();
     this.sono.para();
     cancelAnimationFrame(this.raf);

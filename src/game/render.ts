@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ligaSombraLeve } from "./enxuga";
+import { poeRelevo } from "./relevo";
 
 ligaSombraLeve();
 
@@ -212,6 +213,7 @@ void main() {
 function materialIdNormalMaterial() {
   const m = new THREE.MeshNormalMaterial();
   m.onBeforeCompile = (sh) => {
+    poeRelevo(sh);
     sh.vertexShader = "attribute float mid;\nflat varying float vMid;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvMid = mid;");
     sh.fragmentShader = "flat varying float vMid;\n" + sh.fragmentShader.replace(/}\s*$/, "\tgl_FragColor.a = vMid;\n}\n");
   };
@@ -410,11 +412,44 @@ export class PixelRenderer {
     r.compile(o, camera, scene);
     r.setRenderTarget(t);
   }
+  // O mesmo, mas aos poucos: um material por vez (o compilador do Windows ocupa todos os núcleos se receber tudo junto e o PC
+  // inteiro congela), depois os modelos em grupos pequenos (sobem pra placa e montam os programas de sombra).
+  async preparaAosPoucos(scene: THREE.Scene, camera: THREE.Camera, anda: (k: number) => void, vivo: () => boolean) {
+    const r = this.renderer, um = r.extensions.has("KHR_parallel_shader_compile"), pausa = (ms = 0) => new Promise((ok) => setTimeout(ok, ms));
+    const tudo: THREE.Mesh[] = [], vistos = new Set<THREE.Material>();
+    scene.traverse((o) => void ((o as THREE.Mesh).material && tudo.push(o as THREE.Mesh)));
+    const novos = tudo.filter((o) => [o.material].flat().some((m) => !vistos.has(m) && vistos.add(m)));
+    let t = performance.now();
+    for (let i = 0; i < novos.length && vivo(); i++) {
+      const o = novos[i], n = r.info.programs!.length;
+      this.compila({ traverse: (f: (q: THREE.Object3D) => void) => f(o), traverseVisible: () => {} } as unknown as THREE.Object3D, camera, scene);
+      const p = r.info.programs!.slice(n) as unknown as { isReady(): boolean }[];
+      if (p.length) for (await pausa(um ? 0 : 30); vivo() && !p.every((q) => q.isReady()); ) await pausa(8);
+      else if (performance.now() - t > 12) await pausa();
+      else continue;
+      t = performance.now();
+      anda((i / novos.length) * 0.7);
+    }
+    const vis: THREE.Object3D[] = [];
+    scene.traverseVisible((o) => void ((o as THREE.Mesh).material && vis.push(o)));
+    const masc = vis.map((o) => o.layers.mask);
+    vis.forEach((o) => (o.layers.mask = 0));
+    for (let i = 0; i < vis.length && vivo(); ) {
+      const de = i;
+      for (let peso = 0; i < vis.length && i - de < 40 && peso < 60000; i++) (vis[i].layers.mask = masc[i]), (peso += (vis[i] as THREE.Mesh).geometry?.attributes.position?.count ?? 0);
+      this.sombraT = 0;
+      this.render(scene, camera);
+      for (let k = de; k < i; k++) vis[k].layers.mask = 0;
+      anda(0.7 + (i / vis.length) * 0.3);
+      await new Promise((ok) => requestAnimationFrame(ok));
+    }
+    vis.forEach((o, i) => (o.layers.mask = masc[i]));
+  }
   sombraEm = 0; // de quanto em quanto tempo a sombra é refeita (ms); 0 = todo quadro
   private sombraT = 0;
   render(scene: THREE.Scene, camera: THREE.Camera) {
     const r = this.renderer, agora = performance.now();
-    if (agora - this.sombraT >= this.sombraEm) (r.shadowMap.needsUpdate = true), (this.sombraT = agora);
+    if (!this.sombraT || agora - this.sombraT >= this.sombraEm) (r.shadowMap.needsUpdate = true), (this.sombraT = agora);
     camera.layers.enableAll();
     r.setRenderTarget(this.colorRT);
     r.render(scene, camera);

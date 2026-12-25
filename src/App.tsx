@@ -28,6 +28,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const [game, setGame] = useState<Game | null>(null);
   corte.paladino = data.cls === "paladino";
   const [hud, setHud] = useState<Hud | null>(null);
+  const [carga, setCarga] = useState(0);
   const [m, setM] = useState<Mode>(mode);
   const [open, setOpen] = useState<WinId[]>(() => (data.prova ? (mode() === "desk" ? ["prova"] : []) : data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
   const [sel, setSel] = useState<Drag | null>(null);
@@ -41,8 +42,8 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
     const boot = window.setTimeout(() => {
       const q = (g.current = new Game(host.current!, data));
       setGame(q);
-      q.start();
-      poll = window.setInterval(() => setHud(q.getHud()), 80);
+      void q.start((k) => setCarga(k));
+      poll = window.setInterval(() => q.pronto && setHud(q.getHud()), 80);
     }, 120);
     const rs = () => setM(mode());
     const hide = () => g.current?.save();
@@ -151,7 +152,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
 
   return (
     <div className={`play ${m}${open.length || shop ? " busy" : ""}`}>
-      <Loading name={data.name} gone={!!hud} />
+      <Loading name={data.name} gone={!!hud} k={carga} />
       <div className="canvas" ref={host} />
       {ui && (
         <div className="hud">

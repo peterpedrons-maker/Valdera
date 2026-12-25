@@ -19,6 +19,23 @@ try {
 const cabe = (n: unknown) => Math.max(0, Math.min(NIVEIS.length - 1, Math.round(Number(n) || 0)));
 if (graficos.modo !== "auto") graficos.modo = cabe(graficos.modo);
 export const nivelAtual = () => (graficos.modo === "auto" ? graficos.auto : graficos.modo);
+// marca posta ao começar a abrir o jogo e tirada quando ele já está rodando
+const PORTA = "valdera-entrando";
+const entrando = () => {
+  try {
+    return !!localStorage.getItem(PORTA);
+  } catch {
+    return false;
+  }
+};
+export function marcaEntrada(on: boolean) {
+  try {
+    if (on) localStorage.setItem(PORTA, "1");
+    else localStorage.removeItem(PORTA);
+  } catch {
+    /* só não lembra */
+  }
+}
 // A placa diz por onde começar: a do próprio processador começa no Médio; sem placa nenhuma (aceleração desligada no
 // navegador), no Mínimo, e o jogo avisa, porque aí não há qualidade que resolva
 export const placa = { nome: "", semAceleracao: false };
@@ -28,6 +45,8 @@ export function conhecePlaca(nome: string) {
   const integrada = /intel|radeon\(tm\) graphics|radeon graphics|vega \d|mali|adreno|powervr/i.test(nome) && !/arc\b/i.test(nome);
   if (graficos.auto < 0 || graficos.placa !== placa.nome) graficos.auto = placa.semAceleracao ? 3 : integrada ? 1 : 0;
   graficos.auto = cabe(graficos.auto);
+  // a entrada passada não chegou ao fim (o computador travou?): desta vez abre leve
+  if (entrando()) graficos.auto = Math.max(graficos.auto, 2);
   graficos.placa = placa.nome;
 }
 export function salvaGraficos() {

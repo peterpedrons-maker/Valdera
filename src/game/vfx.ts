@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { TERRAIN_GLSL } from "../sim/terrain";
+import { RELEVO_GLSL } from "./relevo";
 import { LAYER_FX } from "./render";
 import { Rig, EMPTY_PARTS } from "./rig";
 import { toon } from "./materials";
@@ -12,7 +12,7 @@ function fx<T extends THREE.Object3D>(o: T): T {
 
 // ------------------------------------------------------------------ partículas
 const pVert = /* glsl */ `
-${TERRAIN_GLSL}
+${RELEVO_GLSL}
 attribute float aSize;
 attribute float aAlpha;
 attribute vec3 aColor;
@@ -516,7 +516,7 @@ export class VFX {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       uniforms: { uColor: { value: new THREE.Color(color) }, uA: { value: 1 }, uT: { value: 0 } },
-      vertexShader: TERRAIN_GLSL + `varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 wp = viewMatrix * tW(modelMatrix * vec4(position,1.0)); vN = normalize(normalMatrix * normal); vV = normalize(-wp.xyz); vY = position.y; gl_Position = projectionMatrix * wp; }`,
+      vertexShader: RELEVO_GLSL + `varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 wp = viewMatrix * tW(modelMatrix * vec4(position,1.0)); vN = normalize(normalMatrix * normal); vV = normalize(-wp.xyz); vY = position.y; gl_Position = projectionMatrix * wp; }`,
       fragmentShader: `uniform vec3 uColor; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying float vY;
         void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); float band = 0.5 + 0.5 * sin(vY * 14.0 - uT * 6.0);
           gl_FragColor = vec4(uColor * (f * 1.6 + band * 0.12), (f * 0.9 + 0.08) * uA); }`,
