@@ -40,6 +40,8 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, cou
 - Um mapa diz quanto de cada material há em cada ponto; quem desenha a borda é a **altura das
   texturas** (a grama entra na junta da calçada, a folha cai por cima da terra). Nada de borrão.
 - Calçada = cidade; terra = estrada e terreiro; folhiço = mata; cascalho = margem; arada = lavoura.
+- **Chão é fundo**: onde tem gente e luta, ele é calmo (pedras quase do mesmo tom, junta rasa, um pouco mais escuro que as roupas).
+  Quem salta aos olhos é personagem e monstro. Chão novo: fotografe com moradores em cima, de dia e de noite.
 - Barrancos (`PLATEAUS` em `src/sim/data/vale.ts`): degrau de rocha que bloqueia, com uma rampa.
 
 ## 5. Gente e bichos (`src/game/gear.ts`, `rig.ts`, `stance.ts`)

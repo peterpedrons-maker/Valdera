@@ -251,20 +251,21 @@ def cascalho(r):
 
 
 def calcada(r):
-    cid, e, rn, rel = voronoi(r, 9, 10, 0.55, 9, brick=True)
+    # chão de cidade: calmo de propósito. Pedras maiores, quase do mesmo tom, junta rasa: quem tem que saltar é gente e monstro
+    cid, e, rn, rel = voronoi(r, 7, 8, 0.5, 9, brick=True)
     e = blur(e, 1.2)
     dome = ss(0.5, 13, e)
     grain = fbm(r, 9, 3)
     h = dome * (0.72 + rn[..., 0] * 0.16) + (grain - 0.5) * 0.09 * dome
     # inclinação própria de cada pedra
-    h += dome * (rel[..., 0] * (rn[..., 1] - 0.5) + rel[..., 1] * (rn[..., 2] - 0.5)) * 0.35
-    stone = tint(0.80 + rn[..., 0] * 0.34, (rn[..., 1] - 0.5) * 2.2) * (0.93 + 0.14 * grain)[..., None]
-    gr = tint(0.70 + 0.1 * noise(r, 12), np.full((N, N), 0.9))
-    moss = ss(0.52, 0.66, noise(r, 34))
-    gr = gr * (1 - moss[..., None]) + rgb(0.46, 0.60, 0.28) * moss[..., None]
+    h += dome * (rel[..., 0] * (rn[..., 1] - 0.5) + rel[..., 1] * (rn[..., 2] - 0.5)) * 0.16
+    stone = tint(0.93 + rn[..., 0] * 0.11, (rn[..., 1] - 0.5) * 0.7) * (0.97 + 0.06 * grain)[..., None]
+    gr = tint(0.80 + 0.06 * noise(r, 12), np.full((N, N), 0.5))
+    moss = ss(0.6, 0.76, noise(r, 34)) * 0.45
+    gr = gr * (1 - moss[..., None]) + rgb(0.60, 0.68, 0.48) * moss[..., None]
     k = ss(1.0, 4.5, e)[..., None]
     h += (1 - k[..., 0]) * moss * 0.16
-    finish("calcada", h, gr * (1 - k) + stone * k, relief=1.15, cav=0.4)
+    finish("calcada", h, gr * (1 - k) + stone * k, relief=0.7, cav=0.22)
 
 
 def lajota(r):

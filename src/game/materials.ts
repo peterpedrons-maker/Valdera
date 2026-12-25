@@ -263,7 +263,7 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
   gPut(w1.a, ${L(SURF.cascalho)}, vec3(0.40, 0.32, 0.19), 0.0, 0.35, 1.0);
   gPut(w2.r, ${L(SURF.arada)}, vec3(0.215, 0.118, 0.055), 0.0, 0.3, 1.0);
   gPut(w2.g, ${L(SURF.rocha)}, vec3(0.27, 0.235, 0.20), 0.0, 0.6, 1.0);
-  gPut(w1.b, ${L(SURF.calcada)}, vec3(0.245, 0.212, 0.178), 0.0, 0.75, 1.0);
+  gPut(w1.b, ${L(SURF.calcada)}, vec3(0.198, 0.182, 0.166), 0.1, 0.5, 0.7);
   // molhado: fundo do raso e beira d'água
   gCol *= mix(vec3(1.0), vec3(0.5, 0.56, 0.58), w2.b);
   surfDh = vec2(dot(gSl, gDx), dot(gSl, gDy));
