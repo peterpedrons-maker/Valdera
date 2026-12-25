@@ -457,6 +457,7 @@ button.q:hover { filter: brightness(1.25); }
 .w-ajuda { width: min(520px, calc(100% - 24px)); margin-left: -260px; }
 .w-ajuda .btn { width: 100%; margin-top: 16px; }
 .w-ajuda .controls dd { font: 500 16.5px/1.3 var(--serif); }
+.sem-placa { position: absolute; inset: 0; z-index: 30; display: grid; place-content: center; padding: 24px; text-align: center; font: 600 19px/1.5 var(--serif); color: #f0e2c0; background: #0c0906f2; }
 .opts { display: grid; gap: 8px; }
 .graf { display: grid; gap: 7px; }
 .graf > span { font: 600 16.5px/1.2 var(--serif); }

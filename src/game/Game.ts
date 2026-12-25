@@ -225,6 +225,19 @@ export class Game {
     this.pr = new PixelRenderer(this.canvas);
     conhecePlaca(this.pr.placa);
     marcaEntrada(true);
+    // a placa de vídeo desistiu: para tudo, avisa e, na próxima vez, abre leve
+    this.canvas.addEventListener("webglcontextlost", (e) => {
+      if (this.fim) return;
+      e.preventDefault();
+      marcaEntrada(true);
+      this.fim = true;
+      cancelAnimationFrame(this.raf);
+      if (!this.prova) saveCharacter(this.ch.d);
+      const m = document.createElement("div");
+      m.className = "sem-placa";
+      m.textContent = "A placa de vídeo parou de responder. O seu personagem está salvo. Recarregue a página: o jogo vai abrir em gráfico leve.";
+      container.appendChild(m);
+    });
     this.overlay = new Overlay(container);
     this.ch = new Character(data);
     data.quests ??= {};
@@ -1126,7 +1139,7 @@ export class Game {
     const { x, z } = this.world.me, d = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - z);
     for (const id of new Set([...zones].sort((a, b) => d(a) - d(b)).flatMap((q) => (q.mix ? q.mix.map((e) => e[0]) : [q.monster])))) {
       const t = MONSTERS[id], body = t.body ?? id;
-      if (isCreature(id)) prebuild(body, id);
+      if (isCreature(body)) prebuild(body, id);
       else if (isPessoa(id) || isPessoa(body)) prebuildPessoa(t.rare && isPessoa(id) ? id : body);
       else prebuildFera(body, id);
       if (t.boss) this.golpes.warm(t.moves ?? []), aqueceChefe(t);
@@ -1173,8 +1186,12 @@ export class Game {
     setTimeout(() => marcaEntrada(false), 4000);
     if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
     this.last = performance.now();
+    // no máximo 60 quadros por segundo: monitor de 144 Hz faria a placa trabalhar mais que o dobro à toa
+    let vez = 0;
     const loop = (t: number) => {
       this.raf = requestAnimationFrame(loop);
+      if (t < vez - 2) return;
+      vez = Math.max(vez + 1000 / 60, t - 1000 / 60);
       this.frame(t);
     };
     this.raf = requestAnimationFrame(loop);

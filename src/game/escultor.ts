@@ -18,8 +18,29 @@ function proximo() {
   if (ocupado || !worker()) return;
   let k = "", b: Job | undefined;
   for (const [key, j] of jobs) if (!j.foi && (!b || j.peso > b.peso || (j.peso === b.peso && j.ordem < b.ordem))) (k = key), (b = j);
-  if (b) (ocupado = b.foi = true), w!.postMessage({ key: k, ...b.msg });
+  if (b) (ocupado = b.foi = true), w!.postMessage({ key: k, ...b.msg }), vigia(k);
 }
+// escultura que não acaba não pode ficar comendo processador e memória: o Worker é trocado e o jogo segue sem aquele corpo
+let relogio = 0;
+function vigia(k: string) {
+  clearTimeout(relogio);
+  relogio = window.setTimeout(() => {
+    if (!ocupado || !jobs.has(k)) return;
+    console.error("escultura não terminou: " + k.slice(0, 80));
+    jobs.delete(k);
+    w?.terminate();
+    w = undefined;
+    ocupado = alive = false;
+    proximo();
+  }, 40000);
+}
+const faz = (j: Job): Geo | null => {
+  try {
+    return j.aqui();
+  } catch (e) {
+    return console.error(e), null;
+  }
+};
 function pede(key: string, msg: object, aqui: () => Geo, done: (g: Geo) => void, peso: number) {
   const j = jobs.get(key);
   if (j) (j.peso = Math.max(j.peso, peso)), j.done.push(done);
@@ -32,17 +53,17 @@ export function apressa(body: string, id: string) {
   if (j) j.peso = JA;
 }
 
-function give(key: string, g: Geo) {
+function give(key: string, g: Geo | null) {
   const j = jobs.get(key);
   jobs.delete(key);
-  j?.done.forEach((f) => f(g));
+  if (g) j?.done.forEach((f) => f(g));
 }
 // sem Worker: resolve o que ficou esperando
 function fallback() {
   w?.terminate();
   w = null;
   // gente na hora; bicho, um por vez, com o jogo respirando entre eles
-  for (const [key, j] of [...jobs]) if (!key.startsWith("bicho:")) give(key, j.aqui());
+  for (const [key, j] of [...jobs]) if (!key.startsWith("bicho:")) give(key, faz(j));
   aosPoucos();
 }
 let andando = false;
@@ -54,7 +75,7 @@ function aosPoucos() {
   setTimeout(() => {
     andando = false;
     const j = jobs.get(k);
-    if (j) give(k, j.aqui());
+    if (j) give(k, faz(j));
     aosPoucos();
   }, 180);
 }
@@ -69,7 +90,7 @@ function worker() {
       if (pronto) return;
       ocupado = false;
       const j = jobs.get(key);
-      if (erro) return void (j && give(key, j.aqui()), proximo());
+      if (erro) return void (j && give(key, faz(j)), proximo());
       const g = new THREE.BufferGeometry();
       for (const q of attrs) g.setAttribute(q.name, new THREE.BufferAttribute(q.array, q.size));
       if (index) g.setIndex(new THREE.BufferAttribute(index, 1));

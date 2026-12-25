@@ -183,6 +183,9 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 ## 13. Desempenho (vale pra tudo que entrar no jogo)
 - **Nada de trabalho longo num quadro só**: corpo se esculpe no Worker (`esculpir`), nunca na linha principal; chão se pinta em
   fatias de 4 linhas com o que já foi calculado guardado no bloco (`GroundMem`). Andando, nenhum quadro deve passar de ~15 ms de CPU.
+- **Escultura tem tamanho máximo**: peça longe do corpo faz a grade crescer com o espaço vazio (já pediu 1,6 GB e congelou o PC).
+  `npm run corpos` (roda em todo build) mede os corpos do jogo e barra o que passar de 6 milhões de pontos; em jogo, `GRADE.max`
+  engrossa em vez de crescer, e o `escultor.ts` troca o Worker que passar de 40 s. Enfeite de raro assenta no corpo de verdade.
 - **Malha passa por `enxuga`** (corpo, arma, peça solta de chefe) antes de ir pra cena.
 - **Fora da tela não se anima nem se desenha** (`Game.naVista`): monstro, morador, barra de vida. Chefe tem folga maior.
 - **Tela que sumiu sai da página**: escondida por CSS ela continua animando (foi o caso da tela de carregamento).

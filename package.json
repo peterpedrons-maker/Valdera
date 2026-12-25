@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && npm run sons && vite build",
+    "build": "tsc -b && npm run sons && npm run corpos && vite build",
     "sons": "node tools/confere-sons.mjs",
+    "corpos": "node tools/confere-corpos.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

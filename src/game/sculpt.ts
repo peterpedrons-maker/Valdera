@@ -312,6 +312,7 @@ export function charTex(hex: string, shine: number): number {
 }
 // multiplica o tamanho do voxel de tudo que for esculpido (figurantes: malha mais leve e rápida)
 export const SCULPT_LOD = { k: 1 };
+export const GRADE: { max: number; mede?: (pontos: number) => void } = { max: 6e6 };
 export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: SculptOpts = {}): THREE.BufferGeometry {
   voxel *= SCULPT_LOD.k;
   const groups = opts.groups;
@@ -355,6 +356,20 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
   const nx = Math.ceil((max.x - min.x) / voxel) + 1;
   const ny = Math.ceil((max.y - min.y) / voxel) + 1;
   const nz = Math.ceil((max.z - min.z) / voxel) + 1;
+  // Trava: uma peça perdida longe do corpo já fez a grade pedir 1,6 GB e congelar o PC. Corpo normal fica abaixo de 3 milhões
+  // de pontos (tools/confere-corpos.mjs confere todos a cada build); se um passar, sai mais grosso, nunca maior.
+  const pontos = nx * ny * nz;
+  const mede = GRADE.mede;
+  if (mede) {
+    // conferência: anota o tamanho e esculpe bem grosso, só pra seguir adiante depressa
+    mede(pontos);
+    GRADE.mede = undefined;
+    const g = sculpt(prims, (voxel / SCULPT_LOD.k) * Math.max(6, Math.cbrt(pontos / 5e3)), aoStrength, opts);
+    GRADE.mede = mede;
+    return g;
+  }
+  if (!Number.isFinite(pontos)) throw new Error("escultura sem tamanho");
+  if (pontos > GRADE.max) return sculpt(prims, (voxel / SCULPT_LOD.k) * Math.cbrt(pontos / GRADE.max) * 1.1, aoStrength, opts);
   // Blocos: cada pedaço do espaço guarda só os grupos e as formas que podem mudar o resultado ali dentro
   // (limites pela esfera envolvente e pelo valor no centro do bloco). O campo é o mesmo; a conta é bem menor.
   const BS = voxel * 6, HALF = (BS * Math.sqrt(3)) / 2, bx = Math.ceil((nx * voxel) / BS) + 1, by = Math.ceil((ny * voxel) / BS) + 1;

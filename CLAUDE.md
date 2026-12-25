@@ -50,7 +50,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Campo de Prova** (tela de início → `src/ui/Prova.tsx`, personagem montado por `src/sim/prova.ts`, nunca vai pro save) pra lutar com qualquer monstro em qualquer nível.
 
-- **Desempenho** (regra em VISUAL.md, seção 13): malhas simplificadas por `src/game/enxuga.ts` (com versão leve pra sombra), nada fora da tela é desenhado (`Game.naVista`), luzes em número fixo (`luzes.ts`), materiais montados aos poucos no carregamento (`aquecimento.ts`), relevo como textura na placa (`relevo.ts`), posições só do que está visível (`arvore.ts`), níveis de gráfico e medidor de quadros em `src/game/qualidade.ts` (`src/ui/Graficos.tsx` em Opções).
+- **Desempenho** (regra em VISUAL.md, seção 13): `npm run corpos` confere o tamanho de toda escultura a cada build; malhas simplificadas por `src/game/enxuga.ts` (com versão leve pra sombra), nada fora da tela é desenhado (`Game.naVista`), luzes em número fixo (`luzes.ts`), materiais montados aos poucos no carregamento (`aquecimento.ts`), relevo como textura na placa (`relevo.ts`), posições só do que está visível (`arvore.ts`), níveis de gráfico e medidor de quadros em `src/game/qualidade.ts` (`src/ui/Graficos.tsx` em Opções).
 
 - **Visual: siga `VISUAL.md`** — texturas próprias pintadas por
 `tools/texturas.py` (→ `src/assets/surf/`, usadas por `src/game/surface.ts`, com relevo), casas/telhados/muros montados com o kit

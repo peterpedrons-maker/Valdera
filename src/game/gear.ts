@@ -1154,6 +1154,7 @@ function cached(kind: string, prims: Prim[], bones: string[], voxel: number, mak
   let g = partCache.get(key);
   if (!g) {
     g = make();
+    if (partCache.size > 40) partCache.delete(partCache.keys().next().value!); // peça cheia pesa megas: guarda só as últimas
     partCache.set(key, g);
   }
   return g;
@@ -1163,6 +1164,8 @@ const charCache = new Map<string, Geo>();
 // a arma não muda o corpo
 export const charKey = (a: Appearance, eq: Equipment, lod = 1) => JSON.stringify(a) + "|" + SLOTS.filter((s) => s.id !== "weapon" && s.id !== "offhand").map((s) => eq[s.id] ?? "-").join(",") + "@" + lod;
 export const madeGeometry = (key: string) => charCache.get(key);
+// no Worker a malha pronta já foi embora pra página: guardar outra cópia, sem emagrecer, só enche a memória
+export const esqueceCorpos = () => charCache.clear();
 export const keepGeometry = (key: string, g: Geo) => void charCache.set(key, g);
 export function characterGeometry(a: Appearance, eq: Equipment, lod = 1): Geo {
   const key = charKey(a, eq, lod);

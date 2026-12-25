@@ -258,8 +258,14 @@ export function esculpeFera(kind: string, id: string): THREE.BufferGeometry {
   });
   def.tail.forEach((t, i) => groups.push(t.map((p) => shift(p, bones[2 + def.legs.length * 2 + i].at))));
   groups = espalhaPelo(def.pelo, groups);
-  // a marca do raro é escrita nas coordenadas soltas da cabeça
-  if (id in ENFEITES) { const c: Prim[] = [], h: Prim[] = []; enfeitar(id, [c, h]); groups[0].push(...c); groups[1].push(...h.map((p) => shift(p, def.neck))); }
+  // a marca do raro assenta no corpo de verdade (sem ele o raio não bate em nada e a peça vai parar a metros dali);
+  // a da cabeça é escrita nas coordenadas soltas dela
+  if (id in ENFEITES) {
+    const c = [...def.body], h = [...def.head], nc = c.length, nh = h.length;
+    enfeitar(id, [c, h]);
+    groups[0] = [...groups[0], ...c.slice(nc)];
+    groups[1] = [...groups[1], ...h.slice(nh).map((p) => shift(p, def.neck))];
+  }
   const geo = sculpt(groups.flat(), cfg.voxel, 0.3, { groups, k: cfg.k, texFn: (h) => (familia.has(h) ? 12 : 0), counter: 0.24, tie: 0.003, familia });
   skinBones(geo, bones, cfg.blend);
   return geo;

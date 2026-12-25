@@ -17,7 +17,7 @@ interface Pessoa {
   glow?: string;
   alpha?: number;
 }
-const MAN: Appearance = { female: false, skin: "#d8a078", hair: "short", hair1: "#4a3020", hair2: "#7a5236", beard: "short", shirt: "#c8b898", pants: "#5a4a3c" };
+export const MAN: Appearance = { female: false, skin: "#d8a078", hair: "short", hair1: "#4a3020", hair2: "#7a5236", beard: "short", shirt: "#c8b898", pants: "#5a4a3c" };
 const LT = (m: string, d: string, l: string) => ({ "#a8683a": m, "#6a3f24": d, "#cc9058": l });
 const PL = (m: string, d: string, l: string, g: string) => ({ "#b3bfcd": m, "#75849a": d, "#e6edf5": l, "#e8b448": g, "#a87828": d });
 const boots = { feet: "botas-couro" }, NO = 22;
