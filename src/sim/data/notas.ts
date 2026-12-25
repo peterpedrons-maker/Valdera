@@ -1,4 +1,5 @@
 import { BZ } from "./baixada";
+import { DZ, breuX } from "./breu";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
 import type { Nota } from "./mina";
@@ -8,6 +9,7 @@ import type { Nota } from "./mina";
 const E = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + EZ, titulo, texto });
 const O = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + MZ, titulo, texto });
 const V = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + BZ, titulo, texto });
+const W = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + DZ, titulo, texto });
 export const NOTAS: Nota[] = [
   E(-98, 53, "Quatorze cruzes", "Amaro, Quim, Zeferino, Bento Velho… Quatorze nomes e nenhuma cova: não havia o que enterrar."),
   E(-106, 57, "Boca da mina", "As tábuas foram arrancadas faz pouco. Tem marca de roda fresca no barro."),
@@ -73,4 +75,30 @@ export const NOTAS: Nota[] = [
   V(4, -110, "O livro da igreja", "Duzentos e doze nomes. Os riscados estão enterrados. Embaixo, com outra tinta, ele foi anotando os que nasceram depois."),
   V(-99, -61, "Figueira", "Quando soltaram os corvos eles não foram embora. Pousaram aqui e ficaram olhando a vila."),
   V(-3, 110, "Muro da febre", "Tresvias ergueu numa noite, pra doença não passar. Quem estava fugindo ajudou a empilhar."),
+  V(100, -1, "Estrada da madeira", "Por aqui chegaram noventa e sete caixões, de cinco em cinco. A marca da roda ainda afunda mais na ida."),
+  // ---- Mata do Breu
+  W(-88, 47, "A lanterna", "Fogo de breu dentro de vidro grosso. Dá pra ver do outro lado da mata, que é pra isso."),
+  W(-101, 54, "Tábua dos nomes", "Trinta e nove, sem corpo e sem data. No fim sobrou uma linha em branco."),
+  W(-63, 82, "Casa do Resineiro", "Duzentas cumbucas empilhadas pela boca. Ele sangrava um pinheiro por dia e deixava os outros seis descansarem."),
+  W(-20, 85, "Pinheiro sangrado", "O corte certo tem dois dedos. Estes têm um palmo, um em cima do outro, até secar."),
+  W(40, 86, "Forno aceso", "Sessenta anos sem ninguém pra buscar o breu. A lenha é de hoje."),
+  W(90, 114, "Porta da serraria", "As tábuas estão pregadas pelo lado de dentro. Encostando o ouvido dá pra escutar a serra."),
+  W(80, 114, "Caixões", "Cento e quinze, pagos adiantado pelo coveiro de Vila Velha. Cada um com a medida de alguém."),
+  W(-71, 12, "Ossada", "Tem boi, tem veado e tem um capacete da milícia. O arreio de couro nem mastigaram."),
+  W(92, 50, "Pinguela", "Trinta troncos amarrados com corda. A corda apodreceu; o que segura agora é o fio."),
+  W(41, 44, "Derrubada", "Dava pra abrir um mapa em cima de cada toco. Cortaram em onze dias o que o resineiro guardava pros netos."),
+  W(40, 50, "Serra presa", "Dois cabos, um pra cada homem. Pararam no meio da puxada."),
+  W(-36, -8, "Roda", "Doze, do mesmo tamanho, em círculo perfeito. Embaixo de cada um aparece a ponta de um cabo."),
+  W(-78, -32, "Tronco Oco", "Caiu antes do império. Quarenta passos de ponta a ponta, e ninguém nunca contou por dentro."),
+  W(42, 8, "Parede das canecas", "Quarenta pregos, quarenta canecas. Naquela noite ninguém voltou pra tomar café."),
+  W(51, 0, "Tábua do turno", "Um risco por carga entregue. O último foi feito com pressa e não chegou até embaixo."),
+  W(-50, -66, "O véu", "Um tronco a mais por semana. O pano já dá a volta."),
+  W(8, -29, "Pinheiro-Mãe", "Setecentos anéis. Era proibido encostar nele, e ninguém lembrava por quê até ver o miolo."),
+  W(13, -29, "Machados", "Quarenta, no chão, apontando pra fora. Largaram todos na mesma hora."),
+  W(101, -58, "Casulo com luz", "Tem um lampião aceso lá dentro. É da milícia, e o vidro está limpo."),
+  W(106, -56, "Cortina de fio", "Grossa como lona. Quando se encosta a mão, alguma coisa do outro lado encosta também."),
+  W(4, -115, "Torre da Corneta", "“Dois longos e um curto: voltem pra casa.” A corneta está torta de tanto uso, e tem marca de dente no bocal."),
+  W(0, -108, "Trinta e nove machados", "Fincados um do lado do outro, no capricho. Ele trouxe todos. Só não achava os donos."),
+  W(breuX(108), 109, "Estrada Afundada", "A entrega noventa e oito. O barro subiu num ano, e o que tem embaixo do barro é o Brejo Fundo."),
+  W(breuX(20) + 3, 22, "Marcas na casca", "Um V a cada dez passos, pra achar a volta. Do outro lado do tronco tem outro, e mais outro."),
 ];

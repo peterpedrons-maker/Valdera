@@ -1506,7 +1506,8 @@ export class Game {
     this.sun.target.updateMatrixWorld();
 
     // dia e noite: a luz do sol esquenta no fim da tarde; à noite só tochas, janelas e a lanterna
-    const night = this.night;
+    // debaixo da mata fechada (Breu) a sombra vale o dia inteiro
+    const night = this.cave || this.region === "vale" ? this.night : Math.max(this.night, TERRAS[this.region].breu ?? 0);
     const hr = this.clock * 24, gold = Math.max(0, 1 - Math.abs(hr - 18) / 1.8, 1 - Math.abs(hr - 6.4) / 1.4);
     this.sun.color.set("#fff0d2").lerp(new THREE.Color("#ff9a52"), gold * 0.75);
     this.sun.intensity = this.cave ? 1.7 : 2.25;

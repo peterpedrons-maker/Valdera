@@ -7,7 +7,8 @@
 // TypeScript aqui e, na placa de vídeo, como mapa de alturas tirado daqui (game/relevo.ts).
 
 import { LAKE, PLATEAUS, type Plateau } from "./data/vale";
-import { BARRANCOS_B, BZ, LAGOA, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
+import { BARRANCOS_B, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
+import { BARRANCOS_D, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
 import { ATERRO, BARRANCOS, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
 import { BARRANCOS_M, MZ, PLANOS_M, morroX, naMorro } from "./data/morro";
 
@@ -28,7 +29,7 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
 export function terrainH(x: number, z: number): number {
   if (x > 300) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
-  for (const p of naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
+  for (const p of naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
     const { f, w } = plateauAt(p, x, z);
     h += p.h * ss(-w, w, f);
@@ -60,10 +61,20 @@ function baixadaBase(x: number, z: number): number {
   const h = 0.9 * Math.sin(x * 0.04 + 1.1) * Math.sin(lz * 0.036 + 0.4) + 0.5 * Math.sin(x * 0.025 + lz * 0.019 + 0.7) + 0.25 * Math.sin(x * 0.09 - lz * 0.05) + 0.7;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_B) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = x < -95 ? ss(5, 17, Math.abs(lz - OESTE)) : 1;
+  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = x < -95 ? ss(5, 17, Math.abs(lz - OESTE)) : x > 95 ? ss(5, 17, Math.abs(lz - LESTE_B)) : 1;
   return h * flat - 1.1 * (1 - ss(LAGOA[2], LAGOA[3], Math.hypot(x - LAGOA[0], lz - LAGOA[1]))) + ss(112, 142, e) * 14 * pass;
 }
+// Mata do Breu: chão ondulado de mata, garganta no oeste (por onde se chega) e no sul, onde a estrada desce pro atoleiro
+function breuBase(x: number, z: number): number {
+  const lz = z - DZ;
+  const h = 1.7 * Math.sin(x * 0.046 + 0.3) * Math.sin(lz * 0.041 + 2.0) + 0.9 * Math.sin(x * 0.027 + lz * 0.023 + 1.3) + 0.45 * Math.sin(x * 0.085 - lz * 0.06) + 1.1;
+  let flat = 1;
+  for (const [cx, cz, a, b] of PLANOS_D) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
+  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = x < -95 ? ss(5, 17, Math.abs(lz - OESTE_D)) : lz > 95 ? ss(6, 18, Math.abs(x - breuX(lz))) : 1;
+  return h * flat - 0.7 * ss(100, 116, lz) * (1 - ss(8, 15, Math.abs(x - breuX(lz)))) + ss(112, 142, e) * 15 * pass;
+}
 export function terrainBase(x: number, z: number): number {
+  if (naBreu(z)) return breuBase(x, z);
   if (naBaixada(z)) return baixadaBase(x, z);
   if (naMorro(z)) return morroBase(x, z);
   if (naEstrada(z)) return estradaBase(x, z);
@@ -94,5 +105,5 @@ export function terrainBase(x: number, z: number): number {
 }
 
 // o que a placa de vídeo precisa (game/relevo.ts): todos os barrancos numa lista só e até onde cada um alcança
-export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B];
+export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B, ...BARRANCOS_D];
 export const BARRANCO_CAIXA = (r: number) => r * 1.2 + 4.5;

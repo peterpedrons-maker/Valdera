@@ -4,6 +4,7 @@ import { animeMaterial } from "./materials";
 import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
 import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
+import { DHALF, DZ, mata as mataBreu, noCaminho as noCaminhoD } from "../sim/data/breu";
 import { MHALF, MZ, mata as mataMorro, noCaminho as noCaminhoM } from "../sim/data/morro";
 import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, onRoad, waterAt } from "../sim/data/vale";
 
@@ -246,6 +247,19 @@ export class Critters {
       const x = (r() - 0.5) * BHALF * 1.6, z = BZ + (r() - 0.3) * BHALF * 1.4;
       if (noCaminhoB(x, z, 3) || !this.free(x, z, 0.8) || mataBaixada(x, z) > 0.4) continue;
       for (let k = 0; k < 2; k++) this.add("coelho", x + k * 1.4, z + k, [x, z, 5], 1, r() * 6);
+      n++;
+    }
+  }
+  // bichos da Mata do Breu: os do pouso, e cervo na beira das clareiras
+  povoaBreu() {
+    const r = rng(7027);
+    this.add("cavalo", -78.4, DZ + 52.4, [-78.4, DZ + 52.4, 0], 1, 0.5);
+    this.add("cao", -93, DZ + 50, [-93, DZ + 50, 2.4], 1, 2);
+    for (let i = 0; i < 4; i++) this.add("galinha", -99 + r() * 3, DZ + 37 + r() * 3, [-98, DZ + 38, 2.4], 1, r() * 6);
+    for (let i = 0, n = 0; i < 700 && n < 9; i++) {
+      const x = (r() - 0.5) * DHALF * 1.7, z = DZ + (r() - 0.4) * DHALF * 1.5, f = mataBreu(x, z);
+      if (noCaminhoD(x, z, 3) || !this.free(x, z, 0.8) || f > 0.55) continue;
+      for (let k = 0; k < 2; k++) this.add(n % 3 ? "coelho" : "cervo", x + k * 1.4, z + k, [x, z, 6], 1 - k * 0.1, r() * 6);
       n++;
     }
   }

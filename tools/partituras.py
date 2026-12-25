@@ -195,6 +195,38 @@ def baixada():
     sa.dedilha(40, "Am | Am", [(0, 0, .8)], 45, 50, 3)
     return m
 
+def breu():
+    # a corneta do vigia: dois toques longos e um curto. Começa longe, e no fim quem responde é a mata
+    m = Musica("breu", 66, 4, 24, 23, "igreja", -21)
+    A = "Dm | Dm | Bb | C | Dm | Gm | A | Dm"
+    B = "F | C | Dm | Bb | Gm | Dm | A | A"
+    a = "D4:3 F4:1 | A4:2 G4:1 F4:1 | D4:3 F4:1 | E4:2 G4:2 | F4:1.5 E4:.5 D4:2 | Bb3:2 D4:1 G4:1 | E4:2 C#4:2 | D4:4"
+    b = "A4:2 C5:1 A4:1 | G4:3 E4:1 | F4:2 D4:1 F4:1 | D4:3 r:1 | G4:1.5 A4:.5 Bb4:2 | A4:2 F4:1 D4:1 | E4:2 A4:1 G4:1 | C#4:4"
+    for x, y in ((A, a), (B, b)): confere("breu", 0, x, y, 4)
+    # a corneta: longo, longo, curto. Fora do canto, sempre de longe
+    co = m.parte(60, -27, -0.55, 0.85, agudo=2600)
+    chama = "A3:2.5 r:.5 A3:1 | A3:1.5 r:.5 D4:.75 r:1.25"
+    co.canto(1, chama, 78), co.canto(10, chama, 66, 0), co.canto(21, chama, 84)
+    # resposta, mais longe ainda, do outro lado
+    re = m.parte(58, -33, 0.6, 0.95, agudo=1500)
+    re.canto(3, "D3:2.5 r:.5 D3:1 | D3:4", 56), re.canto(22, "D3:3 r:1 | A2:4", 62)
+    x = m.parte(43, -25, 0, 0.45)
+    x.baixo(0, "Dm | Dm | Dm | Dm", [(0, "r", 3.95, 1)], 38, 58), x.baixo(4, A, [(0, "r", 3.9, 1)], 38, 66), x.baixo(12, B, [(0, "r", 1.9, 1), (2, "q", 1.9, .75)], 38, 72), x.baixo(20, "Dm | Dm | Dm | Dm", [(0, "r", 3.95, 1)], 38, 60)
+    c = m.parte(49, -27, 0, 0.6)
+    c.cama(4, A, 57, 3, 48), c.cama(12, B, 60, 4, 60), c.cama(20, "Dm | Gm | A | Dm", 57, 3, 46)
+    # o canto: clarinete grave primeiro, violoncelo depois
+    cl = m.parte(71, -23, 0.15, 0.55)
+    cl.canto(4, a, 74)
+    vc = m.parte(42, -22.5, -0.1, 0.5)
+    vc.canto(12, b, 84)
+    # harpa rara, como pingo
+    h = m.parte(46, -27, 0.35, 0.7)
+    for i, q in enumerate((A + "|" + B).split("|")): h.dedilha(4 + i, q, [(0, 0, 1), (1.5, 3, .55), (3, 4, .45)] if i % 2 else [(0, 0, 1), (2.5, 4, .5)], 50, 52, 2.4)
+    # o machado, muito longe: dois golpes e espera
+    t = m.parte(0, -33, 0.5, 0.9, bateria=True)
+    t.bate(5, 7, {77: [(0, 1), (2, .8)]}, 62), t.bate(12, 8, {SURDO: [(0, 1), (3.5, .4)]}, 54)
+    return m
+
 def acampamento():
     m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
     P = "G | D/F# | Em | C | G | D | C | G"
@@ -419,4 +451,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, acampamento, fortim, mina, cripta, esconderijo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, acampamento, fortim, mina, cripta, esconderijo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

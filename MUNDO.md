@@ -299,6 +299,33 @@ O acampamento seguro é a **Porteira da Baixada** (Amália, Bia, Tião, Justino,
 pé pelo **leito seco** do ribeirão, a leste da Estrada Velha. A estrada do sul, pra Tresvias, segue fechada pelo Muro da Febre. O sino
 caiu em cima da escada da igreja; este mês Damião, o filho do sineiro, o levantou com três paus e uma talha, e a **Cripta da Vila Velha** abriu.
 
+| | Mata do Breu | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Casa do Resineiro | 25–26 | 1 cogumelo | Poção |
+| 2 | Pinhal das Cumbucas | 25–27 | 3 morcegos | Essência |
+| 3 | Toca do Barranco | 26–27 | 2 lobos | Experiência |
+| 4 | Fornos de Breu | 26–28 | 1 lenhador | Ouro |
+| 5 | Pinguela das Teias | 27–28 | 2 aranhas | Pedra |
+| 6 | Derrubada Velha | 28–29 | 2 lenhadores | Ouro |
+| 7 | Roda de Cogumelos | 28–29 | 3 cogumelos | Poção |
+| 8 | Tronco Oco | 28–30 | 4 morcegos | Essência |
+| 9 | Rancho dos Quarenta | 29–31 | 2 lenhadores e 1 lobo | Equipamento |
+| 10 | Véu das Viúvas | 30–31 | 2 viúvas | Essência |
+| 11 | Pinheiro-Mãe | 31–32 | 4 lobos | Experiência |
+| 12 | Boca dos Casulos | 31–33 | 2 aranhas e 2 viúvas | Equipamento |
+
+**A história da Mata do Breu.** Breu é a resina das tochas e dos cascos do império, e saía daqui: pinheiro sangrado, cumbuca, forno. De
+noite ninguém entrava, e quem se atrasava seguia a corneta do vigia: dois toques longos e um curto. Há sessenta anos Anísio, o coveiro
+de Vila Velha, encomendou duzentos e doze caixões. Quarenta lenhadores cortaram dia e noite, e derrubaram o Pinheiro-Mãe, em que era
+proibido encostar; no miolo tinha âmbar. Naquela noite os lampiões apagaram um atrás do outro. Cada lenhador foi marcando a casca com o
+machado pra achar a volta. Todos marcaram, e agora toda árvore tem marca. O vigia, Simão, tocou até acabar o fôlego e entrou pra buscar um
+por um, chamando com a boca: é o **Uivo**. Trouxe trinta e nove machados e nenhum dono. Noventa e sete caixões foram entregues; cento e
+quinze continuam prontos no pátio da serraria. O acampamento seguro é o **Pouso da Lanterna** (Otília, filha do vigia, o lampianeiro
+Irineu, a catadora Celina, o soldado Nestor, o carpinteiro Caetano, ferreiro, boticária e carroceiro). Chega-se a pé pela **estrada da
+madeira**, a leste da Baixada, depois da Vala da Febre. A saída do sul afundou no barro do Brejo Fundo. A **Serraria Velha** (porta pregada
+por dentro) e os **Casulos do Breu** (cortina de fio na garganta do leste) já estão à vista, fechadas até virarem masmorra. Debaixo da
+mata é sempre meia-luz: os lampiões e os cogumelos acesos iluminam o dia inteiro (`breu` em `terras.ts`).
+
 ### A lista
 
 Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
@@ -310,7 +337,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Estrada Velha ✅ | Continente | 12–20 | Cão Selvagem, Bandido, Besteiro Bandido e mais 3 |
 | Morro dos Ogros ✅ | Continente | 16–26 | Bode Montês, Ogro, Ogro Atirador e mais 3 |
 | Baixada dos Corvos ✅ | Continente | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo e mais 3 |
-| Mata do Breu | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |
+| Mata do Breu ✅ | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |
 | Brejo Fundo | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
 | Campos de Altamonte | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
 | Minas de Ferrovale | Continente | 30–38 | Mineiro Corrompido, Morcego Cego, Golem de Ferro e mais 3 |

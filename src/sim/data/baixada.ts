@@ -19,8 +19,10 @@ import type { Area, Biome, Plateau } from "./vale";
 
 export const BZ = -980;
 export const BHALF = 130;
-export const naBaixada = (z: number) => z <= -840;
+export const naBaixada = (z: number) => z <= -840 && z > -1120; // mais longe já é a Mata do Breu (breu.ts)
 export const OESTE = 62; // z local por onde se chega
+export const LESTE_B = 4; // z local da estrada da madeira, que vai pra Mata do Breu
+export const CHEGADA_B_LESTE: [number, number] = [120, LESTE_B + BZ]; // voltando de lá
 
 const smooth = (t: number) => {
   const c = Math.max(0, Math.min(1, t));
@@ -42,6 +44,7 @@ const VOLTAS: Volta[] = [
   { kind: "lane", w: 1.35, p: [R(88), [24, 95], [40, 96], [62, 89], [80, 78], [90, 66], [95, 46], [93, 24], [88, 4], [82, -20], [73, -42], [64, -56], [46, -75], [24, -87], R(-88)] }, // volta do leste
   { kind: "path", w: 1.1, p: [R(52), [22, 51], [36, 52], [58, 57], [76, 63], [90, 66]] }, // vila → casas de baixo → moinho
   { kind: "path", w: 1.1, p: [R(6), [22, 6], [46, 3], [66, 3], [88, 4]] }, // praça → vala
+  { kind: "lane", w: 1.5, p: [[88, 4], [98, 1], [108, 2], [120, 4], [134, 4]] }, // vala → estrada da madeira → Mata do Breu
   { kind: "path", w: 1.1, p: [[-77, -20], [-54, -27], [-30, -33], R(-34)] }, // milharal → igreja
   { kind: "path", w: 1, p: [[-73, -42], [-88, -52], [-100, -60]] }, // → figueira
   { kind: "path", w: 1, p: [[-60, 36], [-46, 36]] }, // viveiro → beira da lagoa

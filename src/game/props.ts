@@ -389,6 +389,7 @@ export interface GroundFns {
   yard: (x: number, z: number) => number; // 0..1 (terra pisada em volta das casas)
   biome: (x: number, z: number) => { autumn: number; dark: number; dry: number; lush: number; waste: number };
   po?: (x: number, z: number) => number; // 0..1 (pó e lasca de pedra cobrindo a terra: pedreira)
+  folha?: number; // 0..1: quanto do folhiço aparece (mata de pinheiro quase não tem folha solta, e chão calmo ajuda a ver)
   tons?: Partial<typeof TONE>; // cores próprias do gramado deste mapa
   ao: (x: number, z: number) => number; // 0..1 (sombra de contato de árvores, casas e pedras)
 }
@@ -528,7 +529,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
         d[i + 2] = C[2];
         d[i + 3] = ao * 255;
         w1[i] = dirt * 255;
-        w1[i + 1] = leaf * 255;
+        w1[i + 1] = leaf * (f.folha ?? 1) * 255;
         w1[i + 2] = paved * 255;
         w1[i + 3] = sand * 255;
         w2[i] = soil * 255;

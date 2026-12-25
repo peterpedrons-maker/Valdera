@@ -1,11 +1,13 @@
 import type * as THREE from "three";
 import * as B from "../sim/data/baixada";
+import * as D from "../sim/data/breu";
 import * as E from "../sim/data/estrada";
 import * as M from "../sim/data/morro";
 import type { Mapa } from "../sim/data/passagens";
 import type { SpawnZone } from "../sim/data/spots";
 import type { Critters } from "./critters";
 import { buildBaixada } from "./baixada";
+import { buildBreu } from "./breu";
 import { buildEstrada } from "./estrada";
 import { buildMorro } from "./morro";
 import type { WorldBuild } from "./world";
@@ -21,6 +23,7 @@ export interface Terra {
   lugarAt(x: number, z: number): string;
   povoa(c: Critters): void;
   ola: string;
+  breu?: number; // sombra da mata em pleno dia, de 0 a 1: as lanternas fazem diferença o dia inteiro
   luz?: { sol: string; k: number; ceu: number }; // céu próprio: cor que puxa o sol, força do sol e da luz do alto
 }
 export interface Montada {
@@ -29,10 +32,11 @@ export interface Montada {
   abertos: Uint8Array; // quadrados livres
 }
 export const TEMPLE: [number, number] = [1, 146]; // portão de Tresvias
-export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4 }; // "andar" de cada mapa, pras passagens
-export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA }; // onde se acorda
+export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5 }; // "andar" de cada mapa, pras passagens
+export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA }; // onde se acorda
 export const TERRAS: Record<Exclude<Mapa, "vale">, Terra> = {
   estrada: { build: buildEstrada, half: E.EHALF, cz: E.EZ, chegada: E.CHEGADA, zones: E.ESTRADA_ZONES, lugarAt: E.lugarAt, povoa: (c) => c.povoaEstrada(), ola: "Você chegou à Estrada Velha (níveis 12 a 20). O Posto da milícia fica logo à frente." },
   morro: { build: buildMorro, half: M.MHALF, cz: M.MZ, chegada: M.CHEGADA_M, zones: M.MORRO_ZONES, lugarAt: M.lugarAt, povoa: (c) => c.povoaMorro(), ola: "Você chegou ao Morro dos Ogros (níveis 16 a 26). O Pouso dos Canteiros fica logo à frente." },
   baixada: { build: buildBaixada, half: B.BHALF, cz: B.BZ, chegada: B.CHEGADA_B, zones: B.BAIXADA_ZONES, lugarAt: B.lugarAt, povoa: (c) => c.povoaBaixada(), ola: "Você chegou à Baixada dos Corvos (níveis 20 a 28). A Porteira, com gente e fogo aceso, fica logo à frente.", luz: { sol: "#b8c4d8", k: 0.78, ceu: 0.92 } },
+  breu: { build: buildBreu, half: D.DHALF, cz: D.DZ, chegada: D.CHEGADA_D, zones: D.BREU_ZONES, lugarAt: D.lugarAt, povoa: (c) => c.povoaBreu(), ola: "Você chegou à Mata do Breu (níveis 25 a 33). O Pouso da Lanterna, com luz acesa, fica logo à frente.", breu: 0.42, luz: { sol: "#cfe0d8", k: 0.9, ceu: 0.94 } },
 };

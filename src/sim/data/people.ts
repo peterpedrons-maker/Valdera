@@ -13,7 +13,7 @@ export interface Quest {
 }
 export type Service = "refino" | "gravacao" | "armazem";
 export interface Viagem {
-  to: "vale" | "estrada" | "morro" | "baixada";
+  to: "vale" | "estrada" | "morro" | "baixada" | "breu";
   nome: string;
   cost: number;
   visto?: string; // só pra quem já foi lá a pé
@@ -54,7 +54,7 @@ export const PEOPLE: Record<string, Person> = {
   g2: { hello: "Ninguém entra sem ordem da Coroa. Fale com o Henrique se quiser trabalho." },
   lia: { hello: "Oi! Se for pro sítio, siga a estrada e vire a leste depois da estátua." },
   davi: { hello: "Vim do sul a pé. Se ficar sem vida, sente longe dos bichos que você se recupera." },
-  rui: { hello: "Consertei a carroça. Aonde você já chegou a pé, eu levo de volta. Quem nunca foi, vá andando primeiro: o portão do norte está aberto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 120, visto: "estrada" }, { to: "morro", nome: "Pouso dos Canteiros", cost: 260, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
+  rui: { hello: "Consertei a carroça. Aonde você já chegou a pé, eu levo de volta. Quem nunca foi, vá andando primeiro: o portão do norte está aberto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 120, visto: "estrada" }, { to: "morro", nome: "Pouso dos Canteiros", cost: 260, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }, { to: "breu", nome: "Pouso da Lanterna", cost: 280, visto: "breu" }] },
   anselmo: {
     hello: "Você tem cara de quem sabe usar isso aí nas costas.",
     quest: { id: "javalis", title: "O trigal do moleiro", monster: "javali", n: 8, xp: 1500, gold: 160, item: ["legs-enferrujado", 1], ask: "Os javalis estão acabando com o meu trigal! Dê um jeito em 8 deles e eu pago bem.", wait: "Ainda tem javali pisando no meu trigo!", thanks: "Meu trigal agradece! Tome, você mereceu." },
@@ -116,7 +116,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   bento: { hello: "Bigorna no chão, mas o braço é o mesmo. O que vai ser?", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
-  jonas: { hello: "Desço pra Tresvias quando você quiser. E se você já conhece o Pouso dos Canteiros, subo até lá também.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
+  jonas: { hello: "Desço pra Tresvias quando você quiser. E se você já conhece o Pouso dos Canteiros, subo até lá também.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }, { to: "breu", nome: "Pouso da Lanterna", cost: 280, visto: "breu" }] },
   // ---- Pouso dos Canteiros (Morro dos Ogros, 16 a 26)
   abilio: {
     hello: "Meu avô comprava pedra aqui. Dizia que não havia outra igual, e não há.",
@@ -157,7 +157,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   luzia: { hello: "Poeira de pedra no peito, eu curo com chá. Porretada, com sorte.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }, { to: "vale", nome: "Tresvias", cost: 150 }, { to: "baixada", nome: "Porteira da Baixada", cost: 220, visto: "baixada" }] },
+  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }, { to: "vale", nome: "Tresvias", cost: 150 }, { to: "baixada", nome: "Porteira da Baixada", cost: 220, visto: "baixada" }, { to: "breu", nome: "Pouso da Lanterna", cost: 300, visto: "breu" }] },
   // ---- Porteira da Baixada (Baixada dos Corvos, 20 a 28)
   amalia: {
     hello: "Eu nasci ali embaixo. Saí no colo, com seis anos. Voltei de bengala.",
@@ -193,8 +193,37 @@ export const PEOPLE: Record<string, Person> = {
   },
   olavo: { hello: "Aqui a lâmina volta com terra de cova. Limpe antes de guardar.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   alzira: { hello: "Água, só da que eu trouxe. Do poço, nem pra lavar a mão.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  lauro: { hello: "Vim pelo leito seco, carregado de cruz. Volto vazio, se Deus quiser.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 220, visto: "morro" }] },
+  lauro: { hello: "Vim pelo leito seco, carregado de cruz. Volto vazio, se Deus quiser.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 220, visto: "morro" }, { to: "breu", nome: "Pouso da Lanterna", cost: 140, visto: "breu" }] },
   bia: { hello: "Eu assinei o livro com a minha letra! Aí de noite levaram a folha." },
+  // ---- Pouso da Lanterna (Mata do Breu, 25 a 33)
+  otilia: {
+    hello: "Eu tinha nove anos. Meu pai tocava a corneta e eu contava os que voltavam. Naquela noite contei um.",
+    fim: "Hoje escureceu e não chamou ninguém. Dormi a noite inteira. Faz sessenta anos que eu não fazia isso.",
+    quest: { id: "lobos-breu", title: "Eles respondem", monster: "lobo-negro", n: 28, xp: 82000, gold: 5200, item: ["feet-vigia-*", 1], ask: "Escute de noite. Primeiro vem um uivo comprido, depois outro, depois um curto. É o toque de chamar gente pra casa. Só que quem responde são os lobos, e onde os lobos vão ninguém volta. Vinte e oito a menos, e talvez dê pra ouvir direito quem está chamando.", wait: "Andam em bando e procuram as suas costas. Encoste em pedra.", thanks: "Fiquei acordada. Com menos lobo dá pra ouvir melhor. É ele, sim. Eu conheço o fôlego." },
+    depois: [
+      { id: "quarenta", title: "Quarenta", monster: "lenhador-perdido", n: 26, xp: 112000, gold: 7200, item: ["legs-vigia-*", 1], ask: "Eram quarenta na turma. Um saiu: o que veio avisar. Os outros foram marcando a casca com o machado pra achar a volta, e todos marcaram, e agora toda árvore tem marca. Continuam andando lá dentro e cortam o que se mexe. Não são mais eles, eu sei. Mas eu quero poder escrever a data na tábua. Vinte e seis, dos que ainda aparecem.", wait: "Quando ele levanta o machado, conte até um e saia.", thanks: "Pus a data. Ficou torto, a mão tremeu. Faltava só um nome nessa tábua, que eu nunca escrevi, porque ele não era da turma." },
+      { id: "uivo", title: "Dois longos e um curto", monster: "uivo", n: 1, xp: 186000, gold: 11800, item: ["chest-vigia-*", 1], ask: "Meu pai se chamava Simão. Quando a corneta não bastou, ele entrou pra buscar um por um, chamando com a boca. Voltou com um machado. Deixou no pé da torre e entrou de novo. Trinta e nove vezes. Na última já não veio andando em dois pés. Ele ainda está no turno, entende? Ninguém disse que acabou. Suba até a torre e diga.", wait: "Quando ele juntar o ar pra uivar, corra pra longe ou faça ele engolir o uivo.", thanks: "Trouxe a corneta? Me dê. Dois longos… e um curto. Pronto, pai. Voltaram todos. Pode vir." },
+    ],
+  },
+  irineu: {
+    hello: "Acendo um por noite, sempre o próximo. Na conta que eu fiz, chego na torre no ano que vem.",
+    quest: { id: "morcegos-breu", title: "Quem apaga", monster: "morcego-tronco", n: 36, xp: 76000, gold: 4800, item: ["essencia-medio", 8], ask: "Eu acendo, viro as costas, e apaga. Pus vidro grosso, tampa, arame. Ontem fiquei olhando: é morcego. Pousa em cima, abre as asas em volta e abafa, com calma, até a chama morrer. Não é fome, bicho nenhum come lampião. É que eles moravam no escuro primeiro. Trinta e seis. O resto eu espanto com vara.", wait: "No pinhal sangrado e no tronco oco. Vêm de três e de quatro.", thanks: "Nove acesos! Dormi olhando. Agora só falta saber quem apagou os outros, naquela noite, tudo de uma vez." },
+  },
+  celina: {
+    hello: "Venho catar aqui desde menina, sempre na beira. No fundo quem cata é outro.",
+    quest: { id: "cogumelos", title: "Os que andam", monster: "cogumelo", n: 26, xp: 74000, gold: 4700, item: ["pocao-vida-m", 30], ask: "Cogumelo nasce em cima do que apodrece, não tem mistério. Aí tem uma roda, lá no meio, de doze, todos do mesmo tamanho. Eu cavei embaixo de um. Era um cabo de machado, e segurando o cabo… bom. Tapei de volta. De uns tempos pra cá eles levantam e saem andando, como quem lembra o caminho. Vinte e seis. Com respeito.", wait: "Não respire dentro da nuvem. Parece bobagem, e todo mundo respira.", thanks: "Plantei os miúdos na beira da estrada, os que têm luz. Quem se perder segue. É o mínimo." },
+    depois: [
+      { id: "viuvas", title: "Fio de sutura", monster: "viuva-cinza", n: 24, xp: 104000, gold: 6600, item: ["hands-vigia-*", 1], ask: "A Guiomar costura gente com fio de viúva: não rasga, não inflama. Eu catava das teias velhas, na beira. Este ano a beira chegou até aqui. Elas penduram o pano entre os troncos como quem arma um varal, e cada dia tem um tronco a mais. Vinte e quatro, e traga o fio.", wait: "O veneno demora a passar. Beba antes de precisar.", thanks: "Quarenta metros! Dá pra costurar um regimento. Tomara que não precise." },
+    ],
+  },
+  nestor: {
+    hello: "Soldado Nestor. Éramos dois. Eu fico deste lado da luz, por enquanto.",
+    quest: { id: "aranhas", title: "Eu estava na frente", monster: "aranha-gigante", n: 26, xp: 84000, gold: 5400, item: ["shoulders-vigia-*", 1], ask: "O Valente vinha atrás de mim com o lampião. Eu ouvia o passo dele. Aí ouvi só o meu. Quando olhei tinha um fio branco subindo e a luz indo embora no alto, devagar, sem balançar. Lá na garganta do leste tem um casulo com um lampião aceso dentro. Eu vi de longe. Mate vinte e seis dessas coisas. Eu quero chegar perto daquilo.", wait: "O fio prende de longe. Se prender, não puxe: corte.", thanks: "Cheguei. Era o lampião dele, sim. Só o lampião. Então ele largou, entende? Quem larga está com as mãos livres." },
+  },
+  caetano: { hello: "Vila Velha pediu dezessete casas. Desta vez é casa. Da última encomenda que veio de lá, a mata não se recuperou." },
+  baltasar: { hello: "Resina gruda no fio. Limpe com cinza, depois me traga.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  guiomar: { hello: "Leve duas de cada. Uma você vai usar, a outra você vai agradecer.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
+  zeferino: { hello: "Desço carregado até a Baixada e dali pra onde você quiser. De dia.", viagem: [{ to: "baixada", nome: "Porteira da Baixada", cost: 140 }, { to: "estrada", nome: "Posto da Estrada", cost: 230 }, { to: "vale", nome: "Tresvias", cost: 280 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 300, visto: "morro" }] },
   eloi: { hello: "Mestre Abílio disse que se eu acertar cem blocos no esquadro eu viro oficial. Acertei quatro. Um era pequeno." },
 };
 export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []));

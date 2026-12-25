@@ -6,23 +6,24 @@ import { BARRANCO_CAIXA, TODOS_BARRANCOS, terrainBase } from "../sim/terrain";
 // pronta numa textura de 1 ponto por metro; só o degrau do barranco (nítido demais pra isso) continua em conta, e só
 // onde existe um. Camada = mapa. R = altura, G = barrancos que alcançam o ponto (índice + 1, até dois, em base 64).
 const N = 401, MEIO = 200;
-const CZ = [0, -420, -700, -980]; // meio de cada mapa em z: vale, estrada, morro, baixada
-const dados = new Float32Array(N * N * 4 * 2);
-const tex = new THREE.DataArrayTexture(dados, N, N, 4);
+const CZ = [0, -420, -700, -980, -1260]; // meio de cada mapa em z: vale, estrada, morro, baixada, breu
+const K = CZ.length;
+const dados = new Float32Array(N * N * K * 2);
+const tex = new THREE.DataArrayTexture(dados, N, N, K);
 tex.format = THREE.RGFormat;
 tex.type = THREE.FloatType;
 tex.minFilter = tex.magFilter = THREE.NearestFilter;
 const uRelevo = { value: tex };
 const feitos = new Set<number>();
 
-const camada = (z: number) => (z <= -840 ? 3 : z <= -560 ? 2 : z < -200 ? 1 : 0);
+const camada = (z: number) => (z <= -1120 ? 4 : z <= -840 ? 3 : z <= -560 ? 2 : z < -200 ? 1 : 0);
 // calcula o mapa onde está `z` (uma vez só); chame antes de desenhar o mapa
 export function preparaRelevo(z: number) {
   const k = camada(z);
   if (feitos.has(k)) return;
   feitos.add(k);
   // na divisa a fórmula muda de mapa: aqui cada camada continua a do próprio mapa pra fora da borda
-  const perto = [-199.99, -559.99, -839.99, -1e9][k], longe = [1e9, -200.01, -560, -840][k];
+  const perto = [-199.99, -559.99, -839.99, -1119.99, -1e9][k], longe = [1e9, -200.01, -560, -840, -1120][k];
   let o = k * N * N * 2;
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++, o += 2) {
@@ -63,8 +64,8 @@ float degrau(vec2 p, int i) {
 }
 float terrainH(vec2 p) {
   if (p.x > 300.0) return 0.0;
-  int k = p.y <= -840.0 ? 3 : p.y <= -560.0 ? 2 : p.y < -200.0 ? 1 : 0;
-  vec2 q = clamp(vec2(p.x, p.y - (k == 3 ? ${f(CZ[3])} : k == 2 ? ${f(CZ[2])} : k == 1 ? ${f(CZ[1])} : 0.0)) + ${f(MEIO)}, 0.0, ${f(N - 1.001)});
+  int k = p.y <= -1120.0 ? 4 : p.y <= -840.0 ? 3 : p.y <= -560.0 ? 2 : p.y < -200.0 ? 1 : 0;
+  vec2 q = clamp(vec2(p.x, p.y - (k == 4 ? ${f(CZ[4])} : k == 3 ? ${f(CZ[3])} : k == 2 ? ${f(CZ[2])} : k == 1 ? ${f(CZ[1])} : 0.0)) + ${f(MEIO)}, 0.0, ${f(N - 1.001)});
   ivec2 c = ivec2(q);
   vec2 t = q - vec2(c);
   vec2 a = texelFetch(tRelevo, ivec3(c, k), 0).rg;

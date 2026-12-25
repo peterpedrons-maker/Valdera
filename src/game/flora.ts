@@ -548,6 +548,8 @@ export const PALETTES: Record<string, Pal> = {
   red: { dark: "#5a1c18", mid: "#a8412f", light: "#dc7d50" },
   willow: { dark: "#40602f", mid: "#7ba04e", light: "#bfd482" },
   pine: { dark: "#16372f", mid: "#2f6249", light: "#6f9c64" },
+  breu: { dark: "#0f2a26", mid: "#275044", light: "#5c8a62" },
+  breuAzul: { dark: "#112c33", mid: "#2b5358", light: "#6a968c" },
   pineBlue: { dark: "#173539", mid: "#356163", light: "#77a497" },
   dry: { dark: "#5e5030", mid: "#978550", light: "#c9b87c" },
 };

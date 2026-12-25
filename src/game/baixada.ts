@@ -6,6 +6,7 @@ import { DRAW, Plants, Solo, desenhaMini, instanced, mtx, novaLista, variants } 
 import { buildCliffs } from "./cliffs";
 import { buildMarcosBaixada } from "./baixada-marcos";
 import { flameMesh } from "./flame";
+import { RELEVO_GLSL } from "./relevo";
 import { solidTiles } from "./solid";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
@@ -18,26 +19,24 @@ import type { Torch, WorldBuild } from "./world";
 const tmp = new THREE.Vector3();
 
 // névoa rasteira: manchas largas e claras deitadas pouco acima do chão, que deslizam devagar
-function nevoa(g: THREE.Group, r: () => number) {
-  const N = 260, geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+export function nevoa(g: THREE.Group, r: () => number, half: number, cz: number, grossa: (x: number, lz: number) => number, cor: string) {
+  const N = 260, geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1, 8, 8).rotateX(-Math.PI / 2); // dividida pra deitar em cima do relevo
   geo.index = q.index;
   geo.setAttribute("position", q.attributes.position);
   geo.setAttribute("uv", q.attributes.uv);
   const at = new Float32Array(N * 4), sd = new Float32Array(N);
   let n = 0;
   for (let i = 0; i < 4000 && n < N; i++) {
-    const x = (r() - 0.5) * BHALF * 1.9, lz = (r() - 0.5) * BHALF * 1.9, z = lz + BZ, s = 9 + r() * 9;
-    // mais grossa onde é baixo: lagoa, covas, vala, roça. Quase nenhuma na porteira, onde tem fogo aceso
-    const k = 0.18 + lagoa(x, z) * 0.8 + mata(x, z) * 0.3 + (naRoca(x, z) ? 0.35 : 0) + Math.max(0, 1 - Math.hypot(x + 56, lz + 82) / 20) * 0.8 + Math.max(0, 1 - Math.hypot(x - 66, lz + 60) / 22) * 0.6 + Math.max(0, 1 - Math.hypot(x - 88, lz - 4) / 17) * 0.6;
-    if (r() > k || Math.hypot(x + 92, lz - 66) < 24) continue;
-    at.set([x, terrainH(x, z) + 0.35 + r() * 0.5, z, s], n * 4), (sd[n++] = r());
+    const x = (r() - 0.5) * half * 1.9, lz = (r() - 0.5) * half * 1.9, z = lz + cz, s = 9 + r() * 9;
+    if (r() > grossa(x, lz)) continue;
+    at.set([x, 0.4 + r() * 0.5, z, s], n * 4), (sd[n++] = r());
   }
   geo.instanceCount = n;
   geo.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4));
   geo.setAttribute("sd", new THREE.InstancedBufferAttribute(sd, 1));
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, cor: { value: new THREE.Color("#c8ccd0") } },
-    vertexShader: "attribute vec4 at; attribute float sd; uniform float t; varying vec2 u; varying float s; void main(){ u = uv - 0.5; s = sd; vec3 p = position * at.w; p.xz += at.xz + vec2(sin(t * 0.05 + sd * 40.0) * 3.0 + t * 0.0, cos(t * 0.043 + sd * 27.0) * 2.0); p.y += at.y; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }",
+    transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, cor: { value: new THREE.Color(cor) } },
+    vertexShader: RELEVO_GLSL + "attribute vec4 at; attribute float sd; uniform float t; varying vec2 u; varying float s; void main(){ u = uv - 0.5; s = sd; vec3 p = position * at.w; p.xz += at.xz + vec2(sin(t * 0.05 + sd * 40.0) * 3.0 + t * 0.0, cos(t * 0.043 + sd * 27.0) * 2.0); p.y = terrainH(p.xz) + at.y; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }",
     fragmentShader: "uniform float t; uniform vec3 cor; varying vec2 u; varying float s; void main(){ float a = atan(u.y, u.x), d = length(u) * 2.0 * (1.0 + 0.13 * sin(a * 3.0 + s * 20.0) + 0.09 * sin(a * 5.0 - s * 33.0)); float k = smoothstep(1.0, 0.15, d) * (0.105 + 0.04 * sin(t * 0.2 + s * 30.0)); gl_FragColor = vec4(cor, k); }",
   });
   const m = new THREE.Mesh(geo, mat);
@@ -177,7 +176,11 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
   if (logs.length) g.add(instanced(logGeo(2), mat, logs, true, DRAW.mid));
   if (shrooms.length) g.add(instanced(mushroomGeo(5), mat, shrooms, false, DRAW.small));
   low.build(g, mat, leafMat, false, DRAW.mid);
-  const nev = nevoa(g, rnd);
+  // mais grossa onde é baixo: lagoa, covas, vala, roça. Nenhuma na porteira, onde tem fogo aceso
+  const nev = nevoa(g, rnd, BHALF, BZ, (x, lz) => {
+    const z = lz + BZ;
+    return Math.hypot(x + 92, lz - 66) < 24 ? -1 : 0.18 + lagoa(x, z) * 0.8 + mata(x, z) * 0.3 + (naRoca(x, z) ? 0.35 : 0) + Math.max(0, 1 - Math.hypot(x + 56, lz + 82) / 20) * 0.8 + Math.max(0, 1 - Math.hypot(x - 66, lz + 60) / 22) * 0.6 + Math.max(0, 1 - Math.hypot(x - 88, lz - 4) / 17) * 0.6;
+  }, "#c8ccd0");
 
   // ------------------------------------------------------------------ chão, grama e minimapa
   const zero = () => 0, nada = () => false;

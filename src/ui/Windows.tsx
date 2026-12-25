@@ -12,6 +12,7 @@ import { QUESTS } from "@/sim/data/people";
 import { AREAS } from "@/sim/data/vale";
 import { LUGARES } from "@/sim/data/estrada";
 import { LUGARES_B } from "@/sim/data/baixada";
+import { LUGARES_D } from "@/sim/data/breu";
 import { LUGARES_M } from "@/sim/data/morro";
 import { mapaDe } from "@/sim/data/passagens";
 import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
@@ -249,7 +250,7 @@ export function WorldMap({ game, hud }: P) {
   // os lugares de caça deste mapa, do mais fraco ao mais forte
   const spots = fl ? [] : game.world.spots.filter((s) => mapaDe(s.zone.z) === mapa).sort((a, b) => a.zone.levels[0] - b.zone.levels[0] || a.zone.levels[1] - b.zone.levels[1]);
   const quem = (z: (typeof spots)[number]["zone"]) => z.mix ?? [[z.monster, z.groupSize[1]] as [string, number]];
-  const areas = fl ? [] : { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B }[mapa].filter((a) => !spots.some((s) => s.name === a.name));
+  const areas = fl ? [] : { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D }[mapa].filter((a) => !spots.some((s) => s.name === a.name));
   useEffect(() => {
     const c = ref.current!.getContext("2d")!;
     c.imageSmoothingEnabled = true;
