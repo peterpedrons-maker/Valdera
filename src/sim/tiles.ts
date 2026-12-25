@@ -24,6 +24,7 @@ export interface TileMap {
   blocked(x: number, z: number): boolean;
   portal?(x: number, z: number): { to: [number, number]; dir: "up" | "down"; floor: number } | null; // escada
   casa?(x: number, z: number): boolean; // chão de casa: bicho não entra
+  passa?(ax: number, az: number, bx: number, bz: number): boolean; // escada de casa: só por cima e por baixo
 }
 export const cheb = (ax: number, az: number, bx: number, bz: number) => Math.max(Math.abs(ax - bx), Math.abs(az - bz));
 const key = (x: number, z: number) => (x + 2048) * 4096 + (z + 2048);
@@ -288,6 +289,7 @@ export class TileWorld {
   }
   // diagonal só passa se não "cortar" a quina de dois obstáculos
   private open(x: number, z: number, dx: number, dz: number) {
+    if (this.map.passa && !this.map.passa(x, z, x + dx, z + dz)) return false;
     return !dx || !dz || !this.map.blocked(x + dx, z) || !this.map.blocked(x, z + dz);
   }
 

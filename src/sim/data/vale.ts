@@ -5,6 +5,7 @@
 // sobe serpenteando até a saída pra Estrada Velha no norte. O Rio Manso corta o vale de oeste
 // a leste e deságua no Lago Espelho; quanto mais longe da cidade, mais forte o monstro.
 
+import { CASAS } from "./casas";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 
 export const MAP_HALF = 160;
@@ -189,7 +190,7 @@ export interface Plateau {
 const P = (x: number, z: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });
 export const PLATEAUS: Plateau[] = [
   P(-27, 114, 8.5, 6.2, 2.7, 0.5),
-  P(35, 109, 11, 7.5, 3.0, 1.5),
+  P(35, 101, 11, 7.5, 3.0, 1.5),
   P(-50, 45, 14, 9, 3.0, 1.2),
   P(-53, 42.5, 6.5, 4.2, 2.3, 0.9),
   P(30, 55, 9, 7, 2.8, 2.8),
@@ -202,15 +203,15 @@ export const PLATEAUS: Plateau[] = [
 
 // calçamento: inteiro dentro da feira, rareando até uns 40 m do portão
 export const paved = (_x: number, z: number) => Math.max(0, Math.min(1, (z - 112) / 16));
-// arrabalde: as casas do lado de fora do portão (x, z do meio; o desenho fica em game/village.ts)
-export const TOWN: [number, number][] = [[-18, 141], [20, 141], [-20.5, 152.5], [20.5, 152.5], [-17.5, 129.5], [17, 127.5], [-31, 141], [32, 141], [-30.5, 152.5], [31, 152.5]];
 // terra pisada: terreiros e o caminho de cada porta até a estrada
 export function yard(x: number, z: number): number {
   let k = 0;
-  if (z > 120 && Math.abs(x) < 40)
-    for (const [hx, hz] of TOWN) {
-      const s = Math.sign(hx), fz = hz + 3.9, t = Math.max(0, Math.min(1, (x - hx) / (roadX(fz) - hx)));
-      k = Math.max(k, 1 - Math.hypot((x - hx) / 5.6, (z - fz) / 2.2), 1 - Math.abs(z - fz - Math.sin(x * 0.5 + s) * 0.4) / 1.2 - (t <= 0 ? 1 : 0));
+  // arrabalde: terreiro na frente de cada porta e o caminho dela até a estrada
+  if (z > 112 && Math.abs(x) < 56)
+    for (const c of CASAS) {
+      if (c.z < 112) continue;
+      const hx = c.porta, sg = Math.sign(hx), fz = c.z + c.D / 2 + 1.5, t = Math.max(0, Math.min(1, (x - hx) / (roadX(fz) - hx)));
+      k = Math.max(k, 1 - Math.hypot((x - hx) / (c.W * 0.62), (z - fz) / 2.2), 1 - Math.abs(z - fz - Math.sin(x * 0.5 + sg) * 0.4) / 1.3 - (t <= 0 ? 1 : 0));
     }
   k = Math.max(k, 1 - Math.hypot((x - FARM.x) / 8, (z - FARM.z - 6) / 3.4), 1 - Math.hypot(x - MILL.x, z - MILL.z - 1) / 5, 1 - Math.hypot(x - CAMP.x, z - CAMP.z) / 7);
   return Math.max(0, k);
@@ -282,7 +283,7 @@ export interface Area {
   r: number;
 }
 export const AREAS: Area[] = [
-  { name: "Portão de Tresvias", x: 0, z: 150, r: 20 },
+  { name: "Portão de Tresvias", x: 0, z: 150, r: 36 },
   { name: "Campina dos Lobos", x: -45, z: 118, r: 28 },
   { name: "Sítio do Moleiro", x: 88, z: 98, r: 40 },
   { name: "Orla da Mata", x: -100, z: 102, r: 30 },
@@ -317,7 +318,7 @@ const S = (id: string, name: string, lider: string, renda: Renda, modo: Modo, di
 export const SPAWN_ZONES: SpawnZone[] = [
   // perto da cidade (sul do rio)
   { monster: "lobo", x: -45, z: 118, radius: 15, groups: 6, groupSize: [1, 2], respawn: 24, levels: [2, 4], spot: S("campina", "Campina dos Lobos", "Pata Branca", "xp", "sozinho", "Lobos de um ou dois. O melhor lugar pra começar.") },
-  { monster: "lobo", x: 38, z: 130, radius: 11, groups: 4, groupSize: [1, 2], respawn: 24, levels: [2, 4], spot: S("beira-muro", "Beira do Muro", "Uivo Rouco", "pocao", "sozinho", "Do lado do portão: morreu, voltou.") },
+  { monster: "lobo", x: 63, z: 141, radius: 11, groups: 4, groupSize: [1, 2], respawn: 24, levels: [2, 4], spot: S("beira-muro", "Beira do Muro", "Uivo Rouco", "pocao", "sozinho", "Atrás das últimas casas, perto do portão: morreu, voltou.") },
   { monster: "javali", x: 78, z: 112, radius: 18, groups: 8, groupSize: [1, 1], respawn: 28, levels: [5, 7], spot: S("trigal-pisado", "Trigal Pisado", "Focinho Torto", "ouro", "sozinho", "Javalis um a um, dentro da plantação.") },
   { monster: "lobo", x: -96, z: 96, radius: 15, groups: 5, groupSize: [2, 3], respawn: 26, levels: [4, 6], spot: S("orla", "Orla da Mata", "Dente de Folha", "xp", "cuidado", "Bandos de dois e três: puxe pela beirada.") },
   { monster: "javali", x: -22, z: 62, radius: 13, groups: 5, groupSize: [1, 1], respawn: 28, levels: [6, 8], spot: S("barreiro", "Barreiro dos Javalis", "Casco Rachado", "pedra", "sozinho", "Javalis um a um, perto da trilha oeste.") },
@@ -329,7 +330,7 @@ export const SPAWN_ZONES: SpawnZone[] = [
   { monster: "lobo", x: 88, z: -112, radius: 13, groups: 4, groupSize: [3, 3], respawn: 30, levels: [9, 11], spot: S("toca", "Beira da Toca", "Garganta Funda", "essencia", "grupo", "Sempre de três em três.") },
   { monster: "urso", x: 12, z: -128, radius: 17, groups: 7, groupSize: [1, 1], respawn: 42, levels: [12, 15], spot: S("clareira", "Clareira do Urso-Rei", "Pele Grossa", "equip", "cuidado", "Os ursos mais fortes do Vale.") },
   // vespas nos campos, raposas perto dos sítios, espinheiros na beira do mato
-  { monster: "vespa-trigal", x: 20, z: 108, radius: 13, groups: 3, groupSize: [2, 3], respawn: 28, levels: [2, 4], spot: S("canteiro", "Canteiro das Vespas", "Rainha do Canteiro", "pocao", "sozinho", "Pequenas e muitas: golpe em área rende.") },
+  { monster: "vespa-trigal", x: 20, z: 104, radius: 12, groups: 3, groupSize: [2, 3], respawn: 28, levels: [2, 4], spot: S("canteiro", "Canteiro das Vespas", "Rainha do Canteiro", "pocao", "sozinho", "Pequenas e muitas: golpe em área rende.") },
   { monster: "raposa", x: -72, z: 78, radius: 14, groups: 4, groupSize: [1, 1], respawn: 34, levels: [3, 6], spot: S("galinheiro", "Trilha das Raposas", "Ligeira", "ouro", "sozinho", "Fogem quando apanham: corte o caminho.") },
   { monster: "raposa", x: 52, z: 44, radius: 12, groups: 3, groupSize: [1, 1], respawn: 34, levels: [5, 7], spot: S("pasto", "Beira do Pasto", "Rabo Queimado", "ouro", "sozinho", "Poucas, mas a bolsa delas é cheia.") },
   { monster: "espinheiro", x: 12, z: -44, radius: 16, groups: 5, groupSize: [1, 1], respawn: 36, levels: [7, 10], spot: S("espinhal", "Espinhal das Pedras", "Raiz Velha", "essencia", "sozinho", "Não andam: escolha a distância.") },

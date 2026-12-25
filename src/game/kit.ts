@@ -269,6 +269,37 @@ export function doorAt(x: number, zf: number, o: { w?: number; h?: number; color
   p.push(pc(box(w + 0.4, 0.16, 0.5, 0.04), "#857c72", [x, 0.12, zf + 0.34], { surf: SURF.pedra, top: "#a59a8d" }), pc(box(w + 0.75, 0.1, 0.82, 0.04), "#786f66", [x, 0.06, zf + 0.5], { surf: SURF.pedra, top: "#958b7f", seed: 4 }));
   return p;
 }
+// porta larga, de duas folhas: batente (ou arco de pedra), verga e degrau comprido
+function portal(x: number, zf: number, w: number, h: number, arched: boolean, frame: string): Geo[] {
+  const p: Geo[] = [];
+  if (arched) {
+    // o canto de parede entre o vão quadrado e o arco
+    const r = w / 2 - 0.05, y0 = h + 0.62 - r, sh = new THREE.Shape();
+    sh.moveTo(r, y0);
+    sh.lineTo(w / 2 + 0.02, y0), sh.lineTo(w / 2 + 0.02, h + 0.7), sh.lineTo(-w / 2 - 0.02, h + 0.7), sh.lineTo(-w / 2 - 0.02, y0), sh.lineTo(-r, y0);
+    sh.absarc(0, y0, r, Math.PI, 0, true);
+    p.push(pc(new THREE.ExtrudeGeometry(sh, { depth: 0.28, bevelEnabled: false, curveSegments: 14 }), "#978d80", [x, 0, zf - 0.29], { surf: SURF.cantaria, top: C.cutT }));
+  }
+  if (arched) p.push(pc(archRing(w - 0.1, h + 0.62, w + 0.55, h + 0.95, 0.34, 14), C.cut, [x, 0, zf - 0.18], { surf: SURF.pedra, top: C.cutT }), pc(box(0.36, 0.42, 0.44, 0.05), C.cutT, [x, h + 0.82, zf + 0.02], { surf: SURF.pedra, top: "#c9bfb0" }));
+  else {
+    for (const s of [-1, 1]) p.push(pc(box(0.24, h + 0.1, 0.3, 0.04), frame, [x + s * (w / 2 + 0.06), h / 2 + 0.05, zf + 0.06], { top: C.darkT, seed: s + 3 }), pc(box(0.36, 0.34, 0.42, 0.05), C.cut, [x + s * (w / 2 + 0.06), 0.18, zf + 0.06], { surf: SURF.pedra, top: C.cutT }), pc(box(0.12, 0.62, 0.12), frame, [x + s * (w / 2 - 0.2), h - 0.2, zf + 0.1], { r: [0, 0, s * 0.8], top: C.darkT }));
+    p.push(pc(box(w + 0.72, 0.3, 0.36, 0.04), frame, [x, h + 0.12, zf + 0.08], { top: C.oakT }));
+  }
+  p.push(pc(box(w + 0.7, 0.14, 0.55, 0.04), "#857c72", [x, 0.09, zf + 0.36], { surf: SURF.pedra, top: "#a59a8d" }), pc(box(w + 1.1, 0.09, 0.9, 0.04), "#786f66", [x, 0.05, zf + 0.54], { surf: SURF.pedra, top: "#958b7f", seed: 4 }));
+  return p;
+}
+function meiaFolha(x: number, zf: number, w: number, h: number, lado: number, arched: boolean, c: string, t: string): Geo[] {
+  const g: Geo[] = [], n = Math.max(3, Math.round(w / 0.24));
+  // no arco, cada tábua sobe até onde a curva deixa
+  const R = w + 0.03, topo = (px: number) => (arched ? h + 0.62 + 0.2 - R + Math.sqrt(Math.max(0, R * R - px * px)) : h + 0.2);
+  for (let i = 0; i < n; i++) {
+    const px = ((i + 0.5) / n) * w, H = topo(px);
+    g.push(pc(box(w / n - 0.012, H, 0.08), c, [x + (lado > 0 ? 1 : -1) * (px - w / 2), 0.12 + H / 2, zf + 0.02 + (i % 2) * 0.008], { surf: SURF.madeira, top: t, seed: i + 3, vary: 0.12 }));
+  }
+  for (const y of [0.5, 1.2, 1.95]) g.push(pc(box(w * 0.86, 0.085, 0.04), C.iron, [x + lado * w * 0.05, y, zf + 0.09], { surf: SURF.ferro, top: C.ironT }));
+  g.push(pc(new THREE.TorusGeometry(0.09, 0.022, 6, 14), C.gold, [x - lado * w * 0.34, 1.15, zf + 0.12], { surf: SURF.ferro, top: C.goldT }));
+  return g;
+}
 // lampião de parede (braço de ferro); devolve também onde fica a luz
 export const lantern = (x: number, y: number, z: number): Geo[] => [
   pc(box(0.05, 0.05, 0.34), C.iron, [x, y + 0.26, z + 0.16], { tex: 0 }),
@@ -312,6 +343,7 @@ export interface HouseOpts {
   porch?: { x: number; w: number; d: number }; // alpendre com pilares na frente
   moss?: number; // 0..1: musgo e remendo no telhado
   oca?: boolean; // casa em que se entra: parede fina e vão na porta (o que some com o jogador dentro sai em `geo`; o que fica, em `casca`)
+  vao?: number; // largura da porta, na casa oca
 }
 export interface House {
   geo: Geo[];
@@ -319,9 +351,10 @@ export interface House {
   smoke: V3 | null;
   top: number;
   casca: Geo[]; // só na casa oca: fundo, lados e a mureta da frente
-  folha: Geo[]; // só na casa oca: a porta, que gira
+  folhas: { x: number; g: Geo[] }[]; // só na casa oca: cada folha da porta, com a dobradiça em x
+  meio: Geo[]; // só no sobrado oco: frente do térreo e paredes de cima (somem só com o jogador no térreo)
 }
-export const PAREDE = 0.3, MURETA = 0.5, VAO = 1.1; // casa oca: grossura da parede, altura que sobra da frente com o jogador dentro, largura do vão
+export const PAREDE = 0.3, MURETA = 0.5; // casa oca: grossura da parede e altura que sobra da frente com o jogador dentro
 export function house(o: HouseOpts): House {
   const win = (x: number, y: number, z: number, q: WinOpts = {}) => windowAt(x, y, z, { lit: !o.dark, ...q });
   const { w, d, floors = 1, h = 2.65, walls, color = C.cream, turn = false, shutter = "#4d6a78", door = 0, chimney = null, dormers = [], flowers = true, seed = 1, trim = C.dark } = o;
@@ -334,23 +367,30 @@ export function house(o: HouseOpts): House {
   const wc = walls === "pedra" ? "#978a7a" : walls === "cantaria" ? C.cut : color;
   const wt = walls === "pedra" ? "#b3a592" : walls === "cantaria" ? C.cutT : color;
   // embasamento de pedra e corpo
-  const casca: Geo[] = [], folha: Geo[] = [];
-  if (o.oca && door !== null) {
-    const T = PAREDE, m = MURETA, a = door - VAO / 2, b = door + VAO / 2, X = w / 2, Z = d / 2, B = base + 0.1;
-    const pd = (q: Geo[], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => q.push(wall(x1 - x0, y1 - y0, z1 - z0, wallSurf, wc, wt, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]));
+  const casca: Geo[] = [], meio: Geo[] = [], folhas: House["folhas"] = [], oca = !!o.oca && door !== null, vao = o.vao ?? 1.1, larga = vao > 1.5, arco = larga && walls === "cantaria", vh = arco ? 3.04 : larga ? 2.42 : 2.18;
+  const A = oca && floors === 2 ? meio : p; // onde cai o que é da frente do térreo
+  if (oca) {
+    const T = PAREDE, m = MURETA, a = door - vao / 2, b = door + vao / 2, X = w / 2, Z = d / 2, B = base + 0.1;
+    const pd = (q: Geo[], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, alto = false) => q.push(wall(x1 - x0, y1 - y0, z1 - z0, alto && walls === "pedra" ? SURF.reboco : wallSurf, alto && walls === "pedra" ? color : wc, alto && walls === "pedra" ? color : wt, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]));
     const pe = (x0: number, x1: number, y1: number, z0: number, z1: number) => casca.push(wall(x1 - x0, y1, z1 - z0, SURF.alvenaria, "#7c7166", "#a09384", [(x0 + x1) / 2, y1 / 2 - 0.05, (z0 + z1) / 2], 0.05));
     pd(casca, -X, X, 0, h, -Z, -Z + T), pd(casca, -X, -X + T, 0, h, -Z + T, Z), pd(casca, X - T, X, 0, h, -Z + T, Z);
     pd(casca, -X + T, a, 0, m, Z - T, Z), pd(casca, b, X - T, 0, m, Z - T, Z);
-    pd(p, -X + T, a, m, h, Z - T, Z), pd(p, b, X - T, m, h, Z - T, Z), pd(p, a, b, 2.18, h, Z - T, Z);
+    pd(A, -X + T, a, m, h, Z - T, Z), pd(A, b, X - T, m, h, Z - T, Z), pd(A, a, b, vh, h, Z - T, Z);
+    if (floors === 2) {
+      // andar de cima: por fora avança com o balanço, por dentro a parede continua no mesmo quadrado
+      const XX = X + jet / 2, ZZ = Z + jet;
+      pd(meio, -XX, XX, h, h * 2, -ZZ, -Z + T, true), pd(meio, -XX, -X + T, h, h * 2, -Z + T, ZZ, true), pd(meio, X - T, XX, h, h * 2, -Z + T, ZZ, true);
+      pd(meio, -X + T, X - T, h, h + m, Z - T, ZZ, true), pd(p, -X + T, X - T, h + m, h * 2, Z - T, ZZ, true);
+    }
     // o pé de pedra, só do lado de fora
     pe(-X - 0.12, X + 0.12, B, -Z - 0.12, -Z + 0.02), pe(-X - 0.12, -X + 0.02, B, -Z, Z + 0.12), pe(X - 0.02, X + 0.12, B, -Z, Z + 0.12);
     pe(-X, a, Math.min(B, m), Z - 0.02, Z + 0.12), pe(b, X, Math.min(B, m), Z - 0.02, Z + 0.12);
-    if (B > m) for (const [x0, x1] of [[-X, a], [b, X]]) p.push(wall(x1 - x0, B - m + 0.05, 0.14, SURF.alvenaria, "#7c7166", "#a09384", [(x0 + x1) / 2, (B + m) / 2 - 0.05, Z + 0.05], 0.05));
+    if (B > m) for (const [x0, x1] of [[-X, a], [b, X]]) A.push(wall(x1 - x0, B - m + 0.05, 0.14, SURF.alvenaria, "#7c7166", "#a09384", [(x0 + x1) / 2, (B + m) / 2 - 0.05, Z + 0.05], 0.05));
   } else {
     p.push(wall(w + 0.24, base + 0.1, d + 0.24, SURF.alvenaria, "#7c7166", "#a09384", [0, base / 2, 0], 0.05));
     p.push(wall(w, h + 0.1, d, wallSurf, wc, wt, [0, h / 2, 0]));
   }
-  if (floors === 2) p.push(wall(w + jet, h + 0.1, d + jet * 2, walls === "pedra" && seed % 2 ? SURF.reboco : wallSurf, walls === "pedra" && seed % 2 ? color : wc, walls === "pedra" && seed % 2 ? color : wt, [0, h * 1.5, 0]));
+  if (floors === 2 && !oca) p.push(wall(w + jet, h + 0.1, d + jet * 2, walls === "pedra" && seed % 2 ? SURF.reboco : wallSurf, walls === "pedra" && seed % 2 ? color : wc, walls === "pedra" && seed % 2 ? color : wt, [0, h * 1.5, 0]));
   // frontões
   {
     const W = turn ? w : d + jet * 2, dep = turn ? d + jet * 2 : w;
@@ -363,9 +403,10 @@ export function house(o: HouseOpts): House {
   p.push(...roof({ w: turn ? d + jet * 2 : w + jet, d: turn ? w + jet : d + jet * 2, rise, y: H, kind: o.roof, seed, turn, trim, over: 0.45, sag: 0.05 + r() * 0.06 }));
   // quinas de pedra lavrada
   if (walls === "pedra" || walls === "cantaria")
-    for (const s of [-1, 1]) for (let i = 0; i * 0.42 < h * (floors === 2 && walls === "pedra" ? 1 : floors) - 0.2; i++) p.push(pc(box(i % 2 ? 0.5 : 0.34, 0.39, 0.34, 0.04), C.cut, [s * (w / 2 - (i % 2 ? 0.17 : 0.09)), 0.35 + i * 0.42, zf - 0.09], { surf: SURF.pedra, top: C.cutT, seed: i + s * 9 }));
+    for (const s of [-1, 1]) for (let i = 0; i * 0.42 < h * (floors === 2 && walls === "pedra" ? 1 : floors) - 0.2; i++) A.push(pc(box(i % 2 ? 0.5 : 0.34, 0.39, 0.34, 0.04), C.cut, [s * (w / 2 - (i % 2 ? 0.17 : 0.09)), 0.35 + i * 0.42, zf - 0.09], { surf: SURF.pedra, top: C.cutT, seed: i + s * 9 }));
   // enxaimel na fachada (peças saltadas)
-  const beam = (x: number, y: number, len: number, wd: number, z: number, rz = 0, s = 0) => p.push(pc(box(rz || wd < len ? wd : len, rz || wd < len ? len : wd, 0.13, 0.03), trim, [x, y, z + 0.03], { r: [0, 0, rz], top: C.darkT, seed: Math.round(x * 13 + y * 7) + s }));
+  let F = p; // de quem é o andar que está sendo desenhado
+  const beam = (x: number, y: number, len: number, wd: number, z: number, rz = 0, s = 0) => F.push(pc(box(rz || wd < len ? wd : len, rz || wd < len ? len : wd, 0.13, 0.03), trim, [x, y, z + 0.03], { r: [0, 0, rz], top: C.darkT, seed: Math.round(x * 13 + y * 7) + s }));
   // musgo que desce do beiral e tábua de remendo: telhado velho conta história
   if (o.moss && !turn) {
     const half = (d + jet * 2) / 2, run = half + 0.45, drop = rise * (run / half), ang = Math.atan2(drop, run), top = H + rise + 0.12;
@@ -382,22 +423,23 @@ export function house(o: HouseOpts): House {
   const doors = door === null || o.back ? [] : [door];
   const wx: number[][] = [];
   for (let f = 0; f < floors; f++) {
+    F = f ? p : A;
     const z = f ? zu : zf, y0 = f ? h : base, y1 = h * (f + 1), ww = f ? w + jet : w;
     // janelas: espalhadas onde não há porta
     const slots = Math.max(1, Math.floor((ww - 0.8) / 2.05));
     const xs: number[] = [];
     for (let i = 0; i < slots; i++) {
       const x = ((i + 0.5) / slots - 0.5) * (ww - 0.7);
-      if (f === 0 && doors.some((q) => Math.abs(q - x) < 1.45)) continue;
+      if (f === 0 && doors.some((q) => Math.abs(q - x) < (oca ? vao / 2 + 0.9 : 1.45))) continue;
       if (o.wing && Math.abs(x - o.wing.x) < o.wing.w / 2 + 0.55) continue;
       xs.push(x);
     }
     wx.push(xs);
     if (walls === "enxaimel") {
-      p.push(pc(box(ww + 0.16, 0.22, 0.2), trim, [0, y1 - 0.08, z + 0.03], { top: C.darkT }), pc(box(ww + 0.14, 0.2, 0.18), trim, [0, y0 + 0.08, z + 0.03], { top: C.darkT, seed: 2 }));
+      F.push(pc(box(ww + 0.16, 0.22, 0.2), trim, [0, y1 - 0.08, z + 0.03], { top: C.darkT }), ...(f === 0 && oca && door !== null ? [[-ww / 2 - 0.07, door - vao / 2], [door + vao / 2, ww / 2 + 0.07]] : [[-ww / 2 - 0.07, ww / 2 + 0.07]]).map(([a, b]) => pc(box(b - a, 0.2, 0.18), trim, [(a + b) / 2, y0 + 0.08, z + 0.03], { top: C.darkT, seed: 2 })));
       const posts = new Set<number>([-ww / 2 + 0.1, ww / 2 - 0.1]);
       xs.forEach((x) => [x - 0.82, x + 0.82].forEach((q) => Math.abs(q) < ww / 2 - 0.45 && posts.add(q)));
-      if (f === 0) doors.forEach((q) => [q - 0.78, q + 0.78].forEach((t) => Math.abs(t) < ww / 2 - 0.4 && posts.add(t)));
+      if (f === 0) doors.forEach((q) => [q - (oca ? vao / 2 + 0.23 : 0.78), q + (oca ? vao / 2 + 0.23 : 0.78)].forEach((t) => Math.abs(t) < ww / 2 - 0.4 && posts.add(t)));
       const list = [...posts].sort((a, b) => a - b);
       list.forEach((x, i) => {
         if (i && x - list[i - 1] < 0.3) return;
@@ -415,12 +457,13 @@ export function house(o: HouseOpts): House {
     }
     xs.forEach((x, i) => {
       const y = y0 + (y1 - y0) * (f ? 0.56 : 0.6);
-      p.push(...win(x, y, z, { shutter: walls === "cantaria" ? null : shutter, flowers: flowers && (i + f + seed) % 2 === 0, arched: walls === "cantaria", trim, seed: seed + i + f * 5, h: walls === "cantaria" ? 1.25 : 0.95 }));
+      F.push(...win(x, y, z, { shutter: walls === "cantaria" ? null : shutter, flowers: flowers && (i + f + seed) % 2 === 0, arched: walls === "cantaria", trim, seed: seed + i + f * 5, h: walls === "cantaria" ? 1.25 : 0.95 }));
       if (i % 2 === 0) lamps.push([x, y, z + 0.4]);
     });
     // cabeças de viga sob o andar saltado
-    if (f === 1 && jet) for (let x = -w / 2 + 0.35; x < w / 2; x += 0.62) p.push(pc(box(0.17, 0.2, jet + 0.22), trim, [x, h - 0.16, zf + jet / 2 + 0.04], { top: C.darkT, seed: Math.round(x * 9) }));
+    if (f === 1 && jet) for (let x = -w / 2 + 0.35; x < w / 2; x += 0.62) F.push(pc(box(0.17, 0.2, jet + 0.22), trim, [x, h - 0.16, zf + jet / 2 + 0.04], { top: C.darkT, seed: Math.round(x * 9) }));
   }
+  F = p;
   if (turn) {
     const z = floors === 2 ? zu : zf;
     if (walls === "enxaimel") {
@@ -431,24 +474,30 @@ export function house(o: HouseOpts): House {
     lamps.push([0, H + rise * 0.36, z + 0.4]);
   }
   for (const x of doors) {
-    const [c1, c2] = o.doorColor ?? [C.plank, C.plankT];
-    p.push(...doorAt(x, zf, { arched: walls === "cantaria" || (walls === "pedra" && seed % 2 === 0), color: c1, top: c2, frame: trim, folha: o.oca ? folha : undefined }));
-    p.push(...lantern(x + 1.0, 2.0, zf + 0.04));
-    lamps.push([x + 1.0, 2.0, zf + 0.6]);
+    const [c1, c2] = o.doorColor ?? [C.plank, C.plankT], arched = walls === "cantaria" || (walls === "pedra" && seed % 2 === 0 && !larga), hp = arco ? vh - 0.62 : vh, lx = x + (oca ? vao / 2 + 0.5 : 1);
+    if (oca && larga) A.push(...portal(x, zf, vao, hp, arched, trim)), folhas.push(...[-1, 1].map((k) => ({ x: x + k * (vao / 2 - 0.02), g: meiaFolha(x + (k * vao) / 4, zf, vao / 2 - 0.05, hp - 0.24, k, arched, c1, c2) })));
+    else {
+      const g: Geo[] = [];
+      A.push(...doorAt(x, zf, { arched, color: c1, top: c2, frame: trim, folha: oca ? g : undefined }));
+      if (oca) folhas.push({ x: x - 0.525, g });
+    }
+    A.push(...lantern(lx, 2.0, zf + 0.04));
+    lamps.push([lx, 2.0, zf + 0.6]);
+    if (larga && oca) A.push(...lantern(x - vao / 2 - 0.5, 2.0, zf + 0.04)), lamps.push([x - vao / 2 - 0.5, 2.0, zf + 0.6]);
   }
   // pináculo na ponta do frontão
   if (turn) p.push(pc(box(0.13, 0.9, 0.13), trim, [0, H + rise + 0.35, (d + jet * 2) / 2 + 0.36], { top: C.darkT }), pc(new THREE.SphereGeometry(0.11, 8, 6), C.gold, [0, H + rise + 0.86, (d + jet * 2) / 2 + 0.36], { surf: SURF.ferro, top: C.goldT }));
   if (o.porch) {
     const { x, w: pw, d: pd } = o.porch, rs = 0.55 + pd * 0.22, y = Math.min(2.45, h - 0.15);
     // meia-água apoiada na parede, com pilares, mãos-francesas e um degrau de laje
-    roof({ w: pw, d: pd * 2, rise: rs, y, kind: o.roof, seed: seed + 80, over: 0.2, gable: 0.18, sag: 0.02, trim }).forEach((g) => p.push(g.applyMatrix4(new THREE.Matrix4().makeTranslation(x, 0, zf - 0.02))));
-    p.push(wall(pw + 0.1, 0.12, pd, SURF.lajota, "#8d857a", "#aaa094", [x, 0.05, zf + pd / 2], 0.03));
+    roof({ w: pw, d: pd * 2, rise: rs, y, kind: o.roof, seed: seed + 80, over: 0.2, gable: 0.18, sag: 0.02, trim }).forEach((g) => A.push(g.applyMatrix4(new THREE.Matrix4().makeTranslation(x, 0, zf - 0.02))));
+    A.push(wall(pw + 0.1, 0.12, pd, SURF.lajota, "#8d857a", "#aaa094", [x, 0.05, zf + pd / 2], 0.03));
     for (const s of [-1, 1]) {
       const px = x + s * (pw / 2 - 0.1), pz = zf + pd - 0.12;
-      p.push(pc(box(0.17, y, 0.17), trim, [px, y / 2, pz], { top: C.darkT, seed: s + 4 }), pc(box(0.32, 0.26, 0.32, 0.05), C.cut, [px, 0.13, pz], { surf: SURF.pedra, top: C.cutT }));
-      p.push(pc(box(0.1, 0.62, 0.1), trim, [px - s * 0.22, y - 0.28, pz], { r: [0, 0, s * -0.8], top: C.darkT }));
+      A.push(pc(box(0.17, y, 0.17), trim, [px, y / 2, pz], { top: C.darkT, seed: s + 4 }), pc(box(0.32, 0.26, 0.32, 0.05), C.cut, [px, 0.13, pz], { surf: SURF.pedra, top: C.cutT }));
+      A.push(pc(box(0.1, 0.62, 0.1), trim, [px - s * 0.22, y - 0.28, pz], { r: [0, 0, s * -0.8], top: C.darkT }));
     }
-    p.push(pc(box(pw + 0.1, 0.16, 0.16), trim, [x, y - 0.02, zf + pd - 0.12], { top: C.darkT }));
+    A.push(pc(box(pw + 0.1, 0.16, 0.16), trim, [x, y - 0.02, zf + pd - 0.12], { top: C.darkT }));
   }
   if (o.wing) {
     const { x, w: ww, d: wd } = o.wing, D = d / 2 + wd;
@@ -475,7 +524,7 @@ export function house(o: HouseOpts): House {
     for (const s of [-1, 1]) p.push(pc(new THREE.CylinderGeometry(0.13, 0.16, 0.42, 9), C.brick, [cx + s * 0.2, y1 + 0.2, cz], { surf: SURF.pedra, top: C.brickT }));
     smoke = [cx, y1 + 0.45, cz];
   }
-  return { geo: p, lamps, smoke, top: H + rise, casca, folha };
+  return { geo: p, lamps, smoke, top: H + rise, casca, meio, folhas };
 }
 
 export const joined = (parts: Geo[]) => merge(parts);

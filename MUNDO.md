@@ -207,7 +207,8 @@ pequeno.
 A praça fica com o chafariz, duas barracas (Dalva, fruta; Gaspar, pano) e a guarda. **As lojas ficam dentro das casas** (`src/sim/data/casas.ts`):
 Ferraria do Nilo (refino, compra e venda), Botica da Berta (poções), Armazém da Olívia (baú da conta), Oficina do Vasco (gravação), Joalheria da
 Iolanda, Padaria do Tobias, Taverna do Caneco (Zilda, que ensina onde fica cada loja; Davi e Morwen), Capela do Sol (Irmã Celeste), Casa da Lia
-(Vó Ercília) e Casa da Guarda (Sargento Quirino). Fora da cidade abrem a Cabana da Tereza e a Casa do Moleiro.
+(Vó Ercília) e Casa da Guarda (Sargento Quirino). Três têm andar de cima: a taverna (quartos e varanda pro salão, com a Morwen), o armazém (galeria dos cofres) e a
+joalheria (ateliê e quarto da Iolanda). Fora da cidade abrem a Cabana da Tereza e a Casa do Moleiro.
 
 ## 5. Os 30 mapas
 

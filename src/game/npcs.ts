@@ -12,7 +12,8 @@ import { EMPTY_PARTS, Rig, type WeaponId } from "./rig";
 import { esculpir } from "./escultor";
 import type { Overlay } from "./overlay";
 import { CAMP, FARM, LANDMARKS, PIER, STONES, roadX } from "../sim/data/vale";
-import { casaEm, type Casa } from "../sim/data/casas";
+import { type Andar, casaEm, type Casa, PE_DIREITO } from "../sim/data/casas";
+import type { Casas } from "./casas";
 import { EZ } from "../sim/data/estrada";
 import { BZ } from "../sim/data/baixada";
 import { DZ } from "../sim/data/breu";
@@ -72,6 +73,7 @@ interface NpcDef {
   speed?: number;
   say?: string[];
   y?: number;
+  andar?: Andar; // andar de cima da casa
 }
 
 const A = (o: Partial<Appearance>): Appearance => ({ female: false, skin: "#eab48e", hair: "swept", hair1: "#5a3a24", hair2: "#8a5e3c", beard: "none", shirt: "#d8ccb0", pants: "#4a4458", ...o });
@@ -93,25 +95,25 @@ const walkRoad = (z0: number, z1: number, off: number): [number, number][] => {
 
 export const NPCS: NpcDef[] = [
   { id: "kaelen", name: "Kaelen", role: "Aventureiro", app: A({ hair1: "#c9a05a", hair2: "#ecd49a", beard: "short" }), eq: { chest: "couraca-sagrada", shoulders: "ombreiras-sagradas", hands: "manoplas-aco", legs: "perneiras-sagradas", feet: "botas-aco", back: "capa-sagrada" }, weapon: ["sword", 1, 1], x: 5, z: 146, face: -1.2, clip: N.guard, say: ["Alguém pra caçar lobo?", "Junta mais um e a gente vai nos ursos."] },
-  { id: "morwen", name: "Morwen", role: "Aventureira", app: A({ female: true, hair: "braid", hair1: "#8a2f1e", hair2: "#d8703a", skin: "#f4c4a0" }), eq: { chest: "robe-arcano", hands: "luvas-seda", feet: "sapatos-arcanos" }, weapon: ["staff", 1, null], x: -18, z: 141, face: -1.57, clip: CLIPS.stIdle, say: ["Preciso de mana. Muita mana.", "Quem morreu no bosque dos ursos levanta a mão."] },
+  { id: "morwen", name: "Morwen", role: "Aventureira", app: A({ female: true, hair: "braid", hair1: "#8a2f1e", hair2: "#d8703a", skin: "#f4c4a0" }), eq: { chest: "robe-arcano", hands: "luvas-seda", feet: "sapatos-arcanos" }, weapon: ["staff", 1, null], x: -26, z: 136, face: 0, andar: 1, clip: CLIPS.stIdle, say: ["Preciso de mana. Muita mana.", "Quem morreu no bosque dos ursos levanta a mão."] },
   { id: "g1", name: "Guarda Henrique", role: "Guarda de Tresvias", app: GUARD, eq: GUARD_EQ, weapon: ["sword", 1, 1], x: 3, z: 149, face: -0.5, clip: N.guard, say: ["Portão fechado por ordem da guarda. Volte mais tarde.", "Cuidado com os lobos da Campina."] },
   { id: "g2", name: "Guarda Osvaldo", role: "Guarda de Tresvias", app: GUARD, eq: GUARD_EQ, weapon: ["sword", 1, 1], x: -3, z: 149, face: 0.5, clip: N.guard, say: ["Ninguém entra sem ordem da Coroa.", "A Estrada Velha está cheia de bandido."] },
-  { id: "berta", name: "Berta", role: "Boticária", app: WOMAN, eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, x: -21, z: 151, face: 0, clip: N.sell, say: ["Vermelha pra ferida, azul pra cabeça. Não troque.", "Leva dez. Depois da ponte você agradece."] },
-  { id: "tobias", name: "Tobias", role: "Padeiro", app: A({ beard: "big", hair1: "#6a4a2a", hair2: "#a87a4a", shirt: "#c9b48c", pants: "#6a5238" }), eq: { chest: "tunica", head: "touca-padeiro", shoulders: "avental", feet: "botas-couro" }, x: -31, z: 151, face: 0, clip: N.sell, say: ["Pão quente! O trigo é do nosso vale!"] },
-  { id: "nilo", name: "Nilo", role: "Ferreiro", app: A({ beard: "short", hair1: "#2a2228", hair2: "#4a4048", skin: "#a86c48", shirt: "#6a4a8a" }), eq: { chest: "tunica", shoulders: "avental-couro", feet: "botas-couro", hands: "bracadeiras-couro" }, x: 21, z: 139, face: 0, clip: N.sell, say: ["Aço bom não é barato. Barato é o caixão.", "Traga pedra de refino e eu deixo essa lâmina tinindo."] },
-  { id: "iolanda", name: "Iolanda", role: "Joalheira", app: A({ female: true, hair: "braid", hair1: "#1e1a1c", hair2: "#4a3a40", skin: "#8a5638", shirt: "#7a3a78", pants: "#4a3448" }), eq: { chest: "vestido", feet: "botas-couro" }, x: 32, z: 139, face: 0, clip: N.sell, say: ["Anel do Combatente, feito em Tresvias!", "Os melhores estão no fundo das cavernas. Eu só faço o começo."] },
-  { id: "vasco", name: "Vasco", role: "Gravador", app: A({ beard: "long", hair: "none", hair1: "#c8c0b8", hair2: "#f0ece4", shirt: "#4a5a78", pants: "#3a3a4a" }), eq: { chest: "tunica", shoulders: "avental", feet: "botas-couro" }, x: -17, z: 128, face: 0, clip: N.sell, say: ["Uma runa mal gravada é só um risco.", "Mais essência, menos azar."] },
-  { id: "olivia", name: "Olívia", role: "Guarda do armazém", app: A({ female: true, hair: "swept", hair1: "#a8582a", hair2: "#e09a5a", skin: "#f0c4a0", shirt: "#6a7a4a", pants: "#5a4a3a" }), eq: { chest: "gibao-couro", hands: "bracadeiras-couro", feet: "botas-couro" }, x: 21, z: 151, face: 0, clip: N.idle, say: ["Tudo anotado, tudo no lugar."] },
+  { id: "berta", name: "Berta", role: "Boticária", app: WOMAN, eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, x: -20, z: 148, face: 0, clip: N.sell, say: ["Vermelha pra ferida, azul pra cabeça. Não troque.", "Leva dez. Depois da ponte você agradece."] },
+  { id: "tobias", name: "Tobias", role: "Padeiro", app: A({ beard: "big", hair1: "#6a4a2a", hair2: "#a87a4a", shirt: "#c9b48c", pants: "#6a5238" }), eq: { chest: "tunica", head: "touca-padeiro", shoulders: "avental", feet: "botas-couro" }, x: -36, z: 148, face: 0, clip: N.sell, say: ["Pão quente! O trigo é do nosso vale!"] },
+  { id: "nilo", name: "Nilo", role: "Ferreiro", app: A({ beard: "short", hair1: "#2a2228", hair2: "#4a4048", skin: "#a86c48", shirt: "#6a4a8a" }), eq: { chest: "tunica", shoulders: "avental-couro", feet: "botas-couro", hands: "bracadeiras-couro" }, x: 22, z: 148, face: 0, clip: N.sell, say: ["Aço bom não é barato. Barato é o caixão.", "Traga pedra de refino e eu deixo essa lâmina tinindo."] },
+  { id: "iolanda", name: "Iolanda", role: "Joalheira", app: A({ female: true, hair: "braid", hair1: "#1e1a1c", hair2: "#4a3a40", skin: "#8a5638", shirt: "#7a3a78", pants: "#4a3448" }), eq: { chest: "vestido", feet: "botas-couro" }, x: 41, z: 135, face: 0, clip: N.sell, say: ["Anel do Combatente, feito em Tresvias!", "Os melhores estão no fundo das cavernas. Eu só faço o começo."] },
+  { id: "vasco", name: "Vasco", role: "Gravador", app: A({ beard: "long", hair: "none", hair1: "#c8c0b8", hair2: "#f0ece4", shirt: "#4a5a78", pants: "#3a3a4a" }), eq: { chest: "tunica", shoulders: "avental", feet: "botas-couro" }, x: 16, z: 119, face: 0, clip: N.sell, say: ["Uma runa mal gravada é só um risco.", "Mais essência, menos azar."] },
+  { id: "olivia", name: "Olívia", role: "Guarda do armazém", app: A({ female: true, hair: "swept", hair1: "#a8582a", hair2: "#e09a5a", skin: "#f0c4a0", shirt: "#6a7a4a", pants: "#5a4a3a" }), eq: { chest: "gibao-couro", hands: "bracadeiras-couro", feet: "botas-couro" }, x: 24, z: 135, face: 0, clip: N.idle, say: ["Tudo anotado, tudo no lugar."] },
   { id: "lia", name: "Lia", role: "Moradora", app: { ...WOMAN, hair1: "#4a2c1c", hair2: "#8a5a36", shirt: "#3f86a0" }, eq: { chest: "vestido", feet: "botas-couro" }, x: 1, z: 150, face: 0, clip: N.idle, path: [...walkRoad(156, 126, 1.4), ...walkRoad(126, 156, 1.4)], speed: 1.35, say: ["Bom dia! Vai pro sítio também?"] },
-  { id: "davi", name: "Davi", role: "Viajante", app: MAN, eq: { chest: "tunica", feet: "botas-couro", back: "capa-viagem", head: "gorro-couro" }, x: -20, z: 142, face: -1.57, clip: CLIPS.sit, y: 0.42, say: ["No sul a cerveja é pior e a estrada é igual."] },
+  { id: "davi", name: "Davi", role: "Viajante", app: MAN, eq: { chest: "tunica", feet: "botas-couro", back: "capa-viagem", head: "gorro-couro" }, x: -31, z: 138, face: -1.57, clip: CLIPS.sit, y: 0.42, say: ["No sul a cerveja é pior e a estrada é igual."] },
   { id: "rui", name: "Rui", role: "Carroceiro", app: A({ beard: "big", hair: "wild", hair1: "#3a2a22", hair2: "#6a4a38", shirt: "#c08a3a", pants: "#4a4a5a" }), eq: { chest: "tunica", feet: "botas-couro" }, x: -1.9, z: 143.1, face: -1.85, clip: N.talk, say: ["…e aí a carroça tombou lá no norte, perto das Pedras Antigas.", "Dizem que as runas acendem sozinhas."] },
   { id: "pip", name: "Pip", role: "Criança", app: KID, eq: { chest: "tunica" }, x: 5, z: 146, face: 0, clip: N.idle, scale: 0.66, path: [[5, 146], [2, 151], [-4, 152], [-3, 147], [-2, 142], [4, 141]], speed: 3.4, say: ["Você não me pega!"] },
   { id: "dalva", name: "Dalva", role: "Feirante", app: A({ female: true, hair: "braid", hair1: "#3a2a20", hair2: "#6a4c38", skin: "#b87a54", shirt: "#c87a34", pants: "#5a4030" }), eq: { chest: "vestido", head: "chapeu-palha", feet: "botas-couro" }, x: -7, z: 149, face: 0.9, clip: N.sell, say: ["Maçã fresquinha! Colhida hoje no sítio!", "Leva uma abóbora, freguês?"] },
   { id: "gaspar", name: "Gaspar", role: "Mascate", app: A({ beard: "short", hair: "wild", hair1: "#6a3a20", hair2: "#a8683a", skin: "#d8a07a", shirt: "#3e7a5a", pants: "#4a3a48" }), eq: { chest: "tunica", head: "gorro-couro", feet: "botas-couro", back: "capa-viagem" }, x: 8, z: 150, face: -0.8, clip: N.sell, say: ["Pano do sul! Não desbota nem na chuva!", "Esse azul é o mesmo da guarda. Só não conte pra eles."] },
-  { id: "zilda", name: "Zilda", role: "Taberneira", app: A({ female: true, hair: "swept", hair1: "#8a3a20", hair2: "#c8683a", skin: "#f0c0a0", shirt: "#7a4a34", pants: "#4a3a30" }), eq: { chest: "vestido", shoulders: "avental", feet: "botas-couro" }, x: -20, z: 139, face: 0, clip: N.sell, say: ["Limpa a bota antes de entrar!", "Hoje tem ensopado. Ontem também tinha."] },
-  { id: "celeste", name: "Irmã Celeste", role: "Zeladora da capela", app: A({ female: true, hair: "short", hair1: "#8a7040", hair2: "#c0a468", skin: "#dca888", shirt: "#4a5a86", pants: "#5a5448" }), eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, x: 16, z: 126, face: 0, clip: N.idle, say: ["A porta não tem tranca. Nunca teve.", "Quem cai lá fora, acorda. O Sol devolve."] },
-  { id: "ercilia", name: "Vó Ercília", role: "Avó da Lia e do Pip", app: A({ female: true, hair: "braid", hair1: "#b8b4b0", hair2: "#ece8e4", skin: "#e8bc9c", shirt: "#6a5a7a", pants: "#4a4450" }), eq: { chest: "vestido", feet: "botas-couro" }, x: -29, z: 140, face: 0, clip: CLIPS.sit, y: 0.42, say: ["Fecha a porta que sai o calor.", "O Pip passou por aqui? Aquele menino não para."] },
-  { id: "quirino", name: "Sargento Quirino", role: "Guarda de Tresvias", app: A({ beard: "big", hair: "calvo", hair1: "#7a6a5a", hair2: "#a89a88", skin: "#d09a74" }), eq: { ...GUARD_EQ, head: undefined }, weapon: ["sword", 1, null], x: 31, z: 151, face: 0, clip: N.idle, say: ["Seis beliches, dois guardas. Faça a conta.", "O mapa é velho. Os bandidos também."] },
+  { id: "zilda", name: "Zilda", role: "Taberneira", app: A({ female: true, hair: "swept", hair1: "#8a3a20", hair2: "#c8683a", skin: "#f0c0a0", shirt: "#7a4a34", pants: "#4a3a30" }), eq: { chest: "vestido", shoulders: "avental", feet: "botas-couro" }, x: -29, z: 133, face: 0, clip: N.sell, say: ["Limpa a bota antes de entrar!", "Hoje tem ensopado. Ontem também tinha."] },
+  { id: "celeste", name: "Irmã Celeste", role: "Zeladora da capela", app: A({ female: true, hair: "short", hair1: "#8a7040", hair2: "#c0a468", skin: "#dca888", shirt: "#4a5a86", pants: "#5a5448" }), eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, x: 34, z: 120, face: 0, clip: N.idle, say: ["A porta não tem tranca. Nunca teve.", "Quem cai lá fora, acorda. O Sol devolve."] },
+  { id: "ercilia", name: "Vó Ercília", role: "Avó da Lia e do Pip", app: A({ female: true, hair: "braid", hair1: "#b8b4b0", hair2: "#ece8e4", skin: "#e8bc9c", shirt: "#6a5a7a", pants: "#4a4450" }), eq: { chest: "vestido", feet: "botas-couro" }, x: -42, z: 137, face: 0, clip: CLIPS.sit, y: 0.42, say: ["Fecha a porta que sai o calor.", "O Pip passou por aqui? Aquele menino não para."] },
+  { id: "quirino", name: "Sargento Quirino", role: "Guarda de Tresvias", app: A({ beard: "big", hair: "calvo", hair1: "#7a6a5a", hair2: "#a89a88", skin: "#d09a74" }), eq: { ...GUARD_EQ, head: undefined }, weapon: ["sword", 1, null], x: 38, z: 148, face: 0, clip: N.idle, say: ["Seis beliches, dois guardas. Faça a conta.", "O mapa é velho. Os bandidos também."] },
   { id: "anselmo", name: "Anselmo", role: "Moleiro", app: A({ beard: "long", hair1: "#d8d4cc", hair2: "#fbf8f0", shirt: "#b8a27a", pants: "#7a5a3a" }), eq: { chest: "tunica", head: "chapeu-palha", feet: "botas-couro" }, x: FARM.x + 1.6, z: FARM.z + 8.2, face: 0.4, clip: N.talk, path: [[FARM.x + 1.6, FARM.z + 8.2], [FARM.x + 8, FARM.z + 5.4], [FARM.x + 12, FARM.z + 1.2], [FARM.x + 8, FARM.z + 5.4]], speed: 1.1, say: ["Esses javalis estão acabando com o meu trigal!", "O moinho não para. Farinha não se faz sozinha."] },
   { id: "ivo", name: "Ivo", role: "Caçador", app: A({ beard: "short", hair1: "#4a2e1c", hair2: "#7a5236", shirt: "#5a6a42", pants: "#4a3a2a" }), eq: { head: "capuz-cacador", chest: "gibao-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" }, x: CAMP.x + 1.5, z: CAMP.z + 1.7, face: -2.4, clip: CLIPS.sit, say: ["Senta aí. O ensopado é de javali.", "A alcateia dorme numa toca, lá no nordeste."] },
   { id: "tereza", name: "Tereza", role: "Pescadora", app: A({ female: true, hair: "braid", hair1: "#2a2020", hair2: "#4a3a38", skin: "#c08058", shirt: "#5a8aa8", pants: "#5a4a3a" }), eq: { chest: "vestido", feet: "botas-couro", head: "chapeu-palha" }, x: PIER.x + PIER.fx * (PIER.len - 0.5), z: PIER.z + PIER.fz * (PIER.len - 0.5), face: PIER.ry, clip: CLIPS.sit, y: 0.06, say: ["Shhh… vai espantar os peixes."] },
@@ -229,11 +231,11 @@ export class Npcs {
 
   // onde cada um está (pra clicar, ocupar o quadrado e aparecer no mapa)
   spots() {
-    return [...this.list.map((n) => ({ id: n.d.id, name: n.d.name, role: n.d.role, x: n.x, z: n.z })), ...this.queue.map((d) => ({ id: d.id, name: d.name, role: d.role, x: d.x, z: d.z }))];
+    return [...this.list.map((n) => ({ id: n.d.id, name: n.d.name, role: n.d.role, x: n.x, z: n.z, andar: n.d.andar ?? (0 as Andar) })), ...this.queue.map((d) => ({ id: d.id, name: d.name, role: d.role, x: d.x, z: d.z, andar: d.andar ?? (0 as Andar) }))];
   }
-  occupies(x: number, z: number) {
-    for (const n of this.list) if (Math.round(n.x) === x && Math.round(n.z) === z) return true;
-    for (const d of this.queue) if (Math.round(d.x) === x && Math.round(d.z) === z) return true;
+  occupies(x: number, z: number, andar: Andar = 0) {
+    for (const n of this.list) if ((n.d.andar ?? 0) === andar && Math.round(n.x) === x && Math.round(n.z) === z) return true;
+    for (const d of this.queue) if ((d.andar ?? 0) === andar && Math.round(d.x) === x && Math.round(d.z) === z) return true;
     return false;
   }
   lookAt(id: string, p: THREE.Vector3) {
@@ -253,7 +255,7 @@ export class Npcs {
     }
   }
 
-  update(dt: number, player: THREE.Vector3, vista: (x: number, z: number) => boolean = () => true, dentro: Casa | null = null) {
+  update(dt: number, player: THREE.Vector3, vista: (x: number, z: number) => boolean = () => true, casas: Casas | null = null) {
     if (this.queue.length && (this.buildT -= dt) < 0) {
       this.buildT = 0.2;
       this.buildNear(player.x, player.z, 70, 1);
@@ -261,10 +263,11 @@ export class Npcs {
     for (const n of this.list) {
       const dist = Math.hypot(n.x - player.x, n.z - player.z);
       const vis = dist < 65;
-      const aqui = !n.casa || n.casa === dentro;
+      const dentro = casas?.dentro?.c ?? null, em = (n.d.andar ?? 0) * PE_DIREITO, mesmo = !casas || (n.d.andar ?? 0) === casas.andar;
+      const aqui = n.casa ? n.casa === dentro && casas!.ve(Math.round(n.x), Math.round(n.z), n.d.andar ?? 0) : true;
       n.rig.group.visible = n.pronto && aqui && dist < 30 && vista(n.x, n.z); // fora da tela não se desenha
-      const show = n.pronto && dist < 15 && (n.casa ? aqui : !dentro || dist < 9);
-      const top0 = 1.9 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0);
+      const show = n.pronto && dist < 15 && (n.casa ? aqui && mesmo : !dentro);
+      const top0 = 1.9 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0) + em;
       const [top, tz] = headAt(n.z, top0);
       this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, tz), n.d.name, "#8fe0ff", show, "npc-tag");
       const mk = this.mark(n.d.id);
@@ -301,7 +304,7 @@ export class Npcs {
       if (!n.rig.group.visible && !(n.d.say && n.sayT < 0)) continue; // nem se anima
       n.anim.update(dt);
       n.art.preUpdate(dt, moving || n.d.clip === CLIPS.sit ? 0 : 0.7);
-      n.rig.group.position.set(n.x, n.d.y ?? 0, n.z);
+      n.rig.group.position.set(n.x, (n.d.y ?? 0) + em, n.z);
       n.rig.group.rotation.set(0, n.view, 0);
       n.rig.group.updateMatrixWorld(true);
       n.art.postUpdate(dt);

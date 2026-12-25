@@ -38,7 +38,7 @@ export type ObraK =
   | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
-export interface Nota { x: number; z: number; titulo: string; texto: string } // coisa que se lê ao chegar perto
+export interface Nota { x: number; z: number; titulo: string; texto: string; andar?: 0 | 1 } // coisa que se lê ao chegar perto (`andar`: em casa de dois andares)
 export interface AndarMina {
   sub: string;
   levels: [number, number];

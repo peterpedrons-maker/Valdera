@@ -92,7 +92,7 @@ const perto = <T extends { x: number; z: number }>(l: T[], x: number, z: number,
   return b;
 };
 // a feira e as casas na frente do portão de Tresvias
-const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 124 && Math.abs(c.pos.x) < 40;
+const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 116 && Math.abs(c.pos.x) < 52;
 // o que se pisa em cada quadrado
 export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
   if (f) return f.style === "celeiro" ? "palha" : f.style === "mina" || f.style === "terra" || f.style === "patio" || f.style === "cava" ? "terra" : "pedra";

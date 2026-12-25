@@ -27,6 +27,12 @@ export const NOTAS: Nota[] = [
   E(-84, -109, "Pátio do forte", "Varro senta na cadeira do juiz de Tresvias. Roubou a cadeira só por isso."),
   E(4, -117, "Desabamento", "A pedra que fechava o caminho sumiu numa noite. Tem marca de arrasto no chão, e ela vai pro norte."),
   { x: 6, z: 133, titulo: "Primeiro rei de Tresvias", texto: "“Três estradas, uma cidade.” Ergueu a muralha com pedra tirada da estrada do império." },
+  { x: -22, z: 134, titulo: "Galhada da lareira", texto: "O cervo caiu no ano em que o império foi embora. Todo dono da taverna jura que foi o avô dele." },
+  { x: -23, z: 133, andar: 1, titulo: "Quarto três", texto: "Pago adiantado, um mês inteiro, por alguém que saiu pro norte. A cama continua feita." },
+  { x: 19, z: 139, andar: 1, titulo: "Baú sem dono", texto: "A etiqueta é do ano da febre. A Olívia tira o pó toda semana e nunca abriu." },
+  { x: 39, z: 149, titulo: "Mapa do Vale", texto: "A estrada do norte foi apagada e desenhada de novo três vezes. A última linha está a lápis." },
+  { x: 32, z: 126, titulo: "Velas acesas", texto: "Uma pra cada mineiro do Corvo. A maior é da Vila Velha inteira." },
+  { x: 16, z: 123, titulo: "Círculo no chão", texto: "Já estava aqui quando levantaram a casa. O Vasco só passou tinta nova." },
   { x: 78, z: -33, titulo: "Torre de vigia", texto: "Vigiava a estrada do norte quando o império ainda pagava os vigias." },
   // ---- Morro dos Ogros
   E(112, 10, "Leito seco", "A água descia por aqui até uma lagoa, lá na baixada. A pedra redonda ainda mostra o caminho."),

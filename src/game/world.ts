@@ -21,7 +21,7 @@ import { SURF } from "./surface";
 import { C, doorAt, drum, pc, spire, windowAt } from "./kit";
 import {
   BRIDGE, CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, MILL, NORTH_EXIT, PLAYER_START as START, SPAWN_ZONES, STONES, WALL_Z, WHEAT_FIELDS,
-  PIER, SHALLOW, TOWN, biome, fieldFence, flowersAt, forest, lakeR, inWheat, nearestRoad, onPier, onRoad, paved, plaza, roadX, water, yard, waterAt,
+  PIER, SHALLOW, biome, fieldFence, flowersAt, forest, lakeR, inWheat, nearestRoad, onPier, onRoad, paved, plaza, roadX, water, yard, waterAt,
 } from "../sim/data/vale";
 
 // Vale do Trigal: 320 × 320 m (traçado em sim/data/vale.ts). Aqui só se constrói o desenho; as peças que
@@ -45,7 +45,7 @@ const LM = LANDMARKS;
 const QUIET: [number, number, number][] = [
   [STONES.x, STONES.z, 14], [STONES.x + 17, STONES.z - 9, 6], [CAMP.x, CAMP.z, 12], [FARM.x, FARM.z, 19], [MILL.x, MILL.z, 8],
   [LM.pen[0], LM.pen[1], 13], [LM.oak[0], LM.oak[1], 15], [LM.hut[0], LM.hut[1], 9], [LM.fall[0], LM.fall[1], 13], [LM.tower[0], LM.tower[1], 9],
-  [LM.bearCave[0], LM.bearCave[1], 10], [LM.wolfDen[0], LM.wolfDen[1], 8], [LM.statue[0], LM.statue[1], 9], [0, 146, 21], ...CAVE_ENTRANCES.map((e) => [e.x, e.z, 4] as [number, number, number]), ...TOWN.map(([x, z]) => [x, z, 8.5] as [number, number, number]),
+  [LM.bearCave[0], LM.bearCave[1], 10], [LM.wolfDen[0], LM.wolfDen[1], 8], [LM.statue[0], LM.statue[1], 9], [0, 146, 21], ...CAVE_ENTRANCES.map((e) => [e.x, e.z, 4] as [number, number, number]), ...CASAS.map((c) => [c.x, c.z, Math.hypot(c.W, c.D) / 2 + 3] as [number, number, number]),
 ];
 // ------------------------------------------------------------------ construção do mundo
 export interface WorldBuild {
@@ -308,7 +308,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   seal();
   // chão das casas: nada nasce lá dentro nem na soleira
   const reserva: Obstacle[] = [];
-  for (const c of CASAS) for (let x = c.x - c.W / 2; x <= c.x + c.W / 2; x++) for (let z = c.z - c.D / 2; z <= c.z + c.D / 2 + 1; z++) if (dentroDe(c, x, z) || (x === c.porta && z > c.z + c.D / 2)) reserva.push({ x, z, r: 0.45 });
+  for (const c of CASAS) for (let x = c.x - c.W / 2; x <= c.x + c.W / 2; x++) for (let z = c.z - c.D / 2; z <= c.z + c.D / 2 + 1; z++) if (dentroDe(c, x, z) || (Math.abs(x - c.porta) <= c.vao / 2 && z > c.z + c.D / 2)) reserva.push({ x, z, r: 0.45 });
   reserva.forEach((o) => grid.add(o));
   const low = new Plants({
     reed: () => ({ wood: null, leaves: standing(CELL.cattail, 1.0, 1.5, 3, "#c8c8b8", "#ffffff", 1) }),
@@ -515,7 +515,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   for (const [x, z, r] of [[FARM.x - 3, FARM.z, 8], [FARM.x + 3, FARM.z, 8], [MILL.x, MILL.z, 5.5]] as const) shade(x, z, r, 0.8), bare(x, z, r * 0.62);
   const trod = (x: number, z: number) => CAVE_ENTRANCES.reduce((k, e) => Math.max(k, 1 - Math.hypot((x - e.x) / 2.6, (z - e.z - 0.8) / 2.2)), yard(x, z));
   const fns: GroundFns = { nearestRoad, water, inWheat, forest, plaza, paved, yard: trod, biome, ao };
-  const { ground, grass } = solo.fecha(g, fns, { limit: (_x, z) => z > WALL_Z - 1.2, field: inWheat, nearestRoad, waterAt, forest, biome, plaza, yard, flowersAt }, START);
+  const { ground, grass } = solo.fecha(g, fns, { limit: (x, z) => z > WALL_Z - 1.2 || !!casaEm(Math.round(x), Math.round(z)), field: inWheat, nearestRoad, waterAt, forest, biome, plaza, yard, flowersAt }, START);
 
   // ---- minimapa: 1 pixel por metro, mesmas regras do chão
   const { canvas: minimap, ctx } = desenhaMini(0, 0, MAP_HALF, (x, z) => {
@@ -537,7 +537,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
       ctx.fillStyle = "#c0604a";
       ctx.fillRect(c.x - c.W / 2 + MAP_HALF + 1, c.z - c.D / 2 + MAP_HALF + 1, c.W - 1, c.D - 1);
       ctx.fillStyle = "#ffe2a0";
-      ctx.fillRect(c.porta + MAP_HALF, c.z + c.D / 2 + MAP_HALF, 1, 1);
+      ctx.fillRect(c.porta - (c.vao - 1) / 2 + MAP_HALF, c.z + c.D / 2 + MAP_HALF, c.vao, 1);
     }
     ctx.fillStyle = "#b04a36";
     ctx.fillRect(MILL.x + MAP_HALF - 2, MILL.z + MAP_HALF - 2, 4, 4);

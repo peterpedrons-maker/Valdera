@@ -124,7 +124,7 @@ export class Overlay {
     }
     const m = this.me;
     const [hy, hz] = headAt(p.z, top);
-    m.pos.set(p.x, hy, hz);
+    m.pos.set(p.x, hy + p.y, hz);
     if (m.name.textContent !== name) m.name.textContent = name;
     if (m.say.textContent !== say) m.say.textContent = say;
     m.hp.style.width = `${hp * 100}%`;

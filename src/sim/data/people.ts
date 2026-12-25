@@ -72,7 +72,7 @@ export const PEOPLE: Record<string, Person> = {
     hello: "Opa! Chame um lobo por vez. Se juntar mais de três, corra pro portão.",
     quest: { id: "aranha-mae", title: "O ninho debaixo do carvalho", monster: "aranha-mae", n: 1, xp: 2600, gold: 260, item: ["shoulders-enferrujado", 1], ask: "Tem uma gruta do lado do Carvalho Ancião, a oeste da estrada. No fundo dela vive uma aranha do tamanho de um boi. Ela marca o chão antes de atacar: quando ficar vermelho, saia andando. Acaba com ela?", wait: "Ela fica no segundo andar. Leve poção.", thanks: "Você acabou com a Aranha-Mãe? A primeira rodada é minha!" },
   },
-  zilda: { hello: "Senta onde der. Procurando loja? O Nilo refina e compra tralha, do outro lado da praça. A Berta vende poção aqui na frente. O armazém da Olívia fica do lado direito do portão, a Iolanda vende joia mais pra lá, e o Vasco grava runa na rua de trás." },
+  zilda: { hello: "Senta onde der, e tem mais lugar lá em cima. Procurando loja? Atravessando a praça, o prédio de telhado azul é o armazém da Olívia, e a Iolanda vende joia na porta ao lado. O Nilo e a Berta ficam na rua da muralha. O Vasco grava runa na rua de trás do armazém, perto da capela." },
   dalva: { hello: "Tudo do sítio do Anselmo. Menos o que o javali comeu." },
   gaspar: { hello: "Vim com pano e vou com trigo. Se a estrada do norte abrir, volto com sal." },
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },

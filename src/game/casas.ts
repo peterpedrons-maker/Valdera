@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { box, C, type House, type HouseOpts, house, PAREDE, pc, roof, sign, spire, wall } from "./kit";
+import { box, C, type House, type HouseOpts, house, PAREDE, pc, roof, sign, spire, wall, windowAt } from "./kit";
 import { ivyPatch, placed } from "./flora";
 import { DETAIL } from "./detail";
 import { interior } from "./interiores";
@@ -8,24 +8,29 @@ import { merge } from "./props";
 import { SURF } from "./surface";
 import { lathe, smooth, type Site } from "./village";
 import type { Torch } from "./world";
-import { CASAS, type Casa, dentroDe, type TipoCasa } from "../sim/data/casas";
+import { alturaEm, type Andar, andarDe, CASAS, type Casa, chaoDeCima, degrau, dentroDe, frente, PE_DIREITO, type TipoCasa } from "../sim/data/casas";
 
-// CASAS ONDE SE ENTRA, sem tela de carregar: o lado de dentro já está montado no lugar. Cada casa são quatro partes:
+// CASAS ONDE SE ENTRA, sem tela de carregar: o lado de dentro já está montado no lugar. As partes de cada casa:
 //   casca  fundo, lados e a mureta da frente: sempre na tela
-//   alto   telhado, andar de cima e o resto da frente: some pontilhado com o jogador dentro
-//   porta  gira sozinha quando ele chega perto
-//   dentro assoalho, móveis e fogo: só se desenha com a porta aberta ou com ele lá dentro
+//   meio   (só no sobrado) frente do térreo e paredes de cima: some com o jogador no térreo, volta quando ele sobe
+//   alto   telhado e o resto da frente: some pontilhado com o jogador dentro
+//   folhas da porta: giram sozinhas quando ele chega perto
+//   dentro assoalho, móveis e fogo de cada andar: só se desenha com a porta aberta ou com ele lá
 // Casa nova: planta em sim/data/casas.ts, fachada aqui em FACHADA e os móveis em interiores.ts.
 type V3 = [number, number, number];
 type Geo = THREE.BufferGeometry;
 export interface CasaViva {
   c: Casa;
+  raiz: THREE.Group;
   alto: THREE.Group;
-  dentro: THREE.Group;
-  porta: THREE.Object3D;
-  some: { value: number };
-  luzes: V3[];
-  fogos: { t: Torch; power: number }[];
+  meio: THREE.Group;
+  dentro: [THREE.Group, THREE.Group | null];
+  folhas: { o: THREE.Object3D; lado: number }[];
+  someAlto: { value: number };
+  someMeio: { value: number };
+  luzes: { p: V3; andar: Andar }[];
+  fogos: { t: Torch; power: number; andar: Andar }[];
+  cheio: Set<string>; // quadrados do andar de cima tomados por móvel
   topo: number;
   abre: number; // 0 fechada, 1 aberta
 }
@@ -43,16 +48,16 @@ const PLACA: Partial<Record<TipoCasa, { cor: string; lado: number; y?: number; g
 };
 type Fachada = Omit<HouseOpts, "w" | "d" | "door" | "oca">;
 const FACHADA: Record<TipoCasa, Fachada> = {
-  taverna: { floors: 2, h: 2.45, roof: "telha", walls: "enxaimel", color: C.cream, dormers: [2.9], chimney: [1.5, -1.9], shutter: "#3f6670", seed: 3, rise: 2.6, moss: 0.35 },
-  ferraria: { h: 2.9, roof: "ardosia", walls: "pedra", chimney: [-2.5, -1.9], shutter: "#5c4634", seed: 5, flowers: false, rise: 2.5, moss: 0.6, porch: { x: 2, w: 2.5, d: 1.3 } },
-  botica: { h: 2.5, roof: "palha", walls: "reboco", color: C.white, chimney: [2.5, -1.4], shutter: "#6d7f4a", seed: 8, rise: 2.6, moss: 0.5 },
-  armazem: { h: 2.7, roof: "ardosia", walls: "pedra", shutter: "#4a5a7a", seed: 13, flowers: false, rise: 2.4, moss: 0.3 },
-  gravador: { h: 2.6, roof: "verde", walls: "enxaimel", color: C.rose, turn: true, shutter: "#4a5a7a", seed: 14, rise: 2.8, chimney: [2.1, -1.4] },
-  capela: { h: 3.8, roof: "ardosia", walls: "cantaria", turn: true, rise: 3.0, seed: 6, flowers: false, shutter: null },
-  lar: { h: 2.6, roof: "telhaVelha", walls: "pedra", chimney: [1, -2.4], shutter: "#4a6a5a", seed: 24, rise: 2.6, moss: 0.8 },
-  joalheria: { floors: 2, h: 2.45, roof: "verde", walls: "enxaimel", color: C.sage, chimney: [2.7, -1.0], shutter: "#7a3a2e", seed: 27, rise: 2.5, moss: 0.3, dormers: [1.6] },
-  padaria: { h: 2.6, roof: "telhaVelha", walls: "enxaimel", color: C.ochre, turn: true, chimney: [2, -1.9], shutter: "#7a3a2e", seed: 29, rise: 2.8, moss: 0.4 },
-  guarda: { h: 2.6, roof: "lasca", walls: "pedra", chimney: [-1, -1.6], shutter: "#2f4f8a", seed: 33, rise: 2.4, flowers: false, moss: 0.4 },
+  taverna: { floors: 2, h: PE_DIREITO, roof: "telha", walls: "enxaimel", color: C.cream, dormers: [-6, 0, 6], chimney: [4, -4.6], shutter: "#3f6670", seed: 3, rise: 3.6, moss: 0.35 },
+  armazem: { floors: 2, h: PE_DIREITO, roof: "ardosia", walls: "pedra", color: C.white, shutter: "#4a5a7a", seed: 13, flowers: false, rise: 3.0, moss: 0.3, dormers: [-3.6, 3.6] },
+  joalheria: { floors: 2, h: PE_DIREITO, roof: "verde", walls: "enxaimel", color: C.sage, chimney: [-4.2, -3.4], shutter: "#7a3a2e", seed: 27, rise: 3.0, moss: 0.3, dormers: [-3, 0, 3] },
+  ferraria: { h: 3.0, roof: "ardosia", walls: "pedra", chimney: [-5.5, -2.9], shutter: "#5c4634", seed: 5, flowers: false, rise: 2.8, moss: 0.6 },
+  botica: { h: 2.6, roof: "palha", walls: "reboco", color: C.white, chimney: [5, -2.6], shutter: "#6d7f4a", seed: 8, rise: 2.9, moss: 0.5 },
+  gravador: { h: 2.7, roof: "verde", walls: "enxaimel", color: C.rose, turn: true, shutter: "#4a5a7a", seed: 14, rise: 3.6, chimney: [4.4, -2] },
+  capela: { h: 4.2, roof: "ardosia", walls: "cantaria", turn: true, rise: 3.8, seed: 6, flowers: false, shutter: null },
+  lar: { h: 2.6, roof: "telhaVelha", walls: "pedra", chimney: [1, -3], shutter: "#4a6a5a", seed: 24, rise: 2.8, moss: 0.8 },
+  padaria: { h: 2.6, roof: "telhaVelha", walls: "enxaimel", color: C.ochre, chimney: [3.4, -2.6], shutter: "#7a3a2e", seed: 29, rise: 2.8, moss: 0.4 },
+  guarda: { h: 2.7, roof: "lasca", walls: "pedra", chimney: [-3, -2.4], shutter: "#2f4f8a", seed: 33, rise: 2.7, flowers: false, moss: 0.4 },
   cabana: { h: 2.4, roof: "lasca", walls: "reboco", color: C.sage, shutter: "#7a3a2e", seed: 25, rise: 2.0, chimney: [0, -1.6], flowers: false, moss: 0.8 },
   sitio: { h: 2.9, roof: "telha", walls: "enxaimel", color: C.cream, dormers: [0.2], chimney: [1, -2.2], shutter: "#3e6478", seed: 21, rise: 3.0, moss: 0.35 },
 };
@@ -69,128 +74,170 @@ function proprio(c: Casa, alto: Geo[], casca: Geo[], folhas: Geo[]) {
   }
   if (c.tipo === "capela") {
     const zf = c.D / 2 + PAREDE / 2;
+    const X = c.W / 2, sy = 4.2 + 1.9;
     for (const s of [-1, 1]) {
-      alto.push(wall(0.7, 3.3, 0.9, SURF.cantaria, "#8c857c", C.cutT, [s * 3.02, 1.65, zf + 0.1], 0.05), pc(box(0.86, 0.3, 1.1, 0.06), C.cut, [s * 3.02, 3.35, zf + 0.1], { r: [0.35, 0, 0], surf: SURF.pedra, top: C.cutT }));
-      alto.push(pc(box(0.7, 1.7, 0.08), "#2f55a8", [s * 1.8, 2.35, zf + 0.08], { surf: SURF.pano, top: "#4a74c8" }), pc(box(0.8, 0.09, 0.1), C.gold, [s * 1.8, 3.2, zf + 0.1], { tex: 0, top: C.goldT }), pc(new THREE.SphereGeometry(0.15, 10, 8), C.gold, [s * 1.8, 2.5, zf + 0.13], { tex: 0, s: [1, 1, 0.3], top: C.goldT }));
+      alto.push(wall(0.8, 3.7, 0.9, SURF.cantaria, "#8c857c", C.cutT, [s * (X + 0.02), 1.85, zf + 0.1], 0.05), pc(box(0.96, 0.3, 1.1, 0.06), C.cut, [s * (X + 0.02), 3.75, zf + 0.1], { r: [0.35, 0, 0], surf: SURF.pedra, top: C.cutT }));
+      alto.push(pc(box(0.95, 2.2, 0.08), "#2f55a8", [s * 3.3, 2.45, zf + 0.08], { surf: SURF.pano, top: "#4a74c8" }), pc(box(1.08, 0.1, 0.1), C.gold, [s * 3.3, 3.58, zf + 0.1], { tex: 0, top: C.goldT }), pc(new THREE.SphereGeometry(0.2, 10, 8), C.gold, [s * 3.3, 2.7, zf + 0.13], { tex: 0, s: [1, 1, 0.3], top: C.goldT }));
     }
     // sol dourado no frontão
-    alto.push(pc(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 18).rotateX(Math.PI / 2), C.gold, [0, 6.05, zf + 0.12], { surf: SURF.ferro, top: C.goldT }));
-    for (let i = 0; i < 12; i++) alto.push(pc(new THREE.ConeGeometry(0.08, 0.3, 4), C.gold, [Math.sin(i * 0.5236) * 0.5, 6.05 + Math.cos(i * 0.5236) * 0.5, zf + 0.12], { r: [0, 0, -i * 0.5236], tex: 0, top: C.goldT }));
-    // torre sineira, encostada no fundo da nave
-    const tz = -c.D / 2 - 1.45;
-    casca.push(wall(2.7, 9.6, 2.7, SURF.cantaria, "#8c857c", C.cutT, [0, 4.8, tz], 0.06), wall(3.0, 0.24, 3.0, SURF.pedra, C.cut, C.cutT, [0, 9.7, tz], 0.05));
-    for (const a of [-1, 1]) for (const b of [-1, 1]) casca.push(wall(0.5, 1.7, 0.5, SURF.pedra, C.cut, C.cutT, [a * 1.1, 10.6, tz + b * 1.1], 0.05));
-    casca.push(smooth(lathe([[0.001, 0.75], [0.16, 0.72], [0.3, 0.5], [0.36, 0.18], [0.5, 0.0], [0.44, 0.0]], 16), "#a87a34", [0, 10.2, tz], 1, "#ecc56a", DETAIL.metal), wall(3.0, 0.22, 3.0, SURF.pedra, C.cut, C.cutT, [0, 11.5, tz], 0.05));
-    casca.push(spire(2.2, 3.4, 4, "ardosia", [0, 11.6, tz], 4, Math.PI / 4), pc(new THREE.SphereGeometry(0.17, 10, 8), C.gold, [0, 15.1, tz], { surf: SURF.ferro, top: C.goldT }));
+    alto.push(pc(new THREE.CylinderGeometry(0.46, 0.46, 0.1, 20).rotateX(Math.PI / 2), C.gold, [0, sy, zf + 0.14], { surf: SURF.ferro, top: C.goldT }));
+    for (let i = 0; i < 12; i++) alto.push(pc(new THREE.ConeGeometry(0.1, 0.4, 4), C.gold, [Math.sin(i * 0.5236) * 0.68, sy + Math.cos(i * 0.5236) * 0.68, zf + 0.14], { r: [0, 0, -i * 0.5236], tex: 0, top: C.goldT }));
+    // torre sineira, encostada no lado leste da nave
+    const tx = X + 1.6, tz = -1.5;
+    casca.push(wall(2.9, 9.8, 2.9, SURF.cantaria, "#8c857c", C.cutT, [tx, 4.9, tz], 0.06), wall(3.2, 0.24, 3.2, SURF.pedra, C.cut, C.cutT, [tx, 9.9, tz], 0.05), wall(3.2, 0.7, 3.2, SURF.alvenaria, "#7c7166", "#a09384", [tx, 0.3, tz], 0.06));
+    for (const a of [-1, 1]) for (const b of [-1, 1]) casca.push(wall(0.52, 1.8, 0.52, SURF.pedra, C.cut, C.cutT, [tx + a * 1.18, 10.85, tz + b * 1.18], 0.05));
+    casca.push(...windowAt(tx, 4.6, tz + 1.46, { w: 0.6, h: 1.3, arched: true, shutter: null }), smooth(lathe([[0.001, 0.75], [0.16, 0.72], [0.3, 0.5], [0.36, 0.18], [0.5, 0.0], [0.44, 0.0]], 16), "#a87a34", [tx, 10.4, tz], 1, "#ecc56a", DETAIL.metal), wall(3.2, 0.22, 3.2, SURF.pedra, C.cut, C.cutT, [tx, 11.8, tz], 0.05));
+    casca.push(spire(2.4, 3.8, 4, "ardosia", [tx, 11.9, tz], 4, Math.PI / 4), pc(new THREE.SphereGeometry(0.18, 10, 8), C.gold, [tx, 15.8, tz], { surf: SURF.ferro, top: C.goldT }));
   }
 }
 
 export function montaCasas(S: Site): CasaViva[] {
   return CASAS.map((c) => {
     const px = c.porta - c.x, w = c.W + PAREDE, d = c.D + PAREDE, F = FACHADA[c.tipo], pl = PLACA[c.tipo];
-    const h: House = house({ ...F, w, d, door: px, oca: true });
-    const alto = [...h.geo, ...(pl ? sign(px + pl.lado, pl.y ?? 2.35, d / 2, pl.cor, pl.g()) : [])], folhas: Geo[] = [];
+    const h: House = house({ ...F, w, d, door: px, oca: true, vao: c.vao + 0.1 });
+    const placa = pl ? sign(px + Math.sign(pl.lado) * (c.vao / 2 + 1.55), pl.y ?? 2.35, d / 2, pl.cor, pl.g()) : [], alto = [...h.geo], folhas: Geo[] = [];
+    (c.cima ? h.meio : alto).push(...placa);
     proprio(c, alto, h.casca, folhas);
-    const some = { value: 0 }, mat = animeMaterial({ some });
-    const raiz = new THREE.Group(), gAlto = new THREE.Group(), gDentro = new THREE.Group();
+    const someAlto = { value: 0 }, someMeio = c.cima ? { value: 0 } : someAlto, mAlto = animeMaterial({ some: someAlto }), mMeio = c.cima ? animeMaterial({ some: someMeio }) : mAlto;
+    const raiz = new THREE.Group(), gAlto = new THREE.Group(), gMeio = new THREE.Group(), g0 = new THREE.Group(), g1 = c.cima ? new THREE.Group() : null;
     raiz.position.set(c.x, -0.05, c.z);
-    raiz.add(gAlto, gDentro);
+    raiz.add(gAlto, gMeio, g0);
+    if (g1) (g1.position.y = PE_DIREITO), raiz.add(g1);
     S.g.add(raiz);
     const malha = (g: Geo[], m: THREE.Material, pai: THREE.Object3D, sombra = true) => {
       const o = new THREE.Mesh(merge(g), m);
       o.castShadow = sombra;
       o.receiveShadow = true;
-      o.userData.casa = c;
       pai.add(o);
       return o;
     };
     malha(h.casca, S.mat, raiz);
-    malha(alto, mat, gAlto);
+    malha(alto, mAlto, gAlto);
+    if (h.meio.length) malha(h.meio, mMeio, gMeio);
     if (folhas.length) malha(folhas, S.leaf, gAlto, false);
-    // a porta gira na dobradiça da esquerda
-    const porta = malha(h.folha.map((g) => g.translate(-(px - 0.525), 0, -d / 2 + 0.12)), mat, raiz);
-    porta.position.set(px - 0.525, 0, d / 2 - 0.12);
-    const v: CasaViva = { c, alto: gAlto, dentro: gDentro, porta, some, luzes: [], fogos: [], topo: h.top, abre: 0 };
-    const mov = interior(c, (F.floors === 2 ? F.h! : F.h!), (x, y, z) => v.luzes.push([c.x + x, y, c.z + z]), (x, y, z, s, power) => {
-      const t = S.flame([c.x + x, y, c.z + z], s, power);
-      // a chama passa a ser filha do lado de dentro
-      t.flame.position.set(x, y + 0.05, z);
-      gDentro.add(t.flame);
-      t.light.position.set(c.x + x, y + 0.75, c.z + z + 0.95); // a luz fica na frente do fogo: dentro da coifa ou do tacho ela só estouraria a cor
-      v.fogos.push({ t, power });
-      t.power = 0;
-    });
-    malha(mov, S.mat, gDentro).userData.dentro = true;
-    gDentro.visible = false;
+    // cada folha gira na dobradiça dela
+    const v: CasaViva = {
+      c, raiz, alto: gAlto, meio: gMeio, dentro: [g0, g1], someAlto, someMeio, luzes: [], fogos: [], cheio: new Set(), topo: h.top, abre: 0,
+      folhas: h.folhas.map((q) => {
+        const o = malha(q.g.map((g) => g.translate(-q.x, 0, -d / 2 + 0.12)), mMeio, raiz);
+        o.position.set(q.x, 0, d / 2 - 0.12);
+        return { o, lado: h.folhas.length > 1 && q.x > px ? -1 : 1 };
+      }),
+    };
+    for (const andar of (c.cima ? [0, 1] : [0]) as Andar[]) {
+      const pai = v.dentro[andar]!, H = andar * PE_DIREITO;
+      malha(interior(c, andar, F.h!, (x, y, z) => v.luzes.push({ p: [c.x + x, y + H, c.z + z], andar }), (x, y, z, s, power) => {
+        const t = S.flame([c.x + x, y + H, c.z + z], s, power);
+        t.flame.position.set(x, y + 0.05, z); // a chama passa a ser filha do lado de dentro
+        pai.add(t.flame);
+        t.light.position.set(c.x + x, y + H + 0.75, c.z + z + 0.95); // a luz fica na frente do fogo: dentro da coifa ou do tacho ela só estouraria a cor
+        v.fogos.push({ t, power, andar });
+        t.power = 0;
+      }), S.mat, pai);
+      pai.visible = false;
+    }
     // chão batido em volta, sombra de contato, luz das janelas e fumaça
     for (let i = -w / 2; i <= w / 2; i += 1.2) for (const s of [-1, 1]) S.shade(c.x + i, c.z + (s * d) / 2, 1.7, 0.6);
     for (let j = -d / 2; j <= d / 2; j += 1.2) for (const s of [-1, 1]) S.shade(c.x + (s * w) / 2, c.z + j, 1.7, 0.6);
-    for (let i = -w / 2 + 0.8; i <= w / 2; i += 1.4) for (let j = -d / 2 + 0.8; j <= d / 2 + 0.6; j += 1.4) S.bare(c.x + i, c.z + j, 1.3);
-    S.shade(c.porta, c.z + d / 2 + 0.7, 1.9, 0.6), S.bare(c.porta, c.z + d / 2 + 0.7, 1.6);
+    for (let i = -w / 2 + 0.6; i <= w / 2; i += 1.3) for (let j = -d / 2 + 0.6; j <= d / 2 + 0.6; j += 1.3) S.bare(c.x + i, c.z + j, 1.3);
+    for (let i = -c.vao / 2 + 0.5; i <= c.vao / 2; i++) S.shade(c.porta + i, c.z + d / 2 + 0.7, 1.9, 0.6), S.bare(c.porta + i, c.z + d / 2 + 0.7, 1.6);
     for (const l of h.lamps) S.lamps.push([c.x + l[0], l[1], c.z + l[2]]);
     if (h.smoke) S.smokes.push([c.x + h.smoke[0], h.smoke[1], c.z + h.smoke[2]]);
     return v;
   });
 }
 
-// o que fecha quadrado em cada casa: parede sempre; por fora, o que é sólido no alto e na casca; por dentro, os móveis
+// o que fecha quadrado em cada casa: parede sempre; por fora, o que é sólido na casca e na frente; por dentro, os móveis de cada andar
 export function fechaCasas(l: CasaViva[], solidos: (o: THREE.Object3D) => [number, number][], fecha: (x: number, z: number) => void) {
   for (const v of l) {
-    const { c } = v;
-    for (let x = c.x - c.W / 2; x <= c.x + c.W / 2; x++) for (let z = c.z - c.D / 2; z <= c.z + c.D / 2; z++) if (!dentroDe(c, x, z)) fecha(x, z);
-    v.alto.parent!.updateWorldMatrix(true, true);
-    for (const [x, z] of solidos(v.dentro)) if (dentroDe(c, x, z)) fecha(x, z);
-    v.alto.parent!.traverse((o) => (o.userData.soft = true));
-    v.dentro.traverse((o) => (o.userData.soft = true));
-    for (const o of [v.alto, ...v.alto.parent!.children.filter((q) => (q as THREE.Mesh).isMesh && q !== v.porta)]) {
-      o.traverse((q) => (q.userData.soft = false));
-      for (const [x, z] of solidos(o)) if (!dentroDe(c, x, z) && !(x === c.porta && z === c.z + c.D / 2 + 1)) fecha(x, z);
-      o.traverse((q) => (q.userData.soft = true));
+    const { c } = v, livre = (x: number, z: number) => Math.abs(x - c.porta) <= c.vao / 2 && z === frente(c) + 1;
+    for (let x = c.x - c.W / 2; x <= c.x + c.W / 2; x++) for (let z = c.z - c.D / 2; z <= frente(c); z++) if (!dentroDe(c, x, z)) fecha(x, z);
+    v.raiz.updateWorldMatrix(true, true);
+    for (const [x, z] of solidos(v.dentro[0])) if (dentroDe(c, x, z) && !degrau(c, x, z)) fecha(x, z);
+    const g1 = v.dentro[1];
+    if (g1) {
+      g1.position.y = 0;
+      g1.updateWorldMatrix(true, true);
+      for (const [x, z] of solidos(g1)) if (!degrau(c, x, z)) v.cheio.add(`${x},${z}`);
+      g1.position.y = PE_DIREITO;
+      g1.updateWorldMatrix(true, true);
     }
+    for (const o of v.raiz.children) if (o !== v.dentro[0] && o !== g1 && !v.folhas.some((q) => q.o === o)) for (const [x, z] of solidos(o)) if (!dentroDe(c, x, z) && !livre(x, z)) fecha(x, z);
+    // depois que a placa de vídeo recebe a malha, a cópia da memória não serve pra mais nada
+    v.raiz.traverse((o) => {
+      o.userData.soft = true;
+      const g = (o as THREE.Mesh).geometry;
+      if (!g?.attributes.color) return;
+      g.computeBoundingBox(), g.computeBoundingSphere();
+      for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).onUpload(function (this: { array: unknown }) { this.array = null; });
+    });
   }
 }
 
 export class Casas {
   dentro: CasaViva | null = null;
+  andar: Andar = 0;
+  altura = 0; // do pé do jogador acima do chão
   ultima = { x: 0, z: 0 }; // a porta que acabou de mexer
   constructor(private l: CasaViva[]) {}
+  // no andar de cima vale a planta de cima (null: vale o mapa de sempre)
+  fechado(x: number, z: number): boolean | null {
+    const v = this.dentro;
+    if (!v || !this.andar || Math.abs(x - v.c.x) > v.c.W / 2 || Math.abs(z - v.c.z) > v.c.D / 2) return null;
+    return !degrau(v.c, x, z) && (!chaoDeCima(v.c, x, z) || v.cheio.has(`${x},${z}`));
+  }
+  // chegou no degrau: acerta o andar na hora (a caminhada continua no mesmo instante)
+  confere(x: number, z: number) {
+    if (this.dentro) this.andar = andarDe(this.dentro.c, x, z, this.andar);
+  }
+  // este quadrado, neste andar desta casa, está tomado por parede ou móvel?
+  tomado(c: Casa, x: number, z: number, andar: Andar, terreo: (x: number, z: number) => boolean) {
+    return andar ? !chaoDeCima(c, x, z) || !!this.l.find((v) => v.c === c)?.cheio.has(`${x},${z}`) : terreo(x, z);
+  }
+  // de cima se vê o térreo só pelo vão
+  ve(x: number, z: number, andar: Andar) {
+    return andar === this.andar || (andar < this.andar && !!this.dentro && !chaoDeCima(this.dentro.c, x, z));
+  }
   // o quadrado do jogador manda; devolve o que se ouve
   update(dt: number, mx: number, mz: number, p: { x: number; z: number }): "abre" | "fecha" | null {
     let som: "abre" | "fecha" | null = null;
+    const antes = this.dentro;
     this.dentro = null;
     for (const v of this.l) {
-      const { c } = v, dz = p.z - (c.z + c.D / 2), dx = p.x - c.porta, perto = Math.hypot(dx, dz);
-      if (Math.abs(p.x - c.x) > 40 || Math.abs(p.z - c.z) > 40) { if (v.dentro.visible) this.apaga(v); continue; }
+      const { c } = v, dz = p.z - frente(c), dx = Math.max(0, Math.abs(p.x - c.porta) - (c.vao - 1) / 2), perto = Math.hypot(dx, dz);
+      if (Math.abs(p.x - c.x) > 40 || Math.abs(p.z - c.z) > 40) { if (v.dentro[0].visible) this.mostra(v, false, false); continue; }
       const eu = dentroDe(c, mx, mz);
-      if (eu) this.dentro = v;
+      if (eu && v !== antes) this.andar = 0; // entrou agora: sempre pelo térreo
+      if (eu) (this.dentro = v), (this.andar = andarDe(c, mx, mz, this.andar)), (this.altura = alturaEm(c, p.x, p.z, this.andar));
+      const emCima = eu && this.andar === 1;
       // porta
-      const quer = perto < 1.75 ? 1 : 0;
-      if (quer ? v.abre === 0 : v.abre === 1) (som = quer ? "abre" : "fecha"), (this.ultima = { x: c.porta, z: c.z + c.D / 2 });
+      const quer = perto < 1.75 && !emCima ? 1 : 0;
+      if (quer ? v.abre === 0 : v.abre === 1) (som = quer ? "abre" : "fecha"), (this.ultima = { x: c.porta, z: frente(c) });
       v.abre = quer ? Math.min(1, v.abre + dt * 4.5) : Math.max(0, v.abre - dt * 3);
-      v.porta.rotation.y = 1.75 * v.abre * (2 - v.abre);
-      // telhado
-      const k = v.some.value;
-      v.some.value = eu ? Math.min(1, k + dt * 5) : Math.max(0, k - dt * 5);
-      v.alto.visible = v.some.value < 0.99;
-      v.porta.visible = v.alto.visible;
-      const ver = v.abre > 0 || v.some.value > 0 || eu;
-      if (ver && !v.dentro.visible) {
-        v.dentro.visible = true;
-        for (const f of v.fogos) f.t.power = f.power;
-      } else if (!ver && v.dentro.visible) this.apaga(v);
+      for (const f of v.folhas) f.o.rotation.y = f.lado * 1.75 * v.abre * (2 - v.abre);
+      // telhado e frente
+      const vai = (s: { value: number }, some: boolean) => (s.value = some ? Math.min(1, s.value + dt * 5) : Math.max(0, s.value - dt * 5));
+      vai(v.someAlto, eu);
+      if (v.someMeio !== v.someAlto) vai(v.someMeio, eu && !emCima);
+      v.alto.visible = v.someAlto.value < 0.99;
+      v.meio.visible = v.someMeio.value < 0.99;
+      for (const f of v.folhas) f.o.visible = v.meio.visible;
+      this.mostra(v, v.abre > 0 || v.someAlto.value > 0 || eu, eu && (emCima || this.altura > 0.6));
     }
+    if (!this.dentro) (this.andar = 0), (this.altura = 0);
     return som;
   }
-  private apaga(v: CasaViva) {
-    v.dentro.visible = false;
-    for (const f of v.fogos) f.t.power = 0;
+  private mostra(v: CasaViva, terreo: boolean, cima: boolean) {
+    v.dentro[0].visible = terreo;
+    if (v.dentro[1]) v.dentro[1].visible = cima;
+    for (const f of v.fogos) f.t.power = (f.andar ? cima : terreo) ? f.power : 0;
   }
   // clicou numa casa por fora: a casa que está embaixo do cursor
   raio(o: THREE.Vector3, d: THREE.Vector3): Casa | null {
     let best: Casa | null = null, bt = 1e9;
     for (const v of this.l) {
       if (v === this.dentro) continue;
-      const { c } = v, lo = [c.x - c.W / 2, 0, c.z - c.D / 2], hi = [c.x + c.W / 2, v.topo - 0.6, c.z + c.D / 2], q = [o.x, o.y, o.z], e = [d.x, d.y, d.z];
+      const { c } = v, lo = [c.x - c.W / 2, 0, c.z - c.D / 2], hi = [c.x + c.W / 2, v.topo - 1, frente(c)], q = [o.x, o.y, o.z], e = [d.x, d.y, d.z];
       let t0 = 0, t1 = 1e9;
       for (let i = 0; i < 3; i++) {
         const a = (lo[i] - q[i]) / (e[i] || 1e-9), b = (hi[i] - q[i]) / (e[i] || 1e-9);

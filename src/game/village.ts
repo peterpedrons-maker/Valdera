@@ -113,14 +113,14 @@ function town(S: Site) {
   }
   fountain(S, ...FOUNTAIN);
   yards(S);
-  bed(S, -21.4, 144.9, 1.6, 1);
-  bed(S, -15.3, 146.2, 2.6, 2);
-  bed(S, -22.4, 155.6, 2.4, 3);
-  bed(S, 21.6, 155.9, 2.4, 4);
-  bed(S, -19.4, 132.6, 1.8, 5);
-  pickets(S, -25.8, -23.9, 156, 1);
-  pickets(S, 24.4, 27.0, 156, 2);
-  pickets(S, -23.6, -21.2, 132, 3);
+  bed(S, -32.4, 144, 2.4, 1);
+  bed(S, -19.6, 144, 2.4, 2);
+  bed(S, -24.4, 156, 2.4, 3);
+  bed(S, -15.6, 156, 2.4, 4);
+  bed(S, -47, 144, 2.4, 5);
+  bed(S, 45.4, 144, 2.0, 1);
+  pickets(S, -29.4, -26.6, 154, 1);
+  pickets(S, 27.6, 31.4, 154, 2);
   const p: Geo[] = [];
   const near = (q: Geo, x: number, z: number, ry = 0, r = 0.4) => {
     p.push(placed(q, [x, 0, z], 1, ry));
@@ -128,12 +128,12 @@ function town(S: Site) {
     S.shade(x, z, 0.95, 0.6);
     S.bare(x, z, 0.7);
   };
-  near(barrelGeo(11), -23, 145, 0.3);
-  near(barrelGeo(12), -23.8, 144.4, 1);
-  near(crateGeo(13), -13, 145, 0.2);
-  near(woodpileGeo(14), 25.6, 143, 1.6, 0.7);
-  near(woodpileGeo(15), -25.5, 154, 1.5, 0.7);
-  near(barrelGeo(16), 25.4, 154.8, 0.6);
+  near(barrelGeo(11), -36, 142, 0.3);
+  near(barrelGeo(12), -37, 141, 1);
+  near(crateGeo(13), -16, 142, 0.2);
+  near(woodpileGeo(14), 28.5, 150, 1.5, 0.7);
+  near(woodpileGeo(15), -28.4, 150, 1.5, 0.7);
+  near(barrelGeo(16), 28.4, 153, 0.6);
   add(S, p);
 }
 
@@ -184,15 +184,13 @@ export function lowWall(p: Geo[], S: Site, pts: [number, number][], seed: number
 // quintais e miudezas da vila: muros, varal, horta, bancos, lampiões e carrinho de mão
 function yards(S: Site) {
   const p: Geo[] = [], lv: Geo[] = [], r = rng(77);
-  lowWall(p, S, [[-26, 147], [-26, 149], [-24, 149]], 1);
-  lowWall(p, S, [[-36, 156], [-36, 148], [-34, 148]], 5);
-  lowWall(p, S, [[26, 148], [26, 149], [25, 149]], 9);
-  lowWall(p, S, [[37, 156], [37, 148], [35, 148]], 13);
-  lowWall(p, S, [[-23, 135], [-23, 126], [-21, 126]], 17);
-  lowWall(p, S, [[11, 134], [11, 125]], 21);
-  lowWall(p, S, [[23, 134], [23, 124]], 25);
+  lowWall(p, S, [[-42, 155], [-42, 147], [-41, 147]], 1);
+  lowWall(p, S, [[-52, 144], [-52, 134], [-50, 134]], 5);
+  lowWall(p, S, [[46, 155], [46, 147], [45, 147]], 9);
+  lowWall(p, S, [[53, 144], [53, 134], [50, 134]], 13);
+  lowWall(p, S, [[24, 127], [24, 118]], 17);
   // hortas: canteiro de tábua com verdura
-  for (const [x, z, k] of [[-32, 147.6, 0], [-28.6, 147.4, 1], [33.5, 147.9, 2], [-18, 124.4, 3]] as const) {
+  for (const [x, z, k] of [[-46, 132, 0], [-42, 132, 1], [50, 137, 2], [50, 140, 3]] as const) {
     p.push(pc(box(2.6, 0.24, 1.0, 0.04), "#5e432e", [x, 0.08, z], { surf: SURF.terra, top: "#73553a" }));
     for (const s of [-1, 1]) p.push(pc(box(2.8, 0.3, 0.09), C.oak, [x, 0.12, z + s * 0.54], { top: C.oakT }), pc(box(0.09, 0.3, 1.1), C.oak, [x + s * 1.36, 0.12, z], { top: C.oakT }));
     for (let i = 0; i < 4; i++) {
@@ -203,9 +201,9 @@ function yards(S: Site) {
     S.bare(x, z, 1.6);
   }
   // varal
-  for (const s of [-1, 1]) p.push(pc(cyl(0.06, 0.08, 2.1, 7), C.dark, [31 + s * 2, 1.05, 146.4], { surf: SURF.madeira, top: C.darkT }));
-  p.push(pc(box(4, 0.025, 0.025, 0.005), "#d8ccb0", [31, 1.98, 146.4], { tex: 0 }));
-  for (const [dx, w, h, c] of [[-1.3, 0.8, 1.05, "#ece4d4"], [-0.3, 0.6, 0.75, "#b8483e"], [0.55, 0.8, 1.1, "#dfd6c4"], [1.4, 0.55, 0.7, "#4a76a8"]] as const) p.push(pc(new THREE.BoxGeometry(w, h, 0.04, 3, 3, 1), c, [31 + dx, 1.97 - h / 2, 146.4], { surf: SURF.pano, top: c, vary: 0.02 }));
+  for (const s of [-1, 1]) p.push(pc(cyl(0.06, 0.08, 2.1, 7), C.dark, [50 + s * 2, 1.05, 143], { surf: SURF.madeira, top: C.darkT }));
+  p.push(pc(box(4, 0.025, 0.025, 0.005), "#d8ccb0", [50, 1.98, 143], { tex: 0 }));
+  for (const [dx, w, h, c] of [[-1.3, 0.8, 1.05, "#ece4d4"], [-0.3, 0.6, 0.75, "#b8483e"], [0.55, 0.8, 1.1, "#dfd6c4"], [1.4, 0.55, 0.7, "#4a76a8"]] as const) p.push(pc(new THREE.BoxGeometry(w, h, 0.04, 3, 3, 1), c, [50 + dx, 1.97 - h / 2, 143], { surf: SURF.pano, top: c, vary: 0.02 }));
   // bancos da praça
   for (const [x, z, ry] of [[-6, 141, 0], [-9, 144, Math.PI / 2], [7, 147.4, 0]] as const) {
     const q = [pc(box(1.7, 0.1, 0.46), C.plank, [0, 0.5, 0], { top: C.plankT }), pc(box(1.7, 0.34, 0.08), C.plank, [0, 0.86, -0.24], { r: [-0.14, 0, 0], top: C.plankT }), ...[-1, 1].flatMap((s) => [pc(box(0.12, 0.5, 0.42), C.iron, [s * 0.68, 0.25, 0], { surf: SURF.ferro, top: C.ironT }), pc(box(0.08, 0.56, 0.08), C.iron, [s * 0.68, 0.74, -0.22], { surf: SURF.ferro, top: C.ironT })])];
@@ -215,7 +213,7 @@ function yards(S: Site) {
     S.shade(x, z, 1.4, 0.5);
   }
   // lampiões de ferro nos cantos da praça
-  for (const [x, z] of [[-13, 152], [6, 154], [15, 146], [-12, 137], [8, 137]] as const) {
+  for (const [x, z] of [[-12, 152], [6, 154], [15, 146], [-12, 137], [8, 137], [-37, 145], [33, 145], [29, 128]] as const) {
     p.push(pc(cyl(0.2, 0.28, 0.3, 8), C.cut, [x, 0.14, z], { surf: SURF.pedra, top: C.cutT }), pc(cyl(0.055, 0.075, 2.5, 8), C.iron, [x, 1.4, z], { surf: SURF.ferro, top: C.ironT }), pc(box(0.7, 0.05, 0.05), C.iron, [x, 2.45, z], { surf: SURF.ferro }));
     for (const s of [-1, 1]) p.push(...lantern(x + s * 0.32, 2.1, z - 0.3));
     S.block(x, z, 0.35);
@@ -223,7 +221,7 @@ function yards(S: Site) {
     S.shade(x, z, 0.9, 0.5);
   }
   // vasos de flor na porta da capela e da taverna
-  for (const [x, z] of [[15, 133], [19, 133], [-21, 145], [-9, 151], [13, 153]] as const) {
+  for (const [x, z] of [[32, 128], [40, 128], [-30, 144], [-22, 144], [-9, 151], [12, 149], [38, 144], [44, 144], [12, 127], [20, 127]] as const) {
     p.push(pot("#a8583a", [x, 0, z], 1.5));
     lv.push(placed(standing([CELL.poppy, CELL.daisy, CELL.lavender][Math.floor(r() * 3)], 0.6, 0.6, 3, "#e8e8e0", "#ffffff", x), [x, 0.52, z]));
     S.block(x, z, 0.35);
@@ -278,16 +276,16 @@ function stall(S: Site, x: number, z: number, ry: number, c1: string, c2: string
 
 function market(S: Site) {
   stall(S, -9.5, 147.6, 0, "#a8323a", "#e6dcc6", "fruta", 1);
-  stall(S, 11.0, 149.6, -0.06, "#467a48", "#e6dcc6", "pano", 3);
+  stall(S, 10.6, 149.6, -0.06, "#467a48", "#e6dcc6", "pano", 3);
   const p: Geo[] = [];
   const g0 = (geo: Geo, x: number, z: number, ry = 0, r = 0.4, y = 0) => {
     p.push(placed(geo, [x, y, z], 1, ry));
     if (r) S.block(x, z, r), S.shade(x, z, r * 2.4, 0.6), S.bare(x, z, r * 1.6);
   };
   const crate = crateGeo(1), barrel = barrelGeo(2);
-  for (const [x, z, k] of [[-7.4, 154.0, 0], [-7.0, 154.7, 1], [-12.4, 148.4, 1], [-12.6, 149.4, 0], [7.8, 154.4, 1], [8.5, 154.9, 0], [13.8, 150.8, 0], [15.8, 137.4, 1], [-12.4, 139.6, 0]] as const) g0(k ? barrel : crate, x, z, x * 3, 0.4);
+  for (const [x, z, k] of [[-7.4, 154.0, 0], [-7.0, 154.7, 1], [-12.4, 148.4, 1], [-12.6, 149.4, 0], [7.8, 154.4, 1], [8.5, 154.9, 0], [11.4, 153, 0], [15.8, 137.4, 1], [-12.4, 139.6, 0]] as const) g0(k ? barrel : crate, x, z, x * 3, 0.4);
   g0(crate, -7.3, 154.1, 0.5, 0, 0.62);
-  for (const [x, z] of [[-11.8, 146.4], [-12.4, 146.0], [13.6, 151.8], [15.6, 138.6]] as const) {
+  for (const [x, z] of [[-11.8, 146.4], [-12.4, 146.0], [11.4, 153.6], [15.6, 138.6]] as const) {
     p.push(sack(x < -8.2 ? "#c8b48a" : "#d8c49a", [x, 0, z], 1.05));
     S.block(x, z, 0.3);
   }
