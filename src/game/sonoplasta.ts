@@ -3,6 +3,7 @@ import * as D from "../sim/data/breu";
 import type { Floor, Style } from "../sim/data/caves";
 import * as E from "../sim/data/estrada";
 import * as M from "../sim/data/morro";
+import { type Casa, type TipoCasa, casaEm } from "../sim/data/casas";
 import type { Mapa } from "../sim/data/passagens";
 import * as V from "../sim/data/vale";
 import type { Mob } from "../sim/tiles";
@@ -18,6 +19,7 @@ export interface Cena {
   mapa: Mapa;
   andar: Floor | null;
   prova: boolean;
+  casa: Casa | null; // dentro de casa
   area: string;
   hora: number; // 0 a 24
   andando: boolean;
@@ -66,6 +68,22 @@ export const CAVERNA: Record<Style, Gruta> = {
   carcere: { musica: "esconderijo", cama: 0.35, eco: 0.8, vez: [["range", 3], ["goteira", 4], ["rato", 2.4], ["cao-late", 0.7]] },
   cava: { musica: "fortim", cama: 0.6, eco: 0.9, vez: [["goteira", 5], ["pedrinha", 3]] },
 };
+// dentro de casa: a rua fica abafada e o ofício do dono aparece. Tipo de casa novo só compila com a linha dele aqui
+interface Lar { eco: number; gente?: number; musica?: Faixa; vez: Vez[] }
+export const DENTRO: Record<TipoCasa, Lar> = {
+  taverna: { eco: 0.16, gente: 0.55, musica: "acampamento", vez: [["talheres", 9], ["range", 2.4]] },
+  ferraria: { eco: 0.3, vez: [["metal-cai", 1.6], ["vapor", 1.8]] },
+  botica: { eco: 0.14, vez: [["bolha", 7], ["vidro", 1.6]] },
+  armazem: { eco: 0.2, vez: [["range", 2.6], ["rato", 1]] },
+  gravador: { eco: 0.18, vez: [["pedrinha", 3], ["papel", 2.4]] },
+  capela: { eco: 0.85, vez: [["range", 1.4], ["pomba", 1.2]] },
+  lar: { eco: 0.12, vez: [["range", 3]] },
+  joalheria: { eco: 0.14, vez: [["moedas", 1.6], ["tesoura", 1.2]] },
+  padaria: { eco: 0.16, vez: [["madeira", 2], ["pano", 2]] },
+  guarda: { eco: 0.22, vez: [["veste-ferro", 1.6], ["range", 2]] },
+  cabana: { eco: 0.12, vez: [["range", 4]] },
+  sitio: { eco: 0.14, vez: [["range", 2.6]] },
+};
 const gruta = (f: Floor): Gruta => (f.id.startsWith("fortim") ? { ...(f.style === "patio" ? CAVERNA.patio : CAVERNA.cava) } : CAVERNA[f.style]);
 
 const perto = <T extends { x: number; z: number }>(l: T[], x: number, z: number, r: number) => {
@@ -79,6 +97,8 @@ const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 124 && Ma
 export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
   if (f) return f.style === "celeiro" ? "palha" : f.style === "mina" || f.style === "terra" || f.style === "patio" || f.style === "cava" ? "terra" : "pedra";
   if (mapa === "vale") {
+    const c = casaEm(Math.round(x), Math.round(z));
+    if (c) return c.piso;
     if (V.onPier(x, z)) return "madeira";
     if (V.waterAt(x, z).inside > 0) return Math.abs(x - V.roadX(z)) < 2 ? "madeira" : "agua"; // na estrada, é a ponte
     if (V.plaza(x, z) > 0.3) return "pedra";
@@ -131,12 +151,12 @@ export class Sonoplasta {
     if (!c.morto && c.mobs.some((m) => m.sim.tpl.boss && m.angry && m.sim.state !== "dead" && Math.hypot(m.x - c.pos.x, m.z - c.pos.z) < 20)) this.luta = 3.5;
     else this.luta = Math.max(0, this.luta - dt);
     const m = MAPA[c.mapa];
-    const q: Faixa | null = c.morto ? null : this.luta ? "chefe" : c.prova ? null : c.andar ? gruta(c.andar).musica : cidade(c) ? "tresvias" : m.pouso && c.area === m.pouso ? "acampamento" : m.musica;
+    const q: Faixa | null = c.morto ? null : this.luta ? "chefe" : c.prova ? null : c.andar ? gruta(c.andar).musica : c.casa && DENTRO[c.casa.tipo].musica ? DENTRO[c.casa.tipo].musica! : cidade(c) ? "tresvias" : m.pouso && c.area === m.pouso ? "acampamento" : m.musica;
     if (q !== this.quer) (this.quer = q), (this.querT = 0);
     // atravessar a divisa e voltar não troca a música
     if ((this.querT += dt) > (q === "chefe" || c.morto ? 0 : 2.2)) musica(q, q === "chefe" || c.morto ? 0.8 : 3);
     const noite = c.hora < 5.5 || c.hora > 19.5;
-    clima(q === "chefe" ? 1 : (noite && !c.andar ? 0.72 : 1) * (c.mobs.some((m) => m.angry && Math.abs(m.x - c.pos.x) < 8 && Math.abs(m.z - c.pos.z) < 8) ? 0.75 : 1));
+    clima(q === "chefe" ? 1 : (c.casa && !DENTRO[c.casa.tipo].musica ? 0.6 : 1) * (noite && !c.andar ? 0.72 : 1) * (c.mobs.some((m) => m.angry && Math.abs(m.x - c.pos.x) < 8 && Math.abs(m.z - c.pos.z) < 8) ? 0.75 : 1));
   }
 
   // ---------------------------------------------------------------- o que se ouve em volta
@@ -144,12 +164,12 @@ export class Sonoplasta {
     const a = mesaAmbiente(), { x, z } = c.pos;
     if (!a) return;
     const g = c.andar ? gruta(c.andar) : c.prova ? GRUTA : null, dentro = !!g, noite = c.hora < 5.6 || c.hora > 19.2, m = MAPA[c.mapa];
-    const naRua = !dentro && cidade(c);
-    audio()!.fita.local(g ? g.eco * 0.55 : naRua ? 0.14 : 0.07), a.fita.local(g ? g.eco * 0.7 : 0.16);
+    const naRua = !dentro && cidade(c), lar = c.casa && DENTRO[c.casa.tipo], fora = lar ? 0.22 : 1; // `fora`: quanto da rua passa pela parede
+    audio()!.fita.local(lar ? lar.eco * 0.55 : g ? g.eco * 0.55 : naRua ? 0.14 : 0.07), a.fita.local(lar ? lar.eco * 0.7 : g ? g.eco * 0.7 : 0.16);
     a.nivel("caverna", g?.cama ?? 0);
-    a.nivel("vento", g ? g.vento ?? 0 : m.vento * (naRua ? 0.5 : 1) * (noite ? 1.2 : 1));
+    a.nivel("vento", g ? g.vento ?? 0 : m.vento * (naRua ? 0.5 : 1) * (noite ? 1.2 : 1) * fora);
     const mata = dentro ? 0 : c.mapa === "vale" ? V.forest(x, z) : c.mapa === "estrada" ? E.mata(x, z) : c.mapa === "morro" ? M.mata(x, z) : c.mapa === "breu" ? D.mata(x, z) : B.mata(x, z) * 0.6;
-    a.nivel("folhas", dentro ? 0 : 0.12 + Math.min(1, mata) * 0.6);
+    a.nivel("folhas", dentro || lar ? 0 : 0.12 + Math.min(1, mata) * 0.6);
     // água: só o Vale tem rio e lago; procura a beira mais perto de vez em quando
     if ((this.buscaT -= dt) <= 0) {
       (this.buscaT = 0.75), (this.agua = null);
@@ -164,12 +184,12 @@ export class Sonoplasta {
       }
     }
     if (this.agua) {
-      const [pan, v] = daqui(this.agua, 13), queda = Math.max(0, 1 - Math.hypot(V.LANDMARKS.fall[0] - x, V.LANDMARKS.fall[1] - z) / 24);
+      const [pan, v0] = daqui(this.agua, 13), v = v0 * fora, queda = fora * Math.max(0, 1 - Math.hypot(V.LANDMARKS.fall[0] - x, V.LANDMARKS.fall[1] - z) / 24);
       const lago = V.waterAt(this.agua.x, this.agua.z).kind === "lake";
       a.nivel("lago", lago ? v * 0.7 : 0, pan * 0.7), a.nivel("rio", (lago ? 0 : v * 0.75) + queda * 0.9, pan * 0.7);
     } else a.nivel("rio", 0), a.nivel("lago", 0);
-    a.nivel("grilos", dentro || !noite ? 0 : m.grilos * (naRua ? 0.3 : 0.6));
-    a.nivel("feira", naRua && !noite ? 0.5 * Math.max(0, 1 - Math.hypot(x, z - 146) / 30) : 0);
+    a.nivel("grilos", dentro || !noite ? 0 : m.grilos * (naRua ? 0.3 : 0.6) * fora);
+    a.nivel("feira", lar?.gente ?? (naRua && !noite ? 0.5 * fora * Math.max(0, 1 - Math.hypot(x, z - 146) / 30) : 0));
     const fogo = perto(c.fogos, x, z, 11);
     if (fogo) {
       const [pan, v] = daqui(fogo, 9);
@@ -177,7 +197,10 @@ export class Sonoplasta {
     } else a.nivel("fogo", 0);
     // de vez em quando
     const sorteia = (l: Vez[], k = 1) => { for (const [id, n] of l) if (Math.random() < (n / 60) * dt * k) acontece(id, null, 0.55 + Math.random() * 0.6); };
-    if (g) sorteia(g.vez);
+    if (lar) {
+      sorteia(lar.vez);
+      if (c.casa!.tipo === "ferraria" && Math.random() < dt * 0.35) acontece("bigorna", perto(c.ferreiros, x, z, 17) ?? undefined);
+    } else if (g) sorteia(g.vez);
     else {
       sorteia(noite ? m.noite : m.dia, naRua ? 0.5 : 0.6 + mata * 0.9);
       if (naRua && !noite) sorteia([["pomba", 3]]);

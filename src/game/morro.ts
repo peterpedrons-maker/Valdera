@@ -41,7 +41,9 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
       flame.userData.s = size;
       light.position.set(p[0], p[1] + 0.8, p[2]);
       g.add(flame, light);
-      torches.push({ power, light, flame, pos: flame.position.clone(), seed: p[0] });
+      const t: Torch = { power, light, flame, pos: flame.position.clone(), seed: p[0] };
+      torches.push(t);
+      return t;
     },
   });
   // tudo que é sólido no desenho vira parede

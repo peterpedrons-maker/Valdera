@@ -61,6 +61,8 @@ import conversa from "@/assets/ui/cursor-conversa.png";
 import escada from "@/assets/ui/cursor-escada.png";
 import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
+import { Casas } from "./casas";
+import { CASAS, casaEm, type Casa } from "../sim/data/casas";
 
 const PITCH = THREE.MathUtils.degToRad(57);
 const FOV = 9; // teleobjetiva de longe: quase sem perspectiva, como um mapa de quadrados
@@ -172,6 +174,7 @@ export class Game {
   private luzes: Luzes;
   private vfx: VFX;
   private ambient: Ambient;
+  private casas: Casas; // as casas em que se entra
   private critters: Critters;
   private npcs: Npcs;
   private hero: Hero;
@@ -262,6 +265,7 @@ export class Game {
     this.scene.add(this.outdoor);
     this.outdoor.add(this.vale);
     this.landV = buildWorld(this.vale);
+    this.casas = new Casas(this.landV.casas ?? []);
     this.luzes = new Luzes(this.scene);
     this.luzes.adota(this.vale);
     arvoreLeve(this.scene);
@@ -292,7 +296,7 @@ export class Game {
       const p = !inCave(x) && passagem(x, z);
       return p ? { to: p.to, dir: "up" as const, floor: ANDAR[p.map] } : stairs.get(`${x},${z}`) ?? null;
     };
-    this.world = new TileWorld(this.ch, { blocked, portal }, new Rng(Date.now() >>> 0), data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
+    this.world = new TileWorld(this.ch, { blocked, portal, casa: (x, z) => !!casaEm(x, z) }, new Rng(Date.now() >>> 0), data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z));
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.shots.origem = (id) => this.cena.saida(id);
     this.golpes = new GolpesFx(this.scene, this.vfx);
@@ -435,12 +439,23 @@ export class Game {
     };
     const me = this.world.me;
     for (const m of this.world.mobs) if (cheb(m.x, m.z, me.x, me.z) < 16 && !m.sim.hide && m.sim.state !== "dead") test(m.pos.x, m.pos.z, 1.3, 0.62, "mob", m.id);
-    for (const n of this.npcs.spots()) if (Math.abs(n.x - me.x) < 16 && Math.abs(n.z - me.z) < 14) test(n.x, n.z, 1.9, 0.45, "npc", n.id);
+    for (const n of this.npcs.spots()) if (this.mesmaCasa(n) && Math.abs(n.x - me.x) < 16 && Math.abs(n.z - me.z) < 14) test(n.x, n.z, 1.9, 0.45, "npc", n.id);
     for (const c of this.world.corpses) if (c.gold || c.items.length) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
     const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
     const k = (terrainH(this.pos.x, this.pos.z) - this.camera.position.y) / dir.y;
     const tile: [number, number] = [Math.round(this.camera.position.x + dir.x * k), Math.round(this.camera.position.z + dir.z * k)];
     return { hit: best as { kind: "mob" | "npc" | "corpse"; id: number | string } | null, tile };
+  }
+  // gente dentro de casa só existe pra quem está na mesma casa
+  private mesmaCasa(n: { x: number; z: number }) {
+    return casaEm(Math.round(n.x), Math.round(n.z)) === (this.casas.dentro?.c ?? null);
+  }
+  // casa embaixo do cursor (parede, telhado ou porta), vista por fora
+  private casaSob(px: number, py: number): Casa | null {
+    if (this.cave || this.region !== "vale") return null;
+    const c = this.camera.position, chao = terrainH(this.pos.x, this.pos.z);
+    const d = new THREE.Vector3((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(c).normalize();
+    return this.casas.raio(new THREE.Vector3(c.x, c.y - chao, c.z), d);
   }
   private click(px: number, py: number) {
     if (this.world.me.dead) return;
@@ -449,12 +464,26 @@ export class Game {
     if (hit?.kind === "corpse") return w.openCorpse(w.corpses.find((c) => c.id === hit.id)!);
     if (hit?.kind === "npc") return this.approach(hit.id as string);
     this.talk = null;
+    // clicou na casa: entra nela
+    const c = this.casaSob(px, py);
+    if (c) return w.walkTo(c.porta, c.z + c.D / 2 - 1);
     w.walkTo(...tile);
   }
   approach(id: string) {
     const n = this.npcs.spots().find((q) => q.id === id);
-    if (n) this.world.walkTo(Math.round(n.x), Math.round(n.z), 2, () => this.world.events.push({ k: "npc", id }));
-    if (n && !this.world.me.path.length) this.world.events.push({ k: "npc", id });
+    if (!n) return;
+    const w = this.world, x = Math.round(n.x), z = Math.round(n.z), c = casaEm(x, z);
+    let to: [number, number] = [x, z], r = 2;
+    if (c) {
+      // atrás do balcão: o freguês para do lado de cá, dentro da mesma casa
+      let bd = 1e9;
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+        const d = Math.hypot(i, j - 2) + (Math.hypot(i, j) < 0.5 ? 9 : 0);
+        if (d < bd && casaEm(x + i, z + j) === c && !w.map.blocked(x + i, z + j) && !this.npcs.occupies(x + i, z + j)) (bd = d), (to = [x + i, z + j]), (r = 0);
+      }
+    }
+    w.walkTo(...to, r, () => w.events.push({ k: "npc", id }));
+    if (!w.me.path.length && cheb(w.me.x, w.me.z, x, z) <= 3) w.events.push({ k: "npc", id });
   }
 
   // ------------------------------------------------------------------ mochila, loja, conversa
@@ -642,7 +671,7 @@ export class Game {
     this.say(`${this.ch.d.name}: ${text}`, "#ffe04a", "local");
     // "oi" perto de alguém abre a conversa, como nos antigos
     if (/^(oi|ol[aá]|hi|bom dia|boa tarde|boa noite)\b/i.test(text)) {
-      const n = this.npcs.spots().map((q) => ({ q, d: Math.hypot(q.x - this.pos.x, q.z - this.pos.z) })).filter((q) => q.d < 4.5).sort((a, b) => a.d - b.d)[0];
+      const n = this.npcs.spots().filter((q) => this.mesmaCasa(q)).map((q) => ({ q, d: Math.hypot(q.x - this.pos.x, q.z - this.pos.z) })).filter((q) => q.d < 4.5).sort((a, b) => a.d - b.d)[0];
       if (n) this.open(n.q.id);
     }
   }
@@ -1313,7 +1342,7 @@ export class Game {
       if (!n || Math.hypot(n.x - this.pos.x, n.z - this.pos.z) > 5) this.talk = null;
     }
     const fl = FLOORS[floorAt(this.pos.x, this.pos.z)];
-    const a = fl ? fl.name : (this.region === "vale" ? areaAt : TERRAS[this.region].lugarAt)(this.pos.x, this.pos.z), key = a + (fl?.sub ?? "");
+    const a = fl ? fl.name : this.casas.dentro ? this.casas.dentro.c.nome : (this.region === "vale" ? areaAt : TERRAS[this.region].lugarAt)(this.pos.x, this.pos.z), key = a + (fl?.sub ?? "");
     if (key !== this.areaKey) {
       this.areaKey = key;
       this.area = a;
@@ -1339,7 +1368,8 @@ export class Game {
     this.sono.update(dt, {
       pos: this.pos, mapa: this.region, andar: this.prova ? null : fl, prova: this.prova, area: this.area, hora: this.clock * 24, morto: W.me.dead,
       andando: W.me.t < 1, mobs: W.mobs, bichos: f ? [] : this.critters.vistos(), ferreiros: this.ferreiros,
-      fogos: f ? f.flames.map((q) => ({ x: q.mesh.position.x, z: q.mesh.position.z })) : this.land.torches.filter((q) => q.flame.visible).map((q) => ({ x: q.pos.x, z: q.pos.z })),
+      casa: this.casas.dentro?.c ?? null,
+      fogos: f ? f.flames.map((q) => ({ x: q.mesh.position.x, z: q.mesh.position.z })) : this.land.torches.filter((q) => q.flame.visible && q.power > 0).map((q) => ({ x: q.pos.x, z: q.pos.z })),
     });
   }
   private get ferreiros() {
@@ -1355,7 +1385,7 @@ export class Game {
     this.nota = null;
     for (const n of l) {
       const d = Math.hypot(n.x - p.x, n.z - p.z);
-      if (d > 8) continue;
+      if (d > 8 || (!f && !this.mesmaCasa(n))) continue;
       const id = "nota-" + n.titulo, [y, z] = headAt(n.z, 1.5);
       vivas.add(id);
       this.overlay.tag(id, new THREE.Vector3(n.x, y, z), n.titulo, "#f2dca8", d > 2.1, "nota-tag");
@@ -1443,7 +1473,7 @@ export class Game {
     this.hover.visible = false;
     if (this.ptr) {
       const { hit, tile } = this.pick(this.ptr.x, this.ptr.y);
-      const cur = hit ? CURSOR[hit.kind] : W.map.portal?.(...tile) ? CURSOR.stairs : W.map.blocked(...tile) ? CURSOR.no : CURSOR.walk;
+      const cur = hit ? CURSOR[hit.kind] : this.casaSob(this.ptr.x, this.ptr.y) ? CURSOR.stairs : W.map.portal?.(...tile) ? CURSOR.stairs : W.map.blocked(...tile) ? CURSOR.no : CURSOR.walk;
       if (cur !== this.cursor) this.canvas.style.cursor = this.cursor = cur;
       if (!hit) {
         this.hover.visible = true;
@@ -1473,6 +1503,14 @@ export class Game {
     }
     for (const sp of this.land.spinners) sp.obj.rotation.z -= dt * sp.speed;
 
+    // casas: a porta abre sozinha, o telhado some com o jogador dentro, e o nome aparece na porta
+    const batente = this.casas.update(dt, me.x, me.z, p);
+    if (batente) sfx.porta(batente === "abre", this.casas.ultima);
+    for (const c of CASAS) {
+      const d = Math.hypot(c.porta - p.x, c.z + c.D / 2 - p.z);
+      if (d < 16) this.overlay.tag("casa-" + c.id, this.v.set(c.porta, 2.75, c.z + c.D / 2 + 0.4).clone(), c.nome, "#f2dca8", d < 8.5 && !this.casas.dentro, "nota-tag");
+    }
+
     // câmera: sempre no personagem
     this.camAt.lerp(p, 1 - Math.exp(-14 * dt));
     this.rows += (this.rowsT - this.rows) * (1 - Math.exp(-9 * dt));
@@ -1499,7 +1537,7 @@ export class Game {
       this.ambient.update(dt, this.time, p);
     }
     this.critters.update(dt, p);
-    this.npcs.update(dt, p, (x, z) => this.naVista(x, z));
+    this.npcs.update(dt, p, (x, z) => this.naVista(x, z), this.casas.dentro?.c ?? null);
     const sx = Math.round(this.camAt.x), sz = Math.round(this.camAt.z);
     this.sun.target.position.set(sx, terrainH(sx, sz), sz);
     this.sun.position.copy(this.sun.target.position).add(this.cave ? CAVE_SUN : SUN_OFFSET);
@@ -1524,7 +1562,8 @@ export class Game {
       add(p.x, 0.8, p.z, this.cave ? 5.6 : 4.6);
       if (this.cave) for (const l of [...this.cave.lights].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 23)) if (Math.abs(l.x - p.x) < 20 && Math.abs(l.z - p.z) < 16) add(l.x, l.y, l.z, l.r * (1 + (l.seed ? Math.sin(this.time * 9 + l.seed) * 0.025 : 0)));
       if (!this.cave)
-      for (const tc of this.land.torches) if (Math.abs(tc.pos.x - p.x) < 18 && Math.abs(tc.pos.z - p.z) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);
+      for (const tc of this.land.torches) if (tc.power > 0 && Math.abs(tc.pos.x - p.x) < 18 && Math.abs(tc.pos.z - p.z) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);
+      if (!this.cave && this.casas.dentro) for (const [x, y, z] of this.casas.dentro.luzes) add(x, y, z, 3.6);
       if (!this.cave) for (const [x, y, z] of this.land.lamps) if (Math.abs(x - p.x) < 14 && Math.abs(z - p.z) < 12) add(x, y, z, 3.1);
     }
     const open = this.prova; // o pátio de prova é claro: é pra ver os monstros

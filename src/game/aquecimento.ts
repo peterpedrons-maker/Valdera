@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { animeMaterial, toon } from "./materials";
+import { SURF, TRI } from "./surface";
 import type { VFX } from "./vfx";
 
 // A placa de vídeo monta cada tipo de material na primeira vez que ele aparece, e no PC isso segura a tela. Aqui tudo que
@@ -50,6 +51,8 @@ export function aquecimento(at: THREE.Vector3, vfx: VFX): THREE.Group {
     m.transparent = k.transparent = true;
     ossos(m), malha(k, true);
   }
+  malha(animeMaterial({ char: true, fur: true }), true); // cão solto
+  malha(animeMaterial({ vertexColors: false, detail: TRI + SURF.pedra }), true); // estátua
   malha(toon("#ffffff"), true);
   malha(animeMaterial(), true);
   malha(animeMaterial({ vertexColors: false }), true);

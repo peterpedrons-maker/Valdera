@@ -36,6 +36,17 @@ alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, cou
 - Telhado diz o que a casa é: telha = moradia/taverna, ardósia = ofício e templo, palha = gente
   simples, lasca = beira d'água e mata.
 
+### Casas em que se entra (`src/game/casas.ts`, `src/game/interiores.ts`)
+
+**Regra: casa habitada abre.** Quem anda até a porta (ou clica na casa) entra, sem tela de carregar. Casa fechada precisa de motivo na história.
+
+- A planta está em `src/sim/data/casas.ts`, em quadrados inteiros: parede na borda, porta num quadrado da parede da frente. O chão embaixo tem que ser plano (`terrain.ts`).
+- São quatro partes. **Casca** (fundo, lados e uma mureta de 0,5 m na frente) fica sempre. **Alto** (telhado, andar de cima, resto da frente) some pontilhado com o jogador dentro. **Porta** gira sozinha a 1,75 m. **Dentro** só se desenha com a porta aberta ou com ele lá.
+- Dentro: fileira 0 é de quem atende, balcão na 1, da 2 pra frente é do freguês. Tem que sobrar caminho livre da porta até o balcão. Móvel no meio do quadrado fecha o quadrado sozinho; encostado no fundo (até 0,4 m) não fecha.
+- Cada casa mostra o ofício de quem mora nela: nada de caixa genérica. Chão calmo (tábua escura ou laje do tamanho do quadrado), branco sempre rebaixado, fogo com a luz **na frente** dele.
+- Quem trabalha dentro só aparece pra quem entrou. Bicho não entra em casa.
+- Tipo novo só compila com uma linha em `FACHADA`, uma em `FAZ` (interiores) e uma em `DENTRO` (som, `sonoplasta.ts`).
+
 ## 4. Chão em camadas
 - Um mapa diz quanto de cada material há em cada ponto; quem desenha a borda é a **altura das
   texturas** (a grama entra na junta da calçada, a folha cai por cima da terra). Nada de borrão.

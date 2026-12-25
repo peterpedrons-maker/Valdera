@@ -15,7 +15,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 // junta só o que tem tabela, na mesma ordem de carga do jogo
 const DIR = path.resolve("node_modules/.cache/confere-sons");
 const ENTRA = `import "/src/game/Game.ts";
-export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe } from "/src/game/audio.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { MAPA, CAVERNA } from "/src/game/sonoplasta.ts";
+export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe } from "/src/game/audio.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { MAPA, CAVERNA, DENTRO } from "/src/game/sonoplasta.ts";
 export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
 await build({
   logLevel: "error",
@@ -25,7 +25,7 @@ await build({
 const falta = [], diz = (q) => falta.push(q);
 const conta = {};
 {
-  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, MONSTERS, SKILLS, ITEM_TPL: ITEMS } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
+  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
 
   // monstros e chefes: família de voz, e gravação pra cada fala dela
   for (const id of semVoz()) diz(`monstro "${id}" sem voz: ponha em FAMILIA (src/game/vozes.ts)`);
@@ -75,11 +75,11 @@ const conta = {};
 
   // mapas e masmorras: a música existe, e o que se ouve nelas também
   const musicas = JSON.parse(fs.readFileSync("src/assets/musica/tabela.json", "utf8"));
-  for (const [k, m] of [...Object.entries(MAPA), ...Object.entries(CAVERNA)]) {
+  for (const [k, m] of [...Object.entries(MAPA), ...Object.entries(CAVERNA), ...Object.entries(DENTRO)]) {
     if (m.musica && !(m.musica in musicas) && !fs.existsSync(`src/assets/musica/${m.musica}.mp3`)) diz(`"${k}": falta a música "${m.musica}"`);
     for (const [id] of [...(m.dia ?? []), ...(m.noite ?? []), ...(m.vez ?? [])]) temSom(id) || diz(`"${k}": falta a gravação "${id}"`);
   }
-  conta.lugares = Object.keys(MAPA).length + Object.keys(CAVERNA).length;
+  conta.lugares = Object.keys(MAPA).length + Object.keys(CAVERNA).length + Object.keys(DENTRO).length;
 
   // efeitos citados direto no código
   for (const f of ["audio.ts", "vozes.ts", "ambiente.ts"]) for (const [, r] of fs.readFileSync("src/game/" + f, "utf8").matchAll(/\btoca\("([^"]+)"/g)) if (!r.endsWith("-")) for (const [id] of receita(r)) temSom(id) || diz(`${f}: falta a gravação "${id}"`);

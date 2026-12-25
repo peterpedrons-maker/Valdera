@@ -9,7 +9,9 @@ import { DRAW, Plants, Solo, desenhaMini, instanced, mesh, mtx, novaLista, varia
 import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
-import { buildVillage } from "./village";
+import { buildVillage, type Site } from "./village";
+import { type CasaViva, fechaCasas, montaCasas } from "./casas";
+import { CASAS, casaEm, dentroDe } from "../sim/data/casas";
 import { buildCliffs } from "./cliffs";
 import { solidTiles } from "./solid";
 import { flameMesh } from "./flame";
@@ -54,6 +56,7 @@ export interface WorldBuild {
   mist: [number, number, number][];
   lamps: [number, number, number][]; // janelas e lampiões acesos à noite
   smokes: [number, number, number][]; // chaminés
+  casas?: CasaViva[]; // casas em que se entra
   setQuality(grassK: number, drawK: number): void;
   minimap: HTMLCanvasElement;
   larga(): void; // saiu do mapa: solta o chão pintado
@@ -230,7 +233,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const glow: { mesh: THREE.Mesh; base: number }[] = [];
   const mist: [number, number, number][] = [], lamps: [number, number, number][] = [...ENTRANCE_LAMPS], smokes: [number, number, number][] = [];
   const solids: Obstacle[] = [];
-  buildVillage({
+  const site: Site = {
     g, mat, leaf: leafMat, shade, bare, glow, mist, lamps, smokes,
     block(x, z, r) {
       block(x, z, r);
@@ -244,9 +247,13 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
       light.position.set(p[0], p[1] + 0.8, p[2]);
       g.add(light);
       flame.userData.s = size;
-      torches.push({ power, light, flame, pos: flame.position.clone(), seed: p[0] });
+      const t: Torch = { power, light, flame, pos: flame.position.clone(), seed: p[0] };
+      torches.push(t);
+      return t;
     },
-  });
+  };
+  buildVillage(site);
+  const casas = montaCasas(site);
   {
     const shrine = shrineGeo();
     for (const z of [118, 40, -70, -120]) {
@@ -262,7 +269,8 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   // antes das plantas e pedras, que assim já nascem em volta.
   const seal = () => {
     const mouth = (x: number, z: number) => CAVE_ENTRANCES.some((e) => Math.abs(x - e.x) < 2 && (z - e.z === 1 || (x === e.x && z === e.z))); // a boca da caverna fica livre
-    for (const [x, z] of solidTiles(g)) if (!mouth(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+    fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
+    for (const [x, z] of solidTiles(g)) if (!mouth(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
   };
 
   // lampiões ao longo da estrada perto da cidade (com luzinha que tremula)
@@ -298,6 +306,10 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     g.add(mesh(boatGeo(), mat, px + fx * (len - 1.5) + fz * 2.5, -0.28, pz + fz * (len - 1.5) - fx * 2.5, ry + 0.15));
   }
   seal();
+  // chão das casas: nada nasce lá dentro nem na soleira
+  const reserva: Obstacle[] = [];
+  for (const c of CASAS) for (let x = c.x - c.W / 2; x <= c.x + c.W / 2; x++) for (let z = c.z - c.D / 2; z <= c.z + c.D / 2 + 1; z++) if (dentroDe(c, x, z) || (x === c.porta && z > c.z + c.D / 2)) reserva.push({ x, z, r: 0.45 });
+  reserva.forEach((o) => grid.add(o));
   const low = new Plants({
     reed: () => ({ wood: null, leaves: standing(CELL.cattail, 1.0, 1.5, 3, "#c8c8b8", "#ffffff", 1) }),
     reed2: () => ({ wood: null, leaves: standing(CELL.cattail, 1.3, 1.15, 3, "#b8c0a8", "#f4ffe8", 2) }),
@@ -518,7 +530,16 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   });
   {
     ctx.fillStyle = "#b04a36";
-    ctx.fillRect(FARM.x + MAP_HALF - 3, FARM.z + MAP_HALF - 2, 6, 4);
+    // casas em que se entra: telhado e a porta clara, pra achar a loja pelo mapa
+    for (const c of CASAS) {
+      ctx.fillStyle = "#8a3f2e";
+      ctx.fillRect(c.x - c.W / 2 + MAP_HALF, c.z - c.D / 2 + MAP_HALF, c.W + 1, c.D + 1);
+      ctx.fillStyle = "#c0604a";
+      ctx.fillRect(c.x - c.W / 2 + MAP_HALF + 1, c.z - c.D / 2 + MAP_HALF + 1, c.W - 1, c.D - 1);
+      ctx.fillStyle = "#ffe2a0";
+      ctx.fillRect(c.porta + MAP_HALF, c.z + c.D / 2 + MAP_HALF, 1, 1);
+    }
+    ctx.fillStyle = "#b04a36";
     ctx.fillRect(MILL.x + MAP_HALF - 2, MILL.z + MAP_HALF - 2, 4, 4);
     ctx.fillStyle = "#e8d8a8";
     ctx.fillRect(CAMP.x + MAP_HALF - 3, CAMP.z + MAP_HALF - 3, 6, 6);
@@ -533,7 +554,6 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     dot(...LM.oak, 3.5, "#4e9a44");
     dot(...LM.tower, 3.6, "#9a96a2");
     dot(...LM.tower, 1.8, "#5a5662");
-    dot(...LM.hut, 2.6, "#7a5a3a");
     dot(...LM.fall, 3.4, "#dff2fa");
     dot(...LM.bearCave, 3, "#3a343c");
     dot(...LM.wolfDen, 3, "#3a343c");
@@ -544,6 +564,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     ctx.fill();
   }
 
+  reserva.forEach((o) => grid.tira(o));
   let t = 0;
   let cullTick = 0;
   let drawK = 1;
@@ -555,6 +576,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     mist,
     lamps,
     smokes,
+    casas,
     minimap,
     setQuality(grassK, dk) {
       grass.setDensity(grassK);

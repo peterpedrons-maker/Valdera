@@ -30,6 +30,9 @@ bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, pa
 | Coisa de cenário que faz barulho (fogo, água, oficina, bicho manso) | o som dela, vindo do lugar dela | `lugar` em `sonoplasta.ts`, `ambiente.ts` |
 | Janela, botão, item | os efeitos gerais já cobrem | `sfx` em `src/game/audio.ts` |
 
+**Casa em que se entra**: tabela `DENTRO` (`src/game/sonoplasta.ts`), uma linha por tipo: eco, o que se ouve do ofício e, se for o caso, música própria. A rua fica
+abafada (22%), a porta range ao abrir e bate ao fechar, e o passo muda pro assoalho. O `npm run sons` confere.
+
 ## Efeitos são gravações
 
 Espada, passo, bicho, fogo, água: **tudo é gravação de verdade**, de domínio público (CC0). Nenhum efeito é feito com oscilador ou ruído de

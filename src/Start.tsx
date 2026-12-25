@@ -106,6 +106,8 @@ export function Controls({ touch }: { touch: boolean }) {
           <dd>C personagem, K habilidades, B mochila, L missões, M mapa, Esc opções</dd>
         </>
       )}
+      <dt>Casas</dt>
+      <dd>ande até a porta ou clique na casa; as lojas ficam lá dentro</dd>
       <dt>Cavernas</dt>
       <dd>ande até o buraco pra descer e até a escada pra subir</dd>
     </dl>

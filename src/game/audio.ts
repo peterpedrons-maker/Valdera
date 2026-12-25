@@ -169,6 +169,7 @@ export const sfx = {
   renasce: () => toca("coro*.8 harpa@.2*.6"),
   treino: () => toca("harpa*.7"),
   viagem: () => toca("carroca"),
+  porta: (abre: boolean, onde?: Lugar) => toca(abre ? "range*.7^1.15 porta@.04*.35^1.2" : "porta*.5^1.05", onde),
   escada: () => toca("passo-pedra passo-pedra@.24 passo-pedra@.48 passo-pedra@.72", null, 1.8),
   // veneno, sangue ou fogo comendo a vida; efeito ruim que pega
   mal: () => !cedo("mal", 0.5) && toca("mal"),

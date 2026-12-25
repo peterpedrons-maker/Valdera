@@ -23,6 +23,7 @@ import type { ItemInstance } from "./types";
 export interface TileMap {
   blocked(x: number, z: number): boolean;
   portal?(x: number, z: number): { to: [number, number]; dir: "up" | "down"; floor: number } | null; // escada
+  casa?(x: number, z: number): boolean; // chão de casa: bicho não entra
 }
 export const cheb = (ax: number, az: number, bx: number, bz: number) => Math.max(Math.abs(ax - bx), Math.abs(az - bz));
 const key = (x: number, z: number) => (x + 2048) * 4096 + (z + 2048);
@@ -350,7 +351,7 @@ export class TileWorld {
     if (w === this.me && this.st.confuse && this.rng.chance(0.45)) [dx, dz] = this.rng.pick(DIRS); // tonto: o pé vai pra onde quer
     const x = w.x + dx, z = w.z + dz;
     if (!this.free(x, z) || !this.open(w.x, w.z, dx, dz)) return false;
-    if (w !== this.me && this.map.portal?.(x, z)) return false; // bicho não usa escada
+    if (w !== this.me && (this.map.portal?.(x, z) || this.map.casa?.(x, z))) return false; // bicho não usa escada nem entra em casa
     this.occ.delete(key(w.x, w.z));
     this.occ.add(key(x, z));
     w.fx = w.x;

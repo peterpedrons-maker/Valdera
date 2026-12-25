@@ -29,7 +29,7 @@ export interface Person {
   viagem?: Viagem[]; // carroceiro: leva de um mapa ao outro
 }
 export const PEOPLE: Record<string, Person> = {
-  berta: { hello: "Bom dia, freguês! Tenho poções fresquinhas. Quem vai pro mato sem poção não volta.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
+  berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Quem vai pro mato sem poção não volta.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
   tobias: { hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo." },
   nilo: {
     hello: "Aço bom não é barato. Compro o que você não usa, vendo o que falta e refino o que presta.",
@@ -72,6 +72,12 @@ export const PEOPLE: Record<string, Person> = {
     hello: "Opa! Chame um lobo por vez. Se juntar mais de três, corra pro portão.",
     quest: { id: "aranha-mae", title: "O ninho debaixo do carvalho", monster: "aranha-mae", n: 1, xp: 2600, gold: 260, item: ["shoulders-enferrujado", 1], ask: "Tem uma gruta do lado do Carvalho Ancião, a oeste da estrada. No fundo dela vive uma aranha do tamanho de um boi. Ela marca o chão antes de atacar: quando ficar vermelho, saia andando. Acaba com ela?", wait: "Ela fica no segundo andar. Leve poção.", thanks: "Você acabou com a Aranha-Mãe? A primeira rodada é minha!" },
   },
+  zilda: { hello: "Senta onde der. Procurando loja? O Nilo refina e compra tralha, do outro lado da praça. A Berta vende poção aqui na frente. O armazém da Olívia fica do lado direito do portão, a Iolanda vende joia mais pra lá, e o Vasco grava runa na rua de trás." },
+  dalva: { hello: "Tudo do sítio do Anselmo. Menos o que o javali comeu." },
+  gaspar: { hello: "Vim com pano e vou com trigo. Se a estrada do norte abrir, volto com sal." },
+  celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
+  ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
+  quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
   morwen: { hello: "Deixe a poção no atalho. Quem para pra procurar na mochila morre." },
   // ---- Posto da Estrada (Estrada Velha, 12 a 20)
   helena: {

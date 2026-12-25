@@ -44,7 +44,9 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
       flame.userData.s = size;
       light.position.set(p[0], p[1] + 0.8, p[2]);
       g.add(flame, light);
-      torches.push({ power, light, flame, pos: flame.position.clone(), seed: p[0] });
+      const t: Torch = { power, light, flame, pos: flame.position.clone(), seed: p[0] };
+      torches.push(t);
+      return t;
     },
   });
   for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);

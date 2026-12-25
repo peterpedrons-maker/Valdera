@@ -24,6 +24,12 @@ export class ObstacleGrid {
     this.count++;
   }
 
+  // lugar reservado: fecha enquanto o cenário é plantado e abre no fim (chão das casas em que se entra)
+  tira(o: Obstacle) {
+    const c = this.cells.get(key(Math.floor(o.x / CELL), Math.floor(o.z / CELL))), i = c ? c.indexOf(o) : -1;
+    if (i >= 0) c!.splice(i, 1), this.count--;
+  }
+
   // chama fn pra cada obstáculo que pode encostar num círculo (x, z, r)
   near(x: number, z: number, r: number, fn: (o: Obstacle) => void) {
     const R = r + this.maxR;

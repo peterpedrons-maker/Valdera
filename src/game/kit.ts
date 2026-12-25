@@ -188,6 +188,21 @@ const archShape = (w: number, h: number) => {
 };
 export const arch = (w: number, h: number, depth: number, seg = 8) => new THREE.ExtrudeGeometry(archShape(w, h), { depth, bevelEnabled: false, curveSegments: seg });
 
+// moldura de pedra em arco, vazada (porta em que se passa)
+const archRing = (w: number, h: number, W: number, H: number, depth: number, seg = 10) => {
+  const s = new THREE.Shape(), r = w / 2, R = W / 2;
+  s.moveTo(-R, 0);
+  s.lineTo(-R, H - R);
+  s.absarc(0, H - R, R, Math.PI, 0, true);
+  s.lineTo(R, 0);
+  s.lineTo(r, 0);
+  s.lineTo(r, h - r);
+  s.absarc(0, h - r, r, 0, Math.PI, false);
+  s.lineTo(-r, 0);
+  s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: seg });
+};
+
 export interface WinOpts {
   w?: number;
   h?: number;
@@ -231,12 +246,12 @@ export function windowAt(x: number, y: number, zf: number, o: WinOpts = {}): Geo
   }
   return p;
 }
-export function doorAt(x: number, zf: number, o: { w?: number; h?: number; color?: string; top?: string; arched?: boolean; frame?: string; y?: number } = {}): Geo[] {
+export function doorAt(x: number, zf: number, o: { w?: number; h?: number; color?: string; top?: string; arched?: boolean; frame?: string; y?: number; folha?: Geo[] } = {}): Geo[] {
   const { w = 1.05, h = 2.05, color = C.plank, top = C.plankT, arched = false, frame = C.dark, y = 0.18 } = o;
-  const p: Geo[] = [];
+  const p: Geo[] = [], f = o.folha ?? p; // `folha` separa a porta do batente (porta que abre)
   if (arched) {
-    p.push(pc(arch(w + 0.5, h + 0.28, 0.2, 10), C.cut, [x, y - 0.1, zf - 0.06], { surf: SURF.pedra, top: C.cutT }));
-    p.push(pc(arch(w, h, 0.06, 10), color, [x, y, zf + 0.12], { surf: SURF.madeira, top }));
+    p.push(pc(o.folha ? archRing(w, h + 0.1, w + 0.5, h + 0.28, 0.3) : arch(w + 0.5, h + 0.28, 0.2, 10), C.cut, [x, y - 0.1, zf - (o.folha ? 0.16 : 0.06)], { surf: SURF.pedra, top: C.cutT }));
+    f.push(pc(arch(w, h, 0.06, 10), color, [x, y, zf + 0.12], { surf: SURF.madeira, top }));
     for (let i = 0; i < 9; i++) {
       const a = (i / 8) * Math.PI, R = w / 2 + 0.16;
       p.push(pc(box(0.24, 0.27, 0.14), i === 4 ? C.goldT : C.cut, [x + Math.cos(a) * R, y + h - w / 2 + Math.sin(a) * R, zf + 0.14], { r: [0, 0, a - Math.PI / 2], surf: SURF.pedra, top: C.cutT, seed: i }));
@@ -245,11 +260,11 @@ export function doorAt(x: number, zf: number, o: { w?: number; h?: number; color
     for (const s of [-1, 1]) p.push(pc(box(0.16, h + 0.14, 0.2), frame, [x + s * (w / 2 + 0.07), y + h / 2, zf + 0.05], { top: C.darkT, seed: s + 3 }));
     p.push(pc(box(w + 0.5, 0.2, 0.26), frame, [x, y + h + 0.08, zf + 0.07], { top: C.darkT }));
     const n = Math.round(w / 0.21);
-    for (let i = 0; i < n; i++) p.push(pc(box(w / n - 0.012, h, 0.07), color, [x - w / 2 + ((i + 0.5) * w) / n, y + h / 2, zf + 0.03 + (i % 2) * 0.008], { surf: SURF.madeira, top, seed: i + 3, vary: 0.12 }));
+    for (let i = 0; i < n; i++) f.push(pc(box(w / n - 0.012, h, 0.07), color, [x - w / 2 + ((i + 0.5) * w) / n, y + h / 2, zf + 0.03 + (i % 2) * 0.008], { surf: SURF.madeira, top, seed: i + 3, vary: 0.12 }));
   }
   const z = zf + (arched ? 0.2 : 0.09);
-  for (const yy of [0.22, 0.72]) p.push(pc(box(w * 0.86, 0.075, 0.04), C.iron, [x - w * 0.05, y + h * yy, z], { surf: SURF.ferro, top: C.ironT }));
-  p.push(pc(new THREE.TorusGeometry(0.065, 0.018, 5, 10), C.gold, [x + w * 0.33, y + h * 0.46, z + 0.03], { surf: SURF.ferro, top: C.goldT }));
+  for (const yy of [0.22, 0.72]) f.push(pc(box(w * 0.86, 0.075, 0.04), C.iron, [x - w * 0.05, y + h * yy, z], { surf: SURF.ferro, top: C.ironT }));
+  f.push(pc(new THREE.TorusGeometry(0.065, 0.018, 5, 10), C.gold, [x + w * 0.33, y + h * 0.46, z + 0.03], { surf: SURF.ferro, top: C.goldT }));
   // degraus de pedra
   p.push(pc(box(w + 0.4, 0.16, 0.5, 0.04), "#857c72", [x, 0.12, zf + 0.34], { surf: SURF.pedra, top: "#a59a8d" }), pc(box(w + 0.75, 0.1, 0.82, 0.04), "#786f66", [x, 0.06, zf + 0.5], { surf: SURF.pedra, top: "#958b7f", seed: 4 }));
   return p;
@@ -296,13 +311,17 @@ export interface HouseOpts {
   wing?: { x: number; w: number; d: number }; // ala avançada com frontão próprio (planta em L)
   porch?: { x: number; w: number; d: number }; // alpendre com pilares na frente
   moss?: number; // 0..1: musgo e remendo no telhado
+  oca?: boolean; // casa em que se entra: parede fina e vão na porta (o que some com o jogador dentro sai em `geo`; o que fica, em `casca`)
 }
 export interface House {
   geo: Geo[];
   lamps: V3[]; // luzes à noite
   smoke: V3 | null;
   top: number;
+  casca: Geo[]; // só na casa oca: fundo, lados e a mureta da frente
+  folha: Geo[]; // só na casa oca: a porta, que gira
 }
+export const PAREDE = 0.3, MURETA = 0.5, VAO = 1.1; // casa oca: grossura da parede, altura que sobra da frente com o jogador dentro, largura do vão
 export function house(o: HouseOpts): House {
   const win = (x: number, y: number, z: number, q: WinOpts = {}) => windowAt(x, y, z, { lit: !o.dark, ...q });
   const { w, d, floors = 1, h = 2.65, walls, color = C.cream, turn = false, shutter = "#4d6a78", door = 0, chimney = null, dormers = [], flowers = true, seed = 1, trim = C.dark } = o;
@@ -315,8 +334,22 @@ export function house(o: HouseOpts): House {
   const wc = walls === "pedra" ? "#978a7a" : walls === "cantaria" ? C.cut : color;
   const wt = walls === "pedra" ? "#b3a592" : walls === "cantaria" ? C.cutT : color;
   // embasamento de pedra e corpo
-  p.push(wall(w + 0.24, base + 0.1, d + 0.24, SURF.alvenaria, "#7c7166", "#a09384", [0, base / 2, 0], 0.05));
-  p.push(wall(w, h + 0.1, d, wallSurf, wc, wt, [0, h / 2, 0]));
+  const casca: Geo[] = [], folha: Geo[] = [];
+  if (o.oca && door !== null) {
+    const T = PAREDE, m = MURETA, a = door - VAO / 2, b = door + VAO / 2, X = w / 2, Z = d / 2, B = base + 0.1;
+    const pd = (q: Geo[], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => q.push(wall(x1 - x0, y1 - y0, z1 - z0, wallSurf, wc, wt, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]));
+    const pe = (x0: number, x1: number, y1: number, z0: number, z1: number) => casca.push(wall(x1 - x0, y1, z1 - z0, SURF.alvenaria, "#7c7166", "#a09384", [(x0 + x1) / 2, y1 / 2 - 0.05, (z0 + z1) / 2], 0.05));
+    pd(casca, -X, X, 0, h, -Z, -Z + T), pd(casca, -X, -X + T, 0, h, -Z + T, Z), pd(casca, X - T, X, 0, h, -Z + T, Z);
+    pd(casca, -X + T, a, 0, m, Z - T, Z), pd(casca, b, X - T, 0, m, Z - T, Z);
+    pd(p, -X + T, a, m, h, Z - T, Z), pd(p, b, X - T, m, h, Z - T, Z), pd(p, a, b, 2.18, h, Z - T, Z);
+    // o pé de pedra, só do lado de fora
+    pe(-X - 0.12, X + 0.12, B, -Z - 0.12, -Z + 0.02), pe(-X - 0.12, -X + 0.02, B, -Z, Z + 0.12), pe(X - 0.02, X + 0.12, B, -Z, Z + 0.12);
+    pe(-X, a, Math.min(B, m), Z - 0.02, Z + 0.12), pe(b, X, Math.min(B, m), Z - 0.02, Z + 0.12);
+    if (B > m) for (const [x0, x1] of [[-X, a], [b, X]]) p.push(wall(x1 - x0, B - m + 0.05, 0.14, SURF.alvenaria, "#7c7166", "#a09384", [(x0 + x1) / 2, (B + m) / 2 - 0.05, Z + 0.05], 0.05));
+  } else {
+    p.push(wall(w + 0.24, base + 0.1, d + 0.24, SURF.alvenaria, "#7c7166", "#a09384", [0, base / 2, 0], 0.05));
+    p.push(wall(w, h + 0.1, d, wallSurf, wc, wt, [0, h / 2, 0]));
+  }
   if (floors === 2) p.push(wall(w + jet, h + 0.1, d + jet * 2, walls === "pedra" && seed % 2 ? SURF.reboco : wallSurf, walls === "pedra" && seed % 2 ? color : wc, walls === "pedra" && seed % 2 ? color : wt, [0, h * 1.5, 0]));
   // frontões
   {
@@ -399,7 +432,7 @@ export function house(o: HouseOpts): House {
   }
   for (const x of doors) {
     const [c1, c2] = o.doorColor ?? [C.plank, C.plankT];
-    p.push(...doorAt(x, zf, { arched: walls === "cantaria" || (walls === "pedra" && seed % 2 === 0), color: c1, top: c2, frame: trim }));
+    p.push(...doorAt(x, zf, { arched: walls === "cantaria" || (walls === "pedra" && seed % 2 === 0), color: c1, top: c2, frame: trim, folha: o.oca ? folha : undefined }));
     p.push(...lantern(x + 1.0, 2.0, zf + 0.04));
     lamps.push([x + 1.0, 2.0, zf + 0.6]);
   }
@@ -442,7 +475,7 @@ export function house(o: HouseOpts): House {
     for (const s of [-1, 1]) p.push(pc(new THREE.CylinderGeometry(0.13, 0.16, 0.42, 9), C.brick, [cx + s * 0.2, y1 + 0.2, cz], { surf: SURF.pedra, top: C.brickT }));
     smoke = [cx, y1 + 0.45, cz];
   }
-  return { geo: p, lamps, smoke, top: H + rise };
+  return { geo: p, lamps, smoke, top: H + rise, casca, folha };
 }
 
 export const joined = (parts: Geo[]) => merge(parts);

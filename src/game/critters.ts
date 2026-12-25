@@ -204,8 +204,8 @@ export class Critters {
     herd("pombo", 7, 2, 153, 3.4);
     herd("pombo", 5, -4, 143, 3);
     herd("galinha", 2, -12, 150, 2);
-    this.add("cavalo", -13.0, 141.0, [-13, 141, 0], 1, 0.5);
-    this.add("cavalo", 17.5, 143.5, [17.5, 143.5, 0], 0.96, -2.2);
+    this.add("cavalo", -11.4, 137.4, [-11.4, 137.4, 0], 1, 0.5);
+    this.add("cavalo", 13.4, 141, [13.4, 141, 0], 0.96, -2.2);
     for (let i = 0; i < 7; i++) {
       const a = r() * 6.28;
       this.add("pato", LAKE.x + Math.cos(a) * 9, LAKE.z + Math.sin(a) * 9, [LAKE.x, LAKE.z, 13], i > 3 ? 0.62 : 1, r() * 6);

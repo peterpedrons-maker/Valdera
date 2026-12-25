@@ -272,7 +272,8 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
 }
 `;
 
-export function animeMaterial(opts: { vertexColors?: boolean; color?: string; ground?: boolean; weights?: [THREE.Texture, THREE.Texture]; detail?: number; sway?: boolean; leaf?: boolean; char?: boolean; fur?: boolean } = {}): THREE.MeshToonMaterial {
+const INTEIRO = { value: 0 }; // `some` de 0 a 1 faz a peça sumir pontilhada (telhado da casa em que se entrou)
+export function animeMaterial(opts: { vertexColors?: boolean; color?: string; ground?: boolean; weights?: [THREE.Texture, THREE.Texture]; detail?: number; sway?: boolean; leaf?: boolean; char?: boolean; fur?: boolean; some?: { value: number } } = {}): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({
     vertexColors: opts.vertexColors ?? true,
     color: opts.color ?? "#ffffff",
@@ -308,7 +309,8 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         "#include <beginnormal_vertex>\n\tobjectNormal = terrainNormal((modelMatrix * vec4(position, 1.0)).xz);",
       );
     sh.uniforms.uCamD = LOOK.uCamD;
-    sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + (opts.char ? DETAIL_GLSL + SURF_GLSL : opts.leaf ? "varying float vTex;\n" : "varying float vTex;\n" + SURF_GLSL + (opts.ground ? GROUND_GLSL : "")) + sh.fragmentShader.replace(
+    sh.uniforms.uSome = opts.some ?? INTEIRO;
+    sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nuniform float uSome;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + (opts.char ? DETAIL_GLSL + SURF_GLSL : opts.leaf ? "varying float vTex;\n" : "varying float vTex;\n" + SURF_GLSL + (opts.ground ? GROUND_GLSL : "")) + sh.fragmentShader.replace(
       "#include <color_fragment>",
       opts.ground
         ? "#include <color_fragment>\n\tdiffuseColor.rgb = groundColor(diffuseColor, vMapUv);"
@@ -344,7 +346,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         {
           // recorte: telhado, tronco ou parede na frente do personagem vira transparência pontilhada
           float hd = (1.0 - smoothstep(0.9, 1.9, length(vViewPosition.xy))) * (1.0 - smoothstep(uCamD - 2.4, uCamD - 1.3, vViewPosition.z)) * smoothstep(1.3, 1.9, vWY);
-          if (hd * 0.86 > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+          if (max(hd * 0.86, uSome) > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
         }
         #endif`,
     );

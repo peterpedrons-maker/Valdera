@@ -95,7 +95,8 @@ export function terrainBase(x: number, z: number): number {
     flat *= ss(2, 16, Math.abs(z - rz) - rw);
   }
   flat *= ss(0, 16, Math.hypot(x - LAKE.x, z - LAKE.z) - (LAKE.r + 3.5));
-  flat *= 1 - ss(126, 148, z); // muralha / portão
+  flat *= 1 - Math.max(ss(126, 148, z), ss(108, 121, z) * (1 - ss(40, 54, Math.abs(x)))); // muralha, portão e o arrabalde (casa em que se entra pede chão plano)
+  flat *= ss(5, 14, Math.hypot(x - 91, z - 50)); // cabana do lago
   flat *= ss(20, 36, Math.hypot(x - 92, z - 98)); // sítio e moinho
   flat *= ss(10, 22, Math.hypot(x + 112, z - 60)); // acampamento
   flat *= ss(13, 26, Math.hypot(x + 8, z + 40)); // pedras antigas
