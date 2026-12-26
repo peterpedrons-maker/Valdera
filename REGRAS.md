@@ -31,7 +31,8 @@ A luta é ágil. A evolução é lenta.
    montante, 2 s com besta), antes dos bônus de velocidade.
 3. **Intervalo de 1 segundo entre habilidades**, qualquer que seja. O golpe automático não conta.
 4. **Recargas em três faixas:** curtas (4 a 12 s), médias (15 a 45 s) e fortes (1 a 3 min).
-5. **Desviar é andar:** golpe forte de monstro marca os quadrados antes de cair.
+5. **Desviar é andar:** golpe forte de monstro pinta a sua forma no chão antes de cair, e leva quem está com o **centro do quadrado** dentro dela.
+   Círculo, cone, faixa ou anel: o miolo enche de dentro pra fora, e a pancada vem quando chega na borda. Canto de círculo é lugar seguro.
 6. **Arco e cajado só atiram parados.** Chegar perto e recuar é a graça de quem luta de longe.
 7. **Sem mira livre:** tudo sai no alvo marcado, em volta do personagem ou na direção dele.
 

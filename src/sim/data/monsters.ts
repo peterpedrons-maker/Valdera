@@ -6,7 +6,7 @@ import { CHEFES } from "./chefes";
 
 export type Special = "arrancada" | "patada" | "bote" | "teia";
 // ---------------------------------------------------------------- jeito de lutar (bestiário)
-// Todo golpe forte é um desenho de quadrados que avisa antes de cair. O que muda de um monstro pro outro é o
+// Todo golpe forte é uma forma no chão (../formas.ts) que avisa antes de cair. O que muda de um monstro pro outro é o
 // desenho, o que o golpe faz em quem é pego, e as manias (`Traits`).
 //  alvo: 1 quadrado, embaixo de você · area: 3 × 3 embaixo de você · linha: reta de r quadrados · leque: abre à frente
 //  arco: os 3 da frente · volta: em volta dele, raio r · cruz: 4 braços de r · tabuleiro: xadrez em volta de você

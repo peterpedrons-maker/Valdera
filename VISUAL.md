@@ -189,7 +189,8 @@ realista, não é anime, não é chibi.
 - Fora da luz é quase preto; a luz vem do personagem, tocha, vela, cristal, cogumelo e escada.
 - Estilos: `terra` (raiz e lama), `rocha` (paredão natural), `cripta` (cantaria e laje), `capela` (a cantaria em azul frio, com chama azul) e `carcere` (a cantaria em pedra parda, no tamanho de ogro).
 - Tocha sempre na parede do norte, a face que a câmera vê. Objeto encostado, nunca fechando corredor.
-- Golpe de chefe avisa com **quadrados vermelhos** no chão. Vermelho no chão nunca é enfeite.
+- Golpe forte avisa com a **forma dele em vermelho** no chão (`src/game/avisos.ts`): risco claro na beirada e o miolo enchendo até a pancada. Nunca em quadrados. O desenho e o
+  acerto saem da mesma conta (`src/sim/formas.ts`): golpe novo, forma nova lá, e nada de lista de quadrados à mão. Vermelho no chão nunca é enfeite.
 
 ## 7. Plantas e pedras
 - Copa = cachos redondos de folha miúda, claros no lado do sol. Folha do mesmo tamanho em toda árvore.

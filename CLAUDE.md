@@ -48,6 +48,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Esconderijo dos Bandidos** (masmorra 23–25, no Morro, por dentro do cofre sem fundo da casa do Intendente): `src/sim/data/esconderijo.ts` (planta e história) e `src/game/esconderijo.ts` (peças), estilo `carcere` em `cave.ts`. Armas do Cofre: tema 40 em `oficina-armas.ts`.
 
+- **Forma dos golpes de monstro**: `src/sim/formas.ts` (círculo, fatia, anel, faixa; quem está com o centro do quadrado dentro leva), escolhida por golpe em `umaSo`/`quedas` (`src/sim/bicho.ts`) e pintada por `src/game/avisos.ts`.
 - **Moinho Submerso** (masmorra de desafio 34–37, no Brejo, entra-se pela porta debaixo d'água): `src/sim/data/moinho.ts` (planta e história), `src/game/moinho.ts` (peças) e `src/game/bichos/moinho.ts` (corpos: bagre, pitu, rebolo, massa, o Casal, o Cevado). Estilos `moinho`, `mos` e `levada` em `cave.ts`. O que gira ou balança numa masmorra entra por `gira()` da `CenaMina`; água rasa por cima do chão, pelo campo `agua` da planta.
 - **Fortim Abandonado** (masmorra de desafio 25–28, no Morro: cada chefe uma vez por dia, `desafio` em `monsters.ts` e `folgou` em `tiles.ts`): `src/sim/data/fortim.ts` e `src/game/fortim.ts`, com o 1º andar a céu aberto (estilo `patio` em `cave.ts`).
 

@@ -28,9 +28,9 @@ const PINTA = `
   float risco = 1.0 - smoothstep(0.045 - w, 0.045 + w, abs(d + 0.05)), sombraA = (1.0 - dentroA) * (1.0 - smoothstep(0.0, 0.13, d));
   float frente = uT.y - av.y, cheio = smoothstep(0.0, 0.05, frente), onda = cheio * (1.0 - smoothstep(0.0, 0.22, frente));
   float bate = smoothstep(0.86, 1.0, uT.y), fundo = smoothstep(-0.7, 0.0, d);
-  vec3 cor = mix(vec3(0.42, 0.006, 0.004), vec3(0.95, 0.022, 0.008), cheio);
+  vec3 cor = mix(vec3(0.80, 0.012, 0.006), vec3(0.95, 0.022, 0.008), cheio);
   cor = mix(cor, vec3(1.0, 0.30, 0.10), max(risco * 0.9, onda * 0.35) + bate * 0.12);
-  float al = dentroA * (0.20 + 0.12 * fundo + 0.24 * cheio + 0.14 * onda + 0.14 * bate + 0.03 * sin(uT.z * 16.0));
+  float al = dentroA * (0.30 + 0.12 * fundo + 0.20 * cheio + 0.14 * onda + 0.14 * bate + 0.03 * sin(uT.z * 16.0));
   al = max(al, risco * (0.72 + 0.2 * bate));
   cor = mix(cor, vec3(0.10, 0.02, 0.01), sombraA), al = max(al, sombraA * 0.34);
   if (al < 0.01) discard;
@@ -39,7 +39,7 @@ const PINTA = `
 interface U { uA: { value: THREE.Vector4 }; uT: { value: THREE.Vector3 } }
 interface Aviso { m: THREE.Mesh<THREE.BufferGeometry, THREE.Material>; u: U; t: number; dur: number; id: number; some: number }
 function tinta(): { mat: THREE.Material; u: U } {
-  const u: U = { uA: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector3() } }, mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
+  const u: U = { uA: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector3() } }, mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -200 });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aP;\nvarying vec2 vP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = aP;");
@@ -82,7 +82,7 @@ export class Avisos {
       else q.u.uA.value.set(f.f0, f.f1, f.a, f.hw);
       q.u.uT.value.set(f.k === "arco" ? 0 : 1, 0, this.t);
       (q.mat as THREE.MeshBasicMaterial).opacity = 1;
-      m.position.set(f.x, 0.1, f.z), (m.renderOrder = 3), (m.frustumCulled = false), (m.userData.soft = true);
+      m.position.set(f.x, 0.14, f.z), (m.renderOrder = 3), (m.frustumCulled = false), (m.userData.soft = true);
       this.cena.add(m);
       this.l.push({ m, u: q.u, t: 0, dur, id, some: 0 });
     }
