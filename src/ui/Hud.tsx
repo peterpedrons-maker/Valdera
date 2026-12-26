@@ -178,7 +178,7 @@ export function Tracker({ hud, open }: { hud: Hud; open: () => void }) {
       {fresh && (
         <div className="q">
           <b>Primeiros passos</b>
-          <span>Fale com o Guarda Henrique, no portão. Ele tem trabalho pra você.</span>
+          <span>Fale com o Tobias, o padeiro da feira. Ele tem trabalho pra quem começa.</span>
         </div>
       )}
       {list.map((q) => (

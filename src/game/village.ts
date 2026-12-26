@@ -1,3 +1,4 @@
+import { valeMarcos } from "./vale-marcos";
 import * as THREE from "three";
 import { DETAIL } from "./detail";
 import { LOOK } from "./materials";
@@ -6,7 +7,7 @@ import { SURF } from "./surface";
 import { barrelGeo, crateGeo, hayGeo, merge, mushroomGeo, piece, rng, woodpileGeo } from "./props";
 import { CELL, boulder, ivyPatch, oak, placed, rosette, standing, tube } from "./flora";
 import type { Torch } from "./world";
-import { BRIDGE, CAMP, FARM, FOUNTAIN, LANDMARKS, PIER, STONES, WALL_Z, onRoad, roadX } from "../sim/data/vale";
+import { BRIDGE, CAMP, CIDADE_Z, FARM, FOUNTAIN, LANDMARKS, NOVOS, PIER, RECANTO, STONES, WALL_Z, onRoad, roadX } from "../sim/data/vale";
 
 // Construções e marcos do vale: portão e feira de Tresvias (com a cidade aparecendo por cima da
 // muralha), sítio, acampamento, Pedras Antigas, cabana do lago, cachoeira, carvalho ancião, torre
@@ -57,6 +58,18 @@ export const add = (S: Site, parts: Geo[], x = 0, z = 0, ry = 0, mat = S.mat) =>
   S.g.add(m);
   return m;
 };
+// o mesmo lugar, com o zero noutro ponto do mapa: o que é desenhado em medidas locais (uma cidade inteira) cai no lugar certo
+export function desloca(S: Site, dx: number, dz: number): Site {
+  const g = new THREE.Group(), lista = (l: V3[]) => ({ push: (...q: V3[]) => l.push(...q.map(([x, y, z]): V3 => [x + dx, y, z + dz])) }) as V3[];
+  g.position.set(dx, 0, dz);
+  S.g.add(g);
+  return {
+    ...S, g,
+    block: (x, z, r) => S.block(x + dx, z + dz, r), shade: (x, z, r, k) => S.shade(x + dx, z + dz, r, k), bare: (x, z, r) => S.bare(x + dx, z + dz, r),
+    flame: ([x, y, z], q, l) => S.flame([x + dx, y, z + dz], q, l),
+    mist: lista(S.mist), lamps: lista(S.lamps), smokes: lista(S.smokes),
+  };
+}
 // ponto local → mundo (mesma rotação do `add`)
 export const at = (x: number, z: number, ry: number, lx: number, lz: number): [number, number] => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)];
 
@@ -81,6 +94,7 @@ function pickets(S: Site, x0: number, x1: number, z: number, seed: number) {
 }
 
 // ------------------------------------------------------------------ Tresvias
+const MURO = WALL_Z - CIDADE_Z; // a cidade é desenhada em medidas locais (buildVillage põe no lugar)
 function town(S: Site) {
   // muralha (vista de cima e por dentro da câmera): cantaria, passeio de lajes, ameias e torres
   {
@@ -89,29 +103,29 @@ function town(S: Site) {
     for (const s of [-1, 1])
       for (let x = 6.4; x < far; x += 12) {
         const w = 12, cx = s * (x + w / 2);
-        p.push(wall(w + 0.1, H, D, SURF.cantaria, "#8c857c", C.cutT, [cx, H / 2, WALL_Z], 0.05));
-        p.push(wall(w + 0.1, 0.16, D + 0.36, SURF.lajota, "#918a80", "#b0a89c", [cx, H + 0.06, WALL_Z], 0.05));
-        for (let k = 0; k < 9; k++) for (const dz of [-1, 1]) p.push(pc(box(0.8, 0.85, 0.42, 0.05), C.cut, [cx - w / 2 + 0.68 + k * 1.333, H + 0.54, WALL_Z + dz * (D / 2 - 0.05)], { surf: SURF.pedra, top: C.cutT, seed: k + Math.round(x) }));
+        p.push(wall(w + 0.1, H, D, SURF.cantaria, "#8c857c", C.cutT, [cx, H / 2, MURO], 0.05));
+        p.push(wall(w + 0.1, 0.16, D + 0.36, SURF.lajota, "#918a80", "#b0a89c", [cx, H + 0.06, MURO], 0.05));
+        for (let k = 0; k < 9; k++) for (const dz of [-1, 1]) p.push(pc(box(0.8, 0.85, 0.42, 0.05), C.cut, [cx - w / 2 + 0.68 + k * 1.333, H + 0.54, MURO + dz * (D / 2 - 0.05)], { surf: SURF.pedra, top: C.cutT, seed: k + Math.round(x) }));
       }
     // casa do portão
-    p.push(wall(5.4, 7.4, 3.4, SURF.cantaria, "#8c857c", C.cutT, [0, 3.7, WALL_Z], 0.06), wall(5.8, 0.2, 3.8, SURF.lajota, "#918a80", "#b0a89c", [0, 7.45, WALL_Z], 0.05));
-    for (let k = 0; k < 5; k++) for (const dz of [-1, 1]) p.push(pc(box(0.72, 0.9, 0.45, 0.05), C.cut, [-2.4 + k * 1.2, 7.95, WALL_Z + dz * 1.65], { surf: SURF.pedra, top: C.cutT, seed: k }));
+    p.push(wall(5.4, 7.4, 3.4, SURF.cantaria, "#8c857c", C.cutT, [0, 3.7, MURO], 0.06), wall(5.8, 0.2, 3.8, SURF.lajota, "#918a80", "#b0a89c", [0, 7.45, MURO], 0.05));
+    for (let k = 0; k < 5; k++) for (const dz of [-1, 1]) p.push(pc(box(0.72, 0.9, 0.45, 0.05), C.cut, [-2.4 + k * 1.2, 7.95, MURO + dz * 1.65], { surf: SURF.pedra, top: C.cutT, seed: k }));
     for (const x of [-4.7, 4.7, -48, 48, -96, 96, -144, 144]) {
-      p.push(drum(2.3, 2.05, 8.6, 22, SURF.cantaria, "#8c857c", C.cutT, [x, 0, WALL_Z], 3), drum(2.4, 2.5, 0.4, 22, SURF.pedra, C.cut, C.cutT, [x, 8.4, WALL_Z]));
-      p.push(spire(2.95, 3.6, 22, "ardosia", [x, 8.7, WALL_Z], Math.round(Math.abs(x))));
-      p.push(pc(cyl(0.05, 0.06, 1.8, 6), C.dark, [x, 13.0, WALL_Z], { surf: SURF.madeira }), pc(new THREE.SphereGeometry(0.12, 8, 6), C.gold, [x, 13.95, WALL_Z], { surf: SURF.ferro, top: C.goldT }));
+      p.push(drum(2.3, 2.05, 8.6, 22, SURF.cantaria, "#8c857c", C.cutT, [x, 0, MURO], 3), drum(2.4, 2.5, 0.4, 22, SURF.pedra, C.cut, C.cutT, [x, 8.4, MURO]));
+      p.push(spire(2.95, 3.6, 22, "ardosia", [x, 8.7, MURO], Math.round(Math.abs(x))));
+      p.push(pc(cyl(0.05, 0.06, 1.8, 6), C.dark, [x, 13.0, MURO], { surf: SURF.madeira }), pc(new THREE.SphereGeometry(0.12, 8, 6), C.gold, [x, 13.95, MURO], { surf: SURF.ferro, top: C.goldT }));
       const flag = new THREE.PlaneGeometry(1.5, 0.8, 8, 1);
       const fp = flag.attributes.position;
       for (let i = 0; i < fp.count; i++) fp.setZ(i, Math.sin(fp.getX(i) * 4) * 0.1);
-      p.push(pc(flag, "#2f55a8", [x + 0.78, 13.35, WALL_Z], { surf: SURF.pano, top: "#4a74c8", vary: 0 }));
-      S.block(x, WALL_Z, 2.3);
+      p.push(pc(flag, "#2f55a8", [x + 0.78, 13.35, MURO], { surf: SURF.pano, top: "#4a74c8", vary: 0 }));
+      S.block(x, MURO, 2.3);
     }
     add(S, p);
     const leaves: Geo[] = [], r = rng(404);
-    for (let k = 0; k < 16; k++) leaves.push(placed(ivyPatch(k + 1, 2 + r() * 4.5, 2.4 + r() * 2.4), [(k % 2 ? -1 : 1) * (9 + r() * 120), 6.2, WALL_Z - 1.25]));
+    for (let k = 0; k < 16; k++) leaves.push(placed(ivyPatch(k + 1, 2 + r() * 4.5, 2.4 + r() * 2.4), [(k % 2 ? -1 : 1) * (9 + r() * 120), 6.2, MURO - 1.25]));
     add(S, leaves, 0, 0, 0, S.leaf).castShadow = false;
   }
-  fountain(S, ...FOUNTAIN);
+  fountain(S, FOUNTAIN[0], FOUNTAIN[1] - CIDADE_Z);
   yards(S);
   bed(S, -32.4, 144, 2.4, 1);
   bed(S, -19.6, 144, 2.4, 2);
@@ -323,7 +337,7 @@ function market(S: Site) {
   S.bare(-11.6, 134.0, 1.8);
   add(S, p);
   // pedestal da estátua do primeiro rei (a figura vem de npcs.ts)
-  const [sx, sz] = LANDMARKS.statue;
+  const [sx, sz] = [LANDMARKS.statue[0], LANDMARKS.statue[1] - CIDADE_Z];
   const st: Geo[] = [];
   st.push(piece(cyl(2.3, 2.5, 0.35, 8), STONE, { p: [0, 0.17, 0], top: STONE_T }), piece(cyl(1.8, 1.95, 0.35, 8), STONE, { p: [0, 0.5, 0], top: STONE_T }));
   st.push(piece(box(1.7, 1.6, 1.7), "#8d857c", { p: [0, 1.45, 0], top: "#a59c90" }), piece(box(2.0, 0.24, 2.0), STONE_T, { p: [0, 2.3, 0], top: "#aea598" }));
@@ -802,7 +816,7 @@ function roadside(S: Site) {
   const r = rng(808);
   const p: Geo[] = [];
   // muretas baixas de pedra solta em trechos
-  for (const [z0, z1, side] of [[126, 116, 1], [108, 98, -1], [84, 74, 1], [52, 44, -1], [-18, -28, 1], [-62, -72, -1], [-98, -108, 1]] as const) {
+  for (const [z0, z1, side] of [[424, 412, 1], [396, 384, -1], [340, 326, 1], [318, 306, -1], [280, 268, 1], [226, 212, -1], [176, 164, 1], [140, 130, -1], [2, -12, 1], [-28, -40, -1], [-112, -124, 1], [-176, -190, -1], [-240, -254, 1], [-306, -318, -1], [-356, -370, 1], [-444, -456, -1]] as const) {
     for (let z = z0; z > z1; z -= 0.62) {
       const x = roadX(z) + side * 3.3;
       const gap = Math.min(1, (z0 - z) / 1.5, (z - z1) / 1.5);
@@ -815,14 +829,14 @@ function roadside(S: Site) {
     }
   }
   // marcos de légua
-  for (const z of [100, 48, -10, -56, -106]) {
+  for (const z of [400, 312, 236, 160, 60, -24, -100, -168, -262, -346, -420]) {
     const x = roadX(z) - 2.9;
     p.push(piece(box(0.5, 1.0, 0.32), "#9a969a", { p: [x, 0.45, z], top: "#c0bcbe", jitter: 0.03, moss: "#64843a" }), piece(new THREE.CylinderGeometry(0.25, 0.25, 0.32, 10, 1, false, 0, Math.PI), "#b0acae", { p: [x, 0.94, z], r: [Math.PI / 2, 0, Math.PI / 2] }));
     S.block(x, z, 0.35);
   }
   // carroça tombada: sinal de que o norte é perigoso
   {
-    const z = -84, x = roadX(z) + 5.2;
+    const z = -224, x = roadX(z) + 5.2;
     const q: Geo[] = [];
     q.push(piece(box(1.5, 0.12, 2.6), W1, { p: [0, 0.75, 0], r: [0, 0, 1.15], top: WT }), piece(box(0.08, 0.6, 2.6), W2, { p: [0.55, 1.35, 0], r: [0, 0, 1.15] }), piece(box(0.08, 0.6, 2.6), W2, { p: [-0.45, 0.3, 0], r: [0, 0, 1.15] }));
     q.push(smooth(new THREE.TorusGeometry(0.5, 0.07, 6, 16), W3, [-0.95, 0.75, 0.8], 1, undefined, DETAIL.wood, [0, 1.2, 0.3]), smooth(new THREE.TorusGeometry(0.5, 0.07, 6, 16), W3, [1.9, 0.08, 1.6], 1, undefined, DETAIL.wood, [Math.PI / 2, 0, 0]));
@@ -847,7 +861,7 @@ function scenes(S: Site) {
   };
   // serraria na orla da mata: pilha de toras, cavalete com serra e tábuas
   {
-    const [x, z] = [-84, 108], p: Geo[] = [];
+    const [x, z] = NOVOS.serraria, p: Geo[] = [];
     for (const [i, y] of [[0, 0], [1, 0], [2, 0], [0.5, 0.62], [1.5, 0.62], [1, 1.24]] as const) p.push(...log(4.2, 0.36, [0, y, i * 0.76 - 0.76], 0));
     for (const s of [-1, 1]) p.push(pc(box(0.16, 1.1, 0.16, 0.03), C.dark, [s * 1.4, 0.5, 1.35], { top: C.darkT }));
     for (const s of [-1, 1]) for (const a of [-1, 1]) p.push(pc(box(0.12, 1.3, 0.12, 0.02), C.oak, [5 + s * 0.8, 0.5, 1 + a * 0.24], { r: [a * 0.42, 0, 0], top: C.oakT }));
@@ -859,7 +873,7 @@ function scenes(S: Site) {
   }
   // casa abandonada na Campina: paredes quebradas, chaminé de pé e hera
   {
-    const [x, z] = [-62, 128], p: Geo[] = [], lv: Geo[] = [];
+    const [x, z] = [-176, 386], p: Geo[] = [], lv: Geo[] = [];
     const run = (x0: number, z0: number, x1: number, z1: number, hs: number[]) =>
       hs.forEach((h, i) => {
         const t = hs.length > 1 ? i / (hs.length - 1) : 0;
@@ -880,7 +894,7 @@ function scenes(S: Site) {
   }
   // cemitério velho, perto da cripta do Urso-Rei
   {
-    const [x, z] = [18, -141], p: Geo[] = [], lv: Geo[] = [];
+    const [x, z] = NOVOS.cemiterio, p: Geo[] = [], lv: Geo[] = [];
     for (let i = 0; i < 9; i++) {
       const gx = (i % 3) * 2 - 2, gz = Math.floor(i / 3) * 2 - 2, tilt = (r() - 0.5) * 0.22;
       if (i === 4) p.push(pc(box(1.1, 0.4, 1.1, 0.06), C.cut, [gx, 0.18, gz], { surf: SURF.pedra, top: C.cutT }), pc(box(0.24, 1.9, 0.24, 0.05), C.cut, [gx, 1.3, gz], { surf: SURF.pedra, top: C.cutT }), pc(box(1.0, 0.24, 0.24, 0.05), C.cut, [gx, 1.65, gz], { surf: SURF.pedra, top: C.cutT }));
@@ -896,7 +910,7 @@ function scenes(S: Site) {
   }
   // atalaia de madeira nas Colinas do Leste
   {
-    const [x, z] = [48, 4], p: Geo[] = [];
+    const [x, z] = NOVOS.atalaia, p: Geo[] = [];
     for (const a of [-1, 1]) for (const b of [-1, 1]) p.push(pc(box(0.24, 5.0, 0.24, 0.04), C.dark, [a * 1.45, 2.45, b * 1.45], { r: [b * -0.05, 0, a * 0.05], top: C.darkT }), pc(box(0.17, 1.9, 0.17, 0.03), C.dark, [a * 1.35, 5.3, b * 1.35], { top: C.darkT }));
     for (const s of [-1, 1]) for (const t of [-1, 1]) p.push(pc(box(0.13, 3.6, 0.13, 0.02), C.oak, [0, 2.2, s * 1.5], { r: [0, 0, t * 0.86], top: C.oakT }), pc(box(0.13, 3.6, 0.13, 0.02), C.oak, [s * 1.5, 2.2, 0], { r: [t * 0.86, 0, 0], top: C.oakT }));
     for (let i = 0; i < 9; i++) p.push(pc(box(0.38, 0.12, 3.6, 0.02), C.plank, [-1.6 + i * 0.4, 4.45, 0], { top: C.plankT, seed: i, vary: 0.1 }));
@@ -926,13 +940,13 @@ function scenes(S: Site) {
     p.push(pc(box(1.7, 0.75, 2.8, 0.2), "#8a6c30", [0, 1.2, 0], { surf: SURF.palha, top: "#a8873f" }), pc(box(1.2, 0.5, 2.0, 0.2), "#937335", [0.05, 1.68, -0.1], { r: [0, 0.12, 0], surf: SURF.palha, top: "#b8954a" }));
     for (let i = 0; i < 46; i++) p.push(pc(box(0.035, 0.035, 0.5 + r() * 0.4, 0.005), "#9a7a38", [(r() - 0.5) * 1.9, 1.25 + r() * 0.72, (r() - 0.5) * 2.9], { r: [(r() - 0.5) * 1.4, r() * 6, 0], tex: 0, top: "#cfae62", seed: i }));
     p.push(pc(cyl(0.035, 0.035, 1.9, 6), C.plankT, [0.5, 1.9, 0.6], { r: [0.5, 0, 0.35], surf: SURF.madeira }));
-    add(S, p, 47, 84, 0.5);
-    S.shade(47, 84, 2.6, 0.6);
-    S.bare(47, 84, 1.8);
+    add(S, p, 62, 250, 0.5);
+    S.shade(62, 250, 2.6, 0.6);
+    S.bare(62, 250, 1.8);
   }
   // roda de cogumelos gigantes no Bosque dos Ursos
   {
-    const [x, z] = [-62, -70], p: Geo[] = [];
+    const [x, z] = NOVOS.cogumelos, p: Geo[] = [];
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * 6.283, h = 0.55 + ((i * 5) % 4) * 0.22, gx = Math.round(Math.cos(a) * 3), gz = Math.round(Math.sin(a) * 3), c = i % 3 === 1 ? ["#7c5230", "#a87a4a"] : ["#7e2a24", "#a8443a"];
       p.push(smooth(lathe([[0.001, 0], [0.24, 0], [0.17, h * 0.5], [0.15, h]], 12), "#d9cbb0", [gx, 0, gz], 1, "#f4ead4", DETAIL.none), smooth(lathe([[0.5 + h * 0.2, 0], [0.54 + h * 0.2, 0.07], [0.46 + h * 0.17, 0.2], [0.28 + h * 0.1, 0.34], [0.12, 0.42], [0.001, 0.44]], 18), c[0], [gx, h * 0.92, gz], 1, c[1], DETAIL.none), smooth(lathe([[0.15, 0.02], [0.5 + h * 0.2, 0]], 18), "#b9a688", [gx, h * 0.92, gz], 1, undefined, DETAIL.none));
@@ -945,7 +959,7 @@ function scenes(S: Site) {
   }
   // acampamento de bandido largado às pressas, a oeste da estrada depois da ponte
   {
-    const [x, z] = [-22, 6], p: Geo[] = [];
+    const [x, z] = NOVOS.bandidos, p: Geo[] = [];
     for (let i = 0; i < 9; i++) p.push(placed(boulder(80 + i, 1, "#6e6862", "#9d958b", null), [Math.cos(i * 0.7) * 0.7, 0.05, Math.sin(i * 0.7) * 0.7], 0.18 + (i % 3) * 0.03, i));
     for (let i = 0; i < 4; i++) p.push(smooth(cyl(0.06, 0.08, 0.9, 7), "#241a16", [Math.cos(i * 1.57) * 0.15, 0.16, Math.sin(i * 1.57) * 0.15], 1, "#4a342a", DETAIL.bark, [Math.sin(i * 1.57) * -1.1, 0, Math.cos(i * 1.57) * 1.1]));
     p.push(...log(2.2, 0.27, [0.2, 0, -2], 0.1));
@@ -958,7 +972,7 @@ function scenes(S: Site) {
   }
   // árvore gigante tombada, atravessada na orla
   {
-    const [x, z] = [-104, 84], p: Geo[] = [tube([[-3.7, 0.62, 0], [-1.5, 0.6, 0.08], [1, 0.5, -0.05], [3.2, 0.42, 0.1], [4.6, 0.55, 0.35]], [0.78, 0.66, 0.56, 0.44, 0.2], "#5c4632", "#80624a", 12, 0, DETAIL.bark, 3)], lv: Geo[] = [];
+    const [x, z] = [-352, 296], p: Geo[] = [tube([[-3.7, 0.62, 0], [-1.5, 0.6, 0.08], [1, 0.5, -0.05], [3.2, 0.42, 0.1], [4.6, 0.55, 0.35]], [0.78, 0.66, 0.56, 0.44, 0.2], "#5c4632", "#80624a", 12, 0, DETAIL.bark, 3)], lv: Geo[] = [];
     for (const [bx, bz, a] of [[0.4, 0.4, 0.9], [1.9, -0.35, -1.0], [2.9, 0.35, 0.8], [-0.8, -0.5, -0.7]] as const) p.push(tube([[bx, 0.7, bz], [bx + 0.5, 1.15, bz + a * 0.7], [bx + 1.1, 1.5, bz + a * 1.2]], [0.17, 0.1, 0.025], "#5c4632", "#80624a", 7, 0, DETAIL.bark, Math.round(bx * 9)));
     for (let i = 0; i < 16; i++) p.push(pc(new THREE.IcosahedronGeometry(1, 1), "#3d5528", [-3.2 + i * 0.42, 1.2 - i * 0.022, (r() - 0.5) * 0.5], { s: [0.22 + r() * 0.2, 0.07, 0.16 + r() * 0.14], tex: 0, top: "#62803c", vary: 0.1, seed: i }));
     for (let i = 0; i < 9; i++) p.push(tube([[-3.6, 0.6, 0], [-4.3, 0.6 + Math.sin(i * 0.7) * 0.7, Math.cos(i * 0.7) * 0.7], [-4.7 - r() * 0.4, 0.6 + Math.sin(i * 0.7) * 1.35, Math.cos(i * 0.7) * 1.35]], [0.2, 0.12, 0.03], "#5c4632", "#7a5e42", 6, 0, DETAIL.bark, i));
@@ -1030,10 +1044,11 @@ function recanto(S: Site) {
 }
 
 export function buildVillage(S: Site) {
-  poleiro(S, 12, 134, "#8a2f3a", "#b84a54");
-  recanto(S);
-  town(S);
-  market(S);
+  const cid = desloca(S, 0, CIDADE_Z);
+  poleiro(cid, 12, 134, "#8a2f3a", "#b84a54");
+  recanto(desloca(S, RECANTO.x, RECANTO.z));
+  town(cid);
+  market(cid);
   farm(S);
   camp(S);
   stones(S);
@@ -1043,6 +1058,7 @@ export function buildVillage(S: Site) {
   roadside(S);
   scenes(S);
   ruinTower(S, LANDMARKS.tower[0], LANDMARKS.tower[1], 3.6, 9.5, 2.6, 5);
+  valeMarcos(S);
   ruinTower(S, STONES.x + 17, STONES.z - 9, 2.6, 5.2, 3.6, 6);
   den(S, LANDMARKS.bearCave[0], LANDMARKS.bearCave[1], 0, 1.75, 31, true);
   den(S, LANDMARKS.wolfDen[0], LANDMARKS.wolfDen[1], -0.9, 1.25, 57, true);

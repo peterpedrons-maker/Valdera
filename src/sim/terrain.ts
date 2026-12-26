@@ -6,8 +6,9 @@
 // posicionado em JS (câmera, nomes, números de dano). Por isso a mesma função existe em
 // TypeScript aqui e, na placa de vídeo, como mapa de alturas tirado daqui (game/relevo.ts).
 
+import { CAVERNA_X } from "./data/faixas";
 import { fora, serra } from "./data/contornos";
-import { LAKE, PLATEAUS, type Plateau } from "./data/vale";
+import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
 import { BARRANCOS_B, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
 import { BARRANCOS_D, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
 import { BARRANCOS_F, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
@@ -29,7 +30,7 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
   return { f: (1 - l) * Math.min(p.rx, p.rz) + wob, w: 0.28 + (p.h * 1.25 - 0.28) * ss(0.8, 0.93, c) };
 }
 export function terrainH(x: number, z: number): number {
-  if (x > 300) return 0; // cavernas (data/caves.ts): chão plano
+  if (x > CAVERNA_X) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
   for (const p of naBrejo(z) ? BARRANCOS_F : naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
@@ -101,20 +102,13 @@ export function terrainBase(x: number, z: number): number {
   h += edge;
   // planos
   let flat = 1;
-  if (x < LAKE.x - 2) {
-    const rz = 22 + Math.sin(x / 31) * 10 + Math.sin(x / 11) * 3;
-    const rw = 3.2 + Math.sin(x / 17) * 0.7;
-    flat *= ss(2, 16, Math.abs(z - rz) - rw);
-  }
-  flat *= ss(0, 16, Math.hypot(x - LAKE.x, z - LAKE.z) - (LAKE.r + 3.5));
-  flat *= 1 - Math.max(ss(126, 148, z), ss(102, 115, z) * (1 - ss(54, 68, Math.abs(x)))); // muralha, portão e o arrabalde (casa em que se entra pede chão plano)
-  flat *= ss(5, 14, Math.hypot(x - 91, z - 50)); // cabana do lago
-  flat *= ss(16, 30, Math.hypot(x + 75, z - 60)); // Recanto das Ervas
-  flat *= ss(20, 36, Math.hypot(x - 92, z - 98)); // sítio e moinho
-  flat *= ss(10, 22, Math.hypot(x + 112, z - 60)); // acampamento
-  flat *= ss(13, 26, Math.hypot(x + 8, z + 40)); // pedras antigas
+  if (x < LAKE.x - 2) flat *= ss(2, 18, Math.abs(z - riverZ(x)) - riverW(x));
+  flat *= ss(0, 18, Math.hypot(x - LAKE.x, z - LAKE.z) - (LAKE.r + 7));
+  const t = z - CIDADE_Z;
+  flat *= 1 - Math.max(ss(126, 148, t), ss(102, 115, t) * (1 - ss(54, 68, Math.abs(x)))); // muralha, portão e o arrabalde (casa em que se entra pede chão plano)
+  for (const [cx, cz, i, b] of PLANOS_V) if (Math.abs(x - cx) < b && Math.abs(z - cz) < b) flat *= ss(i, b, Math.hypot(x - cx, z - cz));
   // a encosta das bordas não é achatada (só a parte de dentro do vale)
-  return (h - edge) * flat + edge * Math.max(flat, ss(6, 24, fora("vale", x, z)) * (Math.abs(x) < 76 && z > 150 ? 0 : 1));
+  return (h - edge) * flat + edge * Math.max(flat, ss(6, 24, fora("vale", x, z)) * (Math.abs(x) < 76 && z > 150 + CIDADE_Z ? 0 : 1));
 }
 
 // o que a placa de vídeo precisa (game/relevo.ts): todos os barrancos numa lista só e até onde cada um alcança

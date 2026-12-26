@@ -4,6 +4,7 @@ import { FZ } from "./brejo";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
 import type { Nota } from "./mina";
+import { BRIDGE, LANDMARKS as L, NOVOS as N, PINGUELA, STONES, riverW, riverZ } from "./vale";
 
 // O que se lê ao chegar perto dos marcos ao ar livre: cada lugar explica por que está ali e o que aconteceu nele
 // (regra "Todo lugar conta uma história", MUNDO.md). As das masmorras ficam junto da planta (mina.ts, celeiro.ts).
@@ -12,7 +13,41 @@ const O = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, 
 const V = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + BZ, titulo, texto });
 const W = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + DZ, titulo, texto });
 const F = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + FZ, titulo, texto });
+// Vale do Trigal: lugar do marco + quanto pro lado fica quem lê
+const T = ([x, z]: readonly [number, number, ...number[]], dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: x + dx, z: z + dz, titulo, texto });
 export const NOTAS: Nota[] = [
+  // ---- Vale do Trigal, da cidade pro norte
+  T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
+  T(N.forte, 2, 4, "Regras do forte", "“1. Adulto não entra. 2. Raposa também não.” A segunda foi escrita depois, com outra letra."),
+  T(N.colmeal, 0, 3, "Tronco do enxame", "As abelhas do Elpídio fugiram pra cá, e as vespas vieram atrás. As colmeias vazias em volta são dele: tentou quatro vezes."),
+  T(N.irmaos, 1, 4, "Moinho dos Irmãos", "Dois irmãos, uma herança, uma vela acesa. Nenhum dos dois quis apagar primeiro."),
+  T(N.serraria, 0, 4, "Serraria da Orla", "A serra parou no meio da tora. Foram buscar madeira melhor no corte novo, e a turma ainda não voltou."),
+  T(N.corte, 0, 3, "Corte Novo", "Quatro dias de machado e vinte tocos. No quinto a teia já fechava o caminho, e largaram até a lenha."),
+  T(L.oak, 2, 5, "Carvalho Ancião", "Já estava no mapa antes de Tresvias. Os pastores contam que ele cresce pra baixo também."),
+  T(N.vinhedo, 8, 6, "Lagar", "A primeira uva saiu com espinho. Pisaram assim mesmo, uma vez só."),
+  T(L.hut, 2, 4, "Cabana da Tereza", "Três varas, uma rede e nenhum relógio. O peixe é que sabe a hora."),
+  T(N.capela, 0, 6, "Capela do Vau", "Quem ia atravessar o rio parava pra rezar. Fizeram a ponte, e o telhado caiu de falta de reza."),
+  T([BRIDGE.x, BRIDGE.z], 2.6, riverW(BRIDGE.x) + 5, "Ponte do Rio Manso", "Pedra do Morro, trazida por cima da serra. O balseiro ajudou a descarregar, e foi o único que perdeu com ela."),
+  T([PINGUELA.x, PINGUELA.z], 1, riverW(PINGUELA.x) + 4, "Pinguela", "Um de cada vez, diz a placa. Embaixo alguém riscou: “os lobos vêm de três”."),
+  T(L.fall, 10, 5, "Queda do Rio Manso", "O rio só é bravo aqui. Depois da queda ele cansa, e por isso tem o nome que tem."),
+  // passando o rio
+  T([48, 118], -5, 0, "Balsa em seco", "Levava uma carroça ou quarenta ovelhas. O Inácio ainda passa breu no casco todo outono."),
+  T([N.vau[0], riverZ(N.vau[0])], 1, riverW(N.vau[0]) + 3, "Mourão da cheia", "Cada risco é um ano. O mais alto passa da cabeça, e dali pra frente ninguém mais atravessou a pé."),
+  T(N.bandidos, 3, 3, "Barraca vazia", "Três canecas e a brasa ainda morna. Contavam quem passa na estrada, e o número está riscado no caixote."),
+  T(N.pedreira, 1, 6, "Pedreira Rasa", "Pedra que racha no segundo inverno. Descobriram com o último bloco já em cima do carro."),
+  T([STONES.x, STONES.z], 3, 4, "Pedras Antigas", "Nove em pé e uma no meio. A sombra da do meio aponta a cripta duas vezes por ano."),
+  T(N.atalaia, 0, 5, "Atalaia", "De cima se via a fumaça de Tresvias e a do forte. Hoje só a de Tresvias, e o vigia desceu."),
+  T(N.penha, 3, 3, "Banco da Penha", "Num dia limpo dava pra ver o mar. O banco é de quem esperava um barco."),
+  T(N.cruzeiro, 0, 5, "Cruzeiro do Norte", "Quem sobe deixa uma coisa, e na volta pega. Tem bota aqui com musgo dentro."),
+  T(N.covas, 1, 3, "Covas da Raposa", "Colher, bota, um dado, meia fita. Tresvias inteira já pôs a culpa num vizinho por causa disso."),
+  T(N.cogumelos, 0, 6, "Roda de cogumelos", "Cresce um palmo por ano, sempre em roda. O urso dorme do lado de fora."),
+  T(N.uivos, 0, 5, "Pedra dos uivos", "Lisa de unha, de um lado só: o que olha pra cidade."),
+  T(N.marcos, 1, 3, "Árvore dos panos", "Pano vermelho é o Valdir marcando a volta. Os brancos não são dele."),
+  T(N.fria, 6, 5, "Despensa do Valdir", "Ele pendurava a caça na boca da gruta, que gela até no verão. O urso também achou prático."),
+  T(N.lameiro, 0, 0, "Lameiro Grande", "Javali rola no barro e se esfrega no tronco até tirar a casca. Repare na altura do risco."),
+  T(N.veu, 2, 4, "Caravana do atalho", "Um dia a menos de viagem, disse o guia. A carga está inteira."),
+  T(L.wolfDen, -3, 5, "Toca da alcateia", "Osso roído na entrada, e nenhum pequeno. Aqui os filhotes comem primeiro."),
+  T(N.cemiterio, 0, 5, "Cemitério sem Portão", "Enterravam aqui antes de Tresvias ter muralha. O portão foi arrancado, e as dobradiças abrem pra fora."),
   E(-98, 53, "Quatorze cruzes", "Amaro, Quim, Zeferino, Bento Velho… Quatorze nomes e nenhuma cova: não havia o que enterrar."),
   E(-106, 57, "Boca da mina", "As tábuas foram arrancadas faz pouco. Tem marca de roda fresca no barro."),
   E(4, 52, "Forca da Encruzilhada", "A lei do império pendurava aqui os ladrões. Hoje são os ladrões que penduram."),
@@ -28,14 +63,14 @@ export const NOTAS: Nota[] = [
   E(-46, -62, "Curral", "Marcas de fogo de seis fazendas diferentes. Nenhuma é daqui."),
   E(-84, -109, "Pátio do forte", "Varro senta na cadeira do juiz de Tresvias. Roubou a cadeira só por isso."),
   E(4, -117, "Desabamento", "A pedra que fechava o caminho sumiu numa noite. Tem marca de arrasto no chão, e ela vai pro norte."),
-  { x: 6, z: 133, titulo: "Primeiro rei de Tresvias", texto: "“Três estradas, uma cidade.” Ergueu a muralha com pedra tirada da estrada do império." },
-  { x: -22, z: 134, titulo: "Galhada da lareira", texto: "O cervo caiu no ano em que o império foi embora. Todo dono da taverna jura que foi o avô dele." },
-  { x: -23, z: 133, andar: 1, titulo: "Quarto três", texto: "Pago adiantado, um mês inteiro, por alguém que saiu pro norte. A cama continua feita." },
-  { x: 19, z: 139, andar: 1, titulo: "Baú sem dono", texto: "A etiqueta é do ano da febre. A Olívia tira o pó toda semana e nunca abriu." },
-  { x: 39, z: 149, titulo: "Mapa do Vale", texto: "A estrada do norte foi apagada e desenhada de novo três vezes. A última linha está a lápis." },
-  { x: 32, z: 126, titulo: "Velas acesas", texto: "Uma pra cada mineiro do Corvo. A maior é da Vila Velha inteira." },
-  { x: 16, z: 123, titulo: "Círculo no chão", texto: "Já estava aqui quando levantaram a casa. O Vasco só passou tinta nova." },
-  { x: 78, z: -33, titulo: "Torre de vigia", texto: "Vigiava a estrada do norte quando o império ainda pagava os vigias." },
+  { x: 6, z: 133 + 320, titulo: "Primeiro rei de Tresvias", texto: "“Três estradas, uma cidade.” Ergueu a muralha com pedra tirada da estrada do império." },
+  { x: -22, z: 134 + 320, titulo: "Galhada da lareira", texto: "O cervo caiu no ano em que o império foi embora. Todo dono da taverna jura que foi o avô dele." },
+  { x: -23, z: 133 + 320, andar: 1, titulo: "Quarto três", texto: "Pago adiantado, um mês inteiro, por alguém que saiu pro norte. A cama continua feita." },
+  { x: 19, z: 139 + 320, andar: 1, titulo: "Baú sem dono", texto: "A etiqueta é do ano da febre. A Olívia tira o pó toda semana e nunca abriu." },
+  { x: 39, z: 149 + 320, titulo: "Mapa do Vale", texto: "A estrada do norte foi apagada e desenhada de novo três vezes. A última linha está a lápis." },
+  { x: 32, z: 126 + 320, titulo: "Velas acesas", texto: "Uma pra cada mineiro do Corvo. A maior é da Vila Velha inteira." },
+  { x: 16, z: 123 + 320, titulo: "Círculo no chão", texto: "Já estava aqui quando levantaram a casa. O Vasco só passou tinta nova." },
+  { x: 250, z: -107, titulo: "Torre de vigia", texto: "Vigiava a estrada do norte quando o império ainda pagava os vigias." },
   // ---- Morro dos Ogros
   E(112, 10, "Leito seco", "A água descia por aqui até uma lagoa, lá na baixada. A pedra redonda ainda mostra o caminho."),
   O(27, 95, "Casa começada", "A parede velha e a nova são da mesma pedra. Entre uma e outra, trezentos anos sem ninguém pra cortar."),
@@ -90,8 +125,8 @@ export const NOTAS: Nota[] = [
   E(-12, 105, "Escala do quartel", "Doze nomes na parede, sete riscados. A Capitã aparece em dois turnos por dia."),
   O(10, 106, "Régua do avô", "Marca a pedra do Fortim, da ponte e da muralha de Tresvias. É tudo o mesmo palmo."),
   W(-74, 57, "Encomenda de Vila Velha", "Dezessete portas, dezessete camas, trinta e quatro janelas. Embaixo, noutra letra: “desta vez, berço”."),
-  { x: -85, z: 57, titulo: "Receita na parede", texto: "Arruda, água de fonte e paciência. A última palavra foi sublinhada três vezes, com raiva." },
-  { x: -93, z: 66, titulo: "Colmeias", texto: "Três zumbem e cinco viraram lenha. O banco ainda tem lugar pra oito." },
+  { x: -255, z: 207, titulo: "Receita na parede", texto: "Arruda, água de fonte e paciência. A última palavra foi sublinhada três vezes, com raiva." },
+  { x: -263, z: 216, titulo: "Colmeias", texto: "Três zumbem e cinco viraram lenha. O banco ainda tem lugar pra oito." },
   // ---- Mata do Breu
   W(-88, 47, "A lanterna", "Fogo de breu dentro de vidro grosso. Dá pra ver do outro lado da mata, que é pra isso."),
   W(-107, 61, "Tábua dos nomes", "Trinta e nove, sem corpo e sem data. No fim sobrou uma linha em branco."),

@@ -1,12 +1,12 @@
 import type { RoadKind } from "./vale";
 
 // Caminhos de um mapa: a estrada principal (uma curva em função de z) e as voltas, que são linhas suaves por pontos.
-// A distância até a borda da volta mais perto fica pronta numa grade de meio metro, só em volta de cada trecho.
+// A distância até a borda da volta mais perto fica pronta numa grade de meio metro (`res` pontos por metro), só em volta de cada trecho.
 export type P2 = [number, number];
 export interface Volta { kind: RoadKind; w: number; p: P2[] }
 export interface Caminho { d: number; w: number; kind: RoadKind }
-export function tracado(voltas: Volta[], half: number, cz: number, estrada: { x: (lz: number) => number; w: number; fim?: number }) {
-  const DN = half * 4, dist = new Float32Array(DN * DN).fill(9), tipo = new Uint8Array(DN * DN);
+export function tracado(voltas: Volta[], half: number, cz: number, estrada: { x: (lz: number) => number; w: number; fim?: number; sul?: number }, res = 2) {
+  const DN = half * 2 * res, dist = new Float32Array(DN * DN).fill(9), tipo = new Uint8Array(DN * DN);
   voltas.forEach((v, vi) => {
     const pts: P2[] = [], p = v.p, g = (i: number) => p[Math.max(0, Math.min(p.length - 1, i))];
     for (let i = 0; i < p.length - 1; i++)
@@ -18,9 +18,9 @@ export function tracado(voltas: Volta[], half: number, cz: number, estrada: { x:
     pts.push(p[p.length - 1]);
     for (let s = 0; s < pts.length - 1; s++) {
       const [ax, az] = pts[s], [bx, bz] = pts[s + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
-      for (let j = Math.max(0, Math.floor((Math.min(az, bz) - 8 + half) * 2)); j < Math.min(DN, (Math.max(az, bz) + 8 + half) * 2); j++)
-        for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - 8 + half) * 2)); i < Math.min(DN, (Math.max(ax, bx) + 8 + half) * 2); i++) {
-          const x = i / 2 - half, z = j / 2 - half, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+      for (let j = Math.max(0, Math.floor((Math.min(az, bz) - 8 + half) * res)); j < Math.min(DN, (Math.max(az, bz) + 8 + half) * res); j++)
+        for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - 8 + half) * res)); i < Math.min(DN, (Math.max(ax, bx) + 8 + half) * res); i++) {
+          const x = i / res - half, z = j / res - half, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
           const d = Math.hypot(x - ax - dx * t, z - az - dz * t) - v.w;
           if (d < dist[j * DN + i]) (dist[j * DN + i] = d), (tipo[j * DN + i] = vi);
         }
@@ -28,8 +28,8 @@ export function tracado(voltas: Volta[], half: number, cz: number, estrada: { x:
   });
   const caminho = (x: number, z: number): Caminho => {
     const lz = z - cz, passou = estrada.fim !== undefined && lz < estrada.fim;
-    const best: Caminho = { d: passou ? Math.hypot(x - estrada.x(estrada.fim!), lz - estrada.fim!) : Math.abs(x - estrada.x(lz)) * 0.93, w: estrada.w, kind: "road" };
-    const fx = (x + half) * 2, fz = (lz + half) * 2;
+    const best: Caminho = { d: lz > (estrada.sul ?? 1e9) ? 99 : passou ? Math.hypot(x - estrada.x(estrada.fim!), lz - estrada.fim!) : Math.abs(x - estrada.x(lz)) * 0.93, w: estrada.w, kind: "road" };
+    const fx = (x + half) * res, fz = (lz + half) * res;
     if (fx < 0 || fz < 0 || fx >= DN - 1 || fz >= DN - 1) return best;
     const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * DN + i;
     const d = (dist[o] * (1 - u) + dist[o + 1] * u) * (1 - v) + (dist[o + DN] * (1 - u) + dist[o + DN + 1] * u) * v;

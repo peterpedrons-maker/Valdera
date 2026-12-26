@@ -17,7 +17,8 @@ import { terrainH } from "../sim/terrain";
 const CHUNK = 32;
 // distância de desenho por bloco de instâncias: a câmera de cima só vê uns 15 m em volta; a sobra
 // é pra árvore alta e pra sombra que entram na tela vindo de fora.
-export type Cull = { mesh: THREE.Object3D; x: number; z: number; r: number }[];
+export type Cull = { mesh: THREE.Object3D; x: number; z: number; r: number; em?: Cull }[]; // `em`: o que tem dentro da quadra
+const QUADRA = 128; // as quadras longe somem inteiras: num mapa grande são milhares de blocos
 let CULL: Cull = [];
 // cada mapa junta as suas malhas numa lista própria
 export const novaLista = (): Cull => (CULL = []);
@@ -31,20 +32,35 @@ export function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, mats: 
     const k = `${Math.floor(v.x / chunk)},${Math.floor(v.z / chunk)}`;
     (cells.get(k) ?? cells.set(k, []).get(k)!).push(m);
   }
+  const quadras = new Map<string, { g: THREE.Group; em: Cull }>();
   for (const list of cells.values()) {
     const m = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((x, i) => m.setMatrixAt(i, x));
     m.computeBoundingSphere();
     m.castShadow = shadow;
     m.receiveShadow = true;
-    group.add(m);
     // o relevo é somado no shader: sobe a esfera junto (a folga cobre a inclinação dentro do bloco)
     const c = m.boundingSphere!.center;
     c.y += terrainH(c.x, c.z);
     m.boundingSphere!.radius += 6;
-    CULL.push({ mesh: m, x: c.x, z: c.z, r: cullR + m.boundingSphere!.radius });
+    const k = `${Math.floor(c.x / QUADRA)},${Math.floor(c.z / QUADRA)}`;
+    let q = quadras.get(k);
+    if (!q) {
+      quadras.set(k, (q = { g: new THREE.Group(), em: [] }));
+      group.add(q.g);
+      CULL.push({ mesh: q.g, x: (Math.floor(c.x / QUADRA) + 0.5) * QUADRA, z: (Math.floor(c.z / QUADRA) + 0.5) * QUADRA, r: cullR + QUADRA * 0.71 + chunk, em: q.em });
+    }
+    q.g.add(m);
+    q.em.push({ mesh: m, x: c.x, z: c.z, r: cullR + m.boundingSphere!.radius });
   }
   return group;
+}
+// distância de desenho: esconde o que está longe de `cam`
+export function corta(l: Cull, cam: THREE.Vector3, k: number) {
+  for (const c of l) {
+    const perto = (c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < c.r * (c.em ? 1 : k));
+    if (perto && c.em) corta(c.em, cam, k);
+  }
 }
 export const mtx = (x: number, y: number, z: number, s: number, ry: number, sy = s) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, sy, s));
@@ -219,7 +235,8 @@ export class Solo {
 
   // no fim de tudo: pinta o chão de longe, prepara os blocos de perto e planta a grama
   fecha(g: THREE.Group, fns: GroundFns, grama: GrassFns, start: { x: number; z: number }, fundo = -0.14, seg = 88) {
-    const { R, ox, oz } = this, BN = R * 4;
+    const { R, ox, oz } = this, BN = R * 2 * (R > 300 ? 1 : 2); // mapa grande: 1 ponto por metro no chão de longe (o de perto é pintado em blocos)
+    if (R > 300) seg = Math.round(seg * R / 176);
     const baseImg = new Uint8ClampedArray(BN * BN * 4);
     paintGround(baseImg, BN, ox - R, oz - R, R * 2, 0, BN, fns);
     const baseMap = new THREE.DataTexture(new Uint8Array(baseImg.buffer), BN, BN);

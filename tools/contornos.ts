@@ -8,21 +8,22 @@ import { CASAS } from "@/sim/data/casas"; import { PEOPLE } from "@/sim/data/peo
 type No = (x: number, z: number, pad?: number) => boolean;
 interface T { id: Mapa; h: number; cz: number; zonas: SpawnZone[]; areas: V.Area[]; no: No; mais: [number, number, number][]; s: number }
 const L: T[] = [
-  { id: "vale", h: 160, cz: 0, zonas: V.SPAWN_ZONES, areas: V.AREAS, no: V.onRoad, s: 3, mais: [[56, -62, 20], [74, -86, 22], [V.LAKE.x, V.LAKE.z, 26], [V.MILL.x, V.MILL.z, 8], [V.CAMP.x, V.CAMP.z, 11], [-30, 152, 14], [30, 152, 14], [-50, 150, 8], [52, 150, 8], ...V.WHEAT_FIELDS.flatMap((f): [number, number, number][] => [[f.x0, f.z0, 3], [f.x1, f.z0, 3], [f.x0, f.z1, 3], [f.x1, f.z1, 3]])] },
+  { id: "vale", h: 480, cz: 0, zonas: V.SPAWN_ZONES, areas: V.AREAS, no: V.onRoad, s: 3, mais: [[V.LAKE.x, V.LAKE.z, 58], [V.MILL.x, V.MILL.z, 12], [V.CAMP.x, V.CAMP.z, 14], [-30, 466, 22], [30, 466, 22], [-60, 462, 14], [62, 462, 14], [V.LANDMARKS.fall[0] + 6, V.LANDMARKS.fall[1], 14], ...Object.values(V.NOVOS).map((q): [number, number, number] => [q[0], q[1], 12]), ...V.WHEAT_FIELDS.flatMap((f): [number, number, number][] => [[f.x0, f.z0, 6], [f.x1, f.z0, 6], [f.x0, f.z1, 6], [f.x1, f.z1, 6]])] },
   { id: "estrada", h: 130, cz: E.EZ, zonas: E.ESTRADA_ZONES, areas: E.LUGARES, no: E.noCaminho, s: 11, mais: [[2, 97, 23], [-84, -110, 20]] },
   { id: "morro", h: 130, cz: M.MZ, zonas: M.MORRO_ZONES, areas: M.LUGARES_M, no: M.noCaminho, s: 23, mais: [[-12, 97, 18], [12, 97, 18], [112, 58, 12]] },
   { id: "baixada", h: 130, cz: B.BZ, zonas: B.BAIXADA_ZONES, areas: B.LUGARES_B, no: B.noCaminho, s: 37, mais: [] },
   { id: "breu", h: 130, cz: D.DZ, zonas: D.BREU_ZONES, areas: D.LUGARES_D, no: D.noCaminho, s: 41, mais: [] },
   { id: "brejo", h: 130, cz: F.FZ, zonas: F.BREJO_ZONES, areas: F.LUGARES_F, no: F.noCaminho, s: 57, mais: [] },
 ];
-const FOLGA: Record<string, [number, number]> = { vale: [5, 24], estrada: [3, 15], morro: [3, 15], baixada: [3, 15], breu: [3, 15], brejo: [3, 14] }; // mata livre além do que existe: no mínimo e no máximo
+const FOLGA: Record<string, [number, number]> = { vale: [9, 54], estrada: [3, 15], morro: [3, 15], baixada: [3, 15], breu: [3, 15], brejo: [3, 14] }; // mata livre além do que existe: no mínimo e no máximo
 const hash = (i: number, j: number, s: number) => { const q = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
 const sm = (t: number) => t * t * (3 - 2 * t);
 const ruido = (x: number, z: number, s: number) => { const i = Math.floor(x), j = Math.floor(z), u = sm(x - i), v = sm(z - j); return (hash(i, j, s) * (1 - u) + hash(i + 1, j, s) * u) * (1 - v) + (hash(i, j + 1, s) * (1 - u) + hash(i + 1, j + 1, s) * u) * v; };
 const out: Record<string, [number, number][]> = {};
 for (const t of L) {
+  const Q = t.h > 200 ? 3 : 1; // mapa grande: a mesma conta com tudo três vezes maior
   const P: [number, number, number][] = [...t.mais], meu = (z: number) => Math.abs(z - t.cz) <= t.h + 3, p = (x: number, z: number, r: number) => { if (meu(z) && Math.abs(x) <= t.h) P.push([x, z - t.cz, r]); };
-  for (const z of t.zonas) for (const [x, y] of z.spot ? ninhos(z) : [[z.x, z.z]]) p(x, y, z.spot ? 5 : Math.min(8, z.radius + 2));
+  for (const z of t.zonas) for (const [x, y] of z.spot ? ninhos(z) : [[z.x, z.z]]) p(x, y, z.spot ? 5 * Q : Math.min(8, z.radius + 2));
   for (const a of t.areas) p(a.x, a.z, a.r * (t.id === "vale" ? 0.6 : 0.35));
   for (const c of CASAS) p(c.x, c.z, Math.hypot(c.W, c.D) / 2 + 3);
   for (const q of Object.values(PEOPLE) as any[]) { const a = q.at ?? q.pos ?? [q.x, q.z]; if (a?.length && Number.isFinite(a[0])) p(a[0], a[1], 5); }
@@ -30,25 +31,25 @@ for (const t of L) {
   for (const n of POLEIROS) if (n.mapa === t.id) p(n.x, n.z, 5);
   if (t.id === "vale") for (const c of CAVE_ENTRANCES) p(c.x, c.z, 6);
   for (const q of PORTALS as any[]) if (q.x < 300 && q.from === undefined) p(q.x, q.z, 5);
-  if (t.id === "vale") for (let x = -153; x < 120; x += 3) P.push([x, V.riverZ(x), 7]);
+  if (t.id === "vale") for (let x = -450; x < 330; x += 6) P.push([x, V.riverZ(x), 14]);
   // caminhos, menos os últimos metros da passagem (o corredor até a borda é aberto por contornos.ts)
-  for (let z = -t.h; z <= t.h; z += 2) for (let x = -t.h; x <= t.h; x += 2) if (Math.max(Math.abs(x), t.id === "vale" && z > 0 ? 0 : Math.abs(z)) < t.h - 16 && t.no(x, z + t.cz)) P.push([x, z, 5]);
+  for (let z = -t.h; z <= t.h; z += 2 * Q) for (let x = -t.h; x <= t.h; x += 2 * Q) if (Math.max(Math.abs(x), t.id === "vale" && z > 0 ? 0 : Math.abs(z)) < t.h - 16 && t.no(x, z + t.cz, Q - 1)) P.push([x, z, 4 + Q]);
   // distância até o que existe, menos uma folga que muda devagar ao longo da borda
-  const N = t.h + 20, S = N + 1, [f0, f1] = FOLGA[t.id]; let g = new Float32Array(S * S);
+  const N = t.h + 20 * Q, S = N / Q + 1, G2 = 2 * Q, [f0, f1] = FOLGA[t.id]; let g = new Float32Array(S * S);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const x = i * 2 - N, z = j * 2 - N; let d = 1e9; for (const [a, b, r] of P) d = Math.min(d, Math.hypot(x - a, z - b) - r);
-    const k = Math.min(1, Math.max(0, ruido(x / 46, z / 46, t.s) * 1.5 - 0.25)); g[j * S + i] = d - (f0 + (f1 - f0) * k) - (ruido(x / 15, z / 15, t.s + 5) - 0.5) * 7;
+    const x = i * G2 - N, z = j * G2 - N; let d = 1e9; for (const [a, b, r] of P) d = Math.min(d, Math.hypot(x - a, z - b) - r);
+    const k = Math.min(1, Math.max(0, ruido(x / 46 / Q, z / 46 / Q, t.s) * 1.5 - 0.25)); g[j * S + i] = d - (f0 + (f1 - f0) * k) - (ruido(x / 15 / Q, z / 15 / Q, t.s + 5) - 0.5) * 7 * Q;
   }
   // alisa, sem deixar comer o que existe nem passar da caixa do mapa
   for (let v = 0; v < 6; v++) { const n = g.slice(); for (let j = 1; j < S - 1; j++) for (let i = 1; i < S - 1; i++) { let s = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) s += g[(j + a) * S + i + b]; n[j * S + i] = s / 9; } g = n; }
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const x = i * 2 - N, z = j * 2 - N; let d = 1e9; for (const [a, b, r] of P) d = Math.min(d, Math.hypot(x - a, z - b) - r - 2); const c = t.h - 6 - 26 * ruido(x / 34 + 9, z / 34, t.s + 9), sul = t.id === "vale" ? 161 : c, canto = (Math.hypot(x, t.id === "vale" && z > 0 ? 0 : z) - t.h * 1.12) * 0.8; // a caixa ondula e perde os cantos
+    const x = i * G2 - N, z = j * G2 - N; let d = 1e9; for (const [a, b, r] of P) d = Math.min(d, Math.hypot(x - a, z - b) - r - 2); const c = t.h - 6 - 26 * Q * ruido(x / 34 / Q + 9, z / 34 / Q, t.s + 9), sul = t.id === "vale" ? 481 : c, canto = (Math.hypot(x, t.id === "vale" && z > 0 ? 0 : z) - t.h * 1.12) * 0.8; // a caixa ondula e perde os cantos
     g[j * S + i] = Math.min(Math.max(g[j * S + i], Math.abs(x) - c, -z - c, z - sul, canto), d);
-    g[j * S + i] = Math.max(g[j * S + i], Math.max(Math.abs(x), -z) - t.h + 6, z - (t.id === "vale" ? 161 : t.h - 6));
+    g[j * S + i] = Math.max(g[j * S + i], Math.max(Math.abs(x), -z) - t.h + 6, z - (t.id === "vale" ? 481 : t.h - 6));
   }
   // contorno de fora: segue a linha do zero começando no ponto mais a leste
   const at = (i: number, j: number) => (i < 0 || j < 0 || i >= S || j >= S ? 9 : g[j * S + i]), segs = new Map<string, [string, [number, number]]>();
-  const lerp = (ax: number, az: number, a: number, bx: number, bz: number, b: number): [number, number] => { const k = a / (a - b); return [(ax + (bx - ax) * k) * 2 - N, (az + (bz - az) * k) * 2 - N]; };
+  const lerp = (ax: number, az: number, a: number, bx: number, bz: number, b: number): [number, number] => { const k = a / (a - b); return [(ax + (bx - ax) * k) * G2 - N, (az + (bz - az) * k) * G2 - N]; };
   for (let j = 0; j < S - 1; j++) for (let i = 0; i < S - 1; i++) {
     const q: [number, number, number][] = [[i, j, at(i, j)], [i + 1, j, at(i + 1, j)], [i + 1, j + 1, at(i + 1, j + 1)], [i, j + 1, at(i, j + 1)]], ent: [string, [number, number], number][] = [], sai: [string, number][] = [];
     for (let k = 0; k < 4; k++) { const a = q[k], b = q[(k + 1) % 4]; if (a[2] < 0 !== b[2] < 0) { const id = [`${a[0]},${a[1]}`, `${b[0]},${b[1]}`].sort().join("|"); if (a[2] < 0) sai.push([id, k]); else ent.push([id, lerp(...a, ...b), k]); } }
@@ -58,7 +59,7 @@ for (const t of L) {
   for (const k0 of segs.keys()) { if (vistos.has(k0)) continue; const l: [number, number][] = []; let k = k0; while (segs.has(k) && !vistos.has(k)) { vistos.add(k); const [n, q] = segs.get(k)!; l.push(q); k = n; } if (l.length > melhor.length) melhor = l; }
   // alisa a linha e guarda um ponto a cada ~7 m
   for (let v = 0; v < 3; v++) melhor = melhor.map((q, i, l) => { const a = l[(i + l.length - 1) % l.length], b = l[(i + 1) % l.length]; return [(a[0] + q[0] * 2 + b[0]) / 4, (a[1] + q[1] * 2 + b[1]) / 4]; });
-  const l: [number, number][] = []; let ac = 0; melhor.forEach((q, i) => { const a = melhor[(i + melhor.length - 1) % melhor.length]; ac += Math.hypot(q[0] - a[0], q[1] - a[1]); if (ac >= 7 || !i) (ac = 0), l.push([Math.round(q[0]), Math.round(q[1])]); });
+  const l: [number, number][] = []; let ac = 0; melhor.forEach((q, i) => { const a = melhor[(i + melhor.length - 1) % melhor.length]; ac += Math.hypot(q[0] - a[0], q[1] - a[1]); if (ac >= 7 * Q || !i) (ac = 0), l.push([Math.round(q[0]), Math.round(q[1])]); });
   out[t.id] = l; console.log(t.id, "pontos", l.length, "coisas", P.length);
 }
 // ---- as regiões que ainda não existem: peças que se encaixam em volta das prontas, só pro mapa-múndi
@@ -74,7 +75,7 @@ const linhaDe = (S: number, T2: number, at: (i: number, j: number) => number, pr
   for (const k0 of segs.keys()) { if (vistos.has(k0)) continue; const l: [number, number][] = []; let k = k0; while (segs.has(k) && !vistos.has(k)) { vistos.add(k); const [n, q] = segs.get(k)!; l.push(q); k = n; } if (l.length > m.length) m = l; }
   return m;
 };
-const prontas = REGIOES_M.filter((r) => r.mapa).map((r) => ({ r, l: out[r.mapa!].map(([x, z]): [number, number] => [x + r.x, z + r.z]) }));
+const prontas = REGIOES_M.filter((r) => r.mapa).map((r) => ({ r, l: out[r.mapa!].map(([x, z]): [number, number] => [x / (r.e ?? 1) + r.x, z / (r.e ?? 1) + r.z]) }));
 const ate = (l: [number, number][], x: number, z: number) => { let d = 1e9, d0 = false; for (let k = 0, q = l.length - 1; k < l.length; q = k++) { const [ax, az] = l[q], [bx, bz] = l[k], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2); if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) d0 = !d0; } return Math.sqrt(d) * (d0 ? -1 : 1); };
 const prov: Record<string, [number, number][]> = {}, futuras = REGIOES_M.filter((r) => !r.mapa);
 for (const r of futuras) {

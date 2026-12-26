@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Ponto } from "../sim/coleta";
+import { CAVERNA_X } from "../sim/data/faixas";
 import { NIVEL, naBrejo } from "../sim/data/brejo";
 import type { OficioId } from "../sim/data/oficios";
 import { terrainH } from "../sim/terrain";
@@ -139,7 +140,7 @@ export function ferramentaGeo(of: OficioId, n: number): Geo {
 interface Vista { p: Ponto; g: THREE.Group; abalo: number; some: number }
 // altura da água: a do Vale fica rente ao chão, a da cisterna é um tanque, a do Brejo tem fundo de verdade.
 // Tudo que se desenha já soma o relevo
-const nivelAgua = (x: number, z: number) => (x >= 400 ? 0.12 : naBrejo(z) ? NIVEL - terrainH(x, z) : 0);
+const nivelAgua = (x: number, z: number) => (x >= CAVERNA_X ? 0.12 : naBrejo(z) ? NIVEL - terrainH(x, z) : 0);
 export class Coleta {
   private vistas = new Map<number, Vista>();
   private indo: Vista[] = [];

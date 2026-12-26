@@ -702,9 +702,10 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo.
 | Ninhos | 5 a 8 por spot, sempre nos mesmos quadrados, longe uns dos outros o bastante pra puxar um por vez |
 | Volta | Só quando o bando daquele ninho morreu inteiro. Não nasce em cima de quem está lutando, e o recém-nascido leva 1,5 s pra reparar em alguém |
 | Bônus | Cada spot rende mais de uma coisa: +60% de ouro, +60% de equipamento, +80% de pedra de refino, o dobro de essência ou de poção, ou +15% de experiência |
+| Quantos | 10 a 14 num mapa de 260 m; 37 no Vale do Trigal, que tem 960 m |
 | Líder | A cada 30 abates no spot, o bando seguinte traz o líder: 4 vezes a vida, 6 vezes a experiência, equipamento e pedra garantidos |
 | Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
-| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), o número do spot, com tudo na dica, e clique pra andar até lá |
+| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), uma marca com o nível dos monstros, com tudo na dica, e clique pra andar até lá |
 
 **Quanto rende** (robô com equipamento do nível, pagando as poções, uma hora sem parar): 200 a 550 abates por hora na Estrada
 Velha e 160 a 520 no Morro dos Ogros, conforme a classe e o spot (de 1 a 4 níveis por hora no Morro, contra 2 a 6 na Estrada). É o mesmo ritmo por nível que o Vale já tinha: o spot organiza a caça, não acelera a subida.

@@ -12,6 +12,7 @@
 //   Este mês voltou Damião, o filho do sineiro. Armou um tripé e levantou o sino.
 //
 // 1º andar, o trabalho: a cera, as camas, as velas. 2º, os mortos antigos e a roupa deles. 3º, o coro e quem espera o sino.
+import { MEIO } from "./faixas";
 import { FS, Planta, type AndarMina, type Obra } from "./mina";
 
 const varios = (k: Obra["k"], l: [number, number, number?, number?, string?][]): Obra[] => l.map(([x, z, n, ry, v]) => ({ k, x, z, n, ry, v }));
@@ -159,4 +160,4 @@ function coro(): AndarMina {
   };
 }
 export const CRIPTA_ANDARES: (() => AndarMina)[] = [capela, familias, coro];
-export const CRIPTA_ENTRADA: [number, number] = [-27, -43 - 980]; // embaixo do sino, ao lado da torre
+export const CRIPTA_ENTRADA: [number, number] = [-27, -43 + MEIO.baixada]; // embaixo do sino, ao lado da torre

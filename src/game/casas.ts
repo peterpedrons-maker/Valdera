@@ -82,6 +82,7 @@ const FACHADA: Record<TipoCasa, Fachada> = {
 };
 // o material e a cor de cada cidade: a mesma loja não sai igual em duas
 const JEITO: Record<string, Partial<Record<TipoCasa, Partial<Fachada>>> & { todas: Partial<Fachada> }> = {
+  barqueiros: { todas: { roof: "lasca", walls: "enxaimel", color: "#c4b088", shutter: "#2f6a78", moss: 0.7 }, estalagem: { color: "#d0b480", dormers: [] }, mezinha: { color: "#c8c4a4", roof: "telhaVelha" }, lar: { roof: "palha" } },
   posto: { todas: { shutter: "#2f4f8a", moss: 0.2 }, estalagem: { color: C.cream }, mezinha: { roof: "telhaVelha", walls: "enxaimel", color: C.white }, guarda: { roof: "ardosia" }, deposito: { roof: "telhaVelha" } },
   canteiros: { todas: { walls: "pedra", roof: "lasca", shutter: "#4a6a5a", moss: 0.6, flowers: false }, estalagem: { roof: "ardosia", dormers: [-3, 3] }, canteiro: { walls: "cantaria", roof: "ardosia" } },
   porto: { todas: { roof: "palha", walls: "enxaimel", color: "#b4c0b4", shutter: "#2a5a68", moss: 0.8, trim: "#5a5244" }, forja: { walls: "pedra", roof: "lasca" }, mezinha: { color: "#d4ccb0" }, estalagem: { color: "#c8b48c", dormers: [] }, deposito: { walls: "enxaimel", roof: "lasca", color: "#98a094" }, peixaria: { color: "#9cb8b8" } },

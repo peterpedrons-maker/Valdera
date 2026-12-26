@@ -1,0 +1,7 @@
+// Onde cada mapa ao ar livre mora na malha: todos enfileirados em z, com o meio de um a 1200 m do meio do vizinho (cabe mapa de até
+// 1100 m de lado). As cavernas ficam pra lá de x = 1000. Endereço de mapa só se escreve aqui.
+export const FAIXA = 1200;
+export const MEIO = { vale: 0, estrada: -FAIXA, morro: -2 * FAIXA, baixada: -3 * FAIXA, breu: -4 * FAIXA, brejo: -5 * FAIXA };
+export const ORDEM = ["vale", "estrada", "morro", "baixada", "breu", "brejo"] as const;
+export const faixaDe = (z: number) => Math.max(0, Math.min(ORDEM.length - 1, Math.round(-z / FAIXA)));
+export const CAVERNA_X = 1000;

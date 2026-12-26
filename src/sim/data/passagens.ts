@@ -1,14 +1,15 @@
-import { CHEGADA_B, CHEGADA_B_LESTE, BZ, LESTE_B, OESTE, naBaixada } from "./baixada";
-import { CHEGADA_D, CHEGADA_D_SUL, DZ, OESTE_D, breuX, naBreu } from "./breu";
-import { CHEGADA_F, FZ, NORTE_F, naBrejo } from "./brejo";
+import { ORDEM, faixaDe } from "./faixas";
+import { CHEGADA_B, CHEGADA_B_LESTE, BZ, LESTE_B, OESTE } from "./baixada";
+import { CHEGADA_D, CHEGADA_D_SUL, DZ, OESTE_D, breuX } from "./breu";
+import { CHEGADA_F, FZ, NORTE_F } from "./brejo";
 import { CHEGADA, CHEGADA_LESTE, CHEGADA_NORTE, EZ, LESTE, SAIDA_VALE, estradaX } from "./estrada";
-import { CHEGADA_M, MZ, morroX, naMorro } from "./morro";
+import { CHEGADA_M, MZ, morroX } from "./morro";
 import { NORTH_EXIT, roadX } from "./vale";
 
 // Os mapas ao ar livre e os quadrados que levam de um ao outro. Todos moram na mesma malha, enfileirados em z.
 export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo";
 export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo" };
-export const mapaDe = (z: number): Mapa => (z >= -200 ? "vale" : naBrejo(z) ? "brejo" : naBreu(z) ? "breu" : naBaixada(z) ? "baixada" : naMorro(z) ? "morro" : "estrada");
+export const mapaDe = (z: number): Mapa => ORDEM[faixaDe(z)];
 export function passagem(x: number, z: number): { to: [number, number]; map: Mapa } | null {
   if (z <= NORTH_EXIT.z - 4 && z >= NORTH_EXIT.z - 7 && Math.abs(x - roadX(z)) < 3.4) return { to: CHEGADA, map: "estrada" };
   if (z >= 126 + EZ && z <= 129 + EZ && Math.abs(x - estradaX(z - EZ)) < 3.6) return { to: SAIDA_VALE, map: "vale" };

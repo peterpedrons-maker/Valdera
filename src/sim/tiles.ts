@@ -1,5 +1,6 @@
 import { disco, faixa, fatia, type Forma } from "./formas";
 import { Jazidas, type Ponto } from "./coleta";
+import { rota } from "./rota";
 import { pelesDe, temCouro, tierCouro } from "./data/oficios";
 import { ITEM_TPL } from "./data/items";
 import * as B from "./bicho";
@@ -31,7 +32,7 @@ export interface TileMap {
   passa?(ax: number, az: number, bx: number, bz: number): boolean; // escada de casa: só por cima e por baixo
 }
 export const cheb = (ax: number, az: number, bx: number, bz: number) => Math.max(Math.abs(ax - bx), Math.abs(az - bz));
-const key = (x: number, z: number) => (x + 2048) * 4096 + (z + 2048);
+const key = (x: number, z: number) => (x + 8192) * 16384 + (z + 8192);
 // leque de 3 quadrados à frente: 3, 3 e 5 de largura; na diagonal, o canto
 export const fan = (dx: number, dz: number) => {
   const out: [number, number][] = [];
@@ -307,6 +308,8 @@ export class TileWorld {
 
   // A* em 8 direções; `near` = para quando estiver a essa distância do destino
   path(sx: number, sz: number, tx: number, tz: number, near = 0, max = 900, ignoreMobs = false): [number, number][] {
+    // longe: a busca de mapa inteiro. Bicho no caminho só conta perto: até chegar lá, ele já saiu
+    if (max >= 60000 && cheb(sx, sz, tx, tz) > 40) return rota(this.map, (x, z) => cheb(x, z, sx, sz) < 14 && (this.occ.has(key(x, z)) || !!this.npcAt(x, z)), sx, sz, tx, tz, near);
     const h = (x: number, z: number) => {
       const a = Math.abs(x - tx), b = Math.abs(z - tz);
       return Math.max(a, b) + 0.42 * Math.min(a, b);
@@ -1498,7 +1501,9 @@ export class TileWorld {
         if (this.step(m, x - m.x, z - m.z, speed)) m.path.shift();
         else {
           const [ex, ez] = m.path[m.path.length - 1];
-          m.path = m.reach ? this.path(m.x, m.z, m.reach.x, m.reach.z, m.reach.r, 60000) : this.path(m.x, m.z, ex, ez, 0, 60000);
+          // alguém parou na frente: contorna e volta pro mesmo caminho; só refaz tudo se não houver volta por perto
+          const k = Math.min(14, m.path.length - 1), [vx, vz] = m.path[k], volta = k > 5 ? this.path(m.x, m.z, vx, vz, 0, 500) : [], f = volta[volta.length - 1];
+          m.path = f && f[0] === vx && f[1] === vz ? volta.concat(m.path.slice(k + 1)) : m.reach ? this.path(m.x, m.z, m.reach.x, m.reach.z, m.reach.r, 60000) : this.path(m.x, m.z, ex, ez, 0, 60000);
           if (!m.path.length || !this.free(m.path[0][0], m.path[0][1])) m.path = [];
           m.t = 1;
         }

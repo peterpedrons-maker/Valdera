@@ -13,14 +13,15 @@
 //
 // Do norte pro sul: o Porto das Estacas, o arrozal, as talhas; o varal dos catadores, a eira, o curral; o enterro das canoas, a vila debaixo
 // d'água, o alambique; os tanques, a jangada, o coreto; e no fundo o dique que não segurou, o moinho e a comporta.
+import { MEIO, faixaDe } from "./faixas";
 import { fora, mataFora } from "./contornos";
 import { ninhos, type Modo, type Renda, type SpawnZone, type Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
 
-export const FZ = -1540;
+export const FZ = MEIO.brejo;
 export const FHALF = 130;
-export const naBrejo = (z: number) => z <= -1400;
+export const naBrejo = (z: number) => faixaDe(z) === 5;
 
 const smooth = (t: number) => {
   const c = Math.max(0, Math.min(1, t));

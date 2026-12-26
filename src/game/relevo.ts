@@ -1,12 +1,15 @@
 import * as THREE from "three";
+import { CAVERNA_X, FAIXA, MEIO as Z, ORDEM, faixaDe } from "../sim/data/faixas";
+import { METADE } from "../sim/data/contornos";
 import { BARRANCO_CAIXA, TODOS_BARRANCOS, terrainBase } from "../sim/terrain";
 
 // Relevo na placa de vídeo. A fórmula (sim/terrain.ts) tem dezenas de senos e laços, e ia inteira dentro de TODO material,
 // até cinco vezes: o compilador do Windows levava segundos em cada um e congelava o PC ao entrar. Aqui a altura vem
-// pronta numa textura de 1 ponto por metro; só o degrau do barranco (nítido demais pra isso) continua em conta, e só
-// onde existe um. Camada = mapa. R = altura, G = barrancos que alcançam o ponto (índice + 1, até dois, em base 64).
-const N = 401, MEIO = 200;
-const CZ = [0, -420, -700, -980, -1260, -1540]; // meio de cada mapa em z: vale, estrada, morro, baixada, breu, brejo
+// pronta numa textura de 1 ponto por metro (2 m nos mapas grandes); só o degrau do barranco (nítido demais pra isso) continua em conta, e só
+// onde existe um. Camada = mapa. R = altura, G = barrancos que alcançam o ponto (índice + 1, até dois, em base 256).
+const N = 521, MEIO = 260;
+const CZ = ORDEM.map((m) => Z[m]); // meio de cada mapa em z
+const PASSO = ORDEM.map((m) => (METADE[m] > 200 ? 2 : 1)); // metros entre um ponto e outro: mapa grande usa 2
 const K = CZ.length;
 const dados = new Float32Array(N * N * K * 2);
 const tex = new THREE.DataArrayTexture(dados, N, N, K);
@@ -16,24 +19,24 @@ tex.minFilter = tex.magFilter = THREE.NearestFilter;
 const uRelevo = { value: tex };
 const feitos = new Set<number>();
 
-const camada = (z: number) => (z <= -1400 ? 5 : z <= -1120 ? 4 : z <= -840 ? 3 : z <= -560 ? 2 : z < -200 ? 1 : 0);
+const camada = faixaDe;
 // calcula o mapa onde está `z` (uma vez só); chame antes de desenhar o mapa
 export function preparaRelevo(z: number) {
   const k = camada(z);
   if (feitos.has(k)) return;
   feitos.add(k);
   // na divisa a fórmula muda de mapa: aqui cada camada continua a do próprio mapa pra fora da borda
-  const perto = [-199.99, -559.99, -839.99, -1119.99, -1399.99, -1e9][k], longe = [1e9, -200.01, -560, -840, -1120, -1400][k];
+  const perto = CZ[k] - FAIXA / 2 + 0.01, longe = CZ[k] + FAIXA / 2 - 0.01, e = PASSO[k];
   let o = k * N * N * 2;
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++, o += 2) {
-      const x = i - MEIO, w = j - MEIO + CZ[k], zz = Math.max(perto, Math.min(longe, w));
+      const x = (i - MEIO) * e, w = (j - MEIO) * e + CZ[k], zz = Math.max(perto, Math.min(longe, w));
       dados[o] = terrainBase(x, zz);
       let id = 0, n = 0;
       TODOS_BARRANCOS.forEach((p, b) => {
-        // o ponto vale pro metro inteiro à frente dele
-        if (camada(p.z) !== k || n > 1 || Math.abs(x + 0.5 - p.x) > BARRANCO_CAIXA(p.rx) + 0.5 || Math.abs(w + 0.5 - p.z) > BARRANCO_CAIXA(p.rz) + 0.5) return;
-        id += (b + 1) * (n++ ? 64 : 1);
+        // o ponto vale pro quadro inteiro à frente dele
+        if (camada(p.z) !== k || n > 1 || Math.abs(x + e / 2 - p.x) > BARRANCO_CAIXA(p.rx) + e / 2 || Math.abs(w + e / 2 - p.z) > BARRANCO_CAIXA(p.rz) + e / 2) return;
+        id += (b + 1) * (n++ ? 256 : 1);
       });
       dados[o + 1] = id;
     }
@@ -63,17 +66,18 @@ float degrau(vec2 p, int i) {
   return b.x * tSS(-w, w, f);
 }
 float terrainH(vec2 p) {
-  if (p.x > 300.0) return 0.0;
-  int k = p.y <= -1400.0 ? 5 : p.y <= -1120.0 ? 4 : p.y <= -840.0 ? 3 : p.y <= -560.0 ? 2 : p.y < -200.0 ? 1 : 0;
-  vec2 q = clamp(vec2(p.x, p.y - (k == 5 ? ${f(CZ[5])} : k == 4 ? ${f(CZ[4])} : k == 3 ? ${f(CZ[3])} : k == 2 ? ${f(CZ[2])} : k == 1 ? ${f(CZ[1])} : 0.0)) + ${f(MEIO)}, 0.0, ${f(N - 1.001)});
+  if (p.x > ${f(CAVERNA_X)}) return 0.0;
+  int k = int(clamp(floor(-p.y / ${f(FAIXA)} + 0.5), 0.0, ${f(K - 1)}));
+  float passo = ${PASSO.map((e, i) => (i < K - 1 ? `k == ${i} ? ${f(e)} : ` : f(e))).join("")};
+  vec2 q = clamp(vec2(p.x, p.y + float(k) * ${f(FAIXA)}) / passo + ${f(MEIO)}, 0.0, ${f(N - 1.001)});
   ivec2 c = ivec2(q);
   vec2 t = q - vec2(c);
   vec2 a = texelFetch(tRelevo, ivec3(c, k), 0).rg;
   float h = mix(mix(a.r, texelFetch(tRelevo, ivec3(c + ivec2(1, 0), k), 0).r, t.x), mix(texelFetch(tRelevo, ivec3(c + ivec2(0, 1), k), 0).r, texelFetch(tRelevo, ivec3(c + ivec2(1, 1), k), 0).r, t.x), t.y);
   int id = int(a.g + 0.5);
   if (id > 0) {
-    h += degrau(p, id % 64 - 1);
-    if (id > 63) h += degrau(p, id / 64 - 1);
+    h += degrau(p, id % 256 - 1);
+    if (id > 255) h += degrau(p, id / 256 - 1);
   }
   return h;
 }

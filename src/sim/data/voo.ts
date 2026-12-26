@@ -17,7 +17,7 @@ export interface Poleiro {
   capital?: true;
 }
 export const POLEIROS: Poleiro[] = [
-  { mapa: "vale", nome: "Tresvias", x: 12, z: 134, desce: [9, 135], sai: [2, 40], vem: [84, 92], capital: true },
+  { mapa: "vale", nome: "Tresvias", x: 12, z: 454, desce: [9, 455], sai: [2, 360], vem: [84, 412], capital: true },
   { mapa: "estrada", nome: "Posto da Estrada", x: -21, z: 97 + EZ, desce: [-18, 99 + EZ], sai: [50, 36 + EZ], vem: [-70, 34 + EZ] },
   { mapa: "morro", nome: "Pouso dos Canteiros", x: 26, z: 83 + MZ, desce: [23, 87 + MZ], sai: [38, 4 + MZ], vem: [-56, 60 + MZ] },
   { mapa: "breu", nome: "Pouso da Lanterna", x: -89, z: 58 + DZ, desce: [-89, 54 + DZ], sai: [-22, 6 + DZ], vem: [-20, 88 + DZ] },

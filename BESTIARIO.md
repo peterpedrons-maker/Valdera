@@ -26,6 +26,9 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Raposa Ladra | Quadrúpede | Rouba ouro e foge |
 | Vespa do Trigal | Inseto | Enxame rápido |
 | Espinheiro | Planta | Não anda; prende quem passa |
+| Ratazana | Quadrúpede | Primeiro bicho do jogo: um a um nos palheiros, aos pares no moinho queimado |
+| Aranha das Fendas | Inseto | Teia em linha; do Corte Novo pra cima, no oeste e no norte |
+| Esqueleto da Guarda | Morto-vivo | Lento e forte; só no Cemitério sem Portão |
 
 **Raros:** Orelha-Cortada, a loba velha; Presa de Ferro, o javali. **Chefe do mapa:** Aranha-Mãe, Lobo Alfa e Rei Sepulto, nas cavernas.
 

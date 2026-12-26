@@ -75,9 +75,9 @@ export function pinta(vista: [number, number, number], S: number, k: number, so?
         const v = p.q2 >= 0 && p.d2 < 200 ? COR[REGIOES_M[p.q2].bioma] : COR[bi], m = Math.max(0, Math.min(0.5, 0.5 - (p.d2 - p.d) / 50)), sombra = 0.72 - 0.1 * Math.min(1, p.d / 14);
         c = c.map((w, n) => (w * (1 - m) + (v[n] + sh) * m) * sombra);
       } else if (r.mapa) {
-        const lx = a - r.x, lz = b - r.z, z = lz + CZ[r.mapa];
+        const g = r.e ?? 1, lx = (a - r.x) * g, lz = (b - r.z) * g, z = lz + CZ[r.mapa];
         if (molhado(r.mapa, lx, z)) c = [74, 128, 150].map((v) => v + (F(a / 9, b / 4) - 0.5) * 22);
-        else if (via[r.mapa](lx, z, e < 0.8 ? 1.6 : 0.5)) c = [226, 200, 148].map((v) => v * (0.94 + 0.1 * F(a / 5, b / 5)));
+        else if (via[r.mapa](lx, z, (e < 0.8 ? 1.6 : 0.5) + (g - 1) * 1.7)) c = [226, 200, 148].map((v) => v * (0.94 + 0.1 * F(a / 5, b / 5)));
         else if (r.mapa === "estrada" && Math.abs(lz - leitoZ(lx)) < LEITO_W) c = [224, 200, 152].map((v) => v * (0.94 + 0.08 * F(a / 5, b / 5)));
       }
       if (p.mar > -9) { const t = 1 + p.mar / 9; c = c.map((v, n) => v * (1 - t * 0.7) + [226, 206, 156][n] * t * 0.7); }
@@ -129,9 +129,8 @@ export function pinta(vista: [number, number, number], S: number, k: number, so?
     const i = R() * S, j = R() * S, r = R(), p = at(i, j); if (!p || p.mar > -3 || p.q < 0) continue;
     const reg = REGIOES_M[p.q], div = p.d > 1.5;
     if (!div && (so || p.d > -8 * Math.min(1, k) - 2)) continue; // o desenho não atravessa o contorno
-    if (!div && reg.mapa) { const a = X0 + i / e - reg.x, z = Z0 + j / e - reg.z + CZ[reg.mapa]; if ([[0, 0], [0, -6 / e], [7 / e, 0], [-7 / e, 0], [0, -13 / e]].some(([u, w]) => via[reg.mapa!](a + u * k, z + w * k, 1.5) || molhado(reg.mapa!, a + u * k, z + w * k))) continue; }
-    if (so && fora(so, X0 + i / e, Z0 + j / e) < 5 + (13 * k) / e && fora(so, X0 + i / e, Z0 + (j - 34 * k) / e) < 2) continue;
-    if (so && fora(so, X0 + i / e, Z0 + (j - 20 * k) / e) < 1.5) continue;
+    if (!div && reg.mapa) { const g = reg.e ?? 1, a = (X0 + i / e - reg.x) * g, z = (Z0 + j / e - reg.z) * g + CZ[reg.mapa]; if ([[0, 0], [0, -6 / e], [7 / e, 0], [-7 / e, 0], [0, -13 / e]].some(([u, w]) => via[reg.mapa!](a + u * k * g, z + w * k * g, 1.5 * g) || molhado(reg.mapa!, a + u * k * g, z + w * k * g))) continue; }
+    if (so) { const q = regiaoDe(so), f = (jj: number) => fora(so, (X0 + i / e - q.x) * (q.e ?? 1), (Z0 + jj / e - q.z) * (q.e ?? 1)) / (q.e ?? 1); if ((f(j) < 5 + (13 * k) / e && f(j - 34 * k) < 2) || f(j - 20 * k) < 1.5) continue; }
     if (p.mar > -6 / Math.max(1, e)) continue;
     // o nome da região fica limpo
     if (!so && !div) { const [cx, cy] = px(MEIO[p.q]); if (Math.abs(i - cx) < 78 * k && j - cy > -26 * k && j - cy < 44 * k) continue; }
@@ -164,15 +163,15 @@ export function pinta(vista: [number, number, number], S: number, k: number, so?
       x.lineWidth = 2; x.beginPath(); x.moveTo(0, -6); x.lineTo(0, 6); x.moveTo(-4, -2); x.lineTo(4, -2); x.moveTo(-6, 2); x.quadraticCurveTo(0, 10, 6, 2); x.stroke(); x.restore();
     }
     // Tresvias e as cidades prontas
-    for (const [m, cx, cz, q] of [["vale", 0, 140, 1.7], ["estrada", 2, 97, 1.05], ["morro", 2, 97, 1.05], ["breu", -88, 46, 1.05], ["brejo", 58, -86, 1.05]] as [Mapa, number, number, number][]) { const r = regiaoDe(m), [i, j] = px([r.x + cx, r.z + cz]); for (const [u, w, s] of [[-13, 0, 0.75], [13, 0, 0.75], [0, 3, 1]]) { x.save(); x.translate(i + u * q * k, j + w * k); x.scale(k, k); hut(q * s, m === "breu" ? "#8a6a3c" : undefined); x.restore(); } }
+    for (const [m, cx, cz, q] of [["vale", 0, 455, 1.7], ["vale", 30, 44, 0.9], ["estrada", 2, 97, 1.05], ["morro", 2, 97, 1.05], ["breu", -88, 46, 1.05], ["brejo", 58, -86, 1.05]] as [Mapa, number, number, number][]) { const r = regiaoDe(m), [i, j] = px([r.x + cx / (r.e ?? 1), r.z + cz / (r.e ?? 1)]); for (const [u, w, s] of [[-13, 0, 0.75], [13, 0, 0.75], [0, 3, 1]]) { x.save(); x.translate(i + u * q * k, j + w * k); x.scale(k, k); hut(q * s, m === "breu" ? "#8a6a3c" : undefined); x.restore(); } }
   }
   return cv;
 }
 // a região pronta: a foto de cima do próprio jogo, recortada no contorno, com a vizinhança pintada em volta
 export async function regiao(m: Mapa, foto: string, meia: number, S: number): Promise<HTMLCanvasElement> {
-  const r = regiaoDe(m), [x0, z0, L] = quadro(m), cv = pinta([x0 + r.x, z0 + r.z, L], S, 2.1, m), x = cv.getContext("2d")!, e = S / L;
+  const r = regiaoDe(m), [x0, z0, L] = quadro(m), g = r.e ?? 1, cv = pinta([x0 / g + r.x, z0 / g + r.z, L / g], S, 2.1, m), x = cv.getContext("2d")!, e = S / L;
   const im = new Image(); im.src = foto; await im.decode();
-  const p = new Path2D(); contornoM(r).forEach(([a, b], i) => p[i ? "lineTo" : "moveTo"]((a - r.x - x0) * e, (b - r.z - z0) * e)); p.closePath();
+  const p = new Path2D(); contornoM(r).forEach(([a, b], i) => p[i ? "lineTo" : "moveTo"](((a - r.x) * g - x0) * e, ((b - r.z) * g - z0) * e)); p.closePath();
   x.save(); x.clip(p); x.filter = "brightness(1.14) saturate(.88) contrast(.96)"; x.imageSmoothingQuality = "high"; x.drawImage(im, (-meia - x0) * e, (-meia - z0) * e, meia * 2 * e, meia * 2 * e); x.filter = "none";
   x.shadowColor = "#1a0f06"; x.shadowBlur = 16; x.lineWidth = 6; x.strokeStyle = "#2a1a0c"; x.stroke(p); x.restore();
   x.lineJoin = "round"; x.lineWidth = 3; x.strokeStyle = "#2a1a0c"; x.stroke(p);

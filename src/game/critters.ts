@@ -7,7 +7,7 @@ import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/
 import { FHALF, FZ, agua as aguaBrejo, noCaminho as noCaminhoF } from "../sim/data/brejo";
 import { DHALF, DZ, mata as mataBreu, noCaminho as noCaminhoD } from "../sim/data/breu";
 import { MHALF, MZ, mata as mataMorro, noCaminho as noCaminhoM } from "../sim/data/morro";
-import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, onRoad, waterAt } from "../sim/data/vale";
+import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, onRoad, waterAt, CIDADE_Z } from "../sim/data/vale";
 
 // Bichos mansos (só enfeite): ovelhas no pasto, galinhas e vacas no sítio, coelhos e cervos que
 // fogem de quem chega perto, patos no lago, pombos na feira, cavalo na carroça. Cada bicho é um
@@ -202,17 +202,20 @@ export class Critters {
     herd("vaca", 2, FARM.x + 3, FARM.z - 12, 4.5);
     herd("cao", 1, FARM.x + 1, FARM.z + 7, 4);
     herd("cao", 1, CAMP.x + 1, CAMP.z + 3, 3.2, 1.05);
-    herd("pombo", 7, 2, 153, 3.4);
-    herd("pombo", 5, -4, 143, 3);
-    herd("galinha", 2, -12, 150, 2);
-    this.add("cavalo", -11.4, 137.4, [-11.4, 137.4, 0], 1, 0.5);
-    this.add("cavalo", 13.4, 141, [13.4, 141, 0], 0.96, -2.2);
-    for (let i = 0; i < 7; i++) {
+    herd("pombo", 7, 2, 153 + CIDADE_Z, 3.4);
+    herd("pombo", 5, -4, 143 + CIDADE_Z, 3);
+    herd("galinha", 2, -12, 150 + CIDADE_Z, 2);
+    herd("galinha", 4, 8, 21, 2.4);
+    herd("cao", 1, 30, 48, 4);
+    herd("pombo", 5, 34, 56, 3);
+    this.add("cavalo", -11.4, 137.4 + CIDADE_Z, [-11.4, 137.4 + CIDADE_Z, 0], 1, 0.5);
+    this.add("cavalo", 13.4, 141 + CIDADE_Z, [13.4, 141 + CIDADE_Z, 0], 0.96, -2.2);
+    for (let i = 0; i < 14; i++) {
       const a = r() * 6.28;
-      this.add("pato", LAKE.x + Math.cos(a) * 9, LAKE.z + Math.sin(a) * 9, [LAKE.x, LAKE.z, 13], i > 3 ? 0.62 : 1, r() * 6);
+      this.add("pato", LAKE.x + Math.cos(a) * 26, LAKE.z + Math.sin(a) * 26, [LAKE.x, LAKE.z, 34], i > 3 ? 0.62 : 1, r() * 6);
     }
     // soltos pelo vale: coelhos no campo, cervos na orla
-    for (let i = 0, n = 0; i < 900 && n < 26; i++) {
+    for (let i = 0, n = 0; i < 6000 && n < 130; i++) {
       const x = (r() - 0.5) * MAP_HALF * 1.85, z = (r() - 0.5) * MAP_HALF * 1.85;
       const f = forest(x, z), deer = n % 4 === 0;
       if (z > WALL_Z - 30 || onRoad(x, z, 3) || inWheat(x, z) || waterAt(x, z).inside > -3 || !free(x, z, 0.8)) continue;

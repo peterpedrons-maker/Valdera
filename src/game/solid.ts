@@ -11,7 +11,7 @@ const N = 5; // subdivisão do quadrado, pra ignorar lasca que só roça
 
 export function solidTiles(root: THREE.Object3D): [number, number][] {
   const hits = new Map<number, number>();
-  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], K = 4096;
+  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], K = 16384;
   root.updateMatrixWorld(true);
   root.traverse((o) => {
     const m = o as THREE.Mesh, mt = m.material as THREE.MeshToonMaterial;

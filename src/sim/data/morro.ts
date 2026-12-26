@@ -10,14 +10,15 @@
 //
 // Do sul pro norte: o pouso e os bichos do pé do morro; a estrada nova, a cozinha e as fundas no meio; em cima, a
 // pedreira, o casario, os tambores e, no fim da estrada, o Capataz.
+import { MEIO, faixaDe } from "./faixas";
 import { mataFora } from "./contornos";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
 
-export const MZ = -700;
+export const MZ = MEIO.morro;
 export const MHALF = 130;
-export const naMorro = (z: number) => z <= -560 && z > -840; // mais longe já é a Baixada dos Corvos (baixada.ts)
+export const naMorro = (z: number) => faixaDe(z) === 2;
 
 const smooth = (t: number) => {
   const c = Math.max(0, Math.min(1, t));

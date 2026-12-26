@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, boulder, bush, deadTree, floraAtlas, pine, rockCluster, rosette, standing } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcosBreu, troncoMarcado } from "./breu-marcos";
 import { nevoa } from "./baixada";
@@ -179,7 +179,7 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
     },
     larga: () => ground.larga(0, 0, -1),
     update(dt, focus, cam, player) {
-      if ((tick = (tick + 1) % 6) === 0) for (const c of lista) c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < c.r * drawK;
+      if ((tick = (tick + 1) % 6) === 0) corta(lista, cam, drawK);
       t += dt;
       nev.uniforms.t.value = t;
       grass.update(tmp.copy(focus).lerp(player, 0.35), player);

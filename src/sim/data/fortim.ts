@@ -13,6 +13,7 @@
 //   No fim deste inverno a torre do sul desabou e abriu um vão.
 //
 // 1º andar, o pátio: a vida de quem nunca saiu. 2º, a cisterna, o tear e o último cavalo. 3º, o túnel e o que ele esconde.
+import { MEIO } from "./faixas";
 import { FS, Planta, type AndarMina, type Obra } from "./mina";
 
 const varios = (k: Obra["k"], l: [number, number, number?, number?, string?][]): Obra[] => l.map(([x, z, n, ry, v]) => ({ k, x, z, n, ry, v }));
@@ -168,5 +169,5 @@ function cava(): AndarMina {
   };
 }
 export const FORTIM_ANDARES: (() => AndarMina)[] = [patio, cisterna, cava];
-export const FORTIM_ENTRADA: [number, number] = [105, 70 - 700]; // o vão da torre do sul
-export const FORTIM_SAIDA: { de: [number, number][]; para: [number, number] } = { de: [[33, 4], [34, 4]], para: [114, 74 - 700] }; // os dois palmos de terra, só de dentro pra fora
+export const FORTIM_ENTRADA: [number, number] = [105, 70 + MEIO.morro]; // o vão da torre do sul
+export const FORTIM_SAIDA: { de: [number, number][]; para: [number, number] } = { de: [[33, 4], [34, 4]], para: [114, 74 + MEIO.morro] }; // os dois palmos de terra, só de dentro pra fora

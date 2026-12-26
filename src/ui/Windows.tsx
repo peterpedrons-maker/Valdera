@@ -193,7 +193,7 @@ export function Quests({ hud }: P) {
     return (
       <div className="none">
         <p>Nenhuma missão aceita ainda.</p>
-        <p>Quem tem trabalho aparece com <b>!</b> em cima da cabeça e no minimapa. O primeiro é o Guarda Henrique, no portão de Tresvias.</p>
+        <p>Quem tem trabalho aparece com <b>!</b> em cima da cabeça e no minimapa. Comece pelo Tobias, o padeiro da feira de Tresvias; depois, o Guarda Henrique, no portão.</p>
       </div>
     );
   const q = list.find((e) => e.id === sel) ?? list[0], d = QUESTS.find((e) => e.id === q.id)!;

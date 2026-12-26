@@ -12,14 +12,15 @@
 //
 // Do oeste pro leste e do sul pro norte: o Pouso da Lanterna; a casa do resineiro, o pinhal das cumbucas e os fornos; a serraria;
 // a derrubada e o rancho dos quarenta; o toco do Pinheiro-Mãe no meio; e, no fundo, as teias e a torre da corneta.
+import { MEIO, faixaDe } from "./faixas";
 import { SUMIU, fora, mataFora } from "./contornos";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
 
-export const DZ = -1260;
+export const DZ = MEIO.breu;
 export const DHALF = 130;
-export const naBreu = (z: number) => z <= -1120 && z > -1400; // mais longe já é o Brejo Fundo (brejo.ts)
+export const naBreu = (z: number) => faixaDe(z) === 4;
 export const OESTE_D = 40; // z local por onde se chega
 
 const smooth = (t: number) => {

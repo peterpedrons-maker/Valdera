@@ -33,7 +33,8 @@ export interface Montada {
   land: WorldBuild;
   abertos: Uint8Array; // quadrados livres
 }
-export const TEMPLE: [number, number] = [1, 146]; // portão de Tresvias
+export const TEMPLE: [number, number] = [1, 466]; // portão de Tresvias
+export const POUSO_VALE: [number, number] = [29, 52]; // Pouso dos Barqueiros: onde acorda quem cai do rio pra cima
 export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6 }; // "andar" de cada mapa, pras passagens
 export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA }; // onde se acorda
 export const TERRAS: Record<Exclude<Mapa, "vale">, Terra> = {

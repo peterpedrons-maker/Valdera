@@ -10,10 +10,10 @@ import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { SKILL, classSkills, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
-import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, riverZ, waterAt } from "../sim/data/vale";
+import { BRIDGE, MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
-import { ANDAR, TEMPLE, TERRAS, VOLTA, type Montada } from "./terras";
+import { ANDAR, POUSO_VALE, TEMPLE, TERRAS, VOLTA, type Montada } from "./terras";
 import { type Floor, FLOORS, FS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import * as F from "../sim/data/brejo";
@@ -138,6 +138,7 @@ export interface Hud {
   voando: boolean; // no grifo: a tela fica limpa
   viagem: string | null; // montando o mapa novo (nome dele)
   mapa: Mapa;
+  rio: boolean; // no Vale, do rio pra cima: acorda no Pouso dos Barqueiros
   spot: { name: string; lv: [number, number]; renda: string; dica: string; kills: number; need: number; lider: string; vivo: boolean } | null; // lugar de caça em que se está
 }
 export interface Talk {
@@ -368,7 +369,7 @@ export class Game {
     this.poeQualidade();
     if (placa.semAceleracao) this.say("O navegador está sem usar a placa de vídeo, e assim o jogo fica lento. Ligue a “aceleração gráfica” nas configurações do navegador (Sistema) e abra de novo.", "#ff9a6a");
     if (data.prova) this.say("Campo de Prova: escolha um monstro na janela e solte. Nada daqui vai pro seu personagem.", "#ffd47f");
-    else if (!data.mapa || data.mapa === "vale") this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Guarda Henrique, no portão, pra pegar trabalho.`, "#ffd47f");
+    else if (!data.mapa || data.mapa === "vale") this.say(`Bem-vindo a Tresvias, ${data.name}. Fale com o Tobias, o padeiro da feira: ele tem trabalho pra quem começa.`, "#ffd47f");
   }
 
   // ------------------------------------------------------------------ entrada
@@ -672,9 +673,9 @@ export class Game {
     this.ch.d.gold -= v.cost;
     this.talk = null;
     this.version++;
-    this.world.moveTo(...VOLTA[to]);
+    this.world.moveTo(...(v.chega ?? VOLTA[to]));
     if (to !== "vale") this.viaja(to);
-    else this.setFloor(-1), this.say("A carroça deixou você em Tresvias.", "#cfc4a8");
+    else this.setFloor(-1), this.say(`A carroça deixou você em ${v.nome}.`, "#cfc4a8");
     this.fade = 1;
     sfx.viagem();
   }
@@ -779,7 +780,7 @@ export class Game {
     const fixo = (x: number, z: number) => W.map.blocked(x, z);
     const longe = (l: { x: number; z: number }[], x: number, z: number, d: number) => l.every((q) => cheb(q.x, q.z, x, z) >= d);
     const gente = this.npcs.spots();
-    // pesca: água funda, com um lugar de pé a no máximo três quadrados; no rio, dos dois lados, pra ninguém ter que dar a volta
+    // pesca: água funda, com um lugar de pé a no máximo três quadrados
     const agua = (r: Regiao, x: number, z: number) => {
       if (!longe(J.pontos, x, z, 3) || cheb(x, z, W.me.x, W.me.z) < 3) return false;
       if (andar) { const a = x - andar.ox, b = z - andar.oz; if (a < 23 || a > 36 || b < 10 || b > 14) return false; } // o tanque da cisterna
@@ -789,12 +790,12 @@ export class Game {
         for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) margem += +W.free(x + i, z + j);
         return margem > 4 && longe(gente, x, z, 4);
       } else if (!deepWater(x, z) || waterAt(x, z).inside < SHALLOW + 0.4) return false;
-      let pe = 0, pier = false;
+      let pe = false, pier = false;
       for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
-        if (W.free(x + i, z + j)) pe |= z + j < riverZ(x + i) ? 1 : 2; // de que margem
+        pe ||= W.free(x + i, z + j);
         pier ||= !andar && onPier(x + i, z + j);
       }
-      return (andar || waterAt(x, z).kind === "lake" ? pe > 0 : (pe & 3) === 3) && (!!andar || pier === (r.tier === "medio")) && (andar ? true : !onBridge(x, z + 3) && !onBridge(x, z - 3));
+      return pe && (!!andar || pier === (r.tier === "medio")) && (andar ? true : !onBridge(x, z + 3) && !onBridge(x, z - 3));
     };
     const serve = (r: Regiao, x: number, z: number, folga: boolean) => {
       if (r.of === "pesca") return agua(r, x, z);
@@ -861,9 +862,16 @@ export class Game {
       if (n) this.open(n.q.id);
     }
   }
+  // onde se acorda depois de cair: no Vale depende do lado do rio (dentro de gruta, conta onde fica a boca dela)
+  private get acorda(): [number, number] {
+    const m = this.onde, c = this.cave;
+    if (m !== "vale") return VOLTA[m];
+    const i = c ? FLOORS.indexOf(c.floor) + c.floor.depth + 1 : -1, z = c ? PORTALS.find((p) => p.dir === "down" && p.floor === i)?.z ?? 0 : this.world.me.z;
+    return z < BRIDGE.z ? POUSO_VALE : TEMPLE;
+  }
   respawn() {
     this.dead = null;
-    this.world.respawn(...(this.prova ? PROVA_AT : VOLTA[this.onde]));
+    this.world.respawn(...(this.prova ? PROVA_AT : this.acorda));
     if (this.cave && !this.prova) this.setFloor(-1), (this.fade = 1);
     this.camAt.copy(this.pos);
     this.hero.revive();
@@ -1543,6 +1551,7 @@ export class Game {
       this.areaKey = key;
       this.area = a;
       if (this.time > 1) this.show(a, fl?.sub);
+      if (a === "Pouso dos Barqueiros" && !this.prova && !this.ch.d.viu?.includes("pouso")) (this.ch.d.viu ??= []).push("pouso"); // a carroça do Rui passa a ir pra lá
     }
     this.leNotas();
     this.escuta(dt, fl ?? null);
@@ -1902,6 +1911,7 @@ export class Game {
       version: this.version,
       fade: this.fade,
       mapa: this.onde,
+      rio: this.onde === "vale" && this.acorda === POUSO_VALE,
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
       voando: this.voo.ativo,
       nota: this.nota,

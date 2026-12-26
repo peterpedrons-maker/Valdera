@@ -1,3 +1,4 @@
+import { FAIXA, MEIO } from "./faixas";
 // CASAS ONDE SE ENTRA. A planta é em quadrados: a parede ocupa os quadrados da borda (x ± W/2, z ± D/2, sempre inteiros), a porta são
 // `vao` quadrados da parede da frente, e o que sobra dentro é chão. O desenho de cada interior fica em game/interiores.ts.
 // SEGUNDO ANDAR: mesmo x e z do térreo, outra planta por cima (`cima`). Quem está em cima só pisa no que a planta de cima deixa.
@@ -30,10 +31,11 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = -420, M = -700, D = -1260, F = -1540;
+const E = MEIO.estrada, M = MEIO.morro, D = MEIO.breu, F = MEIO.brejo;
+const T = 320; // Tresvias: CIDADE_Z do vale.ts
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
-  sobrado(c("taverna", "Taverna do Caneco", -26, 137, 18, 12, -26), "Quartos da taverna", 16, 8, 4, [
+  sobrado(c("taverna", "Taverna do Caneco", -26, 137 + T, 18, 12, -26), "Quartos da taverna", 16, 8, 4, [
     "#################",
     "#################",
     "#################",
@@ -46,7 +48,7 @@ export const CASAS: Casa[] = [
     "#####............",
     "#####............",
   ]),
-  sobrado(c("armazem", "Armazém da Olívia", 24, 138, 14, 10, 24), "Galeria do armazém", 12, 7, 4, [
+  sobrado(c("armazem", "Armazém da Olívia", 24, 138 + T, 14, 10, 24), "Galeria do armazém", 12, 7, 4, [
     "#############",
     "#############",
     "#############",
@@ -57,7 +59,7 @@ export const CASAS: Casa[] = [
     "###..........",
     "###..........",
   ]),
-  sobrado(c("joalheria", "Joalheria da Iolanda", 41, 138, 12, 10, 41), "Ateliê da Iolanda", 10, 8, 4, [
+  sobrado(c("joalheria", "Joalheria da Iolanda", 41, 138 + T, 12, 10, 41), "Ateliê da Iolanda", 10, 8, 4, [
     "###########",
     "###########",
     "###########",
@@ -68,18 +70,22 @@ export const CASAS: Casa[] = [
     "##########.",
     "##########.",
   ]),
-  c("ferraria", "Ferraria do Nilo", 20, 151, 14, 8, 20, 3, "pedra"),
-  c("botica", "Botica da Berta", -20, 151, 12, 8, -20),
-  c("gravador", "Oficina do Vasco", 16, 122, 12, 8, 16),
-  c("capela", "Capela do Sol", 36, 122, 10, 10, 36, 3, "pedra"),
-  c("guarda", "Casa da Guarda", 38, 151, 12, 8, 38),
-  c("padaria", "Padaria do Tobias", -35, 151, 10, 8, -35),
-  c("lar", "Casa da Lia", -44, 139, 10, 8, -44, 1),
-  c("cabana", "Cabana da Tereza", 91, 50, 6, 4, 90, 1),
-  c("sitio", "Casa do Moleiro", 84, 94, 10, 6, 82, 1),
+  c("ferraria", "Ferraria do Nilo", 20, 151 + T, 14, 8, 20, 3, "pedra"),
+  c("botica", "Botica da Berta", -20, 151 + T, 12, 8, -20),
+  c("gravador", "Oficina do Vasco", 16, 122 + T, 12, 8, 16),
+  c("capela", "Capela do Sol", 36, 122 + T, 10, 10, 36, 3, "pedra"),
+  c("guarda", "Casa da Guarda", 38, 151 + T, 12, 8, 38),
+  c("padaria", "Padaria do Tobias", -35, 151 + T, 10, 8, -35),
+  c("lar", "Casa da Lia", -44, 139 + T, 10, 8, -44, 1),
+  c("cabana", "Cabana da Tereza", 284, 130, 6, 4, 283, 1),
+  c("sitio", "Casa do Moleiro", 236, 318, 10, 6, 234, 1),
   // ---- Recanto das Ervas: vilarejo do Vale, no caminho do acampamento
-  v("recanto-ervas", "ervanario", "Casa das Ervas", -82, 58, 10),
-  v("recanto-casa", "lar", "Casa da Doroteia", -68, 60, 10, 1),
+  v("recanto-ervas", "ervanario", "Casa das Ervas", -252, 208, 10),
+  v("recanto-casa", "lar", "Casa da Doroteia", -238, 210, 10, 1),
+  // ---- Pouso dos Barqueiros: vilarejo do Vale, do outro lado da ponte
+  v("barqueiros-estalagem", "estalagem", "Estalagem da Balsa", 13, 52, 12),
+  v("barqueiros-botica", "mezinha", "Botica da Josefa", 51, 46, 10),
+  v("barqueiros-casa", "lar", "Casa do Inácio", 5, 14, 10, 1),
   // ---- Posto da Estrada: cidade da milícia (Estrada Velha)
   v("posto-estalagem", "estalagem", "Estalagem do Arrieiro", -17, 83 + E, 12),
   v("posto-botica", "mezinha", "Botica da Matilde", -2, 83 + E, 10),
@@ -105,7 +111,7 @@ export const CASAS: Casa[] = [
   v("porto-deposito", "deposito", "Depósito do Porto", 44, -75 + F, 10),
 ];
 // as casas de um mapa, pelo z do meio dele
-export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= 162);
+export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);
 export const frente = (c: Casa) => c.z + c.D / 2;
 export const naPorta = (c: Casa, x: number, z: number) => Math.abs(x - c.porta) <= (c.vao - 1) / 2 && z === frente(c);
 export const dentroDe = (c: Casa, x: number, z: number) => (Math.abs(x - c.x) < c.W / 2 && Math.abs(z - c.z) < c.D / 2) || naPorta(c, x, z);

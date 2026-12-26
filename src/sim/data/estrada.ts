@@ -2,14 +2,15 @@
 // de quadrados: o meio fica em (0, −420). Nas contas daqui, `lz` = z local (sul = +130, por onde se chega do Vale;
 // norte = −130). A estrada calçada do império corta o mapa ao meio; duas voltas de carroça saem da Encruzilhada da
 // Forca, uma pro oeste (caravana, canil, forte de Varro) e outra pro leste (olaria, aqueduto, acampamento).
+import { MEIO, faixaDe } from "./faixas";
 import { mataFora } from "./contornos";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import { roadX, type Area, type Biome, type Plateau } from "./vale";
 
-export const EZ = -420; // z do meio do mapa
+export const EZ = MEIO.estrada; // z do meio do mapa
 export const EHALF = 130;
-export const naEstrada = (z: number) => z < -200 && z > EZ - 140; // mais ao norte já é o Morro dos Ogros (morro.ts)
+export const naEstrada = (z: number) => faixaDe(z) === 1;
 
 const smooth = (t: number) => {
   const c = Math.max(0, Math.min(1, t));
@@ -68,7 +69,7 @@ export const BARRANCOS: Plateau[] = [
 export const POSTO = { x: 2, z: 97 + EZ }; // meio do acampamento da milícia
 export const CHEGADA: [number, number] = [Math.round(estradaX(122)), 122 + EZ]; // vindo do Vale
 export const POSTO_VOLTA: [number, number] = [4, 99 + EZ]; // onde se acorda depois de morrer aqui
-export const SAIDA_VALE: [number, number] = [Math.round(roadX(-148)), -148]; // vindo da Estrada, no Vale
+export const SAIDA_VALE: [number, number] = [Math.round(roadX(-468)), -468]; // vindo da Estrada, no Vale
 export const LESTE = 8; // z local por onde o leito seco sai pro leste, pra Baixada dos Corvos
 export const CHEGADA_LESTE: [number, number] = [120, 8 + EZ]; // subindo da Baixada
 export const CHEGADA_NORTE: [number, number] = [Math.round(estradaX(-120)), -120 + EZ]; // descendo do Morro dos Ogros

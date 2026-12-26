@@ -36,8 +36,8 @@ const ven = (p: number, s = 6): Fx["dot"] => ["veneno", p, s], sangue = (p: numb
 interface Mapa { nome: string; nv: [number, number]; l: Row[]; raros: [string, string, string, Partial<MonsterTpl> & { m?: Move; tr?: Traits }][] }
 export const MAPAS: Mapa[] = [
   { nome: "Vale do Trigal", nv: [1, 15], l: [
-    ["raposa", "Raposa Ladra", "agil", "Rouba ouro e foge", [pula(0.8, 3, { every: MID, fx: { steal: "ouro" } })], { flee: true }, { levels: [3, 7] }],
-    ["vespa-trigal", "Vespa do Trigal", "enxame", "Enxame rápido", [], {}, { levels: [2, 5], bite: { p: 0.12, dot: ven(0.5, 4) } }],
+    ["raposa", "Raposa Ladra", "agil", "Rouba ouro e foge", [pula(0.8, 3, { every: MID, fx: { steal: "ouro" } })], { flee: true }, { levels: [2, 11] }],
+    ["vespa-trigal", "Vespa do Trigal", "enxame", "Enxame rápido", [], {}, { levels: [1, 9], bite: { p: 0.12, dot: ven(0.5, 4) } }],
     ["espinheiro", "Espinheiro", "planta", "Não anda; prende quem passa", [alvo(0.6, 3, { every: MID, fx: { root: 1.6 }, name: "Raiz" })], { still: true, range: 4, shot: "#8ab04a", seta: true }, { levels: [6, 11] }],
   ], raros: [["orelha-cortada", "Orelha-Cortada", "lobo", { levels: [12, 12], tint: "#c8b8b0", m: volta(1.2, 1, { fx: { dot: sangue(0.8) } }) }], ["presa-de-ferro", "Presa de Ferro", "javali", { levels: [11, 11], tint: "#8a94a8", m: volta(1.4, 1, { fx: { push: 2 } }) }]] },
   { nome: "Estrada Velha", nv: [12, 20], l: [

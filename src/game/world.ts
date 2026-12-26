@@ -5,7 +5,7 @@ import {
   box, piece, rng, scarecrowGeo, shrineGeo, stumpGeo,
 } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, desenhaMini, instanced, mesh, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mesh, mtx, novaLista, variants } from "./mapa";
 import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
@@ -20,7 +20,7 @@ import { CAVE_ENTRANCES } from "../sim/data/caves";
 import { SURF } from "./surface";
 import { C, doorAt, drum, pc, spire, windowAt } from "./kit";
 import {
-  BRIDGE, CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, MILL, NORTH_EXIT, PLAYER_START as START, SPAWN_ZONES, STONES, WALL_Z, WHEAT_FIELDS,
+  BRIDGE, CAMP, CIDADE_Z, FARM, LAKE, NOVOS, PONTES, riverW, riverZ, LANDMARKS, MAP_HALF, MILL, NORTH_EXIT, PLAYER_START as START, SPAWN_ZONES, STONES, WALL_Z, WHEAT_FIELDS,
   PIER, SHALLOW, biome, fieldFence, flowersAt, forest, lakeR, inWheat, nearestRoad, onPier, onRoad, paved, plaza, roadX, water, yard, waterAt,
 } from "../sim/data/vale";
 
@@ -44,8 +44,8 @@ const tmpF = new THREE.Vector3();
 const LM = LANDMARKS;
 const QUIET: [number, number, number][] = [
   [STONES.x, STONES.z, 14], [STONES.x + 17, STONES.z - 9, 6], [CAMP.x, CAMP.z, 12], [FARM.x, FARM.z, 19], [MILL.x, MILL.z, 8],
-  [LM.pen[0], LM.pen[1], 13], [LM.oak[0], LM.oak[1], 15], [LM.hut[0], LM.hut[1], 9], [LM.fall[0], LM.fall[1], 13], [LM.tower[0], LM.tower[1], 9],
-  [LM.bearCave[0], LM.bearCave[1], 10], [LM.wolfDen[0], LM.wolfDen[1], 8], [LM.statue[0], LM.statue[1], 9], [0, 146, 21], ...CAVE_ENTRANCES.map((e) => [e.x, e.z, 4] as [number, number, number]), ...CASAS.map((c) => [c.x, c.z, Math.hypot(c.W, c.D) / 2 + 3] as [number, number, number]),
+  [LM.pen[0], LM.pen[1], 16], [LM.oak[0], LM.oak[1], 16], [LM.hut[0], LM.hut[1], 9], [LM.fall[0], LM.fall[1], 13], ...Object.values(NOVOS).map((q) => [q[0], q[1], 10] as [number, number, number]), [LM.tower[0], LM.tower[1], 9],
+  [48, 118, 7], [57, 65, 5], [LM.bearCave[0], LM.bearCave[1], 10], [LM.wolfDen[0], LM.wolfDen[1], 8], [LM.statue[0], LM.statue[1], 9], [0, 146 + CIDADE_Z, 21], ...CAVE_ENTRANCES.map((e) => [e.x, e.z, 4] as [number, number, number]), ...CASAS.map((c) => [c.x, c.z, Math.hypot(c.W, c.D) / 2 + 3] as [number, number, number]),
 ];
 // ------------------------------------------------------------------ construção do mundo
 export interface WorldBuild {
@@ -82,8 +82,8 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const waterMesh = buildWater();
   g.add(waterMesh.mesh);
 
-  // ---- ponte de madeira sobre o Rio Manso
-  {
+  // ---- as pontes de madeira sobre o Rio Manso: a da estrada e a Pinguela
+  for (const BRIDGE of PONTES) {
     const parts: THREE.BufferGeometry[] = [];
     const L = BRIDGE.halfLen, W = BRIDGE.halfW + 0.2;
     for (let t = -L; t <= L; t += 0.42)
@@ -124,9 +124,15 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     g.add(mesh(signGeo, mat, x, -0.05, z, ry));
     block(x, z, 0.25);
   };
-  sign(roadX(138) + 2.6, 138, 0.5);
-  sign(roadX(96) + 2.6, 99, -0.3);
-  sign(roadX(64) - 2.6, 61, 2.6);
+  sign(roadX(458) + 2.6, 458, 0.5);
+  sign(roadX(364) + 2.6, 367, -0.3);
+  sign(roadX(346) - 2.6, 349, 2.6);
+  sign(roadX(252) - 2.6, 249, 2.6);
+  sign(roadX(206) + 2.6, 209, -0.3);
+  sign(roadX(20) + 2.6, 16, -0.3);
+  sign(roadX(-136) - 2.6, -139, 2.6);
+  sign(roadX(-290) + 2.6, -293, -0.3);
+  sign(roadX(-404) + 2.6, -407, 0.4);
   sign(BRIDGE.x + 3, BRIDGE.z + BRIDGE.halfLen + 1.5, 0.2);
   sign(NORTH_EXIT.x + 3, NORTH_EXIT.z + 6, 0.4);
 
@@ -257,7 +263,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const casas = montaCasas(site, casasDe(0));
   {
     const shrine = shrineGeo();
-    for (const z of [118, 40, -70, -120]) {
+    for (const z of [372, 288, 184, -46, -152, -236, -300, -398]) {
       const x = roadX(z) + (z % 2 ? -3 : 3);
       g.add(mesh(shrine, mat, x, -0.05, z, z % 2 ? 1.4 : -1.4));
       block(x, z, 0.5);
@@ -279,8 +285,8 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     const lamp = lampPostGeo();
     const flameGeo = new THREE.BoxGeometry(0.12, 0.14, 0.12);
     const flameMat = new THREE.MeshBasicMaterial({ color: "#ffd88a" });
-    for (const z of [154, 140, 126, 112]) {
-      const side = z % 28 === 0 ? 1 : -1;
+    for (const z of [474, 460, 446, 432]) {
+      const side = (z - 432) % 28 === 0 ? 1 : -1;
       const x = roadX(z) + side * 2.5;
       const ry = side > 0 ? Math.PI : 0;
       g.add(mesh(lamp, mat, x, -0.05, z, ry));
@@ -329,12 +335,18 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   });
   const pickOf = (list: string[]) => list[Math.floor(rnd() * list.length) % list.length];
 
+  // um ponto perto da água: ao longo do rio ou em volta do lago
+  const beira = (): [number, number] => {
+    if (rnd() < 0.3) { const a = rnd() * 6.283, q = lakeR(a) + 3 - rnd() * 13; return [LAKE.x + Math.cos(a) * q, LAKE.z + Math.sin(a) * q]; }
+    const x = -MAP_HALF + rnd() * (LAKE.x + MAP_HALF - 20);
+    return [x, riverZ(x) + (rnd() - 0.5) * 2 * (riverW(x) + 3)];
+  };
   const lilies = variants(lilyGeo, [2, 3, 4]);
   const wetRocks = variants((s) => boulder(s, 2, "#5e5a55", "#9a938a", "#56703c"), [6, 9]);
-  for (let i = 0; i < 9000; i++) {
-    const x = -MAP_HALF + rnd() * (MAP_HALF * 2), z = -30 + rnd() * 110;
+  for (let i = 0; i < 46000; i++) {
+    const [x, z] = beira();
     const w = waterAt(x, z);
-    if (w.inside < -1.2 || onRoad(x, z, 1.5) || (Math.abs(z - BRIDGE.z) < BRIDGE.halfLen + 2 && Math.abs(x - BRIDGE.x) < 4)) continue;
+    if (w.inside < -1.2 || onRoad(x, z, 1.5) || PONTES.some((b) => Math.abs(z - b.z) < b.halfLen + 2 && Math.abs(x - b.x) < 4)) continue;
     if (onPier(x, z, 0.5)) continue;
     // taboas em moitas (não uma cerca contínua)
     if (w.inside < 0.6 && rnd() < 0.4 && Math.sin(x * 0.37) * Math.sin(z * 0.29 + x * 0.11) > 0.05) low.add(rnd() < 0.5 ? "reed" : "reed2", mtx(x, -0.06, z, 0.75 + rnd() * 0.5, rnd() * 6.28));
@@ -345,8 +357,8 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     }
   }
   // margem: pedras roladas em grupos (deixam a beira irregular)
-  for (let i = 0; i < 5200; i++) {
-    const x = -MAP_HALF + rnd() * (MAP_HALF * 2), z = -30 + rnd() * 110, w = waterAt(x, z);
+  for (let i = 0; i < 26000; i++) {
+    const [x, z] = beira(), w = waterAt(x, z);
     if (w.inside < -0.75 || w.inside > 0.35 || onRoad(x, z, 1.2) || onPier(x, z, 0.8) || Math.sin(x * 0.61 + z * 0.23) * Math.sin(z * 0.47 - x * 0.19) < 0.1) continue;
     wetRocks.add(mtx(x, -0.1, z, 0.12 + rnd() ** 2 * 0.42, rnd() * 6.28), rnd());
   }
@@ -385,13 +397,13 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     bare(x, z, r * 1.7);
   };
   // salgueiros na beira do lago
-  for (const a of [1.35, 1.75, 2.95, 3.6, 5.1, 5.75]) {
+  for (const a of [0.2, 0.9, 1.35, 1.6, 1.9, 2.95, 3.3, 3.75, 4.3, 4.8, 5.1, 5.45, 5.8]) {
     const R = lakeR(a) + 2.4, x = LAKE.x + Math.cos(a) * R, z = LAKE.z + Math.sin(a) * R;
     if (waterAt(x, z).inside > -1.2 || onRoad(x, z, 2) || inWheat(x, z) || !grid.free(x, z, 0.8, 2)) continue;
     plant(rnd() < 0.5 ? "willow1" : "willow2", x, z, 1.5 + rnd() * 0.4, 0.45, 2.8);
     treeAt.push({ x, z, s: 2.6, f: 0.2 });
   }
-  for (let i = 0; i < 17000; i++) {
+  for (let i = 0; i < 120000; i++) {
     // tudo que bloqueia nasce no centro de um quadrado: o que se vê é exatamente o que se desvia
     const x = Math.round((rnd() - 0.5) * (MAP_HALF * 2 + 24)), z = Math.round(-MAP_HALF - 12 + rnd() * (WALL_Z - 6 + MAP_HALF + 12));
     const f = forest(x, z), field = inClearing(x, z);
@@ -432,7 +444,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   // ---- pedras: grupos soltos, mais na mata e nas encostas, com alguns matacões
   const rocks = variants(rockCluster, [3, 4, 5, 6, 7, 8]);
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 26000; i++) {
     const x = Math.round((rnd() - 0.5) * MAP_HALF * 2.05), z = Math.round((rnd() - 0.5) * MAP_HALF * 2.05);
     const want = 0.02 + Math.max(0, slope(x, z) - 0.12) * 2 + forest(x, z) * 0.1 + biome(x, z).waste * 0.6; // pedra solta desce da encosta
     if (rnd() > want || !clear(x, z, 1.5)) continue;
@@ -500,7 +512,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
       }
     }
   }
-  for (let i = 0; i < 2300; i++) {
+  for (let i = 0; i < 20000; i++) {
     const x = (rnd() - 0.5) * MAP_HALF * 1.98, z = (rnd() - 0.5) * MAP_HALF * 1.98;
     if (forest(x, z) < 0.3 && grid.free(x, z, 0.4, 0.4)) for (let k = 0; k < 1 + rnd() * 2; k++) under(x + (rnd() - 0.5) * 2.2, z + (rnd() - 0.5) * 2.2, 0);
   }
@@ -524,7 +536,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   // ---- minimapa: 1 pixel por metro, mesmas regras do chão
   const { canvas: minimap, ctx } = desenhaMini(0, 0, MAP_HALF, (x, z) => {
     const w = water(x, z);
-    if (w.depth > 0) return onRoad(x, z) && Math.abs(z - BRIDGE.z) < BRIDGE.halfLen ? [150, 110, 70] : [58, 112, 150];
+    if (w.depth > 0) return onRoad(x, z) && PONTES.some((b) => Math.abs(z - b.z) < b.halfLen) ? [150, 110, 70] : [58, 112, 150];
     if (onRoad(x, z, 0.6)) return [176, 146, 104];
     if (w.bank > 0.3) return [176, 162, 120];
     if (inWheat(x, z)) return [200, 168, 84];
@@ -561,6 +573,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   }
 
   abre();
+  corta(lista, new THREE.Vector3(START.x, 0, START.z), 1); // já nasce só com o que está perto à vista
   let t = 0;
   let cullTick = 0;
   let drawK = 1;
@@ -582,7 +595,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     update(dt, focus, cam, player) {
       // distância de desenho (a cada poucos quadros)
       if ((cullTick = (cullTick + 1) % 6) === 0)
-        for (const c of lista) c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < c.r * drawK;
+        corta(lista, cam, drawK);
       t += dt;
       waterMesh.update(t);
       for (const q of glow) (q.mesh.material as THREE.MeshBasicMaterial).color.setRGB(0.25, 0.8, 1.1).multiplyScalar(q.base * (0.85 + 0.35 * Math.sin(t * 1.4)));

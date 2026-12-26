@@ -107,7 +107,7 @@ const perto = <T extends { x: number; z: number }>(l: T[], x: number, z: number,
   return b;
 };
 // a feira e as casas na frente do portão de Tresvias
-const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 116 && Math.abs(c.pos.x) < 52;
+const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 116 + V.CIDADE_Z && Math.abs(c.pos.x) < 52;
 // o que se pisa em cada quadrado
 export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
   if (f) return f.agua?.some(([a, b, c, d]) => x - f.ox >= a && x - f.ox <= c && z - f.oz >= b && z - f.oz <= d) ? "agua" : f.style === "celeiro" ? "palha" : f.style === "moinho" ? "madeira" : f.style === "mina" || f.style === "terra" || f.style === "patio" || f.style === "cava" ? "terra" : "pedra";
@@ -115,7 +115,7 @@ export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
   if (c) return c.piso;
   if (mapa === "vale") {
     if (V.onPier(x, z)) return "madeira";
-    if (V.waterAt(x, z).inside > 0) return Math.abs(x - V.roadX(z)) < 2 ? "madeira" : "agua"; // na estrada, é a ponte
+    if (V.waterAt(x, z).inside > 0) return V.onBridge(x, z) ? "madeira" : "agua";
     if (V.plaza(x, z) > 0.3) return "pedra";
     const r = V.nearestRoad(x, z);
     if (r.d < r.w) return V.paved(x, z) > 0.5 ? "pedra" : "terra";
@@ -171,7 +171,7 @@ export class Sonoplasta {
     if (!c.morto && c.mobs.some((m) => m.sim.tpl.boss && m.angry && m.sim.state !== "dead" && Math.hypot(m.x - c.pos.x, m.z - c.pos.z) < 20)) this.luta = 3.5;
     else this.luta = Math.max(0, this.luta - dt);
     const m = MAPA[c.mapa];
-    const q: Faixa | null = c.morto ? null : this.luta ? "chefe" : c.prova ? null : c.andar ? gruta(c.andar).musica : c.casa && DENTRO[c.casa.tipo].musica ? DENTRO[c.casa.tipo].musica! : cidade(c) ? "tresvias" : m.pouso && (c.area === m.pouso || (c.casa && c.mapa !== "vale")) ? "acampamento" : m.musica;
+    const q: Faixa | null = c.morto ? null : this.luta ? "chefe" : c.prova ? null : c.andar ? gruta(c.andar).musica : c.casa && DENTRO[c.casa.tipo].musica ? DENTRO[c.casa.tipo].musica! : cidade(c) ? "tresvias" : m.pouso && (c.area === m.pouso || c.area === "Pouso dos Barqueiros" || (c.casa && (c.mapa !== "vale" || c.casa.id.startsWith("barqueiros")))) ? "acampamento" : m.musica;
     if (q !== this.quer) (this.quer = q), (this.querT = 0);
     // atravessar a divisa e voltar não troca a música
     if ((this.querT += dt) > (q === "chefe" || c.morto ? 0 : 2.2)) musica(q, q === "chefe" || c.morto ? 0.8 : 3);

@@ -2,7 +2,7 @@ import { METADE } from "./contornos";
 import { PONTOS, PROVISORIOS } from "./contornos-pontos";
 import type { Mapa } from "./passagens";
 
-// O MUNDO: onde cada região fica em relação às outras, em metros, com o Vale do Trigal no zero (x pro leste, z pro sul).
+// O MUNDO: onde cada região fica em relação às outras, em metros de desenho, com o Vale do Trigal no zero (x pro leste, z pro sul). Mapa grande entra reduzido (`e`).
 // É a planta do mapa-múndi (tecla M): Mundo → terra → região. As regiões prontas entram aqui com o contorno de verdade (contornos.ts) e
 // no lugar certo: a estrada que sai de uma continua na outra. As que faltam têm um contorno provisório; o mapa novo nasce no lugar dele.
 // O desenho sai daqui: tools/mundo.html, gravado por tools/mundo.mjs em src/assets/mapa/.
@@ -18,12 +18,12 @@ export const TERRAS_M: Record<TerraId, TerraM> = {
 };
 export const VISTA_MUNDO: [number, number, number] = [-1430, -2215, 2920];
 export type BiomaM = "campo" | "estrada" | "morro" | "corvo" | "breu" | "funda" | "brejo" | "altamonte" | "ferro" | "sal" | "seco" | "neve" | "mar" | "navio" | "brasa" | "cinza" | "selva" | "osso" | "aurem" | "ferida" | "guerra";
-export interface RegiaoM { id: string; nome: string; niveis: string; terra: TerraId; x: number; z: number; bioma: BiomaM; mapa?: Mapa; r?: number; k?: number }
+export interface RegiaoM { id: string; nome: string; niveis: string; terra: TerraId; x: number; z: number; bioma: BiomaM; mapa?: Mapa; r?: number; k?: number; e?: number } // `e`: metros do jogo em cada metro do desenho
 const P = (mapa: Mapa, nome: string, niveis: string, x: number, z: number, bioma: BiomaM): RegiaoM => ({ id: mapa, mapa, nome, niveis, terra: "continente", x, z, bioma });
 const N = (terra: TerraId, id: string, nome: string, niveis: string, x: number, z: number, r: number, bioma: BiomaM, k = 1): RegiaoM => ({ id, nome, niveis, terra, x, z, r, bioma, k });
 export const REGIOES_M: RegiaoM[] = [
   // o meio de cada mapa pronto sai das passagens: a saída de um encosta na chegada do outro
-  P("vale", "Vale do Trigal", "1–15", 0, 0, "campo"),
+  { ...P("vale", "Vale do Trigal", "1–15", 0, 0, "campo"), e: 3 },
   P("estrada", "Estrada Velha", "12–20", 4, -290, "estrada"),
   P("morro", "Morro dos Ogros", "16–26", 16, -550, "morro"),
   P("baixada", "Baixada dos Corvos", "20–28", 264, -344, "corvo"),
@@ -62,7 +62,7 @@ export const ROTAS: [string, string, number][] = [["brejo", "bruma", 0.12], ["pa
 
 // contorno de uma região, em metros no mundo
 export function contornoM(r: RegiaoM): [number, number][] {
-  return r.mapa ? PONTOS[r.mapa].map(([x, z]) => [x + r.x, z + r.z]) : (PROVISORIOS[r.id] ?? []);
+  return r.mapa ? PONTOS[r.mapa].map(([x, z]) => [x / (r.e ?? 1) + r.x, z / (r.e ?? 1) + r.z]) : (PROVISORIOS[r.id] ?? []);
 }
 // o meio da figura (onde vai o nome)
 export function meioDe(r: RegiaoM): [number, number] {
@@ -72,4 +72,4 @@ export function meioDe(r: RegiaoM): [number, number] {
 }
 export const regiaoDe = (m: Mapa) => REGIOES_M.find((r) => r.mapa === m)!;
 // quadro do mapa de uma região pronta: canto e lado, em coordenadas locais (igual pro desenho e pra janela)
-export const quadro = (m: Mapa): [number, number, number] => { const h = METADE[m] + 12; return [-h, -h, h * 2]; };
+export const quadro = (m: Mapa): [number, number, number] => { const h = METADE[m] * 1.09; return [-h, -h, h * 2]; };

@@ -123,9 +123,9 @@ const R = (mapa: Mapa, cz: number, of: OficioId, tier: Tier, ...l: [number, numb
 const A = (tier: Tier, ...l: [string, number][]): Regiao[] => l.map(([andar, n]) => ({ andar, of: "mineracao" as const, tier, x: 0, z: 0, r: 0, n }));
 export const REGIOES: Regiao[] = [
   // Vale: erva por toda parte, pinho nas matas, e ferro só ao pé dos paredões
-  ...R("vale", 0, "ervas", "baixo", [-80, 74, 22, 5], [30, 70, 26, 5], [-30, 30, 26, 5], [80, 0, 26, 5], [-90, -10, 28, 4], [20, -80, 30, 4]),
-  ...R("vale", 0, "lenhador", "baixo", [-52, 72, 26, 5], [-86, -58, 34, 6], [62, -34, 32, 5], [-20, -110, 34, 5], [100, 72, 26, 4]),
-  ...R("vale", 0, "mineracao", "baixo", [38, -34, 24, 4], [-76, -46, 26, 4], [30, 55, 18, 2], [-50, 44, 22, 2]),
+  ...R("vale", 0, "ervas", "baixo", [-250, 236, 60, 9], [60, 380, 60, 9], [-120, 180, 70, 9], [130, 210, 60, 8], [330, 180, 60, 7], [-200, 60, 60, 9], [240, 10, 60, 8], [60, -110, 60, 8], [-60, -230, 70, 9], [330, -140, 60, 7], [-60, -420, 60, 7]),
+  ...R("vale", 0, "lenhador", "baixo", [-340, 350, 60, 9], [-390, 230, 60, 9], [-370, 60, 60, 8], [-200, -200, 80, 10], [-360, -200, 80, 10], [-260, -400, 70, 9], [40, -360, 60, 8], [220, -400, 70, 8], [240, -220, 50, 6], [130, 400, 60, 6]),
+  ...R("vale", 0, "mineracao", "baixo", [-396, 6, 60, 7], [-200, 296, 40, 4], [40, 330, 46, 3], [194, 38, 58, 6], [404, -70, 64, 5], [320, -110, 40, 5], [-300, -44, 40, 5], [-60, -270, 40, 5], [406, -256, 40, 5], [-190, -320, 40, 4]),
   // Estrada Velha
   ...R("estrada", EZ, "lenhador", "baixo", [-96, 60, 30, 6], [90, 20, 36, 5], [-60, -40, 34, 5]),
   ...R("estrada", EZ, "mineracao", "baixo", [-94, 46, 36, 5], [28, 60, 26, 4], [-84, -90, 34, 5], [90, -70, 34, 4]),
@@ -145,8 +145,8 @@ export const REGIOES: Regiao[] = [
   ...R("brejo", FZ, "lenhador", "medio", [-96, -90, 34, 4], [104, 0, 30, 5], [-20, 80, 36, 4]),
   ...R("brejo", FZ, "pesca", "medio", [58, -52, 30, 6], [-30, -66, 26, 4], [-48, 38, 28, 4], [70, -4, 24, 4], [70, 48, 26, 4]),
   // água no Vale: lambari na margem, dourado no fundo do lago. E a cisterna do Fortim, onde o peixe está fechado há trezentos anos
-  ...R("vale", 0, "pesca", "baixo", [-70, 20, 34, 5], [30, 24, 34, 5], [104, 44, 14, 3]),
-  ...R("vale", 0, "pesca", "medio", [116, 24, 22, 4]),
+  ...R("vale", 0, "pesca", "baixo", [-340, 100, 60, 7], [-160, 72, 60, 7], [0, 112, 60, 7], [180, 108, 60, 7], [300, 130, 30, 4], [330, 46, 40, 4]),
+  ...R("vale", 0, "pesca", "medio", [294, 122, 18, 4]),
   { andar: "fortim-2", of: "pesca", tier: "medio", x: 0, z: 0, r: 0, n: 5 },
   // cavernas e minas: o melhor lugar pra minério
   ...A("baixo", ["carvalho-1", 4], ["carvalho-2", 5], ["alcateia-1", 5], ["alcateia-2", 6], ["urso-rei-1", 6], ["mina-1", 8], ["mina-2", 7], ["mina-3", 8]),

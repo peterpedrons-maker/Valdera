@@ -63,7 +63,7 @@ const sangrado = (x: number, z: number, seed: number, S: Site) => {
   add(S, q, x, z, (r() - 0.5) * 0.7), sombra(S, x, z, 1.1);
 };
 // teia em pé, entre dois paus: raios e voltas de fio, com falha
-const teia = (w: number, h: number, seed: number, k = 1): Geo[] => {
+export const teia = (w: number, h: number, seed: number, k = 1): Geo[] => {
   const r = rng(seed * 19 + 1), q: Geo[] = [], n = 11, cx = (r() - 0.5) * w * 0.2, cy = h * (0.5 + (r() - 0.5) * 0.14), fio = (x0: number, y0: number, x1: number, y1: number, e: number) => {
     const L = Math.hypot(x1 - x0, y1 - y0);
     q.push(chato(box(L, e, e), FIO, [(x0 + x1) / 2, (y0 + y1) / 2, (r() - 0.5) * 0.03], [0, 0, Math.atan2(y1 - y0, x1 - x0)], FIOT));
@@ -81,7 +81,7 @@ const manta = (x: number, z: number, R: number, seed: number): Geo[] => {
   return q;
 };
 // casulo pendurado ou no chão; do tamanho de quem está dentro
-const casulo = (p: V3, k: number, seed: number, r: V3 = [0, 0, 0]): Geo[] => {
+export const casulo = (p: V3, k: number, seed: number, r: V3 = [0, 0, 0]): Geo[] => {
   const q: Geo[] = [smooth(lathe([[0.001, -0.78], [0.13, -0.66], [0.24, -0.42], [0.3, -0.05], [0.33, 0.24], [0.26, 0.42], [0.2, 0.52], [0.2, 0.66], [0.1, 0.8], [0.03, 0.98], [0.001, 1.0]], 14), "#8c9090", [0, 0, 0], 1, "#c4cac8", DETAIL.cloth)];
   // voltas de fio, cada uma num rumo; a largura segue o corpo de dentro
   for (let i = 0; i < 10; i++) { const y = -0.6 + i * 0.135, R = y < -0.4 ? 0.2 : y < 0 ? 0.29 : y < 0.34 ? 0.325 : 0.235; q.push(smooth(new THREE.TorusGeometry(R, 0.017, 4, 16), i % 2 ? "#6c7478" : FIO, [0, y, 0], 1, i % 2 ? "#949c9e" : FIOT, DETAIL.none, [Math.PI / 2 + Math.sin(i * 2.1 + seed) * 0.42, Math.cos(i * 1.7 + seed) * 0.36, 0])); }

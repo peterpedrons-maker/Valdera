@@ -147,14 +147,14 @@ export const MONSTERS: Record<string, MonsterTpl> = {
     drops: { gold: 0.75, potHp: 0.1, potMp: 0.05, equip: 0.06, refine: 0.04 },
   },
   javali: {
-    id: "javali", name: "Javali Selvagem", levels: [5, 10], behavior: "charger",
+    id: "javali", name: "Javali Selvagem", levels: [4, 14], behavior: "charger",
     hp: 1.25, atk: 1.1, def: 1.15, acc: 1, eva: 0.8, xp: 1.15,
     speed: 2.3, aggro: 6.5, reach: 1.3, attackCd: [2.2, 3.4], windup: 0.7, power: 1.35, radius: 0.55, scale: 1,
     special: { kind: "arrancada", every: [7, 11], warn: 0.85, power: 1.6 },
     drops: { gold: 0.8, potHp: 0.12, potMp: 0.06, equip: 0.08, refine: 0.05 },
   },
   urso: {
-    id: "urso", name: "Urso Pardo", levels: [10, 15], behavior: "brute",
+    id: "urso", name: "Urso Pardo", levels: [9, 15], behavior: "brute",
     hp: 2.3, atk: 1.45, def: 1.45, acc: 0.95, eva: 0.5, xp: 1.9,
     speed: 2.0, aggro: 6, reach: 1.7, attackCd: [2.4, 3.6], windup: 0.75, power: 1.6, radius: 0.8, scale: 1,
     special: { kind: "patada", every: [6, 9], warn: 0.95, power: 1.7 },
@@ -163,7 +163,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
 
   // ---- cavernas
   ratazana: {
-    id: "ratazana", name: "Ratazana", levels: [2, 5], behavior: "pack",
+    id: "ratazana", name: "Ratazana", levels: [1, 5], behavior: "pack",
     hp: 0.6, atk: 0.75, def: 0.6, acc: 1, eva: 1.3, xp: 0.8,
     speed: 3.1, aggro: 5, reach: 1.2, attackCd: [1.3, 2.2], windup: 0.35, power: 0.9, radius: 0.35, scale: 1,
     drops: { gold: 0.7, potHp: 0.12, potMp: 0.05, equip: 0.06, refine: 0.04 },

@@ -236,10 +236,15 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Pouso da Lanterna** ✅ | Mata do Breu | Cidade | Forja, botica, estalagem, depósito, marcenaria, grifo, carroça | Gravação, joias, arma nova |
 | **Porto das Estacas** ✅ | Brejo Fundo | Cidade | Forja, botica, estalagem, depósito, peixaria que cozinha, cais, grifo | Carroça: o barro come a roda |
 | **Porteira da Baixada** | Baixada dos Corvos | Acampamento | Ferreiro, boticária, carroça | Grifo não pousa: é o cheiro |
+| **Pouso dos Barqueiros** ✅ | Vale do Trigal, passando a ponte | Vilarejo | Poção e compra de achados (Josefa), estalagem, missões do nível 7 ao 15, carroça pra Tresvias. É onde acorda quem cai do rio pra cima | Forja, depósito, runas |
 | **Recanto das Ervas** ✅ | Vale do Trigal, na trilha oeste | Vilarejo | Poção 20% mais barata (Benta) | O resto |
 
 **Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
 Doroteia pede que se acabe com as vespas que matam as abelhas (missão "Lavanda sem abelha").
+
+**Pouso dos Barqueiros:** a vila da balsa. Fizeram a ponte, a balsa parou e a vila ficou. O Inácio trocou a corda pela carroça, a Perpétua
+conta as galinhas que as raposas do Vau Velho deixam, a Josefa faz remédio de raiz de espinheiro e de teia, e o Valdir marca a mata com pano
+vermelho. Os panos brancos não são dele: são mortalha, e vão dar no Cemitério sem Portão.
 
 ---
 
@@ -275,6 +280,54 @@ sair de uma delas:
 
 **E o jogador lê isso.** Os marcos têm uma etiqueta; ao chegar do lado, aparece um texto curto (`src/sim/data/notas.ts`, e as da masmorra no
 arquivo da planta). Duas frases no máximo, sempre um fato, nunca uma explicação.
+
+### A escala nova (primeiro no Vale)
+
+O Vale do Trigal tem **960 × 960 m**, três vezes o lado dos outros mapas e nove vezes a área: três minutos e meio a pé de portão a portão.
+Cresceu com lugar novo, não esticado. É do nível 1 ao 15 em **cinco faixas, de sul pra norte**: em volta de Tresvias (1–4), os sítios (4–7),
+passando o rio (7–10), as matas do meio (9–12) e o norte (12–15). Em cada faixa há mais de um bicho do mesmo nível, então dá pra escolher o que
+caçar. Regra pro mapa que crescer: cidade ou vila a no máximo dois minutos de qualquer lugar de caça, caminho marcado entre um lugar e outro, e
+nenhum lugar sem função. Os outros cinco mapas ainda têm 260 m de lado.
+
+| | Vale do Trigal | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Palheiros da Cidade | 1–2 | 1 × Ratazana | Experiência |
+| 2 | Canteiro das Vespas | 1–3 | 1 a 2 × Vespa do Trigal | o dobro de chance de poção |
+| 3 | Campina dos Lobos | 2–4 | 1 a 2 × Lobo Cinzento | Experiência |
+| 4 | Beira do Muro | 2–4 | 1 a 2 × Lobo Cinzento | o dobro de chance de poção |
+| 5 | Forte dos Meninos | 2–4 | 1 × Raposa Ladra | +60% de ouro |
+| 6 | Trilha das Raposas | 3–5 | 1 × Raposa Ladra | +60% de ouro |
+| 7 | Moinho dos Irmãos | 3–5 | 2 × Ratazana | o dobro de chance de essência |
+| 8 | Trigal Pisado | 4–6 | 1 × Javali Selvagem | +60% de ouro |
+| 9 | Colmeal Bravo | 4–6 | 2 a 3 × Vespa do Trigal | o dobro de chance de poção |
+| 10 | Orla da Mata | 4–6 | 2 × Lobo Cinzento | Experiência |
+| 11 | Barreiro dos Javalis | 5–7 | 1 × Javali Selvagem | +80% de chance de pedra de refino |
+| 12 | Roça do Leste | 5–7 | 1 × Javali Selvagem | +60% de ouro |
+| 13 | Beira do Pasto | 5–7 | 1 × Raposa Ladra | +60% de ouro |
+| 14 | Corte Novo | 5–7 | 1 × Aranha das Fendas | o dobro de chance de essência |
+| 15 | Vinhedo do Avesso | 6–8 | 1 × Espinheiro | +60% de chance de equipamento |
+| 16 | Capela do Vau | 6–8 | 2 × Lobo Cinzento | Experiência |
+| 17 | Várzea dos Lobos | 7–9 | 2 a 3 × Lobo Cinzento | Experiência |
+| 18 | Vau Velho | 7–9 | 1 × Raposa Ladra | +60% de ouro |
+| 19 | Espinhal das Pedras | 7–10 | 1 × Espinheiro | o dobro de chance de essência |
+| 20 | Taboal do Lago | 7–9 | 2 a 3 × Vespa do Trigal | o dobro de chance de poção |
+| 21 | Colinas do Leste | 8–10 | 1 × Javali Selvagem | +80% de chance de pedra de refino |
+| 22 | Pedreira Rasa | 8–10 | 1 a 2 × Javali Selvagem | +80% de chance de pedra de refino |
+| 23 | Ramada das Teias | 8–10 | 1 a 2 × Aranha das Fendas | o dobro de chance de essência |
+| 24 | Barranco do Mel | 9–11 | 1 × Urso Pardo | +60% de chance de equipamento |
+| 25 | Pé da Torre | 9–11 | 2 a 3 × Lobo Cinzento | Experiência |
+| 26 | Cruzeiro do Norte | 9–11 | 1 × Espinheiro | o dobro de chance de essência |
+| 27 | Covas da Raposa | 9–11 | 1 × Raposa Ladra | +60% de ouro |
+| 28 | Bosque dos Ursos | 10–12 | 1 × Urso Pardo | +60% de chance de equipamento |
+| 29 | Penha do Leste | 10–12 | 1 a 2 × Javali Selvagem | +80% de chance de pedra de refino |
+| 30 | Mata Sem Trilha | 10–12 | 2 × Aranha das Fendas | o dobro de chance de essência |
+| 31 | Alto dos Uivos | 10–12 | 3 × Lobo Cinzento | Experiência |
+| 32 | Beira da Toca | 11–13 | 3 × Lobo Cinzento | o dobro de chance de essência |
+| 33 | Gruta Fria | 12–14 | 1 × Urso Pardo | +60% de chance de equipamento |
+| 34 | Lameiro Grande | 12–14 | 1 a 2 × Javali Selvagem | +80% de chance de pedra de refino |
+| 35 | Véu do Norte | 12–14 | 2 × Aranha das Fendas | o dobro de chance de essência |
+| 36 | Clareira do Urso-Rei | 13–15 | 1 × Urso Pardo | +60% de chance de equipamento |
+| 37 | Cemitério sem Portão | 14–15 | 1 a 2 × Esqueleto da Guarda | +60% de chance de equipamento |
 
 ### Todo mapa tem spots
 

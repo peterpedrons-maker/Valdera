@@ -15,6 +15,7 @@
 //
 // 1º andar, a guarda: o que era dos guardas e quem veste a roupa deles. 2º, as celas: o que se roubou, separado por tipo,
 // a cunhagem e a galeria de tiro. 3º, as contas: a tesouraria, o quarto do chaveiro e a porta quarenta.
+import { MEIO } from "./faixas";
 import { FS, Planta, type AndarMina, type Obra } from "./mina";
 
 const varios = (k: Obra["k"], l: [number, number, number?, number?, string?][]): Obra[] => l.map(([x, z, n, ry, v]) => ({ k, x, z, n, ry, v }));
@@ -179,4 +180,4 @@ function quarenta(): AndarMina {
   };
 }
 export const ESCONDERIJO_ANDARES: (() => AndarMina)[] = [guarda, celas, quarenta];
-export const ESCONDERIJO_ENTRADA: [number, number] = [32, 23 - 700]; // o alçapão dentro da casa do Intendente
+export const ESCONDERIJO_ENTRADA: [number, number] = [32, 23 + MEIO.morro]; // o alçapão dentro da casa do Intendente

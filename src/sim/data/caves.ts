@@ -1,7 +1,8 @@
 // Cavernas com andares (TypeScript puro). Cada andar é um tabuleiro de 48 × 48 quadrados que mora
-// longe do vale, na mesma malha de coordenadas (x ≥ 400): a regra não sabe a diferença, só troca o
+// longe do vale, na mesma malha de coordenadas (x ≥ 1400): a regra não sabe a diferença, só troca o
 // que é parede. Pisar numa escada leva pro andar ligado a ela. Tudo é sorteado de uma semente
 // fixa: o mapa é sempre o mesmo, pra todo mundo.
+import { CAVERNA_X } from "./faixas";
 import { Rng } from "../rng";
 import { LANDMARKS, type SpawnZone } from "./vale";
 import { CELEIRO_ANDARES, CELEIRO_ENTRADA } from "./celeiro";
@@ -12,8 +13,8 @@ import { MOINHO_ANDARES, MOINHO_ENTRADA } from "./moinho";
 import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Nota, type Obra } from "./mina";
 
 export const FS = 48; // lado do tabuleiro
-export const CAVE_X = 400;
-export const inCave = (x: number) => x > 300;
+export const CAVE_X = 1400;
+export const inCave = (x: number) => x > CAVERNA_X;
 
 export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada";
 export interface Prop {

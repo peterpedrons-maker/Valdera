@@ -11,6 +11,7 @@
 //   ninguém. As mulas do Firmino, que comiam no cocho daqui, endoidaram. Os ratos comeram três anos de grão.
 //
 // 1º andar, a fazenda no dia em que pararam. 2º, o que os ratos fizeram. 3º, a guarnição, que ainda espera o inimigo.
+import { MEIO } from "./faixas";
 import { FS, Planta, type AndarMina, type Obra } from "./mina";
 
 const varios = (k: Obra["k"], l: [number, number, number?, number?, string?][]): Obra[] => l.map(([x, z, n, ry, v]) => ({ k, x, z, n, ry, v }));
@@ -165,4 +166,4 @@ function paiol(): AndarMina {
   };
 }
 export const CELEIRO_ANDARES: (() => AndarMina)[] = [terreiro, porao, paiol];
-export const CELEIRO_ENTRADA: [number, number] = [80, 102 - 420];
+export const CELEIRO_ENTRADA: [number, number] = [80, 102 + MEIO.estrada];

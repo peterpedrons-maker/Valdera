@@ -4,20 +4,21 @@ import type { Mapa } from "./passagens";
 // O CONTORNO de cada mapa ao ar livre: a linha onde ele acaba. É uma linha só pra tudo: a mata e a serra que fecham o mapa, o que se
 // pisa, o relevo e o desenho do mapa-múndi (mundo.ts) saem todos daqui. Mapa nenhum é quadrado.
 // Os pontos são gerados por tools/contornos.ts, que lê o que existe em cada mapa. Coordenadas locais (z local, sul = +).
-export const METADE: Record<Mapa, number> = { vale: 160, estrada: 130, morro: 130, baixada: 130, breu: 130, brejo: 130 };
+export const METADE: Record<Mapa, number> = { vale: 480, estrada: 130, morro: 130, baixada: 130, breu: 130, brejo: 130 };
 // por onde se passa pro mapa vizinho: um corredor aberto até a borda da caixa (ponta de dentro, ponta de fora, meia-largura)
 const CORREDOR: Record<Mapa, [number, number, number, number, number][]> = {
-  vale: [[-3, -138, -1, -178, 5.5], [0, 150, 0, 190, 16]],
+  vale: [[2, -452, 2, -510, 6], [0, 468, 0, 512, 16]],
   estrada: [[2, 108, -6, 150, 6], [-1, -108, 6, -150, 6], [106, 8, 150, 8, 6]],
   morro: [[-2, 108, -9, 150, 6]],
   baixada: [[-106, 62, -150, 62, 6], [106, 4, 150, 4, 6]],
   breu: [[-106, 40, -150, 40, 6], [2, 104, -6, 150, 7]],
   brejo: [[-5, -106, -5, -150, 6]],
 };
-const PASSO = 2, FORA = 28; // a conta fica pronta numa grade de 2 m
+const FORA = 28;
+const PASSOS: Record<Mapa, number> = { vale: 4, estrada: 2, morro: 2, baixada: 2, breu: 2, brejo: 2 }; // a conta fica pronta numa grade deste tanto de metros
 const grades: Partial<Record<Mapa, Float32Array>> = {};
 function pronta(id: Mapa): Float32Array {
-  const l = PONTOS[id], R = METADE[id] + FORA, S = R * 2 / PASSO + 1, g = new Float32Array(S * S);
+  const PASSO = PASSOS[id], l = PONTOS[id], R = METADE[id] + FORA, S = R * 2 / PASSO + 1, g = new Float32Array(S * S);
   for (let j = 0; j < S; j++)
     for (let i = 0; i < S; i++) {
       const x = i * PASSO - R, z = j * PASSO - R;
@@ -39,7 +40,7 @@ function pronta(id: Mapa): Float32Array {
 }
 // metros pra fora do contorno (negativo: dentro do mapa)
 export function fora(id: Mapa, x: number, lz: number): number {
-  const g = grades[id] ?? pronta(id), R = METADE[id] + FORA, S = R * 2 / PASSO + 1;
+  const g = grades[id] ?? pronta(id), PASSO = PASSOS[id], R = METADE[id] + FORA, S = R * 2 / PASSO + 1;
   const fx = Math.max(0, Math.min(S - 1.001, (x + R) / PASSO)), fz = Math.max(0, Math.min(S - 1.001, (lz + R) / PASSO)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * S + i;
   return (g[o] * (1 - u) + g[o + 1] * u) * (1 - v) + (g[o + S] * (1 - u) + g[o + S + 1] * u) * v;
 }

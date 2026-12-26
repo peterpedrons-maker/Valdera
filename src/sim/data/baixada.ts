@@ -13,14 +13,15 @@
 //
 // Do oeste pro leste e do sul pro norte: a porteira onde Tresvias acampou agora; as roças com os espantalhos vestidos de
 // gente; a vila, a mesa do casamento e o poço; a igreja, o cemitério, as covas abertas; e, no alto, a última.
+import { MEIO, faixaDe } from "./faixas";
 import { mataFora } from "./contornos";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
 
-export const BZ = -980;
+export const BZ = MEIO.baixada;
 export const BHALF = 130;
-export const naBaixada = (z: number) => z <= -840 && z > -1120; // mais longe já é a Mata do Breu (breu.ts)
+export const naBaixada = (z: number) => faixaDe(z) === 3;
 export const OESTE = 62; // z local por onde se chega
 export const LESTE_B = 4; // z local da estrada da madeira, que vai pra Mata do Breu
 export const CHEGADA_B_LESTE: [number, number] = [120, LESTE_B + BZ]; // voltando de lá

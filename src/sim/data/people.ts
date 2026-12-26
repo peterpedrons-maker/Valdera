@@ -1,6 +1,8 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
 import type { Oficina } from "./oficios";
+// onde a carroça do Vale para (números à mão: gravados em vale.ts, que o jogo inteiro importa)
+const POUSO_V: [number, number] = [29, 52], PORTAO_V: [number, number] = [1, 466];
 export interface Quest {
   id: string;
   title: string;
@@ -18,6 +20,7 @@ export interface Viagem {
   to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo";
   nome: string;
   cost: number;
+  chega?: [number, number]; // onde desce, quando não é o lugar em que se acorda no mapa
   visto?: string; // só pra quem já foi lá a pé
   voo?: true; // no grifo (sim/data/voo.ts), e não na carroça
 }
@@ -37,7 +40,11 @@ export interface Person {
 const voa = (...l: Poleiro["mapa"][]): Viagem[] => l.map((to) => ({ to, nome: poleiroDe(to)!.nome, cost: PRECO_VOO[to]!, visto: to === "vale" ? undefined : to, voo: true }));
 export const PEOPLE: Record<string, Person> = {
   berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Traga erva fresca, que eu cozinho pra você.", oficina: "ervas", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
-  tobias: { hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo." },
+  tobias: {
+    hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo.",
+    fim: "A farinha amanheceu inteira! Se sobrar pão, o primeiro é seu. Nunca sobra.",
+    quest: { id: "ratos", title: "Farinha com dente", monster: "ratazana", n: 8, xp: 260, gold: 35, item: ["pocao-vida-p", 8], ask: "Chegou agora? Tenho serviço bom pra começar. Os ratos fizeram ninho nos palheiros da cidade: saia pelo norte e pegue a primeira trilha a leste. Oito a menos, e a minha farinha para de sumir. Um por vez, sem pressa.", wait: "Ouvi roer a noite inteira. Eram eles ou o Quirino.", thanks: "Oito! Eu contava três. Tome: a Berta faz, e eu troco por pão." },
+  },
   nilo: {
     hello: "Compro o que você não usa e refino o que presta. Quer trabalhar no mato? Picareta, machadinha e foice, faço todas.",
     service: "refino",
@@ -61,9 +68,9 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "lobos", title: "Lobos na Campina", monster: "lobo", n: 8, xp: 420, gold: 60, item: ["pocao-vida-p", 10], ask: "Os lobos da Campina, a oeste da estrada, estão atacando os viajantes. Abata 8 lobos e volte aqui.", wait: "Ainda ouço uivos lá fora. Termine o serviço.", thanks: "A estrada está mais segura. Aqui está o combinado." },
   },
   g2: { hello: "Ninguém entra sem ordem da Coroa. Fale com o Henrique se quiser trabalho." },
-  lia: { hello: "Oi! Se for pro sítio, siga a estrada e vire a leste depois da estátua." },
+  lia: { hello: "Oi! Se for pro sítio, siga a estrada pro norte e vire a leste na primeira placa. Dá pra ver as pás do moinho de longe." },
   davi: { hello: "Vim do sul a pé. Se ficar sem vida, sente longe dos bichos que você se recupera." },
-  rui: { hello: "Consertei a carroça. Pra onde o grifo da Isaura não pousa, quem leva sou eu. E quem nunca foi, vá a pé primeiro: o portão do norte está aberto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 60, visto: "estrada" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
+  rui: { hello: "Consertei a carroça. Pra onde o grifo da Isaura não pousa, quem leva sou eu. E quem nunca foi, vá a pé primeiro: o portão do norte está aberto.", viagem: [{ to: "vale", nome: "Pouso dos Barqueiros", cost: 25, chega: POUSO_V, visto: "pouso" }, { to: "estrada", nome: "Posto da Estrada", cost: 60, visto: "estrada" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   anselmo: {
     hello: "Você tem cara de quem sabe usar isso aí nas costas.",
     quest: { id: "javalis", title: "O trigal do moleiro", monster: "javali", n: 8, xp: 1500, gold: 160, item: ["legs-enferrujado", 1], ask: "Os javalis estão acabando com o meu trigal! Dê um jeito em 8 deles e eu pago bem.", wait: "Ainda tem javali pisando no meu trigo!", thanks: "Meu trigal agradece! Tome, você mereceu." },
@@ -99,6 +106,32 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "vespas-recanto", title: "Lavanda sem abelha", monster: "vespa-trigal", n: 14, xp: 1900, gold: 180, item: ["pocao-vida-p", 20], ask: "As vespas do trigal vêm até aqui e matam as abelhas do Elpídio, uma por uma. Sem abelha não tem flor, e sem flor não tem poção. Catorze delas. O enxame fica no canteiro ao norte de Tresvias.", wait: "Ontem o Elpídio varreu a frente da colmeia. Era abelha morta.", thanks: "Hoje de manhã tinha zumbido, e era do bom. Leve, a Benta fez pra você." },
   },
   elpidio: { hello: "Três colmeias. Eram oito no verão passado. Pergunte à Doroteia, que ela conta melhor e chora menos." },
+  // Pouso dos Barqueiros: a vila do rio, no meio do Vale
+  inacio: {
+    hello: "A balsa não passa mais ninguém, mas a mula ainda puxa carroça. Pra Tresvias eu vou, que é descida.",
+    fim: "Hoje a mula bebeu no rio sem levantar a orelha. É por sua causa. Pra Tresvias, é só subir na carroça.",
+    quest: { id: "varzea-inacio", title: "A outra margem", monster: "lobo", n: 16, xp: 3000, gold: 260, item: ["pocao-vida-m", 8], ask: "Do outro lado da pinguela é a Várzea dos Lobos, a oeste daqui. Andavam de dois, agora andam de três, e já vieram cheirar a estrebaria. Dezesseis deles e a mula volta a dormir.", wait: "Ela ainda dorme em pé, virada pra porta.", thanks: "Dormiu deitada! Quarenta anos de rio e nunca vi uma mula roncar. Tome." },
+    viagem: [{ to: "vale", nome: "Tresvias", cost: 25, chega: PORTAO_V }],
+  },
+  perpetua: {
+    hello: "Estalagem da Balsa. A balsa parou, a estalagem não. Sopa, cama e porta com tranca.",
+    fim: "Contei as galinhas hoje: deu o mesmo de ontem. Você não sabe que alegria é essa.",
+    quest: { id: "raposa-perpetua", title: "Catorze galinhas", monster: "raposa", n: 10, xp: 2700, gold: 380, item: ["essencia-baixo", 6], ask: "Eu tinha catorze galinhas. As raposas moram logo ali, no Vau Velho, a leste, e sabem o nome de cada uma. Dez raposas, e a sopa volta a ter caldo.", wait: "Hoje são cinco galinhas. Ontem eram seis.", thanks: "Silêncio no galinheiro, do tipo bom. Leve isto, que era do meu marido e ele não vem buscar." },
+  },
+  josefa: {
+    hello: "Vermelha, azul, e juízo. O juízo está em falta. O que você achar no mato e não usar, eu compro.",
+    fim: "Está vendo a prateleira de cima? Encheu por sua causa.",
+    sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"],
+    buys: true,
+    quest: { id: "espinho-josefa", title: "Raiz que morde", monster: "espinheiro", n: 12, xp: 3600, gold: 280, item: ["pocao-mana-m", 8], ask: "A raiz do espinheiro baixa febre, e o espinheiro não gosta de dar. Eles crescem no Espinhal das Pedras, seguindo a estrada pro norte. Doze, e corte embaixo.", wait: "Corte embaixo, eu disse. Em cima é onde ele morde.", thanks: "Raiz boa, ainda se mexendo. Com isso eu passo o inverno." },
+    depois: [{ id: "teia-josefa", title: "Teia pra ferida", monster: "aranha", n: 16, xp: 5600, gold: 360, item: ["pedra-refino-medio", 3], ask: "Agora a parte ruim: teia estanca sangue melhor que pano. A Ramada das Teias fica passando a pedreira, a oeste. Dezesseis aranhas. Se ela levantar as patas, saia da frente.", wait: "Fique de lado pra ela. De frente é que gruda.", thanks: "Olhe que fio! Isto fecha um corte de machado. Metade é sua, em pedra, que teia você já viu demais." }],
+  },
+  valdir: {
+    hello: "Eu entro na mata pra marcar o caminho. Ultimamente, o caminho muda.",
+    fim: "Pus um pano branco no cemitério, por conta minha. Os outros continuam não sendo meus.",
+    quest: { id: "mel-valdir", title: "Quem mexe nos panos", monster: "urso", n: 8, xp: 8200, gold: 460, item: ["pocao-vida-m", 15], ask: "Todo pano que eu amarro aparece rasgado, da altura de um homem de braço esticado. É urso. Os novos ficam no Barranco do Mel, passando as Pedras Antigas, a oeste. Oito, um de cada vez.", wait: "Rasgaram mais três. Esses eram novos.", thanks: "Faz dois dias que os vermelhos estão no lugar. Agora me explique os brancos." },
+    depois: [{ id: "brancos-valdir", title: "Os panos brancos", monster: "esqueleto", n: 12, xp: 14500, gold: 760, item: ["essencia-medio", 4], ask: "Segui os panos brancos. Vão dar no cemitério, no fim do Vale, e não são pano: são mortalha. Alguma coisa anda saindo de lá e amarrando no caminho pra saber voltar. Doze delas, com armadura boa.", wait: "O último pano branco está a cem passos do fim do Vale. Ontem estava a cento e vinte.", thanks: "Então era isso. Eles não queriam vir pra cá: queriam achar a volta. Descansem." }],
+  },
   // cidades menores: estalagem e depósito
   genoveva: { hello: "Estalagem do Arrieiro. Eram trinta mulas na porta todo dia; hoje é um arrieiro sem nenhuma, e ele ainda paga." },
   norberto: { hello: "É o mesmo cofre da Olívia: o que você guarda aqui, ela entrega lá. Não me pergunte como, que eu só anoto.", service: "armazem" },
