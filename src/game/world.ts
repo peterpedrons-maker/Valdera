@@ -5,7 +5,7 @@ import {
   box, piece, rng, scarecrowGeo, shrineGeo, stumpGeo,
 } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
-import { DRAW, Plants, Solo, desenhaMini, instanced, mesh, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mesh, mtx, novaLista, variants } from "./mapa";
 import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
@@ -582,7 +582,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
       for (const q of glow) (q.mesh.material as THREE.MeshBasicMaterial).color.setRGB(0.25, 0.8, 1.1).multiplyScalar(q.base * (0.85 + 0.35 * Math.sin(t * 1.4)));
       grass.update(tmpF.copy(focus).lerp(player, 0.35), player);
       // nos primeiros segundos pinta mais rápido (o chão em volta do início)
-      ground.update(focus.x, focus.z, t < 3 ? 40 : 6, 40);
+      ground.update(focus.x, focus.z, t < 3 && !PINCEL.voo ? 40 : PINCEL.ms, 40);
     },
   };
 }

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { lilyGeo, logGeo, rng, tom } from "./props";
 import { CELL, boulder, bush, deadTree, floraAtlas, mangue, rosette, standing } from "./flora";
-import { DRAW, Plants, Solo, desenhaMini, instanced, mtx, novaLista } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mtx, novaLista } from "./mapa";
 import { buildMarcosBrejo, nivela } from "./brejo-marcos";
 import { nevoa } from "./baixada";
 import { flameMesh } from "./flame";
@@ -185,7 +185,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
       nev.uniforms.t.value = t;
       amat.uniforms.uTime.value = t;
       grass.update(tmp.copy(focus).lerp(player, 0.35), player);
-      ground.update(focus.x, focus.z, t < 3 ? 40 : 6, 40);
+      ground.update(focus.x, focus.z, t < 3 && !PINCEL.voo ? 40 : PINCEL.ms, 40);
     },
   };
 }

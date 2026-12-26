@@ -317,10 +317,10 @@ export class Critters {
     return this.list.filter((c) => c.root.visible);
   }
 
-  update(dt: number, player: THREE.Vector3) {
+  update(dt: number, player: THREE.Vector3, alem = 0) {
     for (const c of this.list) {
       const dx = c.x - player.x, dz = c.z - player.z, dist = Math.hypot(dx, dz);
-      c.root.visible = dist < (c.s < 0.7 || c.kind === "pombo" ? 18 : 21);
+      c.root.visible = dist < (c.s < 0.7 || c.kind === "pombo" ? 18 : 21) + alem;
       if (!c.root.visible) continue;
       c.t += dt;
       // assustou: foge pra longe do jogador

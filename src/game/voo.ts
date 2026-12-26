@@ -6,31 +6,38 @@ import { type Poleiro, poleiroDe } from "../sim/data/voo";
 import { MONTA } from "./bichos/aves";
 import { CreatureView } from "./creature";
 import type { Hero } from "./hero";
+import { PINCEL } from "./mapa";
 import { turnTo } from "./stance";
+import { terrainH } from "../sim/terrain";
 import { sfx } from "./audio";
 
 // VOO DE GRIFO (desenho). Um grifo só, no poleiro mais perto: descansa de asa fechada, e quando leva alguém faz a cena inteira:
-// o viajante pula na sela, o grifo agacha, sobe em curva e some; do outro lado chega do alto, freia de asa aberta e pousa.
-// O caminho é calculado uma vez (saindo do poleiro); a chegada é o mesmo tipo de caminho, de trás pra frente.
-const MONTA_T = 0.62, SOBE = 3.3, DESCE = 3.1, APEIA = 0.62, PISO = 0.47;
+// o viajante pula na sela, o grifo agacha, sobe em curva e sobrevoa o mapa de verdade até entrar numa nuvem (nuvem.ts). A nuvem fechada é a
+// troca de mapa: ela só abre quando o outro lado está pronto (e é aí que, no online, cabe a troca de servidor). Do outro lado ele sai
+// da nuvem já voando, freia de asa aberta e pousa. Não tem como pular: são 6 segundos até a nuvem.
+// O caminho sai do poleiro e procura um lugar que valha a pena ver de cima (`sai` e `vem`, em sim/data/voo.ts); a chegada é o mesmo
+// tipo de caminho, de trás pra frente.
+const MONTA_T = 0.62, SOBE = 6.9, DESCE = 4.6, APEIA = 0.62, PISO = 0.47, FECHA = 1.15, ABRE = 1.25, MINIMO = 0.35, PACIENCIA = 1.6;
 const { sin, cos, PI, min, max } = Math;
 const liso = (x: number) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); };
 interface P { x: number; y: number; z: number; a: number; tomba: number; bico: number }
-// `a0` é pra onde ele sai virado; a curva abre pro leste e vai pro norte, que é pra onde o mundo cresce
-function caminho(a0: number, giro: number, dur: number, alto: number): P[] {
+// `a0` é pra onde ele sai virado; `mira` é o lugar que ele procura, contado a partir do poleiro
+function caminho(a0: number, mira: [number, number], dur: number, alto: number): P[] {
   const l: P[] = [], h = 1 / 60;
-  let x = 0, z = 0;
+  let x = 0, z = 0, a = a0, w = 0;
   for (let t = 0; t <= dur + h; t += h) {
-    const k = t / dur, v = 10.5 * liso((k - 0.16) / 0.6), a = a0 + giro * liso((k - 0.24) / 0.76), y = alto * liso((k - 0.05) / 0.85);
-    x += sin(a) * v * h, z += cos(a) * v * h;
-    l.push({ x, y, z, a, tomba: -Math.sign(giro) * 0.42 * sin(PI * liso((k - 0.24) / 0.76)), bico: -0.5 * sin(PI * liso(k / 0.7)) });
+    const v = 10.5 * liso((t / 3.3 - 0.16) / 0.6) + 7 * liso((t - 2.2) / 1.8), y = alto * liso((t / 3.6 - 0.05) / 0.85);
+    // procura a mira sem rodar feito pião, e perto dela segue reto
+    const dx = mira[0] - x, dz = mira[1] - z, q = Math.atan2(dx, dz) - a, falta = Math.atan2(sin(q), cos(q));
+    w += ((Math.hypot(dx, dz) < 16 ? 0 : max(-1.05, min(1.05, falta * 1.5)) * liso((t - 0.8) / 0.7)) - w) * h * 3.4;
+    a += w * h, x += sin(a) * v * h, z += cos(a) * v * h;
+    l.push({ x, y, z, a, tomba: -w * 0.44, bico: -0.5 * sin(PI * liso(t / 2.4)) });
   }
   return l;
 }
-const IDA = caminho(0.75, 1.75, SOBE, 9.5), VOLTA_ = caminho(0.5 + PI, -1.15, DESCE, 9);
 const em = (l: P[], t: number): P => l[max(0, min(l.length - 1, Math.round(t * 60)))];
 
-type Fase = "monta" | "sobe" | "espera" | "desce" | "apeia";
+type Fase = "monta" | "sobe" | "espera" | "outro" | "desce" | "apeia";
 export class Voo {
   private v: CreatureView | null = null;
   private sim: MonsterSim;
@@ -43,6 +50,9 @@ export class Voo {
   private assento = new THREE.Vector3();
   private q = new THREE.Quaternion();
   private pio = 9;
+  private rota: P[] = [];
+  private base = 0; // o chão visto de cima, sem os degraus: barranco não dá solavanco em quem voa
+  chao = 0;
   olho = new THREE.Vector3(); // pra onde a câmera olha durante o voo
   destino: Mapa = "vale";
 
@@ -53,9 +63,17 @@ export class Voo {
   get ativo() {
     return this.f !== null;
   }
-  // 0 … 1: quanto a tela já escureceu na subida
-  get escuro() {
-    return this.f === "sobe" ? liso((this.t - SOBE + 0.45) / 0.45) : this.f === "espera" ? 1 : 0;
+  // 0 … 1: quanto a nuvem já tomou a tela
+  get nuvem() {
+    return this.f === "sobe" ? liso((this.t - SOBE + FECHA) / FECHA) : this.f === "espera" || this.f === "outro" ? 1 : this.f === "desce" ? 1 - liso((this.t - 0.1) / ABRE) : 0;
+  }
+  // 0 … 1: quanto a vista abre lá do alto
+  get aberta() {
+    return this.f === "sobe" ? liso((this.t - 0.9) / 2.2) : this.f === "espera" || this.f === "outro" ? 1 : this.f === "desce" ? 1 - liso((this.t - 1.9) / 2.4) : 0;
+  }
+  // onde está quem voa (altura contada do chão)
+  get onde3() {
+    return this.assento;
   }
   parte(de: THREE.Vector3, mapa: Mapa, destino: Mapa) {
     this.p = poleiroDe(mapa);
@@ -63,21 +81,22 @@ export class Voo {
     this.de.copy(de);
     this.olho.copy(de);
     this.f = "monta", this.t = 0;
+    const p = this.p!;
+    this.rota = caminho(0.75, [p.sai[0] - p.x, p.sai[1] - p.z], SOBE, 11);
+    this.base = this.chao = terrainH(p.x, p.z);
     sfx.monta(this.p);
   }
   // o mapa de destino já está de pé: vem do alto
-  chega(em: THREE.Vector3) {
+  chega(pe: THREE.Vector3) {
     this.p = poleiroDe(this.destino);
-    this.de.copy(em);
-    this.olho.copy(em);
-    this.f = "desce", this.t = 0;
-    sfx.asas(null);
+    this.de.copy(pe);
+    this.f = "outro", this.t = 0; // já do outro lado, ainda dentro da nuvem
+    const p = this.p!;
+    this.rota = caminho(0.5 + PI, [p.vem[0] - p.x, p.vem[1] - p.z], DESCE, 11);
+    const c = em(this.rota, DESCE);
+    this.base = this.chao = terrainH(p.x + c.x, p.z + c.z);
+    this.olho.set(p.x + c.x, c.y * 0.42, p.z + c.z);
   }
-  pula() {
-    if (this.f === "monta" || this.f === "sobe") (this.f = "sobe"), (this.t = max(this.t, SOBE - 0.25));
-    else if (this.f === "desce") this.t = DESCE;
-  }
-
   // devolve "longe" no instante em que o grifo sumiu no céu e "chao" quando o viajante pisou
   update(dt: number, perto: THREE.Vector3, mapa: Mapa | null, hero: Hero, visto: (x: number, z: number) => boolean): "longe" | "chao" | null {
     if (!this.f) this.p = mapa ? poleiroDe(mapa) : undefined;
@@ -95,28 +114,33 @@ export class Voo {
     if (this.f === "monta" && this.t >= MONTA_T) (this.f = "sobe"), (this.t = 0), sfx.asas(null);
     if (this.f === "monta") c.a = 0.5 + 0.25 * liso(this.t / MONTA_T);
     if (this.f === "sobe") {
-      c = em(IDA, this.t);
-      const k = this.t / SOBE;
-      // agacha antes de saltar
+      c = em(this.rota, this.t);
+      // agacha antes de saltar; ganha altura batendo forte e depois plana, com uma batida de vez em quando
       c = { ...c, y: c.y - 0.3 * sin(PI * liso(this.t / 0.42)) };
-      (bate = liso(this.t / 0.3)), (hz = 2.6 - 0.9 * k);
-      if (this.t >= SOBE) (this.f = "espera"), (fim = "longe");
-    } else if (this.f === "desce") {
-      const r = max(0, DESCE - this.t), q = em(VOLTA_, r), k = this.t / DESCE;
+      (bate = liso(this.t / 0.3) * (1 - 0.35 * liso((this.t - 3) / 0.8))), (hz = this.t < 3.2 ? 2.6 - 0.35 * this.t : 0.95);
+      if (this.t >= SOBE) (this.f = "espera"), (this.t = 0), sfx.asas(null);
+    } else if (this.f === "espera") {
+      if (this.t - dt < MINIMO && this.t >= MINIMO) fim = "longe";
+    } else if (this.f === "outro") {
+      // a nuvem só abre com o chão pronto embaixo
+      if (this.t > 0.2 && (!PINCEL.falta || this.t > PACIENCIA)) (this.f = "desce"), (this.t = 0), sfx.asas(null), sfx.grifo(undefined, 0.5);
+    }
+    if (this.f === "desce") {
+      const r = max(0, DESCE - this.t), q = em(this.rota, r), k = 1 - r / 3.1; // k: 0 quando começa a frear
       // chegando de costas pro caminho de saída: o mesmo lugar, virado ao contrário; levanta o bico pra frear
-      c = { ...q, a: q.a + PI, tomba: -q.tomba, bico: -0.55 * sin(PI * liso((k - 0.45) / 0.55)) + 0.16 * (1 - k) };
-      (bate = min(1, r / 0.35)), (hz = k < 0.45 ? 0.9 : 2.7);
+      c = { ...q, a: q.a + PI, tomba: -q.tomba, bico: k < 0 ? 0 : -0.55 * sin(PI * liso((k - 0.45) / 0.55)) + 0.16 * (1 - k) * liso(k * 4) };
+      (bate = min(1, r / 0.35)), (hz = k < 0.45 ? 0.95 : 2.7);
       if (this.t >= DESCE) (this.f = "apeia"), (this.t = 0), sfx.pousa(p);
     } else if (this.f === "apeia" && this.t >= APEIA) (this.f = null), (fim = "chao");
-    if (this.f === "espera") return (g.visible = false), fim;
+    if (this.f === "espera" || this.f === "outro") return (g.visible = false), fim;
 
     // asas
     this.bat += (bate - this.bat) * min(1, dt * 9);
     const antes = MONTA.fase;
     MONTA.fase += dt * hz * PI * 2;
     MONTA.asa = this.bat;
-    MONTA.bate = this.f === "desce" && hz < 1 ? 0.28 : 0.72;
-    if (hz && Math.floor(antes / (PI * 2) - 0.25) !== Math.floor(MONTA.fase / (PI * 2) - 0.25)) sfx.asa(max(0.35, 1 - this.escuro));
+    MONTA.bate = this.f && hz < 1 ? 0.3 : 0.72;
+    if (hz && Math.floor(antes / (PI * 2) - 0.25) !== Math.floor(MONTA.fase / (PI * 2) - 0.25)) sfx.asa(max(0.35, 1 - this.nuvem));
 
     // corpo
     const s = this.sim;
@@ -130,14 +154,26 @@ export class Voo {
     s.facing = this.face;
     s.pos.x = p.x + c.x, s.pos.z = p.z + c.z;
     this.v.update(dt);
+    if (this.f) {
+      const h = terrainH(s.pos.x, s.pos.z), perto = liso(1 - c.y / 5);
+      this.base += (h - this.base) * min(1, dt * 1.4);
+      this.chao = this.base + (h - this.base) * perto;
+      c = { ...c, y: c.y + (this.chao - h) };
+    }
     g.position.y = PISO + c.y;
     if (this.f) {
       const solto = min(1, c.y / 1.5), r = g.rotation.x * (1 - 0.6 * solto);
       g.quaternion.setFromEuler(new THREE.Euler(r, 0, 0)).multiply(this.q.setFromEuler(new THREE.Euler(c.bico, this.face, c.tomba, "YXZ")));
     }
     // câmera: acompanha de longe, sobe só metade
-    if (this.f === "sobe") this.olho.set(this.de.x + (s.pos.x - this.de.x) * 0.8, c.y * 0.42, this.de.z + (s.pos.z - this.de.z) * 0.8);
-    else if (this.f === "desce") this.olho.set(this.de.x + c.x * 0.5, c.y * 0.42, this.de.z + c.z * 0.5);
+    const alt = c.y - (this.f ? this.chao - terrainH(s.pos.x, s.pos.z) : 0), lead = this.aberta * 3.2;
+    if (this.f === "sobe") {
+      const k = 0.8 + 0.2 * liso((this.t - 1.2) / 1.6);
+      this.olho.set(this.de.x + (s.pos.x - this.de.x) * k + sin(c.a) * lead, alt * 0.42, this.de.z + (s.pos.z - this.de.z) * k + cos(c.a) * lead);
+    } else if (this.f === "desce") {
+      const k = 0.5 + 0.5 * liso((DESCE - this.t - 0.9) / 2);
+      this.olho.set(this.de.x + (s.pos.x - this.de.x) * k + sin(c.a) * lead, alt * 0.42, this.de.z + (s.pos.z - this.de.z) * k + cos(c.a) * lead);
+    }
     else if (this.f) this.olho.copy(this.de);
 
     // viajante: na sela, ou no pulo entre o chão e ela

@@ -282,7 +282,7 @@ export class Npcs {
     }
   }
 
-  update(dt: number, player: THREE.Vector3, vista: (x: number, z: number) => boolean = () => true, casas: Casas | null = null) {
+  update(dt: number, player: THREE.Vector3, vista: (x: number, z: number) => boolean = () => true, casas: Casas | null = null, voando = false) {
     if (this.queue.length && (this.buildT -= dt) < 0) {
       this.buildT = 0.2;
       this.buildNear(player.x, player.z, 70, 1);
@@ -293,7 +293,7 @@ export class Npcs {
       const dentro = casas?.dentro?.c ?? null, em = (n.d.andar ?? 0) * PE_DIREITO, mesmo = !casas || (n.d.andar ?? 0) === casas.andar;
       const aqui = n.casa ? n.casa === dentro && casas!.ve(Math.round(n.x), Math.round(n.z), n.d.andar ?? 0) : true;
       n.rig.group.visible = n.pronto && aqui && dist < 30 && vista(n.x, n.z); // fora da tela não se desenha
-      const show = n.pronto && dist < 15 && (n.casa ? aqui && mesmo : !dentro);
+      const show = n.pronto && !voando && dist < 15 && (n.casa ? aqui && mesmo : !dentro);
       const top0 = 1.9 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0) + em;
       const [top, tz] = headAt(n.z, top0);
       this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, tz), n.d.name, "#8fe0ff", show, "npc-tag");

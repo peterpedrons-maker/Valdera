@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, boulder, bush, deadTree, floraAtlas, pine, rockCluster, rosette, standing } from "./flora";
-import { DRAW, Plants, Solo, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcosBreu, troncoMarcado } from "./breu-marcos";
 import { nevoa } from "./baixada";
@@ -177,7 +177,7 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
       t += dt;
       nev.uniforms.t.value = t;
       grass.update(tmp.copy(focus).lerp(player, 0.35), player);
-      ground.update(focus.x, focus.z, t < 3 ? 40 : 6, 40);
+      ground.update(focus.x, focus.z, t < 3 && !PINCEL.voo ? 40 : PINCEL.ms, 40);
     },
   };
 }

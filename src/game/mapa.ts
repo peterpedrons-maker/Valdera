@@ -85,6 +85,7 @@ export const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, 
 // ------------------------------------------------------------------ chão em blocos
 // Cada bloco de 32 m tem a própria textura pintada pixel a pixel; os blocos perto da câmera são
 // pintados aos poucos (alguns milissegundos por quadro) e os longe são descartados.
+export const PINCEL = { ms: 6, voo: false, falta: false }; // milissegundos por quadro pintando chão novo (voando, o chão passa mais depressa)
 const GCH = 32;
 const GN = 512;
 interface GroundChunk {
@@ -144,7 +145,7 @@ export class GroundChunks {
         want.push([i, j, Math.hypot(i * GCH + GCH / 2 - fx, j * GCH + GCH / 2 - fz)]);
       }
     want.sort((a, b) => a[2] - b[2]);
-    for (const [i, j] of want) {
+    for (const [i, j, longe] of want) {
       const k = `${i},${j}`;
       let c = this.chunks.get(k);
       if (!c) {
@@ -154,9 +155,10 @@ export class GroundChunks {
       }
       while (!c.mesh) {
         this.paint(c, 4); // fatia fina: o orçamento de tempo é respeitado
-        if (performance.now() - t0 > budgetMs) return;
+        if (performance.now() - t0 > budgetMs) return void (PINCEL.falta = longe < 34); // o que falta aparece na tela?
       }
     }
+    PINCEL.falta = false;
     this.larga(fx, fz, radius + 56);
   }
   // descarta blocos bem longe (ou todos, ao sair do mapa)

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing } from "./flora";
-import { DRAW, Plants, Solo, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcos } from "./estrada-marcos";
 import { flameMesh } from "./flame";
@@ -225,7 +225,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
       if ((tick = (tick + 1) % 6) === 0) for (const c of lista) c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < c.r * drawK;
       t += dt;
       grass.update(tmp.copy(focus).lerp(player, 0.35), player);
-      ground.update(focus.x, focus.z, t < 3 ? 40 : 6, 40);
+      ground.update(focus.x, focus.z, t < 3 && !PINCEL.voo ? 40 : PINCEL.ms, 40);
     },
   };
 }

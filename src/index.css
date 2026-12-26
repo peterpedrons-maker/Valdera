@@ -190,6 +190,15 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .viagem { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 6px; background: #0b0806; }
 .viagem strong { font: 700 34px/1.1 Alegreya, serif; color: #f0d9a4; }
 .viagem span { color: #b8a88a; font-size: 17px; }
+/* no grifo: a tela fica limpa, só com o nome do lugar */
+.hud > *:not(.banner, .viagem, .fade) { transition: opacity .5s; }
+.voando .hud > *:not(.banner, .viagem, .fade) { opacity: 0; pointer-events: none; }
+/* mapa ainda por montar: a nuvem continua andando mesmo com o jogo ocupado (só transform, quem move é a placa de vídeo) */
+.viagem.nuvem { background: #dde3e6; overflow: hidden; }
+.viagem.nuvem::before, .viagem.nuvem::after { content: ""; position: absolute; inset: -30% -60%; background: radial-gradient(closest-side, #fbfaf3 30%, #fbfaf300) 0 0 / 38% 46%, radial-gradient(closest-side, #b9c6d4aa, #b9c6d400) 14% 20% / 31% 39%; animation: nuvem 7s linear infinite; will-change: transform; }
+.viagem.nuvem::after { animation-duration: 4.4s; animation-direction: reverse; opacity: .55; }
+.viagem.nuvem strong, .viagem.nuvem span { position: relative; z-index: 1; color: #3c4a58; }
+@keyframes nuvem { to { transform: translate3d(-19%, 11.5%, 0); } }
 .fade { position: absolute; inset: 0; background: #000; pointer-events: none !important; }
 .danger { position: absolute; inset: 0; pointer-events: none !important; box-shadow: inset 0 0 120px #c01408b0; animation: beat 0.9s ease-in-out infinite alternate; }
 @keyframes beat { from { opacity: 0.35; } }

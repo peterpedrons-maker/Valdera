@@ -153,12 +153,12 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   };
 
   return (
-    <div className={`play ${m}${open.length || shop ? " busy" : ""}`}>
+    <div className={`play ${m}${hud?.voando ? " voando" : ""}${open.length || shop ? " busy" : ""}`}>
       <Loading name={data.name} gone={!!hud} k={carga} />
       <div className="canvas" ref={host} />
       {ui && (
         <div className="hud">
-          {hud!.viagem && <div className="viagem"><strong>{hud!.viagem}</strong><span>Viajando…</span></div>}
+          {hud!.viagem && <div className={hud!.voando ? "viagem nuvem" : "viagem"}><strong>{hud!.viagem}</strong><span>{hud!.voando ? "Atravessando a nuvem" : "Viajando…"}</span></div>}
           {hud!.fade > 0 && <div className="fade" style={{ opacity: hud!.fade }} />}
           {hud!.hp / hud!.hpMax < 0.3 && !hud!.dead && <div className="danger" />}
           <Me {...ui} />

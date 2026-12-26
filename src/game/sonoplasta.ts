@@ -25,6 +25,7 @@ export interface Cena {
   hora: number; // 0 a 24
   andando: boolean;
   morto: boolean;
+  alto: number; // 0 no chão, 1 lá em cima, no grifo: o vento toma conta e o resto some
   mobs: Mob[];
   fogos: { x: number; z: number }[];
   ferreiros: { x: number; z: number }[];
@@ -183,9 +184,9 @@ export class Sonoplasta {
     const naRua = !dentro && cidade(c), lar = c.casa && DENTRO[c.casa.tipo], fora = lar ? 0.22 : 1; // `fora`: quanto da rua passa pela parede
     audio()!.fita.local(lar ? lar.eco * 0.55 : g ? g.eco * 0.55 : naRua ? 0.14 : 0.07), a.fita.local(lar ? lar.eco * 0.7 : g ? g.eco * 0.7 : 0.16);
     a.nivel("caverna", g?.cama ?? 0);
-    a.nivel("vento", g ? g.vento ?? 0 : m.vento * (naRua ? 0.5 : 1) * (noite ? 1.2 : 1) * fora);
+    a.nivel("vento", Math.max(c.alto * 1.1, g ? g.vento ?? 0 : m.vento * (naRua ? 0.5 : 1) * (noite ? 1.2 : 1) * fora));
     const mata = dentro ? 0 : c.mapa === "vale" ? V.forest(x, z) : c.mapa === "estrada" ? E.mata(x, z) : c.mapa === "morro" ? M.mata(x, z) : c.mapa === "breu" ? D.mata(x, z) : c.mapa === "brejo" ? F.mata(x, z) : B.mata(x, z) * 0.6;
-    a.nivel("folhas", dentro || lar ? 0 : 0.12 + Math.min(1, mata) * 0.6);
+    a.nivel("folhas", dentro || lar ? 0 : (0.12 + Math.min(1, mata) * 0.6) * (1 - c.alto));
     // água: o rio e o lago do Vale, e o Brejo inteiro; procura a beira mais perto de vez em quando
     if ((this.buscaT -= dt) <= 0) {
       (this.buscaT = 0.75), (this.agua = null);

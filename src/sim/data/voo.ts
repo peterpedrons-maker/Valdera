@@ -12,14 +12,16 @@ export interface Poleiro {
   x: number; // meio do estrado, onde o grifo pousa
   z: number;
   desce: [number, number]; // quadrado em que o viajante põe o pé
+  sai: [number, number]; // pra que lado do mapa ele voa ao partir, e de que lado chega: um lugar que valha a pena ver de cima
+  vem: [number, number];
   capital?: true;
 }
 export const POLEIROS: Poleiro[] = [
-  { mapa: "vale", nome: "Tresvias", x: 12, z: 134, desce: [9, 135], capital: true },
-  { mapa: "estrada", nome: "Posto da Estrada", x: -21, z: 97 + EZ, desce: [-18, 99 + EZ] },
-  { mapa: "morro", nome: "Pouso dos Canteiros", x: 26, z: 83 + MZ, desce: [23, 87 + MZ] },
-  { mapa: "breu", nome: "Pouso da Lanterna", x: -89, z: 58 + DZ, desce: [-89, 54 + DZ] },
-  { mapa: "brejo", nome: "Porto das Estacas", x: 85, z: -96 + FZ, desce: [82, -92 + FZ] },
+  { mapa: "vale", nome: "Tresvias", x: 12, z: 134, desce: [9, 135], sai: [2, 40], vem: [84, 92], capital: true },
+  { mapa: "estrada", nome: "Posto da Estrada", x: -21, z: 97 + EZ, desce: [-18, 99 + EZ], sai: [50, 36 + EZ], vem: [-70, 34 + EZ] },
+  { mapa: "morro", nome: "Pouso dos Canteiros", x: 26, z: 83 + MZ, desce: [23, 87 + MZ], sai: [38, 4 + MZ], vem: [-56, 60 + MZ] },
+  { mapa: "breu", nome: "Pouso da Lanterna", x: -89, z: 58 + DZ, desce: [-89, 54 + DZ], sai: [-22, 6 + DZ], vem: [-20, 88 + DZ] },
+  { mapa: "brejo", nome: "Porto das Estacas", x: 85, z: -96 + FZ, desce: [82, -92 + FZ], sai: [40, -30 + FZ], vem: [92, -26 + FZ] },
 ];
 export const poleiroDe = (m: Mapa) => POLEIROS.find((p) => p.mapa === m);
 export const PRECO_VOO: Partial<Record<Mapa, number>> = { vale: 100, estrada: 150, morro: 260, breu: 380, brejo: 460 }; // pelo destino

@@ -82,8 +82,14 @@ o chão pintado aparece entre as touceiras. Folhagem solta usa o mesmo tamanho d
 
 - O estrado é igual em toda cidade (tem que ser reconhecido de longe); só a flâmula muda de cor.
 - Um grifo só na cena, no poleiro do mapa em que se está. O corpo é `grifo-montaria` (`bichos/aves.ts`) e as asas obedecem a `MONTA`.
-- Subida e chegada são caminhos calculados uma vez. Durante o voo as regras do mundo param, e a câmera abre e sobe só metade da altura,
-  pra sombra no chão contar o quanto ele subiu.
+- O caminho é calculado na hora e procura um lugar que valha a pena ver de cima (`sai` e `vem` de cada poleiro, em `sim/data/voo.ts`):
+  cidade nova escolhe os seus. A chegada é o mesmo caminho de trás pra frente.
+- Tempos: 0,6 s pra montar, 6,9 s de voo (a nuvem fecha no último segundo), a troca, 4,6 s de chegada. Não tem como pular.
+- **A nuvem** (`nuvem.ts`) só abre com o outro mapa pronto e o chão pintado. Mapa que ainda não foi montado mostra a mesma nuvem em CSS, que
+  continua andando com o jogo ocupado.
+- Durante o voo as regras do mundo param, a tela fica limpa, a vista abre e a câmera sobe só metade da altura, pra sombra no chão contar o
+  quanto ele subiu. Quem decide o que aparece é o `foco` (o ponto debaixo do grifo), e não o personagem. Barranco não dá solavanco (`chao`).
+- O chão novo é pintado com mais tempo por quadro (`PINCEL`), e no máximo um monstro novo entra em cena por quadro.
 
 ## 4. Chão em camadas
 - Um mapa diz quanto de cada material há em cada ponto; quem desenha a borda é a **altura das

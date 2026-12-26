@@ -64,6 +64,8 @@ import coleta from "@/assets/ui/cursor-coleta.png";
 import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
+import { PINCEL } from "./mapa";
+import { Nuvem } from "./nuvem";
 import { Voo } from "./voo";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
 import { BATIDA, SOLTA } from "./clips";
@@ -129,6 +131,7 @@ export interface Hud {
   version: number;
   fade: number;
   nota: { titulo: string; texto: string } | null; // o que dá pra ler aqui do lado
+  voando: boolean; // no grifo: a tela fica limpa
   viagem: string | null; // montando o mapa novo (nome dele)
   mapa: Mapa;
   spot: { name: string; lv: [number, number]; renda: string; dica: string; kills: number; need: number; lider: string; vivo: boolean } | null; // lugar de caça em que se está
@@ -187,6 +190,8 @@ export class Game {
   private vfx: VFX;
   private ambient: Ambient;
   private casas: Casas; // as casas em que se entra
+  private nuvem = new Nuvem();
+  private foco = new THREE.Vector3(); // de quem se olha: o personagem, ou o ponto debaixo de quem voa
   private voo: Voo; // o grifo do poleiro, e quem viaja nele
   private noTerreo: (x: number, z: number) => boolean = () => true; // quadrado fechado no mapa de sempre, sem contar andar de cima
   private colheita: Coleta; // veios, árvores marcadas e ervas
@@ -283,6 +288,7 @@ export class Game {
     this.landV = buildWorld(this.vale);
     this.casas = new Casas(this.landV.casas ?? []);
     this.voo = new Voo(this.outdoor);
+    this.scene.add(this.nuvem.mesh);
     this.luzes = new Luzes(this.scene);
     this.luzes.adota(this.vale);
     arvoreLeve(this.scene);
@@ -326,6 +332,7 @@ export class Game {
     daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon]);
     this.shots.aquece(this.ch.d.cls);
     this.cena.prepara((g) => void this.aquecer.add(g));
+    { const n = this.nuvem.mesh.clone(); (n.visible = true), this.aquecer.add(n); } // o programa da nuvem fica pronto na tela de carregar
     this.ground = new Ground(this.scene, this.vfx, this.world);
     if (!data.prova) this.abreColeta((r) => r.mapa === "vale");
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
@@ -370,7 +377,7 @@ export class Game {
       if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab") e.preventDefault();
       this.keys.add(e.code);
       if (e.repeat) return;
-      if (this.voo.ativo) return this.voo.pula();
+      if (this.voo.ativo) return;
       const n = /^Digit(\d)$/.exec(e.code);
       if (n && !e.ctrlKey && !e.metaKey && !e.altKey) this.hotkey(((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0));
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
@@ -505,7 +512,7 @@ export class Game {
     return this.casas.raio(new THREE.Vector3(c.x, c.y - chao, c.z), d);
   }
   private click(px: number, py: number) {
-    if (this.voo.ativo) return this.voo.pula();
+    if (this.voo.ativo) return;
     if (this.world.me.dead) return;
     const { hit, tile, andar } = this.pick(px, py), w = this.world;
     if (hit?.kind === "mob") return w.attack(w.mobs.find((m) => m.id === hit.id) ?? null);
@@ -534,9 +541,9 @@ export class Game {
         if (d < bd && casaEm(x + i, z + j) === c && !degrau(c, x + i, z + j) && !this.casas.tomado(c, x + i, z + j, n.andar, this.noTerreo) && !this.npcs.occupies(x + i, z + j, n.andar)) (bd = d), (to = [x + i, z + j]), (r = 0);
       }
     }
-    let falou = false; // já do lado dele, a chegada é na hora: fala uma vez só
-    this.vaiPara(...to, n.andar, r, () => ((falou = true), w.events.push({ k: "npc", id })));
-    if (!falou && !w.me.path.length && this.casas.andar === n.andar && cheb(w.me.x, w.me.z, x, z) <= 3) w.events.push({ k: "npc", id });
+    this.vaiPara(...to, n.andar, r, () => w.events.push({ k: "npc", id }));
+    // já do lado dele: fala na hora, e a chegada não fala de novo
+    if (!w.me.path.length && this.casas.andar === n.andar && cheb(w.me.x, w.me.z, x, z) <= 3) (w.me.goal = null), w.events.push({ k: "npc", id });
   }
 
   // ------------------------------------------------------------------ mochila, loja, conversa
@@ -650,7 +657,7 @@ export class Game {
         this.world.stop();
         this.world.target = null;
         this.voo.parte(this.pos, this.region, to);
-        this.show(`Voando para ${v.nome}`, "Clique para pular a viagem");
+        this.show(`Voando para ${v.nome}`, `Saindo de ${p.nome}`);
       });
       return;
     }
@@ -1302,6 +1309,11 @@ export class Game {
     if (f?.id === "mina-1" && dir === "down") return this.say("Você entrou na Mina do Corvo (masmorra, níveis 14 a 18).", "#cfc4a8");
     this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : vim ? "Você voltou ao Vale do Trigal." : "Você voltou para a luz do dia.", "#cfc4a8");
   }
+  // do outro lado da nuvem: o grifo já vem voando, e a câmera começa em cima dele
+  private pousa() {
+    this.voo.chega(this.pos);
+    this.camAt.copy(this.voo.olho);
+  }
   // muda de mapa. A primeira vez monta o mapa inteiro: a tela mostra a viagem enquanto isso
   private viaja(to: Exclude<Mapa, "vale">) {
     if (this.montadas[to]) return this.chega(to);
@@ -1329,7 +1341,7 @@ export class Game {
     this.montadas[to]!.land.setQuality(NIVEIS[this.quality].grama, 1);
     this.world.moveTo(this.world.me.x, this.world.me.z);
     this.setFloor(-1);
-    this.fade = 1;
+    if (!this.voo.ativo) this.fade = 1; // voando, quem esconde a troca é a nuvem
     if (!this.ch.d.viu?.includes(to)) (this.ch.d.viu ??= []).push(to), vinheta("lugar");
     this.say(T.ola, "#cfc4a8");
     this.save();
@@ -1474,7 +1486,7 @@ export class Game {
     this.last = t;
     if (this.viagem) {
       // dá tempo da tela de viagem aparecer antes do trabalho pesado
-      if ((this.viagem.t += dt) > 0.35) this.chega(this.viagem.to), this.voo.ativo && this.voo.chega(this.pos);
+      if ((this.viagem.t += dt) > 0.35) this.chega(this.viagem.to), this.voo.ativo && this.pousa();
       return;
     }
     this.time += dt;
@@ -1547,7 +1559,7 @@ export class Game {
   private escuta(dt: number, fl: Floor | null) {
     const W = this.world, f = this.cave;
     this.sono.update(dt, {
-      pos: this.pos, mapa: this.region, andar: this.prova ? null : fl, prova: this.prova, area: this.area, hora: this.clock * 24, morto: W.me.dead,
+      pos: this.pos, mapa: this.region, andar: this.prova ? null : fl, prova: this.prova, area: this.area, hora: this.clock * 24, morto: W.me.dead, alto: this.voo.aberta,
       andando: W.me.t < 1, mobs: W.mobs, bichos: f ? [] : this.critters.vistos(), ferreiros: this.ferreiros,
       casa: this.casas.dentro?.c ?? null,
       fogos: f ? f.flames.map((q) => ({ x: q.mesh.position.x, z: q.mesh.position.z })) : this.land.torches.filter((q) => q.flame.visible && q.power > 0).map((q) => ({ x: q.pos.x, z: q.pos.z })),
@@ -1613,6 +1625,8 @@ export class Game {
   private draw(dt: number) {
     const W = this.world, me = W.me, p = this.pos;
     const voa = this.voo.ativo;
+    this.foco.copy(voa ? this.camAt : p).setY(voa ? 0 : p.y);
+    const ex0 = this.foco.x, ez0 = this.foco.z;
     // pesca em três tempos: arremessa, espera, puxa. E de novo, até o cardume acabar
     const ch = W.chan?.ponto?.of === "pesca" ? W.chan : null;
     if (ch && this.pesca?.ponto !== ch.ponto) this.pesca = { fase: "lanca", t: 0, ponto: ch.ponto! };
@@ -1644,16 +1658,18 @@ export class Game {
       this.colheita.linha(null, null, dt);
       if (W.chan) this.cena.canal(this.chanId, p, dt);
     }
-    this.colheita.update(dt, this.casas.dentro ? [] : W.jaz.pontos, p.x, p.z, (x, z) => this.naVista(x, z, 1.5));
+    this.colheita.update(dt, this.casas.dentro ? [] : W.jaz.pontos, ex0, ez0, (x, z) => this.naVista(x, z, 1.5));
     this.nomeColeta();
     this.hero.ghost(!!W.buff("sumico"));
     if (!W.me.dead) for (const b of W.buffs) this.cena.aura(b.id, p, dt);
     // monstros: o modelo só existe perto da vista
+    const ex = Math.round(ex0), ez = Math.round(ez0), alem = voa ? 7 : 0;
+    let novos = voa ? 1 : 99; // voando, um modelo novo por quadro
     const seen = [...W.mobs, ...W.corpses.map((c) => c.mob)];
     for (const m of seen) {
-      const d = cheb(m.x, m.z, me.x, me.z);
+      const d = cheb(m.x, m.z, ex, ez) - alem;
       let v = this.views.get(m.id);
-      if (!v && d < 17) this.views.set(m.id, (v = viewOf(m, this.scene)));
+      if (!v && d < 17 && novos-- > 0) this.views.set(m.id, (v = viewOf(m, this.scene)));
       if (v && d > 24) this.dropView(m.id), (v = undefined);
       if (!v) continue;
       // fora da tela não se desenha nem se anima
@@ -1684,7 +1700,7 @@ export class Game {
       // ofuscado pelo Clarão: pontos de luz na frente dos olhos
       if (alive && v.group.visible && m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, v.topY - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
       const f = m.sim.hp / m.sim.stats.hpMax;
-      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && !fora && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
+      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && !fora && !voa && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
@@ -1728,14 +1744,14 @@ export class Game {
       this.scene.remove(q.m);
       this.marks.splice(this.marks.indexOf(q), 1);
     }
-    this.fade = Math.max(0, this.fade - dt * 2.2, this.voo.escuro);
+    this.fade = Math.max(0, this.fade - dt * 2.2);
     if (vooFez === "longe") {
       const to = this.voo.destino;
       W.moveTo(...poleiroDe(to)!.desce);
       if (to !== "vale") this.viaja(to);
-      else this.setFloor(-1), (this.fade = 1), this.say("O grifo deixou você em Tresvias.", "#cfc4a8");
+      else this.setFloor(-1), this.say("O grifo deixou você em Tresvias.", "#cfc4a8");
       // se o mapa ainda vai ser montado, a chegada começa depois dele
-      if (!this.viagem) this.voo.chega(this.pos);
+      if (!this.viagem) this.pousa();
     } else if (vooFez === "chao") (me.facing = 0), this.save();
     this.vfx.advanceWaves(dt);
     this.vfx.update(dt);
@@ -1755,16 +1771,16 @@ export class Game {
     if (batente) sfx.porta(batente === "abre", this.casas.ultima);
     for (const c of CASAS) {
       const d = Math.hypot(c.porta - p.x, c.z + c.D / 2 - p.z);
-      if (d < 16) this.overlay.tag("casa-" + c.id, this.v.set(c.porta, 2.75, c.z + c.D / 2 + 0.4).clone(), c.nome, "#f2dca8", d < 8.5 && !this.casas.dentro, "nota-tag");
+      if (d < 16 || voa) this.overlay.tag("casa-" + c.id, this.v.set(c.porta, 2.75, c.z + c.D / 2 + 0.4).clone(), c.nome, "#f2dca8", d < 8.5 && !this.casas.dentro && !voa, "nota-tag");
     }
 
     // câmera: sempre no personagem
     if (this.voo.ativo) this.camAt.lerp(this.voo.olho, 1 - Math.exp(-7 * dt));
     else this.camAt.lerp(p, 1 - Math.exp(-14 * dt));
-    this.rows += ((this.voo.ativo ? Math.max(this.rowsT, 14.5) : this.rowsT) - this.rows) * (1 - Math.exp((this.voo.ativo ? -1.6 : -9) * dt));
+    this.rows += ((this.voo.ativo ? THREE.MathUtils.lerp(Math.max(this.rowsT, 13), 21, this.voo.aberta) : this.rowsT) - this.rows) * (1 - Math.exp((this.voo.ativo ? -3 : -9) * dt));
     const tall = this.cssH > this.cssW ? Math.min(1.7, this.cssH / this.cssW) : 1;
     const h = this.rows * tall, d = h / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const ty = 0.7 + this.camAt.y + terrainH(this.camAt.x, this.camAt.z);
+    const ty = 0.7 + this.camAt.y + (this.voo.ativo ? this.voo.chao : terrainH(this.camAt.x, this.camAt.z));
     this.shake = Math.max(0, this.shake - dt * 1.7);
     const sh = this.shake * this.shake * 0.42, kx = Math.sin(this.time * 71) * sh, kz = Math.cos(this.time * 57) * sh;
     this.camera.position.set(this.camAt.x + kx, ty + Math.sin(PITCH) * d, this.camAt.z + Math.cos(PITCH) * d + kz);
@@ -1774,18 +1790,19 @@ export class Game {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     LOOK.uTime.value = this.time;
-    LOOK.uCamD.value = d;
+    LOOK.uCamD.value = voa ? 0 : d; // quem voa não está atrás de telhado nenhum: nada a recortar
     if (this.cave) {
       for (const fl of this.cave.flames) {
         const f = 0.75 + 0.25 * Math.sin(this.time * 13 + fl.seed) * Math.sin(this.time * 7.3 + fl.seed * 2), s = fl.mesh.userData.s as number;
         fl.mesh.scale.set(s, s * (0.95 + f * 0.15), s);
       }
     } else {
+      (PINCEL.ms = voa ? (this.voo.nuvem > 0.9 ? 16 : PINCEL.falta ? 9 : 4) : 6), (PINCEL.voo = voa);
       this.land.update(dt, this.camAt, this.camAt, voa ? LONGE : p);
-      this.ambient.update(dt, this.time, p);
+      this.ambient.update(dt, this.time, this.foco);
     }
-    this.critters.update(dt, p);
-    this.npcs.update(dt, p, (x, z) => this.naVista(x, z), this.casas);
+    this.critters.update(dt, this.foco, alem);
+    this.npcs.update(dt, this.foco, (x, z) => this.naVista(x, z), this.casas, voa);
     const sx = Math.round(this.camAt.x), sz = Math.round(this.camAt.z);
     this.sun.target.position.set(sx, terrainH(sx, sz) + Math.round(this.camAt.y), sz);
     this.sun.position.copy(this.sun.target.position).add(this.cave ? CAVE_SUN : SUN_OFFSET);
@@ -1801,24 +1818,25 @@ export class Game {
     if (this.cave) this.sun.color.set("#e6dcd0");
     const luz = this.region !== "vale" ? TERRAS[this.region].luz : undefined;
     if (luz) this.sun.color.lerp(new THREE.Color(luz.sol), 0.6), (this.sun.intensity *= luz.k), (this.hemi.intensity *= luz.ceu);
-    const lights: [number, number, number][] = [];
-    if (night > 0 || this.cave) {
+    const lights: [number, number, number][] = [], limpo = Math.max(0, 1 - this.voo.nuvem * 2.2); // dentro da nuvem não se vê lampião nenhum
+    if ((night > 0 || this.cave) && limpo > 0.02) {
       const add = (x: number, y: number, z: number, r: number) => {
         const [a, b] = this.toScreen(x, y, z);
-        if (a > -200 && b > -200 && a < this.cssW + 200 && b < this.cssH + 200 && lights.length < 24) lights.push([a / this.cssW, 1 - b / this.cssH, r / h]);
+        if (a > -200 && b > -200 && a < this.cssW + 200 && b < this.cssH + 200 && lights.length < 24) lights.push([a / this.cssW, 1 - b / this.cssH, (r / h) * limpo]);
       };
-      add(p.x, p.y + 0.8, p.z, this.cave ? 5.6 : 4.6);
+      voa ? add(...this.voo.onde3.toArray(), 5.2) : add(p.x, p.y + 0.8, p.z, this.cave ? 5.6 : 4.6);
       if (this.cave) for (const l of [...this.cave.lights].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 23)) if (Math.abs(l.x - p.x) < 20 && Math.abs(l.z - p.z) < 16) add(l.x, l.y, l.z, l.r * (1 + (l.seed ? Math.sin(this.time * 9 + l.seed) * 0.025 : 0)));
       if (!this.cave)
-      for (const tc of this.land.torches) if (tc.power > 0 && Math.abs(tc.pos.x - p.x) < 18 && Math.abs(tc.pos.z - p.z) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);
+      for (const tc of this.land.torches) if (tc.power > 0 && Math.abs(tc.pos.x - ex) < 18 + alem && Math.abs(tc.pos.z - ez) < 18) add(tc.pos.x, tc.pos.y, tc.pos.z, 5.4 + Math.sin(this.time * 9 + tc.seed) * 0.15);
       if (!this.cave && this.casas.dentro) for (const l of this.casas.dentro.luzes) if (this.casas.ve(Math.round(l.p[0]), Math.round(l.p[2]), l.andar)) add(...l.p, 3.6);
-      if (!this.cave) for (const [x, y, z] of this.land.lamps) if (Math.abs(x - p.x) < 14 && Math.abs(z - p.z) < 12) add(x, y, z, 3.1);
+      if (!this.cave) for (const [x, y, z] of this.land.lamps) if (Math.abs(x - ex) < 14 + alem && Math.abs(z - ez) < 12 + alem) add(x, y, z, 3.1);
     }
     const open = this.prova; // o pátio de prova é claro: é pra ver os monstros
     const claro = this.cave?.floor.claro ?? 0; // luz que entra pelas frestas
     this.pr.setNight(open ? 0 : this.cave ? 1 - claro * (1 - night) : night, lights, this.cssW / this.cssH, this.cave && !open ? 1 - claro : 0);
     if (open) (this.sun.intensity = 2.5), (this.hemi.intensity = 1.9);
     this.luzes.update(this.camAt, this.cave ? null : this.region === "vale" ? this.vale : this.montadas[this.region]!.g, this.vfx.soltas);
+    this.nuvem.update(this.voo.nuvem, this.time, dt, this.cssW / this.cssH, this.camAt.x, this.camAt.z, night);
     this.pr.flash = 0;
     this.pr.impact = 0;
     this.pr.render(this.scene, this.camera);
@@ -1884,6 +1902,7 @@ export class Game {
       fade: this.fade,
       mapa: this.onde,
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
+      voando: this.voo.ativo,
       nota: this.nota,
       spot: this.spotHud(),
     };

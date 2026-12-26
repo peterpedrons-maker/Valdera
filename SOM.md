@@ -83,5 +83,6 @@ missão cumprida, achado raro, chefe derrotado, morte e primeira chegada a um ma
 
 ## Voo de grifo
 
-`sfx.monta` (couro da sela e pio), `sfx.asa` (uma por batida, no ponto mais baixo da asa), `sfx.asas` (o vento da decolagem e da chegada),
-`sfx.pousa` (garras no estrado) e `sfx.grifo` (o pio de quem está descansando no poleiro). Tudo com gravação que o jogo já tinha.
+`sfx.monta` (couro da sela e pio), `sfx.asa` (uma por batida, no ponto mais baixo da asa), `sfx.asas` (o vento da decolagem, da nuvem e da chegada),
+`sfx.pousa` (garras no estrado) e `sfx.grifo` (o pio de quem está descansando no poleiro). Lá em cima o vento de fundo cresce e as folhas somem (`alto`, em `sonoplasta.ts`).
+Tudo com gravação que o jogo já tinha.
