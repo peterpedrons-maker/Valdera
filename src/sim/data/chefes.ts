@@ -336,6 +336,36 @@ const L: Row[] = [
     g("roda", "Roda da estepe", "volta", 1.1, 1.3, "corte vento", "#ffe0b0", { r: 4, wave: [4, 0.3], f: FASE2 }),
     g("palmos", "Dois palmos de terra", "tabuleiro", 1.35, 1.4, "cai:torrao terra", "#c8b8a0", { r: 6, wave: [2, 1.05], every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Você veio de fora. Então é verdade que existe um fora.", rage: 10 }, { at: 0.4, say: "Eu sei onde fica a saída. Todos nós soubemos!", rage: 22, call: ["vigia-forasteiro", 2] }, { at: 0.15, say: "Se você abrir, eles vão embora…", rage: 40 }], o: { tesouro: ["-", "forasteiro"], desafio: true, hp: 19, atk: 1.5, xp: 24 } },
+  // ================================================================= masmorra de desafio: Moinho Submerso
+  { id: "balbina", name: "Balbina, a Peneireira", title: "Peneira o que a mó deixou passar", map: "Moinho Submerso", lv: 35, a: "agil", mv: [
+    g("sacode", "Sacode a peneira", "leque", 0.8, 1.2, "farinha", "#f4efe2", { r: 4, fx: { blind: 2 }, every: D1 }),
+    g("rodopio", "Peneira rodada", "linha", 0.7, 1.05, "farinha corte", "#e8dcc0", { r: 7, again: 2, fx: { push: 1 } }),
+    g("nuvem", "Nuvem de farinha", "area", 1.05, 0.6, "farinha nevoa", "#fbf8ee", { r: 6, fx: { slow: 2.5 }, then: { id: "faisca", name: "Uma faísca basta", s: "volta", w: 1.35, p: 1.9, v: "fogo terra", c: "#ffb04a", r: 5, every: [0, 0], pool: ["fogo", 3], fx: { stun: 0.6 } }, every: D2 }),
+    g("malha", "Malha fina", "tabuleiro", 1.2, 1.15, "sobe:peneira farinha", "#d8ccb0", { r: 6, wave: [2, 0.95], every: D2 }),
+    g("ensaca", "Ensaca!", "chuva", 1.1, 1.15, "cai:saco farinha", "#e8e2d2", { wave: [7, 0.3], call: ["ensacadora", 1], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Está com caroço. Outra vez, tudo do começo!", rage: 12 }, { at: 0.28, say: "Você não passa nem na malha grossa!", rage: 28, call: ["enfarinhado", 2] }], o: { tesouro: ["-", "cacada"], desafio: true, hp: 14, xp: 19 } },
+  { id: "casal", name: "O Casal", title: "Duas mós que não param de se procurar", map: "Moinho Submerso", lv: 36, a: "bruto", mv: [
+    g("rola", "Desce a rampa", "corredor", 1, 1.5, "terra farinha", "#d2cdc2", { r: 9, go: "corre", again: 1, fx: { push: 3 }, every: D2 }),
+    g("mordida", "As duas se encontram", "volta", 0.95, 1.45, "terra", "#c8c0b0", { r: 2, fx: { stun: 0.7 }, every: D1 }),
+    g("puxa", "Pra esquerda, ela puxa", "anel", 1.15, 0.6, "vortice farinha", "#e8e2d2", { r: 6, fx: { pull: true, slow: 1.5 }, then: { id: "moi", name: "Mói", s: "volta", w: 0.95, p: 1.75, v: "terra", c: "#d2cdc2", r: 3, every: [0, 0], fx: dot("sangue", 0.9, 5) }, every: D2 }),
+    g("dentes", "Dente por dente", "cruz", 1.1, 1.2, "sobe:engrenagem", "#c8a06a", { r: 7, wave: [3, 0.62] }),
+    g("moega", "A moega vira", "chuva", 1.15, 1.25, "cai:mo terra", "#b8b2a6", { wave: [6, 0.36], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "A pedra de cima chama. A de baixo responde.", rage: 12, call: ["rebolo", 1] }, { at: 0.3, say: "Não há mais nada entre as duas. Só você.", rage: 28 }], o: { tesouro: ["-", "cacada"], desafio: true, hp: 12.5, def: 1.3, xp: 19, radius: 0.95, speed: 2.7 } },
+  { id: "cevado", name: "O Cevado", title: "O bagre que comeu sessenta anos de farelo", map: "Moinho Submerso", lv: 36, a: "bruto", mv: [
+    g("chupa", "Chupada", "corredor", 0.95, 1.3, "onda", "#7ac0b8", { r: 6, fx: { pull: true, root: 0.6 }, every: D1 }),
+    g("barriga", "Barrigada", "area", 1.1, 1.55, "onda terra", "#a8d8d0", { r: 7, go: "pula", again: 1, fx: { stun: 0.6 } }),
+    g("bigodes", "Seis bigodes", "estrela", 1.05, 1.25, "raio", "#9ae8ff", { r: 7, wave: [2, 0.75], fx: { stun: 0.4, slow: 2 } }),
+    g("arroto", "Arroto de farelo", "leque", 1.1, 1.1, "nevoa farinha", "#b8a878", { r: 5, pool: ["gelo", 5], fx: { weak: 5 }, every: D2 }),
+    g("remexe", "Remexe o fundo", "faixas", 1.25, 1.2, "onda", "#6a9a8a", { wave: [3, 0.85], call: ["bagre-andejo", 2], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "O tanque transborda.", rage: 15 }, { at: 0.25, say: "Ele nunca passou fome. Hoje descobriu o que é.", rage: 32 }], o: { tesouro: ["-", "cacada"], desafio: true, hp: 12, def: 1.3, xp: 19, radius: 1, speed: 2.6 } },
+  { id: "damasia", name: "Damásia, a Moleira", title: "Segura a água há sessenta anos", map: "Moinho Submerso", lv: 37, a: "forte", mv: [
+    g("manivela", "Manivelada", "meia", 0.7, 1.15, "corte vento", "#d8e4e8", { r: 2, again: 2, every: D1 }),
+    g("fecha", "Fecha a comporta", "gaiola", 1.05, 0.8, "sobe:comporta", "#8a7458", { fx: { root: 0.8 }, then: { id: "desce", name: "E a água desce", s: "area", w: 1.05, p: 1.75, v: "onda", c: "#8ad0c8", r: 6, every: [0, 0], fx: { slow: 2 } }, every: D2 }),
+    g("contra", "Contracorrente", "faixas", 1.2, 1.1, "onda", "#7ac8c0", { wave: [2, 0.95], fx: { push: 2 } }),
+    g("lampiao", "Quem está aí?", "corredor", 0.95, 1.3, "chama fogo", "#ffd890", { r: 8, fx: { blind: 2.5 }, pool: ["fogo", 3] }),
+    g("coroa", "A roda não para", "volta", 1.1, 1.3, "sobe:engrenagem vento", "#d0b080", { r: 5, wave: [4, 0.34], every: D2, f: FASE2 }),
+    g("ar", "Prendam o ar!", "anel", 1.5, 1.7, "onda vortice", "#9ae0d8", { r: 8, wave: [2, 1.1], fx: { noheal: 5 }, every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "Foi você que abriu? FOI VOCÊ QUE ABRIU?", rage: 10 }, { at: 0.42, say: "Se a água baixa, a roda para. Se a roda para, acaba o ar!", rage: 22, call: ["enfarinhado", 2] }, { at: 0.16, say: "Nove pratos. Eu conto os nove toda noite.", rage: 40 }], o: { tesouro: ["-", "cacada"], desafio: true, hp: 15.5, atk: 1.45, xp: 24, aggro: 5 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

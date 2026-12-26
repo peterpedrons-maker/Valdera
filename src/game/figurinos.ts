@@ -359,6 +359,56 @@ const F: Record<string, Figurino> = {
       c.hat.push(cone(H(-0.09, 0.3, -0.12), H(0.06, 0.24, -0.1), 0.007, 0.007, O, 0.001)); capa(c, VD, O, 0.98, { hem: 0.05, flare: 0.5 }, "#c8302a");
     },
   },
+  // ------------------------------------------------------------ Moinho Submerso
+  // Balbina: tudo nela é peneirado três vezes. Touca alta engomada, camisa de manga presa com cordão de botão achado na malha
+  balbina: {
+    app: A({ female: true, skin: "#d8c8b4", hair: "swept", hair1: "#c8c0ae", hair2: "#f4efe2", shirt: "#e8e0cc", pants: "#5a5448" }), porte: 1.1, cabeca: 1.2,
+    veste: (c) => {
+      const L = "#ece4d2", LD = "#c4b89c", V = "#5f7d86", VD = "#3c545c", K = "#6a4a34", O = G;
+      calca(c, { m: "#5a5448" }), bota(c, { m: "#4a3a2c", bico: 0.03, fivela: O });
+      vest(c, V, 1.0), frente(c, L, 0.06), alamares(c, O, 3, 0.05);
+      saiote(c, VD, LD, 0.86, 0.15, 1, 0.2), saiote(c, V, LD, 0.76, 0.158, 2, 0.2, [[0.42, PI * 2 - 0.42]]), saiote(c, L, "#fffaf0", 0.72, 0.166, 1, 0.13, [[-0.5, 0.5]]);
+      cinto(c, K, O, 0.156, null);
+      // fieira de botões: os que não passaram na malha grossa
+      const cs = ["#c8302a", "#3a6a9a", "#e8e0cc", O, "#4a7a4a", "#7a4a8a", "#2a2a32"];
+      for (let i = 0; i < 17; i++) { const t = i / 16, a = (t - 0.5) * 2.1; c.trim.push(ell(P("chest2", sin(a) * 0.15, 0.09 - cos(a) * 0.15, 0.135 + cos(a) * 0.03), [0.0155, 0.0155, 0.011], cs[i % 7], 0.001)); }
+      mangaLonga(c, L, LD, 0.08, "#fffaf0"), luva(c, { m: "#d8c8b4", e: LD, curta: true });
+      c.pad.push(ell(P("padL", 0.0, -0.004, 0), [0.1, 0.082, 0.106], L, 0.016), ...[-0.05, 0, 0.05].map((z) => paint(ell(P("padL", 0.01, 0, z), [0.14, 0.14, 0.006], LD))));
+      // concha, espanador e o paninho na cintura
+      c.trim.push(cone(P("hips", 0.15, 0.0, 0.08), P("hips", 0.17, -0.2, 0.1), 0.01, 0.011, "#a07c4e", 0.002), ell(P("hips", 0.172, -0.23, 0.105), [0.035, 0.034, 0.03], "#a07c4e", 0.004), box(P("hips", -0.15, -0.09, 0.1), [0.03, 0.09, 0.008], L, 0.006, [0.1, -0.7, 0]));
+      // touca alta, pregueada, com fita azul
+      c.hat.push(ell(H(0, 0.2, -0.03), [0.142, 0.1, 0.15], L, 0.02), carve(box(H(0, 0.09, 0.07), [0.3, 0.09, 0.3], L, 0.003), 0.01), cone(H(0, 0.22, -0.03), H(0, 0.39, -0.07), 0.118, 0.15, L, 0.02), ell(H(0, 0.42, -0.075), [0.17, 0.06, 0.165], "#fffaf0", 0.02));
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * 2 * PI; c.hat.push(cone(H(sin(a) * 0.112, 0.24, -0.03 + cos(a) * 0.118), H(sin(a) * 0.148, 0.4, -0.07 + cos(a) * 0.15), 0.014, 0.02, i % 2 ? LD : L, 0.004)); }
+      aro(c, V, 0.212, 0.02, 0.13), c.hat.push(cone(H(0.1, 0.2, -0.12), H(0.17, 0.05, -0.17), 0.018, 0.026, V, 0.006), cone(H(0.1, 0.2, -0.12), H(0.11, 0.0, -0.19), 0.018, 0.026, VD, 0.006));
+      // farinha na maçã do rosto
+      for (const s of PAR) c.head.push(paint(ell(H(0.07 * s, 0.075, 0.09), [0.03, 0.02, 0.05], "#f8f2e6")));
+    },
+  },
+  // Damásia: avental de lona molhado, manga arregaçada, a trança de sessenta anos enrolada no ombro feito corda de amarrar barco
+  damasia: {
+    app: A({ female: true, skin: "#c89a78", hair: "swept", hair1: "#b8b4ac", hair2: "#f4f2ec", shirt: "#4a5a62", pants: "#3a3e42" }), porte: 1.2, cabeca: 1.22,
+    veste: (c) => {
+      const T = "#3f5f66", TD = "#26404a", L = "#cfc4a8", LD = "#9a8e74", K = "#5a3e2a", KD = "#38261a", O = "#c8a04a", B = "#d8d4cc", BD = "#a8a49c", FEr = "#5a616c";
+      calca(c, { m: "#3a3e42", joelho: K }), bota(c, { m: K, alta: true, boca: LD, ponta: KD, aneis: [O, 2], fivela: O });
+      vest(c, T, 1.03), frente(c, L, 0.085), saiote(c, TD, LD, 0.74, 0.158, 1, 0.16), saiote(c, T, O, 0.62, 0.166, 2, 0.17, [[0.5, PI * 2 - 0.5]]), saiote(c, L, LD, 0.66, 0.172, 1, 0.12, [[-0.55, 0.55]]);
+      cinto(c, KD, O, 0.17, null), correia(c, K, 0.026), correia(c, K, 0.026, -1);
+      corrente(c.trim, [P("hips", -0.13, 0.03, 0.13), P("hips", -0.07, -0.07, 0.19), P("hips", 0.05, -0.08, 0.195), P("hips", 0.13, 0.02, 0.14)], 0.0165, FEr);
+      manga(c, T, O, 1.12), luva(c, { m: K, e: O, boca: 0.08, mao: KD, aneis: [FEr, 2] });
+      // ombreira: metade de uma roda dentada, presa com couro
+      c.pad.push(ell(P("padL", 0.0, -0.004, 0), [0.108, 0.07, 0.112], K, 0.012), ring(P("padL", 0.01, 0.03, 0), 0.088, 0.02, "#7a5c3a", 0.004), ...Array.from({ length: 9 }, (_, i) => { const a = -0.35 + (i / 8) * (PI + 0.7); return box(P("padL", 0.012 + sin(a) * 0.112, 0.03, cos(a) * 0.112), [0.02, 0.022, 0.017], "#c8a06a", 0.005, [0, a, 0]); }), ell(P("padL", 0.012, 0.06, 0), [0.03, 0.02, 0.03], FEr, 0.004));
+      // xale de lã no pescoço
+      golaPele(c, "#7a3a34", "#a85a4c", 0.075, 17, 0.35);
+      // a trança: sai da nuca, dá a volta no ombro e desce até o cinto
+      const tr: [V3, number][] = [[P("head", 0, 0.1, -0.13), 0.05], [P("neck", -0.03, 0.02, -0.13), 0.048], [P("chest2", -0.13, 0.13, -0.05), 0.046], [P("chest2", -0.14, 0.12, 0.09), 0.045], [P("chest", -0.1, 0.04, 0.17), 0.043], [P("spine2", -0.085, 0.02, 0.185), 0.04], [P("spine", -0.08, 0.02, 0.19), 0.036], [P("hips", -0.085, -0.02, 0.2), 0.03]];
+      for (let i = 0; i + 1 < tr.length; i++) for (let k = 0; k < 3; k++) { const t = k / 3, a = tr[i][0], b = tr[i + 1][0], r = tr[i][1] * (1 - t) + tr[i + 1][1] * t, w = ((i * 3 + k) % 2 ? 1 : -1) * r * 0.35; c.trim.push(ell([a[0] + (b[0] - a[0]) * t + w, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], [r * 0.82, r, r * 0.82], (i * 3 + k) % 2 ? B : BD, 0.006)); }
+      c.trim.push(ell(P("hips", -0.085, -0.06, 0.2), [0.032, 0.018, 0.032], "#a8302a", 0.002), cone(P("hips", -0.085, -0.07, 0.2), P("hips", -0.08, -0.15, 0.205), 0.026, 0.006, B, 0.006));
+      // lenço na testa e o lápis de carvão atrás da orelha
+      c.hat.push(ell(H(0, 0.2, -0.02), [0.134, 0.108, 0.147], "#7a3a34", 0.02), carve(box(H(0, 0.075, 0.03), [0.3, 0.1, 0.4], "#7a3a34", 0.003), 0.01), cone(H(0.02, 0.17, -0.15), H(0.1, 0.06, -0.2), 0.026, 0.012, "#a85a4c", 0.008), cone(H(-0.02, 0.17, -0.15), H(-0.06, 0.04, -0.21), 0.026, 0.012, "#7a3a34", 0.008), cone(H(0.125, 0.14, 0.06), H(0.13, 0.17, -0.08), 0.0075, 0.0075, "#2a2624", 0.001));
+      for (const [x, y] of [[-0.05, 0.225], [0.03, 0.25], [0.08, 0.215], [-0.09, 0.26]]) c.hat.push(paint(ell(H(x, y, 0.1), [0.012, 0.012, 0.05], "#f0e0c0")));
+      for (const s of PAR) cadeia(c.hat, [[H(0.1 * s, 0.17, 0.05), 0.022], [H(0.115 * s, 0.08, 0.05), 0.02], [H(0.108 * s, -0.01, 0.055), 0.006]], [B, BD], 0.008);
+      capa(c, TD, LD, 0.92, { ragged: true, hem: 0.05, flare: 0.36 });
+    },
+  },
   // hábito de sessenta anos, cera escorrida no ombro de tanto passar debaixo da vela
   elias: {
     app: A({ skin: "#c8bca8", hair: "calvo", hair1: "#8a8478", hair2: "#d4cec0", beard: "none", shirt: "#565263", pants: "#2f2c39" }), porte: 0.96,

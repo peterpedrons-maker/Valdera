@@ -21,6 +21,7 @@ import { mapaDe } from "@/sim/data/passagens";
 import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
 import { CRIPTA_ENTRADA } from "@/sim/data/cripta";
 import { FORTIM_ENTRADA } from "@/sim/data/fortim";
+import { MOINHO_ENTRADA } from "@/sim/data/moinho";
 import { ESCONDERIJO_ENTRADA } from "@/sim/data/esconderijo";
 import { MINA_ENTRADA } from "@/sim/data/mina";
 import { LIDER_A_CADA, MODO, RENDA } from "@/sim/data/spots";
@@ -325,6 +326,7 @@ export function WorldMap({ game, hud }: P) {
         {mapa === "morro" && <span className="cave" style={pos(ESCONDERIJO_ENTRADA[0], ESCONDERIJO_ENTRADA[1])} {...tipFor(() => <><h5>Esconderijo dos Bandidos</h5><p>Masmorra, níveis 23 a 25, três andares e quatro chefes. Armas do Cofre (dano crítico) e o conjunto do Carcereiro</p></>)} />}
         {mapa === "baixada" && <span className="cave" style={pos(CRIPTA_ENTRADA[0], CRIPTA_ENTRADA[1])} {...tipFor(() => <><h5>Cripta da Vila Velha</h5><p>Masmorra, níveis 20 a 22, três andares e quatro chefes. Armas mágicas e o conjunto do Caminhante</p></>)} />}
         {mapa === "morro" && <span className="cave" style={pos(FORTIM_ENTRADA[0], FORTIM_ENTRADA[1])} {...tipFor(() => <><h5>Fortim Abandonado</h5><p>Masmorra de desafio, níveis 25 a 28, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro</p></>)} />}
+        {mapa === "brejo" && <span className="cave" style={pos(MOINHO_ENTRADA[0], MOINHO_ENTRADA[1])} {...tipFor(() => <><h5>Moinho Submerso</h5><p>Masmorra de desafio, níveis 34 a 37, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro</p></>)} />}
         {norte && <span className="cave" style={pos(MINA_ENTRADA[0], MINA_ENTRADA[1])} {...tipFor(() => <><h5>Mina do Corvo</h5><p>Masmorra, níveis 14 a 18, três andares e três chefes</p></>)} />}
         {norte && <span className="cave" style={pos(CELEIRO_ENTRADA[0], CELEIRO_ENTRADA[1])} {...tipFor(() => <><h5>Celeiro Abandonado</h5><p>Masmorra de garimpo, níveis 17 a 20, três andares e três chefes. Cai muito bronze e ferro</p></>)} />}
         {hud.dots.filter((d) => d.k === "offer" || d.k === "ready").map((d, i) => <span key={i} className="qm" style={pos(d.x, d.z)}>{d.k === "offer" ? "!" : "?"}</span>)}

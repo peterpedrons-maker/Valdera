@@ -715,15 +715,16 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (
 - Estátua e espantalho não passeiam, mas, quando desistem de você, voltam andando pro lugar deles.
 - **Esconderijo dos Bandidos**: robô das cinco classes no nível 25, com equipamento do nível: 22 a 28 minutos, sem morrer, gastando de 89 a 179 poções.
 - **Cripta da Vila Velha**: robô das cinco classes no nível 22, com equipamento do nível: 17 a 24 minutos, sem morrer, gastando de 64 a 138 poções.
-- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada; no Fortim e no Esconderijo, no Pouso dos Canteiros; na Cripta, na Porteira da Baixada.
+- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada; no Fortim e no Esconderijo, no Pouso dos Canteiros; na Cripta, na Porteira da Baixada; no Moinho, no Porto das Estacas.
 - **O que se vem buscar** cai bem mais ali: na Mina do Corvo, as armas do Corvo e o conjunto do Batedor; no Celeiro Abandonado, o
-  conjunto da Milícia; na Cripta da Vila Velha, as armas da Cripta e o conjunto do Caminhante; no Esconderijo dos Bandidos, as armas do Cofre e o conjunto do Carcereiro; no Fortim Abandonado, o do Forasteiro.
+  conjunto da Milícia; na Cripta da Vila Velha, as armas da Cripta e o conjunto do Caminhante; no Esconderijo dos Bandidos, as armas do Cofre e o conjunto do Carcereiro; no Fortim Abandonado, o do Forasteiro; no Moinho Submerso, o da Caçada.
 - **Garimpo** (Celeiro Abandonado): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia três peças em vez de duas, e o metal da
   faixa de baixo também cai. É onde se junta bronze e ferro.
-- **Desafio** (Fortim Abandonado): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos voltam
+- **Desafio** (Fortim Abandonado e Moinho Submerso): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos voltam
   normal. O chefe sempre derruba uma runa (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel (Baixo).
   Missão aceita depois de o chefe já ter caído no mesmo dia conta na hora. O dia muda à meia-noite do relógio de quem joga (no online, do servidor).
   Robô de quatro classes no nível 28, com equipamento do nível: 22 a 26 minutos (34 com o Bárbaro), sem morrer, gastando de 140 a 330 poções.
+  No **Moinho Submerso**, robô das cinco classes no nível 36, com equipamento do nível: 21 a 32 minutos, sem morrer, gastando de 86 a 258 poções.
 - Robô das cinco classes no nível 16, com equipamento do nível: 16 a 25 minutos pra limpar os três andares, sem morrer, e pouco mais de um
   nível de experiência.
 
@@ -926,6 +927,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Masmorra de garimpo: Celeiro Abandonado, três andares, três chefes | ✅ `src/sim/data/celeiro.ts` (planta e história), `src/game/celeiro.ts` (desenho) |
 | Masmorra: Cripta da Vila Velha, três andares, quatro chefes | ✅ `src/sim/data/cripta.ts` (planta e história), `src/game/cripta.ts` (desenho) |
 | Masmorra: Esconderijo dos Bandidos, três andares, quatro chefes, armas do Cofre | ✅ `src/sim/data/esconderijo.ts` (planta e história), `src/game/esconderijo.ts` (desenho) |
+| Masmorra de desafio: Moinho Submerso, três andares, quatro chefes, uma vez por dia | ✅ `src/sim/data/moinho.ts` (planta e história), `src/game/moinho.ts` (desenho) |
 | Masmorra de desafio: Fortim Abandonado, três andares, quatro chefes, uma vez por dia | ✅ `src/sim/data/fortim.ts` (planta e história), `src/game/fortim.ts` (desenho) |
 | Música por lugar, som ambiente, voz dos monstros, passos e vinhetas | ✅ [`SOM.md`](SOM.md) |
 | Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |

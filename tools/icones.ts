@@ -234,7 +234,7 @@ function beast(id: string, cut = false) {
   return cut ? inked(im, 5) : framed(im, ...f.bg);
 }
 // monstro do bestiário: gente de busto, bicho de corpo inteiro, enquadrado pelo que apareceu na foto
-const LAND: [RegExp, string, string][] = [[/Esconderijo/, "#b08a58", "#241a12"], [/Cripta/, "#6f84a8", "#161c2a"], [/Campos de Cinza|Forjas|Cratera/, "#a8705a", "#2e1a18"], [/Gelada|Trolls|Grifos|Passo/, "#9ab4c8", "#26323e"], [/Aurem|Mortos|Arrabalde|Alquimistas|Cidade|Ferida/, "#9086a8", "#262032"], [/Praia|Porto|Navios/, "#8ab0b0", "#1e3034"], [/Salinas|Garganta/, "#c8ac80", "#3a2c1c"]];
+const LAND: [RegExp, string, string][] = [[/Moinho/, "#7a9a98", "#16262a"], [/Esconderijo/, "#b08a58", "#241a12"], [/Cripta/, "#6f84a8", "#161c2a"], [/Campos de Cinza|Forjas|Cratera/, "#a8705a", "#2e1a18"], [/Gelada|Trolls|Grifos|Passo/, "#9ab4c8", "#26323e"], [/Aurem|Mortos|Arrabalde|Alquimistas|Cidade|Ferida/, "#9086a8", "#262032"], [/Praia|Porto|Navios/, "#8ab0b0", "#1e3034"], [/Salinas|Garganta/, "#c8ac80", "#3a2c1c"]];
 function wild(id: string) {
   const t = MONSTERS[id], bg = [...(LAND.find(([r]) => r.test(t.map ?? "")) ?? [0, "#93a87a", "#2c3a2a"])] as [unknown, string, string];
   const s = stage(), sim = spawnMonster(id, t.levels[0], 0, 0, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));

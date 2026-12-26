@@ -157,6 +157,23 @@ export const ROUPAS_INIMIGOS: Item[] = [
     c.collar.push(ring(P("neck", 0, -0.02, 0.0), 0.088, 0.026, "#c8382e", 0.01));
     belt(c, "#c8382e", "#c8382e", 0.146);
   }),
+  // roupa de moinho: camisa arregaçada, avental de lona com bolso, e farinha onde a farinha assenta
+  piece("x-avental-moinho", "chest", (c) => {
+    const G = "#8a8474", D = "#6a6254", A = "#d8d0bc", F = "#f4efe2";
+    vest(c, G, 0.99);
+    c.torso.push(paint(box(P("spine2", 0, 0.03, 0.16), [0.1, 0.2, 0.1], A, 0.004)), paint(ell(P("chest2", 0, 0.12, 0), [0.24, 0.045, 0.24], F)));
+    strap(c, [["chest2", -0.09, 0.1], ["chest", -0.085, 0.03]], 0.016, A, 1), strap(c, [["chest2", 0.09, 0.1], ["chest", 0.085, 0.03]], 0.016, A, 1);
+    belt(c, D, D, 0.15);
+    skirtOn(c, A, F, 0.5, 0.156, 1, 0.1, [[-0.75, 0.75]]);
+    const b = onTorso(c, "spine", 0.03, -0.01, 1, 0.012); c.trim.push(box(b, [0.045, 0.034, 0.012], "#b8ae96", 0.006), cone([b[0] + 0.02, b[1] + 0.02, b[2]], [b[0] + 0.03, b[1] + 0.08, b[2] + 0.004], 0.008, 0.007, "#7a5c3a", 0.002));
+    for (const q of [1, -1]) c.trim.push(ell(P("chest2", q * 0.12, 0.115, 0.0), [0.055, 0.018, 0.06], F, 0.01));
+  }, { slim: true }),
+  // touca amarrada na nuca; e o pano no rosto de quem trabalha no pó
+  piece("x-touca", "head", (c) => {
+    const G = "#d8d0bc", D = "#b0a68e";
+    c.hat.push(ell(H(0, 0.215, -0.03), [0.145, 0.115, 0.155], G, 0.02), carve(box(H(0, 0.09, 0.06), [0.3, 0.075, 0.3], G, 0.004), 0.01), ring(H(0, 0.17, -0.014), 0.13, 0.017, D, 0.006, { sz: 1.1 } as Partial<Prim>), cone(H(0.0, 0.16, -0.15), H(0.05, 0.05, -0.2), 0.022, 0.01, D, 0.008), cone(H(0.0, 0.16, -0.15), H(-0.04, 0.03, -0.2), 0.022, 0.01, G, 0.008));
+    c.hat.push(ell(H(0, 0.035, 0.055), [0.09, 0.05, 0.085], "#a89c84", 0.014));
+  }, { hides: { ...no } }),
   piece("x-trapos", "chest", (c) => {
     const G = "#8a7a5e", D = "#5a4e3c";
     vest(c, G, 0.97);

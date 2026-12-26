@@ -109,6 +109,21 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 - **Nalva Tiro-Certo**: *Acerta a moeda no ar, e fica com a moeda.* Golpes: Tiro certo · Duas no mesmo buraco · Vai mais pra lá seguido de Olha pra trás · Moeda no ar; depois da virada, **Ninguém respira**.
 - **Dona Brites, a Guarda-Livros**: *Varro assinava onde ela mandava.* Golpes: Estocada · Saldo devedor seguido de Cobrança · Juros · Tinta vermelha; depois da virada, **Assine aqui** e, na última fase, **Liquidação**.
 
+### Moinho Submerso ✅ (masmorra de desafio do Brejo Fundo, 34–37)
+
+| Monstro | Tipo | Como luta |
+|---|---|---|
+| Enfarinhado | Gente | Bate com a pá; caído, levanta uma vez, a não ser que caia com habilidade |
+| Ensacadora | Gente | De longe: o saco estoura e a farinha cega; foge de perto |
+| Rebolo | Coisa | Pedra de afiar solta do cavalete: atravessa a sala em linha reta |
+| Massa Azeda | Coisa | Fermento do ano da cheia, de tampa na cabeça: gruda no pé e, morta, cresce de novo em duas |
+| Pitu de Loca | Bicho | Fecha a casca e quase não sente; a pinça prende |
+| Bagre-Andejo | Bicho | Anda na nadadeira, em bando; o bigode dá choque |
+| **Balbina, a Peneireira** | Chefe 35 | Levanta farinha e risca a pá no chão: **o pó pega fogo**. Peneira feito disco, malha em xadrez, chuva de saco |
+| **O Casal** | Chefe 36 | Duas mós num eixo só: afastam-se e batem, rolam pela rampa, giram pra esquerda e puxam você pro meio |
+| **O Cevado** | Chefe 36 | Suga, desaba de barriga, solta choque pelos seis bigodes e remexe o fundo do tanque |
+| **Damásia, a Moleira** | Chefe 37 | Luta com a manivela arrancada: fecha a comporta em volta de você e a água desce; no fim, "Prendam o ar!": só escapa quem encosta nela |
+
 ### Fortim Abandonado ✅ (masmorra de desafio do Morro dos Ogros, 25–28)
 
 | Monstro | Corpo | Como luta |

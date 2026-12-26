@@ -33,9 +33,14 @@ export type ObraEsconderijo =
   | "escada-casa" | "garrafeira" | "estante-falsa" | "argolas" | "caixas-etiqueta" | "cabides-guarda" | "espelho" | "banco-ogro" | "quadro-chaves" | "livro-ponto" | "grade-mestra" | "canil" | "rede"
   | "porta-cela" | "espolio" | "refem" | "cama-ogro" | "chicote" | "boi-riscado" | "forja-chumbo" | "prensa" | "mesa-moeda" | "monte-moeda" | "alvo-moeda" | "cobertura" | "painel-mira"
   | "cofres" | "balanca-ouro" | "mesa-chaveiro" | "mapa-ramais" | "malotes" | "escrivaninha-brites" | "estante-livros" | "candelabro" | "cama-brites" | "penteadeira" | "malas" | "parede-chaves" | "porta-quarenta" | "intendente";
+// as do Moinho Submerso (moinho.ts, desenhadas em game/moinho.ts)
+export type ObraMoinho =
+  | "escada-dagua" | "corda-catador" | "achados" | "lamparina" | "botas-fila" | "balcao-maquia" | "saco-nome" | "medidas" | "banco-espera" | "coroa" | "trompa-ar" | "calco" | "dentes-troca" | "carrinho-saco" | "tulha" | "rodo-grao"
+  | "pilha-saco" | "mesa-costura" | "peneirao" | "monte-farinha" | "botoes" | "marca-direita" | "casal-mo" | "base-vazia" | "picao" | "mesa-nove" | "cama-moleiro" | "rol-nove" | "varal-avental" | "forno-pao" | "masseira" | "pote-fermento" | "pas-forno" | "rastro-pedra"
+  | "nao-abram" | "arco-levada" | "calha-farelo" | "comedouro" | "ossada-peixe" | "pilar-levada" | "fila-portas" | "coisas-coreto" | "canoas-vazias" | "sino-vila" | "sarilho" | "riscos-fechei" | "cama-damasia" | "retrato-moleiro";
 export type ObraK =
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
-  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo;
+  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo | ObraMoinho;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string; andar?: 0 | 1 } // coisa que se lê ao chegar perto (`andar`: em casa de dois andares)
@@ -50,6 +55,7 @@ export interface AndarMina {
   notas: Nota[];
   degraus?: ("sobe" | "desce")[]; // onde a passagem é a escada de pedra comum, e não um objeto da planta
   ceu?: [number, number, number, number][]; // partes a céu aberto: chão de terra e capim (x0, z0, x1, z1)
+  agua?: [number, number, number, number][]; // onde a água cobre o chão: rasa, se pisa (x0, z0, x1, z1)
   vao?: [number, number, number, number][]; // muro caído: aqui não se desenha parede
   props: { k: "poca" | "estalagmite" | "cogumelo" | "teia" | "osso"; x: number; z: number }[];
   zones: { mix: [string, number][]; x: number; z: number; levels?: [number, number]; boss?: boolean }[];

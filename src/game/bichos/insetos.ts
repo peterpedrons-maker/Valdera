@@ -16,7 +16,7 @@ export function legs(bones: Bone[], n: number, o: { y: number; z: number; rx: nu
       { at: kn, parent: p, prims: [ell(kn, [o.r * 0.82, o.r * 0.82, o.r * 0.82], mistura(o.c, o.d, 0.5), 0.012), cone(kn, m, o.r * 0.62, o.r * 0.52, o.d, 0.012), ell(m, [o.r * 0.6, o.r * 0.5, o.r * 0.6], o.c, 0.008), cone(m, entre(m, ft, 0.72), o.r * 0.46, o.r * 0.26, o.d, 0.01), cone(entre(m, ft, 0.72), ft, o.r * 0.25, 0.004, e, 0.006), ...[0.22, 0.4].map((t) => { const q = entre(kn, ft, t); return cone([q[0] + d[0] * o.r * 0.4, q[1], q[2] + d[2] * o.r * 0.4], [q[0] + d[0] * (o.r * 0.4 + 0.05), q[1] + 0.02, q[2] + d[2] * (o.r * 0.4 + 0.05)], o.r * 0.18, 0.002, e, 0.005); })] });
   }
 }
-function legAnim({ t, phase, run, st, k, B }: Pose, first: number, n: number, rear = 0) {
+export function legAnim({ t, phase, run, st, k, B }: Pose, first: number, n: number, rear = 0) {
   const N = n / 2;
   for (let i = 0; i < n; i++) {
     const s = i < N ? 1 : -1, j = i % N, up = B[first + i * 2], lo = B[first + 1 + i * 2], ph = phase * 1.6 + ((j + (s > 0 ? 0 : 1)) % 2) * PI;
@@ -28,7 +28,7 @@ function legAnim({ t, phase, run, st, k, B }: Pose, first: number, n: number, re
     }
   }
 }
-const lunge = ({ t, st, k, root }: Pose, d = 0.4) => {
+export const lunge = ({ t, st, k, root }: Pose, d = 0.4) => {
   const dead = st === "dead";
   root.position.set(0, dead ? -0.1 * k : sin(t * 2.4) * 0.012 - (st === "windup" ? 0.05 * k : 0), st === "strike" ? d * sin(k * PI) : st === "windup" ? -0.12 * k : 0);
   root.rotation.set(st === "windup" ? -0.2 * k : st === "strike" ? 0.12 : st === "hit" ? -0.2 * (1 - k) : 0, 0, dead ? 0.35 * k : 0);

@@ -382,6 +382,35 @@ def esconderijo():
     t.bate(12, 24, {CONGA_ABAFADA: [(0, .7), (1.5, .45), (2, .6), (3.5, .5)], CHOCALHO: [(q * .5, .4 + .2 * (q % 2)) for q in range(8)]}, 62)
     return m
 
+def moinho():
+    # a valsa que a banda tocava no coreto na noite em que a água chegou, lembrada devagar, lá de baixo. A mó marca o tempo, e nunca adianta
+    m = Musica("moinho", 84, 3, 36, 53, "igreja", -23)
+    A = "Dm | Gm | A | Dm | Bb | Gm | A | A"
+    A2 = "Dm | Gm | A | Dm | Bb | Gm | A | Dm"
+    B = "F | C | Gm | Dm | Bb | F | Gm | A"
+    a = "D5:2 A4:1 | Bb4:2 G4:1 | A4:1 C#5:1 E5:1 | D5:3 | F5:2 D5:1 | Bb4:2 D5:1 | C#5:2 E5:1 | A4:2 r:1"
+    a2 = "D5:2 A4:1 | Bb4:2 G4:1 | A4:1 C#5:1 E5:1 | D5:3 | F5:2 D5:1 | Bb4:1 A4:1 G4:1 | E4:1 G4:1 C#5:1 | D5:3"
+    b = "A4:2 C5:1 | G4:2 E5:1 | D5:2 Bb4:1 | A4:3 | D5:2 F5:1 | C5:2 A4:1 | Bb4:1 A4:1 G4:1 | A4:2 r:1"
+    for x, y in ((A, a), (A2, a2), (B, b)): confere("moinho", 0, x, y, 3)
+    # a mó: madeira no um, e o eixo respondendo atrasado
+    t = m.parte(0, -31, -0.35, 0.6, bateria=True)
+    t.bate(0, 36, {CHOCALHO: [(0, .8), (1.5, .45)]}, 44)
+    # caixinha de música: é como a melodia fica quando ninguém mais a toca direito
+    cx = m.parte(10, -25, 0.15, 0.7)
+    cx.canto(4, a, 58), cx.canto(28, a2, 54)
+    h = m.parte(46, -26, -0.2, 0.6)
+    v = [(0, 0, 1.0), (1, 2, .55), (2, 3, .5)]
+    h.dedilha(0, "Dm | Dm | Gm | A", v, 38, 52, 2.6)
+    for c, x in ((4, A), (12, A2), (20, B), (28, A2)): h.dedilha(c, x, v, 38, 55, 2.6)
+    # a tuba do coreto, sozinha, lá no fundo
+    tu = m.parte(58, -25.5, 0.3, 0.75, agudo=1500)
+    for q, x in ((12, A2), (20, B)): tu.baixo(q, x, [(0, "r", 1.4, 1)], 31, 60)
+    vc = m.parte(42, -23.5, -0.1, 0.6, agudo=4200)
+    vc.canto(12, a2, 70, -1), vc.canto(20, b, 74, -1)
+    c = m.parte(48, -30, 0, 0.7)
+    c.cama(12, A2, 55, 3, 40), c.cama(20, B, 57, 3, 48), c.cama(28, A2, 55, 3, 40)
+    return m
+
 def chefe():
     m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
     A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
@@ -491,4 +520,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, acampamento, fortim, mina, cripta, esconderijo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, acampamento, fortim, mina, cripta, esconderijo, moinho, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

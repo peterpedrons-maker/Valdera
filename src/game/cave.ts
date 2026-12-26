@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { CAVE_ENTRANCES, FLOORS, FS, type Floor, type Prop } from "../sim/data/caves";
 import { flameMesh } from "./flame";
-import { montaMina } from "./mina";
+import { aguaMat } from "./water";
+import { type Giro, montaMina } from "./mina";
 import { boulder, placed } from "./flora";
 import { C, box, pc, wall as slab, type Geo, type V3 } from "./kit";
 import { animeMaterial } from "./materials";
@@ -25,6 +26,8 @@ export interface CaveScene {
   flames: { mesh: THREE.Mesh; seed: number }[];
   map: HTMLCanvasElement; // minimapa, 1 pixel por metro
   floor: Floor;
+  giros: Giro[]; // rodas e mós andando
+  agua: THREE.ShaderMaterial | null;
 }
 const cyl = (a: number, b: number, h: number, s = 9) => new THREE.CylinderGeometry(a, b, h, s);
 const ss = (a: number, b: number, t: number) => {
@@ -107,6 +110,36 @@ function propGeo(q: Prop, dark: boolean): Geo[] {
   return [];
 }
 
+// água rasa por cima do chão: some na beirada seca, encosta na parede
+function agua(f: Floor, group: THREE.Group): THREE.ShaderMaterial {
+  const mat = aguaMat([0.07, 0.14, 0.13], [0.03, 0.1, 0.1], [0.015, 0.06, 0.07], 0.12, 0.55), open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[Math.round(z) * FS + Math.round(x)] > 0;
+  const seco: [number, number][] = [];
+  const molha = (x: number, z: number) => f.agua!.some(([a, b, c, d]) => x >= a - 0.5 && x <= c + 0.5 && z >= b - 0.5 && z <= d + 0.5);
+  for (let z = 0; z < FS; z++) for (let x = 0; x < FS; x++) if (open(x, z) && !molha(x, z)) seco.push([x, z]);
+  const id = new Map<number, number>(), pos: number[] = [], dep: number[] = [], idx: number[] = [], P = 2;
+  const v = (i: number, j: number) => {
+    const k = j * 1000 + i, o = id.get(k);
+    if (o !== undefined) return o;
+    const x = i / P - 0.5, z = j / P - 0.5;
+    let d = 1.6;
+    for (const [a, b] of seco) if (Math.abs(a - x) < 2.2 && Math.abs(b - z) < 2.2) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(a - x) - 0.5), Math.max(0, Math.abs(b - z) - 0.5)));
+    pos.push(f.ox + x, 0.09, f.oz + z), dep.push((d - 0.5 - 0.42 * Math.sin(x * 1.7 + z * 0.4) * Math.sin(z * 1.3 - x * 0.6) - 0.16 * Math.sin(x * 4.1 + z * 2.3)) * 0.34), id.set(k, id.size);
+    return id.size - 1;
+  };
+  for (let j = 0; j < FS * P; j++) for (let i = 0; i < FS * P; i++) {
+    const x = Math.floor(i / P), z = Math.floor(j / P);
+    if (!molha(x, z) || !(open(x, z) || open(x + 1, z) || open(x - 1, z) || open(x, z + 1) || open(x, z - 1))) continue;
+    const a = v(i, j), b = v(i + 1, j), c = v(i, j + 1), d = v(i + 1, j + 1);
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry(), n = dep.length;
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)), g.setAttribute("depth", new THREE.Float32BufferAttribute(dep, 1)), g.setAttribute("rc", new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2)), g.setAttribute("flow", new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, mat);
+  m.renderOrder = -5, m.frustumCulled = false, m.userData.soft = true, (mat.depthWrite = false);
+  group.add(m);
+  return mat;
+}
 // ------------------------------------------------------------------ um andar
 const cache = new Map<number, CaveScene>();
 export const forgetCaves = () => cache.clear();
@@ -116,9 +149,9 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const fria = f.style === "capela", quente = f.style === "carcere", mad = f.style === "celeiro", patio = f.style === "patio", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio, porao = f.style === "porao", mina = f.style === "mina" || f.style === "cava" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
+  const fria = f.style === "capela", quente = f.style === "carcere", tabuado = f.style === "moinho", mos = f.style === "mos", lev = f.style === "levada", mad = f.style === "celeiro", patio = f.style === "patio", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev, porao = f.style === "porao", mina = f.style === "mina" || f.style === "cava" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
   const mao = !!f.obras; // planta feita à mão: a passagem costuma ser um objeto dela
-  const mat = animeMaterial({ vertexColors: true });
+  const mat = animeMaterial({ vertexColors: true }), giros: Giro[] = [];
   const add = (g: THREE.BufferGeometry, m: THREE.Material = mat, cast = true) => {
     const q = new THREE.Mesh(g, m);
     q.position.set(f.ox, 0, f.oz);
@@ -210,12 +243,12 @@ export function caveScene(i: number): CaveScene {
         const x0 = x - 0.5, x1 = x + 0.5, z0 = z - 0.5, z1 = z + 0.5;
         const uv: [number, number][] = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
         if (open(x, z) && fora(x, z)) continue;
-        if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], uv, mad ? SURF.madeira : SURF.lajota, uv.map((q) => ao(...q)), mad ? "#8f6f4c" : fria ? "#737b8a" : quente ? "#82745f" : "#7f7972");
+        if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], tabuado ? uv.map(([a, b]) => [b, a] as [number, number]) : uv, mad || tabuado ? SURF.madeira : SURF.lajota, uv.map((q) => ao(...q)), mad ? "#8f6f4c" : tabuado ? "#8c7a62" : mos ? "#958d7e" : lev ? "#5f6e68" : fria ? "#737b8a" : quente ? "#82745f" : "#7f7972");
         else if (dp(x, z) <= (patio ? 1 : 2) && !f.vao?.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)) {
           // no pátio o muro tem um quadrado de grossura e se vê também por fora
           if (patio) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) if (dp(x + a, z + b) > 1) face(...(b > 0 ? [[x0, z1], [x1, z1], x0, x1, 0.9] : b < 0 ? [[x1, z0], [x0, z0], x1, x0, 0.7] : a > 0 ? [[x1, z1], [x1, z0], z1, z0, 0.78] : [[x0, z0], [x0, z1], z0, z1, 0.78]) as Parameters<typeof face>);
           const t = dp(x, z) === 1 ? (patio ? 0.95 : 0.62) : 0.2;
-          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * (patio ? 1 : edge(...q))), mad ? "#5e4632" : fria ? "#636a78" : quente ? "#6c5f4e" : "#6f6963");
+          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * (patio ? 1 : edge(...q))), mad ? "#5e4632" : fria ? "#636a78" : lev ? "#4c5852" : tabuado || mos ? "#8a8274" : quente ? "#6c5f4e" : "#6f6963");
           const cap = (w: number, d: number, px: number, pz: number) => trims.push(mad ? slab(w, 0.2, d, SURF.madeira, "#5e4632", "#8a6a48", [px, H, pz], 0.02) : slab(w, 0.18, d, SURF.pedra, C.cut, C.cutT, [px, H, pz], 0.03));
           if (open(x, z + 1)) {
             face([x0, z1], [x1, z1], x0, x1, 1);
@@ -349,6 +382,11 @@ export function caveScene(i: number): CaveScene {
       parts, brilho, escuro,
       luz: (x, y, z, r) => void lights.push({ x: f.ox + x, y, z: f.oz + z, r, seed: 0 }),
       chama: flame,
+      gira(g, p, eixo, v) {
+        const m = add(merge(g));
+        m.position.set(f.ox + p[0], p[1], f.oz + p[2]);
+        giros.push({ obj: m, eixo, v });
+      },
       claro(x, z, w, d, k = 1) {
         // o dia entrando pela boca: mancha clara no chão, mais forte perto da saída
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; uniform float k; void main(){ float a = pow(1.0 - u.y, 1.6) * smoothstep(0.0, 0.06, u.y + (1.0 - k)) * smoothstep(0.0, 0.25, u.x) * smoothstep(1.0, 0.75, u.x); gl_FragColor = vec4(vec3(1.0, 0.94, 0.78) * a * k * 0.75, 1.0); }", uniforms: { k: { value: k } } }));
@@ -384,7 +422,7 @@ export function caveScene(i: number): CaveScene {
   for (let z = 0; z < FS; z++)
     for (let x = 0; x < FS; x++) {
       if (!open(x, z) && dp(x, z) > 1 && !patio) continue;
-      c.fillStyle = patio && (open(x, z) ? f.ceu!.some(([a, b, q, d]) => x >= a && x <= q && z >= b && z <= d) : dp(x, z) > 1) ? (open(x, z) ? "#86754f" : "#4e5c34") : !open(x, z) ? "#3a3436" : mad ? "#8a6c4a" : crypt ? "#7d7770" : f.style === "terra" || f.style === "cava" || porao ? "#7a6248" : "#6d665e";
+      c.fillStyle = patio && (open(x, z) ? f.ceu!.some(([a, b, q, d]) => x >= a && x <= q && z >= b && z <= d) : dp(x, z) > 1) ? (open(x, z) ? "#86754f" : "#4e5c34") : !open(x, z) ? "#3a3436" : mad ? "#8a6c4a" : f.agua?.some(([a, b, q, d]) => x >= a && x <= q && z >= b && z <= d) ? "#3f6a68" : tabuado ? "#8a7a62" : crypt ? "#7d7770" : f.style === "terra" || f.style === "cava" || porao ? "#7a6248" : "#6d665e";
       c.fillRect(x, z, 1, 1);
     }
   c.fillStyle = "#7ad0ff";
@@ -392,7 +430,7 @@ export function caveScene(i: number): CaveScene {
   c.fillStyle = "#ffb040";
   if (f.down) c.fillRect(f.down[0] - f.ox, f.down[1] - f.oz, 2, 2);
 
-  const s: CaveScene = { group, lights, flames, map, floor: f };
+  const s: CaveScene = { group, lights, flames, map, floor: f, giros, agua: f.agua ? agua(f, group) : null };
   cache.set(i, s);
   return s;
 }

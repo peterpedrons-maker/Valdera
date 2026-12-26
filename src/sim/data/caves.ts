@@ -8,13 +8,14 @@ import { CELEIRO_ANDARES, CELEIRO_ENTRADA } from "./celeiro";
 import { CRIPTA_ANDARES, CRIPTA_ENTRADA } from "./cripta";
 import { ESCONDERIJO_ANDARES, ESCONDERIJO_ENTRADA } from "./esconderijo";
 import { FORTIM_ANDARES, FORTIM_ENTRADA, FORTIM_SAIDA } from "./fortim";
+import { MOINHO_ANDARES, MOINHO_ENTRADA } from "./moinho";
 import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Nota, type Obra } from "./mina";
 
 export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 400;
 export const inCave = (x: number) => x > 300;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -42,6 +43,7 @@ export interface Floor {
   degraus?: ("sobe" | "desce")[];
   ceu?: [number, number, number, number][];
   vao?: [number, number, number, number][];
+  agua?: [number, number, number, number][]; // água rasa por cima do chão
   claro?: number; // luz que entra de fora, de 0 (breu) a 1
 }
 export interface Portal {
@@ -247,7 +249,7 @@ function feitaAMao(id0: string, name: string, col: number, andares: (() => Andar
     const a = mk(), id = FLOORS.length, ox = CAVE_X + col, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
     const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
     for (const p of a.props) if (p.k === "estalagmite") a.open[at(p.x, p.z)] = 2;
-    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, ceu: a.ceu, vao: a.vao, claro: fi ? 0 : claro });
+    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, ceu: a.ceu, vao: a.vao, agua: a.agua, claro: fi ? 0 : claro });
     const me = FLOORS[id], above = fi ? FLOORS[id - 1] : null, top = above ? above.down! : entrada;
     // na boca se sai andando pro sul; nas outras passagens, sempre pro lado do salão
     const perto = (q: [number, number], f: Floor | null): [number, number] => (!f ? [q[0], q[1] + 2] : [q[0], q[1] + (q[1] - f.oz > 24 ? -1 : 1)]);
@@ -267,6 +269,8 @@ feitaAMao("fortim", "Fortim Abandonado", 350, FORTIM_ANDARES, ["patio", "cripta"
 feitaAMao("cripta", "Cripta da Vila Velha", 420, CRIPTA_ANDARES, ["capela", "capela", "capela"], CRIPTA_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2], 0, "baixada");
 
 feitaAMao("esconderijo", "Esconderijo dos Bandidos", 490, ESCONDERIJO_ANDARES, ["carcere", "carcere", "carcere"], ESCONDERIJO_ENTRADA, [0, 1], [-1, 0, 1, 2], 0, "morro");
+
+feitaAMao("moinho", "Moinho Submerso", 560, MOINHO_ANDARES, ["moinho", "mos", "levada"], MOINHO_ENTRADA, [0, 1], [-1, 0, 1, 2], 0.3, "brejo");
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;

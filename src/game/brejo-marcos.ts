@@ -391,6 +391,8 @@ function moinho(S: Site, spin: WorldBuild["spinners"]) {
   fecha(S, x - 3, z + D / 2 + 1, 5.4, 1.4);
   // o portal que se vê: a água bate na verga
   boia(S, [chato(arch(1.9, 1.5, 0.2), "#0a100e", [x + 2.6, -0.5, z + D / 2 + 0.12]), ...[-1, 1].map((s) => pc(box(0.4, 1.9, 0.5, 0.05), C.cut, [x + 2.6 + s * 1.15, 0.3, z + D / 2 + 0.2], { surf: SURF.pedra, top: C.cutT })), pc(box(2.9, 0.42, 0.55, 0.05), C.cut, [x + 2.6, 1.32, z + D / 2 + 0.2], { surf: SURF.pedra, top: C.cutT }), ...mv(bote("#5a4a3a", "#8a765e"), x + 6.8, z + 5.2, 0.5, NIVEL - 0.1)]);
+  // corda nova de catador: do mourão no seco até a soleira, debaixo d'água
+  mole(S, [pau([x + 1.2, 0.55, z + 8.6], 1.3, 0.09, [0, 0, 0.06], VE, VET), smooth(new THREE.TorusGeometry(0.13, 0.03, 6, 14), "#b89c68", [x + 1.2, 0.85, z + 8.6], 1, "#e0c890", DETAIL.none, [Math.PI / 2, 0, 0]), tube([[x + 1.24, 0.85, z + 8.5], [x + 1.4, 0.34, z + 7.6], [x + 1.7, 0.12, z + 6.6], [x + 2.0, 0.02, z + 5.4], [x + 2.3, -0.1, z + 4.4], [x + 2.5, -0.35, z + 3.6]], [0.034, 0.034, 0.034, 0.034, 0.034, 0.034], "#b89c68", "#e0c890", 6)]);
   for (let i = 0; i < 5; i++) add(S, [sack("#a89c78", [0, 0, 0], 1)], x + 4.4 + (i % 3) * 0.55, z + 9.4 + Math.floor(i / 3) * 0.5);
   sombra(S, x + 5, z + 9.6, 1.4);
 }

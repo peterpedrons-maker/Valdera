@@ -3,7 +3,7 @@ import { audio, quandoTocar } from "./audio";
 
 // Música gravada (partituras em tools/partituras.py, estúdio em tools/musica.py). Cada faixa emenda nela mesma: a volta seguinte
 // entra no segundo VOLTA[nome], por cima da cauda da anterior. Lugar toca duas voltas e descansa, e sobra o som do ambiente.
-export type Faixa = "menu" | "tresvias" | "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "acampamento" | "fortim" | "mina" | "cripta" | "esconderijo" | "chefe";
+export type Faixa = "menu" | "tresvias" | "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "acampamento" | "fortim" | "mina" | "cripta" | "esconderijo" | "moinho" | "chefe";
 export type Vinheta = "nivel" | "missao" | "aceita" | "morte" | "vitoria" | "raro" | "lugar";
 const ARQ = import.meta.glob("../assets/musica/*.mp3", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const url = (n: string) => ARQ[`../assets/musica/${n}.mp3`];

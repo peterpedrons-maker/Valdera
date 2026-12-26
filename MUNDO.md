@@ -390,7 +390,7 @@ gosta de deitar na boca da comporta porque é por ali que o peixe passa: é o **
 pra enterrar, e os mortos foram em canoa, amarrados numa estaca (os caixões do Breu nunca chegaram). Os catadores mergulham e vendem o que
 trazem: porta, sino, panela. A cidade é o **Porto das Estacas** (Januário, a barqueira Bernarda, Cândida das canoas, o redeiro Ramiro, o pescador
 Genésio, a boticária Amparo, ferreiro, peixeira, estalajadeira, depósito, grifo e o menino Nico). Chega-se a pé pela **Estrada Afundada**, no
-sul da Mata do Breu. O **Moinho Submerso** (porta coberta até a verga, roda girando ao contrário) já está à vista, fechado até virar masmorra.
+sul da Mata do Breu. O **Moinho Submerso** (porta coberta até a verga, roda girando ao contrário) é a masmorra de desafio daqui: entra-se mergulhando.
 A água é de verdade: no raso se anda, no fundo não, e a passagem é por dique e tábua (`agua`, `fundo` e `tabua` em `src/sim/data/brejo.ts`).
 
 ### A lista
@@ -460,7 +460,7 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 | 27 | Fortim Abandonado ✅ | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo e Médio) |
 | 30 | Serraria Velha | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
 | 33 | Casulos do Breu | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
-| 35 | Moinho Submerso | Brejo Fundo | D | Cinzel (Médio) |
+| 35 | Moinho Submerso ✅ | Brejo Fundo | D | Cinzel (Médio) |
 | 37 | Poços de Ferrovale | Minas de Ferrovale | E | Armas pesadas |
 | 39 | Castelo dos Desertores | Campos de Altamonte | E | Escudos, conjunto Desertor |
 | 42 | Templo Afundado | Praia Cinza | E | Armas mágicas, conjunto Salineiro |
@@ -566,6 +566,23 @@ primeiro dia, viu o que tinha dentro e encostou de novo. Finge há três anos, p
 
 Quem passa pela porta quarenta acha o Intendente sentado, com o cofre vazio no colo e o livro do soldo no chão: "amanhã eu conto a eles".
 Zulmira dá três missões (Trinco, Cunha e Brites), que completam o conjunto do Carcereiro começado na Baixada.
+
+### Moinho Submerso ✅ (34 a 37, desafio)
+
+**A história:** do brejo só se vê a casa da roda. O moinho de verdade o império fez por baixo do dique: tulha, doze casais de mós e a levada.
+Januário era o moleiro; Damásia, a mulher dele, mandava lá dentro. Na noite em que o dique cedeu, nove pessoas estavam lá acabando a colheita, e
+a água passou da porta. Com a comporta tapada, a água volta pela levada e toca a roda pro lado errado. Roda ao contrário empurra ar pra dentro:
+foi o que salvou os nove. Mas pedra ao contrário não solta o que mói, puxa. Quando o arroz acabou, ela puxou o que havia no brejo, junco, concha e
+osso, e farinha de quem não foi enterrado não deixa morrer. Damásia entendeu a conta: **se a água baixar, a roda para; se a roda para, acaba o
+ar.** Onze anos depois alguém abriu a comporta por fora. Ela desceu e fechou por dentro. Era Januário, e nenhum dos dois soube do outro.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. A casa da roda | A escada que sai da água, a corda de um catador que não voltou, o caderno parado no meio da linha, seis tulhas vazias (uma raspada a colher), sessenta anos de saco cheio com nome de freguês | Enfarinhados, ensacadoras, rebolos, massa azeda | **Balbina**, nas três peneiras |
+| 2. As doze mós | Onze casais girando pra esquerda e uma base vazia com o risco no chão, nove pratos e uma flor de papel nova, o rol sem nenhum nome riscado, o pote de fermento do ano da cheia | Os mesmos, e pitus na descida | **O Casal**, passeando na rampa dos sacos |
+| 3. A levada | NÃO ABRAM, a carvão, na altura de quem vem mergulhando; dezoito portas da Várzea na ordem das ruas, as cadeiras do coreto e a tuba areada; a comporta de dentro e o risco FECHEI; uma cama só, com um avental de homem passado | Bagres, pitus, os últimos da turma | **O Cevado**, no tanque do farelo, e **Damásia**, no sarilho |
+
+As missões ficam no Porto das Estacas: Rosalva (Balbina), Belmiro (o Casal), Genésio (o Cevado) e Januário (Damásia, depois do Boca-Larga).
 
 ### Fortim Abandonado ✅ (25 a 28, desafio)
 

@@ -1305,6 +1305,7 @@ export class Game {
     sfx.escada();
     const f = FLOORS[i];
     if (f?.id === "fortim-1" && dir === "down") return this.say("Você entrou no Fortim Abandonado (masmorra de desafio, níveis 25 a 28). Cada chefe aparece uma vez por dia.", "#cfc4a8");
+    if (f?.id === "moinho-1" && dir === "down") return this.say("Você prendeu o ar e entrou no Moinho Submerso (masmorra de desafio, níveis 34 a 37). Cada chefe aparece uma vez por dia.", "#cfc4a8");
     if (f?.id === "esconderijo-1" && dir === "down") return this.say("Você entrou no Esconderijo dos Bandidos (masmorra, níveis 23 a 25).", "#cfc4a8");
     if (f?.id === "cripta-1" && dir === "down") return this.say("Você entrou na Cripta da Vila Velha (masmorra, níveis 20 a 22).", "#cfc4a8");
     if (f?.id === "celeiro-1" && dir === "down") return this.say("Você entrou no Celeiro Abandonado (masmorra, níveis 17 a 20).", "#cfc4a8");
@@ -1799,6 +1800,11 @@ export class Game {
         const f = 0.75 + 0.25 * Math.sin(this.time * 13 + fl.seed) * Math.sin(this.time * 7.3 + fl.seed * 2), s = fl.mesh.userData.s as number;
         fl.mesh.scale.set(s, s * (0.95 + f * 0.15), s);
       }
+      for (const g of this.cave.giros) {
+        if (g.eixo === "balanca") g.obj.rotation.z = Math.sin(this.time * g.v * 2) * 0.09;
+        else g.obj.rotation[g.eixo] += dt * g.v;
+      }
+      if (this.cave.agua) this.cave.agua.uniforms.uTime.value = this.time;
     } else {
       (PINCEL.ms = voa ? (this.voo.nuvem > 0.9 ? 16 : PINCEL.falta ? 5 : 2) : 6), (PINCEL.voo = voa);
       this.land.update(dt, this.camAt, this.camAt, voa ? LONGE : p);
