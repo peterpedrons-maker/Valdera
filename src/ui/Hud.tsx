@@ -7,6 +7,7 @@ import { Bar, Icon, hideTip, tipFor, Face } from "./kit";
 import { SkillInfo, type StartRef } from "./Skills";
 import { ILLS } from "@/game/perigo";
 import type { WinId } from "./Windows";
+import { OFICIOS } from "@/sim/data/oficios";
 
 // Tudo que fica sempre na tela, por cima do mapa.
 export type P = { game: Game; hud: Hud };
@@ -64,7 +65,7 @@ export function Target({ game, hud }: P) {
   );
 }
 
-const DOT: Record<string, string> = { mob: "#ff9a4a", angry: "#ff3320", npc: "#8fdcff" };
+const DOT: Record<string, string> = { mob: "#ff9a4a", angry: "#ff3320", npc: "#8fdcff", mineracao: "#c8b8a8", lenhador: "#c8925a", ervas: "#a8e86a" };
 export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const span = game.mini.ox > 0 ? 44 : 64; // metros visíveis
@@ -98,7 +99,11 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
       }
       c.fillStyle = DOT[d.k];
       c.beginPath();
-      c.arc(x + S / 2, y + S / 2, d.k === "npc" ? 4.5 : 5, 0, 7);
+      if (d.k in OFICIOS) {
+        // coleta: losango pequeno, pra não confundir com monstro
+        for (const [a, b] of [[0, -5.5], [5.5, 0], [0, 5.5], [-5.5, 0]]) c.lineTo(x + S / 2 + a, y + S / 2 + b);
+        c.closePath();
+      } else c.arc(x + S / 2, y + S / 2, d.k === "npc" ? 4.5 : 5, 0, 7);
       c.fill();
       c.stroke();
     }
@@ -258,7 +263,7 @@ export function CastBar({ hud }: { hud: Hud }) {
   if (!c) return null;
   return (
     <div className="castbar">
-      <Icon of="golpes" id={c.id} />
+      {c.id.startsWith("colher") ? <Icon of="itens" id={c.id.replace("colher", "ferr") + "-1"} /> : <Icon of="golpes" id={c.id} />}
       <span>{c.k < 0 ? "Descansando. Ande pra levantar" : c.name}</span>
       {c.k >= 0 && <i><u style={{ transform: `scaleX(${c.k})` }} /></i>}
     </div>
@@ -266,7 +271,7 @@ export function CastBar({ hud }: { hud: Hud }) {
 }
 
 const MENU: [WinId, string, string, string][] = [
-  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
+  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
 ];
 export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (w: WinId) => void }) {
   const ready = hud.quests.some((q) => q.ready), left: Partial<Record<WinId, number>> = { personagem: hud.points, habilidades: hud.sp };

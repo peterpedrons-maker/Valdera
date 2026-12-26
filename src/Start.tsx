@@ -103,9 +103,11 @@ export function Controls({ touch }: { touch: boolean }) {
       {!touch && (
         <>
           <dt>Janelas</dt>
-          <dd>C personagem, K habilidades, B mochila, L missões, M mapa, Esc opções</dd>
+          <dd>C personagem, K habilidades, B mochila, O ofícios, L missões, M mapa, Esc opções</dd>
         </>
       )}
+      <dt>Coletar</dt>
+      <dd>{touch ? "toque" : "clique"} no veio, na árvore de fita vermelha ou na erva; a ferramenta se compra com o Nilo</dd>
       <dt>Casas</dt>
       <dd>ande até a porta ou clique na casa; as lojas ficam lá dentro</dd>
       <dt>Cavernas</dt>

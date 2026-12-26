@@ -1,0 +1,142 @@
+import type { Character } from "./character";
+import { ITEM_TPL } from "./data/items";
+import { FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECURSO, SACO_MAX, TIERS_T, XP_T, chanceAchado, recursosDe, tempoColeta, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
+import type { Rng } from "./rng";
+
+// Regras da coleta e dos ofícios (dados em data/oficios.ts). TypeScript puro: no online, roda no servidor.
+
+// ------------------------------------------------------------------ nível, ferramenta e Saco de Recursos
+export const oficioLv = (ch: Character, of: OficioId) => ch.d.of?.[of]?.[0] ?? 1;
+export const oficioXp = (ch: Character, of: OficioId) => ch.d.of?.[of]?.[1] ?? 0;
+export const ferrLv = (ch: Character, of: OficioId) => ch.d.ferr?.[of] ?? 0;
+// soma experiência; devolve o nível novo quando sobe
+export function aprende(ch: Character, of: OficioId, xp: number): number {
+  const t = ((ch.d.of ??= {})[of] ??= [1, 0]);
+  const antes = t[0];
+  t[1] += xp;
+  while (t[0] < OFICIO_MAX && t[1] >= xpOficio(t[0])) (t[1] -= xpOficio(t[0])), t[0]++;
+  if (t[0] >= OFICIO_MAX) t[1] = 0;
+  return t[0] > antes ? t[0] : 0;
+}
+// recurso mora no saco; o resto, na mochila
+export const quanto = (ch: Character, id: string) => (RECURSO[id] ? ch.d.rec?.[id] ?? 0 : ch.count(id));
+export function poeSaco(ch: Character, id: string, n: number) {
+  const s = (ch.d.rec ??= {}), q = Math.min(SACO_MAX, (s[id] ?? 0) + n) - (s[id] ?? 0);
+  s[id] = (s[id] ?? 0) + q;
+  return q;
+}
+function gasta(ch: Character, id: string, n: number) {
+  if (!RECURSO[id]) return void ch.consume(id, n);
+  ch.d.rec![id] -= n;
+  if (ch.d.rec![id] <= 0) delete ch.d.rec![id];
+}
+
+// ------------------------------------------------------------------ balcão
+export const nomeDe = (id: string) => RECURSO[id]?.nome ?? ITEM_TPL[id].name;
+// quantas vezes dá pra fazer agora
+export const rende = (ch: Character, r: Receita) => Math.max(0, Math.min(99, ...r.entra.map(([id, n]) => Math.floor(quanto(ch, id) / n)), r.ouro ? Math.floor(ch.d.gold / r.ouro) : 99));
+export type Feito = { ok: false; reason: string } | { ok: true; text: string; subiu: number; of: OficioId };
+export function faz(ch: Character, r: Receita, vezes: number): Feito {
+  if (oficioLv(ch, r.of) < r.nivel) return { ok: false, reason: `Precisa de ${OFICIOS[r.of].nome} ${r.nivel}.` };
+  const n = Math.min(Math.round(vezes), rende(ch, r));
+  if (n < 1) return { ok: false, reason: "Falta material ou ouro." };
+  const [id, q] = r.sai;
+  let fez = n;
+  if (RECURSO[id]) {
+    if ((ch.d.rec?.[id] ?? 0) + q * n > SACO_MAX) return { ok: false, reason: "O saco não aguenta mais disso." };
+    poeSaco(ch, id, q * n);
+  } else {
+    // o que não couber na mochila não chega a ser feito
+    const sobrou = ch.pickUp({ uid: ch.uid(), tpl: id, qty: q * n });
+    fez = n - Math.ceil(sobrou / q);
+    if (sobrou % q) ch.consume(id, q - (sobrou % q));
+    if (!fez) return { ok: false, reason: "Mochila cheia." };
+  }
+  for (const [e, k] of r.entra) gasta(ch, e, k * fez);
+  ch.d.gold -= r.ouro * fez;
+  return { ok: true, text: `${nomeDe(id)}${q * fez > 1 ? ` ×${q * fez}` : ""}.`, subiu: aprende(ch, r.of, r.xp * fez), of: r.of };
+}
+// próxima ferramenta de um ofício e o que falta pra ela
+export function proxFerr(ch: Character, of: OficioId) {
+  const n = ferrLv(ch, of), p = FERRAMENTA[of][n];
+  if (!p) return null;
+  const falta = oficioLv(ch, of) < p.nivel ? `Precisa de ${OFICIOS[of].nome} ${p.nivel}.` : p.custa.some(([id, q]) => quanto(ch, id) < q) ? "Falta material." : ch.d.gold < p.ouro ? "Ouro insuficiente." : null;
+  return { n: n + 1, nome: NOME_F(of, n + 1), ...p, falta };
+}
+export function pegaFerr(ch: Character, of: OficioId): { ok: boolean; text: string } {
+  const p = proxFerr(ch, of);
+  if (!p) return { ok: false, text: "Não há ferramenta melhor por enquanto." };
+  if (p.falta) return { ok: false, text: p.falta };
+  for (const [id, q] of p.custa) gasta(ch, id, q);
+  ch.d.gold -= p.ouro;
+  (ch.d.ferr ??= {})[of] = p.n;
+  return { ok: true, text: `${p.nome} no cinto.` };
+}
+
+// ------------------------------------------------------------------ pontos no mundo
+export interface Ponto {
+  id: number;
+  reg: number;
+  of: OficioId;
+  tier: Regiao["tier"];
+  x: number;
+  z: number;
+  resta: number; // coletas até se esgotar
+  seed: number;
+}
+export class Jazidas {
+  pontos: Ponto[] = [];
+  regs: { r: Regiao; lugar: () => [number, number] | null }[] = [];
+  private volta: { reg: number; t: number }[] = [];
+  private seq = 1;
+  constructor(private rng: Rng, private ocupa: (x: number, z: number, on: boolean) => void) {}
+  // `lugar` sorteia um quadrado bom desta região (quem conhece o mapa é o jogo)
+  abre(r: Regiao, lugar: () => [number, number] | null) {
+    const i = this.regs.push({ r, lugar }) - 1;
+    for (let k = 0; k < r.n; k++) if (!this.nasce(i)) this.volta.push({ reg: i, t: 5 + k * 5 });
+  }
+  private nasce(reg: number): boolean {
+    const { r, lugar } = this.regs[reg], q = lugar();
+    if (!q) return false;
+    this.pontos.push({ id: this.seq++, reg, of: r.of, tier: r.tier, x: q[0], z: q[1], resta: this.rng.int(2, 4), seed: this.rng.int(1, 999) });
+    this.ocupa(q[0], q[1], true);
+    return true;
+  }
+  update(dt: number) {
+    for (const v of [...this.volta]) {
+      if ((v.t -= dt) > 0) continue;
+      if (this.nasce(v.reg)) this.volta.splice(this.volta.indexOf(v), 1);
+      else v.t = 20;
+    }
+  }
+  em(x: number, z: number) {
+    return this.pontos.find((p) => p.x === x && p.z === z) ?? null;
+  }
+  // por que não dá, ou null
+  impede(ch: Character, p: Ponto): string | null {
+    const o = OFICIOS[p.of], f = ferrLv(ch, p.of), t = TIERS_T.indexOf(p.tier) + 1;
+    if (!f) return `Precisa de uma ${o.ferramenta}. O Nilo vende, em Tresvias.`;
+    if (oficioLv(ch, p.of) < NIVEL_T[p.tier]) return `Precisa de ${o.nome} ${NIVEL_T[p.tier]}.`;
+    if (f < t) return `A sua ferramenta não dá conta. Precisa de ${NOME_F(p.of, t)}.`;
+    return null;
+  }
+  tempo(ch: Character, p: Ponto) {
+    return tempoColeta(oficioLv(ch, p.of), ferrLv(ch, p.of));
+  }
+  colhe(ch: Character, p: Ponto): { id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean } {
+    const lv = oficioLv(ch, p.of), l = recursosDe(p.of, p.tier), achado = this.rng.chance(chanceAchado(lv, ferrLv(ch, p.of)));
+    let id = l.find((q) => q.achado)!.id;
+    if (!achado) {
+      let k = this.rng.next() * l.reduce((s, q) => s + q.peso, 0);
+      id = (l.find((q) => q.peso && (k -= q.peso) <= 0) ?? l[0]).id;
+    }
+    const n = achado ? 1 : this.rng.chance(0.25 + lv * 0.004) ? 2 : 1, pos = poeSaco(ch, id, n);
+    const fim = --p.resta <= 0;
+    if (fim) {
+      this.pontos.splice(this.pontos.indexOf(p), 1);
+      this.ocupa(p.x, p.z, false);
+      this.volta.push({ reg: p.reg, t: this.rng.range(60, 240) });
+    }
+    return { id, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1)), cheio: !pos, fim };
+  }
+}

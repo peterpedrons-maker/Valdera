@@ -6,7 +6,7 @@ import type { Rng } from "./rng";
 import type { ItemInstance, StatKey } from "./types";
 
 // Ferreiro e Gravador (REGRAS.md, seção 12). O item nunca quebra: no refino ele pode voltar de
-// nível; na gravação só se perde o material.
+// nível; na runa só se perde o material.
 
 export const REFINE_MAX = 9;
 const CHANCE = [95, 90, 85, 70, 60, 45, 30, 18, 10];
@@ -61,15 +61,15 @@ export const engraveGold = (it: ItemInstance) => Math.round(80 + tpl(it.tpl).lev
 
 export function engrave(ch: Character, uid: string, i: number, scroll: string, ess: number, pure: boolean, rng: Rng): CraftResult {
   const it = ch.find(uid), s = ITEM_TPL[scroll], g = it && engraveGold(it);
-  if (!it || !s?.engrave || !socketed(it)) return no("Isto não dá pra gravar.");
+  if (!it || !s?.engrave || !socketed(it)) return no("Isto não recebe runa.");
   const t = tierOf(tpl(it.tpl).level), e = `essencia-${t}`, p = `essencia-pura-${t}`;
   if (i >= (it.sockets ?? 0) || i < 0) return no("Este encaixe não existe.");
-  if (it.engr?.[i]) return no("Este encaixe já está gravado. Use o Solvente antes.");
-  if (s.tier !== t) return no("O pergaminho não alcança o nível deste item.");
+  if (it.engr?.[i]) return no("Este encaixe já tem runa. Use o Solvente antes.");
+  if (s.tier !== t) return no("Esta runa é de outro nível de item.");
   if (!engravable(it).includes(s.engrave)) return no("Este atributo não entra neste tipo de item.");
-  if (it.engr?.some((q) => q?.stat === s.engrave)) return no("Este item já tem esse atributo gravado.");
+  if (it.engr?.some((q) => q?.stat === s.engrave)) return no("Este item já tem essa runa.");
   ess = Math.max(1, Math.min(ESS_MAX, Math.round(ess)));
-  if (!ch.count(scroll)) return no("Você não tem esse pergaminho.");
+  if (!ch.count(scroll)) return no("Você não tem essa runa.");
   if (ch.count(e) < ess) return no("Falta Essência Rúnica.");
   if (pure && !ch.count(p)) return no("Você não tem Essência Pura.");
   if (ch.d.gold < g!) return no("Ouro insuficiente.");
@@ -77,7 +77,7 @@ export function engrave(ch: Character, uid: string, i: number, scroll: string, e
   ch.consume(scroll, 1);
   ch.consume(e, ess);
   if (pure) ch.consume(p, 1);
-  if (!rng.chance(engraveChance(ess) / 100)) return { ok: true, done: false, text: "A gravação falhou. O pergaminho e a essência se perderam." };
+  if (!rng.chance(engraveChance(ess) / 100)) return { ok: true, done: false, text: "A runa trincou. Ela e a essência se perderam." };
   const o = levelOdds(ess, pure);
   let roll = rng.next() * 100, lv = 1;
   for (let k = 0; k < 4; k++) if ((roll -= o[k]) <= 0 && o[k] > 0) { lv = k + 1; break; }
@@ -85,7 +85,7 @@ export function engrave(ch: Character, uid: string, i: number, scroll: string, e
   while (it.engr.length < it.sockets!) it.engr.push(null);
   it.engr[i] = { stat: s.engrave, lv };
   ch.recompute();
-  return { ok: true, done: true, text: `Gravação de nível ${lv}!` };
+  return { ok: true, done: true, text: `A runa pegou, no nível ${lv}!` };
 }
 export function chisel(ch: Character, uid: string): CraftResult {
   const it = ch.find(uid);

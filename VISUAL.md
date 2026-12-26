@@ -178,6 +178,11 @@ realista, não é anime, não é chibi.
 - Copa = cachos redondos de folha miúda, claros no lado do sol. Folha do mesmo tamanho em toda árvore.
 - Pedra puxa pro **cinza quente**; nunca azulada.
 
+**Pontos de coleta** (`src/game/coleta.ts`): se reconhecem de longe e não se confundem com enfeite. O veio é pedra fria, maior que as do cenário,
+com o metal à mostra na face que a câmera vê (cada lasca pousa por raio na pedra). A árvore de corte tem tronco limpo e um pano vermelho amarrado: a
+copa fica alta, senão a câmera de cima tapa a marca. A erva tem folha larga e flor da cor do tier. O gesto mostra a ferramenta na mão, e o golpe solta
+lascas da cor do material.
+
 ## 8. Luz
 - Sol do leste-sul, sombra fria, sombra de contato (SSAO) em fresta e pé de parede.
 - Noite azul com círculos de luz quente: janela, lampião, tocha, forja, fogueira.

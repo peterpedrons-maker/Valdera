@@ -1774,6 +1774,18 @@ DEFS.montaria = {
     { t: 1.2, p: MONTADO, e: "inOut" },
   ],
 };
+// coleta: ferramenta na mão direita, a esquerda ajuda no cabo. O instante da batida está em BATIDA
+const PES: PoseDef = { h: -0.09, thighL: [-30, 0, 9], shinL: [36, 0, 0], footL: [-6, 0, 0], thighR: [16, 0, -9], shinR: [30, 0, 0], footR: [-46, 0, 0] };
+export const BATIDA: Record<string, number[]> = { "colher-mineracao": [0.68], "colher-lenhador": [0.62], "colher-ervas": [0.34, 0.86] };
+const PIC_ALTO: PoseDef = P(PES, { hips: [-4, -14, 0], spine: [-10, -8, 0], chest: [-8, -10, 0], head: [6, 14, 0], clavicleR: [0, 0, 14], upperArmR: [-138, 0, -12], foreArmR: [-48, 0, 0], handR: [34, 0, 0], upperArmL: [-122, 0, -8], foreArmL: [-62, 0, 0], handL: [10, 0, 0] });
+const PIC_BATE: PoseDef = P(PES, { h: -0.13, hips: [6, 8, 0], spine: [16, 4, 0], chest: [10, 6, 0], head: [2, -4, 0], clavicleR: [0, 0, 0], upperArmR: [-100, 0, -6], foreArmR: [-16, 0, 0], handR: [62, 0, 0], upperArmL: [-92, 0, -14], foreArmL: [-32, 0, 0], handL: [10, 0, 0], thighL: [-38, 0, 9], shinL: [46, 0, 0] }); // para na face da pedra
+DEFS["colher-mineracao"] = { dur: 1.35, loop: true, keys: [{ t: 0, p: PIC_BATE }, { t: 0.4, p: PIC_ALTO, e: "inOut" }, { t: 0.46, p: PIC_ALTO }, { t: 0.62, p: PIC_BATE, e: "in" }, { t: 0.74, p: P(PIC_BATE, { spine: [13, 4, 0], upperArmR: [-106, 0, -6] }), e: "out" }, { t: 1.35, p: PIC_BATE, e: "inOut" }] };
+const MAC_ATRAS: PoseDef = P(PES, { hips: [0, -24, 0], spine: [6, -26, 0], chest: [4, -26, 0], head: [2, 52, 0], upperArmR: [-62, -58, -18], foreArmR: [-66, 0, 0], handR: [62, 0, 0], upperArmL: [-66, -46, 6], foreArmL: [-58, 0, 0], handL: [10, 0, 0] });
+const MAC_BATE: PoseDef = P(PES, { h: -0.12, hips: [4, 12, 0], spine: [14, 16, 0], chest: [8, 18, 0], head: [-4, -34, 0], upperArmR: [-72, 6, -6], foreArmR: [-16, 0, 0], handR: [86, 0, 0], upperArmL: [-60, 0, -10], foreArmL: [-48, 0, 0], handL: [10, 0, 0] });
+DEFS["colher-lenhador"] = { dur: 1.25, loop: true, keys: [{ t: 0, p: MAC_BATE }, { t: 0.36, p: MAC_ATRAS, e: "inOut" }, { t: 0.42, p: MAC_ATRAS }, { t: 0.56, p: MAC_BATE, e: "in" }, { t: 0.72, p: P(MAC_BATE, { chest: [8, 14, 0] }), e: "out" }, { t: 1.25, p: MAC_BATE, e: "inOut" }] };
+const ERV: PoseDef = { h: -0.42, hips: [12, 0, 0], spine: [30, 0, 0], chest: [14, 0, 0], head: [4, 0, 0], thighL: [-92, 0, 12], shinL: [104, 0, 0], footL: [-14, 0, 0], thighR: [-8, 0, -8], shinR: [112, 0, 0], footR: [-52, 0, 0], upperArmL: [-64, 0, 4], foreArmL: [-34, 0, 0], handL: [20, 0, 0], upperArmR: [-58, -26, -16], foreArmR: [-42, 0, 0], handR: [58, 0, 0] };
+const ERV2: PoseDef = P(ERV, { spine: [34, 6, 0], upperArmR: [-62, 20, -4], foreArmR: [-26, 0, 0], handR: [70, 0, 0], foreArmL: [-44, 0, 0] });
+DEFS["colher-ervas"] = { dur: 1.04, loop: true, keys: [{ t: 0, p: ERV }, { t: 0.18, p: ERV }, { t: 0.34, p: ERV2, e: "in" }, { t: 0.52, p: ERV, e: "inOut" }, { t: 0.7, p: ERV }, { t: 0.86, p: ERV2, e: "in" }, { t: 1.04, p: ERV, e: "inOut" }] };
 DEFS.standUp = {
   dur: 0.55,
   keys: [

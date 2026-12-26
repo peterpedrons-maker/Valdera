@@ -1,3 +1,4 @@
+import { Jazidas, type Ponto } from "./coleta";
 import * as B from "./bicho";
 import { ROUPA, hoje, type Character } from "./character";
 import { CAPS } from "./stats";
@@ -165,8 +166,10 @@ export type Ev =
   | { k: "phase"; id: number; n: number } // chefe virou de fase
   | { k: "boss"; id: number } // a luta com o chefe começou
   | { k: "summon"; id: number }
-  | { k: "floor"; dir: "up" | "down"; floor: number };
+  | { k: "floor"; dir: "up" | "down"; floor: number }
+  | EvColeta;
 
+export type EvColeta = { k: "colheu"; ponto: Ponto; id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean };
 export const GCD = 1; // intervalo entre habilidades
 const SLOW = 0.6;
 const LEASH = 15;
@@ -189,7 +192,8 @@ export class TileWorld {
   follow = true;
   cds: Record<string, number> = {};
   gcd = 0;
-  chan: { id: string; t: number; max: number } | null = null; // parado, usando algo que leva tempo
+  chan: { id: string; t: number; max: number; ponto?: Ponto } | null = null; // parado, usando algo que leva tempo (`ponto`: coletando)
+  jaz: Jazidas; // pontos de coleta
   private queued: string | null = null;
   private taught = new Set<string>();
   potCd = 0;
@@ -225,6 +229,7 @@ export class TileWorld {
   constructor(public ch: Character, public map: TileMap, public rng: Rng, zones: SpawnZone[], start: [number, number], pos: Vec3, private mkPos: () => Vec3, private npcAt: (x: number, z: number) => boolean) {
     this.me = { ...walker(start[0], start[1], pos), path: [], dir: [0, 0], atk: 0, swing: 0, dead: false, goal: null, reach: null };
     this.occ.add(key(start[0], start[1]));
+    this.jaz = new Jazidas(rng, (x, z, on) => void (on ? this.occ.add(key(x, z)) : this.occ.delete(key(x, z))));
     this.addZones(zones);
   }
   // entra um mapa: cada spot vira os seus ninhos, e tudo nasce
@@ -1244,6 +1249,7 @@ export class TileWorld {
   // ------------------------------------------------------------------ um tique
   update(dt: number) {
     this.time += dt;
+    this.jaz.update(dt);
     this.updateMe(dt);
     for (const m of [...this.mobs]) {
       const d = cheb(m.x, m.z, this.me.x, this.me.z);
@@ -1331,12 +1337,38 @@ export class TileWorld {
   }
 
   // parado usando algo: andar, marcar alvo ou apanhar interrompe
+  // vai até o ponto e trabalha nele até se esgotar
+  coleta(p: Ponto) {
+    const m = this.me, warn = (text: string) => this.events.push({ k: "warn", text });
+    if (m.dead) return;
+    const nao = this.jaz.impede(this.ch, p);
+    if (nao) return warn(nao);
+    if (this.combatT > 0) return warn("Só fora de luta.");
+    if (this.chan?.ponto === p) return;
+    this.target = null;
+    const comeca = () => {
+      if (!this.jaz.pontos.includes(p) || this.combatT > 0) return;
+      this.stop();
+      this.face(m, p.x, p.z);
+      this.chan = { id: "colher-" + p.of, t: 0, max: this.jaz.tempo(this.ch, p), ponto: p };
+    };
+    if (cheb(m.x, m.z, p.x, p.z) <= 1 && m.t >= 1) comeca();
+    else this.walkTo(p.x, p.z, 1, comeca);
+  }
   private channel(dt: number) {
     const c = this.chan, m = this.me;
     if (!c) return;
     if (m.dir[0] || m.dir[1] || m.path.length || this.target || this.combatT > 0) return this.stopChan();
     c.t += dt;
     if (!c.max || c.t < c.max) return;
+    if (c.ponto) {
+      const r = this.jaz.colhe(this.ch, c.ponto);
+      this.events.push({ k: "colheu", ponto: c.ponto, ...r });
+      if (r.fim || r.cheio) return this.stopChan();
+      c.t = 0;
+      c.max = this.jaz.tempo(this.ch, c.ponto);
+      return;
+    }
     this.stopChan();
     this.cds[c.id] = SKILL[c.id].cd;
     if (c.id === "socorros") this.heal(0.25 * this.will);

@@ -1,9 +1,11 @@
 import { pecaDaClasse } from "../src/game/gear-classe";
 import * as THREE from "three";
 import { buildPartPrims } from "../src/game/gear";
-import { ENGRAVE } from "../src/sim/data/extras";
+
 import { ITEM_TPL } from "../src/sim/data/items";
 import { shieldGeometry, weaponPhoto } from "../src/game/rig";
+import { ferramentaGeo } from "../src/game/coleta";
+import { RECURSO, type OficioId } from "../src/sim/data/oficios";
 import { box, carve, cone, ell, markShiny, paint, ring, sculpt, type Prim } from "../src/game/sculpt";
 
 // Modelos pros ícones: cada item é o PRÓPRIO modelo do jogo (a espada da mochila é a mesma que
@@ -38,7 +40,8 @@ const rolo = (paper: string, wax: string) => N([box([0, 0.0, 0], [0.17, 0.15, 0.
 const mixHex = (h: string) => "#" + new THREE.Color(h).multiplyScalar(0.82).getHexString();
 type V = [number, number, number];
 const OURO = "#e8b84a", PRATA = "#c8d2de", FERRO = "#7a8494";
-export const WAX: Record<string, string> = { facil: "#6a8a4a", media: "#3a78b8", dificil: "#8a4ab8", muito: "#d8782a", rarissima: "#c8202c" };
+// brilho do risco de cada runa: quanto mais rara, mais quente
+export const RISCO: Record<string, string> = { facil: "#b8f08a", media: "#8ad4ff", dificil: "#d8a0ff", muito: "#ffb85a", rarissima: "#ff7a6a" };
 
 const MISC: Record<string, () => THREE.BufferGeometry> = {
   "anel-critico": () => anel(OURO, "#e0202c", [cone([-0.05, 0, -0.15], [-0.1, 0, -0.23], 0.018, 0.003, OURO, 0.004), cone([0.05, 0, -0.15], [0.1, 0, -0.23], 0.018, 0.003, OURO, 0.004)]),
@@ -116,12 +119,41 @@ const MISC: Record<string, () => THREE.BufferGeometry> = {
     ]),
 };
 
+// ------------------------------------------------------------------ recursos dos ofícios: [baixo, médio] mudam de cor, e no médio o ícone leva a marca II
+const pedras = (cor: string, claro: string, l: [number, number, number, number][]) => l.flatMap(([x, y, z, s], i): Prim[] => [box([x, y, z], [s, s * 0.82, s * 0.9], i % 2 ? claro : cor, s * 0.35, [0.3 + i, 0.6 * i, 0.2 - i * 0.4], 0.01)]);
+const folhaP = (x: number, y: number, a: number, L: number, cor: string, nervo: string): Prim[] => [ell([x + Math.sin(a) * L, y + Math.cos(a) * L, 0.01], [L * 0.42, L, 0.02], cor, 0.008, { rot: [0, 0, -a] } as Partial<Prim>), paint(cone([x, y, 0.02], [x + Math.sin(a) * L * 1.8, y + Math.cos(a) * L * 1.8, 0.02], 0.009, 0.004, nervo, 0.002))];
+const RECURSO_M: Record<string, (m: boolean) => THREE.BufferGeometry> = {
+  minerio: (m) => N([...pedras("#6f675f", "#8a8076", [[-0.05, 0, 0, 0.12], [0.1, -0.05, 0.03, 0.09], [0.02, 0.1, -0.02, 0.08]]), ...([[-0.08, 0.03, 0.1], [0.0, -0.05, 0.11], [0.11, -0.02, 0.11], [0.04, 0.12, 0.05], [-0.13, -0.05, 0.07]] as V[]).map((c, i) => box(c, [0.036, 0.028, 0.03], i % 2 ? (m ? "#f4faff" : "#e8955a") : m ? "#b6c4d6" : "#c0602e", 0.008, [i, i * 2, 0.4], 0.004))]),
+  lisa: (m) => N([ell([0, 0, 0], [0.2, 0.15, 0.09], m ? "#7f98bc" : "#a8a49a", 0.01), paint(ell([-0.05, 0.05, 0.1], [0.1, 0.035, 0.06], m ? "#c2d4ec" : "#dcd8cc", 0.02))]),
+  cristal: (m) => N(([[0, 0.2, 0, 0.055], [0.1, 0.12, 0.35, 0.04], [-0.1, 0.13, -0.4, 0.042], [0.05, 0.08, 0.9, 0.03]] as [number, number, number, number][]).flatMap(([x, h, a, r], i): Prim[] => { const c = m ? ["#8ad4f4", "#c8f0ff"] : ["#a89ab8", "#d4c8e0"]; return [cone([x * 0.5, -0.13, 0.01 * i], [x * 0.5 + Math.sin(a) * h, -0.13 + Math.cos(a) * h * 1.25, 0.01 * i], r, r * 0.9, c[i % 2], 0.004), cone([x * 0.5 + Math.sin(a) * h, -0.13 + Math.cos(a) * h * 1.25, 0.01 * i], [x * 0.5 + Math.sin(a) * (h + 0.07), -0.13 + Math.cos(a) * (h * 1.25 + 0.08), 0.01 * i], r * 0.9, 0.004, c[1], 0.004)]; }).concat(pedras("#6f675f", "#857b70", [[-0.06, -0.16, 0, 0.06], [0.07, -0.17, 0.02, 0.055]]))),
+  "cristal-raro": (m) => N([cone([0, 0, 0], [0, 0.21, 0], 0.13, 0.004, m ? "#f4faff" : "#ff8ac8", 0.004), cone([0, 0, 0], [0, -0.21, 0], 0.13, 0.004, m ? "#9ab4d8" : "#e04a98", 0.004), ring([0, 0, 0], 0.132, 0.012, m ? "#ffffff" : "#ffd0ea", 0.003), ...(m ? [ell([0, 0.02, 0.11], [0.06, 0.04, 0.03], "#3a6ae0", 0.004), ell([0, 0.02, 0.138], [0.022, 0.022, 0.014], "#0c1430", 0.002)] : [])]),
+  lenha: (m) => N(([[-0.085, -0.07], [0.085, -0.07], [0, 0.07]] as [number, number][]).flatMap(([x, y]): Prim[] => { const c = m ? ["#54402e", "#d8a868"] : ["#7a5638", "#ecc890"]; return [cone([x, y, -0.16], [x, y, 0.1], 0.084, 0.084, c[0], 0.004), cone([x, y, 0.1], [x, y, 0.112], 0.068, 0.068, c[1], 0.002), paint(ring([x, y, 0.112], 0.035, 0.007, c[0]))]; })).rotateY(0.55).rotateX(0.15),
+  madeira: (m) => N([0, 1, 2].flatMap((i): Prim[] => [box([0.02 * i - 0.02, -0.1 + i * 0.075, 0.02 * i], [0.2, 0.03, 0.075], (m ? ["#8a5a34", "#9c6a40", "#ae7a4c"] : ["#c8945a", "#d8a86c", "#e8bc80"])[i], 0.006, [0, 0.12 * i, 0], 0.003), paint(box([0.02 * i, -0.1 + i * 0.075, 0.1 + 0.02 * i], [0.13, 0.004, 0.03], m ? "#5a3820" : "#a8743e", 0.002))])).rotateY(0.35).rotateX(0.35),
+  seiva: (m) => N([ell([0, -0.05, 0], [0.12, 0.13, 0.1], m ? "#c85a1a" : "#f0a42a", 0.03), cone([0, 0.0, 0], [0, 0.21, 0], 0.1, 0.004, m ? "#d86a24" : "#f8b83e", 0.05), paint(ell([-0.045, 0, 0.1], [0.026, 0.05, 0.05], "#fff4c8"))]),
+  cerne: (m) => N([ell([0, 0, 0], [0.18, 0.075, 0.18], m ? "#3a2c24" : "#7a4a30", 0.006), ell([0, 0.05, 0], [0.15, 0.036, 0.15], m ? "#4a3a6a" : "#d8402f", 0.002), paint(ring([0, 0.085, 0], 0.1, 0.011, m ? "#b08af0" : "#ff9a72", 0.002)), paint(ring([0, 0.088, 0], 0.062, 0.009, m ? "#b08af0" : "#ff9a72", 0.002)), paint(ell([0, 0.09, 0], [0.028, 0.03, 0.028], m ? "#e0ccff" : "#ffd8a8"))]).rotateX(1.35).rotateY(0.3),
+  carvao: (m) => N(pedras(m ? "#2c303c" : "#2a2624", m ? "#4a5266" : "#453e3a", [[-0.08, -0.05, 0, 0.09], [0.09, -0.06, 0.02, 0.085], [0.0, 0.07, 0, 0.09], [0.02, -0.08, 0.1, 0.06]])),
+  folha: (m) => N([...[-0.75, -0.25, 0.25, 0.75].flatMap((a, i) => folhaP(0, -0.13, a, 0.125 + (i % 3 ? 0.02 : 0), m ? ["#1f6a60", "#3a8a78"][i % 2] : ["#5a9a3c", "#7ab84e"][i % 2], m ? "#9ae0c8" : "#d0ee90")), ring([0, -0.13, 0.015], 0.03, 0.014, "#c8955c", 0.004)]),
+  raiz: (m) => N([ell([0, 0.05, 0], [0.085, 0.1, 0.075], m ? "#7a4a5a" : "#d8a860", 0.03), cone([0, 0.02, 0], [0.03, -0.22, 0], 0.07, 0.008, m ? "#6a3e4e" : "#c89650", 0.04), cone([-0.03, 0, 0], [-0.12, -0.16, 0.02], 0.035, 0.005, m ? "#6a3e4e" : "#c89650", 0.03), cone([0.04, 0.02, 0], [0.13, -0.11, 0.02], 0.03, 0.005, m ? "#6a3e4e" : "#c89650", 0.03), ...folhaP(0, 0.12, -0.45, 0.06, m ? "#2a7a6a" : "#6aa844", "#cfe88a"), ...folhaP(0, 0.12, 0.4, 0.065, m ? "#2a7a6a" : "#6aa844", "#cfe88a")]),
+  flor: (m) => N(m ? [cone([0.02, -0.22, 0], [0, 0.12, 0], 0.012, 0.012, "#1f5a58", 0.004), ell([0, 0.02, 0.01], [0.09, 0.12, 0.08], "#f0982a", 0.01), ell([0, -0.03, 0.05], [0.05, 0.06, 0.055], "#ffe49a", 0.02), cone([0, 0.1, 0.01], [0, 0.17, 0.01], 0.075, 0.02, "#3a8a78", 0.01), ...folhaP(0.02, -0.18, 0.9, 0.06, "#3a8a78", "#9ae0c8"), ...folhaP(0.02, -0.18, -0.9, 0.06, "#1f6a60", "#9ae0c8")] : [cone([0.02, -0.22, -0.02], [0, 0.04, -0.02], 0.012, 0.012, "#4f8a3c", 0.004), ...[0, 1, 2, 3, 4].flatMap((i): Prim[] => [ell([Math.sin(i * 1.257) * 0.09, 0.05 + Math.cos(i * 1.257) * 0.09, 0], [0.066, 0.066, 0.022], i % 2 ? "#c890e0" : "#d8a4ec", 0.006)]), ell([0, 0.05, 0.02], [0.036, 0.036, 0.026], "#ffe07a", 0.004), ...folhaP(0.015, -0.18, 0.9, 0.055, "#6aa844", "#cfe88a")]),
+  "flor-rara": (m) => N([...[0, 1, 2, 3, 4, 5, 6, 7].map((i): Prim => ell([Math.sin(i * 0.785) * 0.11, Math.cos(i * 0.785) * 0.11, i % 2 ? 0.015 : -0.01], [0.048, 0.1, 0.02], m ? (i % 2 ? "#4a9aff" : "#8ac4ff") : i % 2 ? "#ffffff" : "#ece4ff", 0.006, { rot: [0, 0, -i * 0.785] } as Partial<Prim>)), ell([0, 0, 0.03], [0.05, 0.05, 0.035], m ? "#fff0a8" : "#ffd23a", 0.004), ...folhaP(0, -0.12, 2.4, 0.06, "#4f9a50", "#cfe88a"), ...folhaP(0, -0.12, -2.4, 0.06, "#4f9a50", "#cfe88a")]),
+  tinta: (m) => N([ell([0, -0.07, 0], [0.14, 0.1, 0.12], "#cfd8dc", 0.02), paint(ell([0, -0.1, 0], [0.2, 0.08, 0.2], m ? "#2a1a4a" : "#1f5aa8")), cone([0, 0.0, 0], [0, 0.07, 0], 0.055, 0.05, "#cfd8dc", 0.02), ring([0, 0.07, 0], 0.052, 0.016, OURO, 0.003), cone([0.01, 0.02, 0.01], [0.12, 0.26, 0.01], 0.008, 0.01, "#f4ecd8", 0.004), ...[0, 1, 2, 3].map((i) => ell([0.075 + i * 0.022, 0.15 + i * 0.045, 0.01], [0.05 - i * 0.006, 0.035, 0.01], i % 2 ? "#f4ecd8" : m ? "#8a5ac8" : "#7ab0e8", 0.008, { rot: [0, 0, 1.1] } as Partial<Prim>))]),
+};
+// runa: pedra lisa de rio, com o risco aceso por cima (o desenho vem de icones.ts)
+const runa = (m: boolean) => N([box([0, 0, 0], [0.165, 0.2, 0.045], m ? "#5c7296" : "#77746c", 0.085, [0, 0, 0.05], 0.004), carve(box([0, 0, 0.056], [0.125, 0.16, 0.018], m ? "#46597a" : "#5e5b54", 0.06, [0, 0, 0.05], 0.003), 0.004)]);
+const elixir = (c: string, big: boolean) => N([box([0, -0.04, 0], [big ? 0.13 : 0.11, big ? 0.14 : 0.12, 0.08], c, 0.035, [0, 0, 0], 0.01), cone([0, 0.08, 0], [0, 0.18, 0], 0.05, 0.042, "#cfd8dc", 0.02), ring([0, 0.18, 0], 0.045, 0.016, OURO, 0.004), ell([0, 0.22, 0], [0.04, 0.045, 0.04], OURO, 0.006), box([0, -0.04, 0.074], [0.05, 0.05, 0.012], "#fff0c0", 0.01, [0, 0, 0.785], 0.003), paint(ell([-0.07, 0.02, 0.09], [0.02, 0.05, 0.04], "#ffffff"))]);
+const reliquia = () => N([box([0, -0.07, 0], [0.17, 0.075, 0.11], "#7a5a30", 0.012, [0, 0, 0], 0.004), cone([-0.17, 0.02, 0], [0.17, 0.02, 0], 0.1, 0.1, "#8a683a", 0.004), ...[-0.13, 0.13].flatMap((x): Prim[] => [box([x, -0.07, 0], [0.018, 0.08, 0.116], OURO, 0.004, [0, 0, 0], 0.003), ring([x, 0.02, 0], 0.102, 0.013, OURO, 0.003, { rot: [0, 0, Math.PI / 2] } as Partial<Prim>)]), box([0, 0.0, 0], [0.175, 0.012, 0.118], OURO, 0.004, [0, 0, 0], 0.003), ell([0, -0.02, 0.12], [0.045, 0.055, 0.03], "#5ae0ff", 0.004), ring([0, -0.02, 0.12], 0.05, 0.012, OURO, 0.003, { rot: [Math.PI / 2, 0, 0] } as Partial<Prim>)]).rotateY(0.35).rotateX(0.25);
+
 export function geometryOf(id: string): THREE.BufferGeometry | null {
+  const f = /^ferr-(.+)-(\d)$/.exec(id);
+  if (f) return ferramentaGeo(f[1] as OficioId, +f[2]).clone().rotateX(-Math.PI / 2).rotateZ(-0.78);
+  if (RECURSO[id]) return RECURSO_M[id.replace(/-(baixo|medio)$/, "")](id.endsWith("-medio"));
+  if (id === "elixir-p" || id === "elixir-m") return elixir(id === "elixir-p" ? "#8a3ab8" : "#b04ae0", id === "elixir-m");
+  if (id.startsWith("reliquia")) return reliquia();
   const misc = MISC[id] ?? MISC[id.replace(/-medio$/, "-baixo")]; // material Médio: o mesmo modelo, com a marca II no canto
   if (misc) return misc();
   const pal = id.endsWith("~p"), t = ITEM_TPL[id.replace("~p", "")]; // ~p: a placa no corte do Paladino
   if (!t) return null;
-  if (t.engrave) return rolo("#ecd6a2", WAX[ENGRAVE[t.engrave]!.r]);
+  if (t.engrave) return runa(id.endsWith("-medio"));
   if (t.weaponVisual) return weaponPhoto(t.weaponVisual.type, t.weaponVisual.variant).rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(t.weaponVisual.type === "axes" ? 0 : -0.78);
   if (t.shieldVisual !== undefined) return shieldGeometry(t.shieldVisual).clone().rotateY(-Math.PI / 2 + 0.35);
   if (t.visual) {

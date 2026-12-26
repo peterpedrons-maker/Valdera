@@ -31,6 +31,9 @@ export interface CharacterData {
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
   quests?: Record<string, { n: number; done: boolean }>; // missões aceitas (abates contados)
+  of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)
+  ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 5
+  rec?: Record<string, number>; // Saco de Recursos
 }
 
 export type CharEvent =

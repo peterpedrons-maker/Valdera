@@ -18,13 +18,13 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 `src/game/shots.ts` desenha o que voa e o que fica fincado (flechas, magias, totem, armadilha), roupas da Caçadora, do Bárbaro e do Mago em `src/game/gear-outras.ts`, a segunda arma de cada classe (daikatana, maça, machados gêmeos, besta, varinha com orbe) em `src/game/armas.ts`,
 `src/game/hero.ts` é o personagem e `src/game/doll.ts` o mesmo personagem fora do mundo (retrato e janela de equipamento). Interface em
 `src/ui/` (`kit.tsx` peças, `Hud.tsx` o que fica na tela, `Windows.tsx` janelas, `Skills.tsx` a de habilidades) montada em `src/App.tsx`: molduras esculpidas por
-`tools/interface.py`, ícones fotografados dos modelos por `tools/icones.mjs` (rodar de novo ao criar item, monstro ou morador).
+`tools/interface.py`, ícones fotografados dos modelos por `tools/icones.mjs` (rodar de novo ao criar item, recurso, monstro ou morador). **Ofícios (coleta, ferramentas, runas, poções): siga `OFICIOS.md`** — dados em `src/sim/data/oficios.ts`, regras em `src/sim/coleta.ts`, desenho em `src/game/coleta.ts`, telas em `src/ui/Oficios.tsx`; mapa novo ganha linhas em `REGIOES`.
 
 - **Regras do personagem (atributos, treino, habilidades, ritmo, números): siga `REGRAS.md`**.
 
 - **Plano do nível 1 ao 100 (faixas de equipamento, regiões, monstros, masmorras, ordem de trabalho): siga `MUNDO.md`; monstros por mapa em `BESTIARIO.md`**.
 
-- **Coleta, reforço e runas (desenho, ainda não construído): `OFICIOS.md`**. 
+- **Couro, Pesca e os tiers de cima dos ofícios: ainda só no desenho (`OFICIOS.md`).** 
 
 - **Monstros dos mapas**: dados em `src/sim/data/bestiario.ts` (raros incluídos), golpes e manias em `src/sim/bicho.ts`, corpos em `src/game/bichos/` (bichos e coisas) e `src/game/pessoas.ts` (gente e mortos-vivos, com `gear-inimigos.ts`), poças e efeitos no jogador em `src/game/perigo.ts`. Chefes: dados e fases em `src/sim/data/chefes.ts`, uma pose por golpe em `src/game/bichos/chefes-gente.ts` e `chefes-feras.ts` (estes também com o corpo); os humanos vestem o corpo do personagem (`src/game/corpo-heroi.ts`, figurino em `figurinos.ts`, armas em `armas-chefes.ts`), objetos dos golpes em `src/game/golpes-fx.ts`. Escultura dos bichos (pele em degradê, pelo, pena, cristal, braço aberto): `src/game/bichos/esculpe.ts`, `pelo.ts`, `pele.ts`; receita em VISUAL.md, seção 5. Feras do Vale em `src/game/bichos/vale.ts`. Marca de cada raro em `src/game/bichos/enfeites.ts` (bichos) e no fim de `pessoas.ts` (gente). O mesmo item veste diferente por classe: `src/game/gear-classe.ts`. Roupas do nível 12 ao 40: moldes em `src/game/oficina.ts`, trajes (conjuntos e faixas) em `src/game/trajes.ts`; armas de faixa, masmorra e covil por tema em `src/game/oficina-armas.ts`; conjuntos e bônus em `src/sim/data/conjuntos.ts`.
 

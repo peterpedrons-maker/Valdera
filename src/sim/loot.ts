@@ -73,14 +73,16 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   const tier = tierOf(mLevel), mat = (id: string, p: number, qty = 1) => void (ITEM_TPL[id] && rng.chance(p) && out.push({ kind: "item", item: { uid: uid(), tpl: id, qty } }));
   const B = m.boss ? 1 + Math.min(2, Math.max(0, (mLevel - 8) / 5.5)) : 0; // chefe: 1 na Aranha-Mãe, 3 no Rei Sepulto
   mat(`essencia-${tier}`, B ? 1 : 0.035 * ess, B ? rng.int(2, 3 + Math.round(B)) : 1);
-  // desafio: pergaminho garantido (e puxado pros raros) e bem mais Cinzel, também o da faixa de baixo
+  // desafio: runa garantida (e puxado pros raros) e bem mais Cinzel, também o da faixa de baixo
   const D = B && m.desafio;
   if (rng.chance(D ? 1 : B ? 0.75 : m.desafio ? 0.02 : 0.012)) {
-    // pergaminho de gravação: o atributo sai pela raridade; no chefe os raros aparecem mais
+    // runa pronta: o atributo sai pela raridade; no chefe os raros aparecem mais
     const l = Object.entries(ENGRAVE) as [StatKey, { r: Rarity }][];
     const w = Object.fromEntries(l.map(([k, e]) => [k, Math.pow(RARITY_W[e.r], D ? 0.38 : B ? 0.62 : 1)])) as Record<string, number>;
     mat(scrollId(rng.weighted(w) as StatKey, tier), 1);
   }
+  // Relíquia: só de chefe, raro e líder de spot. É o que segura as runas de crítico
+  mat(`reliquia-${tier}`, D ? 0.7 : B ? 0.3 + 0.1 * B : m.rare ? 0.25 : m.lider ? 0.1 : 0);
   mat(`bencao-${tier}`, B ? 0.18 : 0.0025);
   mat(`solvente-${tier}`, B ? 0.18 : 0.0025);
   mat(`precisao-${tier}`, B ? 0.08 : 0.0004);

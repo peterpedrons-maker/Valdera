@@ -168,6 +168,10 @@ export const sfx = {
   cura: () => toca("cura"),
   renasce: () => toca("coro*.8 harpa@.2*.6"),
   treino: () => toca("harpa*.7"),
+  // coleta: a ferramenta batendo, o ponto que se esgota e o achado raro
+  colhe: (of: string, onde?: Lugar) => toca(of === "mineracao" ? "picareta" : of === "lenhador" ? "madeira*1.1^.8 malho*.35^.8" : "tesoura*.5^.9 passo-folhas@.03*1.2", onde),
+  esgota: (of: string, onde?: Lugar) => toca(of === "mineracao" ? "racha pedrinha@.1 pedra@.16*.6" : of === "lenhador" ? "madeira-quebra tronco@.35" : "passo-folhas*1.4 pega-pano@.08", onde),
+  achado: () => toca("cristal harpa@.08*.7"),
   viagem: () => toca("carroca"),
   // voo de grifo: sobe na sela, cada batida de asa, o vento da subida, as garras no estrado, o pio
   monta: (onde?: Lugar) => (toca("couro pano@.12*.7", onde), toca("ave*.7^.72 felino@.2*.4^.75", onde)),

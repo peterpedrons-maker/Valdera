@@ -218,7 +218,7 @@ desce do outro lado; um clique pula a cena. O **barco** muda de terra.
 
 | Lugar | Mapa | Tamanho | O que tem | O que falta |
 |---|---|---|---|---|
-| **Tresvias** ✅ | Vale do Trigal | Capital do Continente | Tudo | Os ofícios (ainda não construídos) |
+| **Tresvias** ✅ | Vale do Trigal | Capital do Continente | Tudo, com a oficina do Nilo, as runas do Vasco e as poções da Berta | Couro e Pesca |
 | **Posto da Estrada** ✅ | Estrada Velha | Cidade | Forja, botica, estalagem, depósito, quartel, grifo, carroça | Gravação, joias, arma nova |
 | **Pouso dos Canteiros** ✅ | Morro dos Ogros | Cidade | Forja, botica, estalagem, oficina de pedra, grifo, carroça | Depósito |
 | **Pouso da Lanterna** ✅ | Mata do Breu | Cidade | Forja, botica, estalagem, depósito, marcenaria, grifo, carroça | Gravação, joias, arma nova |

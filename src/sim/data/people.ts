@@ -1,5 +1,6 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
+import type { Oficina } from "./oficios";
 export interface Quest {
   id: string;
   title: string;
@@ -24,6 +25,7 @@ export interface Person {
   hello: string;
   fim?: string; // o que diz depois da última missão
   service?: Service;
+  oficina?: Oficina; // faz coisas de ofício no balcão (oficios.ts)
   sells?: string[];
   buys?: boolean;
   preco?: number; // quanto cobra em relação às outras lojas (1)
@@ -34,11 +36,12 @@ export interface Person {
 // carroça anda por terra, até o mapa vizinho. Grifo: da capital pra toda cidade conhecida, e de cada cidade de volta pra capital
 const voa = (...l: Poleiro["mapa"][]): Viagem[] => l.map((to) => ({ to, nome: poleiroDe(to)!.nome, cost: PRECO_VOO[to]!, visto: to === "vale" ? undefined : to, voo: true }));
 export const PEOPLE: Record<string, Person> = {
-  berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Quem vai pro mato sem poção não volta.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
+  berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Traga erva fresca, que eu cozinho pra você.", oficina: "ervas", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
   tobias: { hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo." },
   nilo: {
-    hello: "Aço bom não é barato. Compro o que você não usa, vendo o que falta e refino o que presta.",
+    hello: "Compro o que você não usa e refino o que presta. Quer trabalhar no mato? Picareta, machadinha e foice, faço todas.",
     service: "refino",
+    oficina: "forja",
     sells: ["pedra-refino-baixo", "pedra-refino-medio", "montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "daikatana-enferrujado", "maca-enferrujado", "besta-enferrujado", "machados-enferrujado", "varinha-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "daikatana-bronze", "maca-bronze", "besta-bronze", "machados-bronze", "varinha-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
     buys: true,
   },
@@ -47,8 +50,9 @@ export const PEOPLE: Record<string, Person> = {
     sells: ["anel-combatente", "anel-arcano", "anel-muralha", "anel-critico", "anel-mira", "colar-vida", "colar-fonte", "brinco-sabio", "brinco-raposa", "bracelete-furia", "bracelete-pedra", "capa-guardiao", "capa-andarilho", "capa-arcanista"],
   },
   vasco: {
-    hello: "Traga o pergaminho e a essência. Do encaixe cuido eu.",
+    hello: "Runa se risca em pedra lisa, com tinta de erva. Traga o material, que do encaixe cuido eu.",
     service: "gravacao",
+    oficina: "runas",
     sells: ["essencia-baixo", "gravacao-atk-baixo", "gravacao-hpMax-baixo", "gravacao-def-baixo", "essencia-medio", "gravacao-atk-medio", "gravacao-hpMax-medio", "gravacao-def-medio"],
   },
   olivia: { hello: "O que entra aqui, fica aqui. Até você voltar.", service: "armazem" },

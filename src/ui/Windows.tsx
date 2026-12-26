@@ -4,6 +4,8 @@ import { sfx } from "@/game/audio";
 import { Som } from "./Som";
 import { Graficos } from "./Graficos";
 import { Controls } from "@/Start";
+import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
+import { regioesDe } from "./Oficios";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
 import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
@@ -29,7 +31,7 @@ import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/t
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 
-export type WinId = "personagem" | "habilidades" | "mochila" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
+export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = (it: ItemInstance) => tpl(it.tpl).name + (it.refine ? ` +${it.refine}` : "");
@@ -289,6 +291,14 @@ export function WorldMap({ game, hud }: P) {
         />
         {areas.map((a) => <span key={a.name} className={`area${LOW.has(a.name) ? " low" : ""}`} style={pos(Math.max(mp.ox + S * 0.075, Math.min(mp.ox + S * 0.925, a.x)), Math.max(mp.oz + S * 0.06, a.z))}>{a.name}</span>)}
         {!fl && mapa === "vale" && CAVE_ENTRANCES.map((a) => <span key={a.id} className="cave" style={pos(a.x, a.z)} {...tipFor(() => <><h5>{a.name}</h5><p>Entrada de caverna</p></>)} />)}
+        {!fl && regioesDe(mapa).map((r, i) => {
+          const perto = spots.some((s) => Math.hypot(s.zone.x - r.x, s.zone.z - r.z) < S * 0.05) ? S * 0.045 : 0; // sai de baixo do número do lugar de caça
+          return (
+            <button key={"r" + i} className="coleta" style={pos(r.x + perto, r.z + perto * 0.8)} aria-label={`${OFICIOS[r.of].ponto[r.tier]}. Ir até lá`} onClick={() => game.walk(r.x, r.z)} {...tipFor(() => <><h5>{OFICIOS[r.of].ponto[r.tier]}</h5><p>{OFICIOS[r.of].nome}, a partir do nível {NIVEL_T[r.tier]}</p></>)}>
+              <Icon of="itens" id={`ferr-${r.of}-1`} />
+            </button>
+          );
+        })}
         {spots.map((s, i) => (
           <button
             key={s.id}
@@ -320,7 +330,7 @@ export function WorldMap({ game, hud }: P) {
         {fl && <><span className="stair" style={pos(...fl.up)}>▲</span>{fl.down && <span className="stair" style={pos(...fl.down)}>▼</span>}</>}
         <span className="you" style={{ ...pos(hud.x, hud.z), rotate: `${Math.PI - hud.facing}rad` }} />
       </div>
-      <p className="legend">{fl ? `${fl.name}, ${-fl.depth}º andar. ▲ sobe${fl.down ? ", ▼ desce" : ""}.` : "Os números são os lugares de caça: passe o mouse pra ver o que tem, clique pra andar até lá. ! é missão e o tracejado mostra onde caçar o que ela pede."}</p>
+      <p className="legend">{fl ? `${fl.name}, ${-fl.depth}º andar. ▲ sobe${fl.down ? ", ▼ desce" : ""}.` : "Os números são os lugares de caça: passe o mouse pra ver o que tem, clique pra andar até lá. As ferramentas mostram onde se coleta. ! é missão e o tracejado mostra onde caçar o que ela pede."}</p>
     </>
   );
 }

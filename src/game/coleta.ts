@@ -1,0 +1,178 @@
+import * as THREE from "three";
+import type { Ponto } from "../sim/coleta";
+import type { OficioId } from "../sim/data/oficios";
+import type { Tier } from "../sim/types";
+import { DETAIL } from "./detail";
+import { CELL, boulder, floraAtlas, oak, pine, placed, standing } from "./flora";
+import { pc } from "./kit";
+import { animeMaterial } from "./materials";
+import { box, merge, rng } from "./props";
+import { SURF } from "./surface";
+import type { VFX } from "./vfx";
+import { smooth } from "./village";
+
+// DESENHO DA COLETA: o que nasce no mundo (veio, árvore marcada, erva) e a ferramenta na mão. As regras estão em sim/coleta.ts.
+// Cada recurso se reconhece de longe: o veio tem o metal à mostra, a árvore boa tem uma fita vermelha, a erva tem flor da cor dela.
+type Geo = THREE.BufferGeometry;
+const cyl = (a: number, b: number, h: number, s = 9) => new THREE.CylinderGeometry(a, b, h, s, 1);
+const ico = (r: number, d = 0) => new THREE.IcosahedronGeometry(r, d);
+// peça de quina viva (a `box` não tem normal própria: quem calcula é a `pc`)
+const bloco = (g: Geo, cor: string, p: [number, number, number], s: number, topo: string, _t: number, r: [number, number, number] = [0, 0, 0]) => pc(g, cor, p, { tex: 0, top: topo, s: [s, s, s], r });
+const METAL: Record<Tier, [string, string]> = { baixo: ["#a4502c", "#e89458"], medio: ["#8098b4", "#e2f0fc"], alto: ["#3a4358", "#8a9ac0"], altissimo: ["#5a2a24", "#ff8a4a"], supremo: ["#2f8a94", "#a8fff4"] };
+
+// ------------------------------------------------------------------ pontos
+function veio(t: Tier, seed: number): Geo {
+  const r = rng(seed * 17 + 3), [a, b] = METAL[t], p: Geo[] = [], [pe, pt] = t === "baixo" ? ["#4e5662", "#8f98a6"] : ["#4a4a58", "#8a8a9c"];
+  // três pedras encostadas, mais frias que as do cenário
+  for (const [i, [x, y, z, s]] of ([[0, 0.52, -0.1, 0.74], [0.5, 0.28, 0.14, 0.44], [-0.5, 0.32, 0.08, 0.48]] as [number, number, number, number][]).entries()) p.push(placed(boulder(seed * 7 + i, 2, pe, pt, null, 1.12), [x, y, z], s, r() * 6));
+  // o metal corre em faixas tortas pela face que a câmera vê: cada lasca pousa onde o olhar toca a pedra
+  const pedra = new THREE.Mesh(merge(p.map((g) => g.clone())), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), raio = new THREE.Raycaster(), olho = new THREE.Vector3(0, 0.84, 0.545), cima = new THREE.Vector3(0, 0.545, -0.84);
+  const lasca = (u: number, v: number, s: number, giro: number) => {
+    raio.set(new THREE.Vector3(u, 0.45, 0).addScaledVector(cima, v).addScaledVector(olho, 4), olho.clone().negate());
+    const h = raio.intersectObject(pedra)[0];
+    if (h && h.point.y > 0.12) p.push(pc(ico(s), a, h.point.toArray() as [number, number, number], { tex: 0, top: b, s: [1.5, 0.9, 0.9], r: [r(), r() * 3, giro], seed: p.length }));
+  };
+  for (const [u0, v0] of [[-0.42, 0.3], [-0.05, 0.42]]) for (let i = 0; i < 5; i++) lasca(u0 + i * 0.13 + (r() - 0.5) * 0.05, v0 - i * 0.14 + (r() - 0.5) * 0.05, 0.075 + r() * 0.04, -0.85);
+  lasca(0.5, 0.02, 0.07, 0.4), lasca(-0.55, 0, 0.065, 0.2);
+  for (let i = 0; i < 4; i++) p.push(pc(ico(0.05 + r() * 0.03), i === 1 ? a : pe, [-0.45 + i * 0.3, 0.04, 0.58 + r() * 0.12], { tex: 0, top: i === 1 ? b : pt }));
+  return merge(p);
+}
+function arvore(t: Tier, seed: number): [Geo, Geo] {
+  const pinho = t === "baixo", q = pinho ? pine(seed) : oak(seed, "deep"), p: Geo[] = [], y = pinho ? 1.05 : 0.95, R = pinho ? 0.175 : 0.235;
+  // árvore de corte: alta, de tronco limpo e copa pequena. Assim a câmera vê o pano que alguém amarrou nela
+  if (pinho) q.leaves.scale(0.62, 0.7, 0.62).translate(0, 2.05, 0), p.push(pc(cyl(0.1, 0.2, 3.2, 11), "#9a6c46", [0, 1.55, 0], { surf: SURF.casca, top: "#c4946a" }));
+  else {
+    // o pé alargado do carvalho some dentro do tronco novo
+    const w = q.wood!.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < w.count; i++) if (w.getY(i) < 0.7) w.setX(i, w.getX(i) * 0.35), w.setZ(i, w.getZ(i) * 0.35);
+    q.leaves.scale(0.72, 0.95, 0.72).translate(0, 1.55, 0), p.push(q.wood!.scale(0.72, 0.95, 0.72).translate(0, 1.5, 0), pc(cyl(0.17, 0.27, 2.9, 12), "#7a5a40", [0, 1.4, 0], { surf: SURF.casca, top: "#a8805c" }));
+  }
+  p.push(smooth(cyl(R, R + 0.015, 0.22, 14), "#c22a34", [0, y, 0], 1, "#f0626a", DETAIL.none), smooth(ico(0.085, 1), "#c22a34", [0.03, y, R + 0.03], 1, "#f0626a", DETAIL.none), bloco(box(0.12, 0.5, 0.03), "#c22a34", [0.12, y - 0.28, R + 0.09], 1, "#e8505a", 0, [0.16, 0, 0.24]), bloco(box(0.11, 0.4, 0.03), "#a8222c", [-0.08, y - 0.22, R + 0.08], 1, "#d8444e", 0, [0.16, 0, -0.26]));
+  return [merge(p), q.leaves];
+}
+function toco(t: Tier): Geo {
+  const [a, b] = t === "baixo" ? ["#6a4c34", "#e8c48a"] : ["#54402e", "#d8a868"];
+  return merge([pc(cyl(0.2, 0.27, 0.34, 11), a, [0, 0.16, 0], { surf: SURF.casca, top: a }), smooth(cyl(0.185, 0.185, 0.03, 14), b, [0, 0.335, 0], 1, b, DETAIL.none), smooth(cyl(0.09, 0.09, 0.03, 12), a, [0, 0.342, 0], 1, a, DETAIL.none)]);
+}
+function erva(t: Tier, seed: number): [Geo, Geo] {
+  const r = rng(seed * 29 + 1), p: Geo[] = [], b = t === "baixo";
+  const [folha, folhaT, flor, florT] = b ? ["#4f8a3c", "#a8d068", "#e8dcf4", "#ffffff"] : ["#1f5a58", "#5ab09a", "#f0982a", "#ffe49a"];
+  // roseta de folha larga e hastes com a flor da espécie
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * 6.283 + r() * 0.3, L = 0.34 + (i % 3) * 0.05;
+    p.push(smooth(new THREE.SphereGeometry(1, 9, 6), folha, [Math.sin(a) * L * 0.72, 0.13 + (i % 2) * 0.05, Math.cos(a) * L * 0.72], [0.115, 0.03, L * 0.62], folhaT, DETAIL.none, [-0.42, a, 0]));
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.257 + r(), d = i ? 0.16 : 0, h = 0.42 + r() * 0.2, x = Math.sin(a) * d, z = Math.cos(a) * d;
+    p.push(smooth(cyl(0.014, 0.02, h, 5), folha, [x, h / 2, z], 1, folhaT, DETAIL.none));
+    if (b) for (let k = 0; k < 5; k++) p.push(smooth(ico(0.06, 1), flor, [x + Math.sin(k * 1.257) * 0.07, h + 0.01, z + Math.cos(k * 1.257) * 0.07], [1, 0.5, 1], florT, DETAIL.none));
+    else p.push(smooth(ico(0.085, 1), flor, [x, h - 0.02, z], [0.85, 1.25, 0.85], florT, DETAIL.none), smooth(new THREE.ConeGeometry(0.075, 0.07, 8), folha, [x, h + 0.09, z], 1, folhaT, DETAIL.none));
+    if (b) p.push(smooth(ico(0.035, 1), "#c86a9a", [x, h + 0.035, z], 1, "#f0a8c8", DETAIL.none));
+  }
+  return [merge(p), standing(CELL.grass, 0.8, 0.42, 2, b ? "#5f9040" : "#2a5a4c", b ? "#b4d070" : "#5a9a84", seed)];
+}
+
+// ------------------------------------------------------------------ ferramentas: cabo em +Z, corte em +X (como as armas)
+// chapa recortada: contorno no plano (x, z) da ferramenta, com a grossura em y
+const chapa = (l: [number, number][], esp: number, cor: string, topo: string) => bloco(new THREE.ExtrudeGeometry(new THREE.Shape(l.map(([x, z]) => new THREE.Vector2(x, z))), { depth: esp, bevelEnabled: false }).translate(0, 0, -esp / 2).rotateX(Math.PI / 2), cor, [0, 0, 0], 1, topo, 0);
+const FERRO: [string, string][] = [["#5a5c66", "#a4a8b4"], ["#8a98ac", "#eef6ff"], ["#2e3648", "#8494b8"], ["#4a2620", "#ff9a5a"], ["#2a7c88", "#b0fff6"]];
+export function ferramentaGeo(of: OficioId, n: number): Geo {
+  const [a, b] = FERRO[Math.max(0, n - 1)], p: Geo[] = [], cabo = n > 1 ? "#5a3a26" : "#8a6240", ct = n > 1 ? "#8a5c3c" : "#b88a5c";
+  const ponta = (x: number, z: number, L: number, ang: number, r = 0.045) => smooth(new THREE.CylinderGeometry(0.008, r, L, 6), a, [x, 0, z], [1, 1, 0.8], b, DETAIL.none, [0, ang, -Math.PI / 2 * Math.sign(x)]);
+  const L = of === "ervas" ? 0.34 : of === "lenhador" ? 0.72 : 0.84;
+  p.push(smooth(cyl(0.024, 0.03, L, 8), cabo, [0, 0, L / 2 - 0.12], 1, ct, DETAIL.none, [Math.PI / 2, 0, 0]), smooth(cyl(0.034, 0.034, 0.05, 8), a, [0, 0, -0.1], 1, b, DETAIL.none, [Math.PI / 2, 0, 0]));
+  if (of === "mineracao") p.push(bloco(box(0.13, 0.085, 0.11), a, [0, 0, 0.66], 1, b, DETAIL.none), ponta(0.2, 0.635, 0.3, 0.16), ponta(-0.2, 0.635, 0.3, -0.16));
+  else if (of === "lenhador") {
+    // lâmina que abre em leque, com o fio claro na beirada
+    p.push(bloco(box(0.1, 0.075, 0.13), a, [0.0, 0, 0.53], 1, b, 0), chapa([[0.03, 0.47], [0.1, 0.455], [0.175, 0.39], [0.215, 0.45], [0.225, 0.53], [0.215, 0.61], [0.175, 0.67], [0.1, 0.605], [0.03, 0.59]], 0.036, a, b));
+    p.push(chapa([[0.175, 0.385], [0.22, 0.445], [0.235, 0.53], [0.22, 0.615], [0.175, 0.675], [0.2, 0.53]], 0.02, b, "#ffffff"));
+  } else {
+    // meia-lua inteira: grossa no cabo, fina na ponta
+    const fora: [number, number][] = [], dentro: [number, number][] = [];
+    for (let i = 0; i <= 12; i++) {
+      const g = Math.PI * (1.02 - (i / 12) * 1.12), w = 0.052 * (1 - i / 12) ** 0.7 + 0.004;
+      fora.push([0.15 + Math.cos(g) * 0.165, 0.27 + Math.sin(g) * 0.165]), dentro.push([0.15 + Math.cos(g) * (0.165 - w), 0.27 + Math.sin(g) * (0.165 - w)]);
+    }
+    p.push(chapa([...fora, ...dentro.reverse()], 0.022, a, b));
+  }
+  const g = merge(p);
+  return of === "ervas" ? g.scale(1.3, 1.3, 1.3) : g;
+}
+
+// ------------------------------------------------------------------ no mundo
+interface Vista { p: Ponto; g: THREE.Group; abalo: number; some: number }
+export class Coleta {
+  private vistas = new Map<number, Vista>();
+  private indo: Vista[] = [];
+  private tocos: { m: THREE.Mesh; t: number }[] = [];
+  private geos = new Map<string, Geo[]>();
+  private mat = animeMaterial();
+  private folha: THREE.MeshToonMaterial;
+  private brilhoT = 0;
+  constructor(private onde: THREE.Object3D, private vfx: VFX) {
+    this.folha = animeMaterial({ vertexColors: true, leaf: true });
+    this.folha.map = floraAtlas(), this.folha.alphaTest = 0.45, this.folha.alphaToCoverage = true;
+  }
+  private geo(p: Ponto): Geo[] {
+    const v = p.seed % 2, k = `${p.of}-${p.tier}-${v}`;
+    let g = this.geos.get(k);
+    if (!g) this.geos.set(k, (g = p.of === "mineracao" ? [veio(p.tier, v + 1)] : p.of === "lenhador" ? arvore(p.tier, v + 3) : erva(p.tier, v + 1)));
+    return g;
+  }
+  private malha(g: Geo, folha: boolean) {
+    const m = new THREE.Mesh(g, folha ? this.folha : this.mat);
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  }
+  update(dt: number, pontos: Ponto[], x: number, z: number, visto: (x: number, z: number) => boolean) {
+    const vivos = new Set<number>();
+    this.brilhoT -= dt;
+    const brilha = this.brilhoT < 0 && !!(this.brilhoT = 0.12);
+    for (const p of pontos) {
+      if (Math.abs(p.x - x) > 26 || Math.abs(p.z - z) > 24) continue;
+      vivos.add(p.id);
+      let v = this.vistas.get(p.id);
+      if (!v) {
+        const g = new THREE.Group();
+        this.geo(p).forEach((q, i) => g.add(this.malha(q, i > 0)));
+        g.position.set(p.x, 0, p.z);
+        g.rotation.y = p.of === "ervas" ? p.seed : 0; // veio e fita olham pra câmera
+        this.onde.add(g);
+        this.vistas.set(p.id, (v = { p, g, abalo: 0, some: 0 }));
+      }
+      v.g.visible = visto(p.x, p.z);
+      v.abalo = Math.max(0, v.abalo - dt * 3.2);
+      const s = Math.sin(v.abalo * 26) * v.abalo * (p.of === "mineracao" ? 0.03 : 0.05);
+      v.g.rotation.x = s, v.g.rotation.z = s * 0.6;
+      // um brilho de vez em quando: de longe se sabe que ali tem coisa
+      if (brilha && v.g.visible && Math.random() < 0.09) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, p.of === "lenhador" ? 0.7 + Math.random() * 0.5 : 0.3 + Math.random() * 0.6, p.z + 0.4), vel: new THREE.Vector3(0, 0.35, 0), color: "#ffffff", color2: p.of === "ervas" ? "#c8ff9a" : "#ffe28a", life: 0.7, size: 3.2, drag: 1 });
+    }
+    for (const [id, v] of this.vistas) if (!vivos.has(id)) this.vistas.delete(id), v.some ? this.indo.push(v) : v.g.removeFromParent();
+    // esgotou: a árvore tomba e deixa o toco; o veio esfarela; a erva murcha
+    for (const v of [...this.indo]) {
+      v.some += dt;
+      const k = v.some / (v.p.of === "lenhador" ? 1.1 : 0.4);
+      if (v.p.of === "lenhador") v.g.rotation.set(0, 0, -Math.min(1, k * k * 1.3) * 1.5, "ZYX"), v.g.scale.setScalar(k > 0.85 ? Math.max(0.01, (1 - k) / 0.15) : 1);
+      else v.g.scale.set(1 + k * 0.2, Math.max(0.01, 1 - k), 1 + k * 0.2);
+      if (k >= 1) v.g.removeFromParent(), this.indo.splice(this.indo.indexOf(v), 1);
+    }
+    for (const q of [...this.tocos]) if ((q.t -= dt) < 0) q.m.removeFromParent(), this.tocos.splice(this.tocos.indexOf(q), 1);
+  }
+  // a ferramenta bateu
+  bate(p: Ponto) {
+    const v = this.vistas.get(p.id);
+    if (v) v.abalo = 1;
+    const cor = p.of === "mineracao" ? METAL[p.tier][1] : p.of === "lenhador" ? "#e8c48a" : "#a8d068", y = p.of === "mineracao" ? 0.6 : p.of === "lenhador" ? 0.55 : 0.25;
+    for (let i = 0; i < 9; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.4, y, p.z + (Math.random() - 0.5) * 0.4), vel: new THREE.Vector3((Math.random() - 0.5) * 3, 1.2 + Math.random() * 1.8, (Math.random() - 0.5) * 3), color: i % 3 ? cor : "#ffffff", color2: cor, life: 0.45, size: 3.4, drag: 2 });
+  }
+  acaba(p: Ponto) {
+    const v = this.vistas.get(p.id);
+    if (v) v.some = 0.001;
+    if (p.of !== "lenhador") return;
+    const m = this.malha(this.geos.get("toco-" + p.tier)?.[0] ?? (this.geos.set("toco-" + p.tier, [toco(p.tier)]), this.geos.get("toco-" + p.tier)![0]), false);
+    m.position.set(p.x, 0, p.z);
+    this.onde.add(m);
+    this.tocos.push({ m, t: 40 });
+  }
+}
+export const ALTURA: Record<OficioId, number> = { mineracao: 1.4, lenhador: 3, ervas: 0.95 };

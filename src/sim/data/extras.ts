@@ -1,7 +1,7 @@
 import type { EquipSlot, StatKey, Tier } from "../types";
 import type { ItemTpl } from "./items";
 
-// Tudo que entra nos sistemas de item (REGRAS.md, seção 12): pergaminhos de gravação, essência,
+// Tudo que entra nos sistemas de item (REGRAS.md, seção 12): runas, essência, Relíquia,
 // Cinzel, solvente, pergaminhos de refino, acessórios e capas. Por enquanto os tiers
 // Baixo (itens até o nível 20) e Médio (21 a 40) e as versões +0 a +2 dos acessórios.
 
@@ -11,9 +11,9 @@ const TIER_MAX: [Tier, number][] = [["baixo", 20], ["medio", 40], ["alto", 60], 
 export const tierOf = (level: number): Tier => TIER_MAX.find(([, n]) => level <= n)![0];
 
 // ------------------------------------------------------------------ gravação
-// raridade do pergaminho de cada atributo e valor gravado nos níveis 1 a 4, em item de nível 50
+// raridade da runa de cada atributo e valor gravado nos níveis 1 a 4, em item de nível 50
 export type Rarity = "facil" | "media" | "dificil" | "muito" | "rarissima";
-export const RARITY_NAME: Record<Rarity, string> = { facil: "fácil de achar", media: "raridade média", dificil: "difícil de achar", muito: "muito difícil de achar", rarissima: "raríssimo" };
+export const RARITY_NAME: Record<Rarity, string> = { facil: "fácil de achar", media: "raridade média", dificil: "difícil de achar", muito: "muito difícil de achar", rarissima: "raríssima" };
 export const RARITY_W: Record<Rarity, number> = { facil: 100, media: 45, dificil: 14, muito: 4, rarissima: 1.2 };
 export const ENGRAVE: Partial<Record<StatKey, { r: Rarity; v: [number, number, number, number] }>> = {
   atk: { r: "facil", v: [12, 19, 28, 38] },
@@ -36,6 +36,8 @@ export const ENGRAVE: Partial<Record<StatKey, { r: Rarity; v: [number, number, n
 // o que só existe gravado, por espaço (o resto é a mesma lista do sorteio, em loot.ts)
 export const ONLY_ENGRAVED: Partial<Record<EquipSlot, StatKey[]>> = { weapon: ["skillDmg", "critCap"], hands: ["critCap"] };
 export const SCROLL_NAME: Partial<Record<StatKey, string>> = { atk: "Ataque", hpMax: "Vida", def: "Defesa", acc: "Precisão", mres: "Resistência Mágica", hpRegen: "Regeneração de Vida", moveSpd: "Velocidade de Movimento", block: "Bloqueio", eva: "Esquiva", atkSpd: "Velocidade de Ataque", pen: "Penetração", atkPct: "Ataque em %", critDmg: "Dano Crítico", skillDmg: "Dano de Habilidade", critRate: "Taxa Crítica", critCap: "Limite de Crítico" };
+// a runa que grava cada atributo (o id continua "gravacao-…", que é como estava nos saves)
+export const RUNA: Partial<Record<StatKey, string>> = { atk: "da Lâmina", hpMax: "do Vigor", def: "da Muralha", acc: "do Olho", mres: "do Véu", hpRegen: "da Seiva", moveSpd: "do Passo", block: "do Escudo", eva: "da Névoa", atkSpd: "do Punho", pen: "da Agulha", atkPct: "da Fúria", critDmg: "do Carrasco", skillDmg: "do Mestre", critRate: "da Sorte", critCap: "do Limite" };
 export const scrollId = (s: StatKey, t: Tier) => `gravacao-${s}-${t}`;
 
 // ------------------------------------------------------------------ acessórios: itens fixos, sem sorteio
@@ -73,14 +75,15 @@ export const EXTRAS: ItemTpl[] = [
     const tag = `(${TIER_NAME[T]})`, level = T === "baixo" ? 1 : 21;
     return [
       ...(Object.keys(ENGRAVE) as StatKey[]).map((s): ItemTpl => ({
-        id: scrollId(s, T), name: `Gravação: ${SCROLL_NAME[s]} ${tag}`, kind: "material", level, tier: T, stack: 50, engrave: s, ...one,
+        id: scrollId(s, T), name: `Runa ${RUNA[s]} ${tag}`, kind: "material", level, tier: T, stack: 50, engrave: s, ...one,
         price: { facil: 45, media: 90, dificil: 260, muito: 800, rarissima: 2600 }[ENGRAVE[s]!.r] * K,
-        desc: `Grava ${SCROLL_NAME[s]!.toLowerCase()} num encaixe de item ${ate}. ${RARITY_NAME[ENGRAVE[s]!.r][0].toUpperCase() + RARITY_NAME[ENGRAVE[s]!.r].slice(1)}. Leve ao Gravador.`,
+        desc: `${SCROLL_NAME[s]} num encaixe de item ${ate}. ${RARITY_NAME[ENGRAVE[s]!.r][0].toUpperCase() + RARITY_NAME[ENGRAVE[s]!.r].slice(1)}. Quem encaixa é o Vasco, em Tresvias.`,
       })),
-      { id: `essencia-${T}`, name: `Essência Rúnica ${tag}`, kind: "material", level, tier: T, stack: 200, price: 10 * K, desc: "Usada na gravação, de 1 a 10 de cada vez. Quanto mais, maior a chance e melhor o resultado.", ...one },
-      { id: `essencia-pura-${T}`, name: `Essência Pura ${tag}`, kind: "material", level, tier: T, stack: 50, price: 900 * K, desc: "Só cai de chefe. Sem ela, uma gravação nunca chega ao nível 4.", ...one },
+      { id: `essencia-${T}`, name: `Essência Rúnica ${tag}`, kind: "material", level, tier: T, stack: 200, price: 10 * K, desc: "Prende a runa no encaixe: de 1 a 10 de cada vez. Quanto mais, maior a chance e melhor o resultado. Também entra na receita de toda runa.", ...one },
+      { id: `essencia-pura-${T}`, name: `Essência Pura ${tag}`, kind: "material", level, tier: T, stack: 50, price: 900 * K, desc: "Só cai de chefe. Sem ela, uma runa nunca chega ao nível 4.", ...one },
+      { id: `reliquia-${T}`, name: `Relíquia ${tag}`, kind: "material", level, tier: T, stack: 50, price: 600 * K, desc: "Pedaço de coisa antiga, que só monstro raro, líder e chefe guardam. Faz as runas mais fortes: Fúria, Carrasco, Mestre, Sorte e Limite.", ...one },
       { id: `cinzel-${T}`, name: `Cinzel ${tag}`, kind: "material", level, tier: T, stack: 20, price: 1600 * K, desc: `Abre mais 1 encaixe num item ${ate}. Nunca falha, mas cada item só aceita um na vida.`, ...one },
-      { id: `solvente-${T}`, name: `Solvente ${tag}`, kind: "material", level, tier: T, stack: 50, price: 180 * K, desc: "Limpa um encaixe gravado, pra gravar de novo. O que estava nele se perde.", ...one },
+      { id: `solvente-${T}`, name: `Solvente ${tag}`, kind: "material", level, tier: T, stack: 50, price: 180 * K, desc: "Limpa um encaixe, pra pôr outra runa. A que estava nele se perde.", ...one },
       { id: `bencao-${T}`, name: `Pergaminho de Bênção ${tag}`, kind: "material", level, tier: T, stack: 50, price: 320 * K, desc: "No refino: se falhar, o item não volta de nível.", ...one },
       { id: `precisao-${T}`, name: `Pergaminho de Precisão ${tag}`, kind: "material", level, tier: T, stack: 50, price: 700 * K, desc: "No refino: +10% de chance naquela tentativa.", ...one },
     ];

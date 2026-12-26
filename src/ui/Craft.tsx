@@ -8,6 +8,7 @@ import type { ItemInstance, StatKey } from "@/sim/types";
 import { VAULT_H, VAULT_W } from "@/sim/vault";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
+import { Bancada } from "./Oficios";
 import { Bag, ItemInfo, Shop, itemName, type Start } from "./Windows";
 
 // Balcão de quem trabalha com itens: Ferreiro (refino), Gravador (encaixes) e armazém.
@@ -120,10 +121,10 @@ export function Engrave({ game, hud }: P) {
           </div>
         )}
         {n > 0 && !cur && (!owned.length ? (
-          <p className="dim">Você não tem pergaminho que sirva aqui. Este item aceita: {fits.map((k) => SCROLL_NAME[k]!.toLowerCase()).join(", ")}.</p>
+          <p className="dim">Você não tem runa que sirva aqui. Este item aceita: {fits.map((k) => SCROLL_NAME[k]!.toLowerCase()).join(", ")}.</p>
         ) : (
           <>
-            <div className="scrolls" role="radiogroup" aria-label="Pergaminho">
+            <div className="scrolls" role="radiogroup" aria-label="Runa">
               {owned.map((id) => <button key={id} role="radio" aria-checked={id === s} aria-label={tpl(id).name} className={`slot${id === s ? " sel" : ""}`} onClick={() => (sfx.click(), setScroll(id))} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p></>)}><Icon of="itens" id={iconOf(id)} /><b>{game.ch.count(id)}</b></button>)}
             </div>
             <p><b>{SCROLL_NAME[st!]}</b> <span className="dim">nível 1 a 4: {[1, 2, 3, 4].map((k) => val(st!, k)).join(" · ")}</span></p>
@@ -165,16 +166,17 @@ export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start
 
 // ------------------------------------------------------------------ balcão: loja e serviço em abas
 export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
-  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja">("loja");
+  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina">("loja");
   if (t.service === "armazem") return <VaultWin {...p} />;
-  if (!t.service) return <Shop game={p.game} hud={p.hud} />;
+  if (!t.service && !t.oficina) return <Shop game={p.game} hud={p.hud} />;
   return (
     <>
       <nav className="tabs">
         <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>
-        <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Refinar" : "Gravar"}</button>
+        {t.service && <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Refinar" : "Gravar"}</button>}
+        {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", runas: "Fazer runas", ervas: "Fazer poções" }[t.oficina]}</button>}
       </nav>
-      {tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
+      {tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
     </>
   );
 }

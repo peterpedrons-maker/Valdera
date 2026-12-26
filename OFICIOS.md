@@ -1,6 +1,14 @@
 # Ofícios de Valdera: coleta, reforço e runas
 
-Como o jogador junta recursos no mundo e o que faz com eles. **Ainda não está no jogo:** é o desenho pra aprovar e construir.
+Como o jogador junta recursos no mundo e o que faz com eles.
+
+**No jogo:** Mineração, Lenhador e Ervas, nos tiers Baixo e Médio, com as ferramentas, o Saco de Recursos, a Pedra de Refino, as runas e as poções.
+**Falta:** Couro e Pesca (com os pergaminhos de refino, o óleo de têmpera, a comida e as quatro runas que pedem material deles) e os tiers de cima,
+que chegam com os mapas.
+
+Onde está no código: dados em `src/sim/data/oficios.ts` (recursos, ferramentas, ritmo, regiões, receitas), regras em `src/sim/coleta.ts`, desenho em
+`src/game/coleta.ts`, gestos em `clips.ts` (`colher-*`), telas em `src/ui/Oficios.tsx`.
+
 O plano geral está no [`MUNDO.md`](MUNDO.md) e o refino e os encaixes que já funcionam, no [`REGRAS.md`](REGRAS.md) (seção 12).
 
 **A regra principal:** ninguém fabrica equipamento. Arma, armadura, escudo, acessório e capa **só caem de monstro**. A coleta serve pra
@@ -30,6 +38,28 @@ Todo personagem pode aprender todos. Cada um tem nível próprio, de 1 a 100, e 
 - **Achado:** cerca de 1 em 40 coletas rende a versão rara do recurso. No nível 100 do ofício, 1 em 20.
 - Os pontos melhores ficam no meio dos monstros. Quem quer coletar sossegado pega o básico.
 
+### Ferramentas
+
+Sem ferramenta não se coleta. Ela mora no **cinto** (não ocupa mochila nem o lugar da arma), aparece na mão na hora do trabalho e **não quebra**.
+
+| Nível | Pede | Custa, com o Nilo |
+|---|---|---|
+| **1, simples** | nada | 120 de ouro (a Foice, 80) |
+| **2, de prata** | ofício 20 | 2.800 a 3.200 de ouro, ferro e tábua de pinho, e 2 achados raros do próprio ofício |
+| 3 a 5 | ofício 40, 60 e 80 | chegam com os mapas de cada tier |
+
+- Coletar um tier pede **as duas coisas**: o nível do ofício e a ferramenta do mesmo tier.
+- Ferramenta melhor trabalha mais rápido (5,6 s na simples, 4,7 s na de prata, mais o que o nível tira, com piso de 3 s) e acha mais raridade.
+
+### Onde nasce
+
+Cada região sorteia os pontos, mas o lugar tem que fazer sentido (`abreColeta`, em `Game.ts`):
+
+- **Veio:** só encostado em paredão ou pedra grande e, nas cavernas, na rocha viva, longe da mobília e dos trilhos.
+- **Árvore marcada:** na beira da mata, sem nada na frente tapando. É alta, de tronco limpo, com um **pano vermelho** amarrado.
+- **Erva:** no capim ou debaixo da mata, nunca na estrada, na praça ou em porta de casa.
+- Nenhum ponto fecha passagem. As regiões aparecem no mapa (M) como ferramentas, e os pontos, como losangos no minimapa.
+
 ### Os níveis do recurso
 
 Os mesmos cinco tiers dos itens. O nível do ofício libera o recurso, e o mapa diz onde ele está.
@@ -42,7 +72,7 @@ Os mesmos cinco tiers dos itens. O nível do ofício libera o recurso, e o mapa 
 | **Altíssimo** | 61 a 80 | 60 | Ébano | Basalto | Pimenta-de-brasa | Couro de lagarto | Peixe-brasa |
 | **Supremo** | 81 a 100 | 80 | Teixo | Mítrio | Raiz-da-pedra | Couro imperial | Peixe-lua |
 
-**Ritmo pretendido:** nível 20 em umas 4 horas de coleta, 40 em 15 horas, 60 em 40 e 100 em 150 horas. Quem só coleta de passagem, indo caçar,
+**Ritmo:** cada coleta dá 10 de experiência no Baixo e 22 no Médio, e o achado vale 4 vezes isso. Nível 20 em umas 3 a 4 horas de coleta, 40 em 15 horas, 60 em 40 e 100 em 150 horas. Quem só coleta de passagem, indo caçar,
 acompanha com o tier do próprio nível.
 
 ---
@@ -67,23 +97,23 @@ O refino do Nilo **continua como está**: mesmas chances, mesmo risco, item nunc
 
 ## 3. Runas
 
-Hoje quem enche o encaixe é o **pergaminho de gravação**. A proposta é a **runa tomar o lugar dele**: mesmo sistema, mesmos encaixes, mesma
-raridade por atributo, só que agora dá pra fazer. Fica um sistema só, em vez de dois parecidos.
+A **runa tomou o lugar do pergaminho de gravação**: mesmo sistema, mesmos encaixes, mesma raridade por atributo, só que agora dá pra fazer. Por
+dentro o item continua se chamando `gravacao-*`, então quem tinha pergaminho guardado abriu a mochila e achou a runa equivalente.
 
 **Receita:** 1 pedra lisa + 3 tintas + 2 Essências Rúnicas (caem de monstro) + ouro. O que muda entre as runas é o **ingrediente principal**:
 
 | Runa | Dá | Ingrediente principal | Como se consegue |
 |---|---|---|---|
 | Runa da Lâmina | Ataque | 4 minérios | Coleta |
-| Runa do Vigor | Vida | 4 couros | Coleta |
+| Runa do Vigor | Vida | 4 raízes | Coleta |
 | Runa da Muralha | Defesa | 4 madeiras de lei | Coleta |
-| Runa do Olho | Precisão | 2 garras | Coleta, das feras |
+| Runa do Olho | Precisão | 2 garras | Coleta, das feras (por enquanto, só cai de monstro) |
 | Runa do Véu | Resistência mágica | 2 cristais | Coleta |
 | Runa da Seiva | Recuperação de vida | 2 seivas | Coleta |
-| Runa do Passo | Velocidade de movimento | 2 tendões | Coleta, das feras |
-| Runa do Escudo | Bloqueio | 2 conchas | Coleta, no mar |
+| Runa do Passo | Velocidade de movimento | 2 tendões | Coleta, das feras (por enquanto, só cai de monstro) |
+| Runa do Escudo | Bloqueio | 2 conchas | Coleta, no mar (por enquanto, só cai de monstro) |
 | Runa da Névoa | Esquiva | 1 flor rara | Achado das ervas |
-| Runa do Punho | Velocidade de ataque | 1 tendão raro | Achado do couro |
+| Runa do Punho | Velocidade de ataque | 1 tendão raro | Achado do couro (por enquanto, só cai de monstro) |
 | Runa da Agulha | Penetração | 1 cristal raro | Achado da mineração |
 | Runa da Fúria | Ataque em % | 1 **Relíquia** | Só de monstro raro e chefe |
 | Runa do Carrasco | Dano crítico | 1 **Relíquia** | Só de monstro raro e chefe |
@@ -91,13 +121,13 @@ raridade por atributo, só que agora dá pra fazer. Fica um sistema só, em vez 
 | Runa da Sorte | Taxa crítica | 3 **Relíquias** | Só de monstro raro e chefe |
 | Runa do Limite | Teto de taxa crítica | 3 **Relíquias** | Só de monstro raro e chefe |
 
+- **Relíquia:** cai de chefe de desafio (70%), chefe (30%, mais a sorte dele), monstro raro (25%) e líder de spot (10%).
 - **A decisão antiga continua valendo:** ataque é fácil, crítico é difícil de verdade. A Relíquia é o que segura isso: coleta nenhuma dá.
 - A runa pronta também pode **cair inteira**, na mesma chance em que o pergaminho cai hoje.
 - **Encaixes:** o item cai com 0, 1 ou 2. O Cinzel abre mais um, nunca falha e só vale uma vez por item: o máximo é 3.
 - **Colocar:** a chance vai de 41% a 95%, conforme a essência que você põe. Se falhar, some a runa e a essência; o item fica intacto.
 - **Trocar:** o Solvente limpa o encaixe, e a runa que estava lá se perde.
 - A mesma runa não entra duas vezes no mesmo item.
-- Quem tem pergaminho guardado não perde nada: ele vira a runa equivalente.
 
 ---
 
@@ -109,8 +139,10 @@ Nada de janela de fabricação no meio do mato. Cada receita é feita **com algu
 |---|---|
 | **Nilo, o Ferreiro** | Carvão, Pedra de Refino, óleo de têmpera, e o reforço |
 | **Vasco, o Gravador** | Tinta, Bênção, Precisão, as runas, e o encaixe |
-| **Boticário** (novo) | Poções e elixires, com as ervas |
+| **Berta, a Boticária** | Poções e elixires, com as ervas |
 | **Estalagem** | Comida, com o peixe e a caça |
+
+**Elixir** é a vantagem de quem colhe: cura vida e mana de um gole só, e não se vende em loja nenhuma.
 
 As receitas de coleta pedem nível do ofício e **nunca falham**. O risco fica só no reforço e na hora de encaixar a runa.
 
@@ -118,7 +150,7 @@ As receitas de coleta pedem nível do ofício e **nunca falham**. O risco fica s
 
 ## 5. O que isso muda no resto
 
-- **Mochila:** material de coleta empilha até 999 e tem um **Saco de Recursos** separado, com 30 espaços, que não disputa lugar com o saque.
+- **Mochila:** material de coleta empilha até 999 e tem um **Saco de Recursos** separado (tecla O), que não disputa lugar com o saque.
 - **Mapas:** cada um dos 30 ganha 2 ou 3 ofícios fortes. A Mata do Breu é de madeira e erva, Ferrovale é de minério, a Praia Cinza é de pesca.
 - **Comércio:** no online, é isso que quem não gosta de caçar vende pra quem caça. Todo recurso e toda runa pode ser trocada.
 - **Contra robô:** o ponto muda de lugar, some depois de poucas coletas e os bons têm monstro em volta.
@@ -127,11 +159,3 @@ As receitas de coleta pedem nível do ofício e **nunca falham**. O risco fica s
 
 - O Artesão que fazia armadura de couro **sai**: equipamento só cai.
 - A Joalheira continua só vendendo os acessórios +0. As versões +N só caem prontas.
-
----
-
-## 6. Pra decidir
-
-1. **A runa toma o lugar do pergaminho de gravação?** Recomendo que sim. A outra saída é manter os dois, mas eles fariam a mesma coisa.
-2. **Cinco ofícios pra todo mundo, ou escolher dois?** Recomendo todos liberados: o tempo que cada um leva já faz o jogador escolher. Limitar
-   a dois obrigaria a comerciar, e isso só faz sentido com o jogo online cheio.

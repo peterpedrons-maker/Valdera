@@ -154,6 +154,23 @@ export class Hero {
     this.rig.face?.flash("neutral", 0.1);
   }
 
+  // ferramenta de coleta na mão (null: guarda no cinto)
+  private ferr: THREE.Mesh | null = null;
+  ferramenta(g: THREE.BufferGeometry | null) {
+    if ((this.ferr?.geometry ?? null) === g) return;
+    this.ferr?.removeFromParent();
+    this.ferr = g && new THREE.Mesh(g, this.rig.weaponMaterial);
+    if (!this.ferr) return;
+    this.ferr.castShadow = true;
+    this.ferr.layers.mask = this.rig.mesh.layers.mask;
+    this.ferr.position.set(0, -0.06, 0.01);
+    this.rig.bones.handR.add(this.ferr);
+  }
+  // a animação passou por este instante agora?
+  private antesT = 0;
+  passou(t: number) {
+    return this.antesT < t && this.anim.time >= t;
+  }
   update(dt: number, pos: THREE.Vector3, facing: number, moving: boolean, combat: boolean, chan: string | false = false) {
     const sit = chan === "descansar";
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
@@ -176,7 +193,7 @@ export class Hero {
         a.t += dt;
         if (a.t >= a.dur || (moving && a.t > 0.42)) this.action = null;
       }
-      const parado = chan === "montaria" ? CLIPS.montaria : chan && !sit && !moving ? coreo(chan, this.weapon) : null;
+      const parado = chan === "montaria" || (chan && chan.startsWith("colher")) ? CLIPS[chan] : chan && !sit && !moving ? coreo(chan, this.weapon) : null;
       if (parado) {
         // primeiros socorros, retorno: o gesto se repete enquanto dura
         this.action = null;
@@ -219,6 +236,7 @@ export class Hero {
         }
       }
     }
+    this.antesT = this.anim.time;
     this.anim.update(dt);
     this.stride(dt, moving, speed);
     this.stow(dt);
@@ -229,7 +247,8 @@ export class Hero {
     }
     const twoHand = !!WEAPON_INFO[this.weapon].grip && this.armed && this.stowT < 0 && !this.dead && (!exact || X.g > 0.5);
     const bow = this.weapon === "bow";
-    this.art.handR = this.armed ? (bow ? "fist" : "grip") : "relax";
+    this.art.handR = this.ferr && !this.armed ? "grip" : this.armed ? (bow ? "fist" : "grip") : "relax";
+    if (this.ferr) this.ferr.visible = !this.armed;
     this.art.handL = twoHand || (bow && this.armed) ? "grip" : this.armed ? "fist" : "relax";
     if (exact) {
       // mão livre: aberta na magia, apontando na marca… no arco, a que puxa segura a corda. Só vale sem nada na mão

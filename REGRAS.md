@@ -721,7 +721,7 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (
 - **Garimpo** (Celeiro Abandonado): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia três peças em vez de duas, e o metal da
   faixa de baixo também cai. É onde se junta bronze e ferro.
 - **Desafio** (Fortim Abandonado): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos voltam
-  normal. O chefe sempre derruba um pergaminho de gravação (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel (Baixo).
+  normal. O chefe sempre derruba uma runa (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel (Baixo).
   Missão aceita depois de o chefe já ter caído no mesmo dia conta na hora. O dia muda à meia-noite do relógio de quem joga (no online, do servidor).
   Robô de quatro classes no nível 28, com equipamento do nível: 22 a 26 minutos (34 com o Bárbaro), sem morrer, gastando de 140 a 330 poções.
 - Robô das cinco classes no nível 16, com equipamento do nível: 16 a 25 minutos pra limpar os três andares, sem morrer, e pouco mais de um
@@ -848,19 +848,22 @@ Arma, escudo e armadura vão de +0 a +9. Cada nível soma 8% na base, e a partir
 O item cai com 0 (50%), 1 (35%) ou 2 (15%) encaixes. O **Cinzel** abre mais um, nunca falha, e cada item só aceita um
 na vida. Por isso só quem caiu com 2 chega a 3.
 
-- **Gravar** gasta 1 pergaminho, de 1 a 10 essências e ouro (`80 + 22 L`).
+- **Encaixar** gasta 1 runa, de 1 a 10 essências e ouro (`80 + 22 L`).
 - **Chance:** `35% + 6% × essências`: de 41% com uma a 95% com dez.
-- **Nível da gravação:** mais essência, melhor resultado. O nível 4 só sai com **Essência Pura**, 35% das vezes.
+- **Nível da runa:** mais essência, melhor resultado. O nível 4 só sai com **Essência Pura**, 35% das vezes.
 - **Solvente** limpa um encaixe. O mesmo atributo não entra duas vezes no mesmo item.
 - **Só existem gravados:** Dano de Habilidade (arma) e Limite de Crítico (arma e mãos), que leva o teto de 55% até 70%.
 
-| Pergaminho | Atributos | Ponta do rolo |
+| Runa | Atributos | Cor do risco |
 |---|---|---|
 | Fácil | Ataque, Vida, Defesa | Verde |
 | Média | Precisão, Resistência, Regeneração, Movimento, Bloqueio | Azul |
 | Difícil | Esquiva, Velocidade de Ataque, Penetração | Roxo |
 | Muito difícil | Ataque em %, Dano Crítico, Dano de Habilidade | Laranja |
 | Raríssima | Taxa Crítica, Limite de Crítico | Vermelho |
+
+A runa cai pronta ou se faz com o Vasco, com material dos ofícios ([`OFICIOS.md`](OFICIOS.md)). As de Fúria, Carrasco, Mestre, Sorte e Limite
+pedem **Relíquia**, que só cai de raro, líder e chefe.
 
 ### Acessórios e capas: Iolanda, a Joalheira
 
@@ -883,8 +886,8 @@ Média simulada: 300 javalis por hora, 200 esqueletos por hora, e por chefe abat
 |---|---|---|---|---|---|
 | Pedra de Refino | 15 | 18 | 2,4 | 2,7 | 3 |
 | Essência Rúnica | 10 | 7 | 3 | 3,5 | 4 |
-| Pergaminho de gravação | 3,6 | 2,5 | 75% | 75% | 75% |
-| Pergaminho de crítico | 1 a cada 20 h | 1 a cada 25 h | 3% | 3% | 3% |
+| Runa | 3,6 | 2,5 | 75% | 75% | 75% |
+| Runa de crítico | 1 a cada 20 h | 1 a cada 25 h | 3% | 3% | 3% |
 | Bênção | 0,7 | 0,4 | 18% | 18% | 18% |
 | Cinzel | não cai | 1 a cada 5 h | 4% | 8% | 12% |
 | Essência Pura | não cai | não cai | 5% | 10% | 15% |
@@ -927,7 +930,8 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Música por lugar, som ambiente, voz dos monstros, passos e vinhetas | ✅ [`SOM.md`](SOM.md) |
 | Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |
 | Peso da mochila | 🕓 Falta |
-| Refino, encaixes, gravação, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |
+| Refino, encaixes, runas, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |
+| Mineração, Lenhador e Ervas, ferramentas, Saco de Recursos, receitas | ✅ `src/sim/coleta.ts`, `src/sim/data/oficios.ts` |
 | Armazém da conta | ✅ `src/sim/vault.ts` |
 | Livros, cristais e estágio Mestre | 🕓 Depois |
 | Caçadora, Bárbaro e Mago até o nível 20: 15 ativas e 2 passivas cada | ✅ `src/sim/data/skills-outras.ts` |
@@ -963,5 +967,5 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 
 - **Regiões de origem:** 8 ou mais, cada uma com um ganho e uma perda. Exemplos: mais vida e menos XP;
   mais dano e menos defesa; mais mana e menos vida.
-- **Coleta, reforço e runas**, no [`OFICIOS.md`](OFICIOS.md).
+- **Couro e Pesca**, no [`OFICIOS.md`](OFICIOS.md). Mineração, Lenhador, Ervas e as runas já estão no jogo.
 - **Nações, PvP e guildas**, que dependem do jogo online.

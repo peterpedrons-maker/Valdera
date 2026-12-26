@@ -32,7 +32,7 @@ export interface ItemTpl {
   ver?: number; // versão +N de acessório e capa
   set?: string; // conjunto a que a peça pertence (data/conjuntos.ts)
   fonte?: "masmorra" | "covil"; // arma de masmorra ou de covil: cai menos que a comum
-  engrave?: StatKey; // pergaminho de gravação: qual atributo
+  engrave?: StatKey; // runa: qual atributo
 }
 
 const T: ItemTpl[] = [...EXTRAS];
@@ -235,6 +235,8 @@ add({ id: "pocao-vida-p", name: "Poção de Vida Pequena", kind: "potion", level
 add({ id: "pocao-mana-p", name: "Poção de Mana Pequena", kind: "potion", level: 1, size: [1, 1], stack: 200, price: 4, heal: { mp: 70 }, desc: "Recupera 70 de MP." });
 add({ id: "pocao-vida-m", name: "Poção de Vida Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { hp: 420 }, desc: "Recupera 420 de HP." });
 add({ id: "pocao-mana-m", name: "Poção de Mana Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { mp: 180 }, desc: "Recupera 180 de MP." });
+add({ id: "elixir-p", name: "Elixir de Campo", kind: "potion", level: 6, size: [1, 1], stack: 200, price: 9, heal: { hp: 170, mp: 75 }, desc: "Recupera 170 de HP e 75 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
+add({ id: "elixir-m", name: "Elixir do Breu", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 30, heal: { hp: 460, mp: 200 }, desc: "Recupera 460 de HP e 200 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "pedra-refino-baixo", name: "Pedra de Refino (Baixo)", kind: "material", level: 1, tier: "baixo", size: [1, 1], stack: 200, price: 6, desc: "Material de refino do Ferreiro, pra itens até o nível 20." });
 add({ id: "pedra-refino-medio", name: "Pedra de Refino (Médio)", kind: "material", level: 21, tier: "medio", size: [1, 1], stack: 200, price: 26, desc: "Material de refino do Ferreiro, pra itens do nível 21 ao 40." });
 

@@ -18,9 +18,11 @@ import { Rig, shieldGeometry, weaponPhoto, type WeaponId } from "../src/game/rig
 import { loadSurfaces } from "../src/game/surface";
 import { ITEM_TPL, iconOf } from "../src/sim/data/items";
 import { MONSTERS } from "../src/sim/data/monsters";
+import { FERRAMENTA, RECURSO, type OficioId } from "../src/sim/data/oficios";
+import { ENGRAVE } from "../src/sim/data/extras";
 import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
-import { geometryOf } from "./fotos";
+import { RISCO, geometryOf } from "./fotos";
 import { totemGeo, totemGuerraGeo, trapGeo } from "../src/game/shots";
 ESCULTOR.agora = true;
 
@@ -109,13 +111,14 @@ function dois(x: Ctx) {
   x.restore();
 }
 // desenho no meio do pergaminho: diz de longe o que ele grava
-function rune(x: Ctx, k: string) {
+function rune(x: Ctx, k: string, cor = "#5a2a14") {
   const T = Math.PI * 2, L = (...p: [number, number][]) => { x.beginPath(); for (const q of p) x.lineTo(...q); };
   x.save();
   x.translate(PX / 2, PX / 2 + 2);
   x.scale(1.5, 1.5);
   x.lineJoin = x.lineCap = "round";
-  x.strokeStyle = x.fillStyle = "#5a2a14";
+  x.strokeStyle = x.fillStyle = cor;
+  if (cor !== "#5a2a14") x.scale(0.94, 0.94), (x.shadowColor = cor), (x.shadowBlur = 16);
   x.lineWidth = 9;
   const heart = () => { x.beginPath(); x.moveTo(0, 34); x.bezierCurveTo(-52, 0, -32, -38, 0, -14); x.bezierCurveTo(32, -38, 52, 0, 0, 34); };
   const shield = () => { x.beginPath(); x.moveTo(-28, -32); x.lineTo(28, -32); x.lineTo(28, 2); x.quadraticCurveTo(24, 26, 0, 38); x.quadraticCurveTo(-24, 26, -28, 2); x.closePath(); };
@@ -1410,6 +1413,7 @@ function pointers() {
   });
   file("ataque", (x) => x.drawImage(turned(blade("sword", 1), -Math.PI / 4, 1.5, 40, 40), 0, 0));
   file("saque", (x) => x.drawImage(model(geometryOf("mochila")!, { pad: 1.2 }), 0, 0));
+  file("coleta", (x) => x.drawImage(model(geometryOf("ferr-mineracao-2")!, { pad: 1.1 }), 0, 0));
   file("conversa", (x) => {
     x.fillStyle = "#f4e4bc";
     x.beginPath();
@@ -1439,10 +1443,10 @@ const icones = {
     await loadSurfaces();
     if (g === "itens") {
       const placas = Object.values(ITEM_TPL).filter((t) => t.kind === "armor" && t.level >= 10 && t.classes?.includes("paladino")).map((t) => t.id + "~p");
-      const ids = [...new Set(Object.keys(ITEM_TPL).map(iconOf)), ...placas, "ouro"];
+      const ids = [...new Set(Object.keys(ITEM_TPL).map(iconOf)), ...placas, "ouro", ...Object.keys(RECURSO), ...(Object.keys(FERRAMENTA) as OficioId[]).flatMap((of) => FERRAMENTA[of].map((_, i) => `ferr-${of}-${i + 1}`))];
       const a = atlas(ids.map((id) => {
         const im = inked(model(geometryOf(id)!, { pad: padOf(id) }), 6), k = ITEM_TPL[id]?.engrave ?? (id.startsWith("bencao") ? "bencao" : id.startsWith("precisao") ? "acc" : null);
-        if (k) rune(im.getContext("2d")!, k);
+        if (k) rune(im.getContext("2d")!, k, ITEM_TPL[id]?.engrave ? RISCO[ENGRAVE[ITEM_TPL[id].engrave!]!.r] : undefined);
         if (id.endsWith("-medio")) dois(im.getContext("2d")!);
         return [id, im];
       }), 104, 22);
@@ -1479,8 +1483,16 @@ const icones = {
         x.drawImage(inked(turned(w, -0.72, 1), 7), 0, 0);
         return c;
       };
+      // duas ferramentas cruzadas
+      const cruza = (a: string, b: string) => {
+        const [c, x] = cv(PX);
+        const g = (id: string) => geometryOf(id)!.rotateZ(0.78);
+        x.drawImage(inked(turned(model(g(a), { pad: 1.12 }), 0.72, 1), 7), 0, 0);
+        x.drawImage(inked(turned(model(g(b).rotateY(Math.PI), { pad: 1.12 }), -0.72, 1), 7), 0, 0);
+        return c;
+      };
       const a = atlas([
-        ["personagem", pic("head-ferro")], ["mochila", pic("mochila")], ["missoes", pic("missoes")], ["mapa", pic("mapa")], ["batalha", cross()], ["opcoes", pic("opcoes")], ["conversa", pic("conversa")],
+        ["personagem", pic("head-ferro")], ["mochila", pic("mochila")], ["missoes", pic("missoes")], ["mapa", pic("mapa")], ["batalha", cross()], ["opcoes", pic("opcoes")], ["conversa", pic("conversa")], ["oficios", cruza("ferr-mineracao-1", "ferr-lenhador-1")],
         ["for", pic("hands-ferro", { pad: 1 })], ["vit", pic("vit")], ["des", pic("feet-enferrujado")], ["int", pic("int")],
       ], 104, 6);
       return { files: { "menu.webp": a.url }, index: a.index };
