@@ -230,13 +230,14 @@ float gSample(float layer, float m, vec2 off, out vec3 c, out vec2 s) {
   c = pow(t.rgb * 2.0, vec3(2.2));
   return t.a;
 }
-void gPut(float w, float layer, float m, vec3 tint, float bias, float hk, float sk) {
+// ck: quanto do contraste da pintura fica (chão é fundo: laje forte só em paredão)
+void gPut(float w, float layer, float m, vec3 tint, float bias, float hk, float sk, float ck) {
   if (w < 0.01) return;
   vec3 c; vec2 s;
   float h = gSample(layer, m, vec2(0.0), c, s);
   // cobre quem está embaixo onde peso + altura vencem (transição de uns 4 cm)
   float a = smoothstep(-0.09, 0.09, w + (h - 0.5) * hk - (gH - 0.5) * 0.35 - 0.5 + bias) * step(0.01, w);
-  gCol = mix(gCol, c * tint, a);
+  gCol = mix(gCol, mix(vec3(1.0), c, ck) * tint, a);
   gSl = mix(gSl, s * sk, a);
   gH = mix(gH, h, a);
 }
@@ -258,12 +259,12 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
   gCol = mix(c0, c1, k) * base.rgb;
   gSl = mix(s0, s1, k) * 0.9;
   gH = mix(h0, h1, k);
-  gPut(w1.g, ${L(SURF.folhico)}, mix(vec3(0.155, 0.112, 0.045), vec3(0.235, 0.112, 0.042), w2.a), 0.0, 0.7, 0.9);
-  gPut(w1.r, ${L(SURF.terra)}, vec3(0.27, 0.168, 0.09), 0.0, 0.35, 1.0);
-  gPut(w1.a, ${L(SURF.cascalho)}, vec3(0.40, 0.32, 0.19), 0.0, 0.35, 1.0);
-  gPut(w2.r, ${L(SURF.arada)}, vec3(0.215, 0.118, 0.055), 0.0, 0.3, 1.0);
-  gPut(w2.g, ${L(SURF.rocha)}, vec3(0.27, 0.235, 0.20), 0.0, 0.6, 1.0);
-  gPut(w1.b, ${L(SURF.calcada)}, vec3(0.196, 0.186, 0.178), 0.1, 0.5, 0.7);
+  gPut(w1.g, ${L(SURF.folhico)}, mix(vec3(0.155, 0.112, 0.045), vec3(0.235, 0.112, 0.042), w2.a), 0.0, 0.7, 0.9, 1.0);
+  gPut(w1.r, ${L(SURF.terra)}, vec3(0.27, 0.168, 0.09), 0.0, 0.35, 1.0, 1.0);
+  gPut(w1.a, ${L(SURF.cascalho)}, vec3(0.38, 0.305, 0.19), 0.0, 0.35, 1.0, 0.9);
+  gPut(w2.r, ${L(SURF.arada)}, vec3(0.215, 0.118, 0.055), 0.0, 0.3, 1.0, 0.85);
+  gPut(w2.g, ${L(SURF.rocha)}, vec3(0.255, 0.228, 0.20), 0.0, 0.6, 0.35, 0.36);
+  gPut(w1.b, ${L(SURF.calcada)}, vec3(0.196, 0.186, 0.178), 0.1, 0.5, 0.7, 0.85);
   // pinceladas largas de sol e sombra atravessando o chão: quebra o tapete sem pôr detalhe miúdo
   {
     float pa = sin(gP.x * 0.21 + sin(gP.y * 0.17) * 1.8) * sin(gP.y * 0.24 + sin(gP.x * 0.13 + 1.7) * 2.0);

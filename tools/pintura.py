@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PINTADO À MÃO: a segunda geração das texturas do Valdera (teste do estilo novo).
+"""PINTADO À MÃO: as texturas do Valdera (regras em VISUAL.md, seção 2).
 
 A diferença pra tools/texturas.py, de onde vêm as ferramentas:
   * poucas formas, grandes; nada de grão fino (de longe não vira chuvisco);
@@ -66,10 +66,10 @@ def salva(name, h, col, relevo=0.45, r=5.0, final=0.85):
 def grama(r):
     # três manchas de tom e poucos tufos largos, de ponta clara: é tapete, não é capim fio a fio
     b1, b2 = noise(r, 64), noise(r, 30)
-    lum = 0.95 + 0.10 * ss(0.44, 0.52, b1) - 0.08 * ss(0.56, 0.62, b2)
-    col = tom(lum, (b1 - 0.5) * 1.6) * rgb(0.95, 1.0, 0.92)
+    lum = 0.96 + 0.06 * ss(0.44, 0.52, b1) - 0.05 * ss(0.56, 0.62, b2)
+    col = tom(lum, (b1 - 0.5) * 0.9) * rgb(0.95, 1.0, 0.92)
     h = 0.3 + b1 * 0.1
-    nt = 46
+    nt = 34
     tx, ty, tone = r.random(nt) * N, r.random(nt) * N, r.random(nt)
     i = np.repeat(np.arange(nt), 7)
     n = len(i)
@@ -83,19 +83,21 @@ def grama(r):
 
 
 def terra(r):
-    b1, b2 = noise(r, 60), noise(r, 26)
-    col = tom(0.94 + 0.10 * ss(0.42, 0.55, b1) - 0.07 * ss(0.54, 0.62, b2), (b1 - 0.45) * 2) * rgb(1, 0.9, 0.76)
-    h = 0.4 + b1 * 0.2 + b2 * 0.12
-    _, e, rn, rel = voronoi(r, 9, 9, 0.95, 6)
-    rad = 0.16 + rn[..., 1] * 0.16
+    # quase lisa: a mancha larga vem do shader do chão (no mundo, sem repetir); aqui só a pincelada curta e pedrinha
+    b1, b2 = noise(r, 22, 12), noise(r, 16, 9)
+    col = tom(0.97 + 0.045 * ss(0.46, 0.54, b1) - 0.04 * ss(0.56, 0.62, b2), (b1 - 0.5) * 0.5) * rgb(1, 0.9, 0.76)
+    h = 0.4 + b1 * 0.14 + b2 * 0.12
+    _, e, rn, rel = voronoi(r, 8, 8, 0.95, 6)
+    rad = 0.13 + rn[..., 1] * 0.16
     d = np.hypot(rel[..., 0], rel[..., 1] * 1.25) / rad
-    m = (rn[..., 0] < 0.22) & (d < 1)
+    tem = rn[..., 0] < 0.17
+    m = tem & (d < 1)
     lz = np.clip(-(rel[..., 0] * 0.42 + rel[..., 1] * 0.9) / rad, -1, 1)
-    som = (rn[..., 0] < 0.22) * (1 - ss(1.0, 1.45, np.hypot(rel[..., 0] - 0.04, rel[..., 1] * 1.25 - 0.06) / rad))
-    col = col * (1 - 0.22 * som)[..., None]
-    col = np.where(m[..., None], tom(1.02 + 0.22 * lz + rn[..., 2] * 0.08, lz), col)
+    som = tem * (1 - ss(1.0, 1.45, np.hypot(rel[..., 0] - 0.04, rel[..., 1] * 1.25 - 0.06) / rad))
+    col = col * (1 - 0.2 * som)[..., None]
+    col = np.where(m[..., None], tom(1.0 + 0.16 * lz + rn[..., 2] * 0.06, lz * 0.8), col)
     h = np.where(m, 0.72 + np.sqrt(np.clip(1 - d ** 2, 0, 1)) * 0.2, h)
-    salva("terra", h, col, 0.35, 5.0)
+    salva("terra", h, col, 0.3, 4.5)
 
 
 def pedras(r, nome, nx, ny, jit, borda, junta, jw, sx=1.0, warp=16, var=0.20, relevo=0.5, junta_h=0.2, musgo=0.0, luz=0.34, som=0.34, cai=1.0):
@@ -103,6 +105,7 @@ def pedras(r, nome, nx, ny, jit, borda, junta, jw, sx=1.0, warp=16, var=0.20, re
     e = blur(e, 2.6)  # canto redondo
     k = ss(jw * 0.6, jw * 1.5, e)
     v, w = volume(e - jw, borda, luz, som, 5.0)
+    w = w * min(1.0, 0.2 + 0.8 * cai)
     face = noise(r, 26)
     lum = (0.90 + rn[..., 0] * var) * (1 - (rel[..., 1] * 0.22 + rel[..., 0] * 0.07) * cai) * (0.96 + 0.09 * ss(0.46, 0.54, face) * (0.4 + 0.6 * cai)) * v
     pd = tom(lum, w + ((rn[..., 1] - 0.5) * 1.5 - rel[..., 1] * 0.5) * (0.25 + 0.75 * cai))
@@ -117,11 +120,11 @@ def pedras(r, nome, nx, ny, jit, borda, junta, jw, sx=1.0, warp=16, var=0.20, re
 
 def calcada(r):
     # pedra grande e gasta, quase de um tom só: o chão de cidade é fundo, quem salta é gente
-    pedras(r, "calcada", 5, 6, 0.62, 24, rgb(0.84, 0.83, 0.82), 3.0, var=0.07, relevo=0.16, musgo=0.35, luz=0.07, som=0.06, cai=0.3)
+    pedras(r, "calcada", 5, 6, 0.62, 24, rgb(0.86, 0.83, 0.78), 3.0, var=0.07, relevo=0.16, musgo=0.35, luz=0.07, som=0.06, cai=0.3)
 
 
 def lajota(r):
-    pedras(r, "lajota", 3, 4, 0.55, 26, rgb(0.62, 0.58, 0.54), 4.0, var=0.16, relevo=0.4, musgo=0.6, luz=0.2, som=0.2)
+    pedras(r, "lajota", 3, 4, 0.55, 28, rgb(0.70, 0.67, 0.63), 3.6, var=0.09, relevo=0.24, musgo=0.4, luz=0.11, som=0.11, cai=0.5)
 
 
 def alvenaria(r):
@@ -133,12 +136,12 @@ def cantaria(r):
 
 
 def pedra(r):
-    # face lascada: planos grandes, cada um com o seu tom
-    _, e, rn, rel = voronoi(r, 4, 4, 0.95, 40)
-    b = noise(r, 34)
-    k = 1 - ss(0, 7, blur(e, 2))
-    lum = 0.88 + rn[..., 0] * 0.22 - rel[..., 1] * 0.12 + 0.07 * ss(0.46, 0.54, b) + k * 0.12 * (rn[..., 3] > 0.5)
-    salva("pedra", 0.5 + rel[..., 0] * (rn[..., 1] - 0.5) * 0.3 + rel[..., 1] * (rn[..., 2] - 0.5) * 0.3, tom(lum, (rn[..., 0] - 0.5) * 1.6), 0.45, 6.0)
+    # face lascada: planos grandes de tom parecido, com o fio de luz na quina
+    _, e, rn, rel = voronoi(r, 4, 5, 0.95, 26)
+    b, eb = noise(r, 30), blur(e, 2)
+    fio = ss(1.0, 3.0, eb) * (1 - ss(4.0, 8.0, eb))
+    lum = 0.95 + rn[..., 0] * 0.10 - rel[..., 1] * 0.10 + 0.05 * ss(0.46, 0.54, b) + fio * 0.09 * (rel[..., 1] < 0) - (1 - ss(0, 2.0, eb)) * 0.10
+    salva("pedra", 0.5 + rel[..., 0] * (rn[..., 1] - 0.5) * 0.3 + rel[..., 1] * (rn[..., 2] - 0.5) * 0.3, tom(lum, (rn[..., 0] - 0.5) * 0.7 + fio * 0.5), 0.45, 5.0)
 
 
 def reboco(r):
@@ -231,30 +234,97 @@ def palha(r):
 
 
 def folhico(r):
-    h = noise(r, 30) * 0.3
-    col = tom(0.74 + 0.1 * noise(r, 30), np.full((N, N), 0.2))
-    pal = np.array([[1.0, 0.86, 0.64], [0.88, 0.72, 0.56], [1.1, 0.98, 0.70], [0.84, 0.86, 0.62]])
-    splat(h, col, leaves(r, 260, (17, 30), (0.15, 0.4), pal * 0.72))
-    splat(h, col, leaves(r, 150, (20, 34), (0.45, 0.9), pal))
-    salva("folhico", h, col, 0.4, 3.5, 0.8)
+    # folha grande e pouca, quase do mesmo tom: tapete de outono, não confete
+    h = noise(r, 30) * 0.2
+    col = tom(0.84 + 0.08 * noise(r, 24), np.full((N, N), 0.3)) * rgb(1.0, 0.92, 0.82)
+    pal = np.array([[1.0, 0.92, 0.78], [0.94, 0.84, 0.72], [1.06, 0.99, 0.82], [0.90, 0.88, 0.74]])
+    splat(h, col, leaves(r, 120, (30, 44), (0.12, 0.4), pal * 0.86, dark=0.9))
+    splat(h, col, leaves(r, 85, (32, 48), (0.45, 0.9), pal * 1.04, dark=0.92))
+    salva("folhico", h, col, 0.3, 4.5, 0.9)
 
 
-def suaviza(nome, r, f):
-    """as que ainda não têm pintura própria: só o pincel por cima, com menos relevo"""
-    a = np.asarray(Image.open(os.path.join(OUT, nome + ".webp")).convert("RGB")) / 255.0
-    salva(nome, a[N:, N:, 0], a[:N, :N], f, r, 1.0)
+def cascalho(r):
+    # areia batida com pedra miúda em grupos: clara, calma, sem salpico
+    b1, b2 = noise(r, 24, 14), noise(r, 60)
+    col = tom(0.97 + 0.05 * ss(0.46, 0.54, b1), (b1 - 0.4) * 0.6) * rgb(1, 0.95, 0.84)
+    h = 0.4 + b1 * 0.16
+    for nx, p, q in ((14, 0.30, 0.30), (8, 0.20, 0.27)):
+        _, e, rn, rel = voronoi(r, nx, nx, 0.9, 5)
+        rad = q * (0.55 + rn[..., 1] * 0.45)
+        d = np.hypot(rel[..., 0], rel[..., 1] * 1.2) / rad
+        tem = rn[..., 0] < p * ss(0.35, 0.6, b2) * 1.5
+        lz = np.clip(-(rel[..., 0] * 0.42 + rel[..., 1] * 0.9) / rad, -1, 1)
+        col = col * (1 - 0.16 * tem * (1 - ss(1.0, 1.4, np.hypot(rel[..., 0] - 0.05, rel[..., 1] * 1.2 - 0.07) / rad)))[..., None]
+        m = tem & (d < 1)
+        col = np.where(m[..., None], tom(0.95 + 0.14 * lz + rn[..., 2] * 0.08, lz * 0.6 - 0.2), col)
+        h = np.where(m, 0.66 + np.sqrt(np.clip(1 - d ** 2, 0, 1)) * 0.2, h)
+    salva("cascalho", h, col, 0.35, 4.0)
 
 
-ALL = [grama, terra, folhico, calcada, lajota, pedra, cantaria, alvenaria, reboco, madeira, telha, lasca, palha]
+def rocha(r):
+    # lajes largas de encosta, partidas na horizontal
+    _, e, rn, rel = voronoi(r, 4, 6, 0.85, 22, sx=0.62, brick=True)
+    e = blur(e, 2.2)
+    k = ss(1.0, 4.5, e)
+    v, w = volume(e - 2, 26, 0.24, 0.26, 5.0)
+    b = noise(r, 26)
+    lum = (0.92 + rn[..., 0] * 0.15) * (1 - rel[..., 1] * 0.16) * (0.97 + 0.07 * ss(0.46, 0.54, b)) * v
+    col = tom(lum, w + (rn[..., 1] - 0.5) * 0.9)
+    jn = rgb(0.66, 0.62, 0.62) * np.ones((N, N, 1))
+    salva("rocha", 0.3 + k * (0.4 + rn[..., 2] * 0.2) + rel[..., 1] * (rn[..., 3] - 0.5) * 0.3, jn * (1 - k[..., None]) + col * k[..., None], 0.7, 5.0, 0.85)
+
+
+def tijolo(r):
+    # treze centímetros viram vinte: tijolo grande, torto, cada um de um tom
+    rows, cols = 9, 6
+    rh, cw = N / rows, N / cols
+    wx, wy = X + (noise(r, 18) - 0.5) * 9, Y + (noise(r, 18) - 0.5) * 9
+    j = np.floor(wy / rh).astype(int) % rows
+    fx = (wx / cw + (j % 2) * 0.5) % cols
+    i = np.floor(fx).astype(int) % cols
+    u, vv = fx - np.floor(fx), wy / rh - np.floor(wy / rh)
+    e = blur(np.minimum(np.minimum(u, 1 - u) * cw, np.minimum(vv, 1 - vv) * rh), 1.8)
+    R = r.random((rows, cols, 4))[j, i]
+    k = ss(2.0, 5.0, e)
+    v, w = volume(e - 2.6, 16, 0.30, 0.30, 4.0)
+    col = tom((0.86 + R[..., 0] * 0.26) * (1.06 - vv * 0.14) * v, w + (R[..., 1] - 0.5) * 1.4)
+    salva("tijolo", 0.2 + k * (0.5 + R[..., 2] * 0.12), rgb(0.72, 0.68, 0.70) * (1 - k[..., None]) + col * k[..., None], 0.5, 4.0, 0.85)
+
+
+def casca(r):
+    # placas compridas de casca (o tronco corre em x), com sulco escuro entre elas
+    wy = noise(r, 60, 24)
+    _, e, rn, rel = voronoi(r, 3, 8, 0.9, 30, sx=0.32, brick=True)
+    e = blur(e, 2.0)
+    k = ss(1.5, 7.0, e)
+    v, w = volume(e - 2, 18, 0.26, 0.28, 5.0)
+    g = noise(r, 44, 5)
+    lum = (0.90 + rn[..., 0] * 0.18) * (0.95 + 0.10 * ss(0.47, 0.55, g)) * v
+    col = tom(lum, w + (rn[..., 1] - 0.5) * 0.9 + (wy - 0.5) * 0.6)
+    salva("casca", 0.2 + k * (0.5 + rn[..., 2] * 0.15), rgb(0.58, 0.52, 0.52) * (1 - k[..., None]) + col * k[..., None], 0.7, 4.5, 0.88)
+
+
+def arada(r):
+    # leira larga e macia, com torrão pintado na crista
+    f = 0.5 - 0.5 * np.cos((Y + (noise(r, 40) - 0.5) * 18) / N * 2 * np.pi * 4)
+    b = noise(r, 20, 9)
+    lum = 0.80 + 0.26 * ss(0.15, 0.9, f) + 0.07 * ss(0.5, 0.58, b) * f - 0.05 * ss(0.58, 0.64, noise(r, 14, 8))
+    salva("arada", f * 0.6 + b * 0.2, tom(lum, (f - 0.45) * 1.2) * rgb(1, 0.92, 0.82), 0.5, 5.0, 0.92)
+
+
+def pano(r):
+    # dobra larga pintada, sem trama
+    f, g = noise(r, 70, 24), noise(r, 30, 60)
+    salva("pano", f * 0.4 + g * 0.2, tom(0.94 + 0.09 * ss(0.44, 0.56, f) + 0.04 * ss(0.5, 0.58, g), (f - 0.5) * 0.9), 0.3, 6.0, 0.95)
+
+
+ALL = [grama, terra, folhico, calcada, lajota, pedra, cantaria, alvenaria, reboco, madeira, telha, lasca, palha, cascalho, rocha, tijolo, casca, arada, pano]
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     for f in ALL:
         if not args or f.__name__ in args:
             f(np.random.default_rng(sum(ord(c) * 31 ** i for i, c in enumerate(f.__name__)) % 2 ** 32))
             print("ok", f.__name__, flush=True)
-    for nome, r, f in (("cascalho", 5, 0.4), ("rocha", 7, 0.6), ("casca", 6, 0.6), ("tijolo", 4, 0.5), ("arada", 6, 0.5), ("pano", 5, 0.3)):
-        if nome in args or not args:
-            suaviza(nome, r, f)
     for a in sys.argv[1:]:
         if a.startswith("--prova="):
             prova(a[8:], [f.__name__ for f in ALL])

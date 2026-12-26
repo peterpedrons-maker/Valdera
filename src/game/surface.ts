@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 // PADRÃO VISUAL — superfícies. Toda parede, telhado, chão, tronco e pedra do jogo usa uma das
-// texturas próprias pintadas por tools/texturas.py (nada de foto). Cada uma traz a cor (modulação
+// texturas próprias pintadas por tools/pintura.py e tools/texturas.py (nada de foto). Cada uma traz a cor (modulação
 // em volta de 50%: quem manda no tom é a tinta do modelo), a altura e a inclinação (relevo).
 // Regras completas em VISUAL.md.
 

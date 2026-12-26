@@ -12,16 +12,33 @@ usa as mesmas peças; se faltar uma, ela entra aqui primeiro.
   Folha, capim e flor não bloqueiam; arbusto fechado sim. Coisa sólida que se deve atravessar: `userData.soft`.
 - Cerca de campo: `fieldFence` no `vale.ts`, sempre com porteira ou rombo dos dois lados.
 
-## 2. Superfícies (texturas próprias)
-Pintadas por `tools/texturas.py` (código nosso, sem foto e sem nada baixado), 22 no total:
-grama, terra, folhiço, cascalho, calçada, lajota, terra arada, rocha, pedra lavrada, cantaria,
-alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca, pano, ferro, couro, pelo.
-- Cada uma traz **cor + altura + inclinação** (relevo iluminado pelo sol).
+## 2. Estilo: pintado à mão
+
+O jogo é um desenho pintado, na linha dos MMOs de fantasia clássicos. Vale pra tudo que entrar no cenário:
+
+1. **Forma grande, detalhe pouco.** Se de longe vira chuvisco, está errado. Telha tem meio metro, folha tem palmo e meio.
+2. **O volume é pintado.** Topo claro e quente, base escura e fria, um fio de luz na quina de cima, sombra larga embaixo.
+3. **O chão é fundo.** Calçada, laje e terra ficam quase de um tom só: quem salta é gente, bicho e saque. Pedra de muito contraste, só em parede.
+4. **Poucas cores por lugar.** A cidade tem as cores dela (Tresvias: vermelho-tijolo, creme e ouro). Cor forte é guardada pra o que importa.
+5. **Sol quente, sombra azulada.** Nunca sombra cinza.
+6. **Mancha larga vem do mundo, não da textura.** O que é grande e repete aparece: sol e sombra no chão são do shader (`groundColor`).
+
+### Superfícies
+Pintadas por `tools/pintura.py` (código nosso, sem foto e sem nada baixado): grama, terra, folhiço, cascalho, calçada, lajota, terra
+arada, rocha, pedra, cantaria, alvenaria, tijolo, reboco, madeira, telha, lasca, palha, casca e pano. Ferro, couro e pelo (roupa e bicho)
+continuam em `tools/texturas.py`, que também guarda as ferramentas das duas.
+- Cada uma traz **cor + altura + inclinação** (relevo de leve; quem dá o volume é a pintura).
 - A textura dá o desenho; **a cor vem da tinta** do modelo. Mudar de cor não pede textura nova.
-- **Escala única** (`SURF_M` em `src/game/surface.ts`): tijolo tem o mesmo tamanho em todo lugar.
-- Mesma pincelada em todas: fresta escura, quina clara, luz de cima à esquerda, sem ruído fino.
-- Pra mudar ou criar: função nova em `texturas.py`, nome em `surface.ts`, rodar
-  `/usr/bin/python3 tools/texturas.py <nome> --prova=/tmp/prova.png`.
+- **Escala única** (`SURF_M` em `src/game/surface.ts`): tijolo tem o mesmo tamanho em todo lugar. Nos telhados, `rows` em `ROOFS` (kit.ts)
+  tem que bater com o número de fiadas pintadas.
+- `volume()` pinta luz e sombra de uma forma, `tom()` põe quente ou frio, `pincel()` (Kuwahara) junta tudo em pincelada.
+- Pra mudar ou criar: função nova em `pintura.py`, nome em `surface.ts`, rodar `python3 tools/pintura.py <nome> --prova=/tmp/prova.png`.
+  Não rodar `texturas.py` sem nome: ele escreveria por cima das pintadas.
+- No chão, cada material tem quanto de contraste mostra (último número de `gPut`, em `materials.ts`).
+
+### Folhagem
+O atlas é pintado em `src/game/flora.ts`: folha larga, meia clara e meia escura, poucas por cartão. O capim (`grass.ts`) é ralo de propósito:
+o chão pintado aparece entre as touceiras. Folhagem solta usa o mesmo tamanho de folha das copas.
 
 ## 3. Kit de construção (`src/game/kit.ts`)
 - `box` sempre com quina chanfrada; nada de canto vivo. `drum` pra torre e poço, `wall` pra parede contínua.
@@ -149,7 +166,7 @@ realista, não é anime, não é chibi.
   três tempos (arma, pancada, solta; tabela `acts`), objeto de verdade caindo ou brotando no quadrado
   marcado (`golpes-fx.ts`: bigorna, lápide, âncora, cristal), nome na tela quando entra e fala na virada de fase.
 - Pra conferir sem carregar o vale: `npm run dev` → `/tools/estudio.html`. Mudou alguém? Rode
-  `node tools/icones.mjs` (ícones e retratos) e `node tools/capa.mjs` (heróis da tela de início).
+  `node tools/icones.mjs` (ícones e retratos), `node tools/capa.mjs` (heróis da tela de início) e `node tools/fundo.mjs` (a cidade atrás deles).
 
 ## 6. Cavernas (`src/game/cave.ts`)
 - Fora da luz é quase preto; a luz vem do personagem, tocha, vela, cristal, cogumelo e escada.

@@ -51,8 +51,16 @@ function leaf(ctx: Ctx, x: number, y: number, l: number, w: number, rot: number,
   ctx.fillStyle = fill;
   ctx.fill();
   ctx.strokeStyle = "rgba(20,20,20,0.35)";
-  ctx.lineWidth = l < 44 ? 1 : 1.4;
+  ctx.lineWidth = l < 44 ? 1 : 1.8;
   ctx.stroke();
+  // pintura: metade no sol, metade na sombra
+  if (l > 30) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(w * 0.7, -l * 0.25, w * 0.5, -l * 0.75, 0, -l);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.fill();
+  }
   ctx.strokeStyle = rib;
   ctx.lineWidth = l < 44 ? 1 : 1.6;
   ctx.beginPath();
@@ -97,14 +105,14 @@ function clump(count: number, len: [number, number], rad: number): Painter {
       const l = len[0] + r() * (len[1] - len[0]);
       // as folhas apontam pra fora do cacho, com um pouco de desordem
       const rot = Math.atan2(Math.cos(a), -Math.sin(a)) + (r() - 0.5) * 1.8;
-      leaf(ctx, x, y, l, l * (0.42 + r() * 0.14), rot, g8(128 + k * 100 + r() * 27));
+      leaf(ctx, x, y, l, l * (0.66 + r() * 0.16), rot, g8(150 + k * 70 + r() * 14), "rgba(255,255,255,0.12)");
     }
   };
 }
 
 const PAINT: Painter[] = [
-  // 0 oak: cacho denso de folha miúda (a mesma escala de folha em toda copa do jogo)
-  clump(430, [32, 54], 206),
+  // 0 oak: cacho de folha graúda (a mesma escala de folha em toda copa do jogo)
+  clump(135, [62, 98], 196),
   // 1 spray: ramo com folhas dos dois lados, subindo
   (ctx, r) => {
     for (let b = 0; b < 7; b++) {
@@ -115,15 +123,15 @@ const PAINT: Painter[] = [
       ctx.moveTo(x0, C);
       ctx.quadraticCurveTo((x0 + x1) / 2, C * 0.55, x1, top);
       ctx.stroke();
-      for (let i = 0; i < 17; i++) {
-        const t = 0.12 + (i / 17) * 0.88;
+      for (let i = 0; i < 9; i++) {
+        const t = 0.12 + (i / 9) * 0.88;
         const mx = (x0 + x1) / 2, my = C * 0.55;
         const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * mx + t * t * x1;
         const y = (1 - t) ** 2 * C + 2 * (1 - t) * t * my + t * t * top;
         const side = i % 2 ? 1 : -1;
-        leaf(ctx, x, y, 44 + r() * 28, 22 + r() * 10, side * (0.75 + r() * 0.5) + (x1 - x0) / 420, g8(140 + t * 70 + r() * 40));
+        leaf(ctx, x, y, 78 + r() * 34, 40 + r() * 12, side * (0.75 + r() * 0.5) + (x1 - x0) / 420, g8(140 + t * 70 + r() * 40));
       }
-      leaf(ctx, x1, top + 14, 46, 22, (x1 - x0) / 420, g8(240));
+      leaf(ctx, x1, top + 24, 80, 40, (x1 - x0) / 420, g8(240));
     }
   },
   // 2 needle: ramo de pinheiro visto de cima (base embaixo, ponta em cima)
@@ -131,14 +139,14 @@ const PAINT: Painter[] = [
     const twig = (x0: number, y0: number, x1: number, y1: number, nl: number, v: number) => {
       const len = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / len, dy = (y1 - y0) / len;
       ctx.lineCap = "round";
-      for (let s = 0; s < len; s += 3.1) {
+      for (let s = 0; s < len; s += 8.5) {
         const t = s / len;
         for (const side of [-1, 1]) {
           const a = 0.75 + r() * 0.35;
           const nx = dx * Math.cos(a) - dy * side * Math.sin(a), ny = dy * Math.cos(a) + dx * side * Math.sin(a);
           const l = nl * (0.75 + r() * 0.5) * (1 - t * 0.35);
-          ctx.strokeStyle = g8(v - 45 + t * 70 + r() * 50);
-          ctx.lineWidth = 2.6 + r() * 1.4;
+          ctx.strokeStyle = g8(v - 30 + t * 60 + r() * 36);
+          ctx.lineWidth = 7.5 + r() * 3;
           ctx.beginPath();
           ctx.moveTo(x0 + dx * s, y0 + dy * s);
           ctx.lineTo(x0 + dx * s + nx * l, y0 + dy * s + ny * l);
@@ -171,23 +179,23 @@ const PAINT: Painter[] = [
       ctx.moveTo(x0, y0);
       ctx.quadraticCurveTo(x1, (y0 + y1) / 2 - 40, x1, y1);
       ctx.stroke();
-      for (let i = 0; i < 17; i++) {
-        const t = i / 16;
+      for (let i = 0; i < 9; i++) {
+        const t = i / 8;
         const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * x1 + t * t * x1 + (r() - 0.5) * 30;
         const y = y0 + (y1 - y0) * t + (r() - 0.5) * 14;
-        const l = 24 + r() * 16;
-        leaf(ctx, x, y, l, l * 0.72, Math.PI + (r() - 0.5) * 2, g8(160 + r() * 90));
+        const l = 46 + r() * 20;
+        leaf(ctx, x, y, l, l * 0.8, Math.PI + (r() - 0.5) * 2, g8(170 + r() * 55), "rgba(255,255,255,0.12)");
       }
     }
   },
   // 4 fern: fronde
   (ctx, r) => {
     const cx = C / 2;
-    for (let i = 0; i < 34; i++) {
-      const t = i / 34;
+    for (let i = 0; i < 17; i++) {
+      const t = i / 17;
       const y = C - 24 - t * (C - 60);
       const l = Math.sin(Math.min(1, t * 1.7 + 0.18) * Math.PI * 0.5) * (1 - t) ** 0.72 * 235 + 10;
-      for (const side of [-1, 1]) leaf(ctx, cx, y, l, 11 + l * 0.075, side * (1.12 + t * 0.1), g8(145 + t * 75 + r() * 30), "rgba(255,255,255,0.18)");
+      for (const side of [-1, 1]) leaf(ctx, cx, y, l, 24 + l * 0.13, side * (1.12 + t * 0.1), g8(145 + t * 75 + r() * 30), "rgba(255,255,255,0.18)");
     }
     ctx.strokeStyle = g8(215);
     ctx.lineWidth = 5;
@@ -208,14 +216,14 @@ const PAINT: Painter[] = [
   },
   // 6 tall: capim alto com espiguetas
   (ctx, r) => {
-    for (let i = 0; i < 26; i++) {
-      const x = 90 + r() * (C - 180), h = 170 + r() * 190;
-      blade(ctx, x, h, 11 + r() * 7, (r() - 0.5) * 170, g8(165), g8(205 + r() * 40));
+    for (let i = 0; i < 12; i++) {
+      const x = 100 + r() * (C - 200), h = 190 + r() * 180;
+      blade(ctx, x, h, 28 + r() * 10, (r() - 0.5) * 170, g8(165), g8(205 + r() * 40));
     }
-    for (let i = 0; i < 13; i++) {
-      const x = 110 + r() * (C - 220), h = 330 + r() * 150;
-      const [tx, ty] = blade(ctx, x, h, 6, (r() - 0.5) * 150, g8(130), g8(225));
-      for (let k = 0; k < 9; k++) leaf(ctx, tx + (r() - 0.5) * 12, ty + k * 9, 17, 8, (k % 2 ? 1 : -1) * 0.5, g8(225 + r() * 30));
+    for (let i = 0; i < 7; i++) {
+      const x = 110 + (i / 6) * (C - 220), h = 330 + r() * 150;
+      const [tx, ty] = blade(ctx, x, h, 11, (r() - 0.5) * 150, g8(130), g8(225));
+      for (let k = 0; k < 9; k++) leaf(ctx, tx + (r() - 0.5) * 12, ty + k * 11, 28, 16, (k % 2 ? 1 : -1) * 0.5, g8(225 + r() * 30));
     }
   },
   // 7 wheat: espigas
@@ -276,7 +284,7 @@ const PAINT: Painter[] = [
       const [tx, ty] = blade(ctx, x, h, 12, (r() - 0.5) * 90, "#5a7a50", "#7a9a70");
       for (let k = 0; k < 17; k++) {
         const s = k % 2 ? 1 : -1;
-        ctx.fillStyle = ["#8a5ad8", "#a274ec", "#7446c0", "#bc94f6"][Math.floor(r() * 4)];
+        ctx.fillStyle = ["#7f69b0", "#9682c4", "#6c579c", "#ab9ad2"][Math.floor(r() * 4)];
         ctx.beginPath();
         ctx.ellipse(tx + s * (7 + r() * 6) * (0.5 + k / 17), ty + k * 9, 14, 10, 0, 0, 7);
         ctx.fill();
@@ -304,16 +312,16 @@ const PAINT: Painter[] = [
     for (let b = 0; b < 15; b++) {
       const x0 = 24 + (b / 14) * (C - 48), len = 150 + r() * 330;
       let x = x0;
-      for (let y = -8; y < len; y += 15) {
+      for (let y = -8; y < len; y += 34) {
         x += (r() - 0.5) * 16;
-        const l = 34 + r() * 18;
-        leaf(ctx, x + (r() - 0.5) * 24, y, l, l * 0.85, Math.PI + (r() - 0.5) * 1.7, g8(130 + r() * 110));
+        const l = 60 + r() * 24;
+        leaf(ctx, x + (r() - 0.5) * 34, y, l, l * 0.85, Math.PI + (r() - 0.5) * 1.7, g8(130 + r() * 110));
       }
     }
   },
   // 13 cattail: taboas
   (ctx, r) => {
-    for (let i = 0; i < 22; i++) blade(ctx, 110 + r() * (C - 220), 240 + r() * 230, 15 + r() * 6, (r() - 0.5) * 210, "#38561f", r() < 0.5 ? "#8fb050" : "#a8c462");
+    for (let i = 0; i < 12; i++) blade(ctx, 110 + r() * (C - 220), 240 + r() * 230, 28 + r() * 9, (r() - 0.5) * 210, "#38561f", r() < 0.5 ? "#8fb050" : "#a8c462");
     for (let i = 0; i < 5; i++) {
       const [tx, ty] = blade(ctx, 150 + r() * (C - 300), 390 + r() * 80, 7, (r() - 0.5) * 80, "#4a6a2a", "#7a8a44");
       ctx.fillStyle = "#6a3e20";
@@ -343,9 +351,9 @@ const PAINT: Painter[] = [
       ctx.moveTo(x0, 0);
       ctx.lineTo(x0 + 8, len);
       ctx.stroke();
-      for (let y = 0; y < len; y += 11) {
+      for (let y = 0; y < len; y += 24) {
         const s = r() < 0.5 ? 1 : -1;
-        leaf(ctx, x0 + (y / len) * 8, y, 38 + r() * 14, 10, Math.PI + s * (0.3 + r() * 0.35), g8(150 + r() * 95));
+        leaf(ctx, x0 + (y / len) * 8, y, 62 + r() * 18, 22, Math.PI + s * (0.3 + r() * 0.35), g8(150 + r() * 95));
       }
     }
   },
@@ -356,7 +364,7 @@ function flowers(head: (ctx: Ctx, x: number, y: number, r: () => number) => void
     for (let i = 0; i < 11; i++) blade(ctx, 90 + r() * (C - 180), 140 + r() * 150, 30 + r() * 10, (r() - 0.5) * 150, "#3a5a26", r() < 0.5 ? "#7aa04a" : "#90b45a");
     const heads: (readonly [number, number])[] = [];
     for (let i = 0; i < n; i++) heads.push(blade(ctx, 90 + r() * (C - 180), 200 + r() * 220, 12, (r() - 0.5) * 140, "#446a30", "#7a9a50"));
-    for (const [x, y] of heads) head(ctx, Math.max(36, Math.min(C - 36, x)), Math.max(40, y), r);
+    for (const [x, y] of heads) head(ctx, Math.max(66, Math.min(C - 66, x)), Math.max(66, y), r);
   };
 }
 

@@ -41,7 +41,7 @@ export function grassData(blocked: (x: number, z: number) => number, F: GrassFns
       const dens = g * Math.max(0, 1 - F.yard(x, z) * 3.2) * (0.72 + patch * 0.28) * (1 - f * 0.7) * (1 - b.autumn * 0.6) * (1 - b.waste * 0.75);
       const fl = F.flowersAt(x, z);
       d[o] = dens * 255;
-      d[o + 1] = g * fl.d * (1 - Math.min(1, f * 2)) * (1 - b.waste) * 255;
+      d[o + 1] = g * Math.max(0, 1 - F.yard(x, z) * 4) * fl.d * (1 - Math.min(1, f * 2)) * (1 - b.waste) * 255;
       d[o + 2] = fl.kind * 64 + 32;
       d[o + 3] = Math.min(1, 0.4 + patch * 0.3 + b.lush * 0.22 + b.dry * 0.18 - f * 0.12) * 255;
     }
@@ -118,7 +118,7 @@ export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM
           keep *= 1.0 - smoothstep(${(L * 0.36).toFixed(1)}, ${(L * 0.5).toFixed(1)}, dist);
           float hgt = (0.34 + 0.22 * gd.a) * (0.7 + 0.6 * r3) * keep;
           bool tall = !fl && r3 > 0.93;
-          if (fl) hgt = (0.42 + 0.2 * r3) * keep;
+          if (fl) hgt = (0.74 + 0.2 * r3) * keep;
           if (tall) hgt *= 1.7;
           float wid = (fl ? 0.8 : tall ? 0.7 : 0.62 + 0.8 * r1) * step(0.05, keep);
           // de lado pra câmera fixa: a touceira sempre mostra a folha, nunca a quina

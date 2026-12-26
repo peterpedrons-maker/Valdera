@@ -598,7 +598,8 @@ def prova(path, names):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     for f in ALL:
-        if not args or f.__name__ in args:
+        # sem nome, só as que ainda são daqui: as outras são pintadas por pintura.py
+        if (not args and f in (couro, pelo, ferro)) or f.__name__ in args:
             f(np.random.default_rng(sum(ord(c) * 31 ** i for i, c in enumerate(f.__name__)) % 2 ** 32))
             print("ok", f.__name__, flush=True)
     for a in sys.argv[1:]:

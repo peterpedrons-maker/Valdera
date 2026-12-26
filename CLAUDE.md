@@ -55,7 +55,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 - **Desempenho** (regra em VISUAL.md, seção 13): `npm run corpos` confere o tamanho de toda escultura a cada build; malhas simplificadas por `src/game/enxuga.ts` (com versão leve pra sombra), nada fora da tela é desenhado (`Game.naVista`), luzes em número fixo (`luzes.ts`), materiais montados aos poucos no carregamento (`aquecimento.ts`), relevo como textura na placa (`relevo.ts`), posições só do que está visível (`arvore.ts`), níveis de gráfico e medidor de quadros em `src/game/qualidade.ts` (`src/ui/Graficos.tsx` em Opções).
 
 - **Visual: siga `VISUAL.md`** — texturas próprias pintadas por
-`tools/texturas.py` (→ `src/assets/surf/`, usadas por `src/game/surface.ts`, com relevo), casas/telhados/muros montados com o kit
+`tools/pintura.py` (estilo pintado à mão: VISUAL.md, seção 2; ferro, couro e pelo em `tools/texturas.py`; → `src/assets/surf/`, usadas por `src/game/surface.ts`, com relevo), casas/telhados/muros montados com o kit
 `src/game/kit.ts`, chão em camadas (`paintGround` + `GROUND_GLSL`) e barrancos (`PLATEAUS` no `vale.ts`, parede em `src/game/cliffs.ts`). Personagens de desenho animado elegante
 (cabeça ≈ 1/4,5 da altura, formas grandes e limpas, cor quase chapada): um corpo base e um esqueleto só, e cada peça de `src/game/gear.ts`
 esculpida por cima, com desenho próprio por faixa (aventureiro, bronze, ferro); perspectiva fixa, com o corpo inclinado pra câmera e giro
