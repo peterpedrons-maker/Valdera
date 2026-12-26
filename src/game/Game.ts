@@ -1,3 +1,5 @@
+import { Avisos } from "./avisos";
+import { pingo } from "../sim/formas";
 import * as THREE from "three";
 import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
 import { CLASSES } from "../sim/data/classes";
@@ -176,7 +178,7 @@ export class Game {
   private cave: CaveScene | null = null;
   private sealed = new Set<number>(); // andares cuja colisão já foi conferida com o desenho
   private fade = 0; // tela preta que abre depois de trocar de andar
-  private marks: { m: THREE.Mesh; t: number; dur: number; id: number }[] = [];
+  private avisos!: Avisos; // onde o golpe vai cair
   private camera = new THREE.PerspectiveCamera(FOV, 1, 20, 200);
   private sun: THREE.DirectionalLight;
   private hemi: THREE.HemisphereLight;
@@ -327,6 +329,8 @@ export class Game {
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.shots.origem = (id) => this.cena.saida(id);
     this.golpes = new GolpesFx(this.scene, this.vfx);
+    this.avisos = new Avisos(this.scene);
+    this.aquecer.add(this.avisos.molde());
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
     this.cena.aquece(this.ch.d.cls);
     daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon]);
@@ -971,21 +975,14 @@ export class Game {
       sfx.renasce();
     } else if (e.k === "floor") this.changeFloor(e.floor, e.dir);
     else if (e.k === "mark") {
-      // golpe forte a caminho: quadrados vermelhos que enchem até a pancada
-      for (const [x, z] of e.tiles) {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ff3a1a", transparent: true, opacity: 0.2, depthWrite: false }));
-        m.position.set(x, 0.1, z);
-        m.renderOrder = 3;
-        this.scene.add(m);
-        this.marks.push({ m, t: 0, dur: e.t, id: e.id });
-      }
+      this.avisos.poe(e.formas ?? e.tiles.map(([x, z]) => pingo(x, z)), e.t, e.id);
       if (e.move?.v) this.golpes.warn(e.move, e.tiles, e.t);
       const by = e.name && (W.mobs.find((q) => q.id === e.id) ?? W.corpses.find((c) => c.mob.id === e.id)?.mob);
       if (by) this.overlay.damage(this.above(by), e.name!, "cry");
       sfx.aviso(by || undefined);
       if (by) fala(by.sim.tpl, "ataque", by);
     } else if (e.k === "unmark") {
-      for (const q of this.marks) if (q.id === e.id) q.t = q.dur;
+      this.avisos.tira(e.id);
       const m = W.mobs.find((q) => q.id === e.id);
       if (m) this.overlay.damage(this.head(m.pos as THREE.Vector3, 1.5), "interrompido", "block");
     } else if (e.k === "special") this.specialFx(e);
@@ -1383,8 +1380,7 @@ export class Game {
     this.vale.visible = reg === "vale";
     for (const [id, m] of Object.entries(this.montadas)) if (!(m.g.visible = id === reg)) m.land.larga();
     (this.scene.background as THREE.Color).set(this.cave ? "#050406" : "#31402a");
-    for (const q of this.marks) this.scene.remove(q.m);
-    this.marks = [];
+    this.avisos.limpa();
     this.shots.reset();
     this.golpes.clear();
     this.cena.limpa();
@@ -1740,14 +1736,7 @@ export class Game {
       }
     }
 
-    for (const q of [...this.marks]) {
-      q.t += dt;
-      const k = q.t / q.dur;
-      (q.m.material as THREE.MeshBasicMaterial).opacity = 0.16 + 0.4 * k + 0.12 * Math.sin(q.t * 18);
-      if (k < 1) continue;
-      this.scene.remove(q.m);
-      this.marks.splice(this.marks.indexOf(q), 1);
-    }
+    this.avisos.update(dt);
     this.fade = Math.max(0, this.fade - dt * 2.2);
     if (vooFez === "longe") {
       const to = this.voo.destino;

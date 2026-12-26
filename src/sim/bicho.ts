@@ -1,7 +1,8 @@
 import { MONSTERS, type Fx, type MonsterTpl, type Move, type Pool, type Status, type Traits } from "./data/monsters";
 import { SKILL } from "./data/skills";
+import { dentro, disco, faixa, fatia, pingo, quadrados, type Forma } from "./formas";
 import { consume } from "./inventory";
-import { DIRS, cheb, fan, type Mob, type TileWorld } from "./tiles";
+import { DIRS, cheb, type Mob, type TileWorld } from "./tiles";
 import type { ClassId } from "./types";
 
 // Jeito de lutar dos monstros do bestiário: escolhe e desenha os golpes, aplica o que eles deixam no jogador e
@@ -12,103 +13,77 @@ const traits = (m: Mob): Traits => m.sim.tpl.t ?? {};
 const POOL_HURT = 0.26; // força de cada segundo pisando em fogo ou veneno
 
 // ------------------------------------------------------------------ desenho dos golpes
-function tilesOf(W: TileWorld, m: Mob, q: Move, dist: number): T[] | null {
-  const me = W.me, dx = Math.sign(me.x - m.x), dz = Math.sign(me.z - m.z), R = q.r ?? 1, out: T[] = [];
-  const put = (x: number, z: number) => void (!W.map.blocked(x, z) && out.push([x, z]));
-  const sees = W.sees(m.x, m.z, me.x, me.z);
-  if (!sees || (q.go === "pula" && dist < 2)) return null;
+// Cada golpe é uma forma no chão (formas.ts); os quadrados saem dela. `t`: quando cai, contado da primeira pancada.
+export interface Queda { tiles: T[]; formas: Forma[]; t: number }
+const VIZ: T[] = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]]; // de 45 em 45 graus
+// até onde a reta vai antes da parede
+function vai(W: TileWorld, x: number, z: number, a: number, max: number): number {
+  for (let f = 0.5; f <= max; f += 0.5) if (W.map.blocked(Math.round(x + Math.sin(a) * f), Math.round(z + Math.cos(a) * f))) return Math.max(0.5, f - 0.25);
+  return max;
+}
+const queda = (W: TileWorld, formas: Forma[], t = 0): Queda => ({ formas, t, tiles: quadrados(formas, (x, z) => W.map.blocked(x, z)) });
+// golpe de uma pancada só. Nulo: daqui não alcança
+function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
+  const me = W.me, R = q.r ?? 1, a = Math.atan2(me.x - m.x, me.z - m.z);
+  if (!W.sees(m.x, m.z, me.x, me.z) || (q.go === "pula" && dist < 2)) return null;
+  const pega = (f: Forma[]) => (f.some((o) => dentro(o, me.x, me.z)) ? queda(W, f) : null); // só começa se for pegar quem está ali
   switch (q.s) {
-    case "alvo":
-      if (dist > R) return null;
-      put(me.x, me.z);
-      break;
-    case "area":
-      if (dist > R) return null;
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) put(me.x + i, me.z + j);
-      break;
+    case "alvo": return dist > R ? null : queda(W, [disco(me.x, me.z, 0.62)]);
+    case "area": return dist > R ? null : queda(W, [disco(me.x, me.z, 1.5)]);
+    case "leque": return pega([fatia(m.x, m.z, 3.5, a, 0.5)]);
+    case "arco": return pega([fatia(m.x, m.z, R + 0.5, a, 0.95)]);
+    case "volta": return pega([disco(m.x, m.z, R + 0.5)]);
     case "linha": {
       if (dist > R || (q.go && dist < 2)) return null;
-      const ax = me.x - m.x, az = me.z - m.z;
+      const ax = me.x - m.x, az = me.z - m.z, tiles: T[] = [];
       if (q.go && ax && az && Math.abs(ax) !== Math.abs(az)) return null; // só corre em reta certa
+      // em ordem, de perto pra longe: quem corre passa por eles
       for (let i = 1; i <= R; i++) {
         const x = m.x + Math.round((ax * i) / dist), z = m.z + Math.round((az * i) / dist);
         if (W.map.blocked(x, z)) break;
-        out.push([x, z]);
+        tiles.push([x, z]);
       }
-      break;
+      return tiles.length ? { tiles, formas: [faixa(m.x, m.z, a, (Math.hypot(ax, az) * tiles.length) / dist + 0.5)], t: 0 } : null;
     }
-    case "leque":
-      if (dist > 3) return null;
-      for (const [i, j] of fan(dx, dz)) if (W.sees(m.x, m.z, m.x + i, m.z + j)) put(m.x + i, m.z + j);
-      break;
-    case "arco": {
-      if (dist > R) return null;
-      const a = Math.atan2(me.x - m.x, me.z - m.z);
-      for (let i = -R; i <= R; i++)
-        for (let j = -R; j <= R; j++) {
-          const d = Math.atan2(i, j) - a;
-          if ((i || j) && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 0.95) put(m.x + i, m.z + j);
-        }
-      break;
-    }
-    case "volta":
-      if (dist > R) return null;
-      for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (i || j) put(m.x + i, m.z + j);
-      break;
-    case "cruz":
-    case "x":
-      if (dist > R) return null;
-      for (const [i, j] of DIRS) {
-        if ((q.s === "x") !== !!(i && j)) continue;
-        for (let k = 1; k <= R && !W.map.blocked(m.x + i * k, m.z + j * k); k++) out.push([m.x + i * k, m.z + j * k]);
-      }
-      break;
-    case "tabuleiro":
+    case "tabuleiro": {
       if (dist > 6) return null;
-      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if ((i + j) % 2 === 0) put(me.x + i, me.z + j);
-      break;
+      const l: Forma[] = [];
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if ((i + j) % 2 === 0 && !W.map.blocked(me.x + i, me.z + j)) l.push(pingo(me.x + i, me.z + j));
+      return queda(W, l);
+    }
     case "curva": {
-      if (dist < 2 || dist > R) return null;
-      const a = Math.atan2(me.x - m.x, me.z - m.z), D = Math.round(Math.hypot(me.x - m.x, me.z - m.z));
-      for (let i = -D - 1; i <= D + 1; i++)
-        for (let j = -D - 1; j <= D + 1; j++) {
-          const d = Math.atan2(i, j) - a;
-          if (Math.round(Math.hypot(i, j)) === D && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 1.3) put(m.x + i, m.z + j);
-        }
+      const D = Math.round(Math.hypot(me.x - m.x, me.z - m.z));
+      return dist < 2 || dist > R ? null : queda(W, [fatia(m.x, m.z, D + 0.5, a, 1.3, D - 0.5)]);
     }
   }
-  return out.length ? out : null;
+  return null;
 }
-// desenhos de chefe: cada onda é uma lista de quadrados e quando ela cai, depois da primeira
-function wavesOf(W: TileWorld, m: Mob, q: Move, dist: number): { tiles: T[]; t: number }[] | null {
-  const me = W.me, R = q.r ?? 4, [n, gap] = q.wave ?? [1, 0], cx = m.x, cz = m.z, out: { tiles: T[]; t: number }[] = [];
-  const all = (r: number, f: (i: number, j: number) => boolean, ox = cx, oz = cz) => {
-    const l: T[] = [];
-    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (f(i, j) && !W.map.blocked(ox + i, oz + j)) l.push([ox + i, oz + j]);
-    return l;
-  };
-  const ch = (i: number, j: number) => Math.max(Math.abs(i), Math.abs(j)), a0 = Math.atan2(me.x - cx, me.z - cz);
-  const near = (i: number, j: number, a: number, w: number) => { const d = Math.atan2(i, j) - a; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < w; };
+// golpe grande, que pode cair em várias quedas
+function quedas(W: TileWorld, m: Mob, q: Move, dist: number): Queda[] | null {
+  if (!BIG.has(q.s) && !q.wave && q.s !== "cruz" && q.s !== "x") { const o = umaSo(W, m, q, dist); return o?.tiles.length ? [o] : null; }
+  const me = W.me, R = q.r ?? 4, [n, gap] = q.wave ?? [1, 0], cx = m.x, cz = m.z, out: Queda[] = [], a0 = Math.atan2(me.x - cx, me.z - cz);
   const max = q.s === "chuva" || q.s === "faixas" || q.s === "gaiola" ? 8 : q.s === "volta" || q.s === "anel" || q.s === "meia" ? R + 1 : R;
   if (dist > max || (q.go !== "cava" && q.go !== "some" && !W.sees(cx, cz, me.x, me.z))) return null;
   for (let k = 0; k < n; k++) {
-    let l: T[] = [];
-    if (q.s === "volta") l = n > 1 ? all(R, (i, j) => ch(i, j) > (R * k) / n && ch(i, j) <= (R * (k + 1)) / n) : all(R, (i, j) => ch(i, j) > 0);
-    else if (q.s === "anel") l = n > 1 ? all(R, (i, j) => ch(i, j) > 1 && ch(i, j) <= R - ((R - 1) * k) / n && ch(i, j) > R - ((R - 1) * (k + 1)) / n) : all(R, (i, j) => ch(i, j) > 1);
-    else if (q.s === "estrela" || q.s === "cruz" || q.s === "x") l = all(R, (i, j) => (i || j) !== 0 && (i === 0 || j === 0 || Math.abs(i) === Math.abs(j)) && (q.s === "estrela" && n === 1 ? true : ((i && j ? 1 : 0) + (q.s === "x" ? 1 : 0) + k) % 2 === 0));
-    else if (q.s === "corredor") {
-      const dx = Math.sin(a0), dz = Math.cos(a0);
-      l = all(R, (i, j) => { const f = i * dx + j * dz; return f > 0.3 && f <= R + 0.3 && Math.abs(i * dz - j * dx) < 1.45; });
-    } else if (q.s === "meia") l = all(R, (i, j) => ch(i, j) > 0 && Math.hypot(i, j) < R + 0.6 && near(i, j, a0 + k * Math.PI, 1.62));
-    else if (q.s === "leque") l = all(R, (i, j) => ch(i, j) > 0 && Math.hypot(i, j) < R + 0.6 && near(i, j, a0 + (k - (n - 1) / 2) * 1.05, 0.56));
-    else if (q.s === "chuva") {
-      // a primeira cai em cima de você; as outras em volta
-      const [ox, oz] = k ? [me.x + W.rng.int(-3, 3), me.z + W.rng.int(-3, 3)] : [me.x, me.z];
-      l = all(1, () => true, ox, oz);
-    } else if (q.s === "faixas") l = all(4, (i, j) => ((q.r === 1 ? i : j) + k + 40) % 2 === 0, me.x, me.z);
-    else if (q.s === "gaiola") { const o = W.rng.int(0, 7); l = all(2, (i, j) => ch(i, j) === 2 && !(Math.round((Math.atan2(i, j) / Math.PI) * 4 + 8) % 8 === o), me.x, me.z); }
-    else l = tilesOf(W, m, q, dist) ?? [];
-    if (l.length) out.push({ tiles: l, t: k * gap });
+    let l: Forma[] = [];
+    if (q.s === "volta") l = [disco(cx, cz, (R * (k + 1)) / n + 0.5, k ? (R * k) / n + 0.5 : 0)];
+    else if (q.s === "anel") l = [disco(cx, cz, R + 0.5 - ((R - 1) * k) / n, R + 0.5 - ((R - 1) * (k + 1)) / n)];
+    else if (q.s === "estrela" || q.s === "cruz" || q.s === "x") {
+      for (const [i, j] of VIZ) {
+        const d = i && j ? 1 : 0, a = Math.atan2(i, j);
+        if ((q.s === "estrela" && n === 1) || (d + (q.s === "x" ? 1 : 0) + k) % 2 === 0) l.push(faixa(cx, cz, a, vai(W, cx, cz, a, R * (d ? Math.SQRT2 : 1) + 0.5)));
+      }
+    } else if (q.s === "corredor") l = [faixa(cx, cz, a0, vai(W, cx, cz, a0, R + 0.4), 1.45, 0.3)];
+    else if (q.s === "meia") l = [fatia(cx, cz, R + 0.5, a0 + k * Math.PI, 1.62)];
+    else if (q.s === "leque") l = [fatia(cx, cz, R + 0.5, a0 + (k - (n - 1) / 2) * 1.05, 0.56)];
+    // a primeira cai em cima de você; as outras em volta
+    else if (q.s === "chuva") l = [k ? disco(me.x + W.rng.int(-3, 3), me.z + W.rng.int(-3, 3), 1.5) : disco(me.x, me.z, 1.5)];
+    else if (q.s === "faixas") { for (let i = -4; i <= 4; i++) if ((i + k + 40) % 2 === 0) l.push(q.r === 1 ? faixa(me.x + i, me.z - 4.5, 0, 9, 0.47, 0) : faixa(me.x - 4.5, me.z + i, Math.PI / 2, 9, 0.47, 0)); }
+    // anel fechado em volta de você, com um oitavo aberto
+    else if (q.s === "gaiola") l = [fatia(me.x, me.z, 2.9, (W.rng.int(0, 7) * Math.PI) / 4 + Math.PI, (Math.PI * 7) / 8 - 0.03, 1.5)];
+    else { const o = umaSo(W, m, q, dist); if (o) l = o.formas; }
+    const o = queda(W, l, k * gap);
+    if (o.tiles.length) out.push(o);
   }
   return out.length ? out : null;
 }
@@ -152,8 +127,8 @@ export function tryMove(W: TileWorld, m: Mob, dist: number): boolean {
       if (hop(W, m)) return true;
       continue;
     }
-    const waves = BIG.has(q.s) || q.wave ? wavesOf(W, m, q, dist) : null, tiles = waves ? waves[0].tiles : BIG.has(q.s) || q.wave ? null : tilesOf(W, m, q, dist);
-    if (!tiles) {
+    const l2 = quedas(W, m, q, dist);
+    if (!l2) {
       if (t.seq) return false;
       continue;
     }
@@ -161,13 +136,13 @@ export function tryMove(W: TileWorld, m: Mob, dist: number): boolean {
     else m.mv![i] = W.rng.range(...q.every);
     m.seq = i + 1;
     m.calm = m.sim.tpl.phases ? 1.1 : 1.4; // respiro entre um golpe forte e outro
-    begin(W, m, q, tiles, waves);
+    begin(W, m, q, l2);
     return true;
   }
   return false;
 }
-function begin(W: TileWorld, m: Mob, q: Move, tiles: T[], waves: { tiles: T[]; t: number }[] | null) {
-  const t = traits(m), w = q.w / (m.sim.rage ? 1.15 : 1);
+function begin(W: TileWorld, m: Mob, q: Move, l: Queda[]) {
+  const t = traits(m), { tiles, formas } = l[0], w = q.w / (m.sim.rage ? 1.15 : 1);
   m.busy = m.sim.cast = w;
   m.path = [];
   W.face(m, W.me.x, W.me.z);
@@ -176,15 +151,15 @@ function begin(W: TileWorld, m: Mob, q: Move, tiles: T[], waves: { tiles: T[]; t
   m.sim.hide = q.go === "cava" || q.go === "some";
   m.under = q.go === "cava";
   W.marks.push({ mob: m, tiles, t: w, kind: "golpe", power: q.p, move: q });
-  W.events.push({ k: "mark", id: m.id, tiles, t: w, name: q.name, color: colorOf(q), move: q });
+  W.events.push({ k: "mark", id: m.id, tiles, formas, t: w, name: q.name, color: colorOf(q), move: q });
   m.sim.act = q.id;
   m.sim.actN = (m.sim.actN ?? 0) + 1;
   m.hold = 0;
-  for (const o of waves?.slice(1) ?? []) {
+  for (const o of l.slice(1)) {
     W.marks.push({ mob: m, tiles: o.tiles, t: w + o.t, kind: "onda", power: q.p, move: q });
-    W.events.push({ k: "mark", id: m.id, tiles: o.tiles, t: w + o.t, color: colorOf(q), move: q });
+    W.events.push({ k: "mark", id: m.id, tiles: o.tiles, formas: o.formas, t: w + o.t, color: colorOf(q), move: q });
   }
-  if (waves && waves.length > 1) m.hold = waves[waves.length - 1].t + 0.15;
+  if (l.length > 1) m.hold = l[l.length - 1].t + 0.15;
 }
 // outra onda do mesmo golpe
 export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
@@ -199,8 +174,8 @@ export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
 function follow(W: TileWorld, m: Mob, q: Move) {
   const o = q.again ? { ...q, again: q.again - 1, w: Math.max(0.45, q.w * 0.72), call: undefined } : q.then;
   if (!o || W.me.dead || m.stun > 0) return;
-  const d = cheb(m.x, m.z, W.me.x, W.me.z), waves = BIG.has(o.s) || o.wave ? wavesOf(W, m, o, d) : null, tiles = waves ? waves[0].tiles : BIG.has(o.s) || o.wave ? null : tilesOf(W, m, o, d);
-  if (tiles) begin(W, m, o, tiles, waves);
+  const l = quedas(W, m, o, cheb(m.x, m.z, W.me.x, W.me.z));
+  if (l) begin(W, m, o, l);
 }
 function hop(W: TileWorld, m: Mob): boolean {
   const me = W.me, a = Math.atan2(m.x - me.x, m.z - me.z);
@@ -534,13 +509,13 @@ export function onHurt(W: TileWorld, m: Mob, act: boolean) {
     const d = cheb(m.x, m.z, W.me.x, W.me.z);
     if (d <= 2) {
       const q: Move = { s: "arco", r: 2, w: 0.6, p: 1.9, every: [0, 0], fx: { stun: 0.8 }, name: "Contra-ataque" };
-      const tiles = tilesOf(W, m, q, d);
-      if (tiles) {
+      const o = umaSo(W, m, q, d);
+      if (o?.tiles.length) {
         m.busy = m.sim.cast = q.w;
         W.face(m, W.me.x, W.me.z);
         W.setState(m, "windup");
-        W.marks.push({ mob: m, tiles, t: q.w, kind: "golpe", power: q.p, move: q });
-        W.events.push({ k: "mark", id: m.id, tiles, t: q.w, name: q.name, color: "#ffd84a" });
+        W.marks.push({ mob: m, tiles: o.tiles, t: q.w, kind: "golpe", power: q.p, move: q });
+        W.events.push({ k: "mark", id: m.id, tiles: o.tiles, formas: o.formas, t: q.w, name: q.name, color: "#ffd84a" });
       }
     }
   }
@@ -589,7 +564,7 @@ export function onDeath(W: TileWorld, m: Mob) {
   if (t.boom) {
     const q: Move = { s: "volta", w: t.boom.w, p: t.boom.p, every: [0, 0], fx: t.boom.fx, pool: t.boom.pool };
     W.marks.push({ mob: m, tiles: spots, t: q.w, kind: "boom", power: q.p, move: q });
-    W.events.push({ k: "mark", id: m.id, tiles: spots, t: q.w, name: "Vai explodir!", color: colorOf(q) });
+    W.events.push({ k: "mark", id: m.id, tiles: spots, formas: [disco(m.x, m.z, 1.5)], t: q.w, name: "Vai explodir!", color: colorOf(q) });
   }
 }
 export function boom(W: TileWorld, m: Mob, q: Move, tiles: T[]) {

@@ -1,3 +1,4 @@
+import { disco, faixa, fatia, type Forma } from "./formas";
 import { Jazidas, type Ponto } from "./coleta";
 import { pelesDe, temCouro, tierCouro } from "./data/oficios";
 import { ITEM_TPL } from "./data/items";
@@ -156,7 +157,7 @@ export type Ev =
   | { k: "home" }
   | { k: "open"; id: number }
   | { k: "npc"; id: string }
-  | { k: "mark"; id: number; tiles: [number, number][]; t: number; name?: string; color?: string; move?: Move } // aviso de onde um golpe vai cair
+  | { k: "mark"; id: number; tiles: [number, number][]; formas?: Forma[]; t: number; name?: string; color?: string; move?: Move } // aviso de onde um golpe vai cair
   | { k: "unmark"; id: number } // o golpe foi interrompido
   | { k: "slam"; x: number; z: number; r: number }
   | { k: "special"; kind: Special; id: number; tiles: [number, number][]; hit: boolean }
@@ -928,7 +929,9 @@ export class TileWorld {
     this.face(m, me.x, me.z);
     this.setState(m, "windup");
     this.marks.push({ mob: m, tiles, t: sp.warn, kind: sp.kind, power: sp.power });
-    this.events.push({ k: "mark", id: m.id, tiles, t: sp.warn });
+    const a = Math.atan2(me.x - m.x, me.z - m.z), L = tiles[tiles.length - 1];
+    const formas = [sp.kind === "arrancada" ? faixa(m.x, m.z, a, Math.hypot(L[0] - m.x, L[1] - m.z) + 0.5) : sp.kind === "patada" ? fatia(m.x, m.z, 1.5, a, 0.95) : disco(me.x, me.z, 0.62)];
+    this.events.push({ k: "mark", id: m.id, tiles, formas, t: sp.warn });
     return true;
   }
   // o golpe marcado cai: acerta quem ainda está nos quadrados
@@ -1629,7 +1632,7 @@ export class TileWorld {
       const T = 1.25, tiles: [number, number][] = [];
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (!this.map.blocked(me.x + i, me.z + j)) tiles.push([me.x + i, me.z + j]);
       this.marks.push({ mob: m, tiles, t: T, kind: "area", power: 1.9 });
-      this.events.push({ k: "mark", id: m.id, tiles, t: T });
+      this.events.push({ k: "mark", id: m.id, tiles, formas: [disco(me.x, me.z, 1.5)], t: T });
     }
     if (m.t < 1) return void this.setState(m, m.angry ? "chase" : "wander");
 
