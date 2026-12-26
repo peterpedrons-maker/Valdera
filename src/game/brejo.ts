@@ -105,7 +105,13 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
       if (agua(X, Z) > 2) lirios[Math.floor(rnd() * 3)].push(mtx(X, NIVEL + 0.02 - nivela(X, Z), Z, 1.1 + rnd() * 1.1, rnd() * 6.28));
     }
   }
-  lirios.forEach((l, i) => l.length && g.add(instanced(lilyGeo(i + 2), mat, l, false, DRAW.mid)));
+  lirios.forEach((l, i) => {
+    if (!l.length) return;
+    // a folha puxada pro oliva: no brejo o verde vivo briga com o que importa
+    const q = lilyGeo(i + 2), c = q.attributes.color;
+    for (let k = 0; k < c.count; k++) if (c.getY(k) > c.getX(k) * 1.15) c.setXYZ(k, c.getY(k) * 0.42, c.getY(k) * 0.55, c.getZ(k) * 0.7);
+    g.add(instanced(q, mat, l, false, DRAW.mid));
+  });
 
   // pedra só da encosta
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;

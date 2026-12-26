@@ -534,8 +534,9 @@ export class Game {
         if (d < bd && casaEm(x + i, z + j) === c && !degrau(c, x + i, z + j) && !this.casas.tomado(c, x + i, z + j, n.andar, this.noTerreo) && !this.npcs.occupies(x + i, z + j, n.andar)) (bd = d), (to = [x + i, z + j]), (r = 0);
       }
     }
-    this.vaiPara(...to, n.andar, r, () => w.events.push({ k: "npc", id }));
-    if (!w.me.path.length && this.casas.andar === n.andar && cheb(w.me.x, w.me.z, x, z) <= 3) w.events.push({ k: "npc", id });
+    let falou = false; // já do lado dele, a chegada é na hora: fala uma vez só
+    this.vaiPara(...to, n.andar, r, () => ((falou = true), w.events.push({ k: "npc", id })));
+    if (!falou && !w.me.path.length && this.casas.andar === n.andar && cheb(w.me.x, w.me.z, x, z) <= 3) w.events.push({ k: "npc", id });
   }
 
   // ------------------------------------------------------------------ mochila, loja, conversa
@@ -1822,7 +1823,7 @@ export class Game {
     this.pr.impact = 0;
     this.pr.render(this.scene, this.camera);
 
-    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86, this.bubble?.text ?? "");
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86, this.bubble?.text ?? "", !!this.voo.ativo);
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
   }
   private get night() {

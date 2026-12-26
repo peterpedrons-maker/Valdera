@@ -114,7 +114,7 @@ export class Overlay {
 
   // nome, vida e mana do jogador, com a fala por cima
   private me: { el: HTMLDivElement; hp: HTMLElement; mp: HTMLElement; say: HTMLElement; name: HTMLElement; pos: THREE.Vector3 } | null = null;
-  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string) {
+  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false) {
     if (!this.me) {
       const el = document.createElement("div");
       el.className = "me-tag";
@@ -122,6 +122,7 @@ export class Overlay {
       this.root.appendChild(el);
       this.me = { el, say: el.querySelector("p")!, name: el.querySelector("span")!, hp: el.querySelector(".h")!, mp: el.querySelector(".m")!, pos: new THREE.Vector3() };
     }
+    this.me.el.style.visibility = some ? "hidden" : ""; // voando, o nome não fica pra trás no chão
     const m = this.me;
     const [hy, hz] = headAt(p.z, top);
     m.pos.set(p.x, hy + p.y, hz);
