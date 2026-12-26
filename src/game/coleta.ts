@@ -40,12 +40,12 @@ function veio(t: Tier, seed: number): Geo {
 function arvore(t: Tier, seed: number): [Geo, Geo] {
   const pinho = t === "baixo", q = pinho ? pine(seed) : oak(seed, "deep"), p: Geo[] = [], y = pinho ? 1.05 : 0.95, R = pinho ? 0.175 : 0.235;
   // árvore de corte: alta, de tronco limpo e copa pequena. Assim a câmera vê o pano que alguém amarrou nela
-  if (pinho) q.leaves.scale(0.62, 0.7, 0.62).translate(0, 2.05, 0), p.push(pc(cyl(0.1, 0.2, 3.2, 11), "#9a6c46", [0, 1.55, 0], { surf: SURF.casca, top: "#c4946a" }));
+  if (pinho) q.leaves.scale(0.62, 0.7, 0.62).translate(0, 2.5, 0), p.push(pc(cyl(0.1, 0.2, 3.7, 11), "#9a6c46", [0, 1.8, 0], { surf: SURF.casca, top: "#c4946a" }));
   else {
     // o pé alargado do carvalho some dentro do tronco novo
     const w = q.wood!.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < w.count; i++) if (w.getY(i) < 0.7) w.setX(i, w.getX(i) * 0.35), w.setZ(i, w.getZ(i) * 0.35);
-    q.leaves.scale(0.72, 0.95, 0.72).translate(0, 1.55, 0), p.push(q.wood!.scale(0.72, 0.95, 0.72).translate(0, 1.5, 0), pc(cyl(0.17, 0.27, 2.9, 12), "#7a5a40", [0, 1.4, 0], { surf: SURF.casca, top: "#a8805c" }));
+    q.leaves.scale(0.72, 0.95, 0.72).translate(0, 1.95, 0), p.push(q.wood!.scale(0.72, 0.95, 0.72).translate(0, 1.9, 0), pc(cyl(0.17, 0.27, 3.3, 12), "#7a5a40", [0, 1.6, 0], { surf: SURF.casca, top: "#a8805c" }));
   }
   p.push(smooth(cyl(R, R + 0.015, 0.22, 14), "#c22a34", [0, y, 0], 1, "#f0626a", DETAIL.none), smooth(ico(0.085, 1), "#c22a34", [0.03, y, R + 0.03], 1, "#f0626a", DETAIL.none), bloco(box(0.12, 0.5, 0.03), "#c22a34", [0.12, y - 0.28, R + 0.09], 1, "#e8505a", 0, [0.16, 0, 0.24]), bloco(box(0.11, 0.4, 0.03), "#a8222c", [-0.08, y - 0.22, R + 0.08], 1, "#d8444e", 0, [0.16, 0, -0.26]));
   return [merge(p), q.leaves];
@@ -175,4 +175,6 @@ export class Coleta {
     this.tocos.push({ m, t: 40 });
   }
 }
+// quanto o cabo gira na mão: a picareta desce de ponta, a machadinha e a foice cortam de lado
+export const GIRO: Record<OficioId, number> = { mineracao: -Math.PI / 2, lenhador: 0, ervas: 0 };
 export const ALTURA: Record<OficioId, number> = { mineracao: 1.4, lenhador: 3, ervas: 0.95 };

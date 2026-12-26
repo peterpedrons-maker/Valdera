@@ -64,7 +64,7 @@ import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
 import { Voo } from "./voo";
-import { ALTURA, Coleta, ferramentaGeo } from "./coleta";
+import { ALTURA, Coleta, GIRO, ferramentaGeo } from "./coleta";
 import { BATIDA } from "./clips";
 import { faz, ferrLv, pegaFerr, type Feito } from "../sim/coleta";
 import { NIVEL_T, OFICIOS, RECURSO, REGIOES, type Oficina, type OficioId, type Receita, type Regiao } from "../sim/data/oficios";
@@ -1575,7 +1575,7 @@ export class Game {
     if (q) {
       const k = `${q.of}${ferrLv(this.ch, q.of)}`;
       if (!this.ferrs.has(k)) this.ferrs.set(k, ferramentaGeo(q.of, ferrLv(this.ch, q.of)));
-      this.hero.ferramenta(this.ferrs.get(k)!);
+      this.hero.ferramenta(this.ferrs.get(k)!, GIRO[q.of]);
       if (BATIDA[W.chan!.id].some((t) => this.hero.passou(t))) this.colheita.bate(q), sfx.colhe(q.of, q);
     } else {
       this.hero.ferramenta(null);

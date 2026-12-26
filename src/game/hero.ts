@@ -156,7 +156,7 @@ export class Hero {
 
   // ferramenta de coleta na mão (null: guarda no cinto)
   private ferr: THREE.Mesh | null = null;
-  ferramenta(g: THREE.BufferGeometry | null) {
+  ferramenta(g: THREE.BufferGeometry | null, giro = 0) {
     if ((this.ferr?.geometry ?? null) === g) return;
     this.ferr?.removeFromParent();
     this.ferr = g && new THREE.Mesh(g, this.rig.weaponMaterial);
@@ -164,6 +164,7 @@ export class Hero {
     this.ferr.castShadow = true;
     this.ferr.layers.mask = this.rig.mesh.layers.mask;
     this.ferr.position.set(0, -0.06, 0.01);
+    this.ferr.rotation.z = giro; // vira o cabo na mão até a ponta olhar pra onde o golpe vai
     this.rig.bones.handR.add(this.ferr);
   }
   // a animação passou por este instante agora?

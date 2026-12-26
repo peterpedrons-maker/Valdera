@@ -182,6 +182,9 @@ realista, não é anime, não é chibi.
 com o metal à mostra na face que a câmera vê (cada lasca pousa por raio na pedra). A árvore de corte tem tronco limpo e um pano vermelho amarrado: a
 copa fica alta, senão a câmera de cima tapa a marca. A erva tem folha larga e flor da cor do tier. O gesto mostra a ferramenta na mão, e o golpe solta
 lascas da cor do material.
+**Ferramenta trabalha com a parte certa:** a picareta entra de ponta, a machadinha e a foice, de fio (`GIRO` vira o cabo na mão). Gesto novo se confere
+medindo: no instante da batida (`BATIDA`), a cabeça da ferramenta tem que andar na direção do corte dela, e parar no alvo sem atravessar. O personagem
+para sempre ao lado do ponto (`coleta`, em `tiles.ts`), porque de costas o corpo taparia o trabalho.
 
 ## 8. Luz
 - Sol do leste-sul, sombra fria, sombra de contato (SSAO) em fresta e pé de parede.

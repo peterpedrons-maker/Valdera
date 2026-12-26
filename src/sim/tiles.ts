@@ -1352,8 +1352,18 @@ export class TileWorld {
       this.face(m, p.x, p.z);
       this.chan = { id: "colher-" + p.of, t: 0, max: this.jaz.tempo(this.ch, p), ponto: p };
     };
-    if (cheb(m.x, m.z, p.x, p.z) <= 1 && m.t >= 1) comeca();
-    else this.walkTo(p.x, p.z, 1, comeca);
+    // trabalha de lado sempre que dá: de costas pra câmera, o corpo taparia a ferramenta
+    const custo = (x: number, z: number) => (z === p.z ? 0 : x !== p.x ? 2.5 : 6) + Math.hypot(m.x - x, m.z - z) * 0.5;
+    const l: [number, number][] = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if ((i || j) && ((m.x === p.x + i && m.z === p.z + j) || this.free(p.x + i, p.z + j))) l.push([p.x + i, p.z + j]);
+    for (const [x, z] of l.sort((a, b) => custo(...a) - custo(...b)).slice(0, 3)) {
+      const aqui = m.x === x && m.z === z;
+      if (aqui && m.t >= 1) return comeca();
+      this.walkTo(x, z, 0, comeca);
+      if (aqui || m.path.length) return;
+      this.events.pop(); // sem caminho por este lado: tenta o próximo
+    }
+    warn("Não há caminho até lá.");
   }
   private channel(dt: number) {
     const c = this.chan, m = this.me;
