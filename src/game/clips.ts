@@ -1797,6 +1797,13 @@ const PE: PoseDef = { h: -0.05, thighL: [-20, 0, 10], shinL: [24, 0, 0], footL: 
 const VARA: PoseDef = P(PE, { spine: [7, -13, 0], chest: [5, -6, 0], upperArmR: [-35, 28, 15], foreArmR: [-67, 7, 0], handR: [48, -6, -33], upperArmL: [-45, -14, 6], foreArmL: [-87, 0, 0] });
 const VARA_P: PoseDef = P(PE, { spine: [-1, 5, 0], chest: [-3, -6, 0], upperArmR: [-24, 25, 11], foreArmR: [-63, -1, 0], handR: [30, -5, -26], upperArmL: [-47, -31, 1], foreArmL: [-50, 0, 0] });
 DEFS["colher-pesca"] = { dur: 2.6, loop: true, keys: [{ t: 0, p: VARA }, { t: 0.8, p: P(VARA, { h: -0.06, spine: [8, -13, 0], handR: [50, -6, -33] }), e: "inOut" }, { t: 1.6, p: VARA, e: "inOut" }, { t: 1.82, p: VARA_P, e: "out" }, { t: 2.15, p: VARA, e: "inOut" }, { t: 2.6, p: VARA }] };
+// arremesso: leva a vara por cima do ombro e joga pra frente; a boia sai da ponta em SOLTA. Puxada: abaixa um dedo e ergue
+export const SOLTA = 0.64;
+const VARA_T: PoseDef = P(PE, { head: [0, 0, 0], spine: [-15, 9, 0], chest: [1, 5, 0], upperArmR: [-65, -11, 8], foreArmR: [-125, 28, 0], handR: [59, 11, -31], upperArmL: [-97, -47, -9], foreArmL: [-59, 0, 0] });
+const VARA_F: PoseDef = P(PE, { h: -0.09, spine: [2, -7, 0], chest: [6, -9, 0], upperArmR: [-68, 9, 20], foreArmR: [-38, -7, 0], handR: [79, -6, -20], upperArmL: [-56, 2, -18], foreArmL: [-52, 0, 0], thighL: [-30, 0, 10], shinL: [36, 0, 0] });
+const VARA_E: PoseDef = P(PE, { head: [2, 0, 0], spine: [-7, -14, 0], chest: [5, -8, 0], upperArmR: [-44, 40, 1], foreArmR: [-70, 4, 0], handR: [40, -7, -14], upperArmL: [-39, -21, 0], foreArmL: [-97, 0, 0] });
+DEFS["colher-pesca-lanca"] = { dur: 1.2, keys: [{ t: 0, p: VARA }, { t: 0.4, p: VARA_T, e: "inOut" }, { t: 0.5, p: VARA_T }, { t: 0.66, p: VARA_F, e: "in" }, { t: 0.88, p: VARA_F }, { t: 1.2, p: VARA, e: "inOut" }] };
+DEFS["colher-pesca-puxa"] = { dur: 1.1, keys: [{ t: 0, p: VARA }, { t: 0.1, p: VARA_F, e: "out" }, { t: 0.34, p: VARA_E, e: "out" }, { t: 0.86, p: VARA_E }, { t: 1.1, p: VARA, e: "inOut" }] };
 DEFS.standUp = {
   dur: 0.55,
   keys: [

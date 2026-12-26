@@ -1386,7 +1386,7 @@ export class TileWorld {
     // trabalha de lado sempre que dá: de costas pra câmera, o corpo taparia a ferramenta. Na pesca a linha alcança 3 quadrados
     // couro: ajoelha no flanco do bicho, e a dois quadrados se ele for grande
     const bicho = p.corpo && (p.corpo as Corpse).mob, longe = bicho && bicho.sim.tpl.radius * bicho.sim.tpl.scale >= 0.55 ? 2 : 1, R = p.of === "pesca" ? 3 : longe;
-    const custo = (x: number, z: number) => (bicho ? 5 * Math.abs((x - p.x) * Math.sin(bicho.facing) + (z - p.z) * Math.cos(bicho.facing)) / Math.hypot(x - p.x, z - p.z) + (z > p.z ? 2.5 : 0) + (cheb(x, z, p.x, p.z) < longe ? 9 : 0) : z === p.z ? 0 : R > 1 && z < p.z ? 1 : x !== p.x ? 2.5 : 6) + Math.hypot(m.x - x, m.z - z) * (R > 2 ? 1.2 : 0.5);
+    const custo = (x: number, z: number) => (bicho ? 5 * Math.abs((x - p.x) * Math.sin(bicho.facing) + (z - p.z) * Math.cos(bicho.facing)) / Math.hypot(x - p.x, z - p.z) + (z > p.z ? 2.5 : 0) + (cheb(x, z, p.x, p.z) < longe ? 9 : 0) : z === p.z ? 0 : R > 2 ? (z < p.z ? 0.5 : 2.5) + (Math.abs(x - p.x) > 1 ? 0 : 2.5) : x !== p.x ? 2.5 : 6) + Math.hypot(m.x - x, m.z - z) * (R > 2 ? 1.2 : 0.5);
     const l: [number, number][] = [];
     for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if ((i || j) && ((m.x === p.x + i && m.z === p.z + j) || this.free(p.x + i, p.z + j))) l.push([p.x + i, p.z + j]);
     l.sort((a, b) => custo(...a) - custo(...b));

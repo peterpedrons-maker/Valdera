@@ -171,6 +171,8 @@ export const sfx = {
   // coleta: a ferramenta batendo, o ponto que se esgota e o achado raro
   colhe: (of: string, onde?: Lugar) => toca({ mineracao: "picareta", lenhador: "madeira*1.1^.8 malho*.35^.8", ervas: "tesoura*.5^.9 passo-folhas@.03*1.2", couro: "couro*1.3 corte@.04*.22^1.25", pesca: "passo-agua*.8^1.1" }[of]!, onde),
   esgota: (of: string, onde?: Lugar) => toca({ mineracao: "racha pedrinha@.1 pedra@.16*.6", lenhador: "madeira-quebra tronco@.35", ervas: "passo-folhas*1.4 pega-pano@.08", couro: "veste-couro*1.2 pega-pano@.1", pesca: "passo-agua*.7^.8" }[of]!, onde),
+  lanca: (onde?: Lugar) => toca("ar*.8^1.25", onde),
+  boia: (onde?: Lugar) => toca("passo-agua*.9^1.15", onde),
   fisga: (onde?: Lugar) => toca("agua-jorra*.8^1.15 arco-puxa*.35^1.3", onde),
   come: () => toca("mordida*.35^1.2 talheres@.12*.7 mordida@.5*.25^1.3"),
   achado: () => toca("cristal harpa@.08*.7"),

@@ -64,9 +64,9 @@ import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
 import { Voo } from "./voo";
-import { ALTURA, Coleta, GIRO, PONTA_VARA, ferramentaGeo } from "./coleta";
-import { BATIDA } from "./clips";
-import { faz, ferrLv, pegaFerr, type Feito } from "../sim/coleta";
+import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
+import { BATIDA, SOLTA } from "./clips";
+import { faz, ferrLv, pegaFerr, type Feito, type Ponto } from "../sim/coleta";
 import { NIVEL_T, OFICIOS, RECURSO, REGIOES, type Oficina, type OficioId, type Receita, type Regiao } from "../sim/data/oficios";
 import { poleiroDe } from "../sim/data/voo";
 import { type Andar, CASAS, type Casa, casaEm, chaoDeCima, degrau, frente, passa, PE_DIREITO } from "../sim/data/casas";
@@ -744,7 +744,7 @@ export class Game {
     if (e.cheio) return this.warn(`O saco não aguenta mais ${q.nome}.`);
     this.say(`Coletou ${q.nome}${e.n > 1 ? ` ×${e.n}` : ""}.`, "#cfe8ff");
     this.toast(e.id, q.nome + (e.n > 1 ? ` ×${e.n}` : ""), e.achado ? "#ffd84a" : undefined);
-    if (p.of === "pesca") this.colheita.fisga(p, this.pos), sfx.fisga(p);
+    if (p.of === "pesca") this.colheita.fisga(p, e.id), sfx.fisga(p), (this.pesca = { fase: "puxa", t: 0, ponto: p });
     if (e.bau) {
       this.say(`Um baú enroscado na linha! +${e.bau} de ouro.`, "#ffd84a");
       this.show("Um baú!", `${e.bau.toLocaleString("pt-BR")} de ouro no fundo d'água`);
@@ -1589,6 +1589,7 @@ export class Game {
     for (const id of this.lidos) if (!vivos.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#fff", false, "nota-tag");
     this.lidos = vivos;
   }
+  private pesca: { fase: FasePesca; t: number; ponto: Ponto } | null = null;
   private achego = new THREE.Vector3();
   private sobre = -1; // ponto de coleta embaixo do cursor
   private dropView(id: number) {
@@ -1605,19 +1606,32 @@ export class Game {
   private draw(dt: number) {
     const W = this.world, me = W.me, p = this.pos;
     const voa = this.voo.ativo;
+    // pesca em três tempos: arremessa, espera, puxa. E de novo, até o cardume acabar
+    const ch = W.chan?.ponto?.of === "pesca" ? W.chan : null;
+    if (ch && this.pesca?.ponto !== ch.ponto) this.pesca = { fase: "lanca", t: 0, ponto: ch.ponto! };
+    if (!ch && (this.pesca?.fase !== "puxa" || W.chan || me.dead || me.t < 1 || me.path.length || me.dir[0] || me.dir[1])) this.pesca = null;
+    if (this.pesca) {
+      const q = this.pesca, antes = q.t;
+      q.t += dt;
+      if (q.fase === "lanca" && antes < SOLTA - 0.12 && q.t >= SOLTA - 0.12) sfx.lanca(p);
+      if (q.fase === "lanca" && q.t > 1.2) (q.fase = "espera"), (q.t = 0);
+      else if (q.fase === "puxa" && q.t > 1.1) ch ? ((q.fase = "lanca"), (q.t = 0)) : (this.pesca = null);
+      else if (q.fase === "espera" && ch && ch.t > ch.max - 0.55) this.colheita.morde();
+    }
+    const pe = this.pesca;
     // bicho grande: ajoelha a dois quadrados e chega o corpo mais meio metro, até o flanco
     const cp = W.chan?.ponto?.corpo && W.chan.ponto, longe = cp && cheb(cp.x, cp.z, me.x, me.z) > 1;
     this.achego.lerp(longe ? this.v.set(cp.x - me.x, 0, cp.z - me.z).setLength(0.55) : this.v.set(0, 0, 0), 1 - Math.exp(-9 * dt));
-    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target), voa ? "montaria" : W.chan ? W.chan.id : false);
+    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target), voa ? "montaria" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? W.chan.id : false);
     const vooFez = this.voo.update(dt, p, this.cave ? null : this.region, this.hero, (x, z) => this.naVista(x, z, 3));
-    const q = W.chan?.ponto;
+    const q = W.chan?.ponto ?? pe?.ponto;
     if ((W.chan?.id ?? "") !== this.chanId) (this.chanId = W.chan?.id ?? ""), W.chan && !q && som(this.chanId);
     if (q) {
       const k = `${q.of}${ferrLv(this.ch, q.of)}`;
       if (!this.ferrs.has(k)) this.ferrs.set(k, ferramentaGeo(q.of, ferrLv(this.ch, q.of)));
       this.hero.ferramenta(this.ferrs.get(k)!, GIRO[q.of]);
-      if (BATIDA[W.chan!.id].some((t) => this.hero.passou(t))) this.colheita.bate(q), sfx.colhe(q.of, q);
-      this.colheita.linha(q.of === "pesca" ? this.hero.ponta(PONTA_VARA) : null, q, dt);
+      if ((!pe || pe.fase === "espera") && BATIDA["colher-" + q.of].some((t) => this.hero.passou(t))) this.colheita.bate(q), sfx.colhe(q.of, q);
+      if (this.colheita.linha(pe ? this.hero.ponta(PONTA_VARA) : null, q, dt, pe?.fase, pe?.t)) sfx.boia(q);
     } else {
       this.hero.ferramenta(null);
       this.colheita.linha(null, null, dt);

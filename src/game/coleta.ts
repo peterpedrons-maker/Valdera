@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Ponto } from "../sim/coleta";
 import type { OficioId } from "../sim/data/oficios";
 import type { Tier } from "../sim/types";
+import { SOLTA } from "./clips";
 import { DETAIL } from "./detail";
 import { CELL, boulder, floraAtlas, oak, pine, placed, standing } from "./flora";
 import { pc } from "./kit";
@@ -83,7 +84,14 @@ function peixeGeo(t: Tier, fora = false): Geo {
     smooth(new THREE.ConeGeometry(0.13, 0.26, 5), a, [0, 0.24, 0], [0.25, 1, 1.5], b, DETAIL.none, [-0.5, 0, 0]), smooth(ico(0.05, 1), "#14181c", [0.12, 0.07, 0.36], 1, "#14181c", DETAIL.none), smooth(ico(0.05, 1), "#14181c", [-0.12, 0.07, 0.36], 1, "#14181c", DETAIL.none),
   ]);
 }
+export type FasePesca = "lanca" | "espera" | "puxa";
+export const VOO_BOIA = 0.44;
 export const PONTA_VARA = 1.72; // de onde sai a linha
+
+function conchaGeo(t: Tier): Geo {
+  const [a, b] = t === "baixo" ? ["#c89078", "#fbe6d8"] : ["#3a68b8", "#a8d0ff"];
+  return merge([-2, -1, 0, 1, 2].map((i) => smooth(new THREE.SphereGeometry(1, 8, 6), i % 2 ? a : b, [Math.sin(i * 0.38) * 0.1, 0, -Math.cos(i * 0.38) * 0.1], [0.035, 0.028, 0.11], b, DETAIL.none, [0, -i * 0.38, 0])));
+}
 
 // ------------------------------------------------------------------ ferramentas: cabo em +Z, corte em +X (como as armas)
 // chapa recortada: contorno no plano (x, z) da ferramenta, com a grossura em y
@@ -203,8 +211,12 @@ export class Coleta {
   private fio: THREE.Mesh | null = null;
   private boia: THREE.Mesh | null = null;
   private puxao = 0;
-  private salto: { m: THREE.Mesh; t: number; de: THREE.Vector3; ate: THREE.Vector3 }[] = [];
-  linha(ponta: THREE.Vector3 | null, p: Ponto | null, dt: number) {
+  private solta = 0; // -1: a boia balança na ponta · 1: voando
+  private sai = new THREE.Vector3();
+  private pego: { m: THREE.Mesh; s: number; pende: number } | null = null;
+  // devolve true no instante em que a boia cai na água
+  linha(ponta: THREE.Vector3 | null, p: Ponto | null, dt: number, fase: FasePesca = "espera", t = 0): boolean {
+    let caiu = false;
     if (ponta && !this.fio) {
       this.fio = this.malha(pc(new THREE.BoxGeometry(0.009, 0.009, 1), "#f0ece0", [0, 0, 0.5], { tex: 0, top: "#ffffff" }), false);
       this.boia = this.malha(merge([smooth(ico(0.06, 2), "#d8382e", [0, 0.02, 0], 1, "#ff7a6a", DETAIL.none), smooth(ico(0.055, 2), "#f4f0e4", [0, -0.012, 0], 1, "#ffffff", DETAIL.none), smooth(cyl(0.008, 0.008, 0.09, 5), "#2a2420", [0, 0.09, 0], 1, "#4a4038", DETAIL.none)]), false);
@@ -216,26 +228,50 @@ export class Coleta {
     if (ponta && p) {
       this.puxao = Math.max(0, this.puxao - dt * 2.6);
       const y = nivelAgua(p.x) + 0.03 + Math.sin(performance.now() / 420) * 0.012 - Math.sin(this.puxao * Math.PI) * 0.09;
-      this.boia!.position.set(p.x, y, p.z);
+      const b = this.boia!.position, nagua = new THREE.Vector3(p.x, y, p.z), pende = ponta.clone().add(new THREE.Vector3(0, -0.5, 0));
+      if (fase === "lanca" && t < SOLTA) b.lerp(pende, this.solta < 0 ? 1 - Math.exp(-14 * dt) : 1), (this.solta = -1); // pendurada, balançando atrás da ponta
+      else if (fase === "lanca" && t < SOLTA + VOO_BOIA) {
+        if (this.solta < 0) (this.solta = 1), this.sai.copy(b);
+        const k = (t - SOLTA) / VOO_BOIA;
+        b.lerpVectors(this.sai, nagua, k).y += Math.sin(k * Math.PI) * 0.75;
+      } else if (fase === "puxa") b.lerp(pende, 1 - Math.exp(-7 * dt)), (this.solta = 0);
+      else {
+        if (fase === "lanca" && this.solta === 1) {
+          caiu = true;
+          this.solta = 0;
+          this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 0.7, 0.6, "#ffffff", 0.06, nivelAgua(p.x) + 0.02);
+          for (let i = 0; i < 8; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x, y + 0.05, p.z), vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.9 + Math.random() * 1.1, (Math.random() - 0.5) * 1.4), color: "#ffffff", color2: "#8ad0e8", life: 0.4, size: 3, drag: 1.5 });
+        }
+        b.copy(nagua);
+      }
       this.fio!.position.copy(ponta);
-      const f = new THREE.Vector3(p.x, y + 0.13, p.z);
+      const f = b.clone().setY(b.y + 0.13);
       this.fio!.lookAt(f);
-      this.fio!.scale.set(1, 1, ponta.distanceTo(f));
-    }
-    for (const s of [...this.salto]) {
-      s.t += dt / 0.62;
-      s.m.position.lerpVectors(s.de, s.ate, s.t).y += Math.sin(Math.min(1, s.t) * Math.PI) * 1.15;
-      s.m.rotation.set(-1.1 + s.t * 2.4, Math.atan2(s.ate.x - s.de.x, s.ate.z - s.de.z), Math.sin(s.t * 26) * 0.4);
-      if (s.t >= 1) s.m.removeFromParent(), this.salto.splice(this.salto.indexOf(s), 1);
-    }
+      this.fio!.scale.set(1, 1, Math.max(0.01, ponta.distanceTo(f)));
+    } else this.solta = 0;
+    // o que veio no anzol sobe pendurado na linha e vai pro saco
+    const f = this.pego;
+    if (f && fase === "puxa" && ponta && t < 0.98) {
+      const b = this.boia!.position, k = Math.max(0, (t - 0.84) / 0.14);
+      f.m.position.set(b.x, b.y - 0.1 - f.pende, b.z);
+      f.m.rotation.set(-Math.PI / 2 + Math.sin(t * 9) * 0.25, 0, Math.sin(t * 30) * 0.35 * Math.max(0, 1 - t));
+      f.m.scale.setScalar(f.s * (1 - k));
+    } else if (f) f.m.removeFromParent(), (this.pego = null);
+    return caiu;
   }
-  // fisgou: o peixe salta da água pra mão
-  fisga(p: Ponto, ate: THREE.Vector3) {
-    const y = nivelAgua(p.x), k = `pesca-${p.tier}-${p.seed % 2}`, m = this.malha(this.geos.get(k)?.[1] ?? this.geo(p)[1], false);
-    m.scale.setScalar(p.tier === "baixo" ? 0.4 : 0.56);
-    m.position.set(p.x, y, p.z);
+  // mordeu: a boia afunda aos solavancos
+  morde() {
+    if (this.puxao < 0.35) this.puxao = 1;
+  }
+  // fisgou: peixe, ou concha enroscada
+  fisga(p: Ponto, id: string) {
+    const y = nivelAgua(p.x), casca = /^(concha|perola)/.test(id), k = casca ? `concha-${p.tier}` : `pesca-${p.tier}-${p.seed % 2}`;
+    if (casca && !this.geos.has(k)) this.geos.set(k, [conchaGeo(p.tier)]);
+    const m = this.malha(casca ? this.geos.get(k)![0] : this.geos.get(k)?.[1] ?? this.geo(p)[1], false), t = casca ? 0.9 : p.tier === "baixo" ? 0.46 : 0.62;
+    this.pego?.m.removeFromParent();
+    m.position.set(p.x, y - 0.2, p.z);
     this.onde.add(m);
-    this.salto.push({ m, t: 0, de: new THREE.Vector3(p.x, y, p.z), ate: ate.clone().setY(ate.y + 0.8) });
+    this.pego = { m, s: t, pende: casca ? 0.1 : t * 0.5 };
     this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 0.9, 0.6, "#ffffff", 0.1, y + 0.03);
     for (let i = 0; i < 14; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x, y + 0.1, p.z), vel: new THREE.Vector3((Math.random() - 0.5) * 2.2, 1.6 + Math.random() * 2, (Math.random() - 0.5) * 2.2), color: "#ffffff", color2: "#8ad0e8", life: 0.5, size: 3.6, drag: 1.5 });
   }
