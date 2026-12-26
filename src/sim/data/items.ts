@@ -21,6 +21,7 @@ export interface ItemTpl {
   stack?: number;
   price: number; // valor de venda ao NPC (loja vem na etapa 2)
   heal?: { hp?: number; mp?: number };
+  comida?: { hpMax?: number; atk?: number; def?: number; dur: number }; // prato: % a mais por `dur` segundos, um de cada vez
   tier?: Tier;
   // aparência no personagem (ids do sistema visual em game/gear.ts e game/rig.ts)
   visual?: string;
@@ -235,6 +236,14 @@ add({ id: "pocao-vida-p", name: "Poção de Vida Pequena", kind: "potion", level
 add({ id: "pocao-mana-p", name: "Poção de Mana Pequena", kind: "potion", level: 1, size: [1, 1], stack: 200, price: 4, heal: { mp: 70 }, desc: "Recupera 70 de MP." });
 add({ id: "pocao-vida-m", name: "Poção de Vida Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { hp: 420 }, desc: "Recupera 420 de HP." });
 add({ id: "pocao-mana-m", name: "Poção de Mana Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { mp: 180 }, desc: "Recupera 180 de MP." });
+// pratos da Zilda: um de cada vez, 20 minutos, fora de luta
+const prato = (id: string, name: string, level: number, price: number, comida: Omit<NonNullable<ItemTpl["comida"]>, "dur">, o_que: string) => add({ id, name, kind: "potion", level, size: [1, 1], stack: 50, price, comida: { ...comida, dur: 1200 }, desc: `${o_que} por 20 minutos. Come-se fora de luta, e um prato toma o lugar do outro.` });
+prato("caldo-p", "Caldo de Lambari", 1, 10, { hpMax: 6 }, "+6% de vida");
+prato("brasa-p", "Lambari na Brasa", 1, 12, { atk: 4 }, "+4% de ataque");
+prato("ensopado-p", "Ensopado do Caneco", 1, 14, { def: 7 }, "+7% de defesa e resistência mágica");
+prato("caldo-m", "Caldo de Dourado", 1, 45, { hpMax: 10 }, "+10% de vida");
+prato("brasa-m", "Dourado na Brasa", 1, 52, { atk: 7 }, "+7% de ataque");
+prato("ensopado-m", "Ensopado de Festa", 1, 60, { def: 12 }, "+12% de defesa e resistência mágica");
 add({ id: "elixir-p", name: "Elixir de Campo", kind: "potion", level: 6, size: [1, 1], stack: 200, price: 9, heal: { hp: 170, mp: 75 }, desc: "Recupera 170 de HP e 75 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "elixir-m", name: "Elixir do Breu", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 30, heal: { hp: 460, mp: 200 }, desc: "Recupera 460 de HP e 200 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "pedra-refino-baixo", name: "Pedra de Refino (Baixo)", kind: "material", level: 1, tier: "baixo", size: [1, 1], stack: 200, price: 6, desc: "Material de refino do Ferreiro, pra itens até o nível 20." });

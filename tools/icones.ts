@@ -94,7 +94,7 @@ function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: 
   return out;
 }
 // espada e poção pequena ocupam menos do quadro: dá pra comparar tamanho batendo o olho
-const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /-p$/.test(id) ? 1.5 : /^hands/.test(id) ? 1.0 : 1.14);
+const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /^(caldo|brasa|ensopado)/.test(id) ? 1.16 : /-p$/.test(id) ? 1.5 : /^hands/.test(id) ? 1.0 : 1.14);
 
 // marca do tier Médio no canto de baixo: dois riscos dourados
 function dois(x: Ctx) {

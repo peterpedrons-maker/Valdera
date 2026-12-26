@@ -24,7 +24,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Plano do nível 1 ao 100 (faixas de equipamento, regiões, monstros, masmorras, ordem de trabalho): siga `MUNDO.md`; monstros por mapa em `BESTIARIO.md`**.
 
-- **Couro, Pesca e os tiers de cima dos ofícios: ainda só no desenho (`OFICIOS.md`).** 
+- **Tiers de cima dos ofícios: ainda só no desenho (`OFICIOS.md`).** Fera nova com pelo ou escama entra em `FERAS` (`oficios.ts`). 
 
 - **Monstros dos mapas**: dados em `src/sim/data/bestiario.ts` (raros incluídos), golpes e manias em `src/sim/bicho.ts`, corpos em `src/game/bichos/` (bichos e coisas) e `src/game/pessoas.ts` (gente e mortos-vivos, com `gear-inimigos.ts`), poças e efeitos no jogador em `src/game/perigo.ts`. Chefes: dados e fases em `src/sim/data/chefes.ts`, uma pose por golpe em `src/game/bichos/chefes-gente.ts` e `chefes-feras.ts` (estes também com o corpo); os humanos vestem o corpo do personagem (`src/game/corpo-heroi.ts`, figurino em `figurinos.ts`, armas em `armas-chefes.ts`), objetos dos golpes em `src/game/golpes-fx.ts`. Escultura dos bichos (pele em degradê, pelo, pena, cristal, braço aberto): `src/game/bichos/esculpe.ts`, `pelo.ts`, `pele.ts`; receita em VISUAL.md, seção 5. Feras do Vale em `src/game/bichos/vale.ts`. Marca de cada raro em `src/game/bichos/enfeites.ts` (bichos) e no fim de `pessoas.ts` (gente). O mesmo item veste diferente por classe: `src/game/gear-classe.ts`. Roupas do nível 12 ao 40: moldes em `src/game/oficina.ts`, trajes (conjuntos e faixas) em `src/game/trajes.ts`; armas de faixa, masmorra e covil por tema em `src/game/oficina-armas.ts`; conjuntos e bônus em `src/sim/data/conjuntos.ts`.
 

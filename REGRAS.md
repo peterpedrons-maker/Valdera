@@ -931,7 +931,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Textos pra ler nos marcos | ✅ `src/sim/data/notas.ts` |
 | Peso da mochila | 🕓 Falta |
 | Refino, encaixes, runas, Cinzel, acessórios +0 a +2, capas | ✅ `src/sim/craft.ts`, `src/sim/data/extras.ts` |
-| Mineração, Lenhador e Ervas, ferramentas, Saco de Recursos, receitas | ✅ `src/sim/coleta.ts`, `src/sim/data/oficios.ts` |
+| Os cinco ofícios, comida, óleo de têmpera, ferramentas, Saco de Recursos, receitas | ✅ `src/sim/coleta.ts`, `src/sim/data/oficios.ts` |
 | Armazém da conta | ✅ `src/sim/vault.ts` |
 | Livros, cristais e estágio Mestre | 🕓 Depois |
 | Caçadora, Bárbaro e Mago até o nível 20: 15 ativas e 2 passivas cada | ✅ `src/sim/data/skills-outras.ts` |
@@ -967,5 +967,4 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 
 - **Regiões de origem:** 8 ou mais, cada uma com um ganho e uma perda. Exemplos: mais vida e menos XP;
   mais dano e menos defesa; mais mana e menos vida.
-- **Couro e Pesca**, no [`OFICIOS.md`](OFICIOS.md). Mineração, Lenhador, Ervas e as runas já estão no jogo.
 - **Nações, PvP e guildas**, que dependem do jogo online.

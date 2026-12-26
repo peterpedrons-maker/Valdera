@@ -32,9 +32,15 @@ export function Me({ game, hud }: P) {
         {hud.buffs.map((b) => (
           <span key={b.id} {...tipFor(() => <><h5>{b.name}</h5><p>{describe(SKILL[b.id], Math.max(1, game.ch.skillLv(b.id)))}</p><p className="dim">Acaba em {left(b.left)}</p></>)}>
             <Icon of="golpes" id={b.id} label={b.name} />
-            <b>{left(b.left)}</b>
+            <b>{left(b.left).replace(" min", "m")}</b>
           </span>
         ))}
+        {hud.comida && (
+          <span {...tipFor(() => <><h5>{ITEM_TPL[hud.comida!.id].name}</h5><p>{ITEM_TPL[hud.comida!.id].desc!.split(" por ")[0]}</p><p className="dim">Acaba em {left(hud.comida!.t)}</p></>)}>
+            <Icon of="itens" id={hud.comida.id} label={ITEM_TPL[hud.comida.id].name} />
+            <b>{left(hud.comida.t).replace(" min", "m")}</b>
+          </span>
+        )}
         {hud.ills.map((q) => ILLS[q.id] && (
           <span key={q.id} className="ill" style={{ color: ILLS[q.id].color }} {...tipFor(() => <><h5>{ILLS[q.id].name}</h5><p>{ILLS[q.id].text}</p></>)}>
             {ILLS[q.id].name}{q.n > 1 && ` ×${q.n}`}<b>{Math.ceil(q.left)}</b>
@@ -65,7 +71,7 @@ export function Target({ game, hud }: P) {
   );
 }
 
-const DOT: Record<string, string> = { mob: "#ff9a4a", angry: "#ff3320", npc: "#8fdcff", mineracao: "#c8b8a8", lenhador: "#c8925a", ervas: "#a8e86a" };
+const DOT: Record<string, string> = { mob: "#ff9a4a", angry: "#ff3320", npc: "#8fdcff", mineracao: "#c8b8a8", lenhador: "#c8925a", ervas: "#a8e86a", pesca: "#6ad0ff" };
 export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const span = game.mini.ox > 0 ? 44 : 64; // metros visíveis

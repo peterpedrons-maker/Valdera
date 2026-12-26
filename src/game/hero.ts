@@ -167,6 +167,12 @@ export class Hero {
     this.ferr.rotation.z = giro; // vira o cabo na mão até a ponta olhar pra onde o golpe vai
     this.rig.bones.handR.add(this.ferr);
   }
+  // ponto do cabo da ferramenta, no mundo (de onde sai a linha da vara)
+  ponta(z: number) {
+    if (!this.ferr) return null;
+    this.rig.group.updateMatrixWorld(true);
+    return this.ferr.localToWorld(new THREE.Vector3(0, -0.1, z));
+  }
   // a animação passou por este instante agora?
   private antesT = 0;
   passou(t: number) {

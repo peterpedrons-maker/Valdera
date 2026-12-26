@@ -6,7 +6,7 @@ import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { SKILL, classSkills, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
-import { MAP_HALF, SPAWN_ZONES, WALL_Z, areaAt, deepWater } from "../sim/data/vale";
+import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, riverZ, waterAt } from "../sim/data/vale";
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
 import { ANDAR, TEMPLE, TERRAS, VOLTA, type Montada } from "./terras";
@@ -64,7 +64,7 @@ import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
 import { Voo } from "./voo";
-import { ALTURA, Coleta, GIRO, ferramentaGeo } from "./coleta";
+import { ALTURA, Coleta, GIRO, PONTA_VARA, ferramentaGeo } from "./coleta";
 import { BATIDA } from "./clips";
 import { faz, ferrLv, pegaFerr, type Feito } from "../sim/coleta";
 import { NIVEL_T, OFICIOS, RECURSO, REGIOES, type Oficina, type OficioId, type Receita, type Regiao } from "../sim/data/oficios";
@@ -113,6 +113,7 @@ export interface Hud {
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
   cast: { id: string; name: string; k: number } | null; // parado usando algo
   buffs: { id: string; name: string; left: number; max: number }[];
+  comida: { id: string; t: number } | null; // prato que ainda faz efeito
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" | OficioId }[];
@@ -462,7 +463,7 @@ export class Game {
     const me = this.world.me;
     for (const m of this.world.mobs) if (cheb(m.x, m.z, me.x, me.z) < 16 && !m.sim.hide && m.sim.state !== "dead") test(m.pos.x, m.pos.z, 1.3, 0.62, "mob", m.id);
     for (const n of this.npcs.spots()) if (this.mesmaCasa(n) && Math.abs(n.x - me.x) < 16 && Math.abs(n.z - me.z) < 14) test(n.x, n.z, 1.9, 0.45, "npc", n.id, 0, n.andar * PE_DIREITO);
-    for (const c of this.world.corpses) if (c.gold || c.items.length) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
+    for (const c of this.world.corpses) if (c.gold || c.items.length || this.world.daCouro(c)) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
     if (!this.casas.dentro) for (const q of this.world.jaz.pontos) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.z - me.z) < 14) test(q.x, q.z, ALTURA[q.of], q.of === "lenhador" ? 0.6 : 0.68, "ponto", q.id, 0.12);
     const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
     const chao = (alt: number): [number, number] => {
@@ -507,7 +508,10 @@ export class Game {
     if (this.world.me.dead) return;
     const { hit, tile, andar } = this.pick(px, py), w = this.world;
     if (hit?.kind === "mob") return w.attack(w.mobs.find((m) => m.id === hit.id) ?? null);
-    if (hit?.kind === "corpse") return w.openCorpse(w.corpses.find((c) => c.id === hit.id)!);
+    if (hit?.kind === "corpse") {
+      const c = w.corpses.find((c) => c.id === hit.id)!;
+      return c.gold || c.items.length || !c.couro ? w.openCorpse(c) : w.coleta(c.couro);
+    }
     if (hit?.kind === "npc") return this.approach(hit.id as string);
     this.talk = null;
     if (hit?.kind === "ponto") return w.coleta(w.jaz.pontos.find((q) => q.id === hit.id)!);
@@ -699,8 +703,8 @@ export class Game {
     this.version++;
     return r;
   }
-  refine(uid: string, bless: boolean, precise: boolean) {
-    const r = this.made(refine(this.ch, uid, { bless, precise }, this.rng), "#ffb84a"), it = this.ch.find(uid);
+  refine(uid: string, bless: boolean, precise: boolean, oil = false) {
+    const r = this.made(refine(this.ch, uid, { bless, precise, oil }, this.rng), "#ffb84a"), it = this.ch.find(uid);
     if (r.ok && r.done && (it?.refine ?? 0) >= 7) this.show(`+${it!.refine}`, tpl(it!.tpl).name);
     return r;
   }
@@ -713,7 +717,7 @@ export class Game {
     if (!f.ok) this.warn(f.reason);
     else {
       this.say(`Fez ${f.text}`, "#8fe08f");
-      r.em === "forja" ? sfx.forge() : r.em === "runas" ? toca("pedrinha arranha@.12") : toca("vidro pote@.12");
+      r.em === "forja" ? sfx.forge() : r.em === "runas" ? toca("pedrinha papel@.12") : r.em === "cozinha" ? toca("fogo-arde*.6 talheres@.25") : toca("vidro pote@.12");
       if (f.subiu) this.subiuOficio(f.of, f.subiu);
       this.save();
     }
@@ -740,6 +744,12 @@ export class Game {
     if (e.cheio) return this.warn(`O saco não aguenta mais ${q.nome}.`);
     this.say(`Coletou ${q.nome}${e.n > 1 ? ` ×${e.n}` : ""}.`, "#cfe8ff");
     this.toast(e.id, q.nome + (e.n > 1 ? ` ×${e.n}` : ""), e.achado ? "#ffd84a" : undefined);
+    if (p.of === "pesca") this.colheita.fisga(p, this.pos), sfx.fisga(p);
+    if (e.bau) {
+      this.say(`Um baú enroscado na linha! +${e.bau} de ouro.`, "#ffd84a");
+      this.show("Um baú!", `${e.bau.toLocaleString("pt-BR")} de ouro no fundo d'água`);
+      sfx.coin(), vinheta("raro");
+    }
     if (e.achado) sfx.achado(), this.vfx.pillar(new THREE.Vector3(p.x, 0, p.z), "#ffd84a", 1.4, 0.3, 0.7);
     if (e.fim) this.colheita.acaba(p), sfx.esgota(p.of, p);
     if (e.subiu) this.subiuOficio(p.of, e.subiu);
@@ -748,11 +758,24 @@ export class Game {
   private abreColeta(quais: (r: Regiao) => boolean, andar?: Floor) {
     const W = this.world, J = W.jaz, rnd = Math.random;
     const chao: [number, number][] = [];
-    if (andar) for (let z = 0; z < FS; z++) for (let x = 0; x < FS; x++) if (!caveBlocked(andar.ox + x, andar.oz + z)) chao.push([andar.ox + x, andar.oz + z]);
+    if (andar) for (let z = 0; z < FS; z++) for (let x = 0; x < FS; x++) if (!caveBlocked(andar.ox + x, andar.oz + z) || andar.id === "fortim-2") chao.push([andar.ox + x, andar.oz + z]);
     const fixo = (x: number, z: number) => W.map.blocked(x, z);
     const longe = (l: { x: number; z: number }[], x: number, z: number, d: number) => l.every((q) => cheb(q.x, q.z, x, z) >= d);
     const gente = this.npcs.spots();
+    // pesca: água funda, com um lugar de pé a no máximo três quadrados; no rio, dos dois lados, pra ninguém ter que dar a volta
+    const agua = (r: Regiao, x: number, z: number) => {
+      if (!longe(J.pontos, x, z, 3) || cheb(x, z, W.me.x, W.me.z) < 3) return false;
+      if (andar) { const a = x - andar.ox, b = z - andar.oz; if (a < 23 || a > 36 || b < 10 || b > 14) return false; } // o tanque da cisterna
+      else if (!deepWater(x, z) || waterAt(x, z).inside < SHALLOW + 0.4) return false;
+      let pe = 0, pier = false;
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
+        if (W.free(x + i, z + j)) pe |= z + j < riverZ(x + i) ? 1 : 2; // de que margem
+        pier ||= !andar && onPier(x + i, z + j);
+      }
+      return (andar || waterAt(x, z).kind === "lake" ? pe > 0 : (pe & 3) === 3) && (!!andar || pier === (r.tier === "medio")) && (andar ? true : !onBridge(x, z + 3) && !onBridge(x, z - 3));
+    };
     const serve = (r: Regiao, x: number, z: number, folga: boolean) => {
+      if (r.of === "pesca") return agua(r, x, z);
       if (!W.free(x, z) || !longe(J.pontos, x, z, 3) || cheb(x, z, W.me.x, W.me.z) < 4 || !longe(PORTALS, x, z, 3)) return false;
       let livres = 0;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if ((i || j) && !fixo(x + i, z + j)) livres++;
@@ -915,6 +938,12 @@ export class Game {
       this.say(`${TRAIN_NAME[e.id]}: treino ${e.lv}.`, "#9fe0ff");
       if (e.lv % 5 === 0) this.toast(e.id, `${TRAIN_NAME[e.id]} ${e.lv}`, "#9fe0ff", "golpes");
     } else if (e.k === "colheu") this.colheu(e);
+    else if (e.k === "comeu") {
+      this.version++;
+      this.say(`${tpl(e.id).name}: ${tpl(e.id).desc!.split(" por ")[0]} por 20 minutos.`, "#ffd0a0");
+      this.hero.glow("#ffb060");
+      sfx.come();
+    } else if (e.k === "fome") this.version++, this.say(`O efeito de ${tpl(e.id).name} acabou.`, "#cfc4a8");
     else if (e.k === "log") this.say(e.text, e.color);
     else if (e.k === "home") {
       if (this.prova) return void W.moveTo(...PROVA_AT);
@@ -1550,9 +1579,17 @@ export class Game {
       const [y, z] = headAt(q.z, ALTURA[q.of] + 0.1);
       this.overlay.tag(id, new THREE.Vector3(q.x, y, z), OFICIOS[q.of].ponto[q.tier], w.jaz.impede(this.ch, q) ? "#d8a090" : "#d8f0b0", true, "nota-tag");
     }
+    // corpo de fera já sem saque: ainda tem couro
+    for (const c of w.corpses) {
+      if (c.gold || c.items.length || !w.daCouro(c) || w.chan?.ponto === c.couro || Math.hypot(c.x - p.x, c.z - p.z) > 5) continue;
+      const id = "couro-" + c.id, [y, z] = headAt(c.z, 0.8);
+      vivos.add(id);
+      this.overlay.tag(id, new THREE.Vector3(c.x, y, z), "Tirar o couro", "#f0d0a0", true, "nota-tag");
+    }
     for (const id of this.lidos) if (!vivos.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#fff", false, "nota-tag");
     this.lidos = vivos;
   }
+  private achego = new THREE.Vector3();
   private sobre = -1; // ponto de coleta embaixo do cursor
   private dropView(id: number) {
     this.views.get(id)?.dispose();
@@ -1568,7 +1605,10 @@ export class Game {
   private draw(dt: number) {
     const W = this.world, me = W.me, p = this.pos;
     const voa = this.voo.ativo;
-    this.hero.update(dt, p, me.facing, !voa && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target), voa ? "montaria" : W.chan ? W.chan.id : false);
+    // bicho grande: ajoelha a dois quadrados e chega o corpo mais meio metro, até o flanco
+    const cp = W.chan?.ponto?.corpo && W.chan.ponto, longe = cp && cheb(cp.x, cp.z, me.x, me.z) > 1;
+    this.achego.lerp(longe ? this.v.set(cp.x - me.x, 0, cp.z - me.z).setLength(0.55) : this.v.set(0, 0, 0), 1 - Math.exp(-9 * dt));
+    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target), voa ? "montaria" : W.chan ? W.chan.id : false);
     const vooFez = this.voo.update(dt, p, this.cave ? null : this.region, this.hero, (x, z) => this.naVista(x, z, 3));
     const q = W.chan?.ponto;
     if ((W.chan?.id ?? "") !== this.chanId) (this.chanId = W.chan?.id ?? ""), W.chan && !q && som(this.chanId);
@@ -1577,8 +1617,10 @@ export class Game {
       if (!this.ferrs.has(k)) this.ferrs.set(k, ferramentaGeo(q.of, ferrLv(this.ch, q.of)));
       this.hero.ferramenta(this.ferrs.get(k)!, GIRO[q.of]);
       if (BATIDA[W.chan!.id].some((t) => this.hero.passou(t))) this.colheita.bate(q), sfx.colhe(q.of, q);
+      this.colheita.linha(q.of === "pesca" ? this.hero.ponta(PONTA_VARA) : null, q, dt);
     } else {
       this.hero.ferramenta(null);
+      this.colheita.linha(null, null, dt);
       if (W.chan) this.cena.canal(this.chanId, p, dt);
     }
     this.colheita.update(dt, this.casas.dentro ? [] : W.jaz.pontos, p.x, p.z, (x, z) => this.naVista(x, z, 1.5));
@@ -1800,6 +1842,7 @@ export class Game {
       cast: W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
       buffs: W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })),
       ills: ills(W),
+      comida: d.comida ? { ...d.comida } : null,
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: faceOf(m.sim.tpl), name: m.sim.tpl.name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
       dots: [...W.jaz.pontos.filter((q) => cheb(q.x, q.z, me.x, me.z) < 42).map((q) => ({ x: q.x, z: q.z, k: q.of })), ...W.mobs.filter((m: Mob) => !m.sim.hide && cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
         const q = this.questState(n.id);

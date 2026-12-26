@@ -72,6 +72,19 @@ function erva(t: Tier, seed: number): [Geo, Geo] {
   return [merge(p), standing(CELL.grass, 0.8, 0.42, 2, b ? "#5f9040" : "#2a5a4c", b ? "#b4d070" : "#5a9a84", seed)];
 }
 
+const PEIXE: Record<Tier, [string, string]> = { baixo: ["#6f8f9c", "#e4f2f2"], medio: ["#c87a1a", "#ffe08a"], alto: ["#2f4a7a", "#a8c0e8"], altissimo: ["#8a2a1a", "#ff9a4a"], supremo: ["#5a5a9a", "#eef0ff"] };
+const LOMBO: Record<Tier, [string, string]> = { baixo: ["#22424e", "#467684"], medio: ["#6a3e0a", "#c08426"], alto: ["#14213c", "#2c4470"], altissimo: ["#3a0f08", "#8a3a1c"], supremo: ["#2a2a50", "#5a5a90"] };
+// peixe nadando pra +Z, comprimento 1
+function peixeGeo(t: Tier, fora = false): Geo {
+  // na água só se vê o lombo, escuro; fora dela, a barriga brilha
+  const [a, b] = fora ? PEIXE[t] : LOMBO[t];
+  return merge([
+    smooth(new THREE.SphereGeometry(0.5, 12, 8), a, [0, 0, 0.08], [0.3, 0.42, 0.86], b, DETAIL.none), smooth(new THREE.ConeGeometry(0.2, 0.34, 6), a, [0, 0, -0.46], [0.3, 1, 1.25], b, DETAIL.none, [Math.PI / 2, 0, 0]),
+    smooth(new THREE.ConeGeometry(0.13, 0.26, 5), a, [0, 0.24, 0], [0.25, 1, 1.5], b, DETAIL.none, [-0.5, 0, 0]), smooth(ico(0.05, 1), "#14181c", [0.12, 0.07, 0.36], 1, "#14181c", DETAIL.none), smooth(ico(0.05, 1), "#14181c", [-0.12, 0.07, 0.36], 1, "#14181c", DETAIL.none),
+  ]);
+}
+export const PONTA_VARA = 1.72; // de onde sai a linha
+
 // ------------------------------------------------------------------ ferramentas: cabo em +Z, corte em +X (como as armas)
 // chapa recortada: contorno no plano (x, z) da ferramenta, com a grossura em y
 const chapa = (l: [number, number][], esp: number, cor: string, topo: string) => bloco(new THREE.ExtrudeGeometry(new THREE.Shape(l.map(([x, z]) => new THREE.Vector2(x, z))), { depth: esp, bevelEnabled: false }).translate(0, 0, -esp / 2).rotateX(Math.PI / 2), cor, [0, 0, 0], 1, topo, 0);
@@ -79,6 +92,19 @@ const FERRO: [string, string][] = [["#5a5c66", "#a4a8b4"], ["#8a98ac", "#eef6ff"
 export function ferramentaGeo(of: OficioId, n: number): Geo {
   const [a, b] = FERRO[Math.max(0, n - 1)], p: Geo[] = [], cabo = n > 1 ? "#5a3a26" : "#8a6240", ct = n > 1 ? "#8a5c3c" : "#b88a5c";
   const ponta = (x: number, z: number, L: number, ang: number, r = 0.045) => smooth(new THREE.CylinderGeometry(0.008, r, L, 6), a, [x, 0, z], [1, 1, 0.8], b, DETAIL.none, [0, ang, -Math.PI / 2 * Math.sign(x)]);
+  if (of === "couro") {
+    // faca de esfolar: curta, de barriga redonda
+    p.push(smooth(cyl(0.022, 0.026, 0.17, 8), cabo, [0, 0, 0.02], [1.25, 1, 0.8], ct, DETAIL.none, [Math.PI / 2, 0, 0]), bloco(box(0.09, 0.045, 0.025), a, [0.005, 0, 0.11], 1, b, 0));
+    p.push(chapa([[-0.025, 0.11], [0.03, 0.11], [0.062, 0.2], [0.05, 0.29], [-0.012, 0.38], [-0.032, 0.27]], 0.016, a, b), chapa([[0.03, 0.12], [0.044, 0.12], [0.076, 0.2], [0.062, 0.295], [-0.012, 0.392], [0.046, 0.285], [0.058, 0.2]], 0.01, b, "#ffffff"));
+    return merge(p).scale(1.6, 1.6, 1.6);
+  }
+  if (of === "pesca") {
+    // vara comprida, que afina e verga um pouco pra baixo; a de prata tem anéis de metal
+    const N = 7, y = (k: number) => -0.10 * (k / N) ** 2.2, z = (k: number) => -0.2 + (k / N) * 1.92;
+    for (let k = 0; k < N; k++) { const dy = y(k + 1) - y(k), dz = z(k + 1) - z(k); p.push(smooth(cyl(0.021 - k * 0.0024, 0.0235 - k * 0.0024, Math.hypot(dy, dz) + 0.01, 7), k % 2 ? "#a87a44" : "#93683a", [0, (y(k) + y(k + 1)) / 2, (z(k) + z(k + 1)) / 2], 1, "#d8b070", DETAIL.none, [Math.PI / 2 - Math.atan2(dy, dz), 0, 0]), smooth(cyl(0.026 - k * 0.0022, 0.026 - k * 0.0022, 0.022, 7), n > 1 ? a : "#6a4426", [0, y(k + 1), z(k + 1)], 1, n > 1 ? b : "#8a5c3c", DETAIL.none, [Math.PI / 2, 0, 0])); }
+    p.push(smooth(cyl(0.031, 0.031, 0.32, 9), "#8a5a34", [0, 0, 0], 1, "#c08a58", DETAIL.none, [Math.PI / 2, 0, 0]), smooth(cyl(0.045, 0.045, 0.05, 12), a, [0, -0.06, 0.24], 1, b, DETAIL.none, [0, 0, Math.PI / 2]), smooth(cyl(0.012, 0.012, 0.06, 6), a, [0.05, -0.06, 0.24], 1, b, DETAIL.none, [0, 0, Math.PI / 2]));
+    return merge(p);
+  }
   const L = of === "ervas" ? 0.34 : of === "lenhador" ? 0.72 : 0.84;
   p.push(smooth(cyl(0.024, 0.03, L, 8), cabo, [0, 0, L / 2 - 0.12], 1, ct, DETAIL.none, [Math.PI / 2, 0, 0]), smooth(cyl(0.034, 0.034, 0.05, 8), a, [0, 0, -0.1], 1, b, DETAIL.none, [Math.PI / 2, 0, 0]));
   if (of === "mineracao") p.push(bloco(box(0.13, 0.085, 0.11), a, [0, 0, 0.66], 1, b, DETAIL.none), ponta(0.2, 0.635, 0.3, 0.16), ponta(-0.2, 0.635, 0.3, -0.16));
@@ -101,6 +127,8 @@ export function ferramentaGeo(of: OficioId, n: number): Geo {
 
 // ------------------------------------------------------------------ no mundo
 interface Vista { p: Ponto; g: THREE.Group; abalo: number; some: number }
+// altura da água: a do Vale fica rente ao chão, a da cisterna é um tanque
+const nivelAgua = (x: number) => (x >= 400 ? 0.12 : 0);
 export class Coleta {
   private vistas = new Map<number, Vista>();
   private indo: Vista[] = [];
@@ -116,7 +144,7 @@ export class Coleta {
   private geo(p: Ponto): Geo[] {
     const v = p.seed % 2, k = `${p.of}-${p.tier}-${v}`;
     let g = this.geos.get(k);
-    if (!g) this.geos.set(k, (g = p.of === "mineracao" ? [veio(p.tier, v + 1)] : p.of === "lenhador" ? arvore(p.tier, v + 3) : erva(p.tier, v + 1)));
+    if (!g) this.geos.set(k, (g = p.of === "mineracao" ? [veio(p.tier, v + 1)] : p.of === "lenhador" ? arvore(p.tier, v + 3) : p.of === "pesca" ? [peixeGeo(p.tier), peixeGeo(p.tier, true)] : erva(p.tier, v + 1)));
     return g;
   }
   private malha(g: Geo, folha: boolean) {
@@ -134,8 +162,10 @@ export class Coleta {
       let v = this.vistas.get(p.id);
       if (!v) {
         const g = new THREE.Group();
-        this.geo(p).forEach((q, i) => g.add(this.malha(q, i > 0)));
-        g.position.set(p.x, 0, p.z);
+        // cardume: três peixes rondando, com o lombo de fora
+        if (p.of === "pesca") for (let k = 0; k < 3; k++) { const m = this.malha(this.geo(p)[0], false); m.castShadow = false; m.scale.setScalar(p.tier === "baixo" ? 0.44 : 0.58); g.add(m); }
+        else this.geo(p).forEach((q, i) => g.add(this.malha(q, i > 0)));
+        g.position.set(p.x, p.of === "pesca" ? nivelAgua(p.x) : 0, p.z);
         g.rotation.y = p.of === "ervas" ? p.seed : 0; // veio e fita olham pra câmera
         this.onde.add(g);
         this.vistas.set(p.id, (v = { p, g, abalo: 0, some: 0 }));
@@ -144,6 +174,17 @@ export class Coleta {
       v.abalo = Math.max(0, v.abalo - dt * 3.2);
       const s = Math.sin(v.abalo * 26) * v.abalo * (p.of === "mineracao" ? 0.03 : 0.05);
       v.g.rotation.x = s, v.g.rotation.z = s * 0.6;
+      if (p.of === "pesca") {
+        v.g.rotation.set(0, 0, 0);
+        const T = performance.now() / 1000 + p.seed;
+        for (const [k, m] of v.g.children.entries()) {
+          const a = T * (0.55 + k * 0.13) + k * 2.1, R = 0.34 + k * 0.1;
+          m.position.set(Math.sin(a) * R, -0.075 + Math.sin(T * 1.7 + k * 2) * 0.035, Math.cos(a) * R);
+          m.rotation.set(0, a + Math.PI / 2 + Math.sin(T * 7 + k) * 0.14, 0);
+        }
+        if (brilha && v.g.visible && Math.random() < 0.14) this.vfx.ring(new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, 0, p.z + (Math.random() - 0.5) * 0.6), 0.34 + Math.random() * 0.3, 0.9, "#dff4f8", 0.05, nivelAgua(p.x) + 0.02);
+        continue;
+      }
       // um brilho de vez em quando: de longe se sabe que ali tem coisa
       if (brilha && v.g.visible && Math.random() < 0.09) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, p.of === "lenhador" ? 0.7 + Math.random() * 0.5 : 0.3 + Math.random() * 0.6, p.z + 0.4), vel: new THREE.Vector3(0, 0.35, 0), color: "#ffffff", color2: p.of === "ervas" ? "#c8ff9a" : "#ffe28a", life: 0.7, size: 3.2, drag: 1 });
     }
@@ -158,11 +199,55 @@ export class Coleta {
     }
     for (const q of [...this.tocos]) if ((q.t -= dt) < 0) q.m.removeFromParent(), this.tocos.splice(this.tocos.indexOf(q), 1);
   }
+  // ---- pesca: a linha sai da ponta da vara e a boia fica na água
+  private fio: THREE.Mesh | null = null;
+  private boia: THREE.Mesh | null = null;
+  private puxao = 0;
+  private salto: { m: THREE.Mesh; t: number; de: THREE.Vector3; ate: THREE.Vector3 }[] = [];
+  linha(ponta: THREE.Vector3 | null, p: Ponto | null, dt: number) {
+    if (ponta && !this.fio) {
+      this.fio = this.malha(pc(new THREE.BoxGeometry(0.009, 0.009, 1), "#f0ece0", [0, 0, 0.5], { tex: 0, top: "#ffffff" }), false);
+      this.boia = this.malha(merge([smooth(ico(0.06, 2), "#d8382e", [0, 0.02, 0], 1, "#ff7a6a", DETAIL.none), smooth(ico(0.055, 2), "#f4f0e4", [0, -0.012, 0], 1, "#ffffff", DETAIL.none), smooth(cyl(0.008, 0.008, 0.09, 5), "#2a2420", [0, 0.09, 0], 1, "#4a4038", DETAIL.none)]), false);
+      this.fio.castShadow = this.boia.castShadow = false;
+      this.fio.frustumCulled = false;
+      this.onde.add(this.fio, this.boia);
+    }
+    if (this.fio) this.fio.visible = this.boia!.visible = !!ponta;
+    if (ponta && p) {
+      this.puxao = Math.max(0, this.puxao - dt * 2.6);
+      const y = nivelAgua(p.x) + 0.03 + Math.sin(performance.now() / 420) * 0.012 - Math.sin(this.puxao * Math.PI) * 0.09;
+      this.boia!.position.set(p.x, y, p.z);
+      this.fio!.position.copy(ponta);
+      const f = new THREE.Vector3(p.x, y + 0.13, p.z);
+      this.fio!.lookAt(f);
+      this.fio!.scale.set(1, 1, ponta.distanceTo(f));
+    }
+    for (const s of [...this.salto]) {
+      s.t += dt / 0.62;
+      s.m.position.lerpVectors(s.de, s.ate, s.t).y += Math.sin(Math.min(1, s.t) * Math.PI) * 1.15;
+      s.m.rotation.set(-1.1 + s.t * 2.4, Math.atan2(s.ate.x - s.de.x, s.ate.z - s.de.z), Math.sin(s.t * 26) * 0.4);
+      if (s.t >= 1) s.m.removeFromParent(), this.salto.splice(this.salto.indexOf(s), 1);
+    }
+  }
+  // fisgou: o peixe salta da água pra mão
+  fisga(p: Ponto, ate: THREE.Vector3) {
+    const y = nivelAgua(p.x), k = `pesca-${p.tier}-${p.seed % 2}`, m = this.malha(this.geos.get(k)?.[1] ?? this.geo(p)[1], false);
+    m.scale.setScalar(p.tier === "baixo" ? 0.4 : 0.56);
+    m.position.set(p.x, y, p.z);
+    this.onde.add(m);
+    this.salto.push({ m, t: 0, de: new THREE.Vector3(p.x, y, p.z), ate: ate.clone().setY(ate.y + 0.8) });
+    this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 0.9, 0.6, "#ffffff", 0.1, y + 0.03);
+    for (let i = 0; i < 14; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x, y + 0.1, p.z), vel: new THREE.Vector3((Math.random() - 0.5) * 2.2, 1.6 + Math.random() * 2, (Math.random() - 0.5) * 2.2), color: "#ffffff", color2: "#8ad0e8", life: 0.5, size: 3.6, drag: 1.5 });
+  }
   // a ferramenta bateu
   bate(p: Ponto) {
+    if (p.of === "pesca") {
+      this.puxao = 1;
+      return this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 0.5, 0.7, "#e8f8fc", 0.06, nivelAgua(p.x) + 0.02);
+    }
     const v = this.vistas.get(p.id);
     if (v) v.abalo = 1;
-    const cor = p.of === "mineracao" ? METAL[p.tier][1] : p.of === "lenhador" ? "#e8c48a" : "#a8d068", y = p.of === "mineracao" ? 0.6 : p.of === "lenhador" ? 0.55 : 0.25;
+    const cor = p.of === "mineracao" ? METAL[p.tier][1] : p.of === "lenhador" ? "#e8c48a" : p.of === "couro" ? "#d8a878" : "#a8d068", y = p.of === "mineracao" ? 0.6 : p.of === "lenhador" ? 0.55 : 0.25;
     for (let i = 0; i < 9; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.4, y, p.z + (Math.random() - 0.5) * 0.4), vel: new THREE.Vector3((Math.random() - 0.5) * 3, 1.2 + Math.random() * 1.8, (Math.random() - 0.5) * 3), color: i % 3 ? cor : "#ffffff", color2: cor, life: 0.45, size: 3.4, drag: 2 });
   }
   acaba(p: Ponto) {
@@ -176,5 +261,5 @@ export class Coleta {
   }
 }
 // quanto o cabo gira na mão: a picareta desce de ponta, a machadinha e a foice cortam de lado
-export const GIRO: Record<OficioId, number> = { mineracao: -Math.PI / 2, lenhador: 0, ervas: 0 };
-export const ALTURA: Record<OficioId, number> = { mineracao: 1.4, lenhador: 3, ervas: 0.95 };
+export const GIRO: Record<OficioId, number> = { mineracao: -Math.PI / 2, lenhador: 0, ervas: 0, couro: 0, pesca: 0 };
+export const ALTURA: Record<OficioId, number> = { mineracao: 1.4, lenhador: 3, ervas: 0.95, couro: 0.5, pesca: 0.5 };

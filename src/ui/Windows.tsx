@@ -437,8 +437,8 @@ export function ItemCard({ game, hud, sel, close, place }: P & { sel: Drag; clos
           {from === "cofre" && <Btn main onClick={act(() => game.withdraw(it.uid))}>Tirar</Btn>}
           {from === "bag" && store && <Btn main onClick={act(() => game.deposit(it.uid))}>Guardar</Btn>}
           {from === "bag" && hud.talk?.buys && <Btn main onClick={act(() => (sfx.coin(), game.sell(it.uid)))}>Vender</Btn>}
-          {from === "bag" && !hud.talk?.buys && !store && (t.slot || t.heal) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : "Usar"}</Btn>}
-          {from === "bag" && !hud.talk?.buys && t.heal && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
+          {from === "bag" && !hud.talk?.buys && !store && (t.slot || t.heal || t.comida) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : t.comida ? "Comer" : "Usar"}</Btn>}
+          {from === "bag" && !hud.talk?.buys && (t.heal || t.comida) && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
           {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Jogar mesmo?" : "Jogar fora"}</Btn>}
           {worn && from !== "weapon" && <Btn main onClick={act(() => game.unequip(from as EquipSlot))}>Tirar</Btn>}
         </div>

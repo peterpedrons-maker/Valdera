@@ -7,8 +7,8 @@ import { MZ } from "./morro";
 import type { Mapa } from "./passagens";
 
 // OFÍCIOS (desenho completo em OFICIOS.md): o que se coleta, com que ferramenta, onde nasce e o que se faz com aquilo.
-// Por enquanto Mineração, Lenhador e Ervas, nos tiers Baixo e Médio (até onde vão os mapas). Couro e Pesca vêm depois.
-export type OficioId = "mineracao" | "lenhador" | "ervas";
+// Os tiers vão até onde vão os mapas: por enquanto Baixo e Médio.
+export type OficioId = "mineracao" | "lenhador" | "ervas" | "couro" | "pesca";
 export interface Oficio {
   id: OficioId;
   nome: string;
@@ -21,6 +21,8 @@ const T5 = (a: string, b: string, c: string, d: string, e: string): Record<Tier,
 export const OFICIOS: Record<OficioId, Oficio> = {
   mineracao: { id: "mineracao", nome: "Mineração", ferramenta: "Picareta", verbo: "Minerando", ponto: T5("Veio de ferro", "Veio de prata", "Veio de aço negro", "Veio de basalto", "Veio de mítrio"), onde: "Em cavernas, minas e ao pé dos paredões." },
   lenhador: { id: "lenhador", nome: "Lenhador", ferramenta: "Machadinha", verbo: "Cortando lenha", ponto: T5("Pinho marcado", "Carvalho marcado", "Freixo marcado", "Ébano marcado", "Teixo marcado"), onde: "Na beira das matas. A árvore boa tem uma fita vermelha." },
+  couro: { id: "couro", nome: "Couro", ferramenta: "Faca", verbo: "Tirando o couro", ponto: T5("Couro cru", "Couro grosso", "Couro de urso", "Couro de lagarto", "Couro imperial"), onde: "No corpo das feras, depois de pegar o saque." },
+  pesca: { id: "pesca", nome: "Pesca", ferramenta: "Vara", verbo: "Pescando", ponto: T5("Cardume de lambari", "Cardume de dourado", "Cardume de atum", "Cardume de peixe-brasa", "Cardume de peixe-lua"), onde: "Na beira do rio e do lago, onde a água borbulha." },
   ervas: { id: "ervas", nome: "Ervas", ferramenta: "Foice", verbo: "Colhendo", ponto: T5("Erva-do-trigal", "Folha-do-breu", "Flor-de-gelo", "Pimenta-de-brasa", "Raiz-da-pedra"), onde: "Em campo aberto, brejo e debaixo da mata." },
 };
 export const TIERS_T: Tier[] = ["baixo", "medio", "alto", "altissimo", "supremo"];
@@ -63,6 +65,18 @@ poe("ervas", [
   ["flor-rara", "Malva-branca", "Lanterna-azul", 0, "Achado raro. Melhora a Foice e faz a Runa da Névoa.", "achado"],
   ["tinta", "Tinta de runa", "Tinta de runa negra", 0, "Três em cada runa.", "feito"],
 ]);
+poe("couro", [
+  ["couro", "Couro cru", "Couro grosso", 60, "Pergaminhos de Bênção e de Precisão."],
+  ["garra", "Garra", "Garra curva", 23, "Runa de precisão."],
+  ["tendao", "Tendão", "Tendão grosso", 17, "Runa de velocidade de movimento e linha de pesca."],
+  ["tendao-raro", "Tendão prateado", "Tendão negro", 0, "Achado raro. Pergaminho de Bênção, Runa do Punho e uma Faca melhor.", "achado"],
+]);
+poe("pesca", [
+  ["peixe", "Lambari", "Dourado", 58, "A Zilda cozinha: comida que deixa mais forte por um tempo."],
+  ["oleo", "Óleo de peixe", "Óleo grosso", 24, "Óleo de têmpera, que ajuda no refino."],
+  ["concha", "Concha de rio", "Concha azul", 18, "Runa de bloqueio."],
+  ["perola", "Pérola de rio", "Pérola negra", 0, "Achado raro. Melhora a Vara.", "achado"],
+]);
 export const SACO_MAX = 999;
 export const recursosDe = (of: OficioId, tier: Tier) => Object.values(RECURSO).filter((q) => q.of === of && q.tier === tier);
 
@@ -71,6 +85,8 @@ export interface PassoF { ouro: number; nivel: number; custa: [string, number][]
 export const FERRAMENTA: Record<OficioId, PassoF[]> = {
   mineracao: [{ ouro: 120, nivel: 1, custa: [] }, { ouro: 3200, nivel: 20, custa: [["minerio-baixo", 80], ["madeira-baixo", 20], ["cristal-raro-baixo", 2]] }],
   lenhador: [{ ouro: 120, nivel: 1, custa: [] }, { ouro: 3200, nivel: 20, custa: [["minerio-baixo", 50], ["madeira-baixo", 30], ["cerne-baixo", 2]] }],
+  couro: [{ ouro: 80, nivel: 1, custa: [] }, { ouro: 2800, nivel: 20, custa: [["minerio-baixo", 40], ["couro-baixo", 30], ["tendao-raro-baixo", 2]] }],
+  pesca: [{ ouro: 100, nivel: 1, custa: [] }, { ouro: 3000, nivel: 20, custa: [["madeira-baixo", 40], ["tendao-baixo", 12], ["perola-baixo", 2]] }],
   ervas: [{ ouro: 80, nivel: 1, custa: [] }, { ouro: 2800, nivel: 20, custa: [["minerio-baixo", 40], ["madeira-baixo", 20], ["flor-rara-baixo", 2]] }],
 };
 export const NOME_F = (of: OficioId, n: number) => `${OFICIOS[of].ferramenta} ${["", "simples", "de prata", "de aço negro", "de basalto", "de mítrio"][n]}`.trim();
@@ -80,6 +96,15 @@ export const xpOficio = (n: number) => 9 + Math.round(11 * Math.pow(n, 1.82)); /
 export const XP_T: Record<Tier, number> = { baixo: 10, medio: 22, alto: 48, altissimo: 90, supremo: 160 };
 // segundos por coleta: de 5,6 a 3
 export const tempoColeta = (nivel: number, ferr: number) => Math.max(3, 5.6 - 0.9 * (ferr - 1) - 0.02 * (nivel - 1));
+// baú enroscado no anzol: ouro na hora
+export const CHANCE_BAU = 0.025;
+export const BAU: Record<Tier, [number, number]> = { baixo: [60, 180], medio: [350, 900], alto: [1500, 3600], altissimo: [5000, 11000], supremo: [14000, 30000] };
+// couro: só bicho de pelo ou escama. Morto-vivo não serve, e inseto não tem o que tirar
+const FERAS = new Set("lobo lobo-negro lobo-branco cao-selvagem raposa mastim hiena javali texugo javali-musgo toupeira tatu urso urso-negro urso-branco gatodomato lince pantera doninha boca-larga lagarto-brejo lagartixa-vidro vibora serpente-mare salamandra lagarto-lava jiboia bode carneiro cabra-abismo cabra-cega cervo mula baio touro camelo mamute morsa ratazana rato marmota foca macaco gorila lobo-alfa uivo olho-branco barriguda pele-de-pedra".split(" "));
+export const temCouro = (t: { id: string; body?: string; undead?: boolean }) => !t.undead && (FERAS.has(t.id) || FERAS.has(t.body ?? ""));
+// quantas vezes se tira couro de um corpo
+export const pelesDe = (t: { boss?: boolean; rare?: boolean; radius: number }) => (t.boss ? 6 : t.rare ? 3 : t.radius >= 0.55 ? 2 : 1);
+export const tierCouro = (nivel: number): Tier => (nivel <= 20 ? "baixo" : "medio");
 export const chanceAchado = (nivel: number, ferr: number) => 0.025 + 0.025 * (nivel / 100) + 0.004 * (ferr - 1);
 
 // ------------------------------------------------------------------ onde nasce: regiões de cada mapa. O ponto some e volta noutro lugar da mesma região
@@ -114,13 +139,17 @@ export const REGIOES: Regiao[] = [
   // Mata do Breu: madeira e erva
   ...R("breu", DZ, "lenhador", "medio", [-56, 92, 32, 6], [30, 80, 34, 6], [50, 20, 34, 6], [-60, -30, 36, 6], [20, -60, 38, 6]),
   ...R("breu", DZ, "ervas", "medio", [-74, 20, 30, 5], [90, 60, 32, 5], [-20, -90, 40, 5], [90, -50, 34, 4]),
+  // água de verdade só no Vale: lambari na margem, dourado no fundo do lago. E a cisterna do Fortim, onde o peixe está fechado há trezentos anos
+  ...R("vale", 0, "pesca", "baixo", [-70, 20, 34, 5], [30, 24, 34, 5], [104, 44, 14, 3]),
+  ...R("vale", 0, "pesca", "medio", [116, 24, 22, 4]),
+  { andar: "fortim-2", of: "pesca", tier: "medio", x: 0, z: 0, r: 0, n: 5 },
   // cavernas e minas: o melhor lugar pra minério
   ...A("baixo", ["carvalho-1", 4], ["carvalho-2", 5], ["alcateia-1", 5], ["alcateia-2", 6], ["urso-rei-1", 6], ["mina-1", 8], ["mina-2", 7], ["mina-3", 8]),
   ...A("medio", ["fortim-3", 8]),
 ];
 
 // ------------------------------------------------------------------ receitas: sempre no balcão de alguém, nunca falham
-export type Oficina = "forja" | "runas" | "ervas";
+export type Oficina = "forja" | "runas" | "ervas" | "cozinha";
 export interface Receita {
   id: string;
   em: Oficina;
@@ -134,8 +163,9 @@ export interface Receita {
 }
 const doTier = (f: (t: Tier, n: number, k: number) => Receita[]) => (["baixo", "medio"] as Tier[]).flatMap((t, i) => f(t, i ? 20 : 1, i ? 4 : 1));
 const NIVEL_R: Record<Rarity, number> = { facil: 4, media: 8, dificil: 12, muito: 15, rarissima: 18 }; // somado ao começo do tier
-// ingrediente principal de cada runa. As que faltam pedem couro, garra ou concha, e chegam com esses ofícios
+// ingrediente principal de cada runa
 const PRINCIPAL: Partial<Record<StatKey, [string, number]>> = {
+  acc: ["garra", 2], moveSpd: ["tendao", 2], block: ["concha", 2], atkSpd: ["tendao-raro", 1],
   atk: ["minerio", 4], hpMax: ["raiz", 4], def: ["madeira", 4], mres: ["cristal", 2], hpRegen: ["seiva", 2], eva: ["flor-rara", 1], pen: ["cristal-raro", 1],
   atkPct: ["reliquia", 1], critDmg: ["reliquia", 1], skillDmg: ["reliquia", 1], critRate: ["reliquia", 3], critCap: ["reliquia", 3],
 };
@@ -143,14 +173,23 @@ export const RECEITAS: Receita[] = [
   ...doTier((t, n, k) => [
     { id: `carvao-${t}`, em: "forja", of: "lenhador", nivel: n, grupo: "Material", sai: [`carvao-${t}`, 1], entra: [[`lenha-${t}`, 3]], ouro: 2 * k, xp: 4 * k },
     { id: `pedra-refino-${t}`, em: "forja", of: "mineracao", nivel: n + 2, grupo: "Reforço", sai: [`pedra-refino-${t}`, 1], entra: [[`minerio-${t}`, 4], [`carvao-${t}`, 2]], ouro: 10 * k, xp: 12 * k },
+    { id: `oleo-tempera-${t}`, em: "forja", of: "pesca", nivel: n + 5, grupo: "Reforço", sai: [`oleo-tempera-${t}`, 1], entra: [[`oleo-${t}`, 5], [`seiva-${t}`, 3]], ouro: 40 * k, xp: 40 * k },
   ]),
   ...doTier((t, n, k) => [
     { id: `tinta-${t}`, em: "runas", of: "ervas", nivel: n, grupo: "Material", sai: [`tinta-${t}`, 1], entra: [[`folha-${t}`, 3], [`raiz-${t}`, 1]], ouro: 3 * k, xp: 6 * k },
+    { id: `bencao-${t}`, em: "runas", of: "couro", nivel: n + 9, grupo: "Pergaminhos de refino", sai: [`bencao-${t}`, 1], entra: [[`couro-${t}`, 6], [`tinta-${t}`, 3], [`tendao-raro-${t}`, 1]], ouro: 60 * k, xp: 90 * k },
+    { id: `precisao-${t}`, em: "runas", of: "couro", nivel: n + 12, grupo: "Pergaminhos de refino", sai: [`precisao-${t}`, 1], entra: [[`couro-${t}`, 6], [`tinta-${t}`, 3], [`cristal-raro-${t}`, 1]], ouro: 120 * k, xp: 120 * k },
     ...(Object.entries(PRINCIPAL) as [StatKey, [string, number]][]).map(([s, [m, q]]): Receita => {
       const r = ENGRAVE[s]!.r;
       return { id: scrollId(s, t), em: "runas", of: "mineracao", nivel: n + NIVEL_R[r], grupo: r === "facil" || r === "media" ? "Runas" : m === "reliquia" ? "Runas de Relíquia" : "Runas raras", sai: [scrollId(s, t), 1], entra: [[`lisa-${t}`, 1], [`tinta-${t}`, 3], [`essencia-${t}`, 2], [`${m}-${t}`, q]], ouro: { facil: 40, media: 80, dificil: 200, muito: 600, rarissima: 1800 }[r] * k, xp: { facil: 30, media: 45, dificil: 90, muito: 160, rarissima: 300 }[r] * k };
     }),
   ]),
+  { id: "caldo-p", em: "cozinha", of: "pesca", nivel: 1, grupo: "Pratos simples", sai: ["caldo-p", 1], entra: [["peixe-baixo", 3], ["raiz-baixo", 1]], ouro: 5, xp: 14 },
+  { id: "brasa-p", em: "cozinha", of: "pesca", nivel: 4, grupo: "Pratos simples", sai: ["brasa-p", 1], entra: [["peixe-baixo", 4], ["lenha-baixo", 2]], ouro: 6, xp: 18 },
+  { id: "ensopado-p", em: "cozinha", of: "pesca", nivel: 8, grupo: "Pratos simples", sai: ["ensopado-p", 1], entra: [["peixe-baixo", 4], ["raiz-baixo", 1], ["folha-baixo", 2]], ouro: 8, xp: 22 },
+  { id: "caldo-m", em: "cozinha", of: "pesca", nivel: 20, grupo: "Pratos de festa", sai: ["caldo-m", 1], entra: [["peixe-medio", 3], ["raiz-medio", 1]], ouro: 25, xp: 50 },
+  { id: "brasa-m", em: "cozinha", of: "pesca", nivel: 24, grupo: "Pratos de festa", sai: ["brasa-m", 1], entra: [["peixe-medio", 4], ["lenha-medio", 2]], ouro: 30, xp: 62 },
+  { id: "ensopado-m", em: "cozinha", of: "pesca", nivel: 28, grupo: "Pratos de festa", sai: ["ensopado-m", 1], entra: [["peixe-medio", 4], ["raiz-medio", 1], ["folha-medio", 2]], ouro: 35, xp: 76 },
   { id: "pocao-vida-p", em: "ervas", of: "ervas", nivel: 1, grupo: "Poções", sai: ["pocao-vida-p", 3], entra: [["folha-baixo", 2]], ouro: 3, xp: 5 },
   { id: "pocao-mana-p", em: "ervas", of: "ervas", nivel: 2, grupo: "Poções", sai: ["pocao-mana-p", 3], entra: [["folha-baixo", 1], ["raiz-baixo", 1]], ouro: 3, xp: 5 },
   { id: "elixir-p", em: "ervas", of: "ervas", nivel: 6, grupo: "Elixires", sai: ["elixir-p", 2], entra: [["folha-baixo", 2], ["raiz-baixo", 1], ["flor-baixo", 1]], ouro: 8, xp: 14 },

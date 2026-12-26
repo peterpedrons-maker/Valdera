@@ -97,7 +97,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   }, [close, toggle]);
 
   // entrou numa loja: a mochila abre junto, pra comparar e vender
-  const shop = !!hud?.talk?.sells.length || !!hud?.talk?.buys || !!hud?.talk?.service;
+  const shop = !!hud?.talk?.sells.length || !!hud?.talk?.buys || !!hud?.talk?.service || !!hud?.talk?.oficina;
   useEffect(() => {
     if (!shop || mode() !== "desk") return;
     let mine = false; // foi a loja que abriu? então fecha junto com ela
@@ -116,7 +116,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
       return sfx.click();
     }
     const slot = tpl(d.it.tpl).slot;
-    if (k === "bar") return tpl(d.it.tpl).heal && d.from === "bag" ? (q.setBar(+v, "i:" + d.it.tpl), sfx.click()) : undefined;
+    if (k === "bar") return (tpl(d.it.tpl).heal || tpl(d.it.tpl).comida) && d.from === "bag" ? (q.setBar(+v, "i:" + d.it.tpl), sfx.click()) : undefined;
     if (d.from === "loot") return k === "bag" || k === "eq" ? q.take(uid) : undefined;
     if (d.from === "bag") {
       if (k === "bag") q.moveItem(uid, ...(v.split(",").map(Number) as [number, number]));

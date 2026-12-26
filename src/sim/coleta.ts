@@ -1,6 +1,6 @@
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
-import { FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECURSO, SACO_MAX, TIERS_T, XP_T, chanceAchado, recursosDe, tempoColeta, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
+import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECURSO, SACO_MAX, TIERS_T, XP_T, chanceAchado, recursosDe, tempoColeta, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
 import type { Rng } from "./rng";
 
 // Regras da coleta e dos ofícios (dados em data/oficios.ts). TypeScript puro: no online, roda no servidor.
@@ -83,6 +83,7 @@ export interface Ponto {
   z: number;
   resta: number; // coletas até se esgotar
   seed: number;
+  corpo?: { t: number; pele?: number }; // couro: o corpo de onde sai
 }
 export class Jazidas {
   pontos: Ponto[] = [];
@@ -123,7 +124,7 @@ export class Jazidas {
   tempo(ch: Character, p: Ponto) {
     return tempoColeta(oficioLv(ch, p.of), ferrLv(ch, p.of));
   }
-  colhe(ch: Character, p: Ponto): { id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean } {
+  colhe(ch: Character, p: Ponto): { id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number } {
     const lv = oficioLv(ch, p.of), l = recursosDe(p.of, p.tier), achado = this.rng.chance(chanceAchado(lv, ferrLv(ch, p.of)));
     let id = l.find((q) => q.achado)!.id;
     if (!achado) {
@@ -131,12 +132,13 @@ export class Jazidas {
       id = (l.find((q) => q.peso && (k -= q.peso) <= 0) ?? l[0]).id;
     }
     const n = achado ? 1 : this.rng.chance(0.25 + lv * 0.004) ? 2 : 1, pos = poeSaco(ch, id, n);
-    const fim = --p.resta <= 0;
-    if (fim) {
+    const fim = --p.resta <= 0, bau = p.of === "pesca" && this.rng.chance(CHANCE_BAU) ? this.rng.int(...BAU[p.tier]) : 0;
+    if (p.corpo) p.corpo.pele = p.resta;
+    else if (fim) {
       this.pontos.splice(this.pontos.indexOf(p), 1);
       this.ocupa(p.x, p.z, false);
       this.volta.push({ reg: p.reg, t: this.rng.range(60, 240) });
     }
-    return { id, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1)), cheio: !pos, fim };
+    return { id, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1)), cheio: !pos, fim, bau };
   }
 }

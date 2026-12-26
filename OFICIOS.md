@@ -2,9 +2,8 @@
 
 Como o jogador junta recursos no mundo e o que faz com eles.
 
-**No jogo:** Mineração, Lenhador e Ervas, nos tiers Baixo e Médio, com as ferramentas, o Saco de Recursos, a Pedra de Refino, as runas e as poções.
-**Falta:** Couro e Pesca (com os pergaminhos de refino, o óleo de têmpera, a comida e as quatro runas que pedem material deles) e os tiers de cima,
-que chegam com os mapas.
+**No jogo:** os cinco ofícios, nos tiers Baixo e Médio, com ferramentas, Saco de Recursos, reforço, runas, poções e comida.
+**Falta:** os tiers de cima, que chegam com os mapas.
 
 Onde está no código: dados em `src/sim/data/oficios.ts` (recursos, ferramentas, ritmo, regiões, receitas), regras em `src/sim/coleta.ts`, desenho em
 `src/game/coleta.ts`, gestos em `clips.ts` (`colher-*`), telas em `src/ui/Oficios.tsx`.
@@ -29,7 +28,7 @@ Todo personagem pode aprender todos. Cada um tem nível próprio, de 1 a 100, e 
 | **Mineração** | Picareta | Veios em cavernas, minas e serras | Minério, pedra lisa, cristal | Pedra de Refino, e a pedra de toda runa |
 | **Ervas** | Foice | Campos, brejos e florestas | Folhas, flores, raízes | Tinta das runas, poções |
 | **Couro** | Faca | No corpo das feras, depois do saque | Couro, garras, tendão | Pergaminhos de Bênção e de Precisão |
-| **Pesca** | Vara e isca | Rios, lagos e mar | Peixe, óleo, concha, e às vezes um baú | Comida com bônus, óleo de têmpera |
+| **Pesca** | Vara | Rios, lagos e mar | Peixe, óleo, concha, e às vezes um baú | Comida com bônus, óleo de têmpera |
 
 ### Como é coletar
 
@@ -44,7 +43,7 @@ Sem ferramenta não se coleta. Ela mora no **cinto** (não ocupa mochila nem o l
 
 | Nível | Pede | Custa, com o Nilo |
 |---|---|---|
-| **1, simples** | nada | 120 de ouro (a Foice, 80) |
+| **1, simples** | nada | Picareta e Machadinha 120 de ouro, Vara 100, Foice e Faca 80 |
 | **2, de prata** | ofício 20 | 2.800 a 3.200 de ouro, ferro e tábua de pinho, e 2 achados raros do próprio ofício |
 | 3 a 5 | ofício 40, 60 e 80 | chegam com os mapas de cada tier |
 
@@ -58,6 +57,10 @@ Cada região sorteia os pontos, mas o lugar tem que fazer sentido (`abreColeta`,
 - **Veio:** só encostado em paredão ou pedra grande e, nas cavernas, na rocha viva, longe da mobília e dos trilhos.
 - **Árvore marcada:** na beira da mata, sem nada na frente tapando. É alta, de tronco limpo, com um **pano vermelho** amarrado.
 - **Erva:** no capim ou debaixo da mata, nunca na estrada, na praça ou em porta de casa.
+- **Cardume:** em água funda, com margem ou píer a no máximo três quadrados e, no rio, ao alcance das duas margens. Água de verdade só há no Vale: **lambari** em qualquer margem,
+  **dourado** só do píer do Lago Espelho e na **cisterna do Fortim**, onde o peixe está fechado há trezentos anos.
+- **Couro não tem ponto no mapa:** sai do corpo das feras (lista `FERAS`), depois de pegar o saque. Comum dá 1 coleta, grande 2, raro 3 e chefe 6. O
+  tier é o do nível do bicho. Clica no corpo de novo, ou aperta G. O corpo espera mais tempo pra quem tem a Faca. Morto-vivo e inseto não têm couro.
 - Nenhum ponto fecha passagem. As regiões aparecem no mapa (M) como ferramentas, e os pontos, como losangos no minimapa.
 
 ### Os níveis do recurso
@@ -85,9 +88,9 @@ O refino do Nilo **continua como está**: mesmas chances, mesmo risco, item nunc
 |---|---|---|
 | **Pedra de Refino** | 4 minérios + 2 carvões | Todo reforço, de 1 a 8 por tentativa |
 | **Carvão** | 3 lenhas | Entra na Pedra de Refino |
-| **Pergaminho de Bênção** | 6 couros + 3 tintas + 1 garra rara | Se falhar, o item não volta de nível |
+| **Pergaminho de Bênção** | 6 couros + 3 tintas + 1 tendão raro | Se falhar, o item não volta de nível |
 | **Pergaminho de Precisão** | 6 couros + 3 tintas + 1 cristal raro | +10% de chance |
-| **Óleo de têmpera** (novo) | 5 óleos de peixe + 3 seivas | +3% de chance. Dá pra somar com o Pergaminho de Precisão |
+| **Óleo de têmpera** | 5 óleos de peixe + 3 seivas | +3% de chance. Dá pra somar com o Pergaminho de Precisão |
 
 - **Monstro continua derrubando pedra**, na mesma quantidade de hoje. Coletar é o caminho de quem quer mais ou quer vender.
 - Conta de conferência: levar uma arma do +0 ao +6 gasta em média 34 pedras, com as falhas. São uns 140 minérios e 200 lenhas: perto de
@@ -107,13 +110,13 @@ dentro o item continua se chamando `gravacao-*`, então quem tinha pergaminho gu
 | Runa da Lâmina | Ataque | 4 minérios | Coleta |
 | Runa do Vigor | Vida | 4 raízes | Coleta |
 | Runa da Muralha | Defesa | 4 madeiras de lei | Coleta |
-| Runa do Olho | Precisão | 2 garras | Coleta, das feras (por enquanto, só cai de monstro) |
+| Runa do Olho | Precisão | 2 garras | Coleta, das feras |
 | Runa do Véu | Resistência mágica | 2 cristais | Coleta |
 | Runa da Seiva | Recuperação de vida | 2 seivas | Coleta |
-| Runa do Passo | Velocidade de movimento | 2 tendões | Coleta, das feras (por enquanto, só cai de monstro) |
-| Runa do Escudo | Bloqueio | 2 conchas | Coleta, no mar (por enquanto, só cai de monstro) |
+| Runa do Passo | Velocidade de movimento | 2 tendões | Coleta, das feras |
+| Runa do Escudo | Bloqueio | 2 conchas | Coleta, na água |
 | Runa da Névoa | Esquiva | 1 flor rara | Achado das ervas |
-| Runa do Punho | Velocidade de ataque | 1 tendão raro | Achado do couro (por enquanto, só cai de monstro) |
+| Runa do Punho | Velocidade de ataque | 1 tendão raro | Achado do couro |
 | Runa da Agulha | Penetração | 1 cristal raro | Achado da mineração |
 | Runa da Fúria | Ataque em % | 1 **Relíquia** | Só de monstro raro e chefe |
 | Runa do Carrasco | Dano crítico | 1 **Relíquia** | Só de monstro raro e chefe |
@@ -137,10 +140,20 @@ Nada de janela de fabricação no meio do mato. Cada receita é feita **com algu
 
 | Quem | O que faz |
 |---|---|
-| **Nilo, o Ferreiro** | Carvão, Pedra de Refino, óleo de têmpera, e o reforço |
+| **Nilo, o Ferreiro** | Ferramentas, carvão, Pedra de Refino, óleo de têmpera, e o reforço |
 | **Vasco, o Gravador** | Tinta, Bênção, Precisão, as runas, e o encaixe |
 | **Berta, a Boticária** | Poções e elixires, com as ervas |
-| **Estalagem** | Comida, com o peixe e a caça |
+| **Zilda, a Taberneira** | Comida, com o peixe |
+
+**Comida** (Zilda, na Taverna do Caneco): dura 20 minutos, come-se fora de luta, um prato por vez, e o tempo que falta fica no save.
+
+| Prato | Dá | No tier Médio |
+|---|---|---|
+| Caldo | +6% de vida | +10% |
+| Na brasa | +4% de ataque | +7% |
+| Ensopado | +7% de defesa e resistência mágica | +12% |
+
+**Baú:** 1 fisgada em 40 traz um baú com ouro.
 
 **Elixir** é a vantagem de quem colhe: cura vida e mana de um gole só, e não se vende em loja nenhuma.
 

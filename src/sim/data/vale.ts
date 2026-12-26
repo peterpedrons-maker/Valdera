@@ -74,7 +74,7 @@ export const PIER = (() => {
 export const onPier = (x: number, z: number, pad = 0) => {
   const rx = x - PIER.x, rz = z - PIER.z;
   const t = rx * PIER.fx + rz * PIER.fz, s = rx * PIER.fz - rz * PIER.fx;
-  return t > -2 - pad && t < PIER.len + 0.5 + pad && Math.abs(s) < 1.0 + pad;
+  return t > -2 - pad && t < PIER.len - 0.15 + pad && Math.abs(s) < 1.0 + pad;
 };
 export const onBridge = (x: number, z: number) => Math.abs(z - BRIDGE.z) < BRIDGE.halfLen && Math.abs(x - roadX(z)) < BRIDGE.halfW + 0.2;
 

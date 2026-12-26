@@ -1776,7 +1776,7 @@ DEFS.montaria = {
 };
 // coleta: ferramenta na mão direita, a esquerda ajuda no cabo. O instante da batida está em BATIDA
 const PES: PoseDef = { h: -0.09, thighL: [-30, 0, 9], shinL: [36, 0, 0], footL: [-6, 0, 0], thighR: [16, 0, -9], shinR: [30, 0, 0], footR: [-46, 0, 0] };
-export const BATIDA: Record<string, number[]> = { "colher-mineracao": [0.84], "colher-lenhador": [0.68], "colher-ervas": [0.34, 0.86] };
+export const BATIDA: Record<string, number[]> = { "colher-mineracao": [0.84], "colher-lenhador": [0.68], "colher-ervas": [0.34, 0.86], "colher-couro": [0.34], "colher-pesca": [1.8] };
 // as poses de batida saíram de uma busca no esqueleto de verdade: a ponta (ou o fio) chega no alvo virada pra ele, num plano só
 const PIC_ALTO: PoseDef = P(PES, { h: -0.13, hips: [4, 0, 0], spine: [-8, -5, 0], chest: [-9, -5, 0], head: [8, 6, 0], clavicleR: [0, 0, 2], upperArmR: [-129, 39, 0], foreArmR: [-44, -22, 0], handR: [41, 31, -15], upperArmL: [-128, 23, -14], foreArmL: [-54, 0, 0], handL: [10, 0, 0] });
 const PIC_BATE: PoseDef = P(PES, { h: -0.17, hips: [6, 0, 0], spine: [8, -10, 0], chest: [11, -6, 0], head: [-4, 0, 0], clavicleR: [0, 0, 0], upperArmR: [-40, 31, 20], foreArmR: [-78, -13, 0], handR: [75, 8, -17], upperArmL: [-63, -2, -15], foreArmL: [-46, 0, 0], handL: [10, 0, 0], thighL: [-42, 0, 9], shinL: [54, 0, 0] });
@@ -1787,6 +1787,16 @@ DEFS["colher-lenhador"] = { dur: 1.25, loop: true, keys: [{ t: 0, p: MAC_BATE },
 const ERV: PoseDef = { h: -0.42, hips: [12, 0, 0], spine: [30, 0, 0], chest: [14, 0, 0], head: [4, 0, 0], thighL: [-92, 0, 12], shinL: [104, 0, 0], footL: [-14, 0, 0], thighR: [-8, 0, -8], shinR: [112, 0, 0], footR: [-52, 0, 0], upperArmL: [-64, 0, 4], foreArmL: [-34, 0, 0], handL: [20, 0, 0], upperArmR: [-58, -26, -16], foreArmR: [-42, 0, 0], handR: [58, 0, 0] };
 const ERV2: PoseDef = P(ERV, { spine: [34, 6, 0], upperArmR: [-62, 20, -4], foreArmR: [-26, 0, 0], handR: [70, 0, 0], foreArmL: [-44, 0, 0] });
 DEFS["colher-ervas"] = { dur: 1.04, loop: true, keys: [{ t: 0, p: ERV }, { t: 0.18, p: ERV }, { t: 0.34, p: ERV2, e: "in" }, { t: 0.52, p: ERV, e: "inOut" }, { t: 0.7, p: ERV }, { t: 0.86, p: ERV2, e: "in" }, { t: 1.04, p: ERV, e: "inOut" }] };
+// faca: ajoelhado, a esquerda segura a pele e a direita puxa o fio na direção do corpo
+const JOE: PoseDef = { h: -0.42, hips: [12, 0, 0], head: [4, 0, 0], thighL: [-92, 0, 12], shinL: [104, 0, 0], footL: [-14, 0, 0], thighR: [-8, 0, -8], shinR: [112, 0, 0], footR: [-52, 0, 0], handL: [20, 0, 0] };
+const FACA_A: PoseDef = P(JOE, { hips: [8, 0, 0], spine: [5, -8, 0], chest: [12, -3, 0], upperArmR: [-68, 18, -10], foreArmR: [-40, 8, 0], handR: [75, 30, -34], upperArmL: [-72, 19, 0], foreArmL: [-34, 0, 0] });
+const FACA_B: PoseDef = P(JOE, { hips: [8, 0, 0], spine: [15, -8, 0], chest: [10, -2, 0], upperArmR: [2, 15, -11], foreArmR: [-100, 3, 0], handR: [45, 31, -40], upperArmL: [-81, 13, 5], foreArmL: [-31, 0, 0] });
+DEFS["colher-couro"] = { dur: 1.3, loop: true, keys: [{ t: 0, p: FACA_A }, { t: 0.12, p: FACA_A }, { t: 0.62, p: FACA_B, e: "inOut" }, { t: 0.74, p: FACA_B }, { t: 1.3, p: FACA_A, e: "inOut" }] };
+// vara: parado, as duas mãos no cabo; de vez em quando dá um puxão pra testar a linha
+const PE: PoseDef = { h: -0.05, thighL: [-20, 0, 10], shinL: [24, 0, 0], footL: [-4, 0, 0], thighR: [10, 0, -10], shinR: [18, 0, 0], footR: [-28, 0, 0], handL: [10, 0, 0], head: [6, 0, 0] };
+const VARA: PoseDef = P(PE, { spine: [7, -13, 0], chest: [5, -6, 0], upperArmR: [-35, 28, 15], foreArmR: [-67, 7, 0], handR: [48, -6, -33], upperArmL: [-45, -14, 6], foreArmL: [-87, 0, 0] });
+const VARA_P: PoseDef = P(PE, { spine: [-1, 5, 0], chest: [-3, -6, 0], upperArmR: [-24, 25, 11], foreArmR: [-63, -1, 0], handR: [30, -5, -26], upperArmL: [-47, -31, 1], foreArmL: [-50, 0, 0] });
+DEFS["colher-pesca"] = { dur: 2.6, loop: true, keys: [{ t: 0, p: VARA }, { t: 0.8, p: P(VARA, { h: -0.06, spine: [8, -13, 0], handR: [50, -6, -33] }), e: "inOut" }, { t: 1.6, p: VARA, e: "inOut" }, { t: 1.82, p: VARA_P, e: "out" }, { t: 2.15, p: VARA, e: "inOut" }, { t: 2.6, p: VARA }] };
 DEFS.standUp = {
   dur: 0.55,
   keys: [

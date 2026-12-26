@@ -1,5 +1,5 @@
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
-import { slotsOf, tpl } from "./data/items";
+import { ITEM_TPL, slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
 import { MAX_LEVEL, deathXpLossPct, xpToNext } from "./progression";
@@ -34,6 +34,7 @@ export interface CharacterData {
   of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)
   ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 5
   rec?: Record<string, number>; // Saco de Recursos
+  comida?: { id: string; t: number }; // prato que ainda faz efeito, e quantos segundos faltam
 }
 
 export type CharEvent =
@@ -115,6 +116,12 @@ export class Character {
     const train = { weapon: this.trainLv(this.weaponTrain), armor: id === "couro-leve" || id === "tecido-runico" ? 0 : v, eva: id === "couro-leve" ? v : 0, mres: id === "tecido-runico" ? v : 0, shield: this.trainLv("escudo"), crit: this.passive("olho") ? skillVal(SKILL.olho, this.trainLv("olho")) : 0, hp: this.hpPct };
     const r = computeStats(this.d.cls, this.d.level, this.prim, this.d.equip, train);
     this.stats = r.stats;
+    const prato = this.d.comida && ITEM_TPL[this.d.comida.id]?.comida, s = this.stats;
+    if (prato) {
+      if (prato.hpMax) s.hpMax = Math.round(s.hpMax * (1 + prato.hpMax / 100));
+      if (prato.atk) (s.atk *= 1 + prato.atk / 100), (s.matk *= 1 + prato.atk / 100);
+      if (prato.def) (s.def *= 1 + prato.def / 100), (s.mres *= 1 + prato.def / 100);
+    }
     this.inactive = r.inactive;
     this.sets = r.sets;
     this.d.hp = Math.min(this.d.hp, this.stats.hpMax);
@@ -341,6 +348,21 @@ export class Character {
   }
 
   // usa uma poção; devolve false se não tem ou se não precisa
+  // come: o prato novo toma o lugar do antigo
+  come(tplId: string): boolean {
+    const c = ITEM_TPL[tplId]?.comida;
+    if (!c || !consume(this.d.inv, tplId, 1)) return false;
+    this.d.comida = { id: tplId, t: c.dur };
+    this.recompute();
+    return true;
+  }
+  // o tempo do prato passa; devolve true quando acaba
+  digere(dt: number): boolean {
+    if (!this.d.comida || (this.d.comida.t -= dt) > 0) return false;
+    delete this.d.comida;
+    this.recompute();
+    return true;
+  }
   usePotion(tplId: string): boolean {
     const t = tpl(tplId);
     if (!t.heal) return false;

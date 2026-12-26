@@ -72,7 +72,7 @@ export const PEOPLE: Record<string, Person> = {
     hello: "Senta aí. O ensopado é de javali.",
     quest: { id: "ursos", title: "Caça grande", monster: "urso", n: 5, xp: 6500, gold: 420, item: ["pocao-vida-m", 15], ask: "Quer caça de verdade? Tem urso no bosque ao norte do rio. Traga 5 pra conta e fico te devendo.", wait: "Cinco ursos. Nem um a menos.", thanks: "Você é caçador de verdade. Isto é seu." },
   },
-  tereza: { hello: "Shhh… você vai espantar os peixes." },
+  tereza: { hello: "Shhh… você vai espantar os peixes. Vara é com o Nilo, na cidade. Lambari dá em qualquer margem; dourado, só no fundo do lago." },
   selene: {
     hello: "As runas respondem à Pedra-Mãe. Não toque nas lascas.",
     quest: { id: "rei-sepulto", title: "O rei que não dorme", monster: "rei-sepulto", n: 1, xp: 30000, gold: 1400, item: ["shoulders-bronze", 1], ask: "Debaixo da toca dos ursos, ao norte, há uma cripta mais antiga que Tresvias. Quem está enterrado lá voltou a andar. Desça três andares e devolva o sossego a ele.", wait: "A cripta fica no terceiro andar. Não vá sem uma boa armadura.", thanks: "O silêncio voltou às pedras. O reino lhe deve isto." },
@@ -81,7 +81,7 @@ export const PEOPLE: Record<string, Person> = {
     hello: "Opa! Chame um lobo por vez. Se juntar mais de três, corra pro portão.",
     quest: { id: "aranha-mae", title: "O ninho debaixo do carvalho", monster: "aranha-mae", n: 1, xp: 2600, gold: 260, item: ["shoulders-enferrujado", 1], ask: "Tem uma gruta do lado do Carvalho Ancião, a oeste da estrada. No fundo dela vive uma aranha do tamanho de um boi. Ela marca o chão antes de atacar: quando ficar vermelho, saia andando. Acaba com ela?", wait: "Ela fica no segundo andar. Leve poção.", thanks: "Você acabou com a Aranha-Mãe? A primeira rodada é minha!" },
   },
-  zilda: { hello: "Senta onde der, e tem mais lugar lá em cima. Procurando loja? Atravessando a praça, o prédio de telhado azul é o armazém da Olívia, e a Iolanda vende joia na porta ao lado. O Nilo e a Berta ficam na rua da muralha. O Vasco grava runa na rua de trás do armazém, perto da capela." },
+  zilda: { oficina: "cozinha", hello: "Senta onde der, e tem mais lugar lá em cima. Traz o peixe, que eu faço o prato. Procurando loja? Atravessando a praça, o prédio de telhado azul é o armazém da Olívia, e a Iolanda vende joia na porta ao lado. O Nilo e a Berta ficam na rua da muralha. O Vasco grava runa na rua de trás do armazém, perto da capela." },
   dalva: { hello: "Tudo do sítio do Anselmo. Menos o que o javali comeu." },
   gaspar: { hello: "Vim com pano e vou com trigo. Se a estrada do norte abrir, volto com sal." },
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },

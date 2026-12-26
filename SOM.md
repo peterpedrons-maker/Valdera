@@ -28,7 +28,7 @@ bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, pa
 | Corpo de material novo | a pancada nele (carne, osso, pedra, metal, madeira, palha...) | `FEITO` em `vozes.ts`, `BATE` em `audio.ts` |
 | Habilidade | receita própria, no tempo do gesto | `RECEITAS` em `src/game/sons.ts` |
 | Coisa de cenário que faz barulho (fogo, água, oficina, bicho manso) | o som dela, vindo do lugar dela | `lugar` em `sonoplasta.ts`, `ambiente.ts` |
-| Ofício de coleta | a ferramenta batendo (no instante do gesto, `BATIDA` em `clips.ts`), o ponto que se esgota e o que se faz no balcão | `colhe` e `esgota` em `audio.ts`, `fazReceita` em `Game.ts` |
+| Ofício de coleta | a ferramenta batendo (no instante do gesto, `BATIDA` em `clips.ts`), o ponto que se esgota e o que se faz no balcão | `colhe`, `esgota` e `fisga` em `audio.ts`, `fazReceita` em `Game.ts` |
 | Janela, botão, item | os efeitos gerais já cobrem | `sfx` em `src/game/audio.ts` |
 
 **Casa em que se entra**: tabela `DENTRO` (`src/game/sonoplasta.ts`), uma linha por tipo: eco, o que se ouve do ofício e, se for o caso, música própria. A rua fica

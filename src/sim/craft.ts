@@ -22,7 +22,7 @@ export function refineCost(it: ItemInstance) {
 export type CraftResult = { ok: false; reason: string } | { ok: true; done: boolean; text: string };
 const no = (reason: string): CraftResult => ({ ok: false, reason });
 
-export function refine(ch: Character, uid: string, o: { bless?: boolean; precise?: boolean }, rng: Rng): CraftResult {
+export function refine(ch: Character, uid: string, o: { bless?: boolean; precise?: boolean; oil?: boolean }, rng: Rng): CraftResult {
   const it = ch.find(uid);
   if (!it || !refinable(it)) return no("Isto não se refina.");
   const r = it.refine ?? 0, c = refineCost(it), stone = stoneOf(it), t = tierOf(tpl(it.tpl).level);
@@ -31,11 +31,13 @@ export function refine(ch: Character, uid: string, o: { bless?: boolean; precise
   if (ch.d.gold < c.gold) return no("Ouro insuficiente.");
   if (o.bless && !ch.count(`bencao-${t}`)) return no("Você não tem Pergaminho de Bênção.");
   if (o.precise && !ch.count(`precisao-${t}`)) return no("Você não tem Pergaminho de Precisão.");
+  if (o.oil && !ch.count(`oleo-tempera-${t}`)) return no("Você não tem Óleo de Têmpera.");
   ch.d.gold -= c.gold;
   ch.consume(stone, c.stones);
+  if (o.oil) ch.consume(`oleo-tempera-${t}`, 1);
   if (o.bless) ch.consume(`bencao-${t}`, 1);
   if (o.precise) ch.consume(`precisao-${t}`, 1);
-  const done = rng.chance(Math.min(1, (c.chance + (o.precise ? 10 : 0)) / 100));
+  const done = rng.chance(Math.min(1, (c.chance + (o.precise ? 10 : 0) + (o.oil ? 3 : 0)) / 100));
   const to = done ? r + 1 : o.bless ? r : fallTo(r);
   it.refine = to;
   ch.recompute();

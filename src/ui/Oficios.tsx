@@ -10,7 +10,7 @@ import type { P } from "./Hud";
 // Ofícios: a janela (nível, ferramenta e Saco de Recursos) e a bancada de quem trabalha com isso em Tresvias.
 
 const TODOS = Object.keys(OFICIOS) as OficioId[];
-const DE: Record<Oficina, string> = { forja: "Nilo, o ferreiro", runas: "Vasco, o gravador", ervas: "Berta, a boticária" };
+const DE: Record<Oficina, string> = { forja: "Nilo, o ferreiro", runas: "Vasco, o gravador", ervas: "Berta, a boticária", cozinha: "Zilda, a taberneira" };
 const desc = (id: string) => RECURSO[id]?.serve ?? ITEM_TPL[id].desc;
 const icone = (id: string) => (RECURSO[id] ? id : iconOf(id));
 const Dica = ({ id }: { id: string }) => {
@@ -29,7 +29,7 @@ export function Oficios({ game }: P) {
   const ch = game.ch, saco = Object.values(RECURSO).filter((q) => quanto(ch, q.id) > 0);
   return (
     <div className="oficios">
-      {TODOS.map((of) => {
+      <div className="cinco">{TODOS.map((of) => {
         const o = OFICIOS[of], lv = oficioLv(ch, of), f = ferrLv(ch, of), need = xpOficio(lv), xp = oficioXp(ch, of), max = lv >= OFICIO_MAX, prox = FERRAMENTA[of][f];
         // o próximo passo, em uma linha
         const dica = !f ? `Compre a ${o.ferramenta} com o Nilo, em Tresvias, por ${prox.ouro} de ouro.` : prox ? (lv >= prox.nivel ? `O Nilo já pode fazer a ${NOME_F(of, f + 1)}.` : `No nível ${prox.nivel}: ${o.ponto.medio}, com a ${NOME_F(of, f + 1)}.`) : "";
@@ -45,6 +45,7 @@ export function Oficios({ game }: P) {
           </section>
         );
       })}
+        <div className="bolsa">
       <h4 className="titulo">Saco de Recursos</h4>
       {saco.length ? (
         <div className="grid saco">
@@ -55,7 +56,9 @@ export function Oficios({ game }: P) {
           ))}
         </div>
       ) : <p className="dim">Vazio. O que você coletar aparece aqui, e não ocupa a mochila.</p>}
-      <p className="dim">Leve o material a Tresvias: o Nilo faz ferramenta, carvão e Pedra de Refino, o Vasco faz tinta e runas, e a Berta faz poções.</p>
+        </div>
+      </div>
+      <p className="dim">Leve o material a Tresvias: o Nilo faz ferramenta, carvão e Pedra de Refino, o Vasco faz tinta, runas e pergaminhos de refino, a Berta faz poções e a Zilda cozinha.</p>
     </div>
   );
 }
@@ -80,7 +83,7 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
     const t = setTimeout(() => setFeito(null), 3000);
     return () => clearTimeout(t);
   }, [feito]);
-  const vis = l.filter((r) => em === "ervas" || tierDe(r) === tier), grupos = [...new Set(vis.map((r) => r.grupo))];
+  const vis = l.filter((r) => em === "ervas" || em === "cozinha" || tierDe(r) === tier), grupos = [...new Set(vis.map((r) => r.grupo))];
   const of = id.startsWith("ferr-") ? (id.slice(5) as OficioId) : null, r = l.find((q) => q.id === id) ?? null;
   const pega = (q: string) => (sfx.click(), setId(q), setN(1), setFeito(null));
   const vira = (t: Tier) => {
@@ -100,7 +103,7 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
     <div className="fab">
       <div className="lista">
         {em === "forja" && <><h5>Ferramentas</h5><ul>{TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o); return linha("ferr-" + o, `ferr-${o}-${k ? k.n : f}`, k?.nome ?? NOME_F(o, f), !!k && !k.falta, k ? "" : "tem"); })}</ul></>}
-        {em !== "ervas" && <div className="tiers" role="radiogroup" aria-label="Para itens de que nível">{(["baixo", "medio"] as Tier[]).map((t) => <button key={t} role="radio" aria-checked={t === tier} className={t === tier ? "on" : ""} onClick={() => (sfx.click(), vira(t))}>{NT[t]}</button>)}</div>}
+        {em !== "ervas" && em !== "cozinha" && <div className="tiers" role="radiogroup" aria-label="Para itens de que nível">{(["baixo", "medio"] as Tier[]).map((t) => <button key={t} role="radio" aria-checked={t === tier} className={t === tier ? "on" : ""} onClick={() => (sfx.click(), vira(t))}>{NT[t]}</button>)}</div>}
         {grupos.map((g) => (
           <div key={g}>
             <h5>{g}</h5>
@@ -112,7 +115,7 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
         {of && (p ? (
           <>
             <h4>{p.nome}</h4>
-            <p>{ferrLv(ch, of) ? `Coleta ${OFICIOS[of].ponto[(["baixo", "medio", "alto", "altissimo", "supremo"] as Tier[])[p.n - 1]].toLowerCase()}, trabalha mais rápido e acha mais raridade.` : `Sem ela não dá pra trabalhar com ${OFICIOS[of].nome}.`} Fica no cinto, fora da mochila, e não quebra.</p>
+            <p>{ferrLv(ch, of) ? `Serve pra ${OFICIOS[of].ponto[(["baixo", "medio", "alto", "altissimo", "supremo"] as Tier[])[p.n - 1]].toLowerCase()}, trabalha mais rápido e acha mais raridade.` : `Sem ela não dá pra trabalhar com ${OFICIOS[of].nome}.`} Fica no cinto, fora da mochila, e não quebra.</p>
             {oficioLv(ch, of) < p.nivel && <p className="risk">Precisa de {OFICIOS[of].nome} {p.nivel}. Você tem {oficioLv(ch, of)}.</p>}
             {p.custa.length > 0 && <ul className="custo">{p.custa.map(([k, v]) => <Tem key={k} game={game} id={k} n={v} />)}</ul>}
             <div className="cost"><span className={hud.gold < p.ouro ? "bad" : ""}><Coins n={p.ouro} /></span></div>

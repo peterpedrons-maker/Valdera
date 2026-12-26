@@ -53,11 +53,11 @@ function useResult() {
 
 // ------------------------------------------------------------------ refino
 export function Forge({ game, hud }: P) {
-  const [uid, setUid] = useState<string | null>(null), [bless, setBless] = useState(false), [precise, setPrecise] = useState(false), [res, put] = useResult();
+  const [uid, setUid] = useState<string | null>(null), [bless, setBless] = useState(false), [precise, setPrecise] = useState(false), [oil, setOil] = useState(false), [res, put] = useResult();
   const items = list(game, refinable), it = items.find((q) => q.uid === uid) ?? items[0] ?? null;
   if (!it) return <Picker game={game} hud={hud} items={items} sel={null} pick={setUid} none="Você não tem nada que dê pra refinar." />;
-  const r = it.refine ?? 0, c = refineCost(it), max = r >= REFINE_MAX, t = tierOf(tpl(it.tpl).level), B = `bencao-${t}`, X = `precisao-${t}`;
-  const nb = game.ch.count(B), nx = game.ch.count(X), useB = bless && nb > 0 && r > 2, useX = precise && nx > 0, chance = Math.min(100, c.chance + (useX ? 10 : 0)), to = fallTo(r);
+  const r = it.refine ?? 0, c = refineCost(it), max = r >= REFINE_MAX, t = tierOf(tpl(it.tpl).level), B = `bencao-${t}`, X = `precisao-${t}`, O = `oleo-tempera-${t}`;
+  const nb = game.ch.count(B), nx = game.ch.count(X), no = game.ch.count(O), useO = oil && no > 0, useB = bless && nb > 0 && r > 2, useX = precise && nx > 0, chance = Math.min(100, c.chance + (useX ? 10 : 0) + (useO ? 3 : 0)), to = fallTo(r);
   const now = itemStats(it), next = itemStats({ ...it, refine: r + 1 }), up = (Object.keys(tpl(it.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now[k]);
   return (
     <div className="craft">
@@ -75,8 +75,9 @@ export function Forge({ game, hud }: P) {
             <p className={r > 2 && !useB ? "risk" : "dim"}>{useB ? `Se falhar, continua +${r}.` : r <= 2 ? "Se falhar, só o material se perde." : `Se falhar, volta para +${to}.`}</p>
             {nb > 0 && r > 2 && <Check on={useB} onChange={() => setBless(!useB)}>Usar Bênção <small>tem {nb}</small></Check>}
             {nx > 0 && <Check on={useX} onChange={() => setPrecise(!useX)}>Usar Precisão, +10% <small>tem {nx}</small></Check>}
+            {no > 0 && <Check on={useO} onChange={() => setOil(!useO)}>Usar Óleo de Têmpera, +3% <small>tem {no}</small></Check>}
             <div className="cost"><Have game={game} id={stoneOf(it)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
-            <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => put(game.refine(it.uid, useB, useX))}>Refinar</Btn>
+            <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => put(game.refine(it.uid, useB, useX, useO))}>Refinar</Btn>
           </>
         )}
         {res}
@@ -166,15 +167,15 @@ export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start
 
 // ------------------------------------------------------------------ balcão: loja e serviço em abas
 export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
-  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina">("loja");
+  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina">(p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
   if (t.service === "armazem") return <VaultWin {...p} />;
   if (!t.service && !t.oficina) return <Shop game={p.game} hud={p.hud} />;
   return (
     <>
       <nav className="tabs">
-        <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>
+        {(t.sells.length > 0 || t.buys) && <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>}
         {t.service && <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Refinar" : "Gravar"}</button>}
-        {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", runas: "Fazer runas", ervas: "Fazer poções" }[t.oficina]}</button>}
+        {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", runas: "Fazer runas", ervas: "Fazer poções", cozinha: "Cozinha" }[t.oficina]}</button>}
       </nav>
       {tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
     </>

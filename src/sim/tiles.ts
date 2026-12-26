@@ -1,4 +1,6 @@
 import { Jazidas, type Ponto } from "./coleta";
+import { pelesDe, temCouro, tierCouro } from "./data/oficios";
+import { ITEM_TPL } from "./data/items";
 import * as B from "./bicho";
 import { ROUPA, hoje, type Character } from "./character";
 import { CAPS } from "./stats";
@@ -119,6 +121,8 @@ export interface Mob extends Walker {
   up?: number;
 }
 export interface Corpse {
+  pele?: number; // quantas vezes ainda se tira couro dele
+  couro?: Ponto; // o corpo visto como ponto de coleta
   used?: boolean; // já foi comido ou levantado
   id: number;
   mob: Mob;
@@ -167,9 +171,11 @@ export type Ev =
   | { k: "boss"; id: number } // a luta com o chefe começou
   | { k: "summon"; id: number }
   | { k: "floor"; dir: "up" | "down"; floor: number }
+  | { k: "comeu"; id: string }
+  | { k: "fome"; id: string } // o efeito do prato acabou
   | EvColeta;
 
-export type EvColeta = { k: "colheu"; ponto: Ponto; id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean };
+export type EvColeta = { k: "colheu"; ponto: Ponto; id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number };
 export const GCD = 1; // intervalo entre habilidades
 const SLOW = 0.6;
 const LEASH = 15;
@@ -789,6 +795,13 @@ export class TileWorld {
 
   potion(tplId: string) {
     if (this.me.dead || this.potCd > 0) return;
+    if (ITEM_TPL[tplId]?.comida) {
+      const warn = (text: string) => void this.events.push({ k: "warn", text });
+      if (this.combatT > 0) return warn("Comida, só fora de luta.");
+      if (!this.ch.come(tplId)) return warn("Acabou esse prato.");
+      this.potCd = 1;
+      return void this.events.push({ k: "comeu", id: tplId });
+    }
     const hp = this.ch.d.hp;
     if (this.st.noheal && tplId.includes("vida")) return void this.events.push({ k: "warn", text: "O sal na ferida não deixa curar." });
     if (!this.ch.count(tplId)) return void this.events.push({ k: "warn", text: "Acabou essa poção." });
@@ -815,7 +828,17 @@ export class TileWorld {
       if (it.qty <= 0) c.items.splice(c.items.indexOf(it), 1);
     }
   }
+  // dá pra tirar couro deste corpo com o que se tem no cinto?
+  daCouro(c: Corpse) {
+    return !!c.pele && !!c.couro && !this.jaz.impede(this.ch, c.couro);
+  }
+  // G: pega tudo que está por perto; se não há o que pegar, tira o couro
   takeNear() {
+    const perto = (c: Corpse) => cheb(c.x, c.z, this.me.x, this.me.z) <= 1;
+    if (!this.corpses.some((c) => perto(c) && (c.gold || c.items.length))) {
+      const c = this.corpses.find((c) => perto(c) && this.daCouro(c));
+      if (c && !this.chan) return this.coleta(c.couro!);
+    }
     for (const c of this.corpses) if (cheb(c.x, c.z, this.me.x, this.me.z) <= 1 && (c.gold || c.items.length)) this.take(c, "all");
   }
 
@@ -1096,6 +1119,10 @@ export class TileWorld {
     const tpl = renda ? { ...m.sim.tpl, drops: { ...dr, equip: dr.equip * bom("equip"), refine: dr.refine * bom("pedra"), potHp: dr.potHp * bom("pocao"), potMp: dr.potMp * bom("pocao") } } : m.sim.tpl;
     const c: Corpse = { id: this.corpseId++, mob: m, name: m.sim.tpl.name, x: m.x, z: m.z, t: 75, gold: m.stole ?? 0, items: [] };
     for (const d of rollDrops(tpl, m.sim.level, lv, this.ch.d.cls, this.rng, () => this.ch.uid(), bom("essencia")) as Drop[]) d.kind === "gold" ? (c.gold += Math.round(d.amount * bom("ouro"))) : c.items.push(d.item);
+    if (temCouro(m.sim.tpl)) {
+      c.pele = pelesDe(m.sim.tpl);
+      c.couro = { id: -c.id, reg: -1, of: "couro", tier: tierCouro(m.sim.level), x: c.x, z: c.z, resta: c.pele, seed: c.id, corpo: c };
+    }
     this.corpses.push(c);
     this.mobs.splice(this.mobs.indexOf(m), 1);
     if (this.target === m) this.target = null;
@@ -1290,7 +1317,8 @@ export class TileWorld {
     }
     this.zoneFx = this.zoneFx.filter((z) => z.t > 0);
     for (const c of [...this.corpses]) {
-      c.t -= c.gold || c.items.length ? dt : dt * 9; // vazio some logo
+      if (this.chan?.ponto?.corpo === c) c.t = Math.max(c.t, 6); // com a faca nele, o corpo espera
+      c.t -= c.gold || c.items.length ? dt : this.daCouro(c) ? dt * 2 : dt * 9; // vazio some logo
       c.mob.sim.deadT = c.t > 1.4 ? Math.min(1.95, c.mob.sim.deadT + dt) : c.mob.sim.deadT + dt;
       if (c.t <= 0) {
         this.corpses.splice(this.corpses.indexOf(c), 1);
@@ -1343,20 +1371,36 @@ export class TileWorld {
     if (m.dead) return;
     const nao = this.jaz.impede(this.ch, p);
     if (nao) return warn(nao);
-    if (this.combatT > 0) return warn("Só fora de luta.");
+    // a briga acabou se ninguém por perto está atrás do jogador
+    if (this.combatT > 0 && this.mobs.some((q) => q.angry && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) < 12)) return warn("Só fora de luta.");
+    this.combatT = 0;
     if (this.chan?.ponto === p) return;
     this.target = null;
     const comeca = () => {
-      if (!this.jaz.pontos.includes(p) || this.combatT > 0) return;
+      if (p.corpo ? !this.corpses.includes(p.corpo as Corpse) || !p.corpo.pele : !this.jaz.pontos.includes(p)) return;
+      if (this.combatT > 0) return;
       this.stop();
       this.face(m, p.x, p.z);
       this.chan = { id: "colher-" + p.of, t: 0, max: this.jaz.tempo(this.ch, p), ponto: p };
     };
-    // trabalha de lado sempre que dá: de costas pra câmera, o corpo taparia a ferramenta
-    const custo = (x: number, z: number) => (z === p.z ? 0 : x !== p.x ? 2.5 : 6) + Math.hypot(m.x - x, m.z - z) * 0.5;
+    // trabalha de lado sempre que dá: de costas pra câmera, o corpo taparia a ferramenta. Na pesca a linha alcança 3 quadrados
+    // couro: ajoelha no flanco do bicho, e a dois quadrados se ele for grande
+    const bicho = p.corpo && (p.corpo as Corpse).mob, longe = bicho && bicho.sim.tpl.radius * bicho.sim.tpl.scale >= 0.55 ? 2 : 1, R = p.of === "pesca" ? 3 : longe;
+    const custo = (x: number, z: number) => (bicho ? 5 * Math.abs((x - p.x) * Math.sin(bicho.facing) + (z - p.z) * Math.cos(bicho.facing)) / Math.hypot(x - p.x, z - p.z) + (z > p.z ? 2.5 : 0) + (cheb(x, z, p.x, p.z) < longe ? 9 : 0) : z === p.z ? 0 : R > 1 && z < p.z ? 1 : x !== p.x ? 2.5 : 6) + Math.hypot(m.x - x, m.z - z) * (R > 2 ? 1.2 : 0.5);
     const l: [number, number][] = [];
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if ((i || j) && ((m.x === p.x + i && m.z === p.z + j) || this.free(p.x + i, p.z + j))) l.push([p.x + i, p.z + j]);
-    for (const [x, z] of l.sort((a, b) => custo(...a) - custo(...b)).slice(0, 3)) {
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if ((i || j) && ((m.x === p.x + i && m.z === p.z + j) || this.free(p.x + i, p.z + j))) l.push([p.x + i, p.z + j]);
+    l.sort((a, b) => custo(...a) - custo(...b));
+    if (p.of === "pesca" && l.length && !(cheb(m.x, m.z, p.x, p.z) <= R && this.free(m.x, m.z))) {
+      // rio: a outra margem parece perto, mas é uma volta pela ponte. Fica com o primeiro lugar a que se chega logo
+      const perto = (q: [number, number]) => {
+        const c = this.path(m.x, m.z, q[0], q[1], 0, 700), f = c[c.length - 1]; // sem saída, `path` devolve até onde deu
+        return f ? f[0] === q[0] && f[1] === q[1] : q[0] === m.x && q[1] === m.z;
+      };
+      const q = l.slice(0, 24).find(perto);
+      if (!q) return warn("Daqui a linha não alcança. Tente da outra margem.");
+      l.unshift(q);
+    }
+    for (const [x, z] of l.slice(0, 3)) {
       const aqui = m.x === x && m.z === z;
       if (aqui && m.t >= 1) return comeca();
       this.walkTo(x, z, 0, comeca);
@@ -1374,6 +1418,7 @@ export class TileWorld {
     if (c.ponto) {
       const r = this.jaz.colhe(this.ch, c.ponto);
       this.events.push({ k: "colheu", ponto: c.ponto, ...r });
+      if (r.bau) this.ch.addGold(r.bau);
       if (r.fim || r.cheio) return this.stopChan();
       c.t = 0;
       c.max = this.jaz.tempo(this.ch, c.ponto);
@@ -1395,6 +1440,8 @@ export class TileWorld {
     for (const b of this.buffs) b.t -= dt;
     this.buffs = this.buffs.filter((b) => b.t > 0);
     if (ch.hpPct && !this.buff("pele-urso")) this.bear(0);
+    const prato = ch.d.comida?.id;
+    if (prato && ch.digere(dt)) this.events.push({ k: "fome", id: prato });
     if (m.dead) return;
     B.status(this, dt);
     if (m.dead) return;
