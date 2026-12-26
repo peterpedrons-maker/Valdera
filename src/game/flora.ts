@@ -198,11 +198,12 @@ const PAINT: Painter[] = [
   },
   // 5 grass: touceira
   (ctx, r) => {
-    for (let i = 0; i < 46; i++) {
-      const k = i / 46;
-      const x = 60 + r() * (C - 120);
-      const h = (170 + r() * 290) * (1 - Math.abs(x - C / 2) / C * 0.9);
-      blade(ctx, x, h, 11 + r() * 8, (r() - 0.5) * 170 + (x - C / 2) * 0.35, g8(165 + k * 40), g8(195 + k * 35 + r() * 25));
+    // poucas folhas, largas: pincelada, e não fio
+    for (let i = 0; i < 17; i++) {
+      const k = i / 17;
+      const x = 96 + (((i * 7) % 17) / 16) * (C - 192) + (r() - 0.5) * 20;
+      const h = (210 + r() * 260) * (1 - Math.abs(x - C / 2) / C * 1.1);
+      blade(ctx, x, h, 34 + r() * 14, (r() - 0.5) * 170 + (x - C / 2) * 0.35, g8(165 + k * 40), g8(195 + k * 35 + r() * 25));
     }
   },
   // 6 tall: capim alto com espiguetas
@@ -245,16 +246,16 @@ const PAINT: Painter[] = [
   },
   // 8 daisy: margaridas
   flowers((ctx, x, y, r) => {
-    const R = 21 + r() * 9;
-    for (let k = 0; k < 11; k++) leaf(ctx, x, y, R, 9, (k / 11) * 6.28, r() < 0.5 ? "#ffffff" : "#eef0fa", "rgba(120,130,170,0.25)");
+    const R = 42 + r() * 12;
+    for (let k = 0; k < 8; k++) leaf(ctx, x, y, R, 25, (k / 8) * 6.28, r() < 0.5 ? "#ffffff" : "#eef0fa", "rgba(120,130,170,0.25)");
     ctx.fillStyle = "#ffc832";
     ctx.beginPath();
-    ctx.arc(x, y, 7.5, 0, 7);
+    ctx.arc(x, y, 14, 0, 7);
     ctx.fill();
-  }, 12),
+  }, 6),
   // 9 poppy: papoulas
   flowers((ctx, x, y, r) => {
-    const R = 24 + r() * 10;
+    const R = 42 + r() * 12;
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * 6.28 + 0.3;
       ctx.fillStyle = k % 2 ? "#e8321e" : "#ff5230";
@@ -264,20 +265,20 @@ const PAINT: Painter[] = [
     }
     ctx.fillStyle = "#2a1420";
     ctx.beginPath();
-    ctx.arc(x, y, 7, 0, 7);
+    ctx.arc(x, y, 11, 0, 7);
     ctx.fill();
-  }, 9),
+  }, 6),
   // 10 lavender
   (ctx, r) => {
-    for (let i = 0; i < 24; i++) blade(ctx, 90 + r() * (C - 180), 110 + r() * 120, 10, (r() - 0.5) * 100, "#4a6a48", "#8aa886");
-    for (let i = 0; i < 17; i++) {
-      const x = 70 + r() * (C - 140), h = 250 + r() * 190;
-      const [tx, ty] = blade(ctx, x, h, 6, (r() - 0.5) * 90, "#5a7a50", "#7a9a70");
+    for (let i = 0; i < 11; i++) blade(ctx, 90 + r() * (C - 180), 130 + r() * 120, 26, (r() - 0.5) * 100, "#4a6a48", "#8aa886");
+    for (let i = 0; i < 9; i++) {
+      const x = 80 + (i / 8) * (C - 160), h = 270 + r() * 180;
+      const [tx, ty] = blade(ctx, x, h, 12, (r() - 0.5) * 90, "#5a7a50", "#7a9a70");
       for (let k = 0; k < 17; k++) {
         const s = k % 2 ? 1 : -1;
         ctx.fillStyle = ["#8a5ad8", "#a274ec", "#7446c0", "#bc94f6"][Math.floor(r() * 4)];
         ctx.beginPath();
-        ctx.ellipse(tx + s * (4 + r() * 5) * (0.5 + k / 17), ty + k * 7.5, 7.5, 6, 0, 0, 7);
+        ctx.ellipse(tx + s * (7 + r() * 6) * (0.5 + k / 17), ty + k * 9, 14, 10, 0, 0, 7);
         ctx.fill();
       }
     }
@@ -285,7 +286,7 @@ const PAINT: Painter[] = [
   // 11 mixed: botões amarelos e campânulas azuis
   flowers((ctx, x, y, r) => {
     const blue = r() < 0.45;
-    const R = blue ? 15 : 18;
+    const R = blue ? 32 : 36;
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * 6.28 + r() * 0.2;
       ctx.fillStyle = blue ? (k % 2 ? "#5a82f0" : "#7aa2ff") : k % 2 ? "#ffd028" : "#ffe468";
@@ -295,9 +296,9 @@ const PAINT: Painter[] = [
     }
     ctx.fillStyle = blue ? "#f4f6ff" : "#e08a18";
     ctx.beginPath();
-    ctx.arc(x, y, 5, 0, 7);
+    ctx.arc(x, y, 10, 0, 7);
     ctx.fill();
-  }, 17),
+  }, 8),
   // 12 ivy: hera caindo (densa em cima, rala embaixo)
   (ctx, r) => {
     for (let b = 0; b < 15; b++) {
@@ -352,9 +353,9 @@ const PAINT: Painter[] = [
 
 function flowers(head: (ctx: Ctx, x: number, y: number, r: () => number) => void, n: number): Painter {
   return (ctx, r) => {
-    for (let i = 0; i < 26; i++) blade(ctx, 80 + r() * (C - 160), 130 + r() * 170, 12 + r() * 6, (r() - 0.5) * 150, "#3a5a26", r() < 0.5 ? "#7aa04a" : "#90b45a");
+    for (let i = 0; i < 11; i++) blade(ctx, 90 + r() * (C - 180), 140 + r() * 150, 30 + r() * 10, (r() - 0.5) * 150, "#3a5a26", r() < 0.5 ? "#7aa04a" : "#90b45a");
     const heads: (readonly [number, number])[] = [];
-    for (let i = 0; i < n; i++) heads.push(blade(ctx, 90 + r() * (C - 180), 200 + r() * 220, 6, (r() - 0.5) * 140, "#446a30", "#7a9a50"));
+    for (let i = 0; i < n; i++) heads.push(blade(ctx, 90 + r() * (C - 180), 200 + r() * 220, 12, (r() - 0.5) * 140, "#446a30", "#7a9a50"));
     for (const [x, y] of heads) head(ctx, Math.max(36, Math.min(C - 36, x)), Math.max(40, y), r);
   };
 }

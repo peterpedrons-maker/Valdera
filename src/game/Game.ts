@@ -255,7 +255,7 @@ export class Game {
     this.pr.artPx = 1100;
     this.scene.background = new THREE.Color("#31402a");
     this.scene.fog = new THREE.Fog("#31402a", 1e5, 2e5);
-    this.hemi = new THREE.HemisphereLight("#dfe8ff", "#8a7a58", 1.75);
+    this.hemi = new THREE.HemisphereLight("#cfdcff", "#8a7050", 1.6);
     this.sun = new THREE.DirectionalLight("#fff0d2", 2.25);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -1611,9 +1611,9 @@ export class Game {
     // debaixo da mata fechada (Breu) a sombra vale o dia inteiro
     const night = this.cave || this.region === "vale" ? this.night : Math.max(this.night, TERRAS[this.region].breu ?? 0);
     const hr = this.clock * 24, gold = Math.max(0, 1 - Math.abs(hr - 18) / 1.8, 1 - Math.abs(hr - 6.4) / 1.4);
-    this.sun.color.set("#fff0d2").lerp(new THREE.Color("#ff9a52"), gold * 0.75);
-    this.sun.intensity = this.cave ? 1.7 : 2.25;
-    this.hemi.intensity = this.cave ? 1.25 : 1.75;
+    this.sun.color.set("#ffe6bc").lerp(new THREE.Color("#ff9a52"), gold * 0.75);
+    this.sun.intensity = this.cave ? 1.7 : 2.5;
+    this.hemi.intensity = this.cave ? 1.25 : 1.55;
     if (this.cave) this.sun.color.set("#e6dcd0");
     const luz = this.region !== "vale" ? TERRAS[this.region].luz : undefined;
     if (luz) this.sun.color.lerp(new THREE.Color(luz.sol), 0.6), (this.sun.intensity *= luz.k), (this.hemi.intensity *= luz.ceu);

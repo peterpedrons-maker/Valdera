@@ -263,7 +263,12 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
   gPut(w1.a, ${L(SURF.cascalho)}, vec3(0.40, 0.32, 0.19), 0.0, 0.35, 1.0);
   gPut(w2.r, ${L(SURF.arada)}, vec3(0.215, 0.118, 0.055), 0.0, 0.3, 1.0);
   gPut(w2.g, ${L(SURF.rocha)}, vec3(0.27, 0.235, 0.20), 0.0, 0.6, 1.0);
-  gPut(w1.b, ${L(SURF.calcada)}, vec3(0.198, 0.182, 0.166), 0.1, 0.5, 0.7);
+  gPut(w1.b, ${L(SURF.calcada)}, vec3(0.196, 0.186, 0.178), 0.1, 0.5, 0.7);
+  // pinceladas largas de sol e sombra atravessando o chão: quebra o tapete sem pôr detalhe miúdo
+  {
+    float pa = sin(gP.x * 0.21 + sin(gP.y * 0.17) * 1.8) * sin(gP.y * 0.24 + sin(gP.x * 0.13 + 1.7) * 2.0);
+    gCol *= mix(vec3(0.90, 0.94, 1.05), vec3(1.07, 1.03, 0.93), smoothstep(-0.45, 0.45, pa));
+  }
   // molhado: fundo do raso e beira d'água
   gCol *= mix(vec3(1.0), vec3(0.5, 0.56, 0.58), w2.b);
   surfDh = vec2(dot(gSl, gDx), dot(gSl, gDy));
@@ -343,6 +348,9 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         }
         #else
         diffuseColor.rgb *= pow(surfAny(vTex), vec3(2.2));
+        // pintado: pé da parede na sombra fria, alto no sol
+        diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.62, 0.62, 0.76), vec3(1.0), smoothstep(-0.1, 1.5, vWY)), 1.0 - 0.8 * smoothstep(0.4, 0.8, abs(normalize(vSN).y)));
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.10, 1.06, 0.98), smoothstep(2.2, 6.5, vWY));
         {
           // recorte: telhado, tronco ou parede na frente do personagem vira transparência pontilhada
           float hd = (1.0 - smoothstep(0.9, 1.9, length(vViewPosition.xy))) * (1.0 - smoothstep(uCamD - 2.4, uCamD - 1.3, vViewPosition.z)) * smoothstep(1.3, 1.9, vWY);
@@ -412,7 +420,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
         // relevo da superfície: a face virada pro sol acende, a de costas escurece (também na sombra)
         outgoingLight *= 1.0 + clamp((dot(normal, ld) - dot(flatN, ld)) * 0.95, -0.5, 0.42);` : ""}
         // sombra com tom frio/roxo, luz levemente quente
-        outgoingLight *= mix(vec3(0.76, 0.72, 1.0), vec3(1.05, 1.0, 0.95), lit);
+        outgoingLight *= mix(${opts.char ? "vec3(0.76, 0.72, 1.0)" : "vec3(0.66, 0.70, 1.02)"}, vec3(1.07, 1.0, 0.91), lit);
         float rimMask = ${world || opts.char ? "0.0 *" : ""} mix(smoothstep(0.62, 0.68, rim), smoothstep(0.5, 0.85, rim) * 0.45, uSoft) * smoothstep(-0.15, 0.25, ndl);
         outgoingLight += diffuseColor.rgb * vec3(1.0, 0.95, 0.85) * rimMask * 0.55;
         #ifdef CHAR

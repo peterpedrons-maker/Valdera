@@ -50,12 +50,12 @@ export const C = {
   iron: "#4b4c56", ironT: "#6d6f7c", gold: "#c39a45", goldT: "#ecca78", cream: "#dfd0ae", white: "#e6dfd0", ochre: "#d3a868", rose: "#d2a08a", sage: "#b3b894",
 };
 export const ROOFS = {
-  telha: { surf: SURF.telha, rows: 8, off: 0.42, lift: 0.055, c: "#93432f", t: "#b4583d" },
-  telhaVelha: { surf: SURF.telha, rows: 8, off: 0.42, lift: 0.055, c: "#8a5a3e", t: "#a97350" },
-  ardosia: { surf: SURF.lasca, rows: 7, off: 0.42, lift: 0.05, c: "#4a5468", t: "#677489" },
-  lasca: { surf: SURF.lasca, rows: 7, off: 0.42, lift: 0.05, c: "#6b5a48", t: "#8b765e" },
-  verde: { surf: SURF.lasca, rows: 7, off: 0.42, lift: 0.05, c: "#4e6456", t: "#6c8570" },
-  palha: { surf: SURF.palha, rows: 5, off: 0.25, lift: 0.1, c: "#a08146", t: "#c6a663" },
+  telha: { surf: SURF.telha, rows: 5, off: 0.42, lift: 0.1, c: "#873c30", t: "#ac5644" },
+  telhaVelha: { surf: SURF.telha, rows: 5, off: 0.42, lift: 0.1, c: "#7e5747", t: "#a27a62" },
+  ardosia: { surf: SURF.lasca, rows: 5, off: 0.42, lift: 0.09, c: "#4a5468", t: "#677489" },
+  lasca: { surf: SURF.lasca, rows: 5, off: 0.42, lift: 0.09, c: "#6b5a48", t: "#8b765e" },
+  verde: { surf: SURF.lasca, rows: 5, off: 0.42, lift: 0.09, c: "#4e6456", t: "#6c8570" },
+  palha: { surf: SURF.palha, rows: 4, off: 0.25, lift: 0.17, c: "#8f7a50", t: "#b8a27a" },
 };
 export type RoofKind = keyof typeof ROOFS;
 
@@ -69,6 +69,7 @@ export const wall = (w: number, h: number, d: number, surf: number, color: strin
 // ------------------------------------------------------------------ telhado
 // água que desce em +z a partir da cumeeira (eixo x) em y = 0: `run` pra fora, `drop` pra baixo.
 // Cada fiada levanta na ponta e tem espelho, então a telha tem relevo até na silhueta.
+const FRIO = new THREE.Color(0.8, 0.9, 1.16), QUENTE = new THREE.Color(1.14, 1.02, 0.86);
 function slope(W: number, run: number, drop: number, kind: RoofKind, seed: number, sag: number): Geo {
   const K = ROOFS[kind], M = SURF_M[K.surf - 1], rh = M / K.rows, L = Math.hypot(run, drop);
   const n = Math.max(2, Math.round(L / rh)), nx = Math.max(2, Math.ceil(W / 0.5));
@@ -82,19 +83,25 @@ function slope(W: number, run: number, drop: number, kind: RoofKind, seed: numbe
     const l = lift + wave[(k * (nx + 1) + i) % wave.length];
     return [x, dy * s + nyy * l - sag * q * (1 - (s / L) * 0.6), dz * s + nz * l];
   };
-  const stain = Array.from({ length: nx }, () => 0.93 + r() * 0.12);
+  // tinta do telhado: claro e quente na cumeeira, fundo e frio no beiral, com manchas largas de pincel
+  const f1 = r() * 6, f2 = r() * 6, frio = new THREE.Color(), quente = new THREE.Color();
+  const tinta = (x: number, t: number, k: number) => {
+    const m = Math.sin(x * 0.55 + f1 + Math.sin(t * 5 + f2)) * Math.sin(t * 4.2 + x * 0.23 + f2);
+    c.copy(b).lerp(a, 0.15 + t * 0.75);
+    frio.copy(c).multiply(FRIO), quente.copy(c).multiply(QUENTE);
+    c.lerp(m > 0 ? quente : frio, Math.min(1, Math.abs(m) * 1.1)).multiplyScalar(k * (1.12 - 0.26 * t));
+  };
   for (let k = 0; k < n; k++) {
     const s0 = (k / n) * L, s1 = ((k + 1) / n) * L;
     for (let i = 0; i < nx; i++) {
       const q = [at(i, s0, 0.01, k), at(i + 1, s0, 0.01, k), at(i, s1, K.lift, k + 1), at(i + 1, s1, K.lift, k + 1), at(i, s1, -0.03, k + 1), at(i + 1, s1, -0.03, k + 1)];
       const v0 = (k + K.off) / K.rows, v1 = (k + 0.985 + K.off) / K.rows, ua = ((i / nx - 0.5) * W) / M + u0, ub = (((i + 1) / nx - 0.5) * W) / M + u0;
       const uv = [[ua, v0], [ub, v0], [ua, v1], [ub, v1], [ua, v1], [ub, v1]];
-      const t = (0.95 + r() * 0.1) * stain[i];
-      const shade = [0.86, 0.86, 1.04, 1.04, 0.42, 0.42];
+      const shade = [0.84, 0.84, 1.06, 1.06, 0.34, 0.34];
       for (const j of [0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5]) {
         pos.push(...q[j]);
         suv.push(uv[j][0], uv[j][1]);
-        c.copy(a).lerp(b, 0.25 + 0.6 * (1 - (k + (j > 1 ? 1 : 0)) / n)).multiplyScalar(t * shade[j]);
+        tinta(q[j][0], (k + (j > 1 ? 1 : 0)) / n, shade[j]);
         col.push(c.r, c.g, c.b);
       }
     }
@@ -125,6 +132,8 @@ export function roof(o: RoofOpts): Geo[] {
     // forro do beiral e tábuas de borda (testeira e pingadeira)
     p.push(pc(box(W - 0.06, thick, L - 0.05, 0.02), kind === "palha" ? "#7d6436" : C.dark, [0, top - drop / 2 - thick * 0.62 - sag * 1.1 - 0.05, (s * run) / 2], { r: [s * ang, 0, 0], surf: kind === "palha" ? SURF.palha : SURF.madeira }));
     for (const e of [-1, 1]) if (kind !== "palha") p.push(pc(box(0.11, 0.26, L + 0.05), trim, [e * (W / 2 - 0.02), top - drop / 2 - 0.02, (s * run) / 2], { r: [s * ang, 0, 0], top: C.darkT, seed: seed + e }));
+    // tábuas da empena cruzadas acima da cumeeira: a silhueta do telhado se reconhece de longe
+    for (const e of [-1, 1]) if (kind !== "palha") p.push(pc(box(0.15, 0.3, 1.15), trim, [e * (W / 2 + 0.04), top + Math.sin(ang) * 0.16, s * -0.2], { r: [s * ang, 0, 0], top: C.oakT, seed: seed + e }));
     if (kind !== "palha") p.push(pc(box(W, 0.12, 0.08), trim, [0, top - drop - 0.07, s * (run + 0.0)], { top: C.darkT }));
   }
   // cumeeira

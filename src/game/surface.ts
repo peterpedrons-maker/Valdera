@@ -17,7 +17,7 @@ export const SURF = Object.fromEntries(NAMES.map((n, i) => [n, i + 1])) as Recor
 export const TRI = 100;
 export const SURF_N = NAMES.length;
 // metros de mundo por repetição da textura — a MESMA escala em todo lugar (tijolo é tijolo)
-export const SURF_M: number[] = [2.6, 3.0, 2.0, 2.4, 2.5, 3.2, 2.4, 3.0, 2.4, 3.0, 2.4, 2.2, 3.4, 1.5, 2.1, 2.0, 1.7, 1.5, 1.6, 1.2, 1.2, 1.0];
+export const SURF_M: number[] = [4.2, 4.4, 2.6, 2.8, 4.0, 3.6, 2.8, 3.6, 3.0, 3.2, 3.0, 2.4, 4.2, 1.7, 2.7, 2.6, 2.4, 1.8, 1.8, 1.2, 1.2, 1.0];
 export const metres = (code: number) => SURF_M[(code % TRI) - 1] ?? 1;
 // superfícies com direção (veio, sulco): u corre no comprimento da peça
 export const ALONG = new Set<number>([SURF.madeira, SURF.casca]);

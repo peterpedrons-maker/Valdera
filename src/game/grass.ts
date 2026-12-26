@@ -114,13 +114,13 @@ export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM
           float dist = length(gw - uFocus);
           float r1 = inst.z, r2 = inst.w, r3 = fract(r1 * 57.3 + r2 * 13.7);
           bool fl = r2 < gd.g * 0.5;
-          float keep = (r1 < gd.r || fl) ? 1.0 : 0.0;
+          float keep = ((gd.r > 0.35 && r1 < gd.r * 0.42) || fl) ? 1.0 : 0.0; // poucas e largas: o chão pintado aparece entre elas
           keep *= 1.0 - smoothstep(${(L * 0.36).toFixed(1)}, ${(L * 0.5).toFixed(1)}, dist);
-          float hgt = (0.24 + 0.3 * gd.a) * (0.7 + 0.6 * r3) * keep;
+          float hgt = (0.34 + 0.22 * gd.a) * (0.7 + 0.6 * r3) * keep;
           bool tall = !fl && r3 > 0.93;
           if (fl) hgt = (0.42 + 0.2 * r3) * keep;
           if (tall) hgt *= 1.7;
-          float wid = (fl ? 0.8 : tall ? 0.7 : 0.62 + 0.34 * r1) * step(0.05, keep);
+          float wid = (fl ? 0.8 : tall ? 0.7 : 0.62 + 0.8 * r1) * step(0.05, keep);
           // de lado pra câmera fixa: a touceira sempre mostra a folha, nunca a quina
           float ang = 0.3 + fract(r1 * 40.0) * 0.4;
           float ca = cos(ang), sa = sin(ang), v = position.y;
@@ -142,8 +142,8 @@ export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM
           if (fl) cell = ${CELL.daisy}.0 + floor(gd.b * 4.0);
           vMapUv = vec2((mod(cell, 4.0) + 0.006 + uv.x * 0.988) / 4.0, (floor(cell / 4.0) + 0.994 - uv.y * 0.988) / 4.0);
           // base da cor do chão (some a emenda), ponta mais clara e quente
-          vec3 tip = gc * vec3(2.75, 2.6, 1.9) + vec3(0.012, 0.018, 0.0);
-          vColor = fl ? mix(gc * 1.8, vec3(1.0), smoothstep(0.1, 0.6, v)) : mix(gc * 1.55, tip, v) * (0.88 + 0.24 * r3);
+          vec3 tip = gc * vec3(2.25, 2.1, 1.45) + vec3(0.012, 0.014, 0.0);
+          vColor = fl ? mix(gc * 1.8, vec3(1.0), smoothstep(0.1, 0.6, v)) : mix(gc * 1.25, tip, v * v) * (0.92 + 0.16 * r3);
         }`);
   };
   mat.customProgramCacheKey = () => "anime-grass-1";

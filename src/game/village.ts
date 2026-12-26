@@ -299,12 +299,12 @@ function market(S: Site) {
   S.block(6.6, 139.2, 0.4);
   // varal de bandeirolas entre as barracas, por cima da estrada
   const line = (a: V3, b: V3, n: number) => {
-    const cs = ["#c8303c", "#f0c84a", "#2f5fd0", "#f4ead8", "#3e8a4a"];
+    const cs = ["#b23a40", "#efe2c6", "#d9a648"]; // as cores da cidade, e só
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n, sag = Math.sin(t * Math.PI) * 0.9;
       const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - sag, z = a[2] + (b[2] - a[2]) * t;
       const ry = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
-      p.push(piece(new THREE.ConeGeometry(0.2, 0.42, 3), cs[i % 5], { p: [x, y - 0.22, z], r: [Math.PI, ry, 0], s: [1, 1, 0.12], tex: DETAIL.cloth }));
+      p.push(piece(new THREE.ConeGeometry(0.2, 0.42, 3), cs[i % 3], { p: [x, y - 0.22, z], r: [Math.PI, ry, 0], s: [1, 1, 0.12], tex: DETAIL.cloth }));
       p.push(piece(box(Math.hypot(b[0] - a[0], b[2] - a[2]) / n + 0.05, 0.018, 0.018), "#8a6a4a", { p: [x, y, z], r: [0, ry, Math.cos(t * Math.PI) * -0.25] }));
     }
   };
