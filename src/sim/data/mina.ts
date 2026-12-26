@@ -37,7 +37,7 @@ export type ObraEsconderijo =
 export type ObraMoinho =
   | "escada-dagua" | "corda-catador" | "achados" | "lamparina" | "botas-fila" | "balcao-maquia" | "saco-nome" | "medidas" | "banco-espera" | "coroa" | "trompa-ar" | "calco" | "dentes-troca" | "carrinho-saco" | "tulha" | "rodo-grao"
   | "pilha-saco" | "mesa-costura" | "peneirao" | "monte-farinha" | "botoes" | "marca-direita" | "casal-mo" | "base-vazia" | "picao" | "mesa-nove" | "cama-moleiro" | "rol-nove" | "varal-avental" | "forno-pao" | "masseira" | "pote-fermento" | "pas-forno" | "rastro-pedra"
-  | "nao-abram" | "arco-levada" | "calha-farelo" | "comedouro" | "ossada-peixe" | "pilar-levada" | "fila-portas" | "coisas-coreto" | "canoas-vazias" | "sino-vila" | "sarilho" | "riscos-fechei" | "cama-damasia" | "retrato-moleiro";
+  | "nao-abram" | "passarela" | "calha-farelo" | "comedouro" | "ossada-peixe" | "pilar-levada" | "fila-portas" | "coisas-coreto" | "canoas-vazias" | "sino-vila" | "sarilho" | "riscos-fechei" | "cama-damasia" | "retrato-moleiro";
 export type ObraK =
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
   | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo | ObraMoinho;
@@ -55,7 +55,7 @@ export interface AndarMina {
   notas: Nota[];
   degraus?: ("sobe" | "desce")[]; // onde a passagem é a escada de pedra comum, e não um objeto da planta
   ceu?: [number, number, number, number][]; // partes a céu aberto: chão de terra e capim (x0, z0, x1, z1)
-  agua?: [number, number, number, number][]; // onde a água cobre o chão: rasa, se pisa (x0, z0, x1, z1)
+  agua?: [number, number, number, number][]; // onde há água (x0, z0, x1, z1). Não se entra nela: os quadrados vão fechados na planta
   vao?: [number, number, number, number][]; // muro caído: aqui não se desenha parede
   props: { k: "poca" | "estalagmite" | "cogumelo" | "teia" | "osso"; x: number; z: number }[];
   zones: { mix: [string, number][]; x: number; z: number; levels?: [number, number]; boss?: boolean }[];

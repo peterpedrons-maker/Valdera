@@ -88,8 +88,8 @@ export function water(x: number, z: number): { depth: number; bank: number } {
 }
 
 // Quantos metros pra dentro da água o ponto está (≤ 0 = seco), e se é rio (correnteza) ou lago.
-// Até SHALLOW metros é água rasa: dá pra pisar; além disso é funda e bloqueia.
-export const SHALLOW = 1.25;
+// Na água não se entra: só a beirinha molhada (BEIRA) ainda se pisa, feito praia. SHALLOW é até onde ela é clara e dá pra ver o fundo.
+export const SHALLOW = 1.25, BEIRA = 0.3;
 export function waterAt(x: number, z: number): { inside: number; kind: "river" | "lake" | null } {
   let inside = -99, kind: "river" | "lake" | null = null;
   if (x < LAKE.x - 2 && Math.abs(z - 22) < 20) {
@@ -106,26 +106,7 @@ export function waterAt(x: number, z: number): { inside: number; kind: "river" |
   }
   return { inside, kind };
 }
-export const deepWater = (x: number, z: number, pad = 0) => !onBridge(x, z) && !onPier(x, z) && waterAt(x, z).inside > SHALLOW - pad;
-
-// empurra um ponto pra fora da água funda (pra margem mais próxima), deixando ficar no raso
-export function pushFromDeepWater(p: { x: number; z: number }) {
-  if (onBridge(p.x, p.z) || onPier(p.x, p.z)) return;
-  if (p.x < LAKE.x - 2 && Math.abs(p.z - 22) < 20) {
-    const zc = riverZ(p.x), lim = riverW(p.x) - SHALLOW;
-    const dz = p.z - zc;
-    if (Math.abs(dz) < lim) p.z = zc + (dz >= 0 ? lim : -lim);
-  }
-  const lx = p.x - LAKE.x, lz = p.z - LAKE.z;
-  const ld = Math.hypot(lx, lz);
-  if (ld < LAKE.r + 6 && ld > 1e-3) {
-    const lim = lakeR(Math.atan2(lz, lx)) - SHALLOW;
-    if (ld < lim) {
-      p.x = LAKE.x + (lx / ld) * lim;
-      p.z = LAKE.z + (lz / ld) * lim;
-    }
-  }
-}
+export const deepWater = (x: number, z: number, pad = 0) => !onBridge(x, z) && !onPier(x, z) && waterAt(x, z).inside > BEIRA - pad;
 
 // ------------------------------------------------------------------ plantações, praça, floresta
 export const WHEAT_FIELDS = [

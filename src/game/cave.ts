@@ -110,9 +110,9 @@ function propGeo(q: Prop, dark: boolean): Geo[] {
   return [];
 }
 
-// água rasa por cima do chão: some na beirada seca, encosta na parede
+// água de canal e tanque: funda e escura, com mureta de pedra em volta (quem separa do chão é ela)
 function agua(f: Floor, group: THREE.Group): THREE.ShaderMaterial {
-  const mat = aguaMat([0.07, 0.14, 0.13], [0.03, 0.1, 0.1], [0.015, 0.06, 0.07], 0.12, 0.55), open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[Math.round(z) * FS + Math.round(x)] > 0;
+  const mat = aguaMat([0.07, 0.14, 0.13], [0.03, 0.1, 0.1], [0.015, 0.06, 0.07], 0.75, 0.5), open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[Math.round(z) * FS + Math.round(x)] > 0;
   const seco: [number, number][] = [];
   const molha = (x: number, z: number) => f.agua!.some(([a, b, c, d]) => x >= a - 0.5 && x <= c + 0.5 && z >= b - 0.5 && z <= d + 0.5);
   for (let z = 0; z < FS; z++) for (let x = 0; x < FS; x++) if (open(x, z) && !molha(x, z)) seco.push([x, z]);
@@ -123,7 +123,7 @@ function agua(f: Floor, group: THREE.Group): THREE.ShaderMaterial {
     const x = i / P - 0.5, z = j / P - 0.5;
     let d = 1.6;
     for (const [a, b] of seco) if (Math.abs(a - x) < 2.2 && Math.abs(b - z) < 2.2) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(a - x) - 0.5), Math.max(0, Math.abs(b - z) - 0.5)));
-    pos.push(f.ox + x, 0.09, f.oz + z), dep.push((d - 0.5 - 0.42 * Math.sin(x * 1.7 + z * 0.4) * Math.sin(z * 1.3 - x * 0.6) - 0.16 * Math.sin(x * 4.1 + z * 2.3)) * 0.34), id.set(k, id.size);
+    pos.push(f.ox + x, 0.09, f.oz + z), dep.push(0.42 + Math.min(d, 1.4) * 0.34 + Math.sin(x * 1.7) * Math.sin(z * 1.3) * 0.05), id.set(k, id.size);
     return id.size - 1;
   };
   for (let j = 0; j < FS * P; j++) for (let i = 0; i < FS * P; i++) {
@@ -401,6 +401,13 @@ export function caveScene(i: number): CaveScene {
   if (f.down && (!mao || f.degraus?.includes("desce"))) {
     for (const g of stairDown(i + 3)) parts.push(shift(g, f.down[0] - f.ox, 0, f.down[1] - f.oz));
     lights.push({ x: f.down[0], y: 0.3, z: f.down[1], r: 2.4, seed: 0 });
+  }
+  // mureta: uma pedra em cada lado de quadrado em que a água encontra o chão
+  for (const [a, b, q, d] of f.agua ?? []) for (let z = b; z <= d; z++) for (let x = a; x <= q; x++) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const X = x + i, Z = z + j;
+    if (f.open[Z * FS + X] !== 1 || f.agua!.some(([l, m, n, o]) => X >= l && X <= n && Z >= m && Z <= o)) continue;
+    if (Math.abs(ux - x) < 3 && Math.abs(uz - z) < 2) continue; // a escada da chegada
+    parts.push(pc(box(i ? 0.3 : 1.02, 0.24 + ((x * 7 + z * 3) % 3) * 0.02, i ? 1.02 : 0.3, 0.05), "#6f766e", [x + i * 0.42, 0.1, z + j * 0.42], { surf: SURF.pedra, top: "#a3aa9c", seed: x + z }));
   }
   add(merge(parts));
   if (glow.length) add(merge(glow), new THREE.MeshLambertMaterial({ color: "#3f8fae", emissive: "#12506e", flatShading: true }), false);

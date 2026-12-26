@@ -78,7 +78,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const solo = new Solo(0, 0, MAP_HALF), { shade, ao, bare } = solo;
 
   // ---- água: rio com correnteza e lago parado (shader próprio). Quem bloqueia a água funda é
-  // sim/data/vale.ts (pushFromDeepWater); o raso dá pra pisar.
+  // sim/data/vale.ts (deepWater): só a beira se pisa.
   const waterMesh = buildWater();
   g.add(waterMesh.mesh);
 

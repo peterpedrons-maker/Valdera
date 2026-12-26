@@ -6,7 +6,7 @@ import { barrelGeo, hayGeo, merge, rng, woodpileGeo } from "./props";
 import { CELL, placed, standing, tube } from "./flora";
 import { type Site, ball, box, cyl, lathe, poleiro, pot, sack, smooth } from "./village";
 import { DRAW, instanced } from "./mapa";
-import { CAIS, FZ, MARCOS_F as M, NIVEL, RASO, VOLTAS_F, agua, noCaminho, tabua } from "../sim/data/brejo";
+import { CAIS, FZ, MARCOS_F as M, NIVEL, BEIRA, VOLTAS_F, agua, noCaminho, tabua } from "../sim/data/brejo";
 import { terrainH } from "../sim/terrain";
 import type { WorldBuild } from "./world";
 import { add, barraca, bau, caixas, caveira, cerca, fogo, mv, osso, pau, pedra, placa, sombra, usaMapa, viga } from "./estrada-marcos";
@@ -254,9 +254,9 @@ function canoas(S: Site) {
   let n = 0;
   for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) {
     const x = Math.round(cx - 11 + i * 4.4 + (j % 2) * 1.8), z = Math.round(cz - 9.4 + j * 6), a = 0.12 * Math.sin(i * 2 + j);
-    if (noCaminho(x, z + FZ, 1.7) || agua(x, z + FZ) > RASO + 2) continue;
+    if (noCaminho(x, z + FZ, 1.7) || agua(x, z + FZ) > BEIRA + 2) continue;
     n++;
-    const solta = n % 6 === 3, y = agua(x, z + FZ) > 0.5 ? NIVEL - 0.12 : -0.02;
+    const solta = n % 6 === 3, y = agua(x, z + FZ) > 0.2 ? NIVEL - 0.12 : -0.02;
     est.push(pau([x + Math.sin(a) * 1.9, 0.5, z - 1.95], 1.9, 0.08, [0, 0, (r() - 0.5) * 0.14], VE, VET));
     if (solta) { boia(S, [tube([[x, 0.7, z - 1.95], [x + 0.3, 0.02, z - 1.3], [x + 0.1, NIVEL, z - 0.4]], [0.025, 0.025, 0.02], "#a89468", "#d8c89c", 4)]); continue; } // a corda arrebentou por dentro
     const c = [["#8a8a94", "#c8c8d4"], ["#a8946a", "#e0d0a4"], ["#7a8a6e", "#b4c4a4"]][n % 3];

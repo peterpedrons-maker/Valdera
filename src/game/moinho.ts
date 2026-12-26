@@ -176,8 +176,8 @@ const DES: Record<ObraMoinho, (o: Obra, c: CenaMina, r: () => number, i: number)
     const x = k < 3 ? -2.3 + k * 0.5 : -0.4 + (k - 3) * 0.55;
     return [...T[ch].map(([a, b, w, h, g]) => chato(box(w, h, 0.02, 0.003), "#14100e", [x + a, 1.35 + b, -0.23], [0, 0, g])), ...(k === 1 ? [chato(box(0.2, 0.045, 0.02, 0.003), "#14100e", [x, 1.64, -0.23], [0, 0, 0.15])] : [])];
   }),
-  // costela de pedra que segura a galeria: dois pés e o começo da volta (de cima, o arco inteiro tapava quem passa)
-  "arco-levada": () => [-1, 1].flatMap((s) => [pedra(0.5, 1.7, 0.7, [s * 2.45, 0.85, 0], [0, 0, 0], "#5e665e", "#98a094", s + 3), pedra(0.6, 0.5, 0.74, [s * 2.3, 1.9, 0], [0, 0, s * 0.35], "#5e665e", "#98a094", s + 6), chato(box(0.53, 0.3, 0.73, 0.03), "#3c4c38", [s * 2.45, 0.16, 0])]),
+  // tábuas por cima do canal, com corrimão de um lado só
+  passarela: (_o, _c, r) => [...Array.from({ length: 9 }, (_, k) => mad(3.9, 0.07, 0.31, [(r() - 0.5) * 0.12, 0.13, -1.3 + k * 0.335], [0, (r() - 0.5) * 0.02, 0], k)), ...[-1.35, 1.45].map((z) => mad(3.7, 0.12, 0.12, [0, 0.05, z])), ...[-1.6, 0, 1.6].map((x) => mad(0.09, 0.8, 0.09, [x, 0.45, -1.42])), mad(3.5, 0.08, 0.07, [0, 0.84, -1.42])],
   "calha-farelo": () => [mad(0.9, 0.08, 1.9, [0, 1.6, 0.1], [0.5, 0, 0]), ...[-1, 1].map((s) => mad(0.07, 0.3, 1.9, [s * 0.44, 1.7, 0.1], [0.5, 0, 0])), ...[-1, 1].map((s) => mad(0.1, 1.2, 0.1, [s * 0.4, 0.6, 0.7])), farinha([0, 1.5, 0.4], [0.34, 0.08, 0.6])],
   // a gamela dele: do tamanho de um palmo, no meio de uma marca de mordida
   comedouro: (_o, _c, r) => [mad(0.5, 0.1, 0.3, [0, 0.14, 0]), ...[-1, 1].map((s) => mad(0.5, 0.14, 0.04, [0, 0.2, s * 0.14])), ...Array.from({ length: 7 }, () => crua(0.5 + r() * 0.5, 0.1, 0.14, [(r() - 0.5) * 2, 0.12, (r() - 0.5) * 1.4], [0, r() * 3, r() * 0.3]))],

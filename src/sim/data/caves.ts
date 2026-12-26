@@ -43,7 +43,7 @@ export interface Floor {
   degraus?: ("sobe" | "desce")[];
   ceu?: [number, number, number, number][];
   vao?: [number, number, number, number][];
-  agua?: [number, number, number, number][]; // água rasa por cima do chão
+  agua?: [number, number, number, number][]; // canal, tanque, poço: água em que não se entra
   claro?: number; // luz que entra de fora, de 0 (breu) a 1
 }
 export interface Portal {

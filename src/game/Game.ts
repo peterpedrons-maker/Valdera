@@ -782,7 +782,7 @@ export class Game {
       if (!longe(J.pontos, x, z, 3) || cheb(x, z, W.me.x, W.me.z) < 3) return false;
       if (andar) { const a = x - andar.ox, b = z - andar.oz; if (a < 23 || a > 36 || b < 10 || b > 14) return false; } // o tanque da cisterna
       else if (r.mapa === "brejo") {
-        if (F.agua(x, z) < F.RASO + 0.4 || F.tabua(x, z)) return false;
+        if (F.agua(x, z) < F.BEIRA + 0.4 || F.tabua(x, z)) return false;
         let margem = 0;
         for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) margem += +W.free(x + i, z + j);
         return margem > 4 && longe(gente, x, z, 4);

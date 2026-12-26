@@ -124,7 +124,7 @@ export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
   const m = { estrada: { cam: E.noCaminho, ter: E.terreiro, mata: E.mata, laje: null }, morro: { cam: M.noCaminho, ter: M.terreiro, mata: M.mata, laje: M.lajes }, baixada: { cam: B.noCaminho, ter: B.terreiro, mata: B.mata, laje: B.lajes }, breu: { cam: D.noCaminho, ter: D.terreiro, mata: D.mata, laje: null }, brejo: { cam: F.noCaminho, ter: F.terreiro, mata: F.mata, laje: null } }[mapa];
   if (mapa === "brejo") {
     if (F.tabua(x, z)) return "madeira";
-    if (F.agua(x, z) > 0.4) return "agua";
+    if (F.agua(x, z) > 0.05) return "agua";
     if (Math.hypot(x - F.MARCOS_F.eira[0], z - F.FZ - F.MARCOS_F.eira[1]) < 8) return "pedra";
   }
   if (m.laje && m.laje(x, z) > 0.5) return "pedra";
@@ -203,7 +203,7 @@ export class Sonoplasta {
         if (Math.hypot(qx - x, qz - z) < 24 && bd > 6) this.agua = { x: qx, z: qz };
       } else if (!dentro && c.mapa === "brejo") {
         let bd = 14;
-        for (let i = 0; i < 12; i++) for (const r of [0, 3, 6, 10]) if (r < bd && F.agua(x + Math.cos(i * 0.524) * r, z + Math.sin(i * 0.524) * r) > 1.5) (bd = r), (this.agua = { x: x + Math.cos(i * 0.524) * r, z: z + Math.sin(i * 0.524) * r });
+        for (let i = 0; i < 12; i++) for (const r of [0, 3, 6, 10]) if (r < bd && F.agua(x + Math.cos(i * 0.524) * r, z + Math.sin(i * 0.524) * r) > 0.8) (bd = r), (this.agua = { x: x + Math.cos(i * 0.524) * r, z: z + Math.sin(i * 0.524) * r });
       }
     }
     if (this.agua) {

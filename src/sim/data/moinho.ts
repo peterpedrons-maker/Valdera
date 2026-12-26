@@ -33,7 +33,7 @@ function casaDaRoda(): AndarMina {
   for (const z of [16, 22, 28]) P.fecha(7, z - 1, 10, z + 1).fecha(15, z - 1, 18, z + 1); // as seis tulhas
   for (let z = 45; z <= 47; z++) for (let x = 23; x <= 26; x++) P.open[z * FS + x] = 2;
   return {
-    sub: "A casa da roda · 1º andar", levels: [34, 35], open: P.open, up: [24, 44], down: [41, 6], trilhos: [], degraus: ["desce"], agua: [[22, 43, 27, 47], [30, 35, 33, 43]],
+    sub: "A casa da roda · 1º andar", levels: [34, 35], open: P.open, up: [24, 44], down: [41, 6], trilhos: [], degraus: ["desce"], agua: [[22, 44, 27, 47]],
     obras: [
       // a chegada: a água para sempre no mesmo degrau
       { k: "escada-dagua", x: 24.5, z: 44.4 }, { k: "corda-catador", x: 27.6, z: 41.6 }, { k: "achados", x: 21, z: 42.4 }, { k: "lamparina", x: 21, z: 35 }, { k: "lamparina", x: 28.4, z: 35 }, { k: "botas-fila", x: 27.8, z: 36 },
@@ -60,7 +60,7 @@ function casaDaRoda(): AndarMina {
       { x: 34, z: 20, titulo: "Sacaria", texto: "Todos cheios, costurados e com o nome do freguês. A farinha é cinza." },
       { x: 18, z: 8, titulo: "Peneira grossa", texto: "Ficaram presos nela botões, uma fivela e um dedal. Alguém separou por tamanho." },
     ],
-    props: [{ k: "poca", x: 24, z: 38 }, { k: "poca", x: 35, z: 40 }, { k: "poca", x: 12, z: 41 }],
+    props: [],
     zones: [
       { mix: [["enfarinhado", 2]], x: 24, z: 31 }, { mix: [["enfarinhado", 1], ["ensacadora", 1]], x: 11, z: 40 }, { mix: [["rebolo", 2]], x: 36, z: 39 },
       { mix: [["massa-azeda", 2]], x: 12, z: 19 }, { mix: [["enfarinhado", 2], ["ensacadora", 1]], x: 12, z: 28 },
@@ -105,7 +105,7 @@ function dozeMos(): AndarMina {
       { x: 25, z: 36, titulo: "Fermento", texto: "O pote tem a data do ano da cheia. A massa levanta a tampa sozinha." },
       { x: 38, z: 32, titulo: "Rampa", texto: "Larga, pra descer dois sacos lado a lado. As pilhas da beirada foram empurradas contra a parede." },
     ],
-    props: [{ k: "poca", x: 24, z: 43 }, { k: "poca", x: 40, z: 42 }],
+    props: [],
     zones: [
       { mix: [["ensacadora", 1], ["enfarinhado", 1]], x: 39, z: 7 }, { mix: [["rebolo", 1], ["enfarinhado", 1]], x: 38, z: 19 }, { mix: [["enfarinhado", 2], ["ensacadora", 1]], x: 27, z: 19 }, { mix: [["rebolo", 2]], x: 15, z: 20 }, { mix: [["enfarinhado", 1], ["ensacadora", 1]], x: 20, z: 26 },
       { mix: [["enfarinhado", 3]], x: 14, z: 37 }, { mix: [["ensacadora", 1], ["enfarinhado", 1]], x: 7, z: 39 }, { mix: [["massa-azeda", 3]], x: 26, z: 34 },
@@ -118,40 +118,42 @@ function dozeMos(): AndarMina {
 // ================================================================= 3º andar: a levada
 function levada(): AndarMina {
   const P = new Planta()
-    .sala(17, 39, 28, 44) // pé da escada
-    .sala(21, 20, 25, 38) // a levada
-    .sala(18, 30, 20, 31).gruta(11, 30, 7.4, 7.6, 1) // o tanque do farelo
-    .sala(26, 31, 28, 32).sala(29, 23, 43, 39) // o que a água trouxe
+    .sala(17, 40, 30, 45) // pé da escada
+    .sala(19, 20, 29, 39) // a levada: canal no meio, passeio dos dois lados
+    .sala(17, 30, 18, 31).gruta(9.6, 30, 6.6, 7.6, 1) // o tanque do farelo
+    .sala(30, 31, 31, 32).sala(32, 23, 44, 39) // o que a água trouxe
     .sala(9, 4, 38, 19); // o sarilho
-  for (const x of [32, 36, 40]) for (const z of [27, 35]) P.fecha(x, z, x, z);
+  for (const x of [34, 38]) for (const z of [27, 35]) P.fecha(x, z, x, z);
   for (const x of [13, 34]) for (const z of [8, 15]) P.fecha(x, z, x, z);
   P.fecha(20, 4, 27, 6); // a comporta de dentro
+  // na água não se entra: o canal, com a passarela; o fundo do tanque, de onde ele sai; as canoas; a poça da comporta
+  P.fecha(23, 20, 25, 29).fecha(23, 33, 25, 39).fecha(3, 25, 5, 36).fecha(42, 26, 44, 37).fecha(21, 7, 26, 8);
   return {
-    sub: "A levada · 2º subsolo", levels: [35, 36], open: P.open, up: [18, 42], down: null, trilhos: [], degraus: ["sobe"], agua: [[18, 7, 29, 38], [2, 21, 20, 39], [26, 31, 28, 32], [29, 23, 43, 39]],
+    sub: "A levada · 2º subsolo", levels: [35, 36], open: P.open, up: [18, 43], down: null, trilhos: [], degraus: ["sobe"], agua: [[23, 20, 25, 39], [2, 25, 5, 36], [42, 26, 45, 37], [21, 7, 26, 8]],
     obras: [
-      { k: "lamparina", x: 21, z: 39, v: "fraca" }, { k: "lamparina", x: 27, z: 39 }, { k: "saco-nome", x: 27.6, z: 43.4, n: 1, ry: W },
+      { k: "lamparina", x: 21, z: 40, v: "fraca" }, { k: "lamparina", x: 28, z: 40 }, { k: "saco-nome", x: 29.6, z: 44.4, n: 1, ry: W },
       // a levada: a água entra por onde devia sair
-      { k: "nao-abram", x: 25.7, z: 34.6, ry: W }, { k: "lamparina", x: 21, z: 20, v: "fraca" }, ...varios("arco-levada", [[23, 36], [23, 29], [23, 23]]),
-      // o tanque do farelo
-      { k: "calha-farelo", x: 9, z: 23.4 }, { k: "monte-farinha", x: 9, z: 25.4, n: 0.9 }, { k: "comedouro", x: 14.6, z: 25 }, { k: "lamparina", x: 12, z: 22.6 }, { k: "ossada-peixe", x: 6.6, z: 34 }, { k: "lamparina", x: 6, z: 29, v: "poste" }, { k: "lamparina", x: 15.6, z: 34, v: "poste" },
+      { k: "nao-abram", x: 29.7, z: 36, ry: W }, { k: "passarela", x: 24, z: 31 }, { k: "lamparina", x: 20.4, z: 35, v: "poste" }, { k: "lamparina", x: 27.4, z: 26, v: "poste" }, { k: "lamparina", x: 20.4, z: 23, v: "poste" },
+      // o tanque do farelo: secou por cima, e no fundo ainda tem o bastante pra ele
+      { k: "calha-farelo", x: 9, z: 23.8 }, { k: "monte-farinha", x: 9, z: 25.6, n: 0.9 }, { k: "comedouro", x: 13, z: 25.6 }, { k: "lamparina", x: 11.6, z: 23.4 }, { k: "ossada-peixe", x: 8, z: 35.6 }, { k: "lamparina", x: 7, z: 29.4, v: "poste" }, { k: "lamparina", x: 13.6, z: 34, v: "poste" },
       // tudo que desceu com a água, posto em ordem
-      ...varios("pilar-levada", [[32, 27], [36, 27], [40, 27], [32, 35], [36, 35], [40, 35]]), { k: "fila-portas", x: 33, z: 23.4 }, { k: "coisas-coreto", x: 39.4, z: 23.6 }, { k: "canoas-vazias", x: 42, z: 31, ry: W }, { k: "sino-vila", x: 30.4, z: 37.6 }, { k: "lamparina", x: 34, z: 31, v: "poste" }, { k: "lamparina", x: 39, z: 38, v: "poste" }, { k: "lamparina", x: 30, z: 28, v: "poste" }, { k: "lamparina", x: 36, z: 23 }, { k: "lamparina", x: 42, z: 23, v: "fraca" },
+      ...varios("pilar-levada", [[34, 27], [38, 27], [34, 35], [38, 35]]), { k: "fila-portas", x: 35, z: 23.4 }, { k: "coisas-coreto", x: 40.4, z: 23.6 }, { k: "canoas-vazias", x: 43, z: 31.4, ry: W }, { k: "sino-vila", x: 33.2, z: 37.8 }, { k: "lamparina", x: 38, z: 23 }, { k: "lamparina", x: 43, z: 23, v: "fraca" }, { k: "lamparina", x: 36, z: 31, v: "poste" }, { k: "lamparina", x: 40, z: 38, v: "poste" }, { k: "lamparina", x: 32.6, z: 28, v: "poste" },
       // o sarilho: a manivela de dentro
       ...varios("pilar-levada", [[13, 8], [34, 8], [13, 15], [34, 15]]), { k: "sarilho", x: 23.5, z: 5.4 }, { k: "riscos-fechei", x: 17, z: 4 }, { k: "lamparina", x: 19, z: 4 }, { k: "lamparina", x: 28.4, z: 4 }, { k: "lamparina", x: 11, z: 4 }, { k: "lamparina", x: 36, z: 4 }, { k: "cama-damasia", x: 36, z: 11, ry: W }, { k: "saco-nome", x: 10, z: 6, n: 2 }, { k: "retrato-moleiro", x: 32, z: 4 }, { k: "lamparina", x: 15, z: 17, v: "poste" }, { k: "lamparina", x: 32, z: 17, v: "poste" }, { k: "lamparina", x: 17, z: 10, v: "poste" }, { k: "lamparina", x: 30, z: 10, v: "poste" },
     ],
     notas: [
-      { x: 24, z: 34, titulo: "Na pedra", texto: "Letra grande, a carvão, na altura dos olhos de quem vem mergulhando: NÃO ABRAM." },
-      { x: 10, z: 27, titulo: "Tanque do farelo", texto: "Aqui caía a sobra das mós. No ano da cheia soltaram um bagre, pra limpar o fundo." },
-      { x: 34, z: 25, titulo: "Portas", texto: "Dezoito portas da Várzea, em pé, na ordem das ruas. Cada uma com a etiqueta de quem morava." },
-      { x: 39, z: 25, titulo: "Do coreto", texto: "Cinco cadeiras em roda e uma tuba no meio. Está areada." },
+      { x: 27, z: 36, titulo: "Na pedra", texto: "Letra grande, a carvão, na altura dos olhos de quem vem pelo canal: NÃO ABRAM." },
+      { x: 10, z: 28, titulo: "Tanque do farelo", texto: "Aqui caía a sobra das mós. No ano da cheia soltaram um bagre, pra limpar o fundo." },
+      { x: 35, z: 25, titulo: "Portas", texto: "Dezoito portas da Várzea, em pé, na ordem das ruas. Cada uma com a etiqueta de quem morava." },
+      { x: 40, z: 26, titulo: "Do coreto", texto: "Cinco cadeiras em roda e uma tuba no meio. Está areada." },
       { x: 18, z: 6, titulo: "Riscos", texto: "FECHEI, e um ano: quarenta e nove anos atrás. Embaixo há giz novo na pedra." },
       { x: 34, z: 11, titulo: "Uma cama só", texto: "Virada pra manivela. No travesseiro, um avental de homem, passado." },
     ],
     props: [],
     zones: [
-      { mix: [["bagre-andejo", 3]], x: 23, z: 33 }, { mix: [["enfarinhado", 1], ["pitu-loca", 1]], x: 23, z: 25 }, { mix: [["pitu-loca", 2], ["bagre-andejo", 1]], x: 34, z: 31 }, { mix: [["pitu-loca", 1], ["bagre-andejo", 3]], x: 38, z: 37 }, { mix: [["bagre-andejo", 3]], x: 40, z: 25 },
+      { mix: [["bagre-andejo", 3]], x: 20, z: 34 }, { mix: [["enfarinhado", 1], ["pitu-loca", 1]], x: 27, z: 24 }, { mix: [["pitu-loca", 2], ["bagre-andejo", 1]], x: 36, z: 32 }, { mix: [["pitu-loca", 1], ["bagre-andejo", 3]], x: 38, z: 37 }, { mix: [["bagre-andejo", 3]], x: 40, z: 27 },
       { mix: [["enfarinhado", 2]], x: 12, z: 12 }, { mix: [["ensacadora", 2]], x: 36, z: 15 },
-      { mix: [["cevado", 1]], x: 11, z: 30, levels: [36, 36], boss: true }, { mix: [["damasia", 1]], x: 24, z: 11, levels: [37, 37], boss: true },
+      { mix: [["cevado", 1]], x: 10, z: 30, levels: [36, 36], boss: true }, { mix: [["damasia", 1]], x: 24, z: 12, levels: [37, 37], boss: true },
     ],
   };
 }

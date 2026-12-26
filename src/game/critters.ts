@@ -271,7 +271,7 @@ export class Critters {
     for (let i = 0; i < 4; i++) this.add("galinha", 34 + r() * 3, FZ - 90 + r() * 2, [35, FZ - 90, 2.2], 1, r() * 6);
     for (let i = 0, n = 0; i < 900 && n < 11; i++) {
       const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
-      if (a < 1 || a > 3 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
+      if (a < 1.2 || a > 4 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
       for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);
       n++;
     }

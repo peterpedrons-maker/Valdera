@@ -9,7 +9,7 @@
 import { LAKE, PLATEAUS, type Plateau } from "./data/vale";
 import { BARRANCOS_B, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
 import { BARRANCOS_D, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
-import { BARRANCOS_F, FZ, NORTE_F, PLANOS_F, RASO, agua, canalX, naBrejo } from "./data/brejo";
+import { BARRANCOS_F, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
 import { ATERRO, BARRANCOS, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
 import { BARRANCOS_M, MZ, PLANOS_M, morroX, naMorro } from "./data/morro";
 
@@ -76,12 +76,12 @@ function breuBase(x: number, z: number): number {
 }
 // Brejo Fundo: chão seco quase raso, e o fundo da água de verdade — a canela some no raso; no fundo não se entra
 function brejoBase(x: number, z: number): number {
-  const lz = z - FZ, a = agua(x, z);
+  const lz = z - FZ, a = agua(x, z), u = umido(x, z);
   const h = 0.5 + 0.35 * Math.sin(x * 0.07 + 0.9) * Math.sin(lz * 0.061 + 0.2) + 0.25 * Math.sin(x * 0.031 - lz * 0.043);
   let flat = 1;
   for (const [cx, cz, i, b] of PLANOS_F) flat *= ss(i, b, Math.hypot(x - cx, lz - cz));
   const e = Math.max(Math.abs(x), Math.abs(lz)), pass = lz < -95 ? ss(5, 17, Math.abs(x - NORTE_F)) : lz > 95 ? ss(5, 16, Math.abs(x - canalX(lz))) : 1;
-  return h * flat * ss(0.6, 8, -a) - 0.3 * ss(-0.3, 1.7, a) - 0.85 * ss(RASO - 0.3, RASO + 2.4, a) + ss(114, 142, e) * 13 * pass;
+  return h * flat * ss(0.6, 8, -u) - 0.3 * ss(-0.4, 0.9, a) - 0.85 * ss(BEIRA, BEIRA + 2.4, a) + ss(114, 142, e) * 13 * pass;
 }
 export function terrainBase(x: number, z: number): number {
   if (naBrejo(z)) return brejoBase(x, z);

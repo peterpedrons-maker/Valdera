@@ -13,7 +13,7 @@ import type { Site } from "./village";
 import { casaEm, casasDe } from "../sim/data/casas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { BREJO_ZONES, CHEGADA_F, FHALF, FZ, LIMPO_F, NIVEL, RASO, agua, bioma, caminho, flores, fundo, mata, noCaminho, tabua, terreiro } from "../sim/data/brejo";
+import { BREJO_ZONES, CHEGADA_F, FHALF, FZ, LIMPO_F, NIVEL, BEIRA, agua, umido, bioma, caminho, flores, fundo, mata, noCaminho, tabua, terreiro } from "../sim/data/brejo";
 import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
 
@@ -51,7 +51,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   };
   // ------------------------------------------------------------------ água: uma lâmina só, em blocos
   const amat = aguaMat([0.2, 0.27, 0.15], [0.09, 0.17, 0.12], [0.03, 0.09, 0.08], 0.5, 0.4);
-  for (const m of aguaParada(FZ, FHALF + 14, NIVEL, agua, RASO + 3.2, amat)) {
+  for (const m of aguaParada(FZ, FHALF + 14, NIVEL, agua, BEIRA + 3.2, amat)) {
     const s = m.geometry.boundingSphere!;
     g.add(m), lista.push({ mesh: m, x: s.center.x, z: s.center.z, r: DRAW.big + s.radius });
   }
@@ -76,7 +76,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   const deads: THREE.Matrix4[] = [], logs: THREE.Matrix4[] = [], lirios: THREE.Matrix4[][] = [[], [], []], pedras: THREE.Matrix4[] = [], treeAt: { x: number; z: number; s: number }[] = [];
   for (let i = 0; i < 9000; i++) {
     const x = Math.round((rnd() - 0.5) * (FHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (FHALF * 2 + 22)), z = lz + FZ, f = mata(x, z), a = agua(x, z);
-    if (rnd() > f * 0.5 || quieto(x, lz, 0.75) || spot(x, z) || a > RASO || !clear(x, z, 1.9)) continue;
+    if (rnd() > f * 0.5 || quieto(x, lz, 0.75) || spot(x, z) || a > BEIRA || !clear(x, z, 1.9)) continue;
     const seca = rnd() < 0.1, s = seca ? 1.2 + rnd() * 0.7 : 0.95 + rnd() * rnd() * 0.55 + rnd() * 0.12;
     if (!grid.free(x, z, 0.5, 1.7 * s)) continue;
     const m = mtx(x, -0.05, z, s, rnd() * 6.28, s * (0.95 + rnd() * 0.2));
@@ -87,10 +87,10 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   trees.build(g, mat, leafMat, true, DRAW.big, 22);
   for (let k = 0; k < 3; k++) { const l = deads.filter((_, i) => i % 3 === k); if (l.length) g.add(instanced(deadTree(k + 1), mat, l)); }
 
-  // taboa: em touceira na beira da água, do seco até onde dá pé. É o que desenha a margem de longe
+  // taboa: em touceira no charco e na beira da água. É o que desenha a margem de longe
   for (let i = 0; i < 5200; i++) {
     const x = (rnd() - 0.5) * FHALF * 1.92, lz = (rnd() - 0.5) * FHALF * 1.92, z = lz + FZ, a = agua(x, z);
-    if (a < 0.2 || a > RASO + 1 || !clear(x, z, 1.3) || quieto(x, lz, 0.55) || Math.sin(x * 0.27 + 1) * Math.sin(lz * 0.23 + x * 0.06) < 0.12) continue;
+    if (umido(x, z) < 1.1 || a > BEIRA + 1 || (a < -1.6 && rnd() < 0.7) || !clear(x, z, 1.3) || quieto(x, lz, 0.55) || Math.sin(x * 0.27 + 1) * Math.sin(lz * 0.23 + x * 0.06) < 0.12) continue;
     for (let k = 0, n = 2 + Math.floor(rnd() * 3); k < n; k++) {
       const X = x + (rnd() - 0.5) * 1.7, Z = z + (rnd() - 0.5) * 1.4;
       if (clear(X, Z, 1.1)) low.add(rnd() < 0.6 ? "taboa" : "taboa2", mtx(X, -0.05, Z, 0.75 + rnd() * 0.5, rnd() * 6.28));
@@ -99,10 +99,10 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   // vitória-régia: no fundo parado, em roda, boiando na altura da água
   for (let i = 0; i < 700; i++) {
     const x = (rnd() - 0.5) * FHALF * 1.8, lz = (rnd() - 0.5) * FHALF * 1.8, z = lz + FZ;
-    if (agua(x, z) < RASO + 0.6 || Math.sin(x * 0.19 + 4) * Math.sin(lz * 0.21) < 0.25) continue;
+    if (agua(x, z) < BEIRA + 0.6 || Math.sin(x * 0.19 + 4) * Math.sin(lz * 0.21) < 0.25) continue;
     for (let k = 0; k < 3; k++) {
       const X = x + (rnd() - 0.5) * 2.6, Z = z + (rnd() - 0.5) * 2.2;
-      if (agua(X, Z) > 2) lirios[Math.floor(rnd() * 3)].push(mtx(X, NIVEL + 0.02 - nivela(X, Z), Z, 1.1 + rnd() * 1.1, rnd() * 6.28));
+      if (agua(X, Z) > 0.7) lirios[Math.floor(rnd() * 3)].push(mtx(X, NIVEL + 0.02 - nivela(X, Z), Z, 1.1 + rnd() * 1.1, rnd() * 6.28));
     }
   }
   lirios.forEach((l, i) => {
@@ -139,18 +139,18 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   if (logs.length) g.add(instanced(logGeo(2), mat, logs, true, DRAW.mid));
   low.build(g, mat, leafMat, false, DRAW.mid);
   // bafo da água: ralo de dia, só em cima do fundo
-  const nev = nevoa(g, rnd, FHALF, FZ, (x, lz) => (Math.hypot(x - 58, lz + 84) < 28 ? -1 : agua(x, lz + FZ) > RASO ? 0.3 + Math.max(0, lz) / 260 : -0.4), "#c8ceb0");
+  const nev = nevoa(g, rnd, FHALF, FZ, (x, lz) => (Math.hypot(x - 58, lz + 84) < 28 ? -1 : agua(x, lz + FZ) > BEIRA ? 0.3 + Math.max(0, lz) / 260 : -0.4), "#c8ceb0");
 
   // ------------------------------------------------------------------ chão, grama e minimapa
   const zero = () => 0, nada = () => false;
   const { ground, grass } = solo.fecha(
     g,
     {
-      nearestRoad: caminho, water: (x, z) => { const a = agua(x, z); return a > 0 ? { depth: Math.min(1, 0.35 + a / 6), bank: 1 } : { depth: 0, bank: Math.max(0, 1 + a / 0.8) }; },
-      inWheat: nada, forest: (x, z) => mata(x, z) * 0.6, plaza: zero, paved: zero, yard: terreiro, biome: bioma, ao, folha: 0.25, lodo: tom("#6a5c40"),
+      nearestRoad: caminho, water: (x, z) => { const a = agua(x, z); const u = umido(x, z); return a > 0 ? { depth: Math.min(1, 0.35 + a / 6), bank: 1 } : { depth: 0, bank: Math.max(0, Math.min(1, u / 1.6)) * (0.62 + 0.38 * Math.max(0, 1 + a / 1.2)) }; },
+      inWheat: nada, forest: (x, z) => mata(x, z) * 0.6, plaza: zero, paved: zero, yard: terreiro, biome: bioma, ao, folha: 0.25, lodo: tom("#4c4a36"),
       tons: { grass: tom("#6c7c4a"), shade: tom("#596c42"), dry: tom("#948c5a"), forest: tom("#4c6238"), olive: tom("#7a7844"), moss: tom("#54703c"), lush: tom("#5e7a48"), waste: tom("#6e6a4c") },
     },
-    { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: agua(x, z) + 0.9 }), forest: (x, z) => mata(x, z) * 0.5, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
+    { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: agua(x, z) + 0.7 }), forest: (x, z) => mata(x, z) * 0.5, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_F[0], z: CHEGADA_F[1] },
     -0.6, 146,
   );
@@ -158,8 +158,8 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
     if (tabua(x, z)) return [168, 132, 88];
     if (noCaminho(x, z, 0.4)) return caminho(x, z).kind === "road" ? [176, 156, 112] : [150, 130, 92];
     const a = agua(x, z);
-    if (a > RASO) return [48, 78, 74];
-    if (a > 0) return [92, 122, 100];
+    if (a > 0) return [48, 78, 74];
+    if (umido(x, z) > 0.6) return [104, 104, 74];
     if (terreiro(x, z) > 0.25) return [138, 122, 86];
     const f = mata(x, z), w = bioma(x, z);
     return [Math.round(112 - f * 44 + w.dry * 40), Math.round(130 - f * 38 + w.dry * 12), Math.round(74 - f * 24)];
