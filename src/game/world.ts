@@ -5,7 +5,7 @@ import {
   box, piece, rng, scarecrowGeo, shrineGeo, stumpGeo,
 } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mesh, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, desenhaMini, instanced, mesh, mtx, novaLista, variants } from "./mapa";
 import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
@@ -443,6 +443,12 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     shade(x, z, 1.5 * s, 0.75);
     bare(x, z, 0.7 * s);
   }
+  // onde a mata da beirada deixou vão, pedra e moita fecham
+  cercaViva("vale", 0, rnd, (x, z) => grid.free(x, z, 0.27), (x, z, pedra, s) => {
+    if (pedra) rocks.add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
+    else low.add(["bush", "bushBerry", "bushLime"][Math.floor(rnd() * 3)], mtx(x, -0.05, z, s * 1.05, rnd() * 6.28));
+    block(x, z, 0.45), shade(x, z, 1.3 * s, 0.65), bare(x, z, 0.6);
+  });
   rocks.build(g, mat);
 
   // ---- mata rasteira: nasce em volta das árvores (samambaia, folha larga, arbusto, cogumelo),

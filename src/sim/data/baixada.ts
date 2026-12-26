@@ -13,6 +13,7 @@
 //
 // Do oeste pro leste e do sul pro norte: a porteira onde Tresvias acampou agora; as roças com os espantalhos vestidos de
 // gente; a vila, a mesa do casamento e o poço; a igreja, o cemitério, as covas abertas; e, no alto, a última.
+import { mataFora } from "./contornos";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
@@ -111,7 +112,7 @@ export function mata(x: number, z: number): number {
   const lz = z - BZ, blob = (cx: number, cz: number, rx: number, rz: number) => smooth(1.15 - Math.hypot((x - cx) / rx, (lz - cz) / rz));
   let f = Math.max(blob(-108, -62, 26, 26) * 0.75, blob(-104, 104, 26, 20), blob(112, 106, 22, 22), blob(16, 72, 14, 7) * 0.5, blob(66, 32, 18, 9) * 0.55, blob(-34, -62, 13, 9) * 0.6, blob(110, -66, 20, 24) * 0.8, blob(44, -104, 24, 13) * 0.8, blob(-88, -108, 28, 16) * 0.9, blob(-42, 6, 13, 10) * 0.5, blob(36, -28, 17, 11) * 0.55);
   f = Math.max(f, smooth((ruido(x + 31, z) - 0.88) * 5) * 0.4);
-  return Math.max(f, smooth((Math.max(Math.abs(x), Math.abs(lz)) - (BHALF - 11)) / 6));
+  return Math.max(f, mataFora("baixada", x, lz));
 }
 // salgueiro em roda da lagoa: plantaram pra segurar a margem, e a raiz ainda procura água
 export function salgueiro(x: number, z: number): number {

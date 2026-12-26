@@ -1,3 +1,4 @@
+import { noMapa } from "../sim/data/contornos";
 import { Avisos } from "./avisos";
 import { marcaDe } from "../sim/data/marcas";
 import { pingo } from "../sim/formas";
@@ -306,7 +307,7 @@ export class Game {
     const S = MAP_HALF * 2 + 1;
     const open = flood((i, j) => {
       const x = i - MAP_HALF, z = j - MAP_HALF;
-      return i >= 3 && j >= 3 && i < S - 3 && j < S - 3 && z <= WALL_Z - 2 && this.land.grid.free(x, z, 0.27) && !deepWater(x, z);
+      return i >= 3 && j >= 3 && i < S - 3 && j < S - 3 && z <= WALL_Z - 2 && noMapa("vale", x, z) && this.land.grid.free(x, z, 0.27) && !deepWater(x, z);
     }, S, TEMPLE[0] + MAP_HALF, TEMPLE[1] + MAP_HALF);
     const blocked = (x: number, z: number) => {
       if (inCave(x)) return caveBlocked(x, z);
@@ -1333,7 +1334,7 @@ export class Game {
       this.casas.junta(land.casas);
       this.luzes.adota(g);
       const S = T.half * 2 + 1;
-      const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
+      const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && noMapa(to, i - T.half, j - T.half) && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
       this.montadas[to] = { g, land, abertos };
       T.povoa(this.critters);
       this.ambient.junta(land.smokes);

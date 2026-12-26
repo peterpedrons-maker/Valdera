@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, boulder, bush, deadTree, floraAtlas, pine, rockCluster, rosette, standing } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcosBreu, troncoMarcado } from "./breu-marcos";
 import { nevoa } from "./baixada";
@@ -109,6 +109,12 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
     (rnd() < 0.6 ? musgo : rocks).add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
     block(x, z, Math.max(0.35, 0.68 * s)), shade(x, z, 1.5 * s, 0.75), bare(x, z, 0.7 * s);
   }
+  // onde a mata da beirada deixou vão, pedra e moita fecham
+  cercaViva("breu", DZ, rnd, (x, z) => grid.free(x, z, 0.27), (x, z, pedra, s) => {
+    if (pedra) musgo.add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
+    else low.add(["moita", "moita", "amora"][Math.floor(rnd() * 3)], mtx(x, -0.05, z, s * 1.05, rnd() * 6.28));
+    block(x, z, 0.45), shade(x, z, 1.3 * s, 0.65), bare(x, z, 0.6);
+  });
   rocks.build(g, mat), musgo.build(g, mat, true, DRAW.mid);
 
   // ------------------------------------------------------------------ rasteiras: samambaia e cogumelo na sombra, pouco e em moita

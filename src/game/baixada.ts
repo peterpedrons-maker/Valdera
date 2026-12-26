@@ -1,8 +1,9 @@
+import { fora } from "../sim/data/contornos";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, boulder, bush, deadTree, floraAtlas, oak, rockCluster, rosette, standing, willow } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcosBaixada } from "./baixada-marcos";
 import { flameMesh } from "./flame";
@@ -108,7 +109,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
     }
     if (rnd() > (spot(x, z) ? 0 : f < 0.3 ? 0 : f * 0.6) || quieto(x, lz) || !clear(x, z, 2)) continue;
     // aqui as folhas foram embora primeiro: duas árvores nuas pra cada uma vestida
-    const b = bioma(x, z), borda = Math.max(Math.abs(x), Math.abs(lz)) > BHALF - 14, q = rnd();
+    const b = bioma(x, z), borda = fora("baixada", x, lz) > -4, q = rnd();
     if (q < (b.autumn > 0.4 ? 0.45 : borda ? 0.4 : 0.72)) {
       const s = 1.3 + rnd() * 0.8;
       if (!grid.free(x, z, 0.5, 2.1)) continue;
@@ -136,6 +137,12 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
     (w > 0.3 ? barro : rocks).add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
     block(x, z, Math.max(0.35, 0.68 * s)), shade(x, z, 1.5 * s, 0.75), bare(x, z, 0.7 * s);
   }
+  // onde a mata da beirada deixou vão, pedra e moita fecham
+  cercaViva("baixada", BZ, rnd, (x, z) => grid.free(x, z, 0.27), (x, z, pedra, s) => {
+    if (pedra) rocks.add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
+    else low.add(["bushDry", "bushDry", "bushRed"][Math.floor(rnd() * 3)], mtx(x, -0.05, z, s * 1.05, rnd() * 6.28));
+    block(x, z, 0.45), shade(x, z, 1.3 * s, 0.65), bare(x, z, 0.6);
+  });
   rocks.build(g, mat), barro.build(g, mat, true, DRAW.mid);
 
   // ------------------------------------------------------------------ rasteiras

@@ -6,6 +6,7 @@
 // posicionado em JS (câmera, nomes, números de dano). Por isso a mesma função existe em
 // TypeScript aqui e, na placa de vídeo, como mapa de alturas tirado daqui (game/relevo.ts).
 
+import { fora, serra } from "./data/contornos";
 import { LAKE, PLATEAUS, type Plateau } from "./data/vale";
 import { BARRANCOS_B, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
 import { BARRANCOS_D, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
@@ -44,8 +45,8 @@ function estradaBase(x: number, z: number): number {
   const vale = ss(LEITO_W - 1.6, LEITO_W + 2.6, Math.abs(lz - leitoZ(x)));
   let flat = 1 - (1 - ss(LEITO_W + 1, LEITO_W + 12, Math.abs(lz - leitoZ(x)))) * 0.75;
   for (const [cx, cz, a, b] of PLANOS) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = Math.abs(lz) > 95 ? ss(5, 17, road) : x > 95 ? ss(5, 17, Math.abs(lz - LESTE)) : 1;
-  return h * flat - 1.15 * (1 - vale) * ss(3.2, ATERRO.r, road) + ss(112, 142, e) * 15 * pass;
+  const pass = Math.abs(lz) > 95 ? ss(5, 17, road) : x > 95 ? ss(5, 17, Math.abs(lz - LESTE)) : 1;
+  return h * flat - 1.15 * (1 - vale) * ss(3.2, ATERRO.r, road) + serra("estrada", x, lz) * 15 * pass;
 }
 // Morro dos Ogros: lombas grandes, serra alta em volta (garganta só no sul) e o chão plano onde se trabalha
 function morroBase(x: number, z: number): number {
@@ -53,8 +54,8 @@ function morroBase(x: number, z: number): number {
   const h = 2.3 * Math.sin(x * 0.043 + 0.6) * Math.sin(lz * 0.039 + 1.2) + 1.3 * Math.sin(x * 0.027 - lz * 0.021 + 2.0) + 0.8 * Math.sin(x * 0.081 + lz * 0.06) + 1.6;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_M) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = lz > 95 ? ss(5, 17, Math.abs(x - morroX(lz))) : 1;
-  return h * flat + ss(112, 142, e) * 18 * pass;
+  const pass = lz > 95 ? ss(5, 17, Math.abs(x - morroX(lz))) : 1;
+  return h * flat + serra("morro", x, lz) * 18 * pass;
 }
 // Baixada dos Corvos: quase plana, com a lagoa seca afundada e encosta em volta (garganta só no oeste, pelo leito)
 function baixadaBase(x: number, z: number): number {
@@ -62,8 +63,8 @@ function baixadaBase(x: number, z: number): number {
   const h = 0.9 * Math.sin(x * 0.04 + 1.1) * Math.sin(lz * 0.036 + 0.4) + 0.5 * Math.sin(x * 0.025 + lz * 0.019 + 0.7) + 0.25 * Math.sin(x * 0.09 - lz * 0.05) + 0.7;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_B) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = x < -95 ? ss(5, 17, Math.abs(lz - OESTE)) : x > 95 ? ss(5, 17, Math.abs(lz - LESTE_B)) : 1;
-  return h * flat - 1.1 * (1 - ss(LAGOA[2], LAGOA[3], Math.hypot(x - LAGOA[0], lz - LAGOA[1]))) + ss(112, 142, e) * 14 * pass;
+  const pass = x < -95 ? ss(5, 17, Math.abs(lz - OESTE)) : x > 95 ? ss(5, 17, Math.abs(lz - LESTE_B)) : 1;
+  return h * flat - 1.1 * (1 - ss(LAGOA[2], LAGOA[3], Math.hypot(x - LAGOA[0], lz - LAGOA[1]))) + serra("baixada", x, lz) * 14 * pass;
 }
 // Mata do Breu: chão ondulado de mata, garganta no oeste (por onde se chega) e no sul, onde a estrada desce pro atoleiro
 function breuBase(x: number, z: number): number {
@@ -71,8 +72,8 @@ function breuBase(x: number, z: number): number {
   const h = 1.7 * Math.sin(x * 0.046 + 0.3) * Math.sin(lz * 0.041 + 2.0) + 0.9 * Math.sin(x * 0.027 + lz * 0.023 + 1.3) + 0.45 * Math.sin(x * 0.085 - lz * 0.06) + 1.1;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_D) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = x < -95 ? ss(5, 17, Math.abs(lz - OESTE_D)) : lz > 95 ? ss(6, 18, Math.abs(x - breuX(lz))) : 1;
-  return h * flat - 0.7 * ss(100, 116, lz) * (1 - ss(8, 15, Math.abs(x - breuX(lz)))) + ss(112, 142, e) * 15 * pass;
+  const pass = x < -95 ? ss(5, 17, Math.abs(lz - OESTE_D)) : lz > 95 ? ss(6, 18, Math.abs(x - breuX(lz))) : 1;
+  return h * flat - 0.7 * ss(100, 116, lz) * (1 - ss(8, 15, Math.abs(x - breuX(lz)))) + serra("breu", x, lz) * 15 * pass;
 }
 // Brejo Fundo: chão seco quase raso, e o fundo da água de verdade — a canela some no raso; no fundo não se entra
 function brejoBase(x: number, z: number): number {
@@ -80,8 +81,8 @@ function brejoBase(x: number, z: number): number {
   const h = 0.5 + 0.35 * Math.sin(x * 0.07 + 0.9) * Math.sin(lz * 0.061 + 0.2) + 0.25 * Math.sin(x * 0.031 - lz * 0.043);
   let flat = 1;
   for (const [cx, cz, i, b] of PLANOS_F) flat *= ss(i, b, Math.hypot(x - cx, lz - cz));
-  const e = Math.max(Math.abs(x), Math.abs(lz)), pass = lz < -95 ? ss(5, 17, Math.abs(x - NORTE_F)) : lz > 95 ? ss(5, 16, Math.abs(x - canalX(lz))) : 1;
-  return h * flat * ss(0.6, 8, -u) - 0.3 * ss(-0.4, 0.9, a) - 0.85 * ss(BEIRA, BEIRA + 2.4, a) + ss(114, 142, e) * 13 * pass;
+  const pass = lz < -95 ? ss(5, 17, Math.abs(x - NORTE_F)) : lz > 95 ? ss(5, 16, Math.abs(x - canalX(lz))) : 1;
+  return h * flat * ss(0.6, 8, -u) - 0.3 * ss(-0.4, 0.9, a) - 0.85 * ss(BEIRA, BEIRA + 2.4, a) + serra("brejo", x, lz) * 13 * pass;
 }
 export function terrainBase(x: number, z: number): number {
   if (naBrejo(z)) return brejoBase(x, z);
@@ -96,8 +97,8 @@ export function terrainBase(x: number, z: number): number {
     0.7 * Math.sin(x * 0.083 + z * 0.061) * Math.sin(z * 0.05 - 1.2) +
     1.1;
   // bordas do vale sobem (oeste, leste e norte): o vale fica cercado de encostas
-  const e = Math.max(Math.abs(x), -z);
-  h += ss(108, 172, e) * 17;
+  const edge = serra("vale", x, z) * 17;
+  h += edge;
   // planos
   let flat = 1;
   if (x < LAKE.x - 2) {
@@ -113,8 +114,7 @@ export function terrainBase(x: number, z: number): number {
   flat *= ss(10, 22, Math.hypot(x + 112, z - 60)); // acampamento
   flat *= ss(13, 26, Math.hypot(x + 8, z + 40)); // pedras antigas
   // a encosta das bordas não é achatada (só a parte de dentro do vale)
-  const edge = ss(108, 172, e) * 17;
-  return (h - edge) * flat + edge * Math.max(flat, ss(150, 175, e));
+  return (h - edge) * flat + edge * Math.max(flat, ss(6, 24, fora("vale", x, z)) * (Math.abs(x) < 76 && z > 150 ? 0 : 1));
 }
 
 // o que a placa de vídeo precisa (game/relevo.ts): todos os barrancos numa lista só e até onde cada um alcança

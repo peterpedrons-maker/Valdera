@@ -12,6 +12,7 @@
 //
 // Do oeste pro leste e do sul pro norte: o Pouso da Lanterna; a casa do resineiro, o pinhal das cumbucas e os fornos; a serraria;
 // a derrubada e o rancho dos quarenta; o toco do Pinheiro-Mãe no meio; e, no fundo, as teias e a torre da corneta.
+import { SUMIU, fora, mataFora } from "./contornos";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
@@ -98,11 +99,11 @@ export function terreiro(x: number, z: number): number {
 }
 // a mata: fechada em tudo que não é clareira nem caminho. O corte de sessenta anos atrás ainda se vê, mais ralo, em volta da derrubada
 export function mata(x: number, z: number): number {
-  const lz = z - DZ, borda = smooth((Math.max(Math.abs(x), Math.abs(lz)) - (DHALF - 11)) / 6);
+  const lz = z - DZ, borda = mataFora("breu", x, lz);
   let f = 0.62 + 0.38 * ruido(x, z);
   f *= 1 - 0.6 * smooth(1.3 - Math.hypot((x - 46) / 30, (lz - 30) / 34));
   for (const [cx, cz, r] of LIMPO_D) f *= smooth((Math.hypot(x - cx, lz - cz) - r * 0.5) / 3.5);
-  return Math.max(f, borda);
+  return fora("breu", x, lz) > SUMIU ? 0 : Math.max(f, borda);
 }
 // chão de agulha de pinheiro: frio e escuro no fundo, mais seco no corte, morto em volta das teias
 export function bioma(x: number, z: number): Biome {

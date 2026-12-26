@@ -128,10 +128,10 @@ export const REGIOES: Regiao[] = [
   ...R("vale", 0, "mineracao", "baixo", [38, -34, 24, 4], [-76, -46, 26, 4], [30, 55, 18, 2], [-50, 44, 22, 2]),
   // Estrada Velha
   ...R("estrada", EZ, "lenhador", "baixo", [-96, 60, 30, 6], [90, 20, 36, 5], [-60, -40, 34, 5]),
-  ...R("estrada", EZ, "mineracao", "baixo", [-100, 48, 26, 5], [28, 60, 26, 4], [-84, -90, 34, 5], [90, -70, 34, 4]),
+  ...R("estrada", EZ, "mineracao", "baixo", [-94, 46, 36, 5], [28, 60, 26, 4], [-84, -90, 34, 5], [90, -70, 34, 4]),
   ...R("estrada", EZ, "ervas", "baixo", [50, 78, 30, 5], [-30, 20, 32, 5], [30, -60, 32, 4]),
   // Morro dos Ogros: terra de minério
-  ...R("morro", MZ, "mineracao", "medio", [-80, 46, 28, 6], [-12, -86, 30, 6], [90, -60, 34, 5], [-90, -60, 34, 5], [100, 20, 30, 4]),
+  ...R("morro", MZ, "mineracao", "medio", [-80, 46, 36, 6], [-12, -86, 30, 6], [84, -66, 42, 5], [-90, -60, 34, 5], [100, 20, 30, 4]),
   ...R("morro", MZ, "ervas", "medio", [-56, 92, 28, 5], [62, 60, 32, 5], [-50, -20, 32, 4]),
   // Baixada: pouca coisa cresce, mas a que cresce presta
   ...R("baixada", BZ, "ervas", "baixo", [-70, 40, 32, 5], [40, 96, 32, 5]),

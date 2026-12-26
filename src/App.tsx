@@ -1,3 +1,4 @@
+import { MapaJogo } from "@/ui/Mapa";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Start, { Loading } from "./Start";
 import { sfx } from "@/game/audio";
@@ -10,9 +11,8 @@ import { Skills } from "@/ui/Skills";
 import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
 import { Oficios } from "@/ui/Oficios";
-import { NOME_MAPA } from "@/sim/data/passagens";
 import { Prova } from "@/ui/Prova";
-import { Bag, Character, Help, ItemCard, Loot, Options, Quests, Talk, WorldMap, type WinId } from "@/ui/Windows";
+import { Bag, Character, Help, ItemCard, Loot, Options, Quests, Talk, type WinId } from "@/ui/Windows";
 
 export default function App() {
   const [char, setChar] = useState<CharacterData | null>(null);
@@ -22,7 +22,7 @@ export default function App() {
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
 const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", missoes: "Missões", mapa: "Vale do Trigal", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const host = useRef<HTMLDivElement>(null);
@@ -145,7 +145,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
     if (w === "oficios") return <Oficios {...p} />;
     if (w === "missoes") return <Quests {...p} />;
-    if (w === "mapa") return <WorldMap {...p} />;
+    if (w === "mapa") return <MapaJogo {...p} />;
     if (w === "conversa") return <Chat {...p} big />;
     if (w === "prova") return <Prova {...p} />;
     if (w === "ajuda") return <Help touch={m !== "desk"} close={() => close(w)} />;
@@ -189,7 +189,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           <Menu hud={hud!} open={open} toggle={toggle} />
 
           {open.map((w, i) => (
-            <Win key={w} id={w} title={w === "mapa" && game!.mini.ox > 0 ? hud!.area : w === "mapa" && game!.mini.oz < -200 ? NOME_MAPA[hud!.mapa] : TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>
+            <Win key={w} id={w} title={TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>
               {body(w)}
             </Win>
           ))}

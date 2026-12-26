@@ -2,6 +2,7 @@
 // de quadrados: o meio fica em (0, −420). Nas contas daqui, `lz` = z local (sul = +130, por onde se chega do Vale;
 // norte = −130). A estrada calçada do império corta o mapa ao meio; duas voltas de carroça saem da Encruzilhada da
 // Forca, uma pro oeste (caravana, canil, forte de Varro) e outra pro leste (olaria, aqueduto, acampamento).
+import { mataFora } from "./contornos";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import { roadX, type Area, type Biome, type Plateau } from "./vale";
@@ -108,7 +109,7 @@ export function mata(x: number, z: number): number {
     blob(-104, 78, 34, 34), blob(-20, 66, 24, 12) * 0.7, blob(-112, 10, 22, 40), blob(-58, -46, 22, 14) * 0.85, blob(-110, -72, 20, 32), blob(-14, -108, 34, 20),
     blob(108, -20, 20, 26) * 0.7, blob(78, -112, 40, 20) * 0.7, blob(112, 104, 24, 26) * 0.8, blob(30, 118, 30, 12) * 0.6);
   f = Math.max(f, smooth((hashNoise(x + 31, z) - 0.84) * 5) * 0.6);
-  return Math.max(f, smooth((Math.max(Math.abs(x), Math.abs(lz)) - (EHALF - 11)) / 6));
+  return Math.max(f, mataFora("estrada", x, lz));
 }
 // árvore sozinha só onde alguma coisa explica: na beira do ribeirão (a raiz ainda acha água) e na estrada, em
 // fila, plantada pra dar sombra a quem viaja. Fora disso, ou é mata ou é campo aberto.

@@ -1,0 +1,218 @@
+import { useEffect, useRef, useState } from "react";
+import { TERRAS } from "@/game/terras";
+import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
+import { LUGARES_B } from "@/sim/data/baixada";
+import { LUGARES_F } from "@/sim/data/brejo";
+import { LUGARES_D } from "@/sim/data/breu";
+import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
+import { CRIPTA_ENTRADA } from "@/sim/data/cripta";
+import { ESCONDERIJO_ENTRADA } from "@/sim/data/esconderijo";
+import { LUGARES } from "@/sim/data/estrada";
+import { FORTIM_ENTRADA } from "@/sim/data/fortim";
+import { MINA_ENTRADA } from "@/sim/data/mina";
+import { MOINHO_ENTRADA } from "@/sim/data/moinho";
+import { MONSTERS } from "@/sim/data/monsters";
+import { LUGARES_M } from "@/sim/data/morro";
+import { REGIOES_M, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type RegiaoM, type TerraId } from "@/sim/data/mundo";
+import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
+import type { Mapa } from "@/sim/data/passagens";
+import { QUESTS } from "@/sim/data/people";
+import { LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
+import { AREAS, SPAWN_ZONES, type Area } from "@/sim/data/vale";
+import { threat, type P } from "./Hud";
+import { Icon, hideTip, tipFor } from "./kit";
+import { regioesDe } from "./Oficios";
+
+// O MAPA (tecla M), em andares: Mundo → terra → região. Clicar entra, o botão direito volta, e o caminho em cima leva a qualquer um.
+// O que se vê sai da mesma planta em que se anda (sim/data/mundo.ts e contornos.ts). Os desenhos são gravados por tools/mundo.mjs.
+const IMG = import.meta.glob("../assets/mapa/*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const img = (n: string) => IMG[`../assets/mapa/${n}.webp`];
+type Vista = { k: "mundo" } | { k: "terra"; id: TerraId } | { k: "regiao"; m: Mapa } | { k: "andar" };
+
+const cz = (m: Mapa) => (m === "vale" ? 0 : TERRAS[m].cz);
+const LUG: Record<Mapa, Area[]> = { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D, brejo: LUGARES_F };
+const zonas = (m: Mapa): SpawnZone[] => (m === "vale" ? SPAWN_ZONES : TERRAS[m].zones);
+const quem = (z: SpawnZone) => z.mix ?? [[z.monster, z.groupSize[1]] as [string, number]];
+// masmorras e cavernas: onde se entra e o que tem lá
+const ENTRADAS: [Mapa, string, [number, number], string][] = [
+  ...CAVE_ENTRANCES.map((a): [Mapa, string, [number, number], string] => ["vale", a.name, [a.x, a.z], "Entrada de caverna"]),
+  ["estrada", "Mina do Corvo", MINA_ENTRADA, "Masmorra, níveis 14 a 18, três andares e três chefes"],
+  ["estrada", "Celeiro Abandonado", CELEIRO_ENTRADA, "Masmorra de garimpo, níveis 17 a 20, três andares e três chefes. Cai muito bronze e ferro"],
+  ["morro", "Esconderijo dos Bandidos", ESCONDERIJO_ENTRADA, "Masmorra, níveis 23 a 25, três andares e quatro chefes. Armas do Cofre (dano crítico) e o conjunto do Carcereiro"],
+  ["morro", "Fortim Abandonado", FORTIM_ENTRADA, "Masmorra de desafio, níveis 25 a 28, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro"],
+  ["baixada", "Cripta da Vila Velha", CRIPTA_ENTRADA, "Masmorra, níveis 20 a 22, três andares e quatro chefes. Armas mágicas e o conjunto do Caminhante"],
+  ["brejo", "Moinho Submerso", MOINHO_ENTRADA, "Masmorra de desafio, níveis 34 a 37, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro"],
+];
+// passagens: de onde se sai e pra onde se vai (z local)
+const SAIDAS: Record<Mapa, [number, number, Mapa][]> = {
+  vale: [[-1, -150, "estrada"]],
+  estrada: [[-3, 121, "vale"], [4, -121, "morro"], [121, 8, "baixada"]],
+  morro: [[-5, 121, "estrada"]],
+  baixada: [[-121, 62, "estrada"], [121, 4, "breu"]],
+  breu: [[-121, 40, "baixada"], [-3, 121, "brejo"]],
+  brejo: [[-5, -121, "breu"]],
+};
+const CONTORNO = new Map(REGIOES_M.map((r) => [r.id, contornoM(r)])), MEIO = new Map(REGIOES_M.map((r) => [r.id, meioDe(r)]));
+const traco = (r: RegiaoM) => `M${CONTORNO.get(r.id)!.map((q) => q.join(" ")).join("L")}Z`;
+
+export function MapaJogo({ game, hud }: P) {
+  const andar = FLOORS[floorAt(hud.x, hud.z)], aqui = hud.mapa, casa: Vista = andar ? { k: "andar" } : { k: "regiao", m: aqui };
+  const [v, setV] = useState<Vista>(casa), [aviso, setAviso] = useState("");
+  const vai = (n: Vista) => (hideTip(), setAviso(""), setV(n));
+  // mudou de lugar com o mapa aberto: acompanha
+  const onde = andar ? andar.id : aqui;
+  useEffect(() => vai(casa), [onde]); // eslint-disable-line react-hooks/exhaustive-deps
+  const viu = (m?: Mapa) => !!m && (m === "vale" || m === aqui || !!game.ch.d.viu?.includes(m));
+  const r0 = regiaoDe(aqui), eu: [number, number] = andar ? [r0.x, r0.z] : [r0.x + hud.x, r0.z + hud.z - cz(aqui)];
+  const terra: TerraId | null = v.k === "terra" ? v.id : v.k === "regiao" ? regiaoDe(v.m).terra : v.k === "andar" ? r0.terra : null;
+  const volta = () => (v.k === "andar" ? vai({ k: "regiao", m: aqui }) : v.k === "regiao" ? vai({ k: "terra", id: terra! }) : v.k === "terra" ? vai({ k: "mundo" }) : undefined);
+  const abre = (r: RegiaoM) => (viu(r.mapa) ? vai({ k: "regiao", m: r.mapa! }) : setAviso(r.mapa ? `Você ainda não esteve em ${r.nome}.` : `${r.nome}: o caminho até lá ainda está fechado. ${TERRAS_M[r.terra].chega}`));
+  const mr = v.k === "regiao" ? regiaoDe(v.m) : null;
+  return (
+    <div onContextMenu={(e) => (e.preventDefault(), volta())}>
+      <nav className="trilha" aria-label="Andares do mapa">
+        <button aria-current={v.k === "mundo"} onClick={() => vai({ k: "mundo" })}>Mundo</button>
+        {terra && <><i>›</i><button aria-current={v.k === "terra"} onClick={() => vai({ k: "terra", id: terra })}>{TERRAS_M[terra].nome}</button></>}
+        {(mr || v.k === "andar") && <><i>›</i><button aria-current={v.k === "regiao"} onClick={() => vai({ k: "regiao", m: mr ? mr.mapa! : aqui })}>{(mr ?? r0).nome}</button></>}
+        {v.k === "andar" && <><i>›</i><button aria-current>{andar?.name}</button></>}
+        {JSON.stringify(v) !== JSON.stringify(casa) && <button className="aqui" onClick={() => vai(casa)}>Onde estou</button>}
+      </nav>
+      {v.k === "andar" ? (andar && <Andar game={game} hud={hud} />) : v.k === "regiao" ? (
+        <Regiao key={v.m} game={game} hud={hud} m={v.m} viu={viu} vai={(m) => vai({ k: "regiao", m })} avisa={setAviso} />
+      ) : (
+        <Quadro nome={v.k === "mundo" ? "mundo" : v.id} vista={v.k === "mundo" ? VISTA_MUNDO : TERRAS_M[v.id].vista}>
+          {(pos, vb) => (
+            <>
+              <svg viewBox={vb}>
+                {v.k === "mundo"
+                  ? (Object.keys(TERRAS_M) as TerraId[]).map((id) => (
+                      <g key={id} className="reg" role="button" tabIndex={0} aria-label={`Abrir ${TERRAS_M[id].nome}`} onClick={() => vai({ k: "terra", id })} onKeyDown={(e) => e.key === "Enter" && vai({ k: "terra", id })} {...tipFor(() => <><h5>{TERRAS_M[id].nome}</h5><p>Níveis {TERRAS_M[id].niveis.join(" a ")}</p><p>{TERRAS_M[id].chega}</p></>)}>
+                        {REGIOES_M.filter((r) => r.terra === id).map((r) => <path key={r.id} d={traco(r)} />)}
+                      </g>
+                    ))
+                  : REGIOES_M.filter((r) => r.terra === v.id).map((r) => (
+                      <path key={r.id} className={`reg ${viu(r.mapa) ? "" : "veu"} ${r.mapa === aqui ? "sua" : ""}`} d={traco(r)} role="button" tabIndex={0} aria-label={`Abrir ${r.nome}`} onClick={() => abre(r)} onKeyDown={(e) => e.key === "Enter" && abre(r)}
+                        {...tipFor(() => <><h5>{r.nome}</h5><p>{r.niveis.startsWith("guerra") ? "Terra de guerra entre as nações" : `Níveis ${r.niveis.replace("–", " a ")}`}</p>{viu(r.mapa) ? <><p>{zonas(r.mapa!).filter((z) => z.spot).length} lugares de caça</p>{ENTRADAS.filter((e) => e[0] === r.mapa).map((e) => <p key={e[1]} className="good">{e[1]}</p>)}</> : <p className="dim">{r.mapa ? "Você ainda não esteve aqui" : "O caminho ainda está fechado"}</p>}</>)} />
+                    ))}
+              </svg>
+              {v.k === "mundo"
+                ? (Object.keys(TERRAS_M) as TerraId[]).map((id) => <span key={id} className="nome t" style={pos(...TERRAS_M[id].rotulo)}>{TERRAS_M[id].nome}<b>{TERRAS_M[id].niveis.join("–")}</b></span>)
+                : REGIOES_M.filter((r) => r.terra === v.id).map((r) => <span key={r.id} className={`nome ${viu(r.mapa) ? "" : "off"}`} style={pos(...MEIO.get(r.id)!)}>{r.nome}<b>{r.niveis}</b></span>)}
+              {v.k === "mundo" && <><span className="nome titulo" style={pos(-930, -1830)}>Valdera</span><span className="nome mar" style={pos(150, 480)}>Mar Partido</span></>}
+              {(v.k === "mundo" || v.id === r0.terra) && <span className="you" style={{ ...pos(...eu), rotate: `${Math.PI - hud.facing}rad` }} />}
+            </>
+          )}
+        </Quadro>
+      )}
+      <p className="legend" role="status">{aviso || (v.k === "mundo" ? "Clique numa terra pra ver as regiões dela." : v.k === "terra" ? "Clique numa região pra abrir o mapa dela. Pra voltar: os nomes em cima ou o botão direito." : v.k === "andar" ? `${andar?.name}, ${-(andar?.depth ?? 0)}º andar. ▲ sobe${andar?.down ? ", ▼ desce" : ""}.` : v.m === aqui && !andar ? "Os números são os lugares de caça: clique num deles, ou em qualquer lugar, pra andar até lá. As ferramentas mostram onde se coleta." : "Você não está nesta região. As setas abrem o mapa vizinho.")}</p>
+    </div>
+  );
+}
+
+function Quadro({ nome, vista: [x0, z0, L], children, onClick }: { nome: string; vista: [number, number, number]; children: (pos: (x: number, z: number) => { left: string; top: string }, vb: string) => React.ReactNode; onClick?: (x: number, z: number) => void }) {
+  return (
+    <div className="chart" onClick={(e) => { if (!onClick || (e.target as HTMLElement).closest("button")) return; const r = e.currentTarget.getBoundingClientRect(); onClick(x0 + ((e.clientX - r.left) / r.width) * L, z0 + ((e.clientY - r.top) / r.height) * L); }}>
+      <img src={img(nome)} alt="" draggable={false} width={1200} height={1200} />
+      {children((x, z) => ({ left: `${((x - x0) / L) * 100}%`, top: `${((z - z0) / L) * 100}%` }), `${x0} ${z0} ${L} ${L}`)}
+    </div>
+  );
+}
+
+// nomes sem encavalar: cada um procura, em volta do seu ponto, o lugar que menos cobre sinais e outros nomes (contas em % do quadro)
+type Caixa = [number, number, number, number]; // meio, meia-largura, meia-altura
+const cobre = (a: Caixa, b: Caixa) => Math.max(0, a[2] + b[2] - Math.abs(a[0] - b[0])) * Math.max(0, a[3] + b[3] - Math.abs(a[1] - b[1]));
+function arruma(sinais: Caixa[], nomes: { t: string; x: number; y: number; d: number }[]): [number, number][] {
+  const postos = [...sinais];
+  return nomes.map(({ t, x, y, d }) => {
+    const maior = Math.max(...t.split(" ").map((q) => q.length)), linhas = Math.ceil(t.length / Math.max(15, maior)), w = Math.min(t.length, Math.max(15, maior)) * 0.56, h = linhas * 1.15, dy = d + h, dx = d + w;
+    let melhor: [number, number] = [x, y], menor = 1e9;
+    for (const [i, j, custo] of [[0, d ? dy : 0, 0], [0, -dy, 0.4], [dx, 0, 0.8], [-dx, 0, 0.8], [dx * 0.7, dy, 1], [-dx * 0.7, dy, 1], [dx * 0.7, -dy, 1.2], [-dx * 0.7, -dy, 1.2], [0, dy * 1.9, 2.4], [0, -dy * 1.9, 2.6]]) {
+      const X = Math.max(w + 0.6, Math.min(99.4 - w, x + i)), Y = Math.max(h + 0.6, Math.min(99.4 - h, y + j)), k = custo + postos.reduce((a, b) => a + cobre([X, Y, w, h], b), 0);
+      if (k < menor) (menor = k), (melhor = [X, Y]);
+    }
+    postos.push([...melhor, w, h]);
+    return melhor;
+  });
+}
+
+// uma região: tudo que ela tem. Só dá pra mandar andar na que se está
+function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa) => boolean; vai: (m: Mapa) => void; avisa: (t: string) => void }) {
+  const c = cz(m), aqui = hud.mapa === m && floorAt(hud.x, hud.z) < 0, vista = quadro(m), L = vista[2];
+  const spots = zonas(m).filter((z) => z.spot).sort((a, b) => a.levels[0] - b.levels[0] || a.levels[1] - b.levels[1]);
+  const areas = LUG[m].filter((a) => !spots.some((s) => s.spot!.name === a.name) && !ENTRADAS.some((e) => e[1] === a.name));
+  const pct = (x: number, z: number): [number, number] => [((x - vista[0]) / L) * 100, ((z - vista[1]) / L) * 100];
+  const coletas = regioesDe(m).map((r) => ({ r, p: spots.some((s) => Math.hypot(s.x - r.x, s.z - r.z) < L * 0.05) ? L * 0.045 : 0 })), entradas = ENTRADAS.filter((e) => e[0] === m); // `p`: sai de baixo do número do lugar de caça
+  const saidas = SAIDAS[m].map(([x, z, to]) => ({ to, x: Math.max(vista[0] + L * 0.16, Math.min(vista[0] + L * 0.84, x)), z, seta: Math.abs(x) > Math.abs(z) ? (x > 0 ? "→" : "←") : z > 0 ? "↓" : "↑" }));
+  const nomes = [...entradas.map((e) => ({ t: e[1], c: "mas", p: pct(e[2][0], e[2][1] - c), d: 1.7 })), ...spots.map((z) => ({ t: z.spot!.name, c: "", p: pct(z.x, z.z - c), d: 2.1 })), ...areas.filter((a) => !saidas.some((q) => Math.hypot(q.x - a.x, q.z - a.z + c) < 20)).map((a) => ({ t: a.name, c: "", p: pct(a.x, a.z - c), d: 0 }))];
+  const lugar = arruma(
+    [...spots.map((z): Caixa => [...pct(z.x, z.z - c), 1.9, 1.9]), ...entradas.map((e): Caixa => [...pct(e[2][0], e[2][1] - c), 1.4, 1.4]), ...coletas.map(({ r, p }): Caixa => [...pct(r.x + p, r.z - c + p * 0.8), 1.7, 1.7]), ...saidas.map((q): Caixa => [...pct(q.x, q.z), (regiaoDe(q.to).nome.length + 2) * 0.6, 2])],
+    nomes.map((n) => ({ t: n.t, x: n.p[0], y: n.p[1], d: n.d })),
+  );
+  const anda = (x: number, z: number) => (aqui ? game.walk(Math.round(x), Math.round(z)) : avisa("Você não está nesta região: vá até ela primeiro, a pé, de carroça ou de grifo."));
+  return (
+    <Quadro nome={`r-${m}`} vista={vista} onClick={aqui ? (x, z) => anda(x, z + c) : undefined}>
+      {(pos, vb) => (
+        <>
+          <svg viewBox={vb} className="so">
+            {hud.quests.filter((e) => !e.done && !e.ready).flatMap((q) => spots.filter((z) => quem(z).some(([n]) => n === QUESTS.find((d) => d.id === q.id)!.monster)).map((z) => <circle key={q.id + z.spot!.id} cx={z.x} cy={z.z - c} r={z.radius} className="caca" />))}
+          </svg>
+          {nomes.map((n, i) => <span key={n.t} className={`area ${n.c}`} style={{ left: `${lugar[i][0]}%`, top: `${lugar[i][1]}%` }}>{n.t}</span>)}
+          {entradas.map(([, n, [x, z], t]) => <button key={n} className="cave" aria-label={`${n}. Ir até lá`} style={pos(x, z - c)} onClick={() => anda(x, z)} {...tipFor(() => <><h5>{n}</h5><p>{t}</p></>)}><i /></button>)}
+          {coletas.map(({ r, p }, i) => {
+            return (
+              <button key={"r" + i} className="coleta" style={pos(r.x + p, r.z - c + p * 0.8)} aria-label={`${OFICIOS[r.of].ponto[r.tier]}. Ir até lá`} onClick={() => anda(r.x, r.z)} {...tipFor(() => <><h5>{OFICIOS[r.of].ponto[r.tier]}</h5><p>{OFICIOS[r.of].nome}, a partir do nível {NIVEL_T[r.tier]}</p></>)}>
+                <Icon of="itens" id={`ferr-${r.of}-1`} />
+              </button>
+            );
+          })}
+          {spots.map((z, i) => {
+            const s = z.spot!, vivo = game.world.spots.find((q) => q.id === s.id);
+            return (
+              <button key={s.id} className="spot" style={{ ...pos(z.x, z.z - c), "--c": threat(z.levels[1], hud.level) } as React.CSSProperties} aria-label={`${s.name}, níveis ${z.levels.join(" a ")}. Ir até lá`} onClick={() => anda(z.x, z.z)}
+                {...tipFor(() => (
+                  <>
+                    <h5>{i + 1}. {s.name}</h5>
+                    <p>Níveis {z.levels[0]} a {z.levels[1]} · {z.groups} bandos</p>
+                    <p>{quem(z).map(([n, k]) => `${k > 1 ? `${k} × ` : ""}${MONSTERS[n].name}`).join(", ")}</p>
+                    <p className="good">{RENDA[s.renda].nome}</p>
+                    <p>{MODO[s.modo]}. {s.dica}</p>
+                    <p className="dim">Líder: {s.lider}{vivo?.boss ? ", está lá agora!" : ` (${vivo ? (vivo.due ? LIDER_A_CADA : vivo.kills) : 0}/${LIDER_A_CADA} abates)`}</p>
+                  </>
+                ))}>
+                <b>{i + 1}</b>
+              </button>
+            );
+          })}
+          {saidas.map(({ x, z, to, seta }) => {
+            const r = regiaoDe(to);
+            return <button key={to} className="saida" style={pos(x, z)} onClick={() => (viu(to) ? vai(to) : avisa(`Você ainda não esteve em ${r.nome}. A passagem é por aqui.`))} {...tipFor(() => <><h5>{r.nome}</h5><p>Níveis {r.niveis.replace("–", " a ")}</p><p className="dim">{viu(to) ? "Clique pra abrir o mapa" : "Você ainda não esteve lá"}</p></>)}>{seta} {r.nome}</button>;
+          })}
+          {aqui && hud.dots.filter((d) => d.k === "offer" || d.k === "ready").map((d, i) => <span key={i} className="qm" style={pos(d.x, d.z - c)}>{d.k === "offer" ? "!" : "?"}</span>)}
+          {aqui && <span className="you" style={{ ...pos(hud.x, hud.z - c), rotate: `${Math.PI - hud.facing}rad` }} />}
+        </>
+      )}
+    </Quadro>
+  );
+}
+
+// dentro de caverna e masmorra: a planta do andar, como sempre foi
+function Andar({ game, hud }: P) {
+  const ref = useRef<HTMLCanvasElement>(null), mp = game.mini, S = mp.canvas.width, fl = FLOORS[floorAt(hud.x, hud.z)];
+  useEffect(() => {
+    const c = ref.current!.getContext("2d")!;
+    c.imageSmoothingEnabled = true;
+    c.clearRect(0, 0, 960, 960);
+    c.filter = "sepia(.5) brightness(1.5)";
+    c.drawImage(mp.canvas, 0, 0, 960, 960);
+    c.filter = "none";
+  }, [mp.canvas]);
+  const pos = (x: number, z: number) => ({ left: `${((x - mp.ox) / S) * 100}%`, top: `${((z - mp.oz) / S) * 100}%` });
+  return (
+    <div className="chart andar">
+      <canvas ref={ref} width={960} height={960} aria-label="Clique pra andar até lá" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); game.walk(Math.round(mp.ox + ((e.clientX - r.left) / r.width) * S), Math.round(mp.oz + ((e.clientY - r.top) / r.height) * S)); }} />
+      <span className="stair" style={pos(...fl.up)}>▲</span>
+      {fl.down && <span className="stair" style={pos(...fl.down)}>▼</span>}
+      <span className="you" style={{ ...pos(hud.x, hud.z), rotate: `${Math.PI - hud.facing}rad` }} />
+    </div>
+  );
+}

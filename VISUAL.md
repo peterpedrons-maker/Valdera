@@ -196,6 +196,7 @@ realista, não é anime, não é chibi.
   mesmo chefe nunca têm a mesma marca, e `npm run sons` barra o chefe que vier sem. Bicho comum e raro ficam na forma lisa.
 
 ## 7. Plantas e pedras
+- **Beirada de mapa** é mata fechada com pedra e moita nos vãos, subindo pra serra. A linha é curva e entra e sai: reta de árvore nunca.
 - Copa = cachos redondos de folha miúda, claros no lado do sol. Folha do mesmo tamanho em toda árvore.
 - Pedra puxa pro **cinza quente**; nunca azulada.
 

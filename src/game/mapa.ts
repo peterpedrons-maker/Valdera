@@ -1,3 +1,5 @@
+import { METADE, PISA, fora } from "../sim/data/contornos";
+import type { Mapa } from "../sim/data/passagens";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import type { Plant } from "./flora";
@@ -264,7 +266,19 @@ export class Solo {
   }
 }
 
-// minimapa: 1 pixel por metro
+// A beirada que fecha o mapa: por toda a linha do contorno (sim/data/contornos.ts), onde a mata deixou vão entra pedra ou moita. Assim
+// não existe parede invisível: onde não se passa, tem alguma coisa na frente.
+export function cercaViva(id: Mapa, cz: number, rnd: () => number, livre: (x: number, z: number) => boolean, poe: (x: number, z: number, pedra: boolean, s: number) => void) {
+  const h = METADE[id] + 14;
+  for (let lz = -h; lz <= h; lz++)
+    for (let x = -h; x <= h; x++) {
+      const f = fora(id, x, lz);
+      if (f <= PISA || f > PISA + 1.5 || !livre(x, lz + cz)) continue;
+      poe(x, lz + cz, Math.sin(x * 0.21 + lz * 0.13) + Math.sin(lz * 0.17 - x * 0.09) + rnd() * 0.9 > 0.75, 0.85 + rnd() * 0.45);
+    }
+}
+
+// minimapa: 1 pixel por metro. Fora do contorno, o desenho escurece: ali não se vai
 export function desenhaMini(ox: number, oz: number, half: number, cor: (x: number, z: number) => [number, number, number]) {
   const S = half * 2, c = document.createElement("canvas");
   c.width = c.height = S;

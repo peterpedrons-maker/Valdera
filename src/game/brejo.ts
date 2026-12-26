@@ -1,8 +1,9 @@
+import { fora } from "../sim/data/contornos";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { lilyGeo, logGeo, rng, tom } from "./props";
 import { CELL, boulder, bush, deadTree, floraAtlas, mangue, rosette, standing } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mtx, novaLista } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, desenhaMini, instanced, mtx, novaLista } from "./mapa";
 import { buildMarcosBrejo, nivela } from "./brejo-marcos";
 import { nevoa } from "./baixada";
 import { flameMesh } from "./flame";
@@ -117,10 +118,15 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
   for (let i = 0; i < 2600; i++) {
     const x = Math.round((rnd() - 0.5) * FHALF * 2.05), lz = Math.round((rnd() - 0.5) * FHALF * 2.05), z = lz + FZ;
-    if (Math.max(Math.abs(x), Math.abs(lz)) < 112 || rnd() > slope(x, z) * 1.6 || agua(x, z) > -1 || !clear(x, z, 1.5) || !grid.free(x, z, 0.7, 0.8)) continue;
+    if (fora("brejo", x, lz) < -4 || rnd() > slope(x, z) * 1.6 || agua(x, z) > -1 || !clear(x, z, 1.5) || !grid.free(x, z, 0.7, 0.8)) continue;
     const s = 0.5 + rnd() * 0.9;
     pedras.push(mtx(x, -0.08, z, s, rnd() * 6.28)), block(x, z, Math.max(0.35, 0.68 * s)), shade(x, z, 1.5 * s, 0.7);
   }
+  cercaViva("brejo", FZ, rnd, (x, z) => grid.free(x, z, 0.27) && agua(x, z) <= BEIRA, (x, z, pedra, s) => {
+    if (pedra) pedras.push(mtx(x, -0.08, z, s, rnd() * 6.28));
+    else low.add(rnd() < 0.7 ? "moita" : "moita2", mtx(x, -0.05, z, s * 1.05, rnd() * 6.28));
+    block(x, z, 0.45), shade(x, z, 1.3 * s, 0.65), bare(x, z, 0.6);
+  });
   if (pedras.length) g.add(instanced(boulder(6, 2, "#5c5e52", "#8e907c", "#66783e", 0.75), mat, pedras));
 
   const under = (x: number, z: number) => {

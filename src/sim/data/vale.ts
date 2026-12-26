@@ -5,6 +5,7 @@
 // sobe serpenteando até a saída pra Estrada Velha no norte. O Rio Manso corta o vale de oeste
 // a leste e deságua no Lago Espelho; quanto mais longe da cidade, mais forte o monstro.
 
+import { SUMIU, fora, mataFora } from "./contornos";
 import { CASAS } from "./casas";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 
@@ -212,15 +213,15 @@ function hashNoise(x: number, z: number) {
 export function forest(x: number, z: number): number {
   let f = 0;
   // mata fechada a oeste e ao norte, e o Bosque dos Ursos
-  f = Math.max(f, smooth((-88 - x) / 16));
+  f = Math.max(f, smooth((-94 - 8 * Math.sin(z / 21 + 1) - 5 * Math.sin(z / 8.3) - x) / 16));
   f = Math.max(f, smooth((-118 - z) / 18));
   f = Math.max(f, smooth(1 - Math.hypot((x + 45) / 48, (z + 82) / 34)));
   f = Math.max(f, smooth(1 - Math.hypot((x - 82) / 34, (z + 112) / 26)) * 0.85);
   // poucos bosquetes espalhados pelos campos (campo aberto é campo aberto, como nos MMOs antigos)
   f = Math.max(f, smooth((hashNoise(x, z) - 0.8) * 5) * 0.75);
   // borda do mapa sempre fechada (menos a muralha ao sul)
-  if (z < WALL_Z - 10) f = Math.max(f, smooth((Math.max(Math.abs(x), -z) - (MAP_HALF - 10)) / 6));
-  return f;
+  if (z < WALL_Z - 10 || Math.abs(x) > 76) f = Math.max(f, mataFora("vale", x, z));
+  return fora("vale", x, z) > SUMIU ? 0 : f;
 }
 
 // ------------------------------------------------------------------ biomas (só aparência)

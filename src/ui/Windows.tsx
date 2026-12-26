@@ -4,29 +4,10 @@ import { sfx } from "@/game/audio";
 import { Som } from "./Som";
 import { Graficos } from "./Graficos";
 import { Controls } from "@/Start";
-import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
-import { regioesDe } from "./Oficios";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
-import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
 import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { QUESTS } from "@/sim/data/people";
-import { AREAS } from "@/sim/data/vale";
-import { LUGARES } from "@/sim/data/estrada";
-import { LUGARES_B } from "@/sim/data/baixada";
-import { LUGARES_F } from "@/sim/data/brejo";
-import { LUGARES_D } from "@/sim/data/breu";
-import { LUGARES_M } from "@/sim/data/morro";
-import { mapaDe } from "@/sim/data/passagens";
-import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
-import { CRIPTA_ENTRADA } from "@/sim/data/cripta";
-import { FORTIM_ENTRADA } from "@/sim/data/fortim";
-import { MOINHO_ENTRADA } from "@/sim/data/moinho";
-import { ESCONDERIJO_ENTRADA } from "@/sim/data/esconderijo";
-import { MINA_ENTRADA } from "@/sim/data/mina";
-import { LIDER_A_CADA, MODO, RENDA } from "@/sim/data/spots";
-import { MONSTERS } from "@/sim/data/monsters";
-import { threat } from "./Hud";
 import { INV_H, INV_W } from "@/sim/inventory";
 import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq } from "@/sim/stats";
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
@@ -242,99 +223,6 @@ export function Quests({ hud }: P) {
         <p className="dim">Pedido de {q.giver}</p>
       </article>
     </div>
-  );
-}
-
-// ------------------------------------------------------------------ mapa
-// nome vai em cima do ponto; se já tem outro lugar logo ali em cima, vai embaixo
-const LOW = new Set(AREAS.filter((a) => [...AREAS, ...CAVE_ENTRANCES].some((b) => b.name !== a.name && Math.abs(b.x - a.x) < 48 && a.z - b.z >= -4 && a.z - b.z < 46 && a.z < 135) || CAVE_ENTRANCES.some((b) => b.name === a.name)).map((a) => a.name));
-export function WorldMap({ game, hud }: P) {
-  const ref = useRef<HTMLCanvasElement>(null), mp = game.mini, S = mp.canvas.width;
-  const fl = FLOORS[floorAt(hud.x, hud.z)], mapa = hud.mapa, norte = !fl && mapa === "estrada";
-  // os lugares de caça deste mapa, do mais fraco ao mais forte
-  const spots = fl ? [] : game.world.spots.filter((s) => mapaDe(s.zone.z) === mapa).sort((a, b) => a.zone.levels[0] - b.zone.levels[0] || a.zone.levels[1] - b.zone.levels[1]);
-  const quem = (z: (typeof spots)[number]["zone"]) => z.mix ?? [[z.monster, z.groupSize[1]] as [string, number]];
-  const areas = fl ? [] : { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D, brejo: LUGARES_F }[mapa].filter((a) => !spots.some((s) => s.name === a.name));
-  useEffect(() => {
-    const c = ref.current!.getContext("2d")!;
-    c.imageSmoothingEnabled = true;
-    c.clearRect(0, 0, 960, 960);
-    c.filter = fl ? "sepia(.5) brightness(1.5)" : "sepia(.62) saturate(1.05) contrast(.96) brightness(1.42)";
-    c.drawImage(mp.canvas, 0, 0, 960, 960);
-    c.filter = "none";
-    // onde caçar o que as missões pedem
-    if (!fl)
-      for (const q of hud.quests.filter((e) => !e.done && !e.ready))
-        for (const z of spots.map((s) => s.zone).filter((e) => quem(e).some(([m]) => m === QUESTS.find((d) => d.id === q.id)!.monster))) {
-          c.beginPath();
-          c.arc(((z.x - mp.ox) / S) * 960, ((z.z - mp.oz) / S) * 960, (z.radius / S) * 960, 0, 7);
-          c.fillStyle = "#b0281e30";
-          c.strokeStyle = "#8a1a14";
-          c.lineWidth = 4;
-          c.setLineDash([12, 9]);
-          c.fill();
-          c.stroke();
-        }
-    c.setLineDash([]);
-  }, [mp.canvas, S, mp.ox, mp.oz, fl, hud.quests.map((q) => `${q.id}${q.ready}${q.done}`).join()]);
-  const pos = (x: number, z: number) => ({ left: `${((x - mp.ox) / S) * 100}%`, top: `${((z - mp.oz) / S) * 100}%` });
-  return (
-    <>
-      <div className="chart">
-        <canvas
-          ref={ref}
-          width={960}
-          height={960}
-          aria-label="Clique pra andar até lá"
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            game.walk(Math.round(mp.ox + ((e.clientX - r.left) / r.width) * S), Math.round(mp.oz + ((e.clientY - r.top) / r.height) * S));
-          }}
-        />
-        {areas.map((a) => <span key={a.name} className={`area${LOW.has(a.name) ? " low" : ""}`} style={pos(Math.max(mp.ox + S * 0.075, Math.min(mp.ox + S * 0.925, a.x)), Math.max(mp.oz + S * 0.06, a.z))}>{a.name}</span>)}
-        {!fl && mapa === "vale" && CAVE_ENTRANCES.map((a) => <span key={a.id} className="cave" style={pos(a.x, a.z)} {...tipFor(() => <><h5>{a.name}</h5><p>Entrada de caverna</p></>)} />)}
-        {!fl && regioesDe(mapa).map((r, i) => {
-          const perto = spots.some((s) => Math.hypot(s.zone.x - r.x, s.zone.z - r.z) < S * 0.05) ? S * 0.045 : 0; // sai de baixo do número do lugar de caça
-          return (
-            <button key={"r" + i} className="coleta" style={pos(r.x + perto, r.z + perto * 0.8)} aria-label={`${OFICIOS[r.of].ponto[r.tier]}. Ir até lá`} onClick={() => game.walk(r.x, r.z)} {...tipFor(() => <><h5>{OFICIOS[r.of].ponto[r.tier]}</h5><p>{OFICIOS[r.of].nome}, a partir do nível {NIVEL_T[r.tier]}</p></>)}>
-              <Icon of="itens" id={`ferr-${r.of}-1`} />
-            </button>
-          );
-        })}
-        {spots.map((s, i) => (
-          <button
-            key={s.id}
-            className="spot"
-            style={{ ...pos(s.zone.x, s.zone.z), "--c": threat(s.zone.levels[1], hud.level) } as React.CSSProperties}
-            aria-label={`${s.name}, níveis ${s.zone.levels.join(" a ")}. Ir até lá`}
-            onClick={() => game.walk(s.zone.x, s.zone.z)}
-            {...tipFor(() => (
-              <>
-                <h5>{i + 1}. {s.name}</h5>
-                <p>Níveis {s.zone.levels[0]} a {s.zone.levels[1]} · {s.zone.groups} bandos</p>
-                <p>{quem(s.zone).map(([m, n]) => `${n > 1 ? `${n} × ` : ""}${MONSTERS[m].name}`).join(", ")}</p>
-                <p className="good">{RENDA[s.renda].nome}</p>
-                <p>{MODO[s.modo]}. {s.dica}</p>
-                <p className="dim">Líder: {s.lider}{s.boss ? ", está lá agora!" : ` (${s.due ? LIDER_A_CADA : s.kills}/${LIDER_A_CADA} abates)`}</p>
-              </>
-            ))}
-          >
-            <b>{i + 1}</b>
-            {!areas.some((a) => Math.hypot(a.x - s.zone.x, a.z - s.zone.z) < 32) && <i>{s.name}</i>}
-          </button>
-        ))}
-        {mapa === "morro" && <span className="cave" style={pos(ESCONDERIJO_ENTRADA[0], ESCONDERIJO_ENTRADA[1])} {...tipFor(() => <><h5>Esconderijo dos Bandidos</h5><p>Masmorra, níveis 23 a 25, três andares e quatro chefes. Armas do Cofre (dano crítico) e o conjunto do Carcereiro</p></>)} />}
-        {mapa === "baixada" && <span className="cave" style={pos(CRIPTA_ENTRADA[0], CRIPTA_ENTRADA[1])} {...tipFor(() => <><h5>Cripta da Vila Velha</h5><p>Masmorra, níveis 20 a 22, três andares e quatro chefes. Armas mágicas e o conjunto do Caminhante</p></>)} />}
-        {mapa === "morro" && <span className="cave" style={pos(FORTIM_ENTRADA[0], FORTIM_ENTRADA[1])} {...tipFor(() => <><h5>Fortim Abandonado</h5><p>Masmorra de desafio, níveis 25 a 28, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro</p></>)} />}
-        {mapa === "brejo" && <span className="cave" style={pos(MOINHO_ENTRADA[0], MOINHO_ENTRADA[1])} {...tipFor(() => <><h5>Moinho Submerso</h5><p>Masmorra de desafio, níveis 34 a 37, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro</p></>)} />}
-        {norte && <span className="cave" style={pos(MINA_ENTRADA[0], MINA_ENTRADA[1])} {...tipFor(() => <><h5>Mina do Corvo</h5><p>Masmorra, níveis 14 a 18, três andares e três chefes</p></>)} />}
-        {norte && <span className="cave" style={pos(CELEIRO_ENTRADA[0], CELEIRO_ENTRADA[1])} {...tipFor(() => <><h5>Celeiro Abandonado</h5><p>Masmorra de garimpo, níveis 17 a 20, três andares e três chefes. Cai muito bronze e ferro</p></>)} />}
-        {hud.dots.filter((d) => d.k === "offer" || d.k === "ready").map((d, i) => <span key={i} className="qm" style={pos(d.x, d.z)}>{d.k === "offer" ? "!" : "?"}</span>)}
-        {fl && <><span className="stair" style={pos(...fl.up)}>▲</span>{fl.down && <span className="stair" style={pos(...fl.down)}>▼</span>}</>}
-        <span className="you" style={{ ...pos(hud.x, hud.z), rotate: `${Math.PI - hud.facing}rad` }} />
-      </div>
-      <p className="legend">{fl ? `${fl.name}, ${-fl.depth}º andar. ▲ sobe${fl.down ? ", ▼ desce" : ""}.` : "Os números são os lugares de caça: passe o mouse pra ver o que tem, clique pra andar até lá. As ferramentas mostram onde se coleta. ! é missão e o tracejado mostra onde caçar o que ela pede."}</p>
-    </>
   );
 }
 

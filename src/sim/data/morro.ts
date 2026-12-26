@@ -10,6 +10,7 @@
 //
 // Do sul pro norte: o pouso e os bichos do pé do morro; a estrada nova, a cozinha e as fundas no meio; em cima, a
 // pedreira, o casario, os tambores e, no fim da estrada, o Capataz.
+import { mataFora } from "./contornos";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
@@ -103,7 +104,7 @@ export function mata(x: number, z: number): number {
   const lz = z - MZ, blob = (cx: number, cz: number, rx: number, rz: number) => smooth(1.15 - Math.hypot((x - cx) / rx, (lz - cz) / rz));
   let f = Math.max(blob(96, 100, 34, 26), blob(-104, 104, 26, 24), blob(-28, 72, 18, 9) * 0.8, blob(28, 74, 16, 9) * 0.7, blob(-30, 28, 24, 12) * 0.85, blob(112, 26, 16, 14) * 0.7, blob(-112, 22, 18, 12) * 0.8, blob(-24, -32, 14, 16) * 0.8, blob(26, -34, 11, 12) * 0.7, blob(112, -40, 20, 22), blob(-110, -34, 18, 18), blob(-86, -110, 28, 18), blob(58, -112, 26, 16));
   f = Math.max(f, smooth((ruido(x + 31, z) - 0.86) * 5) * 0.5);
-  return Math.max(f, smooth((Math.max(Math.abs(x), Math.abs(lz)) - (MHALF - 11)) / 6));
+  return Math.max(f, mataFora("morro", x, lz));
 }
 // pinheiro solto só na crista dos barrancos, onde a raiz segura a pedra e ninguém conseguiu cortar
 export function arvoreSo(x: number, z: number): number {

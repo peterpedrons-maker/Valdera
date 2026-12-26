@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcos } from "./estrada-marcos";
 import { flameMesh } from "./flame";
@@ -127,6 +127,12 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
       rolled.add(mtx(X, -0.08, Z, s, rnd() * 6.28), rnd()), block(X, Z, 0.42), shade(X, Z, 1.2 * s, 0.7);
     }
   }
+  // onde a mata da beirada deixou vão, pedra e moita fecham
+  cercaViva("estrada", EZ, rnd, (x, z) => grid.free(x, z, 0.27), (x, z, pedra, s) => {
+    if (pedra) rocks.add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
+    else low.add(["bushDry", "bushBerry", "bushRed"][Math.floor(rnd() * 3)], mtx(x, -0.05, z, s * 1.05, rnd() * 6.28));
+    block(x, z, 0.45), shade(x, z, 1.3 * s, 0.65), bare(x, z, 0.6);
+  });
   rocks.build(g, mat), rolled.build(g, mat, true, DRAW.mid);
 
   // ------------------------------------------------------------------ rasteiras

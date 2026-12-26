@@ -183,7 +183,7 @@ comum, cada arma de masmorra tem um oitavo da chance de uma peça comum, e cada 
 ## 4. As terras
 
 **Por que o mundo é partido:** quando a Pedra-Mãe se quebrou, há 300 anos, a terra se quebrou junto. O mar entrou nas rachaduras
-e a capital, Aurem, foi parar do outro lado do **Mar Partido**. O mapa é desenhado por `tools/continente.html`.
+e a capital, Aurem, foi parar do outro lado do **Mar Partido**. A planta do mundo está em `src/sim/data/mundo.ts`.
 
 | Terra | Nível | Mapas | Como chega |
 |---|---|---|---|
@@ -195,6 +195,17 @@ e a capital, Aurem, foi parar do outro lado do **Mar Partido**. O mapa é desenh
 | **Aurem** | 72–100 | 6 | Barco na Subida do Passo |
 
 **O barco:** paga a passagem no cais, embarca e desce do outro lado. Uma missão curta libera cada rota na primeira vez.
+
+### O mapa-múndi e a forma das regiões
+
+A tecla M abre o mapa em andares, sem zoom livre: **Mundo → terra → região**. Clicar entra, o botão direito volta.
+
+- **A forma é uma só.** O contorno que se vê no mapa-múndi é a linha onde o jogador para de andar. Nenhum mapa é quadrado.
+- O contorno das regiões prontas sai de `tools/contornos.ts`, que lê o que existe em cada mapa e fecha em volta. As que faltam têm um contorno provisório,
+  encaixado nas vizinhas: **o mapa novo nasce dentro dele** e, depois de pronto, o gerador refaz a linha.
+- **O lugar também é um só.** A estrada que sai de uma região continua na outra: o Morro fica ao norte da Estrada, a Mata a leste da Baixada, o Brejo ao sul da Mata.
+- Entre duas regiões há sempre serra ou mata fechada (`serra` e `mataFora` em `contornos.ts`), e onde a mata deixa vão entra pedra ou moita. Parede invisível, nunca.
+- Mudou um mapa? `node tools/mundo.mjs fotos <mapa>` e `node tools/mundo.mjs regioes <mapa>` (com o `npm run dev` ligado). Mudou a planta do mundo? `mundo` e `terras`.
 
 ### Capital, cidade e vilarejo
 

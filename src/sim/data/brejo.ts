@@ -13,6 +13,7 @@
 //
 // Do norte pro sul: o Porto das Estacas, o arrozal, as talhas; o varal dos catadores, a eira, o curral; o enterro das canoas, a vila debaixo
 // d'água, o alambique; os tanques, a jangada, o coreto; e no fundo o dique que não segurou, o moinho e a comporta.
+import { fora, mataFora } from "./contornos";
 import { ninhos, type Modo, type Renda, type SpawnZone, type Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
@@ -108,8 +109,8 @@ function conta(x: number, lz: number): [number, number, number] {
     a = Math.min(a, (Math.hypot(x - ax - dx * t, lz - az - dz * t) - w) * 1.6);
   }
   // a encosta em volta; no sul o canal passa por ela
-  const e = Math.max(Math.abs(x), Math.abs(lz)), sai = lz > 100 ? 5 - Math.abs(x - canalX(lz)) : -9;
-  a = Math.min(a, Math.max((116 - e) * 0.5 + wob * 0.6, Math.min(sai + 2, 9)));
+  const e = fora("brejo", x, lz), sai = lz > 100 ? 5 - Math.abs(x - canalX(lz)) : -9;
+  a = Math.min(a, Math.max((-1.5 - e) * 0.5 + wob * 0.6, Math.min(sai + 2, 9)));
   const u = Math.min(a, dique);
   // o moinho está dentro d'água até a verga: a água encosta na porta, e o seco começa logo depois da soleira
   const moinho = Math.min(3, (104.4 - lz) * 1.4, 15 - Math.abs(x - 40) + wob, lz - 82 + wob);
@@ -172,7 +173,7 @@ export function terreiro(x: number, z: number): number {
 }
 // árvore de brejo: em moita, na beira da água. Nunca no meio de clareira nem no fundo
 export function mata(x: number, z: number): number {
-  const lz = z - FZ, a = umido(x, z), borda = smooth((Math.max(Math.abs(x), Math.abs(lz)) - (FHALF - 12)) / 6);
+  const lz = z - FZ, a = umido(x, z), borda = mataFora("brejo", x, lz);
   let f = smooth((ruido(x * 1.7 + 40, z * 1.7 - 12) - 0.42) * 2.6) * 0.8;
   f *= smooth((a + 6) / 4) * smooth((LAMA + 1 - a) / 2); // no charco, até a beira da água
   for (const [cx, cz, r] of LIMPO_F) f *= smooth((Math.hypot(x - cx, lz - cz) - r * 0.6) / 4);
