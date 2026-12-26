@@ -1,6 +1,7 @@
 import { MONSTERS, type Fx, type MonsterTpl, type Move, type Pool, type Status, type Traits } from "./data/monsters";
 import { SKILL } from "./data/skills";
 import { dentro, disco, faixa, fatia, pingo, quadrados, type Forma } from "./formas";
+import { marcaDe } from "./data/marcas";
 import { consume } from "./inventory";
 import { DIRS, cheb, type Mob, type TileWorld } from "./tiles";
 import type { ClassId } from "./types";
@@ -21,15 +22,19 @@ function vai(W: TileWorld, x: number, z: number, a: number, max: number): number
   for (let f = 0.5; f <= max; f += 0.5) if (W.map.blocked(Math.round(x + Math.sin(a) * f), Math.round(z + Math.cos(a) * f))) return Math.max(0.5, f - 0.25);
   return max;
 }
-const queda = (W: TileWorld, formas: Forma[], t = 0): Queda => ({ formas, t, tiles: quadrados(formas, (x, z) => W.map.blocked(x, z)) });
+const queda = (W: TileWorld, m: Mob, q: Move, formas: Forma[], t = 0): Queda => {
+  const b = m.sim.tpl.boss ? marcaDe(m.sim.tpl.id, q.id)?.b : 0;
+  if (b) for (const f of formas) f.b = b;
+  return { formas, t, tiles: quadrados(formas, (x, z) => W.map.blocked(x, z)) };
+};
 // golpe de uma pancada só. Nulo: daqui não alcança
 function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
   const me = W.me, R = q.r ?? 1, a = Math.atan2(me.x - m.x, me.z - m.z);
   if (!W.sees(m.x, m.z, me.x, me.z) || (q.go === "pula" && dist < 2)) return null;
-  const pega = (f: Forma[]) => (f.some((o) => dentro(o, me.x, me.z)) ? queda(W, f) : null); // só começa se for pegar quem está ali
+  const pega = (f: Forma[]) => (f.some((o) => dentro(o, me.x, me.z)) ? queda(W, m, q, f) : null); // só começa se for pegar quem está ali
   switch (q.s) {
-    case "alvo": return dist > R ? null : queda(W, [disco(me.x, me.z, 0.62)]);
-    case "area": return dist > R ? null : queda(W, [disco(me.x, me.z, 1.5)]);
+    case "alvo": return dist > R ? null : queda(W, m, q, [disco(me.x, me.z, 0.62)]);
+    case "area": return dist > R ? null : queda(W, m, q, [disco(me.x, me.z, 1.5)]);
     case "leque": return pega([fatia(m.x, m.z, 3.5, a, 0.5)]);
     case "arco": return pega([fatia(m.x, m.z, R + 0.5, a, 0.95)]);
     case "volta": return pega([disco(m.x, m.z, R + 0.5)]);
@@ -43,17 +48,19 @@ function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
         if (W.map.blocked(x, z)) break;
         tiles.push([x, z]);
       }
-      return tiles.length ? { tiles, formas: [faixa(m.x, m.z, a, (Math.hypot(ax, az) * tiles.length) / dist + 0.5)], t: 0 } : null;
+      if (!tiles.length) return null;
+      const o = queda(W, m, q, [faixa(m.x, m.z, a, (Math.hypot(ax, az) * tiles.length) / dist + 0.5)]);
+      return q.go ? { ...o, tiles } : o;
     }
     case "tabuleiro": {
       if (dist > 6) return null;
       const l: Forma[] = [];
       for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if ((i + j) % 2 === 0 && !W.map.blocked(me.x + i, me.z + j)) l.push(pingo(me.x + i, me.z + j));
-      return queda(W, l);
+      return queda(W, m, q, l);
     }
     case "curva": {
       const D = Math.round(Math.hypot(me.x - m.x, me.z - m.z));
-      return dist < 2 || dist > R ? null : queda(W, [fatia(m.x, m.z, D + 0.5, a, 1.3, D - 0.5)]);
+      return dist < 2 || dist > R ? null : queda(W, m, q, [fatia(m.x, m.z, D + 0.5, a, 1.3, D - 0.5)]);
     }
   }
   return null;
@@ -82,7 +89,7 @@ function quedas(W: TileWorld, m: Mob, q: Move, dist: number): Queda[] | null {
     // anel fechado em volta de você, com um oitavo aberto
     else if (q.s === "gaiola") l = [fatia(me.x, me.z, 2.9, (W.rng.int(0, 7) * Math.PI) / 4 + Math.PI, (Math.PI * 7) / 8 - 0.03, 1.5)];
     else { const o = umaSo(W, m, q, dist); if (o) l = o.formas; }
-    const o = queda(W, l, k * gap);
+    const o = queda(W, m, q, l, k * gap);
     if (o.tiles.length) out.push(o);
   }
   return out.length ? out : null;

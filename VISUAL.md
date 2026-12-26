@@ -104,7 +104,7 @@ o chão pintado aparece entre as touceiras. Folhagem solta usa o mesmo tamanho d
 
 ### Água que tem fundo (Brejo Fundo)
 
-- A superfície é uma lâmina só, na mesma altura (`aguaParada` em `water.ts`), e quem desce é o relevo: 0,3 m no raso, 1,1 m no fundo. O pé some na água sem truque.
+- A superfície é uma lâmina só, na mesma altura (`aguaParada` em `water.ts`), e quem desce é o relevo: 0,3 m no raso, 1,1 m no fundo. **Água é barreira** (REGRAS.md): só a beirinha se pisa, então a margem tem que se ler de longe, com barro escuro, junco ou areia antes da lâmina. Em masmorra, canal e tanque têm meio-fio (`agua` na planta, montado por `cave.ts`).
 - As cores vêm por mapa (`aguaMat`). Água parada: turva, quase sem espuma. A lâmina é desenhada antes de tudo que é transparente, então o **aviso de golpe aparece por cima dela**.
 - Beira e fundo são barro (`lodo` em `paintGround`), e não areia de praia.
 - O relevo é somado a tudo que se desenha. O que boia ou fica em estaca passa por `boia()` (`brejo-marcos.ts`), que desconta a altura do fundo ponto a ponto.
@@ -191,6 +191,9 @@ realista, não é anime, não é chibi.
 - Tocha sempre na parede do norte, a face que a câmera vê. Objeto encostado, nunca fechando corredor.
 - Golpe forte avisa com a **forma dele em vermelho** no chão (`src/game/avisos.ts`): risco claro na beirada e o miolo enchendo até a pancada. Nunca em quadrados. O desenho e o
   acerto saem da mesma conta (`src/sim/formas.ts`): golpe novo, forma nova lá, e nada de lista de quadrados à mão. Vermelho no chão nunca é enfeite.
+- **Marca do chefe**: só chefe pinta desenho dentro do aviso e recorta a beirada (dente de engrenagem, teia, chama, onda, espinho…). O recorte vale pro acerto também. Cada golpe tem
+  o seu em `src/sim/data/marcas.ts`, desenhado em `src/game/emblemas.ts`: sai do que se vê o chefe fazer, silhueta de uma cor só, que se entende em dois dedos de tela. Dois golpes do
+  mesmo chefe nunca têm a mesma marca, e `npm run sons` barra o chefe que vier sem. Bicho comum e raro ficam na forma lisa.
 
 ## 7. Plantas e pedras
 - Copa = cachos redondos de folha miúda, claros no lado do sol. Folha do mesmo tamanho em toda árvore.

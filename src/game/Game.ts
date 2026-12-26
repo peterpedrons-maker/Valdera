@@ -1,4 +1,5 @@
 import { Avisos } from "./avisos";
+import { marcaDe } from "../sim/data/marcas";
 import { pingo } from "../sim/formas";
 import * as THREE from "three";
 import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
@@ -975,7 +976,8 @@ export class Game {
       sfx.renasce();
     } else if (e.k === "floor") this.changeFloor(e.floor, e.dir);
     else if (e.k === "mark") {
-      this.avisos.poe(e.formas ?? e.tiles.map(([x, z]) => pingo(x, z)), e.t, e.id);
+      const dono = e.move?.id ? W.mobs.find((q) => q.id === e.id)?.sim.tpl : undefined;
+      this.avisos.poe(e.formas ?? e.tiles.map(([x, z]) => pingo(x, z)), e.t, e.id, dono?.boss ? marcaDe(dono.id, e.move!.id)?.d : undefined, e.color);
       if (e.move?.v) this.golpes.warn(e.move, e.tiles, e.t);
       const by = e.name && (W.mobs.find((q) => q.id === e.id) ?? W.corpses.find((c) => c.mob.id === e.id)?.mob);
       if (by) this.overlay.damage(this.above(by), e.name!, "cry");

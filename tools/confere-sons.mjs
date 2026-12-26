@@ -16,7 +16,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 const DIR = path.resolve("node_modules/.cache/confere-sons");
 const ENTRA = `import "/src/game/Game.ts";
 export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe } from "/src/game/audio.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { MAPA, CAVERNA, DENTRO } from "/src/game/sonoplasta.ts";
-export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
+export { MARCAS } from "/src/sim/data/marcas.ts"; export { temEmblema } from "/src/game/emblemas.ts"; export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
 await build({
   logLevel: "error",
   plugins: [{ name: "tabelas", enforce: "pre", resolveId: (id) => (id === "tabelas" ? "\0tabelas" : null), load: (id) => (id === "\0tabelas" ? ENTRA : null) }],
@@ -25,7 +25,7 @@ await build({
 const falta = [], diz = (q) => falta.push(q);
 const conta = {};
 {
-  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
+  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS, MARCAS, temEmblema } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
 
   // monstros e chefes: família de voz, e gravação pra cada fala dela
   for (const id of semVoz()) diz(`monstro "${id}" sem voz: ponha em FAMILIA (src/game/vozes.ts)`);
@@ -58,6 +58,21 @@ const conta = {};
     for (const p of r.split("|")) for (const [id] of receita(p.trim())) temSom(id) || diz(`"${c}/${k}": falta a gravação "${id}"`);
   }
   conta["golpes de chefe"] = golpes;
+
+  // a marca de cada golpe de chefe no chão: desenho que existe, e nada repetido no mesmo chefe
+  for (const t of Object.values(MONSTERS)) if (t.boss) {
+    const vistos = new Map(), usados = new Set();
+    for (const o of t.moves ?? []) for (const q of [o, o.then]) if (q?.id) {
+      const k = MARCAS[t.id]?.[q.id];
+      if (!k) { diz(`golpe "${q.name}" de "${t.id}": falta "${q.id}" em src/sim/data/marcas.ts`); continue; }
+      usados.add(q.id);
+      if (!temEmblema(k.d)) diz(`"${t.id}/${q.id}": não existe o desenho "${k.d}" em src/game/emblemas.ts`);
+      const igual = `${k.d}/${k.b}/${q.s}`, outro = vistos.get(igual);
+      if (outro && outro !== q.id) diz(`"${t.id}": "${q.id}" e "${outro}" pintam a mesma coisa no chão`);
+      vistos.set(igual, q.id);
+    }
+    for (const k of Object.keys(MARCAS[t.id] ?? {})) if (!usados.has(k)) diz(`marcas.ts: "${t.id}" não tem o golpe "${k}"`);
+  }
 
   // armas: com o que batem e, se atiram, o som do disparo
   const armas = Object.values(ITEMS).filter((i) => i.kind === "weapon" && i.weaponVisual);

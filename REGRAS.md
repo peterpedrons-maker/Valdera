@@ -688,6 +688,11 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 em uns 50 minutos e ao 13 em
 2 horas, sem morrer, nos dez caminhos das cinco classes.
 
+### Água
+
+**Água é barreira.** Ninguém entra nela, nem monstro: rio, lago, brejo, canal e tanque. Pisa-se só na beirinha molhada, na areia e no barro. Atravessa-se por ponte, dique ou tábua.
+Pesca-se da margem, com o cardume a até três quadrados, e só na parte funda: no raso não há peixe. Barco, se vier, é outro sistema.
+
 ### Spots: os lugares fixos de caça
 
 Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo.
@@ -764,7 +769,8 @@ Poucos monstros desviam até o nível 20; é nos mapas de cima que a arma precis
 
 ### O golpe de cada bicho
 
-Os quadrados ficam vermelhos antes de o golpe cair; sair deles é a defesa. **Atordoar interrompe.**
+A forma do golpe aparece em vermelho no chão antes de ele cair, e sair dela é a defesa. Leva quem estiver com o centro do quadrado dentro da forma. **Atordoar interrompe.**
+Chefe pinta a marca dele dentro do aviso e recorta a beirada; o recorte também conta.
 
 | Bicho | Golpe | Como escapar |
 |---|---|---|

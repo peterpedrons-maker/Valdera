@@ -3,7 +3,40 @@
 // quadrado dentro da forma. Assim, o que se vê é sempre o que vale.
 //  arco: anel ou fatia, em volta de (x, z): de r0 a r1, virado pra `a`, com `ha` de abertura pra cada lado (PI = volta inteira)
 //  faixa: reta que sai de (x, z) no rumo `a`: de f0 a f1 metros, com `hw` de meia largura
-export type Forma = { k: "arco"; x: number; z: number; r0: number; r1: number; a: number; ha: number } | { k: "faixa"; x: number; z: number; a: number; f0: number; f1: number; hw: number };
+//  b: beirada recortada (só chefe, data/marcas.ts). O recorte sai sempre pra fora do risco liso, e conta no acerto
+export type Forma = ({ k: "arco"; x: number; z: number; r0: number; r1: number; a: number; ha: number } | { k: "faixa"; x: number; z: number; a: number; f0: number; f1: number; hw: number }) & { b?: Borda };
+export const BORDA = { lisa: 0, dente: 1, teia: 2, chama: 3, petala: 4, cristal: 5, racha: 6, onda: 7, espinho: 8 } as const;
+export type Borda = (typeof BORDA)[keyof typeof BORDA];
+// recorte de 0 a 1 no ponto `t` (em dentes). A mesma conta está em GLSL logo abaixo
+const tri = (t: number) => 1 - Math.abs(2 * (t - Math.floor(t)) - 1);
+export function recorte(b: Borda | undefined, t: number): number {
+  switch (b) {
+    case 1: return Math.max(0, Math.min(1, Math.sin(t * 6.28318) * 2.5 + 0.5));
+    case 2: return Math.abs(Math.cos(t * 3.14159)) ** 3;
+    case 3: { const f = t - Math.floor(t); return f * f; }
+    case 4: return Math.abs(Math.sin(t * 3.14159));
+    case 5: return tri(t);
+    case 6: return tri(t) * 0.55 + tri(t * 2.7 + 0.3) * 0.45;
+    case 7: return 0.5 + 0.5 * Math.sin(t * 6.28318);
+    case 8: return tri(t) ** 4;
+  }
+  return 0;
+}
+export const RECORTE_GLSL = `
+float triF(float t) { return 1.0 - abs(2.0 * fract(t) - 1.0); }
+float recorte(float b, float t) {
+  if (b < 0.5) return 0.0;
+  if (b < 1.5) return clamp(sin(t * 6.28318) * 2.5 + 0.5, 0.0, 1.0);
+  if (b < 2.5) return pow(abs(cos(t * 3.14159)), 3.0);
+  if (b < 3.5) return fract(t) * fract(t);
+  if (b < 4.5) return abs(sin(t * 3.14159));
+  if (b < 5.5) return triF(t);
+  if (b < 6.5) return triF(t) * 0.55 + triF(t * 2.7 + 0.3) * 0.45;
+  if (b < 7.5) return 0.5 + 0.5 * sin(t * 6.28318);
+  return pow(triF(t), 4.0);
+}`;
+export const ALTO = 0.24; // quanto o recorte sai do risco, em metros
+export const dentes = (f: Forma) => (f.k === "arco" ? Math.max(6, Math.round(f.r1 * 5)) : 1.1); // em volta inteira · por metro
 export type Q = [number, number];
 const { PI, abs, sin, cos, hypot, atan2, floor, ceil } = Math;
 
@@ -18,10 +51,10 @@ export function dentro(f: Forma, x: number, z: number): boolean {
   const i = x - f.x, j = z - f.z;
   if (f.k === "faixa") {
     const u = i * sin(f.a) + j * cos(f.a), v = i * cos(f.a) - j * sin(f.a);
-    return u >= f.f0 - E && u <= f.f1 + E && abs(v) <= f.hw + E;
+    return u >= f.f0 - E && u <= f.f1 + E && abs(v) <= f.hw + ALTO * recorte(f.b, u * dentes(f)) + E;
   }
   const r = hypot(i, j);
-  if (r > f.r1 + E || r < f.r0 - E) return false;
+  if (r > f.r1 + ALTO * recorte(f.b, ((atan2(i, j) + PI) / (2 * PI)) * dentes(f)) + E || r < f.r0 - E) return false;
   if (f.ha >= PI) return true;
   const d = atan2(i, j) - f.a;
   return r > 0.01 && abs(atan2(sin(d), cos(d))) <= f.ha + E;

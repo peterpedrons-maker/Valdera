@@ -391,7 +391,7 @@ pra enterrar, e os mortos foram em canoa, amarrados numa estaca (os caixões do 
 trazem: porta, sino, panela. A cidade é o **Porto das Estacas** (Januário, a barqueira Bernarda, Cândida das canoas, o redeiro Ramiro, o pescador
 Genésio, a boticária Amparo, ferreiro, peixeira, estalajadeira, depósito, grifo e o menino Nico). Chega-se a pé pela **Estrada Afundada**, no
 sul da Mata do Breu. O **Moinho Submerso** (porta coberta até a verga, roda girando ao contrário) é a masmorra de desafio daqui: entra-se mergulhando.
-A água é de verdade: no raso se anda, no fundo não, e a passagem é por dique e tábua (`agua`, `fundo` e `tabua` em `src/sim/data/brejo.ts`).
+A água é barreira: ninguém entra nela, nem no raso. Pisa-se só na beirinha molhada, e a passagem é por barro, dique e tábua (`agua`, `umido`, `fundo` e `tabua` em `src/sim/data/brejo.ts`).
 
 ### A lista
 
@@ -580,7 +580,7 @@ ar.** Onze anos depois alguém abriu a comporta por fora. Ela desceu e fechou po
 |---|---|---|---|
 | 1. A casa da roda | A escada que sai da água, a corda de um catador que não voltou, o caderno parado no meio da linha, seis tulhas vazias (uma raspada a colher), sessenta anos de saco cheio com nome de freguês | Enfarinhados, ensacadoras, rebolos, massa azeda | **Balbina**, nas três peneiras |
 | 2. As doze mós | Onze casais girando pra esquerda e uma base vazia com o risco no chão, nove pratos e uma flor de papel nova, o rol sem nenhum nome riscado, o pote de fermento do ano da cheia | Os mesmos, e pitus na descida | **O Casal**, passeando na rampa dos sacos |
-| 3. A levada | NÃO ABRAM, a carvão, na altura de quem vem mergulhando; dezoito portas da Várzea na ordem das ruas, as cadeiras do coreto e a tuba areada; a comporta de dentro e o risco FECHEI; uma cama só, com um avental de homem passado | Bagres, pitus, os últimos da turma | **O Cevado**, no tanque do farelo, e **Damásia**, no sarilho |
+| 3. A levada | NÃO ABRAM, a carvão, na altura de quem vem pelo canal; o canal no meio, com uma passarela só; dezoito portas da Várzea na ordem das ruas, as cadeiras do coreto e a tuba areada; a comporta de dentro e o risco FECHEI; uma cama só, com um avental de homem passado | Bagres, pitus, os últimos da turma | **O Cevado**, no tanque do farelo, e **Damásia**, no sarilho |
 
 As missões ficam no Porto das Estacas: Rosalva (Balbina), Belmiro (o Casal), Genésio (o Cevado) e Januário (Damásia, depois do Boca-Larga).
 
