@@ -33,6 +33,9 @@ void main() {
 const FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uShallowD;
+uniform vec3 uRaso, uMeio, uFundo; // cor da água: rala, média e funda
+uniform float uEspuma; // 1 na beira de rio e lago; água parada quase não tem
+uniform float uTurva; // quanto o raso já tapa o chão
 uniform vec3 uSunDir;
 varying float vDepth;
 varying vec2 vFlow;
@@ -72,9 +75,9 @@ void main() {
 
   // corpo d'água: verde-claro transparente no raso → azul-petróleo no fundo
   float dd = clamp(d + (h0 - 0.48) * 0.1, 0.0, 1.0);
-  vec3 col = mix(vec3(0.17, 0.36, 0.30), vec3(0.05, 0.225, 0.25), smoothstep(0.05, 0.5, dd));
-  col = mix(col, vec3(0.022, 0.12, 0.17), smoothstep(0.45, 1.0, dd));
-  float alpha = mix(0.22, 0.93, smoothstep(0.0, 0.75, dd));
+  vec3 col = mix(uRaso, uMeio, smoothstep(0.05, 0.5, dd));
+  col = mix(col, uFundo, smoothstep(0.45, 1.0, dd));
+  float alpha = mix(uTurva, 0.93, smoothstep(0.0, 0.75, dd));
   // pincelada: a onda clareia a face virada pro sol e escurece o vale (mesmo traço das texturas)
   float wv = (h0 - hx) / e * uSunDir.x + (h0 - hz) / e * uSunDir.z;
   col *= 1.0 + clamp(wv * 0.3, -0.25, 0.4) * smoothstep(0.02, 0.3, d);
@@ -82,7 +85,7 @@ void main() {
   col += vec3(0.05, 0.09, 0.09) * cr * smoothstep(0.1, 0.5, d);
   // luz dançando no fundo raso
   float ca = abs(vn(vW * 2.6 + uTime * 0.35) - vn(vW * 2.9 - uTime * 0.3 + 9.0));
-  col += vec3(0.5, 0.6, 0.42) * smoothstep(0.09, 0.0, ca) * (1.0 - smoothstep(0.1, 0.5, d)) * 0.3;
+  col += vec3(0.5, 0.6, 0.42) * smoothstep(0.09, 0.0, ca) * (1.0 - smoothstep(0.1, 0.5, d)) * 0.3 * uEspuma;
 
   // reflexo: céu em cima, linha escura das árvores perto do horizonte
   float ndv = max(dot(N, V), 0.0);
@@ -109,7 +112,7 @@ void main() {
     float st = vn(vec2((q.x - uTime * sp * 1.2) * 0.5, q.y * 2.2)) * 0.65 + vn(vec2((q.x - uTime * sp * 1.5) * 1.6, q.y * 4.5)) * 0.35;
     foam += smoothstep(0.66, 0.9, st) * 0.4 * calm;
   }
-  foam = clamp(foam, 0.0, 1.0);
+  foam = clamp(foam, 0.0, 1.0) * uEspuma;
   col = mix(col, vec3(0.62, 0.74, 0.74), foam * 0.6);
   alpha = max(alpha, foam * 0.6);
   alpha *= smoothstep(0.0, 0.03, d + 0.012); // borda macia contra a areia
@@ -117,6 +120,50 @@ void main() {
   gl_FragColor = vec4(col, alpha);
   #include <fog_fragment>
 }`;
+
+type Cor = [number, number, number];
+// o mesmo shader em toda água do jogo: só mudam as cores
+export const aguaMat = (raso: Cor, meio: Cor, fundo: Cor, turva: number, espuma = 1) => new THREE.ShaderMaterial({
+  vertexShader: VERT,
+  fragmentShader: FRAG,
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uShallowD: { value: SHALLOW / 3 }, uSunDir: { value: new THREE.Vector3(16, 13, 7).normalize() }, uRaso: { value: new THREE.Vector3(...raso) }, uMeio: { value: new THREE.Vector3(...meio) }, uFundo: { value: new THREE.Vector3(...fundo) }, uTurva: { value: turva }, uEspuma: { value: espuma } }]),
+  transparent: true,
+  fog: true,
+  side: THREE.DoubleSide,
+});
+// água parada de um mapa inteiro, em blocos de 32 m: só existe onde `dentro` passa de zero. A altura é uma só; quem desce é o chão
+export function aguaParada(cz: number, half: number, nivel: number, dentro: (x: number, z: number) => number, cheio: number, mat: THREE.Material): THREE.Mesh[] {
+  const L: THREE.Mesh[] = [], B = 32;
+  for (let bz = -half; bz < half; bz += B) for (let bx = -half; bx < half; bx += B) {
+    const w = Math.min(B, half - bx), h = Math.min(B, half - bz), id = new Map<number, number>(), pos: number[] = [], dep: number[] = [], idx: number[] = [];
+    const v = (i: number, j: number) => {
+      const k = j * 64 + i, o = id.get(k);
+      if (o !== undefined) return o;
+      const x = bx + i, z = cz + bz + j;
+      pos.push(x, nivel, z), dep.push(Math.max(-0.5, Math.min(1, dentro(x, z) / cheio))), id.set(k, id.size);
+      return id.size - 1;
+    };
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const X = bx + i, Z = cz + bz + j;
+      if (Math.max(dentro(X, Z), dentro(X + 1, Z), dentro(X, Z + 1), dentro(X + 1, Z + 1)) < 0) continue;
+      const a = v(i, j), b = v(i + 1, j), c = v(i, j + 1), d = v(i + 1, j + 1);
+      idx.push(a, c, b, b, c, d);
+    }
+    if (!idx.length) continue;
+    const g = new THREE.BufferGeometry(), n = dep.length;
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("depth", new THREE.Float32BufferAttribute(dep, 1));
+    g.setAttribute("rc", new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+    g.setAttribute("flow", new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+    g.setIndex(idx);
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat);
+    m.renderOrder = -5; // antes de tudo que é transparente: aviso de golpe no chão aparece por cima da água
+    L.push(m);
+  }
+  mat.depthWrite = false;
+  return L;
+}
 
 export function buildWater(): { mesh: THREE.Mesh; update(t: number): void } {
   const pos: number[] = [], rc: number[] = [], dep: number[] = [], flo: number[] = [], idx: number[] = [];
@@ -190,14 +237,7 @@ export function buildWater(): { mesh: THREE.Mesh; update(t: number): void } {
   geo.setIndex(idx);
   geo.computeBoundingSphere();
 
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: VERT,
-    fragmentShader: FRAG,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uShallowD: { value: SHALLOW / RIVER_D }, uSunDir: { value: new THREE.Vector3(16, 13, 7).normalize() } }]),
-    transparent: true,
-    fog: true,
-    side: THREE.DoubleSide,
-  });
+  const mat = aguaMat([0.17, 0.36, 0.3], [0.05, 0.225, 0.25], [0.022, 0.12, 0.17], 0.22);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = 1;
   mesh.receiveShadow = false;

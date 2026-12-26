@@ -1,3 +1,4 @@
+import { FZ } from "./brejo";
 import { DZ } from "./breu";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
@@ -18,6 +19,7 @@ export const POLEIROS: Poleiro[] = [
   { mapa: "estrada", nome: "Posto da Estrada", x: -21, z: 97 + EZ, desce: [-18, 99 + EZ] },
   { mapa: "morro", nome: "Pouso dos Canteiros", x: 26, z: 83 + MZ, desce: [23, 87 + MZ] },
   { mapa: "breu", nome: "Pouso da Lanterna", x: -89, z: 58 + DZ, desce: [-89, 54 + DZ] },
+  { mapa: "brejo", nome: "Porto das Estacas", x: 85, z: -96 + FZ, desce: [82, -92 + FZ] },
 ];
 export const poleiroDe = (m: Mapa) => POLEIROS.find((p) => p.mapa === m);
-export const PRECO_VOO: Partial<Record<Mapa, number>> = { vale: 100, estrada: 150, morro: 260, breu: 380 }; // pelo destino
+export const PRECO_VOO: Partial<Record<Mapa, number>> = { vale: 100, estrada: 150, morro: 260, breu: 380, brejo: 460 }; // pelo destino

@@ -389,6 +389,7 @@ export interface GroundFns {
   yard: (x: number, z: number) => number; // 0..1 (terra pisada em volta das casas)
   biome: (x: number, z: number) => { autumn: number; dark: number; dry: number; lush: number; waste: number };
   po?: (x: number, z: number) => number; // 0..1 (pó e lasca de pedra cobrindo a terra: pedreira)
+  lodo?: [number, number, number]; // beira e fundo da água são barro desta cor, e não areia (brejo)
   folha?: number; // 0..1: quanto do folhiço aparece (mata de pinheiro quase não tem folha solta, e chão calmo ajuda a ver)
   tons?: Partial<typeof TONE>; // cores próprias do gramado deste mapa
   ao: (x: number, z: number) => number; // 0..1 (sombra de contato de árvores, casas e pedras)
@@ -518,7 +519,10 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       if (pz > 0) paved = Math.max(paved, sm01(pz * 2.2 + (a3 - 0.5) * 0.5 - 0.15));
       // --- água: fundo de cascalho, escurecendo; margem de areia
       const w = f.water(x, z);
-      if (w.depth > 0) (sand = 1), (wet = Math.min(1, 0.35 + w.depth * 1.5)), (dirt = leaf = rock = paved = 0);
+      if (f.lodo && (w.depth > 0 || w.bank > 0)) {
+        const k = w.depth > 0 ? 1 : sm01(w.bank * 1.5 + (a3 - 0.5) * 0.7);
+        mix(f.lodo, k), (dirt = Math.max(dirt, k)), (wet = k * Math.min(1, 0.4 + w.depth * 0.9)), (leaf *= 1 - k), (rock *= 1 - k), (paved *= 1 - k);
+      } else if (w.depth > 0) (sand = 1), (wet = Math.min(1, 0.35 + w.depth * 1.5)), (dirt = leaf = rock = paved = 0);
       else if (w.bank > 0) (sand = sm01(w.bank * 1.5 + (a3 - 0.5) * 0.7)), (wet = sm01((w.bank - 0.72) * 4) * 0.45);
       if (f.po) sand = Math.max(sand, sm01(Q[4] * 1.5 + (a2 - 0.5) * 1.1 + (a3 - 0.5) * 0.5 - 0.35) * (1 - on * 0.75));
       if (f.inWheat(x, z)) (soil = 1), (dirt = leaf = 0);

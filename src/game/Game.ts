@@ -12,6 +12,7 @@ import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
 import { ANDAR, TEMPLE, TERRAS, VOLTA, type Montada } from "./terras";
 import { type Floor, FLOORS, FS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
+import * as F from "../sim/data/brejo";
 import { terrainH } from "../sim/terrain";
 import { flood } from "../sim/collision";
 import { GCD, TileWorld, cheb, type Corpse, type Ev, type EvColeta, type Mob } from "../sim/tiles";
@@ -766,7 +767,12 @@ export class Game {
     const agua = (r: Regiao, x: number, z: number) => {
       if (!longe(J.pontos, x, z, 3) || cheb(x, z, W.me.x, W.me.z) < 3) return false;
       if (andar) { const a = x - andar.ox, b = z - andar.oz; if (a < 23 || a > 36 || b < 10 || b > 14) return false; } // o tanque da cisterna
-      else if (!deepWater(x, z) || waterAt(x, z).inside < SHALLOW + 0.4) return false;
+      else if (r.mapa === "brejo") {
+        if (F.agua(x, z) < F.RASO + 0.4 || F.tabua(x, z)) return false;
+        let margem = 0;
+        for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) margem += +W.free(x + i, z + j);
+        return margem > 4 && longe(gente, x, z, 4);
+      } else if (!deepWater(x, z) || waterAt(x, z).inside < SHALLOW + 0.4) return false;
       let pe = 0, pier = false;
       for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
         if (W.free(x + i, z + j)) pe |= z + j < riverZ(x + i) ? 1 : 2; // de que margem
@@ -1311,7 +1317,7 @@ export class Game {
       this.casas.junta(land.casas);
       this.luzes.adota(g);
       const S = T.half * 2 + 1;
-      const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && land.grid.free(i - T.half, j - T.half + T.cz, 0.27), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
+      const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
       this.montadas[to] = { g, land, abertos };
       T.povoa(this.critters);
       this.ambient.junta(land.smokes);

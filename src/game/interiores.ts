@@ -643,6 +643,27 @@ const FAZ: Record<TipoCasa, (d: Dentro) => void> = {
     for (const [i, j, c] of [[8, 5, "#8a7a54"], [8, 6, "#9a8660"], [0, 6, "#7a8a54"]] as const) p.push(sack(c, [X(i), 0.05, Z(j)], 1.05), smooth(ball(0.17), "#6a9a44", [X(i), 0.68, Z(j)], [1, 0.45, 1], "#b0d070", DETAIL.foliage));
     lampiao(d, X(4) + 0.1, 1.8);
   },
+  // peixaria do porto: gelo não tem, então é sal, fumaça e panela. A rede do teto é a que o Ramiro está devendo
+  peixaria(d) {
+    const { p, X, Z, f } = d;
+    const px = (x: number, y: number, z: number, i: number, k = 1): Geo[] => [smooth(ball(0.13 * k), ["#8aa0b0", "#a89478", "#7a9a8a"][i % 3], [x, y, z], [0.62, 0.42, 1.9], ["#e4eef4", "#ecd8b8", "#c8e4d4"][i % 3], DETAIL.none), pc(new THREE.ConeGeometry(0.08 * k, 0.14 * k, 4), "#7a90a0", [x, y, z + 0.27 * k], { tex: 0, r: [-1.57, 0, 0], s: [1, 1, 0.4] })];
+    balcao(d, 2, 7, 1, "#4a6a70", "#7a9ea4");
+    p.push(T(5.4, 0.05, 0.62, [X(4) + 0.5, 1.05, Z(1)], "#6e8286", "#8ea4a8"));
+    for (let i = 0; i < 13; i++) p.push(...px(X(2) + 0.1 + i * 0.4, 1.14, Z(1) + (i % 2) * 0.06 - 0.06, i, 0.9 + (i % 3) * 0.12));
+    // defumador: vara em cima de vara, com a brasa embaixo
+    for (const s of [-1, 1]) p.push(T(0.1, 2.3, 0.1, [X(1) + s * 1.35, 1.15, f + 0.3], ME, MET));
+    for (const [k, y] of [1.2, 1.65, 2.1].entries()) { p.push(T(2.8, 0.05, 0.05, [X(1), y, f + 0.3], MA, MAT)); for (let i = 0; i < 9; i++) p.push(smooth(ball(0.1), i % 2 ? "#a8703c" : "#8a5a30", [X(1) - 1.2 + i * 0.3, y - 0.2, f + 0.3], [0.42, 1.7, 0.7], "#e0a868", DETAIL.none), pc(new THREE.ConeGeometry(0.06, 0.1, 4), "#7a4e2a", [X(1) - 1.2 + i * 0.3, y - 0.41, f + 0.3], { tex: 0 })), void k; }
+    lareira(d, X(5) + 0.2, 1.9);
+    estante(d, X(9) - 0.1, 2.5, [0.55, 1.05, 1.55], (x, y, z, i, k) => p.push((i + k) % 2 ? pot(["#5a7a8a", "#c8b088", "#6a8a7a"][i % 3], [x, y, z], 0.6) : smooth(cyl(0.12, 0.11, 0.24, 12), "#e4dcc8", [x, y + 0.12, z], 1, "#ffffff", DETAIL.none)), 0.3);
+    // rede no teto, com boia de vidro
+    for (let i = 0; i < 12; i++) p.push(corda([[X(1) + i * 0.72, 2.5, Z(2) - 0.6], [X(1) + 0.3 + i * 0.72, 2.22 + Math.abs(i - 5.5) * 0.02, Z(2) + 0.1], [X(1) + i * 0.72, 2.5, Z(2) + 0.8]], 0.011));
+    for (let i = 0; i < 4; i++) p.push(corda([[X(1), 2.5 - (1 - Math.abs(i - 1.5) / 1.5) * 0.24, Z(2) - 0.6 + i * 0.46], [X(5), 2.42 - (1 - Math.abs(i - 1.5) / 1.5) * 0.24, Z(2) - 0.6 + i * 0.46], [X(9), 2.5 - (1 - Math.abs(i - 1.5) / 1.5) * 0.24, Z(2) - 0.6 + i * 0.46]], 0.011));
+    for (const [x, c, t] of [[X(3), "#2a7a6a", "#a8f0d8"], [X(6), "#2a5a8a", "#a8d4f8"], [X(8), "#3a8a4a", "#b8f0b0"]] as const) p.push(smooth(ball(0.13), c, [x, 2.16, Z(2) + 0.1], 1, t, DETAIL.none));
+    mesa(d, X(2), Z(4), 2.2, 0.95), mesa(d, X(8), Z(4), 2.2, 0.95);
+    for (const x of [X(2), X(8)]) { p.push(...[-0.5, 0.5].map((a) => smooth(lathe([[0.001, 0], [0.12, 0.01], [0.18, 0.08], [0.16, 0.08], [0.001, 0.04]], 12), "#c8bca0", [x + a, 0.83, Z(4)], 1, "#f4ecd8", DETAIL.none))), castical(d, x, 0.82, Z(4) - 0.2), cadeira(d, x - 0.5, Z(5)), cadeira(d, x + 0.5, Z(5)); }
+    barril(d, X(0), Z(3), 3), barril(d, X(0), Z(4), 5), p.push(sack("#e4e0d4", [X(10), 0.05, Z(5)], 1), sack("#e4e0d4", [X(10) - 0.1, 0.05, Z(6)], 0.95));
+    tapete(d, X(5), Z(4), 1.8, 2.2, "#2a5a68", "#c8b888"), lampiao(d, X(3) + 0.4), lampiao(d, X(7) + 0.2);
+  },
   // casa de quem pesca: rede, varas, cama e fogareiro
   cabana(d) {
     const { p, X, Z, f } = d;

@@ -203,7 +203,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
             <div className="modal">
               <Win id="morte" title="Você caiu" paper>
                 <p>{hud!.dead.by} foi forte demais. {data.prova ? "Aqui não se perde nada: tente de novo." : `Você perdeu ${hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.`}</p>
-                <Btn main onClick={() => game!.respawn()}>{data.prova ? "Levantar" : { vale: "Acordar no portão", estrada: "Acordar no Posto", morro: "Acordar no Pouso", baixada: "Acordar na Porteira", breu: "Acordar na Lanterna" }[hud!.mapa]}</Btn>
+                <Btn main onClick={() => game!.respawn()}>{data.prova ? "Levantar" : { vale: "Acordar no portão", estrada: "Acordar no Posto", morro: "Acordar no Pouso", baixada: "Acordar na Porteira", breu: "Acordar na Lanterna", brejo: "Acordar no Porto" }[hud!.mapa]}</Btn>
               </Win>
             </div>
           )}

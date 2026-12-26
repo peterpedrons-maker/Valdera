@@ -558,6 +558,8 @@ export const PALETTES: Record<string, Pal> = {
   willow: { dark: "#40602f", mid: "#7ba04e", light: "#bfd482" },
   pine: { dark: "#16372f", mid: "#2f6249", light: "#6f9c64" },
   breu: { dark: "#0f2a26", mid: "#275044", light: "#5c8a62" },
+  brejo: { dark: "#26401f", mid: "#567238", light: "#a4b45c" },
+  brejoSeco: { dark: "#3a4422", mid: "#75793a", light: "#bcb866" },
   breuAzul: { dark: "#112c33", mid: "#2b5358", light: "#6a968c" },
   pineBlue: { dark: "#173539", mid: "#356163", light: "#77a497" },
   dry: { dark: "#5e5030", mid: "#978550", light: "#c9b87c" },
@@ -753,6 +755,27 @@ export function willow(seed: number): Plant {
   }
   for (let i = 0; i < 5; i++) puff(cards, new THREE.Vector3(Math.cos(i * 1.257) * 0.55, 2.62 + r() * 0.15, Math.sin(i * 1.257) * 0.55), 0.5, 10, CELL.oak, pal, r, crown, 1.5);
   puff(cards, new THREE.Vector3(0.05, 2.95, 0), 0.5, 10, CELL.oak, pal, r, crown, 1.5);
+  return { wood: merge(parts), leaves: cards.build() };
+}
+
+// árvore de brejo: em pé sobre as raízes, copa baixa e espalhada, barba-de-velho pendurada
+export function mangue(seed: number, palName: string): Plant {
+  const r = rng(seed * 317 + 9), pal = PALETTES[palName], cards = new Cards(), bark = "#54483a", barkT = "#8c7e66", H = 1.7 + r() * 0.4, lean = (r() - 0.5) * 0.5;
+  const parts = [tube([[0, 0.42, 0], [lean * 0.3, 1.0, 0.03], [lean, H, lean * 0.3]], [0.24, 0.17, 0.12], bark, barkT, 8, 0, DETAIL.bark, seed)];
+  const nr = 6 + Math.floor(r() * 2);
+  for (let i = 0; i < nr; i++) { const a = (i / nr) * 6.283 + r() * 0.5, d = 0.62 + r() * 0.4; parts.push(tube([[0, 0.62 + r() * 0.14, 0], [Math.cos(a) * d * 0.62, 0.42, Math.sin(a) * d * 0.62], [Math.cos(a) * d, -0.4, Math.sin(a) * d]], [0.1, 0.075, 0.045], bark, barkT, 5, 0, DETAIL.bark, seed + i)); }
+  const crown = new THREE.Vector3(lean, H + 0.5, lean * 0.3), md = new THREE.Color("#7c8462"), lt = new THREE.Color("#b2b48c"), c = new THREE.Color(), nb = 6;
+  for (let i = 0; i < nb; i++) {
+    const a = (i / nb) * 6.283 + r() * 0.5, out = 1.05 + r() * 0.5, e = new THREE.Vector3(lean + Math.cos(a) * out, H + 0.35 + r() * 0.35, lean * 0.3 + Math.sin(a) * out);
+    parts.push(tube([[lean, H - 0.15, lean * 0.3], [(lean + e.x) / 2, H + 0.25, e.z / 2], [e.x, e.y, e.z]], [0.09, 0.055, 0.02], bark, barkT, 5, 0, DETAIL.bark, seed + i + 9));
+    puff(cards, e, 0.5 + r() * 0.12, 9, CELL.oak, pal, r, crown, 1.7);
+    // barba-de-velho: fita estreita que cai da ponta do galho
+    for (let k = 0; k < 2; k++) {
+      const a2 = a + (k - 0.5) * 0.4, top = new THREE.Vector3(lean + Math.cos(a2) * out * 1.08, e.y - 0.05, lean * 0.3 + Math.sin(a2) * out * 1.08), len = 0.55 + r() * 0.5, side = new THREE.Vector3(-Math.sin(a2), 0, Math.cos(a2));
+      cards.strip([0, 0.5, 1].map((q) => top.clone().add(new THREE.Vector3(0, -len * (1 - q), 0))), side, () => 0.3, CELL.willow, (q) => c.copy(md).lerp(lt, q), (p2) => _b.set(p2.x, 0.6, p2.z).normalize(), (q) => 1.6 - q);
+    }
+  }
+  for (let i = 0; i < 3; i++) puff(cards, new THREE.Vector3(lean + Math.cos(i * 2.1) * 0.5, H + 0.85, lean * 0.3 + Math.sin(i * 2.1) * 0.5), 0.55, 10, CELL.oak, pal, r, crown, 1.7);
   return { wood: merge(parts), leaves: cards.build() };
 }
 

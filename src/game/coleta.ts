@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { Ponto } from "../sim/coleta";
+import { NIVEL, naBrejo } from "../sim/data/brejo";
 import type { OficioId } from "../sim/data/oficios";
+import { terrainH } from "../sim/terrain";
 import type { Tier } from "../sim/types";
 import { SOLTA } from "./clips";
 import { DETAIL } from "./detail";
@@ -135,8 +137,9 @@ export function ferramentaGeo(of: OficioId, n: number): Geo {
 
 // ------------------------------------------------------------------ no mundo
 interface Vista { p: Ponto; g: THREE.Group; abalo: number; some: number }
-// altura da água: a do Vale fica rente ao chão, a da cisterna é um tanque
-const nivelAgua = (x: number) => (x >= 400 ? 0.12 : 0);
+// altura da água: a do Vale fica rente ao chão, a da cisterna é um tanque, a do Brejo tem fundo de verdade.
+// Tudo que se desenha já soma o relevo
+const nivelAgua = (x: number, z: number) => (x >= 400 ? 0.12 : naBrejo(z) ? NIVEL - terrainH(x, z) : 0);
 export class Coleta {
   private vistas = new Map<number, Vista>();
   private indo: Vista[] = [];
@@ -173,7 +176,7 @@ export class Coleta {
         // cardume: três peixes rondando, com o lombo de fora
         if (p.of === "pesca") for (let k = 0; k < 3; k++) { const m = this.malha(this.geo(p)[0], false); m.castShadow = false; m.scale.setScalar(p.tier === "baixo" ? 0.44 : 0.58); g.add(m); }
         else this.geo(p).forEach((q, i) => g.add(this.malha(q, i > 0)));
-        g.position.set(p.x, p.of === "pesca" ? nivelAgua(p.x) : 0, p.z);
+        g.position.set(p.x, p.of === "pesca" ? nivelAgua(p.x, p.z) : 0, p.z);
         g.rotation.y = p.of === "ervas" ? p.seed : 0; // veio e fita olham pra câmera
         this.onde.add(g);
         this.vistas.set(p.id, (v = { p, g, abalo: 0, some: 0 }));
@@ -190,7 +193,7 @@ export class Coleta {
           m.position.set(Math.sin(a) * R, -0.075 + Math.sin(T * 1.7 + k * 2) * 0.035, Math.cos(a) * R);
           m.rotation.set(0, a + Math.PI / 2 + Math.sin(T * 7 + k) * 0.14, 0);
         }
-        if (brilha && v.g.visible && Math.random() < 0.14) this.vfx.ring(new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, 0, p.z + (Math.random() - 0.5) * 0.6), 0.34 + Math.random() * 0.3, 0.9, "#dff4f8", 0.05, nivelAgua(p.x) + 0.02);
+        if (brilha && v.g.visible && Math.random() < 0.14) this.vfx.ring(new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, 0, p.z + (Math.random() - 0.5) * 0.6), 0.34 + Math.random() * 0.3, 0.9, "#dff4f8", 0.05, nivelAgua(p.x, p.z) + 0.02);
         continue;
       }
       // um brilho de vez em quando: de longe se sabe que ali tem coisa
@@ -227,7 +230,7 @@ export class Coleta {
     if (this.fio) this.fio.visible = this.boia!.visible = !!ponta;
     if (ponta && p) {
       this.puxao = Math.max(0, this.puxao - dt * 2.6);
-      const y = nivelAgua(p.x) + 0.03 + Math.sin(performance.now() / 420) * 0.012 - Math.sin(this.puxao * Math.PI) * 0.09;
+      const y = nivelAgua(p.x, p.z) + 0.03 + Math.sin(performance.now() / 420) * 0.012 - Math.sin(this.puxao * Math.PI) * 0.09;
       const b = this.boia!.position, nagua = new THREE.Vector3(p.x, y, p.z), pende = ponta.clone().add(new THREE.Vector3(0, -0.5, 0));
       if (fase === "lanca" && t < SOLTA) b.lerp(pende, this.solta < 0 ? 1 - Math.exp(-14 * dt) : 1), (this.solta = -1); // pendurada, balançando atrás da ponta
       else if (fase === "lanca" && t < SOLTA + VOO_BOIA) {
@@ -239,7 +242,7 @@ export class Coleta {
         if (fase === "lanca" && this.solta === 1) {
           caiu = true;
           this.solta = 0;
-          this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 0.7, 0.6, "#ffffff", 0.06, nivelAgua(p.x) + 0.02);
+          this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 0.7, 0.6, "#ffffff", 0.06, nivelAgua(p.x, p.z) + 0.02);
           for (let i = 0; i < 8; i++) this.vfx.spark({ pos: new THREE.Vector3(p.x, y + 0.05, p.z), vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.9 + Math.random() * 1.1, (Math.random() - 0.5) * 1.4), color: "#ffffff", color2: "#8ad0e8", life: 0.4, size: 3, drag: 1.5 });
         }
         b.copy(nagua);
@@ -265,7 +268,7 @@ export class Coleta {
   }
   // fisgou: peixe, ou concha enroscada
   fisga(p: Ponto, id: string) {
-    const y = nivelAgua(p.x), casca = /^(concha|perola)/.test(id), k = casca ? `concha-${p.tier}` : `pesca-${p.tier}-${p.seed % 2}`;
+    const y = nivelAgua(p.x, p.z), casca = /^(concha|perola)/.test(id), k = casca ? `concha-${p.tier}` : `pesca-${p.tier}-${p.seed % 2}`;
     if (casca && !this.geos.has(k)) this.geos.set(k, [conchaGeo(p.tier)]);
     const m = this.malha(casca ? this.geos.get(k)![0] : this.geos.get(k)?.[1] ?? this.geo(p)[1], false), t = casca ? 0.9 : p.tier === "baixo" ? 0.46 : 0.62;
     this.pego?.m.removeFromParent();
@@ -279,7 +282,7 @@ export class Coleta {
   bate(p: Ponto) {
     if (p.of === "pesca") {
       this.puxao = 1;
-      return this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 0.5, 0.7, "#e8f8fc", 0.06, nivelAgua(p.x) + 0.02);
+      return this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 0.5, 0.7, "#e8f8fc", 0.06, nivelAgua(p.x, p.z) + 0.02);
     }
     const v = this.vistas.get(p.id);
     if (v) v.abalo = 1;

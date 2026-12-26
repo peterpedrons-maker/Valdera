@@ -18,7 +18,7 @@ import type { Area, Biome, Plateau } from "./vale";
 
 export const DZ = -1260;
 export const DHALF = 130;
-export const naBreu = (z: number) => z <= -1120;
+export const naBreu = (z: number) => z <= -1120 && z > -1400; // mais longe já é o Brejo Fundo (brejo.ts)
 export const OESTE_D = 40; // z local por onde se chega
 
 const smooth = (t: number) => {
@@ -63,6 +63,7 @@ export const BARRANCOS_D: Plateau[] = [
 // ------------------------------------------------------------------ lugares
 export const POUSO_D = { x: -90, z: 46 + DZ };
 export const CHEGADA_D: [number, number] = [-120, OESTE_D + DZ]; // vindo da Baixada, pela estrada da madeira
+export const CHEGADA_D_SUL: [number, number] = [Math.round(breuX(118)), 120 + DZ]; // voltando do Brejo Fundo
 export const POUSO_D_VOLTA: [number, number] = [-88, 51 + DZ]; // onde se acorda depois de morrer aqui
 export const MARCOS_D = {
   pouso: [-90, 46] as P2,

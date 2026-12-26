@@ -1,6 +1,7 @@
 import type { StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
+import { FZ } from "./brejo";
 import { DZ } from "./breu";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
@@ -139,7 +140,11 @@ export const REGIOES: Regiao[] = [
   // Mata do Breu: madeira e erva
   ...R("breu", DZ, "lenhador", "medio", [-56, 92, 32, 6], [30, 80, 34, 6], [50, 20, 34, 6], [-60, -30, 36, 6], [20, -60, 38, 6]),
   ...R("breu", DZ, "ervas", "medio", [-74, 20, 30, 5], [90, 60, 32, 5], [-20, -90, 40, 5], [90, -50, 34, 4]),
-  // água de verdade só no Vale: lambari na margem, dourado no fundo do lago. E a cisterna do Fortim, onde o peixe está fechado há trezentos anos
+  // Brejo Fundo: erva de beira d'água e peixe grande por toda parte. Pedra não tem: afundou
+  ...R("brejo", FZ, "ervas", "medio", [-40, -84, 34, 6], [30, -14, 34, 5], [-80, 66, 34, 6], [70, 62, 34, 5]),
+  ...R("brejo", FZ, "lenhador", "medio", [-96, -90, 34, 4], [104, 0, 30, 5], [-20, 80, 36, 4]),
+  ...R("brejo", FZ, "pesca", "medio", [58, -52, 30, 6], [-30, -66, 26, 4], [-48, 38, 28, 4], [70, -4, 24, 4], [70, 48, 26, 4]),
+  // água no Vale: lambari na margem, dourado no fundo do lago. E a cisterna do Fortim, onde o peixe está fechado há trezentos anos
   ...R("vale", 0, "pesca", "baixo", [-70, 20, 34, 5], [30, 24, 34, 5], [104, 44, 14, 3]),
   ...R("vale", 0, "pesca", "medio", [116, 24, 22, 4]),
   { andar: "fortim-2", of: "pesca", tier: "medio", x: 0, z: 0, r: 0, n: 5 },

@@ -188,7 +188,7 @@ e a capital, Aurem, foi parar do outro lado do **Mar Partido**. O mapa é desenh
 | Terra | Nível | Mapas | Como chega |
 |---|---|---|---|
 | **Continente** | 1–50 | 13 | Todo mundo começa em Tresvias |
-| **Ilhas da Bruma** | 38–58 | 3 | Barco no Brejo Fundo |
+| **Ilhas da Bruma** | 38–58 | 3 | Barco no Porto das Estacas, no Brejo Fundo (o barco já está no cais; parte quando as ilhas existirem) |
 | **Terra Branca** | 46–66 | 3 | Barco na Subida do Passo |
 | **Ilhas de Brasa** | 56–76 | 3 | Barco nas Salinas Mortas |
 | **Ilha Verde** | 62–78 | 2 | Barco nas Salinas Mortas |
@@ -222,6 +222,7 @@ desce do outro lado; um clique pula a cena. O **barco** muda de terra.
 | **Posto da Estrada** ✅ | Estrada Velha | Cidade | Forja, botica, estalagem, depósito, quartel, grifo, carroça | Gravação, joias, arma nova |
 | **Pouso dos Canteiros** ✅ | Morro dos Ogros | Cidade | Forja, botica, estalagem, oficina de pedra, grifo, carroça | Depósito |
 | **Pouso da Lanterna** ✅ | Mata do Breu | Cidade | Forja, botica, estalagem, depósito, marcenaria, grifo, carroça | Gravação, joias, arma nova |
+| **Porto das Estacas** ✅ | Brejo Fundo | Cidade | Forja, botica, estalagem, depósito, peixaria que cozinha, cais, grifo | Carroça: o barro come a roda |
 | **Porteira da Baixada** | Baixada dos Corvos | Acampamento | Ferreiro, boticária, carroça | Grifo não pousa: é o cheiro |
 | **Recanto das Ervas** ✅ | Vale do Trigal, na trilha oeste | Vilarejo | Poção 20% mais barata (Benta) | O resto |
 
@@ -360,9 +361,36 @@ machado pra achar a volta. Todos marcaram, e agora toda árvore tem marca. O vig
 por um, chamando com a boca: é o **Uivo**. Trouxe trinta e nove machados e nenhum dono. Noventa e sete caixões foram entregues; cento e
 quinze continuam prontos no pátio da serraria. O acampamento seguro é o **Pouso da Lanterna** (Otília, filha do vigia, o lampianeiro
 Irineu, a catadora Celina, o soldado Nestor, o carpinteiro Caetano, ferreiro, boticária e carroceiro). Chega-se a pé pela **estrada da
-madeira**, a leste da Baixada, depois da Vala da Febre. A saída do sul afundou no barro do Brejo Fundo. A **Serraria Velha** (porta pregada
+madeira**, a leste da Baixada, depois da Vala da Febre. A saída do sul afundou no barro, e uma passagem de tábua, nova, leva ao Brejo Fundo. A **Serraria Velha** (porta pregada
 por dentro) e os **Casulos do Breu** (cortina de fio na garganta do leste) já estão à vista, fechadas até virarem masmorra. Debaixo da
 mata é sempre meia-luz: os lampiões e os cogumelos acesos iluminam o dia inteiro (`breu` em `terras.ts`).
+
+| | Brejo Fundo | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Arrozal Afogado | 28–29 | 1 sanguessuga | Poção |
+| 2 | Poço das Talhas | 28–29 | 3 mosquitos | Essência |
+| 3 | Curral Alagado | 29–30 | 1 sapo-boi | Ouro |
+| 4 | Varal das Redes | 29–31 | 2 catadores | Ouro |
+| 5 | Eira de Pedra | 30–31 | 1 lagarto | Experiência |
+| 6 | Enterro das Canoas | 31–32 | 2 afogados | Pedra |
+| 7 | Alambique | 31–32 | 4 mosquitos | Essência |
+| 8 | Várzea Velha | 32–33 | 3 afogados | Experiência |
+| 9 | Jangada dos Catadores | 32–34 | 2 catadores e 1 lagarto | Equipamento |
+| 10 | Tanque das Sanguessugas | 33–34 | 3 sanguessugas | Poção |
+| 11 | Coreto | 34–35 | 2 sapos-boi | Pedra |
+| 12 | Dique Rompido | 34–36 | 2 lagartos e 1 sapo-boi | Equipamento |
+
+**A história do Brejo Fundo.** Era a Várzea: arroz, gado, cana, um moinho e sessenta e uma casas. Quando os arcos do império caíram na
+Estrada Velha, a água que sumiu de lá e da lagoa da Baixada achou outro caminho e desceu toda pra cá. No verão da seca, o moleiro
+Januário fechou a comporta pra não perder uma gota, e a vila bateu palma. A água subiu um palmo por semana, até entrar na primeira
+cozinha. A manivela já estava três braças abaixo: ele levou onze anos mergulhando pra alcançar, e abriu. O brejo baixou um palmo e parou no
+dia seguinte, e a vila nunca acreditou nele. O que tapa a saída é um filhote de jacaré que ele criava no tanque pras crianças verem, e que
+gosta de deitar na boca da comporta porque é por ali que o peixe passa: é o **Boca-Larga**, sessenta anos depois. Terra seca não sobrou nem
+pra enterrar, e os mortos foram em canoa, amarrados numa estaca (os caixões do Breu nunca chegaram). Os catadores mergulham e vendem o que
+trazem: porta, sino, panela. A cidade é o **Porto das Estacas** (Januário, a barqueira Bernarda, Cândida das canoas, o redeiro Ramiro, o pescador
+Genésio, a boticária Amparo, ferreiro, peixeira, estalajadeira, depósito, grifo e o menino Nico). Chega-se a pé pela **Estrada Afundada**, no
+sul da Mata do Breu. O **Moinho Submerso** (porta coberta até a verga, roda girando ao contrário) já está à vista, fechado até virar masmorra.
+A água é de verdade: no raso se anda, no fundo não, e a passagem é por dique e tábua (`agua`, `fundo` e `tabua` em `src/sim/data/brejo.ts`).
 
 ### A lista
 
@@ -376,7 +404,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Morro dos Ogros ✅ | Continente | 16–26 | Bode Montês, Ogro, Ogro Atirador e mais 3 |
 | Baixada dos Corvos ✅ | Continente | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo e mais 3 |
 | Mata do Breu ✅ | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |
-| Brejo Fundo | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
+| Brejo Fundo ✅ | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
 | Campos de Altamonte | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
 | Minas de Ferrovale | Continente | 30–38 | Mineiro Corrompido, Morcego Cego, Golem de Ferro e mais 3 |
 | Floresta Funda | Continente | 32–40 | Cervo Corrompido, Urso Negro, Tronco Vivo e mais 3 |

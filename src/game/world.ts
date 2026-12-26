@@ -57,6 +57,7 @@ export interface WorldBuild {
   lamps: [number, number, number][]; // janelas e lampiões acesos à noite
   smokes: [number, number, number][]; // chaminés
   casas?: CasaViva[]; // casas em que se entra
+  fundo?(x: number, z: number): boolean; // água em que não dá pé
   setQuality(grassK: number, drawK: number): void;
   minimap: HTMLCanvasElement;
   larga(): void; // saiu do mapa: solta o chão pintado

@@ -54,6 +54,7 @@ Object.assign(PLACA, {
   canteiro: { cor: "#5a5244", lado: -1.7, g: () => [pc(box(0.36, 0.24, 0.1), "#c8b998", [0.04, -0.1, 0.04], { tex: 0, top: "#e4d8b8" }), pc(box(0.07, 0.4, 0.07), "#8a6240", [-0.12, 0.08, 0.08], { tex: 0, r: [0, 0, 0.7] }), pc(box(0.22, 0.13, 0.1), "#c8ccd6", [-0.02, 0.2, 0.08], { tex: 0, r: [0, 0, 0.7] })] },
   marcenaria: { cor: "#3a5a3e", lado: 1.7, g: () => [pc(box(0.52, 0.13, 0.05), "#c8ccd6", [-0.04, -0.02, 0.05], { tex: 0, r: [0, 0, 0.35] }), pc(box(0.14, 0.2, 0.08), "#b08450", [0.24, 0.1, 0.06], { tex: 0, r: [0, 0, 0.35] })] },
   ervanario: { cor: "#4a3a5e", lado: 1.7, g: () => [0, 1, 2].map((k) => pc(new THREE.SphereGeometry(0.12, 10, 6), k === 1 ? "#8ac85a" : "#5a9a3e", [(k - 1) * 0.12, k === 1 ? 0.1 : -0.03, 0.05], { tex: 0, s: [0.6, 1.3, 0.4], r: [0, 0, (1 - k) * 0.7], top: "#c8f090" })) },
+  peixaria: { cor: "#2a5a68", lado: -1.7, g: () => [pc(new THREE.SphereGeometry(0.17, 12, 8), "#c8d8dc", [0.05, 0, 0.05], { tex: 0, s: [1.35, 0.62, 0.45], top: "#ffffff" }), pc(new THREE.ConeGeometry(0.13, 0.17, 4), "#9ab0b8", [-0.24, 0, 0.05], { tex: 0, r: [0, 0, -Math.PI / 2], s: [1, 1, 0.4] }), pc(box(0.04, 0.04, 0.04), "#1a2024", [0.17, 0.03, 0.12], { tex: 0 })] },
 } satisfies typeof PLACA);
 type Fachada = Omit<HouseOpts, "w" | "d" | "door" | "oca">;
 const FACHADA: Record<TipoCasa, Fachada> = {
@@ -74,6 +75,7 @@ const FACHADA: Record<TipoCasa, Fachada> = {
   forja: { h: 2.8, roof: "lasca", walls: "pedra", chimney: [-3.4, -2.8], shutter: "#5c4634", seed: 45, rise: 2.7, flowers: false, moss: 0.4 },
   mezinha: { h: 2.6, roof: "palha", walls: "reboco", color: C.white, chimney: [3.6, -2.6], shutter: "#6d7f4a", seed: 48, rise: 2.8, moss: 0.4 },
   deposito: { h: 2.7, roof: "lasca", walls: "pedra", shutter: "#4a5a7a", seed: 53, rise: 2.6, flowers: false, moss: 0.4 },
+  peixaria: { h: 2.7, roof: "palha", walls: "enxaimel", color: "#b8c4b8", chimney: [4.2, -2.6], shutter: "#2a5a68", seed: 71, rise: 2.8, flowers: false, moss: 0.6 },
   canteiro: { h: 2.8, roof: "ardosia", walls: "cantaria", shutter: null, seed: 58, rise: 2.7, flowers: false, chimney: [4.4, -2.6] },
   marcenaria: { h: 2.8, roof: "lasca", walls: "enxaimel", color: "#b08c5c", shutter: "#3a6a4e", seed: 63, rise: 2.8, flowers: false, moss: 0.8 },
   ervanario: { h: 2.6, roof: "palha", walls: "reboco", color: C.sage, chimney: [-3.6, -2.6], shutter: "#7a5a8a", seed: 66, rise: 2.9, moss: 0.9 },
@@ -82,6 +84,7 @@ const FACHADA: Record<TipoCasa, Fachada> = {
 const JEITO: Record<string, Partial<Record<TipoCasa, Partial<Fachada>>> & { todas: Partial<Fachada> }> = {
   posto: { todas: { shutter: "#2f4f8a", moss: 0.2 }, estalagem: { color: C.cream }, mezinha: { roof: "telhaVelha", walls: "enxaimel", color: C.white }, guarda: { roof: "ardosia" }, deposito: { roof: "telhaVelha" } },
   canteiros: { todas: { walls: "pedra", roof: "lasca", shutter: "#4a6a5a", moss: 0.6, flowers: false }, estalagem: { roof: "ardosia", dormers: [-3, 3] }, canteiro: { walls: "cantaria", roof: "ardosia" } },
+  porto: { todas: { roof: "palha", walls: "enxaimel", color: "#b4c0b4", shutter: "#2a5a68", moss: 0.8, trim: "#5a5244" }, forja: { walls: "pedra", roof: "lasca" }, mezinha: { color: "#d4ccb0" }, estalagem: { color: "#c8b48c", dormers: [] }, deposito: { walls: "enxaimel", roof: "lasca", color: "#98a094" }, peixaria: { color: "#9cb8b8" } },
   lanterna: { todas: { roof: "verde", walls: "enxaimel", color: "#a8845a", shutter: "#3a6a4e", moss: 1, trim: "#3a2a1e" }, forja: { walls: "pedra", roof: "lasca" }, mezinha: { color: "#b89a70", roof: "palha" }, deposito: { roof: "lasca", color: "#947048" } },
 };
 const fachadaDe = (c: Casa): Fachada => { const j = JEITO[c.id.split("-")[0]]; return { ...FACHADA[c.tipo], ...j?.todas, ...j?.[c.tipo], ...(j ? { seed: Math.abs(Math.round(c.x * 3 + c.z)) % 90 + 7 } : {}) }; };

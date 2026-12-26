@@ -400,11 +400,12 @@ function atoleiro(S: Site) {
   for (let i = 0; i < 13; i++) p.push(...tora(3.6 + r() * 0.8, 0.15, [breuX(z - 7 + i * 0.62) + (r() - 0.5) * 0.6, 0.04 - i * 0.012, z - 7 + i * 0.62], (r() - 0.5) * 0.16, i));
   mole(S, p);
   // a carroça da nonagésima oitava entrega, até o eixo no barro
-  add(S, [...mv(carroca(false), 0, 0, 0, -0.62, 0.1, 0.2), ...caixao([0.1, 0.5, -0.4], 0.08, 3), ...caixao([1.9, 0.02, 1.2], 0.9, 4)], x + 0.6, z + 3.4, 0.35), sombra(S, x + 0.6, z + 3.4, 2.8);
-  for (let i = -4; i <= 4; i++) S.block(x + i, z + 1.6 + DZ, 0.6);
+  add(S, [...mv(carroca(false), 0, 0, 0, -0.62, 0.1, 0.2), ...caixao([0.1, 0.5, -0.4], 0.08, 3), ...caixao([1.9, 0.02, 1.2], 0.9, 4)], x + 5.4, z + 3.4, 0.35), sombra(S, x + 5.4, z + 3.4, 2.8);
+  // passagem de tábua, nova: quem mora lá embaixo pôs pra poder sair
+  mole(S, Array.from({ length: 32 }, (_, i) => viga(2.7 + (i % 3) * 0.12, 0.08, 0.36, [breuX(z - 3 + i * 0.44) + (r() - 0.5) * 0.12, 0.1, z - 3 + i * 0.44], [0, (r() - 0.5) * 0.08, 0], i % 4 ? "#8a7252" : "#a08660", i % 4 ? "#b49a74" : "#c8ae86", i)));
   mole(S, [[-3, 0.6, 1.8], [2.8, -1.4, 1.6], [0.4, 6, 2.8], [-2.6, 4.4, 1.9], [5, 2.6, 1.6]].flatMap(([a, b, k], i) => mancha(x + a, z + b, k, i + 11, "#33291e", "#55452f")));
   for (const s of [-1, 1]) for (let i = 0; i < 9; i++) p.push(tube([[x + s * (4.5 + r() * 2.5), 0, z - 3 + i], [x + s * (4.4 + r() * 2.6), 1.1 + r() * 0.5, z - 3 + i]], [0.03, 0.012], "#5e5a34", "#94905a", 4));
-  add(S, mv([viga(4.4, 0.16, 0.16, [0, 0.95, 0], [0, 0.05, 0.06]), pau([-2.1, 0.6, 0], 1.3, 0.09), pau([2.1, 0.6, -0.1], 1.3, 0.09)], breuX(z - 7.6), z - 7.6));
+  placa(S, breuX(z - 8) + 3.6, z - 8, [-Math.PI / 2, Math.PI / 2]);
 }
 // ------------------------------------------------------------------ beira dos caminhos: lampião apagado, carga caída, o que os quarenta largaram
 function beira(S: Site) {

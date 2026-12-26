@@ -1,5 +1,6 @@
 import { BZ } from "./baixada";
 import { DZ, breuX } from "./breu";
+import { FZ } from "./brejo";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
 import type { Nota } from "./mina";
@@ -10,6 +11,7 @@ const E = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, 
 const O = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + MZ, titulo, texto });
 const V = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + BZ, titulo, texto });
 const W = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + DZ, titulo, texto });
+const F = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + FZ, titulo, texto });
 export const NOTAS: Nota[] = [
   E(-98, 53, "Quatorze cruzes", "Amaro, Quim, Zeferino, Bento Velho… Quatorze nomes e nenhuma cova: não havia o que enterrar."),
   E(-106, 57, "Boca da mina", "As tábuas foram arrancadas faz pouco. Tem marca de roda fresca no barro."),
@@ -113,6 +115,29 @@ export const NOTAS: Nota[] = [
   W(106, -56, "Cortina de fio", "Grossa como lona. Quando se encosta a mão, alguma coisa do outro lado encosta também."),
   W(4, -115, "Torre da Corneta", "“Dois longos e um curto: voltem pra casa.” A corneta está torta de tanto uso, e tem marca de dente no bocal."),
   W(0, -108, "Trinta e nove machados", "Fincados um do lado do outro, no capricho. Ele trouxe todos. Só não achava os donos."),
-  W(breuX(108), 109, "Estrada Afundada", "A entrega noventa e oito. O barro subiu num ano, e o que tem embaixo do barro é o Brejo Fundo."),
+  W(Math.round(breuX(110)) + 1, 110, "Estrada Afundada", "A entrega noventa e oito, até o eixo no barro. A tábua do meio é nova: alguém lá de baixo quis poder sair."),
   W(breuX(20) + 3, 22, "Marcas na casca", "Um V a cada dez passos, pra achar a volta. Do outro lado do tronco tem outro, e mais outro."),
+  // ---- Brejo Fundo
+  F(-2, -108, "Pedra do aqueduto", "O número gravado é de um arco da Estrada Velha. Quando os arcos caíram, a água desceu por aqui e trouxe as pedras."),
+  F(59, -66, "Régua do cais", "Um risco por ano. O vermelho é do ano em que baixou um palmo, e só daquela vez."),
+  F(57, -53, "Barco das Ilhas", "A vela está passada e o casco, calafetado. A lista de passageiros tem três anos, e dezoito nomes."),
+  F(34, -82, "Mesa do Januário", "Três cadeiras foram trazidas pra cá ao longo dos anos. Sobrou a dele."),
+  F(66, -72, "Porta sem casa", "No batente tem uma altura marcada a faca pra cada aniversário. Para no sétimo."),
+  F(-46, -95, "Onze chapéus", "Quem acabava o serviço pendurava o seu na cerca. Naquele dia ninguém voltou pra buscar."),
+  F(-90, -73, "Talhas da chuva", "Duzentas, uma por casa, cada uma com a tampa de pano encostada do lado. Ninguém tapou."),
+  F(94, -42, "Curral", "A porteira está aberta. O gado não quis atravessar a água, e esperou no lugar mais alto."),
+  F(-47, -39, "Portas à venda", "Empilhadas por cor. O preço está a carvão, e a de criança custa menos."),
+  F(44, -28, "Eira de Pedra", "O arroz da Várzea inteira secava aqui. É a única pedra do brejo que ainda esquenta."),
+  F(-88, -16, "Enterro das canoas", "Esperaram caixão da Mata do Breu, e a carga nunca chegou. Cada um foi na canoa que tinha."),
+  F(-86, -10, "Corda partida", "O nó continua dado na estaca. A corda arrebentou do lado de lá."),
+  F(-44, 12, "Várzea Velha", "Sessenta e uma casas. Do caminho dá pra contar quatro telhados."),
+  F(-42, 8, "Campanário", "O sino ficou na altura da água. Em noite de vento é ela que toca."),
+  F(93, 8, "Alambique", "O melaço está no tanque desde a última safra. Continua doce."),
+  F(48, 28, "Chão de portas", "Trinta e seis, lado a lado, com as maçanetas pra cima. Uma ainda está trancada."),
+  F(-92, 52, "Criação de sanguessuga", "Uma placa em cada tanque, com nome: Rosa, Mansa, Dona. O tanque da Dona está rachado por dentro."),
+  F(61, 70, "Coreto", "O programa ainda está preso na coluna: dobrado, valsa, valsa outra vez. A última música não foi riscada."),
+  F(-36, 88, "Dique Rompido", "Onze mil sacos de areia numa noite. Aguentou até de manhã."),
+  F(47, 107, "Moinho Submerso", "A porta está debaixo d'água até a verga. A roda gira pro lado errado, e lá dentro alguém ainda mói."),
+  F(5, 105, "Comporta", "A porta de água está erguida até em cima, e a manivela tem marca de mão. Ele abriu."),
+  F(-4, 101, "Gamela", "O nome está pintado com letra de criança: “Boca”. Coube um pão, um dia."),
 ];

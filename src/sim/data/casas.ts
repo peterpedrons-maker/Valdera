@@ -2,7 +2,7 @@
 // `vao` quadrados da parede da frente, e o que sobra dentro é chão. O desenho de cada interior fica em game/interiores.ts.
 // SEGUNDO ANDAR: mesmo x e z do térreo, outra planta por cima (`cima`). Quem está em cima só pisa no que a planta de cima deixa.
 export type TipoCasa = "taverna" | "ferraria" | "botica" | "armazem" | "gravador" | "capela" | "lar" | "joalheria" | "padaria" | "guarda" | "cabana" | "sitio"
-  | "estalagem" | "forja" | "mezinha" | "deposito" | "canteiro" | "marcenaria" | "ervanario"; // cidade menor e vilarejo: as mesmas lojas, em tamanho de quem só passa
+  | "estalagem" | "forja" | "mezinha" | "deposito" | "canteiro" | "marcenaria" | "ervanario" | "peixaria"; // cidade menor e vilarejo: as mesmas lojas, em tamanho de quem só passa
 export type Andar = 0 | 1;
 type P = [number, number];
 export interface Casa {
@@ -30,7 +30,7 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = -420, M = -700, D = -1260;
+const E = -420, M = -700, D = -1260, F = -1540;
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
   sobrado(c("taverna", "Taverna do Caneco", -26, 137, 18, 12, -26), "Quartos da taverna", 16, 8, 4, [
@@ -97,6 +97,12 @@ export const CASAS: Casa[] = [
   v("lanterna-botica", "mezinha", "Botica da Guiomar", -76, 31 + D, 10),
   v("lanterna-deposito", "deposito", "Depósito da madeira", -99, 57 + D, 10),
   v("lanterna-marcenaria", "marcenaria", "Marcenaria do Caetano", -70, 58 + D, 12),
+  // ---- Porto das Estacas: cidade de pescador (Brejo Fundo)
+  v("porto-estalagem", "estalagem", "Estalagem do Remo", 40, -99 + F, 12),
+  v("porto-forja", "forja", "Forja do Belmiro", 56, -99 + F, 10, 3, "pedra"),
+  v("porto-botica", "mezinha", "Botica da Amparo", 71, -99 + F, 10),
+  v("porto-peixaria", "peixaria", "Peixaria da Rosalva", 69, -75 + F, 12),
+  v("porto-deposito", "deposito", "Depósito do Porto", 44, -75 + F, 10),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= 162);

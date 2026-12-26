@@ -227,6 +227,46 @@ def breu():
     t.bate(5, 7, {77: [(0, 1), (2, .8)]}, 62), t.bate(12, 8, {SURDO: [(0, 1), (3.5, .4)]}, 54)
     return m
 
+def brejo():
+    # barcarola: o balanço é de remo, e quem marca o contratempo são os sapos (dois fagotes, um de cada lado da água)
+    m = Musica("brejo", 156, 6, 38, 29, "campo", -21)
+    A = "Gm | F | Eb | Gm | Cm | Gm | D | D"
+    A2 = "Gm | F | Eb | Gm | Cm | Gm | D | Gm"
+    B = "Bb | F | Gm | Eb | Bb | F | Cm | D"
+    a = "G4:2 Bb4:1 D5:3 | C5:2 A4:1 F4:3 | G4:2 Bb4:1 Eb5:3 | D5:5 r:1 | Eb5:2 D5:1 C5:3 | Bb4:2 A4:1 G4:3 | A4:2 F#4:1 D4:3 | A4:5 r:1"
+    a2 = "G4:2 Bb4:1 D5:3 | C5:2 A4:1 F4:3 | G4:2 Bb4:1 Eb5:3 | D5:5 r:1 | Eb5:2 D5:1 C5:3 | Bb4:2 A4:1 G4:3 | F#4:2 A4:1 C5:3 | Bb4:2 A4:1 G4:3"
+    b = "D5:2 F5:1 Bb5:3 | A5:2 F5:1 C5:3 | D5:2 Bb4:1 G4:3 | G4:2 Bb4:1 Eb5:3 | F5:2 D5:1 Bb4:3 | C5:2 A4:1 F4:3 | Eb5:2 C5:1 G4:3 | F#4:2 A4:1 D5:3"
+    for x, y in ((A, a), (A2, a2), (B, b)): confere("brejo", 0, x, y, 6)
+    # o remo: harpa grave na ida, alaúde na volta
+    h = m.parte(46, -25, -0.3, 0.45)
+    rema = [(0, 0, 1.1), (1, 2, .6), (2, 3, .7), (3, 1, .9), (4, 3, .6), (5, 2, .55)]
+    h.dedilha(0, "Gm | Gm | Eb | D", rema, 41, 58, 2.6)
+    for c, x in ((4, A), (12, A2), (20, B), (28, A2)): h.dedilha(c, x, rema, 41, 60, 2.6)
+    h.dedilha(36, "Gm | Gm", [(0, 0, 1), (1, 1, .7), (2, 2, .7), (3, 3, .8)], 41, 54, 4)
+    al = m.parte(24, -28, 0.35, 0.3)
+    al.dedilha(20, B, [(0, 1, .9), (2, 3, .6), (3, 2, .8), (5, 3, .5)], 48, 58, 1.8), al.dedilha(28, A2, [(0, 1, .9), (3, 2, .8)], 48, 54, 2.2)
+    # sapos: nota curta e gorda, sempre fora do tempo, um pergunta e o outro responde
+    s1 = m.parte(70, -26, -0.6, 0.5, agudo=1800)
+    s2 = m.parte(70, -27, 0.6, 0.55, agudo=1500)
+    s1.canto(1, " | ".join(["r:4 G2:.4 r:.6 G2:.3 r:.7", "r:6"] * 5 ), 74), s2.canto(2, " | ".join(["r:1 D2:.5 r:4.5", "r:6"] * 5), 70)
+    s1.canto(20, " | ".join(["r:4 Bb2:.4 r:1.6", "r:6", "r:4 G2:.4 r:.6 G2:.3 r:.7", "r:6"] * 2), 70), s2.canto(29, " | ".join(["r:1 D2:.5 r:1.5 D2:.4 r:2.6", "r:6"] * 4), 72)
+    # canto: ocarina primeiro, viola no meio, os dois no fim
+    oc = m.parte(79, -22.5, 0.12, 0.5)
+    oc.canto(4, a, 74)
+    vi = m.parte(41, -22, -0.12, 0.45, agudo=5600)
+    vi.canto(12, a2, 78, -1), vi.canto(20, b, 84, -1)
+    ci = m.parte(69, -24, 0.2, 0.5)
+    ci.canto(20, "Bb4:3 D5:3 | C5:3 A4:3 | Bb4:3 D5:3 | Bb4:3 G4:3 | Bb4:3 F4:3 | A4:3 C5:3 | G4:3 Eb4:3 | F#4:3 A4:3", 66)
+    oc.canto(28, a2, 70), vi.canto(28, a2, 62, -1)
+    c = m.parte(48, -27.5, 0, 0.55)
+    c.cama(12, A2, 57, 3, 46), c.cama(20, B, 60, 4, 60), c.cama(28, A2, 57, 3, 48)
+    x = m.parte(43, -25.5, 0, 0.35)
+    for q, y in ((4, A), (12, A2), (20, B), (28, A2)): x.baixo(q, y, [(0, "r", 2.8, 1), (3, "q", 2.6, .7)], 34, 66)
+    # água no casco
+    t = m.parte(0, -33, 0.3, 0.6, bateria=True)
+    t.bate(4, 32, {CHOCALHO: [(0, .7), (3, 1)]}, 46)
+    return m
+
 def acampamento():
     m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
     P = "G | D/F# | Em | C | G | D | C | G"
@@ -451,4 +491,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, acampamento, fortim, mina, cripta, esconderijo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, acampamento, fortim, mina, cripta, esconderijo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

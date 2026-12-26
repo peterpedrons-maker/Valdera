@@ -93,6 +93,14 @@ o chão pintado aparece entre as touceiras. Folhagem solta usa o mesmo tamanho d
   Quem salta aos olhos é personagem e monstro. Chão novo: fotografe com moradores em cima, de dia e de noite.
 - Barrancos (`PLATEAUS` em `src/sim/data/vale.ts`): degrau de rocha que bloqueia, com uma rampa.
 
+### Água que tem fundo (Brejo Fundo)
+
+- A superfície é uma lâmina só, na mesma altura (`aguaParada` em `water.ts`), e quem desce é o relevo: 0,3 m no raso, 1,1 m no fundo. O pé some na água sem truque.
+- As cores vêm por mapa (`aguaMat`). Água parada: turva, quase sem espuma. A lâmina é desenhada antes de tudo que é transparente, então o **aviso de golpe aparece por cima dela**.
+- Beira e fundo são barro (`lodo` em `paintGround`), e não areia de praia.
+- O relevo é somado a tudo que se desenha. O que boia ou fica em estaca passa por `boia()` (`brejo-marcos.ts`), que desconta a altura do fundo ponto a ponto.
+- Tábua só onde o caminho cruza água, e a rua inteira do porto. Cor cinza: tábua amarela briga com o personagem.
+
 ## 5. Gente e bichos (`src/game/gear.ts`, `rig.ts`, `stance.ts`)
 **O jogo é um MMO clássico de quadrados, e a gente dele é de desenho animado ELEGANTE**: não é
 realista, não é anime, não é chibi.

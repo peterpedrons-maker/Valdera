@@ -4,6 +4,7 @@ import { animeMaterial } from "./materials";
 import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
 import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
+import { FHALF, FZ, agua as aguaBrejo, noCaminho as noCaminhoF } from "../sim/data/brejo";
 import { DHALF, DZ, mata as mataBreu, noCaminho as noCaminhoD } from "../sim/data/breu";
 import { MHALF, MZ, mata as mataMorro, noCaminho as noCaminhoM } from "../sim/data/morro";
 import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, onRoad, waterAt } from "../sim/data/vale";
@@ -260,6 +261,18 @@ export class Critters {
       const x = (r() - 0.5) * DHALF * 1.7, z = DZ + (r() - 0.4) * DHALF * 1.5, f = mataBreu(x, z);
       if (noCaminhoD(x, z, 3) || !this.free(x, z, 0.8) || f > 0.55) continue;
       for (let k = 0; k < 2; k++) this.add(n % 3 ? "coelho" : "cervo", x + k * 1.4, z + k, [x, z, 6], 1 - k * 0.1, r() * 6);
+      n++;
+    }
+  }
+  // bichos do Brejo Fundo: os do porto, e pato no raso, sempre aos pares
+  povoaBrejo() {
+    const r = rng(7727);
+    this.add("cao", 52, FZ - 84, [52, FZ - 84, 2.4], 1, 2);
+    for (let i = 0; i < 4; i++) this.add("galinha", 34 + r() * 3, FZ - 90 + r() * 2, [35, FZ - 90, 2.2], 1, r() * 6);
+    for (let i = 0, n = 0; i < 900 && n < 11; i++) {
+      const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
+      if (a < 1 || a > 3 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
+      for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);
       n++;
     }
   }

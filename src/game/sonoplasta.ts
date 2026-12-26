@@ -1,5 +1,6 @@
 import * as B from "../sim/data/baixada";
 import * as D from "../sim/data/breu";
+import * as F from "../sim/data/brejo";
 import type { Floor, Style } from "../sim/data/caves";
 import * as E from "../sim/data/estrada";
 import * as M from "../sim/data/morro";
@@ -46,6 +47,8 @@ export const MAPA: Record<Mapa, Som> = {
   baixada: { musica: "baixada", pouso: "Porteira da Baixada", vento: 0.7, grilos: 0, dia: [["corvo", 7], ["range", 0.8]], noite: [["corvo", 2], ["cao-late", 1.6], ["coruja", 1], ["uivo", 0.8]] },
   // na mata fechada: madeira que range, machado longe, e de noite a corneta do vigia (dois longos e um curto)
   breu: { musica: "breu", pouso: "Pouso da Lanterna", vento: 0.55, grilos: 0.5, dia: [["coruja", 1.4], ["range", 3], ["tronco", 1.6], ["corvo", 0.7], ["morcego", 0.8]], noite: [["coruja", 2.4], ["uivo", 2.2], ["range", 3], ["trompa", 0.6], ["morcego", 1.6]] },
+  // no brejo quem manda é o sapo: um responde o outro, e quando para é que tem coisa passando por baixo
+  brejo: { musica: "brejo", pouso: "Porto das Estacas", vento: 0.3, grilos: 1.2, dia: [["sapo", 5], ["pato", 1.6], ["ave", 1.6], ["bolha", 3], ["range", 0.8]], noite: [["sapo", 14], ["coruja", 1], ["bolha", 4], ["tronco", 0.6]] },
 };
 interface Gruta {
   musica: Faixa | null;
@@ -90,6 +93,7 @@ export const DENTRO: Record<TipoCasa, Lar> = {
   canteiro: { eco: 0.3, vez: [["malho", 7], ["pedrinha", 5]] },
   marcenaria: { eco: 0.18, vez: [["madeira", 6], ["range", 3]] },
   ervanario: { eco: 0.12, vez: [["bolha", 8], ["vidro", 1.4], ["palha", 2]] },
+  peixaria: { eco: 0.14, vez: [["bolha", 6], ["talheres", 2.4], ["pano", 2]] },
 };
 const gruta = (f: Floor): Gruta => (f.id.startsWith("fortim") ? { ...(f.style === "patio" ? CAVERNA.patio : CAVERNA.cava) } : CAVERNA[f.style]);
 
@@ -113,7 +117,12 @@ export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
     if (r.d < r.w) return V.paved(x, z) > 0.5 ? "pedra" : "terra";
     return V.yard(x, z) > 0.25 ? "terra" : V.inWheat(x, z) ? "palha" : V.forest(x, z) > 0.45 ? "folhas" : "capim";
   }
-  const m = { estrada: { cam: E.noCaminho, ter: E.terreiro, mata: E.mata, laje: null }, morro: { cam: M.noCaminho, ter: M.terreiro, mata: M.mata, laje: M.lajes }, baixada: { cam: B.noCaminho, ter: B.terreiro, mata: B.mata, laje: B.lajes }, breu: { cam: D.noCaminho, ter: D.terreiro, mata: D.mata, laje: null } }[mapa];
+  const m = { estrada: { cam: E.noCaminho, ter: E.terreiro, mata: E.mata, laje: null }, morro: { cam: M.noCaminho, ter: M.terreiro, mata: M.mata, laje: M.lajes }, baixada: { cam: B.noCaminho, ter: B.terreiro, mata: B.mata, laje: B.lajes }, breu: { cam: D.noCaminho, ter: D.terreiro, mata: D.mata, laje: null }, brejo: { cam: F.noCaminho, ter: F.terreiro, mata: F.mata, laje: null } }[mapa];
+  if (mapa === "brejo") {
+    if (F.tabua(x, z)) return "madeira";
+    if (F.agua(x, z) > 0.4) return "agua";
+    if (Math.hypot(x - F.MARCOS_F.eira[0], z - F.FZ - F.MARCOS_F.eira[1]) < 8) return "pedra";
+  }
   if (m.laje && m.laje(x, z) > 0.5) return "pedra";
   if (m.cam(x, z, 0)) return mapa === "estrada" ? "pedra" : "terra";
   if (m.ter(x, z) > 0.2) return "terra";
@@ -175,9 +184,9 @@ export class Sonoplasta {
     audio()!.fita.local(lar ? lar.eco * 0.55 : g ? g.eco * 0.55 : naRua ? 0.14 : 0.07), a.fita.local(lar ? lar.eco * 0.7 : g ? g.eco * 0.7 : 0.16);
     a.nivel("caverna", g?.cama ?? 0);
     a.nivel("vento", g ? g.vento ?? 0 : m.vento * (naRua ? 0.5 : 1) * (noite ? 1.2 : 1) * fora);
-    const mata = dentro ? 0 : c.mapa === "vale" ? V.forest(x, z) : c.mapa === "estrada" ? E.mata(x, z) : c.mapa === "morro" ? M.mata(x, z) : c.mapa === "breu" ? D.mata(x, z) : B.mata(x, z) * 0.6;
+    const mata = dentro ? 0 : c.mapa === "vale" ? V.forest(x, z) : c.mapa === "estrada" ? E.mata(x, z) : c.mapa === "morro" ? M.mata(x, z) : c.mapa === "breu" ? D.mata(x, z) : c.mapa === "brejo" ? F.mata(x, z) : B.mata(x, z) * 0.6;
     a.nivel("folhas", dentro || lar ? 0 : 0.12 + Math.min(1, mata) * 0.6);
-    // água: só o Vale tem rio e lago; procura a beira mais perto de vez em quando
+    // água: o rio e o lago do Vale, e o Brejo inteiro; procura a beira mais perto de vez em quando
     if ((this.buscaT -= dt) <= 0) {
       (this.buscaT = 0.75), (this.agua = null);
       if (!dentro && c.mapa === "vale") {
@@ -188,11 +197,14 @@ export class Sonoplasta {
         }
         const [qx, qz] = V.LANDMARKS.fall; // a queda se ouve de longe
         if (Math.hypot(qx - x, qz - z) < 24 && bd > 6) this.agua = { x: qx, z: qz };
+      } else if (!dentro && c.mapa === "brejo") {
+        let bd = 14;
+        for (let i = 0; i < 12; i++) for (const r of [0, 3, 6, 10]) if (r < bd && F.agua(x + Math.cos(i * 0.524) * r, z + Math.sin(i * 0.524) * r) > 1.5) (bd = r), (this.agua = { x: x + Math.cos(i * 0.524) * r, z: z + Math.sin(i * 0.524) * r });
       }
     }
     if (this.agua) {
-      const [pan, v0] = daqui(this.agua, 13), v = v0 * fora, queda = fora * Math.max(0, 1 - Math.hypot(V.LANDMARKS.fall[0] - x, V.LANDMARKS.fall[1] - z) / 24);
-      const lago = V.waterAt(this.agua.x, this.agua.z).kind === "lake";
+      const [pan, v0] = daqui(this.agua, 13), v = v0 * fora, queda = c.mapa !== "vale" ? 0 : fora * Math.max(0, 1 - Math.hypot(V.LANDMARKS.fall[0] - x, V.LANDMARKS.fall[1] - z) / 24);
+      const lago = c.mapa === "brejo" || V.waterAt(this.agua.x, this.agua.z).kind === "lake";
       a.nivel("lago", lago ? v * 0.7 : 0, pan * 0.7), a.nivel("rio", (lago ? 0 : v * 0.75) + queda * 0.9, pan * 0.7);
     } else a.nivel("rio", 0), a.nivel("lago", 0);
     a.nivel("grilos", dentro || !noite ? 0 : m.grilos * (naRua ? 0.3 : 0.6) * fora);

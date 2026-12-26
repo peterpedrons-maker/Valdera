@@ -15,7 +15,7 @@ export interface Quest {
 }
 export type Service = "refino" | "gravacao" | "armazem";
 export interface Viagem {
-  to: "vale" | "estrada" | "morro" | "baixada" | "breu";
+  to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo";
   nome: string;
   cost: number;
   visto?: string; // só pra quem já foi lá a pé
@@ -87,7 +87,7 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
-  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu") },
+  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
   // Recanto das Ervas: um assunto só
@@ -258,6 +258,47 @@ export const PEOPLE: Record<string, Person> = {
   baltasar: { hello: "Resina gruda no fio. Limpe com cinza, depois me traga.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   guiomar: { hello: "Leve duas de cada. Uma você vai usar, a outra você vai agradecer.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   zeferino: { hello: "Desço carregado até a Baixada e volto vazio. De dia.", viagem: [{ to: "baixada", nome: "Porteira da Baixada", cost: 140 }] },
+  // ---- Porto das Estacas (Brejo Fundo, 28 a 36)
+  januario: {
+    hello: "Fechei a comporta no verão da seca e a vila bateu palma. Depois eu abri, e disso ninguém lembra.",
+    fim: "Hoje tinha um peixe na minha porta, embrulhado em folha. Ninguém bateu. Mas tinha um peixe.",
+    quest: { id: "lagartos", title: "O que passa por ali", monster: "lagarto-brejo", n: 26, xp: 134000, gold: 8400, item: ["essencia-medio", 14], ask: "A manivela ficou três braças debaixo d'água. Levei onze anos mergulhando pra chegar nela. Abri. O brejo baixou um palmo, e no dia seguinte parou. Contei pra vila e riram. Depois não riram mais, foi pior. Eu queria ir lá olhar com os meus olhos, mas o caminho é de lagarto. Vinte e seis, e um velho passa.", wait: "Na eira eles dormem no sol. No dique, não dormem.", thanks: "Fui até onde o joelho deixou. A porta está em cima, moço. Está erguida. Então o que é que segura a água?" },
+    depois: [
+      { id: "boca-larga", title: "Um palmo de bicho", monster: "boca-larga", n: 1, xp: 292000, gold: 18500, item: ["chest-cacada-*", 1], ask: "Eu lembrei. No tanque do moinho tinha um filhote de jacaré, um palmo de bicho. As crianças vinham jogar pão. Quando a água cobriu tudo eu soltei, pra não morrer preso. Ele sempre gostou de deitar na boca da comporta, com a corrente trazendo peixe. Faz sessenta anos. Quanto cresce um jacaré em sessenta anos, você sabe? Vá ver se é ele que está deitado lá.", wait: "Quando o brejo inteiro roncar, suba no seco. A lama prende o pé.", thanks: "Você ouviu? A água correu! A noite inteira! De manhã a régua do cais marcava dois palmos a menos, e a vila toda foi olhar. A Bernarda veio me contar. Sentou aí, nessa cadeira." },
+    ],
+  },
+  bernarda: {
+    hello: "Barco eu tenho, vela eu tenho, freguês eu tenho. O canal é que acaba na comporta, e na comporta ninguém passa. Um dia ele leva você pras Ilhas da Bruma.",
+    quest: { id: "curral-sapo", title: "Passageiro que engole", monster: "sapo-boi", n: 24, xp: 122000, gold: 7600, item: ["pocao-vida-m", 40], ask: "Fui testar o canal, sem ninguém a bordo, só eu e a cabra. Passei do curral e uma língua do tamanho de um cabo pegou a cabra. Ela não fez nem barulho. Eu não levo gente num caminho que come cabra. Vinte e quatro, e eu tento de novo.", wait: "Ele abre a boca antes. Dê um passo pro lado e a língua passa.", thanks: "Fui até a comporta e voltei! O caminho está limpo até ali. Dali pra frente tem uma coisa deitada, e ela é mais larga que o barco." },
+  },
+  candida: {
+    hello: "Não tem um palmo de terra seca pra cavar. Então vai cada um na sua canoa, amarrada numa estaca, com o nome na proa.",
+    quest: { id: "canoas", title: "Corda arrebentada", monster: "afogado-brejo", n: 28, xp: 138000, gold: 8600, item: ["shoulders-cacada-*", 1], ask: "Eu dou o nó. Duas voltas, que segura uma vida. De um tempo pra cá eu chego de manhã e a corda está partida, e a canoa vazia, e a corda partiu por dentro, entende? Alguém puxou de lá pra cá. Eles não querem ir embora, querem voltar pra casa. A casa está três braças abaixo. Vinte e oito. Devagar, e me traga os nomes.", wait: "Eles ficam debaixo da água até ouvir passo. Ande como quem visita.", thanks: "Dezenove da minha rua. Refiz os nós. Botei flor nova, daquela que boia." },
+  },
+  ramiro: {
+    hello: "Rede é meio nó e meio paciência. Os catadores têm os nós. Os meus, inclusive.",
+    quest: { id: "catadores", title: "Porta de quem", monster: "catador-brejo", n: 26, xp: 130000, gold: 8800, item: ["hands-cacada-*", 1], ask: "Eles mergulham na Várzea e trazem o que tem. Porta, panela, sino. Porta! Outro dia me ofereceram a porta da casa da minha mãe, com a marca da minha altura no batente, ano por ano. Pediram quatro moedas. Eu paguei. Depois fiquei com raiva de ter pago. Vinte e seis deles, por favor.", wait: "Eles jogam a rede onde você está, não onde você vai estar.", thanks: "Pendurei a porta. Não tem parede atrás, mas abre e fecha." },
+  },
+  amparo: {
+    hello: "Vila Velha jura que a febre veio do corvo. Eu digo que o corvo só levou a culpa. Traga erva, que eu cozinho.",
+    oficina: "ervas",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "mosquitos", title: "Duzentas talhas", monster: "mosquito", n: 44, xp: 120000, gold: 7400, item: ["pocao-mana-m", 40], ask: "Quando a água do poço ficou salobra, a vila guardou a da chuva em talha. Duzentas talhas, uma por casa, destampadas. Eu era menina e fui a primeira a tremer. Água limpa e parada é berço de mosquito, e ninguém tinha como saber. Hoje eles nascem do tamanho de um pombo. Quarenta e quatro, e eu durmo de janela aberta.", wait: "Nas talhas vêm de três. No alambique vêm de quatro, e bêbados.", thanks: "Dois dias sem febre nova. Anotei. Quando der sete eu acredito." },
+    depois: [
+      { id: "sanguessugas", title: "A criação da minha avó", monster: "sanguessuga", n: 32, xp: 158000, gold: 9900, item: ["head-cacada-*", 1], ask: "Minha avó criava sanguessuga em tanque de pedra. Três por pessoa, nunca mais que isso, e devolvia pro tanque com nome. Quando a água cobriu, elas saíram sozinhas, e sessenta anos sem dieta fazem o que fazem. Tem uma que ela chamava de Dona. Se topar com essa, corra. Das outras, trinta e duas.", wait: "Se grudar, não puxe. Bata até ela desistir.", thanks: "Fervi os tanques. Minha avó ia chorar. Depois ia dizer que eu fiz certo." },
+    ],
+  },
+  genesio: {
+    hello: "Aqui o peixe é grande porque só o grande escapou. Jogue a linha do cais, que dá fundo dos dois lados.",
+    quest: { id: "coreto", title: "Fora do tom", monster: "sapo-boi", n: 30, xp: 164000, gold: 10400, item: ["legs-cacada-*", 1], ask: "Domingo tinha banda no coreto. Meu pai tocava tuba. Na última vez a água já estava na cadeira da frente e ninguém levantou, porque era a valsa. Agora tem dois sapos lá que cantam a mesma valsa. Juro. Desafinado, mas é ela. Pesca nenhuma presta num raio de cem passos. Trinta sapos, e se der, traga a tuba.", wait: "Um puxa e o outro espera. Nunca fique na frente dos dois.", thanks: "Trouxe amassada, mas toca. Toquei meia valsa. O resto eu não lembrava." },
+  },
+  belmiro: { hello: "Traga o ferro seco e eu devolvo melhor. Molhado, a gente conversa.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  rosalva: { hello: "Peixe eu tenho o que eu pesquei e o que você trouxer. Fogo aceso o dia inteiro, é só dizer o prato.", oficina: "cozinha", sells: ["pocao-vida-m"], buys: true },
+  olimpia: { hello: "Dorme gente do porto, dorme gente do mar. Do mar faz três anos que não dorme ninguém." },
+  fausto: { hello: "O baú é o mesmo de Tresvias, a Olívia manda por grifo. Aqui a gente só guarda no alto.", service: "armazem" },
+  jandira: { hello: "Carroça não chega aqui, o barro come a roda. Ou se vem a pé pela mata, ou se vem nele.", viagem: voa("vale") },
+  nico: { hello: "O Seu Januário não é mau. Ele me ensinou a mergulhar. Não conta pra minha mãe." },
   eloi: { hello: "Mestre Abílio disse que se eu acertar cem blocos no esquadro eu viro oficial. Acertei quatro. Um era pequeno." },
 };
 export const QUESTS: Quest[] = Object.values(PEOPLE).flatMap((p) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []));
