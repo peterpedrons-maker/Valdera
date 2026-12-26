@@ -85,7 +85,7 @@ export const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, 
 // ------------------------------------------------------------------ chão em blocos
 // Cada bloco de 32 m tem a própria textura pintada pixel a pixel; os blocos perto da câmera são
 // pintados aos poucos (alguns milissegundos por quadro) e os longe são descartados.
-export const PINCEL = { ms: 6, voo: false, falta: false }; // milissegundos por quadro pintando chão novo (voando, o chão passa mais depressa)
+export const PINCEL = { ms: 6, voo: false, falta: false, rumo: [] as [number, number][] }; // milissegundos por quadro pintando chão novo; `rumo`: por onde o grifo vai passar, pintado antes de ele chegar lá
 const GCH = 32;
 const GN = 512;
 interface GroundChunk {
@@ -144,6 +144,14 @@ export class GroundChunks {
         if (Math.abs(i * GCH + GCH / 2 - this.mx) > this.half || Math.abs(j * GCH + GCH / 2 - this.mz) > this.half) continue;
         want.push([i, j, Math.hypot(i * GCH + GCH / 2 - fx, j * GCH + GCH / 2 - fz)]);
       }
+    // depois do que está em volta, o que a viagem vai mostrar
+    const vis = new Set(want.map(([i, j]) => `${i},${j}`));
+    PINCEL.rumo.forEach(([x, z], n) => {
+      for (let i = Math.floor((x - 24) / GCH); i <= Math.floor((x + 24) / GCH); i++) for (let j = Math.floor((z - 22) / GCH); j <= Math.floor((z + 18) / GCH); j++) {
+        if (vis.has(`${i},${j}`) || Math.abs(i * GCH + GCH / 2 - this.mx) > this.half || Math.abs(j * GCH + GCH / 2 - this.mz) > this.half) continue;
+        vis.add(`${i},${j}`), want.push([i, j, 33 + n * 0.1]);
+      }
+    });
     want.sort((a, b) => a[2] - b[2]);
     for (const [i, j, longe] of want) {
       const k = `${i},${j}`;
@@ -159,7 +167,7 @@ export class GroundChunks {
       }
     }
     PINCEL.falta = false;
-    this.larga(fx, fz, radius + 56);
+    this.larga(fx, fz, radius + 72);
   }
   // descarta blocos bem longe (ou todos, ao sair do mapa)
   larga(fx: number, fz: number, far: number) {

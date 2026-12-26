@@ -637,6 +637,7 @@ export class Game {
     const q = this.questState(id);
     this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? missaoDe(id, this.ch.d.quests!)!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!)!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)) };
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
+    if (this.talk.viagem.some((v) => v.voo)) PINCEL.rumo = this.voo.rumo(this.region); // já vai pintando o que se vai ver lá de cima
     this.npcs.lookAt(id, this.pos);
   }
   // passagem de carroça ou de grifo
@@ -657,6 +658,7 @@ export class Game {
         this.world.stop();
         this.world.target = null;
         this.voo.parte(this.pos, this.region, to);
+        PINCEL.rumo = this.voo.rumo();
         this.show(`Voando para ${v.nome}`, `Saindo de ${p.nome}`);
       });
       return;
@@ -1312,6 +1314,7 @@ export class Game {
   // do outro lado da nuvem: o grifo já vem voando, e a câmera começa em cima dele
   private pousa() {
     this.voo.chega(this.pos);
+    PINCEL.rumo = this.voo.rumo();
     this.camAt.copy(this.voo.olho);
   }
   // muda de mapa. A primeira vez monta o mapa inteiro: a tela mostra a viagem enquanto isso
@@ -1445,7 +1448,7 @@ export class Game {
   }
   private medidor = new Medidor();
   private watchFps(dt: number) {
-    if (document.hidden || this.viagem) return;
+    if (document.hidden || this.viagem || this.voo.ativo) return; // trocar de qualidade no meio do voo seria um tranco
     const n = this.medidor.quadro(dt, this.quality);
     if (n === null || graficos.modo !== "auto") return;
     graficos.auto = n;
@@ -1752,7 +1755,7 @@ export class Game {
       else this.setFloor(-1), this.say("O grifo deixou você em Tresvias.", "#cfc4a8");
       // se o mapa ainda vai ser montado, a chegada começa depois dele
       if (!this.viagem) this.pousa();
-    } else if (vooFez === "chao") (me.facing = 0), this.save();
+    } else if (vooFez === "chao") (me.facing = 0), (PINCEL.rumo = []), this.save();
     this.vfx.advanceWaves(dt);
     this.vfx.update(dt);
     this.vfx.trail.update(this.time);
@@ -1797,7 +1800,7 @@ export class Game {
         fl.mesh.scale.set(s, s * (0.95 + f * 0.15), s);
       }
     } else {
-      (PINCEL.ms = voa ? (this.voo.nuvem > 0.9 ? 16 : PINCEL.falta ? 9 : 4) : 6), (PINCEL.voo = voa);
+      (PINCEL.ms = voa ? (this.voo.nuvem > 0.9 ? 16 : PINCEL.falta ? 5 : 2) : 6), (PINCEL.voo = voa);
       this.land.update(dt, this.camAt, this.camAt, voa ? LONGE : p);
       this.ambient.update(dt, this.time, this.foco);
     }

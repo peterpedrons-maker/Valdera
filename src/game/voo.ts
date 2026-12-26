@@ -17,7 +17,7 @@ import { sfx } from "./audio";
 // da nuvem já voando, freia de asa aberta e pousa. Não tem como pular: são 6 segundos até a nuvem.
 // O caminho sai do poleiro e procura um lugar que valha a pena ver de cima (`sai` e `vem`, em sim/data/voo.ts); a chegada é o mesmo
 // tipo de caminho, de trás pra frente.
-const MONTA_T = 0.62, SOBE = 6.9, DESCE = 4.6, APEIA = 0.62, PISO = 0.47, FECHA = 1.15, ABRE = 1.25, MINIMO = 0.35, PACIENCIA = 1.6;
+const MONTA_T = 0.62, SOBE = 6.9, DESCE = 4.6, APEIA = 0.62, PISO = 0.47, FECHA = 1.15, ABRE = 1.25, MINIMO = 0.35, PACIENCIA = 2;
 const { sin, cos, PI, min, max } = Math;
 const liso = (x: number) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); };
 interface P { x: number; y: number; z: number; a: number; tomba: number; bico: number }
@@ -26,7 +26,7 @@ function caminho(a0: number, mira: [number, number], dur: number, alto: number):
   const l: P[] = [], h = 1 / 60;
   let x = 0, z = 0, a = a0, w = 0;
   for (let t = 0; t <= dur + h; t += h) {
-    const v = 10.5 * liso((t / 3.3 - 0.16) / 0.6) + 7 * liso((t - 2.2) / 1.8), y = alto * liso((t / 3.6 - 0.05) / 0.85);
+    const v = 10.5 * liso((t / 3.3 - 0.16) / 0.6) + 3.5 * liso((t - 2.2) / 1.8), y = alto * liso((t / 3.6 - 0.05) / 0.85);
     // procura a mira sem rodar feito pião, e perto dela segue reto
     const dx = mira[0] - x, dz = mira[1] - z, q = Math.atan2(dx, dz) - a, falta = Math.atan2(sin(q), cos(q));
     w += ((Math.hypot(dx, dz) < 16 ? 0 : max(-1.05, min(1.05, falta * 1.5)) * liso((t - 0.8) / 0.7)) - w) * h * 3.4;
@@ -35,7 +35,11 @@ function caminho(a0: number, mira: [number, number], dur: number, alto: number):
   }
   return l;
 }
-const em = (l: P[], t: number): P => l[max(0, min(l.length - 1, Math.round(t * 60)))];
+// entre um ponto e outro do caminho a posição é contínua: arredondar pro ponto mais perto dava tranco, porque o quadro nunca cai certo nele
+const em = (l: P[], t: number): P => {
+  const u = max(0, min(l.length - 1.001, t * 60)), i = Math.floor(u), k = u - i, a = l[i], b = l[i + 1], m = (p: keyof P) => a[p] + (b[p] - a[p]) * k;
+  return { x: m("x"), y: m("y"), z: m("z"), a: m("a"), tomba: m("tomba"), bico: m("bico") };
+};
 
 type Fase = "monta" | "sobe" | "espera" | "outro" | "desce" | "apeia";
 export class Voo {
@@ -70,6 +74,13 @@ export class Voo {
   // 0 … 1: quanto a vista abre lá do alto
   get aberta() {
     return this.f === "sobe" ? liso((this.t - 0.9) / 2.2) : this.f === "espera" || this.f === "outro" ? 1 : this.f === "desce" ? 1 - liso((this.t - 1.9) / 2.4) : 0;
+  }
+  // os lugares por onde a viagem passa, pro chão já estar pintado; `mapa` = antes mesmo de montar, com o viajante ainda conversando
+  rumo(mapa?: Mapa): [number, number][] {
+    const p = mapa ? poleiroDe(mapa) : this.p;
+    if (!p || (!mapa && !this.f)) return [];
+    const l = mapa ? caminho(0.75, [p.sai[0] - p.x, p.sai[1] - p.z], SOBE, 11) : this.rota;
+    return [3, 4.2, 5.4, 6.6].map((t): [number, number] => { const c = em(l, t); return [p.x + c.x, p.z + c.z]; });
   }
   // onde está quem voa (altura contada do chão)
   get onde3() {

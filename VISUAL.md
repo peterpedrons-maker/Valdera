@@ -89,7 +89,10 @@ o chão pintado aparece entre as touceiras. Folhagem solta usa o mesmo tamanho d
   continua andando com o jogo ocupado.
 - Durante o voo as regras do mundo param, a tela fica limpa, a vista abre e a câmera sobe só metade da altura, pra sombra no chão contar o
   quanto ele subiu. Quem decide o que aparece é o `foco` (o ponto debaixo do grifo), e não o personagem. Barranco não dá solavanco (`chao`).
-- O chão novo é pintado com mais tempo por quadro (`PINCEL`), e no máximo um monstro novo entra em cena por quadro.
+- A posição é sempre interpolada entre os pontos do caminho. Arredondar pro ponto mais perto fazia a velocidade variar 115% de um quadro pro outro
+  (o voo "engasgava" mesmo a 60 quadros por segundo). Vale pra qualquer coisa que ande por uma lista de pontos.
+- O chão da rota (`PINCEL.rumo`) começa a ser pintado já na conversa com o tratador; no ar, no máximo um monstro novo por quadro, e a qualidade
+  automática não mexe em nada durante o voo.
 
 ## 4. Chão em camadas
 - Um mapa diz quanto de cada material há em cada ponto; quem desenha a borda é a **altura das
