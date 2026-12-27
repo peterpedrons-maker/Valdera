@@ -120,7 +120,7 @@ export function fala(t: MonsterTpl, f: Fala, onde: Lugar) {
 }
 export const vozesDe = (ts: MonsterTpl[]) => prepara([...new Set(ts.flatMap((t) => VOZ[familia(t)[0]].split(" ").filter((q) => q !== "-").map((q) => q.replace(/[@*^].*/, ""))))]);
 // o herói: grita pouco, só no que dói
-const HEROI: Record<string, [Familia, number]> = { guerreiro: ["homem", 0.97], paladino: ["homem", 1.03], cacador: ["mulher", 1], barbaro: ["homem", 0.86], mago: ["homem", 1.08], clerigo: ["homem", 0.93], bardo: ["homem", 1.12] };
+const HEROI: Record<string, [Familia, number]> = { guerreiro: ["homem", 0.97], paladino: ["homem", 1.03], cacador: ["mulher", 1], barbaro: ["homem", 0.86], mago: ["homem", 1.08], clerigo: ["homem", 0.93], bardo: ["homem", 1.12], ladino: ["homem", 1.05] };
 export function falaHeroi(cls: string, f: "dor" | "morte") {
   if (cedo("heroi" + f, f === "dor" ? 1.4 : 0)) return;
   const [fam, k] = HEROI[cls] ?? HEROI.guerreiro;

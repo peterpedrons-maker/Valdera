@@ -142,6 +142,23 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     attackTime: 1.7,
     start: { equip: ["alaude-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 8], ["pocao-mana-p", 10]] },
   },
+  ladino: {
+    id: "ladino",
+    name: "Ladino",
+    weapon: "daggers",
+    train: "adagas",
+    range: 1,
+    desc: "Duas lâminas curtas e pressa. Cada golpe abre uma brecha, e um golpe final aproveita todas.",
+    base: { vit: 8, int: 4, for: 7, des: 13 },
+    hpBase: 135,
+    hpPerLevel: 18,
+    hpPerVit: 13,
+    mpBase: 50,
+    mpPerLevel: 5,
+    mpPerInt: 8,
+    attackTime: 1.25,
+    start: { equip: ["adagas-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
+  },
 };
 
 export const PRIMARY_NAMES: Record<Primary, string> = { vit: "Vitalidade", int: "Inteligência", for: "Força", des: "Destreza" };

@@ -45,7 +45,7 @@ export const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -
 
 // uma ação do jogador (golpe automático ou habilidade) treina a arma uma vez só, mesmo acertando vários
 type Act = { done: boolean };
-type HitOpts = { tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean };
+type HitOpts = { tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; abre?: number; final?: boolean; punhal?: boolean };
 
 // andarilho: o quadrado de destino é ocupado na hora; `pos` desliza até ele
 export interface Walker {
@@ -91,7 +91,10 @@ export interface Mob extends Walker {
   weakT: number; // segundos com menos defesa
   weakV: number; // % de defesa tirada
   rootT: number; // segundos preso no lugar
-  dots: { t: number; tick: number; power: number; tint: string }[]; // veneno e sangramento
+  dots: { t: number; tick: number; power: number; tint: string; fio?: number }[]; // veneno e sangramento (fio: quantas doses da Lâmina Verde)
+  brecha?: number; // Ladino: brechas abertas, até 5
+  brechaT?: number; // segundos até elas fecharem
+  costasT?: number; // Passo nas Costas: ainda está se virando
   markT: number; // Marca da Caça: recebe mais dano
   markV: number;
   dullT: number; // segundos causando menos dano
@@ -136,6 +139,8 @@ export interface Corpse {
   items: ItemInstance[];
 }
 export type Ev =
+  | { k: "costas"; mob: Mob } // o Ladino pegou o alvo desprevenido
+  | { k: "triz"; mob: Mob } // o Por um Triz agiu
   | { k: "silencio" } // a canção parou
   | { k: "eco"; mob: Mob } // a Cantiga do Eco repetiu o golpe
   | { k: "anjo" } // o Anjo da Guarda agiu
@@ -183,6 +188,8 @@ export type Ev =
 
 export type EvColeta = { k: "colheu"; ponto: Ponto; id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number; xp: number };
 export const GCD = 1; // intervalo entre habilidades
+export const BRECHAS = 5; // o máximo num alvo
+const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
 const LEASH = 15;
@@ -477,7 +484,7 @@ export class TileWorld {
     if (s.kind === "revive") return warn("Só depois de cair. Você ainda está de pé.");
     if (this.chan?.id === id) return this.stopChan();
     if (this.st.stun && id !== "lavar") return;
-    if (this.st.root && (s.kind === "rush" || s.kind === "leap" || s.kind === "back" || s.kind === "plow")) return warn("Você está preso no lugar.");
+    if (this.st.root && (s.kind === "rush" || s.kind === "leap" || s.kind === "back" || s.kind === "plow" || s.kind === "flank")) return warn("Você está preso no lugar.");
     const wait = this.wait(id);
     if (wait > 0) {
       if (wait <= 0.6) this.queued = id; // apertou um pouquinho antes: sai assim que puder
@@ -501,7 +508,21 @@ export class TileWorld {
     let t = this.target;
     const tiles: [number, number][] = [], act: Act = { done: false };
     let pw = skillPower(s, n);
-    const far = s.kind === "blast" || s.kind === "leap" || s.kind === "curse" || (s.kind === "ground" && !!s.range);
+    // golpe final do Ladino: o dano é por brecha aberta no alvo
+    let gasto: Mob | null = null;
+    if (s.final) {
+      if (s.kind === "ring") gasto = this.mobs.filter((m) => m.sim.state !== "dead" && m.brecha && cheb(m.x, m.z, me.x, me.z) <= 1).sort((a, b) => b.brecha! - a.brecha!)[0] ?? null;
+      else {
+        if (!t || t.sim.state === "dead") this.nextTarget(), (t = this.target);
+        if (!t) return warn("Marque um alvo primeiro.");
+        gasto = t.brecha ? t : null;
+      }
+      if (!gasto) return warn("Nenhuma brecha aberta. Cada golpe seu que acerta abre uma.");
+      pw *= gasto.brecha!;
+    }
+    // Colheita: o que ainda ia doer, dói agora
+    if (id === "colheita" && t) pw += t.dots.reduce((k, q) => k + q.power * Math.max(0, Math.floor(q.t)), 0) * (1 + v / 100);
+    const far = s.kind === "flank" || s.kind === "hook" || s.kind === "blast" || s.kind === "leap" || s.kind === "curse" || (s.kind === "ground" && !!s.range);
     if (far) {
       if (!t || t.sim.state === "dead") this.nextTarget(), (t = this.target);
       if (!t) return warn("Marque um alvo primeiro.");
@@ -527,6 +548,27 @@ export class TileWorld {
         for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (!this.map.blocked(q.x + i, q.z + j)) tiles.push([q.x + i, q.z + j]);
         this.zoneFx.push({ x: q.x, z: q.z, t: s.dur!, tick: 0.5, power: pw, r: R, slow: s.slow ?? 0 });
         this.anger(q);
+      } else if (s.kind === "flank") {
+        // o quadrado livre mais atrás dele
+        const s0 = Math.sin(q.facing), c0 = Math.cos(q.facing), to = DIRS.map(([a, b]): [number, number] => [q.x + a, q.z + b]).filter(([x, z]) => (this.free(x, z) || (x === me.x && z === me.z)) && this.sees(x, z, q.x, q.z)).sort((a, b) => ((a[0] - q.x) * s0 + (a[1] - q.z) * c0) / Math.hypot(a[0] - q.x, a[1] - q.z) - ((b[0] - q.x) * s0 + (b[1] - q.z) * c0) / Math.hypot(b[0] - q.x, b[1] - q.z))[0];
+        if (!to) return warn("Não tem lugar atrás dele.");
+        tiles.push([me.x, me.z], to);
+        this.slide(me, ...to, 0.07);
+        this.stop();
+        this.face(me, q.x, q.z);
+        q.costasT = q.sim.tpl.boss ? 0.7 : 1.4;
+        me.atk = 0.28; // já chega batendo
+      } else if (s.kind === "hook") {
+        const perto = (a: Walker, b: Walker) => DIRS.map(([i, j]): [number, number] => [a.x + i, a.z + j]).filter(([x, z]) => this.free(x, z) && !this.map.portal?.(x, z) && !this.map.casa?.(x, z)).sort((c, e) => Math.hypot(c[0] - b.x, c[1] - b.z) - Math.hypot(e[0] - b.x, e[1] - b.z))[0];
+        const pesado = q.sim.tpl.boss || q.sim.tpl.t?.still || q.under;
+        if (d > 1) {
+          const to = pesado ? perto(q, me) : perto(me, q);
+          if (!to) return warn("Não tem espaço pra isso.");
+          this.slide(pesado ? me : q, ...to, 0.12 + d * 0.04);
+          pesado ? this.stop() : ((q.path = []), (q.away = 0));
+        }
+        tiles.push([q.x, q.z]);
+        this.pendingHit.push({ mob: q, t: 0.2, power: pw, skill: true, tint: s.color, abre: s.abre, act });
       } else if (s.kind === "leap") {
         const to = d <= 1 ? [me.x, me.z] : DIRS.map(([a, b]) => [q.x + a, q.z + b]).filter(([x, z]) => this.free(x, z)).sort((a, b) => cheb(a[0], a[1], me.x, me.z) - cheb(b[0], b[1], me.x, me.z) || Math.hypot(a[0] - me.x, a[1] - me.z) - Math.hypot(b[0] - me.x, b[1] - me.z))[0];
         if (!to) return warn("Não tem lugar pra cair ali.");
@@ -561,7 +603,8 @@ export class TileWorld {
       // flecha e magia levam um instante pra chegar
       const shot = s.kind === "bolt" && !s.bounce && this.ch.arm.range > 1, fly = shot ? 0.24 + d * 0.045 : 0.2;
       if (shot) this.events.push({ k: "shot", id: t.id, t: fly, kind: id, n: s.hits });
-      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : undefined, act };
+      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada" };
+      if (gasto && o.dot) o.dot[0] *= gasto.brecha!;
       for (let i = 0; i < (s.hits ?? 1); i++) this.pendingHit.push({ mob: t, t: (s.kind === "rush" ? me.dur : fly) + i * 0.2, power: pw, ...o });
       // escudo arremessado: salta pro mais perto de quem já está na luta
       let from = t;
@@ -594,7 +637,7 @@ export class TileWorld {
         if (this.map.blocked(x, z) || !this.sees(me.x, me.z, x, z)) continue;
         tiles.push([x, z]);
         const m = this.mobAt(x, z);
-        if (m) this.pendingHit.push({ mob: m, t: 0.16 + cheb(x, z, me.x, me.z) * 0.07, power: pw, act });
+        if (m) this.pendingHit.push({ mob: m, t: 0.16 + cheb(x, z, me.x, me.z) * 0.07, power: pw, act: s.cls === "ladino" ? { done: false } : act });
       }
       me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "plow") {
@@ -642,7 +685,7 @@ export class TileWorld {
     } else if (s.kind === "ring") {
       const R = s.range ?? 1;
       for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
-      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, act });
+      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, act });
     } else if (s.kind === "ground") {
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) tiles.push([me.x + dx, me.z + dz]);
       this.zoneFx.push({ x: me.x, z: me.z, t: s.dur!, tick: 0.2, power: pw, r: 1, slow: 0, cura: id === "poco" ? v : undefined });
@@ -668,6 +711,11 @@ export class TileWorld {
       for (const b of this.blasts.slice(had[1])) b.o.crit = aimed.v;
       this.buffs = this.buffs.filter((b) => b !== aimed);
     }
+    if (gasto) {
+      if (gasto.brecha === BRECHAS && this.ch.passive("mao-ligeira")) for (let i = 0; i < 3; i++) this.teach("mao-ligeira", gasto);
+      gasto.brecha = 0;
+    }
+    if (id === "colheita" && t) t.dots = [];
     this.stopChan();
     this.ch.spendMp(mp);
     this.cds[id] = s.cd;
@@ -676,6 +724,17 @@ export class TileWorld {
     B.onCast(this, id);
     if (s.power) this.combatT = 6, (this.contra = true);
     this.events.push({ k: "spell", id, tiles });
+  }
+  // ---------------------------------------------------------------- as brechas do Ladino
+  // desprevenido: de costas, atordoado, ainda se virando, ou nem viu você
+  desprevenido(m: Mob) {
+    if (!m.angry || m.stun > 0 || (m.costasT ?? 0) > 0 || this.buff("hora-certa")) return true;
+    const a = Math.atan2(this.me.x - m.x, this.me.z - m.z) - m.facing;
+    return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.7;
+  }
+  private abre(m: Mob, n: number) {
+    m.brecha = Math.min(BRECHAS, (m.brecha ?? 0) + n);
+    m.brechaT = FECHA;
   }
   // ---------------------------------------------------------------- as canções do Bardo
   private contra = false; // Contratempo: usou uma habilidade e ainda não bateu
@@ -1148,9 +1207,11 @@ export class TileWorld {
       this.contra = false;
       if (this.ch.passive("contratempo")) (power *= 1 + skillVal(SKILL.contratempo, this.ch.trainLv("contratempo")) / 100), this.teach("contratempo", m);
     }
+    const lad = this.ch.d.cls === "ladino", tras = lad && !o.sure && this.desprevenido(m);
+    if (tras) power *= (1.15 + (this.ch.passive("pelas-costas") ? skillVal(SKILL["pelas-costas"], this.ch.trainLv("pelas-costas")) / 100 : 0)) * (o.punhal ? 1.6 : 1);
     power *= B.taken(this, m) * (this.st.weak ? 0.75 : 1);
     const base = CLASSES[this.ch.d.cls].magic ? s.matk : s.atk;
-    const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("foco") + this.val("voto") + this.val("zelo") + this.val("marcha") + this.val("avancar") + this.war), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate + this.val("hino-lamina") * 100, critDmg: s.critDmg + (o.crit ?? 0) + (this.buff("hino-lamina") ? 20 : 0), pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva }, power, this.rng);
+    const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("foco") + this.val("voto") + this.val("zelo") + this.val("marcha") + this.val("avancar") + this.val("hora-certa") + this.war), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate + (this.val("hino-lamina") + this.val("sangue-frio")) * 100, critDmg: s.critDmg + (o.crit ?? 0) + (this.buff("hino-lamina") ? 20 : 0), pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva }, power, this.rng);
     this.events.push({ k: "dmg", who: m.id, n: r.dmg, crit: r.crit, miss: r.miss, blocked: false });
     this.anger(m);
     this.combatT = 6;
@@ -1167,6 +1228,13 @@ export class TileWorld {
     this.ultimo = m;
     // Cantiga do Eco: o golpe volta mais fraco (o eco não ecoa)
     if (o.act && !o.eco && this.buff("cantiga-eco") && this.rng.chance(this.val("cantiga-eco"))) this.pendingHit.push({ mob: m, t: 0.24, power: cru * 0.6, act: { done: true }, eco: true }), this.events.push({ k: "eco", mob: m });
+    if (lad && o.act && !o.act.done) {
+      if (tras) this.events.push({ k: "costas", mob: m }), this.ch.passive("pelas-costas") && this.teach("pelas-costas", m);
+      if (!o.final) this.abre(m, (o.abre ?? 1) + (o.punhal && tras ? 2 : 0) + (o.auto && this.ch.passive("mao-ligeira") && this.rng.chance(skillVal(SKILL["mao-ligeira"], this.ch.trainLv("mao-ligeira")) / 100) ? 1 : 0) + (r.crit && this.buff("sangue-frio") ? 1 : 0));
+      // Lâmina Verde: mais uma dose, até 5
+      const verde = this.val("lamina-verde"), q = m.dots.find((k) => k.fio);
+      if (verde) { const n = Math.min(5, (q?.fio ?? 0) + 1); q ? ((q.fio = n), (q.t = 5.2), (q.power = verde * n)) : m.dots.push({ t: 5.2, tick: 1, power: verde, tint: SKILL["lamina-verde"].color, fio: 1 }); }
+    }
     if (o.act && !o.act.done) {
       o.act.done = true;
       if (this.cancao && this.ch.passive("ouvido")) this.teach("ouvido", m);
@@ -1183,7 +1251,7 @@ export class TileWorld {
     if (o.slow) m.slowT = Math.max(m.slowT, o.slow);
     if (o.weak) [m.weakT, m.weakV] = o.weak;
     if (o.root) m.rootT = Math.max(m.rootT, o.root * (boss ? 0.5 : 1));
-    if (o.dot) m.dots = [{ t: o.dot[1] + 0.2, tick: 1, power: o.dot[0] / o.dot[1], tint: o.tint ?? "#ffffff" }];
+    if (o.dot) m.dots = [...(lad ? m.dots.filter((q) => q.fio) : []), { t: o.dot[1] + 0.2, tick: 1, power: o.dot[0] / o.dot[1], tint: o.tint ?? "#ffffff" }];
     if (o.dull) [m.dullT, m.dullV] = o.dull;
     if (o.push && !boss && m.sim.hp > 0) {
       const dx = Math.sign(m.x - this.me.x), dz = Math.sign(m.z - this.me.z);
@@ -1279,11 +1347,20 @@ export class TileWorld {
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1);
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: s.block && Math.min(CAPS.block!, s.block + this.val("bencao") * 100) }, m.sim.tpl.power * k, this.rng);
     // Pausa: nada acerta
-    if (this.buff("pausa")) (r.miss = true), (r.dmg = 0), (r.blocked = false);
+    if (this.buff("pausa") || (this.buff("corpo-mole") && this.rng.chance(Math.min(0.8, this.val("corpo-mole"))))) (r.miss = true), (r.dmg = 0), (r.blocked = false);
     // passo leve: desvia de qualquer golpe
     if (this.ch.passive("passo")) {
       this.teach("passo", m);
       if (!r.miss && this.rng.chance(skillVal(SKILL.passo, this.ch.trainLv("passo")) / 100)) (r.miss = true), (r.dmg = 0), (r.blocked = false);
+    }
+    // Por um Triz: passa de raspão, e quem bateu se abriu todo
+    const triz = !r.miss && this.buff("por-um-triz");
+    if (triz) {
+      (r.miss = true), (r.dmg = 0), (r.blocked = false);
+      this.buffs = this.buffs.filter((b) => b !== triz);
+      this.heal(triz.v / 100);
+      this.abre(m, BRECHAS);
+      this.events.push({ k: "triz", mob: m });
     }
     // casca grossa: ferido, aguenta mais
     if (this.ch.passive("casca") && !r.miss) {
@@ -1308,7 +1385,7 @@ export class TileWorld {
     this.stopChan();
     if (r.blocked) this.teach("escudo", m);
     if (!r.miss && this.ch.passive("aparar")) this.teach("aparar", m);
-    const cloth = ROUPA[this.ch.d.cls], soft = cloth === "couro-leve" || cloth === "casaco-estrada" || cloth === "tecido-runico" || cloth === "vestes-bentas"; // couro e tecido treinam até quando o golpe passa
+    const cloth = ROUPA[this.ch.d.cls], soft = cloth === "couro-leve" || cloth === "casaco-estrada" || cloth === "couro-silencioso" || cloth === "tecido-runico" || cloth === "vestes-bentas"; // couro e tecido treinam até quando o golpe passa
     if ((soft || !r.miss) && this.ch.passive(cloth) && this.ch.d.equip.chest) this.teach(cloth, m);
     // troco: a habilidade responde a todo golpe de perto; a passiva, só quando apara
     if (!r.miss && cheb(m.x, m.z, me.x, me.z) <= 1 && m.sim.state !== "dead") {
@@ -1669,6 +1746,7 @@ export class TileWorld {
     const pace = (m.slowT > 0 ? SLOW : 1) * B.pace(m);
     m.cd -= dt * pace;
     m.slowT -= dt;
+    if (m.brecha && (m.brechaT! -= dt) <= 0) m.brecha = 0;
     m.weakT -= dt;
     m.dullT -= dt;
     m.rootT -= dt;
@@ -1707,6 +1785,11 @@ export class TileWorld {
       return;
     }
     if (s.state === "strike" && s.t < 0.22) return;
+    // o Ladino sumiu da frente: leva um instante pra se virar
+    if ((m.costasT ?? 0) > 0 && m.busy <= 0 && !m.rush) {
+      m.costasT! -= dt;
+      return void this.setState(m, m.hurtT > 0 ? "hit" : "recover");
+    }
 
     if (!m.angry) {
       if (!me.dead && !m.volta && this.time > (m.born ?? 0) && dist <= this.notice(m) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);

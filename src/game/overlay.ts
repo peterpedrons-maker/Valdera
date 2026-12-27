@@ -81,7 +81,19 @@ export class Overlay {
     b.pos.copy(pos);
   }
 
+  // Ladino: brechas abertas no alvo, em losangos embaixo da vida
+  private br = new Map<number, HTMLDivElement>();
+  brechas(id: number, n: number) {
+    let e = this.br.get(id);
+    if (!e && !n) return;
+    const b = this.bars.get(id);
+    if (!b) return;
+    if (!e) (e = document.createElement("div")), (e.className = "brechas"), (e.innerHTML = "<i></i>".repeat(5)), b.el.appendChild(e), this.br.set(id, e);
+    if (e.dataset.n !== String(n)) (e.dataset.n = String(n)), [...e.children].forEach((c, i) => c.classList.toggle("on", i < n)), (e.style.display = n ? "" : "none"), e.classList.toggle("cheia", n === 5);
+  }
+
   removeBar(id: number) {
+    this.br.delete(id);
     const b = this.bars.get(id);
     if (!b) return;
     b.el.remove();

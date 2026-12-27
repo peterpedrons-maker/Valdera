@@ -135,13 +135,17 @@ realista, não é anime, não é chibi.
   Paladino, do bronze em diante, é cota de malha, sobrecota comprida, marfim e asas.
 - **Oficina de roupas** (`oficina.ts` + `trajes.ts`; os feitos à mão em `trajes-feitos.ts`): moldes (calota, elmo, capuz, peitoral, lâminas de ombro, luva, calça, bota) e enfeites
   (corda, corrente, xadrez, penas, galhada, chaves, lampião) que cada traje combina do seu jeito, em cinco cortes: g Guerreiro, p Paladino,
-  c Caçadora, b Bárbaro, m Mago, l Clérigo (o mesmo tecido do Mago, trocado por `pecaDaClasse`), d Bardo (o mesmo couro da Caçadora). **Cabeça, peito e ombros são exclusivos**; luva, calça e bota mudam o acabamento. Cada conjunto tem UM
+  c Caçadora, b Bárbaro, m Mago, l Clérigo (o mesmo tecido do Mago, trocado por `pecaDaClasse`), d Bardo e a Ladino (o mesmo couro da Caçadora). **Cabeça, peito e ombros são exclusivos**; luva, calça e bota mudam o acabamento. Cada conjunto tem UM
   assunto que se lê de longe (Lenhador: xadrez e corda; Carcereiro: grade e corrente; Vigia: torre; Caçada: galhada). Cuidados: `cone` tem
   ponta redonda (disco se faz com `ell`), `carve` come o que veio antes na lista, `paint` pinta o tronco todo (pra ficar por cima, `porCima`)
   e risco com menos de 0,007 some.
 - **Clérigo** (`trajes-clerigo.ts`): hábito comprido, estola ou escapulário, manto curto no ombro. Chapéu pela história de cada conjunto: mitra (duas
   pontas com forro no vão, senão de lado parece orelha), barrete, coifa, capuz com raios. Armas em `armas-suporte.ts`: seis topos de báculo, livro
   aberto e sineta de torno (oca, com a boca pra baixo; maciça parece microfone).
+- **Ladino** (`trajes-ladino.ts`): capuz ou pano na cabeça e o rosto sempre meio coberto, jaqueta fechada de lado com fivelas, faixa larga na cintura
+  com as pontas soltas, facas à vista, antebraço enfaixado. Máscara de corpo inteiro (madeira, bico, focinho) precisa de um `paint` da mesma cor por cima,
+  senão o capuz, mais fundo, manda na cor. Armas aos pares em `armas-ladino.ts` (cinco formas de adaga, garra de 2 a 4 lâminas); quem está em `PARES`
+  (`rig.ts`) ganha a segunda espelhada. Efeito dele é linha fina, fumaça, sangue e veneno com peso: pouca luz.
 - **Bardo** (`trajes-bardo.ts`): gibão justo de abas curtas, manga bufante com cortes de outra cor, meia-capa num ombro só, chapéu grande com pluma.
   Instrumentos em `armas-bardo.ts` (cinco caixas de alaúde, quatro tubos de flauta). O alaúde fica na mão **esquerda**, pelo braço, e `Hero.alaude`
   o gira até o tampo olhar pra frente; a direita toca. Fita de chapéu é `ring`: `cone` tem ponta redonda e vira uma bola. Cor de peça chata por

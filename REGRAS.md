@@ -1,7 +1,7 @@
 # Valdera Clássico: regras de base
 
 Este documento define como o personagem funciona: atributos, treino, habilidades e ritmo de luta.
-As classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro**, **Mago**, **Clérigo** e **Bardo**. Falta o **Ladino** 🕓.
+As classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro**, **Mago**, **Clérigo**, **Bardo** e **Ladino**.
 
 - **Vale mais que o [`DESIGN-MMO.md`](DESIGN-MMO.md)** onde os dois discordarem (ver [seção 14](#14-o-que-muda-em-relação-ao-documento-antigo)).
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
@@ -77,6 +77,7 @@ Peso ainda não existe no jogo. Até existir, Força quase não ajuda o Mago; fi
 | Mago | 3 | 7 | 7 | 15 |
 | Clérigo | 3 | 10 | 6 | 13 |
 | Bardo | 3 | 8 | 9 | 12 |
+| Ladino | 7 | 8 | 13 | 4 |
 
 ### Pontos por nível e custo crescente
 
@@ -127,6 +128,8 @@ pontos são divididos. Os pontos que cada par pede são quase os mesmos.
 | | Livro e Sineta (precisa) | 86 mágico | 51 | 1,45 s | INT 20, VIT 15 |
 | Bardo | Alaúde (pesada) | 100 mágico | 39 | 1,7 s | INT 22, DES 13 |
 | | Flauta (precisa) | 91 mágico | 51 | 1,45 s | INT 18, DES 19 |
+| Ladino | Adagas (precisa) | 75 | 31 | 1,2 s | DES 25, FOR 10 |
+| | Garras (pesada) | 85 | 18 | 1,4 s | DES 32 |
 
 - **Todas as habilidades da classe funcionam com as duas armas.** O gesto muda junto: os machados gêmeos batem um
   braço de cada vez, a besta dá coice, a varinha risca o ar.
@@ -648,7 +651,7 @@ O jogo em grupo se apoia em três papéis, e toda masmorra de grupo é pensada p
 | Papel | Quem faz |
 |---|---|
 | **Tanque** | Guerreiro (Fortaleza), Paladino (Guardião) |
-| **Dano** | Guerreiro (Lâmina), Paladino (Cruzado), Caçadora, Bárbaro, Mago, **Ladino** 🕓 |
+| **Dano** | Guerreiro (Lâmina), Paladino (Cruzado), Caçadora, Bárbaro, Mago, **Ladino** ✅ |
 | **Suporte** | **Clérigo** ✅ (cura) e **Bardo** ✅ (reforça o ataque do grupo) |
 
 Toda classe continua podendo jogar sozinha.
@@ -665,8 +668,8 @@ Toda classe continua podendo jogar sozinha.
 | Atributos | Inteligência e Vitalidade | Inteligência e Destreza |
 | Caminhos | **Luz** (cura) e **Juízo** (dano sagrado) | **Guerra** (canções de ataque) e **Estrada** (dano e truque) |
 
-- **Ladino 🕓:** adagas ou garras, colado no inimigo. Cada golpe junta pontos, e um golpe final gasta todos. Sangramento, veneno na lâmina e
-  bônus por atacar pelas costas. Não repete o caminho da Sombra da Caçadora, que é de armadilha, rede e veneno de longe.
+- **Ladino ✅** (seção 10e): adagas ou garras, colado no inimigo. Cada golpe abre uma brecha, e um golpe final gasta todas. Sangramento, veneno na lâmina e
+  bônus por pegar desprevenido. Não repete o caminho da Sombra da Caçadora, que é de armadilha, rede e veneno de longe.
 - Cada uma com 38 habilidades no plano e 23 prontas até o nível 40, com gesto, efeito e som próprios, como as outras.
 - **Ficam pra depois:** Necromante (o primeiro da fila, pra uma terra de nível alto), Druida e Monge.
 
@@ -823,6 +826,96 @@ Rima, truque e dedo rápido, pra quem viaja sozinho.
 | 80 | **Imitação** 🕓 | Devolve o último golpe forte que o inimigo usou. |  |  |
 | 90 | **Verso de Praga** 🕓 | A Sátira passa de um inimigo pro outro. |  |  |
 | 100 | **Obra da Vida** 🕓 | Um solo que ninguém esquece, porque quase ninguém sobra. A habilidade máxima do caminho. |  |  |
+
+---
+
+## 10e. Ladino
+
+Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco sozinho: o dano dele está em juntar e gastar.
+
+- **Brechas.** Cada golpe que acerta abre uma brecha no alvo, até 5. Aparecem em losangos embaixo da vida do monstro. Ficam no monstro, não no
+  Ladino: trocar de alvo não leva junto. Doze segundos sem apanhar, e elas fecham.
+- **Golpe final.** Arremate, Rasgo e Dança das Facas gastam todas as brechas de uma vez, e o dano escrito é **por brecha**. Sem nenhuma aberta, não saem.
+- **Desprevenido.** Conta quem está de costas, atordoado, ainda se virando depois do Passo nas Costas, ou nem viu você. Todo golpe nele bate 15% mais
+  forte, antes de qualquer passiva. O risco roxo no monstro avisa que pegou.
+- **Bate com a Destreza:** `1,7 × DES + 0,8 × FOR + 1,5 × nível`, como a Caçadora. Adagas `11 + 3,2 × nível`, garras `13 + 3,6 × nível`.
+- **Armadura de couro:** as mesmas peças da Caçadora e do Bardo, que nele viram capuz, rosto coberto, jaqueta fechada de lado e faixa na cintura.
+- **Não repete a Sombra da Caçadora:** lá é armadilha, rede e veneno de longe. Aqui o veneno está na lâmina e o truque é estar colado.
+
+### Básicas
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Talho Duplo** | Uma lâmina e logo a outra: 2 golpes, cada um com **95% → 173%** de dano. Abre 2 brechas. | 11 | 4 s |
+| 1 | **Arremate** | Golpe final. Entra por todas as brechas de uma vez: **62% → 113%** de dano por brecha aberta no alvo, até 5. | 13 | 5 s |
+| 10 | **Leque de Facas** | Um punhado de facas num leque de 3 quadrados à frente: **120% → 218%** de dano e uma brecha em cada um. | 18 | 8 s |
+| 20 | **Areia nos Olhos** | Ninguém disse que era pra ser justo: **90% → 164%** de dano, e o alvo fica atordoado por 1,8 segundo. Atordoado, está desprevenido. | 14 | 14 s |
+| 50 | **Misericórdia** 🕓 | Um golpe enorme, só em alvo com menos de 25% da vida. |  |  |
+| 60 | **Rasteira** 🕓 | Derruba todos num arco à frente. |  |  |
+
+### Gerais
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Passo nas Costas** | Some da frente e aparece atrás do alvo, a até 5 quadrados. Ele leva 1,4 segundo pra se virar (chefe, a metade). | 10 | 12 s |
+| 1 | **Corpo Mole** | Por 4 segundos, **30% → 50%** dos golpes passam no vazio. | 12 | 24 s |
+| 30 | **Gancho** | Joga o gancho e puxa o alvo até você: **80% → 145%** de dano e 2 brechas. Chefe não vem: quem vai é você. | 14 | 16 s |
+| 40 | **Por um Triz** | Nos próximos 8 segundos, o primeiro golpe que ia acertar passa de raspão: não causa dano, você recupera **10% → 20%** da vida, e quem bateu fica com 5 brechas. | 16 | 45 s |
+
+### Passivas
+
+| Nv | Passiva | Efeito (1 → 100) |
+|---|---|---|
+| 10 | **Pelas Costas** | Em inimigo desprevenido, **8% → 35%** a mais de dano. Treina acertando pelas costas, em quem está atordoado ou em quem ainda não viu você. |
+| 15 | **Mão Ligeira** | O golpe automático tem **12% → 45%** de chance de abrir duas brechas. Treina com golpe final em alvo de 5 brechas. |
+| 30 | **Couro Silencioso** | +**3% → 15%** de esquiva com couro no corpo. Treina quando atacam você. |
+| 60 | **Dedos Leves** 🕓 | Os inimigos deixam mais ouro. |
+
+### Caminho @veneno@
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Rasgo** | Golpe final. Por brecha: **20% → 36,4%** de dano na hora e **52% → 95%** de sangramento ao longo de 6 segundos. | 15 | 7 s |
+| 15 | **Lâmina Verde** | Por 3 minutos, cada golpe seu envenena: **1,8% → 3,6%** do ataque por segundo, durante 5 segundos. Soma até 5 vezes no mesmo alvo. | 30 | 10 s |
+| 20 | **Frasco Verde** | O frasco quebra, e o que tinha dentro sobe: uma nuvem de 3 × 3 causa **42% → 76%** de dano por segundo, por 5 segundos, e deixa lento quem está nela. | 24 | 12 s |
+| 30 | **Colheita Amarga** | Causa **100% → 182%** de dano, e todo sangramento e veneno que ainda ia doer no alvo dói agora, **25% → 50%** mais forte. | 22 | 14 s |
+| 50 | **Maré Verde** 🕓 | Quem morre envenenado passa o veneno pros vizinhos. |  |  |
+| 50 | **Dose Certa** 🕓 | O próximo golpe final não gasta as brechas. |  |  |
+| 70 | **Sono de Botica** 🕓 | Um pó que adormece quem ainda não apanhou. |  |  |
+| 80 | **Ferida Aberta** 🕓 | O sangramento não para enquanto você bater. |  |  |
+| 90 | **Antídoto** 🕓 | Quem envenena sabe curar: tira o veneno de você e devolve vida. |  |  |
+| 100 | **Peste** 🕓 | Todas as feridas de todos os inimigos abrem ao mesmo tempo. A habilidade máxima do caminho. |  |  |
+
+### Caminho @emboscada@
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Punhalada** | Um golpe só, no lugar certo: **175% → 318%** de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais. | 15 | 6 s |
+| 15 | **Sangue-Frio** | Por 3 minutos, **7% → 14%** a mais de chance de crítico, e cada crítico abre uma brecha a mais. | 30 | 10 s |
+| 20 | **Dança das Facas** | Golpe final. Roda com as duas lâminas abertas: **48% → 87%** de dano por brecha em todos em volta. | 26 | 10 s |
+| 30 | **Hora Certa** | Por 7 segundos, todo inimigo conta como desprevenido, e você causa **10% → 22%** a mais de dano. | 18 | 30 s |
+| 50 | **Sombra Dupla** 🕓 | Uma sombra repete os seus golpes por alguns segundos. |  |  |
+| 50 | **Ponto Vital** 🕓 | O golpe final pelas costas é crítico certo. |  |  |
+| 70 | **Troca de Lugar** 🕓 | Você e o alvo trocam de lugar. |  |  |
+| 80 | **Embalo** 🕓 | Cada inimigo que cai devolve o Passo nas Costas. |  |  |
+| 90 | **Calada da Noite** 🕓 | Todos os inimigos por perto ficam desprevenidos. |  |  |
+| 100 | **Mil Facas** 🕓 | Você está em todo lugar ao mesmo tempo. A habilidade máxima do caminho. |  |  |
+
+### O robô, nível a nível
+
+Segundos até vencer, e a vida que sobra. Guerreiro da Lâmina do lado, pra comparar.
+
+| | 1 javali | 1 urso | 3 javalis |
+|---|---|---|---|
+| Nível 10, Veneno | 7,9 s, 90% | 18,5 s, 48% | 32,1 s, 22% |
+| Nível 10, Emboscada | 7,8 s, 91% | 17,6 s, 56% | 33,7 s, 14% |
+| Nível 10, Guerreiro | 7,5 s, 92% | 20,3 s, 51% | 38,1 s, 15% |
+| Nível 20, Veneno | 8,3 s, 91% | 17,9 s, 62% | 29,9 s, 47% |
+| Nível 20, Emboscada | 8,2 s, 94% | 17,2 s, 71% | 35,1 s, 28% |
+| Nível 20, Guerreiro | 6,7 s, 93% | 16,5 s, 69% | 32,4 s, 44% |
+| Nível 40, Veneno | 10,4 s, 90% | 21,4 s, 72% | 31,8 s, 60% |
+| Nível 40, Emboscada | 7,8 s, 93% | 18,7 s, 74% | 27,1 s, 69% |
+| Nível 40, Guerreiro | 8,4 s, 93% | 19,6 s, 68% | 32,8 s, 60% |
 
 ---
 
@@ -1151,7 +1244,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Ataque à distância, magia, veneno, armadilha, totem, familiar | ✅ `src/sim/tiles.ts`; desenho em `src/game/shots.ts` |
 | Clérigo até o nível 40: 16 ativas e 3 passivas, duas armas, 18 trajes, Reviver | ✅ `src/sim/data/skills-suporte.ts`; `src/game/armas-suporte.ts`, `trajes-clerigo.ts`, `coreo-clerigo.ts`, `golpes-suporte.ts` |
 | Bardo até o nível 40: 16 ativas (4 delas canções) e 3 passivas, duas armas, 18 trajes | ✅ `data/skills-suporte.ts`, `TileWorld.song` em `tiles.ts`; `src/game/armas-bardo.ts`, `trajes-bardo.ts`, `coreo-bardo.ts`, `golpes-bardo.ts` |
-| Ladino | 🕓 O próximo |
+| Ladino até o nível 40: 16 ativas (3 delas golpes finais) e 3 passivas, duas armas, 18 trajes, brechas | ✅ `data/skills-suporte.ts`, `TileWorld.abre` e `desprevenido` em `tiles.ts`; `src/game/armas-ladino.ts`, `trajes-ladino.ts`, `coreo-ladino.ts`, `golpes-ladino.ts` |
 | Roupa própria por classe do nível 10 ao 40 | ✅ `FAMILIES` em `data/items.ts`, `src/game/gear-outras.ts`, `trajes.ts` |
 | Conjuntos do nível 1 ao 38, com bônus | ✅ `src/sim/data/conjuntos.ts`, desenho em `src/game/trajes.ts` |
 | Armas de masmorra e de covil até o nível 40 | ✅ `TEMAS` em `data/items.ts`, desenho em `src/game/oficina-armas.ts` |

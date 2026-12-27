@@ -8,6 +8,7 @@ import { TRAJES } from "./trajes";
 import "./trajes-feitos";
 import "./trajes-clerigo";
 import "./trajes-bardo";
+import "./trajes-ladino";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Saia, type Spread } from "./sculpt";
 
@@ -1214,6 +1215,8 @@ export const CLASS_APPEARANCE: Record<MainWeapon, Appearance> = {
   crozier: { female: false, skin: "#8a5638", hair: "short", hair1: "#4a4246", hair2: "#8a8288", beard: "short", shirt: "#e6decb", pants: "#4a4038" },
   // Bardo: cabelo preto comprido, pele morena, cavanhaque e riso fácil
   lute: { female: false, skin: "#cf9468", hair: "medio", hair1: "#2a1c22", hair2: "#6a3f4e", beard: "cavanhaque", shirt: "#f0e2c4", pants: "#4a3048" },
+  // Ladino: cabelo claro raspado do lado, pele de quem dorme de dia, olhar de quem já contou as saídas
+  daggers: { female: false, skin: "#e2b08a", hair: "short", hair1: "#a89478", hair2: "#d8c8a4", beard: "none", shirt: "#4a4650", pants: "#35323a" },
 };
 
 export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {
@@ -1224,6 +1227,7 @@ export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {
   staff: { weapon: "cajado-cristal", chest: "robe-arcano", shoulders: "gola-arcana", hands: "luvas-seda", feet: "sapatos-arcanos" },
   crozier: { weapon: "cajado-cristal", chest: "robe-arcano", hands: "luvas-seda", feet: "sapatos-arcanos" },
   lute: { chest: "gibao-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" },
+  daggers: { chest: "gibao-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" },
 };
 
 // formas de UMA peça de equipamento, soltas (pros ícones da mochila)

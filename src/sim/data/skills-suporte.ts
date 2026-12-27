@@ -1,8 +1,8 @@
 import { mk, pas } from "./skills-molde";
 import type { Skill } from "./skills";
 
-// Habilidades do Clérigo e do Bardo (REGRAS.md, seções 10c e 10d). Mesmo molde das outras classes.
-const L = mk("clerigo"), B = mk("bardo");
+// Habilidades do Clérigo, do Bardo e do Ladino (REGRAS.md, seções 10c, 10d e 10e). Mesmo molde das outras classes.
+const L = mk("clerigo"), B = mk("bardo"), D = mk("ladino");
 export const SUPORTE: Skill[] = [
   L.s("basica", 1, { id: "centelha", name: "Centelha", kind: "bolt", mp: 9, cd: 4, power: 1.9, range: 6, color: "#ffe9a0", desc: "Uma faísca de luz: {p} de dano num alvo a até 6 quadrados." }),
   L.s("basica", 1, { id: "alento", name: "Alento", kind: "heal", mp: 26, cd: 8, val: [12, 24], valName: "Vida recuperada", color: "#a8ffc0", desc: "Um sopro morno na ferida: recupera {v} da vida máxima." }),
@@ -80,4 +80,43 @@ export const SUPORTE: Skill[] = [
   B.s("passiva", 15, pas("contratempo", "Contratempo", [25, 80], "#ffb0d8", "O golpe automático logo depois de uma habilidade bate {v} mais forte. Treina acertando na hora certa.")),
   B.s("passiva", 30, pas("casaco-estrada", "Casaco de Estrada", [3, 15], "#d0a878", "+{v} de esquiva com o gibão de couro no corpo. Treina quando atacam você.")),
   B.l("passiva", 60, "fama", "Fama", "Quem já ouviu falar de você cobra menos e paga mais."),
+  // ================================================================ Ladino
+  // Cada golpe que acerta abre uma BRECHA no alvo (até 5). O golpe final (`final`) gasta todas: o dano escrito é por brecha.
+  D.s("basica", 1, { id: "talho", name: "Talho Duplo", kind: "melee", mp: 11, cd: 4, power: 0.95, hits: 2, range: 1, abre: 2, color: "#d8e4f4", desc: "Uma lâmina e logo a outra: 2 golpes, cada um com {p} de dano. Abre 2 brechas." }),
+  D.s("basica", 1, { id: "arremate", name: "Arremate", kind: "melee", mp: 13, cd: 5, power: 0.62, range: 1, final: true, color: "#ff5a4a", desc: "Golpe final. Entra por todas as brechas de uma vez: {p} de dano por brecha aberta no alvo, até 5." }),
+  D.s("basica", 10, { id: "leque-facas", name: "Leque de Facas", kind: "cone", mp: 18, cd: 8, power: 1.2, range: 3, color: "#c8d8ec", desc: "Um punhado de facas num leque de 3 quadrados à frente: {p} de dano e uma brecha em cada um." }),
+  D.s("basica", 20, { id: "areia", name: "Areia nos Olhos", kind: "melee", mp: 14, cd: 14, power: 0.9, range: 1, stun: 1.8, color: "#e8c888", desc: "Ninguém disse que era pra ser justo: {p} de dano, e o alvo fica atordoado por 1,8 segundo. Atordoado, está desprevenido." }),
+  D.l("basica", 50, "misericordia", "Misericórdia", "Um golpe enorme, só em alvo com menos de 25% da vida."),
+  D.l("basica", 60, "rasteira", "Rasteira", "Derruba todos num arco à frente."),
+  D.s("geral", 1, { id: "passo-costas", name: "Passo nas Costas", kind: "flank", mp: 10, cd: 12, range: 5, color: "#9ab0e0", desc: "Some da frente e aparece atrás do alvo, a até 5 quadrados. Ele leva 1,4 segundo pra se virar (chefe, a metade)." }),
+  D.s("geral", 1, { id: "corpo-mole", name: "Corpo Mole", kind: "buff", mp: 12, cd: 24, dur: 4, val: [30, 50], valName: "Chance de desviar", color: "#b8f0e0", desc: "Por 4 segundos, {v} dos golpes passam no vazio." }),
+  D.s("geral", 30, { id: "gancho", name: "Gancho", kind: "hook", mp: 14, cd: 16, power: 0.8, range: 5, abre: 2, color: "#c8b090", desc: "Joga o gancho e puxa o alvo até você: {p} de dano e 2 brechas. Chefe não vem: quem vai é você." }),
+  D.s("geral", 40, { id: "por-um-triz", name: "Por um Triz", kind: "buff", free: true, mp: 16, cd: 45, dur: 8, val: [10, 20], valName: "Vida recuperada", color: "#ffe28a", desc: "Nos próximos 8 segundos, o primeiro golpe que ia acertar passa de raspão: não causa dano, você recupera {v} da vida, e quem bateu fica com 5 brechas." }),
+  // ---- Veneno: o que fica doendo
+  D.p("veneno", 5, { id: "rasgo", name: "Rasgo", kind: "melee", mp: 15, cd: 7, power: 0.2, dot: 0.52, dur: 6, range: 1, final: true, color: "#e03a2a", desc: "Golpe final. Por brecha: {p} de dano na hora e {d} de sangramento ao longo de 6 segundos." }),
+  D.p("veneno", 15, { id: "lamina-verde", name: "Lâmina Verde", kind: "buff", mp: 30, cd: 10, val: [1.8, 3.6], valName: "Veneno por segundo", dur: 180, color: "#8ad04a", desc: "Por 3 minutos, cada golpe seu envenena: {v} do ataque por segundo, durante 5 segundos. Soma até 5 vezes no mesmo alvo." }),
+  D.p("veneno", 20, { id: "frasco-verde", name: "Frasco Verde", kind: "ground", mp: 24, cd: 12, power: 0.42, dur: 5, range: 5, slow: 1, color: "#7ac83a", desc: "O frasco quebra, e o que tinha dentro sobe: uma nuvem de 3 × 3 causa {p} de dano por segundo, por 5 segundos, e deixa lento quem está nela." }),
+  D.p("veneno", 30, { id: "colheita", name: "Colheita Amarga", kind: "melee", mp: 22, cd: 14, power: 1, range: 1, val: [25, 50], valName: "Dano a mais", color: "#b8e03a", desc: "Causa {p} de dano, e todo sangramento e veneno que ainda ia doer no alvo dói agora, {v} mais forte." }),
+  D.l("veneno", 50, "mare-verde", "Maré Verde", "Quem morre envenenado passa o veneno pros vizinhos.", 60),
+  D.l("veneno", 50, "dose-certa", "Dose Certa", "O próximo golpe final não gasta as brechas."),
+  D.l("veneno", 70, "sono", "Sono de Botica", "Um pó que adormece quem ainda não apanhou."),
+  D.l("veneno", 80, "ferida-aberta", "Ferida Aberta", "O sangramento não para enquanto você bater."),
+  D.l("veneno", 90, "antidoto", "Antídoto", "Quem envenena sabe curar: tira o veneno de você e devolve vida."),
+  D.l("veneno", 100, "peste", "Peste", "Todas as feridas de todos os inimigos abrem ao mesmo tempo. A habilidade máxima do caminho."),
+  // ---- Emboscada: a hora certa
+  D.p("emboscada", 5, { id: "punhalada", name: "Punhalada", kind: "melee", mp: 15, cd: 6, power: 1.75, range: 1, color: "#b8a0ff", desc: "Um golpe só, no lugar certo: {p} de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais." }),
+  D.p("emboscada", 15, { id: "sangue-frio", name: "Sangue-Frio", kind: "buff", mp: 30, cd: 10, val: [7, 14], valName: "Chance de crítico", dur: 180, color: "#7ab8ff", desc: "Por 3 minutos, {v} a mais de chance de crítico, e cada crítico abre uma brecha a mais." }),
+  D.p("emboscada", 20, { id: "danca-facas", name: "Dança das Facas", kind: "ring", mp: 26, cd: 10, power: 0.48, final: true, color: "#e0d0ff", desc: "Golpe final. Roda com as duas lâminas abertas: {p} de dano por brecha em todos em volta." }),
+  D.p("emboscada", 30, { id: "hora-certa", name: "Hora Certa", kind: "buff", free: true, mp: 18, cd: 30, dur: 7, val: [10, 22], valName: "Dano a mais", color: "#ffd06a", desc: "Por 7 segundos, todo inimigo conta como desprevenido, e você causa {v} a mais de dano." }),
+  D.l("emboscada", 50, "sombra-dupla", "Sombra Dupla", "Uma sombra repete os seus golpes por alguns segundos.", 60),
+  D.l("emboscada", 50, "ponto-vital", "Ponto Vital", "O golpe final pelas costas é crítico certo."),
+  D.l("emboscada", 70, "troca", "Troca de Lugar", "Você e o alvo trocam de lugar."),
+  D.l("emboscada", 80, "embalo", "Embalo", "Cada inimigo que cai devolve o Passo nas Costas."),
+  D.l("emboscada", 90, "calada-noite", "Calada da Noite", "Todos os inimigos por perto ficam desprevenidos."),
+  D.l("emboscada", 100, "mil-facas", "Mil Facas", "Você está em todo lugar ao mesmo tempo. A habilidade máxima do caminho."),
+  // ---- passivas
+  D.s("passiva", 10, pas("pelas-costas", "Pelas Costas", [8, 35], "#b8a0ff", "Em inimigo desprevenido, {v} a mais de dano. Treina acertando pelas costas, em quem está atordoado ou em quem ainda não viu você.")),
+  D.s("passiva", 15, pas("mao-ligeira", "Mão Ligeira", [12, 45], "#d8e4f4", "O golpe automático tem {v} de chance de abrir duas brechas. Treina com golpe final em alvo de 5 brechas.")),
+  D.s("passiva", 30, pas("couro-silencioso", "Couro Silencioso", [3, 15], "#8a90a8", "+{v} de esquiva com couro no corpo. Treina quando atacam você.")),
+  D.l("passiva", 60, "dedos-leves", "Dedos Leves", "Os inimigos deixam mais ouro."),
 ];

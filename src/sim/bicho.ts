@@ -109,6 +109,7 @@ const ECO: Record<ClassId, { moves: Move[]; t: Traits }> = {
   mago: { moves: [{ s: "tabuleiro", w: 1.2, p: 1.6, every: [7, 10] }, { s: "area", r: 6, w: 1, p: 1.6, every: [5, 8] }], t: { range: 5, shot: "#c8a0ff" } },
   clerigo: { moves: [{ s: "area", r: 6, w: 1, p: 1.5, every: [6, 9] }], t: { range: 5, shot: "#c8a0ff", heal: 0.12 } },
   bardo: { moves: [{ s: "arco", r: 3, w: 0.9, p: 1.5, every: [5, 8] }, { s: "area", r: 6, w: 1, p: 1.4, every: [7, 10] }], t: { range: 5, shot: "#c8a0ff", kite: true } },
+  ladino: { moves: [{ s: "alvo", r: 6, w: 0.8, p: 1.6, every: [5, 8], go: "pula" }, { s: "volta", r: 1, w: 0.8, p: 1.5, every: [6, 9] }], t: { combo: 2 } },
 };
 export function dress(W: TileWorld, m: Mob) {
   const t = traits(m);
