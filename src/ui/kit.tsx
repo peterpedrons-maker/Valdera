@@ -16,13 +16,16 @@ import type { ItemInstance } from "@/sim/types";
 // ------------------------------------------------------------------ ícones
 const SRC = { itens, golpes, retratos, bichos, menu };
 export type Sheet = keyof typeof SRC;
-// o Paladino vê as placas no corte dele (ícones com ~p)
-export const corte = { paladino: false };
+// a mesma peça tem outro corte em algumas classes: cada uma tem a sua folha (corte-<classe>.webp), que só quem joga com ela baixa
+export const corte: { cls: string } = { cls: "" };
+const CORTES = import.meta.glob("../assets/ui/corte-*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+type Folha = { cols: number; rows: number; map: Record<string, number> };
 export function Icon({ of, id, label, className = "" }: { of: Sheet; id: string; label?: string; className?: string }) {
-  const a = ATLAS[of] as { cols: number; rows: number; map: Record<string, number> }, i = (corte.paladino && of === "itens" ? a.map[id + "~p"] : undefined) ?? a.map[id];
+  const nome = `corte-${corte.cls}`, own = of === "itens" ? (ATLAS as unknown as Record<string, Folha>)[nome] : undefined, meu = own?.map[id] !== undefined;
+  const a = meu ? own! : (ATLAS[of] as Folha), i = a.map[id], url = meu ? CORTES[`../assets/ui/${nome}.webp`] : SRC[of];
   if (i === undefined) return <span className={`icon ${className}`} />;
   const px = a.cols > 1 ? ((i % a.cols) / (a.cols - 1)) * 100 : 0, py = a.rows > 1 ? (Math.floor(i / a.cols) / (a.rows - 1)) * 100 : 0;
-  const style: CSSProperties = { backgroundImage: `url(${SRC[of]})`, backgroundSize: `${a.cols * 100}% ${a.rows * 100}%`, backgroundPosition: `${px}% ${py}%` };
+  const style: CSSProperties = { backgroundImage: `url(${url})`, backgroundSize: `${a.cols * 100}% ${a.rows * 100}%`, backgroundPosition: `${px}% ${py}%` };
   return <span className={`icon ${className}`} style={style} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} />;
 }
 

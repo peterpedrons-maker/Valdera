@@ -4,7 +4,7 @@ import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferG
 import { animeMaterial } from "./materials";
 import { Face } from "./face";
 import { buildCrossbow, buildFoe, buildKatana, buildMace, buildOrb, buildTwinAxe, buildWand } from "./armas";
-import { bainhaTema, buildEscudoTema, buildOrbTema, buildTema } from "./oficina-armas";
+import { livroTema, bainhaTema, buildEscudoTema, buildOrbTema, buildTema } from "./oficina-armas";
 import { box, charTex, cone, ell, markShiny, mirrorPrim, paint, ring, sculpt, shineOf, type Prim, type SculptOpts, type Spread } from "./sculpt";
 
 export type V3 = [number, number, number];
@@ -471,10 +471,10 @@ function bodyGeometry(def: BodyDef) {
 }
 
 // ------------------------------------------------------------------ armas
-export type MainWeapon = "sword" | "greatsword" | "axe" | "bow" | "staff";
-export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand";
+export type MainWeapon = "sword" | "greatsword" | "axe" | "bow" | "staff" | "crozier";
+export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand" | "bell";
 // de que classe é cada arma, dito pela primeira arma dela
-export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff" };
+export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff", crozier: "crozier", bell: "crozier" };
 
 export function paintGeo(g: Geo, hex: string): Geo {
   if (g.index) g = g.toNonIndexed();
@@ -575,6 +575,7 @@ function buildWeapon(id: WeaponId, v = 0): Geo {
   if (id === "axe") return buildAxe(v);
   if (id === "bow") return buildBow(v);
   if (id === "staff") return buildStaff(v);
+  if (id === "crozier" || id === "bell") return buildTema(id, 48 + Math.min(2, v)); // báculo e sineta só existem em tema
   return { katana: buildKatana, mace: buildMace, axes: buildTwinAxe, crossbow: buildCrossbow, wand: buildWand }[id](v);
 }
 
@@ -943,6 +944,8 @@ export const WEAPON_INFO: Record<WeaponId, WeaponInfo> = {
   axes: { hand: "handR", trail: [[0, 0, 0.35], [0.2, 0, 0.45]], grip: null, tip: [0.15, 0, 0.45] },
   crossbow: { hand: "handR", trail: null, grip: [0, -0.02, 0.21], tip: [0, 0.03, 0.46] },
   wand: { hand: "handR", trail: null, grip: null, tip: [0, 0, 0.42] },
+  crozier: { hand: "handR", trail: [[0, 0, 0.5], [0, 0, 0.92]], grip: [0, 0, -0.3], tip: [0.03, 0, 0.8] },
+  bell: { hand: "handR", trail: null, grip: null, tip: [0, 0, 0.3] },
 };
 
 // onde a arma fica guardada fora de combate: osso, posição da empunhadura, direção da lâmina e
@@ -958,6 +961,8 @@ const STOW: Partial<Record<WeaponId, { bone: string; pos: V3; dir: V3; face: V3 
   axes: { bone: "chest2", pos: [0.13, -0.2, -0.185], dir: [-0.42, 0.9, 0], face: [0, 0, -1] },
   crossbow: { bone: "chest2", pos: [0, -0.06, -0.2], dir: [0.3, 0.95, 0], face: [0, 0, -1] },
   wand: { bone: "hips", pos: [-0.2, 0.05, 0.05], dir: [-0.12, -0.92, -0.36], face: [1, 0, 0] },
+  crozier: { bone: "chest2", pos: [0.05, -0.1, -0.2], dir: [0.4, 0.91, 0], face: [0, 0, -1] },
+  bell: { bone: "hips", pos: [-0.21, 0.06, 0.05], dir: [-0.1, -0.96, -0.2], face: [1, 0, 0] },
 };
 export const canStow = (id: WeaponId) => !!STOW[id];
 function stowQuat(dir: V3, face: V3) {
@@ -1035,6 +1040,11 @@ function mirrored(g: Geo): Geo {
   return m;
 }
 export function offhandGeometry(id: WeaponId, variant = 0): Geo | null {
+  if (id === "bell") {
+    let g = offCache.get("bell:" + variant);
+    if (!g) offCache.set("bell:" + variant, (g = enxuga(livroTema(variant >= 30 ? variant : 48 + Math.min(2, variant)), ARMA_LEVE)));
+    return g;
+  }
   if ((id !== "axes" && id !== "wand") || (id === "wand" && variant >= 10 && variant < 30) || variant === 22) return null;
   const key = id + ":" + variant;
   let g = offCache.get(key);
@@ -1045,6 +1055,7 @@ export function offhandGeometry(id: WeaponId, variant = 0): Geo | null {
 export function weaponPhoto(id: WeaponId, variant = 0): Geo {
   const g = weaponGeometry(id, variant).clone(), off = offhandGeometry(id, variant)?.clone();
   if (!off) return g;
+  if (id === "bell") return mergeGeometries([livroTema(variant >= 30 ? variant : 48 + Math.min(2, variant), true).translate(-0.06, 0, 0.03), g.scale(1.05, 1.05, 1.05).rotateY(2.5).translate(0.15, 0.09, 0.06)])!;
   if (id === "wand") return mergeGeometries([g.translate(-0.06, 0, 0), off.rotateX(Math.PI / 2).translate(0.13, 0, 0.16)])!;
   return mergeGeometries([g.translate(0, 0, -0.16).rotateY(0.62).translate(0, 0.03, 0), off.translate(0, 0, -0.16).rotateY(-0.62).translate(0, -0.03, 0)])!;
 }
@@ -1156,7 +1167,7 @@ export class Rig {
       this.off.visible = wasVisible;
       this.off.castShadow = true;
       this.off.layers.mask = this.mesh.layers.mask;
-      if (id === "wand") this.group.add(this.off);
+      if (id === "wand" || id === "bell") this.group.add(this.off);
     }
     if (id === "sword" || id === "katana") {
       const st = STOW[id]!;
@@ -1233,7 +1244,7 @@ export class Rig {
     if (src.weaponId) this.setWeapon(src.weaponId, src.weaponVariant);
     this.setShield(src.shieldVariant);
     this.stow(src.stowed, src.backOff);
-    if (this.off && src.off && src.weaponId === "wand") this.off.position.copy(src.off.position);
+    if (this.off && src.off && (src.weaponId === "wand" || src.weaponId === "bell")) this.off.position.copy(src.off.position), this.off.quaternion.copy(src.off.quaternion);
     if (this.mesh.geometry !== src.mesh.geometry) this.mesh.geometry = src.mesh.geometry;
     this.group.position.copy(src.group.position);
     this.group.quaternion.copy(src.group.quaternion);

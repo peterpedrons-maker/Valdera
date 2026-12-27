@@ -73,7 +73,7 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
       {t.req && (
         <p className={can ? "dim" : "bad"}>
           Requer {[`nível ${t.level}`, ...Object.entries(t.req).map(([k, v]) => `${v} de ${PRIMARY_NAMES[k as Primary]}`)].join(", ")}
-          {t.classes?.length === 1 ? ` · só ${CLASSES[t.classes[0]].name}` : ""}
+          {t.classes && t.classes.length < 3 ? ` · só ${t.classes.map((c) => CLASSES[c].name).join(" e ")}` : ""}
         </p>
       )}
       {price !== undefined ? <p className="price"><Coins n={price} /></p> : from === "bag" && <p className="price dim">Vale <Coins n={game.sellPrice(it) * it.qty} /></p>}
@@ -124,6 +124,10 @@ const what = (cls: ClassId, k: Primary) =>
   : cls === "mago" && k === "int" ? "+2,4 de ataque mágico, +8 de mana, recuperação de mana e força dos buffs. Cajados e roupas de tecido pedem Inteligência."
   : cls === "mago" && k === "for" ? "Quase não ajuda o Mago."
   : cls === "mago" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico."
+  : cls === "clerigo" && k === "int" ? "Ataque mágico, +8 de mana, recuperação de mana e força das curas e bênçãos. Báculos, sinetas e roupas de tecido pedem Inteligência."
+  : cls === "clerigo" && k === "vit" ? "+13 de vida, defesa e recuperação de vida. Quem cura precisa ficar de pé."
+  : cls === "clerigo" && k === "for" ? "Quase não ajuda o Clérigo."
+  : cls === "clerigo" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico."
   : WHAT[k];
 export function Character({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
   const c = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35), s = game.ch.stats, p = game.ch.prim;

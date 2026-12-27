@@ -1,3 +1,4 @@
+import { TRAJES } from "./trajes";
 import { LEATHER, belt, handPrims, onTorso, shade, strap, type Ctx, type Equipment, type Item, type Metal } from "./gear";
 import { fur, skirtOn, vest } from "./gear-outras";
 import { P, type MainWeapon } from "./rig";
@@ -293,12 +294,16 @@ const VESTE: Record<MainWeapon, Record<string, string>> = {
   bow: table([T1, "c1"]),
   axe: table([T1, "b1"]),
   staff: table([T1, "m1"]),
+  crozier: Object.fromEntries(Object.entries(T1).map(([s, id]) => [id, `${s}-couro1-l`])),
 };
+let cortes: Set<string> | null = null;
+const temCorte = (id: string) => (cortes ??= new Set(TRAJES.map((t) => t.id))).has(id);
 // troca a peça genérica pela versão da classe (se ela tiver uma)
 export function pecaDaClasse(w: MainWeapon, id: string): string {
   if (w === "sword" && id.endsWith("-g")) return id.slice(0, -1) + "p"; // placas dos trajes: corte do Paladino
+  if (w === "crozier" && temCorte(id.replace(/(-m)?$/, "-l"))) return id.replace(/(-m)?$/, "-l"); // roupa de pano: corte do Clérigo
   const v = VESTE[w][id];
-  return v && have.has(v) ? v : id;
+  return v && (have.has(v) || temCorte(v)) ? v : id;
 }
 export function vestir(w: MainWeapon, eq: Equipment): Equipment {
   return Object.fromEntries(Object.entries(eq).map(([s, id]) => [s, id && pecaDaClasse(w, id)])) as Equipment;

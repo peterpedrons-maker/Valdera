@@ -16,7 +16,7 @@ function ahead(a: ItemTpl, b: ItemTpl, L: number): ItemTpl {
   return (ITEM_TPL[id] = { ...b, id, icon: b.icon ?? b.id, level: L, base, req: {}, price: 0, name: `${b.name.replace(/ (de|do|da) .*$/, "")} de Prova`, set: undefined, desc: `Peça de treino do nível ${L}: só existe no Campo de Prova.` });
 }
 const WANT: Record<ClassId, Partial<Record<Primary, number>>> = {
-  guerreiro: { for: 5, vit: 4, des: 1 }, paladino: { for: 4, vit: 5, des: 1 }, cacador: { des: 6, vit: 3, for: 1 }, barbaro: { for: 5, vit: 4, des: 1 }, mago: { int: 6, vit: 4 },
+  guerreiro: { for: 5, vit: 4, des: 1 }, paladino: { for: 4, vit: 5, des: 1 }, cacador: { des: 6, vit: 3, for: 1 }, barbaro: { for: 5, vit: 4, des: 1 }, mago: { int: 6, vit: 4 }, clerigo: { int: 5, vit: 5 },
 };
 
 const daClasse = (cls: ClassId) => Object.values(ITEM_TPL).filter((t) => t.slot && t.kind !== "acc" && !t.id.startsWith("prova-") && (!t.classes || t.classes.includes(cls)));

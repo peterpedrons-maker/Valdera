@@ -48,7 +48,7 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
   const dark = "#6a3420";
   for (const q of [1, -1]) {
     soft(q * EX, EY + 0.006, 0.032, 0.02, dark, 0.2); // órbita
-    soft(q * 0.058, 0.09, 0.027, 0.018, "#f0604a", L.female ? 0.5 : 0.3); // bochecha corada
+    soft(q * 0.058, 0.09, 0.027, 0.018, "#f0604a", (L.female ? 0.5 : 0.3) * L.claro); // bochecha corada
     soft(q * 0.013, 0.0775, 0.008, 0.005, "#7a3420", 0.5); // narina
   }
   soft(0, 0.0765, 0.02, 0.006, dark, 0.35);

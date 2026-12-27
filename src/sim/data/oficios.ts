@@ -194,12 +194,13 @@ const ARMAS_F: [string, ClassId, OficioId, Mat, string][] = [
   ["arco", "cacador", "lenhador", [["haste", 4], ["tendao", 3], ["curtido", 1]], "cerne"], ["besta", "cacador", "lenhador", [["haste", 3], ["lingote", 1], ["tendao", 3]], "cerne"],
   ["machado", "barbaro", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"], ["machados", "barbaro", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"],
   ["cajado", "mago", "lenhador", [["haste", 4], ["cristal", 2], ["lisa", 1]], "cerne"], ["varinha", "mago", "lenhador", [["haste", 2], ["cristal", 3], ["lisa", 1]], "cerne"],
+  ["baculo", "clerigo", "lenhador", [["haste", 3], ["lingote", 2]], "cerne"], ["sineta", "clerigo", "ervas", [["lingote", 2], ["curtido", 2], ["tinta", 1]], "flor-rara"],
 ];
 const ROUPA_F: [string, ClassId[], OficioId, string, (w: number) => Mat, string][] = [
   ["placas", ["guerreiro", "paladino"], "mineracao", "Placas", (w) => [["lingote", w], ["curtido", Math.ceil(w / 2)]], "cristal-raro"],
   ["couro", ["cacador"], "couro", "Roupa de couro", (w) => [["curtido", w], ["tecido", Math.ceil(w / 2)]], "tendao-raro"],
   ["pele", ["barbaro"], "couro", "Roupa de pele", (w) => [["curtido", w], ["garra", w]], "tendao-raro"],
-  ["tecido", ["mago"], "ervas", "Roupa de pano", (w) => [["tecido", w], ["curtido", Math.ceil(w / 3)]], "flor-rara"],
+  ["tecido", ["mago", "clerigo"], "ervas", "Roupa de pano", (w) => [["tecido", w], ["curtido", Math.ceil(w / 3)]], "flor-rara"],
 ];
 function equipamento(): Receita[] {
   const out: Receita[] = [];

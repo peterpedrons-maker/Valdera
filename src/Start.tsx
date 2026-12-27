@@ -6,6 +6,7 @@ import paladino from "@/assets/menu/paladino.webp";
 import cacador from "@/assets/menu/cacador.webp";
 import barbaro from "@/assets/menu/barbaro.webp";
 import mago from "@/assets/menu/mago.webp";
+import clerigo from "@/assets/menu/clerigo.webp";
 import { sfx, unlockAudio } from "@/game/audio";
 import { musica } from "@/game/musica";
 import { caminho, instala, useInstalacao } from "@/instala";
@@ -22,8 +23,8 @@ import type { ClassId, Primary } from "@/sim/types";
 // jogo em tools/estudio.html — quando o visual mudar, é só fotografar de novo.
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
 const FOES = Object.values(MONSTERS).filter((t) => t.map || t.boss || ["ratazana", "morcego", "aranha", "esqueleto"].includes(t.id));
-const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago };
-const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez" };
+const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago, clerigo };
+const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar para trás" };
 
 // fagulhas da forja subindo na frente da vila
 function Embers() {

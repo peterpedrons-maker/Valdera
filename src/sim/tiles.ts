@@ -136,6 +136,7 @@ export interface Corpse {
   items: ItemInstance[];
 }
 export type Ev =
+  | { k: "anjo" } // o Anjo da Guarda agiu
   | { k: "poder"; id: string; mob: Mob } // arma lendária desperta
   | { k: "dmg"; who: "me" | number; n: number; crit: boolean; miss: boolean; blocked: boolean; parry?: boolean; soaked?: number }
   | { k: "swing"; spell?: string }
@@ -208,7 +209,7 @@ export class TileWorld {
   potCd = 0;
   combatT = 0;
   buffs: { id: string; name: string; t: number; max: number; v: number; tick?: number; pool?: number }[] = []; // tick: o que recupera aos poucos; pool: dano que ainda segura
-  private zoneFx: { x: number; z: number; t: number; tick: number; power: number; r: number; slow: number }[] = [];
+  private zoneFx: { x: number; z: number; t: number; tick: number; power: number; r: number; slow: number; cura?: number }[] = [];
   private respawns: { zone: number; at: number }[] = [];
   private zones: Nest[] = [];
   spots: SpotState[] = [];
@@ -470,8 +471,9 @@ export class TileWorld {
     const s = SKILL[id], n = this.ch.skillLv(id), me = this.me;
     if (!s || !n || me.dead) return;
     const warn = (text: string) => this.events.push({ k: "warn", text });
+    if (s.kind === "revive") return warn("Só depois de cair. Você ainda está de pé.");
     if (this.chan?.id === id) return this.stopChan();
-    if (this.st.stun) return;
+    if (this.st.stun && id !== "lavar") return;
     if (this.st.root && (s.kind === "rush" || s.kind === "leap" || s.kind === "back" || s.kind === "plow")) return warn("Você está preso no lugar.");
     const wait = this.wait(id);
     if (wait > 0) {
@@ -488,7 +490,7 @@ export class TileWorld {
       return;
     }
     if (s.calm && this.combatT > 0) return warn("Só fora de luta.");
-    const mp = skillMp(s, n), v = skillVal(s, n) * (s.kind === "heal" || s.kind === "buff" || id === "graca" ? this.will : 1);
+    const mp = skillMp(s, n), v = skillVal(s, n) * (s.unit !== "s" && (s.kind === "heal" || s.kind === "buff" || id === "graca" || id === "agua-benta" || id === "poco") ? this.will : 1);
     if (this.ch.d.mp < mp) return warn("Mana insuficiente.");
     if (s.shield && !this.ch.stats.block) return warn("Precisa de um escudo na mão.");
     let t = this.target;
@@ -529,7 +531,7 @@ export class TileWorld {
         this.blasts.push({ id, x: q.x, z: q.z, t: 0.4, power: pw, o: { slow: s.slow, skill: true, act } });
       } else {
         area();
-        this.blasts.push({ id, x: q.x, z: q.z, t: s.delay ?? 0.26 + d * 0.045, power: pw, o: { root: s.root, skill: true, act } });
+        this.blasts.push({ id, x: q.x, z: q.z, t: s.delay ?? 0.26 + d * 0.045, power: pw, o: { root: s.root, skill: true, act, heal: id === "agua-benta" ? v : undefined } });
       }
     } else if (s.kind === "melee" || s.kind === "rush" || s.kind === "bolt") {
       if (!t || t.sim.state === "dead") {
@@ -554,7 +556,7 @@ export class TileWorld {
       // flecha e magia levam um instante pra chegar
       const shot = s.kind === "bolt" && !s.bounce && this.ch.arm.range > 1, fly = shot ? 0.24 + d * 0.045 : 0.2;
       if (shot) this.events.push({ k: "shot", id: t.id, t: fly, kind: id, n: s.hits });
-      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, act };
+      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : undefined, act };
       for (let i = 0; i < (s.hits ?? 1); i++) this.pendingHit.push({ mob: t, t: (s.kind === "rush" ? me.dur : fly) + i * 0.2, power: pw, ...o });
       // escudo arremessado: salta pro mais perto de quem já está na luta
       let from = t;
@@ -635,17 +637,19 @@ export class TileWorld {
     } else if (s.kind === "ring") {
       const R = s.range ?? 1;
       for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
-      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" ? [s.dur!, v] : undefined, act });
+      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" ? [s.dur!, v] : undefined, push: s.push, act });
     } else if (s.kind === "ground") {
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) tiles.push([me.x + dx, me.z + dz]);
-      this.zoneFx.push({ x: me.x, z: me.z, t: s.dur!, tick: 0.2, power: pw, r: 1, slow: 0 });
+      this.zoneFx.push({ x: me.x, z: me.z, t: s.dur!, tick: 0.2, power: pw, r: 1, slow: 0, cura: id === "poco" ? v : undefined });
     } else if (s.kind === "heal") {
       tiles.push([me.x, me.z]);
       this.heal(v / 100);
     } else {
       tiles.push([me.x, me.z]);
       this.buffs = this.buffs.filter((b) => b.id !== id);
-      this.buffs.push({ id, name: s.name, t: s.dur! + (s.hot ? 0.05 : 0), max: s.dur!, v, tick: s.hot && 1, pool: id === "manto" ? Math.round((this.ch.stats.hpMax * v) / 100) : undefined });
+      this.buffs.push({ id, name: s.name, t: s.dur! + (s.hot ? 0.05 : 0), max: s.dur!, v, tick: s.hot && 1, pool: id === "manto" || id === "veu" ? Math.round((this.ch.stats.hpMax * v) / 100) : undefined });
+      if (id === "lavar") this.lava(v);
+      if (id === "vela") this.velaT = 3;
       if (id === "pele-urso") this.bear(v);
       if (id === "sumico") {
         for (const m of this.mobs) (m.angry = false), (m.path = []);
@@ -769,7 +773,45 @@ export class TileWorld {
     const a = Math.round(m.facing / (Math.PI / 4)) * (Math.PI / 4), k = walk ? 1 : -1;
     return [Math.round(Math.sin(a)) * k, Math.round(Math.cos(a)) * k];
   }
+  // Lavar a Alma: tira tudo que puseram em você, e por um tempo nada disso pega de novo
+  private lava(seg: number) {
+    const b = this.buff("lavar")!;
+    b.t = b.max = seg;
+    this.st = {};
+    this.bleed = [];
+    this.slowT = 0;
+  }
+  // Reviver (só o Clérigo): quanto falta pra poder, ou −1 se não sabe
+  reviverEm() {
+    return this.ch.skillLv("reviver") ? Math.max(0, SKILL.reviver.cd - (Date.now() - (this.ch.d.reviveu ?? 0)) / 1000) : -1;
+  }
+  reviver(perda: number) {
+    if (!this.me.dead || this.reviverEm() !== 0) return false;
+    const v = Math.min(90, skillVal(SKILL.reviver, this.ch.skillLv("reviver")) * this.will);
+    this.me.dead = false;
+    this.ch.d.reviveu = Date.now();
+    this.cds.reviver = SKILL.reviver.cd;
+    this.ch.d.xp += perda;
+    this.ch.d.hp = Math.round((this.ch.stats.hpMax * v) / 100);
+    this.ch.d.mp = Math.max(this.ch.d.mp, Math.round(this.ch.stats.mpMax * 0.3));
+    this.buffs.push({ id: "veu", name: SKILL.veu.name, t: 6, max: 6, v: 0, pool: Math.round(this.ch.stats.hpMax * 0.25) }); // tempo de respirar
+    this.moveTo(this.me.x, this.me.z);
+    this.events.push({ k: "spell", id: "reviver", tiles: [[this.me.x, this.me.z]] });
+    return true;
+  }
+  private ultimo: Mob | null = null; // último inimigo com quem trocou golpe: é ele que ensina as passivas de cura
+  private velaT = 3;
   private heal(k: number, small = false) {
+    if (this.ch.passive("devocao")) k *= 1 + skillVal(SKILL.devocao, this.ch.trainLv("devocao")) / 100;
+    if (!small && this.combatT > 0 && this.ultimo) for (const id of ["devocao", "transbordo"]) if (this.ch.passive(id)) for (let i = 0; i < 3; i++) this.teach(id, this.ultimo);
+    if (!this.st.noheal && this.ch.passive("transbordo")) {
+      const sobra = this.ch.d.hp + this.ch.stats.hpMax * k - this.ch.stats.hpMax, teto = this.ch.stats.hpMax * 0.1;
+      if (sobra > 1 && this.combatT > 0) {
+        const n = sobra * (skillVal(SKILL.transbordo, this.ch.trainLv("transbordo")) / 100), b = this.buff("veu");
+        if (b) (b.pool = Math.max(b.pool ?? 0, Math.min(teto, (b.pool ?? 0) + n))), (b.t = Math.max(b.t, 4));
+        else this.buffs.push({ id: "veu", name: SKILL.veu.name, t: 6, max: 6, v: 0, pool: Math.min(teto, n) });
+      }
+    }
     if (this.st.noheal) return void (!small && this.events.push({ k: "warn", text: "O sal na ferida não deixa curar." }));
     const n = Math.round(Math.min(this.ch.stats.hpMax - this.ch.d.hp, this.ch.stats.hpMax * k));
     this.ch.d.hp += n;
@@ -1073,7 +1115,7 @@ export class TileWorld {
     if (m.markT > 0) power *= 1 + m.markV / 100;
     power *= B.taken(this, m) * (this.st.weak ? 0.75 : 1);
     const base = CLASSES[this.ch.d.cls].magic ? s.matk : s.atk;
-    const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("foco") + this.val("voto") + this.war), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate, critDmg: s.critDmg + (o.crit ?? 0), pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva }, power, this.rng);
+    const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("foco") + this.val("voto") + this.val("zelo") + this.war), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate, critDmg: s.critDmg + (o.crit ?? 0), pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva }, power, this.rng);
     this.events.push({ k: "dmg", who: m.id, n: r.dmg, crit: r.crit, miss: r.miss, blocked: false });
     this.anger(m);
     this.combatT = 6;
@@ -1086,6 +1128,8 @@ export class TileWorld {
     if (!o.sure) B.onHurt(this, m, !!o.act);
     if (r.crit && this.ch.passive("olho")) this.teach("olho", m);
     if (this.buff("sede-guerra")) this.leech += r.dmg * this.val("sede-guerra");
+    if (this.buff("expiacao")) this.leech += r.dmg * this.val("expiacao");
+    this.ultimo = m;
     if (o.act && !o.act.done) {
       o.act.done = true;
       this.teach(this.ch.weaponTrain, m);
@@ -1169,7 +1213,7 @@ export class TileWorld {
   }
   // Manto de Luz: segura o dano até acabar a força dele
   private ward(n: number) {
-    const b = this.buff("manto");
+    const b = this.buff("manto") ?? this.buff("veu");
     if (!b?.pool || n <= 0) return n;
     const k = Math.min(b.pool, n);
     if ((b.pool -= k) <= 0) this.buffs = this.buffs.filter((q) => q !== b);
@@ -1193,6 +1237,7 @@ export class TileWorld {
   hitMe(m: Mob, k = 1, mark = false, magic = false): number {
     const s = this.ch.stats, me = this.me;
     if (me.dead) return -1;
+    this.ultimo = m;
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1);
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: s.block && Math.min(CAPS.block!, s.block + this.val("bencao") * 100) }, m.sim.tpl.power * k, this.rng);
     // passo leve: desvia de qualquer golpe
@@ -1223,7 +1268,7 @@ export class TileWorld {
     this.stopChan();
     if (r.blocked) this.teach("escudo", m);
     if (!r.miss && this.ch.passive("aparar")) this.teach("aparar", m);
-    const cloth = ROUPA[this.ch.d.cls], soft = cloth === "couro-leve" || cloth === "tecido-runico"; // couro e tecido treinam até quando o golpe passa
+    const cloth = ROUPA[this.ch.d.cls], soft = cloth === "couro-leve" || cloth === "tecido-runico" || cloth === "vestes-bentas"; // couro e tecido treinam até quando o golpe passa
     if ((soft || !r.miss) && this.ch.passive(cloth) && this.ch.d.equip.chest) this.teach(cloth, m);
     // troco: a habilidade responde a todo golpe de perto; a passiva, só quando apara
     if (!r.miss && cheb(m.x, m.z, me.x, me.z) <= 1 && m.sim.state !== "dead") {
@@ -1326,6 +1371,7 @@ export class TileWorld {
       z.t -= dt;
       if ((z.tick -= dt) > 0) continue;
       z.tick = 1;
+      if (z.cura && !this.me.dead && cheb(this.me.x, this.me.z, z.x, z.z) <= z.r) this.heal(z.cura / 100, true);
       for (const m of [...this.mobs]) if (m.sim.state !== "dead" && cheb(m.x, m.z, z.x, z.z) <= z.r) {
         if (z.slow && !m.under) m.slowT = Math.max(m.slowT, z.slow);
         this.hitMob(m, z.power);
@@ -1467,7 +1513,16 @@ export class TileWorld {
       if (this.leech >= 1) this.heal(this.leech / ch.stats.hpMax, true);
       this.leech = 0;
     }
-    // Segundo Fôlego, Ervas do Mato e Fonte de Mana: um quarto a cada segundo
+    // Vela Acesa: um pouco de vida a cada 3 segundos
+    if (this.buff("vela") && (this.velaT -= dt) <= 0) (this.velaT = 3), this.heal(this.val("vela"), true);
+    // Anjo da Guarda: espera a hora do aperto
+    if (this.buff("anjo") && ch.d.hp < ch.stats.hpMax * 0.3 && !this.st.noheal) {
+      const v = this.val("anjo");
+      this.buffs = this.buffs.filter((b) => b.id !== "anjo");
+      this.heal(v);
+      this.events.push({ k: "anjo" });
+    }
+    // Segundo Fôlego, Ervas do Mato, Clamor e Fonte de Mana: um tanto a cada segundo
     for (const b of [...this.buffs]) {
       if (b.tick === undefined || (b.tick -= dt) > 0) continue;
       b.tick += 1;

@@ -22,7 +22,7 @@ export function stocky(B: Record<string, THREE.Bone>) {
 // andando com a arma na mão
 // espada, montante e as parecidas têm corrida própria; as outras levam a guarda e as pernas da corrida
 const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh };
-const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand"]); // guardadas na cintura
+const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1);
@@ -357,7 +357,7 @@ export class Hero {
   private orbT = 0;
   private orb(dt: number) {
     const o = this.rig.off, g = this.rig.group;
-    if (!o || this.weapon !== "wand") return;
+    if (!o || (this.weapon !== "wand" && this.weapon !== "bell")) return;
     this.orbT += dt;
     const p = new THREE.Vector3();
     if (this.dead) p.set(0.5, 0.1, 0.2);
@@ -365,7 +365,8 @@ export class Hero {
     else p.set(0.4, 1.12, -0.06);
     p.y += Math.sin(this.orbT * 2.4) * 0.025;
     o.position.lerp(p, o.position.lengthSq() < 0.01 ? 1 : 1 - Math.exp(-14 * dt));
-    o.rotation.y = this.orbT * 0.9;
+    if (this.weapon === "wand") o.rotation.y = this.orbT * 0.9;
+    else o.rotation.set(0.42 + Math.sin(this.orbT * 1.7) * 0.05, this.armed ? 0.25 : -0.5, Math.sin(this.orbT * 1.1) * 0.06); // o livro fica aberto pra quem lê
   }
 
   // correndo com o montante sacado: a lâmina descansa no ombro

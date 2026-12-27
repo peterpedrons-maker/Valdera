@@ -116,7 +116,7 @@ export interface Hud {
   night: number;
   combat: boolean;
   follow: boolean;
-  dead: { by: string; loss: number } | null;
+  dead: { by: string; loss: number; reviver: number } | null; // reviver: segundos até poder; −1 se não sabe
   sp: number; // pontos de habilidade livres
   choose: boolean; // já pode escolher o caminho?
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
@@ -894,6 +894,15 @@ export class Game {
   private get acorda(): [number, number] {
     return this.vila?.em ?? VOLTA[this.onde];
   }
+  // o Clérigo que caiu se levanta onde está
+  reviver() {
+    if (!this.dead || !this.world.reviver(this.dead.loss)) return;
+    this.dead = null;
+    this.hero.revive();
+    this.say("Você se levantou.", SKILL.reviver.color);
+    this.save();
+    this.version++;
+  }
   respawn() {
     this.dead = null;
     this.world.respawn(...(this.prova ? PROVA_AT : this.acorda));
@@ -955,7 +964,10 @@ export class Game {
       this.say("Você se recusou a cair.", SKILL.teimosia.color);
       this.warn("Teimosia: você não caiu!");
     }
-    else if (e.k === "poder") {
+    else if (e.k === "anjo") {
+      this.cena.anjo(me);
+      this.say("O Anjo da Guarda segurou você.", SKILL.anjo.color);
+    } else if (e.k === "poder") {
       // arma lendária desperta: o quinto golpe que dobra, ou o silêncio que cura
       const p = e.mob.pos as THREE.Vector3, cor = LENDA[e.id].luz;
       sfx.poder(e.id, e.mob);
@@ -1936,7 +1948,7 @@ export class Game {
     const hr = this.clock * 24;
     return {
       name: d.name, cls: CLASSES[d.cls].name, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
-      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead,
+      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
       sp: d.sp, choose: c.canChoose,
       bar: d.bar.map((ref) => {
         if (!ref) return null;
