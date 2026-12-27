@@ -35,6 +35,8 @@ const conta = {};
     if (q.length !== 5) diz(`família "${f}": são 5 falas (alerta ataque dor morte manso), tem ${q.length}`);
     for (const r of q) if (r !== "-") for (const [id] of receita(r)) temSom(id) || diz(`família "${f}": falta a gravação "${id}"`);
   }
+  // as frases do Bardo existem nos dois instrumentos
+  for (const l of Object.values(SONS)) for (const [id] of l) if (id.startsWith("al-") && !temSom(id.replace("al-", "fl-"))) diz(`frase "${id}" sem a versão de flauta (tools/sons.py, bardo)`);
   conta.monstros = Object.keys(MONSTERS).length;
 
   // golpes de chefe (e de quem mais tem golpe com efeito próprio): um som pra cada, sem repetir no mesmo chefe

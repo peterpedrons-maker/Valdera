@@ -124,6 +124,24 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     attackTime: 1.7,
     start: { equip: ["baculo-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 6], ["pocao-mana-p", 12]] },
   },
+  bardo: {
+    id: "bardo",
+    name: "Bardo",
+    weapon: "lute",
+    train: "alaude",
+    range: 5,
+    magic: true,
+    desc: "Luta tocando. Mantém uma canção no ar, troca na hora certa, e todo mundo em volta bate mais.",
+    base: { vit: 8, int: 12, for: 3, des: 9 },
+    hpBase: 132,
+    hpPerLevel: 15,
+    hpPerVit: 13,
+    mpBase: 60,
+    mpPerLevel: 5,
+    mpPerInt: 8,
+    attackTime: 1.7,
+    start: { equip: ["alaude-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 8], ["pocao-mana-p", 10]] },
+  },
 };
 
 export const PRIMARY_NAMES: Record<Primary, string> = { vit: "Vitalidade", int: "Inteligência", for: "Força", des: "Destreza" };

@@ -1,13 +1,13 @@
 # Valdera Clássico: regras de base
 
 Este documento define como o personagem funciona: atributos, treino, habilidades e ritmo de luta.
-As classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro**, **Mago** e **Clérigo**. Faltam **Bardo** e **Ladino** 🕓.
+As classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro**, **Mago**, **Clérigo** e **Bardo**. Falta o **Ladino** 🕓.
 
 - **Vale mais que o [`DESIGN-MMO.md`](DESIGN-MMO.md)** onde os dois discordarem (ver [seção 14](#14-o-que-muda-em-relação-ao-documento-antigo)).
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
 - **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 100, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
-- **Já está no jogo até o nível 40 das seis classes.** O que tem 🕓 ainda não dá pra usar. A [seção 13](#13-o-que-já-existe-e-o-que-falta) diz o que
+- **Já está no jogo até o nível 40 das sete classes.** O que tem 🕓 ainda não dá pra usar. A [seção 13](#13-o-que-já-existe-e-o-que-falta) diz o que
   existe e o que falta, e onde fica no código.
 
 ---
@@ -76,6 +76,7 @@ Peso ainda não existe no jogo. Até existir, Força quase não ajuda o Mago; fi
 | Caçadora | 7 | 7 | 13 | 5 |
 | Mago | 3 | 7 | 7 | 15 |
 | Clérigo | 3 | 10 | 6 | 13 |
+| Bardo | 3 | 8 | 9 | 12 |
 
 ### Pontos por nível e custo crescente
 
@@ -124,13 +125,15 @@ pontos são divididos. Os pontos que cada par pede são quase os mesmos.
 | | Varinha e orbe (precisa) | 98 mágico | 54 | 1,45 s | INT 24, DES 12 |
 | Clérigo | Báculo (pesada) | 94 mágico | 39 | 1,7 s | INT 25, VIT 10 |
 | | Livro e Sineta (precisa) | 86 mágico | 51 | 1,45 s | INT 20, VIT 15 |
+| Bardo | Alaúde (pesada) | 100 mágico | 39 | 1,7 s | INT 22, DES 13 |
+| | Flauta (precisa) | 91 mágico | 51 | 1,45 s | INT 18, DES 19 |
 
 - **Todas as habilidades da classe funcionam com as duas armas.** O gesto muda junto: os machados gêmeos batem um
   braço de cada vez, a besta dá coice, a varinha risca o ar.
 - **A pesada rende mais nas habilidades**, porque o dano delas sai do ataque. **A precisa rende mais no golpe
   automático** e contra quem desvia.
 - **Trocar no meio do caminho:** o treino é separado e o requisito é outro, então a troca custa tempo, não ouro.
-- A besta tem o mesmo alcance do arco (6), e a varinha o mesmo do cajado (5). O báculo e a sineta também alcançam 5.
+- A besta tem o mesmo alcance do arco (6), e a varinha o mesmo do cajado (5). O báculo, a sineta, o alaúde e a flauta também alcançam 5.
 
 ---
 
@@ -646,14 +649,14 @@ O jogo em grupo se apoia em três papéis, e toda masmorra de grupo é pensada p
 |---|---|
 | **Tanque** | Guerreiro (Fortaleza), Paladino (Guardião) |
 | **Dano** | Guerreiro (Lâmina), Paladino (Cruzado), Caçadora, Bárbaro, Mago, **Ladino** 🕓 |
-| **Suporte** | **Clérigo** ✅ (cura) e **Bardo** 🕓 (reforça o ataque do grupo) |
+| **Suporte** | **Clérigo** ✅ (cura) e **Bardo** ✅ (reforça o ataque do grupo) |
 
 Toda classe continua podendo jogar sozinha.
 
-| | **Clérigo** ✅ | **Bardo** 🕓 |
+| | **Clérigo** ✅ | **Bardo** ✅ |
 |---|---|---|
 | Pra que se chama | Manter o grupo de pé | Fazer o grupo bater mais |
-| Dano próprio | Uns 65% de uma classe de dano na Luz, uns 80% no Juízo | Uns 85% |
+| Dano próprio | Uns 65% de uma classe de dano na Luz, uns 80% no Juízo | Uns 80% na Guerra, uns 95% na Estrada |
 | Reforço | Defesa e resistência | O maior do jogo: ataque, crítico e velocidade do grupo |
 | Cura | A maior do jogo, num alvo e em área | Uma ou outra, pequena |
 | Levantar quem caiu | **Só ele** | Não |
@@ -662,7 +665,6 @@ Toda classe continua podendo jogar sozinha.
 | Atributos | Inteligência e Vitalidade | Inteligência e Destreza |
 | Caminhos | **Luz** (cura) e **Juízo** (dano sagrado) | **Guerra** (canções de ataque) e **Estrada** (dano e truque) |
 
-- **Bardo 🕓:** as canções são contínuas, uma de cada vez, e as habilidades são tocadas por cima dela. Trocar de canção na hora certa é o jeito de jogar.
 - **Ladino 🕓:** adagas ou garras, colado no inimigo. Cada golpe junta pontos, e um golpe final gasta todos. Sangramento, veneno na lâmina e
   bônus por atacar pelas costas. Não repete o caminho da Sombra da Caçadora, que é de armadilha, rede e veneno de longe.
 - Cada uma com 38 habilidades no plano e 23 prontas até o nível 40, com gesto, efeito e som próprios, como as outras.
@@ -744,6 +746,83 @@ O dano sagrado, pra quem joga sozinho ou quer ajudar batendo.
 | 80 | **Marca do Juízo** 🕓 | Marca o alvo; parte do dano nele cura você. |  |  |
 | 90 | **Sino do Fim** 🕓 | Um sino que atordoa todos os inimigos por perto. |  |  |
 | 100 | **Juízo Final** 🕓 | Colunas de luz caem por toda a volta. A habilidade máxima do caminho. |  |  |
+
+---
+
+## 10d. Bardo
+
+Alaúde, ou flauta. O golpe automático alcança 5 quadrados, também **só parado**. Todo golpe dele é uma batida de corda ou um sopro.
+
+- **Uma canção de cada vez, e ela não acaba.** Usar a canção liga; usar de novo desliga. O ícone dela mostra ♪ no lugar do tempo.
+- **A que sai ainda ecoa por 5 segundos.** Quem troca na hora certa soma as duas. Trocar quase não quebra o ritmo: prende por 0,4 s, não por 1 s, e
+  todas as canções esperam 6 s até a próxima troca.
+- **Em luta, a canção gasta 1% da mana por segundo.** Fora de luta não gasta nada. Sem mana, ela para.
+- **Enquanto não existe grupo**, a canção reforça só o próprio Bardo. Com grupo, vai valer pra todo mundo em volta.
+- **Bate com o ataque mágico:** `15 + 4,25 × nível` no alaúde, `13 + 3,9 × nível` na flauta: entre o Clérigo e o Mago.
+- **Armadura de couro:** as mesmas peças da Caçadora, que nele ganham outro corte (gibão, manga bufante, meia-capa, chapéu de pluma).
+
+### Básicas
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Nota Cortante** | Uma nota aguda que corta: **200% → 364%** de dano num alvo a até 6 quadrados. | 9 | 4 s |
+| 1 | **Marcha** | Canção. Enquanto toca, você causa **6% → 12%** a mais de dano. Em luta, gasta um pouco de mana por segundo. | 12 | 6 s |
+| 10 | **Acorde Aberto** | Todas as cordas de uma vez: **170% → 309%** de dano num leque de 3 quadrados à frente. | 14 | 8 s |
+| 20 | **Desafino** | A nota errada, de propósito e bem no ouvido: **120% → 218%** de dano, e o alvo fica atordoado por 1,5 segundo. | 14 | 14 s |
+| 50 | **Última Nota** 🕓 | Um golpe enorme, só em alvo com menos de 25% da vida. |  |  |
+| 60 | **Vaia** 🕓 | Empurra tudo num leque à frente. |  |  |
+
+### Gerais
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Refrão** | Um verso que todo mundo conhece: recupera **9% → 16%** da vida máxima ao longo de 8 segundos. | 22 | 24 s |
+| 1 | **Passo de Dança** | Gira e sai até 3 quadrados pra trás. Quem estava colado tropeça e fica lento por 2 segundos. | 10 | 12 s |
+| 30 | **Bis!** | O povo pede de novo: tira **30% → 60%** do que falta na recarga de todas as outras habilidades. | 16 | 60 s |
+| 40 | **Pausa** | Silêncio de um compasso: por **1,5 → 3 s**, nenhum golpe acerta você. Atacar com uma habilidade quebra a pausa. | 18 | 45 s |
+
+### Passivas
+
+| Nv | Passiva | Efeito (1 → 100) |
+|---|---|---|
+| 10 | **Ouvido Bom** | Suas canções ficam **8% → 40%** mais fortes. Treina lutando com uma canção no ar. |
+| 15 | **Contratempo** | O golpe automático logo depois de uma habilidade bate **25% → 80%** mais forte. Treina acertando na hora certa. |
+| 30 | **Casaco de Estrada** | +**3% → 15%** de esquiva com o gibão de couro no corpo. Treina quando atacam você. |
+| 60 | **Fama** 🕓 | Quem já ouviu falar de você cobra menos e paga mais. |
+
+### Caminho da Guerra
+
+Os hinos que fazem o grupo bater mais. Sozinho, bate um pouco menos que o outro caminho.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Rufo** | Bate no corpo do instrumento como num tambor: **135% → 245%** de dano em volta, e quem ouviu causa **10% → 20%** menos dano por 5 segundos. | 14 | 9 s |
+| 15 | **Hino da Lâmina** | Canção. Enquanto toca, você tem **6% → 12%** a mais de chance de crítico, e o crítico bate 20% mais forte. | 20 | 6 s |
+| 20 | **Toque de Avançar** | O toque que manda ir pra cima: **16% → 30%** a mais de dano por 8 segundos, somado à canção. | 26 | 40 s |
+| 30 | **Hino da Tempestade** | Canção. Enquanto toca, seus golpes saem **9% → 18%** mais rápido e as recargas andam {v} mais rápido. | 26 | 6 s |
+| 50 | **Hino da Muralha** 🕓 | Uma canção de defesa, pra hora em que o grupo só precisa aguentar. |  |  |
+| 50 | **Compasso** 🕓 | Cada quarto golpe do grupo é crítico certo. |  |  |
+| 70 | **Viva!** 🕓 | Cada inimigo que cai alonga os reforços do grupo. |  |  |
+| 80 | **Voz de Estandarte** 🕓 | Suas canções alcançam muito mais longe. |  |  |
+| 90 | **Coro** 🕓 | Por alguns segundos, todas as suas canções tocam juntas. |  |  |
+| 100 | **Epopeia** 🕓 | O grupo inteiro luta como nas histórias. A habilidade máxima do caminho. |  |  |
+
+### Caminho da Estrada
+
+Rima, truque e dedo rápido, pra quem viaja sozinho.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Sátira** | Uma rima maldosa que gruda na cabeça: **90% → 164%** de dano na hora e mais **160% → 291%** ao longo de 6 segundos. | 13 | 9 s |
+| 15 | **Cantiga do Eco** | Canção. Enquanto toca, cada golpe seu tem **16% → 30%** de chance de ecoar e acertar de novo com 60% da força. | 20 | 6 s |
+| 20 | **Solo** | Dedos que ninguém acompanha: 4 notas seguidas, cada uma com **80% → 145%** de dano. | 22 | 13 s |
+| 30 | **Ciranda** | Ninguém resiste: **140% → 255%** de dano numa área de 3 × 3, e quem estiver nela dança no mesmo lugar por 2,5 segundos. | 22 | 16 s |
+| 50 | **Corda Solta** 🕓 | A próxima habilidade não espera recarga. |  |  |
+| 50 | **História de Pescador** 🕓 | Deixa no lugar uma cópia sua, que os inimigos atacam. |  |  |
+| 70 | **Canção de Ninar** 🕓 | Faz dormir quem ainda não apanhou. |  |  |
+| 80 | **Imitação** 🕓 | Devolve o último golpe forte que o inimigo usou. |  |  |
+| 90 | **Verso de Praga** 🕓 | A Sátira passa de um inimigo pro outro. |  |  |
+| 100 | **Obra da Vida** 🕓 | Um solo que ninguém esquece, porque quase ninguém sobra. A habilidade máxima do caminho. |  |  |
 
 ---
 
@@ -864,7 +943,7 @@ Jogador automático com equipamento comum, sem poção. Os 5 javalis atacam todo
 | Mago, Elementos | 6,4 s | 14,5 s | 17,4 s, sobra 39% | morre 8 em 10 |
 | Mago, Arcano | 7,8 s | 16,6 s | 21,2 s, sobra 36% | morre sempre |
 
-O Clérigo entrou depois, já com os bichos de hoje. No mesmo robô, com as seis classes medidas de novo no nível 20:
+O Clérigo e o Bardo entraram depois, já com os bichos de hoje. No mesmo robô, com as outras medidas de novo no nível 20:
 
 | | 1 javali | 1 urso | 3 javalis | 5 javalis |
 |---|---|---|---|---|
@@ -873,6 +952,8 @@ O Clérigo entrou depois, já com os bichos de hoje. No mesmo robô, com as seis
 | Mago, Elementos | 8,0 s | 15,8 s | 16,4 s, sobra 43% | morre 8 em 12 |
 | Clérigo, Luz | 12,1 s | 25,2 s | 33,2 s, sobra 73% | 46,9 s, sobra 76%, morre 1 em 12 |
 | Clérigo, Juízo | 10,6 s | 18,6 s | 29,5 s, sobra 64% | morre sempre |
+| Bardo, Guerra | 7,5 s | 19,5 s | 28,0 s, sobra 43% | morre sempre |
+| Bardo, Estrada | 7,1 s | 15,9 s | 26,4 s, sobra 39% | morre sempre |
 
 Quem luta de longe parece fraco contra grupos porque o robô recua mal e fica parado apanhando. É o que mais precisa
 de teste jogando.
@@ -1069,7 +1150,8 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Caçadora, Bárbaro e Mago até o nível 20: 15 ativas e 2 passivas cada | ✅ `src/sim/data/skills-outras.ts` |
 | Ataque à distância, magia, veneno, armadilha, totem, familiar | ✅ `src/sim/tiles.ts`; desenho em `src/game/shots.ts` |
 | Clérigo até o nível 40: 16 ativas e 3 passivas, duas armas, 18 trajes, Reviver | ✅ `src/sim/data/skills-suporte.ts`; `src/game/armas-suporte.ts`, `trajes-clerigo.ts`, `coreo-clerigo.ts`, `golpes-suporte.ts` |
-| Bardo e Ladino | 🕓 Os próximos |
+| Bardo até o nível 40: 16 ativas (4 delas canções) e 3 passivas, duas armas, 18 trajes | ✅ `data/skills-suporte.ts`, `TileWorld.song` em `tiles.ts`; `src/game/armas-bardo.ts`, `trajes-bardo.ts`, `coreo-bardo.ts`, `golpes-bardo.ts` |
+| Ladino | 🕓 O próximo |
 | Roupa própria por classe do nível 10 ao 40 | ✅ `FAMILIES` em `data/items.ts`, `src/game/gear-outras.ts`, `trajes.ts` |
 | Conjuntos do nível 1 ao 38, com bônus | ✅ `src/sim/data/conjuntos.ts`, desenho em `src/game/trajes.ts` |
 | Armas de masmorra e de covil até o nível 40 | ✅ `TEMAS` em `data/items.ts`, desenho em `src/game/oficina-armas.ts` |

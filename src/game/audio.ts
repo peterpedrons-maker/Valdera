@@ -103,11 +103,15 @@ export const prepara = (ids: string[]) => quandoTocar(() => aquece(ctx!, ids));
 
 // som próprio de cada habilidade (receitas em sons.ts)
 let ultima = 0, golpeEm = -1e4; // quando soou a última pancada e a última habilidade
-export function som(id: string) {
-  if (!id.startsWith("auto-")) golpeEm = performance.now();
-  if (SONS[id]) toca(SONS[id]);
+let sopro = false; // o Bardo está de flauta: as frases de alaúde (al-…) saem na flauta (fl-…)
+export function som(id: string, vol = 1) {
+  if (!id.startsWith("auto-") && vol === 1) golpeEm = performance.now();
+  if (SONS[id]) toca(sopro ? SONS[id].map(([k, o]) => [k.replace(/^al-/, "fl-"), o] as [string, Toque]) : SONS[id], undefined, vol);
 }
-export const daClasse = (ids: string[]) => prepara([...new Set(ids.flatMap((id) => [...(SONS[id] ?? []), ...(SONS[id + "!"] ?? [])].map((q) => q[0])))]);
+export function daClasse(ids: string[], arma?: WeaponId) {
+  sopro = arma === "flute";
+  prepara([...new Set(ids.flatMap((id) => [...(SONS[id] ?? []), ...(SONS[id + "!"] ?? [])].map((q) => (sopro ? q[0].replace(/^al-/, "fl-") : q[0]))))]);
+}
 
 // golpe de chefe (receitas em sons-chefes.ts): `primeira` = a primeira queda de um golpe em série
 const partes = (r: string) => { const [abre, cada] = r.includes("|") ? r.split("|").map((q) => q.trim()) : ["", r]; return { abre, cada }; };
@@ -129,7 +133,7 @@ export const aqueceChefe = (t: MonsterTpl) => prepara(sonsDeChefe(t.id));
 export type Material = "carne" | "osso" | "pedra" | "metal" | "madeira" | "palha" | "gelo" | "gosma" | "cristal" | "nada";
 export type Golpe = "corte" | "pancada" | "flecha" | "magia"; // com o que se bate
 // com o que cada arma bate. Arma nova só compila com a linha dela aqui; a que atira precisa também de "auto-<arma>" em sons.ts
-export const GOLPE: Record<WeaponId, Golpe> = { greatsword: "corte", katana: "corte", sword: "corte", axe: "corte", axes: "corte", mace: "pancada", bow: "flecha", crossbow: "flecha", staff: "magia", wand: "magia", crozier: "magia", bell: "magia" };
+export const GOLPE: Record<WeaponId, Golpe> = { greatsword: "corte", katana: "corte", sword: "corte", axe: "corte", axes: "corte", mace: "pancada", bow: "flecha", crossbow: "flecha", staff: "magia", wand: "magia", crozier: "magia", bell: "magia", lute: "magia", flute: "magia" };
 const BATE: Record<Material, string> = { carne: "", osso: "osso", pedra: "pedra", metal: "metal", madeira: "madeira", palha: "palha", gelo: "gelo", gosma: "gosma", cristal: "vidro", nada: "sopro*.6" };
 const NA_CARNE: Record<Golpe, [string, string]> = { corte: ["corte", "corte-forte"], pancada: ["pancada", "pancada-forte"], flecha: ["flechada", "flechada^.85"], magia: ["pancada*.6^1.1", "pancada*.9"] };
 export type Piso = "capim" | "terra" | "pedra" | "madeira" | "agua" | "folhas" | "palha";

@@ -4,10 +4,10 @@ import { pala, porCima, correnteNo, reto, FRANJA, FRENTE, H, PAR, TAPA, aba, alj
 import { P } from "./rig";
 
 // Os trajes das faixas 30 e 40 e dos conjuntos do nível 12 ao 38. Cada um em cinco cortes:
-// g Guerreiro (placas), p Paladino (placas), c Caçadora (couro), b Bárbaro (pele), m Mago (tecido), l Clérigo (tecido, em trajes-clerigo.ts).
+// g Guerreiro (placas), p Paladino (placas), c Caçadora (couro), b Bárbaro (pele), m Mago (tecido), l Clérigo (tecido, em trajes-clerigo.ts), d Bardo (couro, em trajes-bardo.ts).
 // Regra (MUNDO.md): cabeça, peito e ombros são só daquele traje; luva, calça e bota mudam o acabamento.
 
-export type Corte = "g" | "p" | "c" | "b" | "m" | "l";
+export type Corte = "g" | "p" | "c" | "b" | "m" | "l" | "d";
 type F = (c: Ctx) => void;
 export interface Pecas { cab: F; esc?: Item["hides"]; peito: F; sob?: Item["under"]; aberto?: boolean; ombros: F; maos: Luva; pernas: Calca; pes: Bota }
 export const TRAJES: Item[] = [];

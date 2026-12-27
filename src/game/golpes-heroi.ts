@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { SKILL } from "@/sim/data/skills";
 import { som } from "./audio";
-import { FxHeroi, sorte, v, type V3 } from "./fx-heroi";
+import { simbolo, FxHeroi, sorte, v, type V3 } from "./fx-heroi";
 import { geoOf, type GolpesFx } from "./golpes-fx";
+import { auraBardo, cenasBardo, ecoa, estouraBardo } from "./golpes-bardo";
 import { anjoAge, cenasSuporte, estouraSuporte, type Mesa } from "./golpes-suporte";
 import type { Hero } from "./hero";
 import type { VFX } from "./vfx";
@@ -39,6 +40,7 @@ export class GolpesHeroi {
   private mao = (s: "L" | "R" = "L") => this.hero.rig.bones["hand" + s].localToWorld(new THREE.Vector3(0, -0.1, 0));
 
   usa(id: string, q: V3[], me: V3, yaw: number, alvo: V3 | null) {
+    this.frase = 0;
     const f = v(sin(yaw), 0, cos(yaw)), s = SKILL[id];
     const c: Cena = { id, c: s.color, me, p: me.clone().setY(0), yaw, f, q, a: (alvo ?? q[0] ?? me.clone().add(f)).clone().setY(0), dur: s.dur ?? 0 };
     som(id);
@@ -51,6 +53,10 @@ export class GolpesHeroi {
     this.quente = cls;
     const l = { guerreiro: ["basalto"], paladino: [], cacador: [], barbaro: ["basalto"], mago: ["gelo", "brasa", "basalto", "labareda", "corrente"] }[cls] ?? [];
     const go = () => { const id = l.shift(); if (id && this.quente === cls) geoOf(id), setTimeout(go, 160); };
+    // os desenhos (notas, clave, asas…) e o gesto do golpe automático também
+    const d = { bardo: ["nota", "nota2", "nota3", "clave", "torta", "bis", "silencio", "tambor", "avante", "mascara", "roda"], clerigo: ["cruz", "sol", "asas", "vela", "balanca", "gota"] }[cls] ?? [];
+    const risca = () => { const id = d.shift(); if (id && this.quente === cls) simbolo(id), setTimeout(risca, 120); };
+    setTimeout(risca, 1100);
     setTimeout(go, 900);
   }
   // compila os desenhos de luz antes da primeira luta
@@ -97,7 +103,18 @@ export class GolpesHeroi {
   private mesa0?: Mesa;
   private outras0?: Record<string, (c: Cena) => void>;
   private get outras() {
-    return (this.outras0 ??= cenasSuporte(this.mesa));
+    return (this.outras0 ??= { ...cenasSuporte(this.mesa), ...cenasBardo(this.mesa) });
+  }
+  // Bardo: a canção que está no ar (repete a frase, baixinho, durante a luta) e o golpe que ecoou
+  private frase = 0;
+  cancao(id: string, me: V3, dt: number, eco: boolean, luta: boolean) {
+    auraBardo(id, me, dt, eco, luta, SKILL[id].color, this.mesa);
+    if (eco || !luta) return void (eco || (this.frase = 0));
+    if ((this.frase += dt) > 7) (this.frase = 0), som(id, 0.3);
+  }
+  eco(p: V3) {
+    som("eco");
+    ecoa(p, this.mesa);
   }
   anjo(me: V3) {
     som("anjo!");
@@ -695,7 +712,7 @@ export class GolpesHeroi {
   estoura(id: string, p: V3) {
     const { fx, V, G } = this, c = SKILL[id].color;
     som(id + "!");
-    if (estouraSuporte(id, p, c, this.mesa)) return;
+    if (estouraSuporte(id, p, c, this.mesa) || estouraBardo(id, p, c, this.mesa)) return;
     if (id === "explosiva" || id === "bola" || id === "meteoro") {
       const k = id === "meteoro" ? 1.7 : id === "bola" ? 1.15 : 1;
       this.racha(p, 1.1 * k, c), this.acerta(p, c, 0.6), V.ring(p, 2 * k, 0.4, "#fff0b0", 0.3), V.light(alto(p, 1), "#ff8a2a", 5 * k, 0.5, 9), this.treme(0.45 * k);

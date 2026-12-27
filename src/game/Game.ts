@@ -340,7 +340,7 @@ export class Game {
     this.aquecer.add(this.avisos.molde());
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
     this.cena.aquece(this.ch.d.cls);
-    daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon]);
+    daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon], this.hero.weapon);
     this.shots.aquece(this.ch.d.cls);
     this.cena.prepara((g) => void this.aquecer.add(g));
     { const n = this.nuvem.mesh.clone(); (n.visible = true), this.aquecer.add(n); } // o programa da nuvem fica pronto na tela de carregar
@@ -570,6 +570,7 @@ export class Game {
     const look = vestir(MAIN_OF[w.type], eq);
     const shield = d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null;
     this.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield, 1, !this.hero.ready);
+    daClasse([...classSkills(d.cls).map((k) => k.id), "auto-" + w.type], w.type); // a flauta e o alaúde têm sons próprios
     // retrato e janela de equipamento só trocam quando a malha nova chega
     this.doll.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield, 1, !this.doll.hero.ready, () => {
       this.portrait = this.doll.portrait();
@@ -964,6 +965,8 @@ export class Game {
       this.say("Você se recusou a cair.", SKILL.teimosia.color);
       this.warn("Teimosia: você não caiu!");
     }
+    else if (e.k === "eco") this.cena.eco(new THREE.Vector3(e.mob.x, 0, e.mob.z));
+    else if (e.k === "silencio") som("pausa", 0.8);
     else if (e.k === "anjo") {
       this.cena.anjo(me);
       this.say("O Anjo da Guarda segurou você.", SKILL.anjo.color);
@@ -1742,7 +1745,7 @@ export class Game {
     this.colheita.update(dt, this.casas.dentro ? [] : W.jaz.pontos, ex0, ez0, (x, z) => this.naVista(x, z, 1.5));
     this.nomeColeta();
     this.hero.ghost(!!W.buff("sumico"));
-    if (!W.me.dead) for (const b of W.buffs) this.cena.aura(b.id, p, dt);
+    if (!W.me.dead) for (const b of W.buffs) SKILL[b.id]?.kind === "song" ? this.cena.cancao(b.id, p, dt, b.id !== W.cancao, W.combatT > 0) : this.cena.aura(b.id, p, dt);
     // monstros: o modelo só existe perto da vista
     const ex = Math.round(ex0), ez = Math.round(ez0), alem = voa ? 7 : 0;
     let novos = voa ? 1 : 99; // voando, um modelo novo por quadro

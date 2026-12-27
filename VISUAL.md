@@ -135,13 +135,17 @@ realista, não é anime, não é chibi.
   Paladino, do bronze em diante, é cota de malha, sobrecota comprida, marfim e asas.
 - **Oficina de roupas** (`oficina.ts` + `trajes.ts`; os feitos à mão em `trajes-feitos.ts`): moldes (calota, elmo, capuz, peitoral, lâminas de ombro, luva, calça, bota) e enfeites
   (corda, corrente, xadrez, penas, galhada, chaves, lampião) que cada traje combina do seu jeito, em cinco cortes: g Guerreiro, p Paladino,
-  c Caçadora, b Bárbaro, m Mago, l Clérigo (o mesmo tecido do Mago, trocado por `pecaDaClasse`). **Cabeça, peito e ombros são exclusivos**; luva, calça e bota mudam o acabamento. Cada conjunto tem UM
+  c Caçadora, b Bárbaro, m Mago, l Clérigo (o mesmo tecido do Mago, trocado por `pecaDaClasse`), d Bardo (o mesmo couro da Caçadora). **Cabeça, peito e ombros são exclusivos**; luva, calça e bota mudam o acabamento. Cada conjunto tem UM
   assunto que se lê de longe (Lenhador: xadrez e corda; Carcereiro: grade e corrente; Vigia: torre; Caçada: galhada). Cuidados: `cone` tem
   ponta redonda (disco se faz com `ell`), `carve` come o que veio antes na lista, `paint` pinta o tronco todo (pra ficar por cima, `porCima`)
   e risco com menos de 0,007 some.
 - **Clérigo** (`trajes-clerigo.ts`): hábito comprido, estola ou escapulário, manto curto no ombro. Chapéu pela história de cada conjunto: mitra (duas
   pontas com forro no vão, senão de lado parece orelha), barrete, coifa, capuz com raios. Armas em `armas-suporte.ts`: seis topos de báculo, livro
   aberto e sineta de torno (oca, com a boca pra baixo; maciça parece microfone).
+- **Bardo** (`trajes-bardo.ts`): gibão justo de abas curtas, manga bufante com cortes de outra cor, meia-capa num ombro só, chapéu grande com pluma.
+  Instrumentos em `armas-bardo.ts` (cinco caixas de alaúde, quatro tubos de flauta). O alaúde fica na mão **esquerda**, pelo braço, e `Hero.alaude`
+  o gira até o tampo olhar pra frente; a direita toca. Fita de chapéu é `ring`: `cone` tem ponta redonda e vira uma bola. Cor de peça chata por
+  cima de outra se faz com `paint`, senão quem está embaixo ganha.
 - **Ícone da peça por classe**: `corte-<classe>.webp` guarda as peças que mudam de corte; só quem joga com a classe baixa a folha. Classe nova com
   roupa compartilhada entra em `CORTE_DE` (`tools/fotos.ts`) e em `tools/icones.mjs`.
 - **Oficina de armas** (`oficina-armas.ts`): um TEMA define lâmina, guarda, pomo, perfil de machado, cabeça de maça, topo de cajado, arco,

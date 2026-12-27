@@ -22,11 +22,12 @@ export function stocky(B: Record<string, THREE.Bone>) {
 // andando com a arma na mão
 // espada, montante e as parecidas têm corrida própria; as outras levam a guarda e as pernas da corrida
 const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh };
-const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell"]); // guardadas na cintura
+const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1);
 
+const TAMPO_Q = new THREE.Quaternion(), TAMPO_N = new THREE.Vector3();
 export class Hero {
   rig = new Rig({ parts: EMPTY_PARTS, weapon: "greatsword", face: true });
   private anim = new Animator(this.rig.bones);
@@ -253,15 +254,16 @@ export class Hero {
       if (this.rig.off && this.weapon === "axes") this.rig.off.rotation.z = X.rl;
     }
     const twoHand = !!WEAPON_INFO[this.weapon].grip && this.armed && this.stowT < 0 && !this.dead && (!exact || X.g > 0.5);
-    const bow = this.weapon === "bow";
-    this.art.handR = this.ferr && !this.armed ? "grip" : this.armed ? (bow ? "fist" : "grip") : "relax";
+    const bow = this.weapon === "bow", lute = this.weapon === "lute" && this.armed;
+    if (lute) this.alaude();
+    this.art.handR = this.ferr && !this.armed ? "grip" : lute ? "relax" : this.armed ? (bow ? "fist" : "grip") : "relax";
     if (this.ferr) this.ferr.visible = !this.armed;
-    this.art.handL = twoHand || (bow && this.armed) ? "grip" : this.armed ? "fist" : "relax";
+    this.art.handL = twoHand || lute || (bow && this.armed) ? "grip" : this.armed ? "fist" : "relax";
     if (exact) {
       // mão livre: aberta na magia, apontando na marca… no arco, a que puxa segura a corda. Só vale sem nada na mão
       const c = this.anim.clip!;
-      if (c.mL && !twoHand && !bow && this.weapon !== "axes" && !(MAIN_OF[this.weapon] === "sword")) this.art.handL = c.mL;
-      if (c.mR && (bow || !this.armed)) this.art.handR = c.mR;
+      if (c.mL && !twoHand && !bow && !lute && this.weapon !== "axes" && !(MAIN_OF[this.weapon] === "sword")) this.art.handL = c.mL;
+      if (c.mR && (bow || lute || !this.armed)) this.art.handR = c.mR;
       if (c.mL && !this.armed) this.art.handL = c.mL;
     }
     this.live += ((!moving && !this.action && !this.dead && !this.sat ? (combat ? 1.25 : 0.85) : 0) - this.live) * Math.min(1, dt * 6);
@@ -325,6 +327,16 @@ export class Hero {
     const w = THREE.MathUtils.smoothstep(this.stowT, 0, 0.14) * (1 - THREE.MathUtils.smoothstep(this.stowT, 0.42, 0.62));
     for (const b of ["chest", "head", "clavicleR", "upperArmR", "foreArmR", "handR", "clavicleL", "upperArmL", "foreArmL"] as const) this.rig.bones[b].quaternion.slerp(this.over.out[BONE_IDX[b]], w);
     if (this.stowT > 0.62) this.stowT = -1;
+  }
+
+  // o alaúde roda em volta do próprio braço até o tampo olhar pra frente, um pouco pra cima
+  private alaude() {
+    const w = this.rig.weapon;
+    if (!w) return;
+    this.rig.group.updateMatrixWorld(true);
+    w.parent!.getWorldQuaternion(TAMPO_Q).invert();
+    TAMPO_N.set(0, 0.34, 1).applyQuaternion(this.rig.group.quaternion).applyQuaternion(TAMPO_Q);
+    w.rotation.set(0, 0, Math.atan2(-TAMPO_N.x, TAMPO_N.y));
   }
 
   // corda puxada e flecha encaixada, do nock até a frente do arco

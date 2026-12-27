@@ -14,7 +14,7 @@ await p.goto(process.env.URL ?? "http://127.0.0.1:8085/tools/icones.html");
 await p.waitForFunction(() => window.icones);
 const want = process.argv.slice(2), file = path.join(root, "src/atlas.json");
 const atlas = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
-for (const g of ["itens", "corte-paladino", "corte-clerigo", "golpes", "retratos", "bichos", "menu", "cursores"]) {
+for (const g of ["itens", "corte-paladino", "corte-clerigo", "corte-bardo", "golpes", "retratos", "bichos", "menu", "cursores"]) {
   if (want.length && !want.includes(g)) continue;
   const t = Date.now(), r = await p.evaluate((q) => window.icones.build(q), g);
   for (const [name, url] of Object.entries(r.files)) fs.writeFileSync(path.join(root, "src/assets/ui", name), Buffer.from(url.split(",")[1], "base64"));

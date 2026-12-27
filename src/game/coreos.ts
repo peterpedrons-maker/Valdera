@@ -7,6 +7,7 @@ import { GERAL } from "./coreo-geral";
 import { GUERREIRO, KATANA } from "./coreo-guerreiro";
 import { GAIT } from "./gait";
 import { CAJADO, VARINHA } from "./coreo-mago";
+import { ALAUDE, FLAUTA } from "./coreo-bardo";
 import { BACULO, SINETA } from "./coreo-clerigo";
 import { MACA, PALADINO } from "./coreo-paladino";
 import type { WeaponId } from "./rig";
@@ -26,10 +27,12 @@ const TABELA: Record<WeaponId, Record<string, Coreo>> = {
   wand: VARINHA,
   crozier: BACULO,
   bell: SINETA,
+  lute: ALAUDE,
+  flute: FLAUTA,
 };
 const LIVRE = new Set<WeaponId>(["staff", "wand", "crozier", "bell"]); // a mão esquerda anda solta
 const feitas = new Map<string, Clip>();
-export const AUTOS: Record<WeaponId, string[]> = { greatsword: ["auto1", "auto2", "auto3"], katana: ["auto1", "auto2"], sword: ["auto1", "auto2", "auto3"], mace: ["auto1", "auto2", "auto3"], axe: ["auto1", "auto2"], axes: ["auto1", "auto2"], bow: ["auto1"], crossbow: ["auto1"], staff: ["auto1", "auto2"], wand: ["auto1", "auto2"], crozier: ["auto1", "auto2"], bell: ["auto1", "auto2"] };
+export const AUTOS: Record<WeaponId, string[]> = { greatsword: ["auto1", "auto2", "auto3"], katana: ["auto1", "auto2"], sword: ["auto1", "auto2", "auto3"], mace: ["auto1", "auto2", "auto3"], axe: ["auto1", "auto2"], axes: ["auto1", "auto2"], bow: ["auto1"], crossbow: ["auto1"], staff: ["auto1", "auto2"], wand: ["auto1", "auto2"], crozier: ["auto1", "auto2"], bell: ["auto1", "auto2"], lute: ["auto1", "auto2"], flute: ["auto1", "auto2"] };
 
 export function coreo(id: string, w: WeaponId): Clip | null {
   const k = `${w}/${id}`, ok = feitas.get(k);
@@ -46,7 +49,7 @@ const MAOS: Record<string, [HandPose?, HandPose?]> = { raios: ["spread"], prisao
 export function guarda(w: WeaponId): Clip {
   const k = `${w}/guarda`, ok = feitas.get(k);
   if (ok) return ok;
-  const g = GUARDA[w], R = g.R!, b = g.b!;
+  const g = GUARDA[w], R = g.R!, b = g.b;
   const clip = coreografar(k, { dur: 3.6, loop: true, passos: [
     { t: 0, ...g },
     { t: 0.9, R: [R[0] + 0.012, R[1] + 0.014, R[2] + 0.01], b: b && [b[0] + 0.05, b[1] + 0.03, b[2] + 0.02] },
@@ -66,7 +69,7 @@ export function correr(w: WeaponId): Clip {
   const t0 = J.keys.reduce((a, b) => (b.q[arm].x < a.q[arm].x ? b : a)).t, N = 8;
   const soma = (a: V3 | undefined, b: V3): V3 | undefined => a && [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   const passos: Passo[] = Array.from({ length: N }, (_, i) => {
-    const t = (i / N) * D, s = Math.cos(((t - t0) / D) * 2 * Math.PI), y = Math.cos(((t - t0) / D) * 4 * Math.PI), firme = w === "crossbow" || w === "axe" ? 0.5 : 1;
+    const t = (i / N) * D, s = Math.cos(((t - t0) / D) * 2 * Math.PI), y = Math.cos(((t - t0) / D) * 4 * Math.PI), firme = w === "lute" ? 0.2 : w === "crossbow" || w === "axe" || w === "flute" ? 0.5 : 1;
     return { t, ...g, h: 0, q: [6, 0, 0], c: [10 - y * 1.5, 9 * s, -2 * s], o: [0, 2], e: [0.12, 0, 0], d: [-0.12, 0, 0],
       R: soma(g.R, [0.02 * s, 0.018 * y - 0.02, 0.07 * s * firme]), L: soma(g.L, [0.02 * s, 0.018 * y - 0.02, -0.07 * s * firme]),
       b: soma(g.b, [0, -0.05 * y, 0.08 * s]), bL: soma(g.bL, [0, -0.05 * y, -0.08 * s]) } as Passo;

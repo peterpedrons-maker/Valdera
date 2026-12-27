@@ -2,7 +2,7 @@ import INDICE from "../assets/sons/indice.json";
 
 // Os efeitos são gravações de verdade, em domínio público (origem de cada uma em CREDITOS.md; cortadas e niveladas por tools/sons.py).
 // Cada som tem várias versões: nunca sai a mesma duas vezes seguidas. Vêm em pacotes: `geral` logo no começo, os outros quando fazem falta.
-type Pacote = "geral" | "bichos" | "lugar" | "golpes";
+type Pacote = "geral" | "bichos" | "lugar" | "golpes" | "bardo";
 const DADOS = INDICE as unknown as Record<string, { p: Pacote; v: [number, number][] }>;
 const URLS = import.meta.glob("../assets/sons/*.bin", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 export type Som = string;
@@ -122,6 +122,27 @@ const RECEITAS: Record<string, string> = {
   "auto-crossbow": "besta@.15*.8",
   "auto-staff": "magia-leve@.14*.5",
   "auto-wand": "magia-leve@.12*.45^1.25",
+  "auto-lute": "al-leve@.15*.7",
+  "auto-flute": "fl-leve@.14*.7",
+  // ---- Bardo: só instrumento. al- é alaúde; de flauta na mão, a mesma frase sai em fl- (audio.ts)
+  nota: "al-nota@.15",
+  acorde: "al-acorde@.17",
+  desafino: "al-errado@.16",
+  refrao: "al-refrao@.12",
+  "passo-danca": "al-bis@.05*.7 pano@.08*.5 passo-pedra@.34*.5",
+  bis: "al-bis@.1 al-acorde@.4*.5",
+  pausa: "al-pausa@.08 respira@.3*.4",
+  rufo: "tambor@.19 madeira@.19*.5 tambor@.35*.75^1.12 tambor@.51*.7^1.05",
+  avancar: "al-avancar@.18 tambor@.52*.7",
+  satira: "al-satira@.15",
+  solo: "al-solo@.16",
+  ciranda: "al-ciranda@.1",
+  "ciranda!": "pisada*.6 pano*.5 harpa*.35^1.3",
+  marcha: "al-marcha@.19 tambor@.19*.45 tambor@.75*.45",
+  "hino-lamina": "al-lamina@.23 lamina-canta@.88*.4",
+  "hino-tempestade": "al-tempestade@.19 trovao@1.04*.45",
+  "cantiga-eco": "al-eco@.19",
+  eco: "al-leve*.45^1.5",
   "auto-crozier": "harpa@.14*.22^1.4 magia-leve@.14*.3^1.15",
   "auto-bell": "sino@.13*.3^1.9",
 

@@ -30,9 +30,9 @@ export function Me({ game, hud }: P) {
       </div>
       <div className="buffs">
         {hud.buffs.map((b) => (
-          <span key={b.id} {...tipFor(() => <><h5>{b.name}</h5><p>{describe(SKILL[b.id], Math.max(1, game.ch.skillLv(b.id)))}</p><p className="dim">Acaba em {left(b.left)}</p></>)}>
+          <span key={b.id} {...tipFor(() => <><h5>{b.name}</h5><p>{describe(SKILL[b.id], Math.max(1, game.ch.skillLv(b.id)))}</p><p className="dim">{b.left > 1e5 ? "Toca até você parar ou trocar" : `Acaba em ${left(b.left)}`}</p></>)}>
             <Icon of="golpes" id={b.id} label={b.name} />
-            <b>{left(b.left).replace(" min", "m")}</b>
+            <b>{b.left > 1e5 ? "♪" : left(b.left).replace(" min", "m")}</b>
           </span>
         ))}
         {hud.comida && (

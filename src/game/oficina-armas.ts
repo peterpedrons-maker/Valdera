@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { buildAlaude, buildFlauta } from "./armas-bardo";
 import { buildBaculo, buildLivro, buildLivroFechado, buildSineta, temaS } from "./armas-suporte";
 import { alongZ, blade, carved, ext, paintGeo, type Geo, type V3, type WeaponId } from "./rig";
 import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
@@ -403,6 +404,8 @@ const haste = (t: Tema, a: number, b: number, r: number, aneis: number[]): Prim[
 export function buildTema(id: WeaponId, v: number): Geo {
   if (id === "crozier") return buildBaculo(suporte(v));
   if (id === "bell") return buildSineta(suporte(v));
+  if (id === "lute") return buildAlaude(suporte(v), v);
+  if (id === "flute") return buildFlauta(suporte(v), v);
   const t = temaDe(v), out: Geo[] = [];
   if (id === "greatsword") out.push(...lamina(t, 1.1, 0.16, 0.084, 0.021), carved(t.guarda(0.2, 0.13, 1.1), 0.0105), carved([...cabo(t, 0.1, -0.29, 0.029, 4), ...t.pomo(-0.33, 1.1)], 0.0105));
   else if (id === "sword") out.push(...lamina(t, 0.78, 0.12, 0.055, 0.016), carved(t.guarda(0.125, 0.1, 0.78), 0.0088), carved([...cabo(t, 0.07, -0.09, 0.025, 2), ...t.pomo(-0.125, 0.9)], 0.0095));
