@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && npm run video && npm run sons && npm run corpos && vite build",
+    "build": "tsc -b && npm run video && npm run sons && npm run efeitos && npm run corpos && vite build",
     "video": "node tools/confere-video.mjs",
     "sons": "node tools/confere-sons.mjs",
+    "efeitos": "node tools/confere-efeitos.mjs",
     "corpos": "node tools/confere-corpos.mjs",
     "preview": "vite preview"
   },

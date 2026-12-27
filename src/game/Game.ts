@@ -948,7 +948,7 @@ export class Game {
       this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.parry ? `aparou ${e.n}` : e.soaked && !e.n ? "absorveu" : e.n, e.soaked && !e.n ? "block" : kind);
       const quem = W.target && (W.target.pos as THREE.Vector3);
       if (e.miss) return (mine ? this.hero.esquiva() : undefined), void sfx.errou(p);
-      this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a");
+      this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a", mine ? undefined : this.cena.batida);
       if (mine && (e.blocked || e.parry)) sfx.apara(!e.parry);
       else if (mine) sfx.hit(false, "carne", null, "pancada"), e.n > this.ch.stats.hpMax * 0.07 && falaHeroi(this.ch.d.cls, "dor");
       else if (m) sfx.hit(e.crit, material(m.sim.tpl), p, GOLPE[this.hero.weapon]), Math.random() < (e.crit ? 0.75 : 0.3) && fala(m.sim.tpl, "dor", p);
@@ -957,7 +957,7 @@ export class Game {
       const nm = m?.sim.tpl.name ?? "";
       if (!mine) this.say(`Você causou ${e.n} de dano em ${nm}${e.crit ? " (crítico!)" : ""}.`, "#d8d2c4");
     } else if (e.k === "swing") {
-      this.hero.swing();
+      this.hero.swing(), this.cena.automatico();
       som("auto-" + this.hero.weapon);
     } else if (e.k === "spell") this.castFx(e.id, e.tiles);
     else if (e.k === "riposte") {
@@ -1265,7 +1265,7 @@ export class Game {
   }
 
   // machado arremessado: vai girando até o fim da linha e volta pra mão
-  private axe: { m: THREE.Mesh; to: THREE.Vector3; from: THREE.Vector3; t: number; dur: number; color: string } | null = null;
+  private axe: { m: THREE.Mesh; to: THREE.Vector3; from: THREE.Vector3; t: number; dur: number; color: string; voltas: number } | null = null;
   private throwAxe(t: THREE.Vector3[], color: string) {
     const src = this.hero.rig.weapon;
     if (!src || !t.length) return;
@@ -1277,7 +1277,7 @@ export class Game {
     m.visible = false;
     this.scene.add(m);
     const dur = t.length * 0.14 + 0.1;
-    this.axe = { m, to: t[t.length - 1].clone().setY(0.8), from: this.pos.clone().setY(1), t: -0.16, dur, color };
+    this.axe = { m, to: t[t.length - 1].clone().setY(0.8), from: this.pos.clone().setY(1), t: -0.16, dur, color, voltas: Math.max(1, Math.round(t.length * 0.5)) };
     this.hero.bare(dur + 0.16);
   }
   private updateAxe(dt: number) {
@@ -1287,9 +1287,17 @@ export class Game {
     const k = a.t / a.dur;
     if (k >= 1) return void (this.scene.remove(a.m), (this.axe = null));
     a.m.visible = true;
-    k < 0.5 ? a.m.position.lerpVectors(a.from, a.to, k * 2) : a.m.position.lerpVectors(a.to, this.pos.clone().setY(1), k * 2 - 1);
-    a.m.rotation.set(Math.PI / 2 - 0.35, 0, a.t * 26);
-    this.vfx.spark({ pos: a.m.position.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.3, (Math.random() - 0.5) * 0.8), color: "#ffffff", color2: a.color, life: 0.35, size: 3.4, drag: 1 });
+    const vai = k < 0.5, u = vai ? k * 2 : k * 2 - 1, casa = this.pos.clone().setY(1), p = vai ? a.from.clone().lerp(a.to, u) : a.to.clone().lerp(casa, u);
+    p.y += Math.sin(u * Math.PI) * 0.3;
+    // roda de ponta a ponta, por cima da cabeça, com o fio sempre puxando a volta: na chegada a cabeça do machado está descendo, de corte.
+    // o plano da roda tomba um pouco pra câmera, senão, jogado pra longe ou pra perto, só se veria a quina
+    const f = (vai ? a.to.clone().sub(a.from) : casa.sub(a.to)).setY(0).normalize(), lado = new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(f.x < 0 ? -1 : 1), eixo = lado.multiplyScalar(0.78).add(new THREE.Vector3(0, 0.62, 0)).normalize(), alto = new THREE.Vector3().crossVectors(eixo, f).normalize();
+    if (alto.y < 0) alto.negate();
+    const g = (vai ? u * (a.voltas * 2 * Math.PI + 1.15) : 1.15 + u * (a.voltas * 2 * Math.PI - 1.15)) - 0.2, cabo = alto.clone().multiplyScalar(Math.cos(g)).addScaledVector(f, Math.sin(g)), fio = f.clone().multiplyScalar(Math.cos(g)).addScaledVector(alto, -Math.sin(g));
+    a.m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fio, new THREE.Vector3().crossVectors(cabo, fio), cabo));
+    a.m.position.copy(p).addScaledVector(cabo, -0.5 * HERO_SCALE); // gira em volta da cabeça pesada, não da ponta do cabo
+    // o fio risca a volta no ar
+    for (const r of [0.34, 0.2]) this.vfx.spark({ pos: p.clone().addScaledVector(cabo, 0.32).addScaledVector(fio, r), color: "#ffffff", color2: a.color, life: r > 0.3 ? 0.26 : 0.18, size: r > 0.3 ? 5 : 3.4, drag: 0 });
   }
 
   // o escudo voa girando por cada alvo e volta pro braço

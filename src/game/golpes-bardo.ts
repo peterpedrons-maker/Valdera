@@ -8,7 +8,7 @@ const { sin, cos, PI, random: rnd } = Math;
 const alto = (p: V3, y: number) => p.clone().setY(y);
 const SOLTAS = ["nota", "nota2", "nota3"], solta = () => SOLTAS[(rnd() * 3) | 0];
 
-export function cenasBardo({ fx, V, ponta, racha, acerta, treme }: Mesa): Record<string, (c: Cena) => void> {
+export function cenasBardo({ fx, V, ponta, acerta, treme }: Mesa): Record<string, (c: Cena) => void> {
   // n notas saindo do instrumento e subindo
   const notas = (n: number, cor: string, t = 0, passo = 0.06, abre = 1) => { for (let i = 0; i < n; i++) fx.em(t + i * passo, () => fx.voa(ponta(), solta(), cor, v(sorte(1.1) * abre, 1.1 + rnd() * 0.7, sorte(0.8) * abre), 0.9, 0.3 + rnd() * 0.1)); };
   // pauta: cinco fios de luz em espiral, com notas presas neles
@@ -35,9 +35,9 @@ export function cenasBardo({ fx, V, ponta, racha, acerta, treme }: Mesa): Record
     },
     refrao: ({ me, p, c }) => {
       pauta(me, c, 0.12, 0.9, 1.6, 0.75);
-      fx.em(0.5, () => fx.glifo(p, "clave", c, 1.15, 1.3, { gira: 0.25, follow: me }));
+      fx.em(0.5, () => fx.glifo(p, "@refrao", c, 1.15, 1.3, { gira: 0.25, follow: me }));
       for (const t of [0.15, 0.53, 0.91]) fx.em(t, () => (batida(p, c, 1.3), fx.sobe(me, c, 8, 0.6, 1.6)));
-      fx.em(0.95, () => fx.brasao(me, "coracao", c, 0.9, 0.34));
+      fx.em(0.95, () => fx.brasao(me, "@refrao", c, 0.9, 0.34));
     },
     "passo-danca": ({ me, c }) => {
       const de = me.clone();
@@ -51,7 +51,7 @@ export function cenasBardo({ fx, V, ponta, racha, acerta, treme }: Mesa): Record
     },
     pausa: ({ me, p, c }) => {
       fx.em(0.09, () => (V.ring(p, 2.4, 0.5, "#ffffff", 0.9, 0.5), V.bubble(me, c, 1)));
-      fx.em(0.3, () => (fx.brasao(me, "silencio", c, 1.1, 0.5), fx.glifo(p, "silencio", c, 1.1, 1.2, { follow: me })));
+      fx.em(0.3, () => (fx.brasao(me, "fermata", c, 1.1, 0.5), fx.glifo(p, "fermata", c, 1.1, 1.2, { follow: me })));
     },
     rufo: ({ p, me, q, c }) => {
       [0.2, 0.36, 0.52].forEach((t, i) => fx.em(t, () => {
@@ -62,7 +62,7 @@ export function cenasBardo({ fx, V, ponta, racha, acerta, treme }: Mesa): Record
     avancar: ({ me, p, f, c }) => {
       notas(5, c, 0.2, 0.06);
       fx.em(0.54, () => {
-        V.pillar(p, c, 0.8, 0.5, 0.5), V.light(alto(p, 1.8), c, 3, 0.5, 9), treme(0.34), fx.glifo(p, "clave", c, 1.6, 1.1, { gira: 0.8, follow: me }), fx.brasao(me, "avante", c, 1.1, 0.6);
+        V.light(alto(p, 1.8), c, 3, 0.5, 9), treme(0.34), fx.glifo(p, "@avancar", c, 1.6, 1.1, { gira: 0.8, follow: me }), fx.brasao(me, "avante", c, 1.1, 0.6);
         for (const s of [-0.5, 0, 0.5]) fx.lanca(alto(me, 1.1), f.clone().applyAxisAngle(v(0, 1, 0), s), s ? c : "#ffffff", 3, 0.4, 0.4);
         V.ring(p, 3, 0.5, c, 0.2), fx.sobe(me, c, 30, 0.8, 3);
       });
@@ -93,19 +93,19 @@ export function cenasBardo({ fx, V, ponta, racha, acerta, treme }: Mesa): Record
     },
     "hino-lamina": ({ me, p, yaw, c }) => {
       [0.24, 0.56, 0.88].forEach((t, i) => fx.em(t, () => (fx.lua(me, yaw, i === 2 ? "#ffffff" : c, { r: 1.5 + i * 0.2, de: i % 2 ? 80 : -80, ate: i % 2 ? -80 : 80, tilt: i % 2 ? -28 : 28, y: 1, larg: 0.34, dur: 0.34 }), batida(p, c, 1.4 + i * 0.3), notas(2, c, 0, 0.05))));
-      fx.em(0.9, () => (fx.roda(me, "espada", c, 4, 1.5, 0.95, 1, 0.55), V.light(alto(p, 1.4), c, 5, 0.6, 9)));
+      fx.em(0.9, () => (fx.roda(me, "@hino-lamina", c, 4, 1.5, 0.95, 1, 0.55), V.light(alto(p, 1.4), c, 5, 0.6, 9)));
     },
     "hino-tempestade": ({ me, p, c }) => {
       pauta(me, c, 0.2, 0.75, 2.6, 0.9);
       fx.em(1.05, () => {
-        racha(p, 0.8, c), treme(0.4), V.light(alto(p, 2), c, 3, 0.4, 10), V.ring(p, 3, 0.5, "#ffffff", 0.2), fx.glifo(p, "clave", c, 1.6, 1.1, { gira: 2, follow: me });
+        V.dustBurst(p, 12, 2.6), treme(0.4), V.light(alto(p, 2), c, 3, 0.4, 10), V.ring(p, 3, 0.5, "#ffffff", 0.2), fx.glifo(p, "@hino-tempestade", c, 1.6, 1.1, { gira: 2, follow: me });
         for (let i = 0; i < 3; i++) { const a = (i / 3) * 2 * PI + 0.4, q = v(p.x + cos(a) * 1.2, 0, p.z + sin(a) * 1.2); V.zap([v(q.x + sorte(0.5), 3.8, q.z), v(q.x + sorte(0.5), 1.8, q.z), alto(q, 0.05)], c); }
       });
     },
     "cantiga-eco": ({ me, p, c }) => {
       const onda = (t: number, k: number) => fx.em(t, () => { for (let i = 0; i < 3; i++) fx.em(i * 0.1, () => V.ring(p, 1.4 + i * 0.7, 0.5, i ? c : "#ffffff", 0.9 * k + 0.1, 0.6)); });
       onda(0.2, 1), onda(0.62, 0.6), onda(1.04, 1);
-      notas(3, c, 0.2), notas(2, "#ffffff", 0.66), fx.em(1.04, () => (fx.glifo(p, "clave", c, 1.35, 1.2, { gira: -0.6, follow: me }), notas(4, c)));
+      notas(3, c, 0.2), notas(2, "#ffffff", 0.66), fx.em(1.04, () => (fx.glifo(p, "@cantiga-eco", c, 1.35, 1.2, { gira: -0.6, follow: me }), notas(4, c)));
     },
   };
 }

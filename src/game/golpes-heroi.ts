@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SKILL } from "@/sim/data/skills";
 import { som } from "./audio";
+import { aro, clarao } from "./formas-fx";
 import { simbolo, FxHeroi, sorte, v, type V3 } from "./fx-heroi";
 import { geoOf, type GolpesFx } from "./golpes-fx";
 import { auraBardo, cenasBardo, ecoa, estouraBardo } from "./golpes-bardo";
@@ -23,12 +24,32 @@ export interface Cena {
   dur: number; // quanto dura o efeito da regra
 }
 const { sin, cos, PI, random: rnd } = Math;
+// a casca de cada proteção: faixas na altura, faixas em volta, giro, dureza (de 1,5 pra cima vira trama)
+const TRAMA: Record<string, [number, number, number, number]> = {
+  pele: [22, 9, 0, 6], escudo: [9, 6, 0, 3], bencao: [0, 8, 3, 1.2], manto: [3, 14, -2, 0.9], "escudo-magico": [16, 12, 2.4, 9], veu: [2, 22, 1.2, 0.7], expiacao: [18, 0, -7, 1.4], pausa: [30, 0, 0, 1.2], anjo: [6, 10, 1.6, 0.8],
+};
 const alto = (p: V3, y: number) => p.clone().setY(y);
 
 export class GolpesHeroi {
   readonly fx: FxHeroi;
-  constructor(private V: VFX, private G: GolpesFx, private hero: Hero, private treme: (k: number) => void) {
-    this.fx = new FxHeroi(V);
+  private V: VFX;
+  constructor(cru: VFX, private G: GolpesFx, private hero: Hero, private treme: (k: number) => void) {
+    // o mesmo motor de efeitos, mas anel, clarão e casca saem sempre com o feitio da habilidade em curso (feitio.ts)
+    const eu = this, troca: Partial<VFX> = {
+      ring: (p, r1, dur, cor, r0, y) => cru.ring(p, r1, dur, cor, r0, y, aro(eu.atual)),
+      impact: (p, forte, cor) => cru.impact(p, forte, cor, clarao(eu.atual)),
+      bubble: (q, cor, dur) => cru.bubble(q, cor, dur, TRAMA[eu.atual]),
+    };
+    this.V = new Proxy(cru, { get: (t, k) => troca[k as keyof VFX] ?? (typeof t[k as keyof VFX] === "function" ? (t[k as keyof VFX] as () => void).bind(t) : t[k as keyof VFX]) });
+    this.fx = new FxHeroi(this.V);
+  }
+  private atual = ""; // habilidade em curso (ou o golpe automático da arma)
+  automatico() {
+    this.atual = "auto-" + this.hero.weapon;
+  }
+  // o clarão do acerto que está caindo agora
+  get batida() {
+    return clarao(this.atual);
   }
   update(dt: number) {
     this.fx.update(dt);
@@ -42,6 +63,7 @@ export class GolpesHeroi {
 
   usa(id: string, q: V3[], me: V3, yaw: number, alvo: V3 | null) {
     this.frase = 0;
+    this.atual = id;
     const f = v(sin(yaw), 0, cos(yaw)), s = SKILL[id];
     const c: Cena = { id, c: s.color, me, p: me.clone().setY(0), yaw, f, q, a: (alvo ?? q[0] ?? me.clone().add(f)).clone().setY(0), dur: s.dur ?? 0 };
     som(id);
@@ -52,10 +74,11 @@ export class GolpesHeroi {
   aquece(cls: string) {
     if (this.quente === cls) return;
     this.quente = cls;
-    const l = { guerreiro: ["basalto"], paladino: [], cacador: [], barbaro: ["basalto"], mago: ["gelo", "brasa", "basalto", "labareda", "corrente"] }[cls] ?? [];
+    this.fx.corte = { paladino: 1, barbaro: 2, ladino: 3 }[cls] ?? 0;
+    const l = ({ guerreiro: ["laje", "sulco", "estilhaco"], barbaro: ["gleba", "cepo", "carvao", "estandarte", "aterro"], mago: ["gelo", "florgelo", "tufogelo", "brasa", "magma", "labareda", "linguas", "corrente"], clerigo: ["peso"] } as Record<string, string[]>)[cls] ?? [];
     const go = () => { const id = l.shift(); if (id && this.quente === cls) geoOf(id), setTimeout(go, 160); };
     // os desenhos (notas, clave, asas…) e o gesto do golpe automático também
-    const d = { bardo: ["nota", "nota2", "nota3", "clave", "torta", "bis", "silencio", "tambor", "avante", "mascara", "roda"], clerigo: ["cruz", "sol", "asas", "vela", "balanca", "gota"], ladino: ["brecha", "adaga", "ampulheta", "gota", "olho", "mira"] }[cls] ?? [];
+    const d = { bardo: ["nota", "nota2", "nota3", "clave", "torta", "bis", "fermata", "tambor", "avante", "mascara", "roda"], clerigo: ["cruz", "sol", "asas", "vela", "balanca", "gota"], ladino: ["brecha", "adaga", "ampulheta", "gota", "olho", "mira"] }[cls] ?? [];
     const risca = () => { const id = d.shift(); if (id && this.quente === cls) simbolo(id), setTimeout(risca, 120); };
     setTimeout(risca, 1100);
     setTimeout(go, 900);
@@ -63,7 +86,7 @@ export class GolpesHeroi {
   // compila os desenhos de luz antes da primeira luta
   prepara(compila: (g: THREE.Object3D) => void) {
     const g = new THREE.Group(), fx = new FxHeroi({ addTimed: (o: THREE.Object3D) => (g.add(o), o) } as unknown as VFX), o = v(), c = "#ffffff";
-    fx.lua(o, 0, c), fx.lanca(o, v(1, 0, 0), c), fx.onda(o, 0, c, 3, 60, 1, 1), fx.glifo(o, "runa", c), fx.brasao(o, "escudo", c), fx.roda(o, "escudo", c), fx.update(1);
+    fx.lua(o, 0, c), fx.lanca(o, v(1, 0, 0), c), fx.onda(o, 0, c, 3, 60, 1, 1), fx.glifo(o, "runa", c), fx.brasao(o, "@bencao", c), fx.roda(o, "@bencao", c), fx.update(1);
     compila(g);
   }
   // de onde sai o que voa: a boca do arco ou da besta, a ponta do cajado, a palma
@@ -81,16 +104,15 @@ export class GolpesHeroi {
     if (rnd() < dt * 9) V.spark({ pos: v(me.x + sorte(1.1), 0.1, me.z + sorte(0.9)), vel: v(0, 1.1, 0), color: "#ffffff", color2: c, life: 0.9, size: 2.6, drag: 0.6 });
     if (this.tique < 1) return;
     this.tique = 0;
-    if (id === "socorros") fx.brasao(alto(me, -1.35).add(v(sorte(0.9), 0, 0.1)), "mais", c, 0.9, 0.26), som(id);
+    if (id === "socorros") fx.brasao(alto(me, -1.35).add(v(sorte(0.9), 0, 0.1)), "@socorros", c, 0.9, 0.3), som(id);
     else if (id === "retorno") fx.glifo(me, "runa", c, 1.3, 1.15, { gira: 1.2, follow: me }), fx.sobe(me, c, 16, 0.9, 2);
   }
-  // pedra que quebra o chão em volta de um ponto
-  private racha(p: V3, k = 1, cor = "#ffd9a0") {
-    const { V, fx } = this;
-    V.crack(p, 1.3 * k);
-    V.dustBurst(p, Math.round(14 * k), 3 * k);
-    V.ring(p, 1.3 * k, 0.32, cor, 0.2);
-    fx.lascas(alto(p, 0.15), ["#8a7a66", "#6a5c4c", "#a08e74"], Math.round(10 * k), 3 * k);
+  // o chão sente: poeira, o selo do golpe marcado na terra e, se tiver, os objetos dele brotando em volta. Cada golpe traz os seus
+  private abala(p: V3, selo: string, cor: string, k = 1, o: { obj?: string; n?: number; r?: number; s?: number; dur?: number; po?: string; yaw?: number; gira?: number; vira?: (a: number) => number } = {}) {
+    const { V, fx, G } = this;
+    V.dustBurst(p, Math.round(14 * k), 3 * k, o.po);
+    fx.glifo(p, selo, cor, 1.25 * k, 0.9, { gira: o.gira ?? 0, yaw: o.yaw ?? rnd() * 6.28 });
+    for (let i = 0; i < (o.n ?? 0); i++) { const a = (i / o.n!) * 2 * PI + 0.2; G.put(o.obj!, "sobe", p.clone().add(v(cos(a) * o.r!, 0, sin(a) * o.r!)), cor, rnd() * 0.05, { s: (o.s ?? 0.8) * (0.85 + rnd() * 0.3), dur: o.dur ?? 0.85, rot: o.vira?.(a) }); }
   }
   private acerta(p: V3, cor: string, y = 0.85, forte = true) {
     if (forte) this.V.impact(alto(p, y), false, cor);
@@ -99,7 +121,7 @@ export class GolpesHeroi {
 
   // as cenas das outras classes ficam em arquivos próprios e usam a mesma mesa
   private get mesa(): Mesa {
-    return (this.mesa0 ??= { fx: this.fx, V: this.V, ponta: this.ponta, mao: this.mao, racha: (p, k, cor) => this.racha(p, k, cor), acerta: (p, cor, y, forte) => this.acerta(p, cor, y, forte), treme: this.treme, arma: () => this.hero.rig.weapon, ponta0: () => this.hero.tip });
+    return (this.mesa0 ??= { fx: this.fx, V: this.V, ponta: this.ponta, mao: this.mao, abala: (p, selo, cor, k, o) => this.abala(p, selo, cor, k, o), objeto: (id, modo, p, cor, t, o) => this.G.put(id, modo, p, cor, t, o), acerta: (p, cor, y, forte) => this.acerta(p, cor, y, forte), treme: this.treme, arma: () => this.hero.rig.weapon, ponta0: () => this.hero.tip });
   }
   private mesa0?: Mesa;
   private outras0?: Record<string, (c: Cena) => void>;
@@ -133,8 +155,7 @@ export class GolpesHeroi {
     brutal: ({ p, yaw, a, c }) => {
       const { fx } = this;
       fx.em(0.16, () => fx.lua(p, yaw, c, { r: 1.75, de: -40, ate: 75, tilt: 62, y: 0.95, larg: 0.8, dur: 0.36 }));
-      fx.em(0.2, () => (this.racha(a, 1.25, c), this.acerta(a, c), this.treme(0.5)));
-      for (let i = 0; i < 5; i++) fx.em(0.2 + i * 0.012, () => this.V.spike(a.clone().add(v(sorte(1.1), 0, sorte(1.1))), 0, 0.6));
+      fx.em(0.2, () => (this.abala(a, "@brutal", c, 1.2, { yaw: yaw + PI }), this.G.put("estilhaco", "sobe", a, c, 0, { s: 1.15, dur: 0.8, rot: yaw }), this.acerta(a, c), fx.jorro(alto(a, 0.2), "#dfe8f4", 14, 5, v(sin(yaw), 0.7, cos(yaw)), { grav: 9 }), this.treme(0.5)));
     },
     giro: ({ me, p, q, c }) => {
       const { fx, V } = this;
@@ -166,7 +187,7 @@ export class GolpesHeroi {
     },
     grito: ({ me, p, c }) => {
       const { fx, V } = this;
-      fx.brasao(me, "espada", c, 1.15, 0.72);
+      fx.brasao(me, "@grito", c, 1.15, 0.72);
       for (const t of [0.26, 0.38, 0.5]) fx.em(t, () => V.ring(me, 2.8, 0.5, t === 0.38 ? "#ffffff" : c, 0.4, 0.4));
       fx.em(0.26, () => (V.dustBurst(p, 22, 4), fx.sobe(me, c, 30, 0.9, 2.6), V.light(alto(p, 1.8), c, 4, 0.5, 8), this.treme(0.25)));
     },
@@ -183,13 +204,13 @@ export class GolpesHeroi {
       const { fx, V } = this, w = this.hero.rig.weapon;
       // o brilho corre do cabo até a ponta, junto com a palma
       for (let i = 0; i < 26; i++) fx.em(0.24 + (i / 26) * 0.32, () => { if (!w) return; const p = w.localToWorld(new THREE.Vector3(0, 0, 0.15 + (i / 26) * (this.hero.tip - 0.15))); V.spark({ pos: p, vel: v(sorte(0.6), 0.6, sorte(0.6)), color: "#ffffff", color2: c, life: 0.5, size: 4.6, drag: 1 }), V.spark({ pos: p, vel: v(sorte(3), 1.6, sorte(3)), color: "#fff6d0", color2: "#ffb04a", life: 0.25, size: 2.4, drag: 1, gravity: 8 }); });
-      fx.em(0.57, () => (V.impact(this.ponta(), true, c), fx.jorro(this.ponta(), c, 12, 2.4), fx.brasao(me, "espada", c, 0.8, 0.6)));
+      fx.em(0.57, () => (V.impact(this.ponta(), true, c), fx.jorro(this.ponta(), c, 12, 2.4), fx.brasao(me, "@fio", c, 0.9, 0.66)));
     },
     linha: ({ p, q, f, c }) => {
       const { fx, V } = this;
       fx.em(0.15, () => fx.lua(p.clone().addScaledVector(f, 0.35), Math.atan2(f.x, f.z), c, { r: 1.8, de: -100, ate: 62, tilt: 88, y: 1.0, larg: 0.85, dur: 0.34 }));
       fx.em(0.18, () => (this.treme(0.45), V.wave(alto(p, 0.6), f, c, 0.7).dur = 0.36));
-      q.forEach((t, i) => fx.em(0.18 + i * 0.05, () => (V.crack(t, 0.95), V.spike(t.clone().add(v(f.z * 0.3, 0, -f.x * 0.3)), 0, 0.75), V.spike(t.clone().add(v(-f.z * 0.3, 0, f.x * 0.3)), 0.02, 0.6), fx.jorro(alto(t, 0.2), c, 7, 4, v(0, 1, 0)), V.dustBurst(t, 5, 1.8))));
+      q.forEach((t, i) => fx.em(0.18 + i * 0.05, () => (fx.glifo(t, "@linha", c, 0.62, 0.8, { gira: 0, yaw: Math.atan2(f.x, f.z) }), this.G.put("sulco", "sobe", t, c, 0, { s: 1, dur: 0.9, rot: Math.atan2(f.x, f.z) }), fx.jorro(alto(t, 0.2), c, 7, 4, v(0, 1, 0)), V.dustBurst(t, 5, 1.8))));
     },
     ombro: ({ p, yaw, f, a, c, me }) => {
       const { fx, V } = this;
@@ -199,24 +220,24 @@ export class GolpesHeroi {
     },
     pele: ({ me, p, c }) => {
       const { fx, V } = this;
-      fx.em(0.26, () => (V.crack(p, 1.4), V.dustBurst(p, 18, 2.8), V.ring(p, 1.8, 0.4, c, 0.2), this.treme(0.3)));
+      fx.em(0.26, () => (fx.glifo(p, "@pele", c, 1.3, 1.1, { gira: 0, follow: me }), V.dustBurst(p, 18, 2.8), V.ring(p, 1.8, 0.4, c, 0.2), this.treme(0.3)));
       // lascas de ferro sobem e fecham no corpo
       for (let i = 0; i < 30; i++) fx.em(0.28 + rnd() * 0.25, () => { const a = rnd() * 2 * PI; V.puff({ pos: v(me.x + cos(a) * 1.0, 0.1, me.z + sin(a) * 1.0), vel: v(-cos(a) * 1.8, 2.4 + rnd() * 1.6, -sin(a) * 1.8), color: i % 3 ? "#aab4c4" : "#6a7488", color2: "#dfe8f4", life: 0.55, size: 4, drag: 0.4 }); });
-      fx.em(0.58, () => (V.bubble(me, "#b8c8dc", 0.9), fx.brasao(me, "escudo", "#c8d4e4", 0.95, 0.7), V.light(alto(p, 1), "#dfe8f4", 4, 0.4, 6)));
+      fx.em(0.58, () => (V.bubble(me, "#b8c8dc", 0.9), fx.brasao(me, "@pele", "#c8d4e4", 0.95, 0.7), V.light(alto(p, 1), "#dfe8f4", 4, 0.4, 6)));
     },
     abalo: ({ p, q, c, f }) => {
       const { fx, V, G } = this;
       fx.em(0.08, () => V.dustBurst(p, 8, 1.6));
-      fx.em(0.32, () => (this.racha(p, 1.8, c), V.ring(p, 2.4, 0.45, "#ffffff", 0.3), fx.jorro(alto(p, 0.3).addScaledVector(f, 0.4), c, 22, 5, v(0, 1, 0)), this.treme(0.75)));
-      q.forEach((t, i) => fx.em(0.33 + (i % 3) * 0.02, () => (G.put("basalto", "sobe", t, c, 0, { s: 0.62 + rnd() * 0.25, dur: 0.8 }), V.dustBurst(t, 4, 1.6))));
+      fx.em(0.32, () => (this.abala(p, "@abalo", c, 1.75), V.ring(p, 2.4, 0.45, "#ffffff", 0.3), fx.jorro(alto(p, 0.3).addScaledVector(f, 0.4), c, 22, 5, v(0, 1, 0)), this.treme(0.75)));
+      q.forEach((t, i) => fx.em(0.33 + (i % 3) * 0.02, () => (G.put("laje", "sobe", t, c, 0, { s: 0.95 + rnd() * 0.2, dur: 0.85, rot: Math.atan2(t.x - p.x, t.z - p.z) }), V.dustBurst(t, 4, 1.6))));
     },
 
     // ================================================================ Paladino
     sagrado: ({ p, yaw, a, c }) => {
-      const { fx, V } = this;
+      const { fx } = this;
       fx.junta(this.ponta, c, 0.14, 16, 0.9);
       fx.em(0.16, () => fx.lua(p, yaw, c, { r: 1.7, de: -85, ate: 70, tilt: 86, y: 0.98, larg: 0.8, dur: 0.36 }));
-      fx.em(0.2, () => (this.acerta(a, c), fx.glifo(a, "cruz", c, 1.0, 0.7, { gira: 0, yaw }), V.pillar(a, "#ffe07a", 0.45, 0.36, 0.45), fx.sobe(a, c, 14, 0.5, 2.4), this.treme(0.3)));
+      fx.em(0.2, () => (this.acerta(a, c), fx.glifo(a, "@sagrado", c, 1.1, 0.75, { gira: 0, yaw }), fx.lanca(alto(a, 3), v(0, -1, 0), "#ffe07a", 3, 0.5, 0.4), fx.sobe(a, c, 14, 0.5, 2.4), this.treme(0.3)));
     },
     consagrar: ({ p, c, dur, me }) => {
       const { fx, V } = this;
@@ -256,10 +277,10 @@ export class GolpesHeroi {
     },
     julgamento: ({ a, c, p }) => {
       const { fx, V } = this;
-      fx.glifo(a, "sol", c, 1.15, 0.8, { gira: 1.2 });
+      fx.glifo(a, "@julgamento", c, 1.35, 0.95, { gira: 0, yaw: PI });
       fx.junta(this.ponta, c, 0.12, 12, 0.7);
       fx.espadaDoCeu(a, "#ffcf5a", 0.2, 0.55);
-      fx.em(0.2, () => (V.pillar(a, "#ffcf5a", 0.5, 0.5, 0.5), this.racha(a, 1.2, c), this.acerta(a, c, 0.6), fx.sobe(a, c, 20, 0.6, 3), this.treme(0.55), V.ring(p, 1, 0.3, c, 0.2)));
+      fx.em(0.2, () => (V.light(alto(a, 1.5), "#ffcf5a", 7, 0.5, 9), V.dustBurst(a, 14, 3.2), this.acerta(a, c, 0.6), fx.sobe(a, c, 20, 0.6, 3), this.treme(0.55), V.ring(p, 1, 0.3, c, 0.2)));
     },
     fulgor: ({ me, c }) => {
       const { fx, V } = this, w = this.hero.rig.weapon;
@@ -277,14 +298,14 @@ export class GolpesHeroi {
     graca: ({ f, a, c, me }) => {
       const { fx, V } = this;
       fx.em(0.17, () => fx.lanca(alto(a, 2.3).addScaledVector(f, -0.9), v(f.x * 0.42, -1, f.z * 0.42), c, 2.5, 0.7, 0.34));
-      fx.em(0.2, () => (this.acerta(a, c, 0.8), fx.glifo(a, "cruz", "#c8ffb0", 0.8, 0.6, { gira: 0.4 }), this.treme(0.25)));
+      fx.em(0.2, () => (this.acerta(a, c, 0.8), fx.glifo(a, "@graca", "#c8ffb0", 0.95, 0.7, { gira: 0.4 }), this.treme(0.25)));
       // a luz sai da ferida e volta pra quem bateu
       for (let i = 0; i < 26; i++) fx.em(0.24 + rnd() * 0.26, () => { const s = alto(a, 0.4 + rnd() * 0.9).add(v(sorte(0.8), 0, sorte(0.8))); V.spark({ pos: s, vel: alto(me, 1).sub(s).multiplyScalar(2.3).add(v(sorte(0.8), 0.9, sorte(0.8))), color: "#ffffff", color2: "#8affa0", life: 0.5, size: 4, drag: 0.4 }); });
       fx.em(0.58, () => (V.ring(me, 1.4, 0.45, "#8affa0", 0.3), fx.sobe(me, "#8affa0", 16, 0.5, 2.2)));
     },
     bencao: ({ me, p, c }) => {
       const { fx, V } = this;
-      fx.em(0.3, () => (fx.roda(me, "escudo", c, 4, 1.5, 0.95, 0.95, 0.42), V.ring(p, 2, 0.5, c, 0.3), V.dustBurst(p, 10, 2), V.bubble(me, c, 1.1), V.light(alto(p, 1), c, 4, 0.5, 6), this.treme(0.18)));
+      fx.em(0.3, () => (fx.roda(me, "@bencao", c, 4, 1.5, 0.95, 0.95, 0.46), V.ring(p, 2, 0.5, c, 0.3), V.dustBurst(p, 10, 2), V.bubble(me, c, 1.1), V.light(alto(p, 1), c, 4, 0.5, 6), this.treme(0.18)));
       fx.em(0.36, () => fx.sobe(me, c, 22, 0.9, 1.8));
     },
     clarao: ({ me, p, q, c }) => {
@@ -302,11 +323,11 @@ export class GolpesHeroi {
       const { fx, V } = this, d = me.distanceTo(a), fly = 0.24 + d * 0.045, boca = () => alto(me, 1.22).addScaledVector(f, 0.75);
       fx.junta(boca, c, 0.14, 16, 0.7);
       fx.em(0.17, () => (fx.lanca(boca(), alto(a, 0.8).sub(boca()), c, d + 0.4, 0.55, 0.3), V.ring(boca(), 0.5, 0.2, c, 0.1, 1.2), fx.fumaca(boca(), "#f0ead0", 8, 0.6, 4, { dir: f.clone().multiplyScalar(-1.6) })));
-      fx.em(fly, () => (this.acerta(a, c), fx.glifo(a, "mira", c, 0.9, 0.5, { gira: 2 }), this.treme(0.25)));
+      fx.em(fly, () => (this.acerta(a, c), fx.glifo(a, "@certeiro", c, 0.95, 0.6, { gira: 2 }), this.treme(0.25)));
     },
     chuva: ({ a, f, c, me, dur }) => {
       const { fx, V } = this;
-      fx.glifo(a, "mira", c, 1.55, dur + 0.2, { gira: 0.4, op: 0.75 });
+      fx.glifo(a, "@chuva", c, 1.65, dur + 0.2, { gira: 0.4, op: 0.75 });
       fx.em(0.22, () => { for (let i = -1; i <= 1; i++) fx.lanca(alto(me, 1.9).addScaledVector(f, 0.35), v(f.x * 0.4 + i * 0.18, 1, f.z * 0.4), c, 4, 0.34, 0.36); V.impact(alto(me, 1.9).addScaledVector(f, 0.35), false, c); });
     },
     perna: ({ a, c, me, f }) => {
@@ -374,7 +395,7 @@ export class GolpesHeroi {
     machadada: ({ p, yaw, a, c }) => {
       const { fx } = this;
       fx.em(0.16, () => fx.lua(p, yaw, c, { r: 1.7, de: -110, ate: 68, tilt: 90, y: 1.0, larg: 0.95, dur: 0.38 }));
-      fx.em(0.2, () => (this.racha(a, 1.6, c), this.acerta(a, c, 0.6), fx.lascas(alto(a, 0.2), ["#6a5c4c", "#9a8a72", "#4a4038"], 18, 4.4, { size: 5 }), this.treme(0.65)));
+      fx.em(0.2, () => (this.abala(a, "@machadada", c, 1, { yaw: yaw + 0.6, po: "#a8927a" }), this.G.put("cepo", "sobe", a, c, 0, { s: 1.25, dur: 0.95, rot: yaw }), this.acerta(a, c, 0.6), fx.lascas(alto(a, 0.2), ["#6a5c4c", "#9a8a72", "#4a4038"], 18, 4.4, { size: 5 }), this.treme(0.65)));
     },
     ceifada: ({ p, yaw, q, c }) => {
       const { fx } = this;
@@ -394,14 +415,14 @@ export class GolpesHeroi {
     },
     salto: ({ p }) => {
       const { fx, V } = this;
-      fx.em(0.07, () => (V.dustBurst(p, 22, 3.2), V.ring(p, 1.4, 0.3, "#e8dcc0", 0.2), V.crack(p, 0.9)));
+      fx.em(0.07, () => (V.dustBurst(p, 22, 3.2), V.ring(p, 1.4, 0.3, "#e8dcc0", 0.2)));
       for (let i = 0; i < 4; i++) fx.em(0.14 + i * 0.06, () => V.afterimage(this.hero.rig, "#ff8a4a", 0.22, 0.32));
     },
     furia: ({ me, c, p }) => {
       const { fx, V } = this;
       for (const t of [0.22, 0.42]) fx.em(t, () => (V.ring(me, 1.4, 0.3, c, 0.3, 1.1), V.impact(alto(me, 1.25), false, c), this.treme(0.2)));
       fx.em(0.58, () => {
-        fx.brasao(me, "chama", c, 1.05, 0.72), V.ring(p, 2.6, 0.45, c, 0.3), V.light(alto(p, 1.2), c, 5, 0.6, 8), V.crack(p, 1.2), this.treme(0.35);
+        fx.brasao(me, "@furia", c, 1.05, 0.78), V.ring(p, 2.6, 0.45, c, 0.3), V.light(alto(p, 1.2), c, 5, 0.6, 8), this.treme(0.35);
         for (let i = 0; i < 6; i++) fx.em(i * 0.05, () => fx.sobe(me, "#ff3a1a", 9, 0.75, 3, { branco: "#ffd070", size: 5, life: 0.55 }));
       });
     },
@@ -422,22 +443,22 @@ export class GolpesHeroi {
       const { fx, V } = this;
       const L: [number, number, number, number][] = [[-95, 95, 26, 1.6], [95, -95, -20, 1.65], [-100, 62, 88, 1.75], [-120, 300, 0, 1.85]];
       L.forEach(([de, ate, tilt, r], i) => (fx.em(0.15 + i * 0.2, () => fx.lua(p, yaw, i % 2 ? "#ffb04a" : c, { r, de, ate, tilt, y: 0.95, larg: 0.6 + i * 0.1, dur: 0.3 + (i === 3 ? 0.1 : 0) })), fx.em(0.2 + i * 0.2, () => (this.acerta(a, c, 0.7 + (i % 2) * 0.3, i === 3), this.treme(0.15 + i * 0.1)))));
-      fx.em(0.8, () => (V.ring(a, 1.5, 0.35, c, 0.2), V.crack(a, 1.2), V.dustBurst(a, 14, 3)));
+      fx.em(0.8, () => (V.ring(a, 1.5, 0.35, c, 0.2), fx.glifo(a, "@frenesi", c, 1.2, 0.8, { gira: 0, yaw: yaw + 0.5 }), V.dustBurst(a, 14, 3)));
     },
-    "totem-brasa": ({ p, f, q, c }) => {
+    "totem-brasa": ({ p, q, c }) => {
       const { fx, V } = this, t = q[0] ?? p;
-      fx.em(0.21, () => (this.racha(p.clone().addScaledVector(f, 0.5), 1, c), this.treme(0.4), fx.glifo(t, "chama", "#ff7a2a", 1.0, 0.9, { gira: 0 }), V.ring(t, 2.8, 0.6, c, 0.4)));
+      fx.em(0.21, () => (this.abala(t, "@totem-brasa", "#ff7a2a", 0.95, { obj: "carvao", n: 7, r: 0.95, s: 0.75, dur: 1.6, yaw: 0 }), this.treme(0.4), V.ring(t, 2.8, 0.6, c, 0.4)));
       for (let i = 0; i < 14; i++) fx.em(0.2 + i * 0.02, () => { const a = (i / 14) * 2 * PI; fx.jorro(v(t.x + cos(a) * 0.7, 0.15, t.z + sin(a) * 0.7), "#ff6a1a", 5, 3, v(0, 1, 0), { branco: "#fff0a0", grav: 0, size: 5 }); });
     },
     "pele-urso": ({ me, p, c }) => {
       const { fx, V } = this;
       fx.em(0.24, () => (fx.brasao(me, "pata", c, 1.25, 0.85), fx.glifo(p, "pata", c, 1.2, 1.1, { gira: 0, follow: me })));
-      for (const t of [0.5, 0.78]) fx.em(t, () => (V.crack(p, 1.1), V.dustBurst(p, 16, 3), V.ring(p, 1.9, 0.35, c, 0.3), this.treme(0.35)));
+      for (const t of [0.5, 0.78]) fx.em(t, () => (V.dustBurst(p, 20, 3.4), V.ring(p, 1.9, 0.35, c, 0.3), this.treme(0.35)));
       for (let i = 0; i < 30; i++) fx.em(0.14 + rnd() * 0.5, () => fx.fumaca(alto(me, 0.6), i % 2 ? "#7a5230" : "#a8764a", 1, 0.9, 7, { sobe: 1.4, r: 0.6 }));
     },
     rugido: ({ me, p, q, c }) => {
       const { fx, V } = this;
-      fx.em(0.2, () => (fx.glifo(p, "pata", c, 1.7, 0.9, { gira: 0 }), fx.brasao(me, "pata", c, 0.9, 0.6), V.dustBurst(p, 34, 5), V.crack(p, 1.7), this.treme(0.7), q.forEach((t) => fx.fumaca(alto(t, 0.15), "#d8c49a", 2, 1.2, 6, { dir: t.clone().sub(p).setY(0).multiplyScalar(1.6) }))));
+      fx.em(0.2, () => (fx.glifo(p, "@rugido", c, 1.85, 0.95, { gira: 0 }), fx.brasao(me, "@rugido", c, 0.9, 0.66), V.dustBurst(p, 34, 5), this.treme(0.7), q.forEach((t) => fx.fumaca(alto(t, 0.15), "#d8c49a", 2, 1.2, 6, { dir: t.clone().sub(p).setY(0).multiplyScalar(1.6) }))));
       for (let i = 0; i < 4; i++) fx.em(0.2 + i * 0.09, () => (fx.onda(alto(me, 1), 0, i % 2 ? "#fff0d8" : c, 3.4, 180, 0.9, 1), V.ring(me, 3, 0.45, c, 0.4)));
     },
 
@@ -453,7 +474,7 @@ export class GolpesHeroi {
       fx.junta(this.ponta, c, 0.26, 22, 1);
       fx.em(0.32, () => {
         fx.glifo(p, "floco", c, 2.0, 1.2, { gira: 0.3 }), V.ring(p, 2.5, 0.45, "#ffffff", 0.3), V.ring(p, 2, 0.6, c, 0.2), V.light(alto(p, 1), c, 5, 0.5, 8), this.treme(0.4);
-        q.forEach((t) => G.put("gelo", "sobe", t, c, rnd() * 0.05, { s: 0.55 + rnd() * 0.25, dur: 1 }));
+        q.forEach((t) => G.put("florgelo", "sobe", t, c, rnd() * 0.05, { s: 1 + rnd() * 0.25, dur: 1 }));
         fx.fumaca(alto(p, 0.2), "#e8f8ff", 30, 3.4, 7, { cor2: "#a8d8f0", sobe: 0.4, life: 0.9 }), fx.lascas(alto(p, 0.3), ["#ffffff", "#bfe8ff"], 18, 3.4);
       });
     },
@@ -472,12 +493,12 @@ export class GolpesHeroi {
       const { fx, V, G } = this;
       fx.junta(() => this.mao("L"), c, 0.14, 18, 0.6, 4);
       fx.em(0.16, () => fx.fumaca(this.mao("L"), "#e8f8ff", 6, 0.6, 4));
-      fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c), G.put("gelo", "sobe", a, c, 0, { s: 1.05, dur: 1.3 }), fx.glifo(a, "floco", c, 0.95, 0.9, { gira: 0.4 }), fx.lascas(alto(a, 0.8), ["#ffffff", "#bfe8ff", "#8ad0f0"], 16, 3.2), fx.fumaca(alto(a, 0.3), "#e8f8ff", 10, 1.2, 6), V.ring(a, 1.2, 0.35, c, 0.2), this.treme(0.25)));
+      fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c), G.put("gelo", "sobe", a, c, 0, { s: 1.05, dur: 1.3 }), fx.glifo(a, "@estaca", c, 1.05, 0.95, { gira: 0.4 }), fx.lascas(alto(a, 0.8), ["#ffffff", "#bfe8ff", "#8ad0f0"], 16, 3.2), fx.fumaca(alto(a, 0.3), "#e8f8ff", 10, 1.2, 6), V.ring(a, 1.2, 0.35, c, 0.2), this.treme(0.25)));
     },
     "passo-arcano": ({ q, c, me }) => {
       const { fx, V } = this;
       V.afterimage(this.hero.rig, c, 0.45, 0.6);
-      for (const [i, t] of q.entries()) fx.em(i * 0.07, () => (fx.glifo(t, "runa", c, 0.95, 0.6, { gira: i ? 4 : -4 }), V.pillar(t, c, 0.3, 0.2, 0.3), fx.sobe(t, c, 20, 0.5, 3), V.impact(alto(t, 0.9), !!i, c)));
+      for (const [i, t] of q.entries()) fx.em(i * 0.07, () => (fx.glifo(t, "@passo-arcano", c, 1.05, 0.65, { gira: i ? 7 : -7 }), fx.sobe(t, c, 20, 0.5, 3), V.impact(alto(t, 0.9), !!i, c)));
       const [s, e] = [q[0], q[q.length - 1]];
       for (let i = 0; i < 18; i++) fx.em((i / 18) * 0.1, () => V.spark({ pos: alto(s.clone().lerp(e, i / 18), 0.9 + sorte(0.8)), vel: v(sorte(1), sorte(1), sorte(1)), color: "#ffffff", color2: c, life: 0.5, size: 4, drag: 1 }));
       fx.em(0.24, () => V.ring(me, 1.5, 0.35, c, 0.2));
@@ -486,7 +507,7 @@ export class GolpesHeroi {
       const { fx, V } = this;
       // a mão risca o círculo no ar
       for (let i = 0; i < 30; i++) fx.em(0.12 + (i / 30) * 0.44, () => V.spark({ pos: this.mao("L"), color: "#ffffff", color2: c, life: 0.6 - (i / 30) * 0.2, size: 5.4, drag: 0 }));
-      fx.em(0.6, () => (V.bubble(me, c, Math.max(1, dur - 0.6)), fx.roda(me, "runa", c, 3, 1.3, 0.95, 0.95, 0.42), V.ring(p, 1.9, 0.45, c, 0.3), V.light(alto(p, 1.1), c, 4, 0.5, 7), fx.jorro(this.mao("L"), c, 14, 2.6)));
+      fx.em(0.6, () => (V.bubble(me, c, Math.max(1, dur - 0.6)), fx.roda(me, "@escudo-magico", c, 3, 1.3, 0.95, 0.95, 0.46), V.ring(p, 1.9, 0.45, c, 0.3), V.light(alto(p, 1.1), c, 4, 0.5, 7), fx.jorro(this.mao("L"), c, 14, 2.6)));
     },
     bola: ({ c, me, f }) => {
       const { fx, V } = this;
@@ -495,14 +516,14 @@ export class GolpesHeroi {
     },
     foco: ({ me, p, c }) => {
       const { fx, V } = this;
-      fx.glifo(p, "runa", c, 1.3, 1.4, { gira: 1.4, follow: me });
+      fx.glifo(p, "@foco", c, 1.35, 1.4, { gira: 1.4, follow: me });
       for (let i = 0; i < 54; i++) fx.em(0.15 + (i / 54) * 0.75, () => { const a = i * 0.8, r = 0.85; V.spark({ pos: v(me.x + cos(a) * r, 0.1 + ((i * 7) % 20) * 0.05, me.z + sin(a) * r), vel: v(-sin(a) * 1.6, 1.5, cos(a) * 1.6), color: "#ffffff", color2: c, life: 0.7, size: 3.6, drag: 0.4 }); });
       for (let i = 0; i < 8; i++) fx.em(0.3, () => { const a = (i / 8) * 6.28; V.puff({ pos: v(p.x + cos(a) * 1.1, 0.1, p.z + sin(a) * 1.1), vel: v(0, 1.2 + rnd() * 0.5, 0), color: "#9a8e7c", color2: "#6a6052", life: 0.9, size: 5, drag: 1.2 }); });
-      fx.em(0.82, () => (V.impact(alto(me, 1.5), false, c), fx.brasao(me, "estrela", c, 0.8, 0.6), V.ring(p, 1.8, 0.4, c, 0.3)));
+      fx.em(0.82, () => (V.impact(alto(me, 1.5), false, c), fx.brasao(me, "@foco", c, 0.8, 0.6), V.ring(p, 1.8, 0.4, c, 0.3)));
     },
     meteoro: ({ a, me }) => {
       const { fx, V } = this;
-      fx.glifo(a, "runa", "#ff7a2a", 1.65, 1.1, { gira: 1.6 });
+      fx.glifo(a, "@meteoro", "#ff7a2a", 1.75, 1.1, { gira: 1.6 });
       for (let i = 0; i < 30; i++) fx.em(0.25 + (i / 30) * 0.7, () => { const s = rnd() < 0.5 ? "L" : "R"; V.spark({ pos: this.mao(s as "L"), vel: v(sorte(0.6), 1.8, sorte(0.6)), color: "#fff0a0", color2: "#ff6a1a", life: 0.5, size: 4.4, drag: 0.6 }); });
       for (let i = 0; i < 20; i++) fx.em(0.2 + i * 0.038, () => fx.sobe(a, "#ff8a2a", 2, 1.4, 1.6, { branco: "#fff0a0" }));
       fx.em(0.4, () => V.light(alto(me, 2), "#ff8a2a", 4, 0.7, 7));
@@ -516,11 +537,11 @@ export class GolpesHeroi {
       const { fx, V } = this;
       fx.junta(() => this.mao("L").add(v(0, 0.12, 0)), c, 0.4, 26, 0.7);
       for (let i = 0; i < 30; i++) fx.em(0.5 + (i / 30) * 0.4, () => { const a = i * 0.55, m = this.mao("L"); V.spark({ pos: v(m.x + cos(a) * i * 0.022, m.y + i * 0.03, m.z + sin(a) * i * 0.022), color: "#ffffff", color2: i % 2 ? c : "#8ae0ff", life: 0.6, size: 4.4, drag: 0 }); });
-      fx.em(0.66, () => (V.impact(this.mao("L").add(v(0, 0.3, 0)), false, c), fx.brasao(me, "estrela", c, 0.8, 0.5), V.ring(p, 1.5, 0.45, c, 0.3)));
+      fx.em(0.66, () => (V.impact(this.mao("L").add(v(0, 0.3, 0)), false, c), fx.brasao(me, "@familiar", c, 0.85, 0.6), V.ring(p, 1.5, 0.45, c, 0.3)));
     },
     prisao: ({ a, c }) => {
       const { fx, V } = this;
-      fx.glifo(a, "runa", c, 1.6, 0.6, { gira: -2.4 });
+      fx.glifo(a, "@prisao", c, 1.6, 0.6, { gira: -2.4 });
       fx.em(0.24, () => V.impact(this.mao("L"), false, c));
       fx.em(0.05, () => fx.junta(() => this.mao("L"), c, 0.16, 12, 0.6));
     },
@@ -554,14 +575,14 @@ export class GolpesHeroi {
     },
     contra: ({ me, yaw, c, dur }) => {
       const { fx, V } = this;
-      fx.em(0.27, () => (V.impact(this.ponta(), true, c), V.ring(me, 1.5, 0.35, c, 0.4, 0.95), fx.roda(me, "espada", c, 4, dur - 0.27, 0.95, 0.95, 0.4), fx.onda(me, yaw, c, 1.5, 64, 1.1, 1), V.light(alto(me, 1.2), c, 3, 0.4, 6)));
+      fx.em(0.27, () => (V.impact(this.ponta(), true, c), V.ring(me, 1.5, 0.35, c, 0.4, 0.95), fx.roda(me, "@contra", c, 4, dur - 0.27, 0.95, 0.95, 0.42), fx.onda(me, yaw, c, 1.5, 64, 1.1, 1), V.light(alto(me, 1.2), c, 3, 0.4, 6)));
       fx.em(0.12, () => fx.jorro(this.mao("L"), "#ffffff", 6, 2, undefined, { size: 2.4 }));
     },
     avanco: ({ p, f, a, c, me, yaw }) => {
       const { fx, V } = this, far = p.distanceTo(a), hit = Math.max(0.14, 0.1 + (far - 1) * 0.045);
       V.dustBurst(p, 18, 3);
       for (let i = 1; i < 4; i++) fx.em((hit * i) / 4, () => (V.afterimage(this.hero.rig, c, 0.26, 0.38), V.dustBurst(me, 5, 1.6), fx.onda(alto(me, 1).addScaledVector(f, 0.2), yaw, c, 1.2, 55, 1.05, 1)));
-      fx.em(hit, () => (this.acerta(a, "#fff4c8", 1.05), fx.onda(me, yaw, c, 2.3, 50, 1.1, 2), fx.jorro(alto(a, 1), "#ffd070", 20, 5.5, f.clone().add(v(0, 0.8, 0))), V.ring(a, 1.3, 0.3, c, 0.2), fx.brasao(a.clone().setY(-0.8), "escudo", c, 0.7, 0.6), this.treme(0.45)));
+      fx.em(hit, () => (this.acerta(a, "#fff4c8", 1.05), fx.onda(me, yaw, c, 2.3, 50, 1.1, 2), fx.jorro(alto(a, 1), "#ffd070", 20, 5.5, f.clone().add(v(0, 0.8, 0))), V.ring(a, 1.3, 0.3, c, 0.2), fx.brasao(a.clone().setY(-0.8), "@avanco", c, 0.75, 0.66), this.treme(0.45)));
       fx.em(hit + 0.1, () => { for (let i = 0; i < 3; i++) V.spark({ pos: alto(a, 1.6).add(v(cos(i * 2.1) * 0.4, 0, sin(i * 2.1) * 0.4)), vel: v(-sin(i * 2.1) * 1.6, 0.2, cos(i * 2.1) * 1.6), color: "#ffffff", color2: "#ffe27a", life: 0.7, size: 6, drag: 1 }); });
     },
     voto: ({ me, p, c }) => {
@@ -591,7 +612,7 @@ export class GolpesHeroi {
       fx.em(0.42, () => (V.impact(alto(me, 2.25), true, c), V.light(alto(p, 2), c, 5, 0.6, 8)));
       // o pano de luz desce rodando em volta do corpo
       for (let i = 0; i < 90; i++) fx.em(0.42 + (i / 90) * 0.4, () => { const a = i * 0.7, k = i / 90, r = 0.28 + k * 0.72; V.spark({ pos: v(me.x + cos(a) * r, 2.15 - k * 2, me.z + sin(a) * r), vel: v(-sin(a) * 0.9, -0.5, cos(a) * 0.9), color: "#ffffff", color2: i % 3 ? c : "#ffd070", life: 0.7, size: 4.6, drag: 1 }); });
-      fx.em(0.72, () => (V.bubble(me, c, 1.3), V.ring(p, 1.9, 0.5, c, 0.3), fx.glifo(p, "sol", c, 1.1, 1, { gira: 0.4, follow: me })));
+      fx.em(0.72, () => (V.bubble(me, c, 1.3), V.ring(p, 1.9, 0.5, c, 0.3), fx.glifo(p, "@manto", c, 1.25, 1.1, { gira: 0.4, follow: me })));
     },
     assobio: ({ me, a, c, f }) => {
       const { fx, V } = this, boca = () => alto(me, 1.4).addScaledVector(f, 0.3), la = a.clone().addScaledVector(f, 3);
@@ -612,7 +633,7 @@ export class GolpesHeroi {
       fx.em(0.05, () => fx.junta(() => alto(me, 1.35), c, 0.4, 22, 1.2, 3));
       // tudo em volta vai pra dentro e para
       for (const [t, r] of [[0.15, 2.6], [0.32, 1.9], [0.5, 1.2]]) fx.em(t, () => { for (let i = 0; i < 18; i++) { const a = (i / 18) * 2 * PI; V.spark({ pos: v(p.x + cos(a) * r, 0.1, p.z + sin(a) * r), vel: v(-cos(a) * 1.6, 0, -sin(a) * 1.6), color: "#ffffff", color2: c, life: 0.4, size: 3, drag: 1 }); } });
-      fx.em(0.68, () => (fx.brasao(me, "mira", c, 1, 0.66), V.impact(this.ponta(), false, c), V.ring(me, 0.9, 0.3, "#ffffff", 0.2)));
+      fx.em(0.68, () => (fx.brasao(me, "@folego-arq", c, 1, 0.7), V.impact(this.ponta(), false, c), V.ring(me, 0.9, 0.3, "#ffffff", 0.2)));
     },
     rede: ({ me, a, c, f }) => {
       const { fx, V } = this, w = this.hero.weapon === "crossbow" ? "L" : "R";
@@ -622,42 +643,42 @@ export class GolpesHeroi {
     "chamar-briga": ({ me, p, yaw, a, c }) => {
       const { fx, V } = this;
       fx.em(0.3, () => (fx.onda(alto(me, 1.3), yaw, c, 2.8, 60, 1.3, 3), V.dustBurst(p, 16, 3), fx.fumaca(alto(p, 0.2), "#d8c49a", 10, 1.6, 6), this.treme(0.3)));
-      fx.em(0.7, () => (fx.brasao(a.clone().setY(-0.5), "desafio", c, 1.4, 0.8), V.ring(a, 1.5, 0.45, c, 0.3), fx.glifo(a, "pata", c, 0.9, 1.1, { gira: 0 }), fx.sobe(a, "#ff3a1a", 16, 0.6, 2.6, { branco: "#ffd070", size: 4.6 })));
+      fx.em(0.7, () => (fx.brasao(a.clone().setY(-0.5), "@chamar-briga", c, 1.4, 0.84), V.ring(a, 1.5, 0.45, c, 0.3), fx.sobe(a, "#ff3a1a", 16, 0.6, 2.6, { branco: "#ffd070", size: 4.6 })));
     },
     teimosia: ({ me, p, c }) => {
       const { fx, V } = this;
-      for (const [t, k] of [[0.24, 1], [0.46, 1.5]]) fx.em(t, () => (this.racha(p, k, c), this.treme(0.25 + k * 0.15)));
+      for (const [t, k] of [[0.24, 1], [0.46, 1.5]]) fx.em(t, () => (fx.glifo(p, "@teimosia", c, 0.75 + k * 0.2, 1.2, { gira: 0, yaw: 0 }), V.dustBurst(p, Math.round(14 * k), 3 * k), this.treme(0.25 + k * 0.15)));
       for (let i = 0; i < 9; i++) fx.em(0.5 + i * 0.04, () => fx.fumaca(alto(me, 1.5), "#f0ead8", 2, 0.6, 4, { sobe: 1.6, r: 0.4, life: 0.6 }));
-      fx.em(0.9, () => (fx.brasao(me, "coracao", "#ff7a3a", 1.2, 0.74), V.ring(p, 2.2, 0.5, c, 0.3), V.light(alto(p, 1.2), c, 5, 0.6, 7), fx.sobe(me, c, 26, 0.7, 2.6, { branco: "#fff0c0", size: 4.6 })));
+      fx.em(0.9, () => (fx.brasao(me, "@teimosia", "#ff7a3a", 1.2, 0.74), V.ring(p, 2.2, 0.5, c, 0.3), V.light(alto(p, 1.2), c, 5, 0.6, 7), fx.sobe(me, c, 26, 0.7, 2.6, { branco: "#fff0c0", size: 4.6 })));
     },
     arranque: ({ p, q, f, c, me, yaw }) => {
       const { fx, V } = this, n = q.length, hit = 0.05 * (n - 1) + 0.12;
-      V.dustBurst(p, 26, 4), V.crack(p, 1);
+      V.dustBurst(p, 26, 4), fx.glifo(p, "@arranque", c, 1, 0.7, { gira: 0, yaw });
       q.forEach((t, i) => fx.em((hit * i) / n, () => (V.afterimage(this.hero.rig, c, 0.26, 0.4), V.dustBurst(t, 9, 2.6), fx.onda(alto(me, 1).addScaledVector(f, 0.3), yaw, c, 1.5, 62, 0.95, 1), fx.lascas(alto(t, 0.1), ["#7a6a52", "#5a4c3a", "#8a9a5a"], 5, 2.6))));
-      fx.em(hit, () => { const t = q[n - 1].clone().addScaledVector(f, 1); this.racha(t, 1.4, c), this.acerta(t, c, 0.9), fx.onda(me, yaw, c, 3, 60, 1, 3), fx.fumaca(alto(t, 0.3), "#e0d2b0", 22, 2, 8, { dir: f.clone().multiplyScalar(4) }), this.treme(0.65); });
+      fx.em(hit, () => { const t = q[n - 1].clone().addScaledVector(f, 1); this.abala(t, "@arranque", c, 1.1, { yaw }); for (let i = -1; i <= 1; i++) this.G.put("aterro", "sobe", t.clone().add(v(f.z * i * 0.8, 0, -f.x * i * 0.8)).addScaledVector(f, 0.35 - Math.abs(i) * 0.25), c, Math.abs(i) * 0.03, { s: 1.1 - Math.abs(i) * 0.2, dur: 1, rot: yaw }); this.acerta(t, c, 0.9), fx.onda(me, yaw, c, 3, 60, 1, 3), fx.fumaca(alto(t, 0.3), "#e0d2b0", 22, 2, 8, { dir: f.clone().multiplyScalar(4) }), this.treme(0.65); });
     },
-    "totem-guerra": ({ p, f, q, c }) => {
+    "totem-guerra": ({ p, q, c }) => {
       const { fx, V } = this, t = q[0] ?? p, r = SKILL["totem-guerra"].range! + 0.5;
       fx.em(0.05, () => fx.lua(p, 0, c, { r: 1.7, de: -200, ate: 160, y: 1.75, larg: 0.5, dur: 0.3 }));
-      fx.em(0.21, () => (this.racha(p.clone().addScaledVector(f, 0.45), 1.2, c), this.treme(0.45), V.ring(t, r, 0.8, c, 0.5), fx.glifo(t, "desafio", c, 1.3, 1.2, { gira: 0 })));
+      fx.em(0.21, () => (this.abala(t, "@totem-guerra", c, 1.15, { obj: "estandarte", n: 6, r: 1.5, s: 0.8, dur: 2, yaw: 0 }), this.treme(0.45), V.ring(t, r, 0.8, c, 0.5)));
       // o chamado de guerra abre até onde o totem alcança
-      fx.em(0.54, () => { V.ring(t, r, 0.7, "#ffffff", 0.4), fx.brasao(t.clone().setY(-0.6), "desafio", c, 1, 0.8); for (let i = 0; i < 28; i++) { const a = (i / 28) * 2 * PI; fx.jorro(v(t.x + cos(a) * r, 0.1, t.z + sin(a) * r), c, 3, 2.4, v(0, 1, 0), { grav: 0, branco: "#ffd0a0", size: 4 }); } });
+      fx.em(0.54, () => { V.ring(t, r, 0.7, "#ffffff", 0.4), fx.brasao(t.clone().setY(-0.6), "@totem-guerra", c, 1, 0.8); for (let i = 0; i < 28; i++) { const a = (i / 28) * 2 * PI; fx.jorro(v(t.x + cos(a) * r, 0.1, t.z + sin(a) * r), c, 3, 2.4, v(0, 1, 0), { grav: 0, branco: "#ffd0a0", size: 4 }); } });
     },
     "contra-magia": ({ a, c }) => {
       const { fx, V } = this;
-      fx.em(0.06, () => fx.glifo(a, "runa", c, 1.3, 0.5, { gira: -5 }));
+      fx.em(0.06, () => fx.glifo(a, "@contra-magia", c, 1.35, 0.55, { gira: -5 }));
       fx.em(0.11, () => {
         const s = this.mao("L"), d = alto(a, 1.1).sub(s);
         fx.lanca(s, d, c, Math.max(1, d.length()), 0.4, 0.3), V.zap([s, alto(a, 1.1)], c, 0.2);
         // a magia dele quebra feito vidro
-        this.acerta(a, c, 1.1), fx.brasao(a.clone().setY(-0.6), "quebrado", c, 1, 0.8), fx.lascas(alto(a, 1.2), ["#ffffff", "#d8b0ff", "#a860ff"], 26, 4.2, { size: 4.4 }), V.ring(a, 1.8, 0.4, c, 0.4, 0.9), this.treme(0.35);
+        this.acerta(a, c, 1.1), fx.brasao(a.clone().setY(-0.6), "@contra-magia", c, 1, 0.84), fx.lascas(alto(a, 1.2), ["#ffffff", "#d8b0ff", "#a860ff"], 26, 4.2, { size: 4.4 }), V.ring(a, 1.8, 0.4, c, 0.4, 0.9), this.treme(0.35);
       });
     },
     "fonte-mana": ({ me, p, c, dur }) => {
       const { fx, V } = this;
-      fx.em(0.2, () => (fx.glifo(p, "runa", c, 1.35, dur + 0.6, { gira: 0.5, follow: me }), V.ring(p, 1.8, 0.5, c, 0.2)));
+      fx.em(0.2, () => (fx.glifo(p, "@fonte-mana", c, 1.4, dur + 0.6, { gira: 0.9, follow: me }), V.ring(p, 1.8, 0.5, c, 0.2)));
       fx.em(0.5, () => { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.28; fx.em(i * 0.012, () => fx.jorro(v(me.x + cos(a) * 0.8, 0.1, me.z + sin(a) * 0.8), c, 6, 4.4, v(0, 1, 0), { grav: 7, size: 4.4 })); } V.light(alto(p, 1.2), c, 4, 0.6, 7); });
-      fx.em(0.76, () => fx.brasao(me, "gota", c, 1, 0.62));
+      fx.em(0.76, () => fx.brasao(me, "@fonte-mana", c, 1, 0.66));
       // a fonte segue correndo enquanto a mana volta
       for (let t = 0.7; t < dur + 0.5; t += 0.1) fx.em(t, () => { const a = t * 9; fx.jorro(v(me.x + cos(a) * 0.75, 0.1, me.z + sin(a) * 0.75), c, 3, 3.6, v(0, 1, 0), { grav: 7, size: 3.6 }); });
     },
@@ -665,8 +686,8 @@ export class GolpesHeroi {
       const { fx, V, G } = this, r = 2.55;
       for (let i = 0; i < 12; i++) fx.em(0.24 + i * 0.016, () => fx.fumaca(p.clone().lerp(a, i / 12).setY(0.12), "#e8f8ff", 3, 0.8, 5, { life: 0.6, sobe: 0.3 }));
       fx.em(0.42, () => {
-        fx.glifo(a, "floco", c, r, dur - 0.3, { gira: 0.06, op: 0.45 }), V.ring(a, r + 0.4, 0.5, "#ffffff", 0.4), V.light(alto(a, 1), c, 5, 0.6, 9), this.treme(0.3);
-        for (let i = 0; i < 13; i++) { const u = (i / 13) * 6.28 + rnd() * 0.3, k = 1.1 + rnd() * 1.3; G.put("gelo", "sobe", a.clone().add(v(cos(u) * k, 0, sin(u) * k)), c, rnd() * 0.12, { s: 0.3 + rnd() * 0.28, dur: dur - 0.6 }); }
+        fx.glifo(a, "@geada", c, r, dur - 0.3, { gira: 0.06, op: 0.5 }), V.ring(a, r + 0.4, 0.5, "#ffffff", 0.4), V.light(alto(a, 1), c, 5, 0.6, 9), this.treme(0.3);
+        for (let i = 0; i < 13; i++) { const u = (i / 13) * 6.28 + rnd() * 0.3, k = 1.1 + rnd() * 1.3; G.put("tufogelo", "sobe", a.clone().add(v(cos(u) * k, 0, sin(u) * k)), c, rnd() * 0.12, { s: 0.75 + rnd() * 0.45, dur: dur - 0.6 }); }
         fx.fumaca(alto(a, 0.15), "#f0faff", 40, 3.6, 7, { cor2: "#a8d8f0", sobe: 0.2, life: 1, r: 1 });
       });
       for (let t = 0.8; t < dur; t += 0.09) fx.em(t, () => { const u = rnd() * 6.28, k = rnd() * r; V.spark({ pos: v(a.x + cos(u) * k, 0.12, a.z + sin(u) * k), vel: v(sorte(0.3), 0.5 + rnd() * 0.4, sorte(0.3)), color: "#ffffff", color2: c, life: 0.9, size: 3.2, drag: 0.5 }); });
@@ -678,12 +699,12 @@ export class GolpesHeroi {
       fx.em(0.5, () => { const s = this.mao("L"), d = alto(a, 1.2).sub(s); fx.lanca(s, d, c, Math.max(1, d.length()), 0.26, 0.36); });
       // três aros se fecham no pescoço dele, e o selo costura a boca
       for (let i = 0; i < 3; i++) fx.em(0.5 + i * 0.05, () => { for (let k = 0; k < 16; k++) { const u = (k / 16) * 6.28, r = 1.3 - i * 0.2; V.spark({ pos: v(a.x + cos(u) * r, 0.8 + i * 0.35, a.z + sin(u) * r), vel: v(-cos(u) * r * 4, 0, -sin(u) * r * 4), color: "#ffffff", color2: c, life: 0.24, size: 4.4, drag: 0 }); } });
-      fx.em(0.62, () => (fx.brasao(a.clone().setY(-0.5), "boca", c, 1.6, 0.84), V.ring(a, 1.2, 0.4, c, 0.2, 1.2), fx.glifo(a, "runa", c, 1, 1, { gira: -0.6 }), fx.nevoa(alto(a, 1.1), "#d0a8ff", "#7038c8", 12, 0.6, 6, { r: 0.4 })));
+      fx.em(0.62, () => (fx.brasao(a.clone().setY(-0.5), "boca", c, 1.6, 0.84), V.ring(a, 1.2, 0.4, c, 0.2, 1.2), fx.glifo(a, "@silencio", c, 1.05, 1.1, { gira: -0.6 }), fx.nevoa(alto(a, 1.1), "#d0a8ff", "#7038c8", 12, 0.6, 6, { r: 0.4 })));
     },
     // ================================================================ gerais
     corrida: ({ me, p, c, f }) => {
       const { fx, V } = this;
-      fx.em(0.18, () => (V.dustBurst(p, 16, 3), fx.fumaca(alto(p, 0.2), "#f0e8d0", 12, 0.8, 6, { dir: f.clone().multiplyScalar(-3) }), fx.brasao(me, "estrela", c, 0.7, 0.5)));
+      fx.em(0.18, () => (V.dustBurst(p, 16, 3), fx.fumaca(alto(p, 0.2), "#f0e8d0", 12, 0.8, 6, { dir: f.clone().multiplyScalar(-3) }), fx.brasao(me, "@corrida", c, 0.8, 0.6)));
     },
   };
 
@@ -698,7 +719,7 @@ export class GolpesHeroi {
   resiste(me: V3) {
     const { fx, V } = this, c = "#ff8a3a";
     som("teimosia!");
-    V.pillar(me.clone(), c, 0.7, 0.8), this.racha(me.clone().setY(0), 1.8, c), fx.brasao(me, "coracao", c, 1.4, 1), fx.sobe(me, c, 34, 0.8, 3.2, { branco: "#fff0c0", size: 5 }), this.treme(0.8);
+    this.atual = "teimosia", this.abala(me.clone().setY(0), "@teimosia", c, 1.5, { yaw: 0 }), V.light(alto(me, 1.4), c, 9, 0.7, 10), fx.brasao(me, "@teimosia", c, 1.4, 1), fx.sobe(me, c, 34, 0.8, 3.2, { branco: "#fff0c0", size: 5 }), this.treme(0.8);
   }
   // o que fica no corpo enquanto o efeito dura
   aura(id: string, me: V3, dt: number) {
@@ -720,28 +741,40 @@ export class GolpesHeroi {
   // explosão que cai num quadrado
   estoura(id: string, p: V3) {
     const { fx, V, G } = this, c = SKILL[id].color;
+    this.atual = id;
     som(id + "!");
     if (estouraSuporte(id, p, c, this.mesa) || estouraBardo(id, p, c, this.mesa)) return;
-    if (id === "explosiva" || id === "bola" || id === "meteoro") {
-      const k = id === "meteoro" ? 1.7 : id === "bola" ? 1.15 : 1;
-      this.racha(p, 1.1 * k, c), this.acerta(p, c, 0.6), V.ring(p, 2 * k, 0.4, "#fff0b0", 0.3), V.light(alto(p, 1), "#ff8a2a", 5 * k, 0.5, 9), this.treme(0.45 * k);
-      for (let i = 0; i < 22 * k; i++) { const a = rnd() * 6.28, r = rnd() * 1.1 * k; V.spark({ pos: v(p.x + cos(a) * r, 0.2, p.z + sin(a) * r), vel: v(cos(a) * 2, 2.4 + rnd() * 3.4 * k, sin(a) * 2), color: "#fff6c0", color2: i % 3 ? "#ff6a1a" : "#ffb03a", life: 0.6 + rnd() * 0.3, size: 7 * k, drag: 1.6 }); }
-      fx.fumaca(alto(p, 0.6), "#b8a488", 14 * k, 1.6 * k, 10, { cor2: "#8a7660", sobe: 2, life: 1.1, r: 0.8 });
-      if (id === "bola") for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28; G.put("labareda", "sobe", p.clone().add(v(cos(a) * 0.7, 0, sin(a) * 0.7)), c, 0.02 * i, { s: 0.6, dur: 0.6 }); }
-      if (id === "meteoro") {
-        V.crack(p, 2.8), G.put("brasa", "sobe", p, c, 0, { s: 1.7, dur: 1.4 });
-        for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; G.put(i % 2 ? "basalto" : "labareda", "sobe", p.clone().add(v(cos(a) * 1.25, 0, sin(a) * 1.25)), c, 0.02 + rnd() * 0.05, { s: 0.7 + rnd() * 0.25, dur: 1.1 }); }
-        fx.em(0.12, () => V.ring(p, 3.6, 0.6, "#ff8a3a", 0.8)), fx.lascas(alto(p, 0.4), ["#3a2a24", "#ff8a3a", "#5a4036"], 30, 5.5, { size: 5, life: 1 });
-      }
+    if (id === "explosiva") {
+      // a flecha estoura seca: estilhaço de ferro pra todo lado, clarão branco e um anel de fumaça preta de pólvora
+      this.acerta(p, c, 0.6), V.ring(p, 2, 0.34, "#fff0b0", 0.3), V.light(alto(p, 1), "#ffd08a", 6, 0.3, 9), V.dustBurst(p, 18, 4.4), this.treme(0.45);
+      for (let i = 0; i < 11; i++) { const a = (i / 11) * 2 * PI + sorte(0.2); fx.lanca(alto(p, 0.45), v(cos(a), 0.16 + rnd() * 0.3, sin(a)), i % 2 ? "#ffe0a0" : "#ff9a3a", 1.5 + rnd() * 0.9, 0.16, 0.26); }
+      for (let i = 0; i < 20; i++) { const a = (i / 20) * 2 * PI; V.puff({ pos: v(p.x + cos(a) * 0.5, 0.35, p.z + sin(a) * 0.5), vel: v(cos(a) * 3.2, 0.5, sin(a) * 3.2), color: "#6a625c", color2: "#a89c90", life: 0.7, size: 6, drag: 2.6 }); }
+      fx.lascas(alto(p, 0.5), ["#c8d0dc", "#8a94a6", "#d8b080"], 20, 4.6, { size: 3 });
+    } else if (id === "bola") {
+      // o fogo não quebra nada: abre, enrola e lambe em volta
+      this.acerta(p, c, 0.7), V.light(alto(p, 1), "#ff8a2a", 6, 0.6, 9), V.ring(p, 2.2, 0.45, "#ffb04a", 0.3), this.treme(0.4);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; this.G.put("linguas", "sobe", p.clone().add(v(cos(a) * 0.85, 0, sin(a) * 0.85)), c, i * 0.025, { s: 0.85 + rnd() * 0.25, dur: 0.75, rot: -a }); }
+      for (let i = 0; i < 3; i++) fx.em(i * 0.07, () => fx.lua(p, i * 2.1, i % 2 ? "#ffd070" : "#ff7a1a", { r: 1.1 + i * 0.3, de: -150, ate: 130, y: 0.35 + i * 0.3, larg: 0.5, dur: 0.42 }));
+      for (let i = 0; i < 46; i++) fx.em((i / 46) * 0.3, () => { const a = i * 0.55, r = 0.3 + (i / 46) * 1.1; V.spark({ pos: v(p.x + cos(a) * r, 0.15, p.z + sin(a) * r), vel: v(-sin(a) * 3, 2.2 + rnd() * 2, cos(a) * 3), color: "#fff2b0", color2: i % 3 ? "#ff6a1a" : "#ffb03a", life: 0.6, size: 7, drag: 1.4 }); });
+    } else if (id === "meteoro") {
+      // cratera: a pedra enterrada no meio, rocha derretida em volta, labareda e chuva de brasa
+      this.abala(p, "@meteoro", "#ff6a1a", 1.7, { obj: "magma", n: 7, r: 1.35, s: 0.95, dur: 1.5, po: "#6a5a50" }), this.acerta(p, c, 0.6), V.crack(p, 2.8), this.G.put("brasa", "sobe", p, c, 0, { s: 1.7, dur: 1.4 });
+      V.ring(p, 3.4, 0.4, "#fff0b0", 0.3), V.light(alto(p, 1), "#ff8a2a", 9, 0.6, 11), this.treme(0.8);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28 + 0.5; this.G.put("labareda", "sobe", p.clone().add(v(cos(a) * 0.8, 0, sin(a) * 0.8)), c, 0.03 + rnd() * 0.05, { s: 0.75 + rnd() * 0.25, dur: 1.1 }); }
+      for (let i = 0; i < 38; i++) { const a = rnd() * 6.28, r = rnd() * 1.8; V.spark({ pos: v(p.x + cos(a) * r, 0.2, p.z + sin(a) * r), vel: v(cos(a) * 2, 2.4 + rnd() * 5.6, sin(a) * 2), color: "#fff6c0", color2: i % 3 ? "#ff6a1a" : "#ffb03a", life: 0.6 + rnd() * 0.4, size: 11, drag: 1.6 }); }
+      fx.fumaca(alto(p, 0.6), "#b8a488", 24, 2.7, 10, { cor2: "#8a7660", sobe: 2, life: 1.1, r: 0.8 });
+      fx.em(0.12, () => V.ring(p, 3.6, 0.6, "#ff8a3a", 0.8)), fx.lascas(alto(p, 0.4), ["#3a2a24", "#ff8a3a", "#5a4036"], 30, 5.5, { size: 5, life: 1 });
     } else if (id === "salto") {
-      this.racha(p, 2, c), V.ring(p, 2.8, 0.45, "#ffffff", 0.4), this.acerta(p, c, 0.4), this.treme(0.85);
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.28 + 0.2; G.put("basalto", "sobe", p.clone().add(v(cos(a) * 1.15, 0, sin(a) * 1.15)), c, rnd() * 0.04, { s: 0.6 + rnd() * 0.3, dur: 0.8 }); }
+      // cai com os dois pés: a terra espirra do buraco, torrão voando pra todo lado
+      this.abala(p, "@salto", c, 1.75, { po: "#a88e68", yaw: 0 }), V.ring(p, 2.8, 0.45, "#ffffff", 0.4), this.acerta(p, c, 0.4), this.treme(0.85);
+      for (let i = 0; i < 11; i++) { const a = (i / 11) * 2 * PI + sorte(0.3), r = 1.3 + rnd() * 0.9; this.G.put("gleba", "voa", p.clone().add(v(cos(a) * r, 0, sin(a) * r)), c, rnd() * 0.05, { from: alto(p, 0.3), s: 0.65 + rnd() * 0.6, dur: 0.5 + rnd() * 0.25 }); }
+      fx.lascas(alto(p, 0.2), ["#5a4430", "#96836a", "#7a5c40"], 34, 4.8, { size: 4.4, life: 0.9 });
       fx.fumaca(alto(p, 0.15), "#d8c49a", 26, 4, 7, { life: 0.8 });
     } else if (id === "rede") {
       V.dustBurst(p, 24, 3), V.ring(p, 1.8, 0.35, c, 0.3), fx.lascas(alto(p, 0.2), ["#d8c094", "#a88a5a", "#8a9a5a"], 14, 2.4), this.treme(0.25);
     } else if (id === "prisao") {
       const dur = SKILL[id].root!;
-      fx.glifo(p, "runa", c, 1.6, dur, { gira: 0.5 }), V.ring(p, 1.9, 0.4, c, 0.3), V.light(alto(p, 0.8), c, 4, 0.5, 7), fx.sobe(p, c, 22, 1.2, 2), this.treme(0.25);
+      fx.glifo(p, "@prisao", c, 1.6, dur, { gira: 0.5 }), V.ring(p, 1.9, 0.4, c, 0.3), V.light(alto(p, 0.8), c, 4, 0.5, 7), fx.sobe(p, c, 22, 1.2, 2), this.treme(0.25);
       for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.28; G.put("corrente", "sobe", p.clone().add(v(cos(a) * 0.95, 0, sin(a) * 0.95)), c, i * 0.02, { s: 0.95, dur, rot: PI - a }); }
     }
   }

@@ -510,16 +510,19 @@ export class VFX {
   }
 
   // bolha de proteção (fresnel aditivo) que acompanha um ponto
-  bubble(follow: THREE.Vector3, color: string, dur: number) {
+  // `trama`: o desenho da casca (faixas na altura, faixas em volta, giro, dureza da risca)
+  bubble(follow: THREE.Vector3, color: string, dur: number, trama: [number, number, number, number] = [14, 0, 6, 1]) {
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uColor: { value: new THREE.Color(color) }, uA: { value: 1 }, uT: { value: 0 } },
-      vertexShader: RELEVO_GLSL + `varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 wp = viewMatrix * tW(modelMatrix * vec4(position,1.0)); vN = normalize(normalMatrix * normal); vV = normalize(-wp.xyz); vY = position.y; gl_Position = projectionMatrix * wp; }`,
-      fragmentShader: `uniform vec3 uColor; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying float vY;
-        void main(){ float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 2.2); float band = 0.5 + 0.5 * sin(vY * 14.0 - uT * 6.0);
-          gl_FragColor = vec4(uColor * (f * 1.6 + band * 0.12), (f * 0.9 + 0.08) * uA); }`,
+      uniforms: { uColor: { value: new THREE.Color(color) }, uA: { value: 1 }, uT: { value: 0 }, uP: { value: new THREE.Vector4(...trama) } },
+      vertexShader: RELEVO_GLSL + `varying vec3 vN; varying vec3 vV; varying float vY; varying vec2 vR; void main(){ vec4 wp = viewMatrix * tW(modelMatrix * vec4(position,1.0)); vN = normalize(normalMatrix * normal); vV = normalize(-wp.xyz); vY = position.y; vR = position.xz; gl_Position = projectionMatrix * wp; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uA; uniform float uT; uniform vec4 uP; varying vec3 vN; varying vec3 vV; varying float vY; varying vec2 vR;
+        void main(){ float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 2.2); float an = atan(vR.y, vR.x + 0.0001);
+          float w = sin(vY * uP.x + an * uP.y - uT * uP.z) * mix(1.0, sin(vY * uP.x - an * uP.y + uT * uP.z * 0.5), step(1.5, uP.w));
+          float band = clamp((0.5 + 0.5 * w - 0.5) * uP.w + 0.5, 0.0, 1.0);
+          gl_FragColor = vec4(uColor * (f * 1.5 + band * 0.42), (f * 0.85 + 0.05 + band * 0.12) * uA); }`,
     });
     const m = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 16), mat);
     m.scale.set(1, 1.15, 1);
@@ -590,10 +593,17 @@ export class VFX {
   }
 
   // flash em estrela + risco de corte atravessando o ponto de impacto
-  impact(p: THREE.Vector3, heavy: boolean, color: THREE.ColorRepresentation = "#fff2b0") {
+  // `forma`: clarão próprio da habilidade (formas-fx.ts); sem ela, a estrela comum dos monstros
+  impact(p: THREE.Vector3, heavy: boolean, color: THREE.ColorRepresentation = "#fff2b0", forma?: THREE.Texture) {
     this.light(p, color, heavy ? 4.5 : 2.6, heavy ? 0.3 : 0.18, heavy ? 6 : 4.5);
     const r = Math.random() * Math.PI;
     const big = heavy ? 1.45 : 1.0;
+    if (forma) {
+      // o desenho abre girando um pouco, e o branco dele some primeiro
+      const k = heavy ? 1.75 : 1.25, g = (Math.random() - 0.5) * 0.5;
+      this.flash(forma, p, color, new THREE.Vector2(0.45, 0.45), new THREE.Vector2(k, k), heavy ? 0.24 : 0.18, g);
+      return this.flash(forma, p, "#ffffff", new THREE.Vector2(0.35, 0.35), new THREE.Vector2(k * 0.72, k * 0.72), heavy ? 0.13 : 0.1, g);
+    }
     this.flash(this.texStar, p, color, new THREE.Vector2(0.3, 0.3), new THREE.Vector2(big, big), heavy ? 0.16 : 0.11, r);
     this.flash(this.texStreak, p, "#ffffff", new THREE.Vector2(0.4, 0.5), new THREE.Vector2(heavy ? 3.6 : 2.6, 0.5), 0.1, r + Math.PI / 2 + (Math.random() - 0.5));
     if (heavy) this.flash(this.texStreak, p, color, new THREE.Vector2(0.4, 0.6), new THREE.Vector2(3.2, 0.6), 0.13, r + 0.4);
@@ -649,8 +659,8 @@ export class VFX {
     d.mesh.scale.set(size, size, size);
   }
 
-  hitBurst(p: THREE.Vector3, dir: THREE.Vector3, heavy: boolean, color = "#fff2b0") {
-    this.impact(p, heavy, color);
+  hitBurst(p: THREE.Vector3, dir: THREE.Vector3, heavy: boolean, color = "#fff2b0", forma?: THREE.Texture) {
+    this.impact(p, heavy, color, forma);
     const n = heavy ? 18 : 9;
     for (let i = 0; i < n; i++) {
       const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 - 0.2, Math.random() - 0.5).normalize();
@@ -685,7 +695,7 @@ export class VFX {
     }
   }
 
-  ring(p: THREE.Vector3, r1: number, dur: number, color: THREE.ColorRepresentation, r0 = 0.2, y = 0.06) {
+  ring(p: THREE.Vector3, r1: number, dur: number, color: THREE.ColorRepresentation, r0 = 0.2, y = 0.06, forma?: THREE.BufferGeometry) {
     let ring = this.rings.find((r) => !r.alive);
     if (!ring) {
       const mesh = fx(
@@ -700,6 +710,7 @@ export class VFX {
       this.rings.push(ring);
     }
     ring.alive = true;
+    ring.mesh.geometry = forma ?? this.ringGeo;
     ring.t = 0;
     ring.dur = dur;
     ring.r0 = r0;

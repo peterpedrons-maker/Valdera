@@ -75,7 +75,7 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
     },
     "por-um-triz": ({ me, p, c }) => {
       fx.em(0.12, () => { for (let i = 0; i < 12; i++) fx.em(i * 0.022, () => V.spark({ pos: ponta(), vel: v(sorte(0.6), 0.2, sorte(0.6)), color: "#ffffff", color2: c, life: 0.32, size: 3.4, drag: 2 })); });
-      fx.em(0.5, () => (fx.brasao(me, "brecha", c, 0.8, 0.42), V.ring(p, 1.2, 0.3, c, 0.15)));
+      fx.em(0.5, () => (fx.brasao(me, "@por-um-triz", c, 0.8, 0.42), V.ring(p, 1.2, 0.3, c, 0.15)));
     },
     rasgo: ({ a, f, c, dur }) => {
       fx.em(0.18, () => (fx.lanca(alto(a, 0.5).addScaledVector(f, -0.5), f, c, 1.2, 0.12, 0.18), pega(a, c, 0.6)));
@@ -84,7 +84,7 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
     },
     "lamina-verde": ({ me, p, c }) => {
       for (let i = 0; i < 16; i++) fx.em(0.16 + i * 0.028, () => (V.spark({ pos: ponta().lerp(mao("R"), rnd()), vel: v(sorte(0.2), 0.2, sorte(0.2)), color: "#f0ffd0", color2: c, life: 0.5, size: 4, drag: 1 }), i % 3 || gotas(ponta(), 1)));
-      fx.em(0.56, () => (fx.brasao(me, "gota", c, 0.9, 0.5), V.light(alto(p, 1.2), c, 2.6, 0.4, 6), fx.glifo(p, "gota", c, 0.95, 0.9, { follow: me, op: 0.6 }), gotas(ponta(), 8)));
+      fx.em(0.56, () => (fx.brasao(me, "@lamina-verde", c, 0.9, 0.5), V.light(alto(p, 1.2), c, 2.6, 0.4, 6), fx.glifo(p, "@lamina-verde", c, 0.95, 0.9, { follow: me, op: 0.6 }), gotas(ponta(), 8)));
     },
     // o frasco voa girando; a nuvem fica
     "frasco-verde": ({ a, c, dur }) => {
@@ -107,7 +107,7 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
     },
     "sangue-frio": ({ me, p, c }) => {
       fx.em(0.2, () => { for (let i = 0; i < 18; i++) fx.em(i * 0.018, () => { const w = rnd() * 6.28; V.spark({ pos: v(me.x + cos(w) * 0.8, 1.6, me.z + sin(w) * 0.8), vel: v(-cos(w) * 0.7, -1.3, -sin(w) * 0.7), color: "#ffffff", color2: c, life: 0.6, size: 3, drag: 1 }); }); });
-      fx.em(0.58, () => (fx.brasao(me, "olho", c, 1, 0.56), fx.glifo(p, "mira", c, 1.15, 0.9, { follow: me, gira: -0.6 }), V.ring(p, 1.7, 0.4, c, 0.2), V.light(alto(p, 1.3), c, 2.6, 0.4, 6)));
+      fx.em(0.58, () => (fx.brasao(me, "@sangue-frio", c, 1, 0.56), fx.glifo(p, "@sangue-frio", c, 1.15, 0.9, { follow: me, gira: -0.6 }), V.ring(p, 1.7, 0.4, c, 0.2), V.light(alto(p, 1.3), c, 2.6, 0.4, 6)));
     },
     "danca-facas": ({ me, p, yaw, q, c }) => {
       for (let i = 0; i < 4; i++) fx.em(0.12 + i * 0.1, () => fx.lua(me, yaw + i * 1.6, i % 2 ? "#ffffff" : c, { r: 1.55 + (i % 2) * 0.15, de: -150, ate: 150, tilt: i % 2 ? 9 : -9, y: 0.6 + i * 0.16, larg: 0.26, dur: 0.26 }));
@@ -137,5 +137,5 @@ export function pelasCostas(p: V3, { fx, V }: Mesa) {
 // passou de raspão
 export function passouRaspando(me: V3, b: V3, { fx, V, treme }: Mesa) {
   const c = "#ffe28a", d = b.clone().sub(me).setY(0).normalize();
-  fx.lanca(alto(b, 1.3), v(-d.x, -0.15, -d.z), c, 2.4, 0.22, 0.24), V.ring(alto(me, 0), 1.5, 0.35, c, 0.8), fx.brasao(b.clone(), "brecha", c, 0.9, 0.5), fx.nevoa(alto(me, 0.6), "#fff0c0", "#d0a850", 9, 1, 7, { r: 0.3, life: 0.5 }), treme(0.2);
+  fx.lanca(alto(b, 1.3), v(-d.x, -0.15, -d.z), c, 2.4, 0.22, 0.24), V.ring(alto(me, 0), 1.5, 0.35, c, 0.8), fx.brasao(b.clone(), "@por-um-triz", c, 0.9, 0.5), fx.nevoa(alto(me, 0.6), "#fff0c0", "#d0a850", 9, 1, 7, { r: 0.3, life: 0.5 }), treme(0.2);
 }

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RELEVO_GLSL } from "./relevo";
+import { circ, em, fill, line, SELOS, type Pen } from "./selos";
 import type { VFX } from "./vfx";
 
 // Peças de efeito dos golpes do jogador: rastro de corte, lança de luz, símbolo no chão, brasão sobre a cabeça,
@@ -17,12 +18,18 @@ const VERT = `${RELEVO_GLSL}\nvarying vec2 vUv; void main(){ vUv = uv; gl_Positi
 // Na beirada suavizada (MSAA) a placa lê o vUv um tiquinho fora de 0 a 1. Potência de número negativo não existe: no Windows virava preto, e
 // o brilho espalhava. Por isso aqui ele já chega preso entre 0 e 1.
 const luz = (frag: string, u: Record<string, THREE.IUniform>) =>
-  new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: VERT, fragmentShader: `uniform vec3 uC; uniform float uK; uniform float uS; varying vec2 vUv;\n#define UV clamp(vUv, 0.0, 1.0)\n${frag.replace(/vUv/g, "UV")}` });
+  new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uE: { value: 0 }, ...u }, vertexShader: VERT, fragmentShader: `uniform vec3 uC; uniform float uK; uniform float uS; uniform float uE; varying vec2 vUv;\n#define UV clamp(vUv, 0.0, 1.0)\n${frag.replace(/vUv/g, "UV")}` });
 // corte: a cabeça corre pelo arco e deixa a cauda; branco no fio, cor pra dentro, riscos finos
 const CORTE = `void main(){ float head = min(1.0, uK * 2.6), u = vUv.x, v = vUv.y;
   float tail = smoothstep(head - 0.75 + max(0.0, uK - 0.38) * 1.5, head, u) * step(u, head);
   float edge = pow(v, 2.2) * smoothstep(1.0, 0.93, v), ends = smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.9, u);
   float st = 0.72 + 0.28 * sin(v * 46.0 + uS * 9.0 + sin(u * 7.0) * 1.5);
+  // 1: luz em raios (Paladino) · 2: ferro bruto, beirada comida (Bárbaro) · 3: dois fios finos (Ladino)
+  float e1 = step(0.5, uE) * step(uE, 1.5), e2 = step(1.5, uE) * step(uE, 2.5), e3 = step(2.5, uE);
+  st = mix(st, 0.45 + 0.75 * smoothstep(0.2, 0.9, 0.5 + 0.5 * sin(u * 84.0 + uS)), e1);
+  float come = 0.16 + 0.12 * sin(u * 37.0 + uS * 5.0) + 0.08 * sin(u * 91.0 - uS * 3.0);
+  edge = mix(edge, pow(v, 1.4) * smoothstep(1.0 - come * 0.2, 0.9 - come, v), e2);
+  edge = mix(edge, smoothstep(0.07, 0.0, abs(v - 0.94)) + 0.7 * smoothstep(0.06, 0.0, abs(v - 0.66)), e3);
   float a = tail * edge * ends * st * (1.0 - smoothstep(0.45, 1.0, uK));
   gl_FragColor = vec4(mix(uC, vec3(1.0), smoothstep(0.8, 0.95, v) * 0.85) * 1.1, a); }`;
 const LANCA = `void main(){ float u = vUv.x, y = abs(vUv.y - 0.5) * 2.0, head = min(1.0, uK * 4.0);
@@ -35,11 +42,6 @@ const ONDA = `void main(){ float u = abs(vUv.x - 0.5) * 2.0, v = vUv.y;
   gl_FragColor = vec4(mix(uC, vec3(1.0), smoothstep(0.6, 0.85, v) * 0.6), a); }`;
 
 // ------------------------------------------------------------------ símbolos desenhados
-type Pen = (c: CanvasRenderingContext2D) => void;
-const line = (c: CanvasRenderingContext2D, ...p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
-const fill = (c: CanvasRenderingContext2D, ...p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
-const circ = (c: CanvasRenderingContext2D, x: number, y: number, r: number, f = false) => { c.beginPath(); c.arc(x, y, r, 0, 7); f ? c.fill() : c.stroke(); };
-const em = (c: CanvasRenderingContext2D, n: number, f: (i: number) => void) => { for (let i = 0; i < n; i++) { c.save(); c.rotate((i / n) * 2 * PI); f(i); c.restore(); } };
 const cabeca = (c: CanvasRenderingContext2D, x: number, y: number, r = 0.32) => { c.save(); c.translate(x, y); c.rotate(-0.38); c.beginPath(); c.ellipse(0, 0, r, r * 0.72, 0, 0, 7); c.fill(); c.restore(); }, haste = (c: CanvasRenderingContext2D, x: number, y0: number, y1: number) => { c.lineWidth = 0.09; line(c, x - 0.03, y0, x - 0.03, y1); };
 const aro: Pen = (c) => { circ(c, 0, 0, 0.94); c.lineWidth = 0.02; circ(c, 0, 0, 0.84); };
 const DESENHO: Record<string, Pen> = {
@@ -60,7 +62,7 @@ const DESENHO: Record<string, Pen> = {
   torta: (c) => { c.save(); c.rotate(0.5); cabeca(c, -0.2, 0.5); c.restore(); c.lineWidth = 0.13; line(c, -0.02, 0.5, 0.2, 0.18, -0.06, -0.06, 0.24, -0.36, 0.02, -0.56, 0.3, -0.86); c.lineWidth = 0.1; line(c, -0.8, -0.7, -0.5, -0.4); line(c, -0.5, -0.7, -0.8, -0.4); },
   clave: (c) => { aro(c); c.lineWidth = 0.018; for (let i = -2; i <= 2; i++) line(c, -0.72, i * 0.16, 0.72, i * 0.16); c.lineWidth = 0.075; c.beginPath(); c.moveTo(0.02, 0.1); c.bezierCurveTo(0.2, 0.0, 0.3, 0.28, 0.06, 0.32); c.bezierCurveTo(-0.3, 0.36, -0.36, -0.02, -0.06, -0.2); c.bezierCurveTo(0.24, -0.4, 0.2, -0.72, 0.06, -0.7); c.bezierCurveTo(-0.1, -0.66, -0.06, -0.3, 0.0, 0.0); c.lineTo(0.09, 0.52); c.bezierCurveTo(0.1, 0.72, -0.16, 0.72, -0.16, 0.56); c.stroke(); c.beginPath(); c.arc(-0.12, 0.56, 0.07, 0, 7); c.fill(); },
   bis: (c) => { c.lineWidth = 0.09; line(c, 0.5, -0.7, 0.5, 0.7); c.lineWidth = 0.2; line(c, 0.74, -0.7, 0.74, 0.7); for (const y of [-0.24, 0.24]) c.beginPath(), c.arc(0.24, y, 0.11, 0, 7), c.fill(); c.lineWidth = 0.1; c.beginPath(); c.arc(-0.36, 0, 0.36, -1.2, 3.6); c.stroke(); fill(c, -0.42, -0.62, -0.02, -0.4, -0.4, -0.12); },
-  silencio: (c) => { aro(c); c.lineWidth = 0.13; line(c, -0.14, -0.62, 0.16, -0.26, -0.1, -0.02, 0.18, 0.3); c.lineWidth = 0.11; c.beginPath(); c.moveTo(0.18, 0.3); c.bezierCurveTo(-0.24, 0.14, -0.26, 0.44, 0.04, 0.64); c.stroke(); },
+  fermata: (c) => { aro(c); c.lineWidth = 0.13; line(c, -0.14, -0.62, 0.16, -0.26, -0.1, -0.02, 0.18, 0.3); c.lineWidth = 0.11; c.beginPath(); c.moveTo(0.18, 0.3); c.bezierCurveTo(-0.24, 0.14, -0.26, 0.44, 0.04, 0.64); c.stroke(); },
   tambor: (c) => { aro(c); c.lineWidth = 0.05; for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI; line(c, cos(a) * 0.4, sin(a) * 0.4, cos(a + 0.2) * 0.78, sin(a + 0.2) * 0.78), line(c, cos(a) * 0.4, sin(a) * 0.4, cos(a - 0.2) * 0.78, sin(a - 0.2) * 0.78); } c.lineWidth = 0.06; circ(c, 0, 0, 0.38); c.beginPath(); c.arc(0, 0, 0.16, 0, 7); c.fill(); },
   avante: (c) => { for (const y of [-0.62, -0.08, 0.46]) fill(c, 0, y - 0.24, 0.66, y + 0.26, 0.66, y + 0.52, 0, y + 0.04, -0.66, y + 0.52, -0.66, y + 0.26); },
   mascara: (c) => { c.beginPath(); c.moveTo(-0.72, -0.62); c.quadraticCurveTo(0, -0.4, 0.72, -0.62); c.bezierCurveTo(0.8, 0.2, 0.44, 0.8, 0, 0.86); c.bezierCurveTo(-0.44, 0.8, -0.8, 0.2, -0.72, -0.62); c.fill(); c.globalCompositeOperation = "destination-out"; for (const s of [1, -1]) { c.beginPath(); c.moveTo(s * 0.16, -0.12); c.quadraticCurveTo(s * 0.34, -0.42, s * 0.54, -0.18); c.quadraticCurveTo(s * 0.34, -0.2, s * 0.16, -0.12); c.fill(); } c.beginPath(); c.moveTo(-0.46, 0.14); c.quadraticCurveTo(0, 0.34, 0.46, 0.14); c.quadraticCurveTo(0.24, 0.68, 0, 0.66); c.quadraticCurveTo(-0.24, 0.68, -0.46, 0.14); c.fill(); c.globalCompositeOperation = "source-over"; },
@@ -95,7 +97,7 @@ export function simbolo(id: string) {
   c.lineJoin = c.lineCap = "round";
   c.shadowColor = "rgba(255,255,255,.75)";
   c.shadowBlur = 9;
-  DESENHO[id](c);
+  (id[0] === "@" ? SELOS[id.slice(1)] : DESENHO[id])(c); // @ = selo próprio de uma habilidade
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   TEX.set(id, t);
@@ -104,6 +106,7 @@ export function simbolo(id: string) {
 
 export class FxHeroi {
   private fila: { t: number; f: () => void }[] = [];
+  corte = 0; // feitio do rastro de corte: 0 aço · 1 luz · 2 bruto · 3 fio duplo
   constructor(readonly V: VFX) {}
   // agenda no tempo do jogo (segundos)
   em(t: number, f: () => void) {
@@ -125,7 +128,7 @@ export class FxHeroi {
       if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
     const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)).setIndex(idx);
-    const m = luz(CORTE, { uC: { value: new THREE.Color(cor) }, uK: { value: 0 }, uS: { value: rnd() * 9 } }), q = new THREE.Mesh(g, m), box = new THREE.Group();
+    const m = luz(CORTE, { uE: { value: this.corte }, uC: { value: new THREE.Color(cor) }, uK: { value: 0 }, uS: { value: rnd() * 9 } }), q = new THREE.Mesh(g, m), box = new THREE.Group();
     q.rotation.set(0, yaw, tilt * DEG, "YXZ");
     q.position.y = y;
     q.frustumCulled = false;
@@ -162,7 +165,7 @@ export class FxHeroi {
     g.add(q, w);
     g.position.copy(p).setY(0.07);
     return this.V.addTimed(g, dur, (x, k, t) => {
-      const s = r * (1 - (1 - min(1, t / 0.16)) ** 3) * (1 + k * 0.06), a = min(1, t * 12) * (k > 0.7 ? (1 - k) / 0.3 : 1) * (o.op ?? (id === "pata" || id === "chama" ? 0.45 : 1));
+      const s = r * (1 - (1 - min(1, t / 0.16)) ** 3) * (1 + k * 0.06), a = min(1, t * 12) * (k > 0.7 ? (1 - k) / 0.3 : 1) * (o.op ?? (/^(pata|chama|@machadada|@teimosia|@furia|@agua-benta)$/.test(id) ? 0.5 : 1));
       x.position.y = 0.07;
       x.scale.setScalar(max(0.01, s));
       x.rotation.y = (o.yaw ?? 0) + t * (o.gira ?? 0.5);
