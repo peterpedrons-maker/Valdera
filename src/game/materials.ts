@@ -439,7 +439,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
           }
           if (vShine > 0.01) {
             vec3 rw = inverseTransformDirection(reflect(-normalize(vViewPosition), nv), viewMatrix);
-            float fr = pow(1.0 - clamp(dot(nv, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+            float fr = pow(clamp(1.0 - dot(nv, normalize(vViewPosition)), 0.0, 1.0), 3.0);
             vec3 env = envRef(rw) * mix(diffuseColor.rgb * 1.25, vec3(1.0), fr * 0.5);
             outgoingLight = mix(outgoingLight, env * diffuseColor.rgb * 1.5 * (0.5 + 0.6 * lit), 0.42 * vShine);
           }

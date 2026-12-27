@@ -14,7 +14,7 @@ Vale acima de prazo, de beleza e de qualquer outra regra daqui. Já aconteceu du
 jogo pra todo mundo com Windows.
 
 1. **Nada vai pro ar sem abrir no Windows.** `.github/workflows/windows.yml` entra no jogo em Windows de verdade, com todas as classes e mapas,
-   todas as masmorras, todos os chefes e também no Firefox. Falhou um, não publica. **Nunca desligar, pular nem afrouxar esse teste pra publicar.**
+   todas as masmorras, todos os chefes e também no Firefox, e usa todas as habilidades no gráfico Alto procurando borrão preto. Falhou um, não publica. **Nunca desligar, pular nem afrouxar esse teste pra publicar.**
 2. **Conteúdo novo entra no teste no mesmo commit**: mapa e classe ganham linha na lista do `windows.yml`; masmorra e chefe entram sozinhos.
 3. **Mudança em programa de vídeo, material, luz ou carregamento** passa primeiro num ramo `conserto-*`, que roda o teste sem publicar.
 4. **Limites**: função de programa de vídeo com até duas saídas (`npm run video` barra), corpo até 6 milhões de pontos (`npm run corpos` barra), nada

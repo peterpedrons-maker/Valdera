@@ -48,6 +48,7 @@ void main() {
   vec2 px = 1.0 / uRes;
   vec2 uv = (gl_FragCoord.xy / uScale + uOffset) * px;
   vec4 col = texture2D(tColor, uv);
+  col.rgb = min(max(col.rgb, vec3(0.0)), vec3(60.0));
 #ifndef LISO
   float d = D(uv);
   vec2 offs[4];
@@ -145,7 +146,7 @@ varying vec2 vUv;
 void main() {
   // média de 4 pontos: um quarto do tamanho sem o brilho piscar
   vec3 c = (texture2D(tColor, vUv + uPx).rgb + texture2D(tColor, vUv - uPx).rgb + texture2D(tColor, vUv + vec2(uPx.x, -uPx.y)).rgb + texture2D(tColor, vUv + vec2(-uPx.x, uPx.y)).rgb) * 0.25;
-  if (!(c.r + c.g + c.b >= 0.0)) c = vec3(0.0); // pixel inválido não se espalha no brilho
+  c = min(max(c, vec3(0.0)), vec3(60.0)); // ponto inválido não se espalha no brilho (comparar com "se" não serve: o compilador do Windows apaga)
   float l = max(c.r, max(c.g, c.b));
   float k = smoothstep(uThreshold, uThreshold + 0.6, l);
   gl_FragColor = vec4(c * k, 1.0);

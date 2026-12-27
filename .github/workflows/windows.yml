@@ -25,6 +25,14 @@ jobs:
           - { cls: clerigo, mapa: masmorras }
           - { cls: guerreiro, mapa: chefes }
           - { cls: mago, mapa: vale, navegador: firefox }
+          - { cls: guerreiro, mapa: habilidades }
+          - { cls: paladino, mapa: habilidades }
+          - { cls: cacador, mapa: habilidades }
+          - { cls: barbaro, mapa: habilidades }
+          - { cls: mago, mapa: habilidades }
+          - { cls: clerigo, mapa: habilidades }
+          - { cls: bardo, mapa: habilidades }
+          - { cls: ladino, mapa: habilidades }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

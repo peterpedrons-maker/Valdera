@@ -1,6 +1,7 @@
 // Abre o jogo num navegador de verdade e entra com um personagem: falha se a placa de vídeo cair, se der erro ou se a tela de
 // carregar não acabar. Roda no Windows do GitHub (.github/workflows/windows.yml), porque é lá que mora o compilador de programas de
-// vídeo que já derrubou o jogo: no Linux tudo passava. Uso: node tools/abre-windows.mjs <endereço> <classe> <mapa | masmorras | chefes>
+// vídeo que já derrubou o jogo: no Linux tudo passava. Uso: node tools/abre-windows.mjs <endereço> <classe> <mapa | masmorras | chefes | habilidades>
+// `habilidades` usa todas da classe, com as duas armas, no gráfico Alto, e reprova se um pedaço da tela sair preto.
 // `masmorras` entra em todos os andares; `chefes` solta cada um no Campo de Prova e deixa ele bater. NAVEGADOR=firefox troca o Chrome.
 import { build } from "esbuild";
 import { chromium, firefox } from "playwright-core";
@@ -9,16 +10,16 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 const [url, cls = "guerreiro", mapa = "vale"] = process.argv.slice(2);
 mkdirSync("teste", { recursive: true });
-await build({ stdin: { contents: `import { newCharacter, saveCharacter } from "./src/sim/character.ts"; import { FLOORS, PORTALS } from "./src/sim/data/caves.ts"; import { MONSTERS } from "./src/sim/data/monsters.ts"; export const andares = FLOORS.filter((f) => f.id !== "prova").map((f) => [f.id, FLOORS.indexOf(f), PORTALS.find((p) => p.dir === "down" && p.floor === FLOORS.indexOf(f)).to]); export const chefes = Object.keys(MONSTERS).filter((k) => MONSTERS[k].boss); export function salva(c, m) { const q = newCharacter("Teste", c); q.mapa = m; saveCharacter(q); }`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: "teste/save.mjs", alias: { "@": resolve("src") }, loader: { ".webp": "empty", ".png": "empty" }, logLevel: "error" });
+await build({ stdin: { contents: `import { newCharacter, saveCharacter } from "./src/sim/character.ts"; import { FLOORS, PORTALS } from "./src/sim/data/caves.ts"; import { MONSTERS } from "./src/sim/data/monsters.ts"; import { SKILL } from "./src/sim/data/skills.ts"; export const golpes = (c) => Object.values(SKILL).filter((s) => (s.cls === c || !s.cls) && !s.soon && s.kind !== "passive").map((s) => s.id); export const andares = FLOORS.filter((f) => f.id !== "prova").map((f) => [f.id, FLOORS.indexOf(f), PORTALS.find((p) => p.dir === "down" && p.floor === FLOORS.indexOf(f)).to]); export const chefes = Object.keys(MONSTERS).filter((k) => MONSTERS[k].boss); export function salva(c, m) { const q = newCharacter("Teste", c); q.mapa = m; saveCharacter(q); }`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: "teste/save.mjs", alias: { "@": resolve("src") }, loader: { ".webp": "empty", ".png": "empty" }, logLevel: "error" });
 const guarda = {};
 globalThis.localStorage = { getItem: (k) => guarda[k] ?? null, setItem: (k, v) => void (guarda[k] = String(v)), removeItem: (k) => void delete guarda[k] };
-const dados = await import(pathToFileURL(resolve("teste/save.mjs")).href), prova = mapa === "chefes";
+const dados = await import(pathToFileURL(resolve("teste/save.mjs")).href), alto = mapa === "habilidades", prova = alto || mapa === "chefes";
 dados.salva(cls, mapa === "masmorras" || prova ? "vale" : mapa);
 const windows = process.platform === "win32";
 const b = await (process.env.NAVEGADOR === "firefox" ? firefox.launch({ firefoxUserPrefs: { "webgl.force-enabled": true, "media.volume_scale": "0.0" } }) : chromium.launch(windows ? { channel: "chrome", args: ["--use-gl=angle", "--use-angle=d3d11-warp", "--ignore-gpu-blocklist", "--mute-audio"] } : { args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio"], executablePath: process.env.CHROMIUM }));
 const p = await b.newPage({ viewport: { width: 640, height: 360 } }), erros = [];
 p.on("pageerror", (e) => erros.push(e.message));
-await p.addInitScript((g) => { for (const [k, v] of Object.entries(g)) if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("valdera-graficos", JSON.stringify({ modo: 3, auto: 3, v: 3 })); }, guarda);
+await p.addInitScript(([g, q]) => { for (const [k, v] of Object.entries(g)) if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("valdera-graficos", JSON.stringify({ modo: q, auto: q, v: 3 })); }, [guarda, alto ? 0 : 3]);
 await p.goto(url + "#teste");
 console.log("placa:", await p.evaluate(() => { const g = document.createElement("canvas").getContext("webgl2"), x = g?.getExtension("WEBGL_debug_renderer_info"); return g ? g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) : "sem webgl2"; }));
 await p.getByRole("button", { name: prova ? /Campo de Prova/ : /^(Entrar|Continuar|Jogar)/ }).first().click({ timeout: 60000 });
@@ -40,7 +41,34 @@ if (q.fora && mapa === "masmorras")
     if (q.caiu || erros.length) break;
     console.log("andar", id);
   }
-else if (q.fora && prova)
+else if (q.fora && alto) {
+  // toca o jogo na mão, um quadro de cada vez, e conta os pontos totalmente pretos de cada foto
+  const r = await p.evaluate(async ({ ids, cls }) => {
+    const G = window.__game, W = G.world, v = document.createElement("canvas"), x = v.getContext("2d", { willReadFrequently: true }), ruim = [];
+    (v.width = 320), (v.height = 180), cancelAnimationFrame(G.raf), (G.watchFps = () => {});
+    let T = performance.now() + 1e5, n = 0;
+    const desenha = G.pr.render, passo = (dt, on) => { (G.last = T), (T += dt * 1000), (G.pr.render = on ? desenha : () => {}), G.frame(T), cancelAnimationFrame(G.raf), (G.pr.render = desenha); };
+    const preto = () => { x.drawImage(G.canvas, 0, 0, 320, 180); const d = x.getImageData(0, 0, 320, 180).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] === 0) k++; return k; };
+    for (const outra of [false, true]) {
+      G.provaVeste.outra = outra, G.become(cls, 40);
+      for (let i = 0; i < 40; i++) passo(0.03), await new Promise((k) => setTimeout(k, 25));
+      for (const id of ids) {
+        for (const m of [...W.mobs]) W.remove(m);
+        G.release("lobo", 20, 2, false), (W.updateMob = () => {});
+        W.mobs.forEach((m, i) => { (m.sim.hp = m.sim.hpMax = 1e7), W.slide(m, W.me.x + 1, W.me.z - i, 0.01), (m.brecha = 5), (m.brechaT = 99), (m.angry = true); });
+        for (let i = 0; i < 12; i++) passo(0.04);
+        (W.target = W.mobs[0]), (W.auto = false), (W.cds = {}), (W.gcd = 0), (G.ch.d.mp = 9999), (G.ch.d.hp = G.ch.stats.hpMax * 0.5), W.cast(id);
+        for (let i = 0; i < 11; i++) { passo(0.03), passo(0.03, true); const k = preto(); n++; if (k > 40) { ruim.push(`${id} (${k} pontos)`); break; } }
+        for (let i = 0; i < 20; i++) passo(0.06);
+        await new Promise((k) => setTimeout(k));
+      }
+    }
+    return { n, ruim };
+  }, { ids: dados.golpes(cls), cls });
+  console.log(`${dados.golpes(cls).length} habilidades, ${r.n} fotos`), (q = await ve());
+  if (r.ruim.length) erros.push("saiu preto: " + r.ruim.join(", "));
+  if (r.n < 50) erros.push("o teste das habilidades não chegou a desenhar");
+} else if (q.fora && prova)
   for (const id of dados.chefes) {
     onde = id;
     await p.evaluate((id) => { const G = window.__game; G.release(id, 40, 1, false); G.ch.d.hp = G.ch.stats.hpMax; }, id);

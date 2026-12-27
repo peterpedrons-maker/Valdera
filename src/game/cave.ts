@@ -389,7 +389,7 @@ export function caveScene(i: number): CaveScene {
       },
       claro(x, z, w, d, k = 1) {
         // o dia entrando pela boca: mancha clara no chão, mais forte perto da saída
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; uniform float k; void main(){ float a = pow(1.0 - u.y, 1.6) * smoothstep(0.0, 0.06, u.y + (1.0 - k)) * smoothstep(0.0, 0.25, u.x) * smoothstep(1.0, 0.75, u.x); gl_FragColor = vec4(vec3(1.0, 0.94, 0.78) * a * k * 0.75, 1.0); }", uniforms: { k: { value: k } } }));
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; uniform float k; void main(){ float a = pow(clamp(1.0 - u.y, 0.0, 1.0), 1.6) * smoothstep(0.0, 0.06, u.y + (1.0 - k)) * smoothstep(0.0, 0.25, u.x) * smoothstep(1.0, 0.75, u.x); gl_FragColor = vec4(vec3(1.0, 0.94, 0.78) * a * k * 0.75, 1.0); }", uniforms: { k: { value: k } } }));
         m.position.set(f.ox + x, 0.13, f.oz + z);
         m.renderOrder = 4;
         group.add(m);

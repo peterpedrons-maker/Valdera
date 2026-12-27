@@ -14,8 +14,10 @@ const claro = (c: string) => CL.get(c) ?? (CL.set(c, "#" + new THREE.Color(c).le
 export const sorte = (k: number) => (rnd() - 0.5) * k;
 
 const VERT = `${RELEVO_GLSL}\nvarying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * tW(modelMatrix * vec4(position,1.0)); }`;
+// Na beirada suavizada (MSAA) a placa lê o vUv um tiquinho fora de 0 a 1. Potência de número negativo não existe: no Windows virava preto, e
+// o brilho espalhava. Por isso aqui ele já chega preso entre 0 e 1.
 const luz = (frag: string, u: Record<string, THREE.IUniform>) =>
-  new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: VERT, fragmentShader: `uniform vec3 uC; uniform float uK; uniform float uS; varying vec2 vUv;\n${frag}` });
+  new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: VERT, fragmentShader: `uniform vec3 uC; uniform float uK; uniform float uS; varying vec2 vUv;\n#define UV clamp(vUv, 0.0, 1.0)\n${frag.replace(/vUv/g, "UV")}` });
 // corte: a cabeça corre pelo arco e deixa a cauda; branco no fio, cor pra dentro, riscos finos
 const CORTE = `void main(){ float head = min(1.0, uK * 2.6), u = vUv.x, v = vUv.y;
   float tail = smoothstep(head - 0.75 + max(0.0, uK - 0.38) * 1.5, head, u) * step(u, head);
@@ -25,6 +27,7 @@ const CORTE = `void main(){ float head = min(1.0, uK * 2.6), u = vUv.x, v = vUv.
   gl_FragColor = vec4(mix(uC, vec3(1.0), smoothstep(0.8, 0.95, v) * 0.85) * 1.1, a); }`;
 const LANCA = `void main(){ float u = vUv.x, y = abs(vUv.y - 0.5) * 2.0, head = min(1.0, uK * 4.0);
   float w = (1.0 - pow(u / max(head, 0.01), 3.0)) * step(u, head) * smoothstep(0.0, 0.3, u + uK * 0.2);
+  w = max(w, 0.001);
   float a = smoothstep(w, w * 0.2, y) * step(0.01, w) * (1.0 - smoothstep(0.35, 1.0, uK));
   gl_FragColor = vec4(mix(uC, vec3(1.0), smoothstep(w * 0.3, 0.0, y) * 0.8), a * 0.9); }`;
 const ONDA = `void main(){ float u = abs(vUv.x - 0.5) * 2.0, v = vUv.y;

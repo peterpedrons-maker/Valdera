@@ -291,6 +291,8 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
   material de tipo novo entra lá. Transparente de dois lados leva `forceSinglePass: true`.
 - **Programa curto**: o compilador do Windows leva segundos com laço e fórmula comprida. O relevo entra nos materiais como mapa de
   alturas (`relevo.ts`), não como conta. Material com `onBeforeCompile` próprio chama `poeRelevo`; mapa novo ganha camada lá.
+- **Potência e raiz só de número preso** (`clamp`, `max`): na beirada suavizada o `vUv` passa um pouco de 0 a 1, e potência de negativo vira borrão preto no
+  Windows em gráfico Alto. No Linux e na qualidade mínima não aparece. `npm run video` barra a conta solta e o teste do Windows procura preto na tela.
 - **Efeito de habilidade nunca é escuro**: fumaça de magia usa `fx.nevoa` (miolo claro, corpo colorido, fagulha). Cinza ou preto no chão de pedra some
   ou parece sujeira. Escuro só como contorno fino atrás de um desenho claro.
 - **Função de shader tem uma saída só** (no máximo uma cedo; `npm run video` barra a terceira): guarde num valor e devolva no fim. Uma escada de `return` (a beirada recortada dos avisos) fez

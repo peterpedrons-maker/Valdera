@@ -88,8 +88,8 @@ void main() {
   col += vec3(0.5, 0.6, 0.42) * smoothstep(0.09, 0.0, ca) * (1.0 - smoothstep(0.1, 0.5, d)) * 0.3 * uEspuma;
 
   // reflexo: céu em cima, linha escura das árvores perto do horizonte
-  float ndv = max(dot(N, V), 0.0);
-  float fres = 0.05 + 0.8 * pow(1.0 - ndv, 3.2);
+  float ndv = clamp(dot(N, V), 0.0, 1.0);
+  float fres = 0.05 + 0.8 * pow(clamp(1.0 - ndv, 0.0, 1.0), 3.2);
   vec3 R = reflect(-V, N);
   float ry = max(R.y, 0.0);
   vec3 sky = mix(vec3(0.56, 0.68, 0.76), vec3(0.14, 0.32, 0.62), smoothstep(0.05, 0.6, ry));
