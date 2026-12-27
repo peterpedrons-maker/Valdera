@@ -23,8 +23,8 @@ import type { ClassId, Primary } from "@/sim/types";
 // jogo em tools/estudio.html — quando o visual mudar, é só fotografar de novo.
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
 const FOES = Object.values(MONSTERS).filter((t) => t.map || t.boss || ["ratazana", "morcego", "aranha", "esqueleto"].includes(t.id));
-const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago, clerigo };
-const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar pra trás" };
+const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago, clerigo, bardo: guerreiro };
+const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar pra trás", bardo: "Quem faz a luta caber numa canção" };
 
 // fagulhas da forja subindo na frente da vila
 function Embers() {

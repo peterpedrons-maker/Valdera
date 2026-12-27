@@ -471,10 +471,10 @@ function bodyGeometry(def: BodyDef) {
 }
 
 // ------------------------------------------------------------------ armas
-export type MainWeapon = "sword" | "greatsword" | "axe" | "bow" | "staff" | "crozier";
-export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand" | "bell";
+export type MainWeapon = "sword" | "greatsword" | "axe" | "bow" | "staff" | "crozier" | "lute";
+export type WeaponId = MainWeapon | "katana" | "mace" | "axes" | "crossbow" | "wand" | "bell" | "flute";
 // de que classe é cada arma, dito pela primeira arma dela
-export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff", crozier: "crozier", bell: "crozier" };
+export const MAIN_OF: Record<WeaponId, MainWeapon> = { greatsword: "greatsword", sword: "sword", axe: "axe", bow: "bow", staff: "staff", katana: "greatsword", mace: "sword", axes: "axe", crossbow: "bow", wand: "staff", crozier: "crozier", bell: "crozier", lute: "lute", flute: "lute" };
 
 export function paintGeo(g: Geo, hex: string): Geo {
   if (g.index) g = g.toNonIndexed();
@@ -575,7 +575,7 @@ function buildWeapon(id: WeaponId, v = 0): Geo {
   if (id === "axe") return buildAxe(v);
   if (id === "bow") return buildBow(v);
   if (id === "staff") return buildStaff(v);
-  if (id === "crozier" || id === "bell") return buildTema(id, 48 + Math.min(2, v)); // báculo e sineta só existem em tema
+  if (id === "crozier" || id === "bell" || id === "lute" || id === "flute") return buildTema(id, 48 + Math.min(2, v)); // báculo e sineta só existem em tema
   return { katana: buildKatana, mace: buildMace, axes: buildTwinAxe, crossbow: buildCrossbow, wand: buildWand }[id](v);
 }
 
@@ -946,6 +946,8 @@ export const WEAPON_INFO: Record<WeaponId, WeaponInfo> = {
   wand: { hand: "handR", trail: null, grip: null, tip: [0, 0, 0.42] },
   crozier: { hand: "handR", trail: [[0, 0, 0.5], [0, 0, 0.92]], grip: [0, 0, -0.3], tip: [0.03, 0, 0.8] },
   bell: { hand: "handR", trail: null, grip: null, tip: [0, 0, 0.3] },
+  lute: { hand: "handL", trail: null, grip: null, tip: [0, 0.05, -0.4] },
+  flute: { hand: "handR", trail: null, grip: [0, 0, 0.14], tip: [0, 0, 0.36] },
 };
 
 // onde a arma fica guardada fora de combate: osso, posição da empunhadura, direção da lâmina e
@@ -962,6 +964,8 @@ const STOW: Partial<Record<WeaponId, { bone: string; pos: V3; dir: V3; face: V3 
   crossbow: { bone: "chest2", pos: [0, -0.06, -0.2], dir: [0.3, 0.95, 0], face: [0, 0, -1] },
   wand: { bone: "hips", pos: [-0.2, 0.05, 0.05], dir: [-0.12, -0.92, -0.36], face: [1, 0, 0] },
   crozier: { bone: "chest2", pos: [0.05, -0.1, -0.2], dir: [0.4, 0.91, 0], face: [0, 0, -1] },
+  lute: { bone: "chest2", pos: [0.17, 0.3, -0.225], dir: [0.42, 0.9, 0.0], face: [0, 0, -1] },
+  flute: { bone: "hips", pos: [-0.2, 0.08, 0.04], dir: [-0.1, -0.97, -0.15], face: [1, 0, 0] },
   bell: { bone: "hips", pos: [-0.21, 0.06, 0.05], dir: [-0.1, -0.96, -0.2], face: [1, 0, 0] },
 };
 export const canStow = (id: WeaponId) => !!STOW[id];

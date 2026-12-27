@@ -164,7 +164,7 @@ export class Shots {
     // a mão solta um instante depois do começo do gesto
     const lead = Math.min(0.16, e.t * 0.55), n = e.n ?? 1;
     for (let i = 0; i < n; i++) {
-      const mag = cls === "mago" || cls === "clerigo", kind: Kind = mag ? (e.kind === "estaca" ? "ice" : "orb") : "arrow", col = e.kind === "auto" ? (cls === "mago" ? "#a8c0ff" : mag ? "#ffe2a0" : "") : color;
+      const mag = cls === "mago" || cls === "clerigo" || cls === "bardo", kind: Kind = mag ? (e.kind === "estaca" ? "ice" : "orb") : "arrow", col = e.kind === "auto" ? (cls === "mago" ? "#a8c0ff" : cls === "bardo" ? "#8fe8d0" : mag ? "#ffe2a0" : "") : color;
       this.fire(kind, col, this.hand(), to, e.t - lead, lead + i * 0.2, { sai: e.kind, size: e.kind === "auto" ? 0.85 : 1.25, arc: kind === "arrow" ? 0.12 : 0, hit: e.kind === "auto" ? undefined : () => this.vfx.ring(new THREE.Vector3(last.x, 0, last.z), 0.95, 0.28, col, 0.2) });
     }
   }

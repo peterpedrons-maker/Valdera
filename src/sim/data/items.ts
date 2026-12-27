@@ -126,8 +126,8 @@ const DIZ: Record<Fonte, (onde: string) => string> = { masmorra: (o) => `Arma de
 const r = (v: number) => Math.round(v);
 
 // armas que nasceram depois da oficina: as três faixas de baixo também são temas (48 enferrujado, 49 bronze, 50 ferro)
-const NOVAS = new Set<WeaponModel>(["crozier", "bell"]), FAIXA_NOVA: Record<number, number> = { 0: 48, 3: 49, 1: 50 };
-// as doze armas e o escudo de um nível: a comum de cada faixa e, com `tema`, as de masmorra e covil
+const NOVAS = new Set<WeaponModel>(["crozier", "bell", "lute", "flute"]), FAIXA_NOVA: Record<number, number> = { 0: 48, 3: 49, 1: 50 };
+// as catorze armas e o escudo de um nível: a comum de cada faixa e, com `tema`, as de masmorra e covil
 function armas(b: { key: string; faixa: string; level: number; gsVariant: number; shieldVariant: number }, tema?: Tema) {
   const L = b.level, i = BANDS.findIndex((q) => q.key === b.key);
   const rust = (n: string, end = "o") => (tema ? `${n} ${tema.de}` : i === 4 ? `${n} Temperad${end}` : i ? `${n} de ${b.faixa}` : `${n} Enferrujad${end}`);
@@ -157,6 +157,9 @@ function armas(b: { key: string; faixa: string; level: number; gsVariant: number
   // do Clérigo: menos ataque que as do Mago, e metade do requisito em Vitalidade
   arm({ id: "baculo", name: nome(["Báculo de Galho", "Báculo de Bronze", "Báculo de Ferro", "Báculo de Aço", "Báculo Temperado"], "Báculo"), cls: "clerigo", type: "crozier", train: "baculo", time: 1.7, range: 5, base: { matk: 14 + L * 4, acc: 13 + L * 1.3 }, req: { int: 9 + L * 0.8, vit: 5 + L * 0.25 } });
   arm({ id: "sineta", name: nome(["Livro Gasto e Sineta", "Livro e Sineta de Bronze", "Livro e Sineta de Ferro", "Livro e Sineta de Aço", "Livro e Sineta Temperada"], "Livro e Sineta"), cls: "clerigo", type: "bell", train: "sineta", time: 1.45, range: 5, base: { matk: 12 + L * 3.7, acc: 17 + L * 1.7 }, req: { int: 7 + L * 0.65, vit: 6 + L * 0.45 }, desc: "A sineta toca a luz, e o livro aberto diz onde ela cai." });
+  // do Bardo: entre as do Clérigo e as do Mago, com parte do requisito em Destreza
+  arm({ id: "alaude", name: nome(["Alaúde Rachado", "Alaúde de Bronze", "Alaúde de Ferro", "Alaúde de Aço", "Alaúde Temperado"], "Alaúde"), cls: "bardo", type: "lute", train: "alaude", time: 1.7, range: 5, base: { matk: 15 + L * 4.25, acc: 13 + L * 1.3 }, req: { int: 8 + L * 0.7, des: 6 + L * 0.35 }, desc: "Seis cordas e um corpo que aguenta pancada." });
+  arm({ id: "flauta", name: nome(["Flauta de Taquara", "Flauta de Bronze", "Flauta de Ferro", "Flauta de Aço", "Flauta Temperada"], "Flauta"), cls: "bardo", type: "flute", train: "flauta", time: 1.45, range: 5, base: { matk: 13 + L * 3.9, acc: 17 + L * 1.7 }, req: { int: 7 + L * 0.55, des: 8 + L * 0.55 }, desc: "Leve, aguda e certeira." });
   const mais = tema?.shield(L) ?? {}, esc: Partial<Stats> = { def: 6 + L * 1.8, block: 8 + L * 0.3 };
   for (const [k, v] of Object.entries(mais) as [StatKey, number][]) esc[k] = (esc[k] ?? 0) + v;
   add({
@@ -193,7 +196,7 @@ interface Family { key: string; cls: ClassId[]; names: Record<ArmorSlot, string>
 const FAMILIES: Family[] = [
   {
     // couro: menos defesa, mais esquiva
-    key: "couro", cls: ["cacador"], def: 0.74, req: (L) => ({ des: r(6 + L * 0.6) }),
+    key: "couro", cls: ["cacador", "bardo"], def: 0.74, req: (L) => ({ des: r(6 + L * 0.6) }),
     names: { head: "Capuz", chest: "Colete", shoulders: "Ombreiras", hands: "Braçadeiras", legs: "Calça", feet: "Botas" },
     tiers: [{ level: 10, of: "Couro Batido", faixa: "Couro Batido" }, { level: 20, of: "Couro Reforçado", faixa: "Couro Reforçado" }, { level: 30, of: "Couro Fervido", faixa: "Couro Fervido" }, { level: 40, of: "Couro de Lagarto", faixa: "Couro de Lagarto" }],
     plus: { head: (L) => ({ acc: 2 + L * 0.25 }), chest: (L) => ({ hpMax: 14 + L * 6, eva: 2 + L * 0.3 }), shoulders: (L) => ({ eva: 1 + L * 0.2 }), hands: (L) => ({ acc: 3 + L * 0.35 }), legs: (L) => ({ eva: 1 + L * 0.25 }), feet: (L) => ({ eva: 1 + L * 0.2 }) },

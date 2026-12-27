@@ -1207,6 +1207,8 @@ export const CLASS_APPEARANCE: Record<MainWeapon, Appearance> = {
   staff: { female: false, skin: "#f0bf9a", hair: "calvo", hair1: "#d4d6e2", hair2: "#ffffff", beard: "long", shirt: "#d8ccb0", pants: "#2a2450" },
   // Clérigo: cabelo curto grisalho, barba aparada, cara de quem escuta
   crozier: { female: false, skin: "#8a5638", hair: "short", hair1: "#4a4246", hair2: "#8a8288", beard: "short", shirt: "#e6decb", pants: "#4a4038" },
+  // Bardo: cabelo preto comprido, pele morena, cavanhaque e riso fácil
+  lute: { female: false, skin: "#cf9468", hair: "medio", hair1: "#2a1c22", hair2: "#6a3f4e", beard: "short", shirt: "#f0e2c4", pants: "#4a3048" },
 };
 
 export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {
@@ -1216,6 +1218,7 @@ export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {
   bow: { weapon: "arco-longo", head: "capuz-cacador", chest: "gibao-couro", shoulders: "ombreiras-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro", back: "capa-cacador" },
   staff: { weapon: "cajado-cristal", chest: "robe-arcano", shoulders: "gola-arcana", hands: "luvas-seda", feet: "sapatos-arcanos" },
   crozier: { weapon: "cajado-cristal", chest: "robe-arcano", hands: "luvas-seda", feet: "sapatos-arcanos" },
+  lute: { chest: "gibao-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" },
 };
 
 // formas de UMA peça de equipamento, soltas (pros ícones da mochila)

@@ -1,8 +1,8 @@
 import { mk, pas } from "./skills-molde";
 import type { Skill } from "./skills";
 
-// Habilidades do Clérigo (REGRAS.md, seção 10b). Mesmo molde das outras classes.
-const L = mk("clerigo");
+// Habilidades do Clérigo e do Bardo (REGRAS.md, seções 10c e 10d). Mesmo molde das outras classes.
+const L = mk("clerigo"), B = mk("bardo");
 export const SUPORTE: Skill[] = [
   L.s("basica", 1, { id: "centelha", name: "Centelha", kind: "bolt", mp: 9, cd: 4, power: 1.9, range: 6, color: "#ffe9a0", desc: "Uma faísca de luz: {p} de dano num alvo a até 6 quadrados." }),
   L.s("basica", 1, { id: "alento", name: "Alento", kind: "heal", mp: 26, cd: 8, val: [12, 24], valName: "Vida recuperada", color: "#a8ffc0", desc: "Um sopro morno na ferida: recupera {v} da vida máxima." }),
@@ -41,4 +41,43 @@ export const SUPORTE: Skill[] = [
   L.s("passiva", 15, pas("transbordo", "Transbordar", [25, 70], "#fff2c0", "Cura que passa da vida cheia não se perde: {v} do que sobra vira um véu, até 10% da vida máxima. Treina curando no meio da luta.")),
   L.s("passiva", 30, pas("vestes-bentas", "Vestes Bentas", [3, 15], "#e8dcc0", "+{v} na defesa das peças de roupa. Treina quando atacam você com a túnica no corpo.")),
   L.l("passiva", 60, "jejum", "Jejum", "As habilidades gastam menos mana."),
+  // ================================================================ Bardo
+  // As canções (kind `song`) ficam tocando até você parar ou trocar. Uma de cada vez: a que sai ainda ecoa por ECO segundos.
+  B.s("basica", 1, { id: "nota", name: "Nota Cortante", kind: "bolt", mp: 9, cd: 4, power: 2.0, range: 6, color: "#7fe0c8", desc: "Uma nota aguda que corta: {p} de dano num alvo a até 6 quadrados." }),
+  B.s("basica", 1, { id: "marcha", name: "Marcha", kind: "song", mp: 12, cd: 6, val: [6, 12], valName: "Dano a mais", color: "#ffc860", desc: "Canção. Enquanto toca, você causa {v} a mais de dano. Em luta, gasta um pouco de mana por segundo." }),
+  B.s("basica", 10, { id: "acorde", name: "Acorde Aberto", kind: "cone", mp: 14, cd: 8, power: 1.7, range: 3, color: "#ffb06a", desc: "Todas as cordas de uma vez: {p} de dano num leque de 3 quadrados à frente." }),
+  B.s("basica", 20, { id: "desafino", name: "Desafino", kind: "bolt", mp: 14, cd: 14, power: 1.2, range: 6, stun: 1.5, color: "#c8e04a", desc: "A nota errada, de propósito e bem no ouvido: {p} de dano, e o alvo fica atordoado por 1,5 segundo." }),
+  B.l("basica", 50, "ultima-nota", "Última Nota", "Um golpe enorme, só em alvo com menos de 25% da vida."),
+  B.l("basica", 60, "vaia", "Vaia", "Empurra tudo num leque à frente."),
+  B.s("geral", 1, { id: "refrao", name: "Refrão", kind: "buff", hot: "hp", mp: 22, cd: 24, dur: 8, val: [9, 16], valName: "Vida recuperada", color: "#ff9ab0", desc: "Um verso que todo mundo conhece: recupera {v} da vida máxima ao longo de 8 segundos." }),
+  B.s("geral", 1, { id: "passo-danca", name: "Passo de Dança", kind: "back", mp: 10, cd: 12, range: 3, slow: 2, color: "#ffd0e0", desc: "Gira e sai até 3 quadrados pra trás. Quem estava colado tropeça e fica lento por 2 segundos." }),
+  B.s("geral", 30, { id: "bis", name: "Bis!", kind: "buff", free: true, mp: 16, cd: 60, dur: 1, val: [30, 60], valName: "Recarga tirada", color: "#fff0a0", desc: "O povo pede de novo: tira {v} do que falta na recarga de todas as outras habilidades." }),
+  B.s("geral", 40, { id: "pausa", name: "Pausa", kind: "buff", free: true, mp: 18, cd: 45, dur: 3, val: [1.5, 3], unit: "s", valName: "Duração", color: "#d8e4f4", desc: "Silêncio de um compasso: por {v}, nenhum golpe acerta você. Atacar com uma habilidade quebra a pausa." }),
+  // ---- Guerra: as canções de ataque
+  B.p("guerra", 5, { id: "rufo", name: "Rufo", kind: "ring", mp: 14, cd: 9, power: 1.35, dur: 5, val: [10, 20], valName: "Dano tirado do inimigo", color: "#e8803a", desc: "Bate no corpo do instrumento como num tambor: {p} de dano em volta, e quem ouviu causa {v} menos dano por 5 segundos." }),
+  B.p("guerra", 15, { id: "hino-lamina", name: "Hino da Lâmina", kind: "song", mp: 20, cd: 6, val: [6, 12], valName: "Chance de crítico", color: "#ff7a5a", desc: "Canção. Enquanto toca, você tem {v} a mais de chance de crítico, e o crítico bate 20% mais forte." }),
+  B.p("guerra", 20, { id: "avancar", name: "Toque de Avançar", kind: "buff", mp: 26, cd: 40, dur: 8, val: [16, 30], valName: "Dano a mais", color: "#ffb030", desc: "O toque que manda ir pra cima: {v} a mais de dano por 8 segundos, somado à canção." }),
+  B.p("guerra", 30, { id: "hino-tempestade", name: "Hino da Tempestade", kind: "song", mp: 26, cd: 6, val: [9, 18], valName: "Velocidade", color: "#8ab8ff", desc: "Canção. Enquanto toca, seus golpes saem {v} mais rápido e as recargas andam {v} mais rápido." }),
+  B.l("guerra", 50, "hino-muralha", "Hino da Muralha", "Uma canção de defesa, pra hora em que o grupo só precisa aguentar.", 60),
+  B.l("guerra", 50, "compasso", "Compasso", "Cada quarto golpe do grupo é crítico certo."),
+  B.l("guerra", 70, "viva", "Viva!", "Cada inimigo que cai alonga os reforços do grupo."),
+  B.l("guerra", 80, "voz-estandarte", "Voz de Estandarte", "Suas canções alcançam muito mais longe."),
+  B.l("guerra", 90, "coro", "Coro", "Por alguns segundos, todas as suas canções tocam juntas."),
+  B.l("guerra", 100, "epopeia", "Epopeia", "O grupo inteiro luta como nas histórias. A habilidade máxima do caminho."),
+  // ---- Estrada: dano e truque, pra quem anda sozinho
+  B.p("estrada", 5, { id: "satira", name: "Sátira", kind: "bolt", mp: 13, cd: 9, power: 0.9, dot: 1.6, dur: 6, range: 6, color: "#b88aff", desc: "Uma rima maldosa que gruda na cabeça: {p} de dano na hora e mais {d} ao longo de 6 segundos." }),
+  B.p("estrada", 15, { id: "cantiga-eco", name: "Cantiga do Eco", kind: "song", mp: 20, cd: 6, val: [16, 30], valName: "Chance de eco", color: "#7ad0ff", desc: "Canção. Enquanto toca, cada golpe seu tem {v} de chance de ecoar e acertar de novo com 60% da força." }),
+  B.p("estrada", 20, { id: "solo", name: "Solo", kind: "bolt", mp: 22, cd: 13, power: 0.8, hits: 4, range: 6, color: "#ff8ad0", desc: "Dedos que ninguém acompanha: 4 notas seguidas, cada uma com {p} de dano." }),
+  B.p("estrada", 30, { id: "ciranda", name: "Ciranda", kind: "blast", mp: 22, cd: 16, power: 1.4, range: 6, delay: 0.5, root: 2.5, color: "#ffd84a", desc: "Ninguém resiste: {p} de dano numa área de 3 × 3, e quem estiver nela dança no mesmo lugar por 2,5 segundos." }),
+  B.l("estrada", 50, "corda-solta", "Corda Solta", "A próxima habilidade não espera recarga.", 60),
+  B.l("estrada", 50, "historia-pescador", "História de Pescador", "Deixa no lugar uma cópia sua, que os inimigos atacam."),
+  B.l("estrada", 70, "ninar", "Canção de Ninar", "Faz dormir quem ainda não apanhou."),
+  B.l("estrada", 80, "imitacao", "Imitação", "Devolve o último golpe forte que o inimigo usou."),
+  B.l("estrada", 90, "verso-praga", "Verso de Praga", "A Sátira passa de um inimigo pro outro."),
+  B.l("estrada", 100, "obra-vida", "Obra da Vida", "Um solo que ninguém esquece, porque quase ninguém sobra. A habilidade máxima do caminho."),
+  // ---- passivas
+  B.s("passiva", 10, pas("ouvido", "Ouvido Bom", [8, 40], "#ffe08a", "Suas canções ficam {v} mais fortes. Treina lutando com uma canção no ar.")),
+  B.s("passiva", 15, pas("contratempo", "Contratempo", [25, 80], "#ffb0d8", "O golpe automático logo depois de uma habilidade bate {v} mais forte. Treina acertando na hora certa.")),
+  B.s("passiva", 30, pas("casaco-estrada", "Casaco de Estrada", [3, 15], "#d0a878", "+{v} de esquiva com o gibão de couro no corpo. Treina quando atacam você.")),
+  B.l("passiva", 60, "fama", "Fama", "Quem já ouviu falar de você cobra menos e paga mais."),
 ];

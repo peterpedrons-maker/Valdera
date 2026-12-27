@@ -86,7 +86,7 @@ export function newCharacter(name: string, cls: ClassId): CharacterData {
   return d;
 }
 
-export const ROUPA: Record<ClassId, string> = { guerreiro: "armadura", paladino: "placas-sagradas", cacador: "couro-leve", barbaro: "peles", mago: "tecido-runico", clerigo: "vestes-bentas" };
+export const ROUPA: Record<ClassId, string> = { guerreiro: "armadura", paladino: "placas-sagradas", cacador: "couro-leve", barbaro: "peles", mago: "tecido-runico", clerigo: "vestes-bentas", bardo: "casaco-estrada" };
 
 export class Character {
   d: CharacterData;
@@ -116,7 +116,7 @@ export class Character {
   recompute() {
     // a passiva que melhora a roupa de cada classe: só conta com a peça do peito vestida
     const id = ROUPA[this.d.cls], on = !!this.d.equip.chest && this.passive(id), v = on ? skillVal(SKILL[id], this.trainLv(id)) : 0;
-    const train = { weapon: this.trainLv(this.weaponTrain), armor: id === "couro-leve" || id === "tecido-runico" ? 0 : v, eva: id === "couro-leve" ? v : 0, mres: id === "tecido-runico" ? v : 0, shield: this.trainLv("escudo"), crit: this.passive("olho") ? skillVal(SKILL.olho, this.trainLv("olho")) : 0, hp: this.hpPct };
+    const train = { weapon: this.trainLv(this.weaponTrain), armor: id === "couro-leve" || id === "casaco-estrada" || id === "tecido-runico" ? 0 : v, eva: id === "couro-leve" || id === "casaco-estrada" ? v : 0, mres: id === "tecido-runico" ? v : 0, shield: this.trainLv("escudo"), crit: this.passive("olho") ? skillVal(SKILL.olho, this.trainLv("olho")) : 0, hp: this.hpPct };
     const r = computeStats(this.d.cls, this.d.level, this.prim, this.d.equip, train);
     this.stats = r.stats;
     const prato = this.d.comida && ITEM_TPL[this.d.comida.id]?.comida, s = this.stats;
