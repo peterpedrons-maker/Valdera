@@ -717,7 +717,7 @@ function waterfall(S: Site) {
     for (let i = 0; i <= NX; i++) {
       const u = i / NX - 0.5, v = j / NY;
       const w = 4.6 + v * 1.5;
-      pos.push(x - 2.7 + 2.5 * Math.pow(clamp(v, 0.0, 1.0), 0.45) + Math.cos(u * 9) * 0.14, H * (1 - v) - 0.1, z + u * w);
+      pos.push(x - 2.7 + 2.5 * Math.pow(v, 0.45) + Math.cos(u * 9) * 0.14, H * (1 - v) - 0.1, z + u * w);
       uv.push(u + 0.5, v);
     }
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
