@@ -518,7 +518,7 @@ export class VFX {
       uniforms: { uColor: { value: new THREE.Color(color) }, uA: { value: 1 }, uT: { value: 0 } },
       vertexShader: RELEVO_GLSL + `varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 wp = viewMatrix * tW(modelMatrix * vec4(position,1.0)); vN = normalize(normalMatrix * normal); vV = normalize(-wp.xyz); vY = position.y; gl_Position = projectionMatrix * wp; }`,
       fragmentShader: `uniform vec3 uColor; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying float vY;
-        void main(){ float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 2.2); float band = 0.5 + 0.5 * sin(vY * 14.0 - uT * 6.0);
+        void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); float band = 0.5 + 0.5 * sin(vY * 14.0 - uT * 6.0);
           gl_FragColor = vec4(uColor * (f * 1.6 + band * 0.12), (f * 0.9 + 0.08) * uA); }`,
     });
     const m = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 16), mat);

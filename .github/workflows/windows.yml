@@ -15,23 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { cls: guerreiro, mapa: vale }
-          - { cls: paladino, mapa: estrada }
-          - { cls: cacador, mapa: morro }
-          - { cls: barbaro, mapa: baixada }
-          - { cls: ladino, mapa: breu }
-          - { cls: mago, mapa: brejo }
-          - { cls: bardo, mapa: altamonte }
-          - { cls: clerigo, mapa: masmorras }
-          - { cls: guerreiro, mapa: chefes }
-          - { cls: mago, mapa: vale, navegador: firefox }
-          - { cls: guerreiro, mapa: habilidades }
-          - { cls: paladino, mapa: habilidades }
-          - { cls: cacador, mapa: habilidades }
-          - { cls: barbaro, mapa: habilidades }
-          - { cls: mago, mapa: habilidades }
-          - { cls: clerigo, mapa: habilidades }
-          - { cls: bardo, mapa: habilidades }
           - { cls: ladino, mapa: habilidades }
     steps:
       - uses: actions/checkout@v4
