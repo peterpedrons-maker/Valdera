@@ -23,6 +23,7 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
   const [lv, setLv] = useState(lo);
   const [n, setN] = useState(1);
   const [match, setMatch] = useState(true);
+  const [ossos, setOssos] = useState(false);
   const cls = game.ch.d.cls;
   // roupa e arma escolhidas ("" = a melhor do nível); escolher algo acima do seu nível leva você até ele
   const { roupa = "", arma = "", outra = false, via = 0 } = game.provaVeste;
@@ -70,6 +71,7 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
       <div className="row">
         <Btn main onClick={() => game.release(id, lv, n, match)}>Soltar</Btn>
         <Btn onClick={() => game.clearMobs()}>Limpar</Btn>
+        <Btn onClick={() => game.release("boneco-treino", hud.level, 1, false)}>Boneco de treino</Btn>
       </div>
       <hr />
       <div className="who" role="radiogroup" aria-label="Sua classe">
@@ -100,6 +102,7 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
           {PATHS[cls]!.map((k, i) => <button key={k.id} role="radio" aria-checked={via === i} className={via === i ? "on" : ""} onClick={() => veste(cls, hud.level, roupa, arma, outra, i)}>{k.name}</button>)}
         </div>
       )}
+      <Check on={ossos} onChange={() => (setOssos(!ossos), game.verEsqueleto(!ossos))}>Ver o esqueleto (azul: esquerda, vermelho: direita)</Check>
       <Check on={match} onChange={() => setMatch(!match)}>Ficar no nível do monstro ao soltar</Check>
     </div>
   );

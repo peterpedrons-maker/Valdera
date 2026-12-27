@@ -5,7 +5,7 @@ import { CLIPS } from "./clips";
 import { GAIT } from "./gait";
 import { esculpir } from "./escultor";
 import { faceLook, type Appearance, type Equipment } from "./gear";
-import { AUTOS, correr, coreo, guarda } from "./coreos";
+import { AUTOS, correr, coreo, DESCANSOS, guarda, vida } from "./coreos";
 import { CapeWind } from "./jiggle";
 import { LEAN, turnTo } from "./stance";
 import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, PARES, type WeaponId } from "./rig";
@@ -25,7 +25,7 @@ const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GA
 const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
-const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1);
+const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1), AXX = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0);
 
 const TAMPO_Q = new THREE.Quaternion(), TAMPO_N = new THREE.Vector3();
 export class Hero {
@@ -40,7 +40,7 @@ export class Hero {
   ready = false; // a malha já chegou
   private look = 0;
   facing = Math.PI;
-  private action: { t: number; dur: number } | null = null;
+  private action: { t: number; dur: number; leve?: boolean } | null = null; // leve: descanso ou gesto, larga na hora se precisar
   private swingN = 0;
   private bareT = 0; // escudo ou machado voando: some da mão até voltar
   private sat = 0; // 0 em pé · 1 sentando · 2 sentado
@@ -100,6 +100,7 @@ export class Hero {
     const c = coreo(id, this.weapon);
     if (!c) return false;
     this.draw();
+    this.idleT = 0;
     this.anim.play(c, 0.05, speed);
     this.action = { t: 0, dur: c.dur / speed };
     return true;
@@ -128,24 +129,47 @@ export class Hero {
   bare(t: number) {
     this.bareT = t;
   }
-  hurt() {
+  // gesto ou reação de coreo-vida.ts; não interrompe golpe nem quem está sentado
+  private folga = 0; // tempo até poder se abalar de novo
+  gesto(id: string, fade = 0.09, leve = false) {
+    if (this.dead || this.sat || (this.action && !this.action.leve)) return false;
+    const c = vida(id, this.weapon, !this.armed);
+    if (!c) return false;
+    this.anim.play(c, fade);
+    this.idleT = 0;
+    this.action = { t: 0, dur: c.dur, leve };
+    return true;
+  }
+  // `de`: de onde veio (mundo; null = da frente) · `forte`: passa de um pedaço da vida
+  hurt(de: THREE.Vector3 | null = null, forte = false) {
+    this.empurra(de, forte ? 1.5 : 0.9);
+    if (forte && this.folga <= 0 && !this.andando && this.gesto(Math.random() < 0.5 ? "tranco" : "tranco2", 0.03)) this.folga = 1.4;
     this.flashT = 0.12;
     this.flashC.set("#ff2a1a");
     this.rig.face?.flash("hurt", 0.4);
+  }
+  // o corpo cede pra longe de quem bateu
+  empurra(de: THREE.Vector3 | null, k: number) {
+    const d = de ? this.last.clone().sub(de).setY(0) : new THREE.Vector3(-Math.sin(this.facing), 0, -Math.cos(this.facing));
+    if (d.lengthSq() < 1e-4) return;
+    this.art.impulso(d.normalize().applyAxisAngle(UP, (Math.random() - 0.5) * 0.9), k);
+  }
+  esquiva() {
+    if (this.andando || !this.gesto(Math.random() < 0.5 ? "esquiva" : "esquiva2", 0.03)) this.empurra(null, 0.7);
+  }
+  apara(de: THREE.Vector3 | null = null) {
+    if (this.andando || !this.armed || !this.gesto("apara", 0.03)) this.empurra(de, 0.6);
   }
   glow(color: string) {
     this.flashT = 0.3;
     this.flashC.set(color);
   }
-  gesture(clip: string) {
-    if (this.dead || this.action) return;
-    this.anim.play(CLIPS[clip], 0.15);
-    this.action = { t: 0, dur: CLIPS[clip].dur };
-  }
   die() {
     this.dead = true;
     this.action = null;
-    this.anim.play(CLIPS.die, 0.06);
+    // três jeitos de cair: de lado, de joelhos e de costas
+    const q = Math.floor(Math.random() * 3);
+    this.anim.play(q ? vida(q === 1 ? "joelhos" : "costas", this.weapon)! : CLIPS.die, 0.06);
     this.rig.face?.flash("hurt", 99);
   }
   revive() {
@@ -175,6 +199,9 @@ export class Hero {
     return this.ferr.localToWorld(new THREE.Vector3(0, -0.1, z));
   }
   // a animação passou por este instante agora?
+  private andando = false;
+  private ultimo = ""; // descanso anterior, pra não repetir
+  private arranco = 0;
   private antesT = 0;
   passou(t: number) {
     return this.antesT < t && this.anim.time >= t;
@@ -188,10 +215,13 @@ export class Hero {
     this.last.copy(pos);
     // vira pra direção exata do passo (diagonal também), num giro macio: travar em 4 lados fazia
     // o corpo andar de lado e dar tranco a cada curva do caminho
-    const turn = turnTo(this.facing, facing, dt * 15);
+    const falta = Math.abs(turnTo(this.facing, facing, 1)), turn = turnTo(this.facing, facing, dt * 15);
     this.facing += turn;
     if (!this.dead) {
-      if (combat && !this.armed) this.draw();
+      if (combat && !this.armed) {
+        this.draw();
+        if (this.action?.leve) this.action = null; // largou o descanso pra lutar
+      }
       if (!combat && this.armed && this.stowT < 0 && !this.action) {
         this.stowT = 0;
         this.over.play(HIP.has(this.weapon) ? GAIT.stowHip : GAIT.stowBack, 0);
@@ -199,7 +229,7 @@ export class Hero {
       if (this.action) {
         const a = this.action;
         a.t += dt;
-        if (a.t >= a.dur || (moving && a.t > 0.42)) this.action = null;
+        if (a.t >= a.dur || (moving && (a.leve || a.t > 0.42))) this.action = null;
       }
       const parado = chan === "montaria" || (chan && chan.startsWith("colher")) ? CLIPS[chan] : chan && !sit && !moving ? coreo(chan, this.weapon) : null;
       if (parado) {
@@ -225,27 +255,31 @@ export class Hero {
         if (moving) {
           this.anim.play(stowed ? GAIT.jog : RUN[this.weapon] ?? correr(this.weapon), 0.12, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
           this.idleT = 0;
+          if (!this.andando) this.arranco = 1;
           this.ran += dt;
         } else {
           // parou de correr: planta o pé, o corpo passa um pouco e volta
-          if (this.ran > 0.55 && stowed) (this.anim.play(GAIT.halt, 0.09), (this.action = { t: 0, dur: GAIT.halt.dur }));
+          if (this.ran > 0.55 && stowed) (this.anim.play(GAIT.halt, 0.09), (this.action = { t: 0, dur: GAIT.halt.dur, leve: true }));
+          else if (this.ran > 0.55) this.gesto("freia", 0.07, true);
+          else if (falta > 1.1 && !this.action) this.gesto("vira", 0.05, true); // virou no lugar: troca os pés
           const settle = !!this.action;
           this.ran = 0;
           if (!settle) {
           this.idleT += dt;
           const rest = stowed ? GAIT.rest : guarda(this.weapon);
-          if (this.idleT > 9 && stowed) {
-            this.idleT = 0;
-            const c = Math.random() < 0.5 ? GAIT.restHips : GAIT.restRoll;
-            this.anim.play(c, 0.2);
-            this.action = { t: 0, dur: c.dur };
-          } else this.anim.play(rest, 0.22, 1, false);
+          if (this.idleT > this.pausa) this.descansa(stowed);
+          else this.anim.play(rest, 0.22, 1, false);
           }
         }
       }
     }
+    this.andando = moving;
+    this.folga -= dt;
     this.antesT = this.anim.time;
     this.anim.update(dt);
+    // largada: o tronco vai na frente dos pés, e a passada alcança
+    this.arranco = Math.max(0, this.arranco - dt * 3.6);
+    if (this.arranco > 0.01) this.rig.bones.spine.quaternion.multiply(BANK.setFromAxisAngle(AXX, 0.3 * Math.sin(Math.sqrt(this.arranco) * Math.PI)));
     this.stride(dt, moving, speed);
     this.stow(dt);
     const X = this.anim.ex, exact = !!this.anim.clip?.exact;
@@ -295,6 +329,18 @@ export class Hero {
     this.flashT = Math.max(0, this.flashT - dt);
     const m = this.rig.material as THREE.MeshToonMaterial;
     m.emissive.copy(this.flashC).multiplyScalar(this.flashT > 0 ? Math.min(0.6, this.flashT * 5) : 0);
+  }
+
+  // parado há um tempo: em paz, um descanso qualquer ou o jeito da classe; de arma na mão, o floreio dela
+  private pausa = 6;
+  private descansa(stowed: boolean) {
+    this.pausa = (stowed ? 6 : 7) + Math.random() * 6;
+    if (!stowed) return void this.gesto("floreio", 0.2, true);
+    const l = [...DESCANSOS, "jeito", "jeito", "jeito", "restHips", "restRoll"].filter((q) => q !== this.ultimo), id = (this.ultimo = l[Math.floor(Math.random() * l.length)]);
+    if (!GAIT[id]) return void this.gesto(id, 0.3, true);
+    this.anim.play(GAIT[id], 0.2);
+    this.idleT = 0;
+    this.action = { t: 0, dur: GAIT[id].dur, leve: true };
   }
 
   // golpeando enquanto anda: as pernas seguem na passada e só o tronco faz o golpe

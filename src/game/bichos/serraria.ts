@@ -132,4 +132,29 @@ function barroso(): Def {
     },
   });
 }
-export const SERRARIA_BICHOS: Record<string, () => Def> = { "cupim-soldado": cupim, "serragem-viva": serragem, "lamina-solta": lamina, "caixao-raiz": caixao, barroso };
+// ================================================================= boneco de treino do pátio: estaca, travessa, palha amarrada e um elmo que ninguém quis de volta
+function boneco(): Def {
+  const PA = "#d8b25e", PD = "#a07c38", ES = "#c9b38a", ED = "#9a845e", CO = "#7a5432", r = dado(5);
+  const b: Bone[] = [
+    { at: [0, 0.1, 0], parent: -1, prims: [box([0, 0.05, 0], [0.42, 0.045, 0.075], CD, 0.012), box([0, 0.052, 0], [0.075, 0.043, 0.42], CD, 0.012), ...[0, 1, 2, 3].map((i) => { const a = i * PI / 2 + PI / 4; return cone([sin(a) * 0.24, 0.08, cos(a) * 0.24], [0, 0.4, 0], 0.035, 0.035, CL, 0.004); }), cone([0, 0.06, 0], [0, 0.6, 0], 0.062, 0.056, CD, 0.004)] },
+    // corpo: saco de estopa estufado de palha, com alvo pintado e costura
+    { at: [0, 0.5, 0], parent: 0, prims: [cone([0, 0.5, 0], [0, 1.5, 0], 0.05, 0.045, CD, 0.004), ell([0, 0.86, 0], [0.24, 0.3, 0.19], ES, 0.04), ell([0, 1.08, 0], [0.27, 0.19, 0.19], ES, 0.05), ...[0.72, 0.98].map((y) => ring([0, y, 0], y < 0.8 ? 0.225 : 0.25, 0.017, CO, 0.004, { sz: 0.8 } as Partial<Prim>)),
+      ...[[0.15, "#b83a2e"], [0.105, "#f0e6d0"], [0.06, "#b83a2e"]].map(([R0, c], i) => paint(ell([0, 0.93, 0.18], [R0 as number, R0 as number, 0.09 + i * 0.002], c as string))),
+      ...R(16, (a) => cone([sin(a) * 0.17, 0.62, cos(a) * 0.13], [sin(a) * (0.24 + r() * 0.07), 0.46 - r() * 0.08, cos(a) * (0.2 + r() * 0.06)], 0.026, 0.006, r() < 0.4 ? PD : PA, 0.006)),
+      // travessa com mangas de palha amarrada nas pontas
+      cone([-0.66, 1.14, 0], [0.66, 1.14, 0], 0.038, 0.038, CD, 0.003), ...both((s) => [cone([0.24 * s, 1.14, 0], [0.56 * s, 1.13, 0], 0.1, 0.075, ES, 0.03), ring([0.55 * s, 1.13, 0], 0.001, 0.08, CO, 0.004), ...R(7, (a) => cone([0.56 * s, 1.13 + sin(a) * 0.04, cos(a) * 0.04], [(0.7 + r() * 0.07) * s, 1.11 + sin(a) * 0.1, cos(a) * 0.1], 0.02, 0.005, r() < 0.4 ? PD : PA, 0.004))]) ] },
+    // cabeça de saco, boca costurada, elmo amassado
+    { at: [0, 1.28, 0], parent: 1, prims: [ell([0, 1.42, 0], [0.155, 0.17, 0.155], ES, 0.03), ring([0, 1.28, 0], 0.1, 0.022, CO, 0.006), ...both((s) => [box([0.058 * s, 1.44, 0.148], [0.026, 0.007, 0.012], DK, 0.002, [0, 0, 0.78]), box([0.058 * s, 1.44, 0.148], [0.026, 0.007, 0.012], DK, 0.002, [0, 0, -0.78])]), box([0, 1.355, 0.142], [0.065, 0.006, 0.012], CO, 0.002), ...[-0.045, -0.015, 0.015, 0.045].map((x) => box([x, 1.355, 0.146], [0.005, 0.018, 0.01], CO, 0.001)),
+      ell([0, 1.555, -0.005], [0.17, 0.09, 0.17], FE, 0.004), ring([0, 1.485, -0.005], 0.17, 0.018, AD, 0.004), cone([0, 1.6, -0.005], [0, 1.68, -0.005], 0.022, 0.006, AD, 0.004), box([0, 1.45, 0.166], [0.014, 0.05, 0.01], AD, 0.002), ...R(8, (a) => cone([sin(a) * 0.12, 1.33, cos(a) * 0.12], [sin(a) * 0.2, 1.24, cos(a) * 0.2], 0.018, 0.004, PA, 0.004)), ED ? ell([0.09, 1.55, 0.12], [0.03, 0.03, 0.02], ED, 0.004) : []].flat() },
+  ];
+  let bate = 0, antes = "";
+  return base({ bones: b, top: 1.7, scale: 1.12, voxel: 0.0145, k: 0.01, anim: ({ t, st, k, B, root }) => {
+    if (st === "hit" && antes !== "hit") bate = t;
+    antes = st;
+    // leva a pancada, balança na estaca e assenta
+    const q = Math.max(0, t - bate), w = bate ? Math.exp(-q * 3.2) * sin(q * 15) : 0, dead = st === "dead" ? k : 0;
+    root.rotation.set(-1.4 * dead, 0, 0), E(B[1], -0.26 * w, 0.16 * w, 0.1 * Math.exp(-q * 3) * sin(q * 11)), E(B[2], -0.36 * Math.exp(-q * 2.6) * sin(q * 13 - 0.7) * (bate ? 1 : 0), 0.05 * sin(t * 0.7), 0);
+  } });
+}
+
+export const SERRARIA_BICHOS: Record<string, () => Def> = { "boneco-treino": boneco, "cupim-soldado": cupim, "serragem-viva": serragem, "lamina-solta": lamina, "caixao-raiz": caixao, barroso };

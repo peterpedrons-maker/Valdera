@@ -79,7 +79,7 @@ const FAMILIA: Record<string, string> = {
   pedra: "jacente:.95 rocha-rolante:1.2 golem-sal:.9 golem-sal-menor:1.4 bloco-vivo:1.1 golem-pedra:.8 guardiao-pedra:.75 anjo-pedra:.9 estatua-viva:.9 colosso-basalto:.5 coracao-pedra:.55 broca:.7 rebolo:1.25 casal:.65",
   metal: "golem-ferro:.8 carrinho:1.3 ancora:.7 corrente:1.4 tenaz:1.2 automato:1 armadura-vazia:1 carroca-guerra:.7 fole:1.1",
   planta: "espinheiro:1 tronco-vivo:.7 cogumelo:1.4 planta-boca:.9 arbusto-chamas:1.1 rosa-brava:.7",
-  palha: "espantalho:1 abobora:1.2 joao-palha:.8",
+  palha: "espantalho:1 boneco-treino:1.1 abobora:1.2 joao-palha:.8",
   gosma: "gosma:1 gosma-menor:1.4 agua-viva:1 bolha-enxofre:1 frasco:1.2 massa-azeda:1.1",
   mar: "velho-casco:.55 caranguejo:1 caranguejo-carniceiro:.8 polvo:.7 peixe-lanterna:1.2 estrela-espinho:1.3 pitu-loca:1.05",
   gelo: "gelo-vivo:1",

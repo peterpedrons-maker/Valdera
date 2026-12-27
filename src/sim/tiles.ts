@@ -1816,6 +1816,10 @@ export class TileWorld {
       if (this.rng.chance(dt * 1.4)) m.facing += this.rng.range(-1.4, 1.4);
       return void this.setState(m, "idle");
     }
+    if (T?.boneco) {
+      s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * 0.12 * dt);
+      return void this.setState(m, m.hurtT > 0 ? "hit" : "idle");
+    }
     if (B.habits(this, m, dt, dist)) return;
     // preparando um golpe marcado, ou no meio dele
     if (m.busy > 0) {

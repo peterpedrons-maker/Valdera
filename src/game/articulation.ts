@@ -89,6 +89,7 @@ export class Articulation {
   private pads: boolean;
   private breathe: number;
   private t = Math.random() * 10;
+  private arco: Record<string, { q: THREE.Quaternion; f: number }> = {}; // o que cada membro fez no quadro anterior
   private curl = { L: [...HAND_POSES.relax], R: [...HAND_POSES.relax] };
 
   constructor(bones: Record<string, THREE.Bone>, opts: ArticulationOptions = {}) {
@@ -109,6 +110,15 @@ export class Articulation {
   // zera as molas (teleporte, troca brusca) — a próxima atualização parte da pose alvo
   reset() {
     for (const s of this.springs) s.init = false;
+  }
+
+  // pancada: o tronco é jogado na direção `d` (mundo) e a cabeça chicoteia pro outro lado; as molas trazem de volta
+  impulso(d: THREE.Vector3, k: number) {
+    va.set(d.z, 0, -d.x).normalize();
+    for (const s of this.springs) {
+      const f = ({ spine: 3.4, chest2: 6.5, head: -7, upperArmL: 3, upperArmR: 3, foreArmL: -5, foreArmR: -4 } as Record<string, number>)[s.bone.name];
+      if (f) s.w.addScaledVector(va, f * k);
+    }
   }
 
   private sway(w: number) {
@@ -158,7 +168,13 @@ export class Articulation {
     for (const name of SPLIT) {
       const a = B[name], b = B[name + "2"];
       if (!a || !b) continue;
-      const q = a.quaternion;
+      const q = a.quaternion, m0 = (this.arco[name] ??= { q: q.clone(), f: 0 });
+      // velocidade da dobra: é ela que arqueia o osso (abaixo)
+      if (dt > 0) {
+        qc.copy(m0.q).invert().multiply(q);
+        const w = (2 * Math.atan2(qc.x, qc.w < 0 ? -qc.w : qc.w) * (qc.w < 0 ? -1 : 1)) / dt;
+        m0.f += (THREE.MathUtils.clamp(w * 0.013, -0.2, 0.2) - m0.f) * Math.min(1, dt * 26), m0.q.copy(q);
+      }
       qd.set(0, q.y, 0, q.w);
       const m = Math.hypot(qd.y, qd.w);
       if (m < 1e-6) {
@@ -170,6 +186,16 @@ export class Articulation {
       qb.copy(q).multiply(qd.invert()); // swing = q · torção⁻¹
       a.quaternion.copy(qb).multiply(qc);
       b.quaternion.copy(qc);
+    }
+    // 1c. arco: no movimento rápido o membro não vai reto como um pau. O meio puxa na frente e as pontas vêm atrás; a ponta de
+    //     cada osso continua no lugar (o que a 1ª metade gira, a 2ª desfaz), então pé no chão e mão no cabo não saem do lugar
+    for (const name of SPLIT) {
+      const a = B[name], b = B[name + "2"], f = this.arco[name]?.f ?? 0;
+      if (!a || !b || Math.abs(f) < 0.004) continue;
+      const c = b.children.find((o) => (o as THREE.Bone).isBone);
+      a.quaternion.multiply(qc.setFromAxisAngle(X, f));
+      if (c) c.quaternion.premultiply(qd.copy(b.quaternion).invert().multiply(qa.setFromAxisAngle(X, f)).multiply(b.quaternion));
+      b.quaternion.premultiply(qc.setFromAxisAngle(X, -2 * f));
     }
     // respiração: peito expande, ombros sobem levemente
     const br = Math.sin(this.t * 2.3) * this.breathe;

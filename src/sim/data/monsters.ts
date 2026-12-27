@@ -51,6 +51,7 @@ export interface Traits {
   seta?: boolean; // atira flecha, pedra ou bala (o resto é magia: a resistência mágica segura)
   kite?: boolean; // recua se você encosta
   still?: boolean; // não anda
+  boneco?: boolean; // boneco de treino: apanha, não revida e se refaz
   calm?: number; // fica parado feito estátua até você chegar a esta distância
   flee?: boolean; // roubou, foge
   alarm?: boolean; // apanhou: chama todo mundo em volta

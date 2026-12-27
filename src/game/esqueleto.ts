@@ -4,7 +4,7 @@ import type { Rig } from "./rig";
 // Esqueleto à mostra: a ferramenta de conferir animação. Lado esquerdo azul, lado direito vermelho, coluna clara; o que está
 // atrás do corpo escurece e o que está na frente cobre, então se lê num olhar qual braço e qual perna passam por cima.
 // Cada osso comprido aparece como é no boneco: dois pedaços, com a junta do meio menor (é nela que o membro torce e arqueia).
-const L = "#2f80ff", R = "#ff3a30", C = "#f2e9d2";
+const L = "#2f80ff", R = "#ff3a30", C = "#c9bd9e";
 type Seg = [de: string, ate: string, cor: string, raio: number];
 const membro = (s: "L" | "R", c: string): Seg[] => [
   ["chest2", `clavicle${s}`, c, 0.016], [`clavicle${s}`, `upperArm${s}`, c, 0.02],
@@ -32,7 +32,7 @@ export class Esqueleto {
   }
   ver(on: boolean) {
     this.group.visible = on;
-    this.rig.mesh.visible = !on;
+    this.corpo(!on);
   }
   // chamar depois de o corpo já estar na pose do quadro
   update(cam: THREE.Camera) {
@@ -62,6 +62,11 @@ export class Esqueleto {
   }
   dispose() {
     this.group.removeFromParent();
-    this.rig.mesh.visible = true;
+    this.corpo(true);
+  }
+  // só a pele some: a arma e o escudo continuam na mão do esqueleto
+  private corpo(on: boolean) {
+    this.rig.material.visible = on;
+    if (this.rig.face) this.rig.face.mesh.visible = on;
   }
 }

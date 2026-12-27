@@ -331,6 +331,8 @@ add("rebolo", "Rebolo", "pedra", [34, 36], "Pedra de afiar solta: desce a sala e
 add("massa-azeda", "Massa Azeda", "comum", [34, 36], "Gruda no pé. Morta, cresce de novo em duas", [alvo(0.8, 3, { fx: { slow: 3 }, name: "Grude", c: "#ece2c8" })], { split: ["massa-menor", 2] }, { ...MOINHO, speed: 2, hp: 1.3 });
 add("pitu-loca", "Pitu de Loca", "forte", [34, 36], "Fecha a casca e quase não sente; a pinça prende", [alvo(1.2, 2, { w: 0.75, every: MID, fx: { root: 1.6 }, name: "Pinça", c: "#c8e0e8" })], { guard: [7, 2.5, 80] }, { ...MOINHO, def: 1.5 });
 add("bagre-andejo", "Bagre-Andejo", "bando", [34, 36], "Anda na nadadeira, em bando; o bigode dá choque", [volta(0.9, 1, { w: 0.7, fx: { stun: 0.5 }, name: "Bigode", v: "raio", c: "#9ae8ff" })], {}, { ...MOINHO, speed: 3 });
+// ---- Campo de Prova: não existe no mundo, só no pátio de treino
+add("boneco-treino", "Boneco de Treino", "pedra", [1, 100], "Palha, estopa e um elmo velho: apanha o dia inteiro, não revida e se refaz", [], { still: true, boneco: true }, { map: "Campo de Prova", hp: 40, atk: 0, def: 1, eva: 0 });
 // ---- masmorra de garimpo do Breu: Serraria Velha (data/serraria.ts). Quem ficou lá dentro foi ficando de madeira
 const SERRARIA = { map: "Serraria Velha", tesouro: ["-", "vigia"] as [string, string], garimpo: true };
 add("serrador", "Serrador", "forte", [30, 32], "Vai e vem com a serra: o corte sangra", [arco(1.2, { w: 0.85, fx: { dot: sangue(1) }, name: "Vai e vem", v: "corte serragem", c: "#e8c890" })], { combo: 2 }, SERRARIA);

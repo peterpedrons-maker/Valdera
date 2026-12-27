@@ -177,7 +177,7 @@ export class PersonView {
     return 1.86 * HERO_SCALE * this.size;
   }
   flash() {
-    this.h.glow("#ffffff");
+    this.h.glow("#ffffff"), this.h.empurra(null, 1);
   }
   update(dt: number) {
     const s = this.sim, st = s.state, p = s.pos as THREE.Vector3;

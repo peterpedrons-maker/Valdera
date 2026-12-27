@@ -36,6 +36,7 @@ import { novaLeva } from "./escultor";
 import { PersonView, isPessoa, prebuildPessoa } from "./pessoas";
 import { Ground, ILLS, ills } from "./perigo";
 import { fighter } from "../sim/prova";
+import { Esqueleto } from "./esqueleto";
 import { colorOf } from "../sim/bicho";
 import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
@@ -945,12 +946,13 @@ export class Game {
       if (!p) return;
       const kind: NumKind = e.miss ? "miss" : mine ? (e.blocked || e.parry ? "block" : "player") : e.crit ? "crit" : "normal";
       this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.parry ? `aparou ${e.n}` : e.soaked && !e.n ? "absorveu" : e.n, e.soaked && !e.n ? "block" : kind);
-      if (e.miss) return void sfx.errou(p);
+      const quem = W.target && (W.target.pos as THREE.Vector3);
+      if (e.miss) return (mine ? this.hero.esquiva() : undefined), void sfx.errou(p);
       this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a");
       if (mine && (e.blocked || e.parry)) sfx.apara(!e.parry);
       else if (mine) sfx.hit(false, "carne", null, "pancada"), e.n > this.ch.stats.hpMax * 0.07 && falaHeroi(this.ch.d.cls, "dor");
       else if (m) sfx.hit(e.crit, material(m.sim.tpl), p, GOLPE[this.hero.weapon]), Math.random() < (e.crit ? 0.75 : 0.3) && fala(m.sim.tpl, "dor", p);
-      if (mine) this.hero.hurt();
+      if (mine) e.blocked || e.parry ? this.hero.apara(quem) : this.hero.hurt(quem, e.crit || e.n > this.ch.stats.hpMax * 0.11);
       else this.views.get(e.who as number)?.flash();
       const nm = m?.sim.tpl.name ?? "";
       if (!mine) this.say(`Você causou ${e.n} de dano em ${nm}${e.crit ? " (crítico!)" : ""}.`, "#d8d2c4");
@@ -988,6 +990,7 @@ export class Game {
       if (e.small) return; // a cada bloqueio: só o número
       this.hero.glow("#2aff6a");
       for (let i = 0; i < 14; i++) this.vfx.spark({ pos: me.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.1 + Math.random(), (Math.random() - 0.5) * 0.9)), vel: new THREE.Vector3(0, 1.4 + Math.random(), 0), color: "#e0ffe8", color2: "#3adf6a", life: 0.7, size: 3, drag: 1 });
+      if (e.pot) this.hero.gesto("bebe");
       e.pot ? sfx.bebe() : sfx.cura();
     } else if (e.k === "bite") {
       const m = W.mobs.find((q) => q.id === e.id);
@@ -1006,7 +1009,7 @@ export class Game {
         vinheta("raro");
       }
       fala(e.mob.sim.tpl, "morte", e.mob);
-      if (e.mob.sim.tpl.boss) setTimeout(() => vinheta("vitoria"), 900);
+      if (e.mob.sim.tpl.boss) setTimeout(() => (vinheta("vitoria"), this.hero.gesto("vence", 0.15)), 900);
       if (e.mob.sim.tpl.boss && e.mob.sim.tpl.desafio) this.say(`${e.mob.sim.tpl.name} só volta amanhã.`, "#cfc4a8");
       for (const q of QUESTS) {
         const s = this.ch.d.quests![q.id];
@@ -1126,8 +1129,8 @@ export class Game {
       this.vfx.ring(p, 1.9, 0.4, "#ff7a3a", 0.2);
       this.vfx.dustBurst(p, 26, 3.4);
       sfx.slam();
-    } else if (e.k === "open") sfx.open(), this.corpse = W.corpses.find((c) => c.id === e.id) ?? null;
-    else if (e.k === "npc") this.open(e.id), sfx.papel();
+    } else if (e.k === "open") sfx.open(), this.hero.gesto("pega", 0.1, true), this.corpse = W.corpses.find((c) => c.id === e.id) ?? null;
+    else if (e.k === "npc") this.open(e.id), this.hero.gesto(Math.random() < 0.3 ? "acena" : "fala", 0.15, true), sfx.papel();
     else if (e.k === "despawn") this.dropView(e.id);
     else if (e.k === "warn") this.warn(e.text);
     else if (e.k === "die") {
@@ -1193,6 +1196,11 @@ export class Game {
     this.world.place(id, level, x, z - (MONSTERS[id].t?.still ? 4 : 9), n);
     this.world.moveTo(x, z);
     this.show(MONSTERS[id].name, `Nível ${level}${n > 1 ? ` · ${n} de uma vez` : ""}`);
+  }
+  // Campo de Prova: troca o corpo do personagem pelo esqueleto colorido
+  private ossos: Esqueleto | null = null;
+  verEsqueleto(on: boolean) {
+    (this.ossos ??= new Esqueleto(this.hero.rig, this.scene)).ver(on);
   }
   clearMobs() {
     this.world.clear();
@@ -1599,6 +1607,7 @@ export class Game {
     for (const ev of this.ch.takeEvents()) {
       this.version++;
       if (ev.type === "levelUp") {
+        setTimeout(() => this.hero.gesto("nivel", 0.1), 250);
         this.show(`Nível ${ev.level}!`, ev.level === 5 && this.ch.canChoose ? "Escolha o seu caminho na janela de habilidades (K)" : "+3 pontos de atributo e +1 de habilidade");
         this.say(`Você avançou para o nível ${ev.level}.`, "#ffd84a");
         this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9);
@@ -1933,6 +1942,7 @@ export class Game {
     this.nuvem.update(this.voo.nuvem, this.time, dt, this.cssW / this.cssH, this.camAt.x, this.camAt.z, night);
     this.pr.flash = 0;
     this.pr.impact = 0;
+    this.ossos?.update(this.camera);
     this.pr.render(this.scene, this.camera);
 
     this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86, this.bubble?.text ?? "", !!this.voo.ativo);

@@ -11,7 +11,8 @@ import { ALAUDE, FLAUTA } from "./coreo-bardo";
 import { ADAGAS, GARRAS } from "./coreo-ladino";
 import { BACULO, SINETA } from "./coreo-clerigo";
 import { MACA, PALADINO } from "./coreo-paladino";
-import type { WeaponId } from "./rig";
+import { APARA, DESCANSO, emPaz, FLOREIO, GESTO, JEITO, QUEDA, REACAO } from "./coreo-vida";
+import { MAIN_OF, type WeaponId } from "./rig";
 
 // Qual coreografia cada arma usa em cada golpe. A segunda arma da classe herda as da primeira e troca só as que
 // pedem outro gesto. Montadas na primeira vez que aparecem e guardadas.
@@ -48,6 +49,18 @@ export function coreo(id: string, w: WeaponId): Clip | null {
   return clip;
 }
 const MAOS: Record<string, [HandPose?, HandPose?]> = { raios: ["spread"], prisao: ["spread"], foco: ["point"], "pele-urso": ["spread"], marca: ["point", "point"], aguia: ["open", "open"], espinhos: ["relax", "relax"], retorno: ["open", "open"], socorros: ["relax", "relax"], fio: ["open"], pele: ["grip"] };
+// o que o corpo faz fora dos golpes (coreo-vida.ts): descansos, floreio da arma, reações, gestos e quedas
+export function vida(id: string, w: WeaponId, paz = false): Clip | null {
+  const k = `${w}/${paz ? "paz" : "vida"}/${id}`, ok = feitas.get(k);
+  if (ok) return ok;
+  const d = id === "jeito" ? JEITO[MAIN_OF[w]] : id === "floreio" ? FLOREIO[w] : id === "apara" ? APARA[w] : DESCANSO[id] ?? REACAO[id] ?? GESTO[id] ?? QUEDA[id];
+  if (!d) return null;
+  const c = paz && !QUEDA[id] ? emPaz(d) : d;
+  const clip = coreografar(k, { ...c, mL: c.mL ?? (c.nua ? "relax" : LIVRE.has(w) ? "open" : undefined), mR: c.mR ?? (c.nua ? "relax" : undefined) }, w);
+  feitas.set(k, clip);
+  return clip;
+}
+export const DESCANSOS = Object.keys(DESCANSO);
 // parado com a arma na mão: a própria guarda, com a ponta da arma vagando devagar
 export function guarda(w: WeaponId): Clip {
   const k = `${w}/guarda`, ok = feitas.get(k);
