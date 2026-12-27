@@ -557,7 +557,7 @@ export class TileWorld {
         this.stop();
         this.face(me, q.x, q.z);
         q.costasT = q.sim.tpl.boss ? 0.7 : 1.4;
-        me.atk = 0; // já chega batendo
+        me.atk = 0.28; // já chega batendo
       } else if (s.kind === "hook") {
         const perto = (a: Walker, b: Walker) => DIRS.map(([i, j]): [number, number] => [a.x + i, a.z + j]).filter(([x, z]) => this.free(x, z) && !this.map.portal?.(x, z) && !this.map.casa?.(x, z)).sort((c, e) => Math.hypot(c[0] - b.x, c[1] - b.z) - Math.hypot(e[0] - b.x, e[1] - b.z))[0];
         const pesado = q.sim.tpl.boss || q.sim.tpl.t?.still || q.under;

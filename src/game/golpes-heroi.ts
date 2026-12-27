@@ -4,6 +4,7 @@ import { som } from "./audio";
 import { simbolo, FxHeroi, sorte, v, type V3 } from "./fx-heroi";
 import { geoOf, type GolpesFx } from "./golpes-fx";
 import { auraBardo, cenasBardo, ecoa, estouraBardo } from "./golpes-bardo";
+import { auraLadino, cenasLadino, passouRaspando, pelasCostas } from "./golpes-ladino";
 import { anjoAge, cenasSuporte, estouraSuporte, type Mesa } from "./golpes-suporte";
 import type { Hero } from "./hero";
 import type { VFX } from "./vfx";
@@ -54,7 +55,7 @@ export class GolpesHeroi {
     const l = { guerreiro: ["basalto"], paladino: [], cacador: [], barbaro: ["basalto"], mago: ["gelo", "brasa", "basalto", "labareda", "corrente"] }[cls] ?? [];
     const go = () => { const id = l.shift(); if (id && this.quente === cls) geoOf(id), setTimeout(go, 160); };
     // os desenhos (notas, clave, asas…) e o gesto do golpe automático também
-    const d = { bardo: ["nota", "nota2", "nota3", "clave", "torta", "bis", "silencio", "tambor", "avante", "mascara", "roda"], clerigo: ["cruz", "sol", "asas", "vela", "balanca", "gota"] }[cls] ?? [];
+    const d = { bardo: ["nota", "nota2", "nota3", "clave", "torta", "bis", "silencio", "tambor", "avante", "mascara", "roda"], clerigo: ["cruz", "sol", "asas", "vela", "balanca", "gota"], ladino: ["brecha", "adaga", "ampulheta", "gota", "olho", "mira"] }[cls] ?? [];
     const risca = () => { const id = d.shift(); if (id && this.quente === cls) simbolo(id), setTimeout(risca, 120); };
     setTimeout(risca, 1100);
     setTimeout(go, 900);
@@ -103,7 +104,7 @@ export class GolpesHeroi {
   private mesa0?: Mesa;
   private outras0?: Record<string, (c: Cena) => void>;
   private get outras() {
-    return (this.outras0 ??= { ...cenasSuporte(this.mesa), ...cenasBardo(this.mesa) });
+    return (this.outras0 ??= { ...cenasSuporte(this.mesa), ...cenasBardo(this.mesa), ...cenasLadino(this.mesa) });
   }
   // Bardo: a canção que está no ar (repete a frase, baixinho, durante a luta) e o golpe que ecoou
   private frase = 0;
@@ -111,6 +112,13 @@ export class GolpesHeroi {
     auraBardo(id, me, dt, eco, luta, SKILL[id].color, this.mesa);
     if (eco || !luta) return void (eco || (this.frase = 0));
     if ((this.frase += dt) > 7) (this.frase = 0), som(id, 0.3);
+  }
+  costas(p: V3) {
+    pelasCostas(p, this.mesa);
+  }
+  triz(me: V3, b: V3) {
+    som("triz");
+    passouRaspando(me, b, this.mesa);
   }
   eco(p: V3) {
     som("eco");
@@ -695,6 +703,7 @@ export class GolpesHeroi {
   // o que fica no corpo enquanto o efeito dura
   aura(id: string, me: V3, dt: number) {
     const { V, fx } = this, chance = (n: number) => rnd() < dt * n;
+    auraLadino(id, me, dt, this.mesa);
     if (id === "manto" && chance(16)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.55, 0.15 + rnd() * 1.5, me.z + sin(a) * 0.55), vel: v(-sin(a) * 0.5, -0.3, cos(a) * 0.5), color: "#ffffff", color2: "#ffe28a", life: 0.7, size: 3.2, drag: 1 }); }
     if (id === "veu" && chance(14)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.5, 0.3 + rnd() * 1.5, me.z + sin(a) * 0.5), vel: v(0, -0.5, 0), color: "#ffffff", color2: "#fff2c0", life: 0.8, size: 3.2, drag: 1 }); }
     if (id === "lavar" && chance(16)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.45, 1.7 * rnd() + 0.1, me.z + sin(a) * 0.45), vel: v(0, -1.1, 0), color: "#ffffff", color2: "#c8f4ff", life: 0.5, size: 3.4, drag: 0.5 }); }

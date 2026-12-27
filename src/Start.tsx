@@ -6,6 +6,7 @@ import paladino from "@/assets/menu/paladino.webp";
 import cacador from "@/assets/menu/cacador.webp";
 import barbaro from "@/assets/menu/barbaro.webp";
 import mago from "@/assets/menu/mago.webp";
+import ladino from "@/assets/menu/ladino.webp";
 import bardo from "@/assets/menu/bardo.webp";
 import clerigo from "@/assets/menu/clerigo.webp";
 import { sfx, unlockAudio } from "@/game/audio";
@@ -24,8 +25,8 @@ import type { ClassId, Primary } from "@/sim/types";
 // jogo em tools/estudio.html — quando o visual mudar, é só fotografar de novo.
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
 const FOES = Object.values(MONSTERS).filter((t) => t.map || t.boss || ["ratazana", "morcego", "aranha", "esqueleto"].includes(t.id));
-const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago, clerigo, bardo };
-const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar pra trás", bardo: "Quem faz a luta caber numa canção" };
+const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago, clerigo, bardo, ladino };
+const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar pra trás", bardo: "Quem faz a luta caber numa canção", ladino: "Quem já estava atrás de você" };
 
 // fagulhas da forja subindo na frente da vila
 function Embers() {
@@ -163,7 +164,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
       <img className="logo" src={logo} alt="Valdera" />
       {page !== "create" ? (
         <div className="heroes" aria-hidden="true">
-          {saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : (["clerigo", "bardo", "mago", "cacador", "barbaro", "paladino", "guerreiro"] as ClassId[]).map((c) => <img key={c} className={`h-${c}`} src={ART[c]} alt="" />)}
+          {saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : (["clerigo", "bardo", "ladino", "mago", "cacador", "barbaro", "paladino", "guerreiro"] as ClassId[]).map((c) => <img key={c} className={`h-${c}`} src={ART[c]} alt="" />)}
         </div>
       ) : (
         <div className="heroes" aria-hidden="true">

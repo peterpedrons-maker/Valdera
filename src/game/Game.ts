@@ -126,7 +126,7 @@ export interface Hud {
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" | OficioId }[];
-  target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string } | null;
+  target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null } | null;
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
   talk: Talk | null;
@@ -166,7 +166,7 @@ const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : 
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
 
 // habilidades em que a arma corta o ar: só nelas (e no golpe comum) a lâmina deixa rastro
-const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa".split(" "));
+const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada danca-facas".split(" "));
 
 type Alvo = "mob" | "npc" | "corpse" | "ponto";
 const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
@@ -965,7 +965,11 @@ export class Game {
       this.say("Você se recusou a cair.", SKILL.teimosia.color);
       this.warn("Teimosia: você não caiu!");
     }
-    else if (e.k === "eco") this.cena.eco(new THREE.Vector3(e.mob.x, 0, e.mob.z));
+    else if (e.k === "costas") this.cena.costas(e.mob.pos as THREE.Vector3);
+    else if (e.k === "triz") {
+      this.cena.triz(me, (e.mob.pos as THREE.Vector3).clone().setY(0));
+      this.overlay.damage(this.head(me, 1.9), "por um triz!", "miss");
+    } else if (e.k === "eco") this.cena.eco(new THREE.Vector3(e.mob.x, 0, e.mob.z));
     else if (e.k === "silencio") som("pausa", 0.8);
     else if (e.k === "anjo") {
       this.cena.anjo(me);
@@ -1336,7 +1340,7 @@ export class Game {
   }
   // arma acesa: a lâmina brilha e solta fagulhas enquanto o efeito dura
   private litBlade(dt: number) {
-    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), ref = this.ch.d.equip.weapon?.refine ?? 0, lua = this.ch.poder ? LENDA[this.ch.poder] : null, lit = B("fulgor") || B("foco") ? "#ffb83a" : B("fio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : lua ? lua.luz : ref >= 9 ? "#ff7ae0" : ref >= 8 ? "#7ab8ff" : ref >= 7 ? "#8affd0" : null;
+    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), ref = this.ch.d.equip.weapon?.refine ?? 0, lua = this.ch.poder ? LENDA[this.ch.poder] : null, lit = B("fulgor") || B("foco") ? "#ffb83a" : B("lamina-verde") ? "#8ad04a" : B("fio") || B("sangue-frio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : lua ? lua.luz : ref >= 9 ? "#ff7ae0" : ref >= 8 ? "#7ab8ff" : ref >= 7 ? "#8affd0" : null;
     if (ref >= 9 && Math.random() < dt * 26) {
       // aura do +9: sobe em volta de quem usa
       const a = Math.random() * 6.283;
@@ -1785,6 +1789,7 @@ export class Game {
       if (alive && v.group.visible && m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, v.topY - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
       const f = m.sim.hp / m.sim.stats.hpMax;
       this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && !fora && !voa && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
+      if (this.ch.d.cls === "ladino") this.overlay.brechas(m.id, alive ? m.brecha ?? 0 : 0);
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
@@ -1969,7 +1974,7 @@ export class Game {
         const q = this.questState(n.id);
         return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
       })],
-      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "" },
+      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.ch.d.cls === "ladino" ? W.target.brecha ?? 0 : null },
       toasts: [...this.toasts],
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },

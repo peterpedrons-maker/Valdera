@@ -6,7 +6,7 @@ import { seg } from "./coreo-guerreiro";
 const E0: Pe = [0.17, 0.2, 14], D0: Pe = [-0.19, -0.2, -32];
 const X = (t: number, o: Partial<Passo>): Passo => ({ t, ...o });
 type T3 = [number, number, number];
-const ESPERA: Partial<Passo> = { L: [0.3, 1.1, 0.26], bL: [-0.3, 0.7, 0.6] };
+const ESPERA: Partial<Passo> = { L: [0.33, 1.02, 0.26], bL: [-0.1, 0.7, 0.68] };
 
 export const ADAGAS: Record<string, Coreo> = {
   // direita por fora, esquerda por dentro, e a estocada: três batidas que se emendam

@@ -124,6 +124,8 @@ const what = (cls: ClassId, k: Primary) =>
   : cls === "mago" && k === "int" ? "+2,4 de ataque mágico, +8 de mana, recuperação de mana e força dos buffs. Cajados e roupas de tecido pedem Inteligência."
   : cls === "mago" && k === "for" ? "Quase não ajuda o Mago."
   : cls === "mago" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico."
+  : cls === "ladino" && k === "des" ? "+1,7 de ataque, precisão, esquiva, crítico e velocidade de ataque. Adagas, garras e roupas de couro pedem Destreza."
+  : cls === "ladino" && k === "for" ? "+0,8 de ataque. As adagas também pedem um pouco de Força."
   : cls === "bardo" && k === "int" ? "Ataque mágico, +8 de mana, recuperação de mana e força das canções. Alaúdes e flautas pedem Inteligência."
   : cls === "bardo" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico. Os instrumentos e as roupas de couro pedem Destreza."
   : cls === "bardo" && k === "for" ? "Quase não ajuda o Bardo."

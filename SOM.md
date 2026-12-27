@@ -43,6 +43,7 @@ computador; tambor, sino, coro e harpa vêm dos mesmos instrumentos da música. 
   que vem antes do golpe (som novo de pancada entra na lista `SECOS`). O vento da arma só existe quando o golpe **erra**.
 - **Acertou, soa o alvo.** O golpe automático de perto não faz som ao armar: quem soa é a carne, o osso, a pedra ou o ferro atingido.
 - **Nunca igual duas vezes seguidas.** Som que se repete muito tem de 3 a 5 versões, e o jogo ainda mexe um pouco no tom.
+- **Ladino**: tudo curto e baixo, com gravações que já existiam (lâmina fina em tom alto, pano, vidro, corda). Nada de magia.
 - **Bardo**: as frases (`al-…` no alaúde, `fl-…` na flauta) são tocadas pelos instrumentos da música e gravadas por
   `/usr/bin/python3 tools/sons.py bardo`, no compasso exato dos gestos de `coreo-bardo.ts`; mudou o tempo do gesto, mude o da frase. Ficam num pacote só dele,
   que as outras classes não baixam. A canção repete baixinho a cada 7 s de luta.

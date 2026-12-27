@@ -24,7 +24,7 @@ const une = (l: Geo[]): Geo => { const g = l.map((q) => (q.index ? (q.toNonIndex
 const cabo = (t: TemaS, a: number, b: number, r: number, n: number): Prim[] => [cone([0, 0, a], [0, 0, b], r, r * 1.08, t.r, 0.004), ...Array.from({ length: n }, (_, i) => ell([0, 0, b + ((i + 0.6) / n) * (a - b)], [r * 1.24, r * 1.24, 0.0085], t.r2, 0.003))];
 
 export function buildAdaga(s: TemaS, v: number, t?: Tema): Geo {
-  const f = FORMA[v]?.[0] ?? 0, z0 = 0.085, len = f === 3 ? 0.34 : f === 1 ? 0.42 : 0.38, w = f === 3 ? 0.052 : 0.036, fio = t ? (t.lam ?? t.fio) : FIO[v] ?? FIO[50];
+  const f = FORMA[v]?.[0] ?? 0, z0 = 0.085, len = f === 3 ? 0.31 : f === 1 ? 0.375 : 0.34, w = f === 3 ? 0.052 : 0.036, fio = t ? (t.lam ?? t.fio) : FIO[v] ?? FIO[50];
   const meia = f === 3 ? folha : t ? t.meia : reta, curva = (k: number): [number, number] => (f === 1 ? [-0.085 * k * k, 0] : f === 2 ? [Math.sin(k * PI * 3.2) * 0.013 * Math.min(1, k * 4), 0] : f === 4 ? [k > 0.62 ? 0.07 * ((k - 0.62) / 0.38) ** 2 : 0, 0] : [0, 0]);
   const out: Geo[] = [dobra(blade(len, z0, (q) => meia(q) * w, 0.0125, fio[0], fio[1], 44), z0, len, curva)];
   // canal escuro no meio e o enfeite do tema, no pé da lâmina
