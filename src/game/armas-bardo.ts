@@ -28,7 +28,8 @@ export function buildAlaude(t: TemaS, v: number): Geo {
   const caixa: Prim[] = [
     ...l.map(([x, z, a, b]) => ell([x, -0.006, Z + z], [a, fundo, b], t.w, 0.03)), carve(box([0, 0.15, Z], [0.4, 0.15, 0.4], t.w, 0.001), 0.003),
     ...[-0.09, -0.045, 0, 0.045, 0.09].map((x) => paint(box([x, -0.1, Z], [0.0075, 0.09, 0.3], t.r, 0.001))),
-    ...l.map(([x, z, a, b]) => ell([x, 0, Z + z], [a + 0.006, 0.015, b + 0.006], t.gd, 0.012)), ...l.map(([x, z, a, b]) => ell([x, 0.012, Z + z], [a - 0.006, 0.011, b - 0.006], tampo, 0.012)),
+    ...l.map(([x, z, a, b]) => ell([x, 0, Z + z], [a + 0.006, 0.015, b + 0.006], t.gd, 0.012)), ...l.map(([x, z, a, b]) => ell([x, 0.01, Z + z], [a - 0.004, 0.012, b - 0.004], tampo, 0.012)),
+    paint(box([0, 0.055, Z], [0.3, 0.05, 0.4], t.gd, 0.001)), ...l.map(([x, z, a, b]) => paint(ell([x, 0.055, Z + z], [a - 0.004, 0.05, b - 0.004], tampo))),
   ];
   const boca = Z + (f === 2 ? 0.045 : f === 3 ? 0.03 : 0.02);
   caixa.push(paint(ell([0, 0.03, boca], [0.04, 0.03, 0.04], FURO)), ring([0, 0.02, boca], 0.043, 0.0075, t.g, 0.002), ...Array.from({ length: 8 }, (_, i) => ell([Math.cos((i / 8) * PI * 2) * 0.056, 0.021, boca + Math.sin((i / 8) * PI * 2) * 0.056], [0.007, 0.005, 0.007], i % 2 ? t.x : t.g, 0.001)));

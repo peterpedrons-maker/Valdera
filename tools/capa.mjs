@@ -1,4 +1,4 @@
-// Fotografa os heróis da tela de início (src/assets/menu/{guerreiro,paladino,cacador,barbaro,mago,clerigo}.webp) com fundo
+// Fotografa os heróis da tela de início (src/assets/menu/{guerreiro,paladino,cacador,barbaro,mago,clerigo,bardo}.webp) com fundo
 // transparente: a mesma pose em fundo preto e em fundo branco dá o recorte exato.
 // Uso: `npm run dev` em outro terminal, depois `node tools/capa.mjs` (precisa do Playwright).
 import { createRequire } from "node:module";
@@ -12,7 +12,7 @@ p.on("pageerror", (e) => console.log("ERRO", e.message));
 await p.goto(process.env.URL ?? "http://127.0.0.1:8085/tools/estudio.html");
 await p.waitForFunction(() => window.estudio);
 const want = process.argv.slice(2);
-for (const who of ["guerreiro", "paladino", "cacador", "barbaro", "mago", "clerigo"]) {
+for (const who of ["guerreiro", "paladino", "cacador", "barbaro", "mago", "clerigo", "bardo"]) {
   if (want.length && !want.includes(who)) continue;
   const r = await p.evaluate(async (who) => {
     const e = window.estudio, aco = { chest: "couraca-cavaleiro", shoulders: "ombreiras-aco", hands: "manoplas-aco", legs: "grevas-aco", feet: "botas-aco", back: "capa-carmesim" };
@@ -25,12 +25,14 @@ for (const who of ["guerreiro", "paladino", "cacador", "barbaro", "mago", "cleri
       cacador: () => e.hero(0, 0, 0.5, "bow", roupa("couro20"), 1, null, { combat: true }),
       barbaro: () => e.hero(0, 0, -0.3, "axe", roupa("pele20"), 1, null, { combat: true }),
       mago: () => e.hero(0, 0, -0.5, "staff", roupa("tecido20"), 1, null, { combat: true }),
+      bardo: () => e.hero(0, 0, 0.38, "lute", roupa("couro20"), 44, null, { combat: true }),
       clerigo: () => e.hero(0, 0, 0.45, "crozier", roupa("tecido20"), 50, null, { combat: true }),
     };
     window.__h = mk[who]();
     e.step(24);
     e.floor.visible = false;
-    const alto = who === "mago" || who === "clerigo";
+    const alto = who === "mago" || who === "clerigo" || who === "bardo";
+    if (who === "bardo") window.__h.h.rig.face?.flash("happy", 9), e.step(2);
     Object.assign(e.look, { rows: alto ? 2.9 : 2.5, y: (alto ? 1.08 : 0.92) + 1.66, pitch: 30 }); // de frente pro corpo inclinado
     const W = innerWidth, H = innerHeight, shot = (c) => {
       e.scene.background.set(c);

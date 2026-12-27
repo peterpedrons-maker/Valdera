@@ -37,6 +37,7 @@ const line = (c: CanvasRenderingContext2D, ...p: number[]) => { c.beginPath(); c
 const fill = (c: CanvasRenderingContext2D, ...p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
 const circ = (c: CanvasRenderingContext2D, x: number, y: number, r: number, f = false) => { c.beginPath(); c.arc(x, y, r, 0, 7); f ? c.fill() : c.stroke(); };
 const em = (c: CanvasRenderingContext2D, n: number, f: (i: number) => void) => { for (let i = 0; i < n; i++) { c.save(); c.rotate((i / n) * 2 * PI); f(i); c.restore(); } };
+const cabeca = (c: CanvasRenderingContext2D, x: number, y: number, r = 0.32) => { c.save(); c.translate(x, y); c.rotate(-0.38); c.beginPath(); c.ellipse(0, 0, r, r * 0.72, 0, 0, 7); c.fill(); c.restore(); }, haste = (c: CanvasRenderingContext2D, x: number, y0: number, y1: number) => { c.lineWidth = 0.09; line(c, x - 0.03, y0, x - 0.03, y1); };
 const aro: Pen = (c) => { circ(c, 0, 0, 0.94); c.lineWidth = 0.02; circ(c, 0, 0, 0.84); };
 const DESENHO: Record<string, Pen> = {
   desafio: (c) => { for (const s of [1, -1]) { c.save(); c.scale(s, 1); c.rotate(0.72); fill(c, 0, -0.98, 0.1, -0.8, 0.1, 0.34, -0.1, 0.34, -0.1, -0.8); fill(c, -0.32, 0.34, 0.32, 0.34, 0.28, 0.46, -0.28, 0.46); fill(c, -0.06, 0.46, 0.06, 0.46, 0.06, 0.74, -0.06, 0.74); circ(c, 0, 0.8, 0.1, true); c.restore(); } },
@@ -49,6 +50,18 @@ const DESENHO: Record<string, Pen> = {
   balanca: (c) => { aro(c); c.lineWidth = 0.07; line(c, 0, -0.62, 0, 0.56); line(c, -0.26, 0.6, 0.26, 0.6); line(c, -0.56, -0.3, 0.56, -0.54); c.lineWidth = 0.035; for (const [x, y] of [[-0.56, -0.3], [0.56, -0.54]]) { line(c, x, y, x - 0.2, y + 0.48); line(c, x, y, x + 0.2, y + 0.48); c.beginPath(); c.arc(x, y + 0.48, 0.24, 0, PI); c.fill(); } },
   cruz: (c) => { aro(c); fill(c, -0.09, -0.72, 0.09, -0.72, 0.09, -0.2, 0.46, -0.2, 0.46, -0.02, 0.09, -0.02, 0.09, 0.72, -0.09, 0.72, -0.09, -0.02, -0.46, -0.02, -0.46, -0.2, -0.09, -0.2); em(c, 4, () => line(c, 0.5, 0.5, 0.62, 0.62)); },
   mais: (c) => fill(c, -0.24, -0.8, 0.24, -0.8, 0.24, -0.24, 0.8, -0.24, 0.8, 0.24, 0.24, 0.24, 0.24, 0.8, -0.24, 0.8, -0.24, 0.24, -0.8, 0.24, -0.8, -0.24, -0.24, -0.24),
+  // ---- Bardo: notas, clave, pausa, repetição, tambor, careta e roda
+  nota: (c) => { cabeca(c, -0.3, 0.6); haste(c, 0.02, 0.52, -0.78); c.beginPath(); c.moveTo(0.02, -0.82); c.bezierCurveTo(0.14, -0.4, 0.66, -0.34, 0.42, 0.24); c.bezierCurveTo(0.46, -0.1, 0.2, -0.2, 0.02, -0.3); c.closePath(); c.fill(); },
+  nota2: (c) => { cabeca(c, -0.56, 0.6, 0.27); cabeca(c, 0.4, 0.44, 0.27); haste(c, -0.28, 0.54, -0.6); haste(c, 0.68, 0.38, -0.76); fill(c, -0.34, -0.62, 0.74, -0.84, 0.74, -0.52, -0.34, -0.3); },
+  nota3: (c) => { cabeca(c, -0.1, 0.56, 0.34); haste(c, 0.26, 0.5, -0.84); },
+  torta: (c) => { c.save(); c.rotate(0.5); cabeca(c, -0.2, 0.5); c.restore(); c.lineWidth = 0.13; line(c, -0.02, 0.5, 0.2, 0.18, -0.06, -0.06, 0.24, -0.36, 0.02, -0.56, 0.3, -0.86); c.lineWidth = 0.1; line(c, -0.8, -0.7, -0.5, -0.4); line(c, -0.5, -0.7, -0.8, -0.4); },
+  clave: (c) => { aro(c); c.lineWidth = 0.018; for (let i = -2; i <= 2; i++) line(c, -0.72, i * 0.16, 0.72, i * 0.16); c.lineWidth = 0.075; c.beginPath(); c.moveTo(0.02, 0.1); c.bezierCurveTo(0.2, 0.0, 0.3, 0.28, 0.06, 0.32); c.bezierCurveTo(-0.3, 0.36, -0.36, -0.02, -0.06, -0.2); c.bezierCurveTo(0.24, -0.4, 0.2, -0.72, 0.06, -0.7); c.bezierCurveTo(-0.1, -0.66, -0.06, -0.3, 0.0, 0.0); c.lineTo(0.09, 0.52); c.bezierCurveTo(0.1, 0.72, -0.16, 0.72, -0.16, 0.56); c.stroke(); c.beginPath(); c.arc(-0.12, 0.56, 0.07, 0, 7); c.fill(); },
+  bis: (c) => { c.lineWidth = 0.09; line(c, 0.5, -0.7, 0.5, 0.7); c.lineWidth = 0.2; line(c, 0.74, -0.7, 0.74, 0.7); for (const y of [-0.24, 0.24]) c.beginPath(), c.arc(0.24, y, 0.11, 0, 7), c.fill(); c.lineWidth = 0.1; c.beginPath(); c.arc(-0.36, 0, 0.36, -1.2, 3.6); c.stroke(); fill(c, -0.42, -0.62, -0.02, -0.4, -0.4, -0.12); },
+  silencio: (c) => { aro(c); c.lineWidth = 0.13; line(c, -0.14, -0.62, 0.16, -0.26, -0.1, -0.02, 0.18, 0.3); c.lineWidth = 0.11; c.beginPath(); c.moveTo(0.18, 0.3); c.bezierCurveTo(-0.24, 0.14, -0.26, 0.44, 0.04, 0.64); c.stroke(); },
+  tambor: (c) => { aro(c); c.lineWidth = 0.05; for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI; line(c, cos(a) * 0.4, sin(a) * 0.4, cos(a + 0.2) * 0.78, sin(a + 0.2) * 0.78), line(c, cos(a) * 0.4, sin(a) * 0.4, cos(a - 0.2) * 0.78, sin(a - 0.2) * 0.78); } c.lineWidth = 0.06; circ(c, 0, 0, 0.38); c.beginPath(); c.arc(0, 0, 0.16, 0, 7); c.fill(); },
+  avante: (c) => { for (const y of [-0.62, -0.08, 0.46]) fill(c, 0, y - 0.24, 0.66, y + 0.26, 0.66, y + 0.52, 0, y + 0.04, -0.66, y + 0.52, -0.66, y + 0.26); },
+  mascara: (c) => { c.beginPath(); c.moveTo(-0.72, -0.62); c.quadraticCurveTo(0, -0.4, 0.72, -0.62); c.bezierCurveTo(0.8, 0.2, 0.44, 0.8, 0, 0.86); c.bezierCurveTo(-0.44, 0.8, -0.8, 0.2, -0.72, -0.62); c.fill(); c.globalCompositeOperation = "destination-out"; for (const s of [1, -1]) { c.beginPath(); c.moveTo(s * 0.16, -0.12); c.quadraticCurveTo(s * 0.34, -0.42, s * 0.54, -0.18); c.quadraticCurveTo(s * 0.34, -0.2, s * 0.16, -0.12); c.fill(); } c.beginPath(); c.moveTo(-0.46, 0.14); c.quadraticCurveTo(0, 0.34, 0.46, 0.14); c.quadraticCurveTo(0.24, 0.68, 0, 0.66); c.quadraticCurveTo(-0.24, 0.68, -0.46, 0.14); c.fill(); c.globalCompositeOperation = "source-over"; },
+  roda: (c) => { aro(c); for (let i = 0; i < 7; i++) { c.save(); c.rotate((i / 7) * 2 * PI); c.beginPath(); c.arc(0, -0.6, 0.085, 0, 7); c.fill(); c.lineWidth = 0.075; line(c, 0, -0.5, 0.02, -0.28); c.lineWidth = 0.05; line(c, -0.24, -0.5, 0, -0.44, 0.24, -0.5); line(c, 0.02, -0.28, -0.1, -0.12); line(c, 0.02, -0.28, 0.14, -0.14); c.restore(); } },
   escudo: (c) => { c.lineWidth = 0.09; c.beginPath(); c.moveTo(-0.66, -0.7); c.quadraticCurveTo(0, -0.52, 0.66, -0.7); c.quadraticCurveTo(0.74, 0.3, 0, 0.88); c.quadraticCurveTo(-0.74, 0.3, -0.66, -0.7); c.stroke(); c.globalAlpha = 0.35; c.fill(); c.globalAlpha = 1; fill(c, -0.07, -0.42, 0.07, -0.42, 0.07, 0.5, -0.07, 0.5); fill(c, -0.36, -0.2, 0.36, -0.2, 0.36, -0.06, -0.36, -0.06); },
   quebrado: (c) => { DESENHO.escudo(c); c.globalCompositeOperation = "destination-out"; c.lineWidth = 0.11; line(c, 0.2, -0.9, -0.1, -0.3, 0.22, 0.0, -0.14, 0.4, 0.06, 0.95); },
   espada: (c) => { fill(c, 0, -0.95, 0.11, -0.74, 0.11, 0.3, -0.11, 0.3, -0.11, -0.74); fill(c, -0.42, 0.3, 0.42, 0.3, 0.36, 0.44, -0.36, 0.44); fill(c, -0.06, 0.44, 0.06, 0.44, 0.06, 0.78, -0.06, 0.78); circ(c, 0, 0.84, 0.1, true); },
@@ -62,7 +75,7 @@ const DESENHO: Record<string, Pen> = {
   chama: (c) => { c.beginPath(); c.moveTo(0.02, -0.95); c.bezierCurveTo(0.16, -0.45, 0.62, -0.3, 0.58, 0.24); c.bezierCurveTo(0.54, 0.7, 0.24, 0.86, 0, 0.86); c.bezierCurveTo(-0.34, 0.86, -0.6, 0.6, -0.56, 0.2); c.bezierCurveTo(-0.52, -0.06, -0.34, -0.14, -0.3, -0.42); c.bezierCurveTo(-0.12, -0.3, -0.08, -0.16, -0.06, -0.02); c.bezierCurveTo(0.1, -0.3, 0.1, -0.6, 0.02, -0.95); c.fill(); },
 };
 const TEX = new Map<string, THREE.Texture>();
-function simbolo(id: string) {
+export function simbolo(id: string) {
   const ok = TEX.get(id);
   if (ok) return ok;
   const cv = document.createElement("canvas"), n = 256;
@@ -148,6 +161,18 @@ export class FxHeroi {
       x.rotation.y = (o.yaw ?? 0) + t * (o.gira ?? 0.5);
       m.opacity = a * (0.85 + 0.15 * sin(t * 9)), (h.opacity = a * max(0, 1 - t / 0.3) * 0.5 + a * 0.1);
     }, o.follow);
+  }
+  // um desenho pequeno solto no ar: anda, balança e some (notas de música)
+  voa(p: V3, id: string, cor: string, vel: V3, dur = 0.9, tam = 0.2, o: { reto?: boolean; op?: number } = {}) {
+    const mk = (c: string) => new THREE.Sprite(new THREE.SpriteMaterial({ map: simbolo(id), color: c, transparent: true, depthWrite: false })), g = new THREE.Group(), b = mk("#120c1c"), a = mk(cor), s = rnd() * 6.28, y0 = p.y;
+    b.scale.setScalar(1.3), (a.position.z = 0.01), g.add(b, a), g.position.copy(p);
+    g.children.forEach((c, i) => (c.renderOrder = 12 + i));
+    this.V.addTimed(g, dur, (x, k, t) => {
+      x.position.set(p.x + vel.x * t + (o.reto ? 0 : sin(t * 5 + s) * 0.1), y0 + vel.y * t, p.z + vel.z * t);
+      x.scale.setScalar(tam * min(1, 0.4 + t * 8));
+      const al = (o.op ?? 1) * (o.reto ? 1 : min(1, t * 10) * (k > 0.55 ? (1 - k) / 0.45 : 1));
+      (b.material.opacity = al * 0.55), (a.material.opacity = al), (a.material.rotation = b.material.rotation = sin(t * 4 + s) * 0.25);
+    });
   }
   // brasão que aparece sobre a cabeça e acompanha o personagem
   brasao(follow: V3, id: string, cor: string, dur = 1, tam = 0.62) {

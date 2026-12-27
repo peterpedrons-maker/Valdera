@@ -7,6 +7,7 @@ import { ROUPAS } from "./gear-outras";
 import { TRAJES } from "./trajes";
 import "./trajes-feitos";
 import "./trajes-clerigo";
+import "./trajes-bardo";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Saia, type Spread } from "./sculpt";
 
@@ -43,7 +44,7 @@ export interface Appearance {
   hair: "swept" | "wild" | "braid" | "short" | "medio" | "calvo" | "none";
   hair1: string;
   hair2: string;
-  beard: "short" | "big" | "long" | "none";
+  beard: "short" | "big" | "long" | "none" | "cavanhaque";
   shirt: string; // roupa de baixo (aparece onde nenhuma peça cobre)
   pants: string;
   dye?: Record<string, string>; // troca de cor das peças (inimigos): cor original → cor nova
@@ -274,7 +275,11 @@ function buildHead(c: Ctx) {
   const stache = (w: number, drop: number, r: number) => {
     for (const q of [1, -1]) c.head.push(cone(H(q * 0.006, 0.0725, 0.124), H(q * w, 0.0725 - drop, 0.114 - w * 0.35), r, r * 0.4, hl, 0.01));
   };
-  if (a.beard !== "none") {
+  if (a.beard === "cavanhaque") {
+    // bigode fino de ponta virada e um tufo no queixo
+    for (const q of [1, -1]) c.head.push(cone(H(q * 0.004, 0.0735, 0.125), H(q * 0.038, 0.067, 0.114), 0.0075, 0.006, h, 0.003), cone(H(q * 0.038, 0.067, 0.114), H(q * 0.062, 0.082, 0.098), 0.006, 0.0025, h, 0.002));
+    c.head.push(paint(ell(H(0, 0.04, 0.12), [0.0095, 0.013, 0.03], h)), cone(H(0, 0.022, 0.092), H(0, -0.034, 0.108), 0.024, 0.006, h, 0.012));
+  } else if (a.beard !== "none") {
     // barba de uma massa só, com contorno limpo e costeleta
     c.head.push(
       box(H(0, 0.03, 0.04), [0.077, 0.04, 0.07], h, 0.036, [0.12, 0, 0], 0.03),
@@ -1208,7 +1213,7 @@ export const CLASS_APPEARANCE: Record<MainWeapon, Appearance> = {
   // Clérigo: cabelo curto grisalho, barba aparada, cara de quem escuta
   crozier: { female: false, skin: "#8a5638", hair: "short", hair1: "#4a4246", hair2: "#8a8288", beard: "short", shirt: "#e6decb", pants: "#4a4038" },
   // Bardo: cabelo preto comprido, pele morena, cavanhaque e riso fácil
-  lute: { female: false, skin: "#cf9468", hair: "medio", hair1: "#2a1c22", hair2: "#6a3f4e", beard: "short", shirt: "#f0e2c4", pants: "#4a3048" },
+  lute: { female: false, skin: "#cf9468", hair: "medio", hair1: "#2a1c22", hair2: "#6a3f4e", beard: "cavanhaque", shirt: "#f0e2c4", pants: "#4a3048" },
 };
 
 export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {

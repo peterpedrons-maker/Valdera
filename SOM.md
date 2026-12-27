@@ -43,6 +43,9 @@ computador; tambor, sino, coro e harpa vêm dos mesmos instrumentos da música. 
   que vem antes do golpe (som novo de pancada entra na lista `SECOS`). O vento da arma só existe quando o golpe **erra**.
 - **Acertou, soa o alvo.** O golpe automático de perto não faz som ao armar: quem soa é a carne, o osso, a pedra ou o ferro atingido.
 - **Nunca igual duas vezes seguidas.** Som que se repete muito tem de 3 a 5 versões, e o jogo ainda mexe um pouco no tom.
+- **Bardo**: as frases (`al-…` no alaúde, `fl-…` na flauta) são tocadas pelos instrumentos da música e gravadas por
+  `/usr/bin/python3 tools/sons.py bardo`, no compasso exato dos gestos de `coreo-bardo.ts`; mudou o tempo do gesto, mude o da frase. Ficam num pacote só dele,
+  que as outras classes não baixam. A canção repete baixinho a cada 7 s de luta.
 - **Som novo**: ache uma gravação CC0 (OpenGameArt ou FSD50K), ponha o corte em `tools/sons.json`, rode `python3 tools/sons.py`, que corta,
   mistura, nivela e grava os pacotes em `src/assets/sons/` (`geral`, `bichos`, `lugar` e `golpes`, os de chefe; cada um só é baixado quando precisa), e anote em `CREDITOS.md`.
   Outra licença, só com motivo e com o crédito junto.

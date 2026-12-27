@@ -1,6 +1,6 @@
 """Monta os efeitos sonoros do jogo a partir de gravações de domínio público.
 
-    python3 tools/sons.py [pasta do acervo]      (precisa de ffmpeg, fluidsynth, numpy e scipy)
+    python3 tools/sons.py [pasta do acervo | bardo]     (precisa de ffmpeg, fluidsynth, numpy e scipy)
 
 A receita de cada som está em tools/sons.json: pacote, volume alvo (dB), duração máxima e versões. Cada versão soma camadas
 no mesmo instante: [gravação, de, até, ganho em dB, tom]. Gravação é "oga:pagina/arquivo" (OpenGameArt) ou "fsd:id" (Freesound,
@@ -95,6 +95,49 @@ def instrumentos_golpes(): # trompa de guerra, órgão, e coração (tímpano, d
     "trompa":[sf("p",60,[(0,1.2,38,112),(0,1.2,45,108),(0,1.2,50,100)],1.7,-18),sf("p",60,[(0,.3,38,108),(0,.3,45,104),(.3,1.1,43,114),(.3,1.1,50,108)],1.9,-18)],
     "orgao":[sf("o",19,[(0,1.0,k,112) for k in ks],1.6,-16) for ks in((50,57,62,65),(48,55,60,64),(53,57,60,65))],
     "coracao":[sf("b",47,[(0,.4,36,120),(.24,.4,33,96)],1.0,-14),sf("b",47,[(0,.4,35,120),(.24,.4,33,96)],1.0,-14)]}
+# O Bardo: frases curtas no compasso dos gestos (o tempo 0 é a primeira batida). Alaúde = violão de náilon; flauta = flauta doce
+def bardo():
+    def bate(ks,t=0,v=112,p=.011,d=1.6): return [(t+i*p,d,k,max(40,v-i*3)) for i,k in enumerate(ks)]
+    def linha(l,v=104,d=None): return [(t,(d or x),k,v) for t,x,k in l]
+    Dm,Am,C,G,F,D5=(50,57,62,65,69,74),(45,52,57,60,64,69),(48,55,60,64,67,72),(43,50,55,59,62,67),(41,48,53,57,60,65),(38,45,50,57,62)
+    A=lambda n,ns,dur,db:sf("a",24,ns,dur,db)
+    FL=lambda n,ns,dur,db:sf("f",74,ns,dur,db)
+    corre=lambda ks:[(i*.1,.4,k,116-(i%2)*14) for i,k in enumerate(ks)]
+    al={
+    "leve":[[(0,.8,69,104),(.02,.8,74,96)],[(0,.8,65,104),(.02,.8,72,96)],[(0,.8,67,104),(.02,.8,74,96)]],
+    "nota":[[(0,.9,k,122),(.004,.9,k+12,90)] for k in(74,77,81)],
+    "acorde":[bate(Dm),bate(Am),bate(G)],
+    "errado":[bate((64,65,71,72,78),0,118,.006,.7)+bate((63,64,70),.2,106,.006,.5),bate((61,62,68,69,75),0,118,.006,.7)+bate((66,67,73),.2,106,.006,.5)],
+    "solo":[corre((74,77,81,79,77,81,84,86)),corre((69,74,77,76,74,79,81,86))],
+    "satira":[linha([(0,.12,67),(.1,.12,64),(.2,.14,69),(.32,.12,67),(.42,.4,64)],110)],
+    "ciranda":[bate(D5,0,100)+linha([(.12,.2,69),(.24,.2,74),(.36,.2,77),(.48,.2,76),(.6,.2,74),(.72,.6,81)],108)],
+    "avancar":[bate(D5,0,96,.008,.3)+bate(F,.12,104,.008,.3)+bate(G,.2,110,.008,.3)+bate((50,57,62,69,74,81),.34,122,.009,1.8)],
+    "refrao":[linha([(0,.5,62),(.1,.5,65),(.19,.5,69),(.38,.5,60),(.48,.5,64),(.57,.5,67),(.76,.5,58),(.86,.5,62),(.95,.5,65),(1.14,1.2,57),(1.2,1.2,62),(1.26,1.2,69)],92)],
+    "bis":[linha([(0,.3,62),(.05,.3,65),(.1,.3,69),(.15,.3,74),(.2,.3,77),(.25,.8,81)],108)],
+    "pausa":[bate(Dm,0,86,.004,.035)],
+    "marcha":[bate(D5,0,116)+bate(D5,.28,96,.008,.2)+bate(F,.56,112)+bate(C,.84,116)+bate(Dm,1.12,120,.012,2)],
+    "lamina":[bate(Dm,0,120,.009,.6)+[(.03,.5,81,112)]+bate(C,.32,118,.009,.6)+[(.35,.5,79,112)]+bate(Dm,.64,124,.01,2)+[(.67,1.6,86,118)]],
+    "tempestade":[[(i*.07,.12,50 if i%2 else 57,84+i*4) for i in range(11)]+bate((38,45,50,57,62,65,69,74),.86,126,.01,2)],
+    "eco":[bate(Am,0,104)+[(.3,.8,76,70),(.5,.8,76,50)]+bate((52,57,60,64,69,76),.84,104,.012,2)]}
+    fl={
+    "leve":[[(0,.16,81,100)],[(0,.16,77,100)],[(0,.08,79,96),(.07,.14,81,104)]],
+    "nota":[[(0,.05,86,112),(.04,.3,89,120)],[(0,.05,84,112),(.04,.3,86,120)],[(0,.05,89,112),(.04,.3,93,120)]],
+    "acorde":[[(i*.035,.12,k,112) for i,k in enumerate((74,76,77,79,81,83,84))]+[(.25,.45,86,120)]],
+    "errado":[[(0,.24,85,118),(0,.24,86,118),(.2,.4,82,120),(.2,.4,83,120)]],
+    "solo":[[(i*.1,.11,k,114) for i,k in enumerate((86,89,93,91,89,93,96,98))],[(i*.1,.11,k,114) for i,k in enumerate((81,86,89,88,86,91,93,98))]],
+    "satira":[linha([(0,.09,79),(.1,.09,76),(.2,.11,81),(.32,.09,79),(.42,.35,76)],112)],
+    "ciranda":[linha([(0,.1,74),(.12,.11,81),(.24,.11,86),(.36,.11,89),(.48,.11,88),(.6,.11,86),(.72,.5,93)],112)],
+    "avancar":[linha([(0,.09,74),(.1,.09,74),(.2,.12,79),(.34,.9,86)],122)],
+    "refrao":[linha([(0,.36,74),(.38,.18,77),(.57,.18,76),(.76,.36,74),(1.14,1.0,69)],92)],
+    "bis":[linha([(0,.06,74),(.05,.06,77),(.1,.06,81),(.15,.06,86),(.2,.4,89)],112)],
+    "pausa":[[(0,.05,70,60)]],
+    "marcha":[linha([(0,.2,74),(.28,.12,74),(.42,.12,76),(.56,.26,77),(.84,.12,76),(.98,.12,74),(1.12,.9,81)],112)],
+    "lamina":[linha([(0,.28,86),(.32,.28,84),(.64,.08,86),(.72,1.0,89)],120)],
+    "tempestade":[[(i*.07,.075,81 if i%2 else 82,84+i*3) for i in range(12)]+[(.86,1.1,93,124)]],
+    "eco":[[(0,.22,81,108),(.3,.2,81,62),(.52,.2,81,42),(.84,.9,88,106)]]}
+    dur=dict(leve=.6,nota=.8,acorde=1.4,errado=.8,solo=1.3,satira=1.0,ciranda=1.5,avancar=1.8,refrao=2.4,bis=.9,pausa=.35,marcha=2.6,lamina=2.2,tempestade=2.4,eco=2.4)
+    db=dict(leve=-24,nota=-20,acorde=-18,errado=-19,solo=-19,satira=-21,ciranda=-20,avancar=-18,refrao=-23,bis=-22,pausa=-24,marcha=-20,lamina=-19,tempestade=-19,eco=-21)
+    return {**{"al-"+k:[A(k,x,dur[k],db[k]) for x in v] for k,v in al.items()},**{"fl-"+k:[FL(k,x,min(dur[k],2.0),db[k]-2) for x in v] for k,v in fl.items()}}
 def camas():
     out={}
     for k,(f,a,d,db,tons) in R["camas"].items():
@@ -110,7 +153,17 @@ def camas():
     return out
 def mp3(x,k):
     r=subprocess.run(["ffmpeg","-v","error","-f","f32le","-ar",str(SR),"-ac","1","-i","-","-c:a","libmp3lame","-b:a",k,"-f","mp3","-"],input=x.astype(np.float32).tobytes(),capture_output=True); assert r.stdout,r.stderr; return r.stdout
-if __name__=="__main__":
+def grava_so(pac,sons): # refaz um pacote sem mexer nos outros
+    ind={k:v for k,v in json.load(open(SAI+"/indice.json")).items() if v["p"]!=pac}; b=bytearray()
+    for k,l in sorted(sons.items()):
+        v=[]
+        for x in l: m=mp3(x,"72k"); v.append([len(b),len(m)]); b+=m
+        ind[k]={"p":pac,"v":v}
+    open(f"{SAI}/{pac}.bin","wb").write(b); print(pac,len(b)//1024,"KB"); escreve(ind)
+def escreve(ind):
+    open(SAI+"/indice.json","w").write("{\n"+",\n".join(f' {json.dumps(k)}: {json.dumps(v,separators=(",",":"))}' for k,v in sorted(ind.items()))+"\n}\n"); print(len(ind),"sons")
+if __name__=="__main__" and D=="bardo": grava_so("bardo",bardo())
+elif __name__=="__main__":
     acervo(); T={}
     def um(kv): k,(p,db,m,v)=kv; return k,p,[faz(k,db,m,c,p in("bichos","lugar") or k.startswith(("passo","mulher","homem","grito","esforco")) or k in("tremor","galope","ronco","rajada","revoada","lava","pavio","asas")) for c in v]
     with ThreadPoolExecutor(4) as ex:
@@ -118,11 +171,12 @@ if __name__=="__main__":
     for k,l in instrumentos().items(): T[k]=("geral",l)
     for k,l in instrumentos_golpes().items(): T[k]=("golpes",l)
     for k,l in camas().items(): T[k]=("lugar",l)
-    ind={}; pac={p:bytearray() for p in("geral","bichos","lugar","golpes")}
+    for k,l in bardo().items(): T[k]=("bardo",l)
+    ind={}; pac={p:bytearray() for p in("geral","bichos","lugar","golpes","bardo")}
     for k,(p,l) in sorted(T.items()):
         v=[]
         for i,x in enumerate(l):
             b=mp3(x,"56k" if k.startswith("cama") else "72k"); v.append([len(pac[p]),len(b)]); pac[p]+=b
         ind[k]={"p":p,"v":v}
     for p,b in pac.items(): open(f"{SAI}/{p}.bin","wb").write(b); print(p,len(b)//1024,"KB")
-    open(SAI+"/indice.json","w").write("{\n"+",\n".join(f' {json.dumps(k)}: {json.dumps(v,separators=(",",":"))}' for k,v in ind.items())+"\n}\n"); print(len(ind),"sons")
+    escreve(ind)

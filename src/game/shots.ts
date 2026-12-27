@@ -179,7 +179,7 @@ export class Shots {
     if (id === "meteoro") {
       this.fire("rock", s.color, at.clone().add(new THREE.Vector3(-3.2, 9, -1.5)), () => to.setY(0.3), 0.55, t - 0.55);
     } else if (id === "explosiva") this.fire("arrow", s.color, this.hand(), () => to, t - lead, lead, { arc: 0.4, sai: id });
-    else if (id !== "salto" && id !== "rede" && id !== "colunas") this.fire("orb", s.color, this.hand(), () => to, t - lead, lead, { sai: id, size: id === "bola" ? 1.9 : 1.3, arc: 0.3 });
+    else if (id !== "salto" && id !== "rede" && id !== "colunas" && id !== "ciranda") this.fire("orb", s.color, this.hand(), () => to, t - lead, lead, { sai: id, size: id === "bola" ? 1.9 : 1.3, arc: 0.3 });
   }
   // atravessa uma linha de quadrados
   line(id: string, tiles: THREE.Vector3[], pace: number) {

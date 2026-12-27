@@ -23,6 +23,7 @@ import { ENGRAVE } from "../src/sim/data/extras";
 import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
 import { pecaDaClasse } from "../src/game/gear-classe";
+import { simbolo } from "../src/game/fx-heroi";
 import { CORTE_DE, RISCO, geometryOf } from "./fotos";
 import { totemGeo, totemGuerraGeo, trapGeo } from "../src/game/shots";
 ESCULTOR.agora = true;
@@ -352,6 +353,15 @@ const vignette = (x: Ctx) => {
   x.fillStyle = g;
   x.fillRect(0, 0, PX, PX);
 };
+// um dos desenhos dos efeitos (fx-heroi.ts), com contorno e brilho, em cima do ícone
+function simb(x: Ctx, id: string, a: number, b: number, tam: number, claro: string, cor: string) {
+  const im = (simbolo(id) as THREE.CanvasTexture).image as HTMLCanvasElement, pinta = (c: string) => { const v = document.createElement("canvas"); v.width = v.height = 256; const q = v.getContext("2d")!; q.drawImage(im, 0, 0, 256, 256); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, 256, 256); return v; };
+  const t = pinta("#140c10"), g = document.createElement("canvas"); g.width = g.height = 256;
+  { const q = g.getContext("2d")!, l = q.createLinearGradient(0, 30, 0, 226); l.addColorStop(0.2, claro), l.addColorStop(1, cor); q.drawImage(im, 0, 0, 256, 256); q.globalCompositeOperation = "source-in"; q.fillStyle = l; q.fillRect(0, 0, 256, 256); }
+  const r = tam * 0.028;
+  for (let i = 0; i < 12; i++) x.drawImage(t, a - tam / 2 + Math.cos((i / 12) * Math.PI * 2) * r, b - tam / 2 + Math.sin((i / 12) * Math.PI * 2) * r, tam, tam);
+  x.save(), (x.shadowColor = cor), (x.shadowBlur = 22), x.drawImage(g, a - tam / 2, b - tam / 2, tam, tam), x.restore();
+}
 const C = PX / 2;
 // ---- desenhos que se repetem nas três classes de fora do reino
 const put = (x: Ctx, im: HTMLCanvasElement, w = 7) => x.drawImage(inked(im, w), 0, 0);
@@ -796,6 +806,28 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   "vestes-bentas"(x) { backdrop(x, "#8a7a5a", "#14100a"); glow(x, C, C, 210, "#fff0c8", 0.45); put(x, model(geometryOf("chest-tecido40~l")!, { pad: 1.1 })); burst(x, 298, 96, 50, 8, "#ffffff", 4); },
   baculo(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("crozier", 50, 0.72, 1.25)); },
   sineta(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("sineta-ferro")!, { pad: 1.12 })); },
+  // ================ Bardo
+  nota(x) { backdrop(x, "#1f7a68", "#04160f"); glow(x, C, C, 210, "#7fe0c8", 0.6); slash(x, C + 30, C + 60, 180, Math.PI * 1.02, Math.PI * 1.72, 30, "#a8ffe8"); simb(x, "nota", C, C, 250, "#e8fff8", "#3fb89a"); burst(x, 300, 92, 46, 7, "#ffffff", 4); },
+  marcha(x) { backdrop(x, "#a8782a", "#1c1004"); glow(x, C, C, 220, "#ffd070", 0.55); put(x, model(geometryOf("alaude-ferro")!, { pad: 1.1 })); for (const [i, q] of [[0, 90], [1, 192], [2, 294]]) slash(x, q, 372, 52, Math.PI * 1.1, Math.PI * 1.9, 18, i % 2 ? "#fff0b0" : "#ffc860"); },
+  acorde(x) { backdrop(x, "#b0602a", "#200c04"); glow(x, 60, C, 230, "#ffb06a", 0.7); for (let i = 0; i < 4; i++) slash(x, 20, C, 110 + i * 78, -0.62, 0.62, 34 - i * 5, i % 2 ? "#fff0c8" : "#ff9a4a"); for (let i = 0; i < 6; i++) { x.save(); x.strokeStyle = "#fff6dc"; x.lineWidth = 4 + i * 0.8; x.beginPath(); x.moveTo(20, 110 + i * 32); x.lineTo(364, 40 + i * 60); x.globalAlpha = 0.75; x.stroke(); x.restore(); } simb(x, "nota2", 262, 190, 130, "#ffffff", "#ff9a4a"); },
+  desafino(x) { backdrop(x, "#7a8a1a", "#121604"); glow(x, C, C, 210, "#d8f04a", 0.55); for (let i = 0; i < 3; i++) { x.save(); x.strokeStyle = i ? "#e8ff8a" : "#1a2004"; x.lineWidth = i ? 9 - i * 2 : 20; x.lineJoin = "round"; x.beginPath(); for (let k = 0; k < 9; k++) x.lineTo(24 + k * 42, C + 96 + (k % 2 ? -34 : 34)); x.stroke(); x.restore(); } simb(x, "torta", C, C - 34, 230, "#f8ffd8", "#a8c82a"); },
+  refrao(x) { backdrop(x, "#a83a5a", "#1e040c"); glow(x, C, C, 220, "#ffb0c0", 0.6); heart(x, C, C + 14, 2.7, "#ffd8e0", "#e0506e", "#3a0614"); simb(x, "nota2", C, C + 4, 150, "#fff4f6", "#ffd0da"); burst(x, 306, 84, 44, 7, "#ffffff", 3); },
+  "passo-danca"(x) { backdrop(x, "#a84a7a", "#1c0614"); glow(x, C, C, 220, "#ffc0e0", 0.55); for (let i = 0; i < 3; i++) slash(x, C, C + 90 - i * 78, 160 - i * 36, Math.PI * (0.1 + i * 0.7), Math.PI * (1.25 + i * 0.7), 34 - i * 7, i % 2 ? "#ffffff" : "#ffb0d8", 0.34); put(x, model(geometryOf("feet-couro40~d")!, { pad: 1.75 }), 7); },
+  bis(x) { backdrop(x, "#a88a2a", "#1c1404"); glow(x, C, C, 220, "#fff0a0", 0.65); simb(x, "bis", C, C, 270, "#fffbe0", "#e8b830"); burst(x, 84, 84, 50, 8, "#ffffff", 4); },
+  pausa(x) { backdrop(x, "#4a5a7a", "#080c16"); glow(x, C, C, 200, "#d8e4f8", 0.5); for (const r of [168, 140]) ringOf(x, C, C, r, 7, "#c8d8f0"); simb(x, "silencio", C, C, 250, "#ffffff", "#9ab0d8"); },
+  rufo(x) { backdrop(x, "#a8501e", "#200a02"); glow(x, C, C, 220, "#ff9a4a", 0.55); for (const r of [170, 134]) ringOf(x, C, C + 60, r, 14, "#ffc08a", 0.4); x.save(); x.beginPath(); x.moveTo(84, 146); x.lineTo(100, 306); x.quadraticCurveTo(C, 350, 284, 306); x.lineTo(300, 146); x.closePath(); inkFill(x, "#c8502a", "#7a2410", "#240a04", 150, 14); x.strokeStyle = "#f0d8a0"; x.lineWidth = 8; x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(92 + i * 40, i % 2 ? 320 : 168); x.stroke(); x.beginPath(); x.ellipse(C, 146, 110, 40, 0, 0, 7); x.lineWidth = 13; x.strokeStyle = "#240a04"; x.stroke(); x.fillStyle = "#f6e6c4"; x.fill(); x.restore(); burst(x, C, 138, 92, 11, "#fff0c0", 5); },
+  "hino-lamina"(x) { backdrop(x, "#a82e1e", "#1e0402"); glow(x, C, C, 220, "#ff8a5a", 0.55); slash(x, C, C + 40, 172, Math.PI * 1.05, Math.PI * 1.95, 36, "#ffb08a"); simb(x, "espada", C, C, 290, "#ffffff", "#ff8a6a"); simb(x, "nota", 84, 290, 96, "#ffe8d8", "#ff7a5a"); simb(x, "nota3", 304, 280, 96, "#ffe8d8", "#ff7a5a"); },
+  avancar(x) { backdrop(x, "#b07a1a", "#201002"); glow(x, C, 120, 230, "#ffd060", 0.8); simb(x, "avante", C, C + 6, 290, "#fffbe0", "#ffa820"); burst(x, C, 66, 120, 14, "#ffe9a0", 5, false); },
+  "hino-tempestade"(x) { backdrop(x, "#2e4aa0", "#040818"); glow(x, C, C, 220, "#9ac0ff", 0.55); for (const [a, w] of [[70, 10], [310, 10]]) { x.save(); x.shadowColor = "#8ab8ff"; x.shadowBlur = 24; x.strokeStyle = "#e8f2ff"; x.lineWidth = w; x.lineJoin = "round"; x.beginPath(); for (const [q, y] of [[0, 0], [22, 110], [-18, 130], [10, 260], [-14, 276], [4, 384]]) x.lineTo(a + q, y); x.stroke(); x.restore(); } simb(x, "clave", C, C, 270, "#ffffff", "#6a9cff"); },
+  satira(x) { backdrop(x, "#5a2e9a", "#0c0418"); glow(x, C, C, 210, "#c8a0ff", 0.55); simb(x, "mascara", C, C, 280, "#f4eaff", "#9a5cf0"); simb(x, "nota3", 316, 92, 84, "#ffffff", "#b88aff"); },
+  "cantiga-eco"(x) { backdrop(x, "#1e6a9a", "#041018"); glow(x, C, C, 220, "#8ad8ff", 0.5); simb(x, "nota2", C + 84, C - 56, 130, "#8ac8e8", "#3a7a9a"); simb(x, "nota2", C + 28, C - 18, 180, "#b8e8ff", "#4a9ac8"); simb(x, "nota2", C - 44, C + 32, 240, "#ffffff", "#5ab8f0"); },
+  solo(x) { backdrop(x, "#a82e78", "#1c0412"); glow(x, C, C, 220, "#ff9ad8", 0.6); put(x, model(geometryOf("alaude-obraprima")!, { pad: 1.06 })); for (const [i, a, b] of [[0, 78, 86], [1, 306, 300], [2, 90, 300], [3, 52, 196]]) simb(x, i % 2 ? "nota" : "nota2", a, b, 88, "#ffffff", "#ff6ac0"); },
+  ciranda(x) { backdrop(x, "#a88a1a", "#1a1402"); glow(x, C, C, 220, "#ffe070", 0.55); simb(x, "roda", C, C, 330, "#fffbe0", "#f0b820"); },
+  ouvido(x) { backdrop(x, "#8a6a2a", "#161004"); glow(x, C, C, 200, "#ffe08a", 0.5); x.save(); x.beginPath(); x.moveTo(136, 330); x.bezierCurveTo(96, 250, 60, 90, 190, 62); x.bezierCurveTo(320, 44, 330, 200, 240, 236); x.bezierCurveTo(214, 252, 236, 330, 180, 344); x.bezierCurveTo(156, 350, 142, 344, 136, 330); x.closePath(); inkFill(x, "#f6cda4", "#c88a5a", "#3a1a0a", 180, 14); x.lineWidth = 13; x.lineCap = "round"; x.strokeStyle = "#8a4a2a"; x.beginPath(); x.moveTo(142, 196); x.bezierCurveTo(118, 100, 262, 74, 262, 156); x.bezierCurveTo(262, 206, 196, 196, 196, 250); x.stroke(); x.restore(); simb(x, "nota", 316, 116, 110, "#ffffff", "#ffc84a"); },
+  contratempo(x) { backdrop(x, "#8a3a6a", "#180610"); glow(x, C, C, 210, "#ffb0d8", 0.5); for (const [i, q] of [[0, 70], [1, 152], [2, 234], [3, 316]]) simb(x, "nota3", q, i === 3 ? C - 34 : C + 26, i === 3 ? 190 : 110, i === 3 ? "#ffffff" : "#d8a0c0", i === 3 ? "#ff6ab8" : "#8a4a6a"); burst(x, 318, 158, 90, 9, "#ffd0ec", 4); },
+  "casaco-estrada"(x) { backdrop(x, "#7a5a3a", "#140c04"); glow(x, C, C, 200, "#e8c898", 0.4); put(x, model(geometryOf("chest-couro40~d")!, { pad: 1.1 })); },
+  alaude(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("alaude-ferro")!, { pad: 1.08 })); },
+  flauta(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("flauta-bronze")!, { pad: 1.08 })); },
   // ================ Mago
   dardo(x) { backdrop(x, "#a84a14", "#220804"); trail(x, 262, 122, -Math.PI / 4, 330, 62, "#ff8a2a"); ball(x, 274, 110, 52, "#ffb84a", "#e0500a"); burst(x, 280, 104, 96, 12, "#ffe0a0", 5, false); },
   nova(x) { backdrop(x, "#3a7aa8", "#061422"); glow(x, C, C, 220, "#a8ecff", 0.6); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; shard(x, C + Math.sin(a) * 100, C - Math.cos(a) * 100, a, 74, 24); } burst(x, C, C, 100, 12, "#e8fbff", 3); },
@@ -1483,7 +1515,7 @@ const icones = {
     }
     // a mesma peça no corte de outra classe: um arquivo por classe, que só quem joga com ela baixa
     if (g.startsWith("corte-")) {
-      const cls = g.slice(6), suf = { paladino: "~p", clerigo: "~l" }[cls]!;
+      const cls = g.slice(6), suf = { paladino: "~p", clerigo: "~l", bardo: "~d" }[cls]!;
       const ids = Object.values(ITEM_TPL).filter((t) => t.kind === "armor" && (!t.classes || t.classes.includes(cls as "paladino")) && pecaDaClasse(CORTE_DE[suf], t.visual!) !== t.visual).map((t) => t.id);
       const a = atlas(ids.map((id) => [id, inked(model(geometryOf(id + suf)!, { pad: padOf(id) }), 6)]), 104, 16);
       return { files: { [`${g}.webp`]: a.url }, index: a.index };

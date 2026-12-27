@@ -169,7 +169,7 @@ const runa = (m: boolean) => N([box([0, 0, 0], [0.165, 0.2, 0.045], m ? "#5c7296
 const elixir = (c: string, big: boolean) => N([box([0, -0.04, 0], [big ? 0.13 : 0.11, big ? 0.14 : 0.12, 0.08], c, 0.035, [0, 0, 0], 0.01), cone([0, 0.08, 0], [0, 0.18, 0], 0.05, 0.042, "#cfd8dc", 0.02), ring([0, 0.18, 0], 0.045, 0.016, OURO, 0.004), ell([0, 0.22, 0], [0.04, 0.045, 0.04], OURO, 0.006), box([0, -0.04, 0.074], [0.05, 0.05, 0.012], "#fff0c0", 0.01, [0, 0, 0.785], 0.003), paint(ell([-0.07, 0.02, 0.09], [0.02, 0.05, 0.04], "#ffffff"))]);
 const reliquia = () => N([box([0, -0.07, 0], [0.17, 0.075, 0.11], "#7a5a30", 0.012, [0, 0, 0], 0.004), cone([-0.17, 0.02, 0], [0.17, 0.02, 0], 0.1, 0.1, "#8a683a", 0.004), ...[-0.13, 0.13].flatMap((x): Prim[] => [box([x, -0.07, 0], [0.018, 0.08, 0.116], OURO, 0.004, [0, 0, 0], 0.003), ring([x, 0.02, 0], 0.102, 0.013, OURO, 0.003, { rot: [0, 0, Math.PI / 2] } as Partial<Prim>)]), box([0, 0.0, 0], [0.175, 0.012, 0.118], OURO, 0.004, [0, 0, 0], 0.003), ell([0, -0.02, 0.12], [0.045, 0.055, 0.03], "#5ae0ff", 0.004), ring([0, -0.02, 0.12], 0.05, 0.012, OURO, 0.003, { rot: [Math.PI / 2, 0, 0] } as Partial<Prim>)]).rotateY(0.35).rotateX(0.25);
 
-export const CORTE_DE: Record<string, "sword" | "crozier"> = { "~p": "sword", "~l": "crozier" };
+export const CORTE_DE: Record<string, "sword" | "crozier" | "lute"> = { "~p": "sword", "~l": "crozier", "~d": "lute" };
 export function geometryOf(id: string): THREE.BufferGeometry | null {
   const f = /^ferr-(.+)-(\d)$/.exec(id);
   if (f) return ferramentaGeo(f[1] as OficioId, +f[2]).clone().rotateX(-Math.PI / 2).rotateZ(-0.78).rotateY(f[1] === "pesca" ? 0.5 : 0);
@@ -185,6 +185,7 @@ export function geometryOf(id: string): THREE.BufferGeometry | null {
   if (!t) return null;
   if (t.engrave) return runa(id.endsWith("-medio"));
   if (t.weaponVisual?.type === "bell") return weaponPhoto("bell", t.weaponVisual.variant).rotateX(Math.PI / 2); // de frente pras páginas
+  if (t.weaponVisual?.type === "lute") return weaponPhoto("lute", t.weaponVisual.variant).rotateX(Math.PI / 2).rotateZ(Math.PI - 0.7); // de frente pro tampo, braço pro alto
   if (t.weaponVisual) return weaponPhoto(t.weaponVisual.type, t.weaponVisual.variant).rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(t.weaponVisual.type === "axes" ? 0 : -0.78);
   if (t.shieldVisual !== undefined) return shieldGeometry(t.shieldVisual).clone().rotateY(-Math.PI / 2 + 0.35);
   if (t.visual) {
