@@ -15,11 +15,20 @@ const JA = 1e9;
 let leva = 0, ordem = 0, ocupado = false;
 export const novaLeva = () => void leva++; // chegou a um lugar novo: o que ele pedir passa na frente do que os outros deixaram na fila
 function proximo() {
-  if (ocupado || !worker()) return;
+  if (ocupado || (w === undefined && !jobs.size) || !worker()) return;
   let k = "", b: Job | undefined;
   for (const [key, j] of jobs) if (!j.foi && (!b || j.peso > b.peso || (j.peso === b.peso && j.ordem < b.ordem))) (k = key), (b = j);
+  clearTimeout(folga);
   if (b) (ocupado = b.foi = true), w!.postMessage({ key: k, ...b.msg }), vigia(k);
+  // sem serviço o Worker vai embora: parado, ele segurava uns 300 MB. Volta sozinho no próximo pedido
+  else folga = window.setTimeout(() => {
+    if (ocupado || jobs.size || !w || !alive) return;
+    w.terminate();
+    w = undefined;
+    alive = false;
+  }, 2500);
 }
+let folga = 0;
 // escultura que não acaba não pode ficar comendo processador e memória: o Worker é trocado e o jogo segue sem aquele corpo
 let relogio = 0;
 function vigia(k: string) {
@@ -101,28 +110,31 @@ function worker() {
     };
     // desiste do Worker mudo só depois de 6 segundos com a página livre: montando um mapa ela trava, e a resposta dele espera na porta
     let livre = 0;
-    const olha = () => void (!alive && (++livre > 12 ? fallback() : setTimeout(olha, 500)));
+    const este = w;
+    const olha = () => void (w === este && !alive && (++livre > 12 ? fallback() : setTimeout(olha, 500)));
     setTimeout(olha, 500);
   } catch {
     w = null;
+    setTimeout(fallback); // o que já estava na fila sai por aqui mesmo
   }
   return w;
 }
 
+if (import.meta.env.DEV) (window as unknown as { __escultor: object }).__escultor = { jobs, get estado() { return [jobs.size, ocupado, alive, !!w]; } };
 export function esculpir(a: Appearance, eq: Equipment, lod: number, now: boolean, done: (g: Geo) => void, peso = JA) {
   const key = charKey(a, eq, lod), g = madeGeometry(key);
   if (g) return done(g);
   const aqui = () => { const q = enxuga(characterGeometry(a, eq, lod)); keepGeometry(key, q); return q; };
-  if (now || ESCULTOR.agora || !worker()) return done(aqui());
+  if (now || ESCULTOR.agora || w === null) return done(aqui());
   pede(key, { a, eq, lod }, aqui, done, peso);
 }
 
 // adianta um corpo que vai aparecer logo (monstro de gente); sem Worker não adianta nada: travaria o jogo à toa
-export const adiantarCorpo = (a: Appearance, eq: Equipment, lod: number) => void (!ESCULTOR.agora && worker() && esculpir(a, eq, lod, false, () => {}, leva));
+export const adiantarCorpo = (a: Appearance, eq: Equipment, lod: number) => void (!ESCULTOR.agora && w !== null && esculpir(a, eq, lod, false, () => {}, leva));
 
 // corpo de bicho: quem guarda a malha pronta é o creature.ts
 export function esculpirBicho(body: string, id: string, done: (g: Geo) => void) {
   if (ESCULTOR.agora) return done(enxuga(esculpeBicho(body, id)));
   pede(`bicho:${body}:${id}`, { bicho: [body, id] }, () => enxuga(esculpeBicho(body, id)), done, leva);
-  if (!worker()) aosPoucos();
+  if (w === null) aosPoucos();
 }

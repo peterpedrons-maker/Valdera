@@ -77,7 +77,7 @@ export const { caminho, noCaminho } = tracado(VOLTAS, MHALF, MZ, { x: morroX, w:
 // ------------------------------------------------------------------ relevo próprio (a mesma conta em GLSL: terrain.ts)
 export const PLANOS_M: [number, number, number, number][] = [
   ...[[0, 95, 37, 52], [62, 44, 13, 21], [48, -2, 12, 20], [48, -52, 14, 23], [90, -78, 13, 22], [-52, -40, 12, 20], [-12, -86, 13, 21], [106, 62, 10, 18], [30, 22, 6, 12]].map(([x, z, a, b]): [number, number, number, number] => [...I.leva(x, z), a, b]),
-  [N.encosta[0], N.encosta[1], 30, 48], [N.trenos[0], N.trenos[1], 11, 22], [N.lavadouro[0], N.lavadouro[1], 10, 20], [N.ponteiros[0], N.ponteiros[1], 11, 22], [N.guindaste[0], N.guindaste[1], 9, 18], [N.tocaia[0], N.tocaia[1], 10, 20],
+  [N.encosta[0], N.encosta[1], 38, 54], [N.trenos[0], N.trenos[1], 11, 22], [N.lavadouro[0], N.lavadouro[1], 10, 20], [N.ponteiros[0], N.ponteiros[1], 11, 22], [N.guindaste[0], N.guindaste[1], 9, 18], [N.tocaia[0], N.tocaia[1], 10, 20],
   [N.grade[0], N.grade[1], 10, 20], [N.salao[0], N.salao[1], 14, 26], [N.forasteiros[0], N.forasteiros[1], 12, 22],
 ];
 const P = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z: lz + MZ, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });

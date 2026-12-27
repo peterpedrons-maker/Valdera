@@ -29,6 +29,9 @@ export class Luzes {
     }
     this.fixas.set(root, l);
   }
+  larga(root: THREE.Object3D) {
+    this.fixas.delete(root);
+  }
   // as que mais importam em volta da câmera; clarão de golpe vem de `soltas`
   update(at: THREE.Vector3, root: THREE.Object3D | null, soltas: THREE.PointLight[]) {
     const v = this.perto;

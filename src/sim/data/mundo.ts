@@ -29,7 +29,7 @@ export const REGIOES_M: RegiaoM[] = [
   { ...P("baixada", "Baixada dos Corvos", "20–28", 264, -344, "corvo"), e: 3 },
   { ...P("breu", "Mata do Breu", "25–33", 524, -380, "breu"), e: 3 },
   { ...P("brejo", "Brejo Fundo", "28–36", 525, -120, "brejo"), e: 3 },
-  N("continente", "altamonte", "Campos de Altamonte", "30–38", 278, -628, 150, "altamonte", 3),
+  { ...P("altamonte", "Campos de Altamonte", "30–38", 278, -604, "altamonte"), e: 3 },
   N("continente", "ferrovale", "Minas de Ferrovale", "30–38", -20, -838, 158, "ferro", 4),
   N("continente", "funda", "Floresta Funda", "32–40", 556, -668, 150, "funda", 5),
   N("continente", "salinas", "Salinas Mortas", "36–44", -318, -800, 146, "sal", 6),
@@ -55,7 +55,7 @@ export const REGIOES_M: RegiaoM[] = [
   N("aurem", "ferida", "Ferida da Pedra-Mãe", "96–100", 245, -1935, 150, "ferida", 26),
 ];
 // caminhos por terra entre as que faltam (os das prontas são as estradas de verdade) e rotas de barco: de um ponto a outro
-export const TRILHAS: [string, string][] = [["baixada", "altamonte"], ["breu", "funda"], ["altamonte", "marca"], ["altamonte", "ferrovale"], ["ferrovale", "salinas"], ["salinas", "garganta"], ["funda", "passo"], ["marca", "ferrovale"], ["campos-cinza", "forjas"], ["forjas", "cratera"], ["costa-gelada", "trolls"], ["trolls", "grifos"], ["mata-alta", "ruinas"], ["praia-mortos", "necropole"], ["praia-mortos", "arrabalde"], ["arrabalde", "alquimistas"], ["alquimistas", "cidade-alta"], ["arrabalde", "ferida"]];
+export const TRILHAS: [string, string][] = [["breu", "funda"], ["altamonte", "marca"], ["altamonte", "ferrovale"], ["ferrovale", "salinas"], ["salinas", "garganta"], ["funda", "passo"], ["marca", "ferrovale"], ["campos-cinza", "forjas"], ["forjas", "cratera"], ["costa-gelada", "trolls"], ["trolls", "grifos"], ["mata-alta", "ruinas"], ["praia-mortos", "necropole"], ["praia-mortos", "arrabalde"], ["arrabalde", "alquimistas"], ["alquimistas", "cidade-alta"], ["arrabalde", "ferida"]];
 // portos: a região e pra que lado fica o cais; o lugar exato é onde a costa passa
 export const PORTOS: Record<string, [string, number, number]> = { brejo: ["brejo", 1, -0.25], passo: ["passo", 1, -0.1], passoN: ["passo", -0.35, -1], salinas: ["salinas", -1, 0.1], costa: ["costa-gelada", -1, 0.2], bruma: ["praia-cinza", -1, -0.2], aurem: ["praia-mortos", 0.3, 1], brasa: ["campos-cinza", 1, 0], verde: ["mata-alta", 1, -0.5], porto: ["porto-quebrado", -0.3, 1], praia: ["praia-cinza", 0.7, -0.9], praiaS: ["praia-cinza", 0.7, 0.9], navios: ["navios", -0.3, -1] };
 export const ROTAS: [string, string, number][] = [["brejo", "bruma", 0.12], ["passo", "costa", 0.14], ["passoN", "aurem", -0.12], ["salinas", "brasa", -0.1], ["salinas", "verde", 0.16], ["praia", "porto", 0.1], ["praiaS", "navios", 0.12]];

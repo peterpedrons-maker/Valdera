@@ -133,6 +133,9 @@ export const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, 
 export const PINCEL = { ms: 6, voo: false, falta: false, rumo: [] as [number, number][] }; // milissegundos por quadro pintando chão novo; `rumo`: por onde o grifo vai passar, pintado antes de ele chegar lá
 const GCH = 32;
 const GN = 512;
+// textura que só a placa de vídeo usa: depois de enviada, a cópia da memória vai embora
+export function larguei(this: unknown, t?: THREE.Texture) { (t!.image as { data: null }).data = null; }
+const VAZIO = new Uint8Array(0);
 interface GroundChunk {
   ix: number;
   iz: number;
@@ -163,6 +166,7 @@ export class GroundChunks {
       t.magFilter = t.minFilter = THREE.LinearFilter;
       if (color) t.colorSpace = THREE.SRGBColorSpace;
       t.needsUpdate = true;
+      t.onUpdate = larguei; // já está na placa de vídeo: a cópia da memória (3 MB por bloco) não serve pra mais nada
       return t;
     };
     const w: [THREE.Texture, THREE.Texture] = [tx(c.w1, false), tx(c.w2, false)];
@@ -176,11 +180,16 @@ export class GroundChunks {
     m.renderOrder = 1; // depois do que fica em cima: o que está tapado nem é pintado
     this.group.add(m);
     c.mesh = m;
+    c.tint = c.w1 = c.w2 = VAZIO;
   }
 
   // pinta o que falta em volta de (fx, fz) gastando no máximo `budgetMs`
+  private ult = 0;
   update(fx: number, fz: number, budgetMs: number, radius = 64) {
     const t0 = performance.now();
+    // com poucos quadros por segundo sobra processador: a fatia cresce junto, senão o chão demora a aparecer
+    budgetMs = Math.max(budgetMs, Math.min(14, (t0 - this.ult) * 0.12));
+    this.ult = t0;
     const i0 = Math.floor((fx - radius) / GCH), i1 = Math.floor((fx + radius) / GCH);
     const j0 = Math.floor((fz - radius) / GCH), j1 = Math.floor((fz + radius) / GCH);
     const want: [number, number, number][] = [];
@@ -234,6 +243,36 @@ export class GroundChunks {
 export function tudo<T>(g: Generator<void, T>): T {
   for (;;) { const r = g.next(); if (r.done) return r.value; }
 }
+// ------------------------------------------------------------------ construções prontas
+// A colisão já foi medida: daqui em diante ninguém mais lê os pontos das construções, só a placa de vídeo. Cada malha passa a caber só
+// lá (um mapa grande segurava uns 50 MB à toa). Só vale pro que é deste mapa: o que é instanciado divide a malha com os outros.
+export function entrega(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh, g = m.geometry;
+    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !(g?.attributes.color instanceof THREE.InterleavedBufferAttribute)) return;
+    if (!(g.attributes.position as THREE.BufferAttribute).array) return;
+    g.computeBoundingBox(), g.computeBoundingSphere();
+    const some = function (this: { array: unknown }) { this.array = null; };
+    for (const a of Object.values(g.attributes)) {
+      if (a instanceof THREE.InterleavedBufferAttribute) (a.data as unknown as { onUploadCallback: unknown }).onUploadCallback = some;
+      else (a as THREE.BufferAttribute).onUpload(some);
+    }
+  });
+}
+// joga fora o desenho de um mapa que ficou pra trás. Os materiais ficam (jogar fora obrigaria a preparar os programas de novo na volta),
+// e o que ainda aparece noutro lugar (`usa`) também
+export function desmonta(root: THREE.Object3D, usa: THREE.Object3D[]) {
+  root.removeFromParent();
+  const fica = new Set<THREE.BufferGeometry>(), some = new Set<THREE.BufferGeometry>();
+  for (const r of usa) r.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g) fica.add(g); });
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.geometry && !fica.has(m.geometry)) some.add(m.geometry);
+    if ((m as THREE.InstancedMesh).isInstancedMesh) (m as THREE.InstancedMesh).dispose();
+  });
+  some.forEach((g) => g.dispose());
+  root.clear();
+}
 // ------------------------------------------------------------------ solo de um mapa
 // Sombra de contato, manchas sem capim, chão de longe, blocos de perto e grama, em volta de (ox, oz).
 export class Solo {
@@ -277,6 +316,7 @@ export class Solo {
     baseMap.generateMipmaps = true;
     baseMap.anisotropy = 4;
     baseMap.needsUpdate = true;
+    baseMap.onUpdate = larguei;
     const baseMat = animeMaterial({ vertexColors: false, ground: true });
     baseMat.map = baseMap;
     const near = new THREE.PlaneGeometry(R * 2, R * 2, seg, seg).rotateX(-Math.PI / 2);
@@ -310,8 +350,11 @@ export class Solo {
           bareMap[v * R * 2 + u] = Math.max(bareMap[v * R * 2 + u], k);
         }
     const small = typeof window !== "undefined" && window.innerWidth < 900;
-    const grass = buildGrass(yield* grassData((x, z) => bareMap[Math.floor(z - oz + R) * R * 2 + Math.floor(x - ox + R)], grama, ox, oz, R), baseMap, small ? 2 : 4.2, ox, oz, R);
+    const dados = yield* grassData((x, z) => bareMap[Math.floor(z - oz + R) * R * 2 + Math.floor(x - ox + R)], grama, ox, oz, R);
+    dados.onUpdate = larguei;
+    const grass = buildGrass(dados, baseMap, small ? 2 : 4.2, ox, oz, R);
     g.add(grass.mesh);
+    grass.mesh.userData.tex = [baseMap, dados];
     return { ground, grass };
   }
 }

@@ -76,7 +76,7 @@ export const { caminho, noCaminho } = tracado(VOLTAS, DHALF, DZ, { x: breuX, w: 
 
 // ------------------------------------------------------------------ relevo próprio (terrain.ts)
 export const PLANOS_D: [number, number, number, number][] = [...([[-88, 45, 33, 47], [-62, 84, 14, 24], [40, 88, 15, 25], [88, 106, 15, 25], [44, 40, 17, 28], [50, 3, 16, 27], [6, -34, 17, 28], [-40, -14, 13, 23], [2, -113, 14, 24], [104, -54, 13, 22], [-52, -70, 13, 23]] as [number, number, number, number][]).map(([x, z, a, b]): [number, number, number, number] => [...I.leva(x, z), a, b]),
-  [N.volta[0], N.volta[1], 30, 48], ...[N.busca, N.boiada, N.tanque, N.marcas, N.capela, N.ambar, N.fiacao, N.muda, N.raizes].map(([x, z]): [number, number, number, number] => [x, z, 11, 22])];
+  [N.volta[0], N.volta[1], 42, 58], ...[N.busca, N.boiada, N.tanque, N.marcas, N.capela, N.ambar, N.fiacao, N.muda, N.raizes].map(([x, z]): [number, number, number, number] => [x, z, 11, 22])];
 const P = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z: lz + DZ, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });
 const Q = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => P(...I.leva(x, lz), rx, rz, h, dir);
 export const BARRANCOS_D: Plateau[] = [

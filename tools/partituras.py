@@ -267,6 +267,43 @@ def brejo():
     t.bate(4, 32, {CHOCALHO: [(0, .7), (3, 1)]}, 46)
     return m
 
+def altamonte():
+    # a marcha da tropa que foi embora: quem lembra dela é uma trompa só, longe. No meio volta o tempo bom, em maior, e a marcha acaba
+    # sem o último compasso, porque ninguém marchou esse
+    m = Musica("altamonte", 84, 4, 30, 41, "campo", -20)
+    A = "Em | D | C | G | Am | Em | B | B"
+    B = "G | D | Em | C | G | D | C | B"
+    A2 = "Em | D | C | G | Am | D | Em | Em"
+    a = "E4:1.5 F#4:.5 G4:1 B4:1 | A4:2 F#4:1 D4:1 | E4:1.5 G4:.5 C5:2 | B4:3 r:1 | C5:1.5 B4:.5 A4:1 C5:1 | B4:2 G4:1 E4:1 | F#4:1.5 A4:.5 B4:2 | D#4:3 r:1"
+    b = "D5:1.5 B4:.5 G4:1 D5:1 | F#5:2 D5:1 A4:1 | G5:1.5 F#5:.5 E5:1 B4:1 | C5:2 E5:2 | D5:1.5 B4:.5 G4:1 B4:1 | A4:2 D5:1 F#5:1 | E5:2 C5:1 G4:1 | F#4:2 D#4:2"
+    a2 = "E4:1.5 F#4:.5 G4:1 B4:1 | A4:2 F#4:1 D4:1 | E4:1.5 G4:.5 C5:2 | B4:3 r:1 | C5:1.5 B4:.5 A4:1 C5:1 | D5:2 A4:1 F#4:1 | G4:3 F#4:1 | E4:4"
+    for x, y in ((A, a), (B, b), (A2, a2)): confere("altamonte", 0, x, y, 4)
+    # vento no campo: harpa aberta, devagar
+    h = m.parte(46, -25.5, -0.35, 0.5)
+    onda = [(0, 0, 1), (1, 1, .7), (1.5, 2, .7), (2, 3, .85), (3, 2, .6), (3.5, 4, .55)]
+    for c, x in ((0, "Em | Em | C | D"), (4, A), (12, B), (20, A2)): h.dedilha(c, x, onda, 40, 56, 2.6)
+    h.dedilha(28, "Em | Em", [(0, 0, 1), (.5, 1, .8), (1, 2, .8), (1.5, 3, .8), (2, 4, .8)], 40, 54, 4)
+    # a trompa, de longe; e a chamada que ninguém responde
+    t = m.parte(60, -23, -0.3, 0.7, agudo=3600)
+    t.canto(1, "r:2 B3:.75 B3:.25 E4:1 | r:4", 66), t.canto(4, a, 78), t.canto(27, "r:2 B3:.75 B3:.25 E4:1", 58)
+    # o tempo bom: rabeca e oboé em terças
+    ra = m.parte(110, -22.5, 0.2, 0.4, agudo=6200)
+    ra.canto(12, b, 84), ra.canto(20, a2, 74, -1)
+    ob = m.parte(68, -24, -0.12, 0.45)
+    ob.canto(12, "B4:2 B4:2 | A4:3 F#4:1 | B4:2 G4:2 | E4:2 G4:2 | B4:2 G4:2 | F#4:2 A4:2 | G4:2 E4:2 | D#4:4", 64), ob.canto(20, a2, 72)
+    vc = m.parte(42, -25, 0.1, 0.4)
+    vc.canto(20, "E3:4 | F#3:4 | G3:4 | G3:2 D3:2 | A3:2 C4:2 | A3:2 F#3:2 | B3:3 A3:1 | G3:4", 70)
+    c = m.parte(48, -27, 0, 0.55)
+    c.cama(4, A, 58, 3, 46), c.cama(12, B, 62, 4, 66), c.cama(20, A2, 58, 3, 52)
+    c.expr((0, 60), (4, 78), (12, 104), (19, 112), (20, 88), (28, 70))
+    x = m.parte(43, -25.5, 0, 0.3)
+    x.baixo(4, A, [(0, "r", 1.9, 1), (2, "q", 1.9, .75)], 36, 66), x.baixo(12, B, [(0, "r", 1.9, 1), (2, "q", 1.4, .8), (3.5, "r", .5, .6)], 36, 74), x.baixo(20, A2, [(0, "r", 3.9, 1)], 36, 64)
+    # tambor de marcha, abafado: some antes do fim
+    k = m.parte(116, -31, 0.15, 0.6)
+    marcha = [(0, "r", .5, 1), (2, "r", .4, .7), (2.75, "r", .2, .45), (3, "r", .4, .7)]
+    k.baixo(4, A, marcha, 38, 58), k.baixo(12, B, marcha, 38, 66), k.baixo(20, "Em | D | C | G | Am", [(0, "r", .5, 1), (2, "r", .4, .7)], 38, 54)
+    return m
+
 def acampamento():
     m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
     P = "G | D/F# | Em | C | G | D | C | G"
@@ -520,4 +557,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, acampamento, fortim, mina, cripta, esconderijo, moinho, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, acampamento, fortim, mina, cripta, esconderijo, moinho, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

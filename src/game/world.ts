@@ -5,7 +5,7 @@ import {
   box, piece, rng, scarecrowGeo, shrineGeo, stumpGeo,
 } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mesh, mtx, novaLista, tudo, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mesh, mtx, novaLista, tudo, variants, entrega } from "./mapa";
 import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
@@ -61,6 +61,7 @@ export interface WorldBuild {
   setQuality(grassK: number, drawK: number): void;
   minimap: HTMLCanvasElement;
   larga(): void; // saiu do mapa: solta o chão pintado
+  solta(): void; // mapa desmontado: solta também as texturas dele
   update(dt: number, focus: THREE.Vector3, cam: THREE.Vector3, player: THREE.Vector3): void;
 }
 
@@ -278,6 +279,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     const mouth = (x: number, z: number) => CAVE_ENTRANCES.some((e) => Math.abs(x - e.x) < 2 && (z - e.z === 1 || (x === e.x && z === e.z))); // a boca da caverna fica livre
     fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
     for (const [x, z] of solidTiles(g)) if (!mouth(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+    entrega(g);
   };
 
   // lampiões ao longo da estrada perto da cidade (com luzinha que tremula)
@@ -592,6 +594,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
       drawK = dk;
     },
     larga: () => ground.larga(0, 0, -1),
+    solta: () => (grass.mesh.userData.tex as THREE.Texture[]).forEach((t) => t.dispose()),
     update(dt, focus, cam, player) {
       // distância de desenho (a cada poucos quadros)
       if ((cullTick = (cullTick + 1) % 6) === 0)

@@ -79,7 +79,7 @@ export const ATERRO = cruza(estradaX, leitoZ, 60);
 const plano = ([x, z, a, b]: number[]): [number, number, number, number] => [...I.leva(x, z), a, b];
 export const PLANOS: [number, number, number, number][] = [
   ...[[2, 96, 37, 52], [-84, -106, 16, 27], [44, -78, 12, 21], [-13, -31, 9, 18], [64, -4, 13, 21], [-44, -70, 12, 20], [10, 44, 9, 17]].map(plano),
-  [N.legua7[0], N.legua7[1], 30, 48], [N.matadouro[0], N.matadouro[1], 11, 22], [N.legiao[0], N.legiao[1], 13, 24], [N.carvoaria[0], N.carvoaria[1], 10, 20], [N.polvora[0], N.polvora[1], 11, 22], [N.ermida[0], N.ermida[1], 9, 20],
+  [N.legua7[0], N.legua7[1], 38, 54], [N.matadouro[0], N.matadouro[1], 11, 22], [N.legiao[0], N.legiao[1], 13, 24], [N.carvoaria[0], N.carvoaria[1], 10, 20], [N.polvora[0], N.polvora[1], 11, 22], [N.ermida[0], N.ermida[1], 9, 20],
   [N.tulha[0], N.tulha[1], 13, 24], [N.muda[0], N.muda[1], 13, 24], [N.alfandega[0], N.alfandega[1], 14, 26], [N.olheiros[0], N.olheiros[1], 9, 20],
 ];
 const P = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z: lz + EZ, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });

@@ -69,7 +69,7 @@ import coleta from "@/assets/ui/cursor-coleta.png";
 import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
-import { PINCEL, tudo } from "./mapa";
+import { desmonta, PINCEL, tudo } from "./mapa";
 import { Nuvem } from "./nuvem";
 import { Voo } from "./voo";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
@@ -189,7 +189,9 @@ export class Game {
   // os mapas ao ar livre: cada um com o seu desenho; só o de agora aparece
   private vale = new THREE.Group();
   private landV!: WorldBuild;
-  private montadas: Partial<Record<Mapa, Montada>> = {}; // os que já foram visitados (terras.ts)
+  private montadas: Partial<Record<Mapa, Montada>> = {}; // os que estão de pé agora (terras.ts)
+  private chaos: Partial<Record<Mapa, Pick<Montada, "abertos"> & { grid: WorldBuild["grid"] }>> = {}; // o chão de cada mapa já visitado: fica mesmo com o desenho desmontado
+  private trilho: Mapa[] = []; // por onde se andou, do mais novo pro mais velho
   private region: Mapa = "vale";
   private viagem: { t: number; to: Exclude<Mapa, "vale">; obra: Generator<void> } | null = null;
   private luzes: Luzes;
@@ -301,7 +303,7 @@ export class Game {
     this.vfx = new VFX(this.scene);
     this.colheita = new Coleta(this.scene, this.vfx);
     this.ambient = new Ambient(this.outdoor, this.land.mist, this.land.smokes);
-    this.critters = new Critters(this.outdoor, (x, z, r) => { const m = mapaDe(z); return noMapa(m, x, z - MEIO[m]) && (m === "vale" ? this.landV : this.montadas[m]?.land ?? this.landV).grid.free(x, z, r); });
+    this.critters = new Critters(this.outdoor, (x, z, r) => { const m = mapaDe(z); return noMapa(m, x, z - MEIO[m]) && (this.chaos[m]?.grid ?? this.landV.grid).free(x, z, r); });
     this.npcs = new Npcs(this.outdoor, this.overlay, (id) => this.questMark(id));
     this.hero = new Hero(this.scene);
 
@@ -318,7 +320,7 @@ export class Game {
     this.noTerreo = (x, z) => {
       const mp = mapaDe(z);
       if (mp !== "vale") {
-        const { half, cz } = TERRAS[mp], q = this.montadas[mp]?.abertos, S2 = half * 2 + 1, a = x + half, b = z - cz + half;
+        const { half, cz } = TERRAS[mp], q = this.chaos[mp]?.abertos, S2 = half * 2 + 1, a = x + half, b = z - cz + half;
         return !q || a < 0 || b < 0 || a >= S2 || b >= S2 || !q[b * S2 + a];
       }
       const i = x + MAP_HALF, j = z + MAP_HALF;
@@ -1350,6 +1352,9 @@ export class Game {
     const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && noMapa(to, i - T.half, j - T.half) && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
     yield;
     this.montadas[to] = { g, land, abertos };
+    // de volta a um mapa que tinha sido desmontado: só o desenho é novo, bicho, morador e coleta continuam onde estavam
+    if (this.chaos[to]) return void (this.chaos[to] = { grid: land.grid, abertos }), yield;
+    this.chaos[to] = { grid: land.grid, abertos };
     yield;
     T.povoa(this.critters);
     this.ambient.junta(land.smokes);
@@ -1364,10 +1369,25 @@ export class Game {
     this.montadas[to]!.land.setQuality(NIVEIS[this.quality].grama, 1);
     this.world.moveTo(this.world.me.x, this.world.me.z);
     this.setFloor(-1);
+    this.arruma(to);
     if (!this.voo.ativo) this.fade = 1; // voando, quem esconde a troca é a nuvem
     if (!this.ch.d.viu?.includes(to)) (this.ch.d.viu ??= []).push(to), vinheta("lugar");
     this.say(T.ola, "#cfc4a8");
     this.save();
+  }
+  // ficam de pé só o mapa onde se está, o de antes (dá pra voltar na hora) e o Vale; os outros são desmontados
+  private arruma(aqui: Mapa) {
+    this.trilho = [aqui, ...this.trilho.filter((m) => m !== aqui)].slice(0, 2);
+    for (const id of Object.keys(this.montadas) as Mapa[]) {
+      if (this.trilho.includes(id)) continue;
+      const { g, land } = this.montadas[id]!;
+      delete this.montadas[id];
+      land.larga();
+      land.solta();
+      this.casas.tira(land.casas);
+      this.luzes.larga(g);
+      desmonta(g, [this.scene]);
+    }
   }
   // em que mapa se está (dentro de uma masmorra, o da entrada dela)
   get onde(): Mapa {

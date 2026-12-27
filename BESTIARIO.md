@@ -203,7 +203,7 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 
 - **Boca-Larga**: *O jacaré que virou brejo.* Golpes: Bocarra · Rolamento · Rabada; depois da virada, **Maré de lama**.
 
-### Campos de Altamonte (30–38)
+### Campos de Altamonte ✅ (30–38)
 
 | Monstro | Corpo | Como luta |
 |---|---|---|

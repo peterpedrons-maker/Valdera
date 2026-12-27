@@ -961,3 +961,15 @@ export function rockCluster(seed: number): THREE.BufferGeometry {
   }
   return merge(parts);
 }
+
+// choupo: tronco reto e copa em coluna, fina e alta (é a árvore de beira de estrada real)
+export function choupo(seed: number, palName: string): Plant {
+  const r = rng(seed * 733 + 11), pal = PALETTES[palName], cards = new Cards(), H = 5.3 + r() * 0.7, lean = (r() - 0.5) * 0.12;
+  const wood = tube([[0, -0.12, 0], [0, 0.5, 0], [lean, H * 0.55, 0], [lean * 1.6, H, 0]], [0.24, 0.15, 0.09, 0.015], "#6a5c48", "#9a8a6c", 8, 0.6, DETAIL.bark, seed);
+  const crown = new THREE.Vector3(lean, H * 0.56, 0);
+  for (let i = 0; i < 11; i++) {
+    const t = i / 10, y = 0.95 + t * (H - 0.9), g = 0.56 * Math.sin(Math.min(1, 0.22 + t * 0.95) * Math.PI) ** 0.6 + 0.1, n = t > 0.86 ? 1 : 2;
+    for (let k = 0; k < n; k++) { const a = i * 2.4 + k * 3.14 + r() * 0.5, d = n > 1 ? g * 0.52 : 0; puff(cards, new THREE.Vector3(lean * (0.4 + t) + Math.cos(a) * d, y + (r() - 0.5) * 0.12, Math.sin(a) * d), 0.24 + g * 0.42, 8, CELL.oak, pal, r, crown, H * 0.5, 1.3); }
+  }
+  return { wood, leaves: cards.build() };
+}

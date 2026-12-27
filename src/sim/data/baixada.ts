@@ -28,6 +28,8 @@ const I = ILHAS.baixada;
 export const naBaixada = (z: number) => faixaDe(z) === 3;
 export const OESTE = 186; // z local por onde se chega
 export const LESTE_B = 12; // z local da estrada da madeira, que vai pra Mata do Breu
+export const NORTE_B = 262; // x da Estrada dos Anjos, que sobe pros Campos de Altamonte
+export const CHEGADA_B_NORTE: [number, number] = [NORTE_B, -380 + BZ]; // voltando de lá
 export const CHEGADA_B_LESTE: [number, number] = [380, LESTE_B + BZ]; // voltando de lá
 
 const smooth = (t: number) => {
@@ -71,6 +73,7 @@ export const VOLTAS: Volta[] = amarra([
   { kind: "path", w: 1.05, p: [R(-60), [40, -76], N.coro, [120, -130], [160, -160], [184, -176]] }, // ensaio do coro → cemitério
   { kind: "path", w: 1, p: [[264, -4], [300, -46], N.breu, [312, -150], [270, -190], [222, -186]] }, // vala → beira do breu → cemitério
   { kind: "path", w: 1, p: [[208, -196], [240, -250], N.estatuas, [216, -318], [160, -304], [112, -274]] }, // cemitério → estátuas → ossário
+  { kind: "lane", w: 1.5, p: [N.estatuas, [262, -330], [262, -364], [262, -400]] }, // estátuas → Estrada dos Anjos → Altamonte
   { kind: "path", w: 1, p: [[-184, -256], [-240, -280], N.canil, [-318, -256], [-314, -208]] }, // covas → cães do coveiro → figueira
   { kind: "path", w: 1.05, p: [[322, 8], [326, 30], N.vigilia, [320, 100], [294, 130]] }, // Vigília, entre a estrada da madeira e a volta do leste
 ], BHALF, 47, baixadaX, FIM_B);
@@ -80,7 +83,7 @@ export const { caminho, noCaminho } = tracado(VOLTAS, BHALF, BZ, { x: baixadaX, 
 export const LAGOA: [number, number, number, number] = [...I.leva(-29, 34), 8, 15]; // fundo seco: x, z local, raio do fundo, raio da borda
 export const PLANOS_B: [number, number, number, number][] = [
   ...[[-92, 66, 20, 36], [2, 8, 25, 42], [36, 52, 17, 29], [-14, -44, 17, 29], [42, 98, 13, 22], [92, 66, 11, 20], [88, 4, 13, 22], [66, -60, 17, 28], [-56, -82, 15, 25], [-58, 96, 13, 22]].map(([x, z, a, b]): [number, number, number, number] => [...I.leva(x, z), a, b]),
-  [N.vigilia[0], N.vigilia[1], 30, 48], ...[N.pombal, N.cera, N.mortalha, N.horta, N.lavadeiras, N.caixoes, N.coro, N.ossario, N.carretas, N.canil, N.estatuas].map(([x, z]): [number, number, number, number] => [x, z, 11, 22]),
+  [N.vigilia[0], N.vigilia[1], 42, 58], ...[N.pombal, N.cera, N.mortalha, N.horta, N.lavadeiras, N.caixoes, N.coro, N.ossario, N.carretas, N.canil, N.estatuas].map(([x, z]): [number, number, number, number] => [x, z, 11, 22]),
 ];
 const P = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z: lz + BZ, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });
 const Q = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => P(...I.leva(x, lz), rx, rz, h, dir);

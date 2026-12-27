@@ -1,5 +1,6 @@
 import { ORDEM, faixaDe } from "./faixas";
-import { CHEGADA_B, CHEGADA_B_LESTE, BZ, BHALF, LESTE_B, OESTE } from "./baixada";
+import { AHALF, AZ, CHEGADA_A, altaX } from "./altamonte";
+import { CHEGADA_B, CHEGADA_B_LESTE, CHEGADA_B_NORTE, BZ, BHALF, LESTE_B, NORTE_B, OESTE } from "./baixada";
 import { CHEGADA_D, CHEGADA_D_SUL, DZ, DHALF, OESTE_D, breuX } from "./breu";
 import { CHEGADA_F, FZ, FHALF, NORTE_F } from "./brejo";
 import { CHEGADA, CHEGADA_LESTE, CHEGADA_NORTE, EHALF, EZ, LESTE, SAIDA_VALE, estradaX } from "./estrada";
@@ -7,8 +8,8 @@ import { CHEGADA_M, MZ, MHALF, morroX } from "./morro";
 import { NORTH_EXIT, roadX } from "./vale";
 
 // Os mapas ao ar livre e os quadrados que levam de um ao outro. Todos moram na mesma malha, enfileirados em z.
-export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo";
-export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo" };
+export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte";
+export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo", altamonte: "Campos de Altamonte" };
 export const mapaDe = (z: number): Mapa => ORDEM[faixaDe(z)];
 export function passagem(x: number, z: number): { to: [number, number]; map: Mapa } | null {
   if (z <= NORTH_EXIT.z - 4 && z >= NORTH_EXIT.z - 7 && Math.abs(x - roadX(z)) < 3.4) return { to: CHEGADA, map: "estrada" };
@@ -21,5 +22,7 @@ export function passagem(x: number, z: number): { to: [number, number]; map: Map
   if (x <= 4 - DHALF && x >= 1 - DHALF && Math.abs(z - DZ - OESTE_D) < 3.4) return { to: CHEGADA_B_LESTE, map: "baixada" };
   if (z >= DHALF - 4 + DZ && z <= DHALF - 1 + DZ && Math.abs(x - breuX(z - DZ)) < 3.4) return { to: CHEGADA_F, map: "brejo" };
   if (z <= 4 - FHALF + FZ && z >= 1 - FHALF + FZ && Math.abs(x - NORTE_F) < 3.4) return { to: CHEGADA_D_SUL, map: "breu" };
+  if (z <= 4 - BHALF + BZ && z >= 1 - BHALF + BZ && Math.abs(x - NORTE_B) < 3.4) return { to: CHEGADA_A, map: "altamonte" };
+  if (z >= AHALF - 4 + AZ && z <= AHALF - 1 + AZ && Math.abs(x - altaX(z - AZ)) < 3.6) return { to: CHEGADA_B_NORTE, map: "baixada" };
   return null;
 }

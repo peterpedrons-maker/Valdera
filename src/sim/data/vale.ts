@@ -215,7 +215,7 @@ export const PLATEAUS: Plateau[] = [
 ];
 // chão plano onde se constrói (x, z, até onde é plano, onde o relevo volta inteiro)
 export const PLANOS_V: [number, number, number, number][] = [
-  [FARM.x + 6, FARM.z, 22, 40], [LANDMARKS.hut[0], LANDMARKS.hut[1], 6, 16], [-245, 211, 17, 32], [CAMP.x, CAMP.z, 11, 24], [STONES.x, STONES.z, 14, 28], [30, 44, 26, 44], [NOVOS.palheiros[0], NOVOS.palheiros[1], 14, 28],
+  [FARM.x + 6, FARM.z, 22, 40], [LANDMARKS.hut[0], LANDMARKS.hut[1], 6, 16], [-245, 211, 17, 32], [CAMP.x, CAMP.z, 11, 24], [STONES.x, STONES.z, 14, 28], [30, 44, 30, 46], [5, 14, 11, 24], [NOVOS.palheiros[0], NOVOS.palheiros[1], 14, 28],
   [NOVOS.irmaos[0], NOVOS.irmaos[1], 9, 20], [NOVOS.capela[0], NOVOS.capela[1], 9, 20], [NOVOS.serraria[0], NOVOS.serraria[1], 9, 20], [NOVOS.cemiterio[0], NOVOS.cemiterio[1], 9, 18], [NOVOS.forte[0], NOVOS.forte[1], 8, 18], [NOVOS.vinhedo[0], NOVOS.vinhedo[1], 10, 20],
 ];
 

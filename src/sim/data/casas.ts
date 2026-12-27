@@ -31,7 +31,7 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo;
+const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte;
 const T = 320; // Tresvias: CIDADE_Z do vale.ts
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
@@ -129,6 +129,16 @@ export const CASAS: Casa[] = [
   v("tabuado-estalagem", "estalagem", "Estalagem do Tabuado", 286, 125 + F, 12),
   v("tabuado-botica", "mezinha", "Botica do Domício", 314, 125 + F, 10),
   v("tabuado-casa", "lar", "Casa da Clotilde", 318, 151 + F, 10, 1),
+  // ---- Vila da Penhora: a cidade que nasceu em volta do leilão (Campos de Altamonte). Estalagem não tem: as camas foram arrematadas
+  v("penhora-forja", "forja", "Forja do Clemente", 168, 302 + A, 10, 3, "pedra"),
+  v("penhora-botica", "mezinha", "Botica da Filipa", 184, 302 + A, 10),
+  v("penhora-deposito", "deposito", "Casa da Penhora", 224, 302 + A, 14),
+  v("penhora-guarda", "guarda", "Posto dos Onze", 246, 302 + A, 12, 3, "pedra"),
+  v("penhora-casa", "lar", "Casa da Leocádia", 172, 336 + A, 10, 1),
+  // ---- Seara: os que desertaram pra colher, e colheram
+  v("seara-estalagem", "estalagem", "Estalagem da Mafalda", -214, -184 + A, 12),
+  v("seara-botica", "mezinha", "Botica do Zacarias", -166, -172 + A, 10),
+  v("seara-casa", "lar", "Casa do Bráulio", -224, -148 + A, 10, 1),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);

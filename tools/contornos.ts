@@ -3,7 +3,7 @@
 //   npx esbuild tools/contornos.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=/tmp/c.mjs && node /tmp/c.mjs
 import fs from "node:fs";
 import { PONTOS, PROVISORIOS } from "@/sim/data/contornos-pontos";
-import * as V from "@/sim/data/vale"; import * as E from "@/sim/data/estrada"; import * as M from "@/sim/data/morro"; import * as B from "@/sim/data/baixada"; import * as D from "@/sim/data/breu"; import * as F from "@/sim/data/brejo";
+import * as V from "@/sim/data/vale"; import * as E from "@/sim/data/estrada"; import * as M from "@/sim/data/morro"; import * as B from "@/sim/data/baixada"; import * as D from "@/sim/data/breu"; import * as F from "@/sim/data/brejo"; import * as A from "@/sim/data/altamonte";
 import { CASAS } from "@/sim/data/casas"; import { PEOPLE } from "@/sim/data/people"; import { NOTAS } from "@/sim/data/notas"; import { POLEIROS } from "@/sim/data/voo"; import { ninhos, type SpawnZone } from "@/sim/data/spots"; import { CAVE_ENTRANCES, PORTALS } from "@/sim/data/caves"; import { REGIOES_M } from "@/sim/data/mundo"; import type { Mapa } from "@/sim/data/passagens";
 
 type No = (x: number, z: number, pad?: number) => boolean;
@@ -15,8 +15,9 @@ const L: T[] = [
   { id: "baixada", h: 390, cz: B.BZ, zonas: B.BAIXADA_ZONES, areas: B.LUGARES_B, no: B.noCaminho, s: 37, mais: [[330, 64, 38], [-356, 190, 26]] },
   { id: "breu", h: 390, cz: D.DZ, zonas: D.BREU_ZONES, areas: D.LUGARES_D, no: D.noCaminho, s: 41, mais: [[190, -118, 36], [-352, 126, 34]] },
   { id: "brejo", h: 390, cz: F.FZ, zonas: F.BREJO_ZONES, areas: F.LUGARES_F, no: F.noCaminho, s: 57, mais: [[300, 134, 34], [174, -234, 46], [28, 366, 20]] },
+  { id: "altamonte", h: 390, cz: A.AZ, zonas: A.ALTAMONTE_ZONES, areas: A.LUGARES_A, no: A.noCaminho, s: 73, mais: [[206, 320, 48], [-202, -160, 36], [-20, -318, 36]] },
 ];
-const FOLGA: Record<string, [number, number]> = { vale: [9, 54], estrada: [9, 48], morro: [9, 48], baixada: [9, 48], breu: [9, 48], brejo: [9, 48] }; // mata livre além do que existe: no mínimo e no máximo
+const FOLGA: Record<string, [number, number]> = { vale: [9, 54], estrada: [9, 48], morro: [9, 48], baixada: [9, 48], breu: [9, 48], brejo: [9, 48], altamonte: [9, 48] }; // mata livre além do que existe: no mínimo e no máximo
 const hash = (i: number, j: number, s: number) => { const q = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
 const sm = (t: number) => t * t * (3 - 2 * t);
 const ruido = (x: number, z: number, s: number) => { const i = Math.floor(x), j = Math.floor(z), u = sm(x - i), v = sm(z - j); return (hash(i, j, s) * (1 - u) + hash(i + 1, j, s) * u) * (1 - v) + (hash(i, j + 1, s) * (1 - u) + hash(i + 1, j + 1, s) * u) * v; };

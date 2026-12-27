@@ -4,6 +4,7 @@ import { animeMaterial } from "./materials";
 import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
 import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
+import { AHALF, AZ, mata as mataAltamonte, noCaminho as noCaminhoA } from "../sim/data/altamonte";
 import { FHALF, FZ, agua as aguaBrejo, noCaminho as noCaminhoF } from "../sim/data/brejo";
 import { DHALF, DZ, mata as mataBreu, noCaminho as noCaminhoD } from "../sim/data/breu";
 import { MHALF, MZ, mata as mataMorro, noCaminho as noCaminhoM } from "../sim/data/morro";
@@ -276,6 +277,20 @@ export class Critters {
       const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
       if (a < 1.2 || a > 4 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
       for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);
+      n++;
+    }
+  }
+  // bichos de Altamonte: os da vila e da Seara, pombo na capela, e coelho no trigo (é dele que o falcão vive)
+  povoaAltamonte() {
+    const r = rng(8219);
+    this.add("cavalo", 190, AZ + 344, [190, AZ + 344, 0], 1, 0.5), this.add("cavalo", -184, AZ - 146, [-184, AZ - 146, 0], 1, 2.2);
+    this.add("cao", 200, AZ + 334, [200, AZ + 334, 2.4], 1, 2), this.add("cao", 178, AZ + 311, [178, AZ + 311, 2], 0.8, 1), this.add("cao", -198, AZ - 152, [-198, AZ - 152, 2.4], 1, 2);
+    for (let i = 0; i < 12; i++) this.add("galinha", (i % 2 ? -178 : 214) + r() * 3, AZ + (i % 2 ? -152 : 342) + r() * 2, [i % 2 ? -177 : 215, AZ + (i % 2 ? -151 : 343), 2.4], 1, r() * 6);
+    for (const [cx, cz, n] of [[262, -54, 6], [206, 326, 5], [-188, 296, 5], [-122, 222, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, AZ + cz + r() * 3, [cx + 2, AZ + cz + 1, 3], 1, r() * 6);
+    for (let i = 0, n = 0; i < 5000 && n < 76; i++) {
+      const x = (r() - 0.5) * AHALF * 1.75, z = AZ + (r() - 0.5) * AHALF * 1.75, f = mataAltamonte(x, z), deer = n % 4 === 0;
+      if (noCaminhoA(x, z, 3) || !this.free(x, z, 0.8) || (deer ? f < 0.15 || f > 0.8 : f > 0.4)) continue;
+      for (let k = 0; k < 2; k++) this.add(deer ? "cervo" : "coelho", x + k * 1.4, z + k, [x, z, deer ? 9 : 5], deer ? 1 - k * 0.12 : 1, r() * 6);
       n++;
     }
   }

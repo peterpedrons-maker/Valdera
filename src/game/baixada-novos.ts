@@ -129,6 +129,18 @@ function estatuas(S: Site) {
   for (let i = 0; i < 6; i++) p.push(...lapide(1 + (i % 3) * 1.7, 2 + Math.floor(i / 3) * 2, 2 + i, r)); p.push(pedra(1.7, 0.9, 1.1, [-1.6, 0.45, 1.4], [0, 0.2, 0], 5), smooth(ball(0.26), "#8a857c", [-1.6, 1.05, 1.4], 1, "#c0bab0"));
   add(S, p, x, z);
 }
+// ---- Estrada dos Anjos: a encomenda de Altamonte, pronta pra sair há anos
+function anjos(S: Site) {
+  const x = 268, z = -354, p: Geo[] = [];
+  for (const s of [-1, 1]) {
+    const c = s * 0.62;
+    p.push(...mv([pc(cyl(0.24, 0.42, 1.5, 12), "#a8a296", [0, 0, 0], { surf: SURF.pedra, top: "#e0dace" }), pc(box(0.8, 0.5, 0.45, 0.14), "#a8a296", [0, 0.85, 0], { surf: SURF.pedra, top: "#e0dace" }), smooth(ball(0.24), "#a8a296", [0, 1.3, 0.05], 1, "#e0dace"), ...[-1, 1].map((k) => pc(box(0.4, 1.1, 0.1, 0.05), "#a8a296", [k * 0.42, 1, -0.26], { surf: SURF.pedra, top: "#e0dace", r: [0, 0, k * -0.2] })), pano(0.94, 0.7, 0.6, LINHO, [0, -0.1, 0.06], [0, 0, 0], LINHOT), pano(0.98, 0.1, 0.64, "#2f4a94", [0, -0.1, 0.06], [0, 0, 0], "#5876c4")], c, 0.5, 0, 1.45, -Math.PI / 2));
+  }
+  add(S, [...carroca(false), ...p], x, z, 0.12), sombra(S, x, z, 3);
+  add(S, [...sacos(x + 4, z + 3, 3), pedra(1.1, 0.9, 0.9, [x + 4, 0.4, z - 3], [0, 0.3, 0], 2), ...[0, 1, 2].map((i) => smooth(new THREE.TorusGeometry(0.34 - i * 0.05, 0.05, 5, 14), "#a89060", [x - 1.6, 0.06 + i * 0.08, z + 3.4], 1, "#d8c088", DETAIL.none, [Math.PI / 2, 0, 0]))]);
+  for (const Z of [-334, -368]) add(S, [pedra(0.5, 1.1, 0.4, [258.6, 0.5, Z], [0, 0.1, 0], 3), pano(0.54, 0.24, 0.44, "#2f4a94", [258.6, 1.08, Z], [0, 0.1, 0], "#5876c4")]), sombra(S, 258.6, Z, 0.8);
+  placa(S, 258, -318, [Math.PI / 2, 0]);
+}
 // ---- Vigília: quem voltou pra acender vela
 function vigilia(S: Site) {
   const p: Geo[] = [...poco(S, BZ, 346, 66, "telhaVelha"), ...sacos(309, 59, 4)];
@@ -154,5 +166,5 @@ function beira(S: Site) {
   placa(S, baixadaX(170) - 3.6, 173, [Math.PI, Math.PI / 2, -Math.PI / 2]), placa(S, baixadaX(262) + 4, 259, [0, Math.PI]), placa(S, 286, -4, [0, Math.PI, Math.PI / 2]), placa(S, -226, 182, [Math.PI, 0, Math.PI / 2]);
 }
 export function* baixadaNovos(S: Site): Generator<void> {
-  for (const f of [pombal, cera, mortalha, horta, lavadeiras, barranco, caixoes, paletos, coro, ossario, breu, carretas, canil, estatuas, vigilia, beira]) f(S), yield;
+  for (const f of [pombal, cera, mortalha, horta, lavadeiras, barranco, caixoes, paletos, coro, ossario, breu, carretas, canil, estatuas, anjos, vigilia, beira]) f(S), yield;
 }

@@ -1,3 +1,4 @@
+import { AZ, NOVOS_A } from "./altamonte";
 import { BZ, NOVOS_B } from "./baixada";
 import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
 import { FZ, NOVOS_F } from "./brejo";
@@ -23,7 +24,41 @@ const o = (id: keyof typeof NOVOS_M, dx: number, dz: number, titulo: string, tex
 const b = (id: keyof typeof NOVOS_B, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_B[id][0] + dx, z: NOVOS_B[id][1] + dz + BZ, titulo, texto });
 const d = (id: keyof typeof NOVOS_D, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_D[id][0] + dx, z: NOVOS_D[id][1] + dz + DZ, titulo, texto });
 const f = (id: keyof typeof NOVOS_F, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_F[id][0] + dx, z: NOVOS_F[id][1] + dz + FZ, titulo, texto });
+const a = (id: keyof typeof NOVOS_A, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_A[id][0] + dx, z: NOVOS_A[id][1] + dz + AZ, titulo, texto });
 export const NOTAS: Nota[] = [
+  // ---- Campos de Altamonte
+  { x: 264, z: -351 + BZ, titulo: "Estrada dos Anjos", texto: "O lapidário abriu esta estrada pra entregar dois anjos no norte. O carro está pronto, e as cordas nunca foram esticadas." },
+  a("penhora", -18, 6, "Estrado do leilão", "O martelo tem a marca de oitocentas batidas. Na última linha do livro está escrito “um berço”, sem preço."),
+  a("penhora", 10, 5, "Etiquetas", "Cada coisa da vila tem um número colado: a cadeira, o poço, a porta. O poço é o lote onze, e quem arrematou cobra um balde por semana."),
+  a("trigo", 0, 2, "Trigo sem Dono", "Passou do ponto três vezes e semeou-se sozinho. A farda nos espantalhos é a dos que deviam ter colhido."),
+  a("lacre", 0, 2, "Lacre de chumbo", "“Pertence à Coroa.” O lacre está inteiro. A cerca do lado é que não está mais lá."),
+  a("bivaque", 0, 3, "Barracas em linha", "Primeira noite depois de fugir. Armaram em fila, a doze passos uma da outra, porque ninguém sabia armar de outro jeito."),
+  a("justa", 0, 3, "Liça", "A baia do meio serve pra um cavalo não bater no outro. Continuam respeitando a baia."),
+  a("canil", 0, 3, "Quadro do canil", "“Segura e espera.” Embaixo, o nome de cada cão e o de quem ele segurou."),
+  a("adega", 0, 3, "Barril do casamento", "Guardado pro casamento do filho mais velho. Tem uma data, e a data já passou."),
+  a("moinhos", 0, 3, "Três Moinhos", "Rodam sem parar, porque ninguém travou as velas. A mó já moeu a si mesma até a metade."),
+  a("falcoaria", 0, 2, "Poleiros", "Cinquenta e dois, com nome em placa de cobre. A água está trocada: alguém vem aqui todo dia."),
+  a("estrebaria", 0, 3, "Baia da égua baia", "Duzentas baias vendidas em três meses. Nesta ainda tem uma maçã na manjedoura."),
+  a("leiloada", 0, 3, "Quarenta lotes", "A mobília inteira foi posta no terreiro pra ser vista. O que ninguém quis ficou onde estava, na ordem da casa."),
+  a("recado", 0, 3, "Torre do Recado", "Um braço de madeira por letra, de torre em torre, até a capital. A última mensagem ainda está armada: “soldo a caminho”."),
+  a("forno", 0, 3, "Escala do rancho", "Seis fornos, mil pães, mil e dois homens. Dois pães a mais todo dia, na conta do conde."),
+  a("curral", 0, 3, "Livro do curral", "O gado foi leiloado por cabeça. Os touros ninguém foi buscar."),
+  a("alvos", 0, 3, "Alvo do meio", "O alvo tem uma coroa pintada por cima, fresca. Acertam bem no meio."),
+  a("arcas", 0, 2, "Sete arcas", "Pedra de rio, lavada e escolhida, com o peso certo da prata. O selo da capital não foi quebrado: foi trocado."),
+  a("espadas", 0, 2, "Campo das Espadas", "Oitocentas, fincadas uma por uma, na noite em que foram embora. Tem buraco onde alguém voltou pra buscar."),
+  a("capela", 0, 3, "Dois pedestais", "“Tomás” e “Rodrigo”, com a mesma data. Os anjos foram pagos adiantado, e nunca chegaram."),
+  a("arena", 0, 6, "Arena", "Três voltas e porteira aberta, essa era a regra. A porta do pasto continua escorada."),
+  a("juramento", 0, 3, "Carvalho do Juramento", "Mil e dois homens passaram a mão neste tronco. A casca ainda está lisa na altura do ombro."),
+  a("nomes", 0, 2, "Poste dos Nomes", "Um risco por deserção, pra enforcar por ordem. A corda está enrolada e seca: ninguém teve coragem de começar."),
+  a("penha", 0, 4, "Penha dos Falcões", "A condessa soltava daqui os que não queriam caçar. Foram os primeiros a fazer ninho."),
+  a("maquinas", 0, 4, "Máquinas de guerra", "Feitas pra derrubar a muralha de Ferrovale. Só foram armadas uma vez, e a pedra caiu neste castelo."),
+  a("estacas", 0, 3, "Cerca de Estacas", "Duas mil, com a ponta pro norte. Eram os choupos da estrada."),
+  a("invernada", 0, 3, "Mourões sem cerca", "Sobraram os buracos, um a cada três passos. O gado respeitou a linha durante uma semana."),
+  a("comando", 0, 4, "Mapa do comando", "O mapa é da guerra contra Ferrovale. Riscaram “inimigo” e escreveram “almoxarifado”."),
+  a("cerco", 0, 3, "Cerco Esquecido", "A tropa foi chamada de volta às pressas. As panelas ficaram no fogo, viradas pro castelo."),
+  a("portao", -8, 5, "Portão do Conde", "Do lado de fora, na altura do rosto, a madeira está gasta de tanto bater."),
+  a("seara", 2, 2, "Eira da Seara", "Trinta desertaram pra colher, e colheram. As lanças viraram cabo de foice."),
+  a("barreira", 0, 2, "Barreira de Ferrovale", "Tábua de cá, ferro de lá. Enquanto a guerra não acabar, a estrada das minas para aqui."),
   // ---- Vale do Trigal, da cidade pro norte
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
   T(N.forte, 2, 4, "Regras do forte", "“1. Adulto não entra. 2. Raposa também não.” A segunda foi escrita depois, com outra letra."),

@@ -113,6 +113,7 @@ export const ILHAS: Record<Mapa, Terra> = {
     ["porto", 58, -78, 42], ["arrozal", -46, -92, 18], ["talhas", -92, -70, 17], ["curral", 92, -38, 17], ["varal", -46, -44, 17], ["eira", 44, -30, 17], ["canoas", -92, -14, 18], ["alambique", 96, 12, 17],
     ["varzea", -46, 17, 22], ["jangada", 48, 30, 18], ["tanques", -94, 50, 18], ["coreto", 62, 72, 17], ["dique", -38, 92, 19], ["sul", 24, 106, 36, 28, 366], // comporta e moinho
   ]),
+  altamonte: new Terra(1, []), // nasceu grande
 };
 // lugar antigo de um mapa, em quadrados do mundo
 export const noMundo = (m: Mapa, x: number, lz: number): P2 => { const [X, Z] = ILHAS[m].leva(x, lz); return [Math.round(X), Math.round(Z) + MEIO[m]]; };

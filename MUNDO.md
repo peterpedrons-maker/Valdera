@@ -235,6 +235,7 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Pouso dos Canteiros** ✅ | Morro dos Ogros | Cidade | Forja, botica, estalagem, oficina de pedra, grifo, carroça | Depósito |
 | **Pouso da Lanterna** ✅ | Mata do Breu | Cidade | Forja, botica, estalagem, depósito, marcenaria, grifo, carroça | Gravação, joias, arma nova |
 | **Porto das Estacas** ✅ | Brejo Fundo | Cidade | Forja, botica, estalagem, depósito, peixaria que cozinha, cais, grifo | Carroça: o barro come a roda |
+| **Vila da Penhora** ✅ | Campos de Altamonte | Cidade | Forja, botica, depósito, leiloeiro que compra, grifo, carroça | Estalagem: as camas foram arrematadas |
 | **Porteira da Baixada** | Baixada dos Corvos | Acampamento | Ferreiro, boticária, carroça | Grifo não pousa: é o cheiro |
 | **Pouso dos Barqueiros** ✅ | Vale do Trigal, passando a ponte | Vilarejo | Poção e compra de achados (Josefa), estalagem, missões do nível 7 ao 15, carroça pra Tresvias. É onde acorda quem cai do rio pra cima | Forja, depósito, runas |
 | **Recanto das Ervas** ✅ | Vale do Trigal, na trilha oeste | Vilarejo | Poção 20% mais barata (Benta) | O resto |
@@ -243,6 +244,7 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Vigília** ✅ | Baixada dos Corvos, no leste | Vilarejo | Estalagem (Eulália), poção (Teófilo), missões, carroça (Percival) | Forja, depósito, runas |
 | **Boa Volta** ✅ | Mata do Breu, no norte | Vilarejo | Estalagem (Honorina), poção (Leôncio), missões, carroça (Galdino) | Forja, depósito, runas |
 | **Tabuado** ✅ | Brejo Fundo, no sudeste | Vilarejo | Estalagem (Doralice), poção (Domício), missões, canoa (Zenóbio) | Forja, depósito, runas |
+| **Seara** ✅ | Campos de Altamonte, no noroeste | Vilarejo | Estalagem (Mafalda), poção (Zacarias), missões, carroça (Domingas) | Forja, depósito, runas |
 
 **Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
 Doroteia pede que se acabe com as vespas que matam as abelhas (missão "Lavanda sem abelha").
@@ -251,7 +253,8 @@ Doroteia pede que se acabe com as vespas que matam as abelhas (missão "Lavanda 
 pra quadrilha do Varro deixar a vila em paz.
 **Meia Encosta** troca pão por pedra com os ogros. **Vigília** é gente que voltou pra Baixada acender uma vela por nome do livro da igreja: tem cera
 pra vinte e duas de duzentas e doze. **Boa Volta** é dos parentes dos quarenta lenhadores, com a mesa posta e quarenta pratos. **Tabuado** não quis
-subir pro Porto nem ir embora: troca um pedaço da rua de tábua por ano, e cada criança que nasce ganha uma canoa.
+subir pro Porto nem ir embora: troca um pedaço da rua de tábua por ano, e cada criança que nasce ganha uma canoa. **Seara** é de quem desertou pra
+colher, e colheu: a lança virou cabo de foice.
 
 **Pouso dos Barqueiros:** a vila da balsa. Fizeram a ponte, a balsa parou e a vila ficou. O Inácio trocou a corda pela carroça, a Perpétua
 conta as galinhas que as raposas do Vau Velho deixam, a Josefa faz remédio de raiz de espinheiro e de teia, e o Valdir marca a mata com pano
@@ -294,8 +297,8 @@ arquivo da planta). Duas frases no máximo, sempre um fato, nunca uma explicaç�
 
 ### A escala dos mapas
 
-O Vale do Trigal tem **960 × 960 m**: três minutos e meio a pé de portão a portão. Os outros cinco mapas têm **780 × 780 m**, três vezes o lado e
-nove vezes a área que tinham. Todos cresceram com lugar novo, não esticados: o que existia é o mesmo, só mais longe um do outro
+O Vale do Trigal tem **960 × 960 m**: três minutos e meio a pé de portão a portão. Os outros mapas têm **780 × 780 m**. Os cinco primeiros
+cresceram de 260 m (Altamonte já nasceu grande). Todos cresceram com lugar novo, não esticados: o que existia é o mesmo, só mais longe um do outro
 (`src/sim/data/ilhas.ts`), e entre um e outro entraram de catorze a dezesseis lugares novos e um vilarejo por mapa. O Vale é do nível 1 ao 15 em **cinco faixas, de sul pra norte**: em volta de Tresvias (1–4), os sítios (4–7),
 passando o rio (7–10), as matas do meio (9–12) e o norte (12–15). Em cada faixa há mais de um bicho do mesmo nível, então dá pra escolher o que
 caçar. Regra pro mapa que crescer: cidade ou vila a no máximo dois minutos de qualquer lugar de caça, caminho marcado entre um lugar e outro, e
@@ -541,6 +544,48 @@ Genésio, a boticária Amparo, ferreiro, peixeira, estalajadeira, depósito, gri
 sul da Mata do Breu. O **Moinho Submerso** (porta coberta até a verga, roda girando ao contrário) é a masmorra de desafio daqui: entra-se mergulhando.
 A água é barreira: ninguém entra nela, nem no raso. Pisa-se só na beirinha molhada, e a passagem é por barro, dique e tábua (`agua`, `umido`, `fundo` e `tabua` em `src/sim/data/brejo.ts`).
 
+| | Campos de Altamonte | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Trigo sem Dono | 30–31 | 1 × Espantalho Vivo | +60% de ouro |
+| 2 | Porteira Lacrada | 30–31 | 2 × Desertor | o dobro de chance de poção |
+| 3 | Bivaque da Estrada | 30–32 | 2 × Desertor | Experiência |
+| 4 | Adega do Conde | 31–32 | 3 × Desertor | +60% de ouro |
+| 5 | Campo de Justa | 31–33 | 1 × Cavaleiro Desertor | +60% de chance de equipamento |
+| 6 | Canil do Conde | 32–33 | 2 × Mastim de Guerra | o dobro de chance de essência |
+| 7 | Fornos do Rancho | 32–33 | 3 × Desertor | o dobro de chance de poção |
+| 8 | Três Moinhos | 32–33 | 1 × Desertor, 1 × Arqueiro Desertor | +80% de chance de pedra de refino |
+| 9 | Estrebaria Vazia | 32–34 | 1 × Cavaleiro Desertor, 1 × Desertor | +60% de ouro |
+| 10 | Casa Leiloada | 32–34 | 2 × Desertor, 1 × Mastim de Guerra | +60% de ouro |
+| 11 | Falcoaria | 33–34 | 2 × Falcão de Caça | o dobro de chance de essência |
+| 12 | Curral do Meio | 33–34 | 1 × Touro Bravo | Experiência |
+| 13 | Torre do Recado | 33–34 | 2 × Arqueiro Desertor | +80% de chance de pedra de refino |
+| 14 | Capela dos Dois Anjos | 33–35 | 2 × Jacente | +60% de chance de equipamento |
+| 15 | Campo de Alvos | 34–35 | 2 × Arqueiro Desertor | o dobro de chance de essência |
+| 16 | Arcas do Soldo | 34–35 | 2 × Desertor, 1 × Arqueiro Desertor | +80% de chance de pedra de refino |
+| 17 | Campo das Espadas | 34–35 | 2 × Cavaleiro Desertor | +60% de chance de equipamento |
+| 18 | Arena dos Touros | 35–36 | 2 × Touro Bravo | Experiência |
+| 19 | Carvalho do Juramento | 35–36 | 2 × Desertor, 1 × Mastim de Guerra | Experiência |
+| 20 | Poste dos Nomes | 35–36 | 3 × Falcão de Caça | o dobro de chance de essência |
+| 21 | Penha dos Falcões | 36–37 | 3 × Falcão de Caça | o dobro de chance de essência |
+| 22 | Cerca de Estacas | 36–37 | 3 × Mastim de Guerra | o dobro de chance de poção |
+| 23 | Pátio das Máquinas | 36–37 | 1 × Cavaleiro Desertor, 2 × Arqueiro Desertor | +80% de chance de pedra de refino |
+| 24 | Invernada dos Touros | 36–37 | 3 × Touro Bravo | +60% de ouro |
+| 25 | Cerco Esquecido | 37–38 | 3 × Arqueiro Desertor, 1 × Falcão de Caça | Experiência |
+| 26 | Tenda do Comando | 37–38 | 2 × Cavaleiro Desertor, 1 × Arqueiro Desertor | +60% de chance de equipamento |
+
+**A história dos Campos de Altamonte.** Era o celeiro da Coroa: trigo, touro, falcão e cavalo. Quando a guerra com Ferrovale começou, a Coroa
+pediu mil homens ao conde Aldemar. Ele mandou mil e dois: os dois a mais eram os filhos, Tomás e Rodrigo, que morreram na primeira semana. O
+conde encomendou dois anjos ao lapidário da Baixada, pagos adiantado; continuam no carro, na **Estrada dos Anjos**. O soldo vinha da capital com
+Sir Ulrico, em sete arcas, e quando abriram na frente da tropa era pedra de rio. O conde pagou três meses do bolso: vendeu os cavalos, a prata,
+os sinos. No quarto mês era tempo de colher, e os homens foram embora numa noite, em fila. Conde de tropa que deserta perde a terra, é a lei: a
+Coroa leiloou tudo, porteira por porteira. Uns desertores fincaram a espada no chão e foram colher (é a **Seara**); outros ficaram com ela e
+ocuparam o castelo, que ninguém arrematou. O conde bate no portão toda manhã, diz o nome, e de lá de cima respondem que não conhecem. A última
+prata da casa ele escondeu nos chifres do touro mais bravo. A cidade é a **Vila da Penhora** (a governanta Leocádia, o leiloeiro Teobaldo, o
+Capitão Estevão e os onze que ficaram, o falcoeiro Isidoro, o toureiro Gregório, boticária, ferreiro, depósito, grifo, carroça e a menina Inês,
+que conta as etiquetas). Chega-se a pé pelo norte da Baixada, depois do Jardim das Estátuas. O **Castelo dos Desertores** (ponte erguida) já está
+à vista, fechado até virar masmorra, e a **Barreira de Ferrovale**, no noroeste, é a passagem que abre com as Minas. As cores são o azul e a prata
+da Coroa: inteiras na vila, desbotadas no que ficou pra trás.
+
 ### A lista
 
 Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
@@ -554,7 +599,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Baixada dos Corvos ✅ | Continente | 20–28 | Corvo Gigante, Aldeão Corrompido, Espantalho Vivo e mais 3 |
 | Mata do Breu ✅ | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |
 | Brejo Fundo ✅ | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
-| Campos de Altamonte | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
+| Campos de Altamonte ✅ | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
 | Minas de Ferrovale | Continente | 30–38 | Mineiro Corrompido, Morcego Cego, Golem de Ferro e mais 3 |
 | Floresta Funda | Continente | 32–40 | Cervo Corrompido, Urso Negro, Tronco Vivo e mais 3 |
 | Salinas Mortas | Continente | 36–44 | Escorpião do Sal, Hiena, Abutre e mais 3 |

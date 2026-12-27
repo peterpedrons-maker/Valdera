@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { lilyGeo, logGeo, rng, tom } from "./props";
 import { CELL, boulder, bush, deadTree, floraAtlas, mangue, rosette, standing } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, daPlaca, soltaTudo } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, daPlaca, soltaTudo, entrega } from "./mapa";
 import { buildMarcosBrejo, nivela } from "./brejo-marcos";
 import { nevoa } from "./baixada";
 import { flameMesh } from "./flame";
@@ -62,6 +62,7 @@ export function* buildBrejo(scene: THREE.Object3D): Generator<void, WorldBuild> 
   const casas = montaCasas(site, casasDe(FZ));
   fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
   for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  entrega(g);
   yield;
   const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
@@ -198,6 +199,7 @@ export function* buildBrejo(scene: THREE.Object3D): Generator<void, WorldBuild> 
       drawK = dk;
     },
     larga: () => (ground.larga(0, 0, -1), soltaTudo(lista), daPlaca(g)),
+    solta: () => (grass.mesh.userData.tex as THREE.Texture[]).forEach((t) => t.dispose()),
     update(dt, focus, cam, player) {
       if ((tick = (tick + 1) % 6) === 0) corta(lista, cam, drawK);
       t += dt;

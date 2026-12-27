@@ -243,10 +243,16 @@ export class Casas {
   ultima = { x: 0, z: 0 }; // a porta que acabou de mexer
   private ant = { x: 0, z: 0 };
   private vel = { x: 0, z: 0 };
-  constructor(private l: CasaViva[]) {}
+  private l: CasaViva[];
+  constructor(l: CasaViva[]) {
+    this.l = [...l]; // lista própria: a do mapa vai embora junto com ele
+  }
   // chegou a um mapa novo: as casas dele entram na conta
   junta(l: CasaViva[] = []) {
     this.l.push(...l);
+  }
+  tira(l: CasaViva[] = []) {
+    this.l = this.l.filter((v) => !l.includes(v));
   }
   // no andar de cima vale a planta de cima (null: vale o mapa de sempre)
   fechado(x: number, z: number): boolean | null {

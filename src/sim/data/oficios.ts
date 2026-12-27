@@ -1,6 +1,7 @@
 import type { StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
+import { AZ } from "./altamonte";
 import { FZ } from "./brejo";
 import { DZ } from "./breu";
 import { EZ } from "./estrada";
@@ -144,6 +145,10 @@ export const REGIOES: Regiao[] = [
   ...R("brejo", FZ, "ervas", "medio", [-120, -260, 70, 8], [110, -60, 60, 7], [-250, 170, 70, 8], [200, 180, 60, 7], [-60, 90, 60, 6]),
   ...R("brejo", FZ, "lenhador", "medio", [-280, -260, 60, 6], [310, 0, 50, 6], [-60, 250, 70, 6], [250, 310, 50, 5]),
   ...R("brejo", FZ, "pesca", "medio", [174, -208, 34, 6], [-90, -210, 50, 6], [-140, 90, 50, 6], [216, 20, 50, 6], [290, 170, 50, 6], [-300, 210, 50, 5], [60, 270, 50, 5]),
+  // Campos de Altamonte: erva no campo aberto, choupo e carvalho nos capões, e ferro no pé dos barrancos
+  ...R("altamonte", AZ, "ervas", "medio", [130, 290, 60, 8], [-150, 250, 70, 8], [-230, 90, 60, 7], [60, 40, 60, 7], [240, -110, 60, 7], [-120, -170, 60, 6]),
+  ...R("altamonte", AZ, "lenhador", "medio", [250, 240, 50, 6], [-30, 340, 60, 7], [-340, 200, 50, 6], [-160, 20, 60, 6], [180, -40, 60, 7], [260, -290, 50, 5]),
+  ...R("altamonte", AZ, "mineracao", "medio", [-342, 270, 40, 4], [352, 62, 40, 4], [346, -206, 44, 5], [-240, 236, 40, 3], [-260, -256, 40, 4], [-150, 122, 40, 4], [146, -122, 36, 3]),
   // água no Vale: lambari na margem, dourado no fundo do lago. E a cisterna do Fortim, onde o peixe está fechado há trezentos anos
   ...R("vale", 0, "pesca", "baixo", [-340, 100, 60, 7], [-160, 72, 60, 7], [0, 112, 60, 7], [180, 108, 60, 7], [300, 130, 30, 4], [330, 46, 40, 4]),
   ...R("vale", 0, "pesca", "medio", [294, 122, 18, 4]),

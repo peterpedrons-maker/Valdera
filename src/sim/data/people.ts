@@ -9,6 +9,7 @@ const ENCOSTA_V: [number, number] = [-56, -24 + MEIO.morro], CANTEIROS_V: [numbe
 const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [number, number] = [-348, 194 + MEIO.baixada];
 const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
 const TABUADO_V: [number, number] = [300, 137 + MEIO.brejo], PORTO_V: [number, number] = [174, -238 + MEIO.brejo];
+const SEARA_V: [number, number] = [-194, -146 + MEIO.altamonte], PENHORA_V: [number, number] = [196, 336 + MEIO.altamonte];
 export interface Quest {
   id: string;
   title: string;
@@ -23,7 +24,7 @@ export interface Quest {
 }
 export type Service = "refino" | "gravacao" | "armazem";
 export interface Viagem {
-  to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo";
+  to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte";
   nome: string;
   cost: number;
   chega?: [number, number]; // onde desce, quando não é o lugar em que se acorda no mapa
@@ -100,7 +101,7 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
-  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo") },
+  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
   // Recanto das Ervas: um assunto só
@@ -399,6 +400,98 @@ export const PEOPLE: Record<string, Person> = {
     fim: "Hoje passei calado. Só pra ver. Deu pra ouvir passarinho.",
     quest: { id: "fio-galdino", title: "Fio na altura do pescoço", monster: "aranha-gigante", n: 22, xp: 96000, gold: 6100, item: ["essencia-medio", 10], ask: "No leste, abaixo dos tocos que andam, elas fizeram ponte de um tronco no outro. Bonito, até. Só que o fio sai da ponte e vai atravessando a estrada, na altura de quem está sentado numa carroça. Perdi três chapéus. O quarto era meu preferido. Vinte e duas.", wait: "Agora ando com um pau em pé na frente da mula. Chegou aqui cortado no meio.", thanks: "Estrada limpa! Comprei chapéu novo. Olhe a aba." },
     viagem: [{ to: "breu", nome: "Pouso da Lanterna", cost: 90, chega: LANTERNA_V }],
+  },
+  // ---- Vila da Penhora (Campos de Altamonte, 30 a 38)
+  leocadia: {
+    hello: "Noventa e sete chaves. Abro qualquer porta daquela casa. A casa é que não é mais nossa.",
+    fim: "Hoje ele me pediu a chave do portão. Eu disse que perdi. Ele agradeceu.",
+    quest: { id: "lotes-leocadia", title: "Lote quarenta", monster: "desertor", n: 26, xp: 152000, gold: 9600, item: ["hands-desertor-*", 1], ask: "Trinta anos eu governei a casa do campo. Leiloaram em quarenta lotes, mesa por mesa, e o lote quarenta era o berço. Ninguém deu lance no berço. Agora os desertores dormem na sala, no chão, do lado da cama que não coube na carroça de quem arrematou. Vinte e seis. A casa fica a oeste da estrada real. E limpe os pés.", wait: "Se um deles estiver com um castiçal de duas velas, é o do piano.", thanks: "Trouxe notícia do berço? Ainda está lá. Então está bem. Está tudo bem." },
+    depois: [
+      { id: "conde", title: "O nome no portão", monster: "conde", n: 1, xp: 356000, gold: 23500, item: ["chest-desertor-*", 1], ask: "Toda manhã ele põe a luva boa e vai até o portão. Diz o nome inteiro, com os títulos. De lá de cima respondem que não conhecem. Ele espera até escurecer e volta. Faz um tempo que ele não volta. Quem passa perto ele desafia, porque tudo ali já foi dele, o chão inclusive. Eu não estou pedindo pra matar. Estou pedindo pra acabar.", wait: "Ele só bate de frente. Foi assim que ensinaram. Dê a volta.", thanks: "Eu lavei a luva. Vai ficar comigo. Se perguntarem de quem é, eu digo o nome inteiro." },
+    ],
+  },
+  teobaldo: {
+    hello: "Quem dá mais? Força do hábito. Compro também, com nota e carimbo.",
+    fim: "Arrematei um berço ontem. Não me pergunte. Vou devolver, só não achei a hora.",
+    buys: true,
+    quest: { id: "trigo-teobaldo", title: "Lote dezenove", monster: "espantalho", n: 22, xp: 146000, gold: 9400, item: ["pocao-vida-m", 44], ask: "Vendi o campo aqui de trás, com o trigo em pé. O comprador foi ver e voltou branco. Tinha gente parada no meio da plantação, de braço aberto, com a farda dos que foram embora. Ele deu bom dia. Um respondeu. Quer o dinheiro de volta, e a Coroa não devolve. Vinte e dois, e o lote volta a ser só trigo.", wait: "Farda em espantalho engana corvo. E comprador.", thanks: "Vendido! De novo! Desta vez ele levou um pau, por garantia." },
+    depois: [
+      { id: "anjos-teobaldo", title: "Dois pedestais", monster: "jacente", n: 22, xp: 178000, gold: 11200, item: ["pedra-refino-medio", 16], ask: "Tem um lote que eu não consigo pregar. A capela da família. Dois pedestais vazios, com nome, esperando dois anjos que foram pagos e nunca vieram. Fui avaliar. As estátuas dos avós levantaram do túmulo e ficaram entre mim e a porta. Achei justo e saí. Vinte e dois, e eu risco a capela da lista. Digo que o papel se perdeu.", wait: "Os anjos estão prontos, sabia? Estão lá na Baixada, na chuva.", thanks: "Capela? Que capela? No meu papel não tem capela nenhuma." },
+    ],
+  },
+  estevao: {
+    hello: "Foram mil e dois. Ficamos onze. Onze guardam uma vila, se ninguém tentar entrar.",
+    fim: "Os onze jantaram juntos hoje. Contei duas vezes, de costume. Onze.",
+    quest: { id: "justa-estevao", title: "Carga sem cavalo", monster: "cavaleiro-desertor", n: 24, xp: 160000, gold: 10200, item: ["shoulders-desertor-*", 1], ask: "Cavaleiro sem cavalo devia envergonhar. O conde vendeu os cavalos pra pagar o soldo deles, e nem assim. Continuam na liça, a leste, correndo a pé com a lança na mão, no trilho certo, um de cada lado. Eu ensinei aquilo. Dói ver bem feito. Vinte e quatro.", wait: "Eles vêm em linha reta, porque eu mandei. Desculpe.", thanks: "Trouxe uma lança? Essa é a minha. Emprestei." },
+    depois: [
+      { id: "ulrico", title: "Sete arcas", monster: "sir-ulrico", n: 1, xp: 330000, gold: 21000, item: ["essencia-medio", 20], ask: "O soldo vinha em sete arcas, com um cavaleiro e doze lanças. As doze lanças juram que as arcas saíram cheias. O cavaleiro abriu na frente da tropa, e era pedra de rio, lavada, do tamanho certo, pesada na balança. Ninguém junta pedra igual por acidente. Sir Ulrico. Ele ainda anda por perto das arcas, e eu quero acreditar que é remorso.", wait: "Cavaleiro que mente bate como os outros. Só que mais forte.", thanks: "Tinha uma moeda com ele. Uma. Nem gastar ele conseguiu. Vou pôr no poste, do lado dos nomes." },
+    ],
+  },
+  filipa: {
+    hello: "Poção, ponto e silêncio. Aqui todo mundo tem uma história, e a ferida é sempre a mesma.",
+    fim: "Uma cadela veio parir na porta da botica. Seis. Já têm nome, e nenhum é de guerra.",
+    oficina: "ervas",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "mastins-filipa", title: "Segura e espera", monster: "mastim", n: 28, xp: 156000, gold: 9800, item: ["pocao-mana-m", 44], ask: "O conde criava mastim pra segurar fugitivo sem machucar. Segura e espera, era a ordem. Quando a tropa fugiu, os cães foram atrás, seguraram, e ficaram esperando alguém vir buscar. Ninguém veio. Um dia a ordem acabou sozinha. Eu costuro três por semana. Vinte e oito.", wait: "Se um segurar, não puxe a perna. É aí que rasga.", thanks: "Esta semana foi um só, e era unha encravada." },
+  },
+  clemente: {
+    hello: "Eu fazia ferradura. Duzentas baias, quatro patas, a conta é essa. Hoje eu faço o que aparecer.",
+    fim: "Entrou um cavalo na forja. Um cavalo! Ferrei de graça e chorei no fole.",
+    service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    quest: { id: "flechas-clemente", title: "Ponta conhecida", monster: "arqueiro-desertor", n: 24, xp: 166000, gold: 10600, item: ["pedra-refino-medio", 14], ask: "Tiraram uma flecha do ombro do Aniceto e me trouxeram a ponta, pra ver se servia. Era minha. Quer dizer, era ferradura minha, da égua baia, eu conheço o furo. Estão derretendo ferradura pra fazer ponta. Oitocentas eu fiz naquele ano. Vinte e quatro arqueiros, e me traga o ferro.", wait: "No campo de alvos eles treinam. Entre pelo lado do alvo, que ninguém acredita.", thanks: "Vinte e sete pontas. Dá seis ferraduras e um prego. Agora só falta o resto do cavalo." },
+  },
+  jacinta: { hello: "Tudo aqui tem número. O que é seu entra com o seu número, e só sai com você.", service: "armazem" },
+  isidoro: {
+    hello: "Levanto o braço de manhã e de tarde. Nenhum desce. Mas eles olham, isso eu vejo.",
+    fim: "Desceu um. Ficou o tempo de um suspiro e foi embora. Amanhã eu levanto o braço de novo.",
+    quest: { id: "falcoes-isidoro", title: "A luva", monster: "falcao-caca", n: 28, xp: 170000, gold: 10700, item: ["essencia-medio", 16], ask: "Falcão de caça não mata. Ele marca, e o caçador vem atrás. Ninguém mais vem, então eles marcam o que veem e gritam até alguém chegar. Quem chega é quem não devia. Cinquenta e dois eu criei na mão. Fora da falcoaria já não me conhecem. Vinte e oito. Se um pousar no seu braço, pare. Esse é meu.", wait: "Quando ele gritar em cima de você, saia dali. O grito é pros outros.", thanks: "Nenhum pousou? Não, claro. Obrigado por ter prestado atenção." },
+  },
+  gregorio: {
+    hello: "Quarenta anos na arena e nunca matei touro. A graça era ele ir embora inteiro.",
+    fim: "Fui à arena sozinho, sentei na primeira fila e bati palma. Pra ninguém. Pra eles.",
+    quest: { id: "touros-gregorio", title: "Três voltas e palma", monster: "touro", n: 22, xp: 174000, gold: 11000, item: ["legs-desertor-*", 1], ask: "Era assim: o touro entrava, dava três voltas, o povo batia palma e ele voltava pro pasto. Domingo sim, domingo não. Agora ele entra sozinho, dá as três voltas e espera a palma. Não vem. Aí ele fica nervoso, e com razão. Já derrubaram a arquibancada do sol. Vinte e dois, com respeito.", wait: "Ele vira na parede. Todo mundo esquece que ele vira na parede.", thanks: "Com respeito? Então está certo. Este chapéu eu tiro pra você." },
+    depois: [
+      { id: "prata-gregorio", title: "A última prata", monster: "chifre-de-prata", n: 1, xp: 324000, gold: 24000, item: ["pocao-vida-m", 50], ask: "Os oficiais da Coroa procuraram a prata da casa três dias. Bateram parede, cavaram horta. O conde ficou na varanda, olhando o pasto, com um sorrisinho. Ele tinha mandado cobrir de prata os chifres do touro mais bravo que já nasceu aqui. Eu segurei o bicho. Eu e mais nove. Ninguém penhora aquilo. Mas a Leocádia não recebe há dois anos, e a prata é dela por direito.", wait: "Ele brilha de longe. É a única vantagem que você vai ter.", thanks: "Dei pra ela embrulhado num pano. Ela abriu, fechou e disse que ia guardar pro conde." },
+    ],
+  },
+  prudencia: { hello: "O poleiro foi o lote trinta e três. Quem arrematou fui eu, com dois brincos. Ele leva você de volta pra Tresvias.", viagem: voa("vale") },
+  aniceto: {
+    hello: "Faço Seara ou Baixada. Pro norte, nem com dois ombros bons.",
+    viagem: [{ to: "altamonte", nome: "Seara", cost: 120, chega: SEARA_V, visto: "seara" }, { to: "baixada", nome: "Porteira da Baixada", cost: 110, chega: PORTEIRA_V }],
+  },
+  custodia: {
+    hello: "Sopa de osso e nabo. O prato é do lote doze, devolva.",
+    fim: "Hoje fiz pra trinta e sobrou pra três. Vieram três. De lá. Comeram de cabeça baixa e lavaram o prato.",
+    quest: { id: "fornos-custodia", title: "Jantar às seis", monster: "desertor", n: 30, xp: 168000, gold: 10500, item: ["pocao-vida-m", 46], ask: "Os fornos do rancho assavam mil pães por dia, com farinha dos três moinhos. Eu era a chefe. No dia em que a tropa foi embora tinha pão no forno, e eles levaram o pão quente e me deixaram o fogo. Às seis ainda sai fumaça de lá, todo dia. Trinta deles, e o forno volta a ser meu.", wait: "O do meio puxa pra esquerda. Se for assar alguma coisa, vire na metade.", thanks: "Fui lá. Estava limpo! Limpo e varrido. Fui eu que ensinei, sabe?" },
+  },
+  ines: { hello: "Quarenta e um, quarenta e dois... Você me fez perder a conta. Tudo bem, eu começo de novo. Todo dia tem mais uma etiqueta." },
+  // ---- Seara: quem desertou pra colher
+  mafalda: {
+    hello: "Estalagem da Mafalda. Meu marido desertou, sim, senhor. Desertou pra me ajudar com o milho.",
+    fim: "Tamparam a última trincheira. Plantei abóbora em cima. Pega bem em terra mexida.",
+    quest: { id: "cerco-mafalda", title: "Cerco de costas", monster: "arqueiro-desertor", n: 28, xp: 198000, gold: 12400, item: ["head-desertor-*", 1], ask: "A Coroa cercou o castelo dois meses, pra tirar os desertores de dentro. Aí chamaram a tropa de volta pra guerra, e foi todo mundo embora sem avisar. Os do castelo desceram e ficaram com as trincheiras. Agora atiram nos dois sentidos. Meu varal tem furo, moço. Varal! Vinte e oito, ali no norte.", wait: "Com falcão gritando em cima não adianta correr reto. Ande de lado.", thanks: "Estendi a roupa. Fiquei olhando. Secou sem ninguém furar." },
+  },
+  zacarias: {
+    hello: "Poção eu cobro. Conselho é de graça, e ninguém leva.",
+    fim: "A cerca do norte caiu ontem de podre. Ninguém pôs de volta. É assim que acaba, não é? De podre.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "estacas-zacarias", title: "Pra que lado apontam", monster: "mastim", n: 32, xp: 192000, gold: 12000, item: ["pocao-mana-m", 48], ask: "Fincaram duas mil estacas, com a ponta pro norte, pra segurar cavalaria de Ferrovale. A cavalaria nunca veio. Quem corre ali é mastim, e ele aprendeu a passar entre as estacas, e a gente não. Três pessoas da vila eu desenrosquei. Trinta e dois, e eu arranco as estacas pra lenha.", wait: "Fique do lado da ponta. Parece errado. É o lado em que eles não esperam.", thanks: "Lenha pra dois invernos! Já serraram a primeira fila." },
+  },
+  braulio: {
+    hello: "Fui o trigésimo da fila naquela noite. Larguei a espada no campo com as outras, peguei a foice e vim. Nunca mais peguei em outra coisa.",
+    fim: "Vieram quatro ontem, sem arma. Dei uma foice pra cada um. Hoje colheram mais que eu.",
+    quest: { id: "espadas-braulio", title: "Quem voltou pra buscar", monster: "cavaleiro-desertor", n: 28, xp: 204000, gold: 12800, item: ["essencia-medio", 18], ask: "A gente fincou a espada no chão, um por um. Oitocentas. Era pra ficarem lá, entende? Era pra isso. Só que veio o inverno, e fome com espada é mais fácil que fome com foice. Uns voltaram pra buscar. Os de armadura primeiro. Aquele campo era a única coisa bonita que a gente fez. Vinte e oito.", wait: "A minha é a que tem um pano azul no cabo. Se estiver lá, deixe.", thanks: "Estava? Com o pano?... Pronto. Pronto, então." },
+    depois: [
+      { id: "comando-braulio", title: "General de ninguém", monster: "desertor", n: 36, xp: 216000, gold: 13400, item: ["pedra-refino-medio", 18], ask: "Eles têm general agora. Têm tenda, mapa, hora de acordar. Fugiram de um exército e fizeram outro igual, só que esse não manda ninguém pra casa. Domingo passado levaram dois meninos daqui, com promessa de soldo. Soldo! Trinta e seis, onde encontrar, e os meninos fogem sozinhos, que nisso a gente é bom.", wait: "Pergunte a eles quanto é o soldo. Todo mundo fala um número diferente.", thanks: "Chegaram de madrugada, os dois, com as mãos vazias. A mãe bateu nos dois e depois fez bolo." },
+    ],
+  },
+  domingas: {
+    hello: "Pra Penhora eu levo. Volto com sal, prego e fofoca.",
+    fim: "Passei pelo pasto com a carroça vermelha. A vermelha! Nem levantaram a cabeça.",
+    quest: { id: "invernada-domingas", title: "Pasto com dono", monster: "touro", n: 26, xp: 196000, gold: 12200, item: ["pocao-vida-m", 48], ask: "Arrematei a cerca da invernada. Só a cerca, que era o que o meu dinheiro dava. Tirei, trouxe e fiz galinheiro. Esqueci que cerca tem dois lados. Os touros saíram de manhã, bem calmos, e desde então a estrada de Ferrovale é deles. Vinte e seis. Eu devolvia a cerca, mas as galinhas se acostumaram.", wait: "Corra em curva. Touro faz conta de reta.", thanks: "Estrada livre até a barreira! Da barreira pra lá é outra história, e a chave não é minha." },
+    viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 120, chega: PENHORA_V }],
   },
   // ---- Tabuado: vilarejo do Brejo Fundo
   doralice: {

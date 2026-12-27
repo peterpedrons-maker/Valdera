@@ -9,7 +9,8 @@
 import { CAVERNA_X, faixaDe } from "./data/faixas";
 import { fora, serra } from "./data/contornos";
 import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
-import { BARRANCOS_B, BHALF, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
+import { AHALF, AZ, BARRANCOS_A, PLANOS_A, altaX, naAltamonte } from "./data/altamonte";
+import { BARRANCOS_B, BHALF, BZ, LAGOA, LESTE_B, NORTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
 import { BARRANCOS_D, DHALF, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
 import { BARRANCOS_F, FHALF, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
 import { ATERRO, BARRANCOS, EHALF, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
@@ -32,7 +33,7 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
 export function terrainH(x: number, z: number): number {
   if (x > CAVERNA_X) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
-  for (const p of naBrejo(z) ? BARRANCOS_F : naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
+  for (const p of naAltamonte(z) ? BARRANCOS_A : naBrejo(z) ? BARRANCOS_F : naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
     const { f, w } = plateauAt(p, x, z);
     h += p.h * ss(-w, w, f);
@@ -64,7 +65,7 @@ function baixadaBase(x: number, z: number): number {
   const h = 0.9 * Math.sin(x * 0.04 + 1.1) * Math.sin(lz * 0.036 + 0.4) + 0.5 * Math.sin(x * 0.025 + lz * 0.019 + 0.7) + 0.25 * Math.sin(x * 0.09 - lz * 0.05) + 0.7;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_B) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const pass = x < 45 - BHALF ? ss(5, 17, Math.abs(lz - OESTE)) : x > BHALF - 45 ? ss(5, 17, Math.abs(lz - LESTE_B)) : 1;
+  const pass = x < 45 - BHALF ? ss(5, 17, Math.abs(lz - OESTE)) : x > BHALF - 45 ? ss(5, 17, Math.abs(lz - LESTE_B)) : lz < 45 - BHALF ? ss(5, 17, Math.abs(x - NORTE_B)) : 1;
   return h * flat - 1.1 * (1 - ss(LAGOA[2], LAGOA[3], Math.hypot(x - LAGOA[0], lz - LAGOA[1]))) + serra("baixada", x, lz) * 14 * pass;
 }
 // Mata do Breu: chão ondulado de mata, garganta no oeste (por onde se chega) e no sul, onde a estrada desce pro atoleiro
@@ -85,6 +86,15 @@ function brejoBase(x: number, z: number): number {
   const pass = lz < 45 - FHALF ? ss(5, 17, Math.abs(x - NORTE_F)) : lz > FHALF - 35 ? ss(5, 16, Math.abs(x - canalX(lz))) : 1;
   return h * flat * ss(0.6, 8, -u) - 0.3 * ss(-0.4, 0.9, a) - 0.85 * ss(BEIRA, BEIRA + 2.4, a) + serra("brejo", x, lz) * 13 * pass;
 }
+// Campos de Altamonte: coxilha comprida de campo aberto, garganta só no sul, por onde a estrada real entra
+function altamonteBase(x: number, z: number): number {
+  const lz = z - AZ;
+  const h = 2.0 * Math.sin(x * 0.031 + 1.4) * Math.sin(lz * 0.034 + 0.7) + 1.2 * Math.sin(x * 0.022 - lz * 0.017 + 0.9) + 0.4 * Math.sin(x * 0.07 + lz * 0.052) + 1.4;
+  let flat = 1;
+  for (const [cx, cz, a, b] of PLANOS_A) if (Math.abs(x - cx) < b && Math.abs(lz - cz) < b) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
+  const pass = lz > AHALF - 45 ? ss(5, 17, Math.abs(x - altaX(lz))) : 1;
+  return h * flat + serra("altamonte", x, lz) * 15 * pass;
+}
 // Altura pronta de cada mapa, a mesma grade que a placa de vídeo lê (game/relevo.ts): quem pergunta depois de pronta só interpola
 interface Pronto { a: Float32Array; o: number; n: number; meio: number; passo: number; cz: number }
 const prontos: (Pronto | undefined)[] = [];
@@ -96,6 +106,7 @@ export function terrainBase(x: number, z: number): number {
   return (a[o] * (1 - u) + a[o + 2] * u) * (1 - v) + (a[o + w] * (1 - u) + a[o + w + 2] * u) * v;
 }
 export function relevoCru(x: number, z: number): number {
+  if (naAltamonte(z)) return altamonteBase(x, z);
   if (naBrejo(z)) return brejoBase(x, z);
   if (naBreu(z)) return breuBase(x, z);
   if (naBaixada(z)) return baixadaBase(x, z);
@@ -122,5 +133,5 @@ export function relevoCru(x: number, z: number): number {
 }
 
 // o que a placa de vídeo precisa (game/relevo.ts): todos os barrancos numa lista só e até onde cada um alcança
-export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B, ...BARRANCOS_D, ...BARRANCOS_F];
+export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B, ...BARRANCOS_D, ...BARRANCOS_F, ...BARRANCOS_A];
 export const BARRANCO_CAIXA = (r: number) => r * 1.2 + 4.5;

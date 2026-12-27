@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, daPlaca, soltaTudo, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, daPlaca, soltaTudo, variants, entrega } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcosMorro } from "./morro-marcos";
 import { flameMesh } from "./flame";
@@ -57,6 +57,7 @@ export function* buildMorro(scene: THREE.Object3D): Generator<void, WorldBuild> 
   yield;
   // tudo que é sólido no desenho vira parede
   for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  entrega(g);
   yield;
   const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
@@ -225,6 +226,7 @@ export function* buildMorro(scene: THREE.Object3D): Generator<void, WorldBuild> 
       drawK = dk;
     },
     larga: () => (ground.larga(0, 0, -1), soltaTudo(lista), daPlaca(g)),
+    solta: () => (grass.mesh.userData.tex as THREE.Texture[]).forEach((t) => t.dispose()),
     update(dt, focus, cam, player) {
       if ((tick = (tick + 1) % 6) === 0) corta(lista, cam, drawK);
       t += dt;
