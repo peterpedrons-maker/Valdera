@@ -3,8 +3,9 @@
 // câmera. Quem anda vira pra direção exata do passo, num giro macio (jogador, bicho e morador);
 // só o morador PARADO usa a pose de três quartos (facing4), que mostra melhor o rosto e a roupa.
 
-export const LEAN = 0.46; // ≈ 26°: gente
-export const LEAN_BEAST = 0.2; // bicho de quatro patas (inclinar mais afundaria a garupa)
+export const COSTAS = typeof location !== "undefined" && location.search.includes("costas"); // TESTE: câmera atrás do personagem
+export const LEAN = COSTAS ? 0 : 0.46; // ≈ 26°: gente
+export const LEAN_BEAST = COSTAS ? 0 : 0.2; // bicho de quatro patas (inclinar mais afundaria a garupa)
 
 // onde fica o alto da cabeça de quem está inclinado (nome, vida e balão vão aqui)
 export const headAt = (z: number, h: number, lean = LEAN): [number, number] => [h * Math.cos(lean), z - h * Math.sin(lean)];

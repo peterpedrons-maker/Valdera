@@ -1,3 +1,5 @@
+import { HAZE, buildSky } from "./sky";
+import { COSTAS } from "./stance";
 import { noMapa } from "../sim/data/contornos";
 import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
@@ -217,6 +219,8 @@ export class Game {
   private pos = new THREE.Vector3();
   private views = new Map<number, MonsterView | CreatureView | PersonView>();
   private camAt = new THREE.Vector3();
+  private costas: { yaw: number; ceu?: ReturnType<typeof buildSky> } = { yaw: 0 };
+  costasYaw?: number;
   private rows = 11.4; // altura da vista em metros (roda do mouse muda)
   private rowsT = 11.4;
   private hover: THREE.Mesh;
@@ -1703,6 +1707,7 @@ export class Game {
 
   // o pedaço do chão que aparece na tela, com folga pra altura do corpo e pra sombra comprida
   private naVista(x: number, z: number, mais = 0) {
+    if (COSTAS) return Math.hypot(x - this.pos.x, z - this.pos.z) < 85 + mais;
     const h = this.rows * (this.cssH > this.cssW ? Math.min(1.7, this.cssH / this.cssW) : 1), dx = Math.abs(x - this.camAt.x), dz = z - this.camAt.z;
     return dx < (h * this.cssW) / this.cssH / 2 + 2.5 + mais && dz > -h * 0.62 - 2.5 - mais && dz < h * 0.62 + 4 + mais;
   }
@@ -1747,7 +1752,7 @@ export class Game {
     this.hero.ghost(!!W.buff("sumico"));
     if (!W.me.dead) for (const b of W.buffs) SKILL[b.id]?.kind === "song" ? this.cena.cancao(b.id, p, dt, b.id !== W.cancao, W.combatT > 0) : this.cena.aura(b.id, p, dt);
     // monstros: o modelo só existe perto da vista
-    const ex = Math.round(ex0), ez = Math.round(ez0), alem = voa ? 7 : 0;
+    const ex = Math.round(ex0), ez = Math.round(ez0), alem = COSTAS ? 60 : voa ? 7 : 0;
     let novos = voa ? 1 : 99; // voando, um modelo novo por quadro
     const seen = [...W.mobs, ...W.corpses.map((c) => c.mob)];
     for (const m of seen) {
@@ -1864,10 +1869,21 @@ export class Game {
     this.camera.near = d - 26;
     this.camera.far = d + 34;
     this.camera.lookAt(this.camAt.x + kx, ty, this.camAt.z + kz);
+    if (COSTAS && !this.voo.ativo) {
+      // TESTE: atrás e um pouco acima do ombro, virando devagar pra onde ele olha
+      const a = this.costas, alvo = this.costasYaw ?? me.facing;
+      a.yaw += Math.atan2(Math.sin(alvo - a.yaw), Math.cos(alvo - a.yaw)) * (1 - Math.exp(-2.6 * dt));
+      const y = p.y + terrainH(p.x, p.z), D = 6.2, inc = 0.33;
+      this.camera.fov = 52, (this.camera.near = 0.3), (this.camera.far = 900);
+      this.camera.position.set(this.camAt.x - Math.sin(a.yaw) * D * Math.cos(inc) + kx, y + 1.5 + Math.sin(inc) * D, this.camAt.z - Math.cos(a.yaw) * D * Math.cos(inc) + kz);
+      this.camera.lookAt(this.camAt.x, y + 1.45, this.camAt.z);
+      if (!a.ceu) (a.ceu = buildSky(this.scene)), (this.scene.fog = new THREE.Fog(HAZE, 45, 150)), (this.scene.background = HAZE.clone());
+      a.ceu.update(this.camera.position, this.time);
+    }
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     LOOK.uTime.value = this.time;
-    LOOK.uCamD.value = voa ? 0 : d; // quem voa não está atrás de telhado nenhum: nada a recortar
+    LOOK.uCamD.value = voa || COSTAS ? 0 : d; // quem voa não está atrás de telhado nenhum: nada a recortar
     if (this.cave) {
       for (const fl of this.cave.flames) {
         const f = 0.75 + 0.25 * Math.sin(this.time * 13 + fl.seed) * Math.sin(this.time * 7.3 + fl.seed * 2), s = fl.mesh.userData.s as number;
@@ -1880,7 +1896,7 @@ export class Game {
       if (this.cave.agua) this.cave.agua.uniforms.uTime.value = this.time;
     } else {
       (PINCEL.ms = voa ? (this.voo.nuvem > 0.9 ? 16 : PINCEL.falta ? 5 : 2) : 6), (PINCEL.voo = voa);
-      this.land.update(dt, this.camAt, this.camAt, voa ? LONGE : p);
+      this.land.update(dt, this.camAt, this.camAt, voa || COSTAS ? LONGE : p);
       this.ambient.update(dt, this.time, this.foco);
     }
     this.critters.update(dt, this.foco, alem);

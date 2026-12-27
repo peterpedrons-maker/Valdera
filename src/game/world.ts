@@ -1,3 +1,4 @@
+import { COSTAS } from "./stance";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import {
@@ -598,13 +599,13 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     update(dt, focus, cam, player) {
       // distância de desenho (a cada poucos quadros)
       if ((cullTick = (cullTick + 1) % 6) === 0)
-        corta(lista, cam, drawK);
+        corta(lista, cam, COSTAS ? 3.2 : drawK);
       t += dt;
       waterMesh.update(t);
       for (const q of glow) (q.mesh.material as THREE.MeshBasicMaterial).color.setRGB(0.25, 0.8, 1.1).multiplyScalar(q.base * (0.85 + 0.35 * Math.sin(t * 1.4)));
       grass.update(tmpF.copy(focus).lerp(player, 0.35), player);
       // nos primeiros segundos pinta mais rápido (o chão em volta do início)
-      ground.update(focus.x, focus.z, t < 3 && !PINCEL.voo ? 40 : PINCEL.ms, 40);
+      ground.update(focus.x, focus.z, t < 3 && !PINCEL.voo ? 40 : PINCEL.ms, COSTAS ? 110 : 40);
     },
   };
 }
