@@ -56,6 +56,8 @@ export interface ItemInstance {
   refine?: number; // +0 a +9
   engr?: ({ stat: StatKey; lv: number } | null)[]; // o que foi gravado em cada encaixe (nível 1 a 4)
   chis?: boolean; // já levou o Cinzel
+  desp?: number; // arma lendária: quantos passos já despertou (0 a 5)
+  por?: string; // feito à mão: quem fez
 }
 
 // item no inventário em grade: posição da célula superior esquerda

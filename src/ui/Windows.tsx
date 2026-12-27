@@ -1,3 +1,5 @@
+import { lendaDe } from "@/sim/craft";
+import { DESPERTAR_MAX } from "@/sim/data/fabrico";
 import { CONJUNTO, degraus } from "@/sim/data/conjuntos";
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
 import { sfx } from "@/game/audio";
@@ -34,7 +36,7 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
   // anel, brinco e bracelete: compara com o espaço que ele ocuparia
   const opts = t.slot ? slotsOf(t.slot) : [], worn = opts.length ? (opts.every((k) => game.ch.d.equip[k]) || opts.length === 1 ? game.ch.d.equip[opts[0]] : null) : null, cmp = worn && worn.uid !== it.uid && from !== "obra" && !opts.includes(from as EquipSlot) ? itemStats(worn) : null;
   const keys = [...new Set([...Object.keys(st), ...(cmp ? Object.keys(cmp) : [])])] as StatKey[];
-  const base = new Set(Object.keys(t.base ?? {}));
+  const base = new Set(Object.keys(t.base ?? {})), lenda = lendaDe(it.tpl);
   return (
     <div className="info">
       <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
@@ -63,6 +65,8 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
         </ul>
       )}
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
+      {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. O Nilo sabe acordar. No fim: `}{lenda.poder}</p>}
+      {it.por && <p className="dim">Obra de {it.por}</p>}
       {it.chis && <p className="dim">Já levou o Cinzel</p>}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
       {cmp && <p className="dim">Comparado com {itemName(worn!)}</p>}

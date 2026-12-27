@@ -9,10 +9,10 @@ import { P } from "./rig";
 
 export type Corte = "g" | "p" | "c" | "b" | "m";
 type F = (c: Ctx) => void;
-interface Pecas { cab: F; esc?: Item["hides"]; peito: F; sob?: Item["under"]; aberto?: boolean; ombros: F; maos: Luva; pernas: Calca; pes: Bota }
+export interface Pecas { cab: F; esc?: Item["hides"]; peito: F; sob?: Item["under"]; aberto?: boolean; ombros: F; maos: Luva; pernas: Calca; pes: Bota }
 export const TRAJES: Item[] = [];
 const LISO = { shirt: "pele" };
-function traje(key: string, corte: Corte, o: Pecas) {
+export function traje(key: string, corte: Corte, o: Pecas) {
   const add = (slot: Item["slot"], build: F, x: Partial<Item> = {}) => TRAJES.push({ id: `${slot}-${key}-${corte}`, name: key, slot, rarity: "comum", build, ...x });
   add("head", o.cab, { hides: o.esc ?? TAPA });
   add("chest", o.peito, { slim: true, open: o.aberto, under: o.sob });

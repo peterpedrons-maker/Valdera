@@ -157,6 +157,10 @@ export const sfx = {
   // o escudo ou a lâmina segurou
   apara: (escudo: boolean) => ((ultima = performance.now()), toca(escudo ? "escudo" : "lamina")),
   forge: () => toca("bigorna bigorna@.5 bigorna@1"),
+  // Gaspar trabalhando: a tesoura corta, o pano assenta, o fio puxa
+  costura: () => toca("tesoura tesoura@.28^.94 pano@.6 fio@.95*.7 fio@1.2*.6^1.08"),
+  // arma lendária desperta: o sino da pedreira que dobra o golpe, ou a mata que respira de volta
+  poder: (id: string, onde?: Lugar) => (id === "turno" ? toca("sino*.55^.62 pancada-forte*.6", onde) : toca("respira*.5^.9 sopro*.35", onde)),
   crack: () => toca("quebra"),
   slam: (onde?: Lugar) => !cedo("slam", 0.05) && toca("chao", onde),
   dash: (onde?: Lugar) => !cedo("dash", 0.05) && toca("passo-corre", onde),

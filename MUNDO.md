@@ -159,6 +159,11 @@ de cada classe:
 **Regra de desenho:** cabeça, peito e ombros são sempre exclusivos do conjunto. Luva, calça e bota podem partir da mesma forma dentro da faixa, com
 acabamento próprio. Mudar só a cor não vale.
 
+### Feito à mão e lendárias ✅
+
+Quatro linhas feitas à mão (Aprendiz 10, Oficial 20, Mestre 30, Obra-Prima 40), entre o comum e a masmorra, e três armas lendárias (O Último Turno 26,
+A Mata Calada 33, O Trono Vazio 38), que caem adormecidas de chefe de covil com 0,5% de chance. Tudo em [`OFICIOS.md`](OFICIOS.md), seções 5 e 6.
+
 ### As armas de masmorra e de covil até o nível 40 ✅
 
 Cada uma existe nos 10 tipos de arma e em escudo, com desenho próprio e um atributo a mais que a comum. Num monstro
@@ -871,7 +876,7 @@ Como tudo anda em quadrados, as mecânicas são claras de ler. Cada chefe combin
 | **Fama com o povoado** | Missões e caça abrem itens, receitas e descontos em cada terra |
 | **Treino** | ✅ Sobe usando a arma, além do nível |
 | **Refino e gravação** | ✅ Uma peça boa continua crescendo por muito tempo |
-| **Coleta, reforço e runas** | Madeira, minério, ervas, couro e pesca viram material de reforço e runas. Equipamento não se fabrica: só cai. Desenho no [`OFICIOS.md`](OFICIOS.md) |
+| **Coleta, reforço e runas** | Madeira, minério, ervas, couro e pesca viram equipamento feito à mão, material de reforço, runas e o despertar das armas lendárias. O mais forte continua caindo de monstro. Desenho no [`OFICIOS.md`](OFICIOS.md) |
 
 O bestiário inteiro soma +58 de ataque e +290 de vida no nível 100: uns 6%, pra quem explorou o mundo todo.
 
@@ -905,6 +910,7 @@ no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 | **1. Oficinas e Campo de Prova** | ✅ Oficina de monstros e Campo de Prova (na tela de início: escolhe classe, nível e inimigo). ✅ Oficina de chefes, com os 31 chefes de mapa prontos (fases, ondas de golpe, objetos que caem). ✅ Oficina de peças, com tudo até o nível 40 | Dá pra entrar com um Guerreiro 100 e lutar |
 | **2. Guerreiro até o 100** | 15 habilidades, armas, placas e os 38 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
 | **2b. Ofícios** | Coleta, reforço e runas ([`OFICIOS.md`](OFICIOS.md)), começando pelo Vale | Dá pra juntar, fazer uma runa e encaixar |
+| **3b. Bardo e Clérigo** | As duas classes de suporte, que fecham a tríade ([`REGRAS.md`](REGRAS.md), seção 10b). Entram antes das próximas masmorras, porque arma e roupa nova têm que existir pra elas também | As duas chegam sozinhas ao 40 e ajudam um grupo |
 | **3. As outras quatro classes** | Habilidades, armas e conjuntos. O Paladino primeiro, porque aproveita as placas | As cinco lado a lado, equilibradas |
 | **4. Continente** (1–50) | Mapas, monstros, masmorras e covis, de baixo pra cima. Bestiário, álbum e títulos | Dá pra jogar do 1 ao 50 |
 | **5. As quatro terras do meio** (38–78) | Barco, 11 mapas, masmorras, covis e a Torre de Morvan | Do 1 ao 78 |

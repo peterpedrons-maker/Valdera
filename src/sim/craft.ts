@@ -1,6 +1,8 @@
 import type { Character } from "./character";
 import { ENGRAVE, ONLY_ENGRAVED, tierOf } from "./data/extras";
+import { DESPERTAR, LENDA, type Lenda } from "./data/fabrico";
 import { ITEM_TPL, tpl } from "./data/items";
+import { gasta, quanto } from "./coleta";
 import { MOD_POOL } from "./loot";
 import type { Rng } from "./rng";
 import type { ItemInstance, StatKey } from "./types";
@@ -99,6 +101,26 @@ export function chisel(ch: Character, uid: string): CraftResult {
   it.chis = true;
   it.sockets = (it.sockets ?? 0) + 1;
   return { ok: true, done: true, text: `${tpl(it.tpl).name} ganhou um encaixe.` };
+}
+// ------------------------------------------------------------------ despertar (armas lendárias): nunca falha, custa trabalho
+export const lendaDe = (id: string): Lenda | null => (tpl(id).fonte === "lenda" ? LENDA[id.slice(id.lastIndexOf("-") + 1)] ?? null : null);
+export function impedeDespertar(ch: Character, it: ItemInstance): string | null {
+  const p = DESPERTAR[it.desp ?? 0];
+  if (!lendaDe(it.tpl)) return "Só arma lendária desperta.";
+  if (!p) return "Ela já está desperta por inteiro.";
+  if (p.custa.some(([id, n]) => quanto(ch, id) < n)) return "Falta material.";
+  return ch.d.gold < p.ouro ? "Ouro insuficiente." : null;
+}
+export function desperta(ch: Character, uid: string): CraftResult {
+  const it = ch.find(uid), nao = it ? impedeDespertar(ch, it) : "Você não tem essa arma.";
+  if (!it || nao) return no(nao!);
+  const n = it.desp ?? 0, p = DESPERTAR[n], l = lendaDe(it.tpl)!;
+  for (const [id, q] of p.custa) gasta(ch, id, q);
+  ch.d.gold -= p.ouro;
+  it.desp = n + 1;
+  if (n === 2) it.sockets = (it.sockets ?? 0) + 1;
+  ch.recompute();
+  return { ok: true, done: true, text: n + 1 >= DESPERTAR.length ? `${l.nome} despertou por inteiro!` : `${tpl(it.tpl).name}: ${n + 1}º passo do despertar.${n === 2 ? " Um encaixe se abriu." : ""}` };
 }
 export function dissolve(ch: Character, uid: string, i: number): CraftResult {
   const it = ch.find(uid);

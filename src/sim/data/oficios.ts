@@ -1,4 +1,4 @@
-import type { StatKey, Tier } from "../types";
+import type { ClassId, StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
 import { AZ } from "./altamonte";
@@ -7,6 +7,7 @@ import { DZ } from "./breu";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
 import type { Mapa } from "./passagens";
+import { LINHAS } from "./fabrico";
 
 // OFÍCIOS (desenho completo em OFICIOS.md): o que se coleta, com que ferramenta, onde nasce e o que se faz com aquilo.
 // Os tiers vão até onde vão os mapas: por enquanto Baixo e Médio.
@@ -51,27 +52,31 @@ poe("mineracao", [
   ["minerio", "Ferro bruto", "Prata bruta", 62, "Pedra de Refino, runa de ataque e ferramentas."],
   ["lisa", "Pedra lisa", "Pedra lisa azul", 26, "É a base de toda runa."],
   ["cristal", "Cristal turvo", "Cristal claro", 12, "Runa de resistência mágica."],
-  ["cristal-raro", "Cristal vivo", "Olho-de-prata", 0, "Achado raro. Melhora a Picareta e faz a Runa da Agulha.", "achado"],
+  ["cristal-raro", "Cristal vivo", "Olho-de-prata", 0, "Achado raro. Melhora a Picareta, faz a Runa da Agulha e entra nas melhores armas.", "achado"],
+  ["lingote", "Lingote de ferro", "Lingote de prata", 0, "Metal limpo, pronto pra forja: armas, placas e escudos.", "feito"],
 ]);
 poe("lenhador", [
   ["lenha", "Lenha de pinho", "Lenha de carvalho", 60, "Vira carvão com o ferreiro."],
   ["madeira", "Tábua de pinho", "Tábua de carvalho", 26, "Runa de defesa e cabo de ferramenta."],
   ["seiva", "Seiva de pinho", "Seiva de carvalho", 14, "Runa de regeneração."],
-  ["cerne", "Cerne vermelho", "Cerne negro", 0, "Achado raro. Melhora a Machadinha.", "achado"],
+  ["cerne", "Cerne vermelho", "Cerne negro", 0, "Achado raro. Melhora a Machadinha e entra nos melhores arcos e cajados.", "achado"],
+  ["haste", "Haste de pinho", "Haste de carvalho", 0, "Madeira aparada e encerada: cabo, arco e cajado.", "feito"],
   ["carvao", "Carvão miúdo", "Carvão de lei", 0, "Entra em toda Pedra de Refino.", "feito"],
 ]);
 poe("ervas", [
   ["folha", "Erva-do-trigal", "Folha-do-breu", 60, "Tinta de runa e poção de vida."],
   ["raiz", "Raiz doce", "Raiz amarga", 27, "Tinta de runa, poção de mana e runa de vida."],
   ["flor", "Flor de malva", "Flor de lanterna", 13, "Elixir, que cura vida e mana de uma vez."],
-  ["flor-rara", "Malva-branca", "Lanterna-azul", 0, "Achado raro. Melhora a Foice e faz a Runa da Névoa.", "achado"],
+  ["flor-rara", "Malva-branca", "Lanterna-azul", 0, "Achado raro. Melhora a Foice, faz a Runa da Névoa e tinge as melhores roupas.", "achado"],
+  ["tecido", "Pano cru", "Pano encorpado", 0, "Fibra de folha fiada e tecida: roupa de mago e forro de couro.", "feito"],
   ["tinta", "Tinta de runa", "Tinta de runa negra", 0, "Três em cada runa.", "feito"],
 ]);
 poe("couro", [
   ["couro", "Couro cru", "Couro grosso", 60, "Pergaminhos de Bênção e de Precisão."],
   ["garra", "Garra", "Garra curva", 23, "Runa de precisão."],
   ["tendao", "Tendão", "Tendão grosso", 17, "Runa de velocidade de movimento e linha de pesca."],
-  ["tendao-raro", "Tendão prateado", "Tendão negro", 0, "Achado raro. Pergaminho de Bênção, Runa do Punho e uma Faca melhor.", "achado"],
+  ["tendao-raro", "Tendão prateado", "Tendão negro", 0, "Achado raro. Pergaminho de Bênção, Runa do Punho, uma Faca melhor e as melhores roupas de couro.", "achado"],
+  ["curtido", "Couro curtido", "Couro curtido grosso", 0, "Couro que não apodrece: roupa, forro e cinta de arma.", "feito"],
 ]);
 poe("pesca", [
   ["peixe", "Lambari", "Dourado", 58, "A Zilda cozinha: comida que deixa mais forte por um tempo."],
@@ -159,7 +164,7 @@ export const REGIOES: Regiao[] = [
 ];
 
 // ------------------------------------------------------------------ receitas: sempre no balcão de alguém, nunca falham
-export type Oficina = "forja" | "runas" | "ervas" | "cozinha";
+export type Oficina = "forja" | "costura" | "runas" | "ervas" | "cozinha";
 export interface Receita {
   id: string;
   em: Oficina;
@@ -170,6 +175,7 @@ export interface Receita {
   entra: [string, number][]; // recurso ou item
   ouro: number;
   xp: number;
+  cls?: ClassId[]; // equipamento: quem veste
 }
 const doTier = (f: (t: Tier, n: number, k: number) => Receita[]) => (["baixo", "medio"] as Tier[]).flatMap((t, i) => f(t, i ? 20 : 1, i ? 4 : 1));
 const NIVEL_R: Record<Rarity, number> = { facil: 4, media: 8, dificil: 12, muito: 15, rarissima: 18 }; // somado ao começo do tier
@@ -179,12 +185,60 @@ const PRINCIPAL: Partial<Record<StatKey, [string, number]>> = {
   atk: ["minerio", 4], hpMax: ["raiz", 4], def: ["madeira", 4], mres: ["cristal", 2], hpRegen: ["seiva", 2], eva: ["flor-rara", 1], pen: ["cristal-raro", 1],
   atkPct: ["reliquia", 1], critDmg: ["reliquia", 1], skillDmg: ["reliquia", 1], critRate: ["reliquia", 3], critCap: ["reliquia", 3],
 };
+// ------------------------------------------------------------------ equipamento feito à mão (as linhas estão em fabrico.ts)
+const PESO_P: Record<string, number> = { head: 2, chest: 4, shoulders: 2, hands: 1, legs: 3, feet: 2 };
+type Mat = [string, number][];
+const ARMAS_F: [string, ClassId, OficioId, Mat, string][] = [
+  ["montante", "guerreiro", "mineracao", [["lingote", 4], ["haste", 1], ["curtido", 1]], "cristal-raro"], ["daikatana", "guerreiro", "mineracao", [["lingote", 4], ["haste", 1], ["tecido", 1]], "cristal-raro"],
+  ["espada", "paladino", "mineracao", [["lingote", 4], ["haste", 1], ["curtido", 1]], "cristal-raro"], ["maca", "paladino", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"],
+  ["arco", "cacador", "lenhador", [["haste", 4], ["tendao", 3], ["curtido", 1]], "cerne"], ["besta", "cacador", "lenhador", [["haste", 3], ["lingote", 1], ["tendao", 3]], "cerne"],
+  ["machado", "barbaro", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"], ["machados", "barbaro", "mineracao", [["lingote", 4], ["haste", 2]], "cristal-raro"],
+  ["cajado", "mago", "lenhador", [["haste", 4], ["cristal", 2], ["lisa", 1]], "cerne"], ["varinha", "mago", "lenhador", [["haste", 2], ["cristal", 3], ["lisa", 1]], "cerne"],
+];
+const ROUPA_F: [string, ClassId[], OficioId, string, (w: number) => Mat, string][] = [
+  ["placas", ["guerreiro", "paladino"], "mineracao", "Placas", (w) => [["lingote", w], ["curtido", Math.ceil(w / 2)]], "cristal-raro"],
+  ["couro", ["cacador"], "couro", "Roupa de couro", (w) => [["curtido", w], ["tecido", Math.ceil(w / 2)]], "tendao-raro"],
+  ["pele", ["barbaro"], "couro", "Roupa de pele", (w) => [["curtido", w], ["garra", w]], "tendao-raro"],
+  ["tecido", ["mago"], "ervas", "Roupa de pano", (w) => [["tecido", w], ["curtido", Math.ceil(w / 3)]], "flor-rara"],
+];
+function equipamento(): Receita[] {
+  const out: Receita[] = [];
+  for (const [i, l] of LINHAS.entries()) {
+    const mat = (m: Mat, raro: string, qr: number): Mat => [...m.map(([k, n]): [string, number] => [`${k}-${l.tier}`, Math.round(n * l.k)]), ...(qr ? [[`${raro}-${l.tier}`, qr] as [string, number]] : [])];
+    const ouro = (w: number) => Math.round(((20 + l.nivel * l.nivel * 1.2) * w) / 5) * 5;
+    const poe = (id: string, em: Oficina, of: OficioId, nivel: number, grupo: string, entra: Mat, cls: ClassId[], g: number) => {
+      const r: Receita = { id, em, of, nivel, grupo, sai: [id, 1], entra, ouro: g, xp: 0, cls };
+      r.xp = Math.round(esforco(r) * XP_T[l.tier] * 0.35);
+      out.push(r);
+    };
+    for (const [k, c, of, m, raro] of ARMAS_F) poe(`${k}-${l.id}`, "forja", of, l.oficio + 3, `Armas ${l.de}`, mat(m, raro, i === 3 ? 2 : i === 2 ? 1 : 0), [c], ouro(1.2));
+    poe(`escudo-${l.id}`, "forja", "mineracao", l.oficio + 2, `Armas ${l.de}`, mat([["lingote", 2], ["haste", 2]], "cristal-raro", i === 3 ? 1 : 0), ["paladino"], ouro(0.8));
+    for (const [k, c, of, g, m, raro] of ROUPA_F)
+      for (const [slot, w] of Object.entries(PESO_P)) poe(`${slot}-${l.id}-${k}`, k === "placas" ? "forja" : "costura", of, l.oficio + (slot === "chest" ? 2 : 0), `${g} ${l.de}`, mat(m(w), raro, slot === "chest" ? [0, 0, 1, 2][i] : i === 3 && w > 1 ? 1 : 0), c, ouro(w / 5));
+  }
+  return out;
+}
+// quantas coletas, mais ou menos, há dentro de um recurso ou de uma receita (é o que mede a experiência de fabricar)
+const FEITO_DE: Record<string, [string, number][]> = { carvao: [["lenha", 3]], lingote: [["minerio", 3], ["carvao", 1]], haste: [["madeira", 2], ["lenha", 1]], curtido: [["couro", 3], ["raiz", 1]], tecido: [["folha", 5], ["raiz", 1]], tinta: [["folha", 3], ["raiz", 1]] };
+export function trabalho(id: string): number {
+  const q = RECURSO[id];
+  if (!q) return 1;
+  if (q.achado) return 12;
+  if (q.feito) return FEITO_DE[id.replace(/-(baixo|medio)$/, "")].reduce((s, [k, n]) => s + n * trabalho(`${k}-${q.tier}`), 0);
+  return q.peso >= 50 ? 1.2 : q.peso >= 20 ? 2.4 : 4;
+}
+export function esforco(r: Receita) { return r.entra.reduce((s, [id, n]) => s + n * trabalho(id), 0); }
 export const RECEITAS: Receita[] = [
   ...doTier((t, n, k) => [
     { id: `carvao-${t}`, em: "forja", of: "lenhador", nivel: n, grupo: "Material", sai: [`carvao-${t}`, 1], entra: [[`lenha-${t}`, 3]], ouro: 2 * k, xp: 4 * k },
     { id: `pedra-refino-${t}`, em: "forja", of: "mineracao", nivel: n + 2, grupo: "Reforço", sai: [`pedra-refino-${t}`, 1], entra: [[`minerio-${t}`, 4], [`carvao-${t}`, 2]], ouro: 10 * k, xp: 12 * k },
     { id: `oleo-tempera-${t}`, em: "forja", of: "pesca", nivel: n + 5, grupo: "Reforço", sai: [`oleo-tempera-${t}`, 1], entra: [[`oleo-${t}`, 5], [`seiva-${t}`, 3]], ouro: 40 * k, xp: 40 * k },
+    { id: `lingote-${t}`, em: "forja", of: "mineracao", nivel: n + 1, grupo: "Material", sai: [`lingote-${t}`, 1], entra: [[`minerio-${t}`, 3], [`carvao-${t}`, 1]], ouro: 6 * k, xp: 9 * k },
+    { id: `haste-${t}`, em: "forja", of: "lenhador", nivel: n + 1, grupo: "Material", sai: [`haste-${t}`, 1], entra: [[`madeira-${t}`, 2], [`lenha-${t}`, 1]], ouro: 5 * k, xp: 9 * k },
+    { id: `curtido-${t}`, em: "costura", of: "couro", nivel: n + 1, grupo: "Material", sai: [`curtido-${t}`, 1], entra: [[`couro-${t}`, 3], [`raiz-${t}`, 1]], ouro: 5 * k, xp: 9 * k },
+    { id: `tecido-${t}`, em: "costura", of: "ervas", nivel: n + 1, grupo: "Material", sai: [`tecido-${t}`, 1], entra: [[`folha-${t}`, 5], [`raiz-${t}`, 1]], ouro: 5 * k, xp: 9 * k },
   ]),
+  ...equipamento(),
   ...doTier((t, n, k) => [
     { id: `tinta-${t}`, em: "runas", of: "ervas", nivel: n, grupo: "Material", sai: [`tinta-${t}`, 1], entra: [[`folha-${t}`, 3], [`raiz-${t}`, 1]], ouro: 3 * k, xp: 6 * k },
     { id: `bencao-${t}`, em: "runas", of: "couro", nivel: n + 9, grupo: "Pergaminhos de refino", sai: [`bencao-${t}`, 1], entra: [[`couro-${t}`, 6], [`tinta-${t}`, 3], [`tendao-raro-${t}`, 1]], ouro: 60 * k, xp: 90 * k },

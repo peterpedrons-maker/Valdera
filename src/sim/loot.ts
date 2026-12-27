@@ -1,5 +1,6 @@
 import { ACCS, ENGRAVE, RARITY_W, accId, scrollId, tierOf, type Rarity } from "./data/extras";
 import { EQUIP_TPLS, ITEM_TPL, tpl } from "./data/items";
+import { CHANCE_LENDA, LENDAS, type Lenda } from "./data/fabrico";
 import type { MonsterTpl } from "./data/monsters";
 import { DROP_PENALTY_DIFF } from "./progression";
 import type { Rng } from "./rng";
@@ -40,22 +41,36 @@ export function rollGrade(rng: Rng, boss = false): Grade {
 
 export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false): ItemInstance {
   const grade = rollGrade(rng, boss);
-  const n = rng.weighted({ 0: 40, 1: 45, 2: 15 });
+  const mods = sorteia(slot, tplId, grade, itemLevel, Number(rng.weighted({ 0: 40, 1: 45, 2: 15 })), rng);
+  const sockets = Number(rng.weighted({ 0: 50, 1: 35, 2: 15 }));
+  return { uid, tpl: tplId, qty: 1, grade, mods, sockets, refine: 0 };
+}
+function sorteia(slot: EquipSlot, tplId: string, grade: Grade, itemLevel: number, n: number, rng: Rng): Mod[] {
   // cajado sorteia ataque mágico no lugar do físico
   const pool = (MOD_POOL[slot] ?? []).map((k) => (k === "atk" && tpl(tplId).base?.matk ? "matk" : k));
   const mods: Mod[] = [];
-  for (let i = 0; i < Number(n) && pool.length; i++) {
+  for (let i = 0; i < n && pool.length; i++) {
     const k = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
     mods.push({ stat: k, value: modValue(k, grade, itemLevel, rng) });
   }
-  const sockets = Number(rng.weighted({ 0: 50, 1: 35, 2: 15 }));
-  return { uid, tpl: tplId, qty: 1, grade, mods, sockets, refine: 0 };
+  return mods;
 }
 
 function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
   let k = rng.next() * l.reduce((s, q) => s + w(q), 0);
   for (const q of l) if ((k -= w(q)) <= 0) return q;
   return l[l.length - 1];
+}
+// Feito à mão: nunca sai comum, e já vem com um encaixe. `folga`: quantos níveis de ofício a mais do que a receita pede
+export const chanceObra = (folga: number) => ({ raro: Math.min(45, 15 + folga * 1.5), heroico: Math.min(10, 1 + folga * 0.45), dois: Math.min(50, 20 + folga * 1.5) });
+export function fabrica(tplId: string, folga: number, rng: Rng, uid: string, por: string): ItemInstance {
+  const t = tpl(tplId), c = chanceObra(folga), x = rng.next() * 100, grade: Grade = x < c.heroico ? "heroico" : x < c.heroico + c.raro ? "raro" : "encantado";
+  return { uid, tpl: tplId, qty: 1, grade, mods: sorteia(t.slot!, tplId, grade, t.level, rng.chance(0.3) ? 2 : 1, rng), sockets: rng.chance(c.dois / 100) ? 2 : 1, refine: 0, por };
+}
+// a lendária vem na forma de uma das armas da classe, adormecida
+export function lendaria(l: Lenda, cls: ClassId, rng: Rng, uid: string): ItemInstance {
+  const t = rng.pick(Object.values(ITEM_TPL).filter((q) => q.fonte === "lenda" && q.kind === "weapon" && q.id.endsWith(`-${l.id}`) && q.classes!.includes(cls)));
+  return { uid, tpl: t.id, qty: 1, grade: "lendario", mods: sorteia("weapon", t.id, "lendario", t.level, 2, rng), sockets: 1, refine: 0, desp: 0 };
 }
 // Drop de um monstro. O nível do equipamento acompanha a fonte (N−5 a N+3; às vezes N+5).
 export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1): Drop[] {
@@ -89,6 +104,8 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   mat(`cinzel-${tier}`, D ? 0.2 : B ? 0.04 * B : mLevel >= 15 ? 0.0008 : 0);
   if (D && tier !== "baixo") mat("cinzel-baixo", 0.35);
   mat(`essencia-pura-${tier}`, B ? 0.05 * B : 0);
+  const lenda = m.boss && LENDAS.find((l) => l.chefe === m.id);
+  if (lenda && rng.chance(CHANCE_LENDA)) out.push({ kind: "item", item: lendaria(lenda, cls, rng, uid()) });
   // acessórios e capas: cada fonte tem os seus, na versão certa
   for (const q of m.relics ?? []) if (rng.chance(q.p)) mat(accId(rng.pick(ACCS.filter((a) => a.from === q.from)).id, q.v), 1);
   for (let k = 0; k < (m.boss ? (m.garimpo ? 3 : 2) : 1); k++) {

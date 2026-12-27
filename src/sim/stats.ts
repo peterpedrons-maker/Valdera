@@ -1,6 +1,7 @@
 import { CLASSES } from "./data/classes";
 import { tpl } from "./data/items";
 import { bonus } from "./data/conjuntos";
+import { DESPERTAR_BASE } from "./data/fabrico";
 import { ENGRAVE } from "./data/extras";
 import { TRAIN_ACC, TRAIN_DMG, trainSpeed } from "./data/skills";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey, Stats } from "./types";
@@ -78,7 +79,7 @@ export function meetsReq(item: ItemInstance, prim: Record<Primary, number>, leve
 export function itemStats(item: ItemInstance): Partial<Stats> {
   const t = tpl(item.tpl);
   const out: Partial<Stats> = {};
-  const mult = refineMult(item.refine) * (1 + (item.grade ? GRADE_BASE_BONUS[item.grade] : 0));
+  const mult = refineMult(item.refine) * (1 + (item.desp ?? 0) * DESPERTAR_BASE) * (1 + (item.grade ? GRADE_BASE_BONUS[item.grade] : 0));
   for (const [k, v] of Object.entries(t.base ?? {}) as [StatKey, number][]) out[k] = (out[k] ?? 0) + (k === "block" ? v : v * mult);
   for (const m of item.mods ?? []) out[m.stat] = (out[m.stat] ?? 0) + m.value;
   for (const g of item.engr ?? []) {

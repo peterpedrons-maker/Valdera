@@ -1,8 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { sfx } from "@/game/audio";
-import { ESS_MAX, REFINE_MAX, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
+import { quanto, nomeDe } from "@/sim/coleta";
+import { DESPERTAR, DESPERTAR_BASE, DESPERTAR_MAX, LENDAS } from "@/sim/data/fabrico";
+import { RECURSO } from "@/sim/data/oficios";
+import { ESS_MAX, REFINE_MAX, impedeDespertar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
 import { SCROLL_NAME, scrollId, tierOf } from "@/sim/data/extras";
-import { iconOf, tpl } from "@/sim/data/items";
+import { ITEM_TPL, iconOf, tpl } from "@/sim/data/items";
 import { PCT_STATS, STAT_NAMES, engraveValue, itemStats } from "@/sim/stats";
 import type { ItemInstance, StatKey } from "@/sim/types";
 import { VAULT_H, VAULT_W } from "@/sim/vault";
@@ -78,6 +81,48 @@ export function Forge({ game, hud }: P) {
             {no > 0 && <Check on={useO} onChange={() => setOil(!useO)}>Usar Óleo de Têmpera, +3% <small>tem {no}</small></Check>}
             <div className="cost"><Have game={game} id={stoneOf(it)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
             <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => put(game.refine(it.uid, useB, useX, useO))}>Refinar</Btn>
+          </>
+        )}
+        {res}
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ despertar: a arma lendária que caiu adormecida
+export function Despertar({ game, hud }: P) {
+  const [uid, setUid] = useState<string | null>(null), [res, put] = useResult();
+  const items = list(game, (i) => !!lendaDe(i.tpl)), it = items.find((q) => q.uid === uid) ?? items[0] ?? null;
+  if (!it) return (
+    <div className="lendas">
+      <p>Arma lendária cai adormecida, e quase nunca cai. Quem tiver uma, traga: com o metal, a madeira e o couro certos, ela acorda.</p>
+      {LENDAS.map((l) => {
+        const a = Object.values(ITEM_TPL).filter((q) => q.fonte === "lenda" && q.kind === "weapon" && q.id.endsWith(`-${l.id}`) && q.classes!.includes(game.ch.d.cls));
+        return (
+          <section key={l.id}>
+            <div className="fotos">{a.map((q) => <span key={q.id} {...tipFor(() => <ItemInfo game={game} hud={hud} it={{ uid: "lenda", tpl: q.id, qty: 1, grade: "lendario", mods: [], sockets: 1, refine: 0, desp: 0 }} from="obra" />)}><Icon of="itens" id={q.id} label={q.name} /></span>)}</div>
+            <div><h4>{l.nome} <small>nível {l.nivel}</small></h4><p>{l.boato}</p><p className="dim">Dizem que está com {l.onde.replace(/^O /, "o ")}.</p></div>
+          </section>
+        );
+      })}
+    </div>
+  );
+  const l = lendaDe(it.tpl)!, n = it.desp ?? 0, p = DESPERTAR[n], nao = impedeDespertar(game.ch, it), agora = itemStats(it), depois = itemStats({ ...it, desp: n + 1 }), up = (Object.keys(tpl(it.tpl).base ?? {}) as StatKey[]).filter((k) => Math.round(depois[k]! * 10) !== Math.round(agora[k]! * 10));
+  return (
+    <div className="craft">
+      <Picker game={game} hud={hud} items={items} sel={it} pick={setUid} none="" />
+      <div className="bench">
+        <h4>{itemName(it)}</h4>
+        <div className="passos" role="img" aria-label={`${n} de ${DESPERTAR_MAX} passos`}>{DESPERTAR.map((_, i) => <i key={i} className={i < n ? "on" : ""} style={i < n ? { background: l.luz, boxShadow: `0 0 8px ${l.luz}` } : undefined} />)}</div>
+        <p className={n >= DESPERTAR_MAX ? "good" : "dim"}>{n >= DESPERTAR_MAX ? "" : "Desperta por inteiro: "}{l.poder}</p>
+        {p && (
+          <>
+            <ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(agora[k]! * 10) / 10} <em>▸ {Math.round(depois[k]! * 10) / 10}</em></span></li>)}</ul>
+            {p.abre && <p className="good">{p.abre}.</p>}
+            <ul className="custo">{p.custa.map(([id, k]) => { const q = quanto(game.ch, id); return <li key={id} className={q < k ? "bad" : ""}><Icon of="itens" id={RECURSO[id] ? id : iconOf(id)} /><span>{nomeDe(id)}</span><b>{q} / {k}</b></li>; })}</ul>
+            <div className="cost"><span className={hud.gold < p.ouro ? "bad" : ""}><Coins n={p.ouro} /></span></div>
+            <Btn main disabled={!!nao} onClick={() => put(game.desperta(it.uid))}>Despertar</Btn>
+            <p className="dim">Não falha. Cada passo aumenta a base da arma em {Math.round(DESPERTAR_BASE * 100)}%.</p>
           </>
         )}
         {res}
@@ -167,7 +212,7 @@ export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start
 
 // ------------------------------------------------------------------ balcão: loja e serviço em abas
 export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
-  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina">(p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
+  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar">(p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
   if (t.service === "armazem") return <VaultWin {...p} />;
   if (!t.service && !t.oficina) return <Shop game={p.game} hud={p.hud} />;
   return (
@@ -175,9 +220,10 @@ export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boole
       <nav className="tabs">
         {(t.sells.length > 0 || t.buys) && <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>}
         {t.service && <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Refinar" : "Gravar"}</button>}
-        {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", runas: "Fazer runas", ervas: "Fazer poções", cozinha: "Cozinha" }[t.oficina]}</button>}
+        {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", costura: "Costurar", runas: "Fazer runas", ervas: "Fazer poções", cozinha: "Cozinha" }[t.oficina]}</button>}
+        {t.service === "refino" && <button className={tab === "despertar" ? "on" : ""} aria-pressed={tab === "despertar"} onClick={() => (sfx.click(), setTab("despertar"))}>Lendárias</button>}
       </nav>
-      {tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
+      {tab === "despertar" ? <Despertar game={p.game} hud={p.hud} /> : tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
     </>
   );
 }

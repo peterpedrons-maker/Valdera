@@ -1,8 +1,8 @@
-# Ofícios de Valdera: coleta, reforço e runas
+# Ofícios de Valdera: coleta, equipamento, reforço e runas
 
 Como o jogador junta recursos no mundo e o que faz com eles.
 
-**No jogo:** os cinco ofícios, nos tiers Baixo e Médio, com ferramentas, Saco de Recursos, reforço, runas, poções e comida.
+**No jogo:** os cinco ofícios, nos tiers Baixo e Médio, com ferramentas, Saco de Recursos, equipamento feito à mão, reforço, runas, poções, comida e o despertar das lendárias.
 **Falta:** os tiers de cima, que chegam com os mapas.
 
 Onde está no código: dados em `src/sim/data/oficios.ts` (recursos, ferramentas, ritmo, regiões, receitas), regras em `src/sim/coleta.ts`, desenho em
@@ -10,11 +10,18 @@ Onde está no código: dados em `src/sim/data/oficios.ts` (recursos, ferramentas
 
 O plano geral está no [`MUNDO.md`](MUNDO.md) e o refino e os encaixes que já funcionam, no [`REGRAS.md`](REGRAS.md) (seção 12).
 
-**A regra principal:** ninguém fabrica equipamento. Arma, armadura, escudo, acessório e capa **só caem de monstro**. A coleta serve pra
-melhorar o que você já tem, de dois jeitos:
+**A regra principal:** fabrica-se equipamento, mas **o mais forte sempre cai de monstro**. A ordem é esta, do mais fraco pro mais forte, no mesmo nível:
 
-1. **Reforço:** materiais pra levar um item de +1 pra +2, de +2 pra +3, até o +9.
-2. **Runas:** pedras gravadas que entram nos encaixes do item e dão mais vida, ataque, taxa crítica etc.
+**comum da faixa → feito à mão → masmorra → covil → lendária desperta**
+
+A coleta serve pra quatro coisas:
+
+1. **Equipamento feito à mão:** um conjunto e uma arma honestos, sem depender da sorte (seção 5).
+2. **Reforço:** materiais pra levar um item de +1 pra +2, de +2 pra +3, até o +9.
+3. **Runas:** pedras gravadas que entram nos encaixes do item e dão mais vida, ataque, taxa crítica etc.
+4. **Despertar:** a arma lendária cai adormecida de um chefe, quase nunca. Quem acorda é a oficina (seção 6).
+
+**Coletar e fabricar dão experiência ao personagem**, não só ao ofício (seção 7).
 
 ---
 
@@ -140,7 +147,8 @@ Nada de janela de fabricação no meio do mato. Cada receita é feita **com algu
 
 | Quem | O que faz |
 |---|---|
-| **Nilo, o Ferreiro** | Ferramentas, carvão, Pedra de Refino, óleo de têmpera, e o reforço |
+| **Nilo, o Ferreiro** | Ferramentas, carvão, lingote, haste, Pedra de Refino, óleo de têmpera, **armas, placas e escudos**, o reforço e o **despertar** |
+| **Gaspar, na barraca de panos** | Couro curtido, pano, e **roupa de couro, de pele e de tecido** |
 | **Vasco, o Gravador** | Tinta, Bênção, Precisão, as runas, e o encaixe |
 | **Berta, a Boticária** | Poções e elixires, com as ervas |
 | **Zilda, a Taberneira** | Comida, com o peixe |
@@ -161,7 +169,53 @@ As receitas de coleta pedem nível do ofício e **nunca falham**. O risco fica s
 
 ---
 
-## 5. O que isso muda no resto
+## 5. Equipamento feito à mão ✅
+
+Quatro linhas, com o nome dos degraus de uma guilda. Dados em `src/sim/data/fabrico.ts`; receitas geradas em `oficios.ts` (`equipamento`).
+
+| Linha | Nível | Ofício (roupa / arma) | Recurso | Bônus do conjunto | Desenho |
+|---|---|---|---|---|---|
+| **Aprendiz** | 10 | 5 / 8 | Baixo | Resistência | Avental, remendo e ponto torto |
+| **Oficial** | 20 | 14 / 17 | Baixo | Força | Mostarda e carvão, compasso e esquadro |
+| **Mestre** | 30 | 24 / 27 | Médio, com 1 achado | Velocidade | Veludo preto, arminho, a corrente do ofício |
+| **Obra-Prima** | 40 | 34 / 37 | Médio, com achados | Crítico | Louça branca, ramo azul e filete de ouro |
+
+- Cada linha tem as **10 armas, o escudo e as 6 peças nos 4 materiais**: 35 itens, 140 no total. Nenhum deles cai de monstro.
+- **Números:** a base é a do comum do mesmo nível. A arma leva metade do atributo extra de uma arma de masmorra, e o conjunto, 60% do bônus de um de masmorra.
+- **A vantagem é a certeza:** sai sempre Encantado e sempre com **um encaixe**. A chance de sair Raro (15% a 45%), Heroico (1% a 10%) e com dois
+  encaixes (20% a 50%) cresce com o nível do ofício acima do que a receita pede.
+- Leva o nome de quem fez ("Obra de…").
+- **Materiais do meio:** lingote (minério e carvão), haste (tábua e lenha), couro curtido (couro e raiz), pano (folha e raiz).
+- **Quanto trabalho:** a arma pede uns 5 minutos de coleta no Aprendiz, 10 no Oficial, 14 no Mestre e 21 na Obra-Prima; o conjunto inteiro, 19, 33, 47 e 75.
+- **Vender não compensa:** vale metade do que vale o comum.
+
+## 6. Armas lendárias e o despertar ✅
+
+A arma mais forte do jogo cai de um chefe de covil, com chance de **0,5%** (uma em duzentas), na forma de uma das armas da sua classe, e cai **adormecida**.
+
+| Lendária | Nível | De quem | Desperta por inteiro |
+|---|---|---|---|
+| **O Último Turno** | 26 | O Capataz (Morro dos Ogros) | O quinto golpe automático bate duas vezes |
+| **A Mata Calada** | 33 | O Uivo (Mata do Breu) | Cada inimigo que cai devolve 6% da vida e da mana |
+| **O Trono Vazio** | 38 | O Conde sem Terra (Altamonte) | Inimigo com menos de 30% da vida leva 18% a mais de dano |
+
+- Vem sempre no grau Lendário, com dois atributos extras e um encaixe.
+- **Despertar**, na aba "Lendárias" do Nilo: cinco passos. Cada um soma **6% da base**, o terceiro abre um encaixe e o quinto solta o poder e acende a lâmina.
+- **Nunca falha.** O preço é o trabalho de todos os ofícios, Relíquias, Essência Pura e ouro (2.500 no primeiro passo, 25.000 no último).
+- Desperta, ela vale uma arma comum de uns 10 níveis acima.
+- Quem não tem nenhuma vê ali as três da sua classe e o boato de onde estão.
+- **Regra pra adiante:** a cada faixa de 10 níveis, pelo menos uma lendária, sempre de chefe de covil, com história, som e poder próprios.
+
+## 7. Experiência por trabalhar ✅
+
+- **Coletar** vale um quarto de um monstro comum do seu nível; achado raro, um monstro inteiro.
+- **Fabricar** paga pelo trabalho que há dentro da peça: uns 30% do que a coleta dela já rendeu.
+- O recurso tem teto: Baixo conta até o nível 20 e Médio até o 40. Minério de iniciante não ensina veterano.
+- Por hora, coletar rende perto de um terço do que rende caçar. É um jeito de crescer sossegado, não o mais rápido.
+
+---
+
+## 8. O que isso muda no resto
 
 - **Mochila:** material de coleta empilha até 999 e tem um **Saco de Recursos** separado (tecla O), que não disputa lugar com o saque.
 - **Mapas:** cada um dos 30 ganha 2 ou 3 ofícios fortes. A Mata do Breu é de madeira e erva, Ferrovale é de minério, a Praia Cinza é de pesca.
@@ -170,5 +224,5 @@ As receitas de coleta pedem nível do ofício e **nunca falham**. O risco fica s
 
 ### O que deixa de valer do documento antigo
 
-- O Artesão que fazia armadura de couro **sai**: equipamento só cai.
+- O Artesão que fazia armadura de couro virou o Gaspar, na barraca de panos.
 - A Joalheira continua só vendendo os acessórios +0. As versões +N só caem prontas.

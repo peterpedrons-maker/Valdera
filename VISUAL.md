@@ -133,7 +133,7 @@ realista, não é anime, não é chibi.
   vira gambeson de recruta (Guerreiro), túnica do templo (Paladino), batedora do bosque (Caçadora), peito nu
   com peles (Bárbaro) e manto de aprendiz (Mago). No ferro o Guerreiro é placa nua, bico e carmesim; o
   Paladino, do bronze em diante, é cota de malha, sobrecota comprida, marfim e asas.
-- **Oficina de roupas** (`oficina.ts` + `trajes.ts`): moldes (calota, elmo, capuz, peitoral, lâminas de ombro, luva, calça, bota) e enfeites
+- **Oficina de roupas** (`oficina.ts` + `trajes.ts`; os feitos à mão em `trajes-feitos.ts`): moldes (calota, elmo, capuz, peitoral, lâminas de ombro, luva, calça, bota) e enfeites
   (corda, corrente, xadrez, penas, galhada, chaves, lampião) que cada traje combina do seu jeito, em cinco cortes: g Guerreiro, p Paladino,
   c Caçadora, b Bárbaro, m Mago. **Cabeça, peito e ombros são exclusivos**; luva, calça e bota mudam o acabamento. Cada conjunto tem UM
   assunto que se lê de longe (Lenhador: xadrez e corda; Carcereiro: grade e corrente; Vigia: torre; Caçada: galhada). Cuidados: `cone` tem

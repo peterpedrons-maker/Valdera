@@ -1,4 +1,5 @@
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
+import { DESPERTAR_MAX } from "./data/fabrico";
 import { ITEM_TPL, slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
@@ -90,6 +91,7 @@ export class Character {
   d: CharacterData;
   stats: Stats = emptyStats();
   inactive: EquipSlot[] = [];
+  poder = ""; // arma lendária desperta por inteiro: qual (data/fabrico.ts)
   sets: Record<string, number> = {}; // peças vestidas de cada conjunto
   hpPct = 0; // vida a mais de um efeito (Pele de Urso)
   // eventos desde a última leitura (a interface mostra no registro de mensagens)
@@ -123,6 +125,8 @@ export class Character {
       if (prato.def) (s.def *= 1 + prato.def / 100), (s.mres *= 1 + prato.def / 100);
     }
     this.inactive = r.inactive;
+    const arma = this.d.equip.weapon;
+    this.poder = arma && (arma.desp ?? 0) >= DESPERTAR_MAX && !r.inactive.includes("weapon") ? arma.tpl.slice(arma.tpl.lastIndexOf("-") + 1) : "";
     this.sets = r.sets;
     this.d.hp = Math.min(this.d.hp, this.stats.hpMax);
     this.d.mp = Math.min(this.d.mp, this.stats.mpMax);

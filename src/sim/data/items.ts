@@ -1,5 +1,6 @@
 import { CONJUNTOS } from "./conjuntos";
 import { EXTRAS } from "./extras";
+import { LENDAS, LINHAS } from "./fabrico";
 import type { ClassId, EquipSlot, ArmorSlot, Primary, StatKey, Stats, Tier, WeaponModel } from "../types";
 
 // Modelos de item (os dados fixos). Uma instância (ItemInstance) aponta pra um destes e
@@ -7,6 +8,8 @@ import type { ClassId, EquipSlot, ArmorSlot, Primary, StatKey, Stats, Tier, Weap
 
 export type ItemKind = "weapon" | "armor" | "shield" | "acc" | "potion" | "material";
 
+// de onde vem: masmorra e covil caem menos que o comum; feito à mão e lendária nunca entram no sorteio
+export type Fonte = "masmorra" | "covil" | "feito" | "lenda";
 export interface ItemTpl {
   id: string;
   name: string;
@@ -32,7 +35,7 @@ export interface ItemTpl {
   icon?: string; // ícone de outro item (as versões +N usam o mesmo)
   ver?: number; // versão +N de acessório e capa
   set?: string; // conjunto a que a peça pertence (data/conjuntos.ts)
-  fonte?: "masmorra" | "covil"; // arma de masmorra ou de covil: cai menos que a comum
+  fonte?: Fonte;
   engrave?: StatKey; // runa: qual atributo
 }
 
@@ -102,7 +105,7 @@ const BANDS: Band[] = [
 ];
 // Armas de masmorra e de covil: a mesma conta da faixa, no nível delas, mais um atributo próprio (o escudo tem o seu).
 // O desenho de cada tema está em game/oficina-armas.ts (a variante é o número).
-interface Tema { key: string; de: string; level: number; variant: number; fonte: "masmorra" | "covil"; plus: (L: number) => Partial<Stats>; shield: (L: number) => Partial<Stats>; onde: string }
+interface Tema { key: string; de: string; level: number; variant: number; fonte: Fonte; plus: (L: number) => Partial<Stats>; shield: (L: number) => Partial<Stats>; onde: string }
 const TEMAS: Tema[] = [
   { key: "corvo", de: "do Corvo", level: 15, variant: 30, fonte: "masmorra", plus: () => ({ pen: 2 }), shield: (L) => ({ eva: 0.3 * L }), onde: "Mina do Corvo" },
   { key: "quadrilha", de: "da Quadrilha", level: 17, variant: 31, fonte: "covil", plus: () => ({ critDmg: 5 }), shield: (L) => ({ hpMax: 3 * L }), onde: "Varro, o Rei dos Bandidos" },
@@ -113,7 +116,12 @@ const TEMAS: Tema[] = [
   { key: "tecela", de: "da Tecelã", level: 35, variant: 36, fonte: "covil", plus: () => ({ atkSpd: 4 }), shield: (L) => ({ eva: 0.4 * L }), onde: "a Tecelã" },
   { key: "castelo", de: "do Castelo", level: 40, variant: 38, fonte: "masmorra", plus: () => ({ critRate: 2 }), shield: () => ({ block: 2 }), onde: "Castelo dos Desertores" },
   { key: "galhada", de: "do Galhada", level: 40, variant: 39, fonte: "covil", plus: (L) => ({ hpRegen: 0.15 * L, hpMax: 2 * L }), shield: (L) => ({ hpRegen: 0.2 * L, hpMax: 3 * L }), onde: "O Galhada" },
+  // feitas à mão: metade do atributo de uma arma de masmorra
+  ...LINHAS.map((l, i): Tema => ({ key: l.id, de: l.de, level: l.nivel, variant: l.variante, fonte: "feito", plus: [() => ({ critDmg: 2 }), () => ({ pen: 1 }), () => ({ critRate: 1 }), () => ({ critDmg: 5 })][i], shield: [(L: number) => ({ hpMax: 1.5 * L }), (L: number) => ({ eva: 0.15 * L }), (L: number) => ({ def: 0.18 * L }), () => ({ block: 1 })][i], onde: "" })),
+  ...LENDAS.map((l): Tema => ({ key: l.id, de: l.de, level: l.nivel, variant: l.variante, fonte: "lenda", plus: l.plus, shield: l.escudo, onde: l.onde })),
 ];
+const VALE: Record<Fonte, number> = { masmorra: 1.4, covil: 1.8, feito: 0.5, lenda: 1.5 }; // valor de venda, sobre o comum
+const DIZ: Record<Fonte, (onde: string) => string> = { masmorra: (o) => `Arma de masmorra: ${o}.`, covil: (o) => `Arma de covil: ${o}.`, feito: () => "Feito à mão. Não cai de monstro nenhum.", lenda: (o) => `Arma lendária: ${o}.` };
 
 const r = (v: number) => Math.round(v);
 
@@ -122,8 +130,8 @@ function armas(b: { key: string; faixa: string; level: number; gsVariant: number
   const L = b.level, i = BANDS.findIndex((q) => q.key === b.key);
   const rust = (n: string, end = "o") => (tema ? `${n} ${tema.de}` : i === 4 ? `${n} Temperad${end}` : i ? `${n} de ${b.faixa}` : `${n} Enferrujad${end}`);
   const nome = (l: string[], n: string) => (tema ? `${n} ${tema.de}` : l[i]);
-  const extra = tema?.plus(L) ?? {}, V = tema ? (tema.fonte === "covil" ? 1.8 : 1.4) : 1;
-  const desc = (d?: string) => [d, tema && (tema.fonte === "covil" ? `Arma de covil: ${tema.onde}.` : `Arma de masmorra: ${tema.onde}.`)].filter(Boolean).join(" ") || undefined;
+  const extra = tema?.plus(L) ?? {}, V = tema ? VALE[tema.fonte] : 1;
+  const desc = (d?: string) => [d, tema && DIZ[tema.fonte](tema.onde)].filter(Boolean).join(" ") || undefined;
   // Cada classe tem duas armas: uma pesada (mais ataque, erra mais, bate devagar, pede só o atributo principal)
   // e uma precisa (menos ataque, acerta mais, bate mais rápido, divide o requisito com a Destreza).
   // Sem efeito especial: a diferença está nos números e em como o jogador distribui os pontos.
@@ -225,7 +233,7 @@ for (const c of CONJUNTOS) {
   const L = c.nivel, faixa = `Conjunto ${c.de}`;
   for (const slot of PLACAS) {
     const add4 = (mat: string, corte: string, classes: ClassId[], base: Partial<Stats>, req: Partial<Record<Primary, number>>) =>
-      add({ id: `${slot}-${c.id}-${mat}`, name: `${PECAS[mat][slot]} ${c.de}`, kind: "armor", slot, level: L, faixa, size: [1, 1], classes, base, req, price: r((10 + L * L * 1.8) * 1.5), visual: `${slot}-${c.id}-${corte}`, set: c.id });
+      add({ id: `${slot}-${c.id}-${mat}`, name: `${PECAS[mat][slot]} ${c.de}`, kind: "armor", slot, level: L, faixa, size: [1, 1], classes, base, req, price: r((10 + L * L * 1.8) * (c.feito ? 0.5 : 1.5)), visual: `${slot}-${c.id}-${corte}`, set: c.id, ...(c.feito ? { fonte: "feito" as const, desc: DIZ.feito("") } : {}) });
     add4("placas", "g", ["guerreiro", "paladino"], { def: r(DEF[slot](L)), ...(slot === "chest" ? { hpMax: r(20 + L * 8) } : slot === "hands" ? { acc: r(2 + L * 0.3) } : {}) }, { vit: r(5 + L * 0.7) });
     for (const f of FAMILIES) add4(f.key, CORTE[f.key], [f.cls], roupa(f, slot, L), f.req(L));
   }
@@ -253,8 +261,8 @@ export const ITEM_TPL: Record<string, ItemTpl> = Object.fromEntries(T.map((t) =>
 // treinos das duas armas de cada classe, na ordem: a inicial e a outra
 export const CLASS_ARMS = {} as Record<ClassId, string[]>;
 for (const t of T) if (t.arm && t.level === 1) (CLASS_ARMS[t.classes![0]] ??= []).push(t.arm.train);
-// o que cai sorteado (acessório e capa são fixos e têm lugar certo pra cair)
-export const EQUIP_TPLS = T.filter((t) => t.slot && t.kind !== "acc");
+// o que cai sorteado (acessório e capa são fixos e têm lugar certo pra cair; feito à mão não cai, e a lendária tem conta própria em loot.ts)
+export const EQUIP_TPLS = T.filter((t) => t.slot && t.kind !== "acc" && t.fonte !== "feito" && t.fonte !== "lenda");
 // espaços onde um item pode ir: 4 anéis, 2 brincos, 2 braceletes
 export const slotsOf = (s: EquipSlot): EquipSlot[] => (s === "ring1" ? ["ring1", "ring2", "ring3", "ring4"] : s === "ear1" ? ["ear1", "ear2"] : s === "wrist1" ? ["wrist1", "wrist2"] : [s]);
 export const iconOf = (id: string) => ITEM_TPL[id]?.icon ?? id;

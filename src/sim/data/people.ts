@@ -53,7 +53,7 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "ratos", title: "Farinha com dente", monster: "ratazana", n: 8, xp: 260, gold: 35, item: ["pocao-vida-p", 8], ask: "Chegou agora? Tenho serviço bom pra começar. Os ratos fizeram ninho nos palheiros da cidade: saia pelo norte e pegue a primeira trilha a leste. Oito a menos, e a minha farinha para de sumir. Um por vez, sem pressa.", wait: "Ouvi roer a noite inteira. Eram eles ou o Quirino.", thanks: "Oito! Eu contava três. Tome: a Berta faz, e eu troco por pão." },
   },
   nilo: {
-    hello: "Compro o que você não usa e refino o que presta. Quer trabalhar no mato? Picareta, machadinha e foice, faço todas.",
+    hello: "Compro o que você não usa e refino o que presta. Quer trabalhar no mato? Picareta, machadinha e foice, faço todas. Com o metal na mão, faço arma e armadura também.",
     service: "refino",
     oficina: "forja",
     sells: ["pedra-refino-baixo", "pedra-refino-medio", "montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "daikatana-enferrujado", "maca-enferrujado", "besta-enferrujado", "machados-enferrujado", "varinha-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "daikatana-bronze", "maca-bronze", "besta-bronze", "machados-bronze", "varinha-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
@@ -97,7 +97,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   zilda: { oficina: "cozinha", hello: "Senta onde der, e tem mais lugar lá em cima. Traz o peixe, que eu faço o prato. Procurando loja? Atravessando a praça, o prédio de telhado azul é o armazém da Olívia, e a Iolanda vende joia na porta ao lado. O Nilo e a Berta ficam na rua da muralha. O Vasco grava runa na rua de trás do armazém, perto da capela." },
   dalva: { hello: "Tudo do sítio do Anselmo. Menos o que o javali comeu." },
-  gaspar: { hello: "Vim com pano e vou com trigo. Se a estrada do norte abrir, volto com sal." },
+  gaspar: { oficina: "costura", hello: "Pano, couro ou pele: traga, que eu corto e costuro na hora. Vim vender por um dia e já faz um ano." },
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },

@@ -1,11 +1,12 @@
 import type { StatKey, Stats } from "../types";
+import { LINHAS } from "./fabrico";
 
 // Conjuntos de roupa (MUNDO.md, seção 3): seis peças; o bônus aparece com 2, 3, 4 e 5 vestidas e vai somando.
 // O valor é fixo e cresce com o nível do conjunto: o mesmo estilo volta mais forte mais adiante.
 
 export type Estilo = "forca" | "resistencia" | "critico" | "velocidade";
 export const ESTILO_NOME: Record<Estilo, string> = { forca: "Força", resistencia: "Resistência", critico: "Crítico", velocidade: "Velocidade" };
-export interface Conjunto { id: string; nome: string; de: string; nivel: number; estilo?: Estilo; fixo?: [number, StatKey, number][]; onde: string }
+export interface Conjunto { id: string; nome: string; de: string; nivel: number; estilo?: Estilo; fixo?: [number, StatKey, number][]; onde: string; feito?: boolean }
 export const CONJUNTOS: Conjunto[] = [
   { id: "viajante", nome: "Viajante", de: "do Viajante", nivel: 1, fixo: [[2, "hpMax", 8], [3, "def", 3], [4, "acc", 2], [5, "hpMax", 15]], onde: "a roupa do começo" },
   { id: "lenhador", nome: "Lenhador", de: "do Lenhador", nivel: 12, estilo: "resistencia", onde: "Gruta do Urso-Rei e Estrada Velha" },
@@ -17,7 +18,10 @@ export const CONJUNTOS: Conjunto[] = [
   { id: "vigia", nome: "Vigia", de: "do Vigia", nivel: 32, estilo: "resistencia", onde: "Serraria Velha" },
   { id: "cacada", nome: "Caçada", de: "da Caçada", nivel: 35, estilo: "critico", onde: "Casulos do Breu" },
   { id: "desertor", nome: "Desertor", de: "do Desertor", nivel: 38, estilo: "forca", onde: "Castelo dos Desertores" },
+  // feitos à mão (data/fabrico.ts): o bônus é 60% do de um conjunto de masmorra do mesmo nível
+  ...LINHAS.map((l, i): Conjunto => ({ id: l.id, nome: ["Aprendiz", "Oficial", "Mestre", "Obra-Prima"][i], de: l.de, nivel: l.nivel, estilo: (["resistencia", "forca", "velocidade", "critico"] as const)[i], onde: "feito à mão, em Tresvias", feito: true })),
 ];
+const FEITO = 0.6;
 export const CONJUNTO: Record<string, Conjunto> = Object.fromEntries(CONJUNTOS.map((c) => [c.id, c]));
 
 type Passo = [number, StatKey, (L: number) => number];
@@ -30,7 +34,7 @@ const ESTILO: Record<Estilo, Passo[]> = {
 const MEIO = new Set<StatKey>(["critRate", "critDmg", "atkSpd", "mres"]); // estes andam de meio em meio ponto
 // os quatro degraus do conjunto: com quantas peças, qual atributo e quanto. No Mago, ataque é ataque mágico.
 export function degraus(id: string, magico = false): [number, StatKey, number][] {
-  const c = CONJUNTO[id], l: [number, StatKey, number][] = c.fixo ?? ESTILO[c.estilo!].map(([n, k, f]) => [n, k, MEIO.has(k) ? Math.round(f(c.nivel) * 2) / 2 : Math.round(f(c.nivel))]);
+  const c = CONJUNTO[id], l: [number, StatKey, number][] = c.fixo ?? ESTILO[c.estilo!].map(([n, k, f]) => { const v = f(c.nivel) * (c.feito ? FEITO : 1); return [n, k, MEIO.has(k) ? Math.max(0.5, Math.round(v * 2) / 2) : Math.max(1, Math.round(v))]; });
   return magico ? l.map(([n, k, v]) => [n, k === "atk" ? "matk" : k, v]) : l;
 }
 export function bonus(id: string, n: number, magico = false): Partial<Stats> {

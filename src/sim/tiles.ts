@@ -136,6 +136,7 @@ export interface Corpse {
   items: ItemInstance[];
 }
 export type Ev =
+  | { k: "poder"; id: string; mob: Mob } // arma lendária desperta
   | { k: "dmg"; who: "me" | number; n: number; crit: boolean; miss: boolean; blocked: boolean; parry?: boolean; soaked?: number }
   | { k: "swing"; spell?: string }
   | { k: "heal"; n: number; small?: boolean; pot?: boolean } // pot: bebeu uma poção
@@ -177,7 +178,7 @@ export type Ev =
   | { k: "fome"; id: string } // o efeito do prato acabou
   | EvColeta;
 
-export type EvColeta = { k: "colheu"; ponto: Ponto; id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number };
+export type EvColeta = { k: "colheu"; ponto: Ponto; id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number; xp: number };
 export const GCD = 1; // intervalo entre habilidades
 const SLOW = 0.6;
 const LEASH = 15;
@@ -232,6 +233,7 @@ export class TileWorld {
   private famT = 0;
   private leech = 0;
   private leechT = 0;
+  private turno = 0; // golpes automáticos desde o último dobro
   private pendingHit: ({ mob: Mob; t: number; power: number } & HitOpts)[] = [];
 
   constructor(public ch: Character, public map: TileMap, public rng: Rng, zones: SpawnZone[], start: [number, number], pos: Vec3, private mkPos: () => Vec3, private npcAt: (x: number, z: number) => boolean) {
@@ -1067,6 +1069,7 @@ export class TileWorld {
     const held = m.slowT > 0 || m.rootT > 0 || m.stun > 0, soft = held && this.ch.passive("ponto-fraco");
     if (soft) power *= 1 + skillVal(SKILL["ponto-fraco"], this.ch.trainLv("ponto-fraco")) / 100;
     if (o.skill) power *= 1 + s.skillDmg / 100;
+    if (this.ch.poder === "trono" && m.sim.hp < m.sim.stats.hpMax * 0.3) power *= 1.18;
     if (m.markT > 0) power *= 1 + m.markV / 100;
     power *= B.taken(this, m) * (this.st.weak ? 0.75 : 1);
     const base = CLASSES[this.ch.d.cls].magic ? s.matk : s.atk;
@@ -1077,6 +1080,8 @@ export class TileWorld {
     if (r.miss) return;
     m.sim.hp -= r.dmg;
     m.hurtT = 0.28;
+    // O Último Turno: o quinto golpe automático bate de novo
+    if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
     if (m.lureT > 0) (m.lureT = 0), (m.repath = 0); // doeu: lembrou de você
     if (!o.sure) B.onHurt(this, m, !!o.act);
     if (r.crit && this.ch.passive("olho")) this.teach("olho", m);
@@ -1136,6 +1141,11 @@ export class TileWorld {
     if (this.ch.passive("sangue-quente") && !this.me.dead) {
       this.heal(skillVal(SKILL["sangue-quente"], this.ch.trainLv("sangue-quente")) / 100, true);
       for (let i = 0; i < 6; i++) this.teach("sangue-quente", m); // abate é bem mais raro que golpe
+    }
+    if (this.ch.poder === "calada" && !this.me.dead) {
+      this.heal(0.06, true);
+      this.ch.d.mp = Math.min(this.ch.stats.mpMax, this.ch.d.mp + this.ch.stats.mpMax * 0.06);
+      this.events.push({ k: "poder", id: "calada", mob: m });
     }
     this.ch.gainXp(xp);
     if (m.sim.tpl.boss && m.sim.tpl.desafio) (this.ch.d.dia ??= {})[m.sim.tpl.id] = hoje();

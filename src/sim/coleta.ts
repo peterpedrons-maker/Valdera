@@ -1,7 +1,10 @@
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
-import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECURSO, SACO_MAX, TIERS_T, XP_T, chanceAchado, recursosDe, tempoColeta, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
+import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECURSO, SACO_MAX, TIERS_T, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
+import { LINHA } from "./data/fabrico";
+import { chanceObra, fabrica } from "./loot";
 import type { Rng } from "./rng";
+import type { ItemInstance } from "./types";
 
 // Regras da coleta e dos ofícios (dados em data/oficios.ts). TypeScript puro: no online, roda no servidor.
 
@@ -25,24 +28,45 @@ export function poeSaco(ch: Character, id: string, n: number) {
   s[id] = (s[id] ?? 0) + q;
   return q;
 }
-function gasta(ch: Character, id: string, n: number) {
+export function gasta(ch: Character, id: string, n: number) {
   if (!RECURSO[id]) return void ch.consume(id, n);
   ch.d.rec![id] -= n;
   if (ch.d.rec![id] <= 0) delete ch.d.rec![id];
 }
 
+// ------------------------------------------------------------------ experiência do personagem por trabalhar
+// Uma coleta vale um quarto de um monstro comum do seu nível; o recurso tem teto: minério de iniciante não ensina veterano.
+const TETO_T: Record<string, number> = { baixo: 20, medio: 40, alto: 60, altissimo: 80, supremo: 100 };
+const mob = (L: number) => 8 + L * 9 + L * L * 0.8;
+export const xpColeta = (nivel: number, tier: string, achado = false) => Math.round(0.25 * mob(Math.min(nivel, TETO_T[tier])) * (achado ? 4 : 1));
+// fabricar paga pelo trabalho que há dentro da peça: uns 30% do que a coleta dela já pagou
+const tierR = (r: Receita) => (r.entra.some(([id]) => id.endsWith("-medio")) ? "medio" : "baixo");
+export const xpObra = (nivel: number, r: Receita) => Math.max(1, Math.round((0.25 * 0.3 * mob(Math.min(nivel, TETO_T[tierR(r)])) * esforco(r)) / 1.3));
+
 // ------------------------------------------------------------------ balcão
+export const folgaDe = (ch: Character, r: Receita) => Math.max(0, oficioLv(ch, r.of) - r.nivel);
+export const oddsDe = (ch: Character, r: Receita) => chanceObra(folgaDe(ch, r));
+export const ehEquip = (r: Receita) => !!ITEM_TPL[r.sai[0]]?.slot && !!LINHA[r.sai[0].split("-")[1]];
 export const nomeDe = (id: string) => RECURSO[id]?.nome ?? ITEM_TPL[id].name;
 // quantas vezes dá pra fazer agora
 export const rende = (ch: Character, r: Receita) => Math.max(0, Math.min(99, ...r.entra.map(([id, n]) => Math.floor(quanto(ch, id) / n)), r.ouro ? Math.floor(ch.d.gold / r.ouro) : 99));
-export type Feito = { ok: false; reason: string } | { ok: true; text: string; subiu: number; of: OficioId };
-export function faz(ch: Character, r: Receita, vezes: number): Feito {
+const GRAU = ["comum", "encantado", "raro", "heroico", "lendario"];
+export type Feito = { ok: false; reason: string } | { ok: true; text: string; subiu: number; of: OficioId; xp: number; peca?: ItemInstance };
+export function faz(ch: Character, r: Receita, vezes: number, rng: Rng): Feito {
   if (oficioLv(ch, r.of) < r.nivel) return { ok: false, reason: `Precisa de ${OFICIOS[r.of].nome} ${r.nivel}.` };
   const n = Math.min(Math.round(vezes), rende(ch, r));
   if (n < 1) return { ok: false, reason: "Falta material ou ouro." };
   const [id, q] = r.sai;
-  let fez = n;
-  if (RECURSO[id]) {
+  let fez = n, peca: ItemInstance | undefined;
+  if (ehEquip(r)) {
+    // peça por peça: cada uma sai de um jeito
+    for (fez = 0; fez < n; fez++) {
+      const it = fabrica(id, folgaDe(ch, r), rng, ch.uid(), ch.d.name);
+      if (ch.pickUp(it)) break;
+      if (!peca || GRAU.indexOf(it.grade!) > GRAU.indexOf(peca.grade!)) peca = it;
+    }
+    if (!fez) return { ok: false, reason: "Mochila cheia." };
+  } else if (RECURSO[id]) {
     if ((ch.d.rec?.[id] ?? 0) + q * n > SACO_MAX) return { ok: false, reason: "O saco não aguenta mais disso." };
     poeSaco(ch, id, q * n);
   } else {
@@ -54,7 +78,9 @@ export function faz(ch: Character, r: Receita, vezes: number): Feito {
   }
   for (const [e, k] of r.entra) gasta(ch, e, k * fez);
   ch.d.gold -= r.ouro * fez;
-  return { ok: true, text: `${nomeDe(id)}${q * fez > 1 ? ` ×${q * fez}` : ""}.`, subiu: aprende(ch, r.of, r.xp * fez), of: r.of };
+  const xp = xpObra(ch.d.level, r) * fez;
+  ch.gainXp(xp);
+  return { ok: true, xp, peca, text: `${nomeDe(id)}${q * fez > 1 ? ` ×${q * fez}` : ""}.`, subiu: aprende(ch, r.of, r.xp * fez), of: r.of };
 }
 // próxima ferramenta de um ofício e o que falta pra ela
 export function proxFerr(ch: Character, of: OficioId) {
@@ -124,7 +150,7 @@ export class Jazidas {
   tempo(ch: Character, p: Ponto) {
     return tempoColeta(oficioLv(ch, p.of), ferrLv(ch, p.of));
   }
-  colhe(ch: Character, p: Ponto): { id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number } {
+  colhe(ch: Character, p: Ponto): { id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number; xp: number } {
     const lv = oficioLv(ch, p.of), l = recursosDe(p.of, p.tier), achado = this.rng.chance(chanceAchado(lv, ferrLv(ch, p.of)));
     let id = l.find((q) => q.achado)!.id;
     if (!achado) {
@@ -139,6 +165,8 @@ export class Jazidas {
       this.ocupa(p.x, p.z, false);
       this.volta.push({ reg: p.reg, t: this.rng.range(60, 240) });
     }
-    return { id, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1)), cheio: !pos, fim, bau };
+    const xp = pos ? xpColeta(ch.d.level, p.tier, achado) : 0;
+    ch.gainXp(xp);
+    return { id, xp, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1)), cheio: !pos, fim, bau };
   }
 }

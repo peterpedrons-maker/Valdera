@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
 import { sfx } from "@/game/audio";
-import { ferrLv, nomeDe, oficioLv, oficioXp, proxFerr, quanto, rende } from "@/sim/coleta";
+import { LINHAS } from "@/sim/data/fabrico";
+import { ehEquip, ferrLv, nomeDe, oddsDe, xpObra, oficioLv, oficioXp, proxFerr, quanto, rende } from "@/sim/coleta";
 import { FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, xpOficio, type OficioId, type Oficina, type Receita } from "@/sim/data/oficios";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
-import type { Tier } from "@/sim/types";
-import { Btn, Coins, Icon, tipFor } from "./kit";
+import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
+import type { ItemInstance, Tier } from "@/sim/types";
+import { ItemInfo } from "./Windows";
+import { Btn, Check, Coins, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
 
 // Ofícios: a janela (nível, ferramenta e Saco de Recursos) e a bancada de quem trabalha com isso em Tresvias.
 
 const TODOS = Object.keys(OFICIOS) as OficioId[];
-const DE: Record<Oficina, string> = { forja: "Nilo, o ferreiro", runas: "Vasco, o gravador", ervas: "Berta, a boticária", cozinha: "Zilda, a taberneira" };
+const DE: Record<Oficina, string> = { forja: "Nilo, o ferreiro", costura: "Gaspar, na barraca de panos", runas: "Vasco, o gravador", ervas: "Berta, a boticária", cozinha: "Zilda, a taberneira" };
+const QUEM: Record<string, Oficina> = { tinta: "runas", curtido: "costura", tecido: "costura" };
 const desc = (id: string) => RECURSO[id]?.serve ?? ITEM_TPL[id].desc;
 const icone = (id: string) => (RECURSO[id] ? id : iconOf(id));
 const Dica = ({ id }: { id: string }) => {
@@ -19,7 +23,7 @@ const Dica = ({ id }: { id: string }) => {
     <>
       <h5>{nomeDe(id)}</h5>
       <p>{desc(id)}</p>
-      {q && <p className="dim">{q.feito ? `Quem faz é ${DE[q.of === "lenhador" ? "forja" : "runas"]}.` : `${q.achado ? "Achado raro de" : "Vem de"} ${OFICIOS[q.of].ponto[q.tier].toLowerCase()} (${OFICIOS[q.of].nome} ${NIVEL_T[q.tier]}).`}</p>}
+      {q && <p className="dim">{q.feito ? `Quem faz é ${DE[QUEM[q.id.slice(0, q.id.lastIndexOf("-"))] ?? "forja"]}.` : `${q.achado ? "Achado raro de" : "Vem de"} ${OFICIOS[q.of].ponto[q.tier].toLowerCase()} (${OFICIOS[q.of].nome} ${NIVEL_T[q.tier]}).`}</p>}
     </>
   );
 };
@@ -58,7 +62,7 @@ export function Oficios({ game }: P) {
       ) : <p className="dim">Vazio. O que você coletar aparece aqui, e não ocupa a mochila.</p>}
         </div>
       </div>
-      <p className="dim">Leve o material a Tresvias: o Nilo faz ferramenta, carvão e Pedra de Refino, o Vasco faz tinta, runas e pergaminhos de refino, a Berta faz poções e a Zilda cozinha.</p>
+      <p className="dim">Leve o material a Tresvias: o Nilo forja ferramenta, arma e armadura, o Gaspar costura roupa de couro, pele e pano, o Vasco faz tinta, runas e pergaminhos de refino, a Berta faz poções e a Zilda cozinha. Coletar e fabricar também dão experiência ao personagem.</p>
     </div>
   );
 }
@@ -77,15 +81,22 @@ const tierDe = (r: Receita): Tier => (RECURSO[r.sai[0]]?.tier ?? ITEM_TPL[r.sai[
 
 export function Bancada({ game, hud, em }: P & { em: Oficina }) {
   const ch = game.ch, l = RECEITAS.filter((r) => r.em === em);
-  const [tier, setTier] = useState<Tier>("baixo"), [id, setId] = useState(em === "forja" ? "ferr-mineracao" : l[0].id), [n, setN] = useState(1), [feito, setFeito] = useState<{ t: string; k: number } | null>(null);
+  const [tier, setTier] = useState<Tier>("baixo"), [id, setId] = useState(em === "forja" ? "ferr-mineracao" : l[0].id), [n, setN] = useState(1), [feito, setFeito] = useState<{ t: string; k: number; cor?: string } | null>(null);
+  const temEq = em === "forja" || em === "costura", [eq, setEq] = useState(false), [meu, setMeu] = useState(true), [linha0, setLinha] = useState(() => [...LINHAS].reverse().find((q) => q.nivel <= ch.d.level)?.id ?? LINHAS[0].id);
   useEffect(() => {
     if (!feito) return;
     const t = setTimeout(() => setFeito(null), 3000);
     return () => clearTimeout(t);
   }, [feito]);
-  const vis = l.filter((r) => em === "ervas" || em === "cozinha" || tierDe(r) === tier), grupos = [...new Set(vis.map((r) => r.grupo))];
+  const serve = (r: Receita) => !meu || r.cls!.includes(ch.d.cls), daLinha = (q: string) => l.filter((r) => ehEquip(r) && r.sai[0].split("-")[1] === q && serve(r));
+  const vis = eq ? daLinha(linha0) : l.filter((r) => !ehEquip(r) && (em === "ervas" || em === "cozinha" || tierDe(r) === tier)), grupos = [...new Set(vis.map((r) => r.grupo))];
   const of = id.startsWith("ferr-") ? (id.slice(5) as OficioId) : null, r = l.find((q) => q.id === id) ?? null;
   const pega = (q: string) => (sfx.click(), setId(q), setN(1), setFeito(null));
+  const abre = (q: boolean, ln: string) => {
+    setEq(q), setLinha(ln);
+    const p = q ? daLinha(ln)[0] : null;
+    pega(p?.id ?? (q ? "" : em === "forja" ? "ferr-mineracao" : l[0].id));
+  };
   const vira = (t: Tier) => {
     setTier(t);
     if (r) pega(l.find((q) => q.id === r.id.replace(/(baixo|medio)$/, t))?.id ?? r.id);
@@ -98,12 +109,19 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
     </li>
   );
   const max = r ? rende(ch, r) : 0, q = Math.max(1, Math.min(n, Math.max(1, max))), falta = r ? oficioLv(ch, r.of) < r.nivel : false;
-  const p = of && proxFerr(ch, of);
+  const p = of && proxFerr(ch, of), od = r && ehEquip(r) ? oddsDe(ch, r) : null;
+  const obra: ItemInstance | null = od && { uid: "obra", tpl: r!.sai[0], qty: 1, grade: "encantado", mods: [], sockets: 1, refine: 0 };
   return (
     <div className="fab">
       <div className="lista">
-        {em === "forja" && <><h5>Ferramentas</h5><ul>{TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o); return linha("ferr-" + o, `ferr-${o}-${k ? k.n : f}`, k?.nome ?? NOME_F(o, f), !!k && !k.falta, k ? "" : "tem"); })}</ul></>}
-        {em !== "ervas" && em !== "cozinha" && <div className="tiers" role="radiogroup" aria-label="Para itens de que nível">{(["baixo", "medio"] as Tier[]).map((t) => <button key={t} role="radio" aria-checked={t === tier} className={t === tier ? "on" : ""} onClick={() => (sfx.click(), vira(t))}>{NT[t]}</button>)}</div>}
+        {temEq && <div className="tiers" role="radiogroup" aria-label="O que fazer">{[false, true].map((q) => <button key={String(q)} role="radio" aria-checked={eq === q} className={eq === q ? "on" : ""} onClick={() => (sfx.click(), abre(q, linha0))}>{q ? "Equipamento" : "Materiais"}</button>)}</div>}
+        {eq && <>
+          <div className="tiers" role="radiogroup" aria-label="Nível do equipamento">{LINHAS.map((q) => <button key={q.id} role="radio" aria-checked={q.id === linha0} className={q.id === linha0 ? "on" : ""} onClick={() => (sfx.click(), abre(true, q.id))}>Nível {q.nivel}</button>)}</div>
+          <Check on={meu} onChange={() => setMeu(!meu)}>Só da minha classe</Check>
+          {!vis.length && <p className="dim">Aqui não se faz roupa da sua classe. {em === "forja" ? "O Gaspar, na barraca de panos, faz." : "O Nilo, o ferreiro, faz."}</p>}
+        </>}
+        {em === "forja" && !eq && <><h5>Ferramentas</h5><ul>{TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o); return linha("ferr-" + o, `ferr-${o}-${k ? k.n : f}`, k?.nome ?? NOME_F(o, f), !!k && !k.falta, k ? "" : "tem"); })}</ul></>}
+        {em !== "ervas" && em !== "cozinha" && !eq && <div className="tiers" role="radiogroup" aria-label="Para itens de que nível">{(["baixo", "medio"] as Tier[]).map((t) => <button key={t} role="radio" aria-checked={t === tier} className={t === tier ? "on" : ""} onClick={() => (sfx.click(), vira(t))}>{NT[t]}</button>)}</div>}
         {grupos.map((g) => (
           <div key={g}>
             <h5>{g}</h5>
@@ -124,8 +142,9 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
         ) : <><h4>{NOME_F(of, ferrLv(ch, of))}</h4><p className="dim">É a melhor que o Nilo sabe fazer com o que há por aqui.</p></>)}
         {r && (
           <>
-            <h4>{nomeDe(r.sai[0])}{r.sai[1] > 1 && ` ×${r.sai[1]}`}</h4>
-            <p>{desc(r.sai[0])}</p>
+            {!obra && <h4>{nomeDe(r.sai[0])}{r.sai[1] > 1 && ` ×${r.sai[1]}`}</h4>}
+            {obra ? <div className="obra"><ItemInfo game={game} hud={hud} it={obra} from="loja" /></div> : <p>{desc(r.sai[0])}</p>}
+            {od && <p className="dim">Sai Encantado, com um encaixe. Pode sair Raro ({Math.round(od.raro)}%), Heroico ({Math.round(od.heroico)}%) ou com dois encaixes ({Math.round(od.dois)}%). Ofício mais alto aumenta as três.</p>}
             {falta && <p className="risk">Precisa de {OFICIOS[r.of].nome} {r.nivel}. Você tem {oficioLv(ch, r.of)}.</p>}
             <ul className="custo">{r.entra.map(([k, v]) => <Tem key={k} game={game} id={k} n={v * q} />)}</ul>
             <div className="qtd">
@@ -135,10 +154,11 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
               <Btn small disabled={q >= max} onClick={() => setN(max)}>Máximo</Btn>
               <span className={hud.gold < r.ouro * q ? "bad" : ""}><Coins n={r.ouro * q} /></span>
             </div>
-            <Btn main disabled={falta || max < 1} onClick={() => { const f = game.fazReceita(r, q); if (f.ok) setFeito({ t: `Pronto: ${f.text}`, k: Math.random() }), setN(1); }}>Fazer</Btn>
+            {feito && <p key={feito.k} className="result good" style={feito.cor ? { color: feito.cor } : undefined} role="status">{feito.t}</p>}
+            <Btn main disabled={falta || max < 1} onClick={() => { const f = game.fazReceita(r, q); if (f.ok) setFeito({ t: f.peca ? `Saiu ${GRADE_NAME[f.peca.grade!]}${f.peca.sockets! > 1 ? ", com dois encaixes" : ""}!` : `Pronto: ${f.text}`, cor: f.peca && GRADE_COLOR[f.peca.grade!], k: Math.random() }), setN(1); }}>Fazer</Btn>
+            <p className="dim">Rende {(xpObra(hud.level, r) * q).toLocaleString("pt-BR")} de experiência.</p>
           </>
         )}
-        {feito && <p key={feito.k} className="result good" role="status">{feito.t}</p>}
       </div>
     </div>
   );

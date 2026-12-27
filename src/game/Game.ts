@@ -43,8 +43,9 @@ import { vestir } from "./gear-classe";
 import { HERO_SCALE, Hero } from "./hero";
 import { MAIN_OF, WEAPON_INFO } from "./rig";
 import { Shots } from "./shots";
-import { GRADE_COLOR } from "@/sim/stats";
-import { chisel, dissolve, engrave, refine, type CraftResult } from "@/sim/craft";
+import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
+import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
+import { chisel, desperta, dissolve, engrave, lendaDe, refine, type CraftResult } from "@/sim/craft";
 import { deposit, loadVault, moveGold, saveVault, withdraw } from "@/sim/vault";
 import { LOOK, setSmoothLook } from "./materials";
 import { MonsterView, prebuildFera } from "./monster";
@@ -730,15 +731,31 @@ export class Game {
     return r;
   }
   engrave = (uid: string, i: number, scroll: string, ess: number, pure: boolean) => this.made(engrave(this.ch, uid, i, scroll, ess, pure, this.rng), "#9ab8ff");
+  desperta(uid: string) {
+    const it = this.ch.find(uid), l = it && lendaDe(it.tpl), r = this.made(desperta(this.ch, uid), l?.luz ?? "#ffa53a");
+    if (r.ok && l) {
+      this.vfx.pillar(this.pos.clone().setY(0), l.luz, 2.4, 0.35, 0.9);
+      if ((it!.desp ?? 0) >= DESPERTAR_MAX) vinheta("raro"), this.show(l.nome, "despertou por inteiro");
+    }
+    return r;
+  }
   chisel = (uid: string) => this.made(chisel(this.ch, uid), "#ffe07a");
   dissolve = (uid: string, i: number) => this.made(dissolve(this.ch, uid, i), "#c8ffb0");
   // ofícios: receita no balcão e ferramenta com o Nilo
   fazReceita(r: Receita, vezes: number): Feito {
-    const f = faz(this.ch, r, vezes);
+    const f = faz(this.ch, r, vezes, this.rng);
     if (!f.ok) this.warn(f.reason);
     else {
-      this.say(`Fez ${f.text}`, "#8fe08f");
-      r.em === "forja" ? sfx.forge() : r.em === "runas" ? toca("pedrinha papel@.12") : r.em === "cozinha" ? toca("fogo-arde*.6 talheres@.25") : toca("vidro pote@.12");
+      this.say(`Fez ${f.text} +${f.xp.toLocaleString("pt-BR")} de experiência.`, "#8fe08f");
+      this.overlay.damage(this.head(this.pos, 2.3), `+${f.xp} XP`, "xp");
+      if (f.peca) {
+        // saiu melhor que o esperado: a peça se anuncia
+        const g = f.peca.grade!, cor = GRADE_COLOR[g];
+        this.toast(f.peca.tpl, `${tpl(f.peca.tpl).name} (${GRADE_NAME[g]})`, cor);
+        this.hero.glow(cor);
+        if (g !== "encantado") this.vfx.ring(this.pos, 1.8, 0.6, cor, 0.3), g === "heroico" && (vinheta("raro"), this.show("Obra caprichada", tpl(f.peca.tpl).name));
+      }
+      r.em === "forja" ? sfx.forge() : r.em === "costura" ? sfx.costura() : r.em === "runas" ? toca("pedrinha papel@.12") : r.em === "cozinha" ? toca("fogo-arde*.6 talheres@.25") : toca("vidro pote@.12");
       if (f.subiu) this.subiuOficio(f.of, f.subiu);
       this.save();
     }
@@ -764,6 +781,7 @@ export class Game {
     this.version++;
     if (e.cheio) return this.warn(`O saco não aguenta mais ${q.nome}.`);
     this.say(`Coletou ${q.nome}${e.n > 1 ? ` ×${e.n}` : ""}.`, "#cfe8ff");
+    if (e.xp) this.overlay.damage(this.head(this.pos, 2.3), `+${e.xp} XP`, "xp");
     this.toast(e.id, q.nome + (e.n > 1 ? ` ×${e.n}` : ""), e.achado ? "#ffd84a" : undefined);
     if (p.of === "pesca") this.colheita.fisga(p, e.id), sfx.fisga(p), (this.pesca = { fase: "puxa", t: 0, ponto: p });
     if (e.bau) {
@@ -937,7 +955,13 @@ export class Game {
       this.say("Você se recusou a cair.", SKILL.teimosia.color);
       this.warn("Teimosia: você não caiu!");
     }
-    else if (e.k === "heal") {
+    else if (e.k === "poder") {
+      // arma lendária desperta: o quinto golpe que dobra, ou o silêncio que cura
+      const p = e.mob.pos as THREE.Vector3, cor = LENDA[e.id].luz;
+      sfx.poder(e.id, e.mob);
+      if (e.id === "turno") this.vfx.ring(p, 1.1, 0.25, cor, 0.35);
+      for (let i = 0; i < 12; i++) this.vfx.spark({ pos: p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.5 + Math.random() * 0.6, (Math.random() - 0.5) * 0.7)), vel: new THREE.Vector3((Math.random() - 0.5) * 2, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 2), color: "#ffffff", color2: cor, life: 0.5, size: 3, drag: 1.5 });
+    } else if (e.k === "heal") {
       if (e.n > 0) this.overlay.damage(this.head(me, 1.9), "+" + e.n, "heal");
       if (e.small) return; // a cada bloqueio: só o número
       this.hero.glow("#2aff6a");
@@ -1297,7 +1321,7 @@ export class Game {
   }
   // arma acesa: a lâmina brilha e solta fagulhas enquanto o efeito dura
   private litBlade(dt: number) {
-    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), ref = this.ch.d.equip.weapon?.refine ?? 0, lit = B("fulgor") || B("foco") ? "#ffb83a" : B("fio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : ref >= 9 ? "#ff7ae0" : ref >= 8 ? "#7ab8ff" : ref >= 7 ? "#8affd0" : null;
+    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), ref = this.ch.d.equip.weapon?.refine ?? 0, lua = this.ch.poder ? LENDA[this.ch.poder] : null, lit = B("fulgor") || B("foco") ? "#ffb83a" : B("fio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : lua ? lua.luz : ref >= 9 ? "#ff7ae0" : ref >= 8 ? "#7ab8ff" : ref >= 7 ? "#8affd0" : null;
     if (ref >= 9 && Math.random() < dt * 26) {
       // aura do +9: sobe em volta de quem usa
       const a = Math.random() * 6.283;

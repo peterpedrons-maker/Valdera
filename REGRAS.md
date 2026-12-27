@@ -635,6 +635,36 @@ Prende, controla e luta com um familiar do lado.
 
 ---
 
+## 10b. A tríade, o Bardo e o Clérigo 🕓
+
+Pedido do dono do jogo, ainda por construir. O jogo em grupo se apoia em três papéis, e toda masmorra de grupo é pensada pra um de cada:
+
+| Papel | Quem faz |
+|---|---|
+| **Tanque** | Guerreiro (Fortaleza), Paladino (Guardião) |
+| **Dano** | Guerreiro (Lâmina), Paladino (Cruzado), Caçadora, Bárbaro, Mago |
+| **Suporte** | **Clérigo** (cura) e **Bardo** (reforça o ataque do grupo) |
+
+Toda classe continua podendo jogar sozinha.
+
+| | **Bardo** | **Clérigo** |
+|---|---|---|
+| Pra que se chama | Fazer o grupo bater mais | Manter o grupo de pé |
+| Dano próprio | Uns 85% de uma classe de dano | Uns 65% |
+| Reforço | O maior do jogo: ataque, crítico e velocidade do grupo | Defesa e resistência |
+| Cura | Uma ou outra, pequena | A maior do jogo, num alvo e em área |
+| Levantar quem caiu | Não | **Só ele** |
+| Armas | Alaúde (pesada) e Flauta (precisa), de longe | Báculo (pesado) e Livro (preciso), de longe |
+| Roupa | Couro, com corte próprio | Tecido, com corte próprio |
+| Atributos | Inteligência e Destreza | Inteligência e Vitalidade |
+| Caminhos | **Guerra** (canções de ataque) e **Estrada** (dano e truque) | **Luz** (cura) e **Juízo** (dano sagrado, pra quem joga sozinho) |
+
+- **Bardo:** as canções são contínuas, uma de cada vez, e as habilidades são tocadas por cima dela. Trocar de canção na hora certa é o jeito de jogar.
+- **Reviver, sozinho:** enquanto o jogo não tem grupo, a habilidade levanta o próprio Clérigo uma vez a cada 10 minutos, com 30% da vida.
+- Cada um com 38 habilidades no plano e 23 prontas até o nível 40, com gesto, efeito e som próprios, como as outras cinco.
+
+---
+
 ## 11. Os números do jogo
 
 A simulação mostrou três problemas nos números antigos, que estas fórmulas corrigem:
