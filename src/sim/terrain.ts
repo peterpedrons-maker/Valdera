@@ -9,7 +9,7 @@
 import { CAVERNA_X } from "./data/faixas";
 import { fora, serra } from "./data/contornos";
 import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
-import { BARRANCOS_B, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
+import { BARRANCOS_B, BHALF, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
 import { BARRANCOS_D, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
 import { BARRANCOS_F, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
 import { ATERRO, BARRANCOS, EHALF, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
@@ -64,7 +64,7 @@ function baixadaBase(x: number, z: number): number {
   const h = 0.9 * Math.sin(x * 0.04 + 1.1) * Math.sin(lz * 0.036 + 0.4) + 0.5 * Math.sin(x * 0.025 + lz * 0.019 + 0.7) + 0.25 * Math.sin(x * 0.09 - lz * 0.05) + 0.7;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_B) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const pass = x < -95 ? ss(5, 17, Math.abs(lz - OESTE)) : x > 95 ? ss(5, 17, Math.abs(lz - LESTE_B)) : 1;
+  const pass = x < 45 - BHALF ? ss(5, 17, Math.abs(lz - OESTE)) : x > BHALF - 45 ? ss(5, 17, Math.abs(lz - LESTE_B)) : 1;
   return h * flat - 1.1 * (1 - ss(LAGOA[2], LAGOA[3], Math.hypot(x - LAGOA[0], lz - LAGOA[1]))) + serra("baixada", x, lz) * 14 * pass;
 }
 // Mata do Breu: chão ondulado de mata, garganta no oeste (por onde se chega) e no sul, onde a estrada desce pro atoleiro

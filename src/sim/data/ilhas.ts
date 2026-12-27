@@ -78,7 +78,11 @@ export const ILHAS: Record<Mapa, Terra> = {
     ["cabras", -57, 91, 25], ["texugos", 62, 92, 20], ["pomar", 62, 44, 22], ["encosta", -82, 47, 25], ["nova", -62, 4, 47], ["cozinha", 48, -3, 19], ["fundas", 102, 2, 21],
     ["baixo", -53, -46, 29], ["casario", 51, -52, 25], ["monte", -102, -72, 20], ["tambores", 95, -82, 26], ["cima", -12, -96, 44, -36, -290], ["intendente", 31, 22, 11], ["grilhoes", 15, -25, 10, 34, -92], ["fortim", 109, 63, 21],
   ]),
-  baixada: new Terra(1, []),
+  baixada: new Terra(ESCALA, [
+    ["porteira", -98, 66, 34, -358, 190], // com a chegada da Estrada Velha
+    ["roca", -58, 96, 19], ["viveiro", -46, 34, 34], ["aboboral", -14, 88, 17], ["curral", 42, 98, 19], ["casas", 36, 52, 21], ["moinho", 92, 66, 19], ["praca", 2, 8, 28], ["vala", 88, 4, 18], ["leste", 128, 4, 13, 388, 12],
+    ["milharal", -78, -20, 19], ["igreja", -14, -44, 23], ["cemiterio", 66, -60, 21], ["covas", -56, -82, 21], ["figueira", -104, -64, 15], ["ultima", -1, -114, 18], ["muro", -3, 114, 14],
+  ]),
   breu: new Terra(1, []),
   brejo: new Terra(1, []),
 };

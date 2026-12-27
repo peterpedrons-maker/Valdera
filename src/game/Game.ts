@@ -866,8 +866,8 @@ export class Game {
   private get vila() {
     const v = VILAS[this.onde], c = this.cave;
     if (!v) return null;
-    const i = c ? FLOORS.indexOf(c.floor) + c.floor.depth + 1 : -1, z = c ? PORTALS.find((p) => p.dir === "down" && p.floor === i)?.z ?? 1e9 : this.world.me.z;
-    return z < v.norte ? v : null;
+    const i = c ? FLOORS.indexOf(c.floor) + c.floor.depth + 1 : -1, q = c ? PORTALS.find((p) => p.dir === "down" && p.floor === i) : this.world.me;
+    return q && v.la(q.x, q.z) ? v : null;
   }
   private get acorda(): [number, number] {
     return this.vila?.em ?? VOLTA[this.onde];

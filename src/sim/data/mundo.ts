@@ -26,7 +26,7 @@ export const REGIOES_M: RegiaoM[] = [
   { ...P("vale", "Vale do Trigal", "1–15", 0, 0, "campo"), e: 3 },
   { ...P("estrada", "Estrada Velha", "12–20", 4, -290, "estrada"), e: 3 },
   { ...P("morro", "Morro dos Ogros", "16–26", 16, -550, "morro"), e: 3 },
-  P("baixada", "Baixada dos Corvos", "20–28", 264, -344, "corvo"),
+  { ...P("baixada", "Baixada dos Corvos", "20–28", 264, -344, "corvo"), e: 3 },
   P("breu", "Mata do Breu", "25–33", 524, -380, "breu"),
   P("brejo", "Brejo Fundo", "28–36", 525, -120, "brejo"),
   N("continente", "altamonte", "Campos de Altamonte", "30–38", 278, -628, 150, "altamonte", 3),

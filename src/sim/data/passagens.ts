@@ -1,5 +1,5 @@
 import { ORDEM, faixaDe } from "./faixas";
-import { CHEGADA_B, CHEGADA_B_LESTE, BZ, LESTE_B, OESTE } from "./baixada";
+import { CHEGADA_B, CHEGADA_B_LESTE, BZ, BHALF, LESTE_B, OESTE } from "./baixada";
 import { CHEGADA_D, CHEGADA_D_SUL, DZ, OESTE_D, breuX } from "./breu";
 import { CHEGADA_F, FZ, NORTE_F } from "./brejo";
 import { CHEGADA, CHEGADA_LESTE, CHEGADA_NORTE, EHALF, EZ, LESTE, SAIDA_VALE, estradaX } from "./estrada";
@@ -16,8 +16,8 @@ export function passagem(x: number, z: number): { to: [number, number]; map: Map
   if (z <= 4 - EHALF + EZ && z >= 1 - EHALF + EZ && Math.abs(x - estradaX(z - EZ)) < 3.2) return { to: CHEGADA_M, map: "morro" };
   if (z >= MHALF - 4 + MZ && z <= MHALF - 1 + MZ && Math.abs(x - morroX(z - MZ)) < 3.6) return { to: CHEGADA_NORTE, map: "estrada" };
   if (x >= EHALF - 4 && x <= EHALF - 1 && Math.abs(z - EZ - LESTE) < 3.4) return { to: CHEGADA_B, map: "baixada" };
-  if (x <= -126 && x >= -129 && Math.abs(z - BZ - OESTE) < 3.4) return { to: CHEGADA_LESTE, map: "estrada" };
-  if (x >= 126 && x <= 129 && Math.abs(z - BZ - LESTE_B) < 3.4) return { to: CHEGADA_D, map: "breu" };
+  if (x <= 4 - BHALF && x >= 1 - BHALF && Math.abs(z - BZ - OESTE) < 3.4) return { to: CHEGADA_LESTE, map: "estrada" };
+  if (x >= BHALF - 4 && x <= BHALF - 1 && Math.abs(z - BZ - LESTE_B) < 3.4) return { to: CHEGADA_D, map: "breu" };
   if (x <= -126 && x >= -129 && Math.abs(z - DZ - OESTE_D) < 3.4) return { to: CHEGADA_B_LESTE, map: "baixada" };
   if (z >= 126 + DZ && z <= 129 + DZ && Math.abs(x - breuX(z - DZ)) < 3.4) return { to: CHEGADA_F, map: "brejo" };
   if (z <= -126 + FZ && z >= -129 + FZ && Math.abs(x - NORTE_F) < 3.4) return { to: CHEGADA_D_SUL, map: "breu" };
