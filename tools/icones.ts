@@ -182,7 +182,14 @@ function backdrop(x: Ctx, a: string, b: string) {
   }
   x.globalAlpha = 1;
 }
+// foto vazia já foi publicada por engano: aqui ela para a ferramenta
+function cheia(im: HTMLCanvasElement) {
+  const d = im.getContext("2d")!.getImageData(0, 0, PX, PX).data; let n = 0;
+  for (let i = 3; i < d.length; i += 64) if (d[i] > 60) n++;
+  if (n < 60) throw new Error("retrato vazio: o estúdio (FLAT) caiu em cima do relevo de algum mapa?");
+}
 function framed(im: HTMLCanvasElement, a: string, b: string) {
+  cheia(im);
   const [c, x] = cv(PX);
   backdrop(x, a, b);
   x.drawImage(inked(im, 4), 0, 0);

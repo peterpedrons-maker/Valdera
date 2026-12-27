@@ -205,7 +205,7 @@ export const NOTAS: Nota[] = [
   W(13, -29, "Machados", "Quarenta, no chão, apontando pra fora. Largaram todos na mesma hora."),
   W(101, -58, "Casulo com luz", "Tem um lampião aceso lá dentro. É da milícia, e o vidro está limpo."),
   W(106, -56, "Cortina de fio", "Grossa como lona. Quando se encosta a mão, alguma coisa do outro lado encosta também."),
-  W(4, -115, "Torre da Corneta", "“Dois longos e um curto: voltem pra casa.” A corneta está torta de tanto uso, e tem marca de dente no bocal."),
+  W(4, -112, "Torre da Corneta", "“Dois longos e um curto: voltem pra casa.” A corneta está torta de tanto uso, e tem marca de dente no bocal."),
   W(0, -108, "Trinta e nove machados", "Fincados um do lado do outro, no capricho. Ele trouxe todos. Só não achava os donos."),
   W(Math.round(breuX(110)) + 1, 110, "Estrada Afundada", "A entrega noventa e oito, até o eixo no barro. A tábua do meio é nova: alguém lá de baixo quis poder sair."),
   { x: 11, z: 66 + DZ, titulo: "Marcas na casca", texto: "Um V a cada dez passos, pra achar a volta. Do outro lado do tronco tem outro, e mais outro." },
