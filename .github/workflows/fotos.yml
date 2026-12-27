@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: a, cls: ladino, ids: "talho,arremate,areia,passo-costas,punhalada,lamina-verde" }
-          - { n: b, cls: ladino, ids: "corpo-mole,por-um-triz,leque-facas,frasco-verde,sangue-frio,hora-certa" }
+          - { n: a, cls: ladino, ids: "talho,passo-costas,punhalada" }
+          - { n: b, cls: ladino, ids: "leque-facas,sangue-frio,hora-certa" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +28,6 @@ jobs:
           npx vite --host 127.0.0.1 --port 8085 --strictPort > /dev/null 2>&1 &
           for i in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:8085/ && break; sleep 1; done
           node tools/fotos-habilidades.mjs win-${{ matrix.n }}.jpg ${{ matrix.cls }} 0 "${{ matrix.ids }}" 6 0.14,0.24,0.36,0.6
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fotos-${{ matrix.n }}
-          path: win-*.jpg
+      # a foto sai no registro, em texto: dá pra ler sem baixar pacote
+      - shell: bash
+        run: echo "FOTO $(base64 -w 0 win-${{ matrix.n }}.jpg) FIM"
