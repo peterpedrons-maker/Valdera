@@ -8,6 +8,7 @@ import barbaro from "@/assets/menu/barbaro.webp";
 import mago from "@/assets/menu/mago.webp";
 import { sfx, unlockAudio } from "@/game/audio";
 import { musica } from "@/game/musica";
+import { caminho, instala, useInstalacao } from "@/instala";
 import { Som } from "@/ui/Som";
 import { Icon } from "@/ui/kit";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
@@ -116,13 +117,14 @@ export function Controls({ touch }: { touch: boolean }) {
   );
 }
 
-type Page = "home" | "create" | "how" | "som";
+type Page = "home" | "create" | "how" | "som" | "instala";
 export default function Start({ onStart }: { onStart: (d: CharacterData) => void }) {
   const [saved, setSaved] = useState(() => loadCharacter());
   const [page, setPage] = useState<Page>("home");
   const [name, setName] = useState("");
   const [cls, setCls] = useState<ClassId>("guerreiro");
   const [sure, setSure] = useState(false);
+  const inst = useInstalacao();
   const ok = name.trim().length >= 3;
   const go = (d: CharacterData) => {
     unlockAudio();
@@ -190,6 +192,13 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
           <button className="plate" onClick={() => setPage("som")}>
             Som
           </button>
+          {!inst.app && (
+            <button className="plate" onClick={() => void instala().then((ok) => ok || setPage("instala"))}>
+              Instalar o jogo
+              <small>vira um aplicativo e abre sem internet</small>
+            </button>
+          )}
+          {inst.k !== null && <p className="baixou" role="status">{inst.k < 1 ? `Guardando o jogo no aparelho: ${Math.floor(inst.k * 100)}%` : "Pronto: já dá pra jogar sem internet"}</p>}
         </nav>
       )}
 
@@ -197,6 +206,18 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
         <section className="box mpanel">
           <h2>Som</h2>
           <Som />
+          <button className="plate" onClick={back}>
+            Voltar
+          </button>
+        </section>
+      )}
+
+      {page === "instala" && (
+        <section className="box mpanel instala">
+          <h2>Instalar o jogo</h2>
+          <p className="epithet">{caminho().onde}</p>
+          <ol>{caminho().passos.map((p) => <li key={p}>{p}</li>)}</ol>
+          {caminho().aviso && <p>{caminho().aviso}</p>}
           <button className="plate" onClick={back}>
             Voltar
           </button>
