@@ -31,7 +31,7 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = MEIO.estrada, M = MEIO.morro, D = MEIO.breu, F = MEIO.brejo;
+const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo;
 const T = 320; // Tresvias: CIDADE_Z do vale.ts
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
@@ -105,6 +105,10 @@ export const CASAS: Casa[] = [
   v("encosta-estalagem", "estalagem", "Estalagem do Hilário", -68, -38 + M, 12),
   v("encosta-venda", "mezinha", "Venda da Nazaré", -48, -38 + M, 10),
   v("encosta-casa", "lar", "Casa do Gumercindo", -82, -20 + M, 10, 1),
+  // ---- Vigília: quem voltou pra Baixada
+  v("vigilia-estalagem", "estalagem", "Estalagem da Vela Acesa", 319, 55 + B, 12),
+  v("vigilia-botica", "mezinha", "Botica do Teófilo", 341, 55 + B, 10),
+  v("vigilia-casa", "lar", "Casa da Cremilda", 352, 84 + B, 10, 1),
   // ---- Pouso da Lanterna: cidade de lenhador (Mata do Breu)
   v("lanterna-forja", "forja", "Forja do Baltasar", -104, 31 + D, 10, 3, "pedra"),
   v("lanterna-estalagem", "estalagem", "Estalagem da Lanterna", -90, 31 + D, 12),

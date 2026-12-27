@@ -32,8 +32,8 @@ function cera(S: Site) {
   p.push(drum(1, 0.9, 0.7, 16, SURF.alvenaria, "#7a7064", "#a0947f", [x + 5.6, 0, z + 0.4]), smooth(cyl(0.86, 0.6, 0.6, 16), C.iron, [x + 5.6, 0.95, z + 0.4], 1, C.ironT, DETAIL.metal), chato(cyl(0.78, 0.78, 0.03, 16), "#e8dcb8", [x + 5.6, 1.24, z + 0.4]));
   for (const s of [-1, 1]) p.push(pau([x - 5.6 + s * 1.5, 0.95, z + 2.6], 1.9, 0.07)); p.push(viga(3.2, 0.07, 0.07, [x - 5.6, 1.86, z + 2.6]));
   for (let i = 0; i < 12; i++) p.push(smooth(cyl(0.045, 0.055, 0.6 + (i % 3) * 0.12, 7), "#e8dcc0", [x - 7 + i * 0.26, 1.5, z + 2.6], 1, "#fff6dc", DETAIL.none));
-  for (let i = 0; i < 7; i++) p.push(smooth(new THREE.SphereGeometry(0.5, 10, 5, 0, 6.28, 0, 1.571), "#d8cca8", [x + 2 + Math.cos(i * 2.2) * 3.4, -0.02, z + 3 + Math.sin(i * 1.7) * 2], [1.2 + (i % 3) * 0.4, 0.22, 1], "#f4ecd0", DETAIL.none));
-  add(S, p), sombra(S, x + 5.6, z + 0.4, 1.8), S.flame([x + 5.6, 0.4, z + 1.5 + BZ], 0.7, 7);
+  for (let i = 0; i < 7; i++) p.push(smooth(new THREE.SphereGeometry(0.5, 10, 5, 0, 6.28, 0, 1.571), "#857a5e", [x + 2 + Math.cos(i * 2.2) * 3.4, -0.02, z + 3 + Math.sin(i * 1.7) * 2], [1.2 + (i % 3) * 0.4, 0.22, 1], "#b8ac88", DETAIL.none));
+  add(S, p), sombra(S, x + 5.6, z + 0.4, 1.8), S.flame([x + 5.6, 0.4, z + 1.5 + BZ], 0.7, 3);
 }
 function mortalha(S: Site) {
   const [x, z] = N.mortalha, p = casaCaida(S, BZ, x, z - 5, 9, 5, { seed: 621, h: 2.7, resto: 0.8, vigas: 2 }), r = rng(622);
@@ -110,7 +110,7 @@ function carretas(S: Site) {
   // três carretas em fila, com o que levavam. A fila andava sempre pro mesmo lado
   for (const [dx, dz, ry] of [[-7, -3, 0.1], [0, -4.4, -0.1], [7, -3, 0.2]] as const) { add(S, carroca(false), x + dx, z + dz, ry), sombra(S, x + dx, z + dz, 3); p.push(...mv([...caixao(0, 0, Math.PI / 2, 0.9, false, 0.92), ...(dx ? [pano(1.4, 0.14, 0.9, LINHO, [0.3, 1.5, 0.1], [0, 0.4, 0.05], LINHOT)] : [])], dx - 0.4, dz, ry)); }
   // a tina de cal, com a pá em pé
-  p.push(drum(1, 0.9, 0.6, 16, SURF.madeira, "#6b4a30", "#8a6442", [1, 0, 2.6]), chato(cyl(0.88, 0.88, 0.03, 16), "#f0ece2", [1, 0.52, 2.6]), ...pa(1.2, 2.6, 0.3, 0.4)); for (let i = 0; i < 9; i++) p.push(chato(cyl(1, 1, 0.012, 12), "#dcd6c8", [(r() - 0.5) * 14, 0.03, 1 + r() * 5]).scale(1, 1, 1));
+  p.push(drum(1, 0.9, 0.6, 16, SURF.madeira, "#6b4a30", "#8a6442", [1, 0, 2.6]), chato(cyl(0.88, 0.88, 0.03, 16), "#f0ece2", [1, 0.52, 2.6]), ...pa(1.2, 2.6, 0.3, 0.4)); for (let i = 0; i < 9; i++) p.push(chato(cyl(1, 1, 0.012, 12), "#a39d90", [(r() - 0.5) * 14, 0.03, 1 + r() * 5]).scale(1, 1, 1));
   p.push(...sacos(-4.6, 3, 5, "#e0dace")); add(S, p, x, z);
 }
 function canil(S: Site) {
@@ -131,7 +131,7 @@ function estatuas(S: Site) {
 }
 // ---- Vigília: quem voltou pra acender vela
 function vigilia(S: Site) {
-  const p: Geo[] = [...poco(S, BZ, 346, 66, "telhaVelha"), ...sacos(316, 55, 4)];
+  const p: Geo[] = [...poco(S, BZ, 346, 66, "telhaVelha"), ...sacos(309, 59, 4)];
   // a mesa das velas: uma por nome do livro da igreja, e só vinte e duas acesas
   p.push(viga(4.4, 0.16, 1.1, [330, 0.86, 72]), ...[-1.9, 1.9].map((d) => viga(0.18, 0.8, 0.9, [330 + d, 0.42, 72])));
   for (let i = 0; i < 24; i++) p.push(smooth(cyl(0.05, 0.06, 0.16 + ((i * 7) % 5) * 0.06, 7), "#e8dcc0", [328.1 + (i % 12) * 0.34, 1.04, 71.75 + Math.floor(i / 12) * 0.46], 1, i % 5 ? "#fff0c0" : "#d8d0c0", DETAIL.none));

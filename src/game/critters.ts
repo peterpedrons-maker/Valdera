@@ -244,11 +244,11 @@ export class Critters {
   // bichos da Baixada: os da porteira, e coelho onde ainda tem capim. Pássaro miúdo, nenhum
   povoaBaixada() {
     const r = rng(6113);
-    this.add("cavalo", -80.6, BZ + 74, [-80.6, BZ + 74, 0], 1, 0.4);
-    this.add("cao", -95, BZ + 69, [-95, BZ + 69, 2.4], 1, 2);
-    for (let i = 0; i < 4; i++) this.add("galinha", -101 + r() * 3, BZ + 63 + r() * 3, [-100, BZ + 64, 2.4], 1, r() * 6);
-    for (let i = 0, n = 0; i < 500 && n < 7; i++) {
-      const x = (r() - 0.5) * BHALF * 1.6, z = BZ + (r() - 0.3) * BHALF * 1.4;
+    this.add("cavalo", -340.6, BZ + 198, [-340.6, BZ + 198, 0], 1, 0.4), this.add("cavalo", 314, BZ + 73, [314, BZ + 73, 0], 1, 1.8);
+    this.add("cao", -355, BZ + 193, [-355, BZ + 193, 2.4], 1, 2), this.add("cao", 336, BZ + 67, [336, BZ + 67, 2.4], 1, 2);
+    for (let i = 0; i < 7; i++) this.add("galinha", (i % 2 ? 344 : -361) + r() * 3, BZ + (i % 2 ? 72 : 187) + r() * 3, [i % 2 ? 345 : -360, BZ + (i % 2 ? 73 : 188), 2.4], 1, r() * 6);
+    for (let i = 0, n = 0; i < 3000 && n < 34; i++) {
+      const x = (r() - 0.5) * BHALF * 1.8, z = BZ + (r() - 0.5) * BHALF * 1.8;
       if (noCaminhoB(x, z, 3) || !this.free(x, z, 0.8) || mataBaixada(x, z) > 0.4) continue;
       for (let k = 0; k < 2; k++) this.add("coelho", x + k * 1.4, z + k, [x, z, 5], 1, r() * 6);
       n++;

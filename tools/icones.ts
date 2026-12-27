@@ -30,7 +30,7 @@ type Ctx = CanvasRenderingContext2D;
 type V = [number, number, number];
 setSmoothLook(true);
 LOOK.uCamD.value = 0; // nada de recorte de copa aqui
-const FLAT = 600; // o material soma o relevo do vale: o estúdio fica onde o chão é plano
+const FLAT = 1640; // o material soma o relevo dos mapas: o estúdio fica nas cavernas (x ≥ 1400), onde o chão é plano
 const R = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 const PX = 384;
 R.setSize(PX, PX);

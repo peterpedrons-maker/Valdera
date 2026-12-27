@@ -1,4 +1,4 @@
-import { BZ } from "./baixada";
+import { BZ, NOVOS_B } from "./baixada";
 import { DZ, breuX } from "./breu";
 import { FZ } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
@@ -13,13 +13,14 @@ import { BRIDGE, LANDMARKS as L, NOVOS as N, PINGUELA, STONES, riverW, riverZ } 
 const antigo = (m: Mapa, cz: number, x: number, lz: number, titulo: string, texto: string): Nota => { const [X, Z] = ILHAS[m].leva(x, lz); return { x: Math.round(X), z: Math.round(Z) + cz, titulo, texto }; };
 const E = (x: number, lz: number, titulo: string, texto: string) => antigo("estrada", EZ, x, lz, titulo, texto); // medidas antigas (ilhas.ts)
 const O = (x: number, lz: number, titulo: string, texto: string) => antigo("morro", MZ, x, lz, titulo, texto);
-const V = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + BZ, titulo, texto });
+const V = (x: number, lz: number, titulo: string, texto: string) => antigo("baixada", BZ, x, lz, titulo, texto);
 const W = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + DZ, titulo, texto });
 const F = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + FZ, titulo, texto });
 // Vale do Trigal: lugar do marco + quanto pro lado fica quem lê
 const T = ([x, z]: readonly [number, number, ...number[]], dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: x + dx, z: z + dz, titulo, texto });
 const e = (id: keyof typeof NOVOS_E, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_E[id][0] + dx, z: NOVOS_E[id][1] + dz + EZ, titulo, texto });
 const o = (id: keyof typeof NOVOS_M, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_M[id][0] + dx, z: NOVOS_M[id][1] + dz + MZ, titulo, texto });
+const b = (id: keyof typeof NOVOS_B, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_B[id][0] + dx, z: NOVOS_B[id][1] + dz + BZ, titulo, texto });
 export const NOTAS: Nota[] = [
   // ---- Vale do Trigal, da cidade pro norte
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
@@ -157,6 +158,22 @@ export const NOTAS: Nota[] = [
   V(-99, -61, "Figueira", "Quando soltaram os corvos eles não foram embora. Pousaram aqui e ficaram olhando a vila."),
   V(-3, 110, "Muro da febre", "Tresvias ergueu numa noite, pra doença não passar. Quem estava fugindo ajudou a empilhar."),
   V(100, -1, "Estrada da madeira", "Por aqui chegaram noventa e sete caixões, de cinco em cinco. A marca da roda ainda afunda mais na ida."),
+  // ---- Baixada dos Corvos: os lugares do mapa grande
+  b("pombal", 0, 2, "Pombal", "O padeiro criava pomba pra levar recado. No mês em que soltaram os corvos, sobrou só a casa."),
+  b("cera", 1, 3, "Vara de pavio", "Doze velas por mergulho. A última encomenda foi de noventa e sete, e quem pediu foi o coveiro."),
+  b("mortalha", 4, 2, "Tear", "Noventa e sete lençóis em onze dias. O que está no tear tem a medida de uma criança."),
+  b("horta", 1, 4, "Alambique", "O boticário tentou trinta e uma receitas. A água das trinta e uma veio do mesmo poço."),
+  b("lavadeiras", 1, 2, "Tábuas de bater", "Lavaram aqui o lençol dos primeiros doentes. Este poço secou depois, e tarde demais."),
+  b("barranco", 3, 7, "Caixão na terra", "O barranco cedeu e mostrou o que tinha dentro. Os texugos só terminaram de cavar."),
+  b("caixoes", 2, -1, "Bancada", "Na parede, a lista de medidas, de cima a baixo. A última linha é a do carpinteiro, com a letra dele."),
+  b("paletos", 0, 2, "Vinte e um postes", "Um pra cada casa que ficou vazia, com a roupa do dono. O corvo respeita quem conhece."),
+  b("coro", 0, 3, "Estante", "A partitura está aberta na página onde eles pararam. O ensaio era pra festa do casamento."),
+  b("ossario", 0, 0, "Nichos", "Quem estava só de passagem e não tinha o nome no livro. O Anísio pôs em ordem de chegada."),
+  b("breu", 0, 1, "Divisa", "A Baixada acaba nesta cerca. As marcas de dente estão do lado de lá."),
+  b("carretas", 3, 5, "Tina de cal", "Três carretas, onze dias, sempre no mesmo sentido. A quarta não chegou a sair da oficina."),
+  b("canil", 0, 5, "Covas pequenas", "Cinco cachorros, cinco covas, cada uma do comprimento certo. Ele era assim com todo mundo."),
+  b("estatuas", 0, -2, "Encomendas", "Os anjos eram pagos adiantado. Por isso o lapidário terminou todos, mesmo sem ter quem viesse buscar."),
+  b("vigilia", 0, 14, "Mesa das velas", "Uma vela pra cada nome do livro da igreja. Dá pra contar quantas faltam pelo escuro."),
   // ---- as cidades menores e o Recanto
   E(-21, 100, "Poleiro do Posto", "As garras já marcaram o estrado inteiro. Ismael troca uma tábua por semana."),
   E(-12, 81, "Livro de hóspedes", "Trinta nomes por noite, até o ano retrasado. Depois disso, quase sempre o mesmo: Firmino, sem mulas."),

@@ -6,6 +6,7 @@ import type { Oficina } from "./oficios";
 const POUSO_V: [number, number] = [29, 52], PORTAO_V: [number, number] = [1, 466];
 const LEGUA_V: [number, number] = [14, -200 + MEIO.estrada], POSTO_V: [number, number] = [4, 359 + MEIO.estrada];
 const ENCOSTA_V: [number, number] = [-56, -24 + MEIO.morro], CANTEIROS_V: [number, number] = [5, 361 + MEIO.morro];
+const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [number, number] = [-348, 194 + MEIO.baixada];
 export interface Quest {
   id: string;
   title: string;
@@ -279,6 +280,32 @@ export const PEOPLE: Record<string, Person> = {
   ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   luzia: { hello: "Poeira de pedra no peito, eu curo com chá. Porretada, com sorte.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo até o Posto.", viagem: [{ to: "morro", nome: "Meia Encosta", cost: 60, chega: ENCOSTA_V, visto: "encosta" }, { to: "estrada", nome: "Posto da Estrada", cost: 90 }] },
+  // ---- Vigília: vilarejo da Baixada
+  eulalia: {
+    hello: "Cama, sopa e uma vela na janela. A vela não é enfeite: enquanto está acesa, sei quem dorme.",
+    fim: "Esta noite nem um uivo do lado da mata. Dormi tanto que queimei a sopa.",
+    quest: { id: "lobos-eulalia", title: "O que passou da divisa", monster: "lobo-negro", n: 20, xp: 72000, gold: 4600, item: ["pocao-vida-m", 28], ask: "Subindo daqui pro norte acaba a Baixada e começa o Breu. Tinha uma cerca marcando, e os lobos de lá eram de respeitar cerca. Um dia pararam de respeitar, e correram pra cá como quem foge. Do quê, eu não pergunto. Vinte.", wait: "Ontem um deitou na minha soleira. Não rosnou. Queria entrar.", thanks: "Consertei a cerca. É pra eles, sim. Mas a parte de cima eu fiz virada pro outro lado." },
+  },
+  teofilo: {
+    hello: "Poção, sabão e conselho. O conselho é ferver a água.",
+    fim: "O caderno do boticário acabou na página do dia doze. Comecei a treze.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "tracas-teofilo", title: "Pano de atadura", monster: "traca-mortalha", n: 36, xp: 50000, gold: 3300, item: ["pocao-mana-m", 28], ask: "Preciso de linho limpo, e a Casa da Mortalha tem: passando o moinho, a sudoeste. Costuraram noventa e sete lençóis lá dentro e sobrou uma peça inteira no tear. Só que as traças estão comendo sessenta anos de pano, e cresceram com isso. Trinta e seis.", wait: "Rasguei minha segunda camisa pra enfaixar um dedo. Tenho três.", thanks: "Linho bom! Dá oitenta ataduras. Tomara que sobre." },
+    depois: [{ id: "ossario-teofilo", title: "Sem sobrenome", monster: "finado", n: 24, xp: 80000, gold: 5200, item: ["essencia-medio", 8], ask: "Do lado de lá do cemitério, a noroeste, tem o ossário. Quem chegou lá chegou sem nome, porque o Anísio só enterrava quem estava no livro. Levantam toda noite pra reclamar, e têm razão. Vinte e quatro, e acabe com habilidade, senão eles voltam a reclamar.", wait: "Pedi os nomes pra Dona Amália. Ela sabe seis.", thanks: "Quieto. Amanhã subo com tinta e escrevo pelo menos os seis." }],
+  },
+  cremilda: {
+    hello: "Uma vela por nome do livro. Tenho cera pra vinte e duas. Faltam cento e noventa.",
+    fim: "Hoje acendi trinta. Olhe a fila! Dá pra ler sem lampião.",
+    quest: { id: "coro-cremilda", title: "Quem canta por eles", monster: "coralista", n: 12, xp: 70000, gold: 4500, item: ["pocao-vida-m", 28], ask: "Quando o vento vira eu escuto o coro ensaiando, a oeste, antes da igreja. É a missa dos mortos, sempre a mesma parte, e a cada volta uma vela minha apaga. Não é vento. Cale doze vozes. Os da vela que estão com eles vão tentar impedir.", wait: "Apagou a do padeiro. Acendi de novo e pedi desculpa.", thanks: "Ficaram as vinte e duas até de manhã. Pela primeira vez a vela acabou, em vez de apagar." },
+    depois: [{ id: "estatuas-cremilda", title: "Anjo encomendado", monster: "jacente", n: 20, xp: 98000, gold: 6400, item: ["pedra-refino-medio", 10], ask: "No alto, depois do cemitério, o lapidário fazia anjo por encomenda. Metade de quem encomendou não viveu pra buscar, e os anjos ficaram esperando dono. Cansaram: andam quando ninguém olha. Um eu reconheci, tem o rosto da minha avó. Vinte. Esse, se puder, deixe por último.", wait: "Ontem tinha um na beira do caminho. Não estava lá à tarde.", thanks: "Não precisou, então? Ela parou sozinha, virada pra cá. Vou levar uma vela." }],
+  },
+  percival: {
+    hello: "Cera, barril de água e recado: é o que eu carrego. Passageiro eu sento em cima da cera.",
+    fim: "Estrada lisinha, sem um buraco. A mula até estranhou.",
+    quest: { id: "texugos-percival", title: "Buraco na estrada", monster: "texugo", n: 20, xp: 54000, gold: 3500, item: ["essencia-medio", 6], ask: "Ao sul, passando o moinho, tem um barranco de terra fofa. Os texugos descobriram, e o túnel deles já passa embaixo da estrada. A roda afunda, a mula empaca, a cera derrete no sol. Vinte. Se a terra mexer do seu lado, saia de cima.", wait: "Hoje a carroça afundou até o eixo. Achei uma lápide lá dentro. Devolvi.", thanks: "Tapei os buracos com a própria terra que eles tiraram. Sobrou terra. Não me pergunte como." },
+    viagem: [{ to: "baixada", nome: "Porteira da Baixada", cost: 75, chega: PORTEIRA_V }],
+  },
   // ---- Porteira da Baixada (Baixada dos Corvos, 20 a 28)
   amalia: {
     hello: "Eu nasci ali embaixo. Saí no colo, com seis anos. Voltei de bengala.",
@@ -314,7 +341,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   olavo: { hello: "Aqui a lâmina volta com terra de cova. Limpe antes de guardar.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   alzira: { hello: "Água, só da que eu trouxe. Do poço, nem pra lavar a mão.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  lauro: { hello: "Grifo não pousa aqui. Diz que é o cheiro. Então é comigo mesmo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "breu", nome: "Pouso da Lanterna", cost: 140, visto: "breu" }] },
+  lauro: { hello: "Grifo não pousa aqui. Diz que é o cheiro. Então é comigo mesmo.", viagem: [{ to: "baixada", nome: "Vigília", cost: 75, chega: VIGILIA_V, visto: "vigilia" }, { to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "breu", nome: "Pouso da Lanterna", cost: 140, visto: "breu" }] },
   bia: { hello: "Eu assinei o livro com a minha letra! Aí de noite levaram a folha." },
   // ---- Pouso da Lanterna (Mata do Breu, 25 a 33)
   otilia: {

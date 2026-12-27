@@ -12,7 +12,7 @@ const L: T[] = [
   { id: "vale", h: 480, cz: 0, zonas: V.SPAWN_ZONES, areas: V.AREAS, no: V.onRoad, s: 3, mais: [[V.LAKE.x, V.LAKE.z, 58], [V.MILL.x, V.MILL.z, 12], [V.CAMP.x, V.CAMP.z, 14], [-30, 466, 22], [30, 466, 22], [-60, 462, 14], [62, 462, 14], [V.LANDMARKS.fall[0] + 6, V.LANDMARKS.fall[1], 14], ...Object.values(V.NOVOS).map((q): [number, number, number] => [q[0], q[1], 12]), ...V.WHEAT_FIELDS.flatMap((f): [number, number, number][] => [[f.x0, f.z0, 6], [f.x1, f.z0, 6], [f.x0, f.z1, 6], [f.x1, f.z1, 6]])] },
   { id: "estrada", h: 390, cz: E.EZ, zonas: E.ESTRADA_ZONES, areas: E.LUGARES, no: E.noCaminho, s: 11, mais: [[2, 357, 40], [-252, -322, 26], [22, -206, 30]] },
   { id: "morro", h: 390, cz: M.MZ, zonas: M.MORRO_ZONES, areas: M.LUGARES_M, no: M.noCaminho, s: 23, mais: [[-12, 357, 32], [12, 357, 32], [330, 190, 18], [-58, -30, 30]] },
-  { id: "baixada", h: 390, cz: B.BZ, zonas: B.BAIXADA_ZONES, areas: B.LUGARES_B, no: B.noCaminho, s: 37, mais: [] },
+  { id: "baixada", h: 390, cz: B.BZ, zonas: B.BAIXADA_ZONES, areas: B.LUGARES_B, no: B.noCaminho, s: 37, mais: [[330, 64, 38], [-356, 190, 26]] },
   { id: "breu", h: 130, cz: D.DZ, zonas: D.BREU_ZONES, areas: D.LUGARES_D, no: D.noCaminho, s: 41, mais: [] },
   { id: "brejo", h: 130, cz: F.FZ, zonas: F.BREJO_ZONES, areas: F.LUGARES_F, no: F.noCaminho, s: 57, mais: [] },
 ];

@@ -9,9 +9,13 @@ import { buildMarcosBaixada } from "./baixada-marcos";
 import { flameMesh } from "./flame";
 import { RELEVO_GLSL } from "./relevo";
 import { solidTiles } from "./solid";
+import { fechaCasas, montaCasas, pintaCasas, reservaChao } from "./casas";
+import type { Site } from "./village";
+import { casaEm, casasDe } from "../sim/data/casas";
+import { ILHAS } from "../sim/data/ilhas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { BAIXADA_ZONES, BARRANCOS_B, BHALF, BZ, CHEGADA_B, LAGOA, LIMPO_B, bioma, caminho, flores, lagoa, lajes, mata, naRoca, noCaminho, salgueiro, terreiro } from "../sim/data/baixada";
+import { BAIXADA_ZONES, BARRANCOS_B, BHALF, BZ, CHEGADA_B, LAGOA, LIMPO_B, NOVOS_B, PORTEIRA, bioma, caminho, flores, lagoa, lajes, mata, naRoca, noCaminho, salgueiro, terreiro } from "../sim/data/baixada";
 import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
 
@@ -19,32 +23,34 @@ import type { Torch, WorldBuild } from "./world";
 // Paleta própria: capim cor de palha, terra preta, árvore sem folha, névoa baixa. A cor viva fica pra abóbora e pano.
 const tmp = new THREE.Vector3();
 
-// névoa rasteira: manchas largas e claras deitadas pouco acima do chão, que deslizam devagar
+// névoa rasteira: manchas largas e claras deitadas pouco acima do chão, que deslizam devagar. Vai em ladrilhos: só o que está à vista é desenhado
 export function nevoa(g: THREE.Group, r: () => number, half: number, cz: number, grossa: (x: number, lz: number) => number, cor: string) {
-  const N = 260, geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1, 8, 8).rotateX(-Math.PI / 2); // dividida pra deitar em cima do relevo
-  geo.index = q.index;
-  geo.setAttribute("position", q.attributes.position);
-  geo.setAttribute("uv", q.attributes.uv);
-  const at = new Float32Array(N * 4), sd = new Float32Array(N);
-  let n = 0;
-  for (let i = 0; i < 4000 && n < N; i++) {
+  const k = half / 130, N = Math.round(260 * k * k * 0.6 + 104), L = Math.max(1, Math.round(k * 2)), q = new THREE.PlaneGeometry(1, 1, 8, 8).rotateX(-Math.PI / 2); // dividida pra deitar em cima do relevo
+  const tile: { at: number[]; sd: number[] }[] = Array.from({ length: L * L }, () => ({ at: [], sd: [] })), lado = (half * 1.9) / L;
+  for (let i = 0, n = 0; i < 4000 * k * k && n < N; i++) {
     const x = (r() - 0.5) * half * 1.9, lz = (r() - 0.5) * half * 1.9, z = lz + cz, s = 9 + r() * 9;
     if (r() > grossa(x, lz)) continue;
-    at.set([x, 0.4 + r() * 0.5, z, s], n * 4), (sd[n++] = r());
+    const t = tile[Math.min(L - 1, Math.floor((x + half * 0.95) / lado)) + L * Math.min(L - 1, Math.floor((lz + half * 0.95) / lado))];
+    t.at.push(x, 0.4 + r() * 0.5, z, s), t.sd.push(r()), n++;
   }
-  geo.instanceCount = n;
-  geo.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4));
-  geo.setAttribute("sd", new THREE.InstancedBufferAttribute(sd, 1));
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, cor: { value: new THREE.Color(cor) } },
     vertexShader: RELEVO_GLSL + "attribute vec4 at; attribute float sd; uniform float t; varying vec2 u; varying float s; void main(){ u = uv - 0.5; s = sd; vec3 p = position * at.w; p.xz += at.xz + vec2(sin(t * 0.05 + sd * 40.0) * 3.0 + t * 0.0, cos(t * 0.043 + sd * 27.0) * 2.0); p.y = terrainH(p.xz) + at.y; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }",
     fragmentShader: "uniform float t; uniform vec3 cor; varying vec2 u; varying float s; void main(){ float a = atan(u.y, u.x), d = length(u) * 2.0 * (1.0 + 0.13 * sin(a * 3.0 + s * 20.0) + 0.09 * sin(a * 5.0 - s * 33.0)); float k = smoothstep(1.0, 0.15, d) * (0.105 + 0.04 * sin(t * 0.2 + s * 30.0)); gl_FragColor = vec4(cor, k); }",
   });
-  const m = new THREE.Mesh(geo, mat);
-  m.frustumCulled = false;
-  m.renderOrder = 6;
-  m.userData.soft = true;
-  g.add(m);
+  tile.forEach((t, i) => {
+    if (!t.sd.length) return;
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.index = q.index;
+    geo.setAttribute("position", q.attributes.position), geo.setAttribute("uv", q.attributes.uv);
+    geo.setAttribute("at", new THREE.InstancedBufferAttribute(new Float32Array(t.at), 4)), geo.setAttribute("sd", new THREE.InstancedBufferAttribute(new Float32Array(t.sd), 1));
+    geo.instanceCount = t.sd.length;
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(((i % L) + 0.5) * lado - half * 0.95, 1, (Math.floor(i / L) + 0.5) * lado - half * 0.95 + cz), lado * 0.71 + 14);
+    const m = new THREE.Mesh(geo, mat);
+    m.renderOrder = 6;
+    m.userData.soft = true;
+    g.add(m);
+  });
   return mat;
 }
 
@@ -61,7 +67,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
   leafMat.map = floraAtlas();
   leafMat.alphaTest = 0.45;
   leafMat.alphaToCoverage = true;
-  buildMarcosBaixada({
+  const site: Site = {
     g, mat, leaf: leafMat, shade, bare, glow: [], mist: [], lamps, smokes,
     block(x, z, r) {
       block(x, z, r);
@@ -77,9 +83,13 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
       torches.push(t);
       return t;
     },
-  });
+  };
+  buildMarcosBaixada(site);
+  const casas = montaCasas(site, casasDe(BZ));
+  fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
   // tudo que é sólido no desenho vira parede
-  for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
   // ------------------------------------------------------------------ plantas
   const low = new Plants({
@@ -99,7 +109,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
     sal1: () => willow(3), sal2: () => willow(4),
   });
   const deads: THREE.Matrix4[] = [], stumps: THREE.Matrix4[] = [], logs: THREE.Matrix4[] = [], shrooms: THREE.Matrix4[] = [], treeAt: { x: number; z: number; s: number }[] = [];
-  for (let i = 0; i < 14000; i++) {
+  for (let i = 0; i < 98000; i++) {
     const x = Math.round((rnd() - 0.5) * (BHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (BHALF * 2 + 22)), z = lz + BZ;
     const f = mata(x, z), sal = salgueiro(x, z);
     if (sal && rnd() < sal && !noCaminho(x, z, 1.4) && grid.free(x, z, 0.5, 2.4)) {
@@ -129,7 +139,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
   // ------------------------------------------------------------------ pedra: rola da encosta e foi tirada das roças pra fazer divisa
   const rocks = variants(rockCluster, [3, 4, 5, 6, 7, 8]), barro = variants((s) => boulder(s, 2, "#6a5a48", "#94806a", null, 0.45), [6, 9, 12]);
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 25000; i++) {
     const x = Math.round((rnd() - 0.5) * BHALF * 2.05), lz = Math.round((rnd() - 0.5) * BHALF * 2.05), z = lz + BZ, w = lagoa(x, z);
     if (rnd() > 0.018 + Math.max(0, slope(x, z) - 0.1) * 2.2 + mata(x, z) * 0.05 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.05 ? 1.8 + rnd() * 1.1 : 0.45 + rnd() * 0.4;
@@ -171,7 +181,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
       (st ? stumps : logs).push(mtx(x, -0.05, z, 0.9 + rnd() * 0.5, rnd() * 6.28)), block(x, z, st ? 0.35 : 0.5), shade(x, z, 1.3, 0.6);
     }
   }
-  for (let i = 0; i < 4400; i++) {
+  for (let i = 0; i < 28000; i++) {
     const x = (rnd() - 0.5) * BHALF * 1.98, z = (rnd() - 0.5) * BHALF * 1.98 + BZ;
     if (mata(x, z) > 0.3 || rnd() > 0.42 || Math.sin(x * 0.11 + 2) * Math.sin(z * 0.09 + 1) < -0.15 || !grid.free(x, z, 0.4, 0.3)) continue;
     for (let k = 0, n = 1 + rnd() * 3; k < n; k++) under(x + (rnd() - 0.5) * 2.4, z + (rnd() - 0.5) * 2.4);
@@ -186,19 +196,20 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
   if (shrooms.length) g.add(instanced(mushroomGeo(5), mat, shrooms, false, DRAW.small));
   low.build(g, mat, leafMat, false, DRAW.mid);
   // mais grossa onde é baixo: lagoa, covas, vala, roça. Nenhuma na porteira, onde tem fogo aceso
+  const I = ILHAS.baixada, baixo: [number, number, number][] = [[...I.leva(-56, -82), 20], [...I.leva(66, -60), 22], [...I.leva(88, 4), 17], [...NOVOS_B.ossario, 18], [...NOVOS_B.carretas, 18], [...NOVOS_B.estatuas, 20]];
   const nev = nevoa(g, rnd, BHALF, BZ, (x, lz) => {
     const z = lz + BZ;
-    return Math.hypot(x + 92, lz - 66) < 24 ? -1 : 0.18 + lagoa(x, z) * 0.8 + mata(x, z) * 0.3 + (naRoca(x, z) ? 0.35 : 0) + Math.max(0, 1 - Math.hypot(x + 56, lz + 82) / 20) * 0.8 + Math.max(0, 1 - Math.hypot(x - 66, lz + 60) / 22) * 0.6 + Math.max(0, 1 - Math.hypot(x - 88, lz - 4) / 17) * 0.6;
+    return Math.hypot(x - PORTEIRA.x, z - PORTEIRA.z) < 26 || Math.hypot(x - NOVOS_B.vigilia[0], lz - NOVOS_B.vigilia[1]) < 32 ? -1 : 0.14 + lagoa(x, z) * 0.8 + mata(x, z) * 0.24 + (naRoca(x, z) ? 0.35 : 0) + baixo.reduce((k, [a, b, r]) => k + Math.max(0, 1 - Math.hypot(x - a, lz - b) / r) * 0.7, 0);
   }, "#c8ccd0");
 
   // ------------------------------------------------------------------ chão, grama e minimapa
-  const zero = () => 0, nada = () => false;
+  const zero = () => 0;
   const { ground, grass } = solo.fecha(
     g,
     { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: naRoca, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#948550"), shade: tom("#746a40"), dry: tom("#b09c60"), forest: tom("#4c4a34"), olive: tom("#7c6e40"), moss: tom("#56583a"), waste: tom("#6e5e48") } },
-    { limit: nada, field: (x, z) => naRoca(x, z) || lagoa(x, z) > 0.45, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: (x, z) => Math.max(terreiro(x, z), lajes(x, z)), flowersAt: flores },
+    { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: (x, z) => naRoca(x, z) || lagoa(x, z) > 0.45, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: (x, z) => Math.max(terreiro(x, z), lajes(x, z)), flowersAt: flores },
     { x: CHEGADA_B[0], z: CHEGADA_B[1] },
-    -0.6, 146,
+    -0.6, 88,
   );
   const { canvas: minimap, ctx } = desenhaMini(0, BZ, BHALF, (x, z) => {
     if (noCaminho(x, z, 0.5)) return caminho(x, z).kind === "road" ? [186, 170, 138] : [152, 128, 94];
@@ -210,14 +221,17 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
     const f = mata(x, z), w = bioma(x, z), p = BARRANCOS_B.some((q) => Math.hypot((x - q.x) / q.rx, (z - q.z) / q.rz) < 0.92) ? 12 : 0;
     return [Math.round(118 - f * 48 + w.autumn * 24 + p), Math.round(110 - f * 44 - w.autumn * 10 + p), Math.round(72 - f * 28 + p)];
   });
-  const casa = (x: number, lz: number, w: number, d: number, c = "#4e3e34") => { ctx.fillStyle = c; ctx.fillRect(x - w / 2 + BHALF, lz - d / 2 + BHALF, w, d); };
+  const casa = (x: number, lz: number, w: number, d: number, c = "#4e3e34") => { const [X, Z] = I.leva(x, lz); ctx.fillStyle = c; ctx.fillRect(X - w / 2 + BHALF, Z - d / 2 + BHALF, w, d); };
   for (const [x, z, w, d] of [[-14, 25, 7, 5], [16, 25, 7, 5], [24, 14, 5, 7], [-20, 3, 5, 7], [23, -7, 6, 5], [24, 62, 6, 5], [36, 65, 7, 5], [50, 60, 6, 5], [50, 43, 6, 5], [35, 38, 7, 5]]) casa(x, z, w, d);
   casa(-18, -53, 9, 15, "#5a5a68"), casa(97, 73, 6, 6, "#6a5a48"), casa(-98, 73, 7, 5, "#8a6a3a");
-  ctx.strokeStyle = "#4a4650", ctx.lineWidth = 1.5, ctx.strokeRect(49 + BHALF, -74 + BHALF, 34, 28);
+  ctx.strokeStyle = "#4a4650", ctx.lineWidth = 1.5, ctx.strokeRect(181 + BHALF, -194 + BHALF, 34, 28);
+  for (const [k, [x, z]] of Object.entries(NOVOS_B)) if (k !== "vigilia") { ctx.fillStyle = "#6e6458"; ctx.beginPath(); ctx.arc(x + BHALF, z + BHALF, 2.6, 0, 7); ctx.fill(); }
+  abre();
+  pintaCasas(ctx, casas, -BHALF, BZ - BHALF);
 
   let t = 0, tick = 0, drawK = 1;
   return {
-    torches, grid, solids, spinners: [], mist: [], lamps, smokes, minimap,
+    casas, torches, grid, solids, spinners: [], mist: [], lamps, smokes, minimap,
     setQuality(grassK, dk) {
       grass.setDensity(grassK);
       drawK = dk;
