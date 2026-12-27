@@ -257,11 +257,11 @@ export class Critters {
   // bichos da Mata do Breu: os do pouso, e cervo na beira das clareiras
   povoaBreu() {
     const r = rng(7027);
-    this.add("cavalo", -78.4, DZ + 52.4, [-78.4, DZ + 52.4, 0], 1, 0.5);
-    this.add("cao", -93, DZ + 50, [-93, DZ + 50, 2.4], 1, 2);
-    for (let i = 0; i < 4; i++) this.add("galinha", -99 + r() * 3, DZ + 37 + r() * 3, [-98, DZ + 38, 2.4], 1, r() * 6);
-    for (let i = 0, n = 0; i < 700 && n < 9; i++) {
-      const x = (r() - 0.5) * DHALF * 1.7, z = DZ + (r() - 0.4) * DHALF * 1.5, f = mataBreu(x, z);
+    this.add("cavalo", -338.4, DZ + 132.4, [-338.4, DZ + 132.4, 0], 1, 0.5), this.add("cavalo", 211, DZ - 100, [211, DZ - 100, 0], 1, 2.2);
+    this.add("cao", -353, DZ + 130, [-353, DZ + 130, 2.4], 1, 2), this.add("cao", 199, DZ - 112, [199, DZ - 112, 2.4], 1, 2);
+    for (let i = 0; i < 8; i++) this.add("galinha", (i % 2 ? 173 : -359) + r() * 3, DZ + (i % 2 ? -99 : 117) + r() * 3, [i % 2 ? 174 : -358, DZ + (i % 2 ? -98 : 118), 2.4], 1, r() * 6);
+    for (let i = 0, n = 0; i < 5000 && n < 36; i++) {
+      const x = (r() - 0.5) * DHALF * 1.8, z = DZ + (r() - 0.5) * DHALF * 1.8, f = mataBreu(x, z);
       if (noCaminhoD(x, z, 3) || !this.free(x, z, 0.8) || f > 0.55) continue;
       for (let k = 0; k < 2; k++) this.add(n % 3 ? "coelho" : "cervo", x + k * 1.4, z + k, [x, z, 6], 1 - k * 0.1, r() * 6);
       n++;

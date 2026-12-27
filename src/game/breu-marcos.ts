@@ -5,23 +5,30 @@ import { SURF } from "./surface";
 import { barrelGeo, rng, woodpileGeo } from "./props";
 import { boulder, placed, tube } from "./flora";
 import { type Site, ball, box, carroca, cyl, den, lathe, poleiro, pot, sack, smooth } from "./village";
-import { DZ, MARCOS_D as M, breuX, noCaminho } from "../sim/data/breu";
-import { add, bandeira, caixas, caveira, cerca, fogo, mv, osso, pau, pedra, placa, sombra, usaMapa, viga } from "./estrada-marcos";
+import { DZ, MARCOS_D as M, breuX0 as breuX, noCaminho as noCaminho0 } from "../sim/data/breu";
+import { ILHAS } from "../sim/data/ilhas";
+import { breuNovos } from "./breu-novos";
+import { add, bandeira, caixas, caveira, cerca, fogo, mv, naIlha, osso, pau, pedra, placa, sombra, usaMapa, viga } from "./estrada-marcos";
 
 // Construções e marcos da Mata do Breu (história em sim/data/breu.ts), um grupo por lugar. Posições em z local.
 // Três épocas: o breu dos resineiros; os quarenta lenhadores, que pararam numa noite; e o pouso, que é deste mês.
 // Tudo que tem machado encostado é dos quarenta. Tudo que tem teia é de depois.
 type V3 = [number, number, number];
 type Geo = THREE.BufferGeometry;
-const CS = "#4c3626", CST = "#7a5c40", CORTE = "#c89a5c", CORTET = "#e8c48a", AMB = "#c8721a", AMBT = "#ffb648", FIO = "#b4bcc4", FIOT = "#e8eef2", FE = "#5a5c66", FET = "#8a8d98";
+export const AMB = "#c8721a", AMBT = "#ffb648";
+const CS = "#4c3626", CST = "#7a5c40", CORTE = "#c89a5c", CORTET = "#e8c48a", FIO = "#b4bcc4", FIOT = "#e8eef2", FE = "#5a5c66", FET = "#8a8d98";
 const chato = (g: Geo, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(g, c, p, { tex: 0, top: t, vary: 0, r });
 const pano = (w: number, h: number, d: number, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(box(w, h, d, Math.min(w, h, d) * 0.3), c, p, { surf: SURF.pano, top: t, r });
 const ferro = (g: Geo, p: V3, r: V3 = [0, 0, 0]) => pc(g, FE, p, { surf: SURF.ferro, top: FET, r });
-const mole = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => void (add(S, p, x, lz, ry).userData.soft = true);
+export const mole = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => void (add(S, p, x, lz, ry).userData.soft = true);
+
+// caminho visto das medidas antigas da ilha que se está desenhando
+let IX = 0, IZ = 0;
+const noCaminho = (x: number, z: number, pad = 0) => noCaminho0(x + IX, z + IZ, pad);
 
 // ------------------------------------------------------------------ peças que se repetem
 // tora deitada ao longo de x, com os dois cortes claros e o anel
-const tora = (L: number, r: number, p: V3, ry = 0, seed = 1): Geo[] => {
+export const tora = (L: number, r: number, p: V3, ry = 0, seed = 1): Geo[] => {
   const R: V3 = [0, ry, Math.PI / 2], c = Math.cos(ry), s = Math.sin(ry), q: Geo[] = [smooth(cyl(r * 0.94, r, L, 11), seed % 2 ? CS : "#553c2a", p, 1, CST, DETAIL.bark, R)];
   for (const k of [-1, 1]) {
     const at = (d: number): V3 => [p[0] + c * k * (L / 2 + d), p[1], p[2] - s * k * (L / 2 + d)];
@@ -29,15 +36,15 @@ const tora = (L: number, r: number, p: V3, ry = 0, seed = 1): Geo[] => {
   }
   return q;
 };
-const pilha = (n: number, L: number, r: number, seed = 1): Geo[] => {
+export const pilha = (n: number, L: number, r: number, seed = 1): Geo[] => {
   const q: Geo[] = [];
   for (let y = 0; y < n; y++) for (let i = 0; i < n - y; i++) q.push(...tora(L * (0.96 + ((i * 7 + y * 3 + seed) % 5) * 0.02), r, [0, r + y * r * 1.72, (i - (n - y - 1) / 2) * r * 2], 0, i + y + seed));
   return q;
 };
 // machado fincado de cima pra baixo
-const machado = (x: number, z: number, y: number, ry: number, tomba = 0.5): Geo[] => mv([pau([0, 0.42, 0], 0.95, 0.03, [0, 0, 0], "#8a6440", "#b88e5e"), ferro(box(0.3, 0.2, 0.05, 0.02), [0.09, 0.02, 0]), ferro(box(0.05, 0.28, 0.02, 0.008), [0.25, 0.02, 0])], x, z, ry, y, tomba);
+export const machado = (x: number, z: number, y: number, ry: number, tomba = 0.5): Geo[] => mv([pau([0, 0.42, 0], 0.95, 0.03, [0, 0, 0], "#8a6440", "#b88e5e"), ferro(box(0.3, 0.2, 0.05, 0.02), [0.09, 0.02, 0]), ferro(box(0.05, 0.28, 0.02, 0.008), [0.25, 0.02, 0])], x, z, ry, y, tomba);
 // toco de derrubada, largo, com o corte claro; `velho` já escureceu
-const toco = (x: number, z: number, r: number, h: number, seed: number, velho = true): Geo[] => [
+export const toco = (x: number, z: number, r: number, h: number, seed: number, velho = true): Geo[] => [
   smooth(cyl(r, r * 1.22, h, 12), CS, [x, h / 2, z], 1, CST, DETAIL.bark, [0, seed, 0]), smooth(cyl(r * 0.93, r * 0.93, 0.04, 14), velho ? "#8a7050" : CORTE, [x, h + 0.01, z], 1, velho ? "#b49a74" : CORTET, DETAIL.none),
   smooth(cyl(r * 0.5, r * 0.5, 0.05, 12), velho ? "#6e5840" : "#a87a44", [x, h + 0.015, z], 1, velho ? "#94795a" : "#c89a5c", DETAIL.none),
   ...[0, 1, 2, 3].map((i) => tube([[x + Math.cos(seed + i * 1.6) * r * 0.8, h * 0.45, z + Math.sin(seed + i * 1.6) * r * 0.8], [x + Math.cos(seed + i * 1.6) * r * 1.7, -0.05, z + Math.sin(seed + i * 1.6) * r * 1.7]], [r * 0.28, r * 0.1], CS, CST, 6, 0, DETAIL.bark, i + 1)),
@@ -74,7 +81,7 @@ export const teia = (w: number, h: number, seed: number, k = 1): Geo[] => {
   return q;
 };
 // manta de teia rente ao chão
-const manta = (x: number, z: number, R: number, seed: number): Geo[] => {
+export const manta = (x: number, z: number, R: number, seed: number): Geo[] => {
   const r = rng(seed + 400), q: Geo[] = [];
   for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28 + r() * 0.3, L = R * (0.7 + r() * 0.5); q.push(chato(box(L, 0.012, 0.03), FIO, [x + (Math.cos(a) * L) / 2, 0.075, z + (Math.sin(a) * L) / 2], [0, -a, 0], FIOT)); }
   for (let v = 1; v < 4; v++) for (let i = 0; i < 9; i++) if (r() < 0.8) { const a = ((i + 0.5) / 9) * 6.28, d = (R * v) / 4.4, L = d * 0.7; q.push(chato(box(L, 0.012, 0.022), FIO, [x + Math.cos(a) * d, 0.08, z + Math.sin(a) * d], [0, -a + 1.57, 0], FIOT)); }
@@ -89,7 +96,7 @@ export const casulo = (p: V3, k: number, seed: number, r: V3 = [0, 0, 0]): Geo[]
   return q.map((g) => g.applyMatrix4(m));
 };
 // cogumelo grande: chapéu redondo, lâmina clara embaixo; `luz` = o de miolo aceso
-const chapeu = (x: number, z: number, k: number, seed: number, luz = false): Geo[] => {
+export const chapeu = (x: number, z: number, k: number, seed: number, luz = false): Geo[] => {
   const r = rng(seed * 13 + 5), t = (r() - 0.5) * 0.25, c = luz ? ["#2a8a86", "#8af0dc"] : [["#7a3026", "#b4523c"], ["#6a5a44", "#a8926e"], ["#4c3a5a", "#7c6490"]][seed % 3], q: Geo[] = [
     smooth(lathe([[0.17, 0], [0.12, 0.2], [0.1, 0.6], [0.13, 0.76]], 10), "#c4b89c", [0, 0, 0], 1, "#ece2cc"), smooth(new THREE.TorusGeometry(0.15, 0.035, 5, 12), "#c4b89c", [0, 0.5, 0], 1, "#f4ecd8", DETAIL.none, [Math.PI / 2, 0, 0]), smooth(cyl(0.56, 0.14, 0.12, 18), luz ? "#6ad8c8" : "#a89878", [0, 0.72, 0], 1, luz ? "#c8fff0" : "#d8ccb0"),
     // chapéu largo e baixo, com bico no meio e aba que cai
@@ -99,24 +106,24 @@ const chapeu = (x: number, z: number, k: number, seed: number, luz = false): Geo
   return q.map((g) => g.applyMatrix4(m));
 };
 // mancha no chão (breu endurecido, lama, sombra de córrego): gomos sobrepostos, nunca um círculo perfeito
-const mancha = (x: number, z: number, k: number, seed: number, c: string, t: string, y = 0.045): Geo[] => {
+export const mancha = (x: number, z: number, k: number, seed: number, c: string, t: string, y = 0.045): Geo[] => {
   const r = rng(seed * 23 + 9);
   return Array.from({ length: 7 }, (_, i) => { const a = i * 2.39996 + seed, d = i ? k * (0.35 + r() * 0.5) : 0, q = k * (i ? 0.34 + r() * 0.3 : 0.62); return pc(cyl(q, q * 1.08, 0.02, 14), c, [x + Math.cos(a) * d, y + i * 0.002, z + Math.sin(a) * d * 0.8], { surf: SURF.terra, top: t, vary: 0.02, s: [1, 1, 0.8] }); });
 };
 // moita de cogumelo aceso: enfeite que também é luz
-function lume(S: Site, x: number, lz: number, seed: number, n = 4) {
+export function lume(S: Site, x: number, lz: number, seed: number, n = 4) {
   const r = rng(seed * 7 + 2), p: Geo[] = [];
   for (let i = 0; i < n; i++) p.push(...chapeu((r() - 0.5) * 1.1, (r() - 0.5) * 0.9, 0.22 + r() * 0.28, seed + i, true));
   mole(S, p, x, lz), S.lamps.push([x, 0.5, lz + DZ]), sombra(S, x, lz, 0.8, 0.4);
 }
 // lampião de breu num poste: aceso no pouso, apagado mata adentro
-function lampiao(S: Site, x: number, lz: number, aceso: boolean, torto = 0) {
+export function lampiao(S: Site, x: number, lz: number, aceso: boolean, torto = 0) {
   add(S, mv([pau([0, 1.2, 0], 2.4, 0.07, [0, 0, 0], "#5a4632", "#86684a"), viga(0.62, 0.07, 0.07, [0.26, 2.3, 0]), pau([0.1, 2.08, 0], 0.42, 0.025, [0, 0, 0.8]), ferro(cyl(0.17, 0.13, 0.07, 6), [0.5, 1.82, 0]), chato(cyl(0.12, 0.12, 0.26, 8), aceso ? "#ffc860" : "#3a3630", [0.5, 1.98, 0], [0, 0, 0], aceso ? "#fff0b0" : "#5a544a"), ...[0, 1, 2, 3].map((i) => ferro(box(0.02, 0.3, 0.02), [0.5 + Math.cos(i * 1.57) * 0.13, 1.98, Math.sin(i * 1.57) * 0.13])), ferro(new THREE.ConeGeometry(0.2, 0.16, 6), [0.5, 2.19, 0])], 0, 0, 0, 0, torto, torto * 0.7), x, lz);
   sombra(S, x, lz, 0.7);
   if (aceso) S.lamps.push([x + 0.5, 1.95, lz + DZ]);
 }
 // caixão simples de pinho, no prumo; `tampa` solta do lado
-const caixao = (p: V3, ry: number, seed: number, cruz = true): Geo[] => mv([viga(0.66, 0.36, 1.9, [0, 0.18, 0], [0, 0, 0], "#a47c50", "#d0a874", seed), viga(0.72, 0.06, 1.96, [0, 0.39, 0], [0, 0, 0], "#b08858", "#dcb684", seed + 1), ...(cruz ? [chato(box(0.06, 0.02, 0.6), "#5a3c24", [0, 0.43, -0.3]), chato(box(0.3, 0.02, 0.06), "#5a3c24", [0, 0.43, -0.42])] : [])], p[0], p[2], ry, p[1]);
+export const caixao = (p: V3, ry: number, seed: number, cruz = true): Geo[] => mv([viga(0.66, 0.36, 1.9, [0, 0.18, 0], [0, 0, 0], "#a47c50", "#d0a874", seed), viga(0.72, 0.06, 1.96, [0, 0.39, 0], [0, 0, 0], "#b08858", "#dcb684", seed + 1), ...(cruz ? [chato(box(0.06, 0.02, 0.6), "#5a3c24", [0, 0.43, -0.3]), chato(box(0.3, 0.02, 0.06), "#5a3c24", [0, 0.43, -0.42])] : [])], p[0], p[2], ry, p[1]);
 
 // ------------------------------------------------------------------ Pouso da Lanterna: Tresvias voltou pra buscar madeira
 function pouso(S: Site) {
@@ -407,20 +414,10 @@ function atoleiro(S: Site) {
   for (const s of [-1, 1]) for (let i = 0; i < 9; i++) p.push(tube([[x + s * (4.5 + r() * 2.5), 0, z - 3 + i], [x + s * (4.4 + r() * 2.6), 1.1 + r() * 0.5, z - 3 + i]], [0.03, 0.012], "#5e5a34", "#94905a", 4));
   placa(S, breuX(z - 8) + 3.6, z - 8, [-Math.PI / 2, Math.PI / 2]);
 }
-// ------------------------------------------------------------------ beira dos caminhos: lampião apagado, carga caída, o que os quarenta largaram
-function beira(S: Site) {
-  const p: Geo[] = [], r = rng(1051);
-  // de dez em dez metros havia um lampião. O último aceso foi o de baixo
-  for (let z = 96; z > -96; z -= 16) {
-    const s = z % 32 ? 1 : -1, x = breuX(z) + s * 3.3;
-    if (!noCaminho(x, z + DZ, 0.3) && Math.hypot(x - M.mae[0], z - M.mae[1]) > 8) lampiao(S, x, z, false, (r() - 0.5) * 0.3);
-  }
-  for (const [x, z, a, k] of [[-11, 62, 0.4, 4], [13, -60, -0.5, 3], [80, 26, 1.3, 3], [-77, -58, 0.2, 3]] as const) if (!noCaminho(x, z + DZ, 1.4)) p.push(...mv(pilha(k, 4.4, 0.3, k), x, z, a)), sombra(S, x, z, 2.5);
-  add(S, p), placa(S, breuX(36) - 3.4, 37.4, [Math.PI, 0, Math.PI / 2, -Math.PI / 2]), placa(S, breuX(-86) + 3.6, -86.5, [0, Math.PI]);
-  for (const [x, z, s] of [[-6, 58, 81], [14, 18, 82], [-15, -6, 83], [-3.4, -62, 84], [88, -30, 85], [97, 12, 86], [-72, -16, 87], [-34, -84, 88], [58, 81, 89], [30, 2, 90], [-58, 60, 91], [36, -84, 92]]) if (!noCaminho(x, z + DZ, 0.6)) lume(S, x, z, s, 3);
-}
-
 export function buildMarcosBreu(S: Site) {
-  usaMapa(DZ, noCaminho);
-  pouso(S), resineiro(S), cumbucas(S), fornos(S), serraria(S), toca(S), pinguela(S), derrubada(S), roda(S), oco(S), rancho(S), veu(S), mae(S), casulos(S), torre(S), atoleiro(S), beira(S);
+  const na = (id: string, ...f: ((S: Site) => void)[]) => { [IX, IZ] = ILHAS.breu.desl(id); naIlha(S, "breu", DZ, noCaminho0, id, ...f); IX = IZ = 0; };
+  usaMapa(DZ, noCaminho0);
+  na("pouso", pouso), na("resineiro", resineiro), na("cumbucas", cumbucas), na("fornos", fornos), na("serraria", serraria), na("toca", toca), na("pinguela", pinguela), na("derrubada", derrubada), na("roda", roda);
+  na("oco", oco), na("rancho", rancho), na("veu", veu), na("mae", mae), na("casulos", casulos), na("torre", torre), na("sul", atoleiro);
+  breuNovos(S);
 }

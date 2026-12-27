@@ -7,6 +7,7 @@ const POUSO_V: [number, number] = [29, 52], PORTAO_V: [number, number] = [1, 466
 const LEGUA_V: [number, number] = [14, -200 + MEIO.estrada], POSTO_V: [number, number] = [4, 359 + MEIO.estrada];
 const ENCOSTA_V: [number, number] = [-56, -24 + MEIO.morro], CANTEIROS_V: [number, number] = [5, 361 + MEIO.morro];
 const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [number, number] = [-348, 194 + MEIO.baixada];
+const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
 export interface Quest {
   id: string;
   title: string;
@@ -371,7 +372,33 @@ export const PEOPLE: Record<string, Person> = {
   caetano: { hello: "Vila Velha pediu dezessete casas. Desta vez é casa. Da última encomenda que veio de lá, a mata não se recuperou." },
   baltasar: { hello: "Resina gruda no fio. Limpe com cinza, depois me traga.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   guiomar: { hello: "Leve duas de cada. Uma você vai usar, a outra você vai agradecer.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  zeferino: { hello: "Desço carregado até a Baixada e volto vazio. De dia.", viagem: [{ to: "baixada", nome: "Porteira da Baixada", cost: 140 }] },
+  zeferino: { hello: "Desço carregado até a Baixada e volto vazio. De dia.", viagem: [{ to: "breu", nome: "Boa Volta", cost: 90, chega: BOAVOLTA_V, visto: "volta" }, { to: "baixada", nome: "Porteira da Baixada", cost: 140 }] },
+  // ---- Boa Volta: vilarejo da Mata do Breu
+  honorina: {
+    hello: "Cama tem quarenta. Vinte e duas ocupadas, por enquanto só por quem está esperando.",
+    fim: "Acordei e o jardim estava no lugar. Contei os tocos: os mesmos de ontem.",
+    quest: { id: "tocos-honorina", title: "Lenha que anda", monster: "tronco-vivo", n: 14, xp: 112000, gold: 7000, item: ["pocao-vida-m", 32], ask: "Fomos cortar lenha nos tocos velhos, ao norte daqui, logo depois da curva. Já estava cortado, era só rachar. O primeiro levantou. Puxou a raiz do chão como quem tira a bota, e veio perguntar com o tronco quem tinha o machado. Quatorze. E traga a lenha, se sobrar: está frio.", wait: "Tem um que chega cada noite um pouco mais perto da porta.", thanks: "Lenha pro inverno! Rachei pedindo licença. Não custa." },
+  },
+  leoncio: {
+    hello: "Poção eu tenho. Âmbar eu não vendo: âmbar se devolve.",
+    fim: "Botei três pingos numa ferida de sessenta anos. Fechou. A ferida era minha.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "ambar-leoncio", title: "Ainda sangra", monster: "cogumelo", n: 30, xp: 108000, gold: 6800, item: ["pocao-mana-m", 32], ask: "A oeste daqui, perto da estrada de arrasto, a raiz do Pinheiro-Mãe abriu e está correndo âmbar até hoje. Árvore cortada há sessenta anos! Isso não é resto, é teimosia. Eu queria pôr barro na ferida, mas os cogumelos fazem roda em volta e não deixam. Trinta.", wait: "Vi uma aliança lá dentro. Tem a data de um casamento em Vila Velha.", thanks: "Tapei com barro e casca, do jeito que o resineiro fazia. Diminuiu. A aliança eu mandei pra Dona Amália." },
+    depois: [{ id: "fiacao-leoncio", title: "A despensa", monster: "viuva-cinza", n: 24, xp: 126000, gold: 7900, item: ["essencia-medio", 12], ask: "Lá no alto, a nordeste da torre, elas juntaram pinheiro com pinheiro e fizeram uma despensa. Tem vaca, tem veado, tem gente. Pendurado, por tamanho. O pior é que eu encostei o ouvido num, e batia. Vinte e quatro viúvas a menos, e eu entro com a faca de abrir.", wait: "Levei o vinagre. Fio de viúva solta no vinagre.", thanks: "Abri nove. Três respiravam: duas vacas e um vendedor de panela. Ele quer saber que ano é." }],
+  },
+  filomena: {
+    hello: "Meu avô era o mestre da turma. O prato dele é o terceiro. Senta aí, mas não nesse.",
+    fim: "Tirei um prato hoje, o dele. Lavei, sequei, guardei. A mesa continua posta pros outros.",
+    quest: { id: "chapeus-filomena", title: "Quarenta pregos", monster: "lenhador-perdido", n: 24, xp: 120000, gold: 7600, item: ["pedra-refino-medio", 12], ask: "Eles tinham uma capela, no lado oeste, feita num domingo. Tirava-se o chapéu pra entrar, e naquela noite os quarenta chapéus ficaram. Eles voltam pra buscar, sabia? Três de cada vez. Não acham a própria cabeça. Se eu pudesse, eu mesma fazia. Vinte e quatro, e que seja depressa.", wait: "Eu fui até a porta. Um deles segurou o chapéu assim, no peito, do jeito que o meu avô segura no retrato.", thanks: "Trouxe o dele? Cabe em mim. Olhe só. Cabe direitinho." },
+    depois: [{ id: "muda-filomena", title: "O filho da Mãe", monster: "urso-negro", n: 16, xp: 134000, gold: 8400, item: ["cinzel-medio", 1], ask: "Tem uma muda. No fundo da mata, a noroeste, uma pinha do Pinheiro-Mãe pegou, e já dá na minha cintura. Eu cerquei, levei água, pus o nome do meu avô numa tábua. Agora os ursos fizeram toca do lado, e urso coça as costas no que estiver de pé. Dezesseis, antes da próxima coceira.", wait: "Tem uma marca de unha na cerca. Na cerca, só. Ainda.", thanks: "Nasceu um galho novo, desse tamanho! Daqui a setecentos anos alguém vai achar bonito." }],
+  },
+  galdino: {
+    hello: "Pro Pouso da Lanterna eu levo. Se o lampião apagar no caminho, continue cantando que a mula conhece a letra.",
+    fim: "Hoje passei calado. Só pra ver. Deu pra ouvir passarinho.",
+    quest: { id: "fio-galdino", title: "Fio na altura do pescoço", monster: "aranha-gigante", n: 22, xp: 96000, gold: 6100, item: ["essencia-medio", 10], ask: "No leste, abaixo dos tocos que andam, elas fizeram ponte de um tronco no outro. Bonito, até. Só que o fio sai da ponte e vai atravessando a estrada, na altura de quem está sentado numa carroça. Perdi três chapéus. O quarto era meu preferido. Vinte e duas.", wait: "Agora ando com um pau em pé na frente da mula. Chegou aqui cortado no meio.", thanks: "Estrada limpa! Comprei chapéu novo. Olhe a aba." },
+    viagem: [{ to: "breu", nome: "Pouso da Lanterna", cost: 90, chega: LANTERNA_V }],
+  },
   // ---- Porto das Estacas (Brejo Fundo, 28 a 36)
   januario: {
     hello: "Fechei a comporta no verão da seca e a vila bateu palma. Depois eu abri, e disso ninguém lembra.",

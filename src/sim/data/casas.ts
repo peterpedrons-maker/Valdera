@@ -110,11 +110,15 @@ export const CASAS: Casa[] = [
   v("vigilia-botica", "mezinha", "Botica do Teófilo", 341, 55 + B, 10),
   v("vigilia-casa", "lar", "Casa da Cremilda", 352, 84 + B, 10, 1),
   // ---- Pouso da Lanterna: cidade de lenhador (Mata do Breu)
-  v("lanterna-forja", "forja", "Forja do Baltasar", -104, 31 + D, 10, 3, "pedra"),
-  v("lanterna-estalagem", "estalagem", "Estalagem da Lanterna", -90, 31 + D, 12),
-  v("lanterna-botica", "mezinha", "Botica da Guiomar", -76, 31 + D, 10),
-  v("lanterna-deposito", "deposito", "Depósito da madeira", -99, 57 + D, 10),
-  v("lanterna-marcenaria", "marcenaria", "Marcenaria do Caetano", -70, 58 + D, 12),
+  v("lanterna-forja", "forja", "Forja do Baltasar", -364, 111 + D, 10, 3, "pedra"),
+  v("lanterna-estalagem", "estalagem", "Estalagem da Lanterna", -350, 111 + D, 12),
+  v("lanterna-botica", "mezinha", "Botica da Guiomar", -336, 111 + D, 10),
+  v("lanterna-deposito", "deposito", "Depósito da madeira", -359, 137 + D, 10),
+  v("lanterna-marcenaria", "marcenaria", "Marcenaria do Caetano", -330, 138 + D, 12),
+  // ---- Boa Volta: vilarejo dos parentes dos quarenta
+  v("volta-estalagem", "estalagem", "Estalagem dos Quarenta", 179, -125 + D, 12),
+  v("volta-botica", "mezinha", "Botica do Leôncio", 203, -125 + D, 10),
+  v("volta-casa", "lar", "Casa da Filomena", 164, -103 + D, 10, 1),
   // ---- Porto das Estacas: cidade de pescador (Brejo Fundo)
   v("porto-estalagem", "estalagem", "Estalagem do Remo", 40, -99 + F, 12),
   v("porto-forja", "forja", "Forja do Belmiro", 56, -99 + F, 10, 3, "pedra"),

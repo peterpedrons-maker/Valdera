@@ -83,7 +83,11 @@ export const ILHAS: Record<Mapa, Terra> = {
     ["roca", -58, 96, 19], ["viveiro", -46, 34, 34], ["aboboral", -14, 88, 17], ["curral", 42, 98, 19], ["casas", 36, 52, 21], ["moinho", 92, 66, 19], ["praca", 2, 8, 28], ["vala", 88, 4, 18], ["leste", 128, 4, 13, 388, 12],
     ["milharal", -78, -20, 19], ["igreja", -14, -44, 23], ["cemiterio", 66, -60, 21], ["covas", -56, -82, 21], ["figueira", -104, -64, 15], ["ultima", -1, -114, 18], ["muro", -3, 114, 14],
   ]),
-  breu: new Terra(1, []),
+  breu: new Terra(ESCALA, [
+    ["pouso", -98, 46, 42, -358, 126], // com a chegada da Baixada
+    ["resineiro", -62, 84, 18], ["cumbucas", -22, 90, 18], ["fornos", 40, 88, 19], ["serraria", 90, 108, 20], ["toca", -84, 8, 20], ["pinguela", 94, 46, 17], ["derrubada", 44, 40, 21], ["roda", -40, -14, 17], ["oco", -82, -34, 17],
+    ["rancho", 50, 3, 19], ["veu", -52, -70, 17], ["mae", 8, -34, 20], ["casulos", 108, -58, 24], ["torre", 2, -112, 24], ["sul", 0, 122, 26, 0, 382], // com a descida pro Brejo
+  ]),
   brejo: new Terra(1, []),
 };
 // lugar antigo de um mapa, em quadrados do mundo

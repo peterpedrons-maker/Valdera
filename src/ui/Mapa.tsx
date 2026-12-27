@@ -49,7 +49,7 @@ const SAIDAS: Record<Mapa, [number, number, Mapa][]> = {
   estrada: [[-3, 372, "vale"], [4, -372, "morro"], [372, 24, "baixada"]],
   morro: [[-6, 372, "estrada"]],
   baixada: [[-372, 186, "estrada"], [372, 12, "breu"]],
-  breu: [[-121, 40, "baixada"], [-3, 121, "brejo"]],
+  breu: [[-372, 120, "baixada"], [-3, 372, "brejo"]],
   brejo: [[-5, -121, "breu"]],
 };
 const CONTORNO = new Map(REGIOES_M.map((r) => [r.id, contornoM(r)])), MEIO = new Map(REGIOES_M.map((r) => [r.id, meioDe(r)]));

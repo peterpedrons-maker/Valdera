@@ -20,7 +20,7 @@ export const POLEIROS: Poleiro[] = [
   { mapa: "vale", nome: "Tresvias", x: 12, z: 454, desce: [9, 455], sai: [2, 360], vem: [84, 412], capital: true },
   { mapa: "estrada", nome: "Posto da Estrada", x: -21, z: 357 + EZ, desce: [-18, 359 + EZ], sai: [34, 250 + EZ], vem: [150, 280 + EZ] },
   { mapa: "morro", nome: "Pouso dos Canteiros", x: 26, z: 343 + MZ, desce: [23, 347 + MZ], sai: [40, 236 + MZ], vem: [-120, 290 + MZ] },
-  { mapa: "breu", nome: "Pouso da Lanterna", x: -89, z: 58 + DZ, desce: [-89, 54 + DZ], sai: [-22, 6 + DZ], vem: [-20, 88 + DZ] },
+  { mapa: "breu", nome: "Pouso da Lanterna", x: -349, z: 138 + DZ, desce: [-349, 134 + DZ], sai: [-262, 60 + DZ], vem: [-262, 196 + DZ] },
   { mapa: "brejo", nome: "Porto das Estacas", x: 85, z: -96 + FZ, desce: [82, -92 + FZ], sai: [40, -30 + FZ], vem: [92, -26 + FZ] },
 ];
 export const poleiroDe = (m: Mapa) => POLEIROS.find((p) => p.mapa === m);

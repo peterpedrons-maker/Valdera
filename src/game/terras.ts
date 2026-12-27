@@ -41,6 +41,7 @@ export const VILAS: Partial<Record<Mapa, { la: (x: number, z: number) => boolean
   estrada: { la: (_, z) => z < E.EZ - 20, em: E.LEGUA7_VOLTA, area: "Légua Sete", chave: "legua7", botao: "Acordar na Légua Sete" },
   morro: { la: (_, z) => z < M.MZ + 40, em: M.ENCOSTA_VOLTA, area: "Meia Encosta", chave: "encosta", botao: "Acordar na Meia Encosta" },
   baixada: { la: (x) => x > 40, em: B.VIGILIA_VOLTA, area: "Vigília", chave: "vigilia", botao: "Acordar na Vigília" },
+  breu: { la: (_, z) => z < D.DZ - 40, em: D.VOLTA_VOLTA, area: "Boa Volta", chave: "volta", botao: "Acordar em Boa Volta" },
 };
 export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6 }; // "andar" de cada mapa, pras passagens
 export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA }; // onde se acorda

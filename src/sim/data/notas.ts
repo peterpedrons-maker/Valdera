@@ -1,5 +1,5 @@
 import { BZ, NOVOS_B } from "./baixada";
-import { DZ, breuX } from "./breu";
+import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
 import { FZ } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
 import { ILHAS } from "./ilhas";
@@ -14,13 +14,14 @@ const antigo = (m: Mapa, cz: number, x: number, lz: number, titulo: string, text
 const E = (x: number, lz: number, titulo: string, texto: string) => antigo("estrada", EZ, x, lz, titulo, texto); // medidas antigas (ilhas.ts)
 const O = (x: number, lz: number, titulo: string, texto: string) => antigo("morro", MZ, x, lz, titulo, texto);
 const V = (x: number, lz: number, titulo: string, texto: string) => antigo("baixada", BZ, x, lz, titulo, texto);
-const W = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + DZ, titulo, texto });
+const W = (x: number, lz: number, titulo: string, texto: string) => antigo("breu", DZ, x, lz, titulo, texto);
 const F = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + FZ, titulo, texto });
 // Vale do Trigal: lugar do marco + quanto pro lado fica quem lê
 const T = ([x, z]: readonly [number, number, ...number[]], dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: x + dx, z: z + dz, titulo, texto });
 const e = (id: keyof typeof NOVOS_E, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_E[id][0] + dx, z: NOVOS_E[id][1] + dz + EZ, titulo, texto });
 const o = (id: keyof typeof NOVOS_M, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_M[id][0] + dx, z: NOVOS_M[id][1] + dz + MZ, titulo, texto });
 const b = (id: keyof typeof NOVOS_B, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_B[id][0] + dx, z: NOVOS_B[id][1] + dz + BZ, titulo, texto });
+const d = (id: keyof typeof NOVOS_D, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_D[id][0] + dx, z: NOVOS_D[id][1] + dz + DZ, titulo, texto });
 export const NOTAS: Nota[] = [
   // ---- Vale do Trigal, da cidade pro norte
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
@@ -206,7 +207,23 @@ export const NOTAS: Nota[] = [
   W(4, -115, "Torre da Corneta", "“Dois longos e um curto: voltem pra casa.” A corneta está torta de tanto uso, e tem marca de dente no bocal."),
   W(0, -108, "Trinta e nove machados", "Fincados um do lado do outro, no capricho. Ele trouxe todos. Só não achava os donos."),
   W(Math.round(breuX(110)) + 1, 110, "Estrada Afundada", "A entrega noventa e oito, até o eixo no barro. A tábua do meio é nova: alguém lá de baixo quis poder sair."),
-  W(breuX(20) + 3, 22, "Marcas na casca", "Um V a cada dez passos, pra achar a volta. Do outro lado do tronco tem outro, e mais outro."),
+  { x: 11, z: 66 + DZ, titulo: "Marcas na casca", texto: "Um V a cada dez passos, pra achar a volta. Do outro lado do tronco tem outro, e mais outro." },
+  // ---- Mata do Breu: os lugares do mapa grande
+  d("tocos", 0, 2, "Primeiro Corte", "Vinte pinheiros no primeiro dia, e o resineiro ainda agradeceu. No segundo dia vieram trinta homens."),
+  d("cervo", 0, 3, "Pedra de sal", "O caçador traz a pedra, o cervo vem lamber, o caçador espera em cima. No ano passado o cervo subiu a escada."),
+  d("busca", 0, 3, "Mesa posta", "As famílias vieram atrás dos quarenta, e puseram a janta. Um trapo na corda pra cada nome que chamaram."),
+  d("boiada", 0, 1, "Curral dos bois", "Doze juntas de boi puxavam as toras. Quando os lampiões apagaram, ninguém voltou pra abrir a porteira."),
+  d("tora", 0, 0, "Tora Atravessada", "Entalou na curva e parou a entrega um dia inteiro. O coveiro mandou perguntar o motivo."),
+  d("tanque", 0, 3, "Tanque de breu", "Resina esfriando parece água parada. De noite, com sede, parece mais."),
+  d("marcas", 0, 1, "Encruzilhada", "Nove trilhas, e uma marca em cada tronco. Todos passaram por aqui, mais de uma vez."),
+  d("fio", 0, 0, "Ponte de Fio", "Um fio atravessado, depois outro por cima. Aguenta uma carroça, e já aguentou."),
+  d("urso", 0, 0, "Colmeias", "Eram do resineiro, uma por filho. O urso trouxe todas pra perto de casa e aprendeu a deixar um favo."),
+  d("raizes", 0, 1, "Buraco de toco", "Aqui tinha um toco, e ali, e ali. O rastro sai do buraco e vai na direção de quem tem machado."),
+  d("capela", 0, 1, "Quarenta chapéus", "Tirava-se o chapéu pra entrar. Foi numa missa que ouviram a árvore cair sozinha."),
+  d("ambar", 0, 3, "Poça de âmbar", "É a raiz do Pinheiro-Mãe, a duzentos passos do toco. Tem uma aliança no fundo, e a data ainda se lê."),
+  d("fiacao", 0, 2, "Fiação", "Separado por tamanho, do menor pro maior. O sino de vaca, às vezes, toca."),
+  d("muda", 0, 2, "Tábua da muda", "“Pinheiro do Mestre Amâncio. Não corte, não coce, não encoste.”"),
+  d("volta", 0, 10, "A mesa", "Quarenta pratos. A regra é uma só: ninguém se senta antes deles."),
   // ---- Brejo Fundo
   F(-2, -108, "Pedra do aqueduto", "O número gravado é de um arco da Estrada Velha. Quando os arcos caíram, a água desceu por aqui e trouxe as pedras."),
   F(59, -66, "Régua do cais", "Um risco por ano. O vermelho é do ano em que baixou um palmo, e só daquela vez."),

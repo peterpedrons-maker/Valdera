@@ -14,7 +14,8 @@ import { casaEm, casasDe } from "../sim/data/casas";
 import { merge } from "./props";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { BARRANCOS_D, BREU_ZONES, CHEGADA_D, DHALF, DZ, LIMPO_D, barro, bioma, caminho, flores, mata, noCaminho, terreiro } from "../sim/data/breu";
+import { BARRANCOS_D, BREU_ZONES, CHEGADA_D, DHALF, DZ, LIMPO_D, NOVOS_D, POUSO_D, barro, bioma, caminho, flores, mata, noCaminho, terreiro } from "../sim/data/breu";
+import { ILHAS } from "../sim/data/ilhas";
 import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
 
@@ -72,12 +73,12 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
   const trees = new Plants({ p1: () => pine(41, "breu"), p2: () => pine(42, "breuAzul"), p3: () => pine(43, "breu"), p4: () => pine(44, "breuAzul") });
   const deads: THREE.Matrix4[] = [], marcas: THREE.Matrix4[] = [], stumps: THREE.Matrix4[] = [], logs: THREE.Matrix4[] = [], shrooms: THREE.Matrix4[] = [], treeAt: { x: number; z: number; s: number }[] = [];
   // quem tentou sair foi marcando: tronco com corte de machado de um lado e do outro de todo caminho
-  for (let i = 0; i < 5200 && marcas.length < 150; i++) {
+  for (let i = 0; i < 48000 && marcas.length < 900; i++) {
     const x = Math.round((rnd() - 0.5) * DHALF * 1.9), lz = Math.round((rnd() - 0.5) * DHALF * 1.9), z = lz + DZ, c = caminho(x, z), d = c.d - c.w;
     if (d < 1.2 || d > 2.6 || quieto(x, lz, 0.9) || terreiro(x, z) > 0.1 || !grid.free(x, z, 0.5, 4.2)) continue;
     marcas.push(mtx(x, -0.05, z, 0.9 + rnd() * 0.35, (rnd() - 0.5) * 1.4)), block(x, z, 0.4), shade(x, z, 1.2, 0.6), bare(x, z, 0.6);
   }
-  for (let i = 0; i < 16000; i++) {
+  for (let i = 0; i < 140000; i++) {
     const x = Math.round((rnd() - 0.5) * (DHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (DHALF * 2 + 22)), z = lz + DZ, f = mata(x, z);
     if (rnd() > (spot(x, z) ? 0 : f * 0.62) || quieto(x, lz, 0.6) || !clear(x, z, 1.7)) continue;
     const q = rnd();
@@ -101,7 +102,7 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
   // ------------------------------------------------------------------ pedra: só da encosta, com musgo
   const rocks = variants((s) => rockCluster(s), [3, 4, 5, 6]), musgo = variants((s) => boulder(s, 2, "#4e5450", "#7e867e", "#4e7044", 0.75), [6, 9, 12]);
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 32000; i++) {
     const x = Math.round((rnd() - 0.5) * DHALF * 2.05), lz = Math.round((rnd() - 0.5) * DHALF * 2.05), z = lz + DZ;
     if (rnd() > 0.012 + Math.max(0, slope(x, z) - 0.1) * 2.2 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.08 ? 1.6 + rnd() * 0.9 : 0.5 + rnd() * 0.45;
@@ -146,7 +147,8 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
   low.build(g, mat, leafMat, false, DRAW.mid);
   // névoa fria: grossa no fundo da mata e nas teias, nenhuma onde a lanterna alcança
   const perto = (x: number, lz: number, cx: number, cz: number, r: number) => Math.max(0, 1 - Math.hypot(x - cx, lz - cz) / r);
-  const nev = nevoa(g, rnd, DHALF, DZ, (x, lz) => (Math.hypot(x + 90, lz - 46) < 24 ? -1 : 0.2 + mata(x, lz + DZ) * 0.3 + (perto(x, lz, 104, -54, 24) + perto(x, lz, -52, -70, 20) + perto(x, lz, 2, -110, 24) + perto(x, lz, -40, -14, 18) + perto(x, lz, 8, 116, 20)) * 0.7), "#9ab4b0");
+  const I = ILHAS.breu, NV = NOVOS_D, fria: [number, number, number][] = [[...I.leva(104, -54), 24], [...I.leva(-52, -70), 20], [...I.leva(2, -110), 24], [...I.leva(-40, -14), 18], [...I.leva(8, 116), 20], [...NV.fio, 20], [...NV.fiacao, 24], [...NV.busca, 18], [...NV.capela, 18], [...NV.marcas, 18]];
+  const nev = nevoa(g, rnd, DHALF, DZ, (x, lz) => (Math.hypot(x - POUSO_D.x, lz + DZ - POUSO_D.z) < 26 || Math.hypot(x - NV.volta[0], lz - NV.volta[1]) < 32 ? -1 : 0.12 + mata(x, lz + DZ) * 0.18 + fria.reduce((k, [a, b, r]) => k + perto(x, lz, a, b, r) * 0.7, 0)), "#9ab4b0");
 
   // ------------------------------------------------------------------ chão, grama e minimapa
   const zero = () => 0, nada = () => false;
@@ -155,7 +157,7 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
     { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: nada, forest: mata, plaza: zero, paved: zero, yard: terreiro, biome: bioma, ao, folha: 0.32, tons: { grass: tom("#4e6a4a"), shade: tom("#3e5842"), dry: tom("#7c7a50"), forest: tom("#3a4a38"), olive: tom("#55603e"), moss: tom("#3e5c40"), waste: tom("#5c5e54") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: (x, z) => barro(x, z) > 0.45, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_D[0], z: CHEGADA_D[1] },
-    -0.6, 146,
+    -0.6, 88,
   );
   const { canvas: minimap, ctx } = desenhaMini(0, DZ, DHALF, (x, z) => {
     if (noCaminho(x, z, 0.5)) return caminho(x, z).kind === "road" ? [158, 136, 100] : [130, 110, 82];
@@ -164,9 +166,10 @@ export function buildBreu(scene: THREE.Object3D): WorldBuild {
     const f = mata(x, z), w = bioma(x, z), p = BARRANCOS_D.some((q) => Math.hypot((x - q.x) / q.rx, (z - q.z) / q.rz) < 0.92) ? 14 : 0;
     return [Math.round(74 - f * 34 + w.dry * 40 + w.waste * 30 + p), Math.round(98 - f * 36 + w.dry * 16 + p), Math.round(74 - f * 24 + w.waste * 24 + p)];
   });
-  const casa = (x: number, lz: number, w: number, d: number, c = "#4e3e34") => { ctx.fillStyle = c; ctx.fillRect(x - w / 2 + DHALF, lz - d / 2 + DHALF, w, d); };
+  const casa = (x: number, lz: number, w: number, d: number, c = "#4e3e34") => { const [X, Z] = I.leva(x, lz); ctx.fillStyle = c; ctx.fillRect(X - w / 2 + DHALF, Z - d / 2 + DHALF, w, d); };
   casa(-64, 79.4, 6, 5), casa(90, 108, 15, 8, "#5a4634"), casa(43, -4.6, 9, 4), casa(56.4, -5.2, 9, 4), casa(-82, -39, 13, 4, "#6a5440"), casa(2, -120, 4, 4, "#8a6a3a"), casa(-94, 38, 6, 4, "#8a8460");
-  for (const [x, z, r, c] of [[33.6, 82, 2, "#8a5a46"], [40, 80.6, 2.4, "#8a5a46"], [46.6, 82.4, 2, "#8a5a46"], [8, -36, 4, "#c89a5c"], [8, -36, 1, "#ffb648"]] as const) (ctx.fillStyle = c), ctx.beginPath(), ctx.arc(x + DHALF, z + DHALF, r, 0, 7), ctx.fill();
+  for (const [x, z, r, c] of [[33.6, 82, 2, "#8a5a46"], [40, 80.6, 2.4, "#8a5a46"], [46.6, 82.4, 2, "#8a5a46"], [8, -36, 4, "#c89a5c"], [8, -36, 1, "#ffb648"]] as const) (ctx.fillStyle = c), ctx.beginPath(), ctx.arc(I.leva(x, z)[0] + DHALF, I.leva(x, z)[1] + DHALF, r, 0, 7), ctx.fill();
+  for (const [k, [x, z]] of Object.entries(NV)) if (k !== "volta") (ctx.fillStyle = "#8a7450"), ctx.beginPath(), ctx.arc(x + DHALF, z + DHALF, 2.6, 0, 7), ctx.fill();
 
   abre();
   pintaCasas(ctx, casas, -DHALF, DZ - DHALF);
