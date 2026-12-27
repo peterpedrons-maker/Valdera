@@ -14,7 +14,8 @@ import type { Site } from "./village";
 import { casaEm, casasDe } from "../sim/data/casas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { BREJO_ZONES, CHEGADA_F, FHALF, FZ, LIMPO_F, NIVEL, BEIRA, agua, umido, bioma, caminho, flores, fundo, mata, noCaminho, tabua, terreiro } from "../sim/data/brejo";
+import { BREJO_ZONES, CHEGADA_F, FHALF, FZ, LIMPO_F, NIVEL, NOVOS_F, BEIRA, agua, umido, bioma, caminho, flores, fundo, mata, noCaminho, tabua, terreiro } from "../sim/data/brejo";
+import { ILHAS } from "../sim/data/ilhas";
 import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
 
@@ -75,7 +76,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   });
   const trees = new Plants({ m1: () => mangue(3, "brejo"), m2: () => mangue(5, "brejoSeco"), m3: () => mangue(8, "brejo") });
   const deads: THREE.Matrix4[] = [], logs: THREE.Matrix4[] = [], lirios: THREE.Matrix4[][] = [[], [], []], pedras: THREE.Matrix4[] = [], treeAt: { x: number; z: number; s: number }[] = [];
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 80000; i++) {
     const x = Math.round((rnd() - 0.5) * (FHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (FHALF * 2 + 22)), z = lz + FZ, f = mata(x, z), a = agua(x, z);
     if (rnd() > f * 0.5 || quieto(x, lz, 0.75) || spot(x, z) || a > BEIRA || !clear(x, z, 1.9)) continue;
     const seca = rnd() < 0.1, s = seca ? 1.2 + rnd() * 0.7 : 0.95 + rnd() * rnd() * 0.55 + rnd() * 0.12;
@@ -89,7 +90,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   for (let k = 0; k < 3; k++) { const l = deads.filter((_, i) => i % 3 === k); if (l.length) g.add(instanced(deadTree(k + 1), mat, l)); }
 
   // taboa: em touceira no charco e na beira da água. É o que desenha a margem de longe
-  for (let i = 0; i < 5200; i++) {
+  for (let i = 0; i < 42000; i++) {
     const x = (rnd() - 0.5) * FHALF * 1.92, lz = (rnd() - 0.5) * FHALF * 1.92, z = lz + FZ, a = agua(x, z);
     if (umido(x, z) < 1.1 || a > BEIRA + 1 || (a < -1.6 && rnd() < 0.7) || !clear(x, z, 1.3) || quieto(x, lz, 0.55) || Math.sin(x * 0.27 + 1) * Math.sin(lz * 0.23 + x * 0.06) < 0.12) continue;
     for (let k = 0, n = 2 + Math.floor(rnd() * 3); k < n; k++) {
@@ -98,7 +99,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
     }
   }
   // vitória-régia: no fundo parado, em roda, boiando na altura da água
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < 6000; i++) {
     const x = (rnd() - 0.5) * FHALF * 1.8, lz = (rnd() - 0.5) * FHALF * 1.8, z = lz + FZ;
     if (agua(x, z) < BEIRA + 0.6 || Math.sin(x * 0.19 + 4) * Math.sin(lz * 0.21) < 0.25) continue;
     for (let k = 0; k < 3; k++) {
@@ -116,7 +117,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
 
   // pedra só da encosta
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 22000; i++) {
     const x = Math.round((rnd() - 0.5) * FHALF * 2.05), lz = Math.round((rnd() - 0.5) * FHALF * 2.05), z = lz + FZ;
     if (fora("brejo", x, lz) < -4 || rnd() > slope(x, z) * 1.6 || agua(x, z) > -1 || !clear(x, z, 1.5) || !grid.free(x, z, 0.7, 0.8)) continue;
     const s = 0.5 + rnd() * 0.9;
@@ -145,7 +146,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
   if (logs.length) g.add(instanced(logGeo(2), mat, logs, true, DRAW.mid));
   low.build(g, mat, leafMat, false, DRAW.mid);
   // bafo da água: ralo de dia, só em cima do fundo
-  const nev = nevoa(g, rnd, FHALF, FZ, (x, lz) => (Math.hypot(x - 58, lz + 84) < 28 ? -1 : agua(x, lz + FZ) > BEIRA ? 0.3 + Math.max(0, lz) / 260 : -0.4), "#c8ceb0");
+  const nev = nevoa(g, rnd, FHALF, FZ, (x, lz) => (Math.hypot(x - 174, lz + 240) < 30 || Math.hypot(x - 300, lz - 134) < 30 ? -1 : agua(x, lz + FZ) > BEIRA ? 0.2 + Math.max(0, lz) / 900 : -0.4), "#c8ceb0");
 
   // ------------------------------------------------------------------ chão, grama e minimapa
   const zero = () => 0, nada = () => false;
@@ -158,7 +159,7 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
     },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: agua(x, z) + 0.7 }), forest: (x, z) => mata(x, z) * 0.5, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_F[0], z: CHEGADA_F[1] },
-    -0.6, 146,
+    -0.6, 88,
   );
   const { canvas: minimap, ctx } = desenhaMini(0, FZ, FHALF, (x, z) => {
     if (tabua(x, z)) return [168, 132, 88];
@@ -170,10 +171,11 @@ export function buildBrejo(scene: THREE.Object3D): WorldBuild {
     const f = mata(x, z), w = bioma(x, z);
     return [Math.round(112 - f * 44 + w.dry * 40), Math.round(130 - f * 38 + w.dry * 12), Math.round(74 - f * 24)];
   });
-  const casa = (x: number, lz: number, w: number, d: number, c = "#6a4e34") => { ctx.fillStyle = c; ctx.fillRect(x - w / 2 + FHALF, lz - d / 2 + FHALF, w, d); };
+  const I = ILHAS.brejo, casa = (x: number, lz: number, w: number, d: number, c = "#6a4e34") => { const [X, Z] = I.leva(x, lz); ctx.fillStyle = c; ctx.fillRect(X - w / 2 + FHALF, Z - d / 2 + FHALF, w, d); };
   for (const [x, lz, w, d] of [[-56, 8, 6, 4], [-38, 26, 6, 5], [-56, 26, 5, 4], [-34, 9, 5, 4], [96, 6, 7, 5], [48, 24, 8, 5]]) casa(x, lz, w, d);
   casa(44, 99, 10, 8, "#7a5a3c"), casa(2, 112, 9, 2, "#8a857a");
-  for (const [x, z, r, c] of [[44, -30, 8, "#a8a08c"], [62, 72, 3, "#8a3a34"]] as const) (ctx.fillStyle = c), ctx.beginPath(), ctx.arc(x + FHALF, z + FHALF, r, 0, 7), ctx.fill();
+  for (const [x, z, r, c] of [[44, -30, 8, "#a8a08c"], [62, 72, 3, "#8a3a34"]] as const) (ctx.fillStyle = c), ctx.beginPath(), ctx.arc(I.leva(x, z)[0] + FHALF, I.leva(x, z)[1] + FHALF, r, 0, 7), ctx.fill();
+  for (const [k, [x, z]] of Object.entries(NOVOS_F)) if (k !== "tabuado") (ctx.fillStyle = "#8a7450"), ctx.beginPath(), ctx.arc(x + FHALF, z + FHALF, 2.6, 0, 7), ctx.fill();
 
   abre();
   pintaCasas(ctx, casas, -FHALF, FZ - FHALF);

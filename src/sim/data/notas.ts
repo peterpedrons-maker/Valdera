@@ -1,6 +1,6 @@
 import { BZ, NOVOS_B } from "./baixada";
 import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
-import { FZ } from "./brejo";
+import { FZ, NOVOS_F } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
 import { ILHAS } from "./ilhas";
 import type { Mapa } from "./passagens";
@@ -15,13 +15,14 @@ const E = (x: number, lz: number, titulo: string, texto: string) => antigo("estr
 const O = (x: number, lz: number, titulo: string, texto: string) => antigo("morro", MZ, x, lz, titulo, texto);
 const V = (x: number, lz: number, titulo: string, texto: string) => antigo("baixada", BZ, x, lz, titulo, texto);
 const W = (x: number, lz: number, titulo: string, texto: string) => antigo("breu", DZ, x, lz, titulo, texto);
-const F = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + FZ, titulo, texto });
+const F = (x: number, lz: number, titulo: string, texto: string) => antigo("brejo", FZ, x, lz, titulo, texto);
 // Vale do Trigal: lugar do marco + quanto pro lado fica quem lê
 const T = ([x, z]: readonly [number, number, ...number[]], dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: x + dx, z: z + dz, titulo, texto });
 const e = (id: keyof typeof NOVOS_E, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_E[id][0] + dx, z: NOVOS_E[id][1] + dz + EZ, titulo, texto });
 const o = (id: keyof typeof NOVOS_M, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_M[id][0] + dx, z: NOVOS_M[id][1] + dz + MZ, titulo, texto });
 const b = (id: keyof typeof NOVOS_B, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_B[id][0] + dx, z: NOVOS_B[id][1] + dz + BZ, titulo, texto });
 const d = (id: keyof typeof NOVOS_D, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_D[id][0] + dx, z: NOVOS_D[id][1] + dz + DZ, titulo, texto });
+const f = (id: keyof typeof NOVOS_F, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_F[id][0] + dx, z: NOVOS_F[id][1] + dz + FZ, titulo, texto });
 export const NOTAS: Nota[] = [
   // ---- Vale do Trigal, da cidade pro norte
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
@@ -224,6 +225,22 @@ export const NOTAS: Nota[] = [
   d("fiacao", 0, 2, "Fiação", "Separado por tamanho, do menor pro maior. O sino de vaca, às vezes, toca."),
   d("muda", 0, 2, "Tábua da muda", "“Pinheiro do Mestre Amâncio. Não corte, não coce, não encoste.”"),
   d("volta", 0, 10, "A mesa", "Quarenta pratos. A regra é uma só: ninguém se senta antes deles."),
+  // ---- Brejo Fundo: os lugares do mapa grande
+  f("canavial", 0, 1, "Moenda", "A cana subiu com a água e continuou subindo. A última que entrou nos rolos ainda está na boca."),
+  f("pitus", 0, 1, "Rodas de estaca", "Pitu entra andando de costas e não acha a saída. Estes acharam, e gostaram do lugar."),
+  f("farinha", 0, 1, "Casa de farinha", "A última massa ficou no tipiti, pingando. A sanguessuga prefere mandioca a gente, mas não muito."),
+  f("ponte", 0, 1, "Ponte Caída", "Foi feita pra passar por cima de um ribeirão de três palmos. Quando a água veio, passou por cima dela."),
+  f("escola", 2, 1, "Lousa", "A aula parou no nove vezes nove. No dia seguinte a água estava no quadro, e a professora virou a lousa pro telhado."),
+  f("garcas", 0, 1, "Ninhal", "Mil garças por noite. Escolheram os galhos mortos porque neles se vê quem vem."),
+  f("celeiro", 0, 2, "Celeiro à Deriva", "Soltou-se com a colheita dentro e andou duzentos metros. Os catadores consideram achado."),
+  f("mangue", 2, 0, "Canoa na raiz", "Alguém amarrou a canoa aqui e foi a pé. A árvore cresceu e guardou."),
+  f("sino", 4, 1, "O sino", "Tiraram da vila antes dos móveis. A corda desce até onde era a praça, e às sete alguém puxa."),
+  f("arado", 0, 0, "Arado", "O dono disse que terminava a leira. A água chegou na canela, no joelho, e ele disse que terminava."),
+  f("sangradouro", 5, 0, "Bandeirinha", "Três verões de pá pra dar saída à água. Daqui até lá faltam cinco metros."),
+  f("prego", 0, 1, "Portas", "Cada porta tem o risco da altura de uma criança. O preço é maior quando o risco tem nome."),
+  f("casca", 0, 1, "Ninho", "Capim, osso e casca de sessenta anos. Tem duas com a beirada ainda branca."),
+  f("dona", -3, 1, "Tanque da Dona", "Três por pessoa, nunca mais. A que não aprendeu a parar ganhou um tanque só pra ela, com grade."),
+  f("tabuado", 9, 10, "Mesa do Tabuado", "Cada criança que nasce ganha uma canoa. A menor da vila já tem a dela no cavalete."),
   // ---- Brejo Fundo
   F(-2, -108, "Pedra do aqueduto", "O número gravado é de um arco da Estrada Velha. Quando os arcos caíram, a água desceu por aqui e trouxe as pedras."),
   F(59, -66, "Régua do cais", "Um risco por ano. O vermelho é do ano em que baixou um palmo, e só daquela vez."),

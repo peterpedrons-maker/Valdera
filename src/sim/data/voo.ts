@@ -21,7 +21,7 @@ export const POLEIROS: Poleiro[] = [
   { mapa: "estrada", nome: "Posto da Estrada", x: -21, z: 357 + EZ, desce: [-18, 359 + EZ], sai: [34, 250 + EZ], vem: [150, 280 + EZ] },
   { mapa: "morro", nome: "Pouso dos Canteiros", x: 26, z: 343 + MZ, desce: [23, 347 + MZ], sai: [40, 236 + MZ], vem: [-120, 290 + MZ] },
   { mapa: "breu", nome: "Pouso da Lanterna", x: -349, z: 138 + DZ, desce: [-349, 134 + DZ], sai: [-262, 60 + DZ], vem: [-262, 196 + DZ] },
-  { mapa: "brejo", nome: "Porto das Estacas", x: 85, z: -96 + FZ, desce: [82, -92 + FZ], sai: [40, -30 + FZ], vem: [92, -26 + FZ] },
+  { mapa: "brejo", nome: "Porto das Estacas", x: 201, z: -252 + FZ, desce: [198, -248 + FZ], sai: [130, -170 + FZ], vem: [280, -170 + FZ] },
 ];
 export const poleiroDe = (m: Mapa) => POLEIROS.find((p) => p.mapa === m);
 export const PRECO_VOO: Partial<Record<Mapa, number>> = { vale: 100, estrada: 150, morro: 260, breu: 380, brejo: 460 }; // pelo destino

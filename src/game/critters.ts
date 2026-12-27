@@ -270,9 +270,9 @@ export class Critters {
   // bichos do Brejo Fundo: os do porto, e pato no raso, sempre aos pares
   povoaBrejo() {
     const r = rng(7727);
-    this.add("cao", 52, FZ - 84, [52, FZ - 84, 2.4], 1, 2);
-    for (let i = 0; i < 4; i++) this.add("galinha", 34 + r() * 3, FZ - 90 + r() * 2, [35, FZ - 90, 2.2], 1, r() * 6);
-    for (let i = 0, n = 0; i < 900 && n < 11; i++) {
+    this.add("cao", 168, FZ - 240, [168, FZ - 240, 2.4], 1, 2), this.add("cao", 303, FZ + 144, [303, FZ + 144, 2.4], 1, 2);
+    for (let i = 0; i < 8; i++) this.add("galinha", (i % 2 ? 326 : 150) + r() * 3, FZ + (i % 2 ? 140 : -246) + r() * 2, [i % 2 ? 327 : 151, FZ + (i % 2 ? 140 : -246), 2.2], 1, r() * 6);
+    for (let i = 0, n = 0; i < 7000 && n < 60; i++) {
       const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
       if (a < 1.2 || a > 4 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
       for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);

@@ -41,6 +41,25 @@ export class Terra {
       return s >= 1 ? v / s : v + (1 - s) * f(X / this.k, Z / this.k);
     };
   }
+  // conta de desenho miúdo (ondinha da margem, sorteio de moita): na ilha, a mesma de antes; fora, corre solta, sem esticar
+  mistura(f: (x: number, z: number) => number): (x: number, z: number) => number {
+    if (this.k === 1) return f;
+    return (X, Z) => {
+      for (const i of this.ilhas) {
+        const d = Math.hypot(X - i.dx - i.x, Z - i.dz - i.z) - i.r;
+        if (d > 12) continue;
+        const w = Math.min(1, 1 - d / 12);
+        return w >= 1 ? f(X - i.dx, Z - i.dz) : w * f(X - i.dx, Z - i.dz) + (1 - w) * f(X, Z);
+      }
+      return f(X, Z);
+    };
+  }
+  // o que fica na redondeza de uma ilha (poço, aterro) vai com ela, mesmo de fora do disco
+  junto(x: number, z: number): P2 {
+    let b = this.ilhas[0], bd = 1e9;
+    for (const i of this.ilhas) { const d = Math.hypot(x - i.x, z - i.z) - i.r; if (d < bd) (bd = d), (b = i); }
+    return [x + b.dx, z + b.dz];
+  }
   // conta que só existe dentro das ilhas (terreiro)
   nasIlhas(f: (x: number, z: number) => number): (x: number, z: number) => number {
     if (this.k === 1) return f;
@@ -88,7 +107,11 @@ export const ILHAS: Record<Mapa, Terra> = {
     ["resineiro", -62, 84, 18], ["cumbucas", -22, 90, 18], ["fornos", 40, 88, 19], ["serraria", 90, 108, 20], ["toca", -84, 8, 20], ["pinguela", 94, 46, 17], ["derrubada", 44, 40, 21], ["roda", -40, -14, 17], ["oco", -82, -34, 17],
     ["rancho", 50, 3, 19], ["veu", -52, -70, 17], ["mae", 8, -34, 20], ["casulos", 108, -58, 24], ["torre", 2, -112, 24], ["sul", 0, 122, 26, 0, 382], // com a descida pro Brejo
   ]),
-  brejo: new Terra(1, []),
+  brejo: new Terra(ESCALA, [
+    ["norte", -5, -122, 24, -5, -382], // com a chegada da Mata do Breu
+    ["porto", 58, -78, 42], ["arrozal", -46, -92, 18], ["talhas", -92, -70, 17], ["curral", 92, -38, 17], ["varal", -46, -44, 17], ["eira", 44, -30, 17], ["canoas", -92, -14, 18], ["alambique", 96, 12, 17],
+    ["varzea", -46, 17, 22], ["jangada", 48, 30, 18], ["tanques", -94, 50, 18], ["coreto", 62, 72, 17], ["dique", -38, 92, 19], ["sul", 24, 106, 36, 28, 366], // comporta e moinho
+  ]),
 };
 // lugar antigo de um mapa, em quadrados do mundo
 export const noMundo = (m: Mapa, x: number, lz: number): P2 => { const [X, Z] = ILHAS[m].leva(x, lz); return [Math.round(X), Math.round(Z) + MEIO[m]]; };

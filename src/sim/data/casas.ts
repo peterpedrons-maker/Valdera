@@ -120,11 +120,15 @@ export const CASAS: Casa[] = [
   v("volta-botica", "mezinha", "Botica do Leôncio", 203, -125 + D, 10),
   v("volta-casa", "lar", "Casa da Filomena", 164, -103 + D, 10, 1),
   // ---- Porto das Estacas: cidade de pescador (Brejo Fundo)
-  v("porto-estalagem", "estalagem", "Estalagem do Remo", 40, -99 + F, 12),
-  v("porto-forja", "forja", "Forja do Belmiro", 56, -99 + F, 10, 3, "pedra"),
-  v("porto-botica", "mezinha", "Botica da Amparo", 71, -99 + F, 10),
-  v("porto-peixaria", "peixaria", "Peixaria da Rosalva", 69, -75 + F, 12),
-  v("porto-deposito", "deposito", "Depósito do Porto", 44, -75 + F, 10),
+  v("porto-estalagem", "estalagem", "Estalagem do Remo", 156, -255 + F, 12),
+  v("porto-forja", "forja", "Forja do Belmiro", 172, -255 + F, 10, 3, "pedra"),
+  v("porto-botica", "mezinha", "Botica da Amparo", 187, -255 + F, 10),
+  v("porto-peixaria", "peixaria", "Peixaria da Rosalva", 185, -231 + F, 12),
+  v("porto-deposito", "deposito", "Depósito do Porto", 160, -231 + F, 10),
+  // ---- Tabuado: vilarejo do sul do Brejo
+  v("tabuado-estalagem", "estalagem", "Estalagem do Tabuado", 286, 125 + F, 12),
+  v("tabuado-botica", "mezinha", "Botica do Domício", 314, 125 + F, 10),
+  v("tabuado-casa", "lar", "Casa da Clotilde", 318, 151 + F, 10, 1),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);

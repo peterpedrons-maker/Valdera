@@ -11,7 +11,7 @@ import { fora, serra } from "./data/contornos";
 import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
 import { BARRANCOS_B, BHALF, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
 import { BARRANCOS_D, DHALF, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
-import { BARRANCOS_F, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
+import { BARRANCOS_F, FHALF, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
 import { ATERRO, BARRANCOS, EHALF, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
 import { BARRANCOS_M, MHALF, MZ, PLANOS_M, morroX, naMorro } from "./data/morro";
 
@@ -82,7 +82,7 @@ function brejoBase(x: number, z: number): number {
   const h = 0.5 + 0.35 * Math.sin(x * 0.07 + 0.9) * Math.sin(lz * 0.061 + 0.2) + 0.25 * Math.sin(x * 0.031 - lz * 0.043);
   let flat = 1;
   for (const [cx, cz, i, b] of PLANOS_F) flat *= ss(i, b, Math.hypot(x - cx, lz - cz));
-  const pass = lz < -95 ? ss(5, 17, Math.abs(x - NORTE_F)) : lz > 95 ? ss(5, 16, Math.abs(x - canalX(lz))) : 1;
+  const pass = lz < 45 - FHALF ? ss(5, 17, Math.abs(x - NORTE_F)) : lz > FHALF - 35 ? ss(5, 16, Math.abs(x - canalX(lz))) : 1;
   return h * flat * ss(0.6, 8, -u) - 0.3 * ss(-0.4, 0.9, a) - 0.85 * ss(BEIRA, BEIRA + 2.4, a) + serra("brejo", x, lz) * 13 * pass;
 }
 export function terrainBase(x: number, z: number): number {

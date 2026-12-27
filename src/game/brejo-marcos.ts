@@ -6,23 +6,32 @@ import { barrelGeo, hayGeo, merge, rng, woodpileGeo } from "./props";
 import { CELL, placed, standing, tube } from "./flora";
 import { type Site, ball, box, cyl, lathe, poleiro, pot, sack, smooth } from "./village";
 import { DRAW, instanced } from "./mapa";
-import { CAIS, FZ, MARCOS_F as M, NIVEL, BEIRA, VOLTAS_F, agua, noCaminho, tabua } from "../sim/data/brejo";
+import { CAIS, CAIS0, FZ, MARCOS_F as M, NIVEL, BEIRA, VOLTAS_F, agua as agua0, noCaminho as noCaminho0, tabua } from "../sim/data/brejo";
+import { ILHAS } from "../sim/data/ilhas";
+import { brejoNovos } from "./brejo-novos";
 import { terrainH } from "../sim/terrain";
 import type { WorldBuild } from "./world";
-import { add, barraca, bau, caixas, caveira, cerca, fogo, mv, osso, pau, pedra, placa, sombra, usaMapa, viga } from "./estrada-marcos";
+import { add, barraca, bau, caixas, caveira, cerca, fogo, mv, naIlha, osso, pau, pedra, placa, sombra, usaMapa, viga } from "./estrada-marcos";
 
 // Construções e marcos do Brejo Fundo (história em sim/data/brejo.ts), um grupo por lugar. Posições em z local.
 // Três épocas: a Várzea, que está debaixo d'água; o que a vila inventou pra viver em cima dela; e o que os catadores tiram de lá.
 // Madeira cinza é velha e molhada. Madeira clara é do porto, e deste ano.
 type V3 = [number, number, number];
 type Geo = THREE.BufferGeometry;
-const VE = "#5c5548", VET = "#8a8270", NO = "#76674f", NOT = "#a08e70", FE = "#5a5c66", FET = "#8a8d98", BAR = "#a8603c", BART = "#d48e5e", CO = "#b0683a", COT = "#e8a468", CAPIM = "#a89a5c";
+export const VE = "#5c5548", VET = "#8a8270", CAPIM = "#a89a5c";
+const NO = "#76674f", NOT = "#a08e70", FE = "#5a5c66", FET = "#8a8d98", BAR = "#a8603c", BART = "#d48e5e", CO = "#b0683a", COT = "#e8a468";
 const chato = (g: Geo, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(g, c, p, { tex: 0, top: t, vary: 0, r });
 const pano = (w: number, h: number, d: number, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(box(w, h, d, Math.min(w, h, d) * 0.3), c, p, { surf: SURF.pano, top: t, r });
 const ferro = (g: Geo, p: V3, r: V3 = [0, 0, 0]) => pc(g, FE, p, { surf: SURF.ferro, top: FET, r });
-const velha = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], s = 1) => viga(w, h, d, p, r, VE, VET, s);
-const nova = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], s = 1) => viga(w, h, d, p, r, s % 3 ? NO : "#837257", s % 3 ? NOT : "#ae9b7a", s);
-const mole = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => void (add(S, p, x, lz, ry).userData.soft = true);
+export const velha = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], s = 1) => viga(w, h, d, p, r, VE, VET, s);
+export const nova = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], s = 1) => viga(w, h, d, p, r, s % 3 ? NO : "#837257", s % 3 ? NOT : "#ae9b7a", s);
+export const mole = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => void (add(S, p, x, lz, ry).userData.soft = true);
+
+// caminho e água vistos das medidas antigas da ilha que se está desenhando
+let IX = 0, IZ = 0;
+const noCaminho = (x: number, z: number, pad = 0) => noCaminho0(x + IX, z + IZ, pad), agua = (x: number, z: number) => agua0(x + IX, z + IZ);
+// etiqueta de catador: quantas moedas
+export const chapaDePreco = (x: number, y: number, z: number): Geo[] => [chato(box(0.26, 0.18, 0.02), "#e8dcc0", [x, y, z + 0.1], [0, 0, 0.1]), chato(box(0.12, 0.03, 0.01), "#4a3a2a", [x, y, z + 0.115], [0, 0, 0.1])];
 
 // ------------------------------------------------------------------ o que boia: a placa de vídeo soma o relevo a tudo, e aqui o relevo é o fundo.
 // A altura do fundo é descontada ponto a ponto; y = 0 é o chão seco, e a água fica em NIVEL.
@@ -30,14 +39,14 @@ export function nivela(x: number, z: number): number {
   const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j;
   return (terrainH(i, j) * (1 - u) + terrainH(i + 1, j) * u) * (1 - v) + (terrainH(i, j + 1) * (1 - u) + terrainH(i + 1, j + 1) * u) * v;
 }
-function boia(S: Site, p: Geo[], x = 0, lz = 0, ry = 0) {
+export function boia(S: Site, p: Geo[], x = 0, lz = 0, ry = 0) {
   const m = add(S, p, x, lz, ry), a = m.geometry.attributes.position, c = Math.cos(ry), s = Math.sin(ry);
-  for (let i = 0; i < a.count; i++) a.setY(i, a.getY(i) - nivela(x + a.getX(i) * c + a.getZ(i) * s, m.position.z - a.getX(i) * s + a.getZ(i) * c));
+  for (let i = 0; i < a.count; i++) a.setY(i, a.getY(i) - nivela(IX + x + a.getX(i) * c + a.getZ(i) * s, IZ + m.position.z - a.getX(i) * s + a.getZ(i) * c));
   m.geometry.computeBoundingSphere();
   m.userData.soft = true;
   return m;
 }
-const fecha = (S: Site, x: number, lz: number, w: number, d: number, ry = 0) => {
+export const fecha = (S: Site, x: number, lz: number, w: number, d: number, ry = 0) => {
   const c = Math.cos(ry), s = Math.sin(ry);
   for (let i = -w / 2; i <= w / 2 + 0.01; i += 0.7) for (let j = -d / 2; j <= d / 2 + 0.01; j += 0.7) S.block(x + i * c + j * s, lz - i * s + j * c + FZ, 0.45);
 };
@@ -59,12 +68,12 @@ function casco(L: number, W: number, H: number, c: string, t: string, dentro = "
   for (const s of [-1, 1]) q.push(tube(Array.from({ length: 9 }, (_, i): V3 => { const u = 0.02 + (i / 8) * 0.96; return [s * larg(u) * W * 0.53, H * 0.92 + H * 0.34 * (u - 0.45) ** 2 * 4, (u - 0.5) * L]; }), Array(9).fill(0.035 * Math.min(1.6, W)), t, t, 5, 0, DETAIL.wood));
   return q;
 }
-const canoa = (seed: number): Geo[] => { const c = [["#6a5440", "#9a8064"], ["#5a5a4a", "#8c8c74"], ["#6e4a34", "#a07656"]][seed % 3]; return [...casco(3.2, 0.92, 0.36, c[0], c[1], "#3e3024", 0.25), viga(0.8, 0.05, 0.2, [0, 0.3, -0.7]), viga(0.8, 0.05, 0.2, [0, 0.3, 0.5])]; };
-const bote = (c: string, t: string): Geo[] => [...casco(3.3, 1.25, 0.46, c, t), viga(1.12, 0.06, 0.26, [0, 0.34, -0.55]), viga(1.05, 0.06, 0.26, [0, 0.34, 0.45]), pau([0.2, 0.46, -0.1], 2.2, 0.03, [1.45, 0.25, 0], "#8a6440", "#b88e5e"), viga(0.17, 0.03, 0.5, [0.44, 0.44, 0.98], [0.08, 0.25, 0])];
+export const canoa = (seed: number): Geo[] => { const c = [["#6a5440", "#9a8064"], ["#5a5a4a", "#8c8c74"], ["#6e4a34", "#a07656"]][seed % 3]; return [...casco(3.2, 0.92, 0.36, c[0], c[1], "#3e3024", 0.25), viga(0.8, 0.05, 0.2, [0, 0.3, -0.7]), viga(0.8, 0.05, 0.2, [0, 0.3, 0.5])]; };
+export const bote = (c: string, t: string): Geo[] => [...casco(3.3, 1.25, 0.46, c, t), viga(1.12, 0.06, 0.26, [0, 0.34, -0.55]), viga(1.05, 0.06, 0.26, [0, 0.34, 0.45]), pau([0.2, 0.46, -0.1], 2.2, 0.03, [1.45, 0.25, 0], "#8a6440", "#b88e5e"), viga(0.17, 0.03, 0.5, [0.44, 0.44, 0.98], [0.08, 0.25, 0])];
 // peixe pendurado
-const peixe = (p: V3, k = 1, s = 0): Geo[] => [smooth(ball(0.12 * k), s % 2 ? "#8a9aa0" : "#a08e78", p, [0.42, 1.9, 0.8], s % 2 ? "#d4e0e4" : "#dcc8a8", DETAIL.none), chato(new THREE.ConeGeometry(0.075 * k, 0.13 * k, 4), s % 2 ? "#7a8a90" : "#907e68", [p[0], p[1] - 0.26 * k, p[2]])];
+export const peixe = (p: V3, k = 1, s = 0): Geo[] => [smooth(ball(0.12 * k), s % 2 ? "#8a9aa0" : "#a08e78", p, [0.42, 1.9, 0.8], s % 2 ? "#d4e0e4" : "#dcc8a8", DETAIL.none), chato(new THREE.ConeGeometry(0.075 * k, 0.13 * k, 4), s % 2 ? "#7a8a90" : "#907e68", [p[0], p[1] - 0.26 * k, p[2]])];
 // rede em pé entre dois paus: malha larga, com barriga e boia de cortiça
-function rede(w: number, h: number, seed: number, c = "#b8ac88"): Geo[] {
+export function rede(w: number, h: number, seed: number, c = "#b8ac88"): Geo[] {
   const q: Geo[] = [], nx = Math.round(w / 0.34), ny = Math.round(h / 0.3), at = (i: number, j: number): V3 => { const u = i / nx, v = j / ny; return [(u - 0.5) * w, 0.3 + h * (1 - v) - Math.sin(u * Math.PI) * 0.42 * (1 - v * 0.6), Math.sin(u * 5 + seed) * 0.06 * v]; };
   const fio = (a: V3, b: V3) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); q.push(chato(new THREE.BoxGeometry(L, 0.017, 0.017), c, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], "#e0d6b4")); };
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i * 7 + j * 5 + seed) % 11) (i + j) % 2 ? fio(at(i, j), at(i + 1, j + 1)) : fio(at(i + 1, j), at(i, j + 1));
@@ -72,14 +81,14 @@ function rede(w: number, h: number, seed: number, c = "#b8ac88"): Geo[] {
   for (let i = 1; i < nx; i += 2) q.push(smooth(ball(0.07), "#a87848", at(i, 0), [1.3, 0.8, 0.8], "#d8ac78", DETAIL.none));
   return q;
 }
-function varalDeRede(S: Site, x: number, lz: number, w: number, ry: number, seed: number) {
+export function varalDeRede(S: Site, x: number, lz: number, w: number, ry: number, seed: number) {
   const c = Math.cos(ry), s = Math.sin(ry);
   add(S, [-1, 1].map((k) => pau([k * (w / 2 + 0.05), 1.05, 0], 2.3, 0.075, [0, 0, k * -0.05], VE, VET)), x, lz, ry), mole(S, rede(w, 1.7, seed), x, lz, ry);
   for (let i = -w / 2; i <= w / 2; i += 0.7) S.block(x + i * c, lz - i * s + FZ, 0.35);
   sombra(S, x, lz, w * 0.45, 0.4);
 }
 // luminária de óleo de peixe num poste baixo
-function poste(S: Site, x: number, lz: number, aceso = true) {
+export function poste(S: Site, x: number, lz: number, aceso = true) {
   add(S, [pau([0, 1.1, 0], 2.3, 0.075, [0, 0, 0], VE, VET), viga(0.5, 0.06, 0.06, [0.2, 2.16, 0]), ...lantern(0.4, 1.86, 0)], x, lz), sombra(S, x, lz, 0.6);
   if (aceso) S.lamps.push([x + 0.4, 1.8, lz + 0.1 + FZ]);
 }
@@ -121,7 +130,7 @@ function passarelas(S: Site) {
   if (est.length) S.g.add(instanced(pau([0, -0.1, 0], 1.7, 0.085, [0, 0, 0], VE, VET), S.mat, est, true, DRAW.mid));
 }
 // ------------------------------------------------------------------ Porto das Estacas: a única terra que sobrou, e a vila que se mudou pra cima da água
-function palafita(S: Site, x: number, lz: number, ry: number, cor: string, corT: string, seed: number) {
+export function palafita(S: Site, x: number, lz: number, ry: number, cor: string, corT: string, seed: number) {
   const p: Geo[] = [], A = 1.15, W = 3.5, D = 2.9, H = 2.0;
   for (const a of [-1.9, 0, 1.9]) for (const b of [-1.55, 1.9]) p.push(pau([a, -0.2, b], 2.9, 0.12, [0, 0, (a + b) * 0.01], VE, VET));
   for (const s of [-1, 1]) p.push(velha(4.2, 0.09, 0.09, [0, 0.3, s * 1.72], [0, 0, s * 0.42]));
@@ -145,7 +154,7 @@ function porto(S: Site) {
   // a estacada: a beira inteira da vila é segura por pau, e dá nome ao lugar
   const E: Geo[] = [];
   for (let x = 30; x < 86; x += 0.36) for (let z = -72; z < -56; z += 0.25) if (agua(x, z + FZ) > 0.5) {
-    if (CAIS.every(([ax]) => Math.abs(x - ax) > 2.2)) E.push(pau([x, 0.08, z], 1.2 + r() * 0.35, 0.1 + r() * 0.03, [(r() - 0.5) * 0.12, 0, (r() - 0.5) * 0.12], r() < 0.3 ? NO : VE, r() < 0.3 ? NOT : VET));
+    if (CAIS0.every(([ax]) => Math.abs(x - ax) > 2.2)) E.push(pau([x, 0.08, z], 1.2 + r() * 0.35, 0.1 + r() * 0.03, [(r() - 0.5) * 0.12, 0, (r() - 0.5) * 0.12], r() < 0.3 ? NO : VE, r() < 0.3 ? NOT : VET));
     break;
   }
   mole(S, E);
@@ -387,7 +396,7 @@ function moinho(S: Site, spin: WorldBuild["spinners"]) {
   // instância de uma só: assim o relevo é somado pelo meio da roda, e ela gira sem entortar
   const m = new THREE.InstancedMesh(merge(g), S.mat, 1), pai = new THREE.Group(), wx = x - 3, wz = z + D / 2 + 1 + FZ;
   m.setMatrixAt(0, new THREE.Matrix4()), m.frustumCulled = false;
-  pai.position.set(wx, 1.25 - nivela(wx, wz), wz), m.castShadow = m.receiveShadow = true, m.userData.soft = true, pai.add(m), S.g.add(pai), spin.push({ obj: m, speed: -0.32 });
+  pai.position.set(wx, 1.25 - nivela(wx + IX, wz + IZ), wz), m.castShadow = m.receiveShadow = true, m.userData.soft = true, pai.add(m), S.g.add(pai), spin.push({ obj: m, speed: -0.32 });
   fecha(S, x - 3, z + D / 2 + 1, 5.4, 1.4);
   // o portal que se vê: a água bate na verga
   boia(S, [chato(arch(1.9, 1.5, 0.2), "#0a100e", [x + 2.6, -0.5, z + D / 2 + 0.12]), ...[-1, 1].map((s) => pc(box(0.4, 1.9, 0.5, 0.05), C.cut, [x + 2.6 + s * 1.15, 0.3, z + D / 2 + 0.2], { surf: SURF.pedra, top: C.cutT })), pc(box(2.9, 0.42, 0.55, 0.05), C.cut, [x + 2.6, 1.32, z + D / 2 + 0.2], { surf: SURF.pedra, top: C.cutT }), ...mv(bote("#5a4a3a", "#8a765e"), x + 6.8, z + 5.2, 0.5, NIVEL - 0.1)]);
@@ -424,22 +433,16 @@ function comporta(S: Site) {
 }
 // ------------------------------------------------------------------ Aterro Velho e beira dos caminhos
 function aterro(S: Site) {
-  const p: Geo[] = [], r = rng(2161);
+  const p: Geo[] = [];
   // pedra do aqueduto, que desceu com a água lá da Estrada Velha: uma aduela inteira e o cano de barro
   p.push(...mv([pc(arch(2.6, 1.7, 0.9), C.cut, [0, 0, 0], { surf: SURF.cantaria, top: C.cutT })].map((g) => g.rotateX(-1.25)), 1.2, -108.6, 0.5, 0.35), pedra(1.5, 0.8, 1, [3.6, 0.3, -110.4], [0.2, 0.5, 0.1], 2), pedra(1.1, 0.7, 0.9, [4.6, 0.25, -108.2], [0, 1.1, 0.2], 4), smooth(new THREE.CylinderGeometry(0.42, 0.42, 1.8, 14, 1, true), BAR, [3.2, 0.36, -107.4], 1, BART, DETAIL.plaster, [0, 0.7, 1.57]));
   add(S, p), sombra(S, 1.6, -108.8, 1.9), sombra(S, 3.9, -109, 1.9);
-  // marcos de estaca na beira do aterro, com fita: até onde é firme
-  for (let lz = -118, i = 0; lz < 92; lz += 9, i++) {
-    const a = VOLTAS_F[0].p, k = a.findIndex((q) => q[1] > lz), t = (lz - a[k - 1][1]) / (a[k][1] - a[k - 1][1]), x = a[k - 1][0] + (a[k][0] - a[k - 1][0]) * t + (i % 2 ? 3.1 : -3.1);
-    if (noCaminho(x, lz + FZ, 0.3) || Math.hypot(x - 2, lz - 98) < 9) continue;
-    if (i % 3 === 0) poste(S, x, lz);
-    else mole(S, [pau([x, 0.5, lz], 1.6, 0.075, [(r() - 0.5) * 0.12, 0, (r() - 0.5) * 0.12], VE, VET), pano(0.2, 0.34, 0.05, "#b8483a", [x + 0.12, 1.08, lz], [0, 0, 0.1], "#e87a64")]);
-  }
-  placa(S, -4.4, -82.6, [0, Math.PI, Math.PI / 2]), placa(S, 5.6, -29.6, [0, -Math.PI / 2]), placa(S, -4.2, 10.4, [Math.PI, Math.PI / 2]), placa(S, 0.6, 72.6, [0, Math.PI]);
-  // bote largado na beira, e espinhel de pescador: gente do porto ainda vem aqui
-  for (const [x, z, a] of [[-14, -58, 0.8], [30, -14, 2.1], [84, 36, 0.4], [-76, -34, 1.2], [-60, 60, 2.6], [22, 62, 0.2]] as const) if (!noCaminho(x, z + FZ, 1.6) && agua(x, z + FZ) > 1) boia(S, mv(z > 40 ? canoa(3) : bote("#6a5a48", "#94846c"), 0, 0, 0, NIVEL - 0.1), x, z, a), fecha(S, x, z, 0.8, 2.6, a);
 }
 export function buildMarcosBrejo(S: Site, spin: WorldBuild["spinners"]) {
-  usaMapa(FZ, noCaminho);
-  passarelas(S), porto(S), arrozal(S), talhas(S), curral(S), varal(S), eira(S), canoas(S), varzea(S), alambique(S), jangada(S), tanques(S), coreto(S), dique(S), moinho(S, spin), comporta(S), aterro(S);
+  const na = (id: string, ...f: ((S: Site) => void)[]) => { [IX, IZ] = ILHAS.brejo.desl(id); naIlha(S, "brejo", FZ, noCaminho0, id, ...f); IX = IZ = 0; };
+  usaMapa(FZ, noCaminho0);
+  passarelas(S);
+  na("norte", aterro), na("porto", porto), na("arrozal", arrozal), na("talhas", talhas), na("curral", curral), na("varal", varal), na("eira", eira), na("canoas", canoas), na("varzea", varzea), na("alambique", alambique);
+  na("jangada", jangada), na("tanques", tanques), na("coreto", coreto), na("dique", dique), na("sul", (D) => moinho(D, spin), comporta);
+  brejoNovos(S);
 }

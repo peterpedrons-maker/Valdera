@@ -8,6 +8,7 @@ const LEGUA_V: [number, number] = [14, -200 + MEIO.estrada], POSTO_V: [number, n
 const ENCOSTA_V: [number, number] = [-56, -24 + MEIO.morro], CANTEIROS_V: [number, number] = [5, 361 + MEIO.morro];
 const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [number, number] = [-348, 194 + MEIO.baixada];
 const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
+const TABUADO_V: [number, number] = [300, 137 + MEIO.brejo], PORTO_V: [number, number] = [174, -238 + MEIO.brejo];
 export interface Quest {
   id: string;
   title: string;
@@ -399,6 +400,32 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "fio-galdino", title: "Fio na altura do pescoço", monster: "aranha-gigante", n: 22, xp: 96000, gold: 6100, item: ["essencia-medio", 10], ask: "No leste, abaixo dos tocos que andam, elas fizeram ponte de um tronco no outro. Bonito, até. Só que o fio sai da ponte e vai atravessando a estrada, na altura de quem está sentado numa carroça. Perdi três chapéus. O quarto era meu preferido. Vinte e duas.", wait: "Agora ando com um pau em pé na frente da mula. Chegou aqui cortado no meio.", thanks: "Estrada limpa! Comprei chapéu novo. Olhe a aba." },
     viagem: [{ to: "breu", nome: "Pouso da Lanterna", cost: 90, chega: LANTERNA_V }],
   },
+  // ---- Tabuado: vilarejo do Brejo Fundo
+  doralice: {
+    hello: "Estalagem do Tabuado. A gente troca a rua um pedaço por ano. O resto do lugar troca sozinho.",
+    fim: "Dormi com a porta encostada. Encostada! Só entrou vento.",
+    quest: { id: "bagre-doralice", title: "Visita pela cozinha", monster: "bagre-andejo", n: 20, xp: 158000, gold: 9900, item: ["pocao-vida-m", 42], ask: "Bagre, aqui, quando a poça seca, levanta e anda até a outra. Eu acho bonito. Só que desde que o fundo encheu eles saem da Lavoura Funda, a oeste, do outro lado do aterro, e vão de porta em porta. Um entrou na cozinha, comeu o jantar e ficou olhando pro forno. Vinte. A frigideira eu tenho.", wait: "Ontem veio outro. Trouxe a família.", thanks: "Bagre no leite de coco, pra vila inteira. Coco não tem. Foi bagre no leite." },
+  },
+  domicio: {
+    hello: "Poção, repelente e bota de cano alto. A bota é alugada.",
+    fim: "Moí a última casca. Nenhuma estava quente. Pela primeira vez, nenhuma.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "casca-domicio", title: "Casca quente", monster: "lagarto-brejo", n: 24, xp: 172000, gold: 10800, item: ["essencia-medio", 16], ask: "Perto do moinho tem um ninho do tamanho desta botica. As cascas são velhas, e casca velha é remédio bom, então eu ia lá todo mês. Mês passado encostei a mão numa e estava quente. O bicho grande da comporta não está sozinho, entende? E os lagartos tomam conta. Vinte e quatro, e eu vou lá contar os ovos.", wait: "Eram três ovos inteiros. Hoje me disseram dois.", thanks: "Vazios. Os três. Ou não vingaram, ou já saíram. Vou escolher acreditar na primeira." },
+    depois: [{ id: "mangue-domicio", title: "Mato que respira", monster: "mosquito", n: 40, xp: 176000, gold: 11000, item: ["pocao-mana-m", 45], ask: "No oeste, abaixo dos tanques, fica o Mangue Fechado. É lá que nasce a febre daqui: água doce, sombra e sapo gordo pra picar. A vila inteira treme três dias por mês, e a gente já marca casamento pensando nisso. Quarenta mosquitos, de lá ou de onde encontrar.", wait: "Este mês o noivo tremeu na igreja. Acharam que era emoção.", thanks: "Quatro semanas sem febre! Tem gente que não sabe o que fazer com os três dias." }],
+  },
+  clotilde: {
+    hello: "Dou aula de manhã. A escola é aquele telhado. Os bancos a gente leva pra cima.",
+    fim: "Fiz a chamada inteira hoje. Todo mundo respondeu, e todo mundo estava vivo.",
+    quest: { id: "sino-clotilde", title: "Sino de baixo", monster: "afogado-brejo", n: 28, xp: 174000, gold: 10900, item: ["pedra-refino-medio", 14], ask: "A corda do sino da capela desce na água. Ninguém daqui puxa. Toca às sete, pontual, e os afogados saem todos ao mesmo tempo, em fila, de mochila nas costas. São os meus, entende? Eu dava aula naquele ano. Vinte e oito. Na escola ou na capela, onde você achar. Peça silêncio, que eles obedecem.", wait: "Hoje o sino tocou e eu quase fui.", thanks: "Risquei os nomes no livro de chamada. Com régua. Eles gostavam de coisa bem feita." },
+    depois: [{ id: "prego-clotilde", title: "A lousa está à venda", monster: "catador-brejo", n: 28, xp: 182000, gold: 12000, item: ["essencia-medio", 18], ask: "Sumiu uma carteira da escola. Fui ver, está no Tudo por um Prego, lá no sudoeste, com preço. Do lado dela tinha um berço, do lado do berço uma porta com nome de gente que eu conheço. Eles vendem a Várzea de volta pra quem perdeu, e sobem o preço se a pessoa chora. Vinte e oito.", wait: "Mandaram dizer que a lousa eles entregam em casa.", thanks: "Trouxeram a carteira. Sem cobrar! Tem o nome do meu irmão riscado embaixo." }],
+  },
+  zenobio: {
+    hello: "Pro Porto eu levo, por dentro, na vara. Sente no meio e não ponha a mão na água.",
+    fim: "Naveguei até o Sangradouro com a mão dentro d'água, só pra dizer que fui.",
+    quest: { id: "sangradouro-zenobio", title: "Cinco metros", monster: "sapo-boi", n: 24, xp: 160000, gold: 10000, item: ["pocao-vida-m", 42], ask: "Meu pai cavou aquela vala. Três verões, a vila toda na pá, pra água ter por onde sair. Faltavam cinco metros quando os sapos chegaram. Cinco! Está lá a bandeirinha. Fica logo aqui ao sul. Vinte e quatro sapos a menos, e eu levo a pá dele.", wait: "Medi de novo. São cinco metros e um palmo. O barranco cresceu.", thanks: "Cavei um metro hoje. Um! Agora são quatro." },
+    viagem: [{ to: "brejo", nome: "Porto das Estacas", cost: 110, chega: PORTO_V }],
+  },
   // ---- Porto das Estacas (Brejo Fundo, 28 a 36)
   januario: {
     hello: "Fechei a comporta no verão da seca e a vila bateu palma. Depois eu abri, e disso ninguém lembra.",
@@ -433,6 +460,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   genesio: {
     hello: "Aqui o peixe é grande porque só o grande escapou. Jogue a linha do cais, que dá fundo dos dois lados.",
+    viagem: [{ to: "brejo", nome: "Tabuado", cost: 110, chega: TABUADO_V, visto: "tabuado" }],
     quest: { id: "coreto", title: "Fora do tom", monster: "sapo-boi", n: 30, xp: 164000, gold: 10400, item: ["legs-cacada-*", 1], ask: "Domingo tinha banda no coreto. Meu pai tocava tuba. Na última vez a água já estava na cadeira da frente e ninguém levantou, porque era a valsa. Agora tem dois sapos lá que cantam a mesma valsa. Juro. Desafinado, mas é ela. Pesca nenhuma presta num raio de cem passos. Trinta sapos, e se der, traga a tuba.", wait: "Um puxa e o outro espera. Nunca fique na frente dos dois.", thanks: "Trouxe amassada, mas toca. Toquei meia valsa. O resto eu não lembrava." },
     depois: [
       { id: "cevado", title: "Linha de cento e vinte", monster: "cevado", n: 1, xp: 286000, gold: 17800, item: ["essencia-medio", 18], ask: "Três anzóis meus estão no mesmo peixe. Sei porque a linha sai do canal e entra por baixo do dique, direto pro moinho, e um dia ela puxou o barco. O barco, comigo dentro! Lá embaixo tem o tanque onde caía o farelo. Põe um peixe num lugar onde chove comida e espera sessenta anos. Eu não quero comer. Quero saber de que tamanho ficou.", wait: "Se ele abrir a boca, não fique na frente. Fique atrás. O rabo também bate, mas não engole.", thanks: "Desse tamanho? Abre mais o braço. Mais. Não, você está de brincadeira. ...Me conte outra vez, desde o começo, que o meu cunhado está chegando." },

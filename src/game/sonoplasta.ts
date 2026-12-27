@@ -125,7 +125,7 @@ export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
   if (mapa === "brejo") {
     if (F.tabua(x, z)) return "madeira";
     if (F.agua(x, z) > 0.05) return "agua";
-    if (Math.hypot(x - F.MARCOS_F.eira[0], z - F.FZ - F.MARCOS_F.eira[1]) < 8) return "pedra";
+    if (Math.hypot(x - 132, z - F.FZ + 90) < 8) return "pedra";
   }
   if (m.laje && m.laje(x, z) > 0.5) return "pedra";
   if (m.cam(x, z, 0)) return mapa === "estrada" ? "pedra" : "terra";
