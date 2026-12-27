@@ -3,6 +3,7 @@ import { SKILL } from "@/sim/data/skills";
 import { som } from "./audio";
 import { FxHeroi, sorte, v, type V3 } from "./fx-heroi";
 import { geoOf, type GolpesFx } from "./golpes-fx";
+import { anjoAge, cenasSuporte, estouraSuporte, type Mesa } from "./golpes-suporte";
 import type { Hero } from "./hero";
 import type { VFX } from "./vfx";
 
@@ -41,7 +42,7 @@ export class GolpesHeroi {
     const f = v(sin(yaw), 0, cos(yaw)), s = SKILL[id];
     const c: Cena = { id, c: s.color, me, p: me.clone().setY(0), yaw, f, q, a: (alvo ?? q[0] ?? me.clone().add(f)).clone().setY(0), dur: s.dur ?? 0 };
     som(id);
-    this.CENAS[id]?.(c);
+    (this.CENAS[id] ?? this.outras[id])?.(c);
   }
   // deixa prontos, um por vez e sem travar, os objetos que os golpes desta classe fazem brotar
   private quente = "";
@@ -62,7 +63,7 @@ export class GolpesHeroi {
   saida(id: string): V3 {
     const w = this.hero.rig.weapon, h = this.hero.weapon;
     if (h === "bow" && w) return w.getWorldPosition(new THREE.Vector3());
-    if (["estaca", "bola", "orbe", "prisao"].includes(id)) return this.mao("L");
+    if (["estaca", "bola", "orbe", "prisao", "agua-benta"].includes(id) || (id === "centelha" && h === "crozier")) return this.mao("L");
     return this.ponta();
   }
   // enquanto canaliza: cada uma com a sua luz
@@ -89,6 +90,19 @@ export class GolpesHeroi {
     this.fx.jorro(alto(p, y), cor, forte ? 12 : 6, forte ? 5 : 3.6);
   }
 
+  // as cenas das outras classes ficam em arquivos próprios e usam a mesma mesa
+  private get mesa(): Mesa {
+    return (this.mesa0 ??= { fx: this.fx, V: this.V, ponta: this.ponta, mao: this.mao, racha: (p, k, cor) => this.racha(p, k, cor), acerta: (p, cor, y, forte) => this.acerta(p, cor, y, forte), treme: this.treme, arma: () => this.hero.rig.weapon, ponta0: () => this.hero.tip });
+  }
+  private mesa0?: Mesa;
+  private outras0?: Record<string, (c: Cena) => void>;
+  private get outras() {
+    return (this.outras0 ??= cenasSuporte(this.mesa));
+  }
+  anjo(me: V3) {
+    som("anjo!");
+    anjoAge(me, this.mesa);
+  }
   private CENAS: Record<string, (c: Cena) => void> = {
     // ================================================================ Guerreiro
     brutal: ({ p, yaw, a, c }) => {
@@ -665,6 +679,12 @@ export class GolpesHeroi {
   aura(id: string, me: V3, dt: number) {
     const { V, fx } = this, chance = (n: number) => rnd() < dt * n;
     if (id === "manto" && chance(16)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.55, 0.15 + rnd() * 1.5, me.z + sin(a) * 0.55), vel: v(-sin(a) * 0.5, -0.3, cos(a) * 0.5), color: "#ffffff", color2: "#ffe28a", life: 0.7, size: 3.2, drag: 1 }); }
+    if (id === "veu" && chance(14)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.5, 0.3 + rnd() * 1.5, me.z + sin(a) * 0.5), vel: v(0, -0.5, 0), color: "#ffffff", color2: "#fff2c0", life: 0.8, size: 3.2, drag: 1 }); }
+    if (id === "lavar" && chance(16)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.45, 1.7 * rnd() + 0.1, me.z + sin(a) * 0.45), vel: v(0, -1.1, 0), color: "#ffffff", color2: "#c8f4ff", life: 0.5, size: 3.4, drag: 0.5 }); }
+    if (id === "vela" && chance(3)) V.spark({ pos: v(me.x - 0.42, 1.62 + rnd() * 0.05, me.z), vel: v(sorte(0.1), 0.5, 0), color: "#fff6c0", color2: "#ffa040", life: 0.5, size: 4.4, drag: 1 });
+    if (id === "clamor" && chance(12)) fx.sobe(me, "#a8ffc0", 1, 0.6, 1.6);
+    if (id === "anjo" && chance(5)) { const s = rnd() < 0.5 ? 1 : -1; V.spark({ pos: v(me.x + s * (0.4 + rnd() * 0.35), 1.7 + rnd() * 0.4, me.z - 0.2), vel: v(0, -0.5, 0), color: "#ffffff", color2: "#ffe9a0", life: 1, size: 4, drag: 1 }); }
+    if (id === "expiacao" && chance(10)) fx.sobe(me, "#ff9a6a", 1, 0.5, 1.7);
     if (id === "teimosia" && chance(18)) fx.sobe(me, "#ff7a2a", 1, 0.5, 1.8, { size: 3.6 });
     if (id === "voto" && chance(9)) fx.sobe(me, "#ffd86a", 1, 0.6, 1.6);
     if (id === "corrida" && chance(20)) V.puff({ pos: v(me.x + sorte(0.4), 0.08, me.z + sorte(0.4)), vel: v(sorte(0.5), 0.6, sorte(0.5)), color: "#d8c8a0", color2: "#a89a78", life: 0.45, size: 4, drag: 1.5, gravity: 0 });
@@ -675,6 +695,7 @@ export class GolpesHeroi {
   estoura(id: string, p: V3) {
     const { fx, V, G } = this, c = SKILL[id].color;
     som(id + "!");
+    if (estouraSuporte(id, p, c, this.mesa)) return;
     if (id === "explosiva" || id === "bola" || id === "meteoro") {
       const k = id === "meteoro" ? 1.7 : id === "bola" ? 1.15 : 1;
       this.racha(p, 1.1 * k, c), this.acerta(p, c, 0.6), V.ring(p, 2 * k, 0.4, "#fff0b0", 0.3), V.light(alto(p, 1), "#ff8a2a", 5 * k, 0.5, 9), this.treme(0.45 * k);

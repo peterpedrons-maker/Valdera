@@ -125,7 +125,9 @@ const DIZ: Record<Fonte, (onde: string) => string> = { masmorra: (o) => `Arma de
 
 const r = (v: number) => Math.round(v);
 
-// as dez armas e o escudo de um nível: a comum de cada faixa e, com `tema`, as de masmorra e covil
+// armas que nasceram depois da oficina: as três faixas de baixo também são temas (48 enferrujado, 49 bronze, 50 ferro)
+const NOVAS = new Set<WeaponModel>(["crozier", "bell"]), FAIXA_NOVA: Record<number, number> = { 0: 48, 3: 49, 1: 50 };
+// as doze armas e o escudo de um nível: a comum de cada faixa e, com `tema`, as de masmorra e covil
 function armas(b: { key: string; faixa: string; level: number; gsVariant: number; shieldVariant: number }, tema?: Tema) {
   const L = b.level, i = BANDS.findIndex((q) => q.key === b.key);
   const rust = (n: string, end = "o") => (tema ? `${n} ${tema.de}` : i === 4 ? `${n} Temperad${end}` : i ? `${n} de ${b.faixa}` : `${n} Enferrujad${end}`);
@@ -140,7 +142,7 @@ function armas(b: { key: string; faixa: string; level: number; gsVariant: number
       id: `${o.id}-${b.key}`, name: o.name, kind: "weapon", slot: "weapon", level: L, faixa: b.faixa, size: [1, 1], classes: [o.cls],
       base: { ...Object.fromEntries(Object.entries(o.base).map(([k, v]) => [k, r(v)])), ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, v < 10 ? Math.round(v * 2) / 2 : r(v)])) },
       req: Object.fromEntries(Object.entries(o.req).map(([k, v]) => [k, r(v)])),
-      price: r((20 + L * L * (o.price ?? 3)) * V), arm: { train: o.train, time: o.time, range: o.range ?? 1 }, weaponVisual: { type: o.type, variant: b.gsVariant }, desc: desc(o.desc), fonte: tema?.fonte,
+      price: r((20 + L * L * (o.price ?? 3)) * V), arm: { train: o.train, time: o.time, range: o.range ?? 1 }, weaponVisual: { type: o.type, variant: NOVAS.has(o.type) ? FAIXA_NOVA[b.gsVariant] ?? b.gsVariant : b.gsVariant }, desc: desc(o.desc), fonte: tema?.fonte,
     });
   arm({ id: "montante", name: rust("Montante"), cls: "guerreiro", type: "greatsword", train: "montante", time: 1.7, base: { atk: 16 + L * 4.2, acc: 6 + L * 0.6 }, req: { for: 10 + L * 1.05 } });
   arm({ id: "daikatana", name: rust("Daikatana", "a"), cls: "guerreiro", type: "katana", train: "daikatana", time: 1.45, base: { atk: 14 + L * 3.75, acc: 10 + L }, req: { for: 8 + L * 0.7, des: 6 + L * 0.5 } });
@@ -152,6 +154,9 @@ function armas(b: { key: string; faixa: string; level: number; gsVariant: number
   arm({ id: "machados", name: nome(["Machados Gêmeos Enferrujados", "Machados Gêmeos de Bronze", "Machados Gêmeos de Ferro", "Machados Gêmeos de Aço", "Machados Gêmeos Temperados"], "Machados Gêmeos"), cls: "barbaro", type: "axes", train: "machados", time: 1.55, base: { atk: 15 + L * 4.15, acc: 9 + L * 0.9 }, req: { for: 9 + L * 0.72, des: 5 + L * 0.42 }, desc: "Um machado em cada mão." });
   arm({ id: "cajado", name: nome(["Cajado de Galho", "Cajado de Bronze", "Cajado de Cristal", "Cajado de Aço", "Cajado Temperado"], "Cajado"), cls: "mago", type: "staff", train: "cajado", time: 1.7, range: 5, base: { matk: 16 + L * 4.5, acc: 14 + L * 1.4 }, req: { int: 12 + L * 1.05 } });
   arm({ id: "varinha", name: nome(["Varinha de Galho e Orbe", "Varinha de Bronze e Orbe", "Varinha de Cristal e Orbe", "Varinha de Aço e Orbe", "Varinha Temperada e Orbe"], "Varinha e Orbe"), cls: "mago", type: "wand", train: "varinha", time: 1.45, range: 5, base: { matk: 14 + L * 4.2, acc: 18 + L * 1.8 }, req: { int: 9 + L * 0.75, des: 4 + L * 0.42 }, desc: "Varinha numa mão, orbe flutuando na outra." });
+  // do Clérigo: menos ataque que as do Mago, e metade do requisito em Vitalidade
+  arm({ id: "baculo", name: nome(["Báculo de Galho", "Báculo de Bronze", "Báculo de Ferro", "Báculo de Aço", "Báculo Temperado"], "Báculo"), cls: "clerigo", type: "crozier", train: "baculo", time: 1.7, range: 5, base: { matk: 14 + L * 4, acc: 13 + L * 1.3 }, req: { int: 9 + L * 0.8, vit: 5 + L * 0.25 } });
+  arm({ id: "sineta", name: nome(["Livro Gasto e Sineta", "Livro e Sineta de Bronze", "Livro e Sineta de Ferro", "Livro e Sineta de Aço", "Livro e Sineta Temperada"], "Livro e Sineta"), cls: "clerigo", type: "bell", train: "sineta", time: 1.45, range: 5, base: { matk: 12 + L * 3.7, acc: 17 + L * 1.7 }, req: { int: 7 + L * 0.65, vit: 6 + L * 0.45 }, desc: "A sineta toca a luz, e o livro aberto diz onde ela cai." });
   const mais = tema?.shield(L) ?? {}, esc: Partial<Stats> = { def: 6 + L * 1.8, block: 8 + L * 0.3 };
   for (const [k, v] of Object.entries(mais) as [StatKey, number][]) esc[k] = (esc[k] ?? 0) + v;
   add({
@@ -184,25 +189,25 @@ for (const b of BANDS) {
 
 // ------------------------------------------------------------------ roupas das outras classes (nível 10 em diante)
 // A faixa 1 é de couro gasto e serve em todo mundo; daqui em diante cada classe tem a sua roupa.
-interface Family { key: string; cls: ClassId; names: Record<ArmorSlot, string>; tiers: { level: number; of: string; faixa: string }[]; def: number; req: (L: number) => Partial<Record<Primary, number>>; plus: Partial<Record<ArmorSlot, (L: number) => Partial<Stats>>> }
+interface Family { key: string; cls: ClassId[]; names: Record<ArmorSlot, string>; tiers: { level: number; of: string; faixa: string }[]; def: number; req: (L: number) => Partial<Record<Primary, number>>; plus: Partial<Record<ArmorSlot, (L: number) => Partial<Stats>>> }
 const FAMILIES: Family[] = [
   {
     // couro: menos defesa, mais esquiva
-    key: "couro", cls: "cacador", def: 0.74, req: (L) => ({ des: r(6 + L * 0.6) }),
+    key: "couro", cls: ["cacador"], def: 0.74, req: (L) => ({ des: r(6 + L * 0.6) }),
     names: { head: "Capuz", chest: "Colete", shoulders: "Ombreiras", hands: "Braçadeiras", legs: "Calça", feet: "Botas" },
     tiers: [{ level: 10, of: "Couro Batido", faixa: "Couro Batido" }, { level: 20, of: "Couro Reforçado", faixa: "Couro Reforçado" }, { level: 30, of: "Couro Fervido", faixa: "Couro Fervido" }, { level: 40, of: "Couro de Lagarto", faixa: "Couro de Lagarto" }],
     plus: { head: (L) => ({ acc: 2 + L * 0.25 }), chest: (L) => ({ hpMax: 14 + L * 6, eva: 2 + L * 0.3 }), shoulders: (L) => ({ eva: 1 + L * 0.2 }), hands: (L) => ({ acc: 3 + L * 0.35 }), legs: (L) => ({ eva: 1 + L * 0.25 }), feet: (L) => ({ eva: 1 + L * 0.2 }) },
   },
   {
     // peles: quase a defesa das placas, com mais vida
-    key: "pele", cls: "barbaro", def: 0.86, req: (L) => ({ vit: r(5 + L * 0.7) }),
+    key: "pele", cls: ["barbaro"], def: 0.86, req: (L) => ({ vit: r(5 + L * 0.7) }),
     names: { head: "Gorro", chest: "Colete", shoulders: "Ombreiras", hands: "Braçadeiras", legs: "Calça", feet: "Botas" },
     tiers: [{ level: 10, of: "Javali", faixa: "Pele de Javali" }, { level: 20, of: "Urso", faixa: "Pele de Urso" }, { level: 30, of: "Lobo Negro", faixa: "Pele de Lobo Negro" }, { level: 40, of: "Hiena", faixa: "Pele de Hiena" }],
     plus: { head: (L) => ({ hpMax: 6 + L * 2.5 }), chest: (L) => ({ hpMax: 24 + L * 10 }), shoulders: (L) => ({ hpMax: 5 + L * 2 }), hands: (L) => ({ acc: 2 + L * 0.3 }), legs: (L) => ({ hpMax: 6 + L * 2.5 }), feet: (L) => ({ hpMax: 4 + L * 1.5 }) },
   },
   {
     // tecido: pouca defesa, mais mana e resistência mágica
-    key: "tecido", cls: "mago", def: 0.52, req: (L) => ({ int: r(8 + L * 0.7) }),
+    key: "tecido", cls: ["mago", "clerigo"], def: 0.52, req: (L) => ({ int: r(8 + L * 0.7) }),
     names: { head: "Chapéu", chest: "Túnica", shoulders: "Mantelete", hands: "Luvas", legs: "Calça", feet: "Sapatos" },
     tiers: [{ level: 10, of: "Linho", faixa: "Linho" }, { level: 20, of: "Veludo", faixa: "Veludo" }, { level: 30, of: "Lã Fina", faixa: "Lã Fina" }, { level: 40, of: "Algodão Real", faixa: "Algodão Real" }],
     plus: { head: (L) => ({ mpMax: 8 + L * 1.6 }), chest: (L) => ({ hpMax: 14 + L * 6, mpMax: 12 + L * 2.4 }), shoulders: (L) => ({ mres: 2 + L * 0.1 }), hands: (L) => ({ matk: 1 + L * 0.35 }), legs: (L) => ({ mpMax: 6 + L * 1.2 }), feet: (L) => ({ mpMax: 4 + L }) },
@@ -216,7 +221,7 @@ for (const f of FAMILIES)
     for (const slot of PLACAS)
       add({
         id: `${slot}-${f.key}${L}`, name: `${f.names[slot]} de ${of}`, kind: "armor", slot, level: L, faixa, size: [1, 1],
-        classes: [f.cls], base: roupa(f, slot, L), req: f.req(L),
+        classes: f.cls, base: roupa(f, slot, L), req: f.req(L),
         price: r(10 + L * L * 1.8), visual: L < 30 ? `${slot}-${f.key}${L}` : `${slot}-${f.key}${L}-${CORTE[f.key]}`,
       });
 
@@ -235,7 +240,7 @@ for (const c of CONJUNTOS) {
     const add4 = (mat: string, corte: string, classes: ClassId[], base: Partial<Stats>, req: Partial<Record<Primary, number>>) =>
       add({ id: `${slot}-${c.id}-${mat}`, name: `${PECAS[mat][slot]} ${c.de}`, kind: "armor", slot, level: L, faixa, size: [1, 1], classes, base, req, price: r((10 + L * L * 1.8) * (c.feito ? 0.5 : 1.5)), visual: `${slot}-${c.id}-${corte}`, set: c.id, ...(c.feito ? { fonte: "feito" as const, desc: DIZ.feito("") } : {}) });
     add4("placas", "g", ["guerreiro", "paladino"], { def: r(DEF[slot](L)), ...(slot === "chest" ? { hpMax: r(20 + L * 8) } : slot === "hands" ? { acc: r(2 + L * 0.3) } : {}) }, { vit: r(5 + L * 0.7) });
-    for (const f of FAMILIES) add4(f.key, CORTE[f.key], [f.cls], roupa(f, slot, L), f.req(L));
+    for (const f of FAMILIES) add4(f.key, CORTE[f.key], f.cls, roupa(f, slot, L), f.req(L));
   }
 }
 

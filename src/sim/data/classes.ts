@@ -106,6 +106,24 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     attackTime: 1.7,
     start: { equip: ["cajado-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 8], ["pocao-mana-p", 12]] },
   },
+  clerigo: {
+    id: "clerigo",
+    name: "Clérigo",
+    weapon: "crozier",
+    train: "baculo",
+    range: 5,
+    magic: true,
+    desc: "Luz que cura e luz que queima. Bate menos que os outros, e é o único que levanta quem caiu.",
+    base: { vit: 10, int: 13, for: 3, des: 6 },
+    hpBase: 130,
+    hpPerLevel: 17,
+    hpPerVit: 13,
+    mpBase: 65,
+    mpPerLevel: 6,
+    mpPerInt: 8,
+    attackTime: 1.7,
+    start: { equip: ["baculo-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 6], ["pocao-mana-p", 12]] },
+  },
 };
 
 export const PRIMARY_NAMES: Record<Primary, string> = { vit: "Vitalidade", int: "Inteligência", for: "Força", des: "Destreza" };

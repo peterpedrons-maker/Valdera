@@ -135,10 +135,15 @@ realista, não é anime, não é chibi.
   Paladino, do bronze em diante, é cota de malha, sobrecota comprida, marfim e asas.
 - **Oficina de roupas** (`oficina.ts` + `trajes.ts`; os feitos à mão em `trajes-feitos.ts`): moldes (calota, elmo, capuz, peitoral, lâminas de ombro, luva, calça, bota) e enfeites
   (corda, corrente, xadrez, penas, galhada, chaves, lampião) que cada traje combina do seu jeito, em cinco cortes: g Guerreiro, p Paladino,
-  c Caçadora, b Bárbaro, m Mago. **Cabeça, peito e ombros são exclusivos**; luva, calça e bota mudam o acabamento. Cada conjunto tem UM
+  c Caçadora, b Bárbaro, m Mago, l Clérigo (o mesmo tecido do Mago, trocado por `pecaDaClasse`). **Cabeça, peito e ombros são exclusivos**; luva, calça e bota mudam o acabamento. Cada conjunto tem UM
   assunto que se lê de longe (Lenhador: xadrez e corda; Carcereiro: grade e corrente; Vigia: torre; Caçada: galhada). Cuidados: `cone` tem
   ponta redonda (disco se faz com `ell`), `carve` come o que veio antes na lista, `paint` pinta o tronco todo (pra ficar por cima, `porCima`)
   e risco com menos de 0,007 some.
+- **Clérigo** (`trajes-clerigo.ts`): hábito comprido, estola ou escapulário, manto curto no ombro. Chapéu pela história de cada conjunto: mitra (duas
+  pontas com forro no vão, senão de lado parece orelha), barrete, coifa, capuz com raios. Armas em `armas-suporte.ts`: seis topos de báculo, livro
+  aberto e sineta de torno (oca, com a boca pra baixo; maciça parece microfone).
+- **Ícone da peça por classe**: `corte-<classe>.webp` guarda as peças que mudam de corte; só quem joga com a classe baixa a folha. Classe nova com
+  roupa compartilhada entra em `CORTE_DE` (`tools/fotos.ts`) e em `tools/icones.mjs`.
 - **Oficina de armas** (`oficina-armas.ts`): um TEMA define lâmina, guarda, pomo, perfil de machado, cabeça de maça, topo de cajado, arco,
   besta, orbe e escudo, e os dez tipos saem dele. Variante 30 em diante. Em arma, a silhueta vem primeiro e a cor da pedra é a assinatura.
 - **Poucas formas, grandes e limpas.** Uma ombreira são 2 ou 3 volumes. O cabelo são mechas largas que só

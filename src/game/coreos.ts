@@ -7,6 +7,7 @@ import { GERAL } from "./coreo-geral";
 import { GUERREIRO, KATANA } from "./coreo-guerreiro";
 import { GAIT } from "./gait";
 import { CAJADO, VARINHA } from "./coreo-mago";
+import { BACULO, SINETA } from "./coreo-clerigo";
 import { MACA, PALADINO } from "./coreo-paladino";
 import type { WeaponId } from "./rig";
 
@@ -23,9 +24,12 @@ const TABELA: Record<WeaponId, Record<string, Coreo>> = {
   axes: DOIS,
   staff: CAJADO,
   wand: VARINHA,
+  crozier: BACULO,
+  bell: SINETA,
 };
+const LIVRE = new Set<WeaponId>(["staff", "wand", "crozier", "bell"]); // a mão esquerda anda solta
 const feitas = new Map<string, Clip>();
-export const AUTOS: Record<WeaponId, string[]> = { greatsword: ["auto1", "auto2", "auto3"], katana: ["auto1", "auto2"], sword: ["auto1", "auto2", "auto3"], mace: ["auto1", "auto2", "auto3"], axe: ["auto1", "auto2"], axes: ["auto1", "auto2"], bow: ["auto1"], crossbow: ["auto1"], staff: ["auto1", "auto2"], wand: ["auto1", "auto2"] };
+export const AUTOS: Record<WeaponId, string[]> = { greatsword: ["auto1", "auto2", "auto3"], katana: ["auto1", "auto2"], sword: ["auto1", "auto2", "auto3"], mace: ["auto1", "auto2", "auto3"], axe: ["auto1", "auto2"], axes: ["auto1", "auto2"], bow: ["auto1"], crossbow: ["auto1"], staff: ["auto1", "auto2"], wand: ["auto1", "auto2"], crozier: ["auto1", "auto2"], bell: ["auto1", "auto2"] };
 
 export function coreo(id: string, w: WeaponId): Clip | null {
   const k = `${w}/${id}`, ok = feitas.get(k);
@@ -33,7 +37,7 @@ export function coreo(id: string, w: WeaponId): Clip | null {
   // golpe de outra classe na mão de um inimigo: o mesmo gesto, com a guarda da arma dele
   const c = TABELA[w][id] ?? GERAL[id] ?? Object.values(TABELA).find((t) => t[id])?.[id];
   if (!c) return null;
-  const clip = coreografar(k, { ...c, mL: c.mL ?? MAOS[id]?.[0] ?? (w === "staff" || w === "wand" ? "open" : undefined), mR: c.mR ?? MAOS[id]?.[1] }, w);
+  const clip = coreografar(k, { ...c, mL: c.mL ?? MAOS[id]?.[0] ?? (LIVRE.has(w) ? "open" : undefined), mR: c.mR ?? MAOS[id]?.[1] }, w);
   feitas.set(k, clip);
   return clip;
 }
@@ -48,7 +52,7 @@ export function guarda(w: WeaponId): Clip {
     { t: 0.9, R: [R[0] + 0.012, R[1] + 0.014, R[2] + 0.01], b: b && [b[0] + 0.05, b[1] + 0.03, b[2] + 0.02] },
     { t: 1.9, R: [R[0] - 0.008, R[1] - 0.012, R[2] + 0.016], b: b && [b[0] - 0.04, b[1] - 0.03, b[2] + 0.05] },
     { t: 2.8, R: [R[0] + 0.004, R[1] - 0.004, R[2] - 0.008], b: b && [b[0] - 0.02, b[1] + 0.03, b[2] - 0.03] },
-  ], mL: w === "staff" ? "relax" : w === "wand" ? "open" : undefined }, w);
+  ], mL: w === "staff" || w === "crozier" ? "relax" : LIVRE.has(w) ? "open" : undefined }, w);
   feitas.set(k, clip);
   return clip;
 }
@@ -68,7 +72,7 @@ export function correr(w: WeaponId): Clip {
       b: soma(g.b, [0, -0.05 * y, 0.08 * s]), bL: soma(g.bL, [0, -0.05 * y, -0.08 * s]) } as Passo;
   });
   for (const p of passos) for (const q of ["R", "L", "b", "bL"] as const) if (!p[q]) delete p[q];
-  const clip = coreografar(k, { dur: D, loop: true, passos, mL: w === "staff" ? "relax" : w === "wand" ? "open" : undefined }, w);
+  const clip = coreografar(k, { dur: D, loop: true, passos, mL: w === "staff" || w === "crozier" ? "relax" : LIVRE.has(w) ? "open" : undefined }, w);
   feitas.set(k, clip);
   return clip;
 }

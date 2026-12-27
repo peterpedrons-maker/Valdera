@@ -28,6 +28,7 @@ export interface CharacterData {
   bar: (string | null)[]; // 2 fileiras de 10 atalhos: "s:habilidade" ou "i:item"
   uidSeq: number;
   mapa?: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte"; // onde estava ao sair
+  reviveu?: number; // Clérigo: quando usou o Reviver pela última vez
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
@@ -85,7 +86,7 @@ export function newCharacter(name: string, cls: ClassId): CharacterData {
   return d;
 }
 
-export const ROUPA: Record<ClassId, string> = { guerreiro: "armadura", paladino: "placas-sagradas", cacador: "couro-leve", barbaro: "peles", mago: "tecido-runico" };
+export const ROUPA: Record<ClassId, string> = { guerreiro: "armadura", paladino: "placas-sagradas", cacador: "couro-leve", barbaro: "peles", mago: "tecido-runico", clerigo: "vestes-bentas" };
 
 export class Character {
   d: CharacterData;

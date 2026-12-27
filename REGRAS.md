@@ -1,13 +1,13 @@
 # Valdera Clássico: regras de base
 
 Este documento define como o personagem funciona: atributos, treino, habilidades e ritmo de luta.
-As cinco classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro** e **Mago**.
+As classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro**, **Mago** e **Clérigo**. Faltam **Bardo** e **Ladino** 🕓.
 
 - **Vale mais que o [`DESIGN-MMO.md`](DESIGN-MMO.md)** onde os dois discordarem (ver [seção 14](#14-o-que-muda-em-relação-ao-documento-antigo)).
   Itens, refino, acessórios, nações, mapas e economia continuam lá.
 - **Os números foram testados numa simulação** com as fórmulas do jogo, do nível 1 ao 100, com
   equipamento fraco, normal e forte. Falta o teste que importa: jogar.
-- **Já está no jogo até o nível 40 das cinco classes.** O que tem 🕓 ainda não dá pra usar. A [seção 13](#13-o-que-já-existe-e-o-que-falta) diz o que
+- **Já está no jogo até o nível 40 das seis classes.** O que tem 🕓 ainda não dá pra usar. A [seção 13](#13-o-que-já-existe-e-o-que-falta) diz o que
   existe e o que falta, e onde fica no código.
 
 ---
@@ -55,7 +55,7 @@ demais no teste, a saída é uma peça de armadura intermediária como recompens
 
 ## 3. Atributos
 
-São 4. Todos servem pras 5 classes, com pesos diferentes.
+São 4. Todos servem pra todas as classes, com pesos diferentes.
 
 | Atributo | O que dá por ponto, pra qualquer classe |
 |---|---|
@@ -75,6 +75,7 @@ Peso ainda não existe no jogo. Até existir, Força quase não ajuda o Mago; fi
 | Bárbaro | 13 | 12 | 5 | 2 |
 | Caçadora | 7 | 7 | 13 | 5 |
 | Mago | 3 | 7 | 7 | 15 |
+| Clérigo | 3 | 10 | 6 | 13 |
 
 ### Pontos por nível e custo crescente
 
@@ -121,13 +122,15 @@ pontos são divididos. Os pontos que cada par pede são quase os mesmos.
 | | Machados gêmeos (precisa) | 98 | 27 | 1,55 s | FOR 23, DES 13 |
 | Mago | Cajado (pesada) | 106 mágico | 42 | 1,7 s | INT 33 |
 | | Varinha e orbe (precisa) | 98 mágico | 54 | 1,45 s | INT 24, DES 12 |
+| Clérigo | Báculo (pesada) | 94 mágico | 39 | 1,7 s | INT 25, VIT 10 |
+| | Livro e Sineta (precisa) | 86 mágico | 51 | 1,45 s | INT 20, VIT 15 |
 
 - **Todas as habilidades da classe funcionam com as duas armas.** O gesto muda junto: os machados gêmeos batem um
   braço de cada vez, a besta dá coice, a varinha risca o ar.
 - **A pesada rende mais nas habilidades**, porque o dano delas sai do ataque. **A precisa rende mais no golpe
   automático** e contra quem desvia.
 - **Trocar no meio do caminho:** o treino é separado e o requisito é outro, então a troca custa tempo, não ouro.
-- A besta tem o mesmo alcance do arco (6), e a varinha o mesmo do cajado (5).
+- A besta tem o mesmo alcance do arco (6), e a varinha o mesmo do cajado (5). O báculo e a sineta também alcançam 5.
 
 ---
 
@@ -635,33 +638,112 @@ Prende, controla e luta com um familiar do lado.
 
 ---
 
-## 10b. A tríade, o Bardo e o Clérigo 🕓
+## 10b. A tríade e as oito classes
 
-Pedido do dono do jogo, ainda por construir. O jogo em grupo se apoia em três papéis, e toda masmorra de grupo é pensada pra um de cada:
+O jogo em grupo se apoia em três papéis, e toda masmorra de grupo é pensada pra um de cada. **O jogo fecha em oito classes.**
 
 | Papel | Quem faz |
 |---|---|
 | **Tanque** | Guerreiro (Fortaleza), Paladino (Guardião) |
-| **Dano** | Guerreiro (Lâmina), Paladino (Cruzado), Caçadora, Bárbaro, Mago |
-| **Suporte** | **Clérigo** (cura) e **Bardo** (reforça o ataque do grupo) |
+| **Dano** | Guerreiro (Lâmina), Paladino (Cruzado), Caçadora, Bárbaro, Mago, **Ladino** 🕓 |
+| **Suporte** | **Clérigo** ✅ (cura) e **Bardo** 🕓 (reforça o ataque do grupo) |
 
 Toda classe continua podendo jogar sozinha.
 
-| | **Bardo** | **Clérigo** |
+| | **Clérigo** ✅ | **Bardo** 🕓 |
 |---|---|---|
-| Pra que se chama | Fazer o grupo bater mais | Manter o grupo de pé |
-| Dano próprio | Uns 85% de uma classe de dano | Uns 65% |
-| Reforço | O maior do jogo: ataque, crítico e velocidade do grupo | Defesa e resistência |
-| Cura | Uma ou outra, pequena | A maior do jogo, num alvo e em área |
-| Levantar quem caiu | Não | **Só ele** |
-| Armas | Alaúde (pesada) e Flauta (precisa), de longe | Báculo (pesado) e Livro (preciso), de longe |
-| Roupa | Couro, com corte próprio | Tecido, com corte próprio |
-| Atributos | Inteligência e Destreza | Inteligência e Vitalidade |
-| Caminhos | **Guerra** (canções de ataque) e **Estrada** (dano e truque) | **Luz** (cura) e **Juízo** (dano sagrado, pra quem joga sozinho) |
+| Pra que se chama | Manter o grupo de pé | Fazer o grupo bater mais |
+| Dano próprio | Uns 65% de uma classe de dano na Luz, uns 80% no Juízo | Uns 85% |
+| Reforço | Defesa e resistência | O maior do jogo: ataque, crítico e velocidade do grupo |
+| Cura | A maior do jogo, num alvo e em área | Uma ou outra, pequena |
+| Levantar quem caiu | **Só ele** | Não |
+| Armas | Báculo (pesada) e Livro e Sineta (precisa), de longe | Alaúde (pesada) e Flauta (precisa), de longe |
+| Roupa | Tecido, com corte próprio | Couro, com corte próprio |
+| Atributos | Inteligência e Vitalidade | Inteligência e Destreza |
+| Caminhos | **Luz** (cura) e **Juízo** (dano sagrado) | **Guerra** (canções de ataque) e **Estrada** (dano e truque) |
 
-- **Bardo:** as canções são contínuas, uma de cada vez, e as habilidades são tocadas por cima dela. Trocar de canção na hora certa é o jeito de jogar.
-- **Reviver, sozinho:** enquanto o jogo não tem grupo, a habilidade levanta o próprio Clérigo uma vez a cada 10 minutos, com 30% da vida.
-- Cada um com 38 habilidades no plano e 23 prontas até o nível 40, com gesto, efeito e som próprios, como as outras cinco.
+- **Bardo 🕓:** as canções são contínuas, uma de cada vez, e as habilidades são tocadas por cima dela. Trocar de canção na hora certa é o jeito de jogar.
+- **Ladino 🕓:** adagas ou garras, colado no inimigo. Cada golpe junta pontos, e um golpe final gasta todos. Sangramento, veneno na lâmina e
+  bônus por atacar pelas costas. Não repete o caminho da Sombra da Caçadora, que é de armadilha, rede e veneno de longe.
+- Cada uma com 38 habilidades no plano e 23 prontas até o nível 40, com gesto, efeito e som próprios, como as outras.
+- **Ficam pra depois:** Necromante (o primeiro da fila, pra uma terra de nível alto), Druida e Monge.
+
+---
+
+## 10c. Clérigo
+
+Báculo, ou livro aberto numa mão e sineta na outra. O golpe automático alcança 5 quadrados, também **só parado**. Bate menos que os outros e
+aguenta mais que qualquer um que luta de longe.
+
+- **Bate com o ataque mágico**, como o Mago, com arma mais fraca: `14 + 4 × nível` no báculo, contra `16 + 4,5 × nível` no cajado.
+- **As curas gastam muita mana de propósito.** É o que ele precisa administrar: numa luta longa contra cinco, a mana chega perto de acabar.
+- **Armadura de tecido:** as mesmas peças do Mago, que nele ganham outro corte (hábito, estola, mitra). O item é o mesmo, então serve pros dois.
+- **Reviver:** ninguém mais tem. Enquanto o jogo não tem grupo, levanta o próprio Clérigo, no lugar em que caiu e sem perder
+  experiência, uma vez a cada 10 minutos. O botão aparece na janela de quando se cai.
+- **Curas passam do limite:** com Transbordar, o que sobra da cura vira véu.
+
+### Básicas
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Centelha** | Uma faísca de luz: **190% → 345%** de dano num alvo a até 6 quadrados. | 9 | 4 s |
+| 1 | **Alento** | Um sopro morno na ferida: recupera **12% → 24%** da vida máxima. | 26 | 8 s |
+| 10 | **Água Benta** | Um frasco que se quebra numa área de 3 × 3: **120% → 218%** de dano, e, se pegar alguém, você recupera **4% → 8%** da vida máxima. | 16 | 9 s |
+| 20 | **Peso da Culpa** | O alvo sente o que fez: **120% → 218%** de dano, fica 40% mais lento por 5 segundos e causa **15% → 30%** menos dano por 6 segundos. | 13 | 11 s |
+| 50 | **Última Palavra** 🕓 | Um golpe enorme, só em alvo com menos de 25% da vida. |  |  |
+| 60 | **Vento Santo** 🕓 | Empurra tudo num leque à frente. |  |  |
+
+### Gerais
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 1 | **Véu de Luz** | Um véu segura o próximo dano, até **10% → 18%** da sua vida máxima, por 10 segundos. | 26 | 20 s |
+| 1 | **Afastar** | A luz abre espaço: **70% → 127%** de dano em volta, e todos são empurrados 2 quadrados e ficam lentos por 2 segundos. Chefe não sai do lugar. | 12 | 12 s |
+| 30 | **Reviver** | Só o Clérigo faz isto. Caiu? Levante no mesmo lugar, com **30% → 55%** da vida e sem perder experiência. Uma vez a cada 10 minutos. | — | 10 min |
+| 40 | **Lavar a Alma** | Tira na hora lentidão, prisão, cegueira, veneno e o que mais puseram em você, e nada disso pega de novo por **3 → 6 s**. | 20 | 25 s |
+
+### Passivas
+
+| Nv | Passiva | Efeito (1 → 100) |
+|---|---|---|
+| 10 | **Devoção** | Suas curas recuperam **5% → 25%** a mais. Treina curando no meio da luta. |
+| 15 | **Transbordar** | Cura que passa da vida cheia não se perde: **25% → 70%** do que sobra vira um véu, até 10% da vida máxima. Treina curando no meio da luta. |
+| 30 | **Vestes Bentas** | +**3% → 15%** na defesa das peças de roupa. Treina quando atacam você com a túnica no corpo. |
+| 60 | **Jejum** 🕓 | As habilidades gastam menos mana. |
+
+### Caminho da Luz
+
+A cura. É o caminho que segura um grupo de pé e, sozinho, o que mais aguenta apanhar.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Poço de Luz** | O chão de 3 × 3 debaixo de você se acende por 6 segundos: quem está dentro recupera **2,5% → 5%** da vida por segundo, e o inimigo que pisar leva **35% → 64%** de dano por segundo. | 34 | 14 s |
+| 15 | **Vela Acesa** | Uma vela que não apaga: recupera **0,7% → 1,4%** da vida máxima a cada 3 segundos, por 3 minutos, mesmo lutando. | 30 | 10 s |
+| 20 | **Clamor** | Pede ajuda em voz alta, e ela vem: recupera **24% → 42%** da vida máxima ao longo de 8 segundos. | 44 | 24 s |
+| 30 | **Anjo da Guarda** | Alguém olha por você durante 20 segundos: se a vida cair abaixo de 30%, recupera **25% → 45%** dela na hora. Vale uma vez. | 36 | 45 s |
+| 50 | **Chuva Mansa** 🕓 | Uma chuva que cura o grupo numa área grande. |  |  |
+| 50 | **Mão Estendida** 🕓 | Puxa um aliado pra perto de você, longe do perigo. |  |  |
+| 70 | **Partilha** 🕓 | Metade do dano de um aliado passa pra você. |  |  |
+| 80 | **Cântico** 🕓 | Cada cura seguida é mais forte que a anterior. |  |  |
+| 90 | **Mãos Limpas** 🕓 | Tira todos os males do grupo de uma vez. |  |  |
+| 100 | **Milagre** 🕓 | Levanta todos os que caíram por perto. A habilidade máxima do caminho. |  |  |
+
+### Caminho do Juízo
+
+O dano sagrado, pra quem joga sozinho ou quer ajudar batendo.
+
+| Nv | Habilidade | Efeito | Mana | Recarga |
+|---|---|---|---|---|
+| 5 | **Raio de Sol** | Um feixe de sol atravessa 6 quadrados em linha reta: **170% → 309%** de dano em todos no caminho. | 14 | 7 s |
+| 15 | **Zelo** | Você causa **8% → 16%** a mais de dano por 3 minutos. | 30 | 10 s |
+| 20 | **Colunas do Juízo** | O chão avisa e, um instante depois, a luz desce em colunas: **250% → 455%** de dano numa área de 3 × 3. | 24 | 13 s |
+| 30 | **Expiação** | Por 10 segundos, **8% → 16%** do dano que você causa volta como vida. | 20 | 26 s |
+| 50 | **Sol a Pino** 🕓 | O próximo Raio de Sol acerta em volta toda. |  |  |
+| 50 | **Confissão** 🕓 | Quanto mais o inimigo bateu, mais ele apanha. |  |  |
+| 70 | **Cruz de Fogo** 🕓 | Uma cruz de luz no chão que queima quem a atravessa. |  |  |
+| 80 | **Marca do Juízo** 🕓 | Marca o alvo; parte do dano nele cura você. |  |  |
+| 90 | **Sino do Fim** 🕓 | Um sino que atordoa todos os inimigos por perto. |  |  |
+| 100 | **Juízo Final** 🕓 | Colunas de luz caem por toda a volta. A habilidade máxima do caminho. |  |  |
 
 ---
 
@@ -781,6 +863,16 @@ Jogador automático com equipamento comum, sem poção. Os 5 javalis atacam todo
 | Bárbaro, Totem | 8,1 s | 17,9 s | 21,3 s, sobra 68% | 27,4 s, sobra 41% |
 | Mago, Elementos | 6,4 s | 14,5 s | 17,4 s, sobra 39% | morre 8 em 10 |
 | Mago, Arcano | 7,8 s | 16,6 s | 21,2 s, sobra 36% | morre sempre |
+
+O Clérigo entrou depois, já com os bichos de hoje. No mesmo robô, com as seis classes medidas de novo no nível 20:
+
+| | 1 javali | 1 urso | 3 javalis | 5 javalis |
+|---|---|---|---|---|
+| Guerreiro, Lâmina | 6,7 s | 14,5 s | 32,5 s, sobra 50% | morre sempre |
+| Paladino, Guardião | 10,4 s | 23,0 s | 31,0 s, sobra 77% | 61,4 s, sobra 20% |
+| Mago, Elementos | 8,0 s | 15,8 s | 16,4 s, sobra 43% | morre 8 em 12 |
+| Clérigo, Luz | 12,1 s | 25,2 s | 33,2 s, sobra 73% | 46,9 s, sobra 76%, morre 1 em 12 |
+| Clérigo, Juízo | 10,6 s | 18,6 s | 29,5 s, sobra 64% | morre sempre |
 
 Quem luta de longe parece fraco contra grupos porque o robô recua mal e fica parado apanhando. É o que mais precisa
 de teste jogando.
@@ -976,6 +1068,8 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Livros, cristais e estágio Mestre | 🕓 Depois |
 | Caçadora, Bárbaro e Mago até o nível 20: 15 ativas e 2 passivas cada | ✅ `src/sim/data/skills-outras.ts` |
 | Ataque à distância, magia, veneno, armadilha, totem, familiar | ✅ `src/sim/tiles.ts`; desenho em `src/game/shots.ts` |
+| Clérigo até o nível 40: 16 ativas e 3 passivas, duas armas, 18 trajes, Reviver | ✅ `src/sim/data/skills-suporte.ts`; `src/game/armas-suporte.ts`, `trajes-clerigo.ts`, `coreo-clerigo.ts`, `golpes-suporte.ts` |
+| Bardo e Ladino | 🕓 Os próximos |
 | Roupa própria por classe do nível 10 ao 40 | ✅ `FAMILIES` em `data/items.ts`, `src/game/gear-outras.ts`, `trajes.ts` |
 | Conjuntos do nível 1 ao 38, com bônus | ✅ `src/sim/data/conjuntos.ts`, desenho em `src/game/trajes.ts` |
 | Armas de masmorra e de covil até o nível 40 | ✅ `TEMAS` em `data/items.ts`, desenho em `src/game/oficina-armas.ts` |

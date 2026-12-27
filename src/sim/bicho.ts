@@ -107,6 +107,7 @@ const ECO: Record<ClassId, { moves: Move[]; t: Traits }> = {
   cacador: { moves: [{ s: "area", r: 7, w: 1, p: 1.6, every: [5, 8] }, { s: "linha", r: 7, w: 0.9, p: 1.7, every: [6, 9] }], t: { range: 6, shot: "#c8a0ff", kite: true } },
   barbaro: { moves: [{ s: "volta", r: 2, w: 1, p: 1.8, every: [5, 8] }], t: { rage: [0.6, 1.4], combo: 2 } },
   mago: { moves: [{ s: "tabuleiro", w: 1.2, p: 1.6, every: [7, 10] }, { s: "area", r: 6, w: 1, p: 1.6, every: [5, 8] }], t: { range: 5, shot: "#c8a0ff" } },
+  clerigo: { moves: [{ s: "area", r: 6, w: 1, p: 1.5, every: [6, 9] }], t: { range: 5, shot: "#c8a0ff", heal: 0.12 } },
 };
 export function dress(W: TileWorld, m: Mob) {
   const t = traits(m);
@@ -250,9 +251,14 @@ const HARD: Status[] = ["stun", "root", "confuse"];
 export function apply(W: TileWorld, m: Mob, fx: Fx, dmg: number) {
   const me = W.me;
   if (me.dead) return;
+  const limpo = W.buffs.some((b) => b.id === "lavar"); // Lavar a Alma: nada pega
   for (const k of ["slow", "root", "stun", "blind", "weak", "noheal", "expose", "confuse"] as Status[]) {
     const s = fx[k];
     if (!s) continue;
+    if (limpo) {
+      W.events.push({ k: "status", id: "resistiu" });
+      continue;
+    }
     if (k === "slow") {
       if (W.slowT <= 0) W.events.push({ k: "status", id: k });
       W.slowT = Math.max(W.slowT, s);
@@ -271,7 +277,7 @@ export function apply(W: TileWorld, m: Mob, fx: Fx, dmg: number) {
     W.st[k] = Math.max(W.st[k] ?? 0, s);
     W.stMax[k] = W.st[k]!;
   }
-  if (fx.dot) {
+  if (fx.dot && !limpo) {
     const [name, p, s] = fx.dot, same = W.bleed.filter((q) => q.name === name);
     if (same.length >= 4) W.bleed.splice(W.bleed.indexOf(same[0]), 1);
     if (!same.length) W.events.push({ k: "status", id: name });

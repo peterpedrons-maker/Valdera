@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { buildBaculo, buildLivro, buildLivroFechado, buildSineta, temaS } from "./armas-suporte";
 import { alongZ, blade, carved, ext, paintGeo, type Geo, type V3, type WeaponId } from "./rig";
 import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
 
@@ -9,7 +10,7 @@ import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
 
 export const TEMA = { corvo: 30, quadrilha: 31, cripta: 32, coveiro: 33, aco: 34, ferrovale: 35, tecela: 36, temperado: 37, castelo: 38, galhada: 39, cofre: 40, aprendiz: 41, oficial: 42, mestre: 43, obraprima: 44, turno: 45, calada: 46, trono: 47 } as const;
 type Pts = [number, number][];
-interface Tema {
+export interface Tema {
   fio: [string, string]; // face clara e escura da lâmina (no machado: fio e chapa)
   lam?: [string, string]; // faces da lâmina, quando não são as do machado
   g: string; gd: string; // metal da guarda
@@ -364,6 +365,8 @@ const T: Record<number, Tema> = {
   },
 };
 for (const t of Object.values(T)) markShiny(0.8, t.g, t.gd, ...t.fio, ...(t.lam ?? [])), markShiny(0.6, t.escudo.borda);
+const suporte = (v: number) => temaS(v, temaDe(v));
+export const livroTema = (v: number, fechado = false): Geo => (fechado ? buildLivroFechado : buildLivro)(suporte(v));
 const temaDe = (v: number) => T[v] ?? T[34];
 
 // ------------------------------------------------------------------ montagem dos dez tipos
@@ -398,6 +401,8 @@ function gume(t: Tema, k: number, z: number): Geo[] {
 const haste = (t: Tema, a: number, b: number, r: number, aneis: number[]): Prim[] => [cone([0, 0, a], [0, 0, b], r, r * 0.94, t.w, 0.004), ...aneis.map((z) => ell([0, 0, z], [r * 1.35, r * 1.35, 0.02], t.r, 0.005)), ...aneis.slice(0, 1).map((z) => ell([0, 0, z + 0.03], [r * 1.4, r * 1.4, 0.008], t.r2, 0.002))];
 
 export function buildTema(id: WeaponId, v: number): Geo {
+  if (id === "crozier") return buildBaculo(suporte(v));
+  if (id === "bell") return buildSineta(suporte(v));
   const t = temaDe(v), out: Geo[] = [];
   if (id === "greatsword") out.push(...lamina(t, 1.1, 0.16, 0.084, 0.021), carved(t.guarda(0.2, 0.13, 1.1), 0.0105), carved([...cabo(t, 0.1, -0.29, 0.029, 4), ...t.pomo(-0.33, 1.1)], 0.0105));
   else if (id === "sword") out.push(...lamina(t, 0.78, 0.12, 0.055, 0.016), carved(t.guarda(0.125, 0.1, 0.78), 0.0088), carved([...cabo(t, 0.07, -0.09, 0.025, 2), ...t.pomo(-0.125, 0.9)], 0.0095));

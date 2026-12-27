@@ -169,6 +169,7 @@ const runa = (m: boolean) => N([box([0, 0, 0], [0.165, 0.2, 0.045], m ? "#5c7296
 const elixir = (c: string, big: boolean) => N([box([0, -0.04, 0], [big ? 0.13 : 0.11, big ? 0.14 : 0.12, 0.08], c, 0.035, [0, 0, 0], 0.01), cone([0, 0.08, 0], [0, 0.18, 0], 0.05, 0.042, "#cfd8dc", 0.02), ring([0, 0.18, 0], 0.045, 0.016, OURO, 0.004), ell([0, 0.22, 0], [0.04, 0.045, 0.04], OURO, 0.006), box([0, -0.04, 0.074], [0.05, 0.05, 0.012], "#fff0c0", 0.01, [0, 0, 0.785], 0.003), paint(ell([-0.07, 0.02, 0.09], [0.02, 0.05, 0.04], "#ffffff"))]);
 const reliquia = () => N([box([0, -0.07, 0], [0.17, 0.075, 0.11], "#7a5a30", 0.012, [0, 0, 0], 0.004), cone([-0.17, 0.02, 0], [0.17, 0.02, 0], 0.1, 0.1, "#8a683a", 0.004), ...[-0.13, 0.13].flatMap((x): Prim[] => [box([x, -0.07, 0], [0.018, 0.08, 0.116], OURO, 0.004, [0, 0, 0], 0.003), ring([x, 0.02, 0], 0.102, 0.013, OURO, 0.003, { rot: [0, 0, Math.PI / 2] } as Partial<Prim>)]), box([0, 0.0, 0], [0.175, 0.012, 0.118], OURO, 0.004, [0, 0, 0], 0.003), ell([0, -0.02, 0.12], [0.045, 0.055, 0.03], "#5ae0ff", 0.004), ring([0, -0.02, 0.12], 0.05, 0.012, OURO, 0.003, { rot: [Math.PI / 2, 0, 0] } as Partial<Prim>)]).rotateY(0.35).rotateX(0.25);
 
+export const CORTE_DE: Record<string, "sword" | "crozier"> = { "~p": "sword", "~l": "crozier" };
 export function geometryOf(id: string): THREE.BufferGeometry | null {
   const f = /^ferr-(.+)-(\d)$/.exec(id);
   if (f) return ferramentaGeo(f[1] as OficioId, +f[2]).clone().rotateX(-Math.PI / 2).rotateZ(-0.78).rotateY(f[1] === "pesca" ? 0.5 : 0);
@@ -180,14 +181,17 @@ export function geometryOf(id: string): THREE.BufferGeometry | null {
   if (id.startsWith("oleo-tempera")) return tempera(id.endsWith("medio"));
   const misc = MISC[id] ?? MISC[id.replace(/-medio$/, "-baixo")]; // material Médio: o mesmo modelo, com a marca II no canto
   if (misc) return misc();
-  const pal = id.endsWith("~p"), t = ITEM_TPL[id.replace("~p", "")]; // ~p: a placa no corte do Paladino
+  const pal = CORTE_DE[id.slice(-2)], t = ITEM_TPL[id.replace(/~.$/, "")]; // ~p, ~l…: a peça no corte de uma classe
   if (!t) return null;
   if (t.engrave) return runa(id.endsWith("-medio"));
+  if (t.weaponVisual?.type === "bell") return weaponPhoto("bell", t.weaponVisual.variant).rotateX(Math.PI / 2); // de frente pras páginas
   if (t.weaponVisual) return weaponPhoto(t.weaponVisual.type, t.weaponVisual.variant).rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(t.weaponVisual.type === "axes" ? 0 : -0.78);
   if (t.shieldVisual !== undefined) return shieldGeometry(t.shieldVisual).clone().rotateY(-Math.PI / 2 + 0.35);
   if (t.visual) {
     const turn = { head: 0.5, chest: 0.35, shoulders: 0.6, hands: 0.9, legs: 0.5, feet: 0.9 }[t.slot as "head"] ?? 0.4;
-    const g = N(buildPartPrims(pal ? pecaDaClasse("sword", t.visual) : t.visual), 0.0105).rotateY(turn);
+    // o peito sai sem a saia: o enfeite pregado na barra dela ficaria solto no ar
+    const l = buildPartPrims(pal ? pecaDaClasse(pal, t.visual) : t.visual).filter((q) => t.slot !== "chest" || ("c" in q ? q.c[1] : "a" in q ? q.a[1] : 9) > 0.62);
+    const g = N(l, 0.0105).rotateY(turn);
     return t.slot === "hands" ? g.rotateZ(2.45) : g; // luva na diagonal: enche o quadro
   }
   return null;

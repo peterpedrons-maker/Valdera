@@ -6,6 +6,7 @@ import { ROUPAS_CLASSE } from "./gear-classe";
 import { ROUPAS } from "./gear-outras";
 import { TRAJES } from "./trajes";
 import "./trajes-feitos";
+import "./trajes-clerigo";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Saia, type Spread } from "./sculpt";
 
@@ -419,6 +420,7 @@ export interface FaceLook {
   prims: Prim[];
   origin: THREE.Vector3;
   female: boolean;
+  claro: number; // pele clara cora mais (0,2 a 1)
   brow: string;
   skin: string;
   lip: string;
@@ -431,7 +433,7 @@ export function faceLook(a: Appearance, eq: Equipment): FaceLook {
   buildHead(c);
   let n = 0;
   for (const ch of a.hair1 + a.skin + a.shirt) n = (n * 31 + ch.charCodeAt(0)) % 9973;
-  return { key: JSON.stringify([a.skin, a.hair1, a.beard, a.female, c.hideBeard]), prims: c.head, origin: restHead("head"), female: a.female, brow: mixc(shade(a.hair1, 0.6), "#2a1a12", 0.3), skin: a.skin, lip: lipColor(a), eye: EYES[n % EYES.length] };
+  return { key: JSON.stringify([a.skin, a.hair1, a.beard, a.female, c.hideBeard]), prims: c.head, origin: restHead("head"), female: a.female, claro: Math.max(0.2, Math.min(1, (parseInt(a.skin.slice(3, 5), 16) - 70) / 90)), brow: mixc(shade(a.hair1, 0.6), "#2a1a12", 0.3), skin: a.skin, lip: lipColor(a), eye: EYES[n % EYES.length] };
 }
 function newCtx(a: Appearance): Ctx {
   const hairs = new Set<string>();
@@ -1203,6 +1205,8 @@ export const CLASS_APPEARANCE: Record<MainWeapon, Appearance> = {
   axe: { female: false, skin: "#e2a47c", hair: "wild", hair1: "#a8431f", hair2: "#e8803a", beard: "big", shirt: "#e2a47c", pants: "#5a3a22" },
   bow: { female: true, skin: "#f4c4a0", hair: "braid", hair1: "#c8642c", hair2: "#f4a85c", beard: "none", shirt: "#d8ccb0", pants: "#4a4030" },
   staff: { female: false, skin: "#f0bf9a", hair: "calvo", hair1: "#d4d6e2", hair2: "#ffffff", beard: "long", shirt: "#d8ccb0", pants: "#2a2450" },
+  // Clérigo: cabelo curto grisalho, barba aparada, cara de quem escuta
+  crozier: { female: false, skin: "#8a5638", hair: "short", hair1: "#4a4246", hair2: "#8a8288", beard: "short", shirt: "#e6decb", pants: "#4a4038" },
 };
 
 export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {
@@ -1211,6 +1215,7 @@ export const CLASS_LOADOUT: Record<MainWeapon, Equipment> = {
   axe: { weapon: "machado-guerra", chest: "gibao-couro", shoulders: "ombreiras-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro" },
   bow: { weapon: "arco-longo", head: "capuz-cacador", chest: "gibao-couro", shoulders: "ombreiras-couro", hands: "bracadeiras-couro", legs: "calca-couro", feet: "botas-couro", back: "capa-cacador" },
   staff: { weapon: "cajado-cristal", chest: "robe-arcano", shoulders: "gola-arcana", hands: "luvas-seda", feet: "sapatos-arcanos" },
+  crozier: { weapon: "cajado-cristal", chest: "robe-arcano", hands: "luvas-seda", feet: "sapatos-arcanos" },
 };
 
 // formas de UMA peça de equipamento, soltas (pros ícones da mochila)

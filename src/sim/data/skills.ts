@@ -1,5 +1,6 @@
 import type { ClassId } from "../types";
 import { OUTRAS } from "./skills-outras";
+import { SUPORTE } from "./skills-suporte";
 
 // Habilidades (REGRAS.md, seções 5 a 10). Cada uma sobe do nível 1 ao 19 com pontos: a força vai a
 // ×1,82, o custo de mana dobra e `val` anda do primeiro ao segundo número.
@@ -7,9 +8,9 @@ import { OUTRAS } from "./skills-outras";
 //  bolt: de longe, no alvo · line: em linha reta na direção do alvo · cone: leque de 3 quadrados à frente · ground: área 3×3 que fica no chão
 //  arc: os 3 quadrados da frente · blast: 3×3 no alvo, de longe · leap: salta no alvo e acerta 3×3 · shout: efeito em volta, sem dano
 //  curse: efeito no alvo (qual, em `fx`) · plow: corre em linha reta levando todo mundo na frente · back: recua do alvo · blink: some e aparece adiante · trap e totem: coisa fincada no chão
-//  heal: cura na hora · buff: efeito em si mesmo · channel: parado, fora de luta · passive: sobe com o uso
-export type SkillKind = "melee" | "rush" | "bolt" | "ring" | "line" | "cone" | "arc" | "blast" | "leap" | "shout" | "curse" | "back" | "blink" | "trap" | "totem" | "ground" | "plow" | "heal" | "buff" | "channel" | "passive";
-export type PathId = "lamina" | "fortaleza" | "cruzado" | "guardiao" | "atirador" | "sombra" | "furia-c" | "totem" | "elemental" | "arcano";
+//  revive: só depois de cair · heal: cura na hora · buff: efeito em si mesmo · channel: parado, fora de luta · passive: sobe com o uso
+export type SkillKind = "melee" | "rush" | "bolt" | "ring" | "line" | "cone" | "arc" | "blast" | "leap" | "shout" | "curse" | "back" | "blink" | "trap" | "totem" | "ground" | "plow" | "heal" | "buff" | "channel" | "passive" | "revive";
+export type PathId = "lamina" | "fortaleza" | "cruzado" | "guardiao" | "atirador" | "sombra" | "furia-c" | "totem" | "elemental" | "arcano" | "luz" | "juizo";
 export type SkillGroup = "basica" | "geral" | "passiva" | PathId;
 export const isPath = (g: SkillGroup): g is PathId => g !== "basica" && g !== "geral" && g !== "passiva";
 export interface Skill {
@@ -92,6 +93,10 @@ export const PATHS: Partial<Record<ClassId, { id: PathId; name: string; short: s
     { id: "elemental", name: "Caminho dos Elementos", short: "Elementos", art: "os", text: "Fogo, gelo e raio em área. O maior estrago do jogo, com a menor vida." },
     { id: "arcano", name: "Caminho Arcano", short: "Arcano", art: "o", text: "Prende, controla e luta com um familiar do lado." },
   ],
+  clerigo: [
+    { id: "luz", name: "Caminho da Luz", short: "Luz", art: "a", text: "A maior cura do jogo. Ninguém cai enquanto você está de pé." },
+    { id: "juizo", name: "Caminho do Juízo", short: "Juízo", art: "o", text: "A luz que queima: mais dano, menos cura. O melhor pra caçar sozinho." },
+  ],
 };
 
 const G = "guerreiro" as const, P = "paladino" as const;
@@ -169,7 +174,7 @@ export const SKILLS: Skill[] = [
   laterP("bencao-coragem", "Bênção da Coragem", "guardiao", 50, "Mais ataque e crítico em outro jogador, por 5 minutos."),
   laterP("socorro", "Socorro", "guardiao", 70, "Corre até um aliado e recebe os golpes no lugar dele."),
   laterP("bencao-celeridade", "Bênção da Celeridade", "guardiao", 80, "Mais velocidade em outro jogador, por 5 minutos."),
-  laterP("reerguer", "Reerguer", "guardiao", 90, "Levanta um aliado caído, com menos perda de experiência."),
+  laterP("reerguer", "Pé Firme", "guardiao", 90, "Enquanto bloqueia, nada empurra, atordoa nem derruba você."),
   laterP("santuario", "Santuário", "guardiao", 100, "Chão sagrado de 5 × 5 em que ninguém do grupo morre. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Paladino: passivas
   { id: "fe", name: "Fé no Escudo", cls: P, group: "passiva", lv: 10, kind: "passive", mp: 0, cd: 0, val: [1, 4], color: "#9fc8ff", desc: "Cada golpe bloqueado devolve {v} da vida máxima. Treina bloqueando." },
@@ -177,6 +182,7 @@ export const SKILLS: Skill[] = [
   { id: "placas-sagradas", name: "Placas Consagradas", cls: P, group: "passiva", lv: 30, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#e8dcc0", desc: "+{v} na defesa das peças de armadura. Treina apanhando com placas no corpo." },
   laterP("vigilia", "Vigília", "passiva", 60, "Bloquear também devolve mana."),
   ...OUTRAS,
+  ...SUPORTE,
   // ---------------------------------------------------------------- iguais pra todas as classes
   { id: "socorros", name: "Primeiros Socorros", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 60, dur: 5, fixed: true, color: "#9cffb0", desc: "Parado por 5 segundos, recupera 25% da vida. Só fora de luta." },
   { id: "descansar", name: "Descansar", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 0, fixed: true, color: "#ffd9a0", desc: "Senta e recupera vida e mana 3 vezes mais rápido. Andar ou lutar levanta." },
@@ -188,7 +194,7 @@ export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.cls || s.cl
 
 // ------------------------------------------------------------------ treino: sobe usando (seção 4)
 export const TRAIN_MAX = 100;
-export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", contragolpe: "Contragolpe", "placas-sagradas": "Placas Consagradas", fe: "Fé no Escudo", purificar: "Luz Purificadora", arco: "Arco", machado: "Machado", cajado: "Cajado", daikatana: "Daikatana", maca: "Maça", besta: "Besta", machados: "Machados Gêmeos", varinha: "Varinha e Orbe", ...Object.fromEntries(OUTRAS.filter((s) => s.kind === "passive").map((s) => [s.id, s.name])) };
+export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", contragolpe: "Contragolpe", "placas-sagradas": "Placas Consagradas", fe: "Fé no Escudo", purificar: "Luz Purificadora", arco: "Arco", machado: "Machado", cajado: "Cajado", daikatana: "Daikatana", maca: "Maça", besta: "Besta", machados: "Machados Gêmeos", varinha: "Varinha e Orbe", baculo: "Báculo", sineta: "Livro e Sineta", ...Object.fromEntries([...OUTRAS, ...SUPORTE].filter((s) => s.kind === "passive").map((s) => [s.id, s.name])) };
 export const trainNeed = (n: number) => Math.round(40 * Math.pow(1.077, n - 1));
 export const trainCap = (monsterLevel: number) => Math.min(TRAIN_MAX, 25 + monsterLevel);
 export const TRAIN_DMG = 0.3; // % de dano por nível
