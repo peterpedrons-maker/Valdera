@@ -843,3 +843,8 @@ button.q:hover { filter: brightness(1.25); }
 .port .chart .spot b { min-width: 24px; height: 16px; padding: 0 3px; font-size: 10px; }
 .port .chart .saida { padding: 3px 5px 4px; font-size: 10px; }
 .port .trilha button { padding: 3px 8px; font-size: 15px; }
+
+/* instalar o jogo (tela de início) */
+.instala ol { margin: 0; padding-left: 1.3em; display: grid; gap: 9px; font: 500 17px/1.35 var(--sans); }
+.instala ol li::marker { color: var(--gold); font-weight: 700; }
+.menu .baixou { margin: 2px 0 0; padding: 5px 12px; justify-self: start; font: 500 15px/1.3 var(--sans); color: #ffeec4; background: #1a0f0acc; border-radius: 5px; }
