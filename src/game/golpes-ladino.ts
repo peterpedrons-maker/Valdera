@@ -10,7 +10,7 @@ import { sorte, v, type V3 } from "./fx-heroi";
 // com peso de coisa molhada. A brecha é um losango claro que se abre no alvo; o golpe final entra por elas.
 const { sin, cos, PI, random: rnd } = Math;
 const alto = (p: V3, y: number) => p.clone().setY(y), CIMA = v(0, 1, 0);
-const FUMO = "#4a4658", SANGUE = "#c8201a", VERDE = "#8ad04a";
+const FUMO = "#7286dc", LUAR = "#d0dcff", SANGUE = "#c8201a", VERDE = "#8ad04a";
 let faca: THREE.BufferGeometry | null = null, metal: THREE.Material | null = null;
 // o mesmo material do cenário: o programa dele já está pronto na placa, então a primeira faca não engasga
 const material = () => (metal ??= animeMaterial({ vertexColors: true })), umaFaca = () => new THREE.Mesh((faca ??= facaDeArremesso()), material()), peca = (g: THREE.BufferGeometry, cor: string) => new THREE.Mesh(paintGeo(g, cor), material());
@@ -22,7 +22,7 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
   // pancada miúda: faísca, sem clarão. O clarão fica pro golpe final
   const pega = (a: V3, cor: string, y = 0.95) => (fx.jorro(alto(a, y), cor, 7, 3.4, undefined, { size: 2.6 }), V.ring(alto(a, 0), 0.6, 0.16, cor, y, 0.4));
   const sangra = (a: V3, n: number, f: V3, k = 3) => fx.jorro(alto(a, 0.9), SANGUE, n, k, f, { size: 3.4, grav: 7, life: 0.6, branco: "#ff7a6a" });
-  const some = (p: V3, n = 14) => { fx.fumaca(alto(p, 0.7), FUMO, n, 1.1, 9, { cor2: "#1e1b28", sobe: 0.7, r: 0.4, life: 0.65 }); V.dustBurst(alto(p, 0), 6, 1.6); };
+  const some = (p: V3, n = 14) => { fx.nevoa(alto(p, 0.7), LUAR, FUMO, n, 1.1, 9, { sobe: 0.7, r: 0.4, life: 0.6 }); V.dustBurst(alto(p, 0), 6, 1.6); };
   const gotas = (p: V3, n: number, cor = VERDE) => { for (let i = 0; i < n; i++) V.puff({ pos: p.clone().add(v(sorte(0.16), sorte(0.16), sorte(0.16))), vel: v(sorte(1), 0.5 + rnd() * 0.8, sorte(1)), color: cor, color2: "#3f7a1c", life: 0.55, size: 3.2, drag: 0.6, gravity: 6 }); };
   return {
     talho: ({ me, a, yaw, f, c }) => {
@@ -55,9 +55,9 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
     "passo-costas": ({ p, q, c }) => {
       const a = q[1] ? alto(q[1], 0) : p;
       some(p, 18);
-      for (let i = 0; i < 6; i++) fx.em(i * 0.01, () => { const k = i / 6; fx.fumaca(p.clone().lerp(a, k).setY(0.5), FUMO, 3, 0.5, 7, { cor2: "#1e1b28", sobe: 0.3, r: 0.2, life: 0.4 }); });
-      fx.em(0.05, () => { const d = a.clone().sub(p); d.lengthSq() > 0.1 && fx.lanca(alto(p, 0.7), d, c, d.length(), 0.18, 0.24); });
-      fx.em(0.07, () => (some(a, 10), V.ring(a, 1.1, 0.25, c, 0.2)));
+      for (let i = 0; i < 6; i++) fx.em(i * 0.01, () => { const k = i / 6; fx.nevoa(p.clone().lerp(a, k).setY(0.6), LUAR, FUMO, 4, 0.5, 6, { sobe: 0.3, r: 0.2, life: 0.4 }); });
+      fx.em(0.05, () => { const d = a.clone().sub(p); if (d.lengthSq() > 0.1) for (const [y, w] of [[0.35, 0.1], [0.75, 0.22], [1.2, 0.12]]) fx.lanca(alto(p, y), d, y === 0.75 ? LUAR : c, d.length(), w, 0.26); });
+      fx.em(0.07, () => (some(a, 10), V.ring(a, 1.1, 0.25, c, 0.2), fx.lua(a, rnd() * 6.28, c, { r: 0.95, de: -140, ate: 140, tilt: 0, y: 0.6, larg: 0.24, dur: 0.28 }), fx.lua(a, rnd() * 6.28, LUAR, { r: 0.75, de: -120, ate: 120, tilt: 0, y: 1.25, larg: 0.16, dur: 0.24 }), V.light(alto(a, 1), c, 2.4, 0.3, 5)));
     },
     "corpo-mole": ({ me, c }) => { for (let i = 0; i < 4; i++) fx.em(0.1 + i * 0.16, () => (fx.lua(me, rnd() * 6.28, c, { r: 0.85, de: -70, ate: 70, tilt: 0, y: 0.5 + i * 0.32, larg: 0.13, dur: 0.36, follow: me }), fx.sobe(me, c, 4, 0.55, 1))); },
     // corda de verdade: vai esticada, prende e volta trazendo o alvo
@@ -137,5 +137,5 @@ export function pelasCostas(p: V3, { fx, V }: Mesa) {
 // passou de raspão
 export function passouRaspando(me: V3, b: V3, { fx, V, treme }: Mesa) {
   const c = "#ffe28a", d = b.clone().sub(me).setY(0).normalize();
-  fx.lanca(alto(b, 1.3), v(-d.x, -0.15, -d.z), c, 2.4, 0.22, 0.24), V.ring(alto(me, 0), 1.5, 0.35, c, 0.8), fx.brasao(b.clone(), "brecha", c, 0.9, 0.5), fx.fumaca(alto(me, 0.6), FUMO, 8, 1, 7, { cor2: "#1e1b28", r: 0.3, life: 0.5 }), treme(0.2);
+  fx.lanca(alto(b, 1.3), v(-d.x, -0.15, -d.z), c, 2.4, 0.22, 0.24), V.ring(alto(me, 0), 1.5, 0.35, c, 0.8), fx.brasao(b.clone(), "brecha", c, 0.9, 0.5), fx.nevoa(alto(me, 0.6), "#fff0c0", "#d0a850", 9, 1, 7, { r: 0.3, life: 0.5 }), treme(0.2);
 }

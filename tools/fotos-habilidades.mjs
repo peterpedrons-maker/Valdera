@@ -4,6 +4,7 @@ import { chromium } from "playwright-core"; import fs from "node:fs";
 const [out, cls, seg, ids, rows = "6", ts = "0.14,0.22,0.32,0.46,0.8"] = process.argv.slice(2);
 const win = process.platform === "win32", b = await chromium.launch(win ? { channel: "chrome", args: ["--use-gl=angle", "--use-angle=d3d11-warp", "--ignore-gpu-blocklist", "--mute-audio"] } : { executablePath: process.env.CHROMIUM, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio"] });
 const p = await b.newPage({ viewport: { width: 640, height: 600 } }); p.setDefaultTimeout(300000); p.on("pageerror", (e) => console.log("ERRO", e.message)); p.on("console", (m) => m.type() === "error" && console.log("c:", m.text().slice(0, 300)));
+await p.addInitScript((q) => localStorage.setItem("valdera-graficos", JSON.stringify({ modo: q, auto: q, v: 3 })), +(process.env.QUALIDADE ?? 3)); // 0 = Alto
 await p.goto("http://127.0.0.1:8085/"); await p.getByRole("button", { name: /Campo de Prova/ }).click(); await p.waitForFunction(() => window.__game?.world);
 const im = await p.evaluate(async ([cls, seg, ids, rows, ts]) => {
   const G = window.__game, W = G.world, { fighter } = await import("/src/sim/prova.ts"); cancelAnimationFrame(G.raf); G.watchFps = () => {};

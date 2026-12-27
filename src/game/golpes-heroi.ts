@@ -366,8 +366,8 @@ export class GolpesHeroi {
     },
     sumico: ({ me, p }) => {
       const { fx, V } = this;
-      for (let i = 0; i < 44; i++) fx.em(0.06 + (i / 44) * 0.3, () => { const a = i * 0.7, r = 0.9 - (i / 44) * 0.5; V.puff({ pos: v(me.x + cos(a) * r, 0.15 + (i / 44) * 1.5, me.z + sin(a) * r), vel: v(-sin(a) * 2.4, 0.3, cos(a) * 2.4), color: i % 3 ? "#3a3450" : "#6a5a90", color2: "#1a1626", life: 0.8, size: 8, drag: 1.8 }); });
-      fx.em(0.36, () => (fx.fumaca(alto(p, 0.7), "#2e2840", 26, 2.2, 9, { cor2: "#14111e", r: 0.5, life: 0.9 }), V.ring(p, 1.8, 0.4, "#7a6ab0", 0.3), fx.lascas(alto(p, 1), ["#1e1a2a", "#3a3450"], 12, 2, { grav: 2.5, life: 1.1 })));
+      for (let i = 0; i < 44; i++) fx.em(0.06 + (i / 44) * 0.3, () => { const a = i * 0.7, r = 0.9 - (i / 44) * 0.5; V.puff({ pos: v(me.x + cos(a) * r, 0.15 + (i / 44) * 1.5, me.z + sin(a) * r), vel: v(-sin(a) * 2.4, 0.3, cos(a) * 2.4), color: i % 3 ? "#8468d8" : "#d4c4ff", color2: "#5a40a8", life: 0.7, size: i % 3 ? 7 : 4.5, drag: 1.8 }); });
+      fx.em(0.36, () => (fx.nevoa(alto(p, 0.7), "#d4c4ff", "#7258c8", 24, 2.2, 9, { r: 0.5, life: 0.8 }), V.light(alto(p, 1), "#a08aff", 2.6, 0.35, 6), V.ring(p, 1.8, 0.4, "#7a6ab0", 0.3), fx.lascas(alto(p, 1), ["#7a62d0", "#b8a4f8"], 12, 2, { grav: 2.5, life: 1.1 })));
     },
 
     // ================================================================ Bárbaro
@@ -446,7 +446,7 @@ export class GolpesHeroi {
       const { fx, V } = this;
       fx.junta(this.ponta, "#ff8a2a", 0.13, 8, 0.4);
       fx.em(0.16, () => (V.impact(this.ponta(), false, c), fx.jorro(this.ponta(), c, 8, 2.6)));
-      fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c, 0.85, false), fx.sobe(a, "#ff6a1a", 12, 0.4, 2.6, { branco: "#fff0a0", size: 4.6, life: 0.5 }), fx.fumaca(alto(a, 0.8), "#5a4a42", 5, 0.5, 5)));
+      fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c, 0.85, false), fx.sobe(a, "#ff6a1a", 12, 0.4, 2.6, { branco: "#fff0a0", size: 4.6, life: 0.5 }), fx.fumaca(alto(a, 0.8), "#c8a890", 5, 0.5, 5)));
     },
     nova: ({ p, q, c }) => {
       const { fx, V, G } = this;
@@ -678,7 +678,7 @@ export class GolpesHeroi {
       fx.em(0.5, () => { const s = this.mao("L"), d = alto(a, 1.2).sub(s); fx.lanca(s, d, c, Math.max(1, d.length()), 0.26, 0.36); });
       // três aros se fecham no pescoço dele, e o selo costura a boca
       for (let i = 0; i < 3; i++) fx.em(0.5 + i * 0.05, () => { for (let k = 0; k < 16; k++) { const u = (k / 16) * 6.28, r = 1.3 - i * 0.2; V.spark({ pos: v(a.x + cos(u) * r, 0.8 + i * 0.35, a.z + sin(u) * r), vel: v(-cos(u) * r * 4, 0, -sin(u) * r * 4), color: "#ffffff", color2: c, life: 0.24, size: 4.4, drag: 0 }); } });
-      fx.em(0.62, () => (fx.brasao(a.clone().setY(-0.5), "boca", c, 1.6, 0.84), V.ring(a, 1.2, 0.4, c, 0.2, 1.2), fx.glifo(a, "runa", c, 1, 1, { gira: -0.6 }), fx.fumaca(alto(a, 1.1), "#3a2458", 12, 0.6, 6, { cor2: "#160c28", r: 0.4 })));
+      fx.em(0.62, () => (fx.brasao(a.clone().setY(-0.5), "boca", c, 1.6, 0.84), V.ring(a, 1.2, 0.4, c, 0.2, 1.2), fx.glifo(a, "runa", c, 1, 1, { gira: -0.6 }), fx.nevoa(alto(a, 1.1), "#d0a8ff", "#7038c8", 12, 0.6, 6, { r: 0.4 })));
     },
     // ================================================================ gerais
     corrida: ({ me, p, c, f }) => {
@@ -726,7 +726,7 @@ export class GolpesHeroi {
       const k = id === "meteoro" ? 1.7 : id === "bola" ? 1.15 : 1;
       this.racha(p, 1.1 * k, c), this.acerta(p, c, 0.6), V.ring(p, 2 * k, 0.4, "#fff0b0", 0.3), V.light(alto(p, 1), "#ff8a2a", 5 * k, 0.5, 9), this.treme(0.45 * k);
       for (let i = 0; i < 22 * k; i++) { const a = rnd() * 6.28, r = rnd() * 1.1 * k; V.spark({ pos: v(p.x + cos(a) * r, 0.2, p.z + sin(a) * r), vel: v(cos(a) * 2, 2.4 + rnd() * 3.4 * k, sin(a) * 2), color: "#fff6c0", color2: i % 3 ? "#ff6a1a" : "#ffb03a", life: 0.6 + rnd() * 0.3, size: 7 * k, drag: 1.6 }); }
-      fx.fumaca(alto(p, 0.6), "#5a4e48", 14 * k, 1.6 * k, 10, { cor2: "#2e2826", sobe: 2, life: 1.1, r: 0.8 });
+      fx.fumaca(alto(p, 0.6), "#b8a488", 14 * k, 1.6 * k, 10, { cor2: "#8a7660", sobe: 2, life: 1.1, r: 0.8 });
       if (id === "bola") for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28; G.put("labareda", "sobe", p.clone().add(v(cos(a) * 0.7, 0, sin(a) * 0.7)), c, 0.02 * i, { s: 0.6, dur: 0.6 }); }
       if (id === "meteoro") {
         V.crack(p, 2.8), G.put("brasa", "sobe", p, c, 0, { s: 1.7, dur: 1.4 });

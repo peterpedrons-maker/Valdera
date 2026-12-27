@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm i --no-save playwright-core@1.49.1
       - shell: bash
+        env:
+          QUALIDADE: 0
         run: |
           npx vite --host 127.0.0.1 --port 8085 --strictPort > /dev/null 2>&1 &
           for i in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:8085/ && break; sleep 1; done

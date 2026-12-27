@@ -291,6 +291,8 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
   material de tipo novo entra lá. Transparente de dois lados leva `forceSinglePass: true`.
 - **Programa curto**: o compilador do Windows leva segundos com laço e fórmula comprida. O relevo entra nos materiais como mapa de
   alturas (`relevo.ts`), não como conta. Material com `onBeforeCompile` próprio chama `poeRelevo`; mapa novo ganha camada lá.
+- **Efeito de habilidade nunca é escuro**: fumaça de magia usa `fx.nevoa` (miolo claro, corpo colorido, fagulha). Cinza ou preto no chão de pedra some
+  ou parece sujeira. Escuro só como contorno fino atrás de um desenho claro.
 - **Função de shader tem uma saída só** (no máximo uma cedo; `npm run video` barra a terceira): guarde num valor e devolva no fim. Uma escada de `return` (a beirada recortada dos avisos) fez
   o compilador do Windows cair e levar a placa de vídeo junto: ninguém entrava no jogo, em qualidade nenhuma, e no Linux tudo passava.
 - **Só publica se abrir no Windows**: `.github/workflows/windows.yml` entra no jogo em Windows de verdade (`tools/abre-windows.mjs`: classes, mapas, masmorras, chefes e Firefox)

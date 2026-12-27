@@ -1927,7 +1927,7 @@ export class Game {
     const claro = this.cave?.floor.claro ?? 0; // luz que entra pelas frestas
     this.pr.setNight(open ? 0 : this.cave ? 1 - claro * (1 - night) : night, lights, this.cssW / this.cssH, this.cave && !open ? 1 - claro : 0);
     if (open) (this.sun.intensity = 2.5), (this.hemi.intensity = 1.9);
-    this.luzes.update(this.camAt, this.cave ? null : this.region === "vale" ? this.vale : this.montadas[this.region]!.g, this.vfx.soltas);
+    this.luzes.update(this.camAt, this.cave ? null : this.region === "vale" ? this.vale : this.montadas[this.region]?.g ?? null, this.vfx.soltas);
     this.nuvem.update(this.voo.nuvem, this.time, dt, this.cssW / this.cssH, this.camAt.x, this.camAt.z, night);
     this.pr.flash = 0;
     this.pr.impact = 0;
