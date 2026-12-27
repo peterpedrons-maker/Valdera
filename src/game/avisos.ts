@@ -15,19 +15,22 @@ uniform vec3 uCor; // cor do golpe, no risco
 uniform sampler2D uFolha;
 varying vec2 vP;
 vec2 avisoForma(vec2 p) { // distância até a beirada (negativa dentro) e quanto do caminho já andou
+  vec2 z;
   if (uT.x > 0.5) {
     float u = p.x * sin(uA.z) + p.y * cos(uA.z), v = p.x * cos(uA.z) - p.y * sin(uA.z), m = 0.5 * (uA.x + uA.y), h = 0.5 * (uA.y - uA.x), c = min(0.3, uA.w * 0.6);
     vec2 q = abs(vec2(u - m, v)) - vec2(h, uA.w + uB.w * recorte(uB.x, u * uB.y)) + c;
-    return vec2(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - c, (u - uA.x) / max(0.01, uA.y - uA.x));
+    z = vec2(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - c, (u - uA.x) / max(0.01, uA.y - uA.x));
+  } else {
+    float ang = atan(p.x, p.y), r = length(p), d = r - uA.y - uB.w * recorte(uB.x, (ang + 3.14159265) / 6.2831853 * uB.y);
+    if (uA.x > 0.01) d = max(d, uA.x - r);
+    if (uA.w < 3.14) {
+      float t = ang - uA.z;
+      t = abs(atan(sin(t), cos(t))) - uA.w;
+      d = max(d, t < 1.57 ? r * sin(t) : r);
+    }
+    z = vec2(d, (r - uA.x) / max(0.01, uA.y - uA.x));
   }
-  float r = length(p), d = r - uA.y - (uB.x > 0.5 ? uB.w * recorte(uB.x, (atan(p.x, p.y) + 3.14159265) / 6.2831853 * uB.y) : 0.0);
-  if (uA.x > 0.01) d = max(d, uA.x - r);
-  if (uA.w < 3.14) {
-    float t = atan(p.x, p.y) - uA.z;
-    t = abs(atan(sin(t), cos(t))) - uA.w;
-    d = max(d, t < 1.57 ? r * sin(t) : r);
-  }
-  return vec2(d, (r - uA.x) / max(0.01, uA.y - uA.x));
+  return z;
 }
 // o desenho do chefe: um no meio do círculo ou da fatia; em roda, no anel; em fila andando pra frente, na faixa
 float desenho(vec2 p) {
@@ -45,8 +48,8 @@ float desenho(vec2 p) {
       q = vec2(p.x * k - p.y * s, g - (p.x * s + p.y * k)) / min(uA.y * 0.34, g * sin(min(uA.w, 1.5)) * 0.9);
     } else q = vec2(p.x, p.y) / (uA.y * 0.68);
   }
-  if (max(abs(q.x), abs(q.y)) > 1.0) return 0.0;
-  return texture2D(uFolha, uD.xy + (q * 0.5 + 0.5) * uD.zw).a;
+  // sem mipmap na leitura: a conta de vizinho dentro de um "se" é outra coisa que o compilador do Windows não gosta
+  return textureLod(uFolha, uD.xy + (clamp(q, -1.0, 1.0) * 0.5 + 0.5) * uD.zw, 0.0).a * step(max(abs(q.x), abs(q.y)), 1.0);
 }`;
 const PINTA = `
   vec2 av = avisoForma(vP);

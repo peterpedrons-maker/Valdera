@@ -147,19 +147,24 @@ vec3 triDetail(float layer) {
 float triH(vec3 p, vec3 w, float layer) {
   return texture(tDetail, vec3(p.zy, layer)).r * w.x + texture(tDetail, vec3(p.xz, layer)).r * w.y + texture(tDetail, vec3(p.xy, layer)).r * w.z - 0.5;
 }
+// uma saída só e uma leitura por camada: a escada de `return` obrigava o compilador do Windows a ler todas
 float charH(vec3 p, vec3 w) {
   int li = int(vTex + 0.5);
-  if (li == 5) return triH(p * 1.1, w, 13.0) * 0.012;
-  if (li == 6) return triH(p * 1.3 + 0.3, w, 13.0) * 0.006;
-  if (li == 7) return 0.0;
+  vec3 q = p;
+  float cam = 13.0, k = 0.0;
+  if (li == 5) { q = p * 1.1; k = 0.012; }
+  else if (li == 6) { q = p * 1.3 + 0.3; k = 0.006; }
   #ifdef FUR
-  // pelo do bicho: fios ao longo do corpo, em tufos
-  if (li == 12) return triH(p * vec3(1.5, 0.8, 1.5), w, 13.0) * 0.012; // só tufos largos: desenho animado, não fio a fio
+  // pelo do bicho: fios ao longo do corpo, em tufos largos (desenho animado, não fio a fio)
+  else if (li == 12) { q = p * vec3(1.5, 0.8, 1.5); k = 0.012; }
+  #else
+  else if (li == 12) { q = p * vec3(5.0, 2.4, 5.0); cam = 12.0; k = 0.0045; }
   #endif
-  if (li == 12) return triH(p * vec3(5.0, 2.4, 5.0), w, 12.0) * 0.0045;
-  if (li == 14) return triH(p * 3.4, w, 14.0) * 0.0026 + triH(p * 0.9 + 0.2, w, 13.0) * 0.009;
-  if (li == 15) return triH(p * 2.3, w, 15.0) * 0.0075;
-  return 0.0;
+  else if (li == 14) { q = p * 3.4; cam = 14.0; k = 0.0026; }
+  else if (li == 15) { q = p * 2.3; cam = 15.0; k = 0.0075; }
+  float h = triH(q, w, cam) * k;
+  if (li == 14) h += triH(p * 0.9 + 0.2, w, 13.0) * 0.009;
+  return h;
 }
 // o que um metal polido refletiria no vale: céu em cima, linha do horizonte, campo embaixo
 vec3 envRef(vec3 r) {

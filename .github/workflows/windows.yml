@@ -1,0 +1,55 @@
+name: Abre no Windows
+
+# Entra no jogo num Windows de verdade. É chamado antes de cada publicação; à mão, `url` testa um endereço já publicado.
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ["conserto-*"]
+
+jobs:
+  abre:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cls: guerreiro, mapa: vale }
+          - { cls: ladino, mapa: breu }
+          - { cls: mago, mapa: brejo }
+          - { cls: bardo, mapa: altamonte }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright-core@1.49.1
+      - run: npx vite build
+      - shell: bash
+        run: |
+          npx vite preview --host 127.0.0.1 --port 8192 > /dev/null 2>&1 &
+          for i in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:8192/ && break; sleep 1; done
+          node tools/abre-windows.mjs http://127.0.0.1:8192/ ${{ matrix.cls }} ${{ matrix.mapa }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tela-${{ matrix.cls }}-${{ matrix.mapa }}
+          path: teste/*.png
+  # a versão que está no ar, só pra comparar (não segura nada)
+  no-ar:
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright-core@1.49.1
+      - run: node tools/abre-windows.mjs https://peterpedrons-maker.github.io/Valdera/ guerreiro vale

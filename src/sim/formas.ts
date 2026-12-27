@@ -22,18 +22,20 @@ export function recorte(b: Borda | undefined, t: number): number {
   }
   return 0;
 }
+// uma saída só, de propósito: com um `return` por beirada o compilador do Windows entrava em laço, caía e levava a placa de vídeo junto
 export const RECORTE_GLSL = `
 float triF(float t) { return 1.0 - abs(2.0 * fract(t) - 1.0); }
 float recorte(float b, float t) {
-  if (b < 0.5) return 0.0;
-  if (b < 1.5) return clamp(sin(t * 6.28318) * 2.5 + 0.5, 0.0, 1.0);
-  if (b < 2.5) return pow(abs(cos(t * 3.14159)), 3.0);
-  if (b < 3.5) return fract(t) * fract(t);
-  if (b < 4.5) return abs(sin(t * 3.14159));
-  if (b < 5.5) return triF(t);
-  if (b < 6.5) return triF(t) * 0.55 + triF(t * 2.7 + 0.3) * 0.45;
-  if (b < 7.5) return 0.5 + 0.5 * sin(t * 6.28318);
-  return pow(triF(t), 4.0);
+  float c = triF(t), f = fract(t), s = sin(t * 6.28318), h = 0.0;
+  if (b > 0.5 && b < 1.5) h = clamp(s * 2.5 + 0.5, 0.0, 1.0);
+  else if (b > 1.5 && b < 2.5) { float q = abs(cos(t * 3.14159)); h = q * q * q; }
+  else if (b > 2.5 && b < 3.5) h = f * f;
+  else if (b > 3.5 && b < 4.5) h = abs(sin(t * 3.14159));
+  else if (b > 4.5 && b < 5.5) h = c;
+  else if (b > 5.5 && b < 6.5) h = c * 0.55 + triF(t * 2.7 + 0.3) * 0.45;
+  else if (b > 6.5 && b < 7.5) h = 0.5 + 0.5 * s;
+  else if (b > 7.5) h = c * c * c * c;
+  return h;
 }`;
 export const ALTO = 0.24; // quanto o recorte sai do risco, em metros
 export const dentes = (f: Forma) => (f.k === "arco" ? Math.max(6, Math.round(f.r1 * 5)) : 1.1); // em volta inteira · por metro
