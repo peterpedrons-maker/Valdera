@@ -6,6 +6,7 @@ import * as E from "../sim/data/estrada";
 import * as M from "../sim/data/morro";
 import type { Mapa } from "../sim/data/passagens";
 import type { SpawnZone } from "../sim/data/spots";
+import { BRIDGE } from "../sim/data/vale";
 import type { Critters } from "./critters";
 import { buildBaixada } from "./baixada";
 import { buildBreu } from "./breu";
@@ -17,7 +18,7 @@ import type { WorldBuild } from "./world";
 // Os mapas ao ar livre fora do Vale: o que o Game precisa saber de cada um. São montados só na primeira visita.
 // Mapa novo: dados em sim/data, desenho em game, passagem em passagens.ts e uma linha aqui.
 export interface Terra {
-  build(g: THREE.Group): WorldBuild;
+  build(g: THREE.Group): Generator<void, WorldBuild>; // aos pedaços: cada `yield` é um respiro pra tela
   half: number;
   cz: number;
   chegada: [number, number];
@@ -34,7 +35,15 @@ export interface Montada {
   abertos: Uint8Array; // quadrados livres
 }
 export const TEMPLE: [number, number] = [1, 466]; // portão de Tresvias
-export const POUSO_VALE: [number, number] = [29, 52]; // Pouso dos Barqueiros: onde acorda quem cai do rio pra cima
+// vilarejo do outro lado do mapa: quem cai do lado dele (`la`) acorda nele, e a carroça passa a levar pra lá depois da primeira visita (`chave` em ch.d.viu)
+export const VILAS: Partial<Record<Mapa, { la: (x: number, z: number) => boolean; em: [number, number]; area: string; chave: string; botao: string }>> = {
+  vale: { la: (_, z) => z < BRIDGE.z, em: [29, 52], area: "Pouso dos Barqueiros", chave: "pouso", botao: "Acordar no Pouso" },
+  estrada: { la: (_, z) => z < E.EZ - 20, em: E.LEGUA7_VOLTA, area: "Légua Sete", chave: "legua7", botao: "Acordar na Légua Sete" },
+  morro: { la: (_, z) => z < M.MZ + 40, em: M.ENCOSTA_VOLTA, area: "Meia Encosta", chave: "encosta", botao: "Acordar na Meia Encosta" },
+  baixada: { la: (x) => x > 40, em: B.VIGILIA_VOLTA, area: "Vigília", chave: "vigilia", botao: "Acordar na Vigília" },
+  breu: { la: (_, z) => z < D.DZ - 40, em: D.VOLTA_VOLTA, area: "Boa Volta", chave: "volta", botao: "Acordar em Boa Volta" },
+  brejo: { la: (_, z) => z > F.FZ + 20, em: F.TABUADO_VOLTA, area: "Tabuado", chave: "tabuado", botao: "Acordar em Tabuado" },
+};
 export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6 }; // "andar" de cada mapa, pras passagens
 export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA }; // onde se acorda
 export const TERRAS: Record<Exclude<Mapa, "vale">, Terra> = {

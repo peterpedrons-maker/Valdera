@@ -1,20 +1,28 @@
-import { BZ } from "./baixada";
-import { DZ, breuX } from "./breu";
-import { FZ } from "./brejo";
-import { EZ } from "./estrada";
-import { MZ } from "./morro";
+import { BZ, NOVOS_B } from "./baixada";
+import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
+import { FZ, NOVOS_F } from "./brejo";
+import { EZ, NOVOS_E } from "./estrada";
+import { ILHAS } from "./ilhas";
+import type { Mapa } from "./passagens";
+import { MZ, NOVOS_M } from "./morro";
 import type { Nota } from "./mina";
 import { BRIDGE, LANDMARKS as L, NOVOS as N, PINGUELA, STONES, riverW, riverZ } from "./vale";
 
 // O que se lê ao chegar perto dos marcos ao ar livre: cada lugar explica por que está ali e o que aconteceu nele
 // (regra "Todo lugar conta uma história", MUNDO.md). As das masmorras ficam junto da planta (mina.ts, celeiro.ts).
-const E = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + EZ, titulo, texto });
-const O = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + MZ, titulo, texto });
-const V = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + BZ, titulo, texto });
-const W = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + DZ, titulo, texto });
-const F = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + FZ, titulo, texto });
+const antigo = (m: Mapa, cz: number, x: number, lz: number, titulo: string, texto: string): Nota => { const [X, Z] = ILHAS[m].leva(x, lz); return { x: Math.round(X), z: Math.round(Z) + cz, titulo, texto }; };
+const E = (x: number, lz: number, titulo: string, texto: string) => antigo("estrada", EZ, x, lz, titulo, texto); // medidas antigas (ilhas.ts)
+const O = (x: number, lz: number, titulo: string, texto: string) => antigo("morro", MZ, x, lz, titulo, texto);
+const V = (x: number, lz: number, titulo: string, texto: string) => antigo("baixada", BZ, x, lz, titulo, texto);
+const W = (x: number, lz: number, titulo: string, texto: string) => antigo("breu", DZ, x, lz, titulo, texto);
+const F = (x: number, lz: number, titulo: string, texto: string) => antigo("brejo", FZ, x, lz, titulo, texto);
 // Vale do Trigal: lugar do marco + quanto pro lado fica quem lê
 const T = ([x, z]: readonly [number, number, ...number[]], dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: x + dx, z: z + dz, titulo, texto });
+const e = (id: keyof typeof NOVOS_E, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_E[id][0] + dx, z: NOVOS_E[id][1] + dz + EZ, titulo, texto });
+const o = (id: keyof typeof NOVOS_M, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_M[id][0] + dx, z: NOVOS_M[id][1] + dz + MZ, titulo, texto });
+const b = (id: keyof typeof NOVOS_B, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_B[id][0] + dx, z: NOVOS_B[id][1] + dz + BZ, titulo, texto });
+const d = (id: keyof typeof NOVOS_D, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_D[id][0] + dx, z: NOVOS_D[id][1] + dz + DZ, titulo, texto });
+const f = (id: keyof typeof NOVOS_F, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_F[id][0] + dx, z: NOVOS_F[id][1] + dz + FZ, titulo, texto });
 export const NOTAS: Nota[] = [
   // ---- Vale do Trigal, da cidade pro norte
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
@@ -48,6 +56,23 @@ export const NOTAS: Nota[] = [
   T(N.veu, 2, 4, "Caravana do atalho", "Um dia a menos de viagem, disse o guia. A carga está inteira."),
   T(L.wolfDen, -3, 5, "Toca da alcateia", "Osso roído na entrada, e nenhum pequeno. Aqui os filhotes comem primeiro."),
   T(N.cemiterio, 0, 5, "Cemitério sem Portão", "Enterravam aqui antes de Tresvias ter muralha. O portão foi arrancado, e as dobradiças abrem pra fora."),
+  // ---- Estrada Velha: os lugares do mapa grande
+  e("legua1", -3, 0, "Marco I", "Daqui o império contava as léguas. A carroça ao lado passou deste marco e não chegou ao dois."),
+  e("trigo", 2, 3, "Arado", "Parou no meio do rego, na semana em que a quadrilha chegou. O trigo aprendeu a se plantar sozinho."),
+  e("ursos", 5, 4, "Armadilha", "Ferro grosso, dente de um palmo, fechada. Tem pelo na mola e não tem urso."),
+  e("matadouro", -2, 1, "Cepo", "Abatia pra três quartéis. Quando os quartéis fecharam, ninguém avisou os cães."),
+  e("legiao", 1, -1, "O centurião", "Ficou sem cabeça na queda do império. Os soldados enterrados em volta ainda respondem a ele."),
+  e("carvoaria", -1, -1, "Medas", "Carvão, enxofre e salitre. Antes a quadrilha roubava pólvora; agora cozinha a própria."),
+  e("polvora", -1, 1, "Cratera", "O paiol do império voou numa noite seca. Guardam a pólvora nova do lado de fora, e isso é o que chamam de cuidado."),
+  e("cabras", 1, 3, "Pedra de sal", "Lambida por trinta anos até ficar deste tamanho. O pastor trazia uma por ano, e esta foi a última."),
+  e("lancas", 0, 0, "O estandarte", "“Guardar a estrada até a rendição.” A rendição não chegou."),
+  e("ermida", 6, 4, "Sino da ermida", "Avisava neblina a quem vinha na estrada. Os corvos acham que é poleiro."),
+  e("tulha", 0, 4, "Tulha do Império", "Trigo pra vinte mil homens por um inverno. Sobrou o trigo."),
+  e("muda", -5, 3, "Ferraduras", "Trocava-se de cavalo aqui a cada quatro horas, dia e noite. Doze ferraduras, e nenhuma do mesmo pé."),
+  e("legua10", 0, 4, "Marco X", "O ponto mais alto da estrada. De dia servia de marco; de noite, de farol."),
+  e("alfandega", 0, 2, "Mesa do despachante", "O império cobrava um décimo. Varro cobra nove."),
+  e("olheiros", 1, 1, "Espelho", "Um lampejo, carroça. Dois, carroça com escolta. Três, deixa passar, que é o Rangel."),
+  e("legua7", -11, 8, "Marco VII", "Varrido todo dia. No pé, a giz, o que a vila pagou este mês."),
   E(-98, 53, "Quatorze cruzes", "Amaro, Quim, Zeferino, Bento Velho… Quatorze nomes e nenhuma cova: não havia o que enterrar."),
   E(-106, 57, "Boca da mina", "As tábuas foram arrancadas faz pouco. Tem marca de roda fresca no barro."),
   E(4, 52, "Forca da Encruzilhada", "A lei do império pendurava aqui os ladrões. Hoje são os ladrões que penduram."),
@@ -73,6 +98,22 @@ export const NOTAS: Nota[] = [
   { x: 250, z: -107, titulo: "Torre de vigia", texto: "Vigiava a estrada do norte quando o império ainda pagava os vigias." },
   // ---- Morro dos Ogros
   E(112, 10, "Leito seco", "A água descia por aqui até uma lagoa, lá na baixada. A pedra redonda ainda mostra o caminho."),
+  // ---- Morro dos Ogros: os lugares do mapa grande
+  o("urze", 5, 5, "Chapéu do pastor", "Ele vem buscar toda primavera. Deixa o chapéu pra marcar o lugar e os bodes já sabem de quem é."),
+  o("ninhal", 1, 3, "Gancho e corda", "Ovo de gavião vale trinta moedas em Tresvias. A corda foi cortada por cima."),
+  o("funda", 2, 5, "Boca de cima", "Sete bocas e um túnel só. O bloco que está aqui fora eles tiraram lá de baixo."),
+  o("trenos", 1, 3, "Trenó pequeno", "Do tamanho de um filhote. Está mais gasto que os outros três juntos."),
+  o("brita", 0, 6, "Monte de Brita", "O que a marreta esmigalha vai pra cá, e a estrada nova come. Uma vez por ano o monte anda."),
+  o("lavadouro", 0, 1, "Tanque de laje", "Couro, sabão de cinza e três águas. A Mãe Grande não deixa entrar sujo no casario."),
+  o("ponteiros", 4, 0, "Ponteiros", "Onze afiados, onze rombudos. Trocam todo dia, de manhã, faz trezentos anos."),
+  o("guindaste", -5, 7, "Pedras de jogar", "Quatro tamanhos: aviso, aviso, aviso e pronto."),
+  o("penedo", 1, 2, "O que brilha", "Colher, fivela, brinco. A colher é da cozinha dos ogros, e já vieram buscar duas vezes."),
+  o("tocaia", 5, 1, "Cofres", "Treinam aqui antes de tentar o do Intendente. O segundo abriu sozinho, de ferrugem."),
+  o("grade", 0, -3, "Jaula aberta", "Grade de cela, número trinta e dois. Os mastins saem quando querem e voltam pra dormir."),
+  o("salao", 0, 1, "Mesas", "Quarenta lugares. Um nunca foi usado, e ninguém senta nele: está guardado."),
+  o("fenda", 0, 5, "Corda de sinos", "Meia Encosta pendurou pra saber quando elas sobem. Elas sobem por causa dos sinos."),
+  o("forasteiros", 0, 4, "Fitas na porta", "Uma cor por irmão, e uma fita por dia de guarda. Faz tempo que ninguém rende este posto."),
+  o("encosta", 6, 21, "Mesa da troca", "De um lado, pão. Do outro, pedra cortada. Ninguém nunca ficou devendo."),
   O(27, 95, "Casa começada", "A parede velha e a nova são da mesma pedra. Entre uma e outra, trezentos anos sem ninguém pra cortar."),
   O(-55, 93, "Cocho de sal", "O sal trouxe os bodes do alto do morro. Enquanto tiver sal, eles ficam."),
   O(62, 90, "Despensa dos texugos", "As caixas têm a marca do Pouso. O queijo está intacto: texugo não gosta de queijo."),
@@ -119,6 +160,22 @@ export const NOTAS: Nota[] = [
   V(-99, -61, "Figueira", "Quando soltaram os corvos eles não foram embora. Pousaram aqui e ficaram olhando a vila."),
   V(-3, 110, "Muro da febre", "Tresvias ergueu numa noite, pra doença não passar. Quem estava fugindo ajudou a empilhar."),
   V(100, -1, "Estrada da madeira", "Por aqui chegaram noventa e sete caixões, de cinco em cinco. A marca da roda ainda afunda mais na ida."),
+  // ---- Baixada dos Corvos: os lugares do mapa grande
+  b("pombal", 0, 2, "Pombal", "O padeiro criava pomba pra levar recado. No mês em que soltaram os corvos, sobrou só a casa."),
+  b("cera", 1, 3, "Vara de pavio", "Doze velas por mergulho. A última encomenda foi de noventa e sete, e quem pediu foi o coveiro."),
+  b("mortalha", 4, 2, "Tear", "Noventa e sete lençóis em onze dias. O que está no tear tem a medida de uma criança."),
+  b("horta", 1, 4, "Alambique", "O boticário tentou trinta e uma receitas. A água das trinta e uma veio do mesmo poço."),
+  b("lavadeiras", 1, 2, "Tábuas de bater", "Lavaram aqui o lençol dos primeiros doentes. Este poço secou depois, e tarde demais."),
+  b("barranco", 3, 7, "Caixão na terra", "O barranco cedeu e mostrou o que tinha dentro. Os texugos só terminaram de cavar."),
+  b("caixoes", 2, -1, "Bancada", "Na parede, a lista de medidas, de cima a baixo. A última linha é a do carpinteiro, com a letra dele."),
+  b("paletos", 0, 2, "Vinte e um postes", "Um pra cada casa que ficou vazia, com a roupa do dono. O corvo respeita quem conhece."),
+  b("coro", 0, 3, "Estante", "A partitura está aberta na página onde eles pararam. O ensaio era pra festa do casamento."),
+  b("ossario", 0, 0, "Nichos", "Quem estava só de passagem e não tinha o nome no livro. O Anísio pôs em ordem de chegada."),
+  b("breu", 0, 1, "Divisa", "A Baixada acaba nesta cerca. As marcas de dente estão do lado de lá."),
+  b("carretas", 3, 5, "Tina de cal", "Três carretas, onze dias, sempre no mesmo sentido. A quarta não chegou a sair da oficina."),
+  b("canil", 0, 5, "Covas pequenas", "Cinco cachorros, cinco covas, cada uma do comprimento certo. Ele era assim com todo mundo."),
+  b("estatuas", 0, -2, "Encomendas", "Os anjos eram pagos adiantado. Por isso o lapidário terminou todos, mesmo sem ter quem viesse buscar."),
+  b("vigilia", 0, 14, "Mesa das velas", "Uma vela pra cada nome do livro da igreja. Dá pra contar quantas faltam pelo escuro."),
   // ---- as cidades menores e o Recanto
   E(-21, 100, "Poleiro do Posto", "As garras já marcaram o estrado inteiro. Ismael troca uma tábua por semana."),
   E(-12, 81, "Livro de hóspedes", "Trinta nomes por noite, até o ano retrasado. Depois disso, quase sempre o mesmo: Firmino, sem mulas."),
@@ -148,10 +205,42 @@ export const NOTAS: Nota[] = [
   W(13, -29, "Machados", "Quarenta, no chão, apontando pra fora. Largaram todos na mesma hora."),
   W(101, -58, "Casulo com luz", "Tem um lampião aceso lá dentro. É da milícia, e o vidro está limpo."),
   W(106, -56, "Cortina de fio", "Grossa como lona. Quando se encosta a mão, alguma coisa do outro lado encosta também."),
-  W(4, -115, "Torre da Corneta", "“Dois longos e um curto: voltem pra casa.” A corneta está torta de tanto uso, e tem marca de dente no bocal."),
+  W(4, -112, "Torre da Corneta", "“Dois longos e um curto: voltem pra casa.” A corneta está torta de tanto uso, e tem marca de dente no bocal."),
   W(0, -108, "Trinta e nove machados", "Fincados um do lado do outro, no capricho. Ele trouxe todos. Só não achava os donos."),
   W(Math.round(breuX(110)) + 1, 110, "Estrada Afundada", "A entrega noventa e oito, até o eixo no barro. A tábua do meio é nova: alguém lá de baixo quis poder sair."),
-  W(breuX(20) + 3, 22, "Marcas na casca", "Um V a cada dez passos, pra achar a volta. Do outro lado do tronco tem outro, e mais outro."),
+  { x: 11, z: 66 + DZ, titulo: "Marcas na casca", texto: "Um V a cada dez passos, pra achar a volta. Do outro lado do tronco tem outro, e mais outro." },
+  // ---- Mata do Breu: os lugares do mapa grande
+  d("tocos", 0, 2, "Primeiro Corte", "Vinte pinheiros no primeiro dia, e o resineiro ainda agradeceu. No segundo dia vieram trinta homens."),
+  d("cervo", 0, 3, "Pedra de sal", "O caçador traz a pedra, o cervo vem lamber, o caçador espera em cima. No ano passado o cervo subiu a escada."),
+  d("busca", 0, 3, "Mesa posta", "As famílias vieram atrás dos quarenta, e puseram a janta. Um trapo na corda pra cada nome que chamaram."),
+  d("boiada", 0, 1, "Curral dos bois", "Doze juntas de boi puxavam as toras. Quando os lampiões apagaram, ninguém voltou pra abrir a porteira."),
+  d("tora", 0, 0, "Tora Atravessada", "Entalou na curva e parou a entrega um dia inteiro. O coveiro mandou perguntar o motivo."),
+  d("tanque", 0, 3, "Tanque de breu", "Resina esfriando parece água parada. De noite, com sede, parece mais."),
+  d("marcas", 0, 1, "Encruzilhada", "Nove trilhas, e uma marca em cada tronco. Todos passaram por aqui, mais de uma vez."),
+  d("fio", 0, 0, "Ponte de Fio", "Um fio atravessado, depois outro por cima. Aguenta uma carroça, e já aguentou."),
+  d("urso", 0, 0, "Colmeias", "Eram do resineiro, uma por filho. O urso trouxe todas pra perto de casa e aprendeu a deixar um favo."),
+  d("raizes", 0, 1, "Buraco de toco", "Aqui tinha um toco, e ali, e ali. O rastro sai do buraco e vai na direção de quem tem machado."),
+  d("capela", 0, 1, "Quarenta chapéus", "Tirava-se o chapéu pra entrar. Foi numa missa que ouviram a árvore cair sozinha."),
+  d("ambar", 0, 3, "Poça de âmbar", "É a raiz do Pinheiro-Mãe, a duzentos passos do toco. Tem uma aliança no fundo, e a data ainda se lê."),
+  d("fiacao", 0, 2, "Fiação", "Separado por tamanho, do menor pro maior. O sino de vaca, às vezes, toca."),
+  d("muda", 0, 2, "Tábua da muda", "“Pinheiro do Mestre Amâncio. Não corte, não coce, não encoste.”"),
+  d("volta", 0, 10, "A mesa", "Quarenta pratos. A regra é uma só: ninguém se senta antes deles."),
+  // ---- Brejo Fundo: os lugares do mapa grande
+  f("canavial", 0, 1, "Moenda", "A cana subiu com a água e continuou subindo. A última que entrou nos rolos ainda está na boca."),
+  f("pitus", 0, 1, "Rodas de estaca", "Pitu entra andando de costas e não acha a saída. Estes acharam, e gostaram do lugar."),
+  f("farinha", 0, 1, "Casa de farinha", "A última massa ficou no tipiti, pingando. A sanguessuga prefere mandioca a gente, mas não muito."),
+  f("ponte", 0, 1, "Ponte Caída", "Foi feita pra passar por cima de um ribeirão de três palmos. Quando a água veio, passou por cima dela."),
+  f("escola", 2, 1, "Lousa", "A aula parou no nove vezes nove. No dia seguinte a água estava no quadro, e a professora virou a lousa pro telhado."),
+  f("garcas", 0, 1, "Ninhal", "Mil garças por noite. Escolheram os galhos mortos porque neles se vê quem vem."),
+  f("celeiro", 0, 2, "Celeiro à Deriva", "Soltou-se com a colheita dentro e andou duzentos metros. Os catadores consideram achado."),
+  f("mangue", 2, 0, "Canoa na raiz", "Alguém amarrou a canoa aqui e foi a pé. A árvore cresceu e guardou."),
+  f("sino", 4, 1, "O sino", "Tiraram da vila antes dos móveis. A corda desce até onde era a praça, e às sete alguém puxa."),
+  f("arado", 0, 0, "Arado", "O dono disse que terminava a leira. A água chegou na canela, no joelho, e ele disse que terminava."),
+  f("sangradouro", 5, 0, "Bandeirinha", "Três verões de pá pra dar saída à água. Daqui até lá faltam cinco metros."),
+  f("prego", 0, 1, "Portas", "Cada porta tem o risco da altura de uma criança. O preço é maior quando o risco tem nome."),
+  f("casca", 0, 1, "Ninho", "Capim, osso e casca de sessenta anos. Tem duas com a beirada ainda branca."),
+  f("dona", -3, 1, "Tanque da Dona", "Três por pessoa, nunca mais. A que não aprendeu a parar ganhou um tanque só pra ela, com grade."),
+  f("tabuado", 9, 10, "Mesa do Tabuado", "Cada criança que nasce ganha uma canoa. A menor da vila já tem a dela no cavalete."),
   // ---- Brejo Fundo
   F(-2, -108, "Pedra do aqueduto", "O número gravado é de um arco da Estrada Velha. Quando os arcos caíram, a água desceu por aqui e trouxe as pedras."),
   F(59, -66, "Régua do cais", "Um risco por ano. O vermelho é do ano em que baixou um palmo, e só daquela vez."),

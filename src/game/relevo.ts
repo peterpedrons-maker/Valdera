@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { CAVERNA_X, FAIXA, MEIO as Z, ORDEM, faixaDe } from "../sim/data/faixas";
 import { METADE } from "../sim/data/contornos";
-import { BARRANCO_CAIXA, TODOS_BARRANCOS, terrainBase } from "../sim/terrain";
+import { BARRANCO_CAIXA, TODOS_BARRANCOS, guardaRelevo, relevoCru } from "../sim/terrain";
 
 // Relevo na placa de vídeo. A fórmula (sim/terrain.ts) tem dezenas de senos e laços, e ia inteira dentro de TODO material,
 // até cinco vezes: o compilador do Windows levava segundos em cada um e congelava o PC ao entrar. Aqui a altura vem
@@ -17,47 +17,52 @@ tex.format = THREE.RGFormat;
 tex.type = THREE.FloatType;
 tex.minFilter = tex.magFilter = THREE.NearestFilter;
 const uRelevo = { value: tex };
+// os barrancos de todos os mapas: linha 0 = meio e raios, linha 1 = altura e lado da rampa. Em textura, e não numa lista dentro do
+// programa: com cento e tantos, o compilador do Windows engasgava de novo
+const NB = TODOS_BARRANCOS.length, bd = new Float32Array(NB * 8);
+TODOS_BARRANCOS.forEach((p, i) => (bd.set([p.x, p.z, p.rx, p.rz], i * 4), bd.set([p.h, p.dx, p.dz, 0], (NB + i) * 4)));
+const uBarranco = { value: new THREE.DataTexture(bd, NB, 2, THREE.RGBAFormat, THREE.FloatType) };
+uBarranco.value.minFilter = uBarranco.value.magFilter = THREE.NearestFilter;
+uBarranco.value.needsUpdate = true;
 const feitos = new Set<number>();
 
 const camada = faixaDe;
 // calcula o mapa onde está `z` (uma vez só); chame antes de desenhar o mapa
-export function preparaRelevo(z: number) {
+export function* preparaRelevoAosPoucos(z: number): Generator<void> {
   const k = camada(z);
   if (feitos.has(k)) return;
   feitos.add(k);
   // na divisa a fórmula muda de mapa: aqui cada camada continua a do próprio mapa pra fora da borda
   const perto = CZ[k] - FAIXA / 2 + 0.01, longe = CZ[k] + FAIXA / 2 - 0.01, e = PASSO[k];
+  const daqui = TODOS_BARRANCOS.map((p, b) => ({ x: p.x, z: p.z, a: BARRANCO_CAIXA(p.rx) + e / 2, c: BARRANCO_CAIXA(p.rz) + e / 2, b, k: camada(p.z) })).filter((q) => q.k === k);
   let o = k * N * N * 2;
-  for (let j = 0; j < N; j++)
+  for (let j = 0; j < N; j++, j % 24 || (yield))
     for (let i = 0; i < N; i++, o += 2) {
       const x = (i - MEIO) * e, w = (j - MEIO) * e + CZ[k], zz = Math.max(perto, Math.min(longe, w));
-      dados[o] = terrainBase(x, zz);
+      dados[o] = relevoCru(x, zz);
       let id = 0, n = 0;
-      TODOS_BARRANCOS.forEach((p, b) => {
-        // o ponto vale pro quadro inteiro à frente dele
-        if (camada(p.z) !== k || n > 1 || Math.abs(x + e / 2 - p.x) > BARRANCO_CAIXA(p.rx) + e / 2 || Math.abs(w + e / 2 - p.z) > BARRANCO_CAIXA(p.rz) + e / 2) return;
-        id += (b + 1) * (n++ ? 256 : 1);
-      });
+      // o ponto vale pro quadro inteiro à frente dele
+      for (const p of daqui) if (n < 2 && Math.abs(x + e / 2 - p.x) <= p.a && Math.abs(w + e / 2 - p.z) <= p.c) id += (p.b + 1) * (n++ ? 256 : 1);
       dados[o + 1] = id;
     }
   tex.needsUpdate = true;
+  guardaRelevo(k, { a: dados, o: k * N * N * 2, n: N, meio: MEIO, passo: e, cz: CZ[k] });
 }
 // todo material recebe a textura; quem tem onBeforeCompile próprio chama isto
-export const poeRelevo = (sh: { uniforms: Record<string, THREE.IUniform> }) => void (sh.uniforms.tRelevo = uRelevo);
+export const poeRelevo = (sh: { uniforms: Record<string, THREE.IUniform> }) => void ((sh.uniforms.tRelevo = uRelevo), (sh.uniforms.tBarranco = uBarranco));
 THREE.Material.prototype.onBeforeCompile = function (sh) {
   poeRelevo(sh);
 };
-preparaRelevo(0);
+for (const _ of preparaRelevoAosPoucos(0));
 
-const f = (v: number) => v.toFixed(5), T = TODOS_BARRANCOS;
+const f = (v: number) => v.toFixed(5);
 export const RELEVO_GLSL = /* glsl */ `
 uniform highp sampler2DArray tRelevo;
-const vec4 BRA[${T.length}] = vec4[${T.length}](${T.map((p) => `vec4(${[p.x, p.z, p.rx, p.rz].map(f).join(", ")})`).join(", ")});
-const vec3 BRB[${T.length}] = vec3[${T.length}](${T.map((p) => `vec3(${[p.h, p.dx, p.dz].map(f).join(", ")})`).join(", ")});
+uniform highp sampler2D tBarranco;
 float tSS(float a, float b, float t) { float c = clamp((t - a) / (b - a), 0.0, 1.0); return c * c * (3.0 - 2.0 * c); }
 float degrau(vec2 p, int i) {
-  vec4 a = BRA[i];
-  vec3 b = BRB[i];
+  vec4 a = texelFetch(tBarranco, ivec2(i, 0), 0);
+  vec3 b = texelFetch(tBarranco, ivec2(i, 1), 0).xyz;
   vec2 d = p - a.xy;
   if (abs(d.x) > a.z * 1.2 + 4.5 || abs(d.y) > a.w * 1.2 + 4.5) return 0.0;
   float wob = 0.42 * sin(p.x * 0.55 + a.y) + 0.36 * sin(p.y * 0.6 + a.x) + 0.16 * sin((p.x + p.y) * 0.9);

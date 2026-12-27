@@ -1,46 +1,51 @@
 import * as THREE from "three";
-import { CRIPTA_ENTRADA } from "../sim/data/cripta";
 import { DETAIL } from "./detail";
 import { C, arch, house, pc, roof, spire, wall } from "./kit";
 import { SURF } from "./surface";
 import { barrelGeo, hayGeo, rng, woodpileGeo } from "./props";
 import { boulder, deadTree, placed, tube } from "./flora";
 import { type Site, ball, box, carroca, cyl, lathe, pot, sack, smooth } from "./village";
-import { BZ, MARCOS_B as M, ROCAS, baixadaX, noCaminho } from "../sim/data/baixada";
-import { add, barraca, caixas, cerca, fogo, mv, osso, pau, pedra, placa, sombra, usaMapa, viga, vigia } from "./estrada-marcos";
+import { BZ, MARCOS_B as M, ROCAS0 as ROCAS, noCaminho as noCaminho0 } from "../sim/data/baixada";
+import { ILHAS } from "../sim/data/ilhas";
+import { baixadaNovos } from "./baixada-novos";
+import { add, barraca, caixas, cerca, fogo, mv, naIlha, osso, pau, pedra, placa, sombra, usaMapa, viga, vigia } from "./estrada-marcos";
 
 // Construções e marcos da Baixada dos Corvos (história em sim/data/baixada.ts), um grupo por lugar. Posições em z local.
 // Duas épocas: a vila que parou numa noite, sessenta anos atrás; e a porteira, onde Tresvias acampou este mês.
 type V3 = [number, number, number];
 type Geo = THREE.BufferGeometry;
 type P2 = readonly [number, number];
-const PR = "#17141d", PRT = "#332c42", ABO = "#c8641c", ABOT = "#f0a03c", TER = "#3e2e20", TERT = "#5e4832", RB = "#b8a684", BR = "#d8d0c0", BRT = "#f4eee0", LUTO = "#4a4450", AZ = "#3f5f88", AZT = "#6a8ab0";
+const PR = "#17141d", PRT = "#332c42", ABO = "#c8641c", ABOT = "#f0a03c", TER = "#3e2e20", TERT = "#5e4832", RB = "#b8a684", BR = "#d8d0c0", BRT = "#f4eee0", AZ = "#3f5f88", AZT = "#6a8ab0";
 const chato = (g: Geo, c: string, p: V3, r: V3 = [0, 0, 0]) => pc(g, c, p, { tex: 0, top: c, vary: 0, r });
-const pano = (w: number, h: number, d: number, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(box(w, h, d, Math.min(w, h, d) * 0.3), c, p, { surf: SURF.pano, top: t, r });
+export const pano = (w: number, h: number, d: number, c: string, p: V3, r: V3 = [0, 0, 0], t = c) => pc(box(w, h, d, Math.min(w, h, d) * 0.3), c, p, { surf: SURF.pano, top: t, r });
+
+// caminho visto das medidas antigas da ilha que se está desenhando
+let DX = 0, DZ = 0;
+const noCaminho = (x: number, z: number, pad = 0) => noCaminho0(x + DX, z + DZ, pad);
 
 // ------------------------------------------------------------------ peças que se repetem
 // corvo pousado
-const corvo = (x: number, y: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(ball(0.12), PR, [0, 0.14, 0], [0.85, 0.8, 1.5], PRT), smooth(ball(0.08), PR, [0, 0.27, 0.14], 1, PRT), smooth(new THREE.ConeGeometry(0.03, 0.13, 6), "#6a5a3a", [0, 0.26, 0.26], 1, "#9a8a5a", DETAIL.none, [Math.PI / 2, 0, 0]), smooth(new THREE.ConeGeometry(0.07, 0.24, 5), PR, [0, 0.13, -0.24], [1, 1, 0.4], PRT, DETAIL.none, [-Math.PI / 2 - 0.2, 0, 0])].map((g) => g.scale(k, k, k)), x, z, ry, y);
-const abobora = (x: number, z: number, k: number, s = 0): Geo[] => mv([...[0, 1, 2, 3, 4, 5].map((i) => smooth(ball(0.2), i % 2 ? ABO : "#b4540f", [Math.cos(i * 1.047) * 0.13, 0.19, Math.sin(i * 1.047) * 0.13], [0.8, 0.95, 0.8], ABOT)), tube([[0, 0.34, 0], [0.03, 0.44, 0], [0.09, 0.48, 0.02]], [0.035, 0.028, 0.02], "#5a6a34", "#8a9a54", 5)].map((g) => g.scale(k, k, k)), x, z, s);
+export const corvo = (x: number, y: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(ball(0.12), PR, [0, 0.14, 0], [0.85, 0.8, 1.5], PRT), smooth(ball(0.08), PR, [0, 0.27, 0.14], 1, PRT), smooth(new THREE.ConeGeometry(0.03, 0.13, 6), "#6a5a3a", [0, 0.26, 0.26], 1, "#9a8a5a", DETAIL.none, [Math.PI / 2, 0, 0]), smooth(new THREE.ConeGeometry(0.07, 0.24, 5), PR, [0, 0.13, -0.24], [1, 1, 0.4], PRT, DETAIL.none, [-Math.PI / 2 - 0.2, 0, 0])].map((g) => g.scale(k, k, k)), x, z, ry, y);
+export const abobora = (x: number, z: number, k: number, s = 0): Geo[] => mv([...[0, 1, 2, 3, 4, 5].map((i) => smooth(ball(0.2), i % 2 ? ABO : "#b4540f", [Math.cos(i * 1.047) * 0.13, 0.19, Math.sin(i * 1.047) * 0.13], [0.8, 0.95, 0.8], ABOT)), tube([[0, 0.34, 0], [0.03, 0.44, 0], [0.09, 0.48, 0.02]], [0.035, 0.028, 0.02], "#5a6a34", "#8a9a54", 5)].map((g) => g.scale(k, k, k)), x, z, s);
 // cruz de pau ou lápide; `v` escolhe o desenho e o tanto que tombou
-function lapide(x: number, z: number, v: number, r: () => number): Geo[] {
+export function lapide(x: number, z: number, v: number, r: () => number): Geo[] {
   const t = (r() - 0.5) * 0.26, a = (r() - 0.5) * 0.3, p: Geo[] = v % 5 < 2
     ? [pau([0, 0.5, 0], 1.0, 0.045), viga(0.62, 0.09, 0.07, [0, 0.7, 0])]
     : v % 5 === 4 ? [pc(box(0.62, 0.24, 0.3, 0.05), "#7a7670", [0, 0.1, 0], { surf: SURF.pedra, top: "#a8a298" }), pc(box(0.16, 1.05, 0.14, 0.03), "#86827a", [0, 0.72, 0], { surf: SURF.pedra, top: "#b8b2a6" }), pc(box(0.58, 0.16, 0.14, 0.03), "#86827a", [0, 0.92, 0], { surf: SURF.pedra, top: "#b8b2a6" })]
     : [pc(arch(0.62, 0.92, 0.16), "#85817a", [0, 0, -0.08], { surf: SURF.pedra, top: "#b4aea2", seed: v }), ...[0.6, 0.48, 0.36].map((y, i) => chato(box(0.36 - i * 0.07, 0.03, 0.02), "#4e4a46", [0, y, 0.09]))];
   return mv(p, x, z, a, 0, 0.05, t);
 }
-const cova = (x: number, z: number, r: () => number, cheia: boolean): Geo[] => cheia
+export const cova = (x: number, z: number, r: () => number, cheia: boolean): Geo[] => cheia
   ? [pc(new THREE.SphereGeometry(0.5, 12, 6), TER, [x, 0, z + 0.95], { surf: SURF.terra, top: TERT, s: [1, 0.42, 1.75] })]
   : [chato(box(0.92, 0.03, 1.86), "#0d0a08", [x, 0.03, z + 1.05]), ...[-1, 1].map((s) => pc(box(0.16, 0.1, 2.05, 0.03), TER, [x + s * 0.54, 0.05, z + 1.05], { surf: SURF.terra, top: TERT })), pc(box(1.2, 0.1, 0.16, 0.03), TER, [x, 0.05, z + 2.06], { surf: SURF.terra, top: TERT }), pc(new THREE.SphereGeometry(0.55, 12, 6), TER, [x + 1.12, 0, z + 1.1], { surf: SURF.terra, top: TERT, s: [0.7, 0.72, 1.4] }), ...[0, 1, 2].map((i) => placed(boulder(900 + i, 1, "#5a4a3a", "#7e6a52", null), [x + 1 + (r() - 0.5) * 0.7, 0.3, z + 0.6 + r()], 0.12, i))];
-const pa = (x: number, z: number, ry: number, y = 0): Geo[] => mv([pau([0, 0.75, 0], 1.3, 0.028), pau([0, 1.4, 0], 0.26, 0.024, [0, 0, Math.PI / 2]), pc(box(0.27, 0.36, 0.035, 0.02), "#5a5c66", [0, 0.06, 0], { surf: SURF.ferro, top: "#9a9da8" })], x, z, ry, y, 0.16);
+export const pa = (x: number, z: number, ry: number, y = 0): Geo[] => mv([pau([0, 0.75, 0], 1.3, 0.028), pau([0, 1.4, 0], 0.26, 0.024, [0, 0, Math.PI / 2]), pc(box(0.27, 0.36, 0.035, 0.02), "#5a5c66", [0, 0.06, 0], { surf: SURF.ferro, top: "#9a9da8" })], x, z, ry, y, 0.16);
 // lampião de poste, apagado há muito tempo ou aceso
-function lampiao(S: Site, x: number, lz: number, aceso: boolean) {
+export function lampiao(S: Site, x: number, lz: number, aceso: boolean) {
   add(S, [pau([0, 1.15, 0], 2.3, 0.06), viga(0.5, 0.07, 0.07, [0.2, 2.2, 0]), pc(box(0.2, 0.28, 0.2, 0.03), aceso ? "#ffd070" : "#5a564e", [0.4, 1.94, 0], { tex: 0, top: aceso ? "#fff0b0" : "#7a766c" }), pc(box(0.26, 0.05, 0.26, 0.02), C.iron, [0.4, 2.11, 0], { surf: SURF.ferro, top: C.ironT })], x, lz), sombra(S, x, lz, 0.7, 0.5);
   if (aceso) S.lamps.push([x + 0.4, 1.94, lz + BZ]);
 }
 // casa largada: a do kit, apagada; o telhado de umas cedeu e mostra o caibro
-function casa(S: Site, x: number, lz: number, o: Parameters<typeof house>[0], cruz = true) {
+export function casa(S: Site, x: number, lz: number, o: Parameters<typeof house>[0], cruz = true) {
   const h = house({ dark: true, flowers: false, moss: 1, shutter: "#4e4a44", ...o });
   add(S, h.geo, x, lz);
   for (let i = Math.ceil(x - o.w / 2); i <= x + o.w / 2; i++) for (let j = Math.ceil(lz - o.d / 2); j <= lz + o.d / 2; j++) S.block(i, j + BZ, 0.45);
@@ -50,7 +55,7 @@ function casa(S: Site, x: number, lz: number, o: Parameters<typeof house>[0], cr
   add(S, corvo(o.w * 0.18, h.top - 0.12, 0, x, 1.1), x, lz).userData.soft = true;
 }
 // ruína: só as paredes, com os caibros caídos dentro
-function ruina(S: Site, x: number, lz: number, w: number, d: number, seed: number) {
+export function ruina(S: Site, x: number, lz: number, w: number, d: number, seed: number) {
   const p: Geo[] = [], r = rng(seed);
   const pr = (W: number, H: number, D: number, q: V3) => p.push(wall(W, H, D, SURF.alvenaria, "#7a7064", "#a0947f", [q[0], H / 2, q[2]], 0.05));
   pr(w, 2.3, 0.45, [0, 0, -d / 2]), pr(0.45, 1.7, d, [-w / 2, 0, 0]), pr(0.45, 1.1, d * 0.7, [w / 2, 0, -d * 0.15]), pr(w * 0.32, 1.3, 0.45, [-w * 0.34, 0, d / 2]), pr(w * 0.26, 0.7, 0.45, [w * 0.37, 0, d / 2]);
@@ -310,7 +315,7 @@ function igreja(S: Site) {
   for (const [a, b] of [[-6, 3], [-6, 5], [-5, 4]] as const) S.block(x + a, z + b + BZ, 1);
   sombra(S, x, z, 7.4, 0.75), sombra(S, x, z + 5, 5, 0.6), sombra(S, x - 5.2, z + 4.2, 3, 0.7);
   // o sino caiu da torre e tapou a escada da cripta. Damião levantou: três paus, uma talha e a corda amarrada na torre
-  const sx = CRIPTA_ENTRADA[0], sz = CRIPTA_ENTRADA[1] - BZ, q: Geo[] = [], topo: V3 = [0, 4.5, -0.1];
+  const sx = -27, sz = -43, q: Geo[] = [], topo: V3 = [0, 4.5, -0.1];
   for (const [a, b, w, d] of [[0, -1.55, 4.1, 0.5], [-1.85, 0, 0.42, 3.4], [1.85, 0, 0.42, 3.4]] as const) q.push(wall(w, 0.62, d, SURF.cantaria, "#7d766c", "#b0a898", [a, 0.31, b]));
   // degraus que somem no escuro, com claridade azul no fundo
   for (let k = 0; k < 6; k++) q.push(pc(box(3.3, 0.03, 0.5, 0.006), ["#8f8679", "#716960", "#544e4a", "#33333c", "#1e2436", "#121a30"][k], [0, 0.07 - k * 0.004, 1.4 - k * 0.5], k < 3 ? { surf: SURF.pedra, vary: 0 } : { tex: 0, vary: 0 }));
@@ -413,22 +418,12 @@ function muroFebre(S: Site) {
   p.push(chato(box(1.7, 0.09, 0.03), "#e4dccc", [x, 1.4, z - 0.5]), chato(box(0.09, 1.1, 0.03), "#e4dccc", [x, 1.25, z - 0.5]));
   add(S, p), sombra(S, x - 3, z, 3.6, 0.7), sombra(S, x + 3, z, 3.6, 0.7);
 }
-// ------------------------------------------------------------------ beira da rua velha: marco de légua e o que largaram na fuga
-function beira(S: Site) {
-  const p: Geo[] = [], r = rng(1616);
-  for (const z of [100, 74, 40, -20, -74]) {
-    const x = baixadaX(z) - 3.4;
-    if (!noCaminho(x, z + BZ, 0.4)) p.push(pedra(0.5, 1.0, 0.34, [x, 0.46, z], [0, 0.1, (r() - 0.5) * 0.2], Math.round(z + 200))), sombra(S, x, z, 0.8);
-  }
-  for (const [z, s, k] of [[96, 1, 0], [70, -1, 1], [44, 1, 2]] as const) {
-    const x = baixadaX(z) + s * 4.2;
-    p.push(...(k === 0 ? mv(carroca(false), x, z, 0.8, -0.1, 0, 0.2) : k === 1 ? [placed(barrelGeo(31), [x, 0, z], 0.95), sack("#a89468", [x + 0.8, 0, z + 0.3], 1), pano(0.9, 0.1, 0.6, LUTO, [x - 0.9, 0.07, z + 0.5], [0, 0.5, 0], "#6a6470")] : [viga(0.8, 0.45, 0.5, [x, 0.22, z], [0, 0.4, 0]), viga(0.8, 0.06, 0.5, [x - 0.5, 0.2, z - 0.4], [0.9, 0.4, 0]), pot("#8a5a40", [x + 0.9, 0, z + 0.2], 0.9)])), S.block(x, z + BZ, 0.6), sombra(S, x, z, 1.5, 0.6);
-  }
-  add(S, p);
-  placa(S, baixadaX(58) - 3.4, 61, [Math.PI, 0.4, Math.PI / 2]);
-}
 
-export function buildMarcosBaixada(S: Site) {
-  usaMapa(BZ, noCaminho);
-  porteira(S), roca(S), viveiro(S), lagoaSeca(S), aboboral(S), curral(S), casas(S), moinho(S), praca(S), vala(S), milharal(S), igreja(S), cemiterio(S), covas(S), ultima(S), figueira(S), muroFebre(S), beira(S);
+export function* buildMarcosBaixada(S: Site): Generator<void> {
+  const na = (id: string, ...f: ((S: Site) => void)[]) => { [DX, DZ] = ILHAS.baixada.desl(id); naIlha(S, "baixada", BZ, noCaminho0, id, ...f); DX = DZ = 0; };
+  usaMapa(BZ, noCaminho0);
+  na("porteira", porteira); yield; na("roca", roca); yield; na("viveiro", viveiro, lagoaSeca); yield; na("aboboral", aboboral); yield; na("curral", curral); yield; na("casas", casas); yield; na("moinho", moinho); yield; na("praca", praca); yield; na("vala", vala);
+  na("milharal", milharal); yield; na("igreja", igreja); yield; na("cemiterio", cemiterio); yield; na("covas", covas); yield; na("ultima", ultima); yield; na("figueira", figueira); yield; na("muro", muroFebre);
+  yield;
+  yield* baixadaNovos(S);
 }

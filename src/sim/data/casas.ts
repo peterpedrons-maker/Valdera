@@ -31,7 +31,7 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = MEIO.estrada, M = MEIO.morro, D = MEIO.breu, F = MEIO.brejo;
+const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo;
 const T = 320; // Tresvias: CIDADE_Z do vale.ts
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
@@ -87,28 +87,48 @@ export const CASAS: Casa[] = [
   v("barqueiros-botica", "mezinha", "Botica da Josefa", 51, 46, 10),
   v("barqueiros-casa", "lar", "Casa do Inácio", 5, 14, 10, 1),
   // ---- Posto da Estrada: cidade da milícia (Estrada Velha)
-  v("posto-estalagem", "estalagem", "Estalagem do Arrieiro", -17, 83 + E, 12),
-  v("posto-botica", "mezinha", "Botica da Matilde", -2, 83 + E, 10),
-  v("posto-forja", "forja", "Forja do Bento", 24, 83 + E, 10, 3, "pedra"),
-  v("posto-deposito", "deposito", "Depósito da milícia", 23, 107 + E, 10),
-  v("posto-quartel", "guarda", "Quartel do Posto", -16, 107 + E, 12),
+  v("posto-estalagem", "estalagem", "Estalagem do Arrieiro", -17, 343 + E, 12),
+  v("posto-botica", "mezinha", "Botica da Matilde", -2, 343 + E, 10),
+  v("posto-forja", "forja", "Forja do Bento", 24, 343 + E, 10, 3, "pedra"),
+  v("posto-deposito", "deposito", "Depósito da milícia", 23, 367 + E, 10),
+  v("posto-quartel", "guarda", "Quartel do Posto", -16, 367 + E, 12),
+  // ---- Légua Sete: vilarejo da Estrada Velha, na metade de cima
+  v("legua-estalagem", "estalagem", "Estalagem da Légua Sete", 8, -208 + E, 12),
+  v("legua-venda", "mezinha", "Venda da Aurora", 32, -208 + E, 10),
+  v("legua-casa", "lar", "Casa do Anacleto", 40, -190 + E, 10, 1),
   // ---- Pouso dos Canteiros: cidade de pedreiro (Morro dos Ogros)
-  v("canteiros-forja", "forja", "Forja do Ciro", -14, 83 + M, 10, 3, "pedra"),
-  v("canteiros-estalagem", "estalagem", "Estalagem da Pedra Fria", 13, 83 + M, 12),
-  v("canteiros-botica", "mezinha", "Botica da Luzia", -17, 107 + M, 10),
-  v("canteiros-oficina", "canteiro", "Oficina dos canteiros", 14, 107 + M, 12, 3, "pedra"),
+  v("canteiros-forja", "forja", "Forja do Ciro", -14, 343 + M, 10, 3, "pedra"),
+  v("canteiros-estalagem", "estalagem", "Estalagem da Pedra Fria", 13, 343 + M, 12),
+  v("canteiros-botica", "mezinha", "Botica da Luzia", -17, 367 + M, 10),
+  v("canteiros-oficina", "canteiro", "Oficina dos canteiros", 14, 367 + M, 12, 3, "pedra"),
+  // ---- Meia Encosta: vilarejo do Morro, do lado dos ogros
+  v("encosta-estalagem", "estalagem", "Estalagem do Hilário", -68, -38 + M, 12),
+  v("encosta-venda", "mezinha", "Venda da Nazaré", -48, -38 + M, 10),
+  v("encosta-casa", "lar", "Casa do Gumercindo", -82, -20 + M, 10, 1),
+  // ---- Vigília: quem voltou pra Baixada
+  v("vigilia-estalagem", "estalagem", "Estalagem da Vela Acesa", 319, 55 + B, 12),
+  v("vigilia-botica", "mezinha", "Botica do Teófilo", 341, 55 + B, 10),
+  v("vigilia-casa", "lar", "Casa da Cremilda", 352, 84 + B, 10, 1),
   // ---- Pouso da Lanterna: cidade de lenhador (Mata do Breu)
-  v("lanterna-forja", "forja", "Forja do Baltasar", -104, 31 + D, 10, 3, "pedra"),
-  v("lanterna-estalagem", "estalagem", "Estalagem da Lanterna", -90, 31 + D, 12),
-  v("lanterna-botica", "mezinha", "Botica da Guiomar", -76, 31 + D, 10),
-  v("lanterna-deposito", "deposito", "Depósito da madeira", -99, 57 + D, 10),
-  v("lanterna-marcenaria", "marcenaria", "Marcenaria do Caetano", -70, 58 + D, 12),
+  v("lanterna-forja", "forja", "Forja do Baltasar", -364, 111 + D, 10, 3, "pedra"),
+  v("lanterna-estalagem", "estalagem", "Estalagem da Lanterna", -350, 111 + D, 12),
+  v("lanterna-botica", "mezinha", "Botica da Guiomar", -336, 111 + D, 10),
+  v("lanterna-deposito", "deposito", "Depósito da madeira", -359, 137 + D, 10),
+  v("lanterna-marcenaria", "marcenaria", "Marcenaria do Caetano", -330, 138 + D, 12),
+  // ---- Boa Volta: vilarejo dos parentes dos quarenta
+  v("volta-estalagem", "estalagem", "Estalagem dos Quarenta", 179, -125 + D, 12),
+  v("volta-botica", "mezinha", "Botica do Leôncio", 203, -125 + D, 10),
+  v("volta-casa", "lar", "Casa da Filomena", 164, -103 + D, 10, 1),
   // ---- Porto das Estacas: cidade de pescador (Brejo Fundo)
-  v("porto-estalagem", "estalagem", "Estalagem do Remo", 40, -99 + F, 12),
-  v("porto-forja", "forja", "Forja do Belmiro", 56, -99 + F, 10, 3, "pedra"),
-  v("porto-botica", "mezinha", "Botica da Amparo", 71, -99 + F, 10),
-  v("porto-peixaria", "peixaria", "Peixaria da Rosalva", 69, -75 + F, 12),
-  v("porto-deposito", "deposito", "Depósito do Porto", 44, -75 + F, 10),
+  v("porto-estalagem", "estalagem", "Estalagem do Remo", 156, -255 + F, 12),
+  v("porto-forja", "forja", "Forja do Belmiro", 172, -255 + F, 10, 3, "pedra"),
+  v("porto-botica", "mezinha", "Botica da Amparo", 187, -255 + F, 10),
+  v("porto-peixaria", "peixaria", "Peixaria da Rosalva", 185, -231 + F, 12),
+  v("porto-deposito", "deposito", "Depósito do Porto", 160, -231 + F, 10),
+  // ---- Tabuado: vilarejo do sul do Brejo
+  v("tabuado-estalagem", "estalagem", "Estalagem do Tabuado", 286, 125 + F, 12),
+  v("tabuado-botica", "mezinha", "Botica do Domício", 314, 125 + F, 10),
+  v("tabuado-casa", "lar", "Casa da Clotilde", 318, 151 + F, 10, 1),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);
@@ -116,9 +136,9 @@ export const frente = (c: Casa) => c.z + c.D / 2;
 export const naPorta = (c: Casa, x: number, z: number) => Math.abs(x - c.porta) <= (c.vao - 1) / 2 && z === frente(c);
 export const dentroDe = (c: Casa, x: number, z: number) => (Math.abs(x - c.x) < c.W / 2 && Math.abs(z - c.z) < c.D / 2) || naPorta(c, x, z);
 // a casa em que este quadrado está (a soleira conta)
-const CHAO = new Map<string, Casa>();
-for (const q of CASAS) for (let x = q.x - q.W / 2; x <= q.x + q.W / 2; x++) for (let z = q.z - q.D / 2; z <= frente(q); z++) if (dentroDe(q, x, z)) CHAO.set(`${x},${z}`, q);
-export const casaEm = (x: number, z: number): Casa | null => CHAO.get(`${x},${z}`) ?? null;
+const CHAO = new Map<number, Casa>(), chave = (x: number, z: number) => (z + 16384) * 65536 + x + 32768; // chave numérica: isto é perguntado milhões de vezes ao montar um mapa
+for (const q of CASAS) for (let x = q.x - q.W / 2; x <= q.x + q.W / 2; x++) for (let z = q.z - q.D / 2; z <= frente(q); z++) if (dentroDe(q, x, z)) CHAO.set(chave(x, z), q);
+export const casaEm = (x: number, z: number): Casa | null => CHAO.get(chave(x, z)) ?? null;
 // a planta de cima tem chão aqui?
 export const chaoDeCima = (c: Casa, x: number, z: number) => c.cima?.planta[z - (c.z - c.D / 2 + 1)]?.[x - (c.x - c.W / 2 + 1)] === "#";
 // lugar na escada: 0 é o pé, 1 em diante os degraus, o último o patamar; -1 fora dela

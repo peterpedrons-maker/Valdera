@@ -1,8 +1,14 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
+import { MEIO } from "./faixas";
 import type { Oficina } from "./oficios";
 // onde a carroça do Vale para (números à mão: gravados em vale.ts, que o jogo inteiro importa)
 const POUSO_V: [number, number] = [29, 52], PORTAO_V: [number, number] = [1, 466];
+const LEGUA_V: [number, number] = [14, -200 + MEIO.estrada], POSTO_V: [number, number] = [4, 359 + MEIO.estrada];
+const ENCOSTA_V: [number, number] = [-56, -24 + MEIO.morro], CANTEIROS_V: [number, number] = [5, 361 + MEIO.morro];
+const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [number, number] = [-348, 194 + MEIO.baixada];
+const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
+const TABUADO_V: [number, number] = [300, 137 + MEIO.brejo], PORTO_V: [number, number] = [174, -238 + MEIO.brejo];
 export interface Quest {
   id: string;
   title: string;
@@ -139,6 +145,31 @@ export const PEOPLE: Record<string, Person> = {
   marta: { hello: "Entre, a lamparina é por conta da casa. O quarto do canto está pago até o fim do ano pela Dona Otília: ela dorme na janela." },
   abel: { hello: "Madeira de um lado, coisa de viajante do outro. É o mesmo cofre de Tresvias.", service: "armazem" },
   morwen: { hello: "Deixe a poção no atalho. Quem para pra procurar na mochila morre." },
+  // ---- Légua Sete: vilarejo da Estrada Velha
+  dalila: {
+    hello: "Estalagem da Légua Sete. Varro cobra da gente por mês, e a gente cobra dele em sopa fria.",
+    fim: "O sino da ermida tocou ontem, com gente puxando a corda. Dormi até tarde.",
+    quest: { id: "corvos-dalila", title: "O sino da ermida", monster: "corvo-mina", n: 18, xp: 15500, gold: 980, item: ["pocao-vida-m", 20], ask: "Quando a mina fechou, os corvos vieram pra Ermida, a oeste daqui, passando o curral. Pousam na corda, e o sino toca a noite inteira. Ninguém dorme, nem quem morreu. Dezoito, por favor.", wait: "Três da manhã. Blém. Quatro da manhã. Blém, blém.", thanks: "Escute. Nada. É a coisa mais bonita que eu já ouvi nesta casa." },
+  },
+  aurora: {
+    hello: "Tem poção, tem corda, tem conselho. Conselho é de graça porque ninguém leva.",
+    fim: "Farinha boa de novo na prateleira. Até troco eu ando dando.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "tulha-aurora", title: "O trigo do império", monster: "ratazana-silo", n: 20, xp: 16500, gold: 1050, item: ["essencia-medio", 4], ask: "Na Tulha do Império, a leste, ainda tem trigo de baixo do podre. Tem também rato do tamanho de um bacorinho. Vinte a menos e eu mando a carroça buscar o que presta. Não encoste nas inchadas quando caírem.", wait: "Meu moleque foi olhar e voltou correndo. Sem um sapato.", thanks: "Oito sacos bons! Sabe quanto tempo faz que não entra farinha limpa aqui?" },
+  },
+  anacleto: {
+    hello: "De Tresvias ao Morro são doze léguas e um marco faltando. Aqui é a sete. Eu varro o sete todo dia.",
+    fim: "Fui até lá e li os nomes em voz alta, um por um. Demorou a tarde. Agora está certo.",
+    quest: { id: "legiao-anacleto", title: "Quem ficou de guarda", monster: "esqueleto", n: 18, xp: 14500, gold: 900, item: ["pedra-refino-medio", 5], ask: "Meu bisavô contava: a legião recebeu ordem de guardar a estrada até a rendição chegar. A rendição não chegou nunca. Estão no Campo das Lanças e no cemitério deles, a sudoeste. Diga que podem descansar. Vai ter que ser do jeito difícil: dezoito.", wait: "Eles ainda trocam a guarda ao meio-dia. Dá pra ouvir.", thanks: "Ao meio-dia ficou tudo quieto. Trezentos anos de serviço, e ninguém deu um obrigado. Fica dado." },
+    depois: [{ id: "marco-anacleto", title: "O marco dez", monster: "gaviao-estrada", n: 16, xp: 19500, gold: 1200, item: ["gravacao-atk-medio", 1], ask: "O marco que falta é o dez, a nordeste, depois da alfândega. Não falta: está coberto de ninho. Dezesseis gaviões, e eu subo com a escova.", wait: "Uma légua sem marco é uma légua que não existe.", thanks: "Doze léguas, doze marcos. Meu bisavô ia chorar. Eu chorei um pouco, por ele." }],
+  },
+  eusebio: {
+    hello: "Pro Posto eu levo. Vai deitado, coberto de palha, e se alguém perguntar você é nabo.",
+    fim: "Hoje passei de carroça aberta, com carga bonita. Dois me deram bom-dia.",
+    quest: { id: "polvora-eusebio", title: "Barril no caminho", monster: "barrileiro", n: 14, xp: 17500, gold: 1100, item: ["pocao-vida-m", 25], ask: "Pedágio eu pago. Barril, não. Os da pólvora ficam no Paiol da Pedra Preta, a leste, depois da tulha, e na Carvoaria, lá embaixo. Catorze. A mula já perdeu meia orelha.", wait: "Ela agora só anda pra trás quando sente cheiro de fumaça.", thanks: "Ouviu? Nada. Nem eu. A mula agradece com a orelha e meia que tem." },
+    viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 45, chega: POSTO_V }],
+  },
   // ---- Posto da Estrada (Estrada Velha, 12 a 20)
   helena: {
     hello: "Capitã Helena, milícia de Tresvias. Daqui pra frente a lei sou eu, e olhe lá.",
@@ -183,7 +214,33 @@ export const PEOPLE: Record<string, Person> = {
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e refino, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
-  jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
+  jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "estrada", nome: "Légua Sete", cost: 45, chega: LEGUA_V, visto: "legua7" }, { to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
+  // ---- Meia Encosta: vilarejo do Morro
+  hilario: {
+    hello: "Estalagem na encosta. Se a parede tremer é o turno da noite, não é o fim do mundo.",
+    fim: "Ninguém sumiu esta semana, nem colher. Estou desconfiado de tanta paz.",
+    quest: { id: "arrombador-hilario", title: "Hóspede que não paga", monster: "arrombador", n: 16, xp: 47000, gold: 2700, item: ["pocao-vida-m", 30], ask: "Quatro hóspedes, bem vestidos, pagaram a primeira noite e levaram a fechadura da porta. São da turma que treina abrindo cofre no Esconderijo de Cima, a nordeste, antes do casario. Dezesseis pés de cabra a menos e eu durmo sem cadeira na maçaneta.", wait: "Hoje levaram a dobradiça. A porta ficou, em pé, por costume.", thanks: "Achou minha fechadura! E mais onze que não são minhas. Vou pôr todas." },
+  },
+  nazare: {
+    hello: "Poção, atadura e agulha de três tamanhos: gente, mula e ogro.",
+    fim: "Desci na fenda com a lanterna e colhi o musgo. Sozinha! Não conte pra ninguém.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "corvo-nazare", title: "Olho de corvo", monster: "corvo", n: 22, xp: 34000, gold: 2100, item: ["pocao-mana-m", 25], ask: "Corvo grande, da Baixada, fez casa no Penedo, a leste, subindo. Bicam o olho do que está vivo, e já tenho três ogros com remendo. Remendo de ogro leva um lençol. Vinte e dois, antes que me acabe a roupa de cama.", wait: "Mais um lençol. Este era de linho.", thanks: "Os três já foram olhar o Penedo vazio. Com um olho só, mas foram." },
+    depois: [{ id: "cabra-nazare", title: "O que sobe da fenda", monster: "cabra-cega", n: 20, xp: 68000, gold: 3600, item: ["essencia-medio", 8], ask: "Lá no alto, no noroeste, a pedra rachou, e do escuro sobem umas cabras sem olho. No fundo da fenda dá um musgo que fecha qualquer corte. Só que elas escutam a gente respirar. Vinte.", wait: "Penduraram sino pra avisar quando elas vêm. Elas vêm por causa do sino. Ninguém teve coragem de tirar.", thanks: "O sino está quieto. O musgo é meu. Olhe este corte aqui: ontem dava pra ver o osso." }],
+  },
+  gumercindo: {
+    hello: "Eu falo ogro. São onze palavras, e seis são pedra. O resto é o tom.",
+    fim: "Perguntei o que eles vão fazer quando a estrada acabar. Riram. Depois ficaram quietos.",
+    quest: { id: "filhote-gumercindo", title: "Brincadeira de trenó", monster: "ogro-filhote", n: 24, xp: 28000, gold: 1700, item: ["pocao-vida-m", 25], ask: "Os filhotes do Pátio dos Trenós, lá embaixo, perto da casa do Intendente, descobriram que carroça também desce ladeira. Com gente dentro. Pai de ogro não ralha: espera cair. Derrube vinte e quatro. Eles se levantam, acredite, e aprendem.", wait: "Ontem foi a carroça do padre. Ele gostou, mas não fica bem.", thanks: "Um deles veio aqui e devolveu uma roda. Disse “gru”. Quer dizer desculpa, neste caso." },
+    depois: [{ id: "salao-gumercindo", title: "O lugar vazio", monster: "ogro", n: 26, xp: 56000, gold: 3100, item: ["pedra-refino-medio", 10], ask: "No Salão de Pedra, perto da pedreira de cima, tem quarenta lugares e um vazio, que é do Capataz. Brigam toda noite: uns querem quebrar a cadeira, outros querem levar comida pra ele. Está sobrando murro pra vila. Acalme vinte e seis, do único jeito que ogro acalma.", wait: "Ontem a briga desceu até aqui. O poço ficou torto.", thanks: "Resolveram. A cadeira fica, e vazia. “Gruu”, disseram. Pedra boa." }],
+  },
+  serafina: {
+    hello: "Pro Pouso eu desço. Segure o chapéu e não olhe pra direita.",
+    fim: "Passei pela Grade hoje e nem latido. A mula até cantou. Mula não canta, mas eu ouvi.",
+    quest: { id: "mastim-serafina", title: "Cão sem corrente", monster: "mastim-cela", n: 18, xp: 44000, gold: 2500, item: ["essencia-medio", 6], ask: "Tem uma turma criando mastim em jaula de cela, na Grade, a noroeste, antes da pedreira. Abriram as jaulas de propósito, pra ninguém passar. Dezoito, e a estrada de cima é minha outra vez.", wait: "Hoje correram atrás de mim até a ponte. Não tem ponte: eu é que inventei uma.", thanks: "Livre! Subo amanhã com sal e desço com pedra. Você viaja de graça na descida que eu quiser." },
+    viagem: [{ to: "morro", nome: "Pouso dos Canteiros", cost: 60, chega: CANTEIROS_V }],
+  },
   // ---- Pouso dos Canteiros (Morro dos Ogros, 16 a 26)
   abilio: {
     hello: "Meu avô comprava pedra aqui. Dizia que não havia outra igual, e não há.",
@@ -224,7 +281,33 @@ export const PEOPLE: Record<string, Person> = {
   },
   ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   luzia: { hello: "Poeira de pedra no peito, eu curo com chá. Porretada, com sorte.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo até o Posto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }] },
+  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo até o Posto.", viagem: [{ to: "morro", nome: "Meia Encosta", cost: 60, chega: ENCOSTA_V, visto: "encosta" }, { to: "estrada", nome: "Posto da Estrada", cost: 90 }] },
+  // ---- Vigília: vilarejo da Baixada
+  eulalia: {
+    hello: "Cama, sopa e uma vela na janela. A vela não é enfeite: enquanto está acesa, sei quem dorme.",
+    fim: "Esta noite nem um uivo do lado da mata. Dormi tanto que queimei a sopa.",
+    quest: { id: "lobos-eulalia", title: "O que passou da divisa", monster: "lobo-negro", n: 20, xp: 72000, gold: 4600, item: ["pocao-vida-m", 28], ask: "Subindo daqui pro norte acaba a Baixada e começa o Breu. Tinha uma cerca marcando, e os lobos de lá eram de respeitar cerca. Um dia pararam de respeitar, e correram pra cá como quem foge. Do quê, eu não pergunto. Vinte.", wait: "Ontem um deitou na minha soleira. Não rosnou. Queria entrar.", thanks: "Consertei a cerca. É pra eles, sim. Mas a parte de cima eu fiz virada pro outro lado." },
+  },
+  teofilo: {
+    hello: "Poção, sabão e conselho. O conselho é ferver a água.",
+    fim: "O caderno do boticário acabou na página do dia doze. Comecei a treze.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "tracas-teofilo", title: "Pano de atadura", monster: "traca-mortalha", n: 36, xp: 50000, gold: 3300, item: ["pocao-mana-m", 28], ask: "Preciso de linho limpo, e a Casa da Mortalha tem: passando o moinho, a sudoeste. Costuraram noventa e sete lençóis lá dentro e sobrou uma peça inteira no tear. Só que as traças estão comendo sessenta anos de pano, e cresceram com isso. Trinta e seis.", wait: "Rasguei minha segunda camisa pra enfaixar um dedo. Tenho três.", thanks: "Linho bom! Dá oitenta ataduras. Tomara que sobre." },
+    depois: [{ id: "ossario-teofilo", title: "Sem sobrenome", monster: "finado", n: 24, xp: 80000, gold: 5200, item: ["essencia-medio", 8], ask: "Do lado de lá do cemitério, a noroeste, tem o ossário. Quem chegou lá chegou sem nome, porque o Anísio só enterrava quem estava no livro. Levantam toda noite pra reclamar, e têm razão. Vinte e quatro, e acabe com habilidade, senão eles voltam a reclamar.", wait: "Pedi os nomes pra Dona Amália. Ela sabe seis.", thanks: "Quieto. Amanhã subo com tinta e escrevo pelo menos os seis." }],
+  },
+  cremilda: {
+    hello: "Uma vela por nome do livro. Tenho cera pra vinte e duas. Faltam cento e noventa.",
+    fim: "Hoje acendi trinta. Olhe a fila! Dá pra ler sem lampião.",
+    quest: { id: "coro-cremilda", title: "Quem canta por eles", monster: "coralista", n: 12, xp: 70000, gold: 4500, item: ["pocao-vida-m", 28], ask: "Quando o vento vira eu escuto o coro ensaiando, a oeste, antes da igreja. É a missa dos mortos, sempre a mesma parte, e a cada volta uma vela minha apaga. Não é vento. Cale doze vozes. Os da vela que estão com eles vão tentar impedir.", wait: "Apagou a do padeiro. Acendi de novo e pedi desculpa.", thanks: "Ficaram as vinte e duas até de manhã. Pela primeira vez a vela acabou, em vez de apagar." },
+    depois: [{ id: "estatuas-cremilda", title: "Anjo encomendado", monster: "jacente", n: 20, xp: 98000, gold: 6400, item: ["pedra-refino-medio", 10], ask: "No alto, depois do cemitério, o lapidário fazia anjo por encomenda. Metade de quem encomendou não viveu pra buscar, e os anjos ficaram esperando dono. Cansaram: andam quando ninguém olha. Um eu reconheci, tem o rosto da minha avó. Vinte. Esse, se puder, deixe por último.", wait: "Ontem tinha um na beira do caminho. Não estava lá à tarde.", thanks: "Não precisou, então? Ela parou sozinha, virada pra cá. Vou levar uma vela." }],
+  },
+  percival: {
+    hello: "Cera, barril de água e recado: é o que eu carrego. Passageiro eu sento em cima da cera.",
+    fim: "Estrada lisinha, sem um buraco. A mula até estranhou.",
+    quest: { id: "texugos-percival", title: "Buraco na estrada", monster: "texugo", n: 20, xp: 54000, gold: 3500, item: ["essencia-medio", 6], ask: "Ao sul, passando o moinho, tem um barranco de terra fofa. Os texugos descobriram, e o túnel deles já passa embaixo da estrada. A roda afunda, a mula empaca, a cera derrete no sol. Vinte. Se a terra mexer do seu lado, saia de cima.", wait: "Hoje a carroça afundou até o eixo. Achei uma lápide lá dentro. Devolvi.", thanks: "Tapei os buracos com a própria terra que eles tiraram. Sobrou terra. Não me pergunte como." },
+    viagem: [{ to: "baixada", nome: "Porteira da Baixada", cost: 75, chega: PORTEIRA_V }],
+  },
   // ---- Porteira da Baixada (Baixada dos Corvos, 20 a 28)
   amalia: {
     hello: "Eu nasci ali embaixo. Saí no colo, com seis anos. Voltei de bengala.",
@@ -260,7 +343,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   olavo: { hello: "Aqui a lâmina volta com terra de cova. Limpe antes de guardar.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   alzira: { hello: "Água, só da que eu trouxe. Do poço, nem pra lavar a mão.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  lauro: { hello: "Grifo não pousa aqui. Diz que é o cheiro. Então é comigo mesmo.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "breu", nome: "Pouso da Lanterna", cost: 140, visto: "breu" }] },
+  lauro: { hello: "Grifo não pousa aqui. Diz que é o cheiro. Então é comigo mesmo.", viagem: [{ to: "baixada", nome: "Vigília", cost: 75, chega: VIGILIA_V, visto: "vigilia" }, { to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "breu", nome: "Pouso da Lanterna", cost: 140, visto: "breu" }] },
   bia: { hello: "Eu assinei o livro com a minha letra! Aí de noite levaram a folha." },
   // ---- Pouso da Lanterna (Mata do Breu, 25 a 33)
   otilia: {
@@ -290,7 +373,59 @@ export const PEOPLE: Record<string, Person> = {
   caetano: { hello: "Vila Velha pediu dezessete casas. Desta vez é casa. Da última encomenda que veio de lá, a mata não se recuperou." },
   baltasar: { hello: "Resina gruda no fio. Limpe com cinza, depois me traga.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   guiomar: { hello: "Leve duas de cada. Uma você vai usar, a outra você vai agradecer.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  zeferino: { hello: "Desço carregado até a Baixada e volto vazio. De dia.", viagem: [{ to: "baixada", nome: "Porteira da Baixada", cost: 140 }] },
+  zeferino: { hello: "Desço carregado até a Baixada e volto vazio. De dia.", viagem: [{ to: "breu", nome: "Boa Volta", cost: 90, chega: BOAVOLTA_V, visto: "volta" }, { to: "baixada", nome: "Porteira da Baixada", cost: 140 }] },
+  // ---- Boa Volta: vilarejo da Mata do Breu
+  honorina: {
+    hello: "Cama tem quarenta. Vinte e duas ocupadas, por enquanto só por quem está esperando.",
+    fim: "Acordei e o jardim estava no lugar. Contei os tocos: os mesmos de ontem.",
+    quest: { id: "tocos-honorina", title: "Lenha que anda", monster: "tronco-vivo", n: 14, xp: 112000, gold: 7000, item: ["pocao-vida-m", 32], ask: "Fomos cortar lenha nos tocos velhos, a leste daqui, descendo depois da curva. Já estava cortado, era só rachar. O primeiro levantou. Puxou a raiz do chão como quem tira a bota, e veio perguntar com o tronco quem tinha o machado. Quatorze. E traga a lenha, se sobrar: está frio.", wait: "Tem um que chega cada noite um pouco mais perto da porta.", thanks: "Lenha pro inverno! Rachei pedindo licença. Não custa." },
+  },
+  leoncio: {
+    hello: "Poção eu tenho. Âmbar eu não vendo: âmbar se devolve.",
+    fim: "Botei três pingos numa ferida de sessenta anos. Fechou. A ferida era minha.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "ambar-leoncio", title: "Ainda sangra", monster: "cogumelo", n: 30, xp: 108000, gold: 6800, item: ["pocao-mana-m", 32], ask: "A noroeste daqui, antes da estrada de arrasto, a raiz do Pinheiro-Mãe abriu e está correndo âmbar até hoje. Árvore cortada há sessenta anos! Isso não é resto, é teimosia. Eu queria pôr barro na ferida, mas os cogumelos fazem roda em volta e não deixam. Trinta.", wait: "Vi uma aliança lá dentro. Tem a data de um casamento em Vila Velha.", thanks: "Tapei com barro e casca, do jeito que o resineiro fazia. Diminuiu. A aliança eu mandei pra Dona Amália." },
+    depois: [{ id: "fiacao-leoncio", title: "A despensa", monster: "viuva-cinza", n: 24, xp: 126000, gold: 7900, item: ["essencia-medio", 12], ask: "Lá no alto, ao norte daqui, elas juntaram pinheiro com pinheiro e fizeram uma despensa. Tem vaca, tem veado, tem gente. Pendurado, por tamanho. O pior é que eu encostei o ouvido num, e batia. Vinte e quatro viúvas a menos, e eu entro com a faca de abrir.", wait: "Levei o vinagre. Fio de viúva solta no vinagre.", thanks: "Abri nove. Três respiravam: duas vacas e um vendedor de panela. Ele quer saber que ano é." }],
+  },
+  filomena: {
+    hello: "Meu avô era o mestre da turma. O prato dele é o terceiro. Senta aí, mas não nesse.",
+    fim: "Tirei um prato hoje, o dele. Lavei, sequei, guardei. A mesa continua posta pros outros.",
+    quest: { id: "chapeus-filomena", title: "Quarenta pregos", monster: "lenhador-perdido", n: 24, xp: 120000, gold: 7600, item: ["pedra-refino-medio", 12], ask: "Eles tinham uma capela, a oeste, do outro lado da estrada, feita num domingo. Tirava-se o chapéu pra entrar, e naquela noite os quarenta chapéus ficaram. Eles voltam pra buscar, sabia? Três de cada vez. Não acham a própria cabeça. Se eu pudesse, eu mesma fazia. Vinte e quatro, e que seja depressa.", wait: "Eu fui até a porta. Um deles segurou o chapéu assim, no peito, do jeito que o meu avô segura no retrato.", thanks: "Trouxe o dele? Cabe em mim. Olhe só. Cabe direitinho." },
+    depois: [{ id: "muda-filomena", title: "O filho da Mãe", monster: "urso-negro", n: 16, xp: 134000, gold: 8400, item: ["cinzel-medio", 1], ask: "Tem uma muda. No fundo da mata, a noroeste, uma pinha do Pinheiro-Mãe pegou, e já dá na minha cintura. Eu cerquei, levei água, pus o nome do meu avô numa tábua. Agora os ursos fizeram toca do lado, e urso coça as costas no que estiver de pé. Dezesseis, antes da próxima coceira.", wait: "Tem uma marca de unha na cerca. Na cerca, só. Ainda.", thanks: "Nasceu um galho novo, desse tamanho! Daqui a setecentos anos alguém vai achar bonito." }],
+  },
+  galdino: {
+    hello: "Pro Pouso da Lanterna eu levo. Se o lampião apagar no caminho, continue cantando que a mula conhece a letra.",
+    fim: "Hoje passei calado. Só pra ver. Deu pra ouvir passarinho.",
+    quest: { id: "fio-galdino", title: "Fio na altura do pescoço", monster: "aranha-gigante", n: 22, xp: 96000, gold: 6100, item: ["essencia-medio", 10], ask: "No leste, abaixo dos tocos que andam, elas fizeram ponte de um tronco no outro. Bonito, até. Só que o fio sai da ponte e vai atravessando a estrada, na altura de quem está sentado numa carroça. Perdi três chapéus. O quarto era meu preferido. Vinte e duas.", wait: "Agora ando com um pau em pé na frente da mula. Chegou aqui cortado no meio.", thanks: "Estrada limpa! Comprei chapéu novo. Olhe a aba." },
+    viagem: [{ to: "breu", nome: "Pouso da Lanterna", cost: 90, chega: LANTERNA_V }],
+  },
+  // ---- Tabuado: vilarejo do Brejo Fundo
+  doralice: {
+    hello: "Estalagem do Tabuado. A gente troca a rua um pedaço por ano. O resto do lugar troca sozinho.",
+    fim: "Dormi com a porta encostada. Encostada! Só entrou vento.",
+    quest: { id: "bagre-doralice", title: "Visita pela cozinha", monster: "bagre-andejo", n: 20, xp: 158000, gold: 9900, item: ["pocao-vida-m", 42], ask: "Bagre, aqui, quando a poça seca, levanta e anda até a outra. Eu acho bonito. Só que desde que o fundo encheu eles saem da Lavoura Funda, a oeste, antes do aterro, e vão de porta em porta. Um entrou na cozinha, comeu o jantar e ficou olhando pro forno. Vinte. A frigideira eu tenho.", wait: "Ontem veio outro. Trouxe a família.", thanks: "Bagre no leite de coco, pra vila inteira. Coco não tem. Foi bagre no leite." },
+  },
+  domicio: {
+    hello: "Poção, repelente e bota de cano alto. A bota é alugada.",
+    fim: "Moí a última casca. Nenhuma estava quente. Pela primeira vez, nenhuma.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "casca-domicio", title: "Casca quente", monster: "lagarto-brejo", n: 24, xp: 172000, gold: 10800, item: ["essencia-medio", 16], ask: "Perto do moinho tem um ninho do tamanho desta botica. As cascas são velhas, e casca velha é remédio bom, então eu ia lá todo mês. Mês passado encostei a mão numa e estava quente. O bicho grande da comporta não está sozinho, entende? E os lagartos tomam conta. Vinte e quatro, e eu vou lá contar os ovos.", wait: "Eram três ovos inteiros. Hoje me disseram dois.", thanks: "Vazios. Os três. Ou não vingaram, ou já saíram. Vou escolher acreditar na primeira." },
+    depois: [{ id: "mangue-domicio", title: "Mato que respira", monster: "mosquito", n: 40, xp: 176000, gold: 11000, item: ["pocao-mana-m", 45], ask: "No oeste, abaixo dos tanques, fica o Mangue Fechado. É lá que nasce a febre daqui: água doce, sombra e sapo gordo pra picar. A vila inteira treme três dias por mês, e a gente já marca casamento pensando nisso. Quarenta mosquitos, de lá ou de onde encontrar.", wait: "Este mês o noivo tremeu na igreja. Acharam que era emoção.", thanks: "Quatro semanas sem febre! Tem gente que não sabe o que fazer com os três dias." }],
+  },
+  clotilde: {
+    hello: "Dou aula de manhã. A escola é aquele telhado. Os bancos a gente leva pra cima.",
+    fim: "Fiz a chamada inteira hoje. Todo mundo respondeu, e todo mundo estava vivo.",
+    quest: { id: "sino-clotilde", title: "Sino de baixo", monster: "afogado-brejo", n: 28, xp: 174000, gold: 10900, item: ["pedra-refino-medio", 14], ask: "A corda do sino da capela desce na água. Ninguém daqui puxa. Toca às sete, pontual, e os afogados saem todos ao mesmo tempo, em fila, de mochila nas costas. São os meus, entende? Eu dava aula naquele ano. Vinte e oito. Na escola ou na capela, onde você achar. Peça silêncio, que eles obedecem.", wait: "Hoje o sino tocou e eu quase fui.", thanks: "Risquei os nomes no livro de chamada. Com régua. Eles gostavam de coisa bem feita." },
+    depois: [{ id: "prego-clotilde", title: "A lousa está à venda", monster: "catador-brejo", n: 28, xp: 182000, gold: 12000, item: ["essencia-medio", 18], ask: "Sumiu uma carteira da escola. Fui ver, está no Tudo por um Prego, lá no sudoeste, com preço. Do lado dela tinha um berço, do lado do berço uma porta com nome de gente que eu conheço. Eles vendem a Várzea de volta pra quem perdeu, e sobem o preço se a pessoa chora. Vinte e oito.", wait: "Mandaram dizer que a lousa eles entregam em casa.", thanks: "Trouxeram a carteira. Sem cobrar! Tem o nome do meu irmão riscado embaixo." }],
+  },
+  zenobio: {
+    hello: "Pro Porto eu levo, por dentro, na vara. Sente no meio e não ponha a mão na água.",
+    fim: "Naveguei até o Sangradouro com a mão dentro d'água, só pra dizer que fui.",
+    quest: { id: "sangradouro-zenobio", title: "Cinco metros", monster: "sapo-boi", n: 24, xp: 160000, gold: 10000, item: ["pocao-vida-m", 42], ask: "Meu pai cavou aquela vala. Três verões, a vila toda na pá, pra água ter por onde sair. Faltavam cinco metros quando os sapos chegaram. Cinco! Está lá a bandeirinha. Fica logo aqui ao sul. Vinte e quatro sapos a menos, e eu levo a pá dele.", wait: "Medi de novo. São cinco metros e um palmo. O barranco cresceu.", thanks: "Cavei um metro hoje. Um! Agora são quatro." },
+    viagem: [{ to: "brejo", nome: "Porto das Estacas", cost: 110, chega: PORTO_V }],
+  },
   // ---- Porto das Estacas (Brejo Fundo, 28 a 36)
   januario: {
     hello: "Fechei a comporta no verão da seca e a vila bateu palma. Depois eu abri, e disso ninguém lembra.",
@@ -325,6 +460,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   genesio: {
     hello: "Aqui o peixe é grande porque só o grande escapou. Jogue a linha do cais, que dá fundo dos dois lados.",
+    viagem: [{ to: "brejo", nome: "Tabuado", cost: 110, chega: TABUADO_V, visto: "tabuado" }],
     quest: { id: "coreto", title: "Fora do tom", monster: "sapo-boi", n: 30, xp: 164000, gold: 10400, item: ["legs-cacada-*", 1], ask: "Domingo tinha banda no coreto. Meu pai tocava tuba. Na última vez a água já estava na cadeira da frente e ninguém levantou, porque era a valsa. Agora tem dois sapos lá que cantam a mesma valsa. Juro. Desafinado, mas é ela. Pesca nenhuma presta num raio de cem passos. Trinta sapos, e se der, traga a tuba.", wait: "Um puxa e o outro espera. Nunca fique na frente dos dois.", thanks: "Trouxe amassada, mas toca. Toquei meia valsa. O resto eu não lembrava." },
     depois: [
       { id: "cevado", title: "Linha de cento e vinte", monster: "cevado", n: 1, xp: 286000, gold: 17800, item: ["essencia-medio", 18], ask: "Três anzóis meus estão no mesmo peixe. Sei porque a linha sai do canal e entra por baixo do dique, direto pro moinho, e um dia ela puxou o barco. O barco, comigo dentro! Lá embaixo tem o tanque onde caía o farelo. Põe um peixe num lugar onde chove comida e espera sessenta anos. Eu não quero comer. Quero saber de que tamanho ficou.", wait: "Se ele abrir a boca, não fique na frente. Fique atrás. O rabo também bate, mas não engole.", thanks: "Desse tamanho? Abre mais o braço. Mais. Não, você está de brincadeira. ...Me conte outra vez, desde o começo, que o meu cunhado está chegando." },

@@ -702,7 +702,7 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo.
 | Ninhos | 5 a 8 por spot, sempre nos mesmos quadrados, longe uns dos outros o bastante pra puxar um por vez |
 | Volta | Só quando o bando daquele ninho morreu inteiro. Não nasce em cima de quem está lutando, e o recém-nascido leva 1,5 s pra reparar em alguém |
 | Bônus | Cada spot rende mais de uma coisa: +60% de ouro, +60% de equipamento, +80% de pedra de refino, o dobro de essência ou de poção, ou +15% de experiência |
-| Quantos | 10 a 14 num mapa de 260 m; 37 no Vale do Trigal, que tem 960 m |
+| Quantos | 26 ou 27 num mapa de 780 m; 37 no Vale do Trigal, que tem 960 m |
 | Líder | A cada 30 abates no spot, o bando seguinte traz o líder: 4 vezes a vida, 6 vezes a experiência, equipamento e pedra garantidos |
 | Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
 | Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), uma marca com o nível dos monstros, com tudo na dica, e clique pra andar até lá |
@@ -928,9 +928,9 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Habilidades do nível 50 em diante | 🕓 Aparecem na janela com cadeado |
 | Segunda arma de cada classe, com treino, desenho e golpes próprios | ✅ `data/items.ts`, `src/game/armas.ts`, `src/game/coreos.ts` |
 | Spots de caça: ninhos fixos, líder e bônus | ✅ `src/sim/data/spots.ts`, `src/sim/tiles.ts`, caixa em `src/ui/Hud.tsx` |
-| Segundo mapa: Estrada Velha, com 12 spots, Posto, missões e Varro | ✅ `src/sim/data/estrada.ts`, `src/game/estrada.ts`, `estrada-marcos.ts` |
-| Terceiro mapa: Morro dos Ogros, com 12 spots, Pouso, missões e o Capataz | ✅ `src/sim/data/morro.ts`, `src/game/morro.ts`, `morro-marcos.ts` |
-| Quarto mapa: Baixada dos Corvos, com 12 spots, Porteira, missões e o Coveiro-Mor | ✅ `src/sim/data/baixada.ts`, `src/game/baixada.ts`, `baixada-marcos.ts` |
+| Segundo mapa: Estrada Velha, com 27 spots, Posto, Légua Sete, missões e Varro | ✅ `src/sim/data/estrada.ts`, `src/game/estrada.ts`, `estrada-marcos.ts` |
+| Terceiro mapa: Morro dos Ogros, com 26 spots, Pouso, Meia Encosta, missões e o Capataz | ✅ `src/sim/data/morro.ts`, `src/game/morro.ts`, `morro-marcos.ts` |
+| Quarto mapa: Baixada dos Corvos, com 26 spots, Porteira, Vigília, missões e o Coveiro-Mor | ✅ `src/sim/data/baixada.ts`, `src/game/baixada.ts`, `baixada-marcos.ts` |
 | Masmorra: Mina do Corvo, três andares, três chefes | ✅ `src/sim/data/mina.ts` (planta e história), `src/game/mina.ts` (desenho) |
 | Masmorra de garimpo: Celeiro Abandonado, três andares, três chefes | ✅ `src/sim/data/celeiro.ts` (planta e história), `src/game/celeiro.ts` (desenho) |
 | Masmorra: Cripta da Vila Velha, três andares, quatro chefes | ✅ `src/sim/data/cripta.ts` (planta e história), `src/game/cripta.ts` (desenho) |

@@ -1,4 +1,5 @@
 import { noMapa } from "../sim/data/contornos";
+import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
 import { marcaDe } from "../sim/data/marcas";
 import { pingo } from "../sim/formas";
@@ -10,10 +11,10 @@ import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { SKILL, classSkills, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
-import { BRIDGE, MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
+import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
-import { ANDAR, POUSO_VALE, TEMPLE, TERRAS, VOLTA, type Montada } from "./terras";
+import { ANDAR, TEMPLE, TERRAS, VILAS, VOLTA, type Montada } from "./terras";
 import { type Floor, FLOORS, FS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import * as F from "../sim/data/brejo";
@@ -56,7 +57,7 @@ import { headAt } from "./stance";
 import { aquecimento } from "./aquecimento";
 import { arvoreLeve } from "./arvore";
 import { Luzes } from "./luzes";
-import { preparaRelevo } from "./relevo";
+import { preparaRelevoAosPoucos } from "./relevo";
 import { Doll } from "./doll";
 import seta from "@/assets/ui/cursor-seta.png";
 import nao from "@/assets/ui/cursor-nao.png";
@@ -68,7 +69,7 @@ import coleta from "@/assets/ui/cursor-coleta.png";
 import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
-import { PINCEL } from "./mapa";
+import { PINCEL, tudo } from "./mapa";
 import { Nuvem } from "./nuvem";
 import { Voo } from "./voo";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
@@ -138,7 +139,7 @@ export interface Hud {
   voando: boolean; // no grifo: a tela fica limpa
   viagem: string | null; // montando o mapa novo (nome dele)
   mapa: Mapa;
-  rio: boolean; // no Vale, do rio pra cima: acorda no Pouso dos Barqueiros
+  vila: string | null; // caindo aqui, acorda no vilarejo: o que vai no botão
   spot: { name: string; lv: [number, number]; renda: string; dica: string; kills: number; need: number; lider: string; vivo: boolean } | null; // lugar de caça em que se está
 }
 export interface Talk {
@@ -190,7 +191,7 @@ export class Game {
   private landV!: WorldBuild;
   private montadas: Partial<Record<Mapa, Montada>> = {}; // os que já foram visitados (terras.ts)
   private region: Mapa = "vale";
-  private viagem: { t: number; to: Exclude<Mapa, "vale"> } | null = null;
+  private viagem: { t: number; to: Exclude<Mapa, "vale">; obra: Generator<void> } | null = null;
   private luzes: Luzes;
   private vfx: VFX;
   private ambient: Ambient;
@@ -300,7 +301,7 @@ export class Game {
     this.vfx = new VFX(this.scene);
     this.colheita = new Coleta(this.scene, this.vfx);
     this.ambient = new Ambient(this.outdoor, this.land.mist, this.land.smokes);
-    this.critters = new Critters(this.outdoor, (x, z, r) => this.land.grid.free(x, z, r));
+    this.critters = new Critters(this.outdoor, (x, z, r) => { const m = mapaDe(z); return noMapa(m, x, z - MEIO[m]) && (m === "vale" ? this.landV : this.montadas[m]?.land ?? this.landV).grid.free(x, z, r); });
     this.npcs = new Npcs(this.outdoor, this.overlay, (id) => this.questMark(id));
     this.hero = new Hero(this.scene);
 
@@ -674,7 +675,7 @@ export class Game {
     this.talk = null;
     this.version++;
     this.world.moveTo(...(v.chega ?? VOLTA[to]));
-    if (to !== "vale") this.viaja(to);
+    if (to !== "vale" && to !== this.region) this.viaja(to);
     else this.setFloor(-1), this.say(`A carroça deixou você em ${v.nome}.`, "#cfc4a8");
     this.fade = 1;
     sfx.viagem();
@@ -824,9 +825,10 @@ export class Game {
       return false;
     };
     for (const r of REGIOES) if (quais(r)) J.abre(r, () => {
-      for (let k = 0; k < 500; k++) {
+      const n = !andar && r.of === "mineracao" ? 1800 : 500; // ao ar livre pé de paredão é raro: procura mais
+      for (let k = 0; k < n; k++) {
         const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r.r, [x, z] = andar ? chao[Math.floor(rnd() * chao.length)] : [Math.round(r.x + Math.cos(a) * d), Math.round(r.z + Math.sin(a) * d)];
-        if (serve(r, x, z, k > 260)) return [x, z];
+        if (serve(r, x, z, k > n * 0.52)) return [x, z];
       }
       return null;
     });
@@ -862,12 +864,15 @@ export class Game {
       if (n) this.open(n.q.id);
     }
   }
-  // onde se acorda depois de cair: no Vale depende do lado do rio (dentro de gruta, conta onde fica a boca dela)
+  // onde se acorda depois de cair: na cidade ou no vilarejo do mapa, conforme o lado (dentro de gruta, conta onde fica a boca dela)
+  private get vila() {
+    const v = VILAS[this.onde], c = this.cave;
+    if (!v) return null;
+    const i = c ? FLOORS.indexOf(c.floor) + c.floor.depth + 1 : -1, q = c ? PORTALS.find((p) => p.dir === "down" && p.floor === i) : this.world.me;
+    return q && v.la(q.x, q.z) ? v : null;
+  }
   private get acorda(): [number, number] {
-    const m = this.onde, c = this.cave;
-    if (m !== "vale") return VOLTA[m];
-    const i = c ? FLOORS.indexOf(c.floor) + c.floor.depth + 1 : -1, z = c ? PORTALS.find((p) => p.dir === "down" && p.floor === i)?.z ?? 0 : this.world.me.z;
-    return z < BRIDGE.z ? POUSO_VALE : TEMPLE;
+    return this.vila?.em ?? VOLTA[this.onde];
   }
   respawn() {
     this.dead = null;
@@ -1329,27 +1334,33 @@ export class Game {
   // muda de mapa. A primeira vez monta o mapa inteiro: a tela mostra a viagem enquanto isso
   private viaja(to: Exclude<Mapa, "vale">) {
     if (this.montadas[to]) return this.chega(to);
-    this.viagem = { t: 0, to };
+    this.viagem = { t: 0, to, obra: this.monta(to) };
+  }
+  // monta um mapa aos pedaços: entre um e outro a página respira
+  private *monta(to: Exclude<Mapa, "vale">): Generator<void> {
+    const T = TERRAS[to];
+    const g = new THREE.Group();
+    this.outdoor.add(g);
+    yield* preparaRelevoAosPoucos(T.cz);
+    const land = yield* T.build(g);
+    yield;
+    this.casas.junta(land.casas);
+    this.luzes.adota(g);
+    const S = T.half * 2 + 1;
+    const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && noMapa(to, i - T.half, j - T.half) && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
+    yield;
+    this.montadas[to] = { g, land, abertos };
+    yield;
+    T.povoa(this.critters);
+    this.ambient.junta(land.smokes);
+    this.world.addZones(T.zones);
+    this.abreColeta((r) => r.mapa === to);
+    this.adianta(T.zones);
   }
   private chega(to: Exclude<Mapa, "vale">) {
     this.viagem = null;
     const T = TERRAS[to];
-    if (!this.montadas[to]) {
-      const g = new THREE.Group();
-      this.outdoor.add(g);
-      preparaRelevo(T.cz);
-      const land = T.build(g);
-      this.casas.junta(land.casas);
-      this.luzes.adota(g);
-      const S = T.half * 2 + 1;
-      const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && noMapa(to, i - T.half, j - T.half) && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
-      this.montadas[to] = { g, land, abertos };
-      T.povoa(this.critters);
-      this.ambient.junta(land.smokes);
-      this.world.addZones(T.zones);
-      this.abreColeta((r) => r.mapa === to);
-      this.adianta(T.zones);
-    }
+    if (!this.montadas[to]) tudo(this.monta(to));
     this.montadas[to]!.land.setQuality(NIVEIS[this.quality].grama, 1);
     this.world.moveTo(this.world.me.x, this.world.me.z);
     this.setFloor(-1);
@@ -1497,7 +1508,8 @@ export class Game {
     this.last = t;
     if (this.viagem) {
       // dá tempo da tela de viagem aparecer antes do trabalho pesado
-      if ((this.viagem.t += dt) > 0.35) this.chega(this.viagem.to), this.voo.ativo && this.pousa();
+      if ((this.viagem.t += dt) < 0.35) return;
+      for (const t0 = performance.now(); performance.now() - t0 < 26; ) if (this.viagem.obra.next().done) return this.chega(this.viagem.to), void (this.voo.ativo && this.pousa());
       return;
     }
     this.time += dt;
@@ -1551,7 +1563,8 @@ export class Game {
       this.areaKey = key;
       this.area = a;
       if (this.time > 1) this.show(a, fl?.sub);
-      if (a === "Pouso dos Barqueiros" && !this.prova && !this.ch.d.viu?.includes("pouso")) (this.ch.d.viu ??= []).push("pouso"); // a carroça do Rui passa a ir pra lá
+      const vila = Object.values(VILAS).find((q) => q.area === a);
+      if (vila && !this.prova && !this.ch.d.viu?.includes(vila.chave)) (this.ch.d.viu ??= []).push(vila.chave); // a carroça passa a ir pra lá
     }
     this.leNotas();
     this.escuta(dt, fl ?? null);
@@ -1911,7 +1924,7 @@ export class Game {
       version: this.version,
       fade: this.fade,
       mapa: this.onde,
-      rio: this.onde === "vale" && this.acorda === POUSO_VALE,
+      vila: this.vila?.botao ?? null,
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
       voando: this.voo.ativo,
       nota: this.nota,

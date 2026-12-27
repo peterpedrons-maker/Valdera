@@ -421,7 +421,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
   };
   // relevo e biomas numa grade de 1 m; mata, pátio, calçamento, praça e pó numa de 0,5 m. São manchas largas: o recorte
   // fino vem do ruído, pixel a pixel. As linhas da grade só são calculadas quando a pintura chega nelas, e ficam guardadas.
-  const GH = Math.ceil(size) + 3, FH = Math.ceil(size) * 2 + 3;
+  const GH = Math.ceil(size) + 3, FK = N / size < 2 ? 1 : 2, FH = Math.ceil(size) * FK + 3; // no chão de longe (1 ponto por metro) a de 0,5 m não aparece
   const M = (mem.m ??= { hg: new Float32Array(GH * GH), bg: new Float32Array(GH * GH * 5), fg: new Float32Array(FH * FH * 5), lg: new Uint8Array(GH), lf: new Uint8Array(FH) });
   const { hg, bg, fg } = M;
   const linhaG = (j: number) => {
@@ -441,7 +441,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
     if (j < 0 || j >= FH || M.lf[j]) return;
     M.lf[j] = 1;
     for (let k = 0; k < FH; k++) {
-      const gx = x0 + (k - 1) / 2, gz = z0 + (j - 1) / 2, o = (j * FH + k) * 5;
+      const gx = x0 + (k - 1) / FK, gz = z0 + (j - 1) / FK, o = (j * FH + k) * 5;
       fg[o] = f.forest(gx, gz);
       fg[o + 1] = f.yard(gx, gz);
       fg[o + 2] = f.paved(gx, gz);
@@ -460,13 +460,13 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
     return (hg[o] * (1 - u) + hg[o + 1] * u) * (1 - v) + (hg[o + GH] * (1 - u) + hg[o + GH + 1] * u) * v;
   };
   for (let row = row0; row < row1; row++) {
-    const z = z0 + ((row + 0.5) / N) * size, zg = Math.floor(z - z0 + 1), zf = (z - z0) * 2 + 1, jf = Math.min(FH - 2, Math.floor(zf)), vf = zf - jf;
+    const z = z0 + ((row + 0.5) / N) * size, zg = Math.floor(z - z0 + 1), zf = (z - z0) * FK + 1, jf = Math.min(FH - 2, Math.floor(zf)), vf = zf - jf;
     for (let j = zg - 1; j <= zg + 2; j++) linhaG(j);
     linhaF(jf), linhaF(jf + 1);
     for (let col = 0; col < N; col++) {
       const x = x0 + ((col + 0.5) / N) * size;
       const i = (row * N + col) * 4;
-      const xf = (x - x0) * 2 + 1, kf = Math.min(FH - 2, Math.floor(xf)), uf = xf - kf, of = (jf * FH + kf) * 5;
+      const xf = (x - x0) * FK + 1, kf = Math.min(FH - 2, Math.floor(xf)), uf = xf - kf, of = (jf * FH + kf) * 5;
       for (let q = 0; q < 5; q++) Q[q] = (fg[of + q] * (1 - uf) + fg[of + 5 + q] * uf) * (1 - vf) + (fg[of + FH * 5 + q] * (1 - uf) + fg[of + FH * 5 + 5 + q] * uf) * vf;
       const a1 = n1(x / 9, z / 9), a2 = n2(x / 3.1, z / 3.1), a3 = n3(x / 0.9, z / 0.9), wide = n2(x / 42 + 30, z / 42 - 11);
       let dirt = 0, leaf = 0, paved = 0, sand = 0, soil = 0, rock = 0, wet = 0, autumn = 0;

@@ -8,3 +8,13 @@ export function naGrade(half: number, passo: number, canais: number, f: (x: numb
     return (g[a] * (1 - u) + g[b] * u) * (1 - v) + (g[d] * (1 - u) + g[e] * u) * v;
   };
 }
+// Linha cara (estrada, canal): um ponto a cada meio metro, calculado na primeira vez
+export function tabela(f: (t: number) => number, meia = 460): (t: number) => number {
+  const N = meia * 4 + 2, g = new Float32Array(N).fill(NaN);
+  const no = (i: number) => (g[i] === g[i] ? g[i] : (g[i] = f(i / 2 - meia)));
+  return (t) => {
+    if (t <= -meia || t >= meia) return f(t);
+    const q = (t + meia) * 2, i = Math.floor(q), a = no(i);
+    return a + (no(i + 1) - a) * (q - i);
+  };
+}

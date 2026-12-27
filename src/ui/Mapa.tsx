@@ -46,11 +46,11 @@ const ENTRADAS: [Mapa, string, [number, number], string][] = [
 // passagens: de onde se sai e pra onde se vai (z local)
 const SAIDAS: Record<Mapa, [number, number, Mapa][]> = {
   vale: [[2, -462, "estrada"]],
-  estrada: [[-3, 121, "vale"], [4, -121, "morro"], [121, 8, "baixada"]],
-  morro: [[-5, 121, "estrada"]],
-  baixada: [[-121, 62, "estrada"], [121, 4, "breu"]],
-  breu: [[-121, 40, "baixada"], [-3, 121, "brejo"]],
-  brejo: [[-5, -121, "breu"]],
+  estrada: [[-3, 372, "vale"], [4, -372, "morro"], [372, 24, "baixada"]],
+  morro: [[-6, 372, "estrada"]],
+  baixada: [[-372, 186, "estrada"], [372, 12, "breu"]],
+  breu: [[-372, 120, "baixada"], [-3, 372, "brejo"]],
+  brejo: [[-5, -372, "breu"]],
 };
 const CONTORNO = new Map(REGIOES_M.map((r) => [r.id, contornoM(r)])), MEIO = new Map(REGIOES_M.map((r) => [r.id, meioDe(r)]));
 const traco = (r: RegiaoM) => `M${CONTORNO.get(r.id)!.map((q) => q.join(" ")).join("L")}Z`;

@@ -238,9 +238,20 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Porteira da Baixada** | Baixada dos Corvos | Acampamento | Ferreiro, boticária, carroça | Grifo não pousa: é o cheiro |
 | **Pouso dos Barqueiros** ✅ | Vale do Trigal, passando a ponte | Vilarejo | Poção e compra de achados (Josefa), estalagem, missões do nível 7 ao 15, carroça pra Tresvias. É onde acorda quem cai do rio pra cima | Forja, depósito, runas |
 | **Recanto das Ervas** ✅ | Vale do Trigal, na trilha oeste | Vilarejo | Poção 20% mais barata (Benta) | O resto |
+| **Légua Sete** ✅ | Estrada Velha, no norte | Vilarejo | Estalagem (Dalila), poção (Aurora), missões, carroça (Eusébio) | Forja, depósito, runas |
+| **Meia Encosta** ✅ | Morro dos Ogros, subindo | Vilarejo | Estalagem (Hilário), poção (Nazaré), missões, carroça (Serafina) | Forja, depósito, runas |
+| **Vigília** ✅ | Baixada dos Corvos, no leste | Vilarejo | Estalagem (Eulália), poção (Teófilo), missões, carroça (Percival) | Forja, depósito, runas |
+| **Boa Volta** ✅ | Mata do Breu, no norte | Vilarejo | Estalagem (Honorina), poção (Leôncio), missões, carroça (Galdino) | Forja, depósito, runas |
+| **Tabuado** ✅ | Brejo Fundo, no sudeste | Vilarejo | Estalagem (Doralice), poção (Domício), missões, canoa (Zenóbio) | Forja, depósito, runas |
 
 **Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
 Doroteia pede que se acabe com as vespas que matam as abelhas (missão "Lavanda sem abelha").
+
+**Os vilarejos dos mapas grandes** vivem de uma coisa cada um. **Légua Sete** cuida do marco sete da estrada e paga por mês
+pra quadrilha do Varro deixar a vila em paz.
+**Meia Encosta** troca pão por pedra com os ogros. **Vigília** é gente que voltou pra Baixada acender uma vela por nome do livro da igreja: tem cera
+pra vinte e duas de duzentas e doze. **Boa Volta** é dos parentes dos quarenta lenhadores, com a mesa posta e quarenta pratos. **Tabuado** não quis
+subir pro Porto nem ir embora: troca um pedaço da rua de tábua por ano, e cada criança que nasce ganha uma canoa.
 
 **Pouso dos Barqueiros:** a vila da balsa. Fizeram a ponte, a balsa parou e a vila ficou. O Inácio trocou a corda pela carroça, a Perpétua
 conta as galinhas que as raposas do Vau Velho deixam, a Josefa faz remédio de raiz de espinheiro e de teia, e o Valdir marca a mata com pano
@@ -281,13 +292,15 @@ sair de uma delas:
 **E o jogador lê isso.** Os marcos têm uma etiqueta; ao chegar do lado, aparece um texto curto (`src/sim/data/notas.ts`, e as da masmorra no
 arquivo da planta). Duas frases no máximo, sempre um fato, nunca uma explicação.
 
-### A escala nova (primeiro no Vale)
+### A escala dos mapas
 
-O Vale do Trigal tem **960 × 960 m**, três vezes o lado dos outros mapas e nove vezes a área: três minutos e meio a pé de portão a portão.
-Cresceu com lugar novo, não esticado. É do nível 1 ao 15 em **cinco faixas, de sul pra norte**: em volta de Tresvias (1–4), os sítios (4–7),
+O Vale do Trigal tem **960 × 960 m**: três minutos e meio a pé de portão a portão. Os outros cinco mapas têm **780 × 780 m**, três vezes o lado e
+nove vezes a área que tinham. Todos cresceram com lugar novo, não esticados: o que existia é o mesmo, só mais longe um do outro
+(`src/sim/data/ilhas.ts`), e entre um e outro entraram de catorze a dezesseis lugares novos e um vilarejo por mapa. O Vale é do nível 1 ao 15 em **cinco faixas, de sul pra norte**: em volta de Tresvias (1–4), os sítios (4–7),
 passando o rio (7–10), as matas do meio (9–12) e o norte (12–15). Em cada faixa há mais de um bicho do mesmo nível, então dá pra escolher o que
 caçar. Regra pro mapa que crescer: cidade ou vila a no máximo dois minutos de qualquer lugar de caça, caminho marcado entre um lugar e outro, e
-nenhum lugar sem função. Os outros cinco mapas ainda têm 260 m de lado.
+nenhum lugar sem função. Nos mapas de 780 m a cidade fica na metade da chegada e o vilarejo na outra: quem cai acorda no mais perto dos dois
+(`VILAS` em `src/game/terras.ts`), e uma carroça liga um ao outro depois da primeira visita.
 
 | | Vale do Trigal | Nível | Quem | Rende mais |
 |---|---|---|---|---|
@@ -331,23 +344,38 @@ nenhum lugar sem função. Os outros cinco mapas ainda têm 260 m de lado.
 
 ### Todo mapa tem spots
 
-Um mapa novo nasce com **10 a 14 lugares fixos de caça**, do mais fraco ao mais forte, cada um com nome, marco que se reconhece de
+Um mapa novo nasce com **cerca de 26 lugares fixos de caça**, do mais fraco ao mais forte, cada um com nome, marco que se reconhece de
 longe, bando próprio, bônus e líder (a regra está no [`REGRAS.md`](REGRAS.md), "Spots"). O primeiro mapa feito assim do zero:
 
 | | Estrada Velha | Nível | Quem | Rende mais |
 |---|---|---|---|---|
-| 1 | Vala dos Ossos | 12–13 | 3 cães | Experiência |
-| 2 | Pasto Abandonado | 12–14 | 1 mula | Ouro |
-| 3 | Arcos Partidos | 13–15 | 2 gaviões | Essência |
-| 4 | Encruzilhada da Forca | 14–15 | 2 bandidos | Pedra |
-| 5 | Caravana Queimada | 14–16 | 2 bandidos e 1 besteiro | Ouro |
-| 6 | Olaria Velha | 15–17 | 2 batedores | Essência |
-| 7 | Canil | 16–17 | 4 cães e 1 batedor | Experiência |
-| 8 | Pedágio | 16–18 | 2 bandidos e 1 besteiro | Equipamento |
-| 9 | Ninho Alto | 17–18 | 3 gaviões | Essência |
-| 10 | Curral dos Roubados | 17–19 | 2 mulas | Pedra |
-| 11 | Acampamento da Quadrilha | 17–19 | 2 bandidos, 1 besteiro e 1 batedor | Equipamento |
-| 12 | Portas do Forte | 18–20 | 3 bandidos e 2 besteiros | Ouro |
+| 1 | Vala dos Ossos | 12–13 | 3 × Cão Selvagem | Experiência |
+| 2 | Primeira Légua | 12–13 | 3 × Lobo Cinzento | Experiência |
+| 3 | Pasto Abandonado | 12–14 | 1 × Mula Endoidada | +60% de ouro |
+| 4 | Trigo Bravo | 12–14 | 2 × Javali Selvagem | +60% de ouro |
+| 5 | Arcos Partidos | 13–15 | 2 × Gavião da Estrada | o dobro de chance de essência |
+| 6 | Barranca dos Ursos | 13–15 | 1 × Urso Pardo | +60% de chance de equipamento |
+| 7 | Matadouro | 13–15 | 4 × Cão Selvagem | o dobro de chance de essência |
+| 8 | Encruzilhada da Forca | 14–15 | 2 × Bandido | +80% de chance de pedra de refino |
+| 9 | Caravana Queimada | 14–16 | 2 × Bandido, 1 × Besteiro Bandido | +60% de ouro |
+| 10 | Cemitério da Legião | 14–16 | 2 × Esqueleto da Guarda | +60% de chance de equipamento |
+| 11 | Carvoaria | 14–16 | 2 × Bandido, 1 × Barrileiro da Quadrilha | +80% de chance de pedra de refino |
+| 12 | Olaria Velha | 15–17 | 2 × Batedor Bandido | o dobro de chance de essência |
+| 13 | Campo das Lanças | 15–17 | 3 × Esqueleto da Guarda | Experiência |
+| 14 | Canil | 16–17 | 4 × Cão Selvagem, 1 × Batedor Bandido | Experiência |
+| 15 | Penhasco das Cabras | 16–17 | 1 × Bode Montês | +60% de ouro |
+| 16 | Posto de Muda | 16–17 | 1 × Batedor Bandido, 1 × Mula Endoidada | +60% de ouro |
+| 17 | Pedágio | 16–18 | 2 × Bandido, 1 × Besteiro Bandido | +60% de chance de equipamento |
+| 18 | Paiol da Pedra Preta | 16–18 | 2 × Barrileiro da Quadrilha, 1 × Besteiro Bandido | +80% de chance de pedra de refino |
+| 19 | Ermida dos Corvos | 16–18 | 3 × Corvo da Mina | o dobro de chance de essência |
+| 20 | Ninho Alto | 17–18 | 3 × Gavião da Estrada | o dobro de chance de essência |
+| 21 | Tulha do Império | 17–18 | 3 × Ratazana da Tulha, 1 × Ratazana Inchada | o dobro de chance de poção |
+| 22 | Curral dos Roubados | 17–19 | 2 × Mula Endoidada | +80% de chance de pedra de refino |
+| 23 | Acampamento da Quadrilha | 17–19 | 2 × Bandido, 1 × Besteiro Bandido, 1 × Batedor Bandido | +60% de chance de equipamento |
+| 24 | Toca dos Olheiros | 18–19 | 2 × Batedor Bandido, 1 × Besteiro Bandido | o dobro de chance de essência |
+| 25 | Portas do Forte | 18–20 | 3 × Bandido, 2 × Besteiro Bandido | +60% de ouro |
+| 26 | Légua Dez | 18–20 | 2 × Gavião da Estrada | Experiência |
+| 27 | Alfândega | 18–20 | 2 × Bandido, 1 × Besteiro Bandido, 1 × Barrileiro da Quadrilha | +60% de chance de equipamento |
 
 A cidade do mapa é o **Posto da Estrada** (Capitã Helena, dois soldados, boticária, ferreiro, estalajadeira, encarregado do depósito,
 tropeiro, tratadora, tratador do grifo e carroceiro): quem morre no mapa acorda ali, e a carroça liga o Posto a Tresvias. Varro mora no forte, a noroeste. A Mina do Corvo
@@ -356,18 +384,32 @@ desabamento fechava, abriu: os ogros levaram a pedra numa noite, e por ali se so
 
 | | Morro dos Ogros | Nível | Quem | Rende mais |
 |---|---|---|---|---|
-| 1 | Subida das Cabras | 16–17 | 1 bode | Ouro |
-| 2 | Toca dos Texugos | 16–18 | 1 texugo | Essência |
-| 3 | Pomar Velho | 17–18 | 2 filhotes | Poção |
-| 4 | Encosta Solta | 18–19 | 2 rochas | Pedra |
-| 5 | Estrada Nova | 18–20 | 1 ogro e 1 filhote | Ouro |
-| 6 | Cozinha do Morro | 19–21 | 2 ogros | Poção |
-| 7 | Posto das Fundas | 20–21 | 2 atiradores | Essência |
-| 8 | Pedreira de Baixo | 20–22 | 2 ogros | Pedra |
-| 9 | Casario dos Ogros | 21–23 | 1 ogro e 3 filhotes | Experiência |
-| 10 | Monte dos Blocos | 22–23 | 3 rochas | Pedra |
-| 11 | Terreiro dos Tambores | 23–24 | 2 ogros e 1 atirador | Equipamento |
-| 12 | Pedreira de Cima | 24–26 | 2 ogros e 2 atiradores | Ouro |
+| 1 | Subida das Cabras | 16–17 | 1 × Bode Montês | +60% de ouro |
+| 2 | Campo de Urze | 16–17 | 2 × Bode Montês | +60% de ouro |
+| 3 | Toca dos Texugos | 16–18 | 1 × Texugo Bravo | o dobro de chance de essência |
+| 4 | Pomar Velho | 17–18 | 2 × Filhote de Ogro | o dobro de chance de poção |
+| 5 | Ninhal da Serra | 17–19 | 2 × Gavião da Estrada | o dobro de chance de essência |
+| 6 | Encosta Solta | 18–19 | 2 × Rocha Rolante | +80% de chance de pedra de refino |
+| 7 | Toca Funda | 18–19 | 2 × Texugo Bravo | Experiência |
+| 8 | Pátio dos Trenós | 18–19 | 3 × Filhote de Ogro | o dobro de chance de poção |
+| 9 | Estrada Nova | 18–20 | 1 × Ogro, 1 × Filhote de Ogro | +60% de ouro |
+| 10 | Monte de Brita | 19–20 | 2 × Rocha Rolante | +80% de chance de pedra de refino |
+| 11 | Cozinha do Morro | 19–21 | 2 × Ogro | o dobro de chance de poção |
+| 12 | Lavadouro | 19–21 | 1 × Ogro, 1 × Filhote de Ogro | +60% de chance de equipamento |
+| 13 | Posto das Fundas | 20–21 | 2 × Ogro Atirador | o dobro de chance de essência |
+| 14 | Ferraria dos Ponteiros | 20–21 | 2 × Ogro | +80% de chance de pedra de refino |
+| 15 | Pedreira de Baixo | 20–22 | 2 × Ogro | +80% de chance de pedra de refino |
+| 16 | Curva do Guindaste | 20–22 | 2 × Ogro Atirador | o dobro de chance de essência |
+| 17 | Casario dos Ogros | 21–23 | 1 × Ogro, 3 × Filhote de Ogro | Experiência |
+| 18 | Penedo dos Corvos | 21–23 | 3 × Corvo Gigante | o dobro de chance de essência |
+| 19 | Monte dos Blocos | 22–23 | 3 × Rocha Rolante | +80% de chance de pedra de refino |
+| 20 | Esconderijo de Cima | 22–24 | 2 × Arrombador, 1 × Besteiro de Tocaia | +60% de chance de equipamento |
+| 21 | Terreiro dos Tambores | 23–24 | 2 × Ogro, 1 × Ogro Atirador | +60% de chance de equipamento |
+| 22 | Grade dos Mastins | 23–24 | 3 × Mastim das Celas | Experiência |
+| 23 | Salão de Pedra | 23–25 | 3 × Ogro | +60% de ouro |
+| 24 | Pedreira de Cima | 24–26 | 2 × Ogro, 2 × Ogro Atirador | +60% de ouro |
+| 25 | Fenda da Cabra-Cega | 25–26 | 3 × Cabra-Cega | Experiência |
+| 26 | Posto dos Forasteiros | 25–26 | 2 × Vigia do Fortim, 1 × Arqueiro do Fortim | +60% de chance de equipamento |
 
 **A história do Morro.** O império trouxe quarenta ogros acorrentados pra cortar a pedra da estrada, e pôs um deles, o Capataz, pra
 chicotear os outros. O império caiu. Trinta e nove quebraram os grilhões; ele não. Só que ninguém mandou parar, e nenhum sabia fazer
@@ -380,18 +422,32 @@ O **Fortim Abandonado** fica a leste, com o portão entupido por fora; entra-se 
 
 | | Baixada dos Corvos | Nível | Quem | Rende mais |
 |---|---|---|---|---|
-| 1 | Roça dos Espantalhos | 20–21 | 1 espantalho | Ouro |
-| 2 | Viveiro Aberto | 20–22 | 3 corvos | Essência |
-| 3 | Aboboral | 21–22 | 2 abóboras | Poção |
-| 4 | Curral da Espera | 21–23 | 2 cães | Experiência |
-| 5 | Casas de Baixo | 22–23 | 2 aldeões | Ouro |
-| 6 | Moinho do Noivo | 22–24 | 4 corvos | Essência |
-| 7 | Praça de Vila Velha | 23–24 | 3 aldeões | Experiência |
-| 8 | Vala da Febre | 24–25 | 1 coveiro e 2 aldeões | Pedra |
-| 9 | Milharal Seco | 24–25 | 2 espantalhos | Poção |
-| 10 | Igreja sem Sino | 25–26 | 2 aldeões e 1 cão | Equipamento |
-| 11 | Cemitério de Vila Velha | 25–27 | 2 coveiros e 1 aldeão | Equipamento |
-| 12 | Covas Abertas | 26–28 | 2 coveiros e 2 cães | Pedra |
+| 1 | Roça dos Espantalhos | 20–21 | 1 × Espantalho Vivo | +60% de ouro |
+| 2 | Pombal Vazio | 20–21 | 2 × Corvo Gigante | o dobro de chance de essência |
+| 3 | Casa da Cera | 20–21 | 2 × Cera Viva | o dobro de chance de poção |
+| 4 | Viveiro Aberto | 20–22 | 3 × Corvo Gigante | o dobro de chance de essência |
+| 5 | Aboboral | 21–22 | 2 × Abóbora Brava | o dobro de chance de poção |
+| 6 | Casa da Mortalha | 21–22 | 4 × Traça de Mortalha | Experiência |
+| 7 | Curral da Espera | 21–23 | 2 × Cão de Curral Morto | Experiência |
+| 8 | Horta do Boticário | 21–23 | 2 × Abóbora Brava | o dobro de chance de poção |
+| 9 | Casas de Baixo | 22–23 | 2 × Aldeão Corrompido | +60% de ouro |
+| 10 | Poço das Lavadeiras | 22–23 | 2 × Aldeão Corrompido | +80% de chance de pedra de refino |
+| 11 | Moinho do Noivo | 22–24 | 4 × Corvo Gigante | o dobro de chance de essência |
+| 12 | Barranco Fofo | 22–24 | 2 × Texugo Bravo | o dobro de chance de essência |
+| 13 | Praça de Vila Velha | 23–24 | 3 × Aldeão Corrompido | Experiência |
+| 14 | Oficina do Carpinteiro | 23–24 | 1 × Coveiro Corrompido, 1 × Aldeão Corrompido | +60% de chance de equipamento |
+| 15 | Vala da Febre | 24–25 | 1 × Coveiro Corrompido, 2 × Aldeão Corrompido | +80% de chance de pedra de refino |
+| 16 | Milharal Seco | 24–25 | 2 × Espantalho Vivo | o dobro de chance de poção |
+| 17 | Fileira de Paletós | 24–25 | 3 × Espantalho Vivo | +60% de ouro |
+| 18 | Ensaio do Coro | 24–25 | 2 × Irmão da Vela, 1 × Irmão do Coro | Experiência |
+| 19 | Ossário | 24–26 | 3 × Finado de Família | +60% de chance de equipamento |
+| 20 | Igreja sem Sino | 25–26 | 2 × Aldeão Corrompido, 1 × Cão de Curral Morto | +60% de chance de equipamento |
+| 21 | Carretas da Febre | 25–26 | 2 × Coveiro Corrompido | +80% de chance de pedra de refino |
+| 22 | Cemitério de Vila Velha | 25–27 | 2 × Coveiro Corrompido, 1 × Aldeão Corrompido | +60% de chance de equipamento |
+| 23 | Beira do Breu | 25–27 | 3 × Lobo Negro | Experiência |
+| 24 | Canil do Coveiro | 26–27 | 4 × Cão de Curral Morto | Experiência |
+| 25 | Covas Abertas | 26–28 | 2 × Coveiro Corrompido, 2 × Cão de Curral Morto | +80% de chance de pedra de refino |
+| 26 | Jardim das Estátuas | 26–28 | 2 × Jacente | +60% de chance de equipamento |
 
 **A história da Baixada.** Vila Velha criava corvo pras minas: o pássaro que desmaia antes do mineiro. Quando a Mina do Corvo fechou,
 soltaram os trezentos de uma vez. Quando o aqueduto caiu, o ribeirão e a lagoa secaram e sobrou um poço só, e um corvo com sede morreu
@@ -405,18 +461,32 @@ caiu em cima da escada da igreja; este mês Damião, o filho do sineiro, o levan
 
 | | Mata do Breu | Nível | Quem | Rende mais |
 |---|---|---|---|---|
-| 1 | Casa do Resineiro | 25–26 | 1 cogumelo | Poção |
-| 2 | Pinhal das Cumbucas | 25–27 | 3 morcegos | Essência |
-| 3 | Toca do Barranco | 26–27 | 2 lobos | Experiência |
-| 4 | Fornos de Breu | 26–28 | 1 lenhador | Ouro |
-| 5 | Pinguela das Teias | 27–28 | 2 aranhas | Pedra |
-| 6 | Derrubada Velha | 28–29 | 2 lenhadores | Ouro |
-| 7 | Roda de Cogumelos | 28–29 | 3 cogumelos | Poção |
-| 8 | Tronco Oco | 28–30 | 4 morcegos | Essência |
-| 9 | Rancho dos Quarenta | 29–31 | 2 lenhadores e 1 lobo | Equipamento |
-| 10 | Véu das Viúvas | 30–31 | 2 viúvas | Essência |
-| 11 | Pinheiro-Mãe | 31–32 | 4 lobos | Experiência |
-| 12 | Boca dos Casulos | 31–33 | 2 aranhas e 2 viúvas | Equipamento |
+| 1 | Casa do Resineiro | 25–26 | 1 × Cogumelo Andante | o dobro de chance de poção |
+| 2 | Primeiro Corte | 25–26 | 2 × Cogumelo Andante | o dobro de chance de poção |
+| 3 | Pinhal das Cumbucas | 25–27 | 3 × Morcego de Tronco | o dobro de chance de essência |
+| 4 | Curral dos Bois | 25–27 | 2 × Lobo Negro | Experiência |
+| 5 | Toca do Barranco | 26–27 | 2 × Lobo Negro | Experiência |
+| 6 | Tora Atravessada | 26–27 | 1 × Lenhador Perdido | +60% de ouro |
+| 7 | Fornos de Breu | 26–28 | 1 × Lenhador Perdido | +60% de ouro |
+| 8 | Acampamento da Busca | 26–28 | 3 × Morcego de Tronco | o dobro de chance de essência |
+| 9 | Pinguela das Teias | 27–28 | 2 × Aranha Gigante | +80% de chance de pedra de refino |
+| 10 | Barreiro do Cervo | 27–28 | 1 × Cervo Corrompido | Experiência |
+| 11 | Tanque de Breu | 27–29 | 2 × Aranha Gigante | +80% de chance de pedra de refino |
+| 12 | Derrubada Velha | 28–29 | 2 × Lenhador Perdido | +60% de ouro |
+| 13 | Roda de Cogumelos | 28–29 | 3 × Cogumelo Andante | o dobro de chance de poção |
+| 14 | Encruzilhada das Marcas | 28–29 | 1 × Lenhador Perdido, 1 × Lobo Negro | +60% de ouro |
+| 15 | Tronco Oco | 28–30 | 4 × Morcego de Tronco | o dobro de chance de essência |
+| 16 | Ponte de Fio | 29–30 | 1 × Viúva-Cinza, 1 × Aranha Gigante | o dobro de chance de essência |
+| 17 | Toca do Urso | 29–30 | 1 × Urso Negro | +60% de chance de equipamento |
+| 18 | Rancho dos Quarenta | 29–31 | 2 × Lenhador Perdido, 1 × Lobo Negro | +60% de chance de equipamento |
+| 19 | Véu das Viúvas | 30–31 | 2 × Viúva-Cinza | o dobro de chance de essência |
+| 20 | Tocos de Pé | 30–31 | 1 × Tronco Vivo | +80% de chance de pedra de refino |
+| 21 | Capela dos Chapéus | 30–31 | 3 × Lenhador Perdido | +60% de chance de equipamento |
+| 22 | Poça de Âmbar | 30–32 | 4 × Cogumelo Andante | o dobro de chance de poção |
+| 23 | Pinheiro-Mãe | 31–32 | 4 × Lobo Negro | Experiência |
+| 24 | Boca dos Casulos | 31–33 | 2 × Aranha Gigante, 2 × Viúva-Cinza | +60% de chance de equipamento |
+| 25 | Fiação | 31–33 | 3 × Viúva-Cinza | o dobro de chance de essência |
+| 26 | Muda do Pinheiro | 32–33 | 2 × Urso Negro | Experiência |
 
 **A história da Mata do Breu.** Breu é a resina das tochas e dos cascos do império, e saía daqui: pinheiro sangrado, cumbuca, forno. De
 noite ninguém entrava, e quem se atrasava seguia a corneta do vigia: dois toques longos e um curto. Há sessenta anos Anísio, o coveiro
@@ -432,18 +502,32 @@ mata é sempre meia-luz: os lampiões e os cogumelos acesos iluminam o dia intei
 
 | | Brejo Fundo | Nível | Quem | Rende mais |
 |---|---|---|---|---|
-| 1 | Arrozal Afogado | 28–29 | 1 sanguessuga | Poção |
-| 2 | Poço das Talhas | 28–29 | 3 mosquitos | Essência |
-| 3 | Curral Alagado | 29–30 | 1 sapo-boi | Ouro |
-| 4 | Varal das Redes | 29–31 | 2 catadores | Ouro |
-| 5 | Eira de Pedra | 30–31 | 1 lagarto | Experiência |
-| 6 | Enterro das Canoas | 31–32 | 2 afogados | Pedra |
-| 7 | Alambique | 31–32 | 4 mosquitos | Essência |
-| 8 | Várzea Velha | 32–33 | 3 afogados | Experiência |
-| 9 | Jangada dos Catadores | 32–34 | 2 catadores e 1 lagarto | Equipamento |
-| 10 | Tanque das Sanguessugas | 33–34 | 3 sanguessugas | Poção |
-| 11 | Coreto | 34–35 | 2 sapos-boi | Pedra |
-| 12 | Dique Rompido | 34–36 | 2 lagartos e 1 sapo-boi | Equipamento |
+| 1 | Arrozal Afogado | 28–29 | 1 × Sanguessuga | o dobro de chance de poção |
+| 2 | Poço das Talhas | 28–29 | 3 × Mosquito Gigante | o dobro de chance de essência |
+| 3 | Canavial Bravo | 28–29 | 1 × Catador do Brejo | +60% de ouro |
+| 4 | Cercado de Pitus | 28–30 | 2 × Pitu de Loca | +80% de chance de pedra de refino |
+| 5 | Curral Alagado | 29–30 | 1 × Sapo-Boi | +60% de ouro |
+| 6 | Casa de Farinha | 29–30 | 2 × Sanguessuga | o dobro de chance de poção |
+| 7 | Varal das Redes | 29–31 | 2 × Catador do Brejo | +60% de ouro |
+| 8 | Ponte Caída | 29–31 | 2 × Lagarto do Brejo | Experiência |
+| 9 | Eira de Pedra | 30–31 | 1 × Lagarto do Brejo | Experiência |
+| 10 | Escola da Várzea | 30–31 | 2 × Afogado do Brejo | Experiência |
+| 11 | Ninhal das Garças | 30–32 | 5 × Mosquito Gigante | o dobro de chance de essência |
+| 12 | Enterro das Canoas | 31–32 | 2 × Afogado do Brejo | +80% de chance de pedra de refino |
+| 13 | Alambique | 31–32 | 4 × Mosquito Gigante | o dobro de chance de essência |
+| 14 | Celeiro à Deriva | 31–32 | 3 × Catador do Brejo | +60% de ouro |
+| 15 | Várzea Velha | 32–33 | 3 × Afogado do Brejo | Experiência |
+| 16 | Mangue Fechado | 32–33 | 2 × Sapo-Boi, 2 × Mosquito Gigante | o dobro de chance de poção |
+| 17 | Capela do Sino | 32–33 | 4 × Afogado do Brejo | +60% de chance de equipamento |
+| 18 | Jangada dos Catadores | 32–34 | 2 × Catador do Brejo, 1 × Lagarto do Brejo | +60% de chance de equipamento |
+| 19 | Lavoura Funda | 32–34 | 2 × Bagre-Andejo | +80% de chance de pedra de refino |
+| 20 | Tanque das Sanguessugas | 33–34 | 3 × Sanguessuga | o dobro de chance de poção |
+| 21 | Sangradouro | 33–34 | 3 × Sapo-Boi | Experiência |
+| 22 | Tudo por um Prego | 33–35 | 4 × Catador do Brejo | +60% de ouro |
+| 23 | Coreto | 34–35 | 2 × Sapo-Boi | +80% de chance de pedra de refino |
+| 24 | Dique Rompido | 34–36 | 2 × Lagarto do Brejo, 1 × Sapo-Boi | +60% de chance de equipamento |
+| 25 | Ninho do Jacaré | 34–36 | 3 × Lagarto do Brejo | +60% de chance de equipamento |
+| 26 | Poço da Dona | 34–36 | 4 × Sanguessuga | o dobro de chance de essência |
 
 **A história do Brejo Fundo.** Era a Várzea: arroz, gado, cana, um moinho e sessenta e uma casas. Quando os arcos do império caíram na
 Estrada Velha, a água que sumiu de lá e da lagoa da Baixada achou outro caminho e desceu toda pra cá. No verão da seca, o moleiro

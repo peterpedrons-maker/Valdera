@@ -163,7 +163,7 @@ export function pinta(vista: [number, number, number], S: number, k: number, so?
       x.lineWidth = 2; x.beginPath(); x.moveTo(0, -6); x.lineTo(0, 6); x.moveTo(-4, -2); x.lineTo(4, -2); x.moveTo(-6, 2); x.quadraticCurveTo(0, 10, 6, 2); x.stroke(); x.restore();
     }
     // Tresvias e as cidades prontas
-    for (const [m, cx, cz, q] of [["vale", 0, 455, 1.7], ["vale", 30, 44, 0.9], ["estrada", 2, 97, 1.05], ["morro", 2, 97, 1.05], ["breu", -88, 46, 1.05], ["brejo", 58, -86, 1.05]] as [Mapa, number, number, number][]) { const r = regiaoDe(m), [i, j] = px([r.x + cx / (r.e ?? 1), r.z + cz / (r.e ?? 1)]); for (const [u, w, s] of [[-13, 0, 0.75], [13, 0, 0.75], [0, 3, 1]]) { x.save(); x.translate(i + u * q * k, j + w * k); x.scale(k, k); hut(q * s, m === "breu" ? "#8a6a3c" : undefined); x.restore(); } }
+    for (const [m, cx, cz, q] of [["vale", 0, 455, 1.7], ["vale", 30, 44, 0.9], ["estrada", 2, 357, 1.05], ["morro", 2, 357, 1.05], ["breu", -348, 126, 1.05], ["brejo", 174, -242, 1.05]] as [Mapa, number, number, number][]) { const r = regiaoDe(m), [i, j] = px([r.x + cx / (r.e ?? 1), r.z + cz / (r.e ?? 1)]); for (const [u, w, s] of [[-13, 0, 0.75], [13, 0, 0.75], [0, 3, 1]]) { x.save(); x.translate(i + u * q * k, j + w * k); x.scale(k, k); hut(q * s, m === "breu" ? "#8a6a3c" : undefined); x.restore(); } }
   }
   return cv;
 }

@@ -8,7 +8,7 @@ import path from "node:path";
 const require = createRequire(process.env.PW_HOME ?? import.meta.url), { chromium } = require("playwright");
 const root = path.resolve(import.meta.dirname, ".."), out = path.join(root, "src/assets/mapa"), URL0 = process.env.URL ?? "http://127.0.0.1:8085", FOTOS = process.env.FOTOS ?? path.join(os.tmpdir(), "valdera-fotos");
 fs.mkdirSync(out, { recursive: true }), fs.mkdirSync(FOTOS, { recursive: true });
-const MAPAS = { vale: [0, 480], estrada: [-1200, 130], morro: [-2400, 130], baixada: [-3600, 130], breu: [-4800, 130], brejo: [-6000, 130] };
+const MAPAS = { vale: [0, 480], estrada: [-1200, 390], morro: [-2400, 390], baixada: [-3600, 390], breu: [-4800, 390], brejo: [-6000, 390] };
 const [que = "", ...quais] = process.argv.slice(2), quer = (q) => !que || que === q, lista = quais.length ? quais : Object.keys(MAPAS), grava = (f, u) => (fs.writeFileSync(f, Buffer.from(u.split(",")[1], "base64")), console.log(path.basename(f), Math.round(fs.statSync(f).size / 1024), "KB"));
 const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio"] });
 const abre = async (u, v) => { const p = await b.newPage({ viewport: v ?? { width: 800, height: 600 } }); p.setDefaultTimeout(900000); p.on("pageerror", (e) => console.log("ERRO", e.message)); await p.goto(URL0 + u); return p; };
@@ -20,6 +20,7 @@ if (quer("fotos")) for (const mapa of lista) {
   await p.reload(); await p.getByRole("button", { name: /^(Entrar|Continuar|Jogar)/ }).first().click(); await p.waitForFunction((m) => window.__game?.region === m, mapa);
   grava(path.join(FOTOS, mapa + ".png"), await p.evaluate(async ([cz, half, faixa]) => {
     const G = window.__game; cancelAnimationFrame(G.raf); let T = 1e6; const render = G.pr.render.bind(G.pr); const { PINCEL } = await import("/src/game/mapa.ts");
+    G.scene.traverse((q) => q.isMesh && q.renderOrder === 6 && (q.visible = false)); // sem névoa: no mapa é pra ver o caminho
     G.pr.render = () => {}; G.watchFps = () => {}; G.adianta = () => {}; G.world.mobs.length = 0; G.world.updateMob = () => {};
     const fr = (dt) => { G.clock = 11 / 24; G.last = T; T += dt * 1000; G.frame(T); cancelAnimationFrame(G.raf); };
     const grande = half > 200, n = Math.round((half * 2) / (grande ? 60 : 42)), lado = (half * 2) / n, q = Math.round(lado * (grande ? 2.5 : 6)), v = document.createElement("canvas"), cam = G.camera.clone(); v.width = v.height = n * q; const x = v.getContext("2d"); x.imageSmoothingQuality = "high";

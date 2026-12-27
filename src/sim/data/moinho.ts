@@ -11,8 +11,8 @@
 //   alguém: ouvia a mó rodar e dizia pra si mesmo que era a correnteza.
 //
 // 1º andar, a casa da roda: o que fazia dela um negócio. 2º, as mós e a vida dos nove. 3º, a levada e a manivela de dentro.
+import { noMundo } from "./ilhas";
 import { FS, Planta, type AndarMina, type Obra } from "./mina";
-import { FZ } from "./brejo";
 
 const varios = (k: Obra["k"], l: [number, number, number?, number?, string?][]): Obra[] => l.map(([x, z, n, ry, v]) => ({ k, x, z, n, ry, v }));
 const W = -Math.PI / 2, E = Math.PI / 2;
@@ -160,4 +160,4 @@ function levada(): AndarMina {
 
 export const MOINHO_ANDARES = [casaDaRoda, dozeMos, levada];
 // a porta da casa da roda, debaixo d'água: entra-se mergulhando
-export const MOINHO_ENTRADA: [number, number] = [46, 105 + FZ];
+export const MOINHO_ENTRADA: [number, number] = noMundo("brejo", 46, 105);

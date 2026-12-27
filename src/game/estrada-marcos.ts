@@ -4,14 +4,24 @@ import { C, arch, drum, house, pc, roof, wall } from "./kit";
 import { SURF } from "./surface";
 import { barrelGeo, crateGeo, hayGeo, rng, woodpileGeo } from "./props";
 import { boulder, deadTree, placed, tube } from "./flora";
-import { type Site, add as addW, ball, box, carroca, cyl, den, lathe, lowWall, poleiro, pot, ruinTower, sack, smooth, tenda } from "./village";
-import { ATERRO, EZ as EZ0, MARCOS as M, estradaX, noCaminho as noCaminho0 } from "../sim/data/estrada";
+import { type Site, add as addW, ball, box, carroca, cyl, den, desloca, lathe, lowWall, poleiro, pot, ruinTower, sack, smooth, tenda } from "./village";
+import { ATERRO0 as ATERRO, EZ as EZ0, MARCOS as M, estradaX0 as estradaX, noCaminho as noCaminho0 } from "../sim/data/estrada";
+import { ILHAS } from "../sim/data/ilhas";
+import type { Mapa } from "../sim/data/passagens";
+import { estradaNovos } from "./estrada-novos";
 
 // Construções e marcos da Estrada Velha, um grupo por lugar de caça. Posições em z local (o meio do mapa é OZ).
 // Aqui só se desenha: o que fica na altura do corpo vira parede sozinho (solid.ts).
 // Os ajudantes (paliçada, fogo, barraca, muro…) servem a outro mapa também: `usaMapa` diz onde fica o meio dele.
 let OZ = EZ0, noCaminho = noCaminho0;
 export const usaMapa = (oz: number, nc: typeof noCaminho0) => void ((OZ = oz), (noCaminho = nc));
+// lugar que nasceu no mapa pequeno: o desenho está nas medidas antigas, e aqui ele anda junto com a ilha (sim/data/ilhas.ts)
+export function naIlha(S: Site, mapa: Mapa, oz: number, nc: typeof noCaminho0, id: string, ...f: ((S: Site) => void)[]) {
+  const [dx, dz] = ILHAS[mapa].k === 1 ? [0, 0] : ILHAS[mapa].desl(id), D = dx || dz ? desloca(S, dx, dz) : S;
+  usaMapa(oz, (x, z, pad) => nc(x + dx, z + dz, pad));
+  for (const q of f) q(D);
+  usaMapa(oz, nc);
+}
 type V3 = [number, number, number];
 type Geo = THREE.BufferGeometry;
 type P2 = readonly [number, number];
@@ -267,7 +277,7 @@ function aqueduto(S: Site) {
     p.push(...mv(q, x, z, ry));
   }
   // o que sobrou dos pilares: de um lado até a fonte da estrada, do outro até a serra de onde a água vinha
-  for (const [x, z, h] of [[51.6, 31, 2.6], [43, 30.4, 1.5], [34.4, 30.8, 3.1], [26.4, 31, 1.2], [119.6, 61.6, 3.6], [126.6, 65, 2.4]] as const) {
+  for (const [x, z, h] of [[51.6, 31, 2.6], [119.6, 61.6, 3.6], [126.6, 65, 2.4]] as const) {
     if (noCaminho(x, z + OZ, 1.3)) continue;
     p.push(...mv([wall(1.7, h, 1.9, SURF.cantaria, "#9a8f80", "#bdb2a0", [0, h / 2, 0], 0.06), pedra(2.1, 0.4, 2.3, [0, 0.18, 0], [0, 0, 0], 3), pedra(1.2, 0.5, 1.4, [0.15, h + 0.12, 0], [0.1, 0.3, 0.12], 8)], x, z, x > 100 ? ry : 0));
     for (let k = 0; k < 5; k++) p.push(pedra(0.6 + r() * 0.6, 0.45, 0.6, [x + (r() - 0.5) * 5, 0.15, z + 1.2 + r() * 1.8], [r() * 0.6, r() * 6, r() * 0.4], k));
@@ -275,6 +285,8 @@ function aqueduto(S: Site) {
   }
   add(S, p);
 }
+// pé de aqueduto sozinho
+export const pilar = (x: number, z: number, h: number, seed: number): Geo[] => mv([wall(1.7, h, 1.9, SURF.cantaria, "#9a8f80", "#bdb2a0", [0, h / 2, 0], 0.06), pedra(2.1, 0.4, 2.3, [0, 0.18, 0], [0, 0, 0], seed), pedra(1.2, 0.5, 1.4, [0.15, h + 0.12, 0], [0.1, 0.3, 0.12], seed + 5), pedra(0.8, 0.45, 0.6, [1.9, 0.15, 1.6], [0.3, seed, 0.1], seed + 2), pedra(0.6, 0.4, 0.6, [-1.7, 0.15, 1.9], [0.1, seed * 2, 0.3], seed + 3)], x, z, Math.sin(seed) * 0.12);
 // ------------------------------------------------------------------ 4 · Encruzilhada da Forca
 function forca(S: Site) {
   const [x, z] = M.forca, p: Geo[] = [];
@@ -529,23 +541,8 @@ function aterro(S: Site) {
   }
   add(S, p);
 }
-function beira(S: Site) {
-  const p: Geo[] = [], r = rng(606);
-  // marcos de légua e colunas do império ladeando a estrada
-  for (const z of [118, 70, 56, 4, -10, -52, -88, -112]) {
-    const x = estradaX(z) - 3.7;
-    p.push(pedra(0.5, 1.1, 0.34, [x, 0.5, z], [0, 0.1, 0], Math.round(z + 200)), pc(new THREE.CylinderGeometry(0.25, 0.25, 0.34, 10, 1, false, 0, Math.PI), "#9a9184", [x, 1.04, z], { r: [Math.PI / 2, 0, Math.PI / 2], surf: SURF.pedra, top: "#c2b8a8" }));
-    sombra(S, x, z, 0.8);
-  }
-  for (const [z, s, h] of [[74, 1, 3.4], [66, 1, 1.4], [62, -1, 2.4], [32, 1, 3.4], [-2, 1, 1.2], [-6, -1, 3.4], [-44, -1, 1.8], [-58, 1, 3.4], [-82, 1, 2.2], [-94, 1, 3.4], [-106, -1, 1.3]] as const) {
-    const x = estradaX(z) + s * 4.3;
-    p.push(...coluna(x, z, h, Math.round(z + 220)));
-    sombra(S, x, z, 1.3);
-    if (h < 2.6) for (let k = 0; k < 2; k++) p.push(...mv([drum(0.38, 0.36, 1, 12, SURF.pedra, "#9a9184", "#c2b8a8", [0, -0.5, 0])], x + s * (1.4 + k * 1.15), z + (r() - 0.5), r() * 0.6, 0.3, Math.PI / 2, 0));
-  }
-  add(S, p);
-  // carroça largada no meio do caminho de quem sobe
-  add(S, mv(carroca(false), 0, 0, 0, 0.95, 0, 1.3), estradaX(-18) + 6.5, -18, 0.7), sombra(S, estradaX(-18) + 6.5, -18, 3);
+function norte(S: Site) {
+  const r = rng(606);
   // o desabamento que fechava o norte: os ogros levaram o miolo numa noite, arrastando. Ficou o que não prestava, dos lados
   const q: Geo[] = [], [nx, nz] = M.norte;
   for (let i = 0; i < 34; i++) {
@@ -564,7 +561,10 @@ function beira(S: Site) {
   // juncos secos e pedras do leito são postos junto com as plantas (estrada.ts)
 }
 
-export function buildMarcos(S: Site) {
-  usaMapa(EZ0, noCaminho0);
-  posto(S), vala(S), pasto(S), aqueduto(S), forca(S), caravana(S), olaria(S), canil(S), pedagio(S), ninho(S), curral(S), quadrilha(S), forte(S), mina(S), fonte(S), aterro(S), beira(S);
+export function* buildMarcos(S: Site): Generator<void> {
+  const na = (id: string, ...f: ((S: Site) => void)[]) => naIlha(S, "estrada", EZ0, noCaminho0, id, ...f);
+  na("posto", posto); yield; na("vala", vala); yield; na("pasto", pasto); yield; na("arcos", aqueduto); yield; na("forca", forca, fonte); yield; na("caravana", caravana); yield; na("olaria", olaria); yield; na("canil", canil); yield; na("pedagio", pedagio);
+  na("ninho", ninho); yield; na("curral", curral); yield; na("quadrilha", quadrilha); yield; na("forte", forte); yield; na("mina", mina); yield; na("aterro", aterro); yield; na("norte", norte);
+  yield;
+  yield* estradaNovos(S);
 }

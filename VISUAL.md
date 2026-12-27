@@ -282,3 +282,7 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 - **Contas por pixel** (`shader-leve.ts`): sombra lê 4 pontos e só na borda lê os 17; luz fora do alcance é pulada.
 - **Qualidade** (`qualidade.ts`, janela Opções): Alto, Médio, Baixo, Mínimo ou Automático, que mede os quadros por segundo, desce
   até passar de 50 e lembra na próxima vez. Efeito novo pesado entra na tabela `NIVEIS`.
+
+**Mapa grande** (780 a 960 m): entrar pela primeira vez não pode parar a página mais que meio segundo seguido. Por isso a montagem é em fatias
+(`yield`), o relevo, os caminhos e os terreiros ficam prontos em grade, as plantas só viram malha perto do jogador e o mapa que ficou pra trás sai da
+placa de vídeo (`daPlaca`). Lugar novo passa por `add` (`village.ts`), que guarda normal e cor compactas.
