@@ -24,7 +24,7 @@ const N = (terra: TerraId, id: string, nome: string, niveis: string, x: number, 
 export const REGIOES_M: RegiaoM[] = [
   // o meio de cada mapa pronto sai das passagens: a saída de um encosta na chegada do outro
   { ...P("vale", "Vale do Trigal", "1–15", 0, 0, "campo"), e: 3 },
-  P("estrada", "Estrada Velha", "12–20", 4, -290, "estrada"),
+  { ...P("estrada", "Estrada Velha", "12–20", 4, -290, "estrada"), e: 3 },
   P("morro", "Morro dos Ogros", "16–26", 16, -550, "morro"),
   P("baixada", "Baixada dos Corvos", "20–28", 264, -344, "corvo"),
   P("breu", "Mata do Breu", "25–33", 524, -380, "breu"),

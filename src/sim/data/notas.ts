@@ -1,20 +1,24 @@
 import { BZ } from "./baixada";
 import { DZ, breuX } from "./breu";
 import { FZ } from "./brejo";
-import { EZ } from "./estrada";
+import { EZ, NOVOS_E } from "./estrada";
+import { ILHAS } from "./ilhas";
+import type { Mapa } from "./passagens";
 import { MZ } from "./morro";
 import type { Nota } from "./mina";
 import { BRIDGE, LANDMARKS as L, NOVOS as N, PINGUELA, STONES, riverW, riverZ } from "./vale";
 
 // O que se lê ao chegar perto dos marcos ao ar livre: cada lugar explica por que está ali e o que aconteceu nele
 // (regra "Todo lugar conta uma história", MUNDO.md). As das masmorras ficam junto da planta (mina.ts, celeiro.ts).
-const E = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + EZ, titulo, texto });
+const antigo = (m: Mapa, cz: number, x: number, lz: number, titulo: string, texto: string): Nota => { const [X, Z] = ILHAS[m].leva(x, lz); return { x: Math.round(X), z: Math.round(Z) + cz, titulo, texto }; };
+const E = (x: number, lz: number, titulo: string, texto: string) => antigo("estrada", EZ, x, lz, titulo, texto); // medidas antigas (ilhas.ts)
 const O = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + MZ, titulo, texto });
 const V = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + BZ, titulo, texto });
 const W = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + DZ, titulo, texto });
 const F = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + FZ, titulo, texto });
 // Vale do Trigal: lugar do marco + quanto pro lado fica quem lê
 const T = ([x, z]: readonly [number, number, ...number[]], dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: x + dx, z: z + dz, titulo, texto });
+const e = (id: keyof typeof NOVOS_E, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_E[id][0] + dx, z: NOVOS_E[id][1] + dz + EZ, titulo, texto });
 export const NOTAS: Nota[] = [
   // ---- Vale do Trigal, da cidade pro norte
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
@@ -48,6 +52,23 @@ export const NOTAS: Nota[] = [
   T(N.veu, 2, 4, "Caravana do atalho", "Um dia a menos de viagem, disse o guia. A carga está inteira."),
   T(L.wolfDen, -3, 5, "Toca da alcateia", "Osso roído na entrada, e nenhum pequeno. Aqui os filhotes comem primeiro."),
   T(N.cemiterio, 0, 5, "Cemitério sem Portão", "Enterravam aqui antes de Tresvias ter muralha. O portão foi arrancado, e as dobradiças abrem pra fora."),
+  // ---- Estrada Velha: os lugares do mapa grande
+  e("legua1", -3, 0, "Marco I", "Daqui o império contava as léguas. A carroça ao lado passou deste marco e não chegou ao dois."),
+  e("trigo", 2, 3, "Arado", "Parou no meio do rego, na semana em que a quadrilha chegou. O trigo aprendeu a se plantar sozinho."),
+  e("ursos", 5, 4, "Armadilha", "Ferro grosso, dente de um palmo, fechada. Tem pelo na mola e não tem urso."),
+  e("matadouro", -2, 1, "Cepo", "Abatia pra três quartéis. Quando os quartéis fecharam, ninguém avisou os cães."),
+  e("legiao", 1, -1, "O centurião", "Ficou sem cabeça na queda do império. Os soldados enterrados em volta ainda respondem a ele."),
+  e("carvoaria", -1, -1, "Medas", "Carvão, enxofre e salitre. Antes a quadrilha roubava pólvora; agora cozinha a própria."),
+  e("polvora", -1, 1, "Cratera", "O paiol do império voou numa noite seca. Guardam a pólvora nova do lado de fora, e isso é o que chamam de cuidado."),
+  e("cabras", 1, 3, "Pedra de sal", "Lambida por trinta anos até ficar deste tamanho. O pastor trazia uma por ano, e esta foi a última."),
+  e("lancas", 0, 0, "O estandarte", "“Guardar a estrada até a rendição.” A rendição não chegou."),
+  e("ermida", 6, 4, "Sino da ermida", "Avisava neblina a quem vinha na estrada. Os corvos acham que é poleiro."),
+  e("tulha", 0, 4, "Tulha do Império", "Trigo pra vinte mil homens por um inverno. Sobrou o trigo."),
+  e("muda", -5, 3, "Ferraduras", "Trocava-se de cavalo aqui a cada quatro horas, dia e noite. Doze ferraduras, e nenhuma do mesmo pé."),
+  e("legua10", 0, 4, "Marco X", "O ponto mais alto da estrada. De dia servia de marco; de noite, de farol."),
+  e("alfandega", 0, 2, "Mesa do despachante", "O império cobrava um décimo. Varro cobra nove."),
+  e("olheiros", 1, 1, "Espelho", "Um lampejo, carroça. Dois, carroça com escolta. Três, deixa passar, que é o Rangel."),
+  e("legua7", -11, 8, "Marco VII", "Varrido todo dia. No pé, a giz, o que a vila pagou este mês."),
   E(-98, 53, "Quatorze cruzes", "Amaro, Quim, Zeferino, Bento Velho… Quatorze nomes e nenhuma cova: não havia o que enterrar."),
   E(-106, 57, "Boca da mina", "As tábuas foram arrancadas faz pouco. Tem marca de roda fresca no barro."),
   E(4, 52, "Forca da Encruzilhada", "A lei do império pendurava aqui os ladrões. Hoje são os ladrões que penduram."),

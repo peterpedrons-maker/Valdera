@@ -1,0 +1,79 @@
+import type { Mapa } from "./passagens";
+import type { P2 } from "./tracado";
+
+// Os cinco mapas ao norte do Vale nasceram com 260 m de lado e cresceram pra 780. Cada lugar antigo é uma ILHA: um disco nas medidas
+// de quando nasceu, que mudou de endereço inteiro, sem esticar (construções, gente, casas, notas e caminhos de dentro continuam nas
+// medidas antigas). O que fica entre as ilhas é três vezes maior. Coisa nova se escreve direto nas medidas novas.
+//   leva  = medida antiga → nova      volta = medida nova → antiga      desl = quanto uma ilha andou
+export const ESCALA = 3;
+export interface Ilha { id: string; x: number; z: number; r: number; dx: number; dz: number }
+type Linha = [id: string, x: number, z: number, r: number, nx?: number, nz?: number]; // meio antigo, raio e, se não for o triplo, o meio novo
+export class Terra {
+  readonly ilhas: Ilha[];
+  constructor(readonly k: number, l: Linha[]) {
+    this.ilhas = l.map(([id, x, z, r, nx, nz]) => ({ id, x, z, r, dx: Math.round((nx ?? x * k) - x), dz: Math.round((nz ?? z * k) - z) }));
+  }
+  private em(x: number, z: number): Ilha | null {
+    let b: Ilha | null = null, bd = 1;
+    for (const i of this.ilhas) { const d = Math.hypot(x - i.x, z - i.z) / i.r; if (d <= bd) (bd = d), (b = i); }
+    return b;
+  }
+  leva(x: number, z: number): P2 {
+    const i = this.em(x, z);
+    return i ? [x + i.dx, z + i.dz] : [x * this.k, z * this.k];
+  }
+  desl(id: string): P2 {
+    const i = this.ilhas.find((q) => q.id === id)!;
+    return [i.dx, i.dz];
+  }
+  // conta que pinta o mapa (mata, bioma, flor), escrita nas medidas antigas: na ilha, igual; fora, três vezes maior; na beira, mistura
+  campo(f: (x: number, z: number) => number): (x: number, z: number) => number {
+    if (this.k === 1) return f;
+    return (X, Z) => {
+      let s = 0, v = 0;
+      for (const i of this.ilhas) {
+        const d = Math.hypot(X - i.dx - i.x, Z - i.dz - i.z) - i.r;
+        if (d > 16) continue;
+        const w = Math.max(1e-6, Math.min(1, 1 - d / 16));
+        (s += w), (v += w * f(X - i.dx, Z - i.dz));
+      }
+      return s >= 1 ? v / s : v + (1 - s) * f(X / this.k, Z / this.k);
+    };
+  }
+  // conta que só existe dentro das ilhas (terreiro)
+  nasIlhas(f: (x: number, z: number) => number): (x: number, z: number) => number {
+    if (this.k === 1) return f;
+    return (X, Z) => {
+      let v = 0;
+      for (const i of this.ilhas) if (Math.hypot(X - i.dx - i.x, Z - i.dz - i.z) < i.r + 6) v = Math.max(v, f(X - i.dx, Z - i.dz));
+      return v;
+    };
+  }
+}
+// linha comprida (estrada, ribeirão, canal) que passa por dentro de ilhas: em cada trecho [de, até] ela é a linha antiga, andada junto
+// com a ilha; entre um trecho e outro as duas continuam e se misturam macio. Trechos em ordem crescente
+export type Trecho = [de: number, ate: number, dArg: number, dVal: number];
+export function emenda(f: (t: number) => number, l: Trecho[]): (t: number) => number {
+  const v = ([, , a, d]: Trecho, t: number) => f(t - a) + d;
+  return (t) => {
+    let i = 0;
+    while (i + 1 < l.length && t > l[i][1]) i++;
+    if (!i || t >= l[i][0]) return v(l[i], t);
+    const u = (t - l[i - 1][1]) / (l[i][0] - l[i - 1][1]), s = u * u * (3 - 2 * u);
+    return v(l[i - 1], t) * (1 - s) + v(l[i], t) * s;
+  };
+}
+
+export const ILHAS: Record<Mapa, Terra> = {
+  vale: new Terra(1, []),
+  estrada: new Terra(ESCALA, [
+    ["posto", 2, 100, 48, 2, 360], // com a chegada do Vale
+    ["vala", -62, 88, 23], ["pasto", 66, 98, 36], ["forca", 10, 42, 24], ["arcos", 88, 47, 40], ["caravana", -70, 34, 20], ["mina", -107, 55, 19],
+    ["aterro", 11, 20, 14, 34, 60], ["olaria", 64, -2, 22, 192, 10], ["canil", -92, -22, 21], ["pedagio", -12, -31, 21], ["ninho", 101, -67, 26], ["curral", -46, -70, 21],
+    ["quadrilha", 44, -78, 23], ["forte", -84, -106, 29], ["norte", 4, -124, 22, 4, -384], ["leste", 128, 8, 20, 388, 24],
+  ]),
+  morro: new Terra(1, []),
+  baixada: new Terra(1, []),
+  breu: new Terra(1, []),
+  brejo: new Terra(1, []),
+};

@@ -10,10 +10,10 @@ import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { SKILL, classSkills, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
-import { BRIDGE, MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
+import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
-import { ANDAR, POUSO_VALE, TEMPLE, TERRAS, VOLTA, type Montada } from "./terras";
+import { ANDAR, TEMPLE, TERRAS, VILAS, VOLTA, type Montada } from "./terras";
 import { type Floor, FLOORS, FS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import * as F from "../sim/data/brejo";
@@ -138,7 +138,7 @@ export interface Hud {
   voando: boolean; // no grifo: a tela fica limpa
   viagem: string | null; // montando o mapa novo (nome dele)
   mapa: Mapa;
-  rio: boolean; // no Vale, do rio pra cima: acorda no Pouso dos Barqueiros
+  vila: string | null; // caindo aqui, acorda no vilarejo: o que vai no botão
   spot: { name: string; lv: [number, number]; renda: string; dica: string; kills: number; need: number; lider: string; vivo: boolean } | null; // lugar de caça em que se está
 }
 export interface Talk {
@@ -674,7 +674,7 @@ export class Game {
     this.talk = null;
     this.version++;
     this.world.moveTo(...(v.chega ?? VOLTA[to]));
-    if (to !== "vale") this.viaja(to);
+    if (to !== "vale" && to !== this.region) this.viaja(to);
     else this.setFloor(-1), this.say(`A carroça deixou você em ${v.nome}.`, "#cfc4a8");
     this.fade = 1;
     sfx.viagem();
@@ -862,12 +862,15 @@ export class Game {
       if (n) this.open(n.q.id);
     }
   }
-  // onde se acorda depois de cair: no Vale depende do lado do rio (dentro de gruta, conta onde fica a boca dela)
+  // onde se acorda depois de cair: na cidade ou no vilarejo do mapa, conforme o lado (dentro de gruta, conta onde fica a boca dela)
+  private get vila() {
+    const v = VILAS[this.onde], c = this.cave;
+    if (!v) return null;
+    const i = c ? FLOORS.indexOf(c.floor) + c.floor.depth + 1 : -1, z = c ? PORTALS.find((p) => p.dir === "down" && p.floor === i)?.z ?? 1e9 : this.world.me.z;
+    return z < v.norte ? v : null;
+  }
   private get acorda(): [number, number] {
-    const m = this.onde, c = this.cave;
-    if (m !== "vale") return VOLTA[m];
-    const i = c ? FLOORS.indexOf(c.floor) + c.floor.depth + 1 : -1, z = c ? PORTALS.find((p) => p.dir === "down" && p.floor === i)?.z ?? 0 : this.world.me.z;
-    return z < BRIDGE.z ? POUSO_VALE : TEMPLE;
+    return this.vila?.em ?? VOLTA[this.onde];
   }
   respawn() {
     this.dead = null;
@@ -1551,7 +1554,8 @@ export class Game {
       this.areaKey = key;
       this.area = a;
       if (this.time > 1) this.show(a, fl?.sub);
-      if (a === "Pouso dos Barqueiros" && !this.prova && !this.ch.d.viu?.includes("pouso")) (this.ch.d.viu ??= []).push("pouso"); // a carroça do Rui passa a ir pra lá
+      const vila = Object.values(VILAS).find((q) => q.area === a);
+      if (vila && !this.prova && !this.ch.d.viu?.includes(vila.chave)) (this.ch.d.viu ??= []).push(vila.chave); // a carroça passa a ir pra lá
     }
     this.leNotas();
     this.escuta(dt, fl ?? null);
@@ -1911,7 +1915,7 @@ export class Game {
       version: this.version,
       fade: this.fade,
       mapa: this.onde,
-      rio: this.onde === "vale" && this.acorda === POUSO_VALE,
+      vila: this.vila?.botao ?? null,
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
       voando: this.voo.ativo,
       nota: this.nota,

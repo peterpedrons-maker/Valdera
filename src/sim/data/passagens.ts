@@ -2,7 +2,7 @@ import { ORDEM, faixaDe } from "./faixas";
 import { CHEGADA_B, CHEGADA_B_LESTE, BZ, LESTE_B, OESTE } from "./baixada";
 import { CHEGADA_D, CHEGADA_D_SUL, DZ, OESTE_D, breuX } from "./breu";
 import { CHEGADA_F, FZ, NORTE_F } from "./brejo";
-import { CHEGADA, CHEGADA_LESTE, CHEGADA_NORTE, EZ, LESTE, SAIDA_VALE, estradaX } from "./estrada";
+import { CHEGADA, CHEGADA_LESTE, CHEGADA_NORTE, EHALF, EZ, LESTE, SAIDA_VALE, estradaX } from "./estrada";
 import { CHEGADA_M, MZ, morroX } from "./morro";
 import { NORTH_EXIT, roadX } from "./vale";
 
@@ -12,10 +12,10 @@ export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada
 export const mapaDe = (z: number): Mapa => ORDEM[faixaDe(z)];
 export function passagem(x: number, z: number): { to: [number, number]; map: Mapa } | null {
   if (z <= NORTH_EXIT.z - 4 && z >= NORTH_EXIT.z - 7 && Math.abs(x - roadX(z)) < 3.4) return { to: CHEGADA, map: "estrada" };
-  if (z >= 126 + EZ && z <= 129 + EZ && Math.abs(x - estradaX(z - EZ)) < 3.6) return { to: SAIDA_VALE, map: "vale" };
-  if (z <= -126 + EZ && z >= -129 + EZ && Math.abs(x - estradaX(z - EZ)) < 3.2) return { to: CHEGADA_M, map: "morro" };
+  if (z >= EHALF - 4 + EZ && z <= EHALF - 1 + EZ && Math.abs(x - estradaX(z - EZ)) < 3.6) return { to: SAIDA_VALE, map: "vale" };
+  if (z <= 4 - EHALF + EZ && z >= 1 - EHALF + EZ && Math.abs(x - estradaX(z - EZ)) < 3.2) return { to: CHEGADA_M, map: "morro" };
   if (z >= 126 + MZ && z <= 129 + MZ && Math.abs(x - morroX(z - MZ)) < 3.6) return { to: CHEGADA_NORTE, map: "estrada" };
-  if (x >= 126 && x <= 129 && Math.abs(z - EZ - LESTE) < 3.4) return { to: CHEGADA_B, map: "baixada" };
+  if (x >= EHALF - 4 && x <= EHALF - 1 && Math.abs(z - EZ - LESTE) < 3.4) return { to: CHEGADA_B, map: "baixada" };
   if (x <= -126 && x >= -129 && Math.abs(z - BZ - OESTE) < 3.4) return { to: CHEGADA_LESTE, map: "estrada" };
   if (x >= 126 && x <= 129 && Math.abs(z - BZ - LESTE_B) < 3.4) return { to: CHEGADA_D, map: "breu" };
   if (x <= -126 && x >= -129 && Math.abs(z - DZ - OESTE_D) < 3.4) return { to: CHEGADA_B_LESTE, map: "baixada" };

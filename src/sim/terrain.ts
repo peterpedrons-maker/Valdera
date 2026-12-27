@@ -12,7 +12,7 @@ import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from
 import { BARRANCOS_B, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
 import { BARRANCOS_D, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
 import { BARRANCOS_F, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
-import { ATERRO, BARRANCOS, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
+import { ATERRO, BARRANCOS, EHALF, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
 import { BARRANCOS_M, MZ, PLANOS_M, morroX, naMorro } from "./data/morro";
 
 const ss = (a: number, b: number, t: number) => {
@@ -46,7 +46,7 @@ function estradaBase(x: number, z: number): number {
   const vale = ss(LEITO_W - 1.6, LEITO_W + 2.6, Math.abs(lz - leitoZ(x)));
   let flat = 1 - (1 - ss(LEITO_W + 1, LEITO_W + 12, Math.abs(lz - leitoZ(x)))) * 0.75;
   for (const [cx, cz, a, b] of PLANOS) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const pass = Math.abs(lz) > 95 ? ss(5, 17, road) : x > 95 ? ss(5, 17, Math.abs(lz - LESTE)) : 1;
+  const pass = Math.abs(lz) > EHALF - 45 ? ss(5, 17, road) : x > EHALF - 45 ? ss(5, 17, Math.abs(lz - LESTE)) : 1;
   return h * flat - 1.15 * (1 - vale) * ss(3.2, ATERRO.r, road) + serra("estrada", x, lz) * 15 * pass;
 }
 // Morro dos Ogros: lombas grandes, serra alta em volta (garganta só no sul) e o chão plano onde se trabalha

@@ -2,6 +2,7 @@
 // src/sim/data/contornos.ts. Rodar quando um mapa ganhar lugar novo perto da borda:
 //   npx esbuild tools/contornos.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=/tmp/c.mjs && node /tmp/c.mjs
 import fs from "node:fs";
+import { PONTOS, PROVISORIOS } from "@/sim/data/contornos-pontos";
 import * as V from "@/sim/data/vale"; import * as E from "@/sim/data/estrada"; import * as M from "@/sim/data/morro"; import * as B from "@/sim/data/baixada"; import * as D from "@/sim/data/breu"; import * as F from "@/sim/data/brejo";
 import { CASAS } from "@/sim/data/casas"; import { PEOPLE } from "@/sim/data/people"; import { NOTAS } from "@/sim/data/notas"; import { POLEIROS } from "@/sim/data/voo"; import { ninhos, type SpawnZone } from "@/sim/data/spots"; import { CAVE_ENTRANCES, PORTALS } from "@/sim/data/caves"; import { REGIOES_M } from "@/sim/data/mundo"; import type { Mapa } from "@/sim/data/passagens";
 
@@ -9,18 +10,20 @@ type No = (x: number, z: number, pad?: number) => boolean;
 interface T { id: Mapa; h: number; cz: number; zonas: SpawnZone[]; areas: V.Area[]; no: No; mais: [number, number, number][]; s: number }
 const L: T[] = [
   { id: "vale", h: 480, cz: 0, zonas: V.SPAWN_ZONES, areas: V.AREAS, no: V.onRoad, s: 3, mais: [[V.LAKE.x, V.LAKE.z, 58], [V.MILL.x, V.MILL.z, 12], [V.CAMP.x, V.CAMP.z, 14], [-30, 466, 22], [30, 466, 22], [-60, 462, 14], [62, 462, 14], [V.LANDMARKS.fall[0] + 6, V.LANDMARKS.fall[1], 14], ...Object.values(V.NOVOS).map((q): [number, number, number] => [q[0], q[1], 12]), ...V.WHEAT_FIELDS.flatMap((f): [number, number, number][] => [[f.x0, f.z0, 6], [f.x1, f.z0, 6], [f.x0, f.z1, 6], [f.x1, f.z1, 6]])] },
-  { id: "estrada", h: 130, cz: E.EZ, zonas: E.ESTRADA_ZONES, areas: E.LUGARES, no: E.noCaminho, s: 11, mais: [[2, 97, 23], [-84, -110, 20]] },
+  { id: "estrada", h: 390, cz: E.EZ, zonas: E.ESTRADA_ZONES, areas: E.LUGARES, no: E.noCaminho, s: 11, mais: [[2, 357, 40], [-252, -322, 26], [22, -206, 30]] },
   { id: "morro", h: 130, cz: M.MZ, zonas: M.MORRO_ZONES, areas: M.LUGARES_M, no: M.noCaminho, s: 23, mais: [[-12, 97, 18], [12, 97, 18], [112, 58, 12]] },
   { id: "baixada", h: 130, cz: B.BZ, zonas: B.BAIXADA_ZONES, areas: B.LUGARES_B, no: B.noCaminho, s: 37, mais: [] },
   { id: "breu", h: 130, cz: D.DZ, zonas: D.BREU_ZONES, areas: D.LUGARES_D, no: D.noCaminho, s: 41, mais: [] },
   { id: "brejo", h: 130, cz: F.FZ, zonas: F.BREJO_ZONES, areas: F.LUGARES_F, no: F.noCaminho, s: 57, mais: [] },
 ];
-const FOLGA: Record<string, [number, number]> = { vale: [9, 54], estrada: [3, 15], morro: [3, 15], baixada: [3, 15], breu: [3, 15], brejo: [3, 14] }; // mata livre além do que existe: no mínimo e no máximo
+const FOLGA: Record<string, [number, number]> = { vale: [9, 54], estrada: [9, 48], morro: [3, 15], baixada: [3, 15], breu: [3, 15], brejo: [3, 14] }; // mata livre além do que existe: no mínimo e no máximo
 const hash = (i: number, j: number, s: number) => { const q = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
 const sm = (t: number) => t * t * (3 - 2 * t);
 const ruido = (x: number, z: number, s: number) => { const i = Math.floor(x), j = Math.floor(z), u = sm(x - i), v = sm(z - j); return (hash(i, j, s) * (1 - u) + hash(i + 1, j, s) * u) * (1 - v) + (hash(i, j + 1, s) * (1 - u) + hash(i + 1, j + 1, s) * u) * v; };
 const out: Record<string, [number, number][]> = {};
+const SO = process.argv.slice(2); // só estes mapas (e `prov`, as regiões que ainda não existem); sem nada, todos
 for (const t of L) {
+  if (SO.length && !SO.includes(t.id)) { out[t.id] = PONTOS[t.id]; continue; }
   const Q = t.h > 200 ? 3 : 1; // mapa grande: a mesma conta com tudo três vezes maior
   const P: [number, number, number][] = [...t.mais], meu = (z: number) => Math.abs(z - t.cz) <= t.h + 3, p = (x: number, z: number, r: number) => { if (meu(z) && Math.abs(x) <= t.h) P.push([x, z - t.cz, r]); };
   for (const z of t.zonas) for (const [x, y] of z.spot ? ninhos(z) : [[z.x, z.z]]) p(x, y, z.spot ? 5 * Q : Math.min(8, z.radius + 2));
@@ -79,6 +82,7 @@ const prontas = REGIOES_M.filter((r) => r.mapa).map((r) => ({ r, l: out[r.mapa!]
 const ate = (l: [number, number][], x: number, z: number) => { let d = 1e9, d0 = false; for (let k = 0, q = l.length - 1; k < l.length; q = k++) { const [ax, az] = l[q], [bx, bz] = l[k], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2); if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) d0 = !d0; } return Math.sqrt(d) * (d0 ? -1 : 1); };
 const prov: Record<string, [number, number][]> = {}, futuras = REGIOES_M.filter((r) => !r.mapa);
 for (const r of futuras) {
+  if (SO.length && !SO.includes("prov")) { prov[r.id] = PROVISORIOS[r.id]; continue; }
   const N = 240, Q = 5, S = (N * 2) / Q + 1, viz = futuras.filter((q) => q !== r && Math.hypot(q.x - r.x, q.z - r.z) < 520), vp = prontas.filter((q) => Math.hypot(q.r.x - r.x, q.r.z - r.z) < 460), g = new Float32Array(S * S);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const x = r.x + i * Q - N, z = r.z + j * Q - N, a = x + (nuvem(x / 120, z / 120, 3) - 0.5) * 150 + (ruido(x / 26, z / 26, 7) - 0.5) * 22, b = z + (nuvem(x / 120 + 40, z / 120 + 7, 4) - 0.5) * 150 + (ruido(x / 26 + 9, z / 26 + 50, 8) - 0.5) * 22;

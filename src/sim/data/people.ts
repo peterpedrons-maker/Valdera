@@ -1,8 +1,10 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
+import { MEIO } from "./faixas";
 import type { Oficina } from "./oficios";
 // onde a carroça do Vale para (números à mão: gravados em vale.ts, que o jogo inteiro importa)
 const POUSO_V: [number, number] = [29, 52], PORTAO_V: [number, number] = [1, 466];
+const LEGUA_V: [number, number] = [14, -200 + MEIO.estrada], POSTO_V: [number, number] = [4, 359 + MEIO.estrada];
 export interface Quest {
   id: string;
   title: string;
@@ -139,6 +141,31 @@ export const PEOPLE: Record<string, Person> = {
   marta: { hello: "Entre, a lamparina é por conta da casa. O quarto do canto está pago até o fim do ano pela Dona Otília: ela dorme na janela." },
   abel: { hello: "Madeira de um lado, coisa de viajante do outro. É o mesmo cofre de Tresvias.", service: "armazem" },
   morwen: { hello: "Deixe a poção no atalho. Quem para pra procurar na mochila morre." },
+  // ---- Légua Sete: vilarejo da Estrada Velha
+  dalila: {
+    hello: "Estalagem da Légua Sete. Varro cobra da gente por mês, e a gente cobra dele em sopa fria.",
+    fim: "O sino da ermida tocou ontem, com gente puxando a corda. Dormi até tarde.",
+    quest: { id: "corvos-dalila", title: "O sino da ermida", monster: "corvo-mina", n: 18, xp: 15500, gold: 980, item: ["pocao-vida-m", 20], ask: "Quando a mina fechou, os corvos vieram pra Ermida, a oeste daqui, passando o curral. Pousam na corda, e o sino toca a noite inteira. Ninguém dorme, nem quem morreu. Dezoito, por favor.", wait: "Três da manhã. Blém. Quatro da manhã. Blém, blém.", thanks: "Escute. Nada. É a coisa mais bonita que eu já ouvi nesta casa." },
+  },
+  aurora: {
+    hello: "Tem poção, tem corda, tem conselho. Conselho é de graça porque ninguém leva.",
+    fim: "Farinha boa de novo na prateleira. Até troco eu ando dando.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "tulha-aurora", title: "O trigo do império", monster: "ratazana-silo", n: 20, xp: 16500, gold: 1050, item: ["essencia-medio", 4], ask: "Na Tulha do Império, a leste, ainda tem trigo de baixo do podre. Tem também rato do tamanho de um bacorinho. Vinte a menos e eu mando a carroça buscar o que presta. Não encoste nas inchadas quando caírem.", wait: "Meu moleque foi olhar e voltou correndo. Sem um sapato.", thanks: "Oito sacos bons! Sabe quanto tempo faz que não entra farinha limpa aqui?" },
+  },
+  anacleto: {
+    hello: "De Tresvias ao Morro são doze léguas e um marco faltando. Aqui é a sete. Eu varro o sete todo dia.",
+    fim: "Fui até lá e li os nomes em voz alta, um por um. Demorou a tarde. Agora está certo.",
+    quest: { id: "legiao-anacleto", title: "Quem ficou de guarda", monster: "esqueleto", n: 18, xp: 14500, gold: 900, item: ["pedra-refino-medio", 5], ask: "Meu bisavô contava: a legião recebeu ordem de guardar a estrada até a rendição chegar. A rendição não chegou nunca. Estão no Campo das Lanças e no cemitério deles, a sudoeste. Diga que podem descansar. Vai ter que ser do jeito difícil: dezoito.", wait: "Eles ainda trocam a guarda ao meio-dia. Dá pra ouvir.", thanks: "Ao meio-dia ficou tudo quieto. Trezentos anos de serviço, e ninguém deu um obrigado. Fica dado." },
+    depois: [{ id: "marco-anacleto", title: "O marco dez", monster: "gaviao-estrada", n: 16, xp: 19500, gold: 1200, item: ["gravacao-atk-medio", 1], ask: "O marco que falta é o dez, a nordeste, depois da alfândega. Não falta: está coberto de ninho. Dezesseis gaviões, e eu subo com a escova.", wait: "Uma légua sem marco é uma légua que não existe.", thanks: "Doze léguas, doze marcos. Meu bisavô ia chorar. Eu chorei um pouco, por ele." }],
+  },
+  eusebio: {
+    hello: "Pro Posto eu levo. Vai deitado, coberto de palha, e se alguém perguntar você é nabo.",
+    fim: "Hoje passei de carroça aberta, com carga bonita. Dois me deram bom-dia.",
+    quest: { id: "polvora-eusebio", title: "Barril no caminho", monster: "barrileiro", n: 14, xp: 17500, gold: 1100, item: ["pocao-vida-m", 25], ask: "Pedágio eu pago. Barril, não. Os da pólvora ficam no Paiol da Pedra Preta, a leste, depois da tulha, e na Carvoaria, lá embaixo. Catorze. A mula já perdeu meia orelha.", wait: "Ela agora só anda pra trás quando sente cheiro de fumaça.", thanks: "Ouviu? Nada. Nem eu. A mula agradece com a orelha e meia que tem." },
+    viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 45, chega: POSTO_V }],
+  },
   // ---- Posto da Estrada (Estrada Velha, 12 a 20)
   helena: {
     hello: "Capitã Helena, milícia de Tresvias. Daqui pra frente a lei sou eu, e olhe lá.",
@@ -183,7 +210,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e refino, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
-  jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
+  jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "estrada", nome: "Légua Sete", cost: 45, chega: LEGUA_V, visto: "legua7" }, { to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   // ---- Pouso dos Canteiros (Morro dos Ogros, 16 a 26)
   abilio: {
     hello: "Meu avô comprava pedra aqui. Dizia que não havia outra igual, e não há.",

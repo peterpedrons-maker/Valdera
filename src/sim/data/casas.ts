@@ -87,11 +87,15 @@ export const CASAS: Casa[] = [
   v("barqueiros-botica", "mezinha", "Botica da Josefa", 51, 46, 10),
   v("barqueiros-casa", "lar", "Casa do Inácio", 5, 14, 10, 1),
   // ---- Posto da Estrada: cidade da milícia (Estrada Velha)
-  v("posto-estalagem", "estalagem", "Estalagem do Arrieiro", -17, 83 + E, 12),
-  v("posto-botica", "mezinha", "Botica da Matilde", -2, 83 + E, 10),
-  v("posto-forja", "forja", "Forja do Bento", 24, 83 + E, 10, 3, "pedra"),
-  v("posto-deposito", "deposito", "Depósito da milícia", 23, 107 + E, 10),
-  v("posto-quartel", "guarda", "Quartel do Posto", -16, 107 + E, 12),
+  v("posto-estalagem", "estalagem", "Estalagem do Arrieiro", -17, 343 + E, 12),
+  v("posto-botica", "mezinha", "Botica da Matilde", -2, 343 + E, 10),
+  v("posto-forja", "forja", "Forja do Bento", 24, 343 + E, 10, 3, "pedra"),
+  v("posto-deposito", "deposito", "Depósito da milícia", 23, 367 + E, 10),
+  v("posto-quartel", "guarda", "Quartel do Posto", -16, 367 + E, 12),
+  // ---- Légua Sete: vilarejo da Estrada Velha, na metade de cima
+  v("legua-estalagem", "estalagem", "Estalagem da Légua Sete", 8, -208 + E, 12),
+  v("legua-venda", "mezinha", "Venda da Aurora", 32, -208 + E, 10),
+  v("legua-casa", "lar", "Casa do Anacleto", 40, -190 + E, 10, 1),
   // ---- Pouso dos Canteiros: cidade de pedreiro (Morro dos Ogros)
   v("canteiros-forja", "forja", "Forja do Ciro", -14, 83 + M, 10, 3, "pedra"),
   v("canteiros-estalagem", "estalagem", "Estalagem da Pedra Fria", 13, 83 + M, 12),

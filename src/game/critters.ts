@@ -228,12 +228,12 @@ export class Critters {
   // bichos da Estrada Velha (entram quando o mapa é montado)
   povoaEstrada() {
     const r = rng(4077);
-    this.add("cavalo", 16.4, EZ + 99.6, [16.4, EZ + 99.6, 0], 1, 0.35);
-    this.add("cavalo", 18.4, EZ + 99.8, [18.4, EZ + 99.8, 0], 0.96, 0.1);
-    for (const [x, z] of [[-10, 95], [-7, 92.6]]) this.add("cao", x, EZ + z, [x, EZ + z, 2.4], 1, r() * 6);
-    for (let i = 0; i < 6; i++) this.add("galinha", -14 + r() * 3, EZ + 91 + r() * 3, [-13, EZ + 92, 2.4], 1, r() * 6);
-    for (const [cx, cz, n] of [[4, 47, 5], [-8, 84, 4], [101, -58, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, EZ + cz + r() * 3, [cx + 2, EZ + cz + 1, 3], 1, r() * 6);
-    for (let i = 0, n = 0; i < 700 && n < 20; i++) {
+    this.add("cavalo", 16.4, EZ + 359.6, [16.4, EZ + 359.6, 0], 1, 0.35);
+    this.add("cavalo", 18.4, EZ + 359.8, [18.4, EZ + 359.8, 0], 0.96, 0.1);
+    for (const [x, z] of [[-10, 355], [-7, 352.6], [16, -196]]) this.add("cao", x, EZ + z, [x, EZ + z, 2.4], 1, r() * 6);
+    for (let i = 0; i < 6; i++) this.add("galinha", (i % 2 ? 36 : -14) + r() * 3, EZ + (i % 2 ? -214 : 351) + r() * 3, [i % 2 ? 37 : -13, EZ + (i % 2 ? -213 : 352), 2.4], 1, r() * 6);
+    for (const [cx, cz, n] of [[24, 131, 5], [-8, 344, 4], [303, -192, 4], [20, -200, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, EZ + cz + r() * 3, [cx + 2, EZ + cz + 1, 3], 1, r() * 6);
+    for (let i = 0, n = 0; i < 4000 && n < 90; i++) {
       const x = (r() - 0.5) * EHALF * 1.7, z = EZ + (r() - 0.5) * EHALF * 1.7, f = mata(x, z), deer = n % 3 === 0;
       if (noCaminho(x, z, 3) || !this.free(x, z, 0.8) || (deer ? f < 0.15 || f > 0.8 : f > 0.4)) continue;
       for (let k = 0; k < 2; k++) this.add(deer ? "cervo" : "coelho", x + k * 1.4, z + k, [x, z, deer ? 9 : 5], deer ? 1 - k * 0.12 : 1, r() * 6);

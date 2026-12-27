@@ -17,6 +17,13 @@ tex.format = THREE.RGFormat;
 tex.type = THREE.FloatType;
 tex.minFilter = tex.magFilter = THREE.NearestFilter;
 const uRelevo = { value: tex };
+// os barrancos de todos os mapas: linha 0 = meio e raios, linha 1 = altura e lado da rampa. Em textura, e não numa lista dentro do
+// programa: com cento e tantos, o compilador do Windows engasgava de novo
+const NB = TODOS_BARRANCOS.length, bd = new Float32Array(NB * 8);
+TODOS_BARRANCOS.forEach((p, i) => (bd.set([p.x, p.z, p.rx, p.rz], i * 4), bd.set([p.h, p.dx, p.dz, 0], (NB + i) * 4)));
+const uBarranco = { value: new THREE.DataTexture(bd, NB, 2, THREE.RGBAFormat, THREE.FloatType) };
+uBarranco.value.minFilter = uBarranco.value.magFilter = THREE.NearestFilter;
+uBarranco.value.needsUpdate = true;
 const feitos = new Set<number>();
 
 const camada = faixaDe;
@@ -43,21 +50,20 @@ export function preparaRelevo(z: number) {
   tex.needsUpdate = true;
 }
 // todo material recebe a textura; quem tem onBeforeCompile próprio chama isto
-export const poeRelevo = (sh: { uniforms: Record<string, THREE.IUniform> }) => void (sh.uniforms.tRelevo = uRelevo);
+export const poeRelevo = (sh: { uniforms: Record<string, THREE.IUniform> }) => void ((sh.uniforms.tRelevo = uRelevo), (sh.uniforms.tBarranco = uBarranco));
 THREE.Material.prototype.onBeforeCompile = function (sh) {
   poeRelevo(sh);
 };
 preparaRelevo(0);
 
-const f = (v: number) => v.toFixed(5), T = TODOS_BARRANCOS;
+const f = (v: number) => v.toFixed(5);
 export const RELEVO_GLSL = /* glsl */ `
 uniform highp sampler2DArray tRelevo;
-const vec4 BRA[${T.length}] = vec4[${T.length}](${T.map((p) => `vec4(${[p.x, p.z, p.rx, p.rz].map(f).join(", ")})`).join(", ")});
-const vec3 BRB[${T.length}] = vec3[${T.length}](${T.map((p) => `vec3(${[p.h, p.dx, p.dz].map(f).join(", ")})`).join(", ")});
+uniform highp sampler2D tBarranco;
 float tSS(float a, float b, float t) { float c = clamp((t - a) / (b - a), 0.0, 1.0); return c * c * (3.0 - 2.0 * c); }
 float degrau(vec2 p, int i) {
-  vec4 a = BRA[i];
-  vec3 b = BRB[i];
+  vec4 a = texelFetch(tBarranco, ivec2(i, 0), 0);
+  vec3 b = texelFetch(tBarranco, ivec2(i, 1), 0).xyz;
   vec2 d = p - a.xy;
   if (abs(d.x) > a.z * 1.2 + 4.5 || abs(d.y) > a.w * 1.2 + 4.5) return 0.0;
   float wob = 0.42 * sin(p.x * 0.55 + a.y) + 0.36 * sin(p.y * 0.6 + a.x) + 0.16 * sin((p.x + p.y) * 0.9);

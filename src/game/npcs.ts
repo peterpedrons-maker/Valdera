@@ -1,3 +1,6 @@
+import { MEIO } from "../sim/data/faixas";
+import { ILHAS } from "../sim/data/ilhas";
+import { mapaDe } from "../sim/data/passagens";
 import * as THREE from "three";
 import { SURF, TRI } from "./surface";
 import { LEAN, facing4, headAt, turnTo } from "./stance";
@@ -75,6 +78,7 @@ interface NpcDef {
   say?: string[];
   y?: number;
   andar?: Andar; // andar de cima da casa
+  novo?: true; // já escrito nas medidas novas (sim/data/ilhas.ts)
 }
 
 const A = (o: Partial<Appearance>): Appearance => ({ female: false, skin: "#eab48e", hair: "swept", hair1: "#5a3a24", hair2: "#8a5e3c", beard: "none", shirt: "#d8ccb0", pants: "#4a4458", ...o });
@@ -145,6 +149,11 @@ export const NPCS: NpcDef[] = [
   { id: "jonas", name: "Jonas", role: "Carroceiro", app: A({ beard: "short", hair1: "#4a3428", hair2: "#7a5a44", shirt: "#4a6a8a", pants: "#4a4038" }), eq: { chest: "tunica", feet: "botas-couro", back: "capa-viagem", head: "gorro-couro" }, x: 15, z: EZ + 99, face: -0.9, clip: N.idle, say: ["Tresvias, saindo já! Lugar pra mais um."] },
   { id: "genoveva", name: "Genoveva", role: "Estalajadeira", app: A({ female: true, hair: "swept", hair1: "#1e1a1c", hair2: "#4a3a40", skin: "#8a5638", shirt: "#a8623a", pants: "#4a3a30" }), eq: { chest: "vestido", shoulders: "avental", feet: "botas-couro" }, x: -20, z: EZ + 80, face: 0, clip: N.sell, say: ["Bota do lado de fora, espada também.", "Cama tem. Sossego, depende da noite."] },
   { id: "norberto", name: "Norberto", role: "Encarregado do depósito", app: A({ beard: "big", hair: "calvo", hair1: "#6a5a4a", hair2: "#a89480", skin: "#e0a888", shirt: "#4a5a7a", pants: "#4a4038" }), eq: { chest: "tunica", hands: "bracadeiras-couro", feet: "botas-couro" }, x: 23, z: EZ + 104, face: 0, clip: N.idle, say: ["Entrou, eu anoto. Saiu, eu anoto."] },
+  // Légua Sete: vilarejo da Estrada Velha
+  { id: "dalila", name: "Dalila", role: "Estalajadeira", novo: true, app: A({ female: true, hair: "swept", hair1: "#7a3a1e", hair2: "#b0683a", skin: "#e8b48c", shirt: "#6a3a4a", pants: "#3a3034" }), eq: { chest: "vestido", shoulders: "avental", feet: "botas-couro" }, x: 5, z: EZ - 211, face: 0, clip: N.sell, say: ["Aqui a gente paga em dia e fala baixo.", "Quarto dos fundos não tem janela. É o mais pedido."] },
+  { id: "aurora", name: "Aurora", role: "Vendeira", novo: true, app: A({ female: true, hair: "braid", hair1: "#a8a0a0", hair2: "#dcd6d2", skin: "#9a6444", shirt: "#4a6a5a", pants: "#3a3430" }), eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, x: 32, z: EZ - 211, face: 0, clip: N.sell, say: ["Tem de tudo, menos troco.", "Comprou, leva. Quebrou, também."] },
+  { id: "anacleto", name: "Anacleto", role: "Contador de léguas", novo: true, app: A({ beard: "long", hair: "calvo", hair1: "#c8c0b4", hair2: "#f0ece4", skin: "#d8a07a", shirt: "#5a5a72", pants: "#4a4038" }), eq: { chest: "tunica", feet: "botas-couro", back: "capa-viagem" }, x: 12, z: EZ - 197, face: 0.3, clip: N.talk, say: ["Mil e duzentos passos por légua. Eu conferi.", "Falta um marco. Eu sei qual."] },
+  { id: "eusebio", name: "Eusébio", role: "Carroceiro", novo: true, app: A({ beard: "short", hair: "wild", hair1: "#2a2020", hair2: "#4a3a38", skin: "#7a4a30", shirt: "#8a5a3a", pants: "#3a342c" }), eq: { chest: "tunica", head: "chapeu-palha", feet: "botas-couro" }, x: 5, z: EZ - 187, face: 0.8, clip: N.idle, say: ["Só viajo com carga feia. Carga bonita, eles param.", "A mula conhece o caminho melhor que eu."] },
   // ---- Porteira da Baixada (sim/data/baixada.ts)
   { id: "amalia", name: "Dona Amália", role: "A mais velha de Tresvias", app: A({ female: true, hair: "braid", hair1: "#c8c4c0", hair2: "#f4f0ec", skin: "#d8a888", shirt: "#4a4458", pants: "#3a3440" }), eq: { chest: "vestido", head: "lenco-cabeca", feet: "botas-couro" }, weapon: ["staff", 0, null], x: -89, z: BZ + 66, face: 1.2, clip: CLIPS.stIdle ?? N.idle, say: ["Horácio, Beth, Anísio, Clarice…", "A lagoa era ali. Dava peixe."] },
   { id: "bia", name: "Bia", role: "Bisneta de Amália", app: { ...KID, female: true, hair: "braid", hair1: "#4a2e20", hair2: "#7a5038", shirt: "#a8584a", skin: "#e0b090" }, eq: { chest: "vestido" }, x: -87, z: BZ + 68, face: -0.4, clip: N.idle, scale: 0.7, say: ["Vó, por que não tem passarinho aqui?"] },
@@ -193,6 +202,13 @@ export const NPCS: NpcDef[] = [
   { id: "tonho", name: "Tonho", role: "Estalajadeiro", app: A({ beard: "big", hair: "short", hair1: "#7a4a28", hair2: "#b87a48", skin: "#d8a07a", shirt: "#8a6a4a", pants: "#4a4038" }), eq: { chest: "tunica", shoulders: "avental", feet: "botas-couro" }, x: 10, z: MZ + 80, face: 0, clip: N.sell, say: ["Colchão de palha, travesseiro de palha. Pedra, só lá fora."] },
   { id: "jurema", name: "Jurema", role: "Tratadora do grifo", app: A({ female: true, hair: "braid", hair1: "#1e1a1e", hair2: "#4a3e44", skin: "#7a4a30", shirt: "#a08254", pants: "#4a4038" }), eq: { chest: "gibao-couro", hands: "manoplas-aco", legs: "calca-couro", feet: "botas-couro" }, x: 23, z: MZ + 85, face: 0.4, clip: N.idle, say: ["Aqui o vento sobe sozinho. Ele nem bate asa.", "Tambor ele não gosta. Nem eu."] },
 ];
+// quem mora em lugar do mapa pequeno está nas medidas antigas: anda junto com a ilha
+for (const q of NPCS) {
+  const m = mapaDe(q.z), cz = MEIO[m], I = ILHAS[m], vai = ([x, z]: [number, number]): [number, number] => { const [X, Z] = I.leva(x, z - cz); return [X, Z + cz]; };
+  if (I.k === 1 || q.novo) continue;
+  [q.x, q.z] = vai([q.x, q.z]);
+  if (q.path) q.path = q.path.map(vai);
+}
 
 interface Npc {
   pronto: boolean;
