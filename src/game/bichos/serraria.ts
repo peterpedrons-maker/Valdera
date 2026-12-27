@@ -90,7 +90,8 @@ function caixao(): Def {
   return base({ bones: b, top: 1.92, scale: 1.12, voxel: 0.0165, k: 0.004, blend: 0.006, stride: 0.9, anim: (p) => {
     const { t, run, st, k, B, root } = p, dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, on = Math.min(1, run * 3 + w * 2 + h * 2 + (st === "hit" ? 1 : 0));
     legAnim(p, f, 6), root.position.set(0, -0.12 * dead, h * 0.35 - 0.1 * w), root.rotation.set(-0.16 * w + 0.32 * h - 1.35 * dead, 0, sin(p.phase * 1.6) * 0.08 * run);
-    E(B[1], 0, -(0.12 * on + sin(t * 2.6) * 0.04 * on + 1.5 * w - 1.3 * h * (st === "strike" ? 1 : 0) + 1.9 * dead) + (st === "strike" ? -0.2 : 0));
+    // arma: a tampa escancara pro lado. Golpe: fecha de estalo, como boca
+    E(B[1], 0, -(0.12 * on + sin(t * 2.6) * 0.04 * on + 2.25 * w + (st === "strike" ? 2.25 * Math.max(0, 1 - k * 2.6) : 0) + 1.9 * dead));
     for (const [i, s] of [[g, 1], [g + 2, -1]]) E(B[i], (-1.5 * w + 0.7 * h) + sin(t * 1.6 + s) * 0.08, 0, s * (0.55 * w - 0.35 * (1 - on))), E(B[i + 1], -0.7 * w + 0.4 * h + sin(t * 2 + s) * 0.08);
   } });
 }

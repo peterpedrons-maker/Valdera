@@ -211,7 +211,16 @@ export function caveScene(i: number): CaveScene {
     gm.map = tx(tint, true);
     const plane = new THREE.PlaneGeometry(FS, FS, 1, 1).rotateX(-Math.PI / 2).translate(FS / 2 - 0.5, -0.02, FS / 2 - 0.5), uv = plane.attributes.uv;
     for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - uv.getY(k));
-    if (patio) {
+    if (!patio) {
+      // só onde alguém enxerga: atrás de três quadrados de pedra não há chão, e sem isto ele aparecia do outro lado do preto
+      const ps: number[] = [], us: number[] = [], ix: number[] = [];
+      for (let z = 0; z < FS; z++) for (let x = 0; x < FS; x++) if (deep[z * FS + x] < 3) {
+        const n = ps.length / 3;
+        for (const [a, b] of [[0, 0], [0, 1], [1, 1], [1, 0]]) ps.push(x + a - 0.5, -0.02, z + b - 0.5), us.push((x + a) / FS, (z + b) / FS);
+        ix.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      }
+      plane.setIndex(ix), plane.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)), plane.setAttribute("uv", new THREE.Float32BufferAttribute(us, 2)), plane.setAttribute("normal", new THREE.Float32BufferAttribute(ps.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+    } else {
       // o morro continua pra além do tabuleiro
       const M = 34, k = (FS + M * 2) / FS;
       plane.translate(0.5 - FS / 2, 0, 0.5 - FS / 2).scale(k, 1, k).translate(FS / 2 - 0.5, 0, FS / 2 - 0.5);
@@ -377,7 +386,7 @@ export function caveScene(i: number): CaveScene {
   group.add(beam);
   if (f.id === "prova" || (mao && f.depth === -1)) beam.visible = false;
   if (mao) {
-    const brilho: Geo[] = [], escuro: Geo[] = [];
+    const brilho: Geo[] = [], escuro: Geo[] = [], pp: number[] = [], pc4: number[] = [], pix: number[] = [], cor = new THREE.Color();
     montaMina(f, {
       parts, brilho, escuro,
       luz: (x, y, z, r) => void lights.push({ x: f.ox + x, y, z: f.oz + z, r, seed: 0 }),
@@ -387,6 +396,16 @@ export function caveScene(i: number): CaveScene {
         m.position.set(f.ox + p[0], p[1], f.oz + p[2]);
         giros.push({ obj: m, eixo, v });
       },
+      espalha(x, z, w, d, c, op, sem) {
+        // pó no chão: miolo cheio e beira que some, sem recorte
+        const n = pp.length / 3, A = 18, anel = [[0, 1], [0.45, 0.85], [0.75, 0.4], [1, 0]];
+        cor.set(c);
+        for (const [R, al] of anel) for (let a = 0; a < A; a++) {
+          const t = (a / A) * 6.2832, q = R * (0.82 + 0.13 * Math.sin(t * 3 + sem) + 0.09 * Math.sin(t * 5 + sem * 2.7));
+          pp.push(f.ox + x + Math.cos(t) * q * w, 0.018, f.oz + z + Math.sin(t) * q * d), pc4.push(cor.r, cor.g, cor.b, al * op);
+        }
+        for (let k = 0; k < 3; k++) for (let a = 0; a < A; a++) { const p = n + k * A + a, o = n + k * A + ((a + 1) % A); pix.push(p, o, p + A, o, o + A, p + A); }
+      },
       claro(x, z, w, d, k = 1) {
         // o dia entrando pela boca: mancha clara no chão, mais forte perto da saída
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; uniform float k; void main(){ float a = pow(clamp(1.0 - u.y, 0.0, 1.0), 1.6) * smoothstep(0.0, 0.06, u.y + (1.0 - k)) * smoothstep(0.0, 0.25, u.x) * smoothstep(1.0, 0.75, u.x); gl_FragColor = vec4(vec3(1.0, 0.94, 0.78) * a * k * 0.75, 1.0); }", uniforms: { k: { value: k } } }));
@@ -395,7 +414,14 @@ export function caveScene(i: number): CaveScene {
         group.add(m);
       },
     });
-    if (brilho.length) add(merge(brilho), new THREE.MeshLambertMaterial({ color: "#ffa02a", emissive: "#6a2c02", flatShading: true }), false);
+    if (pix.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pp, 3)), g.setAttribute("color", new THREE.Float32BufferAttribute(pc4, 4)), g.setAttribute("normal", new THREE.Float32BufferAttribute(pp.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)), g.setIndex(pix);
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
+      m.renderOrder = -4, m.frustumCulled = false, m.receiveShadow = true, m.userData.soft = true;
+      group.add(m);
+    }
+    if (brilho.length) add(merge(brilho.map((g) => (g.index ? g.toNonIndexed() : g))), new THREE.MeshLambertMaterial({ color: "#ffa02a", emissive: "#6a2c02", flatShading: true }), false);
     if (escuro.length) add(merge(escuro), new THREE.MeshLambertMaterial({ color: "#6a4a9a", emissive: "#2e1650", flatShading: true }), false);
   }
   if (f.down && (!mao || f.degraus?.includes("desce"))) {

@@ -41,7 +41,7 @@ export type ObraMoinho =
   | "nao-abram" | "passarela" | "calha-farelo" | "comedouro" | "ossada-peixe" | "pilar-levada" | "fila-portas" | "coisas-coreto" | "canoas-vazias" | "sino-vila" | "sarilho" | "riscos-fechei" | "cama-damasia" | "retrato-moleiro";
 // as da Serraria Velha (serraria.ts, desenhadas em game/serraria.ts)
 export type ObraSerraria =
-  | "bica" | "monte-serragem" | "porta-pregada" | "chao-serraria" | "prego-chao" | "carro-tora" | "quadro-serra" | "tabuas-saindo" | "lampiao-breu" | "quadro-turma" | "ganchos-tora" | "pilha-ripa" | "caixao-pilha" | "fatia-mae" | "pilha-tora" | "machado-toco" | "pilha-tabua" | "giz-datas" | "laminas-parede" | "cavalete-afiar" | "caixa-aco"
+  | "bica" | "monte-serragem" | "porta-pregada" | "chao-serraria" | "resina" | "prego-chao" | "carro-tora" | "quadro-serra" | "tabuas-saindo" | "lampiao-breu" | "quadro-turma" | "ganchos-tora" | "pilha-ripa" | "caixao-pilha" | "fatia-mae" | "pilha-tora" | "machado-toco" | "pilha-tabua" | "giz-datas" | "laminas-parede" | "cavalete-afiar" | "caixa-aco"
   | "cangas" | "roda-pisar" | "trilha-casco" | "divisa" | "sinos-boi" | "tacho-breu" | "barrica-breu" | "caixao-vedar" | "poca-breu" | "capas-vigia" | "mesa-ronda" | "cano-escuta" | "escudos-vigia" | "conta-toque"
   | "prateleira-alca" | "bancada-caixao" | "rol-medidas" | "ripas-medida" | "ferramentas" | "enraizados" | "raizes" | "ultimo-caixao" | "tampas" | "cama-mestre" | "riscos-tampa";
 export type ObraK =

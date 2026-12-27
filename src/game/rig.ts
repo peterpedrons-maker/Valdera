@@ -569,6 +569,7 @@ export const taperHalf = (w: number, taper: number, tip: number) => (t: number) 
 };
 
 function buildWeapon(id: WeaponId, v = 0): Geo {
+  if (v >= 900) return buildFoe(v); // arma de inimigo que não coube entre 10 e 29
   if (v >= 30) return buildTema(id, v);
   if (v >= 10) return buildFoe(v);
   if (id === "greatsword") return buildGreatsword(v);
@@ -983,9 +984,9 @@ function stowQuat(dir: V3, face: V3) {
 // bainha da espada (na cintura mesmo com a espada na mão)
 const scabbards = new Map<number, Geo>();
 function scabbardGeometry(id: WeaponId, v: number): Geo {
-  const T = v >= 30 && scabbards.get(id === "katana" ? -v : v);
+  const T = v >= 30 && v < 900 && scabbards.get(id === "katana" ? -v : v);
   if (T) return T;
-  if (v >= 30) {
+  if (v >= 30 && v < 900) {
     const n = bainhaTema(id, v);
     scabbards.set(id === "katana" ? -v : v, n);
     return n;

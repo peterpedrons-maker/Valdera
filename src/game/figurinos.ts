@@ -405,20 +405,20 @@ const F: Record<string, Figurino> = {
   },
   // Mestre Olegário: colete de alfaiate da madeira, avental com bolso de ferramenta, a fita de medir no pescoço; a barba virou raiz
   olegario: {
-    app: A({ skin: "#b8906c", hair: "swept", hair1: "#b8b0a0", hair2: "#f0ead8", shirt: "#d8ccb0", pants: "#3a322a" }), porte: 1.22, cabeca: 1.24,
+    app: A({ skin: "#b8906c", hair: "swept", hair1: "#b8b0a0", hair2: "#f0ead8", beard: "big", shirt: "#d8ccb0", pants: "#5a4c3c" }), porte: 1.26, cabeca: 1.24,
     veste: (c) => {
       const V = "#4e5a3a", VD = "#303a22", A1 = "#7a5234", AD1 = "#4e3220", F = "#ecca8c", K = "#38261a", O = "#c8a04a", C1 = "#6a4a34", C2 = "#a87c54", AMB = "#ffb02a";
-      calca(c, { m: "#3a322a", joelho: AD1 }), bota(c, { m: "#46301f", alta: true, boca: K, ponta: "#241812", fivela: O, aneis: [O, 1] });
-      vest(c, V, 1.03), frente(c, "#d8ccb0", 0.05), alamares(c, O, 3, 0.045), saiote(c, VD, O, 0.7, 0.156, 2, 0.16, [[0.55, PI * 2 - 0.55]]), saiote(c, A1, F, 0.8, 0.17, 1, 0.12, [[-0.72, 0.72]]), cinto(c, K, O, 0.172, null);
+      calca(c, { m: "#5c4e3e", joelho: AD1, larga: true }), bota(c, { m: "#46301f", alta: true, boca: K, ponta: "#241812", fivela: O, aneis: [O, 1] });
+      vest(c, V, 1.03), frente(c, "#d8ccb0", 0.05), alamares(c, O, 3, 0.045), saiote(c, V, O, 0.34, 0.158, 2, 0.08, [[0.5, PI * 2 - 0.5]]), saiote(c, A1, F, 0.6, 0.168, 1, 0.06, [[-0.62, 0.62]]), cinto(c, K, O, 0.172, null);
       // bolso do avental: formão, lápis, esquadro, pregos
       c.trim.push(box(P("hips", 0, -0.05, 0.19), [0.12, 0.05, 0.016], AD1, 0.008, [-0.05, 0, 0]), ...[-0.09, -0.05, 0.0].map((x, i) => cone(P("hips", x, -0.06, 0.2), P("hips", x + 0.005, 0.05 + i * 0.012, 0.21), 0.011, 0.011, i === 1 ? "#c03a2a" : "#c89a64", 0.002)), box(P("hips", 0.07, 0.02, 0.208), [0.01, 0.06, 0.006], AC, 0.002), box(P("hips", 0.09, 0.075, 0.208), [0.03, 0.009, 0.006], AC, 0.002));
       // fita de medir: volta no pescoço e cai dos dois lados, com as marcas
       const fita: V3[][] = [1, -1].map((s) => [P("neck", 0.09 * s, -0.02, 0.03), onTorso(c, "chest2", 0.095 * s, 0.05, 1, 0.012), onTorso(c, "chest", 0.085 * s, 0.0, 1, 0.014), onTorso(c, "spine2", 0.08 * s, -0.02, 1, 0.016), P("hips", 0.085 * s, -0.02 - (s > 0 ? 0.1 : 0), 0.2)]);
       for (const l of fita) for (let i = 0; i + 1 < l.length; i++) { c.trim.push(cone(l[i], l[i + 1], 0.018, 0.018, "#f0dca0", 0.002, { sz: 0.4 } as Partial<Prim>)); for (const t of [0.25, 0.75]) c.trim.push(paint(ell([l[i][0] + (l[i + 1][0] - l[i][0]) * t, l[i][1] + (l[i + 1][1] - l[i][1]) * t, l[i][2] + (l[i + 1][2] - l[i][2]) * t], [0.03, 0.005, 0.03], "#8a2a1e"))); }
-      mangaLonga(c, "#d8ccb0", "#a89a78", 0.082, "#f4ecd8"), luva(c, { m: A1, mao: "#8a6446", tiras: C1 });
+      manga(c, "#d8ccb0", "#a89a78", 1.08), luva(c, { m: A1, mao: "#a87e5a", tiras: C1 });
       c.pad.push(ell(P("padL", 0.0, -0.006, 0), [0.106, 0.076, 0.11], A1, 0.016), ...Array.from({ length: 6 }, (_, i) => cone(P("padL", 0.03, 0.045, -0.07 + i * 0.028), P("padL", 0.09, 0.1 + (i % 2) * 0.05, -0.1 + i * 0.04), 0.02, 0.004, i % 2 ? C2 : C1, 0.008)));
-      // barba de raiz: desce até o cinto, com gota de âmbar
-      for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.019, l = 0.2 + (4 - abs(i - 4)) * 0.05, a: V3 = H(x * 1.3, -0.012, 0.1 - abs(i - 4) * 0.01), m = onTorso(c, "chest2", x * 1.8, 0.04, 1, 0.035), e = onTorso(c, l > 0.32 ? "spine2" : "chest", x * 2.2 + (i % 2 ? 0.015 : -0.015), l > 0.32 ? 0.06 : 0.0, 1, 0.035); c.hat.push(cone(a, m, 0.024, 0.021, i % 2 ? C2 : C1, 0.014), cone(m, e, 0.021, 0.006, i % 2 ? C2 : C1, 0.01)); }
+      // barba branca que da metade pra baixo já é raiz: desce até o cinto, com gota de âmbar
+      for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.019, l = 0.2 + (4 - abs(i - 4)) * 0.05, a: V3 = H(x * 1.3, -0.012, 0.1 - abs(i - 4) * 0.01), m = onTorso(c, "chest2", x * 1.8, 0.04, 1, 0.035), e = onTorso(c, l > 0.32 ? "spine2" : "chest", x * 2.2 + (i % 2 ? 0.015 : -0.015), l > 0.32 ? 0.06 : 0.0, 1, 0.035); c.hat.push(cone(a, m, 0.026, 0.021, i % 2 ? "#e8e0cc" : "#b8ae9a", 0.014), cone(m, e, 0.021, 0.006, i % 3 ? C2 : C1, 0.01)); }
       c.trim.push(ell(onTorso(c, "chest", 0.012, 0.03, 1, 0.055), [0.018, 0.024, 0.014], AMB, 0.002), ell(onTorso(c, "chest2", -0.03, 0.0, 1, 0.055), [0.014, 0.019, 0.012], AMB, 0.002));
       // boina de carpinteiro, óculos de arame na ponta do nariz, lápis na orelha, sobrancelha de musgo
       c.hat.push(ell(H(0.01, 0.235, -0.025), [0.16, 0.062, 0.165], V, 0.02), ring(H(0, 0.185, -0.012), 0.127, 0.02, VD, 0.006, { sz: 1.1 } as Partial<Prim>), ell(H(0, 0.198, 0.11), [0.1, 0.012, 0.06], VD, 0.006), cone(H(0.01, 0.29, -0.03), H(0.02, 0.33, -0.035), 0.012, 0.007, VD, 0.004), cone(H(-0.13, 0.13, 0.06), H(-0.135, 0.16, -0.08), 0.0085, 0.0085, "#c03a2a", 0.001));

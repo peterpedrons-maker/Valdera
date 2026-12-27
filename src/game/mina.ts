@@ -25,6 +25,7 @@ export interface CenaMina {
   escuro: Geo[]; // lasca da Pedra-Mãe
   luz(x: number, y: number, z: number, r: number): void;
   chama(x: number, y: number, z: number, r: number, size: number, fria?: boolean): void;
+  espalha(x: number, z: number, w: number, d: number, cor: string, op: number, sem: number): void; // pó, serragem, borra: mancha de beira macia no chão
   claro(x: number, z: number, w: number, d: number, k?: number): void; // luz do dia no chão
   gira(g: Geo[], p: [number, number, number], eixo: Giro["eixo"], v: number): void; // o que se mexe: peças em volta do próprio centro
 }

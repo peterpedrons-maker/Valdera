@@ -59,7 +59,11 @@ const DES: Record<ObraSerraria, (o: Obra, c: CenaMina, r: () => number, i: numbe
     return p;
   },
   // chão de quem trabalha: pó fino espalhado, lasca e casca de pinheiro. Pisa-se por cima
-  "chao-serraria": (o, _c, r) => { const n = o.n ?? 1; return [...Array.from({ length: Math.round(7 * n) }, () => smooth(ball(1), SE, [(r() - 0.5) * 5 * n, 0.0, (r() - 0.5) * 2.4], [0.35 + r() * 0.6, 0.018, 0.2 + r() * 0.34], SET, DETAIL.none, [0, r() * 3, 0])), ...Array.from({ length: Math.round(16 * n) }, (_, k) => viga(0.1 + r() * 0.24, 0.016, 0.03 + r() * 0.06, [(r() - 0.5) * 5.4 * n, 0.016, (r() - 0.5) * 2.8], [0, r() * 3, 0], k % 3 ? CL : "#4c3626", k % 3 ? CLT : "#7a5c40", k))]; },
+  "chao-serraria": (o, c, r) => {
+    const n = o.n ?? 1;
+    for (let k = 0; k < 3; k++) c.espalha(o.x + (r() - 0.5) * 3 * n, o.z + (r() - 0.5) * 1.6, (1.1 + r() * 0.9) * n, (0.6 + r() * 0.5) * n, "#c49a5e", 0.62, r() * 9);
+    return Array.from({ length: Math.round(18 * n) }, (_, k) => viga(0.08 + r() * 0.2, 0.014, 0.025 + r() * 0.05, [(r() - 0.5) * 5 * n, 0.024, (r() - 0.5) * 2.6], [0, r() * 3, 0], k % 3 ? CL : "#4c3626", k % 3 ? CLT : "#7a5c40", k));
+  },
   "prego-chao": (_o, _c, r) => [...Array.from({ length: 12 }, () => ferro(cyl(0.012, 0.016, 0.2, 5), [(r() - 0.5) * 0.8, 0.03, (r() - 0.5) * 0.6], [PI / 2, r() * 6, r() * 3])), velha(0.42, 0.22, 0.32, [0.5, 0.12, 0.1], [0, 0.4, 0]), pau([-0.4, 0.05, 0.1], 0.5, 0.025, [PI / 2, 0, 0.7], "#7a5c3a", "#c8a878"), ferro(box(0.24, 0.1, 0.1, 0.02), [-0.22, 0.07, 0.28], [0, 0.7, 0])],
   // a tora no carro de madeira, já meio aberta pela serra
   "carro-tora"(_o, _c, _r) {
@@ -80,10 +84,10 @@ const DES: Record<ObraSerraria, (o: Obra, c: CenaMina, r: () => number, i: numbe
     const p: Geo[] = [];
     for (const s of [-1, 1]) for (const x of [-0.24, 0.24]) p.push(velha(0.2, 2.75, 0.2, [x, 1.37, s * 1.25]));
     p.push(...[-1, 1].map((s) => velha(0.8, 0.24, 0.3, [0, 2.62, s * 1.25])), velha(0.3, 0.26, 3.1, [0, 2.8, 0]), velha(1.6, 0.16, 3.0, [0, 0.08, 0]), ...[-1, 1].map((s) => velha(0.14, 1.4, 0.14, [-0.75, 0.7, s * 1.25], [0, 0, -0.5])), ferro(cyl(0.07, 0.07, 3.2, 8), [0, 2.95, 0], [PI / 2, 0, 0]));
-    p.push(po([0.1, 0.1, 0.9], [0.6, 0.24, 0.5]), po([0, 0.1, -0.8], [0.5, 0.2, 0.5]));
+    p.push(po([0.1, 0.1, 0.9], [0.5, 0.2, 0.4]), po([0, 0.1, -0.8], [0.4, 0.16, 0.4])), c.espalha(o.x, o.z + 0.4, 1.9, 1.9, "#c49a5e", 0.8, 2);
     return p;
   },
-  "tabuas-saindo": (_o, _c, _r) => [...[-2.4, 0, 2.4].map((x) => velha(0.2, 0.5, 1.7, [x, 0.25, 0])), ...Array.from({ length: 11 }, (_, k) => nova(5.6 - (k % 3) * 0.2, 0.06, 0.42, [(k % 3) * 0.12 - 0.1, 0.54 + Math.floor(k / 3) * 0.075, -0.5 + (k % 3) * 0.5], [0, ((k * 7) % 5 - 2) * 0.008, 0], k)), po([0.6, 0, 0.9], [0.7, 0.14, 0.3])],
+  "tabuas-saindo": (o, c) => [...[-2.4, 0, 2.4].map((x) => velha(0.2, 0.5, 1.7, [x, 0.25, 0])), ...Array.from({ length: 11 }, (_, k) => nova(5.6 - (k % 3) * 0.2, 0.06, 0.42, [(k % 3) * 0.12 - 0.1, 0.54 + Math.floor(k / 3) * 0.075, -0.5 + (k % 3) * 0.5], [0, ((k * 7) % 5 - 2) * 0.008, 0], k))].concat((c.espalha(o.x + 0.4, o.z + 0.9, 2.2, 0.7, "#c49a5e", 0.7, 4), [])),
   "lampiao-breu"(o, c) {
     const ap = o.v === "apagado", p: Geo[] = [velha(0.1, 0.1, 0.4, [0, 1.86, -0.32]), velha(0.08, 0.34, 0.07, [0, 1.7, -0.42], [0.5, 0, 0]), ferro(cyl(0.008, 0.008, 0.14, 5), [0, 1.77, -0.2])];
     if (ap) return [...p, ferro(cyl(0.09, 0.11, 0.05, 10), [0, 1.42, -0.2]), chato(cyl(0.07, 0.075, 0.2, 10), "#2a2420", [0, 1.55, -0.2]), ferro(new THREE.ConeGeometry(0.13, 0.12, 10), [0, 1.71, -0.2])];
@@ -167,11 +171,12 @@ const DES: Record<ObraSerraria, (o: Obra, c: CenaMina, r: () => number, i: numbe
   // ================================================================= sob medida
   "prateleira-alca": (_o, _c, r) => [...[-1.2, 1.2].map((x) => velha(0.1, 2.0, 0.4, [x, 1.0, -0.26])), ...[0.4, 0.95, 1.5, 2.0].map((y) => velha(2.5, 0.07, 0.42, [0, y, -0.26])), ...Array.from({ length: 27 }, (_, k) => bronze(new THREE.TorusGeometry(0.075, 0.017, 5, 12, PI), [-1.05 + (k % 9) * 0.26, 0.46 + Math.floor(k / 9) * 0.55, -0.2 + r() * 0.1], [0, r(), 0]))],
   // caixão pela metade no cavalete: `n` = quanto já foi feito
-  "bancada-caixao"(o, _c, r) {
+  "bancada-caixao"(o, c, r) {
+    c.espalha(o.x + 0.2, o.z + 0.9, 1.9, 0.75, "#c49a5e", 0.8, o.x);
     const n = o.n ?? 0, p: Geo[] = [velha(2.9, 0.12, 1.6, [0, 0.62, 0]), ...[-1.2, 1.2].flatMap((x) => [-0.6, 0.6].map((z) => velha(0.14, 0.6, 0.14, [x, 0.3, z])))];
     if (n === 0) p.push(...[0, 1, 2, 3].map((k) => nova(1.9, 0.05, 0.26, [0, 0.71 + (k % 2) * 0.05, -0.5 + k * 0.3], [0, (r() - 0.5) * 0.1, 0], k)));
     else p.push(...mv(caixao(CL, CLT, n > 1), 0, 0, PI / 2, 0.68));
-    p.push(po([-0.9, 0.68, 0.5], [0.4, 0.06, 0.2]), pau([1.0, 0.72, 0.5], 0.4, 0.024, [PI / 2, 0, 0.8], "#7a5c3a", "#c8a878"), aco(box(0.2, 0.08, 0.08, 0.02), [1.16, 0.74, 0.36], [0, 0.8, 0]), po([0.3, 0, 0.95], [1.3, 0.14, 0.34]), ...Array.from({ length: 7 }, () => smooth(new THREE.TorusGeometry(0.05, 0.016, 5, 9, 5), CL, [(r() - 0.5) * 2.4, 0.08, 0.8 + r() * 0.4], [1, 1, 1.8], CLT, DETAIL.none, [r() * 3, r() * 3, 0])));
+    p.push(po([-0.9, 0.68, 0.5], [0.4, 0.06, 0.2]), pau([1.0, 0.72, 0.5], 0.4, 0.024, [PI / 2, 0, 0.8], "#7a5c3a", "#c8a878"), aco(box(0.2, 0.08, 0.08, 0.02), [1.16, 0.74, 0.36], [0, 0.8, 0]), ...Array.from({ length: 7 }, () => smooth(new THREE.TorusGeometry(0.05, 0.016, 5, 9, 5), CL, [(r() - 0.5) * 2.4, 0.08, 0.8 + r() * 0.4], [1, 1, 1.8], CLT, DETAIL.none, [r() * 3, r() * 3, 0])));
     return p;
   },
   // a encomenda na parede: 212 linhas em três tábuas; as entregues riscadas, e na ponta algumas com nome
@@ -195,11 +200,24 @@ const DES: Record<ObraSerraria, (o: Obra, c: CenaMina, r: () => number, i: numbe
     if (on) c.luz(o.x, 0.9, o.z + 0.6, 3.8);
     return p;
   },
-  raizes: (o, _c, r) => Array.from({ length: 6 }, () => { const a = r() * 6.28, L = (o.n ?? 1) * (0.8 + r() * 0.8), b = a + (r() - 0.5) * 1.4; return raiz([[(r() - 0.5) * 0.5, -0.02, (r() - 0.5) * 0.4], [cos(a) * L * 0.4, 0.09, sin(a) * L * 0.4], [cos(a) * L * 0.8, 0.05, sin(a) * L * 0.8], [cos(b) * L * 1.3, -0.04, sin(b) * L * 1.3]], 0.06 + r() * 0.03); }),
+  // todas puxam pro mesmo lado (o poço, no fundo da sala): correm rente, somem na tábua e voltam a sair
+  raizes: (o, _c, r) => Array.from({ length: 4 }, (_, k) => {
+    const L = (o.n ?? 1) * (2.2 + r() * 1.6), z0 = (k - 1.5) * 0.34, f = r() * 6, q: V3[] = Array.from({ length: 9 }, (_, i) => [-L / 2 + (i / 8) * L, i === 0 || i === 8 ? -0.08 : 0.035 + Math.max(0, sin(i * 1.9 + f)) * 0.06, z0 * (1 + i * 0.1) + sin(i * 0.9 + f) * 0.2]);
+    const m = q[4], ramo = raiz([m, [m[0] + 0.3, 0.05, m[2] + (k % 2 ? 0.3 : -0.3)], [m[0] + 0.75, 0.03, m[2] + (k % 2 ? 0.42 : -0.42)], [m[0] + 1.05, -0.06, m[2] + (k % 2 ? 0.62 : -0.62)]], 0.045);
+    return [raiz(q, 0.085 - k * 0.01), ramo];
+  }).flat(),
+  // resina que ainda escorre: poça grossa e gotas, com luz própria
+  resina(o, c, r) {
+    const p: Geo[] = [], g = (x: number, y: number, z: number, a: number, b: number, d: number) => void p.push(smooth(ball(1), "#7a3208", [x, y, z], [a, b, d], "#e08a2c", DETAIL.none));
+    g(0, 0, 0, 0.62, 0.07, 0.42), g(0.4, 0, 0.16, 0.34, 0.06, 0.26), g(-0.44, 0, -0.1, 0.28, 0.05, 0.2);
+    for (let k = 0; k < 5; k++) g((r() - 0.5) * 1.5, 0.02, (r() - 0.5) * 1.0, 0.07 + r() * 0.06, 0.05, 0.07 + r() * 0.05);
+    c.espalha(o.x, o.z, 1.3, 0.9, "#8a4212", 0.7, 3), c.luz(o.x, 0.5, o.z + 0.2, 3.4);
+    return p;
+  },
   // o da medida dele, no meio da sala, sem tampa, com o travesseiro
   "ultimo-caixao"(o, c) {
-    c.luz(o.x, 1.4, o.z + 0.6, 5.4);
-    return [...[-0.95, 0.95].map((z) => velha(1.7, 0.6, 0.18, [0, 0.3, z])), ...mv(caixao(CL, CLT, false, 1.32), 0, 0, 0, 0.6), pano(0.42, 0.13, 0.34, "#d8d0bc", [0, 0.78, -0.92], [0, 0, 0], "#fbf6ea"), ...[-0.3, 0.5].flatMap((z) => [-1, 1].map((s) => bronze(new THREE.TorusGeometry(0.07, 0.018, 5, 12), [s * 0.5, 0.8, z], [0, PI / 2, 0]))), ...luzinha([0.9, 0.18, 1.6]), po([0, 0, 1.3], [1.5, 0.1, 0.5]), po([-0.9, 0, -0.6], [0.5, 0.08, 0.9])];
+    c.luz(o.x, 1.4, o.z + 0.6, 5.4), c.espalha(o.x, o.z + 1.2, 2.1, 1, "#c49a5e", 0.85, 1), c.espalha(o.x - 1.1, o.z - 0.2, 0.8, 1.2, "#c49a5e", 0.8, 5);
+    return [...[-0.95, 0.95].map((z) => velha(1.7, 0.6, 0.18, [0, 0.3, z])), ...mv(caixao(CL, CLT, false, 1.32), 0, 0, 0, 0.6), pano(0.42, 0.13, 0.34, "#d8d0bc", [0, 0.78, -0.92], [0, 0, 0], "#fbf6ea"), ...[-0.3, 0.5].flatMap((z) => [-1, 1].map((s) => bronze(new THREE.TorusGeometry(0.07, 0.018, 5, 12), [s * 0.5, 0.8, z], [0, PI / 2, 0]))), ...luzinha([0.9, 0.18, 1.6]), ];
   },
   tampas: (o, _c, r) => Array.from({ length: o.n ?? 6 }, (_, k) => mv(soTampa(k % 3 ? CL : "#9a7448", k % 3 ? CLT : "#c8a070", 0.9 + r() * 0.06), (r() - 0.5) * 0.3, (r() - 0.5) * 0.2, r() * 0.7 + (k % 2) * 1.2, 0.02 + k * 0.055, (r() - 0.5) * 0.05, (r() - 0.5) * 0.05)).flat(),
   "cama-mestre": () => [velha(1.1, 0.12, 2.0, [0, 0.32, -0.4]), ...[-1, 1].flatMap((s) => [-1.3, 0.5].map((z) => velha(0.1, 0.4, 0.1, [s * 0.5, 0.2, z]))), pano(1.0, 0.12, 1.9, "#8a7a5c", [0, 0.44, -0.4], [0, 0, 0], "#c8b48a"), pano(0.5, 0.1, 0.3, "#d8d0bc", [-0.1, 0.54, -1.14], [0, 0, 0], "#fbf6ea"), pano(0.5, 0.1, 0.3, "#d8d0bc", [0.36, 0.54, -1.14], [0, 0.1, 0], "#fbf6ea")],
