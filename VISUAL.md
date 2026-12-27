@@ -276,6 +276,21 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
   enquanto dura (manto, teimosia, voto, corrida, mira) é `GolpesHeroi.aura`.
 - **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `RECEITAS` (`sons.ts`), com o mesmo `id`.
 
+### Corpo vivo: descansos, reações e gestos (`src/game/coreo-vida.ts`)
+
+- **Toda animação de gente é conferida no esqueleto antes do corpo vestido.** Esquerda azul, direita vermelha, coluna clara; o que está atrás escurece.
+  Num olhar se vê qual braço e qual perna passam na frente, pé que escorrega, cotovelo que abre à toa e tronco que entra no chão. A roupa esconde tudo isso.
+  No estúdio: `estudio.tira("greatsword", "vida:tranco", 9)` dá a tira de quadros (`corpo: true` mostra o vestido, `nua: true` com a arma guardada; serve
+  também pra habilidade, `"triplo"`, e pra passada, `"jog"`). No jogo: Campo de Prova → "Ver o esqueleto". Desenho em `src/game/esqueleto.ts`.
+- **Dois pedaços por osso comprido** (braço, antebraço, coxa e canela): a junta do meio torce e, no movimento rápido, arqueia (`articulation.ts`, "arco"). A
+  ponta do osso não sai do lugar, então pé no chão e mão no cabo continuam certos.
+- **Ninguém fica parado feito poste.** Em paz, de 6 a 12 s, um descanso comum (nove) ou o jeito da classe (`JEITO`, um por classe); de arma na mão, o floreio
+  dela (`FLOREIO`, um por arma). Classe ou arma nova entra com o seu.
+- **O corpo responde ao que acontece**: pancada empurra o tronco e a cabeça chicoteia (`Hero.empurra`, vale também pros inimigos humanos), pancada forte faz dar um
+  passo atrás, golpe que erra vira esquiva, bloqueio levanta o escudo ou a arma (`APARA`, por arma), poção se bebe, saque se cata, nível e chefe se
+  comemoram, e há três jeitos de cair. Nada disso atrasa ou corta golpe: reação só toca com o corpo livre, e golpe novo passa por cima.
+- Braço solto cai ao lado do corpo (`SOLTO`): todo descanso sai dele e volta pra ele.
+
 ## 13. Desempenho (vale pra tudo que entrar no jogo)
 - **Nada de trabalho longo num quadro só**: corpo se esculpe no Worker (`esculpir`), nunca na linha principal; chão se pinta em
   fatias de 4 linhas com o que já foi calculado guardado no bloco (`GroundMem`). Andando, nenhum quadro deve passar de ~15 ms de CPU.
