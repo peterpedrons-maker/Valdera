@@ -25,7 +25,7 @@ for (const f of readdirSync("src/game", { recursive: true })) {
     if (/\s-\s/.test(arg) && !/^\s*(max|clamp|abs)\(/.test(arg)) ruim++, console.error(`src/game/${f}: pow(${arg}, …) pode ficar negativo. Prenda com clamp ou max.`);
   }
   // o que chega do vértice passa um pouco do limite na beirada suavizada
-  if (/pow\((vUv|u\.|v)\b/.test(s.replace(/#define UV clamp[\s\S]*?replace\(\/vUv\/g, "UV"\)/, "")) && f !== "fx-heroi.ts") ruim++, console.error(`src/game/${f}: potência direto do vUv. Prenda com clamp.`);
+  if (/(?<![\w.])pow\((vUv|u\.|v)\b/.test(s.replace(/#define UV clamp[\s\S]*?replace\(\/vUv\/g, "UV"\)/, "")) && f !== "fx-heroi.ts") ruim++, console.error(`src/game/${f}: potência direto do vUv. Prenda com clamp.`);
 }
 if (!n) ruim++, console.error("não achou nenhuma função de vídeo: a conferência quebrou");
 if (ruim) process.exit(1);
