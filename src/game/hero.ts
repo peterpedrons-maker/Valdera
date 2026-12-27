@@ -8,7 +8,7 @@ import { faceLook, type Appearance, type Equipment } from "./gear";
 import { AUTOS, correr, coreo, guarda } from "./coreos";
 import { CapeWind } from "./jiggle";
 import { LEAN, turnTo } from "./stance";
-import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, type WeaponId } from "./rig";
+import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, PARES, type WeaponId } from "./rig";
 
 // Personagem no mundo de quadrados: só a aparência. A regra diz onde ele está, pra onde olha e
 // quando bate; aqui a passada, os golpes, a arma guardada fora de combate e a capa.
@@ -22,7 +22,7 @@ export function stocky(B: Record<string, THREE.Bone>) {
 // andando com a arma na mão
 // espada, montante e as parecidas têm corrida própria; as outras levam a guarda e as pernas da corrida
 const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh };
-const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute"]); // guardadas na cintura
+const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1);
@@ -251,7 +251,7 @@ export class Hero {
     const X = this.anim.ex, exact = !!this.anim.clip?.exact;
     if (this.armed) {
       if (this.rig.weapon) this.rig.weapon.rotation.z = X.r;
-      if (this.rig.off && this.weapon === "axes") this.rig.off.rotation.z = X.rl;
+      if (this.rig.off && PARES.has(this.weapon)) this.rig.off.rotation.z = X.rl;
     }
     const twoHand = !!WEAPON_INFO[this.weapon].grip && this.armed && this.stowT < 0 && !this.dead && (!exact || X.g > 0.5);
     const bow = this.weapon === "bow", lute = this.weapon === "lute" && this.armed;
@@ -262,7 +262,7 @@ export class Hero {
     if (exact) {
       // mão livre: aberta na magia, apontando na marca… no arco, a que puxa segura a corda. Só vale sem nada na mão
       const c = this.anim.clip!;
-      if (c.mL && !twoHand && !bow && !lute && this.weapon !== "axes" && !(MAIN_OF[this.weapon] === "sword")) this.art.handL = c.mL;
+      if (c.mL && !twoHand && !bow && !lute && !PARES.has(this.weapon) && !(MAIN_OF[this.weapon] === "sword")) this.art.handL = c.mL;
       if (c.mR && (bow || lute || !this.armed)) this.art.handR = c.mR;
       if (c.mL && !this.armed) this.art.handL = c.mL;
     }

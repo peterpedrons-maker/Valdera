@@ -296,6 +296,7 @@ const VESTE: Record<MainWeapon, Record<string, string>> = {
   staff: table([T1, "m1"]),
   crozier: Object.fromEntries(Object.entries(T1).map(([s, id]) => [id, `${s}-couro1-l`])),
   lute: Object.fromEntries(Object.entries(T1).map(([s, id]) => [id, `${s}-couro1-d`])),
+  daggers: Object.fromEntries(Object.entries(T1).map(([s, id]) => [id, `${s}-couro1-a`])),
 };
 let cortes: Set<string> | null = null;
 const temCorte = (id: string) => (cortes ??= new Set(TRAJES.map((t) => t.id))).has(id);
@@ -304,6 +305,7 @@ export function pecaDaClasse(w: MainWeapon, id: string): string {
   if (w === "sword" && id.endsWith("-g")) return id.slice(0, -1) + "p"; // placas dos trajes: corte do Paladino
   if (w === "crozier" && temCorte(id.replace(/(-m)?$/, "-l"))) return id.replace(/(-m)?$/, "-l"); // roupa de pano: corte do Clérigo
   if (w === "lute" && temCorte(id.replace(/(-c)?$/, "-d"))) return id.replace(/(-c)?$/, "-d"); // couro: corte do Bardo
+  if (w === "daggers" && temCorte(id.replace(/(-c)?$/, "-a"))) return id.replace(/(-c)?$/, "-a"); // couro: corte do Ladino
   const v = VESTE[w][id];
   return v && (have.has(v) || temCorte(v)) ? v : id;
 }

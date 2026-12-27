@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ANIM_BONES, BONE_IDX, type Clip, type V3 } from "./anim";
 import type { HandPose } from "./articulation";
-import { WEAPON_INFO, type WeaponId } from "./rig";
+import { PARES, WEAPON_INFO, type WeaponId } from "./rig";
 
 // Coreógrafo: um golpe é descrito como se dirige um dublê — por onde passa a mão da arma, pra onde a lâmina
 // aponta, onde o peso está e onde cada pé pisa. Daqui sai o corpo inteiro, 40 poses por segundo: os pés ficam
@@ -74,6 +74,8 @@ export const GUARDA: Record<WeaponId, Omit<Passo, "t">> = {
   crozier: { h: -0.03, q: [0, -14, 0], c: [2, 6, 0], o: [2, 1], R: [-0.28, 1.04, 0.26], b: [0.04, 1, 0.06], L: [0.2, 1.06, 0.3], pL: [-0.4, 0.8, 0.2], dL: [-0.2, 0.3, 1], g: 0, e: [0.11, 0.1, 8], d: [-0.13, -0.11, -28] },
   bell: { h: -0.04, q: [1, -16, 0], c: [4, 6, 0], o: [2, 5], R: [-0.31, 1.12, 0.28], b: [-0.12, -0.5, 0.85], cR: [-1, -0.5, -0.1], L: [0.24, 1.0, 0.32], pL: [0, 1, 0], dL: [0.1, 0.1, 1], g: 0, e: [0.11, 0.12, 8], d: [-0.13, -0.12, -30] },
   lute: { h: -0.045, q: [1, -14, 0], c: [4, 8, 0], o: [2, 3], L: [0.36, 1.13, 0.34], bL: [0.86, 0.46, 0.1], cL: [1, -0.7, -0.2], R: [-0.11, 1.0, 0.36], pR: [0.15, 0, -1], dR: [0.85, -0.45, 0.1], cR: [-1, -0.5, -0.1], g: 0, e: [0.12, 0.13, 8], d: [-0.14, -0.13, -30] },
+  daggers: { h: -0.13, q: [5, -16, 0], c: [11, -2, 0], o: [3, 2], R: [-0.3, 0.98, 0.26], b: [0.12, 0.4, 0.9], L: [0.24, 1.14, 0.34], bL: [-0.34, 0.62, 0.7], g: 0, e: [0.17, 0.2, 14], d: [-0.19, -0.2, -32] },
+  claws: { h: -0.14, q: [6, -14, 0], c: [13, -2, 0], o: [3, 2], R: [-0.32, 1.0, 0.28], b: [0.1, 0.62, 0.78], L: [0.27, 1.16, 0.36], bL: [-0.14, 0.76, 0.64], g: 0, e: [0.18, 0.2, 14], d: [-0.2, -0.2, -32] },
   flute: { h: -0.045, q: [1, -14, 0], c: [4, 4, 0], o: [2, 3], R: [-0.1, 1.08, 0.33], b: [0.28, 0.12, 0.9], cR: [-1, -0.75, 0], cL: [1, -0.8, 0], g: 1, e: [0.12, 0.14, 8], d: [-0.14, -0.14, -30] },
 };
 const BASE: Omit<Passo, "t"> = { h: 0, x: 0, z: 0, giro: 0, vira: 0, corda: 0, q: [0, 0, 0], c: [0, 0, 0], o: [0, 0], cR: [-0.62, -1, -0.28], cL: [0.62, -1, -0.28], e: [0.12, 0.02, 6, 0], d: [-0.12, -0.02, -6, 0], R: [-0.3, 0.9, 0.12], L: [0.3, 0.9, 0.12], g: 0 };
@@ -154,7 +156,7 @@ export function coreografar(name: string, c: Coreo, w: WeaponId): Clip {
   const last = list[list.length - 1];
   if (c.loop) list.push({ ...first, t: c.dur });
   else if (!c.solta && last.t < c.dur - 0.01) list.push({ ...guard, giro: Math.round((last.giro ?? lastOf(list, "giro") ?? 0) / 360) * 360, vira: Math.round(((lastOf(list, "vira") as number) ?? 0) / 360) * 360, t: c.dur, w: undefined });
-  const twin = w === "axes";
+  const twin = PARES.has(w);
   const seen: Record<string, unknown> = {};
   list.forEach((p, i) => {
     if (p.seg) list[i] = { ...(seen as object), w: "pausa", ...p } as Passo;

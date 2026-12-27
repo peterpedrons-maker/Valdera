@@ -106,8 +106,8 @@ export function computeStats(
   const fr = prim.for;
   s.hpMax = c.hpBase + level * c.hpPerLevel + vit * c.hpPerVit;
   s.mpMax = c.mpBase + level * c.mpPerLevel + int * c.mpPerInt;
-  // no arco, quem puxa a corda é a Destreza
-  s.atk = c.weapon === "bow" ? des * 1.7 + fr * 0.8 + level * 1.5 : fr * 2 + des * 0.5 + level * 1.5;
+  // no arco e nas lâminas curtas, quem manda é a Destreza
+  s.atk = c.weapon === "bow" || c.weapon === "daggers" ? des * 1.7 + fr * 0.8 + level * 1.5 : fr * 2 + des * 0.5 + level * 1.5;
   s.matk = int * 2.4 + level;
   s.def = vit * 0.5 + level * 0.8;
   s.mres = int * 0.2;

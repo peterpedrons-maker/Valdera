@@ -133,7 +133,7 @@ export const aqueceChefe = (t: MonsterTpl) => prepara(sonsDeChefe(t.id));
 export type Material = "carne" | "osso" | "pedra" | "metal" | "madeira" | "palha" | "gelo" | "gosma" | "cristal" | "nada";
 export type Golpe = "corte" | "pancada" | "flecha" | "magia"; // com o que se bate
 // com o que cada arma bate. Arma nova só compila com a linha dela aqui; a que atira precisa também de "auto-<arma>" em sons.ts
-export const GOLPE: Record<WeaponId, Golpe> = { greatsword: "corte", katana: "corte", sword: "corte", axe: "corte", axes: "corte", mace: "pancada", bow: "flecha", crossbow: "flecha", staff: "magia", wand: "magia", crozier: "magia", bell: "magia", lute: "magia", flute: "magia" };
+export const GOLPE: Record<WeaponId, Golpe> = { greatsword: "corte", katana: "corte", sword: "corte", axe: "corte", axes: "corte", mace: "pancada", bow: "flecha", crossbow: "flecha", staff: "magia", wand: "magia", crozier: "magia", bell: "magia", lute: "magia", flute: "magia", daggers: "corte", claws: "corte" };
 const BATE: Record<Material, string> = { carne: "", osso: "osso", pedra: "pedra", metal: "metal", madeira: "madeira", palha: "palha", gelo: "gelo", gosma: "gosma", cristal: "vidro", nada: "sopro*.6" };
 const NA_CARNE: Record<Golpe, [string, string]> = { corte: ["corte", "corte-forte"], pancada: ["pancada", "pancada-forte"], flecha: ["flechada", "flechada^.85"], magia: ["pancada*.6^1.1", "pancada*.9"] };
 export type Piso = "capim" | "terra" | "pedra" | "madeira" | "agua" | "folhas" | "palha";

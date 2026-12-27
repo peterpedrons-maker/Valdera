@@ -41,7 +41,7 @@ import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
 import { vestir } from "./gear-classe";
 import { HERO_SCALE, Hero } from "./hero";
-import { MAIN_OF, WEAPON_INFO } from "./rig";
+import { MAIN_OF, PARES, WEAPON_INFO } from "./rig";
 import { Shots } from "./shots";
 import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
@@ -1332,7 +1332,7 @@ export class Game {
     h.rig.group.updateMatrixWorld(true);
     const at = (m: THREE.Object3D, p: number[]) => m.localToWorld(new THREE.Vector3(p[0], p[1], p[2]));
     T.push(at(w, seg[0]), at(w, seg[1]), this.time);
-    if (h.weapon === "axes" && h.rig.off) U.push(at(h.rig.off, seg[0]), at(h.rig.off, seg[1]), this.time);
+    if (PARES.has(h.weapon) && h.rig.off) U.push(at(h.rig.off, seg[0]), at(h.rig.off, seg[1]), this.time);
   }
   // arma acesa: a lâmina brilha e solta fagulhas enquanto o efeito dura
   private litBlade(dt: number) {
