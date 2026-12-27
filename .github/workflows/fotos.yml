@@ -1,0 +1,34 @@
+name: Fotos no Windows
+
+# Fotografa habilidades num Windows de verdade, pra comparar com o Linux quando um efeito sai diferente no PC. Roda nos ramos `fotos-*`.
+on:
+  push:
+    branches: ["fotos-*"]
+
+jobs:
+  fotos:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: a, cls: ladino, ids: "talho,arremate,areia,passo-costas,punhalada,lamina-verde" }
+          - { n: b, cls: ladino, ids: "corpo-mole,por-um-triz,leque-facas,frasco-verde,sangue-frio,hora-certa" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright-core@1.49.1
+      - shell: bash
+        run: |
+          npx vite --host 127.0.0.1 --port 8085 --strictPort > /dev/null 2>&1 &
+          for i in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:8085/ && break; sleep 1; done
+          node tools/fotos-habilidades.mjs win-${{ matrix.n }}.jpg ${{ matrix.cls }} 0 "${{ matrix.ids }}" 6 0.14,0.24,0.36,0.6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fotos-${{ matrix.n }}
+          path: win-*.jpg

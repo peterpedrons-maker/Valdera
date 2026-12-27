@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && npm run sons && npm run corpos && vite build",
+    "build": "tsc -b && npm run video && npm run sons && npm run corpos && vite build",
+    "video": "node tools/confere-video.mjs",
     "sons": "node tools/confere-sons.mjs",
     "corpos": "node tools/confere-corpos.mjs",
     "preview": "vite preview"

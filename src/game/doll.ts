@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { Hero } from "./hero";
+import { CAVERNA_X } from "../sim/data/faixas";
 import { LOOK } from "./materials";
 
 // O personagem fora do mundo, em pé e de frente: vira o retrato do canto da tela e o boneco da
 // janela de equipamento (dá pra girar). Usa o mesmo Hero do jogo, então o que veste aqui é o que
 // aparece no mapa.
-const FLAT = 600; // o material soma o relevo do vale: aqui o chão é plano
+const FLAT = CAVERNA_X + 200; // o material soma o relevo do mapa: na faixa das cavernas o chão é sempre plano, por maior que o mapa fique
 const W = 300, H = 440;
 
 export class Doll {

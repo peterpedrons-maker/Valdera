@@ -8,6 +8,20 @@ TypeScript. Tudo é feito por código: modelos, texturas e animações. A músic
 - **Publicação**: cada push no `main` publica o jogo pelo GitHub Pages (`.github/workflows/deploy.yml`). O `base` do Vite é relativo.
 - História, nações e economia: `DESIGN-MMO.md` (onde discordar, valem o `REGRAS.md` e o `MUNDO.md`).
 
+## REGRA CRUCIAL: o jogo nunca pode derrubar o navegador nem o Windows
+
+Vale acima de prazo, de beleza e de qualquer outra regra daqui. Já aconteceu duas vezes: uma congelou e reiniciou o PC, a outra fechou a porta do
+jogo pra todo mundo com Windows.
+
+1. **Nada vai pro ar sem abrir no Windows.** `.github/workflows/windows.yml` entra no jogo em Windows de verdade, com todas as classes e mapas,
+   todas as masmorras, todos os chefes e também no Firefox. Falhou um, não publica. **Nunca desligar, pular nem afrouxar esse teste pra publicar.**
+2. **Conteúdo novo entra no teste no mesmo commit**: mapa e classe ganham linha na lista do `windows.yml`; masmorra e chefe entram sozinhos.
+3. **Mudança em programa de vídeo, material, luz ou carregamento** passa primeiro num ramo `conserto-*`, que roda o teste sem publicar.
+4. **Limites**: função de programa de vídeo com até duas saídas (`npm run video` barra), corpo até 6 milhões de pontos (`npm run corpos` barra), nada
+   montado de uma vez nem pela primeira vez no meio do jogo, memória medida antes e depois. O resto está no VISUAL.md, seção 13.
+5. **Passar no Linux não prova nada** sobre o Windows. Se um jogador contar que caiu, isso vem antes de qualquer outro trabalho: reproduzir no
+   Windows, achar a causa, consertar e deixar um teste que pegue aquilo de novo.
+
 ## Como o projeto é organizado
 
 As regras ficam em `src/sim/tiles.ts` (TypeScript puro, sem Three.js: ocupação de quadrados, A*, alvo e golpe automático, IA,
