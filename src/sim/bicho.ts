@@ -514,7 +514,7 @@ export function onHurt(W: TileWorld, m: Mob, act: boolean) {
   if (m.sim.hide && !m.under) m.sim.hide = false; // achado antes de bater: perde a surpresa
   if (t.alarm && !m.alarmed) {
     m.alarmed = true;
-    const l = near(W, m, 9).filter((q) => !q.angry);
+    const l = near(W, m, 9).filter((q) => !q.angry && !q.sim.tpl.boss); // chefe não vem por chamado
     if (l.length) W.events.push({ k: "cry", id: m.id, text: "Socorro!" });
     for (const q of l.slice(0, 4)) W.anger(q);
   }

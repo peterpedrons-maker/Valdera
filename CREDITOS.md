@@ -30,7 +30,7 @@ A simplificação das malhas usa **meshoptimizer**, de Arseny Kapoulkine (licen�
 | [Crow caw](https://opengameart.org/content/crow-caw) | zeroisnotnull | corvo |
 | [Crows singing](https://opengameart.org/content/crows-singing) | IgnasD | corvo |
 | [Dripping water loop](https://opengameart.org/content/dripping-water-loop) | Independent.nu | goteira |
-| [Fantasy Sound Effects (Tinysized SFX)](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx) | Vehicle | assobio, pega-vidro, range |
+| [Fantasy Sound Effects (Tinysized SFX)](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx) | Vehicle | assobio, pega-vidro, range, serra, serrote |
 | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle | arco-puxa |
 | [Female Hurt Grunts & Groans](https://opengameart.org/content/female-hurt-grunts-groans) | Nocturnal_Vanguard | mulher-ataca, mulher-dor, mulher-morte |
 | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) | PagDev | cama-fogo, fogo-arde |

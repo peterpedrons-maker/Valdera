@@ -112,6 +112,22 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 - **Nalva Tiro-Certo**: *Acerta a moeda no ar, e fica com a moeda.* Golpes: Tiro certo · Duas no mesmo buraco · Vai mais pra lá seguido de Olha pra trás · Moeda no ar; depois da virada, **Ninguém respira**.
 - **Dona Brites, a Guarda-Livros**: *Varro assinava onde ela mandava.* Golpes: Estocada · Saldo devedor seguido de Cobrança · Juros · Tinta vermelha; depois da virada, **Assine aqui** e, na última fase, **Liquidação**.
 
+### Serraria Velha ✅ (masmorra de garimpo da Mata do Breu, 30–32)
+
+| Monstro | Tipo | Como luta |
+|---|---|---|
+| Serrador | Gente | Serrote de tora: vai e vem, e o corte sangra |
+| Breeiro | Gente | De longe: concha de breu fervendo, que gruda no pé e fica queimando; foge de perto |
+| Vigia de Dentro | Gente | Apanhou, toca a corneta: quem ouve, vem. Meio de casca, segura parte do dano |
+| Cupim Soldado | Bicho | Em bando; a pinça abre a armadura |
+| Serragem Viva | Coisa | Redemoinho de pó: cega e escapa da lâmina |
+| Lâmina Solta | Coisa | Fita de aço que rasteja e dá o bote em linha reta |
+| Caixão Enraizado | Coisa | Parece mais um da fila; a raiz prende o pé e a tampa bate |
+| **Tibúrcio, do Cabo de Cá** | Chefe 31 | Serra de dois cabos com um dono só: vai e vem, tora que rola, serragem na cara, cunha que sai do chão; na segunda fase, "Puxa daí!" traz você pra perto e racha no meio |
+| **Barroso** | Chefe 31 | O oitavo boi, com a canga rachada: chifrada que empurra, corrida em linha, o piso da roda levantando em faixas, lampião no chifre; no fim, bate por oito |
+| **Dorvalina, a Vigia de Dentro** | Chefe 32 | Alabarda e lampião: ronda, facho que cega, **dois longos e um curto** na corneta, cerco de lanças; chama a turma da noite |
+| **Mestre Olegário** | Chefe 32 | **Tira a medida** (prende) **e põe a tampa** (sai de baixo!), prego por prego, a encomenda em xadrez, a Mãe pegando de volta e, no fim, a serra que não para |
+
 ### Moinho Submerso ✅ (masmorra de desafio do Brejo Fundo, 34–37)
 
 | Monstro | Tipo | Como luta |

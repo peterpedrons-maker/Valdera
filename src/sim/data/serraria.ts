@@ -104,11 +104,11 @@ function roda(): AndarMina {
     ],
     props: [{ k: "osso", x: 41, z: 34 }, { k: "teia", x: 43, z: 6 }],
     zones: [
-      { mix: [["cupim-soldado", 4]], x: 36, z: 11 }, { mix: [["serrador", 2]], x: 24, z: 25 }, { mix: [["serrador", 1], ["breeiro", 1]], x: 40, z: 25 },
-      { mix: [["breeiro", 1], ["serragem-viva", 2]], x: 24, z: 40 }, { mix: [["cupim-soldado", 4]], x: 39, z: 40 },
+      { mix: [["cupim-soldado", 4]], x: 36, z: 11 }, { mix: [["serrador", 2]], x: 22, z: 23 }, { mix: [["serrador", 1], ["breeiro", 1]], x: 41, z: 23 },
+      { mix: [["breeiro", 1], ["serragem-viva", 2]], x: 23, z: 41 }, { mix: [["cupim-soldado", 4]], x: 40, z: 41 },
       { mix: [["breeiro", 2]], x: 10, z: 34 }, { mix: [["breeiro", 1], ["serrador", 2]], x: 13, z: 30 }, { mix: [["serragem-viva", 3]], x: 7, z: 25 },
-      { mix: [["vigia-dentro", 2]], x: 10, z: 17 }, { mix: [["vigia-dentro", 2], ["breeiro", 1]], x: 17, z: 17 }, { mix: [["vigia-dentro", 1], ["lamina-solta", 2]], x: 7, z: 12 },
-      { mix: [["barroso", 1]], x: 31, z: 33, levels: [31, 31], boss: true }, { mix: [["dorvalina", 1]], x: 18, z: 12, levels: [32, 32], boss: true },
+      { mix: [["vigia-dentro", 2]], x: 8, z: 17 }, { mix: [["vigia-dentro", 2], ["breeiro", 1]], x: 15, z: 18 }, { mix: [["vigia-dentro", 1], ["lamina-solta", 2]], x: 6, z: 11 },
+      { mix: [["barroso", 1]], x: 31, z: 33, levels: [31, 31], boss: true }, { mix: [["dorvalina", 1]], x: 20, z: 11, levels: [32, 32], boss: true },
     ],
   };
 }

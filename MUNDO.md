@@ -505,7 +505,7 @@ por um, chamando com a boca: é o **Uivo**. Trouxe trinta e nove machados e nenh
 quinze continuam prontos no pátio da serraria. O acampamento seguro é o **Pouso da Lanterna** (Otília, filha do vigia, o lampianeiro
 Irineu, a catadora Celina, o soldado Nestor, o carpinteiro Caetano, ferreiro, boticária e carroceiro). Chega-se a pé pela **estrada da
 madeira**, a leste da Baixada, depois da Vala da Febre. A saída do sul afundou no barro, e uma passagem de tábua, nova, leva ao Brejo Fundo. A **Serraria Velha** (porta pregada
-por dentro) e os **Casulos do Breu** (cortina de fio na garganta do leste) já estão à vista, fechadas até virarem masmorra. Debaixo da
+por dentro) e os **Casulos do Breu** (cortina de fio na garganta do leste) estão à vista: na Serraria se entra pela bica da serragem, e os Casulos seguem fechados até virarem masmorra. Debaixo da
 mata é sempre meia-luz: os lampiões e os cogumelos acesos iluminam o dia inteiro (`breu` em `terras.ts`).
 
 | | Brejo Fundo | Nível | Quem | Rende mais |
@@ -656,7 +656,7 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 | 20 | Cripta da Vila Velha ✅ | Baixada dos Corvos | E | Armas mágicas, conjunto Caminhante |
 | 24 | Esconderijo dos Bandidos ✅ | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
 | 27 | Fortim Abandonado ✅ | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo e Médio) |
-| 30 | Serraria Velha | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
+| 30 | Serraria Velha ✅ | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
 | 33 | Casulos do Breu | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
 | 35 | Moinho Submerso ✅ | Brejo Fundo | D | Cinzel (Médio) |
 | 37 | Poços de Ferrovale | Minas de Ferrovale | E | Armas pesadas |
@@ -764,6 +764,25 @@ primeiro dia, viu o que tinha dentro e encostou de novo. Finge há três anos, p
 
 Quem passa pela porta quarenta acha o Intendente sentado, com o cofre vazio no colo e o livro do soldo no chão: "amanhã eu conto a eles".
 Zulmira dá três missões (Trinco, Cunha e Brites), que completam o conjunto do Carcereiro começado na Baixada.
+
+### Serraria Velha ✅ (30 a 32, garimpo)
+
+**A história:** a serraria era do império, tocada por uma roda de pisar com oito bois. Quando a febre chegou, veio também uma encomenda sem
+nome, só medida: duzentos e doze caixões. Mestre Olegário conhecia a medida de todo mundo da mata e foi reconhecendo um por um, a turma dele
+inteira e, na última linha, a própria. Fez a conta do carpinteiro: caixão sem tampa não se enterra, e quem está na lista e não foi enterrado
+não acaba. **Pregou a porta por dentro e, todo dia, corta a última tampa um dedo mais curta.** Já são vinte e uma mil e novecentas. Sete vigias
+estavam lá dentro naquela noite. Ouviram a corneta do Simão pelo cano de escuta e não responderam: se respondessem, ele entrava. Os quarenta
+últimos caixões eram de tábua do Pinheiro-Mãe, e ela não aceitou guardar quem a derrubou: criaram raiz. O aço das serras ficou guardado em
+serragem seca. É por isso que se vem.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. O galpão | A bica, a porta pregada com as ferramentas embaixo, a tora no carro e a serra de quadro andando sem ninguém, as datas a giz, a fatia do Pinheiro-Mãe, a estufa com tábua brotando, o aço | Serradores, cupins, serragem viva, lâminas soltas | **Tibúrcio**, na serra de dois cabos com um cabo sem dono |
+| 2. A casa da roda | Oito cangas com nome (falta a do Barroso), sete baias varridas e um cocho com água, os tachos de breu, sete camas com a manta do ponto de cada família, o cano de escuta e um risco por toque sem resposta | Breeiros e vigias de dentro | **Barroso**, na trilha da roda, e **Dorvalina**, no posto |
+| 3. Sob medida | Alças que ninguém pregou, a encomenda na parede com nomes a carvão, uma ripa por pessoa (as das crianças com um corte por ano), quarenta caixões enraizados | Caixões enraizados e os últimos da turma | **Mestre Olegário**, em volta do caixão dele |
+
+As missões são do carpinteiro Caetano, no Pouso da Lanterna: Tibúrcio, Barroso, Dorvalina (dá o capacete da Vigia) e Olegário (dá dois Cinzéis
+Médios).
 
 ### Moinho Submerso ✅ (34 a 37, desafio)
 

@@ -77,6 +77,7 @@ O motivo lá-ré-mi-fá liga tudo: abre o menu em maior, aparece virado pra meno
 | `brejo` | Brejo Fundo | Barcarola em 6 por 8, no balanço do remo: harpa, ocarina e viola. Os sapos são dois fagotes, um de cada lado da água, sempre fora do tempo |
 | `altamonte` | Campos de Altamonte | A marcha da tropa que foi embora: uma trompa só, longe, e um tambor abafado. No meio volta o tempo bom, em maior, com rabeca e oboé, e a marcha acaba sem o último compasso |
 | `acampamento` | Posto, Pouso, Porteira, Porto, Penhora e acampamento do caçador | Um alaúde na fogueira, e uma ocarina que passa |
+| `serraria` | Serraria Velha | Trabalho que não acaba: a serra marca o compasso, o violoncelo carrega e a trompa do Simão chama de longe, dois longos e um curto, sem resposta |
 | `moinho` | Moinho Submerso | A valsa que a banda tocava no coreto na noite da cheia, lembrada devagar: caixinha de música, harpa e, lá no fundo, a tuba. A mó marca o tempo |
 | `fortim` | Fortim Abandonado | Gente de longe: tambor de mão, saltério, escala de fora |
 | `cripta` | Cripta da Vila Velha | Órgão baixo e vozes de homem, devagar, com notas que demoram a resolver. De longe, uma batida no bronze |
