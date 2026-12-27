@@ -133,7 +133,9 @@ const terreiro0 = I.nasIlhas((x, lz) => {
   return Math.max(0, c(1, 94, 28, 11) * 1.3, c(-17, 113, 9, 3) * 1.2, c(14, 113, 10, 3) * 1.2, c(48, -2, 12, 10) * 1.2, c(48, -52, 14, 12) * 1.2, c(90, -78, 13, 12) * 1.3, c(-52, -42, 15, 12) * 1.2, c(-12, -86, 19, 12) * 1.3, c(-14, -112, 11, 8) * 1.1, c(31, 22, 7, 6), c(104, 60, 9, 8), c(102, 2, 9, 8) * 0.9, c(-101, 4, 7) * 0.9);
 });
 const PISADO: [keyof typeof NOVOS_M, number, number, number][] = [["trenos", 13, 9, 1.2], ["brita", 9, 7, 1.0], ["lavadouro", 11, 8, 1.0], ["ponteiros", 12, 9, 1.2], ["guindaste", 11, 8, 1.1], ["tocaia", 11, 8, 1.2], ["grade", 11, 8, 1.2], ["salao", 15, 11, 1.3], ["forasteiros", 12, 9, 1.0], ["fenda", 9, 7, 0.8]];
-export function terreiro(x: number, z: number): number {
+const terreiroEm = naGrade(MHALF + 34, 1, 1, (x, lz, g, o) => void (g[o] = terreiroCru(x, lz + MZ)));
+export const terreiro = (x: number, z: number): number => terreiroEm(x, z - MZ, 0);
+function terreiroCru(x: number, z: number): number {
   const lz = z - MZ; let k = terreiro0(x, lz);
   for (const [id, rx, rz, f] of PISADO) k = Math.max(k, (1 - Math.hypot((x - N[id][0]) / rx, (lz - N[id][1]) / rz)) * f);
   if (Math.abs(x + 58) < 34 && Math.abs(lz + 34) < 30) k = Math.max(k, 1.2 - Math.hypot((x + 58) / 24, (lz + 27) / 4.4), 1.2 - Math.hypot((x + 66) / 12, (lz + 45) / 3.2)); // Meia Encosta

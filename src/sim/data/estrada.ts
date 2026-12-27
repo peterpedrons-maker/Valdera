@@ -139,7 +139,9 @@ const terreiro0 = I.nasIlhas((x, lz) => {
   return Math.max(0, c(2, 94, 28, 11) * 1.3, c(-16, 115, 11, 3) * 1.2, c(23, 113, 9, 3) * 1.2, c(-70, 34, 9) * 0.8, c(64, -4, 13) * 1.1, c(-92, -22, 11) * 1.1, c(-13, -30, 9), c(-44, -70, 11) * 1.2, c(44, -78, 12) * 1.2, c(-84, -108, 17, 15) * 1.2, c(6, 50, 6), c(80, 101, 5, 4), c(-105, 58, 8, 6) * 1.1, c(19, 31, 4));
 });
 const PISADO: [keyof typeof NOVOS_E, number, number, number][] = [["matadouro", 11, 8, 1.1], ["legiao", 10, 8, 0.7], ["carvoaria", 11, 9, 1.3], ["polvora", 11, 9, 1.1], ["ermida", 8, 7, 0.8], ["tulha", 12, 8, 1.1], ["muda", 12, 9, 1.1], ["alfandega", 13, 9, 1.2], ["olheiros", 9, 7, 1.1], ["lancas", 12, 9, 0.7]];
-export function terreiro(x: number, z: number): number {
+const terreiroEm = naGrade(EHALF + 34, 1, 1, (x, lz, g, o) => void (g[o] = terreiroCru(x, lz + EZ)));
+export const terreiro = (x: number, z: number): number => terreiroEm(x, z - EZ, 0);
+function terreiroCru(x: number, z: number): number {
   const lz = z - EZ; let k = terreiro0(x, lz);
   for (const [id, rx, rz, f] of PISADO) k = Math.max(k, (1 - Math.hypot((x - N[id][0]) / rx, (lz - N[id][1]) / rz)) * f);
   // Légua Sete: a frente das casas, ligada na estrada

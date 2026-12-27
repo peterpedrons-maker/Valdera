@@ -15,7 +15,7 @@
 // d'água, o alambique; os tanques, a jangada, o coreto; e no fundo o dique que não segurou, o moinho e a comporta.
 import { MEIO, faixaDe } from "./faixas";
 import { fora, mataFora } from "./contornos";
-import { naGrade } from "./grade";
+import { naGrade, tabela } from "./grade";
 import { ILHAS } from "./ilhas";
 import { ninhos, type Modo, type Renda, type SpawnZone, type Spot } from "./spots";
 import { tracado, type P2, type Volta } from "./tracado";
@@ -80,14 +80,14 @@ const LAMA = 2.75; // largura da faixa de lama entre o seco e a água
 const canal0 = (lz: number) => 26 * smooth((40 - lz) / 90) + 17 + 7 * Math.sin(lz / 17) - 15 * smooth((lz - 70) / 34);
 const PORTO = I.desl("porto"), SUL = I.desl("sul"), CN = -190, CS = 346;
 const CANAL: P2[] = [[CN, canal0(CN - PORTO[1]) + PORTO[0]], [-140, 190], [-80, 212], [-20, 196], [40, 222], [100, 206], [160, 142], [220, 104], [280, 66], [326, 34], [CS, canal0(CS - SUL[1]) + SUL[0]]]; // z local, x
-export const canalX = (lz: number) => {
+export const canalX = tabela((lz: number) => {
   if (lz <= CN) return canal0(lz - PORTO[1]) + PORTO[0];
   if (lz >= CS) return canal0(lz - SUL[1]) + SUL[0];
   let i = 0;
   while (lz > CANAL[i + 1][0]) i++;
   const [a, x] = CANAL[i], [b, y] = CANAL[i + 1], t = (lz - a) / (b - a);
   return x + (y - x) * (t * 0.35 + smooth(t) * 0.65) + 3 * Math.sin((lz - CN) / 13) * smooth((lz - CN) / 30) * smooth((CS - lz) / 30);
-};
+});
 // poços fundos: x, z, raio x, raio z
 const POCOS: [number, number, number, number][] = [...([
   [60, -51, 27, 11], [28, -58, 15, 9], // o poço do porto
@@ -240,7 +240,9 @@ const terreiro0 = I.nasIlhas((x, lz) => {
   return Math.max(0, c(58, -83, 7, 4) * 1.3, c(34, -82, 4, 3), c(56, -94, 26, 2.6) * 1.1, c(57, -69, 20, 3) * 1.3, c(-46, -44, 9, 7) * 1.2, c(44, -30, 11, 9), c(96, 12, 10, 8) * 1.2, c(62, 72, 8, 7), c(2, 98, 8, 6), c(-92, -70, 8, 6), c(92, -38, 8, 6), c(-94, 50, 7, 5));
 });
 const PISADO: [keyof typeof NOVOS_F, number, number, number][] = [["farinha", 10, 7, 1.1], ["ponte", 9, 6, 0.9], ["escola", 9, 7, 1], ["celeiro", 9, 7, 1], ["sino", 10, 8, 1.1], ["arado", 11, 8, 1.1], ["sangradouro", 10, 7, 1.1], ["prego", 12, 8, 1.2], ["casca", 10, 7, 0.9], ["canavial", 8, 6, 0.8]];
-export function terreiro(x: number, z: number): number {
+const terreiroEm = naGrade(FHALF + 34, 1, 1, (x, lz, g, o) => void (g[o] = terreiroCru(x, lz + FZ)));
+export const terreiro = (x: number, z: number): number => terreiroEm(x, z - FZ, 0);
+function terreiroCru(x: number, z: number): number {
   const lz = z - FZ; let k = terreiro0(x, lz);
   for (const [id, rx, rz, f] of PISADO) k = Math.max(k, (1 - Math.hypot((x - N[id][0]) / rx, (lz - N[id][1]) / rz)) * f);
   if (Math.abs(x - 300) < 34 && Math.abs(lz - 134) < 30) k = Math.max(k, 1.2 - Math.hypot((x - 300) / 23, (lz - 133) / 4.4)); // Tabuado

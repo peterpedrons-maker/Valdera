@@ -74,7 +74,7 @@ function garcas(S: Site) {
     if (!livre(x + dx, z + dz, 1)) continue;
     p.push(placed(deadTree(1 + (Math.abs(dx) | 0) % 3), [dx, 0, dz], k, dx)); S.block(x + dx, z + dz + FZ, 0.6), sombra(S, x + dx, z + dz, 1.9);
     for (let i = 0; i < 2; i++) { const a = r() * 6.28, X = dx + Math.cos(a) * 0.7, Y = 1.5 * k * 0.9 + i * 0.7, Z = dz + Math.sin(a) * 0.5; p.push(smooth(new THREE.TorusGeometry(0.34, 0.13, 6, 14), "#6a563c", [X, Y, Z], 1, "#a08a60", DETAIL.grass, [Math.PI / 2, 0, 0]), ...[0, 1, 2].map((e) => smooth(ball(0.09), "#c8d8d8", [X + Math.cos(e * 2.1) * 0.12, Y + 0.08, Z + Math.sin(e * 2.1) * 0.12], [0.9, 1.2, 0.9], "#f4ffff"))); }
-    for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() ** 0.7 * 2.6; q.push(chato(cyl(0.08 + r() * 0.2, 0.1, 0.015, 9), "#d8dcd0", [dx + Math.cos(a) * d, 0.03, dz + Math.sin(a) * d], [0, 0, 0], "#f8fcf4")); }
+    for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() ** 0.7 * 2.6; q.push(chato(cyl(0.08 + r() * 0.2, 0.1, 0.015, 9), "#a8ac9c", [dx + Math.cos(a) * d, 0.03, dz + Math.sin(a) * d], [0, 0, 0], "#c8ccbc")); }
   }
   for (let i = 0; i < 12; i++) q.push(chato(box(0.06, 0.012, 0.3, 0.003), "#f0f4ec", [(r() - 0.5) * 16, 0.04, (r() - 0.5) * 11], [0, r() * 6, 0])); for (let i = 0; i < 5; i++) q.push(...peixe([(r() - 0.5) * 12, 0.08, (r() - 0.5) * 8], 0.9, i));
   add(S, p, x, z), mole(S, q, x, z);

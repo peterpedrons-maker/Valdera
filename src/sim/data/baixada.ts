@@ -135,7 +135,9 @@ const terreiro0 = I.nasIlhas((x, lz) => {
   return Math.max(0, c(-92, 66, 20, 14) * 1.2, c(2, 8, 20, 15) * 1.2, c(36, 52, 15, 12), c(-62, 34, 11, 9), c(42, 98, 12, 9) * 1.3, c(92, 66, 9, 8), c(-12, -34, 12, 9), c(88, 4, 10, 8), c(66, -60, 14, 11) * 0.8, c(-56, -82, 14, 11) * 1.3, c(-1, -112, 11, 8) * 1.2);
 });
 const PISADO: [keyof typeof NOVOS_B, number, number, number][] = [["pombal", 10, 8, 1.0], ["cera", 11, 8, 1.1], ["mortalha", 11, 8, 1.0], ["lavadeiras", 10, 8, 1.1], ["caixoes", 12, 9, 1.2], ["coro", 10, 8, 0.9], ["ossario", 12, 9, 1.1], ["carretas", 12, 9, 1.2], ["canil", 11, 9, 1.2], ["estatuas", 11, 9, 0.8]];
-export function terreiro(x: number, z: number): number {
+const terreiroEm = naGrade(BHALF + 34, 1, 1, (x, lz, g, o) => void (g[o] = terreiroCru(x, lz + BZ)));
+export const terreiro = (x: number, z: number): number => terreiroEm(x, z - BZ, 0);
+function terreiroCru(x: number, z: number): number {
   const lz = z - BZ; let k = Math.max(terreiro0(x, lz), lagoa(x, z) * 1.3);
   for (const [id, rx, rz, f] of PISADO) k = Math.max(k, (1 - Math.hypot((x - N[id][0]) / rx, (lz - N[id][1]) / rz)) * f);
   if (Math.abs(x - 330) < 32 && Math.abs(lz - 60) < 30) k = Math.max(k, 1.2 - Math.hypot((x - 330) / 22, (lz - 62) / 4.4)); // Vigília

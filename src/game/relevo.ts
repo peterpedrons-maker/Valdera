@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { CAVERNA_X, FAIXA, MEIO as Z, ORDEM, faixaDe } from "../sim/data/faixas";
 import { METADE } from "../sim/data/contornos";
-import { BARRANCO_CAIXA, TODOS_BARRANCOS, terrainBase } from "../sim/terrain";
+import { BARRANCO_CAIXA, TODOS_BARRANCOS, guardaRelevo, relevoCru } from "../sim/terrain";
 
 // Relevo na placa de vídeo. A fórmula (sim/terrain.ts) tem dezenas de senos e laços, e ia inteira dentro de TODO material,
 // até cinco vezes: o compilador do Windows levava segundos em cada um e congelava o PC ao entrar. Aqui a altura vem
@@ -34,20 +34,19 @@ export function preparaRelevo(z: number) {
   feitos.add(k);
   // na divisa a fórmula muda de mapa: aqui cada camada continua a do próprio mapa pra fora da borda
   const perto = CZ[k] - FAIXA / 2 + 0.01, longe = CZ[k] + FAIXA / 2 - 0.01, e = PASSO[k];
+  const daqui = TODOS_BARRANCOS.map((p, b) => ({ x: p.x, z: p.z, a: BARRANCO_CAIXA(p.rx) + e / 2, c: BARRANCO_CAIXA(p.rz) + e / 2, b, k: camada(p.z) })).filter((q) => q.k === k);
   let o = k * N * N * 2;
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++, o += 2) {
       const x = (i - MEIO) * e, w = (j - MEIO) * e + CZ[k], zz = Math.max(perto, Math.min(longe, w));
-      dados[o] = terrainBase(x, zz);
+      dados[o] = relevoCru(x, zz);
       let id = 0, n = 0;
-      TODOS_BARRANCOS.forEach((p, b) => {
-        // o ponto vale pro quadro inteiro à frente dele
-        if (camada(p.z) !== k || n > 1 || Math.abs(x + e / 2 - p.x) > BARRANCO_CAIXA(p.rx) + e / 2 || Math.abs(w + e / 2 - p.z) > BARRANCO_CAIXA(p.rz) + e / 2) return;
-        id += (b + 1) * (n++ ? 256 : 1);
-      });
+      // o ponto vale pro quadro inteiro à frente dele
+      for (const p of daqui) if (n < 2 && Math.abs(x + e / 2 - p.x) <= p.a && Math.abs(w + e / 2 - p.z) <= p.c) id += (p.b + 1) * (n++ ? 256 : 1);
       dados[o + 1] = id;
     }
   tex.needsUpdate = true;
+  guardaRelevo(k, { a: dados, o: k * N * N * 2, n: N, meio: MEIO, passo: e, cz: CZ[k] });
 }
 // todo material recebe a textura; quem tem onBeforeCompile próprio chama isto
 export const poeRelevo = (sh: { uniforms: Record<string, THREE.IUniform> }) => void ((sh.uniforms.tRelevo = uRelevo), (sh.uniforms.tBarranco = uBarranco));

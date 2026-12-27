@@ -6,7 +6,7 @@
 // posicionado em JS (câmera, nomes, números de dano). Por isso a mesma função existe em
 // TypeScript aqui e, na placa de vídeo, como mapa de alturas tirado daqui (game/relevo.ts).
 
-import { CAVERNA_X } from "./data/faixas";
+import { CAVERNA_X, faixaDe } from "./data/faixas";
 import { fora, serra } from "./data/contornos";
 import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
 import { BARRANCOS_B, BHALF, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
@@ -85,7 +85,17 @@ function brejoBase(x: number, z: number): number {
   const pass = lz < 45 - FHALF ? ss(5, 17, Math.abs(x - NORTE_F)) : lz > FHALF - 35 ? ss(5, 16, Math.abs(x - canalX(lz))) : 1;
   return h * flat * ss(0.6, 8, -u) - 0.3 * ss(-0.4, 0.9, a) - 0.85 * ss(BEIRA, BEIRA + 2.4, a) + serra("brejo", x, lz) * 13 * pass;
 }
+// Altura pronta de cada mapa, a mesma grade que a placa de vídeo lê (game/relevo.ts): quem pergunta depois de pronta só interpola
+interface Pronto { a: Float32Array; o: number; n: number; meio: number; passo: number; cz: number }
+const prontos: (Pronto | undefined)[] = [];
+export const guardaRelevo = (k: number, p: Pronto) => void (prontos[k] = p);
 export function terrainBase(x: number, z: number): number {
+  const p = prontos[faixaDe(z)];
+  if (!p) return relevoCru(x, z);
+  const fx = Math.max(0, Math.min(p.n - 1.001, x / p.passo + p.meio)), fz = Math.max(0, Math.min(p.n - 1.001, (z - p.cz) / p.passo + p.meio)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = p.o + (j * p.n + i) * 2, w = p.n * 2, a = p.a;
+  return (a[o] * (1 - u) + a[o + 2] * u) * (1 - v) + (a[o + w] * (1 - u) + a[o + w + 2] * u) * v;
+}
+export function relevoCru(x: number, z: number): number {
   if (naBrejo(z)) return brejoBase(x, z);
   if (naBreu(z)) return breuBase(x, z);
   if (naBaixada(z)) return baixadaBase(x, z);

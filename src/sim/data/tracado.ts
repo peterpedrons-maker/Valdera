@@ -26,9 +26,12 @@ export function tracado(voltas: Volta[], half: number, cz: number, estrada: { x:
         }
     }
   });
+  // a estrada principal também fica pronta: um ponto a cada meio metro de z
+  const TN = half * 4 + 81, eixo = new Float32Array(TN); for (let i = 0; i < TN; i++) eixo[i] = estrada.x((i - 40) / 2 - half);
+  const ex = (lz: number) => { const f = Math.max(0, Math.min(TN - 1.001, (lz + half) * 2 + 40)), i = Math.floor(f); return eixo[i] + (eixo[i + 1] - eixo[i]) * (f - i); };
   const caminho = (x: number, z: number): Caminho => {
     const lz = z - cz, passou = estrada.fim !== undefined && lz < estrada.fim;
-    const best: Caminho = { d: lz > (estrada.sul ?? 1e9) ? 99 : passou ? Math.hypot(x - estrada.x(estrada.fim!), lz - estrada.fim!) : Math.abs(x - estrada.x(lz)) * 0.93, w: estrada.w, kind: "road" };
+    const best: Caminho = { d: lz > (estrada.sul ?? 1e9) ? 99 : passou ? Math.hypot(x - estrada.x(estrada.fim!), lz - estrada.fim!) : Math.abs(x - ex(lz)) * 0.93, w: estrada.w, kind: "road" };
     const fx = (x + half) * res, fz = (lz + half) * res;
     if (fx < 0 || fz < 0 || fx >= DN - 1 || fz >= DN - 1) return best;
     const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * DN + i;

@@ -1,4 +1,5 @@
 import { MEIO } from "./faixas";
+import { tabela } from "./grade";
 import type { Mapa } from "./passagens";
 import type { P2 } from "./tracado";
 
@@ -75,13 +76,13 @@ export class Terra {
 export type Trecho = [de: number, ate: number, dArg: number, dVal: number];
 export function emenda(f: (t: number) => number, l: Trecho[]): (t: number) => number {
   const v = ([, , a, d]: Trecho, t: number) => f(t - a) + d;
-  return (t) => {
+  return tabela((t) => {
     let i = 0;
     while (i + 1 < l.length && t > l[i][1]) i++;
     if (!i || t >= l[i][0]) return v(l[i], t);
     const u = (t - l[i - 1][1]) / (l[i][0] - l[i - 1][1]), s = u * u * (3 - 2 * u);
     return v(l[i - 1], t) * (1 - s) + v(l[i], t) * s;
-  };
+  });
 }
 
 export const ILHAS: Record<Mapa, Terra> = {
