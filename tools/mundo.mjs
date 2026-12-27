@@ -20,6 +20,7 @@ if (quer("fotos")) for (const mapa of lista) {
   await p.reload(); await p.getByRole("button", { name: /^(Entrar|Continuar|Jogar)/ }).first().click(); await p.waitForFunction((m) => window.__game?.region === m, mapa);
   grava(path.join(FOTOS, mapa + ".png"), await p.evaluate(async ([cz, half, faixa]) => {
     const G = window.__game; cancelAnimationFrame(G.raf); let T = 1e6; const render = G.pr.render.bind(G.pr); const { PINCEL } = await import("/src/game/mapa.ts");
+    G.scene.traverse((q) => q.isMesh && q.renderOrder === 6 && (q.visible = false)); // sem névoa: no mapa é pra ver o caminho
     G.pr.render = () => {}; G.watchFps = () => {}; G.adianta = () => {}; G.world.mobs.length = 0; G.world.updateMob = () => {};
     const fr = (dt) => { G.clock = 11 / 24; G.last = T; T += dt * 1000; G.frame(T); cancelAnimationFrame(G.raf); };
     const grande = half > 200, n = Math.round((half * 2) / (grande ? 60 : 42)), lado = (half * 2) / n, q = Math.round(lado * (grande ? 2.5 : 6)), v = document.createElement("canvas"), cam = G.camera.clone(); v.width = v.height = n * q; const x = v.getContext("2d"); x.imageSmoothingQuality = "high";
