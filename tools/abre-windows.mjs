@@ -1,5 +1,5 @@
 // Abre o jogo num navegador de verdade e entra com um personagem: falha se a placa de vídeo cair, se der erro ou se a tela de
-// carregar não acabar. Roda no Windows do GitHub (.github/workflows/publicar.yml), porque é lá que mora o compilador de programas de
+// carregar não acabar. Roda no Windows do GitHub (.github/workflows/windows.yml), porque é lá que mora o compilador de programas de
 // vídeo que já derrubou o jogo: no Linux tudo passava. Uso: node tools/abre-windows.mjs <endereço> <classe> <mapa>
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
@@ -16,7 +16,7 @@ const windows = process.platform === "win32";
 const b = await chromium.launch(windows ? { channel: "chrome", args: ["--use-gl=angle", "--use-angle=d3d11-warp", "--ignore-gpu-blocklist", "--mute-audio"] } : { args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio"], executablePath: process.env.CHROMIUM });
 const p = await b.newPage({ viewport: { width: 640, height: 360 } }), erros = [];
 p.on("pageerror", (e) => erros.push(e.message));
-await p.addInitScript((g) => { for (const [k, v] of Object.entries(g)) if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("valdera-graficos", JSON.stringify({ modo: 3, auto: 3, v: 2 })); }, guarda);
+await p.addInitScript((g) => { for (const [k, v] of Object.entries(g)) if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("valdera-graficos", JSON.stringify({ modo: 3, auto: 3, v: 3 })); }, guarda);
 await p.goto(url);
 console.log("placa:", await p.evaluate(() => { const g = document.createElement("canvas").getContext("webgl2"), x = g?.getExtension("WEBGL_debug_renderer_info"); return g ? g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) : "sem webgl2"; }));
 await p.getByRole("button", { name: /^(Entrar|Continuar|Jogar)/ }).first().click({ timeout: 60000 });

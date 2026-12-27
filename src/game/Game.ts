@@ -269,7 +269,10 @@ export class Game {
       const m = document.createElement("div");
       m.className = "sem-placa";
       m.textContent = "A placa de vídeo parou de responder. O seu personagem está salvo. Recarregue a página: o jogo vai abrir em gráfico leve.";
-      container.appendChild(m);
+      const d = document.createElement("small"), b = document.createElement("button");
+      d.textContent = `Parou em ${this.pronto ? "jogo" : Math.round(this.carga * 100) + "%"} · ${placa.nome || "placa desconhecida"} · ${NIVEIS[this.quality].nome}`;
+      (b.textContent = "Abrir de novo"), (b.onclick = () => location.reload());
+      m.append(d, b), container.appendChild(m);
     });
     this.overlay = new Overlay(container);
     this.ch = new Character(data);
@@ -1478,6 +1481,7 @@ export class Game {
 
   // ------------------------------------------------------------------ laço
   pronto = false;
+  private carga = 0;
   private fim = false;
   private aquecer = new THREE.Group(); // materiais dos golpes, só pra preparar
   // monta tudo aos poucos atrás da tela de carregar (`anda` = quanto já foi, 0 a 1) e só então liga o jogo
@@ -1485,7 +1489,7 @@ export class Game {
     this.aquecer.add(aquecimento(this.pos.clone(), this.vfx));
     this.scene.add(this.aquecer);
     this.scene.updateMatrixWorld();
-    await this.pr.preparaAosPoucos(this.scene, this.camera, anda, () => !this.fim);
+    await this.pr.preparaAosPoucos(this.scene, this.camera, (k) => ((this.carga = k), anda(k)), () => !this.fim);
     this.aquecer.removeFromParent();
     if (this.fim) return;
     this.pronto = true;

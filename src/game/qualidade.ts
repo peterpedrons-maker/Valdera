@@ -7,12 +7,14 @@ export const NIVEIS: Nivel[] = [
   { nome: "Baixo", grama: 0.35, px: 720, sombra: 1024, serrilhado: 2, teto: 900, contato: false, leve: true },
   { nome: "Mínimo", grama: 0.15, px: 540, sombra: 768, serrilhado: 0, teto: 720, contato: false, leve: true },
 ];
-const SALVO = "valdera-graficos", VERSAO = 2; // versão nova = jogo mais leve: o automático mede de novo
+const SALVO = "valdera-graficos", VERSAO = 3; // versão nova = desenho consertado ou mais leve: o automático mede de novo
+let deAntes = false;
 export type Modo = "auto" | number;
 export const graficos: { modo: Modo; auto: number; fps: boolean; v: number; placa: string } = { modo: "auto", auto: -1, fps: false, v: VERSAO, placa: "" };
 try {
   const g = JSON.parse(localStorage.getItem(SALVO) ?? "{}");
-  Object.assign(graficos, g, g.v === VERSAO ? {} : { auto: -1, v: VERSAO });
+  deAntes = g.v !== VERSAO;
+  Object.assign(graficos, g, deAntes ? { auto: -1, v: VERSAO } : {});
 } catch {
   /* sem armazenamento: começa do padrão */
 }
@@ -46,7 +48,7 @@ export function conhecePlaca(nome: string) {
   if (graficos.auto < 0 || graficos.placa !== placa.nome) graficos.auto = placa.semAceleracao ? 3 : integrada ? 1 : 0;
   graficos.auto = cabe(graficos.auto);
   // a entrada passada não chegou ao fim (o computador travou?): desta vez abre leve
-  if (entrando()) graficos.auto = Math.max(graficos.auto, 2);
+  if (entrando() && !deAntes) graficos.auto = Math.max(graficos.auto, 2);
   graficos.placa = placa.nome;
 }
 export function salvaGraficos() {

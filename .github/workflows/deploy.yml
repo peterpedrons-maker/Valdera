@@ -16,6 +16,10 @@ concurrency:
 
 # Precisa de uma vez só, à mão: Settings -> Pages -> Source: GitHub Actions.
 jobs:
+  # o compilador de programas de vídeo do Windows já derrubou o jogo com tudo certo no Linux
+  windows:
+    uses: ./.github/workflows/windows.yml
+
   montar:
     runs-on: ubuntu-latest
     steps:
@@ -32,7 +36,7 @@ jobs:
 
   # em trabalho separado: logo depois do envio, o GitHub às vezes ainda não acha o pacote
   publicar:
-    needs: montar
+    needs: [montar, windows]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

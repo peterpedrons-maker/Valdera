@@ -1,6 +1,6 @@
 name: Abre no Windows
 
-# Entra no jogo num Windows de verdade. É chamado antes de cada publicação; à mão, `url` testa um endereço já publicado.
+# Entra no jogo num Windows de verdade. É chamado antes de cada publicação, que não acontece se falhar.
 on:
   workflow_call:
   workflow_dispatch:
@@ -38,18 +38,3 @@ jobs:
         with:
           name: tela-${{ matrix.cls }}-${{ matrix.mapa }}
           path: teste/*.png
-  # a versão que está no ar, só pra comparar (não segura nada)
-  no-ar:
-    if: github.event_name == 'push'
-    runs-on: windows-latest
-    timeout-minutes: 12
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm i --no-save playwright-core@1.49.1
-      - run: node tools/abre-windows.mjs https://peterpedrons-maker.github.io/Valdera/ guerreiro vale
