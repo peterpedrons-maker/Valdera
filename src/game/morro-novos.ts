@@ -178,6 +178,6 @@ function beira(S: Site) {
   const q: Geo[] = []; cerca(q, S, [[150, 262], [160, 256], [172, 256]], 57, 0.2), cerca(q, S, [[-140, 292], [-128, 300], [-110, 304]], 58, 0.3); q.push(...telheiro(-126, 306, 3.4, 2.6, "lasca", 59, 2.2)); add(S, q);
   placa(S, morroX(262) + 4, 262, [0, Math.PI / 2]), placa(S, morroX(176) + 4, 179, [0, Math.PI, Math.PI / 2]), placa(S, morroX(24) + 4, 27, [Math.PI, Math.PI / 2]), placa(S, morroX(-186) + 4, -184, [0, Math.PI / 2]);
 }
-export function morroNovos(S: Site) {
-  for (const f of [urze, ninhal, funda, trenos, brita, lavadouro, ponteiros, curva, penedo, tocaia, grade, salao, fenda, forasteiros, encosta, beira]) f(S);
+export function* morroNovos(S: Site): Generator<void> {
+  for (const f of [urze, ninhal, funda, trenos, brita, lavadouro, ponteiros, curva, penedo, tocaia, grade, salao, fenda, forasteiros, encosta, beira]) f(S), yield;
 }

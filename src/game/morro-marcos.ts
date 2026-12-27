@@ -441,10 +441,11 @@ function fortim(S: Site) {
   S.block(bx - 1.1, bz + MZ, 0.6), S.block(bx + 1.1, bz + MZ, 0.6), S.block(bx, bz + MZ - 0.6, 0.6), sombra(S, bx, bz, 1.8, 0.7);
   add(S, p), sombra(S, x0, 58, 3.4, 0.8);
 }
-export function buildMarcosMorro(S: Site) {
+export function* buildMarcosMorro(S: Site): Generator<void> {
   const na = (id: string, ...f: ((S: Site) => void)[]) => { [DX, DZ] = ILHAS.morro.desl(id); naIlha(S, "morro", MZ, noCaminho0, id, ...f); DX = DZ = 0; };
   usaMapa(MZ, noCaminho0);
-  na("pouso", pouso), na("cabras", cabras), na("texugos", texugos), na("pomar", pomar), na("encosta", encosta), na("nova", nova), na("cozinha", cozinha), na("fundas", fundas), na("baixo", baixo);
-  na("cima", cima, trono), na("casario", casario), na("monte", monte), na("tambores", tambores), na("intendente", intendente), na("grilhoes", grilhoes), na("fortim", fortim);
-  morroNovos(S);
+  na("pouso", pouso); yield; na("cabras", cabras); yield; na("texugos", texugos); yield; na("pomar", pomar); yield; na("encosta", encosta); yield; na("nova", nova); yield; na("cozinha", cozinha); yield; na("fundas", fundas); yield; na("baixo", baixo);
+  na("cima", cima, trono); yield; na("casario", casario); yield; na("monte", monte); yield; na("tambores", tambores); yield; na("intendente", intendente); yield; na("grilhoes", grilhoes); yield; na("fortim", fortim);
+  yield;
+  yield* morroNovos(S);
 }

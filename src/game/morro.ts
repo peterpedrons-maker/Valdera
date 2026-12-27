@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, daPlaca, soltaTudo, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcosMorro } from "./morro-marcos";
 import { flameMesh } from "./flame";
@@ -20,7 +20,7 @@ import type { Torch, WorldBuild } from "./world";
 // Morro dos Ogros: monta o desenho do terceiro mapa (traçado em sim/data/morro.ts, construções em morro-marcos.ts).
 // Paleta própria: capim cinza-esverdeado com urze roxa, pinheiro escuro nas dobras e pó de pedra clara onde se corta.
 const tmp = new THREE.Vector3();
-export function buildMorro(scene: THREE.Object3D): WorldBuild {
+export function* buildMorro(scene: THREE.Object3D): Generator<void, WorldBuild> {
   const rnd = rng(61), g = new THREE.Group();
   scene.add(g);
   const grid = new ObstacleGrid(), block = (x: number, z: number, r: number) => grid.add({ x, z, r });
@@ -50,11 +50,14 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
       return t;
     },
   };
-  buildMarcosMorro(site);
+  yield* buildMarcosMorro(site);
+  yield;
   const casas = montaCasas(site, casasDe(MZ));
   fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
+  yield;
   // tudo que é sólido no desenho vira parede
   for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  yield;
   const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
   // ------------------------------------------------------------------ plantas
@@ -92,6 +95,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
     else logs.push(mtx(x, -0.02, z, 0.95, rnd() * 6)), block(x, z, 0.5), bare(x + 1, z, 0.9), shade(x + 1, z, 1, 0.5);
   }
   for (let i = 0; i < 98000; i++) {
+    if (i % 4000 === 0) yield;
     const x = Math.round((rnd() - 0.5) * (MHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (MHALF * 2 + 22)), z = lz + MZ;
     const f = mata(x, z);
     if (rnd() > (spot(x, z) ? 0 : f < 0.3 ? arvoreSo(x, z) * 4 : f * 0.85) || quieto(x, lz) || !clear(x, z, 2)) continue;
@@ -111,6 +115,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
     block(x, z, 0.36), shade(x, z, (bi ? 1 : 1.35) * s, 0.66), shade(x, z, 1.15, 0.7), bare(x, z, 0.61);
     treeAt.push({ x, z, s });
   }
+  yield;
   trees.build(g, mat, leafMat, true, DRAW.big, 22);
   if (deads.length) g.add(instanced(deadTree(1), mat, deads.filter((_, i) => i % 2 === 0)), instanced(deadTree(2), mat, deads.filter((_, i) => i % 2 === 1)));
 
@@ -118,6 +123,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   const rocks = variants(rockCluster, [3, 4, 5, 6, 7, 8]), claras = variants((s) => boulder(s, 2, "#948a74", "#c4b89c", null, 1), [6, 9, 12, 15]);
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
   for (let i = 0; i < 29000; i++) {
+    if (i % 4000 === 0) yield;
     const x = Math.round((rnd() - 0.5) * MHALF * 2.05), lz = Math.round((rnd() - 0.5) * MHALF * 2.05), z = lz + MZ, w = bioma(x, z).waste;
     if (rnd() > 0.03 + Math.max(0, slope(x, z) - 0.1) * 2.4 + mata(x, z) * 0.08 + w * 0.3 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.06 ? 2 + rnd() * 1.3 : 0.5 + rnd() * 0.4;
@@ -126,11 +132,13 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
     block(x, z, Math.max(0.35, 0.68 * s)), shade(x, z, 1.5 * s, 0.75), bare(x, z, 0.7 * s);
   }
   // onde a mata da beirada deixou vão, pedra e moita fecham
+  yield;
   cercaViva("morro", MZ, rnd, (x, z) => grid.free(x, z, 0.27), (x, z, pedra, s) => {
     if (pedra) rocks.add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
     else low.add(["bushDeep", "bushDry", "bushUrze"][Math.floor(rnd() * 3)], mtx(x, -0.05, z, s * 1.05, rnd() * 6.28));
     block(x, z, 0.45), shade(x, z, 1.3 * s, 0.65), bare(x, z, 0.6);
   });
+  yield;
   rocks.build(g, mat), claras.build(g, mat, true, DRAW.mid);
 
   // ------------------------------------------------------------------ rasteiras
@@ -150,6 +158,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
     else if (q < 0.9) low.add("urze", m);
     else thick(q < 0.95 ? "bushUrze" : "bushDry");
   };
+  yield;
   for (const t of treeAt) {
     for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) {
       const a = rnd() * 6.28, d = 0.45 * t.s + rnd() * 2.4;
@@ -164,6 +173,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   }
   // urze e capim alto em manchas, pela encosta aberta
   for (let i = 0; i < 26000; i++) {
+    if (i % 4000 === 0) yield;
     const x = (rnd() - 0.5) * MHALF * 1.98, z = (rnd() - 0.5) * MHALF * 1.98 + MZ, u = flores(x, z);
     if (mata(x, z) > 0.3 || rnd() > 0.35 + u.d || Math.sin(x * 0.12 + 1) * Math.sin(z * 0.1) < -0.2 || !grid.free(x, z, 0.4, 0.3)) continue;
     for (let k = 0, n = 1 + rnd() * 3; k < n; k++) under(x + (rnd() - 0.5) * 2.4, z + (rnd() - 0.5) * 2.4);
@@ -171,18 +181,20 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   if (stumps.length) g.add(instanced(stumpGeo(1), mat, stumps, true, DRAW.mid));
   if (logs.length) g.add(instanced(logGeo(2), mat, logs, true, DRAW.mid));
   if (shrooms.length) g.add(instanced(mushroomGeo(3), mat, shrooms, false, DRAW.small));
+  yield;
   low.build(g, mat, leafMat, false, DRAW.mid);
 
   // ------------------------------------------------------------------ chão, grama e minimapa
   const zero = () => 0, nada = () => false;
-  const { ground, grass } = solo.fecha(
+  yield;
+  const { ground, grass } = yield* solo.fecha(
     g,
     { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: nada, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, po: (x, z) => bioma(x, z).waste, tons: { grass: tom("#7c8464"), shade: tom("#646e54"), dry: tom("#a09874"), forest: tom("#4e5c44"), olive: tom("#867f58"), moss: tom("#586848"), waste: tom("#a0968a") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_M[0], z: CHEGADA_M[1] },
     -0.6, 88,
   );
-  const { canvas: minimap, ctx } = desenhaMini(0, MZ, MHALF, (x, z) => {
+  const { canvas: minimap, ctx } = yield* desenhaMini(0, MZ, MHALF, (x, z) => {
     if (noCaminho(x, z, 0.5)) return caminho(x, z).kind === "road" ? [206, 194, 166] : [166, 142, 104];
     if (terreiro(x, z) > 0.25) return [150, 136, 112];
     const f = mata(x, z), w = bioma(x, z).waste, p = BARRANCOS_M.some((q) => Math.hypot((x - q.x) / q.rx, (z - q.z) / q.rz) < 0.92) ? 14 : 0;
@@ -212,7 +224,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
       grass.setDensity(grassK);
       drawK = dk;
     },
-    larga: () => ground.larga(0, 0, -1),
+    larga: () => (ground.larga(0, 0, -1), soltaTudo(lista), daPlaca(g)),
     update(dt, focus, cam, player) {
       if ((tick = (tick + 1) % 6) === 0) corta(lista, cam, drawK);
       t += dt;

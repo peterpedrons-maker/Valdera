@@ -419,10 +419,11 @@ function muroFebre(S: Site) {
   add(S, p), sombra(S, x - 3, z, 3.6, 0.7), sombra(S, x + 3, z, 3.6, 0.7);
 }
 
-export function buildMarcosBaixada(S: Site) {
+export function* buildMarcosBaixada(S: Site): Generator<void> {
   const na = (id: string, ...f: ((S: Site) => void)[]) => { [DX, DZ] = ILHAS.baixada.desl(id); naIlha(S, "baixada", BZ, noCaminho0, id, ...f); DX = DZ = 0; };
   usaMapa(BZ, noCaminho0);
-  na("porteira", porteira), na("roca", roca), na("viveiro", viveiro, lagoaSeca), na("aboboral", aboboral), na("curral", curral), na("casas", casas), na("moinho", moinho), na("praca", praca), na("vala", vala);
-  na("milharal", milharal), na("igreja", igreja), na("cemiterio", cemiterio), na("covas", covas), na("ultima", ultima), na("figueira", figueira), na("muro", muroFebre);
-  baixadaNovos(S);
+  na("porteira", porteira); yield; na("roca", roca); yield; na("viveiro", viveiro, lagoaSeca); yield; na("aboboral", aboboral); yield; na("curral", curral); yield; na("casas", casas); yield; na("moinho", moinho); yield; na("praca", praca); yield; na("vala", vala);
+  na("milharal", milharal); yield; na("igreja", igreja); yield; na("cemiterio", cemiterio); yield; na("covas", covas); yield; na("ultima", ultima); yield; na("figueira", figueira); yield; na("muro", muroFebre);
+  yield;
+  yield* baixadaNovos(S);
 }

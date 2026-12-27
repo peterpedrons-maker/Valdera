@@ -193,6 +193,6 @@ function beira(S: Site) {
   for (const [x, z, a, s] of [[34, -226, 0.2, 5], [-196, -186, -0.2, 6], [62, 200, 0.1, 7]] as const) palafita(S, x, z, a, "#7a7464", "#a8a08a", s);
   add(S, carroca(false), -22, -240, 0.7), sombra(S, -22, -240, 3);
 }
-export function brejoNovos(S: Site) {
-  for (const f of [canavial, pitus, farinha, ponte, escola, garcas, celeiro, mangue, sino, arado, sangradouro, prego, casca, dona, tabuado, beira]) f(S);
+export function* brejoNovos(S: Site): Generator<void> {
+  for (const f of [canavial, pitus, farinha, ponte, escola, garcas, celeiro, mangue, sino, arado, sangradouro, prego, casca, dona, tabuado, beira]) f(S), yield;
 }

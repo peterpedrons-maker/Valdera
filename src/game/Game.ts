@@ -56,7 +56,7 @@ import { headAt } from "./stance";
 import { aquecimento } from "./aquecimento";
 import { arvoreLeve } from "./arvore";
 import { Luzes } from "./luzes";
-import { preparaRelevo } from "./relevo";
+import { preparaRelevoAosPoucos } from "./relevo";
 import { Doll } from "./doll";
 import seta from "@/assets/ui/cursor-seta.png";
 import nao from "@/assets/ui/cursor-nao.png";
@@ -68,7 +68,7 @@ import coleta from "@/assets/ui/cursor-coleta.png";
 import { VFX } from "./vfx";
 import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
-import { PINCEL } from "./mapa";
+import { PINCEL, tudo } from "./mapa";
 import { Nuvem } from "./nuvem";
 import { Voo } from "./voo";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
@@ -190,7 +190,7 @@ export class Game {
   private landV!: WorldBuild;
   private montadas: Partial<Record<Mapa, Montada>> = {}; // os que já foram visitados (terras.ts)
   private region: Mapa = "vale";
-  private viagem: { t: number; to: Exclude<Mapa, "vale"> } | null = null;
+  private viagem: { t: number; to: Exclude<Mapa, "vale">; obra: Generator<void> } | null = null;
   private luzes: Luzes;
   private vfx: VFX;
   private ambient: Ambient;
@@ -1332,27 +1332,33 @@ export class Game {
   // muda de mapa. A primeira vez monta o mapa inteiro: a tela mostra a viagem enquanto isso
   private viaja(to: Exclude<Mapa, "vale">) {
     if (this.montadas[to]) return this.chega(to);
-    this.viagem = { t: 0, to };
+    this.viagem = { t: 0, to, obra: this.monta(to) };
+  }
+  // monta um mapa aos pedaços: entre um e outro a página respira
+  private *monta(to: Exclude<Mapa, "vale">): Generator<void> {
+    const T = TERRAS[to];
+    const g = new THREE.Group();
+    this.outdoor.add(g);
+    yield* preparaRelevoAosPoucos(T.cz);
+    const land = yield* T.build(g);
+    yield;
+    this.casas.junta(land.casas);
+    this.luzes.adota(g);
+    const S = T.half * 2 + 1;
+    const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && noMapa(to, i - T.half, j - T.half) && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
+    yield;
+    this.montadas[to] = { g, land, abertos };
+    yield;
+    T.povoa(this.critters);
+    this.ambient.junta(land.smokes);
+    this.world.addZones(T.zones);
+    this.abreColeta((r) => r.mapa === to);
+    this.adianta(T.zones);
   }
   private chega(to: Exclude<Mapa, "vale">) {
     this.viagem = null;
     const T = TERRAS[to];
-    if (!this.montadas[to]) {
-      const g = new THREE.Group();
-      this.outdoor.add(g);
-      preparaRelevo(T.cz);
-      const land = T.build(g);
-      this.casas.junta(land.casas);
-      this.luzes.adota(g);
-      const S = T.half * 2 + 1;
-      const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && noMapa(to, i - T.half, j - T.half) && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
-      this.montadas[to] = { g, land, abertos };
-      T.povoa(this.critters);
-      this.ambient.junta(land.smokes);
-      this.world.addZones(T.zones);
-      this.abreColeta((r) => r.mapa === to);
-      this.adianta(T.zones);
-    }
+    if (!this.montadas[to]) tudo(this.monta(to));
     this.montadas[to]!.land.setQuality(NIVEIS[this.quality].grama, 1);
     this.world.moveTo(this.world.me.x, this.world.me.z);
     this.setFloor(-1);
@@ -1500,7 +1506,8 @@ export class Game {
     this.last = t;
     if (this.viagem) {
       // dá tempo da tela de viagem aparecer antes do trabalho pesado
-      if ((this.viagem.t += dt) > 0.35) this.chega(this.viagem.to), this.voo.ativo && this.pousa();
+      if ((this.viagem.t += dt) < 0.35) return;
+      for (const t0 = performance.now(); performance.now() - t0 < 26; ) if (this.viagem.obra.next().done) return this.chega(this.viagem.to), void (this.voo.ativo && this.pousa());
       return;
     }
     this.time += dt;

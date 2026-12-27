@@ -561,9 +561,10 @@ function norte(S: Site) {
   // juncos secos e pedras do leito são postos junto com as plantas (estrada.ts)
 }
 
-export function buildMarcos(S: Site) {
+export function* buildMarcos(S: Site): Generator<void> {
   const na = (id: string, ...f: ((S: Site) => void)[]) => naIlha(S, "estrada", EZ0, noCaminho0, id, ...f);
-  na("posto", posto), na("vala", vala), na("pasto", pasto), na("arcos", aqueduto), na("forca", forca, fonte), na("caravana", caravana), na("olaria", olaria), na("canil", canil), na("pedagio", pedagio);
-  na("ninho", ninho), na("curral", curral), na("quadrilha", quadrilha), na("forte", forte), na("mina", mina), na("aterro", aterro), na("norte", norte);
-  estradaNovos(S);
+  na("posto", posto); yield; na("vala", vala); yield; na("pasto", pasto); yield; na("arcos", aqueduto); yield; na("forca", forca, fonte); yield; na("caravana", caravana); yield; na("olaria", olaria); yield; na("canil", canil); yield; na("pedagio", pedagio);
+  na("ninho", ninho); yield; na("curral", curral); yield; na("quadrilha", quadrilha); yield; na("forte", forte); yield; na("mina", mina); yield; na("aterro", aterro); yield; na("norte", norte);
+  yield;
+  yield* estradaNovos(S);
 }

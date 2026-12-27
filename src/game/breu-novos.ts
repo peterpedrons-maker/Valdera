@@ -187,6 +187,6 @@ function beira(S: Site) {
   // cogumelo de luz que a Celina plantou nas curvas
   let s = 971; for (const [x, z] of [[-140, 104], [-226, 118], [-254, 76], [-240, -128], [-150, -240], [-86, -270], [-6, 180], [-3, 150], [14, 60], [-15, -20], [14, -160], [16, -240], [96, 262], [256, 206], [292, 100], [282, 40], [278, -30], [268, -146], [216, -196], [150, -230], [90, -262], [-300, 196], [-150, 262], [100, 118], [230, 128], [60, 6], [-100, -46], [-200, -24], [160, -120], [100, -114], [240, -126]]) if (livre(x, z, 0.6)) lume(S, x, z, s++, 3);
 }
-export function breuNovos(S: Site) {
-  for (const f of [tocos, cervo, busca, boiada, atravessada, tanque, marcas, fio, urso, raizes, capela, ambar, fiacao, muda, volta, beira]) f(S);
+export function* breuNovos(S: Site): Generator<void> {
+  for (const f of [tocos, cervo, busca, boiada, atravessada, tanque, marcas, fio, urso, raizes, capela, ambar, fiacao, muda, volta, beira]) f(S), yield;
 }

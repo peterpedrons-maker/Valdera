@@ -136,9 +136,9 @@ export const frente = (c: Casa) => c.z + c.D / 2;
 export const naPorta = (c: Casa, x: number, z: number) => Math.abs(x - c.porta) <= (c.vao - 1) / 2 && z === frente(c);
 export const dentroDe = (c: Casa, x: number, z: number) => (Math.abs(x - c.x) < c.W / 2 && Math.abs(z - c.z) < c.D / 2) || naPorta(c, x, z);
 // a casa em que este quadrado está (a soleira conta)
-const CHAO = new Map<string, Casa>();
-for (const q of CASAS) for (let x = q.x - q.W / 2; x <= q.x + q.W / 2; x++) for (let z = q.z - q.D / 2; z <= frente(q); z++) if (dentroDe(q, x, z)) CHAO.set(`${x},${z}`, q);
-export const casaEm = (x: number, z: number): Casa | null => CHAO.get(`${x},${z}`) ?? null;
+const CHAO = new Map<number, Casa>(), chave = (x: number, z: number) => (z + 16384) * 65536 + x + 32768; // chave numérica: isto é perguntado milhões de vezes ao montar um mapa
+for (const q of CASAS) for (let x = q.x - q.W / 2; x <= q.x + q.W / 2; x++) for (let z = q.z - q.D / 2; z <= frente(q); z++) if (dentroDe(q, x, z)) CHAO.set(chave(x, z), q);
+export const casaEm = (x: number, z: number): Casa | null => CHAO.get(chave(x, z)) ?? null;
 // a planta de cima tem chão aqui?
 export const chaoDeCima = (c: Casa, x: number, z: number) => c.cima?.planta[z - (c.z - c.D / 2 + 1)]?.[x - (c.x - c.W / 2 + 1)] === "#";
 // lugar na escada: 0 é o pé, 1 em diante os degraus, o último o patamar; -1 fora dela

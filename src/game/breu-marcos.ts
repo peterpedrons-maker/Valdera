@@ -414,10 +414,11 @@ function atoleiro(S: Site) {
   for (const s of [-1, 1]) for (let i = 0; i < 9; i++) p.push(tube([[x + s * (4.5 + r() * 2.5), 0, z - 3 + i], [x + s * (4.4 + r() * 2.6), 1.1 + r() * 0.5, z - 3 + i]], [0.03, 0.012], "#5e5a34", "#94905a", 4));
   placa(S, breuX(z - 8) + 3.6, z - 8, [-Math.PI / 2, Math.PI / 2]);
 }
-export function buildMarcosBreu(S: Site) {
+export function* buildMarcosBreu(S: Site): Generator<void> {
   const na = (id: string, ...f: ((S: Site) => void)[]) => { [IX, IZ] = ILHAS.breu.desl(id); naIlha(S, "breu", DZ, noCaminho0, id, ...f); IX = IZ = 0; };
   usaMapa(DZ, noCaminho0);
-  na("pouso", pouso), na("resineiro", resineiro), na("cumbucas", cumbucas), na("fornos", fornos), na("serraria", serraria), na("toca", toca), na("pinguela", pinguela), na("derrubada", derrubada), na("roda", roda);
-  na("oco", oco), na("rancho", rancho), na("veu", veu), na("mae", mae), na("casulos", casulos), na("torre", torre), na("sul", atoleiro);
-  breuNovos(S);
+  na("pouso", pouso); yield; na("resineiro", resineiro); yield; na("cumbucas", cumbucas); yield; na("fornos", fornos); yield; na("serraria", serraria); yield; na("toca", toca); yield; na("pinguela", pinguela); yield; na("derrubada", derrubada); yield; na("roda", roda);
+  na("oco", oco); yield; na("rancho", rancho); yield; na("veu", veu); yield; na("mae", mae); yield; na("casulos", casulos); yield; na("torre", torre); yield; na("sul", atoleiro);
+  yield;
+  yield* breuNovos(S);
 }

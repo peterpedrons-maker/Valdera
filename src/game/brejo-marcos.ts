@@ -5,7 +5,7 @@ import { SURF } from "./surface";
 import { barrelGeo, hayGeo, merge, rng, woodpileGeo } from "./props";
 import { CELL, placed, standing, tube } from "./flora";
 import { type Site, ball, box, cyl, lathe, poleiro, pot, sack, smooth } from "./village";
-import { DRAW, instanced } from "./mapa";
+import { DRAW, instanced, repete } from "./mapa";
 import { CAIS, CAIS0, FZ, MARCOS_F as M, NIVEL, BEIRA, VOLTAS_F, agua as agua0, noCaminho as noCaminho0, tabua } from "../sim/data/brejo";
 import { ILHAS } from "../sim/data/ilhas";
 import { brejoNovos } from "./brejo-novos";
@@ -375,7 +375,7 @@ function dique(S: Site) {
     if (alt > 1) S.block(x, z + FZ, 0.6), sombra(S, x, z, 1.1, 0.35);
   }
   for (let i = 0; i < 26; i++) sacos.push(new THREE.Matrix4().compose(new THREE.Vector3(cx + 1 + (r() - 0.5) * 8, 0.02, cz - 6 + r() * 5 + FZ), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 6, (r() - 0.5) * 0.4)), new THREE.Vector3(1, 0.9, 1)));
-  S.g.add(instanced(merge([smooth(ball(0.36), "#94835e", [0, 0.1, 0], [1.05, 0.42, 0.66], "#cfc096", DETAIL.cloth), smooth(ball(0.08), "#94835e", [0.36, 0.12, 0], [1, 0.8, 1.6], "#cfc096", DETAIL.cloth)]), S.mat, sacos, true, DRAW.mid));
+  S.g.add(repete(merge([smooth(ball(0.36), "#94835e", [0, 0.1, 0], [1.05, 0.42, 0.66], "#cfc096", DETAIL.cloth), smooth(ball(0.08), "#94835e", [0.36, 0.12, 0], [1, 0.8, 1.6], "#cfc096", DETAIL.cloth)]), S.mat, sacos));
   // pás fincadas, uma por pessoa; o carrinho; a estaca-mestra que quebrou
   for (let i = 0; i < 9; i++) { const x = cx - 13 + i * 1.5, z = cz - 6.4 + Math.sin(i * 2) * 0.4; if (Math.abs(x - cx - 1) > 3 && !noCaminho(x, z + FZ, 0.5)) p.push(...mv([pau([0, 0.75, 0], 1.3, 0.035, [0, 0, (r() - 0.5) * 0.3], "#8a6440", "#b88e5e"), ferro(box(0.24, 0.36, 0.04), [0, 0.08, 0]), pau([0, 1.4, 0], 0.26, 0.03, [0, 0, 1.57], "#8a6440", "#b88e5e")], x, z, r() * 3)); }
   p.push(...mv([velha(0.9, 0.09, 1.2, [0, 0.5, 0]), ...[-1, 1].map((s) => velha(0.07, 0.36, 1.3, [s * 0.46, 0.66, 0], [0, 0, s * -0.3])), ...[-1, 1].map((s) => pau([s * 0.36, 0.5, 1.1], 1.4, 0.035, [1.5, 0, 0])), smooth(new THREE.TorusGeometry(0.28, 0.06, 6, 16), VE, [0, 0.3, -0.85], 1, VET, DETAIL.wood, [0, Math.PI / 2, 0])], cx + 9, cz - 5.6, 0.7), pau([cx - 2.6, 0.7, cz - 9.6], 1.7, 0.22, [0, 0, -0.35], VE, VET), pau([cx + 4.8, 0.55, cz - 9.2], 1.4, 0.22, [0, 0, 0.4], VE, VET));
@@ -438,11 +438,12 @@ function aterro(S: Site) {
   p.push(...mv([pc(arch(2.6, 1.7, 0.9), C.cut, [0, 0, 0], { surf: SURF.cantaria, top: C.cutT })].map((g) => g.rotateX(-1.25)), 1.2, -108.6, 0.5, 0.35), pedra(1.5, 0.8, 1, [3.6, 0.3, -110.4], [0.2, 0.5, 0.1], 2), pedra(1.1, 0.7, 0.9, [4.6, 0.25, -108.2], [0, 1.1, 0.2], 4), smooth(new THREE.CylinderGeometry(0.42, 0.42, 1.8, 14, 1, true), BAR, [3.2, 0.36, -107.4], 1, BART, DETAIL.plaster, [0, 0.7, 1.57]));
   add(S, p), sombra(S, 1.6, -108.8, 1.9), sombra(S, 3.9, -109, 1.9);
 }
-export function buildMarcosBrejo(S: Site, spin: WorldBuild["spinners"]) {
+export function* buildMarcosBrejo(S: Site, spin: WorldBuild["spinners"]): Generator<void> {
   const na = (id: string, ...f: ((S: Site) => void)[]) => { [IX, IZ] = ILHAS.brejo.desl(id); naIlha(S, "brejo", FZ, noCaminho0, id, ...f); IX = IZ = 0; };
   usaMapa(FZ, noCaminho0);
   passarelas(S);
-  na("norte", aterro), na("porto", porto), na("arrozal", arrozal), na("talhas", talhas), na("curral", curral), na("varal", varal), na("eira", eira), na("canoas", canoas), na("varzea", varzea), na("alambique", alambique);
-  na("jangada", jangada), na("tanques", tanques), na("coreto", coreto), na("dique", dique), na("sul", (D) => moinho(D, spin), comporta);
-  brejoNovos(S);
+  na("norte", aterro); yield; na("porto", porto); yield; na("arrozal", arrozal); yield; na("talhas", talhas); yield; na("curral", curral); yield; na("varal", varal); yield; na("eira", eira); yield; na("canoas", canoas); yield; na("varzea", varzea); yield; na("alambique", alambique);
+  na("jangada", jangada); yield; na("tanques", tanques); yield; na("coreto", coreto); yield; na("dique", dique); yield; na("sul", (D) => moinho(D, spin), comporta);
+  yield;
+  yield* brejoNovos(S);
 }

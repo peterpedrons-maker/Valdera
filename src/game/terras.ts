@@ -18,7 +18,7 @@ import type { WorldBuild } from "./world";
 // Os mapas ao ar livre fora do Vale: o que o Game precisa saber de cada um. São montados só na primeira visita.
 // Mapa novo: dados em sim/data, desenho em game, passagem em passagens.ts e uma linha aqui.
 export interface Terra {
-  build(g: THREE.Group): WorldBuild;
+  build(g: THREE.Group): Generator<void, WorldBuild>; // aos pedaços: cada `yield` é um respiro pra tela
   half: number;
   cz: number;
   chegada: [number, number];

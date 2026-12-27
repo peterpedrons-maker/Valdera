@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import type { Plant } from "./flora";
 import { type GroundFns, type GroundMem, paintGround } from "./props";
-import { buildGrass, grassData, type GrassFns } from "./grass";
+import { type Grass, buildGrass, grassData, type GrassFns } from "./grass";
 import { terrainH } from "../sim/terrain";
 
 // OFICINA DE MAPAS: o que todo mapa ao ar livre usa. Instâncias em blocos com distância de desenho, plantas,
@@ -17,32 +17,31 @@ import { terrainH } from "../sim/terrain";
 const CHUNK = 32;
 // distância de desenho por bloco de instâncias: a câmera de cima só vê uns 15 m em volta; a sobra
 // é pra árvore alta e pra sombra que entram na tela vindo de fora.
-export type Cull = { mesh: THREE.Object3D; x: number; z: number; r: number; em?: Cull }[]; // `em`: o que tem dentro da quadra
-const QUADRA = 128; // as quadras longe somem inteiras: num mapa grande são milhares de blocos
+// Num mapa grande são quinze mil blocos: a malha de cada um só nasce quando você chega perto, e é solta quando a quadra fica longe.
+interface Corte { mesh: THREE.Object3D | null; x: number; z: number; r: number; em?: Cull; faz?: () => THREE.InstancedMesh } // `em`: o que tem dentro da quadra
+export type Cull = Corte[];
+const QUADRA = 128; // as quadras longe somem inteiras
 let CULL: Cull = [];
 // cada mapa junta as suas malhas numa lista própria
 export const novaLista = (): Cull => (CULL = []);
 export const DRAW = { big: 34, mid: 24, small: 18 };
+const maior = (e: ArrayLike<number>) => Math.sqrt(Math.max(e[0] ** 2 + e[1] ** 2 + e[2] ** 2, e[4] ** 2 + e[5] ** 2 + e[6] ** 2, e[8] ** 2 + e[9] ** 2 + e[10] ** 2));
 export function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, mats: THREE.Matrix4[], shadow = true, cullR = DRAW.big, chunk = CHUNK) {
-  const group = new THREE.Group();
-  const cells = new Map<string, THREE.Matrix4[]>();
-  const v = new THREE.Vector3();
+  const group = new THREE.Group(), cells = new Map<string, THREE.Matrix4[]>();
   for (const m of mats) {
-    v.setFromMatrixPosition(m);
-    const k = `${Math.floor(v.x / chunk)},${Math.floor(v.z / chunk)}`;
+    const k = `${Math.floor(m.elements[12] / chunk)},${Math.floor(m.elements[14] / chunk)}`;
     (cells.get(k) ?? cells.set(k, []).get(k)!).push(m);
   }
-  const quadras = new Map<string, { g: THREE.Group; em: Cull }>();
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const b = geo.boundingSphere!, v = new THREE.Vector3(), quadras = new Map<string, { g: THREE.Group; em: Cull }>();
   for (const list of cells.values()) {
-    const m = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((x, i) => m.setMatrixAt(i, x));
-    m.computeBoundingSphere();
-    m.castShadow = shadow;
-    m.receiveShadow = true;
+    const dados = new Float32Array(list.length * 16), n = list.length, caixa = new THREE.Box3(), esfera = new THREE.Sphere();
+    list.forEach((m, i) => (m.toArray(dados, i * 16), caixa.expandByPoint(v.copy(b.center).applyMatrix4(m))));
+    caixa.getCenter(esfera.center);
+    for (const m of list) esfera.radius = Math.max(esfera.radius, v.copy(b.center).applyMatrix4(m).distanceTo(esfera.center) + b.radius * maior(m.elements));
     // o relevo é somado no shader: sobe a esfera junto (a folga cobre a inclinação dentro do bloco)
-    const c = m.boundingSphere!.center;
-    c.y += terrainH(c.x, c.z);
-    m.boundingSphere!.radius += 6;
+    const c = esfera.center;
+    c.y += terrainH(c.x, c.z), (esfera.radius += 6);
     const k = `${Math.floor(c.x / QUADRA)},${Math.floor(c.z / QUADRA)}`;
     let q = quadras.get(k);
     if (!q) {
@@ -50,18 +49,45 @@ export function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, mats: 
       group.add(q.g);
       CULL.push({ mesh: q.g, x: (Math.floor(c.x / QUADRA) + 0.5) * QUADRA, z: (Math.floor(c.z / QUADRA) + 0.5) * QUADRA, r: cullR + QUADRA * 0.71 + chunk, em: q.em });
     }
-    q.g.add(m);
-    q.em.push({ mesh: m, x: c.x, z: c.z, r: cullR + m.boundingSphere!.radius });
+    q.em.push({
+      mesh: null, x: c.x, z: c.z, r: cullR + esfera.radius,
+      faz() {
+        const m = new THREE.InstancedMesh(geo, mat, 0);
+        m.instanceMatrix = new THREE.InstancedBufferAttribute(dados, 16);
+        m.count = n, (m.boundingSphere = esfera), (m.castShadow = shadow), (m.receiveShadow = true), (m.matrixAutoUpdate = false);
+        return m;
+      },
+    });
   }
   return group;
 }
+// peças repetidas num lugar só, desenhadas dentro do grupo desse lugar (sem lista de distância)
+export function repete(geo: THREE.BufferGeometry, mat: THREE.Material, mats: THREE.Matrix4[]) {
+  const m = new THREE.InstancedMesh(geo, mat, mats.length);
+  mats.forEach((x, i) => m.setMatrixAt(i, x)), m.computeBoundingSphere(), (m.boundingSphere!.radius += 8), (m.castShadow = m.receiveShadow = true);
+  return m;
+}
 // distância de desenho: esconde o que está longe de `cam`
-export function corta(l: Cull, cam: THREE.Vector3, k: number) {
+export function corta(l: Cull, cam: THREE.Vector3, k: number, pai?: THREE.Object3D) {
   for (const c of l) {
-    const perto = (c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < c.r * (c.em ? 1 : k));
-    if (perto && c.em) corta(c.em, cam, k);
+    const d = Math.hypot(c.x - cam.x, c.z - cam.z), perto = d < c.r * (c.em ? 1 : k);
+    if (perto && !c.mesh && c.faz) pai!.add((c.mesh = c.faz())), c.mesh.updateMatrixWorld();
+    if (c.mesh) c.mesh.visible = perto;
+    if (!c.em) continue;
+    if (perto) corta(c.em, cam, k, c.mesh!);
+    else if (d > c.r + 48 && c.mesh!.children.length) solta(c.em);
   }
 }
+// devolve a memória do que ficou pra trás; se você voltar, nasce de novo
+function solta(l: Cull) {
+  for (const c of l) if (c.mesh && c.faz) c.mesh.removeFromParent(), (c.mesh as THREE.InstancedMesh).dispose(), (c.mesh = null);
+}
+export const soltaTudo = (l: Cull) => l.forEach((c) => c.em && solta(c.em));
+// mapa que ficou pra trás sai da placa de vídeo inteiro. Se você voltar, cada coisa sobe de novo quando aparecer
+export const daPlaca = (g: THREE.Object3D) => g.traverse((o) => {
+  const q = (o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry;
+  if (q && Object.values(q.attributes).every((a) => a.array)) q.dispose(); // casa já entregou a cópia da memória pra placa: essa fica
+});
 export const mtx = (x: number, y: number, z: number, s: number, ry: number, sy = s) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, sy, s));
 
@@ -70,7 +96,7 @@ export function variants(make: (seed: number) => THREE.BufferGeometry, seeds: nu
   const lists: THREE.Matrix4[][] = seeds.map(() => []);
   return {
     add: (m: THREE.Matrix4, r: number) => lists[Math.floor(r * geos.length) % geos.length].push(m),
-    build: (g: THREE.Group, mat: THREE.Material, shadow = true, cullR = DRAW.big) => geos.forEach((geo, i) => lists[i].length && g.add(instanced(geo, mat, lists[i], shadow, cullR))),
+    build: (g: THREE.Group, mat: THREE.Material, shadow = true, cullR = DRAW.big) => geos.forEach((geo, i) => { if (lists[i].length) g.add(instanced(geo, mat, lists[i], shadow, cullR)), (lists[i] = []); }),
   };
 }
 
@@ -88,6 +114,7 @@ export class Plants {
       if (geo.wood) g.add(instanced(geo.wood, mat, list, shadow, cullR, chunk));
       g.add(instanced(geo.leaves, leafMat, list, shadow, cullR, chunk));
     }
+    this.lists.clear(); // os blocos já têm a cópia deles: dezenas de milhares de matrizes soltas pesam
   }
 }
 
@@ -203,17 +230,21 @@ export class GroundChunks {
 }
 
 
+// montar um mapa é trabalho de segundos: cada parte para num `yield`, e quem chama decide se respira ali (Game.viaja) ou vai direto
+export function tudo<T>(g: Generator<void, T>): T {
+  for (;;) { const r = g.next(); if (r.done) return r.value; }
+}
 // ------------------------------------------------------------------ solo de um mapa
 // Sombra de contato, manchas sem capim, chão de longe, blocos de perto e grama, em volta de (ox, oz).
 export class Solo {
   readonly R: number;
   private AN: number;
-  private aoMap: Float32Array;
+  private aoMap: Uint8Array; // 0 a 255: é só uma sombra macia, e em número quebrado passava de 10 MB
   private bareSpots: [number, number, number][] = [];
   constructor(readonly ox: number, readonly oz: number, readonly half: number) {
     this.R = half + 16;
     this.AN = this.R * 4;
-    this.aoMap = new Float32Array(this.AN * this.AN);
+    this.aoMap = new Uint8Array(this.AN * this.AN);
   }
   shade = (x: number, z: number, r: number, k: number) => {
     const { AN, R, aoMap } = this, X = x - this.ox, Z = z - this.oz;
@@ -222,23 +253,23 @@ export class Solo {
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
         const d = Math.hypot(i / 2 - R - X, j / 2 - R - Z) / r;
-        if (d < 1) aoMap[j * AN + i] = 1 - (1 - aoMap[j * AN + i]) * (1 - k * (1 - d) * (1 - d * 0.4));
+        if (d < 1) aoMap[j * AN + i] = 255.5 - (255 - aoMap[j * AN + i]) * (1 - k * (1 - d) * (1 - d * 0.4));
       }
   };
   ao = (x: number, z: number) => {
     const { AN, R, aoMap } = this;
     const fx = Math.max(0, Math.min(AN - 1.001, (x - this.ox + R) * 2)), fz = Math.max(0, Math.min(AN - 1.001, (z - this.oz + R) * 2));
     const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * AN + i;
-    return (aoMap[o] * (1 - u) + aoMap[o + 1] * u) * (1 - v) + (aoMap[o + AN] * (1 - u) + aoMap[o + AN + 1] * u) * v;
+    return ((aoMap[o] * (1 - u) + aoMap[o + 1] * u) * (1 - v) + (aoMap[o + AN] * (1 - u) + aoMap[o + AN + 1] * u) * v) / 255;
   };
   bare = (x: number, z: number, r: number) => void this.bareSpots.push([x, z, r]);
 
   // no fim de tudo: pinta o chão de longe, prepara os blocos de perto e planta a grama
-  fecha(g: THREE.Group, fns: GroundFns, grama: GrassFns, start: { x: number; z: number }, fundo = -0.14, seg = 88) {
+  *fecha(g: THREE.Group, fns: GroundFns, grama: GrassFns, start: { x: number; z: number }, fundo = -0.14, seg = 88): Generator<void, { ground: GroundChunks; grass: Grass }> {
     const { R, ox, oz } = this, BN = R * 2 * (R > 300 ? 1 : 2); // mapa grande: 1 ponto por metro no chão de longe (o de perto é pintado em blocos)
     if (R > 300) seg = Math.round(seg * R / 176);
     const baseImg = new Uint8ClampedArray(BN * BN * 4);
-    paintGround(baseImg, BN, ox - R, oz - R, R * 2, 0, BN, fns);
+    for (let r = 0, mem = {}; r < BN; r += 16, yield) paintGround(baseImg, BN, ox - R, oz - R, R * 2, r, Math.min(BN, r + 16), fns, undefined, undefined, mem);
     const baseMap = new THREE.DataTexture(new Uint8Array(baseImg.buffer), BN, BN);
     baseMap.colorSpace = THREE.SRGBColorSpace;
     baseMap.magFilter = THREE.LinearFilter;
@@ -254,6 +285,7 @@ export class Solo {
     // no pé de barranco a malha grossa faria uma rampa e furaria o chão de perto: ali ela desce pro nível de baixo
     const passo = (R * 2) / seg;
     for (let i = 0; i < ps.count; i++) {
+      if (i % 6000 === 0) yield;
       const x = ps.getX(i) + ox, z = ps.getZ(i) + oz, h = terrainH(x, z);
       let lo = h;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) lo = Math.min(lo, terrainH(x + a * passo, z + b * passo), terrainH(x + a * passo * 0.5, z + b * passo * 0.5));
@@ -266,7 +298,8 @@ export class Solo {
     base.renderOrder = 2; // e o chão de longe por último: perto de você ele está todo debaixo do outro
     g.add(base);
     const ground = new GroundChunks(g, fns, ox, oz, this.half + 40);
-    ground.update(start.x, start.z, 1e9, 12);
+    yield;
+    do { ground.update(start.x, start.z, 24, 12); yield; } while (PINCEL.falta);
     const bareMap = new Float32Array((R * 2) ** 2);
     for (const [x, z, r] of this.bareSpots)
       for (let j = Math.floor(z - r); j <= z + r; j++)
@@ -277,7 +310,7 @@ export class Solo {
           bareMap[v * R * 2 + u] = Math.max(bareMap[v * R * 2 + u], k);
         }
     const small = typeof window !== "undefined" && window.innerWidth < 900;
-    const grass = buildGrass(grassData((x, z) => bareMap[Math.floor(z - oz + R) * R * 2 + Math.floor(x - ox + R)], grama, ox, oz, R), baseMap, small ? 2 : 4.2, ox, oz, R);
+    const grass = buildGrass(yield* grassData((x, z) => bareMap[Math.floor(z - oz + R) * R * 2 + Math.floor(x - ox + R)], grama, ox, oz, R), baseMap, small ? 2 : 4.2, ox, oz, R);
     g.add(grass.mesh);
     return { ground, grass };
   }
@@ -296,11 +329,11 @@ export function cercaViva(id: Mapa, cz: number, rnd: () => number, livre: (x: nu
 }
 
 // minimapa: 1 pixel por metro. Fora do contorno, o desenho escurece: ali não se vai
-export function desenhaMini(ox: number, oz: number, half: number, cor: (x: number, z: number) => [number, number, number]) {
+export function* desenhaMini(ox: number, oz: number, half: number, cor: (x: number, z: number) => [number, number, number]): Generator<void, { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }> {
   const S = half * 2, c = document.createElement("canvas");
   c.width = c.height = S;
   const ctx = c.getContext("2d")!, img = ctx.createImageData(S, S);
-  for (let py = 0; py < S; py++)
+  for (let py = 0; py < S; py++, py % 24 || (yield))
     for (let px = 0; px < S; px++) img.data.set([...cor(ox + px - half + 0.5, oz + py - half + 0.5), 255], (py * S + px) * 4);
   ctx.putImageData(img, 0, 0);
   return { canvas: c, ctx };

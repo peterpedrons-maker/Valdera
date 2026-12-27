@@ -28,7 +28,7 @@ const feitos = new Set<number>();
 
 const camada = faixaDe;
 // calcula o mapa onde está `z` (uma vez só); chame antes de desenhar o mapa
-export function preparaRelevo(z: number) {
+export function* preparaRelevoAosPoucos(z: number): Generator<void> {
   const k = camada(z);
   if (feitos.has(k)) return;
   feitos.add(k);
@@ -36,7 +36,7 @@ export function preparaRelevo(z: number) {
   const perto = CZ[k] - FAIXA / 2 + 0.01, longe = CZ[k] + FAIXA / 2 - 0.01, e = PASSO[k];
   const daqui = TODOS_BARRANCOS.map((p, b) => ({ x: p.x, z: p.z, a: BARRANCO_CAIXA(p.rx) + e / 2, c: BARRANCO_CAIXA(p.rz) + e / 2, b, k: camada(p.z) })).filter((q) => q.k === k);
   let o = k * N * N * 2;
-  for (let j = 0; j < N; j++)
+  for (let j = 0; j < N; j++, j % 24 || (yield))
     for (let i = 0; i < N; i++, o += 2) {
       const x = (i - MEIO) * e, w = (j - MEIO) * e + CZ[k], zz = Math.max(perto, Math.min(longe, w));
       dados[o] = relevoCru(x, zz);
@@ -53,7 +53,7 @@ export const poeRelevo = (sh: { uniforms: Record<string, THREE.IUniform> }) => v
 THREE.Material.prototype.onBeforeCompile = function (sh) {
   poeRelevo(sh);
 };
-preparaRelevo(0);
+for (const _ of preparaRelevoAosPoucos(0));
 
 const f = (v: number) => v.toFixed(5);
 export const RELEVO_GLSL = /* glsl */ `

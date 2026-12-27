@@ -176,6 +176,6 @@ function beira(S: Site) {
   barraca(S, -40, 280, 0.7, "#7a6a48", "#ac9a6c"), fogo(S, -36, 283, 0.8), barraca(S, 160, 20, 2, "#5e6a48", "#8c9a68"), fogo(S, 156, 24, 0.8), barraca(S, -250, -130, 1, "#6a4a3a", "#9a7458"), fogo(S, -246, -127, 0.8);
   placa(S, estradaX(300) + 4, 300, [0, Math.PI / 2]), placa(S, estradaX(4) - 4, 4, [Math.PI, Math.PI / 2]), placa(S, estradaX(-46) + 4.2, -44, [0, Math.PI / 2]), placa(S, estradaX(-298) + 4, -296, [0, Math.PI, Math.PI / 2]);
 }
-export function estradaNovos(S: Site) {
-  for (const f of [legua1, trigo, ursos, matadouro, legiao, carvoaria, polvora, cabras, lancas, ermida, tulha, muda, legua10, alfandega, olheiros, legua7, beira]) f(S);
+export function* estradaNovos(S: Site): Generator<void> {
+  for (const f of [legua1, trigo, ursos, matadouro, legiao, carvoaria, polvora, cabras, lancas, ermida, tulha, muda, legua10, alfandega, olheiros, legua7, beira]) f(S), yield;
 }

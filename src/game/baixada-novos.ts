@@ -153,6 +153,6 @@ function beira(S: Site) {
   add(S, meda(S, BZ, 30, 296, 0.7, false, 718)), barraca(S, -276, 150, 0.8, "#6a6a5a", "#98967e"), fogo(S, -272, 153, 0.8), add(S, [matacao(0, 0.1, 0, [1.3, 1, 1.1], 719), matacao(1.6, 0.1, 0.8, [0.8, 0.6, 0.7], 720)], 60, -190);
   placa(S, baixadaX(170) - 3.6, 173, [Math.PI, Math.PI / 2, -Math.PI / 2]), placa(S, baixadaX(262) + 4, 259, [0, Math.PI]), placa(S, 286, -4, [0, Math.PI, Math.PI / 2]), placa(S, -226, 182, [Math.PI, 0, Math.PI / 2]);
 }
-export function baixadaNovos(S: Site) {
-  for (const f of [pombal, cera, mortalha, horta, lavadeiras, barranco, caixoes, paletos, coro, ossario, breu, carretas, canil, estatuas, vigilia, beira]) f(S);
+export function* baixadaNovos(S: Site): Generator<void> {
+  for (const f of [pombal, cera, mortalha, horta, lavadeiras, barranco, caixoes, paletos, coro, ossario, breu, carretas, canil, estatuas, vigilia, beira]) f(S), yield;
 }

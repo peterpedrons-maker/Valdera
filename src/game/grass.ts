@@ -23,10 +23,10 @@ export interface GrassFns {
 const L = 34;
 
 // R = densidade de grama, G = densidade de flor, B = espécie (0..3), A = altura
-export function grassData(blocked: (x: number, z: number) => number, F: GrassFns, ox: number, oz: number, R: number): THREE.DataTexture {
+export function* grassData(blocked: (x: number, z: number) => number, F: GrassFns, ox: number, oz: number, R: number): Generator<void, THREE.DataTexture> {
   const S = R * 2;
   const d = new Uint8Array(S * S * 4);
-  for (let j = 0; j < S; j++)
+  for (let j = 0; j < S; j++, j % 24 || (yield))
     for (let i = 0; i < S; i++) {
       const x = ox + i - R + 0.5, z = oz + j - R + 0.5;
       const o = (j * S + i) * 4;

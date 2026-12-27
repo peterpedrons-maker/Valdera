@@ -50,8 +50,24 @@ export const lathe = (pts: [number, number][], seg = 10) => new THREE.LatheGeome
 export const pot = (color: string, p: V3, s = 1) => smooth(lathe([[0.001, 0], [0.13, 0], [0.2, 0.12], [0.2, 0.24], [0.11, 0.36], [0.15, 0.42], [0.12, 0.41]]), color, p, s, undefined, DETAIL.plaster);
 export const sack = (color: string, p: V3, s = 1) => smooth(lathe([[0.001, 0], [0.26, 0.02], [0.3, 0.2], [0.22, 0.42], [0.09, 0.5], [0.14, 0.6], [0.001, 0.56]]), color, p, s, undefined, DETAIL.cloth);
 
+// normal em 1 byte e cor em 2: um mapa grande tem dois milhões de pontos de construção, e assim eles ocupam três quartos do espaço,
+// na memória e na placa de vídeo
+export function compacta(g: Geo): Geo {
+  const n = g.attributes.normal as THREE.BufferAttribute | undefined, c = g.attributes.color as THREE.BufferAttribute | undefined;
+  if (n?.array instanceof Float32Array && n.itemSize === 3) {
+    const a = new Int8Array(n.count * 4);
+    for (let i = 0; i < n.count; i++) for (let k = 0; k < 3; k++) a[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, n.array[i * 3 + k])) * 127);
+    g.setAttribute("normal", new THREE.BufferAttribute(a, 4, true));
+  }
+  if (c?.array instanceof Float32Array && c.itemSize === 3) {
+    const a = new Uint16Array(c.count * 4);
+    for (let i = 0; i < c.count; i++) { for (let k = 0; k < 3; k++) a[i * 4 + k] = Math.round(Math.max(0, Math.min(1, c.array[i * 3 + k])) * 65535); a[i * 4 + 3] = 65535; }
+    g.setAttribute("color", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), 3, 0, true)); // 3 de 4: com quatro o three trocaria de programa
+  }
+  return g;
+}
 export const add = (S: Site, parts: Geo[], x = 0, z = 0, ry = 0, mat = S.mat) => {
-  const m = new THREE.Mesh(merge(parts), mat);
+  const m = new THREE.Mesh(compacta(merge(parts)), mat);
   m.position.set(x, -0.05, z);
   m.rotation.y = ry;
   m.castShadow = m.receiveShadow = true;

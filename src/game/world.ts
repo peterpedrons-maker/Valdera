@@ -5,7 +5,7 @@ import {
   box, piece, rng, scarecrowGeo, shrineGeo, stumpGeo,
 } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mesh, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mesh, mtx, novaLista, tudo, variants } from "./mapa";
 import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { buildWater } from "./water";
@@ -531,10 +531,10 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   for (const [x, z, r] of [[FARM.x - 3, FARM.z, 8], [FARM.x + 3, FARM.z, 8], [MILL.x, MILL.z, 5.5]] as const) shade(x, z, r, 0.8), bare(x, z, r * 0.62);
   const trod = (x: number, z: number) => CAVE_ENTRANCES.reduce((k, e) => Math.max(k, 1 - Math.hypot((x - e.x) / 2.6, (z - e.z - 0.8) / 2.2)), yard(x, z));
   const fns: GroundFns = { nearestRoad, water, inWheat, forest, plaza, paved, yard: trod, biome, ao };
-  const { ground, grass } = solo.fecha(g, fns, { limit: (x, z) => z > WALL_Z - 1.2 || !!casaEm(Math.round(x), Math.round(z)), field: inWheat, nearestRoad, waterAt, forest, biome, plaza, yard, flowersAt }, START);
+  const { ground, grass } = tudo(solo.fecha(g, fns, { limit: (x, z) => z > WALL_Z - 1.2 || !!casaEm(Math.round(x), Math.round(z)), field: inWheat, nearestRoad, waterAt, forest, biome, plaza, yard, flowersAt }, START));
 
   // ---- minimapa: 1 pixel por metro, mesmas regras do chão
-  const { canvas: minimap, ctx } = desenhaMini(0, 0, MAP_HALF, (x, z) => {
+  const { canvas: minimap, ctx } = tudo(desenhaMini(0, 0, MAP_HALF, (x, z) => {
     const w = water(x, z);
     if (w.depth > 0) return onRoad(x, z) && PONTES.some((b) => Math.abs(z - b.z) < b.halfLen) ? [150, 110, 70] : [58, 112, 150];
     if (onRoad(x, z, 0.6)) return [176, 146, 104];
@@ -543,7 +543,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     if (z > WALL_Z - 1.5) return [130, 126, 140];
     const f = forest(x, z);
     return [Math.round(84 - f * 40), Math.round(136 - f * 50), Math.round(62 - f * 22)];
-  });
+  }));
   {
     ctx.fillStyle = "#b04a36";
     pintaCasas(ctx, casas, -MAP_HALF, -MAP_HALF);

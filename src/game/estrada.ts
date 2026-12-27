@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, daPlaca, soltaTudo, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcos } from "./estrada-marcos";
 import { flameMesh } from "./flame";
@@ -20,7 +20,7 @@ import type { Torch, WorldBuild } from "./world";
 // Estrada Velha: monta o desenho do segundo mapa (traçado em sim/data/estrada.ts, construções em estrada-marcos.ts).
 // Paleta própria: capim dourado e seco no meio, mata de outono a oeste, terra batida onde a quadrilha mora.
 const tmp = new THREE.Vector3();
-export function buildEstrada(scene: THREE.Object3D): WorldBuild {
+export function* buildEstrada(scene: THREE.Object3D): Generator<void, WorldBuild> {
   const rnd = rng(29), g = new THREE.Group();
   scene.add(g);
   const grid = new ObstacleGrid(), block = (x: number, z: number, r: number) => grid.add({ x, z, r });
@@ -50,11 +50,14 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
       return t;
     },
   };
-  buildMarcos(site);
+  yield* buildMarcos(site);
+  yield;
   const casas = montaCasas(site, casasDe(EZ));
   fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
+  yield;
   // tudo que é sólido no desenho vira parede; o caminho em si fica sempre livre onde não foi marcado à mão
   for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  yield;
   const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
   // ------------------------------------------------------------------ plantas
@@ -82,6 +85,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   });
   const deads: THREE.Matrix4[] = [], treeAt: { x: number; z: number; s: number }[] = [];
   for (let i = 0; i < 88000; i++) {
+    if (i % 4000 === 0) yield;
     const x = Math.round((rnd() - 0.5) * (EHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (EHALF * 2 + 22)), z = lz + EZ;
     const f = mata(x, z), cacada = spot(x, z);
     if (rnd() > (cacada ? 0 : f < 0.3 ? arvoreSo(x, z) : f * 0.75) || quieto(x, lz) || !clear(x, z, 2)) continue;
@@ -102,6 +106,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
     block(x, z, 0.36), shade(x, z, (pn ? 1.3 : bi ? 1.0 : 1.7) * s, 0.62), shade(x, z, 1.15, 0.7), bare(x, z, 0.61);
     treeAt.push({ x, z, s });
   }
+  yield;
   trees.build(g, mat, leafMat, true, DRAW.big, 22);
   g.add(instanced(deadTree(1), mat, deads.filter((_, i) => i % 2 === 0)), instanced(deadTree(2), mat, deads.filter((_, i) => i % 2 === 1)));
 
@@ -109,6 +114,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   const rocks = variants(rockCluster, [3, 4, 5, 6, 7, 8]), rolled = variants((s) => boulder(s, 2, "#857a6c", "#b8ac9a", null), [6, 9, 12]);
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
   for (let i = 0; i < 18000; i++) {
+    if (i % 4000 === 0) yield;
     const x = Math.round((rnd() - 0.5) * EHALF * 2.05), lz = Math.round((rnd() - 0.5) * EHALF * 2.05), z = lz + EZ;
     if (rnd() > 0.02 + Math.max(0, slope(x, z) - 0.12) * 2 + mata(x, z) * 0.1 + bioma(x, z).waste * 0.4 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.05 ? 2.2 + rnd() * 1.2 : 0.55 + rnd() * 0.35;
@@ -117,6 +123,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
     block(x, z, Math.max(0.35, 0.68 * s)), shade(x, z, 1.5 * s, 0.75), bare(x, z, 0.7 * s);
   }
   for (let i = 0; i < 27000; i++) {
+    if (i % 4000 === 0) yield;
     const x = (rnd() - 0.5) * EHALF * 2, lz = leitoZ(x) - 6 + rnd() * 12, k = leito(x, lz), z = lz + EZ;
     if (k <= 0 || noCaminho(x, z, 1) || Math.hypot(x - ATERRO.x, lz - ATERRO.z) < 5) continue;
     const q = rnd();
@@ -129,11 +136,13 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
     }
   }
   // onde a mata da beirada deixou vão, pedra e moita fecham
+  yield;
   cercaViva("estrada", EZ, rnd, (x, z) => grid.free(x, z, 0.27), (x, z, pedra, s) => {
     if (pedra) rocks.add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
     else low.add(["bushDry", "bushBerry", "bushRed"][Math.floor(rnd() * 3)], mtx(x, -0.05, z, s * 1.05, rnd() * 6.28));
     block(x, z, 0.45), shade(x, z, 1.3 * s, 0.65), bare(x, z, 0.6);
   });
+  yield;
   rocks.build(g, mat), rolled.build(g, mat, true, DRAW.mid);
 
   // ------------------------------------------------------------------ rasteiras
@@ -157,6 +166,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
     else if (q < 0.82) low.add("seco2", m);
     else thick(q < 0.92 ? "bushDry" : "bushLime");
   };
+  yield;
   for (const t of treeAt) {
     for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) {
       const a = rnd() * 6.28, d = 0.45 * t.s + rnd() * 2.4;
@@ -171,6 +181,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   }
   // touceiras de capim dourado em manchas, pelo campo
   for (let i = 0; i < 17000; i++) {
+    if (i % 4000 === 0) yield;
     const x = (rnd() - 0.5) * EHALF * 1.98, z = (rnd() - 0.5) * EHALF * 1.98 + EZ;
     if (mata(x, z) > 0.3 || Math.sin(x * 0.13 + 2) * Math.sin(z * 0.11) < -0.1 || !grid.free(x, z, 0.4, 0.3)) continue;
     for (let k = 0, n = 1 + rnd() * 3; k < n; k++) under(x + (rnd() - 0.5) * 2.4, z + (rnd() - 0.5) * 2.4);
@@ -178,18 +189,20 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
   if (stumps.length) g.add(instanced(stumpGeo(1), mat, stumps, true, DRAW.mid));
   if (logs.length) g.add(instanced(logGeo(2), mat, logs, true, DRAW.mid));
   if (shrooms.length) g.add(instanced(mushroomGeo(3), mat, shrooms, false, DRAW.small));
+  yield;
   low.build(g, mat, leafMat, false, DRAW.mid);
 
   // ------------------------------------------------------------------ chão, grama e minimapa
   const zero = () => 0, nada = () => false;
-  const { ground, grass } = solo.fecha(
+  yield;
+  const { ground, grass } = yield* solo.fecha(
     g,
     { nearestRoad: caminho, water: (x, z) => ({ depth: 0, bank: noCaminho(x, z, 0.4) ? 0 : Math.min(0.72, leito(x, z - EZ) * 2.2) }), inWheat: nada, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#83834a"), shade: tom("#6c6f3d"), dry: tom("#a69660"), forest: tom("#6a5c34"), olive: tom("#94743a"), moss: tom("#5a6438"), waste: tom("#8c7a54") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: noCaminho(x, z, 0.4) ? -99 : -1.25 - (0.32 - leito(x, z - EZ)) * 6 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA[0], z: CHEGADA[1] },
     -0.6, 88, // o chão de longe fica mais fundo: não pode furar o leito nem a beira dos barrancos
   );
-  const { canvas: minimap, ctx } = desenhaMini(0, EZ, EHALF, (x, z) => {
+  const { canvas: minimap, ctx } = yield* desenhaMini(0, EZ, EHALF, (x, z) => {
     if (noCaminho(x, z, 0.5)) return caminho(x, z).kind === "road" ? [190, 176, 150] : [168, 136, 92];
     if (leito(x, z - EZ) > 0) return [196, 178, 132];
     if (terreiro(x, z) > 0.25) return [138, 112, 78];
@@ -229,7 +242,7 @@ export function buildEstrada(scene: THREE.Object3D): WorldBuild {
       grass.setDensity(grassK);
       drawK = dk;
     },
-    larga: () => ground.larga(0, 0, -1),
+    larga: () => (ground.larga(0, 0, -1), soltaTudo(lista), daPlaca(g)),
     update(dt, focus, cam, player) {
       if ((tick = (tick + 1) % 6) === 0) corta(lista, cam, drawK);
       t += dt;

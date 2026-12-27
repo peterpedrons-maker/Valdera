@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
 import { CELL, boulder, bush, deadTree, floraAtlas, oak, rockCluster, rosette, standing, willow } from "./flora";
-import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, variants } from "./mapa";
+import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mtx, novaLista, daPlaca, soltaTudo, variants } from "./mapa";
 import { buildCliffs } from "./cliffs";
 import { buildMarcosBaixada } from "./baixada-marcos";
 import { flameMesh } from "./flame";
@@ -54,7 +54,7 @@ export function nevoa(g: THREE.Group, r: () => number, half: number, cz: number,
   return mat;
 }
 
-export function buildBaixada(scene: THREE.Object3D): WorldBuild {
+export function* buildBaixada(scene: THREE.Object3D): Generator<void, WorldBuild> {
   const rnd = rng(83), g = new THREE.Group();
   scene.add(g);
   const grid = new ObstacleGrid(), block = (x: number, z: number, r: number) => grid.add({ x, z, r });
@@ -84,11 +84,14 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
       return t;
     },
   };
-  buildMarcosBaixada(site);
+  yield* buildMarcosBaixada(site);
+  yield;
   const casas = montaCasas(site, casasDe(BZ));
   fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
+  yield;
   // tudo que é sólido no desenho vira parede
   for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
+  yield;
   const abre = reservaChao(casas, grid); // nada nasce dentro de casa nem na soleira
 
   // ------------------------------------------------------------------ plantas
@@ -110,6 +113,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
   });
   const deads: THREE.Matrix4[] = [], stumps: THREE.Matrix4[] = [], logs: THREE.Matrix4[] = [], shrooms: THREE.Matrix4[] = [], treeAt: { x: number; z: number; s: number }[] = [];
   for (let i = 0; i < 98000; i++) {
+    if (i % 4000 === 0) yield;
     const x = Math.round((rnd() - 0.5) * (BHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (BHALF * 2 + 22)), z = lz + BZ;
     const f = mata(x, z), sal = salgueiro(x, z);
     if (sal && rnd() < sal && !noCaminho(x, z, 1.4) && grid.free(x, z, 0.5, 2.4)) {
@@ -133,6 +137,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
     block(x, z, 0.36), shade(x, z, 1.5 * s, 0.68), shade(x, z, 1.15, 0.7), bare(x, z, 0.61);
     treeAt.push({ x, z, s });
   }
+  yield;
   trees.build(g, mat, leafMat, true, DRAW.big, 22);
   for (let k = 0; k < 3; k++) { const l = deads.filter((_, i) => i % 3 === k); if (l.length) g.add(instanced(deadTree(k + 1), mat, l)); }
 
@@ -140,6 +145,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
   const rocks = variants(rockCluster, [3, 4, 5, 6, 7, 8]), barro = variants((s) => boulder(s, 2, "#6a5a48", "#94806a", null, 0.45), [6, 9, 12]);
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
   for (let i = 0; i < 25000; i++) {
+    if (i % 4000 === 0) yield;
     const x = Math.round((rnd() - 0.5) * BHALF * 2.05), lz = Math.round((rnd() - 0.5) * BHALF * 2.05), z = lz + BZ, w = lagoa(x, z);
     if (rnd() > 0.018 + Math.max(0, slope(x, z) - 0.1) * 2.2 + mata(x, z) * 0.05 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.05 ? 1.8 + rnd() * 1.1 : 0.45 + rnd() * 0.4;
@@ -148,11 +154,13 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
     block(x, z, Math.max(0.35, 0.68 * s)), shade(x, z, 1.5 * s, 0.75), bare(x, z, 0.7 * s);
   }
   // onde a mata da beirada deixou vão, pedra e moita fecham
+  yield;
   cercaViva("baixada", BZ, rnd, (x, z) => grid.free(x, z, 0.27), (x, z, pedra, s) => {
     if (pedra) rocks.add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
     else low.add(["bushDry", "bushDry", "bushRed"][Math.floor(rnd() * 3)], mtx(x, -0.05, z, s * 1.05, rnd() * 6.28));
     block(x, z, 0.45), shade(x, z, 1.3 * s, 0.65), bare(x, z, 0.6);
   });
+  yield;
   rocks.build(g, mat), barro.build(g, mat, true, DRAW.mid);
 
   // ------------------------------------------------------------------ rasteiras
@@ -169,6 +177,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
     else if (q < 0.93) low.add("palha2", m);
     else thick(q < 0.965 ? "bushDry" : "bushRed");
   };
+  yield;
   for (const t of treeAt) {
     for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) {
       const a = rnd() * 6.28, d = 0.45 * t.s + rnd() * 2.4;
@@ -182,6 +191,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
     }
   }
   for (let i = 0; i < 28000; i++) {
+    if (i % 4000 === 0) yield;
     const x = (rnd() - 0.5) * BHALF * 1.98, z = (rnd() - 0.5) * BHALF * 1.98 + BZ;
     if (mata(x, z) > 0.3 || rnd() > 0.42 || Math.sin(x * 0.11 + 2) * Math.sin(z * 0.09 + 1) < -0.15 || !grid.free(x, z, 0.4, 0.3)) continue;
     for (let k = 0, n = 1 + rnd() * 3; k < n; k++) under(x + (rnd() - 0.5) * 2.4, z + (rnd() - 0.5) * 2.4);
@@ -194,6 +204,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
   if (stumps.length) g.add(instanced(stumpGeo(1), mat, stumps, true, DRAW.mid));
   if (logs.length) g.add(instanced(logGeo(2), mat, logs, true, DRAW.mid));
   if (shrooms.length) g.add(instanced(mushroomGeo(5), mat, shrooms, false, DRAW.small));
+  yield;
   low.build(g, mat, leafMat, false, DRAW.mid);
   // mais grossa onde é baixo: lagoa, covas, vala, roça. Nenhuma na porteira, onde tem fogo aceso
   const I = ILHAS.baixada, baixo: [number, number, number][] = [[...I.leva(-56, -82), 20], [...I.leva(66, -60), 22], [...I.leva(88, 4), 17], [...NOVOS_B.ossario, 18], [...NOVOS_B.carretas, 18], [...NOVOS_B.estatuas, 20]];
@@ -204,14 +215,15 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
 
   // ------------------------------------------------------------------ chão, grama e minimapa
   const zero = () => 0;
-  const { ground, grass } = solo.fecha(
+  yield;
+  const { ground, grass } = yield* solo.fecha(
     g,
     { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: naRoca, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#948550"), shade: tom("#746a40"), dry: tom("#b09c60"), forest: tom("#4c4a34"), olive: tom("#7c6e40"), moss: tom("#56583a"), waste: tom("#6e5e48") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: (x, z) => naRoca(x, z) || lagoa(x, z) > 0.45, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: (x, z) => Math.max(terreiro(x, z), lajes(x, z)), flowersAt: flores },
     { x: CHEGADA_B[0], z: CHEGADA_B[1] },
     -0.6, 88,
   );
-  const { canvas: minimap, ctx } = desenhaMini(0, BZ, BHALF, (x, z) => {
+  const { canvas: minimap, ctx } = yield* desenhaMini(0, BZ, BHALF, (x, z) => {
     if (noCaminho(x, z, 0.5)) return caminho(x, z).kind === "road" ? [186, 170, 138] : [152, 128, 94];
     if (naRoca(x, z)) return Math.floor(z) % 3 ? [84, 64, 46] : [104, 82, 58];
     const l = lagoa(x, z);
@@ -236,7 +248,7 @@ export function buildBaixada(scene: THREE.Object3D): WorldBuild {
       grass.setDensity(grassK);
       drawK = dk;
     },
-    larga: () => ground.larga(0, 0, -1),
+    larga: () => (ground.larga(0, 0, -1), soltaTudo(lista), daPlaca(g)),
     update(dt, focus, cam, player) {
       if ((tick = (tick + 1) % 6) === 0) corta(lista, cam, drawK);
       t += dt;
