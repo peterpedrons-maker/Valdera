@@ -1052,10 +1052,17 @@ export function offhandGeometry(id: WeaponId, variant = 0): Geo | null {
   return g;
 }
 // a arma inteira numa malha só, pros ícones: machados cruzados, varinha com o orbe do lado
+// junta malhas de origens diferentes (torno, escultura): só o que todas têm em comum
+function junta(gs: Geo[]): Geo {
+  const l = gs.map((g) => (g.index ? g.toNonIndexed() : g));
+  for (const g of l) for (const a of Object.keys(g.attributes)) if (!l.every((q) => q.attributes[a])) g.deleteAttribute(a);
+  return mergeGeometries(l)!;
+}
 export function weaponPhoto(id: WeaponId, variant = 0): Geo {
   const g = weaponGeometry(id, variant).clone(), off = offhandGeometry(id, variant)?.clone();
   if (!off) return g;
-  if (id === "bell") return mergeGeometries([livroTema(variant >= 30 ? variant : 48 + Math.min(2, variant), true).translate(-0.06, 0, 0.03), g.scale(1.05, 1.05, 1.05).rotateY(2.5).translate(0.15, 0.09, 0.06)])!;
+  // o livro aberto de frente, de pé, e a sineta na quina
+  if (id === "bell") return junta([livroTema(variant >= 30 ? variant : 48 + Math.min(2, variant)).scale(1.3, 1.3, 1.3).rotateZ(-0.12), g.scale(1.1, 1.1, 1.1).rotateY(0.62).translate(0.12, 0.13, 0.03)]);
   if (id === "wand") return mergeGeometries([g.translate(-0.06, 0, 0), off.rotateX(Math.PI / 2).translate(0.13, 0, 0.16)])!;
   return mergeGeometries([g.translate(0, 0, -0.16).rotateY(0.62).translate(0, 0.03, 0), off.translate(0, 0, -0.16).rotateY(-0.62).translate(0, -0.03, 0)])!;
 }

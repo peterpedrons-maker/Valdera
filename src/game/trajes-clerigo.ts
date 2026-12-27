@@ -32,8 +32,9 @@ function mitra(c: Ctx, m: string, e: string, f: string, alto = 0.25) {
   const y0 = 0.205;
   c.hat.push(cone(H(0, y0, -0.012), H(0, y0 + alto * 0.36, -0.012), 0.129, 0.136, m, 0.01, { sz: 1.02 }));
   // cada ponta é um arco: varas em leque que nascem na faixa, abrem de leve e se juntam no alto
-  for (const s of PAR) for (let i = -3; i <= 3; i++) { const u = i / 3, z = (t: number) => -0.012 + s * (0.1 * Math.sqrt(1 - 0.55 * u * u * (1 - t)) - t * 0.045); cadeia(c.hat, [[H(u * 0.108, y0 + alto * 0.25, z(0)), 0.027], [H(u * 0.1, y0 + alto * 0.55, z(0.35)), 0.025], [H(u * 0.062, y0 + alto * 0.92, z(0.7)), 0.022], [H(u * 0.006, y0 + alto * 1.24, z(1)), 0.014]], m, 0.016); }
-  c.hat.push(paint(ell(H(0, y0 + alto * 0.8, -0.012), [0.2, 0.12, 0.034], f)), carve(ell(H(0, 0.12, -0.01), [0.117, 0.075, 0.125], f), 0.006));
+  for (const s of PAR) for (let i = -3; i <= 3; i++) { const u = i / 3, z = (t: number) => -0.012 + s * (0.1 * Math.sqrt(1 - 0.55 * u * u * (1 - t)) - t * 0.066); cadeia(c.hat, [[H(u * 0.108, y0 + alto * 0.25, z(0)), 0.027], [H(u * 0.1, y0 + alto * 0.55, z(0.35)), 0.025], [H(u * 0.062, y0 + alto * 0.92, z(0.7)), 0.022], [H(u * 0.006, y0 + alto * 1.24, z(1)), 0.014]], m, 0.016); }
+  // o forro enche o vão: de lado são duas pontas juntas, não duas orelhas
+  c.hat.push(cone(H(0, y0 + alto * 0.3, -0.012), H(0, y0 + alto * 0.92, -0.012), 0.1, 0.034, f, 0.006), paint(ell(H(0, y0 + alto * 0.8, -0.012), [0.2, 0.12, 0.03], f)), carve(ell(H(0, 0.12, -0.01), [0.117, 0.075, 0.125], f), 0.006));
   c.hat.push(paint(box(H(0, y0 + alto * 0.5, 0.1), [0.0175, alto * 0.62, 0.13], e, 0.001)), ring(H(0, y0 + 0.004, -0.012), 0.13, 0.0175, e, 0.003, { sz: 1.04 }));
   for (const s of PAR) cadeia(c.hat, [[H(s * 0.04, y0, -0.145), 0.016], [H(s * 0.055, y0 - 0.13, -0.17), 0.021], [H(s * 0.06, y0 - 0.23, -0.17), 0.024]], m, 0.003), c.hat.push(ell(H(s * 0.06, y0 - 0.24, -0.17), [0.026, 0.012, 0.018], e, 0.002));
 }

@@ -58,7 +58,7 @@ Fora os acessórios: de 14 tipos de anel, colar, brinco, bracelete e capa que ex
 
 ### As 11 faixas de material
 
-| Nível | Armas e placas (Guerreiro, Paladino) | Couro (Caçadora) | Pele (Bárbaro) | Tecido (Mago) | Refino | |
+| Nível | Armas e placas (Guerreiro, Paladino) | Couro (Caçadora) | Pele (Bárbaro) | Tecido (Mago, Clérigo) | Refino | |
 |---|---|---|---|---|---|---|
 | 1 | Enferrujado | Couro Gasto, pra todos | | | Baixo | ✅ |
 | 10 | Bronze | Couro Batido | Javali | Linho | Baixo | ✅ |
@@ -910,7 +910,7 @@ no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 | **1. Oficinas e Campo de Prova** | ✅ Oficina de monstros e Campo de Prova (na tela de início: escolhe classe, nível e inimigo). ✅ Oficina de chefes, com os 31 chefes de mapa prontos (fases, ondas de golpe, objetos que caem). ✅ Oficina de peças, com tudo até o nível 40 | Dá pra entrar com um Guerreiro 100 e lutar |
 | **2. Guerreiro até o 100** | 15 habilidades, armas, placas e os 38 conjuntos em placas | Os dois caminhos lutam bem no 30, 50, 80 e 100 |
 | **2b. Ofícios** | Coleta, reforço e runas ([`OFICIOS.md`](OFICIOS.md)), começando pelo Vale | Dá pra juntar, fazer uma runa e encaixar |
-| **3b. Bardo e Clérigo** | As duas classes de suporte, que fecham a tríade ([`REGRAS.md`](REGRAS.md), seção 10b). Entram antes das próximas masmorras, porque arma e roupa nova têm que existir pra elas também | As duas chegam sozinhas ao 40 e ajudam um grupo |
+| **3b. Clérigo, Bardo e Ladino** | ✅ Clérigo até o 40. Faltam Bardo e Ladino, e aí o jogo fecha em oito classes ([`REGRAS.md`](REGRAS.md), seção 10b). Entram antes das próximas masmorras, porque arma e roupa nova têm que existir pra elas também | As três chegam sozinhas ao 40 e ajudam um grupo |
 | **3. As outras quatro classes** | Habilidades, armas e conjuntos. O Paladino primeiro, porque aproveita as placas | As cinco lado a lado, equilibradas |
 | **4. Continente** (1–50) | Mapas, monstros, masmorras e covis, de baixo pra cima. Bestiário, álbum e títulos | Dá pra jogar do 1 ao 50 |
 | **5. As quatro terras do meio** (38–78) | Barco, 11 mapas, masmorras, covis e a Torre de Morvan | Do 1 ao 78 |

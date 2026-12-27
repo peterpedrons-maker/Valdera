@@ -184,11 +184,14 @@ export function geometryOf(id: string): THREE.BufferGeometry | null {
   const pal = CORTE_DE[id.slice(-2)], t = ITEM_TPL[id.replace(/~.$/, "")]; // ~p, ~l…: a peça no corte de uma classe
   if (!t) return null;
   if (t.engrave) return runa(id.endsWith("-medio"));
+  if (t.weaponVisual?.type === "bell") return weaponPhoto("bell", t.weaponVisual.variant).rotateX(Math.PI / 2); // de frente pras páginas
   if (t.weaponVisual) return weaponPhoto(t.weaponVisual.type, t.weaponVisual.variant).rotateZ(t.weaponVisual.type === "bow" ? Math.PI / 2 : 0).rotateX(-Math.PI / 2).rotateZ(t.weaponVisual.type === "axes" ? 0 : -0.78);
   if (t.shieldVisual !== undefined) return shieldGeometry(t.shieldVisual).clone().rotateY(-Math.PI / 2 + 0.35);
   if (t.visual) {
     const turn = { head: 0.5, chest: 0.35, shoulders: 0.6, hands: 0.9, legs: 0.5, feet: 0.9 }[t.slot as "head"] ?? 0.4;
-    const g = N(buildPartPrims(pal ? pecaDaClasse(pal, t.visual) : t.visual), 0.0105).rotateY(turn);
+    // o peito sai sem a saia: o enfeite pregado na barra dela ficaria solto no ar
+    const l = buildPartPrims(pal ? pecaDaClasse(pal, t.visual) : t.visual).filter((q) => t.slot !== "chest" || ("c" in q ? q.c[1] : "a" in q ? q.a[1] : 9) > 0.62);
+    const g = N(l, 0.0105).rotateY(turn);
     return t.slot === "hands" ? g.rotateZ(2.45) : g; // luva na diagonal: enche o quadro
   }
   return null;

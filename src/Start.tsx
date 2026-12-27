@@ -24,7 +24,7 @@ import type { ClassId, Primary } from "@/sim/types";
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
 const FOES = Object.values(MONSTERS).filter((t) => t.map || t.boss || ["ratazana", "morcego", "aranha", "esqueleto"].includes(t.id));
 const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago, clerigo };
-const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar para trás" };
+const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar pra trás" };
 
 // fagulhas da forja subindo na frente da vila
 function Embers() {
@@ -162,7 +162,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
       <img className="logo" src={logo} alt="Valdera" />
       {page !== "create" ? (
         <div className="heroes" aria-hidden="true">
-          {saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : (["mago", "cacador", "barbaro", "paladino", "guerreiro"] as ClassId[]).map((c) => <img key={c} className={`h-${c}`} src={ART[c]} alt="" />)}
+          {saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : (["clerigo", "mago", "cacador", "barbaro", "paladino", "guerreiro"] as ClassId[]).map((c) => <img key={c} className={`h-${c}`} src={ART[c]} alt="" />)}
         </div>
       ) : (
         <div className="heroes" aria-hidden="true">
