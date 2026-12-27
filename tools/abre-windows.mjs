@@ -49,6 +49,8 @@ else if (q.fora && prova)
     console.log("chefe", id);
   }
 else if (q.fora) await espera(12000), (q = await ve()); // e joga um pouco
+// o retrato do canto e a janela do personagem: uma foto vazia tem 2 mil letras, uma com gente dentro passa de 20 mil
+if (q.fora && !q.caiu) { const r = await p.evaluate(() => window.__game.portrait.length); console.log("retrato:", r); if (r < 6000) erros.push("o retrato do personagem saiu vazio"); }
 await p.screenshot({ path: `teste/${cls}-${mapa}.png`, timeout: 60000 }).catch(() => {});
 const ok = q.fora && !q.caiu && !erros.length;
 console.log(ok ? `ENTROU: ${cls}, ${mapa}` : `FALHOU: ${cls}, ${mapa} ${onde}: ${q.caiu ? "a placa de vídeo caiu, barra em " + q.barra : q.fora ? "" : "não terminou de carregar, barra em " + q.barra} ${erros.slice(0, 3).join(" | ")}`);
