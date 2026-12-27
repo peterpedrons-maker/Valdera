@@ -8,7 +8,7 @@ import { mataFora } from "./contornos";
 import { ILHAS, emenda } from "./ilhas";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
 import { naGrade } from "./grade";
-import { tracado, type P2, type Volta } from "./tracado";
+import { amarra, tracado, type P2, type Volta } from "./tracado";
 import { roadX, type Area, type Biome, type Plateau } from "./vale";
 
 export const EZ = MEIO.estrada; // z do meio do mapa
@@ -36,7 +36,7 @@ export const NOVOS_E = {
   lancas: [-128, -14], ermida: [-206, -142], tulha: [212, -116], muda: [92, -52], legua10: [256, -308], alfandega: [84, -326], olheiros: [-122, -312], legua7: [22, -206],
 } satisfies Record<string, P2>;
 const N = NOVOS_E;
-export const VOLTAS: Volta[] = [
+export const VOLTAS: Volta[] = amarra([
   { kind: "lane", w: 1.35, p: L(R0(44), [-20, 43], [-40, 38], [-58, 34], [-76, 26], [-88, 8], [-94, -6], [-92, -30], [-86, -50], [-83, -72], [-84, -94]) },
   { kind: "lane", w: 1.35, p: L(R0(44), [26, 47], [46, 46], [66, 46], [80, 38], [90, 22], [88, 8], [74, -3], [66, -18], [60, -40], [50, -58], [46, -72]) },
   { kind: "path", w: 1, p: L(R0(92), [-14, 92], [-30, 93], [-46, 89], [-60, 87]) }, // Posto → Vala dos Ossos
@@ -57,7 +57,7 @@ export const VOLTAS: Volta[] = [
   { kind: "path", w: 1.05, p: [R(-206), [48, -214], [84, -224], [112, -230]] }, // Légua Sete → acampamento da quadrilha
   { kind: "path", w: 1, p: [R(-300), [44, -316], N.alfandega, [130, -330], [190, -318], N.legua10, [286, -270], [300, -230]] }, // alfândega → légua dez → ninho
   { kind: "path", w: 1, p: [R(-296), [-40, -304], N.olheiros, [-170, -312], [-206, -302], [-236, -296]] }, // olheiros → forte de Varro
-];
+], EHALF, 47, estradaX);
 export const { caminho, noCaminho } = tracado(VOLTAS, EHALF, EZ, { x: estradaX, w: 2.3 }, 1);
 
 // ------------------------------------------------------------------ leito seco do ribeirão (corta de oeste a leste)

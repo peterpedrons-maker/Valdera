@@ -18,7 +18,7 @@ import { fora, mataFora } from "./contornos";
 import { naGrade, tabela } from "./grade";
 import { ILHAS } from "./ilhas";
 import { ninhos, type Modo, type Renda, type SpawnZone, type Spot } from "./spots";
-import { tracado, type P2, type Volta } from "./tracado";
+import { amarra, tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
 
 export const FZ = MEIO.brejo;
@@ -44,7 +44,7 @@ export const NOVOS_F = {
   sino: [-70, 146], arado: [66, 150], sangradouro: [270, 290], prego: [-204, 330], casca: [92, 292], dona: [-304, 326], tabuado: [300, 132],
 } satisfies Record<string, P2>;
 const N = NOVOS_F;
-export const VOLTAS_F: Volta[] = [
+export const VOLTAS_F: Volta[] = amarra([
   { kind: "road", w: 2.0, p: [...L([-5, -138], [-5, -122], [-3, -106]), [6, -312], [0, -258], [-18, -186], [-6, -108], [15, -30], [0, 54], [-20, 138], [-12, 216], [4, 290], [7, 330], ...L([2, 92], [2, 102])] }, // o aterro: a estrada velha, até a comporta
   { kind: "lane", w: 1.6, p: [[0, -260], [50, -254], [96, -247], ...L([18, -88], [34, -87], [58, -87], [80, -87])] }, // → porto
   { kind: "path", w: 1.2, p: [...L([80, -87], [92, -78]), [238, -196], [264, -150], ...L([92, -38])] }, // porto → curral
@@ -68,7 +68,7 @@ export const VOLTAS_F: Volta[] = [
   { kind: "path", w: 1.05, p: [[-17, 158], [26, 156], N.arado, [104, 128], [134, 96]] }, // lavoura funda → jangada
   { kind: "path", w: 1.05, p: [[264, 184], [286, 236], N.sangradouro, [236, 300], [196, 290]] }, // sangradouro
   { kind: "path", w: 1.05, p: [[4, 286], [44, 296], N.casca, [130, 318], [142, 338]] }, // ninho do jacaré → moinho
-];
+], FHALF, 30);
 export const { caminho, noCaminho } = tracado(VOLTAS_F, FHALF, FZ, { x: () => 1e4, w: 2 }, 1);
 
 // ------------------------------------------------------------------ água e lama. Na água não se entra: ela é barreira e lugar de

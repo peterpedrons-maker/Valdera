@@ -17,7 +17,7 @@ import { SUMIU, fora, mataFora } from "./contornos";
 import { naGrade } from "./grade";
 import { ILHAS, emenda } from "./ilhas";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
-import { tracado, type P2, type Volta } from "./tracado";
+import { amarra, tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
 
 export const DZ = MEIO.breu;
@@ -47,7 +47,7 @@ export const NOVOS_D = {
   urso: [-330, -60], raizes: [280, -60], capela: [-46, -200], ambar: [110, -210], fiacao: [230, -290], muda: [-250, -290], volta: [190, -120],
 } satisfies Record<string, P2>;
 const N = NOVOS_D;
-const VOLTAS: Volta[] = [
+export const VOLTAS: Volta[] = amarra([
   { kind: "lane", w: 1.8, p: [...L([-134, 40], [-120, 40], [-104, 42], [-90, 46], [-70, 44]), [-290, 122], [-210, 114], [-110, 100], [-40, 98], R(96)] }, // Baixada → pouso → estrada de arrasto
   { kind: "path", w: 1.2, p: [...L([-86, 50], [-80, 66]), [-326, 180], [-306, 212], N.tocos, [-240, 246], ...L([-66, 80], [-46, 88]), [-120, 266], ...L([-20, 88]), R(258)] }, // pouso → primeiro corte → resineiro → pinhal
   { kind: "lane", w: 1.4, p: [[-284, 122], [-262, 96], [-240, 60], ...L([-70, 10], [-80, -8]), [-254, -40], ...L([-84, -28], [-76, -48]), [-226, -150], [-190, -190], ...L([-60, -64], [-40, -78]), [-110, -250], [-60, -282], R(-290)] }, // volta do oeste
@@ -71,7 +71,7 @@ const VOLTAS: Volta[] = [
   { kind: "path", w: 1, p: [[196, -214], [222, -250], N.fiacao, [176, -314], [100, -310], [36, -298]] }, // fiação
   { kind: "path", w: 1, p: [[-170, -238], [-208, -272], N.muda, [-300, -250], [-314, -180], [-280, -110], [-254, -60]] }, // muda do pinheiro
   { kind: "path", w: 1.1, p: [[274, -130], [230, -122], [190, -117], [130, -116], [76, -106], [52, -84], R(-72)] }, // Boa Volta
-];
+], DHALF, 47, breuX, FIM_D);
 export const { caminho, noCaminho } = tracado(VOLTAS, DHALF, DZ, { x: breuX, w: 2.1, fim: FIM_D }, 1);
 
 // ------------------------------------------------------------------ relevo próprio (terrain.ts)

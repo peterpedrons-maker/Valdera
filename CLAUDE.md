@@ -40,6 +40,8 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Todo mapa é feito de spots de caça** (`src/sim/data/spots.ts`: ninhos fixos, bônus, líder; regra em REGRAS.md, "Spots").
 
+- **Mapas grandes** (780 m, fora o Vale): os lugares antigos são ILHAS (`src/sim/data/ilhas.ts`), escritos nas medidas de quando nasceram e levados inteiros pro lugar novo: casa, gente, nota e marco antigos continuam nas medidas antigas (`leva`, `antigo`, `naIlha`); coisa nova vai direto nas novas (`NOVOS_X` nos dados, `novo: true` em `npcs.ts`, `src/game/<mapa>-novos.ts` no desenho, peças comuns em `src/game/obras.ts`). Vilarejo de cada mapa: `VILAS` em `terras.ts`. Montar um mapa é um gerador (`build*` com `yield`): quem acrescentar trabalho pesado põe um `yield` no meio, senão a página congela. Planta instanciada só nasce perto do jogador (`instanced`/`corta` em `mapa.ts`). Conta cara vai em `naGrade`/`tabela` (`src/sim/data/grade.ts`).
+
 - **Todo lugar conta uma história** (regra em MUNDO.md): nada entra no cenário sem motivo; textos dos marcos em `src/sim/data/notas.ts`.
 
 - **Mina do Corvo** (masmorra 14–18): planta feita à mão e história em `src/sim/data/mina.ts`, desenho das peças em `src/game/mina.ts`, montada por `caves.ts`/`cave.ts` (estilo `mina`).

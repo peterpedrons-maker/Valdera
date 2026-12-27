@@ -19,7 +19,7 @@ import { mataFora } from "./contornos";
 import { naGrade } from "./grade";
 import { ILHAS, emenda } from "./ilhas";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
-import { tracado, type P2, type Volta } from "./tracado";
+import { amarra, tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
 
 export const BZ = MEIO.baixada;
@@ -51,7 +51,7 @@ export const NOVOS_B = {
   coro: [74, -104], ossario: [96, -262], breu: [322, -96], carretas: [-150, -152], canil: [-290, -300], estatuas: [262, -300], vigilia: [330, 60],
 } satisfies Record<string, P2>;
 const N = NOVOS_B;
-const VOLTAS: Volta[] = [
+export const VOLTAS: Volta[] = amarra([
   { kind: "lane", w: 1.7, p: [...L([-134, 62], [-120, 62], [-106, 64], [-92, 66], [-74, 65]), [-280, 190], [-220, 186], [-150, 180], [-70, 174], R(170)] }, // leito seco → porteira → vila
   { kind: "path", w: 1.1, p: [...L([-86, 68], [-78, 80]), [-300, 240], N.pombal, [-220, 284], ...L([-56, 95]), [-110, 280], ...L([-14, 90]), R(262)] }, // porteira → pombal → roça → aboboral
   { kind: "lane", w: 1.35, p: [[-230, 186], [-200, 160], ...L([-63, 48], [-60, 34], [-65, 14]), N.horta, ...L([-74, -4], [-77, -20]), [-226, -110], [-200, -190], ...L([-62, -66], [-56, -82]), [-104, -278], R(-284)] }, // volta do oeste
@@ -73,7 +73,7 @@ const VOLTAS: Volta[] = [
   { kind: "path", w: 1, p: [[208, -196], [240, -250], N.estatuas, [216, -318], [160, -304], [112, -274]] }, // cemitério → estátuas → ossário
   { kind: "path", w: 1, p: [[-184, -256], [-240, -280], N.canil, [-318, -256], [-314, -208]] }, // covas → cães do coveiro → figueira
   { kind: "path", w: 1.05, p: [[322, 8], [326, 30], N.vigilia, [320, 100], [294, 130]] }, // Vigília, entre a estrada da madeira e a volta do leste
-];
+], BHALF, 47, baixadaX, FIM_B);
 export const { caminho, noCaminho } = tracado(VOLTAS, BHALF, BZ, { x: baixadaX, w: 2, fim: FIM_B }, 1);
 
 // ------------------------------------------------------------------ relevo próprio (a mesma conta em GLSL: terrain.ts)

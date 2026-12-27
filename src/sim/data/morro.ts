@@ -15,7 +15,7 @@ import { mataFora } from "./contornos";
 import { naGrade } from "./grade";
 import { ILHAS, emenda } from "./ilhas";
 import type { Modo, Renda, SpawnZone, Spot } from "./spots";
-import { tracado, type P2, type Volta } from "./tracado";
+import { amarra, tracado, type P2, type Volta } from "./tracado";
 import type { Area, Biome, Plateau } from "./vale";
 
 export const MZ = MEIO.morro;
@@ -46,7 +46,7 @@ export const NOVOS_M = {
 } satisfies Record<string, P2>;
 const N = NOVOS_M;
 export const NOVA: P2[] = [R(24), [-20, 18], [-60, 13], ...L([-32, 3], [-44, 3], [-70, 4], [-88, 4], [-99, 4])]; // a estrada que não leva a nada
-const VOLTAS: Volta[] = [
+export const VOLTAS: Volta[] = amarra([
   { kind: "road", w: 2, p: NOVA },
   { kind: "lane", w: 1.35, p: [R(176), [-48, 172], [-126, 160], ...L([-62, 46], [-76, 34]), [-224, 60], ...L([-76, 6])] }, // volta do oeste, até a estrada nova
   { kind: "lane", w: 1.35, p: [...L([-60, 3], [-56, -14]), [-160, -76], ...L([-54, -30], [-62, -42], [-80, -52]), [-262, -190], ...L([-94, -64])] }, // estrada nova → pedreira de baixo → monte
@@ -71,7 +71,7 @@ const VOLTAS: Volta[] = [
   { kind: "path", w: 1, p: [R(-186), [30, -196], N.tocaia, [96, -190], [126, -172]] }, // esconderijo de cima → casario
   { kind: "path", w: 1, p: [[-300, -232], [-310, -276], N.fenda] }, // monte → fenda
   { kind: "path", w: 1, p: [[292, -258], [306, -292], N.forasteiros] }, // tambores → posto dos forasteiros
-];
+], MHALF, 47, morroX);
 export const { caminho, noCaminho } = tracado(VOLTAS, MHALF, MZ, { x: morroX, w: 2.3, fim: FIM }, 1);
 
 // ------------------------------------------------------------------ relevo próprio (a mesma conta em GLSL: terrain.ts)

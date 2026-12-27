@@ -1,4 +1,5 @@
 import { noMapa } from "../sim/data/contornos";
+import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
 import { marcaDe } from "../sim/data/marcas";
 import { pingo } from "../sim/formas";
@@ -300,7 +301,7 @@ export class Game {
     this.vfx = new VFX(this.scene);
     this.colheita = new Coleta(this.scene, this.vfx);
     this.ambient = new Ambient(this.outdoor, this.land.mist, this.land.smokes);
-    this.critters = new Critters(this.outdoor, (x, z, r) => this.land.grid.free(x, z, r));
+    this.critters = new Critters(this.outdoor, (x, z, r) => { const m = mapaDe(z); return noMapa(m, x, z - MEIO[m]) && (m === "vale" ? this.landV : this.montadas[m]?.land ?? this.landV).grid.free(x, z, r); });
     this.npcs = new Npcs(this.outdoor, this.overlay, (id) => this.questMark(id));
     this.hero = new Hero(this.scene);
 
@@ -824,9 +825,10 @@ export class Game {
       return false;
     };
     for (const r of REGIOES) if (quais(r)) J.abre(r, () => {
-      for (let k = 0; k < 500; k++) {
+      const n = !andar && r.of === "mineracao" ? 1800 : 500; // ao ar livre pé de paredão é raro: procura mais
+      for (let k = 0; k < n; k++) {
         const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r.r, [x, z] = andar ? chao[Math.floor(rnd() * chao.length)] : [Math.round(r.x + Math.cos(a) * d), Math.round(r.z + Math.sin(a) * d)];
-        if (serve(r, x, z, k > 260)) return [x, z];
+        if (serve(r, x, z, k > n * 0.52)) return [x, z];
       }
       return null;
     });
