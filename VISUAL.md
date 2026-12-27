@@ -274,7 +274,12 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
   A pancada é seca, sem vento antes; o golpe automático de perto só soa no alvo (SOM.md).
 - **Troco** (Contra-ataque e Contragolpe): evento `riposte` da regra → gesto `revide` e `GolpesHeroi.revida`. Efeito que fica no corpo
   enquanto dura (manto, teimosia, voto, corrida, mira) é `GolpesHeroi.aura`.
-- **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `RECEITAS` (`sons.ts`), com o mesmo `id`.
+- **Nenhum efeito serve a duas habilidades**, nem na mesma classe. Cada uma tem o próprio desenho de chão ou de cabeça (`SELOS` em `src/game/selos.ts`, usado
+  como `"@id"`), o próprio objeto que brota, cai ou voa (`MODELOS` em `golpes-fx.ts`: laje no Abalo, sulco na Linha de Aço, magma no Meteoro, flor de gelo
+  na Nova…), o próprio anel e o próprio clarão da pancada (`FEITIO` em `src/game/feitio.ts`, uma família de formas por classe, desenhada por `formas-fx.ts`).
+  O corte muda de feitio por classe (aço, luz, brasa, lâmina fina). Trocar só a cor não vale. `npm run efeitos` confere e roda no build: repetiu, não publica.
+- **Arma arremessada gira** em torno da cabeça pesada, com o plano virado pra câmera, e chega no alvo com o fio na frente, na ida e na volta (`Game.updateAxe`).
+- **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `RECEITAS` (`sons.ts`), com o mesmo `id`; mais o selo, o objeto e a linha em `FEITIO` só dela.
 
 ### Corpo vivo: descansos, reações e gestos (`src/game/coreo-vida.ts`)
 

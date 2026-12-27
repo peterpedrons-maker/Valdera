@@ -28,6 +28,11 @@ const { sin, cos, PI, random: rnd } = Math;
 const TRAMA: Record<string, [number, number, number, number]> = {
   pele: [22, 9, 0, 6], escudo: [9, 6, 0, 3], bencao: [0, 8, 3, 1.2], manto: [3, 14, -2, 0.9], "escudo-magico": [16, 12, 2.4, 9], veu: [2, 22, 1.2, 0.7], expiacao: [18, 0, -7, 1.4], pausa: [30, 0, 0, 1.2], anjo: [6, 10, 1.6, 0.8],
 };
+// cor da faísca do golpe automático: uma por arma. Habilidade usa a cor dela
+const COR_ARMA: Record<string, string> = {
+  greatsword: "#9cc4ff", katana: "#7fe0ff", sword: "#ffd35a", mace: "#ffb638", bow: "#a8e05a", crossbow: "#d8c06a", axe: "#ff7a3a", axes: "#ff5436",
+  staff: "#b78aff", wand: "#7ab8ff", crozier: "#fff0a0", bell: "#ffdf8a", lute: "#5ae0c0", flute: "#8affa8", daggers: "#c58aff", claws: "#ff6ab0",
+};
 const alto = (p: V3, y: number) => p.clone().setY(y);
 
 export class GolpesHeroi {
@@ -50,6 +55,9 @@ export class GolpesHeroi {
   // o clarão do acerto que está caindo agora
   get batida() {
     return clarao(this.atual);
+  }
+  get corBatida() {
+    return SKILL[this.atual]?.color ?? COR_ARMA[this.hero.weapon] ?? "#ffb27a";
   }
   update(dt: number) {
     this.fx.update(dt);

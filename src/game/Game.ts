@@ -948,7 +948,7 @@ export class Game {
       this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.parry ? `aparou ${e.n}` : e.soaked && !e.n ? "absorveu" : e.n, e.soaked && !e.n ? "block" : kind);
       const quem = W.target && (W.target.pos as THREE.Vector3);
       if (e.miss) return (mine ? this.hero.esquiva() : undefined), void sfx.errou(p);
-      this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : "#ff8a6a", mine ? undefined : this.cena.batida);
+      this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : this.cena.corBatida, mine ? undefined : this.cena.batida);
       if (mine && (e.blocked || e.parry)) sfx.apara(!e.parry);
       else if (mine) sfx.hit(false, "carne", null, "pancada"), e.n > this.ch.stats.hpMax * 0.07 && falaHeroi(this.ch.d.cls, "dor");
       else if (m) sfx.hit(e.crit, material(m.sim.tpl), p, GOLPE[this.hero.weapon]), Math.random() < (e.crit ? 0.75 : 0.3) && fala(m.sim.tpl, "dor", p);
