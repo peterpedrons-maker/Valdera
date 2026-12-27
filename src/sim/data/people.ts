@@ -5,6 +5,7 @@ import type { Oficina } from "./oficios";
 // onde a carroça do Vale para (números à mão: gravados em vale.ts, que o jogo inteiro importa)
 const POUSO_V: [number, number] = [29, 52], PORTAO_V: [number, number] = [1, 466];
 const LEGUA_V: [number, number] = [14, -200 + MEIO.estrada], POSTO_V: [number, number] = [4, 359 + MEIO.estrada];
+const ENCOSTA_V: [number, number] = [-56, -24 + MEIO.morro], CANTEIROS_V: [number, number] = [5, 361 + MEIO.morro];
 export interface Quest {
   id: string;
   title: string;
@@ -211,6 +212,32 @@ export const PEOPLE: Record<string, Person> = {
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
   bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e refino, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "estrada", nome: "Légua Sete", cost: 45, chega: LEGUA_V, visto: "legua7" }, { to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
+  // ---- Meia Encosta: vilarejo do Morro
+  hilario: {
+    hello: "Estalagem na encosta. Se a parede tremer é o turno da noite, não é o fim do mundo.",
+    fim: "Ninguém sumiu esta semana, nem colher. Estou desconfiado de tanta paz.",
+    quest: { id: "arrombador-hilario", title: "Hóspede que não paga", monster: "arrombador", n: 16, xp: 47000, gold: 2700, item: ["pocao-vida-m", 30], ask: "Quatro hóspedes, bem vestidos, pagaram a primeira noite e levaram a fechadura da porta. São da turma que treina abrindo cofre no Esconderijo de Cima, a nordeste, antes do casario. Dezesseis pés de cabra a menos e eu durmo sem cadeira na maçaneta.", wait: "Hoje levaram a dobradiça. A porta ficou, em pé, por costume.", thanks: "Achou minha fechadura! E mais onze que não são minhas. Vou pôr todas." },
+  },
+  nazare: {
+    hello: "Poção, atadura e agulha de três tamanhos: gente, mula e ogro.",
+    fim: "Desci na fenda com a lanterna e colhi o musgo. Sozinha! Não conte pra ninguém.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"],
+    buys: true,
+    quest: { id: "corvo-nazare", title: "Olho de corvo", monster: "corvo", n: 22, xp: 34000, gold: 2100, item: ["pocao-mana-m", 25], ask: "Corvo grande, da Baixada, fez casa no Penedo, a leste, subindo. Bicam o olho do que está vivo, e já tenho três ogros com remendo. Remendo de ogro leva um lençol. Vinte e dois, antes que me acabe a roupa de cama.", wait: "Mais um lençol. Este era de linho.", thanks: "Os três já foram olhar o Penedo vazio. Com um olho só, mas foram." },
+    depois: [{ id: "cabra-nazare", title: "O que sobe da fenda", monster: "cabra-cega", n: 20, xp: 68000, gold: 3600, item: ["essencia-medio", 8], ask: "Lá no alto, no noroeste, a pedra rachou, e do escuro sobem umas cabras sem olho. No fundo da fenda dá um musgo que fecha qualquer corte. Só que elas escutam a gente respirar. Vinte.", wait: "Penduraram sino pra avisar quando elas vêm. Elas vêm por causa do sino. Ninguém teve coragem de tirar.", thanks: "O sino está quieto. O musgo é meu. Olhe este corte aqui: ontem dava pra ver o osso." }],
+  },
+  gumercindo: {
+    hello: "Eu falo ogro. São onze palavras, e seis são pedra. O resto é o tom.",
+    fim: "Perguntei o que eles vão fazer quando a estrada acabar. Riram. Depois ficaram quietos.",
+    quest: { id: "filhote-gumercindo", title: "Brincadeira de trenó", monster: "ogro-filhote", n: 24, xp: 28000, gold: 1700, item: ["pocao-vida-m", 25], ask: "Os filhotes do Pátio dos Trenós, lá embaixo, perto da casa do Intendente, descobriram que carroça também desce ladeira. Com gente dentro. Pai de ogro não ralha: espera cair. Derrube vinte e quatro. Eles se levantam, acredite, e aprendem.", wait: "Ontem foi a carroça do padre. Ele gostou, mas não fica bem.", thanks: "Um deles veio aqui e devolveu uma roda. Disse “gru”. Quer dizer desculpa, neste caso." },
+    depois: [{ id: "salao-gumercindo", title: "O lugar vazio", monster: "ogro", n: 26, xp: 56000, gold: 3100, item: ["pedra-refino-medio", 10], ask: "No Salão de Pedra, perto da pedreira de cima, tem quarenta lugares e um vazio, que é do Capataz. Brigam toda noite: uns querem quebrar a cadeira, outros querem levar comida pra ele. Está sobrando murro pra vila. Acalme vinte e seis, do único jeito que ogro acalma.", wait: "Ontem a briga desceu até aqui. O poço ficou torto.", thanks: "Resolveram. A cadeira fica, e vazia. “Gruu”, disseram. Pedra boa." }],
+  },
+  serafina: {
+    hello: "Pro Pouso eu desço. Segure o chapéu e não olhe pra direita.",
+    fim: "Passei pela Grade hoje e nem latido. A mula até cantou. Mula não canta, mas eu ouvi.",
+    quest: { id: "mastim-serafina", title: "Cão sem corrente", monster: "mastim-cela", n: 18, xp: 44000, gold: 2500, item: ["essencia-medio", 6], ask: "Tem uma turma criando mastim em jaula de cela, na Grade, a noroeste, antes da pedreira. Abriram as jaulas de propósito, pra ninguém passar. Dezoito, e a estrada de cima é minha outra vez.", wait: "Hoje correram atrás de mim até a ponte. Não tem ponte: eu é que inventei uma.", thanks: "Livre! Subo amanhã com sal e desço com pedra. Você viaja de graça na descida que eu quiser." },
+    viagem: [{ to: "morro", nome: "Pouso dos Canteiros", cost: 60, chega: CANTEIROS_V }],
+  },
   // ---- Pouso dos Canteiros (Morro dos Ogros, 16 a 26)
   abilio: {
     hello: "Meu avô comprava pedra aqui. Dizia que não havia outra igual, e não há.",
@@ -251,7 +278,7 @@ export const PEOPLE: Record<string, Person> = {
   },
   ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   luzia: { hello: "Poeira de pedra no peito, eu curo com chá. Porretada, com sorte.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo até o Posto.", viagem: [{ to: "estrada", nome: "Posto da Estrada", cost: 90 }] },
+  rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo até o Posto.", viagem: [{ to: "morro", nome: "Meia Encosta", cost: 60, chega: ENCOSTA_V, visto: "encosta" }, { to: "estrada", nome: "Posto da Estrada", cost: 90 }] },
   // ---- Porteira da Baixada (Baixada dos Corvos, 20 a 28)
   amalia: {
     hello: "Eu nasci ali embaixo. Saí no colo, com seis anos. Voltei de bengala.",

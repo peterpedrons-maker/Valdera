@@ -4,7 +4,7 @@ import { FZ } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
 import { ILHAS } from "./ilhas";
 import type { Mapa } from "./passagens";
-import { MZ } from "./morro";
+import { MZ, NOVOS_M } from "./morro";
 import type { Nota } from "./mina";
 import { BRIDGE, LANDMARKS as L, NOVOS as N, PINGUELA, STONES, riverW, riverZ } from "./vale";
 
@@ -12,13 +12,14 @@ import { BRIDGE, LANDMARKS as L, NOVOS as N, PINGUELA, STONES, riverW, riverZ } 
 // (regra "Todo lugar conta uma história", MUNDO.md). As das masmorras ficam junto da planta (mina.ts, celeiro.ts).
 const antigo = (m: Mapa, cz: number, x: number, lz: number, titulo: string, texto: string): Nota => { const [X, Z] = ILHAS[m].leva(x, lz); return { x: Math.round(X), z: Math.round(Z) + cz, titulo, texto }; };
 const E = (x: number, lz: number, titulo: string, texto: string) => antigo("estrada", EZ, x, lz, titulo, texto); // medidas antigas (ilhas.ts)
-const O = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + MZ, titulo, texto });
+const O = (x: number, lz: number, titulo: string, texto: string) => antigo("morro", MZ, x, lz, titulo, texto);
 const V = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + BZ, titulo, texto });
 const W = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + DZ, titulo, texto });
 const F = (x: number, lz: number, titulo: string, texto: string): Nota => ({ x, z: lz + FZ, titulo, texto });
 // Vale do Trigal: lugar do marco + quanto pro lado fica quem lê
 const T = ([x, z]: readonly [number, number, ...number[]], dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: x + dx, z: z + dz, titulo, texto });
 const e = (id: keyof typeof NOVOS_E, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_E[id][0] + dx, z: NOVOS_E[id][1] + dz + EZ, titulo, texto });
+const o = (id: keyof typeof NOVOS_M, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_M[id][0] + dx, z: NOVOS_M[id][1] + dz + MZ, titulo, texto });
 export const NOTAS: Nota[] = [
   // ---- Vale do Trigal, da cidade pro norte
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
@@ -94,6 +95,22 @@ export const NOTAS: Nota[] = [
   { x: 250, z: -107, titulo: "Torre de vigia", texto: "Vigiava a estrada do norte quando o império ainda pagava os vigias." },
   // ---- Morro dos Ogros
   E(112, 10, "Leito seco", "A água descia por aqui até uma lagoa, lá na baixada. A pedra redonda ainda mostra o caminho."),
+  // ---- Morro dos Ogros: os lugares do mapa grande
+  o("urze", 5, 5, "Chapéu do pastor", "Ele vem buscar toda primavera. Deixa o chapéu pra marcar o lugar e os bodes já sabem de quem é."),
+  o("ninhal", 1, 3, "Gancho e corda", "Ovo de gavião vale trinta moedas em Tresvias. A corda foi cortada por cima."),
+  o("funda", 2, 5, "Boca de cima", "Sete bocas e um túnel só. O bloco que está aqui fora eles tiraram lá de baixo."),
+  o("trenos", 1, 3, "Trenó pequeno", "Do tamanho de um filhote. Está mais gasto que os outros três juntos."),
+  o("brita", 0, 6, "Monte de Brita", "O que a marreta esmigalha vai pra cá, e a estrada nova come. Uma vez por ano o monte anda."),
+  o("lavadouro", 0, 1, "Tanque de laje", "Couro, sabão de cinza e três águas. A Mãe Grande não deixa entrar sujo no casario."),
+  o("ponteiros", 4, 0, "Ponteiros", "Onze afiados, onze rombudos. Trocam todo dia, de manhã, faz trezentos anos."),
+  o("guindaste", -5, 7, "Pedras de jogar", "Quatro tamanhos: aviso, aviso, aviso e pronto."),
+  o("penedo", 1, 2, "O que brilha", "Colher, fivela, brinco. A colher é da cozinha dos ogros, e já vieram buscar duas vezes."),
+  o("tocaia", 5, 1, "Cofres", "Treinam aqui antes de tentar o do Intendente. O segundo abriu sozinho, de ferrugem."),
+  o("grade", 0, -3, "Jaula aberta", "Grade de cela, número trinta e dois. Os mastins saem quando querem e voltam pra dormir."),
+  o("salao", 0, 1, "Mesas", "Quarenta lugares. Um nunca foi usado, e ninguém senta nele: está guardado."),
+  o("fenda", 0, 5, "Corda de sinos", "Meia Encosta pendurou pra saber quando elas sobem. Elas sobem por causa dos sinos."),
+  o("forasteiros", 0, 4, "Fitas na porta", "Uma cor por irmão, e uma fita por dia de guarda. Faz tempo que ninguém rende este posto."),
+  o("encosta", 6, 21, "Mesa da troca", "De um lado, pão. Do outro, pedra cortada. Ninguém nunca ficou devendo."),
   O(27, 95, "Casa começada", "A parede velha e a nova são da mesma pedra. Entre uma e outra, trezentos anos sem ninguém pra cortar."),
   O(-55, 93, "Cocho de sal", "O sal trouxe os bodes do alto do morro. Enquanto tiver sal, eles ficam."),
   O(62, 90, "Despensa dos texugos", "As caixas têm a marca do Pouso. O queijo está intacto: texugo não gosta de queijo."),

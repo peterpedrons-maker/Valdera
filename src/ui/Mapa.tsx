@@ -47,7 +47,7 @@ const ENTRADAS: [Mapa, string, [number, number], string][] = [
 const SAIDAS: Record<Mapa, [number, number, Mapa][]> = {
   vale: [[2, -462, "estrada"]],
   estrada: [[-3, 372, "vale"], [4, -372, "morro"], [372, 24, "baixada"]],
-  morro: [[-5, 121, "estrada"]],
+  morro: [[-6, 372, "estrada"]],
   baixada: [[-121, 62, "estrada"], [121, 4, "breu"]],
   breu: [[-121, 40, "baixada"], [-3, 121, "brejo"]],
   brejo: [[-5, -121, "breu"]],

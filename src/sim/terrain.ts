@@ -13,7 +13,7 @@ import { BARRANCOS_B, BZ, LAGOA, LESTE_B, OESTE, PLANOS_B, naBaixada } from "./d
 import { BARRANCOS_D, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
 import { BARRANCOS_F, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
 import { ATERRO, BARRANCOS, EHALF, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
-import { BARRANCOS_M, MZ, PLANOS_M, morroX, naMorro } from "./data/morro";
+import { BARRANCOS_M, MHALF, MZ, PLANOS_M, morroX, naMorro } from "./data/morro";
 
 const ss = (a: number, b: number, t: number) => {
   const c = Math.max(0, Math.min(1, (t - a) / (b - a)));
@@ -55,7 +55,7 @@ function morroBase(x: number, z: number): number {
   const h = 2.3 * Math.sin(x * 0.043 + 0.6) * Math.sin(lz * 0.039 + 1.2) + 1.3 * Math.sin(x * 0.027 - lz * 0.021 + 2.0) + 0.8 * Math.sin(x * 0.081 + lz * 0.06) + 1.6;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_M) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const pass = lz > 95 ? ss(5, 17, Math.abs(x - morroX(lz))) : 1;
+  const pass = lz > MHALF - 45 ? ss(5, 17, Math.abs(x - morroX(lz))) : 1;
   return h * flat + serra("morro", x, lz) * 18 * pass;
 }
 // Baixada dos Corvos: quase plana, com a lagoa seca afundada e encosta em volta (garganta só no oeste, pelo leito)

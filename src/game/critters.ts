@@ -282,11 +282,11 @@ export class Critters {
   // bichos do Morro dos Ogros: os do pouso, e cervo e coelho nas dobras com mato
   povoaMorro() {
     const r = rng(5077);
-    this.add("cavalo", 18.9, MZ + 100.2, [18.9, MZ + 100.2, 0], 1, 0.4);
-    this.add("cao", -3, MZ + 100, [-3, MZ + 100, 2.4], 1, 2);
-    for (let i = 0; i < 5; i++) this.add("galinha", -10 + r() * 3, MZ + 104 + r() * 3, [-9, MZ + 105, 2.4], 1, r() * 6);
-    for (const [cx, cz, n] of [[62, 38, 5], [30, 18, 4], [104, 56, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, MZ + cz + r() * 3, [cx + 2, MZ + cz + 1, 3], 1, r() * 6);
-    for (let i = 0, n = 0; i < 700 && n < 16; i++) {
+    this.add("cavalo", 18.9, MZ + 360.2, [18.9, MZ + 360.2, 0], 1, 0.4);
+    this.add("cao", -3, MZ + 360, [-3, MZ + 360, 2.4], 1, 2), this.add("cao", -60, MZ - 22, [-60, MZ - 22, 2.4], 1, 2);
+    for (let i = 0; i < 8; i++) this.add("galinha", (i % 2 ? -40 : -10) + r() * 3, MZ + (i % 2 ? -30 : 364) + r() * 3, [i % 2 ? -39 : -9, MZ + (i % 2 ? -29 : 365), 2.4], 1, r() * 6);
+    for (const [cx, cz, n] of [[186, 126, 5], [92, 62, 4], [320, 186, 4], [-50, -20, 4]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, MZ + cz + r() * 3, [cx + 2, MZ + cz + 1, 3], 1, r() * 6);
+    for (let i = 0, n = 0; i < 4000 && n < 80; i++) {
       const x = (r() - 0.5) * MHALF * 1.7, z = MZ + (r() - 0.35) * MHALF * 1.5, f = mataMorro(x, z), deer = n % 3 === 0;
       if (noCaminhoM(x, z, 3) || !this.free(x, z, 0.8) || (deer ? f < 0.15 || f > 0.8 : f > 0.4)) continue;
       for (let k = 0; k < 2; k++) this.add(deer ? "cervo" : "coelho", x + k * 1.4, z + k, [x, z, deer ? 9 : 5], deer ? 1 - k * 0.12 : 1, r() * 6);

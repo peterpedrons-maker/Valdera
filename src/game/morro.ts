@@ -12,7 +12,8 @@ import type { Site } from "./village";
 import { casaEm, casasDe } from "../sim/data/casas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { BARRANCOS_M, CHEGADA_M, LIMPO_M, MARCOS_M, MHALF, MORRO_ZONES, MZ, POMAR, arvoreSo, bioma, caminho, flores, lajes, mata, noCaminho, terreiro } from "../sim/data/morro";
+import { BARRANCOS_M, CHEGADA_M, LIMPO_M, MARCOS_M, MHALF, MORRO_ZONES, MZ, NOVOS_M, POMAR, POMAR0, arvoreSo, bioma, caminho, flores, lajes, mata, noCaminho, terreiro } from "../sim/data/morro";
+import { ILHAS } from "../sim/data/ilhas";
 import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
 
@@ -81,7 +82,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   // o pomar em fileira; na cova vazia ficou o toco ou o pé arrancado
   const temPe = new Set(POMAR.map((p) => p.join()));
   for (let i = 0; i < 35; i++) {
-    const x = 50 + (i % 7) * 4, lz = 34 + Math.floor(i / 7) * 5, z = lz + MZ;
+    const x = POMAR0[0] + (i % 7) * 4, lz = POMAR0[1] + Math.floor(i / 7) * 5, z = lz + MZ;
     if (noCaminho(x, z, 1.6)) continue;
     if (temPe.has([x, lz].join())) {
       const s = 0.72 + rnd() * 0.12;
@@ -90,7 +91,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
     } else if (i % 2) stumps.push(mtx(x, -0.05, z, 0.8, rnd() * 6)), block(x, z, 0.35), shade(x, z, 1, 0.5);
     else logs.push(mtx(x, -0.02, z, 0.95, rnd() * 6)), block(x, z, 0.5), bare(x + 1, z, 0.9), shade(x + 1, z, 1, 0.5);
   }
-  for (let i = 0; i < 14000; i++) {
+  for (let i = 0; i < 98000; i++) {
     const x = Math.round((rnd() - 0.5) * (MHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (MHALF * 2 + 22)), z = lz + MZ;
     const f = mata(x, z);
     if (rnd() > (spot(x, z) ? 0 : f < 0.3 ? arvoreSo(x, z) * 4 : f * 0.85) || quieto(x, lz) || !clear(x, z, 2)) continue;
@@ -116,7 +117,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   // ------------------------------------------------------------------ pedra solta: desce da encosta e sobra do corte
   const rocks = variants(rockCluster, [3, 4, 5, 6, 7, 8]), claras = variants((s) => boulder(s, 2, "#948a74", "#c4b89c", null, 1), [6, 9, 12, 15]);
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 29000; i++) {
     const x = Math.round((rnd() - 0.5) * MHALF * 2.05), lz = Math.round((rnd() - 0.5) * MHALF * 2.05), z = lz + MZ, w = bioma(x, z).waste;
     if (rnd() > 0.03 + Math.max(0, slope(x, z) - 0.1) * 2.4 + mata(x, z) * 0.08 + w * 0.3 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.06 ? 2 + rnd() * 1.3 : 0.5 + rnd() * 0.4;
@@ -162,7 +163,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
     }
   }
   // urze e capim alto em manchas, pela encosta aberta
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 26000; i++) {
     const x = (rnd() - 0.5) * MHALF * 1.98, z = (rnd() - 0.5) * MHALF * 1.98 + MZ, u = flores(x, z);
     if (mata(x, z) > 0.3 || rnd() > 0.35 + u.d || Math.sin(x * 0.12 + 1) * Math.sin(z * 0.1) < -0.2 || !grid.free(x, z, 0.4, 0.3)) continue;
     for (let k = 0, n = 1 + rnd() * 3; k < n; k++) under(x + (rnd() - 0.5) * 2.4, z + (rnd() - 0.5) * 2.4);
@@ -179,7 +180,7 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
     { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: nada, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, po: (x, z) => bioma(x, z).waste, tons: { grass: tom("#7c8464"), shade: tom("#646e54"), dry: tom("#a09874"), forest: tom("#4e5c44"), olive: tom("#867f58"), moss: tom("#586848"), waste: tom("#a0968a") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_M[0], z: CHEGADA_M[1] },
-    -0.6, 146,
+    -0.6, 88,
   );
   const { canvas: minimap, ctx } = desenhaMini(0, MZ, MHALF, (x, z) => {
     if (noCaminho(x, z, 0.5)) return caminho(x, z).kind === "road" ? [206, 194, 166] : [166, 142, 104];
@@ -195,11 +196,12 @@ export function buildMorro(scene: THREE.Object3D): WorldBuild {
   };
   ctx.lineWidth = 2;
   ctx.strokeStyle = "#8a7c62";
-  ctx.strokeRect(-20 + MHALF, 83 + MHALF, 42, 28);
-  ctx.strokeRect(47 + MHALF, 32 + MHALF, 31, 25);
-  ctx.strokeRect(105 + MHALF, 51 + MHALF, 16, 15);
+  ctx.strokeRect(-33 + MHALF, 336 + MHALF, 65, 39);
+  ctx.strokeRect(POMAR0[0] - 3 + MHALF, POMAR0[1] - 2 + MHALF, 31, 25);
+  ctx.strokeRect(ILHAS.morro.leva(105, 51)[0] + MHALF, ILHAS.morro.leva(105, 51)[1] + MHALF, 16, 15);
   for (const [x, lz] of POMAR) ponto(x, lz, 1.2, "#4a6a30");
-  for (const [x, z, r, c] of [[11, 105, 3.4, "#5a4a3a"], [48, -8, 2.2, "#3a342c"], [38, -46, 2.8, "#7a5a3e"], [35.6, -57.4, 2.8, "#7a5a3e"], [46.6, -64, 2.8, "#7a5a3e"], [62.6, -44.6, 2.8, "#7a5a3e"], [59.4, -66.4, 2.8, "#7a5a3e"], [83.4, -86.6, 2, "#d0b88a"], [90.4, -88.4, 2.6, "#d0b88a"], [97.2, -86, 2, "#d0b88a"], [MARCOS_M.trono[0], -121, 3, "#5c3f63"], [15, -25, 1.8, "#5a4a42"]] as const) ponto(x, z, r, c);
+  for (const [x, z, r, c] of [[11, 105, 3.4, "#5a4a3a"], [48, -8, 2.2, "#3a342c"], [38, -46, 2.8, "#7a5a3e"], [35.6, -57.4, 2.8, "#7a5a3e"], [46.6, -64, 2.8, "#7a5a3e"], [62.6, -44.6, 2.8, "#7a5a3e"], [59.4, -66.4, 2.8, "#7a5a3e"], [83.4, -86.6, 2, "#d0b88a"], [90.4, -88.4, 2.6, "#d0b88a"], [97.2, -86, 2, "#d0b88a"], [MARCOS_M.trono[0], -121, 3, "#5c3f63"], [15, -25, 1.8, "#5a4a42"]] as const) ponto(...ILHAS.morro.leva(x, z), r, c);
+  for (const [x, z] of Object.values(NOVOS_M)) ponto(x, z, 2.6, "#8a7c62");
 
   abre();
   pintaCasas(ctx, casas, -MHALF, MZ - MHALF);

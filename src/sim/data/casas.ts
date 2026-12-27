@@ -97,10 +97,14 @@ export const CASAS: Casa[] = [
   v("legua-venda", "mezinha", "Venda da Aurora", 32, -208 + E, 10),
   v("legua-casa", "lar", "Casa do Anacleto", 40, -190 + E, 10, 1),
   // ---- Pouso dos Canteiros: cidade de pedreiro (Morro dos Ogros)
-  v("canteiros-forja", "forja", "Forja do Ciro", -14, 83 + M, 10, 3, "pedra"),
-  v("canteiros-estalagem", "estalagem", "Estalagem da Pedra Fria", 13, 83 + M, 12),
-  v("canteiros-botica", "mezinha", "Botica da Luzia", -17, 107 + M, 10),
-  v("canteiros-oficina", "canteiro", "Oficina dos canteiros", 14, 107 + M, 12, 3, "pedra"),
+  v("canteiros-forja", "forja", "Forja do Ciro", -14, 343 + M, 10, 3, "pedra"),
+  v("canteiros-estalagem", "estalagem", "Estalagem da Pedra Fria", 13, 343 + M, 12),
+  v("canteiros-botica", "mezinha", "Botica da Luzia", -17, 367 + M, 10),
+  v("canteiros-oficina", "canteiro", "Oficina dos canteiros", 14, 367 + M, 12, 3, "pedra"),
+  // ---- Meia Encosta: vilarejo do Morro, do lado dos ogros
+  v("encosta-estalagem", "estalagem", "Estalagem do Hilário", -68, -38 + M, 12),
+  v("encosta-venda", "mezinha", "Venda da Nazaré", -48, -38 + M, 10),
+  v("encosta-casa", "lar", "Casa do Gumercindo", -82, -20 + M, 10, 1),
   // ---- Pouso da Lanterna: cidade de lenhador (Mata do Breu)
   v("lanterna-forja", "forja", "Forja do Baltasar", -104, 31 + D, 10, 3, "pedra"),
   v("lanterna-estalagem", "estalagem", "Estalagem da Lanterna", -90, 31 + D, 12),

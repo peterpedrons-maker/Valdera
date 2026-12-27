@@ -5,8 +5,10 @@ import { SURF } from "./surface";
 import { barrelGeo, crateGeo, hayGeo, rng, woodpileGeo } from "./props";
 import { boulder, placed, tube } from "./flora";
 import { type Site, ball, box, carroca, cyl, lathe, poleiro, pot, ruinTower, sack, smooth } from "./village";
-import { MARCOS_M as M, MZ, morroX, noCaminho } from "../sim/data/morro";
-import { add, bandeira, caixas, caveira, cerca, coluna, fogo, muro, mv, osso, palicada, pau, pedra, placa, sombra, usaMapa, viga, vigia } from "./estrada-marcos";
+import { MARCOS_M as M, MZ, morroX0 as morroX, noCaminho as noCaminho0 } from "../sim/data/morro";
+import { ILHAS } from "../sim/data/ilhas";
+import { morroNovos } from "./morro-novos";
+import { add, bandeira, caixas, caveira, cerca, fogo, muro, mv, osso, palicada, pau, placa, sombra, naIlha, usaMapa, viga, vigia } from "./estrada-marcos";
 
 // Construções e marcos do Morro dos Ogros (história em sim/data/morro.ts), um grupo por lugar. Posições em z local.
 // Duas mãos trabalharam aqui: a dos canteiros (pequena, com telhado e janela) e a dos ogros (bloco do tamanho deles).
@@ -15,11 +17,15 @@ type Geo = THREE.BufferGeometry;
 type P2 = readonly [number, number];
 const OC = "#8e8370", OCT = "#b3a78d", COURO = "#7a5a3e", COUROT = "#a5825c", BLUE = "#2f55a8", BLUET = "#4a74c8", IMP = "#5c3f63", IMPT = "#85648c";
 
+// caminho visto das medidas antigas da ilha que se está desenhando
+let DX = 0, DZ = 0;
+const noCaminho = (x: number, z: number, pad = 0) => noCaminho0(x + DX, z + DZ, pad);
+
 // ------------------------------------------------------------------ peças que se repetem
 // bloco cortado: a pedra clara do morro, de quina viva
-const bloco = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], seed = 1): Geo => pc(box(w, h, d, 0.05), seed % 3 ? OC : "#857a66", p, { surf: SURF.pedra, top: seed % 4 ? OCT : "#a89c82", r, seed });
+export const bloco = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], seed = 1): Geo => pc(box(w, h, d, 0.05), seed % 3 ? OC : "#857a66", p, { surf: SURF.pedra, top: seed % 4 ? OCT : "#a89c82", r, seed });
 // pilha de blocos em fiadas, a de cima sempre incompleta
-function pilha(S: Site, x: number, lz: number, nx: number, ny: number, nz: number, seed: number, ry = 0, w = 1.5, h = 0.8, d = 1.0) {
+export function pilha(S: Site, x: number, lz: number, nx: number, ny: number, nz: number, seed: number, ry = 0, w = 1.5, h = 0.8, d = 1.0) {
   const p: Geo[] = [], r = rng(seed);
   for (let y = 0; y < ny; y++) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     if (y === ny - 1 && y > 0 && r() < 0.45) continue;
@@ -29,7 +35,7 @@ function pilha(S: Site, x: number, lz: number, nx: number, ny: number, nz: numbe
   sombra(S, x, lz, Math.max(nx * w, nz * d) * 0.72, 0.75);
 }
 // lascas do corte espalhadas
-function lascas(S: Site, x: number, lz: number, r0: number, n: number, seed: number) {
+export function lascas(S: Site, x: number, lz: number, r0: number, n: number, seed: number) {
   const p: Geo[] = [], r = rng(seed);
   for (let i = 0; i < n; i++) {
     const a = r() * 6.28, d = Math.sqrt(r()) * r0, s = 0.1 + r() ** 2 * 0.28, X = x + Math.cos(a) * d, Z = lz + Math.sin(a) * d;
@@ -39,7 +45,7 @@ function lascas(S: Site, x: number, lz: number, r0: number, n: number, seed: num
   add(S, p).userData.soft = true;
 }
 // cabra de içar: três paus, roldana, corda e um bloco pendurado
-function guindaste(S: Site, x: number, lz: number, ry: number, H: number, k = 1, carga = true) {
+export function guindaste(S: Site, x: number, lz: number, ry: number, H: number, k = 1, carga = true) {
   const p: Geo[] = [], L = H * 0.34;
   for (const [a, b] of [[-L, 0.5 * L], [L, 0.5 * L], [0, -L]] as const) p.push(tube([[a, 0, b], [a * 0.05, H, b * 0.05]], [0.15 * k, 0.1 * k], "#6a4e34", "#93714c", 8));
   p.push(smooth(cyl(0.13 * k, 0.13 * k, 0.9 * k, 8), "#6a4e34", [0, H, 0], 1, "#93714c", DETAIL.wood, [0, 0, Math.PI / 2]), smooth(new THREE.TorusGeometry(0.2 * k, 0.06 * k, 6, 14), C.iron, [0, H - 0.35 * k, 0], 1, C.ironT, DETAIL.metal));
@@ -55,9 +61,9 @@ function guindaste(S: Site, x: number, lz: number, ry: number, H: number, k = 1,
   sombra(S, x, lz, L * 1.2, 0.5);
 }
 // marreta de ogro: tora com um bloco na ponta
-const marreta = (x: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(cyl(0.11 * k, 0.14 * k, 2.6 * k, 8), "#6a4e34", [0, 0.24 * k, 0], 1, "#93714c", DETAIL.wood, [0, 0, Math.PI / 2]), bloco(0.7 * k, 0.66 * k, 0.95 * k, [1.35 * k, 0.36 * k, 0], [0.06, 0, 0], 5), ...[-0.18, 0.18].map((d) => pc(box(0.09 * k, 0.7 * k, 1 * k, 0.02), C.iron, [(1.35 + d) * k, 0.37 * k, 0], { surf: SURF.ferro, top: C.ironT }))], x, z, ry);
+export const marreta = (x: number, z: number, ry: number, k = 1): Geo[] => mv([smooth(cyl(0.11 * k, 0.14 * k, 2.6 * k, 8), "#6a4e34", [0, 0.24 * k, 0], 1, "#93714c", DETAIL.wood, [0, 0, Math.PI / 2]), bloco(0.7 * k, 0.66 * k, 0.95 * k, [1.35 * k, 0.36 * k, 0], [0.06, 0, 0], 5), ...[-0.18, 0.18].map((d) => pc(box(0.09 * k, 0.7 * k, 1 * k, 0.02), C.iron, [(1.35 + d) * k, 0.37 * k, 0], { surf: SURF.ferro, top: C.ironT }))], x, z, ry);
 // trenó de arrastar laje, em cima de roletes, com as cordas largadas na frente
-function treno(S: Site, x: number, lz: number, ry: number, carga: number) {
+export function treno(S: Site, x: number, lz: number, ry: number, carga: number) {
   const p: Geo[] = [];
   for (let i = 0; i < 6; i++) p.push(smooth(cyl(0.17, 0.17, 2.7, 9), "#6a4e34", [-2.3 + i * 0.95, 0.17, 0], 1, "#98764e", DETAIL.bark, [Math.PI / 2, 0, 0]));
   for (const s of [-1, 1]) p.push(viga(4.4, 0.26, 0.26, [0, 0.47, s * 0.85]), smooth(ball(0.2), "#6a4e34", [2.25, 0.55, s * 0.85], 1, "#98764e", DETAIL.wood));
@@ -68,7 +74,7 @@ function treno(S: Site, x: number, lz: number, ry: number, carga: number) {
   sombra(S, x, lz, 2.9, 0.75);
 }
 // muro de pedra seca dos canteiros: abre onde passa caminho e perde pedaço com o tempo
-function seco(S: Site, pts: P2[], seed: number, falta = 0.05, h = 0.7) {
+export function seco(S: Site, pts: P2[], seed: number, falta = 0.05, h = 0.7) {
   const p: Geo[] = [], r = rng(seed);
   for (let k = 0; k + 1 < pts.length; k++) {
     const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az))), ry = Math.atan2(-(bz - az), bx - ax);
@@ -86,7 +92,7 @@ function seco(S: Site, pts: P2[], seed: number, falta = 0.05, h = 0.7) {
   if (p.length) add(S, p);
 }
 // tocha alta de ogro
-function tocha(S: Site, x: number, lz: number, h = 2.4) {
+export function tocha(S: Site, x: number, lz: number, h = 2.4) {
   add(S, [pau([0, h / 2, 0], h, 0.11), smooth(lathe([[0.001, 0], [0.2, 0.05], [0.32, 0.34], [0.27, 0.34], [0.001, 0.2]], 10), C.iron, [0, h - 0.1, 0], 1, C.ironT, DETAIL.metal)], x, lz);
   S.flame([x, h + 0.18, lz + MZ], 0.9, 8);
   sombra(S, x, lz, 1, 0.5);
@@ -299,7 +305,7 @@ function cima(S: Site) {
 }
 // ------------------------------------------------------------------ 9 · Casario dos Ogros
 // casa de ogro: lajes em pé, uma laje em cima, couro por cima da laje
-function anta(S: Site, x: number, lz: number, ry: number, k: number, seed: number) {
+export function anta(S: Site, x: number, lz: number, ry: number, k: number, seed: number) {
   const p: Geo[] = [], r = rng(seed), L = (w: number, h: number, d: number, a: number, b: number, t: number, q: number) => p.push(pc(box(w * k, h * k, d * k, 0.14), q % 2 ? "#7f7562" : OC, [a * k, (h / 2) * k, b * k], { surf: SURF.pedra, top: "#a69a81", r: [(r() - 0.5) * 0.08, t, (r() - 0.5) * 0.09], seed: seed + q }));
   L(0.6, 2.4, 2.6, -1.9, 0, 0.05, 1), L(0.6, 2.4, 2.6, 1.9, 0.05, -0.06, 2), L(3.6, 2.4, 0.6, 0, -1.4, 0, 3), L(0.95, 2.2, 0.55, -1.35, 1.35, 0.2, 4), L(0.95, 2.25, 0.55, 1.35, 1.35, -0.2, 5);
   p.push(pc(box(5.1 * k, 0.6 * k, 4 * k, 0.16), OC, [0, 2.65 * k, 0], { surf: SURF.pedra, top: "#aa9e84", r: [0.05, 0.03, 0.02], seed }), pc(box(1.75 * k, 2.1 * k, 0.1), "#16100e", [0, 1.05 * k, 1.05 * k], { tex: 0 }));
@@ -342,7 +348,7 @@ function monte(S: Site) {
   lascas(S, -102, -71, 9, 60, 101);
 }
 // ------------------------------------------------------------------ 11 · Terreiro dos Tambores
-function tambor(S: Site, x: number, lz: number, k: number, ry: number) {
+export function tambor(S: Site, x: number, lz: number, k: number, ry: number) {
   const p: Geo[] = [], q: Geo[] = [smooth(cyl(1.25, 1.05, 2, 20), "#7a4e30", [0, 0, 0], 1, "#a87448", DETAIL.wood), smooth(cyl(1.3, 1.3, 0.16, 20), "#7c6a4c", [0, 1.02, 0], 1, "#978362", DETAIL.none), ...[0, 1, 2, 3, 4, 5].map((k) => smooth(cyl(0.13, 0.13, 0.03, 10), "#4e2620", [Math.cos(k * 1.047) * 0.62, 1.115, Math.sin(k * 1.047) * 0.62], 1, "#6a3428", DETAIL.none)), smooth(cyl(0.3, 0.3, 0.03, 14), "#5a4a36", [0, 1.112, 0], 1, "#6e5c44", DETAIL.none)];
   for (const y of [0.84, -0.82]) q.push(smooth(new THREE.TorusGeometry(y > 0 ? 1.3 : 1.1, 0.07, 6, 22), "#4e3422", [0, y, 0], 1, "#7a5838", DETAIL.wood, [Math.PI / 2, 0, 0]));
   for (let i = 0; i < 20; i++) {
@@ -435,23 +441,10 @@ function fortim(S: Site) {
   S.block(bx - 1.1, bz + MZ, 0.6), S.block(bx + 1.1, bz + MZ, 0.6), S.block(bx, bz + MZ - 0.6, 0.6), sombra(S, bx, bz, 1.8, 0.7);
   add(S, p), sombra(S, x0, 58, 3.4, 0.8);
 }
-// ------------------------------------------------------------------ beira da estrada: o império embaixo, os ogros em cima
-function beira(S: Site) {
-  const p: Geo[] = [], r = rng(1616);
-  for (const z of [118, 76, 50, 26, -18, -44, -70]) {
-    const x = morroX(z) - 3.7;
-    if (noCaminho(x, z + MZ, 0.4) && z !== 118) continue;
-    p.push(pedra(0.5, 1.1, 0.34, [x, 0.5, z], [0, 0.1, 0], Math.round(z + 200)), pc(new THREE.CylinderGeometry(0.25, 0.25, 0.34, 10, 1, false, 0, Math.PI), "#9a9184", [x, 1.04, z], { r: [Math.PI / 2, 0, Math.PI / 2], surf: SURF.pedra, top: "#c2b8a8" })), sombra(S, x, z, 0.8);
-  }
-  // na parte velha sobraram as colunas; daqui pra cima os ogros usaram todas
-  for (const [z, s, h] of [[80, 1, 3.4], [72, -1, 1.6], [66, 1, 2.2]] as const) p.push(...coluna(morroX(z) + s * 4.4, z, h, Math.round(z))), sombra(S, morroX(z) + s * 4.4, z, 1.3);
-  // e o que o trenó deixou cair no caminho
-  for (const [z, s] of [[36, 1], [-12, -1], [-36, 1], [-56, -1]] as const) p.push(bloco(1.5, 0.8, 1, [morroX(z) + s * 4.6, 0.36, z], [0.1, r() * 3, 0.08], z + 90)), sombra(S, morroX(z) + s * 4.6, z, 1.5, 0.7);
-  add(S, p);
-  placa(S, morroX(60) + 4, 63, [0, Math.PI, Math.PI / 2]);
-}
-
 export function buildMarcosMorro(S: Site) {
-  usaMapa(MZ, noCaminho);
-  pouso(S), cabras(S), texugos(S), pomar(S), encosta(S), nova(S), cozinha(S), fundas(S), baixo(S), cima(S), casario(S), monte(S), tambores(S), trono(S), intendente(S), grilhoes(S), fortim(S), beira(S);
+  const na = (id: string, ...f: ((S: Site) => void)[]) => { [DX, DZ] = ILHAS.morro.desl(id); naIlha(S, "morro", MZ, noCaminho0, id, ...f); DX = DZ = 0; };
+  usaMapa(MZ, noCaminho0);
+  na("pouso", pouso), na("cabras", cabras), na("texugos", texugos), na("pomar", pomar), na("encosta", encosta), na("nova", nova), na("cozinha", cozinha), na("fundas", fundas), na("baixo", baixo);
+  na("cima", cima, trono), na("casario", casario), na("monte", monte), na("tambores", tambores), na("intendente", intendente), na("grilhoes", grilhoes), na("fortim", fortim);
+  morroNovos(S);
 }

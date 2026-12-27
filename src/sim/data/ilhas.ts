@@ -1,3 +1,4 @@
+import { MEIO } from "./faixas";
 import type { Mapa } from "./passagens";
 import type { P2 } from "./tracado";
 
@@ -72,8 +73,14 @@ export const ILHAS: Record<Mapa, Terra> = {
     ["aterro", 11, 20, 14, 34, 60], ["olaria", 64, -2, 22, 192, 10], ["canil", -92, -22, 21], ["pedagio", -12, -31, 21], ["ninho", 101, -67, 26], ["curral", -46, -70, 21],
     ["quadrilha", 44, -78, 23], ["forte", -84, -106, 29], ["norte", 4, -124, 22, 4, -384], ["leste", 128, 8, 20, 388, 24],
   ]),
-  morro: new Terra(1, []),
+  morro: new Terra(ESCALA, [
+    ["pouso", 1, 100, 48, 1, 360], // com a chegada da Estrada Velha
+    ["cabras", -57, 91, 25], ["texugos", 62, 92, 20], ["pomar", 62, 44, 22], ["encosta", -82, 47, 25], ["nova", -62, 4, 47], ["cozinha", 48, -3, 19], ["fundas", 102, 2, 21],
+    ["baixo", -53, -46, 29], ["casario", 51, -52, 25], ["monte", -102, -72, 20], ["tambores", 95, -82, 26], ["cima", -12, -96, 44, -36, -290], ["intendente", 31, 22, 11], ["grilhoes", 15, -25, 10, 34, -92], ["fortim", 109, 63, 21],
+  ]),
   baixada: new Terra(1, []),
   breu: new Terra(1, []),
   brejo: new Terra(1, []),
 };
+// lugar antigo de um mapa, em quadrados do mundo
+export const noMundo = (m: Mapa, x: number, lz: number): P2 => { const [X, Z] = ILHAS[m].leva(x, lz); return [Math.round(X), Math.round(Z) + MEIO[m]]; };

@@ -39,6 +39,7 @@ export const TEMPLE: [number, number] = [1, 466]; // portão de Tresvias
 export const VILAS: Partial<Record<Mapa, { norte: number; em: [number, number]; area: string; chave: string; botao: string }>> = {
   vale: { norte: BRIDGE.z, em: [29, 52], area: "Pouso dos Barqueiros", chave: "pouso", botao: "Acordar no Pouso" },
   estrada: { norte: E.EZ - 20, em: E.LEGUA7_VOLTA, area: "Légua Sete", chave: "legua7", botao: "Acordar na Légua Sete" },
+  morro: { norte: M.MZ + 40, em: M.ENCOSTA_VOLTA, area: "Meia Encosta", chave: "encosta", botao: "Acordar na Meia Encosta" },
 };
 export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6 }; // "andar" de cada mapa, pras passagens
 export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA }; // onde se acorda
