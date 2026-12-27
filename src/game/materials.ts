@@ -147,7 +147,7 @@ vec3 triDetail(float layer) {
 float triH(vec3 p, vec3 w, float layer) {
   return texture(tDetail, vec3(p.zy, layer)).r * w.x + texture(tDetail, vec3(p.xz, layer)).r * w.y + texture(tDetail, vec3(p.xy, layer)).r * w.z - 0.5;
 }
-// uma saída só e uma leitura por camada: a escada de `return` obrigava o compilador do Windows a ler todas
+// uma saída só e uma leitura por camada: a escada de saídas obrigava o compilador do Windows a ler todas
 float charH(vec3 p, vec3 w) {
   int li = int(vTex + 0.5);
   vec3 q = p;
