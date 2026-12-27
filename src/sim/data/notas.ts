@@ -226,6 +226,7 @@ export const NOTAS: Nota[] = [
   W(-20, 85, "Pinheiro sangrado", "O corte certo tem dois dedos. Estes têm um palmo, um em cima do outro, até secar."),
   W(40, 86, "Forno aceso", "Sessenta anos sem ninguém pra buscar o breu. A lenha é de hoje."),
   W(90, 114, "Porta da serraria", "As tábuas estão pregadas pelo lado de dentro. Encostando o ouvido dá pra escutar a serra."),
+  W(95, 114, "Bica da serragem", "Cai um punhado, para, cai outro. Está morna. Um homem agachado passa."),
   W(80, 114, "Caixões", "Cento e quinze, pagos adiantado pelo coveiro de Vila Velha. Cada um com a medida de alguém."),
   W(-71, 12, "Ossada", "Tem boi, tem veado e tem um capacete da milícia. O arreio de couro nem mastigaram."),
   W(92, 50, "Pinguela", "Trinta troncos amarrados com corda. A corda apodreceu; o que segura agora é o fio."),

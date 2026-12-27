@@ -11,7 +11,7 @@ import { lizard, seal } from "./rasteiros";
 // só deles. As poses (`acts`) seguem a regra de figura.ts: armando → pancada → fim.
 markShiny(0.7, "#c8b06a", "#8a97a8", "#b06a3a");
 // põe peças a mais em ossos que já existem, ossos novos e as poses
-function mais(d: Def, o: { em?: Record<number, Prim[]>; ossos?: Bone[]; acts?: Record<string, Act>; extra?: (p: Pose) => void } & Partial<Omit<Def, "bones" | "anim">>): Def {
+export function mais(d: Def, o: { em?: Record<number, Prim[]>; ossos?: Bone[]; acts?: Record<string, Act>; extra?: (p: Pose) => void } & Partial<Omit<Def, "bones" | "anim">>): Def {
   const { em, ossos, extra, ...rest } = o, anim = d.anim;
   for (const [i, l] of Object.entries(em ?? {})) d.bones[+i].prims.push(...l);
   if (ossos) d.bones.push(...ossos);

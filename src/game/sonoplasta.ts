@@ -76,6 +76,9 @@ export const CAVERNA: Record<Style, Gruta> = {
   moinho: { musica: "moinho", cama: 0.35, eco: 0.6, vez: [["range", 7], ["madeira", 9], ["goteira", 5]] },
   mos: { musica: "moinho", cama: 0.3, eco: 0.7, vez: [["range", 5], ["pedrinha", 6], ["madeira", 8]] },
   levada: { musica: "moinho", cama: 0.8, eco: 1.2, vez: [["goteira", 16], ["bolha", 4], ["range", 2]] },
+  serraria: { musica: "serraria", cama: 0.25, vento: 0.2, eco: 0.45, vez: [["serrote", 15], ["range", 5], ["madeira", 3]] },
+  "casa-roda": { musica: "serraria", cama: 0.5, eco: 0.8, vez: [["range", 14], ["bolha", 3], ["boi", 0.7], ["pedrinha", 2]] },
+  "sob-medida": { musica: "serraria", cama: 0.35, eco: 0.7, vez: [["serrote", 7], ["malho", 5], ["range", 5], ["goteira", 2]] },
   cava: { musica: "fortim", cama: 0.6, eco: 0.9, vez: [["goteira", 5], ["pedrinha", 3]] },
 };
 // dentro de casa: a rua fica abafada e o ofício do dono aparece. Tipo de casa novo só compila com a linha dele aqui
@@ -113,7 +116,7 @@ const perto = <T extends { x: number; z: number }>(l: T[], x: number, z: number,
 const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 116 + V.CIDADE_Z && Math.abs(c.pos.x) < 52;
 // o que se pisa em cada quadrado
 export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
-  if (f) return f.agua?.some(([a, b, c, d]) => x - f.ox >= a && x - f.ox <= c && z - f.oz >= b && z - f.oz <= d) ? "agua" : f.style === "celeiro" ? "palha" : f.style === "moinho" ? "madeira" : f.style === "mina" || f.style === "terra" || f.style === "patio" || f.style === "cava" ? "terra" : "pedra";
+  if (f) return f.agua?.some(([a, b, c, d]) => x - f.ox >= a && x - f.ox <= c && z - f.oz >= b && z - f.oz <= d) ? "agua" : f.style === "celeiro" ? "palha" : f.style === "moinho" || f.style === "serraria" || f.style === "sob-medida" ? "madeira" : f.style === "mina" || f.style === "casa-roda" || f.style === "terra" || f.style === "patio" || f.style === "cava" ? "terra" : "pedra";
   const c = casaEm(Math.round(x), Math.round(z));
   if (c) return c.piso;
   if (mapa === "vale") {

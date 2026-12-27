@@ -197,7 +197,7 @@ function fornos(S: Site) {
   // breu derramado que endureceu no chão
   mole(S, [[-2.6, 0.6, 1.3], [4.2, -0.6, 1], [1, 4.8, 0.8]].flatMap(([a, b, k], i) => mancha(cx + a, cz + b, k, i + 1, "#2a1e18", "#4a362a")));
 }
-// ------------------------------------------------------------------ Serraria Velha: a porta está pregada por dentro (masmorra que ainda vem)
+// ------------------------------------------------------------------ Serraria Velha: a porta está pregada por dentro; entra-se pela bica da serragem (sim/data/serraria.ts)
 function serraria(S: Site) {
   const [cx, cz] = M.serraria, p: Geo[] = [], r = rng(951);
   // galpão comprido, telhado de lasca, tábua pregada em tudo que é vão
@@ -210,7 +210,10 @@ function serraria(S: Site) {
   for (let i = 0; i < 18; i++) p.push(ferro(new THREE.ConeGeometry(0.025, 0.12, 4), [-1.55 + (i % 9) * 0.39, i > 8 ? 2.6 : 0.9, 2.9], [Math.PI / 2, 0, 0]));
   // uma fresta de luz amarela que não deveria ter
   p.push(chato(box(0.05, 2.2, 0.02), "#ffb040", [0.02, 1.8, 2.81], [0, 0, 0], "#ffe09a"));
-  add(S, p, cx, cz), S.lamps.push([cx, 1.6, cz + 3.4 + DZ]);
+  // a bica: vão baixo na parede, rampa de tábua e a serragem fresca que ainda escorre. Larga o bastante pra uma pessoa agachada
+  p.push(chato(box(2.1, 1.35, 0.06), "#120c09", [5.5, 0.72, 2.68]), chato(box(1.7, 0.5, 0.02), "#c8782a", [5.5, 0.4, 2.72], [0, 0, 0], "#ffb860"), ...[-1, 1].map((s) => viga(0.18, 1.5, 0.2, [5.5 + s * 1.12, 0.75, 2.74], [0, 0, 0], "#4e3a2a", "#7a5c42")), viga(2.6, 0.2, 0.24, [5.5, 1.5, 2.74], [0, 0, 0.02], "#4e3a2a", "#7a5c42"));
+  add(S, p, cx, cz), S.lamps.push([cx, 1.6, cz + 3.4 + DZ], [cx + 5.5, 0.7, cz + 3.3 + DZ]);
+  mole(S, [viga(1.9, 0.07, 1.7, [cx + 5.5, 0.12, cz + 3.5], [0.14, 0, 0], "#6a5038", "#94724e"), ...[[5.5, 3.6, 1.0, 0.16, 0.9], [5.9, 4.7, 1.3, 0.2, 0.8], [6.9, 5.3, 1.2, 0.26, 0.8]].map(([x, z, a, h, b]) => smooth(ball(1), "#c89a60", [cx + x, 0.05, cz + z], [a, h, b], "#f0d09a", DETAIL.none))]);
   for (let i = -7; i <= 7; i++) for (let j = -5; j <= 2; j++) S.block(cx + i, cz + j + DZ, 0.5);
   sombra(S, cx - 4, cz, 5, 0.75), sombra(S, cx + 4, cz, 5, 0.75);
   // cento e quinze caixões, empilhados no prumo, com o número a giz
@@ -218,8 +221,8 @@ function serraria(S: Site) {
   for (const [bx, n, k] of [[-11.6, 3, 5], [11.4, 3, 6]] as const) for (let i = 0; i < n; i++) for (let y = 0; y < k - i; y++) q.push(...caixao([cx + bx + (i - 1) * 0.86, y * 0.44, cz + 3.4], (r() - 0.5) * 0.06, i * 7 + y, y === k - i - 1));
   q.push(...caixao([cx - 7.4, 0, cz + 6.2], 1.2, 91, false), ...mv([viga(0.72, 0.06, 1.96, [0, 0, 0], [0, 0, 0], "#b08858", "#dcb684")], cx - 5.8, cz + 6.6, 1.5, 0.35, 0, 0.5));
   // o monte de serragem, a serra de dois cabos e as toras que não chegaram a entrar
-  q.push(pc(new THREE.ConeGeometry(2.3, 1.3, 16), "#b08e5e", [cx + 6.6, 0.6, cz + 5.6], { surf: SURF.terra, top: "#e0c08c" }), ...mv(pilha(4, 5.4, 0.36, 9), cx - 15.4, cz - 1.6, 1.57));
-  add(S, q), sombra(S, cx - 11.6, cz + 3.4, 2, 0.7), sombra(S, cx + 11.4, cz + 3.4, 2, 0.7), sombra(S, cx - 15.4, cz - 1.6, 3, 0.7), sombra(S, cx + 6.6, cz + 5.6, 2.4, 0.4);
+  q.push(pc(new THREE.ConeGeometry(1.7, 1.2, 16), "#b08e5e", [cx + 8.5, 0.56, cz + 6.2], { surf: SURF.terra, top: "#e0c08c" }), ...mv(pilha(4, 5.4, 0.36, 9), cx - 15.4, cz - 1.6, 1.57));
+  add(S, q), sombra(S, cx - 11.6, cz + 3.4, 2, 0.7), sombra(S, cx + 11.4, cz + 3.4, 2, 0.7), sombra(S, cx - 15.4, cz - 1.6, 3, 0.7), sombra(S, cx + 8.5, cz + 6.2, 1.9, 0.4);
   lampiao(S, cx + 3.4, cz + 5, false, 0.1), lampiao(S, cx - 3.8, cz + 5.2, false);
 }
 // ------------------------------------------------------------------ 3 · Toca do Barranco

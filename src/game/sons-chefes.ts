@@ -74,6 +74,17 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   enfarinhado: { "": "madeira*.9^1.05 palha@.03*.8 sopro@.02*.4" },
   ensacadora: { "": "chao*.6^1.1 palha@.02^.95 pano@.05*.8" },
   "bagre-andejo": { "": "raio*.6^1.5 bolha@.04*.8 cristal@.03*.35^1.6" },
+  // ---- Serraria Velha: a serra é serra de verdade
+  tiburcio: { vaivem: "serra*1.3 corte@.02*.5", tora: "tronco*1.1^.85 chao@.05*.8 madeira-quebra@.1*.6", po: "palha*1.3 serra@.02*.5^1.2 sopro@.04*.4", cunha: "batida*1.2 madeira-quebra@.03 ferro-cai@.06*.4^1.2", puxa: "serra*1.2^.75 range@.06*.8 sopro@.02*.5", "racha>": "madeira-quebra*1.3^.8 serra@.03^.9 tronco@.06*.7" },
+  barroso: { chifrada: "pancada-forte^.8 cavalo-bufa@.02^.7", volta: "galope^.72 chao@.04*.9^.75 boi@.08*.7^.8", roda: "tronco^.75 range@.04^.75 madeira@.09*.8^.7", lampiao: "fogo-sopra*1.2 vidro-quebra@.03*.7 lava@.06*.6", canga: "tremor*.8 corrente@.03*.7^.8 | chao*1.1^.7 madeira@.04*.7^.7" },
+  dorvalina: { ronda: "corte*1.1^.94 lamina@.05*.6", facho: "fogo-sopra*.8^1.3 vidro@.03*.5 ferro-cai@.06*.35^1.5", toque: "trompa^.8 sopro@.02*.5", "curto>": "trompa^1.2 pancada-forte@.02*.7", cerco: "ferro-cai*.8 batida@.05*.8 corrente@.09*.6", apito: "trompa*.9^1.05 | fogo-sopra*.7^1.2 metal@.04*.4" },
+  olegario: { enxo: "corte*.9^1.1 madeira@.02*.8^1.15", medida: "corda*1.2^1.2 madeira@.05*.7^1.3", "tampa>": "porta*1.2^.75 chao@.02 madeira@.07*.8^.7", pregos: "metal*.8^1.25 madeira@.02*.6^1.2 ferro-cai@.05*.3^1.5", encomenda: "madeira*1.2^.8 porta@.04*.7^.9 racha@.02*.5", mae: "range*1.4^.6 madeira-quebra@.03^.75 passo-terra@.05*1.6^.6", serra: "serra*1.4^.85 tronco@.05*.6" },
+  serrador: { "": "serra corte@.02*.4" },
+  breeiro: { "": "lava*1.1 fogo-sopra@.02*.7 gosma@.04*.6" },
+  "vigia-dentro": { "": "corte*.9^1.05 lamina@.04*.5" },
+  "serragem-viva": { "": "palha*1.2^1.1 sopro@.02*.6" },
+  "lamina-solta": { "": "lamina-canta*.7 serra@.02*.7^1.25" },
+  "caixao-raiz": { "": "range*1.2^.7 passo-terra@.03*1.5^.7", },
   // ---- gente comum com golpe de objeto (sem `id`)
   "carcereiro-falso": { "": "corrente^1.1 pancada@.02*.7^.9 metal-cai@.1*.4^1.2" },
   "besteiro-tocaia": { "": "besta^.95 flecha-passa@.03*.8 flechada@.09*.6" },

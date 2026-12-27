@@ -39,9 +39,14 @@ export type ObraMoinho =
   | "escada-dagua" | "corda-catador" | "achados" | "lamparina" | "botas-fila" | "balcao-maquia" | "saco-nome" | "medidas" | "banco-espera" | "coroa" | "trompa-ar" | "calco" | "dentes-troca" | "carrinho-saco" | "tulha" | "rodo-grao"
   | "pilha-saco" | "mesa-costura" | "peneirao" | "monte-farinha" | "botoes" | "marca-direita" | "casal-mo" | "base-vazia" | "picao" | "mesa-nove" | "cama-moleiro" | "rol-nove" | "varal-avental" | "forno-pao" | "masseira" | "pote-fermento" | "pas-forno" | "rastro-pedra"
   | "nao-abram" | "passarela" | "calha-farelo" | "comedouro" | "ossada-peixe" | "pilar-levada" | "fila-portas" | "coisas-coreto" | "canoas-vazias" | "sino-vila" | "sarilho" | "riscos-fechei" | "cama-damasia" | "retrato-moleiro";
+// as da Serraria Velha (serraria.ts, desenhadas em game/serraria.ts)
+export type ObraSerraria =
+  | "bica" | "monte-serragem" | "porta-pregada" | "chao-serraria" | "prego-chao" | "carro-tora" | "quadro-serra" | "tabuas-saindo" | "lampiao-breu" | "quadro-turma" | "ganchos-tora" | "pilha-ripa" | "caixao-pilha" | "fatia-mae" | "pilha-tora" | "machado-toco" | "pilha-tabua" | "giz-datas" | "laminas-parede" | "cavalete-afiar" | "caixa-aco"
+  | "cangas" | "roda-pisar" | "trilha-casco" | "divisa" | "sinos-boi" | "tacho-breu" | "barrica-breu" | "caixao-vedar" | "poca-breu" | "capas-vigia" | "mesa-ronda" | "cano-escuta" | "escudos-vigia" | "conta-toque"
+  | "prateleira-alca" | "bancada-caixao" | "rol-medidas" | "ripas-medida" | "ferramentas" | "enraizados" | "raizes" | "ultimo-caixao" | "tampas" | "cama-mestre" | "riscos-tampa";
 export type ObraK =
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
-  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo | ObraMoinho;
+  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo | ObraMoinho | ObraSerraria;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string; andar?: 0 | 1 } // coisa que se lê ao chegar perto (`andar`: em casa de dois andares)

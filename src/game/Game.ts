@@ -1367,6 +1367,7 @@ export class Game {
     const f = FLOORS[i];
     if (f?.id === "fortim-1" && dir === "down") return this.say("Você entrou no Fortim Abandonado (masmorra de desafio, níveis 25 a 28). Cada chefe aparece uma vez por dia.", "#cfc4a8");
     if (f?.id === "moinho-1" && dir === "down") return this.say("Você prendeu o ar e entrou no Moinho Submerso (masmorra de desafio, níveis 34 a 37). Cada chefe aparece uma vez por dia.", "#cfc4a8");
+    if (f?.id === "serraria-1" && dir === "down") return this.say("Você entrou na Serraria Velha pela bica da serragem (masmorra de garimpo, níveis 30 a 32).", "#cfc4a8");
     if (f?.id === "esconderijo-1" && dir === "down") return this.say("Você entrou no Esconderijo dos Bandidos (masmorra, níveis 23 a 25).", "#cfc4a8");
     if (f?.id === "cripta-1" && dir === "down") return this.say("Você entrou na Cripta da Vila Velha (masmorra, níveis 20 a 22).", "#cfc4a8");
     if (f?.id === "celeiro-1" && dir === "down") return this.say("Você entrou no Celeiro Abandonado (masmorra, níveis 17 a 20).", "#cfc4a8");
@@ -1885,6 +1886,7 @@ export class Game {
       }
       for (const g of this.cave.giros) {
         if (g.eixo === "balanca") g.obj.rotation.z = Math.sin(this.time * g.v * 2) * 0.09;
+        else if (g.eixo === "sobe") g.obj.position.y = (g.y ??= g.obj.position.y) + Math.sin(this.time * g.v) * 0.24;
         else g.obj.rotation[g.eixo] += dt * g.v;
       }
       if (this.cave.agua) this.cave.agua.uniforms.uTime.value = this.time;

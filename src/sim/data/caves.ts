@@ -10,13 +10,14 @@ import { CRIPTA_ANDARES, CRIPTA_ENTRADA } from "./cripta";
 import { ESCONDERIJO_ANDARES, ESCONDERIJO_ENTRADA } from "./esconderijo";
 import { FORTIM_ANDARES, FORTIM_ENTRADA, FORTIM_SAIDA } from "./fortim";
 import { MOINHO_ANDARES, MOINHO_ENTRADA } from "./moinho";
+import { SERRARIA_ANDARES, SERRARIA_ENTRADA } from "./serraria";
 import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Nota, type Obra } from "./mina";
 
 export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 1400;
 export const inCave = (x: number) => x > CAVERNA_X;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -272,6 +273,8 @@ feitaAMao("cripta", "Cripta da Vila Velha", 420, CRIPTA_ANDARES, ["capela", "cap
 feitaAMao("esconderijo", "Esconderijo dos Bandidos", 490, ESCONDERIJO_ANDARES, ["carcere", "carcere", "carcere"], ESCONDERIJO_ENTRADA, [0, 1], [-1, 0, 1, 2], 0, "morro");
 
 feitaAMao("moinho", "Moinho Submerso", 560, MOINHO_ANDARES, ["moinho", "mos", "levada"], MOINHO_ENTRADA, [0, 1], [-1, 0, 1, 2], 0.3, "brejo");
+
+feitaAMao("serraria", "Serraria Velha", 630, SERRARIA_ANDARES, ["serraria", "casa-roda", "sob-medida"], SERRARIA_ENTRADA, [0, 1], [-1, 0, 1, 2], 0.3, "breu");
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;

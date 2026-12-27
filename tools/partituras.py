@@ -448,6 +448,40 @@ def moinho():
     c.cama(12, A2, 55, 3, 40), c.cama(20, B, 57, 3, 48), c.cama(28, A2, 55, 3, 40)
     return m
 
+def serraria():
+    # canto de trabalho de quem serra a dois: um puxa, o outro devolve. Só que ninguém devolve. A serra marca o tempo e, longe, a corneta
+    # do vigia chama: dois longos e um curto
+    m = Musica("serraria", 74, 4, 28, 71, "salao", -22.5)
+    A = "Em | Em | C | D | Em | Am | B | B"
+    A2 = "Em | Em | C | D | Em | Am | B | Em"
+    B = "G | D | Am | Em | C | G | Am | B"
+    a = "E4:2 G4:1 B4:1 | A4:1 G4:1 E4:2 | E4:2 G4:1 C5:1 | B4:1 A4:1 F#4:2 | G4:2 E4:1 G4:1 | A4:1 C5:1 E5:2 | D#5:2 B4:2 | F#4:2 r:2"
+    a2 = "E4:2 G4:1 B4:1 | A4:1 G4:1 E4:2 | E4:2 G4:1 C5:1 | B4:1 A4:1 F#4:2 | G4:2 E4:1 G4:1 | A4:1 C5:1 E5:2 | D#5:2 F#4:2 | E4:4"
+    b = "B4:2 D5:1 B4:1 | A4:1 D5:1 F#5:2 | E5:2 C5:1 A4:1 | B4:1 G4:1 E4:2 | E5:2 G5:1 E5:1 | D5:1 B4:1 G4:2 | A4:1 C5:1 E5:2 | D#5:2 r:2"
+    for x, y in ((A, a), (A2, a2), (B, b)): confere("serraria", 0, x, y, 4)
+    # a serra: vai no um, volta no três, e o malho de madeira responde
+    t = m.parte(0, -28, -0.25, 0.55, bateria=True)
+    t.bate(0, 28, {CHOCALHO: [(0, .8), (.25, .35), (2, .6), (2.25, .28)]}, 50)
+    t.bate(4, 24, {CONGA_ABAFADA: [(0, .6), (3.5, .35)]}, 48)
+    # saltério de martelo e baixo de corda, o par que trabalha
+    s = m.parte(15, -24.5, 0.2, 0.6)
+    v = [(0, 0, 1.0), (1, 2, .5), (2, 1, .75), (3, 3, .45)]
+    s.dedilha(0, "Em | Em | Am | B", v, 40, 54, 1.6)
+    for c, x in ((4, A), (12, B), (20, A2)): s.dedilha(c, x, v, 40, 57, 1.6)
+    bx = m.parte(43, -25.5, -0.15, 0.5, agudo=1800)
+    for q, x in ((4, A), (12, B), (20, A2)): bx.baixo(q, x, [(0, "r", 1.8, 1), (2, "r", 1.6, .7)], 28, 58)
+    # a voz de quem puxa: rabeca grave; na volta, o outro lado do cabo já não responde
+    r = m.parte(42, -22.5, -0.1, 0.65, agudo=4200)
+    r.canto(4, a, 70, -1), r.canto(12, b, 74, -1)
+    fl = m.parte(75, -25.5, 0.25, 0.85)
+    fl.canto(20, a2, 60)
+    # dois longos e um curto, atrás da parede
+    tr = m.parte(60, -29, 0.45, 1.0, agudo=1400)
+    for q in (3, 11, 19, 27): tr.canto(q, "B3:1.4 r:0.1 B3:1.4 r:0.1 E4:0.5 r:0.5", 62)
+    c = m.parte(48, -30.5, 0, 0.75)
+    c.cama(12, B, 55, 3, 46), c.cama(20, A2, 53, 3, 40)
+    return m
+
 def chefe():
     m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
     A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
@@ -557,4 +591,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, acampamento, fortim, mina, cripta, esconderijo, moinho, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

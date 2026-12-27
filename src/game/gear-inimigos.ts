@@ -174,6 +174,23 @@ export const ROUPAS_INIMIGOS: Item[] = [
     c.hat.push(ell(H(0, 0.215, -0.03), [0.145, 0.115, 0.155], G, 0.02), carve(box(H(0, 0.09, 0.06), [0.3, 0.075, 0.3], G, 0.004), 0.01), ring(H(0, 0.17, -0.014), 0.13, 0.017, D, 0.006, { sz: 1.1 } as Partial<Prim>), cone(H(0.0, 0.16, -0.15), H(0.05, 0.05, -0.2), 0.022, 0.01, D, 0.008), cone(H(0.0, 0.16, -0.15), H(-0.04, 0.03, -0.2), 0.022, 0.01, G, 0.008));
     c.hat.push(ell(H(0, 0.035, 0.055), [0.09, 0.05, 0.085], "#a89c84", 0.014));
   }, { hides: { ...no } }),
+  // gente da serraria: avental de couro com serragem na dobra, e a casca que foi tomando o ombro e o rosto
+  piece("x-avental-serra", "chest", (c) => {
+    const S = "#8a4a38", A = "#6a4a32", D = "#46301f", F = "#e0bc80", K = "#5a4232", KL = "#8a6a4e";
+    vest(c, S, 1.0);
+    c.torso.push(paint(box(P("chest", 0, -0.02, 0.17), [0.105, 0.26, 0.1], A, 0.004)));
+    strap(c, [["chest2", -0.1, 0.11], ["chest", -0.09, 0.05]], 0.018, D, 1), strap(c, [["chest2", 0.1, 0.11], ["chest", 0.09, 0.05]], 0.018, D, 1);
+    belt(c, D, "#c8a04a", 0.156), skirtOn(c, A, F, 0.62, 0.16, 1, 0.1, [[-0.85, 0.85]]);
+    for (const [x, y] of [[-0.05, 0.02], [0.04, -0.03], [0.0, 0.05]]) c.trim.push(ell(onTorso(c, "spine2", x, y, 1, 0.002), [0.024, 0.009, 0.009], F, 0.004));
+    for (let i = 0; i < 6; i++) { const a = -0.4 + i * 0.42, s = Math.sin(a), k = Math.cos(a); c.trim.push(box(P("chest2", 0.13 + s * 0.05, 0.1 - Math.abs(i - 2.5) * 0.014, k * 0.09), [0.036, 0.014, 0.03], i % 2 ? K : KL, 0.006, [k * 0.5, a, -0.5], 0.006)); }
+  }, { slim: true }),
+  piece("x-gorro-serra", "head", (c) => {
+    const G = "#a88a5c", D = "#7a6040", F = "#ecd09a", K = "#5a4232", KL = "#8a6a4e";
+    c.hat.push(ell(H(0, 0.212, -0.03), [0.143, 0.11, 0.153], G, 0.02), carve(box(H(0, 0.085, 0.06), [0.3, 0.075, 0.3], G, 0.004), 0.01), ring(H(0, 0.168, -0.014), 0.132, 0.022, D, 0.008, { sz: 1.1 } as Partial<Prim>), paint(ell(H(0.02, 0.32, -0.02), [0.12, 0.05, 0.12], F)));
+    // casca subindo do pescoço até a maçã do rosto
+    for (const [x, y, z, r] of [[0.098, 0.09, 0.05, 0.5], [0.108, 0.045, 0.035, 0.2], [0.09, 0.0, 0.05, -0.1], [0.112, 0.125, 0.0, 0.7], [-0.1, 0.0, 0.03, 0]]) c.hat.push(box(H(x, y, z), [0.012, 0.03, 0.028], x > 0.1 ? KL : K, 0.006, [0, r, -0.2], 0.006));
+    c.hat.push(cone(H(0.12, 0.13, -0.02), H(0.19, 0.2, -0.06), 0.013, 0.005, K, 0.004), ...[0, 1, 2].map((i) => cone(H(0.17, 0.18, -0.05), H(0.19 + (i - 1) * 0.04, 0.23, -0.06 + (i % 2) * 0.04), 0.013, 0.002, "#8ab850", 0.003)));
+  }, { hides: { ...no } }),
   piece("x-trapos", "chest", (c) => {
     const G = "#8a7a5e", D = "#5a4e3c";
     vest(c, G, 0.97);

@@ -65,6 +65,11 @@ const M: Record<string, string> = {
   balbina: "sacode:peneira/petala rodopio:peneira nuvem:fumaca/petala faisca:chama/chama malha:peneira ensaca:saco/petala",
   casal: "rola:mo mordida:mo/dente puxa:espiral moi:boca/dente dentes:engrenagem moega:mo",
   cevado: "chupa:bagre barriga:bagre/onda bigodes:raio arroto:gota/petala remexe:onda/onda",
+  // ---- Serraria
+  tiburcio: "vaivem:serra/dente tora:tronco po:fumaca/petala cunha:cunha/dente puxa:serra/onda racha:serra/racha",
+  barroso: "chifrada:chifre volta:cascoboi/racha roda:roda/dente lampiao:chama/chama canga:canga/onda",
+  dorvalina: "ronda:alabarda facho:lampiao/petala toque:trompa/onda curto:trompa/petala cerco:lanca/espinho apito:lampiao/dente",
+  olegario: "enxo:enxo medida:compasso tampa:caixao/racha pregos:prego/espinho encomenda:caixao mae:raiz/espinho serra:serra/dente",
   damasia: "manivela:manivela fecha:tranca/dente desce:gota/onda contra:onda/onda lampiao:lampiao coroa:engrenagem/dente ar:onda/onda",
 };
 export interface Marca { d: string; b: Borda }

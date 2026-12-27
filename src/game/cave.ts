@@ -149,7 +149,7 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const fria = f.style === "capela", quente = f.style === "carcere", tabuado = f.style === "moinho", mos = f.style === "mos", lev = f.style === "levada", mad = f.style === "celeiro", patio = f.style === "patio", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev, porao = f.style === "porao", mina = f.style === "mina" || f.style === "cava" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
+  const fria = f.style === "capela", quente = f.style === "carcere", tabuado = f.style === "moinho", mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, patio = f.style === "patio", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "cava" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
   const mao = !!f.obras; // planta feita à mão: a passagem costuma ser um objeto dela
   const mat = animeMaterial({ vertexColors: true }), giros: Giro[] = [];
   const add = (g: THREE.BufferGeometry, m: THREE.Material = mat, cast = true) => {
@@ -243,7 +243,7 @@ export function caveScene(i: number): CaveScene {
         const x0 = x - 0.5, x1 = x + 0.5, z0 = z - 0.5, z1 = z + 0.5;
         const uv: [number, number][] = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
         if (open(x, z) && fora(x, z)) continue;
-        if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], tabuado ? uv.map(([a, b]) => [b, a] as [number, number]) : uv, mad || tabuado ? SURF.madeira : SURF.lajota, uv.map((q) => ao(...q)), mad ? "#8f6f4c" : tabuado ? "#8c7a62" : mos ? "#958d7e" : lev ? "#5f6e68" : fria ? "#737b8a" : quente ? "#82745f" : "#7f7972");
+        if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], tabuado ? uv.map(([a, b]) => [b, a] as [number, number]) : uv, mad || tabuado ? SURF.madeira : SURF.lajota, uv.map((q) => ao(...q)), serra ? (f.style === "serraria" ? "#9a7c56" : "#8a6242") : mad ? "#8f6f4c" : tabuado ? "#8c7a62" : mos ? "#958d7e" : lev ? "#5f6e68" : fria ? "#737b8a" : quente ? "#82745f" : "#7f7972");
         else if (dp(x, z) <= (patio ? 1 : 2) && !f.vao?.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)) {
           // no pátio o muro tem um quadrado de grossura e se vê também por fora
           if (patio) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) if (dp(x + a, z + b) > 1) face(...(b > 0 ? [[x0, z1], [x1, z1], x0, x1, 0.9] : b < 0 ? [[x1, z0], [x0, z0], x1, x0, 0.7] : a > 0 ? [[x1, z1], [x1, z0], z1, z0, 0.78] : [[x0, z0], [x0, z1], z0, z1, 0.78]) as Parameters<typeof face>);

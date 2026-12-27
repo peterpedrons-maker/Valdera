@@ -366,6 +366,36 @@ const L: Row[] = [
     g("coroa", "A roda não para", "volta", 1.1, 1.3, "sobe:engrenagem vento", "#d0b080", { r: 5, wave: [4, 0.34], every: D2, f: FASE2 }),
     g("ar", "Prendam o ar!", "anel", 1.5, 1.7, "onda vortice", "#9ae0d8", { r: 8, wave: [2, 1.1], fx: { noheal: 5 }, every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Foi você que abriu? FOI VOCÊ QUE ABRIU?", rage: 10 }, { at: 0.42, say: "Se a água baixa, a roda para. Se a roda para, acaba o ar!", rage: 22, call: ["enfarinhado", 2] }, { at: 0.16, say: "Nove pratos. Eu conto os nove toda noite.", rage: 40 }], o: { tesouro: ["-", "cacada"], desafio: true, hp: 15.5, atk: 1.45, xp: 24, aggro: 5 } },
+  // ================================================================= masmorra de garimpo: Serraria Velha
+  { id: "tiburcio", name: "Tibúrcio, do Cabo de Cá", title: "Serra com quem já não está do outro lado", map: "Serraria Velha", lv: 31, a: "forte", mv: [
+    g("vaivem", "Vai e vem", "corredor", 0.75, 1.05, "corte serragem", "#e8c890", { r: 4, again: 2, fx: dot("sangue", 0.8, 5), every: D1 }),
+    g("tora", "Olha a tora!", "faixas", 1.2, 1.3, "cai:tronco terra", "#c89a5c", { wave: [2, 0.95], fx: { push: 2 } }),
+    g("po", "Serragem na cara", "leque", 0.85, 0.9, "serragem", "#f0d8a0", { r: 4, fx: { blind: 2.5 } }),
+    g("cunha", "Cunha e marreta", "cruz", 1.05, 1.25, "sobe:cunha terra", "#d8b080", { r: 6, wave: [2, 0.7], fx: { stun: 0.6 } }),
+    g("puxa", "Puxa daí!", "anel", 1.2, 0.7, "vento serragem", "#e8c890", { r: 6, fx: { pull: true }, then: { id: "racha", name: "Racha no meio", s: "volta", w: 0.95, p: 1.8, v: "corte serragem", c: "#fff0c8", r: 3, every: [0, 0], fx: dot("sangue", 1, 5) }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Puxa daí, compadre! Puxa!", rage: 12, call: ["serrador", 1] }, { at: 0.28, say: "Ele não larga o cabo. Eu também não.", rage: 28 }], o: { tesouro: ["-", "vigia"], garimpo: true, hp: 17 } },
+  { id: "barroso", name: "Barroso", title: "O oitavo boi, que ninguém desatrelou", map: "Serraria Velha", lv: 31, a: "bruto", mv: [
+    g("chifrada", "Chifrada", "arco", 0.85, 1.35, "vento terra", "#d8b890", { r: 2, fx: { push: 3 }, every: D1 }),
+    g("volta", "Mais uma volta", "linha", 1.05, 1.5, "terra", "#c8a078", { r: 9, go: "corre", again: 2, fx: { stun: 0.6 } }),
+    g("roda", "A roda passa", "faixas", 1.25, 1.25, "sobe:piso terra", "#b8946a", { wave: [3, 0.85] }),
+    g("lampiao", "Lampião no chifre", "leque", 1, 1, "chama fogo", "#ffb84a", { r: 5, pool: ["fogo", 5], every: D2 }),
+    g("canga", "Oito num só", "volta", 1.2, 1.35, "terra uivo", "#e8c8a0", { r: 5, wave: [4, 0.34], fx: { stun: 0.5 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "Ele ouviu o chicote que ninguém estalou.", rage: 15 }, { at: 0.25, say: "A canga racha. Ele não sabe andar solto.", rage: 32 }], o: { tesouro: ["-", "vigia"], garimpo: true, hp: 17, radius: 1 } },
+  { id: "dorvalina", name: "Dorvalina, a Vigia de Dentro", title: "Ouviu a corneta e não respondeu", map: "Serraria Velha", lv: 32, a: "agil", mv: [
+    g("ronda", "Ronda", "meia", 0.65, 1.1, "corte", "#c8e0ff", { r: 2, again: 2, every: D1 }),
+    g("facho", "Quem vem lá?", "leque", 0.85, 0.95, "luz", "#ffe8a0", { r: 5, fx: { blind: 2.5 } }),
+    g("toque", "Dois longos", "corredor", 0.95, 1.15, "uivo vento", "#a8d0ff", { r: 8, again: 1, then: { id: "curto", name: "E um curto", s: "area", w: 0.6, p: 1.45, v: "uivo", c: "#d8ecff", r: 7, every: [0, 0], fx: { stun: 0.7 } }, every: D2 }),
+    g("cerco", "Ninguém sai", "gaiola", 1.05, 1.05, "sobe:lanca", "#9ab8d8", { fx: { root: 1 } }),
+    g("apito", "A turma da noite", "estrela", 1.15, 1.2, "sobe:lampiaozinho luz", "#ffd890", { r: 6, wave: [2, 0.7], call: ["vigia-dentro", 1], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Era o Simão chamando. Eu mandei calar a boca. Mandei todo mundo calar.", rage: 14, call: ["vigia-dentro", 2] }, { at: 0.28, say: "Se eu respondesse, ele entrava. Entende? Ele entrava!", rage: 30 }], o: { tesouro: ["-", "vigia"], garimpo: true, hp: 17.5 } },
+  { id: "olegario", name: "Mestre Olegário", title: "Falta a tampa do último", map: "Serraria Velha", lv: 32, a: "forte", mv: [
+    g("enxo", "Enxó", "arco", 0.6, 1.05, "corte serragem", "#ffe0b0", { r: 2, again: 2, fx: dot("sangue", 0.6, 4), every: D1 }),
+    g("medida", "Tira a medida", "corredor", 0.95, 0.75, "sobe:ripa", "#f0e0b0", { r: 7, fx: { root: 1.1 }, then: { id: "tampa", name: "E põe a tampa", s: "area", w: 1.1, p: 1.85, v: "cai:tampa terra", c: "#d8b080", r: 8, every: [0, 0], fx: { stun: 0.8 } }, every: D2 }),
+    g("pregos", "Prego por prego", "chuva", 1, 1.05, "cai:prego", "#c8d0dc", { wave: [7, 0.28], fx: { slow: 2 } }),
+    g("encomenda", "A encomenda", "tabuleiro", 1.2, 1.15, "sobe:caixao terra", "#c8a070", { r: 6, wave: [2, 0.95] }),
+    g("mae", "A Mãe pega de volta", "estrela", 1.15, 1.2, "sobe:raiz", "#c8a060", { r: 7, wave: [2, 0.8], fx: { root: 1.4 }, call: ["caixao-raiz", 1], every: D2, f: FASE2 }),
+    g("serra", "A serra não para", "faixas", 1.2, 1.35, "corte serragem", "#fff0c8", { wave: [4, 0.75], fx: dot("sangue", 1, 5), every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "Fique parado. Preciso da sua medida.", rage: 10 }, { at: 0.42, say: "Um dedo. Sempre falta um dedo!", rage: 22, call: ["serrador", 2] }, { at: 0.16, say: "Se fechar, acaba. Se acabar, eles… não feche. NÃO FECHE!", rage: 40 }], o: { tesouro: ["-", "vigia"], garimpo: true, hp: 19, xp: 21 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {
