@@ -213,6 +213,8 @@ export class PersonView {
   }
   dispose() {
     this.group.removeFromParent();
+    // esqueleto e rosto têm textura na placa: quem sai de vista devolve (eram 120 perdidas a cada volta pelos acampamentos)
+    this.h.rig.mesh.skeleton.dispose(), this.h.rig.face?.dispose();
     this.h.rig.material.dispose();
     this.h.rig.weaponMaterial.dispose();
   }

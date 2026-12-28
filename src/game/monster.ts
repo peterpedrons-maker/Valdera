@@ -377,6 +377,8 @@ export class MonsterView {
 
   dispose() {
     this.group.removeFromParent();
+    // cada esqueleto tem uma textura na placa: sem isto ela ficava lá pra sempre, uma por bicho visto
+    this.group.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.SkinnedMesh).skeleton.dispose());
     this.mat.dispose();
     (this.warn.geometry as THREE.BufferGeometry).dispose();
   }
