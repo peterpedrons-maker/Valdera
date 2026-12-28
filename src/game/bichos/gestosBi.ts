@@ -124,11 +124,14 @@ export function gestoBi(A: AnatB, stride: number, o: EstiloB): Pick<Def, "anim" 
     if (st === "dead") {
       const z = (seg * 1.05) / Math.sqrt(pe), quica = (de: number, f = 10, a = 7) => (z > de ? abs(sin((z - de) * f)) * Math.exp(-(z - de) * a) : 0), punho = o.arma ? 1.35 : 0.35;
       if (o.desmonta) { // sem músculo pra segurar: desaba no lugar, um pedaço por vez, e a cabeça se solta e sai rolando
-        const d1 = sm(z / 0.34), d2 = sm((z - 0.16) / 0.34), d3 = sm((z - 0.42) / 0.4), qu = quica(0.36) * 0.06 * leg, ch = leg * 0.2 + A.D * 0.25;
+        const d1 = sm(z / 0.34), d2 = sm((z - 0.16) / 0.34), d3 = sm((z - 0.42) / 0.4), qu = quica(0.36) * 0.06 * leg, ch = leg * 0.2 + A.D * 0.25, bl = o.arma ? 1 : 0.2; // o de pedra desce reto: braço pesado de um lado só virava o monte
         root.position.set(0, (ch - leg) * d1 * d1 + qu, 0), root.rotation.set(0, 0.3 * l * d2, 0);
-        E(B[0], -0.25 * d1, 0, 0.12 * l * d2), E(B[1], 0.35 * d2 + 0.55 * d3, 0.3 * l * d3, 0.2 * l * d3), E(B[J.peito], 0.45 * d2 + 0.5 * d3, 0.25 * l * d3, 0.25 * l * d3), E(B[J.pescoco], 0.4 * d2, 0, 0);
+        E(B[0], -0.25 * d1, 0, 0.12 * l * d2 * bl), E(B[1], 0.35 * d2 + 0.55 * d3 * lerp(0.5, 1, bl), 0.3 * l * d3 * bl, 0.2 * l * d3 * bl), E(B[J.peito], 0.45 * d2 + 0.5 * d3 * lerp(0.3, 1, bl), 0.25 * l * d3 * bl, 0.25 * l * d3 * bl), E(B[J.pescoco], 0.4 * d2, 0, 0);
         P.forEach((w, i) => { const e = sm((z - 0.03 * i) / 0.32); E(B[w.u], -1.35 * e - (i ? 0.1 : 0.25) * d2, 0, w.s * (0.3 * e + 0.45 * d2)), E(B[w.l], (2.3 + (i ? 0.2 : -0.5) * d2) * e), E(B[J["pe" + i]], 0.5 * e); });
-        A.bracos.forEach((a, i) => { const e = sm((z - 0.1 - 0.08 * i) / 0.4); E(B[a.u], -0.7 * e - 0.5 * d3, 0, a.s * (0.25 + 0.75 * e)), E(B[a.l], -0.35 - 0.5 * e), E(B[J["mao" + i]], punho * e - 0.3 * quica(0.5)); });
+        // sem arma, o braço procura o chão: do ombro até onde a mão encosta
+        const t1 = 0.35 * d2 + 0.55 * d3 * lerp(0.5, 1, bl) - 0.25 * d1, t2 = t1 + 0.45 * d2 + 0.5 * d3 * lerp(0.3, 1, bl); let [oy, oz] = gira(A.sh, 0, A.peito[1], A.peito[2], t2 - t1); [oy, oz] = gira(oy, oz, leg, 0, t1);
+        const cp = EB[0].lu + EB[0].ll, acha = -Math.acos(max(-0.2, min(1, (oy + root.position.y - A.mao * 1.1) / cp))) - t2;
+        A.bracos.forEach((a, i) => { const e = sm((z - 0.1 - 0.08 * i) / 0.4); if (!o.arma) { E(B[a.u], acha * e, 0, a.s * (0.15 + 0.2 * e)), E(B[a.l], -0.12 * e), E(B[J["mao" + i]], 0.3 * e); return; } E(B[a.u], -0.7 * e - 0.5 * d3, 0, a.s * (0.25 + lerp(0.35, 0.75, bl) * e)), E(B[a.l], -0.35 - 0.5 * e), E(B[J["mao" + i]], punho * e - 0.3 * quica(0.5)); });
         // a cabeça: pula do pescoço, quica duas vezes e rola até parar de lado
         const v = max(0, z - 0.2), rola = 1 - Math.exp(-v * 2.6), alto = A.cab[1] + leg * 0.06, r = A.W * 0.45, cai2 = v < 0.42 ? alto + v * 0.9 * leg - ((alto + 0.38 * leg - r) / 0.1764) * v * v : r + abs(sin((v - 0.42) * 8.5)) * Math.exp(-(v - 0.42) * 4.5) * leg * 0.35;
         if (v > 0 && root.parent) {

@@ -11,7 +11,7 @@ import { GAIT } from "../src/game/gait";
 import { CLIPS } from "../src/game/clips";
 import { CAVERNA_X } from "../src/sim/data/faixas";
 import { LOOK, setSmoothLook } from "../src/game/materials";
-import { CreatureView, isCreature } from "../src/game/creature";
+import { CreatureView } from "../src/game/creature";
 import { PersonView, isPessoa } from "../src/game/pessoas";
 import { PixelRenderer } from "../src/game/render";
 import { loadSurfaces } from "../src/game/surface";

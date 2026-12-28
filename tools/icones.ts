@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { Animator } from "../src/game/anim";
 import { Articulation } from "../src/game/articulation";
 import { CLIPS } from "../src/game/clips";
-import { CreatureView, isCreature } from "../src/game/creature";
+import { CreatureView } from "../src/game/creature";
 import { CLASS_APPEARANCE, characterGeometry, faceLook, type Appearance, type Equipment } from "../src/game/gear";
 import { LOOK, animeMaterial, setSmoothLook } from "../src/game/materials";
 import { stocky } from "../src/game/hero";
@@ -229,7 +229,7 @@ const FRAME: Record<string, { at: V; size: number; yaw?: number; pitch?: number;
 function beast(id: string, cut = false) {
   const s = stage(), sim = spawnMonster(id, MONSTERS[id].levels[0], 0, 0, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));
   sim.facing = 0;
-  const v = isCreature(id) ? new CreatureView(sim, s as THREE.Scene);
+  const v = new CreatureView(sim, s as THREE.Scene);
   for (let i = 0; i < 6; i++) (sim.t += 0.05), v.update(0.05);
   v.group.rotation.x = 0;
   v.group.updateMatrixWorld(true);
@@ -248,7 +248,7 @@ function wild(id: string) {
   const s = stage(), sim = spawnMonster(id, t.levels[0], 0, 0, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));
   sim.facing = 0;
   sim.state = "recover";
-  const who = isPessoa(id), fig = id in CHEFES_GENTE, v = who ? new PersonView(sim, s as THREE.Scene) : isCreature(t.body ?? id) ? new CreatureView(sim, s as THREE.Scene);
+  const who = isPessoa(id), fig = id in CHEFES_GENTE, v = who ? new PersonView(sim, s as THREE.Scene) : new CreatureView(sim, s as THREE.Scene);
   for (let i = 0; i < 6; i++) (sim.t += 0.05), v.update(0.05);
   v.group.rotation.x = 0;
   v.group.visible = true;

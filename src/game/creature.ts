@@ -132,7 +132,8 @@ export class CreatureView {
     return this.def.lean;
   }
   get topY() {
-    return this.def.top * this.size * this.g * 0.92;
+    // ave que pousou leva a barra de vida pro chão com ela
+    return (this.def.top + Math.min(0, this.root.position.y + 0.15)) * this.size * this.g * 0.92;
   }
   // onde se senta quem monta (no mundo), a partir do osso do tronco
   sela(v: THREE.Vector3) {
