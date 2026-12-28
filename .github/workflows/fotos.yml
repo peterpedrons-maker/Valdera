@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - { n: a, cls: ladino, ids: "talho,passo-costas,punhalada" }
-          - { n: b, cls: ladino, ids: "leque-facas,sangue-frio,hora-certa" }
+          - { n: b, cls: ladino, ids: "adaga,leque-facas,sangue-frio,hora-certa" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

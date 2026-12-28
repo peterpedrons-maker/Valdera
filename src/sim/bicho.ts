@@ -509,10 +509,10 @@ function turn(W: TileWorld, m: Mob, id: string) {
 }
 
 // ------------------------------------------------------------------ manias: apanhou, entrou na luta, morreu
-export function onHurt(W: TileWorld, m: Mob, act: boolean) {
+export function onHurt(W: TileWorld, m: Mob, act: boolean, isca = false) {
   const t = traits(m);
   if (m.sim.hide && !m.under) m.sim.hide = false; // achado antes de bater: perde a surpresa
-  if (t.alarm && !m.alarmed) {
+  if (t.alarm && !m.alarmed && !isca) {
     m.alarmed = true;
     const l = near(W, m, 9).filter((q) => !q.angry && !q.sim.tpl.boss); // chefe não vem por chamado
     if (l.length) W.events.push({ k: "cry", id: m.id, text: "Socorro!" });

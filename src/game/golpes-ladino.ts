@@ -35,17 +35,43 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
       fx.em(0.2, () => { risco(a, f, "#ffb8a0", 0.8, 2.6, 0.95, 0.26), risco(a, f, c, -0.8, 2.6, 0.95, 0.26), acerta(a, c, 0.95, true), sangra(a, 14, f, 4), V.light(alto(a, 1), c, 4, 0.3, 7), treme(0.42); });
       fx.em(0.42, () => (V.ring(a, 1.7, 0.3, c, 0.9), sangra(a, 8, CIMA, 3)));
     },
+    // vai de ponta a ponta, com a roda virada pra câmera, chega de bico e fica cravada um instante
+    adaga: ({ p, a, f, c, vivo }) => {
+      const D = Math.max(1, Math.abs(a.x - p.x), Math.abs(a.z - p.z)), voo = Math.round(D) * 0.045 + 0.02, voltas = Math.max(1, Math.round(D * 0.5)), m = umaFaca(), sobe = v(0, 0.84, 0.54).cross(f).normalize();
+      if (sobe.y < 0) sobe.negate();
+      const gira = (o: THREE.Object3D, g: number) => { const z = f.clone().multiplyScalar(cos(g)).addScaledVector(sobe, sin(g)), x = v(0, 0, 0).crossVectors(sobe, f).normalize(); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, v(0, 0, 0).crossVectors(z, x), z)); };
+      m.scale.setScalar(3.5);
+      fx.em(0.16, () => {
+        const de = mao("R");
+        V.addTimed(m, voo, (o, k) => {
+          const g = (1 - k) * voltas * 2 * PI;
+          gira(o, g), o.position.copy(de).lerp(alto(vivo(), 1.02).addScaledVector(f, -0.36), k).setY(o.position.y + sin(k * PI) * 0.16);
+          // a ponta risca as voltas no ar
+          const b = f.clone().multiplyScalar(cos(g)).addScaledVector(sobe, sin(g));
+          for (const r of [0.42, 0.24, -0.3]) V.spark({ pos: o.position.clone().addScaledVector(b, r), color: "#ffffff", color2: c, life: r > 0.4 ? 0.2 : 0.1, size: r > 0.4 ? 4 : 2.6, drag: 0 });
+        });
+      });
+      fx.em(0.16 + voo, () => {
+        const n = umaFaca(), b = alto(vivo(), 0);
+        n.scale.setScalar(3.5), gira(n, 0);
+        V.addTimed(n, 0.7, (o, k) => (o.position.copy(alto(vivo(), 1.02)).addScaledVector(f, -0.36), gira(o, sin(k * 46) * 0.16 * Math.max(0, 1 - k * 3)), o.scale.setScalar(3.5 * Math.min(1, (1 - k) * 5))));
+        pega(b, c, 1.02), sangra(b, 6, f.clone().negate(), 3), risco(b, f, c, 1.2, 1.3, 1.02, 0.16), risco(b, f, "#ffffff", -0.5, 0.9, 1.02, 0.14), treme(0.16);
+      });
+    },
+    // uma faca pra cada brecha: saem juntas e abrem no caminho; as marcas ficam no chão, em gomo
     "leque-facas": ({ me, p, yaw, c, q }) => {
       fx.em(0.17, () => {
         for (let i = 0; i < 9; i++) {
           const w = yaw + (i - 4) * 0.19, d = v(sin(w), 0, cos(w)), m = umaFaca(), L = 2.9 + sorte(0.3), z = alto(me, 1.02 + sorte(0.06));
-          m.rotation.set(0, w, 0, "YXZ");
-          V.addTimed(m, 0.3, (o, k) => (o.position.copy(z).addScaledVector(d, 0.35 + L * k).setY(z.y - 0.35 * k * k), (o.rotation.z = k * 9)));
-          fx.lanca(alto(me, 1).addScaledVector(d, 0.3), d, c, 2.7, 0.045, 0.2);
+          m.rotation.set(0, w, 0, "YXZ"), m.scale.setScalar(1.7);
+          V.addTimed(m, 0.32, (o, k) => (o.position.copy(z).addScaledVector(d, 0.35 + L * k).setY(z.y - 0.35 * k * k), (o.rotation.z = k * 9)));
+          fx.lanca(alto(me, 1).addScaledVector(d, 0.3), d, i % 2 ? "#ffffff" : c, 2.7, 0.07, 0.24);
         }
-        V.light(alto(p, 1), c, 1.8, 0.2, 5);
+        fx.lua(me, yaw, c, { r: 1.2, de: -62, ate: 62, tilt: 0, y: 1, larg: 0.3, dur: 0.24 });
+        V.light(alto(p, 1), c, 2.6, 0.26, 6), treme(0.26);
       });
-      q.forEach((t, i) => fx.em(0.25 + i * 0.02, () => fx.jorro(alto(t, 0.5), c, 3, 2.2)));
+      fx.em(0.3, () => fx.lua(p, yaw, c, { r: 2.9, de: -58, ate: 58, tilt: 0, y: 0.12, larg: 0.34, dur: 0.34 }));
+      q.forEach((t, i) => fx.em(0.25 + i * 0.02, () => fx.jorro(alto(t, 0.6), i % 2 ? "#ffffff" : c, 4, 2.6)));
     },
     areia: ({ a, f, c }) => {
       fx.em(0.06, () => V.dustBurst(alto(mao("L"), 0), 6, 1.4));
@@ -108,11 +134,6 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
     "sangue-frio": ({ me, p, c }) => {
       fx.em(0.2, () => { for (let i = 0; i < 18; i++) fx.em(i * 0.018, () => { const w = rnd() * 6.28; V.spark({ pos: v(me.x + cos(w) * 0.8, 1.6, me.z + sin(w) * 0.8), vel: v(-cos(w) * 0.7, -1.3, -sin(w) * 0.7), color: "#ffffff", color2: c, life: 0.6, size: 3, drag: 1 }); }); });
       fx.em(0.58, () => (fx.brasao(me, "@sangue-frio", c, 1, 0.56), fx.glifo(p, "@sangue-frio", c, 1.15, 0.9, { follow: me, gira: -0.6 }), V.ring(p, 1.7, 0.4, c, 0.2), V.light(alto(p, 1.3), c, 2.6, 0.4, 6)));
-    },
-    "danca-facas": ({ me, p, yaw, q, c }) => {
-      for (let i = 0; i < 4; i++) fx.em(0.12 + i * 0.1, () => fx.lua(me, yaw + i * 1.6, i % 2 ? "#ffffff" : c, { r: 1.55 + (i % 2) * 0.15, de: -150, ate: 150, tilt: i % 2 ? 9 : -9, y: 0.6 + i * 0.16, larg: 0.26, dur: 0.26 }));
-      fx.em(0.2, () => (V.ring(p, 2, 0.35, c, 0.3), V.dustBurst(p, 12, 3), treme(0.32), V.light(alto(p, 1), c, 3, 0.35, 7)));
-      q.forEach((t, i) => fx.em(0.2 + (i % 4) * 0.04, () => fx.jorro(alto(t, 0.8), c, 4, 2.6)));
     },
     "hora-certa": ({ me, p, c }) => {
       fx.em(0.14, () => fx.brasao(me, "adaga", c, 0.6, 0.4));

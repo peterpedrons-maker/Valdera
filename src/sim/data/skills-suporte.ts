@@ -84,7 +84,7 @@ export const SUPORTE: Skill[] = [
   // Cada golpe que acerta abre uma BRECHA no alvo (até 5). O golpe final (`final`) gasta todas: o dano escrito é por brecha.
   D.s("basica", 1, { id: "talho", name: "Talho Duplo", kind: "melee", mp: 11, cd: 4, power: 0.95, hits: 2, range: 1, abre: 2, color: "#d8e4f4", desc: "Uma lâmina e logo a outra: 2 golpes, cada um com {p} de dano. Abre 2 brechas." }),
   D.s("basica", 1, { id: "arremate", name: "Arremate", kind: "melee", mp: 13, cd: 5, power: 0.62, range: 1, final: true, color: "#ff5a4a", desc: "Golpe final. Entra por todas as brechas de uma vez: {p} de dano por brecha aberta no alvo, até 5." }),
-  D.s("basica", 10, { id: "leque-facas", name: "Leque de Facas", kind: "cone", mp: 18, cd: 8, power: 1.2, range: 3, color: "#c8d8ec", desc: "Um punhado de facas num leque de 3 quadrados à frente: {p} de dano e uma brecha em cada um." }),
+  D.s("basica", 10, { id: "adaga", name: "Adaga Arremessada", kind: "bolt", mp: 12, cd: 6, power: 1.3, range: 8, abre: 2, color: "#a8d4ff", desc: "A adaga vai girando e crava de ponta, a até 8 quadrados: {p} de dano e 2 brechas. Fora de luta é isca: só o alvo vem, o bando dele não percebe, e você espera ele chegar." }),
   D.s("basica", 20, { id: "areia", name: "Areia nos Olhos", kind: "melee", mp: 14, cd: 14, power: 0.9, range: 1, stun: 1.8, color: "#e8c888", desc: "Ninguém disse que era pra ser justo: {p} de dano, e o alvo fica atordoado por 1,8 segundo. Atordoado, está desprevenido." }),
   D.l("basica", 50, "misericordia", "Misericórdia", "Um golpe enorme, só em alvo com menos de 25% da vida."),
   D.l("basica", 60, "rasteira", "Rasteira", "Derruba todos num arco à frente."),
@@ -106,7 +106,7 @@ export const SUPORTE: Skill[] = [
   // ---- Emboscada: a hora certa
   D.p("emboscada", 5, { id: "punhalada", name: "Punhalada", kind: "melee", mp: 15, cd: 6, power: 1.75, range: 1, color: "#b8a0ff", desc: "Um golpe só, no lugar certo: {p} de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais." }),
   D.p("emboscada", 15, { id: "sangue-frio", name: "Sangue-Frio", kind: "buff", mp: 30, cd: 10, val: [7, 14], valName: "Chance de crítico", dur: 180, color: "#7ab8ff", desc: "Por 3 minutos, {v} a mais de chance de crítico, e cada crítico abre uma brecha a mais." }),
-  D.p("emboscada", 20, { id: "danca-facas", name: "Dança das Facas", kind: "ring", mp: 26, cd: 10, power: 0.48, final: true, color: "#e0d0ff", desc: "Golpe final. Roda com as duas lâminas abertas: {p} de dano por brecha em todos em volta." }),
+  D.p("emboscada", 20, { id: "leque-facas", name: "Leque de Facas", kind: "cone", mp: 26, cd: 10, power: 0.48, range: 3, final: true, color: "#e0d0ff", desc: "Golpe final. Uma faca pra cada brecha, todas de uma vez, num leque de 3 quadrados à frente: {p} de dano por brecha do alvo em todos no caminho." }),
   D.p("emboscada", 30, { id: "hora-certa", name: "Hora Certa", kind: "buff", free: true, mp: 18, cd: 30, dur: 7, val: [10, 22], valName: "Dano a mais", color: "#ffd06a", desc: "Por 7 segundos, todo inimigo conta como desprevenido, e você causa {v} a mais de dano." }),
   D.l("emboscada", 50, "sombra-dupla", "Sombra Dupla", "Uma sombra repete os seus golpes por alguns segundos.", 60),
   D.l("emboscada", 50, "ponto-vital", "Ponto Vital", "O golpe final pelas costas é crítico certo."),

@@ -21,6 +21,7 @@ export interface Cena {
   f: V3; // pra frente
   q: V3[]; // quadrados atingidos
   a: V3; // alvo (ou um passo à frente)
+  vivo: () => V3; // onde o alvo está agora: o que crava nele anda com ele
   dur: number; // quanto dura o efeito da regra
 }
 const { sin, cos, PI, random: rnd } = Math;
@@ -69,11 +70,11 @@ export class GolpesHeroi {
   private ponta = () => { const w = this.hero.rig.weapon; return w ? w.localToWorld(new THREE.Vector3(0, 0, this.hero.tip)) : alto(this.hero.rig.group.position, 1); };
   private mao = (s: "L" | "R" = "L") => this.hero.rig.bones["hand" + s].localToWorld(new THREE.Vector3(0, -0.1, 0));
 
-  usa(id: string, q: V3[], me: V3, yaw: number, alvo: V3 | null) {
+  usa(id: string, q: V3[], me: V3, yaw: number, alvo: V3 | null, vivo?: () => V3) {
     this.frase = 0;
     this.atual = id;
     const f = v(sin(yaw), 0, cos(yaw)), s = SKILL[id];
-    const c: Cena = { id, c: s.color, me, p: me.clone().setY(0), yaw, f, q, a: (alvo ?? q[0] ?? me.clone().add(f)).clone().setY(0), dur: s.dur ?? 0 };
+    const a = (alvo ?? q[0] ?? me.clone().add(f)).clone().setY(0), c: Cena = { id, c: s.color, me, p: me.clone().setY(0), yaw, f, q, a, vivo: vivo ?? (() => a), dur: s.dur ?? 0 };
     som(id);
     (this.CENAS[id] ?? this.outras[id])?.(c);
   }

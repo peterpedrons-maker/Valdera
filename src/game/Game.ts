@@ -167,7 +167,7 @@ const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : 
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
 
 // habilidades em que a arma corta o ar: só nelas (e no golpe comum) a lâmina deixa rastro
-const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada danca-facas".split(" "));
+const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada".split(" "));
 
 type Alvo = "mob" | "npc" | "corpse" | "ponto";
 const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
@@ -1255,12 +1255,13 @@ export class Game {
     this.say(`Você usou ${s.name}.`, s.color);
     this.bubble = { text: s.name + "!", t: 1.4 };
     const alvo = t && (s.range ?? 0) > 1 && s.kind !== "line" && s.kind !== "cone" ? new THREE.Vector3(t.x, 0, t.z) : null;
-    this.cena.usa(id, q, this.pos, m.facing, alvo);
+    this.cena.usa(id, q, this.pos, m.facing, alvo, t ? () => t.pos as THREE.Vector3 : undefined);
     const p = alvo ?? q[0], d = p ? Math.max(Math.abs(p.x - m.x), Math.abs(p.z - m.z)) : 1;
     if (s.kind === "blast" || s.kind === "leap") this.shots.lob(id, p, s.delay ?? 0.26 + d * 0.045);
     else if (id === "chuva") this.cena.fx.em(0.3, () => this.shots.rain(p, s.dur! - 0.3));
     else if (id === "perfurante" || id === "orbe") this.shots.line(id, q, s.pace ?? 0.05);
     else if (id === "machado-voa") this.throwAxe(q, s.color);
+    else if (id === "adaga" && this.hero.weapon === "daggers") this.cena.fx.em(0.17, () => this.hero.bare(0.3)); // a mão fica vazia até puxar outra
     else if (id === "arremesso") this.throwShield(q, s.color);
   }
 

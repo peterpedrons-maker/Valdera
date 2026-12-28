@@ -45,7 +45,7 @@ export const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -
 
 // uma ação do jogador (golpe automático ou habilidade) treina a arma uma vez só, mesmo acertando vários
 type Act = { done: boolean };
-type HitOpts = { tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; abre?: number; final?: boolean; punhal?: boolean };
+type HitOpts = { isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; abre?: number; final?: boolean; punhal?: boolean };
 
 // andarilho: o quadrado de destino é ocupado na hora; `pos` desliza até ele
 export interface Walker {
@@ -210,6 +210,7 @@ export class TileWorld {
   me: Walker & { path: [number, number][]; dir: [number, number]; atk: number; swing: number; dead: boolean; goal: (() => void) | null; reach: { x: number; z: number; r: number } | null };
   target: Mob | null = null;
   follow = true;
+  private isca: { m: Mob; t: number } | null = null; // quem vem vindo pela adaga: até chegar, o Ladino não corre atrás
   cds: Record<string, number> = {};
   gcd = 0;
   chan: { id: string; t: number; max: number; ponto?: Ponto } | null = null; // parado, usando algo que leva tempo (`ponto`: coletando)
@@ -518,6 +519,7 @@ export class TileWorld {
         gasto = t.brecha ? t : null;
       }
       if (!gasto) return warn("Nenhuma brecha aberta. Cada golpe seu que acerta abre uma.");
+      if (s.kind === "cone" && (cheb(me.x, me.z, gasto.x, gasto.z) > s.range! || !this.sees(me.x, me.z, gasto.x, gasto.z))) return warn("O alvo está longe demais.");
       pw *= gasto.brecha!;
     }
     // Colheita: o que ainda ia doer, dói agora
@@ -601,9 +603,12 @@ export class TileWorld {
       this.face(me, t.x, t.z);
       tiles.push([t.x, t.z]);
       // flecha e magia levam um instante pra chegar
-      const shot = s.kind === "bolt" && !s.bounce && this.ch.arm.range > 1, fly = shot ? 0.24 + d * 0.045 : 0.2;
+      const shot = s.kind === "bolt" && !s.bounce && this.ch.arm.range > 1, fly = shot ? 0.24 + d * 0.045 : id === "adaga" ? 0.18 + d * 0.045 : 0.2;
       if (shot) this.events.push({ k: "shot", id: t.id, t: fly, kind: id, n: s.hits });
-      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada" };
+      // isca do Ladino: chama um só, e ele espera no lugar
+      const isca = id === "adaga" && !t.angry && this.combatT <= 0 && d > 2;
+      if (isca) this.isca = { m: t, t: 5 }, this.stop();
+      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada", isca };
       if (gasto && o.dot) o.dot[0] *= gasto.brecha!;
       for (let i = 0; i < (s.hits ?? 1); i++) this.pendingHit.push({ mob: t, t: (s.kind === "rush" ? me.dur : fly) + i * 0.2, power: pw, ...o });
       // escudo arremessado: salta pro mais perto de quem já está na luta
@@ -637,7 +642,7 @@ export class TileWorld {
         if (this.map.blocked(x, z) || !this.sees(me.x, me.z, x, z)) continue;
         tiles.push([x, z]);
         const m = this.mobAt(x, z);
-        if (m) this.pendingHit.push({ mob: m, t: 0.16 + cheb(x, z, me.x, me.z) * 0.07, power: pw, act: s.cls === "ladino" ? { done: false } : act });
+        if (m) this.pendingHit.push({ mob: m, t: 0.16 + cheb(x, z, me.x, me.z) * 0.07, power: pw, final: s.final, act: s.cls === "ladino" ? { done: false } : act });
       }
       me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "plow") {
@@ -1180,14 +1185,15 @@ export class TileWorld {
     if (m.sim.level <= this.ch.d.level - 10) return 0;
     return m.sim.level < 8 ? 3 : m.sim.level < 14 ? 4 : 5;
   }
-  anger(m: Mob) {
+  // `so`: puxado com jeito, sem o bando dar por falta
+  anger(m: Mob, so = false) {
     if (m.angry || (m.volta && cheb(m.x, m.z, ...m.home) > 12)) return;
     m.volta = false;
     m.angry = true;
     m.repath = 0;
     B.onAnger(this, m);
     // alcateia: o bando dele vem junto (só o bando: senão um chama o outro e vem a campina inteira)
-    if (m.sim.tpl.behavior === "pack" || this.zones[m.zone]?.mix) for (const q of this.mobs) if (q.group === m.group && !q.angry && cheb(q.x, q.z, m.x, m.z) <= 7) this.anger(q);
+    if (!so && (m.sim.tpl.behavior === "pack" || this.zones[m.zone]?.mix)) for (const q of this.mobs) if (q.group === m.group && !q.angry && cheb(q.x, q.z, m.x, m.z) <= 7) this.anger(q);
   }
 
   private hitMob(m: Mob, power: number, o: HitOpts = {}) {
@@ -1213,7 +1219,7 @@ export class TileWorld {
     const base = CLASSES[this.ch.d.cls].magic ? s.matk : s.atk;
     const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("foco") + this.val("voto") + this.val("zelo") + this.val("marcha") + this.val("avancar") + this.val("hora-certa") + this.war), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate + (this.val("hino-lamina") + this.val("sangue-frio")) * 100, critDmg: s.critDmg + (o.crit ?? 0) + (this.buff("hino-lamina") ? 20 : 0), pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva }, power, this.rng);
     this.events.push({ k: "dmg", who: m.id, n: r.dmg, crit: r.crit, miss: r.miss, blocked: false });
-    this.anger(m);
+    this.anger(m, o.isca);
     this.combatT = 6;
     if (r.miss) return;
     m.sim.hp -= r.dmg;
@@ -1221,7 +1227,7 @@ export class TileWorld {
     // O Último Turno: o quinto golpe automático bate de novo
     if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
     if (m.lureT > 0) (m.lureT = 0), (m.repath = 0); // doeu: lembrou de você
-    if (!o.sure) B.onHurt(this, m, !!o.act);
+    if (!o.sure) B.onHurt(this, m, !!o.act, o.isca);
     if (r.crit && this.ch.passive("olho")) this.teach("olho", m);
     if (this.buff("sede-guerra")) this.leech += r.dmg * this.val("sede-guerra");
     if (this.buff("expiacao")) this.leech += r.dmg * this.val("expiacao");
@@ -1704,7 +1710,7 @@ export class TileWorld {
       } else {
         m.t = 1;
         if (m.goal) this.arrive();
-        else if (this.target && this.follow && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
+        else if (this.target && this.follow && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
           const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
           if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
           else if ((this.presoT += dt) > 0.8) {
@@ -1719,6 +1725,7 @@ export class TileWorld {
     }
     // golpe automático no alvo encostado
     const q = this.target, R = this.range;
+    if (this.isca && ((this.isca.t -= dt) <= 0 || q !== this.isca.m || cheb(q.x, q.z, m.x, m.z) <= 2)) this.isca = null;
     this.stillT = m.t >= 1 && !m.dir[0] && !m.dir[1] ? this.stillT + dt : 0;
     const d = q ? cheb(q.x, q.z, m.x, m.z) : 99;
     if (q && m.atk <= 0 && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {

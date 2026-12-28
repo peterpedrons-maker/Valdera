@@ -148,7 +148,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     weapon: "daggers",
     train: "adagas",
     range: 1,
-    desc: "Duas lâminas curtas e pressa. Cada golpe abre uma brecha, e um golpe final aproveita todas.",
+    desc: "Duas lâminas curtas e paciência. Chama um de longe com a adaga, abre brechas e acaba com ele antes que os outros vejam.",
     base: { vit: 8, int: 4, for: 7, des: 13 },
     hpBase: 135,
     hpPerLevel: 18,

@@ -675,6 +675,21 @@ Toda classe continua podendo jogar sozinha.
 
 ---
 
+### A personalidade de cada classe
+
+Toda habilidade nova passa por esta tabela. Se servisse igual em outra classe, está errada: ou muda, ou não entra.
+
+| Classe | Como começa a briga | Como luta | O que nunca faz |
+|---|---|---|---|
+| **Guerreiro** | Investida: chega batendo | Golpe largo, no meio de vários | Fugir, atirar de longe |
+| **Paladino** | Provoca e espera com o escudo | Aguenta, cura a si mesmo, devolve | Atacar pelas costas |
+| **Caçadora** | De longe, e o bando vem todo | Recua atirando, prende e arma armadilha | Trocar pancada de perto |
+| **Bárbaro** | Salta no meio | Quanto mais apanha, mais bate; gira | Se defender, calcular |
+| **Mago** | Prepara de longe e solta tudo | Derruba grupo inteiro, controla o chão | Aguentar encostado |
+| **Clérigo** | Atrás dos outros | Cura, protege e queima com luz | Sair na frente |
+| **Bardo** | Começa a música antes da luta | Troca de canção na hora certa | Ficar em silêncio |
+| **Ladino** | Escolhe um, crava a adaga de longe e espera no canto | Um inimigo por vez, pelas costas, some e volta | Rodopiar, encarar o bando |
+
 ## 10c. Clérigo
 
 Báculo, ou livro aberto numa mão e sineta na outra. O golpe automático alcança 5 quadrados, também **só parado**. Bate menos que os outros e
@@ -835,11 +850,14 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 
 - **Brechas.** Cada golpe que acerta abre uma brecha no alvo, até 5. Aparecem em losangos embaixo da vida do monstro. Ficam no monstro, não no
   Ladino: trocar de alvo não leva junto. Doze segundos sem apanhar, e elas fecham.
-- **Golpe final.** Arremate, Rasgo e Dança das Facas gastam todas as brechas de uma vez, e o dano escrito é **por brecha**. Sem nenhuma aberta, não saem.
+- **Golpe final.** Arremate, Rasgo e Leque de Facas gastam todas as brechas de uma vez, e o dano escrito é **por brecha**. Sem nenhuma aberta, não saem.
 - **Desprevenido.** Conta quem está de costas, atordoado, ainda se virando depois do Passo nas Costas, ou nem viu você. Todo golpe nele bate 15% mais
   forte, antes de qualquer passiva. O risco roxo no monstro avisa que pegou.
 - **Bate com a Destreza:** `1,7 × DES + 0,8 × FOR + 1,5 × nível`, como a Caçadora. Adagas `11 + 3,2 × nível`, garras `13 + 3,6 × nível`.
 - **Armadura de couro:** as mesmas peças da Caçadora e do Bardo, que nele viram capuz, rosto coberto, jaqueta fechada de lado e faixa na cintura.
+- **Caça um de cada vez.** Escolhe um no meio do bando, crava uma adaga de longe e espera no canto. O alvo vem sozinho, com 2 brechas já abertas
+  (`isca` em `tiles.ts`: não acorda o grupo nem dispara alarme, e o Ladino não corre atrás). Vale pra bando de mapa e de masmorra. Quem chegar perto demais do bando acorda todo mundo do mesmo jeito.
+- **Não rodopia.** Giro é de Guerreiro e de Bárbaro. Ladino corta curto, some e arremessa: a área dele é o Leque de Facas.
 - **Não repete a Sombra da Caçadora:** lá é armadilha, rede e veneno de longe. Aqui o veneno está na lâmina e o truque é estar colado.
 
 ### Básicas
@@ -848,7 +866,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 |---|---|---|---|---|
 | 1 | **Talho Duplo** | Uma lâmina e logo a outra: 2 golpes, cada um com **95% → 173%** de dano. Abre 2 brechas. | 11 | 4 s |
 | 1 | **Arremate** | Golpe final. Entra por todas as brechas de uma vez: **62% → 113%** de dano por brecha aberta no alvo, até 5. | 13 | 5 s |
-| 10 | **Leque de Facas** | Um punhado de facas num leque de 3 quadrados à frente: **120% → 218%** de dano e uma brecha em cada um. | 18 | 8 s |
+| 10 | **Adaga Arremessada** | A adaga vai girando e crava de ponta, a até **8 quadrados**: **130% → 236%** de dano e 2 brechas. Fora de luta é **isca**: só o alvo vem, o bando dele não percebe, e você espera ele chegar. | 12 | 6 s |
 | 20 | **Areia nos Olhos** | Ninguém disse que era pra ser justo: **90% → 164%** de dano, e o alvo fica atordoado por 1,8 segundo. Atordoado, está desprevenido. | 14 | 14 s |
 | 50 | **Misericórdia** 🕓 | Um golpe enorme, só em alvo com menos de 25% da vida. |  |  |
 | 60 | **Rasteira** 🕓 | Derruba todos num arco à frente. |  |  |
@@ -892,7 +910,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 |---|---|---|---|---|
 | 5 | **Punhalada** | Um golpe só, no lugar certo: **175% → 318%** de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais. | 15 | 6 s |
 | 15 | **Sangue-Frio** | Por 3 minutos, **7% → 14%** a mais de chance de crítico, e cada crítico abre uma brecha a mais. | 30 | 10 s |
-| 20 | **Dança das Facas** | Golpe final. Roda com as duas lâminas abertas: **48% → 87%** de dano por brecha em todos em volta. | 26 | 10 s |
+| 20 | **Leque de Facas** | Golpe final. Uma faca pra cada brecha, todas de uma vez, num leque de 3 quadrados à frente: **48% → 87%** de dano por brecha do alvo em todos no caminho. | 26 | 10 s |
 | 30 | **Hora Certa** | Por 7 segundos, todo inimigo conta como desprevenido, e você causa **10% → 22%** a mais de dano. | 18 | 30 s |
 | 50 | **Sombra Dupla** 🕓 | Uma sombra repete os seus golpes por alguns segundos. |  |  |
 | 50 | **Ponto Vital** 🕓 | O golpe final pelas costas é crítico certo. |  |  |

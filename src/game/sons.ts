@@ -216,7 +216,7 @@ const RECEITAS: Record<string, string> = {
   colheita: "corte-forte@.19*.9^.95 gosma@.3*.8 vapor@.34*.4^1.3 lamina-canta@.42*.4",
   punhalada: "couro@.05*.4 corte-forte@.2^1.15 lamina@.2*.5^1.1",
   "sangue-frio": "respira@.14*.7 lamina-canta@.58*.6^1.15",
-  "danca-facas": "corte@.16*.8^1.2 corte@.28*.8^1.1 corte@.4*.8^1.25 corte-forte@.5*.7^1.15 pano@.1*.6",
+  adaga: "couro@.04*.4^1.2 flecha-passa@.18*.9^1.45 lamina@.17*.35^1.5 couro@.44*.35",
   "hora-certa": "respira@.12*.5^1.1 lamina-canta@.5*.5^.9 coracao@.5*.6",
   // ---- Clérigo: sino, harpa, coro e água. Nada de fogo
   centelha: "sagrado@.16*.6^1.35 harpa@.16*.35^1.5",

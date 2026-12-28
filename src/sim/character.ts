@@ -423,9 +423,20 @@ const emptyBar = (): (string | null)[] => {
   return b;
 };
 
+// Ladino salvo quando existia a Dança das Facas: o Leque tomou o lugar dela no caminho, e a Adaga Arremessada o do Leque entre as básicas.
+// O nível de cada uma vai junto, e o atalho também
+function facas({ skills: s, bar }: CharacterData) {
+  if (!s["danca-facas"] && !(s["leque-facas"] && !s.adaga)) return;
+  const [dança, leque] = [s["danca-facas"], s["leque-facas"]], troca = (de: string, pra: string | null) => bar.forEach((q, i) => q === "s:" + de && (bar[i] = pra && "s:" + pra));
+  delete s["danca-facas"], delete s["leque-facas"];
+  if (leque) s.adaga = leque;
+  if (dança) s["leque-facas"] = dança;
+  troca("leque-facas", "adaga"), troca("danca-facas", "leque-facas");
+}
 // personagem salvo antes das regras novas: ganha pontos, treino e atalhos de acordo com o nível
 function upgrade(d: CharacterData): CharacterData {
   if (d.skills) {
+    facas(d);
     new Character(d).learn(); // habilidade que entrou no jogo depois do último save
     return d;
   }
