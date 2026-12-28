@@ -5,12 +5,12 @@
 //   cavou. Cavou o turno da noite, o domingo, o feriado. Uma manhã os mineiros foram desligar e não acharam onde.
 //   No terceiro mês a Broca abriu a parede errada. Do outro lado havia uma cidade de goblins, com lampião aceso, almoço no fogo e um
 //   aviso: "não cavar". Os mineiros largaram tudo e correram. Os goblins esperaram uma semana, por educação, e entraram.
-//   Acharam ferramenta boa, trilho pronto e o livro de regras da mina, que ninguém tinha lido. Leram. Hoje cumprem turno, batem ponto,
+//   Acharam ferramenta boa, estrada pronta e o livro de regras da mina, que ninguém tinha lido. Leram. Hoje cumprem turno, batem ponto,
 //   multam atraso e tiram o dobro do ferro. Só não sabem pra quem mandar: empilham.
 //   E alguém esquenta a fornalha lá embaixo sem gastar carvão. Os goblins chamam de Dona Cinza, e descem uma vez por mês pra pagar.
 //
 // Do sul pro norte: a cidade que a Liga ergueu do lado de fora do portão; as lavras do turno do dia; a cava grande, em degraus; o
-// lado queimado, onde nada cresce; e, no fim dos trilhos, a boca dos poços.
+// lado queimado, onde nada cresce; e, no fim da estrada, a boca dos poços.
 import { MEIO, faixaDe } from "./faixas";
 import { mataFora } from "./contornos";
 import { naGrade, tabela } from "./grade";
@@ -32,7 +32,7 @@ function ruido(x: number, z: number) {
 }
 
 // ------------------------------------------------------------------ caminhos
-// a linha do trem de minério, do portão sul até a boca dos poços: uma linha por estes pontos (z, x)
+// a estrada do minério, do portão sul até a boca dos poços: uma linha por estes pontos (z, x)
 const EIXO: P2[] = [[460, 214], [350, 214], [300, 204], [236, 178], [170, 118], [104, 88], [30, 100], [-40, 84], [-110, 34], [-180, -10], [-262, -24], [-460, -24]];
 export const ferroX = tabela((lz) => {
   let i = 0;
@@ -41,7 +41,7 @@ export const ferroX = tabela((lz) => {
   const inc = (k: number) => (p(k + 1)[1] - p(k - 1)[1]) / (p(k + 1)[0] - p(k - 1)[0]), h = z1 - z0, t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * x0 + (t3 - 2 * t2 + t) * h * inc(i) + (3 * t2 - 2 * t3) * x1 + (t3 - t2) * h * inc(i + 1);
 });
-export const FIM_G = -304; // o trilho entra na boca dos poços
+export const FIM_G = -304; // a estrada acaba na boca dos poços
 const R = (lz: number): P2 => [ferroX(lz), lz];
 export const NOVOS_G = {
   refugo: [322, 222], lavra: [96, 326], desvio: [84, 232], barragem: [322, 326], polvora: [12, 318], falsa: [-74, 336], britador: [330, 116], balanca: [226, 146], coque: [-4, 214],
@@ -61,7 +61,7 @@ export const VOLTAS: Volta[] = amarra([
   { kind: "lane", w: 1.35, p: [N.toco, [-262, -124], [-304, -156], N.turno, [-270, -238], [-206, -234], N.cratera, [-84, -240], [-50, -262], R(-262)] }, // Toco → salão do turno → cratera → boca
   { kind: "path", w: 1.1, p: [R(230), [128, 232], N.desvio, [40, 218], N.coque, [-56, 226], N.dormentes, [-154, 262], [-180, 294], N.alojamento] }, // desvio → coque → dormentes → alojamento
   { kind: "path", w: 1.1, p: [R(196), [180, 168], N.balanca, [276, 134], N.britador] }, // balança → britador
-  { kind: "path", w: 1.1, p: [[226, 146], [222, 96], N.ponte, [144, 26], R(24)] }, // balança → ponte de trilho
+  { kind: "path", w: 1.1, p: [[226, 146], [222, 96], N.ponte, [144, 26], R(24)] }, // balança → ponte partida
   { kind: "path", w: 1.1, p: [N.ponte, [214, -8], N.fundicao, [284, -76], N.sucata] }, // ponte → fundição → sucata
   { kind: "path", w: 1.1, p: [R(110), [36, 120], N.respiros, [-84, 128], N.ferramentaria, [-226, 156], [-274, 132], N.fole] }, // respiros → ferramentaria → fole
   { kind: "path", w: 1, p: [[-4, 214], [-22, 166], N.respiros] }, // coque → respiros
@@ -69,10 +69,10 @@ export const VOLTAS: Volta[] = amarra([
   { kind: "path", w: 1.1, p: [R(6), [58, 0], N.terracos, [-36, 26], N.veio, [-150, 22], [-204, 34], N.torre] }, // terraços → veio → torre
   { kind: "path", w: 1, p: [N.veio, [-110, 92], N.ferramentaria] }, // veio → ferramentaria
   { kind: "path", w: 1.1, p: [N.veio, [-128, -30], [-164, -70], N.toco] }, // veio → Toco
-  { kind: "path", w: 1.1, p: [R(-108), [70, -132], N.trilhoalto, [166, -168], N.ninhada, [274, -206], N.cinzeiro] }, // trilho alto → ninhada → cinzeiro
+  { kind: "path", w: 1.1, p: [R(-108), [70, -132], N.trilhoalto, [166, -168], N.ninhada, [274, -206], N.cinzeiro] }, // rampa alta → ninhada → cinzeiro
   { kind: "path", w: 1.1, p: [N.fundicao, [238, -118], N.ninhada] }, // fundição → ninhada
-  { kind: "path", w: 1, p: [N.trilhoalto, [128, -212], N.escoria] }, // trilho alto → rio de escória
-  { kind: "path", w: 1.1, p: [R(-150), [-56, -150], [-104, -176], N.cratera] }, // trilho → cratera da Broca
+  { kind: "path", w: 1, p: [N.trilhoalto, [128, -212], N.escoria] }, // rampa alta → rio de escória
+  { kind: "path", w: 1.1, p: [R(-150), [-56, -150], [-104, -176], N.cratera] }, // estrada → cratera da Broca
 ], GHALF, 53, ferroX, FIM_G);
 export const { caminho, noCaminho } = tracado(VOLTAS, GHALF, GZ, { x: ferroX, w: 2.4, fim: FIM_G }, 1);
 
@@ -111,10 +111,10 @@ const terreiroEm = naGrade(GHALF + 34, 1, 1, (x, lz, g, o) => {
   g[o] = Math.max(0, k);
 });
 export const terreiro = (x: number, z: number): number => terreiroEm(x, z - GZ, 0);
-// o leito do trilho é de brita, o caminho inteiro: os goblins repõem a pedra toda segunda-feira
+// a estrada do minério é calçada de ponta a ponta, por causa do peso das carretas. Os goblins repõem a pedra toda segunda-feira
 export function lajes(x: number, z: number): number {
   const r = caminho(x, z);
-  return r.kind !== "road" || r.d > r.w + 0.4 ? 0 : 0.34 + 0.3 * ruido(x * 3 + 9, z * 1.7);
+  return r.kind !== "road" || r.d > r.w + 0.4 ? 0 : 0.66 + 0.4 * ruido(x * 3 + 9, z * 1.7);
 }
 // pinho que sobrou: os mineiros cortaram o resto pra escora. No norte não tem nenhum, só toco e poste
 const CAPOES: [number, number, number, number][] = [
@@ -146,10 +146,10 @@ export function flores(x: number, z: number): { d: number; kind: number } {
 
 export const LUGARES_G: Area[] = ([
   ["Bocaferro", "bocaferro", 44], ["Toco Aceso", "toco", 33], ["Boca dos Poços", "boca", 22], ["Poços de Ferrovale", "pocos", 26], ["Cratera da Broca", "cratera", 22],
-  ["Pilha de Refugo", "refugo", 20], ["Lavra Rasa", "lavra", 20], ["Desvio dos Vagões", "desvio", 20], ["Barragem de Rejeito", "barragem", 20], ["Casa de Pólvora", "polvora", 19], ["Boca Falsa", "falsa", 20], ["Britador", "britador", 20],
-  ["Balança do Fiscal", "balanca", 19], ["Fornos de Coque", "coque", 20], ["Pátio dos Dormentes", "dormentes", 20], ["Alojamento Vazio", "alojamento", 21], ["Guindaste Torto", "guindaste", 20], ["Poço de Ferrugem", "ferrugem", 21], ["Ponte de Trilho", "ponte", 20],
+  ["Pilha de Refugo", "refugo", 20], ["Lavra Rasa", "lavra", 20], ["Encruzilhada das Carretas", "desvio", 20], ["Barragem de Rejeito", "barragem", 20], ["Casa de Pólvora", "polvora", 19], ["Boca Falsa", "falsa", 20], ["Britador", "britador", 20],
+  ["Balança do Fiscal", "balanca", 19], ["Fornos de Coque", "coque", 20], ["Pátio das Escoras", "dormentes", 20], ["Alojamento Vazio", "alojamento", 21], ["Guindaste Torto", "guindaste", 20], ["Poço de Ferrugem", "ferrugem", 21], ["Ponte Partida", "ponte", 20],
   ["Respiros", "respiros", 20], ["Fundição Parada", "fundicao", 21], ["Ferramentaria", "ferramentaria", 20], ["Terraços da Cava", "terracos", 24], ["Grande Fole", "fole", 21], ["Monte de Sucata", "sucata", 21], ["Veio Aberto", "veio", 20], ["Torre do Poço", "torre", 20],
-  ["Ninhada de Escória", "ninhada", 21], ["Trilho Alto", "trilhoalto", 20], ["Cinzeiro", "cinzeiro", 21], ["Salão do Turno", "turno", 23], ["Rio de Escória", "escoria", 22],
+  ["Ninhada de Escória", "ninhada", 21], ["Rampa Alta", "trilhoalto", 20], ["Cinzeiro", "cinzeiro", 21], ["Salão do Turno", "turno", 23], ["Rio de Escória", "escoria", 22],
 ] as [string, keyof typeof NOVOS_G, number][]).map(([name, id, r]) => ({ name, x: N[id][0], z: N[id][1] + GZ, r }));
 export function lugarAt(x: number, z: number): string {
   let best = "Minas de Ferrovale", bd = 1;
@@ -168,16 +168,16 @@ export const FERROVALE_ZONES: SpawnZone[] = [
   Z(...N.refugo, 15, 7, [40, 41], 28, S("refugo", "Pilha de Refugo", "Catador-Mor", "ouro", "cuidado", "Dois por pilha, catando o que a Liga jogou fora. Puxe o da beirada."), ["goblin", 2]),
   Z(...N.barragem, 15, 6, [40, 42], 30, S("barragem", "Barragem de Rejeito", "Unha Preta", "essencia", "sozinho", "Toupeiras uma a uma. O chão estufa antes de ela subir: ande."), ["toupeira", 1]),
   Z(...N.polvora, 14, 6, [41, 42], 30, S("polvora", "Casa de Pólvora", "Pavio Molhado", "pedra", "cuidado", "Dois goblins de estopim. A bomba demora a estourar: encoste neles enquanto isso."), ["goblin-estopim", 2]),
-  Z(...N.desvio, 15, 6, [41, 42], 30, S("desvio", "Desvio dos Vagões", "Freio Nenhum", "xp", "sozinho", "Um carrinho por linha, e ele só anda reto. Um passo pro lado, e bata nele parado."), ["carrinho", 1]),
+  Z(...N.desvio, 15, 6, [41, 42], 30, S("desvio", "Encruzilhada das Carretas", "Freio Nenhum", "xp", "sozinho", "Um carrinho de cada vez, e ele só anda reto. Um passo pro lado, e bata nele parado."), ["carrinho", 1]),
   Z(...N.falsa, 14, 7, [41, 42], 28, S("falsa", "Boca Falsa", "Orelha Furada", "essencia", "grupo", "Morcegos de três em três. O grito atordoa quem está colado: espalhe a briga."), ["morcego-cego", 3]),
   Z(...N.britador, 15, 5, [41, 43], 34, S("britador", "Britador", "Mandíbula", "equip", "sozinho", "Um golem de cada vez, lento e duro. Bata e saia do arco."), ["golem-ferro", 1]),
   Z(...N.coque, 15, 6, [42, 43], 30, S("coque", "Fornos de Coque", "Brasa Mansa", "pocao", "cuidado", "Lampiões aos pares. O óleo fica aceso no chão: não pise de novo no mesmo lugar."), ["lampiao", 2]),
   Z(...N.balanca, 15, 6, [42, 43], 32, S("balanca", "Balança do Fiscal", "Peso Justo", "ouro", "grupo", "Dois de picareta e um de estopim, em volta da balança. Vá no de estopim."), ["goblin", 2], ["goblin-estopim", 1]),
-  Z(...N.dormentes, 15, 6, [42, 43], 30, S("dormentes", "Pátio dos Dormentes", "Descarrilado", "pedra", "cuidado", "Dois carrinhos, e as linhas se cruzam. Fique onde elas não passam."), ["carrinho", 2]),
+  Z(...N.dormentes, 15, 6, [42, 43], 30, S("dormentes", "Pátio das Escoras", "Roda Solta", "pedra", "cuidado", "Dois carrinhos, e os caminhos deles se cruzam. Fique onde eles não passam."), ["carrinho", 2]),
   Z(...N.alojamento, 16, 6, [42, 44], 32, S("alojamento", "Alojamento Vazio", "Beliche de Cima", "ouro", "grupo", "Três goblins por barraco, trocando de turno. Um de cada vez, e longe da porta."), ["goblin", 3]),
-  Z(...N.guindaste, 15, 6, [42, 44], 34, S("guindaste", "Guindaste Torto", "Olho no Relógio", "equip", "cuidado", "Um feitor e um de picareta. O apito do feitor apressa os outros: derrube ele antes."), ["goblin-feitor", 1], ["goblin", 1]),
+  Z(...N.guindaste, 15, 6, [42, 44], 34, S("guindaste", "Guindaste Torto", "Orelha no Sino", "equip", "cuidado", "Um feitor e um de picareta. O apito do feitor apressa os outros: derrube ele antes."), ["goblin-feitor", 1], ["goblin", 1]),
   Z(...N.ferrugem, 16, 6, [43, 44], 30, S("ferrugem", "Poço de Ferrugem", "Bicho de Baixo", "essencia", "cuidado", "Duas toupeiras. Quando uma sobe, a outra já está descendo."), ["toupeira", 2]),
-  Z(...N.ponte, 15, 6, [43, 44], 32, S("ponte", "Ponte de Trilho", "Última Parada", "pedra", "grupo", "Dois de estopim e um carrinho que passa no meio. Não lute em cima do trilho."), ["goblin-estopim", 2], ["carrinho", 1]),
+  Z(...N.ponte, 15, 6, [43, 44], 32, S("ponte", "Ponte Partida", "Última Viagem", "pedra", "grupo", "Dois de estopim e um carrinho que passa no meio. Não lute no caminho dele."), ["goblin-estopim", 2], ["carrinho", 1]),
   Z(...N.respiros, 15, 7, [43, 45], 28, S("respiros", "Respiros", "Vento Encanado", "essencia", "grupo", "Quatro morcegos por respiro. Golpe em área, e saia antes do grito."), ["morcego-cego", 4]),
   Z(...N.ferramentaria, 15, 6, [44, 45], 34, S("ferramentaria", "Ferramentaria", "Chave Mestra", "pedra", "grupo", "Um feitor e dois de estopim, com caixa de ferramenta pra se esconder atrás."), ["goblin-feitor", 1], ["goblin-estopim", 2]),
   Z(...N.fundicao, 16, 6, [44, 45], 34, S("fundicao", "Fundição Parada", "Molde Quebrado", "equip", "grupo", "Um golem e dois lampiões. O golem segura, os lampiões queimam: apague os dois primeiro."), ["golem-ferro", 1], ["lampiao", 2]),
@@ -187,7 +187,7 @@ export const FERROVALE_ZONES: SpawnZone[] = [
   Z(...N.torre, 15, 6, [45, 46], 34, S("torre", "Torre do Poço", "Livro de Ponto", "equip", "cuidado", "Dois feitores. Separados são fáceis; juntos, um apressa o outro sem parar."), ["goblin-feitor", 2]),
   Z(...N.sucata, 16, 6, [45, 46], 34, S("sucata", "Monte de Sucata", "Sem Garantia", "pedra", "cuidado", "Dois golens montados do que sobrou. Batem devagar e longe."), ["golem-ferro", 2]),
   Z(...N.ninhada, 15, 6, [45, 47], 34, S("ninhada", "Ninhada de Escória", "Casca Quente", "essencia", "sozinho", "Filhotes de dragão, um a um. Enchem o peito antes de soprar: dê a volta."), ["escoriano", 1]),
-  Z(...N.trilhoalto, 15, 6, [46, 47], 32, S("trilhoalto", "Trilho Alto", "Sem Volta", "xp", "grupo", "Dois carrinhos e um de estopim, que joga a bomba dentro deles."), ["carrinho", 2], ["goblin-estopim", 1]),
+  Z(...N.trilhoalto, 15, 6, [46, 47], 32, S("trilhoalto", "Rampa Alta", "Sem Volta", "xp", "grupo", "Dois carrinhos e um de estopim, que joga a bomba dentro deles."), ["carrinho", 2], ["goblin-estopim", 1]),
   Z(...N.cinzeiro, 16, 6, [46, 48], 34, S("cinzeiro", "Cinzeiro", "Primeira Muda", "essencia", "cuidado", "Dois filhotes. Se os sopros se cruzarem, não há lado bom: puxe um só."), ["escoriano", 2]),
   Z(...N.escoria, 16, 6, [47, 48], 34, S("escoria", "Rio de Escória", "Rabo de Fornalha", "xp", "grupo", "Dois filhotes e um lampião, na beira da escória. O chão já é quente sem ajuda."), ["escoriano", 2], ["lampiao", 1]),
   Z(...N.turno, 17, 6, [47, 48], 36, S("turno", "Salão do Turno", "Presidente da Mesa", "equip", "grupo", "Dois feitores e dois de estopim, em assembleia. O melhor equipamento do mapa, e a pior discussão."), ["goblin-feitor", 2], ["goblin-estopim", 2]),

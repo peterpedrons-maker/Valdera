@@ -8,7 +8,7 @@ import { add, barraca, bau, caixas, cerca, fogo, mv, pau, sombra, viga } from ".
 import { barris, matacao, sacos, telheiro, toco } from "./obras";
 import { guindaste, lascas } from "./morro-marcos";
 import { GZ, NOVOS_G as N, noCaminho } from "../sim/data/ferrovale";
-import { CV, CVT, DM, DMT, FE, FET, FG, FGT, GB, GBT, MO, MOT, TJ, TJT, type Geo, aviso, barraco, brasa, cadinho, cano, chamine, chato, correia, engrenagem, ferro, lampG, lingotes, mole, monte, muroT, ovo, pano, picareta, ponto, pote, quente, rubro, torrePoco, vagao } from "./ferrovale-pecas";
+import { CV, CVT, DM, DMT, FE, FET, FG, FGT, GB, GBT, MO, MOT, TJ, TJT, type Geo, aviso, barraco, brasa, cadinho, cano, carreta, chamine, chato, correia, engrenagem, ferro, lampG, lingotes, mole, monte, muroT, ovo, pano, picareta, ponto, pote, quente, rubro, torrePoco, vagao } from "./ferrovale-pecas";
 import { paredao } from "./ferrovale-marcos";
 import type { WorldBuild } from "./world";
 
@@ -52,10 +52,12 @@ function polvora(S: Site) {
 }
 function desvio(S: Site) {
   const [x, z] = N.desvio, p: Geo[] = [];
-  // três linhas que se juntam numa agulha, e a alavanca com lista de quem pode mexer (ninguém)
-  p.push(...vagao(x - 8, z - 6, 1.57, "ferro"), ...vagao(x - 5.6, z - 6, 1.57, "ferro"), ...vagao(x + 7, z - 8, 1.57, "vazio"), ...vagao(x + 11, z + 6, 1.2, "vazio", 1.2), ...vagao(x - 11, z + 6, 0.4, "ferro", 0.5));
-  p.push(...mv([ferro(box(0.6, 0.2, 0.8), [0, 0.1, 0]), ferro(cyl(0.05, 0.05, 1.5, 7), [0, 0.8, 0], [0, 0, 0.4]), chato(new THREE.SphereGeometry(0.12, 8, 6), "#c23a24", [-0.3, 1.5, 0], [0, 0, 0], "#ff6a4a")], x + 2, z - 4), ...aviso(x + 4, z - 5.4, 0, "seta"), ...aviso(x - 13, z - 2, 0.4, "mao"));
-  p.push(wall(3.4, 1.2, 0.8, SURF.alvenaria, "#6e6258", "#a89a8a", [x + 14, 0.6, z - 8], 0.06), viga(2.8, 0.5, 0.3, [x + 13.6, 1, z - 7.4], [0, 0, 0], "#c23a24", "#f0e6cc")); add(S, p), lampG(S, x - 3, z - 4), lampG(S, x + 8, z + 5);
+  // quatro caminhos, e a fila de carretas esperando a vez desde aquela manhã. As mulas foram embora; as carretas são educadas
+  carreta(S, x - 9, z - 6.4, 1.5), carreta(S, x - 4.4, z - 6.6, 1.6), carreta(S, x + 8, z - 7.4, 1.4, false), carreta(S, x + 12, z + 6, 0.5);
+  p.push(...vagao(x - 11, z + 6, 0.4, "ferro", 0.5), ...vagao(x - 13, z + 4.4, 1.2, "vazio", 1.2), ...aviso(x + 4, z - 4.6, 0, "seta"), ...aviso(x - 13.6, z - 2, 0.4, "mao"));
+  // coleira de mula pendurada, cocho seco e a roda de reserva
+  p.push(pau([x + 1, 0.9, z - 6.6], 1.8, 0.08), viga(0.9, 0.08, 0.08, [x + 1, 1.6, z - 6.6]), pc(new THREE.TorusGeometry(0.3, 0.09, 6, 14), "#5a3426", [x + 1.3, 1.24, z - 6.5], { surf: SURF.couro, top: "#8a5a42" }), viga(2.4, 0.5, 0.8, [x + 14, 0.25, z - 6]), chato(box(2.1, 0.03, 0.56), "#2a2220", [x + 14, 0.5, z - 6]), pc(new THREE.TorusGeometry(0.62, 0.08, 6, 18), C.dark, [x + 11.4, 0.6, z - 8.2], { surf: SURF.madeira, top: C.darkT, r: [-0.3, 0, 0] }), ...[0, 1, 2].map((i) => viga(0.07, 1.2, 0.06, [x + 11.4, 0.6, z - 8.2], [-0.3, 0, i * 1.05])));
+  add(S, p), lampG(S, x - 1, z - 4), lampG(S, x + 8, z + 5);
 }
 function falsa(S: Site) {
   const [x, z] = N.falsa, p: Geo[] = [];
@@ -87,9 +89,9 @@ function balanca(S: Site) {
   p.push(...[-1, 1].map((s) => tube([[x + s * 1.5, 0, z - 8], [x, 5.6, z - 8.4]], [0.2, 0.14], DM, DMT, 7)), viga(9.4, 0.3, 0.3, [x, 5.4, z - 8.2], [0, 0, 0.1], MO, MOT), chato(cyl(0.34, 0.34, 0.4, 14), MO, [x, 5.5, z - 8.1], [Math.PI / 2, 0, 0], MOT)); for (const s of [-1, 1]) { const y = 5.4 + s * 0.46, X = x + s * 4.4; for (let i = 0; i < 3; i++) p.push(tube([[X, y, z - 8.2], [X + Math.cos(i * 2.09) * 1.2, y - 3.4, z - 8.2 + Math.sin(i * 2.09) * 1.2]], [0.03, 0.03], FE, FET, 4)); p.push(ferro(cyl(1.4, 1.1, 0.24, 18), [X, y - 3.5, z - 8.2])); if (s < 0) for (let i = 0; i < 7; i++) p.push(matacao(X + Math.cos(i * 0.9) * 0.6, y - 3.1, z - 8.2 + Math.sin(i * 0.9) * 0.6, 0.42, 9680 + i, OR, ORT)); else p.push(ferro(cyl(0.5, 0.7, 1, 12), [X, y - 2.9, z - 8.2]), ferro(new THREE.TorusGeometry(0.2, 0.06, 5, 12), [X, y - 2.3, z - 8.2])); S.block(X, z - 8.2 + GZ, 0.9); }
   p.push(viga(1.8, 0.1, 0.8, [x + 7, 0.85, z + 5], [0, -0.2, 0]), viga(1.5, 0.8, 0.5, [x + 7, 0.4, z + 5], [0, -0.2, 0]), chato(box(0.5, 0.06, 0.36), "#f0e6cc", [x + 6.8, 0.94, z + 5]), ...[0, 1, 2, 3].map((i) => chato(cyl(0.1, 0.1, 0.05 + i * 0.05, 9), MO, [x + 7.4 + (i % 2) * 0.24, 0.96, z + 4.9 + Math.floor(i / 2) * 0.2], [0, 0, 0], MOT)), ...aviso(x - 8, z + 5, 0.3, "moeda", 1.7), ...sacos(x + 9.4, z + 4.6, 4, "#a88a5a"), ...bau(x + 5, z + 6.2, 0.4)); add(S, p), sombra(S, x, z - 8, 4.6, 0.6), barraco(S, x + 12, z - 6, -0.6, 0.9, 9681), lampG(S, x - 5, z + 6);
 }
-function dormentes(S: Site) {
+function escoras(S: Site) {
   const [x, z] = N.dormentes, p: Geo[] = [], r = rng(9691);
-  // pilhas cruzadas de dormente, serra de dois cabos, tacho de piche
+  // pilhas cruzadas de escora, serra de dois cabos, tacho de piche
   for (const [dx, dz, n] of [[-11, -7, 24], [-4, -9, 32], [4, -8, 20], [11, -7, 28], [-12, 6, 12]] as const) { if (no(x + dx, z + dz, 1.6)) continue; for (let i = 0; i < n; i++) { const y = Math.floor(i / 6), k = i % 6; p.push(viga(y % 2 ? 0.34 : 2.5, 0.24, y % 2 ? 2.5 : 0.34, y % 2 ? [x + dx - 1.05 + k * 0.42, 0.13 + y * 0.25, z + dz] : [x + dx, 0.13 + y * 0.25, z + dz - 1.05 + k * 0.42], [0, (r() - 0.5) * 0.05, 0], DM, DMT, i)); } sombra(S, x + dx, z + dz, 1.8, 0.6); }
   p.push(...[-0.8, 0.8].flatMap((d) => [pau([x + 8 + d, 0.5, z + 5.6], 1.3, 0.06, [0.6, 0, 0]), pau([x + 8 + d, 0.5, z + 5.6], 1.3, 0.06, [-0.6, 0, 0])]), pc(cyl(0.3, 0.32, 3, 12), "#5e4632", [x + 8, 1, z + 5.6], { surf: SURF.casca, top: "#c49a64", r: [0, 0, Math.PI / 2] }), ferro(box(0.05, 0.3, 2.2), [x + 8.4, 1.36, z + 5.6], [0, 0, 0], "#8a8690", "#dcd6e0"), ...cadinho(x + 2, z + 6.6, 0.8, 0.25), ...vagao(x - 6, z + 6, 1.2, "vazio"), ...vagao(x + 14, z, 0.2, "vazio", 1.2)); add(S, p), fogo(S, x + 2, z + 6.6, 0.6), lampG(S, x - 1, z - 5.4);
 }
@@ -115,10 +117,10 @@ function ferrugem(S: Site) {
 }
 function ponte(S: Site) {
   const [x, z] = N.ponte, p: Geo[] = [];
-  // o viaduto de madeira passava por cima da estrada. Falta o meio, e o trem de sexta ainda não foi avisado
-  for (let i = 0; i < 11; i++) { const X = x - 17 + i * 3.4, meio = i === 5 || i === 6; if (!meio) { for (const s of [-1, 1]) p.push(pau([X, 2.2, z - 8 + s * 1], 4.5, 0.17, [s * 0.1, 0, 0])); p.push(viga(0.22, 0.26, 3, [X, 4.4, z - 8]), viga(0.12, 0.12, 3.4, [X, 2.2, z - 8], [0.7, 0, 0])); S.block(X, z - 8 + GZ, 0.5); } if (i < 10 && i !== 5 && i !== 6) for (const s of [-1, 1]) p.push(viga(3.44, 0.26, 0.22, [X + 1.7, 4.62, z - 8 + s * 0.7]), rubro(box(3.44, 0.09, 0.08), [X + 1.7, 4.9, z - 8 + s * 0.36])); if (!meio) for (let k = 0; k < 4; k++) p.push(viga(0.24, 0.1, 1.9, [X + k * 0.85, 4.8, z - 8], [0, 0, 0], DM, DMT, k)); }
+  // o viaduto de madeira passava por cima da estrada. Falta o meio, e a carreta de sexta ainda não foi avisada
+  for (let i = 0; i < 11; i++) { const X = x - 17 + i * 3.4, meio = i === 5 || i === 6; if (!meio) { for (const s of [-1, 1]) p.push(pau([X, 2.2, z - 8 + s * 1], 4.5, 0.17, [s * 0.1, 0, 0])); p.push(viga(0.22, 0.26, 3, [X, 4.4, z - 8]), viga(0.12, 0.12, 3.4, [X, 2.2, z - 8], [0.7, 0, 0])); S.block(X, z - 8 + GZ, 0.5); } if (i < 10 && i !== 5 && i !== 6) for (const s of [-1, 1]) p.push(viga(3.44, 0.26, 0.22, [X + 1.7, 4.62, z - 8 + s * 0.8]), viga(3.44, 0.1, 0.1, [X + 1.7, 5.5, z - 8 + s * 1.15]), pau([X + 0.2, 5.15, z - 8 + s * 1.15], 0.8, 0.05)); if (!meio) for (let k = 0; k < 8; k++) if ((i * 5 + k * 3) % 11) p.push(viga(0.38, 0.1, 2.5, [X + k * 0.425, 4.8, z - 8], [0, ((k * 7) % 5) * 0.01 - 0.02, 0], "#6a4e36", "#947050", k)); }
   // o vagão pendurado na ponta, e o que caiu embaixo
-  p.push(...mv(vagao(0, 0, 0, "vazio"), x + 5, z - 8, 1.57, 4.3, 0, 0).map((g) => g), viga(3, 0.24, 0.24, [x - 0.6, 3.4, z - 8.6], [0, 0, -0.9]), viga(3, 0.24, 0.24, [x + 1, 0.3, z - 6.6], [0, 0.6, 0.08]), rubro(box(3.2, 0.09, 0.08), [x - 1.4, 3.7, z - 7.6], [0, 0, -0.7]), ...vagao(x + 1.6, z - 4.6, 0.8, "ferro", 1.3), ...mv(caixas(9741), x - 4, z - 4.4, 0.7), ...aviso(x + 13, z + 5, -0.3, "seta")); add(S, p), sombra(S, x - 8, z - 8, 6, 0.45), sombra(S, x + 11, z - 8, 5, 0.45), lampG(S, x - 9, z + 5);
+  p.push(...mv(vagao(0, 0, 0, "vazio"), x + 5, z - 8, 1.57, 4.3, 0, 0).map((g) => g), viga(3, 0.24, 0.24, [x - 0.6, 3.4, z - 8.6], [0, 0, -0.9]), viga(3, 0.24, 0.24, [x + 1, 0.3, z - 6.6], [0, 0.6, 0.08]), viga(2.6, 0.1, 0.38, [x - 1.4, 3.7, z - 7.6], [0, 0, -0.7]), ...vagao(x + 1.6, z - 4.6, 0.8, "ferro", 1.3), ...mv(caixas(9741), x - 4, z - 4.4, 0.7), ...aviso(x + 13, z + 5, -0.3, "seta")); add(S, p), sombra(S, x - 8, z - 8, 6, 0.45), sombra(S, x + 11, z - 8, 5, 0.45), lampG(S, x - 9, z + 5);
 }
 function respiros(S: Site) {
   const [x, z] = N.respiros, p: Geo[] = [];
@@ -170,16 +172,16 @@ function torre(S: Site) {
 }
 function ninhada(S: Site) {
   const [x, z] = N.ninhada, p: Geo[] = [], q: Geo[] = [];
-  // ninho feito de trilho torcido, em volta de seis ovos. Dois já abriram
+  // ninho feito de barra de ferro torcida, em volta de seis ovos. Dois já abriram
   for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283, R = 4.4 + (i % 3) * 0.3; if (Math.sin(a) > 0.86) continue; p.push(rubro(box(2, 0.14, 0.14), [x + Math.cos(a) * R, 0.25 + (i % 4) * 0.2, z - 8 + Math.sin(a) * R * 0.75], [((i * 7) % 5) * 0.08 - 0.16, -a + Math.PI / 2, ((i * 3) % 5) * 0.1 - 0.2])); }
   for (const [dx, dz, k, ab] of [[-1.7, -1, 1, 0], [0.2, -1.6, 1.2, 0], [1.9, -0.8, 0.95, 1], [-0.6, 0.6, 0.9, 1], [1.2, 0.7, 1, 0], [-2.4, 0.6, 0.8, 0]] as const) ovo(p, q, x + dx, z - 8 + dz, k, !!ab, 9821 + Math.round(dx * 10)); for (let i = -2; i <= 2; i++) S.block(x + i, z - 8.4 + GZ, 0.8);
   for (let i = 0; i < 12; i++) { const a = i * 0.9, d = 7 + (i % 4) * 2, X = x + Math.cos(a) * d, Z = z - 2 + Math.sin(a) * d * 0.6; if (!no(X, Z, 0.9)) p.push(matacao(X, 0.05, Z, 0.4 + (i % 3) * 0.24, 9830 + i, CV, CVT)); } p.push(...aviso(x + 9, z + 5, -0.3, "dragao", 1.7), ...vagao(x - 10, z + 5, 0.6, "vazio", 1.2)); add(S, p), quente(S, q), sombra(S, x, z - 8, 5, 0.8), S.lamps.push([x, 1.4, z - 7 + GZ]);
 }
-function trilhoalto(S: Site) {
+function rampa(S: Site) {
   const [x, z] = N.trilhoalto, p: Geo[] = [];
-  // a linha sobe em curva e acaba no ar. No fim tem uma placa, e embaixo o monte de quem não leu
-  for (let i = 0; i < 9; i++) { const a = -0.5 + i * 0.2, X = x - 14 + i * 2.9, Z = z - 9 + Math.cos(a * 1.6) * 1.4 - 1, y = 1 + i * 0.5; for (const s of [-1, 1]) p.push(pau([X, y / 2, Z + s * 0.8], y, 0.13, [s * 0.08, 0, 0]), viga(2.96, 0.22, 0.18, [X + 1.45, y + 0.28, Z + s * 0.6], [0, 0, 0.17]), rubro(box(2.98, 0.08, 0.07), [X + 1.45, y + 0.5, Z + s * 0.36], [0, 0, 0.17])); for (let k = 0; k < 4; k++) p.push(viga(0.22, 0.1, 1.7, [X + k * 0.72, y + 0.42 + k * 0.124, Z], [0, 0, 0.17], DM, DMT, k)); if (y > 1.9) p.push(viga(0.12, 0.12, 2, [X, y * 0.5, Z], [0.8, 0, 0])); S.block(X, Z + GZ, 0.8), sombra(S, X, Z, 1.6, 0.35); }
-  p.push(...mv(aviso(0, 0, 0, "mao", 1.3), x + 11.6, z - 9.4, 0, 5.6), ...vagao(x + 14, z - 4.6, 0.4, "ferro", 1.4), ...vagao(x + 12, z - 3.8, 1.8, "vazio", 2.6), ...vagao(x + 15, z - 2.6, 1, "vazio", 0.6), rubro(box(1.8, 0.08, 0.07), [x + 11, 0.1, z - 3], [0, 0.6, 0.1]), ...ponto(x - 9, z + 5.6, 0.2)); add(S, p), lampG(S, x + 4, z + 5);
+  // a rampa sobe em curva e acaba no ar. No fim tem uma placa, e embaixo o monte de quem não leu
+  for (let i = 0; i < 9; i++) { const a = -0.5 + i * 0.2, X = x - 14 + i * 2.9, Z = z - 9 + Math.cos(a * 1.6) * 1.4 - 1, y = 1 + i * 0.5; for (const s of [-1, 1]) p.push(pau([X, y / 2, Z + s * 0.8], y, 0.13, [s * 0.08, 0, 0]), viga(2.96, 0.22, 0.18, [X + 1.45, y + 0.28, Z + s * 0.6], [0, 0, 0.17])); for (let k = 0; k < 7; k++) p.push(viga(0.38, 0.1, 2.1, [X + k * 0.42, y + 0.42 + k * 0.072, Z], [0, 0, 0.17], "#6a4e36", "#947050", k)); if (y > 1.9) p.push(viga(0.12, 0.12, 2, [X, y * 0.5, Z], [0.8, 0, 0])); S.block(X, Z + GZ, 0.8), sombra(S, X, Z, 1.6, 0.35); }
+  p.push(...mv(aviso(0, 0, 0, "mao", 1.3), x + 11.6, z - 9.4, 0, 5.6), ...vagao(x + 14, z - 4.6, 0.4, "ferro", 1.4), ...vagao(x + 12, z - 3.8, 1.8, "vazio", 2.6), ...vagao(x + 15, z - 2.6, 1, "vazio", 0.6), viga(1.8, 0.1, 0.38, [x + 11, 0.1, z - 3], [0, 0.6, 0.1]), ...ponto(x - 9, z + 5.6, 0.2)); add(S, p), lampG(S, x + 4, z + 5);
 }
 function cinzeiro(S: Site) {
   const [x, z] = N.cinzeiro, p: Geo[] = [], q: Geo[] = [], r = rng(9841);
@@ -195,7 +197,7 @@ function escoria(S: Site) {
 }
 function turno(S: Site) {
   const [x, z] = N.turno, p: Geo[] = [];
-  // o salão: seis colunas de trilho em pé, cobertura de chapa, mesa comprida e a ata pregada na parede, com emendas
+  // o salão: oito colunas de ferro, cobertura de chapa, mesa comprida e a ata pregada na parede, com emendas
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { p.push(rubro(box(0.3, 3.6 + (s < 0 ? 0.9 : 0), 0.3), [x - 9 + i * 6, 1.8 + (s < 0 ? 0.45 : 0), z - 10 + (s > 0 ? 5 : 0)])); S.block(x - 9 + i * 6, z - 10 + (s > 0 ? 5 : 0) + GZ, 0.4); } for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) p.push(ferro(box(2.5, 0.07, 2.2), [x - 8.8 + i * 2.5, 4.6 - j * 0.36 + (i % 2) * 0.05, z - 9.9 + j * 2], [0.18, 0, ((i * 5) % 3) * 0.02], (i + j) % 3 ? FG : FE, (i + j) % 3 ? FGT : FET));
   p.push(viga(17, 2.6, 0.2, [x, 1.4, z - 11.4], [0, 0, 0], "#6a4a34", "#94704c"), ...Array.from({ length: 14 }, (_, i) => pano(0.6, 0.8, 0.03, i % 6 === 4 ? "#c23a24" : "#efe4c8", [x - 7 + i * 1.08, 1.7 + (i % 3) * 0.24, z - 11.26], [0, 0, ((i * 7) % 5) * 0.05 - 0.1], "#fff8e4")), viga(8, 0.14, 1.1, [x, 0.8, z - 8.4]), ...[-3.4, 0, 3.4].map((d) => viga(0.2, 0.8, 0.9, [x + d, 0.4, z - 8.4])), ...[0, 1, 2, 3, 4].map((i) => pote(x - 3 + i * 1.5, 0.87, z - 8.4, 0.6, "#8a5a3a", "#c08a5c")), pau([x, 1.05, z - 8.2], 0.4, 0.06, [0, 0, 1.4]), chato(cyl(0.12, 0.12, 0.28, 9), "#5a3422", [x + 0.3, 1.02, z - 8.2], [Math.PI / 2, 0, 0], "#8a5638"));
   for (let i = 0; i < 6; i++) { const X = x - 11 + i * 4.6; if (!no(X, z + 7.4, 1.2)) p.push(viga(3, 0.26, 0.5, [X, 0.2, z + 7.4], [0, (i % 3) * 0.1 - 0.1, 0], DM, DMT, i)); } p.push(...ponto(x + 12.4, z - 8, -0.2), ...aviso(x - 12.6, z - 5, 0.3, "relogio", 1.8), ...barris(x + 12, z - 3.6, 3, 9861)); add(S, p), sombra(S, x, z - 9, 8, 0.7); for (const s of [-1, 1]) lampG(S, x + s * 6, z - 6, 1.2); fogo(S, x - 14, z + 2, 0.9);
@@ -207,5 +209,5 @@ function soltos(S: Site) {
   cerca(q, S, [[278, 330], [290, 342], [300, 344]], 9901, 0.3), cerca(q, S, [[130, 300], [124, 290], [110, 286]], 9902, 0.35); add(S, q);
 }
 export function* ferrovaleLugares(S: Site, spin: Spin): Generator<void> {
-  for (const f of [lavra, refugo, barragem, polvora, desvio, falsa, britador, coque, balanca, dormentes, alojamento, guindasteT, ferrugem, ponte, respiros, ferramentaria, fundicao, terracos, fole, sucata, veio, torre, ninhada, trilhoalto, cinzeiro, escoria, turno, soltos]) f(S, spin), yield;
+  for (const f of [lavra, refugo, barragem, polvora, desvio, falsa, britador, coque, balanca, escoras, alojamento, guindasteT, ferrugem, ponte, respiros, ferramentaria, fundicao, terracos, fole, sucata, veio, torre, ninhada, rampa, cinzeiro, escoria, turno, soltos]) f(S, spin), yield;
 }

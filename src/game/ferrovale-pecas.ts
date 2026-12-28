@@ -4,14 +4,14 @@ import { C, drum, pc, roof, wall } from "./kit";
 import { rng } from "./props";
 import { boulder, placed, tube } from "./flora";
 import { SURF } from "./surface";
-import { type Site, add as addW, box, cyl, lathe, smooth } from "./village";
+import { type Site, add as addW, box, carroca, cyl, lathe, smooth } from "./village";
 import { add, mv, pau, sombra, viga } from "./estrada-marcos";
 import { animeMaterial } from "./materials";
 import { vagonete } from "./mina";
 import { GZ } from "../sim/data/ferrovale";
 
 // Peças que se repetem nas Minas de Ferrovale. Duas mãos fizeram tudo aqui: a da Liga (tijolo, ferro, tudo reto e numerado) e a dos goblins,
-// que consertaram com o que tinha à mão (dormente, chapa, corda, tudo torto e funcionando).
+// que consertaram com o que tinha à mão (viga, chapa, corda, tudo torto e funcionando).
 type V3 = [number, number, number];
 export type Geo = THREE.BufferGeometry;
 export const FE = "#48424a", FET = "#7c747e", FG = "#64402f", FGT = "#8e5c46", TJ = "#74402f", TJT = "#a8624a", CV = "#2c282c", CVT = "#544c52", GB = "#6e7e34", GBT = "#a6b852", MO = "#b8862c", MOT = "#ecc25c", DM = "#4e3a2a", DMT = "#745a40";
@@ -81,6 +81,11 @@ export function torrePoco(S: Site, x: number, z: number, H: number, ry = 0, roda
   return mv(q, x, z, ry);
 }
 export const vagao = (x: number, z: number, ry: number, v = "ferro", tomba = 0): Geo[] => mv(vagonete(v).g, x, z, ry, tomba ? 0.42 : 0.1, 0, tomba);
+// carreta de minério: a carroça comum da estrada, carregada. Quem puxa é mula
+export function carreta(S: Site, x: number, z: number, ry: number, cheia = true) {
+  add(S, carroca(false), x, z, ry), sombra(S, x, z, 2.4);
+  if (cheia) add(S, Array.from({ length: 15 }, (_, i) => placed(boulder(60 + i, 1, "#6a4034", "#b87850", null), [((i * 7) % 5) * 0.24 - 0.48, 1.12 + (i > 9 ? 0.26 : 0), ((i * 3) % 7) * 0.26 - 0.78], 0.27 + (i % 3) * 0.05, i)), x, z, ry);
+}
 // correia de carga: sobe de um ponto a outro em cima de cavalete
 export function correia(S: Site, a: V3, b: V3, w = 1.1, carga = "#5d4a40", cargaT = "#94705c"): Geo[] {
   const L = Math.hypot(b[0] - a[0], b[2] - a[2]), D = Math.hypot(L, b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[2] - a[2]), rx = -Math.atan2(b[1] - a[1], L), q: Geo[] = [], r = rng(Math.round(a[0] * 3 + b[2]));
@@ -109,12 +114,12 @@ export function aviso(x: number, z: number, ry: number, que: "mao" | "bomba" | "
   if (que === "toupeira") q.push(chato(new THREE.SphereGeometry(0.2, 12, 6, 0, 6.283, 0, 1.571).scale(1.2, 1, 0.1), "#3a3034", [0, y - 0.12, z0]), chato(box(0.7, 0.04, 0.02), T, [0, y - 0.14, z0 + 0.01]), chato(box(0.08, 0.06, 0.03), "#e89a90", [0, y, z0 + 0.02]));
   return mv(q, x, z, ry);
 }
-// relógio de ponto com o escaninho dos cartões. Todo lugar de trabalho tem um, e todos marcam a mesma hora errada
+// sino do turno e o quadro de plaquinhas: uma por cabeça, virada quando a pessoa chega. Todo lugar de trabalho tem um
 export const ponto = (x: number, z: number, ry = 0): Geo[] => mv([
-  viga(0.62, 1.7, 0.4, [0, 0.85, 0], [0, 0, 0], "#5a3a28", "#86603f"), viga(0.76, 0.12, 0.5, [0, 1.74, 0]), chato(cyl(0.22, 0.22, 0.03, 16), "#f0e6cc", [0, 1.4, 0.21], [Math.PI / 2, 0, 0]), chato(box(0.03, 0.16, 0.02), "#2a2226", [0, 1.46, 0.235]), chato(box(0.13, 0.03, 0.02), "#2a2226", [-0.05, 1.4, 0.235]), ferro(box(0.3, 0.05, 0.08), [0, 0.98, 0.22]),
-  viga(1.1, 1.0, 0.1, [1.0, 1.1, -0.06], [0, 0, 0], "#6a4a34", "#94704c"), ...Array.from({ length: 12 }, (_, i) => pano(0.17, 0.2, 0.03, i % 5 === 3 ? "#c23a24" : "#efe4c8", [0.64 + (i % 4) * 0.24, 1.42 - Math.floor(i / 4) * 0.3, 0.02], [0, 0, ((i * 7) % 5) * 0.03 - 0.06], "#fff8e4")), pau([0.6, 0.4, -0.06], 0.8, 0.04), pau([1.4, 0.4, -0.06], 0.8, 0.04),
+  pau([-0.34, 0.95, 0], 1.9, 0.07, [0, 0, 0.04]), pau([0.34, 0.95, 0], 1.9, 0.07, [0, 0, -0.04]), viga(1.0, 0.12, 0.14, [0, 1.86, 0]), smooth(lathe([[0.26, 0], [0.2, 0.08], [0.16, 0.26], [0.09, 0.36], [0.001, 0.4]], 14), MO, [0, 1.36, 0], 1, MOT, DETAIL.metal), chato(cyl(0.045, 0.045, 0.08, 8), FE, [0, 1.34, 0]), pau([0, 1.12, 0.02], 0.34, 0.012),
+  viga(1.1, 1.0, 0.1, [1.1, 1.1, -0.06], [0, 0, 0], "#6a4a34", "#94704c"), ...Array.from({ length: 12 }, (_, i) => viga(0.17, 0.2, 0.04, [0.74 + (i % 4) * 0.24, 1.42 - Math.floor(i / 4) * 0.3, 0.02], [0, 0, ((i * 7) % 5) * 0.03 - 0.06], i % 5 === 3 ? "#8a2a24" : "#b08c5c", i % 5 === 3 ? "#c04a3a" : "#e0c08a", i)), pau([0.7, 0.4, -0.06], 0.8, 0.04), pau([1.5, 0.4, -0.06], 0.8, 0.04),
 ], x, z, ry);
-// barraco de goblin: parede de dormente em pé, telhado de chapa remendada, porta baixa redonda e a janela que era roda
+// barraco de goblin: parede de viga em pé, telhado de chapa remendada, porta baixa redonda e a janela que era roda
 export function barraco(S: Site, x: number, z: number, ry: number, k: number, seed: number, luz = true) {
   const r = rng(seed), q: Geo[] = [], w = 3.4, d = 2.6, h = 1.75;
   for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const X = -w / 2 + 0.2 + i * 0.375; if (s > 0 && Math.abs(X) < 0.6) continue; q.push(viga(0.36, h + r() * 0.3, 0.2, [X, h / 2, (s * d) / 2], [0, 0, (r() - 0.5) * 0.08], DM, DMT, i + seed)); }

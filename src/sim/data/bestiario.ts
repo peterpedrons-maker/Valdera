@@ -96,7 +96,7 @@ export const MAPAS: Mapa[] = [
     ["morcego-cego", "Morcego Cego", "enxame", "Grito que atordoa", [volta(0.6, 2, { w: 1, every: LONG, fx: { stun: 1 }, name: "Grito", c: "#c8b8ff" })], {}, { retreat: true }],
     ["golem-ferro", "Golem de Ferro", "pedra", "Defesa alta, lento", [arco(1.8, { w: 1.1 })], {}, { def: 2.3, speed: 1.4 }],
     ["toupeira", "Toupeira de Rocha", "forte", "Surge embaixo de você", [area(1.6, 6, { go: "cava", w: 1.2, every: MID, name: "Cavou" })]],
-    ["carrinho", "Carrinho Desgovernado", "comum", "Corre no trilho", [corre(1.8, 8, { every: [2.5, 4], w: 0.8 })], { still: true }, { def: 1.5, eva: 0.6 }],
+    ["carrinho", "Carrinho Desgovernado", "comum", "Corre em linha reta e não para", [corre(1.8, 8, { every: [2.5, 4], w: 0.8 })], { still: true }, { def: 1.5, eva: 0.6 }],
     ["lampiao", "Lampião Vivo", "agil", "Queima quem encosta", [area(1, 4, { pool: ["fogo", 5], name: "Óleo aceso" })], {}, { bite: { p: 0.35, dot: fogo(0.8) } }],
   ], raros: [["vagoneiro", "O Vagoneiro", "carrinho", { tint: "#ffb060", m: { s: "cruz", r: 5, w: 1, p: 1.6, every: MID } }], ["veio-vivo", "Veio-Vivo", "golem-ferro", { tint: "#ffe08a", m: { s: "tabuleiro", w: 1.3, p: 1.5, every: LONG, name: "O veio se abre" } }]] },
   { nome: "Floresta Funda", nv: [32, 40], l: [

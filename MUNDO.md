@@ -600,16 +600,16 @@ da Coroa: inteiras na vila, desbotadas no que ficou pra trás.
 | 2 | Pilha de Refugo | 40–41 | 2 × Goblin de Turno | +60% de ouro |
 | 3 | Barragem de Rejeito | 40–42 | 1 × Toupeira de Rocha | o dobro de chance de essência |
 | 4 | Casa de Pólvora | 41–42 | 2 × Goblin do Estopim | +80% de chance de pedra de refino |
-| 5 | Desvio dos Vagões | 41–42 | 1 × Carrinho Desgovernado | Experiência |
+| 5 | Encruzilhada das Carretas | 41–42 | 1 × Carrinho Desgovernado | Experiência |
 | 6 | Boca Falsa | 41–42 | 3 × Morcego Cego | o dobro de chance de essência |
 | 7 | Britador | 41–43 | 1 × Golem de Ferro | +60% de chance de equipamento |
 | 8 | Fornos de Coque | 42–43 | 2 × Lampião Vivo | o dobro de chance de poção |
 | 9 | Balança do Fiscal | 42–43 | 2 × Goblin de Turno, 1 × Goblin do Estopim | +60% de ouro |
-| 10 | Pátio dos Dormentes | 42–43 | 2 × Carrinho Desgovernado | +80% de chance de pedra de refino |
+| 10 | Pátio das Escoras | 42–43 | 2 × Carrinho Desgovernado | +80% de chance de pedra de refino |
 | 11 | Alojamento Vazio | 42–44 | 3 × Goblin de Turno | +60% de ouro |
 | 12 | Guindaste Torto | 42–44 | 1 × Goblin Feitor, 1 × Goblin de Turno | +60% de chance de equipamento |
 | 13 | Poço de Ferrugem | 43–44 | 2 × Toupeira de Rocha | o dobro de chance de essência |
-| 14 | Ponte de Trilho | 43–44 | 2 × Goblin do Estopim, 1 × Carrinho Desgovernado | +80% de chance de pedra de refino |
+| 14 | Ponte Partida | 43–44 | 2 × Goblin do Estopim, 1 × Carrinho Desgovernado | +80% de chance de pedra de refino |
 | 15 | Respiros | 43–45 | 4 × Morcego Cego | o dobro de chance de essência |
 | 16 | Ferramentaria | 44–45 | 1 × Goblin Feitor, 2 × Goblin do Estopim | +80% de chance de pedra de refino |
 | 17 | Fundição Parada | 44–45 | 1 × Golem de Ferro, 2 × Lampião Vivo | +60% de chance de equipamento |
@@ -619,7 +619,7 @@ da Coroa: inteiras na vila, desbotadas no que ficou pra trás.
 | 21 | Torre do Poço | 45–46 | 2 × Goblin Feitor | +60% de chance de equipamento |
 | 22 | Monte de Sucata | 45–46 | 2 × Golem de Ferro | +80% de chance de pedra de refino |
 | 23 | Ninhada de Escória | 45–47 | 1 × Filhote de Escória | o dobro de chance de essência |
-| 24 | Trilho Alto | 46–47 | 2 × Carrinho Desgovernado, 1 × Goblin do Estopim | Experiência |
+| 24 | Rampa Alta | 46–47 | 2 × Carrinho Desgovernado, 1 × Goblin do Estopim | Experiência |
 | 25 | Cinzeiro | 46–48 | 2 × Filhote de Escória | o dobro de chance de essência |
 | 26 | Rio de Escória | 47–48 | 2 × Filhote de Escória, 1 × Lampião Vivo | Experiência |
 | 27 | Salão do Turno | 47–48 | 2 × Goblin Feitor, 2 × Goblin do Estopim | +60% de chance de equipamento |
@@ -631,9 +631,9 @@ havia uma cidade de goblins, com lampião aceso, almoço no fogo e um aviso, "n�
 esperaram uma semana, por educação, entraram, acharam o livro de regras da mina e leram, rindo. De brincadeira, resolveram fazer. Ninguém
 lembra mais que era brincadeira: cumprem turno, batem ponto, multam atraso e tiram o dobro do ferro. E quem esquenta a fornalha lá embaixo é a
 **Dona Cinza**, que chegou antes de todo mundo e que o fogo da Liga acordou. A capital é **Bocaferro** (o fiscal Onofre, a Capitã Ivone, a
-ferreira Zuleica, o boticário Dorival, a estalajadeira Zoraide, Benedita, que faz café todo dia, Tibério da linha três, Ildefonso na fila do
+ferreira Zuleica, o boticário Dorival, a estalajadeira Zoraide, Benedita, que faz café todo dia, o carreteiro Tibério, Ildefonso na fila do
 guichê, depósito, grifo, carroça e o menino Juca). O vilarejo é **Toco Aceso**, dos goblins que saíram do turno (Caldo, Mofa, Parafuso, Vovó
-Fagulha, Dois-Cartões e a menina Migalha). Chega-se a pé pela **Barreira**, no noroeste de Altamonte. O trilho vai do arco da Liga, no sul, até
+Fagulha, Dois-Cartões e a menina Migalha). Chega-se a pé pela **Barreira**, no noroeste de Altamonte. A estrada do minério, calçada, vai do arco da Liga, no sul, até
 a **Boca dos Poços**, no norte, que está fechada para balanço até a masmorra ficar pronta. Do meio pra cima o chão é queimado. Vermelho de tijolo e
 latão são da Liga; verde e amarelo, dos goblins.
 

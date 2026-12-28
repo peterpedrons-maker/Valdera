@@ -351,7 +351,7 @@ Humano como chefe, só quando a história do lugar exigir, e no máximo um por m
 | Morcego Cego | Ave | Grito que atordoa |
 | Golem de Ferro | Pedra | Defesa alta, lento |
 | Toupeira de Rocha | Quadrúpede | Surge embaixo de você |
-| Carrinho Desgovernado | Objeto | Corre no trilho |
+| Carrinho Desgovernado | Objeto | Corre em linha reta e não para |
 | Lampião Vivo | Objeto | Queima quem encosta |
 
 **Raros:** O Vagoneiro; Veio-Vivo. **Chefe do mapa:** A Broca.

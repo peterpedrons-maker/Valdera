@@ -3,6 +3,9 @@
 Tudo que aparece no cenário segue estas regras. Conteúdo novo (cidade, caverna, item de mapa)
 usa as mesmas peças; se faltar uma, ela entra aqui primeiro.
 
+
+**A época.** Fantasia medieval. Máquina, só de madeira, corda, roda d'água, fole e contrapeso (e a Broca, que é a exceção da história de Ferrovale). Nada de trilho de trem, relógio de ponto, cartola ou coisa de fábrica.
+
 ## 1. Câmera e escala
 - Câmera fixa de cima (57°), quase sem perspectiva. O que conta é **o topo e a face sul** das coisas.
 - 1 quadrado = 1 metro. Personagem ≈ 1,8 m; porta 2 m; pé-direito 2,5–3 m; muralha 6 m.

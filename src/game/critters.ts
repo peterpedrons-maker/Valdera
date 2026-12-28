@@ -281,7 +281,7 @@ export class Critters {
       n++;
     }
   }
-  // bichos de Ferrovale: mula aposentada do trilho na cidade, galinha dos goblins (com nome), e cabrito de serra só no lado que não queimou
+  // bichos de Ferrovale: mula aposentada da mina na cidade, galinha dos goblins (com nome), e cabrito de serra só no lado que não queimou
   povoaFerrovale() {
     const r = rng(8221);
     this.add("cavalo", 178, GZ + 342, [178, GZ + 342, 0], 0.92, 0.5), this.add("cavalo", 176, GZ + 268, [176, GZ + 268, 2], 0.92, 2);

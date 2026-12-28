@@ -6,17 +6,13 @@ import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, m
 import { buildCliffs } from "./cliffs";
 import { buildMarcosFerrovale } from "./ferrovale-marcos";
 import { flameMesh } from "./flame";
-import { merge } from "./props";
-import { DM, DMT, ferro } from "./ferrovale-pecas";
-import { viga } from "./estrada-marcos";
-import { box } from "./village";
 import { solidTiles } from "./solid";
 import { fechaCasas, montaCasas, pintaCasas, reservaChao } from "./casas";
 import type { Site } from "./village";
 import { casaEm, casasDe } from "../sim/data/casas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { BARRANCOS_G, CHEGADA_G, FERROVALE_ZONES, FIM_G, GHALF, GZ, LIMPO_G, NOVOS_G, bioma, caminho, ferroX, flores, lajes, mata, noCaminho, queimado, terreiro } from "../sim/data/ferrovale";
+import { BARRANCOS_G, CHEGADA_G, FERROVALE_ZONES, GHALF, GZ, LIMPO_G, NOVOS_G, bioma, caminho, flores, lajes, mata, noCaminho, queimado, terreiro } from "../sim/data/ferrovale";
 import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
 
@@ -108,14 +104,6 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
   trees.build(g, mat, leafMat, true, DRAW.big, 22);
   if (deads.length) g.add(instanced(deadTree(1), mat, deads.filter((_, i) => i % 2 === 0)), instanced(deadTree(2), mat, deads.filter((_, i) => i % 2 === 1)));
 
-  // o trilho: uma linha só, do portão da Liga até a boca dos poços, sem quina nas curvas. É baixo, dá pra andar por cima
-  {
-    const passo = 1.24, secao = merge([...[-0.31, 0.31].map((d, i) => viga(1.7, 0.08, 0.24, [0, 0.03, d], [0, 0, 0], DM, DMT, i + 2)), ...[-0.5, 0.5].map((d) => ferro(box(0.08, 0.1, passo + 0.06, 0.01), [d, 0.12, 0], [0, 0, 0], "#5e5052", "#b0a4a4"))]), l: THREE.Matrix4[] = [];
-    for (let lz = 389; lz > FIM_G - 3; ) { const x = ferroX(lz), dx = ferroX(lz - 1) - x, k = passo / Math.hypot(1, dx); l.push(mtx(x + (dx * k) / 2, 0, lz - k / 2 + GZ, 1, Math.atan2(-dx, 1))), (lz -= k); }
-    g.add(instanced(secao, mat, l, false, DRAW.big));
-  }
-  yield;
-
   // ------------------------------------------------------------------ pedra solta: desce da encosta e sobra do corte
   const rocks = variants((s) => boulder(s, 2, "#6a4e42", "#b0866c", null, 1), [3, 4, 5, 7, 8]), claras = variants((s) => boulder(s, 2, "#5a4e4a", "#988a84", null, 1), [6, 9, 12, 15]);
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
@@ -203,8 +191,7 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
     ctx.arc(x + GHALF, lz + GHALF, r, 0, Math.PI * 2);
     ctx.fill();
   };
-  // o trilho, as chaminés da cidade, o toco grande e a boca dos poços
-  for (let lz = 384; lz > FIM_G; lz -= 3) ponto(ferroX(lz), lz, 0.7, "#5a4640");
+  // as chaminés da cidade, o toco grande e a boca dos poços
   for (const [x, z] of [[158, 318], [252, 304], [230, -72], [214, -14]]) ponto(x, z, 2.2, "#8a4a38");
   ponto(-206, -118, 5, "#6a4c34"), ponto(-206, -118, 3.4, "#d8b078"), ponto(-24, -310, 6, "#4a3a36"), ponto(-24, -308, 3, "#1c1212");
   ponto(...NOVOS_G.cratera, 8, "#54403a"), ponto(...NOVOS_G.cratera, 4, "#3a2c28");
