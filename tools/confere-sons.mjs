@@ -104,6 +104,10 @@ const conta = {};
     conta["poses de chefe"] = n;
     // toda masmorra ensina alguma coisa: chefe de andar tem mecânica (sim/data/mec-chefes.ts), e o recado conta o que ele faz sem dizer o que fazer
     for (const f of FLOORS) for (const z of f.zones) { const id = z.mix?.[0]?.[0] ?? z.monster; if (z.boss || MONSTERS[z.monster]?.boss) MEC_CHEFE[id] || diz(`chefe "${id}" (${f.name}) sem mecânica`); }
+    // na mesma masmorra, nenhum tipo se repete; e lugar seguro é exceção
+    const visto = {};
+    for (const f of FLOORS) { const casa = f.id.replace(/-\d+$/, ""); for (const z of f.zones) { const id = z.mix?.[0]?.[0] ?? z.monster; for (const d of new Set(MEC_CHEFE[id] ?? [])) { const k = casa + " " + d.k; if (visto[k] && visto[k] !== id) diz(`"${id}" e "${visto[k]}" têm o mesmo tipo de mecânica (${d.k}) na mesma masmorra`); visto[k] = id; } } }
+    { const L = Object.values(MEC_CHEFE).flat(), seguro = L.filter((d) => d.k === "abrigo" || d.k === "acompanha").length; if (seguro > Math.ceil(L.length / 10)) diz(`${seguro} de ${L.length} mecânicas são de ficar no lugar seguro: no máximo uma em dez`); }
     for (const [id, l] of Object.entries(MEC_CHEFE)) for (const d of l) { MONSTERS[id]?.phases || diz(`mecânica de "${id}": chefe não existe`); if (d.emote.length > 64) diz(`mecânica "${d.nome}": o recado não cabe na tela (${d.emote.length} letras)`); if (/\b(fique|saia|corra|pise|pare|bata|entre|ande|quebre|afaste|esconda|suba|apague|tape|tampe|fuja|cuidado|não se mexa|longe)\b/i.test(d.emote)) diz(`mecânica "${d.nome}": o recado manda no jogador. Conte o que o chefe faz`); }
     for (const [k, r] of Object.entries(MEC_SOM)) for (const [id] of receita(r)) temSom(id) || diz(`som de mecânica "${k}": falta a gravação "${id}"`);
   }

@@ -41,13 +41,13 @@ Sair do vermelho qualquer bicho ensina. Chefe pede que você **entenda** o que e
 para e ele prepara uma coisa grande. **A tela nunca diz o que fazer**: como nos MMOs antigos, conta o que o chefe está fazendo, e quem luta aprende. Os textos e quem faz o quê estão em `src/sim/data/mec-chefes.ts`; as regras, em `src/sim/mec-chefe.ts`; o desenho, em `src/game/mec-fx.ts`.
 
 **Mecânica é coisa que se FAZ.** "Fique no lugar seguro enquanto ele explode o resto" é a mais fácil de inventar e a que mais cansa: no máximo uma em cada dez, e nunca
-dois chefes da mesma masmorra com o mesmo tipo. Antes de repetir um, veja se a história do chefe não pede outro. As de ação moram em `src/sim/mec-acao.ts` (cada tipo é
+dois chefes da mesma masmorra com o mesmo tipo. (`npm run sons` barra os dois.) Antes de repetir um, veja se a história do chefe não pede outro. As de ação moram em `src/sim/mec-acao.ts` (cada tipo é
 uma entrada com `monta`, `passa` e `dica`) e o desenho em `armaAcao`/`moveAcao` de `mec-fx.ts`.
 
 | Tipo | O que se faz | Quem usa hoje |
 |---|---|---|
 | `intercepta` | coisas caminham até ele: entre no caminho antes que cheguem | Rei Sepulto, Barriguda |
-| `memoria` | ele mostra uma ordem uma vez; repita parando em cada uma | Elias, Celestino |
+| `memoria` | ele mostra uma ordem uma vez; repita parando em cada uma | Celestino, Brites |
 | `carrega` | sobrou um fogo: leve aos apagados antes que morra na mão | Honório, Leocádia |
 | `esconde` | entrou num deles e embaralhou: vá no certo | Nalva, o Coveiro-Mor |
 | `costas` | a frente não deixa passar nada e ele se vira devagar: dê a volta | Boldo, o Quadrado |
@@ -60,7 +60,7 @@ uma entrada com `monta`, `passa` e `dica`) e o desenho em `armaAcao`/`moveAcao` 
 | `bomba` | está em você: quanto mais gente perto, pior (o chefe conta por dois) | Pavio, Balbina, Tomás |
 | `quieto` | quem se mexe quando acende apanha | Lobo Alfa, Cala-Bico, a Rendeira, Anselma, o Uivo |
 | `escudo` | quebre antes do fim (`cura`: senão ele se recupera) | Rangel, Tibúrcio |
-| `pisa` | pise em todos (`ordem`: na ordem dos números) | Aranha-Mãe, João-de-Palha, Cunha, Brites, Quirino, Fabrício |
+| `pisa` | pise em todos (`ordem`: na ordem dos números) | Aranha-Mãe, João-de-Palha, Elias, Cunha, Quirino, Fabrício |
 | `foge` | preso nele: afaste-se até arrebentar | Trinco, Gaspar, o Capataz |
 | `isca` | ele corre em você: faça ele bater no poste | a Mortalha, Baio, Barroso, o Conde |
 | `acompanha` | o lugar seguro anda, e você anda dentro | Dorvalina, Damásia |
