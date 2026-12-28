@@ -122,7 +122,7 @@ const perto = <T extends { x: number; z: number }>(l: T[], x: number, z: number,
 const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 116 + V.CIDADE_Z && Math.abs(c.pos.x) < 52;
 // o que se pisa em cada quadrado
 export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
-  if (f) return f.agua?.some(([a, b, c, d]) => x - f.ox >= a && x - f.ox <= c && z - f.oz >= b && z - f.oz <= d) ? "agua" : f.style === "celeiro" ? "palha" : f.style === "moinho" || f.style === "serraria" || f.style === "sob-medida" || f.style === "cordoaria" || f.style === "solar" ? "madeira" : f.style === "mina" || f.style === "casa-roda" || f.style === "terra" || f.style === "patio" || f.style === "cava" || f.style === "viveiro" ? "terra" : "pedra";
+  if (f) return f.agua?.some(([a, b, c, d]) => x - f.ox >= a && x - f.ox <= c && z - f.oz >= b && z - f.oz <= d) ? "agua" : f.style === "celeiro" ? "palha" : f.style === "moinho" || f.style === "serraria" || f.style === "sob-medida" || f.style === "cordoaria" || f.style === "solar" ? "madeira" : f.style === "mina" || f.style === "casa-roda" || f.style === "terra" || f.style === "patio" || f.style === "armas" || f.style === "cava" || f.style === "viveiro" ? "terra" : "pedra";
   const c = casaEm(Math.round(x), Math.round(z));
   if (c) return c.piso;
   if (mapa === "vale") {

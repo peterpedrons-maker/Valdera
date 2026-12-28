@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { RELEVO_GLSL } from "./relevo";
 import { LAYER_FX } from "./render";
 import { Rig, EMPTY_PARTS } from "./rig";
-import { toon } from "./materials";
 
 function fx<T extends THREE.Object3D>(o: T): T {
   o.layers.set(LAYER_FX);
@@ -19,7 +18,10 @@ attribute vec3 aColor;
 uniform float uH;
 varying float vAlpha;
 varying vec3 vColor;
+attribute float aFumo;
+varying float vFumo;
 void main() {
+  vFumo = aFumo;
   vAlpha = aAlpha;
   vColor = aColor;
   gl_Position = projectionMatrix * viewMatrix * tW(modelMatrix * vec4(position, 1.0));
@@ -31,11 +33,18 @@ const pFrag = /* glsl */ `
 uniform float uBoost;
 varying float vAlpha;
 varying vec3 vColor;
+varying float vFumo;
+float bolo(vec2 p, float g, float d, float r) { float q = max(0.0, 1.0 - length(p - vec2(cos(g), sin(g)) * d) / r); return q * q * (3.0 - 2.0 * q); }
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
   float a = uBoost > 1.0 ? pow(max(0.0, 1.0 - r), 1.5) : smoothstep(1.0, 0.35, r) * 0.85;
+  // fumaça e poeira: rolo de quatro bolos, macio na beira e claro por cima. Cada grão tem o seu feitio (vFumo sorteia)
+  vec2 p = (gl_PointCoord - 0.5) * 2.0;
+  float g = vFumo * 6.2831853, n = bolo(p, g, 0.28, 0.72) + bolo(p, g + 1.7, 0.32, 0.66) + bolo(p, g + 3.3, 0.26, 0.7) + bolo(p, g + 4.8, 0.34, 0.62), rolo = step(0.001, vFumo);
+  a = mix(a, min(1.0, n * 0.62) * 0.5 * (1.0 - 0.2 * p.y), rolo);
+  vec3 cor = vColor * mix(uBoost, 1.0 - 0.2 * p.y + 0.1 * min(1.0, n - 0.6), rolo);
   if (vAlpha * a <= 0.01) discard;
-  gl_FragColor = vec4(vColor * uBoost, vAlpha * a);
+  gl_FragColor = vec4(cor, vAlpha * a);
 }
 `;
 
@@ -48,6 +57,7 @@ export interface ParticleOpts {
   size?: number;
   gravity?: number;
   drag?: number;
+  fumo?: boolean; // rolo de fumaça: nasce miúdo e incha
 }
 
 class ParticleSystem {
@@ -67,6 +77,7 @@ class ParticleSystem {
   private aCol: THREE.BufferAttribute;
   private aAlpha: THREE.BufferAttribute;
   private aSize: THREE.BufferAttribute;
+  private aFumo: THREE.BufferAttribute;
   private tmpC = new THREE.Color();
 
   constructor(max: number, additive: boolean) {
@@ -89,6 +100,8 @@ class ParticleSystem {
     g.setAttribute("aColor", this.aCol);
     g.setAttribute("aAlpha", this.aAlpha);
     g.setAttribute("aSize", this.aSize);
+    this.aFumo = new THREE.BufferAttribute(new Float32Array(max), 1).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute("aFumo", this.aFumo);
     g.setDrawRange(0, 0);
     const m = new THREE.ShaderMaterial({
       vertexShader: pVert,
@@ -118,6 +131,7 @@ class ParticleSystem {
     this.size[i] = o.size ?? 2;
     this.grav[i] = o.gravity ?? 0;
     this.drag[i] = o.drag ?? 2;
+    (this.aFumo.array as Float32Array)[i] = o.fumo ? 0.05 + Math.random() * 0.95 : 0;
   }
 
   update(dt: number) {
@@ -153,10 +167,11 @@ class ParticleSystem {
       ap[i * 3 + 1] = this.pos[i * 3 + 1];
       ap[i * 3 + 2] = this.pos[i * 3 + 2];
       for (let c = 0; c < 3; c++) ac[i * 3 + c] = this.col2[i * 3 + c] + (this.col[i * 3 + c] - this.col2[i * 3 + c]) * f;
-      aa[i] = Math.min(1, f * 1.6);
-      as[i] = this.size[i] * (0.4 + 0.6 * f);
+      const fumo = (this.aFumo.array as Float32Array)[i] > 0;
+      aa[i] = fumo ? Math.min(1, (1 - f) * 9) * Math.min(1, f * 1.5) : Math.min(1, f * 1.6);
+      as[i] = this.size[i] * (fumo ? 1.2 - 0.62 * f * f : 0.4 + 0.6 * f);
     }
-    this.aPos.needsUpdate = this.aCol.needsUpdate = this.aAlpha.needsUpdate = this.aSize.needsUpdate = true;
+    this.aPos.needsUpdate = this.aCol.needsUpdate = this.aAlpha.needsUpdate = this.aSize.needsUpdate = this.aFumo.needsUpdate = true;
     this.points.geometry.setDrawRange(0, n);
   }
 
@@ -170,6 +185,7 @@ class ParticleSystem {
     this.size[to] = this.size[from];
     this.grav[to] = this.grav[from];
     this.drag[to] = this.drag[from];
+    (this.aFumo.array as Float32Array)[to] = (this.aFumo.array as Float32Array)[from];
   }
 }
 
@@ -384,13 +400,6 @@ interface Ring {
   r1: number;
   alive: boolean;
 }
-interface Spike {
-  mesh: THREE.Mesh;
-  t: number;
-  delay: number;
-  alive: boolean;
-  h: number;
-}
 interface Flash {
   sprite: THREE.Sprite;
   t: number;
@@ -439,11 +448,8 @@ export class VFX {
   trail2 = new SwordTrail(); // segunda arma
   waves: Wave[] = [];
   private rings: Ring[] = [];
-  private spikes: Spike[] = [];
   private ghosts: Ghost[] = [];
   private ringGeo = shock();
-  private spikeGeo = new THREE.ConeGeometry(0.32, 1, 4);
-  private spikeMat = toon("#8b7a66");
   private tmp = new THREE.Vector3();
   private flashes: Flash[] = [];
   private decals: Decal[] = [];
@@ -680,7 +686,7 @@ export class VFX {
   }
 
   dustBurst(p: THREE.Vector3, n = 10, spread = 3, color = "#b9a585") {
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < Math.ceil(n * 0.6); i++) {
       const a = Math.random() * Math.PI * 2;
       const s = spread * (0.4 + Math.random() * 0.6);
       this.dust.spawn({
@@ -688,8 +694,9 @@ export class VFX {
         vel: new THREE.Vector3(Math.cos(a) * s, 0.8 + Math.random() * 1.5, Math.sin(a) * s),
         color,
         color2: "#7d6e5a",
-        life: 0.4 + Math.random() * 0.35,
-        size: 3,
+        life: 0.5 + Math.random() * 0.4,
+        size: 8 + Math.random() * 7,
+        fumo: true,
         drag: 4,
       });
     }
@@ -718,24 +725,6 @@ export class VFX {
     ring.mesh.visible = true;
     ring.mesh.position.set(p.x, y, p.z);
     (ring.mesh.material as THREE.MeshBasicMaterial).color.set(color);
-  }
-
-  spike(p: THREE.Vector3, delay: number, h = 1) {
-    let s = this.spikes.find((x) => !x.alive);
-    if (!s) {
-      const mesh = new THREE.Mesh(this.spikeGeo, this.spikeMat);
-      mesh.castShadow = true;
-      this.group.add(mesh);
-      s = { mesh, t: 0, delay, alive: false, h };
-      this.spikes.push(s);
-    }
-    s.alive = true;
-    s.t = 0;
-    s.delay = delay;
-    s.h = h;
-    s.mesh.visible = false;
-    s.mesh.position.set(p.x, 0, p.z);
-    s.mesh.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * Math.PI, (Math.random() - 0.5) * 0.4);
   }
 
   afterimage(src: Rig, color: THREE.ColorRepresentation, dur = 0.3, opacity = 0.55) {
@@ -867,27 +856,6 @@ export class VFX {
       const s = r.r0 + (r.r1 - r.r0) * e;
       r.mesh.scale.set(s, s, s);
       (r.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - f) * 0.95;
-    }
-    for (const s of this.spikes) {
-      if (!s.alive) continue;
-      s.t += dt;
-      const lt = s.t - s.delay;
-      if (lt < 0) continue;
-      if (!s.mesh.visible) {
-        s.mesh.visible = true;
-        this.dustBurst(s.mesh.position, 5, 2.2, "#9c8a70");
-      }
-      let k: number;
-      if (lt < 0.08) k = lt / 0.08;
-      else if (lt < 0.5) k = 1;
-      else k = Math.max(0, 1 - (lt - 0.5) / 0.25);
-      const hgt = s.h * 1.1 * k;
-      s.mesh.scale.set(1, Math.max(0.001, hgt), 1);
-      s.mesh.position.y = hgt / 2 - 0.05;
-      if (lt > 0.75) {
-        s.alive = false;
-        s.mesh.visible = false;
-      }
     }
     for (const g of this.ghosts) {
       if (!g.alive) continue;

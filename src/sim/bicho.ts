@@ -1,7 +1,6 @@
 import { MONSTERS, type Fx, type MonsterTpl, type Move, type Pool, type Status, type Traits } from "./data/monsters";
 import { SKILL } from "./data/skills";
 import { dentro, disco, faixa, fatia, pingo, quadrados, type Forma } from "./formas";
-import { marcaDe } from "./data/marcas";
 import { consume } from "./inventory";
 import { DIRS, cheb, type Mob, type TileWorld } from "./tiles";
 import type { ClassId } from "./types";
@@ -22,19 +21,15 @@ function vai(W: TileWorld, x: number, z: number, a: number, max: number): number
   for (let f = 0.5; f <= max; f += 0.5) if (W.map.blocked(Math.round(x + Math.sin(a) * f), Math.round(z + Math.cos(a) * f))) return Math.max(0.5, f - 0.25);
   return max;
 }
-const queda = (W: TileWorld, m: Mob, q: Move, formas: Forma[], t = 0): Queda => {
-  const b = m.sim.tpl.boss ? marcaDe(m.sim.tpl.id, q.id)?.b : 0;
-  if (b) for (const f of formas) f.b = b;
-  return { formas, t, tiles: quadrados(formas, (x, z) => W.map.blocked(x, z)) };
-};
+const queda = (W: TileWorld, formas: Forma[], t = 0): Queda => ({ formas, t, tiles: quadrados(formas, (x, z) => W.map.blocked(x, z)) });
 // golpe de uma pancada só. Nulo: daqui não alcança
 function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
   const me = W.me, R = q.r ?? 1, a = Math.atan2(me.x - m.x, me.z - m.z);
   if (!W.sees(m.x, m.z, me.x, me.z) || (q.go === "pula" && dist < 2)) return null;
-  const pega = (f: Forma[]) => (f.some((o) => dentro(o, me.x, me.z)) ? queda(W, m, q, f) : null); // só começa se for pegar quem está ali
+  const pega = (f: Forma[]) => (f.some((o) => dentro(o, me.x, me.z)) ? queda(W, f) : null); // só começa se for pegar quem está ali
   switch (q.s) {
-    case "alvo": return dist > R ? null : queda(W, m, q, [disco(me.x, me.z, 0.62)]);
-    case "area": return dist > R ? null : queda(W, m, q, [disco(me.x, me.z, 1.5)]);
+    case "alvo": return dist > R ? null : queda(W, [disco(me.x, me.z, 0.62)]);
+    case "area": return dist > R ? null : queda(W, [disco(me.x, me.z, 1.5)]);
     case "leque": return pega([fatia(m.x, m.z, 3.5, a, 0.5)]);
     case "arco": return pega([fatia(m.x, m.z, R + 0.5, a, 0.95)]);
     case "volta": return pega([disco(m.x, m.z, R + 0.5)]);
@@ -49,18 +44,18 @@ function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
         tiles.push([x, z]);
       }
       if (!tiles.length) return null;
-      const o = queda(W, m, q, [faixa(m.x, m.z, a, (Math.hypot(ax, az) * tiles.length) / dist + 0.5)]);
+      const o = queda(W, [faixa(m.x, m.z, a, (Math.hypot(ax, az) * tiles.length) / dist + 0.5)]);
       return q.go ? { ...o, tiles } : o;
     }
     case "tabuleiro": {
       if (dist > 6) return null;
       const l: Forma[] = [];
       for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if ((i + j) % 2 === 0 && !W.map.blocked(me.x + i, me.z + j)) l.push(pingo(me.x + i, me.z + j));
-      return queda(W, m, q, l);
+      return queda(W, l);
     }
     case "curva": {
       const D = Math.round(Math.hypot(me.x - m.x, me.z - m.z));
-      return dist < 2 || dist > R ? null : queda(W, m, q, [fatia(m.x, m.z, D + 0.5, a, 1.3, D - 0.5)]);
+      return dist < 2 || dist > R ? null : queda(W, [fatia(m.x, m.z, D + 0.5, a, 1.3, D - 0.5)]);
     }
   }
   return null;
@@ -89,7 +84,7 @@ function quedas(W: TileWorld, m: Mob, q: Move, dist: number): Queda[] | null {
     // anel fechado em volta de você, com um oitavo aberto
     else if (q.s === "gaiola") l = [fatia(me.x, me.z, 2.9, (W.rng.int(0, 7) * Math.PI) / 4 + Math.PI, (Math.PI * 7) / 8 - 0.03, 1.5)];
     else { const o = umaSo(W, m, q, dist); if (o) l = o.formas; }
-    const o = queda(W, m, q, l, k * gap);
+    const o = queda(W, l, k * gap);
     if (o.tiles.length) out.push(o);
   }
   return out.length ? out : null;
@@ -160,21 +155,21 @@ function begin(W: TileWorld, m: Mob, q: Move, l: Queda[]) {
   if (m.sim.hide && t.hide) m.sneak = true;
   m.sim.hide = q.go === "cava" || q.go === "some";
   m.under = q.go === "cava";
-  W.marks.push({ mob: m, tiles, t: w, kind: "golpe", power: q.p, move: q });
+  W.marks.push({ mob: m, tiles, formas, t: w, kind: "golpe", power: q.p, move: q });
   W.events.push({ k: "mark", id: m.id, tiles, formas, t: w, name: q.name, color: colorOf(q), move: q });
   m.sim.act = q.id;
   m.sim.actN = (m.sim.actN ?? 0) + 1;
   m.hold = 0;
   for (const o of l.slice(1)) {
-    W.marks.push({ mob: m, tiles: o.tiles, t: w + o.t, kind: "onda", power: q.p, move: q });
+    W.marks.push({ mob: m, tiles: o.tiles, formas: o.formas, t: w + o.t, kind: "onda", power: q.p, move: q });
     W.events.push({ k: "mark", id: m.id, tiles: o.tiles, formas: o.formas, t: w + o.t, color: colorOf(q), move: q });
   }
   if (l.length > 1) m.hold = l[l.length - 1].t + 0.15;
 }
 // outra onda do mesmo golpe
-export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
+export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
-  W.events.push({ k: "golpe", id: m.id, tiles, hit, move: { ...q, go: undefined }, onda: true });
+  W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: { ...q, go: undefined }, onda: true });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (!hit) return;
   const n = W.hitMe(m, q.p, true, arcane(m, q));
@@ -207,11 +202,11 @@ function hop(W: TileWorld, m: Mob): boolean {
 }
 export const colorOf = (q: Move) => q.c ?? (q.pool?.[0] === "fogo" || q.fx?.dot?.[0] === "fogo" ? "#ff8a3a" : q.pool?.[0] === "veneno" || q.fx?.dot?.[0] === "veneno" ? "#9ae04a" : q.pool?.[0] === "gelo" ? "#a8e4ff" : "#ffd0a0");
 
-export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
+export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
   m.busy = 0;
   m.under = m.sim.hide = false;
-  W.events.push({ k: "golpe", id: m.id, tiles, hit, move: q });
+  W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: q });
   if (q.go) {
     let to: T | null = null;
     if (q.go === "corre") {
@@ -529,7 +524,7 @@ export function onHurt(W: TileWorld, m: Mob, act: boolean, isca = false) {
         m.busy = m.sim.cast = q.w;
         W.face(m, W.me.x, W.me.z);
         W.setState(m, "windup");
-        W.marks.push({ mob: m, tiles: o.tiles, t: q.w, kind: "golpe", power: q.p, move: q });
+        W.marks.push({ mob: m, tiles: o.tiles, formas: o.formas, t: q.w, kind: "golpe", power: q.p, move: q });
         W.events.push({ k: "mark", id: m.id, tiles: o.tiles, formas: o.formas, t: q.w, name: q.name, color: "#ffd84a" });
       }
     }

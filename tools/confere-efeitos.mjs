@@ -20,6 +20,7 @@ for (const arq of ["golpes-heroi", "golpes-suporte", "golpes-bardo", "golpes-lad
     if (quem === "-" || !quem) continue;
     for (const m of l.matchAll(/\b(?:glifo|brasao|roda|voa|abala)\((?:[^"]*?)"(@?[a-z0-9-]+)"/g)) DO_BARDO.has(m[1]) || usa(`selo ${m[1].replace("@", "")}`, quem);
     for (const m of l.matchAll(/(?:G\.put\(|objeto\(|obj: )"([a-z]+)"/g)) usa(`objeto ${m[1]}`, quem);
+    for (const m of l.matchAll(/rompe\((disco|faixa|fatia)\(.*?jeito: "([a-z]+)"/g)) usa(`chão quebrado em ${m[1]} de ${m[2]}`, quem);
     for (const p of ["espadaDoCeu(", ".pillar(", ".crack(", ".spike("]) if (l.includes(p)) usa(`peça ${p.replace(/\W/g, "")}`, quem);
   }
 }

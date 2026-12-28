@@ -15,15 +15,11 @@ const curva = (c: C, x0: number, y0: number, ...q: number[]) => { c.beginPath();
 const gota = (c: C, x: number, y: number, r: number) => { c.beginPath(); c.moveTo(x, y - r * 1.5); c.quadraticCurveTo(x + r * 1.1, y, x + r * 0.75, y + r * 0.45); c.arc(x, y + r * 0.35, r * 0.76, 0.1, PI - 0.1); c.quadraticCurveTo(x - r * 1.1, y, x, y - r * 1.5); c.fill(); };
 const apaga = (c: C, f: () => void) => { c.save(); c.globalCompositeOperation = "destination-out"; f(); c.restore(); };
 // risco torto de rachadura, do centro pra fora
-const fenda = (c: C, a: number, r: number, k = 1) => { const x = (q: number, d: number) => cos(a) * q - sin(a) * d, y = (q: number, d: number) => sin(a) * q + cos(a) * d; line(c, x(0.1, 0), y(0.1, 0), x(r * 0.35, 0.07 * k), y(r * 0.35, 0.07 * k), x(r * 0.6, -0.06 * k), y(r * 0.6, -0.06 * k), x(r, 0.03 * k), y(r, 0.03 * k)); };
 
 export const SELOS: Record<string, Pen> = {
   // ================================================================ Guerreiro
   // o chão se abre em lascas pra frente de quem bateu
-  brutal: (c) => { for (let i = 0; i < 9; i++) { c.save(); c.rotate(-1.5 + (i / 8) * 3); fill(c, -0.09, -0.3, 0.07, -0.34, 0.02 + (i % 2) * 0.03, i % 2 ? -0.7 : -0.96); c.restore(); } W(c, 0.05); arc(c, 0, 0, 0.24, -PI, 0); },
-  linha: (c) => { W(c, 0.07); lados(c, () => line(c, 0.14, -0.95, 0.24, -0.6, 0.12, -0.2, 0.26, 0.18, 0.13, 0.56, 0.22, 0.95)); W(c, 0.035); for (let i = -3; i <= 3; i++) line(c, -0.1, i * 0.27 + 0.06, 0.1, i * 0.27 - 0.06); },
   pele: (c) => { W(c, 0.055); const h = (x: number, y: number) => { c.save(); c.translate(x, y); poli(c, 6, 0.29); c.restore(); }; h(0, 0); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; h(cos(a) * 0.56, sin(a) * 0.56); } },
-  abalo: (c) => { W(c, 0.075); for (let i = 0; i < 9; i++) fenda(c, (i / 9) * 2 * PI + (i % 3) * 0.12, i % 2 ? 0.68 : 0.97, i % 2 ? -1 : 1); W(c, 0.04); for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI + 0.36; line(c, cos(a) * 0.5, sin(a) * 0.5, cos(a + 0.24) * 0.72, sin(a + 0.24) * 0.72); } },
   contra: (c) => { W(c, 0.11); for (const s of [1, -1]) { c.save(); c.scale(s, s); arc(c, 0, 0, 0.66, -2.5, 0.1); fill(c, 0.44, -0.02, 0.9, -0.02, 0.68, 0.34); c.restore(); } c.rotate(0.7); fill(c, 0, -0.46, 0.07, 0.3, -0.07, 0.3); },
   fio: (c) => { c.rotate(0.6); fill(c, 0, -0.98, 0.1, -0.7, 0.07, 0.62, -0.07, 0.62, -0.1, -0.7); W(c, 0.045); for (const [x, y, k] of [[0.34, -0.6, 0.16], [-0.36, -0.1, 0.2], [0.36, 0.36, 0.13]]) line(c, x - k, y, x + k, y), line(c, x, y - k, x, y + k); },
   // punho erguido, com o berro saindo dos lados
@@ -40,8 +36,6 @@ export const SELOS: Record<string, Pen> = {
   chuva: (c) => { W(c, 0.045); em(c, 12, (i) => { const r = i % 2 ? 0.94 : 0.8; line(c, 0, -r, 0, -r + 0.34); fill(c, -0.07, -r + 0.3, 0.07, -r + 0.3, 0, -r + 0.46); line(c, -0.05, -r, 0, -r + 0.07, 0.05, -r); }); circ(c, 0, 0, 0.24); },
   "folego-arq": (c) => { W(c, 0.09); arc(c, -0.3, 0, 0.88, -1.05, 1.05); W(c, 0.03); line(c, 0.14, -0.76, -0.42, 0, 0.14, 0.76); W(c, 0.05); line(c, -0.42, 0, 0.86, 0); fill(c, 0.98, 0, 0.74, -0.13, 0.74, 0.13); },
   // ================================================================ Bárbaro
-  machadada: (c) => { c.beginPath(); c.moveTo(-0.14, -0.5); c.quadraticCurveTo(0.4, -0.6, 0.72, -0.95); c.quadraticCurveTo(1.0, -0.1, 0.72, 0.75); c.quadraticCurveTo(0.4, 0.4, -0.14, 0.3); c.fill(); fill(c, -0.42, -0.98, -0.2, -0.98, -0.2, 0.98, -0.42, 0.98); },
-  salto: (c) => { em(c, 11, (i) => fill(c, -0.12, -0.58, 0.12, -0.58, (i % 2) * 0.06, i % 2 ? -0.98 : -0.8)); W(c, 0.1); arc(c, 0, 0, 0.46, 0, 7); lados(c, () => { c.beginPath(); c.ellipse(0.15, 0.02, 0.1, 0.23, 0.12, 0, 7); c.fill(); }); },
   furia: (c) => { lados(c, () => { c.beginPath(); c.moveTo(0.16, -0.3); c.quadraticCurveTo(0.76, -0.24, 0.7, -0.95); c.quadraticCurveTo(1.1, -0.1, 0.26, 0.02); c.fill(); fill(c, 0, -0.34, 0.24, -0.26, 0.28, 0.12, 0.15, 0.62, 0, 0.78); }); apaga(c, () => { fill(c, 0.08, 0.04, 0.24, -0.08, 0.2, 0.12); fill(c, -0.08, 0.04, -0.24, -0.08, -0.2, 0.12); }); },
   frenesi: (c) => { for (let i = 0; i < 4; i++) { const x = -0.6 + i * 0.4; c.beginPath(); c.moveTo(x + 0.26, -0.96 + i * 0.05); c.quadraticCurveTo(x + 0.14, 0, x - 0.26, 0.9 - i * 0.06); c.quadraticCurveTo(x - 0.1, 0, x + 0.26, -0.96 + i * 0.05); c.fill(); } },
   "totem-brasa": (c) => { W(c, 0.07); c.strokeRect(-0.44, -0.4, 0.88, 1.24); lados(c, () => { fill(c, 0.1, -0.06, 0.34, -0.2, 0.32, 0.06, 0.12, 0.1); c.beginPath(); c.moveTo(0.06, -0.44); c.quadraticCurveTo(0.44, -0.62, 0.24, -0.98); c.quadraticCurveTo(0.76, -0.7, 0.46, -0.4); c.fill(); }); for (let i = 0; i < 4; i++) fill(c, -0.3 + i * 0.16, 0.42, -0.18 + i * 0.16, 0.42, -0.24 + i * 0.16, 0.66); },

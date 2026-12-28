@@ -2,7 +2,6 @@ import { REACAO, type Elemento, type Reacao } from "../sim/data/mecanicas";
 import { noMapa } from "../sim/data/contornos";
 import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
-import { marcaDe } from "../sim/data/marcas";
 import { pingo } from "../sim/formas";
 import * as THREE from "three";
 import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
@@ -173,6 +172,8 @@ const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra 
 
 type Alvo = "mob" | "npc" | "corpse" | "ponto";
 const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
+// de que cor o chão quebra, conforme o que se pisa ali
+const CHAO = { capim: "capim", terra: "terra", pedra: "pedra", madeira: "madeira", agua: "terra", folhas: "capim", palha: "areia" } as const;
 export class Game {
   ch: Character;
   world: TileWorld;
@@ -342,6 +343,7 @@ export class Game {
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.shots.origem = (id) => this.cena.saida(id);
     this.golpes = new GolpesFx(this.scene, this.vfx);
+    this.golpes.chao = (x, z) => CHAO[piso(x, z, this.region, FLOORS[floorAt(x, z)] ?? null)];
     this.avisos = new Avisos(this.scene);
     this.aquecer.add(this.avisos.molde());
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
@@ -1048,9 +1050,9 @@ export class Game {
       sfx.renasce();
     } else if (e.k === "floor") this.changeFloor(e.floor, e.dir);
     else if (e.k === "mark") {
-      const dono = e.move?.id ? W.mobs.find((q) => q.id === e.id)?.sim.tpl : undefined;
-      this.avisos.poe(e.formas ?? e.tiles.map(([x, z]) => pingo(x, z)), e.t, e.id, dono?.boss ? marcaDe(dono.id, e.move!.id)?.d : undefined, e.color);
-      if (e.move?.v) this.golpes.warn(e.move, e.tiles, e.t);
+      const formas = e.formas ?? e.tiles.map(([x, z]) => pingo(x, z));
+      this.avisos.poe(formas, e.t, e.id);
+      if (e.move?.v) this.golpes.warn(e.move, formas, e.t);
       const by = e.name && (W.mobs.find((q) => q.id === e.id) ?? W.corpses.find((c) => c.mob.id === e.id)?.mob);
       if (by) this.overlay.damage(this.above(by), e.name!, "cry");
       sfx.aviso(by || undefined);
@@ -1105,10 +1107,7 @@ export class Game {
     else if (e.k === "shot") this.shots.shot(e);
     else if (e.k === "burst") this.cena.estoura(e.id, new THREE.Vector3(e.x, 0, e.z));
     else if (e.k === "trap") {
-      const p = new THREE.Vector3(e.x, 0, e.z);
-      for (let i = 0; i < 10; i++) this.vfx.spike(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.4, 0, (Math.random() - 0.5) * 2.4)), i * 0.012, 0.6);
-      this.vfx.ring(p, 1.8, 0.35, "#e8c890", 0.3);
-      this.vfx.dustBurst(p, 22, 3);
+      this.cena.estoura("espinhos", new THREE.Vector3(e.x, 0, e.z));
       sfx.slam();
     }
     else if (e.k === "nasce") {
@@ -1152,27 +1151,17 @@ export class Game {
 
   // golpe do bestiário caindo: o efeito segue o desenho dos quadrados e a cor do que ele deixa
   private moveFx(e: Extract<Ev, { k: "golpe" }>) {
-    const m = this.world.mobs.find((q) => q.id === e.id), q = e.move, c = colorOf(q), many = e.tiles.length > 9;
+    const m = this.world.mobs.find((q) => q.id === e.id), q = e.move, c = colorOf(q);
     if (!m) return;
     const from = m.pos as THREE.Vector3;
     if (q.v) {
-      this.golpes.hit(q, e.tiles, from.clone(), m.facing);
+      this.golpes.hit(q, e.tiles, from.clone(), m.facing, e.formas);
       golpeDeChefe(m.sim.tpl, q, !e.onda, m);
       if (this.near(from, 12)) this.shake = Math.max(this.shake, q.p >= 1.4 ? 0.5 : q.p >= 1 ? 0.3 : 0.12);
       if (q.go === "corre" && m.stun > 0) this.overlay.damage(this.head(from, 1.6), "tonto", "miss");
       return;
     }
-    e.tiles.forEach(([x, z], i) => {
-      const p = new THREE.Vector3(x, 0, z), wait = q.s === "linha" || q.s === "cruz" || q.s === "x" ? Math.hypot(x - from.x, z - from.z) * 32 : 0;
-      setTimeout(() => {
-        if (q.p >= 1.3 && !q.c && !q.pool && (!many || i % 2 === 0)) this.vfx.crack(p, 0.8);
-        if (!many || q.s === "tabuleiro" || q.s === "cruz" || q.s === "x") this.vfx.ring(p, 0.66, 0.28, c, 0.16);
-        for (let k = 0; k < (many ? 3 : 6); k++) this.vfx.spark({ pos: new THREE.Vector3(x + (Math.random() - 0.5) * 0.8, 0.12, z + (Math.random() - 0.5) * 0.8), vel: new THREE.Vector3((Math.random() - 0.5) * 1.2, 1.4 + Math.random() * 1.8, (Math.random() - 0.5) * 1.2), color: "#ffffff", color2: c, life: 0.5, size: 3.4, drag: 1.5 });
-        if (q.s === "tabuleiro" && this.near(p, 9)) this.vfx.zap([new THREE.Vector3(x + 0.4, 3.4, z), new THREE.Vector3(x - 0.15, 2, z), new THREE.Vector3(x + 0.12, 1, z), p], c, 0.24);
-      }, wait);
-    });
-    if (q.go) this.vfx.dustBurst(from, 14, 2.6);
-    if (q.s === "volta") this.vfx.ring(from, (q.r ?? 1) + 0.9, 0.4, c, 0.3);
+    this.golpes.comum(q, e.tiles, from.clone(), c, e.formas);
     if (q.go === "corre" && m.stun > 0) this.overlay.damage(this.head(from, 1.6), "tonto", "miss");
     if (q.s === "leque" || q.s === "curva") sfx.release(m);
     else if (q.go) sfx.dash(m);
@@ -1266,7 +1255,6 @@ export class Game {
     this.cena.usa(id, q, this.pos, m.facing, alvo, t ? () => t.pos as THREE.Vector3 : undefined);
     const p = alvo ?? q[0], d = p ? Math.max(Math.abs(p.x - m.x), Math.abs(p.z - m.z)) : 1;
     if (s.kind === "blast" || s.kind === "leap") this.shots.lob(id, p, s.delay ?? 0.26 + d * 0.045);
-    else if (id === "chuva") this.cena.fx.em(0.3, () => this.shots.rain(p, s.dur! - 0.3));
     else if (id === "perfurante" || id === "orbe") this.shots.line(id, q, s.pace ?? 0.05);
     else if (id === "machado-voa") this.throwAxe(q, s.color);
     else if (id === "adaga" && this.hero.weapon === "daggers") this.cena.fx.em(0.17, () => this.hero.bare(0.3)); // a mão fica vazia até puxar outra

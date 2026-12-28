@@ -179,7 +179,7 @@ export type Ev =
   | { k: "unmark"; id: number } // o golpe foi interrompido
   | { k: "slam"; x: number; z: number; r: number }
   | { k: "special"; kind: Special; id: number; tiles: [number, number][]; hit: boolean }
-  | { k: "golpe"; id: number; tiles: [number, number][]; hit: boolean; move: Move; onda?: boolean } // onda: segunda queda em diante de um golpe em série
+  | { k: "golpe"; id: number; tiles: [number, number][]; formas?: Forma[]; hit: boolean; move: Move; onda?: boolean } // onda: segunda queda em diante de um golpe em série
   | { k: "mshot"; id: number; t: number; color: string } // o monstro atirou
   | { k: "status"; id: string } // algo pegou no jogador
   | { k: "burn"; n: number } // veneno, sangue ou fogo comendo a vida
@@ -244,7 +244,7 @@ export class TileWorld {
   private time = 0;
   private corpseId = 1;
   private groupId = 0;
-  marks: { mob: Mob; tiles: [number, number][]; t: number; kind: Special | "area" | "golpe" | "onda" | "boom"; power: number; move?: Move }[] = [];
+  marks: { mob: Mob; tiles: [number, number][]; formas?: Forma[]; t: number; kind: Special | "area" | "golpe" | "onda" | "boom"; power: number; move?: Move }[] = [];
   slowT = 0; // jogador preso na teia: anda 40% mais devagar
   st: Partial<Record<Status, number>> = {}; // o que os monstros deixaram no jogador, em segundos
   stMax: Partial<Record<Status, number>> = {};
@@ -1108,8 +1108,8 @@ export class TileWorld {
   }
   // o golpe marcado cai: acerta quem ainda está nos quadrados
   private land(q: (typeof this.marks)[number]) {
-    if (q.kind === "golpe") return B.landMove(this, q.mob, q.move!, q.tiles);
-    if (q.kind === "onda") return B.landWave(this, q.mob, q.move!, q.tiles);
+    if (q.kind === "golpe") return B.landMove(this, q.mob, q.move!, q.tiles, q.formas);
+    if (q.kind === "onda") return B.landWave(this, q.mob, q.move!, q.tiles, q.formas);
     if (q.kind === "boom") return B.boom(this, q.mob, q.move!, q.tiles);
     const m = q.mob, me = this.me, hit = !me.dead && q.tiles.some(([x, z]) => x === me.x && z === me.z);
     if (q.kind === "area") {

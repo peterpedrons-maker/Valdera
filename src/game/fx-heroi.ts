@@ -214,7 +214,7 @@ export class FxHeroi {
     for (let i = 0; i < n; i++) this.em(rnd() * t * 0.6, () => { const q = p(), d = v(sorte(1), sorte(1), sorte(1)).normalize().multiplyScalar(r * (0.6 + rnd() * 0.6)); this.V.spark({ pos: q.clone().add(d), vel: d.clone().multiplyScalar(-1 / t), color: cor, color2: "#ffffff", life: t, size, drag: 0 }); });
   }
   fumaca(p: V3, cor: string, n = 10, vel = 1, size = 6, o: { sobe?: number; r?: number; cor2?: string; life?: number; dir?: V3 } = {}) {
-    for (let i = 0; i < n; i++) { const a = rnd() * 2 * PI, d = v(cos(a) * vel * rnd(), (o.sobe ?? 0.7) * (0.4 + rnd()), sin(a) * vel * rnd()); if (o.dir) d.add(o.dir); this.V.puff({ pos: v(p.x + cos(a) * (o.r ?? 0.3) * rnd(), max(0.08, p.y + sorte(0.3)), p.z + sin(a) * (o.r ?? 0.3) * rnd()), vel: d, color: cor, color2: o.cor2 ?? cor, life: (o.life ?? 0.7) * (0.7 + rnd() * 0.6), size: size * (0.7 + rnd() * 0.6), drag: 1.6 }); }
+    for (let i = 0; i < Math.ceil(n * 0.75); i++) { const a = rnd() * 2 * PI, d = v(cos(a) * vel * rnd(), (o.sobe ?? 0.7) * (0.4 + rnd()), sin(a) * vel * rnd()); if (o.dir) d.add(o.dir); this.V.puff({ pos: v(p.x + cos(a) * (o.r ?? 0.3) * rnd(), max(0.08, p.y + sorte(0.3)), p.z + sin(a) * (o.r ?? 0.3) * rnd()), vel: d, color: cor, color2: o.cor2 ?? cor, life: (o.life ?? 0.7) * (0.7 + rnd() * 0.6), size: size * (1.15 + rnd() * 0.9), drag: 1.6, fumo: true }); }
   }
   // fumaça de magia: corpo colorido, miolo claro e fagulha. Fumaça escura no chão de pedra parece sujeira, não efeito
   nevoa(p: V3, clara: string, funda: string, n = 12, vel = 1, size = 8, o: { sobe?: number; r?: number; life?: number } = {}) {

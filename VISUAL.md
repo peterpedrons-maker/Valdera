@@ -204,9 +204,13 @@ realista, não é anime, não é chibi.
 - Tocha sempre na parede do norte, a face que a câmera vê. Objeto encostado, nunca fechando corredor.
 - Golpe forte avisa com a **forma dele em vermelho** no chão (`src/game/avisos.ts`): risco claro na beirada e o miolo enchendo até a pancada. Nunca em quadrados. O desenho e o
   acerto saem da mesma conta (`src/sim/formas.ts`): golpe novo, forma nova lá, e nada de lista de quadrados à mão. Vermelho no chão nunca é enfeite.
-- **Marca do chefe**: só chefe pinta desenho dentro do aviso e recorta a beirada (dente de engrenagem, teia, chama, onda, espinho…). O recorte vale pro acerto também. Cada golpe tem
-  o seu em `src/sim/data/marcas.ts`, desenhado em `src/game/emblemas.ts`: sai do que se vê o chefe fazer, silhueta de uma cor só, que se entende em dois dedos de tela. Dois golpes do
-  mesmo chefe nunca têm a mesma marca, e `npm run sons` barra o chefe que vier sem. Bicho comum e raro ficam na forma lisa.
+- **O vermelho é liso**: só a forma, o risco na beirada e o miolo enchendo. Nem desenho no meio, nem beirada enfeitada, nem em chefe. Quem diz de quem é o golpe é o que cai em cima.
+- **O efeito tem o tamanho da área que machuca.** Num círculo cai **uma** coisa, que enche o círculo; numa faixa, coisas do tamanho da largura dela. Objeto pequeno repetido de quadrado
+  em quadrado parece enfeite, e ninguém tem medo de enfeite. `GolpesFx.cabe()` mede o objeto e põe no tamanho; `pontos()` diz onde.
+- **Golpe pesado quebra o chão** (`src/game/terra-fx.ts`): placas grandes levantam e tombam pra fora, fenda escura no meio, luz da cor do golpe saindo dela e pedra voando. A cor é a do
+  que se pisa ali (pedra, terra, capim), e assoalho solta tábua. O que tomba pro lado da câmera fica baixo, pra nunca tapar o herói nem o alvo.
+- Nas habilidades de jogador, cada uma quebra o chão do seu jeito (`jeito`: placa é do Guerreiro, torrão do Bárbaro, gelo e brasa do Mago) e numa forma só dela. `npm run efeitos` barra repetição.
+- Poeira e fumaça são rolo macio (`fumo: true`), nunca bolinha.
 
 ## 7. Plantas e pedras
 - **Beirada de mapa** é mata fechada com pedra e moita nos vãos, subindo pra serra. A linha é curva e entra e sai: reta de árvore nunca.

@@ -90,7 +90,6 @@ export function totemGuerraGeo() {
 
 export class Shots {
   private list: Shot[] = [];
-  private rains: { x: number; z: number; t: number; acc: number }[] = [];
   private props = new Map<number, THREE.Mesh>();
   private wisp: THREE.Group;
   private geo = { arrow: arrowGeo(), ball: new THREE.SphereGeometry(1, 14, 10), ice: new THREE.ConeGeometry(0.1, 0.62, 5).rotateX(Math.PI / 2) };
@@ -187,14 +186,10 @@ export class Shots {
     const s = SKILL[id], end = tiles[tiles.length - 1].clone().setY(0.85), from = this.hand().setY(0.85);
     this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: 2.4, sai: id });
   }
-  rain(at: THREE.Vector3, t: number) {
-    this.rains.push({ x: at.x, z: at.z, t, acc: 0 });
-  }
   reset() {
     for (const s of this.list) this.scene.remove(s.m);
     for (const m of this.props.values()) this.scene.remove(m);
     this.list = [];
-    this.rains = [];
     this.props.clear();
   }
 
@@ -220,16 +215,6 @@ export class Shots {
       this.list.splice(this.list.indexOf(s), 1);
       s.hit?.();
     }
-    for (const r of this.rains) {
-      r.t -= dt;
-      r.acc += dt;
-      while (r.acc > 0.06 && r.t > 0) {
-        r.acc -= 0.06;
-        const to = new THREE.Vector3(r.x + (Math.random() - 0.5) * 2.7, 0.1, r.z + (Math.random() - 0.5) * 2.7);
-        this.fire("arrow", "", to.clone().add(new THREE.Vector3(-1, 6, -0.6)), () => to, 0.24, 0, { hit: () => Math.random() < 0.4 && this.vfx.dustBurst(to, 2, 0.9) });
-      }
-    }
-    this.rains = this.rains.filter((r) => r.t > 0);
     // armadilhas e totens
     const live = new Set<number>();
     for (const q of this.world.props) {
