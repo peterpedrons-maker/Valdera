@@ -999,6 +999,12 @@ Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 
 **Água é barreira.** Ninguém entra nela, nem monstro: rio, lago, brejo, canal e tanque. Pisa-se só na beirinha molhada, na areia e no barro. Atravessa-se por ponte, dique ou tábua.
 Pesca-se da margem, com o cardume a até três quadrados, e só na parte funda: no raso não há peixe. Barco, se vier, é outro sistema.
 
+### Bichos soltos: o que vive entre um spot e outro
+Em volta de Tresvias, o campo entre os spots também tem caça: bandos de um a três, espalhados por igual, fora da estrada (`SOLTOS`, em
+`src/sim/data/vale.ts`). Quem é depende do chão: ratazana perto do trigo, vespa na flor, raposa e lobo na mata, javali no campo aberto. O nível sobe
+com a distância do portão: 1 e 2 na saída, 2 e 3 mais adiante, até 4 a 6 na beirada. Voltam em menos de um minuto, num ponto qualquer do
+pedaço deles e nunca em cima do jogador. Não têm líder nem bônus: isso continua sendo o que o spot tem de especial.
+
 ### Spots: os lugares fixos de caça
 
 Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo.

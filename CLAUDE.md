@@ -55,7 +55,6 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Todo mapa é feito de spots de caça** (`src/sim/data/spots.ts`: ninhos fixos, bônus, líder; regra em REGRAS.md, "Spots").
 
-- **Arrabalde de Tresvias** (a cinta de roças e ofícios em volta da cidade): lugares, casas, trigais, trilhas e árvores plantadas em `src/sim/data/arrabalde.ts`; peças em `src/game/arrabalde.ts`. A caixa de cada lugar segura a mata, a pedra e a flor de sorteio (`noArrabalde`, `semFlor`, `semCapim`). Cidade nova pede o mesmo: do muro ao primeiro bicho não pode haver uma tela inteira só de capim.
 - **Mapas grandes** (780 m, fora o Vale): os lugares antigos são ILHAS (`src/sim/data/ilhas.ts`), escritos nas medidas de quando nasceram e levados inteiros pro lugar novo: casa, gente, nota e marco antigos continuam nas medidas antigas (`leva`, `antigo`, `naIlha`); coisa nova vai direto nas novas (`NOVOS_X` nos dados, `novo: true` em `npcs.ts`, `src/game/<mapa>-novos.ts` no desenho, peças comuns em `src/game/obras.ts`). Vilarejo de cada mapa: `VILAS` em `terras.ts`. Montar um mapa é um gerador (`build*` com `yield`): quem acrescentar trabalho pesado põe um `yield` no meio, senão a página congela. Planta instanciada só nasce perto do jogador (`instanced`/`corta` em `mapa.ts`). Conta cara vai em `naGrade`/`tabela` (`src/sim/data/grade.ts`).
 
 - **Campos de Altamonte** (30–38, o primeiro mapa que já nasceu grande: sem ilhas, `new Terra(1, [])`): dados em `data/altamonte.ts`, montagem em `src/game/altamonte.ts`, vila/castelo/vilarejo em `altamonte-marcos.ts`, os 26 lugares em `altamonte-lugares.ts`, peças que se repetem (estandarte, etiqueta do leilão, moinho, espada) em `altamonte-pecas.ts`. É a receita pros próximos mapas.
@@ -64,6 +63,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Casa em que se entra pede chão plano** embaixo dela inteira (`PLANOS_X` do mapa): no morro a parede fura o telhado.
 
+- **Lugar vazio se resolve com bicho, não com enfeite.** Área aberta sem nada pra fazer pede inimigo do nível dela (3 a 6 por tela, fora da estrada), não cerca, lavoura ou casa. Em volta de Tresvias quem faz isso é `SOLTOS`, em `src/sim/data/vale.ts`.
 - **Todo lugar conta uma história** (regra em MUNDO.md): nada entra no cenário sem motivo; textos dos marcos em `src/sim/data/notas.ts`.
 
 - **Mina do Corvo** (masmorra 14–18): planta feita à mão e história em `src/sim/data/mina.ts`, desenho das peças em `src/game/mina.ts`, montada por `caves.ts`/`cave.ts` (estilo `mina`).

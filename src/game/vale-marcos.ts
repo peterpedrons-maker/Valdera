@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { arrabalde } from "./arrabalde";
 import { casulo, teia } from "./breu-marcos";
 import { DETAIL } from "./detail";
 import { anel, bandeira, barraca, caixas, caveira, cerca, fogo, mv, osso, pau, pedra, palicada, sombra, usaMapa, viga } from "./estrada-marcos";
@@ -231,6 +230,6 @@ function beiras(S: Site) {
 }
 export function valeMarcos(S: Site) {
   usaMapa(0, onRoad);
-  for (const f of [palheiros, forte, colmeal, irmaos, corte, vinhedo, capela, pouso, vau, pedreira, penha, cruzeiro, covas, uivos, marcosDePano, fria, lameiro, veu, beiras, arrabalde]) f(S);
+  for (const f of [palheiros, forte, colmeal, irmaos, corte, vinhedo, capela, pouso, vau, pedreira, penha, cruzeiro, covas, uivos, marcosDePano, fria, lameiro, veu, beiras]) f(S);
   usaMapa(EZ, noCaminho);
 }

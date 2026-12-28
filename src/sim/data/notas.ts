@@ -8,7 +8,6 @@ import type { Mapa } from "./passagens";
 import { MZ, NOVOS_M } from "./morro";
 import type { Nota } from "./mina";
 import { BRIDGE, LANDMARKS as L, NOVOS as N, PINGUELA, STONES, riverW, riverZ } from "./vale";
-import { ARRABALDE as R } from "./arrabalde";
 
 // O que se lê ao chegar perto dos marcos ao ar livre: cada lugar explica por que está ali e o que aconteceu nele
 // (regra "Todo lugar conta uma história", MUNDO.md). As das masmorras ficam junto da planta (mina.ts, celeiro.ts).
@@ -61,19 +60,6 @@ export const NOTAS: Nota[] = [
   a("seara", 2, 2, "Eira da Seara", "Trinta desertaram pra colher, e colheram. As lanças viraram cabo de foice."),
   a("barreira", 0, 2, "Barreira de Ferrovale", "Tábua de cá, ferro de lá. Enquanto a guerra não acabar, a estrada das minas para aqui."),
   // ---- Vale do Trigal, da cidade pro norte
-  T(R.largo.c, -10, 9, "Largo dos Carroceiros", "“Pernoite: dois cobres.” Riscado. “Um cobre.” Riscado. “Traga lenha.”"),
-  T(R.lavadouro.c, 3, 3, "Lavadouro", "A pedra da beira afundou em nove lugares, do tamanho de um joelho. A bica é mais velha que a muralha."),
-  T(R.pomar.c, 3, 12, "Pomar da Dalva", "Dezesseis macieiras, uma pra cada rua que Tresvias ia ter. A cidade parou em sete, e o pomar não."),
-  T(R.campoSanto.c, 14, 7, "Cova pronta", "Medida média, terra solta ao lado, a pá de pé. Quando chove, o Horácio vem e cobre."),
-  T(R.redil.c, 5, 12, "Sino do redil", "Uma batida: sumiu ovelha. Duas: tem lobo. Três: venha a Guarda. A corda está gasta na altura das três."),
-  T(R.olaria.c, 8, 1, "Barreiro da Zefa", "Um buraco do tamanho do que falta aqui: ponha todos os telhados de Tresvias dentro e dá na borda."),
-  T(R.eira.c, -1, 6, "Eira", "Batem o trigo antes do meio-dia, que é quando venta. O nome de quem ergueu a roda de pedra o malho já gastou."),
-  T(R.treino.c, -3, 6, "Campo da Guarda", "O boneco do meio tem elmo de verdade, amassado de um lado só. Os recrutas são todos destros."),
-  T(R.carvoeira.c, 2, 5, "Carvoeira", "O machado ficou fincado no cepo. Quem estava rachando lenha ouviu uivo perto, e ninguém volta por causa de um machado."),
-  T(R.muralha.c, -3, 1, "Conserto da muralha", "Pediram dois metros a mais por causa dos lobos. A cidade pagou um. Os lobos não foram avisados."),
-  T(R.colmeias.c, 2, 0, "Colmeias do pomar", "Oito caixas de palha, presente do Elpídio. “Se fugirem, não venham me contar.”"),
-  T(R.linhal.c, 1, 1, "Linhal", "De manhã é azul, e à tarde fecha. O que aqui é flor, no inverno é a camisa que a Nair lava."),
-  T(R.aboboral.c, 6, 2, "Espantalho do aboboral", "Trocaram a cabeça dele depois da colheita passada. Os corvos vieram ver, e agora têm medo de abóbora."),
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
   T(N.forte, 2, 4, "Regras do forte", "“1. Adulto não entra. 2. Raposa também não.” A segunda foi escrita depois, com outra letra."),
   T(N.colmeal, 0, 3, "Tronco do enxame", "As abelhas do Elpídio fugiram pra cá, e as vespas vieram atrás. As colmeias vazias em volta são dele: tentou quatro vezes."),

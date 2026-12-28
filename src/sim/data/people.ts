@@ -104,33 +104,6 @@ export const PEOPLE: Record<string, Person> = {
   isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
-  // o arrabalde: quem sustenta a cidade de fora
-  bras: {
-    hello: "Chegou depois do portão fechar? Encoste. O fogo é de todos e a lenha é de quem veio ontem.",
-    fim: "Arreio inteiro, roda redonda, ninguém roendo nada. Vou acabar tendo que descansar.",
-    quest: { id: "arreio-bras", title: "Roeram o arreio", monster: "ratazana", n: 12, xp: 720, gold: 95, item: ["pocao-vida-p", 12], ask: "Guardei quatro arreios no Moinho dos Irmãos, que não tem telhado mas tem parede. Achei os quatro em tira. Rato que come couro engraxado perdeu o respeito. É pela estrada do sítio, a leste, uma torre queimada. Doze deles, que andam de dois em dois, e eu volto a dormir com as botas do lado de fora da cama.", wait: "Vão aos pares. Bata num só até cair, depois no outro.", thanks: "Doze! E sobrou uma fivela? Me dê, que fivela não se acha. Tome: isto a Ilda trouxe do norte." },
-  },
-  ilda: { hello: "Subo com sal e desço com história. Na Estrada Velha, durma onde houver fogo e mais de um. Fogo sozinho é isca." },
-  tonico: { hello: "Cuidado onde pisa, que aí é cenoura. Tudo que sai daqui vai pro Caneco, e volta em sopa. É um bom negócio." },
-  nair: { hello: "Esta bica já corria antes da muralha. Quando ergueram o muro, a cidade ficou com a nascente e nós com a água. Foi a melhor parte." },
-  cida: { hello: "Camisa de guarda, avental de padeiro, saia de quem jura que não esteve na taverna. A gente lava e não comenta. Quase não comenta." },
-  onofre: {
-    hello: "Dezesseis pés. Meu avô plantou a conta certa: um pra cada rua que ele achava que Tresvias ia ter.",
-    fim: "Voltaram as abelhas pra florada. Ano que vem a Dalva vai ter que arrumar banca maior.",
-    quest: { id: "girassol-onofre", title: "Zumbido no girassol", monster: "vespa-trigal", n: 10, xp: 460, gold: 65, item: ["pocao-mana-p", 10], ask: "Plantei girassol logo ali a leste, depois do tanque, pra chamar abelha pro pomar. Chamou vespa. Agora ninguém colhe a semente e ninguém poliniza a maçã. Dez delas e eu entro lá com a cesta. Eu iria, mas incho.", wait: "Elas vêm em par. Golpe que pega em volta resolve.", thanks: "Entrei! Saí com a cesta cheia e o nariz do tamanho certo. Isto é da Berta, paga em maçã." },
-  },
-  marilda: {
-    hello: "Seis vacas, cinco mansas. Quer leite, é de manhã. Quer conversa, é agora, que elas estão pastando.",
-    fim: "Contei as galinhas três vezes: deu sempre dez. Até desconfiei de mim.",
-    quest: { id: "galinha-marilda", title: "Rabo no galinheiro", monster: "raposa", n: 8, xp: 620, gold: 130, item: ["essencia-baixo", 3], ask: "Crio dez galinhas atrás de casa, e toda semana crio nove. É raposa. Mora lá pro lado do Forte dos Meninos, a oeste, passando o Campo Santo. Os meninos escondem comida, elas acham, e quando acaba a comida deles vêm ver a minha. Oito, por favor. As outras aprendem.", wait: "Ela foge quando apanha. Feche o caminho e não a perna.", thanks: "Esta noite nem cacarejo. Dormi com a janela aberta! Tome, achei no ninho delas. Não é ovo, mas brilha." },
-  },
-  juvenal: { hello: "A Campina ali embaixo é deles, isto aqui é meu, e o muro foi conversa de três invernos. Se ouvir o sino, corra pra cá ou corra pra lá, mas corra." },
-  zefa: { hello: "Meio século de telha. Da torre da capela eu conto as minhas: mil e duzentas. As que vazam são do meu irmão." },
-  amaro: { hello: "O sargento Quirino pôs a gente pra fora porque o barulho não deixava ler. Melhor: aqui tem sol. Quer aprender? Saia da mancha vermelha antes de pensar em bater. O resto é repetir." },
-  lucio: { hello: "O cabo diz que quando eu acertar mil vezes posso bater em uma coisa que se mexe. Hoje, com esta, dá quatrocentas e doze." },
-  malaquias: { hello: "Carroça a cidade conserta. Cavalo, sou eu. Vêm magros da estrada e voltam teimosos. Se é teimoso, está bom." },
-  gonzaga: { hello: "Pedra não falta, falta quem carregue. De dia assentamos três fiadas, e de noite eles vêm cheirar o que subiu." },
-  horacio: { hello: "A muralha guarda os vivos, e está certo. Eu guardo os outros. Trago flor na quinta, conto as novidades, e ninguém nunca me interrompeu." },
   // Recanto das Ervas: um assunto só
   benta: { hello: "Aqui só se vende o que sai do canteiro. Por isso é mais barato: a Berta paga o frete, você não.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"], preco: 0.8 },
   lino: { hello: "Estou aprendendo a de mana. A de vida eu já sei. A de sono eu aprendi sem querer." },

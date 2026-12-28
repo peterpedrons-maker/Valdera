@@ -279,34 +279,6 @@ joalheria (ateliê e quarto da Iolanda). Fora da cidade abrem a Cabana da Tereza
 
 ## 5. Os 30 mapas
 
-### O arrabalde: a cinta em volta de Tresvias
-
-Cidade nenhuma acaba no portão. Do muro até os primeiros bichos fica o que alimenta e serve quem mora dentro, e o que a muralha não quis guardar:
-os mortos, o barulho e o cheiro. Tudo tem dono, entrada pela estrada e ligação com alguém lá de dentro (`src/sim/data/arrabalde.ts`).
-
-| Lugar | De quem | Serve a quem |
-|---|---|---|
-| Largo dos Carroceiros | Brás, que conserta roda, e Ilda, que traz sal | Quem chega depois do portão fechar |
-| Horta do Caneco | Tonico | A sopa da Zilda |
-| Lavadouro | Nair e Cida | A roupa da cidade; a bica é mais velha que o muro |
-| Pomar da Dalva | Onofre | A banca de maçã da feira |
-| Pasto do Leite | Marilda | O leite de toda manhã |
-| Redil | Juvenal | Onze ovelhas, com parede alta por causa da Campina dos Lobos |
-| Olaria | Zefa | As telhas de todos os telhados |
-| Eira, trigais e palheiros | As famílias de dentro | O pão do Tobias |
-| Linhal | — | O pano que o Gaspar vende e a Nair lava |
-| Campo da Guarda | Cabo Amaro e os recrutas | O sargento Quirino, que queria silêncio pra ler |
-| Rancho | Malaquias | Os cavalos de carroça, um mês de folga por ano |
-| Tanque dos Patos, girassol e aboboral | Os meninos, o Onofre e um espantalho de cabeça trocada | — |
-| Campo de feno, milharal, repolhal e terra arada | As famílias do lado de fora | A despensa do inverno |
-| Colmeias do Pomar | Onofre, com enxame do Elpídio | A florada das macieiras |
-| Carvoeira | Ninguém voltou | O fogo do Nilo; o machado ficou no cepo quando uivaram |
-| Conserto da Muralha | Gonzaga | Dois metros a mais por causa dos lobos; a cidade pagou um |
-| Campo Santo | Seu Horácio | Quem já não mora em lugar nenhum |
-
-Quatro casas onde se entra (Marilda, Brás, Onofre e Serena), choupos na beira das estradas e três missões do nível 1 ao 5: os arreios do Brás, as
-vespas do girassol e as galinhas da Marilda.
-
 ### Todo lugar conta uma história
 
 Nada entra no cenário "pra encher". Antes de desenhar um lugar, a história dele é escrita em quatro respostas, e cada objeto tem que

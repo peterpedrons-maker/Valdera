@@ -88,13 +88,7 @@ const JEITO: Record<string, Partial<Record<TipoCasa, Partial<Fachada>>> & { toda
   porto: { todas: { roof: "palha", walls: "enxaimel", color: "#b4c0b4", shutter: "#2a5a68", moss: 0.8, trim: "#5a5244" }, forja: { walls: "pedra", roof: "lasca" }, mezinha: { color: "#d4ccb0" }, estalagem: { color: "#c8b48c", dormers: [] }, deposito: { walls: "enxaimel", roof: "lasca", color: "#98a094" }, peixaria: { color: "#9cb8b8" } },
   lanterna: { todas: { roof: "verde", walls: "enxaimel", color: "#a8845a", shutter: "#3a6a4e", moss: 1, trim: "#3a2a1e" }, forja: { walls: "pedra", roof: "lasca" }, mezinha: { color: "#b89a70", roof: "palha" }, deposito: { roof: "lasca", color: "#947048" } },
 };
-const DE_FORA: Record<string, Partial<Fachada>> = {
-  "arrabalde-marilda": { roof: "palha", walls: "reboco", color: C.white, shutter: "#3f6670", seed: 61, moss: 0.5 },
-  "arrabalde-bras": { roof: "lasca", walls: "enxaimel", color: C.ochre, shutter: "#7a3a2e", seed: 72, chimney: [-3, -2.6], moss: 0.3 },
-  "arrabalde-onofre": { roof: "telha", walls: "enxaimel", color: C.sage, shutter: "#5c4634", seed: 83, moss: 0.4 },
-  "arrabalde-serena": { roof: "telhaVelha", walls: "enxaimel", color: C.rose, shutter: "#4a6a5a", seed: 94, chimney: [3, -2.6], moss: 0.7 },
-};
-const fachadaDe = (c: Casa): Fachada => { const j = JEITO[c.id.split("-")[0]]; if (DE_FORA[c.id]) return { ...FACHADA[c.tipo], ...DE_FORA[c.id] }; return { ...FACHADA[c.tipo], ...j?.todas, ...j?.[c.tipo], ...(j ? { seed: Math.abs(Math.round(c.x * 3 + c.z)) % 90 + 7 } : {}) }; };
+const fachadaDe = (c: Casa): Fachada => { const j = JEITO[c.id.split("-")[0]]; return { ...FACHADA[c.tipo], ...j?.todas, ...j?.[c.tipo], ...(j ? { seed: Math.abs(Math.round(c.x * 3 + c.z)) % 90 + 7 } : {}) }; };
 
 // o que só uma casa tem: vai junto com o alto (some) ou com a casca (fica)
 function proprio(c: Casa, alto: Geo[], casca: Geo[], folhas: Geo[]) {
