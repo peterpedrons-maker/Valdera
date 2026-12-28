@@ -1056,7 +1056,7 @@ export class Game {
       // senão fica tudo vermelho e parece que não há saída
       const serie = e.move?.wave && e.t > e.move.w ? e.move : null, vista = serie && Math.min(serie.w, serie.s === "chuva" ? Math.max(0.75, respiro(serie) * 2) : Math.max(0.55, respiro(serie)));
       this.avisos.poe(formas, e.t, e.id, vista ?? undefined);
-      if (e.move?.v) this.golpes.warn(e.move, formas, e.t);
+      if (e.move?.v) this.golpes.warn(e.move, formas, e.t, W.mobs.find((q) => q.id === e.id)?.pos);
       const by = e.name && (W.mobs.find((q) => q.id === e.id) ?? W.corpses.find((c) => c.mob.id === e.id)?.mob);
       if (by) this.overlay.damage(this.above(by), e.name!, "cry");
       sfx.aviso(by || undefined);

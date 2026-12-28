@@ -53,35 +53,29 @@ export const MODELOS: Record<string, () => Prim[]> = {
     return [cone(o(-0.055, 0.03), o(-0.055, 0.17), 0.021, 0.021, c, 0.02), cone(o(0.055, 0.03), o(0.055, 0.17), 0.021, 0.021, c, 0.02), cone(o(-0.055, 0.03), o(0.055, 0.03), 0.021, 0.021, c, 0.02), cone(o(-0.055, 0.17), o(0.055, 0.17), 0.021, 0.021, c, 0.02)];
   }),
   // fita de nascimento: brota de pé, com o desenho da família e a ponta de ouro
-  fita: () => [-0.2, 0.04, 0.24].flatMap((x, i) => { const c = ["#d9822e", "#2f8a8a", "#e6dac0"][i], d = ["#e2bf6a", "#f2e8d0", "#b8482e"][i], h = 1.0 + i * 0.14, z = (i - 1) * 0.12; return [cone([x, 0, z], [x + 0.05, h * 0.5, z + 0.05], 0.06, 0.075, c, 0.01, { sz: 0.3 } as Partial<Prim>), cone([x + 0.05, h * 0.5, z + 0.05], [x - 0.03, h, z], 0.075, 0.06, c, 0.01, { sz: 0.3 } as Partial<Prim>), ...[0.3, 0.55, 0.8].map((t) => paint(ell([x + 0.02, h * t, z + 0.03], [0.04, 0.05, 0.12], d))), ell([x - 0.03, h + 0.03, z], [0.05, 0.05, 0.03], GO, 0.003)]; }),
   ambar: () => [...lanca("#ffc04a", "#d8781a", 5, 1.0), ell([0, 0.16, 0], [0.2, 0.14, 0.19], "#e8942a", 0.03)],
   // vela acesa do tamanho de um joelho, com a cera escorrida; tubo de órgão; casulo de mortalha
   vela: () => [ell([0, 0.05, 0], [0.24, 0.05, 0.22], "#e4d8b6", 0.02), cone([0, 0, 0], [0, 0.62, 0], 0.105, 0.09, "#f6eed4", 0.008), ...R(7, (a, i) => cone([sin(a) * 0.085, 0.6, cos(a) * 0.085], [sin(a) * 0.115, 0.2 + ((i * 3) % 5) * 0.07, cos(a) * 0.115], 0.024, 0.03, "#fff8e4", 0.012)), cone([0, 0.62, 0], [0, 0.68, 0], 0.009, 0.007, "#1c1614", 0.001), ell([0, 0.76, 0], [0.05, 0.085, 0.05], "#4aa8ff", 0.004), cone([0, 0.76, 0], [0.01, 0.95, 0], 0.035, 0.003, "#d8f4ff", 0.01)],
-  tubo: () => [cone([-0.03, 0.02, 0], [0.12, 1.45, 0.04], 0.12, 0.125, "#a8acb8", 0.004), ell([0.122, 1.46, 0.04], [0.118, 0.02, 0.118], "#2a2830", 0.002), ring([0.02, 0.5, 0.012], 0.128, 0.016, GO, 0.003), ring([0.11, 1.38, 0.037], 0.128, 0.016, GO, 0.003), box([0.0, 0.32, 0.115], [0.06, 0.05, 0.03], "#1c1a20", 0.01)],
   // grade de cela, chave de ogro, carimbo de cunhar e livro de contas
   grade: () => [...[-0.27, -0.09, 0.09, 0.27].map((x) => cone([x, 0, 0], [x, 1.15, 0], 0.028, 0.026, FE, 0.003)), ...[0.14, 0.62, 1.06].map((y) => box([0, y, 0], [0.33, 0.035, 0.035], FE, 0.008)), ...[-0.27, -0.09, 0.09, 0.27].map((x) => cone([x, 1.13, 0], [x, 1.3, 0], 0.036, 0.004, AC, 0.004)), box([0.2, 0.62, 0.04], [0.09, 0.1, 0.03], "#8a6a34", 0.012)],
-  chave: () => [ring([0, 0.98, 0], 0.17, 0.045, "#a88a5a", 0.006), cone([0, 0.12, 0], [0, 0.82, 0], 0.042, 0.045, "#a88a5a", 0.004), ring([0, 0.76, 0], 0.035, 0.03, GO, 0.004), box([0.11, 0.14, 0], [0.1, 0.045, 0.028], "#a88a5a", 0.008), box([0.085, 0.29, 0], [0.075, 0.035, 0.028], "#a88a5a", 0.008)],
-  cunho: () => [cone([0, 0.0, 0], [0, 0.2, 0], 0.3, 0.3, "#8a6a34", 0.004), cone([0, 0.2, 0], [0, 0.62, 0], 0.25, 0.22, FE, 0.006), ring([0, 0.2, 0], 0.29, 0.03, GO, 0.004), cone([0, 0.62, 0], [0, 0.78, 0], 0.13, 0.13, FE, 0.006), box([0, 0.8, 0], [0.34, 0.05, 0.06], MA, 0.014)],
-  livro: () => [box([0, 0.3, 0], [0.32, 0.055, 0.42], "#7a2a34", 0.012, [0.15, 0.2, 0.1]), box([0.012, 0.3, 0.012], [0.3, 0.043, 0.4], "#ece6d6", 0.006, [0.15, 0.2, 0.1]), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => ell([0.29 * a, 0.3 - b * 0.06 + a * 0.03, 0.38 * b], [0.05, 0.05, 0.05], GO, 0.006)))],
-  casulo: () => [ell([0, 0.42, 0], [0.2, 0.44, 0.19], "#d8ceb4", 0.01), ...[0, 1, 2, 3, 4, 5].map((i) => ring([0, 0.12 + i * 0.13, 0], 0.19 * Math.sqrt(1 - ((i - 2.3) / 3.6) ** 2), 0.022, i % 2 ? "#b8ac90" : "#f0e8d4", 0.006)), ...R(5, (a) => cone([sin(a) * 0.12, 0.3, cos(a) * 0.12], [sin(a) * 0.4, 0, cos(a) * 0.4], 0.02, 0.012, "#f0e8d4", 0.008))],
   // engrenagem de pau que sobe do chão com os dentes; comporta de tábua com a corrente; peneira em pé
-  engrenagem: () => [cone([0, 0.5, -0.06], [0, 0.5, 0.06], 0.36, 0.36, "#7a5a3a", 0.006, CHATA), ...[0.4, 1.97, 3.54, 5.11].map((a) => carve(ell([sin(a) * 0.19, 0.5 + cos(a) * 0.19, 0], [0.085, 0.085, 0.3], "#5a4028"), 0.006)), ...[1.185, 2.756].map((a) => box([0, 0.5, 0], [0.26, 0.04, 0.075], "#94704c", 0.008, [0, 0, a])), cone([0, 0.5, -0.09], [0, 0.5, 0.09], 0.085, 0.085, FE, 0.004, CHATA), ...R(11, (a) => box([sin(a) * 0.41, 0.5 + cos(a) * 0.41, 0], [0.045, 0.06, 0.05], "#c8a06a", 0.008, [0, 0, -a]))],
-  comporta: () => [...[-0.26, 0, 0.26].map((x, i) => box([x, 0.55 + (i % 2) * 0.03, 0], [0.122, 0.56, 0.055], i % 2 ? "#6a4e36" : "#7a5c40", 0.01)), ...[0.25, 0.86].map((y) => box([0, y, 0.05], [0.4, 0.05, 0.025], FE, 0.006)), ...[-0.26, 0, 0.26].flatMap((x) => [0.25, 0.86].map((y) => ell([x, y, 0.078], [0.022, 0.022, 0.014], "#9aa2ae", 0.001))), ring([0, 1.17, 0], 0.06, 0.02, FE, 0.003), ell([0.2, 0.06, 0.08], [0.14, 0.05, 0.08], "#5a7a4a", 0.02)],
-  peneira: () => [ring([0, 0.5, 0], 0.001, 0.001, "#a07c4e"), ...Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 2 * PI, b = ((i + 1) / 16) * 2 * PI; return cone([sin(a) * 0.4, 0.46 + cos(a) * 0.4, 0], [sin(b) * 0.4, 0.46 + cos(b) * 0.4, 0], 0.045, 0.045, i % 4 ? "#a07c4e" : "#c8a06a", 0.006); }), ...[-0.24, -0.12, 0, 0.12, 0.24].flatMap((x) => { const h = Math.sqrt(0.16 - x * x) * 0.96; return [cone([x, 0.46 - h, 0], [x, 0.46 + h, 0], 0.012, 0.012, "#e8dcc0", 0.002), cone([-h, 0.46 + x, 0], [h, 0.46 + x, 0], 0.012, 0.012, "#e8dcc0", 0.002)]; })],
   // serraria: cunha de ferro na lasca, piso da roda, lampião de ronda, ripa de medir, caixão em pé
-  cunha: () => [cone([0, 0.0, 0], [0, 0.62, 0], 0.03, 0.17, "#8b97a8", 0.004, { fac: 4, reto: true } as Partial<Prim>), box([0, 0.66, 0], [0.15, 0.05, 0.15], "#c8d0dc", 0.014), ...R(6, (a, i) => cone([sin(a) * 0.12, 0, cos(a) * 0.12], [sin(a) * 0.36, 0.24 + (i % 3) * 0.1, cos(a) * 0.36], 0.05, 0.004, i % 2 ? "#e0b47a" : "#b98a54", 0.004))],
-  piso: () => [box([0, 0.42, 0], [0.44, 0.06, 0.2], "#7a5c42", 0.012, [0.5, 0, 0]), box([0, 0.2, 0.12], [0.44, 0.05, 0.16], "#5e4632", 0.012, [1.0, 0, 0]), ...both((s) => [box([0.38 * s, 0.34, 0.02], [0.05, 0.34, 0.07], "#4e3a2a", 0.012, [0.3, 0, 0]), ell([0.38 * s, 0.6, 0.06], [0.03, 0.03, 0.03], FE, 0.002)]), ...R(5, (a) => ell([sin(a) * 0.3, 0.05, cos(a) * 0.3], [0.1, 0.05, 0.09], "#8a6a4a", 0.02))],
-  lampiaozinho: () => [cone([0, 0, 0], [0, 0.95, 0], 0.03, 0.026, MA, 0.003), cone([0, 0.94, 0], [0.16, 1.02, 0], 0.02, 0.016, MA, 0.006), cone([0.16, 0.92, 0], [0.16, 0.86, 0], 0.03, 0.09, FE, 0.003), ell([0.16, 0.74, 0], [0.075, 0.1, 0.075], "#ffc45a", 0.003), ell([0.16, 0.73, 0.04], [0.04, 0.06, 0.05], "#fff4c8", 0.001), box([0.16, 0.63, 0], [0.085, 0.016, 0.085], FE, 0.01)],
-  ripa: () => [...[-0.2, 0.0, 0.2].map((x, i) => box([x, 0.5 + (i % 2) * 0.08, 0], [0.05, 0.5 + (i % 2) * 0.08, 0.022], i % 2 ? "#ecc68c" : "#d0a468", 0.006, [0, 0, (i - 1) * -0.1])), ...[0.3, 0.5, 0.7, 0.9].map((y) => box([0.0, y, 0.02], [0.056, 0.008, 0.012], "#6a3a24", 0.001))],
-  caixao: () => [...[0, 1, 2, 3, 4].map((i) => box([0, 0.14 + i * 0.27, 0], [[0.18, 0.21, 0.24, 0.28, 0.2][i], 0.14, 0.13], i % 2 ? "#c08c58" : "#a87848", 0.014)), box([0, 0.78, 0.14], [0.02, 0.26, 0.012], "#5e3a24", 0.003), box([0, 0.9, 0.14], [0.1, 0.02, 0.012], "#5e3a24", 0.003), ...R(5, (a) => cone([sin(a) * 0.14, 0.06, cos(a) * 0.1], [sin(a) * 0.4, -0.02, cos(a) * 0.36], 0.05, 0.01, "#7a4a30", 0.012))],
   // Castelo dos Desertores: o elo e o gancho da corrente do Fabrício, o contrapeso dele, dois pavês lado a lado, o pique que sai do chão,
   // baqueta de tambor-mor, e o brasão com o nome riscado
+  // o que se arremessa da mão: a ponta é pra cima (`RETO`), voa de ponta e nunca girando
+  punhal: () => [cone([0, 0, 0], [0, 0.2, 0], 0.03, 0.026, "#4a2e1e", 0.003), box([0, 0.22, 0], [0.11, 0.018, 0.026], GO, 0.006), cone([0, 0.24, 0], [0, 0.78, 0], 0.062, 0.004, "#dfe8f2", 0.003, { fac: 4, reto: true } as Partial<Prim>), ell([0, 0, 0], [0.036, 0.036, 0.036], GO, 0.003)],
+  virote: () => [cone([0, 0, 0], [0, 0.72, 0], 0.024, 0.024, "#8a6238", 0.002), cone([0, 0.7, 0], [0, 0.96, 0], 0.075, 0.004, "#dfe8f2", 0.002, { fac: 4, reto: true } as Partial<Prim>), ...[0, 1, 2].map((i) => box([sin(i * 2.09) * 0.05, 0.1, cos(i * 2.09) * 0.05], [0.006, 0.09, 0.05], "#c8402e", 0.003, [0, i * 2.09, 0]))],
+  talher: () => [cone([0, 0, 0], [0, 0.4, 0], 0.03, 0.022, "#f4f0ff", 0.004), ell([0, 0, 0], [0.045, 0.06, 0.03], GO, 0.004), box([0, 0.46, 0], [0.085, 0.05, 0.016], "#f4f0ff", 0.01), ...[-1, 0, 1].map((x) => cone([x * 0.062, 0.48, 0], [x * 0.062, 0.8, 0], 0.017, 0.004, "#ffffff", 0.002))],
+  novelo: () => [ell([0, 0.26, 0], [0.27, 0.26, 0.27], "#b8b0cc", 0.01), ...R(7, (a, i) => cone([sin(a) * 0.24, 0.12 + (i % 3) * 0.12, cos(a) * 0.24], [sin(a + 1.6) * 0.27, 0.36 - (i % 3) * 0.08, cos(a + 1.6) * 0.27], 0.022, 0.018, "#ffffff", 0.004)), ...R(4, (a) => cone([sin(a) * 0.2, 0.3, cos(a) * 0.2], [sin(a) * 0.46, 0.44, cos(a) * 0.46], 0.016, 0.003, "#d8d0ea", 0.004))],
+  femur: () => [cone([-0.3, 0.12, 0], [0.3, 0.12, 0], 0.055, 0.055, "#d8c8a0", 0.02), ...both((q) => [ell([0.36 * q, 0.13, 0.065], [0.09, 0.08, 0.075], "#cbb98c", 0.03), ell([0.36 * q, 0.13, -0.065], [0.09, 0.08, 0.075], "#cbb98c", 0.03)])],
+  lingote: () => [box([0, 0.16, 0], [0.34, 0.13, 0.17], "#ff8a2a", 0.03), box([0, 0.26, 0], [0.26, 0.05, 0.12], "#ffd070", 0.02), box([0, 0.07, 0], [0.35, 0.05, 0.18], "#8a3a1e", 0.02)],
+  chumbo: () => [ell([0, 0.2, 0], [0.24, 0.19, 0.24], "#ff9a3a", 0.02), ell([0.08, 0.28, 0.06], [0.16, 0.12, 0.16], "#ffe0a0", 0.03), ell([-0.14, 0.12, 0.1], [0.13, 0.1, 0.13], "#b4bccb", 0.03), ell([0.1, 0.08, -0.14], [0.14, 0.08, 0.12], "#8d97a8", 0.03), ...R(5, (a) => ell([sin(a) * 0.32, 0.1 + 0.05 * sin(a * 2), cos(a) * 0.32], [0.05, 0.05, 0.05], "#ffc060", 0.01))],
+  incenso: () => [ell([0, 0, 0.2], [0.17, 0.17, 0.19], GO, 0.006), ring([0, 0, 0.2], 0.175, 0.03, "#8a5a24", 0.004), ell([0, 0, 0.36], [0.11, 0.11, 0.08], "#ffb04a", 0.01), cone([0, 0, -0.04], [0, 0, 0.06], 0.03, 0.09, "#c8963c", 0.006)],
   elo: () => { const l = 10, q = (j: number): [number, number, number] => { const a = (j / l) * 2 * PI; return [cos(a) * 0.075, 0, sin(a) * 0.14]; }; return Array.from({ length: l }, (_, j) => cone(q(j), q(j + 1), 0.032, 0.032, "#8d97a8", 0.004)); },
   anzol: () => { const q = (j: number): [number, number, number] => { const a = -PI * 0.5 + (j / 8) * PI * 1.35; return [cos(a) * 0.2, 0, 0.2 + sin(a) * 0.2]; }; return [...Array.from({ length: 8 }, (_, j) => cone(q(j), q(j + 1), 0.05 - j * 0.004, 0.046 - j * 0.005, "#c8d2e0", 0.004)), ring([0, 0, -0.06], 0.07, 0.026, GO, 0.003)]; },
   prumo: () => [cone([0, 0, 0], [0, 0.46, 0], 0.26, 0.15, "#6b7280", 0.008), cone([0, 0.46, 0], [0, 0.54, 0], 0.07, 0.06, "#4a505c", 0.004), ring([0, 0.64, 0], 0.09, 0.026, "#8d97a8", 0.003), ring([0, 0.1, 0], 0.245, 0.022, GO, 0.003), box([0, 0.28, 0.2], [0.09, 0.06, 0.02], GO, 0.004, [-0.24, 0, 0])],
   paves: () => [-0.27, 0.27].flatMap((x, i) => [box([x, 0.52, 0], [0.24, 0.5, 0.05], i ? "#3f5788" : "#4a6498", 0.03), box([x, 0.52, 0.045], [0.045, 0.5, 0.045], "#c3ccd9", 0.012), ...[0.1, 0.94].map((y) => box([x, y, 0.03], [0.245, 0.035, 0.045], "#8b94a4", 0.006)), ell([x, 0.6, 0.09], [0.085, 0.085, 0.05], "#dfe6f0", 0.006), paint(box([x, 0.34, 0.05], [0.17, 0.02, 0.03], "#b03a34", 0.001, [0, 0, 0.5]))]),
   pique: () => [cone([0, 0, 0], [0.16, 1.15, 0.05], 0.03, 0.026, "#8a5f3c", 0.003), cone([0.16, 1.12, 0.05], [0.21, 1.5, 0.066], 0.07, 0.003, "#dfe8f2", 0.004), ring([0.15, 1.08, 0.047], 0.04, 0.02, "#8b94a4", 0.002), box([0.1, 0.96, 0.05], [0.08, 0.07, 0.01], "#b03a34", 0.006, [0, 0.2, 0.3]), ell([0, 0.02, 0], [0.16, 0.07, 0.15], "#77706a", 0.03)],
-  baqueta: () => [cone([0, 0, 0], [0.05, 0.86, 0], 0.036, 0.05, "#b98a52", 0.003), ell([0.055, 0.96, 0], [0.12, 0.14, 0.12], "#efe2c4", 0.008), ring([0.045, 0.82, 0], 0.056, 0.02, "#b03a34", 0.002), ring([0.02, 0.3, 0], 0.044, 0.014, GO, 0.002), ell([0, 0.01, 0], [0.13, 0.05, 0.12], "#77706a", 0.03)],
   brasao: () => [cone([0, 0.16, 0], [0, 0.2, 0], 0.3, 0.3, "#4a6498", 0.006, CHATA), ring([0, 0.19, 0], 0.3, 0.035, "#c3ccd9", 0.003), box([0, 0.215, 0], [0.04, 0.02, 0.26], "#e4e9f1", 0.004), box([0, 0.215, -0.05], [0.18, 0.02, 0.04], "#e4e9f1", 0.004), box([0.02, 0.24, 0.02], [0.3, 0.014, 0.022], "#c8352e", 0.003, [0, 0.7, 0]), box([-0.02, 0.24, 0.03], [0.28, 0.014, 0.02], "#c8352e", 0.003, [0, 0.95, 0])],
   // flecha de guerra inteira (ponta pra baixo) e a estaca da armadilha, com ponta de ferro e corda
   seta: () => [cone([0, 0.1, 0], [0, 1.3, 0], 0.036, 0.032, "#b98a52", 0.002), cone([0, 0.24, 0], [0, -0.08, 0], 0.095, 0.004, "#dfe8f2", 0.003, { sz: 0.55 } as Partial<Prim>), ring([0, 0.24, 0], 0.042, 0.018, "#6a7078", 0.002), ...[0, 1, 2].map((i) => box([sin(i * 2.094) * 0.09, 1.1, cos(i * 2.094) * 0.09], [0.012, 0.2, 0.08], i ? IV : "#4a9a3e", 0.004, [0, i * 2.094, 0])), cone([0, 1.28, 0], [0, 1.36, 0], 0.044, 0.038, "#4a9a3e", 0.002)],
@@ -90,39 +84,30 @@ export const MODELOS: Record<string, () => Prim[]> = {
   elos: () => [0, 1, 2, 3, 4].flatMap((i) => { const y = 0.12 + i * 0.25, w = 0.1, h = 0.17, l = 12, q = (j: number): [number, number, number] => { const a = (j / l) * 2 * PI, x = cos(a) * w, yy = y + sin(a) * h; return i % 2 ? [x + i * 0.02, yy, 0] : [i * 0.02, yy, x]; }; return Array.from({ length: l }, (_, j) => cone(q(j), q(j + 1), 0.036, 0.036, i % 2 ? "#7d8796" : "#5c6472", 0.004)); }).concat([ell([0, 0, 0], [0.2, 0.07, 0.18], "#4a3a2e", 0.03)]),
   // Casulos do Breu: carretel que rebenta do piso; nó gordo de corda; armadilha de urso aberta; estaca de fosso com terra;
   // trouxa de renda; leito com o travesseiro; bilro com contas; rede de peso; lampião que ela apagou
-  carretel: () => [cone([0, 0.04, 0], [0, 0.12, 0], 0.3, 0.3, "#8a6440", 0.004, CHATA), cone([0, 0.1, 0], [0, 0.66, 0], 0.17, 0.17, "#efe4c4", 0.004), ...[0, 1, 2, 3, 4].map((i) => ring([0, 0.17 + i * 0.105, 0], 0.175, 0.034, i % 2 ? "#cdbd94" : "#faf2dc", 0.006)), cone([0, 0.64, 0], [0, 0.73, 0], 0.3, 0.3, "#a67a4e", 0.004, CHATA), cone([0, 0.72, 0], [0, 0.94, 0], 0.045, 0.04, "#5e4028", 0.004), cone([0.17, 0.3, 0.05], [0.42, 0.04, 0.2], 0.02, 0.012, "#faf2dc", 0.006)],
-  no: () => [...Array.from({ length: 14 }, (_, i) => { const q = (j: number): [number, number, number] => { const a = (j / 14) * 2 * PI; return [(sin(a) + 2 * sin(2 * a)) * 0.115, 0.46 + (cos(a) - 2 * cos(2 * a)) * 0.115, -sin(3 * a) * 0.09]; }; return cone(q(i), q(i + 1), 0.07, 0.07, i % 2 ? "#e8d6a8" : "#c4ab74", 0.008); }), ...both((s) => [cone([0.13 * s, 0.24, 0.03], [0.3 * s, 0.0, 0.12], 0.06, 0.05, "#d6c08c", 0.012), ...[-1, 0, 1].map((k) => cone([0.29 * s, 0.03, 0.12], [(0.4 + k * 0.03) * s, 0.02, 0.12 + k * 0.08], 0.022, 0.004, "#f2e6c4", 0.004))])],
   armadilha: () => [cone([0, 0.02, 0], [0, 0.07, 0], 0.13, 0.11, "#3a3c44", 0.004), ...both((s) => Array.from({ length: 7 }, (_, i) => { const q = (j: number): [number, number, number] => { const a = (j / 7) * PI; return [cos(a) * 0.38, 0.05 + sin(a) * 0.17, sin(a) * 0.33 * s]; }, m = q(i + 0.5); return [cone(q(i), q(i + 1), 0.034, 0.034, "#5a5e6a", 0.004), cone(m, [m[0] * 0.86, m[1] + 0.17, m[2] * 0.84], 0.036, 0.003, "#c8cfda", 0.004, { fac: 4, reto: true } as Partial<Prim>)]; }).flat()), box([0, 0.05, 0], [0.42, 0.02, 0.05], "#4a4e58", 0.006), ...[0, 1, 2].map((i) => ring([0.48 + i * 0.09, 0.04, i % 2 ? 0.03 : -0.02], 0.045, 0.014, "#7a7e8a", 0.003))],
   puas: () => [ell([0, 0.02, 0], [0.4, 0.07, 0.36], "#54402e", 0.02), ...[[-0.2, 0.06, 0.62, -0.1], [0.02, -0.12, 0.84, 0.04], [0.2, 0.1, 0.7, 0.12], [-0.04, 0.2, 0.52, -0.02]].flatMap(([x, z, h, d], i) => [cone([x, 0, z], [x + d * 0.7, h * 0.78, z + 0.03], 0.058, 0.05, i % 2 ? "#6a4e34" : "#7c5c3e", 0.004), cone([x + d * 0.7, h * 0.76, z + 0.03], [x + d, h + 0.12, z + 0.045], 0.052, 0.003, "#e8d2a4", 0.003, { fac: 5, reto: true } as Partial<Prim>)]), ...R(6, (a, i) => ell([sin(a) * 0.36, 0.05, cos(a) * 0.32], [0.09, 0.07 + (i % 2) * 0.03, 0.08], i % 2 ? "#6b523a" : "#463424", 0.02))],
-  trouxa: () => [ell([0, 0.26, 0], [0.3, 0.26, 0.28], "#efe8d6", 0.02), cone([0, 0.44, 0], [0.02, 0.62, 0], 0.13, 0.055, "#e2d8c0", 0.02), ...R(5, (a, i) => cone([0.02, 0.6, 0], [0.02 + sin(a) * 0.2, 0.78 + (i % 2) * 0.06, cos(a) * 0.2], 0.05, 0.012, i % 2 ? "#ffffff" : "#e8dec8", 0.012, { sz: 0.5 } as Partial<Prim>)), ring([0.02, 0.61, 0], 0.065, 0.024, "#b8a880", 0.004), ...R(10, (a, i) => paint(ell([sin(a) * 0.27, 0.2 + (i % 2) * 0.13, cos(a) * 0.25], [0.045, 0.045, 0.06], "#bcae90")))],
-  leito: () => [box([0, 0.2, 0], [0.24, 0.05, 0.46], "#6e5238", 0.012), ...both((s) => [-0.4, 0.4].map((z) => cone([0.2 * s, 0, z], [0.2 * s, z < 0 ? 0.56 : 0.34, z], 0.032, 0.03, "#5a412b", 0.004))), box([0, 0.42, -0.42], [0.22, 0.1, 0.022], "#7e6044", 0.01), ell([0, 0.32, 0.06], [0.2, 0.13, 0.38], "#ece4d0", 0.02), ...[-0.16, 0.0, 0.16, 0.32].map((z, i) => cone([-0.2, 0.28, z], [0.2, 0.3, z + 0.05], 0.018, 0.018, i % 2 ? "#ffffff" : "#c8bc9e", 0.01)), ell([0, 0.3, -0.3], [0.17, 0.07, 0.09], "#ffffff", 0.02)],
   // ---- caem
-  bilro: () => [cone([0, 0.02, 0], [0, 0.2, 0], 0.012, 0.075, "#7a4e30", 0.006), cone([0, 0.2, 0], [0, 0.42, 0], 0.08, 0.05, "#a8744a", 0.006), ring([0, 0.22, 0], 0.08, 0.018, "#e0b24a", 0.004), cone([0, 0.42, 0], [0, 0.78, 0], 0.034, 0.03, "#8a5c3a", 0.004), ...[0.5, 0.57, 0.64].map((y) => ring([0, y, 0], 0.036, 0.022, "#fff8e8", 0.004)), ell([0, 0.82, 0], [0.056, 0.05, 0.056], "#a8744a", 0.006), ...R(5, (a, i) => ell([sin(a) * 0.09, 0.11, cos(a) * 0.09], [0.026, 0.026, 0.026], ["#c0443a", "#4a88a8", "#e8dcc0"][i % 3], 0.003))],
   rede: () => [...[-0.36, -0.12, 0.12, 0.36].flatMap((q) => [cone([q, 0.16 - q * q * 0.5, -0.46], [q, 0.16 - q * q * 0.5, 0.46], 0.016, 0.016, "#d2bf90", 0.006), cone([-0.46, 0.16 - q * q * 0.5, q], [0.46, 0.16 - q * q * 0.5, q], 0.016, 0.016, "#b8a474", 0.006)]), ...R(12, (a, i) => ell([sin(a) * 0.54, 0.06, cos(a) * 0.54], [0.05, 0.06, 0.05], i % 2 ? "#70757f" : "#565a64", 0.004)), ...Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 2 * PI, b = ((i + 1) / 12) * 2 * PI; return cone([sin(a) * 0.54, 0.09, cos(a) * 0.54], [sin(b) * 0.54, 0.09, cos(b) * 0.54], 0.024, 0.024, "#e0cfa2", 0.004); })],
   apagado: () => [cone([0, 0.0, 0], [0, 0.07, 0], 0.17, 0.15, "#6a5a3a", 0.004), ell([0, 0.27, 0], [0.125, 0.19, 0.125], "#c8d0c8", 0.004), ...R(4, (a) => cone([sin(a + 0.4) * 0.15, 0.06, cos(a + 0.4) * 0.15], [sin(a + 0.4) * 0.13, 0.47, cos(a + 0.4) * 0.13], 0.018, 0.016, "#8a7448", 0.003)), cone([0, 0.45, 0], [0, 0.58, 0], 0.17, 0.05, "#8a7448", 0.004), ring([0, 0.63, 0], 0.07, 0.016, "#a88e58", 0.003), cone([0, 0.62, 0], [0.05, 0.86, 0.02], 0.03, 0.075, "#e6e4ea", 0.03)],
-  tampa: () => [...[0, 1, 2, 3, 4].map((i) => box([0, 0.1, -0.54 + i * 0.27], [[0.2, 0.23, 0.27, 0.31, 0.22][i], 0.05, 0.14], i % 2 ? "#ecc68c" : "#c89a60", 0.012)), box([0, 0.16, 0.1], [0.022, 0.016, 0.3], "#6a4228", 0.003), box([0, 0.16, 0.24], [0.12, 0.016, 0.022], "#6a4228", 0.003)],
-  prego: () => [cone([0, 0.0, 0], [0, 0.74, 0], 0.012, 0.046, "#8b97a8", 0.002, { fac: 4, reto: true } as Partial<Prim>), cone([0, 0.74, 0], [0, 0.8, 0], 0.13, 0.12, "#c8d0dc", 0.004)],
+  prego: () => [cone([0, 0.0, 0], [0, 0.74, 0], 0.01, 0.04, "#7a8698", 0.002, { fac: 4, reto: true } as Partial<Prim>), cone([0, 0.74, 0], [0, 0.78, 0], 0.075, 0.07, "#9aa6b8", 0.003, { fac: 6, reto: true } as Partial<Prim>)],
   pingo: () => [ell([0, 0.16, 0], [0.17, 0.15, 0.17], "#1e1714", 0.02), cone([0, 0.2, 0], [0.02, 0.5, 0], 0.13, 0.01, "#1e1714", 0.03), ell([0.07, 0.2, 0.12], [0.05, 0.05, 0.05], "#ff9a3a", 0.004), ell([-0.09, 0.14, 0.11], [0.04, 0.035, 0.04], "#ff7a1a", 0.004)],
   mo: () => [cone([0, 0.04, 0], [0, 0.24, 0], 0.42, 0.42, "#a09a90", 0.008, CHATA), carve(cone([0, 0.0, 0], [0, 0.4, 0], 0.075, 0.075, "#5a5650"), 0.004), ...R(8, (a) => carve(cone([sin(a) * 0.12, 0.25, cos(a) * 0.12], [sin(a + 0.35) * 0.4, 0.25, cos(a + 0.35) * 0.4], 0.016, 0.022, "#6e6a64"), 0.004)), ring([0, 0.14, 0], 0.42, 0.024, FE, 0.003)],
   gaiola: () => [ring([0, 0.06, 0], 0.27, 0.028, "#8a7a4a", 0.003), ring([0, 0.62, 0], 0.27, 0.022, "#8a7a4a", 0.003), ...R(10, (a) => cone([sin(a) * 0.27, 0.05, cos(a) * 0.27], [sin(a) * 0.27, 0.64, cos(a) * 0.27], 0.012, 0.012, "#a8925a", 0.002)), ...R(6, (a) => cone([sin(a) * 0.26, 0.62, cos(a) * 0.26], [0, 0.9, 0], 0.014, 0.014, "#a8925a", 0.002)), ring([0, 0.97, 0], 0.06, 0.016, "#8a7a4a", 0.002), ell([0, 0.05, 0], [0.26, 0.02, 0.26], "#5a4a30", 0.002)],
-  pedra: () => [ell([0, 0.3, 0], [0.36, 0.3, 0.33], "#8a8d92", 0.02), ell([0.17, 0.42, 0.06], [0.2, 0.17, 0.2], "#a0a3a8", 0.03), ell([-0.16, 0.2, 0.12], [0.2, 0.17, 0.18], "#75787e", 0.03), paint(ell([0.05, 0.55, 0], [0.22, 0.09, 0.2], "#6f9a4a"))],
+  pedra: () => [box([0, 0.3, 0], [0.3, 0.26, 0.27], "#8a857c", 0.05, [0.2, 0.4, 0.15], 0.03), box([0.14, 0.38, 0.05], [0.22, 0.2, 0.22], "#9c968b", 0.04, [0.5, -0.3, 0.6], 0.02), box([-0.16, 0.22, 0.08], [0.2, 0.2, 0.22], "#757068", 0.04, [-0.4, 0.7, 0.3], 0.02), box([0.02, 0.18, -0.16], [0.24, 0.16, 0.16], "#69645d", 0.04, [0.3, 0.2, -0.5], 0.02), ...R(5, (a, i) => carve(cone([sin(a) * 0.3, 0.12 + i * 0.09, cos(a) * 0.3], [sin(a + 0.9) * 0.32, 0.34 + i * 0.05, cos(a + 0.9) * 0.32], 0.02, 0.008, "#4e4a44"), 0.004))],
   // terra do teto do túnel, com a raiz junto; e o bloco claro que os ogros empilharam no portão
   torrao: () => [ell([0, 0.28, 0], [0.34, 0.27, 0.32], "#5c4632", 0.02), ell([0.17, 0.4, 0.07], [0.19, 0.16, 0.18], "#6e553c", 0.03), ell([-0.18, 0.2, 0.12], [0.19, 0.15, 0.17], "#4a3828", 0.03), ell([0.05, 0.2, 0.26], [0.09, 0.08, 0.08], "#8a8078", 0.004), ...[-1, 0, 1].map((i) => cone([i * 0.14, 0.48, 0], [i * 0.24, 0.78 - Math.abs(i) * 0.08, 0.06], 0.022, 0.005, "#c8b08a", 0.006))],
   bloco: () => [box([0, 0.3, 0], [0.42, 0.29, 0.33], "#9a8e78", 0.012), paint(box([0, 0.56, 0], [0.5, 0.05, 0.4], "#c4b89c", 0.002)), ...[-0.22, 0, 0.22].map((x) => paint(box([x, 0.34, 0.33], [0.016, 0.12, 0.03], "#5e5546", 0)))],
-  neve: () => [ell([0, 0.32, 0], [0.36, 0.34, 0.36], "#f4faff", 0.02), ell([0.14, 0.44, 0.1], [0.18, 0.17, 0.18], "#ffffff", 0.04), ell([-0.15, 0.24, 0.13], [0.17, 0.15, 0.15], "#d4e6f4", 0.04)],
+  neve: () => [ell([0, 0.32, 0], [0.33, 0.31, 0.33], "#c4dcf0", 0.02), ...R(9, (a, i) => ell([sin(a * 2.3) * 0.22, 0.18 + (i % 4) * 0.1, cos(a * 2.3) * 0.22], [0.15, 0.13, 0.15], i % 3 ? "#d8eaf8" : "#a4c4e0", 0.03)), ell([0.1, 0.52, 0.08], [0.15, 0.1, 0.15], "#eef8ff", 0.03), ...R(6, (a, i) => cone([sin(a) * 0.3, 0.3 + (i % 2) * 0.12, cos(a) * 0.3], [sin(a) * 0.42, 0.36 + (i % 2) * 0.12, cos(a) * 0.42], 0.05, 0.01, "#e4f6ff", 0.006))],
   estalactite: () => [cone([0, 1.05, 0], [0, 0, 0], 0.26, 0.006, "#6a5a52", 0.01), cone([0.15, 1.05, 0.05], [0.13, 0.42, 0.05], 0.13, 0.006, "#7e6c62", 0.02), cone([-0.13, 1.05, -0.05], [-0.13, 0.55, -0.03], 0.12, 0.006, "#5a4a44", 0.02)],
-  bala: () => [ell([0, 0.22, 0], [0.22, 0.22, 0.22], "#2e323c", 0.002), paint(ell([-0.07, 0.35, 0.1], [0.07, 0.05, 0.06], "#7a8494"))],
+  bala: () => [ell([0, 0.22, 0], [0.22, 0.22, 0.22], "#565e6c", 0.002), ring([0, 0.22, 0], 0.216, 0.012, "#3a404c", 0.003), paint(ell([-0.07, 0.37, 0.1], [0.08, 0.06, 0.07], "#9aa6b8"))],
   fardo: () => [box([0, 0.3, 0], [0.42, 0.27, 0.32], "#d0a850", 0.05), ...[-0.18, 0.18].map((x) => paint(box([x, 0.3, 0], [0.018, 0.4, 0.4], "#6a4e24", 0.001))), ...R(9, (a, i) => cone([sin(a) * 0.34, 0.3 + (i % 3) * 0.1, cos(a) * 0.28], [sin(a) * 0.58, 0.34 + (i % 2) * 0.2, cos(a) * 0.5], 0.014, 0.003, i % 2 ? "#e8ca78" : "#b88f3c", 0.003))],
-  saco: () => [ell([0, 0.27, 0], [0.27, 0.28, 0.25], "#8a7a5a", 0.02), cone([0, 0.48, 0], [0.05, 0.66, 0.02], 0.08, 0.13, "#a89470", 0.02), ring([0.01, 0.52, 0], 0.085, 0.02, "#5a4630", 0.004), ell([0.2, 0.08, 0.16], [0.2, 0.09, 0.17], "#2c2230", 0.03), ell([-0.16, 0.06, 0.2], [0.16, 0.07, 0.14], "#3e3044", 0.03)],
+  saco: () => [ell([0, 0.27, 0], [0.27, 0.28, 0.25], "#b39a6c", 0.02), ell([0, 0.12, 0], [0.29, 0.13, 0.27], "#a48a5e", 0.03), cone([0, 0.48, 0], [0.05, 0.66, 0.02], 0.08, 0.13, "#cbb488", 0.02), ring([0.01, 0.52, 0], 0.085, 0.02, "#6a4a30", 0.004), box([0, 0.28, 0.245], [0.09, 0.07, 0.02], "#8a6a44", 0.008)],
   barril: () => [cone([0, 0.06, 0], [0, 0.36, 0], 0.2, 0.26, "#9a6a3a", 0.01), cone([0, 0.36, 0], [0, 0.66, 0], 0.26, 0.2, "#9a6a3a", 0.01), ring([0, 0.17, 0], 0.235, 0.026, FE, 0.002), ring([0, 0.55, 0], 0.235, 0.026, FE, 0.002), ell([0, 0.78, 0], [0.16, 0.02, 0.16], "#c89a5a", 0.002), cone([0, 0.76, 0], [0.05, 0.95, 0], 0.014, 0.012, "#3a2a22", 0.002), ell([0.055, 0.97, 0], [0.045, 0.05, 0.045], "#ffd04a", 0.002)],
   ancora: () => [cone([0, 0.2, 0], [0, 1.15, 0], 0.052, 0.05, FE, 0.004), ring([0, 1.27, 0], 0.09, 0.028, FE, 0.004), box([0, 1.02, 0], [0.32, 0.036, 0.036], MA, 0.014), ...both((s) => [cone([0, 0.12, 0], [0.27 * s, 0.24, 0], 0.075, 0.055, FE, 0.02), cone([0.27 * s, 0.24, 0], [0.42 * s, 0.5, 0], 0.055, 0.04, FE, 0.02), cone([0.4 * s, 0.42, 0], [0.47 * s, 0.68, 0], 0.095, 0.005, "#6a7c84", 0.01)])],
   bigorna: () => [box([0, 0.42, 0], [0.27, 0.11, 0.17], FE, 0.03), cone([0.24, 0.44, 0], [0.56, 0.47, 0], 0.1, 0.012, FE, 0.02), box([0, 0.26, 0], [0.13, 0.12, 0.1], "#3a3e48", 0.03), box([0, 0.08, 0], [0.24, 0.085, 0.17], FE, 0.03), paint(box([0, 0.53, 0], [0.27, 0.02, 0.17], AC, 0)), ell([-0.12, 0.545, 0.03], [0.06, 0.012, 0.05], "#ff8a1a", 0.002)],
   coluna: () => [cone([0, 0.05, 0], [0, 1.05, 0], 0.18, 0.16, "#b8a888", 0.006), ...R(8, (a) => carve(cone([sin(a) * 0.19, 0.1, cos(a) * 0.19], [sin(a) * 0.17, 1.05, cos(a) * 0.17], 0.026, 0.026, "#b8a888"), 0.004)), box([0, 0.06, 0], [0.24, 0.06, 0.24], "#a0906e", 0.02), box([0, 1.14, 0], [0.24, 0.07, 0.24], "#a0906e", 0.02), paint(ell([0.1, 1.15, 0.1], [0.14, 0.1, 0.14], "#6aa84a"))],
-  lustre: () => [ring([0, 0.4, 0], 0.32, 0.03, GO, 0.004), cone([0, 0.18, 0], [0, 0.95, 0], 0.035, 0.022, GO, 0.006), ell([0, 0.2, 0], [0.09, 0.09, 0.09], GO, 0.01), ...R(6, (a) => cone([0, 0.75, 0], [sin(a) * 0.32, 0.42, cos(a) * 0.32], 0.012, 0.012, GO, 0.002)), ...R(6, (a) => cone([sin(a) * 0.32, 0.42, cos(a) * 0.32], [sin(a) * 0.32, 0.58, cos(a) * 0.32], 0.026, 0.024, IV, 0.002)), ...R(6, (a) => cone([sin(a) * 0.32, 0.6, cos(a) * 0.32], [sin(a) * 0.32, 0.74, cos(a) * 0.32], 0.03, 0.003, "#ffb02a", 0.004))],
-  bandeira: () => [cone([0, 0, 0], [0.04, 1.5, 0], 0.026, 0.024, MA, 0.003), cone([0.04, 1.48, 0], [0.045, 1.66, 0], 0.04, 0.004, GO, 0.004), box([0.27, 1.18, 0.02], [0.22, 0.24, 0.016], "#a8303a", 0.01, [0, 0.12, 0.04]), carve(cone([0.56, 1.18, 0.02], [0.4, 1.18, 0.02], 0.11, 0.01, "#a8303a"), 0.004), paint(ell([0.24, 1.19, 0.03], [0.08, 0.08, 0.08], GO)), ell([0, 0.02, 0], [0.18, 0.06, 0.18], "#5a4634", 0.03)],
   tronco: () => [cone([-0.5, 0.18, 0], [0.5, 0.2, 0], 0.17, 0.19, "#6a4a30", 0.01), ell([0.66, 0.2, 0], [0.03, 0.17, 0.17], "#c8a070", 0.002), cone([0.1, 0.3, 0.05], [0.18, 0.6, 0.1], 0.05, 0.03, "#553a26", 0.01), ell([-0.15, 0.36, 0], [0.2, 0.07, 0.15], "#5a8440", 0.02)],
   osso: () => [cone([-0.24, 0.3, 0], [0.24, 0.4, 0], 0.05, 0.05, O, 0.006), ...both((s) => [ell([0.27 * s, 0.35 + 0.055 * s + 0.045, 0.02], [0.065, 0.06, 0.06], O, 0.01), ell([0.3 * s, 0.35 + 0.055 * s - 0.045, 0.02], [0.065, 0.06, 0.06], O, 0.01)])],
-  cranio: () => [ell([0, 0.3, 0], [0.2, 0.2, 0.22], O, 0.02), box([0, 0.12, 0.08], [0.11, 0.07, 0.1], O, 0.03), ...both((s) => [carve(ell([0.08 * s, 0.28, 0.2], [0.055, 0.055, 0.06], O), 0.006), ell([0.08 * s, 0.28, 0.14], [0.026, 0.026, 0.02], "#d08aff", 0)]), paint(ell([0, 0.19, 0.2], [0.022, 0.03, 0.06], "#2a1830")), ...[-2, -1, 0, 1, 2].map((i) => paint(box([i * 0.035, 0.1, 0.18], [0.006, 0.04, 0.05], "#2a1830", 0)))],
   brasa: () => [ell([0, 0.26, 0], [0.24, 0.23, 0.24], "#4a2018", 0.01), ell([0.1, 0.34, 0.1], [0.13, 0.12, 0.12], "#ff7a1a", 0.02), ell([-0.12, 0.2, 0.12], [0.1, 0.09, 0.09], "#ffb02a", 0.02), ...R(5, (a) => cone([sin(a) * 0.12, 0.42, cos(a) * 0.12], [sin(a) * 0.16, 0.78, cos(a) * 0.16], 0.08, 0.004, "#ff8a2a", 0.02))],
   moeda: () => [ell([0, 0.1, 0], [0.13, 0.1, 0.13], GO, 0.01), ...R(7, (a, i) => ell([sin(a) * 0.2, 0.04 + (i % 3) * 0.05, cos(a) * 0.2], [0.07, 0.022, 0.07], i % 2 ? GO : "#ffd86a", 0.002)), ell([0, 0.24, 0], [0.07, 0.022, 0.07], "#ffe89a", 0.002)],
   flecha: () => [[0, 0], [0.18, 0.1], [-0.15, 0.14], [0.05, -0.17]].flatMap(([x, z], i) => [cone([x, 0, z], [x + 0.07, 0.62 + i * 0.03, z - 0.09], 0.013, 0.013, "#b98a52", 0.002), ...[0, 1].map((k) => box([x + 0.07, 0.6 + i * 0.03, z - 0.09], k ? [0.05, 0.075, 0.006] : [0.006, 0.075, 0.05], i % 2 ? "#a8303a" : IV, 0.004, [0.14, 0, -0.1]))]),
@@ -136,7 +121,7 @@ export const geoOf = (id: string) => {
   return g;
 };
 
-interface Obj { m: THREE.Mesh; t: number; dur: number; mode: "cai" | "sobe" | "voa"; at: P3; from?: P3; s: P3; rot: number; tomba: number; color: string; r: number }
+interface Obj { m: THREE.Mesh; t: number; dur: number; mode: "cai" | "sobe" | "voa" | "rola"; at: P3; from?: P3; s: P3; rot: number; tomba: number; color: string; r: number }
 // o tamanho em que o objeto foi esculpido
 const MEDIDAS = new Map<string, [number, number]>();
 function medida(id: string): [number, number] {
@@ -184,15 +169,18 @@ export class GolpesFx {
 
   // deixa os modelos dos golpes de um chefe prontos antes da luta
   warm(moves: Move[]) {
-    for (const q of moves) for (const p of (q.v ?? "").split(" ")) if (p.includes(":")) geoOf(p.split(":")[1]);
-      else if (p === "gancho") geoOf("elo"), geoOf("anzol");
-      else if (p === "peso") geoOf("elo"), geoOf("prumo");
+    for (const v of moves.flatMap((q) => [q.v, q.then?.v])) for (const p of (v ?? "").split(" ")) {
+      if (p.includes(":")) geoOf(p.split(":")[1]);
+      if (p.startsWith("gancho")) geoOf("elo"), p === "gancho" && geoOf("anzol");
+      if (p === "peso") geoOf("elo"), geoOf("prumo");
+    }
   }
   put(id: string, mode: Obj["mode"], at: P3, color: string, delay = 0, o: { s?: number; dur?: number; from?: P3; rot?: number; tomba?: number; r?: number } = {}) {
     if (this.list.length > 90) return;
     const m = new THREE.Mesh(geoOf(id), this.mat), s = o.s ?? 1;
     m.castShadow = true;
     m.visible = false;
+    if (mode === "voa") m.userData.reto = RETO[id];
     this.scene.add(m);
     this.list.push({ m, t: -delay, dur: o.dur ?? (mode === "sobe" ? 0.95 : mode === "cai" ? 1.05 : 0.95), mode, at: at.clone(), from: o.from, s: new THREE.Vector3(s, s, s), rot: o.rot ?? rnd() * 6.28, tomba: o.tomba ?? 0, color, r: o.r ?? 0 });
   }
@@ -211,7 +199,7 @@ export class GolpesFx {
   // tem aviso no chão: o que o golpe anterior deixou sai da frente depressa
   baixa() {
     this.terra.baixa();
-    for (const o of this.list) if (o.r && o.mode !== "voa" && o.t > (o.mode === "cai" ? QUEDA + 0.16 : 0.24)) o.t = Math.max(o.t, o.dur * 0.72);
+    for (const o of this.list) if (o.r && o.mode !== "voa" && o.mode !== "rola" && o.t > (o.mode === "cai" ? (o.from ? VOO : QUEDA) + 0.16 : 0.24)) o.t = Math.max(o.t, o.dur * 0.72);
   }
   // nuvem de poeira que rola pra fora, do tamanho do golpe
   poeira(p: P3, r: number, c = "#b9a68a", c2 = "#6f6251") {
@@ -223,24 +211,31 @@ export class GolpesFx {
   }
 
   // aviso: o que cai do céu já aparece caindo durante o preparo, e chega junto com a pancada
-  warn(q: Move, formas: Forma[], t: number) {
+  // `de`: quem bate. O que ele arremessa sai da mão dele e chega junto com a pancada
+  warn(q: Move, formas: Forma[], t: number, de?: { x: number; z: number }) {
     const f = formas[0], v = q.v ?? "";
     // o gancho sai um instante antes, pra chegar na ponta junto com a pancada; o contrapeso já vem rodando curto
-    if (v.startsWith("gancho") && f?.k === "faixa") return void this.laco.push({ x: f.x, z: f.z, a: f.a, L: f.f1, t: 0.13 - t, m: [] });
+    if (v.startsWith("gancho") && f?.k === "faixa") return void this.laco.push({ x: f.x, z: f.z, a: f.a, L: f.f1, t: 0.13 - t, m: [], p: /^gancho:([a-z]+)/.exec(v)?.[1] ?? "anzol" });
     if (v.startsWith("peso") && f?.k === "arco" && f.r0 < 0.3) return this.pesa(new THREE.Vector3(f.x, 0, f.z), 1, t + 0.1, q.c ?? "#ffffff");
-    const cai = (q.v ?? "").split(" ").find((p) => p.startsWith("cai:"));
-    if (!cai) return;
-    const id = cai.slice(4), c = q.c ?? "#ffd0a0";
-    for (const [f, p] of poucos(formas.flatMap((f) => pontos(f, 1.3).map((p) => [f, p] as const)), 16)) this.cabe(id, "cai", new THREE.Vector3(p.x, 0, p.z), p.r * 0.92, 2.6, c, Math.max(0, t - QUEDA) + (f.k === "faixa" || formas.length < 3 ? rnd() * 0.05 : 0), { rot: f.k === "faixa" ? f.a + (rnd() - 0.5) * 0.3 : undefined, tomba: (rnd() - 0.5) * 0.5 });
+    const obj = v.split(" ").find((p) => /^(cai|joga|rola):/.test(p));
+    if (!obj) return;
+    const [k, id] = obj.split(":"), c = q.c ?? "#ffd0a0";
+    // rola pelo chão, da ponta de quem empurrou até o fim da faixa, e passa por você na hora da pancada
+    if (k === "rola") {
+      for (const f of poucos(formas, 6)) if (f.k === "faixa") { const at = (d: number) => new THREE.Vector3(f.x + sin(f.a) * d, 0, f.z + cos(f.a) * d); this.cabe(id, "rola", at(f.f1), Math.min(1.15, f.hw * 0.95), 1.9, c, Math.max(0, t - 0.24), { from: at(f.f0), dur: 0.5 + (f.f1 - f.f0) * 0.02, rot: f.a }); }
+      return;
+    }
+    const joga = k === "joga" && de, cai = joga ? VOO : QUEDA;
+    for (const [f, p] of poucos(formas.flatMap((f) => pontos(f, 1.3).map((p) => [f, p] as const)), 16)) this.cabe(id, "cai", new THREE.Vector3(p.x, 0, p.z), p.r * (joga ? PORTE[id] ?? 0.68 : 0.92), joga ? 1.8 : 2.6, c, Math.max(0, t - cai) + (f.k === "faixa" || formas.length < 3 ? rnd() * 0.05 : 0), { rot: f.k === "faixa" ? f.a + (rnd() - 0.5) * 0.3 : undefined, tomba: (rnd() - 0.5) * 0.5, from: joga ? new THREE.Vector3(de.x, 2.3, de.z) : undefined, dur: joga ? VOO + 0.7 : undefined });
   }
   // pancada. `from` = onde está o chefe
   hit(q: Move, tiles: [number, number][], from: P3, facing: number, formas?: Forma[]) {
     const c = q.c ?? "#ffd0a0", V = this.vfx, pts = tiles.map(([x, z]) => new THREE.Vector3(x, 0, z)), F = formas?.length ? formas : tiles.map(([x, z]) => pingo(x, z)), far = (p: P3) => Math.hypot(p.x - from.x, p.z - from.z), fwd = new THREE.Vector3(sin(facing), 0, cos(facing)), partes = (q.v ?? "").split(" ");
     if (!pts.length) return;
-    const few = poucos(pts, 9), forte = q.p >= 1.3 ? 1 : 0.75, tem = (k: string) => partes.some((p) => p.startsWith(k)), alcance = Math.max(1.4, Math.max(...pts.map(far))), P = (n: number, folga = 1.05) => poucos(F.flatMap((f) => pontos(f, folga)), n);
+    const few = poucos(pts, 9), forte = q.p >= 1.3 ? 1 : 0.75, tem = (...l: string[]) => partes.some((p) => l.some((k) => p.startsWith(k))), alcance = Math.max(1.4, Math.max(...pts.map(far))), P = (n: number, folga = 1.05) => poucos(F.flatMap((f) => pontos(f, folga)), n);
     // o chão abre: uma quebra por forma; no xadrez, só o risco de luz debaixo
     // caiu coisa grande e já tem outro aviso na tela: a coisa basta, o chão fica quieto
-    const cheio = tem("cai:") && this.lotado(), abre = (o: Partial<Rompe> = {}) => { if (!cheio) for (const f of poucos(F, 8)) this.rompe(f, { luz: tem("terra") ? c : undefined, alto: forte, ...o }); };
+    const cheio = tem("cai:", "joga:") && this.lotado(), abre = (o: Partial<Rompe> = {}) => { if (!cheio) for (const f of poucos(F, 8)) this.rompe(f, { luz: tem("terra") ? c : undefined, alto: forte, ...o }); };
     for (const part of partes) {
       const [k, id] = part.split(":");
       if (k === "sobe") {
@@ -286,7 +281,7 @@ export class GolpesFx {
         if (!tem("corte")) for (const f of poucos(F, 4)) {
           if (f.k === "arco" && f.ha >= PI) { V.ring(meio(f), f.r1, 0.34, c, 0.5); continue; }
           const L = f.k === "faixa" ? f.f1 : f.r1, ab = f.k === "faixa" ? 0 : f.ha * 0.7;
-          for (const g of [-1, 0, 1]) { const a = f.a + g * ab, d = new THREE.Vector3(sin(a), 0, cos(a)), lado = f.k === "faixa" ? g * f.hw * 0.6 : 0; this.fx.lanca(new THREE.Vector3(f.x + d.z * lado, 0.8, f.z - d.x * lado).addScaledVector(d, 0.5), d, c, L - 0.4, 0.5, 0.3); }
+          for (const g of f.k === "faixa" && f.hw < 0.8 ? [0] : [-1, 0, 1]) { const a = f.a + g * ab, d = new THREE.Vector3(sin(a), 0, cos(a)), lado = f.k === "faixa" ? g * f.hw * 0.6 : 0; this.fx.lanca(new THREE.Vector3(f.x + d.z * lado, 0.8, f.z - d.x * lado).addScaledVector(d, 0.5), d, c, L - 0.4, 0.5, 0.3); }
         }
         for (const p of poucos(pts, 34)) V.puff({ pos: new THREE.Vector3(p.x + (rnd() - 0.5), 0.2 + rnd() * 1.1, p.z + (rnd() - 0.5)), vel: new THREE.Vector3(fwd.x * 8 + (rnd() - 0.5) * 2, 0.5 + rnd(), fwd.z * 8 + (rnd() - 0.5) * 2), color: c, color2: "#d8d2c8", life: 0.5, size: 20 + rnd() * 16, drag: 1.4, fumo: true });
       } else if (k === "nevoa") {
@@ -305,21 +300,26 @@ export class GolpesFx {
         V.impact(fim, true, "#ffffff"), this.burst(fim, c, 10, 2.4, 2, 6);
       } else if (k === "peso") {
         const f = F[0]; if (f.k === "arco") { const r = f.r0 > 0.3 ? (f.r0 + f.r1) / 2 : f.r1 * 0.7; this.pesa(from, r, (q.wave?.[1] ?? 0.4) + 0.12, c), V.ring(from, f.r1, 0.3, c, 0.35, Math.max(0.3, f.r0)); for (let i = 0; i < 10; i++) { const a = rnd() * 6.28; this.vfx.puff({ pos: new THREE.Vector3(from.x + sin(a) * r, 0.2, from.z + cos(a) * r), vel: new THREE.Vector3(cos(a) * 4, 0.6, -sin(a) * 4), color: "#b9a68a", color2: "#6f6251", life: 0.5, size: 13, drag: 3, fumo: true }); } }
+      } else if (k === "lascas") {
+        // estilhaço que sai da pancada e abre na direção do golpe, na cor do que quebrou
+        for (let i = 0; i < 60; i++) { const f = F[i % F.length], a = f.a + (rnd() - 0.5) * 2 * (f.k === "arco" ? Math.min(f.ha, PI) : 0.35), v = 3 + rnd() * alcance * 2; V.spark({ pos: from.clone().add(new THREE.Vector3(sin(a) * 0.7, 0.4 + rnd() * 0.8, cos(a) * 0.7)), vel: new THREE.Vector3(sin(a) * v, 1 + rnd() * 3, cos(a) * v), color: "#ffffff", color2: c, life: 0.35 + rnd() * 0.35, size: 4 + rnd() * 5, drag: 2 }); }
       } else if (k === "brasas") {
         // pá de brasa: sai do chão na frente dele e abre em leque, quicando
         for (let i = 0; i < 70; i++) { const f = F[0], a = f.a + (rnd() - 0.5) * 2 * (f.k === "arco" ? f.ha : 0.4), v = 4 + rnd() * alcance * 2.4; V.spark({ pos: from.clone().add(new THREE.Vector3(sin(a) * 0.6, 0.3 + rnd() * 0.6, cos(a) * 0.6)), vel: new THREE.Vector3(sin(a) * v, 1.5 + rnd() * 3.4, cos(a) * v), color: "#fff0b0", color2: rnd() < 0.5 ? "#ff8a2a" : "#ff4a1a", life: 0.5 + rnd() * 0.45, size: 5 + rnd() * 5, drag: 1.6 }); }
       } else if (k === "vortice") {
         for (let i = 0; i < 80; i++) { const a = rnd() * 6.28, r = 1 + rnd() * (q.r ?? 4); V.spark({ pos: new THREE.Vector3(from.x + cos(a) * r, 0.15 + rnd() * 1.1, from.z + sin(a) * r), vel: new THREE.Vector3(-cos(a) * 4 - sin(a) * 6, 0.6 + rnd() * 1.6, -sin(a) * 4 + cos(a) * 6), color: "#ffffff", color2: c, life: 0.7, size: 8, drag: 0.8 }); }
         for (let i = 0; i < 3; i++) setTimeout(() => V.ring(from, 0.6, 0.5, c, (q.r ?? 4) + 0.5 - i * 0.6, 0.1 + i * 0.4), i * 90);
-      } else if (k === "teia") {
-        // teia inteira, do tamanho do golpe: oito raios e três voltas
-        for (const p of P(6, 1.6)) { const em = (n: number, r: number) => new THREE.Vector3(p.x + cos((n / 8) * 2 * PI) * r, 0.14, p.z + sin((n / 8) * 2 * PI) * r); for (let i = 0; i < 4; i++) V.zap([em(i, p.r * 1.1), em(i + 4, p.r * 1.1)], "#f4f0ff", 0.75); for (const r of [0.45, 0.85]) V.zap(Array.from({ length: 9 }, (_, i) => em(i, p.r * r)), "#f4f0ff", 0.75); }
-      } else if (k === "fio" || k === "renda") {
+      } else if (k === "fio" || k === "renda" || k === "teia") {
         // fios esticados: cada quadrado liga com os vizinhos marcados, e um fio sai da mão do dono
         const tem = new Set(tiles.map((t) => `${t}`)), g: THREE.BufferGeometry[] = [], cs = /^#(2fa8a8|d9822e|e2bf6a|e04a5a)$/.test(c) ? [c, "#f4e8cc", "#2fa8a8", "#e2bf6a"] : ["#efe2c2", "#f4e8cc", "#cdbc92", "#e2d4b0"]; // fita tingida, ou corda crua
         const estica = (a: P3, b: P3, r: number, cor: string) => { const d = b.clone().sub(a), q = new THREE.CylinderGeometry(r, r, d.length(), 5).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), k2 = new THREE.Color(cor), col = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) k2.toArray(col, i); q.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.push(q); };
         // renda: uma roseta de fio por quadrado, aro duplo e oito raios
-        if (k === "renda") for (const [x, z] of tiles.filter((_, i) => i % Math.ceil(tiles.length / 34) === 0)) {
+        // teia inteira, do tamanho do golpe, de fio de verdade: oito raios e três voltas
+        if (k === "teia") for (const p of P(6, 1.6)) {
+          const em = (n: number, r: number) => new THREE.Vector3(p.x + cos((n / 8) * 2 * PI + 0.2) * r, 0.12 + (r < 0.5 ? 0.05 : 0), p.z + sin((n / 8) * 2 * PI + 0.2) * r);
+          for (let n = 0; n < 8; n++) for (const [q, w] of [[1, 0.026], [0.68, 0.02], [0.36, 0.018]]) estica(em(n, p.r * 1.1 * q), em(n + 1, p.r * 1.1 * q), w, "#e4deee"), q === 1 && estica(em(n, 0.05), em(n, p.r * 1.2), 0.024, "#f2eefa");
+        }
+        else if (k === "renda") for (const [x, z] of tiles.filter((_, i) => i % Math.ceil(tiles.length / 34) === 0)) {
           const g0 = rnd() * 0.7, em = (n: number, r: number) => new THREE.Vector3(x + cos(g0 + (n / 8) * 2 * PI) * r, 0.13 + (r < 0.3 ? 0.05 : 0), z + sin(g0 + (n / 8) * 2 * PI) * r);
           for (let n = 0; n < 8; n++) estica(em(n, 0.46), em(n + 1, 0.46), 0.02, cs[n % 4]), estica(em(n, 0.24), em(n + 1, 0.24), 0.017, cs[1]), estica(em(n, 0.06), em(n + (n % 2 ? 0.5 : -0.5), 0.6), 0.015, cs[0]);
         }
@@ -336,7 +336,7 @@ export class GolpesFx {
         V.impact(g, true, "#ffd070");
         for (let i = 0; i < 16; i++) V.puff({ pos: g.clone(), vel: new THREE.Vector3(fwd.x * 4 + (rnd() - 0.5) * 3.4, rnd() * 1.8, fwd.z * 4 + (rnd() - 0.5) * 3.4), color: "#d8d0c8", color2: "#8a8078", life: 0.8, size: 18, drag: 2, fumo: true });
         if (!tem("terra") && !tem("cai")) abre({ alto: 0.55 });
-      } else if (k === "luz") for (const p of P(5, 1.5)) V.pillar(new THREE.Vector3(p.x, 0, p.z), c, 0.6, p.r * 0.72, 0.85), V.ring(new THREE.Vector3(p.x, 0, p.z), p.r * 1.4, 0.4, c, 0.3);
+      } else if (k === "luz") for (const p of P(5, 1.5)) V.pillar(new THREE.Vector3(p.x, 0, p.z), c, 0.32, p.r * 0.34, 0.6), V.ring(new THREE.Vector3(p.x, 0, p.z), p.r * 1.4, 0.4, c, 0.3), this.burst(new THREE.Vector3(p.x, 0, p.z), c, 16, 4, p.r, 7);
       else if (k === "sangue") for (const p of few) this.burst(p, "#e03a2a", 8, 3, 2, 7);
       else if (k === "folhas" || k === "petalas" || k === "penas" || k === "moedas") {
         const cs = k === "folhas" ? ["#94c85a", "#5a8a3a"] : k === "petalas" ? ["#ff6a88", "#ffc0d0"] : k === "penas" ? ["#f0d48a", "#8ab8f0"] : ["#ffd86a", "#e0a83a"];
@@ -346,7 +346,7 @@ export class GolpesFx {
       }
     }
     // o que caiu do céu afunda o chão
-    if (tem("cai:") && !tem("terra") && !cheio) for (const p of P(8, 1.3)) this.rompe({ k: "arco", x: p.x, z: p.z, r0: 0, r1: p.r * 1.25, a: 0, ha: PI }, { alto: 0.62 }), this.poeira(new THREE.Vector3(p.x, 0, p.z), p.r * 1.2);
+    if (tem("cai:", "joga:") && !tem("terra") && !cheio) for (const p of P(8, 1.3)) this.rompe({ k: "arco", x: p.x, z: p.z, r0: 0, r1: p.r * 1.25, a: 0, ha: PI }, { alto: 0.62 }), this.poeira(new THREE.Vector3(p.x, 0, p.z), p.r * 1.2);
     V.light(from.clone().setY(1.4), c, 4, 0.35, 7);
   }
   // bicho comum, sem receita própria: a mesma ideia, mais simples
@@ -360,14 +360,14 @@ export class GolpesFx {
   }
 
   // ---- corrente de verdade: gancho que vai e volta, e contrapeso que roda em volta do dono
-  private laco: { x: number; z: number; a: number; L: number; t: number; m: THREE.Mesh[] }[] = [];
+  private laco: { x: number; z: number; a: number; L: number; t: number; m: THREE.Mesh[]; p: string }[] = [];
   private roda: { x: number; z: number; r: number; alvo: number; a: number; fim: number; c: string; m: THREE.Mesh[] } | null = null;
   private corrente(m: THREE.Mesh[], a: P3, b: P3, ponta: string, s: number) {
     const L = a.distanceTo(b), n = Math.max(1, Math.min(34, Math.round(L / 0.3))), d = b.clone().sub(a), yaw = Math.atan2(d.x, d.z), tip = Math.atan2(-d.y, Math.hypot(d.x, d.z));
     while (m.length < n + 1) { const q = new THREE.Mesh(geoOf(m.length ? "elo" : ponta), this.mat); q.castShadow = true, this.scene.add(q), m.push(q); }
     m.forEach((q, i) => {
       q.visible = i <= n;
-      if (!i) return q.position.copy(b), q.rotation.set(tip, yaw, 0, "YXZ"), q.scale.setScalar(s), void 0;
+      if (!i) return q.position.copy(b), q.rotation.set(tip - (ponta === "ancora" ? PI / 2 : 0), yaw, 0, "YXZ"), q.scale.setScalar(s), void 0;
       q.position.lerpVectors(a, b, (i - 0.5) / n).setY(a.y + (b.y - a.y) * ((i - 0.5) / n) - sin(((i - 0.5) / n) * PI) * 0.12);
       q.rotation.set(tip, yaw, (i % 2) * (PI / 2), "YXZ"), q.scale.setScalar(1.25);
     });
@@ -382,7 +382,7 @@ export class GolpesFx {
       const k = o.t < 0.13 ? o.t / 0.13 : 1 - Math.min(1, (o.t - 0.19) / 0.3 < 0 ? 0 : (o.t - 0.19) / 0.3), at = (d: number, y: number) => new THREE.Vector3(o.x + sin(o.a) * d, y, o.z + cos(o.a) * d);
       if (o.t > 0.49) { o.m.forEach((q) => this.scene.remove(q)), this.laco.splice(this.laco.indexOf(o), 1); continue; }
       const b = at(0.8 + (o.L - 0.8) * k, 1);
-      this.corrente(o.m, at(0.55, 1.35), b, "anzol", 1.9);
+      this.corrente(o.m, at(0.55, 1.35), b, o.p, o.p === "anzol" ? 1.9 : 1.6);
       this.vfx.spark({ pos: b, color: "#ffffff", color2: "#c8d8f0", life: 0.18, size: 6, drag: 0 });
     }
     const o = this.roda;
@@ -421,18 +421,32 @@ export class GolpesFx {
       m.rotation.set(0, o.rot, 0), m.scale.copy(o.s);
       if (o.mode === "cai") {
         // cai do alto acelerando, crava torto e fica um instante; depois afunda no chão
-        const f = Math.min(1, o.t / QUEDA), h = medidaAlta(o);
-        const soco = o.t < QUEDA ? 0 : Math.max(0, 1 - (o.t - QUEDA) / 0.16);
+        const Q = o.from ? VOO : QUEDA, f = Math.min(1, o.t / Q), h = medidaAlta(o);
+        const soco = o.t < Q ? 0 : Math.max(0, 1 - (o.t - Q) / 0.16);
         m.position.set(o.at.x, 9 * (1 - f * f) - h * 0.09 * f - Math.max(0, (k - 0.72) / 0.28) ** 2 * (h + 0.3), o.at.z);
         m.rotation.set(o.tomba * (0.25 + f * 0.5), o.rot, (1 - f) * 0.7 + o.tomba * 0.5 * f);
         m.scale.set(o.s.x * (1 + soco * 0.12), o.s.y * (1 - soco * 0.16), o.s.z * (1 + soco * 0.12));
+        if (o.from && f < 1) {
+          // arremesso: sai da mão, sobe em arco, roda no ar e chega onde o vermelho está
+          m.position.set(o.from.x + (o.at.x - o.from.x) * f, o.from.y * (1 - f) + sin(f * PI) * 2.6, o.from.z + (o.at.z - o.from.z) * f);
+          m.rotation.set(o.tomba * f + (1 - f) * 7, o.rot, (1 - f) * 3), m.scale.multiplyScalar(0.55 + 0.45 * Math.min(1, f * 2.2));
+        }
+      } else if (o.mode === "rola") {
+        const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+        const b = g.boundingBox!, c = b.getCenter(new THREE.Vector3()).multiply(o.s), raio = ((b.max.z - b.min.z) / 2) * o.s.z, d = o.at.clone().sub(o.from!), L = d.length(), p = o.from!.clone().addScaledVector(d, k), frente = d.normalize(), lado = new THREE.Vector3(frente.z, 0, -frente.x), deitado = b.max.x - b.min.x > (b.max.z - b.min.z) * 1.5;
+        // o eixo do que rola fica atravessado: no tronco é o x do modelo, no resto é a altura
+        const X = deitado ? lado : new THREE.Vector3(0, 1, 0), Y = deitado ? new THREE.Vector3(0, 1, 0) : lado, q = new THREE.Quaternion().setFromAxisAngle(lado, (k * L) / Math.max(0.3, raio)).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y))));
+        m.quaternion.copy(q), m.position.copy(p).setY(raio + Math.abs(sin(k * 9)) * 0.12).sub(c.applyQuaternion(q));
+        if (rnd() < dt * 40) this.vfx.puff({ pos: p.clone().setY(0.2), vel: new THREE.Vector3((rnd() - 0.5) * 2, 0.8, (rnd() - 0.5) * 2), color: "#b9a68a", color2: "#6f6251", life: 0.5, size: 13, drag: 3, fumo: true });
       } else if (o.mode === "sobe") {
         const u = Math.min(1, o.t / 0.11), over = u < 1 ? u * u * 1.16 : 1 + 0.16 * Math.max(0, 1 - (o.t - 0.11) / 0.14), d = k > 0.7 ? (k - 0.7) / 0.3 : 0;
         m.position.set(o.at.x, -d * d * (medidaAlta(o) + 0.2), o.at.z);
         m.rotation.set(o.tomba, o.rot, 0, "YXZ"), m.scale.y *= Math.max(0.05, over);
       } else {
-        m.position.lerpVectors(o.from!, o.at, k).setY(o.from!.y * (1 - k * k) + sin(k * PI) * 0.5);
-        m.rotation.set(0, Math.atan2(o.at.x - o.from!.x, o.at.z - o.from!.z) + o.t * 16 * (o.r ? 1 : 0), 0);
+        const reto = o.m.userData.reto as number | undefined;
+        m.position.lerpVectors(o.from!, o.at, k).setY(reto ? o.from!.y * (1 - k * 0.75) : o.from!.y * (1 - k * k) + sin(k * PI) * 0.5);
+        if (reto) m.quaternion.setFromUnitVectors(new THREE.Vector3(0, reto, 0), o.at.clone().sub(o.from!).setY(-o.from!.y * 0.75).normalize());
+        else m.rotation.set(0, Math.atan2(o.at.x - o.from!.x, o.at.z - o.from!.z) + o.t * 16 * (o.r ? 1 : 0), 0);
         if (rnd() < dt * 50) this.vfx.spark({ pos: m.position.clone(), vel: new THREE.Vector3(0, 0.3, 0), color: "#ffffff", color2: o.color, life: 0.35, size: 7, drag: 1 });
       }
     }
@@ -446,5 +460,8 @@ export class GolpesFx {
     this.fios = [];
   }
 }
+const RETO: Record<string, number> = { punhal: 1, virote: 1, talher: 1, lanca: 1, flecha: -1, prego: -1 }; // voa de ponta: onde fica a ponta no modelo
 const QUEDA = 0.36; // segundos caindo
+const PORTE: Record<string, number> = { bala: 0.4, lingote: 0.5, femur: 0.8, rede: 0.95 }; // arremesso menor (ou maior) que o normal
+const VOO = 0.5; // segundos da mão até o chão
 const medidaAlta = (o: Obj) => { const g = o.m.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox!.max.y * o.s.y; };

@@ -3,6 +3,7 @@ import { BICHOS } from "./index";
 import { E, mistura, type Bone, type Def, type V3 } from "./base";
 import { ENFEITES, enfeitar } from "./enfeites";
 import { batty } from "./aves";
+import { GOLPES_NOVOS } from "./chefes-golpes";
 import { spider } from "./insetos";
 import { espalhaPelo } from "./pelo";
 import { skinBones } from "./pele";
@@ -102,7 +103,8 @@ const DEFS: Record<string, () => Def> = {
   aranha: () => spider({ c: "#6a5448", d: "#2f2624", l: "#8f745c", mark: "#e0683a", eye: "#ffe08a", mk: "flor", scale: 1.05 }), esqueleto: () => detalhaOssos(bones(), false), "soldado-ossos": () => detalhaOssos(bones("soldado"), false), "arqueiro-ossos": () => detalhaOssos(bones("arqueiro"), false), remador: () => detalhaOssos(bones("remador"), false), ...BICHOS };
 
 export const temBicho = (id: string) => id in DEFS;
-export const defDe = (body: string): Def => DEFS[body]();
+// os golpes de arma e de corpo dos chefes ficam num arquivo só deles (chefes-golpes.ts) e entram por cima
+export const defDe = (body: string): Def => { const d = DEFS[body](), n = GOLPES_NOVOS[body]; return n ? { ...d, acts: { ...d.acts, ...n } } : d; };
 export function esculpeBicho(body: string, id: string): THREE.BufferGeometry {
   if (body.startsWith("fera:")) return esculpeFera(body.slice(5), id);
   const def = DEFS[body]();

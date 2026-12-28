@@ -33,6 +33,7 @@ export interface MonsterSim {
   cast?: number; // preparando um golpe especial: quantos segundos ele leva
   act?: string; // golpe de chefe em andamento (qual pose usar)
   vez?: number; // quantas vezes já emendou o mesmo golpe: a pose pode mudar de uma pra outra
+  corta?: boolean; // golpe de varrer: repetido, a arma volta pelo mesmo caminho
   prep?: number; // preparo do golpe comum desta vez (chefe bate em sequência: dois rápidos e um pesado)
   onda?: number; // conta as pancadas de um golpe em série: o corpo repete o esforço em cada uma
   gap?: number; // segundos entre elas

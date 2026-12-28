@@ -15,7 +15,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 // junta só o que tem tabela, na mesma ordem de carga do jogo
 const DIR = path.resolve("node_modules/.cache/confere-sons");
 const ENTRA = `import "/src/game/Game.ts";
-export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe } from "/src/game/audio.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { MAPA, CAVERNA, DENTRO } from "/src/game/sonoplasta.ts";
+export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe } from "/src/game/audio.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { defDe, temBicho } from "/src/game/bichos/esculpe.ts"; export { MAPA, CAVERNA, DENTRO } from "/src/game/sonoplasta.ts";
 export { REACAO } from "/src/sim/data/mecanicas.ts"; export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
 await build({
   logLevel: "error",
@@ -25,7 +25,7 @@ await build({
 const falta = [], diz = (q) => falta.push(q);
 const conta = {};
 {
-  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS, REACAO } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
+  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS, REACAO, defDe, temBicho } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
 
   // monstros e chefes: família de voz, e gravação pra cada fala dela
   for (const id of semVoz()) diz(`monstro "${id}" sem voz: ponha em FAMILIA (src/game/vozes.ts)`);
@@ -89,6 +89,20 @@ const conta = {};
   // efeitos citados direto no código
   for (const f of ["audio.ts", "vozes.ts", "ambiente.ts"]) for (const [, r] of fs.readFileSync("src/game/" + f, "utf8").matchAll(/\btoca\("([^"]+)"/g)) if (!r.endsWith("-")) for (const [id] of receita(r)) temSom(id) || diz(`${f}: falta a gravação "${id}"`);
 
+  // ritmo de chefe (BESTIARIO.md): todo golpe tem pose, e do céu só cai o que alguém ou alguma coisa derruba, no máximo uma vez por chefe
+  {
+    const CEU = new Set(["flecha", "estalactite", "bloco"]);
+    let n = 0;
+    for (const m of Object.values(MONSTERS)) {
+      if (!m.phases) continue;
+      const b = m.body ?? m.id, a = temBicho(b) ? defDe(b).acts ?? {} : null, l = (m.moves ?? []).flatMap((q) => [q, q.then].filter(Boolean)), cai = l.flatMap((q) => (q.v ?? "").match(/\bcai:[a-z-]+/g) ?? []);
+      n += l.length;
+      if (a) for (const q of l) a[q.id] || diz(`chefe "${m.id}": golpe "${q.name}" sem pose ("${q.id}")`);
+      for (const c of cai) CEU.has(c.slice(4)) || diz(`chefe "${m.id}": "${c}" cai do céu sem ninguém derrubar (use joga:, rola: ou gancho:)`);
+      if (cai.length > 1) diz(`chefe "${m.id}": ${cai.length} golpes caindo do céu (no máximo um)`);
+    }
+    conta["poses de chefe"] = n;
+  }
   // toda gravação usada tem página de origem e autor em CREDITOS.md
   const R = JSON.parse(fs.readFileSync("tools/sons.json", "utf8")), cred = fs.readFileSync("CREDITOS.md", "utf8"), fontes = new Set();
   for (const v of Object.values(R.sons)) for (const c of v[3]) for (const l of c) fontes.add(l[0]);
@@ -98,7 +112,7 @@ const conta = {};
   conta.gravações = fontes.size;
 }
 if (falta.length) {
-  console.error("\nTem coisa muda no jogo (regra em SOM.md):\n" + falta.map((q) => "  - " + q).join("\n") + "\n");
+  console.error("\nTem coisa muda ou fora da regra no jogo (SOM.md; chefes: BESTIARIO.md):\n" + falta.map((q) => "  - " + q).join("\n") + "\n");
   process.exit(1);
 }
 console.log("Sons conferidos: " + Object.entries(conta).map(([k, n]) => `${n} ${k}`).join(", ") + ". Nada mudo.");

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { MonsterSim } from "../sim/monsterAI";
 import { animeMaterial } from "./materials";
 import { ENFEITES } from "./bichos/enfeites";
-import { E, type Act, type Def } from "./bichos/base";
+import { E, type Act, type Def, type V3 } from "./bichos/base";
 import { defDe, temBicho } from "./bichos/esculpe";
 import { CorpoHeroi, preparaCorpo, temFigurino } from "./corpo-heroi";
 import { VAZIA } from "./bichos/pele";
@@ -148,7 +148,7 @@ export class CreatureView {
     this.face += giro;
     const dead = st === "dead";
     const cheio = s.cast ?? s.prep ?? s.tpl.windup, k = st === "windup" ? s.t / cheio : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
-    if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.def.acts?.[(s.vez ?? 0) % 2 ? s.act + "@" : ""] ?? this.def.acts?.[s.act ?? ""] ?? null), (this.actT = s.act === "brado" ? 0 : -1), s.act && !s.act.startsWith("bate") && this.corpo?.grita(s.act === "brado" ? 1.4 : 0.9);
+    if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.pega(s.act ?? "", (s.vez ?? 0) % 2 === 1)), (this.actT = s.act === "brado" ? 0 : -1), s.act && !s.act.startsWith("bate") && this.corpo?.grita(s.act === "brado" ? 1.4 : 0.9);
     if (dead || (st === "hit" && this.actT < 0)) this.act = null;
     const pose = { t: this.t, phase: this.phase, run: this.run, st: this.act && !dead ? "recover" : st, k: Math.min(1, max(0, k)), B: this.B, root: this.root };
     this.def.anim(pose);
@@ -189,6 +189,16 @@ export class CreatureView {
       if (f.active) f.color.set(this.sim.tom ?? "#ffe6c0"), f.push(base, fim, this.t);
       f.update(this.t);
     });
+  }
+  // a pose do golpe. Na repetição vale a de volta (`"id@"`); golpe de varrer sem ela volta pelo mesmo caminho, do fim pro começo
+  private pega(id: string, bis: boolean): Act | null {
+    const l = this.def.acts, a = l?.[id];
+    if (!l || !a) return null;
+    if (!bis || (!l[id + "@"] && !this.sim.corta)) return a;
+    return (l[id + "@"] ??= { ...a, b: Object.fromEntries(Object.entries(a.b ?? {}).map(([i, f]) => {
+      const p = f[0], q = f[1] ?? f[0], r = f[2] ?? q, perna = +i >= 7 && +i <= 10;
+      return [i, perna ? f : +i === 1 ? [[p[0], r[1], r[2]], [q[0], p[1] * 0.85, p[2]], [r[0], p[1] * 0.4, 0]] : [[r[0], r[1], r[2]], [p[0] * 0.8, p[1], p[2]], [p[0] * 0.6, p[1] * 0.7, p[2] * 0.7]]] as [string, V3[]];
+    })) });
   }
   private depth(i: number) {
     let d = 0;

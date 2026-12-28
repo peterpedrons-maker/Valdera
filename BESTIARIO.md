@@ -21,11 +21,13 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
 
 - **Chefe bate com o que tem na mão ou com o corpo.** Arma, corrente, ombro, dente. Coisa caindo do céu só quando alguém ou algo de verdade a derruba, e no
   máximo um golpe assim por chefe. Nunca comida, enfeite ou objeto miúdo.
+- **O que ele arremessa sai da mão dele** (`joga:` em `golpes-fx.ts`): faz a curva no ar e chega com a pancada. Rola pelo chão: `rola:`. Vai na corrente e volta:
+  `gancho:`. Voa de ponta, sem girar: `voa:` com o objeto em `RETO`. Cair do céu (`cai:`) é só flecha de aliado, teto e muro que desabam (`tools/confere-sons.mjs` barra o resto).
 - **Aviso curto e justo**: escreva `w` normalmente em `chefes.ts`; `preparo` (`src/sim/bicho.ts`) encolhe e nunca passa do que dá pra sair andando.
 - **Não para**: golpe comum em sequência (dois rápidos e um pesado, `bate`), um passo em volta de você depois dela (`rodeia`), vem atrás se você sai no meio
   de uma sequência (`follow`), e continua lutando enquanto a chuva dele cai (`SOLTO`).
 - **O corpo mostra a força**: a pose vai carregando até a pancada, desce junto com o dano e repete o esforço em cada queda da série (`play` em `creature.ts`); a
-  arma deixa rastro. Golpe que repete (`again`) ganha pose de volta: `"id@"`.
+  arma deixa rastro. Golpe que repete (`again`) volta pelo mesmo caminho sozinho; se quiser outra pose, escreva `"id@"`.
 - **Confira numa luta de verdade**, não em golpe solto: `node tools/filma-chefe.mjs`. Dificuldade se mede com as oito classes, antes e depois.
 
 ## Continente
@@ -138,10 +140,10 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
 | Serragem Viva | Coisa | Redemoinho de pó: cega e escapa da lâmina |
 | Lâmina Solta | Coisa | Fita de aço que rasteja e dá o bote em linha reta |
 | Caixão Enraizado | Coisa | Parece mais um da fila; a raiz prende o pé e a tampa bate |
-| **Tibúrcio, do Cabo de Cá** | Chefe 31 | Serra de dois cabos com um dono só: vai e vem, tora que rola, serragem na cara, cunha que sai do chão; na segunda fase, "Puxa daí!" traz você pra perto e racha no meio |
-| **Barroso** | Chefe 31 | O oitavo boi, com a canga rachada: chifrada que empurra, corrida em linha, o piso da roda levantando em faixas, lampião no chifre; no fim, bate por oito |
-| **Dorvalina, a Vigia de Dentro** | Chefe 32 | Alabarda e lampião: ronda, facho que cega, **dois longos e um curto** na corneta, cerco de lanças; chama a turma da noite |
-| **Mestre Olegário** | Chefe 32 | **Tira a medida** (prende) **e põe a tampa** (sai de baixo!), prego por prego, a encomenda em xadrez, a Mãe pegando de volta e, no fim, a serra que não para |
+| **Tibúrcio, do Cabo de Cá** | Chefe 31 | Serra de dois cabos com um dono só: vai e vem, tora que rola, serragem na cara, cunha e marreta que racham o piso; na segunda fase, "Puxa daí!" traz você pra perto e racha no meio |
+| **Barroso** | Chefe 31 | O oitavo boi, com a canga rachada: chifrada que empurra, corrida em linha, a roda passando em faixas, lampião no chifre; no fim, bate por oito |
+| **Dorvalina, a Vigia de Dentro** | Chefe 32 | Alabarda e lampião: ronda, facho que cega, **dois longos e um curto** na corneta, volta inteira de alabarda; chama a turma da noite |
+| **Mestre Olegário** | Chefe 32 | **Tira a medida** (prende) **e fecha** (salta em cima: sai de baixo!), prego por prego arremessado, a encomenda de um lado e do outro, a Mãe pegando de volta e, no fim, a serra que não para |
 
 ### Casulos do Breu ✅ (masmorra de especialidade da Mata do Breu, 33–35)
 
@@ -156,8 +158,8 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
 | Carretel Solto | Coisa | Rola em linha reta; quebrado, solta os aranhiços que moravam dentro |
 | **Gaspar, o Cordoeiro** | Chefe 33 | Chicote de corda; dez passos pra trás puxando você, **e o tranco**; na segunda fase, o nó de dezoito pernas |
 | **Quirino, o Armador** | Chefe 34 | Boca de ferro na corrente, armadilhas em xadrez, a rede **e o fosso**, o pio que chama os cães; no fim, todas de uma vez |
-| **A Rendeira** | Chefe 34 | Cega: apalpa, derruba bilros, faz o ponto miúdo no chão, embala e canta; **segue o guizo** em linha reta |
-| **Mestra Leocádia, a Caçadora-Mor** | Chefe 35 | Arco longo: flecha de fio, três de uma vez; **apaga a luz e atira no escuro**; acorda quem dorme e, no fim, os quarenta lampiões caem |
+| **A Rendeira** | Chefe 34 | Cega: apalpa, crava perna por perna, faz o ponto miúdo no chão, embala e canta; **segue o guizo** em linha reta |
+| **Mestra Leocádia, a Caçadora-Mor** | Chefe 35 | Arco longo: flecha de fio, três de uma vez; **apaga a luz e atira no escuro**; acorda quem dorme e, no fim, atira quarenta pro alto |
 
 ### Castelo dos Desertores ✅ (masmorra de especialidade dos Campos de Altamonte, 38–40)
 
@@ -171,7 +173,7 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
 | Ganso de Guarda | Bicho | Apanhou, grita, e quem estiver perto acorda; beliscão que sangra |
 | Escorpião de Muralha | Coisa | Balista com um homem só. Não anda; a lança empurra três passos |
 | **Fabrício, o Despenseiro** | Chefe 38 | Três pancadas com o travessão da balança; **joga o gancho, puxa você e corta com o facão**; investe de barriga; roda o contrapeso na corrente, cada volta mais longe; varre brasa do fogão. No fim perde a conta e vem cortando |
-| **O Quadrado** | Chefe 39 | Seis homens num corpo só: fecham, avançam, giram, deitam as lanças em estrela; escudo em cima que apara; no fim, **o telhado de escudos cai** |
+| **O Quadrado** | Chefe 39 | Seis homens num corpo só: fecham, avançam, giram, deitam as lanças em estrela; escudo em cima que apara; no fim, **o telhado de escudos bate no chão** |
 | **Anselma, a Tamboreira** | Chefe 39 | Cada golpe é um toque: a batida abre em três ondas, a marcha varre em faixas, a troca de turno inverte o xadrez; no fim, sem pausa |
 | **Tomás de Altamonte** | Chefe 40 | A esgrima do pai; o brasão riscado arremessado; a contradança a dois sem par; **atravessa o salão três vezes de espada na frente**; varre a ponte com o corpo inteiro e solta a corrente |
 
@@ -185,8 +187,8 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
 | Massa Azeda | Coisa | Fermento do ano da cheia, de tampa na cabeça: gruda no pé e, morta, cresce de novo em duas |
 | Pitu de Loca | Bicho | Fecha a casca e quase não sente; a pinça prende |
 | Bagre-Andejo | Bicho | Anda na nadadeira, em bando; o bigode dá choque |
-| **Balbina, a Peneireira** | Chefe 35 | Levanta farinha e risca a pá no chão: **o pó pega fogo**. Peneira feito disco, malha em xadrez, chuva de saco |
-| **O Casal** | Chefe 36 | Duas mós num eixo só: afastam-se e batem, rolam pela rampa, giram pra esquerda e puxam você pro meio |
+| **Balbina, a Peneireira** | Chefe 35 | Levanta farinha e risca a pá no chão: **o pó pega fogo**. Peneira feito disco, pá de grão em três golpes, saco arremessado |
+| **O Casal** | Chefe 36 | Duas mós num eixo só: afastam-se e batem, rolam pela rampa, giram pra esquerda e puxam você pro meio; no fim, soltam as mós rolando |
 | **O Cevado** | Chefe 36 | Suga, desaba de barriga, solta choque pelos seis bigodes e remexe o fundo do tanque |
 | **Damásia, a Moleira** | Chefe 37 | Luta com a manivela arrancada: fecha a comporta em volta de você e a água desce; no fim, "Prendam o ar!": só escapa quem encosta nela |
 

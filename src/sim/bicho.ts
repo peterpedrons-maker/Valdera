@@ -25,7 +25,7 @@ const queda = (W: TileWorld, formas: Forma[], t = 0): Queda => ({ formas, t, til
 // golpe de uma pancada só. Nulo: daqui não alcança
 function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
   const me = W.me, R = q.r ?? 1, a = Math.atan2(me.x - m.x, me.z - m.z);
-  if (!W.sees(m.x, m.z, me.x, me.z) || (q.go === "pula" && dist < 2)) return null;
+  if (!W.sees(m.x, m.z, me.x, me.z) || (q.go === "pula" && dist < 2 && !(m.sim.tpl.phases && (m.emenda || m.pulou)))) return null;
   const pega = (f: Forma[]) => (f.some((o) => dentro(o, me.x, me.z)) ? queda(W, f) : null); // só começa se for pegar quem está ali
   switch (q.s) {
     case "alvo": return dist > R ? null : queda(W, [disco(me.x, me.z, 0.62)]);
@@ -178,6 +178,7 @@ function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
   m.sim.vez = m.sim.act === q.id && m.emenda ? (m.sim.vez ?? 0) + 1 : 0;
   m.sim.act = q.id;
   m.sim.tom = colorOf(q);
+  m.sim.corta = q.s === "arco" || q.s === "meia" || q.s === "leque";
   m.sim.gap = l.length > 1 ? l[1].t : 0;
   m.sim.actN = (m.sim.actN ?? 0) + 1;
   m.hold = 0;
@@ -185,7 +186,7 @@ function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
     W.marks.push({ mob: m, tiles: o.tiles, formas: o.formas, t: w + o.t, kind: "onda", power: q.p, move: q });
     W.events.push({ k: "mark", id: m.id, tiles: o.tiles, formas: o.formas, t: w + o.t, color: colorOf(q), move: q });
   }
-  if (l.length > 1) m.hold = SOLTO.has(q.s) && m.sim.tpl.phases ? 0.25 : fim + 0.12;
+  if (l.length > 1) m.hold = SOLTO.has(q.s) && m.sim.tpl.phases && !q.v?.includes("joga:") ? 0.25 : fim + 0.12;
 }
 // outra onda do mesmo golpe
 export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
@@ -201,8 +202,11 @@ export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: For
 function follow(W: TileWorld, m: Mob, q: Move) {
   const o = q.again ? { ...q, again: q.again - 1, w: Math.max(0.45, q.w * 0.72), call: undefined } : q.then;
   if (!o || W.me.dead || m.stun > 0) return;
+  m.emenda = true;
   const l = quedas(W, m, o, cheb(m.x, m.z, W.me.x, W.me.z));
-  if (l) return (m.emenda = true), begin(W, m, o, l), void (m.emenda = false);
+  if (l) begin(W, m, o, l);
+  m.emenda = false;
+  if (l) return;
   // você saiu do alcance no meio da sequência: ele vem atrás e continua
   if (!m.sim.tpl.phases || !CORPO.has(o.s) || o.go || m.rootT > 0 || (m.segue ?? 0) >= 2) return;
   const me = W.me, to = DIRS.map(([a, b]): T => [me.x + a, me.z + b]).filter(([x, z]) => W.free(x, z) && cheb(x, z, m.x, m.z) <= 4 && W.sees(m.x, m.z, x, z)).sort((a, b) => Math.hypot(a[0] - m.x, a[1] - m.z) - Math.hypot(b[0] - m.x, b[1] - m.z))[0];

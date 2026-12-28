@@ -6,7 +6,7 @@ import type { VFX } from "./vfx";
 // Chão perigoso (fogo, veneno, gelo, sombra) e o que os monstros deixaram no jogador. A regra está em
 // src/sim/bicho.ts; aqui é só o desenho.
 const LOOK: Record<Pool, { a: string; b: string; op: number; up: number }> = {
-  fogo: { a: "#ff5a1a", b: "#ffd04a", op: 0.5, up: 1.7 }, veneno: { a: "#6ab82a", b: "#d0ff6a", op: 0.46, up: 0.7 }, gelo: { a: "#9adcff", b: "#ffffff", op: 0.5, up: 0.3 }, sombra: { a: "#1a0e2a", b: "#8a5ac0", op: 0.68, up: 0.5 },
+  fogo: { a: "#ff8c1a", b: "#ffd04a", op: 0.4, up: 1.7 }, veneno: { a: "#6ab82a", b: "#d0ff6a", op: 0.46, up: 0.7 }, gelo: { a: "#9adcff", b: "#ffffff", op: 0.5, up: 0.3 }, sombra: { a: "#1a0e2a", b: "#8a5ac0", op: 0.68, up: 0.5 },
 };
 export const ILLS: Record<string, { name: string; text: string; color: string }> = {
   slow: { name: "Lento", text: "Você anda mais devagar.", color: "#8ac8ff" },
@@ -38,7 +38,8 @@ export function ills(W: TileWorld) {
   return l;
 }
 
-const GEO = new THREE.CircleGeometry(0.62, 18).rotateX(-Math.PI / 2);
+// mancha redonda e torta, um pouco maior que o quadrado: as vizinhas se juntam numa poça só, sem canto
+const GEO = (() => { const g = new THREE.CircleGeometry(0.68, 18).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 1; i < p.count - 1; i++) { const k = 1 + Math.sin(i * 2.4) * 0.07 + Math.sin(i * 1.1) * 0.06; p.setXYZ(i, p.getX(i) * k, 0, p.getZ(i) * k); } p.setXYZ(p.count - 1, p.getX(1), 0, p.getZ(1)); return g; })();
 export class Ground {
   private list = new Map<number, THREE.Mesh>();
   constructor(private scene: THREE.Scene, private vfx: VFX, private world: TileWorld) {}
