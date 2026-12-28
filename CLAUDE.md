@@ -63,7 +63,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Casa em que se entra pede chão plano** embaixo dela inteira (`PLANOS_X` do mapa): no morro a parede fura o telhado.
 
-- **Lugar vazio se resolve com bicho, não com enfeite.** Área aberta sem nada pra fazer pede inimigo do nível dela (3 a 6 por tela, fora da estrada), não cerca, lavoura ou casa. Em volta de Tresvias quem faz isso é `SOLTOS`, em `src/sim/data/vale.ts`.
+- **Início de jogo é pra matar logo:** o jogador novo vê inimigo em poucos passos da cidade (`SOLTOS`, em `src/sim/data/vale.ts`; REGRAS.md, "O primeiro minuto"). Lugar de início vazio se resolve com bicho do nível dele, não com cerca, lavoura ou casa. Isso vale pro começo: o resto do mapa não é pra lotar.
 - **Todo lugar conta uma história** (regra em MUNDO.md): nada entra no cenário sem motivo; textos dos marcos em `src/sim/data/notas.ts`.
 
 - **Mina do Corvo** (masmorra 14–18): planta feita à mão e história em `src/sim/data/mina.ts`, desenho das peças em `src/game/mina.ts`, montada por `caves.ts`/`cave.ts` (estilo `mina`).

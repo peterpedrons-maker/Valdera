@@ -999,11 +999,12 @@ Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 
 **Água é barreira.** Ninguém entra nela, nem monstro: rio, lago, brejo, canal e tanque. Pisa-se só na beirinha molhada, na areia e no barro. Atravessa-se por ponte, dique ou tábua.
 Pesca-se da margem, com o cardume a até três quadrados, e só na parte funda: no raso não há peixe. Barco, se vier, é outro sistema.
 
-### Bichos soltos: o que vive entre um spot e outro
-Em volta de Tresvias, o campo entre os spots também tem caça: bandos de um a três, espalhados por igual, fora da estrada (`SOLTOS`, em
-`src/sim/data/vale.ts`). Quem é depende do chão: ratazana perto do trigo, vespa na flor, raposa e lobo na mata, javali no campo aberto. O nível sobe
-com a distância do portão: 1 e 2 na saída, 2 e 3 mais adiante, até 4 a 6 na beirada. Voltam em menos de um minuto, num ponto qualquer do
-pedaço deles e nunca em cima do jogador. Não têm líder nem bônus: isso continua sendo o que o spot tem de especial.
+### O primeiro minuto: bichos soltos na saída da cidade
+Quem acabou de criar o personagem vê o que matar **em poucos passos** (26 da praça, uns 6 segundos), sem caminhada longa antes da primeira luta.
+- **Campo do portão** (`SOLTOS`, em `src/sim/data/vale.ts`): ratazanas e vespas de nível 1, uma a uma, dos dois lados da estrada, desde a última casa. São de 2 a 6 na tela.
+- **Dali até uns 140 passos**, o campo segue povoado, cada vez mais ralo, dos níveis 1 a 3: ratazana no trigo, vespa na flor, raposa e lobo na mata.
+- **Mais longe, só os spots.** O mapa não é lotado de bicho por todo lado: campo aberto entre um lugar de caça e outro é de propósito.
+- Voltam em menos de um minuto, nunca em cima do jogador, e não têm líder nem bônus.
 
 ### Spots: os lugares fixos de caça
 

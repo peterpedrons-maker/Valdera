@@ -404,21 +404,30 @@ export const SPAWN_ZONES: SpawnZone[] = [
   { monster: "orelha-cortada", x: 292, z: -314, radius: 9, groups: 1, groupSize: [1, 1], respawn: 5400, levels: [12, 12] },
   { monster: "presa-de-ferro", x: 190, z: -28, radius: 11, groups: 1, groupSize: [1, 1], respawn: 4200, levels: [11, 11] },
 ];
-// bichos soltos em volta de Tresvias: entre um spot e outro sempre tem o que caçar. Quem é depende do lugar (rato no trigo, vespa na flor,
-// raposa e lobo na mata, javali no campo aberto) e o nível sobe com a distância do portão. Fora da estrada: quem só quer passar, passa.
-const SOLTO_X = 10, SOLTO_Z = 8;
+// bichos soltos na saída de Tresvias: quem acabou de começar vê o que matar em poucos passos, sem maratona. O CAMPO DO PORTÃO (rato e vespa de
+// nível 1, um a um, dos dois lados da estrada) começa logo depois da última casa; dali até ~140 passos o campo segue povoado, cada vez mais
+// ralo, e depois quem manda são os spots. Quem é depende do lugar: rato no trigo, vespa na flor, raposa e lobo na mata.
+const SOLTO_X = 10, SOLTO_Z = 8, SOLTO_ATE = 140;
 function soltos(): SpawnZone[] {
   const l: SpawnZone[] = [], spots = SPAWN_ZONES.filter((q) => q.spot), acaso = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  // campo do portão
+  for (let j = 0, z0 = 441; z0 > 392; z0 -= 6, j++)
+    for (let i = -5; i <= 5; i++) {
+      const x = Math.round(roadX(z0) + (i + (j % 2) / 2) * 7 + (acaso(i + 9, j) - 0.5) * 3), z = Math.round(z0 + (acaso(j, i + 30) - 0.5) * 3);
+      if (onRoad(x, z, 1.6) || CASAS.some((c) => Math.abs(x - c.x) < c.W / 2 + 3 && Math.abs(z - c.z) < c.D / 2 + 3)) continue;
+      l.push({ monster: z < 432 && acaso(Math.floor(i / 2), j) > 0.62 ? "vespa-trigal" : "ratazana", x, z, radius: 2, groups: 1, groupSize: [1, 1], respawn: 14, levels: z > 415 ? [1, 1] : [1, 2] });
+    }
+  const portao = l.slice();
   for (let j = 0, z0 = 318; z0 < 462; z0 += SOLTO_Z, j++)
     for (let i = -27; i <= 27; i++) {
       const x = Math.round((i + (j % 2) / 2) * SOLTO_X + (acaso(i, j) - 0.5) * 5), z = Math.round(z0 + (acaso(j, i + 50) - 0.5) * 4), d = Math.hypot(x, z - 455);
-      if (d < 26 || fora("vale", x, z) > -7 || onRoad(x, z, 3.5) || deepWater(x, z, 3) || CASAS.some((c) => Math.abs(x - c.x) < 11 && Math.abs(z - c.z) < 10)) continue;
+      if (d < 26 || d > SOLTO_ATE || (d > 100 && acaso(i, j + 80) < 0.4) || portao.some((q) => Math.hypot(q.x - x, q.z - z) < 8) || fora("vale", x, z) > -7 || onRoad(x, z, 3.5) || deepWater(x, z, 3) || CASAS.some((c) => Math.abs(x - c.x) < 11 && Math.abs(z - c.z) < 10)) continue;
       if (spots.some((q) => Math.hypot(x - q.x, z - q.z) < q.radius + 3)) continue;
       const trigo = WHEAT_FIELDS.some((f) => x > f.x0 - 8 && x < f.x1 + 8 && z > f.z0 - 8 && z < f.z1 + 8), r = acaso(Math.floor(i / 2 + 0.5 * (j % 3)) + 90, Math.floor(j / 2) + 7);
-      const lv: P2 = d < 85 ? [1, 2] : d < 150 ? [2, 3] : d < 230 ? [3, 5] : [4, 6];
-      const quem = trigo ? (lv[0] < 4 ? "ratazana" : "javali") : forest(x, z) > 0.3 ? (lv[0] < 2 ? "ratazana" : r < 0.5 ? "raposa" : "lobo") : flowersAt(x, z).d > 0.4 ? "vespa-trigal"
-        : lv[0] < 2 ? (r < 0.6 ? "ratazana" : "vespa-trigal") : lv[0] < 3 ? (r < 0.35 ? "lobo" : r < 0.6 ? "raposa" : r < 0.8 ? "ratazana" : "vespa-trigal") : lv[0] < 4 ? (r < 0.45 ? "lobo" : r < 0.7 ? "raposa" : "vespa-trigal") : r < 0.5 ? "javali" : r < 0.8 ? "lobo" : "raposa";
-      l.push({ monster: quem, x, z, radius: 4, groups: 1, groupSize: d < 60 || quem === "javali" || quem === "raposa" ? [1, 1] : quem === "vespa-trigal" || quem === "ratazana" ? (lv[0] < 2 ? [1, 2] : [1, 3]) : [1, 2], respawn: 24, levels: quem === "javali" ? [4, 6] : lv });
+      const lv: P2 = d < 85 ? [1, 2] : [2, 3];
+      const quem = trigo ? "ratazana" : forest(x, z) > 0.3 ? (lv[0] < 2 ? "ratazana" : r < 0.5 ? "raposa" : "lobo") : flowersAt(x, z).d > 0.4 ? "vespa-trigal"
+        : lv[0] < 2 ? (r < 0.6 ? "ratazana" : "vespa-trigal") : r < 0.35 ? "lobo" : r < 0.6 ? "raposa" : r < 0.8 ? "ratazana" : "vespa-trigal";
+      l.push({ monster: quem, x, z, radius: 4, groups: 1, groupSize: d < 60 || quem === "raposa" ? [1, 1] : quem === "vespa-trigal" || quem === "ratazana" ? (lv[0] < 2 ? [1, 2] : [1, 3]) : [1, 2], respawn: 24, levels: lv });
     }
   return l;
 }
