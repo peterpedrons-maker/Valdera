@@ -22,6 +22,7 @@ await p.addInitScript((q) => {
   AudioNode.prototype.connect = function (n, ...r) { if (this instanceof AudioBufferSourceNode) this.__g = n; return co.call(this, n, ...r); };
   AudioBufferSourceNode.prototype.start = function (w = 0, o = 0) { if (V.on && this.buffer.duration < 20) V.log.push([this.buffer, w, o, this.playbackRate.value, this.__g?.gain?.value ?? 1]); st.call(this, 0, o); };
 }, +(process.env.QUALIDADE ?? 1));
+await p.routeWebSocket(/.*/, () => {}); // sem o aviso do vite: um arquivo salvo enquanto filma recomeçava a cena
 await p.goto(`http://127.0.0.1:${process.env.PORTA ?? 8085}/`);
 await p.getByRole("button", { name: /Campo de Prova/ }).click();
 await p.waitForFunction(() => window.__game?.world && !document.querySelector(".loading-screen"));
