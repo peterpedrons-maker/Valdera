@@ -250,6 +250,8 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Vigília** ✅ | Baixada dos Corvos, no leste | Vilarejo | Estalagem (Eulália), poção (Teófilo), missões, carroça (Percival) | Forja, depósito, runas |
 | **Boa Volta** ✅ | Mata do Breu, no norte | Vilarejo | Estalagem (Honorina), poção (Leôncio), missões, carroça (Galdino) | Forja, depósito, runas |
 | **Tabuado** ✅ | Brejo Fundo, no sudeste | Vilarejo | Estalagem (Doralice), poção (Domício), missões, canoa (Zenóbio) | Forja, depósito, runas |
+| **Bocaferro** ✅ | Minas de Ferrovale | Cidade | Forja, botica, depósito, estalagem, grifo, carroça | Runas: na capital |
+| **Toco Aceso** ✅ | Minas de Ferrovale, no noroeste | Vilarejo de goblins | Sopa (Caldo), poção (Mofa), missões, carroça (Dois-Cartões) | Forja, depósito, runas |
 | **Seara** ✅ | Campos de Altamonte, no noroeste | Vilarejo | Estalagem (Mafalda), poção (Zacarias), missões, carroça (Domingas) | Forja, depósito, runas |
 
 **Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
@@ -589,8 +591,51 @@ ocuparam o castelo, que ninguém arrematou. O conde bate no portão toda manhã,
 prata da casa ele escondeu nos chifres do touro mais bravo. A cidade é a **Vila da Penhora** (a governanta Leocádia, o leiloeiro Teobaldo, o
 Capitão Estevão e os onze que ficaram, o falcoeiro Isidoro, o toureiro Gregório, boticária, ferreiro, depósito, grifo, carroça e a menina Inês,
 que conta as etiquetas). Chega-se a pé pelo norte da Baixada, depois do Jardim das Estátuas. No **Castelo dos Desertores** a ponte está
-erguida, e se entra pela brecha da muralha, a leste do portão. A **Barreira de Ferrovale**, no noroeste, é a passagem que abre com as Minas. As cores são o azul e a prata
+erguida, e se entra pela brecha da muralha, a leste do portão. A **Barreira de Ferrovale**, no noroeste, é a passagem pras Minas de Ferrovale: está aberta. As cores são o azul e a prata
 da Coroa: inteiras na vila, desbotadas no que ficou pra trás.
+
+| | Minas de Ferrovale | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Lavra Rasa | 40–41 | 1 × Goblin de Turno | Experiência |
+| 2 | Pilha de Refugo | 40–41 | 2 × Goblin de Turno | +60% de ouro |
+| 3 | Barragem de Rejeito | 40–42 | 1 × Toupeira de Rocha | o dobro de chance de essência |
+| 4 | Casa de Pólvora | 41–42 | 2 × Goblin do Estopim | +80% de chance de pedra de refino |
+| 5 | Desvio dos Vagões | 41–42 | 1 × Carrinho Desgovernado | Experiência |
+| 6 | Boca Falsa | 41–42 | 3 × Morcego Cego | o dobro de chance de essência |
+| 7 | Britador | 41–43 | 1 × Golem de Ferro | +60% de chance de equipamento |
+| 8 | Fornos de Coque | 42–43 | 2 × Lampião Vivo | o dobro de chance de poção |
+| 9 | Balança do Fiscal | 42–43 | 2 × Goblin de Turno, 1 × Goblin do Estopim | +60% de ouro |
+| 10 | Pátio dos Dormentes | 42–43 | 2 × Carrinho Desgovernado | +80% de chance de pedra de refino |
+| 11 | Alojamento Vazio | 42–44 | 3 × Goblin de Turno | +60% de ouro |
+| 12 | Guindaste Torto | 42–44 | 1 × Goblin Feitor, 1 × Goblin de Turno | +60% de chance de equipamento |
+| 13 | Poço de Ferrugem | 43–44 | 2 × Toupeira de Rocha | o dobro de chance de essência |
+| 14 | Ponte de Trilho | 43–44 | 2 × Goblin do Estopim, 1 × Carrinho Desgovernado | +80% de chance de pedra de refino |
+| 15 | Respiros | 43–45 | 4 × Morcego Cego | o dobro de chance de essência |
+| 16 | Ferramentaria | 44–45 | 1 × Goblin Feitor, 2 × Goblin do Estopim | +80% de chance de pedra de refino |
+| 17 | Fundição Parada | 44–45 | 1 × Golem de Ferro, 2 × Lampião Vivo | +60% de chance de equipamento |
+| 18 | Terraços da Cava | 44–45 | 2 × Golem de Ferro | Experiência |
+| 19 | Grande Fole | 44–46 | 3 × Lampião Vivo | o dobro de chance de poção |
+| 20 | Veio Aberto | 45–46 | 2 × Toupeira de Rocha, 1 × Goblin de Turno | +60% de ouro |
+| 21 | Torre do Poço | 45–46 | 2 × Goblin Feitor | +60% de chance de equipamento |
+| 22 | Monte de Sucata | 45–46 | 2 × Golem de Ferro | +80% de chance de pedra de refino |
+| 23 | Ninhada de Escória | 45–47 | 1 × Filhote de Escória | o dobro de chance de essência |
+| 24 | Trilho Alto | 46–47 | 2 × Carrinho Desgovernado, 1 × Goblin do Estopim | Experiência |
+| 25 | Cinzeiro | 46–48 | 2 × Filhote de Escória | o dobro de chance de essência |
+| 26 | Rio de Escória | 47–48 | 2 × Filhote de Escória, 1 × Lampião Vivo | Experiência |
+| 27 | Salão do Turno | 47–48 | 2 × Goblin Feitor, 2 × Goblin do Estopim | +60% de chance de equipamento |
+
+**A história das Minas de Ferrovale.** É mapa de **criatura**: gente, só na cidade. A Liga vivia de ferro, e quando a guerra dobrou a encomenda
+mandou fundir uma máquina que cava sozinha, a **Broca**. Ela cavou o turno da noite, o domingo, o feriado, e ninguém achou onde desligar (o
+construtor entregou sem a alavanca, e com vergonha pôs a alavanca nas costas dela). No terceiro mês a Broca abriu a parede errada: do outro lado
+havia uma cidade de goblins, com lampião aceso, almoço no fogo e um aviso, "não cavar". Os mineiros largaram tudo e correram. Os goblins
+esperaram uma semana, por educação, entraram, acharam o livro de regras da mina e leram, rindo. De brincadeira, resolveram fazer. Ninguém
+lembra mais que era brincadeira: cumprem turno, batem ponto, multam atraso e tiram o dobro do ferro. E quem esquenta a fornalha lá embaixo é a
+**Dona Cinza**, que chegou antes de todo mundo e que o fogo da Liga acordou. A capital é **Bocaferro** (o fiscal Onofre, a Capitã Ivone, a
+ferreira Zuleica, o boticário Dorival, a estalajadeira Zoraide, Benedita, que faz café todo dia, Tibério da linha três, Ildefonso na fila do
+guichê, depósito, grifo, carroça e o menino Juca). O vilarejo é **Toco Aceso**, dos goblins que saíram do turno (Caldo, Mofa, Parafuso, Vovó
+Fagulha, Dois-Cartões e a menina Migalha). Chega-se a pé pela **Barreira**, no noroeste de Altamonte. O trilho vai do arco da Liga, no sul, até
+a **Boca dos Poços**, no norte, que está fechada para balanço até a masmorra ficar pronta. Do meio pra cima o chão é queimado. Vermelho de tijolo e
+latão são da Liga; verde e amarelo, dos goblins.
 
 ### A lista
 
@@ -606,7 +651,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Mata do Breu ✅ | Continente | 25–33 | Lobo Negro, Aranha Gigante, Viúva-Cinza e mais 3 |
 | Brejo Fundo ✅ | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
 | Campos de Altamonte ✅ | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
-| Minas de Ferrovale | Continente | 30–38 | Mineiro Corrompido, Morcego Cego, Golem de Ferro e mais 3 |
+| Minas de Ferrovale ✅ | Continente | 40–48 | Goblin de Turno, Goblin Feitor, Filhote de Escória e mais 7 |
 | Floresta Funda | Continente | 32–40 | Cervo Corrompido, Urso Negro, Tronco Vivo e mais 3 |
 | Salinas Mortas | Continente | 36–44 | Escorpião do Sal, Hiena, Abutre e mais 3 |
 | Subida do Passo | Continente | 40–48 | Carneiro da Serra, Lince, Montanhês Desgarrado e mais 3 |

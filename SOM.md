@@ -49,6 +49,7 @@ computador; tambor, sino, coro e harpa vêm dos mesmos instrumentos da música. 
   que as outras classes não baixam. A canção repete baixinho a cada 7 s de luta.
 - **Som novo**: ache uma gravação CC0 (OpenGameArt ou FSD50K), ponha o corte em `tools/sons.json`, rode `python3 tools/sons.py`, que corta,
   mistura, nivela e grava os pacotes em `src/assets/sons/` (`geral`, `bichos`, `lugar` e `golpes`, os de chefe; cada um só é baixado quando precisa), e anote em `CREDITOS.md`.
+  Só um som ou dois: `python3 tools/sons.py so nome nome` acrescenta (ou troca) esses e deixa os outros como estão, sem baixar o acervo inteiro.
   Outra licença, só com motivo e com o crédito junto.
 - No código, um som é uma receita em texto: `"corte@.2*.8^.95"` é o som `corte`, aos 0,2 s, com 80% do volume e o tom 5% mais grave.
 
@@ -79,6 +80,7 @@ O motivo lá-ré-mi-fá liga tudo: abre o menu em maior, aparece virado pra meno
 | `acampamento` | Posto, Pouso, Porteira, Porto, Penhora e acampamento do caçador | Um alaúde na fogueira, e uma ocarina que passa |
 | `serraria` | Serraria Velha | Trabalho que não acaba: a serra marca o compasso, o violoncelo carrega e a trompa do Simão chama de longe, dois longos e um curto, sem resposta |
 | `casulos` | Casulos do Breu | Cantiga de ninar de quem está acordada há quarenta e três anos, cantada de boca fechada pra não acordar ninguém. Uma corda de arco dedilha, um coração bate a cada dois compassos, e a melodia nunca chega na última nota |
+| `ferrovale` | Minas de Ferrovale | Canto de trabalho de quem gosta do trabalho: baixo teimoso de martelo, fagote torto de goblin e rabeca. No meio abre: é a cava vista de cima, com trompa e cordas, e alguma coisa grande lá embaixo |
 | `castelo` | Castelo dos Desertores | A marcha de Altamonte, de quem voltou dela: em menor e devagar. O tambor da ronda bate trinta e seis compassos sem falhar, um clarinete assobia a marcha e esquece o fim, e de vez em quando se ouve uma trompa do outro lado do muro. Podia ser verdade |
 | `moinho` | Moinho Submerso | A valsa que a banda tocava no coreto na noite da cheia, lembrada devagar: caixinha de música, harpa e, lá no fundo, a tuba. A mó marca o tempo |
 | `fortim` | Fortim Abandonado | Gente de longe: tambor de mão, saltério, escala de fora |

@@ -340,11 +340,14 @@ Humano como chefe, só quando a história do lugar exigir, e no máximo um por m
 
 - **O Conde sem Terra**: *Perdeu tudo, menos o orgulho.* Golpes: Estocada · Carga do Conde · Isto era meu!; depois da virada, **Contradança**.
 
-### Minas de Ferrovale (30–38)
+### Minas de Ferrovale ✅ (40–48)
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
-| Mineiro Corrompido | Gente | Picareta que quebra a defesa |
+| Goblin de Turno | Goblin | Picareta que quebra a defesa |
+| Goblin do Estopim | Goblin | Bomba de pavio comprido: estoura depois, onde você estava |
+| Goblin Feitor | Goblin | O apito apressa os outros |
+| Filhote de Escória | Dragão | Enche o peito e sopra brasa em leque; o chão continua queimando |
 | Morcego Cego | Ave | Grito que atordoa |
 | Golem de Ferro | Pedra | Defesa alta, lento |
 | Toupeira de Rocha | Quadrúpede | Surge embaixo de você |
@@ -354,6 +357,7 @@ Humano como chefe, só quando a história do lugar exigir, e no máximo um por m
 **Raros:** O Vagoneiro; Veio-Vivo. **Chefe do mapa:** A Broca.
 
 - **A Broca**: *Os mineiros soltaram, ninguém prendeu.* Golpes: Perfurar · Debaixo de você · Desmoronamento; depois da virada, **Vibração**.
+  Mecânica própria: a frente não deixa passar nada, e a alavanca de parada está nas costas.
 
 ### Floresta Funda (32–40)
 

@@ -72,7 +72,7 @@ const L: Row[] = [
     g("subsolo", "Debaixo de você", "area", 1.15, 1.5, "terra", "#c8a078", { r: 12, go: "cava", again: 2 }),
     g("desmoronar", "Desmoronamento", "chuva", 1.15, 1.3, "cai:estalactite", "#c8b0a0", { wave: [6, 0.32] }),
     g("tremor", "Vibração", "volta", 1.1, 1.1, "terra uivo", "#ffb070", { r: 4, wave: [4, 0.3], fx: { stun: 0.7 }, f: FASE2 }),
-  ], ph: [{ at: 0.5, say: "A broca esquenta!", rage: 25 }] },
+  ], ph: [{ at: 0.5, say: "A broca esquenta!", rage: 25 }], o: { hp: 16, def: 1.35 } },
   { id: "galhada", name: "O Galhada", title: "A floresta em quatro patas", map: "Floresta Funda", lv: 40, a: "forte", mv: [
     g("investida", "Investida", "corredor", 1, 1.5, "folhas terra", "#b8e07a", { r: 8, go: "corre", fx: { push: 3 }, every: D1 }),
     g("raizes", "Raízes", "estrela", 1.1, 1.1, "sobe:raiz", "#a8d86a", { r: 6, wave: [2, 0.75], fx: { root: 1.4 } }),

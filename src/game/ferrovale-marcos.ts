@@ -95,9 +95,9 @@ function tocoAceso(S: Site) {
 // ------------------------------------------------------------------ parede de rocha com degrau, pra boca de mina e pedreira
 export function paredao(S: Site, x: number, z: number, w: number, H: number, seed: number, vao = 0): void {
   const r = rng(seed), p: Geo[] = [];
-  for (let i = 0; i < w / 1.6; i++) for (let j = 0; j < 3; j++) {
-    const X = x - w / 2 + 0.8 + i * 1.6 + (r() - 0.5) * 0.5, u = Math.abs(X - x) / (w / 2), h = H * (1 - u * u * 0.55) * [0.72, 0.95, 1.08][j]; if (j === 0 && Math.abs(X - x) < vao) continue;
-    p.push(placed(boulder(seed + i * 3 + j, 2, j % 2 ? "#5e4c44" : "#6a4e42", "#a0806c", null, 0.9, 1), [X, h * 0.36, z - 1 - j * 2.1], [1.3 + r() * 0.5, h * 0.62, 1.5 + r() * 0.4], r() * 0.8)); S.block(X, z - 1 - j * 2.1 + GZ, 1.1);
+  for (let i = 0; i < w / 2.3; i++) for (let j = 0; j < 3; j++) {
+    const X = x - w / 2 + 1.1 + i * 2.3 + (j % 2) * 1.1 + (r() - 0.5) * 1.1, u = Math.abs(X - x) / (w / 2), h = H * (1 - u * u * 0.55) * [0.62, 0.92, 1.1][j] * (0.72 + r() * 0.5); if (j === 0 && Math.abs(X - x) < vao) continue;
+    p.push(placed(boulder(seed + i * 3 + j, 2, j % 2 ? "#5e4c44" : "#6a4e42", "#a0806c", null, 0.9, 1), [X, h * 0.34, z - 1.2 - j * 1.9 - r() * 0.9], [1.5 + r() * 1.1, h * 0.62, 1.5 + r() * 0.7], (r() - 0.5) * 1.6)); S.block(X, z - 1.4 - j * 2 + GZ, 1.35);
   }
   add(S, p), sombra(S, x, z - 2, w * 0.4, 0.6);
 }

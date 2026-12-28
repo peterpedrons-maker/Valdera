@@ -14,7 +14,7 @@ import { GZ } from "../sim/data/ferrovale";
 // que consertaram com o que tinha à mão (dormente, chapa, corda, tudo torto e funcionando).
 type V3 = [number, number, number];
 export type Geo = THREE.BufferGeometry;
-export const FE = "#48424a", FET = "#7c747e", FG = "#7c4630", FGT = "#b4704c", TJ = "#74402f", TJT = "#a8624a", CV = "#2c282c", CVT = "#544c52", GB = "#6e7e34", GBT = "#a6b852", MO = "#b8862c", MOT = "#ecc25c", DM = "#4e3a2a", DMT = "#745a40";
+export const FE = "#48424a", FET = "#7c747e", FG = "#64402f", FGT = "#8e5c46", TJ = "#74402f", TJT = "#a8624a", CV = "#2c282c", CVT = "#544c52", GB = "#6e7e34", GBT = "#a6b852", MO = "#b8862c", MOT = "#ecc25c", DM = "#4e3a2a", DMT = "#745a40";
 export const chato = (g: Geo, c: string, p: V3, r: V3 = [0, 0, 0], t = c): Geo => pc(g, c, p, { tex: 0, vary: 0, r, top: t });
 export const ferro = (g: Geo, p: V3, r: V3 = [0, 0, 0], c = FE, t = FET): Geo => pc(g, c, p, { surf: SURF.ferro, r, top: t, vary: 0.03 });
 export const rubro = (g: Geo, p: V3, r: V3 = [0, 0, 0]): Geo => ferro(g, p, r, FG, FGT); // ferro que já enferrujou
@@ -22,13 +22,13 @@ export const pano = (w: number, h: number, d: number, c: string, p: V3, r: V3 = 
 export const mole = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => void (p.length && (add(S, p, x, lz, ry).userData.soft = true));
 // o que está quente brilha sozinho: o mesmo material do resto, só com luz própria (nada de programa novo na placa de vídeo)
 let BRASA: THREE.MeshToonMaterial | null = null;
-export const comecaBrasa = () => void ((BRASA = animeMaterial({ vertexColors: true })), BRASA.emissive.set("#a83408"));
+export const comecaBrasa = () => void ((BRASA = animeMaterial({ vertexColors: true })), BRASA.emissive.set("#5a1804"));
 export const quente = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => {
   if (!p.length) return;
   const m = addW(S, p, x, lz + GZ, ry, BRASA!);
   m.userData.soft = true, m.castShadow = false;
 };
-export const brasa = (g: Geo, p: V3, r: V3 = [0, 0, 0], c = "#ff7a1c", t = "#ffd060"): Geo => pc(g, c, p, { tex: 0, vary: 0.1, r, top: t });
+export const brasa = (g: Geo, p: V3, r: V3 = [0, 0, 0], c = "#e2560e", t = "#ffa034"): Geo => pc(g, c, p, { tex: 0, vary: 0.1, r, top: t });
 
 // monte: minério, carvão, cinza ou refugo, com pedra grande na barra
 export function monte(S: Site, x: number, z: number, R: number, H: number, c: string, t: string, seed: number): Geo[] {
