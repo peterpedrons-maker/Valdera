@@ -226,11 +226,11 @@ PLANS.forEach((p, pi) => {
     for (const [monster, groups, size] of f.mobs)
       for (let g = 0; g < groups; g++) {
         const o = spots[(g + zones.length) % spots.length], [x, z] = W(o);
-        zones.push({ monster, x, z, radius: 1.5, groups: 1, groupSize: size, respawn: 300, levels: f.levels });
+        zones.push({ monster, x, z, radius: 1.5, groups: 1, groupSize: size, respawn: 0, levels: f.levels });
       }
     if (f.boss) {
       const [x, z] = W(far);
-      zones.push({ monster: f.boss, x, z, radius: 0, groups: 1, groupSize: [1, 1], respawn: 1200, levels: [f.levels[1] + 1, f.levels[1] + 1] });
+      zones.push({ monster: f.boss, x, z, radius: 0, groups: 1, groupSize: [1, 1], respawn: 300, levels: [f.levels[1] + 1, f.levels[1] + 1] });
     }
     FLOORS.push({ id: `${p.id}-${fi + 1}`, name: p.name, sub: f.sub, depth: -(fi + 1), levels: f.levels, style: f.style, ox, oz, open, up: W(start), down: last ? null : W(far), props, zones });
     // liga com o andar de cima (ou com o vale)

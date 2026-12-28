@@ -158,6 +158,7 @@ export type Ev =
   | { k: "loot"; text: string }
   | { k: "log"; text: string; color?: string }
   | { k: "warn"; text: string }
+  | { k: "conta"; text: string } // recado calmo, na conversa
   | { k: "die"; by: string; loss: number }
   | { k: "despawn"; id: number }
   | { k: "nasce"; id: number } // voltou pro ninho
@@ -190,6 +191,9 @@ export type Ev =
 export type EvColeta = { k: "colheu"; ponto: Ponto; id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number; xp: number };
 export const GCD = 1; // intervalo entre habilidades
 export const BRECHAS = 5; // o máximo num alvo
+// masmorra e gruta se enchem de novo tantos minutos depois que o jogador sai (chefe espera também o descanso dele, em `respawn` da zona)
+const VOLTA_SAIU = 3;
+const VOLTA_MORTO = 10; // saiu carregado: dá tempo de voltar andando e seguir de onde parou
 const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
@@ -224,6 +228,10 @@ export class TileWorld {
   private zoneFx: { x: number; z: number; t: number; tick: number; power: number; r: number; slow: number; cura?: number }[] = [];
   private respawns: { zone: number; at: number }[] = [];
   private zones: Nest[] = [];
+  // masmorra e gruta: enquanto o jogador está lá dentro ninguém volta; `fora` guarda a hora em que cada uma se enche de novo depois que ele sai
+  private lugar: string | null = null;
+  private fora = new Map<string, number>();
+  private caiu = false; // saiu porque morreu: ganha mais tempo pra voltar de onde parou
   spots: SpotState[] = [];
   private occ = new Set<number>();
   private time = 0;
@@ -1044,6 +1052,9 @@ export class TileWorld {
     else if (killed && !s.boss && !s.due && ++s.kills >= LIDER_A_CADA) s.due = true;
     if (!this.mobs.some((q) => q.zone === m.zone)) this.respawns.push({ zone: m.zone, at: this.time + z.respawn * this.rng.range(0.9, 1.2) });
   }
+  private cheia(d?: string) {
+    return !d || (d !== this.lugar && this.time >= (this.fora.get(d) ?? 0));
+  }
   // tenta começar o golpe especial da espécie; marca os quadrados e devolve se deu
   private special(m: Mob, dist: number): boolean {
     const sp = m.sim.tpl.special, me = this.me;
@@ -1436,6 +1447,7 @@ export class TileWorld {
     this.slowT = 0;
   }
   respawn(x: number, z: number) {
+    this.caiu = floorAt(this.me.x, this.me.z) >= 0;
     this.me.dead = false;
     this.me.facing = Math.PI;
     this.ch.revive();
@@ -1512,11 +1524,20 @@ export class TileWorld {
       }
     }
     const f = floorAt(this.me.x, this.me.z), aqui = f < 0 ? null : FLOORS[f].name;
+    if (aqui !== this.lugar) {
+      if (this.lugar) {
+        const min = this.caiu ? VOLTA_MORTO : VOLTA_SAIU;
+        this.fora.set(this.lugar, this.time + min * 60);
+        if (this.respawns.some((r) => this.zones[r.zone].dentro === this.lugar)) this.events.push({ k: "conta", text: `${this.lugar}: o que você limpou continua limpo por ${min} minutos. Depois disso, tudo volta.` });
+      }
+      if (aqui) this.fora.delete(aqui);
+      (this.lugar = aqui), (this.caiu = false);
+    }
     for (const r of [...this.respawns])
-      if (this.time >= r.at && !(aqui && this.zones[r.zone].dentro === aqui)) {
+      if (this.time >= r.at && this.cheia(this.zones[r.zone].dentro)) {
         this.respawns.splice(this.respawns.indexOf(r), 1);
         const z = this.zones[r.zone];
-        if ((z.in || z.mix ? !this.mobs.some((m) => m.zone === r.zone) : this.mobs.filter((m) => m.zone === r.zone).length < z.groups * z.groupSize[1]) && !this.spawnGroup(r.zone)) this.respawns.push({ zone: r.zone, at: this.time + (z.in || z.mix ? 3 : 5) }); // jogador em cima do lugar: tenta de novo
+        if ((z.in || z.mix || z.dentro ? !this.mobs.some((m) => m.zone === r.zone) : this.mobs.filter((m) => m.zone === r.zone).length < z.groups * z.groupSize[1]) && !this.spawnGroup(r.zone)) this.respawns.push({ zone: r.zone, at: this.time + (z.in || z.mix ? 3 : 5) }); // jogador em cima do lugar: tenta de novo
       }
   }
 

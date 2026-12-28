@@ -1133,6 +1133,7 @@ export class Game {
     else if (e.k === "npc") this.open(e.id), this.hero.gesto(Math.random() < 0.3 ? "acena" : "fala", 0.15, true), sfx.papel();
     else if (e.k === "despawn") this.dropView(e.id);
     else if (e.k === "warn") this.warn(e.text);
+    else if (e.k === "conta") this.say(e.text, "#cfc4a8");
     else if (e.k === "die") {
       this.dead = { by: e.by, loss: e.loss };
       this.hero.die();

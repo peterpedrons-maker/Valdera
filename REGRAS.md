@@ -984,8 +984,10 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 - **Monstro 10 níveis abaixo ou mais** não ataca sozinho.
 - **Voltam** pro mesmo lugar em 25 a 45 segundos, sempre o bando inteiro (veja os spots, logo abaixo). Varro, em 15 minutos.
 - **Em gruta e masmorra, o que você limpou continua limpo.** Enquanto você está lá dentro, em qualquer andar, ninguém volta: nem bando, nem chefe.
-  A conta só vale depois que você sai: masmorra, 30 minutos desde que cada bando caiu; gruta, uns 10 (o chefe dela, uns 20). Saiu pra vender e
-  voltou, continua de onde parou.
+  **Saiu, em 3 minutos o lugar inteiro se enche de novo**, pra quem ainda precisa de mais uma volta (missão, item, moeda). Entrar antes disso
+  segura tudo como estava. **Morreu lá dentro, são 10 minutos**, que dão pra voltar andando e seguir de onde parou. Chefe tem um descanso
+  a mais, contado da morte dele: 10 minutos na masmorra, uns 5 na gruta. Chefe de masmorra de desafio continua uma vez por dia. O jogo avisa na
+  conversa quando você sai. **Quando houver servidor, cada grupo entra na sua própria cópia da masmorra**: a limpeza de um não esvazia a do outro.
 - **Desistem** se forem levados longe demais de casa: param de notar você, se curam e voltam andando.
 - **Cercado e sem caminho até o alvo**, o personagem passa a bater em quem está na frente.
 

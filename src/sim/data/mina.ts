@@ -11,6 +11,7 @@
 //
 // 1º andar, em uso: trilho limpo, lampiões acesos, coisa roubada. 2º, o dia do desabamento: tudo parado no lugar.
 // 3º, a pressa: quase sem escora, a galeria torta atrás do veio, e no fim o ninho do corvo.
+import { MONSTERS } from "./monsters";
 import { noMundo } from "./ilhas";
 import type { SpawnZone } from "./spots";
 
@@ -247,4 +248,4 @@ function ambar(): AndarMina {
 export const MINA_ANDARES: (() => AndarMina)[] = [deposito, caida, ambar];
 export const MINA_ENTRADA: [number, number] = noMundo("estrada", -108, 53);
 export const zonaDaMina = (a: AndarMina, ox: number, oz: number): SpawnZone[] =>
-  a.zones.map((z) => ({ monster: z.mix[0][0], mix: z.mix, x: ox + z.x, z: oz + z.z, radius: 0, groups: 1, groupSize: [1, 1], respawn: 1800, levels: z.levels ?? a.levels }));
+  a.zones.map((z) => ({ monster: z.mix[0][0], mix: z.mix, x: ox + z.x, z: oz + z.z, radius: 0, groups: 1, groupSize: [1, 1], respawn: z.mix.some(([k]) => MONSTERS[k].boss) ? 600 : 0, levels: z.levels ?? a.levels }));
