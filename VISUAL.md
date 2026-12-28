@@ -337,3 +337,26 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 **Mapa grande** (780 a 960 m): entrar pela primeira vez não pode parar a página mais que meio segundo seguido. Por isso a montagem é em fatias
 (`yield`), o relevo, os caminhos e os terreiros ficam prontos em grade, as plantas só viram malha perto do jogador e o mapa que ficou pra trás sai da
 placa de vídeo (`daPlaca`). Lugar novo passa por `add` (`village.ts`), que guarda normal e cor compactas.
+
+## 14. Gráfico Ultra (`src/game/cine.ts`)
+Nível a mais, pra placa forte. **Só existe pra quem escolhe em Opções**: é decidido ao abrir a página (trocar recarrega), o automático nunca vai
+pra ele, e nos outros níveis nenhum programa da placa muda. Se a entrada passada não chegou ao fim, ele se desliga sozinho antes de montar qualquer coisa.
+
+| O quê | Como |
+|---|---|
+| Ruído procedural | textura de 3 camadas feita ao abrir (`ruido`): mancha larga em parede, chão e folha, e a neblina |
+| Relevo (normais) | o mesmo das pinturas, 50% mais fundo; no chão, mais raso que nas paredes |
+| Rugosidade | tabela por superfície (`RUG`) + altura da pintura + ruído. Superfície nova entra na tabela |
+| Oclusão | a de tela (SSAO) mais larga e forte, e o vão da própria pintura |
+| Céu HDR | pintado em conta (`texCeu`), com sol de 60 vezes o branco; é o que metal, pedra e água refletem |
+| Sombra suave | nítida no pé, macia longe de quem a faz |
+| Reflexo planar | o mundo desenhado de novo, espelhado, só quando há água na tela (`Cinema.espelha`) |
+| Dispersão | sol atravessando folha, e pele que avermelha na virada da luz |
+| Luz volumétrica | facho de sol que as copas recortam e halo de tocha e lampião (`Cinema.ar`, meia resolução) |
+| Partículas | poeira que só acende dentro do sol; vaga-lume de noite; cinza na caverna |
+| Cor | curva de cinema, e tom de sombra e de luz pela hora do dia |
+
+- **Chão continua calmo**: brilho e relevo do chão são metade dos da parede. Personagem e aviso vermelho leem primeiro.
+- Neblina é facho, não véu: se lavar a cor da cena, está forte demais.
+- Objeto que não pode aparecer no espelho (a própria água) leva `userData.semEspelho`.
+- O teste do Windows tem linhas com `ultra: "1"`. Mexeu em `cine.ts`, passa por ramo `conserto-*` primeiro.

@@ -15,11 +15,12 @@ const guarda = {};
 globalThis.localStorage = { getItem: (k) => guarda[k] ?? null, setItem: (k, v) => void (guarda[k] = String(v)), removeItem: (k) => void delete guarda[k] };
 const dados = await import(pathToFileURL(resolve("teste/save.mjs")).href), alto = mapa === "habilidades", prova = alto || mapa === "chefes";
 dados.salva(cls, mapa === "masmorras" || prova ? "vale" : mapa);
+const ultra = process.env.ULTRA === "1"; // o nível Ultra tem programas de vídeo só dele (src/game/cine.ts)
 const windows = process.platform === "win32";
 const b = await (process.env.NAVEGADOR === "firefox" ? firefox.launch({ firefoxUserPrefs: { "webgl.force-enabled": true, "media.volume_scale": "0.0" } }) : chromium.launch(windows ? { channel: "chrome", args: ["--use-gl=angle", "--use-angle=d3d11-warp", "--ignore-gpu-blocklist", "--mute-audio"] } : { args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio"], executablePath: process.env.CHROMIUM }));
 const p = await b.newPage({ viewport: { width: 640, height: 360 } }), erros = [];
 p.on("pageerror", (e) => erros.push(e.message));
-await p.addInitScript(([g, q]) => { for (const [k, v] of Object.entries(g)) if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("valdera-graficos", JSON.stringify({ modo: q, auto: q, v: 3 })); }, [guarda, alto ? 0 : 3]);
+await p.addInitScript(([g, q, u]) => { for (const [k, v] of Object.entries(g)) if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("valdera-graficos", JSON.stringify({ modo: q, auto: q, v: 3, ultra: u })); }, [guarda, alto || ultra ? 0 : 3, ultra]);
 await p.goto(url + "#teste");
 console.log("placa:", await p.evaluate(() => { const g = document.createElement("canvas").getContext("webgl2"), x = g?.getExtension("WEBGL_debug_renderer_info"); return g ? g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) : "sem webgl2"; }));
 await p.getByRole("button", { name: prova ? /Campo de Prova/ : /^(Entrar|Continuar|Jogar)/ }).first().click({ timeout: 60000 });

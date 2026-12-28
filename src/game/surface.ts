@@ -137,3 +137,8 @@ vec3 surfBump(vec3 n, vec3 vp) {
   return normalize(abs(dt) * n - sign(dt) * uRelief * (surfDh.x * r1 + surfDh.y * r2));
 }
 `;
+
+// Ultra: a leitura também guarda a altura (vão e topo da pintura), que manda na rugosidade e no escuro da fresta
+export const SURF_GLSL_ULTRA = ("float surfAlt = 0.5;\n" + SURF_GLSL)
+  .replace("return texture(tSurfC, vec3(uv, layer)).rgb * 2.0;", "vec4 lida = texture(tSurfC, vec3(uv, layer));\n  surfAlt = lida.a;\n  return lida.rgb * 2.0;")
+  .replace("return (texture(tSurfC, vec3(a, layer)).rgb * w.x + texture(tSurfC, vec3(b, layer)).rgb * w.y + texture(tSurfC, vec3(c, layer)).rgb * w.z) * 2.0;", "vec4 lida = texture(tSurfC, vec3(a, layer)) * w.x + texture(tSurfC, vec3(b, layer)) * w.y + texture(tSurfC, vec3(c, layer)) * w.z;\n  surfAlt = lida.a;\n  return lida.rgb * 2.0;");

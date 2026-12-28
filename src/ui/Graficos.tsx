@@ -7,15 +7,19 @@ import { Check } from "./kit";
 // qualidade do desenho: automática ou escolhida, e o contador de quadros
 export function Graficos({ game }: { game: Game }) {
   const [, ve] = useState(0);
-  const muda = (m: Modo) => (sfx.click(), game.graficos(m), ve((n) => n + 1));
+  // o Ultra é montado ao abrir a página: entrar nele ou sair dele recarrega o jogo (salvo antes)
+  const recarrega = (ultra: boolean, m: Modo) => ((graficos.ultra = ultra), (graficos.modo = m), salvaGraficos(), game.save(), location.reload());
+  const muda = (m: Modo) => (sfx.click(), graficos.ultra ? recarrega(false, m) : (game.graficos(m), ve((n) => n + 1)));
   return (
     <div className="graf">
       <span>Gráficos</span>
       <div role="radiogroup" aria-label="Qualidade dos gráficos">
         {(["auto", 0, 1, 2, 3] as Modo[]).map((m) => (
-          <button key={m} role="radio" aria-checked={graficos.modo === m} className={graficos.modo === m ? "on" : ""} onClick={() => muda(m)}>{m === "auto" ? "Automático" : NIVEIS[m].nome}</button>
+          <button key={m} role="radio" aria-checked={!graficos.ultra && graficos.modo === m} className={!graficos.ultra && graficos.modo === m ? "on" : ""} onClick={() => muda(m)}>{m === "auto" ? "Automático" : NIVEIS[m].nome}</button>
         ))}
+        <button role="radio" aria-checked={graficos.ultra} className={graficos.ultra ? "on" : ""} onClick={() => graficos.ultra || (sfx.click(), recarrega(true, 0))}>Ultra</button>
       </div>
+      {graficos.ultra && <small>Ultra é pra placa de vídeo forte. Se o computador não aguentar, o jogo volta sozinho pro Alto na próxima vez.</small>}
       {graficos.modo === "auto" && <small>Agora: {NIVEIS[nivelAtual()].nome}. Desce sozinho se o jogo ficar lento.</small>}
       {placa.nome && <small>{placa.semAceleracao ? "Sem placa de vídeo: ligue a aceleração gráfica nas configurações do navegador." : `Placa: ${placa.nome}`}</small>}
       <Check on={graficos.fps} onChange={() => ((graficos.fps = !graficos.fps), salvaGraficos(), ve((n) => n + 1))}>Mostrar quadros por segundo</Check>

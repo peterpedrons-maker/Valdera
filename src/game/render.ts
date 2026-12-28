@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { ligaSombraLeve } from "./enxuga";
 import { poeRelevo } from "./relevo";
+import { CINE, type Cinema } from "./cine";
 
 ligaSombraLeve();
 
@@ -37,6 +38,10 @@ uniform float uAspect;
 uniform float uSpeed;
 uniform vec2 uCenter;
 uniform float uTime;
+#ifdef CINE
+uniform sampler2D tVol;
+uniform vec3 uTomS, uTomL;
+#endif
 varying vec2 vUv;
 
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
@@ -89,6 +94,10 @@ void main() {
     col.rgb *= mix(vec3(1.0), mix(vec3(0.3, 0.27, 0.36), vec3(1.0), ao), uAO);
   }
   col.rgb += texture2D(tBloom, uv).rgb * uBloom;
+#ifdef CINE
+  col.rgb += texture2D(tVol, uv).rgb;
+  col.rgb = col.rgb * (1.0 + col.rgb * 0.06) / (1.0 + col.rgb * 0.22) * 1.05; // o claro dobra antes de estourar
+#endif
   // gradação de cor: saturação, contraste e "split toning" (sombra fria, luz quente) — é o
   // contraste quente × frio que faz a pixel art saltar sem precisar de cor berrante.
   // Feita em espaço perceptual (≈ sRGB): no linear o contraste esmagava todos os escuros.
@@ -100,6 +109,12 @@ void main() {
   float lum1 = dot(gc, vec3(0.299, 0.587, 0.114));
   gc *= mix(vec3(0.92, 0.95, 1.07), vec3(1.03, 1.0, 0.95), smoothstep(0.2, 0.75, lum1));
   gc *= 1.17 - dot(q, q) * 0.2;
+#ifdef CINE
+  gc = clamp(mix(vec3(lum1), gc, 1.1), 0.0, 1.0);
+  gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), 0.26);
+  gc *= mix(uTomS, uTomL, smoothstep(0.1, 0.8, lum1));
+  gc *= 1.03 - dot(q, q) * 0.22;
+#endif
   if (uNight > 0.0) {
     // noite: tudo azulado e escuro, menos dentro dos círculos de luz (tocha, fogueira, lanterna)
     float L = 0.0;
@@ -240,7 +255,7 @@ export class PixelRenderer {
   private quad: THREE.Mesh;
   private aoA = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGFormat, type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   private aoB = this.aoA.clone();
-  private aoMat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: aoFrag, uniforms: { tDepth: { value: null }, uCam: { value: new THREE.Vector4() }, uPx: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
+  private aoMat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: CINE ? aoFrag.replace("* 0.34;", "* 0.46;").replace("R = 0.85 /", "R = 1.15 /") : aoFrag, uniforms: { tDepth: { value: null }, uCam: { value: new THREE.Vector4() }, uPx: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   private aoBlur = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: aoBlurFrag, uniforms: { tSrc: { value: null }, uPx: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   contact = true; // sombra de contato ligada (a qualidade automática desliga em máquina lenta)
 
@@ -316,6 +331,11 @@ export class PixelRenderer {
     this.quadScene.add(this.quad);
   }
 
+  cinema: Cinema | null = null; // só no Ultra
+  // cor da sombra e da luz na hora do dia
+  tom(s: [number, number, number], l: [number, number, number]) {
+    this.quadMat.uniforms.uTomS?.value.set(...s), this.quadMat.uniforms.uTomL?.value.set(...l);
+  }
   artPx = 300; // quantos pixels "de arte" no menor lado da tela
   // estilo 3: imagem em meia resolução ampliada com filtro suave (macia, sem pixel quadrado e
   // sem contorno) — o "meio-termo" dos MMOs 3D dos anos 2000
@@ -329,7 +349,8 @@ export class PixelRenderer {
     this.colorRT.samples = on ? 4 : 0;
     this.colorRT.dispose(); // recria com o filtro novo
     // liso: sem contorno nem traço interno, e sem as leituras de vizinho que eles pedem em cada pixel da tela
-    this.quadMat.defines = on ? { LISO: "" } : {};
+    this.quadMat.defines = on ? (CINE ? { LISO: "", CINE: "" } : { LISO: "" }) : {};
+    if (CINE) Object.assign(this.quadMat.uniforms, { tVol: { value: null }, uTomS: { value: new THREE.Vector3(1, 1, 1) }, uTomL: { value: new THREE.Vector3(1, 1, 1) } });
     this.quadMat.needsUpdate = true;
   }
   private teto = 1440;
@@ -382,6 +403,7 @@ export class PixelRenderer {
     this.bloomB.setSize(this.bloomA.width, this.bloomA.height);
     this.aoA.setSize(Math.ceil(this.lowW / 2), Math.ceil(this.lowH / 2));
     this.aoB.setSize(this.aoA.width, this.aoA.height);
+    this.cinema?.tamanho(this.lowW, this.lowH);
     this.quadMat.uniforms.uRes.value.set(this.lowW, this.lowH);
     this.quadMat.uniforms.uScale.value = this.scale;
   }
@@ -451,6 +473,7 @@ export class PixelRenderer {
   render(scene: THREE.Scene, camera: THREE.Camera) {
     const r = this.renderer, agora = performance.now();
     if (!this.sombraT || agora - this.sombraT >= this.sombraEm) (r.shadowMap.needsUpdate = true), (this.sombraT = agora);
+    this.cinema?.espelha(r, camera as THREE.PerspectiveCamera);
     camera.layers.enableAll();
     r.setRenderTarget(this.colorRT);
     r.render(scene, camera);
@@ -458,6 +481,7 @@ export class PixelRenderer {
     // No visual liso não há contorno: pula essa passada inteira (economiza uma cena por quadro)
     if (!this.smoothUp) this.renderNormals(scene, camera);
     this.contactShadow(camera as THREE.PerspectiveCamera);
+    if (this.cinema) this.cinema.ar(r, camera as THREE.PerspectiveCamera, this.colorRT.depthTexture!, this.quad, this.quadScene, this.quadCam), (this.quadMat.uniforms.tVol.value = this.cinema.textura);
     this.bloomAndCompose();
   }
 
@@ -527,6 +551,7 @@ export class PixelRenderer {
     this.bloomB.dispose();
     this.aoA.dispose();
     this.aoB.dispose();
+    this.cinema?.dispose();
     this.quadMat.dispose();
     this.renderer.dispose();
   }

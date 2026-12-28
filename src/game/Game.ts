@@ -53,6 +53,7 @@ import { LOOK, setSmoothLook } from "./materials";
 import { MonsterView, prebuildFera } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
+import { CINE, Cinema, type Hora } from "./cine";
 import { conhecePlaca, graficos, marcaEntrada, Medidor, NIVEIS, nivelAtual, placa, salvaGraficos, type Modo } from "./qualidade";
 import { PixelRenderer } from "./render";
 import { solidTiles } from "./solid";
@@ -305,6 +306,7 @@ export class Game {
     this.sun.shadow.bias = -0.0008;
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.hemi, this.sun, this.sun.target);
+    if (CINE) this.pr.cinema = new Cinema(this.scene, this.sun);
     this.scene.add(this.outdoor);
     this.outdoor.add(this.vale);
     this.landV = buildWorld(this.vale);
@@ -1991,6 +1993,7 @@ export class Game {
     if (open) (this.sun.intensity = 2.5), (this.hemi.intensity = 1.9);
     this.luzes.update(this.camAt, this.cave ? null : this.region === "vale" ? this.vale : this.montadas[this.region]?.g ?? null, this.vfx.soltas);
     this.nuvem.update(this.voo.nuvem, this.time, dt, this.cssW / this.cssH, this.camAt.x, this.camAt.z, night);
+    if (this.pr.cinema) this.ultra(night, gold, open, dt);
     this.pr.flash = 0;
     this.pr.impact = 0;
     this.ossos?.update(this.camera);
@@ -1998,6 +2001,36 @@ export class Game {
 
     this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86, this.bubble?.text ?? "", !!this.voo.ativo);
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
+  }
+  // Ultra: diz ao cinema que horas são, onde há fogo e se há água na tela
+  private halos: Hora["halos"] = [];
+  private aguaT = 0;
+  private aguaY: number | null = null;
+  private ultra(night: number, gold: number, open: boolean, dt: number) {
+    const c = this.pr.cinema!, p = this.camAt, h = this.halos;
+    h.length = 0;
+    const luz = (x: number, y: number, z: number, r: number, k: number, cor?: string) => void (Math.abs(x - p.x) < 20 && Math.abs(z - p.z) < 16 && h.push({ x, y: y + (this.cave ? 0 : terrainH(x, z)), z, r, k, cor }));
+    if (this.cave) for (const l of this.cave.lights) l.r > 1 && luz(l.x, l.y, l.z, l.r * 0.9, Math.min(1.2, l.r / 4) * (1 + (l.seed ? Math.sin(this.time * 9 + l.seed) * 0.12 : 0)));
+    else {
+      for (const t of this.land.torches) if (t.power > 0) luz(t.pos.x, t.pos.y, t.pos.z, 4.5, (0.25 + 0.95 * night) * (1 + Math.sin(this.time * 9 + t.seed) * 0.1));
+      if (night > 0.05) for (const [x, y, z] of this.land.lamps) luz(x, y, z, 3, 0.7 * night, "#ffb060");
+    }
+    const d = (q: { x: number; z: number }) => Math.hypot(q.x - p.x, q.z - p.z);
+    h.sort((a, b) => d(a) - d(b)), (h.length = Math.min(h.length, 8));
+    if ((this.aguaT -= dt) <= 0) (this.aguaT = 0.4), (this.aguaY = this.aguaNaTela());
+    c.hora = { noite: this.cave ? 0 : open ? 0 : night, ouro: this.cave ? 0 : gold * (1 - night), caverna: !!this.cave, chao: this.cave ? 0 : this.camAt.y + terrainH(p.x, p.z), t: this.time, dt, halos: h, agua: this.aguaY };
+    c.prepara(p);
+    const o = c.hora.ouro, mi = (a: number[], b: number[], k: number) => a.map((q, i) => q + (b[i] - q) * k) as [number, number, number];
+    this.pr.tom(mi(mi([0.95, 0.99, 1.06], [0.98, 0.93, 1.1], o), [0.9, 0.97, 1.12], c.hora.noite), mi(mi([1.04, 1.01, 0.95], [1.1, 0.99, 0.84], o), [0.98, 1.0, 1.04], c.hora.noite));
+  }
+  private aguaNaTela(): number | null {
+    const p = this.camAt;
+    if (this.cave) return this.cave.agua ? 0.09 : null;
+    const y = this.region === "vale" ? -0.02 : this.region === "brejo" ? F.NIVEL : null;
+    if (y === null) return null;
+    const tem = this.region === "vale" ? (x: number, z: number) => waterAt(x, z).inside > 0 : (x: number, z: number) => F.agua(x, z) > 0;
+    for (let a = -18; a <= 18; a += 3) for (let b = -14; b <= 12; b += 3) if (tem(p.x + a, p.z + b)) return y;
+    return null;
   }
   private get night() {
     const h = this.clock * 24;
