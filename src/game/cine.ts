@@ -182,7 +182,7 @@ if (CINE) {
 
 // ------------------------------------------------------------------ passadas de tela
 const VERT = "varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
-const HALOS = 8, PASSOS = 18;
+const HALOS = 12, PASSOS = 18;
 const VOL = /* glsl */ `
 #include <packing>
 uniform sampler2D tDepth;

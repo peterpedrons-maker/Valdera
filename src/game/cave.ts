@@ -14,6 +14,7 @@ import { SURF, SURF_M, TRI } from "./surface";
 // luzes — a escuridão em volta é feita na composição (render.ts).
 
 export interface CaveLight {
+  fria?: boolean; // chama azul
   x: number;
   y: number;
   z: number;
@@ -345,7 +346,7 @@ export function caveScene(i: number): CaveScene {
     m.userData.s = size;
     group.add(m);
     flames.push({ mesh: m, seed: x * 3.1 + z });
-    if (radius) lights.push({ x: f.ox + x, y, z: f.oz + z, r: radius, seed: x + z * 1.7 });
+    if (radius) lights.push({ x: f.ox + x, y, z: f.oz + z, r: radius, seed: x + z * 1.7, fria });
   };
   for (const q of f.props) {
     const x = q.x - f.ox, z = q.z - f.oz;

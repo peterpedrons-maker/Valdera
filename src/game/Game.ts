@@ -2010,13 +2010,16 @@ export class Game {
     const c = this.pr.cinema!, p = this.camAt, h = this.halos;
     h.length = 0;
     const luz = (x: number, y: number, z: number, r: number, k: number, cor?: string) => void (Math.abs(x - p.x) < 20 && Math.abs(z - p.z) < 16 && h.push({ x, y: y + (this.cave ? 0 : terrainH(x, z)), z, r, k, cor }));
-    if (this.cave) for (const l of this.cave.lights) l.r > 1 && luz(l.x, l.y, l.z, l.r * 0.9, Math.min(1.2, l.r / 4) * (1 + (l.seed ? Math.sin(this.time * 9 + l.seed) * 0.12 : 0)));
+    if (this.cave) for (const l of this.cave.lights) l.r > 1 && luz(l.x, l.y, l.z, l.r * 0.9, Math.min(1.2, l.r / 4) * (1 + (l.seed ? Math.sin(this.time * 9 + l.seed) * 0.12 : 0)), l.fria ? "#58b4ff" : l.seed ? undefined : "#8a90b0");
     else {
       for (const t of this.land.torches) if (t.power > 0) luz(t.pos.x, t.pos.y, t.pos.z, 4.5, (0.25 + 0.95 * night) * (1 + Math.sin(this.time * 9 + t.seed) * 0.1));
       if (night > 0.05) for (const [x, y, z] of this.land.lamps) luz(x, y, z, 3, 0.7 * night, "#ffb060");
     }
     const d = (q: { x: number; z: number }) => Math.hypot(q.x - p.x, q.z - p.z);
-    h.sort((a, b) => d(a) - d(b)), (h.length = Math.min(h.length, 8));
+    h.sort((a, b) => d(a) - d(b)), (h.length = Math.min(h.length, 12));
+    // o mais longe da lista já está quase apagado: tocha nenhuma acende ou some de repente quando se anda
+    const corte = h.length === 12 ? Math.min(19, d(h[11])) : 19;
+    for (const q of h) q.k *= Math.min(1, Math.max(0, (corte - d(q)) / 5));
     if ((this.aguaT -= dt) <= 0) (this.aguaT = 0.4), (this.aguaY = this.aguaNaTela());
     c.hora = { noite: this.cave ? 0 : open ? 0 : night, ouro: this.cave ? 0 : gold * (1 - night), caverna: !!this.cave, chao: this.cave ? 0 : this.camAt.y + terrainH(p.x, p.z), t: this.time, dt, halos: h, agua: this.aguaY };
     c.prepara(p);
