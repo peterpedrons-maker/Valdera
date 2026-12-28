@@ -6,6 +6,7 @@
 // a leste e deságua no Lago Espelho; quanto mais longe da cidade, mais forte o monstro.
 
 import { SUMIU, fora, mataFora } from "./contornos";
+import { ARRABALDE, CASAS_A, LUGARES_A, TRIGAIS_A, TRILHAS_A, noArrabalde, semFlor } from "./arrabalde";
 import { CASAS } from "./casas";
 import { naGrade } from "./grade";
 import { tracado, type P2, type Volta } from "./tracado";
@@ -33,6 +34,7 @@ const VOLTAS: Volta[] = [
   { kind: "path", w: 1.05, p: [E(252), [-60, 246], [-120, 236], [-176, 224], [-214, 216], [-244, 214], [-280, 206], [-318, 190], [-352, 176]] }, // Recanto das Ervas e acampamento do caçador
   { kind: "path", w: 1.05, p: [[-214, 216], [-230, 190], [-236, 160], [-236, 120], [-236, 84], [-236, 40], [-228, 26]] }, // do Recanto pra Pinguela, e a várzea do outro lado
   { kind: "path", w: 1.05, p: [E(346), [-44, 344], [-84, 340], [-122, 346], [-180, 342], [-240, 352], [-296, 352], [-344, 336], [-372, 296], [-376, 246], [-366, 206], [-352, 176]] }, // carvalho, serraria, corte novo, acampamento
+  ...TRILHAS_A.map((p): Volta => ({ kind: "path", w: 0.95, p })), // as entradas do arrabalde
   { kind: "path", w: 1.05, p: [E(436), [-70, 420], [-120, 402], [-164, 408], [-212, 424], [-250, 424]] }, // campina e o forte dos meninos
   { kind: "path", w: 1, p: [E(296), [20, 294], [64, 288], [100, 304], [118, 328], [124, 350]] }, // colmeal e moinho dos irmãos
   { kind: "path", w: 1, p: [E(206), [60, 206], [110, 200], [166, 184], [214, 168], [258, 150], [286, 138]] }, // pasto → cabana do lago
@@ -120,6 +122,7 @@ export const WHEAT_FIELDS = [
   { x0: 146, x1: 184, z0: 270, z1: 314 }, // o dos irmãos
   { x0: 34, x1: 84, z0: 226, z1: 268 }, // o da beira da estrada
   { x0: 316, x1: 372, z0: 330, z1: 372 }, // o de longe
+  ...TRIGAIS_A,
 ];
 export const inWheat = (x: number, z: number) =>
   WHEAT_FIELDS.some((f) => x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) && !onRoad(x, z, 1.2);
@@ -134,6 +137,9 @@ export const FIELD_GATES: { gates: [Side, number, number][]; broken: [Side, numb
   { gates: [["w", 290, 3], ["s", 160, 3]], broken: [["e", 280, 4], ["n", 168, 4], ["e", 304, 3]] },
   { gates: [["w", 246, 3], ["n", 58, 3]], broken: [["s", 40, 3], ["e", 236, 4]] },
   { gates: [["n", 340, 3], ["w", 350, 3]], broken: [["s", 326, 4], ["e", 356, 4]] },
+  { gates: [["n", 112, 3], ["e", 450, 3]], broken: [["w", 456, 3]] },
+  { gates: [["n", 148, 3], ["w", 450, 3]], broken: [["e", 446, 4]] },
+  { gates: [["n", -144, 3], ["e", 448, 3]], broken: [["n", -134, 4], ["w", 452, 3]] },
 ];
 // quadrados da cerca de um campo, em ordem, com o vão marcado
 export function fieldFence(i: number): { x: number; z: number; side: Side; gap: "" | "gate" | "broken" }[] {
@@ -223,7 +229,7 @@ export const PLANOS_V: [number, number, number, number][] = [
 export const paved = (_x: number, z: number) => Math.max(0, Math.min(1, (z - CIDADE_Z - 112) / 16));
 // terra pisada: terreiros e o caminho de cada porta até a estrada
 const perto = new Set<number>(), QT = 16; // quadras de 16 m que têm algum terreiro: no resto nem se faz a conta
-for (const [x, z, q] of [[0, 140 + CIDADE_Z, 66], [32, 44, 40], [-246, 212, 24], [FARM.x, FARM.z + 4, 16], [MILL.x, MILL.z, 8], [CAMP.x, CAMP.z, 10], ...Object.values(NOVOS).map((n) => [n[0], n[1], 16])])
+for (const [x, z, q] of [[0, 140 + CIDADE_Z, 66], [32, 44, 40], [-246, 212, 24], [FARM.x, FARM.z + 4, 16], [MILL.x, MILL.z, 8], [CAMP.x, CAMP.z, 10], ...Object.values(NOVOS).map((n) => [n[0], n[1], 16]), ...LUGARES_A.map((l) => [l.c[0], l.c[1], 20]), ...CASAS_A.map(([, , a, b]) => [a, b, 14])])
   for (let i = Math.floor((x - q) / QT); i <= Math.floor((x + q) / QT); i++) for (let j = Math.floor((z - q) / QT); j <= Math.floor((z + q) / QT); j++) perto.add(i * 1000 + j);
 export function yard(x: number, z: number): number {
   if (!perto.has(Math.floor(x / QT) * 1000 + Math.floor(z / QT))) return 0;
@@ -236,6 +242,12 @@ export function yard(x: number, z: number): number {
       const hx = c.porta, sg = Math.sign(hx), fz = c.z + c.D / 2 + 1.5, t = Math.max(0, Math.min(1, (x - hx) / (roadX(fz) - hx)));
       k = Math.max(k, 1 - Math.hypot((x - hx) / (c.W * 0.62), (z - fz) / 2.2), 1 - Math.abs(z - fz - Math.sin(x * 0.5 + sg) * 0.4) / 1.3 - (t <= 0 ? 1 : 0));
     }
+  // o arrabalde: terreiro de quem trabalha no chão batido, e a frente das quatro casas
+  if (z > 336) {
+    for (const l of LUGARES_A) if (l.terra) k = Math.max(k, 1.1 - Math.hypot((x - l.c[0]) / l.terra[0], (z - l.c[1]) / l.terra[1]) + Math.sin(x * 0.9 + z * 0.5) * 0.06);
+    for (const [, , a, b] of CASAS_A) k = Math.max(k, 1 - Math.hypot((x - a) / 6.4, (z - b - 5.6) / 2.4));
+    const h = ARRABALDE.horta.caixa; if (x > h[0] + 1.5 && x < h[2] - 1.5 && z > h[1] + 1.5 && z < h[3] - 1.5) k = Math.max(k, 0.7);
+  }
   // Recanto das Ervas: a frente das duas casas, a saída pra trilha e o corredor dos canteiros
   const rx = x - RECANTO.x, rz = z - RECANTO.z;
   if (Math.abs(rx + 78) < 20 && Math.abs(rz - 63) < 14)
@@ -259,7 +271,7 @@ const MATAS: [number, number, number, number, number][] = [
   [-420, 330, 78, 130, 1], [-440, 190, 60, 90, 1], [-318, 300, 46, 40, 0.8], [-392, 90, 60, 50, 0.9], // orla oeste
   [-180, -230, 120, 74, 1], [-96, -150, 66, 40, 0.9], [-350, -120, 72, 54, 0.95], [-366, -250, 84, 90, 1], [-282, -392, 96, 60, 1], [-110, -370, 86, 52, 1], [20, -376, 74, 50, 0.85], [96, -440, 80, 34, 0.9], // norte e oeste
   [210, -400, 90, 50, 0.95], [330, -360, 64, 44, 0.8], [420, -300, 50, 60, 0.9], [250, -230, 46, 34, 0.8], [420, 0, 40, 60, 0.8], // leste
-  [-150, 270, 30, 20, 0.8], [30, 398, 18, 12, 0.7], [-200, 380, 26, 16, 0.75], [-20, 170, 24, 14, 0.75], [214, 230, 28, 18, 0.8], [300, 210, 20, 16, 0.75], [120, 160, 24, 14, 0.75], [250, 420, 30, 16, 0.8], [140, 392, 16, 10, 0.7],
+  [-150, 270, 30, 20, 0.8], [26, 394, 9, 7, 0.7], [-200, 380, 26, 16, 0.75], [-20, 170, 24, 14, 0.75], [214, 230, 28, 18, 0.8], [300, 210, 20, 16, 0.75], [120, 160, 24, 14, 0.75], [250, 420, 30, 16, 0.8], [140, 392, 16, 10, 0.7],
   [-90, -16, 30, 20, 0.75], [70, -44, 22, 16, 0.75], [250, -50, 28, 18, 0.8], [-180, -90, 34, 22, 0.8], [130, -130, 28, 18, 0.8], [330, -170, 26, 20, 0.8], [40, -240, 30, 22, 0.8], [-20, -320, 26, 18, 0.75], [100, -340, 26, 16, 0.8],
 ];
 // capão solto: num quadriculado de 58 m, cada casa sorteia se tem, onde e de que tamanho (e assim nenhum fica em fila com o outro)
@@ -277,7 +289,7 @@ const mataEm = naGrade(MAP_HALF + 34, 2, 1, (x, z, g, o) => void (g[o] = conta(x
 export const forest = (x: number, z: number): number => mataEm(x, z, 0);
 function conta(x: number, z: number): number {
   const longe = fora("vale", x, z);
-  if (longe > SUMIU) return 0;
+  if (longe > SUMIU || (z > 336 && noArrabalde(x, z, 1.5))) return 0;
   let f = 0;
   const w = Math.sin(x / 13 + z / 29) * 0.07 + Math.sin(z / 11 - x / 23) * 0.07;
   for (const [cx, cz, rx, rz, k] of MATAS) {
@@ -317,6 +329,7 @@ function bioma(x: number, z: number): Biome {
 }
 // canteiros naturais de flores: densidade e espécie (0 margarida, 1 papoula, 2 lavanda, 3 mista)
 export function flowersAt(x: number, z: number): { d: number; kind: number } {
+  if (semFlor(x, z)) return { d: 0, kind: 0 };
   const n = hashNoise(x * 3.1 + 11, z * 3.1 - 47) * 0.6 + hashNoise(x * 7.7 - 5, z * 7.7 + 31) * 0.4;
   const near = (cx: number, cz: number, r: number) => smooth((r - Math.hypot(x - cx, z - cz)) / (r * 0.5));
   const lav = Math.max(near(-150, 400, 70), near(-44, -70, 34), near(-245, 230, 36)), pop = Math.max(near(190, 20, 80), near(60, 370, 40), near(300, 30, 44)), mix = Math.max(near(LAKE.x - 20, LAKE.z + 20, 90), near(60, 296, 34), near(-20, 200, 44));
@@ -339,6 +352,7 @@ export interface Area {
 }
 const LUGARES_V: Area[] = [
   { name: "Portão de Tresvias", x: 0, z: 150 + CIDADE_Z, r: 48 },
+  ...LUGARES_A.filter((l) => l.nome).map((l) => ({ name: l.nome!, x: l.c[0], z: l.c[1], r: l.r! })),
   { name: "Sítio do Moleiro", x: FARM.x + 6, z: FARM.z + 2, r: 26 },
   { name: "Acampamento do Caçador", x: CAMP.x, z: CAMP.z, r: 18 },
   { name: "Recanto das Ervas", x: -246, z: 211, r: 22 },

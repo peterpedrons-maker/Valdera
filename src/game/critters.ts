@@ -198,6 +198,11 @@ export class Critters {
     herd("ovelha", 4, px - pw * 0.4, pz, pd - 1.3);
     herd("ovelha", 4, px + pw * 0.4, pz, pd - 1.3);
     herd("ovelha", 2, px, pz, pd - 1.5, 0.62);
+    // o arrabalde: vaca no pasto, ovelha no redil, cavalo no rancho e no varão, pato no tanque, galinha da Marilda
+    herd("vaca", 6, -103, 443, 9), herd("ovelha", 8, -111, 377, 5.4), herd("ovelha", 3, -109, 379, 5, 0.6), herd("cavalo", 4, 183, 394, 7), herd("galinha", 6, -80.6, 406, 2.6), herd("galinha", 4, -79, 405, 2, 0.55), herd("galinha", 4, 146, 420, 2.4);
+    herd("cao", 1, -109, 388.4, 2.6), herd("cao", 1, 24, 417, 3.4), herd("pombo", 6, 78, 409, 2.6), herd("pombo", 4, 26, 409, 2);
+    this.add("cavalo", 15, 420.4, [15, 420.4, 0], 1, 3.14), this.add("cavalo", 17.6, 420.5, [17.6, 420.5, 0], 0.95, 3.0);
+    for (let i = 0; i < 7; i++) this.add("pato", 8 + (i % 3) * 1.6, 374 + (i % 2) * 2, [10, 376, 2.8], i > 2 ? 0.6 : 0.95, r() * 6);
     herd("galinha", 8, FARM.x - 4, FARM.z + 7.2, 2.6);
     herd("galinha", 3, FARM.x + 3, FARM.z + 7.4, 1.6, 0.55);
     herd("vaca", 2, FARM.x + 3, FARM.z - 12, 4.5);

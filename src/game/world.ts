@@ -4,7 +4,7 @@ import {
   type GroundFns, boatGeo, lampPostGeo, lilyGeo, logGeo, merge, mushroomGeo,
   box, piece, rng, scarecrowGeo, shrineGeo, stumpGeo,
 } from "./props";
-import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
+import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow, choupo } from "./flora";
 import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mesh, mtx, novaLista, tudo, variants, entrega } from "./mapa";
 import { terrainH } from "../sim/terrain";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
@@ -23,6 +23,7 @@ import {
   BRIDGE, CAMP, CIDADE_Z, FARM, LAKE, NOVOS, PONTES, riverW, riverZ, LANDMARKS, MAP_HALF, MILL, NORTH_EXIT, PLAYER_START as START, SPAWN_ZONES, STONES, WALL_Z, WHEAT_FIELDS,
   PIER, SHALLOW, biome, fieldFence, flowersAt, forest, lakeR, inWheat, nearestRoad, onPier, onRoad, paved, plaza, roadX, water, yard, waterAt,
 } from "../sim/data/vale";
+import { MUDAS, noArrabalde, semCapim } from "../sim/data/arrabalde";
 
 // Vale do Trigal: 320 × 320 m (traçado em sim/data/vale.ts). Aqui só se constrói o desenho; as peças que
 // todo mapa usa estão em mapa.ts.
@@ -369,7 +370,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
 
   // ---- árvores: a mata fica nas bordas e nos bosques, com espécies e cores de cada bioma
   const clear = (x: number, z: number, pad: number) => {
-    if (onRoad(x, z, pad) || inWheat(x, z) || plaza(x, z) > 0 || yard(x, z) > 0.1 || CAVE_ENTRANCES.some((e) => Math.hypot(x - e.x, z - e.z) < 2.8)) return false;
+    if (onRoad(x, z, pad) || inWheat(x, z) || (z > 336 && noArrabalde(x, z)) || plaza(x, z) > 0 || yard(x, z) > 0.1 || CAVE_ENTRANCES.some((e) => Math.hypot(x - e.x, z - e.z) < 2.8)) return false;
     const w = water(x, z);
     if (w.depth > 0 || w.bank > 0.2) return false;
     if (Math.hypot(x - START.x, z - START.z) < 8) return false;
@@ -386,7 +387,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     oakY1: O(7, "gold"), oakY2: O(8, "gold"), oakO1: O(9, "orange"), oakO2: O(10, "orange"), oakR: O(11, "red"),
     birL1: Bi(1, "lime"), birL2: Bi(2, "lime"), birY: Bi(3, "gold"),
     pine1: () => pine(1), pine2: () => pine(2), pine3: () => pine(3), pineB: () => pine(4, "pineBlue"),
-    willow1: () => willow(1), willow2: () => willow(2),
+    willow1: () => willow(1), willow2: () => willow(2), cho1: () => choupo(1, "lime"), cho2: () => choupo(2, "deep"), cho3: () => choupo(3, "green"),
   });
   const PINES = ["pine1", "pine2", "pine3", "pineB"], GREENS = ["oakG1", "oakG2", "oakG3", "oakD1", "oakL"];
   const deads: THREE.Matrix4[] = [];
@@ -405,6 +406,8 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     plant(rnd() < 0.5 ? "willow1" : "willow2", x, z, 1.5 + rnd() * 0.4, 0.45, 2.8);
     treeAt.push({ x, z, s: 2.6, f: 0.2 });
   }
+  // o que gente plantou no arrabalde: pomar, choupo de beira de estrada, salgueiro do tanque
+  for (const [k, x, z, s] of MUDAS) if (!onRoad(x, z, 1.2) && !inWheat(x, z) && !casaEm(x, z) && grid.free(x, z, 0.3, 0.2)) plant(k, x, z, s, 0.36, 1.5 * s);
   for (let i = 0; i < 120000; i++) {
     // tudo que bloqueia nasce no centro de um quadrado: o que se vê é exatamente o que se desvia
     const x = Math.round((rnd() - 0.5) * (MAP_HALF * 2 + 24)), z = Math.round(-MAP_HALF - 12 + rnd() * (WALL_Z - 6 + MAP_HALF + 12));
@@ -533,7 +536,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   for (const [x, z, r] of [[FARM.x - 3, FARM.z, 8], [FARM.x + 3, FARM.z, 8], [MILL.x, MILL.z, 5.5]] as const) shade(x, z, r, 0.8), bare(x, z, r * 0.62);
   const trod = (x: number, z: number) => CAVE_ENTRANCES.reduce((k, e) => Math.max(k, 1 - Math.hypot((x - e.x) / 2.6, (z - e.z - 0.8) / 2.2)), yard(x, z));
   const fns: GroundFns = { nearestRoad, water, inWheat, forest, plaza, paved, yard: trod, biome, ao };
-  const { ground, grass } = tudo(solo.fecha(g, fns, { limit: (x, z) => z > WALL_Z - 1.2 || !!casaEm(Math.round(x), Math.round(z)), field: inWheat, nearestRoad, waterAt, forest, biome, plaza, yard, flowersAt }, START));
+  const { ground, grass } = tudo(solo.fecha(g, fns, { limit: (x, z) => z > WALL_Z - 1.2 || semCapim(x, z) || !!casaEm(Math.round(x), Math.round(z)), field: inWheat, nearestRoad, waterAt, forest, biome, plaza, yard, flowersAt }, START));
 
   // ---- minimapa: 1 pixel por metro, mesmas regras do chão
   const { canvas: minimap, ctx } = tudo(desenhaMini(0, 0, MAP_HALF, (x, z) => {

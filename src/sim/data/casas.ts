@@ -1,3 +1,4 @@
+import { CASAS_A } from "./arrabalde";
 import { FAIXA, MEIO } from "./faixas";
 // CASAS ONDE SE ENTRA. A planta é em quadrados: a parede ocupa os quadrados da borda (x ± W/2, z ± D/2, sempre inteiros), a porta são
 // `vao` quadrados da parede da frente, e o que sobra dentro é chão. O desenho de cada interior fica em game/interiores.ts.
@@ -79,6 +80,8 @@ export const CASAS: Casa[] = [
   c("lar", "Casa da Lia", -44, 139 + T, 10, 8, -44, 1),
   c("cabana", "Cabana da Tereza", 284, 130, 6, 4, 283, 1),
   c("sitio", "Casa do Moleiro", 236, 318, 10, 6, 234, 1),
+  // ---- o arrabalde de Tresvias: quem mora do lado de fora
+  ...CASAS_A.map(([id, nome, x, z]) => v(id, "lar", nome, x, z, 10, 1)),
   // ---- Recanto das Ervas: vilarejo do Vale, no caminho do acampamento
   v("recanto-ervas", "ervanario", "Casa das Ervas", -252, 208, 10),
   v("recanto-casa", "lar", "Casa da Doroteia", -238, 210, 10, 1),
