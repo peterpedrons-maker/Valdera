@@ -486,7 +486,7 @@ const L: Row[] = [
     g("mergulha", "Por baixo", "area", 0.95, 1.4, "terra", "#c89878", { r: 9, go: "cava", again: 2, every: D2 }),
     g("rebites", "Cospe rebite", "leque", 0.75, 1.05, "voa:rebite", "#ffc890", { r: 8, again: 2, fx: dot("sangue", 0.5, 4) }),
     g("cem-pernas", "Cem pernas", "tabuleiro", 1.1, 1.1, "sobe:puas terra", "#d8a888", { r: 7, wave: [3, 0.7] }),
-    g("veio", "O teto era ferro", "chuva", 1.05, 1.15, "cai:lingoteira terra", "#c8b0a8", { wave: [7, 0.32], call: ["lacraia-ferro", 2], every: D2, f: FASE2 }),
+    g("veio", "Cospe o veio inteiro", "chuva", 1.05, 1.15, "joga:lingoteira terra", "#c8b0a8", { wave: [7, 0.32], call: ["lacraia-ferro", 2], every: D2, f: FASE2 }),
   ], ph: [{ at: 0.6, say: "Um arrepio desce pelo corpo dela, de placa em placa.", rage: 14, call: ["lacraia-ferro", 2] }, { at: 0.28, say: "A casca racha. A de baixo é maior.", rage: 34 }], o: { tesouro: ["ferrovale", "-"], hp: 19, def: 1.5, aggro: 5, radius: 0.9 } },
   { id: "dona-cinza", name: "Dona Cinza", title: "Chegou antes do ferro", map: "Poços de Ferrovale", lv: 48, a: "forte", mv: [
     g("mordida", "Mordida", "arco", 0.65, 1.2, "garras", "#ffe0c0", { r: 4, again: 1, every: D1 }),
@@ -494,7 +494,7 @@ const L: Row[] = [
     g("cauda", "Rabo", "volta", 0.9, 1.25, "terra vento", "#d8ccd0", { r: 5, fx: { push: 3 } }),
     g("queixo", "Escuta aqui", "corredor", 0.95, 1.5, "terra", "#ffc080", { r: 7, fx: { stun: 0.6 } }),
     g("voo", "Abre as asas", "area", 1.25, 1.6, "terra vento fogo", "#ffb060", { r: 11, go: "pula", then: { id: "vendaval", name: "Vento de asa", s: "anel", w: 0.95, p: 1.1, v: "vento brasas", c: "#ffd8a0", r: 8, wave: [3, 0.5], every: [0, 0], fx: { push: 2 } }, every: D2 }),
-    g("chove", "Chove cinza acesa", "chuva", 1.05, 1.1, "cai:brasa fogo", "#ff9a4a", { wave: [9, 0.28], every: D2, f: FASE2 }),
+    g("chove", "Chove cinza acesa", "chuva", 1.05, 1.1, "joga:brasa fogo", "#ff9a4a", { wave: [9, 0.28], every: D2, f: FASE2 }),
     g("ponta", "De parede a parede", "faixas", 1.15, 1.35, "chama fogo", "#ffc060", { wave: [5, 0.62], fx: dot("fogo", 0.6, 4), every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Eram doze. Eu sei contar.", rage: 10 }, { at: 0.42, say: "O seu pé tem areia da calha. Era você que descia com o cesto?", rage: 22, call: ["draco-cinza", 1] }, { at: 0.16, say: "Só me diz uma coisa. Quantos dentes ele já tem?", rage: 38 }], o: { tesouro: ["ferrovale", "-"], hp: 21, atk: 1.48, xp: 24, aggro: 5, radius: 1.25, speed: 2.7 } },
 ];

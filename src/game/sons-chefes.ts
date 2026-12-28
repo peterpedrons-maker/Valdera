@@ -102,10 +102,11 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   "dona-cinza": { mordida: "mordida*1.3^.6 dragao@.02*.6^1.1", sopro: "dragao*1.1 fogo-sopra@.05*1.3^.65 fornalha@.1*1.1^.8 lava@.25*.6", cauda: "ar-pesado*1.5^.6 chao@.05*1.2^.7 desaba@.08*.6", queixo: "pancada-forte*1.4^.55 pedra@.03*1.1^.6 tremor@.02*.5", voo: "asas*1.4^.55 chao@.03*1.4^.6 tremor@.05*.8", "vendaval>": "asas*1.3^.6 rajada@.03*1.1^.7", chove: "dragao*.9^.8 | fogo-sopra*.9^1.1 pedra@.03*.6^1.1", ponta: "fornalha*1.3^.7 fogo-sopra@.04*1.2^.8 | fogo-sopra*1.2^.72 fogo-arde@.1*.7" },
   foguista: { "": "metal*.7^1.1 fogo-sopra@.03*.8^1.1 pedrinha@.08*.7" },
   "goblin-porta": { "": "portao*.9^1.2 escudo@.02*1.1^.8" },
-  "troll-carga": { "": "tronco*1.2^.8 chao@.04*.8 ogro@.02*.5^.85" },
+  "troll-carga": { "": "tronco*1.2^.8 chao@.04*.8 ogro@.02*.5^.85", entulho: "desaba*.9^1.1 pedra@.04*1.1^.8" },
+  diabrete: { "": "fogo-sopra*.9^1.5 passo-corre@.02*1.2^1.3" },
   "salamandra-caldeira": { "": "vapor*1.1 fogo-sopra@.03*.7^1.25" },
   "lacraia-ferro": { "": "casca*1.2^1.1 metal@.03*.6^1.3" },
-  "draco-cinza": { "": "fogo-sopra*1.2^.8 draco@.02*.7^.8 fogo-arde@.15*.5" },
+  "draco-cinza": { "": "fogo-sopra*1.2^.8 draco@.02*.7^.8 fogo-arde@.15*.5", rabada: "ar-pesado*1.3^.8 chao@.04*.9^.9" },
   // ---- Serraria Velha: a serra é serra de verdade
   tiburcio: { vaivem: "serra*1.3 corte@.02*.5", tora: "tronco*1.1^.85 chao@.05*.8 madeira-quebra@.1*.6", po: "palha*1.3 serra@.02*.5^1.2 sopro@.04*.4", cunha: "batida*1.2 madeira-quebra@.03 ferro-cai@.06*.4^1.2", puxa: "serra*1.2^.75 range@.06*.8 sopro@.02*.5", "racha>": "madeira-quebra*1.3^.8 serra@.03^.9 tronco@.06*.7" },
   barroso: { chifrada: "pancada-forte^.8 cavalo-bufa@.02^.7", volta: "galope^.72 chao@.04*.9^.75 boi@.08*.7^.8", roda: "tronco^.75 range@.04^.75 madeira@.09*.8^.7", lampiao: "fogo-sopra*1.2 vidro-quebra@.03*.7 lava@.06*.6", canga: "tremor*.8 corrente@.03*.7^.8 | chao*1.1^.7 madeira@.04*.7^.7" },

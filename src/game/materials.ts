@@ -351,7 +351,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
     sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nuniform float uSome;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + (opts.char ? DETAIL_GLSL + SURF_GLSL : opts.leaf ? "varying float vTex;\n" : "varying float vTex;\n" + SURF_GLSL + (opts.ground ? NUVEM_GLSL + GROUND_GLSL : "")) + sh.fragmentShader.replace(
       "#include <color_fragment>",
       opts.ground
-        ? "#include <color_fragment>\n\tdiffuseColor.rgb = groundColor(diffuseColor, vMapUv);"
+        ? "#include <color_fragment>\n\tdiffuseColor.rgb = groundColor(diffuseColor, vMapUv) * diffuse;"
         : opts.detail
           ? `#include <color_fragment>\n\tdiffuseColor.rgb *= pow(surfAny(${opts.detail}.0), vec3(2.2));`
           : opts.leaf
@@ -509,6 +509,6 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
       sh.fragmentShader = f;
     }
   };
-  m.customProgramCacheKey = () => (CINE ? "u-" : "") + (opts.ground ? "anime-c1-ground2" : opts.leaf ? "anime-c1-leaf" : opts.char ? `anime-c1-char${opts.fur ? "-fur" : ""}` : opts.detail ? `anime-c1-d${opts.detail}` : `anime-c1${opts.sway ? "-sw" : ""}`);
+  m.customProgramCacheKey = () => (CINE ? "u-" : "") + (opts.ground ? "anime-c1-ground3" : opts.leaf ? "anime-c1-leaf" : opts.char ? `anime-c1-char${opts.fur ? "-fur" : ""}` : opts.detail ? `anime-c1-d${opts.detail}` : `anime-c1${opts.sway ? "-sw" : ""}`);
   return m;
 }

@@ -336,7 +336,7 @@ function dracoCinza(): Def {
 function donaCinza(): Def {
   const c = { m: "#958d92", l: "#dcccbc", d: "#5a525a", eye: "#ffc04a" }, r = dado(23), PR = "#c0c8d4";
   const pa = (p: V3, k: number): Prim[] => [cone(p, V(p, 0, -0.07 * k, 0.012), 0.012 * k, 0.012 * k, "#7a5434", 0.002), box(V(p, 0, -0.125 * k, 0.018), [0.04 * k, 0.055 * k, 0.01 * k], PR, 0.01, [0, 0, 0], 0.002), cone(V(p, 0, -0.17 * k, 0.018), V(p, 0, -0.215 * k, 0.018), 0.034 * k, 0.006 * k, PR, 0.008, { sz: 0.4 } as Partial<Prim>)];
-  const { d, J, A, R } = dragao({ c, L: 0.66, W: 0.3, H: 0.28, leg: 0.5, lr: 0.128, neck: [0.66, 0.52, 0.155], hs: 1.42, asa: 1.7, rabo: 2.1, nr: 8, scale: 1.92, voxel: 0.0212, glow: "#2e0c00", mem: ["#a8746a", "#6a4a4c"], placa: 0.2, peso: 1.8,
+  const { d, J, A, R } = dragao({ c, L: 0.66, W: 0.3, H: 0.28, leg: 0.5, lr: 0.128, neck: [0.66, 0.52, 0.155], hs: 1.42, asa: 1.7, rabo: 2.1, nr: 8, scale: 1.92, voxel: 0.0228, glow: "#2e0c00", mem: ["#a8746a", "#6a4a4c"], placa: 0.2, peso: 1.8,
     mark: [...cornos(1.12, "#d8cbb0", c.d),
       // barbilhões compridos, sobrancelha branca e o dente da frente partido no cano
       ...both((s) => [...mecha([[0.07 * s, -0.05, 0.34], [0.16 * s, -0.12, 0.42], [0.22 * s, -0.26, 0.34], [0.2 * s, -0.4, 0.22]], 0.014, 0.003, c.l, 8), ...mecha([[0.1 * s, -0.08, 0.05], [0.13 * s, -0.2, 0.04], [0.11 * s, -0.33, -0.02]], 0.022, 0.004, c.l, 6), ...mecha([[0.06 * s, 0.165, 0.12], [0.14 * s, 0.21, 0.06], [0.2 * s, 0.2, -0.05]], 0.017, 0.004, "#f0eae4", 5)]), ...mecha([[0, -0.1, 0.24], [0, -0.22, 0.24], [0.02, -0.34, 0.17]], 0.03, 0.004, c.l, 6), paint(ell([0.03, 0.09, 0.2], [0.03, 0.02, 0.09], "#c8c0c2"))],

@@ -210,7 +210,7 @@ export function caveScene(i: number): CaveScene {
     };
     const gm = animeMaterial({ vertexColors: false, ground: true, weights: [tx(w1), tx(w2)] });
     gm.map = tx(tint, true);
-    if (f.style === "fornalha") gm.color.setRGB(0.92, 0.72, 0.64); else if (f.style === "cinzas") gm.color.setRGB(0.92, 0.9, 1.0);
+    if (f.style === "fornalha") gm.color.setRGB(0.8, 0.56, 0.5); else if (f.style === "cinzas") gm.color.setRGB(0.78, 0.82, 1.0);
     const plane = new THREE.PlaneGeometry(FS, FS, 1, 1).rotateX(-Math.PI / 2).translate(FS / 2 - 0.5, -0.02, FS / 2 - 0.5), uv = plane.attributes.uv;
     for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - uv.getY(k));
     if (!patio) {
