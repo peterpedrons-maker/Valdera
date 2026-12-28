@@ -135,7 +135,7 @@ const FRAG_ULTRA = CINE_GLSL + "uniform sampler2D tEspelho;\nuniform mat4 uEspel
   .replace("  col = mix(col, sky, fres);", `  vec3 N2 = normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.72)); // a nuvem espelhada é grande e mansa
   sky = min(ceu(reflect(-V, N2), 2.6), vec3(2.0)) * 0.8;
   vec4 pe = uEspelhoM * vec4(vP, 1.0);
-  vec4 es = texture2D(tEspelho, pe.xy / pe.w + N.xz * vec2(0.055, 0.09)) * uEspelho;
+  vec4 es = texture2D(tEspelho, pe.xy / pe.w + N.xz * vec2(0.014, 0.024)) * uEspelho;
   sky = mix(sky, es.rgb, clamp(es.a, 0.0, 1.0));
   fres = mix(fres, 0.62, clamp(es.a, 0.0, 1.0)) * smoothstep(0.0, 0.2, d);
   col = mix(col, sky, fres);`);
