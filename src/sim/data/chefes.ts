@@ -414,10 +414,10 @@ const L: Row[] = [
   { id: "rendeira", name: "A Rendeira", title: "Cega, e ainda vem comer na mão", map: "Casulos do Breu", lv: 34, a: "bruto", mv: [
     g("apalpa", "Apalpa", "leque", 0.8, 1.2, "terra", "#f0e6d0", { r: 3, again: 1, every: D1 }),
     g("bilros", "Bilros", "chuva", 1.05, 1.1, "cai:bilro", "#e8d0a0", { wave: [7, 0.3], fx: { stun: 0.4 } }),
-    g("ponto", "Ponto miúdo", "anel", 1.15, 1.1, "teia fio", "#ffffff", { r: 7, wave: [2, 0.9], fx: { slow: 2.5 } }),
+    g("ponto", "Ponto miúdo", "anel", 1.15, 1.1, "renda", "#f4ecd8", { r: 7, wave: [2, 0.9], fx: { slow: 2.5 } }),
     g("embala", "Embala", "gaiola", 1.05, 0.7, "sobe:trouxa", "#f4ecd8", { fx: { root: 1.1 }, then: { id: "cantiga", name: "Dorme, dorme", s: "area", w: 1.05, p: 1.7, v: "nevoa fio", c: "#d8e0ff", r: 9, every: [0, 0], fx: { stun: 0.7, weak: 4 } }, every: D2 }),
     g("guizo", "Segue o guizo", "linha", 1, 1.45, "terra sino", "#ffe0a0", { r: 9, go: "corre", again: 1, fx: { push: 2 }, every: D2 }),
-    g("enxoval", "O enxoval", "faixas", 1.2, 1.2, "teia nevoa", "#ffffff", { wave: [3, 0.82], fx: { slow: 2 }, call: ["cordoeira", 1], every: D2, f: FASE2 }),
+    g("enxoval", "O enxoval", "faixas", 1.2, 1.2, "renda nevoa", "#f0e6d0", { wave: [3, 0.82], fx: { slow: 2 }, call: ["cordoeira", 1], every: D2, f: FASE2 }),
   ], ph: [{ at: 0.6, say: "Ela procura a mão que dava de comer.", rage: 12, call: ["aranhico", 3] }, { at: 0.27, say: "Os guizos param. Ela está ouvindo você respirar.", rage: 30 }], o: { tesouro: ["cordoaria", "cacada"], hp: 17.5, radius: 1, speed: 2.7, aggro: 5 } },
   { id: "leocadia", name: "Mestra Leocádia, a Caçadora-Mor", title: "Apagou quarenta lampiões", map: "Casulos do Breu", lv: 35, a: "agil", mv: [
     g("flecha", "Flecha de fio", "linha", 0.65, 1.1, "tiro fio", "#f4eed8", { r: 9, again: 2, fx: { slow: 1.5 }, every: D1 }),

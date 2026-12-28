@@ -269,6 +269,13 @@ export function caveScene(i: number): CaveScene {
           if (open(x - 1, z)) face([x0, z0], [x0, z1], z0, z1, 0.85), cap(0.16, 1.0, x0 + 0.03, z);
         }
       }
+    // tampa preta por cima do que está fechado e longe: a marca vermelha de um golpe não vaza no breu, do outro lado da parede
+    if (!patio) {
+      const breu = (x0: number, z0: number, x1: number, z1: number) => quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], [[0, 0], [0, 1], [1, 1], [1, 0]], SURF.cantaria, [0, 0, 0, 0], "#000000");
+      const longe = (x: number, z: number) => dp(x, z) > 2 && !f.vao?.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d);
+      for (let z = 0; z < FS; z++) for (let x = 0; x < FS; x++) { if (!longe(x, z)) continue; const a = x; while (x + 1 < FS && longe(x + 1, z)) x++; breu(a - 0.5, z - 0.5, x + 0.5, z + 0.5); }
+      const m = -0.5, M = FS - 0.5; breu(m - 9, m - 9, M + 9, m), breu(m - 9, M, M + 9, M + 9), breu(m - 9, m, m, M), breu(M, m, M + 9, M);
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("suv", new THREE.Float32BufferAttribute(suv, 2));

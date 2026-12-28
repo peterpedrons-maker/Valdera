@@ -209,11 +209,16 @@ export class GolpesFx {
         V.ring(from, 0.6, 0.6, c, (q.r ?? 4) + 0.5);
       } else if (k === "teia") {
         for (const p of few) for (let i = 0; i < 4; i++) { const a = (i / 4) * 3.14 + rnd(); V.zap([new THREE.Vector3(p.x + cos(a) * 0.5, 0.12, p.z + sin(a) * 0.5), new THREE.Vector3(p.x - cos(a) * 0.5, 0.12, p.z - sin(a) * 0.5)], "#f4f0ff", 0.7); }
-      } else if (k === "fio") {
+      } else if (k === "fio" || k === "renda") {
         // fios esticados: cada quadrado liga com os vizinhos marcados, e um fio sai da mão do dono
-        const tem = new Set(tiles.map((t) => `${t}`)), g: THREE.BufferGeometry[] = [], cs = [c, "#f4e8cc", "#2fa8a8", "#e2bf6a"];
+        const tem = new Set(tiles.map((t) => `${t}`)), g: THREE.BufferGeometry[] = [], cs = /^#(2fa8a8|d9822e|e2bf6a|e04a5a)$/.test(c) ? [c, "#f4e8cc", "#2fa8a8", "#e2bf6a"] : ["#efe2c2", "#f4e8cc", "#cdbc92", "#e2d4b0"]; // fita tingida, ou corda crua
         const estica = (a: P3, b: P3, r: number, cor: string) => { const d = b.clone().sub(a), q = new THREE.CylinderGeometry(r, r, d.length(), 5).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), k2 = new THREE.Color(cor), col = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) k2.toArray(col, i); q.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.push(q); };
-        for (const [x, z] of tiles) for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]]) if (tem.has(`${[x + i, z + j]}`)) for (const e of [-0.22, 0.04, 0.27]) if (tiles.length < 40 || rnd() < 0.7) estica(new THREE.Vector3(x + j * e, 0.14 + rnd() * 0.12, z - i * e), new THREE.Vector3(x + i + j * e, 0.14 + rnd() * 0.12, z + j - i * e), 0.022, cs[Math.floor(rnd() * 4)]);
+        // renda: uma roseta de fio por quadrado, aro duplo e oito raios
+        if (k === "renda") for (const [x, z] of tiles.filter((_, i) => i % Math.ceil(tiles.length / 34) === 0)) {
+          const g0 = rnd() * 0.7, em = (n: number, r: number) => new THREE.Vector3(x + cos(g0 + (n / 8) * 2 * PI) * r, 0.13 + (r < 0.3 ? 0.05 : 0), z + sin(g0 + (n / 8) * 2 * PI) * r);
+          for (let n = 0; n < 8; n++) estica(em(n, 0.46), em(n + 1, 0.46), 0.02, cs[n % 4]), estica(em(n, 0.24), em(n + 1, 0.24), 0.017, cs[1]), estica(em(n, 0.06), em(n + (n % 2 ? 0.5 : -0.5), 0.6), 0.015, cs[0]);
+        }
+        else for (const [x, z] of tiles) for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]]) if (tem.has(`${[x + i, z + j]}`)) for (const e of [-0.22, 0.04, 0.27]) if (tiles.length < 40 || rnd() < 0.7) estica(new THREE.Vector3(x + j * e, 0.14 + rnd() * 0.12, z - i * e), new THREE.Vector3(x + i + j * e, 0.14 + rnd() * 0.12, z + j - i * e), 0.022, cs[Math.floor(rnd() * 4)]);
         const l = few.reduce((p, q2) => (far(q2) > far(p) ? q2 : p), few[0]);
         if (l) for (const e of [-0.12, 0.12]) estica(from.clone().add(new THREE.Vector3(e, 1.35, 0)), l.clone().setY(0.16), 0.024, c);
         if (g.length) {
