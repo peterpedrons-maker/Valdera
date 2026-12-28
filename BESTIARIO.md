@@ -30,6 +30,41 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
   arma deixa rastro. Golpe que repete (`again`) volta pelo mesmo caminho sozinho; se quiser outra pose, escreva `"id@"`.
 - **Confira numa luta de verdade**, não em golpe solto: `node tools/filma-chefe.mjs`. Dificuldade se mede com as oito classes, antes e depois.
 
+## Barra de vida de chefe
+
+Todo chefe (`boss: true`) tem a vida dele **no topo da tela**, grande, com rosto, nome, nível e porcentagem. Ela aparece quando a luta começa e fica até o fim, mesmo que o alvo marcado seja um ajudante. Os riscos na barra são as viradas de fase. A ordem da mecânica sai logo embaixo. É automático (`Game.luta` e `Luta` em `ui/Hud.tsx`): chefe novo já nasce com ela.
+
+## Mecânica de chefe (todo chefe tem a sua)
+
+Sair do vermelho qualquer bicho ensina. Chefe pede que você **entenda** o que ele faz: uma ou duas vezes por luta, quando a vida dele passa de certo ponto, tudo
+para e vem uma ordem na tela. Os textos e quem faz o quê estão em `src/sim/data/mec-chefes.ts`; as regras, em `src/sim/mec-chefe.ts`; o desenho, em `src/game/mec-fx.ts`.
+
+| Tipo | O que se faz | Quem usa hoje |
+|---|---|---|
+| `abrigo` | a sala explode, menos o círculo certo (que pode ser o que sobrar, mudar de lugar, ou ser colado nele) | Rei Sepulto, Brandão, Honório, Nalva, Arslan, Olegário, Leocádia, o Casal, o Cevado, Tomás |
+| `acompanha` | o lugar seguro anda, e você anda dentro | Dorvalina, Damásia |
+| `bomba` | está em você: quanto mais gente perto, pior (o chefe conta por dois) | Pavio, Balbina, Tomás, Varro |
+| `quieto` | quem se mexe quando acende apanha | Lobo Alfa, Cala-Bico, Celestino, a Rendeira, Anselma, o Uivo |
+| `escudo` | quebre antes do fim (`cura`: senão ele se recupera) | Barriguda, Rangel, Boldo, Tibúrcio, o Quadrado, Boca-Larga |
+| `pisa` | pise em todos (`ordem`: na ordem dos números) | Aranha-Mãe, João-de-Palha, Elias, Cunha, Brites, Quirino, Fabrício, o Coveiro-Mor |
+| `foge` | preso nele: afaste-se até arrebentar | Trinco, Sarnai, Gaspar, o Capataz |
+| `isca` | ele corre em você: faça ele bater no poste | a Mortalha, Baio, Barroso, o Conde |
+
+- **Sai da história do dono.** A Rendeira é cega e ouve passo; a Damásia alaga a sala e sobra uma bolha de ar; o boi não desvia do mourão. Mecânica que serviria a
+  qualquer um não serve a ninguém. Tipo novo é bem-vindo quando a história pedir.
+- **Duas cores e nada mais**: vermelho é saia, azul é entre. A ordem na tela (`faz`) é curta, no imperativo, e diz o que salva.
+- **Dá sempre tempo**: o relógio nasce da distância que você tem que andar; quem estava preso é solto antes; o chefe não solta golpe marcado enquanto ela dura, e o
+  personagem não sai andando sozinho atrás do alvo.
+- **Errar dói conforme o nível** (`peso`): ensina até o 14, machuca até o 22, derruba do 23 em diante. **Acertar abre o chefe** por 3 segundos.
+- **Pronto pro grupo**: as contas olham pra `W.gente()`. Quando houver mais gente, a bomba soma cada um que estiver perto e o escudo cresce.
+- **Teste com quem obedece e com quem ignora**, as oito classes: quem obedece tem que passar quase sempre; quem ignora, não. `npm run sons` barra chefe sem mecânica.
+
+## Chefe não precisa ser gente (daqui pra frente)
+
+Quem joga achou humano demais: os chefes de masmorra são quase todos pessoas. Os que existem ficam (um ogro no fim de um castelo de soldados não faria sentido), mas
+**masmorra nova nasce com tema de criatura inteiro, do bicho comum ao chefe**: goblins, demônios, ogros, dragões, coisas gigantes, coisas que nem corpo de gente têm.
+Humano como chefe, só quando a história do lugar exigir, e no máximo um por masmorra.
+
 ## Continente
 
 

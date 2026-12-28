@@ -140,6 +140,11 @@ export type Piso = "capim" | "terra" | "pedra" | "madeira" | "agua" | "folhas" |
 const SEMPRE = ["passo-capim", "passo-terra", "passo-pedra", "passo-madeira", "passo-folhas", "corte", "corte-forte", "pancada", "pancada-forte", "flechada", "escudo", "lamina", "ar", "botao", "livro-abre", "livro-fecha", "moeda", "pega-pano", "pega-ferro", "bebe", "aviso", "chao"];
 
 // Efeitos gerais
+export const MEC_SOM: Record<string, string> = {
+  comeca: "trompa*.9^.8 tambor*1.2^.7 sino*.4^.6", outra: "tambor*1.1^.85", conta: "madeira*.9^1.3", quebra: "madeira-quebra*1.1^.85 chao@.03*.6",
+  estoura: "explosao*1.1^.8 chao@.02*1 tremor@.05*.7", olha: "sino*.9^1.25 lamina-canta@.02*.4^1.4", relaxa: "sopro*.6^1.2", pisou: "cristal*.8^1.2 sino@.03*.3^1.6",
+  errado: "quebra*.8^.8", certo: "sagrado*.8^1.15 cristal@.06*.7 harpa@.1*.6", errou: "sino-grande*.8^.7",
+};
 export const sfx = {
   click: () => toca("botao"),
   open: () => toca("livro-abre"),
@@ -172,6 +177,8 @@ export const sfx = {
   release: (onde?: Lugar) => !cedo("release", 0.05) && setTimeout(() => performance.now() - ultima > 90 && toca("ar-pesado", onde, 0.6), 45),
   // vem golpe forte: um toque de tambor
   aviso: (onde?: Lugar) => !cedo("aviso", 0.25) && toca("aviso", onde),
+  // mecânica de chefe (mec-fx.ts): cada momento tem um som só dele, que se reconhece de ouvido
+  mec: (q: string) => toca(MEC_SOM[q] ?? ""),
   magic: (k = 1) => toca("magia-leve", null, 0.8, k),
   cura: () => toca("cura"),
   renasce: () => toca("coro*.8 harpa@.2*.6"),

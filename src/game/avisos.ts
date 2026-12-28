@@ -8,6 +8,8 @@ import { poeRelevo } from "./relevo";
 const FRAG = `
 uniform vec4 uA; // arco: r0, r1, rumo, abertura · faixa: f0, f1, rumo, meia largura
 uniform vec3 uT; // tipo (0 arco, 1 faixa), quanto já encheu, relógio
+uniform vec3 uF[4]; // mecânica de chefe: até quatro buracos no vermelho (x, z, raio) onde se está a salvo
+uniform float uS; // 0 vermelho: saia · 1 azul: entre
 varying vec2 vP;
 vec2 avisoForma(vec2 p) { // distância até a beirada (negativa dentro) e quanto do caminho já andou
   vec2 z;
@@ -25,6 +27,8 @@ vec2 avisoForma(vec2 p) { // distância até a beirada (negativa dentro) e quant
     }
     z = vec2(d, (r - uA.x) / max(0.01, uA.y - uA.x));
   }
+  float furo = max(max(uF[0].z - length(p - uF[0].xy), uF[1].z - length(p - uF[1].xy)), max(uF[2].z - length(p - uF[2].xy), uF[3].z - length(p - uF[3].xy)));
+  z.x = max(z.x, furo);
   return z;
 }
 `;
@@ -36,16 +40,17 @@ const PINTA = `
   float bate = smoothstep(0.86, 1.0, uT.y), fundo = smoothstep(-0.7, 0.0, d);
   vec3 cor = mix(vec3(0.80, 0.012, 0.006), vec3(0.95, 0.022, 0.008), cheio);
   cor = mix(cor, vec3(1.0, 0.3, 0.1), max(risco * 0.9, onda * 0.35) + bate * 0.12);
+  cor = mix(cor, mix(vec3(0.01, 0.30, 0.55), vec3(0.45, 0.95, 1.0), max(risco, onda * 0.6)), uS);
   float al = dentroA * (0.30 + 0.12 * fundo + 0.20 * cheio + 0.14 * onda + 0.14 * bate + 0.03 * sin(uT.z * 16.0));
   al = max(al, risco * (0.72 + 0.2 * bate));
   cor = mix(cor, vec3(0.10, 0.02, 0.01), sombraA), al = max(al, sombraA * 0.34);
   if (al < 0.01) discard;
   diffuseColor = vec4(cor, al * opacity);`;
 
-interface U { uA: { value: THREE.Vector4 }; uT: { value: THREE.Vector3 } }
+interface U { uA: { value: THREE.Vector4 }; uT: { value: THREE.Vector3 }; uF: { value: THREE.Vector3[] }; uS: { value: number } }
 interface Aviso { m: THREE.Mesh<THREE.BufferGeometry, THREE.Material>; u: U; t: number; dur: number; id: number; some: number }
 function tinta(): { mat: THREE.Material; u: U } {
-  const u: U = { uA: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector3() } }, mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -200 });
+  const u: U = { uA: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector3() }, uF: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, -99)) }, uS: { value: 0 } }, mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -200 });
   mat.onBeforeCompile = (s) => {
     poeRelevo(s), Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aP;\nvarying vec2 vP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = aP;");
@@ -70,6 +75,28 @@ function chapa(f: Forma): THREE.BufferGeometry {
   return g;
 }
 
+// área de mecânica de chefe: fica enquanto a mecânica durar, anda, muda de cor e tem buraco a salvo (mec-fx.ts)
+export class Area {
+  private q = tinta();
+  private m: THREE.Mesh;
+  constructor(private cena: THREE.Scene, public f: Forma, bom: boolean, alcance = 0) {
+    // `alcance`: chapa grande e quadrada, pra forma que gira ou cresce
+    this.m = new THREE.Mesh(chapa(alcance ? { k: "arco", x: f.x, z: f.z, r0: 0, r1: alcance, a: 0, ha: Math.PI } : f), this.q.mat);
+    this.q.u.uS.value = bom ? 1 : 0;
+    (this.m.renderOrder = bom ? 4 : 3), (this.m.frustumCulled = false), (this.m.userData.soft = true);
+    cena.add(this.m), this.poe(0, 0);
+  }
+  poe(k: number, t: number, op = 1, furos: { x: number; z: number; r: number }[] = []) {
+    const f = this.f, u = this.q.u;
+    if (f.k === "arco") u.uA.value.set(f.r0, f.r1, f.a, f.ha);
+    else u.uA.value.set(f.f0, f.f1, f.a, f.hw);
+    u.uT.value.set(f.k === "arco" ? 0 : 1, k, t), this.m.position.set(f.x, 0.14 + u.uS.value * 0.01, f.z);
+    u.uF.value.forEach((v, i) => (furos[i] ? v.set(furos[i].x - f.x, furos[i].z - f.z, furos[i].r) : v.set(0, 0, -99)));
+    (this.q.mat as THREE.MeshBasicMaterial).opacity = op;
+  }
+  bom(sim: boolean) { this.q.u.uS.value = sim ? 1 : 0; }
+  tira() { this.cena.remove(this.m), this.m.geometry.dispose(), this.q.mat.dispose(); }
+}
 export class Avisos {
   private l: Aviso[] = [];
   private livres: { mat: THREE.Material; u: U }[] = [];

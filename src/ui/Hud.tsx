@@ -55,18 +55,20 @@ export function Me({ game, hud }: P) {
 // cor do nível do monstro perto do seu: cinza não rende, vermelho é perigo
 export const threat = (mob: number, me: number) => (mob - me >= 5 ? "#ff6a52" : mob - me >= 2 ? "#ffb050" : mob - me >= -3 ? "#f6e6a8" : "#a8a49a");
 
+const Brechas = ({ n }: { n: number }) => <div className={`brechas${n === 5 ? " cheia" : ""}`} aria-label={`${n} de 5 brechas`} {...tipFor(() => <><h5>Brechas</h5><p>Cada golpe seu que acerta abre uma, até 5. O golpe final gasta todas. Elas fecham depois de 12 segundos sem apanhar.</p></>)}>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < n ? "on" : ""} />)}</div>;
+
 export function Target({ game, hud }: P) {
   const t = hud.target;
-  if (!t) return null;
+  if (!t || t.id === hud.luta?.id) return null; // o chefe tem a barra dele, no topo
   return (
-    <div className={`target fine${t.boss ? " boss" : t.rare ? " rare" : ""}`} {...tipFor(() => <><h5>{t.name}</h5>{t.how && <p>{t.how}.</p>}</>)}>
+    <div className={`target fine${t.rare ? " rare" : ""}`} {...tipFor(() => <><h5>{t.name}</h5>{t.how && <p>{t.how}.</p>}</>)}>
       <Face id={t.kind} />
       <div>
         <strong>
           {t.name} <em style={{ color: threat(t.level, hud.level) }}>nível {t.level}</em>
         </strong>
         <Bar kind="foe" now={t.hp} max={t.hpMax}>{t.hp.toLocaleString("pt-BR")} / {t.hpMax.toLocaleString("pt-BR")}</Bar>
-        {t.brechas !== null && <div className={`brechas${t.brechas === 5 ? " cheia" : ""}`} aria-label={`${t.brechas} de 5 brechas`} {...tipFor(() => <><h5>Brechas</h5><p>Cada golpe seu que acerta abre uma, até 5. O golpe final gasta todas. Elas fecham depois de 12 segundos sem apanhar.</p></>)}>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < t.brechas! ? "on" : ""} />)}</div>}
+        {t.brechas !== null && <Brechas n={t.brechas} />}
         {t.elem && <Elem e={t.elem} />}
       </div>
       <button className="x" aria-label="Largar o alvo" onClick={() => game.dropTarget()} />
@@ -267,6 +269,36 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
     </div>
   );
 }
+// mecânica de chefe: o que fazer, grande e no alto, com o tempo correndo embaixo
+/** Vida do chefe, no topo da tela enquanto a luta durar: fica mesmo quando o alvo é um ajudante. Os riscos são as viradas de fase. */
+export function Luta({ game, q }: { game: P["game"]; q: NonNullable<Hud["luta"]> }) {
+  const k = q.hp / Math.max(1, q.hpMax);
+  return (
+    <div className={`luta${q.alvo ? " alvo" : ""}${q.furia ? " furia" : ""}${q.fechado ? " fechado" : ""}`} onClick={() => game.selectMob(q.id)}>
+      <Face id={q.kind} />
+      <div>
+        <strong>{q.name} <em>nível {q.level}</em></strong>
+        <Bar kind="foe" now={q.hp} max={q.hpMax}>{q.fechado ? "Fechado" : <>{q.hp.toLocaleString("pt-BR")} / {q.hpMax.toLocaleString("pt-BR")} <b>{Math.ceil(k * 100)}%</b></>}</Bar>
+        {q.fases.map((f) => <s key={f} className={k < f ? "foi" : ""} style={{ left: `calc(7px + (100% - 14px) * ${f})` }} />)}
+        {q.brechas !== null && <Brechas n={q.brechas} />}
+      </div>
+      {q.elem && <Elem e={q.elem} />}
+      {q.alvo && <button className="x" aria-label="Largar o alvo" onClick={(e) => (e.stopPropagation(), game.dropTarget())} />}
+    </div>
+  );
+}
+
+export function Chefao({ q }: { q: NonNullable<Hud["chefao"]> }) {
+  return (
+    <div className={`chefao ${q.cor}${q.fim === null ? "" : " fim"}`} role="alert">
+      <b>{q.nome}</b>
+      <span>{q.faz}</span>
+      {q.fim === null && <i><u style={{ transform: `scaleX(${Math.max(0, Math.min(1, q.resta))})` }} /></i>}
+      {q.esc !== null && <i className="esc"><u style={{ transform: `scaleX(${q.esc})` }} /><em>Escudo</em></i>}
+    </div>
+  );
+}
+
 export function CastBar({ hud }: { hud: Hud }) {
   const c = hud.cast;
   if (!c) return null;

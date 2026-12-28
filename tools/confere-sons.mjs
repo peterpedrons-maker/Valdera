@@ -15,7 +15,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 // junta só o que tem tabela, na mesma ordem de carga do jogo
 const DIR = path.resolve("node_modules/.cache/confere-sons");
 const ENTRA = `import "/src/game/Game.ts";
-export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe } from "/src/game/audio.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { defDe, temBicho } from "/src/game/bichos/esculpe.ts"; export { MAPA, CAVERNA, DENTRO } from "/src/game/sonoplasta.ts";
+export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe, MEC_SOM } from "/src/game/audio.ts"; export { MEC_CHEFE } from "/src/sim/data/mec-chefes.ts"; export { FLOORS } from "/src/sim/data/caves.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { defDe, temBicho } from "/src/game/bichos/esculpe.ts"; export { MAPA, CAVERNA, DENTRO } from "/src/game/sonoplasta.ts";
 export { REACAO } from "/src/sim/data/mecanicas.ts"; export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
 await build({
   logLevel: "error",
@@ -25,7 +25,7 @@ await build({
 const falta = [], diz = (q) => falta.push(q);
 const conta = {};
 {
-  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS, REACAO, defDe, temBicho } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
+  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS, REACAO, defDe, temBicho, MEC_SOM, MEC_CHEFE, FLOORS } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
 
   // monstros e chefes: família de voz, e gravação pra cada fala dela
   for (const id of semVoz()) diz(`monstro "${id}" sem voz: ponha em FAMILIA (src/game/vozes.ts)`);
@@ -102,6 +102,10 @@ const conta = {};
       if (cai.length > 1) diz(`chefe "${m.id}": ${cai.length} golpes caindo do céu (no máximo um)`);
     }
     conta["poses de chefe"] = n;
+    // toda masmorra ensina alguma coisa: chefe de andar tem mecânica (sim/data/mec-chefes.ts), e a ordem na tela cabe numa linha
+    for (const f of FLOORS) for (const z of f.zones) { const id = z.mix?.[0]?.[0] ?? z.monster; if (z.boss || MONSTERS[z.monster]?.boss) MEC_CHEFE[id] || diz(`chefe "${id}" (${f.name}) sem mecânica`); }
+    for (const [id, l] of Object.entries(MEC_CHEFE)) for (const d of l) { MONSTERS[id]?.phases || diz(`mecânica de "${id}": chefe não existe`); if (d.faz.length > 62) diz(`mecânica "${d.nome}": a ordem não cabe na tela (${d.faz.length} letras)`); }
+    for (const [k, r] of Object.entries(MEC_SOM)) for (const [id] of receita(r)) temSom(id) || diz(`som de mecânica "${k}": falta a gravação "${id}"`);
   }
   // toda gravação usada tem página de origem e autor em CREDITOS.md
   const R = JSON.parse(fs.readFileSync("tools/sons.json", "utf8")), cred = fs.readFileSync("CREDITOS.md", "utf8"), fontes = new Set();

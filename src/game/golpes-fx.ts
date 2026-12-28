@@ -362,7 +362,9 @@ export class GolpesFx {
   // ---- corrente de verdade: gancho que vai e volta, e contrapeso que roda em volta do dono
   private laco: { x: number; z: number; a: number; L: number; t: number; m: THREE.Mesh[]; p: string }[] = [];
   private roda: { x: number; z: number; r: number; alvo: number; a: number; fim: number; c: string; m: THREE.Mesh[] } | null = null;
-  private corrente(m: THREE.Mesh[], a: P3, b: P3, ponta: string, s: number) {
+  // uma peça solta, pra quem quiser pôr na cena (mec-fx.ts)
+  peca(id: string) { const m = new THREE.Mesh(geoOf(id), this.mat); (m.castShadow = true), this.scene.add(m); return m; }
+  corrente(m: THREE.Mesh[], a: P3, b: P3, ponta: string, s: number) {
     const L = a.distanceTo(b), n = Math.max(1, Math.min(34, Math.round(L / 0.3))), d = b.clone().sub(a), yaw = Math.atan2(d.x, d.z), tip = Math.atan2(-d.y, Math.hypot(d.x, d.z));
     while (m.length < n + 1) { const q = new THREE.Mesh(geoOf(m.length ? "elo" : ponta), this.mat); q.castShadow = true, this.scene.add(q), m.push(q); }
     m.forEach((q, i) => {

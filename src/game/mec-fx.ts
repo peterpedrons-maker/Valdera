@@ -1,0 +1,159 @@
+import * as THREE from "three";
+import type { MecDef } from "../sim/data/mec-chefes";
+import type { Move } from "../sim/data/monsters";
+import type { MecViva } from "../sim/mec-chefe";
+import { disco, type Forma } from "../sim/formas";
+import { Area } from "./avisos";
+import type { GolpesFx } from "./golpes-fx";
+import type { VFX } from "./vfx";
+
+// O que se vê de uma mecânica de chefe (sim/mec-chefe.ts). Duas cores e nada mais: VERMELHO é saia, AZUL é entre.
+// Tudo o que está no chão nasce da conta da regra: o desenho nunca diz uma coisa e a regra outra.
+const { sin, cos, PI, max, min, random: rnd } = Math;
+const SALA = 13; // raio do vermelho que toma a sala
+// quando a sala explode, explode com a cara do dono
+const ESTOURO: Record<string, string> = {
+  "rei-sepulto": "sobe:mao", brandao: "terra", honorio: "chama", nalva: "tiro terra", arslan: "terra", olegario: "terra serragem", leocadia: "vento", casal: "terra", cevado: "raio onda", tomas: "terra",
+  rangel: "terra", boldo: "terra", tiburcio: "corte terra", quadrado: "terra vento", "boca-larga": "onda", pavio: "fogo terra", balbina: "fogo terra", varro: "fogo terra",
+  trinco: "corte", sarnai: "fio", gaspar: "fio terra", capataz: "terra", celestino: "uivo", rendeira: "terra", anselma: "uivo terra", "cala-bico": "garras", "lobo-alfa": "garras", uivo: "garras",
+};
+interface Peca { m: THREE.Mesh; x: number; z: number; y: number; s: number; some: number }
+export class MecFx {
+  private v: MecViva | null = null;
+  private vez = 0;
+  private sala: Area | null = null; // o vermelho
+  private bons: (Area | null)[] = []; // os azuis
+  private pecas: (Peca | null)[] = [];
+  private nums: (THREE.Sprite | null)[] = [];
+  private elos: THREE.Mesh[] = [];
+  private bolha: THREE.Mesh | null = null;
+  private t = 0;
+  private chama = 0;
+  constructor(private cena: THREE.Scene, private vfx: VFX, private golpes: GolpesFx) {}
+
+  limpa() {
+    this.sala?.tira(), (this.sala = null);
+    for (const a of this.bons) a?.tira();
+    for (const p of this.pecas) p && this.cena.remove(p.m);
+    for (const n of this.nums) n && (this.cena.remove(n), n.material.map?.dispose(), n.material.dispose());
+    for (const m of this.elos) this.cena.remove(m);
+    if (this.bolha) this.cena.remove(this.bolha), this.bolha.geometry.dispose(), (this.bolha.material as THREE.Material).dispose(), (this.bolha = null);
+    (this.bons = []), (this.pecas = []), (this.nums = []), (this.elos = []), (this.v = null);
+  }
+  private poeca(id: string, x: number, z: number, alto: number, y = 0): Peca {
+    const m = this.golpes.peca(id), g = m.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const b = g.boundingBox!, s = alto / max(0.1, b.max.y, (b.max.x - b.min.x) * 0.9);
+    m.position.set(x, y, z), m.scale.setScalar(s), (m.rotation.y = rnd() * 6);
+    return { m, x, z, y, s, some: 0 };
+  }
+  private numero(n: number, x: number, z: number, c: string) {
+    const k = document.createElement("canvas"); k.width = k.height = 96;
+    const q = k.getContext("2d")!; (q.font = "900 74px Alegreya, serif"), (q.textAlign = "center"), (q.textBaseline = "middle"), (q.lineWidth = 14), (q.lineJoin = "round"), (q.strokeStyle = "#0c0a10"), q.strokeText(String(n), 48, 52), (q.fillStyle = c), q.fillText(String(n), 48, 52);
+    const map = new THREE.CanvasTexture(k); map.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false }));
+    s.position.set(x, 1.5, z), s.scale.setScalar(1.15), (s.renderOrder = 9), this.cena.add(s);
+    return s;
+  }
+  // monta (ou remonta) o que a rodada tem no chão
+  private arma(v: MecViva) {
+    this.limpa(), (this.v = v), (this.vez = v.vez);
+    const { d, m } = v, grande = (x: number, z: number): Forma => disco(x, z, SALA), obj = d.obj;
+    if (d.k === "abrigo" || d.k === "acompanha") {
+      this.sala = new Area(this.cena, grande(m.x, m.z), false);
+      this.bons = v.l.map((q) => new Area(this.cena, disco(q.x, q.z, q.r), true));
+      if (d.k === "abrigo" && obj && !d.cola) this.pecas = v.l.map((q) => this.poeca(obj, q.x, q.z - (d.n === 1 && obj === "barril" ? -1.15 : 0.95), obj === "estaca" ? 1.9 : obj === "vela" ? 1.15 : 1.5));
+    } else if (d.k === "bomba") {
+      this.sala = new Area(this.cena, disco(m.x, m.z, v.raio), false);
+      this.pecas = [obj ? this.poeca(obj, m.x, m.z, 0.78, 2.3) : null];
+    } else if (d.k === "quieto") this.sala = new Area(this.cena, grande(m.x, m.z), false);
+    else if (d.k === "pisa") {
+      this.bons = v.l.map((q) => new Area(this.cena, disco(q.x, q.z, q.r + 0.15), true));
+      this.pecas = v.l.map((q) => (obj ? this.poeca(obj, q.x, q.z - 0.25, obj === "vela" ? 0.9 : obj === "labareda" ? 1.3 : 0.75) : null));
+      if (d.ordem) this.nums = v.l.map((q) => this.numero(q.n, q.x, q.z, "#ffffff"));
+    } else if (d.k === "foge") this.bons = [new Area(this.cena, { k: "arco", x: v.x, z: v.z, r0: v.raio, r1: v.raio + 1.1, a: 0, ha: PI }, true)];
+    else if (d.k === "isca") {
+      this.sala = new Area(this.cena, { k: "faixa", x: m.x, z: m.z, a: v.a, f0: 0.4, f1: 9.5, hw: v.raio }, false, 10);
+      this.pecas = v.l.map((q) => this.poeca(obj ?? "estaca", q.x, q.z, 1.9));
+      this.bons = v.l.map((q) => new Area(this.cena, disco(q.x, q.z, 0.8), true));
+    } else if (d.k === "escudo") {
+      this.bolha = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), new THREE.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }));
+      this.cena.add(this.bolha);
+    }
+  }
+  evento(fase: string, d: MecDef, id: string, x: number, z: number, chefe: THREE.Vector3) {
+    const p = new THREE.Vector3(x, 0, z), V = this.vfx, i = this.v ? this.v.l.findIndex((q) => q.x === x && q.z === z) : -1;
+    if (fase === "comeca" || fase === "outra") return void (this.vez = -1);
+    if (fase === "quebra" && i >= 0) {
+      this.bons[i]?.tira(), (this.bons[i] = null);
+      this.golpes.rompe(disco(x, z, 1.5), { alto: 0.8, dur: 0.9, pedras: 7 }), this.golpes.poeira(p, 1.5);
+      const o = this.pecas[i]; if (o) o.some = 0.01;
+    } else if (fase === "pisou" && i >= 0) {
+      this.bons[i]?.tira(), (this.bons[i] = null);
+      const o = this.pecas[i]; if (o) o.some = 0.01;
+      if (this.nums[i]) this.cena.remove(this.nums[i]!), (this.nums[i] = null);
+      V.ring(p, 2, 0.4, d.c, 0.3), V.ring(p, 1.4, 0.3, "#ffffff", 0.2);
+      for (let k = 0; k < 16; k++) V.spark({ pos: new THREE.Vector3(x + (rnd() - 0.5), 0.2, z + (rnd() - 0.5)), vel: new THREE.Vector3((rnd() - 0.5) * 2, 2 + rnd() * 3, (rnd() - 0.5) * 2), color: "#ffffff", color2: d.c, life: 0.5, size: 5, drag: 1.4 });
+    } else if (fase === "errado") V.ring(p, 1.4, 0.3, "#ff3a2a", 0.9);
+    else if (fase === "bateu") this.golpes.rompe(disco(x, z, 1.9), { alto: 1.2, dur: 1.2, pedras: 14 }), this.golpes.poeira(p, 2), V.impact(p.clone().setY(1.1), true, "#ffffff"), V.ring(p, 3.4, 0.45, "#ffffff", 0.3), i >= 0 && this.pecas[i] && (this.pecas[i]!.some = 0.01);
+    else if (fase === "passou") this.golpes.poeira(p, 1.6);
+    else if (fase === "estoura") {
+      const sala = d.k === "abrigo" || d.k === "escudo", R = sala ? 5.5 : d.k === "bomba" ? 3 : 1.6, o = sala ? chefe : p, v = ESTOURO[id] ?? "terra", tiles: [number, number][] = [];
+      for (let a = -Math.ceil(R); a <= R; a++) for (let b = -Math.ceil(R); b <= R; b++) if (Math.hypot(a, b) <= R) tiles.push([Math.round(o.x) + a, Math.round(o.z) + b]);
+      this.golpes.hit({ s: "volta", w: 1, p: 1.6, every: [0, 0], v, c: d.c, r: R } as Move, tiles, o.clone(), 0, [disco(o.x, o.z, R + 0.5)]);
+      // e o clarão passa pela sala toda, por fora
+      for (let k = 0; k < (sala ? 4 : 2); k++) V.ring(o, (sala ? SALA : R * 1.6) * (0.5 + k * 0.18), 0.5 + k * 0.08, k % 2 ? "#ffffff" : d.c, 0.4, 0.2 + k * 0.2);
+      if (d.cola && id === "arslan") for (let k = 0; k < 34; k++) { const a = rnd() * 6.28, r = 2.8 + rnd() * 6; this.golpes.put("flecha", "cai", new THREE.Vector3(chefe.x + sin(a) * r, 0, chefe.z + cos(a) * r), d.c, rnd() * 0.25, { s: 1.3 }); }
+      V.light(o.clone().setY(2), d.c, 14, 0.5, 14);
+    } else if (fase === "certo") V.ring(chefe, 4.4, 0.6, "#8ae8ff", 0.4), V.ring(chefe, 3, 0.5, "#ffffff", 0.3), this.golpes.poeira(chefe, 2), this.limpa();
+    else if (fase === "errou" || fase === "acaba") this.limpa();
+  }
+  update(dt: number, v: MecViva | null, me: THREE.Vector3, chefe: THREE.Vector3 | null) {
+    this.t += dt;
+    if (!v || !chefe) return void (this.v && this.limpa());
+    if (this.v !== v || this.vez !== v.vez && v.d.k !== "quieto") this.arma(v);
+    const { d } = v, k = min(1, v.t / max(0.1, v.dur)), V = this.vfx, surge = min(1, v.t * 4), solta = (this.chama += dt * 30) > 1 ? ((this.chama = 0), true) : false;
+    if (d.k === "abrigo") {
+      if (d.cola) (v.l[0].x = chefe.x), (v.l[0].z = chefe.z), (this.bons[0]!.f.x = chefe.x), (this.bons[0]!.f.z = chefe.z);
+      const vivos = v.l.filter((q) => !q.ok);
+      this.sala!.poe(k, this.t, surge, vivos);
+      v.l.forEach((q, i) => { const a = this.bons[i]; if (!a) return; const treme = q.cai - v.t < 0.7 ? 0.55 + 0.45 * sin(this.t * 34) : 1; a.poe(0.4, this.t, surge * treme); const o = this.pecas[i]; if (o && q.cai - v.t < 0.7) o.m.rotation.z = sin(this.t * 40) * 0.12; });
+      if (solta) for (const q of vivos) { const a = rnd() * 6.28; V.spark({ pos: new THREE.Vector3(q.x + sin(a) * q.r, 0.1, q.z + cos(a) * q.r), vel: new THREE.Vector3(0, 1.4, 0), color: "#ffffff", color2: "#5ad8ff", life: 0.7, size: 5, drag: 0.6 }); }
+    } else if (d.k === "acompanha") {
+      const q = v.l[0], a = this.bons[0]!;
+      (a.f.x = q.x), (a.f.z = q.z), a.poe(0.4, this.t, surge), this.sala!.poe(k, this.t, surge, [q]);
+      for (let i = 0; i < (solta ? 3 : 0); i++) { const g = rnd() * 6.28; V.spark({ pos: new THREE.Vector3(q.x + sin(g) * q.r, 0.1, q.z + cos(g) * q.r), vel: new THREE.Vector3(0, 1.8 + rnd(), 0), color: "#ffffff", color2: d.c, life: 0.8, size: 6, drag: 0.5 }); }
+      // pra onde ela vai agora: um rastro de ponto na frente
+      const u = max(0, (v.t - 1.8) * 2.1), f = v.rota[min(v.rota.length - 1, Math.floor(u) + 2 + (Math.floor(this.t * 6) % 3))];
+      if (solta && f) V.spark({ pos: new THREE.Vector3(f[0], 0.15, f[1]), vel: new THREE.Vector3(0, 0.3, 0), color: "#ffffff", color2: "#5ad8ff", life: 0.35, size: 9, drag: 0 });
+    } else if (d.k === "bomba") {
+      (this.sala!.f.x = me.x), (this.sala!.f.z = me.z), this.sala!.poe(k, this.t, surge);
+      const o = this.pecas[0], pisca = sin(this.t * (6 + k * 26));
+      if (o) o.m.position.set(me.x, 2.15 + sin(this.t * 5) * 0.08, me.z - 0.5), (o.m.rotation.y = this.t * 2), o.m.scale.setScalar(o.s * (1 + max(0, pisca) * 0.18 * (0.4 + k)));
+      if (solta) V.spark({ pos: new THREE.Vector3(me.x + (rnd() - 0.5) * 0.5, o ? 2.9 : 0.6 + rnd() * 1.2, me.z - 0.5 + (rnd() - 0.5) * 0.4), vel: new THREE.Vector3((rnd() - 0.5) * 2, 1.5 + rnd() * 2, (rnd() - 0.5) * 2), color: "#fff0b0", color2: "#ff7a1a", life: 0.4, size: 6, drag: 1.5 });
+    } else if (d.k === "quieto") {
+      (this.sala!.f.x = me.x), (this.sala!.f.z = me.z);
+      const u = v.t - 2.6, resta = u < 0 ? -u : 3.2 - (u % 3.2); // tempo até acender
+      this.sala!.bom(!v.olho), this.sala!.poe(v.olho ? 1 : 1 - min(1, resta / (u < 0 ? 2.6 : 1.5)), this.t, v.olho ? 0.85 : 0.4 * surge);
+    } else if (d.k === "pisa") {
+      const vez = v.l.find((q) => !q.ok);
+      v.l.forEach((q, i) => { const a = this.bons[i], agora = !d.ordem || q === vez; a?.poe(k, this.t, surge * (agora ? 1 : 0.45)); const n = this.nums[i]; if (n) (n.material.opacity = agora ? 1 : 0.6), n.scale.setScalar(agora ? 1.35 + sin(this.t * 7) * 0.12 : 0.95); const o = this.pecas[i]; if (o && !o.some) o.m.scale.setScalar(o.s * (1 + sin(this.t * (3 + k * 14) + i) * 0.05 * (1 + k))); });
+      if (solta) for (const q of v.l) if (!q.ok && k > 0.6) V.spark({ pos: new THREE.Vector3(q.x + (rnd() - 0.5), 0.2, q.z + (rnd() - 0.5)), vel: new THREE.Vector3(0, 1.6, 0), color: "#ffffff", color2: "#ff5a3a", life: 0.4, size: 5, drag: 1 });
+    } else if (d.k === "foge") {
+      this.bons[0]!.poe(0.4, this.t, surge);
+      const r = Math.hypot(me.x - v.x, me.z - v.z) / v.raio, treme = r > 0.5 ? sin(this.t * 60) * 0.05 * r : 0;
+      this.golpes.corrente(this.elos, new THREE.Vector3(chefe.x, 1.35, chefe.z), new THREE.Vector3(me.x + treme, 0.85 + treme, me.z), "elo", 1.6);
+      if (r > 0.6 && solta) { const u = rnd(); V.spark({ pos: new THREE.Vector3(v.x + (me.x - v.x) * u, 1, v.z + (me.z - v.z) * u), vel: new THREE.Vector3((rnd() - 0.5) * 2, rnd() * 2, (rnd() - 0.5) * 2), color: "#ffffff", color2: d.c, life: 0.3, size: 6, drag: 1 }); }
+    } else if (d.k === "isca") {
+      const f = this.sala!.f; if (f.k === "faixa") (f.x = chefe.x), (f.z = chefe.z), (f.a = v.a);
+      const poste = v.l.map((q) => ({ q, u: (q.x - chefe.x) * sin(v.a) + (q.z - chefe.z) * cos(v.a), l: Math.abs((q.x - chefe.x) * cos(v.a) - (q.z - chefe.z) * sin(v.a)) })).filter((p) => p.l <= 1 && p.u > 0.5).sort((a, b) => a.u - b.u)[0];
+      if (f.k === "faixa") f.f1 = poste ? max(1, poste.u) : 9.5; // já mostra onde ele vai parar
+      this.sala!.poe(k, this.t, v.travou ? 0 : surge), v.l.forEach((q, i) => this.bons[i]?.poe(0.4, this.t, poste?.q === q ? 1 : 0.6));
+    } else if (d.k === "escudo" && this.bolha) {
+      const e = max(0, v.esc / max(1, v.escMax));
+      this.bolha.position.set(chefe.x, 1.3, chefe.z - 0.4), this.bolha.scale.setScalar(2.1 + sin(this.t * 5) * 0.05 + k * 0.25), ((this.bolha.material as THREE.MeshBasicMaterial).opacity = 0.05 + 0.08 * e + 0.05 * max(0, sin(this.t * (4 + k * 16))));
+      if (solta) { const a = rnd() * 6.28, R = 4.5 * (1 - rnd() * 0.3); V.spark({ pos: new THREE.Vector3(chefe.x + sin(a) * R, 0.3 + rnd() * 2, chefe.z + cos(a) * R), vel: new THREE.Vector3(-sin(a) * 6, 0.4, -cos(a) * 6), color: "#ffffff", color2: d.c, life: 0.6, size: 6, drag: 0.4 }); }
+    }
+    this.pecas.forEach((o, i) => { if (!o || !o.some) return; o.some += dt * 3; o.m.scale.setScalar(o.s * max(0.01, 1 - o.some)), (o.m.position.y = o.y - o.some * 0.6); if (o.some >= 1) this.cena.remove(o.m), (this.pecas[i] = null); });
+  }
+}

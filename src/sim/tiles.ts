@@ -1,3 +1,5 @@
+import type { MecDef } from "./data/mec-chefes";
+import { zeraMec, type MecViva } from "./mec-chefe";
 import { FLOORS, floorAt } from "./data/caves";
 import { disco, faixa, fatia, type Forma } from "./formas";
 import { Jazidas, type Ponto } from "./coleta";
@@ -114,6 +116,9 @@ export interface Mob extends Walker {
   segue?: number; // já deu este tanto de passo pra alcançar você no meio da sequência
   combo?: number; // chefe: em que golpe da sequência comum está (0, 1, 2)
   forca?: number; // força do golpe comum desta vez
+  mecFeita?: Set<string>; // mecânicas que já fez nesta luta
+  mecT?: number; // respiro até poder a próxima
+  mole?: boolean; // vem atrás devagar (a bomba está em você)
   pulou?: boolean; // já abriu distância pra correr: não pula de novo
   roda?: boolean; // acabou a sequência: vai mudar de lado
   hold?: number; // ondas de um golpe de chefe ainda caindo
@@ -170,6 +175,8 @@ export type Ev =
   | { k: "loot"; text: string }
   | { k: "log"; text: string; color?: string }
   | { k: "warn"; text: string }
+  | { k: "mecboss"; id: number; d: MecDef; fase: "comeca" | "outra" | "quebra" | "estoura" | "olha" | "relaxa" | "pisou" | "errado" | "bateu" | "passou" | "certo" | "errou" | "acaba"; x?: number; z?: number }
+  | { k: "apaga"; id: number } // some com os avisos dele
   | { k: "conta"; text: string } // recado calmo, na conversa
   | { k: "die"; by: string; loss: number }
   | { k: "despawn"; id: number }
@@ -250,6 +257,24 @@ export class TileWorld {
   private time = 0;
   private corpseId = 1;
   private groupId = 0;
+  mecBoss: MecViva | null = null; // mecânica de chefe acontecendo agora (mec-chefe.ts)
+  agiu = false; // usou habilidade neste instante
+  // todo mundo que está jogando aqui. Hoje é um só
+  gente = () => [this.me];
+  // dano de mecânica: não tem defesa que segure. `leve`: machuca mas não derruba
+  castigo(n: number, m: Mob, leve: boolean) {
+    if (this.me.dead) return;
+    if (leve) n = Math.min(n, Math.max(0, this.ch.d.hp - 1));
+    this.events.push({ k: "dmg", who: "me", n, crit: true, miss: false, blocked: false });
+    this.combatT = 6, this.ultimo = m;
+    if (this.ch.takeDamage(n) && !this.endure()) this.fall(m.sim.tpl.name);
+  }
+  // machuca um monstro sem ser golpe do jogador
+  fere(m: Mob, n: number) {
+    m.sim.hp -= Math.round(n);
+    this.events.push({ k: "dmg", who: m.id, n: Math.round(n), crit: true, miss: false, blocked: false });
+    if (m.sim.hp <= 0) this.hitMob(m, 0.01, { sure: true });
+  }
   marks: { mob: Mob; tiles: [number, number][]; formas?: Forma[]; t: number; kind: Special | "area" | "golpe" | "onda" | "boom"; power: number; move?: Move }[] = [];
   slowT = 0; // jogador preso na teia: anda 40% mais devagar
   st: Partial<Record<Status, number>> = {}; // o que os monstros deixaram no jogador, em segundos
@@ -503,6 +528,7 @@ export class TileWorld {
   cast(id: string) {
     const s = SKILL[id], n = this.ch.skillLv(id), me = this.me;
     if (!s || !n || me.dead) return;
+    this.agiu = true;
     const warn = (text: string) => this.events.push({ k: "warn", text });
     if (s.kind === "revive") return warn("Só depois de cair. Você ainda está de pé.");
     if (this.chan?.id === id) return this.stopChan();
@@ -1181,6 +1207,7 @@ export class TileWorld {
   // chefe larga a luta: da próxima vez começa do começo
   private esquece(m: Mob) {
     const p = m.sim;
+    zeraMec(this, m);
     if (p.phase) (p.phase = 0), (m.called = false), (m.warT = 0), (m.next = undefined);
     p.rage = false;
   }
@@ -1260,7 +1287,10 @@ export class TileWorld {
     this.anger(m, o.isca);
     this.combatT = 6;
     if (r.miss) return;
-    m.sim.hp -= r.dmg;
+    // fechado no escudo da mecânica: o golpe gasta o escudo, não a vida
+    const fechado = this.mecBoss?.m === m && this.mecBoss.d.k === "escudo" ? this.mecBoss : null;
+    if (fechado) fechado.esc -= r.dmg;
+    else m.sim.hp -= r.dmg;
     m.hurtT = 0.28;
     // O Último Turno: o quinto golpe automático bate de novo
     if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
@@ -1502,6 +1532,7 @@ export class TileWorld {
   // ------------------------------------------------------------------ um tique
   update(dt: number) {
     this.time += dt;
+    if (this.mecBoss && (this.mecBoss.m.sim.state === "dead" || !this.mobs.includes(this.mecBoss.m))) this.events.push({ k: "mecboss", id: this.mecBoss.m.id, d: this.mecBoss.d, fase: "acaba" }), (this.mecBoss = null);
     this.jaz.update(dt);
     this.mec.update(dt);
     this.updateMe(dt);
@@ -1509,6 +1540,7 @@ export class TileWorld {
       const d = cheb(m.x, m.z, this.me.x, this.me.z);
       if (d < VIEW || m.angry) this.updateMob(m, dt, d);
     }
+    this.agiu = false;
     for (const h of [...this.hurts]) {
       if ((h.t -= dt) > 0) continue;
       this.hurts.splice(this.hurts.indexOf(h), 1);
@@ -1763,7 +1795,7 @@ export class TileWorld {
       } else {
         m.t = 1;
         if (m.goal) this.arrive();
-        else if (this.target && this.follow && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
+        else if (this.target && this.follow && (!this.mecBoss || this.mecBoss.d.k === "escudo") /* na mecânica ele não sai andando sozinho do lugar certo */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
           const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
           if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
           else if ((this.presoT += dt) > 0.8) {

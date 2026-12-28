@@ -2,6 +2,7 @@ import { MONSTERS, type Fx, type MonsterTpl, type Move, type Pool, type Status, 
 import { SKILL } from "./data/skills";
 import { dentro, disco, faixa, fatia, pingo, quadrados, type Forma } from "./formas";
 import { consume } from "./inventory";
+import { mecanica } from "./mec-chefe";
 import { DIRS, cheb, type Mob, type TileWorld } from "./tiles";
 import type { ClassId } from "./types";
 
@@ -428,7 +429,7 @@ const looks = (W: TileWorld, m: Mob) => {
   const a = Math.atan2(m.x - W.me.x, m.z - W.me.z) - W.me.facing;
   return Math.cos(a) > 0.2;
 };
-export const pace = (m: Mob) => (m.sim.rage ? 1.25 : 1) * (m.sim.tpl.phases && m.warT ? 1.12 : 1);
+export const pace = (m: Mob) => (m.mole ? (m.sim.tpl.phases ? 0.5 : 0.35) : 1) * (m.sim.rage ? 1.25 : 1) * (m.sim.tpl.phases && m.warT ? 1.12 : 1);
 export const reach = (m: Mob) => (m.tauntT > 0 && !traits(m).still ? 1 : traits(m).range ?? 1); // provocado, vem pra perto
 // golpe de fogo, gelo, veneno ou magia: a resistência mágica segura
 const MAGIA = new Set(["veneno", "fogo", "febre", "ácido"]);
@@ -480,6 +481,7 @@ export function habits(W: TileWorld, m: Mob, dt: number, dist: number): boolean 
     }
     if (!t.guard && s.shut && (m.guardT = (m.guardT ?? 0) - dt) <= 0) s.shut = false;
   }
+  if (ph && mecanica(W, m, dt)) return true;
   s.hold = m.hold;
   if (m.hold && m.hold > 0 && m.busy <= 0) {
     m.hold -= dt;

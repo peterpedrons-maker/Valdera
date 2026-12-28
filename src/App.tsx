@@ -7,7 +7,7 @@ import { Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
 import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
-import { CastBar, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
+import { CastBar, Chefao, Luta, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
 import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
@@ -158,7 +158,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
       <Loading name={data.name} gone={!!hud} k={carga} />
       <div className="canvas" ref={host} />
       {ui && (
-        <div className="hud">
+        <div className={hud!.luta ? "hud chefe" : "hud"}>
           {hud!.viagem && <div className={hud!.voando ? "viagem nuvem" : "viagem"}><strong>{hud!.viagem}</strong><span>{hud!.voando ? "Atravessando a nuvem" : "Viajando…"}</span></div>}
           {hud!.fade > 0 && <div className="fade" style={{ opacity: hud!.fade }} />}
           {hud!.hp / hud!.hpMax < 0.3 && !hud!.dead && <div className="danger" />}
@@ -170,7 +170,13 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
             {!data.prova && <Tracker hud={hud!} open={() => toggle("missoes")} />}
             {near && <Nearby {...ui} />}
           </div>
-          {hud!.banner && (
+          {(hud!.luta || hud!.chefao) && (
+            <div className="topo">
+              {hud!.luta && <Luta game={ui.game} q={hud!.luta} />}
+              {hud!.chefao && <Chefao q={hud!.chefao} />}
+            </div>
+          )}
+          {hud!.banner && !hud!.chefao && (
             <div className="banner" style={{ opacity: Math.min(1, hud!.banner.k * 4, (3.4 - hud!.banner.k) * 2) }}>
               <h2>{hud!.banner.text}</h2>
               <i />

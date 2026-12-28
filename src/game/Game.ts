@@ -32,6 +32,7 @@ import { GolpesHeroi } from "./golpes-heroi";
 import { caveScene, forgetCaves, type CaveScene } from "./cave";
 import { CreatureView, isCreature, prebuild } from "./creature";
 import { GolpesFx } from "./golpes-fx";
+import { MecFx } from "./mec-fx";
 import { novaLeva } from "./escultor";
 import { PersonView, isPessoa, prebuildPessoa } from "./pessoas";
 import { Ground, ILLS, ills } from "./perigo";
@@ -135,6 +136,8 @@ export interface Hud {
   quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; giver: string; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number } | null;
+  luta: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null } | null; // barra de vida do chefe, no topo
+  chefao: { nome: string; faz: string; resta: number; cor: "azul" | "vermelho" | "ouro"; esc: number | null; fim: boolean | null } | null; // mecânica de chefe na tela
   warn: string;
   version: number;
   fade: number;
@@ -234,6 +237,9 @@ export class Game {
   private warnText = "";
   private warnT = 0;
   private banner = { text: "", sub: "", t: 99 };
+  private mecFx!: MecFx;
+  private mecConta = 9;
+  private mecCerto: { ok: boolean; text: string; t: number } | null = null;
   private area = "";
   private areaKey = "";
   private dead: { by: string; loss: number } | null = null;
@@ -342,7 +348,7 @@ export class Game {
     this.world = new TileWorld(this.ch, { blocked, portal, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, new Rng(Date.now() >>> 0), data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z, this.casas.andar));
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.shots.origem = (id) => this.cena.saida(id);
-    this.golpes = new GolpesFx(this.scene, this.vfx);
+    this.golpes = new GolpesFx(this.scene, this.vfx), (this.mecFx = new MecFx(this.scene, this.vfx, this.golpes));
     this.golpes.chao = (x, z) => CHAO[piso(x, z, this.region, FLOORS[floorAt(x, z)] ?? null)];
     this.avisos = new Avisos(this.scene);
     this.golpes.lotado = () => this.avisos.tem;
@@ -929,6 +935,25 @@ export class Game {
     this.log.push({ id: this.logId++, time, text, color, ch });
     if (this.log.length > 120) this.log.shift();
   }
+  // a faixa da mecânica de chefe: o que fazer, e quanto tempo resta
+  /** o chefe da vez: o que está marcado, ou o mais perto que já entrou na briga (mesmo que o alvo seja um ajudante) */
+  private luta(): Hud["luta"] {
+    const W = this.world, me = W.me, d = (m: Mob) => cheb(m.x, m.z, me.x, me.z), vivo = (m: Mob | null) => !!m && !!m.sim.tpl.boss && m.sim.hp > 0 && !m.sim.hide;
+    const m = vivo(W.target) ? W.target! : W.mobs.filter((q) => vivo(q) && q.angry && d(q) < 18).sort((a, b) => d(a) - d(b))[0];
+    if (!m) return null;
+    const s = m.sim, t = s.tpl;
+    return { id: m.id, kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.ch.d.cls === "ladino" ? m.brecha ?? 0 : null, elem: m.elem ?? null };
+  }
+  private chefao(): Hud["chefao"] {
+    const v = this.world.mecBoss, c = this.mecCerto;
+    if (!v) return c && { nome: c.ok ? c.text : "Ai!", faz: c.ok ? "Ele está aberto: bata agora!" : c.text, resta: 0, cor: c.ok ? "azul" : "vermelho", esc: null, fim: c.ok };
+    const { d } = v;
+    if (d.k === "quieto") {
+      const u = v.t - 2.6, resta = u < 0 ? -u / 2.6 : v.olho ? 1 - (u % 3.2) / 1.7 : (3.2 - (u % 3.2)) / 1.5;
+      return { nome: v.olho ? "PARADO!" : d.nome, faz: v.olho ? "Não ande, não use habilidade" : d.faz, resta, cor: v.olho ? "vermelho" : "azul", esc: null, fim: null };
+    }
+    return { nome: d.nome, faz: d.faz, resta: 1 - v.t / v.dur, cor: d.k === "bomba" || d.k === "foge" ? "vermelho" : d.k === "escudo" ? "ouro" : "azul", esc: d.k === "escudo" ? Math.max(0, v.esc / v.escMax) : null, fim: null };
+  }
   private warn(t: string) {
     this.warnText = t;
     this.warnT = 2.2;
@@ -981,6 +1006,17 @@ export class Game {
       this.overlay.damage(this.head(me, 1.9), "por um triz!", "miss");
     } else if (e.k === "eco") this.cena.eco(new THREE.Vector3(e.mob.x, 0, e.mob.z));
     else if (e.k === "silencio") som("pausa", 0.8);
+    else if (e.k === "apaga") this.avisos.tira(e.id);
+    else if (e.k === "mecboss") {
+      const m = W.mobs.find((q) => q.id === e.id), p = (m?.pos as THREE.Vector3 | undefined) ?? me, id = m?.sim.tpl.id ?? "";
+      this.mecFx.evento(e.fase, e.d, id, e.x ?? p.x, e.z ?? p.z, p.clone().setY(0));
+      if (e.fase === "comeca" && m) (this.mecCerto = null), this.golpes.baixa(), fala(m.sim.tpl, "alerta", m), this.say(`${m.sim.tpl.name}: ${e.d.diz}`, "#ffb060"), sfx.mec("comeca");
+      else if (e.fase === "certo" || e.fase === "errou") (this.mecCerto = { ok: e.fase === "certo", text: e.fase === "certo" ? e.d.bem ?? "Boa!" : e.d.k === "escudo" && e.d.cura ? "Ela se curou." : "Não deu tempo!", t: 0 }), sfx.mec(e.fase);
+      else if (e.fase === "olha" || e.fase === "relaxa" || e.fase === "pisou" || e.fase === "errado" || e.fase === "quebra" || e.fase === "outra") sfx.mec(e.fase);
+      else if (e.fase === "estoura") (this.shake = 0.9), sfx.mec("estoura");
+      else if (e.fase === "bateu") (this.shake = 0.7), sfx.slam(m), sfx.mec("estoura");
+      else if (e.fase === "passou") sfx.dash(m);
+    }
     else if (e.k === "mec") {
       const p = e.mob ? new THREE.Vector3(e.mob.x, 0, e.mob.z) : me.clone().setY(0), q = e.id === "conducao" ? W.mobs.filter((m) => m !== e.mob && m.angry && m.sim.state !== "dead" && cheb(m.x, m.z, p.x, p.z) <= 3).sort((a, b) => cheb(a.x, a.z, p.x, p.z) - cheb(b.x, b.z, p.x, p.z)).slice(0, 3).map((m) => new THREE.Vector3(m.x, 0, m.z)) : [];
       this.cena.mec(e.id, this.ch.d.cls, me.clone().setY(0), p, q);
@@ -1487,7 +1523,7 @@ export class Game {
     this.vale.visible = reg === "vale";
     for (const [id, m] of Object.entries(this.montadas)) if (!(m.g.visible = id === reg)) m.land.larga();
     (this.scene.background as THREE.Color).set(this.cave ? "#050406" : "#31402a");
-    this.avisos.limpa();
+    this.avisos.limpa(), this.mecFx.limpa();
     this.shots.reset();
     this.golpes.clear();
     this.cena.limpa();
@@ -1657,6 +1693,7 @@ export class Game {
     this.leNotas();
     this.escuta(dt, fl ?? null);
     this.banner.t += dt;
+    if (this.mecCerto && (this.mecCerto.t += dt) > 1.8) this.mecCerto = null;
     this.warnT -= dt;
     for (const q of this.toasts) q.t += dt;
     while (this.toasts.length && this.toasts[0].t > 4) this.toasts.shift();
@@ -1854,6 +1891,7 @@ export class Game {
     }
 
     this.avisos.update(dt);
+    { const v = W.mecBoss; this.mecFx.update(dt, v, W.me.pos as THREE.Vector3, v ? (v.m.pos as THREE.Vector3) : null); if (v && v.dur - v.t < 3.05 && v.d.k !== "quieto") { const n = Math.ceil(v.dur - v.t); if (n !== this.mecConta && n > 0) (this.mecConta = n), sfx.mec("conta"); } else this.mecConta = 9; }
     this.fade = Math.max(0, this.fade - dt * 2.2);
     if (vooFez === "longe") {
       const to = this.voo.destino;
@@ -2014,6 +2052,8 @@ export class Game {
         return { id: q.id, title: q.title, name: MONSTERS[q.monster].name, n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, giverId, giver: this.npcs.spots().find((n) => n.id === giverId)?.name ?? "" };
       }),
       log: this.log.slice(-60),
+      luta: this.luta(),
+      chefao: this.chefao(),
       banner: this.banner.t < 3.4 ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t } : null,
       warn: this.warnT > 0 ? this.warnText : "",
       version: this.version,

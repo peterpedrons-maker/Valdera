@@ -192,7 +192,7 @@ export class CreatureView {
   }
   // a pose do golpe. Na repetição vale a de volta (`"id@"`); golpe de varrer sem ela volta pelo mesmo caminho, do fim pro começo
   private pega(id: string, bis: boolean): Act | null {
-    const l = this.def.acts, a = l?.[id];
+    const l = this.def.acts, a = l?.[id] ?? (id === "conjura" ? l?.brado : undefined);
     if (!l || !a) return null;
     if (!bis || (!l[id + "@"] && !this.sim.corta)) return a;
     return (l[id + "@"] ??= { ...a, b: Object.fromEntries(Object.entries(a.b ?? {}).map(([i, f]) => {
