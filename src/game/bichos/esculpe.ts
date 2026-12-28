@@ -1,12 +1,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BICHOS } from "./index";
-import { E, mistura, mvAll, type Bone, type Def, type V3 } from "./base";
+import { mistura, mvAll, type Bone, type Def, type V3 } from "./base";
 import { ENFEITES, enfeitar } from "./enfeites";
 import { batty } from "./aves";
 import { GOLPES_NOVOS } from "./chefes-golpes";
 import { spider } from "./insetos";
 import { espalhaPelo } from "./pelo";
+import { gestoBi } from "./gestosBi";
+import type { AnatB } from "./juntas";
 import { articula } from "./juntas";
 import { skinBones, type Tufo } from "./pele";
 import { FERAS, corpoFera } from "./vale";
@@ -15,7 +17,7 @@ import { LEAN } from "../stance";
 
 // Lista de todos os corpos que não são gente nem quadrúpede do Vale, e a escultura deles. Fica separado do
 // desenho na cena (creature.ts) porque roda também no Worker (escultor.worker.ts).
-const { sin, max, PI } = Math;
+const { sin, PI } = Math;
 
 // --------------------------------------------------------------- esqueletos
 type Bones = "guarda" | "rei" | "soldado" | "arqueiro" | "remador";
@@ -46,28 +48,17 @@ function bones(kind: Bones = "guarda"): Def {
   } else if (rem) skull.push(ell([0, 1.685, -0.012], [0.116, 0.075, 0.136], rag, 0.01), ring([0, 1.655, -0.01], 0.114, 0.02, rag, 0.005), cone([0.03, 1.65, -0.13], [0.08, 1.5, -0.22], 0.03, 0.012, rag, 0.01));
   else if (arq) skull.push(ell([0, 1.665, -0.035], [0.135, 0.125, 0.14], rag, 0.02), ring([0, 1.62, 0.055], 0.105, 0.024, rag, 0.01, { sz: 0.7 } as Partial<Prim>), cone([0, 1.72, -0.1], [0, 1.6, -0.24], 0.07, 0.02, rag, 0.03));
   else skull.push(...(sol ? [-3, -2, -1, 0, 1, 2, 3].map((i) => cone([0, 1.74, i * 0.032], [0, 1.88 - Math.abs(i) * 0.012, i * 0.055 - 0.02], 0.03, 0.016, "#a82a34", 0.01)) : []), ell([0, 1.67, -0.01], [0.122, 0.09, 0.142], iron, 0.004), ring([0, 1.65, -0.01], 0.124, 0.014, bd, 0.004));
+  const membro = (s: number, u: number, a: V3, m: V3, f: V3) => ({ u, l: u + 1, hip: a, kn: m, an: f, a, e: m, h: f, frente: true, s, r: 0.05 }), pr = (s: number, u: number) => membro(s, u, [0.1 * s, 0.9, 0], [0.11 * s, 0.49, 0.01], [0.12 * s, 0.1, -0.01]), br = (s: number, u: number) => membro(s, u, [0.21 * s, 1.41, 0], [0.24 * s, 1.14, 0], [0.25 * s, 0.88, 0.055]);
+  const anat: AnatB = { tipo: "bi", leg: 0.94, H: 0.56, W: 0.17, D: 0.12, sh: 1.41, peito: [0, 1.2, -0.02], nuca: [0, 1.46, -0.01], cab: [0, 1.5, 0], pernas: [pr(1, 7), pr(-1, 9)], bracos: [br(1, 3), br(-1, 5)], mao: 0.05, solta: true };
   return {
-    voxel: 0.0135, blend: 0.04, top: 1.95, scale: king ? 1.5 : 1.13, lean: LEAN, stride: 1.35, big: [[2, king ? 1.42 : 1.5], [4, 1.12], [6, 1.12]], tex: (h) => (h === st0 || h === iron || h === go ? 7 : h === rag ? 5 : h === "#4a3020" || h === "#6a4a30" ? 6 : 0),
+    voxel: 0.0135, blend: 0.04, top: 1.95, scale: king ? 1.5 : 1.13, lean: LEAN, stride: 1.5, big: [[2, king ? 1.42 : 1.5], [4, 1.12], [6, 1.12]], tex: (h) => (h === st0 || h === iron || h === go ? 7 : h === rag ? 5 : h === "#4a3020" || h === "#6a4a30" ? 6 : 0),
     bones: [
       { at: [0, 0.94, 0], parent: -1, prims: [ell([0.05, 0.93, 0], [0.085, 0.06, 0.06], b, 0.02), ell([-0.05, 0.93, 0], [0.085, 0.06, 0.06], b, 0.02), box([0, 0.94, 0], [0.13, 0.025, 0.085], "#4a3020", 0.02)], sheet: { pts: [[0.12, 0.95, 0.09], [-0.12, 0.95, 0.09], [-0.15, 0.62, 0.13], [-0.05, 0.54, 0.13], [0.02, 0.62, 0.13], [0.09, 0.5, 0.13], [0.15, 0.62, 0.13]], color: rag, back: "#3a2a26" } },
       { at: [0, 1.02, 0], parent: 0, prims: [cone([0, 0.96, -0.03], [0, 1.47, -0.02], 0.05, 0.042, b, 0.01), ...ribs, cone([0.03, 1.42, 0.02], [0.2, 1.43, 0], 0.022, 0.02, b, 0.01), cone([-0.03, 1.42, 0.02], [-0.2, 1.43, 0], 0.022, 0.02, b, 0.01), box([0, 1.27, 0.105], [0.018, 0.1, 0.012], b, 0.01)], sheet: king ? { pts: [[0.24, 1.46, -0.07], [-0.24, 1.46, -0.07], [-0.36, 0.25, -0.24], [-0.18, 0.14, -0.26], [0, 0.24, -0.26], [0.18, 0.12, -0.26], [0.36, 0.25, -0.24]], color: rag, back: "#8a2a38" } : undefined },
       { at: [0, 1.5, 0], parent: 1, prims: skull },
       ...arm(1, 3), ...arm(-1, 5), ...leg(1, 7), ...leg(-1, 9),
     ],
-    anim({ t, phase, run, st, k, B, root }) {
-      const s = sin(phase), dead = st === "dead";
-      E(B[7], -s * 0.55 * run), E(B[8], max(0, Math.cos(phase)) * 0.9 * run), E(B[9], s * 0.55 * run), E(B[10], max(0, -Math.cos(phase)) * 0.9 * run);
-      E(B[1], 0.06 + run * 0.12 + sin(t * 1.8) * 0.02, sin(phase) * 0.12 * run);
-      E(B[2], sin(t * 1.3) * 0.05, sin(t * 0.8) * 0.18);
-      E(B[3], s * 0.35 * run - 0.5, 0, 0.12), E(B[4], -0.75); // escudo (ou mão livre) à frente
-      E(B[5], -s * 0.25 * run - 0.25, 0, -0.1), E(B[6], -0.55);
-      if (st === "windup") E(B[5], -0.25 - 2.35 * k, 0, -0.3), E(B[6], -0.55 - 0.5 * k), E(B[1], 0.05 - 0.2 * k, -0.45 * k);
-      else if (st === "strike") E(B[5], -2.6 + 2.7 * k, 0, -0.2), E(B[6], -1.05 + 0.95 * k), E(B[1], -0.15 + 0.5 * k, -0.45 + 0.95 * k);
-      else if (st === "hit") E(B[1], -0.35 * (1 - k)), E(B[2], -0.4 * (1 - k));
-      root.position.set(0, dead ? -0.78 * k : Math.abs(sin(phase)) * 0.03 * run, st === "strike" ? 0.22 * sin(k * PI) : 0);
-      root.rotation.set(dead ? -1.35 * k : 0, 0, dead ? 0.2 * k : 0);
-      if (dead) E(B[2], 0.7 * k, 0.8 * k), E(B[7], -0.7 * k), E(B[9], -0.3 * k);
-    },
+    anat, ...gestoBi(anat, 1.5, { modo: rem ? "remo" : arq ? "arco" : "espada", peso: king ? 1.5 : 0.9, arma: true, escudo: sol, desmonta: true, manias: ["estala", "espia", "estala", "ombro"] }),
   };
 }
 

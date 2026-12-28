@@ -40,45 +40,46 @@ export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: numbe
       }
       if (other >= 0) w = 0.5 + 0.5 * sm(best / R);
     }
+    // mistura contínua (corpos com juntas): na divisa entre duas peças (coxa e tronco, canela e coxa) cada uma manda metade, e a parte da
+    // vizinha vai sumindo conforme se entra na peça. Só pela distância até a junta, a axila e o quadril rasgavam quando a perna abria
+    const mist: [number, number][] = [];
+    let px = X, py = Y, pz = z;
+    // ponto no lugar de descanso de um osso esculpido de braço aberto
+    const desc = (n: number, x0: number, y0: number, volta = 1): [number, number] => { const s = spread?.[n]; if (!s) return [x0, y0]; const c = Math.cos(s.ang), q = Math.sin(s.ang) * volta, dx = x0 - s.x, dy = y0 - s.y; return [s.x + dx * c + dy * q, s.y - dx * q + dy * c]; };
+    const no = (n: number) => { const [a, c] = desc(n, px, py); return campos![n](a, c, pz); };
+    if (jun && campos && !solto) {
+      let eu = no(b);
+      // tufo de pelo anda inteiro com o lugar onde nasce: o peso é o da raiz, senão a cunha rasga em tiras quando a perna abre
+      if (eu > 0.004 && tufos?.[b].length) {
+        let m = 1e9, q: Tufo | undefined;
+        for (const f of tufos[b]) {
+          const ux = f.b[0] - f.a[0], uy = f.b[1] - f.a[1], uz = f.b[2] - f.a[2], k = Math.max(0, Math.min(1, ((x - f.a[0]) * ux + (y - f.a[1]) * uy + (z - f.a[2]) * uz) / (ux * ux + uy * uy + uz * uz)));
+          const d = Math.hypot(x - f.a[0] - ux * k, y - f.a[1] - uy * k, z - f.a[2] - uz * k) - f.ra * (1 - k * 0.92);
+          if (d < m) (m = d), (q = f);
+        }
+        if (q && m < 0.03) { const t = sm(Math.min(1, (eu - 0.004) / 0.018)); (x += (q.a[0] - x) * t), (y += (q.a[1] - y) * t), (pz += (q.a[2] - pz) * t), ([px, py] = desc(b, x, y, -1)), (eu = no(b)); }
+      }
+      let soma = 1;
+      mist.push([b, 1]);
+      for (const n of [jun.dono[b], ...children[b]]) {
+        if (n < 0 || jun.dono[n] === -2) continue;
+        const t = 1 - Math.max(0, no(n) - eu) / (R * 0.95);
+        if (t > 0) mist.push([n, sm(t)]), (soma += sm(t));
+      }
+      for (const q of mist) q[1] /= soma;
+    } else if (jun) { mist.push([b, w]); if (other >= 0 && w < 1) mist.push([other, 1 - w]); }
     if (spread) {
-      const so = other >= 0 ? spread[other] : null, q = sb ?? so;
+      const so = other >= 0 ? spread[other] : null, sm2 = mist.map(([n, t]) => [spread[n], t] as const).filter((q) => q[0]), q = jun ? sm2[0]?.[0] : (sb ?? so);
       if (q) {
-        const wm = (sb ? w : 0) + (so ? 1 - w : 0), a = 1 - wm + wm * Math.cos(q.ang), e = wm * Math.sin(q.ang), det = a * a + e * e, dx = X - q.x, dy = Y - q.y, l = Math.sqrt(det), nx = nor.getX(v), ny = nor.getY(v);
+        const wm = jun ? sm2.reduce((p, r) => p + r[1], 0) : (sb ? w : 0) + (so ? 1 - w : 0), a = 1 - wm + wm * Math.cos(q.ang), e = wm * Math.sin(q.ang), det = a * a + e * e, dx = X - q.x, dy = Y - q.y, l = Math.sqrt(det), nx = nor.getX(v), ny = nor.getY(v);
         pos.setXY(v, q.x + (a * dx + e * dy) / det, q.y + (-e * dx + a * dy) / det);
         nor.setXY(v, (a * nx + e * ny) / l, (-e * nx + a * ny) / l);
       }
     }
     if (jun) {
-      // cada lado da junta reparte o seu peso entre os ossos do pedaço; ficam os quatro que mais pesam
+      // cada peça reparte o seu peso entre os ossos do pedaço; ficam os quatro que mais pesam
       const l = new Map<number, number>();
-      let z3 = pos.getZ(v);
-      if (campos && !solto) {
-        // mistura contínua: na divisa entre duas peças (coxa e tronco, canela e coxa) cada uma manda metade, e a parte da vizinha vai
-        // sumindo conforme se entra na peça. Só pela distância até a junta, a axila e o quadril rasgavam quando a perna abria
-        let eu = campos[b](x, y, z3);
-        // tufo de pelo anda inteiro com o lugar onde nasce: o peso é o da raiz, senão a cunha rasga em tiras quando a perna abre
-        if (eu > 0.004 && tufos?.[b].length) {
-          let m = 1e9, q: Tufo | undefined;
-          for (const f of tufos[b]) {
-            const ux = f.b[0] - f.a[0], uy = f.b[1] - f.a[1], uz = f.b[2] - f.a[2], k = Math.max(0, Math.min(1, ((x - f.a[0]) * ux + (y - f.a[1]) * uy + (z3 - f.a[2]) * uz) / (ux * ux + uy * uy + uz * uz)));
-            const d = Math.hypot(x - f.a[0] - ux * k, y - f.a[1] - uy * k, z3 - f.a[2] - uz * k) - f.ra * (1 - k * 0.92);
-            if (d < m) (m = d), (q = f);
-          }
-          if (q && m < 0.03) { const w = sm(Math.min(1, (eu - 0.004) / 0.018)); (x += (q.a[0] - x) * w), (y += (q.a[1] - y) * w), (z3 += (q.a[2] - z3) * w), (eu = campos[b](x, y, z3)); }
-        }
-        let soma = 1;
-        const viz: [number, number][] = [];
-        for (const n of [jun.dono[b], ...children[b]]) {
-          if (n < 0 || jun.dono[n] === -2) continue;
-          const v = 1 - Math.max(0, campos[n](x, y, z3) - eu) / (R * 0.95);
-          if (v > 0) viz.push([n, sm(v)]), (soma += sm(v));
-        }
-        for (const [q, k] of jun.pesos(b, x, y, z3)) l.set(q, (l.get(q) ?? 0) + k / soma);
-        for (const [n, v] of viz) for (const [q, k] of jun.pesos(n, x, y, z3)) l.set(q, (l.get(q) ?? 0) + (k * v) / soma);
-      } else {
-        for (const [q, k] of jun.pesos(b, x, y, z3)) l.set(q, (l.get(q) ?? 0) + k * w);
-        if (other >= 0 && w < 1) for (const [q, k] of jun.pesos(other, x, y, z3)) l.set(q, (l.get(q) ?? 0) + k * (1 - w));
-      }
+      for (const [n, t] of mist) { const [rx, ry] = desc(n, px, py); for (const [q, k] of jun.pesos(n, rx, ry, pz)) l.set(q, (l.get(q) ?? 0) + k * t); }
       const o = [...l].filter((e) => e[1] > 0.004).sort((p, q) => q[1] - p[1]).slice(0, 4), soma = o.reduce((p, q) => p + q[1], 0) || 1;
       o.forEach(([q, k], i) => ((idx[v * 4 + i] = q), (wt[v * 4 + i] = k / soma)));
       continue;

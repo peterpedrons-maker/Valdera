@@ -1,5 +1,5 @@
 import { carve, cone, ell, paint, ring, type Prim } from "../sculpt";
-import { DK, E, IV, PI, both, cos, dado, max, min, mistura, mvAll, sin, type Bone, type Def, type Pose, type V3 } from "./base";
+import { DK, IV, PI, both, dado, max, min, mistura, mvAll, sin, type Bone, type Def, type V3 } from "./base";
 import { biped, cinta, curva, type BipO, type Tronco } from "./gigantes";
 
 // Goblin: a mesma gente em vários ofícios. Rosto, orelha com osso próprio, roupa e o jeito de se mexer ficam aqui; cada ofício é
@@ -68,71 +68,13 @@ export const colete = (c: string, c2: string, o: { botao?: string; barra?: numbe
 };
 export const bota = (cor: string, r = 0.07) => (_s: number, k: V3, f: V3): Prim[] => [cone([k[0], k[1] - 0.02, k[2]], [f[0], f[1] + 0.05, f[2]], r * 0.92, r, cor, 0.008), ring([k[0], k[1] - 0.025, k[2] + 0.002], r * 0.95, 0.016, mistura(cor, "#ffffff", 0.18), 0.004)];
 
-// ------------------------------------------------------------------------------------------------ o jeito de se mexer
-const suave = (t: number) => { const x = max(0, min(1, t)); return x * x * (3 - 2 * x); }, solta = (t: number) => 1 - (1 - max(0, min(1, t))) ** 3;
-// um tranco de vez em quando (a orelha que mexe sozinha, a fungada): 0 quase sempre, 1 no pico
-const tique = (t: number, cada: number, dura: number, fase = 0) => { const x = (t + fase) % cada; return x < dura ? sin((x / dura) * PI) : 0; };
-// dobra os joelhos e desce o corpo junto, com o pé no lugar. `a` é o ângulo da coxa
-export function agacha(p: Pose, leg: number, a: number, b = a) {
-  p.B[7].rotation.x -= a, (p.B[8].rotation.x += a * 1.85), (p.B[9].rotation.x -= b), (p.B[10].rotation.x += b * 1.85);
-  p.root.position.y -= leg * 0.5 * (2 - cos(a) - cos(a * 0.85) + (2 - cos(b) - cos(b * 0.85))) * 0.5;
-}
 export type Oficio = "bate" | "joga" | "vara" | "nada";
-export const gestoGoblin = (o: { leg: number; oficio: Oficio; peso?: number; na?: boolean }): Def["anim"] => (p) => {
-  const { t, phase, run, st, k, B, root } = p, s = sin(phase), c = cos(phase), pe = o.peso ?? 1, par = 1 - run, seg = p.s ?? 0;
-  const morto = st === "dead", arma = st === "windup" ? suave(k * 1.15) : 0, bate = st === "strike" ? solta(k) : 0, dor = st === "hit" ? 1 - k : 0, temR = o.oficio !== "nada" || !!o.na;
-  const troca = sin(t * 0.55 / pe), olha = suave((sin(t * 0.7) + 0.35) * 2) - suave((sin(t * 0.43 + 2) + 0.35) * 2), fun = tique(t, 5.3, 0.5), res = sin((t * 2.1) / pe);
-  root.position.set(0, 0, 0), root.rotation.set(0, 0, 0);
-  // passada miúda e quicada: o corpo sobe duas vezes por ciclo, o quadril gira e o peito gira ao contrário
-  root.position.y = (Math.abs(s) * 0.055 - 0.02) * run, root.position.x = troca * 0.018 * par;
-  E(B[0], 0.05 * run, s * 0.16 * run, c * 0.07 * run + troca * 0.045 * par);
-  E(B[1], 0.05 + run * 0.2 + res * 0.022, -s * 0.3 * run + troca * 0.05 * par, -troca * 0.06 * par - c * 0.05 * run);
-  E(B[2], -0.03 - run * 0.16 + fun * -0.16 + res * 0.012, olha * 0.5 * par + s * 0.12 * run, sin(t * 0.9) * 0.06 * par + olha * 0.1 * par);
-  E(B[7], -s * 0.82 * run - max(0, c) * 0.2 * run, 0, 0.05 * par), E(B[8], (0.1 + max(0, c) * 1.25) * run), E(B[9], s * 0.82 * run - max(0, -c) * 0.2 * run, 0, -0.05 * par), E(B[10], (0.1 + max(0, -c) * 1.25) * run);
-  E(B[3], s * 0.75 * run - 0.08, 0, 0.1 + res * 0.02 + run * 0.1), E(B[4], -0.42 - 0.5 * run + s * 0.2 * run);
-  E(B[5], temR ? -s * 0.34 * run - 0.2 : -s * 0.75 * run - 0.08, 0, -0.1 - res * 0.02 - run * 0.08), E(B[6], temR ? -0.95 - 0.15 * run + res * 0.03 : -0.42 - 0.5 * run - s * 0.2 * run);
-  // coça a barriga de vez em quando
-  const coca = par * tique(t, 9.1, 1.6, 3) * (st === "idle" || st === "wander" ? 1 : 0);
-  B[3].rotation.x -= coca * 0.35, B[3].rotation.z -= coca * 0.25, (B[4].rotation.x -= coca * (0.9 + sin(t * 17) * 0.12)), (B[4].rotation.z -= coca * 0.5);
-  agacha(p, o.leg, 0.14 * par * pe + 0.05 * (res * 0.5 + 0.5) * par);
-  // orelha: atrasa na passada, cai pra trás correndo, levanta no susto e no ataque, desaba na dor
-  let cai = -0.1 * run + 0.05 * sin(t * 1.3), vai = 0.25 * run, solo = tique(t, 3.7, 0.28), solo2 = tique(t, 4.9, 0.28, 1.4);
-  cai += cos(2 * phase - 0.9) * 0.2 * run;
-  if (arma) {
-    const v = arma, tr = k > 0.6 ? sin(t * 46) * 0.02 : 0;
-    agacha(p, o.leg, 0.42 * v), (cai += 0.4 * v), (vai -= 0.3 * v);
-    if (o.oficio === "joga") {
-      // peso na perna de trás, braço lá atrás, a outra mão apontando pra onde vai cair
-      E(B[1], -0.34 * v, -0.75 * v, 0.1 * v + tr), E(B[2], 0.24 * v, 0.66 * v, 0), E(B[5], 0.4 - 1.9 * v, -0.3 * v, -0.9 * v), E(B[6], -0.7 - 1.1 * v), E(B[3], -1.45 * v, 0.2 * v, 0.1), E(B[4], -0.15), (B[7].rotation.x -= 0.4 * v), (root.position.z = -0.08 * v);
-    } else if (o.oficio === "vara") {
-      E(B[1], -0.2 * v, -0.35 * v, tr), E(B[2], 0.1 * v, 0.3 * v), E(B[5], -2.2 * v, 0, -0.25 * v), E(B[6], -0.95 + 0.5 * v), E(B[3], -0.7 * v, 0, 0.75 * v), E(B[4], -0.9 * v);
-    } else E(B[1], -0.3 * v, -0.62 * v, 0.12 * v + tr), E(B[2], 0.22 * v, 0.54 * v, 0), E(B[5], -2.5 * v, -0.2 * v, -0.42 * v), E(B[6], -0.95 - 0.55 * v), E(B[3], -1.05 * v, 0.35 * v, 0.25 * v), E(B[4], -0.7 * v), (root.position.z = -0.07 * v);
-  }
-  if (st === "strike") {
-    // o corpo inteiro vai junto: tronco destorce, perna da frente avança, o braço passa do ponto
-    const v = bate, x = 1 - v;
-    root.position.z = 0.26 * v - 0.07 * x, agacha(p, o.leg, 0.5 * v + 0.3 * x, 0.12 + 0.2 * x), (cai -= 0.35 * v), (vai += 0.55 * v);
-    if (o.oficio === "joga") E(B[1], -0.34 + 0.98 * v, -0.75 + 1.4 * v, 0), E(B[2], 0.2 - 0.6 * v, 0.6 - 1.1 * v), E(B[5], -1.5 - 1.1 * sin(v * PI * 0.5) + 2.0 * v, 0, -0.9 * x), E(B[6], -1.8 + 1.65 * v), E(B[3], -1.45 * x + 0.7 * v, 0, 0.35), E(B[4], -0.5), (B[9].rotation.x += 0.5 * v);
-    else if (o.oficio === "vara") E(B[1], -0.2 + 0.72 * v, -0.35 + 0.35 * v), E(B[2], -0.2 * v, 0.3 * x), E(B[5], -2.2 + 1.5 * v, 0, -0.25 * x), E(B[6], -0.45 + 0.15 * v), E(B[3], 0.4 * v - 0.7 * x, 0, 0.7), E(B[4], -0.5), (root.position.y -= 0.03 * sin(v * PI));
-    else E(B[1], -0.3 + 0.98 * v, -0.62 + 1.2 * v, -0.1 * v), E(B[2], 0.22 - 0.72 * v, 0.54 - 0.95 * v), E(B[5], -2.5 + 2.55 * v, 0.1 * v, -0.42 * x + 0.12 * v), E(B[6], -1.5 + 1.3 * v), E(B[3], -1.05 * x + 0.75 * v, 0, 0.45), E(B[4], -0.7);
-  }
-  if (dor > 0) B[1].rotation.x -= 0.5 * dor, (B[1].rotation.y += 0.3 * dor), (B[2].rotation.x -= 0.42 * dor), (B[2].rotation.z += 0.3 * dor), (B[3].rotation.z += 0.8 * dor), (B[5].rotation.z -= 0.6 * dor), (root.position.z -= 0.12 * dor), (cai -= 0.9 * dor), agacha(p, o.leg, 0.3 * dor);
-  if (morto) {
-    // joelho cede, roda e cai de costas; bate no chão, quica um dedo e a orelha chega por último
-    const j = suave(seg / 0.22), q = suave((seg - 0.14) / 0.34), qui = seg > 0.48 ? Math.abs(sin((seg - 0.48) * 11)) * Math.exp(-(seg - 0.48) * 7) : 0, fim = suave((seg - 0.3) / 0.4);
-    E(B[1], -0.35 * j + 0.2 * q, 0.3 * q), E(B[2], -0.5 * j + 0.75 * q, 0.55 * q, 0.2 * q), E(B[3], -1.5 * j + 0.5 * q, 0, 0.6 + 0.75 * q), E(B[4], -0.7 + 0.35 * q), E(B[5], -1.7 * j + 0.9 * q, 0, -0.7 - 0.5 * q), E(B[6], -0.8 + 0.4 * q);
-    E(B[7], -1.0 * j + 0.25 * q, 0, 0.2 * q), E(B[8], 1.3 * j - 0.45 * q), E(B[9], -0.8 * j + 0.55 * q, 0, -0.22 * q), E(B[10], 1.35 * j - 0.95 * q);
-    root.position.set(0, -o.leg * 0.42 * j * (1 - q) + (0.12 * q + qui * 0.07) * 1, -0.1 * j - 0.1 * q), root.rotation.set(-1.45 * q + qui * 0.12, 0, 0.16 * q);
-    cai = 0.55 * (1 - fim) - 0.5 * fim, vai = -0.4 * q, solo = solo2 = 0;
-  }
-  if (B[12]) E(B[11], 0, -vai - solo * 0.4, cai + solo * 0.3), E(B[12], 0, vai + solo2 * 0.4, -cai - solo2 * 0.3);
-};
 // ------------------------------------------------------------------------------------------------ montagem
 export type Gob = Partial<BipO> & { cara?: Cara; oficio?: Oficio; peso?: number };
 export function gob(o: Gob): Def {
   const cara: Cara = { c: o.c, d: o.d, l: o.l, ...o.cara }, { c, d, l, c1, m, nar } = tonsG(cara), leg = o.leg ?? 0.29, hs = o.hs ?? 1.42;
   return biped({
     c, d, l, belly: 0.4, T: [0.215, 0.38, 0.165], leg, lr: 0.078, arm: [0.5, 0.074, 0.06], hand: 0.08, neck: 0.1, hs, voxel: 0.0145, fino: { 2: 0.5, 4: 0.55, 6: 0.55, 11: 0.62, 12: 0.62 }, verruga: 0, scale: 1.16, vestido: true, couro: 9, pele: [c1, m, nar],
-    gesto: gestoGoblin({ leg, oficio: o.oficio ?? "bate", peso: o.peso, na: !!o.R }), mais: orelhas(cara, hs), legs: bota(CO), ...o, tex: { [LT]: 3, [LTT]: 3, [FE]: 3, [FED]: 3, [c1]: 9, [m]: 9, [nar]: 9, ...o.tex }, head: goblin(cara),
+    jeito: { modo: o.oficio === "joga" ? "joga" : o.oficio === "vara" ? "vara" : o.oficio === "nada" && !o.R ? "punho" : "bate", peso: 0.62 * (o.peso ?? 1), arma: (o.oficio ?? "bate") !== "nada" || !!o.R, orelha: true, manias: ["coca", "nuca", "espia", "fareja"] }, mais: orelhas(cara, hs), legs: bota(CO), ...o, tex: { [LT]: 3, [LTT]: 3, [FE]: 3, [FED]: 3, [c1]: 9, [m]: 9, [nar]: 9, ...o.tex }, head: goblin(cara),
   });
 }

@@ -1,7 +1,9 @@
 import * as THREE from "three";
+import { gestoBi, type EstiloB } from "./gestosBi";
+import type { AnatB, Perna } from "./juntas";
 import { LEAN } from "../stance";
 import { box, carve, cone, ell, field, paint, ring, type Prim } from "../sculpt";
-import { DK, E, IV, PI, abs, both, chain, cos, dado, entre, eyes, glowEyes, max, mistura, mvAll, sin, type Bone, type Def, type V3 } from "./base";
+import { DK, IV, PI, abs, both, chain, cos, dado, entre, eyes, glowEyes, max, min, mistura, mvAll, sin, type Bone, type Def, type V3 } from "./base";
 
 // ================================================================= duas pernas: ogro, troll, gorila, golem e estátua
 // medidas do tronco e onde fica a superfície dele: `em(x, y)` na frente (ou atrás), pra correia e colar assentarem no músculo
@@ -58,7 +60,7 @@ export interface BipO {
   vestido?: boolean; // tronco liso, pra roupa cair em cima
   couro?: number; // textura da pele (DETAIL)
   mais?: (cab: V3) => Bone[]; // ossos a mais (orelha, rabo), depois das pernas; recebe onde fica a cabeça
-  gesto?: Def["anim"]; // jeito próprio de se mexer
+  jeito?: Partial<EstiloB>; // jeito próprio de se mexer (gestosBi.ts)
   scale?: number; voxel?: number; glow?: string; alpha?: number; top?: number; hs?: number;
 }
 export function biped(o: BipO): Def {
@@ -99,8 +101,10 @@ export function biped(o: BipO): Def {
     { at: [0, leg + H, nz], parent: 1, prims: mvAll(o.head(0), [0, leg + H, nz]) },
   ];
   const len = al, elb = sh - len * 0.46, hy = sh - len * 0.98;
+  const bracos: AnatB["bracos"] = [];
   for (const s of [1, -1]) {
     const x = W + a0 * 0.35, a: V3 = [x * s, sh, 0], e: V3 = [(x + 0.11 + (o.open ?? 0)) * s, elb, 0], h: V3 = [(x + 0.2 + (o.open ?? 0) * 1.5) * s, hy + 0.02, 0.06], p = bones.length, hold = s > 0 ? o.L : o.R;
+    bracos.push({ u: p, l: p + 1, a, e, h, s });
     if (vivo) {
       const m1 = entre(a, e, 0.52), f1 = entre(e, h, 0.26), pu = entre(e, h, 0.86), hc: V3 = [h[0], h[1] - hd * 0.4, h[2] + 0.02], U = mistura(o.l, "#f4ead2", 0.45);
       bones.push({ at: a, parent: 1, prims: [
@@ -138,7 +142,9 @@ export function biped(o: BipO): Def {
     bones.push({ at: a, parent: 1, prims: o.rock ? (o.arms?.(s, a, e, h) ?? []) .slice(0, 0).concat([ell(a, [a0, a0, a0], o.c, k), cone(a, e, a0 * 0.8, a0 * 0.72, o.d, k)]) : [ell(a, [a0 * 1.12, a0 * 1.1, a0 * 1.1], o.c, 0.05), cone(a, e, a0 * 0.95, (a0 + a1) * 0.45, o.c, 0.05)] });
     bones.push({ at: e, parent: p, prims: [cone(e, h, (a0 + a1) * 0.46, a1, o.c, k), ell([h[0], h[1] - hd * 0.4, h[2] + 0.02], [hd * 0.85, hd, hd * 0.95], o.c, k), ...(o.arms?.(s, a, e, h) ?? []), ...(hold?.([h[0], h[1] - hd * 0.4, h[2] + 0.02]) ?? [])] });
   }
+  const pernas: Perna[] = [];
   for (const s of [1, -1]) {
+    pernas.push({ u: bones.length, l: bones.length + 1, hip: [hx * s, leg, 0], kn: [(hx + 0.03) * s, leg * 0.5, 0.03], an: [(hx + 0.04) * s, min(0.11, leg * 0.24), 0.004], frente: true, s, r: lr * 0.75 });
     const a: V3 = [hx * s, leg, 0], kn: V3 = [(hx + 0.03) * s, leg * 0.5, 0.03], f: V3 = [(hx + 0.04) * s, 0.07, 0], p = bones.length;
     if (vivo) {
       const U = mistura(o.l, "#f4ead2", 0.45), ca = entre(kn, f, 0.34), x = f[0];
@@ -156,22 +162,10 @@ export function biped(o: BipO): Def {
   }
   const m = o.mode ?? "bate";
   if (o.mais) bones.push(...o.mais([0, leg + H, nz]));
+  const anat: AnatB = { tipo: "bi", leg, H, W, D, sh, peito: [0, leg + H * 0.5, 0], nuca: [0, leg + H * 0.93, nz * 0.7], cab: [0, leg + H, nz], pernas, bracos, mao: hd, solta: o.rock };
   return {
-    bones, fino: o.fino, voxel: o.voxel ?? 0.0222, blend: o.rock ? 0.03 : a0 * 1.3, k: o.rock ? 0.008 : 0.04, top: o.top ?? leg + H + 0.4 * (o.hs ?? 1.15), scale: o.scale ?? 1.2, lean: LEAN, stride: leg * 2.4, big: [[2, o.hs ?? 1.15]], tex: (h) => o.tex?.[h] ?? (vivo && T.set.has(h) ? (o.couro ?? (o.peludo ? 12 : 14)) : 0), glow: o.glow, alpha: o.alpha, dorso: vivo ? 0.2 : undefined, abre: { 3: 0.42, 5: -0.42 }, pele: vivo ? [...T.set, ...(o.pele ?? [])] : undefined, pelo: o.pelo ?? (o.peludo ? { cols: [o.c, T.ds], n: 60, len: 0.13, r: 0.036, flow: [0, -1, -0.15], cor: [o.c, T.ds, T.ds, T.c1] } : undefined),
-    anim: o.gesto ?? (({ t, phase, run, st, k, B, root }) => {
-      const s = sin(phase), dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? k : 0, hit = st === "hit" ? 1 - k : 0, on = st === "windup" || st === "strike", br = sin(t * 1.9), stiff = m === "duro" ? 0.6 : 1;
-      const lean = m === "macaco" ? 0.42 : 0.04 + run * 0.1;
-      E(B[0], 0, s * 0.1 * run * stiff, cos(phase) * 0.05 * run);
-      E(B[1], lean + br * 0.02 - 0.3 * hit - 0.35 * w + (st === "strike" ? -0.35 + 0.95 * h : 0), -s * 0.18 * run * stiff);
-      E(B[2], -lean * 0.8 + sin(t * 1.3) * 0.05 + (on ? 0.1 : 0) + (dead ? 0.4 * k : 0), run < 0.3 ? sin(t * 0.8) * 0.3 * stiff : 0);
-      E(B[7], -s * 0.6 * run), E(B[8], max(0, cos(phase)) * 0.9 * run), E(B[9], s * 0.6 * run), E(B[10], max(0, -cos(phase)) * 0.9 * run);
-      const lx = s * 0.45 * run - lean, rx = -s * 0.45 * run - lean, both2 = m === "punho" || m === "macaco" || m === "duro";
-      E(B[3], lx, 0, -0.04 + br * 0.02), E(B[4], -0.35 - 0.25 * run), E(B[5], rx * (o.R ? 0.6 : 1) - (o.R ? 0.15 : 0), 0, 0.04 - br * 0.02), E(B[6], (o.R ? -0.95 : -0.35) - 0.2 * run);
-      if (st === "windup") { E(B[5], -2.6 * k, 0, -0.25), E(B[6], -0.7 * k); if (both2) E(B[3], -2.6 * k, 0, 0.25), E(B[4], -0.7 * k); else E(B[3], -0.6 * k, 0, 0.35); }
-      if (st === "strike") { E(B[5], -2.6 + 2.5 * k, 0, -0.2), E(B[6], -0.7 + 0.5 * k); if (both2) E(B[3], -2.6 + 2.5 * k, 0, 0.2), E(B[4], -0.7 + 0.5 * k); }
-      root.position.set(0, dead ? -(leg * 0.75) * k : abs(s) * 0.04 * run - 0.05 * h, st === "strike" ? 0.2 * sin(k * PI) : 0);
-      root.rotation.set(dead ? -1.35 * k : 0, 0, dead ? 0.15 * k : 0);
-    }),
+    bones, fino: o.fino, voxel: o.voxel ?? 0.0222, blend: o.rock ? 0.03 : a0 * 1.3, k: o.rock ? 0.008 : 0.04, top: o.top ?? leg + H + 0.4 * (o.hs ?? 1.15), scale: o.scale ?? 1.2, lean: LEAN, stride: leg * 2, big: [[2, o.hs ?? 1.15]], tex: (h) => o.tex?.[h] ?? (vivo && T.set.has(h) ? (o.couro ?? (o.peludo ? 12 : 14)) : 0), glow: o.glow, alpha: o.alpha, dorso: vivo ? 0.2 : undefined, abre: { 3: 0.42, 5: -0.42 }, pele: vivo ? [...T.set, ...(o.pele ?? [])] : undefined, pelo: o.pelo ?? (o.peludo ? { cols: [o.c, T.ds], n: 60, len: 0.13, r: 0.036, flow: [0, -1, -0.15], cor: [o.c, T.ds, T.ds, T.c1] } : undefined),
+    anat, ...gestoBi(anat, leg * 2, { modo: m, peso: max(0.7, min(1.7, (W * H * D) / 0.05)), arma: !!o.R, desmonta: o.rock, manias: m === "macaco" ? ["peito", "coca", "fareja", "nuca"] : m === "duro" || o.liso ? ["estala", "espia"] : o.rock ? ["estala", "ombro"] : ["coca", "nuca", "ombro", "espia", "fareja"], ...o.jeito }),
   };
 }
 // tons da pele: `ds` costas e nó, `c1` a `c3` clareando pra barriga

@@ -13,7 +13,7 @@ export interface AnatQ {
   mand?: { at: V3; prims: Prim[]; abre?: number }; orelhas?: { at: V3; prims: Prim[] }[];
   L: number; W: number; H: number; leg: number;
 }
-export interface AnatB { tipo: "bi"; leg: number; H: number; W: number; D: number; sh: number; peito: V3; nuca: V3; cab: V3; pernas: Perna[]; bracos: { u: number; l: number; a: V3; e: V3; h: V3; s: number }[]; mao: number; orelhas?: number[] }
+export interface AnatB { tipo: "bi"; leg: number; H: number; W: number; D: number; sh: number; peito: V3; nuca: V3; cab: V3; pernas: Perna[]; bracos: { u: number; l: number; a: V3; e: V3; h: V3; s: number }[]; mao: number; solta?: boolean }
 export type Anat = AnatQ | AnatB;
 export type Peso = [number, number];
 export interface Juntas { J: Record<string, number>; pesos: (g: number, x: number, y: number, z: number) => Peso[]; dono: number[] }
@@ -52,6 +52,7 @@ export function articula(d: Def): Def {
     };
   } else {
     const pe = novo("peito", a.peito, 1), pc = novo("pescoco", a.nuca, pe);
+    if (a.solta) dono[2] = -2; // osso e pedra: a cabeça é peça solta, sem pele puxando
     bones[2].parent = pc;
     d.bones.forEach((b, i) => { if (b.parent === 1 && i > 2) bones[i].parent = b.at[1] > a.peito[1] - a.H * 0.05 ? pe : 1; });
     const maos = a.bracos.map((q, i) => novo("mao" + i, q.h, q.l)), braco = new Map(a.bracos.map((q, i) => [q.l, { q, m: maos[i] }] as const)), coxas = a.pernas.map((q) => q);
@@ -75,6 +76,7 @@ export function articula(d: Def): Def {
     };
   }
   // a boca abre: a mandíbula é uma malha à parte, em grão fino por causa dos dentes
-  const fino = J.mand === undefined ? d.fino : { ...d.fino, [J.mand]: 0.62 };
+  // (cabeça solta também é malha à parte: fundida no corpo, esticava em tiras quando rolava)
+  const fino = J.mand !== undefined ? { ...d.fino, [J.mand]: 0.62 } : a.tipo === "bi" && a.solta ? { 2: 0.8, ...d.fino } : d.fino;
   return { ...d, bones, fino, juntas: { J, pesos, dono } };
 }

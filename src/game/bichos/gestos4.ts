@@ -123,7 +123,9 @@ export function gestoQuad(A: AnatQ, stride: number, o: Estilo): Pick<Def, "anim"
     if (st === "dead") {
       const j = sm(seg / 0.24), q = sm((seg - 0.14) / 0.4), b2 = seg > 0.5 ? abs(sin((seg - 0.5) * 10)) * Math.exp(-(seg - 0.5) * 6.5) : 0, ca = sm((seg - 0.32) / 0.42), l = id % 2 ? 1 : -1, esp = seg > 0.95 && seg < 1.6 ? sin((seg - 0.95) * 30) * (1.6 - seg) * 0.4 : 0;
       cai = 1;
-      root.position.set(0, -leg * 0.42 * j * (1 - q) + (A.W * 0.9 + b2 * 0.05 * leg) * q, 0), root.rotation.set(0, 0, 1.5 * q * l - b2 * 0.05 * l);
+      // metade tropeça: a frente cede primeiro, o queixo risca o chão e só então tomba
+      const tro = id % 3 === 1 ? j * (1 - q) : 0;
+      root.position.set(0, -leg * 0.42 * j * (1 - q) + (A.W * 0.9 + b2 * 0.05 * leg) * q - tro * leg * 0.12, tro * leg * 0.3 + (id % 3 === 1 ? q * leg * 0.45 : 0)), root.rotation.set(0.42 * tro, 0, 1.5 * q * l - b2 * 0.05 * l);
       E(B[0], -0.06 * j, 0, 0), E(B[J.lombo], 0.1 * q, 0.1 * q * l, 0), E(B[J.peito], 0.14 * q, 0.08 * q * l, 0);
       E(B[J.pescoco], -0.4 * j * (1 - ca) + 0.22 * ca, -0.1 * l * ca, -0.35 * l * (1 - ca) * q + 0.14 * l * ca), E(B[1], -0.3 * j * (1 - ca) + 0.15 * ca, 0, 0.12 * l * ca + b2 * 0.1);
       const R: [number, number, number][] = [[-0.5, 0.75, 0.4], [-0.1, 0.45, 0.5], [0.42, -0.5, 0.35], [0.1, -0.75, 0.5]];
