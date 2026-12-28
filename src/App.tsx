@@ -7,7 +7,7 @@ import { Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
 import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
-import { CastBar, Chefao, Luta, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
+import { CastBar, Emote, Luta, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
 import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
@@ -170,13 +170,13 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
             {!data.prova && <Tracker hud={hud!} open={() => toggle("missoes")} />}
             {near && <Nearby {...ui} />}
           </div>
-          {(hud!.luta || hud!.chefao) && (
+          {(hud!.luta || hud!.emote) && (
             <div className="topo">
               {hud!.luta && <Luta game={ui.game} q={hud!.luta} />}
-              {hud!.chefao && <Chefao q={hud!.chefao} />}
+              {hud!.emote && <Emote q={hud!.emote} />}
             </div>
           )}
-          {hud!.banner && !hud!.chefao && (
+          {hud!.banner && (
             <div className="banner" style={{ opacity: Math.min(1, hud!.banner.k * 4, (3.4 - hud!.banner.k) * 2) }}>
               <h2>{hud!.banner.text}</h2>
               <i />

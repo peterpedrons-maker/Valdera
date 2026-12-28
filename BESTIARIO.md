@@ -32,13 +32,13 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
 
 ## Barra de vida de chefe
 
-Todo chefe (`boss: true`) tem a vida dele **no topo da tela**, grande, com rosto, nome, nível e porcentagem. Ela aparece quando a luta começa e fica até o fim, mesmo que o alvo marcado seja um ajudante. Os riscos na barra são as viradas de fase. A ordem da mecânica sai logo embaixo. É automático (`Game.luta` e `Luta` em `ui/Hud.tsx`): chefe novo já nasce com ela. Só o rosto
+Todo chefe (`boss: true`) tem a vida dele **no topo da tela**, grande, com rosto, nome, nível e porcentagem. Ela aparece quando a luta começa e fica até o fim, mesmo que o alvo marcado seja um ajudante. Os riscos na barra são as viradas de fase. Embaixo dela saem o golpe grande que ele prepara (barra de conjuração) e o recado do que ele está fazendo. É automático (`Game.luta` e `Luta` em `ui/Hud.tsx`): chefe novo já nasce com ela. Só o rosto
 precisa ser gerado: `node tools/icones.mjs bichos` a cada leva de monstro (`npm run sons` barra quem ficou sem).
 
 ## Mecânica de chefe (todo chefe tem a sua)
 
 Sair do vermelho qualquer bicho ensina. Chefe pede que você **entenda** o que ele faz: uma ou duas vezes por luta, quando a vida dele passa de certo ponto, tudo
-para e vem uma ordem na tela. Os textos e quem faz o quê estão em `src/sim/data/mec-chefes.ts`; as regras, em `src/sim/mec-chefe.ts`; o desenho, em `src/game/mec-fx.ts`.
+para e ele prepara uma coisa grande. **A tela nunca diz o que fazer**: como nos MMOs antigos, conta o que o chefe está fazendo, e quem luta aprende. Os textos e quem faz o quê estão em `src/sim/data/mec-chefes.ts`; as regras, em `src/sim/mec-chefe.ts`; o desenho, em `src/game/mec-fx.ts`.
 
 | Tipo | O que se faz | Quem usa hoje |
 |---|---|---|
@@ -53,7 +53,12 @@ para e vem uma ordem na tela. Os textos e quem faz o quê estão em `src/sim/dat
 
 - **Sai da história do dono.** A Rendeira é cega e ouve passo; a Damásia alaga a sala e sobra uma bolha de ar; o boi não desvia do mourão. Mecânica que serviria a
   qualquer um não serve a ninguém. Tipo novo é bem-vindo quando a história pedir.
-- **Duas cores e nada mais**: vermelho é saia, azul é entre. A ordem na tela (`faz`) é curta, no imperativo, e diz o que salva.
+- **Recado, nunca ordem.** `emote` narra o chefe em terceira pessoa ("As velas começam a se apagar, uma por uma."), `nome` vai na barra de conjuração dele, `diz` é a
+  fala. Nada de "fique", "saia", "pise" (`npm run sons` barra). Virada de fase também é recado: "Fulano se enfurece!", "Fulano chama reforços!".
+- **Quem ensina é o desenho**, igual em todo chefe, pra lição de um servir no outro: vermelho machuca, azul salva; o que está em cima da sua cabeça está em você, e o
+  círculo empalidece quando o chefe sai dele; olho ou ouvido aberto em cima dele é a hora em que ele percebe quem se mexe; escudo é a capa clara por cima da vida dele,
+  e trinca a cada quarto; corrente treme conforme estica. Se só o texto explica, falta desenho.
+- **O primeiro erro ensina**: chefe que castiga várias vezes na mesma mecânica dá a primeira fraca.
 - **Dá sempre tempo**: o relógio nasce da distância que você tem que andar; quem estava preso é solto antes; o chefe não solta golpe marcado enquanto ela dura, e o
   personagem não sai andando sozinho atrás do alvo.
 - **Errar dói conforme o nível** (`peso`): ensina até o 14, machuca até o 22, derruba do 23 em diante. **Acertar abre o chefe** por 3 segundos.
