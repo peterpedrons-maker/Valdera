@@ -282,7 +282,12 @@ export class GolpesFx {
         abre({ so: "risco", luz: k === "fogo" ? "#ff7a2a" : c, chao: "brasa" });
         V.light(meio(F[0]).setY(1), k === "fogo" ? "#ff8a2a" : c, 11, 0.55, 9);
       } else if (k === "vento") {
-        for (const f of poucos(F, 4)) { const at = f.k === "arco" && f.ha >= PI ? null : new THREE.Vector3(sin(f.a), 0, cos(f.a)); at ? (V.wave(new THREE.Vector3(f.x, 0.8, f.z), at, c, Math.min(2.4, 0.7 + raioDe(f) * 0.3)).dur = 0.34) : V.ring(meio(f), f.k === "arco" ? f.r1 * 1.1 : 2, 0.4, c, 0.5, 0.7); }
+        // rajada: riscos finos do tamanho do golpe, nunca um borrão branco. Com `corte` junto, a lâmina já se vê: fica só o pó correndo
+        if (!tem("corte")) for (const f of poucos(F, 4)) {
+          if (f.k === "arco" && f.ha >= PI) { V.ring(meio(f), f.r1, 0.34, c, 0.5); continue; }
+          const L = f.k === "faixa" ? f.f1 : f.r1, ab = f.k === "faixa" ? 0 : f.ha * 0.7;
+          for (const g of [-1, 0, 1]) { const a = f.a + g * ab, d = new THREE.Vector3(sin(a), 0, cos(a)), lado = f.k === "faixa" ? g * f.hw * 0.6 : 0; this.fx.lanca(new THREE.Vector3(f.x + d.z * lado, 0.8, f.z - d.x * lado).addScaledVector(d, 0.5), d, c, L - 0.4, 0.5, 0.3); }
+        }
         for (const p of poucos(pts, 34)) V.puff({ pos: new THREE.Vector3(p.x + (rnd() - 0.5), 0.2 + rnd() * 1.1, p.z + (rnd() - 0.5)), vel: new THREE.Vector3(fwd.x * 8 + (rnd() - 0.5) * 2, 0.5 + rnd(), fwd.z * 8 + (rnd() - 0.5) * 2), color: c, color2: "#d8d2c8", life: 0.5, size: 20 + rnd() * 16, drag: 1.4, fumo: true });
       } else if (k === "nevoa") {
         for (const p of pts) for (let i = 0; i < 2; i++) V.puff({ pos: new THREE.Vector3(p.x + (rnd() - 0.5), 0.2 + rnd() * 0.5, p.z + (rnd() - 0.5)), vel: new THREE.Vector3((rnd() - 0.5) * 0.8, 0.3 + rnd() * 0.5, (rnd() - 0.5) * 0.8), color: c, color2: c, life: 1 + rnd() * 0.5, size: 26, drag: 1, fumo: true });
