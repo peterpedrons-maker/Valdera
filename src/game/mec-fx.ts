@@ -10,7 +10,8 @@ import type { VFX } from "./vfx";
 // O que se vê de uma mecânica de chefe (sim/mec-chefe.ts). Duas cores e nada mais: VERMELHO é saia, AZUL é entre.
 // Tudo o que está no chão nasce da conta da regra: o desenho nunca diz uma coisa e a regra outra.
 const { sin, cos, PI, max, min, random: rnd } = Math;
-const SALA = 13; // raio do vermelho que toma a sala
+const SALA = 13; // até onde a onda do vermelho corre
+const TUDO = 26; // o vermelho cobre TODO o chão que o golpe pega: canto limpo que machuca é mentira
 // quando a sala explode, explode com a cara do dono
 const ESTOURO: Record<string, string> = {
   "rei-sepulto": "sobe:mao", brandao: "terra", honorio: "chama", nalva: "tiro terra", arslan: "terra", olegario: "terra serragem", leocadia: "vento", casal: "terra", cevado: "raio onda", tomas: "terra",
@@ -58,7 +59,7 @@ export class MecFx {
   // monta (ou remonta) o que a rodada tem no chão
   private arma(v: MecViva) {
     this.limpa(), (this.v = v), (this.vez = v.vez);
-    const { d, m } = v, grande = (x: number, z: number): Forma => disco(x, z, SALA), obj = d.obj;
+    const { d, m } = v, grande = (x: number, z: number): Forma => disco(x, z, TUDO), obj = d.obj;
     if (d.k === "abrigo" || d.k === "acompanha") {
       this.sala = new Area(this.cena, grande(m.x, m.z), false);
       this.bons = v.l.map((q) => new Area(this.cena, disco(q.x, q.z, q.r), true));
@@ -116,12 +117,12 @@ export class MecFx {
     if (d.k === "abrigo") {
       if (d.cola) (v.l[0].x = chefe.x), (v.l[0].z = chefe.z), (this.bons[0]!.f.x = chefe.x), (this.bons[0]!.f.z = chefe.z);
       const vivos = v.l.filter((q) => !q.ok);
-      this.sala!.poe(k, this.t, surge, vivos);
+      this.sala!.poe((k * SALA) / TUDO, this.t, surge, vivos);
       v.l.forEach((q, i) => { const a = this.bons[i]; if (!a) return; const treme = q.cai - v.t < 0.7 ? 0.55 + 0.45 * sin(this.t * 34) : 1; a.poe(0.4, this.t, surge * treme); const o = this.pecas[i]; if (o && q.cai - v.t < 0.7) o.m.rotation.z = sin(this.t * 40) * 0.12; });
       if (solta) for (const q of vivos) { const a = rnd() * 6.28; V.spark({ pos: new THREE.Vector3(q.x + sin(a) * q.r, 0.1, q.z + cos(a) * q.r), vel: new THREE.Vector3(0, 1.4, 0), color: "#ffffff", color2: "#5ad8ff", life: 0.7, size: 5, drag: 0.6 }); }
     } else if (d.k === "acompanha") {
       const q = v.l[0], a = this.bons[0]!;
-      (a.f.x = q.x), (a.f.z = q.z), a.poe(0.4, this.t, surge), this.sala!.poe(k, this.t, surge, [q]);
+      (a.f.x = q.x), (a.f.z = q.z), a.poe(0.4, this.t, surge), this.sala!.poe((k * SALA) / TUDO, this.t, surge, [q]);
       for (let i = 0; i < (solta ? 3 : 0); i++) { const g = rnd() * 6.28; V.spark({ pos: new THREE.Vector3(q.x + sin(g) * q.r, 0.1, q.z + cos(g) * q.r), vel: new THREE.Vector3(0, 1.8 + rnd(), 0), color: "#ffffff", color2: d.c, life: 0.8, size: 6, drag: 0.5 }); }
       // pra onde ela vai agora: um rastro de ponto na frente
       const u = max(0, (v.t - 1.8) * 2.1), f = v.rota[min(v.rota.length - 1, Math.floor(u) + 2 + (Math.floor(this.t * 6) % 3))];
