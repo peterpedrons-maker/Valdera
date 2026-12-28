@@ -5,6 +5,7 @@
 import { CAVERNA_X } from "./faixas";
 import { Rng } from "../rng";
 import { LANDMARKS, type SpawnZone } from "./vale";
+import { CASTELO_ANDARES, CASTELO_ENTRADA } from "./castelo";
 import { CASULOS_ANDARES, CASULOS_ENTRADA } from "./casulos";
 import { CELEIRO_ANDARES, CELEIRO_ENTRADA } from "./celeiro";
 import { CRIPTA_ANDARES, CRIPTA_ENTRADA } from "./cripta";
@@ -18,7 +19,7 @@ export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 1400;
 export const inCave = (x: number) => x > CAVERNA_X;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida" | "cordoaria" | "viveiro" | "dormitorio";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida" | "cordoaria" | "viveiro" | "dormitorio" | "despensa" | "armas" | "solar";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -43,7 +44,7 @@ export interface Floor {
   obras?: Obra[]; // o que foi construído ou largado aqui, em coordenadas do tabuleiro (mina.ts)
   trilhos?: [number, number][][];
   notas?: Nota[];
-  degraus?: ("sobe" | "desce")[];
+  degraus?: AndarMina["degraus"];
   ceu?: [number, number, number, number][];
   vao?: [number, number, number, number][];
   agua?: [number, number, number, number][]; // canal, tanque, poço: água em que não se entra
@@ -247,12 +248,12 @@ PLANS.forEach((p, pi) => {
 
 // Masmorras de planta feita à mão, uma sala de cada vez (data/mina.ts, data/celeiro.ts). A entrada é larga: entra-se e
 // sai-se por qualquer quadrado dela (`dentro` e `fora`: quantos pra cada lado do quadrado da planta).
-function feitaAMao(id0: string, name: string, col: number, andares: (() => AndarMina)[], styles: Style[], entrada: [number, number], fora: number[], dentro: number[], claro = 0, mapa: Floor["mapa"] = "estrada") {
+function feitaAMao(id0: string, name: string, col: number, andares: (() => AndarMina)[], styles: Style[], entrada: [number, number], fora: number[], dentro: number[], claro: number | number[] = 0, mapa: Floor["mapa"] = "estrada") {
   andares.forEach((mk, fi) => {
     const a = mk(), id = FLOORS.length, ox = CAVE_X + col, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
     const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
     for (const p of a.props) if (p.k === "estalagmite") a.open[at(p.x, p.z)] = 2;
-    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, ceu: a.ceu, vao: a.vao, agua: a.agua, claro: fi ? 0 : claro });
+    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: zonaDaMina(a, ox, oz), mapa, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, ceu: a.ceu, vao: a.vao, agua: a.agua, claro: Array.isArray(claro) ? claro[fi] : fi ? 0 : claro });
     const me = FLOORS[id], above = fi ? FLOORS[id - 1] : null, top = above ? above.down! : entrada;
     // na boca se sai andando pro sul; nas outras passagens, sempre pro lado do salão
     const perto = (q: [number, number], f: Floor | null): [number, number] => (!f ? [q[0], q[1] + 2] : [q[0], q[1] + (q[1] - f.oz > 24 ? -1 : 1)]);
@@ -276,6 +277,8 @@ feitaAMao("esconderijo", "Esconderijo dos Bandidos", 490, ESCONDERIJO_ANDARES, [
 feitaAMao("moinho", "Moinho Submerso", 560, MOINHO_ANDARES, ["moinho", "mos", "levada"], MOINHO_ENTRADA, [0, 1], [-1, 0, 1, 2], 0.3, "brejo");
 
 feitaAMao("serraria", "Serraria Velha", 630, SERRARIA_ANDARES, ["serraria", "casa-roda", "sob-medida"], SERRARIA_ENTRADA, [0, 1], [-1, 0, 1, 2], 0.3, "breu");
+
+feitaAMao("castelo", "Castelo dos Desertores", 770, CASTELO_ANDARES, ["despensa", "armas", "solar"], CASTELO_ENTRADA, [-1, 0, 1], [-1, 0, 1], [0.32, 0.92, 0.42], "altamonte");
 
 feitaAMao("casulos", "Casulos do Breu", 700, CASULOS_ANDARES, ["cordoaria", "viveiro", "dormitorio"], CASULOS_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2], 0.24, "breu");
 

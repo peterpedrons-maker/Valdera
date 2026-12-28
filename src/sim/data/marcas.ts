@@ -65,6 +65,11 @@ const M: Record<string, string> = {
   balbina: "sacode:peneira/petala rodopio:peneira nuvem:fumaca/petala faisca:chama/chama malha:peneira ensaca:saco/petala",
   casal: "rola:mo mordida:mo/dente puxa:espiral moi:boca/dente dentes:engrenagem moega:mo",
   cevado: "chupa:bagre barriga:bagre/onda bigodes:raio arroto:gota/petala remexe:onda/onda",
+  // ---- Castelo dos Desertores
+  fabricio: "romana:balanca/dente fatia:faca prateleira:queijo/racha conta:balanca/onda falta:prumo/racha racao:saco/petala tranca:cadeado/espinho",
+  quadrado: "fecha:paves/dente avanca:paves/racha piques:alabarda/espinho meia-volta:paves/onda porcima:flecha/dente telhado:coluna/racha",
+  anselma: "rufo:baquetas/onda batida:tambor/onda marcha:bota/dente turno:baquetas/racha alvorada:troma/chama recolher:lua/onda sempausa:tambor/dente",
+  tomas: "estocada:espada conhecemos:olho/onda riscado:escudo/racha danca:espada/espiral alfinetes:alfinete/dente ponte:ponte/racha solta:grilhao/espinho",
   // ---- Casulos
   gaspar: "estala:chicote estica:fio/dente passo:laco/onda tranco:laco/racha torce:roda/onda no:no/espinho",
   quirino: "dentada:dentada semeia:dentada/dente rede:rede puas:estaca/espinho pio:uivo/onda todas:dentada/racha",

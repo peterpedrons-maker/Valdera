@@ -427,6 +427,40 @@ const L: Row[] = [
     g("vez", "Acorda, é a sua vez", "estrela", 1.2, 1.15, "sobe:leito", "#e8e0ff", { r: 6, wave: [2, 0.8], call: ["mal-acordado", 1], every: D2, f: FASE2 }),
     g("quarenta", "Os quarenta", "tabuleiro", 1.25, 1.35, "cai:apagado vidro", "#ffd890", { r: 6, wave: [3, 0.86], pool: ["fogo", 2], every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Apague isso. Elas vêm pela luz.", rage: 10 }, { at: 0.42, say: "Nenhum foi comido. Nenhum! Eu salvei os quarenta!", rage: 22, call: ["cacador-dormindo", 2] }, { at: 0.16, say: "Sessenta anos, e ninguém veio perguntar. Pergunte!", rage: 40 }], o: { tesouro: ["cordoaria", "cacada"], hp: 19, atk: 1.42, xp: 21, aggro: 5 } },
+  // ================================================================= Castelo dos Desertores
+  { id: "fabricio", name: "Fabrício, o Despenseiro", title: "Guardou pra quando acabar", map: "Castelo dos Desertores", lv: 38, a: "forte", mv: [
+    g("romana", "Contrapeso", "leque", 0.8, 1.15, "corte terra", "#f0d088", { r: 3, again: 1, every: D1 }),
+    g("fatia", "Meia fatia", "linha", 0.7, 1.1, "voa:facao", "#fff0c8", { r: 8, again: 2, fx: dot("sangue", 0.6, 4) }),
+    g("prateleira", "A prateleira vem junto", "corredor", 1.1, 1.4, "cai:queijo terra", "#f0c860", { r: 8, fx: { push: 2 }, every: D2 }),
+    g("conta", "Conta de novo", "anel", 1.15, 0.6, "vortice farinha", "#f4e8c8", { r: 6, fx: { pull: true, slow: 1.5 }, then: { id: "falta", name: "Falta um", s: "volta", w: 0.95, p: 1.7, v: "terra sobe:prumo", c: "#ffd890", r: 2, every: [0, 0], fx: { stun: 0.6 } }, every: D2 }),
+    g("racao", "Hora da ração", "chuva", 1.05, 1.1, "cai:saco farinha", "#f4e4b8", { wave: [6, 0.34], fx: { slow: 2 } }),
+    g("tranca", "Só no fim do cerco", "gaiola", 1.05, 1.2, "sobe:grade", "#d8c8a0", { fx: { root: 1.3 }, call: ["racionado", 2], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Isso é de março! Larga! Isso é de março!", rage: 12, call: ["racionado", 2] }, { at: 0.28, say: "Se eu abrir um, eles vão querer saber por que não abri antes.", rage: 28 }], o: { tesouro: ["castelo", "desertor"], aggro: 5, radius: 0.6 } },
+  { id: "quadrado", name: "O Quadrado", title: "Seis homens e uma ordem de um ano atrás", map: "Castelo dos Desertores", lv: 39, a: "bruto", mv: [
+    g("fecha", "Fechar!", "volta", 0.95, 1.35, "sobe:paves terra", "#a8c0f0", { r: 2, fx: { push: 2 }, every: D1 }),
+    g("avanca", "Um passo à frente!", "corredor", 1, 1.5, "terra vento", "#c8d8f8", { r: 8, go: "corre", again: 1, fx: { push: 3 }, every: D2 }),
+    g("piques", "Piques!", "estrela", 1.15, 1.2, "sobe:pique", "#e0e8f8", { r: 6, wave: [2, 0.8] }),
+    g("meia-volta", "Meia-volta, volver!", "meia", 0.8, 1.15, "corte vento", "#d0dcf4", { r: 3, again: 2 }),
+    g("porcima", "Por cima dos escudos!", "chuva", 1.1, 1.1, "cai:flecha", "#e8d0a0", { wave: [7, 0.3], fx: dot("sangue", 0.5, 4) }),
+    g("telhado", "Telhado!", "cruz", 1.15, 1.3, "cai:paves", "#a8c0f0", { r: 7, wave: [3, 0.66], fx: { stun: 0.4 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Seis vozes, uma só: “Aguardando ordens!”", rage: 10 }, { at: 0.28, say: "Quem falou em descansar? Ninguém falou em descansar!", rage: 28 }], t: { guard: [7, 3, 45] }, o: { tesouro: ["castelo", "desertor"], hp: 17, def: 1.45, radius: 1.05, speed: 2.4 } },
+  { id: "anselma", name: "Anselma, a Tamboreira", title: "Não perdeu uma batida em trezentos e quarenta dias", map: "Castelo dos Desertores", lv: 39, a: "agil", mv: [
+    g("rufo", "Rufo", "leque", 0.55, 0.95, "vento", "#ffc890", { r: 3, again: 3, every: D1 }),
+    g("batida", "Batida da guarda", "anel", 1.05, 1.1, "uivo terra", "#ffd8a0", { r: 7, wave: [3, 0.62], fx: { push: 1 } }),
+    g("marcha", "Marcha!", "faixas", 1.1, 1.15, "terra", "#f0b880", { wave: [4, 0.6] }),
+    g("turno", "Troca de turno", "tabuleiro", 1.2, 1.2, "sobe:baqueta", "#ffd090", { r: 6, wave: [3, 0.86], every: D2 }),
+    g("alvorada", "Alvorada", "area", 1.15, 1.25, "uivo luz", "#fff0c0", { r: 9, go: "pula", fx: { stun: 0.6 }, then: { id: "recolher", name: "Recolher", s: "estrela", w: 0.95, p: 1.4, v: "vento uivo", c: "#a8b8e8", r: 6, every: [0, 0], fx: { weak: 4 } }, every: D2 }),
+    g("sempausa", "Sem pausa", "chuva", 0.95, 1.05, "cai:baqueta", "#ffb878", { wave: [9, 0.24], call: ["sentinela-cerco", 1], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "De pé! Quem deixou dormir?", rage: 14, call: ["racionado", 3] }, { at: 0.27, say: "Se eu parar, eles escutam. E lá fora não tem barulho nenhum.", rage: 32 }], o: { tesouro: ["castelo", "desertor"], aggro: 5 } },
+  { id: "tomas", name: "Tomás de Altamonte", title: "O primeiro que voltou pra casa", map: "Castelo dos Desertores", lv: 40, a: "agil", mv: [
+    g("estocada", "A estocada do pai", "linha", 0.6, 1.15, "corte", "#c8d8ff", { r: 4, again: 2, every: D1 }),
+    g("conhecemos", "Não conhecemos", "leque", 0.95, 1.15, "uivo vento", "#a8b8e8", { r: 6, fx: { weak: 5, push: 2 } }),
+    g("riscado", "Brasão riscado", "corredor", 0.9, 1.3, "voa:brasao", "#ff8a78", { r: 8, again: 1, fx: { stun: 0.4 } }),
+    g("danca", "Contradança a dois", "x", 1, 1.2, "corte vento", "#d8e0ff", { r: 4, wave: [4, 0.5], every: D2 }),
+    g("alfinetes", "Duzentos alfinetes", "chuva", 1, 0.95, "cai:alfinete", "#a8c0f8", { wave: [9, 0.24], fx: dot("sangue", 0.5, 4) }),
+    g("ponte", "Desce a ponte", "faixas", 1.3, 1.65, "cai:ponte terra", "#ffcf98", { wave: [2, 1.05], fx: { stun: 0.7 }, every: D2, f: FASE2 }),
+    g("solta", "Soltem a corrente!", "estrela", 1.2, 1.35, "sobe:corrente", "#c8ccd8", { r: 7, wave: [3, 0.72], fx: { root: 0.8 }, every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "Foi a Coroa que mandou? Então é verdade. Eles ainda estão lá.", rage: 10 }, { at: 0.42, say: "O Rodrigo não largou a espada. Fui eu. Fui eu que larguei!", rage: 22, call: ["sentinela-cerco", 2] }, { at: 0.16, say: "Toda manhã ele bate. E toda manhã eu digo que não conheço.", rage: 40 }], o: { tesouro: ["castelo", "desertor"], hp: 19, atk: 1.42, xp: 22, aggro: 5 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

@@ -45,6 +45,11 @@ export type ObraSerraria =
   | "bica" | "monte-serragem" | "porta-pregada" | "chao-serraria" | "resina" | "prego-chao" | "carro-tora" | "quadro-serra" | "tabuas-saindo" | "lampiao-breu" | "quadro-turma" | "ganchos-tora" | "pilha-ripa" | "caixao-pilha" | "fatia-mae" | "pilha-tora" | "machado-toco" | "pilha-tabua" | "giz-datas" | "laminas-parede" | "cavalete-afiar" | "caixa-aco"
   | "cangas" | "roda-pisar" | "trilha-casco" | "divisa" | "sinos-boi" | "tacho-breu" | "barrica-breu" | "caixao-vedar" | "poca-breu" | "capas-vigia" | "mesa-ronda" | "cano-escuta" | "escudos-vigia" | "conta-toque"
   | "prateleira-alca" | "bancada-caixao" | "rol-medidas" | "ripas-medida" | "ferramentas" | "enraizados" | "raizes" | "ultimo-caixao" | "tampas" | "cama-mestre" | "riscos-tampa";
+// as do Castelo dos Desertores (castelo.ts, desenhadas em game/castelo.ts)
+export type ObraCastelo =
+  | "abrigo-ganso" | "altura-porta" | "arcas-soldo" | "armadura-vazia" | "armario-armas" | "balanca-grande" | "bancada-pao" | "banco-fresta" | "barril-seta" | "bau-menino" | "boneco-treino" | "bota-fila" | "caderno-racao" | "cama-menino" | "cama-palha" | "cama-vigia-tropa" | "carroca-parada" | "catre-tropa" | "cavalo-pau" | "cocho-tropa" | "corda-fila" | "corrente-ponte" | "escada-muralha" | "escudos-monte"
+  | "escudos-parede" | "espadas-pau" | "estandarte-casa" | "estante-cheia" | "etiqueta-leilao" | "fogao-castelo" | "fogareiro" | "forja-escudo" | "fresta-portao" | "ganchos-caneca" | "giz-guarda" | "guincho-ponte" | "horta-elmo" | "janela-mato" | "lareira-castelo" | "lenha-contada" | "luneta" | "lustre-caido" | "marca-berco" | "marca-hora" | "mastro-casa" | "mesa-cerco" | "mesa-comprida" | "mesa-dado"
+  | "muro-caido" | "ninho-ganso" | "pedra-catapulta" | "poco-castelo" | "portinha" | "presuntos" | "quadrado-chao" | "queijos-tropa" | "retrato" | "retrato-filhos" | "rol-companhia" | "rol-soldo" | "sacos-areia" | "sacos-carimbo" | "sino-alarme" | "tambor-grande" | "tanque-ganso" | "tapete-casa" | "tapume" | "tina-prato" | "tocha-azul" | "tochas-roda" | "tonel-tropa" | "varal-tropa";
 // as dos Casulos do Breu (casulos.ts, desenhadas em game/casulos.ts)
 export type ObraCasulos =
   | "cortina-rasgada" | "luvas-fila" | "vidro-lume" | "mesa-trato" | "casulo-pe" | "seda-chao" | "roda-torcer" | "corda-longa" | "carro-cordoeiro" | "trilha-costas" | "carreteis" | "manta-seda" | "amostras" | "caixas-corda" | "roca" | "meada-varal" | "tina-lavar" | "arcos-fila" | "bestas-fila" | "bancada-arco" | "prova-peso" | "barril-flecha" | "cervo-alvo"
@@ -52,7 +57,7 @@ export type ObraCasulos =
   | "quadro-turno" | "anos-parede" | "mesa-busca" | "pilha-mapa" | "leito" | "casulo-parede" | "casulo-valente" | "prateleira-remedio" | "bacia" | "cadeira-vela" | "lampioes-quarenta" | "leito-vazio" | "mesa-pano";
 export type ObraK =
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
-  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo | ObraMoinho | ObraSerraria | ObraCasulos;
+  | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo | ObraMoinho | ObraSerraria | ObraCasulos | ObraCastelo;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string; andar?: 0 | 1 } // coisa que se lê ao chegar perto (`andar`: em casa de dois andares)
@@ -65,7 +70,8 @@ export interface AndarMina {
   obras: Obra[];
   trilhos: [number, number][][];
   notas: Nota[];
-  degraus?: ("sobe" | "desce")[]; // onde a passagem é a escada de pedra comum, e não um objeto da planta
+  degraus?: ("sobe" | "desce" | "acima" | "abaixo")[]; // sobe/desce: masmorra que afunda. acima/abaixo: a que se sobe (o andar seguinte fica em cima)
+  // // onde a passagem é a escada de pedra comum, e não um objeto da planta
   ceu?: [number, number, number, number][]; // partes a céu aberto: chão de terra e capim (x0, z0, x1, z1)
   agua?: [number, number, number, number][]; // onde há água (x0, z0, x1, z1). Não se entra nela: os quadrados vão fechados na planta
   vao?: [number, number, number, number][]; // muro caído: aqui não se desenha parede
