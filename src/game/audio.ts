@@ -144,6 +144,7 @@ export const MEC_SOM: Record<string, string> = {
   comeca: "trompa*.9^.8 tambor*1.2^.7 sino*.4^.6", outra: "tambor*1.1^.85", conta: "madeira*.9^1.3", quebra: "madeira-quebra*1.1^.85 chao@.03*.6",
   estoura: "explosao*1.1^.8 chao@.02*1 tremor@.05*.7", olha: "sino*.9^1.25 lamina-canta@.02*.4^1.4", relaxa: "sopro*.6^1.2", pisou: "cristal*.8^1.2 sino@.03*.3^1.6",
   errado: "quebra*.8^.8", certo: "sagrado*.8^1.15 cristal@.06*.7 harpa@.1*.6", errou: "sino-grande*.8^.7",
+  acende: "sino*.9 cristal*.4", pegou: "fogo-sopra*.9 magia-leve@.02*.5", apagou: "sopro*.9^.8", aparou: "lamina-canta*1.1 escudo*.9^1.2 cristal@.03*.5", bloqueia: "escudo*.9", engoliu: "gosma-viva*.8^.7", vira: "tambor*.9^1.1 ar*.6^.8",
 };
 export const sfx = {
   click: () => toca("botao"),
@@ -178,7 +179,7 @@ export const sfx = {
   // vem golpe forte: um toque de tambor
   aviso: (onde?: Lugar) => !cedo("aviso", 0.25) && toca("aviso", onde),
   // mecânica de chefe (mec-fx.ts): cada momento tem um som só dele, que se reconhece de ouvido
-  mec: (q: string) => toca(MEC_SOM[q] ?? ""),
+  mec: (q: string, tom = 1) => !cedo("mec-" + q, 0.07) && toca(MEC_SOM[q] ?? "", null, 1, tom),
   magic: (k = 1) => toca("magia-leve", null, 0.8, k),
   cura: () => toca("cura"),
   renasce: () => toca("coro*.8 harpa@.2*.6"),

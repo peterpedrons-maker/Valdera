@@ -1,4 +1,5 @@
 import { MEC_CHEFE, type MecDef } from "./data/mec-chefes";
+import { ACAO, type Dica, type Movel } from "./mec-acao";
 import { cheb, DIRS, type Mob, type TileWorld } from "./tiles";
 
 // Mecânica de chefe: o que cada tipo faz está em data/mec-chefes.ts, a regra pra criar outra em BESTIARIO.md.
@@ -13,14 +14,17 @@ export interface MecViva {
   raio: number; // bomba: alcance; foge: até onde ir; isca: meia largura da corrida
   x: number; z: number; a: number; // foge: onde a corrente está presa; isca: rumo da corrida
   rota: [number, number][]; fora: number; mexeu: boolean; travou: boolean;
+  // mecânicas de ação (mec-acao.ts): coisas que andam, sequência, em que passo está, o que leva na mão, e relógios de cada uma
+  p: Movel[]; seq: number[]; passo: number; leva: number; sob: number; em: number; pisa: number; usou: boolean;
 }
+const ASSISTE = new Set(["memoria", "duelo", "quieto", "esconde"]);
 const VEL = 4.5, DIAG = 1.35;
 // quanto pesa o erro: ensina no Vale, machuca feio na mina, derruba do Esconderijo em diante
 const peso = (lv: number) => (lv < 15 ? 0.45 : lv < 20 ? 0.6 : lv < 23 ? 0.8 : 1);
-const dist = (ax: number, az: number, bx: number, bz: number) => Math.hypot(ax - bx, az - bz);
+export const dist = (ax: number, az: number, bx: number, bz: number) => Math.hypot(ax - bx, az - bz);
 
 // quantos segundos leva andando até cada quadrado em volta
-function anda(W: TileWorld, x: number, z: number, R = 13): Map<string, number> {
+export function anda(W: TileWorld, x: number, z: number, R = 13): Map<string, number> {
   const d = new Map<string, number>([[`${x},${z}`, 0]]), q: [number, number, number][] = [[x, z, 0]];
   for (let i = 0; i < q.length; i++) {
     const [a, b, t] = q[i];
@@ -33,9 +37,9 @@ function anda(W: TileWorld, x: number, z: number, R = 13): Map<string, number> {
   }
   return d;
 }
-const chao = (W: TileWorld, x: number, z: number) => [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => !W.map.blocked(x + i, z + j)));
+export const chao = (W: TileWorld, x: number, z: number) => [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => !W.map.blocked(x + i, z + j)));
 // sorteia `n` lugares limpos, longe uns dos outros, entre `a` e `b` segundos de caminhada
-function lugares(W: TileWorld, n: number, a: number, b: number, sep: number, longe?: [number, number, number]): Alvo[] {
+export function lugares(W: TileWorld, n: number, a: number, b: number, sep: number, longe?: [number, number, number]): Alvo[] {
   const me = W.me, d = anda(W, me.x, me.z), l: Alvo[] = [];
   const c = [...d].map(([k, t]) => [...k.split(",").map(Number), t] as [number, number, number]).filter(([x, z, t]) => t >= a && t <= b && chao(W, x, z) && (!longe || dist(x, z, longe[0], longe[1]) >= longe[2]));
   for (let tenta = 0; tenta < 260 && l.length < n && c.length; tenta++) {
@@ -44,7 +48,7 @@ function lugares(W: TileWorld, n: number, a: number, b: number, sep: number, lon
   }
   return l;
 }
-const dentro = (q: { x: number; z: number; r: number }, x: number, z: number) => dist(q.x, q.z, x, z) <= q.r + 0.15;
+export const dentro = (q: { x: number; z: number; r: number }, x: number, z: number) => dist(q.x, q.z, x, z) <= q.r + 0.15;
 
 export function zeraMec(W: TileWorld, m: Mob) {
   m.mecFeita = undefined;
@@ -67,7 +71,7 @@ export function mecanica(W: TileWorld, m: Mob, dt: number): boolean {
   return false;
 }
 function comeca(W: TileWorld, m: Mob, d: MecDef): boolean {
-  const me = W.me, v: MecViva = { m, d, t: 0, dur: 0, idade: 0, l: [], vez: 1, olho: false, esc: 0, escMax: 0, raio: 0, x: m.x, z: m.z, a: 0, rota: [], fora: 0, mexeu: false, travou: false };
+  const me = W.me, v: MecViva = { m, d, t: 0, dur: 0, idade: 0, l: [], vez: 1, olho: false, esc: 0, escMax: 0, raio: 0, x: m.x, z: m.z, a: 0, rota: [], fora: 0, mexeu: false, travou: false, p: [], seq: [], passo: 0, leva: 0, sob: 0, em: -1, pisa: 0, usou: false };
   if (!monta(W, v)) return false;
   // limpa a mesa: some todo vermelho dele, e o que prendia os pés
   W.marks = W.marks.filter((q) => q.mob !== m);
@@ -84,6 +88,8 @@ function comeca(W: TileWorld, m: Mob, d: MecDef): boolean {
 // monta a rodada: onde ficam as coisas e quanto tempo se tem
 function monta(W: TileWorld, v: MecViva): boolean {
   const { d, m } = v, me = W.me, lv = m.sim.level, folga = lv < 20 ? 1.6 : 1.4, longe = (l: Alvo[]) => { const c = anda(W, me.x, me.z); return Math.max(...l.map((q) => c.get(`${q.x},${q.z}`) ?? 9)); };
+  const nova = ACAO[d.k];
+  if (nova) return nova.monta(W, v);
   switch (d.k) {
     case "abrigo": {
       if (d.cola) { v.l = [{ x: m.x, z: m.z, r: 2.2, ok: false, n: 1, cai: Infinity }], (v.dur = folga + 2.8 + Math.max(0, dist(me.x, me.z, m.x, m.z) / VEL)); break; }
@@ -158,6 +164,14 @@ function passa(W: TileWorld, v: MecViva, dt: number): boolean {
   if (me.dead || !m.angry) return fim(W, v, null), true;
   const resta = v.dur - v.t, luta = d.k === "bomba"; // com a bomba em você ele vem atrás, devagar
   if (!luta && d.k !== "isca") m.hold = 0.2, (m.sim.hold = 0.2);
+  if (ASSISTE.has(d.k)) for (const q of W.mobs) if (q !== m && q.angry && q.busy <= 0) q.hold = Math.max(q.hold ?? 0, 0.15); // pedem atenção inteira: os ajudantes param pra ver
+  const nova = ACAO[d.k];
+  if (nova) {
+    const foi = m.sim.state;
+    nova.passa(W, v, dt);
+    if (W.mecBoss === v && d.k !== "persegue" && (m.t >= 1 || foi === "recover")) W.setState(m, "recover");
+    return true;
+  }
   switch (d.k) {
     case "abrigo": {
       for (const q of v.l) if (q.cai !== Infinity && !q.ok && v.t >= q.cai) (q.ok = true), W.events.push({ k: "mecboss", id: m.id, d, fase: "quebra", x: q.x, z: q.z });
@@ -264,23 +278,26 @@ function corre(W: TileWorld, v: MecViva) {
   (v.travou = true), (v.mexeu = !!poste);
   W.events.push({ k: "mecboss", id: m.id, d, fase: poste ? "bateu" : "passou", x: poste?.x ?? to?.[0] ?? m.x, z: poste?.z ?? to?.[1] ?? m.z });
 }
-function castiga(W: TileWorld, v: MecViva, k: number, leve = false) {
+export function castiga(W: TileWorld, v: MecViva, k: number, leve = false) {
   if (k > 0) W.castigo(Math.round(W.ch.stats.hpMax * k * (leve ? 1 : peso(v.m.sim.level))), v.m, leve);
 }
-function fim(W: TileWorld, v: MecViva, ok: boolean | null) {
+export function fim(W: TileWorld, v: MecViva, ok: boolean | null) {
   const { m, d } = v;
   W.mecBoss = null;
   for (const q of W.mobs) q.mole = false;
+  m.sim.hide = false;
   (m.hold = 0), (m.calm = 1.2), (m.mecT = 5), (m.rush = false);
   if (ok) (m.stun = 3), (m.sim.hold = 0); // acertou: ele fica aberto, é a sua hora de bater
   else if (ok === false && d.k === "isca") (m.warT = 8), (m.warV = 25);
   W.events.push({ k: "mecboss", id: m.id, d, fase: ok ? "certo" : ok === false ? "errou" : "acaba" });
 }
 // pra onde um jogador esperto iria agora: usado pelos testes e pela filmagem (tools/filma-chefe.mjs)
-export function dica(W: TileWorld): { x: number; z: number } | "parado" | "bate" | null {
+export function dica(W: TileWorld): Dica {
   const v = W.mecBoss, me = W.me;
   if (!v) return null;
   const { d, m } = v, perto = (l: { x: number; z: number }[]) => l.reduce((a, b) => (dist(b.x, b.z, me.x, me.z) < dist(a.x, a.z, me.x, me.z) ? b : a)), livre = (f: (x: number, z: number) => number) => { let best = { x: me.x, z: me.z }, p = -9e9; for (const [k, t] of anda(W, me.x, me.z)) { const [x, z] = k.split(",").map(Number), n = f(x, z) - t; if (n > p && (W.free(x, z) || (x === me.x && z === me.z))) (p = n), (best = { x, z }); } return best; };
+  const nova = ACAO[d.k];
+  if (nova) return nova.dica(W, v);
   if (d.k === "escudo") return "bate";
   if (d.k === "quieto") return v.olho || v.dur - v.t < 0.1 || ((v.t - 2.6) % 3.2) > 2.7 || (v.t > 2.1 && v.t < 2.7) ? "parado" : "bate";
   if (d.k === "abrigo") { const b = v.l.filter((q) => !q.ok); return dentro({ ...perto(b), r: d.cola ? 1.6 : 0.6 }, me.x, me.z) ? "bate" : d.cola ? livre((x, z) => -Math.max(0, dist(x, z, m.x, m.z) - 1.5) * 9) : perto(b); }

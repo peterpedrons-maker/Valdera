@@ -166,6 +166,8 @@ const viewOf = (m: Mob, scene: THREE.Scene) => {
   const id = m.sim.tpl.body ?? m.sim.tpl.id;
   return isPessoa(id) ? new PersonView(m.sim, scene) : isCreature(id) ? new CreatureView(m.sim, scene) : new MonsterView(m.sim, scene);
 };
+// mecânica de chefe: as notas de "repita a ordem" (cada vela ou estandarte tem a sua) e em quais tipos o fim é contado no tambor
+const TONS = [1, 1.26, 1.5, 2, 1.68], CONTA = new Set(["abrigo", "bomba", "pisa", "foge", "carrega", "esconde", "costas", "corta", "empurra", "persegue"]);
 const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.rare && !t.lider ? t.id : t.body ?? t.id);
 // embaixo da barra de vida cabe pouco: "Golem de Ferro", mas "Lobo"
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
@@ -937,7 +939,7 @@ export class Game {
   }
   /** o chefe da vez: o que está marcado, ou o mais perto que já entrou na briga (mesmo que o alvo seja um ajudante) */
   private luta(): Hud["luta"] {
-    const W = this.world, me = W.me, d = (m: Mob) => cheb(m.x, m.z, me.x, me.z), vivo = (m: Mob | null) => !!m && !!m.sim.tpl.boss && m.sim.hp > 0 && !m.sim.hide;
+    const W = this.world, me = W.me, d = (m: Mob) => cheb(m.x, m.z, me.x, me.z), vivo = (m: Mob | null) => !!m && !!m.sim.tpl.boss && m.sim.hp > 0 && (!m.sim.hide || W.mecBoss?.m === m);
     const m = vivo(W.target) ? W.target! : W.mobs.filter((q) => vivo(q) && q.angry && d(q) < 18).sort((a, b) => d(a) - d(b))[0];
     if (!m) return null;
     const s = m.sim, t = s.tpl;
@@ -1008,6 +1010,7 @@ export class Game {
       if (e.fase === "comeca" && m) this.golpes.baixa(), fala(m.sim.tpl, "alerta", m), this.conta(e.d.emote), e.d.diz && this.overlay.damage(this.above(m), e.d.diz, "cry"), sfx.mec("comeca");
       else if (e.fase === "certo" || e.fase === "errou") m && (e.fase === "certo" ? this.conta(`${m.sim.tpl.name} perde o equilíbrio.`) : e.d.cura && this.conta(`${m.sim.tpl.name} se recupera.`)), sfx.mec(e.fase);
       else if (e.fase === "olha" || e.fase === "relaxa" || e.fase === "pisou" || e.fase === "errado" || e.fase === "quebra" || e.fase === "outra") sfx.mec(e.fase);
+      else if (["acende", "pegou", "apagou", "aparou", "bloqueia", "engoliu", "vira"].includes(e.fase)) sfx.mec(e.fase, e.fase === "acende" ? TONS[(e.n ?? 0) % TONS.length] : 1), e.fase === "aparou" && ((this.shake = 0.45), this.hero.empurra(null, 0.4));
       else if (e.fase === "estoura") (this.shake = 0.9), sfx.mec("estoura");
       else if (e.fase === "bateu") (this.shake = 0.7), sfx.slam(m), sfx.mec("estoura");
       else if (e.fase === "passou") sfx.dash(m);
@@ -1886,7 +1889,7 @@ export class Game {
     }
 
     this.avisos.update(dt);
-    { const v = W.mecBoss; this.mecFx.update(dt, v, W.me.pos as THREE.Vector3, v ? (v.m.pos as THREE.Vector3) : null); if (v && v.dur - v.t < 3.05 && v.d.k !== "quieto") { const n = Math.ceil(v.dur - v.t); if (n !== this.mecConta && n > 0) (this.mecConta = n), sfx.mec("conta"); } else this.mecConta = 9; }
+    { const v = W.mecBoss; this.mecFx.update(dt, v, W.me.pos as THREE.Vector3, v ? (v.m.pos as THREE.Vector3) : null); if (v && v.dur - v.t < 3.05 && CONTA.has(v.d.k)) { const n = Math.ceil(v.dur - v.t); if (n !== this.mecConta && n > 0) (this.mecConta = n), sfx.mec("conta"); } else this.mecConta = 9; }
     this.fade = Math.max(0, this.fade - dt * 2.2);
     if (vooFez === "longe") {
       const to = this.voo.destino;

@@ -1,4 +1,5 @@
 import type { MecDef } from "./data/mec-chefes";
+import { peloLado } from "./mec-acao";
 import { zeraMec, type MecViva } from "./mec-chefe";
 import { FLOORS, floorAt } from "./data/caves";
 import { disco, faixa, fatia, type Forma } from "./formas";
@@ -175,7 +176,7 @@ export type Ev =
   | { k: "loot"; text: string }
   | { k: "log"; text: string; color?: string }
   | { k: "warn"; text: string }
-  | { k: "mecboss"; id: number; d: MecDef; fase: "comeca" | "outra" | "quebra" | "estoura" | "olha" | "relaxa" | "pisou" | "errado" | "bateu" | "passou" | "certo" | "errou" | "acaba"; x?: number; z?: number }
+  | { k: "mecboss"; id: number; d: MecDef; fase: "comeca" | "outra" | "quebra" | "estoura" | "olha" | "relaxa" | "pisou" | "errado" | "bateu" | "passou" | "certo" | "errou" | "acaba" | "acende" | "pegou" | "apagou" | "aparou" | "bloqueia" | "engoliu" | "vira"; x?: number; z?: number; n?: number }
   | { k: "apaga"; id: number } // some com os avisos dele
   | { k: "conta"; text: string } // recado calmo, na conversa
   | { k: "die"; by: string; loss: number }
@@ -362,7 +363,7 @@ export class TileWorld {
     return true;
   }
   // diagonal só passa se não "cortar" a quina de dois obstáculos
-  private open(x: number, z: number, dx: number, dz: number) {
+  open(x: number, z: number, dx: number, dz: number) {
     if (this.map.passa && !this.map.passa(x, z, x + dx, z + dz)) return false;
     return !dx || !dz || !this.map.blocked(x + dx, z) || !this.map.blocked(x, z + dz);
   }
@@ -1288,8 +1289,9 @@ export class TileWorld {
     this.combatT = 6;
     if (r.miss) return;
     // fechado no escudo da mecânica: o golpe gasta o escudo, não a vida
-    const fechado = this.mecBoss?.m === m && this.mecBoss.d.k === "escudo" ? this.mecBoss : null;
-    if (fechado) fechado.esc -= r.dmg;
+    const v = this.mecBoss?.m === m ? this.mecBoss : null, fechado = v && (v.d.k === "escudo" || v.d.k === "costas") ? v : null;
+    if (fechado?.d.k === "costas" && !peloLado(this, fechado)) this.events.push({ k: "mecboss", id: m.id, d: fechado.d, fase: "bloqueia", x: m.x, z: m.z });
+    else if (fechado) fechado.esc -= r.dmg;
     else m.sim.hp -= r.dmg;
     m.hurtT = 0.28;
     // O Último Turno: o quinto golpe automático bate de novo
@@ -1795,7 +1797,7 @@ export class TileWorld {
       } else {
         m.t = 1;
         if (m.goal) this.arrive();
-        else if (this.target && this.follow && (!this.mecBoss || this.mecBoss.d.k === "escudo") /* na mecânica ele não sai andando sozinho do lugar certo */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
+        else if (this.target && this.follow && (!this.mecBoss || this.mecBoss.d.k === "escudo" || this.mecBoss.d.k === "intercepta") /* na mecânica ele não sai andando sozinho do lugar certo */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
           const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
           if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
           else if ((this.presoT += dt) > 0.8) {

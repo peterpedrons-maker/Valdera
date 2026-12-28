@@ -46,7 +46,8 @@ await p.evaluate(async ([cls, andar, at, chefe, lista, linhas, vida, video, meca
     // mecânica: obedece (ou, com IGNORA=1, faz de conta que não viu)
     const q = ignora ? null : dica(W);
     if (W.mecBoss && q === "parado") { W.stop(), (W.target = null); return linhas && (G.rows = G.rowsT = linhas), fr(dt, on); }
-    if (W.mecBoss && q && typeof q === "object") { W.target = null; if (q.x !== W.me.x || q.z !== W.me.z) { const c = W.path(W.me.x, W.me.z, q.x, q.z, 0, 900)[0]; if (c && W.me.t >= 1 && !W.me.path.length) W.me.path = [c]; } return linhas && (G.rows = G.rowsT = linhas), fr(dt, on); }
+    if (W.mecBoss && q === "agora") { W.cast(sk[0]); return linhas && (G.rows = G.rowsT = linhas), fr(dt, on); }
+    if (W.mecBoss && q && typeof q === "object") { W.target = null; if (q.x !== W.me.x || q.z !== W.me.z) { const c = W.path(W.me.x, W.me.z, q.x, q.z, W.mecBoss.d.k === "persegue" ? 1 : 0, 900)[0]; if (c && W.me.t >= 1 && !W.me.path.length) W.me.path = [c]; } return linhas && (G.rows = G.rowsT = linhas), fr(dt, on); }
     if (!W.mecBoss && mecs.length && m.busy <= 0 && !m.rush && (m.mecT = 0, espera -= dt) <= 0) { const f = mecs.shift(); (m.sim.hp = max() * f), (vida2 = f), (espera = 1.6); }
     const mk = W.marks.filter((q) => q.t < 0.75 && q.tiles.some(([x, z]) => x === W.me.x && z === W.me.z));
     if (mk.length && W.me.t >= 1) { const ruim = (x, z) => W.marks.reduce((n, q) => n + (q.t < 0.9 && q.tiles.some((a) => a[0] === x && a[1] === z) ? 1 : 0), 0), l = V8.map(([a, b]) => [a, b, ruim(W.me.x + a, W.me.z + b) * 10 + ruim(W.me.x + a * 2, W.me.z + b * 2) + Math.hypot(W.me.x + a - m.x, W.me.z + b - m.z) * 0.05]).filter(([a, b]) => W.free(W.me.x + a, W.me.z + b)).sort((a, b) => a[2] - b[2])[0]; if (l) W.step(W.me, l[0], l[1], 4.5); }

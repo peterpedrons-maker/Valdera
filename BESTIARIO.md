@@ -40,16 +40,31 @@ precisa ser gerado: `node tools/icones.mjs bichos` a cada leva de monstro (`npm 
 Sair do vermelho qualquer bicho ensina. Chefe pede que você **entenda** o que ele faz: uma ou duas vezes por luta, quando a vida dele passa de certo ponto, tudo
 para e ele prepara uma coisa grande. **A tela nunca diz o que fazer**: como nos MMOs antigos, conta o que o chefe está fazendo, e quem luta aprende. Os textos e quem faz o quê estão em `src/sim/data/mec-chefes.ts`; as regras, em `src/sim/mec-chefe.ts`; o desenho, em `src/game/mec-fx.ts`.
 
+**Mecânica é coisa que se FAZ.** "Fique no lugar seguro enquanto ele explode o resto" é a mais fácil de inventar e a que mais cansa: no máximo uma em cada dez, e nunca
+dois chefes da mesma masmorra com o mesmo tipo. Antes de repetir um, veja se a história do chefe não pede outro. As de ação moram em `src/sim/mec-acao.ts` (cada tipo é
+uma entrada com `monta`, `passa` e `dica`) e o desenho em `armaAcao`/`moveAcao` de `mec-fx.ts`.
+
 | Tipo | O que se faz | Quem usa hoje |
 |---|---|---|
-| `abrigo` | a sala explode, menos o círculo certo (que pode ser o que sobrar, mudar de lugar, ou ser colado nele) | Rei Sepulto, Brandão, Honório, Nalva, Arslan, Olegário, Leocádia, o Casal, o Cevado, Tomás |
-| `acompanha` | o lugar seguro anda, e você anda dentro | Dorvalina, Damásia |
-| `bomba` | está em você: quanto mais gente perto, pior (o chefe conta por dois) | Pavio, Balbina, Tomás, Varro |
-| `quieto` | quem se mexe quando acende apanha | Lobo Alfa, Cala-Bico, Celestino, a Rendeira, Anselma, o Uivo |
-| `escudo` | quebre antes do fim (`cura`: senão ele se recupera) | Barriguda, Rangel, Boldo, Tibúrcio, o Quadrado, Boca-Larga |
-| `pisa` | pise em todos (`ordem`: na ordem dos números) | Aranha-Mãe, João-de-Palha, Elias, Cunha, Brites, Quirino, Fabrício, o Coveiro-Mor |
-| `foge` | preso nele: afaste-se até arrebentar | Trinco, Sarnai, Gaspar, o Capataz |
+| `intercepta` | coisas caminham até ele: entre no caminho antes que cheguem | Rei Sepulto, Barriguda |
+| `memoria` | ele mostra uma ordem uma vez; repita parando em cada uma | Elias, Celestino |
+| `carrega` | sobrou um fogo: leve aos apagados antes que morra na mão | Honório, Leocádia |
+| `esconde` | entrou num deles e embaralhou: vá no certo | Nalva, o Coveiro-Mor |
+| `costas` | a frente não deixa passar nada e ele se vira devagar: dê a volta | Boldo, o Quadrado |
+| `corta` | fios que alimentam ele giram pela sala: atravesse todos, duas rodadas | Sarnai |
+| `duelo` | três golpes anunciados: habilidade na hora em que o anel fecha apara | Arslan, Tomás |
+| `empurra` | a coisa pesada está solta: empurre em cima dele | Olegário |
+| `puxa` | ele suga a sala: corra contra e desvie do que vem junto | Cevado, Boca-Larga |
+| `gira` | dois braços varrem a sala: corra junto; no meio, trocam de lado | o Casal |
+| `persegue` | fugiu com a bolsa: encoste nele quatro vezes | Varro |
+| `bomba` | está em você: quanto mais gente perto, pior (o chefe conta por dois) | Pavio, Balbina, Tomás |
+| `quieto` | quem se mexe quando acende apanha | Lobo Alfa, Cala-Bico, a Rendeira, Anselma, o Uivo |
+| `escudo` | quebre antes do fim (`cura`: senão ele se recupera) | Rangel, Tibúrcio |
+| `pisa` | pise em todos (`ordem`: na ordem dos números) | Aranha-Mãe, João-de-Palha, Cunha, Brites, Quirino, Fabrício |
+| `foge` | preso nele: afaste-se até arrebentar | Trinco, Gaspar, o Capataz |
 | `isca` | ele corre em você: faça ele bater no poste | a Mortalha, Baio, Barroso, o Conde |
+| `acompanha` | o lugar seguro anda, e você anda dentro | Dorvalina, Damásia |
+| `abrigo` | a sala explode, menos o círculo certo | Brandão |
 
 - **Sai da história do dono.** A Rendeira é cega e ouve passo; a Damásia alaga a sala e sobra uma bolha de ar; o boi não desvia do mourão. Mecânica que serviria a
   qualquer um não serve a ninguém. Tipo novo é bem-vindo quando a história pedir.
@@ -58,6 +73,7 @@ para e ele prepara uma coisa grande. **A tela nunca diz o que fazer**: como nos 
 - **Quem ensina é o desenho**, igual em todo chefe, pra lição de um servir no outro: vermelho machuca, azul salva; o que está em cima da sua cabeça está em você, e o
   círculo empalidece quando o chefe sai dele; olho ou ouvido aberto em cima dele é a hora em que ele percebe quem se mexe; escudo é a capa clara por cima da vida dele,
   e trinca a cada quarto; corrente treme conforme estica. Se só o texto explica, falta desenho.
+- **Ajudante não atrapalha a atenção**: em `memoria`, `duelo`, `quieto` e `esconde` os outros inimigos param (`ASSISTE`).
 - **O primeiro erro ensina**: chefe que castiga várias vezes na mesma mecânica dá a primeira fraca.
 - **Dá sempre tempo**: o relógio nasce da distância que você tem que andar; quem estava preso é solto antes; o chefe não solta golpe marcado enquanto ela dura, e o
   personagem não sai andando sozinho atrás do alvo.
