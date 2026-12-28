@@ -150,8 +150,11 @@ export class CreatureView {
     const cheio = s.cast ?? s.prep ?? s.tpl.windup, k = st === "windup" ? s.t / cheio : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
     if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.pega(s.act ?? "", (s.vez ?? 0) % 2 === 1)), (this.actT = s.act === "brado" ? 0 : -1), s.act && !s.act.startsWith("bate") && this.corpo?.grita(s.act === "brado" ? 1.4 : 0.9);
     if (dead || (st === "hit" && this.actT < 0)) this.act = null;
-    const pose = { t: this.t, phase: this.phase, run: this.run, st: this.act && !dead ? "recover" : st, k: Math.min(1, max(0, k)), B: this.B, root: this.root };
+    const pose = { t: this.t, phase: this.phase, run: this.run, st: this.act && !dead ? "recover" : st, k: Math.min(1, max(0, k)), s: dead ? s.deadT : s.t, B: this.B, root: this.root };
+    if (pose.st !== this.antes) this.guarda(pose.st);
     this.def.anim(pose);
+    if (this.act) this.passa = 9;
+    else this.emenda(dt);
     if ((s.onda ?? 0) !== this.onda) (this.onda = s.onda ?? 0), (this.ondaT = 0);
     else this.ondaT += dt;
     if (this.act) this.play(this.act, dt, st === "windup" ? Math.min(1, k) : -1, pose, st === "windup" ? cheio - s.t : 9);
@@ -189,6 +192,25 @@ export class CreatureView {
       if (f.active) f.color.set(this.sim.tom ?? "#ffe6c0"), f.push(base, fim, this.t);
       f.update(this.t);
     });
+  }
+  // Troca de estado sem pulo: guarda a pose em que o corpo estava e desliza dela pra nova. O golpe solta seco, a volta é macia.
+  private antes = "";
+  private passa = 9;
+  private leva = 0.2;
+  private velha: THREE.Quaternion[] = [];
+  private velhaP = new THREE.Vector3();
+  private velhaR = new THREE.Quaternion();
+  private guarda(st: string) {
+    this.leva = this.antes ? (st === "strike" ? 0.05 : st === "hit" ? 0.05 : st === "dead" ? 0.08 : st === "windup" ? 0.12 : 0.26) : 0;
+    this.antes = st, this.passa = 0;
+    this.B.forEach((b, i) => (this.velha[i] ??= new THREE.Quaternion()).copy(b.quaternion));
+    this.velhaP.copy(this.root.position), this.velhaR.copy(this.root.quaternion);
+  }
+  private emenda(dt: number) {
+    if ((this.passa += dt) >= this.leva) return;
+    const x = this.passa / this.leva, w = 1 - x * x * (3 - 2 * x);
+    this.B.forEach((b, i) => b.quaternion.slerp(this.velha[i], w));
+    this.root.position.lerp(this.velhaP, w), this.root.quaternion.slerp(this.velhaR, w);
   }
   // a pose do golpe. Na repetição vale a de volta (`"id@"`); golpe de varrer sem ela volta pelo mesmo caminho, do fim pro começo
   private pega(id: string, bis: boolean): Act | null {

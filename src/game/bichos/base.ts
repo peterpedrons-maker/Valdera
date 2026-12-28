@@ -19,6 +19,7 @@ export interface Pose {
   run: number; // 0 parado … 1 correndo
   st: string;
   k: number; // 0..1 dentro do estado (preparo, golpe, queda)
+  s?: number; // segundos desde que entrou no estado (a queda continua depois do k = 1)
   B: THREE.Bone[];
   root: THREE.Object3D;
 }
@@ -55,6 +56,7 @@ export interface Def {
   pele?: Iterable<string>; // tons da mesma pele ou pelagem: viram degradê
   pelo?: Pelo | Pelo[]; // tufos espalhados pela superfície
   abre?: Record<number, number>; // osso → ângulo: esculpido de braço aberto, volta pro descanso ao pesar (axila limpa)
+  fino?: Record<number, number>; // osso → grão (0.5 = metade do voxel): rosto e mão com detalhe de verdade, o resto do corpo leve
   dorso?: number; // costas mais escuras que a barriga, com mancha (0 = nada)
 }
 // Tufos de pelo (ou de musgo, de pena curta): cunhas deitadas na superfície, no sentido `flow`.

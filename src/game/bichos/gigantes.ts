@@ -54,12 +54,22 @@ export interface BipO {
   sheet?: Bone["sheet"];
   mode?: "bate" | "joga" | "punho" | "macaco" | "duro";
   tex?: Record<string, number>;
+  fino?: Def["fino"];
+  vestido?: boolean; // tronco liso, pra roupa cair em cima
+  couro?: number; // textura da pele (DETAIL)
+  mais?: (cab: V3) => Bone[]; // ossos a mais (orelha, rabo), depois das pernas; recebe onde fica a cabeça
+  gesto?: Def["anim"]; // jeito próprio de se mexer
   scale?: number; voxel?: number; glow?: string; alpha?: number; top?: number; hs?: number;
 }
 export function biped(o: BipO): Def {
   const leg = o.leg ?? 0.56, lr = o.lr ?? 0.12, [W, H, D] = o.T ?? [0.34, 0.62, 0.25], [al, a0, a1] = o.arm ?? [0.66, 0.13, 0.1], hd = o.hand ?? 0.12, hx = o.hip ?? W * 0.45, sh = leg + H * 0.86, k = o.rock ? 0.008 : 0.05, nz = o.neck ?? 0.06, B = o.belly ?? 0;
   const vivo = !o.rock && !o.liso, T = tons(o.c, o.d, o.l), rnd = dado(Math.round(W * 1000 + H * 77));
-  const trunk: Prim[] = o.rock ? [] : o.liso ? [ell([0, leg + H * 0.68, 0], [W, H * 0.34, D], o.c, 0.09), ell([0, leg + H * 0.3, 0.02 + B * 0.1], [W * (0.78 + B * 0.4), H * 0.33, D * (0.85 + B * 0.55)], B ? o.l : o.c, 0.09), cone([W * 0.55, sh, 0], [-W * 0.55, sh, 0], a0 * 0.95, a0 * 0.95, o.c, 0.08), paint(ell([0, leg + H * 0.62, D * 1.05], [W * 0.7, H * 0.24, D * 0.4], o.l))] : [
+  const roupa = (): Prim[] => [
+    // por baixo da roupa não aparece músculo: peito, corcova, pescoço, ombro e a barriga
+    ell([0, leg + H * 0.66, -0.01], [W * 0.95, H * 0.34, D * 0.98], o.c, 0.08), ell([0, sh, -D * 0.4], [W * 0.84, H * 0.25, D * 0.76], T.ds, 0.09), cone([0, sh + 0.02, nz * 0.3], [0, leg + H + 0.03, nz], a0 * 0.92, a0 * 0.8, o.c, 0.06),
+    ...both((s) => [cone([0.05 * s, sh + H * 0.15, nz * 0.35], [W * 0.8 * s, sh + 0.035, -0.015], a0 * 0.62, a0 * 0.72, T.ds, 0.06)]), ell([0, leg + H * 0.3, D * (0.06 + B * 0.36)], [W * (0.78 + B * 0.26), H * (0.32 + B * 0.04), D * (0.9 + B * 0.34)], T.c1, 0.09),
+  ];
+  const trunk: Prim[] = o.vestido ? roupa() : o.rock ? [] : o.liso ? [ell([0, leg + H * 0.68, 0], [W, H * 0.34, D], o.c, 0.09), ell([0, leg + H * 0.3, 0.02 + B * 0.1], [W * (0.78 + B * 0.4), H * 0.33, D * (0.85 + B * 0.55)], B ? o.l : o.c, 0.09), cone([W * 0.55, sh, 0], [-W * 0.55, sh, 0], a0 * 0.95, a0 * 0.95, o.c, 0.08), paint(ell([0, leg + H * 0.62, D * 1.05], [W * 0.7, H * 0.24, D * 0.4], o.l))] : [
     // caixa do peito, corcova e costas largas
     ell([0, leg + H * 0.66, -0.01], [W * 0.95, H * 0.33, D * 0.96], o.c, 0.08), ell([0, sh + 0.0, -D * 0.38], [W * 0.82, H * 0.24, D * 0.74], T.ds, 0.09), cone([0, sh + 0.02, nz * 0.3], [0, leg + H + 0.03, nz], a0 * 0.95, a0 * 0.82, o.c, 0.06),
     ...both((s) => [ell([W * 0.62 * s, leg + H * 0.5, -D * 0.12], [W * 0.35, H * 0.28, D * 0.72], o.c, 0.07), cone([0.05 * s, sh + H * 0.17, nz * 0.35], [W * 0.8 * s, sh + 0.035, -0.015], a0 * 0.62, a0 * 0.72, T.ds, 0.06),
@@ -77,7 +87,7 @@ export function biped(o: BipO): Def {
   ];
   // verrugas e manchas nas costas, no ombro e no braço
   const verrugas = (n: number, p: (u: number, v: number) => V3, r = 0.018): Prim[] => (vivo && !o.peludo ? Array.from({ length: n }, () => { const q = p(rnd(), rnd()), k = r * (0.6 + rnd() * 0.8); return ell(q, [k, k, k], T.ds, 0.008); }) : []);
-  if (vivo) trunk.push(...verrugas(o.verruga ?? 7, (u, v) => { const t = (u * 2 - 1) * 1.2; return [sin(t) * W * 0.78, sh + 0.06 - v * H * 0.4, -D * 0.38 - cos(t) * D * 0.72]; }), ...(o.peludo ? [] : [paint(ell([-W * 0.6, sh - H * 0.32, D * 0.6], [0.055, 0.075, 0.12], T.ds)), paint(ell([W * 0.72, sh - H * 0.5, D * 0.3], [0.05, 0.06, 0.12], T.ds))]));
+  if (vivo && !o.vestido) trunk.push(...verrugas(o.verruga ?? 7, (u, v) => { const t = (u * 2 - 1) * 1.2; return [sin(t) * W * 0.78, sh + 0.06 - v * H * 0.4, -D * 0.38 - cos(t) * D * 0.72]; }), ...(o.peludo ? [] : [paint(ell([-W * 0.6, sh - H * 0.32, D * 0.6], [0.055, 0.075, 0.12], T.ds)), paint(ell([W * 0.72, sh - H * 0.5, D * 0.3], [0.05, 0.06, 0.12], T.ds))]));
   const em = (x: number, y: number, tras = false): V3 => {
     const q = tras ? 1 : -1; let z = -q * 1.1;
     for (let i = 0; i < 60; i++) { const d = field(trunk, x, y, z); if (d < 0.003) break; z += q * Math.max(0.004, d * 0.8); if (z * q > 0) break; }
@@ -145,9 +155,10 @@ export function biped(o: BipO): Def {
     bones.push({ at: kn, parent: p, prims: [cone(kn, f, lr * 0.9, lr * 0.85, o.c, k), o.rock ? box([f[0], 0.06, 0.05], [lr * 1.05, 0.06, lr * 1.45], o.d, 0.03) : ell([f[0], 0.055, 0.07], [lr * 1.05, 0.062, lr * 1.6], o.c, 0.03), ...(o.legs?.(s, kn, f) ?? [])] });
   }
   const m = o.mode ?? "bate";
+  if (o.mais) bones.push(...o.mais([0, leg + H, nz]));
   return {
-    bones, voxel: o.voxel ?? 0.0222, blend: o.rock ? 0.03 : a0 * 1.3, k: o.rock ? 0.008 : 0.04, top: o.top ?? leg + H + 0.4 * (o.hs ?? 1.15), scale: o.scale ?? 1.2, lean: LEAN, stride: leg * 2.4, big: [[2, o.hs ?? 1.15]], tex: (h) => o.tex?.[h] ?? (vivo && T.set.has(h) ? (o.peludo ? 12 : 14) : 0), glow: o.glow, alpha: o.alpha, dorso: vivo ? 0.2 : undefined, abre: { 3: 0.42, 5: -0.42 }, pele: vivo ? [...T.set, ...(o.pele ?? [])] : undefined, pelo: o.pelo ?? (o.peludo ? { cols: [o.c, T.ds], n: 60, len: 0.13, r: 0.036, flow: [0, -1, -0.15], cor: [o.c, T.ds, T.ds, T.c1] } : undefined),
-    anim({ t, phase, run, st, k, B, root }) {
+    bones, fino: o.fino, voxel: o.voxel ?? 0.0222, blend: o.rock ? 0.03 : a0 * 1.3, k: o.rock ? 0.008 : 0.04, top: o.top ?? leg + H + 0.4 * (o.hs ?? 1.15), scale: o.scale ?? 1.2, lean: LEAN, stride: leg * 2.4, big: [[2, o.hs ?? 1.15]], tex: (h) => o.tex?.[h] ?? (vivo && T.set.has(h) ? (o.couro ?? (o.peludo ? 12 : 14)) : 0), glow: o.glow, alpha: o.alpha, dorso: vivo ? 0.2 : undefined, abre: { 3: 0.42, 5: -0.42 }, pele: vivo ? [...T.set, ...(o.pele ?? [])] : undefined, pelo: o.pelo ?? (o.peludo ? { cols: [o.c, T.ds], n: 60, len: 0.13, r: 0.036, flow: [0, -1, -0.15], cor: [o.c, T.ds, T.ds, T.c1] } : undefined),
+    anim: o.gesto ?? (({ t, phase, run, st, k, B, root }) => {
       const s = sin(phase), dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? k : 0, hit = st === "hit" ? 1 - k : 0, on = st === "windup" || st === "strike", br = sin(t * 1.9), stiff = m === "duro" ? 0.6 : 1;
       const lean = m === "macaco" ? 0.42 : 0.04 + run * 0.1;
       E(B[0], 0, s * 0.1 * run * stiff, cos(phase) * 0.05 * run);
@@ -160,7 +171,7 @@ export function biped(o: BipO): Def {
       if (st === "strike") { E(B[5], -2.6 + 2.5 * k, 0, -0.2), E(B[6], -0.7 + 0.5 * k); if (both2) E(B[3], -2.6 + 2.5 * k, 0, 0.2), E(B[4], -0.7 + 0.5 * k); }
       root.position.set(0, dead ? -(leg * 0.75) * k : abs(s) * 0.04 * run - 0.05 * h, st === "strike" ? 0.2 * sin(k * PI) : 0);
       root.rotation.set(dead ? -1.35 * k : 0, 0, dead ? 0.15 * k : 0);
-    },
+    }),
   };
 }
 // tons da pele: `ds` costas e nó, `c1` a `c3` clareando pra barriga

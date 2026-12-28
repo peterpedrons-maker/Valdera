@@ -294,6 +294,8 @@ export interface SculptOpts {
   // pelagem: dorso mais escuro, barriga e parte de dentro mais claras
   familia?: Set<string>; // tons da mesma pele: degradê em vez de borda
   counter?: number;
+  // corpo em volta de uma parte esculpida à parte: escurece onde encosta, e o que ficou enterrado nele nem vira malha
+  vizinhos?: Prim[][];
   // quanto a divisa entre dois materiais escurece (1 = nada)
   seam?: number;
 }
@@ -324,7 +326,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
   });
   const gb = groups?.map((gp, i) => {
     const b = bounds(gp), q = sp![i];
-    if (!q) return b;
+    if (!q || !gp.length) return b;
     const min = new THREE.Vector3(1e9, 1e9, b.min.z), max = new THREE.Vector3(-1e9, -1e9, b.max.z);
     for (const x of [b.min.x, b.max.x])
       for (const y of [b.min.y, b.max.y]) {
@@ -704,6 +706,15 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
       out.push(a, p1, q1, p2, b, c, p2, c, q2);
     }
   idx.length = 0;
+  const cercas = opts.vizinhos?.filter((l) => l.length).map((l) => ({ l, b: bounds(l) }));
+  const viz = cercas && ((x: number, y: number, z: number) => cercas.reduce((d, { l, b }) => (hyp(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.y - y, 0, y - b.max.y), Math.max(b.min.z - z, 0, z - b.max.z)) > Math.min(d, 0.06) ? d : Math.min(d, field(l, x, y, z))), 1e9));
+  if (viz) {
+    const fundo = Array.from({ length: vm.length }, (_, i) => viz(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]) < -0.03);
+    const fica: number[] = [];
+    for (let t = 0; t < out.length; t += 3) if (!(fundo[out[t]] && fundo[out[t + 1]] && fundo[out[t + 2]])) fica.push(out[t], out[t + 1], out[t + 2]);
+    out.length = 0;
+    for (const i of fica) out.push(i);
+  }
 
   const nv2 = vm.length;
   // degradê da pele: a cor escorre pros vizinhos da mesma família, algumas voltas
@@ -734,7 +745,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
     // placa e o vão entre peças escurecem, dando volume que a luz chapada sozinha não dá
     const ox = nor[i * 3], oy = nor[i * 3 + 1], oz = nor[i * 3 + 2];
     let occ = 0;
-    for (const d of AO_STEPS) occ += Math.max(0, d - F(x + ox * d, y + oy * d, z + oz * d)) / d;
+    for (const d of AO_STEPS) occ += Math.max(0, d - (viz ? Math.min(viz(x + ox * d, y + oy * d, z + oz * d), F(x + ox * d, y + oy * d, z + oz * d)) : F(x + ox * d, y + oy * d, z + oz * d))) / d;
     let ao = 1 - Math.min(0.5, occ * aoStrength);
     // pintura à mão: costura escura na divisa e luz de cima assada
     if (seam.has(i)) ao *= opts.seam ?? 0.62;

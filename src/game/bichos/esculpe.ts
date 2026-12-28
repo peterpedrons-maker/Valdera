@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BICHOS } from "./index";
 import { E, mistura, type Bone, type Def, type V3 } from "./base";
 import { ENFEITES, enfeitar } from "./enfeites";
@@ -115,7 +116,10 @@ export function esculpeBicho(body: string, id: string): THREE.BufferGeometry {
   const ombro = (i: number): number => { const p = def.bones[i].parent, o = p >= 0 ? ombro(p) : -1; return o >= 0 ? o : def.abre?.[i] ? i : -1; };
   const spread = def.abre && def.bones.map((_, i) => { const o = ombro(i); return o < 0 ? null : { x: def.bones[o].at[0], y: def.bones[o].at[1], ang: def.abre![o] }; });
   const familia = def.pele ? new Set(def.pele) : undefined;
-  const skin = sculpt(groups.flat(), def.voxel, 0.34, { groups, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003, counter: def.dorso, familia, spread });
+  const faz = (g: Prim[][], voxel: number, vizinhos?: Prim[][]) => sculpt(g.flat(), voxel, 0.34, { groups: g, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003, counter: def.dorso, familia, spread, vizinhos });
+  // rosto e mãos em grão fino, cada um na sua malha; o resto no grão do corpo
+  const finos = Object.entries(def.fino ?? {}).map(([i, k]) => [+i, k] as const), so = (f: (i: number) => boolean) => groups.map((g, i) => (f(i) ? g : []));
+  const skin = finos.length ? mergeGeometries([faz(so((i) => !def.fino![i]), def.voxel), ...finos.map(([i, k]) => faz(so((j) => j === i), def.voxel * k, spread ? undefined : so((j) => j !== i)))])! : faz(groups, def.voxel);
   skinBones(skin, def.bones, def.blend, spread);
   return skin;
 }
