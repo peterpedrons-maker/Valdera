@@ -15,7 +15,7 @@ export interface AnatQ {
 }
 export interface AnatB { tipo: "bi"; leg: number; H: number; W: number; D: number; sh: number; peito: V3; nuca: V3; cab: V3; pernas: Perna[]; bracos: { u: number; l: number; a: V3; e: V3; h: V3; s: number }[]; mao: number; solta?: boolean }
 // corpo de qualquer outro feitio: diz os ossos que faltam, quem passa a pender deles, e como a pele se reparte
-export interface AnatL { tipo: "livre"; novos: { nome: string; at: V3; pai: number | string; prims?: Prim[]; dono?: number }[]; filhos?: [number, string][]; pesos: (J: Record<string, number>) => Juntas["pesos"]; fino?: number }
+export interface AnatL { tipo: "livre"; novos: { nome: string; at: V3; pai: number | string; prims?: Prim[]; dono?: number | string }[]; filhos?: [number, string][]; pesos: (J: Record<string, number>) => Juntas["pesos"]; fino?: number; malha?: (string | number)[] /* ossos em malha própria: membro que encosta noutro sem grudar */ }
 export type Anat = AnatQ | AnatB | AnatL;
 export type Peso = [number, number];
 export interface Juntas { J: Record<string, number>; pesos: (g: number, x: number, y: number, z: number) => Peso[]; dono: number[] }
@@ -27,9 +27,10 @@ export function articula(d: Def): Def {
   const bones: Bone[] = d.bones.map((b) => ({ ...b })), J: Record<string, number> = {}, dono = bones.map((b) => b.parent);
   const novo = (nome: string, at: V3, parent: number, prims: Prim[] = [], de = -1) => { J[nome] = bones.length; bones.push({ at, parent, prims }); dono.push(de); return J[nome]; };
   if (a.tipo === "livre") {
-    for (const q of a.novos) novo(q.nome, q.at, typeof q.pai === "string" ? J[q.pai] : q.pai, q.prims ?? [], q.dono ?? -1);
+    for (const q of a.novos) novo(q.nome, q.at, typeof q.pai === "string" ? J[q.pai] : q.pai, q.prims ?? [], typeof q.dono === "string" ? J[q.dono] : q.dono ?? -1);
     for (const [i, n] of a.filhos ?? []) bones[i].parent = J[n];
     const soltas = Object.fromEntries(a.novos.filter((q) => q.dono === -2 && q.prims?.length).map((q) => [J[q.nome], a.fino ?? 0.7]));
+    for (const m of a.malha ?? []) soltas[typeof m === "string" ? J[m] : m] = 0.9;
     return { ...d, bones, fino: Object.keys(soltas).length ? { ...soltas, ...d.fino } : d.fino, juntas: { J, pesos: a.pesos(J), dono } };
   }
   // tornozelo: dali pra baixo é a pata

@@ -1,3 +1,4 @@
+import { alcanca, elo, lerp, sm, solta, sorte, tombo, type Elo } from "./gestos4";
 import * as THREE from "three";
 import { box, carve, cone, ell, paint, ring, type Prim } from "../sculpt";
 import { DK, E, PI, abs, both, chain, cos, max, mistura, sin, type Bone, type Def, type V3 } from "./base";
@@ -31,18 +32,33 @@ function ganso(): Def {
   for (const s of [1, -1]) b.push({ at: [0.09 * s, 0.36, 0], parent: 0, prims: [cone([0.09 * s, 0.4, 0], [0.095 * s, 0.24, 0.01], 0.06, 0.028, B, 0.03), cone([0.095 * s, 0.25, 0.01], [0.1 * s, 0.04, 0.03], 0.022, 0.02, BI, 0.006), ...[-0.5, 0, 0.5].map((a) => cone([0.1 * s, 0.03, 0.03], [(0.1 + sin(a) * 0.13) * s, 0.016, 0.03 + cos(a) * 0.14], 0.019, 0.011, BI, 0.006)), box([0.1 * s, 0.014, 0.1], [0.05, 0.007, 0.05], BID, 0.012)] });
   const pl = [B, BD, BL];
   return base({ bones: b, voxel: 0.0135, blend: 0.03, top: 1.24, scale: 1.12, stride: 0.62, k: 0.012, pele: pl, dorso: 0.12, tex: (h) => (pl.includes(h) ? 12 : 0), pelo: [{ cols: [B, BL], n: 70, len: 0.07, r: 0.026, flow: [0, -0.4, -1], ossos: [0], sai: 0.12, alt: BD }],
-    anim: ({ t, phase, run, st, k, B: O, root }) => {
-      const dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, p = sin(phase * 1.4), bravo = run > 0.3 || st === "windup" || st === "strike" ? 1 : 0;
-      root.position.set(0, abs(p) * 0.03 * run - 0.3 * dead, h * 0.28 - 0.06 * w), root.rotation.set(0.12 * run + 0.25 * h, 0, p * 0.13 * run + 1.35 * dead);
-      // andando de bravo: pescoço esticado rente ao chão, chiando
-      E(O[1], 0.75 * bravo * run - 0.55 * w + 0.9 * h + sin(t * 1.3) * 0.05 + 0.8 * dead, run < 0.3 ? sin(t * 0.7) * 0.35 : 0);
-      E(O[2], -0.35 * bravo * run + 0.5 * w - 0.55 * h + sin(t * 1.9) * 0.05 + 0.5 * dead, run < 0.3 ? sin(t * 0.7 - 0.5) * 0.4 : 0);
-      E(O[3], 0.12 + 0.35 * max(0, sin(t * 7)) * bravo + 0.5 * max(w, h));
-      const asa = 0.18 * run + 0.9 * w + 0.7 * h + 0.35 * dead, bate = sin(t * 15) * 0.22 * (w + h) + sin(t * 9) * 0.06 * run;
+    anat: { tipo: "livre", novos: [1, -1].flatMap((q, i) => [{ nome: "can" + i, at: [0.095 * q, 0.235, -0.005] as V3, pai: 6 + i }, { nome: "pe" + i, at: [0.1 * q, 0.05, 0.03] as V3, pai: "can" + i }]),
+      pesos: (J) => (g, _x, y0) => { if (g < 6) return [[g, 1]]; const c = sm((0.255 - y0) / 0.04), f = sm((0.06 - y0) / 0.025); return [[g, 1 - c], [J["can" + (g - 6)], c * (1 - f)], [J["pe" + (g - 6)], c * f]]; } },
+    // ganso bravo: anda requebrando com o pé que fica no chão, corre de pescoço rente e asa aberta, chia e bate
+    anim: (p) => {
+      const { t, phase, run, st, k, B: O, root } = p, J = p.J!, seg = p.s ?? 0, id = p.id ?? 0, l0 = id % 2 ? 1 : -1, w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? solta(k * 1.2) : 0, rec = st === "recover" ? Math.exp(-seg * 5) : 0, dor = st === "hit" ? (1 - k) ** 1.4 : 0, mov = sm(run / 0.14), c = phase / (2 * PI), sw = sin(phase), F = t + id * 1.7, bravo = sm((run - 0.4) / 0.3), toa = (st === "idle" || st === "wander") && !mov ? 1 : 0, leg = 0.36;
+      let y2 = mov * (0.025 * abs(sw) - 0.03) + 0.004 * sin(F * 2), z = -0.12 * w + (st === "strike" ? -0.12 * (1 - h) + 0.34 * h : 0) + 0.2 * rec - 0.2 * dor, rx = 0.12 * bravo - 0.2 * w + (st === "strike" ? 0.3 * h : 0) + 0.15 * rec - 0.25 * dor, rz = 0.15 * sw * mov + 0.25 * l0 * dor, n1 = 0.05 * sin(F * 1.3) + 0.85 * bravo - 0.6 * w + (st === "strike" ? -0.6 * (1 - h) + 0.95 * h : 0) + 0.6 * rec - 0.5 * dor, n2 = 0.05 * sin(F * 1.9) - 0.45 * bravo + 0.62 * w + (st === "strike" ? 0.62 * (1 - h) - 0.6 * h : 0) - 0.35 * rec - 0.3 * dor - 0.1 * mov * cos(2 * phase), ny = 0, bico = 0.1 + 0.35 * bravo * max(0, sin(t * 7)) + 0.6 * w + (st === "strike" ? 0.75 * (k < 0.45 ? 1 : 1 - sm((k - 0.45) / 0.15)) : 0) + 0.6 * dor;
+      if (toa) { const T = 5.4, q = t + id * 1.3, u = q % T, s0 = sorte(Math.floor(q / T), id), e = sm(u / 0.5) * sm((3 - u) / 0.5), g = q / 1.7, n = Math.floor(g); ny = 0.7 * lerp(sorte(n - 1, id) - 0.5, sorte(n, id) - 0.5, sm((g - n) * 6)); if (s0 < 0.4) (n1 += 1.35 * e), (n2 += (0.5 + 0.12 * sin(t * 12)) * e), (rx += 0.25 * e), (bico += 0.3 * abs(sin(t * 12)) * e); else if (s0 < 0.6) (ny = lerp(ny, 1.5 * l0, e)), (n2 += 0.7 * e), (bico += 0.2 * e); }
+      let asa = 0.12 * mov + 0.55 * bravo + 0.95 * w + (st === "strike" ? 0.95 * (1 - h) + 0.55 * h : 0) + 0.5 * dor, bate = sin(t * 15) * 0.26 * (w + (st === "strike" ? 1 : 0) + 0.5 * rec) + sin(t * 11) * 0.12 * bravo;
+      if (st === "dead") { // corre um passo torto, tomba de lado, o pescoço cai por último e a asa dá a última batida
+        const q = sm((seg - 0.08) / 0.34) ** 1.3, qu = seg > 0.42 ? abs(sin((seg - 0.42) * 11)) * Math.exp(-(seg - 0.42) * 7) : 0, f = sm((seg - 0.3) / 0.5), tr = seg > 0.7 && seg < 1.4 ? sin(seg * 46) * (1.4 - seg) * 0.4 : 0;
+        root.position.set(0.1 * l0 * q, 0, 0.1 * q), root.rotation.set(0, 0, 0), O[0].rotation.set(0.1 * q, 0.2 * l0 * q, l0 * (1.42 * q - 0.12 * qu)), root.position.y = -0.33 * q + 0.05 * qu;
+        E(O[1], -0.4 * q * (1 - f) + 0.75 * f, 0.3 * l0 * f), E(O[2], -0.3 * q * (1 - f) + 0.5 * f, 0.35 * l0 * f), E(O[3], 0.4 * q), E(O[4], 0, 0.5 * q, 0.75 * q * (1 - 0.6 * f) + tr), E(O[5], 0, -0.5 * q, -0.75 * q * (1 - 0.6 * f) - tr * 0.4);
+        for (const i of [0, 1]) E(O[6 + i], (i ? 0.5 : -0.35) * q + tr * 0.3, 0), E(O[J["can" + i]], 0.5 * q), E(O[J["pe" + i]], 0.5 * q);
+        return;
+      }
+      root.position.set(0.03 * sw * mov, y2, z), root.rotation.set(0, 0, 0), E(O[0], rx, 0.12 * cos(phase) * mov, rz);
+      E(O[1], n1 - rx * 0.6, ny * 0.5 - 0.1 * cos(phase) * mov, -rz * 0.6), E(O[2], n2 - rx * 0.4, ny * 0.6, -rz * 0.5), E(O[3], Math.min(1, bico) * 0.7);
       E(O[4], 0, 0.7 * asa, 1.25 * asa + bate), E(O[5], 0, -0.7 * asa, -1.25 * asa - bate);
-      E(O[6], p * 0.7 * run - 0.6 * dead), E(O[7], -p * 0.7 * run - 0.4 * dead);
+      const be = 0.58, S = 0.62 * be;
+      for (const [i, q] of [[0, 1], [1, -1]] as const) { // joelho de ave dobra pra trás
+        const f0 = c + i * 0.5, f = f0 - Math.floor(f0), dz = (f < be ? S * (0.5 - f / be) : S * (-0.5 + sm((f - be) / (1 - be)))) * mov, dy = (f < be ? 0 : 0.11 * sin(PI * ((f - be) / (1 - be)))) * mov, pt = (f < be ? 0.5 * sm((f / be - 0.7) / 0.3) : lerp(0.7, -0.25, sm((f - be) / (1 - be)))) * mov;
+        const av = 0.16 * (st === "strike" ? h : rec) * (i ? -0.4 : 1), [au, al] = alcanca(PERNA, leg + q * 0.09 * sin(rz) + y2 - 0.012, z, 0.05 + dy + 0.03 * max(0, pt), 0.03 + dz + av, -1);
+        E(O[6 + i], au - rx, 0, -rz), E(O[J["can" + i]], al - au), E(O[J["pe" + i]], pt - al);
+      }
     } });
 }
+const PERNA: Elo = elo({ hip: [0.09, 0.36, 0], kn: [0.095, 0.235, -0.005], an: [0.1, 0.05, 0.03] } as never);
 
 // ================================================================= escorpião de muralha: cavalete, calha, dois braços de arco com corda de tripa, e o homem que sobrou na manivela
 function escorpiao(): Def {
@@ -69,8 +85,8 @@ function escorpiao(): Def {
   b.push({ at: [0, y - 0.04, -0.56], parent: 1, prims: both((s) => [cone([0.17 * s, y - 0.04, -0.56], [0.17 * s, y + 0.1, -0.56], 0.016, 0.016, FE, 0.003), cone([0.17 * s, y + 0.1, -0.56], [0.25 * s, y + 0.1, -0.56], 0.02, 0.02, ML, 0.003)]) });
   const ang = (x: number, z: number) => Math.atan2(x, z), a0 = ang(-T0[0], N0 - T0[2]);
   return base({ bones: b, voxel: 0.0158, blend: 0.02, k: 0.006, top: 1.5, scale: 1.34, lean: 0.24, stride: 1, tex: () => 0,
-    anim: ({ t, st, k, B, root }) => {
-      const dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, solta = st === "strike" ? k : 1, puxa = w > 0 ? w : st === "strike" ? max(0, 1 - k * 6) : 0.06;
+    anim: ({ t, st, k, s: seg, B, root }) => {
+      const dead = st === "dead" ? tombo(seg) : 0, w = st === "windup" ? sm(k * 1.12) : 0, solta = st === "strike" ? k : 1, puxa = w > 0 ? w : st === "strike" ? max(0, 1 - k * 6) : 0.06;
       // braço abre pra trás, a corda fecha o triângulo e a porca corre na calha
       const g = 0.62 * puxa, tx = X0 + L * cos(al + g), tz = Z0 - L * sin(al + g), nz = tz - Math.sqrt(max(0, corda0 ** 2 - tx ** 2)) , f = ang(-tx, nz - tz) - a0 - g;
       E(B[2], 0, g), E(B[4], 0, -g), E(B[3], 0, f), E(B[5], 0, -f);
@@ -123,8 +139,8 @@ function quadrado(): Def {
   const lancas = (B: THREE.Bone[], q: (i: number) => number, rumo: (i: number) => number = () => 0) => { for (let i = 0; i < 6; i++) deita(B[PIQ + i], rumo(i), q(i)); };
   const vai = (w: number, s: number, a: number, b: number) => (s <= 0 ? a * w : a + (b - a) * Math.min(1, s * 5)) * (s > 0.62 ? 1 - (s - 0.62) / 0.38 : 1);
   return base({ bones, voxel: 0.0182, blend: 0.02, k: 0.006, top: 1.9, scale: 1.3, lean: 0.24, stride: 1.05, tex: (h) => (h === AZ || h === AZD ? 5 : 0),
-    anim: ({ t, phase, run, st, k, B, root }) => {
-      const dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, p = sin(phase), bat = abs(p) * 0.035 * run;
+    anim: ({ t, phase, run, st, k, s: seg, B, root }) => {
+      const dead = st === "dead" ? tombo(seg) : 0, w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? sin(k * PI) : 0, p = sin(phase), bat = abs(p) * 0.035 * run;
       for (let i = 0; i < 6; i++) {
         B[T(i)].position.y = 0, B[PIQ + i].position.y = 0.36;
         const o = T(i), fr = i < 3 ? 1 : -1, at = sin(t * 1.5 + i * 1.7);

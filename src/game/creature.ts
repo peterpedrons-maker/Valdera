@@ -61,6 +61,7 @@ function build(body: string, id = body): Built {
 // esculpe antes, pra não travar quando o chefe aparecer
 export const prebuild = (id: string, rare?: string) => void (isCreature(id) && build(id, rare));
 
+const PONTO = new THREE.Vector3(), BAIXO: number[] = [];
 export class CreatureView {
   group = new THREE.Group();
   private root = new THREE.Group();
@@ -114,6 +115,7 @@ export class CreatureView {
       this.root.add(m);
       m.updateMatrixWorld(true);
       m.bind(new THREE.Skeleton(this.B));
+      this.malha = m;
     } else this.corpo = new CorpoHeroi(this.root, g.def, sim.tpl.id, this.mat);
     for (const s of g.sheets) {
       const q = new THREE.Mesh(s.geo, this.mat);
@@ -164,6 +166,7 @@ export class CreatureView {
     else if (this.root.scale.y !== 1) this.root.scale.setScalar(1);
     this.group.position.set(s.pos.x, dead ? -max(0, s.deadT - 2) * 0.5 : 0, s.pos.z);
     this.group.rotation.set(dead ? 0 : -this.def.lean, this.face, 0);
+    if (dead && s.deadT < 2.1) this.assenta(s.deadT);
     this.flashT = max(0, this.flashT - dt);
     if (this.flashT > 0 || !this.def.glow) this.mat.emissive.setScalar(this.flashT * 3.2);
     else this.mat.emissive.set(this.def.glow).multiplyScalar(dead ? 0.05 : 0.22 + Math.sin(this.t * 4) * 0.06);
@@ -195,6 +198,24 @@ export class CreatureView {
       if (f.active) f.color.set(this.sim.tom ?? "#ffe6c0"), f.push(base, fim, this.t);
       f.update(this.t);
     });
+  }
+  // Corpo caído encosta no chão: mede uns duzentos pontos da pele e sobe (ou, já parado, desce) o que faltar. A ponta de uma arma
+  // pode entrar um pouco na terra; o corpo não
+  private malha: THREE.SkinnedMesh | null = null;
+  private chao = 0;
+  private assenta(seg: number) {
+    const m = this.malha, n = m?.geometry.attributes.position.count ?? 0;
+    if (!m || n < 50) return;
+    if (seg < 1.5) {
+      const l = BAIXO, passo = Math.max(1, Math.floor(n / 200)), e = this.group.scale.y, y0 = this.group.position.y;
+      l.length = 0;
+      this.group.updateMatrixWorld(true);
+      for (let i = 0; i < n; i += passo) l.push((m.getVertexPosition(i, PONTO).applyMatrix4(m.matrixWorld).y - y0) / e);
+      l.sort((a, b) => a - b);
+      const y = l[Math.floor(l.length * 0.05)] - 0.012;
+      this.chao = y < 0 ? -y : -y * Math.min(1, max(0, (seg - 0.5) / 0.35));
+    }
+    this.root.position.y += this.chao;
   }
   // Troca de estado sem pulo: guarda a pose em que o corpo estava e desliza dela pra nova. O golpe solta seco, a volta é macia.
   private antes = "";

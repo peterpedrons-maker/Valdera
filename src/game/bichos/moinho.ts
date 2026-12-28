@@ -1,7 +1,9 @@
 import { box, carve, cone, ell, paint, ring, type Prim } from "../sculpt";
-import { DK, E, IV, PI, abs, both, chain, cos, dado, entre, max, mistura, sin, type Act, type Bone, type Def, type Pose, type V3 } from "./base";
+import { DK, E, IV, PI, abs, both, chain, cos, dado, entre, mistura, sin, type Act, type Bone, type Def, type Pose, type V3 } from "./base";
+import { sm } from "./gestos4";
+import { gestoBagre } from "./gestosChao";
 import { andaPatas, anatPatas } from "./gestosPatas";
-import { base, legs, lunge } from "./insetos";
+import { base, legs } from "./insetos";
 
 // Corpos do Moinho Submerso: o que a água trouxe e o que a farinha não deixou morrer. O bagre e a pedra têm cada um o seu
 // chefe, feito com o mesmo molde e dez vezes mais história em cima.
@@ -40,16 +42,9 @@ function bagre(o: BagreO): Def {
   for (const s of [1, -1]) { const a: V3 = [W * 0.86 * s, y + H * 0.02, hz + 0.34], k = o.big ? 1.35 : 1; bones.push({ at: a, parent: 1, prims: [...chain([a, [a[0] + 0.14 * s * k, y + 0.05 * k, a[2] + 0.16 * k], [a[0] + 0.28 * s * k, y - 0.02, a[2] + 0.26 * k], [a[0] + 0.4 * s * k, y - H * 0.5, a[2] + 0.3 * k]], 0.022 * (o.big ? 1.5 : 1), 0.007, o.d, 0.01), ...(o.big ? [ell([a[0] + 0.4 * s * k, y - H * 0.5, a[2] + 0.3 * k], [0.022, 0.022, 0.022], "#b8f4ff", 0.002)] : [])] }); }
   return base({
     bones, top: y + H + 0.2, scale: o.scale, voxel: o.voxel ?? 0.0145, k: 0.028, pele: pl, dorso: 0.25, acts: o.acts, blend: 0.06,
-    anim: (p) => {
-      const { t, phase, run, st, k, B } = p, dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, q = phase * 1.4;
-      E(B[0], 0, sin(q) * 0.2 * run, sin(q) * 0.07 * run), E(B[1], -0.3 * w + 0.15 * h, -sin(q) * 0.22 * run + sin(t * 0.8) * 0.08), E(B[2], 0.12 + sin(t * 2.4) * 0.06 + 0.55 * w - 0.3 * h);
-      for (const [i, s] of [[3, 1], [4, -1]]) E(B[i], 0, -s * sin(q + (s > 0 ? 0 : PI)) * 0.55 * run, s * (max(0, cos(q + (s > 0 ? 0 : PI))) * 0.4 * run + 0.1 * sin(t * 1.7)) - s * (dead ? 0.5 * k : 0));
-      for (let i = 0; i < 3; i++) E(B[5 + i], 0, sin(q - 0.9 - i * 0.8 + t * 1.1) * (0.12 + run * 0.32) + 0.35 * w - 0.55 * h);
-      for (const [i, s] of [[8, 1], [9, -1]]) E(B[i], sin(t * 1.5 + s) * 0.14 - 0.5 * w, s * (sin(t * 1.1) * 0.16 + 0.4 * w), s * sin(t * 1.9 + s) * 0.1);
-      lunge(p, 0.35);
-      if (dead) p.root.rotation.z = 1.5 * k;
-      p.root.position.y += abs(sin(q)) * 0.03 * run;
-    },
+    stride: 0.8, anat: { tipo: "livre", novos: [0, 1, 2].map((i) => ({ nome: "m" + i, at: [0, t0[1] - (i + 0.5) * 0.012, t0[2] - ((i + 0.5) * T) / 3] as V3, pai: 5 + i })), filhos: [[6, "m0"], [7, "m1"]],
+      pesos: (J) => (g, _x, _y, z) => { if (g < 5 || g > 7) return [[g, 1]]; const q = sm(((t0[2] - z) / (T / 3) - (g - 5) - 0.2) / 0.6); return [[g, 1 - q], [J["m" + (g - 5)], q]]; } },
+    anim: gestoBagre(y),
   });
 }
 
@@ -72,7 +67,7 @@ function pitu(): Def {
   return base({ bones: b, top: 0.72, scale: 1.45, voxel: 0.0135, pele: [c, d, "#6a8894"], dorso: 0.2, tex: (h) => (h === c || h === d ? 14 : 0), stride: 0.46, anat: anatPatas(patas), anim: (p) => {
     const { t, B } = p, r = andaPatas(p, patas, { stride: 0.46, costas: 0.2, ergue: 0, pulo: 0.42 }), { w, h, rec, dor, mov, morto } = r, F = t + r.id, um = r.g % 2 ? 1 : 0;
     // braço comprido: arma recolhido atrás da cabeça e estica os dois segmentos de uma vez
-    for (const [i, s] of [[1, 1], [3, -1]] as const) { const q = um && s !== r.l ? 0.35 : 1; E(B[i], (-0.75 * w + (p.st === "strike" ? -0.75 * (1 - h) + 0.3 * h : 0) + 0.2 * rec) * q + 0.06 * sin(F * 1.6 + i) - 0.4 * dor + 0.3 * morto, s * ((0.6 * w - 0.45 * h) * q + 0.09 * sin(F * 1.1 + i) + 0.4 * morto)), E(B[i + 1], (-0.6 * w + 0.35 * h) * q, s * (-0.8 * w * q + 0.6 * h * q + 0.1 * sin(F * 2.2 + i))); }
+    for (const [i, s] of [[1, 1], [3, -1]] as const) { const q = um && s !== r.l ? 0.35 : 1; E(B[i], (-0.75 * w + (p.st === "strike" ? -0.75 * (1 - h) - 0.12 * h : 0) + 0.2 * rec) * q + 0.06 * sin(F * 1.6 + i) - 0.4 * dor + 0.3 * morto, s * ((0.6 * w - 0.45 * h) * q + 0.09 * sin(F * 1.1 + i) + 0.4 * morto)), E(B[i + 1], (-0.6 * w + 0.12 * h) * q, s * (-0.8 * w * q + 0.6 * h * q + 0.1 * sin(F * 2.2 + i))); }
     // o rabo dá o tranco: enrola embaixo e solta
     for (let i = 0; i < 4; i++) E(B[5 + i], 0.1 + 0.05 * sin(F * 2 - i * 0.5) + 0.34 * w * (i ? 1 : 0.5) - 0.2 * h + 0.5 * dor + 0.6 * morto * (i ? 1 : 0.4), 0.1 * sin(p.phase - i * 0.6) * mov - 0.12 * r.vira);
   } });
@@ -100,7 +95,7 @@ const rebolo = (): Def => {
     ],
     top: 0.95, scale: 1.6, voxel: 0.0145, k: 0.004, blend: 0.004, stride: 1, tex: (h) => (h === PD || h === PL || h === PS ? 9 : 0),
     anim: ({ t, phase, run, st, k, B, root }) => {
-      const dead = st === "dead", w = st === "windup" ? k : 0;
+      const dead = st === "dead", w = st === "windup" ? sm(k * 1.12) : 0;
       root.position.set(sin(t * 44) * 0.012 * w, abs(sin(phase * 3)) * 0.02 * run, -0.2 * w + (st === "strike" ? 0.3 * sin(k * PI) : 0)), root.rotation.set(0, 0, dead ? 1.45 * k : sin(t * 1.3) * 0.03);
       if (dead) root.position.y = -0.2 * k;
       E(B[1], st === "charge" ? (phase * 4) % (PI * 2) : run > 0.05 ? (phase * 1.6) % (PI * 2) : w ? -w * 2.4 + t * 9 * w : sin(t * 0.9) * 0.2);
@@ -126,7 +121,7 @@ const massa = (): Def => {
     ],
     top: 1.12, scale: 1.2, voxel: 0.0142, k: 0.02,
     anim: ({ t, phase, run, st, k, B, root }) => {
-      const dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, j = abs(sin(phase * 1.2)), hit = st === "hit" ? 1 - k : 0;
+      const dead = st === "dead", w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? sin(k * PI) : 0, j = abs(sin(phase * 1.2)), hit = st === "hit" ? 1 - k : 0;
       root.position.set(0, j * 0.14 * run - (dead ? 0.08 * k : 0), h * 0.35 - w * 0.1), root.rotation.set(dead ? 0 : -0.18 * w + 0.3 * h, 0, sin(phase * 1.2) * 0.13 * run + (dead ? 1.2 * k : 0));
       const q = sin(t * 2.1) * 0.03 + 0.2 * w - 0.16 * h - 0.12 * hit + (dead ? -0.55 * k : 0);
       B[1].scale.set(1 - q * 0.6, 1 + q, 1 - q * 0.6), E(B[1], -0.1 * w + 0.35 * h, 0, sin(t * 1.4) * 0.05);
@@ -164,7 +159,7 @@ function casal(): Def {
   return base({
     bones, top: 2.45, scale: 1.42, voxel: 0.0185, k: 0.006, blend: 0.006, stride: 1.4, tex: (h) => (h === PD || h === PL || h === PS ? 9 : 0),
     anim: (p) => {
-      const { t, phase, run, st, k, B, root } = p, dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0;
+      const { t, phase, run, st, k, B, root } = p, dead = st === "dead", w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? sin(k * PI) : 0;
       root.position.set(0, abs(sin(phase * 2)) * 0.03 * run - (dead ? 0.3 * k : 0), -0.15 * w + 0.3 * h), root.rotation.set(-0.12 * w + 0.16 * h, 0, dead ? 0.35 * k : sin(phase) * 0.05 * run);
       rola(p, phase * 0.9 + t * 0.35), abre(p, sin(t * 1.6) * 0.012 + 0.1 * w - 0.05 * h + (dead ? 0.5 * k : 0));
       if (dead) B[1].rotation.z = -1.1 * k, B[2].rotation.z = 1.1 * k; else B[1].rotation.z = B[2].rotation.z = 0;

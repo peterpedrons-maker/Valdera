@@ -13,6 +13,8 @@ export interface Estilo {
 export const sm = (t: number) => { const x = max(0, min(1, t)); return x * x * (3 - 2 * x); };
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const sorte = (a: number, b: number) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+// queda de quem não tem junta: tomba acelerando, bate, quica e assenta
+export const tombo = (s = 0) => sm(s / 0.4) ** 1.5 - (s > 0.4 ? abs(sin((s - 0.4) * 11)) * Math.exp(-(s - 0.4) * 6.5) * 0.12 : 0);
 export const solta = (t: number) => 1 - (1 - max(0, min(1, t))) ** 3;
 const norm = (a: number) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
 
@@ -104,7 +106,7 @@ export function gestoQuad(A: AnatQ, stride: number, o: Estilo): Pick<Def, "anim"
     } else if (st === "strike") {
       if (o.a === "bruto") {
         const v = solta(k), x = 1 - v; th -= 1.02 * x - 0.1 * v, f1 += 0.12 * v, f2 += 0.16 * v, nx += 0.35 * x + 0.12 * v, hx += 0.2 * v, boca += 0.85 * (1 - sm((k - 0.5) / 0.3)), pz += leg * 0.35 * v, py -= leg * 0.12 * v, y1 -= 0.22 * v, y2 -= 0.26 * v, F[0][0] += leg * 0.3 * v, F[2][0] += leg * 0.12 * x, F[3][0] -= leg * 0.1 * v;
-        solto[1] = [-1.9 + 2.35 * v, 0.9 - 0.75 * v, 1.05 - 1.2 * v, 1], (solto[0] = [-0.95 * x, 0.75 * x, 1.0 * x, 1 - sm((k - 0.45) / 0.4)]);
+        solto[1] = [-1.9 + 2.35 * v, 0.9 - 0.75 * v, 1.05 - 1.2 * v, 1 - sm((k - 0.4) / 0.4)], (solto[0] = [-0.95 * x, 0.75 * x, 1.0 * x, 1 - sm((k - 0.45) / 0.4)]);
       } else if (o.a === "chifre") { // mergulha a testa e joga pra cima
         const m = sm(k / 0.4), j = solta((k - 0.32) / 0.68); pz += leg * (-0.24 * (1 - m) + 0.62 * m), py -= leg * 0.1 * (1 - j), f2 += 0.12 * (1 - j) - 0.16 * j, th -= 0.1 * j, nx += 0.85 - 1.5 * j, hx += 0.3 - 0.55 * j, hr += 0.22 * j, or -= 0.5, tx += 0.6, F[0][0] += leg * 0.42 * m, F[0][1] += leg * 0.2 * sin(PI * m), F[1][0] += leg * 0.18 * m, F[2][0] -= leg * 0.22 * m, F[3][0] -= leg * 0.3 * m;
       } else { // o bote: solta a mola, voa esticado, fecha a boca no alvo

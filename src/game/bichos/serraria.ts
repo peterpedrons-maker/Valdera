@@ -1,7 +1,7 @@
 import { box, carve, cone, ell, paint, ring, type Prim } from "../sculpt";
 import { DK, E, IV, PI, both, chain, cos, dado, max, mistura, sin, type Bone, type Def, type V3 } from "./base";
 import { mais } from "./chefes-feras";
-import { sm } from "./gestos4";
+import { sm, tombo } from "./gestos4";
 import { andaPatas, anatPatas } from "./gestosPatas";
 import { base, legs } from "./insetos";
 import { bull, quad } from "./quad";
@@ -38,10 +38,10 @@ function serragem(): Def {
     { at: [0, 0.9, 0], parent: 0, prims: [ell([0, 0.92, 0], [0.34, 0.2, 0.3], SE, 0.05), ell([0, 1.05, -0.04], [0.2, 0.12, 0.18], SL, 0.05), cone([0, 1.1, -0.06], [0.12, 1.32, -0.16], 0.09, 0.012, SE, 0.04), ...both((s) => [carve(ell([0.12 * s, 0.95, 0.27], [0.07, 0.06, 0.09], "#5a3e22"), 0.02), ell([0.12 * s, 0.945, 0.235], [0.036, 0.034, 0.024], "#ffe28a", 0.002), ell([0.12 * s, 0.945, 0.256], [0.014, 0.022, 0.01], "#ffffff", 0)]), carve(ell([0, 0.82, 0.28], [0.13, 0.045, 0.09], "#4a321c"), 0.02), ...[-0.07, 0, 0.07].map((x) => cone([x, 0.855, 0.26], [x + 0.005, 0.81, 0.275], 0.016, 0.004, CL, 0.003))] },
     ...both2((s): Bone => ({ at: [0.3 * s, 0.8, 0.06], parent: 0, prims: [...chain([[0.28 * s, 0.8, 0.06], [0.5 * s, 0.7, 0.18], [0.56 * s, 0.54, 0.34]], 0.08, 0.05, SE, 0.04), ...[-1, 0, 1].map((i) => cone([0.56 * s + i * 0.04, 0.54, 0.35], [0.58 * s + i * 0.07, 0.42, 0.44], 0.03, 0.004, CL, 0.01))] })),
   ];
-  return base({ bones: b, top: 1.34, scale: 1.12, voxel: 0.015, k: 0.02, anim: ({ t, run, st, k, B, root }) => {
-    const dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, v = 5 + 9 * w + 6 * h;
+  return base({ bones: b, top: 1.34, scale: 1.12, voxel: 0.015, k: 0.02, anim: ({ t, run, st, k, s: seg, B, root }) => {
+    const dead = st === "dead" ? tombo(seg) : 0, w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? sin(k * PI) : 0, v = 5 + 9 * w + 6 * h;
     root.position.set(0, sin(t * 3) * 0.03 - 0.5 * dead * 0, h * 0.35 - 0.12 * w), root.rotation.set(0.14 * run - 0.2 * w + 0.2 * h, 0, sin(t * 2.2) * 0.07);
-    root.scale.y = 1 - dead * 0.86, root.scale.x = root.scale.z = 1 + dead * 0.7;
+    B[0].scale.set(1 + dead * 0.75, 1 - dead * 0.84, 1 + dead * 0.75); // o vento para e ela vira um monte de serragem
     if (!dead) E(B[1], 0, t * v), E(B[2], 0, t * v * 0.72);
     E(B[3], 0.1 * h, sin(t * 1.3) * 0.16, sin(t * 2.2) * 0.06), E(B[4], -1.2 * w + 0.7 * h + sin(t * 2.6) * 0.14, 0, 0.5 * w), E(B[5], -1.2 * w + 0.7 * h + sin(t * 2.6 + 1) * 0.14, 0, -0.5 * w);
   } });
@@ -60,8 +60,8 @@ function lamina(): Def {
   const c = N;
   b.push({ at: [0, y, 0.55], parent: c, prims: [box([0, y + 0.04, 0.68], [0.05, 0.15, 0.17], CD, 0.05, [0.15, 0, 0], 0.02), box([0, y + 0.11, 0.7], [0.056, 0.07, 0.17], CL, 0.04, [0.15, 0, 0], 0.03), carve(ell([0, y - 0.02, 0.76], [0.12, 0.05, 0.13], BR), 0.02), cone([0, y + 0.16, 0.6], [0, y + 0.3, 0.5], 0.05, 0.012, CD, 0.03), ...both((s) => [ell([0.056 * s, y + 0.12, 0.74], [0.016, 0.036, 0.036], FE, 0.003), ell([0.066 * s, y + 0.12, 0.745], [0.012, 0.022, 0.022], "#ffd86a", 0.001), ell([0.034 * s, y - 0.0, 0.62], [0.02, 0.02, 0.02], GO, 0.002)]), ...[0, 1, 2].map((i) => cone([0, y + 0.045, 0.72 + i * 0.045], [0, y - 0.005, 0.735 + i * 0.045], 0.02, 0.002, AL, 0.002))] },
     { at: [0, y - 0.07, 0.6], parent: c + 1, prims: [box([0, y - 0.085, 0.71], [0.042, 0.03, 0.15], CD, 0.025, [-0.1, 0, 0], 0.012), ...[0, 1].map((i) => cone([0, y - 0.07, 0.75 + i * 0.05], [0, y - 0.025, 0.76 + i * 0.05], 0.018, 0.002, AL, 0.002))] });
-  return base({ bones: b, top: 0.7, scale: 1.45, voxel: 0.0112, k: 0.002, blend: 0.004, anim: ({ t, phase, run, st, k, B, root }) => {
-    const dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, on = 1 - dead;
+  return base({ bones: b, top: 0.7, scale: 1.45, voxel: 0.0112, k: 0.002, blend: 0.004, anim: ({ t, phase, run, st, k, s: seg, B, root }) => {
+    const dead = st === "dead" ? tombo(seg) : 0, w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? sin(k * PI) : 0, on = 1 - dead;
     root.position.set(0, 0, h * 0.7 - 0.25 * w), root.rotation.set(0, 0, 0);
     // rasteja: a onda corre pelo corpo; armando, junta em S e ergue o pescoço
     for (let i = 0; i < N; i++) E(B[i], i === 0 ? (-0.42 * (1 - run * 0.5) - 0.5 * w + 0.4 * h) * on * 0 : 0, sin(phase * 1.7 + t * 1.6 - i * 0.85) * (0.2 + 0.24 * run + 0.4 * w) * (1 - 0.85 * h) * on, i === 0 ? 1.5 * dead : 0);
@@ -87,7 +87,7 @@ function caixao(): Def {
   const g = b.length;
   for (const s of [1, -1]) b.push({ at: [0.34 * s, 1.12, 0.02], parent: 0, prims: [...chain([[0.32 * s, 1.12, 0.02], [0.56 * s, 1.0, 0.1], [0.62 * s, 0.76, 0.26]], 0.07, 0.05, MA, 0.03), ell([0.56 * s, 1.0, 0.1], [0.075, 0.07, 0.075], MD, 0.02)] }, { at: [0.62 * s, 0.76, 0.26], parent: b.length, prims: [cone([0.62 * s, 0.76, 0.26], [0.6 * s, 0.52, 0.4], 0.052, 0.045, MA, 0.03), ...[-1.4, -0.5, 0.4, 1.3].map((q) => cone([0.6 * s, 0.53, 0.4], [(0.6 + sin(q) * 0.16) * s, 0.34, 0.44 + cos(q) * 0.12], 0.032, 0.006, MT, 0.012))] });
   return base({ bones: b, top: 1.92, scale: 1.12, voxel: 0.0165, k: 0.004, blend: 0.006, stride: 0.55, anat: anatPatas(patas), anim: (p) => {
-    const { t, run, st, k, B, root } = p, dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, on = Math.min(1, run * 3 + w * 2 + h * 2 + (st === "hit" ? 1 : 0));
+    const { t, run, st, k, s: seg, B, root } = p, dead = st === "dead" ? tombo(seg) : 0, w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? sin(k * PI) : 0, on = Math.min(1, run * 3 + w * 2 + h * 2 + (st === "hit" ? 1 : 0));
     // caixão cheio de raiz: as pernas-raiz andam plantadas, e na queda ele despenca de frente, de tampa aberta
     andaPatas(p, patas, { stride: 0.55, peso: 1.5, costas: 0.24, ergue: 0, pulo: 0.35, morte: "desaba", corpo: (r, m) => { const d = p.s ?? 0, q = sm((d - 0.18) / 0.4) * r.morto; (m.rx -= 1.35 * q), (m.y += 0.1 * q), (m.rz += 0.07 * sin(p.phase) * r.mov); } }), void root;
     // arma: a tampa escancara pro lado. Golpe: fecha de estalo, como boca
@@ -148,11 +148,11 @@ function boneco(): Def {
       ell([0, 1.555, -0.005], [0.17, 0.09, 0.17], FE, 0.004), ring([0, 1.485, -0.005], 0.17, 0.018, AD, 0.004), cone([0, 1.6, -0.005], [0, 1.68, -0.005], 0.022, 0.006, AD, 0.004), box([0, 1.45, 0.166], [0.014, 0.05, 0.01], AD, 0.002), ...R(8, (a) => cone([sin(a) * 0.12, 1.33, cos(a) * 0.12], [sin(a) * 0.2, 1.24, cos(a) * 0.2], 0.018, 0.004, PA, 0.004)), ED ? ell([0.09, 1.55, 0.12], [0.03, 0.03, 0.02], ED, 0.004) : []].flat() },
   ];
   let bate = 0, antes = "";
-  return base({ bones: b, top: 1.7, scale: 1.12, voxel: 0.0145, k: 0.01, anim: ({ t, st, k, B, root }) => {
+  return base({ bones: b, top: 1.7, scale: 1.12, voxel: 0.0145, k: 0.01, anim: ({ t, st, s: seg, B, root }) => {
     if (st === "hit" && antes !== "hit") bate = t;
     antes = st;
     // leva a pancada, balança na estaca e assenta
-    const q = Math.max(0, t - bate), w = bate ? Math.exp(-q * 3.2) * sin(q * 15) : 0, dead = st === "dead" ? k : 0;
+    const q = Math.max(0, t - bate), w = bate ? Math.exp(-q * 3.2) * sin(q * 15) : 0, dead = st === "dead" ? tombo(seg) : 0;
     root.rotation.set(-1.4 * dead, 0, 0), E(B[1], -0.26 * w, 0.16 * w, 0.1 * Math.exp(-q * 3) * sin(q * 11)), E(B[2], -0.36 * Math.exp(-q * 2.6) * sin(q * 13 - 0.7) * (bate ? 1 : 0), 0.05 * sin(t * 0.7), 0);
   } });
 }

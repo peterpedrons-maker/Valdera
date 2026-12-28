@@ -1,3 +1,4 @@
+import { tombo, sm } from "./gestos4";
 import { box, carve, cone, ell, paint, ring, type Prim } from "../sculpt";
 import { DK, E, PI, both, chain, cos, dado, max, mistura, sin, type Bone, type Def, type V3 } from "./base";
 import { mais } from "./chefes-feras";
@@ -62,8 +63,8 @@ function malAcordado(): Def {
     { at: [0.24, 1.28, 0], parent: 1, prims: [ell([0.25, 1.28, 0], [0.09, 0.09, 0.09], V, 0.03), cone([0.25, 1.28, 0], [0.36, 1.02, 0.02], 0.08, 0.062, V, 0.03), cone([0.31, 1.14, 0.08], [0.36, 1.05, -0.05], 0.014, 0.012, FL, 0.005)] },
     { at: [0.36, 1.02, 0.02], parent: 3, prims: [cone([0.36, 1.02, 0.02], [0.4, 0.74, 0.1], 0.058, 0.048, S, 0.02), ell([0.405, 0.69, 0.12], [0.062, 0.07, 0.05], S, 0.02), ...[-1, 0, 1].map((i) => cone([0.405 + i * 0.034, 0.65, 0.13], [0.415 + i * 0.05, 0.54, 0.17], 0.024, 0.014, S, 0.01)), cone([0.38, 0.8, 0.1], [0.44, 0.52, 0.02], 0.014, 0.003, FL, 0.006), cone([0.39, 0.78, 0.06], [0.33, 0.56, 0.0], 0.012, 0.003, FI, 0.006)] },
   ];
-  return base({ bones: b, top: 1.84, scale: 1.16, voxel: 0.0162, k: 0.012, stride: 0.6, tex: (q) => (q === V ? 5 : 0), anim: ({ t, phase, run, st, k, B, root }) => {
-    const dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, p = sin(phase * 1.5), pulo = max(0, p) * run;
+  return base({ bones: b, top: 1.84, scale: 1.16, voxel: 0.0162, k: 0.012, stride: 0.6, tex: (q) => (q === V ? 5 : 0), anim: ({ t, phase, run, st, k, s: seg, B, root }) => {
+    const dead = st === "dead" ? tombo(seg) : 0, w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? sin(k * PI) : 0, p = sin(phase * 1.5), pulo = max(0, p) * run;
     // arrasta: pende pro lado, puxa o corpo num tranco
     root.position.set(0, pulo * 0.09, h * 0.35 - 0.1 * w), root.rotation.set(0.1 * run + 0.12 * pulo - 0.18 * w + 0.35 * h - 1.45 * dead, 0, sin(phase * 0.75) * 0.13 * run + sin(t * 0.9) * 0.02);
     E(B[1], 0.1 + 0.2 * run * (1 - pulo) + sin(t * 1.3) * 0.03 - 0.25 * w + 0.5 * h, 0.45 * w - 0.6 * h + sin(t * 0.8) * 0.06, sin(t * 0.7) * 0.05);
@@ -86,8 +87,8 @@ function carretel(): Def {
     // ponta de fio que arrasta atrás
     { at: [0.1, 0.12, -0.3], parent: 0, prims: [...chain([[0.1, 0.12, -0.3], [0.02, 0.03, -0.6], [0.14, 0.03, -0.9], [0.02, 0.03, -1.2]], 0.024, 0.01, FL, 0.006), ...R(4, () => cone([0.02, 0.03, -1.2], [(r() - 0.5) * 0.3, 0.02, -1.35 - r() * 0.1], 0.01, 0.003, FI, 0.003))] },
   ];
-  return base({ bones: b, top: 1.04, scale: 1.12, voxel: 0.0165, k: 0.003, blend: 0.004, anim: ({ t, phase, run, st, k, B, root }) => {
-    const dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? k : 0;
+  return base({ bones: b, top: 1.04, scale: 1.12, voxel: 0.0165, k: 0.003, blend: 0.004, anim: ({ t, phase, run, st, k, s: seg, B, root }) => {
+    const dead = st === "dead" ? tombo(seg) : 0, w = st === "windup" ? sm(k * 1.12) : 0, h = st === "strike" ? k : 0;
     root.position.set(0, -0.0 * dead, sin(h * PI) * 0.5 - 0.16 * w), root.rotation.set(0, sin(t * 1.4) * 0.05 * (1 - run), 1.35 * dead + sin(t * 11) * 0.03 * w);
     E(B[1], phase * 1.25 + sin(t * 1.2) * 0.12 * (1 - run) - 0.9 * w + h * PI * 2), E(B[2], 0, sin(t * 2 + phase) * 0.22);
   } });
