@@ -982,8 +982,10 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 - **O bando luta junto**, mas só quem nasceu junto. Lobo não chama o bando do lado.
 - **Percebem você** a 3 quadrados até o nível 7, a 4 até o 13 e a 5 depois. Chefe percebe a 6.
 - **Monstro 10 níveis abaixo ou mais** não ataca sozinho.
-- **Voltam** pro mesmo lugar em 25 a 45 segundos, sempre o bando inteiro (veja os spots, logo abaixo). Chefes de caverna, em 7
-  minutos; Varro, em 15.
+- **Voltam** pro mesmo lugar em 25 a 45 segundos, sempre o bando inteiro (veja os spots, logo abaixo). Varro, em 15 minutos.
+- **Em gruta e masmorra, o que você limpou continua limpo.** Enquanto você está lá dentro, em qualquer andar, ninguém volta: nem bando, nem chefe.
+  A conta só vale depois que você sai: masmorra, 30 minutos desde que cada bando caiu; gruta, uns 10 (o chefe dela, uns 20). Saiu pra vender e
+  voltou, continua de onde parou.
 - **Desistem** se forem levados longe demais de casa: param de notar você, se curam e voltam andando.
 - **Cercado e sem caminho até o alvo**, o personagem passa a bater em quem está na frente.
 
@@ -1029,8 +1031,8 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (
   conjunto da Milícia; na Cripta da Vila Velha, as armas da Cripta e o conjunto do Caminhante; no Esconderijo dos Bandidos, as armas do Cofre e o conjunto do Carcereiro; no Fortim Abandonado, o do Forasteiro; na Serraria Velha, o da Vigia; nos Casulos do Breu, as armas da Cordoaria (arco e besta mais que as outras) e o conjunto da Caçada; no Moinho Submerso, o da Caçada.
 - **Garimpo** (Celeiro Abandonado e Serraria Velha): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia três peças em vez de duas, e o metal da
   faixa de baixo também cai. É onde se junta bronze e ferro (Celeiro) e aço (Serraria).
-- **Desafio** (Fortim Abandonado e Moinho Submerso): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos voltam
-  normal. O chefe sempre derruba uma runa (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel (Baixo).
+- **Desafio** (Fortim Abandonado e Moinho Submerso): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos seguem
+  a regra das outras masmorras. O chefe sempre derruba uma runa (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel (Baixo).
   Missão aceita depois de o chefe já ter caído no mesmo dia conta na hora. O dia muda à meia-noite do relógio de quem joga (no online, do servidor).
   Robô de quatro classes no nível 28, com equipamento do nível: 22 a 26 minutos (34 com o Bárbaro), sem morrer, gastando de 140 a 330 poções.
   No **Moinho Submerso**, robô das cinco classes no nível 36, com equipamento do nível: 21 a 32 minutos, sem morrer, gastando de 86 a 258 poções.

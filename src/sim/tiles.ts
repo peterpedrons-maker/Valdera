@@ -1,3 +1,4 @@
+import { FLOORS, floorAt } from "./data/caves";
 import { disco, faixa, fatia, type Forma } from "./formas";
 import { Jazidas, type Ponto } from "./coleta";
 import { rota } from "./rota";
@@ -1510,8 +1511,9 @@ export class TileWorld {
         this.events.push({ k: "despawn", id: c.mob.id });
       }
     }
+    const f = floorAt(this.me.x, this.me.z), aqui = f < 0 ? null : FLOORS[f].name;
     for (const r of [...this.respawns])
-      if (this.time >= r.at) {
+      if (this.time >= r.at && !(aqui && this.zones[r.zone].dentro === aqui)) {
         this.respawns.splice(this.respawns.indexOf(r), 1);
         const z = this.zones[r.zone];
         if ((z.in || z.mix ? !this.mobs.some((m) => m.zone === r.zone) : this.mobs.filter((m) => m.zone === r.zone).length < z.groups * z.groupSize[1]) && !this.spawnGroup(r.zone)) this.respawns.push({ zone: r.zone, at: this.time + (z.in || z.mix ? 3 : 5) }); // jogador em cima do lugar: tenta de novo

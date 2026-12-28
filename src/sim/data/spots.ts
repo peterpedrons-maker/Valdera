@@ -21,6 +21,7 @@ export interface SpawnZone {
   levels: [number, number];
   mix?: [string, number][]; // bando misturado: quem e quantos (vale mais que `monster` e `groupSize`)
   spot?: Spot;
+  dentro?: string; // masmorra ou gruta: com o jogador lá dentro (em qualquer andar) ninguém volta (tiles.ts)
 }
 
 export const LIDER_A_CADA = 30; // abates no spot até o líder aparecer

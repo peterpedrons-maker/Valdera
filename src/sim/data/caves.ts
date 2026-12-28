@@ -226,11 +226,11 @@ PLANS.forEach((p, pi) => {
     for (const [monster, groups, size] of f.mobs)
       for (let g = 0; g < groups; g++) {
         const o = spots[(g + zones.length) % spots.length], [x, z] = W(o);
-        zones.push({ monster, x, z, radius: 1.5, groups: 1, groupSize: size, respawn: 45, levels: f.levels });
+        zones.push({ monster, x, z, radius: 1.5, groups: 1, groupSize: size, respawn: 300, levels: f.levels });
       }
     if (f.boss) {
       const [x, z] = W(far);
-      zones.push({ monster: f.boss, x, z, radius: 0, groups: 1, groupSize: [1, 1], respawn: 420, levels: [f.levels[1] + 1, f.levels[1] + 1] });
+      zones.push({ monster: f.boss, x, z, radius: 0, groups: 1, groupSize: [1, 1], respawn: 1200, levels: [f.levels[1] + 1, f.levels[1] + 1] });
     }
     FLOORS.push({ id: `${p.id}-${fi + 1}`, name: p.name, sub: f.sub, depth: -(fi + 1), levels: f.levels, style: f.style, ox, oz, open, up: W(start), down: last ? null : W(far), props, zones });
     // liga com o andar de cima (ou com o vale)
@@ -289,6 +289,8 @@ export const PROVA = FLOORS.length;
   FLOORS.push({ id: "prova", name: "Campo de Prova", sub: "Aqui ninguém perde nada", depth: 0, levels: [1, 100], style: "cripta", ox, oz, open, up: [ox + 2, oz + 2], down: null, props, zones: [] });
 }
 export const PROVA_AT: [number, number] = [CAVE_X + 24, 200 + 29];
+// o que foi limpo continua limpo: enquanto o jogador está na masmorra, em qualquer andar, nenhum bando nem chefe volta
+for (const f of FLOORS) for (const z of f.zones) z.dentro = f.name;
 export function floorAt(x: number, z: number): number {
   if (!inCave(x)) return -1;
   return FLOORS.findIndex((f) => x >= f.ox && z >= f.oz && x < f.ox + FS && z < f.oz + FS);

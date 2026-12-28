@@ -733,7 +733,7 @@ lacraram tudo. Este ano a quadrilha de Varro fez da entrada um depósito, e Pavi
 | 3. O veio de âmbar | Quase sem escora, galeria torta atrás do veio, trilho que acaba, gaiolas quebradas | Presos no âmbar e corvos | **Cala-Bico**, no ninho feito com as plaquinhas |
 
 Os poços caem um em cima do outro. Do lado de fora, Nuno, o aprendiz que ficou doente naquele dia, guarda as quatorze cruzes e dá as três
-missões. Masmorra não tem bônus de spot: os bandos voltam em 4 minutos, os chefes em 10, e chefe não sai da sala dele.
+missões. Masmorra não tem bônus de spot: o que você limpou continua limpo enquanto estiver lá dentro (depois que sai, 30 minutos), e chefe não sai da sala dele.
 
 ### Celeiro Abandonado ✅ (17 a 20, garimpo)
 

@@ -247,4 +247,4 @@ function ambar(): AndarMina {
 export const MINA_ANDARES: (() => AndarMina)[] = [deposito, caida, ambar];
 export const MINA_ENTRADA: [number, number] = noMundo("estrada", -108, 53);
 export const zonaDaMina = (a: AndarMina, ox: number, oz: number): SpawnZone[] =>
-  a.zones.map((z) => ({ monster: z.mix[0][0], mix: z.mix, x: ox + z.x, z: oz + z.z, radius: 0, groups: 1, groupSize: [1, 1], respawn: z.boss ? 600 : 240, levels: z.levels ?? a.levels }));
+  a.zones.map((z) => ({ monster: z.mix[0][0], mix: z.mix, x: ox + z.x, z: oz + z.z, radius: 0, groups: 1, groupSize: [1, 1], respawn: 1800, levels: z.levels ?? a.levels }));
