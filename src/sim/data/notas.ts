@@ -98,7 +98,7 @@ export const NOTAS: Nota[] = [
   a("seara", 2, 2, "Eira da Seara", "Trinta desertaram pra colher, e colheram. As lanças viraram cabo de foice."),
   a("barreira", 0, 2, "Barreira de Ferrovale", "Tábua de cá, ferro de lá. A guerra não acabou. Quem acabou foi o porteiro, e ninguém mandou outro fechar."),
   // ---- Vale do Trigal, da cidade pro norte
-  T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
+  T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo, e acharam a casa do zelador melhor ainda."),
   T(N.forte, 2, 4, "Regras do forte", "“1. Adulto não entra. 2. Raposa também não.” A segunda foi escrita depois, com outra letra."),
   T(N.colmeal, 0, 3, "Tronco do enxame", "As abelhas do Elpídio fugiram pra cá, e as vespas vieram atrás. As colmeias vazias em volta são dele: tentou quatro vezes."),
   T(N.irmaos, 1, 4, "Moinho dos Irmãos", "Dois irmãos, uma herança, uma vela acesa. Nenhum dos dois quis apagar primeiro."),

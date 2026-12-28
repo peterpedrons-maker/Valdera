@@ -13,6 +13,7 @@ import { LUGARES } from "@/sim/data/estrada";
 import { FORTIM_ENTRADA } from "@/sim/data/fortim";
 import { MINA_ENTRADA } from "@/sim/data/mina";
 import { CASTELO_ENTRADA } from "@/sim/data/castelo";
+import { PORAO_ENTRADA } from "@/sim/data/porao";
 import { CASULOS_ENTRADA } from "@/sim/data/casulos";
 import { SERRARIA_ENTRADA } from "@/sim/data/serraria";
 import { MOINHO_ENTRADA } from "@/sim/data/moinho";
@@ -41,6 +42,7 @@ const quem = (z: SpawnZone) => z.mix ?? [[z.monster, z.groupSize[1]] as [string,
 // masmorras e cavernas: onde se entra e o que tem lá
 const ENTRADAS: [Mapa, string, [number, number], string][] = [
   ...CAVE_ENTRANCES.map((a): [Mapa, string, [number, number], string] => ["vale", a.name, [a.x, a.z], "Entrada de caverna"]),
+  ["vale", "Porão dos Palheiros", PORAO_ENTRADA, "Porão de ratazanas, níveis 1 a 5, dois andares"],
   ["estrada", "Mina do Corvo", MINA_ENTRADA, "Masmorra, níveis 14 a 18, três andares e três chefes"],
   ["estrada", "Celeiro Abandonado", CELEIRO_ENTRADA, "Masmorra de garimpo, níveis 17 a 20, três andares e três chefes. Cai muito bronze e ferro"],
   ["morro", "Esconderijo dos Bandidos", ESCONDERIJO_ENTRADA, "Masmorra, níveis 23 a 25, três andares e quatro chefes. Armas do Cofre (dano crítico) e o conjunto do Carcereiro"],

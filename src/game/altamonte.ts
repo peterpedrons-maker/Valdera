@@ -195,7 +195,7 @@ export function* buildAltamonte(scene: THREE.Object3D): Generator<void, WorldBui
   yield;
   const { ground, grass } = yield* solo.fecha(
     g,
-    { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: naRoca, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#8ea656"), shade: tom("#6f8a48"), dry: tom("#cdb468"), forest: tom("#5c7440"), olive: tom("#a29c56"), moss: tom("#728c48") } },
+    { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: naRoca, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#7f9656"), shade: tom("#648047"), dry: tom("#b3a268"), forest: tom("#5c7440"), olive: tom("#a29c56"), moss: tom("#728c48") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: naRoca, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_A[0], z: CHEGADA_A[1] },
     -0.6, 88,

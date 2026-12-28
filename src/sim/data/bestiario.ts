@@ -38,8 +38,9 @@ export const MAPAS: Mapa[] = [
   { nome: "Vale do Trigal", nv: [1, 15], l: [
     ["raposa", "Raposa Ladra", "agil", "Rouba ouro e foge", [pula(0.8, 3, { every: MID, fx: { steal: "ouro" } })], { flee: true }, { levels: [2, 11] }],
     ["vespa-trigal", "Vespa do Trigal", "enxame", "Enxame rápido", [], {}, { levels: [1, 9], bite: { p: 0.12, dot: ven(0.5, 4) } }],
+    ["gralha", "Gralha do Restolho", "enxame", "Aos pares; bica e sobe", [pula(0.9, 3, { every: MID, name: "Bicada", c: "#d8d0c0" })], {}, { levels: [3, 5], body: "corvo", scale: 0.82, tint: "#c8b8a8" }],
     ["espinheiro", "Espinheiro", "planta", "Não anda; prende quem passa", [alvo(0.6, 3, { every: MID, fx: { root: 1.6 }, name: "Raiz" })], { still: true, range: 4, shot: "#8ab04a", seta: true }, { levels: [6, 11] }],
-  ], raros: [["orelha-cortada", "Orelha-Cortada", "lobo", { levels: [12, 12], tint: "#c8b8b0", m: volta(1.2, 1, { fx: { dot: sangue(0.8) } }) }], ["presa-de-ferro", "Presa de Ferro", "javali", { levels: [11, 11], tint: "#8a94a8", m: volta(1.4, 1, { fx: { push: 2 } }) }]] },
+  ], raros: [["orelha-cortada", "Orelha-Cortada", "lobo", { levels: [12, 12], tint: "#c8b8b0", m: volta(1.2, 1, { fx: { dot: sangue(0.8) } }) }], ["roi-corda", "Rói-Corda", "ratazana", { levels: [5, 5], tint: "#d8c0a8", m: pula(1.3, 4, { fx: { dot: sangue(0.5) } }) }], ["presa-de-ferro", "Presa de Ferro", "javali", { levels: [11, 11], tint: "#8a94a8", m: volta(1.4, 1, { fx: { push: 2 } }) }]] },
   { nome: "Estrada Velha", nv: [12, 20], l: [
     ["cao-selvagem", "Cão Selvagem", "bando", "Em bando; morde e recua", [], {}, { retreat: true }],
     ["bandido", "Bandido", "comum", "Golpe duplo", [arco(1.4)], { combo: 2 }],

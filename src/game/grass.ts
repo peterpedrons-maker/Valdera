@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
+import { campoAlto } from "./campo";
 import { CELL, floraAtlas } from "./flora";
 import type { Biome, RoadKind } from "../sim/data/vale";
 
@@ -23,7 +24,7 @@ export interface GrassFns {
 const L = 34;
 
 // R = densidade de grama, G = densidade de flor, B = espécie (0..3), A = altura
-export function* grassData(blocked: (x: number, z: number) => number, F: GrassFns, ox: number, oz: number, R: number): Generator<void, THREE.DataTexture> {
+export function* grassData(blocked: (x: number, z: number) => number, pe: (x: number, z: number) => number, F: GrassFns, ox: number, oz: number, R: number): Generator<void, THREE.DataTexture> {
   const S = R * 2;
   const d = new Uint8Array(S * S * 4);
   for (let j = 0; j < S; j++, j % 24 || (yield))
@@ -36,14 +37,19 @@ export function* grassData(blocked: (x: number, z: number) => number, F: GrassFn
       const f = F.forest(x, z), b = F.biome(x, z);
       let g = Math.min(1, Math.max(0, (rd.d - rd.w + 0.1) / 1.1)) * Math.min(1, Math.max(0, (-w.inside - 1.25) / 0.9));
       g *= Math.max(0, 1 - F.plaza(x, z) * 5) * (1 - blocked(x, z));
-      const patch = Math.sin(x * 0.19 + Math.sin(z * 0.13) * 2) * Math.sin(z * 0.17 + Math.sin(x * 0.11) * 2) * 0.5 + 0.5;
       // capim só onde o chão é capim: nada em terreiro, pouco no folhiço
-      const dens = g * Math.max(0, 1 - F.yard(x, z) * 3.2) * (0.72 + patch * 0.28) * (1 - f * 0.7) * (1 - b.autumn * 0.6) * (1 - b.waste * 0.75);
-      const fl = F.flowersAt(x, z);
+      // no pé de árvore, pedra, cerca e muro ninguém passa a foice: o mato cresce e a peça assenta no chão
+      const alto = campoAlto(x, z) * (1 - f * 0.7), junto = Math.min(1, pe(x, z) * 1.5), terreiro = Math.max(0, 1 - F.yard(x, z) * 3.2);
+      const dens = g * terreiro * Math.min(1, (0.66 + alto * 0.34) * (1 - f * 0.6) * (1 - b.autumn * 0.55) + junto * 0.45) * (1 - b.waste * 0.75);
+      const fl = F.flowersAt(x, z), mata = Math.min(1, f * 1.6) * (1 - b.waste) * g * terreiro;
       d[o] = dens * 255;
-      d[o + 1] = g * Math.max(0, 1 - F.yard(x, z) * 4) * fl.d * (1 - Math.min(1, f * 2)) * (1 - b.waste) * 255;
-      d[o + 2] = fl.kind * 64 + 32;
-      d[o + 3] = Math.min(1, 0.4 + patch * 0.3 + b.lush * 0.22 + b.dry * 0.18 - f * 0.12) * 255;
+      // debaixo da mata, no lugar da flor, samambaia e folha larga (espécie 4)
+      const flor = g * Math.max(0, 1 - F.yard(x, z) * 4) * fl.d * (1 - Math.min(1, f * 2)) * (1 - b.waste);
+      d[o + 1] = Math.max(flor, mata * (0.26 + 0.2 * campoAlto(x + 40, z))) * 255;
+      d[o + 2] = (flor >= mata * 0.26 ? fl.kind : 4) * 32 + 16;
+      // e na beira da estrada fica uma franja, que ninguém pisa e ninguém corta
+      const franja = Math.max(0, 1 - Math.abs(rd.d - rd.w - 1.1) / 0.8) * 0.42 * (0.4 + 0.6 * campoAlto(x * 1.7 + 60, z * 1.7));
+      d[o + 3] = Math.min(1, 0.05 + alto * 0.85 + franja + junto * 0.42 + b.lush * 0.12) * 255;
     }
   const t = new THREE.DataTexture(d, S, S);
   t.magFilter = t.minFilter = THREE.LinearFilter;
@@ -111,22 +117,29 @@ export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM
           vec2 muv = (gw - uMapa.xy + uMapa.z) / (uMapa.z * 2.0);
           vec4 gd = textureLod(tData, muv, 0.0);
           vec3 gc = textureLod(tBase, muv, 1.6).rgb;
+          float esp = floor(gd.b * 8.0); // espécie: texel do meio, sem misturar com o vizinho
+          esp = floor(texelFetch(tData, ivec2(muv * vec2(textureSize(tData, 0))), 0).b * 8.0);
           float dist = length(gw - uFocus);
           float r1 = inst.z, r2 = inst.w, r3 = fract(r1 * 57.3 + r2 * 13.7);
           bool fl = r2 < gd.g * 0.5;
-          float keep = ((gd.r > 0.35 && r1 < gd.r * 0.42) || fl) ? 1.0 : 0.0; // poucas e largas: o chão pintado aparece entre elas
+          float keep = ((gd.r > 0.35 && r1 < gd.r * (0.3 + 0.55 * gd.a * gd.a)) || fl) ? 1.0 : 0.0; // poucas e largas: o chão pintado aparece entre elas
           keep *= 1.0 - smoothstep(${(L * 0.36).toFixed(1)}, ${(L * 0.5).toFixed(1)}, dist);
-          float hgt = (0.34 + 0.22 * gd.a) * (0.7 + 0.6 * r3) * keep;
-          bool tall = !fl && r3 > 0.93;
-          if (fl) hgt = (0.74 + 0.2 * r3) * keep;
-          if (tall) hgt *= 1.7;
-          float wid = (fl ? 0.8 : tall ? 0.7 : 0.62 + 0.8 * r1) * step(0.05, keep);
+          // gramado rente, mancha alta: a altura vem do mapa, e no alto entra o capim de espiga
+          bool mato = fl && esp > 3.5;
+          float r4 = fract(r1 * 91.7 + r2 * 33.1), hgt = (0.19 + 0.2 * gd.a + 0.52 * gd.a * gd.a) * (0.72 + 0.56 * r3) * keep;
+          bool tall = !fl && r3 > 1.02 - 0.42 * gd.a * gd.a, larga = !fl && !tall && r4 > 0.985;
+          if (fl) hgt = (mato ? 0.32 + 0.3 * r3 : 0.5 + 0.44 * r3 * r3 + 0.1 * r4) * keep;
+          if (tall) hgt *= 1.22;
+          if (larga) hgt = (0.2 + 0.12 * r1) * keep;
+          // longe do meio encolhe por inteiro: só na altura, a flor virava um risco deitado
+          float wid = (mato ? 0.85 + 0.5 * r4 : fl ? 0.56 + 0.36 * r4 : tall ? 0.85 : larga ? 0.62 : 0.6 + 0.66 * r1 + 0.3 * gd.a) * keep;
           // de lado pra câmera fixa: a touceira sempre mostra a folha, nunca a quina
           float ang = 0.3 + fract(r1 * 40.0) * 0.4;
           float ca = cos(ang), sa = sin(ang), v = position.y;
           vec3 q = vec3((position.x + position.z) * ca, 0.0, (position.x - position.z) * sa) * wid;
           // flor: dois cartões de frente pra câmera, um atrás do outro, deitados um pouco pro norte
-          if (fl) q = vec3((position.x + position.z) * wid + (abs(position.z) > 0.001 ? 0.18 : 0.0), 0.0, (abs(position.z) > 0.001 ? -0.22 : 0.0) - v * hgt * 0.45);
+          bool tras = abs(position.z) > 0.001;
+          if (fl) q = vec3((position.x + position.z) * wid * (tras ? 0.8 : 1.0) + (tras ? (r4 - 0.5) * 0.7 : 0.0), 0.0, (tras ? -0.12 - 0.2 * r1 : 0.0) - v * hgt * 0.45);
           // vento em rajadas que atravessam o campo + tremidinha de cada touceira
           float gust = sin(gw.x * 0.13 + gw.y * 0.09 - uTime * 1.5) * 0.5 + 0.5;
           vec2 bend = vec2(0.16 + 0.34 * gust, 0.08 + 0.1 * gust) * (0.6 + 0.4 * sin(uTime * 3.1 + r1 * 30.0));
@@ -138,15 +151,18 @@ export function buildGrass(data: THREE.DataTexture, baseMap: THREE.Texture, perM
           q.xz += bend * v * v * hgt;
           q.y = vy * hgt - (fl ? 0.17 * step(0.05, keep) : 0.05);
           transformed = vec3(gw.x + q.x, q.y, gw.y + q.z);
-          float cell = tall ? ${CELL.tall}.0 : ${CELL.grass}.0;
-          if (fl) cell = ${CELL.daisy}.0 + floor(gd.b * 4.0);
-          vMapUv = vec2((mod(cell, 4.0) + 0.006 + uv.x * 0.988) / 4.0, (floor(cell / 4.0) + 0.994 - uv.y * 0.988) / 4.0);
+          float cell = tall ? ${CELL.tall}.0 : larga ? ${CELL.broad}.0 : ${CELL.grass}.0;
+          // uma flor em cada nove é de outra espécie: canteiro de verdade nunca é de uma só
+          if (fl) cell = mato ? (r4 > 0.3 ? ${CELL.broad}.0 : ${CELL.tall}.0) : fract(r4 * 7.7) > 0.89 ? ${CELL.daisy}.0 : ${CELL.daisy}.0 + min(esp, 3.0);
+          float vira = fract(r1 * 17.3 + (tras ? 0.5 : 0.0)) > 0.5 ? 1.0 - uv.x : uv.x; // espelhada ao acaso
+          vMapUv = vec2((mod(cell, 4.0) + 0.006 + vira * 0.988) / 4.0, (floor(cell / 4.0) + 0.994 - uv.y * 0.954) / 4.0);
           // base da cor do chão (some a emenda), ponta mais clara e quente
-          vec3 tip = gc * vec3(2.25, 2.1, 1.45) + vec3(0.012, 0.014, 0.0);
-          vColor = fl ? mix(gc * 1.8, vec3(1.0), smoothstep(0.1, 0.6, v)) : mix(gc * 1.25, tip, v * v) * (0.92 + 0.16 * r3);
+          vec3 tip = gc * mix(vec3(1.9, 1.95, 1.4), vec3(2.75, 2.5, 1.45), gd.a * gd.a) + vec3(0.012, 0.014, 0.0);
+          vColor = fl && !mato ? mix(gc * 1.8, vec3(1.0), smoothstep(0.1, 0.6, v)) : mato || larga ? mix(gc * 1.05, gc * vec3(2.0, 2.15, 1.5) + vec3(0.0, 0.012, 0.0), v) * (0.86 + 0.28 * r3) : mix(gc * mix(1.12, 0.82, gd.a), tip, mix(v * v, v * sqrt(v), gd.a)) * (0.9 + 0.2 * r3);
+          vColor *= nuvem(gw);
         }`);
   };
-  mat.customProgramCacheKey = () => "anime-grass-1";
+  mat.customProgramCacheKey = () => "anime-grass-2";
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;

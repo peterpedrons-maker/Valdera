@@ -1589,10 +1589,20 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
   private medidor = new Medidor();
+  private arrasta = 0;
   private watchFps(dt: number) {
     if (document.hidden || this.viagem || this.voo.ativo) return; // trocar de qualidade no meio do voo seria um tranco
     const n = this.medidor.quadro(dt, this.quality);
-    if (n === null || graficos.modo !== "auto") return;
+    // qualidade escolhida na mão (ou Ultra) que o computador não aguenta: depois de uns 12 segundos arrastando, o jogo volta pro automático
+    if (graficos.modo !== "auto") {
+      if (n === null) return void (this.medidor.fps >= 24 && (this.arrasta = 0));
+      if (this.medidor.fps >= 22 || ++this.arrasta < 4) return;
+      this.arrasta = 0;
+      graficos.modo = "auto", graficos.ultra = false, graficos.auto = Math.min(NIVEIS.length - 1, this.quality + 1);
+      salvaGraficos(), this.medidor.reinicia(), this.poeQualidade();
+      return this.say("Os gráficos escolhidos estavam pesados para este computador: passei para o Automático. Dá para mudar em Opções.", "#ffd98a");
+    }
+    if (n === null) return;
     graficos.auto = n;
     salvaGraficos();
     this.poeQualidade();
@@ -1938,6 +1948,10 @@ export class Game {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     LOOK.uTime.value = this.time;
+    { // sombra de nuvem: só a céu aberto e de dia; entra e sai macia
+      const h = this.clock * 24, dia = Math.max(0, Math.min(1, (h - 6.5) / 1.5, (18.5 - h) / 1.5)), quer = this.cave || this.casas.dentro ? 0 : dia;
+      LOOK.uNuvem.value += (quer - LOOK.uNuvem.value) * Math.min(1, dt * 2.5);
+    }
     LOOK.uCamD.value = voa ? 0 : d; // quem voa não está atrás de telhado nenhum: nada a recortar
     if (this.cave) {
       for (const fl of this.cave.flames) {

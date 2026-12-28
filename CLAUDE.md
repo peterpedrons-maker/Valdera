@@ -66,9 +66,10 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 - **Casa em que se entra pede chão plano** embaixo dela inteira (`PLANOS_X` do mapa): no morro a parede fura o telhado.
 
 - **Toda classe tem a sua mecânica** (REGRAS.md 5b; `src/sim/data/mecanicas.ts`, `src/sim/mecanica.ts`, desenho em `src/ui/Mecanica.tsx`, efeito em `src/game/golpes-mecanica.ts`, som `mec-…` em `sons.ts`). Ela se alimenta só de acertar o inimigo, desde o nível 1 e com qualquer equipamento, e nenhuma repete o jeito da outra. Classe nova já nasce com a dela.
-- **Início de jogo é pra matar logo:** o jogador novo vê inimigo em poucos passos da cidade (`SOLTOS`, em `src/sim/data/vale.ts`; REGRAS.md, "O primeiro minuto"). Lugar de início vazio se resolve com bicho do nível dele, não com cerca, lavoura ou casa. Isso vale pro começo: o resto do mapa não é pra lotar.
+- **Bicho mora em spot, no jogo inteiro** (REGRAS.md, "Spots"; `npm run spots` barra na construção): um lugar, uma espécie (duas só se convivem), no canto que faz sentido pra ela, com campo livre entre um spot e outro. Nunca sortear bicho pelo mapa. Ratazana e morcego, só em porão, gruta ou casa abandonada. Cada spot tem um ou dois desgarrados na beirada (`desgarrados`, em `spots.ts`). Início de jogo: o primeiro spot fica na saída do portão.
 - **Todo lugar conta uma história** (regra em MUNDO.md): nada entra no cenário sem motivo; textos dos marcos em `src/sim/data/notas.ts`.
 
+- **Porão dos Palheiros** (gruta de iniciante 1–5, Vale do Trigal, pelo alçapão da casa caída a leste do portão): `src/sim/data/porao.ts`; peças do Celeiro; no fundo, Rói-Corda.
 - **Mina do Corvo** (masmorra 14–18): planta feita à mão e história em `src/sim/data/mina.ts`, desenho das peças em `src/game/mina.ts`, montada por `caves.ts`/`cave.ts` (estilo `mina`).
 
 - **Celeiro Abandonado** (masmorra de garimpo 17–20): mesma receita em `src/sim/data/celeiro.ts` e `src/game/celeiro.ts`.
@@ -92,6 +93,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 - **Efeito de habilidade é único** (VISUAL.md, seção 12): selo em `src/game/selos.ts`, objeto em `MODELOS` (`golpes-fx.ts`), anel e clarão em `src/game/feitio.ts` (geometria em `formas-fx.ts`). Nada serve a duas habilidades; `npm run efeitos` confere e roda no build.
 - **Animação de gente** (VISUAL.md, seção 12): gestos fora de golpe em `src/game/coreo-vida.ts` (descansos, jeito da classe, floreio da arma, reações, quedas); conferir sempre no esqueleto azul e vermelho (`src/game/esqueleto.ts`, `estudio.tira`) antes do corpo vestido.
 
+- **Quem sai de vista devolve tudo pra placa de vídeo:** toda classe que põe corpo na cena tem `dispose()` que solta material próprio, esqueleto (`skeleton.dispose()`) e rosto (`Face.dispose()`). Faltou isso uma vez, e o jogo perdia 120 texturas a cada volta pelos acampamentos até arrastar o computador. Corpo novo com textura própria: conferir em `renderer.info.memory.textures` indo e voltando do lugar umas três vezes; o número tem que parar.
 - **Desempenho** (regra em VISUAL.md, seção 13): `npm run corpos` confere o tamanho de toda escultura a cada build; malhas simplificadas por `src/game/enxuga.ts` (com versão leve pra sombra), nada fora da tela é desenhado (`Game.naVista`), luzes em número fixo (`luzes.ts`), materiais montados aos poucos no carregamento (`aquecimento.ts`), relevo como textura na placa (`relevo.ts`), posições só do que está visível (`arvore.ts`), níveis de gráfico e medidor de quadros em `src/game/qualidade.ts` (`src/ui/Graficos.tsx` em Opções).
 
 - **Visual: siga `VISUAL.md`** — texturas próprias pintadas por

@@ -315,13 +315,13 @@ nenhum lugar sem função. Nos mapas de 780 m a cidade fica na metade da chegada
 
 | | Vale do Trigal | Nível | Quem | Rende mais |
 |---|---|---|---|---|
-| 1 | Palheiros da Cidade | 1–2 | 1 × Ratazana | Experiência |
-| 2 | Canteiro das Vespas | 1–3 | 1 a 2 × Vespa do Trigal | o dobro de chance de poção |
+| 1 | Canteiro das Vespas, na saída do portão | 1–2 | 1 × Vespa do Trigal | Experiência |
+| – | Porão dos Palheiros (gruta, debaixo da casa caída de Seu Abílio) | 1–5 | Ratazanas; no fundo, Rói-Corda | Dois andares |
 | 3 | Campina dos Lobos | 2–4 | 1 a 2 × Lobo Cinzento | Experiência |
 | 4 | Beira do Muro | 2–4 | 1 a 2 × Lobo Cinzento | o dobro de chance de poção |
 | 5 | Forte dos Meninos | 2–4 | 1 × Raposa Ladra | +60% de ouro |
 | 6 | Trilha das Raposas | 3–5 | 1 × Raposa Ladra | +60% de ouro |
-| 7 | Moinho dos Irmãos | 3–5 | 2 × Ratazana | o dobro de chance de essência |
+| 7 | Moinho dos Irmãos | 3–5 | 2 × Gralha do Restolho | o dobro de chance de essência |
 | 8 | Trigal Pisado | 4–6 | 1 × Javali Selvagem | +60% de ouro |
 | 9 | Colmeal Bravo | 4–6 | 2 a 3 × Vespa do Trigal | o dobro de chance de poção |
 | 10 | Orla da Mata | 4–6 | 2 × Lobo Cinzento | Experiência |

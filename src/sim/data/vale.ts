@@ -319,7 +319,7 @@ function bioma(x: number, z: number): Biome {
 export function flowersAt(x: number, z: number): { d: number; kind: number } {
   const n = hashNoise(x * 3.1 + 11, z * 3.1 - 47) * 0.6 + hashNoise(x * 7.7 - 5, z * 7.7 + 31) * 0.4;
   const near = (cx: number, cz: number, r: number) => smooth((r - Math.hypot(x - cx, z - cz)) / (r * 0.5));
-  const lav = Math.max(near(-150, 400, 70), near(-44, -70, 34), near(-245, 230, 36)), pop = Math.max(near(190, 20, 80), near(60, 370, 40), near(300, 30, 44)), mix = Math.max(near(LAKE.x - 20, LAKE.z + 20, 90), near(60, 296, 34), near(-20, 200, 44));
+  const lav = Math.max(near(-150, 400, 70), near(-44, -70, 34), near(-245, 230, 36)), pop = Math.max(near(190, 20, 80), near(26, 413, 22), near(300, 30, 44)), mix = Math.max(near(LAKE.x - 20, LAKE.z + 20, 90), near(60, 296, 34), near(-20, 200, 44));
   const kind = lav > 0.15 && lav >= pop && lav >= mix ? 2 : pop > 0.15 && pop >= mix ? 1 : mix > 0.1 ? 3 : hashNoise(x * 0.9, z * 0.9) > 0.5 ? 0 : 3;
   const boost = Math.max(lav, pop, mix * 0.6);
   return { d: smooth((n - 0.57 + boost * 0.2) * 4) * (0.35 + boost * 0.55), kind };
@@ -339,6 +339,7 @@ export interface Area {
 }
 const LUGARES_V: Area[] = [
   { name: "Portão de Tresvias", x: 0, z: 150 + CIDADE_Z, r: 48 },
+  { name: "Palheiros da Cidade", x: NOVOS.palheiros[0] - 6, z: NOVOS.palheiros[1], r: 24 },
   { name: "Sítio do Moleiro", x: FARM.x + 6, z: FARM.z + 2, r: 26 },
   { name: "Acampamento do Caçador", x: CAMP.x, z: CAMP.z, r: 18 },
   { name: "Recanto das Ervas", x: -246, z: 211, r: 22 },
@@ -359,13 +360,13 @@ const Z = (monster: string, x: number, z: number, radius: number, groups: number
 // Cinco faixas, da cidade pro norte: 1 a 4 em volta de Tresvias, 4 a 7 nos sítios, 7 a 10 passando o rio, 9 a 12 nas matas do meio, 12 a 15 no norte.
 export const SPAWN_ZONES: SpawnZone[] = [
   // ---- em volta da cidade
-  Z("ratazana", 98, 404, 15, 7, [1, 1], [1, 2], 22, S("palheiros", "Palheiros da Cidade", "Rói-Corda", "xp", "sozinho", "Ratos um a um, a dois minutos do portão. O primeiro lugar de todo mundo.")),
-  Z("vespa-trigal", 46, 384, 15, 5, [1, 2], [1, 3], 26, S("canteiro", "Canteiro das Vespas", "Rainha do Canteiro", "pocao", "sozinho", "Pequenas e muitas: golpe em área rende.")),
+  // o primeiro bicho de todo mundo: na saída do portão, em cima das flores. As ratazanas moram embaixo da casa caída dos Palheiros (porao.ts)
+  Z("vespa-trigal", 26, 413, 12, 7, [1, 1], [1, 2], 18, S("canteiro", "Canteiro das Vespas", "Rainha do Canteiro", "xp", "sozinho", "Uma por flor, na saída do portão. O primeiro lugar de todo mundo.")),
   Z("lobo", -152, 404, 21, 8, [1, 2], [2, 4], 24, S("campina", "Campina dos Lobos", "Pata Branca", "xp", "sozinho", "Lobos de um ou dois. O melhor lugar pra começar.")),
   Z("lobo", 184, 438, 17, 6, [1, 2], [2, 4], 24, S("beira-muro", "Beira do Muro", "Uivo Rouco", "pocao", "sozinho", "Rente à muralha, perto do portão: morreu, voltou.")),
   Z("raposa", -254, 420, 17, 5, [1, 1], [2, 4], 32, S("forte", "Forte dos Meninos", "Rouba-Merenda", "ouro", "sozinho", "Raposas atrás da comida que as crianças esconderam.")),
   Z("raposa", -182, 334, 18, 6, [1, 1], [3, 5], 32, S("galinheiro", "Trilha das Raposas", "Ligeira", "ouro", "sozinho", "Fogem quando apanham: corte o caminho.")),
-  Z("ratazana", 120, 324, 15, 6, [2, 2], [3, 5], 26, S("irmaos", "Moinho dos Irmãos", "Bigode Queimado", "essencia", "sozinho", "Aos pares, no meio do trigo queimado.")),
+  Z("gralha", 122, 322, 16, 6, [2, 2], [3, 5], 26, S("irmaos", "Moinho dos Irmãos", "Bico Queimado", "essencia", "sozinho", "Aos pares, no grão que o fogo deixou. Bicam e sobem: espere descer.")),
   // ---- os sítios
   Z("javali", 232, 364, 20, 9, [1, 1], [4, 6], 28, S("trigal-pisado", "Trigal Pisado", "Focinho Torto", "ouro", "sozinho", "Javalis um a um, dentro da plantação.")),
   Z("vespa-trigal", 60, 298, 16, 5, [2, 3], [4, 6], 28, S("colmeal", "Colmeal Bravo", "Mel Amargo", "pocao", "cuidado", "Saem do toco em bando. Derrube uma leva antes de chegar na outra.")),
@@ -404,35 +405,6 @@ export const SPAWN_ZONES: SpawnZone[] = [
   { monster: "orelha-cortada", x: 292, z: -314, radius: 9, groups: 1, groupSize: [1, 1], respawn: 5400, levels: [12, 12] },
   { monster: "presa-de-ferro", x: 190, z: -28, radius: 11, groups: 1, groupSize: [1, 1], respawn: 4200, levels: [11, 11] },
 ];
-// bichos soltos na saída de Tresvias: quem acabou de começar vê o que matar em poucos passos, sem maratona. O CAMPO DO PORTÃO (rato e vespa de
-// nível 1, um a um, dos dois lados da estrada) começa logo depois da última casa; dali até ~140 passos o campo segue povoado, cada vez mais
-// ralo, e depois quem manda são os spots. Quem é depende do lugar: rato no trigo, vespa na flor, raposa e lobo na mata.
-const SOLTO_X = 10, SOLTO_Z = 8, SOLTO_ATE = 140;
-function soltos(): SpawnZone[] {
-  const l: SpawnZone[] = [], spots = SPAWN_ZONES.filter((q) => q.spot), acaso = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-  // campo do portão
-  for (let j = 0, z0 = 441; z0 > 392; z0 -= 6, j++)
-    for (let i = -5; i <= 5; i++) {
-      const x = Math.round(roadX(z0) + (i + (j % 2) / 2) * 7 + (acaso(i + 9, j) - 0.5) * 3), z = Math.round(z0 + (acaso(j, i + 30) - 0.5) * 3);
-      if (onRoad(x, z, 1.6) || CASAS.some((c) => Math.abs(x - c.x) < c.W / 2 + 3 && Math.abs(z - c.z) < c.D / 2 + 3)) continue;
-      l.push({ monster: z < 432 && acaso(Math.floor(i / 2), j) > 0.62 ? "vespa-trigal" : "ratazana", x, z, radius: 2, groups: 1, groupSize: [1, 1], respawn: 14, levels: z > 415 ? [1, 1] : [1, 2] });
-    }
-  const portao = l.slice();
-  for (let j = 0, z0 = 318; z0 < 462; z0 += SOLTO_Z, j++)
-    for (let i = -27; i <= 27; i++) {
-      const x = Math.round((i + (j % 2) / 2) * SOLTO_X + (acaso(i, j) - 0.5) * 5), z = Math.round(z0 + (acaso(j, i + 50) - 0.5) * 4), d = Math.hypot(x, z - 455);
-      if (d < 26 || d > SOLTO_ATE || (d > 100 && acaso(i, j + 80) < 0.4) || portao.some((q) => Math.hypot(q.x - x, q.z - z) < 8) || fora("vale", x, z) > -7 || onRoad(x, z, 3.5) || deepWater(x, z, 3) || CASAS.some((c) => Math.abs(x - c.x) < 11 && Math.abs(z - c.z) < 10)) continue;
-      if (spots.some((q) => Math.hypot(x - q.x, z - q.z) < q.radius + 3)) continue;
-      const trigo = WHEAT_FIELDS.some((f) => x > f.x0 - 8 && x < f.x1 + 8 && z > f.z0 - 8 && z < f.z1 + 8), r = acaso(Math.floor(i / 2 + 0.5 * (j % 3)) + 90, Math.floor(j / 2) + 7);
-      const lv: P2 = d < 85 ? [1, 2] : [2, 3];
-      const quem = trigo ? "ratazana" : forest(x, z) > 0.3 ? (lv[0] < 2 ? "ratazana" : r < 0.5 ? "raposa" : "lobo") : flowersAt(x, z).d > 0.4 ? "vespa-trigal"
-        : lv[0] < 2 ? (r < 0.6 ? "ratazana" : "vespa-trigal") : r < 0.35 ? "lobo" : r < 0.6 ? "raposa" : r < 0.8 ? "ratazana" : "vespa-trigal";
-      l.push({ monster: quem, x, z, radius: 4, groups: 1, groupSize: d < 60 || quem === "raposa" ? [1, 1] : quem === "vespa-trigal" || quem === "ratazana" ? (lv[0] < 2 ? [1, 2] : [1, 3]) : [1, 2], respawn: 24, levels: lv });
-    }
-  return l;
-}
-export const SOLTOS = soltos();
-SPAWN_ZONES.push(...SOLTOS);
 // todo lugar de caça é um lugar com nome
 export const AREAS: Area[] = [...LUGARES_V, ...SPAWN_ZONES.filter((q) => q.spot).map((q) => ({ name: q.spot!.name, x: q.x, z: q.z, r: q.radius + 9 }))];
 export function areaAt(x: number, z: number): string {

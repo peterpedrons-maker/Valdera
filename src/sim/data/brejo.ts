@@ -184,6 +184,28 @@ function ladrilho(bi: number, bj: number) {
   feito[bj * LN + bi] = 1;
   for (let j = bj * LAD; j < Math.min(GN, (bj + 1) * LAD); j++) for (let i = bi * LAD; i < Math.min(GN, (bi + 1) * LAD); i++) [grade[j * GN + i], crua[j * GN + i], molhado[j * GN + i]] = conta(i - G, j - G);
 }
+// A margem que se vê: a mesma água, alisada. O campo de cima salta de metro em metro, e desenhado cru a ilha saía com canto reto
+let lisa: Float32Array | null = null, passada: Uint8Array;
+const PESO = [1, 4, 6, 4, 1];
+function alisa(bi: number, bj: number) {
+  if (!lisa) (lisa = new Float32Array(GN * GN)), (passada = new Uint8Array(LN * LN));
+  if (bi < 0 || bj < 0 || bi >= LN || bj >= LN || passada[bj * LN + bi]) return;
+  passada[bj * LN + bi] = 1;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (bi + a >= 0 && bj + b >= 0 && bi + a < LN && bj + b < LN) ladrilho(bi + a, bj + b);
+  const de = (i: number, j: number) => Math.max(-2.6, Math.min(2.6, grade![Math.max(0, Math.min(GN - 1, j)) * GN + Math.max(0, Math.min(GN - 1, i))]));
+  for (let j = bj * LAD; j < Math.min(GN, (bj + 1) * LAD); j++) for (let i = bi * LAD; i < Math.min(GN, (bi + 1) * LAD); i++) {
+    let s = 0;
+    for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) s += de(i + p, j + q) * PESO[p + 2] * PESO[q + 2];
+    lisa[j * GN + i] = Math.min(s / 256, de(i, j) + 0.7); // dique estreito não pode sumir debaixo d'água
+  }
+}
+export function aguaVista(x: number, z: number): number {
+  const fx = Math.max(0, Math.min(GN - 1.001, x + G)), fz = Math.max(0, Math.min(GN - 1.001, z - FZ + G)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * GN + i;
+  const bi = (i / LAD) | 0, bj = (j / LAD) | 0, bk = ((i + 1) / LAD) | 0, bl = ((j + 1) / LAD) | 0;
+  if (!lisa || !(passada[bj * LN + bi] & passada[bj * LN + bk] & passada[bl * LN + bi] & passada[bl * LN + bk])) alisa(bi, bj), alisa(bk, bj), alisa(bi, bl), alisa(bk, bl);
+  const g = lisa!;
+  return (g[o] * (1 - u) + g[o + 1] * u) * (1 - v) + (g[o + GN] * (1 - u) + g[o + GN + 1] * u) * v;
+}
 // metros pra dentro da água: negativo é chão
 export const agua = (x: number, z: number) => le(0, x, z);
 // o quanto o chão é encharcado: até 0 é seco; daí pra cima é lama, com água ou sem

@@ -257,13 +257,20 @@ export class Face {
     this.key = L.key;
     const a = faceAssets(L);
     this.mesh.geometry = a.geo;
+    this.tex?.dispose();
     this.tex = a.tex.clone();
     this.tex.repeat.set(1 / ORDER.length, 1);
-    this.tex.needsUpdate = true;
+    this.tex.version = 1; // mesma imagem: aproveita a que já está na placa, sem mandar 2,5 MB de novo a cada pessoa que aparece
     this.mat.map = this.mat.emissiveMap = this.tex;
     this.mat.needsUpdate = true;
     this.mesh.visible = true;
     this.set(this.expr);
+  }
+
+  // quem saiu de vista devolve o rosto pra placa
+  dispose() {
+    this.tex?.dispose();
+    this.mat.dispose();
   }
 
   private set(e: Expr) {

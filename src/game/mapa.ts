@@ -350,7 +350,7 @@ export class Solo {
           bareMap[v * R * 2 + u] = Math.max(bareMap[v * R * 2 + u], k);
         }
     const small = typeof window !== "undefined" && window.innerWidth < 900;
-    const dados = yield* grassData((x, z) => bareMap[Math.floor(z - oz + R) * R * 2 + Math.floor(x - ox + R)], grama, ox, oz, R);
+    const dados = yield* grassData((x, z) => bareMap[Math.floor(z - oz + R) * R * 2 + Math.floor(x - ox + R)], (x, z) => this.ao(x, z), grama, ox, oz, R);
     dados.onUpdate = larguei;
     const grass = buildGrass(dados, baseMap, small ? 2 : 4.2, ox, oz, R);
     g.add(grass.mesh);
