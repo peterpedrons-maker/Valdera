@@ -366,14 +366,19 @@ function mae(S: Site) {
   mole(S, q);
   sombra(S, cx, cz, 5.6, 0.75), S.lamps.push([cx, H + 0.6, cz + DZ], [cx, H + 0.4, cz + 1.5 + DZ]);
 }
-// ------------------------------------------------------------------ 12 · Boca dos Casulos (masmorra que ainda vem)
+// ------------------------------------------------------------------ 12 · Boca dos Casulos: a cortina tem um rasgo, e por ele se entra (sim/data/casulos.ts)
 function casulos(S: Site) {
   const [cx, cz] = M.casulos, p: Geo[] = [], w: Geo[] = [], r = rng(1021);
   // a garganta: dois paredões e, no fundo, a cortina de teia grossa que fecha a passagem
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) p.push(placed(boulder(800 + i + (s > 0 ? 9 : 0), 2, "#56524e", "#847e78", i % 2 ? "#4e5a3a" : null, 1.15, 0.5), [cx + 1.6 + s * (3.3 + i * 0.5), 0.9 + (i % 2) * 0.5, cz - 6.4 - i * 0.9 + (i % 2)], 1.7 + r() * 0.7, r() * 6));
   p.push(chato(arch(4.6, 3.9, 0.3), "#07080a", [cx + 1.6, 0, cz - 8.6]));
-  for (let i = 0; i < 3; i++) w.push(...mv(teia(5.2, 4.2, 80 + i, 1.8), cx + 1.6, cz - 8 + i * 0.35, 0, 0));
-  for (let i = -2; i <= 3; i++) S.block(cx + i + 1, cz - 8 + DZ, 0.6);
+  for (let i = 0; i < 2; i++) w.push(...mv(teia(5.2, 4.2, 80 + i, 1.8), cx + 1.6, cz - 8.3 + i * 0.3, 0, 0));
+  // cortina aberta no meio, uma folha pra cada lado, costurada e recosturada; dentro, a claridade verde dos vidros
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const d = 0.75 + i * 0.36, h = 3.3 - i * 0.24; w.push(smooth(cyl(0.1, 0.2, h, 7), FIO, [cx + 1.6 + s * (d + 0.12), h / 2 + 0.1, cz - 7.7 + (i % 2) * 0.12], [1, 1, 0.4], FIOT, DETAIL.cloth, [0, 0, s * (0.2 - i * 0.05)])); }
+  p.push(chato(box(1.1, 1.5, 0.02), "#6a8a3a", [cx + 1.6, 0.8, cz - 8.2], [0, 0, 0], "#c8e07a"));
+  S.lamps.push([cx + 1.6, 0.9, cz - 7.4 + DZ]);
+  for (const i of [-3, -2, 2, 3]) S.block(cx + i + 1, cz - 7 + DZ, 0.6);
+  for (let i = -2; i <= 5; i++) S.block(cx + i, cz - 9 + DZ, 0.6);
   // casulos do tamanho de gente, de pé, deitados e pendurados. Um tem um lampião dentro, ainda aceso
   for (const [x, z, k, s, a] of [[-7, -5.4, 1.15, 1, 0.1], [-8.2, -3, 1.05, 2, -0.12], [8.4, -4.2, 1.2, 3, 0.08], [9, -1.6, 0.95, 4, 0.14], [-6, 5.4, 1.1, 5, 1.5], [6.6, 5, 1, 6, -1.45]] as const) p.push(...casulo([cx + x, Math.abs(a) > 1 ? 0.34 : 0.78 * k, cz + z], k, s, [0, s, a])), sombra(S, cx + x, cz + z, 1.1, 0.6);
   p.push(...casulo([cx - 4.6, 0.85, cz - 7], 1.15, 7), chato(ball(0.16), "#ffb040", [cx - 4.6, 0.9, cz - 6.62], [0, 0, 0], "#fff0b0"));

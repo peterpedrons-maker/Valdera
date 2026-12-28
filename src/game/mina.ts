@@ -5,6 +5,7 @@ import { doCeleiro } from "./celeiro";
 import { doCripta } from "./cripta";
 import { doEsconderijo } from "./esconderijo";
 import { doMoinho } from "./moinho";
+import { doCasulos } from "./casulos";
 import { doSerraria } from "./serraria";
 import { DETAIL } from "./detail";
 import { doFortim } from "./fortim";
@@ -274,7 +275,7 @@ function uma(o: Obra, c: CenaMina, i: number): Geo[] {
       c.luz(x, 1.2, z - 0.4, 7.5), c.luz(x, 1, z - 4, 4.5);
       return mv(escora(4, false), 0, -0.6);
     }
-    default: return doSerraria(o, c, r, i) ?? doMoinho(o, c, r, i) ?? doEsconderijo(o, c, r, i) ?? doCripta(o, c, r, i) ?? doFortim(o, c, r, i) ?? doCeleiro(o, c, r, i);
+    default: return doCasulos(o, c, r, i) ?? doSerraria(o, c, r, i) ?? doMoinho(o, c, r, i) ?? doEsconderijo(o, c, r, i) ?? doCripta(o, c, r, i) ?? doFortim(o, c, r, i) ?? doCeleiro(o, c, r, i);
   }
 }
 

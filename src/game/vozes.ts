@@ -42,6 +42,8 @@ export const VOZ = {
   serragem: "palha*1.1^1.1 sopro*.7^1.2 palha*.8^1.3 palha^.75 sopro*.35",
   lamina: "lamina-canta*.6 serra*.6^1.2 - ferro-cai^1.1 lamina-canta*.3^.8",
   caixao: "range*1.2^.75 madeira*.8^.7 madeira*.6^.85 madeira-quebra^.75 range*.6^.6",
+  carretel: "madeira*.9^1.2 corda*.7^1.3 madeira*.6^1.4 madeira-quebra^1.1 range*.4^1.4",
+  sono: "ronco*.9 respira*1.3^.85 ronco*.7^1.25 respira*1.2^.65 ronco*.5",
   farinha: "respira*1.2^.8 homem-ataca*.8^.85 homem-dor*.7^.85 morto*.8^.85 respira*.5^.75",
   mar: "gosma-viva casca*.6 casca*.5 casca^.85 gosma-viva*.4",
   gelo: "gelo-lasca gelo-lasca*.7^1.15 - gelo gelo-lasca*.3",
@@ -56,7 +58,7 @@ export type Familia = keyof typeof VOZ;
 // corpo → família e, se for fora do comum, afinação (menor que 1: mais grave)
 const FAMILIA: Record<string, string> = {
   lobo: "lobo:1 lobo-negro:.92 lobo-branco:.95 lobo-montado:.88 lobo-alfa:.8 uivo:.72",
-  cao: "cao-selvagem:1.05 raposa:1.4 mastim:.85 mastim-cela:.9 hiena:1.2 cao-morto:.88 cao-fuligem:.85 mastim-imperial:.75 lebreu:1.15 cadela-do-imperador:.7",
+  cao: "cao-selvagem:1.05 raposa:1.4 mastim:.85 mastim-cela:.9 hiena:1.2 cao-morto:.88 cao-fuligem:.85 mastim-imperial:.75 lebreu:1.15 cadela-do-imperador:.7 perdigueiro:1.05",
   porco: "javali:1 texugo:1.5 javali-musgo:.8 javali-cinzas:.8 toupeira:1.6 tatu:1.7 barriguda:.55",
   urso: "urso:1 urso-negro:.95 urso-branco:.85 olho-branco:.6",
   felino: "gatodomato:1.5 lince:1.2 pantera:.75 doninha:2 grifo-jovem:.9 grifo-serra:.6",
@@ -64,7 +66,7 @@ const FAMILIA: Record<string, string> = {
   ave: "gaviao-estrada:1 falcao-caca:1.1 aguia-serra:.8 gaivota:1.1 aguia-gigante:.65 harpia:.8 gaivota-morta:.9 ave-fogo:.75 coruja:.5 pinguim:.55",
   morcego: "morcego:1 morcego-tronco:.9 morcego-cego:.8",
   inseto: "vespa-trigal:1.2 mosquito:1.9 vespa-gigante:.8 besouro-brasa:.6 cupim-soldado:1.1",
-  aranha: "aranha:1 aranha-gigante:.8 viuva-cinza:.9 aranha-papagaio:.8 escorpiao:.75 aranha-mae:.6 rainha-sal:.6",
+  aranha: "aranha:1 aranha-gigante:.8 viuva-cinza:.9 aranha-papagaio:.8 escorpiao:.75 aranha-mae:.6 rainha-sal:.6 aranhico:1.5 cordoeira:.75 rendeira:.5",
   reptil: "boca-larga:.5 lagarto-brejo:.8 lagartixa-vidro:1.4 vibora:1.2 serpente-mare:.7 salamandra:.9 lagarto-lava:.7 jiboia:.8 serpente-emplumada:.9",
   sapo: "sapo-boi:1 sanguessuga:1.5",
   cabra: "bode:1 carneiro:.85 cabra-abismo:1 cabra-cega:.95 cervo:.8",
@@ -93,9 +95,11 @@ const FAMILIA: Record<string, string> = {
   serragem: "serragem-viva:1",
   lamina: "lamina-solta:1",
   caixao: "caixao-raiz:1",
+  carretel: "carretel-solto:1",
+  sono: "mal-acordado:.95 cacador-dormindo:1.05 armadeiro:1.12",
   irmao: "irmao-vela:1 coralista:1.18",
-  homem: "trinco:.74 cunha:.9 homem-bau:1.18 elias:1.06 celestino:1.14 honorio:.84 varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95 tiburcio:.82 olegario:.9 serrador:.88 breeiro:1.05 vigia-dentro:1",
-  mulher: "ferrugem:.9 sarnai:.96 nalva:1.08 brites:.9 balbina:1.02 damasia:.84 ensacadora:.95 dorvalina:.98",
+  homem: "trinco:.74 cunha:.9 homem-bau:1.18 elias:1.06 celestino:1.14 honorio:.84 varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95 tiburcio:.82 olegario:.9 serrador:.88 breeiro:1.05 vigia-dentro:1 gaspar:.86 quirino:1.04",
+  mulher: "ferrugem:.9 sarnai:.96 nalva:1.08 brites:.9 balbina:1.02 damasia:.84 ensacadora:.95 dorvalina:.98 leocadia:.8",
 };
 const DE: Record<string, [Familia, number]> = {};
 for (const [f, l] of Object.entries(FAMILIA) as [Familia, string][]) for (const q of l.split(" ")) { const [id, k] = q.split(":"); DE[id] = [f, +k]; }

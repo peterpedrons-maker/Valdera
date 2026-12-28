@@ -5,6 +5,7 @@
 import { CAVERNA_X } from "./faixas";
 import { Rng } from "../rng";
 import { LANDMARKS, type SpawnZone } from "./vale";
+import { CASULOS_ANDARES, CASULOS_ENTRADA } from "./casulos";
 import { CELEIRO_ANDARES, CELEIRO_ENTRADA } from "./celeiro";
 import { CRIPTA_ANDARES, CRIPTA_ENTRADA } from "./cripta";
 import { ESCONDERIJO_ANDARES, ESCONDERIJO_ENTRADA } from "./esconderijo";
@@ -17,7 +18,7 @@ export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 1400;
 export const inCave = (x: number) => x > CAVERNA_X;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida" | "cordoaria" | "viveiro" | "dormitorio";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -275,6 +276,8 @@ feitaAMao("esconderijo", "Esconderijo dos Bandidos", 490, ESCONDERIJO_ANDARES, [
 feitaAMao("moinho", "Moinho Submerso", 560, MOINHO_ANDARES, ["moinho", "mos", "levada"], MOINHO_ENTRADA, [0, 1], [-1, 0, 1, 2], 0.3, "brejo");
 
 feitaAMao("serraria", "Serraria Velha", 630, SERRARIA_ANDARES, ["serraria", "casa-roda", "sob-medida"], SERRARIA_ENTRADA, [0, 1], [-1, 0, 1, 2], 0.3, "breu");
+
+feitaAMao("casulos", "Casulos do Breu", 700, CASULOS_ANDARES, ["cordoaria", "viveiro", "dormitorio"], CASULOS_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2], 0.24, "breu");
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;

@@ -74,6 +74,15 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   enfarinhado: { "": "madeira*.9^1.05 palha@.03*.8 sopro@.02*.4" },
   ensacadora: { "": "chao*.6^1.1 palha@.02^.95 pano@.05*.8" },
   "bagre-andejo": { "": "raio*.6^1.5 bolha@.04*.8 cristal@.03*.35^1.6" },
+  // ---- Casulos do Breu: corda, fio e guizo
+  gaspar: { estala: "chicote*1.2 couro@.03*.5", estica: "corda*1.3 fio@.03*.8^.7 chao@.05*.6", passo: "corda*1.1^.8 passo-madeira@.04*1.2 passo-madeira@.16*1.1^.9", "tranco>": "pancada-forte*1.1^.85 chicote@.02*.8^.8 chao@.05*.8", torce: "range*1.2^1.2 corda@.04*.6^1.3 | madeira*.8^1.1 corda@.03*.4^1.4", no: "corda*1.3^.65 fio@.03*.9 fio@.12*.7^1.3" },
+  quirino: { dentada: "armadilha*1.2 corte@.03*.7", semeia: "armadilha*.9^1.15 passo-terra@.04*.8", rede: "pano*1.3^.8 corda@.04*.8^1.1 chao@.08*.4", "puas>": "madeira-quebra*1.2 passo-terra@.02*1.4^.7 corte@.05*.5^.8", pio: "assobio*1.1^1.2 coruja@.12*.7^1.3", todas: "armadilha*1.1^.85 corrente@.04*.5 | armadilha*.7^1.1" },
+  rendeira: { apalpa: "pisada*.8^1.4 casca@.03*.8^.8 casca@.09*.6", bilros: "madeira*.9^1.5 madeira@.05*.7^1.7", ponto: "fio*1.2^1.2 fio@.05*.9^1.5 fio@.1*.7^1.8", embala: "pano*1.1^.9 fio@.05*.8^.9 gosma@.08*.4", "cantiga>": "harpa*.8^.7 sopro@.02*.7^.8 vulto@.05*.3^1.3", guizo: "sino*.5^1.7 galope@.02*.8^1.3 casca@.06*.8^.7", enxoval: "fio*1.1^.7 pano@.04*1.0^.8 aranha@.08*.5^.7" },
+  leocadia: { flecha: "arco*1.2 flecha-passa@.03 flechada@.08*.7", tres: "arco*1.2^.9 flecha-passa@.02^1.15 flecha-passa@.05^.95 flechada@.09*.7^1.1", apaga: "sopro*1.5^.8 fogo-sopra@.02*.6^.7", "escuro>": "arco*1.1^.8 flechada@.03*1.2^.85 lamina-canta@.05*.4", dorme: "pano*.9^1.1 fio@.04*.8 cura@.05*.3^.7", vez: "coracao*1.2^.8 pano@.06*.9^.7 respira@.1*.8^.8", quarenta: "vidro-quebra*1.1 fogo-sopra@.04*.7 metal-cai@.06*.4 | vidro-quebra*.7^1.15 fogo-sopra@.04*.4" },
+  cordoeira: { "": "fio*1.1 corda@.03*.6^1.3" },
+  "cacador-dormindo": { "": "arco*1.1 flecha-passa@.03*.8 fio@.05*.5^1.2" },
+  armadeiro: { "": "armadilha*1.1 passo-terra@.03*.6" },
+  "carretel-solto": { "": "tronco*.8^1.3 corda@.03*.6^1.2" },
   // ---- Serraria Velha: a serra é serra de verdade
   tiburcio: { vaivem: "serra*1.3 corte@.02*.5", tora: "tronco*1.1^.85 chao@.05*.8 madeira-quebra@.1*.6", po: "palha*1.3 serra@.02*.5^1.2 sopro@.04*.4", cunha: "batida*1.2 madeira-quebra@.03 ferro-cai@.06*.4^1.2", puxa: "serra*1.2^.75 range@.06*.8 sopro@.02*.5", "racha>": "madeira-quebra*1.3^.8 serra@.03^.9 tronco@.06*.7" },
   barroso: { chifrada: "pancada-forte^.8 cavalo-bufa@.02^.7", volta: "galope^.72 chao@.04*.9^.75 boi@.08*.7^.8", roda: "tronco^.75 range@.04^.75 madeira@.09*.8^.7", lampiao: "fogo-sopra*1.2 vidro-quebra@.03*.7 lava@.06*.6", canga: "tremor*.8 corrente@.03*.7^.8 | chao*1.1^.7 madeira@.04*.7^.7" },

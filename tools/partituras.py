@@ -482,6 +482,39 @@ def serraria():
     c.cama(12, B, 55, 3, 46), c.cama(20, A2, 53, 3, 40)
     return m
 
+def casulos():
+    # cantiga de ninar. Quem canta está acordada há quarenta e três anos, de boca fechada, pra não acordar ninguém. A corda de arco dedilha,
+    # um coração bate a cada dois compassos, e a melodia nunca chega na última nota: se chegar, alguém acorda
+    m = Musica("casulos", 63, 3, 36, 83, "igreja", -23)
+    A = "Am | F | C | G | Am | Dm | E | E"
+    A2 = "Am | F | C | G | Am | Dm | E | Am"
+    B = "F | C | Dm | Am | F | C | Dm | E"
+    a = "E5:2 C5:1 | A4:2 C5:1 | G4:2 E4:1 | G4:1 B4:1 D5:1 | C5:2 A4:1 | F4:1 A4:1 D5:1 | B4:3 | G#4:2 r:1"
+    a2 = "E5:2 C5:1 | A4:2 C5:1 | G4:2 E4:1 | G4:1 B4:1 D5:1 | C5:2 A4:1 | F4:1 A4:1 D5:1 | B4:2 G#4:1 | A4:1 r:2"
+    b = "A4:1 C5:1 F5:1 | E5:2 C5:1 | D5:1 F5:1 A5:1 | E5:3 | C5:1 A4:1 F4:1 | G4:2 E4:1 | F4:1 A4:1 D5:1 | B4:2 r:1"
+    for x, y in ((A, a), (A2, a2), (B, b)): confere("casulos", 0, x, y, 3)
+    # o coração: dois toques surdos, e um silêncio comprido
+    t = m.parte(0, -31, 0, 0.6, bateria=True)
+    for q in range(0, 36, 2): t.bate(q, 1, {CONGA_ABAFADA: [(0, .8), (.42, .5)]}, 44)
+    # corda de arco: tripa dedilhada, seca, uma nota por vez
+    v = [(0, 0, 1.0), (1, 2, .6), (2, 1, .5)]
+    p = m.parte(45, -25, -0.25, 0.55)
+    p.dedilha(0, "Am | Am | F | E", v, 40, 54, .5)
+    for c, x in ((4, A), (12, B), (20, A), (28, A2)): p.dedilha(c, x, v, 40, 56, .5)
+    # a harpa é o fio: sobe fina por cima, e só na volta
+    h = m.parte(46, -26.5, 0.3, 0.7)
+    vh = [(.5, 2, .5), (1.5, 3, .55), (2.5, 4, .45)]
+    h.dedilha(12, B, vh, 52, 50, 2.4), h.dedilha(28, A2, vh, 52, 46, 2.4)
+    # a voz, de boca fechada
+    z = m.parte(53, -23.5, 0.05, 0.75, agudo=3600)
+    z.canto(4, a, 62, -1), z.canto(28, a2, 60, -1)
+    # quem responde é a viola, de dentro do casulo
+    vc = m.parte(41, -24.5, -0.15, 0.7, agudo=3800)
+    vc.canto(12, b, 66, -1), vc.canto(20, a, 62, -1)
+    c = m.parte(49, -31, 0, 0.7)
+    c.cama(4, A, 55, 3, 38), c.cama(12, B, 57, 3, 46), c.cama(20, A, 55, 3, 42), c.cama(28, A2, 55, 3, 38)
+    return m
+
 def chefe():
     m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
     A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
@@ -591,4 +624,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

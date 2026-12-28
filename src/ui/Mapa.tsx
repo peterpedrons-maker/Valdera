@@ -11,6 +11,7 @@ import { ESCONDERIJO_ENTRADA } from "@/sim/data/esconderijo";
 import { LUGARES } from "@/sim/data/estrada";
 import { FORTIM_ENTRADA } from "@/sim/data/fortim";
 import { MINA_ENTRADA } from "@/sim/data/mina";
+import { CASULOS_ENTRADA } from "@/sim/data/casulos";
 import { SERRARIA_ENTRADA } from "@/sim/data/serraria";
 import { MOINHO_ENTRADA } from "@/sim/data/moinho";
 import { MONSTERS } from "@/sim/data/monsters";
@@ -44,6 +45,7 @@ const ENTRADAS: [Mapa, string, [number, number], string][] = [
   ["morro", "Fortim Abandonado", FORTIM_ENTRADA, "Masmorra de desafio, níveis 25 a 28, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro"],
   ["baixada", "Cripta da Vila Velha", CRIPTA_ENTRADA, "Masmorra, níveis 20 a 22, três andares e quatro chefes. Armas mágicas e o conjunto do Caminhante"],
   ["breu", "Serraria Velha", SERRARIA_ENTRADA, "Masmorra de garimpo, níveis 30 a 32, três andares e quatro chefes. Cai muito aço, e o conjunto do Vigia"],
+  ["breu", "Casulos do Breu", CASULOS_ENTRADA, "Masmorra, níveis 33 a 35, três andares e quatro chefes. Arcos e bestas da Cordoaria, e o conjunto da Caçada"],
   ["brejo", "Moinho Submerso", MOINHO_ENTRADA, "Masmorra de desafio, níveis 34 a 37, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro"],
 ];
 // passagens: de onde se sai e pra onde se vai (z local)

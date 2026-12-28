@@ -396,6 +396,37 @@ const L: Row[] = [
     g("mae", "A Mãe pega de volta", "estrela", 1.15, 1.2, "sobe:raiz", "#c8a060", { r: 7, wave: [2, 0.8], fx: { root: 1.4 }, call: ["caixao-raiz", 1], every: D2, f: FASE2 }),
     g("serra", "A serra não para", "faixas", 1.2, 1.35, "corte serragem", "#fff0c8", { wave: [4, 0.75], fx: dot("sangue", 1, 5), every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Fique parado. Preciso da sua medida.", rage: 10 }, { at: 0.42, say: "Um dedo. Sempre falta um dedo!", rage: 22, call: ["serrador", 2] }, { at: 0.16, say: "Se fechar, acaba. Se acabar, eles… não feche. NÃO FECHE!", rage: 40 }], o: { tesouro: ["-", "vigia"], garimpo: true, hp: 19, xp: 21, aggro: 5 } },
+  // ================================================================= masmorra de especialidade: Casulos do Breu
+  { id: "gaspar", name: "Gaspar, o Cordoeiro", title: "Anda de costas há sessenta anos", map: "Casulos do Breu", lv: 33, a: "forte", mv: [
+    g("estala", "Ponta de corda", "leque", 0.65, 1.05, "corte vento", "#f0e2bc", { r: 3, again: 2, every: D1 }),
+    g("estica", "Corda esticada", "faixas", 1.2, 1.15, "fio terra", "#f4eed8", { wave: [2, 0.95], fx: { slow: 2 } }),
+    g("passo", "Dez passos pra trás", "corredor", 0.95, 0.7, "fio vento", "#f4eed8", { r: 8, fx: { pull: true, root: 0.6 }, then: { id: "tranco", name: "E o tranco", s: "volta", w: 0.95, p: 1.7, v: "terra corte", c: "#ffe0b0", r: 2, every: [0, 0], fx: { push: 3 } }, every: D2 }),
+    g("torce", "Roda de torcer", "volta", 1.1, 1.2, "vortice sobe:carretel", "#e8d8b0", { r: 5, wave: [4, 0.34] }),
+    g("no", "Nó de dezoito pernas", "estrela", 1.2, 1.25, "sobe:no fio", "#ffe8b8", { r: 7, wave: [2, 0.8], fx: { root: 1.2 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "…trinta e oito, trinta e nove… Não me faça perder a conta.", rage: 12 }, { at: 0.28, say: "Corda que para no meio não presta. Sai da minha carreira!", rage: 28, call: ["carretel-solto", 1] }], o: { tesouro: ["cordoaria", "cacada"], aggro: 5 } },
+  { id: "quirino", name: "Quirino, o Armador", title: "Armou pra segurar aranha. Pegou gente", map: "Casulos do Breu", lv: 34, a: "agil", mv: [
+    g("dentada", "Dentada de ferro", "meia", 0.7, 1.15, "corte sangue", "#ffcaa8", { r: 2, fx: dot("sangue", 0.8, 5), every: D1 }),
+    g("semeia", "Olha onde pisa", "tabuleiro", 1.25, 1.15, "sobe:armadilha", "#c8b090", { r: 6, wave: [2, 0.98], fx: { root: 0.9 }, every: D2 }),
+    g("rede", "Rede!", "area", 0.95, 0.5, "cai:rede", "#d8c8a0", { r: 7, fx: { root: 1.3 }, then: { id: "puas", name: "E o fosso", s: "volta", w: 1.05, p: 1.75, v: "sobe:puas terra", c: "#e0b880", r: 3, every: [0, 0], fx: dot("sangue", 1, 5) }, every: D2 }),
+    g("pio", "Pio de chamar", "cruz", 1, 1.05, "uivo folhas", "#e8dca8", { r: 6, call: ["perdigueiro", 2], every: [14, 20] }),
+    g("todas", "Todas de uma vez", "chuva", 1.1, 1.2, "cai:armadilha terra", "#ffb890", { wave: [8, 0.26], fx: { slow: 2 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Quieto. Quieto… Ela sente o chão mexer.", rage: 12 }, { at: 0.28, say: "Eram vinte e duas. Vinte e duas! Quem desarmou a do soldado?", rage: 30, call: ["armadeiro", 1] }], o: { tesouro: ["cordoaria", "cacada"], hp: 17.5, aggro: 5 } },
+  { id: "rendeira", name: "A Rendeira", title: "Cega, e ainda vem comer na mão", map: "Casulos do Breu", lv: 34, a: "bruto", mv: [
+    g("apalpa", "Apalpa", "leque", 0.8, 1.2, "terra", "#f0e6d0", { r: 3, again: 1, every: D1 }),
+    g("bilros", "Bilros", "chuva", 1.05, 1.1, "cai:bilro", "#e8d0a0", { wave: [7, 0.3], fx: { stun: 0.4 } }),
+    g("ponto", "Ponto miúdo", "anel", 1.15, 1.1, "teia fio", "#ffffff", { r: 7, wave: [2, 0.9], fx: { slow: 2.5 } }),
+    g("embala", "Embala", "gaiola", 1.05, 0.7, "sobe:trouxa", "#f4ecd8", { fx: { root: 1.1 }, then: { id: "cantiga", name: "Dorme, dorme", s: "area", w: 1.05, p: 1.7, v: "nevoa fio", c: "#d8e0ff", r: 9, every: [0, 0], fx: { stun: 0.7, weak: 4 } }, every: D2 }),
+    g("guizo", "Segue o guizo", "linha", 1, 1.45, "terra sino", "#ffe0a0", { r: 9, go: "corre", again: 1, fx: { push: 2 }, every: D2 }),
+    g("enxoval", "O enxoval", "faixas", 1.2, 1.2, "teia nevoa", "#ffffff", { wave: [3, 0.82], fx: { slow: 2 }, call: ["cordoeira", 1], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Ela procura a mão que dava de comer.", rage: 12, call: ["aranhico", 3] }, { at: 0.27, say: "Os guizos param. Ela está ouvindo você respirar.", rage: 30 }], o: { tesouro: ["cordoaria", "cacada"], hp: 17.5, radius: 1, speed: 2.7, aggro: 5 } },
+  { id: "leocadia", name: "Mestra Leocádia, a Caçadora-Mor", title: "Apagou quarenta lampiões", map: "Casulos do Breu", lv: 35, a: "agil", mv: [
+    g("flecha", "Flecha de fio", "linha", 0.65, 1.1, "tiro fio", "#f4eed8", { r: 9, again: 2, fx: { slow: 1.5 }, every: D1 }),
+    g("tres", "Três de uma vez", "leque", 0.85, 1.25, "voa:flecha", "#ffe0b0", { r: 6, fx: { push: 1 } }),
+    g("apaga", "Apague isso", "anel", 1.1, 0.6, "vento nevoa", "#8a90b8", { r: 7, fx: { blind: 3.5 }, then: { id: "escuro", name: "No escuro", s: "corredor", w: 0.95, p: 1.8, v: "tiro vento", c: "#c8d0ff", r: 9, every: [0, 0], fx: dot("sangue", 0.9, 5) }, every: D2 }),
+    g("dorme", "Durma. Eu velo", "gaiola", 1.05, 0.9, "sobe:leito fio", "#f4ecd8", { fx: { root: 1, weak: 5 } }),
+    g("vez", "Acorda, é a sua vez", "estrela", 1.2, 1.15, "sobe:leito", "#e8e0ff", { r: 6, wave: [2, 0.8], call: ["mal-acordado", 1], every: D2, f: FASE2 }),
+    g("quarenta", "Os quarenta", "tabuleiro", 1.25, 1.35, "cai:apagado vidro", "#ffd890", { r: 6, wave: [3, 0.86], pool: ["fogo", 2], every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "Apague isso. Elas vêm pela luz.", rage: 10 }, { at: 0.42, say: "Nenhum foi comido. Nenhum! Eu salvei os quarenta!", rage: 22, call: ["cacador-dormindo", 2] }, { at: 0.16, say: "Sessenta anos, e ninguém veio perguntar. Pergunte!", rage: 40 }], o: { tesouro: ["cordoaria", "cacada"], hp: 19, atk: 1.42, xp: 21, aggro: 5 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {
