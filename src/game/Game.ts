@@ -1948,6 +1948,10 @@ export class Game {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     LOOK.uTime.value = this.time;
+    { // sombra de nuvem: só a céu aberto e de dia; entra e sai macia
+      const h = this.clock * 24, dia = Math.max(0, Math.min(1, (h - 6.5) / 1.5, (18.5 - h) / 1.5)), quer = this.cave || this.casas.dentro ? 0 : dia;
+      LOOK.uNuvem.value += (quer - LOOK.uNuvem.value) * Math.min(1, dt * 2.5);
+    }
     LOOK.uCamD.value = voa ? 0 : d; // quem voa não está atrás de telhado nenhum: nada a recortar
     if (this.cave) {
       for (const fl of this.cave.flames) {

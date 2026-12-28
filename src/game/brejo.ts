@@ -14,7 +14,7 @@ import type { Site } from "./village";
 import { casaEm, casasDe } from "../sim/data/casas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { BREJO_ZONES, CHEGADA_F, FHALF, FZ, LIMPO_F, NIVEL, NOVOS_F, BEIRA, agua, umido, bioma, caminho, flores, fundo, mata, noCaminho, tabua, terreiro } from "../sim/data/brejo";
+import { BREJO_ZONES, CHEGADA_F, FHALF, FZ, LIMPO_F, NIVEL, NOVOS_F, BEIRA, agua, aguaVista, umido, bioma, caminho, flores, fundo, mata, noCaminho, tabua, terreiro } from "../sim/data/brejo";
 import { ILHAS } from "../sim/data/ilhas";
 import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
@@ -53,7 +53,7 @@ export function* buildBrejo(scene: THREE.Object3D): Generator<void, WorldBuild> 
   };
   // ------------------------------------------------------------------ água: uma lâmina só, em blocos
   const amat = aguaMat([0.2, 0.27, 0.15], [0.09, 0.17, 0.12], [0.03, 0.09, 0.08], 0.5, 0.4);
-  for (const m of aguaParada(FZ, FHALF + 14, NIVEL, agua, BEIRA + 3.2, amat)) {
+  for (const m of aguaParada(FZ, FHALF + 14, NIVEL, aguaVista, 2.4, amat)) {
     const s = m.geometry.boundingSphere!;
     g.add(m), lista.push({ mesh: m, x: s.center.x, z: s.center.z, r: DRAW.big + s.radius });
   }
@@ -165,11 +165,11 @@ export function* buildBrejo(scene: THREE.Object3D): Generator<void, WorldBuild> 
   const { ground, grass } = yield* solo.fecha(
     g,
     {
-      nearestRoad: caminho, water: (x, z) => { const a = agua(x, z); const u = umido(x, z); return a > 0 ? { depth: Math.min(1, 0.35 + a / 6), bank: 1 } : { depth: 0, bank: Math.max(0, Math.min(1, u / 1.6)) * (0.62 + 0.38 * Math.max(0, 1 + a / 1.2)) }; },
+      nearestRoad: caminho, water: (x, z) => { const a = aguaVista(x, z); const u = umido(x, z); return a > 0 ? { depth: Math.min(1, 0.35 + a / 6), bank: 1 } : { depth: 0, bank: Math.max(0, Math.min(1, u / 1.6)) * (0.62 + 0.38 * Math.max(0, 1 + a / 1.2)) }; },
       inWheat: nada, forest: (x, z) => mata(x, z) * 0.6, plaza: zero, paved: zero, yard: terreiro, biome: bioma, ao, folha: 0.25, lodo: tom("#4c4a36"),
       tons: { grass: tom("#6c7c4a"), shade: tom("#596c42"), dry: tom("#948c5a"), forest: tom("#4c6238"), olive: tom("#7a7844"), moss: tom("#54703c"), lush: tom("#5e7a48"), waste: tom("#6e6a4c") },
     },
-    { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: agua(x, z) + 0.7 }), forest: (x, z) => mata(x, z) * 0.5, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
+    { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: aguaVista(x, z) + 0.7 }), forest: (x, z) => mata(x, z) * 0.5, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_F[0], z: CHEGADA_F[1] },
     -0.6, 88,
   );

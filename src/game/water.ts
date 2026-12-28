@@ -82,8 +82,12 @@ void main() {
   // pincelada: a onda clareia a face virada pro sol e escurece o vale (mesmo traço das texturas)
   float wv = (h0 - hx) / e * uSunDir.x + (h0 - hz) / e * uSunDir.z;
   col *= 1.0 + clamp(wv * 0.3, -0.25, 0.4) * smoothstep(0.02, 0.3, d);
-  float cr = smoothstep(0.60, 0.72, h0) * smoothstep(0.82, 0.70, h0);
-  col += vec3(0.05, 0.09, 0.09) * cr * smoothstep(0.1, 0.5, d);
+  // brilho de pincel: traços compridos e deitados, em bandos, que seguem a corrente; e manchas largas de tom. (O anel de crista que havia
+  // aqui virava rabisco na água parada)
+  vec2 tr = sp > 0.01 ? vec2((vRc.x - uTime * sp) * 0.7, vRc.y * 3.0) : vec2(vW.x * 0.62 + uTime * 0.1, vW.y * 2.9 + sin(vW.x * 0.4) * 0.6);
+  float cr = smoothstep(0.66, 0.78, vn(tr)) * smoothstep(0.42, 0.62, vn(vW * 0.24 + vec2(uTime * 0.03, 5.0)));
+  col += vec3(0.05, 0.085, 0.085) * cr * smoothstep(0.1, 0.5, d);
+  col *= 0.9 + 0.2 * vn(vW * 0.13 + 3.0);
   // luz dançando no fundo raso
   float ca = abs(vn(vW * 2.6 + uTime * 0.35) - vn(vW * 2.9 - uTime * 0.3 + 9.0));
   col += vec3(0.5, 0.6, 0.42) * smoothstep(0.09, 0.0, ca) * (1.0 - smoothstep(0.1, 0.5, d)) * 0.3 * uEspuma;

@@ -1,3 +1,4 @@
+import { campoAlto } from "./campo";
 import * as THREE from "three";
 import { DETAIL } from "./detail";
 import { ALONG, SURF, SURF_M } from "./surface";
@@ -463,18 +464,20 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
     const z = z0 + ((row + 0.5) / N) * size, zg = Math.floor(z - z0 + 1), zf = (z - z0) * FK + 1, jf = Math.min(FH - 2, Math.floor(zf)), vf = zf - jf;
     for (let j = zg - 1; j <= zg + 2; j++) linhaG(j);
     linhaF(jf), linhaF(jf + 1);
+    let alto = 0;
     for (let col = 0; col < N; col++) {
       const x = x0 + ((col + 0.5) / N) * size;
       const i = (row * N + col) * 4;
       const xf = (x - x0) * FK + 1, kf = Math.min(FH - 2, Math.floor(xf)), uf = xf - kf, of = (jf * FH + kf) * 5;
       for (let q = 0; q < 5; q++) Q[q] = (fg[of + q] * (1 - uf) + fg[of + 5 + q] * uf) * (1 - vf) + (fg[of + FH * 5 + q] * (1 - uf) + fg[of + FH * 5 + 5 + q] * uf) * vf;
       const a1 = n1(x / 9, z / 9), a2 = n2(x / 3.1, z / 3.1), a3 = n3(x / 0.9, z / 0.9), wide = n2(x / 42 + 30, z / 42 - 11);
-      let dirt = 0, leaf = 0, paved = 0, sand = 0, soil = 0, rock = 0, wet = 0, autumn = 0;
+      let pisa = 1, dirt = 0, leaf = 0, paved = 0, sand = 0, soil = 0, rock = 0, wet = 0, autumn = 0;
       // --- tom do gramado: manchas largas de sol, sombra, seco e viçoso
       C[0] = T.grass[0];
       C[1] = T.grass[1];
       C[2] = T.grass[2];
       mix(T.shade, sm01((a1 - 0.35) * 2.2) * 0.8);
+      if (!(col & 3)) alto = campoAlto(x, z); // mancha larga: basta um ponto a cada 25 cm
       mix(T.dry, sm01((wide - 0.5) * 3) * 0.42 * (0.6 + a2 * 0.8));
       B.fill(0);
       {
@@ -490,6 +493,8 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       // --- mata: grama escura e folhas caídas em poças
       const fw = sm01((Q[0] + (a2 - 0.5) * 0.3 - 0.3) / 0.35);
       mix(T.forest, fw * 0.75);
+      // embaixo do capim alto o chão é mais escuro e mais verde; no gramado rente bate sol
+      { const k = alto * (1 - fw) * (0.75 + a3 * 0.5), l = (1 - alto) * (1 - fw) * 0.05; C[0] *= 1 - k * 0.2 + l, C[1] *= 1 - k * 0.13 + l, C[2] *= 1 - k * 0.1; }
       leaf = Math.max(fw * sm01((a2 * 0.65 + a3 * 0.35 - 0.36) * 3.2), autumn * sm01((a2 * 0.6 + a3 * 0.4 - 0.52) * 4.5) * 0.95);
       // --- relevo: alto mais dourado; encosta íngreme mostra pedra
       mix(T.dry, sm01((hAt(x, z) - 3) / 6) * 0.35 * (1 - fw * 0.6));
@@ -497,7 +502,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       rock = sm01((slope - 0.62) / 0.3 + (a3 - 0.5) * 0.5);
       if (B[4] > 0) dirt = sm01(B[4] * 1.6 + (a2 - 0.62) * 1.4), (rock = Math.max(rock, sm01(B[4] * 1.2 + (n1(x / 4 + 9, z / 4) - 0.85) * 2.4)));
       // clareiras de terra no campo
-      dirt = Math.max(dirt, sm01((n2(x / 7 + 77, z / 7 + 13) + a3 * 0.12 - 0.84) * 7) * (1 - fw));
+      dirt = Math.max(dirt, sm01((n2(x / 7 + 77, z / 7 + 13) + a3 * 0.2 - 0.95) * 6) * (1 - fw) * 0.8);
       // --- estradas: borda larga aqui, recortada pelas pedras e touceiras no shader
       const rd = f.nearestRoad(x, z);
       const e = rd.w - rd.d + (a3 - 0.5) * 0.5 + (a2 - 0.5) * 0.35;
@@ -513,6 +518,11 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
         // capim no meio da trilha, entre as marcas das rodas
         if (rd.kind !== "road" && k < 0.5) dirt *= 1 - 0.55 * sm01(1 - rd.d / 0.45) * a2;
       }
+      // estrada de terra tem marca de roda, e a beirada onde o capim encosta é mais úmida
+      if (on > 0 && paved < 0.6) {
+        const r = Math.abs(Math.abs(rd.d + (a2 - 0.5) * 0.22) - Math.min(0.62, rd.w * 0.5)), sulco = rd.kind === "path" || Q[1] > 0.3 ? 0 : Math.max(0, 1 - r / 0.2) * (0.55 + a1 * 0.6), beira = Math.max(0, 1 - Math.abs(e - 0.12) / 0.34);
+        pisa = 1 - (1 - paved) * Math.min(0.34, sulco * 0.24 + beira * 0.22);
+      }
       const yd = Q[1];
       if (yd > 0) (dirt = Math.max(dirt, sm01(yd * 1.7 + (a3 - 0.5) * 0.7 + (a2 - 0.5) * 0.6 - 0.25))), (leaf *= 1 - yd);
       const pz = Q[3];
@@ -526,7 +536,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       else if (w.bank > 0) (sand = sm01(w.bank * 1.5 + (a3 - 0.5) * 0.7)), (wet = sm01((w.bank - 0.72) * 4) * 0.45);
       if (f.po) sand = Math.max(sand, sm01(Q[4] * 1.5 + (a2 - 0.5) * 1.1 + (a3 - 0.5) * 0.5 - 0.35) * (1 - on * 0.75));
       if (f.inWheat(x, z)) (soil = 1), (dirt = leaf = 0);
-      const ao = 1 - f.ao(x, z) * 0.55;
+      const ao = (1 - f.ao(x, z) * 0.55) * pisa;
       if (w1 && w2) {
         d[i] = C[0];
         d[i + 1] = C[1];

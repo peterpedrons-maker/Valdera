@@ -241,6 +241,11 @@ para sempre ao lado do ponto (`coleta`, em `tiles.ts`), porque de costas o corpo
 - Noite azul com círculos de luz quente: janela, lampião, tocha, forja, fogueira.
 
 ## 9. Cor
+- **O campo tem desenho** (`campo.ts`, uma conta só pro chão e pra touceira): gramado rente no claro, mancha de capim alto no escuro. No pé de árvore, pedra,
+  cerca e muro o mato cresce, e a peça assenta. Debaixo da mata, folha larga e capim de espiga no lugar da flor. Flor varia de tamanho, de lado e, uma em nove, de espécie.
+- **Estrada de terra** é marrom, nunca laranja: marca de roda no meio (não em trilha a pé nem em pátio) e beirada úmida onde o capim encosta.
+- **Sombra de nuvem** (`nuvem` em `materials.ts`): atravessa o mapa devagar, em cima de tudo ao mesmo tempo; some de noite, em casa e em masmorra.
+- **Água parada** tem traço comprido e deitado, em bandos, e mancha larga de tom. Nada de anel nem rabisco. Margem desenhada é alisada (`aguaVista`): canto reto, nunca.
 - O gramado é fundo: verde médio, pouco contraste. Cor viva só em toldo, bandeira, flor e telhado.
 - Nada de branco puro nem preto puro no cenário.
 

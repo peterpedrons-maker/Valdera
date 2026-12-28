@@ -58,6 +58,7 @@ export const LOOK = {
   smooth: false,
   uSoft: { value: 0 },
   uGrid: { value: 16 }, // grade de "pixel" da água (0 = sem grade)
+  uNuvem: { value: 0 }, // força da sombra de nuvem: 0 em casa, masmorra e de noite (Game.ts)
   uTime: { value: 0 }, // relógio do vento e das sombras de nuvem
   uCamD: { value: 8.5 }, // distância da câmera ao personagem (copa no meio do caminho some)
 };
@@ -268,8 +269,8 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
   gCol = mix(c0, c1, k) * base.rgb;
   gSl = mix(s0, s1, k) * 0.9;
   gH = mix(h0, h1, k);
-  gPut(w1.g, ${L(SURF.folhico)}, mix(vec3(0.155, 0.112, 0.045), vec3(0.235, 0.112, 0.042), w2.a), 0.0, 0.7, 0.9, 1.0);
-  gPut(w1.r, ${L(SURF.terra)}, vec3(0.27, 0.168, 0.09), 0.0, 0.35, 1.0, 1.0);
+  gPut(w1.g, ${L(SURF.folhico)}, mix(vec3(0.135, 0.108, 0.052), vec3(0.205, 0.115, 0.05), w2.a), 0.0, 0.7, 0.9, 1.0);
+  gPut(w1.r, ${L(SURF.terra)}, vec3(0.238, 0.166, 0.1), 0.0, 0.42, 1.0, 1.0);
   gPut(w1.a, ${L(SURF.cascalho)}, vec3(0.38, 0.305, 0.19), 0.0, 0.35, 1.0, 0.9);
   gPut(w2.r, ${L(SURF.arada)}, vec3(0.215, 0.118, 0.055), 0.0, 0.3, 1.0, 0.85);
   gPut(w2.g, ${L(SURF.rocha)}, vec3(0.255, 0.228, 0.20), 0.0, 0.6, 0.35, 0.36);
@@ -279,6 +280,7 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
     float pa = sin(gP.x * 0.21 + sin(gP.y * 0.17) * 1.8) * sin(gP.y * 0.24 + sin(gP.x * 0.13 + 1.7) * 2.0);
     gCol *= mix(vec3(0.90, 0.94, 1.05), vec3(1.07, 1.03, 0.93), smoothstep(-0.45, 0.45, pa));
   }
+  gCol *= nuvem(gP);
   // molhado: fundo do raso e beira d'água
   gCol *= mix(vec3(1.0), vec3(0.5, 0.56, 0.58), w2.b);
   surfDh = vec2(dot(gSl, gDx), dot(gSl, gDy));
@@ -287,6 +289,25 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
 }
 `;
 
+// Sombra de nuvem: mancha larga e macia que atravessa o mapa devagar, fria, nunca preta. A mesma conta no chão, no mato, na casa e em
+// quem anda, então tudo entra na sombra junto.
+export const NUVEM_GLSL = /* glsl */ `
+uniform float uNuvem;
+vec3 nuvem(vec2 p) {
+  vec2 q = p * 0.062 + vec2(uTime * 0.07, uTime * 0.03);
+  float n = sin(q.x + sin(q.y * 1.3 + 1.0) * 1.6) * sin(q.y * 1.1 + sin(q.x * 0.8) * 1.8) + 0.3 * sin(q.x * 2.7 + q.y * 1.9 + sin(q.y * 2.3));
+  return mix(vec3(1.0), vec3(0.7, 0.77, 0.9), uNuvem * smoothstep(0.1, 0.8, n));
+}
+`;
+const NUVEM_COR = /* glsl */ `
+#if (defined(USE_COLOR) || defined(USE_COLOR_ALPHA) || defined(USE_INSTANCING_COLOR)) && !defined(GRASS)
+  #ifdef USE_INSTANCING
+    vColor.rgb *= nuvem((modelMatrix * instanceMatrix * vec4(position, 1.0)).xz);
+  #else
+    vColor.rgb *= nuvem((modelMatrix * vec4(position, 1.0)).xz);
+  #endif
+#endif
+`;
 const INTEIRO = { value: 0 }; // `some` de 0 a 1 faz a peça sumir pontilhada (telhado da casa em que se entrou)
 export function animeMaterial(opts: { vertexColors?: boolean; color?: string; ground?: boolean; weights?: [THREE.Texture, THREE.Texture]; detail?: number; sway?: boolean; leaf?: boolean; char?: boolean; fur?: boolean; some?: { value: number } } = {}): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({
@@ -311,12 +332,13 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
     if (CINE) Object.assign(sh.uniforms, { tRuido: ULTRA.tRuido, tCeu: ULTRA.tCeu, uCeuCor: ULTRA.uCeuCor, uRug: ULTRA.uRug });
     const world = !opts.char && !opts.leaf; // cenário: superfícies do padrão visual, com relevo
     sh.uniforms.uTime = LOOK.uTime;
+    sh.uniforms.uNuvem = LOOK.uNuvem;
     sh.uniforms.uSwayAll = { value: opts.sway ? 1 : 0 };
     sh.vertexShader =
-      "attribute float tex;\nattribute vec2 suv;\nvarying vec2 vSuv;\nvarying vec3 vSP;\nvarying vec3 vSN;\nuniform float uTime;\nuniform float uSwayAll;\nvarying float vTex;\nvarying vec3 vLP;\nvarying vec3 vLN;\nvarying vec2 vWXZ;\nvarying float vWY;\n" +
+      "attribute float tex;\nattribute vec2 suv;\nvarying vec2 vSuv;\nvarying vec3 vSP;\nvarying vec3 vSN;\nuniform float uTime;\nuniform float uSwayAll;\nvarying float vTex;\nvarying vec3 vLP;\nvarying vec3 vLN;\nvarying vec2 vWXZ;\nvarying float vWY;\n" + NUVEM_GLSL +
       sh.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\n\tvTex = tex;\n\tvSuv = suv;\n\tvSP = position;\n\tvSN = normal;\n\tvLP = position;\n\tvLN = normal;\n#ifdef FUR\n\tvLP = position.xzy;\n\tvLN = normal.xzy;\n#endif\n\tvWXZ = (modelMatrix * vec4(position, 1.0)).xz;\n" + (opts.sway || opts.leaf ? SWAY_GLSL : INST_GLSL),
+        "#include <begin_vertex>\n\tvTex = tex;\n\tvSuv = suv;\n\tvSP = position;\n\tvSN = normal;\n\tvLP = position;\n\tvLN = normal;\n#ifdef FUR\n\tvLP = position.xzy;\n\tvLN = normal.xzy;\n#endif\n\tvWXZ = (modelMatrix * vec4(position, 1.0)).xz;\n" + (opts.sway || opts.leaf ? SWAY_GLSL : INST_GLSL) + NUVEM_COR,
       );
     // chão: a normal vem da inclinação do relevo (encosta iluminada / na sombra)
     if (opts.ground)
@@ -326,7 +348,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
       );
     sh.uniforms.uCamD = LOOK.uCamD;
     sh.uniforms.uSome = opts.some ?? INTEIRO;
-    sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nuniform float uSome;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + (opts.char ? DETAIL_GLSL + SURF_GLSL : opts.leaf ? "varying float vTex;\n" : "varying float vTex;\n" + SURF_GLSL + (opts.ground ? GROUND_GLSL : "")) + sh.fragmentShader.replace(
+    sh.fragmentShader = "uniform float uTime;\nuniform float uCamD;\nuniform float uSome;\nvarying float vWY;\nvarying vec2 vWXZ;\n" + (opts.char ? DETAIL_GLSL + SURF_GLSL : opts.leaf ? "varying float vTex;\n" : "varying float vTex;\n" + SURF_GLSL + (opts.ground ? NUVEM_GLSL + GROUND_GLSL : "")) + sh.fragmentShader.replace(
       "#include <color_fragment>",
       opts.ground
         ? "#include <color_fragment>\n\tdiffuseColor.rgb = groundColor(diffuseColor, vMapUv);"
