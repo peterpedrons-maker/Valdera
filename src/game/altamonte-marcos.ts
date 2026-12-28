@@ -97,13 +97,13 @@ function torre(S: Site, x: number, z: number, R: number, H: number, seed: number
   return p;
 }
 function castelo(S: Site) {
-  const [cx] = N.castelo, zf = -306, zb = -334, x0 = -48, x1 = 8, p: Geo[] = [], r = rng(8301);
+  const [cx] = N.castelo, zf = -306, zb = -334, x0 = -48, x1 = 8, BR = -3, p: Geo[] = [], r = rng(8301);
   // muralha com ameias; a da frente é a que se vê
   const lado = (ax: number, az: number, bx: number, bz: number, H: number) => {
     const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / 2), ry = Math.atan2(-(bz - az), bx - ax);
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u;
-      if (Math.abs(x - cx) < 3.4 && az === zf && bz === zf) continue;
+      if ((Math.abs(x - cx) < 3.4 || Math.abs(x - BR) < 3) && az === zf && bz === zf) continue;
       p.push(...mv([wall(L / n + 0.03, H, 1.7, SURF.cantaria, PE, PET, [0, H / 2, 0], 0.04), wall(L / n + 0.03, 0.8, 1.95, SURF.cantaria, "#76726a", "#a29e94", [0, 0.4, 0], 0.05), pedra(L / n + 0.03, 0.24, 2, [0, H + 0.08, 0], [0, 0, 0], 2), wall(0.95, 0.85, 0.5, SURF.cantaria, PE, PET, [0, H + 0.6, 0.68], 0.05)], x, z, ry));
       S.block(x, z + AZ, 1), sombra(S, x, z, 2.4, 0.75);
     }
@@ -131,8 +131,32 @@ function castelo(S: Site) {
   p.push(tube([[cx + 9, 7.4, zf + 1.4], [cx + 16, 6.9, zf + 1.5], [cx + 25, 7.8, zf + 1.4]], [0.02, 0.02, 0.02], "#a89060", "#d0ba88", 5)); for (let i = 0; i < 7; i++) p.push(pano(0.7, 0.8 + (i % 3) * 0.25, 0.03, ["#e0d4bc", VELHO, "#c8a07a", "#e8e0d0"][i % 4], [cx + 10.6 + i * 1.8, 6.7 - Math.sin(i * 0.5) * 0.2, zf + 1.5], [0, 0, (r() - 0.5) * 0.1], "#f4ecd8"));
   add(S, p); p.length = 0;
   // fosso seco: borda de pedra e o fundo escuro, com o que jogaram da muralha
-  for (const s of [-1, 1]) { const X = cx + s * 16.6; p.push(pc(box(25, 0.03, 3), "#42342a", [X, 0.03, zf + 5], { surf: SURF.terra, top: "#5a4838" }), chato(box(25, 0.02, 0.9), "#241c18", [X, 0.045, zf + 3.9])); for (let i = 0; i < 17; i++) p.push(pedra(1.5, 0.34, 0.5, [X - 12 + i * 1.5, 0.14, zf + 6.7], [0, (r() - 0.5) * 0.12, 0], i)); for (let i = 0; i < 6; i++) p.push(matacao(X - 10 + i * 4 + r(), 0, zf + 4.6 + r(), 0.35 + r() * 0.3, 8320 + i)); p.push(...barris(X - 6, zf + 5, 2, 8330 + s), ...cadeira(X + 4, zf + 5.2, 2.4)); for (let i = -12; i <= 12; i++) S.block(X + i, zf + 5 + AZ, 1.1); }
-  mole(S, p);
+  for (const s of [-1, 1]) { const X = cx + s * 16.6; p.push(pc(box(25, 0.03, 3), "#42342a", [X, 0.03, zf + 5], { surf: SURF.terra, top: "#5a4838" }), chato(box(25, 0.02, 0.9), "#241c18", [X, 0.045, zf + 3.9])); for (let i = 0; i < 17; i++) p.push(pedra(1.5, 0.34, 0.5, [X - 12 + i * 1.5, 0.14, zf + 6.7], [0, (r() - 0.5) * 0.12, 0], i)); for (let i = 0; i < 6; i++) p.push(matacao(X - 10 + i * 4 + r(), 0, zf + 4.6 + r(), 0.35 + r() * 0.3, 8320 + i)); p.push(...barris(X - 6, zf + 5, 2, 8330 + s), ...cadeira(X + 4, zf + 5.2, 2.4)); for (let i = -12; i <= 12; i++) if (Math.abs(X + i - BR) > 2.4) S.block(X + i, zf + 5 + AZ, 1.1); }
+  mole(S, p), brecha(S, BR, zf);
+}
+// a brecha: a pedra da catapulta entrou aqui e parou lá dentro, na cozinha. É a porta do Castelo dos Desertores (data/castelo.ts). A muralha
+// desce em degrau quebrado dos dois lados, o entulho encheu o fosso, e quem mora dentro escorou, varreu a passagem e pendurou uma lanterna
+function brecha(S: Site, bx: number, zf: number) {
+  const p: Geo[] = [], r = rng(8377), PE = "#8e8a82", PET = "#bab6ac", D = "#100c0a";
+  // o miolo do muro: escuro no fundo, e pedra partida em volta, cada fiada mais curta que a de baixo
+  p.push(chato(box(5.2, 3.7, 0.5), D, [bx, 1.85, zf - 0.7]), wall(6.2, 1.2, 1.5, SURF.cantaria, PE, PET, [bx, 4.2, zf - 0.1], 0.05));
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const w = 1.5 - Math.abs(i - 2) * 0.16 + r() * 0.3, h = 0.62; p.push(wall(w, h - 0.03, 1.6 + r() * 0.24, SURF.cantaria, i % 2 ? PE : "#827e76", PET, [bx + s * (3.1 - w / 2 - (i > 3 ? (i - 3) * 0.38 : 0)), h / 2 + i * h, zf + (r() - 0.5) * 0.12], 0.07)); }
+  for (let i = 0; i < 6; i++) p.push(wall(0.7 + r() * 0.5, 0.4 + r() * 0.7, 1.4, SURF.cantaria, PE, PET, [bx - 2.6 + i * 1.04, 4.9 + Math.abs(i - 2.5) * 0.2, zf + (r() - 0.5) * 0.2], 0.08));
+  // rachadura subindo do buraco
+  p.push(tube([[bx + 1.2, 3.6, zf + 0.86], [bx + 1.7, 4.1, zf + 0.9], [bx + 1.5, 4.6, zf + 0.9], [bx + 2.1, 5.2, zf + 0.9]], [0.05, 0.045, 0.035, 0.015], "#3a3430", "#4a423c", 5));
+  // escoras de porta velha, e a verga de viga
+  p.push(viga(4.4, 0.34, 0.5, [bx, 3.4, zf + 0.75], [0, 0, 0.04], "#5a4028", "#8a6644")); for (const s of [-1, 1]) p.push(viga(0.3, 3.4, 0.34, [bx + s * 1.95, 1.7, zf + 0.82], [0, 0, s * -0.05], "#664a30", "#946e48"), viga(0.22, 2.2, 0.22, [bx + s * 2.5, 1.05, zf + 1.2], [0.2, 0, s * 0.45], "#5a4028", "#8a6644"));
+  // entulho por cima do fosso: rampa de terra batida no meio, bloco caído dos lados
+  p.push(pc(box(4.6, 0.16, 6.6), "#54443a", [bx, 0.07, zf + 3.6], { surf: SURF.terra, top: "#7c6a58" }));
+  for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = zf + 1 + r() * 6.6, x = bx + s * (2.1 + r() * 2), k = 0.3 + r() * 0.42; p.push(wall(k * 1.7, k, k * 1.1, SURF.cantaria, i % 3 ? PE : "#7a766e", PET, [x, k * 0.42, z], 0.09).rotateY(0)); }
+  for (let i = 0; i < 9; i++) p.push(matacao(bx + (i % 2 ? 1 : -1) * (2.5 + r() * 1.7), 0, zf + 1.4 + r() * 5.4, 0.3 + r() * 0.3, 8380 + i));
+  // o pavês de campainha: tranca de quem não tem porta. E a contagem dos dias, riscada na escora
+  p.push(...mv(escudo(0, 0, 0, AZUL), bx - 2.9, 0.72, zf + 1.5, 0.25)); for (let i = 0; i < 12; i++) p.push(chato(box(0.02, 0.16, 0.01), "#e8dcc4", [bx + 1.83 + (i % 4) * 0.06, 2.3 - Math.floor(i / 4) * 0.24, zf + 1.0]));
+  p.push(ferro(cyl(0.02, 0.02, 0.5, 5), [bx + 1.1, 3.05, zf + 0.98]), chato(cyl(0.12, 0.12, 0.24, 8), "#ffb648", [bx + 1.1, 2.7, zf + 0.98], [0, 0, 0], "#fff0b8"), ferro(cyl(0.05, 0.15, 0.1, 8), [bx + 1.1, 2.87, zf + 0.98]));
+  S.lamps.push([bx + 1.1, 2.6, zf + 1.6 + AZ]);
+  add(S, p), sombra(S, bx, zf + 1.4, 3.4, 0.6);
+  for (const x of [-3, -2.4, 2.4, 3]) for (let z = 0; z <= 5; z++) S.block(bx + x, zf + 1 + z + AZ, 0.6);
+  for (let x = -3; x <= 3; x++) S.block(bx + x, zf + AZ, 1.1);
 }
 // ------------------------------------------------------------------ Portão do Conde: onde ele espera que abram
 function portao(S: Site) {
