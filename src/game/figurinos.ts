@@ -1,7 +1,7 @@
 import { type Appearance, type Ctx, type Equipment, type Item, capeBody, naCapa, pontoCapa } from "./gear";
 import type { HandPose } from "./articulation";
 import {
-  H, PAR, aba, aljava, aro, bicos, bolsas, bota, calca, calota, cadeia, casaco, chaves, cinto, copa, coifa, corda, correia, corrente, correnteNo, crina, elmo, escamas, escarcela, franja, golaAlta, golaPele, laminas, lenco, luva, manga, mangaLonga, manto, nasal, ombroPele, orelheiras, onTorso, pelo, pena, placa, rebites, saiote, shade, tachas, vest, xadrez, type V3,
+  H, PAR, pala, strap, aba, aljava, aro, bicos, bolsas, bota, calca, calota, cadeia, casaco, chaves, cinto, copa, coifa, corda, correia, corrente, correnteNo, crina, elmo, escamas, escarcela, franja, golaAlta, golaPele, laminas, lenco, luva, manga, mangaLonga, manto, nasal, ombroPele, orelheiras, onTorso, pelo, pena, placa, rebites, saiote, shade, tachas, vest, xadrez, type V3,
 } from "./oficina";
 import { cara } from "./bichos/figura";
 import { mvAll } from "./bichos/base";
@@ -424,6 +424,79 @@ const F: Record<string, Figurino> = {
       c.hat.push(ell(H(0.01, 0.235, -0.025), [0.16, 0.062, 0.165], V, 0.02), ring(H(0, 0.185, -0.012), 0.127, 0.02, VD, 0.006, { sz: 1.1 } as Partial<Prim>), ell(H(0, 0.198, 0.11), [0.1, 0.012, 0.06], VD, 0.006), cone(H(0.01, 0.29, -0.03), H(0.02, 0.33, -0.035), 0.012, 0.007, VD, 0.004), cone(H(-0.13, 0.13, 0.06), H(-0.135, 0.16, -0.08), 0.0085, 0.0085, "#c03a2a", 0.001));
       for (const s of PAR) { for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * PI, b = ((i + 1) / 10) * 2 * PI, q = (t: number): V3 => H(0.045 * s + sin(t) * 0.03, 0.098 + cos(t) * 0.026, 0.138); c.hat.push(cone(q(a), q(b), 0.0055, 0.0055, O, 0.001)); } c.hat.push(cone(H(0.075 * s, 0.1, 0.136), H(0.13 * s, 0.115, 0.02), 0.005, 0.005, O, 0.001), ell(H(0.046 * s, 0.15, 0.12), [0.034, 0.013, 0.016], "#8a9a5a", 0.006)); }
       c.hat.push(cone(H(-0.015, 0.1, 0.14), H(0.015, 0.1, 0.14), 0.005, 0.005, O, 0.001));
+    },
+  },
+  // ------------------------------------------------------------ Castelo dos Desertores
+  // Fabrício: gordo de guardar, não de comer. Avental com a conta riscada a carvão, queijo nas costas, chave de tudo, touca de linho
+  fabricio: {
+    app: A({ skin: "#d8a688", hair: "calvo", hair1: "#8a7e70", hair2: "#c8bfae", beard: "none", shirt: "#e2dac6", pants: "#4c4e58" }), porte: 1.42, cabeca: 1.14,
+    veste: (c) => {
+      const AV = "#cfc2a4", AVD = "#97866a", AZ = "#3f5a92", AZD = "#24375e", CD = "#46301f", QJ = "#e2a63c", QL = "#f6d684", VM = "#b03a34", CV = "#2a2622";
+      calca(c, { m: "#4c4e58", joelho: CD, larga: true }), bota(c, { m: CD, alta: true, boca: AVD, ponta: "#2a2018", fivela: AC });
+      vest(c, AZ, 1.06), c.torso.push(ell(P("spine", 0, 0.02, 0.05), [0.19, 0.17, 0.165], AZ, 0.05), ell(P("hips", 0, 0.06, 0.045), [0.18, 0.1, 0.155], AZ, 0.05));
+      // avental de linho, peitilho e saia, com a conta em grupos de cinco
+      c.torso.push(paint(box(P("chest", 0, -0.02, 0.2), [0.115, 0.17, 0.13], AV, 0.004)), paint(box(P("spine", 0, 0.0, 0.2), [0.17, 0.12, 0.14], AV, 0.004)));
+      saiote(c, AV, AVD, 0.66, 0.196, 1, 0.12, [[-0.95, 0.95]]), saiote(c, AZ, AZD, 0.5, 0.19, 2, 0.12, [[0.98, PI * 2 - 0.98]]);
+      for (const s of PAR) strap(c, [["chest2", 0.105 * s, 0.09], ["chest", 0.1 * s, 0.09]], 0.017, AVD, 1);
+      for (const [b, x0, y] of [["chest", -0.075, 0.05], ["chest", 0.015, 0.05], ["chest", -0.075, -0.02], ["chest", 0.015, -0.02]] as [string, number, number][]) { for (let i = 0; i < 4; i++) c.trim.push(cone(onTorso(c, b, x0 + i * 0.016, y + 0.022, 1, 0.004), onTorso(c, b, x0 + i * 0.016, y - 0.02, 1, 0.004), 0.004, 0.004, CV, 0)); c.trim.push(cone(onTorso(c, b, x0 - 0.008, y - 0.016, 1, 0.006), onTorso(c, b, x0 + 0.056, y + 0.018, 1, 0.006), 0.004, 0.004, VM, 0)); }
+      cinto(c, CD, AC, 0.2, null), chaves(c, AC);
+      for (let i = 0; i < 4; i++) c.trim.push(ring(P("hips", 0.165 + (i % 2) * 0.02, -0.02 - i * 0.012, 0.11 - i * 0.035), 0.026, 0.007, i % 2 ? G : AC, 0.001), cone(P("hips", 0.17 + (i % 2) * 0.02, -0.04 - i * 0.012, 0.115 - i * 0.035), P("hips", 0.182 + (i % 2) * 0.02, -0.14 - i * 0.014, 0.118 - i * 0.035), 0.0085, 0.008, i % 2 ? G : AC, 0.001));
+      // roda de queijo e trouxa, amarradas nas costas com corda
+      const q = (x: number, y: number, z: number): V3 => P("chest", x, y, z);
+      c.trim.push(cone(q(0, -0.02, -0.17), q(0, -0.01, -0.29), 0.17, 0.17, QJ, 0.008, { fac: 22, reto: true } as Partial<Prim>), cone(q(0, -0.01, -0.285), q(0, -0.01, -0.296), 0.15, 0.148, QL, 0.004, { fac: 22, reto: true } as Partial<Prim>), carve(cone(q(0.03, 0.0, -0.25), q(0.13, 0.12, -0.33), 0.035, 0.07, QL), 0.004), ...[[0.05, -0.07], [-0.07, 0.03], [-0.03, -0.09]].map(([x, y]) => paint(ell(q(x, y, -0.296), [0.02, 0.018, 0.02], "#b0761e"))), cone(q(-0.18, 0.17, -0.17), q(0.18, 0.17, -0.17), 0.075, 0.075, "#a8946c", 0.02));
+      for (const x of [-0.09, 0.09]) c.trim.push(cone(q(x, 0.25, -0.17), q(x, -0.19, -0.3), 0.012, 0.012, AVD, 0.003));
+      manga(c, "#e2dac6", AVD, 1.2), luva(c, { m: "#e2dac6", mao: "#d8a688", tiras: CD, curta: true });
+      c.pad.push(ell(P("padL", 0.0, -0.01, 0), [0.1, 0.062, 0.104], AZD, 0.016), ell(P("padL", 0.01, 0.03, 0), [0.07, 0.036, 0.078], AZ, 0.01));
+      // touca de linho com aba dobrada, toco de carvão na orelha, bigode de guidão e suíça
+      copa(c, AV, [[0, 0.2, -0.014, 0.134], [0, 0.27, -0.03, 0.118], [0.05, 0.31, -0.08, 0.07], [0.1, 0.27, -0.13, 0.03]], 0.03), aro(c, AVD, 0.186, 0.021, 0.132), aro(c, AV, 0.206, 0.014, 0.132);
+      c.hat.push(cone(H(0.125, 0.15, 0.06), H(0.13, 0.17, -0.06), 0.009, 0.009, CV, 0.001));
+      for (const s of PAR) cadeia(c.hat, [[H(0.006 * s, 0.062, 0.138), 0.021], [H(0.05 * s, 0.048, 0.132), 0.02], [H(0.094 * s, 0.056, 0.108), 0.013], [H(0.122 * s, 0.088, 0.09), 0.004]], ["#a89c8a", "#c8bfae"], 0.005), c.hat.push(ell(H(0.108 * s, 0.085, 0.03), [0.018, 0.05, 0.036], "#a89c8a", 0.012));
+      c.hat.push(ell(H(0, 0.0, 0.06), [0.088, 0.045, 0.075], c.a.skin, 0.03));
+    },
+  },
+  // Anselma: o tambor vai no quadril; lã nos ouvidos, olheira de um ano, dedo enfaixado, casaca de tambor-mor sem um botão
+  anselma: {
+    app: A({ female: true, skin: "#c4957a", hair: "braid", hair1: "#7a4a34", hair2: "#b87a54", shirt: "#d8d0bc", pants: "#e0d8c4" }), porte: 1.14, cabeca: 1.2,
+    veste: (c) => {
+      const M = "#8e3a34", MD = "#5a2222", OU = "#d8b050", OD = "#9a7430", AZ = "#3f5a92", CO = "#e8d8b4", CD = "#46301f", FX = "#e6dfcf", LA = "#f6f0e2";
+      calca(c, { m: "#c8c0ae", joelho: "#a89c88", tiras: CD }), bota(c, { m: CD, alta: true, boca: M, ponta: "#2a1c14", aneis: [OU, 1], fivela: OU });
+      vest(c, M, 1.0), casaco(c, M, MD, OU, 3), alamares(c, OU, 4, 0.072), golaAlta(c, MD, OU, 0.012), saiote(c, M, OU, 0.6, 0.15, 2, 0.16, [[0.7, PI * 2 - 0.7]]), saiote(c, AZ, OU, 0.36, 0.152, 1, 0.1, [[-0.6, 0.6]]), cinto(c, CD, OU, 0.158, null);
+      // talabarte largo que segura o tambor
+      strap(c, [["chest2", -0.12, 0.09], ["chest", -0.02, 0.03], ["spine", 0.1, 0.0]], 0.034, CO, 1), strap(c, [["chest2", -0.12, 0.09], ["chest", -0.02, 0.03], ["spine", 0.1, 0.0]], 0.034, CO, -1);
+      // o tambor: casco azul com o brasão riscado, aro vermelho, corda em V, pele com a mancha de um ano no meio
+      const e = (x: number, y: number, z: number): V3 => P("hips", 0.05 + x, -0.045 + y + z * 0.18, 0.315 + z - y * 0.18), D = { fac: 24, reto: true } as Partial<Prim>;
+      c.trim.push(cone(e(0, -0.17, 0), e(0, 0.1, 0), 0.158, 0.158, AZ, 0.004, D), cone(e(0, 0.085, 0), e(0, 0.125, 0), 0.172, 0.172, M, 0.003, D), cone(e(0, -0.2, 0), e(0, -0.16, 0), 0.172, 0.172, M, 0.003, D), cone(e(0, 0.12, 0), e(0, 0.131, 0), 0.156, 0.156, CO, 0.002, D), ell(e(0, 0.131, 0.01), [0.07, 0.006, 0.062], "#a88a60", 0.001));
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI, b = a + PI / 9, d = a + (2 * PI) / 9, r = 0.168, t = (k: number, y: number): V3 => e(sin(k) * r, y, cos(k) * r); c.trim.push(cone(t(a, 0.09), t(b, -0.165), 0.0065, 0.0065, CO, 0.001), cone(t(b, -0.165), t(d, 0.09), 0.0065, 0.0065, CO, 0.001), ell(t(b, -0.03), [0.013, 0.02, 0.013], CD, 0.001)); }
+      c.trim.push(ell(e(0, -0.03, 0.155), [0.05, 0.058, 0.014], AL, 0.003)); for (const s of PAR) c.trim.push(cone(e(-0.05 * s, 0.03, 0.17), e(0.05 * s, -0.09, 0.17), 0.0065, 0.0065, "#c8352e", 0));
+      manga(c, M, OU, 1.0), mangaLonga(c, M, MD, 0.07, OU), luva(c, { m: FX, mao: FX, tiras: "#b8ac94", curta: true }), dragona(c, OU, OD);
+      // barretina de tambor-mor amassada, cordão, pena partida; lã no ouvido e olheira
+      copa(c, MD, [[0, 0.2, -0.012, 0.13], [0.004, 0.33, -0.022, 0.122]], 0.01), c.hat.push(cone(H(0.004, 0.33, -0.02), H(0.006, 0.36, -0.024), 0.135, 0.138, M, 0.006, { fac: 22, reto: true } as Partial<Prim>), carve(ell(H(-0.12, 0.3, 0.06), [0.05, 0.05, 0.05], MD), 0.012), ell(H(0, 0.265, 0.118), [0.036, 0.042, 0.012], AL, 0.003)), pala(c, CD, 0.075, 0.196), aro(c, OU, 0.212, 0.011, 0.132);
+      cadeia(c.hat, [[H(-0.12, 0.32, 0.03), 0.008], [H(-0.06, 0.24, 0.125), 0.009], [H(0.02, 0.225, 0.14), 0.009], [H(0.1, 0.27, 0.09), 0.008]], [OU, OD], 0.002);
+      cadeia(c.hat, [[H(0.05, 0.35, 0.05), 0.012], [H(0.06, 0.46, 0.04), 0.03], [H(0.075, 0.52, 0.02), 0.024], [H(0.15, 0.5, 0.0), 0.022], [H(0.19, 0.43, -0.01), 0.004]], ["#f0e8d6", "#d8ccb2"], 0.01);
+      for (const s of PAR) c.hat.push(ell(H(0.112 * s, 0.1, 0.0), [0.02, 0.026, 0.024], LA, 0.006), paint(ell(H(0.043 * s, 0.1, 0.12), [0.022, 0.009, 0.03], "#7a4e52")));
+    },
+  },
+  // Tomás: gibão bordado da casa por baixo de couraça de soldado, brasão riscado, capa de baile virada do avesso, o elmo do irmão no cinto
+  tomas: {
+    app: A({ skin: "#d6a98c", hair: "medio", hair1: "#4a3024", hair2: "#8a5e44", beard: "short", shirt: "#e4dcca", pants: "#2e3650" }), porte: 1.16, cabeca: 1.18,
+    veste: (c) => {
+      const AZ = "#3a5390", AZD = "#22335c", PR = "#9fabbd", PRD = "#667184", PL = "#cfd9e6", VM = "#b03a34", VD = "#74241f", C = "#6a4630", CD = "#3c281c", FO = "#8794b4";
+      calca(c, { m: "#2e3650", coxa: PRD, joelho: PR, canela: CD, e: PL }), bota(c, { m: CD, alta: true, boca: PRD, ponta: PR, aneis: [C, 2], fivela: PR });
+      vest(c, AZ, 1.0), placa(c, PR, PRD, PL, "quina");
+      // brasão riscado três vezes, por ele mesmo
+      peito(c, 0, 0.055, [0.052, 0.062, 0.012], AZ, 0.006), peito(c, 0, 0.055, [0.016, 0.05, 0.012], PL, 0.012); for (const [a, b] of [[-0.06, 0.12], [0.06, 0.11], [-0.075, 0.075]]) c.trim.push(cone(onTorso(c, "chest", a, b, 1, 0.022), onTorso(c, "chest", -a * 0.9, b - 0.115, 1, 0.022), 0.0065, 0.004, "#c8352e", 0));
+      golaAlta(c, AZD, PR, 0.016), saiote(c, AZ, PR, 0.6, 0.156, 2, 0.15, [[0.5, PI * 2 - 0.5]]), saiote(c, AZD, PRD, 0.4, 0.16, 3, 0.11, [[-0.45, 0.45]]), cinto(c, CD, PR, 0.166, null), escarcela(c, [PR, PRD, PR], 3);
+      // faixa vermelha dos que voltaram, atravessada
+      strap(c, [["chest2", 0.13, 0.09], ["chest", 0.0, 0.02], ["spine", -0.13, 0.0]], 0.03, VM, 1), strap(c, [["chest2", 0.13, 0.09], ["chest", 0.0, 0.02], ["spine", -0.13, 0.0]], 0.03, VM, -1);
+      for (const [x, l] of [[-0.17, 0.26], [-0.145, 0.2]]) c.trim.push(cone(P("hips", x, 0.03, 0.07), P("hips", x - 0.03, 0.03 - l, 0.1), 0.026, 0.012, x < -0.16 ? VM : VD, 0.006, { sz: 0.5 } as Partial<Prim>));
+      // o elmo do Rodrigo, preso no quadril
+      const q = (x: number, y: number, z: number): V3 => P("hips", 0.2 + x, -0.1 + y, -0.02 + z);
+      c.trim.push(ell(q(0, 0, 0), [0.075, 0.09, 0.085], PR, 0.008), box(q(0.03, -0.01, 0.075), [0.05, 0.008, 0.02], "#1c1a22", 0.002, [0, 0.4, 0]), cone(q(0, 0.08, 0.05), q(0, 0.08, -0.07), 0.01, 0.012, PL, 0.004), cone(q(-0.03, 0.05, 0), P("hips", 0.15, 0.03, 0), 0.009, 0.009, C, 0.002), carve(ell(q(0.05, 0.05, 0.04), [0.03, 0.03, 0.03], PRD), 0.006));
+      mangaLonga(c, AZ, PR, 0.068, PRD), luva(c, { m: PR, e: PL, mao: CD, placa: PRD, dorso: PR }), laminas(c, [PR, PRD, PR], 1.02, PL, 0.046);
+      capa(c, AZD, FO, 0.9, { hem: 0.05, flare: 0.3, ragged: true }, PR);
+      // diadema de herdeiro que ele não tirou, cicatriz no queixo, cabelo caindo
+      aro(c, PR, 0.186, 0.0125, 0.129), c.hat.push(ell(H(0, 0.19, 0.133), [0.016, 0.02, 0.01], "#4a78c8", 0.001), cone(H(0.055, 0.04, 0.115), H(0.03, -0.012, 0.115), 0.006, 0.004, "#a85a4a", 0.001));
+      for (const s of PAR) cadeia(c.hat, [[H(0.045 * s, 0.235, 0.1), 0.03], [H(0.1 * s, 0.17, 0.095), 0.026], [H(0.122 * s, 0.08, 0.06), 0.021], [H(0.125 * s, 0.0, 0.045), 0.006]], ["#4a3024", "#6a4634"], 0.012);
     },
   },
   // ------------------------------------------------------------ Casulos do Breu

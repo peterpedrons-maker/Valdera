@@ -515,6 +515,40 @@ def casulos():
     c.cama(4, A, 55, 3, 38), c.cama(12, B, 57, 3, 46), c.cama(20, A, 55, 3, 42), c.cama(28, A2, 55, 3, 38)
     return m
 
+def castelo():
+    # a mesma marcha de Altamonte, de quem voltou dela: em menor, devagar, atrás de uma parede. O tambor da ronda não para nunca. Em cima dele
+    # gente vivendo há um ano no mesmo lugar: viola, um clarinete que assobia a marcha e esquece o fim, a sanfona velha do salão
+    m = Musica("castelo", 76, 4, 36, 97, "salao", -22)
+    A = "Em | Em | C | G | Am | Em | B | B"
+    B = "G | D | Em | C | Am | Em | F#m | B"
+    a = "E4:1.5 F#4:.5 G4:1 B4:1 | G4:2 E4:2 | E4:1.5 G4:.5 C5:2 | B4:3 r:1 | C5:1.5 B4:.5 A4:1 C5:1 | B4:2 G4:1 E4:1 | F#4:1.5 A4:.5 B4:2 | r:4"
+    b = "D5:1 B4:1 G4:2 | A4:1.5 B4:.5 A4:1 F#4:1 | G4:3 E4:1 | E4:2 G4:2 | C5:1 A4:1 E4:2 | B4:1.5 A4:.5 G4:1 E4:1 | C#5:2 A4:1 F#4:1 | D#4:2 r:2"
+    for x, y in ((A, a), (B, b)): confere("castelo", 0, x, y, 4)
+    # a ronda: uma batida funda e três miúdas, trinta e seis compassos sem falhar
+    t = m.parte(116, -26, 0.1, 0.6)
+    for c in range(36):
+        for q, v in ((0, 78), (2, 46), (3, 52), (3.5, 38)): t.n(c * 4 + q, .8, 38 if q == 0 else 42, v)
+    # a viola de quem está de folga
+    v = m.parte(24, -23.5, -0.3, 0.35)
+    ar = [(0, 0, 1.1), (1, 2, .7), (1.5, 3, .7), (2, 1, .9), (3, 3, .7), (3.5, 2, .6)]
+    v.dedilha(2, "Em | Em", ar, 40, 50, 1.8), v.dedilha(4, A, ar, 40, 58, 1.8), v.dedilha(12, B, ar, 40, 60, 1.8), v.dedilha(20, A, ar, 40, 58, 1.8), v.dedilha(28, A, ar, 40, 52, 1.8)
+    # quem assobia a marcha: clarinete, e no fim da frase ninguém completa
+    cl = m.parte(71, -22.5, 0.2, 0.5, agudo=4200)
+    cl.canto(4, a, 70), cl.canto(28, a, 60)
+    # a dança do salão: a sanfona e a rabeca, longe
+    sf = m.parte(21, -26.5, -0.15, 0.6, agudo=3600)
+    sf.canto(12, b, 66)
+    ra = m.parte(110, -25, 0.32, 0.55, agudo=5000)
+    ra.canto(12, b, 62, -1), ra.canto(20, a, 72)
+    # a trompa do cerco, do outro lado do muro. Podia ser verdade
+    tr = m.parte(60, -28, -0.45, 0.85, agudo=2600)
+    tr.canto(11, "r:2 B3:.75 B3:.25 E4:1", 60), tr.canto(27, "r:2 B3:.75 B3:.25 E4:1", 56)
+    vc = m.parte(42, -25.5, -0.05, 0.4)
+    vc.baixo(4, A, [(0, "r", 3.9, 1)], 36, 54), vc.baixo(12, B, [(0, "r", 1.9, 1), (2, "q", 1.9, .75)], 36, 60), vc.baixo(20, A, [(0, "r", 3.9, 1)], 36, 62)
+    c = m.parte(48, -30, 0, 0.6)
+    c.cama(12, B, 55, 3, 44), c.cama(20, A, 55, 3, 52)
+    return m
+
 def chefe():
     m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
     A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
@@ -624,4 +658,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

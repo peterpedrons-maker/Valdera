@@ -16,6 +16,7 @@ export const VOZ = {
   felino: "felino felino*.8^1.15 felino*.7^1.35 felino^.78 -",
   corvo: "corvo asa corvo*.7^1.2 corvo^.75 corvo*.6",
   ave: "ave asa ave*.7^1.2 ave^.78 ave*.5",
+  ganso: "pato*1.2^.6 pato*1.1^.68 pato^.78 pato^.5 pato*.5^.66",
   morcego: "morcego morcego*.8^1.1 morcego*.7^1.2 morcego^.8 -",
   inseto: "inseto inseto*.9^1.15 casca*.5^1.2 casca^1.1 inseto*.5",
   aranha: "aranha aranha*.8^1.15 casca*.6^1.1 casca -",
@@ -78,7 +79,7 @@ const FAMILIA: Record<string, string> = {
   ogro: "ogro:1 ogro-atirador:1.1 ogro-filhote:1.7 capataz:.8 troll-gelo:.8 troll-arremessador:.85 xama-troll:1 avo-trolls:.62 brutamontes:1.35 cobaia:1.1",
   osso: "esqueleto:1 cao-ossos:1.4 rei-ossudo:.7",
   vulto: "vulto-nevasca:1 vulto-partido:.8 devorador:.5 vela:1.5 lampiao:1.3 morvan:.7",
-  pedra: "jacente:.95 rocha-rolante:1.2 golem-sal:.9 golem-sal-menor:1.4 bloco-vivo:1.1 golem-pedra:.8 guardiao-pedra:.75 anjo-pedra:.9 estatua-viva:.9 colosso-basalto:.5 coracao-pedra:.55 broca:.7 rebolo:1.25 casal:.65",
+  pedra: "jacente:.95 rocha-rolante:1.2 golem-sal:.9 golem-sal-menor:1.4 bloco-vivo:1.1 golem-pedra:.8 guardiao-pedra:.75 anjo-pedra:.9 estatua-viva:.9 colosso-basalto:.5 coracao-pedra:.55 broca:.7 rebolo:1.25 casal:.65 escorpiao-muralha:.9",
   metal: "golem-ferro:.8 carrinho:1.3 ancora:.7 corrente:1.4 tenaz:1.2 automato:1 armadura-vazia:1 carroca-guerra:.7 fole:1.1",
   planta: "espinheiro:1 tronco-vivo:.7 cogumelo:1.4 planta-boca:.9 arbusto-chamas:1.1 rosa-brava:.7",
   palha: "espantalho:1 boneco-treino:1.1 abobora:1.2 joao-palha:.8",
@@ -98,8 +99,9 @@ const FAMILIA: Record<string, string> = {
   carretel: "carretel-solto:1",
   sono: "mal-acordado:.95 cacador-dormindo:1.05 armadeiro:1.12",
   irmao: "irmao-vela:1 coralista:1.18",
-  homem: "trinco:.74 cunha:.9 homem-bau:1.18 elias:1.06 celestino:1.14 honorio:.84 varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95 tiburcio:.82 olegario:.9 serrador:.88 breeiro:1.05 vigia-dentro:1 gaspar:.86 quirino:1.04",
-  mulher: "ferrugem:.9 sarnai:.96 nalva:1.08 brites:.9 balbina:1.02 damasia:.84 ensacadora:.95 dorvalina:.98 leocadia:.8",
+  ganso: "ganso-guarda:1",
+  homem: "trinco:.74 cunha:.9 homem-bau:1.18 elias:1.06 celestino:1.14 honorio:.84 varro:1.04 conde:.98 khaled:.93 mestre-bigorna:.8 centuriao:.86 camareiro:1.12 rangel:.9 boldo:.76 arslan:.95 tiburcio:.82 olegario:.9 serrador:.88 breeiro:1.05 vigia-dentro:1 gaspar:.86 quirino:1.04 sentinela-cerco:.9 piqueiro:1 besteiro-seteira:1.05 racionado:1.16 caldeireiro:.84 fabricio:.82 quadrado:.9 tomas:1.06",
+  mulher: "ferrugem:.9 sarnai:.96 nalva:1.08 brites:.9 balbina:1.02 damasia:.84 ensacadora:.95 dorvalina:.98 leocadia:.8 anselma:.92",
 };
 const DE: Record<string, [Familia, number]> = {};
 for (const [f, l] of Object.entries(FAMILIA) as [Familia, string][]) for (const q of l.split(" ")) { const [id, k] = q.split(":"); DE[id] = [f, +k]; }

@@ -83,6 +83,18 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   "cacador-dormindo": { "": "arco*1.1 flecha-passa@.03*.8 fio@.05*.5^1.2" },
   armadeiro: { "": "armadilha*1.1 passo-terra@.03*.6" },
   "carretel-solto": { "": "tronco*.8^1.3 corda@.03*.6^1.2" },
+  // ---- Castelo dos Desertores: ferro de balança, comida seca, escudo com escudo, tambor de couro e a corrente da ponte
+  fabricio: { romana: "corrente*.9^1.15 pancada-forte@.03^.9 metal@.05*.8^.75", fatia: "corte*.9^1.2 ar@.03 madeira@.07*.6^1.3", prateleira: "madeira-quebra*1.1 pancada@.04*1.2^.7 talheres@.08*.8", conta: "corrente*1.1 metal@.05*.6^1.3 metal@.12*.6^1.2 metal@.19*.6^1.1", "falta>": "ferro-cai*1.2^.85 chao@.02*1.1", racao: "pancada*1.2^.65 palha@.04*1.2", tranca: "ferro-cai*.9^1.1 portao@.05*.9 corrente@.1*.6" },
+  quadrado: { fecha: "escudo*1.3 escudo@.05*1.1^.9 passo-pedra@.02*1.6", avanca: "passo-pedra*2^.8 passo-pedra@.14*2^.75 escudo@.2*1.3^.8 pancada-forte@.22", piques: "madeira*1.2 lamina@.03 corte@.05*.7^1.1", "meia-volta": "veste-ferro*1.4 corte-forte@.05 escudo@.1*.6^1.15", porcima: "besta*1.1 | flecha-passa*.5 flechada@.03*.8", telhado: "escudo*1.4^.7 ferro-cai@.03*.8 chao@.05*.8" },
+  anselma: { rufo: "tambor*.8^1.35 tambor@.07*.6^1.45", batida: "tambor*1.5^.9 chao@.02*.4", marcha: "tambor*1.1^1.1 passo-pedra@.02*2 passo-pedra@.16*1.8^.9", turno: "madeira*1.2^1.2 tambor@.03*1.1 pedra@.05*.5", alvorada: "trompa*.8^1.15 tambor@.02*1.3^.8 | tambor@.04*1.1^1.2", "recolher>": "tambor*1.2^.7 rajada@.05*.5^.9", sempausa: "tambor*.9^1.2 madeira@.02*.7^1.4" },
+  tomas: { estocada: "corte^1.12 lamina-canta@.04*.6", conhecemos: "sino*.35^.7 rajada*.9^.9 porta@.05*.8^.7", riscado: "ar-pesado*1.3 escudo@.05*1.2^1.15 metal@.08*.6", danca: "passo-madeira*1.3 corte@.04^1.2 pano@.09*.8 | passo-madeira*1.2^1.1 lamina@.04*.8^1.2", alfinetes: "metal*.5^1.6 flechada@.02*.6^1.35", ponte: "portao*1.1^.8 corrente@.02*.7^.8 | chao*1.3^.75 madeira-quebra@.03 tremor@.05*.6", solta: "corrente*1.5^.8 | corrente*1.1^.9 ferro-cai@.03*.8" },
+  "sentinela-cerco": { "": "escudo*1.3 veste-ferro@.03*.7" },
+  piqueiro: { "": "corte*1.1^.95 madeira@.02*.7" },
+  "besteiro-seteira": { "": "besta*1.3 flecha-passa@.03 flechada@.07*.7" },
+  racionado: { "": "couro*1.1 pega-pano@.04*1.1" },
+  caldeireiro: { "": "lava*1.1 fogo-sopra@.03*.9 metal@.02*.5^.8" },
+  "ganso-guarda": { "": "pato*1.1^.62 asa@.03*.6" },
+  "escorpiao-muralha": { "": "arco*1.4^.6 madeira@.02*1.2^.7 flechada@.06*1.1^.75" },
   // ---- Serraria Velha: a serra é serra de verdade
   tiburcio: { vaivem: "serra*1.3 corte@.02*.5", tora: "tronco*1.1^.85 chao@.05*.8 madeira-quebra@.1*.6", po: "palha*1.3 serra@.02*.5^1.2 sopro@.04*.4", cunha: "batida*1.2 madeira-quebra@.03 ferro-cai@.06*.4^1.2", puxa: "serra*1.2^.75 range@.06*.8 sopro@.02*.5", "racha>": "madeira-quebra*1.3^.8 serra@.03^.9 tronco@.06*.7" },
   barroso: { chifrada: "pancada-forte^.8 cavalo-bufa@.02^.7", volta: "galope^.72 chao@.04*.9^.75 boi@.08*.7^.8", roda: "tronco^.75 range@.04^.75 madeira@.09*.8^.7", lampiao: "fogo-sopra*1.2 vidro-quebra@.03*.7 lava@.06*.6", canga: "tremor*.8 corrente@.03*.7^.8 | chao*1.1^.7 madeira@.04*.7^.7" },

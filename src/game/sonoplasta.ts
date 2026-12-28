@@ -82,6 +82,9 @@ export const CAVERNA: Record<Style, Gruta> = {
   cordoaria: { musica: "casulos", cama: 0.3, vento: 0.3, eco: 0.55, vez: [["range", 6], ["corda", 5], ["madeira", 3]] },
   viveiro: { musica: "casulos", cama: 0.7, eco: 1, vez: [["goteira", 6], ["aranha", 2.4], ["fio", 4], ["pedrinha", 2]] },
   dormitorio: { musica: "casulos", cama: 0.4, eco: 0.8, vez: [["respira", 6], ["coracao", 4], ["ronco", 2], ["fio", 2.4]] },
+  despensa: { musica: "castelo", cama: 0.35, eco: 0.75, vez: [["rato", 4], ["range", 4], ["goteira", 3], ["tambor", 5]] },
+  armas: { musica: "castelo", cama: 0, vento: 0.7, eco: 0.45, vez: [["tambor", 10], ["veste-ferro", 4], ["corvo", 1], ["pato", 1.4]] },
+  solar: { musica: "castelo", cama: 0.15, vento: 0.45, eco: 0.5, vez: [["range", 7], ["tambor", 5], ["corrente", 2.4], ["pomba", 1.2]] },
   cava: { musica: "fortim", cama: 0.6, eco: 0.9, vez: [["goteira", 5], ["pedrinha", 3]] },
 };
 // dentro de casa: a rua fica abafada e o ofício do dono aparece. Tipo de casa novo só compila com a linha dele aqui
@@ -119,7 +122,7 @@ const perto = <T extends { x: number; z: number }>(l: T[], x: number, z: number,
 const cidade = (c: Cena) => c.mapa === "vale" && !c.andar && c.pos.z > 116 + V.CIDADE_Z && Math.abs(c.pos.x) < 52;
 // o que se pisa em cada quadrado
 export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
-  if (f) return f.agua?.some(([a, b, c, d]) => x - f.ox >= a && x - f.ox <= c && z - f.oz >= b && z - f.oz <= d) ? "agua" : f.style === "celeiro" ? "palha" : f.style === "moinho" || f.style === "serraria" || f.style === "sob-medida" || f.style === "cordoaria" ? "madeira" : f.style === "mina" || f.style === "casa-roda" || f.style === "terra" || f.style === "patio" || f.style === "cava" || f.style === "viveiro" ? "terra" : "pedra";
+  if (f) return f.agua?.some(([a, b, c, d]) => x - f.ox >= a && x - f.ox <= c && z - f.oz >= b && z - f.oz <= d) ? "agua" : f.style === "celeiro" ? "palha" : f.style === "moinho" || f.style === "serraria" || f.style === "sob-medida" || f.style === "cordoaria" || f.style === "solar" ? "madeira" : f.style === "mina" || f.style === "casa-roda" || f.style === "terra" || f.style === "patio" || f.style === "cava" || f.style === "viveiro" ? "terra" : "pedra";
   const c = casaEm(Math.round(x), Math.round(z));
   if (c) return c.piso;
   if (mapa === "vale") {
