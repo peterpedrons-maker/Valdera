@@ -1,3 +1,4 @@
+import { Elem } from "./Mecanica";
 import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
@@ -66,6 +67,7 @@ export function Target({ game, hud }: P) {
         </strong>
         <Bar kind="foe" now={t.hp} max={t.hpMax}>{t.hp.toLocaleString("pt-BR")} / {t.hpMax.toLocaleString("pt-BR")}</Bar>
         {t.brechas !== null && <div className={`brechas${t.brechas === 5 ? " cheia" : ""}`} aria-label={`${t.brechas} de 5 brechas`} {...tipFor(() => <><h5>Brechas</h5><p>Cada golpe seu que acerta abre uma, até 5. O golpe final gasta todas. Elas fecham depois de 12 segundos sem apanhar.</p></>)}>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < t.brechas! ? "on" : ""} />)}</div>}
+        {t.elem && <Elem e={t.elem} />}
       </div>
       <button className="x" aria-label="Largar o alvo" onClick={() => game.dropTarget()} />
     </div>

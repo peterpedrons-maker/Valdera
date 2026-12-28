@@ -1,3 +1,4 @@
+import { REACAO, type Elemento, type Reacao } from "../sim/data/mecanicas";
 import { noMapa } from "../sim/data/contornos";
 import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
@@ -127,7 +128,8 @@ export interface Hud {
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" | OficioId }[];
-  target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null } | null;
+  target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
+  mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
   talk: Talk | null;
@@ -976,6 +978,11 @@ export class Game {
       this.overlay.damage(this.head(me, 1.9), "por um triz!", "miss");
     } else if (e.k === "eco") this.cena.eco(new THREE.Vector3(e.mob.x, 0, e.mob.z));
     else if (e.k === "silencio") som("pausa", 0.8);
+    else if (e.k === "mec") {
+      const p = e.mob ? new THREE.Vector3(e.mob.x, 0, e.mob.z) : me.clone().setY(0), q = e.id === "conducao" ? W.mobs.filter((m) => m !== e.mob && m.angry && m.sim.state !== "dead" && cheb(m.x, m.z, p.x, p.z) <= 3).sort((a, b) => cheb(a.x, a.z, p.x, p.z) - cheb(b.x, b.z, p.x, p.z)).slice(0, 3).map((m) => new THREE.Vector3(m.x, 0, m.z)) : [];
+      this.cena.mec(e.id, this.ch.d.cls, me.clone().setY(0), p, q);
+      if (e.id in REACAO) this.overlay.damage(this.head(p, 2), REACAO[e.id as Reacao].nome, "reage");
+    }
     else if (e.k === "anjo") {
       this.cena.anjo(me);
       this.say("O Anjo da Guarda segurou você.", SKILL.anjo.color);
@@ -1775,6 +1782,7 @@ export class Game {
     this.colheita.update(dt, this.casas.dentro ? [] : W.jaz.pontos, ex0, ez0, (x, z) => this.naVista(x, z, 1.5));
     this.nomeColeta();
     this.hero.ghost(!!W.buff("sumico"));
+    if (!W.me.dead && this.ch.d.cls === "barbaro") this.cena.fervendo(this.head(p, 1.5), W.mec.n / 100, dt);
     if (!W.me.dead) for (const b of W.buffs) SKILL[b.id]?.kind === "song" ? this.cena.cancao(b.id, p, dt, b.id !== W.cancao, W.combatT > 0) : this.cena.aura(b.id, p, dt);
     // monstros: o modelo só existe perto da vista
     const ex = Math.round(ex0), ez = Math.round(ez0), alem = voa ? 7 : 0;
@@ -1816,6 +1824,8 @@ export class Game {
       const f = m.sim.hp / m.sim.stats.hpMax;
       this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && !fora && !voa && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
       if (this.ch.d.cls === "ladino") this.overlay.brechas(m.id, alive ? m.brecha ?? 0 : 0);
+      else if (this.ch.d.cls === "mago") this.overlay.elemento(m.id, alive ? m.elem ?? null : null);
+      else if (this.ch.d.cls === "cacador") this.overlay.mira(m.id, alive ? W.mec.miraEm(m) : 0);
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
@@ -1993,6 +2003,7 @@ export class Game {
         const s = SKILL[id], own = W.cds[id] ?? 0;
         return { ref, kind: "s", id, name: s.name, mp: skillMp(s, Math.max(1, c.skillLv(id))), cd: W.wait(id), max: own > W.gcd ? s.cd : GCD, n: c.skillLv(id) };
       }),
+      mec: W.mec.hud(),
       cast: W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
       buffs: W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })),
       ills: ills(W),
@@ -2002,7 +2013,7 @@ export class Game {
         const q = this.questState(n.id);
         return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
       })],
-      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.ch.d.cls === "ladino" ? W.target.brecha ?? 0 : null },
+      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.ch.d.cls === "ladino" ? W.target.brecha ?? 0 : null, elem: W.target.elem ?? null },
       toasts: [...this.toasts],
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },

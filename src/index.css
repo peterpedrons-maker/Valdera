@@ -573,6 +573,39 @@ button.q:hover { filter: brightness(1.25); }
 .brechas { display: flex; justify-content: center; gap: 5px; margin-top: 5px; }
 .brechas i { width: 7px; height: 7px; rotate: 45deg; background: #1c1413; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; }
 .brechas i.on { background: linear-gradient(135deg, #ffe9e0, #ff5a4a); }
+.brechas.mira { gap: 3px; }
+.brechas.mira i { width: 5px; height: 11px; rotate: 0deg; clip-path: polygon(50% 0, 100% 45%, 65% 45%, 65% 100%, 35% 100%, 35% 45%, 0 45%); background: #2a3014; box-shadow: none; }
+.brechas.mira i.on { background: #d8ff7a; }
+.marca-elem { position: absolute; left: 100%; top: 50%; width: 22px; height: 22px; margin-left: 5px; translate: 0 -50%; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 5px currentColor); }
+.marca-elem svg { width: 100%; height: 100%; display: block; }
+.dmg.reage { color: #fff4d8; font-size: 21px; font-style: italic; }
+.target .elem { position: absolute; right: 42px; top: 8px; width: 26px; height: 26px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 5px currentColor); }
+/* medidor da mecânica da classe, em cima dos atalhos */
+.mec { justify-self: center; display: flex; justify-content: center; gap: 7px; height: 30px; margin-bottom: 1px; pointer-events: auto; filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #000); }
+.mec > svg { height: 100%; width: auto; overflow: visible; }
+.mec .fundo { fill: #1c1210e0; }
+.mec .borda { fill: none; stroke: #c89a4a; stroke-width: 1.6; }
+.mec .cabo { fill: #7d5a26; stroke: #1c1210; stroke-width: 1; }
+.mec .aro { fill: none; stroke: #e0b86a; stroke-width: 3; }
+.mec .peca { height: 26px; }
+.mec .peca path { fill: #1c1210e0; stroke: #a8823e; stroke-width: 1.6; stroke-linejoin: round; transition: fill 0.15s; }
+.mec-paladino .peca.on path { fill: #ffd970; stroke: #fff4cc; }
+.mec-cacador { gap: 3px; }
+.mec-cacador .peca.on path { fill: #d8ff7a; stroke: #d8ff7a; }
+.mec.mec-clerigo { gap: 6px; height: 42px; }
+.port .mec.mec-clerigo, .land .mec.mec-clerigo { height: 32px; }
+.mec .vela .cera { fill: #d8cba8; stroke: #6a5430; stroke-width: 1.2; }
+.mec .vela .prato { fill: #a8823e; stroke: #1c1210; stroke-width: 1; }
+.mec .vela .chama { fill: #1c1210b0; stroke: #7d5a26; stroke-width: 1; transition: fill 0.15s; }
+.mec .vela.on .chama { fill: #ffc04a; stroke: #fff0b0; }
+.mec .vela.luz .cera { fill: #fffbe8; stroke: #ffe28a; filter: drop-shadow(0 0 4px #ffe28a); }
+.mec.cheia { animation: mec-cheia 0.9s ease-in-out infinite alternate; }
+@keyframes mec-cheia { from { filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 3px #ffcf7a); } to { filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 9px #ffb84a); } }
+@media (prefers-reduced-motion: reduce) { .mec.cheia { animation: none; } }
+.port .mec, .land .mec { height: 24px; }
+.port .mec .peca, .land .mec .peca { height: 21px; }
+p.mecanica { grid-column: 1 / -1; }
+p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .brechas.cheia i { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ffd98a, 0 0 7px 3px #ff5a4a90; }
 .mlabel { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); font-size: 14px; }
 .me-tag { display: grid; justify-items: center; font-size: 15px; line-height: 1.1; }

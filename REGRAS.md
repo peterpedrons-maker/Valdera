@@ -231,6 +231,34 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 ---
 
+## 5b. A mecânica de cada classe
+
+Cada classe tem uma coisa só dela pra cuidar no meio da luta. Dados e números em `src/sim/data/mecanicas.ts`; a conta em `src/sim/mecanica.ts`.
+As brechas do Ladino e as canções do Bardo ficam em `tiles.ts` (seções 10d e 10e).
+
+**A regra da casa:** a mecânica se alimenta só do que **sempre acontece**, acertar o inimigo. Vale desde o nível 1, com qualquer equipamento. Nada
+de depender de aparar, bloquear ou estar com pouca vida. E enche por acerto, **nunca pelo tamanho do dano**: senão arma melhor vira bola de neve.
+
+| Classe | Nome | Como enche | O que faz |
+|---|---|---|---|
+| Guerreiro | **Ímpeto** | 10 por golpe automático e 9 por inimigo que a habilidade acerta, até 100 | Cheio, a próxima habilidade de dano sai 50% mais forte, e a onda dela pega quem está em volta (40% do golpe) |
+| Paladino | **Juramento** | 1 por golpe automático que acerta | O quinto sai com luz: 80% de dano a mais e 1,2% da vida de volta |
+| Caçadora | **Mira** | 1 por disparo no mesmo alvo, até 5 | Com 5, a próxima habilidade de tiro é crítico certo. Trocar de alvo zera; se ele cai, a mira passa pro próximo |
+| Bárbaro | **Sangue** | 7 por acerto, 6 por golpe que leva, até 100 | Até 25% mais velocidade de ataque. Não se gasta: esfria 4 s depois que a luta para |
+| Mago | **Elementos** | Cada magia marca o alvo com o elemento dela, por 8 s | Acertar com outro elemento reage (tabela abaixo). O mesmo alvo só reage de novo depois de 2,5 s |
+| Clérigo | **Graça** | 1 vela por golpe que acerta, até 5 | A próxima cura apaga todas: 10% a mais de cura por vela. E a próxima habilidade de dano sai 14% mais forte por vela apagada |
+
+| Reação | Elementos | Efeito |
+|---|---|---|
+| **Vapor** | fogo e gelo | 55% de dano no alvo e metade disso em quem está encostado; todos batem 20% mais fraco por 4 s |
+| **Estouro** | fogo e raio | 100% de dano, tudo no alvo |
+| **Condução** | gelo e raio | 50% de dano no alvo, metade em até 3 vizinhos, e todos travam por 0,7 s |
+| **Ruptura** | arcano com qualquer um | 70% de dano e 4% da mana de volta |
+
+**Quanto soma** (robô contra boneco que não morre, 90 s, níveis 1, 10, 20 e 35, os dois caminhos): contra um alvo, de 2% a 11% de dano a mais (o
+Clérigo de nível 1 ganha 19%, e ainda assim fica entre os que menos batem); contra três, de 2% a 18%, com o Mago e o Guerreiro na frente. É de propósito
+que seja pouco: a mecânica dá ritmo, não decide a luta. Número novo se mede de novo.
+
 ## 6. Guerreiro
 
 Dois jeitos de lutar, com qualquer uma das duas armas:

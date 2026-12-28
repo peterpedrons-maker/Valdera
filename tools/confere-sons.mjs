@@ -16,7 +16,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 const DIR = path.resolve("node_modules/.cache/confere-sons");
 const ENTRA = `import "/src/game/Game.ts";
 export { SONS, temSom, le } from "/src/game/sons.ts"; export { VOZ, familia, semVoz } from "/src/game/vozes.ts"; export { GOLPE, receitaDeChefe } from "/src/game/audio.ts"; export { DE_CHEFE } from "/src/game/sons-chefes.ts"; export { MAPA, CAVERNA, DENTRO } from "/src/game/sonoplasta.ts";
-export { MARCAS } from "/src/sim/data/marcas.ts"; export { temEmblema } from "/src/game/emblemas.ts"; export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
+export { REACAO } from "/src/sim/data/mecanicas.ts"; export { MARCAS } from "/src/sim/data/marcas.ts"; export { temEmblema } from "/src/game/emblemas.ts"; export { MONSTERS } from "/src/sim/data/monsters.ts"; export { SKILLS } from "/src/sim/data/skills.ts"; export { ITEM_TPL } from "/src/sim/data/items.ts";`;
 await build({
   logLevel: "error",
   plugins: [{ name: "tabelas", enforce: "pre", resolveId: (id) => (id === "tabelas" ? "\0tabelas" : null), load: (id) => (id === "\0tabelas" ? ENTRA : null) }],
@@ -25,7 +25,7 @@ await build({
 const falta = [], diz = (q) => falta.push(q);
 const conta = {};
 {
-  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS, MARCAS, temEmblema } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
+  const { SONS, temSom, le: receita, VOZ, familia, semVoz, GOLPE, receitaDeChefe, DE_CHEFE, MAPA, CAVERNA, DENTRO, MONSTERS, SKILLS, ITEM_TPL: ITEMS, MARCAS, temEmblema, REACAO } = await import(pathToFileURL(DIR + "/tabelas.mjs"));
 
   // monstros e chefes: família de voz, e gravação pra cada fala dela
   for (const id of semVoz()) diz(`monstro "${id}" sem voz: ponha em FAMILIA (src/game/vozes.ts)`);
@@ -38,6 +38,9 @@ const conta = {};
   // as frases do Bardo existem nos dois instrumentos
   for (const l of Object.values(SONS)) for (const [id] of l) if (id.startsWith("al-") && !temSom(id.replace("al-", "fl-"))) diz(`frase "${id}" sem a versão de flauta (tools/sons.py, bardo)`);
   conta.monstros = Object.keys(MONSTERS).length;
+
+  // a mecânica de cada classe: o som de encher e o de agir
+  for (const k of ["cheia-guerreiro", "cheia-cacador", "cheia-clerigo", "impeto", "juramento", "mira", "graca", "bencao", ...Object.keys(REACAO)]) SONS["mec-" + k] || diz(`mecânica "${k}" sem som: ponha "mec-${k}" em src/game/sons.ts`);
 
   // golpes de chefe (e de quem mais tem golpe com efeito próprio): um som pra cada, sem repetir no mesmo chefe
   let golpes = 0;

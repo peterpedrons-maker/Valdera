@@ -1,3 +1,6 @@
+import { encheu, fervendo, mecanica } from "./golpes-mecanica";
+import type { Aviso } from "../sim/data/mecanicas";
+import type { ClassId } from "../sim/types";
 import * as THREE from "three";
 import { SKILL } from "@/sim/data/skills";
 import { som } from "./audio";
@@ -154,6 +157,14 @@ export class GolpesHeroi {
   eco(p: V3) {
     som("eco");
     ecoa(p, this.mesa);
+  }
+  // a mecânica da classe agiu, ou acabou de encher
+  mec(id: Aviso | "cheia", cls: ClassId, me: V3, alvo: V3, vizinhos: V3[]) {
+    som(id === "cheia" ? `mec-cheia-${cls}` : `mec-${id}`);
+    id === "cheia" ? encheu(cls, me, this.mesa) : mecanica(id, me, alvo, vizinhos, this.mesa);
+  }
+  fervendo(me: V3, k: number, dt: number) {
+    fervendo(me, k, dt, this.mesa);
   }
   anjo(me: V3) {
     som("anjo!");

@@ -1,3 +1,4 @@
+import { MECANICAS } from "@/sim/data/mecanicas";
 import { useEffect, useRef, useState } from "react";
 import bg from "@/assets/menu/tresvias.webp";
 import logo from "@/assets/menu/logo.webp";
@@ -253,6 +254,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
             </div>
             <p className="epithet">{EPITHET[cls]}</p>
             <p>{C.desc}</p>
+            <p className="mecanica"><b>{MECANICAS[cls].nome}</b>{MECANICAS[cls].desc}</p>
             <div className="attrs">
               {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
                 <div key={k}>

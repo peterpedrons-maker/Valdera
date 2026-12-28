@@ -1,3 +1,4 @@
+import { MECANICAS } from "@/sim/data/mecanicas";
 import { useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { sfx } from "@/game/audio";
 import { CLASSES } from "@/sim/data/classes";
@@ -98,6 +99,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
       <div className="pane">
         {tab === "classe" && (
           <div className="two">
+            <p className="mecanica"><b>{MECANICAS[d.cls].nome}</b>{MECANICAS[d.cls].desc}</p>
             <section><h4>{CLASSES[d.cls].name}</h4><ul>{list((s) => s.group === "basica")}</ul></section>
             <section><h4>Gerais</h4><ul>{list((s) => s.group === "geral")}</ul></section>
           </div>

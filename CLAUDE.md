@@ -63,6 +63,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 
 - **Casa em que se entra pede chão plano** embaixo dela inteira (`PLANOS_X` do mapa): no morro a parede fura o telhado.
 
+- **Toda classe tem a sua mecânica** (REGRAS.md 5b; `src/sim/data/mecanicas.ts`, `src/sim/mecanica.ts`, desenho em `src/ui/Mecanica.tsx`, efeito em `src/game/golpes-mecanica.ts`, som `mec-…` em `sons.ts`). Ela se alimenta só de acertar o inimigo, desde o nível 1 e com qualquer equipamento, e nenhuma repete o jeito da outra. Classe nova já nasce com a dela.
 - **Início de jogo é pra matar logo:** o jogador novo vê inimigo em poucos passos da cidade (`SOLTOS`, em `src/sim/data/vale.ts`; REGRAS.md, "O primeiro minuto"). Lugar de início vazio se resolve com bicho do nível dele, não com cerca, lavoura ou casa. Isso vale pro começo: o resto do mapa não é pra lotar.
 - **Todo lugar conta uma história** (regra em MUNDO.md): nada entra no cenário sem motivo; textos dos marcos em `src/sim/data/notas.ts`.
 
