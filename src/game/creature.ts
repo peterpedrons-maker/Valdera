@@ -61,6 +61,7 @@ function build(body: string, id = body): Built {
 // esculpe antes, pra não travar quando o chefe aparecer
 export const prebuild = (id: string, rare?: string) => void (isCreature(id) && build(id, rare));
 
+const min1 = (v: number) => Math.min(1, max(0, v));
 const PONTO = new THREE.Vector3(), BAIXO: number[] = [];
 export class CreatureView {
   group = new THREE.Group();
@@ -164,6 +165,9 @@ export class CreatureView {
     else this.ondaT += dt;
     if (this.act) this.play(this.act, dt, st === "windup" ? Math.min(1, k) : -1, pose, st === "windup" ? cheio - s.t : 9);
     else if (this.root.scale.y !== 1) this.root.scale.setScalar(1);
+    // no golpe de chefe a boca acompanha: abre no brado e na mordida, fecha na pancada
+    const boca = this.act && this.def.juntas ? this.def.juntas.J.mand ?? this.def.juntas.J.bico : undefined;
+    if (boca !== undefined) { const d = this.act?.dur ?? 0.6, u = this.actT < 0 ? min1(k) * 0.55 : s.act === "brado" ? Math.sin(Math.min(1, (this.actT / d) * 1.15) * PI) + 0.05 * Math.sin(this.t * 34) : this.actT < 0.12 ? 0.85 : 0.85 * max(0, 1 - (this.actT - 0.12) / 0.16); E(this.B[boca], max(0, u) * 0.62); }
     this.group.position.set(s.pos.x, dead ? -max(0, s.deadT - 2) * 0.5 : 0, s.pos.z);
     this.group.rotation.set(dead ? 0 : -this.def.lean, this.face, 0);
     if (dead && s.deadT < 2.1) this.assenta(s.deadT);

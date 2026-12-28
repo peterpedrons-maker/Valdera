@@ -1,5 +1,5 @@
 // Confere o tamanho da escultura de todos os corpos do jogo sem esculpir de verdade (mede a grade e monta uma versão bem grossa).
-import { esculpeBicho } from "../src/game/bichos/esculpe";
+import { defDe, esculpeBicho, temBicho } from "../src/game/bichos/esculpe";
 import { isCreature } from "../src/game/creature";
 import { CLASS_APPEARANCE, characterGeometry } from "../src/game/gear";
 import { vestir } from "../src/game/gear-classe";
@@ -36,6 +36,11 @@ for (const [id, t] of Object.entries(MONSTERS)) {
   } else if (isCreature(body)) ve(id, () => esculpeBicho(body, id));
   else ve(id, () => esculpeBicho("fera:" + body, id));
 }
+// Inimigo se mexe como gente (VISUAL.md): bicho com corpo próprio tem esqueleto completo. Fora disto só objeto que não dobra e bicho de
+// mapa que ainda não abriu (ganha juntas quando o mapa entrar)
+const SEM_JUNTA = new Set("rocha-rolante abobora carrinho lampiao bloco-vivo ancora gelo-vivo fole corrente bolha-enxofre carroca-guerra estilhaco raiz-cristal rasgo homem-bau rebolo massa-azeda boneco-treino serragem-viva lamina-solta mal-acordado carretel-solto escorpiao-muralha foca agua-viva estrela-espinho polvo peixe-lanterna morsa pinguim frasco gosma devorador presa-longa rosa-brava coracao-pedra casal quadrado".split(" "));
+const semJunta = [...new Set(Object.entries(MONSTERS).map(([id, t]) => t.body ?? id))].filter((b) => temBicho(b) && !SEM_JUNTA.has(b) && !defDe(b).juntas && !(b in FIGURINOS));
+if (semJunta.length) ruins.push("sem esqueleto completo: " + semJunta.join(" "));
 for (const [id, f] of Object.entries(FIGURINOS)) ve("figurino " + id, () => characterGeometry(f.app, chefeEq(id), 1));
 for (const n of NPCS) ve("morador " + n.id, () => characterGeometry(n.app, n.eq, 1.75));
 for (const cls of Object.keys(CLASSES) as ClassId[])

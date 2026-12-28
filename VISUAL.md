@@ -189,8 +189,7 @@ realista, não é anime, não é chibi.
 - **Perspectiva fixa**: o corpo é inclinado pra câmera (`LEAN`); quem anda vira pra direção exata do
   passo, num giro macio. Só o morador parado usa a pose de três quartos (`facing4`).
 - Nome, vida e balão vão no alto da cabeça **inclinada** (`headAt`).
-- As quatro feras do Vale (lobo, javali, urso, ratazana) têm corpo em `bichos/vale.ts` e animação em `monster.ts`; o resto (asa, oito
-  pernas, esqueleto) é animado em `creature.ts`. Quem transforma as formas em malha é `bichos/esculpe.ts` (pesos em `bichos/pele.ts`).
+- Corpo de bicho mora em `bichos/` e é desenhado por `creature.ts`; quem transforma as formas em malha é `bichos/esculpe.ts` (pesos em `bichos/pele.ts`).
 - **Raro não é parente pintado**: o de bicho leva peças assentadas no corpo (`bichos/enfeites.ts`: crista, coral,
   panela, mastro, coroa); o de gente tem figurino próprio em `pessoas.ts`. A marca tem que se ler na sombra.
 - **Chefe humano veste o corpo do personagem** (`corpo-heroi.ts`): mesmo esqueleto, rosto, mão e capa do herói, com figurino só dele
@@ -200,6 +199,24 @@ realista, não é anime, não é chibi.
   marcado (`golpes-fx.ts`: bigorna, lápide, âncora, cristal), nome na tela quando entra e fala na virada de fase.
 - Pra conferir sem carregar o vale: `npm run dev` → `/tools/estudio.html`. Mudou alguém? Rode
   `node tools/icones.mjs` (ícones e retratos), `node tools/capa.mjs` (heróis da tela de início) e `node tools/fundo.mjs` (a cidade atrás deles).
+
+### Inimigo se mexe como gente
+
+Inimigo tem que ficar tão vivo quanto o personagem do jogador. Vale pra todo bicho, dos comuns aos chefes:
+
+- **Esqueleto completo** (`bichos/juntas.ts`): três ossos por perna (coxa, canela, pata), coluna que dobra em dois lugares, pescoço, mandíbula, orelha,
+  ponta de asa e de cauda. A escultura continua em poucas peças; `anat` no Def diz onde ficam as juntas, e os ossos novos entram **no fim da lista**
+  (as poses de chefe usam o número dos antigos). A pele se reparte pela distância até a peça vizinha, e o tufo de pelo segue a raiz dele: é o que impede rasgo.
+- **Um motor por jeito de corpo**: `gestos4.ts` (quatro patas), `gestosBi.ts` (duas pernas), `gestosAr.ts` (ave, morcego, inseto que voa), `gestosPatas.ts`
+  (aranha, escorpião, lagarto), `gestosChao.ts` (cobra, sapo, peixe), `thing` em `coisas.ts` (planta, massa, objeto). Bicho novo usa um deles e só diz o estilo.
+- **A pata fica onde pisou.** Decide-se onde vai cada pé e o que faz o tronco; a perna se dobra sozinha pra alcançar (`alcanca`).
+- **Parado também vive**: respira, troca o peso, muda o olhar, e de vez em quando faz a mania dele (uiva, coça, fareja, bica o chão, ajeita a pena, estala o pescoço).
+  Ave à toa pousa e fecha a asa; cobra parada se enrola.
+- **Golpe em três tempos, com o corpo inteiro**: recolhe e treme, solta e passa do ponto, volta com peso. Quem bate alterna entre dois ou três golpes.
+- **Morte própria de cada tipo**: quadrúpede tropeça ou tomba, ogro e goblin caem de costas, de cara ou de joelhos antes, osso e pedra desmontam e a cabeça
+  rola, ave despenca rodando, aranha vira e encolhe as pernas, cobra se debate, planta murcha, objeto emborca. `assenta` (creature.ts) põe o corpo no chão.
+- **Conferir** com o `npm run dev` ligado: `tools/tira-bichos.mjs` (quadro a quadro, com o esqueleto vermelho e azul por cima), `tools/painel-bichos.mjs`
+  (doze momentos de cada bicho, e avisa quem afunda, flutua ou estica) e `tools/golpes-chefes.mjs` (os golpes dos chefes).
 
 ## 6. Cavernas (`src/game/cave.ts`)
 - Fora da luz é quase preto; a luz vem do personagem, tocha, vela, cristal, cogumelo e escada.
