@@ -35,20 +35,18 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
       fx.em(0.2, () => { risco(a, f, "#ffb8a0", 0.8, 2.6, 0.95, 0.26), risco(a, f, c, -0.8, 2.6, 0.95, 0.26), acerta(a, c, 0.95, true), sangra(a, 14, f, 4), V.light(alto(a, 1), c, 4, 0.3, 7), treme(0.42); });
       fx.em(0.42, () => (V.ring(a, 1.7, 0.3, c, 0.9), sangra(a, 8, CIMA, 3)));
     },
-    // vai de ponta a ponta, com a roda virada pra câmera, chega de bico e fica cravada um instante
+    // sai da mão reta como flecha, de ponta, chega de bico e fica cravada um instante
     adaga: ({ p, a, f, c, vivo }) => {
-      const D = Math.max(1, Math.abs(a.x - p.x), Math.abs(a.z - p.z)), voo = Math.round(D) * 0.045 + 0.02, voltas = Math.max(1, Math.round(D * 0.5)), m = umaFaca(), sobe = v(0, 0.84, 0.54).cross(f).normalize();
+      const D = Math.max(1, Math.abs(a.x - p.x), Math.abs(a.z - p.z)), voo = Math.round(D) * 0.045 + 0.02, m = umaFaca(), sobe = v(0, 0.84, 0.54).cross(f).normalize();
       if (sobe.y < 0) sobe.negate();
       const gira = (o: THREE.Object3D, g: number) => { const z = f.clone().multiplyScalar(cos(g)).addScaledVector(sobe, sin(g)), x = v(0, 0, 0).crossVectors(sobe, f).normalize(); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, v(0, 0, 0).crossVectors(z, x), z)); };
       m.scale.setScalar(3.5);
       fx.em(0.16, () => {
         const de = mao("R");
         V.addTimed(m, voo, (o, k) => {
-          const g = (1 - k) * voltas * 2 * PI;
-          gira(o, g), o.position.copy(de).lerp(alto(vivo(), 1.02).addScaledVector(f, -0.36), k).setY(o.position.y + sin(k * PI) * 0.16);
-          // a ponta risca as voltas no ar
-          const b = f.clone().multiplyScalar(cos(g)).addScaledVector(sobe, sin(g));
-          for (const r of [0.42, 0.24, -0.3]) V.spark({ pos: o.position.clone().addScaledVector(b, r), color: "#ffffff", color2: c, life: r > 0.4 ? 0.2 : 0.1, size: r > 0.4 ? 4 : 2.6, drag: 0 });
+          // reta, de ponta, sem girar: um risco só no ar, da mão até o alvo
+          gira(o, 0), o.position.copy(de).lerp(alto(vivo(), 1.02).addScaledVector(f, -0.36), k);
+          for (const r of [-0.35, -0.6, -0.85]) V.spark({ pos: o.position.clone().addScaledVector(f, r), color: "#ffffff", color2: c, life: 0.16, size: 4.4 + r * 2, drag: 0 });
         });
       });
       fx.em(0.16 + voo, () => {
@@ -64,7 +62,7 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
         for (let i = 0; i < 9; i++) {
           const w = yaw + (i - 4) * 0.19, d = v(sin(w), 0, cos(w)), m = umaFaca(), L = 2.9 + sorte(0.3), z = alto(me, 1.02 + sorte(0.06));
           m.rotation.set(0, w, 0, "YXZ"), m.scale.setScalar(1.7);
-          V.addTimed(m, 0.32, (o, k) => (o.position.copy(z).addScaledVector(d, 0.35 + L * k).setY(z.y - 0.35 * k * k), (o.rotation.z = k * 9)));
+          V.addTimed(m, 0.32, (o, k) => (o.position.copy(z).addScaledVector(d, 0.35 + L * k).setY(z.y - 0.35 * k * k)));
           fx.lanca(alto(me, 1).addScaledVector(d, 0.3), d, i % 2 ? "#ffffff" : c, 2.7, 0.07, 0.24);
         }
         fx.lua(me, yaw, c, { r: 1.2, de: -62, ate: 62, tilt: 0, y: 1, larg: 0.3, dur: 0.24 });

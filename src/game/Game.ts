@@ -1135,7 +1135,6 @@ export class Game {
       sfx.slam();
     } else if (e.k === "slam") {
       const p = new THREE.Vector3(e.x, 0, e.z);
-      this.vfx.crack(p, 1.6);
       this.vfx.ring(p, 1.9, 0.4, "#ff7a3a", 0.2);
       this.vfx.dustBurst(p, 26, 3.4);
       sfx.slam();
@@ -1227,7 +1226,7 @@ export class Game {
     const m = this.world.mobs.find((q) => q.id === e.id), at = (t: [number, number]) => new THREE.Vector3(t[0], 0, t[1]);
     if (!m) return;
     if (e.kind === "patada") {
-      for (const t of e.tiles) this.vfx.crack(at(t), 0.85), this.vfx.dustBurst(at(t), 7, 1.8);
+      for (const t of e.tiles) this.vfx.dustBurst(at(t), 7, 1.8);
       this.vfx.ring(at(e.tiles[1]), 1.5, 0.3, "#ffd0a0", 0.3);
       sfx.slam();
     } else if (e.kind === "teia") {

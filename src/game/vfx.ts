@@ -358,38 +358,6 @@ const streakTex = () =>
     c.fillStyle = g;
     c.fillRect(0, s / 2 - 3, s, 6);
   });
-const crackTex = () =>
-  canvasTex(128, (c, s) => {
-    const h = s / 2;
-    const g = c.createRadialGradient(h, h, 0, h, h, h);
-    g.addColorStop(0, "rgba(20,12,10,0.75)");
-    g.addColorStop(0.35, "rgba(20,12,10,0.35)");
-    g.addColorStop(1, "rgba(20,12,10,0)");
-    c.fillStyle = g;
-    c.fillRect(0, 0, s, s);
-    c.strokeStyle = "rgba(16,10,8,0.95)";
-    c.lineCap = "round";
-    let seed = 7;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 9; i++) {
-      let a = (i / 9) * Math.PI * 2 + rnd() * 0.4;
-      let x = h;
-      let y = h;
-      c.lineWidth = 4;
-      c.beginPath();
-      c.moveTo(x, y);
-      const steps = 4 + Math.floor(rnd() * 3);
-      for (let k = 0; k < steps; k++) {
-        a += (rnd() - 0.5) * 0.9;
-        const len = (h / steps) * (0.7 + rnd() * 0.5);
-        x += Math.cos(a) * len;
-        y += Math.sin(a) * len;
-        c.lineTo(x, y);
-        c.lineWidth = Math.max(1, 4 - k);
-      }
-      c.stroke();
-    }
-  });
 
 // ------------------------------------------------------------------ efeitos com pool
 interface Ring {
@@ -406,11 +374,6 @@ interface Flash {
   dur: number;
   s0: THREE.Vector2;
   s1: THREE.Vector2;
-  alive: boolean;
-}
-interface Decal {
-  mesh: THREE.Mesh;
-  t: number;
   alive: boolean;
 }
 interface Ghost {
@@ -452,11 +415,8 @@ export class VFX {
   private ringGeo = shock();
   private tmp = new THREE.Vector3();
   private flashes: Flash[] = [];
-  private decals: Decal[] = [];
   private texStar = starTex();
   private texStreak = streakTex();
-  private texCrack = crackTex();
-  private decalGeo = new THREE.PlaneGeometry(1, 1);
   private ambientT = 0;
   // luzes dinâmicas de impacto (piscam onde o golpe acerta / a skill explode)
   private lights: { l: THREE.PointLight; t: number; dur: number; i0: number }[] = [];
@@ -639,32 +599,6 @@ export class VFX {
     f.sprite.position.copy(p);
   }
 
-  // rachadura escura no chão (pancadas fortes)
-  crack(p: THREE.Vector3, size: number) {
-    let d = this.decals.find((x) => !x.alive);
-    if (!d) {
-      if (this.decals.length >= 10) d = this.decals.reduce((a, b) => (a.t > b.t ? a : b));
-      else {
-        const mesh = fx(
-          new THREE.Mesh(
-            this.decalGeo,
-            new THREE.MeshBasicMaterial({ map: this.texCrack, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
-          ),
-        );
-        mesh.rotation.x = -Math.PI / 2;
-        this.group.add(mesh);
-        d = { mesh, t: 0, alive: false };
-        this.decals.push(d);
-      }
-    }
-    d.alive = true;
-    d.t = 0;
-    d.mesh.visible = true;
-    d.mesh.position.set(p.x, 0.012, p.z);
-    d.mesh.rotation.z = Math.random() * Math.PI * 2;
-    d.mesh.scale.set(size, size, size);
-  }
-
   hitBurst(p: THREE.Vector3, dir: THREE.Vector3, heavy: boolean, color = "#fff2b0", forma?: THREE.Texture) {
     this.impact(p, heavy, color, forma);
     const n = heavy ? 18 : 9;
@@ -815,16 +749,6 @@ export class VFX {
       const e = 1 - Math.pow(1 - Math.min(1, k * 1.6), 3);
       f.sprite.scale.set(f.s0.x + (f.s1.x - f.s0.x) * e, f.s0.y + (f.s1.y - f.s0.y) * e, 1);
       f.sprite.material.opacity = 1 - k * k;
-    }
-    for (const d of this.decals) {
-      if (!d.alive) continue;
-      d.t += dt;
-      const m = d.mesh.material as THREE.MeshBasicMaterial;
-      m.opacity = d.t < 2 ? 1 : Math.max(0, 1 - (d.t - 2) / 1.5);
-      if (d.t > 3.5) {
-        d.alive = false;
-        d.mesh.visible = false;
-      }
     }
     // poeira/brasas flutuando pela arena
     this.ambientT -= dt;

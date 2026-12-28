@@ -894,7 +894,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 |---|---|---|---|---|
 | 1 | **Talho Duplo** | Uma lâmina e logo a outra: 2 golpes, cada um com **95% → 173%** de dano. Abre 2 brechas. | 11 | 4 s |
 | 1 | **Arremate** | Golpe final. Entra por todas as brechas de uma vez: **62% → 113%** de dano por brecha aberta no alvo, até 5. | 13 | 5 s |
-| 10 | **Adaga Arremessada** | A adaga vai girando e crava de ponta, a até **8 quadrados**: **130% → 236%** de dano e 2 brechas. Fora de luta é **isca**: só o alvo vem, o bando dele não percebe, e você espera ele chegar. | 12 | 6 s |
+| 10 | **Adaga Arremessada** | A adaga voa reta, de ponta, e crava, a até **8 quadrados**: **130% → 236%** de dano e 2 brechas. Fora de luta é **isca**: só o alvo vem, o bando dele não percebe, e você espera ele chegar. | 12 | 6 s |
 | 20 | **Areia nos Olhos** | Ninguém disse que era pra ser justo: **90% → 164%** de dano, e o alvo fica atordoado por 1,8 segundo. Atordoado, está desprevenido. | 14 | 14 s |
 | 50 | **Misericórdia** 🕓 | Um golpe enorme, só em alvo com menos de 25% da vida. |  |  |
 | 60 | **Rasteira** 🕓 | Derruba todos num arco à frente. |  |  |

@@ -207,11 +207,12 @@ realista, não é anime, não é chibi.
 - **O vermelho é liso**: só a forma, o risco na beirada e o miolo enchendo. Nem desenho no meio, nem beirada enfeitada, nem em chefe. Quem diz de quem é o golpe é o que cai em cima.
 - **O efeito tem o tamanho da área que machuca.** Num círculo cai **uma** coisa, que enche o círculo; numa faixa, coisas do tamanho da largura dela. Objeto pequeno repetido de quadrado
   em quadrado parece enfeite, e ninguém tem medo de enfeite. `GolpesFx.cabe()` mede o objeto e põe no tamanho; `pontos()` diz onde.
-- **Golpe pesado quebra o chão** (`src/game/terra-fx.ts`): placas grandes levantam e tombam pra fora, fenda escura no meio, luz da cor do golpe saindo dela e pedra voando. A cor é a do
+- **Golpe pesado sacode o chão, e o chão continua lá** (`src/game/terra-fx.ts`): placas grandes saltam por cima do piso e tombam pra fora, com um risco de luz da cor do golpe e pedra voando.
+  Buraco e fenda preta, nunca: é efeito em cima do chão, não falta de chão. A cor é a do
   que se pisa ali (pedra, terra, capim), e assoalho solta tábua. O que tomba pro lado da câmera fica baixo, pra nunca tapar o herói nem o alvo.
 - Nas habilidades de jogador, cada uma quebra o chão do seu jeito (`jeito`: placa é do Guerreiro, torrão do Bárbaro, gelo e brasa do Mago) e numa forma só dela. `npm run efeitos` barra repetição.
 - **Ler vem antes de admirar.** O jogador tem que saber, num relance, onde não pisar. Golpe em série mostra cada queda na vez dela (a chuva, as duas próximas; o que alterna, só a metade da
-  vez), com pelo menos 0,7 s de reação. Com vermelho no chão, o entulho do golpe anterior afunda, a quebra sai baixa e sem fenda, e o que caiu some logo. Herói, alvo e aviso nunca ficam tapados.
+  vez), com pelo menos 0,7 s de reação. Com vermelho no chão, o entulho do golpe anterior afunda, a quebra sai baixa, e o que caiu some logo. Herói, alvo e aviso nunca ficam tapados.
 - Poeira e fumaça são rolo macio (`fumo: true`), nunca bolinha.
 
 ## 7. Plantas e pedras
@@ -284,7 +285,7 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
   como `"@id"`), o próprio objeto que brota, cai ou voa (`MODELOS` em `golpes-fx.ts`: laje no Abalo, sulco na Linha de Aço, magma no Meteoro, flor de gelo
   na Nova…), o próprio anel e o próprio clarão da pancada (`FEITIO` em `src/game/feitio.ts`, uma família de formas por classe, desenhada por `formas-fx.ts`).
   O corte muda de feitio por classe (aço, luz, brasa, lâmina fina). Trocar só a cor não vale. `npm run efeitos` confere e roda no build: repetiu, não publica.
-- **Arma arremessada gira** em torno da cabeça pesada, com o plano virado pra câmera, e chega no alvo com o fio na frente, na ida e na volta (`Game.updateAxe`).
+- **Adaga e faca voam retas**, de ponta, sem girar. **Machado arremessado gira** em torno da cabeça pesada, com o plano virado pra câmera, e chega no alvo com o fio na frente, na ida e na volta (`Game.updateAxe`).
 - **Habilidade nova**: um gesto em `coreo-<classe>.ts`, uma cena em `CENAS` e uma receita em `RECEITAS` (`sons.ts`), com o mesmo `id`; mais o selo, o objeto e a linha em `FEITIO` só dela.
 
 ### Corpo vivo: descansos, reações e gestos (`src/game/coreo-vida.ts`)
