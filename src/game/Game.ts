@@ -1589,10 +1589,20 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
   private medidor = new Medidor();
+  private arrasta = 0;
   private watchFps(dt: number) {
     if (document.hidden || this.viagem || this.voo.ativo) return; // trocar de qualidade no meio do voo seria um tranco
     const n = this.medidor.quadro(dt, this.quality);
-    if (n === null || graficos.modo !== "auto") return;
+    // qualidade escolhida na mão (ou Ultra) que o computador não aguenta: depois de uns 12 segundos arrastando, o jogo volta pro automático
+    if (graficos.modo !== "auto") {
+      if (n === null) return void (this.medidor.fps >= 24 && (this.arrasta = 0));
+      if (this.medidor.fps >= 22 || ++this.arrasta < 4) return;
+      this.arrasta = 0;
+      graficos.modo = "auto", graficos.ultra = false, graficos.auto = Math.min(NIVEIS.length - 1, this.quality + 1);
+      salvaGraficos(), this.medidor.reinicia(), this.poeQualidade();
+      return this.say("Os gráficos escolhidos estavam pesados para este computador: passei para o Automático. Dá para mudar em Opções.", "#ffd98a");
+    }
+    if (n === null) return;
     graficos.auto = n;
     salvaGraficos();
     this.poeQualidade();

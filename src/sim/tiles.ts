@@ -21,7 +21,7 @@ import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monster
 import { MONSTERS, monsterStats } from "./data/monsters";
 import { levelDiffXp } from "./progression";
 import type { Rng } from "./rng";
-import { LIDER_A_CADA, RENDA, alcance, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
+import { LIDER_A_CADA, RENDA, alcance, desgarrados, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
 import type { ItemInstance } from "./types";
 
 // =============================================================================
@@ -311,6 +311,7 @@ export class TileWorld {
         const s: SpotState = { ...z.spot, zone: z, kills: 0, due: false, boss: null };
         this.spots.push(s);
         for (const [x, y] of ninhos(z)) this.zones.push({ ...z, x, z: y, radius: 0, groups: 1, spot: undefined, in: s });
+        for (const [x, y] of desgarrados(z)) this.zones.push({ ...z, monster: z.mix ? z.mix[0][0] : z.monster, mix: undefined, x, z: y, radius: 0, groups: 1, groupSize: [1, 1], respawn: z.respawn * 1.5, levels: [z.levels[0], z.levels[0]], spot: undefined, in: s });
       }
     }
     for (let i = from; i < this.zones.length; i++) for (let g = 0; g < this.zones[i].groups; g++) if (!this.spawnGroup(i, true) && this.folgou(this.zones[i])) this.respawns.push({ zone: i, at: this.time + 60 });

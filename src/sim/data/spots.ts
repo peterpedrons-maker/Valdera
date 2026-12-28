@@ -43,5 +43,10 @@ export function ninhos(z: SpawnZone): [number, number][] {
     return [Math.round(z.x + Math.cos(a) * r), Math.round(z.z + Math.sin(a) * r)];
   });
 }
+// Desgarrados: um ou dois da mesma espécie na beirada do spot, sempre à vista dos outros. É o que deixa o lugar vivo sem misturar bicho
+export function desgarrados(z: SpawnZone): [number, number][] {
+  const n = z.groups >= 7 ? 2 : 1;
+  return Array.from({ length: n }, (_, k) => { const a = z.z * 0.7 + z.x * 0.31 + k * 2.6, r = z.radius + 5 + ((Math.abs(z.x * 3 + z.z + k * 5)) % 4); return [Math.round(z.x + Math.cos(a) * r), Math.round(z.z + Math.sin(a) * r)]; });
+}
 // a que distância do meio ainda se está "no spot"
 export const alcance = (z: SpawnZone) => z.radius + 5;

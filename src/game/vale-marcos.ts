@@ -1,3 +1,4 @@
+import { PORAO_CASA } from "../sim/data/porao";
 import * as THREE from "three";
 import { casulo, teia } from "./breu-marcos";
 import { DETAIL } from "./detail";
@@ -32,6 +33,26 @@ function palheiros(S: Site) {
   add(S, p, x, z);
   add(S, carroca(false), x - 1, z + 3.4, 1.9);
   sombra(S, x - 1, z + 3.4, 2.6), sombra(S, x + 1.6, z - 6, 4);
+}
+// ---- a casa de Seu Abílio, o zelador da palha: três paredes, o jantar na mesa e o alçapão aberto (sim/data/porao.ts)
+function casaDoAbilio(S: Site) {
+  const [x, z] = PORAO_CASA, p: Geo[] = [], r = rng(77);
+  const lado = (x0: number, z0: number, x1: number, z1: number, hs: number[]) => hs.forEach((q, i) => { const t = hs.length > 1 ? i / (hs.length - 1) : 0; if (q > 0) p.push(wall(z0 === z1 ? 1.02 : 0.42, q, z0 === z1 ? 0.42 : 1.02, SURF.reboco, "#b8a486", "#cdbb9c", [x0 + (x1 - x0) * t, q / 2, z0 + (z1 - z0) * t])); });
+  lado(-3.5, -3, 3.5, -3, [2.7, 2.9, 2.9, 2.4, 1.5, 1.1, 2.0, 2.6]), lado(-3.5, -2, -3.5, 2, [2.5, 1.9, 1.2, 0.7, 0.4]), lado(3.5, -2, 3.5, 2, [2.3, 1.3, 0.6, 0, 0.5]);
+  // embasamento de pedra, esteio dos cantos e o que sobrou do frechal
+  p.push(pedra(7.6, 0.34, 0.6, [0, 0.17, -3]), pedra(0.6, 0.34, 5.2, [-3.5, 0.17, -0.4]), pedra(0.6, 0.34, 3.2, [3.5, 0.17, -1.4]));
+  for (const [X, Z, h] of [[-3.5, -3, 3.1], [3.5, -3, 2.9], [-3.5, 2.4, 1.3], [3.5, 2.4, 0.9]]) p.push(viga(0.26, h, 0.26, [X, h / 2, Z], [0, 0, (r() - 0.5) * 0.06], "#5e4430", "#866446"));
+  p.push(viga(3.4, 0.2, 0.22, [-1.9, 2.98, -3], [0, 0, -0.05], "#5e4430", "#866446"), viga(3.6, 0.18, 0.2, [-1.6, 0.46, 1.7], [0.05, 0.42, 0.2], "#5e4430", "#866446"));
+  // assoalho de tábua com falha, e o alçapão
+  for (let i = 0; i < 13; i++) { const X = -3 + i * 0.5; if (i === 10 && r() < 2) continue; const c = X > 0.4 && X < 1.7; p.push(viga(0.46, 0.05, c ? 1.7 : 5 - r() * 0.8, [X, 0.03, c ? -2.1 : -0.4], [0, (r() - 0.5) * 0.02, 0], "#6e5238", "#96744e", i)); if (c) p.push(viga(0.46, 0.05, 2.2, [X, 0.03, 0.9], [0, 0, 0], "#6e5238", "#96744e", i + 20)); }
+  p.push(pc(new THREE.PlaneGeometry(1.3, 1.1).rotateX(-Math.PI / 2), "#120c0a", [1, 0.05, -0.75], { tex: 0 }), viga(1.4, 0.1, 0.12, [1, 0.08, -1.34], [0, 0, 0], "#4e3826", "#76563a"), viga(1.4, 0.1, 0.12, [1, 0.08, -0.18], [0, 0, 0], "#4e3826", "#76563a"), viga(1.24, 0.07, 1.05, [2.05, 0.5, -0.76], [0, 0, 1.25], "#7a5a3c", "#a27c54"));
+  for (const s of [-0.22, 0.22]) p.push(pau([1 + s, -0.18, -1.05], 0.7, 0.04, [-0.4, 0, 0]));
+  // a mesa posta, a cadeira caída, a lareira
+  p.push(viga(1.5, 0.08, 0.9, [-1.8, 0.78, -1.5], [0, 0.06, 0]), ...[[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]].map(([a, b]) => viga(0.09, 0.76, 0.09, [-1.8 + a, 0.38, -1.5 + b])), smooth(cyl(0.17, 0.12, 0.05, 14), "#d8cfc0", [-2.0, 0.85, -1.4], 1, "#efe8da"), smooth(cyl(0.05, 0.05, 0.16, 8), "#e8dcc0", [-1.5, 0.9, -1.7], 1, "#fbf4e0"), ...mv([viga(0.42, 0.06, 0.42, [0, 0.24, 0], [0, 0, 1.4]), viga(0.42, 0.5, 0.05, [0.26, 0.22, 0], [0, 0, 1.4])], -0.6, 0.4, 0.8));
+  p.push(pedra(1.5, 1.5, 0.7, [-2.4, 0.75, -2.55]), pedra(0.9, 1.7, 0.56, [-2.4, 2.3, -2.7]), pc(new THREE.BoxGeometry(0.8, 0.7, 0.1), "#1a1210", [-2.4, 0.42, -2.18], { tex: 0 }));
+  for (let i = 0; i < 9; i++) p.push(pedra(0.34 + r() * 0.3, 0.22, 0.3, [2.6 + r() * 2.4, 0.09, 1.8 + r() * 2], [r(), r() * 3, 0], i));
+  p.push(sack("#b8a47a", [2.8, 0, -2.3], 0.9), sack("#c8b48a", [2.3, 0, -2.45], 0.8));
+  add(S, p, x, z), sombra(S, x, z, 5.6, 0.45), S.bare(x, z, 5);
 }
 // ---- Forte dos Meninos: tábua torta, bandeira de lençol e regra na porta
 function forte(S: Site) {
@@ -230,6 +251,6 @@ function beiras(S: Site) {
 }
 export function valeMarcos(S: Site) {
   usaMapa(0, onRoad);
-  for (const f of [palheiros, forte, colmeal, irmaos, corte, vinhedo, capela, pouso, vau, pedreira, penha, cruzeiro, covas, uivos, marcosDePano, fria, lameiro, veu, beiras]) f(S);
+  for (const f of [palheiros, casaDoAbilio, forte, colmeal, irmaos, corte, vinhedo, capela, pouso, vau, pedreira, penha, cruzeiro, covas, uivos, marcosDePano, fria, lameiro, veu, beiras]) f(S);
   usaMapa(EZ, noCaminho);
 }

@@ -11,6 +11,7 @@ import { CELEIRO_ANDARES, CELEIRO_ENTRADA } from "./celeiro";
 import { CRIPTA_ANDARES, CRIPTA_ENTRADA } from "./cripta";
 import { ESCONDERIJO_ANDARES, ESCONDERIJO_ENTRADA } from "./esconderijo";
 import { FORTIM_ANDARES, FORTIM_ENTRADA, FORTIM_SAIDA } from "./fortim";
+import { PORAO_ANDARES, PORAO_ENTRADA } from "./porao";
 import { MOINHO_ANDARES, MOINHO_ENTRADA } from "./moinho";
 import { SERRARIA_ANDARES, SERRARIA_ENTRADA } from "./serraria";
 import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Nota, type Obra } from "./mina";
@@ -281,6 +282,8 @@ feitaAMao("serraria", "Serraria Velha", 630, SERRARIA_ANDARES, ["serraria", "cas
 feitaAMao("castelo", "Castelo dos Desertores", 770, CASTELO_ANDARES, ["despensa", "armas", "solar"], CASTELO_ENTRADA, [-1, 0, 1], [-1, 0, 1], [0.32, 0.92, 0.42], "altamonte");
 
 feitaAMao("casulos", "Casulos do Breu", 700, CASULOS_ANDARES, ["cordoaria", "viveiro", "dormitorio"], CASULOS_ENTRADA, [-1, 0, 1], [-1, 0, 1, 2], 0.24, "breu");
+
+feitaAMao("porao", "Porão dos Palheiros", 840, PORAO_ANDARES, ["porao", "terra"], PORAO_ENTRADA, [0], [-1, 0, 1], [0.3, 0.2], "vale");
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;

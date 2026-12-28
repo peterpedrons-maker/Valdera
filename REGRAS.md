@@ -1027,23 +1027,27 @@ Com isso, um jogador automático caçando sem parar no vale chegou ao nível 10 
 **Água é barreira.** Ninguém entra nela, nem monstro: rio, lago, brejo, canal e tanque. Pisa-se só na beirinha molhada, na areia e no barro. Atravessa-se por ponte, dique ou tábua.
 Pesca-se da margem, com o cardume a até três quadrados, e só na parte funda: no raso não há peixe. Barco, se vier, é outro sistema.
 
-### O primeiro minuto: bichos soltos na saída da cidade
-Quem acabou de criar o personagem vê o que matar **em poucos passos** (26 da praça, uns 6 segundos), sem caminhada longa antes da primeira luta.
-- **Campo do portão** (`SOLTOS`, em `src/sim/data/vale.ts`): ratazanas e vespas de nível 1, uma a uma, dos dois lados da estrada, desde a última casa. São de 2 a 6 na tela.
-- **Dali até uns 140 passos**, o campo segue povoado, cada vez mais ralo, dos níveis 1 a 3: ratazana no trigo, vespa na flor, raposa e lobo na mata.
-- **Mais longe, só os spots.** O mapa não é lotado de bicho por todo lado: campo aberto entre um lugar de caça e outro é de propósito.
-- Voltam em menos de um minuto, nunca em cima do jogador, e não têm líder nem bônus.
+### O primeiro minuto: o primeiro spot é na saída da cidade
+Quem acabou de criar o personagem vê o que matar **em poucos passos**, sem caminhada longa antes da primeira luta. Quem resolve isso é **um spot só, bem na saída do portão** (Canteiro das Vespas, nível 1, uma por flor), e não bicho sorteado pelo campo.
+- Dali, o próximo é escolha: o **Porão dos Palheiros** (ratazanas 1 a 5, dentro da casa abandonada), a Campina dos Lobos, a Beira do Muro.
+- Entre um spot e outro o campo é vazio de propósito.
 
 ### Spots: os lugares fixos de caça
 
-Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo.
+Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `npm run spots` barra na construção quem sair dela.
+
+- **Nada de bicho sorteado pelo mapa.** Fora de spot só existe o raro (um de cada) e o chefe do mapa.
+- **Um spot, uma espécie.** Duas só quando elas convivem (a aranha e a presa, o desertor e o cachorro dele, a quadrilha). Nunca três bichos diferentes no mesmo lugar.
+- **O bicho mora onde faz sentido.** Vespa na flor, gralha no restolho, urso na mata fechada, sapo no brejo. Ratazana e morcego moram em porão, gruta, casa abandonada e celeiro: a céu aberto a conferência barra.
+- **Desgarrado:** cada spot tem um ou dois da mesma espécie na beirada, a poucos passos dos outros. É só isso que fica espalhado.
+- **Vão entre spots de bichos diferentes:** pelo menos 14 passos de campo livre.
 
 | Regra | Como é |
 |---|---|
 | Ninhos | 5 a 8 por spot, sempre nos mesmos quadrados, longe uns dos outros o bastante pra puxar um por vez |
 | Volta | Só quando o bando daquele ninho morreu inteiro. Não nasce em cima de quem está lutando, e o recém-nascido leva 1,5 s pra reparar em alguém |
 | Bônus | Cada spot rende mais de uma coisa: +60% de ouro, +60% de equipamento, +80% de pedra de refino, o dobro de essência ou de poção, ou +15% de experiência |
-| Quantos | 26 ou 27 num mapa de 780 m; 37 no Vale do Trigal, que tem 960 m |
+| Quantos | 26 ou 27 num mapa de 780 m; 36 no Vale do Trigal, que tem 960 m |
 | Líder | A cada 30 abates no spot, o bando seguinte traz o líder: 4 vezes a vida, 6 vezes a experiência, equipamento e pedra garantidos |
 | Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
 | Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), uma marca com o nível dos monstros, com tudo na dica, e clique pra andar até lá |

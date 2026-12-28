@@ -51,7 +51,7 @@ export const PEOPLE: Record<string, Person> = {
   tobias: {
     hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo.",
     fim: "A farinha amanheceu inteira! Se sobrar pão, o primeiro é seu. Nunca sobra.",
-    quest: { id: "ratos", title: "Farinha com dente", monster: "ratazana", n: 8, xp: 260, gold: 35, item: ["pocao-vida-p", 8], ask: "Chegou agora? Tenho serviço bom pra começar. Os ratos fizeram ninho nos palheiros da cidade: saia pelo norte e pegue a primeira trilha a leste. Oito a menos, e a minha farinha para de sumir. Um por vez, sem pressa.", wait: "Ouvi roer a noite inteira. Eram eles ou o Quirino.", thanks: "Oito! Eu contava três. Tome: a Berta faz, e eu troco por pão." },
+    quest: { id: "ratos", title: "Farinha com dente", monster: "ratazana", n: 8, xp: 260, gold: 35, item: ["pocao-vida-p", 8], ask: "Chegou agora? Tenho serviço bom pra começar. Os ratos tomaram o porão da casa velha dos Palheiros: saia pelo norte e pegue a primeira trilha a leste, até a casa caída. O alçapão está aberto. Oito a menos, e a minha farinha para de sumir. Um por vez, sem pressa.", wait: "Ouvi roer a noite inteira. Eram eles ou o Quirino.", thanks: "Oito! Eu contava três. Tome: a Berta faz, e eu troco por pão." },
   },
   nilo: {
     hello: "Compro o que você não usa e refino o que presta. Quer trabalhar no mato? Picareta, machadinha e foice, faço todas. Com o metal na mão, faço arma e armadura também.",
@@ -111,7 +111,7 @@ export const PEOPLE: Record<string, Person> = {
   doroteia: {
     hello: "Cinco casas o Recanto já teve. Hoje são duas, e erva pra encher dez.",
     fim: "Voltaram as abelhas! Repare no barulho. É o som de mel.",
-    quest: { id: "vespas-recanto", title: "Lavanda sem abelha", monster: "vespa-trigal", n: 14, xp: 1900, gold: 180, item: ["pocao-vida-p", 20], ask: "As vespas do trigal vêm até aqui e matam as abelhas do Elpídio, uma por uma. Sem abelha não tem flor, e sem flor não tem poção. Catorze delas. O enxame fica no canteiro ao norte de Tresvias.", wait: "Ontem o Elpídio varreu a frente da colmeia. Era abelha morta.", thanks: "Hoje de manhã tinha zumbido, e era do bom. Leve, a Benta fez pra você." },
+    quest: { id: "vespas-recanto", title: "Lavanda sem abelha", monster: "vespa-trigal", n: 14, xp: 1900, gold: 180, item: ["pocao-vida-p", 20], ask: "As vespas do trigal vêm até aqui e matam as abelhas do Elpídio, uma por uma. Sem abelha não tem flor, e sem flor não tem poção. Catorze delas. O enxame mora no tronco oco do Colmeal Bravo, entre Tresvias e o rio.", wait: "Ontem o Elpídio varreu a frente da colmeia. Era abelha morta.", thanks: "Hoje de manhã tinha zumbido, e era do bom. Leve, a Benta fez pra você." },
   },
   elpidio: { hello: "Três colmeias. Eram oito no verão passado. Pergunte à Doroteia, que ela conta melhor e chora menos." },
   // Pouso dos Barqueiros: a vila do rio, no meio do Vale

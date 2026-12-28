@@ -100,7 +100,9 @@ Humano como chefe, só quando a história do lugar exigir, e no máximo um por m
 | Raposa Ladra | Quadrúpede | Rouba ouro e foge |
 | Vespa do Trigal | Inseto | Enxame rápido |
 | Espinheiro | Planta | Não anda; prende quem passa |
-| Ratazana | Quadrúpede | Primeiro bicho do jogo: um a um nos palheiros, aos pares no moinho queimado |
+| Ratazana | Quadrúpede | Só debaixo da terra: Porão dos Palheiros e Gruta do Carvalho |
+| Gralha do Restolho | Ave | Aos pares, no grão queimado do Moinho dos Irmãos; bica e sobe |
+| Rói-Corda | Quadrúpede, rara | A mãe das ratazanas, no fundo do Porão dos Palheiros |
 | Aranha das Fendas | Inseto | Teia em linha; do Corte Novo pra cima, no oeste e no norte |
 | Esqueleto da Guarda | Morto-vivo | Lento e forte; só no Cemitério sem Portão |
 
