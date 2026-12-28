@@ -1,7 +1,9 @@
 import { box, carve, cone, ell, paint, ring, type Prim } from "../sculpt";
 import { DK, E, IV, PI, both, chain, cos, dado, max, mistura, sin, type Bone, type Def, type V3 } from "./base";
 import { mais } from "./chefes-feras";
-import { base, legAnim, legs, lunge } from "./insetos";
+import { sm } from "./gestos4";
+import { andaPatas, anatPatas } from "./gestosPatas";
+import { base, legs } from "./insetos";
 import { bull, quad } from "./quad";
 
 // Corpos da Serraria Velha: o que comeu a madeira, o que sobrou do corte, a lâmina que se soltou, o caixão que criou raiz e o oitavo boi.
@@ -18,12 +20,10 @@ function cupim(): Def {
       ...both((s) => [ell([0.15 * s, 0.42, 0.52], [0.036, 0.042, 0.034], DK, 0.004), ell([0.16 * s, 0.43, 0.53], [0.022, 0.026, 0.02], "#ffd86a", 0.001), ...chain([[0.09 * s, 0.48, 0.56], [0.2 * s, 0.58, 0.7], [0.34 * s, 0.54, 0.82]], 0.017, 0.007, d, 0.006), ell([0.1 * s, 0.31, 0.56], [0.05, 0.05, 0.05], hd, 0.015)])] },
   ];
   for (const s of [1, -1]) b.push({ at: [0.1 * s, 0.32, 0.58], parent: 1, prims: [...chain([[0.1 * s, 0.32, 0.58], [0.23 * s, 0.33, 0.74], [0.2 * s, 0.33, 0.96], [0.03 * s, 0.33, 1.08]], 0.058, 0.012, hd, 0.012), ...[0, 1, 2].map((i) => cone([(0.21 - i * 0.03) * s, 0.33, 0.78 + i * 0.09], [(0.12 - i * 0.03) * s, 0.33, 0.8 + i * 0.09], 0.024, 0.003, BR, 0.004)), paint(cone([0.24 * s, 0.37, 0.7], [0.2 * s, 0.37, 0.95], 0.012, 0.006, "#d88a4a", 0))] });
-  const f = b.length;
-  legs(b, 6, { y: 0.26, z: 0.02, rx: 0.13, rz: 0.13, reach: 0.34, knee: 0.4, r: 0.036, c: mistura(c, h, 0.35), d: h, span: 0.9 });
-  return base({ bones: b, top: 0.74, scale: 1.2, voxel: 0.0142, pele: [c, d], dorso: 0.15, anim: (p) => {
-    legAnim(p, f, 6), lunge(p, 0.38);
-    const w = p.st === "windup" ? p.k : 0, h2 = p.st === "strike" ? sin(p.k * PI) : 0, q = 0.08 + sin(p.t * 4) * 0.06 + 0.6 * w - 0.32 * h2;
-    E(p.B[1], -0.32 * w + 0.28 * h2 + sin(p.t * 1.7) * 0.05, sin(p.t * 0.9) * 0.16 * (1 - p.run)), E(p.B[2], 0, q), E(p.B[3], 0, -q);
+  const patas = legs(b, 6, { y: 0.26, z: 0.02, rx: 0.13, rz: 0.13, reach: 0.34, knee: 0.4, r: 0.036, c: mistura(c, h, 0.35), d: h, span: 0.9 });
+  return base({ bones: b, top: 0.74, scale: 1.2, voxel: 0.0142, pele: [c, d], dorso: 0.15, stride: 0.5, anat: anatPatas(patas), anim: (p) => {
+    const { t, B } = p, r = andaPatas(p, patas, { stride: 0.5, costas: 0.2, ergue: 0, pulo: 0.42 }), { w, h, rec, dor, mov, morto } = r, F = t + r.id, q = p.st === "strike" ? 0.75 - 1.05 * sm(p.k / 0.4) : 0.08 + 0.07 * sin(F * 4) + 0.7 * w - 0.28 * rec + 0.4 * dor + 0.5 * morto;
+    E(B[1], -0.42 * w + 0.3 * h + 0.05 * sin(F * 1.7) - 0.3 * dor + 0.35 * morto, 0.18 * sin(F * 0.9) * (1 - mov) + 0.12 * sin(p.phase) * mov + 0.25 * r.vira, 0.1 * sin(F * 1.3)), E(B[2], 0, q), E(B[3], 0, -q);
   } });
 }
 
@@ -83,13 +83,13 @@ function caixao(): Def {
     { at: [-0.36, 1.0, 0.19], parent: 0, prims: [...tab(0.205, 0.03, 1.1, MT), box([0, 1.1, 0.24], [0.022, 0.32, 0.012], MD, 0.004), box([0, 1.24, 0.24], [0.12, 0.022, 0.012], MD, 0.004), ...[-0.04, 0.0, 0.05].map((x, i) => paint(box([x, 0.62, 0.23], [0.007, 0.04 - (i === 1 ? 0.012 : 0), 0.02], IV, 0))), ...both((s) => [ell([0.26 * s, 1.36, 0.238], [0.016, 0.016, 0.01], AD, 0.001), ell([0.2 * s, 0.46, 0.238], [0.016, 0.016, 0.01], AD, 0.001)])] },
   ];
   // raiz-perna, seis; e duas raízes compridas que servem de braço
-  const f = b.length;
-  legs(b, 6, { y: 0.24, z: 0, rx: 0.17, rz: 0.12, reach: 0.4, knee: 0.3, r: 0.066, c: MA, d: MD, span: 1.0 });
+  const patas = legs(b, 6, { y: 0.24, z: 0, rx: 0.17, rz: 0.12, reach: 0.4, knee: 0.3, r: 0.066, c: MA, d: MD, span: 1.0 });
   const g = b.length;
   for (const s of [1, -1]) b.push({ at: [0.34 * s, 1.12, 0.02], parent: 0, prims: [...chain([[0.32 * s, 1.12, 0.02], [0.56 * s, 1.0, 0.1], [0.62 * s, 0.76, 0.26]], 0.07, 0.05, MA, 0.03), ell([0.56 * s, 1.0, 0.1], [0.075, 0.07, 0.075], MD, 0.02)] }, { at: [0.62 * s, 0.76, 0.26], parent: b.length, prims: [cone([0.62 * s, 0.76, 0.26], [0.6 * s, 0.52, 0.4], 0.052, 0.045, MA, 0.03), ...[-1.4, -0.5, 0.4, 1.3].map((q) => cone([0.6 * s, 0.53, 0.4], [(0.6 + sin(q) * 0.16) * s, 0.34, 0.44 + cos(q) * 0.12], 0.032, 0.006, MT, 0.012))] });
-  return base({ bones: b, top: 1.92, scale: 1.12, voxel: 0.0165, k: 0.004, blend: 0.006, stride: 0.9, anim: (p) => {
+  return base({ bones: b, top: 1.92, scale: 1.12, voxel: 0.0165, k: 0.004, blend: 0.006, stride: 0.55, anat: anatPatas(patas), anim: (p) => {
     const { t, run, st, k, B, root } = p, dead = st === "dead" ? k : 0, w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0, on = Math.min(1, run * 3 + w * 2 + h * 2 + (st === "hit" ? 1 : 0));
-    legAnim(p, f, 6), root.position.set(0, -0.12 * dead, h * 0.35 - 0.1 * w), root.rotation.set(-0.16 * w + 0.32 * h - 1.35 * dead, 0, sin(p.phase * 1.6) * 0.08 * run);
+    // caixão cheio de raiz: as pernas-raiz andam plantadas, e na queda ele despenca de frente, de tampa aberta
+    andaPatas(p, patas, { stride: 0.55, peso: 1.5, costas: 0.24, ergue: 0, pulo: 0.35, morte: "desaba", corpo: (r, m) => { const d = p.s ?? 0, q = sm((d - 0.18) / 0.4) * r.morto; (m.rx -= 1.35 * q), (m.y += 0.1 * q), (m.rz += 0.07 * sin(p.phase) * r.mov); } }), void root;
     // arma: a tampa escancara pro lado. Golpe: fecha de estalo, como boca
     E(B[1], 0, -(0.12 * on + sin(t * 2.6) * 0.04 * on + 2.25 * w + (st === "strike" ? 2.25 * Math.max(0, 1 - k * 2.6) : 0) + 1.9 * dead));
     for (const [i, s] of [[g, 1], [g + 2, -1]]) E(B[i], (-1.5 * w + 0.7 * h) + sin(t * 1.6 + s) * 0.08, 0, s * (0.55 * w - 0.35 * (1 - on))), E(B[i + 1], -0.7 * w + 0.4 * h + sin(t * 2 + s) * 0.08);

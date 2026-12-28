@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { box, cone, ell, paint, ring, type Prim } from "../sculpt";
-import { DK, E, IV, PI, abs, both, chain, cos, eyes, glowEyes, max, mistura, sin, type Bone, type Def, type V3 } from "./base";
+import { anatAve, gestoAr } from "./gestosAr";
+import { DK, E, IV, PI, abs, both, chain, cos, eyes, glowEyes, max, mistura, sin, type Bone, type Def, type Pose, type V3 } from "./base";
 import { quad } from "./quad";
 
 // ================================================================= aves
@@ -45,11 +46,12 @@ export function bird(o: BirdO): Def {
     k === "gancho" ? [...chain([B0, [0, hy - 0.005, hz + 0.22], [0, hy - 0.075, hz + 0.265]], 0.056, 0.01, o.bk, 0.012), cone([0, hy - 0.05, hz + 0.09], [0, hy - 0.06, hz + 0.18], 0.032, 0.014, o.bk, 0.01)]
     : k === "adunco" ? [...chain([[0, hy + 0.01, hz + 0.08], [0, hy + 0.0, hz + 0.19], [0, hy - 0.12, hz + 0.2]], 0.08, 0.014, o.bk, 0.012), ell([0, hy - 0.075, hz + 0.1], [0.05, 0.04, 0.05], o.bk, 0.01)]
     : k === "largo" ? [box([0, hy - 0.02, hz + 0.2], [0.05, 0.022, 0.11], o.bk, 0.02), box([0, hy - 0.055, hz + 0.18], [0.042, 0.012, 0.09], o.bk, 0.01)]
-    : [cone(B0, [0, hy - 0.03, hz + 0.32], 0.052, 0.006, o.bk, 0.012)];
+    : [cone([0, hy + 0.008, hz + 0.09], [0, hy - 0.024, hz + 0.32], 0.046, 0.006, o.bk, 0.012), cone([0, hy - 0.03, hz + 0.09], [0, hy - 0.04, hz + 0.29], 0.036, 0.005, mistura(o.bk, "#1a1210", 0.18), 0.006)];
+  const baixo = beak.pop()!, boca = paint(ell([0, hy - 0.035, hz + 0.12], [0.045, 0.012, 0.06], "#7a2a30"));
   const pl = [o.c, o.l, o.d, hc, mistura(o.c, o.d, 0.4), mistura(hc, o.d, 0.4)];
   const bones: Bone[] = [
     { at: [0, y, 0], parent: -1, prims: torso },
-    { at: [0, hy - 0.06, hz - 0.04], parent: 0, prims: [ell([0, hy, hz], [0.118, 0.115, 0.128], hc, 0.04), ...both((s) => [ell([0.055 * s, hy - 0.025, hz + 0.05], [0.058, 0.06, 0.062], hc, 0.03), cone([0.028 * s, hy + 0.062, hz + 0.118], [0.1 * s, hy + 0.092, hz + 0.035], 0.021, 0.013, k === "largo" ? hc : mistura(hc, o.d, 0.4), 0.012), paint(ell([0.03 * s, hy + 0.012, hz + 0.155], [0.0085, 0.006, 0.014], "#2a1c14"))]), ell([0, hy + 0.012, hz + 0.105], [0.05, 0.04, 0.035], mistura(o.bk, "#f0c860", 0.35), 0.008), ...beak, ...(o.glowEye ? glowEyes(0.075, hy + 0.035, hz + 0.09, 0.034, o.eye) : eyes(0.07, hy + 0.035, hz + 0.08, 0.036, o.eye, o.d)), ...(o.ears ? both((s) => [cone([0.07 * s, hy + 0.08, hz], [0.13 * s, hy + 0.23, hz - 0.03], 0.045, 0.006, o.d, 0.015)]) : []), ...(o.crest ?? []).map((p) => p)] },
+    { at: [0, hy - 0.06, hz - 0.04], parent: 0, prims: [ell([0, hy, hz], [0.118, 0.115, 0.128], hc, 0.04), ...both((s) => [ell([0.055 * s, hy - 0.025, hz + 0.05], [0.058, 0.06, 0.062], hc, 0.03), cone([0.028 * s, hy + 0.062, hz + 0.118], [0.1 * s, hy + 0.092, hz + 0.035], 0.021, 0.013, k === "largo" ? hc : mistura(hc, o.d, 0.4), 0.012), paint(ell([0.03 * s, hy + 0.012, hz + 0.155], [0.0085, 0.006, 0.014], "#2a1c14"))]), ell([0, hy + 0.012, hz + 0.105], [0.05, 0.04, 0.035], mistura(o.bk, "#f0c860", 0.35), 0.008), ...beak, ...(o.walk ? [baixo] : []), ...(o.glowEye ? glowEyes(0.075, hy + 0.035, hz + 0.09, 0.034, o.eye) : eyes(0.07, hy + 0.035, hz + 0.08, 0.036, o.eye, o.d)), ...(o.ears ? both((s) => [cone([0.07 * s, hy + 0.08, hz], [0.13 * s, hy + 0.23, hz - 0.03], 0.045, 0.006, o.d, 0.015)]) : []), ...(o.crest ?? []).map((p) => p)] },
   ];
   if (o.walk) bones.push(...[1, -1].flatMap((s, i): Bone[] => [
     { at: [bw * 0.9 * s, y + bh * 0.45, 0], parent: 0, prims: [ell([bw * 1.12 * s, y - 0.02, -0.01], [0.035, bh * 0.75, 0.09], o.d, 0.01)] }, { at: [bw * 1.1 * s, y - bh * 0.4, 0], parent: 2 + i * 2, prims: [ell([bw * 1.18 * s, y - bh * 0.55, -0.01], [0.028, bh * 0.3, 0.07], o.d, 0.01)] }]));
@@ -60,22 +62,20 @@ export function bird(o: BirdO): Def {
   return {
     bones, voxel: o.walk ? 0.014 : 0.0152, blend: 0.05, top: hy + 0.2, scale: o.scale ?? 1.15, lean: o.walk ? 0.3 : 0.34, stride: o.walk ? 0.6 : 1.6, tex: (h) => (o.ribs ? 0 : pl.includes(h) ? 12 : 0), pele: o.ribs ? undefined : pl, dorso: o.ribs ? undefined : 0.2,
     pelo: o.ribs ? undefined : [{ cols: [o.c, o.l, o.d], n: o.walk ? 0 : 64, len: 0.075, r: 0.027, flow: [0, -0.45, -1], ossos: [0], sai: 0.12, alt: mistura(o.c, o.d, 0.4), y: [y - bh * 1.1, 9] }, { cols: [hc], n: o.walk ? 0 : 18, len: 0.05, r: 0.018, flow: [0, -0.3, -1], ossos: [1], z: [-9, hz + 0.04], sai: 0.15 }], glow: o.glow, big: [[1, 1.15]],
-    anim({ t, phase, run, st, k, B, root }) {
+    anat: o.walk ? undefined : anatAve({ y, bw, bh, bl, cab: [0, hy - 0.06, hz - 0.04], bico: [baixo, boca], at: [0, hy - 0.03, hz + 0.08], pontas: ([1, -1] as const).map((q): [V3, V3] => [[(0.11 + sp * 0.42) * q, y + bh * 0.45 + 0.05, 0.07], [(0.11 + sp * 1.12) * q, y + bh * 0.45 + 0.02, -0.01]]), pernas: true, pe: y - bh - 0.145 }),
+    anim: o.walk ? anda : gestoAr({ tipo: "ave", peso: max(0.8, bw / 0.17) * (sp > 1.15 ? 1.15 : 1), ataque: k === "gancho" || k === "adunco" ? "garra" : "bico", pousa: y - bh - 0.21, alto: y, grosso: bh * 0.95 }),
+  };
+  function anda({ t, phase, run, st, k, B, root }: Pose) {
       const dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? sin(k * PI) : 0;
       E(B[1], sin(t * 1.9) * 0.08 - 0.35 * w + 0.4 * h, run < 0.3 ? sin(t * 0.9) * 0.4 : 0);
       E(B[ti], sin(t * 3) * 0.08 + 0.25 * w, sin(t * 1.4) * 0.12);
-      if (o.walk) {
+      {
         const s = sin(phase * 1.5);
         E(B[2], 0, 0, 0.25 + 0.5 * w + run * 0.35 + sin(t * 8) * 0.12 * run), E(B[4], 0, 0, -0.25 - 0.5 * w - run * 0.35 - sin(t * 8) * 0.12 * run), E(B[3], 0), E(B[5], 0), E(B[ti + 1], s * 0.6 * run), E(B[ti + 2], -s * 0.6 * run);
         root.position.set(0, dead ? 0.05 * k : abs(s) * 0.03 * run, h * 0.4), root.rotation.set(dead ? 1.35 * k : st === "charge" ? 1.2 : -0.15 * w + 0.6 * h, 0, s * 0.12 * run);
         return;
       }
-      const bt = t * (st === "chase" ? 11 : st === "charge" ? 3 : 7.5), f = dead ? -0.7 : st === "charge" ? 0.15 : sin(bt) * 0.62 + 0.12 + 0.5 * w - 0.7 * h, g = dead ? -0.6 : sin(bt - 0.8) * 0.5;
-      E(B[2], 0, st === "charge" ? 0.7 : 0, f), E(B[4], 0, st === "charge" ? -0.7 : 0, -f), E(B[3], 0, st === "charge" ? 0.5 : 0, g), E(B[5], 0, st === "charge" ? -0.5 : 0, -g);
-      root.position.set(0, dead ? -(y - 0.14) * k : -sin(bt) * 0.05 + 0.3 * w - 0.45 * h, h * 0.5);
-      root.rotation.set(run * 0.22 - 0.35 * w + 0.55 * h + (st === "charge" ? 0.25 : 0), 0, dead ? 0.7 * k : 0);
-    },
-  };
+  }
 }
 // morcego grande de galho e morcego sem olhos da mina: asa de pele
 export function batty(o: { c: string; d: string; l: string; mem: string; eye: string | null; ear: number; scale: number; extra?: Prim[] }): Def {
@@ -92,6 +92,8 @@ export function batty(o: { c: string; d: string; l: string; mem: string; eye: st
   def.pele = pl, def.tex = (h) => (pl.includes(h) ? 12 : 0), def.pelo = [{ cols: [o.c], n: 90, len: 0.08, r: 0.024, flow: [0, -1, -0.4], ossos: [0], cor: [o.c, o.c, mistura(o.c, o.d, 0.45)] }, { cols: [o.c], n: 26, len: 0.055, r: 0.018, flow: [0, -0.4, -1], ossos: [1], z: [-9, 0.24] }];
   def.pele = [...pl, mistura(o.c, o.d, 0.45)], def.tex = (h) => ([...def.pele!].includes(h) ? 12 : 0);
   def.bones[6].prims = [ell([0, y, -0.17], [0.03, 0.03, 0.03], o.d, 0.02)];
+  def.anat = anatAve({ y, bw: 0.16, bh: 0.18, bl: 0.18, cab: [0, hy - 0.05, hz - 0.04], bico: [cone([0, hy - 0.085, hz + 0.06], [0, hy - 0.095, hz + 0.15], 0.05, 0.03, o.d, 0.02), paint(ell([0, hy - 0.06, hz + 0.12], [0.04, 0.014, 0.05], "#7a2438")), ...both((s) => [cone([0.02 * s, hy - 0.085, hz + 0.155], [0.02 * s, hy - 0.045, hz + 0.16], 0.009, 0.002, IV, 0.002)])], at: [0, hy - 0.07, hz + 0.04], pernas: true, pe: y - 0.18 - 0.145 });
+  def.anim = gestoAr({ tipo: "morcego", ataque: "morde", alto: y, grosso: 0.2 });
   return def;
 }
 // corpo de fera, cabeça e asa de ave

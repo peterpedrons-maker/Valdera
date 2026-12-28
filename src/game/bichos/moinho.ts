@@ -1,6 +1,7 @@
 import { box, carve, cone, ell, paint, ring, type Prim } from "../sculpt";
 import { DK, E, IV, PI, abs, both, chain, cos, dado, entre, max, mistura, sin, type Act, type Bone, type Def, type Pose, type V3 } from "./base";
-import { base, legAnim, legs, lunge } from "./insetos";
+import { andaPatas, anatPatas } from "./gestosPatas";
+import { base, legs, lunge } from "./insetos";
 
 // Corpos do Moinho Submerso: o que a água trouxe e o que a farinha não deixou morrer. O bagre e a pedra têm cada um o seu
 // chefe, feito com o mesmo molde e dez vezes mais história em cima.
@@ -67,13 +68,13 @@ function pitu(): Def {
   // o rabo: anéis que se dobram pra baixo do corpo, e o leque
   let at: V3 = [0, 0.33, -0.28];
   for (let i = 0; i < 4; i++) { const n: V3 = [0, at[1] - 0.012 - i * 0.012, at[2] - 0.14], r = 0.15 - i * 0.022; b.push({ at, parent: i ? b.length - 1 : 0, prims: [ell([0, at[1], at[2] - 0.05], [r, r * 0.86, 0.095], i % 2 ? d : c, 0.006), paint(ell([0, at[1] - r, at[2] - 0.05], [r, r * 0.5, 0.12], l)), ...both((s) => [cone([r * 0.9 * s, at[1] - 0.03, at[2] - 0.05], [r * 1.15 * s, at[1] - 0.13, at[2] - 0.08], 0.03, 0.006, c, 0.008)]), ...(i === 3 ? [-1.1, -0.55, 0, 0.55, 1.1].map((q) => cone([sin(q) * 0.04, n[1] + 0.03, n[2] + 0.02], [sin(q) * 0.21, n[1] - 0.02, n[2] - cos(q) * 0.21], 0.032, 0.05, abs(q) > 0.3 ? c : l, 0.008, { sz: 1 } as Partial<Prim>)) : [])] }); at = n; }
-  const first = b.length;
-  legs(b, 6, { y: 0.27, z: 0.02, rx: 0.13, rz: 0.2, reach: 0.3, knee: 0.36, r: 0.03, c, d: l, span: 0.8 });
-  return base({ bones: b, top: 0.72, scale: 1.45, voxel: 0.0135, pele: [c, d, "#6a8894"], dorso: 0.2, tex: (h) => (h === c || h === d ? 14 : 0), anim: (p) => {
-    legAnim(p, first, 6), lunge(p, 0.35);
-    const w = p.st === "windup" ? p.k : 0, h = p.st === "strike" ? sin(p.k * PI) : 0, dead = p.st === "dead" ? p.k : 0;
-    for (const [i, s] of [[1, 1], [3, -1]]) E(p.B[i], -0.7 * w + 0.25 * h + sin(p.t * 1.6 + i) * 0.05, s * (0.5 * w - 0.35 * h + sin(p.t * 1.1 + i) * 0.08)), E(p.B[i + 1], -0.45 * w + 0.2 * h, s * (-0.55 * w + 0.5 * h));
-    for (let i = 0; i < 4; i++) E(p.B[5 + i], 0.08 + sin(p.t * 2 - i * 0.5) * 0.05 + 0.4 * h + 0.55 * dead, sin(p.phase * 1.4 - i * 0.6) * 0.1 * p.run);
+  const patas = legs(b, 6, { y: 0.27, z: 0.02, rx: 0.13, rz: 0.2, reach: 0.3, knee: 0.36, r: 0.03, c, d: l, span: 0.8 });
+  return base({ bones: b, top: 0.72, scale: 1.45, voxel: 0.0135, pele: [c, d, "#6a8894"], dorso: 0.2, tex: (h) => (h === c || h === d ? 14 : 0), stride: 0.46, anat: anatPatas(patas), anim: (p) => {
+    const { t, B } = p, r = andaPatas(p, patas, { stride: 0.46, costas: 0.2, ergue: 0, pulo: 0.42 }), { w, h, rec, dor, mov, morto } = r, F = t + r.id, um = r.g % 2 ? 1 : 0;
+    // braço comprido: arma recolhido atrás da cabeça e estica os dois segmentos de uma vez
+    for (const [i, s] of [[1, 1], [3, -1]] as const) { const q = um && s !== r.l ? 0.35 : 1; E(B[i], (-0.75 * w + (p.st === "strike" ? -0.75 * (1 - h) + 0.3 * h : 0) + 0.2 * rec) * q + 0.06 * sin(F * 1.6 + i) - 0.4 * dor + 0.3 * morto, s * ((0.6 * w - 0.45 * h) * q + 0.09 * sin(F * 1.1 + i) + 0.4 * morto)), E(B[i + 1], (-0.6 * w + 0.35 * h) * q, s * (-0.8 * w * q + 0.6 * h * q + 0.1 * sin(F * 2.2 + i))); }
+    // o rabo dá o tranco: enrola embaixo e solta
+    for (let i = 0; i < 4; i++) E(B[5 + i], 0.1 + 0.05 * sin(F * 2 - i * 0.5) + 0.34 * w * (i ? 1 : 0.5) - 0.2 * h + 0.5 * dor + 0.6 * morto * (i ? 1 : 0.4), 0.1 * sin(p.phase - i * 0.6) * mov - 0.12 * r.vira);
   } });
 }
 
