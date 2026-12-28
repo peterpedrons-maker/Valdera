@@ -298,6 +298,10 @@ os mortos, o barulho e o cheiro. Tudo tem dono, entrada pela estrada e ligação
 | Campo da Guarda | Cabo Amaro e os recrutas | O sargento Quirino, que queria silêncio pra ler |
 | Rancho | Malaquias | Os cavalos de carroça, um mês de folga por ano |
 | Tanque dos Patos, girassol e aboboral | Os meninos, o Onofre e um espantalho de cabeça trocada | — |
+| Campo de feno, milharal, repolhal e terra arada | As famílias do lado de fora | A despensa do inverno |
+| Colmeias do Pomar | Onofre, com enxame do Elpídio | A florada das macieiras |
+| Carvoeira | Ninguém voltou | O fogo do Nilo; o machado ficou no cepo quando uivaram |
+| Conserto da Muralha | Gonzaga | Dois metros a mais por causa dos lobos; a cidade pagou um |
 | Campo Santo | Seu Horácio | Quem já não mora em lugar nenhum |
 
 Quatro casas onde se entra (Marilda, Brás, Onofre e Serena), choupos na beira das estradas e três missões do nível 1 ao 5: os arreios do Brás, as

@@ -254,6 +254,73 @@ function aboboral(S: Site) {
   p.push(placed(scarecrowGeo(), [148.5, 0, 371.6], 1, -0.4), placed(gomo("#e08228", "#ffc060"), [148.5, 1.78, 371.6], 0.95, 0.3)), S.block(148.5, 371.6, 0.3);
   add(S, p), add(S, [...carroca(false), ...[0, 1, 2, 3, 4, 5, 6].map((i) => placed(gomo("#d8741e", "#ffb04a"), [-0.5 + (i % 3) * 0.5, 1.02 + (i > 5 ? 0.3 : 0), -1 + Math.floor(i / 3) * 0.8], 0.95 + (i % 2) * 0.2, i))], 135, 364.6, 1.2), S.block(134, 364.4, 0.9), S.block(136, 364.8, 0.9), sombra(S, 135, 364.6, 2.6);
 }
+// ================================================================= campo de feno: cortado na quarta, virado na quinta, empilhado se não chover
+function campoDeFeno(S: Site) {
+  const [x0, z0, x1, z1] = A.feno.caixa, p: Geo[] = [], r = rng(1901), palha: THREE.Matrix4[] = [];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const x = x0 + 4 + i * 5.6 + (j % 2) * 2, z = z0 + 3 + j * 4.6; if (x > x1 - 2 || Math.abs(x + 98) < 1.6) continue;
+    { const k = 0.95 + r() * 0.25, g = r() * 6; // meda em camadas: cada uma deitada um pouco pra fora da de cima
+      for (const [y, a, h, c, t] of [[0, 1.25, 0.75, "#7d6a38", "#a8904e"], [0.55, 1.02, 0.7, "#8a7440", "#b89c58"], [1.05, 0.72, 0.7, "#927c46", "#c4a862"], [1.55, 0.4, 0.75, "#8a7440", "#c8ac66"]] as const) p.push(pc(new THREE.CylinderGeometry(a * 0.62, a, h, 11), c, [x, (y + h / 2) * k, z], { surf: SURF.palha, r: [0, g + y, 0], s: k, top: t, seed: i + j * 6, jitter: 0.07 }));
+      p.push(pau([x, 2.1 * k, z], 1.0, 0.04)); } S.block(x, z, 0.85), sombra(S, x, z, 1.8); }
+  // as leiras que ainda secam no chão
+  for (let z = z0 + 1; z < z1; z += 1.9) for (let x = x0 + 1; x < x1 - 1; x += 0.75) if (r() > 0.25) palha.push(lugar(x + r() * 0.3, z + (r() - 0.5) * 0.4, 0.8 + r() * 0.5, r() * 3.14));
+  planta(S, standing(CELL.grass, 0.9, 0.3, 3, "#a89858", "#d8c884", 12), palha, true);
+  p.push(...mv([pau([0, 0.8, 0], 1.7, 0.035, [0.25, 0, 0]), viga(0.7, 0.06, 0.08, [0, 0.03, 0.2])], x0 + 5.6, z1 - 2.6), ...cesto(-96, z1 - 2.4, ["#d8b860"], 0.9));
+  add(S, p), add(S, [...carroca(false), feno(0, 0, 1.25, 41).applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.95, -0.2))], x1 - 5, z1 - 2.6, 1.3), S.block(x1 - 6, z1 - 2.6, 0.9), S.block(x1 - 4, z1 - 2.4, 0.9), sombra(S, x1 - 5, z1 - 2.6, 2.6);
+}
+function milharal(S: Site) {
+  const [x0, z0, x1, z1] = A.milharal.caixa, p: Geo[] = [], r = rng(2003), l: THREE.Matrix4[] = [], G = "#5f8a3a";
+  const g = merge([smooth(cyl(0.03, 0.05, 1.9, 4), G, [0, 0.95, 0], 1, "#a8c05a"), ...[[0.5, 0.4], [0.8, 2.6], [1.1, 4.6], [1.4, 1.4]].map(([y, a]) => smooth(bo(0.36), G, [cos(a) * 0.28, y, sin(a) * 0.28], [1, 0.16, 0.24], "#a0c860", DETAIL.none, [0, -a, 0.35])), smooth(bo(0.13), "#e0b030", [0.1, 1.05, 0.1], [0.7, 1.7, 0.7], "#ffe07a"), smooth(cyl(0.02, 0.12, 0.34, 5), "#c8a850", [0, 2.02, 0], 1, "#ecd890")]);
+  for (let x = x0 + 1.4; x < x1 - 1; x += 1.25) for (let z = z0 + 1; z < z1 - 0.8; z += 1.05) if (Math.abs(x - 88) > 1.3 && Math.abs(z - 346) > 0.8 && r() > 0.05) l.push(lugar(x + (r() - 0.5) * 0.2, z + (r() - 0.5) * 0.25, 0.85 + r() * 0.3, r() * 6.28));
+  planta(S, g, l), cerca(p, S, [[90, z1], [x1, z1], [x1, z0], [x0, z0], [x0, z1], [86, z1]], 43, 0.12);
+  p.push(...cesto(89.6, 351.4, ["#e0b030", "#ecd06a"], 1.05), placed(crateGeo(201), [86, 0, 351.6], 1, 0.3), placed(scarecrowGeo(), [95.4, 0, 346], 1, 0.2)), S.block(86, 351.6, 0.5), S.block(95.4, 346, 0.3);
+  add(S, p);
+}
+// ================================================================= carvoeira: duas medas acesas, uma aberta, e o machado de quem ouviu uivo e não voltou pra buscar
+function carvoeira(S: Site) {
+  const [cx, cz] = A.carvoeira.c, p: Geo[] = [], r = rng(2111);
+  for (const [dx, dz, k, quente] of [[-6, -2.6, 1, 1], [0.4, -4.2, 0.9, 1], [6.4, -1.6, 0.8, 0]] as const) {
+    p.push(smooth(lathe([[2.3, 0], [2.2, 0.7], [1.6, 1.5], [0.7, 2.0], [0.25, 2.1], [0.001, 2.0]], 18), "#4e4236", [cx + dx, 0, cz + dz], k, "#6e6452"), ...Array.from({ length: 9 }, (_, i) => pau([cx + dx + cos(i * 0.7) * 2.0 * k, 0.5, cz + dz + sin(i * 0.7) * 2.0 * k], 1.3, 0.08, [sin(i * 0.7) * -0.45, 0, cos(i * 0.7) * 0.45], "#3a2c22", "#5e4a3a"))), S.block(cx + dx, cz + dz, 2.1 * k), sombra(S, cx + dx, cz + dz, 3.4 * k);
+    if (quente) S.smokes.push([cx + dx, 2.2 * k, cz + dz]); else for (let i = 0; i < 14; i++) p.push(placed(boulder(2110 + (i % 4), 1, "#26221f", "#4a4440", null), [cx + dx + cos(i) * (2.4 + r() * 0.8), 0.06, cz + dz + sin(i) * (2 + r() * 0.8)], 0.22 + r() * 0.2, i)); }
+  for (const [dx, dz, k, ry] of [[-9.6, 3.6, 1.35, 0.2], [-6.4, 4.8, 1.2, 0.1], [9.6, 3.4, 1.3, 1.4]] as const) p.push(placed(woodpileGeo(211 + dx), [cx + dx, 0, cz + dz], k, ry)), S.block(cx + dx, cz + dz, 1);
+  p.push(pau([cx + 1.4, 0.3, cz + 3.4], 0.6, 0.42, [0, 0, 0], "#6a4a2e", "#c8a070"), ...mv([pau([0, 0.4, 0], 0.95, 0.03), pc(box(0.3, 0.18, 0.05), "#8a94a2", [0.12, 0, 0], { tex: 0, top: "#d8e0ea" })], cx + 1.6, cz + 3.4, 0.4, 0.62, 0, -0.5), ...[[4.2, 4.4], [4.9, 3.8], [5.0, 4.8]].map(([a, b]) => sack("#4a4038", [cx + a, 0, cz + b], 1.05))), S.block(cx + 1.4, cz + 3.4, 0.45), S.block(cx + 4.7, cz + 4.3, 0.7);
+  add(S, p);
+}
+function colmeias(S: Site) {
+  const [x0, z0] = A.colmeias.caixa, p: Geo[] = [], r = rng(2203), flor: THREE.Matrix4[] = [];
+  lowWall(p, S, [[-15, 381], [-15, z0], [x0, z0], [x0, 393], [-15, 393], [-15, 389]], 221);
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) { const x = x0 + 3.4 + i * 3.8, z = z0 + 4 + j * 6.4; p.push(viga(1.1, 0.1, 0.9, [x, 0.42, z]), ...[-0.4, 0.4].map((a) => pau([x + a, 0.2, z], 0.42, 0.06)), ...[0, 1, 2, 3, 4].map((k) => smooth(cyl(0.36 - k * 0.055 - (k === 4 ? 0.07 : 0), 0.4 - k * 0.05, 0.17, 12), "#a87c34", [x, 0.55 + k * 0.15, z], 1, "#d8b05c")), pc(box(0.16, 0.1, 0.05), "#2a1a10", [x, 0.56, z + 0.4], { tex: 0 })), S.block(x, z, 0.55), S.shade(x, z, 1.2, 0.6); }
+  for (let i = 0; i < 150; i++) { const x = x0 + 1.4 + r() * 15.4, z = z0 + 1.6 + r() * 13; if (Math.abs(z - 385) < 0.9) continue; flor.push(lugar(x, z, 0.75 + r() * 0.45, r() * 6.28)); }
+  planta(S, standing(CELL.lavender, 0.55, 0.6, 2, "#ffffff", "#ffffff", 9), flor.filter((_, i) => i % 2 === 0), true), planta(S, standing(CELL.daisy, 0.55, 0.5, 2, "#ffffff", "#ffffff", 10), flor.filter((_, i) => i % 2 === 1), true), add(S, p);
+}
+// ================================================================= conserto da muralha: pediram mais dois metros por causa do que uiva ali fora
+function muralha(S: Site) {
+  const [cx, cz] = A.muralha.c, p: Geo[] = [], r = rng(2309), PE = "#8c857c";
+  // trecho em obra: fiadas subindo em escada, com o andaime na frente
+  for (let i = 0; i < 9; i++) for (let y = 0; y < Math.min(4, 1 + Math.floor((9 - i) / 2)); y++) p.push(pc(box(1.86, 0.78, 1.5, 0.08), (i + y) % 3 ? PE : "#988f84", [cx - 8 + i * 1.9 + (y % 2) * 0.5, 0.39 + y * 0.8, cz + 9], { surf: SURF.pedra, top: C.cutT, seed: i * 5 + y }));
+  for (let a = -9; a <= 8.4; a += 0.9) S.block(cx + a, cz + 9, 0.8); sombra(S, cx, cz + 9, 6);
+  for (let i = 0; i < 4; i++) p.push(pau([cx - 8 + i * 2.6, 1.8, cz + 7.2], 3.7, 0.08)), S.block(cx - 8 + i * 2.6, cz + 7.2, 0.25); for (const y of [1.5, 2.9]) p.push(viga(8.6, 0.1, 0.9, [cx - 4.1, y, cz + 7.6]), pau([cx - 4.1, y + 0.4, cz + 7.2], 8.6, 0.05, [0, 0, PI / 2])); p.push(...escada(cx + 1.6, cz + 6.2, 3, 0));
+  // guindaste de roda: mastro, braço, corda e a pedra suspensa
+  p.push(pau([cx + 5, 2.6, cz + 3], 5.4, 0.16), pau([cx + 6.7, 4.7, cz + 4.4], 5.0, 0.12, [0.75, 0, -0.95]), ...[0, 1, 2].map((k) => pau([cx + 5 + cos(k * 2.09) * 0.9, 0.9, cz + 3 + sin(k * 2.09) * 0.9], 2.2, 0.09, [sin(k * 2.09) * -0.75, 0, cos(k * 2.09) * 0.75])), smooth(new THREE.TorusGeometry(0.85, 0.08, 7, 20), "#6a4a2e", [cx + 5, 1.2, cz + 2.5], 1, "#a88456", DETAIL.wood), viga(1.6, 0.08, 0.08, [cx + 5, 1.2, cz + 2.5]), viga(0.08, 1.6, 0.08, [cx + 5, 1.2, cz + 2.5]), viga(0.04, 3.4, 0.04, [cx + 8.5, 4.2, cz + 5.8], [0, 0, 0], "#c8b48c", "#e8d8b4"), pc(box(1.2, 0.7, 0.9, 0.07), PE, [cx + 8.5, 2.2, cz + 5.8], { surf: SURF.pedra, top: C.cutT })), S.block(cx + 5, cz + 3, 1.1);
+  // pilhas de bloco, o monte de areia e o tanque de cal
+  for (const [dx, dz, n] of [[-9, -5, 3], [-5.4, -6.4, 2], [9, -4.4, 3]] as const) { for (let y = 0; y < n; y++) for (let i = 0; i < 3 - y; i++) p.push(pc(box(1.15, 0.6, 0.85, 0.07), (i + y) % 2 ? PE : "#a1988c", [cx + dx - 1.2 + i * 1.22 + y * 0.6, 0.3 + y * 0.62, cz + dz], { surf: SURF.pedra, r: [0, (r() - 0.5) * 0.1, 0], top: C.cutT, seed: i + y * 4 })); S.block(cx + dx - 1, cz + dz, 0.8), S.block(cx + dx + 0.6, cz + dz, 0.8), sombra(S, cx + dx, cz + dz, 2.4); }
+  p.push(...([[0, 0, 1, 1.15], [1.3, 0.5, 0.62, 0.7], [-1.25, 0.35, 0.55, 0.55], [0.4, 1.0, 0.5, 0.42]] as const).map(([dx, dz, k, h], i) => pc(lathe([[2.1 * k, 0], [1.5 * k, 0.2 * h], [0.95 * k, 0.62 * h], [0.4 * k, 1.05 * h], [0.001, 1.2 * h]], 11), "#8a7450", [cx + 1.4 + dx, 0, cz - 6 + dz], { tex: DETAIL.none, top: "#b89c6c", seed: 71 + i, jitter: 0.12 })), pau([cx + 0.5, 0.95, cz - 5.2], 1.7, 0.04, [0.45, 0, 0.3]), viga(0.1, 0.3, 4.4, [cx - 0.9, 0.15, cz - 5.8], [0, 0.12, 0]), viga(0.1, 0.3, 4.4, [cx + 3.9, 0.15, cz - 5.8], [0, -0.1, 0]), viga(2.6, 0.4, 1.7, [cx - 2, 0.2, cz - 1], [0, 0.2, 0]), pc(box(2.3, 0.04, 1.4), "#dcd8cc", [cx - 2, 0.42, cz - 1], { tex: 0, r: [0, 0.2, 0], top: "#f0ece2" }), pau([cx - 0.8, 0.9, cz - 0.6], 1.9, 0.035, [0.5, 0, -0.5]), ...caixas(231).map((g) => g.applyMatrix4(new THREE.Matrix4().makeTranslation(cx + 10.4, 0, cz + 1)))), S.block(cx + 1.4, cz - 6, 1.5), S.block(cx - 2, cz - 1, 1.2), S.block(cx + 10.4, cz + 1, 1);
+  add(S, p);
+}
+function arado(S: Site) {
+  const [x0, z0, x1, z1] = A.arado.caixa, p: Geo[] = [], r = rng(2411);
+  // cada leira são torrões emendados, tortos e de altura diferente: inteiriça ela parecia um cano
+  for (let z = z0 + 1; z < z1 - 0.5; z += 1.15) for (let x = x0 + 1.8 + r() * 0.8, fim = x0 + (z > 425 ? 17 : 24.3); x < fim; x += 1.5) p.push(pc(box(1.9 + r() * 0.3, 0.2 + r() * 0.12, 0.82 + r() * 0.2, 0.1), r() < 0.5 ? "#54391f" : "#5e4226", [x, 0.0, z + (r() - 0.5) * 0.16], { tex: DETAIL.none, r: [0, (r() - 0.5) * 0.14, 0], top: r() < 0.5 ? "#74532f" : "#806038", seed: Math.round(z * 7 + x), jitter: 0.06 }));
+  // o arado parado no meio do rego, com a canga no chão
+  p.push(...mv([viga(0.12, 0.12, 2.4, [0, 0.5, 0], [0.12, 0, 0]), pau([-0.3, 0.85, -1.2], 1.2, 0.05, [-0.6, 0, 0.2]), pau([0.3, 0.85, -1.2], 1.2, 0.05, [-0.6, 0, -0.2]), pc(box(0.09, 0.5, 0.6, 0.03), "#7a8492", [0, 0.2, 0.1], { tex: 0, r: [0.5, 0, 0], top: "#c8d0dc" }), pau([0, 0.2, 2.2], 1.7, 0.08, [0, 0, PI / 2])], 211, 425.2, 1.57)), S.block(211, 425.2, 0.7);
+  cerca(p, S, [[x0 + 4, z0], [x1, z0], [x1, z1]], 53, 0.2), add(S, p).userData.soft = true;
+}
+function repolhal(S: Site) {
+  const [x0, z0, x1, z1] = A.repolhal.caixa, p: Geo[] = [], r = rng(2503), l: THREE.Matrix4[] = [], l2: THREE.Matrix4[] = [];
+  const cab = (a: string, at: string, b: string, bt: string) => merge([smooth(bo(0.24), a, [0, 0.22, 0], [1, 0.85, 1], at), ...[0, 1, 2, 3, 4].map((k) => smooth(bo(0.2), b, [cos(k * 1.257) * 0.23, 0.13, sin(k * 1.257) * 0.23], [1, 0.4, 1], bt))]);
+  for (let j = 0; j < 11; j++) { const z = z0 + 2 + j * 1.35; for (const s of [-1, 1]) p.push(pc(box(15, 0.2, 0.7, 0.09), "#5c4028", [-161 + s * 8.9, 0.0, z], { tex: DETAIL.none, top: "#7a5836", seed: j, jitter: 0.03 })); for (let x = x0 + 1.8; x < x1 - 1.4; x += 1.05) if (Math.abs(x + 161) > 1.2 && r() > 0.08) (j % 4 === 3 ? l2 : l).push(lugar(x, z + (r() - 0.5) * 0.12, 0.85 + r() * 0.35, r() * 6.28)); }
+  planta(S, cab("#8ab858", "#c8e08a", "#5a8a48", "#9ac070"), l), planta(S, cab("#7a4a80", "#b88ac0", "#5a5a7a", "#8a8aa8"), l2);
+  cerca(p, S, [[-163, z0], [x0, z0], [x0, z1], [x1, z1], [x1, z0], [-159, z0]], 63, 0.06), p.push(...cesto(-157.6, z0 + 1.2, ["#8ab858", "#c8e08a"], 1.1), ...cesto(-164.4, z0 + 1.2, ["#7a4a80"], 1)), add(S, p);
+}
 // ================================================================= quintal das quatro casas, e o muro seco que separa uma roça da outra
 function quintais(S: Site) {
   const p: Geo[] = [], flor: THREE.Matrix4[] = [], r = rng(1801);
@@ -266,7 +333,9 @@ function quintais(S: Site) {
   // o Brás guarda roda, a Serena planta camomila, a Marilda cria galinha
   for (let i = 0; i < 4; i++) p.push(smooth(new THREE.TorusGeometry(0.55, 0.07, 7, 20), "#6a4a2e", [68.4, 0.55, 409 + i * 0.35], 1, "#a88456", DETAIL.wood, [0, PI / 2, 0.2])); S.block(68.4, 409.6, 0.8);
   p.push(placed(crateGeo(183), [-81.4, 0, 402.4], 1.3, 0.1), ...mv(roof({ w: 1.7, d: 1.4, rise: 0.5, y: 1.0, kind: "palha", seed: 18, over: 0.15, gable: 0.15 }), -81.4, 402.4)), S.block(-81.4, 402.4, 0.8);
-  lowWall(p, S, [[-68, 412], [-74, 408.5]], 191), lowWall(p, S, [[-126, 396], [-134, 398]], 192), lowWall(p, S, [[112, 421], [122, 420]], 193), lowWall(p, S, [[44, 420], [50, 421]], 194), lowWall(p, S, [[-2, 388], [4, 392], [10, 393]], 195), lowWall(p, S, [[-20, 372], [-22, 380], [-20, 388]], 196), lowWall(p, S, [[110, 372], [112, 380], [111, 388]], 197), lowWall(p, S, [[158, 406], [160, 412]], 198);
+  lowWall(p, S, [[-68, 412], [-74, 408.5]], 191), lowWall(p, S, [[-126, 396], [-134, 398]], 192), lowWall(p, S, [[112, 421], [122, 420]], 193), lowWall(p, S, [[44, 420], [50, 421]], 194), lowWall(p, S, [[-2, 388], [4, 392], [10, 393]], 195), lowWall(p, S, [[110, 372], [112, 380], [111, 388]], 197), lowWall(p, S, [[158, 406], [160, 412]], 198);
+  // na beira da Campina dos Lobos a cerca não durou
+  cerca(p, S, [[-172, 398], [-166, 402], [-160, 400]], 71, 0.55), cerca(p, S, [[-140, 420], [-134, 424], [-130, 430]], 72, 0.5), cerca(p, S, [[-184, 414], [-190, 410]], 73, 0.6);
   add(S, p);
 }
 // ================================================================= a chegada: lampião até onde a cidade paga o óleo, e a banca de quem não pagou lugar na feira
@@ -282,4 +351,4 @@ function chegada(S: Site) {
   for (const a of [-1.2, 0, 1.2]) S.block(x + a, z + 0.5, 0.55); S.block(x + 2.8, z - 0.4, 0.8), sombra(S, x, z, 2.6);
   add(S, p);
 }
-export function arrabalde(S: Site) { for (const f of [largo, horta, lavadouro, pomar, pasto, campoSanto, redil, olaria, eira, treino, linhal, girassol, tanque, cavalos, aboboral, quintais, chegada]) f(S); }
+export function arrabalde(S: Site) { for (const f of [largo, horta, lavadouro, pomar, pasto, campoSanto, redil, olaria, eira, treino, linhal, girassol, tanque, cavalos, aboboral, campoDeFeno, milharal, carvoeira, colmeias, muralha, arado, repolhal, quintais, chegada]) f(S); }

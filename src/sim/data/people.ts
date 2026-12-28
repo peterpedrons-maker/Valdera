@@ -129,6 +129,7 @@ export const PEOPLE: Record<string, Person> = {
   amaro: { hello: "O sargento Quirino pôs a gente pra fora porque o barulho não deixava ler. Melhor: aqui tem sol. Quer aprender? Saia da mancha vermelha antes de pensar em bater. O resto é repetir." },
   lucio: { hello: "O cabo diz que quando eu acertar mil vezes posso bater em uma coisa que se mexe. Hoje, com esta, dá quatrocentas e doze." },
   malaquias: { hello: "Carroça a cidade conserta. Cavalo, sou eu. Vêm magros da estrada e voltam teimosos. Se é teimoso, está bom." },
+  gonzaga: { hello: "Pedra não falta, falta quem carregue. De dia assentamos três fiadas, e de noite eles vêm cheirar o que subiu." },
   horacio: { hello: "A muralha guarda os vivos, e está certo. Eu guardo os outros. Trago flor na quinta, conto as novidades, e ninguém nunca me interrompeu." },
   // Recanto das Ervas: um assunto só
   benta: { hello: "Aqui só se vende o que sai do canteiro. Por isso é mais barato: a Berta paga o frete, você não.", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"], preco: 0.8 },

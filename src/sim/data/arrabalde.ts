@@ -22,6 +22,13 @@ export const ARRABALDE = {
   tanque: { c: [10, 376], caixa: [1, 367, 21, 386], nome: "Tanque dos Patos", r: 10 },
   cavalos: { c: [179, 392], caixa: [163, 379, 195, 405], nome: "Rancho do Malaquias", r: 17 },
   aboboral: { c: [142, 372], caixa: [127, 361, 157, 383], nome: "Aboboral", r: 14 },
+  feno: { c: [-98, 355], caixa: [-116, 348, -80, 363], nome: "Campo de Feno", r: 16 },
+  milharal: { c: [87, 346], caixa: [72, 338, 103, 353], nome: "Milharal", r: 14 },
+  carvoeira: { c: [-146, 386], caixa: [-159, 377, -133, 395], nome: "Carvoeira", r: 12, terra: [11, 7] },
+  colmeias: { c: [-24, 385], caixa: [-33, 377, -15, 393], nome: "Colmeias do Pomar", r: 9 },
+  muralha: { c: [212, 446], caixa: [198, 434, 227, 460], nome: "Conserto da Muralha", r: 15, terra: [12, 9] },
+  arado: { c: [208, 422], caixa: [195, 415, 221, 430] },
+  repolhal: { c: [-161, 356], caixa: [-178, 348, -144, 365], nome: "Repolhal", r: 15 },
 } satisfies Record<string, Lugar>;
 export const LUGARES_A = Object.values(ARRABALDE) as Lugar[];
 // as quatro casas do lado de fora (entram em casas.ts): meio, e a casa tem 10 por 8, com a porta pro sul
@@ -43,6 +50,7 @@ export const TRILHAS_A: P2[][] = [
   [[-190, 416], [-196, 426], [-197, 434]], [[-114, 404], [-113, 394], [-112, 385]], [[-44, 344], [-44, 354]], [[76, 425], [78, 414]], [[80, 426], [81, 436]],
   [[-10, 378], [-2, 377], [3, 377]], [[184, 416], [180, 410], [179, 404]], [[142, 346], [142, 354], [142, 362]], [[88, 426], [92, 412], [90, 402], [88, 394]], [[24, 427], [23, 421]],
   [[-88, 409], [-88, 405]], [[62, 424], [62, 415]], [[146, 427], [146, 419]], [[16, 363], [16, 357]], [[-6, 410], [6, 412], [14, 413]],
+  [[-98, 342], [-98, 349]], [[88, 357], [88, 353]], [[-138, 405], [-142, 396], [-145, 389]], [[-12, 385], [-17, 385]], [[196, 411], [194, 424], [196, 434], [204, 442]], [[-160, 344], [-161, 349]],
 ];
 export const noArrabalde = (x: number, z: number, pad = 0) => LUGARES_A.some((l) => x > l.caixa[0] - pad && x < l.caixa[2] + pad && z > l.caixa[1] - pad && z < l.caixa[3] + pad) || CASAS_A.some(([, , a, b]) => Math.abs(x - a) < 8 + pad && z > b - 6 - pad && z < b + 8 + pad);
 // onde não nasce capim (água, laje, barro cavado) nem flor de sorteio (canteiro de alguém)
