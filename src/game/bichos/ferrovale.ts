@@ -1,7 +1,7 @@
-import { carve, cone, ell, paint, ring, type Prim } from "../sculpt";
-import { DK, E, IV, PI, both, chain, cos, eyes, glowEyes, mistura, sin, type Bone, type Def, type V3 } from "./base";
-import { biped, chifre, cinta, curva, loin, type Tronco } from "./gigantes";
-import { type Cara, type Gob, FED, FE, CO, LT, LTT, MD, FINO, RETO, bota, colete, gob } from "./goblins";
+import { cone, ell, paint, ring, type Prim } from "../sculpt";
+import { E, IV, PI, both, chain, cos, mistura, sin, type Bone, type Def, type V3 } from "./base";
+import { chifre, cinta, curva, loin, type Tronco } from "./gigantes";
+import { type Cara, type Gob, CLARA, FED, FE, CO, LT, LTT, MD, PELE, SOMB, FINO, RETO, bota, colete, gob } from "./goblins";
 import { quad } from "./quad";
 
 // Corpos das Minas de Ferrovale: os goblins que assumiram a mina (mesma gente, três ofícios) e o filhote de dragão que nasce na escória.
