@@ -1,4 +1,4 @@
-import { carve, cone, ell, paint, type Prim } from "../sculpt";
+import { cone, ell, paint, type Prim } from "../sculpt";
 import { IV, abs, both, eyes, mistura, type Bone, type Def, type Pelo } from "./base";
 import type { BoneRest } from "./pele";
 import { gestoQuad, type Estilo } from "./gestos4";
@@ -130,54 +130,6 @@ function boar(): ModelDef {
   };
 }
 
-// --------------------------------------------------------------- Urso Pardo
-function bear(): ModelDef {
-  const b = "#74492e", bl = "#b98e66", bd = "#432a1e", dk = "#1f1512", b2 = "#8f6040";
-  const paw = (y: number, z: number): Prim[] => [ell([0, y, z], [0.165, 0.09, 0.18], bd, 0.04), ...[0, 1, 2, 3, 4].flatMap((i) => [ell([-0.12 + i * 0.06, y - 0.015, z + 0.15 - abs(i - 2) * 0.014], [0.036, 0.056, 0.055], bd, 0.012), cone([-0.122 + i * 0.061, y - 0.008, z + 0.185 - abs(i - 2) * 0.014], [-0.126 + i * 0.063, y - 0.065, z + 0.31 - abs(i - 2) * 0.014], 0.025, 0.003, "#d8ccb0", 0.005)])];
-  const front = (s: number): LegDef => ({
-    hip: [0.3 * s, 0.78, 0.34],
-    upper: [ell([0.03 * s, 0.03, 0], [0.19, 0.29, 0.23], b, 0.08), cone([0, 0, 0], [0.01 * s, -0.36, 0.03], 0.19, 0.145, b, 0.06), ell([0.05 * s, -0.18, 0.05], [0.12, 0.17, 0.13], b, 0.05)],
-    knee: [0.01 * s, -0.36, 0.03],
-    lower: [cone([0, 0, 0], [0, -0.28, 0.02], 0.15, 0.13, b, 0.05), ell([0.02 * s, -0.08, -0.05], [0.11, 0.13, 0.11], b, 0.04), ...paw(-0.32, 0.05)],
-    front: true,
-  });
-  const hind = (s: number): LegDef => ({
-    hip: [0.27 * s, 0.78, -0.48],
-    upper: [ell([0.03 * s, -0.06, 0], [0.19, 0.31, 0.27], b, 0.08), cone([0, -0.1, 0], [0, -0.36, 0.05], 0.18, 0.135, b, 0.06)],
-    knee: [0, -0.36, 0.05],
-    lower: [ell([0, 0.0, 0.05], [0.11, 0.1, 0.09], b, 0.04), cone([0, 0, 0], [0, -0.28, -0.03], 0.135, 0.12, b, 0.05), ...paw(-0.32, 0.0)],
-    front: false,
-  });
-  return {
-    tons: { m: b, l: bl, d: bd },
-    pelo: [{ cols: [b, bd, bl], n: 105, len: 0.2, r: 0.05, flow: [0, -0.6, -1], ossos: [0], cor: [b, bd, b2, b] }, { cols: [b, bd], n: 38, len: 0.13, r: 0.036, flow: [0, -0.4, -1], ossos: [1], z: [-9, 0.79], cor: [b, bd, b2] }, { cols: [b], n: 28, len: 0.15, r: 0.04, flow: [0, -1, -0.3], ossos: [2, 3, 4, 5, 6, 7, 8, 9], cor: [b, bd, b2] }],
-    body: [
-      ell([0, 0.88, -0.18], [0.41, 0.4, 0.56], b, 0.12), ell([0, 1.05, 0.22], [0.43, 0.4, 0.4], b, 0.12), ell([0, 0.9, -0.52], [0.38, 0.37, 0.26], b, 0.1), ell([0, 1.34, 0.14], [0.24, 0.2, 0.28], b, 0.12), cone([0, 1.12, 0.36], [0, 1.18, 0.62], 0.34, 0.26, b, 0.1),
-      ...both((s) => [ell([0.27 * s, 1.02, 0.3], [0.19, 0.32, 0.22], b, 0.07), ell([0.24 * s, 0.9, -0.48], [0.18, 0.3, 0.27], b, 0.08)]),
-      paint(ell([0, 0.5, -0.05], [0.34, 0.14, 0.62], bl)), paint(ell([0, 1.44, -0.12], [0.24, 0.28, 0.85], bd)), paint(ell([0, 0.92, 0.62], [0.26, 0.1, 0.16], bl)), // meia-lua clara no peito
-    ],
-    neck: [0, 1.17, 0.62],
-    head: [
-      ell([0, 0.06, 0.08], [0.25, 0.235, 0.25], b, 0.08), ...both((s) => [ell([0.15 * s, -0.03, 0.12], [0.13, 0.13, 0.14], b, 0.07), ell([0.095 * s, 0.2, 0.15], [0.09, 0.075, 0.12], b, 0.05)]),
-      // focinho quadrado, beiço, dentes de cima
-      cone([0, -0.01, 0.24], [0, -0.05, 0.44], 0.135, 0.09, bl, 0.05), cone([0, 0.05, 0.24], [0, 0.0, 0.43], 0.075, 0.052, b2, 0.04), ...both((s) => [ell([0.05 * s, -0.09, 0.38], [0.056, 0.058, 0.09], bl, 0.03)]),
-      ell([0, 0.012, 0.5], [0.062, 0.045, 0.036], dk, 0.008), ...both((s) => [paint(ell([0.027 * s, 0.008, 0.533], [0.013, 0.015, 0.016], "#080505")), paint(cone([0.04 * s, -0.128, 0.48], [0.13 * s, -0.115, 0.25], 0.014, 0.011, "#2a1010", 0)), cone([0.055 * s, -0.115, 0.44], [0.058 * s, -0.2, 0.45], 0.0215, 0.003, IV, 0.004), ...[0.4, 0.36, 0.32].map((z) => cone([0.074 * s, -0.125, z], [0.075 * s, -0.155, z], 0.0125, 0.003, IV, 0.002))]), ...[-0.026, 0, 0.026].map((x) => cone([x, -0.125, 0.475], [x, -0.15, 0.477], 0.0115, 0.004, IV, 0.002)),
-      paint(ell([0, 0.3, 0.1], [0.13, 0.11, 0.22], bd)),
-      ...both((s) => [ell([0.19 * s, 0.26, 0.0], [0.082, 0.085, 0.05], bd, 0.025), paint(ell([0.192 * s, 0.255, 0.05], [0.045, 0.047, 0.03], "#7a5240"))]),
-      ...eyes(0.092, 0.095, 0.292, 0.031, "#c8862e", bd),
-      // cicatriz de briga velha
-      paint(cone([0.05, 0.24, 0.3], [0.15, 0.02, 0.3], 0.013, 0.009, "#a86a58", 0)), carve(cone([0.056, 0.226, 0.3], [0.14, 0.04, 0.31], 0.004, 0.004, b), 0.012),
-    ],
-    jawPivot: [0, -0.14, 0.22],
-    jaw: [cone([0, 0, 0], [0, -0.02, 0.21], 0.088, 0.055, bl, 0.03), paint(ell([0, 0.045, 0.13], [0.058, 0.03, 0.12], "#8a2a34")), ell([0, 0.035, 0.15], [0.034, 0.014, 0.08], "#c8626a", 0.003), ...both((s) => [cone([0.045 * s, 0.015, 0.21], [0.047 * s, 0.08, 0.22], 0.017, 0.003, IV, 0.003), ...[0.17, 0.13].map((z) => cone([0.052 * s, 0.018, z], [0.053 * s, 0.05, z], 0.0115, 0.003, IV, 0.002))])],
-    legs: [front(1), front(-1), hind(1), hind(-1)],
-    tailPivot: [0, 1.0, -0.76],
-    tail: [[ell([0, 0.02, -0.02], [0.1, 0.1, 0.085], bd, 0.03)], [ell([0, 0, 0], [0.02, 0.02, 0.02], bd, 0.01)], [ell([0, 0, 0], [0.02, 0.02, 0.02], bd, 0.01)]],
-    tailSeg: [0, 0, -0.02],
-    hipZ: -0.48, hipY: 0.78, stride: 1.5, chestY: 0.95, topY: 1.85,
-  };
-}
-
 // --------------------------------------------------------------- Ratazana
 function rat(): ModelDef {
   const b = "#74604f", bl = "#b8a08a", bd = "#3e312b", pk = "#c8887e", pi = "#9a625a";
@@ -214,7 +166,7 @@ function rat(): ModelDef {
   };
 }
 
-export const FERAS: Record<string, () => ModelDef> = { lobo: wolf, javali: boar, urso: bear, ratazana: rat };
+export const FERAS: Record<string, () => ModelDef> = { lobo: wolf, javali: boar, ratazana: rat };
 
 // desloca uma primitiva (as partes são escritas relativas ao próprio pivô)
 function shift(p: Prim, o: P3): Prim {
@@ -240,7 +192,6 @@ function restBones(d: ModelDef): BoneRest[] {
 const SCULPT: Record<string, { voxel: number; k: number; blend: number }> = {
   lobo: { voxel: 0.0166, k: 0.032, blend: 0.12 },
   javali: { voxel: 0.0186, k: 0.035, blend: 0.13 },
-  urso: { voxel: 0.0246, k: 0.05, blend: 0.2 },
   ratazana: { voxel: 0.0128, k: 0.025, blend: 0.07 },
 };
 const pelagem = (d: ModelDef) => {
@@ -251,7 +202,6 @@ const pelagem = (d: ModelDef) => {
 const ESTILO: Record<string, Estilo & { scale: number }> = {
   lobo: { a: "bando", peso: 0.95, galope: 1, manias: ["uiva", "fareja", "coca", "sacode", "espicha", "senta"], rabo: "abana", scale: 1.06 },
   javali: { a: "chifre", peso: 1.25, galope: 0.85, manias: ["fareja", "patada", "sacode", "fareja"], rabo: "chicote", scale: 1.06 },
-  urso: { a: "bruto", peso: 1.6, galope: 0.75, manias: ["empina", "fareja", "coca", "senta", "sacode"], rabo: "toco", scale: 1.06 },
   ratazana: { a: "bando", peso: 0.6, galope: 1, manias: ["limpa", "fareja", "limpa", "empina"], rabo: "chicote", scale: 1.43 },
 };
 // a fera escrita em peças soltas vira um corpo igual aos outros (juntas.ts monta o esqueleto, gestos4.ts mexe)
@@ -260,7 +210,7 @@ export function corpoFera(kind: string): Def {
   const prims: Prim[][] = [def.body, def.head.map((p) => shift(p, nk)), ...def.legs.flatMap((l) => [l.upper.map((p) => shift(p, l.hip)), l.lower.map((p) => shift(p, addV(l.hip, l.knee)))]), ...def.tail.map((t, i) => t.map((p) => shift(p, bones[2 + def.legs.length * 2 + i].at)))];
   bones.forEach((b, i) => B.push({ at: b.at, parent: b.parent, prims: prims[i] }));
   const zf = def.legs[0].hip[2], zh = def.hipZ, leg = def.hipY, ym = (def.hipY + def.chestY) / 2 + (def.chestY - def.hipY) * 0.7;
-  const pernas: Perna[] = def.legs.map((l, i) => { const kn = addV(l.hip, l.knee), cs = l.lower.filter((p) => p.kind === "cone") as Extract<Prim, { kind: "cone" }>[], pe = cs.reduce((m, q) => (q.b[1] < m[1] && q.b[1] > -leg * 0.62 ? q.b : m), [0, -0.02, 0] as P3); return { u: 2 + i * 2, l: 3 + i * 2, hip: l.hip, kn, an: [kn[0], Math.max(0.07, Math.min(leg * 0.22, kn[1] + pe[1])), kn[2] + pe[2]], frente: l.front, s: l.hip[0] > 0 ? 1 : -1 }; });
+  const pernas: Perna[] = def.legs.map((l, i) => { const kn = addV(l.hip, l.knee), cs = l.lower.filter((p) => p.kind === "cone") as Extract<Prim, { kind: "cone" }>[], pe = cs.reduce((m, q) => (q.b[1] < m[1] && q.b[1] > -leg * 0.62 ? q.b : m), [0, -0.02, 0] as P3); return { u: 2 + i * 2, l: 3 + i * 2, hip: l.hip, kn, an: [kn[0], Math.max(0.07, Math.min(leg * 0.22, kn[1] + pe[1])), kn[2] + pe[2]], frente: l.front, s: l.hip[0] > 0 ? 1 : -1, r: Math.min(...cs.map((q) => Math.max(q.ra, q.rb)), 0.12) }; });
   const cauda = def.tail.map((_, i) => 2 + def.legs.length * 2 + i), L = (zf - zh) / 1.32;
   const anat: AnatQ = {
     tipo: "quad", pel: bones[0].at, meio: [0, ym, zh + (zf - zh) * 0.4], peito: [0, ym, zh + (zf - zh) * 0.8], nuca: [0, nk[1] - (nk[1] - ym) * 0.35, zf + (nk[2] - zf) * 0.3], cab: nk, pernas, cauda, L, W: Math.abs(def.legs[0].hip[0]) * 1.35, H: leg * 0.4, leg,

@@ -8,7 +8,7 @@ import { GOLPES_NOVOS } from "./chefes-golpes";
 import { spider } from "./insetos";
 import { espalhaPelo } from "./pelo";
 import { articula } from "./juntas";
-import { skinBones } from "./pele";
+import { skinBones, type Tufo } from "./pele";
 import { FERAS, corpoFera } from "./vale";
 import { box, campo, cone, ell, paint, ring, sculpt, type Prim } from "../sculpt";
 import { LEAN } from "../stance";
@@ -117,6 +117,7 @@ export function esculpeBicho(body: string, id: string): THREE.BufferGeometry {
     if (s) { const h = mvAll(groups[1], [-s[0], -s[1], -s[2]]), n = h.length, g = [groups[0], h]; enfeitar(id, g), (groups[1] = [...groups[1], ...mvAll(g[1].slice(n), s)]); }
     else enfeitar(id, groups);
   }
+  const lisos = groups.map((g) => g.length);
   groups = espalhaPelo(def.pelo, groups);
   // braço, antebraço e o que estiver preso neles giram juntos, em volta do ombro
   const ombro = (i: number): number => { const p = def.bones[i].parent, o = p >= 0 ? ombro(p) : -1; return o >= 0 ? o : def.abre?.[i] ? i : -1; };
@@ -126,6 +127,6 @@ export function esculpeBicho(body: string, id: string): THREE.BufferGeometry {
   // rosto e mãos em grão fino, cada um na sua malha; o resto no grão do corpo
   const finos = Object.entries(def.fino ?? {}).map(([i, k]) => [+i, k] as const), so = (f: (i: number) => boolean) => groups.map((g, i) => (f(i) ? g : []));
   const skin = finos.length ? mergeGeometries([faz(so((i) => !def.fino![i]), def.voxel), ...finos.map(([i, k]) => { const boca = def.juntas?.J.mand; return faz(so((j) => j === i), def.voxel * k, spread || i === boca ? undefined : so((j) => j !== i && j !== boca)); })])! : faz(groups, def.voxel);
-  skinBones(skin, def.bones, def.blend, spread, def.juntas, def.juntas && def.bones.map((b) => (b.prims.length ? campo(b.prims) : () => 9)));
+  skinBones(skin, def.bones, def.blend, spread, def.juntas, def.juntas && def.bones.map((b) => (b.prims.length ? campo(b.prims) : () => 9)), groups.map((g, i) => g.slice(lisos[i]) as Tufo[]));
   return skin;
 }

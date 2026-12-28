@@ -83,7 +83,7 @@ export function gestoQuad(A: AnatQ, stride: number, o: Estilo): Pick<Def, "anim"
         else if (qual === "espicha") th += 0.2 * v, f1 -= 0.16 * v, f2 -= 0.12 * v, py -= leg * 0.24 * v, pz -= leg * 0.3 * v, nx -= 0.35 * v, hx -= 0.2 * v, boca += 0.75 * sm((u - 1) / 0.6) * sm((D - 1 - u) / 0.6), or -= 0.4 * v, tx += 0.7 * v, F[0][0] += leg * 0.3 * v, F[1][0] += leg * 0.34 * v;
         else if (qual === "patada") { const x = (u * 1.5) % 1, e = sm(x / 0.35), s2 = sm((x - 0.4) / 0.45); nx += 0.6 * v, hx -= 0.1 * v, F[0][0] += leg * (0.42 * e - 0.62 * s2) * v, F[0][1] += leg * 0.3 * sin(PI * min(1, x / 0.4)) * v, f2 += 0.06 * v; }
         else if (qual === "empina") { // fica de pé pra ver mais longe
-          const x = sm((u - 0.2) / 0.8) * sm((D - 0.2 - u) / 0.7) * par; th -= 1.08 * x, f1 -= 0.05 * x, nx += 0.45 * x, hx += 0.3 * x, ny += sin(u * 1.7) * 0.5 * x, F[2][0] += leg * 0.1 * x, F[3][0] += leg * 0.02 * x, (solto[0] = [-0.35 - 0.06 * sin(t * 2), 0.95, 0.6, x]), (solto[1] = [-0.28 + 0.06 * sin(t * 2 + 1), 0.85, 0.6, x]);
+          const x = sm((u - 0.2) / 0.8) * sm((D - 0.2 - u) / 0.7) * par; th -= 1.08 * x, f1 -= 0.05 * x, nx += 0.45 * x, hx += 0.3 * x, ny += sin(u * 1.7) * 0.5 * x, F[2][0] += leg * 0.1 * x, F[3][0] += leg * 0.02 * x, (solto[0] = [-0.35 - 0.06 * sin(t * 2), 0.95, 1.1, x]), (solto[1] = [-0.28 + 0.06 * sin(t * 2 + 1), 0.85, 1.1, x]);
         } else if (qual === "limpa") { const x = sin(t * 19) * v; th -= 0.95 * v, py -= leg * 0.12 * v, f1 += 0.22 * v, f2 += 0.2 * v, nx += 0.5 * v, hx += (0.25 + 0.06 * x) * v, F[2][0] += leg * 0.14 * v, F[3][0] += leg * 0.14 * v, (solto[0] = [-1.35 + 0.22 * x, 1.0 - 0.2 * x, 0.5, v]), (solto[1] = [-1.35 - 0.22 * x, 1.0 + 0.2 * x, 0.5, v]); }
       }
     }
@@ -93,7 +93,7 @@ export function gestoQuad(A: AnatQ, stride: number, o: Estilo): Pick<Def, "anim"
       const v = sm(k * 1.15), tre = k > 0.45 ? sin(t * 41) * 0.014 * k : 0;
       if (o.a === "bruto") { // ergue-se inteiro e ruge
         th -= 1.02 * v, f1 -= 0.06 * v, f2 -= 0.08 * v, nx += (0.42 - 0.5 * sm((k - 0.35) / 0.3)) * v, hx += (0.3 + 0.03 * sin(t * 30)) * v, hr += 0.12 * sin(t * 9) * v, boca += 0.85 * sm((k - 0.3) / 0.25), or -= 0.5 * v, ro += tre, F[2][0] += leg * 0.12 * v, F[3][0] += leg * 0.04 * v;
-        solto[0] = [-0.95 * v, 0.75 * v, 0.35 * v, v], solto[1] = [-1.7 * v, 0.95 * v, 0.5 * v, v];
+        solto[0] = [-0.95 * v, 0.75 * v, 1.0 * v, v], solto[1] = [-1.7 * v, 0.95 * v, 1.05 * v, v];
       } else if (o.a === "chifre") { // raspa o chão, cabeça baixa, o corpo todo pra trás
         const x = (t * 1.9) % 1, e = sm(x / 0.3), s2 = sm((x - 0.35) / 0.5);
         py -= leg * 0.1 * v, pz -= leg * 0.24 * v, f2 += 0.12 * v, nx += 0.75 * v, hx += (0.28 + 0.05 * sin(t * 12)) * v, or -= 0.4 * v, tx += 0.55 * v, ro += tre, boca += 0.1 * v;
@@ -104,12 +104,12 @@ export function gestoQuad(A: AnatQ, stride: number, o: Estilo): Pick<Def, "anim"
     } else if (st === "strike") {
       if (o.a === "bruto") {
         const v = solta(k), x = 1 - v; th -= 1.02 * x - 0.1 * v, f1 += 0.12 * v, f2 += 0.16 * v, nx += 0.35 * x + 0.12 * v, hx += 0.2 * v, boca += 0.85 * (1 - sm((k - 0.5) / 0.3)), pz += leg * 0.35 * v, py -= leg * 0.12 * v, y1 -= 0.22 * v, y2 -= 0.26 * v, F[0][0] += leg * 0.3 * v, F[2][0] += leg * 0.12 * x, F[3][0] -= leg * 0.1 * v;
-        solto[1] = [-1.9 + 2.35 * v, 0.9 - 0.75 * v, 0.5 - 0.7 * v, 1], (solto[0] = [-0.95 * x, 0.75 * x, 0.35 * x, 1 - sm((k - 0.45) / 0.4)]);
+        solto[1] = [-1.9 + 2.35 * v, 0.9 - 0.75 * v, 1.05 - 1.2 * v, 1], (solto[0] = [-0.95 * x, 0.75 * x, 1.0 * x, 1 - sm((k - 0.45) / 0.4)]);
       } else if (o.a === "chifre") { // mergulha a testa e joga pra cima
         const m = sm(k / 0.4), j = solta((k - 0.32) / 0.68); pz += leg * (-0.24 * (1 - m) + 0.62 * m), py -= leg * 0.1 * (1 - j), f2 += 0.12 * (1 - j) - 0.16 * j, th -= 0.1 * j, nx += 0.85 - 1.5 * j, hx += 0.3 - 0.55 * j, hr += 0.22 * j, or -= 0.5, tx += 0.6, F[0][0] += leg * 0.42 * m, F[0][1] += leg * 0.2 * sin(PI * m), F[1][0] += leg * 0.18 * m, F[2][0] -= leg * 0.22 * m, F[3][0] -= leg * 0.3 * m;
       } else { // o bote: solta a mola, voa esticado, fecha a boca no alvo
         const v = solta(k * 1.1), ar = sin(PI * min(1, k * 1.05)); pz += leg * (-0.3 + 1.25 * v), py += leg * (0.32 * ar - 0.1 * (1 - v)), th += -0.2 * ar + 0.06 * v, f1 -= 0.14 * ar, f2 -= 0.14 * ar, nx += 0.42 * (1 - v) - 0.08, hx += -0.42 * (1 - v) - 0.2 * ar + 0.1 * v, boca += k < 0.55 ? 0.95 * sm(k / 0.3) : 0.95 * (1 - sm((k - 0.55) / 0.14)), or -= 0.85, tx += 0.3 * ar;
-        solto[0] = [-1.2 * ar - 0.1, 0.2 + 0.25 * (1 - ar), -0.35 * ar, sm(k / 0.15) * (1 - sm((k - 0.72) / 0.28))], solto[1] = [-1.02 * ar - 0.1, 0.32, -0.3 * ar, sm(k / 0.2) * (1 - sm((k - 0.72) / 0.28))];
+        solto[0] = [-1.2 * ar - 0.1, 0.2 + 0.25 * (1 - ar), 0.3 * ar, sm(k / 0.15) * (1 - sm((k - 0.72) / 0.28))], solto[1] = [-1.02 * ar - 0.1, 0.32, 0.4 * ar, sm(k / 0.2) * (1 - sm((k - 0.72) / 0.28))];
         for (const i of [2, 3]) F[i][0] -= leg * 0.35 * v, (solto[i] = [0.95 * ar, -0.18 * ar, 0.6 * ar, sm((k - 0.3) / 0.25) * (1 - sm((k - 0.8) / 0.2))]);
       }
     } else if (st === "recover" || st === "chase" || st === "idle") {
@@ -149,7 +149,8 @@ export function gestoQuad(A: AnatQ, stride: number, o: Estilo): Pick<Def, "anim"
       let [au, al] = alcanca(EL[i], y + py, z + pz, q.an[1] + F[i][1] + alto, q.an[2] + F[i][0], q.frente ? 1 : -1), pata = pt;
       let cx = au - pai, cl = al - au;
       const s = solto[i];
-      let px = pata - al;
+      const lim = o.a === "bruto" ? 0.62 : 0.95; // tornozelo dobra só até onde dobra de verdade
+      let px = lim * Math.tanh((pata - al) / lim);
       if (s) { const v = s[3] ?? 1; (cx = lerp(cx, s[0], v)), (cl = lerp(cl, s[1], v)), (px = lerp(px, s[2], v)); }
       E(B[q.u], cx, 0, -ro * 0.55 - (q.frente ? 0 : 0)), E(B[q.l], cl), E(B[J["pe" + i]], px);
     });

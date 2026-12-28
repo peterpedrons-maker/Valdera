@@ -6,7 +6,7 @@ import type { Prim } from "../sculpt";
 // ossos do pedaço dele. Regra (VISUAL.md, "Inimigo se mexe como gente"): três ossos por perna, coluna que dobra, pescoço, mandíbula e ponta que balança.
 //   quadrúpede: bacia → lombo → peito → pescoço → cabeça → mandíbula, orelhas; coxa → canela → pata; cauda em quatro.
 //   bípede: bacia → barriga → peito → pescoço → cabeça → orelhas; braço → antebraço → mão; coxa → canela → pé.
-export interface Perna { u: number; l: number; hip: V3; kn: V3; an: V3; frente: boolean; s: number }
+export interface Perna { u: number; l: number; hip: V3; kn: V3; an: V3; frente: boolean; s: number; r?: number }
 export interface AnatQ {
   tipo: "quad"; pel: V3; meio: V3; peito: V3; nuca: V3; cab: V3; pernas: Perna[];
   cauda: number[]; ponta?: V3; // ponta da cauda (o último pedaço é dividido em dois)
@@ -26,7 +26,7 @@ export function articula(d: Def): Def {
   const novo = (nome: string, at: V3, parent: number, prims: Prim[] = [], de = -1) => { J[nome] = bones.length; bones.push({ at, parent, prims }); dono.push(de); return J[nome]; };
   // tornozelo: dali pra baixo é a pata
   const pes = a.pernas.map((q, i) => novo("pe" + i, q.an, q.l));
-  const peDe = new Map(a.pernas.map((q, i) => [q.l, { y: q.an[1], pe: pes[i] }] as const));
+  const peDe = new Map(a.pernas.map((q, i) => [q.l, { y: q.an[1], pe: pes[i], z: max(0.07 * (a.leg / 0.5), (q.r ?? 0) * 1.5) }] as const));
   let pesos: Juntas["pesos"];
   if (a.tipo === "quad") {
     const c1 = novo("lombo", a.meio, 0), c2 = novo("peito", a.peito, c1), pc = novo("pescoco", a.nuca, c2);
@@ -46,7 +46,7 @@ export function articula(d: Def): Def {
         return [[0, (1 - s1) * t], [c1, s1 * (1 - s2) * t], [c2, s1 * s2 * t], [pc, n]];
       }
       const p = peDe.get(g);
-      if (p) { const w = sm((p.y + 0.035 * (a.leg / 0.5) - y) / (0.07 * (a.leg / 0.5))); return w <= 0 ? [[g, 1]] : [[g, 1 - w], [p.pe, w]]; }
+      if (p) { const w = sm((p.y + p.z * 0.6 - y) / p.z); return w <= 0 ? [[g, 1]] : [[g, 1 - w], [p.pe, w]]; }
       if (te && g === fim) { const w = sm((((x - tb[0]) * (te[0] - tb[0]) + (y - tb[1]) * (te[1] - tb[1]) + (z - tb[2]) * (te[2] - tb[2])) / tl - 0.28) / 0.44); return w <= 0 ? [[g, 1]] : [[g, 1 - w], [J.ponta, w]]; }
       return [[g, 1]];
     };

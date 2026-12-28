@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Juntas } from "./juntas";
 
 type P3 = [number, number, number];
+export interface Tufo { a: P3; b: P3; ra: number }
 export interface BoneRest {
   at: P3;
   parent: number;
@@ -10,7 +11,7 @@ export interface BoneRest {
 // Pesos: cada vértice segue o osso do seu grupo; perto de uma junta, divide o peso com o osso
 // do outro lado (pai ou filho) — assim joelho, ombro, pescoço e base da cauda dobram como pele.
 // `spread`: ossos esculpidos de braço aberto; o vértice volta pela inversa do próprio peso (como em rig.ts)
-export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: number, spread?: ({ x: number; y: number; ang: number } | null)[], jun?: Juntas, campos?: ((x: number, y: number, z: number) => number)[]) {
+export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: number, spread?: ({ x: number; y: number; ang: number } | null)[], jun?: Juntas, campos?: ((x: number, y: number, z: number) => number)[], tufos?: Tufo[][]) {
   const pos = geo.attributes.position, nor = geo.attributes.normal, grp = geo.attributes.grp;
   const n = pos.count;
   const idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
@@ -49,11 +50,22 @@ export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: numbe
     }
     if (jun) {
       // cada lado da junta reparte o seu peso entre os ossos do pedaço; ficam os quatro que mais pesam
-      const l = new Map<number, number>(), z3 = pos.getZ(v);
+      const l = new Map<number, number>();
+      let z3 = pos.getZ(v);
       if (campos && !solto) {
         // mistura contínua: na divisa entre duas peças (coxa e tronco, canela e coxa) cada uma manda metade, e a parte da vizinha vai
         // sumindo conforme se entra na peça. Só pela distância até a junta, a axila e o quadril rasgavam quando a perna abria
-        const eu = campos[b](x, y, z3);
+        let eu = campos[b](x, y, z3);
+        // tufo de pelo anda inteiro com o lugar onde nasce: o peso é o da raiz, senão a cunha rasga em tiras quando a perna abre
+        if (eu > 0.004 && tufos?.[b].length) {
+          let m = 1e9, q: Tufo | undefined;
+          for (const f of tufos[b]) {
+            const ux = f.b[0] - f.a[0], uy = f.b[1] - f.a[1], uz = f.b[2] - f.a[2], k = Math.max(0, Math.min(1, ((x - f.a[0]) * ux + (y - f.a[1]) * uy + (z3 - f.a[2]) * uz) / (ux * ux + uy * uy + uz * uz)));
+            const d = Math.hypot(x - f.a[0] - ux * k, y - f.a[1] - uy * k, z3 - f.a[2] - uz * k) - f.ra * (1 - k * 0.92);
+            if (d < m) (m = d), (q = f);
+          }
+          if (q && m < 0.03) { const w = sm(Math.min(1, (eu - 0.004) / 0.018)); (x += (q.a[0] - x) * w), (y += (q.a[1] - y) * w), (z3 += (q.a[2] - z3) * w), (eu = campos[b](x, y, z3)); }
+        }
         let soma = 1;
         const viz: [number, number][] = [];
         for (const n of [jun.dono[b], ...children[b]]) {
