@@ -204,6 +204,8 @@ realista, não é anime, não é chibi.
 - Tocha sempre na parede do norte, a face que a câmera vê. Objeto encostado, nunca fechando corredor.
 - Golpe forte avisa com a **forma dele em vermelho** no chão (`src/game/avisos.ts`): risco claro na beirada e o miolo enchendo até a pancada. Nunca em quadrados. O desenho e o
   acerto saem da mesma conta (`src/sim/formas.ts`): golpe novo, forma nova lá, e nada de lista de quadrados à mão. Vermelho no chão nunca é enfeite.
+- **Corte varre a própria área** (`corte` em `golpes-fx.ts`): lâmina de luz do tamanho do golpe, de um lado pro outro. Nada de meia-lua que sai voando, nem
+  clarão que esconde o chefe na troca de fase. O ritmo e o jeito de lutar dos chefes estão em `BESTIARIO.md`, "Ritmo de chefe".
 - **O vermelho é liso**: só a forma, o risco na beirada e o miolo enchendo. Nem desenho no meio, nem beirada enfeitada, nem em chefe. Quem diz de quem é o golpe é o que cai em cima.
 - **O efeito tem o tamanho da área que machuca.** Num círculo cai **uma** coisa, que enche o círculo; numa faixa, coisas do tamanho da largura dela. Objeto pequeno repetido de quadrado
   em quadrado parece enfeite, e ninguém tem medo de enfeite. `GolpesFx.cabe()` mede o objeto e põe no tamanho; `pontos()` diz onde.

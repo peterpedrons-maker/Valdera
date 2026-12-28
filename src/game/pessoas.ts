@@ -195,7 +195,7 @@ export class PersonView {
     if (st === "dead" && !this.dead) (this.dead = true), this.h.die();
     // o golpe sai de modo que a pancada caia no fim do preparo
     if (st === "windup") {
-      const dur = s.cast ?? s.tpl.windup;
+      const dur = s.cast ?? s.prep ?? s.tpl.windup;
       if (!this.swung && s.t >= dur - 0.2) (this.swung = true), this.h.swing(s.cast ? this.d.act : undefined);
     } else this.swung = false;
     const at = st === "dead" ? new THREE.Vector3(p.x, -Math.max(0, s.deadT - 2) * 0.5, p.z) : p;

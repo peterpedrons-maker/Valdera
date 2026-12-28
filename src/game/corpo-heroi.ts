@@ -99,6 +99,12 @@ export class CorpoHeroi {
       o.add(m);
       this.solto[i] = o;
       if (i === ARMA || i === OUTRA) {
+        // a ponta é o vértice mais longe do punho; o rastro começa na metade
+        const P = g.attributes.position, b = new THREE.Vector3();
+        for (let j = 0; j < P.count; j++) if (V.fromBufferAttribute(P, j).lengthSq() > b.lengthSq()) b.copy(V);
+        if (b.length() > 0.45) this.fio.push([m, b.clone().multiplyScalar(0.45), b]);
+      }
+      if (i === ARMA || i === OUTRA) {
         o.scale.setScalar(s / (1.14 * p));
         o.position.set(0, -0.062, 0.012);
         B[i === ARMA ? "handR" : "handL"].add(o);
@@ -154,6 +160,12 @@ export class CorpoHeroi {
     this.cape.update(dt, facing, Math.min(6, speed), 0, this.turn, dead ? 1 : 0);
     this.rig.face?.update(dt, dead ? "hurt" : bravo ? "angry" : "neutral");
   }
+  // começo e fim da lâmina (ou do pau, ou do que ele segura) de cada mão, no mundo
+  pontas(): [THREE.Vector3, THREE.Vector3][] {
+    return this.fio.map(([m, a, b], i) => { const [p, q] = (this.fioM[i] ??= [new THREE.Vector3(), new THREE.Vector3()]); return [m.localToWorld(p.copy(a)), m.localToWorld(q.copy(b))]; });
+  }
+  private fio: [THREE.Object3D, THREE.Vector3, THREE.Vector3][] = [];
+  private fioM: [THREE.Vector3, THREE.Vector3][] = [];
   grita(t: number) {
     this.rig.face?.flash("shout", t);
   }

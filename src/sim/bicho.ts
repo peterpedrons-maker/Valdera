@@ -34,7 +34,7 @@ function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
     case "arco": return pega([fatia(m.x, m.z, R + 0.5, a, 0.95)]);
     case "volta": return pega([disco(m.x, m.z, R + 0.5)]);
     case "linha": {
-      if (dist > R || (q.go && dist < 2)) return null;
+      if (dist > R || ((q.go || q.fx?.pull) && dist < 2)) return null;
       const ax = me.x - m.x, az = me.z - m.z, tiles: T[] = [];
       if (q.go && ax && az && Math.abs(ax) !== Math.abs(az)) return null; // só corre em reta certa
       // em ordem, de perto pra longe: quem corre passa por eles
@@ -132,26 +132,40 @@ export function tryMove(W: TileWorld, m: Mob, dist: number): boolean {
     }
     if (q.go && m.rootT > 0) continue;
     // quem salta ou corre precisa de distância: encostado, pula pra trás antes
-    if ((q.go === "pula" || q.go === "corre") && dist < 2 && !t.still && !m.echo) {
-      if (hop(W, m)) return true;
+    if ((q.go === "pula" || q.go === "corre") && dist < 2 && !t.still && !m.echo && !m.pulou) {
+      if (hop(W, m)) return (m.pulou = !!tpl.phases), true;
       continue;
     }
     const l2 = quedas(W, m, q, dist);
     if (!l2) {
+      if (q.go) m.pulou = false;
       if (t.seq) return false;
       continue;
     }
     if (m.echo) m.echo = undefined;
     else m.mv![i] = W.rng.range(...q.every);
     m.seq = i + 1;
-    m.calm = m.sim.tpl.phases ? 1.1 : 1.4; // respiro entre um golpe forte e outro
+    if (!m.sim.tpl.phases) m.calm = 1.4; // respiro entre um golpe forte e outro (o do chefe está em `begin`)
     begin(W, m, q, l2);
     return true;
   }
   return false;
 }
-function begin(W: TileWorld, m: Mob, q: Move, l: Queda[]) {
-  const t = traits(m), { tiles, formas } = l[0], w = q.w / (m.sim.rage ? 1.15 : 1);
+// CHEFE NÃO FICA PARADO (BESTIARIO.md, "Ritmo de chefe"). Medido em luta: 79% do tempo ele estava congelado, esperando o próprio golpe.
+// O preparo encolhe, mas nunca abaixo do que dá pra sair andando (4,5 quadrados por segundo, e um terço de segundo pra perceber).
+function preparo(m: Mob, q: Move): number {
+  const T = m.sim.tpl;
+  if (!T.phases || q.w <= 0.62) return q.w;
+  const w = 0.62 + (q.w - 0.62) * (T.levels[0] < 15 ? 0.8 : 0.55);
+  return q.s === "volta" && !q.wave ? Math.max(w, Math.min(q.w, 0.32 + (q.r ?? 1) / 4.5)) : w;
+}
+// golpe que cai longe do corpo dele: enquanto cai, ele já vem andando e batendo
+const SOLTO = new Set(["chuva", "faixas", "gaiola", "tabuleiro"]);
+function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
+  const t = traits(m), { tiles, formas } = l[0], w = preparo(m, q0) / (m.sim.rage ? 1.15 : 1), q = m.sim.tpl.phases ? { ...q0, w } : q0, fim = l[l.length - 1].t;
+  if (m.sim.tpl.phases) m.calm = w + fim + W.rng.range(0.35, 0.8);
+  m.segue = 0;
+  if (q.go) m.pulou = false;
   m.busy = m.sim.cast = w;
   m.path = [];
   W.face(m, W.me.x, W.me.z);
@@ -161,18 +175,22 @@ function begin(W: TileWorld, m: Mob, q: Move, l: Queda[]) {
   m.under = q.go === "cava";
   W.marks.push({ mob: m, tiles, formas, t: w, kind: "golpe", power: q.p, move: q });
   W.events.push({ k: "mark", id: m.id, tiles, formas, t: w, name: q.name, color: colorOf(q), move: q });
+  m.sim.vez = m.sim.act === q.id && m.emenda ? (m.sim.vez ?? 0) + 1 : 0;
   m.sim.act = q.id;
+  m.sim.tom = colorOf(q);
+  m.sim.gap = l.length > 1 ? l[1].t : 0;
   m.sim.actN = (m.sim.actN ?? 0) + 1;
   m.hold = 0;
   for (const o of l.slice(1)) {
     W.marks.push({ mob: m, tiles: o.tiles, formas: o.formas, t: w + o.t, kind: "onda", power: q.p, move: q });
     W.events.push({ k: "mark", id: m.id, tiles: o.tiles, formas: o.formas, t: w + o.t, color: colorOf(q), move: q });
   }
-  if (l.length > 1) m.hold = l[l.length - 1].t + 0.15;
+  if (l.length > 1) m.hold = SOLTO.has(q.s) && m.sim.tpl.phases ? 0.25 : fim + 0.12;
 }
 // outra onda do mesmo golpe
 export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
+  m.sim.onda = (m.sim.onda ?? 0) + 1;
   W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: { ...q, go: undefined }, onda: true });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (!hit) return;
@@ -184,7 +202,37 @@ function follow(W: TileWorld, m: Mob, q: Move) {
   const o = q.again ? { ...q, again: q.again - 1, w: Math.max(0.45, q.w * 0.72), call: undefined } : q.then;
   if (!o || W.me.dead || m.stun > 0) return;
   const l = quedas(W, m, o, cheb(m.x, m.z, W.me.x, W.me.z));
-  if (l) begin(W, m, o, l);
+  if (l) return (m.emenda = true), begin(W, m, o, l), void (m.emenda = false);
+  // você saiu do alcance no meio da sequência: ele vem atrás e continua
+  if (!m.sim.tpl.phases || !CORPO.has(o.s) || o.go || m.rootT > 0 || (m.segue ?? 0) >= 2) return;
+  const me = W.me, to = DIRS.map(([a, b]): T => [me.x + a, me.z + b]).filter(([x, z]) => W.free(x, z) && cheb(x, z, m.x, m.z) <= 4 && W.sees(m.x, m.z, x, z)).sort((a, b) => Math.hypot(a[0] - m.x, a[1] - m.z) - Math.hypot(b[0] - m.x, b[1] - m.z))[0];
+  if (!to) return;
+  m.segue = (m.segue ?? 0) + 1;
+  W.face(m, me.x, me.z);
+  W.slide(m, ...to, 0.08 + 0.07 * cheb(m.x, m.z, ...to));
+  m.rush = true;
+  m.next = q;
+}
+const CORPO = new Set(["leque", "arco", "volta", "linha", "meia", "alvo"]);
+// golpe comum de chefe: dois rápidos e um pesado por cima, e aí respira
+export function bate(W: TileWorld, m: Mob) {
+  const s = m.sim, T = s.tpl, n = (m.combo = ((m.combo ?? 2) + 1) % 3);
+  s.prep = T.windup * (n < 2 ? 0.62 : 0.9);
+  m.forca = n < 2 ? 0.5 : 0.85;
+  m.cd = s.prep + (n < 2 ? 0.32 : W.rng.range(...T.attackCd) * 0.72);
+  m.roda = n === 2 && W.rng.chance(0.6);
+  s.act = "bate" + (n + 1);
+  s.tom = undefined;
+  s.vez = 0;
+  s.actN = (s.actN ?? 0) + 1;
+}
+// acabou a sequência: um passo em volta de você, sem sair de perto
+export function rodeia(W: TileWorld, m: Mob): boolean {
+  if (!m.roda || m.cd > 1.1 || m.rootT > 0 || m.sim.shut || traits(m).still || held(W, m)) return false;
+  m.roda = false;
+  const me = W.me, l = DIRS.filter(([a, b]) => cheb(m.x + a, m.z + b, me.x, me.z) === 1 && W.free(m.x + a, m.z + b));
+  const d = l[W.rng.int(0, Math.max(0, l.length - 1))];
+  return !!d && W.step(m, d[0], d[1], m.sim.tpl.speed * 0.9);
 }
 function hop(W: TileWorld, m: Mob): boolean {
   const me = W.me, a = Math.atan2(m.x - me.x, m.z - me.z);
@@ -198,7 +246,8 @@ function hop(W: TileWorld, m: Mob): boolean {
       W.face(m, me.x, me.z);
       m.rush = true;
       m.path = [];
-      m.calm = 0.35;
+      m.calm = m.sim.tpl.phases ? 0 : 0.35;
+      if (m.sim.tpl.phases) for (let i = 0; i < m.mv!.length; i++) if (!m.sim.tpl.moves![i].go) m.mv![i] = Math.max(m.mv![i] ?? 0, 0.6); // abriu distância pra correr: corre
       return true;
     }
   }
@@ -209,6 +258,7 @@ export const colorOf = (q: Move) => q.c ?? (q.pool?.[0] === "fogo" || q.fx?.dot?
 export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
   m.busy = 0;
+  if (m.sim.gap) m.sim.onda = (m.sim.onda ?? 0) + 1;
   m.under = m.sim.hide = false;
   W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: q });
   if (q.go) {
@@ -224,7 +274,7 @@ export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: For
         }
       } else line.push(...tiles);
       for (const [x, z] of line) if (W.free(x, z)) to = [x, z];
-      if (!hit && line.length < q.r!) m.stun = Math.max(m.stun, 1.5); // bateu na parede
+      if (!hit && line.length < q.r! && !(m.sim.tpl.phases && q.again)) m.stun = Math.max(m.stun, m.sim.tpl.phases ? 1.1 : 1.5); // bateu na parede (no meio da sequência, chefe vira e continua)
     } else {
       const c = q.go === "pula" && !hit ? tiles[tiles.length >> 1] : ([me.x, me.z] as T);
       to = W.free(...c) ? c : (DIRS.map(([a, b]): T => [c[0] + a, c[1] + b]).filter(([x, z]) => W.free(x, z)).sort((a, b) => cheb(...a, m.x, m.z) - cheb(...b, m.x, m.z))[0] ?? null);
@@ -386,7 +436,7 @@ export function strike(W: TileWorld, m: Mob) {
   if (d > R || (R > 1 && !W.sees(m.x, m.z, me.x, me.z))) return;
   const b = m.sim.tpl.bite, n = t.combo ?? 1;
   if (m.sim.hide) (m.sim.hide = false), (m.sneak = true);
-  for (let i = 0; i < n; i++) W.hurts.push({ mob: m, t: (d > 1 && t.shot ? 0.2 + d * 0.05 : 0) + i * 0.22, power: n > 1 ? 0.62 : 1, fx: b && W.rng.chance(b.p) ? b : undefined, magic: d > 1 && arcane(m) });
+  for (let i = 0; i < n; i++) W.hurts.push({ mob: m, t: (d > 1 && t.shot ? 0.2 + d * 0.05 : 0) + i * 0.22, power: (n > 1 ? 0.62 : 1) * (m.sim.tpl.phases ? m.forca ?? 1 : 1), fx: b && W.rng.chance(b.p) ? b : undefined, magic: d > 1 && arcane(m) });
   if (d > 1 && t.shot) W.events.push({ k: "mshot", id: m.id, t: 0.2 + d * 0.05, color: t.shot });
 }
 
@@ -415,8 +465,8 @@ export function habits(W: TileWorld, m: Mob, dt: number, dist: number): boolean 
       s.act = "brado";
       s.actN = (s.actN ?? 0) + 1;
       m.next = undefined;
-      m.hold = 1.4;
-      m.calm = 0.5;
+      m.hold = 1.15;
+      m.calm = 0.3;
       m.stun = 0;
       m.mv = m.mv.map((c) => Math.min(c, 2.5));
       if (p.rage) (m.warT = 9999), (m.warV = p.rage);

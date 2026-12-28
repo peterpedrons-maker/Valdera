@@ -33,6 +33,12 @@ export interface FigO {
   tex?: Record<string, number>;
   acts?: Record<string, Act>;
 }
+// golpe comum de chefe, em sequência: da direita pra esquerda, volta pelas costas da mão, e desce por cima com o corpo atrás
+const BATE: Record<string, Act> = {
+  bate1: { dur: 0.42, b: { 1: [[0.02, -0.85, 0], [0.22, 0.75, 0], [0.12, 0.4, 0]], 2: [[0, 0.5, 0], [0, -0.35, 0]], 5: [[-1.5, -0.5, -1.15], [-1.4, 0.65, 0], [-1.1, 0.5, 0]], 6: [[-1.05, 0, 0], [-0.1, 0, 0]], 11: [[-0.2, -0.4, 0], [0.3, 0.4, 0]], 3: [[-0.8, 0.3, 0.2], [0.35, 0, 0.6]], 4: [[-0.9, 0, 0], [-0.4, 0, 0]], 7: [[-0.45, 0, 0.05], [-0.65, 0, 0.05]], 8: [[0.65, 0, 0], [0.65, 0, 0]], 9: [[0.35, 0, 0], [0.5, 0, 0]] }, fwd: [-0.08, 0.24, 0.1] },
+  bate2: { dur: 0.42, b: { 1: [[0.08, 0.8, 0], [0.2, -0.7, 0], [0.1, -0.35, 0]], 2: [[0, -0.45, 0], [0, 0.35, 0]], 5: [[-1.35, 0.95, 0.1], [-1.4, -0.3, -0.95], [-1.1, -0.2, -0.7]], 6: [[-1.45, 0, 0], [-0.1, 0, 0]], 11: [[0.1, 0.4, 0], [0.2, -0.4, 0]], 3: [[-0.5, -0.2, 0.3], [-0.9, 0.3, 0.3]], 4: [[-0.8, 0, 0], [-1.0, 0, 0]], 7: [[0.3, 0, 0], [0.45, 0, 0]], 8: [[0.4, 0, 0], [0.3, 0, 0]], 9: [[-0.35, 0, -0.05], [-0.6, 0, -0.05]], 10: [[0.6, 0, 0], [0.65, 0, 0]] }, fwd: [-0.04, 0.24, 0.1] },
+  bate3: { dur: 0.6, b: { 1: [[-0.42, -0.2, 0], [0.65, 0.15, 0], [0.45, 0, 0]], 2: [[-0.3, 0, 0], [0.3, 0, 0]], 5: [[-2.85, 0, -0.25], [-0.7, 0.1, 0]], 6: [[-0.75, 0, 0], [-0.05, 0, 0]], 11: [[-0.5, 0, 0], [0.5, 0, 0]], 3: [[-1.3, 0, 0.4], [0.35, 0, 0.75]], 4: [[-0.7, 0, 0], [-0.2, 0, 0]], 7: [[0, 0, 0.05], [-0.95, 0, 0.08]], 8: [[0.2, 0, 0], [1.1, 0, 0]], 9: [[-0.1, 0, -0.05], [0.5, 0, -0.05]], 10: [[0.2, 0, 0], [0.7, 0, 0]] }, up: [0.08, -0.18, -0.1], fwd: [-0.14, 0.32, 0.16] },
+};
 export function figura(o: FigO): Def {
   const W = (o.W ?? 0.23) * 1.1, D = (o.D ?? 0.14) * 1.08, k = (o.thin ?? 1) * 1.24,  slv = o.sleeve ?? o.s, gl = o.glove ?? o.s, pants = o.pants ?? o.d, boot = o.boot ?? o.d;
   const sh = 1.42, hand = (s: number): V3 => [(W + 0.19) * s, 0.86, 0.05];
@@ -74,7 +80,7 @@ export function figura(o: FigO): Def {
   if (o.more) bones.push(...o.more);
   const H = o.hold ?? "aponta", bend = o.bend ?? 0;
   return {
-    bones, voxel: o.voxel ?? 0.0165, blend: 0.055, top: o.top ?? 1.98, scale: o.scale ?? 1.45, lean: LEAN, stride: 1.5, big: [[2, o.hs ?? 1.3]], k: 0.012, glow: o.glow, alpha: o.alpha, acts: o.acts,
+    bones, voxel: o.voxel ?? 0.0165, blend: 0.055, top: o.top ?? 1.98, scale: o.scale ?? 1.45, lean: LEAN, stride: 1.5, big: [[2, o.hs ?? 1.3]], k: 0.012, glow: o.glow, alpha: o.alpha, acts: o.acts?.brado ? { ...BATE, ...o.acts } : o.acts,
     tex: (h) => o.tex?.[h] ?? (h === o.c || h === o.d ? 5 : 0),
     anim(p) {
       const { t, phase, run, st, k, B, root } = p, s = sin(phase), dead = st === "dead", w = st === "windup" ? k : 0, h = st === "strike" ? k : 0, hit = st === "hit" ? 1 - k : 0, br = sin(t * 1.7);
@@ -91,6 +97,8 @@ export function figura(o: FigO): Def {
       E(B[ARMA], H === "cajado" ? -0.35 : H === "ergue" ? 0.6 : 0, 0, 0);
       E(B[CAPA], 0.08 + run * 0.5 + sin(t * 2.1) * 0.03 * (1 + run * 2), 0, sin(t * 1.4) * 0.03), E(B[CAPA2], run * 0.35 + sin(t * 2.1 - 0.8) * 0.06 * (1 + run * 2), 0, sin(t * 1.4 - 0.7) * 0.04);
       E(B[OUTRA], 0);
+      // em luta o peso troca de pé o tempo todo: ninguém espera parado
+      if (st === "recover" && !dead) { const g = sin(t * 4.2) * (1 - run); E(B[0], 0, g * 0.07, g * 0.035), B[1].rotation.z -= g * 0.05, B[7].rotation.x -= 0.1 * max(0, g), B[8].rotation.x += 0.2 * max(0, g), B[9].rotation.x -= 0.1 * max(0, -g), B[10].rotation.x += 0.2 * max(0, -g); }
       root.position.set(0, dead ? -0.82 * k : (o.float ? 0.14 + sin(t * 1.8) * 0.06 : abs(s) * 0.03 * run), st === "strike" ? 0.2 * sin(k * PI) : 0);
       root.rotation.set(dead ? -1.35 * k : 0, 0, dead ? 0.15 * k : 0);
       o.extra?.(p);

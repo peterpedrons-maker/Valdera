@@ -8,6 +8,7 @@ import { CorpoHeroi, preparaCorpo, temFigurino } from "./corpo-heroi";
 import { VAZIA } from "./bichos/pele";
 import { apressa, esculpirBicho } from "./escultor";
 import { turnTo } from "./stance";
+import { SwordTrail } from "./vfx";
 
 // Bichos que não são quadrúpedes (morcego, aranha, esqueletos): uma lista de ossos, cada um com as
 // suas formas, esculpida numa pele só — e a animação de cada espécie numa função curta.
@@ -83,6 +84,10 @@ export class CreatureView {
   private actN = 0;
   private actT = -1; // −1 armando; depois, tempo desde a pancada
   private rest: THREE.Quaternion[] = [];
+  private onda = 0;
+  private ondaT = 9; // desde a última pancada de um golpe em série
+  private fita: SwordTrail[] = []; // chefe: rastro da arma de verdade, uma por mão
+  private ponta: THREE.Vector3[] = [];
 
   constructor(private sim: MonsterSim, scene: THREE.Object3D) {
     const g = build(sim.tpl.body ?? sim.tpl.id, sim.tpl.id);
@@ -142,12 +147,14 @@ export class CreatureView {
     const giro = turnTo(this.face, s.facing, dt * 12);
     this.face += giro;
     const dead = st === "dead";
-    const k = st === "windup" ? s.t / (s.cast ?? s.tpl.windup) : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
-    if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.def.acts?.[s.act ?? ""] ?? null), (this.actT = s.act === "brado" ? 0 : -1), s.act && this.corpo?.grita(s.act === "brado" ? 1.4 : 0.9);
+    const cheio = s.cast ?? s.prep ?? s.tpl.windup, k = st === "windup" ? s.t / cheio : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
+    if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.def.acts?.[(s.vez ?? 0) % 2 ? s.act + "@" : ""] ?? this.def.acts?.[s.act ?? ""] ?? null), (this.actT = s.act === "brado" ? 0 : -1), s.act && !s.act.startsWith("bate") && this.corpo?.grita(s.act === "brado" ? 1.4 : 0.9);
     if (dead || (st === "hit" && this.actT < 0)) this.act = null;
     const pose = { t: this.t, phase: this.phase, run: this.run, st: this.act && !dead ? "recover" : st, k: Math.min(1, max(0, k)), B: this.B, root: this.root };
     this.def.anim(pose);
-    if (this.act) this.play(this.act, dt, st === "windup" ? Math.min(1, k) : -1, pose);
+    if ((s.onda ?? 0) !== this.onda) (this.onda = s.onda ?? 0), (this.ondaT = 0);
+    else this.ondaT += dt;
+    if (this.act) this.play(this.act, dt, st === "windup" ? Math.min(1, k) : -1, pose, st === "windup" ? cheio - s.t : 9);
     else if (this.root.scale.y !== 1) this.root.scale.setScalar(1);
     this.group.position.set(s.pos.x, dead ? -max(0, s.deadT - 2) * 0.5 : 0, s.pos.z);
     this.group.rotation.set(dead ? 0 : -this.def.lean, this.face, 0);
@@ -168,7 +175,20 @@ export class CreatureView {
     if (this.corpo) {
       this.corpo.pose(dt, this.B, this.root, this.face, v, giro, dead, st !== "idle" && st !== "wander");
       if (this.corpo.rosto) this.corpo.rosto.visible = a > 0.9;
+      if (s.tpl.phases) this.rastro(dt);
     }
+  }
+  // o rastro sai da ponta da arma enquanto ela corre, na cor do golpe
+  private rastro(dt: number) {
+    const l = this.corpo!.pontas();
+    if (!this.fita.length) for (const _ of l) { const f = new SwordTrail(); f.life = 0.17; this.group.parent?.add(f.mesh), this.fita.push(f), this.ponta.push(new THREE.Vector3()); }
+    l.forEach(([base, fim], i) => {
+      const f = this.fita[i], v = this.ponta[i].distanceTo(fim) / max(dt, 1e-4);
+      this.ponta[i].copy(fim);
+      f.active = this.group.visible && !!this.act && this.actT >= 0 && this.sim.act !== "brado" && v > 6 && v < 90;
+      if (f.active) f.color.set(this.sim.tom ?? "#ffe6c0"), f.push(base, fim, this.t);
+      f.update(this.t);
+    });
   }
   private depth(i: number) {
     let d = 0;
@@ -176,18 +196,22 @@ export class CreatureView {
     return d;
   }
   // mistura a pose do golpe por cima da animação de base: arma, solta com força e volta macio
-  private play(a: Act, dt: number, w: number, pose: Parameters<Def["anim"]>[0]) {
+  private play(a: Act, dt: number, w: number, pose: Parameters<Def["anim"]>[0], falta: number) {
     const dur = a.dur ?? 0.55, hold = (this.sim.hold ?? 0) > 0 && this.sim.act !== "brado";
+    // a arma já vem descendo quando o golpe vale: a pancada que se vê e a que machuca são a mesma
+    if (this.actT < 0 && w >= 0 && falta <= Math.min(0.15, dur * 0.2)) this.actT = 0;
     if (w < 0 || this.actT >= 0) this.actT = Math.max(0, this.actT) + (hold && this.actT > dur * 0.4 ? 0 : dt);
     const s = this.actT < 0 ? 0 : this.actT / dur, brado = this.sim.act === "brado";
     if (s >= 1) return void ((this.act = null), this.root.scale.setScalar(1));
-    const ease = (x: number) => x * x * (3 - 2 * x), W = (this.actT < 0 ? ease(Math.min(1, w * 1.9)) : brado ? ease(Math.min(1, s * 6)) : 1) * (s > 0.62 ? 1 - ease((s - 0.62) / 0.38) : 1);
+    const ease = (x: number) => x * x * (3 - 2 * x), W = (this.actT < 0 ? ease(Math.min(1, w * 1.55)) : brado ? ease(Math.min(1, s * 6)) : 1) * (s > 0.62 ? 1 - ease((s - 0.62) / 0.38) : 1);
     const hit = s <= 0 ? 0 : 1 - (1 - Math.min(1, s / 0.26)) ** 3, end = ease(Math.min(1, Math.max(0, (s - 0.3) / 0.32)));
     const at = (v: number[] | undefined, d = 0) => (v ? v[0] + ((v[1] ?? v[0]) - v[0]) * hit + ((v[2] ?? v[1] ?? v[0]) - (v[1] ?? v[0])) * end : d);
+    // golpe em série: recolhe um pouco e solta de novo a cada pancada. Armando, vai carregando até o fim, nunca congela
+    const u = this.ondaT / (this.sim.gap || 1), bis = hold && this.sim.gap && u < 1 ? (u < 0.5 ? 1 - 0.55 * ease(u * 2) : 0.45 + 0.55 * ((u - 0.5) * 2) ** 3) : 1, carga = this.sim.tpl.phases ? (this.actT < 0 ? 0.84 + 0.28 * w : 1.12) : 1;
     for (const [i, k] of Object.entries(a.b ?? {})) {
       // encadeado: tronco solta primeiro, a ponta do braço por último
-      const dl = this.depth(+i) * 0.022, hit = s <= 0 ? 0 : 1 - (1 - Math.min(1, Math.max(0, s - dl) / 0.26)) ** 3, end = ease(Math.min(1, Math.max(0, (s - dl - 0.3) / 0.32)));
-      const at = (v: number[]) => v[0] + ((v[1] ?? v[0]) - v[0]) * hit + ((v[2] ?? v[1] ?? v[0]) - (v[1] ?? v[0])) * end;
+      const dl = this.depth(+i) * 0.022, hit = s <= 0 ? 0 : (1 - (1 - Math.min(1, Math.max(0, s - dl) / 0.26)) ** 3) * bis, end = ease(Math.min(1, Math.max(0, (s - dl - 0.3) / 0.32)));
+      const at = (v: number[]) => v[0] * carga + ((v[1] ?? v[0]) - v[0] * carga) * hit + ((v[2] ?? v[1] ?? v[0]) - (v[1] ?? v[0])) * end;
       const o = this.B[+i], q = (this.rest[+i] ??= new THREE.Quaternion()).copy(o.quaternion);
       E(o, at(k.map((v) => v[0])), at(k.map((v) => v[1])), at(k.map((v) => v[2])));
       o.quaternion.copy(q.slerp(o.quaternion, W));
@@ -204,6 +228,7 @@ export class CreatureView {
     a.f?.(pose, this.actT < 0 ? w : 1, s);
   }
   dispose() {
+    for (const f of this.fita) f.mesh.removeFromParent(), f.dispose();
     this.group.removeFromParent();
     this.mat.dispose();
   }

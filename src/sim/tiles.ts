@@ -110,6 +110,12 @@ export interface Mob extends Walker {
   muteT: number; // calado: não usa golpes especiais
   // manias do bestiário (ver bicho.ts)
   next?: Move; // golpe que vai emendar
+  emenda?: boolean; // este golpe é continuação do anterior
+  segue?: number; // já deu este tanto de passo pra alcançar você no meio da sequência
+  combo?: number; // chefe: em que golpe da sequência comum está (0, 1, 2)
+  forca?: number; // força do golpe comum desta vez
+  pulou?: boolean; // já abriu distância pra correr: não pula de novo
+  roda?: boolean; // acabou a sequência: vai mudar de lado
   hold?: number; // ondas de um golpe de chefe ainda caindo
   mv?: number[]; // recarga de cada golpe
   seq?: number;
@@ -1833,7 +1839,7 @@ export class TileWorld {
     }
     // golpe em andamento
     if (s.state === "windup" && m.busy <= 0) {
-      if (s.t < s.tpl.windup) return;
+      if (s.t < (s.prep ?? s.tpl.windup)) return;
       this.setState(m, "strike");
       this.events.push({ k: "bite", id: m.id });
       B.strike(this, m);
@@ -1913,9 +1919,11 @@ export class TileWorld {
       if (dist <= R && (R === 1 || this.sees(m.x, m.z, me.x, me.z))) {
         this.face(m, me.x, me.z);
         if (m.cd <= 0 && me.t >= 0.4) {
-          m.cd = this.rng.range(...s.tpl.attackCd);
+          if (s.tpl.phases) B.bate(this, m);
+          else m.cd = this.rng.range(...s.tpl.attackCd);
           this.setState(m, "windup");
-        } else this.setState(m, m.hurtT > 0 ? "hit" : "recover");
+        } else if (s.tpl.phases && B.rodeia(this, m)) return void this.setState(m, "chase");
+        else this.setState(m, m.hurtT > 0 && !s.tpl.phases ? "hit" : "recover");
         m.t = 1;
         return;
       }

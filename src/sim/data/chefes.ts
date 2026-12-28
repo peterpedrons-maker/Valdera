@@ -429,12 +429,13 @@ const L: Row[] = [
   ], ph: [{ at: 0.7, say: "Apague isso. Elas vêm pela luz.", rage: 10 }, { at: 0.42, say: "Nenhum foi comido. Nenhum! Eu salvei os quarenta!", rage: 22, call: ["cacador-dormindo", 2] }, { at: 0.16, say: "Sessenta anos, e ninguém veio perguntar. Pergunte!", rage: 40 }], o: { tesouro: ["cordoaria", "cacada"], hp: 19, atk: 1.42, xp: 21, aggro: 5 } },
   // ================================================================= Castelo dos Desertores
   { id: "fabricio", name: "Fabrício, o Despenseiro", title: "Guardou pra quando acabar", map: "Castelo dos Desertores", lv: 38, a: "forte", mv: [
-    g("romana", "Contrapeso", "leque", 0.8, 1.15, "corte terra", "#f0d088", { r: 3, again: 1, every: D1 }),
-    g("fatia", "Meia fatia", "linha", 0.7, 1.1, "voa:facao", "#fff0c8", { r: 8, again: 2, fx: dot("sangue", 0.6, 4) }),
-    g("prateleira", "A prateleira vem junto", "corredor", 1.1, 1.4, "cai:queijo terra", "#f0c860", { r: 8, fx: { push: 2 }, every: D2 }),
-    g("conta", "Conta de novo", "anel", 1.15, 0.6, "vortice farinha", "#f4e8c8", { r: 6, fx: { pull: true, slow: 1.5 }, then: { id: "falta", name: "Falta um", s: "volta", w: 0.95, p: 1.7, v: "terra sobe:prumo", c: "#ffd890", r: 2, every: [0, 0], fx: { stun: 0.6 } }, every: D2 }),
-    g("racao", "Hora da ração", "chuva", 1.05, 1.1, "cai:farnel farinha", "#f4e4b8", { wave: [6, 0.34], fx: { slow: 2 } }),
-    g("tranca", "Só no fim do cerco", "gaiola", 1.05, 1.2, "sobe:grade", "#d8c8a0", { fx: { root: 1.3 }, call: ["racionado", 2], every: D2, f: FASE2 }),
+    // tudo sai da mão dele: o travessão da balança na direita, o facão na esquerda, a barriga na frente
+    g("romana", "Contrapeso", "arco", 0.72, 1.1, "corte terra", "#f0d088", { r: 3, again: 2, every: D1 }),
+    g("gancho", "Volta aqui!", "linha", 0.85, 0.5, "gancho", "#d8dce4", { r: 8, fx: { pull: true, slow: 1 }, then: { id: "facao", name: "Meia fatia", s: "leque", w: 0.55, p: 1.5, v: "corte sangue", c: "#fff0c8", r: 3, every: [0, 0], fx: dot("sangue", 0.7, 5) } }),
+    g("barriga", "Fora da minha despensa!", "corredor", 0.9, 1.4, "vento terra", "#f0c860", { r: 8, go: "corre", fx: { push: 3 }, every: D2 }),
+    g("giro", "Pesa tudo de novo", "volta", 0.95, 1.2, "peso", "#e8d8a8", { r: 5, wave: [5, 0.42], fx: { push: 1 }, every: D2 }),
+    g("brasa", "Quem mexeu no meu fogão?", "leque", 0.85, 1.05, "brasas fogo", "#ff9a3a", { r: 4, pool: ["fogo", 3] }),
+    g("fatias", "Fatia por fatia", "arco", 0.6, 0.85, "corte sangue", "#fff0c8", { r: 2, again: 5, every: D2, f: FASE2, fx: dot("sangue", 0.4, 4) }),
   ], ph: [{ at: 0.6, say: "Isso é de março! Larga! Isso é de março!", rage: 12, call: ["racionado", 2] }, { at: 0.28, say: "Se eu abrir um, eles vão querer saber por que não abri antes.", rage: 28 }], o: { tesouro: ["castelo", "desertor"], aggro: 5, radius: 0.6 } },
   { id: "quadrado", name: "O Quadrado", title: "Seis homens e uma ordem de um ano atrás", map: "Castelo dos Desertores", lv: 39, a: "bruto", mv: [
     g("fecha", "Fechar!", "volta", 0.95, 1.35, "sobe:paves terra", "#a8c0f0", { r: 2, fx: { push: 2 }, every: D1 }),
@@ -457,8 +458,8 @@ const L: Row[] = [
     g("conhecemos", "Não conhecemos", "leque", 0.95, 1.15, "uivo vento", "#a8b8e8", { r: 6, fx: { weak: 5, push: 2 } }),
     g("riscado", "Brasão riscado", "corredor", 0.9, 1.3, "voa:brasao", "#ff8a78", { r: 8, again: 1, fx: { stun: 0.4 } }),
     g("danca", "Contradança a dois", "x", 1, 1.2, "corte vento", "#d8e0ff", { r: 4, wave: [4, 0.5], every: D2 }),
-    g("alfinetes", "Duzentos alfinetes", "chuva", 1, 0.95, "cai:alfinete", "#a8c0f8", { wave: [9, 0.24], fx: dot("sangue", 0.5, 4) }),
-    g("ponte", "Desce a ponte", "faixas", 1.3, 1.65, "cai:ponte terra", "#ffcf98", { wave: [2, 1.05], fx: { stun: 0.7 }, every: D2, f: FASE2 }),
+    g("travessia", "Atravessa a ponte", "corredor", 0.8, 1.2, "corte vento", "#a8c0f8", { r: 8, go: "corre", again: 2, fx: dot("sangue", 0.5, 4), every: D2 }),
+    g("ponte", "Ninguém passa", "meia", 0.95, 1.5, "corte terra", "#ffcf98", { r: 4, wave: [3, 0.72], fx: { stun: 0.5 }, every: D2, f: FASE2 }),
     g("solta", "Soltem a corrente!", "estrela", 1.2, 1.35, "sobe:elos", "#c8ccd8", { r: 7, wave: [3, 0.72], fx: { root: 0.8 }, every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Foi a Coroa que mandou? Então é verdade. Eles ainda estão lá.", rage: 10 }, { at: 0.42, say: "O Rodrigo não largou a espada. Fui eu. Fui eu que larguei!", rage: 22, call: ["sentinela-cerco", 2] }, { at: 0.16, say: "Toda manhã ele bate. E toda manhã eu digo que não conheço.", rage: 40 }], o: { tesouro: ["castelo", "desertor"], hp: 19, atk: 1.42, xp: 22, aggro: 5 } },
 ];

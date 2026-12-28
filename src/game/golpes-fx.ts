@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Move } from "../sim/data/monsters";
 import { pingo, type Forma } from "../sim/formas";
+import { FxHeroi } from "./fx-heroi";
 import { animeMaterial } from "./materials";
 import { box, carve, cone, ell, paint, ring, sculpt, type Prim } from "./sculpt";
 import { Terra, type Chao, type Rompe } from "./terra-fx";
@@ -73,23 +74,20 @@ export const MODELOS: Record<string, () => Prim[]> = {
   lampiaozinho: () => [cone([0, 0, 0], [0, 0.95, 0], 0.03, 0.026, MA, 0.003), cone([0, 0.94, 0], [0.16, 1.02, 0], 0.02, 0.016, MA, 0.006), cone([0.16, 0.92, 0], [0.16, 0.86, 0], 0.03, 0.09, FE, 0.003), ell([0.16, 0.74, 0], [0.075, 0.1, 0.075], "#ffc45a", 0.003), ell([0.16, 0.73, 0.04], [0.04, 0.06, 0.05], "#fff4c8", 0.001), box([0.16, 0.63, 0], [0.085, 0.016, 0.085], FE, 0.01)],
   ripa: () => [...[-0.2, 0.0, 0.2].map((x, i) => box([x, 0.5 + (i % 2) * 0.08, 0], [0.05, 0.5 + (i % 2) * 0.08, 0.022], i % 2 ? "#ecc68c" : "#d0a468", 0.006, [0, 0, (i - 1) * -0.1])), ...[0.3, 0.5, 0.7, 0.9].map((y) => box([0.0, y, 0.02], [0.056, 0.008, 0.012], "#6a3a24", 0.001))],
   caixao: () => [...[0, 1, 2, 3, 4].map((i) => box([0, 0.14 + i * 0.27, 0], [[0.18, 0.21, 0.24, 0.28, 0.2][i], 0.14, 0.13], i % 2 ? "#c08c58" : "#a87848", 0.014)), box([0, 0.78, 0.14], [0.02, 0.26, 0.012], "#5e3a24", 0.003), box([0, 0.9, 0.14], [0.1, 0.02, 0.012], "#5e3a24", 0.003), ...R(5, (a) => cone([sin(a) * 0.14, 0.06, cos(a) * 0.1], [sin(a) * 0.4, -0.02, cos(a) * 0.36], 0.05, 0.01, "#7a4a30", 0.012))],
-  // Castelo dos Desertores: faca de fatiar, queijo inteiro, peso de balança com anel, dois pavês lado a lado, o pique que sai do chão,
-  // baqueta de tambor-mor, brasão com o nome riscado, o alfinete do mapa do conde, e a prancha da ponte com ferragem
-  facao: () => [cone([0, 0.12, -0.3], [0, 0.12, -0.02], 0.035, 0.04, "#5a3a24", 0.004), box([0, 0.12, 0.22], [0.012, 0.085, 0.25], "#d4dde8", 0.006), box([0, 0.05, 0.22], [0.006, 0.03, 0.25], "#ffffff", 0.003), box([0, 0.12, -0.02], [0.03, 0.06, 0.02], GO, 0.004)],
-  queijo: () => [cone([0, 0.03, 0], [0, 0.3, 0], 0.4, 0.4, "#d99a34", 0.012, CHATA), cone([0, 0.28, 0], [0, 0.31, 0], 0.37, 0.36, "#f2c65c", 0.006, CHATA), ...[[0.1, 0.12], [-0.18, 0.02], [0.02, -0.2]].map(([x, z]) => paint(ell([x, 0.32, z], [0.07, 0.03, 0.06], "#a8701e"))), box([0.0, 0.33, 0.24], [0.13, 0.008, 0.07], "#f6ead0", 0.002)],
+  // Castelo dos Desertores: o elo e o gancho da corrente do Fabrício, o contrapeso dele, dois pavês lado a lado, o pique que sai do chão,
+  // baqueta de tambor-mor, e o brasão com o nome riscado
+  elo: () => { const l = 10, q = (j: number): [number, number, number] => { const a = (j / l) * 2 * PI; return [cos(a) * 0.075, 0, sin(a) * 0.14]; }; return Array.from({ length: l }, (_, j) => cone(q(j), q(j + 1), 0.032, 0.032, "#8d97a8", 0.004)); },
+  anzol: () => { const q = (j: number): [number, number, number] => { const a = -PI * 0.5 + (j / 8) * PI * 1.35; return [cos(a) * 0.2, 0, 0.2 + sin(a) * 0.2]; }; return [...Array.from({ length: 8 }, (_, j) => cone(q(j), q(j + 1), 0.05 - j * 0.004, 0.046 - j * 0.005, "#c8d2e0", 0.004)), ring([0, 0, -0.06], 0.07, 0.026, GO, 0.003)]; },
   prumo: () => [cone([0, 0, 0], [0, 0.46, 0], 0.26, 0.15, "#6b7280", 0.008), cone([0, 0.46, 0], [0, 0.54, 0], 0.07, 0.06, "#4a505c", 0.004), ring([0, 0.64, 0], 0.09, 0.026, "#8d97a8", 0.003), ring([0, 0.1, 0], 0.245, 0.022, GO, 0.003), box([0, 0.28, 0.2], [0.09, 0.06, 0.02], GO, 0.004, [-0.24, 0, 0])],
   paves: () => [-0.27, 0.27].flatMap((x, i) => [box([x, 0.52, 0], [0.24, 0.5, 0.05], i ? "#3f5788" : "#4a6498", 0.03), box([x, 0.52, 0.045], [0.045, 0.5, 0.045], "#c3ccd9", 0.012), ...[0.1, 0.94].map((y) => box([x, y, 0.03], [0.245, 0.035, 0.045], "#8b94a4", 0.006)), ell([x, 0.6, 0.09], [0.085, 0.085, 0.05], "#dfe6f0", 0.006), paint(box([x, 0.34, 0.05], [0.17, 0.02, 0.03], "#b03a34", 0.001, [0, 0, 0.5]))]),
   pique: () => [cone([0, 0, 0], [0.16, 1.15, 0.05], 0.03, 0.026, "#8a5f3c", 0.003), cone([0.16, 1.12, 0.05], [0.21, 1.5, 0.066], 0.07, 0.003, "#dfe8f2", 0.004), ring([0.15, 1.08, 0.047], 0.04, 0.02, "#8b94a4", 0.002), box([0.1, 0.96, 0.05], [0.08, 0.07, 0.01], "#b03a34", 0.006, [0, 0.2, 0.3]), ell([0, 0.02, 0], [0.16, 0.07, 0.15], "#77706a", 0.03)],
   baqueta: () => [cone([0, 0, 0], [0.05, 0.86, 0], 0.036, 0.05, "#b98a52", 0.003), ell([0.055, 0.96, 0], [0.12, 0.14, 0.12], "#efe2c4", 0.008), ring([0.045, 0.82, 0], 0.056, 0.02, "#b03a34", 0.002), ring([0.02, 0.3, 0], 0.044, 0.014, GO, 0.002), ell([0, 0.01, 0], [0.13, 0.05, 0.12], "#77706a", 0.03)],
   brasao: () => [cone([0, 0.16, 0], [0, 0.2, 0], 0.3, 0.3, "#4a6498", 0.006, CHATA), ring([0, 0.19, 0], 0.3, 0.035, "#c3ccd9", 0.003), box([0, 0.215, 0], [0.04, 0.02, 0.26], "#e4e9f1", 0.004), box([0, 0.215, -0.05], [0.18, 0.02, 0.04], "#e4e9f1", 0.004), box([0.02, 0.24, 0.02], [0.3, 0.014, 0.022], "#c8352e", 0.003, [0, 0.7, 0]), box([-0.02, 0.24, 0.03], [0.28, 0.014, 0.02], "#c8352e", 0.003, [0, 0.95, 0])],
-  alfinete: () => [cone([0.02, 0, 0], [0.1, 0.62, 0.03], 0.006, 0.022, "#dfe8f2", 0.002), ell([0.115, 0.7, 0.036], [0.115, 0.115, 0.115], "#3f66b8", 0.003), paint(ell([0.08, 0.75, 0.1], [0.04, 0.035, 0.04], "#a8c6ff"))],
-  ponte: () => [...[-0.3, 0, 0.3].map((x, i) => box([x, 0.08, 0], [0.14, 0.06, 0.52], ["#6e4c30", "#7e5a3a", "#64452c"][i], 0.012)), ...[-0.34, 0.34].map((z) => box([0, 0.15, z], [0.47, 0.018, 0.05], FE, 0.004)), ...[-0.34, 0.34].flatMap((z) => [-0.3, 0, 0.3].map((x) => ell([x, 0.17, z], [0.034, 0.022, 0.034], AC, 0.002)))],
   // flecha de guerra inteira (ponta pra baixo) e a estaca da armadilha, com ponta de ferro e corda
   seta: () => [cone([0, 0.1, 0], [0, 1.3, 0], 0.036, 0.032, "#b98a52", 0.002), cone([0, 0.24, 0], [0, -0.08, 0], 0.095, 0.004, "#dfe8f2", 0.003, { sz: 0.55 } as Partial<Prim>), ring([0, 0.24, 0], 0.042, 0.018, "#6a7078", 0.002), ...[0, 1, 2].map((i) => box([sin(i * 2.094) * 0.09, 1.1, cos(i * 2.094) * 0.09], [0.012, 0.2, 0.08], i ? IV : "#4a9a3e", 0.004, [0, i * 2.094, 0])), cone([0, 1.28, 0], [0, 1.36, 0], 0.044, 0.038, "#4a9a3e", 0.002)],
   estrepe: () => [cone([0, -0.1, 0], [0, 0.72, 0], 0.075, 0.06, "#7a5636", 0.006), cone([0, 0.7, 0], [0, 1.08, 0], 0.075, 0.004, "#c8d2de", 0.004, { fac: 6, reto: true } as Partial<Prim>), ring([0, 0.7, 0], 0.07, 0.018, "#5a6270", 0.003), ring([0, 0.3, 0], 0.074, 0.02, "#d2bf90", 0.004), ring([0, 0.35, 0], 0.073, 0.02, "#b8a474", 0.004), ell([0, 0, 0], [0.2, 0.08, 0.18], "#5a4634", 0.03)],
   // corrente de ferro da ponte, elo por elo; e o saco da ração, com o grão escorrendo pela costura
   elos: () => [0, 1, 2, 3, 4].flatMap((i) => { const y = 0.12 + i * 0.25, w = 0.1, h = 0.17, l = 12, q = (j: number): [number, number, number] => { const a = (j / l) * 2 * PI, x = cos(a) * w, yy = y + sin(a) * h; return i % 2 ? [x + i * 0.02, yy, 0] : [i * 0.02, yy, x]; }; return Array.from({ length: l }, (_, j) => cone(q(j), q(j + 1), 0.036, 0.036, i % 2 ? "#7d8796" : "#5c6472", 0.004)); }).concat([ell([0, 0, 0], [0.2, 0.07, 0.18], "#4a3a2e", 0.03)]),
-  farnel: () => [ell([0, 0.27, 0], [0.29, 0.29, 0.26], "#b39a6c", 0.02), ell([0, 0.12, 0], [0.31, 0.14, 0.29], "#a48a5e", 0.03), cone([0, 0.5, 0], [0.05, 0.69, 0.02], 0.08, 0.14, "#cbb488", 0.02), ring([0.01, 0.53, 0], 0.088, 0.024, "#8a3a2e", 0.004), box([0, 0.3, 0.255], [0.09, 0.07, 0.02], "#3f5a92", 0.008), ell([0.24, 0.05, 0.16], [0.17, 0.06, 0.15], "#e6c674", 0.03), ell([0.3, 0.03, 0.02], [0.13, 0.04, 0.12], "#d8b45e", 0.02)],
   // Casulos do Breu: carretel que rebenta do piso; nó gordo de corda; armadilha de urso aberta; estaca de fosso com terra;
   // trouxa de renda; leito com o travesseiro; bilro com contas; rede de peso; lampião que ela apagou
   carretel: () => [cone([0, 0.04, 0], [0, 0.12, 0], 0.3, 0.3, "#8a6440", 0.004, CHATA), cone([0, 0.1, 0], [0, 0.66, 0], 0.17, 0.17, "#efe4c4", 0.004), ...[0, 1, 2, 3, 4].map((i) => ring([0, 0.17 + i * 0.105, 0], 0.175, 0.034, i % 2 ? "#cdbd94" : "#faf2dc", 0.006)), cone([0, 0.64, 0], [0, 0.73, 0], 0.3, 0.3, "#a67a4e", 0.004, CHATA), cone([0, 0.72, 0], [0, 0.94, 0], 0.045, 0.04, "#5e4028", 0.004), cone([0.17, 0.3, 0.05], [0.42, 0.04, 0.2], 0.02, 0.012, "#faf2dc", 0.006)],
@@ -175,16 +173,20 @@ const poucos = <T>(l: T[], n: number) => (l.length <= n ? l : l.filter((_, i) =>
 export class GolpesFx {
   private list: Obj[] = [];
   private mat = animeMaterial({ vertexColors: true, char: true });
+  private fx: FxHeroi;
+  private lado = 1;
   readonly terra: Terra;
   chao: (x: number, z: number) => Chao = () => "pedra"; // o que se pisa ali: Game.ts responde
   lotado: () => boolean = () => false; // tem aviso vermelho no chão agora?
   constructor(private scene: THREE.Scene, private vfx: VFX) {
-    this.terra = new Terra(scene, vfx);
+    this.terra = new Terra(scene, vfx), (this.fx = new FxHeroi(vfx));
   }
 
   // deixa os modelos dos golpes de um chefe prontos antes da luta
   warm(moves: Move[]) {
     for (const q of moves) for (const p of (q.v ?? "").split(" ")) if (p.includes(":")) geoOf(p.split(":")[1]);
+      else if (p === "gancho") geoOf("elo"), geoOf("anzol");
+      else if (p === "peso") geoOf("elo"), geoOf("prumo");
   }
   put(id: string, mode: Obj["mode"], at: P3, color: string, delay = 0, o: { s?: number; dur?: number; from?: P3; rot?: number; tomba?: number; r?: number } = {}) {
     if (this.list.length > 90) return;
@@ -222,6 +224,10 @@ export class GolpesFx {
 
   // aviso: o que cai do céu já aparece caindo durante o preparo, e chega junto com a pancada
   warn(q: Move, formas: Forma[], t: number) {
+    const f = formas[0], v = q.v ?? "";
+    // o gancho sai um instante antes, pra chegar na ponta junto com a pancada; o contrapeso já vem rodando curto
+    if (v.startsWith("gancho") && f?.k === "faixa") return void this.laco.push({ x: f.x, z: f.z, a: f.a, L: f.f1, t: 0.13 - t, m: [] });
+    if (v.startsWith("peso") && f?.k === "arco" && f.r0 < 0.3) return this.pesa(new THREE.Vector3(f.x, 0, f.z), 1, t + 0.1, q.c ?? "#ffffff");
     const cai = (q.v ?? "").split(" ").find((p) => p.startsWith("cai:"));
     if (!cai) return;
     const id = cai.slice(4), c = q.c ?? "#ffd0a0";
@@ -249,10 +255,16 @@ export class GolpesFx {
         for (let i = -1; i <= 1; i++) V.zap([from.clone().add(fwd.clone().multiplyScalar(0.6)).add(new THREE.Vector3(fwd.z * i * 0.45 - fwd.z * 1.2, 2.3, -fwd.x * i * 0.45 + fwd.x * 1.2)), from.clone().add(fwd.clone().multiplyScalar(Math.min(2.6, alcance))).add(new THREE.Vector3(fwd.z * i * 0.45 + fwd.z * 1.2, 0.2, -fwd.x * i * 0.45 - fwd.x * 1.2))], c, 0.3);
         abre({ so: "risco", luz: c, pedras: 5 });
       } else if (k === "corte") {
-        // a lâmina passa do tamanho do alcance
-        const e = Math.min(2.6, 0.75 + alcance * 0.42);
-        V.wave(from.clone().setY(0.9), fwd, c, e).dur = 0.3;
-        V.impact(from.clone().add(fwd.clone().multiplyScalar(Math.min(2, alcance * 0.6))).setY(1), true, c);
+        // a lâmina varre a própria área, de um lado pro outro (e volta, no golpe seguinte): nada de meia-lua que sai voando
+        this.lado = -this.lado;
+        for (const f of poucos(F, 6)) {
+          const p = new THREE.Vector3(f.x, 0, f.z);
+          if (f.k === "arco") {
+            const g = Math.min(175, (f.ha * 180) / PI) * this.lado, w = Math.min(1.7, (f.r1 - f.r0) * 0.55);
+            this.fx.lua(p, f.a, c, { r: f.r1, de: -g, ate: g, y: 0.55, larg: w, dur: 0.3 }), this.fx.lua(p, f.a, "#ffffff", { r: f.r1 * 0.97, de: -g, ate: g, y: 0.6, larg: w * 0.35, dur: 0.24 });
+          } else { const d = new THREE.Vector3(sin(f.a), 0, cos(f.a)); this.fx.lanca(p.clone().setY(1).addScaledVector(d, f.f0), d, c, f.f1 - f.f0, Math.min(1.3, f.hw * 1.7), 0.28), this.fx.lanca(p.clone().setY(1).addScaledVector(d, f.f0), d, "#ffffff", (f.f1 - f.f0) * 0.94, 0.3, 0.2); }
+        }
+        { const f = F[0], d = f.k === "arco" ? f.r1 * 0.6 : f.f1 * 0.5; if (F.length < 3) V.impact(new THREE.Vector3(f.x + sin(f.a) * d, 0.9, f.z + cos(f.a) * d), true, c); }
         if (F[0].k === "arco" && F[0].ha >= PI) V.ring(from, F[0].r1, 0.32, c, 0.6, 0.8);
         if (!tem("terra") && !tem("sobe") && !tem("cai")) abre({ so: "risco", luz: c, pedras: 6 });
       } else if (k === "onda") {
@@ -282,6 +294,15 @@ export class GolpesFx {
         const R1 = Math.max(3.2, alcance);
         for (let i = 0; i < 4; i++) setTimeout(() => V.ring(from, R1 * (0.55 + i * 0.18), 0.5, i % 2 ? "#ffffff" : c, 0.4, 0.5 + i * 0.35), i * 90);
         this.poeira(from, Math.min(3, R1 * 0.5));
+      } else if (k === "gancho") {
+        // a corrente já saiu da mão durante o fim do preparo (`warn`): aqui ela pega e volta
+        const f = F[0], fim = new THREE.Vector3(f.x + sin(f.a) * (f.k === "faixa" ? f.f1 : f.r1), 1, f.z + cos(f.a) * (f.k === "faixa" ? f.f1 : f.r1));
+        V.impact(fim, true, "#ffffff"), this.burst(fim, c, 10, 2.4, 2, 6);
+      } else if (k === "peso") {
+        const f = F[0]; if (f.k === "arco") { const r = f.r0 > 0.3 ? (f.r0 + f.r1) / 2 : f.r1 * 0.7; this.pesa(from, r, (q.wave?.[1] ?? 0.4) + 0.12, c), V.ring(from, f.r1, 0.3, c, 0.35, Math.max(0.3, f.r0)); for (let i = 0; i < 10; i++) { const a = rnd() * 6.28; this.vfx.puff({ pos: new THREE.Vector3(from.x + sin(a) * r, 0.2, from.z + cos(a) * r), vel: new THREE.Vector3(cos(a) * 4, 0.6, -sin(a) * 4), color: "#b9a68a", color2: "#6f6251", life: 0.5, size: 13, drag: 3, fumo: true }); } }
+      } else if (k === "brasas") {
+        // pá de brasa: sai do chão na frente dele e abre em leque, quicando
+        for (let i = 0; i < 70; i++) { const f = F[0], a = f.a + (rnd() - 0.5) * 2 * (f.k === "arco" ? f.ha : 0.4), v = 4 + rnd() * alcance * 2.4; V.spark({ pos: from.clone().add(new THREE.Vector3(sin(a) * 0.6, 0.3 + rnd() * 0.6, cos(a) * 0.6)), vel: new THREE.Vector3(sin(a) * v, 1.5 + rnd() * 3.4, cos(a) * v), color: "#fff0b0", color2: rnd() < 0.5 ? "#ff8a2a" : "#ff4a1a", life: 0.5 + rnd() * 0.45, size: 5 + rnd() * 5, drag: 1.6 }); }
       } else if (k === "vortice") {
         for (let i = 0; i < 80; i++) { const a = rnd() * 6.28, r = 1 + rnd() * (q.r ?? 4); V.spark({ pos: new THREE.Vector3(from.x + cos(a) * r, 0.15 + rnd() * 1.1, from.z + sin(a) * r), vel: new THREE.Vector3(-cos(a) * 4 - sin(a) * 6, 0.6 + rnd() * 1.6, -sin(a) * 4 + cos(a) * 6), color: "#ffffff", color2: c, life: 0.7, size: 8, drag: 0.8 }); }
         for (let i = 0; i < 3; i++) setTimeout(() => V.ring(from, 0.6, 0.5, c, (q.r ?? 4) + 0.5 - i * 0.6, 0.1 + i * 0.4), i * 90);
@@ -333,6 +354,41 @@ export class GolpesFx {
     if (q.s === "tabuleiro") for (const p of poucos(tiles, 9)) V.zap([new THREE.Vector3(p[0] + 0.5, 5, p[1]), new THREE.Vector3(p[0] - 0.25, 2.8, p[1]), new THREE.Vector3(p[0], 0, p[1])], c, 0.26);
   }
 
+  // ---- corrente de verdade: gancho que vai e volta, e contrapeso que roda em volta do dono
+  private laco: { x: number; z: number; a: number; L: number; t: number; m: THREE.Mesh[] }[] = [];
+  private roda: { x: number; z: number; r: number; alvo: number; a: number; fim: number; c: string; m: THREE.Mesh[] } | null = null;
+  private corrente(m: THREE.Mesh[], a: P3, b: P3, ponta: string, s: number) {
+    const L = a.distanceTo(b), n = Math.max(1, Math.min(34, Math.round(L / 0.3))), d = b.clone().sub(a), yaw = Math.atan2(d.x, d.z), tip = Math.atan2(-d.y, Math.hypot(d.x, d.z));
+    while (m.length < n + 1) { const q = new THREE.Mesh(geoOf(m.length ? "elo" : ponta), this.mat); q.castShadow = true, this.scene.add(q), m.push(q); }
+    m.forEach((q, i) => {
+      q.visible = i <= n;
+      if (!i) return q.position.copy(b), q.rotation.set(tip, yaw, 0, "YXZ"), q.scale.setScalar(s), void 0;
+      q.position.lerpVectors(a, b, (i - 0.5) / n).setY(a.y + (b.y - a.y) * ((i - 0.5) / n) - sin(((i - 0.5) / n) * PI) * 0.12);
+      q.rotation.set(tip, yaw, (i % 2) * (PI / 2), "YXZ"), q.scale.setScalar(1.25);
+    });
+  }
+  private pesa(p: P3, r: number, dura: number, c: string) {
+    const o = (this.roda ??= { x: p.x, z: p.z, r: 0.7, alvo: r, a: rnd() * 6, fim: 0, c, m: [] });
+    (o.x = p.x), (o.z = p.z), (o.alvo = r), (o.fim = Math.max(o.fim, dura));
+  }
+  private correntes(dt: number) {
+    for (const o of [...this.laco]) {
+      if ((o.t += dt) < 0) continue;
+      const k = o.t < 0.13 ? o.t / 0.13 : 1 - Math.min(1, (o.t - 0.19) / 0.3 < 0 ? 0 : (o.t - 0.19) / 0.3), at = (d: number, y: number) => new THREE.Vector3(o.x + sin(o.a) * d, y, o.z + cos(o.a) * d);
+      if (o.t > 0.49) { o.m.forEach((q) => this.scene.remove(q)), this.laco.splice(this.laco.indexOf(o), 1); continue; }
+      const b = at(0.8 + (o.L - 0.8) * k, 1);
+      this.corrente(o.m, at(0.55, 1.35), b, "anzol", 1.9);
+      this.vfx.spark({ pos: b, color: "#ffffff", color2: "#c8d8f0", life: 0.18, size: 6, drag: 0 });
+    }
+    const o = this.roda;
+    if (!o) return;
+    if ((o.fim -= dt) <= 0) return o.m.forEach((q) => this.scene.remove(q)), void (this.roda = null);
+    (o.r += (o.alvo - o.r) * Math.min(1, dt * 7)), (o.a += dt * 15);
+    const em = (a: number, r: number, y: number) => new THREE.Vector3(o.x + sin(a) * r, y, o.z + cos(a) * r), b = em(o.a, o.r, 0.75);
+    this.corrente(o.m, em(o.a, 0.6, 1.3), b, "prumo", 1.9);
+    for (let i = 0; i < 4; i++) this.vfx.spark({ pos: em(o.a - i * 0.09, o.r, 0.8), color: "#ffffff", color2: o.c, life: 0.2, size: 9 - i, drag: 0 });
+  }
+
   private fios: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number }[] = []; // fio esticado: vibra, afrouxa e some
   private fio(dt: number) {
     for (const o of [...this.fios]) {
@@ -345,7 +401,7 @@ export class GolpesFx {
     }
   }
   update(dt: number) {
-    this.fio(dt), this.terra.update(dt);
+    this.fio(dt), this.correntes(dt), this.terra.update(dt);
     if (this.lotado()) this.baixa();
     for (const o of [...this.list]) {
       o.t += dt;
@@ -378,6 +434,8 @@ export class GolpesFx {
   }
   clear() {
     for (const o of this.list) this.scene.remove(o.m);
+    for (const o of [...this.laco, ...(this.roda ? [this.roda] : [])]) o.m.forEach((q) => this.scene.remove(q));
+    this.laco = [], this.roda = null;
     this.list = [], this.terra.clear();
     for (const o of this.fios) this.scene.remove(o.m), o.m.geometry.dispose(), o.m.material.dispose();
     this.fios = [];

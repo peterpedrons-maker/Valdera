@@ -248,7 +248,7 @@ export class MonsterView {
 
     if (st === "chase" && kind === "lobo") jawOpen = 0.12 + Math.sin(this.t * 9) * 0.05; // ofegando
     if (st === "windup") {
-      const k = Math.min(1, s.t / (s.cast ?? s.tpl.windup));
+      const k = Math.min(1, s.t / (s.cast ?? s.prep ?? s.tpl.windup));
       if (beh === "pack") {
         // agacha, baixa a cabeça e rosna
         lift = -0.1 * k;
@@ -363,7 +363,7 @@ export class MonsterView {
 
     const wm = this.warn.material as THREE.MeshBasicMaterial;
     if (st === "windup") {
-      const k = Math.min(1, s.t / (s.cast ?? s.tpl.windup));
+      const k = Math.min(1, s.t / (s.cast ?? s.prep ?? s.tpl.windup));
       wm.opacity = 0; // sem aviso no chão: aqui o combate é por alvo
       const r = s.tpl.reach + 0.3;
       this.warn.scale.setScalar((r / this.size) * (0.6 + 0.4 * k));

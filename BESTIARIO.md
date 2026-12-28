@@ -13,6 +13,21 @@ Os dados ficam em `src/sim/data/bestiario.ts`, e quem executa golpes e manias é
 sempre derruba algo bom; cada um tem um item que só ele dá.
 
 
+## Ritmo de chefe (vale pra todos, e pra todo chefe novo)
+
+Quem joga achou os chefes lentos e os efeitos estranhos. Medido em luta simulada: **79% do tempo o chefe estava congelado** (31% de pé, 48% na mesma pose
+esperando o golpe), e em 56 golpes a coisa caía do céu sem ele encostar. Em outros jogos o chefe bate sem parar (no WoW clássico, a cada 2 s, e os golpes
+fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica perto de 0,65 a 0,9 s e só o muito forte passa disso. A regra daqui:
+
+- **Chefe bate com o que tem na mão ou com o corpo.** Arma, corrente, ombro, dente. Coisa caindo do céu só quando alguém ou algo de verdade a derruba, e no
+  máximo um golpe assim por chefe. Nunca comida, enfeite ou objeto miúdo.
+- **Aviso curto e justo**: escreva `w` normalmente em `chefes.ts`; `preparo` (`src/sim/bicho.ts`) encolhe e nunca passa do que dá pra sair andando.
+- **Não para**: golpe comum em sequência (dois rápidos e um pesado, `bate`), um passo em volta de você depois dela (`rodeia`), vem atrás se você sai no meio
+  de uma sequência (`follow`), e continua lutando enquanto a chuva dele cai (`SOLTO`).
+- **O corpo mostra a força**: a pose vai carregando até a pancada, desce junto com o dano e repete o esforço em cada queda da série (`play` em `creature.ts`); a
+  arma deixa rastro. Golpe que repete (`again`) ganha pose de volta: `"id@"`.
+- **Confira numa luta de verdade**, não em golpe solto: `node tools/filma-chefe.mjs`. Dificuldade se mede com as oito classes, antes e depois.
+
 ## Continente
 
 
@@ -155,10 +170,10 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | Caldeireiro do Piche | Gente | Vira a concha de piche aceso onde você está, e o chão fica queimando; caiu, derrama o resto |
 | Ganso de Guarda | Bicho | Apanhou, grita, e quem estiver perto acorda; beliscão que sangra |
 | Escorpião de Muralha | Coisa | Balista com um homem só. Não anda; a lança empurra três passos |
-| **Fabrício, o Despenseiro** | Chefe 38 | Bate com o travessão da balança; atira meia fatia; **a prateleira vem junto**; conta de novo puxando você **e falta um** |
+| **Fabrício, o Despenseiro** | Chefe 38 | Três pancadas com o travessão da balança; **joga o gancho, puxa você e corta com o facão**; investe de barriga; roda o contrapeso na corrente, cada volta mais longe; varre brasa do fogão. No fim perde a conta e vem cortando |
 | **O Quadrado** | Chefe 39 | Seis homens num corpo só: fecham, avançam, giram, deitam as lanças em estrela; escudo em cima que apara; no fim, **o telhado de escudos cai** |
 | **Anselma, a Tamboreira** | Chefe 39 | Cada golpe é um toque: a batida abre em três ondas, a marcha varre em faixas, a troca de turno inverte o xadrez; no fim, sem pausa |
-| **Tomás de Altamonte** | Chefe 40 | A esgrima do pai; o brasão riscado arremessado; a contradança a dois sem par; duzentos alfinetes; **desce a ponte** e solta a corrente |
+| **Tomás de Altamonte** | Chefe 40 | A esgrima do pai; o brasão riscado arremessado; a contradança a dois sem par; **atravessa o salão três vezes de espada na frente**; varre a ponte com o corpo inteiro e solta a corrente |
 
 ### Moinho Submerso ✅ (masmorra de desafio do Brejo Fundo, 34–37)
 

@@ -1097,9 +1097,9 @@ export class Game {
       fala(t, "alerta", m);
       this.warn(`${t.name}: “${t.phases![e.n - 1].say}”`);
       this.say(`${t.name}: ${t.phases![e.n - 1].say}`, "#ffb060");
-      this.vfx.pillar(p.clone(), "#ff8a5a", 0.9, 1.1);
-      for (let i = 0; i < 3; i++) setTimeout(() => this.vfx.ring(p, 3 + i * 1.4, 0.55, "#ffb08a", 0.5), i * 120);
-      this.vfx.dustBurst(p, 34, 5);
+      // o brado é dele: nada de clarão por cima, que escondia o chefe na hora mais importante. O ar empurra, a poeira corre, ele aparece inteiro
+      for (let i = 0; i < 2; i++) setTimeout(() => this.vfx.ring(p, 3.4 + i * 1.8, 0.5, "#ffb08a", 0.35, 0.6), 160 + i * 150);
+      this.golpes.poeira(p, 2.6);
       this.shake = 0.7;
       sfx.slam();
     } else if (e.k === "morph") {

@@ -248,6 +248,10 @@ export class SwordTrail {
     if (this.samples.length > 40) this.samples.shift();
   }
 
+  dispose() {
+    for (const r of [this.outer, this.core]) r.geo.dispose(), (r.mesh.material as THREE.Material).dispose();
+  }
+
   // quebra a fita (ex.: entre golpes) sem esperar o fade
   cut() {
     this.samples.length = 0;
