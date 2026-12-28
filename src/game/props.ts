@@ -494,7 +494,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       const fw = sm01((Q[0] + (a2 - 0.5) * 0.3 - 0.3) / 0.35);
       mix(T.forest, fw * 0.75);
       // embaixo do capim alto o chão é mais escuro e mais verde; no gramado rente bate sol
-      { const k = alto * (1 - fw) * (0.75 + a3 * 0.5), l = (1 - alto) * (1 - fw) * 0.05; C[0] *= 1 - k * 0.2 + l, C[1] *= 1 - k * 0.13 + l, C[2] *= 1 - k * 0.1; }
+      { const k = sm01(alto * 1.7 - 0.35 + (a3 - 0.5) * 0.7 + (a2 - 0.5) * 0.4) * (1 - fw), l = (1 - alto) * (1 - fw) * 0.05; C[0] *= 1 - k * 0.32 + l, C[1] *= 1 - k * 0.2 + l, C[2] *= 1 - k * 0.2; }
       leaf = Math.max(fw * sm01((a2 * 0.65 + a3 * 0.35 - 0.36) * 3.2), autumn * sm01((a2 * 0.6 + a3 * 0.4 - 0.52) * 4.5) * 0.95);
       // --- relevo: alto mais dourado; encosta íngreme mostra pedra
       mix(T.dry, sm01((hAt(x, z) - 3) / 6) * 0.35 * (1 - fw * 0.6));

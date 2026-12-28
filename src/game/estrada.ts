@@ -198,7 +198,7 @@ export function* buildEstrada(scene: THREE.Object3D): Generator<void, WorldBuild
   yield;
   const { ground, grass } = yield* solo.fecha(
     g,
-    { nearestRoad: caminho, water: (x, z) => ({ depth: 0, bank: noCaminho(x, z, 0.4) ? 0 : Math.min(0.72, leito(x, z - EZ) * 2.2) }), inWheat: nada, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#83834a"), shade: tom("#6c6f3d"), dry: tom("#a69660"), forest: tom("#6a5c34"), olive: tom("#94743a"), moss: tom("#5a6438"), waste: tom("#8c7a54") } },
+    { nearestRoad: caminho, water: (x, z) => ({ depth: 0, bank: noCaminho(x, z, 0.4) ? 0 : Math.min(0.72, leito(x, z - EZ) * 2.2) }), inWheat: nada, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#7c8450"), shade: tom("#667044"), dry: tom("#968e60"), forest: tom("#6a5c34"), olive: tom("#94743a"), moss: tom("#5a6438"), waste: tom("#8c7a54") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: nada, nearestRoad: caminho, waterAt: (x, z) => ({ inside: noCaminho(x, z, 0.4) ? -99 : -1.25 - (0.32 - leito(x, z - EZ)) * 6 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA[0], z: CHEGADA[1] },
     -0.6, 88, // o chão de longe fica mais fundo: não pode furar o leito nem a beira dos barrancos
