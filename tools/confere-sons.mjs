@@ -102,9 +102,9 @@ const conta = {};
       if (cai.length > 1) diz(`chefe "${m.id}": ${cai.length} golpes caindo do céu (no máximo um)`);
     }
     conta["poses de chefe"] = n;
-    // toda masmorra ensina alguma coisa: chefe de andar tem mecânica (sim/data/mec-chefes.ts), e a ordem na tela cabe numa linha
+    // toda masmorra ensina alguma coisa: chefe de andar tem mecânica (sim/data/mec-chefes.ts), e o recado conta o que ele faz sem dizer o que fazer
     for (const f of FLOORS) for (const z of f.zones) { const id = z.mix?.[0]?.[0] ?? z.monster; if (z.boss || MONSTERS[z.monster]?.boss) MEC_CHEFE[id] || diz(`chefe "${id}" (${f.name}) sem mecânica`); }
-    for (const [id, l] of Object.entries(MEC_CHEFE)) for (const d of l) { MONSTERS[id]?.phases || diz(`mecânica de "${id}": chefe não existe`); if (d.faz.length > 62) diz(`mecânica "${d.nome}": a ordem não cabe na tela (${d.faz.length} letras)`); }
+    for (const [id, l] of Object.entries(MEC_CHEFE)) for (const d of l) { MONSTERS[id]?.phases || diz(`mecânica de "${id}": chefe não existe`); if (d.emote.length > 64) diz(`mecânica "${d.nome}": o recado não cabe na tela (${d.emote.length} letras)`); if (/\b(fique|saia|corra|pise|pare|bata|entre|ande|quebre|afaste|esconda|suba|apague|tape|tampe|fuja|cuidado|não se mexa|longe)\b/i.test(d.emote)) diz(`mecânica "${d.nome}": o recado manda no jogador. Conte o que o chefe faz`); }
     for (const [k, r] of Object.entries(MEC_SOM)) for (const [id] of receita(r)) temSom(id) || diz(`som de mecânica "${k}": falta a gravação "${id}"`);
   }
   // todo monstro tem rosto na folha de retratos (barra do alvo, barra do chefe, lista de perto). Mesma conta de `faceOf` em Game.ts

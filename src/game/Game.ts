@@ -136,8 +136,8 @@ export interface Hud {
   quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; giver: string; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number } | null;
-  luta: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null } | null; // barra de vida do chefe, no topo
-  chefao: { nome: string; faz: string; resta: number; cor: "azul" | "vermelho" | "ouro"; esc: number | null; fim: boolean | null } | null; // mecânica de chefe na tela
+  luta: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
+  emote: { text: string; k: number } | null; // o que o chefe está fazendo, no alto da tela (nunca o que o jogador deve fazer)
   warn: string;
   version: number;
   fade: number;
@@ -239,7 +239,7 @@ export class Game {
   private banner = { text: "", sub: "", t: 99 };
   private mecFx!: MecFx;
   private mecConta = 9;
-  private mecCerto: { ok: boolean; text: string; t: number } | null = null;
+  private emote = { text: "", t: 99 };
   private area = "";
   private areaKey = "";
   private dead: { by: string; loss: number } | null = null;
@@ -935,24 +935,19 @@ export class Game {
     this.log.push({ id: this.logId++, time, text, color, ch });
     if (this.log.length > 120) this.log.shift();
   }
-  // a faixa da mecânica de chefe: o que fazer, e quanto tempo resta
   /** o chefe da vez: o que está marcado, ou o mais perto que já entrou na briga (mesmo que o alvo seja um ajudante) */
   private luta(): Hud["luta"] {
     const W = this.world, me = W.me, d = (m: Mob) => cheb(m.x, m.z, me.x, me.z), vivo = (m: Mob | null) => !!m && !!m.sim.tpl.boss && m.sim.hp > 0 && !m.sim.hide;
     const m = vivo(W.target) ? W.target! : W.mobs.filter((q) => vivo(q) && q.angry && d(q) < 18).sort((a, b) => d(a) - d(b))[0];
     if (!m) return null;
     const s = m.sim, t = s.tpl;
-    return { id: m.id, kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.ch.d.cls === "ladino" ? m.brecha ?? 0 : null, elem: m.elem ?? null };
+    const v = W.mecBoss?.m === m ? W.mecBoss : null;
+    return { id: m.id, kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.ch.d.cls === "ladino" ? m.brecha ?? 0 : null, elem: m.elem ?? null, golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
   }
-  private chefao(): Hud["chefao"] {
-    const v = this.world.mecBoss, c = this.mecCerto;
-    if (!v) return c && { nome: c.ok ? c.text : "Ai!", faz: c.ok ? "Ele está aberto: bata agora!" : c.text, resta: 0, cor: c.ok ? "azul" : "vermelho", esc: null, fim: c.ok };
-    const { d } = v;
-    if (d.k === "quieto") {
-      const u = v.t - 2.6, resta = u < 0 ? -u / 2.6 : v.olho ? 1 - (u % 3.2) / 1.7 : (3.2 - (u % 3.2)) / 1.5;
-      return { nome: v.olho ? "PARADO!" : d.nome, faz: v.olho ? "Não ande, não use habilidade" : d.faz, resta, cor: v.olho ? "vermelho" : "azul", esc: null, fim: null };
-    }
-    return { nome: d.nome, faz: d.faz, resta: 1 - v.t / v.dur, cor: d.k === "bomba" || d.k === "foge" ? "vermelho" : d.k === "escudo" ? "ouro" : "azul", esc: d.k === "escudo" ? Math.max(0, v.esc / v.escMax) : null, fim: null };
+  // como nos MMOs antigos: a mensagem conta o que ELE faz, e quem luta descobre o que fazer
+  private conta(text: string) {
+    this.emote = { text, t: 0 };
+    this.say(text, "#ffb060");
   }
   private warn(t: string) {
     this.warnText = t;
@@ -1010,8 +1005,8 @@ export class Game {
     else if (e.k === "mecboss") {
       const m = W.mobs.find((q) => q.id === e.id), p = (m?.pos as THREE.Vector3 | undefined) ?? me, id = m?.sim.tpl.id ?? "";
       this.mecFx.evento(e.fase, e.d, id, e.x ?? p.x, e.z ?? p.z, p.clone().setY(0));
-      if (e.fase === "comeca" && m) (this.mecCerto = null), this.golpes.baixa(), fala(m.sim.tpl, "alerta", m), this.say(`${m.sim.tpl.name}: ${e.d.diz}`, "#ffb060"), sfx.mec("comeca");
-      else if (e.fase === "certo" || e.fase === "errou") (this.mecCerto = { ok: e.fase === "certo", text: e.fase === "certo" ? e.d.bem ?? "Boa!" : e.d.k === "escudo" && e.d.cura ? "Ela se curou." : "Não deu tempo!", t: 0 }), sfx.mec(e.fase);
+      if (e.fase === "comeca" && m) this.golpes.baixa(), fala(m.sim.tpl, "alerta", m), this.conta(e.d.emote), e.d.diz && this.overlay.damage(this.above(m), e.d.diz, "cry"), sfx.mec("comeca");
+      else if (e.fase === "certo" || e.fase === "errou") m && (e.fase === "certo" ? this.conta(`${m.sim.tpl.name} perde o equilíbrio.`) : e.d.cura && this.conta(`${m.sim.tpl.name} se recupera.`)), sfx.mec(e.fase);
       else if (e.fase === "olha" || e.fase === "relaxa" || e.fase === "pisou" || e.fase === "errado" || e.fase === "quebra" || e.fase === "outra") sfx.mec(e.fase);
       else if (e.fase === "estoura") (this.shake = 0.9), sfx.mec("estoura");
       else if (e.fase === "bateu") (this.shake = 0.7), sfx.slam(m), sfx.mec("estoura");
@@ -1131,8 +1126,8 @@ export class Game {
         return fala(t, "alerta", m);
       }
       fala(t, "alerta", m);
-      this.warn(`${t.name}: “${t.phases![e.n - 1].say}”`);
-      this.say(`${t.name}: ${t.phases![e.n - 1].say}`, "#ffb060");
+      const f = t.phases![e.n - 1];
+      this.conta(f.rage ? `${t.name} se enfurece!` : f.call ? `${t.name} chama reforços!` : f.shut ? `${t.name} se fecha.` : `${t.name}: “${f.say}”`);
       // o brado é dele: nada de clarão por cima, que escondia o chefe na hora mais importante. O ar empurra, a poeira corre, ele aparece inteiro
       for (let i = 0; i < 2; i++) setTimeout(() => this.vfx.ring(p, 3.4 + i * 1.8, 0.5, "#ffb08a", 0.35, 0.6), 160 + i * 150);
       this.golpes.poeira(p, 2.6);
@@ -1693,7 +1688,7 @@ export class Game {
     this.leNotas();
     this.escuta(dt, fl ?? null);
     this.banner.t += dt;
-    if (this.mecCerto && (this.mecCerto.t += dt) > 1.8) this.mecCerto = null;
+    this.emote.t += dt;
     this.warnT -= dt;
     for (const q of this.toasts) q.t += dt;
     while (this.toasts.length && this.toasts[0].t > 4) this.toasts.shift();
@@ -2053,7 +2048,7 @@ export class Game {
       }),
       log: this.log.slice(-60),
       luta: this.luta(),
-      chefao: this.chefao(),
+      emote: this.emote.t < 4 ? { text: this.emote.text, k: this.emote.t } : null,
       banner: this.banner.t < 3.4 ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t } : null,
       warn: this.warnT > 0 ? this.warnText : "",
       version: this.version,

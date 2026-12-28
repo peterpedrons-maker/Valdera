@@ -194,7 +194,11 @@ function passa(W: TileWorld, v: MecViva, dt: number): boolean {
       if (vale) {
         me.atk = Math.max(me.atk, 0.2); // o golpe automático segura sozinho: só conta o que você decide fazer
         v.fora += dt;
-        if (v.fora > 0.28 && !v.travou && (me.t < 1 || W.agiu)) (v.travou = true), (v.mexeu = true), W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: me.x, z: me.z }), castiga(W, v, 0.62);
+        if (v.fora > 0.28 && !v.travou && (me.t < 1 || W.agiu)) {
+          // ninguém explica: o primeiro passo em falso dói e ensina, sem derrubar. Do segundo em diante é pra valer
+          const antes = v.mexeu;
+          (v.travou = true), (v.mexeu = true), W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: me.x, z: me.z }), castiga(W, v, antes ? 0.62 : 0.3, !antes);
+        }
       }
       if (resta <= 0 || me.dead) return fim(W, v, !v.mexeu && !me.dead), true;
       break;

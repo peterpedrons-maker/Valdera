@@ -279,8 +279,10 @@ export function Luta({ game, q }: { game: P["game"]; q: NonNullable<Hud["luta"]>
       <div>
         <strong>{q.name} <em>nível {q.level}</em></strong>
         <Bar kind="foe" now={q.hp} max={q.hpMax}>{q.fechado ? "Fechado" : <>{q.hp.toLocaleString("pt-BR")} / {q.hpMax.toLocaleString("pt-BR")} <b>{Math.ceil(k * 100)}%</b></>}</Bar>
+        {q.esc !== null && <u className="esc" style={{ width: `calc((100% - 14px) * ${q.esc})` }} />}
         {q.fases.map((f) => <s key={f} className={k < f ? "foi" : ""} style={{ left: `calc(7px + (100% - 14px) * ${f})` }} />)}
         {q.brechas !== null && <Brechas n={q.brechas} />}
+        {q.golpe && <div className="golpe"><i style={{ transform: `scaleX(${q.golpe.k})` }} /><span>{q.golpe.nome}</span></div>}
       </div>
       {q.elem && <Elem e={q.elem} />}
       {q.alvo && <button className="x" aria-label="Largar o alvo" onClick={(e) => (e.stopPropagation(), game.dropTarget())} />}
@@ -288,16 +290,8 @@ export function Luta({ game, q }: { game: P["game"]; q: NonNullable<Hud["luta"]>
   );
 }
 
-export function Chefao({ q }: { q: NonNullable<Hud["chefao"]> }) {
-  return (
-    <div className={`chefao ${q.cor}${q.fim === null ? "" : " fim"}`} role="alert">
-      <b>{q.nome}</b>
-      <span>{q.faz}</span>
-      {q.fim === null && <i><u style={{ transform: `scaleX(${Math.max(0, Math.min(1, q.resta))})` }} /></i>}
-      {q.esc !== null && <i className="esc"><u style={{ transform: `scaleX(${q.esc})` }} /><em>Escudo</em></i>}
-    </div>
-  );
-}
+// recado do chefe, como nos MMOs antigos: letra solta no alto da tela, que some sozinha
+export const Emote = ({ q }: { q: NonNullable<Hud["emote"]> }) => <p key={q.text} className="emote" role="status" style={{ opacity: Math.min(1, q.k * 5, (4 - q.k) * 1.4) }}>{q.text}</p>;
 
 export function CastBar({ hud }: { hud: Hud }) {
   const c = hud.cast;

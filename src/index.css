@@ -621,7 +621,7 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .dmg.heal { color: #6aff8a; }
 .dmg.xp { color: #ffe28a; font-size: 18px; }
 .say-tag, .say-bubble { padding: 3px 11px; color: var(--ink) !important; font: 700 14.5px/1.2 var(--serif); background: #f2dfb2; border-radius: 9px; box-shadow: 0 0 0 1.5px #5a3616, 0 3px 6px #0008; }
-/* luta com chefe: a barra de vida dele no topo e, embaixo dela, a ordem da mecânica */
+/* luta com chefe: vida no topo, o golpe que ele prepara e o recado do que ele está fazendo */
 .topo { position: absolute; left: 50%; top: 8px; translate: -50% 0; width: min(600px, calc(100vw - 700px)); min-width: 400px; display: grid; gap: 8px; justify-items: center; pointer-events: none !important; }
 .luta { position: relative; width: 100%; display: grid; grid-template-columns: 62px 1fr; gap: 8px; align-items: end; pointer-events: auto; animation: drop 0.25s ease-out; }
 .luta > .icon { width: 62px; height: 62px; box-shadow: 0 0 0 1px #000, 0 0 0 3px #d9a63e, 0 3px 8px 3px #000a; }
@@ -637,18 +637,12 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .luta .brechas { position: absolute; right: 92px; top: 8px; margin: 0; gap: 8px; }
 .luta .elem { position: absolute; left: 46px; bottom: -6px; width: 26px; height: 26px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 5px currentColor); }
 .luta .x { right: -26px; top: 2px; }
+.luta .esc { position: absolute; left: 7px; top: 30px; height: 28px; background: linear-gradient(#ffffffd0, #b8c8ec90 45%, #dfe8ffb0); box-shadow: 0 0 8px #dfe8ff90; pointer-events: none; transition: width .15s linear; }
+.luta .golpe { position: relative; width: 62%; height: 20px; margin: 4px auto 0; background: #0b0706e0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; overflow: hidden; }
+.luta .golpe i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(#ffe39a, #d98a1e 60%, #a85e0c); }
+.luta .golpe span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 14px/1 var(--serif); color: #fff6de; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.emote { margin: 14px 0 0; width: max-content; max-width: min(760px, 94vw); font: 700 25px/1.2 var(--serif); color: #ffd23e; text-align: center; text-shadow: 0 0 4px #000, 0 0 3px #000, 0 2px 3px #000, 0 0 12px #000a; pointer-events: none !important; }
 .hud.chefe .target { left: 12px; top: 186px; translate: none; } /* ajudante marcado no meio da luta: sai do caminho */
-.chefao { width: min(560px, 100%); padding: 10px 18px 12px; display: grid; gap: 3px; text-align: center; pointer-events: none !important; border-radius: 10px; background: #0e0a12e0; box-shadow: 0 0 0 2px var(--ch), 0 0 26px color-mix(in srgb, var(--ch) 55%, transparent), 0 6px 22px #000a; animation: chefao .22s ease-out; }
-.chefao.azul { --ch: #5ad8ff; } .chefao.vermelho { --ch: #ff5240; } .chefao.ouro { --ch: #ffcf5a; }
-.chefao b { font: 700 19px/1.1 var(--serif); color: var(--ch); letter-spacing: .02em; }
-.chefao span { font: 700 21px/1.2 var(--sans); color: #fff; text-shadow: 0 2px 4px #000; }
-.chefao i { position: relative; display: block; height: 9px; margin-top: 5px; background: #000b; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px #000; }
-.chefao u { display: block; height: 100%; background: linear-gradient(#fff8, #fff0), var(--ch); transform-origin: left; }
-.chefao i.esc { height: 17px; } .chefao i.esc u { background: linear-gradient(#fff9, #fff0), #9fb4d8; }
-.chefao em { position: absolute; inset: 0; font: 700 12px/17px var(--sans); color: #fff; text-shadow: 0 1px 2px #000; }
-.chefao.vermelho:not(.fim) { animation: chefao .22s ease-out, chefaoPisca .35s ease-in-out infinite alternate; }
-@keyframes chefao { from { scale: .82; opacity: 0; } }
-@keyframes chefaoPisca { to { background: #3a0c0ce8; } }
 .banner { position: absolute; left: 50%; bottom: 168px; translate: -50% 0; width: min(620px, 92vw); padding: 12px 0; text-align: center; pointer-events: none !important; background: radial-gradient(ellipse at center, #0c0705b0, #0c070500 70%); }
 .banner h2 { font: 700 38px/1.1 var(--serif); color: #ffe6a8; text-shadow: 0 2px 6px #000, 0 0 2px #000; }
 .banner i { display: block; height: 14px; margin: 4px auto; background: url(@/assets/ui/divisor.webp) center / 280px 14px no-repeat; }
@@ -687,12 +681,12 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .port .topo { top: calc(max(4px, env(safe-area-inset-top)) + 126px); width: calc(100vw - 16px); min-width: 0; }
 .land .topo { top: 4px; width: calc(100vw - 420px); min-width: 0; gap: 5px; }
 .port .luta, .land .luta { grid-template-columns: 40px 1fr; } .port .luta > .icon, .land .luta > .icon { width: 40px; height: 40px; }
+.port .emote, .land .emote { font-size: 17px; margin-top: 6px; } .port .luta .golpe, .land .luta .golpe { height: 16px; } .port .luta .golpe span, .land .luta .golpe span { font-size: 12px; } .port .luta .esc, .land .luta .esc { top: 21px; height: 19px; }
 .port .luta strong, .land .luta strong { font-size: 15.5px; } .port .luta em, .land .luta em { font-size: 12px; }
 .port .luta .bar, .land .luta .bar { height: 24px; } .port .luta .bar span, .land .luta .bar span { font-size: 12.5px; }
 .port .luta s, .land .luta s { top: 21px; height: 19px; } .port .luta .x, .land .luta .x { display: none; }
 .port .luta .brechas, .land .luta .brechas { top: 4px; right: 62px; gap: 5px; }
 .port .hud.chefe .target, .hud.chefe.port .target { top: 190px; left: 8px; } .land .hud.chefe .target { top: 100px; left: 4px; }
-.port .chefao span, .land .chefao span { font-size: 16px; } .port .chefao, .land .chefao { padding: 6px 12px 8px; gap: 1px; } .port .chefao b, .land .chefao b { font-size: 15px; }
 .port .banner { top: 25%; bottom: auto; }
 .land .banner { bottom: 96px; }
 .port .banner h2, .land .banner h2 { font-size: 27px; }
