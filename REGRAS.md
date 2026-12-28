@@ -1067,10 +1067,11 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (
 - Estátua e espantalho não passeiam, mas, quando desistem de você, voltam andando pro lugar deles.
 - **Esconderijo dos Bandidos**: robô das cinco classes no nível 25, com equipamento do nível: 22 a 28 minutos, sem morrer, gastando de 89 a 179 poções.
 - **Cripta da Vila Velha**: robô das cinco classes no nível 22, com equipamento do nível: 17 a 24 minutos, sem morrer, gastando de 64 a 138 poções.
-- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada; no Fortim e no Esconderijo, no Pouso dos Canteiros; na Cripta, na Porteira da Baixada; na Serraria e nos Casulos, no Pouso da Lanterna; no Moinho, no Porto das Estacas; no Castelo dos Desertores, na Seara.
+- Quem cai numa masmorra da Estrada Velha acorda no Posto da Estrada; no Fortim e no Esconderijo, no Pouso dos Canteiros; na Cripta, na Porteira da Baixada; na Serraria e nos Casulos, no Pouso da Lanterna; no Moinho, no Porto das Estacas; no Castelo dos Desertores, na Seara; nos Poços de Ferrovale, em Toco Aceso.
 - **Castelo dos Desertores**: robô das oito classes no nível 39, com equipamento do nível: 24 a 41 minutos, no máximo duas mortes, gastando de 114 a 312 poções; cada chefe, de 3 a 6 minutos sozinho.
+- **Poços de Ferrovale**: robô das oito classes no nível 46, com equipamento do nível: 25 a 43 minutos, no máximo cinco mortes, gastando de 97 a 315 poções; cada chefe, de 3 a 7 minutos sozinho.
 - **O que se vem buscar** cai bem mais ali: na Mina do Corvo, as armas do Corvo e o conjunto do Batedor; no Celeiro Abandonado, o
-  conjunto da Milícia; na Cripta da Vila Velha, as armas da Cripta e o conjunto do Caminhante; no Esconderijo dos Bandidos, as armas do Cofre e o conjunto do Carcereiro; no Fortim Abandonado, o do Forasteiro; na Serraria Velha, o da Vigia; nos Casulos do Breu, as armas da Cordoaria (arco e besta mais que as outras) e o conjunto da Caçada; no Moinho Submerso, o da Caçada; no Castelo dos Desertores, as armas do Castelo (escudo mais que as outras) e o conjunto do Desertor.
+  conjunto da Milícia; na Cripta da Vila Velha, as armas da Cripta e o conjunto do Caminhante; no Esconderijo dos Bandidos, as armas do Cofre e o conjunto do Carcereiro; no Fortim Abandonado, o do Forasteiro; na Serraria Velha, o da Vigia; nos Casulos do Breu, as armas da Cordoaria (arco e besta mais que as outras) e o conjunto da Caçada; no Moinho Submerso, o da Caçada; no Castelo dos Desertores, as armas do Castelo (escudo mais que as outras) e o conjunto do Desertor; nos Poços de Ferrovale, as armas de Ferrovale (espadão, machado, maça e sino mais que as outras).
 - **Garimpo** (Celeiro Abandonado e Serraria Velha): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia três peças em vez de duas, e o metal da
   faixa de baixo também cai. É onde se junta bronze e ferro (Celeiro) e aço (Serraria).
 - **Desafio** (Fortim Abandonado e Moinho Submerso): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos seguem
@@ -1295,6 +1296,7 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 | Masmorra: Esconderijo dos Bandidos, três andares, quatro chefes, armas do Cofre | ✅ `src/sim/data/esconderijo.ts` (planta e história), `src/game/esconderijo.ts` (desenho) |
 | Masmorra de garimpo: Serraria Velha, três andares, quatro chefes | ✅ `src/sim/data/serraria.ts` (planta e história), `src/game/serraria.ts` (desenho) |
 | Masmorra de especialidade: Casulos do Breu, três andares, quatro chefes, armas da Cordoaria | ✅ `src/sim/data/casulos.ts` (planta e história), `src/game/casulos.ts` (desenho) |
+| Masmorra de especialidade: Poços de Ferrovale, três andares, quatro chefes criaturas, armas de Ferrovale | ✅ `src/sim/data/pocos.ts` (planta e história), `src/game/pocos.ts` (desenho) |
 | Masmorra de especialidade: Castelo dos Desertores, três andares, quatro chefes, armas do Castelo | ✅ `src/sim/data/castelo.ts` (planta e história), `src/game/castelo.ts` (desenho) |
 | Masmorra de desafio: Moinho Submerso, três andares, quatro chefes, uma vez por dia | ✅ `src/sim/data/moinho.ts` (planta e história), `src/game/moinho.ts` (desenho) |
 | Masmorra de desafio: Fortim Abandonado, três andares, quatro chefes, uma vez por dia | ✅ `src/sim/data/fortim.ts` (planta e história), `src/game/fortim.ts` (desenho) |

@@ -85,7 +85,8 @@ uma entrada com `monta`, `passa` e `dica`) e o desenho em `armaAcao`/`moveAcao` 
 
 Quem joga achou humano demais: os chefes de masmorra são quase todos pessoas. Os que existem ficam (um ogro no fim de um castelo de soldados não faria sentido), mas
 **masmorra nova nasce com tema de criatura inteiro, do bicho comum ao chefe**: goblins, demônios, ogros, dragões, coisas gigantes, coisas que nem corpo de gente têm.
-Humano como chefe, só quando a história do lugar exigir, e no máximo um por masmorra.
+Humano como chefe, só quando a história do lugar exigir, e no máximo um por masmorra. A primeira assim são os **Poços de Ferrovale**: troll de duas cabeças, demônio, lacraia
+gigante e dragão.
 
 ## Continente
 
@@ -219,6 +220,24 @@ Humano como chefe, só quando a história do lugar exigir, e no máximo um por m
 | **Quirino, o Armador** | Chefe 34 | Boca de ferro na corrente, armadilhas em xadrez, a rede **e o fosso**, o pio que chama os cães; no fim, todas de uma vez |
 | **A Rendeira** | Chefe 34 | Cega: apalpa, crava perna por perna, faz o ponto miúdo no chão, embala e canta; **segue o guizo** em linha reta |
 | **Mestra Leocádia, a Caçadora-Mor** | Chefe 35 | Arco longo: flecha de fio, três de uma vez; **apaga a luz e atira no escuro**; acorda quem dorme e, no fim, atira quarenta pro alto |
+
+### Poços de Ferrovale ✅ (masmorra de especialidade das Minas de Ferrovale, 45–48)
+
+Do bicho comum ao chefe, só criatura.
+
+| Monstro | Tipo | Como luta |
+|---|---|---|
+| Goblin Foguista | Goblin | De longe: joga uma pá de brasa em leque, e o chão fica quente; foge de perto |
+| Goblin da Comporta | Goblin | Anda atrás de uma porta de forno: quem está do lado dele apanha menos; investe de porta na cara |
+| Troll de Carga | Troll | Vigada larga que empurra; joga entulho; se você para de bater, a ferida fecha |
+| Diabrete de Fole | Demônio | Em bando e correndo: pula e deixa queimando |
+| Salamandra de Caldeira | Bicho | Bafo curto; o chão por onde passa continua em brasa |
+| Lacraia de Ferro | Bicho | Em bando: a pinça abre a sua armadura |
+| Draco de Cinza | Dragão | Da ninhada passada: sopro largo que deixa fogo no chão, e rabada pra quem dá a volta |
+| **Dois-Turnos** | Chefe 45 | Troll de duas cabeças que não se entendem: uma varre com a viga, a outra responde com o pilão; pisa em ondas; empurra barril; **quando discutem, sobra em xis pra todo mundo**; no fim as duas acordam e ele gira com tudo na mão. *Mecânica: uma cabeça dorme e a outra pede silêncio* |
+| **Fornalho** | Chefe 46 | Demônio com uma fornalha na barriga: unhada em brasa, bafo de forno, **corrente que puxa e abraço que queima**, salto, línguas de fogo em faixas; no fim escancara a porta e saem diabretes. *Mecânica: puxa o ar da sala, e vem carvão junto* |
+| **Mil-Rebites** | Chefe 47 | Lacraia gigante de quinze gomos: bote de ponta a ponta, tesoura, **mergulha no chão três vezes**, cospe rebite, crava todas as pernas em xadrez; no fim cospe o veio inteiro. *Mecânica: some numa de quatro tocas* |
+| **Dona Cinza** | Chefe 48 | Dragão velho: mordida, sopro que varre, rabo, queixo no chão com o pescoço inteiro atrás, **voo com três ventos de asa**; depois cospe brasa pro alto e varre de parede a parede. *Mecânicas: fogo de mil anos (só atrás do basalto), e os ovos esfriando (leve o fogo até eles)* |
 
 ### Castelo dos Desertores ✅ (masmorra de especialidade dos Campos de Altamonte, 38–40)
 

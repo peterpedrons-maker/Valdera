@@ -176,11 +176,11 @@ comum, cada arma de masmorra tem um oitavo da chance de uma peça comum, e cada 
 | 22 | **da Cripta** | Cripta da Vila Velha | Aço pálido, cruz, caveira e chama fria | +1,5% taxa crítica | Resistência mágica |
 | 24 | **do Coveiro** | O Coveiro-Mor | Ferro preto em forma de caixão e lampião verde | Vida | Vida |
 | 25 | **do Cofre** | Esconderijo dos Bandidos | Aço azulado, segredo de latão, lâmina com dente de chave | +8% dano crítico | Bloqueio |
-| 33 | **de Ferrovale** | Poços de Ferrovale | Blocos, rebites, cobre e engrenagem | +3,5% penetração | Defesa |
 | 34 | **da Cordoaria** | Casulos do Breu | Aço claro em forma de lançadeira, chifre de cervo, fio de aranha enrolado, guizo com feltro vermelho | +10% dano crítico | Esquiva |
 | 35 | **da Tecelã** | A Tecelã | Fina e roxa, com patas de aranha e seda | +4% velocidade de ataque | Esquiva |
 | 40 | **do Castelo** | Castelo dos Desertores | Esmalte branco, ouro e coroa | +2% taxa crítica | Bloqueio |
 | 40 | **do Galhada** | O Galhada | Osso, chifre, musgo e seiva | Vida e regeneração | Vida e regeneração |
+| 45 | **de Ferrovale** ✅ | Poços de Ferrovale | Blocos, rebites, cobre e engrenagem | +4,5% penetração | Defesa |
 
 **Contra o azar:** todo chefe derruba uma **Marca do Chefe**, sempre. Juntando bastante, dá pra trocar pela peça que falta.
 
@@ -634,7 +634,7 @@ lembra mais que era brincadeira: cumprem turno, batem ponto, multam atraso e tir
 ferreira Zuleica, o boticário Dorival, a estalajadeira Zoraide, Benedita, que faz café todo dia, o carreteiro Tibério, Ildefonso na fila do
 guichê, depósito, grifo, carroça e o menino Juca). O vilarejo é **Toco Aceso**, dos goblins que saíram do turno (Caldo, Mofa, Parafuso, Vovó
 Fagulha, Dois-Cartões e a menina Migalha). Chega-se a pé pela **Barreira**, no noroeste de Altamonte. A estrada do minério, calçada, vai do arco da Liga, no sul, até
-a **Boca dos Poços**, no norte, que está fechada para balanço até a masmorra ficar pronta. Do meio pra cima o chão é queimado. Vermelho de tijolo e
+a **Boca dos Poços**, no norte, onde a grade foi erguida e escorada com um barril: por baixo dela se desce aos **Poços de Ferrovale**. Do meio pra cima o chão é queimado. Vermelho de tijolo e
 latão são da Liga; verde e amarelo, dos goblins.
 
 ### A lista
@@ -705,10 +705,10 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 | 30 | Serraria Velha ✅ | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
 | 33 | Casulos do Breu ✅ | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
 | 35 | Moinho Submerso ✅ | Brejo Fundo | D | Cinzel (Médio) |
-| 37 | Poços de Ferrovale | Minas de Ferrovale | E | Armas pesadas |
 | 39 | Castelo dos Desertores ✅ | Campos de Altamonte | E | Escudos, conjunto Desertor |
 | 42 | Templo Afundado | Praia Cinza | E | Armas mágicas, conjunto Salineiro |
 | 44 | Pedreira de Salgema | Salinas Mortas | G | Aço Temperado em quantidade |
+| 46 | Poços de Ferrovale ✅ | Minas de Ferrovale | E | Armas pesadas |
 | 47 | Forte dos Saqueadores | Garganta dos Saqueadores | E | Conjuntos Saqueador e Alcateia |
 | 50 | Fortaleza dos Piratas | Porto Quebrado | E | Armas precisas, conjuntos Marujo e Corsário |
 | 53 | Passo Soterrado | Costa Gelada | D | Conjunto Geleira, Cinzel (Alto) |
@@ -848,6 +848,27 @@ acordar vai perguntar pelos quarenta. O Valente caiu numa armadilha, e foi ela q
 
 As missões são do Nestor (Gaspar, Quirino e a Rendeira: dá as luvas e o peito da Caçada, e o Valente acorda) e do Irineu, que acende os lampiões
 (Leocádia: dá dois Cinzéis Médios e a resposta que ele procurava).
+
+### Poços de Ferrovale ✅ (45 a 48, especialidade: armas pesadas)
+
+Masmorra inteira de **criatura**: não há gente nenhuma lá embaixo.
+
+**A história:** os goblins fizeram a cidade ali por um motivo só: o chão é quente. Tem alguém dormindo debaixo dele. Desceram com educação e combinaram um
+aluguel: uma pá de prata, um bode e uma fofoca nova, todo mês. Dona Cinza nunca comeu bode nenhum, gosta da companhia; da fofoca, gosta mais. Aí veio
+a Liga, mediu o calor da pedra e **enfiou um cano de cobre de quarenta passos na cama dela**. É por isso que a fornalha acende sem carvão. Só que ela está
+no choco: são doze ovos, os últimos, e ovo de dragão que esfria não abre. Os goblins viram o primeiro parar de bater e não tiveram coragem de contar que o cano
+agora também era deles. Levaram o ovo no cesto vazio do tributo, coberto com pano, até a escória, que está sempre em brasa. Abriu. Voltaram pelo segundo. **Os
+filhotes soltos lá em cima são dela.** Ela acorda, conta, e falta um. Todo mês, no fim da fofoca, um goblin conta, sem olhar pra ela, que lá em cima tem um filhotinho
+muito esperto. E ela pergunta quantos dentes ele tem.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. A Rua de Baixo | O aviso "não cavar, por favor", o relógio de ponto de areia quente, o rombo da Broca com cortina e florzinha, as camas de três turnos que nunca esfriam, o caldeirão que ferve sem fogo, o cesto que devia subir vazio | Foguistas, goblins da comporta, diabretes, trolls de carga | **Dois-Turnos**, no meio da risca de giz |
+| 2. A fornalha sem carvão | O livro com três anos de zeros, a válvula "nunca fechar", a chocadeira escondida com um pano bordado por ovo, o veio de ferro lambido | Os mesmos, mais salamandras e lacraias | **Fornalho**, na frente da fornalha, e **Mil-Rebites**, no veio roído |
+| 3. A cama de Dona Cinza | Trinta e seis pás de prata em ordem de chegada (as três últimas sem abrir), a cadeirinha da fofoca, os bodes com nome, a conta de doze em doze na parede, sete covas vazias com um pouco de brasa, o cano com um dente quebrado | Dracos de cinza e salamandras | **Dona Cinza**, na cama |
+
+As missões são do Parafuso (Dois-Turnos), do fiscal Onofre (Fornalho), da Zuleica (Mil-Rebites) e da Vovó Fagulha, que sabe a resposta dos dentes: quatro em cima e três
+embaixo (Dona Cinza). Na luta, quando os ovos escurecem, quem ajuda é quem leva o fogo até eles.
 
 ### Castelo dos Desertores ✅ (38 a 40, especialidade: escudos)
 

@@ -35,7 +35,7 @@ export const NOTAS: Nota[] = [
   g("toco", 0, -9, "O toco", "Era a maior árvore da serra. A Liga cortou pra fazer uma escora, e a escora ficou curta."),
   g("toco", -12, 9, "Horta em vagão", "Vermelho, amarelo e roxo. A etiqueta do roxo diz “provar por último”."),
   g("cratera", 8, 11, "A cratera", "Ela cavou até acabar o lado. Depois começou a dar voltas."),
-  g("pocos", 5, 18, "Fechado para balanço", "Do outro lado da grade está quente. Os goblins contam o tributo do mês, e falta uma pá de prata."),
+  g("pocos", 5, 18, "Aberto, com cuidado", "Alguém ergueu a grade e escorou com um barril. No barril está escrito “não tirar”. Vem de baixo um ar quente, e cheiro de sopa."),
   g("pocos", 13, 26, "O tributo", "Ferro, moeda, dois barris de sopa e um envelope escrito “fofoca”."),
   g("lavra", 3, -2, "Funcionário do mês", "A pá é de prata. Quem ganha não cava com ela: cava com a outra, e leva esta pra passear."),
   g("refugo", -3, -2, "Piano com três teclas", "Eles aprenderam uma música de três notas. É a única, e é boa."),
