@@ -50,6 +50,12 @@
   "cama-vento": ["fsd:dev/425044", 0.1, 5.2, -29, [1, 0.88, 1.1]]
  },
  "sons": {
+  "goblin": ["bichos", -20, 0.7, [[["oga:80-cc0-creature-sfx/troll_02.ogg", 0.0, 99.0, 0.0, 1.42]], [["oga:80-cc0-creature-sfx/troll_03.ogg", 0.0, 99.0, 0.0, 1.38]], [["oga:80-cc0-creture-sfx-2/misc_15.ogg", 0.0, 99.0, 0.0, 1.2]]]],
+  "goblin-dor": ["bichos", -21, 0.5, [[["oga:80-cc0-creature-sfx/hurt_04.ogg", 0.0, 99.0, 0.0, 1.3]], [["oga:80-cc0-creature-sfx/troll_01.ogg", 0.0, 99.0, 0.0, 1.5]], [["oga:80-cc0-creature-sfx/hurt_03.ogg", 0.0, 99.0, 0.0, 0.85]]]],
+  "draco": ["bichos", -19, 1.1, [[["oga:80-cc0-creature-sfx/roar_02.ogg", 0.0, 99.0, 0.0, 1.5]], [["oga:80-cc0-creture-sfx-2/roar_05.ogg", 0.0, 99.0, 0.0, 1.35]], [["oga:80-cc0-creature-sfx/monster_06.ogg", 0.0, 99.0, 0.0, 1.2]]]],
+  "draco-dor": ["bichos", -20, 0.7, [[["oga:80-cc0-creture-sfx-2/monster_09.ogg", 0.0, 99.0, 0.0, 1.5]], [["oga:80-cc0-creture-sfx-2/monster_12.ogg", 0.0, 99.0, 0.0, 1.45]]]],
+  "dragao": ["bichos", -15, 1.9, [[["oga:80-cc0-creature-sfx/roar_02.ogg", 0.0, 99.0, 0.0, 0.62], ["oga:80-cc0-creture-sfx-2/roar_06.ogg", 0.0, 99.0, -4.0, 0.7]], [["oga:80-cc0-creture-sfx-2/roar_05.ogg", 0.0, 99.0, 0.0, 0.62], ["oga:80-cc0-creature-sfx/roar_02.ogg", 0.0, 99.0, -6.0, 0.5]]]],
+  "dragao-dor": ["bichos", -17, 1.2, [[["oga:80-cc0-creture-sfx-2/monster_12.ogg", 0.0, 99.0, 0.0, 0.6]], [["oga:80-cc0-creture-sfx-2/monster_09.ogg", 0.0, 99.0, 0.0, 0.62]]]],
   "afia": ["geral", -21, 0.5, [[["oga:rpg-sound-pack/RPG_Sound_Pack__battle__sword-unsheathe.wav", 0.0, 99.0, 0.0, 1.0]], [["oga:rpg-sound-pack/RPG_Sound_Pack__battle__sword-unsheathe2.wav", 0.0, 99.0, 0.0, 1.0]]]],
   "agua-jorra": ["geral", -21, 1.2, [[["oga:40-cc0-water-splash-slime-sfx/splash_05.ogg", 0.0, 99.0, 0.0, 1.0]], [["oga:40-cc0-water-splash-slime-sfx/splash_07.ogg", 0.0, 99.0, 0.0, 1.0]]]],
   "aguia": ["geral", -20, 1.3, [[["oga:solo-seagull-sound-effects/Seagull_Ambient_1.wav", 0.07, 1.47, 0.0, 0.9]]]],

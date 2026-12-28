@@ -76,5 +76,6 @@ export const MEC_CHEFE: Record<string, MecDef[]> = {
   "coveiro-mor": [{ k: "esconde", nome: "Sete palmos", emote: "O Coveiro-Mor se deita numa cova. As lápides se mexem.", diz: "Uma, duas, três. Uma é a minha.", em: [0.65, 0.3], c: "#c8ff6a", obj: "lapide", n: 4 }],
   uivo: [{ k: "quieto", ouve: true, nome: "Escuro", emote: "O Uivo se cala. A mata inteira se cala.", em: [0.65, 0.3], c: "#c6ff6a", vezes: 2 }],
   "boca-larga": [{ k: "puxa", nome: "O brejo inteiro", emote: "Boca-Larga abre a boca e puxa o brejo inteiro.", em: [0.6, 0.3], c: "#8ac8a0", obj: "tronco", n: 5 }],
+  broca: [{ k: "costas", nome: "A alavanca", emote: "A Broca acelera, e uma alavanca salta nas costas dela.", em: [0.7, 0.4, 0.15], c: "#ffb070" }],
   conde: [{ k: "isca", nome: "Última carga", emote: "O Conde baixa a lança para a última carga.", diz: "Por Altamonte, até o fim!", em: [0.65, 0.3], c: "#ff9a8a", obj: "estaca", n: 3 }],
 };

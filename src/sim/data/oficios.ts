@@ -1,6 +1,7 @@
 import type { ClassId, StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
+import { GZ } from "./ferrovale";
 import { AZ } from "./altamonte";
 import { FZ } from "./brejo";
 import { DZ } from "./breu";
@@ -107,7 +108,7 @@ export const tempoColeta = (nivel: number, ferr: number) => Math.max(3, 5.6 - 0.
 export const CHANCE_BAU = 0.025;
 export const BAU: Record<Tier, [number, number]> = { baixo: [60, 180], medio: [350, 900], alto: [1500, 3600], altissimo: [5000, 11000], supremo: [14000, 30000] };
 // couro: só bicho de pelo ou escama. Morto-vivo não serve, e inseto não tem o que tirar
-const FERAS = new Set("lobo lobo-negro lobo-branco cao-selvagem raposa mastim hiena javali texugo javali-musgo toupeira tatu urso urso-negro urso-branco gatodomato lince pantera doninha boca-larga lagarto-brejo lagartixa-vidro vibora serpente-mare salamandra lagarto-lava jiboia bode carneiro cabra-abismo cabra-cega cervo mula baio touro camelo mamute morsa ratazana rato marmota foca macaco gorila lobo-alfa uivo olho-branco barriguda pele-de-pedra".split(" "));
+const FERAS = new Set("lobo lobo-negro lobo-branco cao-selvagem raposa mastim hiena javali texugo javali-musgo toupeira tatu urso urso-negro urso-branco gatodomato lince pantera doninha boca-larga lagarto-brejo lagartixa-vidro vibora serpente-mare salamandra lagarto-lava jiboia bode carneiro cabra-abismo cabra-cega cervo mula baio touro camelo mamute morsa ratazana rato marmota foca macaco gorila lobo-alfa uivo olho-branco barriguda pele-de-pedra escoriano".split(" "));
 export const temCouro = (t: { id: string; body?: string; undead?: boolean }) => !t.undead && (FERAS.has(t.id) || FERAS.has(t.body ?? ""));
 // quantas vezes se tira couro de um corpo
 export const pelesDe = (t: { boss?: boolean; rare?: boolean; radius: number }) => (t.boss ? 6 : t.rare ? 3 : t.radius >= 0.55 ? 2 : 1);
@@ -154,6 +155,10 @@ export const REGIOES: Regiao[] = [
   ...R("altamonte", AZ, "ervas", "medio", [130, 290, 60, 8], [-150, 250, 70, 8], [-230, 90, 60, 7], [60, 40, 60, 7], [240, -110, 60, 7], [-120, -170, 60, 6]),
   ...R("altamonte", AZ, "lenhador", "medio", [250, 240, 50, 6], [-30, 340, 60, 7], [-340, 200, 50, 6], [-160, 20, 60, 6], [180, -40, 60, 7], [260, -290, 50, 5]),
   ...R("altamonte", AZ, "mineracao", "medio", [-342, 270, 40, 4], [352, 62, 40, 4], [346, -206, 44, 5], [-240, 236, 40, 3], [-260, -256, 40, 4], [-150, 122, 40, 4], [146, -122, 36, 3]),
+  // Minas de Ferrovale: o melhor lugar aberto pra minério, com veio em todo barranco. Erva é pouca, e madeira é a que a Liga esqueceu
+  ...R("ferrovale", GZ, "mineracao", "medio", [330, 160, 60, 7], [100, 330, 60, 6], [326, -90, 60, 7], [16, 20, 50, 6], [-96, 60, 50, 6], [-290, 270, 60, 6], [-190, 230, 60, 6], [180, -230, 70, 7], [-250, -170, 70, 7], [70, -190, 60, 6]),
+  ...R("ferrovale", GZ, "lenhador", "medio", [262, 340, 60, 7], [40, 350, 60, 6], [-350, 230, 50, 6], [-200, 100, 60, 6], [300, 60, 50, 5]),
+  ...R("ferrovale", GZ, "ervas", "medio", [300, 270, 60, 6], [-140, 330, 60, 6], [-60, 180, 60, 6], [-330, 20, 50, 5]),
   // água no Vale: lambari na margem, dourado no fundo do lago. E a cisterna do Fortim, onde o peixe está fechado há trezentos anos
   ...R("vale", 0, "pesca", "baixo", [-340, 100, 60, 7], [-160, 72, 60, 7], [0, 112, 60, 7], [180, 108, 60, 7], [300, 130, 30, 4], [330, 46, 40, 4]),
   ...R("vale", 0, "pesca", "medio", [294, 122, 18, 4]),

@@ -1,6 +1,6 @@
 """Monta os efeitos sonoros do jogo a partir de gravações de domínio público.
 
-    python3 tools/sons.py [pasta do acervo | bardo]     (precisa de ffmpeg, fluidsynth, numpy e scipy)
+    python3 tools/sons.py [pasta do acervo | bardo | so nome nome…]     (precisa de ffmpeg, fluidsynth, numpy e scipy)
 
 A receita de cada som está em tools/sons.json: pacote, volume alvo (dB), duração máxima e versões. Cada versão soma camadas
 no mesmo instante: [gravação, de, até, ganho em dB, tom]. Gravação é "oga:pagina/arquivo" (OpenGameArt) ou "fsd:id" (Freesound,
@@ -12,6 +12,8 @@ from scipy.signal import butter,sosfilt
 AQUI=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,AQUI)
 import musica as MU
 R=json.load(open(AQUI+"/sons.json")); SR=44100; D=sys.argv[1] if len(sys.argv)>1 else os.path.expanduser("~/.cache/valdera-sons")
+SO=sys.argv[2:] if D=="so" else []
+if SO: D=os.path.expanduser("~/.cache/valdera-sons")
 SAI=os.path.join(AQUI,"../src/assets/sons"); os.makedirs(SAI,exist_ok=True)
 AUDIO=(".wav",".ogg",".mp3",".flac")
 def curl(u,f):
@@ -29,8 +31,8 @@ def pacote(s):
 def arquivo(g):
     k,_,v=g.partition(":")
     return f"{D}/fsd/{v.split('/')[-1]}.wav" if k=="fsd" else f"{D}/oga/{v}"
-def acervo():
-    fs={l[0] for v in R["sons"].values() for c in v[3] for l in c}|{v[0] for v in R["camas"].values()}
+def acervo(so=None):
+    fs={l[0] for k,v in R["sons"].items() if not so or k in so for c in v[3] for l in c}|({v[0] for v in R["camas"].values()} if not so else set())
     fs=[g for g in sorted(fs) if not os.path.exists(arquivo(g))]
     for s in sorted({g[4:].split("/")[0] for g in fs if g.startswith("oga:")}): pacote(s)
     for g in fs:
@@ -92,6 +94,8 @@ def instrumentos():
     "sagrado":[som(sf("s",14,[(0,2,74,80)],2.0,-24),sf("c",52,[(0,1,k,80) for k in(62,66,69)],1.6,-24)),som(sf("s",14,[(0,2,76,80)],2.0,-24),sf("c",52,[(0,1,k,80) for k in(64,67,71)],1.6,-24))]}
 def instrumentos_golpes(): # trompa de guerra, órgão, e coração (tímpano, dois toques)
     return {
+    # apito de feitor: dois silvos, o segundo mais comprido
+    "apito":[sf("w",72,[(i*.028,.03,98+(i%2)*2,118) for i in range(6)]+[(.25+i*.028,.03,98+(i%2)*2,124) for i in range(14)],.8,-21),sf("w",72,[(i*.026,.03,99+(i%2)*2,120) for i in range(18)],.6,-21)],
     "trompa":[sf("p",60,[(0,1.2,38,112),(0,1.2,45,108),(0,1.2,50,100)],1.7,-18),sf("p",60,[(0,.3,38,108),(0,.3,45,104),(.3,1.1,43,114),(.3,1.1,50,108)],1.9,-18)],
     "orgao":[sf("o",19,[(0,1.0,k,112) for k in ks],1.6,-16) for ks in((50,57,62,65),(48,55,60,64),(53,57,60,65))],
     "coracao":[sf("b",47,[(0,.4,36,120),(.24,.4,33,96)],1.0,-14),sf("b",47,[(0,.4,35,120),(.24,.4,33,96)],1.0,-14)]}
@@ -162,10 +166,25 @@ def grava_so(pac,sons): # refaz um pacote sem mexer nos outros
     open(f"{SAI}/{pac}.bin","wb").write(b); print(pac,len(b)//1024,"KB"); escreve(ind)
 def escreve(ind):
     open(SAI+"/indice.json","w").write("{\n"+",\n".join(f' {json.dumps(k)}: {json.dumps(v,separators=(",",":"))}' for k,v in sorted(ind.items()))+"\n}\n"); print(len(ind),"sons")
-if __name__=="__main__" and D=="bardo": grava_so("bardo",bardo())
+MANSO=lambda k,p: p in("bichos","lugar") or k.startswith(("passo","mulher","homem","grito","esforco")) or k in("tremor","galope","ronco","rajada","revoada","lava","pavio","asas")
+def mais(nomes): # som novo sem baixar o acervo inteiro: acrescenta (ou troca) só estes, e deixa os outros byte a byte
+    acervo(set(nomes)); ind=json.load(open(SAI+"/indice.json")); inst={**{k:("geral",l) for k,l in instrumentos().items()},**{k:("golpes",l) for k,l in instrumentos_golpes().items()}}; bins={}
+    for k in nomes:
+        p,l=inst[k] if k in inst else (R["sons"][k][0],[faz(k,R["sons"][k][1],R["sons"][k][2],c,MANSO(k,R["sons"][k][0])) for c in R["sons"][k][3]])
+        ind[k]={"p":p,"v":None}; bins.setdefault(p,{})[k]=[mp3(x,"72k") for x in l]
+    for p,novos in bins.items():
+        velho=open(f"{SAI}/{p}.bin","rb").read(); b=bytearray()
+        for k in sorted(q for q,v in ind.items() if v["p"]==p):
+            l=novos.get(k) or [velho[a:a+n] for a,n in ind[k]["v"]]; v=[]
+            for m in l: v.append([len(b),len(m)]); b+=m
+            ind[k]={"p":p,"v":v}
+        open(f"{SAI}/{p}.bin","wb").write(b); print(p,len(b)//1024,"KB")
+    escreve(ind)
+if __name__=="__main__" and SO: mais(SO)
+elif __name__=="__main__" and D=="bardo": grava_so("bardo",bardo())
 elif __name__=="__main__":
     acervo(); T={}
-    def um(kv): k,(p,db,m,v)=kv; return k,p,[faz(k,db,m,c,p in("bichos","lugar") or k.startswith(("passo","mulher","homem","grito","esforco")) or k in("tremor","galope","ronco","rajada","revoada","lava","pavio","asas")) for c in v]
+    def um(kv): k,(p,db,m,v)=kv; return k,p,[faz(k,db,m,c,MANSO(k,p)) for c in v]
     with ThreadPoolExecutor(4) as ex:
         for k,p,l in ex.map(um,R["sons"].items()): T[k]=(p,l)
     for k,l in instrumentos().items(): T[k]=("geral",l)

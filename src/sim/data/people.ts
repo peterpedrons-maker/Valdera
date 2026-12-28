@@ -10,6 +10,7 @@ const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [numbe
 const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
 const TABUADO_V: [number, number] = [300, 137 + MEIO.brejo], PORTO_V: [number, number] = [174, -238 + MEIO.brejo];
 const SEARA_V: [number, number] = [-194, -146 + MEIO.altamonte], PENHORA_V: [number, number] = [196, 336 + MEIO.altamonte];
+const BOCAFERRO_V: [number, number] = [204, 336 + MEIO.ferrovale], TOCO_V: [number, number] = [-196, -90 + MEIO.ferrovale];
 export interface Quest {
   id: string;
   title: string;
@@ -101,7 +102,7 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
-  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte") },
+  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
   // Recanto das Ervas: um assunto só
@@ -517,6 +518,100 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "invernada-domingas", title: "Pasto com dono", monster: "touro", n: 26, xp: 196000, gold: 12200, item: ["pocao-vida-m", 48], ask: "Arrematei a cerca da invernada. Só a cerca, que era o que o meu dinheiro dava. Tirei, trouxe e fiz galinheiro. Esqueci que cerca tem dois lados. Os touros saíram de manhã, bem calmos, e desde então a estrada de Ferrovale é deles. Vinte e seis. Eu devolvia a cerca, mas as galinhas se acostumaram.", wait: "Corra em curva. Touro faz conta de reta.", thanks: "Estrada livre até a barreira! Da barreira pra lá é outra história, e a chave não é minha." },
     viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 120, chega: PENHORA_V }],
   },
+  // ---- Bocaferro (Minas de Ferrovale, 40 a 48): a cidade da Liga, do lado de fora do portão
+  onofre: {
+    hello: "Fiscal da Liga de Ferrovale. A mina está fechada pra manutenção. A manutenção faz três anos.",
+    fim: "Paguei a multa. Eles deram recibo.",
+    quest: { id: "turno-onofre", title: "Hora extra", monster: "goblin", n: 30, xp: 262000, gold: 15800, item: ["pedra-refino-medio", 20], ask: "Eu fui lá com o talão, multar todo mundo. Cavando sem licença, sem capacete, sem recibo. O goblin olhou o talão, tirou o dele do bolso e me multou primeiro. Por atraso! Eu olhei o relógio e ele tinha razão. Isso não pode ficar assim. Trinta, na Lavra Rasa e na Pilha de Refugo, e eu recupero a minha autoridade.", wait: "Eles têm um relógio. Um relógio! Quem deu um relógio a eles?", thanks: "Trinta. Vou lançar como “rescisão”. O outro talão, o deles, você viu? A letra é melhor que a minha." },
+    depois: [
+      { id: "broca-onofre", title: "Onde se desliga", monster: "broca", n: 1, xp: 760000, gold: 46000, item: ["cinzel-medio", 2], ask: "Vou lhe contar e você não ouviu de mim. A guerra dobrou a encomenda, e a Liga mandou fazer uma máquina que cavasse sozinha. Fui eu que assinei o recebimento. Na nota tinha um item, “alavanca de parada, uma unidade”, e do lado, com a letra do construtor: “entregue depois”. Não entregou. Ela está na cratera, ao norte, dando voltas, porque ali não tem mais pra onde. O caixote da praça é a segunda. Ninguém abre. Faça a primeira parar.", wait: "A alavanca existe. Ele pôs atrás, onde ninguém ia procurar, porque estava com vergonha.", thanks: "Está quieto. Escute só. Trinta anos eu durmo com barulho de mina, e hoje não vou conseguir dormir." },
+    ],
+  },
+  ivone: {
+    hello: "Capitã do Portão. Ele abre pra fora, então eu guardo do lado de dentro.",
+    fim: "Comprei um apito. Soprei uma vez. Ninguém veio. Preciso conversar com a minha tropa.",
+    quest: { id: "apito-ivone", title: "O apito", monster: "goblin-feitor", n: 22, xp: 316000, gold: 18600, item: ["essencia-medio", 22], ask: "Goblin sozinho é um problema do tamanho de um goblin. Aí um de cartola sopra um apito, e vêm seis, correndo, na ordem certa e sem se empurrar. Os meus soldados nunca fizeram isso! Tirando os de cartola, o resto para e fica olhando um pro outro. Vinte e dois. Tem dois na Torre do Poço, que brigam entre si, comece por lá.", wait: "Ele sopra duas vezes. Na primeira dá tempo.", thanks: "Ontem eles vieram até o portão, sem apito, olharam e foram embora. Um acenou. Eu acenei também, não sei por quê." },
+    depois: [
+      { id: "fumaca-ivone", title: "Fumaça no lado errado", monster: "escoriano", n: 24, xp: 438000, gold: 25800, item: ["pedra-refino-medio", 24], ask: "Fumaça de forno sobe reta. Essa do norte sobe, para e muda de lugar. Mandei um batedor. Voltou sem sobrancelha e disse que era um lagarto, com asa, do tamanho de um bezerro, e que o bicho tinha SOLUÇADO nele. Um só solta uma baforada. Eu contei doze baforadas ontem. Vinte e quatro, na Ninhada e no Cinzeiro, antes que eles aprendam a voar por cima do meu portão.", wait: "Quando ele encher o peito, não fique admirando.", thanks: "Meu batedor quer saber se sobrancelha cresce de novo. Cresce, não cresce?" },
+    ],
+  },
+  zuleica: {
+    hello: "A Liga mandava ferro, eu batia. Agora ninguém manda, e eu bato assim mesmo, pra não esquecer.",
+    fim: "Consertei a grade. Pus de volta na janela. A janela fui eu que fiz também.",
+    service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    quest: { id: "golem-zuleica", title: "Ferro que anda", monster: "golem-ferro", n: 20, xp: 304000, gold: 18200, item: ["pedra-refino-medio", 22], ask: "Está vendo aquela pilha de lingote na praça? Não vende. O comprador era a guerra, e a guerra cansou. Agora pense: sem ninguém pedir, os goblins juntam a sucata, montam de volta e o ferro sai ANDANDO. O do Britador eu reconheci. A perna direita é a minha primeira grade de janela. Vinte, e me traga um pedaço da perna.", wait: "Bata e saia. Ele demora a lembrar que tem braço.", thanks: "É ela! Olha a solda torta. Eu tinha quinze anos." },
+  },
+  dorival: {
+    hello: "Tosse de mina eu trato com mel. Queimadura, com paciência. Susto, com os dois.",
+    fim: "A dona Zoraide ouviu o próprio relógio hoje e chorou.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "morcegos-dorival", title: "Ouvido", monster: "morcego-cego", n: 36, xp: 270000, gold: 16000, item: ["pocao-vida-m", 55], ask: "Metade da cidade não me escuta. Eu falo “beba de manhã” e a pessoa responde “obrigado, igualmente”. São os morcegos dos Respiros. Eles não têm olho, então gritam pra saber onde está a parede, e a parede, nesse caso, era a dona Zoraide. Trinta e seis. E use cera no ouvido. CERA. No OUVIDO.", wait: "Espalhe a briga. O grito só pega quem está perto.", thanks: "O quê? Ah. Brincadeira. Eu escutei, obrigado." },
+  },
+  zoraide: {
+    hello: "Estalagem do Turno da Noite. Café da manhã às seis da tarde. Nunca mudei a placa.",
+    fim: "Aceitei o cartão. Só pra saber como é. O turno das duas é até tranquilo.",
+    quest: { id: "estopim-zoraide", title: "Barulho depois das dez", monster: "goblin-estopim", n: 26, xp: 288000, gold: 17000, item: ["pocao-mana-m", 55], ask: "Minha estalagem era de mineiro da noite: dorme de dia, cortina grossa, ninguém bate porta. Aí começou o estouro. Todo dia, no meio do sono, na Casa de Pólvora. Fui lá de camisola pedir silêncio. Me ofereceram um cartão e uma cadeira! Queriam saber se eu fazia o turno das duas. Vinte e seis dos de pavio.", wait: "Hoje caiu um telhado na minha horta. Não é o meu.", thanks: "Dormi. A noite inteira. Quer dizer, o dia inteiro." },
+  },
+  benedita: {
+    hello: "Ele saiu pro turno e disse “volto pro café”. Eu faço café todo dia. Fica bom, até.",
+    fim: "Bateu na porta às seis. Eu disse que o café estava frio. Estava quente.",
+    quest: { id: "lampiao-benedita", title: "Luz acesa", monster: "lampiao", n: 28, xp: 322000, gold: 18800, item: ["essencia-medio", 22], ask: "O Matias saía com um lampião que eu dei, de latão, com um B riscado no fundo. No dia em que a parede abriu voltaram quarenta e um, e desceram quarenta e dois. Os lampiões que ficaram continuaram acesos. Depois aprenderam a andar. Eles andam no caminho que o dono fazia, entende? Tem um que chega até a cerca da minha casa e volta. Vinte e oito, moço, lá nos Fornos de Coque. Se tiver um B no fundo, me traga. Se não tiver, também me conte.", wait: "Ele esteve aqui de novo ontem. Parou na cerca.", thanks: "Com o B. É ele... Sabe o que estava escrito embaixo, com prego? “Fui com os goblins. A sopa é boa. Volto pro café.” Homem do céu, TRÊS ANOS!" },
+  },
+  tiberio: {
+    hello: "Condutor da linha três. Era a melhor. Tinha curva.",
+    fim: "Sonhei que era a linha três. Acordei antes da curva.",
+    quest: { id: "linha-tiberio", title: "Linha três", monster: "carrinho", n: 24, xp: 292000, gold: 17200, item: ["pocao-vida-m", 55], ask: "Vagão tem freio de pé. Tem que ter pé. Naquele dia a gente largou tudo e correu, e ninguém pisou no freio. Eles estão rodando desde então, vazios, de um lado pro outro, no horário. No HORÁRIO! Eu nunca consegui isso com gente dentro. Vinte e quatro, no Desvio e no Pátio dos Dormentes. Só bata neles parados.", wait: "Um passo pro lado. Só um. Ele não sabe virar.", thanks: "Passei a tarde sentado no trilho, quietinho. Que saudade de nada passando." },
+    depois: [
+      { id: "vagoneiro-tiberio", title: "O chefe do trem", monster: "vagoneiro", n: 1, xp: 540000, gold: 33000, item: ["essencia-pura-medio", 2], ask: "Tem um que não é como os outros. Vem com luz na frente e gente nenhuma. Anda na linha principal, na altura da curva grande, e para em toda estação, abre a tampa e espera. Depois fecha e vai. Era o vagão do chefe do trem, o meu mestre. Ele morreu de velho, na cama, e o vagão não foi avisado. Avise.", wait: "Demora a aparecer. Trem bom não atrasa, então é você que está adiantado.", thanks: "Parou? Na estação ou no caminho? Na estação. Então ele entendeu." },
+    ],
+  },
+  ildefonso: {
+    hello: "Senha quatro mil e doze. Estão atendendo a nove.",
+    fim: "O guichê abriu! Era o vento.",
+    quest: { id: "toupeira-ildefonso", title: "Protocolo", monster: "toupeira", n: 26, xp: 276000, gold: 16200, item: ["essencia-medio", 20], ask: "Eu pedi indenização pela minha casa. Pediram a escritura. A escritura estava na gaveta, a gaveta na casa, e a casa a toupeira engoliu, na Barragem. Pedi outra via. Pediram a casa. Faz três anos que eu durmo neste banco, moço, e conheço o formulário de cor. Tem um campo, “motivo da perda”, com espaço pra uma palavra só. Vinte e seis toupeiras. Vai que uma devolve a gaveta.", wait: "Quando o chão estufar embaixo de você, não é inchaço. Ande.", thanks: "A gaveta! Com a escritura! E um dente meu, de leite, olha só. Agora só falta alguém abrir o guichê." },
+  },
+  odete: { hello: "O que é da Liga está lacrado. O que é seu, não. Assine aqui, aqui, e aqui é só porque eu gosto.", service: "armazem" },
+  marialva: { hello: "Ele não gosta de fuligem. Espirra, e perde altura. Segure firme até Tresvias.", viagem: voa("vale") },
+  belarmino: {
+    hello: "Pela estrada, só pro sul. Pro norte tem um carroceiro que faz, mas ele é verde e cobra adiantado.",
+    viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 140, chega: PENHORA_V }, { to: "ferrovale", nome: "Toco Aceso", cost: 140, chega: TOCO_V, visto: "toco" }],
+  },
+  juca: { hello: "Meu pai diz que goblin come criança. Eu perguntei pra um. Ele disse que só come sopa, e que criança é chata no almoço." },
+  // ---- Toco Aceso: os goblins que saíram do turno
+  caldo: {
+    hello: "Visita! Sente, sente. Sopa é de graça, colher é emprestada, reclamação é no fim da fila.",
+    fim: "O homem do lampião pediu a receita. Disse que era pra esposa. Eu escrevi “silêncio” e ele entendeu na hora.",
+    quest: { id: "sopa-caldo", title: "Tempero", monster: "toupeira", n: 28, xp: 372000, gold: 21800, item: ["pocao-vida-m", 60], ask: "Sopa de goblin tem três coisas: água, cogumelo e silêncio. O silêncio é importante, porque se alguém ri a sopa desanda. Antes a gente punha osso. Mas as toupeiras gordas do Poço de Ferrugem comeram a horta de osso. Você não planta osso? Que triste. Vinte e oito, e tem prato fundo pra você até o fim da vida, ou da sopa.", wait: "Mexa pro lado que ela já está indo. Serve pra sopa e pra toupeira.", thanks: "Prove! ... Não riu. Muito bem, muito bem." },
+  },
+  mofa: {
+    hello: "Este vermelho cura, este amarelo dorme, e este roxo eu comi ontem e ainda estou esperando.",
+    fim: "Saiu o efeito do roxo. Era só fome.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "azeite-mofa", title: "Azeite bom", monster: "lampiao", n: 30, xp: 388000, gold: 22600, item: ["pocao-mana-m", 60], ask: "Eu sou a única que lê bula. Está escrito: “agite antes”. Então eu agito. O remédio da tosse leva azeite de lampião, uma gota, e lampião aqui agora tem perna e opinião. Os do Grande Fole são os mais cheios. Trinta. Traga em pé, que entorna.", wait: "Não pise onde ele pisou. Continua aceso.", thanks: "Ninguém tossiu hoje. Fiquei sozinha na botica. Gostei." },
+  },
+  parafuso: {
+    hello: "Vinte e dois anos de feitor. Pedi demissão três vezes. Eles aprovaram as três e me promoveram.",
+    fim: "Hoje eu acordei tarde. Ninguém me multou. Foi horrível, e depois foi ótimo.",
+    quest: { id: "demissao-parafuso", title: "Carta de demissão", monster: "goblin-feitor", n: 26, xp: 424000, gold: 24800, item: ["cinzel-medio", 1], ask: "A gente achou o livro da mina e leu. Todo mundo riu, porque era engraçado: hora de entrar, hora de comer, hora de ficar doente. Aí um disse “e se a gente fizesse?”, de brincadeira. Eu fui o primeiro a usar cartola. Agora ninguém lembra que era brincadeira. Quem sopra o apito apanha do relógio também, sabia? Ele só não conta. Vinte e seis cartolas, e quem sabe eles riem de novo.", wait: "No Salão do Turno tem uma ata. A última linha é “rir: ver com a chefia”.", thanks: "Um deles tirou a cartola, olhou dentro, e tinha um passarinho. Um PASSARINHO! Riram até chorar. O turno das quatro atrasou." },
+    depois: [
+      { id: "pavio-parafuso", title: "Pavio curto", monster: "goblin-estopim", n: 34, xp: 410000, gold: 24000, item: ["gravacao-atkPct-medio", 1], ask: "Agora que uns pararam, os do estopim ficaram nervosos. Eles são pagos por estouro. Sem ninguém pra mandar, estouram por conta própria, no Trilho Alto, na Ponte, na sopa. Na SOPA! O Caldo não fala com eles desde terça. Trinta e quatro, onde você ouvir assobio de pavio.", wait: "Pavio comprido é chance. Encoste neles enquanto queima.", thanks: "Silêncio. A sopa não desandou. O Caldo mandou dizer que você é bonito por dentro, onde cabe a sopa." },
+    ],
+  },
+  fagulha: {
+    hello: "Fale alto. Setenta anos de pólvora. O quê? Isso também eu não ouvi.",
+    fim: "Mandei uma fofoca pra ela, pelo respiro. Subiu um risinho quente. Ela está acordada, viu?",
+    quest: { id: "leite-fagulha", title: "Dente de leite", monster: "escoriano", n: 26, xp: 476000, gold: 28000, item: ["essencia-medio", 26], ask: "Dona Cinza chegou antes da gente. Antes do ferro, até. Minha avó levava tributo pra ela: uma pá de prata, um bode e uma fofoca nova. Ela gostava mais da fofoca. Mas a fornalha da Liga cutucou o sono dela, e agora ela põe ovo. Setenta anos eu nunca vi ovo! Os pequenos não têm culpa, mas ninguém explicou pra eles o que é goblin e o que é lenha. Vinte e seis. Os do Rio de Escória já têm dente.", wait: "Se um deles soluçar, abaixe.", thanks: "O quê? Vinte e seis, eu ouvi. Eu ouço quando é triste." },
+    depois: [
+      { id: "veio-fagulha", title: "O veio que anda", monster: "veio-vivo", n: 1, xp: 612000, gold: 37500, item: ["reliquia-medio", 1], ask: "Ferro velho sonha. Quando eu era pequena o veio grande já mudava de lugar de noite, um palmo, dois. Os da Liga achavam que era erro no mapa. Aí furaram ele com aquela máquina, e ele acordou de vez e saiu andando, com o ouro dentro. Passa a oeste do trilho, na altura do meio. Todo mundo quer o ouro. Eu quero que ele deite. Ajude o velho a deitar.", wait: "Ele é devagar. Já viu montanha com pressa?", thanks: "Deitou? De lado? É assim que eles gostam." },
+    ],
+  },
+  "dois-cartoes": {
+    hello: "Dois-Cartões, transporte. Um cartão é o da entrada, o outro também. Pago adiantado, chego atrasado.",
+    fim: "Fiz a rota inteira sem ser atropelado. Fiquei até inseguro.",
+    quest: { id: "trilho-dois-cartoes", title: "Preferência", monster: "carrinho", n: 28, xp: 396000, gold: 23200, item: ["pocao-vida-m", 60], ask: "A regra é clara: na descida, a preferência é do vagão. Na subida também. Na reta, idem. Eu li três vezes procurando onde a preferência é minha. Já fui atropelado nove vezes este mês, e em sete eu estava certo! Vinte e oito, no Trilho Alto e onde mais tiver ferro no chão.", wait: "Fique onde as linhas não se cruzam. É um lugar pequeno, eu sei, eu moro lá.", thanks: "Hoje atravessei devagar. Assim, ó. De-va-gar. Um luxo." },
+    viagem: [{ to: "ferrovale", nome: "Bocaferro", cost: 140, chega: BOCAFERRO_V }],
+  },
+  migalha: { hello: "Eu tenho um cartão também. É de folha. Eu bato ponto na árvore, e a árvore diz que está bom." },
   // ---- Tabuado: vilarejo do Brejo Fundo
   doralice: {
     hello: "Estalagem do Tabuado. A gente troca a rua um pedaço por ano. O resto do lugar troca sozinho.",

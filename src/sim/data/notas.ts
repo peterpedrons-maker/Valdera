@@ -3,6 +3,7 @@ import { BZ, NOVOS_B } from "./baixada";
 import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
 import { FZ, NOVOS_F } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
+import { GZ, NOVOS_G } from "./ferrovale";
 import { ILHAS } from "./ilhas";
 import type { Mapa } from "./passagens";
 import { MZ, NOVOS_M } from "./morro";
@@ -25,7 +26,44 @@ const b = (id: keyof typeof NOVOS_B, dx: number, dz: number, titulo: string, tex
 const d = (id: keyof typeof NOVOS_D, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_D[id][0] + dx, z: NOVOS_D[id][1] + dz + DZ, titulo, texto });
 const f = (id: keyof typeof NOVOS_F, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_F[id][0] + dx, z: NOVOS_F[id][1] + dz + FZ, titulo, texto });
 const a = (id: keyof typeof NOVOS_A, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_A[id][0] + dx, z: NOVOS_A[id][1] + dz + AZ, titulo, texto });
+const g = (id: keyof typeof NOVOS_G, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_G[id][0] + dx, z: NOVOS_G[id][1] + dz + GZ, titulo, texto });
 export const NOTAS: Nota[] = [
+  // ---- Minas de Ferrovale
+  g("bocaferro", 15, 20, "Broca nº 2", "“Não abrir.” Alguém abriu duas tábuas, olhou, e pregou uma corrente por cima."),
+  g("bocaferro", -9, 6, "Quarenta plaquinhas", "Cada mineiro pendura a sua ao subir. As viradas são de quem subiu. Seis nunca viraram."),
+  g("bocaferro", -11, 24, "Guichê da Liga", "“Volto logo.” O papel já foi trocado duas vezes, porque desbota."),
+  g("toco", 0, -9, "O toco", "Era a maior árvore da serra. A Liga cortou pra fazer uma escora, e a escora ficou curta."),
+  g("toco", -12, 9, "Horta em vagão", "Vermelho, amarelo e roxo. A etiqueta do roxo diz “provar por último”."),
+  g("cratera", 8, 11, "A cratera", "Ela cavou até acabar o lado. Depois começou a dar voltas."),
+  g("pocos", 5, 18, "Fechado para balanço", "Do outro lado da grade está quente. Os goblins contam o tributo do mês, e falta uma pá de prata."),
+  g("pocos", 13, 26, "O tributo", "Ferro, moeda, dois barris de sopa e um envelope escrito “fofoca”."),
+  g("lavra", 3, -2, "Funcionário do mês", "A pá é de prata. Quem ganha não cava com ela: cava com a outra, e leva esta pra passear."),
+  g("refugo", -3, -2, "Piano com três teclas", "Eles aprenderam uma música de três notas. É a única, e é boa."),
+  g("barragem", 2, -5, "Barragem rachada", "A lama desceu de noite, sem barulho. De manhã a cidade de baixo estava vermelha até a janela."),
+  g("polvora", -3, -2, "Casa de Pólvora", "Parede grossa e teto leve, pra o estouro sair por cima. Funciona. O teto está na árvore."),
+  g("desvio", 4, -2, "Quem pode mexer na agulha", "A lista tem um nome só, “ninguém”, e três assinaturas embaixo."),
+  g("falsa", 0, -2, "Boca Falsa", "Tapete, lampião dourado e três metros de fundo. O investidor nunca passou da porta."),
+  g("britador", 2, -3, "Britador", "Placa da Liga: “cuidado com a mão”. Placa dos goblins, mais nova: “e com o resto”."),
+  g("balanca", -4, 2, "A balança", "O peso da Liga é oco. Os goblins descobriram, riram muito, e continuaram usando."),
+  g("coque", 4, -3, "Fornos de Coque", "Três acesos. Ninguém acendeu. Quem trabalha aqui de noite é a luz."),
+  g("dormentes", 1, -3, "Pátio dos Dormentes", "Cada dormente tem o nome da árvore que era. “Esta fazia sombra.”"),
+  g("alojamento", 0, -3, "Beliches", "Os goblins acharam alto demais e serraram as pernas. Sobraram as pernas, e fizeram outro beliche."),
+  g("guindaste", -5, -2, "O caixote no ar", "O guindaste entortou erguendo a Broca. Ficou assim, e ninguém sabe o que tem no outro caixote."),
+  g("ferrugem", 0, -3, "Poço de Ferrugem", "Trinta anos de chuva em cima de ferro velho. A casca aguenta uma toupeira. Duas, não."),
+  g("ponte", -2, -2, "Ponte de Trilho", "Falta o meio. O aviso está do outro lado."),
+  g("respiros", 3, -3, "Respiros", "Encoste o ouvido. Vento, vento, vento, e alguém cantarolando bem devagar."),
+  g("fundicao", 5, -2, "A última corrida", "O ferro endureceu na calha, no meio do caminho. Dá pra ver até onde a mão largou."),
+  g("ferramentaria", -1, -5, "Sombra das ferramentas", "Cada uma tem o seu desenho na parede. Duas faltam. A multa está calculada até o ano que vem."),
+  g("terracos", 2, 4, "Terraços da Cava", "Três degraus, três gerações. O avô cavou o de cima."),
+  g("fole", 0, -4, "Grande Fole", "Quem pula em cima é o turno da tarde. É o mais disputado."),
+  g("sucata", 3, -4, "Falta uma perna", "O goblin que sabia montar golem anotou tudo. A anotação está dentro do golem."),
+  g("veio", 0, -3, "Fio de Ouro", "Da grossura de um dedo. A Liga mediu, fez conta e continuou no ferro."),
+  g("torre", 0, -4, "Dois livros de ponto", "Dois feitores, dois livros. Num, você chegou cedo. No outro, já foi demitido."),
+  g("ninhada", 0, -2, "Ninho de trilho", "Torcido na mão. Quer dizer, não na mão."),
+  g("trilhoalto", 3, -3, "Fim da linha", "“Pare.” A placa está no fim, depois do fim."),
+  g("cinzeiro", 0, -3, "Primeira muda", "A casca saiu inteira, com as unhas. Quem estava dentro já é maior que ela."),
+  g("escoria", 0, -5, "Rio de Escória", "Anda um passo por dia. Os goblins fizeram uma aposta sobre quando chega no mar."),
+  g("turno", 0, -5, "Ata da assembleia", "Item um: horário. Item dois: horário. Item nove, riscado: “rir”."),
   // ---- Campos de Altamonte
   { x: 264, z: -351 + BZ, titulo: "Estrada dos Anjos", texto: "O lapidário abriu esta estrada pra entregar dois anjos no norte. O carro está pronto, e as cordas nunca foram esticadas." },
   a("penhora", -18, 6, "Estrado do leilão", "O martelo tem a marca de oitocentas batidas. Na última linha do livro está escrito “um berço”, sem preço."),

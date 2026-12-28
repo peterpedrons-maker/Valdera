@@ -142,7 +142,7 @@ export const CASAS: Casa[] = [
   // Bocaferro, nas Minas de Ferrovale (data/ferrovale.ts): tudo da Liga, tudo de tijolo, tudo igual
   v("bocaferro-deposito", "deposito", "Armazém da Liga", 166, 290 + G, 14),
   v("bocaferro-forja", "forja", "Forja da Zuleica", 184, 290 + G, 10, 3, "pedra"),
-  v("bocaferro-botica", "mezinha", "Botica do Anacleto", 224, 290 + G, 10),
+  v("bocaferro-botica", "mezinha", "Botica do Dorival", 224, 290 + G, 10),
   v("bocaferro-guarda", "guarda", "Quartel do Portão", 241, 290 + G, 12, 3, "pedra"),
   v("bocaferro-estalagem", "estalagem", "Estalagem do Turno da Noite", 171, 322 + G, 14),
   v("bocaferro-casa", "lar", "Casa da Benedita", 246, 322 + G, 10, 1),

@@ -133,15 +133,15 @@ const biomaEm = naGrade(GHALF + 34, 4, 4, (x, lz, g, o) => {
   const wob = (ruido(x * 2.3 + 40, lz * 2.3 - 20) - 0.5) * 0.35, b = (id: keyof typeof NOVOS_G, r: number) => smooth((1.25 + wob - Math.hypot(x - N[id][0], lz - N[id][1]) / r) / 0.5);
   const q = queimado(x, lz), lavra = Math.max(b("refugo", 22), b("britador", 22), b("coque", 22), b("terracos", 34), b("ferrugem", 24), b("veio", 22), b("barragem", 22), b("sucata", 24), b("lavra", 20)), casa = Math.max(b("bocaferro", 46), b("toco", 34));
   g[o] = Math.max(0, 0.42 + wob - q * 0.3) * (1 - casa * 0.4); // ferrugem: o capim daqui é alaranjado
-  g[o + 1] = Math.min(1, 0.46 + wob + q * 0.3), g[o + 2] = Math.max(0, casa * 0.34 - q * 0.4), g[o + 3] = Math.min(1, Math.max(0.16 + wob * 0.4, lavra * 0.62, q * 0.92) * (1 - casa * 0.7));
+  g[o + 1] = Math.min(1, 0.46 + wob + q * 0.3), g[o + 2] = Math.max(0, casa * 0.34 - q * 0.4), g[o + 3] = Math.max(0, Math.max(0.05 + wob * 0.2, lavra * 0.27) * (1 - casa * 0.8) * (1 - q * 0.75)); // acima de 0,3 aparece rocha cinza, e aqui a pedra é vermelha
 });
-export const bioma = (x: number, z: number): Biome => { const lz = z - GZ; return { autumn: biomaEm(x, lz, 0), dark: 0.12 * queimado(x, lz), dry: biomaEm(x, lz, 1), lush: biomaEm(x, lz, 2), waste: biomaEm(x, lz, 3) }; };
+export const bioma = (x: number, z: number): Biome => { const lz = z - GZ; return { autumn: biomaEm(x, lz, 0), dark: queimado(x, lz), dry: biomaEm(x, lz, 1), lush: biomaEm(x, lz, 2), waste: biomaEm(x, lz, 3) }; };
 // flor quase não tem: a da janela da cidade, a da horta dos goblins, e uma amarela que gosta de ferrugem
 export function flores(x: number, z: number): { d: number; kind: number } {
   const lz = z - GZ, n = ruido(x * 3.1 + 11, z * 3.1 - 47) * 0.6 + ruido(x * 7.7 - 5, z * 7.7 + 31) * 0.4;
   const near = (cx: number, cz: number, r: number) => smooth((r - Math.hypot(x - cx, lz - cz)) / (r * 0.5));
   const casa = Math.max(near(...CIDADE, 46), near(...N.toco, 34)), amarela = Math.max(near(...N.ferrugem, 34), near(...N.barragem, 30)) * 0.8;
-  return { d: smooth((n - 0.62 + Math.max(casa, amarela) * 0.3) * 4) * (0.04 + Math.max(casa, amarela) * 0.6) * (1 - queimado(x, lz)), kind: amarela > casa ? 3 : 0 };
+  return { d: smooth((n - 0.62 + Math.max(casa, amarela) * 0.3) * 4) * (0.03 + Math.max(casa * 0.22, amarela * 0.6)) * (1 - queimado(x, lz)), kind: amarela > casa ? 3 : 0 };
 }
 
 export const LUGARES_G: Area[] = ([

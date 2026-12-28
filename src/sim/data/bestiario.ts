@@ -88,8 +88,11 @@ export const MAPAS: Mapa[] = [
     ["touro", "Touro Bravo", "forte", "Arrancada que vira na parede", [corre(1.8, 7, { every: OFT })]],
     ["falcao-caca", "Falcão de Caça", "agil", "Marca você pros outros", [pula(0.9, 5, { every: MID, fx: { expose: 6 }, name: "Marcado" })]],
   ], raros: [["sir-ulrico", "Sir Ulrico, o Traidor", "cavaleiro-desertor", { tint: "#ffa0a0", m: { s: "x", r: 3, w: 1, p: 1.7, every: MID, name: "Golpe do traidor" } }], ["chifre-de-prata", "Chifre-de-Prata", "touro", { tint: "#d8e4f0", m: volta(1.6, 2, { w: 1.1 }) }]] },
-  { nome: "Minas de Ferrovale", nv: [30, 38], l: [
-    ["mineiro", "Mineiro Corrompido", "comum", "Picareta que quebra a defesa", [arco(1.5, { fx: { expose: 5 }, name: "Quebra-pedra" })]],
+  { nome: "Minas de Ferrovale", nv: [40, 48], l: [
+    ["goblin", "Goblin de Turno", "comum", "Picareta que quebra a defesa", [arco(1.5, { fx: { expose: 5 }, name: "Quebra-pedra" })], {}, { speed: 3 }],
+    ["goblin-estopim", "Goblin do Estopim", "longe", "Bomba de pavio comprido", [area(1.7, 6, { w: 1.45, every: MID, name: "Pavio aceso", c: "#ffb040" })], { range: 5, shot: "#4a4450", seta: true }, { hp: 0.95 }],
+    ["goblin-feitor", "Goblin Feitor", "forte", "O apito apressa os outros", [volta(1, 2, { w: 1, every: MID, fx: { slow: 2 }, name: "Atrasado!", c: "#ffe08a" })], { war: 1.25 }],
+    ["escoriano", "Filhote de Escória", "forte", "Enche o peito e sopra brasa", [leque(1.6, { w: 1.1, every: MID, pool: ["fogo", 3], fx: { dot: fogo(0.9) }, name: "Sopro", c: "#ff8a2a" })], {}, { speed: 2.6 }],
     ["morcego-cego", "Morcego Cego", "enxame", "Grito que atordoa", [volta(0.6, 2, { w: 1, every: LONG, fx: { stun: 1 }, name: "Grito", c: "#c8b8ff" })], {}, { retreat: true }],
     ["golem-ferro", "Golem de Ferro", "pedra", "Defesa alta, lento", [arco(1.8, { w: 1.1 })], {}, { def: 2.8, speed: 1.4 }],
     ["toupeira", "Toupeira de Rocha", "forte", "Surge embaixo de você", [area(1.6, 6, { go: "cava", w: 1.2, every: MID, name: "Cavou" })]],

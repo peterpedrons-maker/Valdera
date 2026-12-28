@@ -20,6 +20,9 @@ import type { Casas } from "./casas";
 import { EZ } from "../sim/data/estrada";
 import { BZ } from "../sim/data/baixada";
 import { AZ } from "../sim/data/altamonte";
+import { GZ } from "../sim/data/ferrovale";
+import type { MonsterSim } from "../sim/monsterAI";
+import { CreatureView } from "./creature";
 import { FZ } from "../sim/data/brejo";
 import { DZ } from "../sim/data/breu";
 import { MZ } from "../sim/data/morro";
@@ -79,6 +82,7 @@ interface NpcDef {
   say?: string[];
   y?: number;
   andar?: Andar; // andar de cima da casa
+  corpo?: string; // não é gente: corpo de criatura (game/bichos)
   novo?: true; // já escrito nas medidas novas (sim/data/ilhas.ts)
 }
 
@@ -235,6 +239,26 @@ export const NPCS: NpcDef[] = [
   { id: "zacarias", name: "Zacarias", role: "Boticário", novo: true, app: A({ beard: "long", hair: "calvo", hair1: "#6a6460", hair2: "#a8a098", skin: "#7a4a30", shirt: "#4a5a6a", pants: "#34383e" }), eq: { chest: "tunica", shoulders: "avental", feet: "botas-couro" }, x: -166, z: AZ - 175, face: 0, clip: N.sell, say: ["Aqui estaca dá mais serviço que espada.", "Beba devagar. Ninguém vai chamar pra formar fila."] },
   { id: "braulio", name: "Bráulio", role: "Ceifeiro", novo: true, app: A({ beard: "short", hair: "short", hair1: "#2a2020", hair2: "#54403a", skin: "#c08058", shirt: "#c89a4a", pants: "#5a4a34" }), eq: { chest: "tunica", head: "chapeu-palha", feet: "botas-couro" }, x: -204, z: AZ - 149, face: 0.6, clip: N.idle, say: ["Amanhã corta o de baixo. O de baixo amadurece primeiro.", "Acordo antes da corneta. Não tem corneta."] },
   { id: "domingas", name: "Domingas", role: "Carroceira", novo: true, app: A({ female: true, hair: "wild", hair1: "#1e1a1c", hair2: "#4a3e40", skin: "#8a5638", shirt: "#a83a4a", pants: "#3a3034" }), eq: { chest: "gibao-couro", head: "lenco-cabeca", feet: "botas-couro" }, x: -190, z: AZ - 148, face: -0.6, clip: N.idle, say: ["Galinheiro de luxo. Cerca do conde.", "Sal, prego e fofoca. O sal acabou."] },
+  // ---- Bocaferro, nas Minas de Ferrovale (sim/data/ferrovale.ts)
+  { id: "onofre", name: "Onofre", role: "Fiscal da Liga", novo: true, app: A({ beard: "short", hair: "swept", hair1: "#4a4440", hair2: "#9a928a", skin: "#eab48e", shirt: "#7a2a24", pants: "#3a2e30" }), eq: { chest: "gibao-couro", feet: "botas-couro", back: "capa-viagem" }, x: 217, z: GZ + 311, face: -0.4, clip: N.talk, say: ["Formulário azul é pra pedir o formulário branco.", "Multa. Multa. Aquele pombo também: multa."] },
+  { id: "ivone", name: "Capitã Ivone", role: "Guarda o portão", novo: true, app: A({ female: true, hair: "short", hair1: "#2a1e1a", hair2: "#6a4a3a", skin: "#a86c48", shirt: "#8a2a24", pants: "#2e2a30" }), eq: { ...GUARD_EQ, head: undefined }, x: 241, z: GZ + 297, face: 0, clip: N.guard, weapon: ["sword", 1, 1], say: ["Pra fora pode. Pra dentro, depende de quem.", "Eles marcham melhor que a gente. Não conte pra ninguém."] },
+  { id: "zuleica", name: "Zuleica", role: "Ferreira", novo: true, app: A({ female: true, hair: "braid", hair1: "#1e1a1c", hair2: "#4a3e40", skin: "#7a4a30", shirt: "#5a4a3e", pants: "#3a342e" }), eq: { chest: "tunica", shoulders: "avental-couro", hands: "manoplas-aco", feet: "botas-couro" }, x: 184, z: GZ + 287, face: 0, clip: N.sell, say: ["Bate, vira, bate. Quem fala no meio perde a conta.", "Lingote? Leve dois. Leve vinte."] },
+  { id: "dorival", name: "Dorival", role: "Boticário", novo: true, app: A({ beard: "long", hair: "calvo", hair1: "#8a8078", hair2: "#d0c8be", skin: "#e8b48c", shirt: "#4a6a7a", pants: "#34383e" }), eq: { chest: "tunica", shoulders: "avental", feet: "botas-couro" }, x: 224, z: GZ + 287, face: 0, clip: N.sell, say: ["Uma colher de manhã. DE MANHÃ.", "Mel não cura. Mas quem reclama de mel?"] },
+  { id: "zoraide", name: "Zoraide", role: "Estalajadeira", novo: true, app: A({ female: true, hair: "swept", hair1: "#8a8a90", hair2: "#d8d8e0", skin: "#eab48e", shirt: "#4a3a6a", pants: "#34303e" }), eq: { chest: "vestido", shoulders: "avental", feet: "botas-couro" }, x: 171, z: GZ + 319, face: 0, clip: N.sell, say: ["Boa noite! São dez da manhã, eu sei.", "Cortina dupla em todos os quartos. Fui eu que costurei."] },
+  { id: "benedita", name: "Benedita", role: "Esposa de mineiro", novo: true, app: A({ female: true, hair: "braid", hair1: "#4a3a34", hair2: "#8a7468", skin: "#c88a60", shirt: "#6a4a5a", pants: "#3e3440" }), eq: { chest: "vestido", feet: "botas-couro" }, x: 243, z: GZ + 329, face: 0.3, clip: N.idle, say: ["Dois torrões. Ele gosta de dois torrões.", "Hoje a luz veio até a cerca."] },
+  { id: "tiberio", name: "Tibério", role: "Condutor da linha três", novo: true, app: A({ beard: "big", hair: "short", hair1: "#5a4434", hair2: "#94785e", skin: "#d8a07a", shirt: "#4a5a7a", pants: "#3a3a44" }), eq: { chest: "gibao-couro", hands: "bracadeiras-couro", feet: "botas-couro" }, x: 201, z: GZ + 326, face: 1.2, clip: N.idle, say: ["Piuí não. Isso é coisa de criança. ... Piuí.", "Curva se faz com o corpo."] },
+  { id: "ildefonso", name: "Ildefonso", role: "Aguarda atendimento", novo: true, app: A({ beard: "long", hair: "wild", hair1: "#6a5a4a", hair2: "#b0a08c", skin: "#eab48e", shirt: "#7a7a6a", pants: "#4a4a44" }), eq: { chest: "tunica", feet: "botas-couro" }, x: 196, z: GZ + 327, face: 2.6, clip: N.idle, say: ["Quatro mil e doze. Está chegando.", "Guardei o seu lugar. Não, o meu. Guardei o meu."] },
+  { id: "odete", name: "Odete", role: "Guarda do armazém", novo: true, app: A({ female: true, hair: "short", hair1: "#a8682a", hair2: "#e0a45c", skin: "#f0c4a0", shirt: "#6a6a4e", pants: "#3e3e34" }), eq: { chest: "tunica", hands: "bracadeiras-couro", feet: "botas-couro" }, x: 166, z: GZ + 287, face: 0, clip: N.idle, say: ["Assine. Date. Assine a data.", "Lacre inteiro, consciência inteira."] },
+  { id: "marialva", name: "Marialva", role: "Tratadora do grifo", novo: true, app: A({ female: true, hair: "wild", hair1: "#7a2a1e", hair2: "#c85a3a", skin: "#e8b48c", shirt: "#8a2a24", pants: "#3a3a40" }), eq: { chest: "gibao-couro", hands: "manoplas-aco", legs: "calca-couro", feet: "botas-couro" }, x: 232, z: GZ + 339, face: 0.4, clip: N.idle, say: ["Lavo a pena dele com sabão de coco. Fica ofendido.", "Espirrou. Hoje não voa baixo."] },
+  { id: "belarmino", name: "Belarmino", role: "Carroceiro", novo: true, app: A({ beard: "big", hair: "calvo", hair1: "#4a3a2a", hair2: "#8a7258", skin: "#a86c48", shirt: "#7a6a3a", pants: "#4a3a2a" }), eq: { chest: "gibao-couro", head: "chapeu-palha", feet: "botas-couro" }, x: 181, z: GZ + 339, face: -0.5, clip: N.idle, say: ["A mula era da mina. Ainda para em toda estação.", "O verde cobra menos. Mas eu chego."] },
+  { id: "juca", name: "Juca", role: "Criança", novo: true, app: { ...KID, hair1: "#2a1e1a", hair2: "#5a443a", shirt: "#c8783a", skin: "#c88a60" }, eq: { chest: "tunica" }, x: 198, z: GZ + 311, face: 0, clip: N.idle, scale: 0.7, path: [[194, GZ + 311], [184, GZ + 307], [172, GZ + 306], [186, GZ + 308], [212, GZ + 309], [224, GZ + 311], [210, GZ + 310]], speed: 3, say: ["Eu sou a Broca! Vrrrrrr!", "Quem pisar no trilho perde!"] },
+  // Toco Aceso: vilarejo dos goblins que saíram do turno
+  { id: "caldo", name: "Caldo", role: "Cozinheiro da Sopa do Turno", novo: true, corpo: "goblin-caldo", app: A({}), eq: {}, x: -228, z: GZ - 119, face: 0, clip: N.idle, say: ["Quem riu? Alguém riu.", "Colher emprestada tem nome no cabo."] },
+  { id: "mofa", name: "Mofa", role: "Boticária de cogumelo", novo: true, corpo: "goblin-mofa", app: A({}), eq: {}, x: -184, z: GZ - 119, face: 0, clip: N.idle, say: ["Agite antes. Agitou? Agora agite depois.", "O amarelo não é de comer. É de conversar."] },
+  { id: "parafuso", name: "Parafuso", role: "Feitor aposentado", novo: true, corpo: "goblin-parafuso", app: A({}), eq: {}, x: -199, z: GZ - 102, face: 0.4, clip: N.idle, say: ["São nove e... não. Não vou olhar.", "Aprovado! Desculpe. Força do hábito."] },
+  { id: "fagulha", name: "Vovó Fagulha", role: "Ex-chefe do estopim", novo: true, corpo: "goblin-fagulha", app: A({}), eq: {}, x: -212, z: GZ - 94, face: 0.2, clip: N.idle, say: ["O QUÊ?", "Setenta anos, dez dedos. Conte. Eu contei."] },
+  { id: "dois-cartoes", name: "Dois-Cartões", role: "Transporte", novo: true, corpo: "goblin-cartoes", app: A({}), eq: {}, x: -190, z: GZ - 92, face: -0.6, clip: N.idle, say: ["Atrasado, mas com recibo.", "Olha pros dois lados. Depois olha de novo. Depois corre."] },
+  { id: "migalha", name: "Migalha", role: "Criança", novo: true, corpo: "goblin-migalha", app: A({}), eq: {}, x: -208, z: GZ - 99, face: 0, clip: N.idle, path: [[-210, GZ - 99], [-218, GZ - 98], [-224, GZ - 106], [-214, GZ - 104], [-200, GZ - 100], [-194, GZ - 96], [-204, GZ - 96]], speed: 2.2, say: ["Bati ponto na árvore!", "Você é grande porque comeu devagar?"] },
   // Tabuado: vilarejo do Brejo Fundo
   { id: "doralice", name: "Doralice", role: "Estalajadeira", novo: true, app: A({ female: true, hair: "swept", hair1: "#2a1e1a", hair2: "#5a443a", skin: "#8a5638", shirt: "#a8583a", pants: "#4a3a34" }), eq: { chest: "vestido", shoulders: "avental", feet: "botas-couro" }, x: 284, z: FZ + 122, face: 0, clip: N.sell, say: ["O quarto de baixo é mais barato. É o que molha.", "Limpe o pé. Depois limpe de novo."] },
   { id: "domicio", name: "Domício", role: "Boticário", novo: true, app: A({ beard: "short", hair: "calvo", hair1: "#6a6460", hair2: "#a8a098", skin: "#c88a60", shirt: "#5a7a7a", pants: "#3a4040" }), eq: { chest: "tunica", shoulders: "avental", feet: "botas-couro" }, x: 314, z: FZ + 122, face: 0, clip: N.sell, say: ["Coceira é bom sinal. Quer dizer que ainda tem sangue.", "Casca de ovo de jacaré, moída. Não pergunte."] },
@@ -253,7 +277,9 @@ interface Npc {
   pronto: boolean;
   casa: Casa | null; // quem trabalha dentro de casa só aparece pra quem entrou nela
   d: NpcDef;
-  rig: Rig;
+  grupo: THREE.Group;
+  rig: Rig | null; // null: morador que não é gente (`corpo`), desenhado como criatura
+  bicho: { v: CreatureView; sim: MonsterSim } | null;
   anim: Animator;
   art: Articulation;
   x: number;
@@ -295,7 +321,13 @@ export class Npcs {
     this.scene.add(rig.group);
   }
 
+  // morador com corpo de criatura: o desenho é o dos monstros, parado e de bem com a vida
+  private buildBicho(d: NpcDef) {
+    const sim = { tpl: { id: d.corpo!, levels: [1, 1], speed: d.speed ?? 1.4, windup: 1, scale: 1 }, level: 1, facing: d.face, pos: new THREE.Vector3(d.x, 0, d.z), state: "idle", t: 0, deadT: 0 } as unknown as MonsterSim, v = new CreatureView(sim, this.scene);
+    this.list.push({ pronto: true, casa: d.path ? null : casaEm(Math.round(d.x), Math.round(d.z)), d, grupo: v.group, rig: null, bicho: { v, sim }, anim: null!, art: null!, x: d.x, z: d.z, face: d.face, view: d.face, i: 0, wait: 0, sayT: 2 + Math.random() * 6, sayI: 0 });
+  }
   private build(d: NpcDef) {
+    if (d.corpo) return this.buildBicho(d);
     const rig = new Rig({ parts: EMPTY_PARTS, face: true });
     if (d.weapon) {
       rig.setWeapon(d.weapon[0], d.weapon[1]);
@@ -307,7 +339,7 @@ export class Npcs {
     anim.time = Math.random() * d.clip.dur;
     rig.group.scale.setScalar((d.scale ?? 1) * HERO_SCALE);
     this.scene.add(rig.group);
-    const n: Npc = { pronto: false, casa: d.path ? null : casaEm(Math.round(d.x), Math.round(d.z)), d, rig, anim, art: new Articulation(rig.bones, { springs: HERO_SPRINGS, fingers: true }), x: d.x, z: d.z, face: d.face, view: facing4(d.face), i: 0, wait: 0, sayT: 2 + Math.random() * 4, sayI: 0 };
+    const n: Npc = { pronto: false, casa: d.path ? null : casaEm(Math.round(d.x), Math.round(d.z)), d, grupo: rig.group, rig, bicho: null, anim, art: new Articulation(rig.bones, { springs: HERO_SPRINGS, fingers: true }), x: d.x, z: d.z, face: d.face, view: facing4(d.face), i: 0, wait: 0, sayT: 2 + Math.random() * 4, sayI: 0 };
     this.list.push(n);
     // o corpo é esculpido fora da linha principal: a pessoa aparece quando fica pronta, e o jogo não para
     esculpir(d.app, d.eq, LOD, false, (geo) => {
@@ -353,9 +385,9 @@ export class Npcs {
       const vis = dist < 65;
       const dentro = casas?.dentro?.c ?? null, em = (n.d.andar ?? 0) * PE_DIREITO, mesmo = !casas || (n.d.andar ?? 0) === casas.andar;
       const aqui = n.casa ? n.casa === dentro && casas!.ve(Math.round(n.x), Math.round(n.z), n.d.andar ?? 0) : true;
-      n.rig.group.visible = n.pronto && aqui && dist < 30 && vista(n.x, n.z); // fora da tela não se desenha
+      n.grupo.visible = n.pronto && aqui && dist < 30 && vista(n.x, n.z); // fora da tela não se desenha
       const show = n.pronto && !voando && dist < 15 && (n.casa ? aqui && mesmo : !dentro);
-      const top0 = 1.9 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0) + em;
+      const top0 = n.bicho ? n.bicho.v.topY + 0.1 + em : 1.9 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0) + em;
       const [top, tz] = headAt(n.z, top0);
       this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, tz), n.d.name, "#8fe0ff", show, "npc-tag");
       const mk = this.mark(n.d.id);
@@ -382,22 +414,27 @@ export class Npcs {
           }
         }
         const run = n.d.speed! > 2.5;
-        n.anim.play(moving ? (run ? GAIT.jog : N.walk) : n.d.clip === N.talk && near ? N.talk : N.idle, 0.2, moving && !run ? n.d.speed! / 1.12 : run ? 0.95 : 1, false);
+        if (!n.bicho) n.anim.play(moving ? (run ? GAIT.jog : N.walk) : n.d.clip === N.talk && near ? N.talk : N.idle, 0.2, moving && !run ? n.d.speed! / 1.12 : run ? 0.95 : 1, false);
       }
       if (near && !moving && n.d.clip !== N.guard && n.d.clip !== CLIPS.sit && n.d.clip !== N.sell) {
         const want = Math.atan2(player.x - n.x, player.z - n.z);
         n.face += Math.atan2(Math.sin(want - n.face), Math.cos(want - n.face)) * Math.min(1, dt * 4);
       }
       n.view += turnTo(n.view, moving ? n.face : facing4(n.face), dt * 10);
-      if (!n.rig.group.visible && !(n.d.say && n.sayT < 0)) continue; // nem se anima
-      n.anim.update(dt);
-      n.art.preUpdate(dt, moving || n.d.clip === CLIPS.sit ? 0 : 0.7);
-      n.rig.group.position.set(n.x, (n.d.y ?? 0) + em, n.z);
-      n.rig.group.rotation.set(0, n.view, 0);
-      n.rig.group.updateMatrixWorld(true);
-      n.art.postUpdate(dt);
-      n.rig.group.rotation.x = -LEAN * (n.d.clip === CLIPS.sit ? 0.7 : 1);
-      n.rig.face?.update(dt, "neutral");
+      if (!n.grupo.visible && !(n.d.say && n.sayT < 0)) continue; // nem se anima
+      if (n.bicho) {
+        const { v, sim } = n.bicho, ve = n.grupo.visible;
+        (sim.pos.x = n.x), (sim.pos.z = n.z), (sim.facing = n.view), v.update(dt), (n.grupo.position.y = (n.d.y ?? 0) + em), (n.grupo.visible &&= ve);
+      } else {
+        n.anim.update(dt);
+        n.art.preUpdate(dt, moving || n.d.clip === CLIPS.sit ? 0 : 0.7);
+        n.grupo.position.set(n.x, (n.d.y ?? 0) + em, n.z);
+        n.grupo.rotation.set(0, n.view, 0);
+        n.grupo.updateMatrixWorld(true);
+        n.art.postUpdate(dt);
+        n.grupo.rotation.x = -LEAN * (n.d.clip === CLIPS.sit ? 0.7 : 1);
+        n.rig!.face?.update(dt, "neutral");
+      }
       // fala solta em balão quando alguém passa perto
       if (n.d.say) {
         n.sayT -= dt;

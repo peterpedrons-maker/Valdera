@@ -81,7 +81,7 @@ function tocoAceso(S: Site) {
   for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) if (Math.hypot(i, j) < 4.7) S.block(X + i, Z + j + GZ, 0.5); sombra(S, X, Z, 7, 0.8);
   p.push(...ponto(X + 2.3, Z + R * 1.18, 0.12)); add(S, p); p.length = 0;
   // barracos em volta, um mais torto que o outro
-  barraco(S, cx - 27, cz + 9, 0.5, 1, 9211), barraco(S, cx + 24, cz - 14, -0.5, 0.95, 9212), barraco(S, cx + 27, cz + 8, -0.9, 1, 9213), barraco(S, cx - 12, cz + 17, 2.9, 0.9, 9214);
+  barraco(S, cx - 27, cz + 9, 0.5, 1, 9211), barraco(S, cx + 37, cz - 13, -0.6, 0.95, 9212), barraco(S, cx + 27, cz + 8, -0.9, 1, 9213), barraco(S, cx - 12, cz + 17, 2.9, 0.9, 9214);
   // sopa pro turno todo: caldeirão que era cadinho, colher que era pá, bancos que eram dormentes
   p.push(...cadinho(cx + 6, cz + 9.5, 1, 0.3), pau([cx + 6.5, 1.8, cz + 9.4], 1.6, 0.04, [0.2, 0, -0.4]), ferro(box(0.3, 0.36, 0.05), [cx + 6.2, 1.2, cz + 9.4])); for (let i = 0; i < 5; i++) { const an = i * 1.1 + 0.2; p.push(viga(1.5, 0.3, 0.34, [cx + 6 + Math.cos(an) * 3, 0.16, cz + 10 + Math.sin(an) * 2.4], [0, -an + 1.57, 0], DM, DMT, i)); } fogo(S, cx + 6, cz + 10.6, 0.7);
   // horta de cogumelo em carrinho velho (com etiqueta, e fila: aqui não se fura fila)
@@ -121,10 +121,10 @@ function boca(S: Site) {
 function cratera(S: Site) {
   const p: Geo[] = [], q: Geo[] = [], [cx, cz] = N.cratera, r = rng(9401);
   // sulcos em rosca no chão, terra virada na beirada, e o aço que ela perdeu
-  for (let k = 0; k < 3; k++) for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283, R = 6 + k * 3.6 + (i / 26) * 3.6; p.push(pc(box(1.9, 0.14, 0.5, 0.05), "#4a3830", [cx + Math.cos(a) * R, 0.03, cz + Math.sin(a) * R * 0.8], { surf: SURF.terra, top: "#7a5a48", r: [0, -a + Math.PI / 2, 0] })); }
+  { const volta: [number, number, number][] = Array.from({ length: 78 }, (_, i) => { const a = (i / 26) * 6.283, R = 5 + (i / 26) * 3.8; return [cx + Math.cos(a) * R, -0.1, cz + Math.sin(a) * R * 0.8]; }); p.push(tube(volta, volta.map((_, i) => 0.3 + Math.sin(i * 1.7) * 0.05), "#3a2e2c", "#6a5248", 6, 0, DETAIL.none), tube(volta.map(([a, b, c]) => [a + 0.7, b - 0.04, c + 0.5]), volta.map((_, i) => 0.22 + Math.sin(i * 2.3) * 0.05), "#4a3a34", "#7a6052", 6, 0, DETAIL.none)); }
   mole(S, p); p.length = 0;
   for (let i = 0; i < 30; i++) { const a = (i / 30) * 6.283, x = cx + Math.cos(a) * 18.4, z = cz + Math.sin(a) * 14.6; if (noCaminho(x, z + GZ, 2)) continue; p.push(matacao(x, 0.1, z, [1 + r() * 0.8, 0.8 + r() * 1.2, 1 + r() * 0.5], 9410 + i, "#5e4c44", "#a0806c")); }
-  for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.4, R = 11 + r() * 5; p.push(ferro(box(0.9 + r(), 0.08, 0.6 + r() * 0.5), [cx + Math.cos(a) * R, 0.08, cz + Math.sin(a) * R * 0.8], [r() * 0.3, r() * 6, r() * 0.3], LIGA, LIGAT)); }
+  for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.4, R = 11 + r() * 5; p.push(ferro(box(0.9 + r(), 0.08, 0.6 + r() * 0.5), [cx + Math.cos(a) * R, 0.08, cz + Math.sin(a) * R * 0.8], [r() * 0.3, r() * 6, r() * 0.3], "#5a2620", "#8a4438")); }
   p.push(...engrenagem(1.2, 0.26, [cx + 13, 0.7, cz - 8.6], [-0.9, 0.4, 0.2]), ...cano([[cx - 14, 0.3, cz + 7.6], [cx - 12, 0.4, cz + 8.6], [cx - 9.6, 0.2, cz + 8.8]], 0.2));
   // o andaime de quem tentou desligar: a escada chega onde ficava a alavanca
   p.push(...[-1, 1].flatMap((a) => [-1, 1].map((b) => pau([cx - 15 + a * 1.1, 1.7, cz - 8 + b * 0.9], 3.4, 0.09))), viga(2.6, 0.12, 2.2, [cx - 15, 3.3, cz - 8]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => viga(0.7, 0.07, 0.1, [cx - 15, 0.4 + i * 0.45, cz - 6.4 + i * -0.09])), ...[-1, 1].map((s) => pau([cx - 15 + s * 0.38, 1.7, cz - 6.6], 3.5, 0.045, [-0.2, 0, 0])), ferro(box(0.1, 0.9, 0.1), [cx - 14.4, 3.8, cz - 8], [0, 0, 0.6], MO, MOT), ...aviso(cx + 9, cz + 13.6, 0.1, "mao", 1.6), ...picareta(cx - 6, cz + 12.4, 0.8, true));

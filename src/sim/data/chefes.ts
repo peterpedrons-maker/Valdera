@@ -67,7 +67,7 @@ const L: Row[] = [
     g("arrasta", "Isto era meu!", "meia", 0.95, 1.25, "corte terra", "#ff6a5a", { r: 4, wave: [2, 0.7] }),
     g("contradanca", "Contradança", "x", 1, 1.3, "corte vento", "#ffb0a0", { r: 4, wave: [4, 0.5], f: FASE2 }),
   ], ph: [{ at: 0.6, say: "Em guarda!", rage: 15 }, { at: 0.3, say: "Por Altamonte!", rage: 35, call: ["desertor", 2] }] },
-  { id: "broca", name: "A Broca", title: "Os mineiros soltaram, ninguém prendeu", map: "Minas de Ferrovale", lv: 38, a: "bruto", mv: [
+  { id: "broca", name: "A Broca", title: "Os mineiros soltaram, ninguém prendeu", map: "Minas de Ferrovale", lv: 48, a: "bruto", mv: [
     g("perfurar", "Perfurar", "corredor", 1, 1.6, "terra", "#ffb070", { r: 8, go: "corre", every: D1 }),
     g("subsolo", "Debaixo de você", "area", 1.15, 1.5, "terra", "#c8a078", { r: 12, go: "cava", again: 2 }),
     g("desmoronar", "Desmoronamento", "chuva", 1.15, 1.3, "cai:estalactite", "#c8b0a0", { wave: [6, 0.32] }),

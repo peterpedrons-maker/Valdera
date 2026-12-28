@@ -89,11 +89,11 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
     if (i % 4000 === 0) yield;
     const x = Math.round((rnd() - 0.5) * (GHALF * 2 + 22)), lz = Math.round((rnd() - 0.5) * (GHALF * 2 + 22)), z = lz + GZ, f = mata(x, z);
     if (f < 0.3 || rnd() > f * 0.82 || quieto(x, lz) || !clear(x, z, 2)) continue;
-    const b = bioma(x, z), q = rnd();
-    if (b.waste > 0.5 ? q < 0.62 : q < 0.05) {
+    const q = rnd();
+    if (queimado(x, lz) > 0.45 ? q < 0.85 : q < 0.05) {
       const s = 1.2 + rnd() * 0.6;
       if (!grid.free(x, z, 0.5, 2.2)) continue;
-      if (q < (b.waste > 0.5 ? 0.3 : 0.03)) stumps.push(mtx(x, -0.05, z, 0.9 + rnd() * 0.4, rnd() * 6)), block(x, z, 0.35);
+      if (q < (queimado(x, lz) > 0.45 ? 0.42 : 0.03)) stumps.push(mtx(x, -0.05, z, 0.9 + rnd() * 0.4, rnd() * 6)), block(x, z, 0.35);
       else deads.push(mtx(x, -0.05, z, s, rnd() * 6.28)), block(x, z, 0.2 * s);
       shade(x, z, 1.4, 0.5);
       continue;
@@ -121,11 +121,11 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
   const slope = (x: number, z: number) => Math.hypot(terrainH(x + 1, z) - terrainH(x - 1, z), terrainH(x, z + 1) - terrainH(x, z - 1)) / 2;
   for (let i = 0; i < 29000; i++) {
     if (i % 4000 === 0) yield;
-    const x = Math.round((rnd() - 0.5) * GHALF * 2.05), lz = Math.round((rnd() - 0.5) * GHALF * 2.05), z = lz + GZ, w = bioma(x, z).waste;
-    if (rnd() > 0.007 + Math.max(0, slope(x, z) - 0.1) * 2.4 + mata(x, z) * 0.03 + w * 0.12 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
+    const x = Math.round((rnd() - 0.5) * GHALF * 2.05), lz = Math.round((rnd() - 0.5) * GHALF * 2.05), z = lz + GZ, w = queimado(x, lz);
+    if (rnd() > 0.007 + Math.max(0, slope(x, z) - 0.1) * 2.4 + mata(x, z) * 0.03 + w * 0.03 || quieto(x, lz) || !clear(x, z, 1.5)) continue;
     const s = rnd() < 0.06 ? 2 + rnd() * 1.3 : 0.5 + rnd() * 0.4;
     if ((s > 1 && spot(x, z)) || !grid.free(x, z, 0.7 * s, 0.8)) continue;
-    (w > 0.3 ? claras : rocks).add(mtx(x, -0.08, z, s * (w > 0.3 ? 0.8 : 1), rnd() * 6.28), rnd());
+    (w > 0.4 ? claras : rocks).add(mtx(x, -0.08, z, s * (w > 0.4 ? 0.8 : 1), rnd() * 6.28), rnd());
     block(x, z, Math.max(0.35, 0.68 * s)), shade(x, z, 1.5 * s, 0.75), bare(x, z, 0.7 * s);
   }
   // onde a mata da beirada deixou vão, pedra e moita fecham
@@ -148,7 +148,7 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
       low.add(kind, mtx(X, -0.05, Z, s, rnd() * 6.28)), block(X, Z, 0.4), shade(X, Z, 1.1 * s, 0.6), bare(X, Z, 0.5 * s);
     };
     if (queimado(x, z - GZ) > 0.55) return q < 0.16 ? low.add("cinza", m) : undefined; // no queimado, só uns fiapos
-    if (b.waste > 0.5) return q < 0.35 ? low.add("capim2", m) : undefined;
+    if (b.waste > 0.2) return q < 0.35 ? low.add("capim2", m) : undefined;
     if (mata(x, z) > 0.35) return q < 0.42 ? low.add("fern", m) : q < 0.56 ? thick("bushVerde") : q < 0.6 ? void shrooms.push(m) : low.add("capim", m);
     if (u.d > 0.3) return low.add("amarela", m);
     if (q < 0.4) low.add("capim", m);
@@ -186,7 +186,7 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
   yield;
   const { ground, grass } = yield* solo.fecha(
     g,
-    { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: zeroB, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#a88a54"), shade: tom("#84693f"), dry: tom("#c8946a"), forest: tom("#5e5a3c"), olive: tom("#94784a"), moss: tom("#7e7446") } },
+    { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: zeroB, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#887a50"), shade: tom("#6a6240"), dry: tom("#a4845a"), lush: tom("#6e7a46"), forest: tom("#4e5036"), olive: tom("#866a46"), moss: tom("#4a4248"), waste: tom("#6c5646") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: zeroB, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_G[0], z: CHEGADA_G[1] },
     -0.6, 88,
