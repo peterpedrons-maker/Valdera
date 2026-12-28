@@ -24,12 +24,13 @@ const paBrasa = (h: V3): Prim[] => [
   ...[[-0.05, 0.53, 0.04], [0.045, 0.55, 0.045], [0.0, 0.62, 0.042], [-0.055, 0.64, 0.034], [0.06, 0.65, 0.032]].map(([x, z, r], i) => ell(V(h, x, 0.024, z), [r, r * 0.8, r], i % 2 ? "#e2560e" : BR, 0.004)), ell(V(h, 0.01, 0.055, 0.585), [0.022, 0.018, 0.022], BRC, 0.004),
 ];
 // porta de fornalha usada de escudo: redonda, com a grade ainda quente e a dobradiça arrancada
+// (o antebraço vai dobrado: a frente do escudo é o lado de baixo da escultura)
 const portaForno = (h: V3): Prim[] => {
-  const c = V(h, 0.03, 0.04, 0.12), R = 0.3;
+  const o = V(h, 0.02, -0.13, 0.02), R = 0.31, q = (x: number, y: number, n: number): V3 => [o[0] + x, o[1] - n, o[2] + y], anel = (r0: number, r: number, n: number, col: string): Prim[] => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 2 * PI, b = ((i + 1) / 20) * 2 * PI; return cone(q(sin(a) * r0, cos(a) * r0, n), q(sin(b) * r0, cos(b) * r0, n), r, r, col, 0.003); });
   return [
-    cone(V(c, 0, 0, -0.022), V(c, 0, 0, 0.02), R, R * 0.985, FED, 0.003, RETO), ...aro(c, R * 0.95, 0.03, FE, 0.003, 22), cone(V(c, 0, 0, 0.02), V(c, 0, 0, 0.034), R * 0.66, R * 0.62, "#5a5058", 0.003, RETO),
-    ...[-0.11, -0.037, 0.037, 0.11].map((x) => box(V(c, x, 0, 0.04), [0.017, 0.12 - abs(x) * 0.35, 0.008], BR, 0.004, [0, 0, 0], 0.001)), ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * 2 * PI; return ell(V(c, sin(a) * R * 0.83, cos(a) * R * 0.83, 0.028), [0.02, 0.02, 0.014], LT, 0.001); }),
-    ...[0.12, -0.12].flatMap((y) => [box(V(c, R * 0.98, y, 0), [0.06, 0.035, 0.024], FED, 0.008), cone(V(c, R * 1.16, y - 0.04, 0), V(c, R * 1.16, y + 0.04, 0), 0.022, 0.022, LT, 0.002)]), cone(V(c, -R * 0.6, -0.05, 0.05), V(c, -R * 0.6, 0.05, 0.05), 0.016, 0.016, LTT, 0.002),
+    cone(q(0, 0, -0.022), q(0, 0, 0.022), R, R * 0.985, FED, 0.003, RETO), ...anel(R * 0.96, 0.028, 0, FE), cone(q(0, 0, 0.02), q(0, 0, 0.036), R * 0.66, R * 0.62, "#5a5058", 0.003, RETO),
+    ...[-0.11, -0.037, 0.037, 0.11].map((x) => box(q(x, 0, 0.04), [0.018, 0.009, 0.12 - abs(x) * 0.35], BR, 0.004, [0, 0, 0], 0.001)), ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * 2 * PI; return ell(q(sin(a) * R * 0.82, cos(a) * R * 0.82, 0.028), [0.022, 0.016, 0.022], LT, 0.001); }),
+    ...[0.12, -0.12].flatMap((y) => [box(q(R * 0.98, y, 0), [0.06, 0.024, 0.035], FED, 0.008), cone(q(R * 1.16, y - 0.04, 0), q(R * 1.16, y + 0.04, 0), 0.022, 0.022, LT, 0.002)]), cone(q(-R * 0.6, -0.05, 0.05), q(-R * 0.6, 0.05, 0.05), 0.016, 0.016, LTT, 0.002),
   ];
 };
 const foguista = (): Def => gob({
@@ -135,8 +136,8 @@ const demonio = (o: Dem) => (y: number): Prim[] => {
     ...both((s) => [cone(P([0.015 * s, 0.13, 0.155]), P([0.135 * s, 0.2, 0.06]), 0.034, 0.024, d, 0.02), ell(P([0.095 * s, 0.07, 0.075]), [0.045, 0.036, 0.05], l, 0.035), cone(P([0.12 * s, 0.1, -0.02]), P([0.25 * s, 0.13, -0.09]), 0.04, 0.005, c, 0.014, { sz: 0.6 } as Partial<Prim>), ell(P([0.022 * s, 0.07, 0.185]), [0.02, 0.016, 0.018], c, 0.01), paint(ell(P([0.024 * s, 0.062, 0.196]), [0.011, 0.009, 0.01], BR))]),
     ...glowEyes(0.064, y + 0.128, 0.128, r, BRC),
     // boca: a brasa aparece atrás dos dentes
-    ...boca.slice(1).map((b, i) => carve(cone(boca[i], b, 0.02 + 0.011 * sin((i / 12) * PI), 0.02 + 0.011 * sin(((i + 1) / 12) * PI), c), 0.006)), ...boca.slice(1).map((b, i) => paint(cone(boca[i], b, 0.026, 0.026, "#e2560e"))),
-    ...boca.slice(1, 12).flatMap((b, i) => [cone([b[0], b[1] + 0.022, b[2] + 0.004], [b[0], b[1] - 0.012 - (i % 3 === 1 ? 0.016 : 0), b[2] + 0.012], 0.0105, 0.002, IV, 0.002), ...(i % 2 ? [cone([b[0], b[1] - 0.026, b[2] + 0.002], [b[0], b[1] + 0.006, b[2] + 0.012], 0.0095, 0.002, IV, 0.002)] : [])]),
+    ...boca.slice(1).map((b, i) => carve(cone(boca[i], b, 0.02 + 0.011 * sin((i / 12) * PI), 0.02 + 0.011 * sin(((i + 1) / 12) * PI), c), 0.006)), ...boca.slice(1).map((b, i) => paint(cone(V(boca[i], 0, 0, -0.014), V(b, 0, 0, -0.014), 0.026, 0.026, "#e2560e"))),
+    ...boca.slice(1, 12).flatMap((b, i) => [cone([b[0], b[1] + 0.026, b[2] + 0.016], [b[0], b[1] - 0.012 - (i % 3 === 1 ? 0.02 : 0), b[2] + 0.024], 0.0125, 0.002, IV, 0.002), ...(i % 2 ? [cone([b[0], b[1] - 0.032, b[2] + 0.012], [b[0], b[1] + 0.008, b[2] + 0.022], 0.0115, 0.002, IV, 0.002)] : [])]),
     ...both((s) => chifre([P([0.085 * s, 0.2, 0.01]), P([0.19 * s, 0.3, -0.04]), P([0.27 * s, 0.27, -0.16]), P([0.29 * s, 0.13, -0.14]), P([0.3 * s, 0.09, -0.01])], 0.05, "#a89478", "#e8dcc0", 14)),
     ...(o.fogo ? Array.from({ length: 9 }, (_, i) => { const x = (i % 3 - 1) * 0.05, z = 0.05 - Math.floor(i / 3) * 0.075; return cone(P([x, 0.23, z]), P([x * 1.6, 0.4 + (i % 2) * 0.09 - abs(i % 3 - 1) * 0.05, z - 0.09]), 0.05, 0.004, i % 3 === 1 ? BRC : i % 2 ? "#ff6a1a" : BR, 0.014); }) : [cone(P([0, 0.24, 0]), P([0, 0.36, -0.06]), 0.036, 0.004, "#ff6a1a", 0.01), cone(P([0.03, 0.24, -0.03]), P([0.05, 0.33, -0.1]), 0.028, 0.004, BR, 0.01)]),
   ];
@@ -150,7 +151,7 @@ const asaDem = (s: number, y: number, z: number, L: number): Bone[] => { const a
 ]; };
 function diabrete(): Def {
   const c = "#c24a2a", d = "#6e1f1a", l = "#f0a25e", b = biped({
-    c, d, l, belly: 0.7, T: [0.17, 0.27, 0.135], leg: 0.23, lr: 0.058, arm: [0.44, 0.055, 0.044], hand: 0.066, garra: 0.035, neck: 0.06, hs: 1.42, voxel: 0.0138, fino: { 2: 0.55 }, verruga: 0, scale: 1.0, glow: "#3a0c00", couro: 15, head: demonio({ c, d, l, olho: 0.044 }),
+    c, d, l, belly: 0.7, T: [0.17, 0.27, 0.135], leg: 0.23, lr: 0.058, arm: [0.37, 0.052, 0.042], hand: 0.062, garra: 0.035, neck: 0.06, hs: 1.42, voxel: 0.0138, fino: { 2: 0.55 }, verruga: 0, scale: 1.0, glow: "#3a0c00", couro: 15, head: demonio({ c, d, l, olho: 0.044 }),
     body: (g) => [ring([0, g.hip + 0.05, 0], g.W * 0.92, 0.022, "#3a2420", 0.004, { sz: 0.85 } as Partial<Prim>), ell([0, g.hip - 0.02, g.D * 0.95], [0.07, 0.09, 0.03], "#5a3428", 0.01), ...((e) => [ell([e[0], e[1], e[2] + 0.012], [0.03, 0.04, 0.012], LT, 0.003)])(g.em(0, g.hip + 0.05))],
     jeito: { modo: "punho", peso: 0.55, manias: ["coca", "espia", "nuca", "fareja"] }, mais: () => [...rabo([0, 0.24, -0.1], 0.5, 0.032, c), ...asaDem(1, 0.44, -0.09, 0.46), ...asaDem(-1, 0.44, -0.09, 0.46)],
   });
@@ -164,7 +165,7 @@ function diabrete(): Def {
 // ---- Fornalho: a barriga é uma fornalha, com porta e tudo
 function fornalho(): Def {
   const c = "#5a3630", d = "#2c1a1a", l = "#a85a3a", b = biped({
-    c, d, l, belly: 0.95, T: [0.44, 0.72, 0.32], leg: 0.56, lr: 0.15, arm: [0.94, 0.17, 0.145], hand: 0.15, garra: 0.11, neck: 0.14, hs: 1.28, voxel: 0.02, fino: { 2: 0.56 }, scale: 1.72, verruga: 0, glow: "#4a1200", couro: 15, top: 1.95, head: demonio({ c, d, l, fogo: true, olho: 0.036 }), tex: { [FED]: 7, [FE]: 7, [LT]: 3 },
+    c, d, l, belly: 0.95, T: [0.44, 0.72, 0.32], leg: 0.56, lr: 0.15, arm: [0.94, 0.17, 0.145], hand: 0.15, garra: 0.11, neck: 0.14, hs: 1.28, voxel: 0.02, fino: { 2: 0.56 }, scale: 1.72, verruga: 0, vestido: true, glow: "#4a1200", couro: 15, top: 1.95, head: demonio({ c, d, l, fogo: true, olho: 0.036 }), tex: { [FED]: 7, [FE]: 7, [LT]: 3 },
     body: (g) => {
       const e = g.em(0, g.hip + 0.25), z = e[2], y = e[1], R = 0.235, r = dado(5);
       return [
@@ -174,8 +175,9 @@ function fornalho(): Def {
         // a porta, aberta, pendurada numa dobradiça só
         cone([R * 1.24, y - 0.02, z + 0.06], [R * 1.27, y - 0.02, z + 0.1], R * 0.8, R * 0.76, FED, 0.004, RETO), cone([R * 1.27, y - 0.02, z + 0.1], [R * 1.28, y - 0.02, z + 0.115], R * 0.5, R * 0.48, FE, 0.003, RETO), cone([R * 1.02, y - 0.05, z + 0.05], [R * 1.02, y + 0.05, z + 0.05], 0.026, 0.026, LT, 0.003),
         // rachaduras com o fogo aparecendo, e basalto no ombro
-        ...Array.from({ length: 15 }, () => { const x = (r() * 2 - 1) * g.W * 0.8, yy = g.hip + 0.3 + r() * 0.42, q = g.em(x, yy, r() < 0.45), w = g.em(x + (r() - 0.5) * 0.14, yy + 0.07 + r() * 0.06, q[2] < 0); return paint(cone(q, w, 0.012, 0.007, r() < 0.4 ? BRC : "#ff7a1a", 0)); }),
-        ...both((s) => [[0, 0.1, 0.26], [0.09, 0.06, 0.2], [-0.07, 0.03, 0.16], [0.03, -0.09, 0.18]].map(([x, zz, h]) => cone([(g.W * 0.92 + x) * s, g.sh + 0.05, zz], [(g.W * 1.02 + x * 1.7) * s, g.sh + 0.1 + h, zz * 1.4 - 0.05], 0.066, 0.008, d, 0.012, { fac: 5, reto: true } as Partial<Prim>))), ...loin("#3a2a28", "#241a1a")(g)];
+        ...Array.from({ length: 15 }, () => { const x = (r() * 2 - 1) * g.W * 0.8, yy = g.hip + 0.3 + r() * 0.42, q = g.em(x, yy, r() < 0.45), w = g.em(x + (r() - 0.5) * 0.14, yy + 0.07 + r() * 0.06, q[2] < 0); return paint(cone(q, w, 0.02, 0.01, r() < 0.4 ? BRC : "#ff7a1a", 0)); }),
+        ...both((s) => [[0.42, -0.06, 0.2, 0.11], [0.2, -0.2, 0.15, 0.09], [0.66, -0.22, 0.14, 0.1], [0.16, 0.0, 0.12, 0.07]].map(([x, yy, w, hh]) => { const q = g.em(g.W * x * s, g.sh + yy); return box([q[0], q[1], q[2] + 0.004], [w * 0.62, hh * 0.72, 0.035], d, 0.03, [-0.2, 0.5 * x * s, (x - 0.3) * -0.7 * s], 0.012); })),
+        ...both((s) => [[0, 0.1, 0.26], [0.09, 0.06, 0.2], [-0.07, 0.03, 0.16], [0.03, -0.09, 0.18]].map(([x, zz, h]) => cone([(g.W * 0.92 + x) * s, g.sh + 0.05, zz], [(g.W * 1.02 + x * 1.7) * s, g.sh + 0.1 + h, zz * 1.4 - 0.05], 0.075, 0.008, d, 0.03))), ...loin("#3a2a28", "#241a1a")(g)];
     },
     arms: (s, _a, e, h) => [bracelete(e, h, 0.52, 0.86, 0.156, 0.146, FED), ...[0.56, 0.82].map((t) => ring(entre(e, h, t), 0.152, 0.02, FE, 0.003)), ...[0, 1, 2].flatMap((i) => aro(V(entre(e, h, 0.84), 0.16 * s, -0.05 - i * 0.062, 0), 0.034, 0.012, FE, 0.002, 9)), ...[0.1, 0.3].map((t) => paint(cone(V(entre(e, h, t), 0.1 * s, 0.03, 0.1), V(entre(e, h, t + 0.16), 0.11 * s, 0, 0.08), 0.013, 0.008, "#ff7a1a", 0)))],
     jeito: { modo: "punho", peso: 1.35, manias: ["ombro", "fareja", "estala"] }, mais: () => rabo([0, 0.56, -0.26], 1.25, 0.085, c),
@@ -206,7 +208,7 @@ function lacraia(o: Lac): { d: Def; F: number[]; T: number[]; P: [number, number
   const gomo = (i: number): Prim[] => { const r = larg(i), q = z(i), e = i % 2 ? c : mistura(c, d, 0.22); return [
     ell([0, y, q], [r * 0.86, r * 0.62, sl * 0.62], d, 0.02), ell([0, y - r * 0.24, q], [r * 0.7, r * 0.4, sl * 0.56], o.b, 0.03),
     // placa: cobre o gomo de trás, com a beirada clara e gasta
-    ell([0, y + r * 0.16, q - sl * 0.04], [r * 1.02, r * 0.62, sl * 0.66], e, 0.008), carve(ell([0, y - r * 0.62, q], [r * 1.3, r * 0.5, sl], e), 0.01), ell([0, y + r * 0.08, q - sl * 0.52], [r * 0.99, r * 0.56, sl * 0.13], l, 0.012), ...both((s) => [cone([r * 0.86 * s, y + r * 0.02, q - sl * 0.1], [r * 1.24 * s, y - r * 0.02, q - sl * 0.52], r * 0.2, r * 0.02, e, 0.014)]),
+    ell([0, y + r * 0.16, q - sl * 0.04], [r * 1.02, r * 0.62, sl * 0.66], e, 0.008), carve(ell([0, y - r * 0.62, q], [r * 1.3, r * 0.5, sl], e), 0.01), ell([0, y + r * 0.1, q - sl * 0.52], [r * 1.01, r * 0.58, sl * 0.14], mistura(c, "#e8b898", 0.5), 0.01), ...both((s) => [cone([r * 0.86 * s, y + r * 0.02, q - sl * 0.1], [r * 1.24 * s, y - r * 0.02, q - sl * 0.52], r * 0.2, r * 0.02, e, 0.014)]),
     paint(ell([0, y + r * 0.72, q], [r * 0.12, r * 0.2, sl * 0.6], d)), ...(o.rebite ? both((s) => [0.32, 0.68].flatMap((x) => [ell([r * x * s, y + r * (0.76 - x * x * 0.42), q + sl * 0.2], [r * 0.075, r * 0.06, r * 0.075], LTT, 0.004)])) : []), ...both((s) => [paint(ell([r * 0.9 * s, y - r * 0.12, q + sl * 0.1], [r * 0.1, r * 0.09, sl * 0.12], "#ff8a3a"))]),
   ]; };
   bones.push({ at: [0, y, 0], parent: -1, prims: gomo(0) });
@@ -225,8 +227,8 @@ function lacraia(o: Lac): { d: Def; F: number[]; T: number[]; P: [number, number
   for (const s of [1, -1]) { const a: V3 = [R * 0.34 * s, y + R * 0.3, hz + sl * 0.5], m: V3 = [R * 1.1 * s, y + R * 1.1, hz + sl * 1.5], e: V3 = [R * 2.0 * s, y + R * 0.9, hz + sl * 2.9]; ANT.push(bones.length); bones.push({ at: a, parent: F[nf], prims: chain([a, entre(a, m, 0.5), m], R * 0.1, R * 0.07, l, 0.006) }, { at: m, parent: bones.length, prims: chain([m, entre(m, e, 0.5), e], R * 0.07, R * 0.012, l, 0.006) }); }
   // pernas
   const pes: { u: number; l: number; i: number; s: number }[] = [];
-  for (let i = -nt; i < nf; i++) for (const s of [1, -1]) { const r = larg(i), h: V3 = [r * 0.72 * s, y - r * 0.12, z(i)], k: V3 = [r * 1.72 * s, y + r * 0.34, z(i) + sl * 0.06], f: V3 = [r * 2.35 * s, 0.01, z(i) - sl * 0.1], pai = i >= 0 ? F[i] : T[-i], u = bones.length; pes.push({ u, l: u + 1, i, s });
-    bones.push({ at: h, parent: pai, prims: [cone(h, k, r * 0.17, r * 0.12, l, 0.01), ell(k, [r * 0.14, r * 0.14, r * 0.14], c, 0.008)] }, { at: k, parent: u, prims: [cone(k, entre(k, f, 0.55), r * 0.12, r * 0.085, c, 0.008), cone(entre(k, f, 0.55), f, r * 0.08, 0.004, TI, 0.006)] }); }
+  for (let i = -nt; i < nf; i++) for (const s of [1, -1]) { const r = larg(i), h: V3 = [r * 0.72 * s, y - r * 0.12, z(i)], k: V3 = [r * 1.75 * s, y + r * 0.5, z(i) + sl * 0.12], f: V3 = [r * 2.75 * s, 0.01, z(i) - sl * 0.2], pai = i >= 0 ? F[i] : T[-i], u = bones.length; pes.push({ u, l: u + 1, i, s });
+    bones.push({ at: h, parent: pai, prims: [cone(h, k, r * 0.2, r * 0.14, l, 0.01), ell(k, [r * 0.17, r * 0.17, r * 0.17], c, 0.008)] }, { at: k, parent: u, prims: [cone(k, entre(k, f, 0.6), r * 0.14, r * 0.1, l, 0.008), cone(entre(k, f, 0.6), f, r * 0.095, 0.004, TI, 0.006)] }); }
   const de: Def = {
     bones, voxel: o.voxel, blend: 0.02, k: 0.012, top: y + R * 1.5, scale: o.scale, lean: 0.06, stride: o.passo, pele: [c, d, l, mistura(c, d, 0.22)], dorso: 0.18, tex: (h) => (h === LTT ? 3 : [c, l, d, mistura(c, d, 0.22)].includes(h) ? 7 : 0),
     anat: { tipo: "livre", novos: [], pesos: () => (g) => [[g, 1]] },
@@ -252,9 +254,9 @@ function lacraia(o: Lac): { d: Def; F: number[]; T: number[]; P: [number, number
   };
   return { d: articula(de), F, T, P, ANT };
 }
-const lacraiaFerro = (): Def => lacraia({ nf: 3, nt: 6, sl: 0.2, R: 0.17, c: "#94604a", d: "#4a302a", l: "#d8a488", b: "#c8a890", olho: "#ffd84a", scale: 1.3, voxel: 0.0135, rebite: false, passo: 0.62 }).d;
+const lacraiaFerro = (): Def => lacraia({ nf: 3, nt: 5, sl: 0.2, R: 0.205, c: "#6a5a62", d: "#382e36", l: "#d07a42", b: "#c89a78", olho: "#ffd84a", scale: 1.24, voxel: 0.0135, rebite: false, passo: 0.62 }).d;
 function milRebites(): Def {
-  const { d, F, T, P } = lacraia({ nf: 5, nt: 10, sl: 0.27, R: 0.27, c: "#7a4a40", d: "#3a2624", l: "#d09a80", b: "#b8947e", olho: "#ffb83a", scale: 1.78, voxel: 0.0185, rebite: true, passo: 0.95 });
+  const { d, F, T, P } = lacraia({ nf: 5, nt: 9, sl: 0.29, R: 0.36, c: "#55495a", d: "#2a222c", l: "#dc7034", b: "#c88a5e", olho: "#ffb83a", scale: 1.6, voxel: 0.0195, rebite: true, passo: 1.1 });
   // ergue a frente do corpo em arco: `a` por gomo, e a cabeça olha pra frente
   const arco = (p: Pose, a: number, cab: number, y = 0) => { for (let i = 1; i < F.length; i++) p.B[F[i]].rotation.x = i === F.length - 1 ? cab : a, (p.B[F[i]].rotation.y += y); }, pinca = (p: Pose, a: number) => (E(p.B[P[0]], 0, a, 0), E(p.B[P[1]], 0, -a, 0)), solto = (s: number) => sm(s / 0.3), volta = (s: number) => 1 - sm((s - 0.62) / 0.38);
   const act = (dur: number, f: (p: Pose, w: number, s: number) => void, o: Partial<Act> = {}): Act => ({ dur, f, ...o });
