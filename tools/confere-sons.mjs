@@ -107,6 +107,9 @@ const conta = {};
     for (const [id, l] of Object.entries(MEC_CHEFE)) for (const d of l) { MONSTERS[id]?.phases || diz(`mecânica de "${id}": chefe não existe`); if (d.faz.length > 62) diz(`mecânica "${d.nome}": a ordem não cabe na tela (${d.faz.length} letras)`); }
     for (const [k, r] of Object.entries(MEC_SOM)) for (const [id] of receita(r)) temSom(id) || diz(`som de mecânica "${k}": falta a gravação "${id}"`);
   }
+  // todo monstro tem rosto na folha de retratos (barra do alvo, barra do chefe, lista de perto). Mesma conta de `faceOf` em Game.ts
+  const at = JSON.parse(fs.readFileSync("src/atlas.json", "utf8")), rosto = (t) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.rare && !t.lider ? t.id : t.body ?? t.id);
+  for (const t of Object.values(MONSTERS)) rosto(t) in at.retratos.map || rosto(t) in at.bichos.map || diz(`monstro "${t.id}" sem rosto: rode \`node tools/icones.mjs bichos\` com o \`npm run dev\` no ar`);
   // toda gravação usada tem página de origem e autor em CREDITOS.md
   const R = JSON.parse(fs.readFileSync("tools/sons.json", "utf8")), cred = fs.readFileSync("CREDITOS.md", "utf8"), fontes = new Set();
   for (const v of Object.values(R.sons)) for (const c of v[3]) for (const l of c) fontes.add(l[0]);

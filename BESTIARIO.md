@@ -32,7 +32,8 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
 
 ## Barra de vida de chefe
 
-Todo chefe (`boss: true`) tem a vida dele **no topo da tela**, grande, com rosto, nome, nível e porcentagem. Ela aparece quando a luta começa e fica até o fim, mesmo que o alvo marcado seja um ajudante. Os riscos na barra são as viradas de fase. A ordem da mecânica sai logo embaixo. É automático (`Game.luta` e `Luta` em `ui/Hud.tsx`): chefe novo já nasce com ela.
+Todo chefe (`boss: true`) tem a vida dele **no topo da tela**, grande, com rosto, nome, nível e porcentagem. Ela aparece quando a luta começa e fica até o fim, mesmo que o alvo marcado seja um ajudante. Os riscos na barra são as viradas de fase. A ordem da mecânica sai logo embaixo. É automático (`Game.luta` e `Luta` em `ui/Hud.tsx`): chefe novo já nasce com ela. Só o rosto
+precisa ser gerado: `node tools/icones.mjs bichos` a cada leva de monstro (`npm run sons` barra quem ficou sem).
 
 ## Mecânica de chefe (todo chefe tem a sua)
 
