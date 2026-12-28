@@ -124,7 +124,7 @@ de cada classe:
 | 25 | **Carcereiro** | Resistência | Esconderijo dos Bandidos |
 | 28 | **Forasteiro** | Força | Fortim Abandonado |
 | 32 | **Vigia** | Resistência | Serraria Velha |
-| 35 | **Caçada** | Crítico | Casulos do Breu |
+| 35 | **Caçada** | Crítico | Casulos do Breu e Moinho Submerso |
 | 38 | **Desertor** | Força | Castelo dos Desertores |
 | 42 | **Salineiro** | Resistência | Templo Afundado |
 | 45 | **Saqueador** | Força | Forte dos Saqueadores |
@@ -177,6 +177,7 @@ comum, cada arma de masmorra tem um oitavo da chance de uma peça comum, e cada 
 | 24 | **do Coveiro** | O Coveiro-Mor | Ferro preto em forma de caixão e lampião verde | Vida | Vida |
 | 25 | **do Cofre** | Esconderijo dos Bandidos | Aço azulado, segredo de latão, lâmina com dente de chave | +8% dano crítico | Bloqueio |
 | 33 | **de Ferrovale** | Poços de Ferrovale | Blocos, rebites, cobre e engrenagem | +3,5% penetração | Defesa |
+| 34 | **da Cordoaria** | Casulos do Breu | Aço claro em forma de lançadeira, chifre de cervo, fio de aranha enrolado, guizo com feltro vermelho | +10% dano crítico | Esquiva |
 | 35 | **da Tecelã** | A Tecelã | Fina e roxa, com patas de aranha e seda | +4% velocidade de ataque | Esquiva |
 | 40 | **do Castelo** | Castelo dos Desertores | Esmalte branco, ouro e coroa | +2% taxa crítica | Bloqueio |
 | 40 | **do Galhada** | O Galhada | Osso, chifre, musgo e seiva | Vida e regeneração | Vida e regeneração |
@@ -505,7 +506,7 @@ por um, chamando com a boca: é o **Uivo**. Trouxe trinta e nove machados e nenh
 quinze continuam prontos no pátio da serraria. O acampamento seguro é o **Pouso da Lanterna** (Otília, filha do vigia, o lampianeiro
 Irineu, a catadora Celina, o soldado Nestor, o carpinteiro Caetano, ferreiro, boticária e carroceiro). Chega-se a pé pela **estrada da
 madeira**, a leste da Baixada, depois da Vala da Febre. A saída do sul afundou no barro, e uma passagem de tábua, nova, leva ao Brejo Fundo. A **Serraria Velha** (porta pregada
-por dentro) e os **Casulos do Breu** (cortina de fio na garganta do leste) estão à vista: na Serraria se entra pela bica da serragem, e os Casulos seguem fechados até virarem masmorra. Debaixo da
+por dentro) e os **Casulos do Breu** (cortina de fio na garganta do leste) estão à vista: na Serraria se entra pela bica da serragem, e nos Casulos pelo rasgo da cortina. Debaixo da
 mata é sempre meia-luz: os lampiões e os cogumelos acesos iluminam o dia inteiro (`breu` em `terras.ts`).
 
 | | Brejo Fundo | Nível | Quem | Rende mais |
@@ -657,7 +658,7 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 | 24 | Esconderijo dos Bandidos ✅ | Morro dos Ogros | E | Armas precisas, conjunto Carcereiro |
 | 27 | Fortim Abandonado ✅ | Morro dos Ogros | D | Conjunto Forasteiro, Cinzel (Baixo e Médio) |
 | 30 | Serraria Velha ✅ | Mata do Breu | G | Aço em quantidade, conjunto Vigia |
-| 33 | Casulos do Breu | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
+| 33 | Casulos do Breu ✅ | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
 | 35 | Moinho Submerso ✅ | Brejo Fundo | D | Cinzel (Médio) |
 | 37 | Poços de Ferrovale | Minas de Ferrovale | E | Armas pesadas |
 | 39 | Castelo dos Desertores | Campos de Altamonte | E | Escudos, conjunto Desertor |
@@ -783,6 +784,25 @@ serragem seca. É por isso que se vem.
 
 As missões são do carpinteiro Caetano, no Pouso da Lanterna: Tibúrcio, Barroso, Dorvalina (dá o capacete da Vigia) e Olegário (dá dois Cinzéis
 Médios).
+
+### Casulos do Breu ✅ (33 a 35, especialidade: arcos e bestas)
+
+**A história:** corda de arco comum afrouxa na chuva. A do império não afrouxava: era fio de aranha do Breu, torcido na cordoaria da Casa da
+Caçada, dentro desta garganta. O trato era um cervo por semana para cada aranha, e ela dava o fio. Quando os quarenta lenhadores da derrubada
+passaram a cortar dia e noite, os cervos foram embora. As aranhas já tinham aprendido que lampião é quem traz a comida, e naquela noite havia
+quarenta acesos na mata. Mestra Leocádia mandou apagar todos, sem tempo de explicar. **Nenhum lenhador foi comido. No escuro, nenhum achou a
+volta.** Os dezoito caçadores voltaram para buscar e foram sendo mordidos. O veneno faz dormir e o fio guarda, então combinaram um turno: um
+vela um ano, acorda o próximo e dorme. Dezessete cumpriram. Leocádia era a última, e há quarenta e três anos não acorda o primeiro, porque quem
+acordar vai perguntar pelos quarenta. O Valente caiu numa armadilha, e foi ela quem estancou, enrolou e pendurou o lampião dele na entrada.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. A cordoaria | A cortina rasgada, dezoito luvas na fila, a carreira do tamanho da corda com o rastro de quem anda de costas, as rocas, a sala dos arcos e o cervo de treino | Aranhiços, cordoeiras, carretéis soltos, caçadores que dormem | **Gaspar**, na ponta da carreira |
+| 2. O viveiro | As baias com placa de nome, vinte e duas bocas de ferro viradas para dentro, a bota do Valente, dezoito luvas de renda em roda, a despensa sem cervo, os ovos sem tratador | Armadeiros, perdigueiros, aranhiços | **Quirino**, no meio das armadilhas, e **A Rendeira**, na roda de luvas |
+| 3. O dormitório | O quadro do turno parado na última placa, quarenta e três riscos da mesma mão, o mapa da busca, dezoito leitos, o Valente enfaixado, os quarenta lampiões limpos | Mal-acordados, caçadores que dormem | **Mestra Leocádia**, na frente dos lampiões |
+
+As missões são do Nestor (Gaspar, Quirino e a Rendeira: dá as luvas e o peito da Caçada, e o Valente acorda) e do Irineu, que acende os lampiões
+(Leocádia: dá dois Cinzéis Médios e a resposta que ele procurava).
 
 ### Moinho Submerso ✅ (34 a 37, desafio)
 

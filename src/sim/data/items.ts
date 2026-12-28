@@ -113,6 +113,7 @@ const TEMAS: Tema[] = [
   { key: "coveiro", de: "do Coveiro", level: 24, variant: 33, fonte: "covil", plus: (L) => ({ hpMax: 3 * L }), shield: (L) => ({ hpMax: 4 * L }), onde: "Coveiro-Mor" },
   { key: "cofre", de: "do Cofre", level: 25, variant: 40, fonte: "masmorra", plus: () => ({ critDmg: 8 }), shield: () => ({ block: 1.5 }), onde: "Esconderijo dos Bandidos" },
   { key: "ferrovale", de: "de Ferrovale", level: 33, variant: 35, fonte: "masmorra", plus: () => ({ pen: 3.5 }), shield: (L) => ({ def: 0.35 * L }), onde: "Poços de Ferrovale" },
+  { key: "cordoaria", de: "da Cordoaria", level: 34, variant: 51, fonte: "masmorra", plus: () => ({ critDmg: 10 }), shield: (L) => ({ eva: 0.35 * L }), onde: "Casulos do Breu" },
   { key: "tecela", de: "da Tecelã", level: 35, variant: 36, fonte: "covil", plus: () => ({ atkSpd: 4 }), shield: (L) => ({ eva: 0.4 * L }), onde: "a Tecelã" },
   { key: "castelo", de: "do Castelo", level: 40, variant: 38, fonte: "masmorra", plus: () => ({ critRate: 2 }), shield: () => ({ block: 2 }), onde: "Castelo dos Desertores" },
   { key: "galhada", de: "do Galhada", level: 40, variant: 39, fonte: "covil", plus: (L) => ({ hpRegen: 0.15 * L, hpMax: 2 * L }), shield: (L) => ({ hpRegen: 0.2 * L, hpMax: 3 * L }), onde: "O Galhada" },

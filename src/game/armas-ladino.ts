@@ -8,7 +8,7 @@ import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
 // cor vêm do tema das outras armas; a FORMA (reta, curva, ondulada, folha, gancho · quantas lâminas tem a garra) é daqui.
 const PI = Math.PI, Q = [1, -1];
 // adaga (0 reta · 1 curva · 2 ondulada · 3 folha larga · 4 gancho na ponta) e garra (lâminas, curva)
-const FORMA: Record<number, [number, number, number]> = { 30: [1, 3, 1], 31: [4, 3, 0.4], 32: [0, 3, 0.3], 33: [3, 2, 0.6], 34: [0, 3, 0.5], 35: [3, 4, 0.2], 36: [2, 4, 1], 37: [1, 3, 0.8], 38: [0, 2, 0.2], 39: [2, 3, 1.3], 40: [4, 4, 0.9], 41: [0, 3, 0.4], 42: [3, 3, 0.6], 43: [1, 4, 0.6], 44: [2, 3, 0.9], 45: [4, 3, 1.2], 46: [1, 2, 1.1], 47: [3, 4, 0.5], 48: [0, 2, 0.4], 49: [3, 3, 0.4], 50: [1, 3, 0.7] };
+const FORMA: Record<number, [number, number, number]> = { 30: [1, 3, 1], 31: [4, 3, 0.4], 32: [0, 3, 0.3], 33: [3, 2, 0.6], 34: [0, 3, 0.5], 35: [3, 4, 0.2], 36: [2, 4, 1], 37: [1, 3, 0.8], 38: [0, 2, 0.2], 39: [2, 3, 1.3], 40: [4, 4, 0.9], 41: [0, 3, 0.4], 42: [3, 3, 0.6], 43: [1, 4, 0.6], 44: [2, 3, 0.9], 45: [4, 3, 1.2], 46: [1, 2, 1.1], 47: [3, 4, 0.5], 51: [2, 3, 0.7], 48: [0, 2, 0.4], 49: [3, 3, 0.4], 50: [1, 3, 0.7] };
 const FIO: Record<number, [string, string]> = { 48: ["#b0a290", "#75675a"], 49: ["#eec078", "#a8733a"], 50: ["#eef3f8", "#a9b6c5"] };
 for (const l of Object.values(FIO)) markShiny(0.8, ...l);
 const reta = (t: number) => (1 - 0.2 * t) * (t < 0.78 ? 1 : Math.max(0, (1 - t) / 0.22)), folha = (t: number) => (0.62 + 0.62 * Math.sin(Math.min(1, t * 1.25) * PI * 0.72)) * (t < 0.7 ? 1 : Math.max(0, (1 - t) / 0.3));

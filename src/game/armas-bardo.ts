@@ -8,9 +8,9 @@ import { box, carve, cone, ell, paint, ring, type Prim } from "./sculpt";
 // crista vêm do tema das outras armas; a FORMA da caixa e do tubo é daqui, uma combinação por tema.
 const PI = Math.PI, Q = [1, -1], CORDA = "#f6ecd2", FURO = "#1e1612";
 // caixa do alaúde (0 pera · 1 redonda · 2 cintura · 3 folha · 4 lira) e flauta (0 doce · 1 dupla · 2 charamela · 3 corneta curva)
-const FORMA: Record<number, [number, number]> = { 30: [1, 0], 31: [3, 2], 32: [2, 1], 33: [0, 3], 34: [0, 0], 35: [3, 1], 36: [4, 3], 37: [1, 2], 38: [2, 0], 39: [4, 1], 40: [1, 3], 41: [0, 0], 42: [2, 2], 43: [3, 0], 44: [4, 2], 45: [1, 1], 46: [3, 3], 47: [4, 2], 48: [0, 0], 49: [1, 2], 50: [2, 1] };
+const FORMA: Record<number, [number, number]> = { 30: [1, 0], 31: [3, 2], 32: [2, 1], 33: [0, 3], 34: [0, 0], 35: [3, 1], 36: [4, 3], 37: [1, 2], 38: [2, 0], 39: [4, 1], 40: [1, 3], 41: [0, 0], 42: [2, 2], 43: [3, 0], 44: [4, 2], 45: [1, 1], 46: [3, 3], 47: [4, 2], 48: [0, 0], 49: [1, 2], 50: [2, 1], 51: [4, 0] };
 // madeira do tampo: clara, menos onde o tema pede outra coisa
-const TAMPO: Record<number, string> = { 32: "#b8c4bc", 33: "#a89a78", 35: "#b88a5a", 36: "#d8d0e0", 40: "#3a3448", 46: "#aab2c4", 47: "#f0e2c4", 48: "#b8946a" };
+const TAMPO: Record<number, string> = { 32: "#b8c4bc", 33: "#a89a78", 35: "#b88a5a", 36: "#d8d0e0", 40: "#3a3448", 46: "#aab2c4", 47: "#f0e2c4", 48: "#b8946a", 51: "#f0dcb0" };
 const fio = (p: [V3, number][], c: string, k = 0.006): Prim[] => p.slice(1).map((q, i) => cone(p[i][0], q[0], p[i][1], q[1], c, k));
 const Z = -0.42; // meio da caixa, contado da mão que segura o braço
 // contorno da caixa: elipses [x, z, meia largura, meio comprimento]

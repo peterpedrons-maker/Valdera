@@ -128,6 +128,22 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | **Dorvalina, a Vigia de Dentro** | Chefe 32 | Alabarda e lampião: ronda, facho que cega, **dois longos e um curto** na corneta, cerco de lanças; chama a turma da noite |
 | **Mestre Olegário** | Chefe 32 | **Tira a medida** (prende) **e põe a tampa** (sai de baixo!), prego por prego, a encomenda em xadrez, a Mãe pegando de volta e, no fim, a serra que não para |
 
+### Casulos do Breu ✅ (masmorra de especialidade da Mata do Breu, 33–35)
+
+| Monstro | Tipo | Como luta |
+|---|---|---|
+| Aranhiço | Bicho | Em bando; pula no que se mexe e deixa o passo lento |
+| Aranha Cordoeira | Bicho | Com o carretel nas costas: joga o fio de longe e puxa você; de perto, enrola |
+| Perdigueiro da Cordoaria | Bicho | Em matilha; aponta a caça, e quem é apontado apanha mais de todos |
+| Caçador que Dorme | Gente | De olhos fechados; a flecha leva fio e prende o passo; foge de perto |
+| Armadeiro | Gente | Joga a boca de ferro onde você vai pisar e vem de facão |
+| Mal-Acordado | Gente | Meio dentro do casulo; na metade da vida, acorda mais e bate mais |
+| Carretel Solto | Coisa | Rola em linha reta; quebrado, solta os aranhiços que moravam dentro |
+| **Gaspar, o Cordoeiro** | Chefe 33 | Chicote de corda; dez passos pra trás puxando você, **e o tranco**; na segunda fase, o nó de dezoito pernas |
+| **Quirino, o Armador** | Chefe 34 | Boca de ferro na corrente, armadilhas em xadrez, a rede **e o fosso**, o pio que chama os cães; no fim, todas de uma vez |
+| **A Rendeira** | Chefe 34 | Cega: apalpa, derruba bilros, faz o ponto miúdo no chão, embala e canta; **segue o guizo** em linha reta |
+| **Mestra Leocádia, a Caçadora-Mor** | Chefe 35 | Arco longo: flecha de fio, três de uma vez; **apaga a luz e atira no escuro**; acorda quem dorme e, no fim, os quarenta lampiões caem |
+
 ### Moinho Submerso ✅ (masmorra de desafio do Brejo Fundo, 34–37)
 
 | Monstro | Tipo | Como luta |

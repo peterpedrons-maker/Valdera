@@ -9,7 +9,7 @@ import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
 export interface TemaS { g: string; gd: string; w: string; r: string; r2: string; x: string; crista: (k: number, z: number) => Prim[]; emblema: Prim[]; baculo: number; sino: number }
 const PI = Math.PI, Q = [1, -1], PAG = "#f3ead2", PAG2 = "#d8caa6", TINTA = "#6a5a4a";
 // cabeça do báculo (0 voluta · 1 sol · 2 cruz · 3 gancho com sininho · 4 lira · 5 lampião) e corpo do sino (0 a 3)
-const FORMA: Record<number, [number, number]> = { 30: [0, 1], 31: [3, 0], 32: [2, 2], 33: [5, 1], 34: [0, 0], 35: [1, 3], 36: [4, 2], 37: [1, 0], 38: [2, 3], 39: [4, 1], 40: [5, 3], 41: [3, 2], 42: [2, 0], 43: [0, 3], 44: [4, 0], 45: [3, 3], 46: [0, 2], 47: [1, 1] };
+const FORMA: Record<number, [number, number]> = { 30: [0, 1], 31: [3, 0], 32: [2, 2], 33: [5, 1], 34: [0, 0], 35: [1, 3], 36: [4, 2], 37: [1, 0], 38: [2, 3], 39: [4, 1], 40: [5, 3], 41: [3, 2], 42: [2, 0], 43: [0, 3], 44: [4, 0], 45: [3, 3], 46: [0, 2], 47: [1, 1], 51: [3, 1] };
 const nada = () => [] as Prim[];
 // as três faixas de baixo: madeira torta e ferro, bronze com friso, ferro limpo com azul
 const BASE: Record<number, TemaS> = {
