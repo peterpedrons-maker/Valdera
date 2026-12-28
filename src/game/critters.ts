@@ -5,6 +5,7 @@ import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
 import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
 import { AHALF, AZ, mata as mataAltamonte, noCaminho as noCaminhoA } from "../sim/data/altamonte";
+import { GHALF, GZ, mata as mataFerro, noCaminho as noCaminhoG, queimado } from "../sim/data/ferrovale";
 import { FHALF, FZ, agua as aguaBrejo, noCaminho as noCaminhoF } from "../sim/data/brejo";
 import { DHALF, DZ, mata as mataBreu, noCaminho as noCaminhoD } from "../sim/data/breu";
 import { MHALF, MZ, mata as mataMorro, noCaminho as noCaminhoM } from "../sim/data/morro";
@@ -277,6 +278,20 @@ export class Critters {
       const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
       if (a < 1.2 || a > 4 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
       for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);
+      n++;
+    }
+  }
+  // bichos de Ferrovale: mula aposentada do trilho na cidade, galinha dos goblins (com nome), e cabrito de serra só no lado que não queimou
+  povoaFerrovale() {
+    const r = rng(8221);
+    this.add("cavalo", 178, GZ + 342, [178, GZ + 342, 0], 0.92, 0.5), this.add("cavalo", 176, GZ + 268, [176, GZ + 268, 2], 0.92, 2);
+    this.add("cao", 213, GZ + 336, [213, GZ + 336, 2.4], 1, 2), this.add("cao", 199, GZ + 272, [199, GZ + 272, 2], 1, 1);
+    for (let i = 0; i < 12; i++) this.add("galinha", (i % 2 ? -196 : 252) + r() * 3, GZ + (i % 2 ? -84 : 330) + r() * 2, [i % 2 ? -195 : 253, GZ + (i % 2 ? -83 : 331), 2.4], 1, r() * 6);
+    for (const [cx, cz, n] of [[196, 340, 5], [214, 356, 4], [168, 309, 5]]) for (let i = 0; i < n; i++) this.add("pombo", cx + r() * 4, GZ + cz + r() * 3, [cx + 2, GZ + cz + 1, 3], 1, r() * 6);
+    for (let i = 0, n = 0; i < 5000 && n < 52; i++) {
+      const x = (r() - 0.5) * GHALF * 1.75, z = GZ + (r() - 0.5) * GHALF * 1.75, f = mataFerro(x, z), deer = n % 4 === 0;
+      if (queimado(x, z - GZ) > 0.2 || noCaminhoG(x, z, 3) || !this.free(x, z, 0.8) || (deer ? f < 0.15 || f > 0.8 : f > 0.4)) continue;
+      for (let k = 0; k < 2; k++) this.add(deer ? "cervo" : "coelho", x + k * 1.4, z + k, [x, z, deer ? 9 : 5], deer ? 1 - k * 0.12 : 1, r() * 6);
       n++;
     }
   }

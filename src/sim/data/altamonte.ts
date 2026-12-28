@@ -76,6 +76,7 @@ export const VOLTAS: Volta[] = amarra([
   { kind: "path", w: 1.1, p: [[-66, -78], [-100, -118], [-150, -146], N.seara] }, // poste dos nomes → Seara
   { kind: "path", w: 1.1, p: [N.espadas, [-334, -6], [-326, -64], N.invernada, [-344, -176], N.barreira] }, // espadas → invernada → barreira de Ferrovale
   { kind: "path", w: 1.1, p: [N.seara, [-250, -186], [-300, -216], N.barreira] }, // Seara → barreira
+  { kind: "lane", w: 1.8, p: [N.barreira, [-366, -238], [-388, -238], [-430, -238]] }, // barreira → Minas de Ferrovale
 ], AHALF, 47, altaX, FIM_A);
 export const { caminho, noCaminho } = tracado(VOLTAS, AHALF, AZ, { x: altaX, w: 2.4, fim: FIM_A }, 1);
 
@@ -95,6 +96,8 @@ export const BARRANCOS_A: Plateau[] = [
 
 // ------------------------------------------------------------------ lugares
 export const CHEGADA_A: [number, number] = [219, 380 + AZ]; // vindo da Baixada dos Corvos
+export const OESTE_A = -238; // a barreira abriu: por aqui se passa pra Ferrovale
+export const CHEGADA_A_OESTE: [number, number] = [-380, OESTE_A + AZ];
 export const PENHORA_VOLTA: [number, number] = [206, 330 + AZ]; // onde se acorda depois de morrer aqui
 export const SEARA_VOLTA: [number, number] = [-200, -148 + AZ]; // e quem cai na metade de cima
 export const LIMPO_A: [number, number, number][] = Object.entries(NOVOS_A).map(([k, [x, z]]): [number, number, number] => [x, z, k === "penhora" ? 46 : k === "seara" ? 33 : k === "castelo" ? 38 : k === "justa" || k === "arena" ? 16 : k === "portao" ? 16 : 12]);

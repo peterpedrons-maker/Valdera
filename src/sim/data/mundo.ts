@@ -30,7 +30,7 @@ export const REGIOES_M: RegiaoM[] = [
   { ...P("breu", "Mata do Breu", "25–33", 524, -380, "breu"), e: 3 },
   { ...P("brejo", "Brejo Fundo", "28–36", 525, -120, "brejo"), e: 3 },
   { ...P("altamonte", "Campos de Altamonte", "30–38", 278, -604, "altamonte"), e: 3 },
-  N("continente", "ferrovale", "Minas de Ferrovale", "30–38", -20, -838, 158, "ferro", 4),
+  { ...P("ferrovale", "Minas de Ferrovale", "40–48", 0, -842, "ferro"), e: 3 },
   N("continente", "funda", "Floresta Funda", "32–40", 556, -668, 150, "funda", 5),
   N("continente", "salinas", "Salinas Mortas", "36–44", -318, -800, 146, "sal", 6),
   N("continente", "passo", "Subida do Passo", "40–48", 600, -950, 152, "neve", 7),

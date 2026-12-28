@@ -3,6 +3,7 @@ import { FZ } from "./brejo";
 import { DZ } from "./breu";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
+import { GZ } from "./ferrovale";
 import type { Mapa } from "./passagens";
 
 // VOO DE GRIFO: a viagem rápida. A capital leva a toda cidade que o jogador já conhece; cidade menor só leva de volta à capital.
@@ -23,7 +24,8 @@ export const POLEIROS: Poleiro[] = [
   { mapa: "morro", nome: "Pouso dos Canteiros", x: 26, z: 343 + MZ, desce: [23, 347 + MZ], sai: [40, 236 + MZ], vem: [-120, 290 + MZ] },
   { mapa: "breu", nome: "Pouso da Lanterna", x: -349, z: 138 + DZ, desce: [-349, 134 + DZ], sai: [-262, 60 + DZ], vem: [-262, 196 + DZ] },
   { mapa: "altamonte", nome: "Vila da Penhora", x: 236, z: 342 + AZ, desce: [230, 339 + AZ], sai: [150, 262 + AZ], vem: [306, 270 + AZ] },
+  { mapa: "ferrovale", nome: "Bocaferro", x: 238, z: 340 + GZ, desce: [232, 338 + GZ], sai: [120, 120 + GZ], vem: [330, 240 + GZ] },
   { mapa: "brejo", nome: "Porto das Estacas", x: 201, z: -252 + FZ, desce: [198, -248 + FZ], sai: [130, -170 + FZ], vem: [280, -170 + FZ] },
 ];
 export const poleiroDe = (m: Mapa) => POLEIROS.find((p) => p.mapa === m);
-export const PRECO_VOO: Partial<Record<Mapa, number>> = { vale: 100, estrada: 150, morro: 260, breu: 380, brejo: 460, altamonte: 540 }; // pelo destino
+export const PRECO_VOO: Partial<Record<Mapa, number>> = { vale: 100, estrada: 150, morro: 260, breu: 380, brejo: 460, altamonte: 540, ferrovale: 640 }; // pelo destino

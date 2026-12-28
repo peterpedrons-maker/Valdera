@@ -43,7 +43,7 @@ function gomos(x: number, z: number, k: number, seed: number, r = rng(seed)): Ge
   });
 }
 const rodas = (y = 0.24): Geo[] => [-1, 1].flatMap((a) => [-1, 1].map((b) => smooth(cyl(0.2, 0.2, 0.08, 14), FE, [a * 0.37, y, b * 0.42], 1, FT, DETAIL.metal, [0, 0, Math.PI / 2])));
-function vagonete(v: string): { g: Geo[]; brilho: Geo[] } {
+export function vagonete(v: string): { g: Geo[]; brilho: Geo[] } {
   const g: Geo[] = [], brilho: Geo[] = [];
   // caçamba de tábua com cinta de ferro, mais larga em cima
   for (const s of [-1, 1]) g.push(viga(0.08, 0.62, 1.5, [s * 0.48, 0.74, 0], [0, 0, s * -0.14], "#6b4a30", "#8f6a45", s + 3), viga(0.86, 0.62, 0.08, [0, 0.74, s * 0.72], [s * 0.1, 0, 0], "#6b4a30", "#8f6a45", s + 5));

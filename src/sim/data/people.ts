@@ -24,7 +24,7 @@ export interface Quest {
 }
 export type Service = "refino" | "gravacao" | "armazem";
 export interface Viagem {
-  to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte";
+  to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale";
   nome: string;
   cost: number;
   chega?: [number, number]; // onde desce, quando não é o lugar em que se acorda no mapa

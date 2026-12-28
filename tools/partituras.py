@@ -304,6 +304,45 @@ def altamonte():
     k.baixo(4, A, marcha, 38, 58), k.baixo(12, B, marcha, 38, 66), k.baixo(20, "Em | D | C | G | Am", [(0, "r", .5, 1), (2, "r", .4, .7)], 38, 54)
     return m
 
+def ferrovale():
+    # canto de trabalho de quem gosta do trabalho: baixo teimoso de martelo, rabeca torta e fagote de goblin. A bigorna marca o ponto,
+    # sempre no mesmo lugar, e a melodia é que chega atrasada. No meio abre: é a cava vista de cima, e alguma coisa grande lá embaixo
+    m = Musica("ferrovale", 96, 4, 36, 53, "campo", -20)
+    A = "Dm | Dm | C | Dm | Gm | Dm | A | A"
+    B = "F | C | Gm | Dm | Bb | F | A | A"
+    A2 = "Dm | Dm | C | Dm | Gm | A | Dm | Dm"
+    a = "D4:1 F4:.5 G4:.5 A4:1 F4:1 | D4:1 F4:.5 E4:.5 D4:2 | E4:1 G4:.5 E4:.5 C4:1 E4:1 | D4:3 r:1 | G4:1 Bb4:.5 A4:.5 G4:1 D4:1 | F4:1 A4:.5 G4:.5 F4:1 D4:1 | E4:1 C#4:1 A3:1 C#4:1 | E4:3 r:1"
+    b = "A4:2 C5:1 F5:1 | E5:2 G4:2 | D5:1.5 C5:.5 Bb4:1 G4:1 | A4:3 F4:1 | D5:2 F5:1 D5:1 | C5:2 A4:2 | C#5:1.5 B4:.5 A4:1 E4:1 | A4:4"
+    a2 = "D4:1 F4:.5 G4:.5 A4:1 F4:1 | D4:1 F4:.5 E4:.5 D4:2 | E4:1 G4:.5 E4:.5 C4:1 E4:1 | D4:3 r:1 | G4:1 Bb4:.5 A4:.5 G4:1 D4:1 | E4:1 C#4:1 A3:1 E4:1 | D4:3 A3:1 | D4:4"
+    for x, y in ((A, a), (B, b), (A2, a2)): confere("ferrovale", 0, x, y, 4)
+    # o martelo: contrabaixo em pizzicato e caixa grave, dois golpes e a volta
+    p = m.parte(45, -23, -0.1, 0.35)
+    golpe = [(0, "r", .5, 1), (1, "r", .4, .6), (1.5, "q", .4, .7), (2, "r", .5, .95), (3, "q", .4, .7)]
+    p.baixo(0, "Dm | Dm", golpe, 36, 62)
+    p.baixo(2, A, golpe, 36, 72), p.baixo(10, A, golpe, 36, 76), p.baixo(26, A2, golpe, 36, 70)
+    # fagote de goblin, e a rabeca que entra na volta
+    f = m.parte(70, -22.5, -0.25, 0.35)
+    f.canto(2, a, 80, -1), f.canto(26, a2, 74, -1), f.canto(34, "r:2 A3:.5 G3:.5 F3:.5 E3:.5 | D3:4", 60)
+    ra = m.parte(110, -23, 0.25, 0.4, agudo=6000)
+    ra.canto(10, a, 80)
+    cl = m.parte(71, -25, 0.05, 0.4)
+    cl.canto(10, "A4:2 F4:2 | F4:2 D4:2 | G4:2 E4:2 | F4:3 r:1 | D4:2 G4:2 | D4:2 A4:2 | C#4:2 E4:2 | C#4:4", 58), cl.canto(26, a2, 60)
+    # a cava aberta: trompa e cordas, sem martelo; o fole respira por baixo
+    t = m.parte(60, -22.5, -0.2, 0.6, agudo=4000)
+    t.canto(18, b, 80, -1)
+    c = m.parte(48, -25, 0, 0.55)
+    c.cama(18, B, 68, 4, 60), c.cama(26, A2, 52, 3, 50)
+    c.expr((0, 60), (18, 84), (22, 114), (25, 104), (28, 76), (35, 60))
+    x = m.parte(43, -24, 0, 0.35)
+    x.baixo(18, B, [(0, "r", 3.9, 1)], 34, 76), x.baixo(26, A2, [(0, "r", 3.9, .8)], 34, 58)
+    h = m.parte(46, -26, 0.35, 0.45)
+    h.dedilha(18, B, [(0, 0, 1), (.5, 1, .7), (1, 2, .75), (1.5, 3, .8), (2, 4, .85), (3, 2, .6)], 42, 54, 2.4)
+    # tambor grave no lugar do bumbo da máquina
+    k = m.parte(116, -28, 0.1, 0.5)
+    bate = [(0, "r", .5, 1), (2, "r", .4, .8), (3.5, "r", .2, .5)]
+    k.baixo(0, "Dm | Dm", bate, 36, 54), k.baixo(2, A, bate, 36, 60), k.baixo(10, A, bate, 36, 66), k.baixo(26, A2, bate, 36, 56)
+    return m
+
 def acampamento():
     m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
     P = "G | D/F# | Em | C | G | D | C | G"
@@ -658,4 +697,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

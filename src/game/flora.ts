@@ -562,6 +562,8 @@ export const PALETTES: Record<string, Pal> = {
   brejoSeco: { dark: "#3a4422", mid: "#75793a", light: "#bcb866" },
   breuAzul: { dark: "#112c33", mid: "#2b5358", light: "#6a968c" },
   pineBlue: { dark: "#173539", mid: "#356163", light: "#77a497" },
+  ferro: { dark: "#2c3626", mid: "#5c6438", light: "#a09a5c" }, // pinho e samambaia de Ferrovale: verde com pó de ferro por cima
+  rubro: { dark: "#5a2e1c", mid: "#a86438", light: "#e0a468" },
   dry: { dark: "#5e5030", mid: "#978550", light: "#c9b87c" },
 };
 

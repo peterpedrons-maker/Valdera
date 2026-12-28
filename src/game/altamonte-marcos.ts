@@ -174,16 +174,16 @@ function portao(S: Site) {
   add(S, p), sombra(S, cx - 9, cz + 4, 1.4), sombra(S, cx - 7.6, cz + 5.2, 1);
   for (const s of [-1, 1]) { const q = [ferro(cyl(0.42, 0.24, 0.3, 10), [0, 1.3, 0]), ...[0, 1, 2].map((i) => tube([[Math.cos(i * 2.09) * 0.4, 0, Math.sin(i * 2.09) * 0.4], [0, 1.2, 0]], [0.035, 0.035], C.iron, C.ironT, 5, 0, DETAIL.metal))]; add(S, q, cx + s * 5, -297), S.flame([cx + s * 5, 1.45, -297 + AZ], 1.1, 9), S.block(cx + s * 5, -297 + AZ, 0.4), sombra(S, cx + s * 5, -297, 1); }
 }
-// ------------------------------------------------------------------ Barreira: do lado de lá é Ferrovale
+// ------------------------------------------------------------------ Barreira: do lado de lá é Ferrovale. A guerra não acabou: o porteiro é que cansou
 function barreira(S: Site) {
-  const [cx, cz] = N.barreira, p: Geo[] = [];
-  muro(S, [cx - 12, cz - 8], [cx - 3, cz - 8], 3, 8501), muro(S, [cx + 3, cz - 8], [cx + 12, cz - 8], 3, 8502);
-  for (const s of [-1, 1]) p.push(wall(1.6, 4.4, 1.8, SURF.cantaria, PE, PET, [cx + s * 2.9, 2.2, cz - 8], 0.05));
-  // porta dupla: tábua de cá, chapa de ferro de lá, e barra pelos dois lados
-  for (let i = 0; i < 9; i++) p.push(viga(0.5, 3.4, 0.16, [cx - 2 + i * 0.5, 1.75, cz - 7.9], [0, 0, 0], "#5a4028", "#8a6644", i)); p.push(chato(box(4.4, 3.5, 0.1), "#2a2628", [cx, 1.75, cz - 8.1], [0, 0, 0], "#4a4246"), ferro(box(4.8, 0.3, 0.14), [cx, 1.2, cz - 7.74]), ferro(box(4.8, 0.3, 0.14), [cx, 2.5, cz - 7.74]));
-  p.push(...estandarte(cx - 5.6, 3.1, cz - 7.2, 1.3, 1.8), viga(1.6, 0.08, 0.08, [cx + 5.6, 3.1, cz - 7.2]), pano(1.3, 1.8, 0.05, "#8a2a24", [cx + 5.6, 2.15, cz - 7.18], [0, 0, 0], "#b8483a"), chato(box(0.5, 0.12, 0.02), "#1e1a1c", [cx + 5.6, 2.3, cz - 7.13], [0, 0, 0.7]), chato(box(0.5, 0.12, 0.02), "#1e1a1c", [cx + 5.6, 2.3, cz - 7.13], [0, 0, -0.7]));
-  p.push(...barris(cx + 7, cz - 4, 3, 8511), ...mv(caixas(8512), cx - 8, cz - 3.6, 0.3), ...lanca(cx - 3.6, cz - 6.6, 2.4, 0.06, 0));
-  add(S, p), fogo(S, cx + 4, cz + 1, 0.8);
+  const [cx, cz] = N.barreira, X = cx - 9, p: Geo[] = [];
+  muro(S, [X, cz - 14], [X, cz - 4.4], 3, 8501), muro(S, [X, cz + 4.4], [X, cz + 14], 3, 8502);
+  for (const s of [-1, 1]) p.push(wall(1.8, 4.4, 1.6, SURF.cantaria, PE, PET, [X, 2.2, cz + s * 3.9], 0.05));
+  // porta dupla: tábua de cá, chapa de ferro de lá. Uma folha aberta de cada lado, e a barra que trancava virou banco
+  for (const s of [-1, 1]) { const f: Geo[] = []; for (let i = 0; i < 6; i++) f.push(viga(0.5, 3.3, 0.16, [0.28 + i * 0.5, 1.75, 0.06], [0, 0, 0], "#5a4028", "#8a6644", i)); f.push(chato(box(3, 3.4, 0.08), "#2a2628", [1.5, 1.75, -0.08], [0, 0, 0], "#4a4246"), ferro(box(2.9, 0.22, 0.08), [1.5, 0.8, 0.18]), ferro(box(2.9, 0.22, 0.08), [1.5, 2.7, 0.18])); p.push(...mv(f, X + 0.8, cz + s * 3.2, s * 0.18)); }
+  p.push(ferro(box(4.8, 0.3, 0.3), [cx + 2, 0.5, cz + 6.4], [0, 0.1, 0]), pedra(0.6, 0.4, 0.6, [cx + 0.2, 0.2, cz + 6.6]), pedra(0.6, 0.4, 0.6, [cx + 3.8, 0.2, cz + 6.2], [0, 0, 0], 2), ...estandarte(cx - 5.6, 3.1, cz - 6.4, 1.3, 1.8), viga(1.6, 0.08, 0.08, [cx - 3.4, 3.1, cz - 6.4]), pano(1.3, 1.8, 0.05, "#8a2a24", [cx - 3.4, 2.15, cz - 6.38], [0, 0, 0], "#b8483a"), ...[-5.6, -3.4].map((d) => pau([cx + d, 1.55, cz - 6.5], 3.1, 0.07)), chato(box(0.5, 0.12, 0.02), "#1e1a1c", [cx - 3.4, 2.3, cz - 6.33]));
+  p.push(...barris(cx + 7, cz - 5.4, 3, 8511), ...mv(caixas(8512), cx + 3, cz - 6.6, 0.3), ...lanca(cx - 6.6, cz + 5.6, 2.4, 0.06, 0));
+  add(S, p), fogo(S, cx + 4, cz + 9, 0.8), placa(S, cx + 1, cz + 3.4, [Math.PI, 0]);
 }
 // ------------------------------------------------------------------ o que se vê de um lugar pro outro
 function beira(S: Site) {

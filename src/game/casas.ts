@@ -88,6 +88,10 @@ const JEITO: Record<string, Partial<Record<TipoCasa, Partial<Fachada>>> & { toda
   porto: { todas: { roof: "palha", walls: "enxaimel", color: "#b4c0b4", shutter: "#2a5a68", moss: 0.8, trim: "#5a5244" }, forja: { walls: "pedra", roof: "lasca" }, mezinha: { color: "#d4ccb0" }, estalagem: { color: "#c8b48c", dormers: [] }, deposito: { walls: "enxaimel", roof: "lasca", color: "#98a094" }, peixaria: { color: "#9cb8b8" } },
   lanterna: { todas: { roof: "verde", walls: "enxaimel", color: "#a8845a", shutter: "#3a6a4e", moss: 1, trim: "#3a2a1e" }, forja: { walls: "pedra", roof: "lasca" }, mezinha: { color: "#b89a70", roof: "palha" }, deposito: { roof: "lasca", color: "#947048" } },
 };
+Object.assign(JEITO, {
+  bocaferro: { todas: { roof: "ardosia", walls: "cantaria", shutter: "#7a2a24", moss: 0, flowers: false, trim: "#3a2a28" }, estalagem: { walls: "pedra", dormers: [-4, 0, 4] }, lar: { walls: "pedra", flowers: true }, deposito: { dormers: [-4, 4] } },
+  toco: { todas: { roof: "lasca", walls: "enxaimel", color: "#a8a45c", shutter: "#8a3a24", moss: 1, trim: "#4e3a2a", h: 2.4, rise: 3.4, flowers: false }, mezinha: { color: "#b89a6a", roof: "palha" } },
+} satisfies typeof JEITO);
 const fachadaDe = (c: Casa): Fachada => { const j = JEITO[c.id.split("-")[0]]; return { ...FACHADA[c.tipo], ...j?.todas, ...j?.[c.tipo], ...(j ? { seed: Math.abs(Math.round(c.x * 3 + c.z)) % 90 + 7 } : {}) }; };
 
 // o que só uma casa tem: vai junto com o alto (some) ou com a casca (fica)

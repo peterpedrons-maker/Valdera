@@ -22,6 +22,7 @@ jobs:
           - { cls: ladino, mapa: breu }
           - { cls: mago, mapa: brejo }
           - { cls: bardo, mapa: altamonte }
+          - { cls: guerreiro, mapa: ferrovale }
           - { cls: clerigo, mapa: masmorras }
           - { cls: guerreiro, mapa: chefes }
           - { cls: mago, mapa: vale, navegador: firefox }

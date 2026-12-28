@@ -4,6 +4,7 @@ import { mata, naEstrada } from "../sim/data/estrada";
 import { mata as mataBaixada, naBaixada } from "../sim/data/baixada";
 import { mata as mataBreu, naBreu } from "../sim/data/breu";
 import { mata as mataAltamonte, naAltamonte } from "../sim/data/altamonte";
+import { mata as mataFerro, naFerrovale } from "../sim/data/ferrovale";
 import { mata as mataBrejo, naBrejo } from "../sim/data/brejo";
 import { mata as mataMorro, naMorro } from "../sim/data/morro";
 
@@ -15,7 +16,7 @@ const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
-const forest = (x: number, z: number) => (naAltamonte(z) ? mataAltamonte : naBrejo(z) ? mataBrejo : naBreu(z) ? mataBreu : naBaixada(z) ? mataBaixada : naMorro(z) ? mataMorro : naEstrada(z) ? mata : mataVale)(x, z);
+const forest = (x: number, z: number) => (naFerrovale(z) ? mataFerro : naAltamonte(z) ? mataAltamonte : naBrejo(z) ? mataBrejo : naBreu(z) ? mataBreu : naBaixada(z) ? mataBaixada : naMorro(z) ? mataMorro : naEstrada(z) ? mata : mataVale)(x, z);
 const UP = new THREE.Vector3(0, 1, 0);
 
 interface Fly {

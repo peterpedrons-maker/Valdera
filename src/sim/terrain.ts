@@ -9,7 +9,8 @@
 import { CAVERNA_X, faixaDe } from "./data/faixas";
 import { fora, serra } from "./data/contornos";
 import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
-import { AHALF, AZ, BARRANCOS_A, PLANOS_A, altaX, naAltamonte } from "./data/altamonte";
+import { AHALF, AZ, BARRANCOS_A, OESTE_A, PLANOS_A, altaX, naAltamonte } from "./data/altamonte";
+import { BARRANCOS_G, GHALF, GZ, PLANOS_G, ferroX, naFerrovale } from "./data/ferrovale";
 import { BARRANCOS_B, BHALF, BZ, LAGOA, LESTE_B, NORTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
 import { BARRANCOS_D, DHALF, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
 import { BARRANCOS_F, FHALF, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
@@ -33,7 +34,7 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
 export function terrainH(x: number, z: number): number {
   if (x > CAVERNA_X) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
-  for (const p of naAltamonte(z) ? BARRANCOS_A : naBrejo(z) ? BARRANCOS_F : naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
+  for (const p of naFerrovale(z) ? BARRANCOS_G : naAltamonte(z) ? BARRANCOS_A : naBrejo(z) ? BARRANCOS_F : naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
     const { f, w } = plateauAt(p, x, z);
     h += p.h * ss(-w, w, f);
@@ -92,8 +93,17 @@ function altamonteBase(x: number, z: number): number {
   const h = 2.0 * Math.sin(x * 0.031 + 1.4) * Math.sin(lz * 0.034 + 0.7) + 1.2 * Math.sin(x * 0.022 - lz * 0.017 + 0.9) + 0.4 * Math.sin(x * 0.07 + lz * 0.052) + 1.4;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_A) if (Math.abs(x - cx) < b && Math.abs(lz - cz) < b) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const pass = lz > AHALF - 45 ? ss(5, 17, Math.abs(x - altaX(lz))) : 1;
+  const pass = lz > AHALF - 45 ? ss(5, 17, Math.abs(x - altaX(lz))) : x < 45 - AHALF ? ss(5, 17, Math.abs(lz - OESTE_A)) : 1;
   return h * flat + serra("altamonte", x, lz) * 15 * pass;
+}
+// Minas de Ferrovale: lombadas curtas de terra remexida, serra alta e escura em volta, garganta só no sul, por onde o trilho entra
+function ferrovaleBase(x: number, z: number): number {
+  const lz = z - GZ;
+  const h = 1.9 * Math.sin(x * 0.048 + 0.9) * Math.sin(lz * 0.044 + 1.6) + 1.2 * Math.sin(x * 0.026 - lz * 0.02 + 0.4) + 0.6 * Math.sin(x * 0.088 + lz * 0.071) + 1.5;
+  let flat = 1;
+  for (const [cx, cz, a, b] of PLANOS_G) if (Math.abs(x - cx) < b && Math.abs(lz - cz) < b) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
+  const pass = lz > GHALF - 45 ? ss(5, 17, Math.abs(x - ferroX(lz))) : 1;
+  return h * flat + serra("ferrovale", x, lz) * 18 * pass;
 }
 // Altura pronta de cada mapa, a mesma grade que a placa de vídeo lê (game/relevo.ts): quem pergunta depois de pronta só interpola
 interface Pronto { a: Float32Array; o: number; n: number; meio: number; passo: number; cz: number }
@@ -106,6 +116,7 @@ export function terrainBase(x: number, z: number): number {
   return (a[o] * (1 - u) + a[o + 2] * u) * (1 - v) + (a[o + w] * (1 - u) + a[o + w + 2] * u) * v;
 }
 export function relevoCru(x: number, z: number): number {
+  if (naFerrovale(z)) return ferrovaleBase(x, z);
   if (naAltamonte(z)) return altamonteBase(x, z);
   if (naBrejo(z)) return brejoBase(x, z);
   if (naBreu(z)) return breuBase(x, z);
@@ -133,5 +144,5 @@ export function relevoCru(x: number, z: number): number {
 }
 
 // o que a placa de vídeo precisa (game/relevo.ts): todos os barrancos numa lista só e até onde cada um alcança
-export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B, ...BARRANCOS_D, ...BARRANCOS_F, ...BARRANCOS_A];
+export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B, ...BARRANCOS_D, ...BARRANCOS_F, ...BARRANCOS_A, ...BARRANCOS_G];
 export const BARRANCO_CAIXA = (r: number) => r * 1.2 + 4.5;

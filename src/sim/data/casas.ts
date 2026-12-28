@@ -31,7 +31,7 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte;
+const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte, G = MEIO.ferrovale;
 const T = 320; // Tresvias: CIDADE_Z do vale.ts
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
@@ -139,6 +139,16 @@ export const CASAS: Casa[] = [
   v("seara-estalagem", "estalagem", "Estalagem da Mafalda", -214, -184 + A, 12),
   v("seara-botica", "mezinha", "Botica do Zacarias", -166, -172 + A, 10),
   v("seara-casa", "lar", "Casa do Bráulio", -224, -148 + A, 10, 1),
+  // Bocaferro, nas Minas de Ferrovale (data/ferrovale.ts): tudo da Liga, tudo de tijolo, tudo igual
+  v("bocaferro-deposito", "deposito", "Armazém da Liga", 166, 290 + G, 14),
+  v("bocaferro-forja", "forja", "Forja da Zuleica", 184, 290 + G, 10, 3, "pedra"),
+  v("bocaferro-botica", "mezinha", "Botica do Anacleto", 224, 290 + G, 10),
+  v("bocaferro-guarda", "guarda", "Quartel do Portão", 241, 290 + G, 12, 3, "pedra"),
+  v("bocaferro-estalagem", "estalagem", "Estalagem do Turno da Noite", 171, 322 + G, 14),
+  v("bocaferro-casa", "lar", "Casa da Benedita", 246, 322 + G, 10, 1),
+  // Toco Aceso: os goblins medem casa pela altura da visita, e deixaram porta de gente
+  v("toco-estalagem", "estalagem", "Sopa do Turno", -228, -116 + G, 12),
+  v("toco-botica", "mezinha", "Cogumelos da Mofa", -184, -116 + G, 10),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);

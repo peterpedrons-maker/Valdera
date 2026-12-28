@@ -3,6 +3,7 @@ import { TERRAS } from "@/game/terras";
 import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
 import { LUGARES_B } from "@/sim/data/baixada";
 import { LUGARES_A } from "@/sim/data/altamonte";
+import { LUGARES_G } from "@/sim/data/ferrovale";
 import { LUGARES_F } from "@/sim/data/brejo";
 import { LUGARES_D } from "@/sim/data/breu";
 import { CELEIRO_ENTRADA } from "@/sim/data/celeiro";
@@ -34,7 +35,7 @@ const img = (n: string) => IMG[`../assets/mapa/${n}.webp`];
 type Vista = { k: "mundo" } | { k: "terra"; id: TerraId } | { k: "regiao"; m: Mapa } | { k: "andar" };
 
 const cz = (m: Mapa) => (m === "vale" ? 0 : TERRAS[m].cz);
-const LUG: Record<Mapa, Area[]> = { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D, brejo: LUGARES_F, altamonte: LUGARES_A };
+const LUG: Record<Mapa, Area[]> = { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D, brejo: LUGARES_F, altamonte: LUGARES_A, ferrovale: LUGARES_G };
 const zonas = (m: Mapa): SpawnZone[] => (m === "vale" ? SPAWN_ZONES : TERRAS[m].zones);
 const quem = (z: SpawnZone) => z.mix ?? [[z.monster, z.groupSize[1]] as [string, number]];
 // masmorras e cavernas: onde se entra e o que tem lá
@@ -58,7 +59,8 @@ const SAIDAS: Record<Mapa, [number, number, Mapa][]> = {
   baixada: [[-372, 186, "estrada"], [372, 12, "breu"], [262, -372, "altamonte"]],
   breu: [[-372, 120, "baixada"], [-3, 372, "brejo"]],
   brejo: [[-5, -372, "breu"]],
-  altamonte: [[219, 372, "baixada"]],
+  altamonte: [[219, 372, "baixada"], [-372, -238, "ferrovale"]],
+  ferrovale: [[214, 372, "altamonte"]],
 };
 const CONTORNO = new Map(REGIOES_M.map((r) => [r.id, contornoM(r)])), MEIO = new Map(REGIOES_M.map((r) => [r.id, meioDe(r)]));
 const traco = (r: RegiaoM) => `M${CONTORNO.get(r.id)!.map((q) => q.join(" ")).join("L")}Z`;

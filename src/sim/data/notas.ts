@@ -58,7 +58,7 @@ export const NOTAS: Nota[] = [
   a("cerco", 0, 3, "Cerco Esquecido", "A tropa foi chamada de volta às pressas. As panelas ficaram no fogo, viradas pro castelo."),
   a("portao", -8, 5, "Portão do Conde", "Do lado de fora, na altura do rosto, a madeira está gasta de tanto bater."),
   a("seara", 2, 2, "Eira da Seara", "Trinta desertaram pra colher, e colheram. As lanças viraram cabo de foice."),
-  a("barreira", 0, 2, "Barreira de Ferrovale", "Tábua de cá, ferro de lá. Enquanto a guerra não acabar, a estrada das minas para aqui."),
+  a("barreira", 0, 2, "Barreira de Ferrovale", "Tábua de cá, ferro de lá. A guerra não acabou. Quem acabou foi o porteiro, e ninguém mandou outro fechar."),
   // ---- Vale do Trigal, da cidade pro norte
   T(N.palheiros, 4, 2, "Palheiros", "A palha dorme do lado de fora desde que um palheiro levou meia rua junto. Os ratos acharam ótimo."),
   T(N.forte, 2, 4, "Regras do forte", "“1. Adulto não entra. 2. Raposa também não.” A segunda foi escrita depois, com outra letra."),
