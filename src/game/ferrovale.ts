@@ -67,8 +67,8 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
 
   // ------------------------------------------------------------------ plantas
   const low = new Plants({
-    capim: () => ({ wood: null, leaves: standing(CELL.tall, 1.0, 0.8, 3, "#86703c", "#d8b468", 3) }),
-    capim2: () => ({ wood: null, leaves: standing(CELL.tall, 0.95, 0.66, 3, "#8e5c36", "#dc9c5c", 5) }),
+    capim: () => ({ wood: null, leaves: standing(CELL.tall, 1.0, 0.8, 3, "#6a6c34", "#c4b45c", 3) }),
+    capim2: () => ({ wood: null, leaves: standing(CELL.tall, 0.95, 0.66, 3, "#7c6234", "#d0a058", 5) }),
     cinza: () => ({ wood: null, leaves: standing(CELL.tall, 0.9, 0.5, 3, "#54484a", "#94868a", 7) }),
     amarela: () => ({ wood: null, leaves: standing(CELL.daisy, 0.85, 0.6, 3, "#c89a2a", "#ffe070", 6) }),
     fern: () => ({ wood: null, leaves: rosette(3, CELL.fern, "ferro", 8, 0.56, 0.5, 1.4) }),
@@ -186,7 +186,7 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
   yield;
   const { ground, grass } = yield* solo.fecha(
     g,
-    { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: zeroB, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#887a50"), shade: tom("#6a6240"), dry: tom("#a4845a"), lush: tom("#6e7a46"), forest: tom("#4e5036"), olive: tom("#866a46"), moss: tom("#4a4248"), waste: tom("#6c5646") } },
+    { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: zeroB, forest: mata, plaza: zero, paved: lajes, yard: terreiro, biome: bioma, ao, tons: { grass: tom("#6a7440"), shade: tom("#525e36"), dry: tom("#8a8048"), lush: tom("#5c7a40"), forest: tom("#404c30"), olive: tom("#746c3e"), moss: tom("#4a4248"), waste: tom("#6c5646") } },
     { limit: (x, z) => !!casaEm(Math.round(x), Math.round(z)), field: zeroB, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_G[0], z: CHEGADA_G[1] },
     -0.6, 88,
@@ -195,7 +195,7 @@ export function* buildFerrovale(scene: THREE.Object3D): Generator<void, WorldBui
     if (noCaminho(x, z, 0.5)) return caminho(x, z).kind === "road" ? [214, 204, 180] : [184, 156, 110];
     if (terreiro(x, z) > 0.25) return [150, 116, 92];
     const f = mata(x, z), q = queimado(x, z - GZ), b = bioma(x, z), p = BARRANCOS_G.some((o) => Math.hypot((x - o.x) / o.rx, (z - o.z) / o.rz) < 0.92) ? 16 : 0;
-    return [Math.round(158 - f * 92 - q * 62 + p), Math.round(134 - f * 56 - q * 52 - b.waste * 10 + p), Math.round(84 - f * 30 + b.waste * 6 + p)];
+    return [Math.round(128 - f * 70 - q * 34 + p), Math.round(130 - f * 52 - q * 48 - b.waste * 10 + p), Math.round(76 - f * 24 + q * 6 + b.waste * 6 + p)];
   });
   const ponto = (x: number, lz: number, r: number, c: string) => {
     ctx.fillStyle = c;
