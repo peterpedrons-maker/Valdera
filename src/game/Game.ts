@@ -1418,6 +1418,7 @@ export class Game {
     const f = FLOORS[i];
     if (f?.id === "fortim-1" && dir === "down") return this.say("Você entrou no Fortim Abandonado (masmorra de desafio, níveis 25 a 28). Cada chefe aparece uma vez por dia.", "#cfc4a8");
     if (f?.id === "moinho-1" && dir === "down") return this.say("Você prendeu o ar e entrou no Moinho Submerso (masmorra de desafio, níveis 34 a 37). Cada chefe aparece uma vez por dia.", "#cfc4a8");
+    if (f?.id === "pocos-1" && dir === "down") return this.say("Você passou por baixo da grade e desceu aos Poços de Ferrovale (masmorra, níveis 45 a 48).", "#cfc4a8");
     if (f?.id === "castelo-1" && dir === "down") return this.say("Você passou pela brecha e entrou no Castelo dos Desertores (masmorra, níveis 38 a 40).", "#cfc4a8");
     if (f?.id === "casulos-1" && dir === "down") return this.say("Você passou pela cortina e entrou nos Casulos do Breu (masmorra, níveis 33 a 35).", "#cfc4a8");
     if (f?.id === "serraria-1" && dir === "down") return this.say("Você entrou na Serraria Velha pela bica da serragem (masmorra de garimpo, níveis 30 a 32).", "#cfc4a8");

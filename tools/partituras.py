@@ -588,6 +588,47 @@ def castelo():
     c.cama(12, B, 55, 3, 44), c.cama(20, A, 55, 3, 52)
     return m
 
+def pocos():
+    # embaixo da cidade dos goblins. O canto de trabalho deles, o mesmo de cima, só que cochichado: tem alguém dormindo. O contrabaixo e o
+    # violoncelo sobem e descem devagar, dois compassos de cada vez: é a respiração dela. No meio ela canta pros ovos, no corne inglês, uma
+    # cantiga de ninar que é a melodia dos goblins mais lenta e virada do avesso. Ninguém sabe quem aprendeu com quem
+    m = Musica("pocos", 72, 4, 36, 61, "salao", -21.5)
+    A = "Dm | Dm | Gm | Dm | Bb | Gm | A | A"
+    B = "F | C | Dm | Bb | F | Gm | A | A"
+    a = "D4:1 F4:.5 G4:.5 A4:1 F4:1 | D4:1 F4:.5 E4:.5 D4:2 | G4:1 Bb4:.5 A4:.5 G4:1 D4:1 | F4:1 A4:.5 G4:.5 F4:2 | D4:1 F4:.5 E4:.5 D4:1 Bb3:1 | D4:1 G4:.5 F4:.5 D4:2 | E4:1 C#4:1 A3:1 C#4:1 | E4:3 r:1"
+    b = "C5:3 A4:1 | G4:2 E4:2 | F4:1.5 G4:.5 A4:2 | D5:3 Bb4:1 | C5:3 A4:1 | Bb4:2 G4:1 D4:1 | E4:2 A4:2 | C#5:4"
+    b2 = "C5:3 A4:1 | G4:2 E4:2 | F4:1.5 G4:.5 A4:2 | D5:3 F5:1 | C5:3 A4:1 | Bb4:2 G4:1 D4:1 | E4:2 C#4:2 | A3:4"
+    for x, y in ((A, a), (B, b), (B, b2)): confere("pocos", 0, x, y, 4)
+    # a respiração: enche em dois compassos, esvazia em dois, a música inteira
+    r = m.parte(43, -23, 0, 0.6, agudo=1800)
+    for c in range(0, 36, 4): r.n(c * 4, 8.2, 38, 66), r.n(c * 4 + 8, 7.8, 33, 56)
+    r.expr(*[(c, 60 if (c // 2) % 2 == 0 else 104) for c in range(0, 36, 2)])
+    v = m.parte(42, -25.5, -0.2, 0.55, agudo=2600)
+    v.baixo(4, A, [(0, "r", 3.9, 1)], 40, 50), v.baixo(12, B, [(0, "r", 1.9, 1), (2, "q", 1.9, .7)], 40, 60), v.baixo(20, B, [(0, "r", 1.9, 1), (2, "q", 1.9, .75)], 40, 64), v.baixo(28, A, [(0, "r", 3.9, .8)], 40, 46)
+    # o cochicho: saltério e fagote, bem perto do ouvido, com pausa pra escutar
+    s = m.parte(15, -26, -0.35, 0.35, agudo=5200)
+    s.canto(4, a, 58), s.canto(28, a, 50)
+    f = m.parte(70, -25.5, 0.2, 0.4, agudo=3000)
+    f.canto(8, "D3:1 F3:.5 E3:.5 D3:1 Bb2:1 | D3:1 G3:.5 F3:.5 D3:2 | E3:2 C#3:2 | A2:3 r:1", 58), f.canto(28, a, 52, -1)
+    # martelinho com pano na ponta
+    h = m.parte(116, -30, 0.15, 0.5, agudo=1500)
+    for c in list(range(4, 12)) + list(range(28, 36)):
+        for q, k in ((0, 52), (1.5, 34), (2, 44), (3, 34)): h.n(c * 4 + q, .6, 45 if q else 41, k)
+    # ela canta
+    ci = m.parte(69, -21.5, 0.05, 0.65, agudo=5200)
+    ci.canto(12, b, 78), ci.canto(20, b2, 74)
+    hp = m.parte(46, -25, 0.32, 0.6)
+    vh = [(0, 0, .9), (1, 2, .7), (2, 3, .75), (3, 1, .6)]
+    hp.dedilha(12, B, vh, 48, 50, 3), hp.dedilha(20, B, [(0, 0, .9), (.5, 1, .55), (1, 2, .7), (2, 4, .75), (2.5, 3, .55), (3, 2, .6)], 48, 52, 3)
+    co = m.parte(53, -28, -0.05, 0.8, agudo=2800)
+    co.cama(20, B, 57, 3, 50), co.cama(0, "Dm | Dm | Dm | Dm", 50, 2, 34)
+    c = m.parte(49, -28.5, 0, 0.7)
+    c.cama(12, B, 60, 3, 44), c.cama(20, B, 60, 4, 56), c.cama(28, A, 57, 2, 34)
+    # doze gotas de cristal no fim da cantiga: ela conta os ovos. Faltam sete
+    g = m.parte(10, -30, 0.4, 0.8)
+    for i, k in enumerate((81, 84, 86, 89, 93)): g.n(26 * 4 + i * .75, 2, k, 46 - i * 3)
+    return m
+
 def chefe():
     m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
     A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
@@ -697,4 +738,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

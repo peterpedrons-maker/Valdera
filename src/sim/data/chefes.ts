@@ -462,6 +462,41 @@ const L: Row[] = [
     g("ponte", "Ninguém passa", "meia", 0.95, 1.5, "corte terra", "#ffcf98", { r: 4, wave: [3, 0.72], fx: { stun: 0.5 }, every: D2, f: FASE2 }),
     g("solta", "Soltem a corrente!", "estrela", 1.2, 1.35, "sobe:elos", "#c8ccd8", { r: 7, wave: [3, 0.72], fx: { root: 0.8 }, every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Foi a Coroa que mandou? Então é verdade. Eles ainda estão lá.", rage: 10 }, { at: 0.42, say: "O Rodrigo não largou a espada. Fui eu. Fui eu que larguei!", rage: 22, call: ["sentinela-cerco", 2] }, { at: 0.16, say: "Toda manhã ele bate. E toda manhã eu digo que não conheço.", rage: 40 }], o: { tesouro: ["castelo", "desertor"], hp: 19, atk: 1.42, xp: 22, aggro: 5 } },
+  // ================================================================= Poços de Ferrovale (só criatura)
+  { id: "dois-turnos", name: "Dois-Turnos", title: "Uma cabeça trabalha de dia, a outra de noite", map: "Poços de Ferrovale", lv: 45, a: "bruto", mv: [
+    // a viga é da cabeça da direita, o martelo de pilão é da esquerda; quando discutem, sobra pra todo mundo
+    g("viga", "Viga", "meia", 0.85, 1.25, "corte terra", "#e8c890", { r: 4, again: 1, fx: { push: 1 }, every: D1 }),
+    g("pilao", "Quem bateu fui eu!", "alvo", 0.7, 1.15, "terra", "#c8b8a0", { r: 5, again: 3, fx: { stun: 0.3 } }),
+    g("vizinho", "Vizinho de baixo", "anel", 1.1, 1.2, "terra", "#e8b070", { r: 7, wave: [3, 0.62], fx: { slow: 1.5 }, every: D2 }),
+    g("mudanca", "Leva isso daqui!", "corredor", 1, 1.4, "rola:barril terra", "#d8a860", { r: 9, again: 1, fx: { push: 2 } }),
+    g("discussao", "A culpa é sua! É sua!", "x", 0.95, 1.2, "uivo vento", "#ffd8a0", { r: 6, wave: [4, 0.5], fx: { weak: 4 }, every: D2 }),
+    g("hora-extra", "Hora extra", "volta", 1.1, 1.35, "corte terra", "#ffb060", { r: 4, wave: [5, 0.42], fx: { push: 2 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Acorda! Tem gente! …Me deixa, é o seu turno!", rage: 10, call: ["foguista", 2] }, { at: 0.28, say: "As duas cabeças abrem os olhos ao mesmo tempo. Nunca tinha acontecido.", rage: 30 }], t: { regen: 0.0015 }, o: { tesouro: ["ferrovale", "-"], hp: 21, aggro: 5, radius: 0.95 } },
+  { id: "fornalho", name: "Fornalho", title: "Veio pelo calor e ficou com a fornalha", map: "Poços de Ferrovale", lv: 46, a: "forte", mv: [
+    g("unhada", "Unha em brasa", "arco", 0.6, 1.0, "garras fogo", "#ffb04a", { r: 3, again: 2, every: D1 }),
+    g("boca", "Boca de forno", "leque", 1, 1.25, "brasas fogo", "#ff7a2a", { r: 7, pool: ["fogo", 3], fx: dot("fogo", 0.6, 4) }),
+    g("vem", "Está com frio?", "linha", 0.85, 0.5, "gancho:elo", "#ff9a5a", { r: 8, fx: { pull: true, slow: 1.2 }, then: { id: "abraco", name: "Chega mais", s: "area", w: 0.6, p: 1.5, v: "fogo terra", c: "#ffcf60", r: 9, every: [0, 0], fx: dot("fogo", 0.8, 4) } }),
+    g("salto", "Lenha!", "area", 1, 1.45, "terra fogo", "#ff8a3a", { r: 9, go: "pula", again: 1, every: D2 }),
+    g("linguas", "Línguas", "faixas", 1.1, 1.15, "sobe:labareda", "#ffa040", { wave: [4, 0.58] }),
+    g("escancara", "Porta escancarada", "estrela", 1.15, 1.25, "sobe:labareda fogo", "#ffd060", { r: 8, wave: [3, 0.72], call: ["diabrete", 3], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Três anos sem carvão. Vocês acham que é de graça?", rage: 12, call: ["diabrete", 3] }, { at: 0.27, say: "Se ela apagar, eu apago. Não deixo ninguém fechar esse cano!", rage: 30 }], o: { tesouro: ["ferrovale", "-"], hp: 19.5, aggro: 5, radius: 0.8 } },
+  { id: "mil-rebites", name: "Mil-Rebites", title: "Comeu o melhor veio da serra e continua com fome", map: "Poços de Ferrovale", lv: 47, a: "agil", mv: [
+    g("bote", "Bote", "corredor", 0.7, 1.25, "terra corte", "#e8c0a0", { r: 8, go: "corre", again: 1, every: D1 }),
+    g("pinca", "Tesoura", "arco", 0.6, 1.15, "corte", "#ffe0c8", { r: 3, again: 2, fx: { expose: 4 } }),
+    g("mergulha", "Por baixo", "area", 0.95, 1.4, "terra", "#c89878", { r: 9, go: "cava", again: 2, every: D2 }),
+    g("rebites", "Cospe rebite", "leque", 0.75, 1.05, "voa:rebite", "#ffc890", { r: 8, again: 2, fx: dot("sangue", 0.5, 4) }),
+    g("cem-pernas", "Cem pernas", "tabuleiro", 1.1, 1.1, "sobe:puas terra", "#d8a888", { r: 7, wave: [3, 0.7] }),
+    g("veio", "O teto era ferro", "chuva", 1.05, 1.15, "cai:lingoteira terra", "#c8b0a8", { wave: [7, 0.32], call: ["lacraia-ferro", 2], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Um arrepio desce pelo corpo dela, de placa em placa.", rage: 14, call: ["lacraia-ferro", 2] }, { at: 0.28, say: "A casca racha. A de baixo é maior.", rage: 34 }], o: { tesouro: ["ferrovale", "-"], hp: 19, def: 1.5, aggro: 5, radius: 0.9 } },
+  { id: "dona-cinza", name: "Dona Cinza", title: "Chegou antes do ferro", map: "Poços de Ferrovale", lv: 48, a: "forte", mv: [
+    g("mordida", "Mordida", "arco", 0.65, 1.2, "garras", "#ffe0c0", { r: 4, again: 1, every: D1 }),
+    g("sopro", "Sopro de cinza", "leque", 1.1, 1.45, "brasas fogo", "#ff8a3a", { r: 9, pool: ["fogo", 4], fx: dot("fogo", 0.6, 4) }),
+    g("cauda", "Rabo", "volta", 0.9, 1.25, "terra vento", "#d8ccd0", { r: 5, fx: { push: 3 } }),
+    g("queixo", "Escuta aqui", "corredor", 0.95, 1.5, "terra", "#ffc080", { r: 7, fx: { stun: 0.6 } }),
+    g("voo", "Abre as asas", "area", 1.25, 1.6, "terra vento fogo", "#ffb060", { r: 11, go: "pula", then: { id: "vendaval", name: "Vento de asa", s: "anel", w: 0.95, p: 1.1, v: "vento brasas", c: "#ffd8a0", r: 8, wave: [3, 0.5], every: [0, 0], fx: { push: 2 } }, every: D2 }),
+    g("chove", "Chove cinza acesa", "chuva", 1.05, 1.1, "cai:brasa fogo", "#ff9a4a", { wave: [9, 0.28], every: D2, f: FASE2 }),
+    g("ponta", "De parede a parede", "faixas", 1.15, 1.35, "chama fogo", "#ffc060", { wave: [5, 0.62], fx: dot("fogo", 0.6, 4), every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "Eram doze. Eu sei contar.", rage: 10 }, { at: 0.42, say: "O seu pé tem areia da calha. Era você que descia com o cesto?", rage: 22, call: ["draco-cinza", 1] }, { at: 0.16, say: "Só me diz uma coisa. Quantos dentes ele já tem?", rage: 38 }], o: { tesouro: ["ferrovale", "-"], hp: 21, atk: 1.48, xp: 24, aggro: 5, radius: 1.25, speed: 2.7 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

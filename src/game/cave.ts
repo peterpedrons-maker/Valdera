@@ -150,7 +150,7 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const fria = f.style === "capela", quente = f.style === "carcere", cord = f.style === "cordoaria", dorme = f.style === "dormitorio", tabuado = f.style === "moinho" || f.style === "solar" || cord, mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, patio = f.style === "patio" || f.style === "armas", solar = f.style === "solar", desp = f.style === "despensa", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev || dorme || desp, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "cava" || f.style === "viveiro" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
+  const fria = f.style === "capela", quente = f.style === "carcere", cord = f.style === "cordoaria", dorme = f.style === "dormitorio", tabuado = f.style === "moinho" || f.style === "solar" || cord, mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, patio = f.style === "patio" || f.style === "armas", solar = f.style === "solar", desp = f.style === "despensa", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev || dorme || desp, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "rua-goblin" || f.style === "fornalha" || f.style === "cava" || f.style === "viveiro" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
   const mao = !!f.obras; // planta feita à mão: a passagem costuma ser um objeto dela
   const mat = animeMaterial({ vertexColors: true }), giros: Giro[] = [];
   const add = (g: THREE.BufferGeometry, m: THREE.Material = mat, cast = true) => {
@@ -210,6 +210,7 @@ export function caveScene(i: number): CaveScene {
     };
     const gm = animeMaterial({ vertexColors: false, ground: true, weights: [tx(w1), tx(w2)] });
     gm.map = tx(tint, true);
+    if (f.style === "fornalha") gm.color.setRGB(0.92, 0.72, 0.64); else if (f.style === "cinzas") gm.color.setRGB(0.92, 0.9, 1.0);
     const plane = new THREE.PlaneGeometry(FS, FS, 1, 1).rotateX(-Math.PI / 2).translate(FS / 2 - 0.5, -0.02, FS / 2 - 0.5), uv = plane.attributes.uv;
     for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - uv.getY(k));
     if (!patio) {
@@ -302,7 +303,7 @@ export function caveScene(i: number): CaveScene {
         pz[o] = z + (r() - 0.5) * q;
       }
     const pos: number[] = [], col: number[] = [], idx: number[] = [], map = new Int32Array(M * M).fill(-1);
-    const tone = new THREE.Color(f.style === "viveiro" ? "#8a8272" : f.style === "cava" ? "#86684a" : ambar ? "#80683f" : porao ? "#7d654c" : mina ? "#74675a" : rocky ? "#77716a" : "#7d6c58");
+    const tone = new THREE.Color(f.style === "rua-goblin" ? "#7c6e4e" : f.style === "fornalha" ? "#7a5648" : f.style === "cinzas" ? "#7e7880" : f.style === "viveiro" ? "#8a8272" : f.style === "cava" ? "#86684a" : ambar ? "#80683f" : porao ? "#7d654c" : mina ? "#74675a" : rocky ? "#77716a" : "#7d6c58");
     const vert = (o: number) => {
       if (map[o] >= 0) return map[o];
       const d = sample(dp, px[o], pz[o]), top = Math.max(0, hs[o]) / H;

@@ -70,6 +70,14 @@ export const MEC_CHEFE: Record<string, MecDef[]> = {
     { k: "bomba", nome: "Marcado pelo brasão", emote: "Tomás grava o brasão dele em você!", diz: "Quem carrega esse nome morre sozinho.", em: [0.8, 0.35], c: "#ff8a78", obj: "brasao" },
     { k: "duelo", nome: "Pelo nome de Altamonte", emote: "Tomás larga o escudo e ergue a espada para um duelo.", diz: "Sem tropa. Sem ponte. Só nós.", em: [0.55, 0.12], c: "#ffcf98", n: 3 },
   ],
+  // ---- Poços de Ferrovale
+  "dois-turnos": [{ k: "quieto", ouve: true, nome: "Troca de turno", emote: "Uma cabeça cai no sono. A outra leva o dedo à boca.", diz: "Shhh. Se ele acordar agora, eu não durmo nunca mais.", em: [0.7, 0.35], c: "#ffd8a0", vezes: 3 }],
+  fornalho: [{ k: "puxa", nome: "Tiragem", emote: "Fornalho escancara a boca e puxa o ar da sala inteira.", diz: "Todo fogo precisa de ar. Me dá o seu.", em: [0.7, 0.35], c: "#ff9a4a", obj: "carvao", n: 6 }],
+  "mil-rebites": [{ k: "esconde", nome: "Qual das tocas", emote: "Mil-Rebites entra no chão. Quatro montes de terra tremem.", em: [0.75, 0.45, 0.18], c: "#e8c0a0", obj: "torrao", n: 4 }],
+  "dona-cinza": [
+    { k: "abrigo", nome: "Fogo de mil anos", emote: "Dona Cinza enche o peito até a pedra em volta ficar vermelha.", diz: "Quarenta passos de cobre. Eu engulo quarenta passos de cobre.", em: [0.8, 0.3], c: "#ffb060", obj: "basalto", n: 3 },
+    { k: "carrega", nome: "Estão esfriando", emote: "Dona Cinza para. Os ovos estão ficando escuros.", diz: "Esse não. Esse também não. Alguém. Alguém!", em: [0.55, 0.12], c: "#ffcf90", obj: "ovo-dela", n: 3 },
+  ],
   // ---- chefes de mapa
   varro: [{ k: "persegue", nome: "Mão leve", emote: "Varro agarra uma bolsa e sai correndo!", diz: "Tchau, trouxa!", em: [0.6, 0.25], c: "#ffd84a", obj: "saco", n: 4 }],
   capataz: [{ k: "foge", nome: "Grilhão", emote: "O Capataz prende um grilhão no seu pé!", diz: "Ninguém larga o serviço!", em: [0.65, 0.3], c: "#c8d0da" }],
