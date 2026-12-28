@@ -1038,6 +1038,12 @@ export function capeBody(c: Ctx, width: number, len: number, main: string, trim:
   const c1 = restHead("cape1");
   c.cloth.push(skin(capeCloth([0, c1.y + 0.04, c1.z - 0.01], width, len, main, trim, st), CAPE_BONES, null, 6));
 }
+// ponto da capa (u: -1 a 1 na largura, t: 0 no ombro a 1 na barra), um dedo pra fora do pano; e peças que balançam com ela
+export const pontoCapa = (u: number, t: number, width: number, len: number, flare = 0.35, fora = 0.014): [number, number, number] => {
+  const c1 = restHead("cape1"), f = (Math.cos(u * Math.PI * 3) * 0.016 + Math.cos(u * Math.PI * 5 + 1) * 0.006) * Math.min(1, t * 1.6);
+  return [(u * width * (1 + t * flare)) / 2, c1.y + 0.04 - t * len, c1.z - 0.01 + u * u * 0.1 * (1 - t * 0.5) - 0.02 * t + f - fora];
+};
+export const naCapa = (c: Ctx, prims: Prim[], voxel = 0.0105) => void c.cloth.push(skin(sculpt(prims, voxel), CAPE_BONES, null, 6));
 function clasps(c: Ctx, color: string, big: boolean) {
   const r = big ? 0.026 : 0.02;
   for (const q of [1, -1]) c.collar.push(ell(P("chest2", q * 0.115, 0.085, 0.135), [r, r, 0.011], color, 0.004), ell(P("chest2", q * 0.115, 0.085, 0.145), [r * 0.45, r * 0.45, 0.007], "#8a2430", 0));

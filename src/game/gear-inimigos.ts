@@ -191,6 +191,31 @@ export const ROUPAS_INIMIGOS: Item[] = [
     for (const [x, y, z, r] of [[0.098, 0.09, 0.05, 0.5], [0.108, 0.045, 0.035, 0.2], [0.09, 0.0, 0.05, -0.1], [0.112, 0.125, 0.0, 0.7], [-0.1, 0.0, 0.03, 0]]) c.hat.push(box(H(x, y, z), [0.012, 0.03, 0.028], x > 0.1 ? KL : K, 0.006, [0, r, -0.2], 0.006));
     c.hat.push(cone(H(0.12, 0.13, -0.02), H(0.19, 0.2, -0.06), 0.013, 0.005, K, 0.004), ...[0, 1, 2].map((i) => cone(H(0.17, 0.18, -0.05), H(0.19 + (i - 1) * 0.04, 0.23, -0.06 + (i % 2) * 0.04), 0.013, 0.002, "#8ab850", 0.003)));
   }, { hides: { ...no } }),
+  // caçador que dorme: capuz da Caçada, pálpebra fechada e o fio passado três vezes por cima dos olhos
+  piece("x-capuz-dorme", "head", (c) => {
+    const V = "#5e6a44", D = "#3c4630", F = "#fffaf0", FI = "#e4d8bc";
+    c.hat.push(ell(H(0, 0.19, -0.035), [0.15, 0.135, 0.165], V, 0.02), carve(ell(H(0, 0.095, 0.14), [0.098, 0.125, 0.12], D), 0.012), ell(H(0, 0.02, -0.05), [0.15, 0.1, 0.14], V, 0.04), carve(ell(H(0, 0.02, 0.1), [0.1, 0.12, 0.1], D), 0.012), cone(H(0, 0.27, -0.12), H(0.02, 0.2, -0.27), 0.07, 0.012, V, 0.03));
+    for (const s of [1, -1]) c.hat.push(ell(H(0.0415 * s, 0.13, 0.118), [0.032, 0.026, 0.014], c.a.skin, 0.004), cone(H(0.018 * s, 0.12, 0.131), H(0.067 * s, 0.121, 0.122), 0.005, 0.004, "#3a2420", 0.001));
+    for (const [a, b, y] of [[0.155, 0.1, 1], [0.1, 0.15, 0], [0.07, 0.045, 1]]) for (let i = 0; i < 5; i++) { const q = (k: number) => { const t = (k / 5 - 0.5) * 2.5; return H(Math.sin(t) * 0.137, a + ((b - a) * k) / 5, -0.012 + Math.cos(t) * 0.15); }; c.hat.push(cone(q(i), q(i + 1), 0.0085, 0.0085, y ? F : FI, 0.002)); }
+    for (let i = 0; i < 6; i++) c.collar.push(cone(P("neck", -0.12 + i * 0.045, -0.06 + (i % 2) * 0.03, 0.12), P("chest2", 0.14 - i * 0.05, 0.02 - (i % 3) * 0.03, 0.17), 0.011, 0.007, i % 2 ? FI : F, 0.004));
+  }, { hides: { hair: true, tail: true, locks: true } }),
+  // armadeiro: gorro de couro com aba na orelha, colete com ferro e dente de mola, e a boca pendurada nas costas
+  piece("x-gorro-armador", "head", (c) => {
+    const G = "#6e4c34", D = "#46301f", P2 = "#cbb48a";
+    c.hat.push(ell(H(0, 0.208, -0.02), [0.144, 0.112, 0.155], G, 0.02), carve(box(H(0, 0.09, 0.06), [0.3, 0.07, 0.3], G, 0.004), 0.01), ring(H(0, 0.168, -0.012), 0.132, 0.026, P2, 0.012, { sz: 1.1 } as Partial<Prim>), cone(H(0, 0.31, 0.06), H(0, 0.3, -0.14), 0.011, 0.011, D, 0.004));
+    for (const s of [1, -1]) c.hat.push(box(H(0.122 * s, 0.075, -0.01), [0.016, 0.085, 0.052], G, 0.014, [0, 0, 0.08 * s], 0.006), ell(H(0.122 * s, 0.0, -0.01), [0.024, 0.022, 0.05], P2, 0.01));
+    for (let i = 0; i < 6; i++) c.hat.push(cone(H(0.1 - i * 0.012, 0.21, 0.1 + i * 0.006), H(0.085 - i * 0.012, 0.26, 0.105 + i * 0.004), 0.006, 0.002, "#dfe5ee", 0.001));
+  }, { hides: { ...no } }),
+  piece("x-colete-armador", "chest", (c) => {
+    const C = "#7a5a3c", D = "#46301f", FE = "#5a5e6a", AL = "#c8cfda", K = "#e0cfa2";
+    vest(c, C, 1.02), skirtOn(c, D, "#8a6a48", 0.42, 0.158, 1, 0.1, [[-0.7, 0.7]]), belt(c, D, "#8a8f9a", 0.156);
+    strap(c, [["chest2", 0.12, 0.1], ["chest", 0.02, 0.04], ["spine", -0.12, 0.02]], 0.02, D, 1);
+    // rolo de corda atravessado e a boca de ferro nas costas, armada
+    for (let i = 0; i < 12; i++) { const q = (k: number) => { const t = (k / 12) * Math.PI * 2; return P("hips", 0.17 + Math.sin(t) * 0.03, -0.05 + Math.cos(t) * 0.09, 0.05 + Math.sin(t) * 0.07); }; c.trim.push(cone(q(i), q(i + 1), 0.02, 0.02, i % 2 ? K : "#b8a474", 0.002)); }
+    for (let i = 0; i < 14; i++) { const q = (k: number, r = 0.17) => { const t = (k / 14) * Math.PI * 2; return P("chest", Math.sin(t) * r, 0.03 + Math.cos(t) * r, -0.215); }; c.trim.push(cone(q(i), q(i + 1), 0.018, 0.018, FE, 0.002), cone(q(i + 0.5), q(i + 0.5, 0.115), 0.019, 0.002, AL, 0.001)); }
+    c.trim.push(box(P("chest", 0, 0.03, -0.212), [0.18, 0.02, 0.014], FE, 0.004), ell(P("chest", 0, 0.03, -0.222), [0.045, 0.045, 0.014], "#3a3c44", 0.003));
+    for (const [x, y] of [[-0.07, 0.03], [-0.02, 0.05], [0.09, -0.02]]) c.trim.push(cone(onTorso(c, "chest", x, y, 1, 0.004), onTorso(c, "chest", x + 0.012, y - 0.05, 1, 0.02), 0.014, 0.002, AL, 0.001));
+  }, { slim: true }),
   piece("x-trapos", "chest", (c) => {
     const G = "#8a7a5e", D = "#5a4e3c";
     vest(c, G, 0.97);
