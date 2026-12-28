@@ -1399,7 +1399,7 @@ export class Game {
     if (f?.id === "cripta-1" && dir === "down") return this.say("Você entrou na Cripta da Vila Velha (masmorra, níveis 20 a 22).", "#cfc4a8");
     if (f?.id === "celeiro-1" && dir === "down") return this.say("Você entrou no Celeiro Abandonado (masmorra, níveis 17 a 20).", "#cfc4a8");
     if (f?.id === "mina-1" && dir === "down") return this.say("Você entrou na Mina do Corvo (masmorra, níveis 14 a 18).", "#cfc4a8");
-    this.say(f ? `Você ${dir === "down" ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : vim ? "Você voltou ao Vale do Trigal." : "Você voltou para a luz do dia.", "#cfc4a8");
+    this.say(f ? `Você ${(dir === "down") !== !!f.degraus?.includes(dir === "down" ? "abaixo" : "acima") ? "desceu" : "subiu"} para ${f.name}, ${-f.depth}º andar (níveis ${f.levels[0]} a ${f.levels[1]}).` : vim ? "Você voltou ao Vale do Trigal." : "Você voltou para a luz do dia.", "#cfc4a8");
   }
   // do outro lado da nuvem: o grifo já vem voando, e a câmera começa em cima dele
   private pousa() {

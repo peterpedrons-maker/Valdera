@@ -588,8 +588,8 @@ Coroa leiloou tudo, porteira por porteira. Uns desertores fincaram a espada no c
 ocuparam o castelo, que ninguém arrematou. O conde bate no portão toda manhã, diz o nome, e de lá de cima respondem que não conhecem. A última
 prata da casa ele escondeu nos chifres do touro mais bravo. A cidade é a **Vila da Penhora** (a governanta Leocádia, o leiloeiro Teobaldo, o
 Capitão Estevão e os onze que ficaram, o falcoeiro Isidoro, o toureiro Gregório, boticária, ferreiro, depósito, grifo, carroça e a menina Inês,
-que conta as etiquetas). Chega-se a pé pelo norte da Baixada, depois do Jardim das Estátuas. O **Castelo dos Desertores** (ponte erguida) já está
-à vista, fechado até virar masmorra, e a **Barreira de Ferrovale**, no noroeste, é a passagem que abre com as Minas. As cores são o azul e a prata
+que conta as etiquetas). Chega-se a pé pelo norte da Baixada, depois do Jardim das Estátuas. No **Castelo dos Desertores** a ponte está
+erguida, e se entra pela brecha da muralha, a leste do portão. A **Barreira de Ferrovale**, no noroeste, é a passagem que abre com as Minas. As cores são o azul e a prata
 da Coroa: inteiras na vila, desbotadas no que ficou pra trás.
 
 ### A lista
@@ -661,7 +661,7 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 | 33 | Casulos do Breu ✅ | Mata do Breu | E | Arcos e bestas, conjunto Caçada |
 | 35 | Moinho Submerso ✅ | Brejo Fundo | D | Cinzel (Médio) |
 | 37 | Poços de Ferrovale | Minas de Ferrovale | E | Armas pesadas |
-| 39 | Castelo dos Desertores | Campos de Altamonte | E | Escudos, conjunto Desertor |
+| 39 | Castelo dos Desertores ✅ | Campos de Altamonte | E | Escudos, conjunto Desertor |
 | 42 | Templo Afundado | Praia Cinza | E | Armas mágicas, conjunto Salineiro |
 | 44 | Pedreira de Salgema | Salinas Mortas | G | Aço Temperado em quantidade |
 | 47 | Forte dos Saqueadores | Garganta dos Saqueadores | E | Conjuntos Saqueador e Alcateia |
@@ -803,6 +803,24 @@ acordar vai perguntar pelos quarenta. O Valente caiu numa armadilha, e foi ela q
 
 As missões são do Nestor (Gaspar, Quirino e a Rendeira: dá as luvas e o peito da Caçada, e o Valente acorda) e do Irineu, que acende os lampiões
 (Leocádia: dá dois Cinzéis Médios e a resposta que ele procurava).
+
+### Castelo dos Desertores ✅ (38 a 40, especialidade: escudos)
+
+**A história:** o conde mandou mil e dois para a guerra: os dois a mais eram os filhos. Na primeira semana a carta trouxe os dois nomes, e só um
+era verdade. Rodrigo caiu. Tomás largou a espada e voltou andando: foi o primeiro. O escrivão teve pena e pôs a cruz nos dois. **Conde de tropa que
+deserta perde a terra, e quem esconde desertor vai para a forca.** Se o pai soubesse, ou entregava o filho ou morria junto, então Tomás não bateu
+na porta. No quarto mês voltaram oitocentos, com fome, e ele abriu a portinha da adega. A Coroa cercou dois meses e foi embora. Lá dentro ninguém
+acreditou. Faz quase um ano: a ponte está erguida, a despensa cheia, come-se meia fatia, o tambor marca a guarda, e seis homens não desmancharam a
+formação. Toda manhã o conde diz o nome no portão, e Tomás engrossa a voz: "Não conhecemos." **Quem cai aqui não morre: larga a arma e chora de alívio.**
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. A brecha e as despensas | A pedra da catapulta onde parou, a mesa das meias fatias, a adega que virou quartel, a despensa cheia até o teto e a conta de cada pão | Racionados, sentinelas, piqueiros, caldeireiros, besteiros | **Fabrício**, na balança |
+| 2. O pátio e o salão | O quadrado riscado a cal, os elmos com horta dentro, os gansos, as macas em roda do tambor | Balistas, gansos de guarda, e toda a tropa | **O Quadrado**, no meio do pátio, e **Anselma**, na frente do tambor grande |
+| 3. A casa da ponte | Os retratos virados para a parede, o quarto dos meninos com uma cama arrumada, o mapa de um cerco que não existe, a fresta por onde ele responde | A guarda do sargento | **Tomás de Altamonte**, ao lado do guincho |
+
+As missões são da Custódia (Fabrício), do Capitão Estevão, que deu a ordem do Quadrado e nunca voltou para dizer descansar, e da Leocádia, que
+reconheceu a voz de cima.
 
 ### Moinho Submerso ✅ (34 a 37, desafio)
 

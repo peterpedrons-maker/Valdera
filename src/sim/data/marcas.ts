@@ -67,7 +67,7 @@ const M: Record<string, string> = {
   cevado: "chupa:bagre barriga:bagre/onda bigodes:raio arroto:gota/petala remexe:onda/onda",
   // ---- Castelo dos Desertores
   fabricio: "romana:balanca/dente fatia:faca prateleira:queijo/racha conta:balanca/onda falta:prumo/racha racao:saco/petala tranca:cadeado/espinho",
-  quadrado: "fecha:paves/dente avanca:paves/racha piques:alabarda/espinho meia-volta:paves/onda porcima:flecha/dente telhado:coluna/racha",
+  quadrado: "fecha:paves/dente avanca:paves/racha piques:alabarda/espinho meia-volta:paves/onda porcima:flecha/dente telhado:paves/petala",
   anselma: "rufo:baquetas/onda batida:tambor/onda marcha:bota/dente turno:baquetas/racha alvorada:sol/chama recolher:lua/onda sempausa:tambor/dente",
   tomas: "estocada:espada conhecemos:olho/onda riscado:escudo/racha danca:espada/espiral alfinetes:alfinete/dente ponte:ponte/racha solta:grilhao/espinho",
   // ---- Casulos

@@ -79,6 +79,7 @@ O motivo lá-ré-mi-fá liga tudo: abre o menu em maior, aparece virado pra meno
 | `acampamento` | Posto, Pouso, Porteira, Porto, Penhora e acampamento do caçador | Um alaúde na fogueira, e uma ocarina que passa |
 | `serraria` | Serraria Velha | Trabalho que não acaba: a serra marca o compasso, o violoncelo carrega e a trompa do Simão chama de longe, dois longos e um curto, sem resposta |
 | `casulos` | Casulos do Breu | Cantiga de ninar de quem está acordada há quarenta e três anos, cantada de boca fechada pra não acordar ninguém. Uma corda de arco dedilha, um coração bate a cada dois compassos, e a melodia nunca chega na última nota |
+| `castelo` | Castelo dos Desertores | A marcha de Altamonte, de quem voltou dela: em menor e devagar. O tambor da ronda bate trinta e seis compassos sem falhar, um clarinete assobia a marcha e esquece o fim, e de vez em quando se ouve uma trompa do outro lado do muro. Podia ser verdade |
 | `moinho` | Moinho Submerso | A valsa que a banda tocava no coreto na noite da cheia, lembrada devagar: caixinha de música, harpa e, lá no fundo, a tuba. A mó marca o tempo |
 | `fortim` | Fortim Abandonado | Gente de longe: tambor de mão, saltério, escala de fora |
 | `cripta` | Cripta da Vila Velha | Órgão baixo e vozes de homem, devagar, com notas que demoram a resolver. De longe, uma batida no bronze |

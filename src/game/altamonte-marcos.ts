@@ -140,15 +140,16 @@ function brecha(S: Site, bx: number, zf: number) {
   const p: Geo[] = [], r = rng(8377), PE = "#8e8a82", PET = "#bab6ac", D = "#100c0a";
   // o miolo do muro: escuro no fundo, e pedra partida em volta, cada fiada mais curta que a de baixo
   p.push(chato(box(5.2, 3.7, 0.5), D, [bx, 1.85, zf - 0.7]), wall(6.2, 1.2, 1.5, SURF.cantaria, PE, PET, [bx, 4.2, zf - 0.1], 0.05));
-  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const w = 1.5 - Math.abs(i - 2) * 0.16 + r() * 0.3, h = 0.62; p.push(wall(w, h - 0.03, 1.6 + r() * 0.24, SURF.cantaria, i % 2 ? PE : "#827e76", PET, [bx + s * (3.1 - w / 2 - (i > 3 ? (i - 3) * 0.38 : 0)), h / 2 + i * h, zf + (r() - 0.5) * 0.12], 0.07)); }
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const w = [1.5, 1.05, 1.62, 1.2, 0.8, 1.5, 1.0][(i + (s > 0 ? 3 : 0)) % 7] + r() * 0.2, h = 0.62; p.push(wall(w, h - 0.03, 1.6 + r() * 0.24, SURF.cantaria, i % 2 ? PE : "#827e76", PET, [bx + s * (3.2 - w / 2 - (i > 3 ? (i - 3) * 0.42 : 0)), h / 2 + i * h, zf + r() * 0.3], 0.07)); }
   for (let i = 0; i < 6; i++) p.push(wall(0.7 + r() * 0.5, 0.4 + r() * 0.7, 1.4, SURF.cantaria, PE, PET, [bx - 2.6 + i * 1.04, 4.9 + Math.abs(i - 2.5) * 0.2, zf + (r() - 0.5) * 0.2], 0.08));
   // rachadura subindo do buraco
   p.push(tube([[bx + 1.2, 3.6, zf + 0.86], [bx + 1.7, 4.1, zf + 0.9], [bx + 1.5, 4.6, zf + 0.9], [bx + 2.1, 5.2, zf + 0.9]], [0.05, 0.045, 0.035, 0.015], "#3a3430", "#4a423c", 5));
   // escoras de porta velha, e a verga de viga
   p.push(viga(4.4, 0.34, 0.5, [bx, 3.4, zf + 0.75], [0, 0, 0.04], "#5a4028", "#8a6644")); for (const s of [-1, 1]) p.push(viga(0.3, 3.4, 0.34, [bx + s * 1.95, 1.7, zf + 0.82], [0, 0, s * -0.05], "#664a30", "#946e48"), viga(0.22, 2.2, 0.22, [bx + s * 2.5, 1.05, zf + 1.2], [0.2, 0, s * 0.45], "#5a4028", "#8a6644"));
   // entulho por cima do fosso: rampa de terra batida no meio, bloco caído dos lados
-  p.push(pc(box(4.6, 0.16, 6.6), "#54443a", [bx, 0.07, zf + 3.6], { surf: SURF.terra, top: "#7c6a58" }));
-  for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = zf + 1 + r() * 6.6, x = bx + s * (2.1 + r() * 2), k = 0.3 + r() * 0.42; p.push(wall(k * 1.7, k, k * 1.1, SURF.cantaria, i % 3 ? PE : "#7a766e", PET, [x, k * 0.42, z], 0.09).rotateY(0)); }
+  p.push(pc(box(4.4, 0.16, 7.6), "#54443a", [bx, 0.07, zf + 3.1], { surf: SURF.terra, top: "#7c6a58" }));
+  for (let i = 0; i < 12; i++) p.push(chato(cyl(0.7 + r() * 0.5, 0.8 + r() * 0.5, 0.14, 9), "#7c6a58", [bx + (i % 2 ? 1 : -1) * (1.9 + r() * 0.5), 0.066, zf + 1.4 + i * 0.5], [0, i, 0], "#7c6a58"));
+  for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = zf + 1 + r() * 6.6, x = bx + s * (2.1 + r() * 2), k = 0.3 + r() * 0.42; p.push(...mv([wall(k * 1.6, k, k * 1.1, SURF.cantaria, i % 3 ? PE : "#7a766e", PET, [0, k * 0.36, 0], 0.09).rotateZ((r() - 0.5) * 0.5)], x, z, r() * 6)); }
   for (let i = 0; i < 9; i++) p.push(matacao(bx + (i % 2 ? 1 : -1) * (2.5 + r() * 1.7), 0, zf + 1.4 + r() * 5.4, 0.3 + r() * 0.3, 8380 + i));
   // o pavês de campainha: tranca de quem não tem porta. E a contagem dos dias, riscada na escora
   p.push(...mv(escudo(0, 0, 0, AZUL), bx - 2.9, 0.72, zf + 1.5, 0.25)); for (let i = 0; i < 12; i++) p.push(chato(box(0.02, 0.16, 0.01), "#e8dcc4", [bx + 1.83 + (i % 4) * 0.06, 2.3 - Math.floor(i / 4) * 0.24, zf + 1.0]));

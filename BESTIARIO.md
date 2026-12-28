@@ -144,6 +144,22 @@ sempre derruba algo bom; cada um tem um item que só ele dá.
 | **A Rendeira** | Chefe 34 | Cega: apalpa, derruba bilros, faz o ponto miúdo no chão, embala e canta; **segue o guizo** em linha reta |
 | **Mestra Leocádia, a Caçadora-Mor** | Chefe 35 | Arco longo: flecha de fio, três de uma vez; **apaga a luz e atira no escuro**; acorda quem dorme e, no fim, os quarenta lampiões caem |
 
+### Castelo dos Desertores ✅ (masmorra de especialidade dos Campos de Altamonte, 38–40)
+
+| Monstro | Tipo | Como luta |
+|---|---|---|
+| Sentinela do Cerco | Gente | Escudo na frente: quem está do lado dela apanha menos; empurra com a escudada |
+| Piqueiro da Brecha | Gente | Espeta a três passos e empurra; de perto, varre |
+| Besteiro da Seteira | Gente | Demora pra armar; o virote atravessa a sala inteira; foge de perto |
+| Racionado | Gente | Em bando e correndo: pula e leva uma poção da bolsa |
+| Caldeireiro do Piche | Gente | Vira a concha de piche aceso onde você está, e o chão fica queimando; caiu, derrama o resto |
+| Ganso de Guarda | Bicho | Apanhou, grita, e quem estiver perto acorda; beliscão que sangra |
+| Escorpião de Muralha | Coisa | Balista com um homem só. Não anda; a lança empurra três passos |
+| **Fabrício, o Despenseiro** | Chefe 38 | Bate com o travessão da balança; atira meia fatia; **a prateleira vem junto**; conta de novo puxando você **e falta um** |
+| **O Quadrado** | Chefe 39 | Seis homens num corpo só: fecham, avançam, giram, deitam as lanças em estrela; escudo em cima que apara; no fim, **o telhado de escudos cai** |
+| **Anselma, a Tamboreira** | Chefe 39 | Cada golpe é um toque: a batida abre em três ondas, a marcha varre em faixas, a troca de turno inverte o xadrez; no fim, sem pausa |
+| **Tomás de Altamonte** | Chefe 40 | A esgrima do pai; o brasão riscado arremessado; a contradança a dois sem par; duzentos alfinetes; **desce a ponte** e solta a corrente |
+
 ### Moinho Submerso ✅ (masmorra de desafio do Brejo Fundo, 34–37)
 
 | Monstro | Tipo | Como luta |
