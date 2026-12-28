@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { CINE, CINE_GLSL, U as ULTRA } from "./cine";
 import { LAKE, MAP_HALF, SHALLOW, lakeR, riverW, riverZ } from "../sim/data/vale";
 
 // Água no shader:
@@ -123,9 +124,24 @@ void main() {
 
 type Cor = [number, number, number];
 // o mesmo shader em toda água do jogo: só mudam as cores
-export const aguaMat = (raso: Cor, meio: Cor, fundo: Cor, turva: number, espuma = 1) => new THREE.ShaderMaterial({
+export const aguaMat = (raso: Cor, meio: Cor, fundo: Cor, turva: number, espuma = 1) => {
+  const m = aguaBase(raso, meio, fundo, turva, espuma);
+  if (CINE) Object.assign(m.uniforms, { tCeu: ULTRA.tCeu, uCeuCor: ULTRA.uCeuCor, tRuido: ULTRA.tRuido, tEspelho: ULTRA.tEspelho, uEspelhoM: ULTRA.uEspelhoM, uEspelho: ULTRA.uEspelho });
+  return m;
+};
+// Ultra: a água reflete de verdade o que está em volta (reflexo planar, cine.ts) e, onde não há nada, o céu HDR
+const FRAG_ULTRA = CINE_GLSL + "uniform sampler2D tEspelho;\nuniform mat4 uEspelhoM;\nuniform float uEspelho;\n" + FRAG
+  .replace("float fres = 0.05 + 0.8 * pow(clamp(1.0 - ndv, 0.0, 1.0), 3.2);", "float fres = 0.2 + 0.6 * pow(clamp(1.0 - ndv, 0.0, 1.0), 2.6);")
+  .replace("  col = mix(col, sky, fres);", `  vec3 N2 = normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.72)); // a nuvem espelhada é grande e mansa
+  sky = min(ceu(reflect(-V, N2), 2.6), vec3(2.0)) * 0.8;
+  vec4 pe = uEspelhoM * vec4(vP, 1.0);
+  vec4 es = texture2D(tEspelho, pe.xy / pe.w + N.xz * vec2(0.014, 0.024)) * uEspelho;
+  sky = mix(sky, es.rgb, clamp(es.a, 0.0, 1.0));
+  fres = mix(fres, 0.62, clamp(es.a, 0.0, 1.0)) * smoothstep(0.0, 0.2, d);
+  col = mix(col, sky, fres);`);
+const aguaBase = (raso: Cor, meio: Cor, fundo: Cor, turva: number, espuma: number) => new THREE.ShaderMaterial({
   vertexShader: VERT,
-  fragmentShader: FRAG,
+  fragmentShader: CINE ? FRAG_ULTRA : FRAG,
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uShallowD: { value: SHALLOW / 3 }, uSunDir: { value: new THREE.Vector3(16, 13, 7).normalize() }, uRaso: { value: new THREE.Vector3(...raso) }, uMeio: { value: new THREE.Vector3(...meio) }, uFundo: { value: new THREE.Vector3(...fundo) }, uTurva: { value: turva }, uEspuma: { value: espuma } }]),
   transparent: true,
   fog: true,
@@ -158,6 +174,7 @@ export function aguaParada(cz: number, half: number, nivel: number, dentro: (x: 
     g.setIndex(idx);
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mat);
+    m.userData.semEspelho = true;
     m.renderOrder = -5; // antes de tudo que é transparente: aviso de golpe no chão aparece por cima da água
     L.push(m);
   }
@@ -240,6 +257,7 @@ export function buildWater(): { mesh: THREE.Mesh; update(t: number): void } {
   const mat = aguaMat([0.17, 0.36, 0.3], [0.05, 0.225, 0.25], [0.022, 0.12, 0.17], 0.22);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = 1;
+  mesh.userData.semEspelho = true;
   mesh.receiveShadow = false;
   return {
     mesh,

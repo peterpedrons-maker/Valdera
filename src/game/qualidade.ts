@@ -10,7 +10,7 @@ export const NIVEIS: Nivel[] = [
 const SALVO = "valdera-graficos", VERSAO = 3; // versão nova = desenho consertado ou mais leve: o automático mede de novo
 let deAntes = false;
 export type Modo = "auto" | number;
-export const graficos: { modo: Modo; auto: number; fps: boolean; v: number; placa: string } = { modo: "auto", auto: -1, fps: false, v: VERSAO, placa: "" };
+export const graficos: { modo: Modo; auto: number; fps: boolean; v: number; placa: string; ultra: boolean } = { modo: "auto", auto: -1, fps: false, v: VERSAO, placa: "", ultra: false };
 try {
   const g = JSON.parse(localStorage.getItem(SALVO) ?? "{}");
   deAntes = g.v !== VERSAO;
@@ -30,6 +30,8 @@ const entrando = () => {
     return false;
   }
 };
+// a última entrada não chegou ao fim: o Ultra sai de cena sozinho, antes de montar qualquer coisa (cine.ts lê isto ao abrir)
+if (graficos.ultra && entrando()) graficos.ultra = false;
 export function marcaEntrada(on: boolean) {
   try {
     if (on) localStorage.setItem(PORTA, "1");

@@ -1,8 +1,12 @@
 import * as THREE from "three";
 import "./shader-leve";
-import { SURF, SURF_GLSL, SURF_M, SURF_UNIFORMS, loadSurfaces } from "./surface";
+import { SURF, SURF_GLSL as SURF_BASE, SURF_GLSL_ULTRA, SURF_M, SURF_N, SURF_UNIFORMS, TRI, loadSurfaces } from "./surface";
 import { DETAIL_AMOUNT, DETAIL_SCALE, detailTexture } from "./detail";
 import { poeRelevo, RELEVO_GLSL } from "./relevo";
+import { CINE, CINE_GLSL, FOLHA_GLSL, RUG_GLSL, U as ULTRA } from "./cine";
+
+const SURF_GLSL = CINE ? SURF_GLSL_ULTRA : SURF_BASE;
+if (CINE) SURF_UNIFORMS.uRelief.value = 1.5;
 
 // Relevo: todo shader de vértice padrão do three soma a altura do terreno (no xz do mundo) à
 // posição — inclusive o das sombras. A lógica do jogo continua plana.
@@ -304,6 +308,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
     if (opts.char) Object.assign(sh.uniforms, DETAIL_UNIFORMS);
     loadSurfaces();
     Object.assign(sh.uniforms, SURF_UNIFORMS);
+    if (CINE) Object.assign(sh.uniforms, { tRuido: ULTRA.tRuido, tCeu: ULTRA.tCeu, uCeuCor: ULTRA.uCeuCor, uRug: ULTRA.uRug });
     const world = !opts.char && !opts.leaf; // cenário: superfícies do padrão visual, com relevo
     sh.uniforms.uTime = LOOK.uTime;
     sh.uniforms.uSwayAll = { value: opts.sway ? 1 : 0 };
@@ -471,7 +476,17 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
       }
       #include <opaque_fragment>`,
     );
+    if (CINE) {
+      const g = sh.fragmentShader;
+      let f = "uniform float uRug[" + SURF_N + "];\nfloat cineRug = 0.8;\nfloat cineVao = " + (opts.ground ? "0.86" : "0.66") + ";\nfloat cineBri = " + (opts.ground ? "0.022" : "0.042") + ";\n" + CINE_GLSL + g;
+      const cod = opts.detail ? `${opts.detail}.0` : "vTex";
+      if (opts.ground) f = f.replace("  gH = mix(gH, h, a);", "  gH = mix(gH, h, a);\n  cineRug = mix(cineRug, uRug[int(layer + 0.5)], a);").replace("  surfDh = vec2(dot(gSl, gDx), dot(gSl, gDy));", "  cineRug = mix(cineRug, 0.16, w2.b);\n  surfAlt = gH;\n  surfDh = vec2(dot(gSl, gDx), dot(gSl, gDy)) * 0.62;");
+      if (opts.char) f = f.replace("envRef(rw) *", "mix(envRef(rw), min(ceu(rw, 2.5), vec3(4.0)), 0.75) *").replace("vec3(0.3, 0.07, 0.02) * sss", "vec3(0.46, 0.12, 0.05) * sss");
+      const luz = world ? (opts.ground ? "" : `{ float c = floor(${cod} + 0.5); c = c > ${TRI}.0 ? c - ${TRI}.0 : c; if (c > 0.5) cineRug = uRug[int(c - 0.5)]; }\n`) + RUG_GLSL : opts.leaf ? FOLHA_GLSL : "";
+      if (luz) f = f.replace("      }\n      #include <opaque_fragment>", luz + "      }\n      #include <opaque_fragment>");
+      sh.fragmentShader = f;
+    }
   };
-  m.customProgramCacheKey = () => (opts.ground ? "anime-c1-ground2" : opts.leaf ? "anime-c1-leaf" : opts.char ? `anime-c1-char${opts.fur ? "-fur" : ""}` : opts.detail ? `anime-c1-d${opts.detail}` : `anime-c1${opts.sway ? "-sw" : ""}`);
+  m.customProgramCacheKey = () => (CINE ? "u-" : "") + (opts.ground ? "anime-c1-ground2" : opts.leaf ? "anime-c1-leaf" : opts.char ? `anime-c1-char${opts.fur ? "-fur" : ""}` : opts.detail ? `anime-c1-d${opts.detail}` : `anime-c1${opts.sway ? "-sw" : ""}`);
   return m;
 }
