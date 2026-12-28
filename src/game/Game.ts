@@ -50,7 +50,6 @@ import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
 import { chisel, desperta, dissolve, engrave, lendaDe, refine, type CraftResult } from "@/sim/craft";
 import { deposit, loadVault, moveGold, saveVault, withdraw } from "@/sim/vault";
 import { LOOK, setSmoothLook } from "./materials";
-import { MonsterView, prebuildFera } from "./monster";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
 import { CINE, Cinema, type Hora } from "./cine";
@@ -165,7 +164,7 @@ export interface Talk {
 
 const viewOf = (m: Mob, scene: THREE.Scene) => {
   const id = m.sim.tpl.body ?? m.sim.tpl.id;
-  return isPessoa(id) ? new PersonView(m.sim, scene) : isCreature(id) ? new CreatureView(m.sim, scene) : new MonsterView(m.sim, scene);
+  return isPessoa(id) ? new PersonView(m.sim, scene) : new CreatureView(m.sim, scene);
 };
 // mecânica de chefe: as notas de "repita a ordem" (cada vela ou estandarte tem a sua) e em quais tipos o fim é contado no tambor
 const TONS = [1, 1.26, 1.5, 2, 1.68], CONTA = new Set(["abrigo", "bomba", "pisa", "foge", "carrega", "esconde", "costas", "corta", "empurra", "persegue"]);
@@ -225,7 +224,7 @@ export class Game {
   private chanId = "";
   private shake = 0; // tremor da câmera nas pancadas de chefe
   private pos = new THREE.Vector3();
-  private views = new Map<number, MonsterView | CreatureView | PersonView>();
+  private views = new Map<number, CreatureView | PersonView>();
   private camAt = new THREE.Vector3();
   private rows = 11.4; // altura da vista em metros (roda do mouse muda)
   private rowsT = 11.4;
@@ -1506,7 +1505,6 @@ export class Game {
       const t = MONSTERS[id], body = t.body ?? id;
       if (isCreature(body)) prebuild(body, id);
       else if (isPessoa(id) || isPessoa(body)) prebuildPessoa(t.rare && isPessoa(id) ? id : body);
-      else prebuildFera(body, id);
       if (t.boss) this.golpes.warm(t.moves ?? []), aqueceChefe(t);
     }
   }

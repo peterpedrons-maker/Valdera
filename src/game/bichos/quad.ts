@@ -1,7 +1,9 @@
 import { LEAN_BEAST } from "../stance";
 import { box, cone, ell, paint, ring, type Prim } from "../sculpt";
 import { chifre } from "./gigantes";
-import { DK, E, IV, PI, abs, add, both, chain, cos, eyes, glowEyes, grow, max, min, mistura, mvAll, sin, type Bone, type Def, type Pelo, type Pose, type V3 } from "./base";
+import { gestoQuad } from "./gestos4";
+import type { AnatQ, Perna } from "./juntas";
+import { DK, IV, abs, add, both, chain, cos, eyes, glowEyes, grow, max, min, mistura, mvAll, sin, type Bone, type Def, type Pelo, type V3 } from "./base";
 
 // ================================================================= quadrúpedes
 // O corpo é um só; mudam proporção, cabeça, orelha, chifre, pelo, cauda e partes extras.
@@ -17,10 +19,12 @@ export interface HeadO {
   cheek?: boolean;
   fang?: number; // presa de baixo pra cima (positiva) ou de cima pra baixo (negativa)
   jaw?: boolean; // queixo solto e pesado
+  foot?: string;
   mark?: Prim[]; // pinturas e chifres (coordenadas da cabeça)
 }
 const dentro = (c: Cor) => mistura(c.pk ?? "#d99a90", c.d, 0.42); // orelha por dentro
-function headOf(c: Cor, o: HeadO): Prim[] {
+// a cabeça em peças: crânio (com o focinho e o céu da boca), mandíbula e as duas orelhas, cada uma no seu osso
+function headOf(c: Cor, o: HeadO): { cr: Prim[]; mand: Prim[]; dob: V3; or: { at: V3; prims: Prim[] }[] } {
   const r = o.r ?? [0.16, 0.145, 0.155], sn = o.sn ?? [0.18, 0.1, 0.062, 0.05], tip: V3 = [0, -sn[3], r[2] + 0.02 + sn[0]], pk = c.pk ?? "#d99a90";
   const z0 = r[2] * 0.55, at = (t: number): V3 => [0, tip[1] * t, z0 + (tip[2] - z0) * t], rm = (t: number) => sn[1] + (sn[2] - sn[1]) * t, bk = mistura(pk, "#2a0e12", 0.72);
   const e = o.eye ?? [0.08, 0.08, r[2] * 0.95, 0.04];
@@ -31,28 +35,34 @@ function headOf(c: Cor, o: HeadO): Prim[] {
     paint(ell([0, r[1] + 0.05, 0.03], [r[0] * 0.5, 0.07, r[2] * 0.95], c.d)), paint(ell([0, 0.07, tip[2] * 0.62], [sn[1] * 0.45, 0.06, sn[0] * 0.8], c.m)),
     // beiço caído dos lados e queixo
     ...both((s) => [ell([rm(0.72) * 0.52 * s, at(0.72)[1] - rm(0.72) * 0.38, at(0.72)[2]], [rm(0.72) * 0.56, rm(0.72) * 0.66, sn[0] * 0.42 + sn[2] * 0.4], c.l, 0.03)]),
-    cone([0, -sn[1] * 0.75, z0], [0, tip[1] - sn[2] * 0.92, tip[2] - sn[2] * 0.25 - 0.012], sn[1] * 0.62, sn[2] * 0.56, c.l, 0.022),
     // rasgo da boca, com a gengiva escura
     ...both((s) => [paint(cone([rm(1) * 0.5 * s, tip[1] - sn[2] * 0.52, tip[2] + sn[2] * 0.62], [rm(0.35) * 0.98 * s, at(0.35)[1] - rm(0.35) * 0.42, at(0.35)[2]], 0.0085 + sn[2] * 0.05, 0.007, bk, 0))]),
   ];
   if (o.nose) out.push(ell([0, tip[1] + sn[2] * 0.45, tip[2] + sn[2] * 0.72], [o.nose[1], o.nose[1] * 0.78, o.nose[1] * 0.7], o.nose[0], 0.008), ...both((s) => [paint(ell([o.nose![1] * 0.42 * s, tip[1] + sn[2] * 0.4, tip[2] + sn[2] * 0.72 + o.nose![1] * 0.62], [o.nose![1] * 0.2, o.nose![1] * 0.24, o.nose![1] * 0.3], mistura(o.nose![0], "#000000", 0.6)))]));
   out.push(...(o.glow ? glowEyes(e[0], e[1], e[2], e[3], c.eye ?? "#ffcf3f") : eyes(e[0], e[1], e[2], e[3] * 1.08, c.eye ?? "#ffcf3f", c.d)));
-  if (o.jaw) out.push(ell([0, tip[1] - sn[2] * 0.8, tip[2] - sn[0] * 0.35], [sn[1] * 0.9, sn[2] * 0.7, sn[0] * 0.75], c.l, 0.03));
+  // por dentro: céu da boca escuro com a gengiva; a língua e os dentes de baixo vão na mandíbula
+  const m0: V3 = [0, -sn[1] * 0.62, z0 * 0.9], m1: V3 = [0, tip[1] - sn[2] * 0.86, tip[2] - sn[2] * 0.2 - 0.01], mt = (q: number): V3 => [0, m0[1] + (m1[1] - m0[1]) * q, m0[2] + (m1[2] - m0[2]) * q], comp = m1[2] - m0[2];
+  out.push(paint(cone([0, m0[1] - sn[1] * 0.12, m0[2]], [0, m1[1] + sn[2] * 0.12, m1[2] - sn[2] * 0.25], sn[1] * 0.62, sn[2] * 0.52, bk, 0)));
+  const jw = o.jaw ? 1.18 : 1, dt = o.foot === "casco" ? "#e8e0cc" : IV, mand: Prim[] = [
+    cone(mt(0.02), mt(1), sn[1] * 0.6 * jw, sn[2] * 0.6 * jw, c.l, 0.02), ell(mt(0.55), [sn[1] * 0.62 * jw, sn[2] * 0.62, comp * 0.46], c.l, 0.03),
+    paint(ell([0, mt(0.5)[1] + sn[1] * 0.52, mt(0.5)[2]], [sn[1] * 0.5, sn[1] * 0.34, comp * 0.62], bk)), ell([0, mt(0.55)[1] + sn[1] * 0.3, mt(0.55)[2]], [sn[2] * 0.42, sn[2] * 0.2, comp * 0.42], mistura(pk, "#e8707a", 0.5), 0.004),
+  ];
   const pi = dentro(c), ear = o.ear, n = ear?.n ?? 1;
+  const ouv: { at: V3; prims: Prim[] }[] = [];
   if (ear)
-    out.push(...both((q) => { const s = q * (r[0] / 0.16), e0 = r[1] - 0.145; return mvAll(
+    ouv.push(...[1, -1].map((q) => { const s = q * (r[0] / 0.16), e0 = r[1] - 0.145; return { at: [(ear.t === "longa" ? 0.075 : 0.1) * s, 0.13 + e0, 0] as V3, prims: mvAll(
       ear.t === "ponta" || ear.t === "tufo" ? [cone([0.095 * s, 0.14, 0.02], [0.15 * s, 0.14 + 0.2 * n, -0.02], 0.072, 0.01, c.d, 0.02), paint(ell([0.122 * s, 0.14 + 0.09 * n, 0.05], [0.03, 0.07 * n, 0.035], pi)), ...(ear.t === "tufo" ? [cone([0.148 * s, 0.12 + 0.19 * n, -0.018], [0.165 * s, 0.24 + 0.19 * n, -0.04], 0.016, 0.003, DK, 0.004)] : [])]
       : ear.t === "caida" ? [cone([0.12 * s, 0.15, 0.0], [0.2 * s, 0.13, 0.0], 0.05, 0.055, c.d, 0.02), cone([0.2 * s, 0.13, 0.0], [0.225 * s, 0.13 - 0.16 * n, 0.03], 0.055, 0.03, c.d, 0.02)]
       : ear.t === "redonda" ? [ell([0.14 * s, 0.17, -0.01], [0.075 * n, 0.08 * n, 0.032], c.d, 0.02), ell([0.142 * s, 0.168, 0.018], [0.048 * n, 0.052 * n, 0.018], pi, 0.008)]
       : ear.t === "longa" ? [cone([0.07 * s, 0.16, 0.0], [0.12 * s, 0.16 + 0.17 * n, -0.03], 0.046, 0.05, c.m, 0.02), cone([0.12 * s, 0.16 + 0.17 * n, -0.03], [0.14 * s, 0.16 + 0.33 * n, -0.05], 0.05, 0.01, c.d, 0.01), paint(ell([0.105 * s, 0.17 + 0.16 * n, 0.03], [0.028, 0.12 * n, 0.04], pi))]
-      : [cone([0.12 * s, 0.12, 0.0], [0.27 * s, 0.13, -0.04], 0.035, 0.05, c.m, 0.02), cone([0.27 * s, 0.13, -0.04], [0.36 * s, 0.1, -0.05], 0.05, 0.01, c.d, 0.01), paint(ell([0.24 * s, 0.125, 0.0], [0.08, 0.035, 0.03], pi))], [0, e0, 0]); }));
+      : [cone([0.12 * s, 0.12, 0.0], [0.27 * s, 0.13, -0.04], 0.035, 0.05, c.m, 0.02), cone([0.27 * s, 0.13, -0.04], [0.36 * s, 0.1, -0.05], 0.05, 0.01, c.d, 0.01), paint(ell([0.24 * s, 0.125, 0.0], [0.08, 0.035, 0.03], pi))], [0, e0, 0]) }; }));
   if (o.cheek) out.push(...both((s) => [cone([0.09 * s, -0.02, 0.06], [0.24 * s, -0.08, -0.05], 0.085, 0.01, c.l, 0.04), cone([0.11 * s, 0.05, 0.04], [0.24 * s, 0.05, -0.08], 0.075, 0.01, c.m, 0.04)]));
   if (o.fang) {
     const f = o.fang;
-    out.push(...both((s) => [cone([sn[2] * 0.7 * s, tip[1] + (f > 0 ? -0.03 : -sn[2] * 0.5), tip[2] - 0.03], [sn[2] * (0.75 + abs(f) * 2) * s, tip[1] + (f > 0 ? f : f - sn[2] * 0.3), tip[2] + (f > 0 ? 0.03 : -0.01)], 0.015 + abs(f) * 0.06, 0.003, IV, 0.005)]));
+    (f > 0 ? mand : out).push(...both((s) => [cone([sn[2] * 0.7 * s, tip[1] + (f > 0 ? -0.03 : -sn[2] * 0.5), tip[2] - 0.03], [sn[2] * (0.75 + abs(f) * 2) * s, tip[1] + (f > 0 ? f : f - sn[2] * 0.3), tip[2] + (f > 0 ? 0.03 : -0.01)], 0.015 + abs(f) * 0.06, 0.003, IV, 0.005)]));
   }
-  if (o.fang && o.fang < 0) out.push(...both((s) => [0.8, 0.62, 0.46].map((t) => cone([rm(t) * 0.78 * s, at(t)[1] - rm(t) * 0.45, at(t)[2]], [rm(t) * 0.8 * s, at(t)[1] - rm(t) * 0.45 - 0.024, at(t)[2]], 0.0095, 0.002, IV, 0.002))));
-  return [...out, ...(o.mark ?? [])];
+  if (o.fang && o.fang < 0) out.push(...both((s) => [0.8, 0.62, 0.46].map((t) => cone([rm(t) * 0.78 * s, at(t)[1] - rm(t) * 0.45, at(t)[2]], [rm(t) * 0.8 * s, at(t)[1] - rm(t) * 0.45 - 0.024, at(t)[2]], 0.0095, 0.002, IV, 0.002)))), mand.push(...both((s) => [0.92, 0.72, 0.52].map((q, i) => { const v = mt(q), r = sn[1] + (sn[2] - sn[1]) * q; return cone([r * 0.42 * s, v[1] + r * 0.3, v[2]], [r * 0.44 * s, v[1] + r * 0.3 + (i ? 0.02 : 0.034), v[2] + 0.002], 0.009, 0.002, dt, 0.002); })));
+  return { cr: [...out, ...(o.mark ?? [])], mand, dob: [0, m0[1] + sn[1] * 0.25, m0[2] - sn[1] * 0.1], or: ouv };
 }
 export interface QuadO {
   c: Cor;
@@ -72,6 +82,7 @@ export interface QuadO {
   extra?: (o: { y: number; L: number; W: number; H: number; leg: number }) => Prim[];
   ride?: (y: number, W: number) => Bone[]; // cavaleiro ou carga (ossos presos ao corpo)
   a?: "bando" | "chifre" | "bruto";
+  manias?: string[]; // o que faz parado (gestos4.ts)
   scale?: number;
   voxel?: number;
   pelo?: number; // quanto pelo (1 = lobo; 0 = liso)
@@ -102,13 +113,15 @@ export function quad(o: QuadO): Def {
     body.push(cone([sin(a) * W * 0.5, neckAt[1] - 0.08 + up * 0.09, neckAt[2] - 0.08], [sin(a) * W * 1.5, neckAt[1] - 0.1 + up * 0.27, neckAt[2] - 0.32], 0.095, 0.012, up > 0.5 ? c.d : up > -0.1 ? c.m : c.l, 0.03));
   }
   if (o.extra) body.push(...o.extra({ y, L, W, H, leg }));
+  const hs = o.hs ?? 1, cab = headOf(c, { ...o.head, foot: o.foot }), naCab = (v: V3): V3 => [neckAt[0] + v[0] * hs, neckAt[1] + v[1] * hs, neckAt[2] + v[2] * hs], pernas: Perna[] = [];
   const bones: Bone[] = [
     { at: [0, leg, -L * 0.62], parent: -1, prims: body },
-    { at: neckAt, parent: 0, prims: mvAll(grow(headOf(c, o.head ?? {}), o.hs ?? 1), neckAt) },
+    { at: neckAt, parent: 0, prims: mvAll(grow(cab.cr, hs), neckAt) },
   ];
   const fc = o.fc ?? (o.foot === "casco" ? "#33241d" : c.l), thin = o.ribs ? 0.62 : 1;
   for (const front of [true, false]) for (const s of [1, -1]) {
     const hip: V3 = [W * (front ? 0.72 : 0.68) * s, leg * 1.02, front ? L * 0.62 : -L * 0.7], kn: V3 = [hip[0] * 1.03, leg * 0.5, hip[2] + (front ? 0.02 : 0.06)], ft: V3 = [kn[0], 0.05, kn[2] + (front ? 0 : -0.06)], p = bones.length;
+    pernas.push({ u: p, l: p + 1, hip, kn, an: [ft[0], min(0.1, leg * 0.24), ft[2]], frente: front, s });
     bones.push({ at: hip, parent: 0, prims: [ell(add(hip, [0.01 * s, front ? 0 : -0.03, 0]), [lr * 1.35 * thin, (front ? 0.28 : 0.32) * leg, lr * (front ? 1.6 : 2.1) * thin], c.m, 0.05), cone(add(hip, [0, -0.04, 0]), kn, lr * 1.2 * thin, lr * 0.86 * thin, c.m, 0.04),
       ...(o.ribs ? [] : [ell([(hip[0] + kn[0]) / 2 + lr * 0.3 * s, leg * 0.76, hip[2] + (front ? lr * 0.35 : -lr * 0.5)], [lr * 0.82, leg * 0.2, lr * (front ? 0.95 : 1.25)], c.m, 0.03)])] });
     const x = ft[0], z = ft[2], U = o.foot === "garra" ? IV : mistura(fc, "#1c1412", 0.7), ck = o.foot === "casco" ? c.d : c.m;
@@ -131,52 +144,25 @@ export function quad(o: QuadO): Def {
   const ti = bones.length;
   bones.push({ at: ta, parent: 0, prims: t1 }, { at: tb, parent: ti, prims: t2.length ? t2 : [ell(ta, [0.015, 0.015, 0.015], c.d, 0.01)] });
   if (o.ride) for (const b of o.ride(y + H, W)) bones.push(b.parent > 0 ? { ...b, parent: ti + 1 + b.parent } : b);
-  const a = o.a ?? "bando";
-  const T2 = mistura(c.m, c.d, 0.45), T3 = mistura(c.m, c.l, 0.35), pele = o.ribs ? undefined : [c.m, c.l, c.d, T2, T3, dentro(c), ...(o.pele ?? [])], ks = max(0.55, min(1.7, (L * 2 + leg) / 1.4)), P = o.ribs ? 0 : (o.pelo ?? (o.foot === "casco" ? 0 : 1)), pernas = [2, 4, 6, 8];
+  const a = o.a ?? "bando", curta = T === "toco" || T === "nenhuma";
+  const ponta: V3 | undefined = curta ? undefined : T === "peluda" ? add(tb, [0, 0, -0.24]) : T === "gato" ? add(ta, [0, 0.12, -0.42]) : T === "fina" ? add(ta, [0, 0.06, -0.55]) : T === "tufo" ? add(ta, [0, -0.36, -0.06]) : add(ta, [0, -0.42, -0.14]);
+  const anat: AnatQ = {
+    tipo: "quad", pel: bones[0].at, meio: [0, y + H * 0.2, -L * 0.12], peito: [0, y + H * 0.2, L * 0.4], nuca: [0, y + H * 0.42, L * 0.72], cab: neckAt, pernas, cauda: curta ? [ti] : [ti, ti + 1], ponta, L, W, H, leg,
+    mand: { at: naCab(cab.dob), prims: mvAll(grow(cab.mand, hs), neckAt), abre: o.ribs ? 0.8 : 1 }, orelhas: cab.or.map((q) => ({ at: naCab(q.at), prims: mvAll(grow(q.prims, hs), neckAt) })),
+  };
+  const stride = 0.55 + leg * 1.35;
+  const T2 = mistura(c.m, c.d, 0.45), T3 = mistura(c.m, c.l, 0.35), pele = o.ribs ? undefined : [c.m, c.l, c.d, T2, T3, dentro(c), ...(o.pele ?? [])], ks = max(0.55, min(1.7, (L * 2 + leg) / 1.4)), P = o.ribs ? 0 : (o.pelo ?? (o.foot === "casco" ? 0 : 1)), coxas = [2, 4, 6, 8];
   const pelo: Pelo[] = P <= 0 ? [] : [
     { cols: [c.m, c.d, c.l, T2, T3], n: 70 * P, len: 0.115 * ks, r: 0.03 * ks, flow: [0, -0.4, -1], ossos: [0], alt: T2 },
     { cols: [c.m, c.d, c.l], n: 26 * P, len: 0.075 * ks, r: 0.02 * ks, flow: [0, -0.35, -1], ossos: [1], z: [-9, neckAt[2] + 0.02], alt: T2 },
-    { cols: [c.m, c.d], n: 12 * P, len: 0.08 * ks, r: 0.024 * ks, flow: [0, -1, -0.5], ossos: pernas, alt: T2 }, { cols: [c.m, c.d, c.l], n: 26 * P, len: 0.1 * ks, r: 0.024 * ks, flow: [0, -0.2, -1], ossos: [ti, ti + 1], sai: 0.35, alt: T2 },
+    { cols: [c.m, c.d], n: 12 * P, len: 0.08 * ks, r: 0.024 * ks, flow: [0, -1, -0.5], ossos: coxas, alt: T2 }, { cols: [c.m, c.d, c.l], n: 26 * P, len: 0.1 * ks, r: 0.024 * ks, flow: [0, -0.2, -1], ossos: [ti, ti + 1], sai: 0.35, alt: T2 },
   ];
   if (o.cerda) pelo.push({ cols: [c.m, c.d], n: 70, len: 0.13 * ks, r: 0.017 * ks, flow: [0, 0.3, -1], ossos: [0], y: [y + H * 0.55, 9], sai: 0.55, cor: [c.d, T2, c.d] });
   return {
-    bones, voxel: o.voxel ? o.voxel * 0.86 : max(0.0132, 0.0162 * min(1.3, (L * 2 + leg) / 1.35)), blend: lr * 1.7, top: neckAt[1] + 0.3 * (o.hs ?? 1), scale: o.scale ?? 1.1, lean: LEAN_BEAST, stride: 0.55 + leg * 1.35, big: [[1, 1.16]],
+    bones, fino: { 1: 0.66 }, voxel: o.voxel ? o.voxel * 0.86 : max(0.0132, 0.0162 * min(1.3, (L * 2 + leg) / 1.35)), blend: lr * 1.7, top: neckAt[1] + 0.3 * (o.hs ?? 1), scale: o.scale ?? 1.1, lean: LEAN_BEAST, stride, anat, big: [[1, 1.16]],
     k: o.ribs ? 0.012 : 0.034, tex: (h) => (pele?.includes(h) ? (o.tex?.[h] || 12) : (o.tex?.[h] ?? 0)), glow: o.glow, alpha: o.alpha, pele, pelo, dorso: o.ribs ? undefined : 0.22,
-    anim: (p) => gait4(p, a, ti, W, y),
+    ...gestoQuad(anat, stride, { a, peso: max(0.6, min(1.7, (L * W * H) / 0.016)), galope: a === "chifre" ? 0.85 : a === "bruto" ? 0.8 : 1, manias: o.manias ?? (a === "chifre" ? ["pasta", "pasta", "patada", "sacode"] : a === "bruto" ? ["empina", "fareja", "coca", "sacode"] : ["fareja", "senta", "coca", "espicha", "sacode"]), rabo: T === "gato" || T === "fina" ? "chicote" : T === "tufo" || curta ? "firme" : "abana" }),
   };
-}
-// passada, preparo, golpe e queda de quatro patas
-export function gait4({ t, phase, run, st, k, B, root }: Pose, a: "bando" | "chifre" | "bruto", ti: number, W: number, y: number) {
-  const dead = st === "dead", off = [0, 0.5, 0.5, 0];
-  let pitch = 0, headX = sin(t * 1.7) * 0.05 + sin(phase * 2) * 0.05 * run, headY = run < 0.2 ? sin(t * 0.7) * 0.35 : 0, lift = abs(sin(phase)) * 0.035 * run, fwd = 0, roll = 0;
-  const U = [0, 0, 0, 0], N = [0, 0, 0, 0];
-  for (let i = 0; i < 4; i++) {
-    const ph = phase + off[i] * PI * 2;
-    U[i] = sin(ph) * 0.62 * run;
-    N[i] = max(0, -cos(ph)) * 0.95 * run * (i < 2 ? 1 : -0.8) + (i < 2 ? 0.04 : -0.04);
-  }
-  if (st === "windup") {
-    if (a === "bruto") {
-      pitch = -0.95 * k, headX = 0.5 * k;
-      U[2] = U[3] = 0.95 * k, U[0] = U[1] = -1.1 * k, N[0] = N[1] = 0.9 * k;
-    } else if (a === "chifre") {
-      headX = 0.55 * k, pitch = 0.1 * k, U[0] = sin(t * 24) * 0.55 * k - 0.2, N[0] = max(0, cos(t * 24)) * 0.6 * k;
-    } else (lift = -0.09 * k), (pitch = 0.1 * k), (headX = 0.25 * k), (U[0] = U[1] = -0.25 * k), (N[0] = N[1] = 0.55 * k), (U[2] = U[3] = -0.45 * k), (N[2] = N[3] = -0.8 * k);
-  } else if (st === "strike") {
-    if (a === "bruto") (pitch = -0.95 + 1.1 * k), (U[2] = U[3] = 0.95 * (1 - k)), (U[0] = -1.1 + 1.6 * k), (U[1] = -1.1 + 1.4 * k), (headX = 0.35 - 0.4 * k);
-    else if (a === "chifre") (headX = 0.5 - 1.1 * k), (fwd = 0.3 * sin(k * PI));
-    else (fwd = 0.42 * sin(k * PI)), (lift = 0.12 * sin(k * PI)), (pitch = -0.12), (U[0] = U[1] = -1.05), (U[2] = U[3] = 0.75), (headX = -0.15);
-  } else if (st === "charge") (headX = a === "chifre" ? 0.5 : 0.1), (pitch = 0.08);
-  else if (st === "hit") (pitch = -0.16 * (1 - k)), (headX = -0.4 * (1 - k)), (roll = 0.14 * (1 - k));
-  if (dead) (roll = 1.45 * k), (headX = 0.3 * k), (U[0] = U[2] = 0.5 * k), (U[1] = U[3] = -0.35 * k), N.fill(0.5 * k);
-  E(B[0], pitch);
-  E(B[1], headX - pitch * 0.55, headY);
-  for (let i = 0; i < 4; i++) E(B[2 + i * 2], U[i]), E(B[3 + i * 2], N[i]);
-  const wag = dead ? 0 : sin(t * (run > 0.3 ? 7 : 2.3)) * 0.28;
-  E(B[ti], 0.15 + run * 0.12, wag), E(B[ti + 1], 0.1, wag * 0.9);
-  root.position.set(0, dead ? W * 0.75 * k + sin(1.45 * k) * 0 : lift, fwd);
-  root.rotation.set(0, 0, roll);
-  if (dead) root.position.x = -y * 0.35 * k;
 }
 
 // ------------------------------------------------------------------ chifres e enfeites

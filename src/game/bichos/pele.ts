@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Juntas } from "./juntas";
 
 type P3 = [number, number, number];
 export interface BoneRest {
@@ -9,11 +10,11 @@ export interface BoneRest {
 // Pesos: cada vértice segue o osso do seu grupo; perto de uma junta, divide o peso com o osso
 // do outro lado (pai ou filho) — assim joelho, ombro, pescoço e base da cauda dobram como pele.
 // `spread`: ossos esculpidos de braço aberto; o vértice volta pela inversa do próprio peso (como em rig.ts)
-export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: number, spread?: ({ x: number; y: number; ang: number } | null)[]) {
+export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: number, spread?: ({ x: number; y: number; ang: number } | null)[], jun?: Juntas, campos?: ((x: number, y: number, z: number) => number)[]) {
   const pos = geo.attributes.position, nor = geo.attributes.normal, grp = geo.attributes.grp;
   const n = pos.count;
   const idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
-  const children = bones.map((_, i) => bones.map((b, j) => (b.parent === i && j !== i ? j : -1)).filter((j) => j >= 0));
+  const children = bones.map((_, i) => bones.map((b, j) => ((jun ? jun.dono[j] : b.parent) === i && j !== i ? j : -1)).filter((j) => j >= 0));
   const sm = (t: number) => t * t * (3 - 2 * t);
   for (let v = 0; v < n; v++) {
     let x = pos.getX(v), y = pos.getY(v);
@@ -22,8 +23,10 @@ export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: numbe
     if (sb) { const c = Math.cos(sb.ang), s = Math.sin(sb.ang), dx = X - sb.x, dy = Y - sb.y; x = sb.x + dx * c + dy * s, y = sb.y - dx * s + dy * c; }
     const dist = (j: number) => Math.hypot(x - bones[j].at[0], y - bones[j].at[1], z - bones[j].at[2]);
     let other = -1, w = 1;
-    if (b !== 0 && dist(b) < R) {
-      other = bones[b].parent;
+    const solto = jun && jun.dono[b] === -2; // mandíbula: gira inteira, sem puxar a pele da cara
+    if (solto) w = 1;
+    else if (b !== 0 && dist(b) < R) {
+      other = jun ? jun.dono[b] : bones[b].parent;
       w = 0.5 + 0.5 * sm(dist(b) / R);
     } else {
       let best = R;
@@ -43,6 +46,30 @@ export function skinBones(geo: THREE.BufferGeometry, bones: BoneRest[], R: numbe
         pos.setXY(v, q.x + (a * dx + e * dy) / det, q.y + (-e * dx + a * dy) / det);
         nor.setXY(v, (a * nx + e * ny) / l, (-e * nx + a * ny) / l);
       }
+    }
+    if (jun) {
+      // cada lado da junta reparte o seu peso entre os ossos do pedaço; ficam os quatro que mais pesam
+      const l = new Map<number, number>(), z3 = pos.getZ(v);
+      if (campos && !solto) {
+        // mistura contínua: na divisa entre duas peças (coxa e tronco, canela e coxa) cada uma manda metade, e a parte da vizinha vai
+        // sumindo conforme se entra na peça. Só pela distância até a junta, a axila e o quadril rasgavam quando a perna abria
+        const eu = campos[b](x, y, z3);
+        let soma = 1;
+        const viz: [number, number][] = [];
+        for (const n of [jun.dono[b], ...children[b]]) {
+          if (n < 0 || jun.dono[n] === -2) continue;
+          const v = 1 - Math.max(0, campos[n](x, y, z3) - eu) / (R * 0.95);
+          if (v > 0) viz.push([n, sm(v)]), (soma += sm(v));
+        }
+        for (const [q, k] of jun.pesos(b, x, y, z3)) l.set(q, (l.get(q) ?? 0) + k / soma);
+        for (const [n, v] of viz) for (const [q, k] of jun.pesos(n, x, y, z3)) l.set(q, (l.get(q) ?? 0) + (k * v) / soma);
+      } else {
+        for (const [q, k] of jun.pesos(b, x, y, z3)) l.set(q, (l.get(q) ?? 0) + k * w);
+        if (other >= 0 && w < 1) for (const [q, k] of jun.pesos(other, x, y, z3)) l.set(q, (l.get(q) ?? 0) + k * (1 - w));
+      }
+      const o = [...l].filter((e) => e[1] > 0.004).sort((p, q) => q[1] - p[1]).slice(0, 4), soma = o.reduce((p, q) => p + q[1], 0) || 1;
+      o.forEach(([q, k], i) => ((idx[v * 4 + i] = q), (wt[v * 4 + i] = k / soma)));
+      continue;
     }
     idx[v * 4] = b;
     wt[v * 4] = w;

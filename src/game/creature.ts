@@ -67,13 +67,14 @@ export class CreatureView {
   private B: THREE.Bone[] = [];
   private corpo: CorpoHeroi | null = null;
   private falta = false; // a malha ainda está sendo esculpida
-  private mat = animeMaterial({ vertexColors: true, char: true });
+  private mat: ReturnType<typeof animeMaterial>;
   private def: Def;
   private size: number;
   private t = Math.random() * 50;
   private phase = 0;
   private run = 0;
   private face: number;
+  private vira = 0; // giro do corpo, macio
   private flashT = 0;
   private op = 1;
   private g = 1;
@@ -92,13 +93,14 @@ export class CreatureView {
   constructor(private sim: MonsterSim, scene: THREE.Object3D) {
     const g = build(sim.tpl.body ?? sim.tpl.id, sim.tpl.id);
     this.def = g.def;
+    this.mat = animeMaterial({ vertexColors: true, char: true, fur: g.def.fur });
     const [lo, hi] = sim.tpl.levels;
-    this.size = g.def.scale * (sim.tpl.body && sim.tpl.body !== sim.tpl.id ? sim.tpl.scale : 1) * (1 + Math.min(1, max(0, (sim.level - lo) / max(1, hi - lo))) * 0.14);
+    this.size = g.def.scale * ((sim.tpl.body && sim.tpl.body !== sim.tpl.id) || g.def.fur ? sim.tpl.scale : 1) * (1 + Math.min(1, max(0, (sim.level - lo) / max(1, hi - lo))) * 0.14);
+    this.B = g.def.bones.map(() => new THREE.Bone());
     g.def.bones.forEach((b, i) => {
-      const o = new THREE.Bone(), pa = b.parent < 0 ? [0, 0, 0] : g.def.bones[b.parent].at;
+      const o = this.B[i], pa = b.parent < 0 ? [0, 0, 0] : g.def.bones[b.parent].at;
       o.position.set(b.at[0] - pa[0], b.at[1] - pa[1], b.at[2] - pa[2]);
       if (b.parent >= 0) this.B[b.parent].add(o);
-      this.B[i] = o;
     });
     for (const [i, k] of g.def.big ?? []) this.B[i].scale.setScalar(k);
     if (sim.tpl.tint) this.mat.color.set(sim.tpl.tint);
@@ -143,14 +145,15 @@ export class CreatureView {
     const v = Math.hypot(s.pos.x - this.last.x, s.pos.z - this.last.z) / max(dt, 1e-4);
     this.last.set(s.pos.x, 0, s.pos.z);
     this.run += (Math.min(1, v / max(1, s.tpl.speed * 0.8)) - this.run) * Math.min(1, dt * 10);
-    this.phase += dt * (Math.min(v, 6) / (this.def.stride * this.size)) * PI * 2;
+    this.phase += dt * (Math.min(v, 6) / (this.def.stride * (this.def.passo?.(this.run) ?? 1) * this.size)) * PI * 2;
     const giro = turnTo(this.face, s.facing, dt * 12);
     this.face += giro;
+    this.vira += (Math.max(-6, Math.min(6, giro / max(dt, 1e-3))) - this.vira) * Math.min(1, dt * 7);
     const dead = st === "dead";
     const cheio = s.cast ?? s.prep ?? s.tpl.windup, k = st === "windup" ? s.t / cheio : st === "strike" ? s.t / 0.22 : st === "hit" ? s.t / 0.3 : dead ? s.deadT / 0.4 : 0;
     if ((s.actN ?? 0) !== this.actN) (this.actN = s.actN ?? 0), (this.act = this.pega(s.act ?? "", (s.vez ?? 0) % 2 === 1)), (this.actT = s.act === "brado" ? 0 : -1), s.act && !s.act.startsWith("bate") && this.corpo?.grita(s.act === "brado" ? 1.4 : 0.9);
     if (dead || (st === "hit" && this.actT < 0)) this.act = null;
-    const pose = { t: this.t, phase: this.phase, run: this.run, st: this.act && !dead ? "recover" : st, k: Math.min(1, max(0, k)), s: dead ? s.deadT : s.t, B: this.B, root: this.root };
+    const pose = { t: this.t, phase: this.phase, run: this.run, st: this.act && !dead ? (this.def.juntas ? "luta" : "recover") : st, k: Math.min(1, max(0, k)), s: dead ? s.deadT : s.t, B: this.B, root: this.root, J: this.def.juntas?.J, vira: this.vira, id: s.id };
     if (pose.st !== this.antes) this.guarda(pose.st);
     this.def.anim(pose);
     if (this.act) this.passa = 9;

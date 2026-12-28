@@ -1,15 +1,16 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BICHOS } from "./index";
-import { E, mistura, type Bone, type Def, type V3 } from "./base";
+import { E, mistura, mvAll, type Bone, type Def, type V3 } from "./base";
 import { ENFEITES, enfeitar } from "./enfeites";
 import { batty } from "./aves";
 import { GOLPES_NOVOS } from "./chefes-golpes";
 import { spider } from "./insetos";
 import { espalhaPelo } from "./pelo";
+import { articula } from "./juntas";
 import { skinBones } from "./pele";
-import { esculpeFera } from "./vale";
-import { box, cone, ell, paint, ring, sculpt, type Prim } from "../sculpt";
+import { FERAS, corpoFera } from "./vale";
+import { box, campo, cone, ell, paint, ring, sculpt, type Prim } from "../sculpt";
 import { LEAN } from "../stance";
 
 // Lista de todos os corpos que não são gente nem quadrúpede do Vale, e a escultura deles. Fica separado do
@@ -100,17 +101,22 @@ function detalhaOssos(d: Def, king: boolean): Def {
 }
 
 const DEFS: Record<string, () => Def> = {
+  ...Object.fromEntries(Object.keys(FERAS).map((k) => [k, () => corpoFera(k)])),
   morcego: () => batty({ c: "#6a5470", d: "#3a2e44", l: "#b89ea8", mem: "#8a4a5c", eye: "#ffc83a", ear: 1, scale: 1.18 }),
   aranha: () => spider({ c: "#6a5448", d: "#2f2624", l: "#8f745c", mark: "#e0683a", eye: "#ffe08a", mk: "flor", scale: 1.05 }), esqueleto: () => detalhaOssos(bones(), false), "soldado-ossos": () => detalhaOssos(bones("soldado"), false), "arqueiro-ossos": () => detalhaOssos(bones("arqueiro"), false), remador: () => detalhaOssos(bones("remador"), false), ...BICHOS };
 
 export const temBicho = (id: string) => id in DEFS;
 // os golpes de arma e de corpo dos chefes ficam num arquivo só deles (chefes-golpes.ts) e entram por cima
-export const defDe = (body: string): Def => { const d = DEFS[body](), n = GOLPES_NOVOS[body]; return n ? { ...d, acts: { ...d.acts, ...n } } : d; };
+export const defDe = (body: string): Def => { const d = articula(DEFS[body]()), n = GOLPES_NOVOS[body]; return n ? { ...d, acts: { ...d.acts, ...n } } : d; };
 export function esculpeBicho(body: string, id: string): THREE.BufferGeometry {
-  if (body.startsWith("fera:")) return esculpeFera(body.slice(5), id);
-  const def = DEFS[body]();
+  const def = articula(DEFS[body]());
   let groups = def.bones.map((b) => [...b.prims]);
-  if (id in ENFEITES) enfeitar(id, groups); // raro: o corpo do parente com a marca dele
+  // raro: o corpo do parente com a marca dele
+  if (id in ENFEITES) {
+    const s = def.cabSolta;
+    if (s) { const h = mvAll(groups[1], [-s[0], -s[1], -s[2]]), n = h.length, g = [groups[0], h]; enfeitar(id, g), (groups[1] = [...groups[1], ...mvAll(g[1].slice(n), s)]); }
+    else enfeitar(id, groups);
+  }
   groups = espalhaPelo(def.pelo, groups);
   // braço, antebraço e o que estiver preso neles giram juntos, em volta do ombro
   const ombro = (i: number): number => { const p = def.bones[i].parent, o = p >= 0 ? ombro(p) : -1; return o >= 0 ? o : def.abre?.[i] ? i : -1; };
@@ -119,7 +125,7 @@ export function esculpeBicho(body: string, id: string): THREE.BufferGeometry {
   const faz = (g: Prim[][], voxel: number, vizinhos?: Prim[][]) => sculpt(g.flat(), voxel, 0.34, { groups: g, k: def.k ?? 0.012, texFn: def.tex, tie: 0.003, counter: def.dorso, familia, spread, vizinhos });
   // rosto e mãos em grão fino, cada um na sua malha; o resto no grão do corpo
   const finos = Object.entries(def.fino ?? {}).map(([i, k]) => [+i, k] as const), so = (f: (i: number) => boolean) => groups.map((g, i) => (f(i) ? g : []));
-  const skin = finos.length ? mergeGeometries([faz(so((i) => !def.fino![i]), def.voxel), ...finos.map(([i, k]) => faz(so((j) => j === i), def.voxel * k, spread ? undefined : so((j) => j !== i)))])! : faz(groups, def.voxel);
-  skinBones(skin, def.bones, def.blend, spread);
+  const skin = finos.length ? mergeGeometries([faz(so((i) => !def.fino![i]), def.voxel), ...finos.map(([i, k]) => { const boca = def.juntas?.J.mand; return faz(so((j) => j === i), def.voxel * k, spread || i === boca ? undefined : so((j) => j !== i && j !== boca)); })])! : faz(groups, def.voxel);
+  skinBones(skin, def.bones, def.blend, spread, def.juntas, def.juntas && def.bones.map((b) => (b.prims.length ? campo(b.prims) : () => 9)));
   return skin;
 }

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { box, cone, ell, type Prim } from "../sculpt";
+import type { Anat, Juntas } from "./juntas";
 
 // Oficina de monstros: peças comuns a todos os construtores de corpo desta pasta. Um monstro é uma
 // lista de ossos (`Bone`), cada um com as suas formas, mais uma função de animação. Quem desenha é o
@@ -22,6 +23,9 @@ export interface Pose {
   s?: number; // segundos desde que entrou no estado (a queda continua depois do k = 1)
   B: THREE.Bone[];
   root: THREE.Object3D;
+  J?: Record<string, number>; // ossos de juntas.ts, pelo nome
+  vira?: number; // quanto está virando (rad/s)
+  id?: number; // número do bicho: cada um tem as suas manias, no seu tempo
 }
 // Pose própria de um golpe de chefe. Cada osso tem três momentos: armando, na pancada e no fim do movimento.
 // Os giros são os mesmos de `E` (x pra frente, y torce, z abre). O corpo todo sobe (`up`), avança (`fwd`),
@@ -39,6 +43,11 @@ export interface Act {
   f?: (p: Pose, w: number, s: number) => void; // o que não cabe na tabela
 }
 export interface Def {
+  anat?: Anat; // medidas do esqueleto: juntas.ts monta os ossos que faltam
+  juntas?: Juntas;
+  fur?: boolean; // pelo de fera (materials.ts)
+  cabSolta?: V3; // a marca de raro da cabeça foi escrita com a cabeça na origem
+  passo?: (run: number) => number; // comprimento da passada conforme a pressa (galope cobre mais chão)
   acts?: Record<string, Act>;
   bones: Bone[];
   voxel: number;

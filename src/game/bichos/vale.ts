@@ -1,12 +1,12 @@
-import * as THREE from "three";
-import { carve, cone, ell, paint, sculpt, type Prim } from "../sculpt";
-import { IV, abs, both, eyes, mistura, type Pelo } from "./base";
-import { ENFEITES, enfeitar } from "./enfeites";
-import { skinBones, type BoneRest } from "./pele";
-import { espalhaPelo } from "./pelo";
+import { carve, cone, ell, paint, type Prim } from "../sculpt";
+import { IV, abs, both, eyes, mistura, type Bone, type Def, type Pelo } from "./base";
+import type { BoneRest } from "./pele";
+import { gestoQuad, type Estilo } from "./gestos4";
+import type { AnatQ, Perna } from "./juntas";
+import { LEAN_BEAST } from "../stance";
 
 // As feras do Vale do Trigal (lobo, javali, urso, ratazana): os primeiros monstros do jogo, com
-// esqueleto próprio (mandíbula solta, cauda de três partes). Quem anima é o monster.ts.
+// mandíbula solta e cauda de três partes. O esqueleto completo sai de juntas.ts, e quem anima é gestos4.ts.
 type P3 = [number, number, number];
 type V3 = P3;
 interface LegDef {
@@ -248,30 +248,26 @@ const pelagem = (d: ModelDef) => {
   for (const p of d.pelo) for (const c of p.cor ?? []) set.add(c);
   return set;
 };
-export function esculpeFera(kind: string, id: string): THREE.BufferGeometry {
-  const def = FERAS[kind](), cfg = SCULPT[kind], bones = restBones(def), familia = pelagem(def);
-  // cada grupo de primitivas pertence a um osso; o SDF une tudo com uma mistura suave entre grupos
-  let groups: Prim[][] = [def.body, def.head.map((p) => shift(p, def.neck))];
-  def.legs.forEach((l) => {
-    groups.push(l.upper.map((p) => shift(p, l.hip)));
-    groups.push(l.lower.map((p) => shift(p, addV(l.hip, l.knee))));
-  });
-  def.tail.forEach((t, i) => groups.push(t.map((p) => shift(p, bones[2 + def.legs.length * 2 + i].at))));
-  groups = espalhaPelo(def.pelo, groups);
-  // a marca do raro assenta no corpo de verdade (sem ele o raio não bate em nada e a peça vai parar a metros dali);
-  // a da cabeça é escrita nas coordenadas soltas dela
-  if (id in ENFEITES) {
-    const c = [...def.body], h = [...def.head], nc = c.length, nh = h.length;
-    enfeitar(id, [c, h]);
-    groups[0] = [...groups[0], ...c.slice(nc)];
-    groups[1] = [...groups[1], ...h.slice(nh).map((p) => shift(p, def.neck))];
-  }
-  const geo = sculpt(groups.flat(), cfg.voxel, 0.3, { groups, k: cfg.k, texFn: (h) => (familia.has(h) ? 12 : 0), counter: 0.24, tie: 0.003, familia });
-  skinBones(geo, bones, cfg.blend);
-  return geo;
-}
-// a mandíbula é uma malha solta (pra boca abrir de verdade)
-export function esculpeMandibula(def: ModelDef) {
-  const familia = pelagem(def);
-  return sculpt(def.jaw, 0.0105, 0.26, { texFn: (h) => (familia.has(h) ? 12 : 0), familia });
+const ESTILO: Record<string, Estilo & { scale: number }> = {
+  lobo: { a: "bando", peso: 0.95, galope: 1, manias: ["uiva", "fareja", "coca", "sacode", "espicha", "senta"], rabo: "abana", scale: 1.06 },
+  javali: { a: "chifre", peso: 1.25, galope: 0.85, manias: ["fareja", "patada", "sacode", "fareja"], rabo: "chicote", scale: 1.06 },
+  urso: { a: "bruto", peso: 1.6, galope: 0.75, manias: ["empina", "fareja", "coca", "senta", "sacode"], rabo: "toco", scale: 1.06 },
+  ratazana: { a: "bando", peso: 0.6, galope: 1, manias: ["limpa", "fareja", "limpa", "empina"], rabo: "chicote", scale: 1.43 },
+};
+// a fera escrita em peças soltas vira um corpo igual aos outros (juntas.ts monta o esqueleto, gestos4.ts mexe)
+export function corpoFera(kind: string): Def {
+  const def = FERAS[kind](), cfg = SCULPT[kind], es = ESTILO[kind], bones = restBones(def), familia = pelagem(def), nk = def.neck, B: Bone[] = [];
+  const prims: Prim[][] = [def.body, def.head.map((p) => shift(p, nk)), ...def.legs.flatMap((l) => [l.upper.map((p) => shift(p, l.hip)), l.lower.map((p) => shift(p, addV(l.hip, l.knee)))]), ...def.tail.map((t, i) => t.map((p) => shift(p, bones[2 + def.legs.length * 2 + i].at)))];
+  bones.forEach((b, i) => B.push({ at: b.at, parent: b.parent, prims: prims[i] }));
+  const zf = def.legs[0].hip[2], zh = def.hipZ, leg = def.hipY, ym = (def.hipY + def.chestY) / 2 + (def.chestY - def.hipY) * 0.7;
+  const pernas: Perna[] = def.legs.map((l, i) => { const kn = addV(l.hip, l.knee), cs = l.lower.filter((p) => p.kind === "cone") as Extract<Prim, { kind: "cone" }>[], pe = cs.reduce((m, q) => (q.b[1] < m[1] && q.b[1] > -leg * 0.62 ? q.b : m), [0, -0.02, 0] as P3); return { u: 2 + i * 2, l: 3 + i * 2, hip: l.hip, kn, an: [kn[0], Math.max(0.07, Math.min(leg * 0.22, kn[1] + pe[1])), kn[2] + pe[2]], frente: l.front, s: l.hip[0] > 0 ? 1 : -1 }; });
+  const cauda = def.tail.map((_, i) => 2 + def.legs.length * 2 + i), L = (zf - zh) / 1.32;
+  const anat: AnatQ = {
+    tipo: "quad", pel: bones[0].at, meio: [0, ym, zh + (zf - zh) * 0.4], peito: [0, ym, zh + (zf - zh) * 0.8], nuca: [0, nk[1] - (nk[1] - ym) * 0.35, zf + (nk[2] - zf) * 0.3], cab: nk, pernas, cauda, L, W: Math.abs(def.legs[0].hip[0]) * 1.35, H: leg * 0.4, leg,
+    mand: { at: addV(nk, def.jawPivot), prims: def.jaw.map((p) => shift(shift(p, def.jawPivot), nk)) },
+  };
+  return {
+    bones: B, anat, fur: true, voxel: cfg.voxel, k: cfg.k, blend: cfg.blend, top: def.topY, scale: es.scale, lean: LEAN_BEAST, stride: def.stride, big: [[1, 1.2]], cabSolta: nk, fino: { 1: 0.72 },
+    tex: (h) => (familia.has(h) ? 12 : 0), pele: familia, pelo: def.pelo, dorso: 0.24, ...gestoQuad(anat, def.stride, es),
+  };
 }

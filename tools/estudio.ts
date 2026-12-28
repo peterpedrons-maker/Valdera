@@ -11,7 +11,6 @@ import { GAIT } from "../src/game/gait";
 import { CLIPS } from "../src/game/clips";
 import { CAVERNA_X } from "../src/sim/data/faixas";
 import { LOOK, setSmoothLook } from "../src/game/materials";
-import { MonsterView } from "../src/game/monster";
 import { CreatureView, isCreature } from "../src/game/creature";
 import { PersonView, isPessoa } from "../src/game/pessoas";
 import { PixelRenderer } from "../src/game/render";
@@ -88,7 +87,7 @@ export const estudio = {
     const m = spawnMonster(id, level, X0 + x, 150 + z, 0, new THREE.Vector3(), new THREE.Vector3(), new Rng(3));
     m.facing = facing;
     m.state = state as typeof m.state;
-    const v = isCreature(id) ? new CreatureView(m, scene) : new MonsterView(m, scene);
+    const v = new CreatureView(m, scene);
     things.push({ update(dt) { m.t += dt; v.update(dt); } });
     return m;
   },
@@ -99,7 +98,7 @@ export const estudio = {
     m.tpl = { ...m.tpl, id, levels: [2, 2], ...(R && { body, tint: R.tint, scale: R.scale, rare: true }) };
     m.facing = facing;
     m.state = state as typeof m.state;
-    const v = isPessoa(body) ? new PersonView(m, scene) : isCreature(body) ? new CreatureView(m, scene) : new MonsterView(m, scene);
+    const v = isPessoa(body) ? new PersonView(m, scene) : new CreatureView(m, scene);
     things.push({ update(dt) {
       if (state === "chase") (v as CreatureView)["last"].set(m.pos.x - 3 * dt, 0, m.pos.z);
       m.t = state === "windup" ? m.tpl.windup * kk : state === "strike" ? 0.22 * kk : 0.1;
