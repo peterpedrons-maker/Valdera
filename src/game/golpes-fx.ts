@@ -138,7 +138,7 @@ export const geoOf = (id: string) => {
   return g;
 };
 
-interface Obj { m: THREE.Mesh; t: number; dur: number; mode: "cai" | "sobe" | "voa"; at: P3; from?: P3; s: P3; rot: number; tomba: number; color: string; r: number; bateu?: boolean }
+interface Obj { m: THREE.Mesh; t: number; dur: number; mode: "cai" | "sobe" | "voa"; at: P3; from?: P3; s: P3; rot: number; tomba: number; color: string; r: number }
 // o tamanho em que o objeto foi esculpido
 const MEDIDAS = new Map<string, [number, number]>();
 function medida(id: string): [number, number] {
@@ -177,6 +177,7 @@ export class GolpesFx {
   private mat = animeMaterial({ vertexColors: true, char: true });
   readonly terra: Terra;
   chao: (x: number, z: number) => Chao = () => "pedra"; // o que se pisa ali: Game.ts responde
+  lotado: () => boolean = () => false; // tem aviso vermelho no chão agora?
   constructor(private scene: THREE.Scene, private vfx: VFX) {
     this.terra = new Terra(scene, vfx);
   }
@@ -191,17 +192,24 @@ export class GolpesFx {
     m.castShadow = true;
     m.visible = false;
     this.scene.add(m);
-    this.list.push({ m, t: -delay, dur: o.dur ?? (mode === "sobe" ? 1.15 : mode === "cai" ? 1.5 : 0.95), mode, at: at.clone(), from: o.from, s: new THREE.Vector3(s, s, s), rot: o.rot ?? rnd() * 6.28, tomba: o.tomba ?? 0, color, r: o.r ?? 0 });
+    this.list.push({ m, t: -delay, dur: o.dur ?? (mode === "sobe" ? 0.95 : mode === "cai" ? 1.05 : 0.95), mode, at: at.clone(), from: o.from, s: new THREE.Vector3(s, s, s), rot: o.rot ?? rnd() * 6.28, tomba: o.tomba ?? 0, color, r: o.r ?? 0 });
   }
   // o mesmo objeto, no tamanho do lugar: enche o círculo de raio `r`, até `alto` metros de altura
   cabe(id: string, mode: Obj["mode"], at: P3, r: number, alto: number, color: string, delay = 0, o: { dur?: number; from?: P3; rot?: number; tomba?: number } = {}) {
     const [w, h] = medida(id), s = Math.min((r * 2) / w, alto / h);
     this.put(id, mode, at, color, delay, { ...o, s: s * (0.93 + rnd() * 0.14), r });
   }
-  // o chão quebra do tamanho da forma, na cor do que se pisa ali
+  // o chão quebra do tamanho da forma, na cor do que se pisa ali. Com outro aviso na tela, quebra baixo e some logo: ler o próximo golpe
+  // vem antes de admirar este
   rompe(f: Forma, o: Partial<Rompe> = {}) {
-    const p = meio(f);
-    this.terra.rompe(f, { chao: this.chao(p.x, p.z), ...o });
+    const p = meio(f), q: Rompe = { chao: this.chao(p.x, p.z), ...o };
+    if (this.lotado()) (q.alto = (q.alto ?? 1) * 0.55), (q.dur = 0.6), (q.pedras = Math.min(4, q.pedras ?? 4)), (q.so = "placas");
+    this.terra.rompe(f, q);
+  }
+  // tem aviso no chão: o que o golpe anterior deixou sai da frente depressa
+  baixa() {
+    this.terra.baixa();
+    for (const o of this.list) if (o.r && o.mode !== "voa" && o.t > (o.mode === "cai" ? QUEDA + 0.16 : 0.24)) o.t = Math.max(o.t, o.dur * 0.72);
   }
   // nuvem de poeira que rola pra fora, do tamanho do golpe
   poeira(p: P3, r: number, c = "#b9a68a", c2 = "#6f6251") {
@@ -225,7 +233,8 @@ export class GolpesFx {
     if (!pts.length) return;
     const few = poucos(pts, 9), forte = q.p >= 1.3 ? 1 : 0.75, tem = (k: string) => partes.some((p) => p.startsWith(k)), alcance = Math.max(1.4, Math.max(...pts.map(far))), P = (n: number, folga = 1.05) => poucos(F.flatMap((f) => pontos(f, folga)), n);
     // o chão abre: uma quebra por forma; no xadrez, só o risco debaixo de cada coisa que brota
-    const abre = (o: Partial<Rompe> = {}) => { for (const f of poucos(F, 8)) this.rompe(f, { luz: tem("terra") ? c : undefined, alto: forte, ...o }); };
+    // caiu coisa grande e já tem outro aviso na tela: a coisa basta, o chão fica quieto
+    const cheio = tem("cai:") && this.lotado(), abre = (o: Partial<Rompe> = {}) => { if (!cheio) for (const f of poucos(F, 8)) this.rompe(f, { luz: tem("terra") ? c : undefined, alto: forte, ...o }); };
     for (const part of partes) {
       const [k, id] = part.split(":");
       if (k === "sobe") {
@@ -311,7 +320,7 @@ export class GolpesFx {
       }
     }
     // o que caiu do céu afunda o chão
-    if (tem("cai:") && !tem("terra")) for (const p of P(8, 1.3)) this.rompe({ k: "arco", x: p.x, z: p.z, r0: 0, r1: p.r * 1.25, a: 0, ha: PI }, { alto: 0.62 }), this.poeira(new THREE.Vector3(p.x, 0, p.z), p.r * 1.2);
+    if (tem("cai:") && !tem("terra") && !cheio) for (const p of P(8, 1.3)) this.rompe({ k: "arco", x: p.x, z: p.z, r0: 0, r1: p.r * 1.25, a: 0, ha: PI }, { alto: 0.62 }), this.poeira(new THREE.Vector3(p.x, 0, p.z), p.r * 1.2);
     V.light(from.clone().setY(1.4), c, 4, 0.35, 7);
   }
   // bicho comum, sem receita própria: a mesma ideia, mais simples
@@ -337,6 +346,7 @@ export class GolpesFx {
   }
   update(dt: number) {
     this.fio(dt), this.terra.update(dt);
+    if (this.lotado()) this.baixa();
     for (const o of [...this.list]) {
       o.t += dt;
       if (o.t < 0) continue;
@@ -352,7 +362,7 @@ export class GolpesFx {
         // cai do alto acelerando, crava torto e fica um instante; depois afunda no chão
         const f = Math.min(1, o.t / QUEDA), h = medidaAlta(o);
         const soco = o.t < QUEDA ? 0 : Math.max(0, 1 - (o.t - QUEDA) / 0.16);
-        m.position.set(o.at.x, 11 * (1 - f * f) - h * 0.09 * f - Math.max(0, (k - 0.72) / 0.28) ** 2 * (h + 0.3), o.at.z);
+        m.position.set(o.at.x, 9 * (1 - f * f) - h * 0.09 * f - Math.max(0, (k - 0.72) / 0.28) ** 2 * (h + 0.3), o.at.z);
         m.rotation.set(o.tomba * (0.25 + f * 0.5), o.rot, (1 - f) * 0.7 + o.tomba * 0.5 * f);
         m.scale.set(o.s.x * (1 + soco * 0.12), o.s.y * (1 - soco * 0.16), o.s.z * (1 + soco * 0.12));
       } else if (o.mode === "sobe") {
@@ -373,5 +383,5 @@ export class GolpesFx {
     this.fios = [];
   }
 }
-const QUEDA = 0.5; // segundos caindo
+const QUEDA = 0.36; // segundos caindo
 const medidaAlta = (o: Obj) => { const g = o.m.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox!.max.y * o.s.y; };

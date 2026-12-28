@@ -81,7 +81,10 @@ export class Avisos {
   molde(): THREE.Mesh {
     return new THREE.Mesh(chapa({ k: "arco", x: 0, z: 0, r0: 0, r1: 0.5, a: 0, ha: Math.PI }), this.livres[0].mat);
   }
-  poe(formas: Forma[], dur: number, id: number) {
+  // `vista`: quanto tempo antes da pancada ele aparece. Golpe em série não mostra tudo de uma vez: cada queda surge na vez dela, com o mesmo
+  // tempo de reação da primeira. Vermelho demais ao mesmo tempo ninguém entende
+  poe(formas: Forma[], dur: number, id: number, vista = dur) {
+    const espera = Math.max(0, dur - vista);
     for (const f of formas) {
       const q = this.livres.length > 1 ? this.livres.pop()! : tinta(), m = new THREE.Mesh(chapa(f), q.mat);
       if (f.k === "arco") q.u.uA.value.set(f.r0, f.r1, f.a, f.ha);
@@ -90,9 +93,11 @@ export class Avisos {
       (q.mat as THREE.MeshBasicMaterial).opacity = 1;
       m.position.set(f.x, 0.14, f.z), (m.renderOrder = 3), (m.frustumCulled = false), (m.userData.soft = true);
       this.cena.add(m);
-      this.l.push({ m, u: q.u, t: 0, dur, id, some: 0 });
+      m.visible = !espera;
+      this.l.push({ m, u: q.u, t: -espera, dur: dur - espera, id, some: 0 });
     }
   }
+  get tem() { return this.l.some((q) => q.t >= 0 && q.t < q.dur); }
   tira = (id: number) => { for (const q of this.l) if (q.id === id) q.t = Math.max(q.t, q.dur); };
   limpa() { for (const q of this.l) this.solta(q); this.l = []; }
   private solta(q: Aviso) {
@@ -102,11 +107,14 @@ export class Avisos {
   update(dt: number) {
     this.t += dt;
     this.l = this.l.filter((q) => {
+      const antes = q.t;
       q.t += dt;
+      if (q.t < 0) return true;
+      if (antes < 0) q.m.visible = true;
       q.u.uT.value.set(q.u.uT.value.x, Math.min(1, q.t / q.dur), this.t);
       if (q.t < q.dur) return true;
       // cai a pancada: some depressa, em vez de sumir de um quadro pro outro
-      q.some += dt / 0.14;
+      q.some += dt / 0.06;
       (q.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - q.some);
       if (q.some < 1) return true;
       this.solta(q);

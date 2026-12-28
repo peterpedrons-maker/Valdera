@@ -210,6 +210,8 @@ realista, não é anime, não é chibi.
 - **Golpe pesado quebra o chão** (`src/game/terra-fx.ts`): placas grandes levantam e tombam pra fora, fenda escura no meio, luz da cor do golpe saindo dela e pedra voando. A cor é a do
   que se pisa ali (pedra, terra, capim), e assoalho solta tábua. O que tomba pro lado da câmera fica baixo, pra nunca tapar o herói nem o alvo.
 - Nas habilidades de jogador, cada uma quebra o chão do seu jeito (`jeito`: placa é do Guerreiro, torrão do Bárbaro, gelo e brasa do Mago) e numa forma só dela. `npm run efeitos` barra repetição.
+- **Ler vem antes de admirar.** O jogador tem que saber, num relance, onde não pisar. Golpe em série mostra cada queda na vez dela (a chuva, as duas próximas; o que alterna, só a metade da
+  vez), com pelo menos 0,7 s de reação. Com vermelho no chão, o entulho do golpe anterior afunda, a quebra sai baixa e sem fenda, e o que caiu some logo. Herói, alvo e aviso nunca ficam tapados.
 - Poeira e fumaça são rolo macio (`fumo: true`), nunca bolinha.
 
 ## 7. Plantas e pedras

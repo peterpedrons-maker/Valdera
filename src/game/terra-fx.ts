@@ -8,8 +8,8 @@ import type { VFX } from "./vfx";
 // machuca. Coisinha repetida de quadrado em quadrado parece enfeite, e ninguém tem medo de enfeite.
 export type Chao = "pedra" | "terra" | "capim" | "madeira" | "gelo" | "brasa" | "areia";
 const CORES: Record<Chao, [lado: string, topo: string, fio: string, fundo: string]> = {
-  pedra: ["#6a635c", "#a59c90", "#d9d0c0", "#2a211d"], terra: ["#54392a", "#8f6a48", "#b98f62", "#2c1a10"], capim: ["#5a3f2b", "#7f8a42", "#b39a5e", "#2c1a10"],
-  madeira: ["#5e412b", "#9c7550", "#d8b080", "#2a1a10"], gelo: ["#4f90c0", "#bfe6fa", "#ffffff", "#7dbbdc"], brasa: ["#2c1d1a", "#54392f", "#ff9a3a", "#5a1405"], areia: ["#a8814e", "#dcbb80", "#f4dca8", "#3a2614"],
+  pedra: ["#6a635c", "#a59c90", "#d9d0c0", "#3a302a"], terra: ["#54392a", "#8f6a48", "#b98f62", "#3c2718"], capim: ["#5a3f2b", "#7f8a42", "#b39a5e", "#3c2718"],
+  madeira: ["#5e412b", "#9c7550", "#d8b080", "#3a2618"], gelo: ["#4f90c0", "#bfe6fa", "#ffffff", "#7dbbdc"], brasa: ["#2c1d1a", "#54392f", "#ff9a3a", "#5a1405"], areia: ["#a8814e", "#dcbb80", "#f4dca8", "#3a2614"],
 };
 const { sin, cos, PI, max, min, random: rnd } = Math;
 type Papel = 0 | 1 | 2 | 3; // lado, topo, fio, fundo
@@ -97,7 +97,7 @@ export class Terra {
     const placas = o.so !== "fenda", riscos = o.so !== "placas", area = f.k === "faixa" ? (f.f1 - f.f0) * f.hw * 2 : f.ha * (f.r1 ** 2 - f.r0 ** 2);
     if (f.k === "faixa") {
       const L = f.f1 - f.f0, s = sin(f.a), c = cos(f.a), larga = f.hw > 0.9, em = (u: number, v: number): [number, number] => [f.x + s * u + c * v, f.z + c * u - s * v];
-      if (riscos) fenda(...em(f.f0, 0), f.a, L, min(0.34, f.hw * 0.42), 0), larga && [-1, 1].forEach((q) => fenda(...em(f.f0 + 0.6, q * f.hw * 0.62), f.a + q * 0.06, L * 0.8, 0.16, 0.5));
+      if (riscos) fenda(...em(f.f0, 0), f.a, L, min(0.26, f.hw * 0.34), 0), larga && [-1, 1].forEach((q) => fenda(...em(f.f0 + 0.6, q * f.hw * 0.62), f.a + q * 0.06, L * 0.8, 0.16, 0.5));
       if (placas) for (let u = 0.35; u < L; u += larga ? 0.78 : 0.66) for (const q of [-1, 1]) {
         const k = (0.62 + 0.38 * sin(PI * min(1, 0.2 + (u / L) * 0.75))) * (0.8 + rnd() * 0.45), len = (larga ? 1.55 : 1.3) * k * (0.55 + 0.45 * H);
         ergue(...em(f.f0 + u + (rnd() - 0.5) * 0.3, q * (larga ? f.hw * (0.42 + rnd() * 0.3) : f.hw * 0.62)), f.a + (q * PI) / 2 + q * -0.35, len, len * (0.8 + rnd() * 0.35), (0.62 + rnd() * 0.45) * (0.6 + 0.4 * H), u);
@@ -106,9 +106,9 @@ export class Terra {
       const cheio = f.ha >= PI, r1 = f.r1, r0 = f.r0, w = r1 - r0, a0 = cheio ? rnd() * 6 : f.a - f.ha, dA = cheio ? 2 * PI : f.ha * 2, em = (a: number, r: number): [number, number] => [f.x + sin(a) * r, f.z + cos(a) * r];
       if (riscos) {
         const n = max(3, Math.round((dA * (r0 + w * 0.6)) / 1.35));
-        for (let i = 0; i < n; i++) { const a = a0 + ((i + (cheio ? 0 : 0.5)) / n) * dA + (rnd() - 0.5) * 0.3, r = r0 > 0.3 ? r0 + 0.1 : 0.12; fenda(...em(a, r), a, (r1 - r) * (0.86 + rnd() * 0.22), min(0.26, 0.1 + r1 * 0.045), r - r0); }
+        for (let i = 0; i < n; i++) { const a = a0 + ((i + (cheio ? 0 : 0.5)) / n) * dA + (rnd() - 0.5) * 0.3, r = r0 > 0.3 ? r0 + 0.1 : 0.12; fenda(...em(a, r), a, (r1 - r) * (0.86 + rnd() * 0.22), min(0.19, 0.08 + r1 * 0.032), r - r0); }
         // o buraco do meio
-        if (r0 < 0.3 && placas) for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI + rnd() * 0.3, l = r1 * (0.2 + rnd() * 0.12) * (cheio ? 1 : 0.5); pecas.push({ m: chato(0.02, l * 0.52, l, 3), i0: 0, em: new THREE.Vector3(f.x, 0.034, f.z), q0: qa.setFromAxisAngle(Y, a).clone(), q1: qa.clone(), s: new THREE.Vector3(1, 1, 1), t0: t00, modo: "chato" }); }
+        if (r0 < 0.3 && placas) for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI + rnd() * 0.3, l = r1 * (0.15 + rnd() * 0.09) * (cheio ? 1 : 0.5); pecas.push({ m: chato(0.02, l * 0.52, l, 3), i0: 0, em: new THREE.Vector3(f.x, 0.034, f.z), q0: qa.setFromAxisAngle(Y, a).clone(), q1: qa.clone(), s: new THREE.Vector3(1, 1, 1), t0: t00, modo: "chato" }); }
       }
       // anéis de placa, do miolo pra beirada: as de fora são as maiores
       if (placas) for (let r = r0 > 0.3 ? r0 + min(0.55, w * 0.5) : min(0.75, r1 * 0.5); r < r1 - 0.12 || r === r0 + w * 0.5; r += 0.95) {
@@ -181,6 +181,10 @@ export class Terra {
   }
   private some(q: Quebra) {
     this.cena.remove(q.mesh), q.mesh.geometry.dispose(), this.l.splice(this.l.indexOf(q), 1);
+  }
+  // tem aviso no chão: o que já quebrou volta pro chão depressa, pra ninguém procurar o vermelho atrás de pedra
+  baixa() {
+    for (const q of this.l) if (q.t > 0.22) q.dur = Math.min(q.dur, q.t + 0.36);
   }
   clear() {
     for (const q of [...this.l]) this.some(q);

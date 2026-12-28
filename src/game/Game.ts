@@ -37,7 +37,7 @@ import { PersonView, isPessoa, prebuildPessoa } from "./pessoas";
 import { Ground, ILLS, ills } from "./perigo";
 import { fighter } from "../sim/prova";
 import { Esqueleto } from "./esqueleto";
-import { colorOf } from "../sim/bicho";
+import { colorOf, respiro } from "../sim/bicho";
 import { Critters } from "./critters";
 import { CLASS_APPEARANCE, type Equipment } from "./gear";
 import { vestir } from "./gear-classe";
@@ -345,6 +345,7 @@ export class Game {
     this.golpes = new GolpesFx(this.scene, this.vfx);
     this.golpes.chao = (x, z) => CHAO[piso(x, z, this.region, FLOORS[floorAt(x, z)] ?? null)];
     this.avisos = new Avisos(this.scene);
+    this.golpes.lotado = () => this.avisos.tem;
     this.aquecer.add(this.avisos.molde());
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
     this.cena.aquece(this.ch.d.cls);
@@ -1051,7 +1052,10 @@ export class Game {
     } else if (e.k === "floor") this.changeFloor(e.floor, e.dir);
     else if (e.k === "mark") {
       const formas = e.formas ?? e.tiles.map(([x, z]) => pingo(x, z));
-      this.avisos.poe(formas, e.t, e.id);
+      // em série: a chuva mostra as duas próximas; o golpe que alterna (faixa sim, faixa não) só mostra a outra metade quando a primeira cai,
+      // senão fica tudo vermelho e parece que não há saída
+      const serie = e.move?.wave && e.t > e.move.w ? e.move : null, vista = serie && Math.min(serie.w, serie.s === "chuva" ? Math.max(0.75, respiro(serie) * 2) : Math.max(0.55, respiro(serie)));
+      this.avisos.poe(formas, e.t, e.id, vista ?? undefined);
       if (e.move?.v) this.golpes.warn(e.move, formas, e.t);
       const by = e.name && (W.mobs.find((q) => q.id === e.id) ?? W.corpses.find((c) => c.mob.id === e.id)?.mob);
       if (by) this.overlay.damage(this.above(by), e.name!, "cry");

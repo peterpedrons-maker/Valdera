@@ -36,7 +36,7 @@ export function cenasSuporte({ fx, V, ponta, mao, abala, objeto, acerta, treme, 
       // a palma empurra de cima: anéis que descem e fecham no chão
       for (let i = 0; i < 5; i++) fx.em(0.2 + i * 0.075, () => V.ring(a, 1.3 - i * 0.12, 0.3, i % 2 ? "#ffffff" : c, 2.0 - i * 0.42, 0.85));
       // o peso da balança despenca nas costas dele
-      objeto("peso", "cai", a.clone().add(v(0, 0, 0.1)), c, 0.06, { s: 2.1, dur: 1.4, rot: 0 });
+      objeto("peso", "cai", a.clone().add(v(0, 0, 0.1)), c, 0.18, { s: 2.1, dur: 1.4, rot: 0 });
       fx.em(0.3, () => acerta(a, c, 0.9));
       fx.em(0.54, () => (abala(a, "balanca", c, 0.95, { po: "#a8a290" }), treme(0.22)));
     },

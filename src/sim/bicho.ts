@@ -60,10 +60,14 @@ function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
   }
   return null;
 }
+// tempo entre uma queda e a outra. O que alterna (faixa sim, faixa não) nunca vai mais depressa que 0,7 s: a outra metade só aparece quando a
+// primeira cai, e é esse o tempo que o jogador tem pra trocar de lugar
+const ALTERNA = new Set(["faixas", "cruz", "x", "estrela", "tabuleiro", "meia"]);
+export const respiro = (q: Move) => (q.wave ? (ALTERNA.has(q.s) ? Math.max(0.7, q.wave[1]) : q.wave[1]) : 0);
 // golpe grande, que pode cair em várias quedas
 function quedas(W: TileWorld, m: Mob, q: Move, dist: number): Queda[] | null {
   if (!BIG.has(q.s) && !q.wave && q.s !== "cruz" && q.s !== "x") { const o = umaSo(W, m, q, dist); return o?.tiles.length ? [o] : null; }
-  const me = W.me, R = q.r ?? 4, [n, gap] = q.wave ?? [1, 0], cx = m.x, cz = m.z, out: Queda[] = [], a0 = Math.atan2(me.x - cx, me.z - cz);
+  const me = W.me, R = q.r ?? 4, n = q.wave?.[0] ?? 1, gap = respiro(q), cx = m.x, cz = m.z, out: Queda[] = [], a0 = Math.atan2(me.x - cx, me.z - cz);
   const max = q.s === "chuva" || q.s === "faixas" || q.s === "gaiola" ? 8 : q.s === "volta" || q.s === "anel" || q.s === "meia" ? R + 1 : R;
   if (dist > max || (q.go !== "cava" && q.go !== "some" && !W.sees(cx, cz, me.x, me.z))) return null;
   for (let k = 0; k < n; k++) {
