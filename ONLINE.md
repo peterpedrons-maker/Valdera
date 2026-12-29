@@ -1,6 +1,6 @@
 # Online: o servidor
 
-O jogo publicado continua sendo de um jogador só. Esta é a base do online, que roda na própria máquina enquanto é construída.
+O mesmo jogo serve pros dois modos. Sozinho, tudo roda no navegador; no online, quem decide é o servidor, que vai morar no PC do dono. O botão só aparece pra quem abriu um convite.
 
 - `npm run servidor`: abre em `127.0.0.1:8787`, com o banco em `dados/valdera.db` (fora do repositório).
 - `npm run online`: a prova. Sobe o servidor, liga jogadores de verdade e tenta quebrar.
@@ -13,6 +13,8 @@ O jogo publicado continua sendo de um jogador só. Esta é a base do online, que
 | Porta | `servidor/porta.ts` | Ligações, origem permitida, limite por endereço, ritmo de mensagens |
 | Contas | `servidor/contas.ts` | Senha com scrypt e sal próprio, chave de entrada de 30 dias, espera pra quem erra muito |
 | Mundo | `servidor/mundo.ts` | Quem está dentro, quem enxerga quem, velocidade, mochila e a Central social (`SOCIAL.md`) |
+| Luta | `servidor/luta.ts` | O mundo inteiro numa `Arena`, vinte passos por segundo. Recebe vontades, confere cada passo, e conta a cada um só o que mudou perto dele |
+| Ações | `src/sim/acoes.ts` | Loja, mochila, armazém, refino, ofício, missão, montaria e viagem. **A mesma conta** roda no jogo de um só e no servidor |
 | Banco | `servidor/banco.ts` | SQLite, num arquivo só. Trocar por PostgreSQL é reescrever este arquivo |
 
 ## O lado do jogo
@@ -21,6 +23,8 @@ O jogo publicado continua sendo de um jogador só. Esta é a base do online, que
 |---|---|---|
 | Linha | `src/rede/linha.ts` | Abre, mede o ping e volta sozinha quando cai, com o mesmo personagem. O endereço vem do convite (`#servidor=wss://…`) e fica guardado no navegador |
 | Telas | `src/ui/Online.tsx` | Entrar, criar conta, escolher e apagar personagem |
+| Espelho | `src/sim/rede/espelho.ts` | Por fora é o mundo de sempre, então tela, efeito e som nem percebem. Por dentro, só o seu passo é decidido aqui; monstro, vida, golpe, saque e coleta chegam do servidor (`foto.ts` diz o que viaja) |
+| Ação | `Game.age` | Toda ação passa por ela. O que só depende da mochila aparece feito na hora (`NA_HORA`); o que tem sorte ou preço espera a resposta |
 | Vizinhos | `src/game/rede.ts` | Manda onde você está e desenha os outros 0,17 s no passado, sempre entre dois pontos que já chegaram: é o que deixa o andar liso com internet ruim |
 | Social | `src/game/social.ts` | As janelas perguntam as mesmas coisas; quem responde é a Central daqui ou o servidor |
 
@@ -52,6 +56,10 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
 
 ## Regras que não mudam
 
+- **Ação nova entra em `acoes.ts`, vontade nova em `Quer` (`foto.ts`)**, e cada uma confere tudo de novo: distância, ouro, dono do item, forma do pedido. Nunca mexer na mochila, no ouro ou na vida direto em `Game.ts`: no online isso some no próximo quadro.
+- **Quem está carregando não é visto por monstro.** O jogo avisa `tudo` quando o lugar está montado; o servidor então manda o mundo inteiro e a pessoa passa a existir.
+- No meio de uma troca a mochila não se mexe.
+
 - **Senha e chave nunca vão pro banco nem pro registro**: só o resumo delas.
 - Troca, venda e guilda gravam os lados **juntos** ou não gravam nada, e **na hora**: servidor que perde a energia logo depois não desfaz negócio fechado.
 - Toda mudança de mochila feita pelo servidor sobe a **revisão** do personagem. O que o jogo mandar com revisão velha é ignorado: é o que impede duplicar item salvando na hora certa. Com coisa na mesa de troca ou na barraca, só o servidor mexe na mochila.
@@ -65,10 +73,9 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
 3. **A luta no servidor.** Em partes:
    - ✅ O motor aceita vários jogadores no mesmo chão (`Arena`), sem mudar o jogo de um só.
    - ✅ O servidor sabe onde se pisa: `servidor/chao.gz`, lido por `servidor/chao.ts` e gravado por `tools/chao.mjs`. **Mudou cenário, casa, morador ou masmorra: grave de novo** e rode `npm run chao`.
-   - Falta o servidor rodar a Arena: o mundo é um só pra todo mundo, **masmorra incluída**.
-   - Falta o jogo desenhar monstros, golpes e saque que vêm de lá, com o seu personagem andando na hora.
-   - Falta loja, ofício, missão, equipamento e armazém serem decididos lá. Aí o servidor para de aceitar personagem vindo do jogo (`guarda`).
-   Até lá o modo **ensaio só abre em 127.0.0.1**: hoje dá pra inventar ouro.
-4. Hospedagem: endereço com cadeado (wss), cópia diária do banco, e recuperação de senha por e-mail.
-
-Enquanto o passo 3 não estiver pronto, **não abrir pra fora**.
+   - ✅ O servidor roda a Arena, e o mundo é um só pra todo mundo, **masmorra com entrada no mapa incluída**.
+   - ✅ O jogo desenha monstros, golpes e saque que vêm de lá, com o seu personagem andando na hora.
+   - ✅ Loja, ofício, missão, equipamento, armazém, viagem e coleta decididos lá. O servidor não aceita personagem vindo do jogo; o modo ensaio (`VALDERA_ENSAIO=1`) só existe pras provas e só abre em 127.0.0.1.
+4. Pacote pro PC do dono: abre com dois cliques, endereço com cadeado (wss) por túnel, cópia diária do banco, volta sozinho se cair.
+5. Masmorra especial, por portal: uma cópia pra cada grupo (`Arena` isolada). Só nela a dificuldade cresce com o tamanho do grupo.
+6. Chefe de desafio: o limite de um saque por dia ainda não vale no online.
