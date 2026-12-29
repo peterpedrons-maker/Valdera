@@ -817,6 +817,8 @@ export class TileWorld {
       if (SOME.has(id)) {
         for (const m of this.mobs) (m.angry = false), (m.path = []);
         this.combatT = 0;
+        // fumaça é pra fugir: larga o alvo e a batida que ia sair, senão a própria mão entregava onde ele está
+        if (id === "cortina") (this.target = null), (this.pendingHit = this.pendingHit.filter((h) => !h.auto));
       }
     }
     const elem = ELEMENTO[id], meus = this.pendingHit.slice(had[0]);
@@ -1535,7 +1537,7 @@ export class TileWorld {
         if (this.rng.chance(skillVal(SKILL.contragolpe, this.ch.trainLv("contragolpe")) / 100)) this.riposte(m, 1, 0.22);
       }
     }
-    if (!this.target && !me.path.length && !me.dir[0] && !me.dir[1]) this.target = m; // revida
+    if (!this.target && !this.buff("cortina") && !me.path.length && !me.dir[0] && !me.dir[1]) this.target = m; // revida
     if (r.miss) return -1;
     if (r.blocked && r.dmg < this.ch.d.hp && this.ch.passive("fe")) {
       this.teach("fe", m);
