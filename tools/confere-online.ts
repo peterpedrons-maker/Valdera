@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { WebSocket } from "ws";
 import { abre, type Opcoes } from "../servidor/porta";
 import { VERSAO, type DoJogo, type DoServidor, type Passo, type Perto } from "../src/sim/rede/protocolo";
@@ -91,6 +92,11 @@ try {
     await dorme(2200); A.soc({ t: "troca.trava" }); B.soc({ t: "troca.trava" }); await A.ate(() => A.vis?.troca?.dele.travou, "travar"); A.soc({ t: "troca.confirma" }); B.soc({ t: "troca.confirma" }); await A.ate(() => A.rev > velho && !A.vis?.troca, "troca feita"); await B.ate(() => B.d.gold >= 5000, "ouro chegar");
     assert.equal(A.d.gold + B.d.gold, ouro); assert.equal(itens(A.d, B.d), antes); A.m({ t: "guarda", rev: velho, d: copia }); await dorme(80); assert.equal(S.m.dentro.get(A.eu)!.ch.d.gold, A.d.gold); assert.equal(itens(S.m.dentro.get(A.eu)!.ch.d, S.m.dentro.get(B.eu)!.ch.d), antes);
   });
+  await ok("troca fechada já está no disco: tomada puxada na hora não desfaz", async () => {
+    await dorme(250); const db = new DatabaseSync(join(pasta, "b.db"), { readOnly: true }), le = (id: string) => JSON.parse((db.prepare("SELECT dados FROM bonecos WHERE id = ?").get(id) as { dados: string }).dados) as CharacterData;
+    const a = le(A.eu), b = le(B.eu); db.close(); assert.equal(a.gold, A.d.gold); assert.equal(b.gold, B.d.gold); assert.equal(itens(a, b), itens(A.d, B.d));
+  });
+  await ok("balcão: só quem está perto vê, e sem o livro de vendas", async () => { A.m({ t: "barraca.ve", id: "ninguem" }); await dorme(80); assert.equal((A.l.filter((q) => q.t === "barraca").pop() as { b: unknown }).b, null); });
   await ok("personagem de outro nome ou torto não entra", async () => { const g = S.m.dentro.get(B.eu)!.ch.d.gold; B.m({ t: "guarda", rev: B.rev, d: { ...B.d, name: "Baltasar" } }); B.m({ t: "guarda", rev: B.rev, d: { ...B.d, gold: -5 } }); B.m({ t: "guarda", rev: B.rev, d: { lixo: 1 } } as Record<string, unknown>); await dorme(80); assert.equal(S.m.dentro.get(B.eu)!.ch.d.gold, g); assert.equal(B.fechou, 0); });
   await ok("servidor cai no meio: tudo volta como estava, inclusive a mercadoria do balcão", async () => {
     await B.ate(() => B.d.inv.length > 1, "ter o que vender"); const it = B.d.inv[0].item; B.soc({ t: "barraca.abre", nome: "Coisas da Íris", itens: [{ uid: it.uid, preco: 10 }] }); await A.ate(() => A.gente.get(B.eu)?.banca === "Coisas da Íris", "a barraca aparece"); S.m.salva();

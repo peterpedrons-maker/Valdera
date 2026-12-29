@@ -21,6 +21,7 @@ export class Mundo {
   C: Central;
   private casas = new Map<string, Set<Dentro>>();
   private socialSalvo = -1;
+  private pressa = false; // trocou, vendeu ou comprou: vai pro disco já, os dois lados juntos. Servidor que cai logo depois não desfaz negócio fechado
   constructor(private b: Banco, private ensaio: boolean, dado?: () => number) {
     this.C = new Central((para, a) => {
       const d = this.dentro.get(para); if (!d) return;
@@ -95,6 +96,7 @@ export class Mundo {
   private perto(o: Dentro): Perto { const g = this.C.guildaDe(o.id); return { ...fichaVista(o.f), guilda: g ? { nome: g.nome, sigla: g.sigla, brasao: g.brasao } : null, banca: this.C.bancas.get(o.id)?.nome ?? null, x: o.f.x, z: o.f.z, lado: o.lado, montaria: o.montaria }; }
   passo(agora = Date.now()) {
     this.C.passa(agora);
+    if (this.pressa) this.salva();
     const cara = new Map<Dentro, string>(), de = (o: Dentro) => { let c = cara.get(o); if (!c) cara.set(o, (c = this.aparencia(o))); return c; };
     for (const e of this.dentro.values()) {
       if (e.foi) {
@@ -118,7 +120,7 @@ export class Mundo {
 
   // ------------------------------------------------------------------ mochila e salvar
   // mudou aqui (troca, barraca, guilda): sobe a revisão e manda a mochila nova. O que o jogo mandar com a revisão velha não vale mais
-  private mochila(e: Dentro) { e.rev++, (e.sujo = true); const d = e.ch.d; e.linha.manda({ t: "bolsa", rev: e.rev, gold: d.gold, inv: d.inv, uidSeq: d.uidSeq }); }
+  private mochila(e: Dentro) { e.rev++, (e.sujo = this.pressa = true); const d = e.ch.d; e.linha.manda({ t: "bolsa", rev: e.rev, gold: d.gold, inv: d.inv, uidSeq: d.uidSeq }); }
   guarda(id: string, rev: number, d: CharacterData): string | null {
     const e = this.dentro.get(id); if (!e) return null;
     if (!this.ensaio) return "Este servidor não aceita personagem vindo do jogo.";
@@ -134,7 +136,7 @@ export class Mundo {
     const l = [...this.dentro.values()].filter((e) => e.sujo), so = this.socialSalvo !== this.C.versao;
     if (!l.length && !so) return 0;
     this.b.junto(() => { for (const e of l) this.b.salva(e.id, e.rev, { ...e.ch.d, inv: this.C.comBanca(e.id, e.ch.d.inv) }); if (so) this.b.salvaSocial(this.C.guarda()); });
-    for (const e of l) e.sujo = false; this.socialSalvo = this.C.versao; return l.length;
+    for (const e of l) e.sujo = false; this.pressa = false, this.socialSalvo = this.C.versao; return l.length;
   }
   fecha() { for (const e of [...this.dentro.values()]) this.sai(e.id), e.linha.derruba("O servidor vai reiniciar."); }
 }

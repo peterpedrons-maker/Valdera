@@ -15,10 +15,22 @@ O jogo publicado continua sendo de um jogador só. Esta é a base do online, que
 | Mundo | `servidor/mundo.ts` | Quem está dentro, quem enxerga quem, velocidade, mochila e a Central social (`SOCIAL.md`) |
 | Banco | `servidor/banco.ts` | SQLite, num arquivo só. Trocar por PostgreSQL é reescrever este arquivo |
 
+## O lado do jogo
+
+| Peça | Onde | O que faz |
+|---|---|---|
+| Linha | `src/rede/linha.ts` | Abre, mede o ping e volta sozinha quando cai, com o mesmo personagem. O endereço vem do convite (`#servidor=wss://…`) e fica guardado no navegador |
+| Telas | `src/ui/Online.tsx` | Entrar, criar conta, escolher e apagar personagem |
+| Vizinhos | `src/game/rede.ts` | Manda onde você está e desenha os outros 0,17 s no passado, sempre entre dois pontos que já chegaram: é o que deixa o andar liso com internet ruim |
+| Social | `src/game/social.ts` | As janelas perguntam as mesmas coisas; quem responde é a Central daqui ou o servidor |
+
+- O botão "Jogar online" **só aparece** pra quem abriu um convite (ou rodando na própria máquina). Sem servidor, ninguém vê botão quebrado.
+- O personagem do online e o de um jogador só **não se misturam**: um não lê nem grava o save do outro, e o armazém do online viaja com o personagem.
+
 ## Regras que não mudam
 
 - **Senha e chave nunca vão pro banco nem pro registro**: só o resumo delas.
-- Troca, venda e guilda gravam os lados **juntos** ou não gravam nada.
+- Troca, venda e guilda gravam os lados **juntos** ou não gravam nada, e **na hora**: servidor que perde a energia logo depois não desfaz negócio fechado.
 - Toda mudança de mochila feita pelo servidor sobe a **revisão** do personagem. O que o jogo mandar com revisão velha é ignorado: é o que impede duplicar item salvando na hora certa. Com coisa na mesa de troca ou na barraca, só o servidor mexe na mochila.
 - Uma conta tem um personagem no mundo por vez. Nome vale pra todos, sem diferença de acento.
 - Quem está a mais de 26 quadrados não é enviado: nem pesa na rede, nem dá pra espiar.
@@ -26,7 +38,7 @@ O jogo publicado continua sendo de um jogador só. Esta é a base do online, que
 ## O que falta, em ordem
 
 1. ✅ Contas, personagem no servidor, grupo, amigos, guilda, troca, barraca e conversa entre pessoas, e um vendo o outro andar.
-2. O jogo ligado ao servidor: tela de entrar e criar conta, escolha do personagem, os outros jogadores desenhados com a posição que vem de lá, aviso de queda e volta sozinho.
+2. ✅ O jogo ligado ao servidor: conta, escolha do personagem no palco da classe, os outros desenhados, conversa, grupo, troca, barraca, ping na tela, queda e volta sozinho.
 3. **A luta no servidor.** Hoje monstro, dano, saque e experiência ainda rodam no jogo de cada um, e o servidor aceita o personagem que ele manda (`guarda`). Dá pra inventar ouro assim. Por isso o modo **ensaio só abre em 127.0.0.1**, e com `VALDERA_ENSAIO=0` o servidor recusa esse personagem. O `tiles.ts` conhece um jogador só e precisa passar a conhecer vários.
 4. Hospedagem: endereço com cadeado (wss), cópia diária do banco, e recuperação de senha por e-mail.
 
