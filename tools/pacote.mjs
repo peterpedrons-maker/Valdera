@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 const NODE = "22.24.0", SHA = "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366"; // de nodejs.org/dist/v22.24.0/SHASUMS256.txt
-const saida = resolve(process.argv[2] ?? "dist/servidor"), SITE = process.env.SITE ?? "https://peterpedrons-maker.github.io/Valdera/", ORIGENS = (process.env.ORIGENS ?? "https://peterpedrons-maker.github.io").split(",");
+const saida = resolve(process.argv[2] ?? "dist/servidor"), SITE = process.env.SITE ?? "https://jogaraurem.github.io/", ORIGENS = (process.env.ORIGENS ?? "https://jogaraurem.github.io,https://peterpedrons-maker.github.io").split(",");
 rmSync(saida, { recursive: true, force: true }), mkdirSync(saida, { recursive: true });
 const junta = (de, para) => build({ entryPoints: [resolve(de)], bundle: true, platform: "node", target: "node22", format: "esm", outfile: join(saida, para), logLevel: "error", minifyWhitespace: true, legalComments: "none", alias: { "@": resolve("src") }, define: { "import.meta.env.DEV": "false" }, external: ["bufferutil", "utf-8-validate"], banner: { js: 'import{createRequire as __cr}from"node:module";const require=__cr(import.meta.url);' }, loader: { ".html": "text", ".webp": "empty", ".mp3": "empty", ".png": "empty", ".jpg": "empty" } });
 await junta("servidor/index.ts", "servidor.mjs"), await junta("servidor/vigia.ts", "vigia.mjs");

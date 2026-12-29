@@ -82,7 +82,7 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
 
 ## O servidor no PC do dono
 
-`npm run pacote` monta `dist/servidor/`: o zip que o dono baixa, e a **nota de versão** (`versao.json`) que o servidor dele procura. A publicação já faz isso, então o pacote mora ao lado do jogo, em `servidor/aurem-servidor.zip`.
+`npm run pacote` monta `dist/servidor/`: o zip que o dono baixa, e a **nota de versão** (`versao.json`) que o servidor dele procura. A publicação já faz isso, então o pacote mora ao lado do jogo, em https://jogaraurem.github.io/servidor/aurem-servidor.zip.
 
 | Peça | Onde | O que faz |
 |---|---|---|

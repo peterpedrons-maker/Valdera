@@ -19,7 +19,7 @@ switch (cmd) {
   case "convite": {
     const usos = Math.max(1, Math.min(200, Math.floor(Number(a[0])) || 1)), codigo = novoConvite();
     b.poeConvite({ codigo, usos, ate: Date.now() + DIAS * 864e5, nota: a.slice(Number(a[0]) ? 1 : 0).join(" ").slice(0, 60) });
-    const onde = process.env.VALDERA_ENDERECO, site = process.env.VALDERA_SITE ?? "https://peterpedrons-maker.github.io/Valdera/";
+    const onde = process.env.VALDERA_ENDERECO, site = process.env.VALDERA_SITE ?? "https://jogaraurem.github.io/";
     console.log(`Convite ${codigo}, pra ${usos === 1 ? "uma pessoa" : usos + " pessoas"}, até ${dia(Date.now() + DIAS * 864e5)}.`);
     if (onde) console.log(`Link pra mandar:\n${site}#servidor=${encodeURIComponent(onde)}&convite=${codigo}`);
     break;

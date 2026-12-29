@@ -1,7 +1,7 @@
 # Aurem: O Mundo Partido
 
 O jogo se chamava Valdera até dezembro de 2026. **Valdera continua sendo o nome do continente**; Aurem é o império caído que dá nome ao jogo.
-O repositório, o endereço (`/Valdera/`) e as chaves do que fica salvo no navegador (`valdera-…`) NÃO mudam: trocar apagaria o personagem de quem joga.
+O jogo mora em **https://jogaraurem.github.io/** (repositório `jogaraurem/jogaraurem.github.io`, que só tem o jogo montado). O endereço antigo (`peterpedrons-maker.github.io/Valdera/`) continua publicado e leva a pessoa pro novo com o personagem junto (`src/mudanca.ts`): **não tirar do ar**. Publicar: passou no Windows, monte (`npm run build` e `npm run pacote`), mande pra casa nova com `tools/casa-nova.sh`, confira que abriu, e só então o `main`. Mexeu em `src/mudanca.ts`: `node tools/confere-mudanca.mjs`. As chaves do que fica salvo no navegador (`valdera-…`) NÃO mudam: trocar apagaria o personagem de quem joga.
 
 MMO oldschool em quadrados (câmera fixa de cima, tudo anda de quadrado em quadrado), por enquanto para um jogador, em Three.js + React + Vite +
 TypeScript. Tudo é feito por código: modelos, texturas e animações. A música é composta aqui e gravada com instrumentos do banco livre FluidR3; os efeitos sonoros são gravações reais de domínio público (`CREDITOS.md`). Nasceu em `peterpedrons-maker/dungeon-depths`

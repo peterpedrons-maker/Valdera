@@ -1,7 +1,8 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { preparaInstalacao } from "./instala";
+import { mudanca } from "./mudanca";
 import "./index.css";
 
 preparaInstalacao();
-createRoot(document.getElementById("root")!).render(<App />);
+void mudanca().catch(() => true).then((fica) => { if (fica) createRoot(document.getElementById("root")!).render(<App />); });

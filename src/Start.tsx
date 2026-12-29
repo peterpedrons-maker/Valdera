@@ -18,6 +18,7 @@ import { MONSTERS } from "@/sim/data/monsters";
 import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
 import { SKILLS, describe } from "@/sim/data/skills";
 import type { ClassId, Primary } from "@/sim/types";
+import { chegada, escolhe } from "./mudanca";
 
 // Tela de início: capa pintada com o letreiro, e a criação de personagem com ele de pé no cenário da classe (ui/Palco.tsx).
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
@@ -91,7 +92,7 @@ type Page = "online" | "home" | "create" | "cara" | "how" | "som" | "instala";
 export type Rede = { l: Linha; rev: number };
 // `linha` já vem ligada quando se volta do mundo online: cai direto na escolha de personagem
 export default function Start({ onStart, linha }: { onStart: (d: CharacterData, rede?: Rede) => void; linha?: Linha | null }) {
-  const [saved, setSaved] = useState(() => loadCharacter());
+  const [saved, setSaved] = useState(() => loadCharacter()), [duas, setDuas] = useState(chegada.duas);
   const [page, setPage] = useState<Page>(linha?.estado === "ligada" ? "online" : "home"), [L, setL] = useState<Linha | null>(linha ?? null), [online, setOnline] = useState(!!linha), [erro, setErro] = useState(""), [indo, setIndo] = useState(false), onde = useMemo(() => endereco(), []);
   const [name, setName] = useState("");
   const [cls, setCls] = useState<ClassId>("guerreiro");
@@ -162,8 +163,21 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
       ) : <Backdrop />}
       <img className="logo" src={logo} alt="Aurem, o mundo partido" />
 
-      {page === "home" && (
+      {page === "home" && duas && (
+        <section className="box mpanel" aria-label="Qual personagem fica">
+          <h2>Qual personagem fica?</h2>
+          <p>Você tem um personagem aqui e outro no endereço antigo do jogo. Só um continua. O outro fica guardado neste navegador.</p>
+          {([[false, duas.daqui, "o que está aqui"], [true, duas.deLa, "o do endereço antigo"]] as const).map(([deLa, d, texto]) => (
+            <button key={texto} className="plate main" onClick={() => { escolhe(deLa), setDuas(null), setSaved(loadCharacter()); if (deLa) location.reload(); }}>
+              {d.name}
+              <small>{nomeClasse(d.cls, d.ap)} nível {d.level}, {texto}</small>
+            </button>
+          ))}
+        </section>
+      )}
+      {page === "home" && !duas && (
         <nav className="menu">
+          {chegada.boneco && <p className="chegou" role="status">O Aurem agora mora neste endereço. {chegada.boneco} veio junto. Se você tinha um atalho, troque por este.</p>}
           {saved && (
             <button className="plate main" onClick={() => go(saved)}>
               Continuar
@@ -180,7 +194,7 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
               Mudar aparência
             </button>
           )}
-          {onde && <button className="plate" onClick={abreOnline}>Jogar online<small>servidor de ensaio, com outras pessoas</small></button>}
+          {onde && <button className="plate" onClick={abreOnline}>Jogar online<small>com outras pessoas</small></button>}
           <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>
             Campo de Prova
             <small>lute com {FOES.length} monstros, {FOES.filter((t) => t.boss).length} deles chefes</small>
