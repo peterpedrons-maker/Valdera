@@ -72,6 +72,11 @@ ok("morrer solta só quem estava com você", () => {
 ok("gente não tranca gente, monstro não entra em cima de ninguém", () => {
   const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]); b.W.moveTo(a.W.me.x, a.W.me.z); assert.deepEqual([b.W.me.x, b.W.me.z], [a.W.me.x, a.W.me.z]); assert.ok(!a.W.free(a.W.me.x, a.W.me.z)); b.W.moveTo(a.W.me.x + 1, a.W.me.z); assert.ok(A.pes.has(key(a.W.me.x, a.W.me.z)));
 });
+ok("masmorra do mapa é de todos: os bandos voltam com gente lá dentro, mas nunca na frente de ninguém", () => {
+  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], false), m = A.mobs.find((q) => !q.sim.tpl.boss)!, z = m.zone, casa = m.home; perto(a.W, m); for (const q of A.mobs.filter((k) => k.zone === z)) (q.sim.hp = 0), a.W.bury(q);
+  const volta = () => A.mobs.some((q) => q.zone === z), passa = (seg: number) => { for (let i = 0; i < seg * 4; i++) { A.passa(0.25); for (const j of [a, b]) (j.ch.d.hp = j.ch.stats.hpMax), (j.W.events.length = 0); } };
+  passa(200); assert.ok(!volta(), "cedo demais"); passa(300); assert.ok(!volta(), "nasceu na cara de quem estava ali"); const f = FLOORS.find((q) => q.id === "mina-1")!; let longe: [number, number] | null = null; for (let i = 0; i < f.open.length && !longe; i++) { const x = f.ox + (i % FS), y = f.oz + ((i / FS) | 0); if (f.open[i] === 1 && cheb(x, y, ...casa) > 18) longe = [x, y]; } a.W.moveTo(...longe!); b.W.moveTo(...longe!); passa(25); assert.ok(volta(), "devia ter voltado, com os dois ainda lá dentro");
+});
 // mutirão: oito robôs, uma classe cada, em todo tipo de masmorra. Morrem, voltam, saem e entram; nada pode quebrar
 const casos: [string, number][] = [["urso-rei-3", 15], ["mina-3", 17], ["celeiro-3", 19], ["cripta-3", 22], ["esconderijo-3", 25], ["fortim-3", 28], ["serraria-3", 32], ["casulos-3", 35], ["moinho-3", 36], ["castelo-3", 40], ["pedreira-3", 45], ["pocos-3", 47], ["forte-3", 50]];
 const so = process.argv.slice(2).filter((q) => /^\d+$/.test(q)).map(Number), furias = new Set<string>(); let mortos = 0, chefes = 0, quedas = 0;

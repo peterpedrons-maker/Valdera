@@ -45,6 +45,8 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
 - Golpe marcado no chão acerta **todo mundo** que ficou nele, cada um com a sua defesa.
 - O saque e a experiência são de quem mais bateu e do grupo dele.
 - Jogador não tranca o caminho de jogador. Monstro tranca, e não entra em cima de ninguém.
+- **Masmorra com entrada no mapa é uma só**, com todos os jogadores e grupos dentro. Como nunca esvazia, cada bando volta sozinho em uns 6 minutos (chefe, 15), e só quando não tem ninguém a menos de 14 quadrados. No jogo de um só continua a regra antiga: limpo enquanto você está lá dentro.
+- **Masmorra especial** (ainda não existe nenhuma): não tem entrada no mapa, só se chega por portal, e cada grupo tem a sua cópia (`new Arena(true, true)`). A dificuldade que cresce com o grupo (`src/sim/data/grupo.ts`) é só delas.
 - Fúria de chefe continua se ele troca de alvo no meio, e pega todo mundo que está na briga.
 - `npm run arena` é a prova. **Mudou `tiles.ts`, `bicho.ts` ou `mec-chefe.ts`: rode.**
 
@@ -63,7 +65,7 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
 3. **A luta no servidor.** Em partes:
    - ✅ O motor aceita vários jogadores no mesmo chão (`Arena`), sem mudar o jogo de um só.
    - ✅ O servidor sabe onde se pisa: `servidor/chao.gz`, lido por `servidor/chao.ts` e gravado por `tools/chao.mjs`. **Mudou cenário, casa, morador ou masmorra: grave de novo** e rode `npm run chao`.
-   - Falta o servidor rodar a Arena: o mundo aberto é um só pra todo mundo; **cada grupo tem a sua cópia da masmorra**, pra ninguém disputar chefe nem achar tudo limpo.
+   - Falta o servidor rodar a Arena: o mundo é um só pra todo mundo, **masmorra incluída**.
    - Falta o jogo desenhar monstros, golpes e saque que vêm de lá, com o seu personagem andando na hora.
    - Falta loja, ofício, missão, equipamento e armazém serem decididos lá. Aí o servidor para de aceitar personagem vindo do jogo (`guarda`).
    Até lá o modo **ensaio só abre em 127.0.0.1**: hoje dá pra inventar ouro.

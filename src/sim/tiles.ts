@@ -231,6 +231,8 @@ export const BRECHAS = 5; // o máximo num alvo
 // masmorra e gruta se enchem de novo tantos minutos depois que o jogador sai (chefe espera também o descanso dele, em `respawn` da zona)
 const VOLTA_SAIU = 3;
 const VOLTA_MORTO = 10; // saiu carregado: dá tempo de voltar andando e seguir de onde parou
+// masmorra comum a todos: nunca esvazia, então cada bando volta por conta própria, e só onde ninguém está vendo
+const VOLTA_BANDO = 360, VOLTA_CHEFE = 900, LONGE_DA_VISTA = 14;
 const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
@@ -288,7 +290,9 @@ export class Arena {
   corpseId = 1;
   groupId = 0;
   jogadores: TileWorld[] = [];
-  constructor(readonly varios = false) {}
+  // `isolada`: cópia de um grupo só (masmorra especial, por portal). As que têm entrada no mapa são uma só, com todo mundo dentro
+  constructor(readonly varios = false, readonly isolada = false) {}
+  get comum() { return this.varios && !this.isolada; }
   entra(W: TileWorld) { if (!this.jogadores.includes(W)) this.jogadores.push(W); }
   // foi embora (saiu do jogo, trocou de chão): quem corria atrás dele acha outro, ou volta pra casa
   sai(W: TileWorld) {
@@ -1490,7 +1494,8 @@ export class TileWorld {
   // ninho de um spot: o bando inteiro no mesmo lugar de sempre, mesmo com o jogador por perto
   private spawnNest(zone: number, first: boolean): boolean {
     const z = this.zones[zone], s = z.in, gid = ++this.A.groupId;
-    if (this.folgou(z)) return false;
+    if (!this.A.comum && this.folgou(z)) return false;
+    if (!first && this.A.comum && z.dentro && this.A.jogadores.some((o) => cheb(z.x, z.z, o.me.x, o.me.z) < LONGE_DA_VISTA)) return false;
     if (!first && [this as TileWorld, ...this.outros].some((o) => !o.me.dead && cheb(z.x, z.z, o.me.x, o.me.z) < (o.combatT > 0 ? 7 : 4))) return false; // no meio da briga não nasce em cima
     const who = z.mix ? z.mix.flatMap(([id, n]) => Array<string>(n).fill(id)) : Array<string>(this.rng.int(...z.groupSize)).fill(z.monster);
     const lead = !first && !!s?.due && !s.boss;
@@ -1528,9 +1533,10 @@ export class TileWorld {
     if (!s) void 0;
     else if (s.boss === m) (s.boss = null), (s.due ||= !killed);
     else if (killed && !s.boss && !s.due && ++s.kills >= LIDER_A_CADA) s.due = true;
-    if (!this.mobs.some((q) => q.zone === m.zone)) this.respawns.push({ zone: m.zone, at: this.time + z.respawn * this.rng.range(0.9, 1.2) });
+    if (!this.mobs.some((q) => q.zone === m.zone)) this.respawns.push({ zone: m.zone, at: this.time + (this.A.comum && z.dentro ? (m.sim.tpl.boss ? VOLTA_CHEFE : VOLTA_BANDO) : z.respawn) * this.rng.range(0.9, 1.2) });
   }
   private cheia(d?: string) {
+    if (this.A.comum) return true;
     return !d || (d !== this.lugar && !this.outros.some((o) => o.lugar === d) && this.time >= (this.fora.get(d) ?? 0));
   }
   // tenta começar o golpe especial da espécie; marca os quadrados e devolve se deu
@@ -2122,7 +2128,7 @@ export class TileWorld {
     if (this.lugar) {
       const min = this.caiu ? VOLTA_MORTO : VOLTA_SAIU;
       this.fora.set(this.lugar, this.time + min * 60);
-      if (this.respawns.some((r) => this.zones[r.zone].dentro === this.lugar)) this.events.push({ k: "conta", text: `${this.lugar}: o que você limpou continua limpo por ${min} minutos. Depois disso, tudo volta.` });
+      if (!this.A.comum && this.respawns.some((r) => this.zones[r.zone].dentro === this.lugar)) this.events.push({ k: "conta", text: `${this.lugar}: o que você limpou continua limpo por ${min} minutos. Depois disso, tudo volta.` });
     }
     if (aqui) this.fora.delete(aqui);
     (this.lugar = aqui), (this.caiu = false);

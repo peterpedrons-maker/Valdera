@@ -1062,6 +1062,7 @@ Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`. Con
 - **Percebem você** a 3 quadrados até o nível 7, a 4 até o 13 e a 5 depois. Chefe percebe a 6.
 - **Monstro 10 níveis abaixo ou mais** não ataca sozinho.
 - **Voltam** pro mesmo lugar em 25 a 45 segundos, sempre o bando inteiro (veja os spots, logo abaixo). Varro, em 15 minutos.
+- **No online**, masmorra com entrada no mapa é a mesma pra todos, e os bandos voltam com gente lá dentro, longe da vista (ONLINE.md). As duas linhas abaixo valem pro jogo de um só e pras masmorras especiais, que serão por portal e só do seu grupo.
 - **Em gruta e masmorra, o que você limpou continua limpo.** Enquanto você está lá dentro, em qualquer andar, ninguém volta: nem bando, nem chefe.
   **Saiu, em 3 minutos o lugar inteiro se enche de novo**, pra quem ainda precisa de mais uma volta (missão, item, moeda). Entrar antes disso
   segura tudo como estava. **Morreu lá dentro, são 10 minutos**, que dão pra voltar andando e seguir de onde parou. Chefe tem um descanso
