@@ -88,5 +88,5 @@ export function cortina(S: Site, x: number, z: number, w: number, H: number, see
   return p;
 }
 // pedras empilhadas, uma por viajante
-export const pilha = (x: number, z: number, k: number, seed: number): Geo[] => { const r = rng(seed * 5 + 2); let y = 0; return Array.from({ length: 5 }, (_, i) => { const h = (0.3 - i * 0.035) * k, g = placed(boulder(seed + i, 2, i % 2 ? "#747a86" : "#868c98", "#bcc4ce", null, 0.6, 0.6), [x + (r() - 0.5) * 0.1 * k, y + h * 0.8, z + (r() - 0.5) * 0.1 * k], [(0.6 - i * 0.09) * k, h * 1.25, (0.52 - i * 0.08) * k], r() * 3); y += h * 1.5; return g; }).concat([capa(x, y - 0.02, z, 0.34 * k, 0.3 * k, 0.3, 0.1 * k)]); };
+export const pilha = (x: number, z: number, k: number, seed: number): Geo[] => { const r = rng(seed * 5 + 2); let y = 0; return Array.from({ length: 5 }, (_, i) => { const h = (0.3 - i * 0.035) * k, g = placed(boulder(seed + i, 2, i % 2 ? "#747a86" : "#868c98", "#bcc4ce", null, 0.6, 0.6), [x + (r() - 0.5) * 0.1 * k, y + h * 0.8, z + (r() - 0.5) * 0.1 * k], [(0.6 - i * 0.09) * k, h * 1.25, (0.52 - i * 0.08) * k], r() * 3); y += h * 1.5; return g; }).concat([monte(x, z, 0.27 * k, 0.13 * k, seed + 9, y - 0.03 * k)]); };
 export { wall };

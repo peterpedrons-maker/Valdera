@@ -391,6 +391,7 @@ export interface GroundFns {
   biome: (x: number, z: number) => { autumn: number; dark: number; dry: number; lush: number; waste: number };
   areia?: string; // cor da camada de areia deste mapa (sal, nas Salinas)
   terra?: string; // cor da terra pisada deste mapa
+  manto?: boolean; // a cobertura deita também na encosta (neve): só o mais íngreme mostra pedra
   racha?: boolean; // a areia é crosta: rachada em placas de uns dois metros
   po?: (x: number, z: number) => number; // 0..1 (pó e lasca de pedra cobrindo a terra: pedreira)
   lodo?: [number, number, number]; // beira e fundo da água são barro desta cor, e não areia (brejo)
@@ -553,6 +554,7 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       } else if (w.depth > 0) (sand = 1), (wet = Math.min(1, 0.35 + w.depth * 1.5)), (dirt = leaf = rock = paved = 0);
       else if (w.bank > 0) (sand = sm01(w.bank * 1.5 + (a3 - 0.5) * 0.7)), (wet = sm01((w.bank - 0.72) * 4) * 0.45);
       if (f.po) sand = Math.max(sand, sm01(Q[4] * 1.5 + (a2 - 0.5) * 1.1 + (a3 - 0.5) * 0.5 - 0.35) * (1 - on * 0.75));
+      if (f.manto) rock *= 1 - sand * (slope > 1.5 ? 0.6 : 0.94);
       if (crosta && sand > 0.02) {
         mix(crosta, sand); // o chão de longe só enxerga esta cor
         if (f.racha) pisa *= 1 - racha(x, z, a2) * sand * (1 - on) * (0.12 + a1 * 0.16);

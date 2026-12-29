@@ -28,7 +28,7 @@ export function* buildPasso(scene: THREE.Object3D): Generator<void, WorldBuild> 
   const bare = (x: number, z: number, r: number) => void (neve(x, z) < 0.45 && solo.bare(x, z, r)); // debaixo da neve o chão não aparece em volta de nada
   const torches: Torch[] = [], solids: Obstacle[] = [], lamps: [number, number, number][] = [], smokes: [number, number, number][] = [];
 
-  buildCliffs({ g, mat, block, bare, shade }, BARRANCOS_N, "#dce8f2");
+  buildCliffs({ g, mat, block, bare, shade }, BARRANCOS_N, "#6c7c56", neve);
   const leafMat = animeMaterial({ vertexColors: true, leaf: true });
   leafMat.map = floraAtlas();
   leafMat.alphaTest = 0.45;
@@ -179,7 +179,7 @@ export function* buildPasso(scene: THREE.Object3D): Generator<void, WorldBuild> 
   yield;
   const { ground, grass } = yield* solo.fecha(
     g,
-    { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: zeroB, forest: mata, plaza: zero, paved: zero, yard: terreiro, biome: bioma, ao, po: neve, areia: "#b4c6d9", terra: "#7d766e", tons: { grass: tom("#6f8058"), shade: tom("#5c6e54"), dry: tom("#9aa084"), lush: tom("#6e8a54"), forest: tom("#4e6250"), olive: tom("#727a5c"), moss: tom("#61724e"), waste: tom("#8a92a0") } },
+    { nearestRoad: caminho, water: () => ({ depth: 0, bank: 0 }), inWheat: zeroB, forest: mata, plaza: zero, paved: zero, yard: terreiro, biome: bioma, ao, po: neve, manto: true, areia: "#b4c6d9", terra: "#7d766e", tons: { grass: tom("#6f8058"), shade: tom("#5c6e54"), dry: tom("#9aa084"), lush: tom("#6e8a54"), forest: tom("#4e6250"), olive: tom("#727a5c"), moss: tom("#61724e"), waste: tom("#8a92a0") } },
     { limit: (x, z) => neve(x, z) > 0.42 || !!casaEm(Math.round(x), Math.round(z)), field: zeroB, nearestRoad: caminho, waterAt: () => ({ inside: -99 }), forest: mata, biome: bioma, plaza: zero, yard: terreiro, flowersAt: flores },
     { x: CHEGADA_N[0], z: CHEGADA_N[1] },
     -0.6, 88,

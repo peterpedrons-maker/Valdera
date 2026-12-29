@@ -6,7 +6,7 @@
 // posicionado em JS (câmera, nomes, números de dano). Por isso a mesma função existe em
 // TypeScript aqui e, na placa de vídeo, como mapa de alturas tirado daqui (game/relevo.ts).
 
-import { CAVERNA_X, faixaDe } from "./data/faixas";
+import { CAVERNA_X, MEIO, ORDEM, faixaDe } from "./data/faixas";
 import { fora, serra } from "./data/contornos";
 import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
 import { AHALF, AZ, BARRANCOS_A, OESTE_A, PLANOS_A, altaX, naAltamonte } from "./data/altamonte";
@@ -27,6 +27,12 @@ const ss = (a: number, b: number, t: number) => {
 
 // barranco: `f` = metros pra dentro da borda (contorno irregular), `w` = meia-largura do degrau
 // (quase vertical no paredão, comprida na rampa) — a mesma conta existe em GLSL no game/relevo.ts
+// os barrancos de cada mapa. É Record de propósito: mapa novo sem a sua linha não compila (Salinas e Passo já ficaram de fora uma vez)
+const BARRANCO_POR: Record<keyof typeof MEIO, Plateau[]> = {
+  vale: PLATEAUS, estrada: BARRANCOS, morro: BARRANCOS_M, baixada: BARRANCOS_B, breu: BARRANCOS_D, brejo: BARRANCOS_F,
+  altamonte: BARRANCOS_A, ferrovale: BARRANCOS_G, floresta: BARRANCOS_H, salinas: BARRANCOS_S, passo: BARRANCOS_N,
+};
+const BARRANCO_DE = ORDEM.map((m) => BARRANCO_POR[m]);
 export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: number } {
   const dx = x - p.x, dz = z - p.z;
   const l = Math.hypot(dx / p.rx, dz / p.rz);
@@ -37,7 +43,7 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
 export function terrainH(x: number, z: number): number {
   if (x > CAVERNA_X) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
-  for (const p of naFloresta(z) ? BARRANCOS_H : naFerrovale(z) ? BARRANCOS_G : naAltamonte(z) ? BARRANCOS_A : naBrejo(z) ? BARRANCOS_F : naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
+  for (const p of BARRANCO_DE[faixaDe(z)]) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
     const { f, w } = plateauAt(p, x, z);
     h += p.h * ss(-w, w, f);
@@ -177,5 +183,5 @@ export function relevoCru(x: number, z: number): number {
 }
 
 // o que a placa de vídeo precisa (game/relevo.ts): todos os barrancos numa lista só e até onde cada um alcança
-export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B, ...BARRANCOS_D, ...BARRANCOS_F, ...BARRANCOS_A, ...BARRANCOS_G, ...BARRANCOS_H, ...BARRANCOS_S, ...BARRANCOS_N];
+export const TODOS_BARRANCOS: Plateau[] = BARRANCO_DE.flat();
 export const BARRANCO_CAIXA = (r: number) => r * 1.2 + 4.5;

@@ -23,7 +23,7 @@ function edge(p: Plateau, a: number, target = 0): V2 {
   return [p.x + ca * lo, p.z + sa * lo];
 }
 
-export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: number, z: number, r: number): void; bare(x: number, z: number, r: number): void; shade(x: number, z: number, r: number, k: number): void }, lista: Plateau[] = PLATEAUS, relva = "#64843f") {
+export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: number, z: number, r: number): void; bare(x: number, z: number, r: number): void; shade(x: number, z: number, r: number, k: number): void }, lista: Plateau[] = PLATEAUS, relva = "#64843f", neve?: (x: number, z: number) => number) {
   const rubble: THREE.BufferGeometry[] = [];
   const pos: number[] = [], col: number[] = [], suv: number[] = [], tex: number[] = [];
   const c = new THREE.Color();
@@ -55,24 +55,26 @@ export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: n
       const w = plateauAt(p, q[0], q[1]).w, open = Math.max(0, Math.min(1, (w - 0.4) / 0.8)); // na rampa a parede afunda
       const low = terrainH(q[0] + nx * 1.1, q[1] + nz * 1.1), high = terrainH(q[0] - nx * 1.1, q[1] - nz * 1.1);
       const [o, f] = ROWS[j];
-      const mid = j > 0 && j < 4 ? 1 : 0;
-      const d = o + (j < 4 ? out[k] * (j === 3 ? 0.7 : 1) : j === 4 ? out[k] * 0.45 : 0) + mid * rowOff[j][k];
+      const mid = j > 0 && j < 4 ? 1 : 0, nv = neve && j === 3 ? Math.min(1, neve(q[0], q[1]) * 1.6) : 0; // neve escorre da beirada, em língua
+      const d = o + (j < 4 ? out[k] * (j === 3 ? 0.7 : 1) : j === 4 ? out[k] * 0.45 : 0) + mid * rowOff[j][k] + nv * 0.1;
       const x = q[0] + nx * d, z = q[1] + nz * d;
-      const y = low + (high - low) * (f + mid * rowOff[j][(k + 3) % n] * 0.4) - open * 0.9;
+      const y = low + (high - low) * (f + mid * rowOff[j][(k + 3) % n] * 0.4 - nv * (0.13 + 0.09 * Math.sin(k * 0.8 + pi) + 0.06 * Math.sin(k * 0.31))) - open * 0.9;
       return { x, y: y - terrainH(x, z), z, open };
     };
     const M = SURF_M[SURF.rocha - 1], G = SURF_M[SURF.grama - 1];
-    const tone = new THREE.Color(["#9a8f82", "#94897e", "#a09482"][pi % 3]), foot = new THREE.Color("#5e564e"), turf = new THREE.Color(relva);
+    const tone = new THREE.Color((neve ? ["#8b93a0", "#848d9b", "#939aa6"] : ["#9a8f82", "#94897e", "#a09482"])[pi % 3]), foot = new THREE.Color(neve ? "#525a68" : "#5e564e"), branco = new THREE.Color("#bccfe2"), azul = new THREE.Color("#93abc4"), turf = new THREE.Color(relva);
     for (let i = 0; i < n; i++) {
       if (at(i, 0).open >= 1 && at(i + 1, 0).open >= 1) continue;
       for (let j = 0; j < ROWS.length - 1; j++) {
         const q = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)];
-        const lip = j >= 3;
+        const lip = j >= 3, alva = lip && !!neve && neve((q[0].x + q[1].x) / 2, (q[0].z + q[1].z) / 2) > 0.4;
         const v = 0.88 + r() * 0.2;
         const put = (k: number) => {
           const t = q[k], jj = j + (k > 1 ? 1 : 0);
           pos.push(t.x, t.y, t.z);
-          if (lip) {
+          if (alva) {
+            c.copy(jj === 3 ? azul : branco), suv.push(0, 0);
+          } else if (lip) {
             c.copy(turf).multiplyScalar((jj === 3 ? 0.62 : 0.96) * v);
             suv.push(t.x / G, t.z / G + ROWS[jj][1]);
           } else {
@@ -80,7 +82,7 @@ export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: n
             suv.push(((i + (k % 2)) * 0.45) / M, (-ROWS[jj][1] * p.h) / M + pi * 0.3);
           }
           col.push(c.r, c.g, c.b);
-          tex.push(lip ? SURF.grama : SURF.rocha);
+          tex.push(alva ? 0 : lip ? SURF.grama : SURF.rocha);
         };
         if ((i + j) % 2) [0, 2, 1, 1, 2, 3].forEach(put);
         else [0, 2, 3, 0, 3, 1].forEach(put);
@@ -89,7 +91,7 @@ export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: n
       if (r() < 0.16 && at(i, 0).open < 0.2) {
         const t = at(i, 0), s = 0.16 + r() * 0.3;
         const dx = t.x - p.x, dz = t.z - p.z, L = Math.hypot(dx, dz), k = 0.12 + r() * 0.35;
-        rubble.push(placed(boulder(pi * 40 + i, 2, "#857b70", "#b8ada0", r() < 0.5 ? "#6a8a3c" : null), [t.x + (dx / L) * k, 0.04, t.z + (dz / L) * k], s, r() * 6));
+        rubble.push(placed(neve ? boulder(pi * 40 + i, 2, "#747d8b", "#b4bec9", neve(t.x, t.z) > 0.4 ? "#dce8f2" : null) : boulder(pi * 40 + i, 2, "#857b70", "#b8ada0", r() < 0.5 ? "#6a8a3c" : null), [t.x + (dx / L) * k, 0.04, t.z + (dz / L) * k], s, r() * 6));
       }
     }
     // bloqueio: todo quadrado que o degrau corta (fora da rampa)
@@ -115,7 +117,7 @@ export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: n
   g.computeVertexNormals();
   // beiral: grama deitada, iluminada como o chão de cima
   const nr = g.attributes.normal as THREE.BufferAttribute;
-  for (let i = 0; i < tex.length; i++) if (tex[i] === SURF.grama) nr.setXYZ(i, nr.getX(i) * 0.25, 1, nr.getZ(i) * 0.25);
+  for (let i = 0; i < tex.length; i++) if (tex[i] === SURF.grama || !tex[i]) nr.setXYZ(i, nr.getX(i) * 0.25, 1, nr.getZ(i) * 0.25);
   for (const q of [g, merge(rubble)]) {
     const m = new THREE.Mesh(q, S.mat);
     m.castShadow = m.receiveShadow = true;
