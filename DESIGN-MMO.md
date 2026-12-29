@@ -1,4 +1,4 @@
-# Valdera: documento de design do MMO oldschool (a partir da Arena do Guerreiro)
+# Aurem: documento de design do MMO oldschool (a partir da Arena do Guerreiro)
 
 > **Status:** documento revisado pra ficar coeso com tudo o que já foi decidido. As referências
 > são MMOs dos anos 2000 (principalmente **Cabal**, e também Metin e Ragnarok): **upar é difícil,
@@ -906,7 +906,7 @@ Estilo oldschool: **a produção passa por NPCs e materiais**, não por um siste
 
 ## 16. Mundo, mapas e Pedras Corrompidas
 
-### Valdera: a história
+### Aurem: a história
 
 Há 300 anos, o **Império de Aurem** dominava o continente de **Valdera**. No auge, o último
 imperador, **Ausônio**, tentou dominar uma pedra de poder, a **Pedra-Mãe**. Ela se partiu, a capital
@@ -1206,5 +1206,5 @@ Depois: guildas, nações e Marca de Cinza, montaria, life skills e mapas acima 
 | 18 | PvP | ✅ Decidido | Aberto com alinhamento; assassino perde inventário (equipado só no fundo do poço, nunca a arma) |
 | 19 | Monetização | ✅ Decidido | Só cosmético/conveniência, se houver |
 | 20 | Plataforma | ✅ Decidido | PC primeiro |
-| 21 | Mundo e lore | ✅ Decidido | Valdera; Império de Aurem e a Pedra-Mãe (origem das Pedras Corrompidas e dos mortos-vivos, sem necromancia); Tresvias; mapas e chefes da seção 16 |
+| 21 | Mundo e lore | ✅ Decidido | O jogo se chama **Aurem** (nome do império caído); continente de Valdera; Império de Aurem e a Pedra-Mãe (origem das Pedras Corrompidas e dos mortos-vivos, sem necromancia); Tresvias; mapas e chefes da seção 16 |
 | 22 | Masmorras | ✅ Decidido | Várias por faixa, de 3 tipos (especialidade, garimpo, desafio); lista inicial na seção 16 |

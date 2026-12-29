@@ -1,4 +1,4 @@
-# Valdera Clássico: regras de base
+# Aurem: regras de base
 
 Este documento define como o personagem funciona: atributos, treino, habilidades e ritmo de luta.
 As classes seguem o mesmo molde: **Guerreiro**, **Paladino**, **Caçadora**, **Bárbaro**, **Mago**, **Clérigo**, **Bardo** e **Ladino**.

@@ -1,4 +1,4 @@
-# Ofícios de Valdera: coleta, equipamento, reforço e runas
+# Ofícios de Aurem: coleta, equipamento, reforço e runas
 
 Como o jogador junta recursos no mundo e o que faz com eles.
 

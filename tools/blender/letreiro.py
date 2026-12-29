@@ -1,3 +1,4 @@
+# a letra do ícone do aplicativo: LARG=900 ALT=900 python letreiro.py A ' '
 # o letreiro do jogo: ouro lavrado sobre ferro, com o arco de pedra quebrado atrás. python letreiro.py [NOME] [LEMA]
 import sys, os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from cenario import *
@@ -16,12 +17,12 @@ ri=1.12; e=.34; n=22
 for k in range(n):
     a=2*pi*(k+.5)/n; q=(a-1.0)%(2*pi)
     if q<.62 or q>2*pi-.05: # o pedaço que escapou
-        d=.30+.55*R.random(); bloco((math.cos(a)*(ri+e/2+d*.8),.62+R.uniform(-.2,.2),.06+math.sin(a)*(ri+e/2+d)),(2*pi*(ri+e/2)/n*.9,.30,e*.9),pedra,R.uniform(-.5,.5),(R.uniform(-.5,.5),pi/2-a+R.uniform(-.6,.6)),R,.04,True,.12); continue
+        d=.20+.34*R.random(); bloco((math.cos(a)*(ri+e/2+d*.8),.62+R.uniform(-.2,.2),.06+math.sin(a)*(ri+e/2+d)),(2*pi*(ri+e/2)/n*.9,.30,e*.9),pedra,R.uniform(-.5,.5),(R.uniform(-.5,.5),pi/2-a+R.uniform(-.6,.6)),R,.04,True,.12); continue
     bloco((math.cos(a)*(ri+e/2),.62,.06+math.sin(a)*(ri+e/2)),(2*pi*(ri+e/2)/n*.975,.34,e),pedra,0,(0,pi/2-a),R,.03,k%5==0,.12)
-for k in range(12): a=R.uniform(.85,1.75); q=R.uniform(1.7,2.35); rocha((math.cos(a)*q,.6,.06+math.sin(a)*q),np.array([1,.8,1])*R.uniform(.05,.15),pedra,k,1,16)
+for k in range(12): a=R.uniform(.85,1.75); q=R.uniform(1.62,1.84); rocha((math.cos(a)*q,.6,.06+math.sin(a)*q),np.array([1,.8,1])*R.uniform(.05,.15),pedra,k,1,16)
 # faixa do lema, com um losango em cada ponta
 z=-1.06; b=texto(LEMA,.30,.03,.010,ouro,-.05,z,0,1.32); l=b.dimensions.x/2
-for q in(-1,1):
+for q in(-1,1) if LEMA.strip() else ():
     curva([(q*(l+.22),0,z+.0),(q*(L/2+.05),0,z+.0)],[.030,.006],ouro2,8); bloco((q*(l+.16),-.02,z),(.13,.10,.13),ouro,0,(0,pi/4),R,.01,False)
 if os.environ.get('W'): pass
 K.W,K.H=int(os.environ.get('LARG','1200')),int(os.environ.get('ALT','660')); alt_=L/2*1.12/(K.W/K.H)

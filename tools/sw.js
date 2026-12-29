@@ -1,4 +1,4 @@
-// Valdera instalado: guarda os arquivos do jogo no aparelho. Gerado no build (vite.config.ts), que troca LISTA pelos arquivos da versão.
+// Jogo instalado: guarda os arquivos do jogo no aparelho. Gerado no build (vite.config.ts), que troca LISTA pelos arquivos da versão.
 // A página vem da rede quando há rede, então quem está conectado joga sempre a versão nova; sem rede, abre a última que guardou.
 // Os outros arquivos têm o nome trocado a cada mudança: o que já está guardado nunca envelhece, e o que a versão nova não usa é apagado.
 const LISTA = [], CASA = "valdera", PRONTO = "./completo";

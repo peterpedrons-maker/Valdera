@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pinta as texturas próprias do Valdera Clássico (nada de foto, nada baixado).
+"""Pinta as texturas próprias de Aurem (nada de foto, nada baixado).
 
 Cada superfície nasce de um mapa de ALTURA (pedra, junta, veio, folha…) e de uma cor pintada por
 cima dele. As mesmas regras valem pra todas — é isso que dá unidade ao jogo:

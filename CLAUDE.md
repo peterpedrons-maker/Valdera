@@ -1,4 +1,7 @@
-# Valdera
+# Aurem: O Mundo Partido
+
+O jogo se chamava Valdera até dezembro de 2026. **Valdera continua sendo o nome do continente**; Aurem é o império caído que dá nome ao jogo.
+O repositório, o endereço (`/Valdera/`) e as chaves do que fica salvo no navegador (`valdera-…`) NÃO mudam: trocar apagaria o personagem de quem joga.
 
 MMO oldschool em quadrados (câmera fixa de cima, tudo anda de quadrado em quadrado), por enquanto para um jogador, em Three.js + React + Vite +
 TypeScript. Tudo é feito por código: modelos, texturas e animações. A música é composta aqui e gravada com instrumentos do banco livre FluidR3; os efeitos sonoros são gravações reais de domínio público (`CREDITOS.md`). Nasceu em `peterpedrons-maker/dungeon-depths`
@@ -118,7 +121,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 `src/game/kit.ts`, chão em camadas (`paintGround` + `GROUND_GLSL`) e barrancos (`PLATEAUS` no `vale.ts`, parede em `src/game/cliffs.ts`). Personagens de desenho animado elegante
 (cabeça ≈ 1/4,5 da altura, formas grandes e limpas, cor quase chapada): um corpo base e um esqueleto só, e cada peça de `src/game/gear.ts`
 esculpida por cima, com desenho próprio por faixa (aventureiro, bronze, ferro); perspectiva fixa, com o corpo inclinado pra câmera e giro
-livre ao andar (`src/game/stance.ts`). Heróis da tela de início fotografados por `tools/capa.mjs`. Cavernas com andares: mapas, escadas, zonas e chefes em `src/sim/data/caves.ts` (mesma malha, x ≥ 1400), desenho em
+livre ao andar (`src/game/stance.ts`). Retratos da tela de criação fotografados por `tools/capa.mjs`; cenários e letreiro em `tools/blender/{cenas,letreiro}.py`. Cavernas com andares: mapas, escadas, zonas e chefes em `src/sim/data/caves.ts` (mesma malha, x ≥ 1400), desenho em
 `src/game/cave.ts`, bichos novos em `src/game/creature.ts`. Tela de início em `src/Start.tsx`; estúdio de modelos em `tools/estudio.html`. Save em `localStorage` (as chaves começam com `valdera-classico:`; não mude, senão quem já joga perde o personagem).
 
 - **Jogo instalável** (aplicativo, abre sem internet): `public/manifest.webmanifest` e ícones em `public/` (feitos por `tools/icone-app.mjs`), `src/instala.ts` (convite do navegador, caminho em cada um, quanto já baixou) e `tools/sw.js`, que o build transforma em `sw.js` com a lista de arquivos da versão (`vite.config.ts`). Só existe na versão publicada: teste com `npm run build` + `npx vite preview`. A página vem sempre da rede quando há rede, então quem instalou recebe cada versão nova; arquivo novo fora de `assets/` precisa estar em `public/`.
