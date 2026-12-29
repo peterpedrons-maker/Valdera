@@ -161,6 +161,11 @@ try {
     await dorme(2100); await poe(H, vende[1] + 1, vende[2] + 2); await dorme(400); G.soc({ t: "troca.pede", id: H.eu } as Pedido); await H.aceita("troca"); await G.ate(() => S.m.C.trocando(G.eu), "troca aberta");
     const uid = J(G).ch.d.inv[0].item.uid; assert.match((await faz2(G, "joga", uid)).reason!, /troca/); assert.ok(J(G).ch.d.inv.some((e) => e.item.uid === uid)); G.soc({ t: "troca.cancela" } as Pedido); await G.ate(() => !S.m.C.trocando(G.eu), "troca fechada");
   });
+  await ok("colhe: a erva é do servidor, e o recurso chega no saco", async () => {
+    assert.ok(L().A.jaz.pontos.length > 200, "faltam pontos de coleta"); const p = L().A.jaz.pontos.find((q) => q.of === "ervas" && q.tier === "baixo" && !L().A.mobs.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 14))!, r = () => Object.values(J(G).ch.d.rec ?? {}).reduce((a, b) => a + b, 0), era = r();
+    await poe(G, p.x + 6, p.z); quer(G, { k: "colhe", p: p.id }); await dorme(300); assert.equal(J(G).W.chan, null, "colheu de longe"); await poe(G, p.x + 1, p.z); quer(G, { k: "colhe", p: p.id }); await dorme(200); assert.equal(J(G).W.chan, null, "colheu sem ferramenta"); J(G).ch.d.ferr = { ervas: 1 };
+    quer(G, { k: "colhe", p: p.id }); await G.ate(() => dq(G).some((d) => Object.keys(d.rec ?? {}).length), "colher", 9000); assert.ok(r() > era); assert.ok(G.l.some((q) => q.t === "q" && q.q.pontos?.some((k) => k[0] === p.id)));
+  });
   await ok("pedido demais: responde, e manda a ficha certa", async () => { const l = await Promise.all(Array.from({ length: 70 }, (_, i) => faz2(G, "barra", 0, i % 2 ? null : item))); assert.ok(l.some((r) => /Devagar/.test(r.reason ?? ""))); await dorme(2500); assert.equal(JSON.stringify(dq(G).filter((d) => d.bar).pop()!.bar), JSON.stringify(J(G).ch.d.bar)); });
   await ok("bate, derruba, ganha experiência, e a queda do servidor não apaga", async () => {
     const m = L().A.mobs.filter((q) => q.sim.level <= 3 && !q.sim.hide && !q.sim.tpl.boss)[0], xp = J(G).ch.d.xp; m.sim.hp = 1; await poe(G, m.x + 1, m.z); quer(G, { k: "alvo", id: m.id });

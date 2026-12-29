@@ -107,7 +107,10 @@ export class Luta {
       case "apeia": W.apeia(); return true;
       case "amigo": W.amigo = q.id; return true;
       case "pega": { if (chegando) return false; const c = this.A.corpses.find((k) => k.id === q.c); if (c && (!c.de || c.de.includes(J.id))) W.take(c, q.q); return true; }
-      case "colhe": { if (chegando) return false; const p = q.corpo ? this.A.corpses.find((k) => k.id === q.p)?.couro : W.jaz.pontos.find((k) => k.id === q.p); if (p) W.coleta(p); return true; }
+      case "colhe": { if (chegando) return false; const p = q.corpo ? this.A.corpses.find((k) => k.id === q.p)?.couro : W.jaz.pontos.find((k) => k.id === q.p); if (!p || W.me.dead || W.chan?.ponto === p || cheb(p.x, p.z, W.me.x, W.me.z) > (p.of === "pesca" ? 3 : 2)) return true;
+        const nao = W.jaz.impede(J.ch, p) ?? (W.combatT > 0 && this.A.mobs.some((m) => m.angry && m.dono === W && cheb(m.x, m.z, W.me.x, W.me.z) < 12) ? "Só fora de luta." : null);
+        if (nao) return W.events.push({ k: "warn", text: nao }), true;
+        (W.combatT = 0), (W.target = null), W.colheAqui(p); return true; }
       case "tudo": return true;
       case "acorda": if (W.me.dead) W.respawn(...this.acordaEm(J)); return true;
       case "levanta": W.reviver(this.perdeu.get(J.id) ?? 0); return true;

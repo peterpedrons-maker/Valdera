@@ -2173,6 +2173,15 @@ export class TileWorld {
   }
 
   // parado usando algo: andar, marcar alvo ou apanhar interrompe
+  // já do lado dele: começa a trabalhar
+  colheAqui(p: Ponto) {
+    if (p.corpo ? !this.corpses.includes(p.corpo as Corpse) || !p.corpo.pele : !this.jaz.pontos.includes(p)) return;
+    if (this.combatT > 0) return;
+    this.apeia();
+    this.stop();
+    this.face(this.me, p.x, p.z);
+    this.chan = { id: "colher-" + p.of, t: 0, max: this.jaz.tempo(this.ch, p), ponto: p };
+  }
   // vai até o ponto e trabalha nele até se esgotar
   coleta(p: Ponto) {
     const m = this.me, warn = (text: string) => this.events.push({ k: "warn", text });
@@ -2184,14 +2193,7 @@ export class TileWorld {
     this.combatT = 0;
     if (this.chan?.ponto === p) return;
     this.target = null;
-    const comeca = () => {
-      if (p.corpo ? !this.corpses.includes(p.corpo as Corpse) || !p.corpo.pele : !this.jaz.pontos.includes(p)) return;
-      if (this.combatT > 0) return;
-      this.apeia();
-      this.stop();
-      this.face(m, p.x, p.z);
-      this.chan = { id: "colher-" + p.of, t: 0, max: this.jaz.tempo(this.ch, p), ponto: p };
-    };
+    const comeca = () => this.colheAqui(p);
     // trabalha de lado sempre que dá: de costas pra câmera, o corpo taparia a ferramenta. Na pesca a linha alcança 3 quadrados
     // couro: ajoelha no flanco do bicho, e a dois quadrados se ele for grande
     const bicho = p.corpo && (p.corpo as Corpse).mob, longe = bicho && bicho.sim.tpl.radius * bicho.sim.tpl.scale >= 0.55 ? 2 : 1, R = p.of === "pesca" ? 3 : longe;
