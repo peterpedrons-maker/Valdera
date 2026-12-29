@@ -28,8 +28,8 @@ export function Boneco({ d, perto, reserva, fabrica }: { d: Vista; perto: boolea
       D.hero.quieto = alvo.current;
       const z = zoom.current;
       const cv = c.current;
-      ritmo.mede(() => D.draw(cv, yaw.current, dt, { w, h, y: LONGE.y + (PERTO.y - LONGE.y) * z, alto: LONGE.alto + (PERTO.alto - LONGE.alto) * z }));
-      if (vestiu.current) (vestiu.current = false), setPronto(true); // só depois de desenhado: o retrato sai no mesmo instante em que o boneco entra
+      const saiu = ritmo.mede(() => D.draw(cv, yaw.current, dt, { w, h, y: LONGE.y + (PERTO.y - LONGE.y) * z, alto: LONGE.alto + (PERTO.alto - LONGE.alto) * z }));
+      if (saiu && vestiu.current) (vestiu.current = false), setPronto(true); // só depois de desenhado: o retrato sai no mesmo instante em que o boneco entra
     };
     raf = requestAnimationFrame(loop);
     return () => (cancelAnimationFrame(raf), D.dispose(), void (doll.current = null));

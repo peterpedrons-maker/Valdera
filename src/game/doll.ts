@@ -18,11 +18,12 @@ export class Ritmo {
   private livre = 0; private pesou = 0;
   constructor(private passo: number) {}
   vez(t: number, ultimo: number) { return t - ultimo >= this.passo && performance.now() >= this.livre; }
-  mede(f: () => void) {
-    const a = performance.now(); f();
+  mede(f: () => boolean) {
+    const a = performance.now(); if (!f()) return false;
     const b = performance.now(), custo = b - a; this.livre = b + (custo > 12 ? custo * 2 : 0);
     this.pesou = custo > 70 ? this.pesou + 1 : Math.max(0, this.pesou - 0.5);
     if (this.pesou >= 3 && this.fino > 0.5) (this.fino = Math.max(0.5, this.fino * 0.75)), (this.pesou = 0);
+    return true;
   }
 }
 export class Doll {
@@ -67,18 +68,45 @@ export class Doll {
     this.shoot(176, 176, 1.66, 0.74, 0.02);
     return this.r.domElement.toDataURL();
   }
-  // desenha no canvas da janela, virado pra `yaw`
-  draw(to: HTMLCanvasElement, yaw: number, dt: number, foto: { w: number; h: number; y: number; alto: number } = { w: W, h: H, y: 0.99, alto: 2.2 }) {
+  // O Windows leva segundos pra montar o programa de vídeo de um material novo (outro cabelo, outra roupa), e quem desenha antes de ele ficar pronto
+  // trava a página inteira. Aqui cada material novo é montado à parte, um por vez, e enquanto isso a janela segue com o quadro anterior.
+  private feitos = new Set<string>(); private montando = false; private fim = false;
+  private falta(): THREE.Mesh[] {
+    const l: THREE.Mesh[] = [];
+    this.scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.material && [m.material].flat().some((q) => !this.feitos.has(this.nome(m, q)))) l.push(m); });
+    return l;
+  }
+  private nome(o: THREE.Mesh, m: THREE.Material) { return `${m.uuid}:${m.version}:${Object.keys(o.geometry?.attributes ?? {}).join()}:${(o as THREE.SkinnedMesh).isSkinnedMesh ? 1 : 0}`; }
+  private async monta(l: THREE.Mesh[]) {
+    this.montando = true;
+    const pausa = (ms = 0) => new Promise((ok) => setTimeout(ok, ms)), r = this.r, um = r.extensions.has("KHR_parallel_shader_compile");
+    try {
+      for (const o of l) {
+        if (this.fim) return;
+        const n = r.info.programs!.length;
+        r.compile({ traverse: (f: (q: THREE.Object3D) => void) => f(o), traverseVisible: () => {} } as unknown as THREE.Object3D, this.cam, this.scene);
+        const p = r.info.programs!.slice(n) as unknown as { isReady(): boolean }[];
+        if (p.length) for (await pausa(um ? 0 : 30); !this.fim && !p.every((q) => q.isReady()); ) await pausa(12);
+        for (const m of [o.material].flat()) this.feitos.add(this.nome(o, m));
+      }
+    } finally { this.montando = false; }
+  }
+  // desenha no canvas da janela, virado pra `yaw`. Devolve false enquanto o que é novo ainda está sendo montado
+  draw(to: HTMLCanvasElement, yaw: number, dt: number, foto: { w: number; h: number; y: number; alto: number } = { w: W, h: H, y: 0.99, alto: 2.2 }): boolean {
+    if (this.montando) return false;
     this.hero.facing = yaw;
     this.hero.update(dt, this.at, yaw, false, false);
+    const l = this.falta(); if (l.length) return void this.monta(l), false;
     const { w, h } = foto;
     this.shoot(w, h, foto.y, foto.alto);
     const c = to.getContext("2d")!;
     if (to.width !== w || to.height !== h) (to.width = w), (to.height = h);
     c.clearRect(0, 0, w, h);
     c.drawImage(this.r.domElement, 0, 0);
+    return true;
   }
   dispose() {
+    this.fim = true;
     this.r.dispose();
     this.r.forceContextLoss();
   }
