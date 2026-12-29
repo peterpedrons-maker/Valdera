@@ -12,7 +12,7 @@ import type { Site } from "./village";
 import { casaEm, casasDe } from "../sim/data/casas";
 import { ObstacleGrid, type Obstacle } from "../sim/collision";
 import { terrainH } from "../sim/terrain";
-import { BARRANCOS_K, CHEGADA_K, GARGANTA_ZONES, KHALF, KZ, LIMPO_K, NOVOS_K, areia, bioma, caminho, flores, fundo, mata, noCaminho, terreiro } from "../sim/data/garganta";
+import { BARRANCOS_K, CHEGADA_K, GARGANTA_ZONES, KHALF, KZ, LIMPO_K, NOVOS_K, areia, bioma, caminho, flores, fundo, gargX, mata, noCaminho, terreiro } from "../sim/data/garganta";
 import { passagem } from "../sim/data/passagens";
 import type { Torch, WorldBuild } from "./world";
 
@@ -123,6 +123,18 @@ export function* buildGarganta(scene: THREE.Object3D): Generator<void, WorldBuil
     if ((s > 1 && spot(x, z)) || !grid.free(x, z, 0.7 * s, 0.8)) continue;
     (w > 0.8 && rnd() < 0.3 ? claras : rocks).add(mtx(x, -0.08, z, s, rnd() * 6.28), rnd());
     block(x, z, Math.max(0.35, 0.68 * s)), shade(x, z, 1.5 * s, 0.75), bare(x, z, 0.7 * s);
+  }
+  // as PAREDES da garganta: na quina onde o planalto cai pro leito, arenito em pé, um encostado no outro. Abre onde passa caminho e onde a duna venceu
+  yield;
+  for (let lz = -372; lz < 352; lz += 1.7) for (const l of [-1, 1]) {
+    let a = gargX(lz);
+    for (let k = 0; k < 130 && fundo(a, lz) > 0.5; k++) a += l * 0.7;
+    const x = Math.round(a + (rnd() - 0.5) * 1.8), Z = Math.round(lz + KZ), abre = Math.sin(lz * 0.057 + l * 1.3) + Math.sin(lz * 0.021 - l) * 0.7;
+    if (Math.abs(x) > 330 || abre < -0.75 || quieto(x, lz, 0.8) || !clear(x, Z, 3)) continue;
+    const s = 1.5 + rnd() * 1.1, alto = 1.5 + rnd() * 1.1 + Math.max(0, abre) * 0.5;
+    if (!grid.free(x, Z, 0.3, 0.3)) continue;
+    rocks.add(mtx(x, -0.15, Z, s, rnd() * 6.28, s * alto), rnd()), block(x, Z, Math.max(0.6, 0.72 * s)), shade(x, Z, 1.6 * s, 0.75), bare(x, Z, 0.9 * s);
+    if (rnd() < 0.55) (rnd() < 0.5 ? claras : rocks).add(mtx(x + l * 1.6, -0.1, Z + (rnd() - 0.5) * 1.5, s * 0.8, rnd() * 6.28, s * alto * 0.62), rnd()), block(x + l * 1.6, Z, 0.8);
   }
   // onde a mata da beirada deixou vão, pedra e moita fecham
   yield;

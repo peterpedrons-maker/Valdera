@@ -98,7 +98,17 @@ export function tamareira(S: Site, x: number, z: number, k: number, seed: number
   for (let i = 0; i < 13; i++) {
     const a = i * 2.4, up = i < 5 ? 0.9 : 0.35, L = (1.7 + r() * 0.5) * k, pts = [0, 0.33, 0.66, 1].map((t): V3 => [cx + Math.sin(a) * L * t, cy + 0.1 + up * Math.sin(t * 2.5) * 0.9 * k - t * t * 1.25 * k, cz + Math.cos(a) * L * t]);
     p.push(tube(pts, [0.04, 0.034, 0.02, 0.006], "#5c6a2c", "#8c9c46", 5));
-    for (let j = 1; j < 9; j++) { const t = j / 9, u = t * 3, q = Math.min(2, Math.floor(u)), f = u - q, A = pts[q], B = pts[q + 1], P: V3 = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]; for (const s of [-1, 1]) p.push(chato(box(0.07 * k, 0.02, (0.62 - Math.abs(t - 0.45) * 0.55) * k), j % 2 ? "#5e7a34" : "#4c6a30", [P[0] + Math.sin(a + s * 1.1) * 0.24 * k, P[1] - 0.1 * k, P[2] + Math.cos(a + s * 1.1) * 0.24 * k], [0.42, a + s * 1.1, 0], j % 2 ? "#a4c060" : "#88a852")); }
+    // folha: fita larga que desce do talo dos dois lados, mais curta no pé e na ponta, com a beira rasgada
+    for (const s of [-1, 1]) {
+      const n = 12, q: number[] = [], P = (t: number): V3 => { const u = Math.min(2.999, t * 3), k = Math.floor(u), f = u - k, A = pts[k], B = pts[k + 1]; return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]; };
+      for (let j = 0; j < n; j++) {
+        const t0 = j / n, t1 = (j + 0.86) / n, a0 = P(t0), a1 = P(t1), w = (0.2 + 0.42 * Math.sin(Math.min(1, t0 * 1.15 + 0.12) * Math.PI)) * k, ox = Math.sin(a + s * 1.25) * w, oz = Math.cos(a + s * 1.25) * w, m = P(Math.min(1, t1 + 0.07));
+        q.push(...a0, ...a1, m[0] + ox, m[1] - w * 0.62, m[2] + oz, ...a1, ...a0, m[0] + ox, m[1] - w * 0.62, m[2] + oz);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(q, 3)), g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((q.length / 3) * 2), 2)), g.computeVertexNormals();
+      const nr = g.attributes.normal as THREE.BufferAttribute; for (let v = 0; v < nr.count; v++) nr.setXYZ(v, nr.getX(v) * 0.4, 1, nr.getZ(v) * 0.4);
+      p.push(chato(g, i % 2 ? "#4a5e30" : "#56693a", [0, 0, 0], [0, 0, 0], i % 2 ? "#7c9250" : "#8a9c58"));
+    }
   }
   for (let i = 0; i < 7; i++) p.push(smooth(ball(0.1 * k), "#8a3a1c", [cx + Math.sin(i * 1.9) * 0.26 * k, cy - 0.16 * k - (i % 3) * 0.12 * k, cz + Math.cos(i * 1.9) * 0.26 * k], 1, "#d87a3c", DETAIL.none));
   add(S, p, x, z); S.block(x, z + KZ, 0.4), sombra(S, x, z, 1.8 * k, 0.6);

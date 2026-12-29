@@ -191,8 +191,8 @@ export const GARGANTA_ZONES: SpawnZone[] = [
   Z(...N.tampas, 16, 6, [48, 48], 34, S("tampas", "Três Tampas", "Quem Vela", "equip", "grupo", "Duas curandeiras e um lanceiro. Elas curam uma à outra: escolha uma e não largue."), ["curandeira", 2], ["lanceiro-saqueador", 1]),
   Z(...N.areia, 17, 6, [48, 49], 34, S("areia", "Areia Que Engole", "Só o Dorso", "essencia", "grupo", "Quatro serpes. O chão daqui prende o pé: não pare."), ["serpe-areia", 4]),
   Z(...N.cofre, 16, 6, [48, 49], 34, S("cofre", "Furna do Ouro", "Tesoureiro", "ouro", "grupo", "Duas bestas carregadas e o de funda que conta as sacas."), ["besta-carga", 2], ["atirador-funda", 1]),
-  Z(...N.forte, 17, 6, [49, 49], 36, S("forte", "Portão do Forte", "Sentinela", "equip", "grupo", "Dois lanceiros no portão, um de funda na ameia e uma curandeira."), ["lanceiro-saqueador", 2], ["atirador-funda", 1], ["curandeira", 1]),
-  Z(...N.ameia, 17, 6, [49, 50], 36, S("ameia", "Ameia Vermelha", "Braço Direito", "equip", "grupo", "A guarda do Khaled: duas cimitarras, duas lanças e quem cura. O último lugar antes dele."), ["saqueador", 2], ["lanceiro-saqueador", 2], ["curandeira", 1]),
+  Z(...N.forte, 17, 6, [49, 49], 36, S("forte", "Portão do Forte", "Sentinela", "equip", "grupo", "Três lanceiros no portão e uma curandeira atrás. Ela primeiro, ou o portão não acaba."), ["lanceiro-saqueador", 3], ["curandeira", 1]),
+  Z(...N.ameia, 17, 6, [49, 50], 36, S("ameia", "Ameia Vermelha", "Braço Direito", "equip", "grupo", "A guarda do Khaled: três cimitarras girando e duas lanças por trás. O último lugar antes dele."), ["saqueador", 3], ["lanceiro-saqueador", 2]),
   // o chefe e os dois raros
   { monster: "khaled", x: N.tenda[0], z: N.tenda[1] + KZ, radius: 1, groups: 1, groupSize: [1, 1], respawn: 900, levels: [50, 50] },
   { monster: "dente-de-ouro", x: 214, z: -40 + KZ, radius: 6, groups: 1, groupSize: [1, 1], respawn: 4200, levels: [47, 47] },
