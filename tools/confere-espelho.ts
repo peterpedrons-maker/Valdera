@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { Chao } from "../servidor/chao";
+import { Luta, PASSO_LUTA } from "../servidor/luta";
+import { Character } from "../src/sim/character";
+import { SKILL } from "../src/sim/data/skills";
+import { SPAWN_ZONES } from "../src/sim/data/vale";
+import { fighter } from "../src/sim/prova";
+import { Espelho } from "../src/sim/rede/espelho";
+import type { Quadro, Quer } from "../src/sim/rede/foto";
+import { Rng } from "../src/sim/rng";
+import { cheb } from "../src/sim/tiles";
+import type { ClassId } from "../src/sim/types";
+
+// O ESPELHO CONFERE COM O SERVIDOR? (npm run espelho) Um servidor de luta e jogos de verdade, sem desenho, com atraso de internet no meio do caminho.
+const chao = new Chao(), rng = new Rng(9), V = () => ({ x: 0, y: 0, z: 0 }) as never, NV = 12;
+type Jogo = { id: string; W: Espelho; ch: Character; sobe: { t: number; f: () => void }[]; desce: { t: number; q: Quadro }[]; correcoes: number; ev: Record<string, number>; sk: string[]; bytes: number };
+function roda(atraso: number, treme: number, seg: number, cls: ClassId[]) {
+  const S = new Luta(chao); let agora = 0; S.grupoDe = (id) => (id < "j2" ? ["j0", "j1"] : [id]);
+  const jogos: Jogo[] = cls.map((c, i) => {
+    const id = "j" + i, d = fighter(c, NV, false); (d.prova as unknown) = undefined; const servidor = new Character(structuredClone(d)), ch = new Character(structuredClone(d)), J = S.entra(id, servidor), m = chao.para(() => 0);
+    const G: Jogo = { id, ch, W: null!, sobe: [], desce: [], correcoes: 0, ev: {}, sk: Object.keys(d.skills).filter((k) => SKILL[k] && !["passive", "revive"].includes(SKILL[k].kind)), bytes: 0 };
+    const vai = (f: () => void) => { const u = G.sobe[G.sobe.length - 1]?.t ?? 0; G.sobe.push({ t: Math.max(u, agora + atraso + rng.range(0, treme)), f }); };
+    G.W = new Espelho(ch, m, new Rng(i + 1), [J.W.me.x, J.W.me.z], V(), V, m.morador, { pisa: (e, l) => vai(() => S.pisa(id, e, l)), quer: (q: Quer) => vai(() => S.quer(id, JSON.parse(JSON.stringify(q)))) }); G.W.eu = id;
+    return G;
+  });
+  // leva cada um pra perto de bichos do nível dele
+  const spots = SPAWN_ZONES.filter((z) => z.spot && z.levels[0] <= NV && z.levels[1] >= NV - 5); jogos.forEach((G, i) => { const z = spots[(i >> 1) % spots.length], J = S.jog.get(G.id)!; J.W.moveTo(z.x + 9, z.z + 2); });
+  let conta = 0, desvioB = 0, nB = 0, pior = 0;
+  for (let k = 0; k < seg * 20; k++) {
+    agora += PASSO_LUTA;
+    for (const G of jogos) { while (G.sobe[0] && G.sobe[0].t <= agora) G.sobe.shift()!.f(); }
+    S.passa();
+    if (k % 2 === 0) for (const [id, q] of S.quadros()) { const G = jogos.find((j) => j.id === id)!, cru = JSON.stringify(q), u = G.desce[G.desce.length - 1]?.t ?? 0; G.bytes += cru.length; G.desce.push({ t: Math.max(u, agora + atraso + rng.range(0, treme)), q: JSON.parse(cru) }); }
+    for (const G of jogos) {
+      while (G.desce[0] && G.desce[0].t <= agora) { const { q } = G.desce.shift()!; if (q.poe && cheb(q.poe[1], q.poe[2], G.W.me.x, G.W.me.z) > 0) G.correcoes++; G.W.quadro(q); }
+      const W = G.W; W.update(PASSO_LUTA); for (const e of W.events) G.ev[e.k] = (G.ev[e.k] ?? 0) + 1; W.events.length = 0; G.ch.takeEvents();
+      // a pessoa jogando: marca, bate, usa habilidade, desvia, bebe, saqueia, levanta
+      if (W.me.dead) { if (rng.chance(0.05)) W.respawn(); continue; }
+      if (!W.target && rng.chance(0.15)) W.nextTarget(); if (rng.chance(0.06)) W.cast(rng.pick(G.sk)); if (G.ch.d.hp < G.ch.stats.hpMax * 0.5 && rng.chance(0.2)) W.potion("pocao-vida-g");
+      if (rng.chance(0.02)) W.setDir(rng.int(-1, 1), rng.int(-1, 1)); else if (rng.chance(0.08)) W.setDir(0, 0);
+      const c = W.corpses.find((q) => q.gold || q.items.length); if (c && rng.chance(0.05)) W.openCorpse(c), W.take(c, "all");
+      if (!W.mobs.length && rng.chance(0.02)) { const z = spots[rng.int(0, spots.length - 1)], J = S.jog.get(G.id)!; J.W.moveTo(z.x + 9, z.z + 2); }
+      // o que se vê aqui é o que está lá, a menos do atraso?
+      if (k % 20 === 0) for (const m of W.mobs) { const r = S.A.mobs.find((q) => q.id === m.id); if (!r) continue; const d = Math.hypot(r.pos.x - m.pos.x, r.pos.z - m.pos.z); desvioB += d, nB++, (pior = Math.max(pior, d)); }
+      conta++;
+    }
+  }
+  // tudo calmo por alguns segundos: os dois lados têm que ficar iguais
+  for (const G of jogos) G.W.setDir(0, 0), G.W.stop(), G.W.target && G.W.attack(null);
+  for (let k = 0; k < 80; k++) { agora += PASSO_LUTA; for (const G of jogos) while (G.sobe[0] && G.sobe[0].t <= agora) G.sobe.shift()!.f(); S.passa(); for (const [id, q] of S.quadros()) jogos.find((j) => j.id === id)!.desce.push({ t: agora + atraso, q: JSON.parse(JSON.stringify(q)) }); for (const G of jogos) { while (G.desce[0] && G.desce[0].t <= agora) G.W.quadro(G.desce.shift()!.q); G.W.update(PASSO_LUTA); G.W.events.length = 0; } }
+  const falta: string[] = [];
+  for (const G of jogos) { const r = S.jog.get(G.id)!, W = G.W; if (cheb(W.me.x, W.me.z, r.W.me.x, r.W.me.z) > (r.W.target ? 1 : 0)) falta.push(`${G.id} aqui ${W.me.x},${W.me.z} lá ${r.W.me.x},${r.W.me.z}`); assert.equal(JSON.stringify(G.ch.d.inv), JSON.stringify(r.ch.d.inv), "mochila diferente"); assert.equal(G.ch.d.gold, r.ch.d.gold); assert.equal(G.ch.d.level, r.ch.d.level); assert.ok(Math.abs(G.ch.d.hp - r.ch.d.hp) < G.ch.stats.hpMax * 0.12, "vida diferente"); assert.equal(G.ch.stats.hpMax, r.ch.stats.hpMax); assert.equal(W.me.dead, r.W.me.dead); }
+  assert.deepEqual(falta, []);
+  const s = (k: string) => jogos.reduce((a, G) => a + (G.ev[k] ?? 0), 0);
+  console.log(`atraso ${Math.round(atraso * 1000)}+${Math.round(treme * 1000)} ms, ${jogos.length} jogadores, ${seg} s: ${s("kill")} abates, ${s("dmg")} danos, ${s("swing")} golpes, ${s("spell")} habilidades, ${s("die")} mortes · correções de passo ${jogos.reduce((a, G) => a + G.correcoes, 0)} · monstro fora do lugar em média ${(desvioB / Math.max(1, nB)).toFixed(2)} m, pior ${pior.toFixed(1)} · ${(jogos.reduce((a, G) => a + G.bytes, 0) / jogos.length / seg / 1024).toFixed(1)} KB/s`);
+  assert.ok(s("kill") > 0 && s("dmg") > 20, "ninguém lutou");
+}
+const T: ClassId[] = ["guerreiro", "clerigo", "mago", "cacador", "barbaro", "ladino", "bardo", "paladino"];
+roda(0.02, 0.01, 60, T); roda(0.08, 0.04, 60, T); roda(0.15, 0.1, 60, T);
+console.log("Espelho conferido.");

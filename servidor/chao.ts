@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { casaEm, chaoDeCima, degrau, passa, type Andar } from "../src/sim/data/casas";
 import { FLOORS, PORTALS, caveBlocked, inCave } from "../src/sim/data/caves";
+import { ANDAR } from "../src/sim/data/lugares";
 import { mapaDe, passagem, type Mapa } from "../src/sim/data/passagens";
 import type { TileMap } from "../src/sim/tiles";
 
 // O CHÃO DO SERVIDOR. Em que quadrado se pisa em cada mapa: o jogo descobre isso montando o cenário, o servidor lê do arquivo que tools/chao.mjs gravou.
 // Casa, escada, passagem e masmorra são as mesmas regras de src/sim/data. É só leitura: um chão serve pra todo mundo.
 interface Gravado { mapas: Record<Mapa, { half: number; cz: number; livres: string }>; andares: Record<string, string>; gente: [id: string, x: number, z: number, andar: Andar][] }
-export const ANDAR_MAPA: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6, altamonte: -7, ferrovale: -8, floresta: -9, salinas: -10, passo: -11, garganta: -12 }; // igual a ANDAR em game/terras.ts
 const chave = (x: number, z: number) => (x + 8192) * 16384 + (z + 8192), bit = (u: Uint8Array, i: number) => (u[i >> 3] >> (i & 7)) & 1;
 export class Chao {
   private mapas = new Map<string, { half: number; cz: number; S: number; u: Uint8Array }>();
@@ -36,7 +36,7 @@ export class Chao {
         const c = andar() ? casaEm(x, z) : null;
         return c ? !degrau(c, x, z) && !chaoDeCima(c, x, z) : !this.livre(x, z);
       },
-      portal: (x, z) => { const p = !inCave(x) && passagem(x, z); return p ? { to: p.to, dir: "up", floor: ANDAR_MAPA[p.map] } : this.escadas.get(chave(x, z)) ?? null; },
+      portal: (x, z) => { const p = !inCave(x) && passagem(x, z); return p ? { to: p.to, dir: "up", floor: ANDAR[p.map] } : this.escadas.get(chave(x, z)) ?? null; },
       casa: (x, z) => !!casaEm(x, z),
       passa: (a, b, c, d) => passa(andar(), a, b, c, d),
       morador: (x, z) => this.moradores[andar() ? 1 : 0].has(chave(x, z)),

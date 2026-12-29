@@ -382,6 +382,7 @@ export class TileWorld {
   me: Walker & { path: [number, number][]; dir: [number, number]; atk: number; swing: number; dead: boolean; goal: (() => void) | null; reach: { x: number; z: number; r: number } | null };
   target: Mob | null = null;
   follow = true;
+  guiado: ((dt: number) => void) | null = null; // no servidor quem escolhe o caminho é o jogo da pessoa; aqui só se confere cada passo
   private finca = 0; // batendo em volta: ele só volta a ir sozinho até o alvo depois que o golpe cai (andar por conta própria continua livre)
   private isca: { m: Mob; t: number } | null = null; // quem vem vindo pela adaga: até chegar, o Ladino não corre atrás
   cds: Record<string, number> = {};
@@ -609,7 +610,7 @@ export class TileWorld {
     w.facing = Math.atan2(dx, dz);
     return true;
   }
-  private glide(w: Walker, dt: number) {
+  glide(w: Walker, dt: number) {
     if (w.t < 1) w.t += dt / w.dur;
     const k = Math.min(1, w.t);
     w.pos.x = w.fx + (w.x - w.fx) * k;
@@ -1603,6 +1604,8 @@ export class TileWorld {
     this.hitMe(m, q.power);
     if (q.kind === "teia") this.slowT = 3;
   }
+  // um monstro que veio pronto de fora (o espelho do servidor)
+  protected criaBicho(sim: MonsterSim, x: number, z: number, pos: Vec3): Mob { return this.mk(sim, x, z, pos, 0, 0); }
   private mk(sim: MonsterSim, x: number, z: number, pos: Vec3, zone: number, group: number): Mob {
     return { ...walker(x, z, pos), id: sim.id, sim, zone, group, home: [x, z], wait: this.rng.range(0, 4), repath: 0, path: [], cd: 1, stun: 0, angry: false, hurtT: 0, slam: 5, spec: this.rng.range(0, 4), busy: 0, rush: false, away: 0, called: false, slowT: 0, weakT: 0, weakV: 0, dullT: 0, tauntT: 0, lureT: 0, muteT: 0, dullV: 0, rootT: 0, dots: [], markT: 0, markV: 0, took: 0, facing: sim.facing };
   }
@@ -2236,6 +2239,55 @@ export class TileWorld {
     else this.events.push({ k: "home" });
   }
 
+  // quadrados por segundo, agora
+  get vel() {
+    return 4.5 * (1 + this.ch.stats.moveSpd / 100) * Math.max(this.buff("corrida") || this.buff("vento") ? 1.3 : 1, 1 + (this.montado?.vel ?? 0) / 100) * (this.slowT > 0 ? SLOW : 1);
+  }
+  // o passo: pra onde a tecla manda, pelo caminho marcado, ou atrás do alvo
+  protected anda(dt: number) {
+    const m = this.me;
+    if (this.guiado) return void this.guiado(dt);
+    if (m.t >= 1 && this.st.root) {
+      if (m.path.length || m.goal) this.stop();
+      if (m.dir[0] || m.dir[1]) m.facing = Math.atan2(m.dir[0], m.dir[1]);
+    } else if (m.t >= 1) {
+      const speed = this.vel;
+      const [dx, dz] = m.dir;
+      if (dx || dz) {
+        // tenta a direção pedida; na diagonal bloqueada, escorrega pelo eixo livre
+        if (!this.step(m, dx, dz, speed) && !(dx && dz && (this.step(m, dx, 0, speed) || this.step(m, 0, dz, speed)))) {
+          m.facing = Math.atan2(dx, dz);
+          m.t = 1;
+        }
+      } else if (m.path.length) {
+        const [x, z] = m.path[0];
+        if (this.step(m, x - m.x, z - m.z, speed)) m.path.shift();
+        else {
+          const [ex, ez] = m.path[m.path.length - 1];
+          // alguém parou na frente: contorna e volta pro mesmo caminho; só refaz tudo se não houver volta por perto
+          const k = Math.min(14, m.path.length - 1), [vx, vz] = m.path[k], volta = k > 5 ? this.path(m.x, m.z, vx, vz, 0, 500) : [], f = volta[volta.length - 1];
+          m.path = f && f[0] === vx && f[1] === vz ? volta.concat(m.path.slice(k + 1)) : m.reach ? this.path(m.x, m.z, m.reach.x, m.reach.z, m.reach.r, 60000) : this.path(m.x, m.z, ex, ez, 0, 60000);
+          if (!m.path.length || !this.free(m.path[0][0], m.path[0][1])) m.path = [];
+          m.t = 1;
+        }
+        if (!m.path.length && m.goal) this.arrive();
+      } else {
+        m.t = 1;
+        if (m.goal) this.arrive();
+        else if (this.target && this.follow && !this.finca && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
+          const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
+          if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
+          else if ((this.presoT += dt) > 0.8) {
+            // cercado e sem passagem até o alvo: bate em quem está na frente
+            this.presoT = 0;
+            const l = this.mobs.filter((o) => o.angry && !o.sim.hide && cheb(o.x, o.z, m.x, m.z) <= this.range && this.sees(m.x, m.z, o.x, o.z)).sort((a, b) => a.sim.hp - b.sim.hp);
+            if (l.length) this.target = l[0];
+          }
+        }
+      }
+      if (m.t < 1) this.glide(m, 0); // a sobra do passo já conta neste quadro: anda sem engasgar
+    }
+  }
   private updateMe(dt: number) {
     const m = this.me, ch = this.ch;
     this.combatT = Math.max(0, this.combatT - dt);
@@ -2312,46 +2364,7 @@ export class TileWorld {
         return;
       }
     }
-    if (m.t >= 1 && this.st.root) {
-      if (m.path.length || m.goal) this.stop();
-      if (m.dir[0] || m.dir[1]) m.facing = Math.atan2(m.dir[0], m.dir[1]);
-    } else if (m.t >= 1) {
-      const speed = 4.5 * (1 + ch.stats.moveSpd / 100) * Math.max(this.buff("corrida") || this.buff("vento") ? 1.3 : 1, 1 + (this.montado?.vel ?? 0) / 100) * (this.slowT > 0 ? SLOW : 1);
-      const [dx, dz] = m.dir;
-      if (dx || dz) {
-        // tenta a direção pedida; na diagonal bloqueada, escorrega pelo eixo livre
-        if (!this.step(m, dx, dz, speed) && !(dx && dz && (this.step(m, dx, 0, speed) || this.step(m, 0, dz, speed)))) {
-          m.facing = Math.atan2(dx, dz);
-          m.t = 1;
-        }
-      } else if (m.path.length) {
-        const [x, z] = m.path[0];
-        if (this.step(m, x - m.x, z - m.z, speed)) m.path.shift();
-        else {
-          const [ex, ez] = m.path[m.path.length - 1];
-          // alguém parou na frente: contorna e volta pro mesmo caminho; só refaz tudo se não houver volta por perto
-          const k = Math.min(14, m.path.length - 1), [vx, vz] = m.path[k], volta = k > 5 ? this.path(m.x, m.z, vx, vz, 0, 500) : [], f = volta[volta.length - 1];
-          m.path = f && f[0] === vx && f[1] === vz ? volta.concat(m.path.slice(k + 1)) : m.reach ? this.path(m.x, m.z, m.reach.x, m.reach.z, m.reach.r, 60000) : this.path(m.x, m.z, ex, ez, 0, 60000);
-          if (!m.path.length || !this.free(m.path[0][0], m.path[0][1])) m.path = [];
-          m.t = 1;
-        }
-        if (!m.path.length && m.goal) this.arrive();
-      } else {
-        m.t = 1;
-        if (m.goal) this.arrive();
-        else if (this.target && this.follow && !this.finca && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
-          const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
-          if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
-          else if ((this.presoT += dt) > 0.8) {
-            // cercado e sem passagem até o alvo: bate em quem está na frente
-            this.presoT = 0;
-            const l = this.mobs.filter((o) => o.angry && !o.sim.hide && cheb(o.x, o.z, m.x, m.z) <= this.range && this.sees(m.x, m.z, o.x, o.z)).sort((a, b) => a.sim.hp - b.sim.hp);
-            if (l.length) this.target = l[0];
-          }
-        }
-      }
-      if (m.t < 1) this.glide(m, 0); // a sobra do passo já conta neste quadro: anda sem engasgar
-    }
+    this.anda(dt);
     // golpe automático no alvo encostado
     const q = this.target, R = this.range;
     if (this.isca && ((this.isca.t -= dt) <= 0 || q !== this.isca.m || cheb(q.x, q.z, m.x, m.z) <= 2)) this.isca = null;

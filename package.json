@@ -13,6 +13,7 @@
     "corpos": "node tools/confere-corpos.mjs",
     "social": "node tools/confere-social.mjs",
     "chao": "node tools/confere-chao.mjs",
+    "espelho": "node tools/confere-espelho.mjs",
     "arena": "node tools/confere-arena.mjs",
     "preview": "vite preview",
     "servidor": "node --no-warnings tools/servidor.mjs",
