@@ -13,6 +13,7 @@ const JEITO: Record<string, Jeito> = {
   forasteiro: { v: 2, t: 1, o: "pena" }, vigia: { v: 2, t: 2, o: "asa" }, cacada: { v: 0, t: 2, o: "chifre dente" }, desertor: { v: 2, t: 2, o: "espinho" }, aprendiz: { v: 0, t: 1, o: "" },
   oficial: { v: 1, t: 2, o: "pluma gema" }, mestre: { v: 2, t: 3, o: "gema asa" }, obraprima: { v: 1, t: 3, o: "gema chifre coroa" },
 };
+export const jeitoDe = (id: string) => jeito(id);
 const jeito = (id: string): Jeito => { const n = id.replace(/^[a-z]+-/, ""), f = /^(couro|pele|tecido)(\d+)$/.exec(n); return JEITO[f ? f[2] : n.replace(/-(placas|couro|pele|tecido)$/, "")] ?? { v: 0, t: 1, o: "" }; };
 export const materialDe = (id: string): Mat => (/-?(couro)(\d+)?$/.test(id) ? "couro" : /-?(pele)(\d+)?$/.test(id) ? "pele" : /-?(tecido)(\d+)?$/.test(id) ? "tecido" : "placas");
 
@@ -396,6 +397,7 @@ const PE: Record<Mat, Desenho> = {
 };
 const PECAS: Record<string, Record<Mat, Desenho>> = { head: CABECA, chest: PEITO, shoulders: OMBRO, hands: MAO, legs: PERNA, feet: PE };
 const GEMAS = ["#e0304a", "#3a8cf0", "#38c070", "#b058f0", "#f0a030", "#30c8d0"];
+export const gemaDe = (id: string, p: Paleta) => { const n = [...id].reduce((s, q) => (s * 33 + q.charCodeAt(0)) >>> 0, 11), [r, , b] = rgb(p.a); return GEMAS[(n % 3) * 2 + (r > b ? 1 : 0)]; };
 export function ilustra(x: Ctx, id: string, slot: string, p: Paleta) {
   const j = jeito(id), n = [...id].reduce((s, q) => (s * 33 + q.charCodeAt(0)) >>> 0, 11); R = new Rng(n % 9973);
   // a gema contrasta com a cor da peça
