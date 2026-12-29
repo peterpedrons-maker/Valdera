@@ -223,7 +223,8 @@ button.slot:hover > .icon { filter: brightness(1.14); }
   .menu { gap: 6px; width: min(400px, 48vw); }
   .menu > .plate:not(.main) { grid-column: auto; padding: 2px 16px; text-align: left; }
   .menu .plate { min-height: 40px; font-size: 17px; }
-  .menu .plate:has(small) { min-height: 50px; }
+  .menu .main:has(small) { min-height: 50px; }
+  .menu > .plate:not(.main) small { display: none; }
   .menu .plate small { margin-top: 1px; font-size: 13px; }
   .mpanel.box { border-width: 20px; }
   .mpanel { left: auto; right: 10px; top: 10px; max-height: calc(100% - 20px); width: min(480px, 56vw); }

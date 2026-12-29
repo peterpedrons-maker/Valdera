@@ -69,10 +69,12 @@ function Fundo({ src, className = "" }: { src: string; className?: string }) {
 export function Backdrop() {
   return <div className="backdrop" aria-hidden="true"><img src={inicio} alt="" /><Ares ar={FAGULHA} /></div>;
 }
+let veio = false;
 export function Palco({ cls, perto, children }: { cls: ClassId; perto: boolean; children: ReactNode }) {
   // as outras cenas vêm vindo enquanto a pessoa lê, pra troca de classe ser na hora
   useEffect(() => {
-    const t = setTimeout(() => Object.values(CENAS).forEach((s) => (new Image().src = s)), 1200);
+    if (veio) return;
+    const t = setTimeout(() => ((veio = true), Object.values(CENAS).forEach((s) => (new Image().src = s))), 1200);
     return () => clearTimeout(t);
   }, []);
   return (

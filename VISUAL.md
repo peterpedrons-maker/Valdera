@@ -316,6 +316,7 @@ Classe e Aparência), nome e "Entrar no mundo" embaixo. Na aba Aparência a câm
   placa de vídeo o tempo todo.
 - **As oito cenas usam a MESMA câmera** (`CAM`). A sola do pé cai em 82,91% da altura e o topo da cabeça em 36,51% (`PE` e `CABECA` em `Palco.tsx`).
   Quem mexer na câmera refaz as oito e troca os dois números, senão o personagem flutua.
+- O que conta a história da cena fica entre 1 m e 1,8 m do meio: mais pro lado, a lista de classes e a ficha tampam.
 - A luz do boneco é a da cena (`CENA` em `Palco.tsx`): chave, contraluz, céu e chão. É isso que faz ele parecer dentro da pintura.
 - O retrato que aparece enquanto o boneco carrega é ele mesmo, no mesmo lugar (`tools/capa.mjs`): a troca não se percebe. Mudou rosto, cabelo ou
   roupa inicial: rode de novo.

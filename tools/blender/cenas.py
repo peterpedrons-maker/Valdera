@@ -195,7 +195,7 @@ def barbaro():
     abre(); nv=materia('#dfe8f4','#c4d4ea',1.1,.7,relevo=.35); pd=materia('#5c6070','#4a4c5c',1.1,relevo=.9,topo='#e4ecf6'); md=materia('#5a4230','#3e2c20',3,relevo=.8); pl=materia('#8a6a4a','#5c4430',5,.95,relevo=1,fino=40); os_=materia('#e0d4b8','#c0ae8c',4,.6); tr=materia('#3e3430'); pn=folha('#22384a','#dfe8f2',.2); vm=folha('#6a1c14','#a8382a',.2)
     alt=lambda X,Y:(fbm(np.asarray(X)*.22,np.asarray(Y)*.22,5,6)-.45)*1.6*suave(1.8,7,np.hypot(X,np.asarray(Y)*.8))+(fbm(np.asarray(X)*1.6,np.asarray(Y)*1.6,3,5)-.5)*.10+suave(14,46,Y)*3
     terreno(-34,34,-8,70,320,320,alt,nv,1.5)
-    x0,y0=2.35,.9; r=random.Random(2) # fogueira
+    x0,y0=1.5,2.0; r=random.Random(2) # fogueira
     for k in range(11): a=k*.571; rocha((x0+.62*math.cos(a),y0+.55*math.sin(a),.08),(.30,.26,.24),pd,k,1,18)
     for k in range(7): a=k*.9; curva([(x0+.42*math.cos(a),y0+.38*math.sin(a),.06),(x0-.06*math.cos(a),y0-.06*math.sin(a),.62)],[.06,.045],md)
     chama(x0,y0,.10,1.75,'#ff8a24',420,1); chama(x0-.16,y0-.05,.10,1.1,'#ff9a2e',0,2); chama(x0+.18,y0-.05,.10,1.0,'#ff9a2e',0,2)
@@ -288,9 +288,9 @@ def bardo():
     for P in(P1,P2): # fio e lanternas de papel
         Q=spl(P,60); curva(Q,.010,fe,5)
         for k in range(4,58,6): x,y,z=Q[k]; c=r.choice(('#ffb050','#ff7a4a','#ffd070')); torno((x,y,z-.34),[(.04,0),(.11,.05),(.135,.14),(.11,.23),(.04,.28)],brilho(c,4.2),14); torno((x,y,z-.075),[(.045,0),(.045,.03)],md,10); lampada((x,y-.05,z-.2),7,c,.12)
-    x0,y0=2.75,1.3; [rocha((x0+.5*math.cos(k*.63),y0+.45*math.sin(k*.63),.07),(.24,.2,.2),materia('#6f665c'),k,1,16) for k in range(10)]; [curva([(x0+.32*math.cos(k),y0+.3*math.sin(k),.05),(x0,y0,.42)],.045,md) for k in range(6)]; chama(x0,y0,.10,1.3,'#ff8a24',200,3); chama(x0+.13,y0-.04,.10,.8,'#ff9a2e',0,3)
+    x0,y0=1.5,2.1; [rocha((x0+.5*math.cos(k*.63),y0+.45*math.sin(k*.63),.07),(.24,.2,.2),materia('#6f665c'),k,1,16) for k in range(10)]; [curva([(x0+.32*math.cos(k),y0+.3*math.sin(k),.05),(x0,y0,.42)],.045,md) for k in range(6)]; chama(x0,y0,.10,1.3,'#ff8a24',200,3); chama(x0+.13,y0-.04,.10,.8,'#ff9a2e',0,3)
     barril(-2.35,1.3,md,fe); barril(-2.95,.75,md,fe,.85); caixa(-2.35,2.2,.5,md,.4); torno((-2.35,1.3,.85),[(.05,0),(.055,.14),(.03,.15)],ou,10); caixa(3.7,.2,.42,md,.2); caixa(3.9,2.9,.6,md,-.3)
-    curva([(1.35,2.5,.22),(3.1,3.2,.24)],.20,tr,16)
+    curva([(1.0,3.5,.22),(2.9,3.9,.24)],.20,tr,16)
     for k,(x,y) in enumerate(((-7.4,6),(7.2,5.6),(-9,12),(10,11),(5.5,14))): arvore(x,y,7,tr,.42,k); [copa((x+r.uniform(-1.6,1.6),y+r.uniform(-1.2,1.2),r.uniform(5.2,8)),(4.4,3.6,2.6),2600,fl,.15,k*5+j) for j in range(4)]
     for k in range(13): # a vila
         x=r.uniform(-16,16); y=r.uniform(21,38); z=float(alt(x,y)); w=r.uniform(2.4,3.6); bloco((x,y,z+1.2),(w,2.6,2.5),materia('#8a745a'),0,(0,0),r,.02,False); malha([(x-w*.6,y-1.6,z+2.35),(x+w*.6,y-1.6,z+2.35),(x+w*.6,y+1.6,z+2.35),(x-w*.6,y+1.6,z+2.35),(x-w*.5,y,z+4.2),(x+w*.5,y,z+4.2)],[(0,1,5,4),(2,3,4,5),(1,2,5,5),(3,0,4,4)],materia('#5a3a34','#6f4a3c',2)); [bloco((x+d_,y-1.33,z+1.3),(.45,.06,.6),brilho('#ffc060',7),0,(0,0),r,0,False) for d_ in(-.7,.6)]
