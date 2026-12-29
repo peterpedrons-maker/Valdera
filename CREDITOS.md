@@ -1,6 +1,6 @@
 # Créditos
 
-As **músicas** foram compostas pra Valdera (`tools/partituras.py`) e tocadas com os instrumentos gravados do banco **FluidR3 GM**, de Frank Wen (licença MIT).
+As **músicas** foram compostas pra Aurem (`tools/partituras.py`) e tocadas com os instrumentos gravados do banco **FluidR3 GM**, de Frank Wen (licença MIT).
 
 Os **efeitos sonoros** são gravações de verdade, cortadas e misturadas por `tools/sons.py`. Todas são de **domínio público (CC0)**: não exigem crédito, mas quem gravou merece o nome aqui.
 
@@ -214,3 +214,5 @@ A simplificação das malhas usa **meshoptimizer**, de Arseny Kapoulkine (licen�
 | [sea 01.wav](https://freesound.org/s/425074/) | hmilleo | onda |
 | [Closing Door slam](https://freesound.org/s/428347/) | NicoTech | porta |
 | [Short Increasing Rumble](https://freesound.org/s/431390/) | epicdude959 | tremor |
+
+O letreiro usa a fonte **Cinzel Decorative**, de Natanael Gama (licença SIL Open Font 1.1, em `tools/blender/fontes/OFL.txt`).

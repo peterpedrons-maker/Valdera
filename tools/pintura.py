@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PINTADO À MÃO: as texturas do Valdera (regras em VISUAL.md, seção 2).
+"""PINTADO À MÃO: as texturas de Aurem (regras em VISUAL.md, seção 2).
 
 A diferença pra tools/texturas.py, de onde vêm as ferramentas:
   * poucas formas, grandes; nada de grão fino (de longe não vira chuvisco);

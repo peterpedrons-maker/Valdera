@@ -1,4 +1,4 @@
-# Som do Valdera
+# Som de Aurem
 
 Medieval e de fantasia, tocado por instrumento de madeira, corda, couro e metal. **Nada de bipe, nada de sintetizador, nada de
 bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, palha, água.

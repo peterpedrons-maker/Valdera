@@ -1,4 +1,4 @@
-# Bestiário de Valdera
+# Bestiário de Aurem
 
 Todo monstro dos mapas abertos: **174 comuns**, cada um só no seu mapa e com um jeito próprio de lutar, mais **58 raros com nome** e os
 chefes. O plano geral está no [`MUNDO.md`](MUNDO.md). As masmorras têm os seus próprios, que entram aqui quando cada uma for feita.

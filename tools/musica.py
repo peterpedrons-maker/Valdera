@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Músicas e vinhetas do Valdera: partitura escrita aqui, tocada por instrumentos gravados, gravada em src/assets/musica/*.mp3.
+"""Músicas e vinhetas de Aurem: partitura escrita aqui, tocada por instrumentos gravados, gravada em src/assets/musica/*.mp3.
 
 Uso: python3 tools/musica.py [nome ...]      (sem nome: todas)
 Precisa: apt install fluidsynth fluid-soundfont-gm ffmpeg; pip install numpy scipy.
@@ -52,7 +52,7 @@ def acordes(s):
     return out
 
 # ---------------------------------------------------------------- registro
-# O Valdera toca GRAVE e discreto (SOM.md): a música é o fundo do lugar, não um solo no ouvido de quem joga. Tudo aqui vale pra toda faixa:
+# O jogo toca GRAVE e discreto (SOM.md): a música é o fundo do lugar, não um solo no ouvido de quem joga. Tudo aqui vale pra toda faixa:
 # desce `tom` semitons; a voz que ainda ficar acima do lá médio desce uma oitava e troca de instrumento pelo irmão grave.
 TOM = -4
 TETO = 66          # nota média (MIDI) a partir da qual a voz desce uma oitava

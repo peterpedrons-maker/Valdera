@@ -1,4 +1,4 @@
-# Padrão visual — Valdera Clássico
+# Padrão visual — Aurem
 
 Tudo que aparece no cenário segue estas regras. Conteúdo novo (cidade, caverna, item de mapa)
 usa as mesmas peças; se faltar uma, ela entra aqui primeiro.
@@ -215,7 +215,7 @@ realista, não é anime, não é chibi.
   três tempos (arma, pancada, solta; tabela `acts`), objeto de verdade caindo ou brotando no quadrado
   marcado (`golpes-fx.ts`: bigorna, lápide, âncora, cristal), nome na tela quando entra e fala na virada de fase.
 - Pra conferir sem carregar o vale: `npm run dev` → `/tools/estudio.html`. Mudou alguém? Rode
-  `node tools/icones.mjs` (ícones e retratos), `node tools/capa.mjs` (heróis da tela de início) e `node tools/fundo.mjs` (a cidade atrás deles).
+  `node tools/icones.mjs` (ícones e retratos), `node tools/capa.mjs` (os oito personagens da tela de criação). Os cenários pintados e o letreiro saem do Blender: seção "Tela de início".
 
 ### Bicho nasce de contorno, não de bola (`src/game/forma.ts`)
 - Corpo, pescoço, perna, focinho, mandíbula, chifre e rabo são **`forma`**: uma linha com a secção desenhada em cada ponto (largura, altura
@@ -292,15 +292,44 @@ para sempre ao lado do ponto (`coleta`, em `tiles.ts`), porque de costas o corpo
 - O gramado é fundo: verde médio, pouco contraste. Cor viva só em toldo, bandeira, flor e telhado.
 - Nada de branco puro nem preto puro no cenário.
 
-## 10. Tela de início (`src/Start.tsx`)
-- Toda arte é fotografada do próprio jogo (`src/assets/menu/`): a vila ao entardecer, o letreiro de
-  ouro e os heróis. Mudou o visual, fotografa de novo no estúdio.
+## 10. Tela de início (`src/Start.tsx`, `src/ui/Palco.tsx`)
+
+**A capa** é uma pintura parada: o arco de pedra partido e, do outro lado do mar, a cidade de Aurem ao amanhecer. O letreiro de ouro fica em
+cima, os botões embaixo dele, e só fagulhas se mexem. Nada de 3D aqui: a primeira tela tem que abrir na hora em qualquer máquina.
+
+**A criação de personagem** é um palco: o personagem de verdade, ao vivo, DE PÉ no cenário da classe. Classes de um lado, ficha do outro (abas
+Classe e Aparência), nome e "Entrar no mundo" embaixo. Na aba Aparência a câmera chega no rosto e o fundo desfoca.
+
+| Classe | Cenário | Luz |
+|---|---|---|
+| Guerreiro | Muralha no fim da tarde, estandartes e braseiros | Quente, de trás |
+| Paladino | Capela branca com o vitral do sol | Branca, de cima |
+| Bárbaro | Clareira na neve, fogueira, tenda e totens | Azul do céu contra o laranja do fogo |
+| Ladino | Telhado à meia-noite, lua cheia, cidade dormindo | Lua de um lado, lampião do outro |
+| Caçador | Mata fechada com sol na clareira | Verde, de trás |
+| Mago | Biblioteca na torre, círculo mágico no chão | Azul que vem do chão |
+| Clérigo | Ruína de capela tomada por hera e velas | Vela, embaixo e atrás |
+| Bardo | Acampamento de festa, carroção e lanternas | Lanterna, fogueira e crepúsculo roxo |
+
+- **Cenário é imagem, não 3D.** Pintado no Blender: `python tools/blender/cenas.py <classe|inicio>` (peças em `cenario.py`; variáveis LARG, ALT,
+  AM e SAIDA). Vai pra `src/assets/menu/cena-<classe>.webp`, com uma versão pequena e desfocada (`-longe`) pro close: desfocar na hora custaria
+  placa de vídeo o tempo todo.
+- **As oito cenas usam a MESMA câmera** (`CAM`). A sola do pé cai em 82,91% da altura e o topo da cabeça em 36,51% (`PE` e `CABECA` em `Palco.tsx`).
+  Quem mexer na câmera refaz as oito e troca os dois números, senão o personagem flutua.
+- O que conta a história da cena fica entre 1 m e 1,8 m do meio: mais pro lado, a lista de classes e a ficha tampam.
+- A luz do boneco é a da cena (`CENA` em `Palco.tsx`): chave, contraluz, céu e chão. É isso que faz ele parecer dentro da pintura.
+- O retrato que aparece enquanto o boneco carrega é ele mesmo, no mesmo lugar (`tools/capa.mjs`): a troca não se percebe. Mudou rosto, cabelo ou
+  roupa inicial: rode de novo.
+- O letreiro sai de `tools/blender/letreiro.py`, e o ícone do aplicativo usa a letra A dele (`tools/icone-app.mjs`).
 
 ### Aparência (criação de personagem)
-- As escolhas moram em `src/sim/data/aparencia.ts` (homem ou mulher, 4 rostos, 10 peles, 8 olhos, 13 cabelos, 12 cores, 5 barbas,
+- As escolhas moram em `src/sim/data/aparencia.ts` (homem ou mulher, 4 rostos, 10 peles, 8 olhos, 23 cabelos, 12 cores, 11 barbas,
   5 marcas) e viram corpo em `src/game/aparencia.ts` (`trajeDe`, o único caminho: jogo, retrato, janela, outros jogadores e criação).
   Opção nova entra no fim da lista: o personagem salvo guarda a posição.
 - A tela mostra o personagem ao vivo (`src/ui/Criador.tsx`); de perto ele fica sem elmo e sem gesto de descanso. No celular ele fica em cima do painel, nunca atrás.
+- **A cabeça inteira fica no osso `head`.** Ele é 27% maior que o pescoço: vértice do rosto preso em outro osso encolhe e a pintura (boca, nariz, sobrancelha) sobra no ar. Mexeu em rosto, fotografa **de perfil** e em três quartos.
+- Todo rosto tem queixo que avança e covinha embaixo do lábio; boca é lábio de cima, lábio de baixo e linha, nunca só um risco.
+- Elmo e capuz ajustam o maxilar largo (`justo`, em `gear.ts`). Elmo novo se confere com o rosto Largo e barba cheia.
 - Os quatro rostos têm que se reconhecer de longe (queixo, bochecha, nariz), e a barba acompanha a largura do queixo.
 - **Mulher sempre de tronco coberto**: peça de peito nu (`under: { shirt: "pele" }`) ganha colete de couro no corpo feminino (`baseBody`, em `gear.ts`).
 - Peça ou cabelo novo se confere nos dois corpos e nas oito classes.

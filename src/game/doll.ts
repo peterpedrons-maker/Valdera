@@ -9,21 +9,31 @@ import { LOOK } from "./materials";
 const FLAT = CAVERNA_X + 200; // o material soma o relevo do mapa: na faixa das cavernas o chão é sempre plano, por maior que o mapa fique
 const W = 300, H = 440;
 
+export type FocoLuz = [cor: string, forca: number, x: number, y: number, z: number];
+export interface LuzBoneco { chave: FocoLuz; contra: FocoLuz; ceu: string; chao: string; ambiente: number }
 export class Doll {
   private r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   private scene = new THREE.Scene();
   private cam = new THREE.PerspectiveCamera(12, W / H, 1, 60);
   private at = new THREE.Vector3(FLAT, 0, 0);
   hero = new Hero(this.scene);
+  private ceu = new THREE.HemisphereLight("#dfe8ff", "#6a5440", 1.4);
+  private chave = new THREE.DirectionalLight("#fff0d6", 2.6);
+  private contra = new THREE.DirectionalLight("#9fc0ff", 1.5);
 
   constructor() {
-    const key = new THREE.DirectionalLight("#fff0d6", 2.6), rim = new THREE.DirectionalLight("#9fc0ff", 1.5), aim = new THREE.Object3D();
+    const key = this.chave, rim = this.contra, aim = new THREE.Object3D();
     aim.position.copy(this.at);
     key.target = rim.target = aim;
     key.position.set(FLAT - 5, 8, 7);
     rim.position.set(FLAT + 6, 4, -4);
-    this.scene.add(new THREE.HemisphereLight("#dfe8ff", "#6a5440", 1.4), key, rim, aim);
+    this.scene.add(this.ceu, key, rim, aim);
     this.cam.layers.enableAll();
+  }
+  // a luz do lugar onde ele está (a tela de criação põe a do cenário pintado)
+  luz(l: LuzBoneco) {
+    for (const [q, [cor, k, x, y, z]] of [[this.chave, l.chave], [this.contra, l.contra]] as const) q.color.set(cor), (q.intensity = k), q.position.set(FLAT + x, y, z);
+    this.ceu.color.set(l.ceu), this.ceu.groundColor.set(l.chao), (this.ceu.intensity = l.ambiente);
   }
   private shoot(w: number, h: number, y: number, size: number, x = 0) {
     const d = size / 2 / Math.tan(THREE.MathUtils.degToRad(6)), cut = LOOK.uCamD.value;

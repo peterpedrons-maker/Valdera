@@ -2,8 +2,8 @@ import type { ClassId } from "../types";
 
 // APARÊNCIA do personagem: o que se escolhe ao criar (VISUAL.md, "Aparência"). Aqui ficam só as escolhas; quem transforma isso em corpo e rosto é
 // src/game/aparencia.ts. Vai no personagem salvo e, no online, viaja pra quem está por perto: por isso é pequena, e `aparenciaVale` confere tudo.
-export type Cabelo = "short" | "swept" | "medio" | "longo" | "rabo" | "braid" | "trancas" | "coque" | "cacheado" | "wild" | "moicano" | "calvo" | "none";
-export type Barba = "none" | "short" | "cavanhaque" | "big" | "long";
+export type Cabelo = "short" | "swept" | "medio" | "longo" | "rabo" | "braid" | "trancas" | "coque" | "cacheado" | "wild" | "moicano" | "calvo" | "none" | "chanel" | "militar" | "lateral" | "meiopreso" | "nago" | "dreads" | "ondulado" | "espetado" | "franjao" | "coroa";
+export type Barba = "none" | "short" | "cavanhaque" | "big" | "long" | "rala" | "bigode" | "costeletas" | "ancora" | "larga" | "trancada";
 export type Marca = "nenhuma" | "cicatriz" | "sardas" | "pintura" | "rugas";
 export interface Aparencia { fem: boolean; rosto: number; pele: number; olhos: number; cabelo: Cabelo; cor: number; barba: Barba; marca: Marca }
 
@@ -15,8 +15,8 @@ export const CORES: [nome: string, base: string, luz: string][] = [
   ["Preto", "#2a1c22", "#6a3f4e"], ["Castanho-escuro", "#4a2f20", "#7a5236"], ["Castanho", "#6b4229", "#a87446"], ["Mel", "#8f6034", "#d09a5a"], ["Loiro", "#c08a42", "#f0d08a"], ["Loiro claro", "#cdb078", "#f8ecc4"],
   ["Ruivo", "#c8642c", "#f4a85c"], ["Vermelho", "#a8431f", "#e8803a"], ["Grisalho", "#4a4246", "#8a8288"], ["Branco", "#d4d6e2", "#ffffff"], ["Azul-noite", "#2c3c6a", "#6a8ad0"], ["Vinho", "#6a2038", "#c05a78"],
 ];
-export const CABELOS: [Cabelo, string][] = [["short", "Curto"], ["swept", "Topete"], ["medio", "Médio"], ["longo", "Comprido"], ["rabo", "Rabo de cavalo"], ["braid", "Trança"], ["trancas", "Duas tranças"], ["coque", "Coque"], ["cacheado", "Cacheado"], ["wild", "Juba"], ["moicano", "Moicano"], ["calvo", "Calvo no alto"], ["none", "Raspado"]];
-export const BARBAS: [Barba, string][] = [["none", "Sem barba"], ["short", "Curta"], ["cavanhaque", "Cavanhaque"], ["big", "Cheia"], ["long", "Comprida"]];
+export const CABELOS: [Cabelo, string][] = [["short", "Curto"], ["swept", "Topete"], ["medio", "Médio"], ["longo", "Comprido"], ["rabo", "Rabo de cavalo"], ["braid", "Trança"], ["trancas", "Duas tranças"], ["coque", "Coque"], ["cacheado", "Cacheado"], ["wild", "Juba"], ["moicano", "Moicano"], ["espetado", "Espetado"], ["franjao", "Franjão"], ["chanel", "Chanel"], ["ondulado", "Ondulado"], ["meiopreso", "Meio preso"], ["coroa", "Trança em coroa"], ["nago", "Tranças nagô"], ["dreads", "Dreads"], ["lateral", "Lado raspado"], ["militar", "Baixinho"], ["calvo", "Calvo no alto"], ["none", "Careca"]];
+export const BARBAS: [Barba, string][] = [["none", "Sem barba"], ["short", "Curta"], ["cavanhaque", "Cavanhaque"], ["big", "Cheia"], ["long", "Comprida"], ["rala", "Por fazer"], ["bigode", "Bigode"], ["costeletas", "Costeletas"], ["ancora", "Âncora"], ["larga", "De lenhador"], ["trancada", "Com tranças"]];
 export const MARCAS: [Marca, string][] = [["nenhuma", "Nenhuma"], ["cicatriz", "Cicatriz"], ["sardas", "Sardas"], ["pintura", "Pintura de guerra"], ["rugas", "Marcas da idade"]];
 
 const p = (fem: boolean, pele: number, olhos: number, cabelo: Cabelo, cor: number, barba: Barba, rosto = 0, marca: Marca = "nenhuma"): Aparencia => ({ fem, rosto, pele, olhos, cabelo, cor, barba, marca });

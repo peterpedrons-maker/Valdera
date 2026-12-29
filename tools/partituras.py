@@ -1,6 +1,6 @@
-"""As partituras do Valdera. Cada função devolve uma Musica (musica.py). Tempos em batidas; "nota:duração", ~ enfeite, ! acento, r pausa.
+"""As partituras de Aurem. Cada função devolve uma Musica (musica.py). Tempos em batidas; "nota:duração", ~ enfeite, ! acento, r pausa.
 
-O motivo do Valdera (lá-ré-mi-fá#) abre o menu, aparece calmo no Vale, virado pra menor na Estrada e com raiva nos chefes.
+O motivo de Aurem (lá-ré-mi-fá#) abre o menu, aparece calmo no Vale, virado pra menor na Estrada e com raiva nos chefes.
 Instrumentos do banco GM: 15 saltério, 24 alaúde, 41 viola, 42 violoncelo, 43 contrabaixo, 46 harpa, 47 tímpano, 48/49 cordas, 52/53 coro,
 56 trompete, 57 trombone, 60 trompa, 68 oboé, 69 corne inglês, 70 fagote, 73 flauta, 74 flauta doce, 79 ocarina, 109 gaita, 110 rabeca, 116 tambor grande.
 """

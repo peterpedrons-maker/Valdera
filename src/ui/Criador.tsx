@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState, type PointerEvent as PE } from "react";
+import { useEffect, useRef, useState, type PointerEvent as Toque } from "react";
 import { trajeDe } from "@/game/aparencia";
 import { Doll } from "@/game/doll";
+import { CABECA, CENA, PE } from "@/ui/Palco";
 import type { CharacterData } from "@/sim/character";
 import { BARBAS, CABELOS, CORES, MARCAS, OLHOS, PELES, ROSTOS, sorteia, type Aparencia } from "@/sim/data/aparencia";
 
 // Tela de criação: o personagem de verdade, ao vivo, e as escolhas de aparência (VISUAL.md, "Aparência"). O boneco é o mesmo da janela de
-// personagem. Sem 3D no aparelho, fica o retrato pronto da classe e a escolha continua valendo.
+// personagem, de pé no cenário pintado da classe (Palco.tsx). Sem 3D no aparelho, fica o retrato pronto da classe e a escolha continua valendo.
+const MUNDO = 1.8 / (PE - CABECA), PERTO = { y: 1.42, alto: 1.3 };
+export const LONGE = { y: MUNDO * (PE - 0.5), alto: MUNDO }; // metros que a tela mostra, inteiro e de rosto
 type Vista = Pick<CharacterData, "cls" | "equip" | "ap">;
-export function Boneco({ d, perto, reserva }: { d: Vista; perto: boolean; reserva: string }) {
-  const c = useRef<HTMLCanvasElement>(null), doll = useRef<Doll | null>(null), yaw = useRef(0.3), alvo = useRef(perto), zoom = useRef(perto ? 1 : 0), [pronto, setPronto] = useState(false), [falhou, setFalhou] = useState(false);
+export function Boneco({ d, perto, reserva, fabrica }: { d: Vista; perto: boolean; reserva: string; fabrica: boolean }) {
+  const c = useRef<HTMLCanvasElement>(null), doll = useRef<Doll | null>(null), yaw = useRef(0.3), rumo = useRef(0.3), alvo = useRef(perto), zoom = useRef(perto ? 1 : 0), [pronto, setPronto] = useState(false), classe = useRef(d.cls), ultima = useRef(""), [falhou, setFalhou] = useState(false);
   alvo.current = perto;
   useEffect(() => {
     let raf = 0, last = 0;
@@ -17,13 +20,14 @@ export function Boneco({ d, perto, reserva }: { d: Vista; perto: boolean; reserv
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
       if (t - last < 33 || !c.current || !D.hero.ready) return;
-      const dt = Math.min(0.08, (t - last) / 1000), k = window.devicePixelRatio > 1 ? 1.5 : 1, h = Math.round(Math.min(900, c.current.clientHeight) * k), w = Math.round(h * 0.72);
+      const dt = Math.min(0.08, (t - last) / 1000), k = window.devicePixelRatio > 1 ? 1.5 : 1, h = Math.round(Math.min(1300, Math.min(1000, c.current.clientHeight) * k)), w = Math.round(h * 0.8);
       last = t;
       if (h < 40) return;
       zoom.current += ((alvo.current ? 1 : 0) - zoom.current) * Math.min(1, dt * 7);
+      yaw.current += (rumo.current - yaw.current) * Math.min(1, dt * 9);
       D.hero.quieto = alvo.current;
       const z = zoom.current;
-      D.draw(c.current, yaw.current, dt, { w, h, y: 0.99 + 0.52 * z, alto: 2.24 - 1.26 * z });
+      D.draw(c.current, yaw.current, dt, { w, h, y: LONGE.y + (PERTO.y - LONGE.y) * z, alto: LONGE.alto + (PERTO.alto - LONGE.alto) * z });
     };
     raf = requestAnimationFrame(loop);
     return () => (cancelAnimationFrame(raf), D.dispose(), void (doll.current = null));
@@ -31,22 +35,27 @@ export function Boneco({ d, perto, reserva }: { d: Vista; perto: boolean; reserv
   // de perto é a hora de escolher cabelo: sem elmo
   const chave = JSON.stringify([d.cls, d.ap, d.equip, perto]);
   useEffect(() => {
+    doll.current?.luz(CENA[d.cls].luz);
+    ultima.current = chave;
     const { head, ...resto } = d.equip, t = trajeDe({ ...d, equip: perto ? resto : d.equip }), D = doll.current;
     if (!D) return;
+    // outra classe: o boneco some enquanto troca de roupa (no lugar dele fica o retrato), pra ninguém ver metade de cada um
+    if (classe.current !== d.cls) (classe.current = d.cls), setPronto(false);
     // clicou várias vezes seguidas: esculpe só a última escolha
-    const faz = () => D.hero.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, false, () => setPronto(true));
+    const faz = () => D.hero.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, false, () => ultima.current === chave && setPronto(true));
     if (!D.hero.ready) return faz();
     const q = setTimeout(faz, 90);
     return () => clearTimeout(q);
   }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
-  const gira = (e: PE) => {
-    const x0 = e.clientX, y0 = yaw.current, move = (q: PointerEvent) => (yaw.current = y0 + (q.clientX - x0) * 0.012), up = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up));
+  const gira = (e: Toque) => {
+    const x0 = e.clientX, y0 = rumo.current, move = (q: PointerEvent) => (rumo.current = y0 + (q.clientX - x0) * 0.012), up = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up));
     window.addEventListener("pointermove", move), window.addEventListener("pointerup", up);
   };
   return (
     <div className={`boneco${pronto && !falhou ? " pronto" : ""}${perto ? " perto" : ""}`}>
-      {(!pronto || falhou) && <img src={reserva} alt="" />}
+      {(falhou || (!pronto && fabrica)) && <img src={reserva} alt="" />}
       {!falhou && <canvas ref={c} onPointerDown={gira} aria-label="Seu personagem: arraste pra girar" />}
+      {!falhou && <div className="gira"><button type="button" aria-label="Girar pra esquerda" onClick={() => (rumo.current -= 0.8)}>‹</button><button type="button" aria-label="Girar pra direita" onClick={() => (rumo.current += 0.8)}>›</button></div>}
     </div>
   );
 }

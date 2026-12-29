@@ -26,6 +26,10 @@ console.log("placa:", await p.evaluate(() => { const g = document.createElement(
 // tela de criação: o boneco ao vivo aparece, muda de cara e de corpo e some sem deixar nada pra trás
 if (mapa === "vale") {
   await p.getByRole("button", { name: /Novo personagem/ }).click({ timeout: 60000 });
+  await p.waitForSelector(".boneco.pronto", { timeout: 90000 });
+  for (const n of ["Paladino", "Mago", "Bardo"]) await p.getByRole("radio", { name: n }).click(), await new Promise((r) => setTimeout(r, 1200)); // cada classe tem o seu cenário
+  await p.waitForSelector(".boneco.pronto", { timeout: 90000 });
+  await p.screenshot({ path: `teste/classe-${cls}.jpg`, type: "jpeg" });
   await p.getByRole("tab", { name: "Aparência" }).click();
   await p.waitForSelector(".boneco.pronto", { timeout: 90000 });
   for (const n of ["Mulher", "Homem", "Sortear uma cara"]) await p.getByText(n, { exact: true }).click(), await new Promise((r) => setTimeout(r, 1500));

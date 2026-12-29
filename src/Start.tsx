@@ -1,21 +1,14 @@
 import { MECANICAS } from "@/sim/data/mecanicas";
-import { useEffect, useRef, useState } from "react";
-import bg from "@/assets/menu/tresvias.webp";
+import { useEffect, useState } from "react";
 import logo from "@/assets/menu/logo.webp";
-import guerreiro from "@/assets/menu/guerreiro.webp";
-import paladino from "@/assets/menu/paladino.webp";
-import cacador from "@/assets/menu/cacador.webp";
-import barbaro from "@/assets/menu/barbaro.webp";
-import mago from "@/assets/menu/mago.webp";
-import ladino from "@/assets/menu/ladino.webp";
-import bardo from "@/assets/menu/bardo.webp";
-import clerigo from "@/assets/menu/clerigo.webp";
 import { sfx, unlockAudio } from "@/game/audio";
 import { musica } from "@/game/musica";
 import { caminho, instala, useInstalacao } from "@/instala";
 import { Som } from "@/ui/Som";
 import { Icon } from "@/ui/kit";
 import { Boneco, Escolhas } from "@/ui/Criador";
+import { Backdrop, Palco } from "@/ui/Palco";
+import { PAPEL, PAPEL_DE } from "@/sim/social/regras";
 import { PADRAO, nomeClasse, type Aparencia } from "@/sim/data/aparencia";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
 import { fighter } from "@/sim/prova";
@@ -24,51 +17,13 @@ import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
 import { SKILLS, describe } from "@/sim/data/skills";
 import type { ClassId, Primary } from "@/sim/types";
 
-// Tela de início. Toda a arte (vila, letreiro e heróis) foi fotografada dos modelos do próprio
-// jogo em tools/estudio.html — quando o visual mudar, é só fotografar de novo.
+// Tela de início: capa pintada com o letreiro, e a criação de personagem com ele de pé no cenário da classe (ui/Palco.tsx).
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
 const FOES = Object.values(MONSTERS).filter((t) => t.map || t.boss || ["ratazana", "morcego", "aranha", "esqueleto"].includes(t.id));
-const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago, clerigo, bardo, ladino };
+const imgs = import.meta.glob("@/assets/menu/{heroi,rosto}-*.webp", { eager: true, import: "default", query: "?url" }) as Record<string, string>;
+const arte = (k: string) => Object.entries(imgs).find(([p]) => p.endsWith(`/${k}.webp`))![1];
+const NOMES: ClassId[] = ["guerreiro", "paladino", "barbaro", "ladino", "cacador", "mago", "clerigo", "bardo"];
 const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de aparecer", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar pra trás", bardo: "Quem faz a luta caber numa canção", ladino: "Quem já estava atrás de você" };
-
-// fagulhas da forja subindo na frente da vila
-function Embers() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const cv = ref.current!, c = cv.getContext("2d")!;
-    const mk = (y = 1.05) => ({ x: Math.random(), y: y === 1.05 ? 1.05 : Math.random(), v: 0.03 + Math.random() * 0.06, s: 0.8 + Math.random() * 1.9, p: Math.random() * 7 });
-    const list = Array.from({ length: 46 }, () => mk(0));
-    let raf = 0, last = performance.now();
-    const loop = (t: number) => {
-      raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (t - last) / 1000), W = (cv.width = cv.clientWidth), H = (cv.height = cv.clientHeight);
-      last = t;
-      list.forEach((q, i) => {
-        q.y -= q.v * dt;
-        q.x += Math.sin(t / 1400 + q.p) * 0.012 * dt;
-        if (q.y < -0.03) list[i] = mk();
-        const a = Math.max(0, Math.min(1, (1 - q.y) * 5, q.y * 1.8)) * (0.45 + 0.35 * Math.sin(t / 260 + q.p));
-        c.fillStyle = `rgba(255, ${150 + Math.round(60 * Math.sin(q.p))}, 70, ${a})`;
-        c.beginPath();
-        c.arc(q.x * W, q.y * H, q.s, 0, 7);
-        c.fill();
-      });
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return <canvas ref={ref} className="embers" aria-hidden="true" />;
-}
-
-export function Backdrop() {
-  return (
-    <div className="backdrop" aria-hidden="true">
-      <img src={bg} alt="" />
-      <Embers />
-    </div>
-  );
-}
 
 // enquanto o vale é montado
 export function Loading({ name, gone, k }: { name: string; gone: boolean; k: number }) {
@@ -83,7 +38,7 @@ export function Loading({ name, gone, k }: { name: string; gone: boolean; k: num
   return (
     <div className={`start loading-screen${gone ? " gone" : ""}`}>
       <Backdrop />
-      <img className="logo" src={logo} alt="Valdera" />
+      <img className="logo" src={logo} alt="Aurem" />
       <div className="load-bar">
         <i style={k ? { width: `${Math.round(k * 100)}%`, animation: "none" } : undefined} />
       </div>
@@ -165,7 +120,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
     return () => window.removeEventListener("keydown", k);
   }, []);
 
-  // o tema do Valdera entra no primeiro toque (antes disso o navegador não deixa) e fica até entrar no mundo
+  // o tema do jogo entra no primeiro toque (antes disso o navegador não deixa) e fica até entrar no mundo
   useEffect(() => {
     musica("menu");
     const toque = (e: Event) => (unlockAudio(), e.type === "pointerdown" && (e.target as Element).closest?.("button, input[type=range]") && sfx.click());
@@ -174,18 +129,15 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
     return () => (window.removeEventListener("pointerdown", toque), window.removeEventListener("keydown", toque));
   }, []);
 
-  const C = CLASSES[cls];
+  // o retrato pronto só vale enquanto a cara é a de fábrica; de cara mexida, espera o boneco
+  const vestido = page === "cara" ? muda ?? saved?.ap : ap;
+  const C = CLASSES[cls], monta = page === "create" || (page === "cara" && !!saved), quem = page === "cara" && saved ? saved.cls : cls, perto = page === "cara" || aba === "cara", fabrica = page === "create" && PADRAO[quem].some((q) => JSON.stringify(q) === JSON.stringify(vestido)), retrato = arte(`heroi-${quem}-${vestido?.fem ? "m" : "h"}`);
   return (
-    <div className={`start p-${page === "cara" ? "create p-cara" : page}`}>
-      <Backdrop />
-      <img className="logo" src={logo} alt="Valdera" />
-      {page === "create" || (page === "cara" && saved) ? (
-        <div className="heroes vivo"><Boneco d={page === "cara" ? { ...saved!, ap: muda ?? saved!.ap } : { ...novo(cls), ap }} perto={page === "cara" || aba === "cara"} reserva={ART[page === "cara" ? saved!.cls : cls]} /></div>
-      ) : (
-        <div className="heroes" aria-hidden="true">
-          {saved?.ap ? <Boneco d={saved} perto={false} reserva={ART[saved.cls]} /> : saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : (["clerigo", "bardo", "ladino", "mago", "cacador", "barbaro", "paladino", "guerreiro"] as ClassId[]).map((c) => <img key={c} className={`h-${c}`} src={ART[c]} alt="" />)}
-        </div>
-      )}
+    <div className={`start p-${monta ? "create" : page}${page === "cara" ? " p-cara" : ""}`}>
+      {monta ? (
+        <Palco cls={quem} perto={perto}><Boneco d={page === "cara" ? { ...saved!, ap: muda ?? saved!.ap } : { ...novo(cls), ap }} perto={perto} reserva={retrato} fabrica={fabrica} /></Palco>
+      ) : <Backdrop />}
+      <img className="logo" src={logo} alt="Aurem, o mundo partido" />
 
       {page === "home" && (
         <nav className="menu">
@@ -209,10 +161,10 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
             Campo de Prova
             <small>lute com {FOES.length} monstros, {FOES.filter((t) => t.boss).length} deles chefes</small>
           </button>
-          <button className="plate" onClick={() => setPage("how")}>
+          <button className="plate meia" onClick={() => setPage("how")}>
             Como jogar
           </button>
-          <button className="plate" onClick={() => setPage("som")}>
+          <button className="plate meia" onClick={() => setPage("som")}>
             Som
           </button>
           {!inst.app && (
@@ -258,82 +210,66 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
       )}
 
       {page === "cara" && saved && muda && (
-        <section className="box mpanel create cara">
-          <div className="scroll">
-            <h2>{saved.name}</h2>
-            <Escolhas a={muda} poe={setMuda} />
-          </div>
-          <div className="row">
+        <>
+          <header className="titulo"><h1>{saved.name}</h1></header>
+          <section className="box mpanel ficha"><div className="scroll"><Escolhas a={muda} poe={setMuda} /></div></section>
+          <footer className="base">
             <button className="plate" onClick={back}>Voltar</button>
             <button className="plate main" onClick={() => { const d = { ...saved, ap: muda }; saveCharacter(d), setSaved(d), back(); }}>Ficar assim</button>
-          </div>
-        </section>
+          </footer>
+        </>
       )}
 
       {page === "create" && (
-        <section className="box mpanel create">
-          <div className="scroll">
-            <h2>Novo personagem</h2>
+        <>
+          <header className="titulo" key={cls}>
+            <h1>{nomeClasse(cls, ap)}</h1>
+            {aba === "classe" && <p>{EPITHET[cls]}</p>}
+          </header>
+          <div className="picks" role="radiogroup" aria-label="Classe">
+            {NOMES.map((c) => (
+              <button key={c} role="radio" aria-label={nomeClasse(c, caraDe(c))} aria-checked={cls === c} className={`pick${cls === c ? " on" : ""}`} onClick={() => setCls(c)}>
+                <img src={arte(`rosto-${c}-${caraDe(c).fem ? "m" : "h"}`)} alt="" />
+                <span>{nomeClasse(c, caraDe(c))}<small>{PAPEL[PAPEL_DE[c]]}</small></span>
+              </button>
+            ))}
+          </div>
+          <section className="box mpanel ficha">
             <div className="abas" role="tablist">
               <button type="button" role="tab" aria-selected={aba === "classe"} className={aba === "classe" ? "on" : ""} onClick={() => setAba("classe")}>Classe</button>
               <button type="button" role="tab" aria-selected={aba === "cara"} className={aba === "cara" ? "on" : ""} onClick={() => setAba("cara")}>Aparência</button>
             </div>
-            {aba === "cara" ? <Escolhas a={ap} poe={troca} /> : <>
-            <div className="picks" role="radiogroup" aria-label="Classe">
-              {(Object.keys(CLASSES) as ClassId[]).map((c) => (
-                <button key={c} role="radio" aria-checked={cls === c} className={`pick${cls === c ? " on" : ""}`} onClick={() => setCls(c)}>
-                  <span className="face">
-                    <img src={ART[c]} alt="" className={c} />
-                  </span>
-                  <span>{nomeClasse(c, caraDe(c))}</span>
-                </button>
-              ))}
-            </div>
-            <p className="epithet">{EPITHET[cls]}</p>
-            <p>{C.desc}</p>
-            <p className="mecanica"><b>{MECANICAS[cls].nome}</b>{MECANICAS[cls].desc}</p>
-            <div className="attrs">
-              {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
-                <div key={k}>
-                  <span>{PRIMARY_NAMES[k]}</span>
-                  <i>
-                    <u style={{ transform: `scaleX(${C.base[k] / 15})` }} />
-                  </i>
-                  <b>{C.base[k]}</b>
+            <div className="scroll" key={aba}>
+              {aba === "cara" ? <Escolhas a={ap} poe={troca} /> : <>
+                <p>{C.desc}</p>
+                <p className="mecanica"><b>{MECANICAS[cls].nome}</b>{MECANICAS[cls].desc}</p>
+                <div className="attrs">
+                  {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
+                    <div key={k}>
+                      <span>{PRIMARY_NAMES[k]}</span>
+                      <i><u style={{ transform: `scaleX(${C.base[k] / 15})` }} /></i>
+                      <b>{C.base[k]}</b>
+                    </div>
+                  ))}
                 </div>
-              ))}
+                <ul className="moves">
+                  {SKILLS.filter((s) => s.cls === cls && s.lv === 1).map((s) => (
+                    <li key={s.id}>
+                      <Icon of="golpes" id={s.id} />
+                      <div><b>{s.name}</b>{describe(s, 1)}</div>
+                    </li>
+                  ))}
+                </ul>
+              </>}
             </div>
-            <ul className="moves">
-              {SKILLS.filter((s) => s.cls === cls && s.lv === 1).map((s) => (
-                <li key={s.id}>
-                  <Icon of="golpes" id={s.id} />
-                  <div>
-                    <b>{s.name}</b>
-                    {describe(s, 1)}
-                  </div>
-                </li>
-              ))}
-            </ul>
-            </>}
-          </div>
-          <label>
-            Nome do personagem
-            <input value={name} maxLength={14} onChange={(e) => (setName(e.target.value), setSure(false))} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="3 a 14 letras" />
-          </label>
-          {sure && saved && (
-            <p className="alert">
-              {saved.name} (nível {saved.level}) será apagado. Toque de novo pra confirmar.
-            </p>
-          )}
-          <div className="row">
-            <button className="plate" onClick={back}>
-              Voltar
-            </button>
-            <button className="plate main" disabled={!ok} onClick={create}>
-              {sure ? "Apagar e entrar" : "Entrar no mundo"}
-            </button>
-          </div>
-        </section>
+          </section>
+          <footer className="base">
+            {sure && saved && <p className="alert">{saved.name} (nível {saved.level}) será apagado. Toque de novo pra confirmar.</p>}
+            <button className="plate" onClick={back}>Voltar</button>
+            <input value={name} maxLength={14} aria-label="Nome do personagem" onChange={(e) => (setName(e.target.value), setSure(false))} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="Nome do personagem" />
+            <button className="plate main" disabled={!ok} onClick={create}>{sure ? "Apagar e entrar" : "Entrar no mundo"}</button>
+          </footer>
+        </>
       )}
     </div>
   );
