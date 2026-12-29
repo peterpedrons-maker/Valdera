@@ -24,7 +24,7 @@ import { spawnMonster } from "../src/sim/monsterAI";
 import { pecaDaClasse } from "../src/game/gear-classe";
 import { simbolo } from "../src/game/fx-heroi";
 import { CORTE_DE, RISCO, geometryOf, paletaDe } from "./fotos";
-import { ilustra } from "./armaduras";
+import { desenhaObjeto, ilustra, lapida, mix, relevo } from "./armaduras";
 import { totemGeo, totemGuerraGeo, trapGeo } from "../src/game/shots";
 import { FX, bisel, carregaFx, fundo, ladrilho, pincel, tinge } from "./pintura";
 ESCULTOR.agora = true;
@@ -100,14 +100,17 @@ function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: 
 // espada e poção pequena ocupam menos do quadro: dá pra comparar tamanho batendo o olho
 const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /^(caldo|brasa|ensopado)/.test(id) ? 1.16 : /-p$/.test(id) ? 1.5 : /^hands/.test(id) ? 1.1 : /^shoulders/.test(id) ? 1.06 : /^legs/.test(id) ? 1.04 : 1.1);
 
+// armadura dentro de um ícone de habilidade: a mesma ilustração da mochila
+const PRONTA = new WeakSet<HTMLCanvasElement>(), veste = (id: string) => { const [c, x] = cv(PX), b = id.replace(/~.$/, ""); ilustra(x, b, ITEM_TPL[b].slot!, paletaDe(id)); PRONTA.add(c); return c; };
 // arma comprida: chega perto da cabeça dela (é ali que uma se distingue da outra); o resto sai do quadro
 const CABECA: Record<string, [zoom: number, anda: number]> = { greatsword: [0.86, 0.05], katana: [0.86, 0.05], sword: [0.92, 0.02], mace: [0.8, 0.1], axe: [0.74, 0.14], staff: [0.68, 0.18], crozier: [0.68, 0.18], wand: [0.86, 0.06], bow: [0.92, 0], crossbow: [0.94, 0], flute: [0.92, 0] };
 function objeto(id: string, suf = "") {
   // armadura é ilustração, com a paleta do item (armaduras.ts); arma e o resto são foto do modelo
   const arm = ITEM_TPL[id];
   if (arm?.kind === "armor" && arm.visual) { const [c, x] = cv(PX); ilustra(x, id, arm.slot!, paletaDe(id + suf)); return c; }
+  const feito = desenhaObjeto(id, id.endsWith("-medio")); if (feito) return feito;
   const g = geometryOf(id + suf)!, t = ITEM_TPL[id], [k, d] = (t?.weaponVisual && CABECA[t.weaponVisual.type]) ?? [1, 0];
-  return model(g, { pad: padOf(id) * k * (t?.weaponVisual && k === 1 ? 0.98 : 1) * (/^espada/.test(id) ? 0.84 : 1), dx: d, dy: d });
+  return lapida(model(g, { pad: padOf(id) * k * (t?.weaponVisual && k === 1 ? 0.98 : 1) * (/^espada/.test(id) ? 0.84 : 1), dx: d, dy: d }));
 }
 // marca do tier Médio no canto de baixo: dois riscos dourados
 function dois(x: Ctx) {
@@ -336,6 +339,7 @@ function glow(x: Ctx, cx: number, cy: number, r: number, col: string, al = 0.8) 
 }
 const turned = (im: HTMLCanvasElement, a: number, k = 1, dx = 0, dy = 0) => {
   const [c, x] = cv(PX);
+  if (PRONTA.has(im)) PRONTA.add(c);
   x.translate(PX / 2 + dx, PX / 2 + dy);
   x.rotate(a);
   x.scale(k, k);
@@ -354,66 +358,32 @@ const vignette = (x: Ctx) => {
 // um dos desenhos dos efeitos (fx-heroi.ts), com contorno e brilho, em cima do ícone
 function simb(x: Ctx, id: string, a: number, b: number, tam: number, claro: string, cor: string) {
   const im = (simbolo(id) as THREE.CanvasTexture).image as HTMLCanvasElement, pinta = (c: string) => { const v = document.createElement("canvas"); v.width = v.height = 256; const q = v.getContext("2d")!; q.drawImage(im, 0, 0, 256, 256); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, 256, 256); return v; };
-  const t = pinta("#140c10"), g = document.createElement("canvas"); g.width = g.height = 256;
-  { const q = g.getContext("2d")!, l = q.createLinearGradient(0, 30, 0, 226); l.addColorStop(0.2, claro), l.addColorStop(1, cor); q.drawImage(im, 0, 0, 256, 256); q.globalCompositeOperation = "source-in"; q.fillStyle = l; q.fillRect(0, 0, 256, 256); }
-  const r = tam * 0.028;
-  for (let i = 0; i < 12; i++) x.drawImage(t, a - tam / 2 + Math.cos((i / 12) * Math.PI * 2) * r, b - tam / 2 + Math.sin((i / 12) * Math.PI * 2) * r, tam, tam);
-  x.save(), (x.shadowColor = cor), (x.shadowBlur = 22), x.drawImage(g, a - tam / 2, b - tam / 2, tam, tam), x.restore();
+  void pinta;
+  relevo(x, (y) => y.drawImage(im, a - tam / 2, b - tam / 2, tam, tam), mix(claro, cor, 0.45), "ouro", [], { chanfro: 4, barriga: 5 }), x.save(), (x.globalCompositeOperation = "lighter"), (x.globalAlpha = 0.35), (x.shadowColor = cor), (x.shadowBlur = 26), x.drawImage(pinta(cor), a - tam / 2, b - tam / 2, tam, tam), x.restore();
 }
 const C = PX / 2;
 // ---- desenhos que se repetem nas três classes de fora do reino
-const put = (x: Ctx, im: HTMLCanvasElement, w = 7) => x.drawImage(inked(im, w), 0, 0);
+const put = (x: Ctx, im: HTMLCanvasElement, w = 7) => x.drawImage(inked(PRONTA.has(im) ? im : lapida(im), Math.min(w, 2.4)), 0, 0);
 const arm = (id: WeaponId, v: number, a: number, k = 1.15, dx = 0, dy = 0) => turned(blade(id, v), a, k, dx, dy);
 // flecha pintada: (cx, cy) é a ponta, `a` a direção
-function dart(x: Ctx, cx: number, cy: number, a: number, l = 260, k = 1, fletch = "#f4ecd8", head = "#dfe8f2") {
-  x.save();
-  x.translate(cx, cy);
-  x.rotate(a);
-  x.lineJoin = "round";
-  const path = (f: () => void, fill: string) => {
-    x.beginPath();
-    f();
-    x.closePath();
-    x.lineWidth = 13 * k;
-    x.strokeStyle = "#140d08";
-    x.stroke();
-    x.fillStyle = fill;
-    x.fill();
-  };
-  path(() => x.rect(-l, -6 * k, l - 30 * k, 12 * k), "#b98a52");
-  path(() => { x.moveTo(-l - 6, 0); x.lineTo(-l + 22 * k, -30 * k); x.lineTo(-l + 82 * k, -30 * k); x.lineTo(-l + 62 * k, 0); x.lineTo(-l + 82 * k, 30 * k); x.lineTo(-l + 22 * k, 30 * k); }, fletch);
-  path(() => { x.moveTo(6, 0); x.lineTo(-62 * k, -28 * k); x.lineTo(-44 * k, 0); x.lineTo(-62 * k, 28 * k); }, head);
+function dart(x: Ctx, cx: number, cy: number, a: number, l = 260, k = 1, fletch = "#e9dfc6", head = "#c4d0de") {
+  // flecha de guerra: haste roliça, duas penas de verdade e ponta de ferro com nervura
+  x.save(), x.translate(cx, cy), x.rotate(a);
+  relevo(x, (y) => y.fillRect(-l, -5.5 * k, l - 30 * k, 11 * k), "#a8764a", "couro", [], { grao: 0.4 });
+  for (const q of [-1, 1]) { const p = new Path2D(`M${-l - 4} ${q * 3} L${-l + 18 * k} ${q * 31 * k} L${-l + 92 * k} ${q * 29 * k} L${-l + 74 * k} ${q * 4} Z`); relevo(x, (y) => y.fill(p), fletch, "pano", [0, 1, 2, 3].map((i) => `M${-l + 14 + i * 18 * k} ${q * 4} L${-l + 28 + i * 18 * k} ${q * 30 * k}`), { barriga: 5, chanfro: 3 }); }
+  relevo(x, (y) => y.fill(new Path2D(`M12 0 L${-60 * k} ${-26 * k} L${-44 * k} ${-5 * k} L${-74 * k} ${-5 * k} L${-74 * k} ${5 * k} L${-44 * k} ${5 * k} L${-60 * k} ${26 * k} Z`)), head, "metal", [`M8 0 L${-56 * k} 0`], { barriga: 14 });
   x.restore();
 }
-function drop(x: Ctx, cx: number, cy: number, r: number, a: string, b: string, line = "#0a0a12") {
-  const q = x.createRadialGradient(cx - r * 0.35, cy + r * 0.1, r * 0.1, cx, cy, r * 1.5);
-  q.addColorStop(0, a);
-  q.addColorStop(1, b);
-  x.beginPath();
-  x.moveTo(cx, cy - r * 2);
-  x.bezierCurveTo(cx + r * 0.5, cy - r, cx + r, cy - r * 0.4, cx + r, cy + r * 0.15);
-  x.arc(cx, cy + r * 0.15, r, 0, Math.PI);
-  x.bezierCurveTo(cx - r, cy - r * 0.4, cx - r * 0.5, cy - r, cx, cy - r * 2);
-  x.lineWidth = 12;
-  x.strokeStyle = line;
-  x.stroke();
-  x.fillStyle = q;
-  x.fill();
-  x.beginPath();
-  x.ellipse(cx - r * 0.4, cy - r * 0.05, r * 0.14, r * 0.34, 0.35, 0, 7);
-  x.fillStyle = "#ffffffc0";
-  x.fill();
+function drop(x: Ctx, cx: number, cy: number, r: number, a: string, b: string, _line = "") {
+  const p = new Path2D(); p.moveTo(cx, cy - r * 2), p.bezierCurveTo(cx + r * 0.5, cy - r, cx + r, cy - r * 0.4, cx + r, cy + r * 0.15), p.arc(cx, cy + r * 0.15, r, 0, Math.PI), p.bezierCurveTo(cx - r, cy - r * 0.4, cx - r * 0.5, cy - r, cx, cy - r * 2);
+  relevo(x, (y) => y.fill(p), mix(a, b, 0.62), "joia", [], { barriga: r * 0.9 }), (x.fillStyle = "#ffffffb8"), x.beginPath(), x.ellipse(cx - r * 0.42, cy - r * 0.05, r * 0.1, r * 0.3, 0.35, 0, 7), x.fill();
 }
 function ball(x: Ctx, cx: number, cy: number, r: number, col: string, deep: string) {
-  glow(x, cx, cy, r * 2.1, col, 0.75);
-  const q = x.createRadialGradient(cx - r * 0.25, cy - r * 0.3, r * 0.05, cx, cy, r);
-  q.addColorStop(0, "#ffffff");
-  q.addColorStop(0.35, col);
-  q.addColorStop(1, deep);
-  x.beginPath();
-  x.arc(cx, cy, r, 0, 7);
-  x.fillStyle = q;
-  x.fill();
+  // esfera viva: miolo aceso, redemoinho pintado dentro e chama saindo da beira
+  glow(x, cx, cy, r * 2.1, col, 0.75), x.save(), (x.globalCompositeOperation = "lighter");
+  for (let i = 0; i < 3; i++) x.save(), x.translate(cx, cy), x.rotate(i * 2.1), (x.globalAlpha = 0.85), x.drawImage(tinge(i ? FX.veu : FX.fogo, col), -r * 1.55, -r * 1.55, r * 3.1, r * 3.1), x.restore(); x.restore();
+  const q = x.createRadialGradient(cx - r * 0.2, cy - r * 0.24, r * 0.05, cx, cy, r); q.addColorStop(0, "#fffbe8"), q.addColorStop(0.3, col), q.addColorStop(0.82, deep), q.addColorStop(1, mix(deep, col, 0.5)); x.save(), x.beginPath(), x.arc(cx, cy, r, 0, 7), x.clip(), (x.fillStyle = q), x.fillRect(cx - r, cy - r, r * 2, r * 2), (x.globalCompositeOperation = "lighter");
+  for (let i = 0; i < 2; i++) x.save(), x.translate(cx, cy), x.rotate(1 + i * 2.6), (x.globalAlpha = 0.8), x.drawImage(tinge(FX.giro, col), -r * 1.15, -r * 1.15, r * 2.3, r * 2.3), x.restore(); x.restore();
 }
 // rastro que afina atrás de uma coisa que voa
 function trail(x: Ctx, cx: number, cy: number, a: number, l: number, w: number, col: string) {
@@ -481,45 +451,20 @@ function reticle(x: Ctx, r: number, col: string, w = 12) {
   x.restore();
 }
 function bolt(x: Ctx, pts: [number, number][], col: string, w = 16) {
-  x.save();
-  x.globalCompositeOperation = "lighter";
-  x.lineJoin = "miter";
-  x.shadowColor = col;
-  x.shadowBlur = 30;
-  for (const [k, c] of [[1.7, col], [0.7, "#ffffff"]] as [number, string][]) {
-    x.lineWidth = w * k;
-    x.strokeStyle = c;
-    x.beginPath();
-    for (const p of pts) x.lineTo(...p);
-    x.stroke();
-  }
+  // raio: galho pintado por trás, e um fio quebrado que afina
+  x.save(), (x.globalCompositeOperation = "lighter"); const [a, b] = [pts[0], pts[pts.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.25;
+  x.save(), x.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), x.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]) + 0.5), (x.globalAlpha = 0.9), x.drawImage(tinge(FX.eletrico, col), -L / 2, -L / 2, L, L), x.restore();
+  const g = new Rng(Math.round(a[0] + b[1])), q: [number, number][] = []; pts.forEach((p, i) => { q.push(p); const n = pts[i + 1]; if (n) for (const u of [0.35, 0.68]) q.push([p[0] + (n[0] - p[0]) * u + g.range(-w, w), p[1] + (n[1] - p[1]) * u + g.range(-w, w)]); });
+  (x.lineJoin = "round"), (x.lineCap = "round"), (x.shadowColor = col); for (const [k, c, s] of [[1.15, col, 26], [0.42, "#f4f8ff", 8]] as [number, string, number][]) { (x.shadowBlur = s), (x.strokeStyle = c); for (let i = 0; i + 1 < q.length; i++) (x.lineWidth = w * k * (1 - 0.6 * (i / q.length))), x.beginPath(), x.moveTo(...q[i]), x.lineTo(...q[i + 1]), x.stroke(); }
   x.restore();
 }
 // caco de gelo ou cristal
 function shard(x: Ctx, cx: number, cy: number, a: number, l: number, w: number) {
-  x.save();
-  x.translate(cx, cy);
-  x.rotate(a);
-  x.beginPath();
-  for (const [u, v] of [[0, -l], [w, -l * 0.25], [w * 0.62, l * 0.75], [0, l], [-w * 0.62, l * 0.75], [-w, -l * 0.25]]) x.lineTo(u, v);
-  x.closePath();
-  const q = x.createLinearGradient(-w, 0, w, 0);
-  q.addColorStop(0, "#f4fdff");
-  q.addColorStop(0.5, "#9fdcf4");
-  q.addColorStop(1, "#4a90c8");
-  x.lineWidth = 13;
-  x.strokeStyle = "#0a2238";
-  x.stroke();
-  x.fillStyle = q;
-  x.fill();
-  x.strokeStyle = "#ffffffb0";
-  x.lineWidth = 5;
-  x.beginPath();
-  x.moveTo(0, -l);
-  x.lineTo(-w * 0.15, -l * 0.2);
-  x.lineTo(0, l);
-  x.stroke();
-  x.restore();
+  // prisma: três faces, cada uma com a sua luz
+  x.save(), x.translate(cx, cy), x.rotate(a), (x.shadowColor = "#02081ad0"), (x.shadowBlur = 12), (x.shadowOffsetY = 5);
+  const f = (c1: string, c2: string, ...p: [number, number][]) => { const g = x.createLinearGradient(0, -l, 0, l); g.addColorStop(0, c1), g.addColorStop(1, c2), (x.fillStyle = g), x.beginPath(); for (const q of p) x.lineTo(...q); x.closePath(), x.fill(), (x.shadowColor = "#0000"); };
+  f("#5aa4dc", "#1d4f86", [0, -l], [w, -l * 0.25], [w * 0.62, l * 0.75], [0, l], [-w * 0.62, l * 0.75], [-w, -l * 0.25]), f("#e8f8ff", "#6cb8e6", [0, -l], [-w, -l * 0.25], [-w * 0.62, l * 0.75], [-w * 0.2, l * 0.92], [-w * 0.28, -l * 0.18]), f("#b4e2fa", "#3f8cc8", [0, -l], [-w * 0.28, -l * 0.18], [-w * 0.2, l * 0.92], [w * 0.3, l * 0.88], [w * 0.42, -l * 0.2]);
+  (x.strokeStyle = "#ffffffd0"), (x.lineWidth = 2.6), x.beginPath(), x.moveTo(0, -l), x.lineTo(-w * 0.28, -l * 0.18), x.lineTo(-w * 0.2, l * 0.92), x.moveTo(-w * 0.28, -l * 0.18), x.lineTo(-w, -l * 0.25), x.stroke(), x.restore();
 }
 const claws = (x: Ctx, col: string, n = 3) => { for (let i = 0; i < n; i++) slash(x, C - 130 + i * 76, C + 60 - i * 12, 220, -0.95, 0.6, 40, col); };
 
@@ -539,16 +484,12 @@ function ringOf(x: Ctx, cx: number, cy: number, r: number, w: number, col: strin
   x.stroke();
   x.restore();
 }
-function inkFill(x: Ctx, a: string, b: string, line: string, r: number, w = 13) {
-  const q = x.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.05, 0, 0, r * 1.25);
-  q.addColorStop(0, a);
-  q.addColorStop(1, b);
-  x.lineJoin = "round";
-  x.lineWidth = w;
-  x.strokeStyle = line;
-  x.stroke();
-  x.fillStyle = q;
-  x.fill();
+function inkFill(x: Ctx, a: string, b: string, _line: string, r: number, _w = 13) {
+  // o caminho corrente vira peça com relevo (o contexto guarda o caminho; a máscara sai de um recorte dele)
+  const t = x.getTransform(), [m, y] = cv(PX); y.setTransform(t), (y.fillStyle = "#fff"); const g = x as unknown as { __p?: Path2D }; void g;
+  const [k, z] = cv(PX); z.drawImage(x.canvas, 0, 0); // guarda o que já está pintado
+  x.save(), x.setTransform(1, 0, 0, 1, 0, 0), (x.globalCompositeOperation = "copy"), (x.fillStyle = "#0000"), x.fillRect(0, 0, PX, PX), x.restore(), x.save(), (x.shadowColor = "#0000"), (x.fillStyle = "#fff"), x.fill(), x.restore(), y.setTransform(1, 0, 0, 1, 0, 0), y.drawImage(x.canvas, 0, 0);
+  x.save(), x.setTransform(1, 0, 0, 1, 0, 0), (x.globalCompositeOperation = "copy"), x.drawImage(k, 0, 0), (x.globalCompositeOperation = "source-over"), relevo(x, (q) => q.drawImage(m, 0, 0), mix(a, b, 0.6), "joia", [], { barriga: Math.min(34, r * 0.5) }), x.restore();
 }
 function heart(x: Ctx, cx: number, cy: number, k: number, a: string, b: string, line: string) {
   x.save();
@@ -567,21 +508,7 @@ function heart(x: Ctx, cx: number, cy: number, k: number, a: string, b: string, 
   x.restore();
 }
 function arrowHead(x: Ctx, cx: number, cy: number, a: number, r: number, col: string) {
-  x.save();
-  x.translate(cx, cy);
-  x.rotate(a);
-  x.beginPath();
-  x.moveTo(r, 0);
-  x.lineTo(-r * 0.7, -r * 0.8);
-  x.lineTo(-r * 0.7, r * 0.8);
-  x.closePath();
-  x.lineWidth = 11;
-  x.lineJoin = "round";
-  x.strokeStyle = "#1a1006";
-  x.stroke();
-  x.fillStyle = col;
-  x.fill();
-  x.restore();
+  x.save(), x.translate(cx, cy), x.rotate(a), relevo(x, (y) => y.fill(new Path2D(`M${r} 0 L${-r * 0.7} ${-r * 0.8} L${-r * 0.34} 0 L${-r * 0.7} ${r * 0.8} Z`)), col, "ouro", [], { chanfro: 6, barriga: 10 }), x.restore();
 }
 function spear(x: Ctx, cx: number, cy: number, a: number, l: number, col: string, glowC: string) {
   x.save();
@@ -625,30 +552,9 @@ function note(x: Ctx, cx: number, cy: number, k: number, col: string) {
   x.restore();
 }
 function leafOf(x: Ctx, cx: number, cy: number, a: number, l: number, c1: string, c2: string) {
-  x.save();
-  x.translate(cx, cy);
-  x.rotate(a);
-  x.beginPath();
-  x.moveTo(0, 0);
-  x.bezierCurveTo(l * 0.34, -l * 0.25, l * 0.26, -l * 0.7, 0, -l);
-  x.bezierCurveTo(-l * 0.26, -l * 0.7, -l * 0.34, -l * 0.25, 0, 0);
-  const q = x.createLinearGradient(-l * 0.25, 0, l * 0.25, 0);
-  q.addColorStop(0, c1);
-  q.addColorStop(1, c2);
-  x.lineWidth = 13;
-  x.lineJoin = "round";
-  x.strokeStyle = "#0e2408";
-  x.stroke();
-  x.fillStyle = q;
-  x.fill();
-  x.lineWidth = 6;
-  x.strokeStyle = "#0e2408a0";
-  x.beginPath();
-  x.moveTo(0, 0);
-  x.lineTo(0, -l * 0.88);
-  for (let i = 1; i < 5; i++) for (const s of [-1, 1]) x.moveTo(0, -l * i * 0.17), x.lineTo(s * l * 0.15, -l * (i * 0.17 + 0.11));
-  x.stroke();
-  x.restore();
+  x.save(), x.translate(cx, cy), x.rotate(a);
+  const p = new Path2D(`M0 0 C${l * 0.34} ${-l * 0.25} ${l * 0.26} ${-l * 0.7} 0 ${-l} C${-l * 0.26} ${-l * 0.7} ${-l * 0.34} ${-l * 0.25} 0 0 Z`), n = [`M0 0 L0 ${-l * 0.9}`]; for (let i = 1; i < 6; i++) for (const s of [-1, 1]) n.push(`M0 ${-l * i * 0.145} Q${s * l * 0.09} ${-l * (i * 0.145 + 0.03)} ${s * l * 0.17} ${-l * (i * 0.145 + 0.13)}`);
+  relevo(x, (y) => y.fill(p), mix(c1, c2, 0.45), "couro", n, { barriga: l * 0.09, chanfro: 5, grao: 0.3 }); x.restore();
 }
 function netOf(x: Ctx) {
   x.save();
@@ -733,30 +639,30 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   voto(x) { backdrop(x, "#b88a2a", "#281804"); burst(x, C, 92, 260, 26, "#ffd86a", 6, false); glow(x, C, C - 40, 220, "#fff0b0", 0.6); put(x, arm("sword", 3, 0, 1.12, 0, 4)); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) slash(x, C + q * 6, C + 64, 150 - i * 30, q > 0 ? 0.1 : Math.PI * 0.62, q > 0 ? Math.PI * 0.38 : Math.PI * 0.9, 16, "#ffe9a0"); burst(x, C, 56, 80, 10, "#ffffff", 9); },
   "lanca-luz"(x) { backdrop(x, "#a8842a", "#201404"); glow(x, 250, 134, 210, "#ffcf5a", 0.6); spear(x, 346, 38, -Math.PI / 4, 440, "#fffbe8", "#ffcf4a"); burst(x, 340, 44, 60, 8, "#ffffff", 4); for (const [a, b] of [[120, 176], [210, 266]]) ringOf(x, a, b, 40, 7, "#ffe9a0", 0.45, -0.78); },
   manto(x) { backdrop(x, "#a8924a", "#1e1808"); glow(x, C, C, 230, "#fff4c8", 0.6); x.drawImage(inked(person(CLASS_APPEARANCE.sword, { chest: "couraca-cavaleiro", shoulders: "ombreiras-aco" }, { mood: "neutral", size: 0.98, dy: 0.02 }), 6), 0, 26); for (const q of [-1, 1]) for (let i = 0; i < 4; i++) slash(x, C + q * -30, C + 70, 200 - i * 22, q > 0 ? -1.2 : Math.PI + 0.05, q > 0 ? -0.05 : Math.PI + 1.2, 22, i % 2 ? "#fff8dc" : "#ffd86a"); burst(x, C, 44, 80, 10, "#ffffff", 4); },
-  "placas-sagradas"(x) { backdrop(x, "#7a7468", "#16130c"); glow(x, C, C, 220, "#ffe9a8", 0.5); put(x, model(geometryOf("shoulders-ferro")!, { pad: 1.1 })); burst(x, C, C + 10, 70, 8, "#ffe9a0", 3); },
+  "placas-sagradas"(x) { backdrop(x, "#7a7468", "#16130c"); glow(x, C, C, 220, "#ffe9a8", 0.5); put(x, veste("shoulders-ferro")); burst(x, C, C + 10, 70, 8, "#ffe9a0", 3); },
   assobio(x) { backdrop(x, "#4a8a5a", "#08180e"); put(x, turned(person(CLASS_APPEARANCE.bow, { chest: "chest-couro20" }, { mood: "shout", size: 0.74, yaw: 0.8, dx: -0.12, dy: 0.05 }), 0, 1, -24, 10), 6); for (let i = 0; i < 3; i++) slash(x, C + 6, C + 26, 76 + i * 44, -0.75, 0.55, 15, "#d8ffc8"); note(x, 300, 116, 1.1, "#f0ffe0"); note(x, 344, 60, 0.7, "#f0ffe0"); },
   ervas(x) { backdrop(x, "#4a7a2a", "#0c1a06"); glow(x, C, C, 210, "#c8ff8a", 0.45); leafOf(x, C - 8, C + 130, -0.5, 250, "#b8f06a", "#3a7a1a"); leafOf(x, C + 8, C + 130, 0.52, 250, "#9ae04a", "#2a6a1a"); leafOf(x, C, C + 140, 0, 290, "#d8ff9a", "#4a9a2a"); drop(x, 306, 300, 20, "#f0fff0", "#6ac84a", "#14280a"); burst(x, 86, 92, 46, 7, "#ffffff", 3); },
   "folego-arq"(x) { backdrop(x, "#3a7a92", "#051620"); eye(x, "#8ae8ff", "#1a6a9a", "#0a1c26"); reticle(x, 146, "#e8fcff", 10); burst(x, C, C - 6, 70, 8, "#ffffff", 5); },
   rede(x) { backdrop(x, "#7a6a42", "#181208"); glow(x, C, C, 200, "#e8d8a0", 0.35); netOf(x); },
-  "couro-leve"(x) { backdrop(x, "#7a5a34", "#180e06"); put(x, model(geometryOf("chest-couro20")!, { pad: 1.12 })); burst(x, 300, 92, 60, 8, "#fff0c0", 4); },
+  "couro-leve"(x) { backdrop(x, "#7a5a34", "#180e06"); put(x, veste("chest-couro20")); burst(x, 300, 92, 60, 8, "#fff0c0", 4); },
   "chamar-briga"(x) { backdrop(x, "#b0381a", "#260604"); burst(x, C, C, 250, 22, "#ff5a2a", 9, false); put(x, person(CLASS_APPEARANCE.axe, { shoulders: "shoulders-pele20", chest: "chest-pele20" }, { mood: "shout", size: 0.8, dy: 0.04 }), 6); for (const q of [-1, 1]) for (let i = 0; i < 2; i++) slash(x, C + q * 60, C + 10, 116 + i * 40, q > 0 ? -0.6 : Math.PI - 0.6, q > 0 ? 0.6 : Math.PI + 0.6, 22, "#ffb070"); },
   teimosia(x) { backdrop(x, "#a8541a", "#1e0a04"); burst(x, C, C, 240, 22, "#ff8a2a", 5, false); heart(x, C, C + 14, 2.6, "#ffc07a", "#c8301a", "#2a0804"); crackOf(x, C, C - 70, C + 96); for (const [a, b] of [[C - 78, C - 24], [C + 64, C + 34]]) stitch(x, a, b); },
-  arranque(x) { backdrop(x, "#a8602a", "#200c04"); for (let i = 0; i < 4; i++) trail(x, C + 10, C - 96 + i * 66, 0, 300, 26, i % 2 ? "#ffb060" : "#ff8a3a"); put(x, turned(model(geometryOf("shoulders-pele20")!, { pad: 1.3, yaw: 0.9 }), 0.1, 1.05, 20, 0)); slash(x, C - 20, C, 200, -0.85, 0.85, 56, "#ffd0a0"); burst(x, PX - 36, C, 88, 13, "#fff0d0", 4); },
+  arranque(x) { backdrop(x, "#a8602a", "#200c04"); for (let i = 0; i < 4; i++) trail(x, C + 10, C - 96 + i * 66, 0, 300, 26, i % 2 ? "#ffb060" : "#ff8a3a"); put(x, turned(veste("shoulders-pele20"), 0.1, 1.05, 20, 0)); slash(x, C - 20, C, 200, -0.85, 0.85, 56, "#ffd0a0"); burst(x, PX - 36, C, 88, 13, "#fff0d0", 4); },
   "totem-guerra"(x) { backdrop(x, "#982a20", "#1c0406"); burst(x, C, 110, 230, 20, "#ff5a3a", 7, false); put(x, model(totemGuerraGeo().rotateY(0.3), { pad: 1.08 })); },
-  peles(x) { backdrop(x, "#6a4a2a", "#160c06"); put(x, model(geometryOf("feet-pele20")!, { pad: 1.16, yaw: 0.7 })); burst(x, 92, 92, 54, 8, "#ffe0b0", 4); },
+  peles(x) { backdrop(x, "#6a4a2a", "#160c06"); put(x, veste("feet-pele20")); burst(x, 92, 92, 54, 8, "#ffe0b0", 4); },
   "contra-magia"(x) { backdrop(x, "#5a3a9a", "#0e0620"); for (let i = 0; i < 3; i++) { x.save(); x.globalAlpha = 0.9; ringOf(x, C + (i - 1) * 7, C + (i - 1) * 5, 150 - i * 38, 12 - i * 2, "#c89aff"); x.restore(); } crackOf(x, C + 8, 40, PX - 40); bolt(x, [[34, C + 92], [150, C + 20], [206, C + 46], [PX - 30, C - 104]], "#d8b0ff", 18); burst(x, C, C + 10, 130, 16, "#ffffff", 6); },
   "fonte-mana"(x) { backdrop(x, "#2a5aa8", "#050e24"); glow(x, C, C + 60, 220, "#7ab8ff", 0.6); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) slash(x, C + q * (30 + i * 26), C + 46 + i * 6, 118 - i * 12, q > 0 ? Math.PI * 1.02 : Math.PI * 1.45, q > 0 ? Math.PI * 1.55 : Math.PI * 1.98, 26 - i * 4, "#8ac8ff"); drop(x, C, 138, 48, "#e8f8ff", "#2a6ae8", "#06122e"); ringOf(x, C, 306, 146, 11, "#a8d8ff", 0.34); ringOf(x, C, 306, 84, 8, "#ffffff", 0.34); burst(x, 86, 84, 40, 6, "#ffffff", 3); },
   geada(x) { backdrop(x, "#3a7aa8", "#061422"); glow(x, C, C + 70, 210, "#c8f4ff", 0.6); x.save(); x.translate(C, 262); x.scale(1, 0.46); x.strokeStyle = "#e8fbff"; x.shadowColor = "#6ad0ff"; x.shadowBlur = 24; x.lineCap = "round"; for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.lineWidth = 13; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -178); x.moveTo(-40, -150); x.lineTo(0, -108); x.lineTo(40, -150); x.moveTo(-32, -92); x.lineTo(0, -58); x.lineTo(32, -92); x.stroke(); } x.restore(); shard(x, 118, 178, -0.16, 74, 24); shard(x, 262, 166, 0.2, 88, 28); shard(x, 190, 120, 0.02, 104, 32); },
   silencio(x) { backdrop(x, "#5a2a8a", "#0e041c"); glow(x, C, C, 210, "#b06aff", 0.5); ringOf(x, C, C, 158, 13, "#c89aff"); lips(x); },
-  "tecido-runico"(x) { backdrop(x, "#4a3a7a", "#0e0a1e"); glow(x, C, C, 210, "#b8a0ff", 0.45); put(x, model(geometryOf("chest-tecido20")!, { pad: 1.12 })); burst(x, 298, 96, 58, 8, "#e8d8ff", 4); },
-  corrida(x) { backdrop(x, "#a88a3a", "#1e1606"); for (let i = 0; i < 4; i++) trail(x, C - 10, C - 80 + i * 62, 0, 260, 22, "#ffe9a0"); put(x, turned(model(geometryOf("feet-couro20")!, { pad: 1.3, yaw: 1.2 }), -0.3, 1.05, 34, 0)); for (const [a, b, r] of [[54, 316, 44], [118, 336, 34]]) burst(x, a, b, r, 8, "#f0e0b0", a); },
+  "tecido-runico"(x) { backdrop(x, "#4a3a7a", "#0e0a1e"); glow(x, C, C, 210, "#b8a0ff", 0.45); put(x, veste("chest-tecido20")); burst(x, 298, 96, 58, 8, "#e8d8ff", 4); },
+  corrida(x) { backdrop(x, "#a88a3a", "#1e1606"); for (let i = 0; i < 4; i++) trail(x, C - 10, C - 80 + i * 62, 0, 260, 22, "#ffe9a0"); put(x, turned(veste("feet-couro20"), -0.3, 1.05, 34, 0)); for (const [a, b, r] of [[54, 316, 44], [118, 336, 34]]) burst(x, a, b, r, 8, "#f0e0b0", a); },
 
   // ================ Caçadora
   certeiro(x) { backdrop(x, "#b07a2a", "#241404"); trail(x, 250, 134, -Math.PI / 4, 300, 46, "#ffd07a"); dart(x, 312, 72, -Math.PI / 4, 300, 1.25); burst(x, 312, 72, 96, 12, "#ffe8b0", 4); },
   chuva(x) { backdrop(x, "#6a8a3a", "#10180a"); glow(x, C, PX - 60, 190, "#d8f0a0", 0.5); x.save(); x.strokeStyle = "#e0f5a8"; x.shadowColor = "#b8e060"; x.shadowBlur = 20; x.lineWidth = 9; x.beginPath(); x.ellipse(C, PX - 66, 158, 44, 0, 0, 7); x.stroke(); x.restore(); for (const [a, b, l] of [[92, 236, 190], [312, 226, 180], [152, 330, 230], [262, 334, 240], [206, 214, 170]]) dart(x, a, b, 1.32, l, 0.82); },
-  perna(x) { backdrop(x, "#8a744a", "#1e1508"); put(x, turned(model(geometryOf("feet-couro20")!, { pad: 1.3, yaw: 0.9 }), -0.1, 1, 12, 16)); dart(x, 232, 224, 0.62, 270, 1.05); burst(x, 236, 226, 60, 9, "#fff0c8", 5); },
+  perna(x) { backdrop(x, "#8a744a", "#1e1508"); put(x, turned(veste("feet-couro20"), -0.1, 1, 12, 16)); dart(x, 232, 224, 0.62, 270, 1.05); burst(x, 236, 226, 60, 9, "#fff0c8", 5); },
   perfurante(x) { backdrop(x, "#2f7a92", "#051620"); for (let i = 0; i < 3; i++) { x.save(); x.strokeStyle = i % 2 ? "#ffffff" : "#8fe8ff"; x.shadowColor = "#5ad0ff"; x.shadowBlur = 24; x.lineWidth = 13 - i * 2; x.beginPath(); x.ellipse(96 + i * 84, C, 24 + i * 2, 92 - i * 16, 0, 0, 7); x.stroke(); x.restore(); } trail(x, 260, C, 0, 270, 30, "#9fe8ff"); dart(x, 366, C, 0, 320, 1.3); },
-  recuo(x) { backdrop(x, "#4f8a4a", "#0a1c0e"); slash(x, C + 20, C + 90, 210, Math.PI * 1.08, Math.PI * 1.75, 46, "#c8f0a8"); put(x, turned(model(geometryOf("feet-couro10")!, { pad: 1.45, yaw: -0.9 }), 0.35, 1, -34, 40)); for (const y of [250, 296, 340]) trail(x, 330, y, Math.PI, 170, 12, "#d8ffc0"); },
+  recuo(x) { backdrop(x, "#4f8a4a", "#0a1c0e"); slash(x, C + 20, C + 90, 210, Math.PI * 1.08, Math.PI * 1.75, 46, "#c8f0a8"); put(x, turned(veste("feet-couro10"), 0.35, 1, -34, 40)); for (const y of [250, 296, 340]) trail(x, 330, y, Math.PI, 170, 12, "#d8ffc0"); },
   marca(x) { backdrop(x, "#a8502a", "#220a04"); x.drawImage(beastCut("lobo"), 0, 8); reticle(x, 128, "#ff8a4a", 14); },
   trio(x) { backdrop(x, "#a8642a", "#220e04"); for (const [a, b] of [[250, 60], [322, 128], [338, 236]]) trail(x, a - 40, b + 40, -Math.PI / 4, 210, 20, "#ffc880"); dart(x, 232, 66, -Math.PI / 4, 232, 0.95); dart(x, 332, 88, -Math.PI / 4, 300, 1.1); dart(x, 336, 206, -Math.PI / 4, 232, 0.95); },
   aguia(x) { backdrop(x, "#a8842a", "#1e1404"); burst(x, C, C, 210, 18, "#ffe07a", 5, false); eye(x, "#ffc83a", "#b8600a"); },
@@ -778,9 +684,9 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   "sede-guerra"(x) { backdrop(x, "#8a2420", "#1a0406"); glow(x, C, C, 220, "#ff4a3a", 0.5); put(x, arm("axe", 3, 0.75, 1.0, 20, 0)); drop(x, 128, 268, 56, "#ffb0a0", "#c01420", "#2a0406"); },
   frenesi(x) { backdrop(x, "#b8421a", "#260804"); put(x, arm("axe", 1, -0.72, 1.05, -20, 10)); put(x, arm("axe", 1, 0.72, 1.05, 20, 10)); for (const [a, b, c] of [[C - 120, C + 30, -0.9], [C + 60, C + 90, -2.2], [C - 20, C - 20, 0.6]]) slash(x, a, b, 190, c, c + 1.2, 34, "#ffb08a"); burst(x, C, C + 20, 110, 14, "#ffe0b0", 8); },
   "totem-brasa"(x) { backdrop(x, "#a8501a", "#1e0a04"); glow(x, C, 80, 200, "#ffa040", 0.8); put(x, turned(model(totemGeo().rotateY(0.35), { pad: 1.2 }), 0, 1, 0, 34)); for (const [a, b, r] of [[C, 52, 70], [C - 40, 84, 40], [C + 40, 80, 44]]) burst(x, a, b, r, 9, "#ffb84a", a); },
-  "pele-urso"(x) { backdrop(x, "#7a5a3a", "#180e06"); glow(x, C, C, 210, "#e8c090", 0.35); put(x, model(geometryOf("head-pele20")!, { pad: 1.12 })); },
+  "pele-urso"(x) { backdrop(x, "#7a5a3a", "#180e06"); glow(x, C, C, 210, "#e8c090", 0.35); put(x, veste("head-pele20")); },
   rugido(x) { backdrop(x, "#9a6a2a", "#1e1004"); for (let i = 0; i < 4; i++) slash(x, C - 60, C + 30, 150 + i * 46, -0.9, 0.8, 26 - i * 3, "#ffd890"); x.drawImage(turned(beastCut("urso"), 0, 1, -30, 6), 0, 0); },
-  casca(x) { backdrop(x, "#6a5a44", "#14100a"); put(x, model(geometryOf("shoulders-pele20")!, { pad: 1.12 })); },
+  casca(x) { backdrop(x, "#6a5a44", "#14100a"); put(x, veste("shoulders-pele20")); },
   "sangue-quente"(x) { backdrop(x, "#a82a1a", "#200404"); burst(x, C, C, 230, 20, "#ff6a2a", 4, false); glow(x, C, C, 190, "#ff5a2a", 0.6); x.save(); x.translate(C, C + 10); x.scale(2.7, 2.7); x.beginPath(); x.moveTo(0, 46); x.bezierCurveTo(-74, -2, -46, -54, 0, -22); x.bezierCurveTo(46, -54, 74, -2, 0, 46); const q = x.createRadialGradient(-14, -18, 4, 0, 0, 60); q.addColorStop(0, "#ffc0a0"); q.addColorStop(0.4, "#e8302a"); q.addColorStop(1, "#8a0a14"); x.lineWidth = 6; x.strokeStyle = "#2a0406"; x.stroke(); x.fillStyle = q; x.fill(); x.restore(); },
   machado(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("axe", 1, 0.72, 1.22)); },
   // ================ Clérigo
@@ -802,7 +708,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   expiacao(x) { backdrop(x, "#a8401e", "#200604"); glow(x, C, C, 210, "#ff9a5a", 0.6); heart(x, C, C + 8, 2.9, "#ffd8a8", "#d8401e", "#2a0604"); x.save(); x.fillStyle = "#fff3cc"; x.strokeStyle = "#5a1a04"; x.lineWidth = 9; x.lineJoin = "round"; x.beginPath(); for (const [a, b] of [[-13, -66], [13, -66], [13, -24], [48, -24], [48, 2], [13, 2], [13, 66], [-13, 66], [-13, 2], [-48, 2], [-48, -24], [-13, -24]]) x.lineTo(C + a, C + 6 + b); x.closePath(); x.stroke(); x.fill(); x.restore(); },
   devocao(x) { backdrop(x, "#3a7a5a", "#06160e"); glow(x, C, C, 220, "#a8ffc8", 0.55); put(x, model(geometryOf("sineta-bronze")!, { pad: 1.2 })); burst(x, 300, 84, 60, 8, "#ffffff", 4); },
   transbordo(x) { backdrop(x, "#9a7a2a", "#181004"); glow(x, C, 210, 200, "#ffe9a0", 0.6); for (const q of [-1, 1]) for (let i = 0; i < 2; i++) slash(x, C + q * (76 + i * 24), 214 + i * 40, 90 + i * 30, q > 0 ? -1.5 : Math.PI + 0.2, q > 0 ? -0.2 : Math.PI + 1.5, 26, "#fff0b0"); x.save(); x.beginPath(); x.moveTo(92, 168); x.lineTo(292, 168); x.quadraticCurveTo(288, 276, 212, 288); x.lineTo(212, 324); x.lineTo(258, 346); x.lineTo(126, 346); x.lineTo(172, 324); x.lineTo(172, 288); x.quadraticCurveTo(96, 276, 92, 168); x.closePath(); inkFill(x, "#ffe08a", "#a86a1a", "#2a1604", 170, 14); x.beginPath(); x.ellipse(C, 168, 100, 24, 0, 0, 7); x.lineWidth = 10; x.strokeStyle = "#2a1604"; x.stroke(); x.fillStyle = "#fffbe0"; x.fill(); x.restore(); burst(x, C, 130, 90, 10, "#ffffff", 4); },
-  "vestes-bentas"(x) { backdrop(x, "#8a7a5a", "#14100a"); glow(x, C, C, 210, "#fff0c8", 0.45); put(x, model(geometryOf("chest-tecido40~l")!, { pad: 1.1 })); burst(x, 298, 96, 50, 8, "#ffffff", 4); },
+  "vestes-bentas"(x) { backdrop(x, "#8a7a5a", "#14100a"); glow(x, C, C, 210, "#fff0c8", 0.45); put(x, veste("chest-tecido40~l")); burst(x, 298, 96, 50, 8, "#ffffff", 4); },
   baculo(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, arm("crozier", 50, 0.72, 1.25)); },
   sineta(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("sineta-ferro")!, { pad: 1.12 })); },
   // ================ Bardo
@@ -811,7 +717,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   acorde(x) { backdrop(x, "#b0602a", "#200c04"); glow(x, 60, C, 230, "#ffb06a", 0.7); for (let i = 0; i < 4; i++) slash(x, 20, C, 110 + i * 78, -0.62, 0.62, 34 - i * 5, i % 2 ? "#fff0c8" : "#ff9a4a"); for (let i = 0; i < 6; i++) { x.save(); x.strokeStyle = "#fff6dc"; x.lineWidth = 4 + i * 0.8; x.beginPath(); x.moveTo(20, 110 + i * 32); x.lineTo(364, 40 + i * 60); x.globalAlpha = 0.75; x.stroke(); x.restore(); } simb(x, "nota2", 262, 190, 130, "#ffffff", "#ff9a4a"); },
   desafino(x) { backdrop(x, "#7a8a1a", "#121604"); glow(x, C, C, 210, "#d8f04a", 0.55); for (let i = 0; i < 3; i++) { x.save(); x.strokeStyle = i ? "#e8ff8a" : "#1a2004"; x.lineWidth = i ? 9 - i * 2 : 20; x.lineJoin = "round"; x.beginPath(); for (let k = 0; k < 9; k++) x.lineTo(24 + k * 42, C + 96 + (k % 2 ? -34 : 34)); x.stroke(); x.restore(); } simb(x, "torta", C, C - 34, 230, "#f8ffd8", "#a8c82a"); },
   refrao(x) { backdrop(x, "#a83a5a", "#1e040c"); glow(x, C, C, 220, "#ffb0c0", 0.6); heart(x, C, C + 14, 2.7, "#ffd8e0", "#e0506e", "#3a0614"); simb(x, "nota2", C, C + 4, 150, "#fff4f6", "#ffd0da"); burst(x, 306, 84, 44, 7, "#ffffff", 3); },
-  "passo-danca"(x) { backdrop(x, "#a84a7a", "#1c0614"); glow(x, C, C, 220, "#ffc0e0", 0.55); for (let i = 0; i < 3; i++) slash(x, C, C + 90 - i * 78, 160 - i * 36, Math.PI * (0.1 + i * 0.7), Math.PI * (1.25 + i * 0.7), 34 - i * 7, i % 2 ? "#ffffff" : "#ffb0d8", 0.34); put(x, model(geometryOf("feet-couro40~d")!, { pad: 1.75 }), 7); },
+  "passo-danca"(x) { backdrop(x, "#a84a7a", "#1c0614"); glow(x, C, C, 220, "#ffc0e0", 0.55); for (let i = 0; i < 3; i++) slash(x, C, C + 90 - i * 78, 160 - i * 36, Math.PI * (0.1 + i * 0.7), Math.PI * (1.25 + i * 0.7), 34 - i * 7, i % 2 ? "#ffffff" : "#ffb0d8", 0.34); put(x, veste("feet-couro40~d"), 7); },
   bis(x) { backdrop(x, "#a88a2a", "#1c1404"); glow(x, C, C, 220, "#fff0a0", 0.65); simb(x, "bis", C, C, 270, "#fffbe0", "#e8b830"); burst(x, 84, 84, 50, 8, "#ffffff", 4); },
   pausa(x) { backdrop(x, "#4a5a7a", "#080c16"); glow(x, C, C, 200, "#d8e4f8", 0.5); for (const r of [168, 140]) ringOf(x, C, C, r, 7, "#c8d8f0"); simb(x, "fermata", C, C, 250, "#ffffff", "#9ab0d8"); },
   rufo(x) { backdrop(x, "#a8501e", "#200a02"); glow(x, C, C, 220, "#ff9a4a", 0.55); for (const r of [170, 134]) ringOf(x, C, C + 60, r, 14, "#ffc08a", 0.4); x.save(); x.beginPath(); x.moveTo(84, 146); x.lineTo(100, 306); x.quadraticCurveTo(C, 350, 284, 306); x.lineTo(300, 146); x.closePath(); inkFill(x, "#c8502a", "#7a2410", "#240a04", 150, 14); x.strokeStyle = "#f0d8a0"; x.lineWidth = 8; x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(92 + i * 40, i % 2 ? 320 : 168); x.stroke(); x.beginPath(); x.ellipse(C, 146, 110, 40, 0, 0, 7); x.lineWidth = 13; x.strokeStyle = "#240a04"; x.stroke(); x.fillStyle = "#f6e6c4"; x.fill(); x.restore(); burst(x, C, 138, 92, 11, "#fff0c0", 5); },
@@ -824,7 +730,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   ciranda(x) { backdrop(x, "#a88a1a", "#1a1402"); glow(x, C, C, 220, "#ffe070", 0.55); simb(x, "roda", C, C, 330, "#fffbe0", "#f0b820"); },
   ouvido(x) { backdrop(x, "#8a6a2a", "#161004"); glow(x, C, C, 200, "#ffe08a", 0.5); x.save(); x.beginPath(); x.moveTo(136, 330); x.bezierCurveTo(96, 250, 60, 90, 190, 62); x.bezierCurveTo(320, 44, 330, 200, 240, 236); x.bezierCurveTo(214, 252, 236, 330, 180, 344); x.bezierCurveTo(156, 350, 142, 344, 136, 330); x.closePath(); inkFill(x, "#f6cda4", "#c88a5a", "#3a1a0a", 180, 14); x.lineWidth = 13; x.lineCap = "round"; x.strokeStyle = "#8a4a2a"; x.beginPath(); x.moveTo(142, 196); x.bezierCurveTo(118, 100, 262, 74, 262, 156); x.bezierCurveTo(262, 206, 196, 196, 196, 250); x.stroke(); x.restore(); simb(x, "nota", 316, 116, 110, "#ffffff", "#ffc84a"); },
   contratempo(x) { backdrop(x, "#8a3a6a", "#180610"); glow(x, C, C, 210, "#ffb0d8", 0.5); for (const [i, q] of [[0, 70], [1, 152], [2, 234], [3, 316]]) simb(x, "nota3", q, i === 3 ? C - 34 : C + 26, i === 3 ? 190 : 110, i === 3 ? "#ffffff" : "#d8a0c0", i === 3 ? "#ff6ab8" : "#8a4a6a"); burst(x, 318, 158, 90, 9, "#ffd0ec", 4); },
-  "casaco-estrada"(x) { backdrop(x, "#7a5a3a", "#140c04"); glow(x, C, C, 200, "#e8c898", 0.4); put(x, model(geometryOf("chest-couro40~d")!, { pad: 1.1 })); },
+  "casaco-estrada"(x) { backdrop(x, "#7a5a3a", "#140c04"); glow(x, C, C, 200, "#e8c898", 0.4); put(x, veste("chest-couro40~d")); },
   alaude(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("alaude-ferro")!, { pad: 1.08 })); },
   flauta(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("flauta-bronze")!, { pad: 1.08 })); },
   // ================ Ladino: fundo escuro, risco fino e o losango da brecha
@@ -832,7 +738,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   arremate(x) { backdrop(x, "#8a1e1a", "#1a0302"); glow(x, C, C, 210, "#ff7a5a", 0.6); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i / 5) * Math.PI * 2; simb(x, "brecha", C + Math.cos(a) * 138, C + Math.sin(a) * 138, 92, "#ffe0d0", "#ff5a4a"); } simb(x, "adaga", C, C, 250, "#ffffff", "#ff8a6a"); },
   "leque-facas"(x) { backdrop(x, "#3e5a78", "#060c14"); glow(x, C, 330, 230, "#b8d4f4", 0.5); for (let i = 0; i < 5; i++) { x.save(); x.translate(C, 370); x.rotate((i - 2) * 0.42); simb(x, "adaga", 0, -205 - (i === 2 ? 16 : 0), 176, "#ffffff", "#8ab0dc"); x.restore(); } },
   areia(x) { backdrop(x, "#a87a3a", "#1c1004"); glow(x, C, C, 220, "#ffe0a0", 0.55); for (let i = 0; i < 70; i++) { const a = -0.55 + (i % 11) * 0.11, r = 60 + ((i * 53) % 270), k = 4 + ((i * 7) % 9); x.fillStyle = i % 3 ? "#e8c07a" : "#fff0c8"; x.beginPath(); x.arc(26 + Math.cos(a) * r, 300 + Math.sin(a - 0.35) * r, k, 0, 7); x.fill(); } simb(x, "olho", C + 40, C - 60, 210, "#fff8e8", "#d89a4a"); x.save(); x.strokeStyle = "#1c0c04"; x.lineWidth = 30; x.lineCap = "round"; x.beginPath(); x.moveTo(C - 50, 220); x.lineTo(C + 130, 44); x.stroke(); x.strokeStyle = "#ff6a3a"; x.lineWidth = 14; x.stroke(); x.restore(); },
-  "passo-costas"(x) { backdrop(x, "#3a4a7a", "#060814"); glow(x, C, C, 210, "#9ab0e8", 0.5); for (const [a, b, r, o] of [[96, 260, 60, 0.5], [150, 292, 74, 0.6], [86, 190, 44, 0.4], [214, 300, 52, 0.5]] as const) { x.save(); x.globalAlpha = o; const g = x.createRadialGradient(a, b, 4, a, b, r); g.addColorStop(0, "#8a92b8"), g.addColorStop(1, "#8a92b800"); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); x.restore(); } slash(x, C - 10, C + 40, 150, Math.PI * 1.0, Math.PI * 1.92, 32, "#c8d8ff"); put(x, model(geometryOf("feet-couro20~a")!, { pad: 1.7 }), 6); },
+  "passo-costas"(x) { backdrop(x, "#3a4a7a", "#060814"); glow(x, C, C, 210, "#9ab0e8", 0.5); for (const [a, b, r, o] of [[96, 260, 60, 0.5], [150, 292, 74, 0.6], [86, 190, 44, 0.4], [214, 300, 52, 0.5]] as const) { x.save(); x.globalAlpha = o; const g = x.createRadialGradient(a, b, 4, a, b, r); g.addColorStop(0, "#8a92b8"), g.addColorStop(1, "#8a92b800"); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); x.restore(); } slash(x, C - 10, C + 40, 150, Math.PI * 1.0, Math.PI * 1.92, 32, "#c8d8ff"); put(x, veste("feet-couro20~a"), 6); },
   cortina(x) { backdrop(x, "#5a4e78", "#0e0a18"); put(x, turned(person(CLASS_APPEARANCE.daggers, { head: "head-couro20", chest: "chest-couro20" }, { mood: "neutral", size: 0.78, dy: 0.05 }), 0, 1.05, 0, -10), 5); x.save(); for (const [i, a, b, t, g] of [[0, 96, 300, 300, 0.4], [2, 290, 292, 320, 2], [3, 190, 340, 380, 4], [1, 330, 190, 190, 1], [2, 50, 180, 180, 3]]) { x.save(), (x.globalAlpha = 0.92), x.translate(a, b), x.rotate(g), x.drawImage(tinge(i, i % 2 ? "#cfc6e2" : "#a498c0"), -t / 2, -t / 2, t, t), x.restore(); } x.restore(); },
   "corpo-mole"(x) { backdrop(x, "#2a7a6a", "#04140f"); glow(x, C, C, 220, "#b8f4e4", 0.5); for (let i = 0; i < 4; i++) slash(x, C + (i % 2 ? 18 : -18), 92 + i * 68, 130 - i * 6, i % 2 ? 0.2 : Math.PI + 0.2, i % 2 ? Math.PI - 0.2 : Math.PI * 2 - 0.2, 26, i % 2 ? "#ffffff" : "#8af0d8"); },
   gancho(x) { backdrop(x, "#7a5a34", "#140c04"); glow(x, C, C, 200, "#e8c898", 0.45); x.save(); x.lineCap = "round"; x.lineJoin = "round"; for (const [w, c0] of [[34, "#140a04"], [20, "#c8a06a"]] as const) { x.strokeStyle = c0; x.lineWidth = w; x.beginPath(); x.moveTo(24, 352); x.bezierCurveTo(120, 330, 90, 210, 190, 196); x.stroke(); } for (const [w, c0] of [[50, "#120c10"], [30, "#c8d0dc"]] as const) { x.strokeStyle = c0; x.lineWidth = w; x.beginPath(); x.moveTo(180, 206); x.lineTo(262, 118); x.moveTo(262, 118); x.bezierCurveTo(330, 60, 380, 170, 300, 214); x.moveTo(262, 118); x.bezierCurveTo(200, 40, 110, 70, 132, 138); x.stroke(); } x.restore(); },
@@ -846,8 +752,8 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   adaga(x) { backdrop(x, "#2e5a86", "#040a14"); glow(x, 264, 122, 200, "#b8e0ff", 0.65); for (let i = 0; i < 3; i++) slash(x, C - 14, C + 14, 150 - i * 34, i * 2.1 + 0.4, i * 2.1 + 1.9, 20 - i * 4, i % 2 ? "#ffffff" : "#8ac4f4"); for (const [a, k, o] of [[-70, 176, 0.3], [-20, 206, 0.5]] as const) { x.save(); x.globalAlpha = o; x.translate(C - 62 + (a + 70) * 0.9, C + 62 - (a + 70) * 0.9); x.rotate((a * Math.PI) / 180 - 0.5); simb(x, "adaga", 0, 0, k, "#a8d4ff", "#5a90c4"); x.restore(); } x.save(); x.translate(C + 34, C - 34); x.rotate(Math.PI / 4); simb(x, "adaga", 0, 0, 262, "#ffffff", "#8ac4f4"); x.restore(); },
   "hora-certa"(x) { backdrop(x, "#a87a22", "#1a1002"); glow(x, C, C, 220, "#ffd878", 0.65); simb(x, "ampulheta", C, C, 320, "#fffae0", "#f0b030"); },
   "pelas-costas"(x) { backdrop(x, "#4a3a7a", "#080414"); glow(x, C, C, 200, "#b8a0ff", 0.45); simb(x, "escudo", C - 34, C + 10, 250, "#c8c0e0", "#6a5a9a"); x.save(); x.translate(C + 62, C - 52); x.rotate(-2.2); simb(x, "adaga", 0, 0, 230, "#ffffff", "#b8a0ff"); x.restore(); burst(x, 176, 226, 56, 8, "#ffffff", 4); },
-  "mao-ligeira"(x) { backdrop(x, "#4a5a72", "#080c14"); glow(x, C, C, 200, "#d8e8ff", 0.45); for (let i = 0; i < 3; i++) { x.save(); x.globalAlpha = 0.35 + i * 0.32; put(x, model(geometryOf("hands-couro20~a")!, { pad: 1.35 + (2 - i) * 0.14 }), 4); x.restore(); } for (const [a, b] of [[300, 96], [326, 170]] as const) simb(x, "brecha", a, b, 82, "#ffffff", "#8ab4ec"); },
-  "couro-silencioso"(x) { backdrop(x, "#4a4658", "#0a0810"); glow(x, C, C, 200, "#a8a0c0", 0.4); put(x, model(geometryOf("chest-couro40~a")!, { pad: 1.1 })); },
+  "mao-ligeira"(x) { backdrop(x, "#4a5a72", "#080c14"); glow(x, C, C, 200, "#d8e8ff", 0.45); for (let i = 0; i < 3; i++) { x.save(); x.globalAlpha = 0.35 + i * 0.32; put(x, veste("hands-couro20~a"), 4); x.restore(); } for (const [a, b] of [[300, 96], [326, 170]] as const) simb(x, "brecha", a, b, 82, "#ffffff", "#8ab4ec"); },
+  "couro-silencioso"(x) { backdrop(x, "#4a4658", "#0a0810"); glow(x, C, C, 200, "#a8a0c0", 0.4); put(x, veste("chest-couro40~a")); },
   adagas(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("adagas-ferro")!, { pad: 1.08 })); },
   garras(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("garras-ferro")!, { pad: 1.08 })); },
   // ================ Mago
@@ -1041,7 +947,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   rasteira(x) {
     backdrop(x, "#8a744a", "#1e1508");
     glow(x, C, PX - 40, 200, "#e8d2a0", 0.45);
-    x.drawImage(inked(turned(model(geometryOf("feet-ferro")!, { pad: 1.3, yaw: 0.9 }), -0.34, 1, -14, -34), 7), 0, 0);
+    x.drawImage(inked(turned(veste("feet-ferro"), -0.34, 1, -14, -34), 2), 0, 0);
     slash(x, C, PX - 96, 176, 0.1, Math.PI * 0.96, 62, "#f2dcae", 0.34);
     for (const [a, b, r] of [[64, 316, 46], [322, 300, 54], [250, 348, 34]]) burst(x, a, b, r, 8, "#e8d2a0", a);
   },
@@ -1119,7 +1025,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   pele(x) {
     backdrop(x, "#5a6a7a", "#10151c");
     glow(x, C, C, 230, "#dfe8f4", 0.4);
-    x.drawImage(inked(model(geometryOf("chest-ferro")!, { pad: 1.16 }), 7), 0, 0);
+    x.drawImage(inked(veste("chest-ferro"), 2), 0, 0);
     x.save();
     x.globalCompositeOperation = "lighter";
     x.strokeStyle = "#e8f2ff";
@@ -1288,7 +1194,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   },
   armadura(x) {
     backdrop(x, "#4a5a78", "#0c1018");
-    x.drawImage(inked(model(geometryOf("chest-bronze")!, { pad: 1.1 }), 7), 0, 0);
+    x.drawImage(inked(veste("chest-bronze"), 2), 0, 0);
     glow(x, C - 50, C - 70, 110, "#fff4d0", 0.35);
   },
   montante(x) {
@@ -1531,7 +1437,7 @@ const icones = {
     if (g === "itens") {
       const ids = [...new Set(Object.keys(ITEM_TPL).map(iconOf)), "ouro", ...Object.keys(RECURSO), ...(Object.keys(FERRAMENTA) as OficioId[]).flatMap((of) => FERRAMENTA[of].map((_, i) => `ferr-${of}-${i + 1}`))];
       const a = atlas(so(ids).map((id) => {
-        const im = id === "ouro" ? inked(objeto(id), 6) : ladrilho(inked(objeto(id), 5), id), k = ITEM_TPL[id]?.engrave ?? (id.startsWith("bencao") ? "bencao" : id.startsWith("precisao") ? "acc" : null);
+        const im = id === "ouro" ? inked(objeto(id), 6) : ladrilho(ITEM_TPL[id]?.kind === "armor" ? objeto(id) : inked(objeto(id), 1.6), id), k = ITEM_TPL[id]?.engrave ?? (id.startsWith("bencao") ? "bencao" : id.startsWith("precisao") ? "acc" : null);
         if (k) rune(im.getContext("2d")!, k, ITEM_TPL[id]?.engrave ? RISCO[ENGRAVE[ITEM_TPL[id].engrave!]!.r] : undefined);
         if (id.endsWith("-medio")) dois(im.getContext("2d")!);
         return [id, im];
@@ -1542,7 +1448,7 @@ const icones = {
     if (g.startsWith("corte-")) {
       const cls = g.slice(6), suf = { paladino: "~p", clerigo: "~l", bardo: "~d", ladino: "~a" }[cls]!;
       const ids = Object.values(ITEM_TPL).filter((t) => t.kind === "armor" && (!t.classes || t.classes.includes(cls as "paladino")) && pecaDaClasse(CORTE_DE[suf], t.visual!) !== t.visual).map((t) => t.id);
-      const a = atlas(so(ids).map((id) => [id, ladrilho(inked(objeto(id, suf), 5), id)]), 104, 16);
+      const a = atlas(so(ids).map((id) => [id, ladrilho(objeto(id, suf), id)]), 104, 16);
       return { files: { [`${g}.webp`]: a.url }, index: a.index };
     }
     if (g === "golpes") {

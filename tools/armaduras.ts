@@ -19,104 +19,109 @@ export const materialDe = (id: string): Mat => (/-?(couro)(\d+)?$/.test(id) ? "c
 // ---------------------------------------------------------------- cor
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const hex = (v: number[]) => "#" + v.map((q) => Math.max(0, Math.min(255, Math.round(q))).toString(16).padStart(2, "0")).join("");
-const mix = (a: string, b: string, k: number) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * k)); };
-const luz = (c: string, k: number) => mix(c, "#fff3d6", k), som = (c: string, k: number) => mix(c, "#0f0b1c", k);
-const TRACO = "#0e0a0c", OSSO = "#e6d8b4";
+export const mix = (a: string, b: string, k: number) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * k)); };
+export const luz = (c: string, k: number) => mix(c, "#fff3d6", k);
+export const som = (c: string, k: number) => mix(c, "#0f0b1c", k);
+const OSSO = "#e6d8b4";
 
-// ---------------------------------------------------------------- pincel
+// ---------------------------------------------------------------- relevo
+// Cada camada vira uma chapa de verdade: a distância até a beira dá a altura (chanfro na quina, barriga no meio), a altura dá a inclinação, e a
+// inclinação dá a luz. Sem traço preto: quem separa uma peça da outra é a sombra que ela faz na de baixo.
 type P = Path2D | string;
 const path = (p: P) => (typeof p === "string" ? new Path2D(p) : p);
 let R = new Rng(1);
-const contorno = (x: Ctx, p: P, w = 9) => { x.save(), (x.lineJoin = "round"), (x.strokeStyle = TRACO), (x.lineWidth = w), x.stroke(path(p)), x.restore(); };
-const dentro = (x: Ctx, p: P, f: () => void) => { x.save(), x.clip(path(p)), f(), x.restore(); };
-// luz na beira de cima à esquerda, sombra na de baixo à direita: é o que dá grossura
-function volume(x: Ctx, p: P, k = 1, claro = "#fff6e0") {
-  const q = path(p);
-  dentro(x, q, () => {
-    x.lineJoin = "round";
-    (x.shadowColor = "#05030ccc"), (x.shadowBlur = 22), (x.shadowOffsetX = -9), (x.shadowOffsetY = -11), (x.strokeStyle = "#05030c"), (x.lineWidth = 8), (x.globalAlpha = 0.75 * k), x.stroke(q);
-    (x.shadowColor = claro), (x.shadowBlur = 5), (x.shadowOffsetX = 5), (x.shadowOffsetY = 6), (x.strokeStyle = "#0000"), (x.globalAlpha = 0.9 * k);
-    // fio de luz: o traço vai fora da vista, só a sombra clara dele entra
-    x.shadowOffsetX = 2005, (x.strokeStyle = claro), (x.lineWidth = 5), x.translate(-2000, 0), x.stroke(q);
-  });
+const T = 384, dentro = (x: Ctx, p: P, f: () => void) => { x.save(), x.clip(path(p)), f(), x.restore(); };
+const tela = () => { const c = document.createElement("canvas"); c.width = c.height = T; return [c, c.getContext("2d", { willReadFrequently: true })!] as const; };
+const RUIDO = (() => { const r = new Rng(77), g = Float32Array.from({ length: 64 * 64 }, () => r.range(-1, 1)); return (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), q = (m: number, n: number) => g[((n & 63) << 6) | (m & 63)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }; })();
+export type Tipo = "metal" | "ouro" | "couro" | "pano" | "osso" | "joia";
+interface Feito { chanfro: number; barriga: number; grao: number; passo: number }
+const FEITO: Record<Tipo, Feito> = { metal: { chanfro: 9, barriga: 27, grao: 0.2, passo: 21 }, ouro: { chanfro: 5, barriga: 4, grao: 0.15, passo: 9 }, couro: { chanfro: 8, barriga: 22, grao: 0.62, passo: 3.4 }, pano: { chanfro: 7, barriga: 18, grao: 0.35, passo: 2.6 }, osso: { chanfro: 4, barriga: 16, grao: 0.4, passo: 6 }, joia: { chanfro: 7, barriga: 30, grao: 0, passo: 9 } };
+// o que o metal reflete, de baixo (0) pra cima (1): chão morno, horizonte escuro, céu claro
+const reflexo = (t: number) => { const P0 = [[0, 0.5], [0.24, 0.62], [0.42, 0.2], [0.5, 0.16], [0.6, 0.55], [0.72, 1.05], [0.84, 1.5], [1, 0.95]]; for (let i = 1; i < P0.length; i++) if (t <= P0[i][0]) { const u = (t - P0[i - 1][0]) / (P0[i][0] - P0[i - 1][0]); return P0[i - 1][1] + (P0[i][1] - P0[i - 1][1]) * u * u * (3 - 2 * u); } return 0.95; };
+export function relevo(x: Ctx, desenha: (y: Ctx) => void, cor: string, tipo: Tipo, sulcos: string[] = [], o: Partial<Feito> = {}) {
+  const f = { ...FEITO[tipo], ...o }, [mc, m] = tela(), t = x.getTransform();
+  m.setTransform(t), (m.fillStyle = m.strokeStyle = "#fff"), desenha(m), m.setTransform(1, 0, 0, 1, 0, 0);
+  const M = m.getImageData(0, 0, T, T).data, D = new Float32Array(T * T), H = new Float32Array(T * T);
+  // distância até a beira (duas passadas)
+  for (let i = 0; i < D.length; i++) D[i] = M[i * 4 + 3] > 127 ? 1e4 : 0;
+  for (let j = 1; j < T; j++) for (let i = 1; i < T - 1; i++) { const k = j * T + i; if (D[k]) D[k] = Math.min(D[k], D[k - 1] + 1, D[k - T] + 1, D[k - T - 1] + 1.414, D[k - T + 1] + 1.414); }
+  let mx = 1; for (let j = T - 2; j >= 0; j--) for (let i = T - 2; i > 0; i--) { const k = j * T + i; if (D[k]) (D[k] = Math.min(D[k], D[k + 1] + 1, D[k + T] + 1, D[k + T + 1] + 1.414, D[k + T - 1] + 1.414)), D[k] < 1e3 && D[k] > mx && (mx = D[k]); }
+  for (let i = 0; i < D.length; i++) if (D[i]) { const u = 1 - Math.min(1, D[i] / f.chanfro), v = 1 - Math.min(1, D[i] / mx); H[i] = f.chanfro * 0.62 * Math.sqrt(1 - u * u) + f.barriga * Math.min(1, mx / 46) * Math.sqrt(1 - v * v); }
+  // vinco de pano, gravação no metal: rebaixa
+  if (sulcos.length) { const [, y] = tela(); y.setTransform(t), (y.lineCap = "round"), (y.strokeStyle = "#fff"); for (const [w, b, al] of tipo === "pano" ? [[24, 7, 0.55], [8, 2.5, 0.6]] : [[5, 1.2, 0.9]]) (y.lineWidth = w), (y.filter = `blur(${b}px)`), (y.globalAlpha = al), sulcos.forEach((q) => y.stroke(new Path2D(q))); const S = y.getImageData(0, 0, T, T).data, k = tipo === "pano" ? 15 : 5; for (let i = 0; i < H.length; i++) H[i] -= (S[i * 4 + 3] / 255) * k; }
+  // a crista do meio some num borrão; a quina fica
+  const borra = (r: number) => { const B = new Float32Array(T * T); for (const [dx, dy] of [[1, T], [T, 1]]) { for (let j = 0; j < T; j++) { let q = 0; const at = (i: number) => Math.max(0, Math.min(T - 1, i)) * dx + j * dy; for (let i = -r; i <= r; i++) q += H[at(i)]; for (let i = 0; i < T; i++) (B[i * dx + j * dy] = q / (2 * r + 1)), (q += H[at(i + r + 1)] - H[at(i - r)]); } H.set(B); } };
+  borra(tipo === "ouro" ? 1 : 2), borra(1);
+  const [oc, y] = tela(), im = y.createImageData(T, T), q = im.data, [cr, cg, cb] = rgb(cor), n0 = R.range(0, 60), met = tipo === "metal" || tipo === "ouro";
+  for (let j = 1; j < T - 1; j++) for (let i = 1; i < T - 1; i++) {
+    const k = j * T + i, a = M[k * 4 + 3]; if (!a) continue;
+    const g = f.grao, e = (p: number, r: number) => RUIDO(p / f.passo + n0, r / f.passo) * g;
+    let nx = -(H[k + 1] - H[k - 1]) * 0.5 - (e(i + 1, j) - e(i - 1, j)), ny = -(H[k + T] - H[k - T]) * 0.5 - (e(i, j + 1) - e(i, j - 1)), nz = 1; const l = Math.hypot(nx, ny, nz); (nx /= l), (ny /= l), (nz /= l);
+    const dif = Math.max(0, nx * -0.46 + ny * -0.6 + nz * 0.65), contra = Math.max(0, nx * 0.62 + ny * 0.52 + nz * 0.1), hs = Math.max(0, nx * -0.27 + ny * -0.36 + nz * 0.89);
+    // sombra geral de cima pra baixo: a peça tem um lado da luz e um lado do chão
+    const alto = 1.3 - 0.42 * (j / T) - 0.14 * (i / T); let v: number, br: number;
+    if (met) { const r = 0.5 - (2 * nz * ny) * 0.5; (v = (0.3 * dif + 0.2 + 0.72 * reflexo(Math.max(0, Math.min(1, r - nx * 0.16)))) * alto), (br = Math.pow(hs, 46) * (tipo === "ouro" ? 0.75 : 0.62) + Math.pow(hs, 9) * 0.12); }
+    else if (tipo === "couro") (v = (0.24 + 1.0 * dif) * alto), (br = Math.pow(hs, 22) * 0.24);
+    else if (tipo === "joia") (v = 0.42 + 0.62 * dif + 0.75 * contra), (br = Math.pow(hs, 60) * 0.95 + Math.pow(hs, 12) * 0.16); // vidro e pedra: a luz atravessa e acende do outro lado
+    else if (tipo === "osso") (v = (0.38 + 0.86 * dif) * alto), (br = Math.pow(hs, 30) * 0.3);
+    else (v = (0.3 + 0.95 * dif) * alto), (br = Math.pow(hs, 6) * 0.05);
+    const s = (c: number, quente: number, frio: number) => { const base = c * v; const esc = Math.max(0, 0.42 - v); return base + 255 * br * quente + contra * frio * (met ? 0.5 : 0.26) + esc * frio * 0.12; };
+    (q[k * 4] = s(cr, 1, 74)), (q[k * 4 + 1] = s(cg, 0.94, 96)), (q[k * 4 + 2] = s(cb, 0.8, 150)), (q[k * 4 + 3] = a);
+  }
+  y.putImageData(im, 0, 0);
+  // no desenho: sombra na camada de baixo, um fio da própria cor bem escura, e a peça
+  x.save(), x.setTransform(1, 0, 0, 1, 0, 0), (x.shadowColor = "#04020ae6"), (x.shadowBlur = tipo === "ouro" ? 6 : 15), (x.shadowOffsetX = tipo === "ouro" ? 2 : 4), (x.shadowOffsetY = tipo === "ouro" ? 3 : 8), x.drawImage(oc, 0, 0), x.restore();
+  void mc;
+  const w = tipo === "ouro" ? 1.2 : 2; x.save(), x.setTransform(1, 0, 0, 1, 0, 0), (x.globalCompositeOperation = "source-over");
+  const [bc, z] = tela(); for (let i = 0; i < 10; i++) z.drawImage(mc, Math.cos(i * 0.628) * w, Math.sin(i * 0.628) * w); (z.globalCompositeOperation = "source-in"), (z.fillStyle = som(cor, 0.86)), z.fillRect(0, 0, T, T), x.drawImage(bc, 0, 0), x.drawImage(oc, 0, 0), x.restore();
 }
-function chapa(x: Ctx, p: P, c: string, o: { x0?: number; y0?: number; x1?: number; y1?: number; brilho?: number; linha?: number } = {}) {
-  const q = path(p), { x0 = 60, y0 = 40, x1 = 320, y1 = 350, brilho = 1, linha = 9 } = o, g = x.createLinearGradient(x0, y0, x1, y1);
-  // metal: não escurece por igual; tem faixa clara, queda seca, e a luz que volta do chão
-  for (const [u, k] of [[0, luz(c, 0.5)], [0.16, luz(c, 0.78)], [0.27, luz(c, 0.22)], [0.45, som(c, 0.12)], [0.6, som(c, 0.5)], [0.72, som(c, 0.66)], [0.86, som(c, 0.32)], [1, som(c, 0.55)]] as [number, string][]) g.addColorStop(u, k);
-  contorno(x, q, linha), (x.fillStyle = g), x.fill(q);
-  dentro(x, q, () => {
-    // martelado e risco de uso
-    for (let i = 0; i < 46; i++) (x.globalAlpha = 0.07), (x.fillStyle = i % 2 ? "#ffffff" : "#000000"), x.beginPath(), x.ellipse(R.range(20, 364), R.range(20, 364), R.range(5, 20), R.range(4, 12), R.range(0, 3), 0, 7), x.fill();
-    for (let i = 0; i < 9; i++) { const a = R.range(20, 340), b = R.range(20, 340), l = R.range(10, 34); (x.globalAlpha = 0.3), (x.strokeStyle = i % 3 ? "#ffffff" : "#000000"), (x.lineWidth = 1.3), x.beginPath(), x.moveTo(a, b), x.lineTo(a + l, b - l * R.range(0.1, 0.9)), x.stroke(); }
-  });
-  volume(x, q, brilho);
+export const chapa = (x: Ctx, p: P, c: string, _o: object = {}, sulcos: string[] = []) => { relevo(x, (y) => y.fill(path(p)), c, "metal", sulcos); dentro(x, p, () => { for (let i = 0; i < 12; i++) { const a = R.range(20, 340), b = R.range(20, 340), l = R.range(8, 30); (x.globalAlpha = 0.22), (x.strokeStyle = i % 3 ? "#ffffff" : "#000000"), (x.lineWidth = 1.2), x.beginPath(), x.moveTo(a, b), x.lineTo(a + l, b - l * R.range(0.1, 0.9)), x.stroke(); } }); };
+export const couro = (x: Ctx, p: P, c: string, _w = 9) => relevo(x, (y) => y.fill(path(p)), c, "couro");
+export const pano = (x: Ctx, p: P, c: string, dobras: string[] = [], _w = 9) => relevo(x, (y) => y.fill(path(p)), c, "pano", dobras);
+// pele de bicho: fio por fio, das pontas de baixo pras de cima, do escuro pro claro. `ang`: pra onde o pelo cai
+export function pelo(x: Ctx, pts: [number, number][], c: string, r = 26, ang = Math.PI / 2, n = 5) {
+  const l: [number, number, number, number, number, number][] = [];
+  for (const [a, b] of pts) for (let i = 0; i < n * 11; i++) { const e = R.range(-1, 1); l.push([a + e * r * 0.75, b + R.range(-r * 0.75, r * 0.45), ang + e * 0.35 + R.range(-0.28, 0.28), r * R.range(0.75, 1.35), R.range(1.6, 3.6), R.range(0, 1)]); }
+  x.save(), (x.shadowColor = "#04020ad0"), (x.shadowBlur = 11), (x.shadowOffsetY = 6), (x.fillStyle = som(c, 0.72)); for (const [a, b] of pts) x.beginPath(), x.ellipse(a, b, r * 0.8, r * 0.72, 0, 0, 7), x.fill(); x.restore();
+  l.sort((p, q) => p[1] + p[5] * 9 - q[1] - q[5] * 9);
+  x.lineCap = "round";
+  for (const camada of [0, 1]) for (const [a, b, g, t, w, k] of l) { if (camada && k < 0.5) continue; const m = camada ? 0.62 : 1, dx = Math.cos(g) * t * m, dy = Math.sin(g) * t * m, cv = (k - 0.5) * t * 0.5; (x.strokeStyle = camada ? luz(c, 0.12 + 0.42 * (k - 0.5) * 2) : som(c, 0.6 - 0.42 * k)), (x.lineWidth = w * (camada ? 0.6 : 1.25)), (x.globalAlpha = camada ? 0.8 : 1), x.beginPath(), x.moveTo(a, b), x.quadraticCurveTo(a + dx * 0.5 - dy * 0.12 + cv * 0.3, b + dy * 0.5 + dx * 0.12, a + dx + cv * 0.2, b + dy), x.stroke(); }
+  x.globalAlpha = 1;
 }
-function couro(x: Ctx, p: P, c: string, linha = 9) {
-  const q = path(p), g = x.createLinearGradient(80, 40, 300, 350);
-  g.addColorStop(0, luz(c, 0.3)), g.addColorStop(0.35, c), g.addColorStop(0.75, som(c, 0.42)), g.addColorStop(1, som(c, 0.62));
-  contorno(x, q, linha), (x.fillStyle = g), x.fill(q);
-  dentro(x, q, () => { for (let i = 0; i < 230; i++) { const a = R.range(10, 374), b = R.range(10, 374), l = R.range(3, 12); (x.globalAlpha = R.range(0.05, 0.2)), (x.strokeStyle = i % 2 ? luz(c, 0.5) : som(c, 0.8)), (x.lineWidth = R.range(1, 3)), x.beginPath(), x.moveTo(a, b), x.quadraticCurveTo(a + l, b + R.range(-6, 6), a + l * 2, b + R.range(-8, 8)), x.stroke(); } });
-  volume(x, q, 0.72, luz(c, 0.7));
-}
-function pano(x: Ctx, p: P, c: string, dobras: string[] = [], linha = 9) {
-  const q = path(p), g = x.createLinearGradient(90, 40, 290, 360);
-  g.addColorStop(0, luz(c, 0.34)), g.addColorStop(0.4, c), g.addColorStop(1, som(c, 0.52));
-  contorno(x, q, linha), (x.fillStyle = g), x.fill(q);
-  dentro(x, q, () => {
-    x.lineCap = "round";
-    for (const d of dobras) { const k = path(d); for (const [w, a, cor, dx] of [[26, 0.3, som(c, 0.8), 5], [11, 0.5, som(c, 0.85), 2], [7, 0.5, luz(c, 0.6), -8]] as [number, number, string, number][]) x.save(), x.translate(dx, 0), x.filter = `blur(${w > 20 ? 7 : 2.5}px)`, (x.globalAlpha = a), (x.strokeStyle = cor), (x.lineWidth = w), x.stroke(k), x.restore(); }
-    for (let i = 0; i < 60; i++) { const a = R.range(0, 384); (x.globalAlpha = 0.05), (x.strokeStyle = i % 2 ? "#fff" : "#000"), (x.lineWidth = 1.5), x.beginPath(), x.moveTo(a, 0), x.lineTo(a + R.range(-30, 30), 384), x.stroke(); }
-  });
-  volume(x, q, 0.62, luz(c, 0.7));
-}
-// pele de bicho: tufo por tufo, de baixo pra cima, cada um com ponta clara. `ang`: pra onde o pelo cai
-function pelo(x: Ctx, pts: [number, number][], c: string, r = 26, ang = Math.PI / 2, n = 5) {
-  const tufo = (a: number, b: number, g: number, l: number, w: number, cor: string) => { x.save(), x.translate(a, b), x.rotate(g), (x.fillStyle = cor), x.beginPath(), x.moveTo(0, -w), x.quadraticCurveTo(l * 0.6, -w * 0.9, l, R.range(-3, 3)), x.quadraticCurveTo(l * 0.5, w, 0, w), x.fill(), x.restore(); };
-  const l: [number, number, number, number, number][] = [];
-  for (const [a, b] of pts) for (let i = 0; i < n; i++) l.push([a + R.range(-r * 0.6, r * 0.6), b + R.range(-r * 0.5, r * 0.5), ang + R.range(-0.7, 0.7), r * R.range(0.8, 1.5), r * R.range(0.18, 0.32)]);
-  for (const [a, b, g, t, w] of l) tufo(a, b, g, t + 6, w + 5, TRACO);
-  l.forEach(([a, b, g, t, w], i) => { const k = i / l.length; tufo(a, b, g, t, w, som(c, 0.5 - 0.35 * ((i * 7) % 5) / 5)), tufo(a - 1, b - 1, g, t * 0.8, w * 0.6, mix(c, luz(c, 0.45), ((i * 3) % 4) / 4)), k > 0.4 && i % 2 && tufo(a - 2, b - 2, g, t * 0.55, w * 0.25, luz(c, 0.7)); });
-}
-const linhaDe = (n: number, f: (u: number) => [number, number]) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
-// friso de metal: escuro, cor e fio de luz
-function friso(x: Ctx, p: P, c: string, w = 11) {
-  const q = path(p);
-  x.save(), (x.lineJoin = x.lineCap = "round");
-  for (const [k, cor, dx, dy] of [[w + 6, TRACO, 0, 0], [w, som(c, 0.45), 0, 0], [w * 0.62, c, -1, -1], [w * 0.24, luz(c, 0.75), -2, -2]] as [number, string, number, number][]) x.save(), x.translate(dx, dy), (x.lineWidth = k), (x.strokeStyle = cor), x.stroke(q), x.restore();
-  x.restore();
-}
-const risco = (x: Ctx, p: P, w = 4, a = 0.75, claro = true) => { const q = path(p); x.save(), (x.lineCap = "round"), (x.lineWidth = w), (x.globalAlpha = a), (x.strokeStyle = TRACO), x.stroke(q), claro && (x.translate(-2.5, 3), (x.lineWidth = w * 0.45), (x.globalAlpha = 0.5), (x.strokeStyle = "#fff4dc"), x.stroke(q)), x.restore(); };
-const bola = (x: Ctx, a: number, b: number, r: number, c: string) => { const g = x.createRadialGradient(a - r * 0.35, b - r * 0.4, r * 0.1, a, b, r); g.addColorStop(0, luz(c, 0.85)), g.addColorStop(0.45, c), g.addColorStop(1, som(c, 0.62)); (x.fillStyle = TRACO), x.beginPath(), x.arc(a, b, r + 3.5, 0, 7), x.fill(), (x.fillStyle = g), x.beginPath(), x.arc(a, b, r, 0, 7), x.fill(); };
-function gema(x: Ctx, a: number, b: number, r: number, c: string, aro: string) {
+export const linhaDe = (n: number, f: (u: number) => [number, number]) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
+// friso de metal: um tubo de verdade
+export const friso = (x: Ctx, p: P, c: string, w = 11) => { const [r, g, b] = rgb(c), couroSim = Math.max(r, g, b) < 150 && r > b; relevo(x, (y) => ((y.lineJoin = y.lineCap = "round"), (y.lineWidth = w * 0.92), y.stroke(path(p))), c, couroSim ? "couro" : "ouro", [], { chanfro: Math.max(2, w * 0.46), barriga: 0 }); };
+// gravação e emenda: linha funda, com um fio de luz do lado de baixo
+export const risco = (x: Ctx, p: P, w = 4, a = 0.75, claro = true) => { const q = path(p); x.save(), (x.lineCap = "round"), (x.filter = "blur(0.8px)"), (x.globalCompositeOperation = "multiply"), (x.lineWidth = w * 0.85), (x.globalAlpha = a * 0.85), (x.strokeStyle = "#2a2230"), x.stroke(q), claro && ((x.globalCompositeOperation = "screen"), x.translate(1.6, 2.2), (x.lineWidth = w * 0.42), (x.globalAlpha = 0.4), (x.strokeStyle = "#ffeccc"), x.stroke(q)), x.restore(); };
+export const bola = (x: Ctx, a: number, b: number, r: number, c: string) => { const g = x.createRadialGradient(a - r * 0.35, b - r * 0.4, r * 0.1, a, b, r); g.addColorStop(0, luz(c, 0.9)), g.addColorStop(0.35, c), g.addColorStop(0.8, som(c, 0.62)), g.addColorStop(1, som(c, 0.35)); x.save(), (x.shadowColor = "#000c"), (x.shadowBlur = 5), (x.shadowOffsetY = 3), (x.fillStyle = som(c, 0.85)), x.beginPath(), x.arc(a, b, r + 1.4, 0, 7), x.fill(), x.restore(), (x.fillStyle = g), x.beginPath(), x.arc(a, b, r, 0, 7), x.fill(); };
+export function gema(x: Ctx, a: number, b: number, r: number, c: string, aro: string) {
   bola(x, a, b, r * 1.42, aro);
   const g = x.createRadialGradient(a - r * 0.3, b + r * 0.45, r * 0.1, a, b, r * 1.1);
-  g.addColorStop(0, luz(c, 0.6)), g.addColorStop(0.5, c), g.addColorStop(1, som(c, 0.7)), (x.fillStyle = TRACO), x.beginPath(), x.arc(a, b, r + 2, 0, 7), x.fill(), (x.fillStyle = g), x.beginPath(), x.arc(a, b, r, 0, 7), x.fill();
+  g.addColorStop(0, luz(c, 0.6)), g.addColorStop(0.5, c), g.addColorStop(1, som(c, 0.7)), (x.fillStyle = som(aro, 0.85)), x.beginPath(), x.arc(a, b, r + 1.5, 0, 7), x.fill(), (x.fillStyle = g), x.beginPath(), x.arc(a, b, r, 0, 7), x.fill();
   (x.fillStyle = "#ffffffd8"), x.beginPath(), x.ellipse(a - r * 0.34, b - r * 0.4, r * 0.3, r * 0.17, -0.6, 0, 7), x.fill();
   x.save(), (x.globalCompositeOperation = "lighter"), (x.globalAlpha = 0.4); const h = x.createRadialGradient(a, b, r, a, b, r * 3); h.addColorStop(0, c), h.addColorStop(1, "#0000"), (x.fillStyle = h), x.fillRect(a - r * 3, b - r * 3, r * 6, r * 6), x.restore();
 }
 const pontos = (x: Ctx, l: [number, number][], c: string, r = 5) => l.forEach(([a, b]) => bola(x, a, b, r, c));
-function costura(x: Ctx, p: P, c = "#e8d2a0") { const q = path(p); x.save(), (x.lineCap = "round"), x.setLineDash([9, 8]), (x.lineWidth = 6), (x.strokeStyle = "#0a0608b0"), x.stroke(q), (x.lineWidth = 3), (x.strokeStyle = c), x.translate(-1, -1), x.stroke(q), x.restore(); }
+export function costura(x: Ctx, p: P, c = "#e8d2a0") { const q = path(p); x.save(), (x.lineCap = "round"), (x.globalAlpha = 0.55), (x.lineWidth = 3.4), (x.strokeStyle = "#0a0608"), (x.filter = "blur(1px)"), x.stroke(q), (x.filter = "none"), (x.globalAlpha = 0.9), x.setLineDash([7, 6]), (x.lineWidth = 2.2), (x.strokeStyle = mix(c, "#8a7050", 0.3)), x.translate(-0.6, -0.8), x.stroke(q), x.restore(); }
 // chifre, dente ou espinho: cone curvo de ponta
-function ponta(x: Ctx, a: number, b: number, g: number, l: number, w: number, c: string, curva = 0.4) {
+export function ponta(x: Ctx, a: number, b: number, g: number, l: number, w: number, c: string, curva = 0.4) {
   const p = new Path2D(); p.moveTo(0, -w), p.quadraticCurveTo(l * 0.6, -w * 1.1 - l * curva * 0.35, l, -l * curva), p.quadraticCurveTo(l * 0.62, w * 0.25 - l * curva * 0.2, 0, w), p.closePath();
-  x.save(), x.translate(a, b), x.rotate(g), contorno(x, p, 8);
-  const q = x.createLinearGradient(0, -w, 0, w); q.addColorStop(0, luz(c, 0.6)), q.addColorStop(0.45, c), q.addColorStop(1, som(c, 0.65)), (x.fillStyle = q), x.fill(p);
-  x.clip(p), (x.strokeStyle = som(c, 0.6)), (x.globalAlpha = 0.55), (x.lineWidth = 2.5); for (let i = 1; i < 5; i++) x.beginPath(), x.ellipse(l * i * 0.15, -l * curva * 0.05 * i, w * 0.28, w * 1.2, 0.1 * i, -1.6, 1.6), x.stroke();
+  x.save(), x.translate(a, b), x.rotate(g), relevo(x, (y) => y.fill(p), c, c === OSSO ? "osso" : "metal", [], { barriga: w * 0.9, chanfro: 3 });
+  x.clip(p), (x.strokeStyle = som(c, 0.6)), (x.globalAlpha = c === OSSO ? 0.4 : 0), (x.lineWidth = 1.6); for (let i = 1; i < 5; i++) x.beginPath(), x.ellipse(l * i * 0.15, -l * curva * 0.05 * i, w * 0.28, w * 1.2, 0.1 * i, -1.6, 1.6), x.stroke();
   x.restore();
 }
-function pluma(x: Ctx, a: number, b: number, g: number, l: number, w: number, c: string) {
+export function pluma(x: Ctx, a: number, b: number, g: number, l: number, w: number, c: string) {
   x.save(), x.translate(a, b), x.rotate(g);
   const p = new Path2D(`M0 0 C ${l * 0.2} ${-w * 1.5} ${l * 0.8} ${-w * 1.2} ${l} ${-w * 0.1} C ${l * 0.8} ${w * 0.9} ${l * 0.3} ${w} 0 0 Z`);
-  contorno(x, p, 8); const q = x.createLinearGradient(0, -w, l * 0.3, w); q.addColorStop(0, luz(c, 0.45)), q.addColorStop(0.5, c), q.addColorStop(1, som(c, 0.6)), (x.fillStyle = q), x.fill(p);
+  relevo(x, (y) => y.fill(p), c, "pano", [], { barriga: w * 0.5, chanfro: 4 });
   x.clip(p); for (let i = 0; i < 26; i++) { const u = i / 26; (x.globalAlpha = 0.45), (x.strokeStyle = i % 2 ? luz(c, 0.6) : som(c, 0.75)), (x.lineWidth = 2.2), x.beginPath(), x.moveTo(l * u, 0), x.lineTo(l * (u + 0.17), (i % 2 ? -1 : 1) * w * 1.1), x.stroke(); }
   (x.globalAlpha = 0.8), (x.strokeStyle = luz(c, 0.7)), (x.lineWidth = 3), x.beginPath(), x.moveTo(0, 0), x.quadraticCurveTo(l * 0.5, -w * 0.2, l, -w * 0.1), x.stroke(), x.restore();
 }
 const asa = (x: Ctx, a: number, b: number, s: number, c: string, k = 1) => { x.save(), x.translate(a, b), x.scale(s * k, k); for (let i = 4; i >= 0; i--) ponta(x, 0, i * 9, -1.05 + i * 0.27, 104 - i * 13, 12, mix(c, "#ffffff", 0.12 * i), 0.18); bola(x, 2, 18, 10, c), x.restore(); };
-const folha = (x: Ctx, a: number, b: number, g: number, l: number, c: string) => { x.save(), x.translate(a, b), x.rotate(g); const p = new Path2D(`M0 0 C ${l * 0.3} ${-l * 0.42} ${l * 0.8} ${-l * 0.3} ${l} 0 C ${l * 0.75} ${l * 0.3} ${l * 0.3} ${l * 0.36} 0 0 Z`); contorno(x, p, 7), (x.fillStyle = c), x.fill(p), volume(x, p, 0.6), risco(x, `M0 0 L ${l * 0.86} 0`, 2.5, 0.6), x.restore(); };
-const fivela = (x: Ctx, a: number, b: number, w: number, h: number, c: string) => { const p = `M${a - w} ${b - h} H${a + w} V${b + h} H${a - w} Z`; friso(x, p, c, 8), (x.strokeStyle = luz(c, 0.5)), (x.lineWidth = 5), x.beginPath(), x.moveTo(a - w, b), x.lineTo(a + w * 0.4, b), x.stroke(); };
+const folha = (x: Ctx, a: number, b: number, g: number, l: number, c: string) => { x.save(), x.translate(a, b), x.rotate(g); const p = new Path2D(`M0 0 C ${l * 0.3} ${-l * 0.42} ${l * 0.8} ${-l * 0.3} ${l} 0 C ${l * 0.75} ${l * 0.3} ${l * 0.3} ${l * 0.36} 0 0 Z`); relevo(x, (y) => y.fill(p), c, "couro", [], { barriga: l * 0.12, chanfro: 3, grao: 0.3 }), risco(x, `M0 0 L ${l * 0.86} 0`, 2.5, 0.7), x.restore(); };
+export const fivela = (x: Ctx, a: number, b: number, w: number, h: number, c: string) => { const p = `M${a - w} ${b - h} H${a + w} V${b + h} H${a - w} Z`; friso(x, p, c, 8), (x.strokeStyle = luz(c, 0.5)), (x.lineWidth = 5), x.beginPath(), x.moveTo(a - w, b), x.lineTo(a + w * 0.4, b), x.stroke(); };
 const corrente = (x: Ctx, l: [number, number][], c: string) => l.forEach(([a, b], i) => { x.save(), x.translate(a, b), x.rotate(i % 2 ? 0.5 : -0.4); friso(x, `M-9 0 A 9 ${i % 2 ? 5 : 7} 0 1 1 9 0 A 9 ${i % 2 ? 5 : 7} 0 1 1 -9 0`, c, 5), x.restore(); });
-const escuro = (x: Ctx, p: P) => { const q = path(p); contorno(x, q, 6); const g = x.createLinearGradient(0, 120, 0, 340); g.addColorStop(0, "#050307"), g.addColorStop(1, "#241a1c"), (x.fillStyle = g), x.fill(q), dentro(x, q, () => { (x.shadowColor = "#000"), (x.shadowBlur = 24), (x.lineWidth = 12), (x.strokeStyle = "#000"), x.stroke(q); }); };
+const escuro = (x: Ctx, p: P) => { const q = path(p); const g = x.createLinearGradient(0, 120, 0, 340); g.addColorStop(0, "#050307"), g.addColorStop(1, "#241a1c"), (x.fillStyle = g), x.fill(q), dentro(x, q, () => { (x.shadowColor = "#000"), (x.shadowBlur = 24), (x.lineWidth = 12), (x.strokeStyle = "#000"), x.stroke(q); }); };
 const espelha = (x: Ctx, f: () => void) => { f(), x.save(), x.translate(384, 0), x.scale(-1, 1), f(), x.restore(); };
 const ferrugem = (x: Ctx, p: P) => dentro(x, p, () => { for (let i = 0; i < 42; i++) (x.globalAlpha = R.range(0.1, 0.4)), (x.fillStyle = i % 3 ? "#8a4a22" : "#4a2412"), x.beginPath(), x.ellipse(R.range(50, 330), R.range(50, 350), R.range(4, 26), R.range(3, 15), R.range(0, 3), 0, 7), x.fill(); });
 
@@ -171,14 +176,14 @@ const CABECA: Record<Mat, Desenho> = {
     if (tem("gema")) gema(x, 193, 320, 14, g, c); else fivela(x, 193, 324, 13, 12, c);
   },
   pele({ x, a, b, c, g, j, tem }) {
-    if (j.v === 0 || tem("chifre")) espelha(x, () => ponta(x, 92, 170, Math.PI + 0.5, 104, 26, OSSO, -0.7));
+    const elmo = true; if (j.v !== 1 || tem("chifre")) espelha(x, () => ponta(x, 92, 170, Math.PI + 0.5, 104, 26, OSSO, -0.7));
     else espelha(x, () => (pelo(x, linhaDe(6, (u) => [96 + u * 26, 132 - Math.sin(u * 3.1) * 40 - u * 10]), a, 28, -1.9, 5), (x.fillStyle = som(a, 0.72)), x.beginPath(), x.moveTo(106, 134), x.lineTo(100, 74), x.lineTo(138, 112), x.fill()));
     const casco = "M86 224 C82 120 134 66 194 66 C256 66 306 120 302 224 Q194 262 86 224 Z";
-    j.v === 0 ? chapa(x, casco, mix(b, "#8a8f98", 0.55)) : couro(x, casco, a);
-    if (j.v !== 0) pelo(x, linhaDe(30, (u) => [108 + ((u * 7) % 1) * 172, 84 + u * 116]), a, 25, Math.PI / 2, 4);
+    elmo ? chapa(x, casco, mix(b, "#8a8f98", 0.6)) : couro(x, casco, a);
+    if (!elmo) pelo(x, linhaDe(30, (u) => [108 + ((u * 7) % 1) * 172, 84 + u * 116]), a, 25, Math.PI / 2, 4);
     else friso(x, "M194 68 V232", c, 13), pontos(x, [[194, 100], [194, 140], [194, 180], [130, 176], [258, 176]], c, 7);
-    pelo(x, linhaDe(15, (u) => [78 + u * 232, 226 + Math.sin(u * Math.PI) * 26]), mix(a, "#fff2dc", j.v ? 0.28 : 0.05), 30, Math.PI / 2, 6);
-    espelha(x, () => pelo(x, linhaDe(7, (u) => [92 + u * 8, 244 + u * 76]), a, 27, Math.PI / 2, 5));
+    pelo(x, linhaDe(15, (u) => [78 + u * 232, 226 + Math.sin(u * Math.PI) * 26]), mix(a, "#fff2dc", elmo ? 0.08 : 0.28), 30, Math.PI / 2, 6);
+    espelha(x, () => pelo(x, linhaDe(6, (u) => [96 + u * 12, 244 + u * 58]), a, 25, Math.PI / 2, 5));
     if (tem("dente") || j.v === 1) for (let i = -2; i <= 2; i++) ponta(x, 194 + i * 34, 246 + (2 - Math.abs(i)) * 9, Math.PI / 2, 40 - Math.abs(i) * 5, 9, OSSO, 0);
     if (tem("espinho")) for (let i = -1; i <= 1; i++) ponta(x, 194 + i * 54, 82 + Math.abs(i) * 18, -Math.PI / 2 + i * 0.4, 52, 13, OSSO, 0);
     if (tem("gema")) gema(x, 194, 210, 15, g, c); if (tem("pena")) pluma(x, 292, 220, 1.2, 116, 17, b), pluma(x, 282, 226, 1.5, 100, 15, luz(b, 0.3)); if (tem("folha")) folha(x, 284, 226, 0.9, 70, "#6f9a48");
@@ -249,42 +254,42 @@ const PEITO: Record<Mat, Desenho> = {
     if (tem("folha")) espelha(x, () => folha(x, 134, 126, 2.7, 46, "#6f9a48")); if (tem("pena")) espelha(x, () => pluma(x, 104, 80, 2.7, 70, 13, luz(b, 0.35))); if (tem("asa") || tem("coroa")) espelha(x, () => asa(x, 104, 62, -1, luz(c, 0.3), 0.55)); if (tem("espinho") || tem("chifre")) espelha(x, () => ponta(x, 96, 70, -2.3, 56, 12, tem("chifre") ? OSSO : c, 0.3)); if (tem("corrente")) corrente(x, linhaDe(9, (u) => [122 + u * 140, 172 + Math.sin(u * 3.14) * 22]), "#9aa2ac");
   },
 };
-// uma ombreira só, grande, em três quartos: é a vista que mostra que é ombreira (aba do pescoço, cúpula e lâminas descendo no braço)
+// ombreira: cúpula, aba do pescoço e lâminas em arco, abertas pro braço
+const CUPULA = "M56 222 C44 122 118 46 214 46 C306 46 362 114 358 216 C322 184 266 172 210 178 C150 184 98 200 56 222 Z", LAMINA = "M60 220 C100 198 150 182 210 176 C266 170 322 182 358 214 L352 262 C316 232 262 222 210 228 C156 234 112 246 78 266 Z", BEIRA = "M58 220 C100 198 150 182 210 176 C266 170 322 182 357 214", PE_L = "M78 264 C112 244 156 232 210 226 C262 220 316 230 351 260";
+// lâminas de baixo pra cima, cada uma menor e mais pra fora
+const laminas = (x: Ctx, n: number, f: (i: number) => void) => { for (let i = n - 1; i >= 0; i--) x.save(), x.translate(8 + i * 11, i * 39), x.scale(1 - i * 0.06, 1), f(i), x.restore(); };
 const OMBRO: Record<Mat, Desenho> = {
   placas({ x, a, b, c, g, j, tem }) {
-    if (tem("pluma")) for (let i = 0; i < 3; i++) pluma(x, 118, 106, -2.2 + i * 0.3, 104, 20, i % 2 ? b : som(b, 0.15));
-    if (tem("asa")) asa(x, 92, 92, -1, luz(c, 0.3), 0.9);
-    for (let i = 2; i >= 0; i--) { const y = 206 + i * 38, l = 96 - i * 16; chapa(x, `M${l} ${y} C${l + 60} ${y + 42} ${270 - i * 6} ${y + 46} ${336 - i * 8} ${y - 6} L${344 - i * 14} ${y + 40} C${276 - i * 8} ${y + 94} ${l + 66} ${y + 92} ${l + 10} ${y + 46} Z`, mix(a, "#000000", 0.05 * i), { x0: 70, y0: y - 20, x1: 330, y1: y + 110 }), j.t > 1 && friso(x, `M${l + 12} ${y + 46} C${l + 66} ${y + 90} ${276 - i * 8} ${y + 92} ${342 - i * 14} ${y + 38}`, c, 8), pontos(x, [[l + 34, y + 36], [310 - i * 10, y + 30]], luz(c, 0.15), 5.5); }
-    const cup = "M52 176 C54 88 134 42 214 52 C300 62 356 130 352 214 C290 262 150 268 84 226 C62 212 52 196 52 176 Z";
-    if (tem("espinho")) for (const [p, q, r, l] of [[140, 74, -2.05, 74], [218, 60, -1.5, 86], [294, 96, -0.9, 72]]) ponta(x, p, q, r, l, 18, luz(a, 0.2), 0.08);
-    if (tem("chifre")) ponta(x, 176, 72, -1.9, 128, 27, OSSO, 0.6);
-    chapa(x, cup, a), tem("ferrugem") && ferrugem(x, cup);
-    // aba que protege o pescoço
-    chapa(x, "M52 178 C40 120 70 70 122 50 C108 86 106 138 122 184 C98 200 70 196 52 178 Z", mix(a, "#ffffff", 0.08), { x0: 40, y0: 40, x1: 150, y1: 210, linha: 7 });
-    friso(x, "M84 226 C150 268 290 262 352 214", c, j.t > 0 ? 14 : 8), j.t > 1 && friso(x, "M122 52 C106 92 106 140 122 184", c, 9); if (j.v === 2) friso(x, "M152 200 C164 130 214 92 276 92", c, 8), friso(x, "M196 214 C206 164 244 134 304 132", c, 6); else risco(x, "M206 54 C196 110 198 180 212 248", 5);
-    tem("gema") || tem("coroa") ? gema(x, 226, 164, 24, g, c) : j.t && bola(x, 226, 168, 16, c); pontos(x, [[78, 172], [330, 186], [150, 226], [290, 226]], luz(c, 0.15), 6); if (tem("corrente")) corrente(x, linhaDe(10, (u) => [128 + u * 190, 200 + Math.sin(u * 3.14) * 40]), "#9aa2ac");
+    if (tem("pluma")) for (let i = 0; i < 3; i++) pluma(x, 118, 96, -2.2 + i * 0.3, 104, 20, i % 2 ? b : som(b, 0.15));
+    if (tem("asa")) asa(x, 92, 104, -1, luz(c, 0.3), 0.9);
+    laminas(x, 3, (i) => (chapa(x, LAMINA, mix(a, "#000000", 0.06 * i)), (j.t > 1 || i === 2) && friso(x, PE_L, c, 8), pontos(x, [[96, 232], [326, 224]], luz(c, 0.1), 5)));
+    if (tem("espinho")) for (const [p, q, r, l] of [[136, 74, -2.05, 74], [214, 54, -1.55, 88], [294, 80, -1.0, 72]]) ponta(x, p, q, r, l, 19, luz(a, 0.15), 0.05);
+    if (tem("chifre")) ponta(x, 176, 66, -1.9, 124, 27, OSSO, 0.6);
+    chapa(x, CUPULA, a), tem("ferrugem") && ferrugem(x, CUPULA), chapa(x, "M56 222 C44 122 104 52 178 48 C146 82 128 134 132 188 C104 196 78 208 56 222 Z", mix(a, "#ffffff", 0.06));
+    friso(x, BEIRA, c, j.t > 0 ? 14 : 9), j.t > 1 && friso(x, "M178 50 C146 84 128 134 132 188", c, 9); if (j.v === 2) friso(x, "M170 172 C176 116 226 84 286 92", c, 7), friso(x, "M214 170 C220 134 252 114 306 120", c, 5); else risco(x, "M252 52 C262 90 266 132 262 172", 5);
+    tem("gema") || tem("coroa") ? gema(x, 226, 118, 24, g, c) : j.t && bola(x, 214, 118, 15, c); pontos(x, [[82, 190], [340, 178]], luz(c, 0.15), 6); if (tem("corrente")) corrente(x, linhaDe(10, (u) => [132 + u * 190, 148 + Math.sin(u * 3.14) * 34]), "#9aa2ac");
   },
   couro({ x, a, b, c, g, j, tem }) {
-    for (let i = 3; i >= 0; i--) { const y = 116 + i * 56, l = 62 + i * 12, r = 336 - i * 10; couro(x, `M${l} ${y} C${l + 40} ${y + 34} ${r - 60} ${y + 34} ${r} ${y - 8} L${r + 6} ${y + 46} C${r - 50} ${y + 100} ${l + 60} ${y + 104} ${l - 4} ${y + 54} Z`, mix(a, i % 2 && j.v ? b : "#000000", i % 2 && j.v ? 0.5 : 0.04 * i)), costura(x, `M${l + 14} ${y + 52} C${l + 64} ${y + 86} ${r - 56} ${y + 84} ${r - 10} ${y + 40}`, luz(a, 0.6)); }
-    const cup = "M52 142 C70 70 146 38 214 50 C286 60 340 100 346 158 C286 206 130 210 52 142 Z"; if (tem("espinho")) for (const [p, q, r] of [[150, 64, -1.9], [222, 58, -1.45], [288, 88, -0.95]]) ponta(x, p, q, r, 58, 14, OSSO, 0.05); if (tem("chifre")) ponta(x, 170, 66, -2, 110, 22, OSSO, 0.55);
-    couro(x, cup, mix(a, "#ffffff", 0.06)), costura(x, "M72 138 C92 88 150 62 212 70 C270 78 314 108 324 148", luz(a, 0.6)), friso(x, "M196 48 C184 110 186 220 200 330", mix("#4a2c18", b, 0.25), 25), fivela(x, 193, 232, 21, 20, c), pontos(x, [[192, 92], [189, 142], [190, 186], [196, 286]], c, 6);
-    j.t > 1 && friso(x, "M52 142 C130 210 286 206 346 158", c, 8); if (tem("gema")) gema(x, 264, 130, 17, g, c); if (tem("pena")) pluma(x, 262, 140, 0.9, 130, 19, luz(b, 0.35)), pluma(x, 244, 146, 1.2, 116, 17, b); if (tem("folha")) for (const [p, q, r] of [[262, 118, 0.5], [250, 130, 1.1], [270, 106, -0.1]]) folha(x, p, q, r, 78, r > 0.8 ? "#8ab85a" : "#6f9a48"); if (tem("asa")) asa(x, 96, 92, -1, luz(c, 0.2), 0.75); if (tem("corrente")) corrente(x, linhaDe(9, (u) => [214 + u * 110, 176 + Math.sin(u * 3.14) * 40]), "#9aa2ac");
+    laminas(x, 3, (i) => (couro(x, LAMINA, mix(a, i % 2 && j.v ? b : "#000000", i % 2 && j.v ? 0.45 : 0.08 * i)), costura(x, "M88 252 C118 234 160 222 210 216 C262 210 312 220 344 246", luz(a, 0.55)), pontos(x, [[100, 226], [322, 220]], c, 5)));
+    if (tem("espinho")) for (const [p, q, r] of [[138, 72, -2], [212, 52, -1.55], [288, 74, -1.05]]) ponta(x, p, q, r, 60, 15, OSSO, 0.05); if (tem("chifre")) ponta(x, 170, 62, -2, 106, 22, OSSO, 0.55);
+    couro(x, CUPULA, mix(a, "#ffffff", 0.05)), costura(x, "M76 196 C78 122 134 64 212 62 C290 62 338 114 342 188", luz(a, 0.55)), couro(x, "M178 47 C156 90 148 140 152 186 L196 180 C192 134 198 88 214 46 Z", mix(a, j.v ? b : "#000000", 0.35)), costura(x, "M188 56 C170 96 160 140 163 180", luz(a, 0.5));
+    friso(x, BEIRA, j.t > 1 ? c : mix("#4a2c18", b, 0.25), j.t > 1 ? 11 : 15), fivela(x, 252, 122, 17, 16, c), friso(x, "M270 122 L330 140", mix("#4a2c18", b, 0.25), 15), pontos(x, [[92, 190], [334, 184]], c, 6);
+    if (tem("gema")) gema(x, 182, 122, 18, g, c); if (tem("pena")) pluma(x, 262, 130, 0.9, 130, 19, luz(b, 0.35)), pluma(x, 244, 136, 1.2, 116, 17, b); if (tem("folha")) for (const [p, q, r] of [[258, 108, 0.5], [246, 120, 1.1], [266, 96, -0.1]]) folha(x, p, q, r, 78, r > 0.8 ? "#8ab85a" : "#6f9a48"); if (tem("asa")) asa(x, 100, 104, -1, luz(c, 0.2), 0.75); if (tem("corrente")) corrente(x, linhaDe(9, (u) => [214 + u * 110, 150 + Math.sin(u * 3.14) * 40]), "#9aa2ac");
   },
   pele({ x, a, b, c, g, j, tem }) {
-    if (tem("chifre")) ponta(x, 150, 96, -2.15, 122, 26, OSSO, 0.55); if (tem("espinho")) for (const [p, q, r] of [[130, 90, -2.1], [206, 72, -1.55], [282, 100, -0.95]]) ponta(x, p, q, r, 70, 17, OSSO, 0.1);
-    couro(x, "M70 240 C120 292 280 290 330 226 L322 308 C274 356 128 358 84 312 Z", mix(b, "#5a3a22", 0.55)), costura(x, "M92 302 C140 338 268 336 312 292");
-    for (let k = 0; k < 5; k++) pelo(x, linhaDe(13 - k, (u) => [62 + k * 9 + u * (268 - k * 14), 226 - k * 38 + Math.sin(u * Math.PI) * 30]), mix(a, "#fff2dc", k * 0.075), 36, Math.PI / 2 + 0.1, 5);
-    friso(x, "M98 116 C160 176 240 236 318 262", mix("#4a2c18", b, 0.25), 22), costura(x, "M106 124 C164 180 240 234 310 256"), tem("gema") ? gema(x, 204, 196, 21, g, c) : bola(x, 204, 196, 23, c), pontos(x, [[140, 150], [270, 236]], c, 7);
-    if (tem("dente") || j.v === 1) for (let i = 0; i < 6; i++) ponta(x, 104 + i * 40, 262 + Math.sin((i / 5) * 3.1) * 26, Math.PI / 2, 52, 11, OSSO, 0.05); if (tem("pena")) pluma(x, 260, 236, 1.0, 126, 19, luz(b, 0.3)), pluma(x, 240, 240, 1.3, 116, 17, b); if (tem("folha")) folha(x, 230, 210, 0.7, 84, "#6f9a48"); if (tem("asa")) asa(x, 112, 100, -1, luz(c, 0.2), 0.75); if (tem("corrente")) corrente(x, linhaDe(10, (u) => [104 + u * 190, 286 + Math.sin(u * 3.14) * 34]), "#9aa2ac");
+    if (tem("chifre")) ponta(x, 150, 90, -2.15, 118, 26, OSSO, 0.55); if (tem("espinho")) for (const [p, q, r] of [[136, 84, -2.1], [212, 62, -1.55], [290, 88, -1]]) ponta(x, p, q, r, 66, 17, OSSO, 0.1);
+    laminas(x, 2, () => (couro(x, LAMINA, mix(b, "#5a3a22", 0.55)), costura(x, "M88 252 C118 234 160 222 210 216 C262 210 312 220 344 246")));
+    couro(x, CUPULA, mix(a, "#000000", 0.25)); for (let k = 0; k < 4; k++) pelo(x, linhaDe(9 - k, (u) => { const w = -2.95 + u * 2.76, r = 150 - k * 34; return [208 + Math.cos(w) * r, 208 + Math.sin(w) * r * 1.02 + (k ? 0 : 6)]; }), mix(a, "#fff2dc", k * 0.07), 33, Math.PI / 2 + 0.05, 5);
+    friso(x, "M70 158 C140 128 262 128 350 176", mix("#4a2c18", b, 0.25), 19), costura(x, "M78 156 C144 130 260 130 342 172"), tem("gema") ? gema(x, 208, 138, 21, g, c) : bola(x, 208, 138, 21, c), pontos(x, [[122, 138], [292, 146]], c, 7);
+    if (tem("dente") || j.v === 1) for (let i = 0; i < 6; i++) ponta(x, 100 + i * 46, 214 - Math.sin((i / 5) * 3.1) * 20, Math.PI / 2, 50, 11, OSSO, 0.05); if (tem("pena")) pluma(x, 262, 160, 1.0, 126, 19, luz(b, 0.3)), pluma(x, 242, 164, 1.3, 116, 17, b); if (tem("folha")) folha(x, 230, 150, 0.7, 84, "#6f9a48"); if (tem("asa")) asa(x, 112, 100, -1, luz(c, 0.2), 0.75); if (tem("corrente")) corrente(x, linhaDe(10, (u) => [104 + u * 200, 168 + Math.sin(u * 3.14) * 34]), "#9aa2ac");
   },
   tecido({ x, a, b, c, g, j, tem }) {
-    if (tem("asa") || tem("coroa")) asa(x, 116, 96, -1, luz(c, 0.3), 0.95); if (tem("chifre") || tem("espinho")) ponta(x, 160, 74, -1.95, 104, 20, tem("chifre") ? OSSO : c, 0.5);
-    // franja
-    for (let i = 0; i < 13; i++) { const u = i / 12, p = 72 + u * 258, q = 282 + Math.sin(u * Math.PI) * 44; friso(x, `M${p} ${q - 12} l${(u - 0.5) * 8} 44`, i % 2 ? c : som(c, 0.2), 9); }
-    pano(x, "M54 178 C60 90 138 46 214 54 C300 62 350 128 346 214 C348 244 344 268 336 292 C268 344 130 342 68 296 C56 262 52 220 54 178 Z", a, ["M130 84 C108 160 108 240 124 318", "M206 62 C196 150 198 240 206 330", "M276 90 C290 160 290 236 278 316"]);
-    pano(x, "M74 146 C92 80 150 48 214 56 C286 62 330 104 338 164 C272 210 136 208 74 146 Z", j.v ? b : mix(a, "#ffffff", 0.12), ["M160 74 C150 110 150 150 158 186", "M250 74 C262 110 262 150 254 186"], 7), friso(x, "M74 146 C136 208 272 210 338 164", c, j.t > 1 ? 14 : 9), friso(x, "M66 286 C130 336 268 336 336 284", c, j.t ? 14 : 8);
-    if (j.t > 0) for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6, p = 82 + u * 240, q = 250 + Math.sin(u * Math.PI) * 38; (x.fillStyle = luz(c, 0.2)), (x.strokeStyle = TRACO), (x.lineWidth = 3), x.beginPath(), x.moveTo(p, q - 13), x.lineTo(p + 9, q), x.lineTo(p, q + 13), x.lineTo(p - 9, q), x.closePath(), x.stroke(), x.fill(); }
-    tem("gema") ? gema(x, 206, 190, 21, g, c) : bola(x, 206, 192, 16, c); if (tem("pena")) pluma(x, 214, 186, 0.7, 128, 18, luz(b, 0.4)); if (tem("folha")) folha(x, 214, 190, 0.5, 76, "#6f9a48"), folha(x, 204, 194, 1.6, 66, "#8ab85a"); if (tem("corrente")) corrente(x, linhaDe(10, (u) => [96 + u * 220, 206 + Math.sin(u * 3.14) * 40]), "#9aa2ac");
+    if (tem("asa") || tem("coroa")) asa(x, 108, 100, -1, luz(c, 0.3), 0.95); if (tem("chifre") || tem("espinho")) ponta(x, 160, 70, -1.95, 100, 20, tem("chifre") ? OSSO : c, 0.5);
+    for (let i = 0; i < 12; i++) { const u = i / 11, p = 98 + u * 248, q = 300 - Math.sin(u * Math.PI) * 34 + (1 - u) * 12; friso(x, `M${p} ${q} l${(u - 0.4) * 10} 40`, i % 2 ? c : som(c, 0.2), 8); }
+    laminas(x, 2, (i) => (pano(x, "M60 220 C100 198 150 182 210 176 C266 170 322 182 358 214 L356 282 C318 250 262 238 210 244 C156 250 112 264 76 288 Z", i ? a : j.v ? b : mix(a, "#000000", 0.14), ["M130 200 L124 262", "M206 182 L206 238", "M282 180 L290 244"]), friso(x, "M77 286 C112 262 156 248 210 242 C262 236 318 248 355 280", c, j.t ? 11 : 7)));
+    pano(x, CUPULA, a, ["M130 90 C112 130 106 166 108 194", "M214 56 C206 100 204 140 206 172", "M296 88 C312 124 318 156 318 184"]), friso(x, BEIRA, c, j.t > 1 ? 15 : 10), friso(x, "M96 156 C130 116 176 98 222 98 C270 98 310 120 334 152", c, 5);
+    if (j.t > 0) for (let i = 0; i < 5; i++) { const u = (i + 0.5) / 5, p = 104 + u * 226, q = 196 - Math.sin(u * Math.PI) * 38 + (1 - u) * 8 - 16; bola(x, p, q, 5, luz(c, 0.3)); }
+    tem("gema") ? gema(x, 214, 122, 22, g, c) : bola(x, 214, 124, 16, c); if (tem("pena")) pluma(x, 222, 128, 0.7, 124, 18, luz(b, 0.4)); if (tem("folha")) folha(x, 222, 128, 0.5, 76, "#6f9a48"), folha(x, 210, 132, 1.6, 66, "#8ab85a"); if (tem("corrente")) corrente(x, linhaDe(10, (u) => [96 + u * 220, 150 + Math.sin(u * 3.14) * 40]), "#9aa2ac");
   },
 };
 // a mão: punho aberto em sino, costas da mão e quatro dedos dobrados. `f` desenha cada parte no material da peça
@@ -396,12 +401,67 @@ export function ilustra(x: Ctx, id: string, slot: string, p: Paleta) {
   // a gema contrasta com a cor da peça
   const [r, , b] = rgb(p.a), g = GEMAS[(n % 3) * 2 + (r > b ? 1 : 0)];
   const desenha = (q = p) => (R = new Rng(n % 9973), PECAS[slot][materialDe(id)]({ x, ...q, g, j, tem: (e) => j.o.split(" ").includes(e) }));
-  x.save(), x.translate(192, 192), x.scale(0.94, 0.94), x.translate(-192, -192);
+  x.save(), x.translate(192, 192), x.scale(1.03, 1.03), x.translate(-192, -192);
   if (slot !== "shoulders") desenha();
   else {
     // ombreiras em par, uma de cada lado: sozinha ela parece elmo
-    const s2 = 0.6; x.save(), x.translate(396, 14), x.rotate(0.16), x.scale(-s2, s2), desenha({ a: mix(p.a, "#000000", 0.2), b: mix(p.b, "#000000", 0.2), c: mix(p.c, "#000000", 0.14) }), x.restore();
-    x.save(), x.translate(-10, 112), x.rotate(-0.12), x.scale(s2 * 1.14, s2 * 1.14), desenha(), x.restore();
+    const s2 = 0.6; x.save(), x.translate(400, 6), x.rotate(0.2), x.scale(-s2 * 1.04, s2 * 1.04), desenha({ a: mix(p.a, "#000000", 0.2), b: mix(p.b, "#000000", 0.2), c: mix(p.c, "#000000", 0.14) }), x.restore();
+    x.save(), x.translate(-22, 122), x.rotate(-0.1), x.scale(s2 * 1.22, s2 * 1.22), desenha(), x.restore();
   }
   x.restore();
+}
+
+// luz de escultura por cima de uma foto pronta (arma, minério, ferramenta): a mesma chave de luz, chanfro e grão das armaduras, pra tudo parecer da mesma mão
+export function lapida(im: HTMLCanvasElement) {
+  const [c, x] = tela(), [, y] = tela(); R = new Rng(5); y.drawImage(im, 0, 0);
+  const o = y.getImageData(0, 0, T, T), q = o.data, D = new Float32Array(T * T), H = new Float32Array(T * T);
+  for (let i = 0; i < D.length; i++) D[i] = q[i * 4 + 3] > 127 ? 1e4 : 0;
+  for (let j = 1; j < T; j++) for (let i = 1; i < T - 1; i++) { const k = j * T + i; if (D[k]) D[k] = Math.min(D[k], D[k - 1] + 1, D[k - T] + 1, D[k - T - 1] + 1.414, D[k - T + 1] + 1.414); }
+  for (let j = T - 2; j >= 0; j--) for (let i = T - 2; i > 0; i--) { const k = j * T + i; if (D[k]) D[k] = Math.min(D[k], D[k + 1] + 1, D[k + T] + 1, D[k + T + 1] + 1.414, D[k + T - 1] + 1.414); }
+  // a beira chanfra; por dentro, o claro e o escuro da própria foto viram relevo
+  for (let i = 0; i < D.length; i++) if (D[i]) { const u = 1 - Math.min(1, D[i] / 9), l = (q[i * 4] * 0.3 + q[i * 4 + 1] * 0.59 + q[i * 4 + 2] * 0.11) / 255; H[i] = 7 * Math.sqrt(1 - u * u) + l * 5; }
+  const B = H.slice(); for (let j = 2; j < T - 2; j++) for (let i = 2; i < T - 2; i++) { let v = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) v += H[(j + a) * T + i + b]; B[j * T + i] = v / 25; }
+  for (let j = 1; j < T - 1; j++) for (let i = 1; i < T - 1; i++) {
+    const k = j * T + i; if (!q[k * 4 + 3]) continue; const e = (a: number, b: number) => RUIDO(a / 4, b / 4) * 0.13;
+    let nx = -(B[k + 1] - B[k - 1]) * 0.55 - (e(i + 1, j) - e(i - 1, j)), ny = -(B[k + T] - B[k - T]) * 0.55 - (e(i, j + 1) - e(i, j - 1)); const l = Math.hypot(nx, ny, 1); (nx /= l), (ny /= l); const nz = 1 / l;
+    const dif = Math.max(0, nx * -0.46 + ny * -0.6 + nz * 0.65), contra = Math.max(0, nx * 0.62 + ny * 0.52 + nz * 0.1), hs = Math.max(0, nx * -0.27 + ny * -0.36 + nz * 0.89), v = (0.42 + 0.98 * dif) * (1.12 - 0.26 * (j / T)), br = Math.pow(hs, 40) * 70;
+    for (const [n, m] of [[0, 34], [1, 44], [2, 72]]) { const w = q[k * 4 + n]; q[k * 4 + n] = w * v + br + contra * m * 0.6; }
+  }
+  y.putImageData(o, 0, 0), x.save(), (x.shadowColor = "#04020ae6"), (x.shadowBlur = 14), (x.shadowOffsetX = 4), (x.shadowOffsetY = 8), x.drawImage(y.canvas, 0, 0), x.restore();
+  return c;
+}
+
+// ---------------------------------------------------------------- joia, capa, poção e pedra: desenhados
+const roda = (a: number, b: number, r: number, k = 1) => `M${a - r} ${b} A${r} ${r * k} 0 1 1 ${a + r} ${b} A${r} ${r * k} 0 1 1 ${a - r} ${b}`;
+const joia = (x: Ctx, p: P, c: string, o: Partial<Feito> = {}) => relevo(x, (y) => y.fill(path(p)), c, "joia", [], o);
+const facetada = (x: Ctx, a: number, b: number, r: number, c: string) => {
+  const n = 8, em = (i: number, k: number): [number, number] => [a + Math.sin((i / n) * 6.283 + 0.39) * r * k, b - Math.cos((i / n) * 6.283 + 0.39) * r * k];
+  x.save(), (x.shadowColor = "#000c"), (x.shadowBlur = 8), (x.shadowOffsetY = 4); for (let i = 0; i < n; i++) { const [p, q] = [em(i, 1), em(i + 1, 1)], [s, t] = [em(i, 0.55), em(i + 1, 0.55)], k = [0.62, 0.2, -0.25, -0.6, -0.35, 0.05, 0.4, 0.75][i]; (x.fillStyle = k > 0 ? luz(c, k) : som(c, -k)), x.beginPath(), x.moveTo(...p), x.lineTo(...q), x.lineTo(...t), x.lineTo(...s), x.fill(); }
+  x.shadowColor = "#0000"; const g = x.createLinearGradient(a - r * 0.5, b - r * 0.5, a + r * 0.5, b + r * 0.5); g.addColorStop(0, luz(c, 0.7)), g.addColorStop(0.4, c), g.addColorStop(1, luz(c, 0.25)), (x.fillStyle = g), x.beginPath(); for (let i = 0; i < n; i++) x.lineTo(...em(i, 0.55)); x.fill(), (x.fillStyle = "#ffffffd0"), x.beginPath(), x.ellipse(a - r * 0.3, b - r * 0.36, r * 0.17, r * 0.09, -0.7, 0, 7), x.fill();
+  (x.globalCompositeOperation = "lighter"), (x.globalAlpha = 0.45); const h = x.createRadialGradient(a, b, r * 0.4, a, b, r * 2.4); h.addColorStop(0, c), h.addColorStop(1, "#0000"), (x.fillStyle = h), x.fillRect(a - r * 3, b - r * 3, r * 6, r * 6), x.restore();
+};
+const anel = (x: Ctx, m: string, g: string, extra?: () => void) => { friso(x, roda(192, 236, 96, 1.02), m, 40), risco(x, roda(192, 236, 96, 1.02), 4, 0.5), extra?.(), relevo(x, (y) => y.fill(path("M136 122 L248 122 L236 176 L148 176 Z")), m, "ouro", [], { chanfro: 8, barriga: 8 }), facetada(x, 192, 104, 54, g); for (const q of [-1, 1]) ponta(x, 192 + q * 44, 140, -Math.PI / 2 + q * 0.5, 40, 9, m, 0); };
+const colar = (x: Ctx, m: string, f: () => void) => { for (let i = 0; i < 25; i++) { const u = -2.45 + (i / 24) * 4.9; bola(x, 192 + Math.sin(u) * 124, 158 - Math.cos(u) * 116, 12, i % 2 ? m : luz(m, 0.12)); } f(); };
+const frasco = (x: Ctx, c: string, grande: boolean, reto = false) => {
+  const p = reto ? "M118 156 Q118 138 150 134 V104 H234 V134 Q266 138 266 156 V318 Q266 344 238 344 H146 Q118 344 118 318 Z" : "M156 76 H228 V140 C286 160 314 208 306 262 C298 320 246 350 192 350 C138 350 86 320 78 262 C70 208 98 160 156 140 Z";
+  relevo(x, (y) => y.fill(path(p)), "#a9c4cc", "joia", [], { barriga: 14 }); const l = reto ? "M132 190 Q192 178 252 190 V316 Q252 330 236 330 H148 Q132 330 132 316 Z" : "M92 222 Q142 206 192 216 Q246 226 293 214 C304 280 262 336 192 336 C122 336 82 284 92 222 Z";
+  joia(x, l, c, { barriga: 26 }); x.save(), (x.globalCompositeOperation = "lighter"); for (let i = 0; i < 9; i++) (x.globalAlpha = 0.5), (x.strokeStyle = luz(c, 0.6)), (x.lineWidth = 2.5), x.beginPath(), x.arc(R.range(130, 256), R.range(236, 316), R.range(3, 9), 0, 7), x.stroke(); (x.globalAlpha = 0.75), (x.fillStyle = "#ffffff"), (x.filter = "blur(3px)"), x.beginPath(), x.ellipse(reto ? 142 : 118, reto ? 226 : 226, 8, 38, reto ? 0 : 0.25, 0, 7), x.fill(), x.restore();
+  couro(x, "M160 46 Q192 36 224 46 L220 92 H164 Z", "#a8754a"), friso(x, "M152 96 H232", grande ? "#e0b04a" : "#9fb0b8", 17); if (grande) friso(x, reto ? "M122 176 H262" : "M112 172 Q192 196 272 172", "#e0b04a", 12), friso(x, reto ? "M122 338 H262" : "M118 332 Q192 360 266 332", "#e0b04a", 12), facetada(x, 192, reto ? 178 : 186, 17, luz(c, 0.3));
+};
+const pedra = (x: Ctx, c: string) => relevo(x, (y) => y.fill(path("M120 42 Q196 26 274 48 Q312 62 316 128 Q326 236 304 312 Q290 346 214 350 Q126 356 92 326 Q66 290 72 188 Q70 66 120 42 Z")), c, "osso", [], { chanfro: 16, barriga: 22, grao: 1.1, passo: 5 });
+const manto = (x: Ctx, a: string, b: string, c: string, g: string) => { pano(x, "M138 66 C96 130 64 236 54 338 Q92 366 124 340 Q158 368 192 342 Q226 368 260 340 Q292 366 330 338 C320 236 288 130 246 66 Q192 96 138 66 Z", a, ["M152 110 C126 190 104 270 92 346", "M178 116 C168 200 160 280 156 350", "M206 116 C216 200 224 280 228 350", "M232 110 C258 190 280 270 292 346"]), friso(x, "M56 334 Q92 360 124 336 Q158 364 192 338 Q226 364 260 336 Q292 360 328 334", c, 11); pano(x, "M130 60 Q192 30 254 60 L268 112 Q192 146 116 112 Z", b), friso(x, "M116 112 Q192 146 268 112", c, 11), friso(x, "M140 92 Q192 134 244 92", c, 8), gema(x, 192, 116, 17, g, c); };
+const OURO = "#e0ac3e", PRATA = "#c2ccd8";
+const OBJETO: Record<string, (x: Ctx) => void> = {
+  "anel-critico": (x) => anel(x, OURO, "#e0243a", () => { for (const q of [-1, 1]) ponta(x, 192 + q * 40, 152, -Math.PI / 2 + q * 1.1, 62, 11, OURO, 0.2 * q); }), "anel-mira": (x) => anel(x, PRATA, "#f0b428", () => friso(x, roda(192, 104, 76), PRATA, 9)), "anel-combatente": (x) => anel(x, "#7d8796", "#f07a22", () => chapa(x, "M112 128 L272 128 L254 188 L130 188 Z", "#8b95a4")),
+  "anel-arcano": (x) => anel(x, "#8a78c0", "#a44cf4", () => { for (const q of [-1, 1]) facetada(x, 192 + q * 82, 154, 19, "#48d0f4"); }), "anel-muralha": (x) => anel(x, "#b07f48", "#3d72b8", () => chapa(x, "M120 60 H148 V76 H178 V60 H206 V76 H236 V60 H264 L252 178 H132 Z", "#8c939e")),
+  "colar-vida": (x) => colar(x, OURO, () => { relevo(x, (y) => y.fill(path("M192 360 C96 300 108 210 154 214 Q182 216 192 240 Q202 216 230 214 C276 210 288 300 192 360 Z")), "#d8203a", "joia"), friso(x, "M192 360 C96 300 108 210 154 214 Q182 216 192 240 Q202 216 230 214 C276 210 288 300 192 360 Z", OURO, 9); }), "colar-fonte": (x) => colar(x, PRATA, () => { joia(x, "M192 200 C224 252 252 284 246 314 C238 348 212 360 192 360 C172 360 146 348 138 314 C132 284 160 252 192 200 Z", "#2f7cf0"), friso(x, "M192 200 C224 252 252 284 246 314 C238 348 212 360 192 360 C172 360 146 348 138 314 C132 284 160 252 192 200 Z", PRATA, 9); }),
+  "brinco-sabio": (x) => { for (const [a, b] of [[122, 30], [262, 0]]) friso(x, roda(a, 84 + b, 32), PRATA, 11), joia(x, `M${a} ${116 + b} C${a + 56} ${190 + b} ${a + 46} ${262 + b} ${a} ${270 + b} C${a - 46} ${262 + b} ${a - 56} ${190 + b} ${a} ${116 + b} Z`, "#3486f0"), friso(x, `M${a - 26} ${148 + b} Q${a} ${166 + b} ${a + 26} ${148 + b}`, PRATA, 10), facetada(x, a, 306 + b, 21, "#9ad8ff"); },
+  "brinco-raposa": (x) => { for (const [a, b] of [[122, 30], [262, 0]]) friso(x, roda(a, 80 + b, 30), OURO, 11), couro(x, `M${a - 46} ${128 + b} L${a - 30} ${148 + b} H${a + 30} L${a + 46} ${128 + b} C${a + 60} ${210 + b} ${a + 26} ${272 + b} ${a} ${306 + b} C${a - 26} ${272 + b} ${a - 60} ${210 + b} ${a - 46} ${128 + b} Z`, "#e06a24"), couro(x, `M${a} ${308 + b} L${a - 22} ${262 + b} Q${a} ${276 + b} ${a + 22} ${262 + b} Z`, "#f6ead8"), gema(x, a, 200 + b, 11, "#38c070", OURO); },
+  "bracelete-furia": (x) => { friso(x, "M70 168 C70 104 314 104 314 168", som(OURO, 0.4), 30), chapa(x, "M58 162 C60 220 324 220 326 162 L320 250 C300 306 84 306 64 250 Z", "#8c2a24"), friso(x, "M58 164 C64 222 320 222 326 164", OURO, 17), friso(x, "M64 248 C86 304 298 304 320 248", OURO, 17); for (const [a, b] of [[122, 234], [192, 246], [262, 234]]) gema(x, a, b, 18, "#ff5230", OURO); }, "bracelete-pedra": (x) => { friso(x, "M70 168 C70 104 314 104 314 168", "#585a5c", 30), chapa(x, "M58 162 C60 220 324 220 326 162 L320 250 C300 306 84 306 64 250 Z", "#83868a"), friso(x, "M58 164 C64 222 320 222 326 164", PRATA, 15), friso(x, "M64 248 C86 304 298 304 320 248", PRATA, 15); for (const [a, b] of [[122, 234], [192, 246], [262, 234]]) facetada(x, a, b, 21, "#7f98b8"); },
+  "capa-guardiao": (x) => manto(x, "#2f4f92", "#27407a", PRATA, "#38a0f0"), "capa-andarilho": (x) => manto(x, "#56683a", "#6a4a2c", "#b88a4a", "#e0a030"), "capa-arcanista": (x) => manto(x, "#4a2a7c", "#382060", OURO, "#5ae0ff"),
+  "pocao-vida-p": (x) => frasco(x, "#d8202e", false), "pocao-vida-m": (x) => frasco(x, "#e6263a", true), "pocao-mana-p": (x) => frasco(x, "#2a58e0", false), "pocao-mana-m": (x) => frasco(x, "#3a6cf6", true), "elixir-p": (x) => frasco(x, "#9040c8", false, true), "elixir-m": (x) => frasco(x, "#b450ec", true, true), "solvente-baixo": (x) => frasco(x, "#4cc862", false, true), "solvente-medio": (x) => frasco(x, "#38b8a0", false, true),
+};
+export function desenhaObjeto(id: string, medio: boolean): HTMLCanvasElement | null {
+  const f = OBJETO[id] ?? (id.startsWith("gravacao") ? (x: Ctx) => pedra(x, medio ? "#5a74a0" : "#7c786e") : null); if (!f) return null;
+  R = new Rng([...id].reduce((s, q) => (s * 33 + q.charCodeAt(0)) >>> 0, 11) % 9973); const [c, x] = tela(); f(x); return c;
 }

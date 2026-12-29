@@ -77,11 +77,11 @@ export function ladrilho(im: HTMLCanvasElement, id: string) {
   let r = 0, g = 0, b = 0, n = 0, claro = 0;
   for (let i = 0; i < d.length; i += 52) if (d[i + 3] > 200 && d[i] + d[i + 1] + d[i + 2] > 90) (r += d[i]), (g += d[i + 1]), (b += d[i + 2]), n++, (claro += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11);
   (r /= n || 1), (g /= n || 1), (b /= n || 1), (claro /= n || 1);
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = (mx - mn) / (mx || 1), quente = r - b;
-  const [a, e] = sat < 0.14 ? ["#7a5a3c", "#1d130c"] : quente > 22 ? ["#48688a", "#0e1620"] : quente < -22 ? ["#8a6238", "#20130a"] : g > r ? ["#7a4a5a", "#1c0e14"] : ["#4c7068", "#0e1a18"], semente = [...id].reduce((s, q) => (s * 31 + q.charCodeAt(0)) % 997, 7);
+  // fundo quieto, sempre escuro e de pouca cor: frio atrás do que é quente, morno atrás do que é frio. Nada de rosa nem de verde vivo brigando com a peça
+  const quente = r - b, [a, e] = quente > 14 ? ["#33414f", "#0b0f15"] : ["#4d4032", "#120d09"], semente = [...id].reduce((s, q) => (s * 31 + q.charCodeAt(0)) % 997, 7);
   fundo(x, P, a, e, semente);
   // auréola atrás do objeto e sombra no pé dele
-  x.save(), (x.globalCompositeOperation = "lighter"), (x.globalAlpha = claro > 150 ? 0.35 : 0.62), x.drawImage(tinge(FX.halo, a), -P * 0.12, -P * 0.14, P * 1.24, P * 1.24), x.restore();
+  x.save(), (x.globalCompositeOperation = "lighter"), (x.globalAlpha = claro > 150 ? 0.4 : 0.8), x.drawImage(tinge(FX.halo, a), -P * 0.12, -P * 0.14, P * 1.24, P * 1.24), x.restore();
   const v = x.createRadialGradient(P / 2, P / 2, P * 0.36, P / 2, P / 2, P * 0.74); v.addColorStop(0, "#0000"), v.addColorStop(1, "#000a"), (x.fillStyle = v), x.fillRect(0, 0, P, P);
   x.drawImage(im, 0, 0);
   return bisel(pincel(c, 2));
