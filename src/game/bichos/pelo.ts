@@ -17,10 +17,10 @@ export function espalhaPelo(pelo: Pelo | Pelo[] | undefined, groups: Prim[][]): 
     const rnd = dado(31 + oi * 17 + groups.length), cols = new Set(o.cols), flow = o.flow ?? [0, -0.75, -0.65], tons = o.cor;
     solidos.forEach((g, gi) => {
       if (o.ossos && !o.ossos.includes(gi)) return;
-      const fontes = g.filter((p) => !p.sub && cols.has(p.color) && (p.kind === "ell" || p.kind === "cone"));
+      const fontes = g.filter((p) => !p.sub && cols.has(p.color) && (p.kind === "ell" || p.kind === "cone" || p.kind === "forma"));
       if (!fontes.length) return;
       const soltas = g.filter((p) => !p.sub).map((p) => ({ cor: p.color, f: campo([p]) }));
-      const area = (p: Prim) => (p.kind === "ell" ? p.r[0] * p.r[1] + p.r[1] * p.r[2] + p.r[0] * p.r[2] : p.kind === "cone" ? (p.ra + p.rb) * (Math.hypot(p.a[0] - p.b[0], p.a[1] - p.b[1], p.a[2] - p.b[2]) + p.ra) : 0);
+      const area = (p: Prim) => (p.kind === "ell" ? p.r[0] * p.r[1] + p.r[1] * p.r[2] + p.r[0] * p.r[2] : p.kind === "cone" ? (p.ra + p.rb) * (Math.hypot(p.a[0] - p.b[0], p.a[1] - p.b[1], p.a[2] - p.b[2]) + p.ra) : p.kind === "forma" ? p.pts.slice(1).reduce((q, v, i) => q + Math.hypot(v[0] - p.pts[i][0], v[1] - p.pts[i][1], v[2] - p.pts[i][2]) * (v[3] + v[4]) * 1.4, 0) : 0);
       const pesos = fontes.map(area), total = pesos.reduce((a, b) => a + b, 0), quer = Math.round(o.n * Math.min(1, Math.sqrt(total) / 0.55)), min2 = (o.r * 1.15) ** 2, postos: V3[] = [];
       for (let t = 0; t < quer * 7 && postos.length < quer; t++) {
         let w = rnd() * total, i = 0;
@@ -29,6 +29,7 @@ export function espalhaPelo(pelo: Pelo | Pelo[] | undefined, groups: Prim[][]): 
         let c: V3, r: V3;
         if (p.kind === "ell") (c = p.c), (r = p.r);
         else if (p.kind === "cone") { const k = rnd(); c = [p.a[0] + (p.b[0] - p.a[0]) * k, p.a[1] + (p.b[1] - p.a[1]) * k, p.a[2] + (p.b[2] - p.a[2]) * k]; const R = p.ra + (p.rb - p.ra) * k; r = [R, R, R]; }
+        else if (p.kind === "forma") { const k = rnd() * (p.pts.length - 1), j = Math.min(p.pts.length - 2, Math.floor(k)), f = k - j, m = (n: number) => p.pts[j][n] + (p.pts[j + 1][n] - p.pts[j][n]) * f, h = Math.max(m(4), m(5)); c = [m(0), m(1), m(2)]; r = p.up ? [m(3), h, h] : [m(3), h, Math.min(m(3), h)]; }
         else continue;
         let x = c[0] + dx * r[0], y = c[1] + dy * r[1], z = c[2] + dz * r[2];
         // sai até a pele de verdade; se ainda ficar enterrado, outro lugar
