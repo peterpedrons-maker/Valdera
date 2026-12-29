@@ -264,7 +264,7 @@ export function PainelGrupo({ game, hud }: P) {
 // o jogador em quem se clicou
 export function AlvoJogador({ game, hud, inspeciona, barraca }: P & { inspeciona: (id: string) => void; barraca: (id: string) => void }) {
   const id = hud.alvoJog, f = id ? game.social.C.contas.get(id)?.f : null, v = hud.social;
-  if (!id || !f) return null;
+  if (!id || !f || (hud.luta && hud.social.grupo?.membros.some((m) => m.id === id))) return null; // na luta com chefe, escolher um amigo é só pra dizer quem curar
   const gu = game.social.brasaoDe(id), noGrupo = v.grupo?.membros.some((m) => m.id === id), podeG = !noGrupo && (!v.grupo || v.grupo.lider === v.eu.id), amigo = v.amigos.some((m) => m.id === id);
   return (
     <div className="alvo-jog">
