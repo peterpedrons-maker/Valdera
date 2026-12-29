@@ -51,8 +51,24 @@ def acordes(s):
             out.append((Acorde(t), i + j / len(q), 1 / len(q)))
     return out
 
+# ---------------------------------------------------------------- registro
+# O Valdera toca GRAVE e discreto (SOM.md): a música é o fundo do lugar, não um solo no ouvido de quem joga. Tudo aqui vale pra toda faixa:
+# desce `tom` semitons; a voz que ainda ficar acima do lá médio desce uma oitava e troca de instrumento pelo irmão grave.
+TOM = -4
+TETO = 66          # nota média (MIDI) a partir da qual a voz desce uma oitava
+IRMAO = {73: 71, 74: 71, 79: 71, 75: 71, 72: 71, 68: 69, 110: 41, 40: 41, 56: 57, 109: 70, 52: 53, 15: 24, 9: 46, 10: 46, 8: 46, 14: 46, 13: 12, 11: 46}
+SOLO = {73, 74, 79, 75, 72, 68, 69, 110, 40, 41, 56, 60, 71, 109}   # quem costuma levar a melodia
+def registro(p):
+    """(quanto a parte desce, instrumento) """
+    if p.bateria or not p.ev: return 0, p.prog
+    t = p.m.tom
+    media = sum(k * min(d, 4) for _, d, k, _ in p.ev) / sum(min(d, 4) for _, d, _, _ in p.ev) + t
+    if media > TETO: return t - 12, IRMAO.get(p.prog, p.prog)
+    return t, IRMAO.get(p.prog, p.prog) if p.prog in (73, 74, 79, 75, 109) else p.prog
+
 class Musica:
-    def __init__(s, nome, bpm, tempos, compassos, semente=1, sala="campo", lufs=-19, vinheta=False):
+    def __init__(s, nome, bpm, tempos, compassos, semente=1, sala="campo", lufs=-19, vinheta=False, tom=TOM):
+        s.tom = tom
         s.nome, s.bpm, s.t, s.n = nome, bpm, tempos, compassos
         s.sala, s.lufs, s.vinheta, s.partes = sala, lufs, vinheta, []
         s.r = random.Random(semente)
@@ -155,7 +171,8 @@ def vlq(n):
 def midi(p, arq, desloca=0.0):
     PPQ, m = 480, p.m
     ch = 9 if p.bateria else 0
-    ev = [(0, 0, bytes([0xB0 | ch, 0, 0])), (0, 1, bytes([0xC0 | ch, p.prog])), (0, 1, bytes([0xB0 | ch, 7, 110])), (0, 1, bytes([0xB0 | ch, 91, 0])), (0, 1, bytes([0xB0 | ch, 93, 0]))]
+    desce, prog = registro(p)
+    ev = [(0, 0, bytes([0xB0 | ch, 0, 0])), (0, 1, bytes([0xC0 | ch, prog])), (0, 1, bytes([0xB0 | ch, 7, 110])), (0, 1, bytes([0xB0 | ch, 91, 0])), (0, 1, bytes([0xB0 | ch, 93, 0]))]
     # expressão em rampa
     c = sorted(p.curva)
     for (t0, v0), (t1, v1) in zip(c, c[1:]):
@@ -163,7 +180,7 @@ def midi(p, arq, desloca=0.0):
             ev.append((round((t0 + (t1 - t0) * i / 16) * PPQ), 1, bytes([0xB0 | ch, 11, int(v0 + (v1 - v0) * i / 16)])))
     # a mesma tecla não pode soar por cima dela mesma: a nota nova corta a antiga
     por = {}
-    for t, d, k, v in sorted(p.ev): por.setdefault(k, []).append([t, d, v])
+    for t, d, k, v in sorted((t, d, max(24, k + desce), v) for t, d, k, v in p.ev): por.setdefault(k, []).append([t, d, v])
     for k, l in por.items():
         for a, b in zip(l, l[1:] + [None]):
             fim = a[0] + a[1]
@@ -232,7 +249,8 @@ def grava(m, pasta, relatorio=True):
         x = x[:n]
         if len(x) < n: x = np.vstack([x, np.zeros((n - len(x), 2))])
         l = lufs(x)
-        g = 10 ** ((p.alvo - l) / 20)
+        # melodia e percussão um passo atrás: o colchão e o baixo é que seguram o lugar
+        g = 10 ** ((p.alvo - (2.5 if p.bateria else 1.8 if p.prog in SOLO else 0) - l) / 20)
         mono = x.mean(1, keepdims=True)
         x = (x * 0.35 + mono * 0.65) * g  # instrumento num ponto do palco
         a = (p.pan + 1) * np.pi / 4
@@ -243,6 +261,9 @@ def grava(m, pasta, relatorio=True):
     ir = resposta(m.sala)
     y = seco + np.stack([fftconvolve(molha[:, c], ir[:, c])[:n] for c in range(2)], 1) * SALAS[m.sala][1] * 1.6
     y = sosfilt(butter(2, 38, "high", fs=SR, output="sos"), y, axis=0)
+    # brilho aparado: acima de 1,8 kHz cai uns 6 dB, e o corpo (abaixo de 300 Hz) ganha 1
+    claro = y - sosfilt(butter(1, 1800, "low", fs=SR, output="sos"), y, axis=0)
+    y = y - 0.52 * claro + 0.12 * sosfilt(butter(1, 300, "low", fs=SR, output="sos"), y, axis=0)
     y *= 10 ** ((m.lufs - lufs(y)) / 20)
     # limitador macio: só segura pico
     pico = np.abs(y).max()
