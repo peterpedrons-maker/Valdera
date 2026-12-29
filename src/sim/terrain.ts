@@ -113,7 +113,7 @@ function florestaBase(x: number, z: number): number {
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_H) if (Math.abs(x - cx) < b && Math.abs(lz - cz) < b) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
   const pass = lz > HHALF - 45 ? ss(5, 17, Math.abs(x - picadaX(lz))) : 1;
-  return h * flat + cova(x, lz) * 1.05 + serra("floresta", x, lz) * 16 * pass;
+  return h * flat + cova(x, lz) * 1.7 + serra("floresta", x, lz) * 16 * pass;
 }
 // Altura pronta de cada mapa, a mesma grade que a placa de vídeo lê (game/relevo.ts): quem pergunta depois de pronta só interpola
 interface Pronto { a: Float32Array; o: number; n: number; meio: number; passo: number; cz: number }

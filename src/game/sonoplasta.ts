@@ -1,6 +1,7 @@
 import * as B from "../sim/data/baixada";
 import * as D from "../sim/data/breu";
 import * as A from "../sim/data/altamonte";
+import * as H from "../sim/data/floresta";
 import * as G from "../sim/data/ferrovale";
 import * as F from "../sim/data/brejo";
 import type { Floor, Style } from "../sim/data/caves";
@@ -56,6 +57,8 @@ export const MAPA: Record<Mapa, Som> = {
   altamonte: { musica: "altamonte", pouso: "Vila da Penhora", vento: 0.65, grilos: 0.9, dia: [["passaro", 5], ["ave", 2.6], ["pomba", 1.2], ["range", 0.8]], noite: [["coruja", 1.6], ["cao-late", 1], ["trompa", 0.35], ["uivo", 0.5]] },
   // a mina não para: marreta no ferro, bigorna, correia rangendo, pedrinha que rola. De noite é o outro turno, e trabalha mais
   ferrovale: { musica: "ferrovale", pouso: "Bocaferro", vento: 0.7, grilos: 0.15, dia: [["malho", 5], ["bigorna", 1.6], ["range", 2.2], ["pedrinha", 2.6], ["corvo", 0.5]], noite: [["malho", 6], ["bigorna", 2], ["range", 2.4], ["morcego", 2], ["pedrinha", 2]] },
+  // na Floresta não canta passarinho: canta madeira. Range uma, responde outra, e de vez em quando uma passa longe, andando
+  floresta: { musica: "floresta", pouso: "Marco Zero", vento: 0.4, grilos: 1.1, dia: [["range", 5], ["tronco", 2.4], ["bolha", 0.7], ["pedrinha", 0.7]], noite: [["range", 5], ["tronco", 3.4], ["sapo", 0.8], ["trompa", 0.2]] },
 };
 interface Gruta {
   musica: Faixa | null;
@@ -139,7 +142,7 @@ export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
     if (r.d < r.w) return V.paved(x, z) > 0.5 ? "pedra" : "terra";
     return V.yard(x, z) > 0.25 ? "terra" : V.inWheat(x, z) ? "palha" : V.forest(x, z) > 0.45 ? "folhas" : "capim";
   }
-  const m = { estrada: { cam: E.noCaminho, ter: E.terreiro, mata: E.mata, laje: null }, morro: { cam: M.noCaminho, ter: M.terreiro, mata: M.mata, laje: M.lajes }, baixada: { cam: B.noCaminho, ter: B.terreiro, mata: B.mata, laje: B.lajes }, breu: { cam: D.noCaminho, ter: D.terreiro, mata: D.mata, laje: null }, brejo: { cam: F.noCaminho, ter: F.terreiro, mata: F.mata, laje: null }, altamonte: { cam: A.noCaminho, ter: A.terreiro, mata: A.mata, laje: A.lajes }, ferrovale: { cam: G.noCaminho, ter: G.terreiro, mata: G.mata, laje: null } }[mapa];
+  const m = { estrada: { cam: E.noCaminho, ter: E.terreiro, mata: E.mata, laje: null }, morro: { cam: M.noCaminho, ter: M.terreiro, mata: M.mata, laje: M.lajes }, baixada: { cam: B.noCaminho, ter: B.terreiro, mata: B.mata, laje: B.lajes }, breu: { cam: D.noCaminho, ter: D.terreiro, mata: D.mata, laje: null }, brejo: { cam: F.noCaminho, ter: F.terreiro, mata: F.mata, laje: null }, altamonte: { cam: A.noCaminho, ter: A.terreiro, mata: A.mata, laje: A.lajes }, ferrovale: { cam: G.noCaminho, ter: G.terreiro, mata: G.mata, laje: null }, floresta: { cam: H.noCaminho, ter: H.terreiro, mata: H.mata, laje: null } }[mapa];
   if (mapa === "brejo") {
     if (F.tabua(x, z)) return "madeira";
     if (F.agua(x, z) > 0.05) return "agua";
@@ -206,7 +209,7 @@ export class Sonoplasta {
     audio()!.fita.local(lar ? lar.eco * 0.55 : g ? g.eco * 0.55 : naRua ? 0.14 : 0.07), a.fita.local(lar ? lar.eco * 0.7 : g ? g.eco * 0.7 : 0.16);
     a.nivel("caverna", g?.cama ?? 0);
     a.nivel("vento", Math.max(c.alto * 1.1, g ? g.vento ?? 0 : m.vento * (naRua ? 0.5 : 1) * (noite ? 1.2 : 1) * fora));
-    const mata = dentro ? 0 : c.mapa === "vale" ? V.forest(x, z) : c.mapa === "estrada" ? E.mata(x, z) : c.mapa === "morro" ? M.mata(x, z) : c.mapa === "breu" ? D.mata(x, z) : c.mapa === "brejo" ? F.mata(x, z) : c.mapa === "altamonte" ? A.mata(x, z) : c.mapa === "ferrovale" ? G.mata(x, z) * 0.7 : B.mata(x, z) * 0.6;
+    const mata = dentro ? 0 : c.mapa === "vale" ? V.forest(x, z) : c.mapa === "estrada" ? E.mata(x, z) : c.mapa === "morro" ? M.mata(x, z) : c.mapa === "breu" ? D.mata(x, z) : c.mapa === "brejo" ? F.mata(x, z) : c.mapa === "altamonte" ? A.mata(x, z) : c.mapa === "ferrovale" ? G.mata(x, z) * 0.7 : c.mapa === "floresta" ? Math.max(0.3, H.mata(x, z)) : B.mata(x, z) * 0.6;
     a.nivel("folhas", dentro || lar ? 0 : (0.12 + Math.min(1, mata) * 0.6) * (1 - c.alto));
     // água: o rio e o lago do Vale, e o Brejo inteiro; procura a beira mais perto de vez em quando
     if ((this.buscaT -= dt) <= 0) {

@@ -31,7 +31,7 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte, G = MEIO.ferrovale;
+const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte, G = MEIO.ferrovale, H = MEIO.floresta;
 const T = 320; // Tresvias: CIDADE_Z do vale.ts
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
@@ -149,6 +149,16 @@ export const CASAS: Casa[] = [
   // Toco Aceso: os goblins medem casa pela altura da visita, e deixaram porta de gente
   v("toco-estalagem", "estalagem", "Sopa do Turno", -228, -116 + G, 12),
   v("toco-botica", "mezinha", "Cogumelos da Mofa", -184, -116 + G, 10),
+  // Marco Zero, na Floresta Funda (data/floresta.ts): a cidade dos medidores, em volta da pedra que não saiu do lugar
+  v("marcozero-estalagem", "estalagem", "Estalagem do Metro e Meio", -84, 294 + H, 14),
+  v("marcozero-botica", "mezinha", "Botica do Eustáquio", -61, 294 + H, 10),
+  v("marcozero-forja", "forja", "Forja do Heraldo", -12, 294 + H, 12, 3, "pedra"),
+  v("marcozero-deposito", "deposito", "Depósito de Corrente", 9, 294 + H, 12),
+  v("marcozero-canteiro", "canteiro", "Oficina dos Marcos", -78, 318 + H, 12, 3, "pedra"),
+  v("marcozero-casa", "lar", "Casa do Leopoldo", -8, 318 + H, 10, 1),
+  // Fala Baixa: porta forrada de lã, pra não bater
+  v("fala-estalagem", "estalagem", "Estalagem do Cochicho", 172, -124 + H, 12),
+  v("fala-ervanario", "ervanario", "Sementes da Jacira", 216, -128 + H, 10),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);

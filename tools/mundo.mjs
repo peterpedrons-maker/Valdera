@@ -9,7 +9,7 @@ import path from "node:path";
 const require = createRequire(process.env.PW_HOME ?? import.meta.url), { chromium } = require("playwright");
 const root = path.resolve(import.meta.dirname, ".."), out = path.join(root, "src/assets/mapa"), URL0 = process.env.URL ?? "http://127.0.0.1:8085", FOTOS = process.env.FOTOS ?? path.join(os.tmpdir(), "valdera-fotos");
 fs.mkdirSync(out, { recursive: true }), fs.mkdirSync(FOTOS, { recursive: true });
-const MAPAS = { vale: [0, 480], estrada: [-1200, 390], morro: [-2400, 390], baixada: [-3600, 390], breu: [-4800, 390], brejo: [-6000, 390], altamonte: [-7200, 390], ferrovale: [-8400, 390] };
+const MAPAS = { vale: [0, 480], estrada: [-1200, 390], morro: [-2400, 390], baixada: [-3600, 390], breu: [-4800, 390], brejo: [-6000, 390], altamonte: [-7200, 390], ferrovale: [-8400, 390], floresta: [-9600, 390] };
 const [que = "", ...quais] = process.argv.slice(2), quer = (q) => !que || que === q, lista = quais.length ? quais : Object.keys(MAPAS), grava = (f, u) => (fs.writeFileSync(f, Buffer.from(u.split(",")[1], "base64")), console.log(path.basename(f), Math.round(fs.statSync(f).size / 1024), "KB"));
 const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio"] });
 const abre = async (u, v) => { const p = await b.newPage({ viewport: v ?? { width: 800, height: 600 } }); p.setDefaultTimeout(900000); await p.routeWebSocket(/.*/, () => {}); p.on("pageerror", (e) => console.log("ERRO", e.message)); await p.goto(URL0 + u); return p; };

@@ -90,6 +90,8 @@ const JEITO: Record<string, Partial<Record<TipoCasa, Partial<Fachada>>> & { toda
 };
 Object.assign(JEITO, {
   bocaferro: { todas: { roof: "ardosia", walls: "cantaria", shutter: "#7a2a24", moss: 0, flowers: false, trim: "#3a2a28" }, estalagem: { walls: "pedra", dormers: [-4, 0, 4] }, lar: { walls: "pedra", flowers: true }, deposito: { dormers: [-4, 4] } },
+  marcozero: { todas: { roof: "verde", walls: "enxaimel", color: "#d0be92", shutter: "#9a3428", moss: 0.7, trim: "#4e3826" }, estalagem: { color: "#d8c49a", dormers: [-4, 0, 4] }, canteiro: { walls: "cantaria", roof: "ardosia" }, forja: { walls: "pedra", roof: "lasca" }, deposito: { roof: "lasca", color: "#b8a478" } },
+  fala: { todas: { roof: "palha", walls: "reboco", color: "#c4c89a", shutter: "#5a7a3a", moss: 1, trim: "#5a4632", rise: 3.2 }, estalagem: { roof: "verde", dormers: [] } },
   toco: { todas: { roof: "lasca", walls: "enxaimel", color: "#a8a45c", shutter: "#8a3a24", moss: 1, trim: "#4e3a2a", h: 2.4, rise: 3.4, flowers: false }, mezinha: { color: "#b89a6a", roof: "palha" } },
 } satisfies typeof JEITO);
 const fachadaDe = (c: Casa): Fachada => { const j = JEITO[c.id.split("-")[0]]; return { ...FACHADA[c.tipo], ...j?.todas, ...j?.[c.tipo], ...(j ? { seed: Math.abs(Math.round(c.x * 3 + c.z)) % 90 + 7 } : {}) }; };

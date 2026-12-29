@@ -1,6 +1,7 @@
 import type { ClassId, StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
+import { HZ } from "./floresta";
 import { GZ } from "./ferrovale";
 import { AZ } from "./altamonte";
 import { FZ } from "./brejo";
@@ -159,6 +160,10 @@ export const REGIOES: Regiao[] = [
   ...R("ferrovale", GZ, "mineracao", "medio", [330, 160, 60, 7], [100, 330, 60, 6], [326, -90, 60, 7], [16, 20, 50, 6], [-96, 60, 50, 6], [-290, 270, 60, 6], [-190, 230, 60, 6], [180, -230, 70, 7], [-250, -170, 70, 7], [70, -190, 60, 6]),
   ...R("ferrovale", GZ, "lenhador", "medio", [262, 340, 60, 7], [40, 350, 60, 6], [-350, 230, 50, 6], [-200, 100, 60, 6], [300, 60, 50, 5]),
   ...R("ferrovale", GZ, "ervas", "medio", [300, 270, 60, 6], [-140, 330, 60, 6], [-60, 180, 60, 6], [-330, 20, 50, 5]),
+  // Floresta Funda: o melhor lugar aberto pra madeira e erva. Só se corta a que já está no chão: a de pé pode não gostar
+  ...R("floresta", HZ, "lenhador", "medio", [130, 330, 60, 7], [-200, 200, 70, 8], [250, 170, 60, 7], [-260, 100, 60, 7], [100, -90, 60, 7], [-220, -120, 70, 7], [280, -200, 60, 7]),
+  ...R("floresta", HZ, "ervas", "medio", [-110, 280, 60, 7], [40, 190, 60, 7], [-120, 100, 60, 7], [230, 80, 60, 7], [-200, -20, 60, 7], [130, -220, 60, 7], [-120, -200, 60, 6]),
+  ...R("floresta", HZ, "mineracao", "medio", [-344, 208, 40, 4], [300, -56, 40, 4], [278, -280, 40, 4], [-250, -160, 40, 3]),
   // água no Vale: lambari na margem, dourado no fundo do lago. E a cisterna do Fortim, onde o peixe está fechado há trezentos anos
   ...R("vale", 0, "pesca", "baixo", [-340, 100, 60, 7], [-160, 72, 60, 7], [0, 112, 60, 7], [180, 108, 60, 7], [300, 130, 30, 4], [330, 46, 40, 4]),
   ...R("vale", 0, "pesca", "medio", [294, 122, 18, 4]),

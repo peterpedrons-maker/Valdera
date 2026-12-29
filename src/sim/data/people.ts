@@ -10,6 +10,7 @@ const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [numbe
 const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
 const TABUADO_V: [number, number] = [300, 137 + MEIO.brejo], PORTO_V: [number, number] = [174, -238 + MEIO.brejo];
 const SEARA_V: [number, number] = [-194, -146 + MEIO.altamonte], PENHORA_V: [number, number] = [196, 336 + MEIO.altamonte];
+const MARCO_V: [number, number] = [-20, 330 + MEIO.floresta], FALA_V: [number, number] = [180, -96 + MEIO.floresta];
 const BOCAFERRO_V: [number, number] = [204, 336 + MEIO.ferrovale], TOCO_V: [number, number] = [-196, -90 + MEIO.ferrovale];
 export interface Quest {
   id: string;
@@ -102,7 +103,7 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
-  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale") },
+  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
   // Recanto das Ervas: um assunto só
@@ -517,6 +518,79 @@ export const PEOPLE: Record<string, Person> = {
     fim: "Passei pelo pasto com a carroça vermelha. A vermelha! Nem levantaram a cabeça.",
     quest: { id: "invernada-domingas", title: "Pasto com dono", monster: "touro", n: 26, xp: 196000, gold: 12200, item: ["pocao-vida-m", 48], ask: "Arrematei a cerca da invernada. Só a cerca, que era o que o meu dinheiro dava. Tirei, trouxe e fiz galinheiro. Esqueci que cerca tem dois lados. Os touros saíram de manhã, bem calmos, e desde então a estrada de Ferrovale é deles. Vinte e seis. Eu devolvia a cerca, mas as galinhas se acostumaram.", wait: "Corra em curva. Touro faz conta de reta.", thanks: "Estrada livre até a barreira! Da barreira pra lá é outra história, e a chave não é minha." },
     viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 120, chega: PENHORA_V }],
+  },
+  // ---- Marco Zero (Floresta Funda, 32 a 40): a cidade dos medidores
+  leopoldo: {
+    hello: "Medidor-Mor da Coroa. Estou quase acabando. Estou quase acabando há dezenove anos.",
+    fim: "Mandei o mapa. Desenhei uma árvore no meio e escrevi “aqui não”. A Coroa pagou.",
+    quest: { id: "galhudo-leopoldo", title: "Reta", monster: "galhudo", n: 28, xp: 186000, gold: 11600, item: ["pocao-vida-m", 45], ask: "O trabalho é simples: finca uma estaca aqui, outra ali, estica a corrente e lê. O problema é que a árvore do meio ANDOU. Eu perguntei por escrito à Coroa se devia medir até onde ela estava ou até onde ela está. Responderam “sim”. Preciso de uma reta, moço, uma só, da Estaca Um até a cova. Os magros de galho seco não me deixam. Vinte e oito, e eu consigo a minha reta.", wait: "Eu tinha uma reta aqui. Era esta. Está vendo? Agora é uma curva com esperança.", thanks: "Vinte e oito! Estiquei a corrente e deu trezentos e doze metros. Estou emocionado. Vou medir de novo só pra ouvir." },
+    depois: [
+      { id: "galhada-leopoldo", title: "O pedaço em branco", monster: "galhada", n: 1, xp: 430000, gold: 27000, item: ["cinzel-medio", 2], ask: "Dezoito mapas, e em todos o mesmo buraco no norte. O senhor sabe o que se escreve num buraco? Eu também não sabia, então escrevi “bosque”. A minha mestra foi lá medir de verdade. Voltou o chapéu dela, com uma flor cor-de-rosa dentro. Tem alguma coisa de pé naquela clareira, e o resto todo está de pé porque aquilo levantou primeiro. Eu não quero o senhor morto. Eu quero saber que altura tem.", wait: "Se der pra medir de longe, meça de longe. Se não der, corra de perto.", thanks: "Que altura tinha? …Não. Não me diga. Deixe eu escrever só isto: “chegou alguém”." },
+    ],
+  },
+  severa: {
+    hello: "Guardo o muro. Do lado de lá tem floresta, e do lado de cá também tem, mas essa eu conheço.",
+    fim: "Hoje uma delas passou longe, devagar. Acenei. Acho que foi vento.",
+    quest: { id: "troll-severa", title: "Inquilino", monster: "troll-raiz", n: 20, xp: 214000, gold: 13200, item: ["pedra-refino-medio", 16], ask: "Quando uma árvore de setecentos anos resolve sair, sobra um buraco com sala, quarto e despensa. Troll não constrói, troll OCUPA. A Cova do Troll fica a um quilômetro da minha cama, moço, e ele ronca. Eu não ligo pra ronco. Ligo é que quando apanha um pouco ele acorda de vez, e aí não tem muro. Vinte. Batam depressa no fim.", wait: "Conte até três depois que ele gritar. Se chegar no três, já conto o senhor como vivo.", thanks: "Vinte covas pra alugar. Vou pôr uma placa: “só gente”." },
+    depois: [
+      { id: "goela-severa", title: "Quem ensinou a andar", monster: "tronco-vivo", n: 18, xp: 262000, gold: 16000, item: ["essencia-medio", 20], ask: "Sabe o que me assusta? Não são os que andam. São os que ensinam. Fui até o Berçário uma noite, de rastro: os grandões ficam em roda, uma pequena no meio, e quando ela cai eles esperam. Não ajudam. Esperam. Eu tenho dois filhos, e aquilo eu entendi inteiro. Mas o último passo que uma delas deu foi por cima do telhado do Leopoldo. Dezoito dos grandes.", wait: "Não mexa com as pequenas. Isso eu não pedi.", thanks: "Dezoito. As pequenas ficaram na beira do mato me olhando. Vou guardar uma cova vazia pra elas brincarem." },
+    ],
+  },
+  heraldo: {
+    hello: "Corrente de medir: mil e duzentos elos, todos iguais. Se um sai maior, o reino fica torto.",
+    fim: "Fiz um elo torto de propósito e pus no meio. O Leopoldo achou em quatro minutos. Quatro!",
+    service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    quest: { id: "tronco-heraldo", title: "A serra do meu irmão", monster: "tronco-vivo", n: 14, xp: 208000, gold: 12800, item: ["pedra-refino-medio", 14], ask: "Eu fiz uma serra pro meu irmão. Aço bom, dois punhos, o nome dele num, o meu no outro. Ele estava no meio do corte quando a árvore levantou. Com a serra dentro! Ele veio correndo com um punho na mão. O dele. O meu continua lá, andando por aí, enferrujando na chuva. Os troncos vivos ficam na Serra Esquecida. Quatorze, e escute: um deles range diferente.", wait: "Um range de madeira. O outro é de aço. Eu fiz, eu reconheço.", thanks: "É ela! …Ela cresceu em volta. A madeira abraçou o aço. Vou deixar assim. Pendura ali, em cima da porta." },
+  },
+  eustaquio: {
+    hello: "Musgo no corte, casca na febre, e um banho. O banho não cura nada, mas eu peço.",
+    fim: "O lodo do poço deu flor. Botei num copo. Ele me olha.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "lodo-eustaquio", title: "Ele se cura, eu quero saber como", monster: "lodo-musgo", n: 30, xp: 190000, gold: 11800, item: ["pocao-vida-m", 50], ask: "Reparou que o lodo, quando encosta numa árvore, fecha a ferida? Eu reparei. Estudei seis anos pra curar um corte em nove dias, e uma POÇA cura em três segundos encostando a testa num pau. Já encostei. Fiquei com a testa verde. O segredo está nele, então me traga trinta, um pouquinho de cada. E puxe pro limpo antes, que perto do tronco o senhor fica lá até a noite.", wait: "Trouxe? Não aperte o vidro. Ele aperta de volta.", thanks: "Trinta! Misturei, passei no dedo, encostei na árvore e… nada. Aí pedi licença. E fechou. A receita é pedir licença, moço. Seis anos de estudo." },
+  },
+  generosa: {
+    hello: "Estalagem do Metro e Meio. É o tamanho da cama. Mediram três vezes, e ela encolheu nas três.",
+    fim: "Ontem um hóspede dormiu a noite inteira. Fui ver se estava vivo. Estava. Que luxo!",
+    quest: { id: "sombra-generosa", title: "Hóspede que não paga", monster: "sombra-mato", n: 26, xp: 204000, gold: 12600, item: ["pocao-mana-m", 50], ask: "O quarto três tem uma sombra. Todo quarto tem, eu sei, mas aquela não é de nada: não tem cadeira, não tem cabide. Ela só fica ali, com dois olhinhos, no canto onde tinha um carvalho antes de eu construir. O carvalho foi embora e ninguém avisou ela! Dessa eu tenho pena, e já ponho um prato. O problema são as outras, no Sombra Sem Árvore e no Biombo, que não têm pena de ninguém. Vinte e seis.", wait: "Se dois olhinhos piscarem no quarto três, é a minha. Essa não conta.", thanks: "Vinte e seis! A do quarto três saiu do canto hoje. Dormiu embaixo da mesa. Acho que gosta de sopa." },
+  },
+  gaudencio: {
+    hello: "Eu talho o marco, eles levam, ele volta. Já é o terceiro número sete que eu recebo.",
+    fim: "Talhei um sem número. Esse ficou. Está ali fora, feliz.",
+    quest: { id: "vigia-gaudencio", title: "Quem fez o olho", monster: "vigia-pedra", n: 22, xp: 210000, gold: 13000, item: ["essencia-medio", 14], ask: "Olhe a minha mão. Trinta marcos, trinta números, e nem um olho: eu não sei fazer olho! Aí no quarto dia o número onze me encarou. A pedra aqui é velha, moço, ela já estava olhando antes de eu cortar. Eu só abri a janela. Agora elas flutuam por aí, e quem é olhado anda como quem anda dentro d’água. Vinte e duas. Eu mesmo faria, mas elas me chamam de pai. Não com a boca. Você entende.", wait: "Não encare de volta. Ninguém ganha de pedra em ficar sério.", thanks: "Vinte e duas. Uma delas trouxe o próprio número, na boca, direitinho. Eu… ah, deixa. É poeira. É pedreiro, tem poeira." },
+    depois: [
+      { id: "musgo-gaudencio", title: "O que o musgo cobriu", monster: "musgo-velho", n: 1, xp: 330000, gold: 20500, item: ["essencia-pura-medio", 2], ask: "Lembra que eram trinta marcos? Um é o Zero. Vinte e oito eu já contei. Falta um. O Trinta está no lugar dele, então falta… falta o Um, moço. O primeiro que eu fiz na vida, torto, que a minha mulher riu. Dizem que tem um lodo velho, muito velho, que anda perto da picada, ao norte. Que não derrete. Que tem alguma coisa dura no meio. É o meu Um. Me traga ele.", wait: "Ele demora a aparecer. Eu também demorei a perceber.", thanks: "Olhe só. “Um.” Está torto mesmo. Ela tinha razão, ela sempre tinha. Vai ficar na minha janela, virado pra dentro." },
+    ],
+  },
+  ambrosio: { hello: "Corrente nova, corrente velha, corrente que mede errado e a gente não teve coragem. A sua coisa fica nesta prateleira aqui.", service: "armazem" },
+  tomazia: { hello: "De cima, a floresta se mexe. Parece vento. Não estava ventando.", viagem: voa("vale") },
+  nicanor: {
+    hello: "Levo, sim. Se a estrada estiver onde eu deixei.",
+    viagem: [{ to: "breu", nome: "Boa Volta", cost: 110, chega: BOAVOLTA_V, visto: "volta" }, { to: "floresta", nome: "Fala Baixa", cost: 110, chega: FALA_V, visto: "fala" }],
+  },
+  tico: { hello: "Eu ensinei uma mudinha a brincar de estátua. Ela ganha sempre!" },
+  // ---- Fala Baixa: o vilarejo em volta da árvore que não levantou
+  silverio: {
+    hello: "(sussurrando) Tire o sapato. Obrigado. Elas sentem a bota.",
+    fim: "(sussurrando) Uma das minhas deu um passo hoje. Eu não vi. Mas o buraquinho estava lá.",
+    quest: { id: "bercario-silverio", title: "Uma por uma", monster: "galhudo", n: 34, xp: 248000, gold: 15200, item: ["pocao-vida-m", 55], ask: "(sussurrando) Meu avô era lenhador no Breu. Estava lá no dia em que caiu a Mãe. Dizem que levou três dias pra parar de cair, e ele levou a vida inteira. Aí ele contou quantas tinha derrubado. Duas mil trezentas e doze. Veio pra cá com um saquinho. Eu planto as dele, agora. Só que os magros pisam. Eles não são ruins, eles só não olham pra baixo, porque quem levantou seco tem raiva do chão. Trinta e quatro, moço, dos do Berçário e do Ninho. Eu pedi pra eles primeiro. Eu sempre peço.", wait: "(sussurrando) Mais baixo. Isso. Assim ela dorme.", thanks: "(sussurrando) Duas mil e cinco. Está vendo aquela ali, miudinha? É da sua conta agora. Escreva um nome na plaquinha." },
+    depois: [
+      { id: "dama-silverio", title: "A que ele não derrubou", monster: "dama-da-raiz", n: 1, xp: 390000, gold: 24000, item: ["cinzel-medio", 1], ask: "(sussurrando) Meu avô deixou uma em pé. Uma só. Era cor-de-rosa, e ele desceu o machado e disse “você não”. Quando a floresta levantou, ela levantou também, e foi atrás dele. Ele já tinha morrido. Ela não sabe disso. Anda por aí, perto da Mesa de Pedra, e prende todo homem que passa pela raiz, pra olhar o rosto. E solta. Ou não solta. Não é dele que ela está com raiva, moço, eu acho que é saudade, mas o último ficou preso nove dias.", wait: "(sussurrando) Diga que ele falava nela. Não sei se adianta. Diga.", thanks: "(sussurrando) Parou de andar? …Vou plantar a semente dela ao lado dele. Com uma plaquinha só." },
+    ],
+  },
+  jacira: {
+    hello: "(baixinho) Semente, poção e chá de casca. A casca foi dada, não foi tirada. Pode perguntar.",
+    fim: "(baixinho) A avó respondeu. Eu pus o ouvido na porta e ela estalou duas vezes. Duas é sim.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "jardim-jacira", title: "Tapete", monster: "lodo-musgo", n: 32, xp: 232000, gold: 14200, item: ["pocao-mana-m", 55], ask: "(baixinho) Semente quer chão macio. O melhor chão da floresta é o Jardim de Musgo, e quem mora nele são os lodos. Não são maus, são FOFOS, e esse é o problema: a semente que eu ponho lá, eles sentam em cima. Quatro anos de semente, sentada! Ali não tem árvore perto, então não se curam. Trinta e dois. E se achar um saquinho amarrado de vermelho, é meu, do primeiro ano, eu ainda tenho esperança.", wait: "(baixinho) Não pule de volta. Eles acham que é brincadeira.", thanks: "(baixinho) O saquinho! Brotou DENTRO. Tem um ano de raiz dando volta. Que teimosa. Essa vai longe." },
+  },
+  cece: {
+    hello: "(escreve num papel) “Quarto, sopa, silêncio. Os três pelo preço de dois.”",
+    fim: "(escreve) “Ontem ri alto. A avó riu também. Caiu uma folha.”",
+    quest: { id: "casa-cece", title: "Ela não volta pra jantar", monster: "sombra-mato", n: 30, xp: 240000, gold: 14800, item: ["essencia-medio", 18], ask: "(escreve depressa) “A Agrimensora era minha irmã. A casa dela fica a oeste daqui. Um dia ela pôs a mesa, abriu a janela, e uma árvore passou POR DENTRO DA SALA. Passou, parou e ficou. Ela achou bonito! Continuou morando. Depois saiu pra medir a clareira do norte e deixou a sopa no fogo.” (vira a folha) “Hoje quem mora lá são as sombras. Trinta. Não apague a luz da mesa. Fui eu que acendi.”", wait: "(escreve) “A luz ainda está acesa?”", thanks: "(lê, dobra o papel, guarda no avental) (fala, bem baixinho) Obrigada." },
+  },
+  aristeu: {
+    hello: "Forrei a roda com lã. Eu não faço barulho, a carroça não faz barulho, e o cavalo eu pedi.",
+    viagem: [{ to: "floresta", nome: "Marco Zero", cost: 110, chega: MARCO_V }],
   },
   // ---- Bocaferro (Minas de Ferrovale, 40 a 48): a cidade da Liga, do lado de fora do portão
   onofre: {

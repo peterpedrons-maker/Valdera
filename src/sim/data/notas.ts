@@ -3,6 +3,7 @@ import { BZ, NOVOS_B } from "./baixada";
 import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
 import { FZ, NOVOS_F } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
+import { HZ, NOVOS_H } from "./floresta";
 import { GZ, NOVOS_G } from "./ferrovale";
 import { ILHAS } from "./ilhas";
 import type { Mapa } from "./passagens";
@@ -27,7 +28,42 @@ const d = (id: keyof typeof NOVOS_D, dx: number, dz: number, titulo: string, tex
 const f = (id: keyof typeof NOVOS_F, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_F[id][0] + dx, z: NOVOS_F[id][1] + dz + FZ, titulo, texto });
 const a = (id: keyof typeof NOVOS_A, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_A[id][0] + dx, z: NOVOS_A[id][1] + dz + AZ, titulo, texto });
 const g = (id: keyof typeof NOVOS_G, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_G[id][0] + dx, z: NOVOS_G[id][1] + dz + GZ, titulo, texto });
+const h = (id: keyof typeof NOVOS_H, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_H[id][0] + dx, z: NOVOS_H[id][1] + dz + HZ, titulo, texto });
 export const NOTAS: Nota[] = [
+  // ---- Floresta Funda
+  h("marcozero", -11, 12, "Marco Zero", "Conferido todo dia, às seis. Nunca saiu do lugar. Os risquinhos são os dias."),
+  h("marcozero", -26, 31, "Dezoito mapas", "Um por ano. Todos certos no dia, e o buraco do norte é igual em todos."),
+  h("marcozero", 0, 45, "Distância até Tresvias", "Três números, dois riscados. O terceiro está escrito a lápis."),
+  h("falabaixa", 0, -16, "A avó", "Mil e duzentos anos. Quando as outras levantaram, ela ficou, e no dia seguinte tinha uma porta."),
+  h("falabaixa", 21, 5, "Duas mil e quatro", "Cada muda tem na plaquinha o nome de uma árvore que não existe mais."),
+  h("falabaixa", -24, 8, "Sapatos", "Raiz sente bota. Descalço, ela acha que é bicho."),
+  h("clareira", 12, 14, "O primeiro machado", "Alguém chegou até aqui e largou. A raiz comeu o cabo e devolveu o ferro."),
+  h("estaca", 0, -5, "Estaca Um", "Daqui saía a primeira reta do mapa. Ela ainda sai."),
+  h("poco", 7, -1, "Poço Verde", "A placa dizia “água boa”. Alguém riscou, e escreveu “é ele que bebe você”."),
+  h("buraco", 9, 5, "A cova", "Morou aqui setecentos anos. Saiu numa terça-feira."),
+  h("medidores", 8, 4, "Mesa de medir", "Seis mapas do mesmo lugar, feitos na mesma semana. Nenhum combina."),
+  h("cerca", 2, -3, "Porteira sem lado", "O dono fechou o pasto. Quando foi entrar, já estava do lado de fora."),
+  h("semarvore", 4, 12, "Banco e chapéu", "Alguém sentou na sombra pra descansar. Olhou pra cima, e deixou o chapéu."),
+  h("deitada", 3, -3, "Mais alta deitada", "Mediram deitada, porque de pé ninguém chegava na ponta. Deu cinquenta e um metros, e ela suspirou."),
+  h("fila", 3, -4, "Nove marcos", "Um deles está de olho aberto. Não é sempre o mesmo."),
+  h("covatroll", 3, -4, "Cama feita", "Cobertor de musgo e travesseiro de saco. A sala é do lado da raiz."),
+  h("serrote", 3, -3, "Meio corte", "A serra parou na metade. O serrador, não: esse não parou até o Breu."),
+  h("olho", 1, -2, "Olho d'Água", "A nascente fica embaixo de uma raiz só. Quando a raiz levanta o joelho, a água vem mais forte."),
+  h("ninho", 0, -1, "Ovo de pedra", "Três pedras redondas, forradas com cuidado. As magras se revezam em cima."),
+  h("biombo", 0, -3, "Biombo", "Quatro troncos lado a lado. Se você contou cinco, afaste."),
+  h("torre", -4, -4, "Torre de Medir", "De cima dava pra ver a floresta inteira. O último que subiu desceu dizendo que ela também viu."),
+  h("tocadupla", -5, -4, "Duas portas", "Na da direita tem capacho. É ele que varre."),
+  h("roda", 0, 2, "Lugar do meio", "Sete tocos em roda e um lugar vazio. Na lua cheia, enche."),
+  h("rastro", 0, -3, "Cinco sulcos", "Largos como carroça, e fundos. Passou uma, indo pro norte, sem pressa."),
+  h("mesa", 0, -4, "Toalha de mesa", "É a bandeira dos medidores. Eles pediram de volta por carta. O troll respondeu com um prato."),
+  h("jardim", 4, -4, "Jardim de Musgo", "Ninguém corta, ninguém rega. É só não chover em cima de ninguém."),
+  h("suspiros", 0, -4, "Trapo vermelho", "Cada um marca até onde uma pessoa teve coragem. Todos no mesmo lugar."),
+  h("trinta", 0, -3, "Marco Trinta", "O último da conta. Os outros vieram pra perto dele, um por ano, sempre de noite."),
+  h("raizponte", 0, -4, "Raiz-Ponte", "É uma raiz só, de uma árvore só. Ela está sentada, não está presa."),
+  h("bercario", 0, 6, "Andadores", "De graveto, um pra cada. Tem marca de queda na terra, e do lado uma marca de quem ficou esperando."),
+  h("casa", -2, -3, "Sala com árvore", "Ela entrou pela janela e parou perto da mesa. A dona da casa pôs um vaso ao lado."),
+  h("goela", 0, 8, "Goela", "A cova mais funda. Tem três marcos lá dentro, e nenhum caiu: desceram."),
+  h("primeira", 0, 5, "A segunda", "Estas levantaram logo depois dele. Ficam aqui porque foi daqui que ele saiu."),
   // ---- Minas de Ferrovale
   g("bocaferro", 15, 20, "Broca nº 2", "“Não abrir.” Alguém abriu duas tábuas, olhou, e pregou uma corrente por cima."),
   g("bocaferro", -9, 6, "Quarenta plaquinhas", "Cada mineiro pendura a sua ao subir. As viradas são de quem subiu. Seis nunca viraram."),

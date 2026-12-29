@@ -3,6 +3,7 @@ import * as B from "../sim/data/baixada";
 import * as D from "../sim/data/breu";
 import * as A from "../sim/data/altamonte";
 import * as G from "../sim/data/ferrovale";
+import * as H from "../sim/data/floresta";
 import * as F from "../sim/data/brejo";
 import * as E from "../sim/data/estrada";
 import * as M from "../sim/data/morro";
@@ -14,6 +15,7 @@ import { buildBaixada } from "./baixada";
 import { buildBreu } from "./breu";
 import { buildAltamonte } from "./altamonte";
 import { buildFerrovale } from "./ferrovale";
+import { buildFloresta } from "./floresta";
 import { buildBrejo } from "./brejo";
 import { buildEstrada } from "./estrada";
 import { buildMorro } from "./morro";
@@ -49,9 +51,10 @@ export const VILAS: Partial<Record<Mapa, { la: (x: number, z: number) => boolean
   brejo: { la: (_, z) => z > F.FZ + 20, em: F.TABUADO_VOLTA, area: "Tabuado", chave: "tabuado", botao: "Acordar em Tabuado" },
   altamonte: { la: (_, z) => z < A.AZ - 10, em: A.SEARA_VOLTA, area: "Seara", chave: "seara", botao: "Acordar em Seara" },
   ferrovale: { la: (_, z) => z < G.GZ + 10, em: G.TOCO_VOLTA, area: "Toco Aceso", chave: "toco", botao: "Acordar em Toco Aceso" },
+  floresta: { la: (_, z) => z < H.HZ + 20, em: H.FALA_VOLTA, area: "Fala Baixa", chave: "fala", botao: "Acordar em Fala Baixa" },
 };
-export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6, altamonte: -7, ferrovale: -8 }; // "andar" de cada mapa, pras passagens
-export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA, altamonte: A.PENHORA_VOLTA, ferrovale: G.BOCAFERRO_VOLTA }; // onde se acorda
+export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6, altamonte: -7, ferrovale: -8, floresta: -9 }; // "andar" de cada mapa, pras passagens
+export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA, altamonte: A.PENHORA_VOLTA, ferrovale: G.BOCAFERRO_VOLTA, floresta: H.MARCO_VOLTA }; // onde se acorda
 export const TERRAS: Record<Exclude<Mapa, "vale">, Terra> = {
   estrada: { build: buildEstrada, half: E.EHALF, cz: E.EZ, chegada: E.CHEGADA, zones: E.ESTRADA_ZONES, lugarAt: E.lugarAt, povoa: (c) => c.povoaEstrada(), ola: "Você chegou à Estrada Velha (níveis 12 a 20). O Posto da milícia fica logo à frente." },
   morro: { build: buildMorro, half: M.MHALF, cz: M.MZ, chegada: M.CHEGADA_M, zones: M.MORRO_ZONES, lugarAt: M.lugarAt, povoa: (c) => c.povoaMorro(), ola: "Você chegou ao Morro dos Ogros (níveis 16 a 26). O Pouso dos Canteiros fica logo à frente." },
@@ -60,4 +63,5 @@ export const TERRAS: Record<Exclude<Mapa, "vale">, Terra> = {
   brejo: { build: buildBrejo, half: F.FHALF, cz: F.FZ, chegada: F.CHEGADA_F, zones: F.BREJO_ZONES, lugarAt: F.lugarAt, povoa: (c) => c.povoaBrejo(), ola: "Você chegou ao Brejo Fundo (níveis 28 a 36). O Porto das Estacas fica a leste, na primeira passagem de tábua.", luz: { sol: "#f0e8c8", k: 0.94, ceu: 1 } },
   altamonte: { build: buildAltamonte, half: A.AHALF, cz: A.AZ, chegada: A.CHEGADA_A, zones: A.ALTAMONTE_ZONES, lugarAt: A.lugarAt, povoa: (c) => c.povoaAltamonte(), ola: "Você chegou aos Campos de Altamonte (níveis 30 a 38). A Vila da Penhora fica logo ao norte, na estrada real.", luz: { sol: "#ffe2b0", k: 1.06, ceu: 1 } },
   ferrovale: { build: buildFerrovale, half: G.GHALF, cz: G.GZ, chegada: G.CHEGADA_G, zones: G.FERROVALE_ZONES, lugarAt: G.lugarAt, povoa: (c) => c.povoaFerrovale(), ola: "Você chegou às Minas de Ferrovale (níveis 40 a 48). Bocaferro, a cidade da Liga, fica logo ao norte, na estrada do minério.", luz: { sol: "#ffe0c4", k: 1, ceu: 0.98 } },
+  floresta: { build: buildFloresta, half: H.HHALF, cz: H.HZ, chegada: H.CHEGADA_H, zones: H.FLORESTA_ZONES, lugarAt: H.lugarAt, povoa: (c) => c.povoaFloresta(), ola: "Você chegou à Floresta Funda (níveis 32 a 40). Marco Zero, a cidade dos medidores, fica logo ao norte, na picada.", breu: 0.12, luz: { sol: "#e8ffc8", k: 1, ceu: 1.02 } },
 };

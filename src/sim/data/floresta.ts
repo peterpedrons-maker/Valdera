@@ -55,10 +55,10 @@ export const NOVOS_H = {
 const N = NOVOS_H;
 const CIDADE: P2 = N.marcozero, VILA: P2 = N.falabaixa;
 export const VOLTAS: Volta[] = amarra([
-  { kind: "lane", w: 1.5, p: [R(306), [20, 316], N.estaca, [138, 298], N.buraco, [228, 292], N.deitada, [340, 270], N.fila, [352, 150], N.torre, [344, 26], N.mesa] }, // cidade → leste → mesa
+  { kind: "lane", w: 1.5, p: [R(304), [-8, 304], [26, 304], [54, 313], N.estaca, [138, 298], N.buraco, [228, 292], N.deitada, [340, 270], N.fila, [352, 150], N.torre, [344, 26], N.mesa] }, // cidade → leste → mesa
   { kind: "lane", w: 1.5, p: [N.mesa, [262, -78], VILA] }, // mesa → Fala Baixa
   { kind: "lane", w: 1.35, p: [VILA, [268, -132], N.raizponte, [324, -214], N.goela, [196, -288], [116, -298], [50, -298], R(-282)] }, // vila → raiz-ponte → goela → clareira
-  { kind: "lane", w: 1.5, p: [R(300), [-100, 316], N.poco, [-220, 306], N.semarvore, [-312, 236], N.covatroll, [-350, 124], N.tocadupla, [-318, 4], N.jardim] }, // cidade → oeste → jardim
+  { kind: "lane", w: 1.5, p: [R(302), [-60, 302], [-94, 304], [-124, 316], N.poco, [-220, 306], N.semarvore, [-312, 236], N.covatroll, [-350, 124], N.tocadupla, [-318, 4], N.jardim] }, // cidade → oeste → jardim
   { kind: "lane", w: 1.35, p: [N.jardim, [-312, -116], N.bercario, [-272, -236], N.primeira, [-110, -290], R(-280)] }, // jardim → berçário → primeira → clareira
   { kind: "path", w: 1.1, p: [R(258), [-84, 246], N.medidores, [-198, 250], N.semarvore] },
   { kind: "path", w: 1.1, p: [N.medidores, [-188, 188], N.ninho, [-282, 162], N.covatroll] },
@@ -122,7 +122,7 @@ const terreiroEm = naGrade(HHALF + 34, 1, 1, (x, lz, g, o) => {
   for (const [id, rx, rz, f] of PISADO) k = Math.max(k, (1 - Math.hypot((x - N[id][0]) / rx, (lz - N[id][1]) / rz)) * f);
   for (const [cx, cz, r] of COVAS) if (Math.abs(x - cx) < r * 1.5 && Math.abs(lz - cz) < r * 1.5) k = Math.max(k, (1.35 - Math.hypot(x - cx, lz - cz) / r) * 1.1);
   const c = (cx: number, cz: number, rx: number, rz: number) => 1 - Math.hypot((x - cx) / rx, (lz - cz) / rz);
-  if (Math.hypot(x - CIDADE[0], lz - CIDADE[1]) < 60) k = Math.max(k, c(-40, 302, 17, 13) * 1.5, c(-64, 304, 22, 3.8) * 1.2, c(-14, 304, 20, 3.8) * 1.2, c(-40, 328, 24, 3.4) * 1.1, c(-54, 280, 20, 3.4) * 1.1);
+  if (Math.hypot(x - CIDADE[0], lz - CIDADE[1]) < 60) k = Math.max(k, c(-40, 302, 17, 13) * 1.5, c(-70, 302, 28, 5) * 1.3, c(-4, 302, 25, 5) * 1.3, c(-50, 326, 34, 3.6) * 1.2, c(0, 326, 18, 3.4) * 1.1);
   if (Math.hypot(x - VILA[0], lz - VILA[1]) < 48) k = Math.max(k, c(196, -108, 15, 10) * 1.2, c(182, -114, 17, 3.2) * 1.1, c(212, -118, 15, 3.2) * 1.1);
   g[o] = Math.max(0, k);
 });
@@ -188,7 +188,7 @@ export const FLORESTA_ZONES: SpawnZone[] = [
   Z(...N.roda, 16, 5, [36, 37], 34, S("roda", "Roda dos Troncos", "Puxa a Roda", "xp", "grupo", "Um tronco no meio e dois galhudos em volta. Bata no de fora e saia da roda."), ["tronco-vivo", 1], ["galhudo", 2]),
   Z(...N.rastro, 15, 6, [36, 37], 32, S("rastro", "Rastro de Raiz", "Pegada", "ouro", "grupo", "Duas sombras e uma vigia. Lento é quando a sombra pula: não fique no olho."), ["sombra-mato", 2], ["vigia-pedra", 1]),
   Z(...N.mesa, 16, 5, [36, 38], 34, S("mesa", "Mesa de Pedra", "Cabeceira", "equip", "grupo", "Dois trolls almoçando. Puxe um; o outro termina o prato."), ["troll-raiz", 2]),
-  Z(...N.jardim, 17, 6, [36, 38], 30, S("jardim", "Jardim de Musgo", "Tapete", "pocao", "grupo", "Quatro lodos num chão macio, longe das árvores. Aqui eles não se curam."), ["lodo-musgo", 4]),
+  Z(...N.jardim, 17, 5, [36, 38], 30, S("jardim", "Jardim de Musgo", "Tapete", "pocao", "grupo", "Quatro lodos num chão macio, longe das árvores. Aqui eles não se curam."), ["lodo-musgo", 4]),
   Z(...N.suspiros, 14, 6, [37, 38], 32, S("suspiros", "Capão dos Suspiros", "Último Suspiro", "essencia", "grupo", "Três sombras. Fique no claro e espere: elas vêm."), ["sombra-mato", 3]),
   Z(...N.trinta, 16, 6, [37, 38], 32, S("trinta", "Marco Trinta", "O Que Conta", "pedra", "grupo", "Três vigias que se olham. Encoste numa e as outras erram."), ["vigia-pedra", 3]),
   Z(...N.raizponte, 16, 5, [37, 39], 34, S("raizponte", "Raiz-Ponte", "Pilar", "xp", "cuidado", "Dois troncos, um de cada lado da raiz. A raiz de um não alcança o outro."), ["tronco-vivo", 2]),

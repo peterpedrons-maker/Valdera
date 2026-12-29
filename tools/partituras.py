@@ -343,6 +343,52 @@ def ferrovale():
     k.baixo(0, "Dm | Dm", bate, 36, 54), k.baixo(2, A, bate, 36, 60), k.baixo(10, A, bate, 36, 66), k.baixo(26, A2, bate, 36, 56)
     return m
 
+def floresta():
+    # valsa de quem anda devagar porque pesa: o contrabaixo é o passo de uma árvore (um pé, espera, o outro pé quase atrasado), e em volta
+    # a madeira estala fora do tempo. O clarinete começa sozinho; na volta a flauta responde de longe, e no meio a copa inteira se abre
+    m = Musica("floresta", 92, 3, 38, 67, "campo", -21)
+    A = "Am | F | C | G | Dm | Am | E | E"
+    B = "F | G | Em | Am | F | C | Dm | E"
+    A2 = "Am | F | C | G | Dm | Am | E | Am"
+    a = "A4:1.5 B4:.5 C5:1 | A4:2 F4:1 | G4:1.5 A4:.5 G4:1 | D4:3~ | F4:1.5 G4:.5 A4:1 | C5:2 A4:1 | B4:1 G#4:1 E4:1 | B4:2 r:1"
+    a2 = "A4:1.5 B4:.5 C5:1 | A4:2 F4:1 | G4:1.5 A4:.5 G4:1 | D4:3~ | F4:1.5 G4:.5 A4:1 | C5:2 A4:1 | B4:1 G#4:1 E4:1 | A4:3"
+    b = "C5:1 F5:1 A5:1 | G5:2 D5:1 | E5:1.5 D5:.5 B4:1 | C5:2 A4:1 | A4:1 C5:1 F5:1 | E5:2 G4:1 | D5:1 F5:1 A4:1 | G#4:2 B4:1"
+    for x, y in ((A, a), (A2, a2), (B, b)): confere("floresta", 0, x, y, 3)
+    # luz entre as folhas
+    h = m.parte(46, -25, -0.35, 0.5)
+    folha = [(0, 0, 1), (.5, 2, .7), (1, 3, .8), (1.5, 4, .65), (2, 3, .7), (2.5, 2, .55)]
+    for c, x in ((0, "Am | F | Am | E"), (4, A), (12, A), (20, B), (28, A2)): h.dedilha(c, x, folha, 41, 56, 2.6)
+    h.dedilha(36, "Am | Am", [(0, 0, 1), (.5, 1, .8), (1, 2, .8), (1.5, 3, .8), (2, 4, .8)], 41, 52, 4)
+    # o passo
+    x = m.parte(43, -23.5, 0, 0.35)
+    passo = [(0, "r", 1.5, 1), (2.06, "q", .8, .7)]
+    x.baixo(2, "Am | E", passo, 33, 62)
+    for c, y in ((4, A), (12, A), (20, B), (28, A2)): x.baixo(c, y, passo, 33, 72)
+    k = m.parte(116, -30, 0, 0.6)
+    for c, y in ((2, "Am | E"), (4, A), (12, A), (28, A2)): k.baixo(c, y, [(0, "r", .6, 1), (2.06, "r", .4, .5)], 33, 54)
+    # madeira que estala: um bloco de cada lado, nunca no tempo
+    e1 = m.parte(0, -31, -0.6, 0.6, bateria=True)
+    e2 = m.parte(0, -32, 0.6, 0.6, bateria=True)
+    e1.bate(4, 16, {BLOCO: [(1.35, .8), (1.6, .5)]}, 48), e2.bate(5, 30, {BLOCO: [(2.6, .7)]}, 44)
+    # quem canta: clarinete; na volta, flauta longe e viola por baixo; no fim os dois
+    cl = m.parte(71, -22, 0.1, 0.45)
+    cl.canto(4, a, 76), cl.canto(28, a2, 72)
+    fl = m.parte(73, -24.5, -0.35, 0.65)
+    fl.canto(12, a, 66, 1), fl.canto(35, "r:1 E5:.5 D5:.5 C5:1 | A4:3", 50)
+    vi = m.parte(41, -23.5, 0.3, 0.45, agudo=5400)
+    vi.canto(12, "E4:3 | C4:3 | E4:3 | B3:3 | A3:3 | E4:3 | D4:3 | B3:2 E4:1", 68), vi.canto(28, "C4:3 | C4:3 | E4:3 | B3:3 | A3:3 | E4:3 | D4:3 | C4:3", 62)
+    # a copa abre
+    c = m.parte(48, -25, 0, 0.55)
+    c.cama(12, A, 58, 3, 46), c.cama(20, B, 65, 4, 66), c.cama(28, A2, 58, 3, 48)
+    c.expr((0, 60), (12, 74), (20, 92), (24, 114), (27, 104), (30, 76), (37, 58))
+    t = m.parte(60, -24, -0.2, 0.6, agudo=4200)
+    t.canto(20, b, 74, -1)
+    ob = m.parte(68, -24, 0.15, 0.45)
+    ob.canto(20, b, 74)
+    co = m.parte(52, -28, 0, 0.7)
+    co.cama(20, B, 62, 3, 58)
+    return m
+
 def acampamento():
     m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
     P = "G | D/F# | Em | C | G | D | C | G"
@@ -738,4 +784,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

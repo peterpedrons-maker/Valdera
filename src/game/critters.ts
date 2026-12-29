@@ -5,6 +5,7 @@ import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
 import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
 import { AHALF, AZ, mata as mataAltamonte, noCaminho as noCaminhoA } from "../sim/data/altamonte";
+import { HHALF, HZ, NOVOS_H, mata as mataFunda, noCaminho as noCaminhoH } from "../sim/data/floresta";
 import { GHALF, GZ, mata as mataFerro, noCaminho as noCaminhoG, queimado } from "../sim/data/ferrovale";
 import { FHALF, FZ, agua as aguaBrejo, noCaminho as noCaminhoF } from "../sim/data/brejo";
 import { DHALF, DZ, mata as mataBreu, noCaminho as noCaminhoD } from "../sim/data/breu";
@@ -80,6 +81,13 @@ function quad(o: { c: string; t: string; leg: string; len: number; h: number; w:
 }
 
 const MODELS: Record<string, () => Model> = {
+  // muda que aprendeu a andar: duas raizinhas, dois olhos na frente e três folhas que balançam
+  mudinha: () => ({
+    neck: [0, 0.42, 0],
+    body: merge([rod("#7a5c3e", [0, 0.16, 0], [0, 0.44, 0], 0.1, 0.075, "#a88a5e"), ...[-1, 1].map((s) => rod("#7a5c3e", [s * 0.06, 0.34, 0], [s * 0.2, 0.26, 0.05], 0.03, 0.012, "#a88a5e"))]),
+    head: merge([blob("#8a6a48", [0, 0.06, 0], [0.12, 0.12, 0.11], "#b89668"), ...[-1, 1].flatMap((s) => [blob("#fff6d8", [s * 0.048, 0.07, 0.092], [0.034, 0.04, 0.02], undefined, [0, 0, 0], DETAIL.none), blob("#2a1a10", [s * 0.046, 0.068, 0.108], [0.017, 0.022, 0.012], undefined, [0, 0, 0], DETAIL.none)]), rod("#5a8a34", [0, 0.16, 0], [0, 0.27, 0], 0.018, 0.012, "#8ac04a"), ...[0, 1, 2].map((i) => blob("#5fa03a", [Math.sin(i * 2.1) * 0.12, 0.3 + i * 0.012, Math.cos(i * 2.1) * 0.1], [0.12, 0.022, 0.06], "#b4e070", [0, -i * 2.1 + 1.57, 0.25], DETAIL.none))]),
+    leg: rod("#6a4e34", [0, 0, 0], [0, -0.17, 0.03], 0.034, 0.024, "#94704c"), legs: [[0.055, 0.17, 0], [-0.055, 0.17, 0]],
+  }),
   ovelha: () =>
     quad({
       c: "#d8d0c0", t: "#fffaf0", leg: "#3a3234", len: 1.05, h: 0.42, w: 0.33, bh: 0.33, legR: 0.045, neck: [0, 0.82, 0.48], wool: 0.16,
@@ -158,6 +166,7 @@ const KIND: Record<string, Kind> = {
   cavalo: { mode: "still", speed: 0, flee: 0, stride: 4 },
   cao: { mode: "graze", speed: 1.3, flee: 0, stride: 9 },
   coelho: { mode: "hop", speed: 0.6, flee: 7, stride: 7 },
+  mudinha: { mode: "hop", speed: 0.8, flee: 3.6, stride: 9 },
   galinha: { mode: "peck", speed: 0.5, flee: 1.8, stride: 13 },
   pombo: { mode: "peck", speed: 0.4, flee: 2.4, stride: 16 },
   pato: { mode: "swim", speed: 0.45, flee: 0, stride: 0 },
@@ -278,6 +287,19 @@ export class Critters {
       const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
       if (a < 1.2 || a > 4 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
       for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);
+      n++;
+    }
+  }
+  // Floresta Funda: bicho de verdade, só o que veio com a gente. No mato mora a mudinha (a muda que já aprendeu a andar, e corre quando te vê)
+  povoaFloresta() {
+    const r = rng(8231), [cx, cz] = NOVOS_H.marcozero, [vx, vz] = NOVOS_H.falabaixa;
+    this.add("cavalo", cx + 31, HZ + cz + 26, [cx + 31, HZ + cz + 26, 0], 0.95, 0.5), this.add("cao", cx + 4, HZ + cz + 13, [cx + 4, HZ + cz + 13, 2.4], 1, 2);
+    for (let i = 0; i < 6; i++) this.add("galinha", cx - 20 + r() * 3, HZ + cz + 33 + r() * 2, [cx - 19, HZ + cz + 34, 2.4], 1, r() * 6);
+    for (let i = 0; i < 5; i++) this.add("mudinha", vx + 18 + r() * 8, HZ + vz + 3 + r() * 2, [vx + 21, HZ + vz + 3, 4], 0.8, r() * 6);
+    for (let i = 0, n = 0; i < 6000 && n < 60; i++) {
+      const x = (r() - 0.5) * HHALF * 1.75, z = HZ + (r() - 0.5) * HHALF * 1.75, f = mataFunda(x, z);
+      if (noCaminhoH(x, z, 2.5) || !this.free(x, z, 0.8) || f > 0.5) continue;
+      for (let k = 0; k < 2 + (n % 2); k++) this.add("mudinha", x + k * 0.9, z + k * 0.7, [x, z, 5], 0.85 + r() * 0.4, r() * 6);
       n++;
     }
   }

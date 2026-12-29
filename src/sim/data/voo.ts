@@ -3,6 +3,7 @@ import { FZ } from "./brejo";
 import { DZ } from "./breu";
 import { EZ } from "./estrada";
 import { MZ } from "./morro";
+import { HZ } from "./floresta";
 import { GZ } from "./ferrovale";
 import type { Mapa } from "./passagens";
 
@@ -25,7 +26,8 @@ export const POLEIROS: Poleiro[] = [
   { mapa: "breu", nome: "Pouso da Lanterna", x: -349, z: 138 + DZ, desce: [-349, 134 + DZ], sai: [-262, 60 + DZ], vem: [-262, 196 + DZ] },
   { mapa: "altamonte", nome: "Vila da Penhora", x: 236, z: 342 + AZ, desce: [230, 339 + AZ], sai: [150, 262 + AZ], vem: [306, 270 + AZ] },
   { mapa: "ferrovale", nome: "Bocaferro", x: 238, z: 340 + GZ, desce: [232, 338 + GZ], sai: [120, 120 + GZ], vem: [330, 240 + GZ] },
+  { mapa: "floresta", nome: "Marco Zero", x: -1, z: 334 + HZ, desce: [-7, 332 + HZ], sai: [30, 210 + HZ], vem: [120, 250 + HZ] },
   { mapa: "brejo", nome: "Porto das Estacas", x: 201, z: -252 + FZ, desce: [198, -248 + FZ], sai: [130, -170 + FZ], vem: [280, -170 + FZ] },
 ];
 export const poleiroDe = (m: Mapa) => POLEIROS.find((p) => p.mapa === m);
-export const PRECO_VOO: Partial<Record<Mapa, number>> = { vale: 100, estrada: 150, morro: 260, breu: 380, brejo: 460, altamonte: 540, ferrovale: 640 }; // pelo destino
+export const PRECO_VOO: Partial<Record<Mapa, number>> = { vale: 100, estrada: 150, morro: 260, breu: 380, brejo: 460, altamonte: 540, ferrovale: 640, floresta: 590 }; // pelo destino
