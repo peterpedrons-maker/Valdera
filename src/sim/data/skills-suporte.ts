@@ -87,7 +87,7 @@ export const SUPORTE: Skill[] = [
   D.s("basica", 10, { id: "adaga", name: "Adaga Arremessada", kind: "bolt", mp: 12, cd: 6, power: 1.3, range: 8, abre: 2, color: "#a8d4ff", desc: "A adaga voa reta e crava de ponta, a até 8 quadrados: {p} de dano e 2 brechas. Fora de luta é isca: só o alvo vem, o bando dele não percebe, e você espera ele chegar." }),
   D.s("basica", 20, { id: "areia", name: "Areia nos Olhos", kind: "melee", mp: 14, cd: 14, power: 0.9, range: 1, stun: 1.8, color: "#e8c888", desc: "Ninguém disse que era pra ser justo: {p} de dano, e o alvo fica atordoado por 1,8 segundo. Atordoado, está desprevenido." }),
   D.l("basica", 50, "misericordia", "Misericórdia", "Um golpe enorme, só em alvo com menos de 25% da vida."),
-  D.l("basica", 60, "rasteira", "Rasteira", "Derruba todos num arco à frente."),
+  D.l("basica", 60, "varre-pernas", "Varre-Pernas", "Derruba todos num arco à frente."),
   D.s("geral", 1, { id: "passo-costas", name: "Passo nas Costas", kind: "flank", mp: 10, cd: 12, range: 5, color: "#9ab0e0", desc: "Some da frente e aparece atrás do alvo, a até 5 quadrados. Ele leva 1,4 segundo pra se virar (chefe, a metade)." }),
   D.s("geral", 1, { id: "corpo-mole", name: "Corpo Mole", kind: "buff", mp: 12, cd: 24, dur: 4, val: [30, 50], valName: "Chance de desviar", color: "#b8f0e0", desc: "Por 4 segundos, {v} dos golpes passam no vazio." }),
   D.s("geral", 10, { id: "cortina", name: "Cortina de Fumaça", kind: "buff", mp: 18, cd: 40, dur: 6, val: [40, 80], valName: "Dano do próximo golpe", color: "#b0a8c8", desc: "Estoura uma bomba de fumaça nos pés e some por 6 segundos: todo mundo larga você, e dá pra ir embora. Se for pra ficar, o primeiro golpe sai {v} mais forte, com o alvo desprevenido, e a fumaça acaba." }),

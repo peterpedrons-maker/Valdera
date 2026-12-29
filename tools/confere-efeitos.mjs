@@ -30,6 +30,9 @@ const dir = path.resolve("node_modules/.cache/confere-efeitos");
 await build({ stdin: { contents: `export { FEITIO } from "./src/game/feitio"; export { SELOS } from "./src/game/selos"; export { SKILLS } from "./src/sim/data/skills";`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: path.join(dir, "t.mjs"), alias: { "@": path.resolve("src") }, logLevel: "error" });
 const { FEITIO, SELOS, SKILLS } = await import(pathToFileURL(path.join(dir, "t.mjs")).href + "?" + Date.now());
 const vistos = new Map(), prontas = SKILLS.filter((s) => s.kind !== "passive" && !s.soon);
+// dois ids iguais: um apaga o outro em SKILL, e a habilidade sai sem dano (aconteceu com a Rasteira do Guerreiro)
+const ids = new Map();
+for (const s of SKILLS) ids.has(s.id) ? falta.push(`id "${s.id}" serve a duas habilidades: ${ids.get(s.id)} e ${s.cls ?? "todas"}`) : ids.set(s.id, s.cls ?? "todas");
 for (const s of prontas) {
   const f = FEITIO[s.id];
   if (!f) { falta.push(`"${s.id}" sem feitio (src/game/feitio.ts)`); continue; }

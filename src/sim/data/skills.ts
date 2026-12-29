@@ -120,7 +120,7 @@ export const SKILLS: Skill[] = [
   { id: "giro", name: "Giro de Aço", cls: G, group: "basica", lv: 1, kind: "ring", mp: 16, cd: 6, power: 1.3, color: "#9fe0ff", desc: "Gira a arma e causa {p} de dano nos 8 quadrados em volta." },
   { id: "rasteira", name: "Rasteira", cls: G, group: "basica", lv: 10, kind: "melee", mp: 9, cd: 8, power: 1.2, range: 1, slow: 4, color: "#d8c49a", desc: "Derruba o passo do alvo: {p} de dano, e ele fica 40% mais lento por 4 segundos." },
   { id: "quebra", name: "Quebra-Guarda", cls: G, group: "basica", lv: 20, kind: "melee", mp: 14, cd: 12, power: 1.6, range: 1, val: [15, 30], valName: "Defesa tirada", dur: 8, color: "#7ab8ff", desc: "Causa {p} de dano e tira {v} da defesa do alvo por 8 segundos." },
-  later("misericordia", "Golpe de Misericórdia", "basica", 50, "Um golpe enorme, só em alvo com menos de 25% da vida."),
+  later("golpe-misericordia", "Golpe de Misericórdia", "basica", 50, "Um golpe enorme, só em alvo com menos de 25% da vida."),
   later("varredura", "Varredura", "basica", 60, "Acerta os 3 quadrados da frente."),
   // ---------------------------------------------------------------- Guerreiro: gerais com o jeito da classe
   { id: "investida", name: "Investida", cls: G, group: "geral", lv: 1, kind: "rush", mp: 12, cd: 8, power: 1.4, range: 5, stun: 1.4, color: "#ffd47f", desc: "Arranca até 5 quadrados, pra onde você apontar. Num inimigo: {p} de dano, e ele fica atordoado por 1,4 segundo. No chão vazio, só corre: serve pra chegar e serve pra sair." },
@@ -147,7 +147,7 @@ export const SKILLS: Skill[] = [
   later("muralha", "Muralha", "fortaleza", 50, "Por 8 segundos, recebe muito menos dano."),
   later("escudo-grupo", "Escudo do Grupo", "fortaleza", 70, "Protege você e um aliado com um escudo."),
   later("corrente", "Corrente de Ferro", "fortaleza", 80, "Puxa um inimigo de longe e segura."),
-  later("sangue-frio", "Sangue-Frio", "fortaleza", 90, "Tira atordoamento e lentidão e fica imune."),
+  later("sangue-gelado", "Sangue-Frio", "fortaleza", 90, "Tira atordoamento e lentidão e fica imune."),
   later("baluarte", "Baluarte", "fortaleza", 100, "Um estandarte que protege o grupo inteiro. A habilidade máxima do caminho."),
   // ---------------------------------------------------------------- Guerreiro: passivas
   { id: "aparar", name: "Aparar", cls: G, group: "passiva", lv: 10, kind: "passive", mp: 0, cd: 0, val: [3, 15], color: "#e0e6ee", desc: "{v} de chance de cortar pela metade um golpe corpo a corpo. Treina apanhando de perto." },
