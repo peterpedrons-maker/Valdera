@@ -60,7 +60,7 @@ IRMAO = {73: 71, 74: 71, 79: 71, 75: 71, 72: 71, 68: 69, 110: 41, 40: 41, 56: 57
 SOLO = {73, 74, 79, 75, 72, 68, 69, 110, 40, 41, 56, 60, 71, 109}   # quem costuma levar a melodia
 def registro(p):
     """(quanto a parte desce, instrumento) """
-    if p.bateria or not p.ev: return 0, p.prog
+    if p.bateria or not p.ev or p.m.tom is None: return 0, p.prog   # tom=None: toca como está escrito (efeito sonoro)
     t = p.m.tom
     media = sum(k * min(d, 4) for _, d, k, _ in p.ev) / sum(min(d, 4) for _, d, _, _ in p.ev) + t
     if media > TETO: return t - 12, IRMAO.get(p.prog, p.prog)

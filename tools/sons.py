@@ -58,6 +58,18 @@ def seco(x,folga=.003):
 def limita(x):
     return np.where(np.abs(x)>.7,np.sign(x)*(.7+.27*np.tanh((np.abs(x)-.7)/.27)),x)
 GRAVE=butter(2,55,"high",fs=SR,output="sos")
+# Som de habilidade repete centenas de vezes por hora: nada estridente (SOM.md). Corte de agudo (Hz), entrada macia (ms) e volume final (dB)
+MACIO={"arco":(1500,4,-22),"besta":(1700,4,-20),"arco-puxa":(1500,20,-28),"flecha-passa":(1400,12,-31),"armadilha":(2200,2,-21),
+ "magia-leve":(950,40,-28),"magia":(1100,45,-25),"magia-grave":(700,30,-22),"raio":(1500,3,-19),"gelo":(2200,3,-22),"gelo-lasca":(2600,8,-29),
+ "fogo-sopra":(1200,35,-22),"vidro-quebra":(2600,3,-22),"lamina-canta":(3000,15,-28),"explosao":(1400,2,-15),"asas":(1300,20,-24)}
+def amacia(k,x):
+    if k not in MACIO: return x
+    hz,ms,db=MACIO[k]; x=sosfilt(butter(2,hz,"low",fs=SR,output="sos"),x); a=min(len(x)//4,int(ms*SR/1000)); x[:a]*=np.sin(np.linspace(0,np.pi/2,a))**2
+    if k in("arco","besta"): # o corpo do arco: a corda bate e a madeira responde, grave e curto
+        t=np.arange(len(x))/SR; f=92 if k=="arco" else 74; x=x/(10**(topo(x)/20)+1e-9)+0.9*np.sin(2*np.pi*f*t*(1+0.25*np.exp(-t*60)))*np.exp(-t*22)*np.minimum(1,t*400)
+    return limita(x*10**((db-topo(x))/20))
+def velado(x,hz,ms=18): # instrumento tocado de longe: sem a ponta do ataque
+    x=sosfilt(butter(1,hz,"low",fs=SR,output="sos"),x); a=int(ms*SR/1000); x[:a]*=np.sin(np.linspace(0,np.pi/2,a))**2; return x
 def faz(ident,db,mx,camadas,manso):
     y=np.zeros(int(mx*SR)+SR)
     for f,a,b,g,t in camadas:
@@ -71,9 +83,9 @@ def faz(ident,db,mx,camadas,manso):
     k=np.nonzero(np.abs(y)>np.abs(y).max()*10**(-46/20))[0]; y=y[:min(len(y),(k[-1]+1) if len(k) else 1,int(mx*SR))]
     n=min(len(y)//3,int((.12 if manso else .05)*SR)); a=int((.012 if manso else .0012)*SR)
     y[-n:]*=np.cos(np.linspace(0,np.pi/2,n))**2; y[:a]*=np.linspace(0,1,a)
-    return limita(y*10**((db-topo(y))/20))
+    return amacia(ident,limita(y*10**((db-topo(y))/20)))
 def sf(nome,prog,ns,dur,db):
-    m=MU.Musica(nome,60,4,8,1); p=m.parte(prog,-20)
+    m=MU.Musica(nome,60,4,8,1,tom=None); p=m.parte(prog,-20)
     for t,d,k,v in ns: p.ev.append((t,d,k,v))
     with tempfile.TemporaryDirectory() as t:
         MU.midi(p,t+"/a.mid"); subprocess.run(["fluidsynth","-ni","-q","-g","0.7","-R","0.4","-C","0","-r",str(SR),"-F",t+"/a.wav",MU.FONTE,t+"/a.mid"],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); x=le(t+"/a.wav",0,dur)
@@ -87,11 +99,12 @@ def instrumentos():
     return {
     "tambor":[sf("t",116,[(0,1,k,112)],1.0,-17) for k in(40,41,39)],
     "aviso":[sf("t",116,[(0,1,k,100),(.17,1,k,118)],1.1,-19) for k in(43,42)],
-    "sino":[sf("s",14,[(0,4,k,96)],3.0,-20) for k in(57,59)],
-    "coro":[sf("c",52,[(0,1.3,k,84) for k in(50,57,62,66)],2.0,-22),sf("c",52,[(0,1.3,k,84) for k in(52,59,64,67)],2.0,-22)],
-    "harpa":[sf("h",46,har((62,66,69,74,78)),1.8,-22),sf("h",46,har((62,67,71,74,79)),1.8,-22)],
-    "cura":[sf("h",46,har((67,71,74,79,83,86),.055),1.9,-22),sf("h",46,har((66,69,74,78,81,86),.055),1.9,-22)],
-    "sagrado":[som(sf("s",14,[(0,2,74,80)],2.0,-24),sf("c",52,[(0,1,k,80) for k in(62,66,69)],1.6,-24)),som(sf("s",14,[(0,2,76,80)],2.0,-24),sf("c",52,[(0,1,k,80) for k in(64,67,71)],1.6,-24))]}
+    # igreja, mas de dentro da nave e não debaixo do campanário: sino grave e velado, coro baixo, harpa no registro médio
+    "sino":[velado(som(sf("s",14,[(0,4,k,58)],3.0,-25),sf("c",52,[(.05,1.6,k,56),(.05,1.6,k+7,50)],2.2,-28)),1100,25) for k in(45,47)],
+    "coro":[velado(sf("c",52,[(0,1.4,k,66) for k in ks],2.2,-25),1500,90) for ks in((43,50,55,59),(45,52,57,60))],
+    "harpa":[velado(sf("h",46,har(ks,.085,58),1.9,-25),1900,10) for ks in((50,57,62,66),(50,55,62,67))],
+    "cura":[velado(som(sf("h",46,har(ks,.08,56),2.1,-26),sf("c",53,[(.1,1.3,ks[0],54),(.1,1.3,ks[2],50)],2.1,-30)),2000,12) for ks in((55,59,62,67,71),(54,57,62,66,69))],
+    "sagrado":[velado(som(sf("c",52,[(0,1.2,k,64) for k in ks],1.9,-26),sf("h",46,har(ks,.03,50),1.6,-31)),1300,45) for ks in((50,57,62),(48,55,60))]}
 def instrumentos_golpes(): # trompa de guerra, órgão, e coração (tímpano, dois toques)
     return {
     # apito de feitor: dois silvos, o segundo mais comprido
