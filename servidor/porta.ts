@@ -1,0 +1,73 @@
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import { WebSocketServer, type WebSocket } from "ws";
+import { MSG_MAX, PASSO_MS, VERSAO, leDoJogo, type DoJogo, type DoServidor } from "../src/sim/rede/protocolo";
+import { Banco } from "./banco";
+import { Contas } from "./contas";
+import { Mundo, type Linha } from "./mundo";
+
+// A PORTA. Recebe quem chega, confere cada mensagem, põe freio em quem manda demais e passa adiante. Uma ligação com defeito nunca derruba as outras.
+export interface Opcoes { banco: string; porta: number; host: string; ensaio: boolean; origens: string[]; atrasDeProxy?: boolean; dado?: () => number }
+const LIGACOES_MAX = 600, POR_LUGAR = 12, SEM_ENTRAR_MS = 60e3, VIVO_MS = 30e3, FILA_MAX = 1024 * 1024;
+// quantas mensagens por segundo, e quantas de uma vez: andar sai dez vezes por segundo, o resto é clique de gente
+const RITMO: Record<"ando" | "conta" | "outra", [number, number]> = { ando: [15, 30], conta: [0.5, 5], outra: [12, 40] };
+const local = (h: string) => ["127.0.0.1", "::1", "localhost"].includes(h);
+
+export async function abre(o: Opcoes) {
+  // com o mundo rodando no jogo de cada um, dá pra mandar um personagem inventado. Assim só abre na própria máquina
+  if (o.ensaio && !local(o.host)) throw new Error("Servidor de ensaio só abre em 127.0.0.1: nele o jogo manda o personagem, e qualquer um poderia inventar o seu.");
+  const b = new Banco(o.banco), contas = new Contas(b), m = new Mundo(b, o.ensaio, o.dado), porLugar = new Map<string, number>(), todos = new Set<WebSocket & { vivo?: boolean }>();
+  const lugarDe = (r: IncomingMessage) => (o.atrasDeProxy ? String(r.headers["x-forwarded-for"] ?? "").split(",").pop()!.trim() : "") || r.socket.remoteAddress || "?";
+  const http: Server = createServer((r, s) => { const ok = r.url === "/vivo"; s.writeHead(ok ? 200 : 404, { "content-type": "application/json" }).end(ok ? JSON.stringify({ ok, dentro: m.dentro.size }) : "{}"); });
+  const ws = new WebSocketServer({ noServer: true, maxPayload: MSG_MAX, perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 3 }, concurrencyLimit: 4 } });
+  http.on("upgrade", (r, soquete, cabeca) => {
+    const lugar = lugarDe(r), origem = r.headers.origin;
+    // só o site do jogo pode ligar: outra página aberta no navegador não usa a conta de quem está logado
+    if ((origem !== undefined && !o.origens.includes(origem)) || todos.size >= LIGACOES_MAX || (porLugar.get(lugar) ?? 0) >= POR_LUGAR) return void (soquete.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n"), soquete.destroy());
+    ws.handleUpgrade(r, soquete, cabeca, (s) => liga(s, lugar));
+  });
+  function liga(s: WebSocket & { vivo?: boolean }, lugar: string) {
+    todos.add(s), (s.vivo = true), porLugar.set(lugar, (porLugar.get(lugar) ?? 0) + 1);
+    let conta: string | null = null, login = "", chave: string | null = null, boneco: string | null = null, ola = false, ocupado = false, erros = 0;
+    const balde: Record<string, { n: number; t: number }> = {}, manda = (x: DoServidor) => { if (s.readyState !== s.OPEN) return; if (s.bufferedAmount > FILA_MAX) return s.terminate(); s.send(JSON.stringify(x)); };
+    const linha: Linha = { manda, derruba: (texto) => ((boneco = null), manda({ t: "fora", texto })) }, erro = (de: string, texto: string) => manda({ t: "erro", de, texto });
+    const espera = setTimeout(() => conta || s.close(4001, "sem entrar"), SEM_ENTRAR_MS), bonecos = () => manda({ t: "conta", chave: chave!, login, bonecos: m.lista(conta!) });
+    const deixa = (k: keyof typeof RITMO) => { const [r, max] = RITMO[k], a = Date.now(), q = (balde[k] ??= { n: max, t: a }); q.n = Math.min(max, q.n + ((a - q.t) / 1000) * r), (q.t = a); if (q.n < 1) return false; q.n--; return true; };
+    async function trata(x: DoJogo) {
+      if (x.t === "oi") return x.versao === VERSAO ? ((ola = true), manda({ t: "oi", versao: VERSAO, ensaio: o.ensaio })) : (erro("oi", "O jogo foi atualizado. Recarregue a página."), s.close(4002, "versao"));
+      if (!ola) return s.close(4003, "sem oi");
+      if (x.t === "ping") return manda({ t: "pong", n: x.n });
+      if (x.t === "conta.cria" || x.t === "conta.entra" || x.t === "conta.volta") {
+        if (conta || ocupado) return;
+        if (x.t === "conta.volta") { const r = contas.volta(x.chave); if (!r) return erro(x.t, "Entre de novo com a sua senha."); (conta = r.conta), (chave = x.chave), (login = r.login); return bonecos(); }
+        ocupado = true;
+        try { const r = await (x.t === "conta.cria" ? contas.cria : contas.entra).call(contas, x.login, x.senha, lugar); if ("erro" in r) return erro(x.t, r.erro); (conta = r.conta), (chave = r.chave), (login = r.login), bonecos(); } finally { ocupado = false; }
+        return;
+      }
+      if (!conta) return erro(x.t, "Entre na sua conta primeiro.");
+      switch (x.t) {
+        case "conta.sai": if (boneco) m.sai(boneco); if (chave) contas.sai(chave); return s.close(1000);
+        case "boneco.cria": { const e = m.cria(conta, x.nome, x.cls, x.ap); return e ? erro(x.t, e) : bonecos(); }
+        case "boneco.apaga": { const e = m.apaga(conta, x.id, x.nome); return e ? erro(x.t, e) : bonecos(); }
+        case "boneco.entra": { if (boneco) return; const e = m.entra(conta, x.id, linha); if (e) return erro(x.t, e); return void (boneco = x.id); }
+        case "boneco.sai": if (boneco) m.sai(boneco), (boneco = null); return bonecos();
+      }
+      if (!boneco) return;
+      if (x.t === "ando") m.ando(boneco, x); else if (x.t === "social") m.social(boneco, x.p); else if (x.t === "guarda") { const e = m.guarda(boneco, x.rev, x.d); if (e) erro(x.t, e); }
+    }
+    s.on("pong", () => (s.vivo = true));
+    s.on("message", (cru, binario) => {
+      const x = binario ? null : leDoJogo(cru.toString());
+      if (!x) return void (++erros > 5 && s.close(4004, "mensagem errada"));
+      if (!deixa(x.t === "ando" ? "ando" : x.t.startsWith("conta.") ? "conta" : "outra")) return void (x.t !== "ando" && erro(x.t, "Devagar: muitos pedidos de uma vez."));
+      trata(x).catch((e) => { console.error("mensagem", x.t, e instanceof Error ? e.stack : e); erro(x.t, "Algo deu errado no servidor."); });
+    });
+    s.on("error", () => s.terminate());
+    s.on("close", () => { clearTimeout(espera), todos.delete(s); const n = (porLugar.get(lugar) ?? 1) - 1; n > 0 ? porLugar.set(lugar, n) : porLugar.delete(lugar); if (boneco) try { m.sai(boneco); } catch (e) { console.error("saida", e); } });
+  }
+  const seguro = (nome: string, f: () => void) => () => { try { f(); } catch (e) { console.error(nome, e instanceof Error ? e.stack : e); } };
+  const relogios = [setInterval(seguro("passo", () => m.passo()), PASSO_MS), setInterval(seguro("salva", () => m.salva()), 10e3), setInterval(() => { for (const s of todos) { if (!s.vivo) { s.terminate(); continue; } (s.vivo = false), s.ping(); } }, VIVO_MS)];
+  await new Promise<void>((ok, no) => (http.once("error", no), http.listen(o.porta, o.host, ok)));
+  const a = http.address(), porta = typeof a === "object" && a ? a.port : o.porta;
+  let fechado = false;
+  return { porta, m, b, async fecha() { if (fechado) return; fechado = true; relogios.forEach(clearInterval), m.fecha(); for (const s of todos) s.terminate(); ws.close(); await new Promise<void>((ok) => http.close(() => ok())); b.fecha(); } };
+}

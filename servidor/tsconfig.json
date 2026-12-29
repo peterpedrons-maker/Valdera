@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.app.json",
+  "compilerOptions": { "types": ["node", "vite/client"], "noEmit": true, "composite": false, "tsBuildInfoFile": null },
+  "include": [".", "../src/vite-env.d.ts", "../tools/confere-online.ts"]
+}

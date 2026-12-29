@@ -1,0 +1,75 @@
+import type { CharacterData } from "../character";
+import { aparenciaVale, type Aparencia } from "../data/aparencia";
+import { CLASSES } from "../data/classes";
+import type { Aviso, Brasao, Ficha, Papel, Pedido, Visao } from "../social/tipos";
+import type { ClassId, EquipSlot, ItemInstance } from "../types";
+
+// PROTOCOLO DO ONLINE (ONLINE.md). O que viaja entre o jogo e o servidor, em JSON por WebSocket. O jogo manda `DoJogo`, o servidor manda `DoServidor`.
+// Regra: o que chega do jogo é um pedido, nunca um fato. Quem lê aqui confere tipo, tamanho e limite antes de usar.
+export const VERSAO = 1; // muda quando o jogo antigo deixa de entender o servidor
+export const PASSO_MS = 100; // de quanto em quanto tempo saem as posições
+export const VISTA = 26; // até quantos quadrados se enxerga outro jogador
+export const VEL_MAX = 11; // quadrados por segundo: a montaria mais rápida com folga. Acima disso o servidor puxa de volta
+export const BONECOS_MAX = 8;
+export const NOME = /^[A-Za-zÀ-ÖØ-öø-ÿ]{3,14}$/, LOGIN = /^[a-z0-9_.-]{3,24}$/;
+export const SENHA_MIN = 8, SENHA_MAX = 128, MSG_MAX = 96 * 1024;
+
+export interface Boneco { id: string; nome: string; cls: ClassId; nv: number }
+// o que se vê de quem está por perto: chega uma vez, quando entra na vista
+export interface Perto { id: string; nome: string; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; guilda: { nome: string; sigla: string; brasao: Brasao } | null; banca: string | null; x: number; z: number; lado: number; montaria: string | null }
+export type Passo = [id: string, x: number, z: number, lado: number, anda: 0 | 1, vida: number, golpe: number]; // vida em 0 a 100
+
+export type DoJogo =
+  | { t: "oi"; versao: number }
+  | { t: "conta.cria" | "conta.entra"; login: string; senha: string } | { t: "conta.volta"; chave: string } | { t: "conta.sai" }
+  | { t: "boneco.cria"; nome: string; cls: ClassId; ap?: Aparencia } | { t: "boneco.apaga"; id: string; nome: string } | { t: "boneco.entra"; id: string } | { t: "boneco.sai" }
+  | { t: "ando"; mapa: string; x: number; z: number; lado: number; anda: boolean; golpe: number; montaria: string | null; lugar: string; cidade: boolean; hp: number; mp: number }
+  | { t: "guarda"; rev: number; d: CharacterData } // só no servidor de ensaio: ver ONLINE.md
+  | { t: "social"; p: Pedido }
+  | { t: "ping"; n: number };
+
+export type DoServidor =
+  | { t: "oi"; versao: number; ensaio: boolean }
+  | { t: "erro"; de: string; texto: string }
+  | { t: "conta"; chave: string; login: string; bonecos: Boneco[] } | { t: "fora"; texto: string }
+  | { t: "dentro"; eu: string; rev: number; d: CharacterData; hora: number }
+  | { t: "bolsa"; rev: number; gold: number; inv: CharacterData["inv"]; uidSeq: number } // a mochila mudou lá: o jogo troca a dele por esta
+  | { t: "rev"; rev: number }
+  | { t: "chega"; gente: Perto[] } | { t: "some"; ids: string[] } | { t: "passos"; l: Passo[] }
+  | { t: "volta"; x: number; z: number } // andou mais do que dava: fica onde o servidor diz
+  | { t: "aviso"; a: Aviso } | { t: "visao"; v: Visao }
+  | { t: "pong"; n: number };
+
+const tem = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+const num = (v: unknown, a: number, b: number) => typeof v === "number" && Number.isFinite(v) && v >= a && v <= b, txt = (v: unknown, m: number) => typeof v === "string" && v.length <= m;
+const obj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+// forma de cada pedido social: nome do campo → teste. Quem não passa aqui nem chega na Central
+const id = (v: unknown) => txt(v, 64), nome = (v: unknown) => txt(v, 40), n = (v: unknown) => num(v, 0, 1e12), bool = (v: unknown) => typeof v === "boolean", brasao = (v: unknown) => obj(v) && ["forma", "campo", "c1", "c2", "simbolo", "cs"].every((k) => num(v[k], 0, 64));
+const talvez = (f: (v: unknown) => boolean) => (v: unknown) => v === undefined || f(v), papel = (v: unknown) => ["tanque", "suporte", "atacante"].includes(v as Papel);
+const FORMA: Record<Pedido["t"], Record<string, (v: unknown) => boolean>> = {
+  "grupo.convida": { nome }, "grupo.sai": {}, "grupo.expulsa": { id }, "grupo.lider": { id }, "grupo.papel": { papel }, "grupo.saque": { saque: (v) => txt(v, 12) }, "grupo.modo": { modo: (v) => txt(v, 12) },
+  "anuncio.poe": { alvo: (v) => txt(v, 80), nota: (v) => txt(v, 140), quer: (v) => obj(v) && ["tanque", "suporte", "atacante"].every((k) => num(v[k], 0, 9)) }, "anuncio.tira": {}, "anuncio.pede": { id: n },
+  convite: { id: n, sim: bool }, "amigo.pede": { nome }, "amigo.tira": { id }, "amigo.nota": { id, nota: (v) => txt(v, 200) }, ignora: { nome, sim: bool },
+  "guilda.cria": { nome, sigla: (v) => txt(v, 8), brasao }, "guilda.convida": { nome }, "guilda.sai": {}, "guilda.dissolve": {}, "guilda.expulsa": { id }, "guilda.cargo": { id, cargo: (v) => txt(v, 12) }, "guilda.recado": { texto: (v) => txt(v, 400) }, "guilda.brasao": { brasao }, "guilda.doa": { pct: (v) => num(v, 0, 100) },
+  "troca.pede": { id }, "troca.poe": { uid: id, qtd: talvez(n) }, "troca.tira": { uid: id }, "troca.ouro": { n }, "troca.trava": {}, "troca.confirma": {}, "troca.cancela": {},
+  "barraca.abre": { nome, itens: (v) => Array.isArray(v) && v.length <= 12 && v.every((q) => obj(q) && id(q.uid) && n(q.preco)) }, "barraca.fecha": {}, "barraca.compra": { dono: id, uid: id, qtd: n },
+  sorteio: { id: n, quer: bool }, fala: { canal: (v) => txt(v, 12), texto: (v) => txt(v, 400), para: talvez(nome) },
+};
+export function pedidoVale(p: unknown): p is Pedido {
+  if (!obj(p) || typeof p.t !== "string" || !tem(FORMA, p.t)) return false;
+  return Object.entries(FORMA[p.t as Pedido["t"]]).every(([k, f]) => f(p[k]));
+}
+const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {
+  oi: (m) => num(m.versao, 0, 1e6), "conta.cria": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.entra": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.volta": (m) => txt(m.chave, 128), "conta.sai": () => true,
+  "boneco.cria": (m) => txt(m.nome, 40) && typeof m.cls === "string" && tem(CLASSES, m.cls) && (m.ap === undefined || aparenciaVale(m.ap)), "boneco.apaga": (m) => id(m.id) && nome(m.nome), "boneco.entra": (m) => id(m.id), "boneco.sai": () => true,
+  ando: (m) => txt(m.mapa, 24) && num(m.x, -4000, 4000) && num(m.z, -4000, 4000) && num(m.lado, -100, 100) && bool(m.anda) && num(m.golpe, 0, 1e9) && (m.montaria === null || txt(m.montaria, 40)) && txt(m.lugar, 60) && bool(m.cidade) && num(m.hp, 0, 1e7) && num(m.mp, 0, 1e7),
+  guarda: (m) => num(m.rev, 0, 1e12) && obj(m.d), social: (m) => pedidoVale(m.p), ping: (m) => num(m.n, 0, 1e12),
+};
+export function leDoJogo(cru: string): DoJogo | null {
+  if (cru.length > MSG_MAX) return null;
+  let m: unknown;
+  try { m = JSON.parse(cru); } catch { return null; }
+  if (!obj(m) || typeof m.t !== "string" || !tem(CAMPOS, m.t) || !CAMPOS[m.t as DoJogo["t"]](m)) return null;
+  return m as unknown as DoJogo;
+}
+export const fichaVista = (f: Ficha): Pick<Perto, "id" | "nome" | "cls" | "nv" | "ap" | "equip"> => ({ id: f.id, nome: f.nome, cls: f.cls, nv: f.nv, ap: f.ap, equip: f.equip });

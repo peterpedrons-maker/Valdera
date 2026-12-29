@@ -12,19 +12,23 @@
     "spots": "node tools/confere-spots.mjs",
     "corpos": "node tools/confere-corpos.mjs",
     "social": "node tools/confere-social.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "servidor": "node --no-warnings tools/servidor.mjs",
+    "online": "tsc -p servidor/tsconfig.json && node --no-warnings tools/servidor.mjs --confere"
   },
   "dependencies": {
     "meshoptimizer": "^0.22.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "ws": "8.23.4"
   },
   "devDependencies": {
     "@types/node": "^26.3.0",
     "@types/react": "^18.3.23",
     "@types/react-dom": "^18.3.7",
     "@types/three": "^0.170.0",
+    "@types/ws": "8.18.2",
     "@vitejs/plugin-react-swc": "^3.11.0",
     "typescript": "^5.8.3",
     "vite": "^5.4.19"

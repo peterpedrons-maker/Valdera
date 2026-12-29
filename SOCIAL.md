@@ -75,6 +75,8 @@ Seis mensagens em 6 segundos travam a sétima.
 
 ## O que o servidor vai ter que trazer
 
+A primeira parte já existe: ver `ONLINE.md`.
+
 1. Conta com senha, e o personagem guardado lá, não no navegador.
 2. A Central rodando no servidor: em `src/game/social.ts`, `pede` e `ouve` viram mensagens de rede.
 3. Posição, golpe e vida dos outros jogadores e dos monstros vindos de lá. Hoje o mundo (`tiles.ts`) conhece um jogador só.
