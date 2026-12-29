@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { Character } from "../src/sim/character";
+import { FLOORS, FS } from "../src/sim/data/caves";
+import { SKILL } from "../src/sim/data/skills";
+import { fighter } from "../src/sim/prova";
+import { Rng } from "../src/sim/rng";
+import { Arena, TileWorld, cheb, key, type Mob } from "../src/sim/tiles";
+import type { ClassId } from "../src/sim/types";
+
+// A PROVA DA LUTA COM VÁRIOS (npm run arena). O mesmo motor do jogo de um só, com vários jogadores na mesma arena, do jeito que o servidor roda.
+const G: Record<string, string> = {}; (globalThis as { localStorage?: unknown }).localStorage ??= { getItem: (k: string) => G[k] ?? null, setItem() {}, removeItem() {} };
+const CLS: ClassId[] = ["paladino", "clerigo", "mago", "cacador", "barbaro", "ladino", "bardo", "guerreiro"], DT = 0.05, V = () => ({ x: 0, y: 0, z: 0, set() { return this; } }) as never;
+let n = 0; const ok = (nome: string, f: () => void) => { try { f(); n++; } catch (e) { console.error(`FALHOU: ${nome}`); throw e; } };
+type J = { W: TileWorld; ch: Character; sk: string[] };
+function monta(chao: string, lv: number, cls: ClassId[], grupo = true, semente = 5) {
+  const f = FLOORS.find((q) => q.id === chao)!, A = new Arena(true), rng = new Rng(semente), map = { blocked: (x: number, z: number) => f.open[(z - f.oz) * FS + (x - f.ox)] !== 1, passa: () => true };
+  const l: J[] = cls.map((c, i) => {
+    const ch = new Character(fighter(c, lv, false)), W = new TileWorld(ch, map as never, rng, i ? [] : f.zones, f.up as [number, number], V(), V, () => false, A);
+    W.eu = "j" + i, W.companheiro = () => grupo; if (i) W.moveTo(f.up[0], f.up[1]);
+    return { W, ch, sk: Object.keys(ch.d.skills).filter((id) => SKILL[id] && !["passive", "revive"].includes(SKILL[id].kind)) };
+  });
+  return { A, l, f, rng };
+}
+const perto = (W: TileWorld, m: Mob, r = 2) => { for (let k = r; k < 9; k++) for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) if (Math.max(Math.abs(a), Math.abs(b)) === k && W.free(m.x + a, m.z + b) && W.sees(m.x + a, m.z + b, m.x, m.z)) return void W.moveTo(m.x + a, m.z + b); };
+// o que tem que valer sempre, aconteça o que acontecer
+function saudavel(A: Arena) {
+  for (const m of A.mobs) {
+    assert.ok(Number.isFinite(m.sim.hp) && Number.isFinite(m.pos.x) && Number.isFinite(m.pos.z), `${m.sim.tpl.id} com conta quebrada`);
+    assert.ok(m.sim.hp <= m.sim.stats.hpMax + 1, `${m.sim.tpl.id} com vida demais`);
+    assert.ok(m.sim.state === "dead" || A.occ.has(key(m.x, m.z)), `${m.sim.tpl.id} fora do quadrado dele`);
+    if (m.angry) assert.ok(m.dono && A.jogadores.includes(m.dono), `${m.sim.tpl.id} bravo com ninguém`);
+  }
+  for (const W of A.jogadores) { assert.ok(W.ch.d.hp >= 0 && W.ch.d.hp <= W.ch.stats.hpMax + 1 && Number.isFinite(W.ch.d.mp)); assert.ok(A.pes.has(key(W.me.x, W.me.z)), "jogador sem quadrado"); assert.ok(!W.target || A.mobs.includes(W.target) || W.target.sim.state === "dead", "alvo que não existe"); }
+  assert.equal([...A.pes.values()].reduce((a, b) => a + b, 0), A.jogadores.length, "pé de quem não está mais aqui");
+  assert.ok(A.marks.length < 400, "avisos demais no chão"); assert.ok(new Set(A.mecs.map((q) => q.v.m)).size === A.mecs.length, "duas fúrias no mesmo chefe");
+}
+
+ok("os dois veem e batem no mesmo monstro; ele vai atrás de quem mais o irrita", () => {
+  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "ladino"]), m = A.mobs.find((q) => !q.sim.tpl.boss)!; m.sim.hp = m.sim.stats.hpMax = 1e6;
+  assert.equal(a.W.mobs, b.W.mobs); perto(a.W, m); perto(b.W, m); a.W.attack(m); for (let i = 0; i < 60; i++) A.passa(DT);
+  assert.ok(m.angry && m.dono === a.W, "devia estar no primeiro que bateu"); b.ch.stats.atk *= 30; b.W.attack(m); for (let i = 0; i < 120; i++) A.passa(DT), (a.ch.d.hp = a.ch.stats.hpMax), (b.ch.d.hp = b.ch.stats.hpMax);
+  assert.equal(m.dono, b.W, "devia ter trocado pro que bate mais"); assert.ok(m.deu!.get("j1")! > m.deu!.get("j0")!);
+});
+ok("provocar segura o monstro, mesmo com o outro batendo muito mais", () => {
+  const { A, l: [a, b] } = monta("mina-1", 20, ["paladino", "ladino"]), m = A.mobs.find((q) => !q.sim.tpl.boss)!; m.sim.hp = m.sim.stats.hpMax = 1e6; perto(a.W, m); perto(b.W, m); b.ch.stats.atk *= 5; b.W.attack(m); for (let i = 0; i < 60; i++) A.passa(DT), (b.ch.d.hp = b.ch.stats.hpMax);
+  assert.equal(m.dono, b.W); a.W.provoca(m, "", 4); for (let i = 0; i < 40; i++) A.passa(DT), (b.ch.d.hp = b.ch.stats.hpMax), (a.ch.d.hp = a.ch.stats.hpMax); assert.equal(m.dono, a.W);
+});
+ok("com mais gente olhando, o monstro não anda nem bate mais rápido", () => {
+  const passos = (k: number) => { const { A, l } = monta("mina-1", 20, CLS.slice(0, k)), m = A.mobs.find((q) => !q.sim.tpl.boss)!; m.sim.hp = m.sim.stats.hpMax = 1e9; for (const j of l) perto(j.W, m, 6); l[0].W.anger(m); let t = 0; for (let i = 0; i < 200; i++) { const cd = m.cd, s = m.sim.t; A.passa(DT); t += m.sim.t > s ? m.sim.t - s : 0; void cd; for (const j of l) j.ch.d.hp = j.ch.stats.hpMax; } return t; };
+  const um = passos(1), oito = passos(8); assert.ok(oito <= um * 1.25 + 0.5, `tempo do monstro correu demais: ${um} e ${oito}`);
+});
+ok("golpe no chão acerta todo mundo que ficou nele, e só quem ficou", () => {
+  const { A, l: [a, b, c] } = monta("mina-1", 20, ["guerreiro", "mago", "cacador"]), m = A.mobs.find((q) => !q.sim.tpl.boss)!; for (const j of [a, b, c]) perto(j.W, m, 3), (j.ch.stats.eva = 0);
+  a.W.anger(m); const tiles = [a, b].map((j) => [j.W.me.x, j.W.me.z] as [number, number]); let na = 0, nb = 0, nc = 0;
+  for (let i = 0; i < 12; i++) { for (const j of [a, b, c]) (j.W.events.length = 0), (j.ch.d.hp = j.ch.stats.hpMax); A.marks.push({ mob: m, tiles, t: 0.01, kind: "area", power: 1 }); m.stun = 0; a.W.cai(A.marks[A.marks.length - 1], 0.02); const levou = (j: J) => j.W.events.some((e) => e.k === "dmg" && e.who === "me"); na += +levou(a), nb += +levou(b), nc += +levou(c); }
+  assert.equal(na, 12); assert.equal(nb, 12); assert.equal(nc, 0);
+});
+ok("o saque e a experiência são de quem mais bateu; do grupo todo mundo pode pegar", () => {
+  for (const grupo of [false, true]) {
+    const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], grupo), m = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m); perto(b.W, m); a.W.anger(m); m.deu = new Map([["j0", 10], ["j1", 500]]); const xa = a.ch.d.xp, xb = b.ch.d.xp; m.sim.hp = 0; a.W.bury(m);
+    const c = A.corpses[A.corpses.length - 1]; assert.equal(c.mob, m); assert.deepEqual(c.de, grupo ? ["j1", "j0"] : ["j1"]); assert.equal(a.ch.d.xp, xa); assert.ok(b.ch.d.xp !== xb); assert.ok(b.W.events.some((e) => e.k === "kill")); assert.ok(!a.W.events.some((e) => e.k === "kill"));
+  }
+});
+ok("quem ele perseguia saiu do jogo: acha outro, ou volta pra casa", () => {
+  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]), m = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m); perto(b.W, m); a.W.anger(m); a.W.odeia(m, "", 50), b.W.odeia(m, "", 5); for (let i = 0; i < 5; i++) A.passa(DT);
+  A.sai(a.W); assert.equal(m.dono, b.W); assert.ok(m.angry); A.sai(b.W); assert.ok(!m.angry && !m.dono);
+});
+ok("morrer solta só quem estava com você", () => {
+  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], false), [p, q] = A.mobs.filter((k) => !k.sim.tpl.boss); perto(a.W, p); perto(b.W, q); a.W.anger(p, true), b.W.anger(q, true); b.W.odeia(q, "", 9); a.ch.d.hp = 1; a.ch.stats.eva = 0; for (let i = 0; i < 40 && !a.W.me.dead; i++) a.W.castigo(9999, p, false);
+  assert.ok(a.W.me.dead); assert.ok(!p.angry); assert.ok(q.angry && q.dono === b.W);
+});
+ok("gente não tranca gente, monstro não entra em cima de ninguém", () => {
+  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]); b.W.moveTo(a.W.me.x, a.W.me.z); assert.deepEqual([b.W.me.x, b.W.me.z], [a.W.me.x, a.W.me.z]); assert.ok(!a.W.free(a.W.me.x, a.W.me.z)); b.W.moveTo(a.W.me.x + 1, a.W.me.z); assert.ok(A.pes.has(key(a.W.me.x, a.W.me.z)));
+});
+// mutirão: oito robôs, uma classe cada, em todo tipo de masmorra. Morrem, voltam, saem e entram; nada pode quebrar
+const casos: [string, number][] = [["urso-rei-3", 15], ["mina-3", 17], ["celeiro-3", 19], ["cripta-3", 22], ["esconderijo-3", 25], ["fortim-3", 28], ["serraria-3", 32], ["casulos-3", 35], ["moinho-3", 36], ["castelo-3", 40], ["pedreira-3", 45], ["pocos-3", 47], ["forte-3", 50]];
+const so = process.argv.slice(2).filter((q) => /^\d+$/.test(q)).map(Number), furias = new Set<string>(); let mortos = 0, chefes = 0, quedas = 0;
+for (const [i, [chao, lv]] of casos.entries()) if (!so.length || so.includes(i % 3)) ok(`oito jogadores no ${chao}`, () => {
+  const { A, l, rng } = monta(chao, lv, CLS, true, 30 + i); let fora: J | null = null;
+  for (const m of A.mobs.filter((q) => q.sim.tpl.boss)) m.sim.hp = m.sim.stats.hpMax *= 2;
+  const alvos = [...A.mobs.filter((q) => !q.sim.tpl.boss).slice(0, 3), ...A.mobs.filter((q) => q.sim.tpl.boss)];
+  for (const alvo of alvos) {
+    for (const j of l) if (j !== fora) { if (j.W.me.dead) j.W.respawn(j.W.me.x, j.W.me.z); perto(j.W, alvo); j.W.attack(alvo); }
+    for (let k = 0; k < 20 * 70 && alvo.sim.hp > 0; k++) {
+      for (const j of l) {
+        if (j === fora) continue;
+        if (j.W.me.dead) { quedas++; j.W.respawn(j.W.me.x, j.W.me.z); perto(j.W, alvo); }
+        if (!j.W.target) j.W.attack(alvo);
+        if (rng.chance(0.15)) j.W.cast(rng.pick(j.sk)); if (rng.chance(0.03)) j.W.setDir(rng.int(-1, 1), rng.int(-1, 1)); else if (rng.chance(0.2)) j.W.setDir(0, 0);
+      }
+      if (k % 200 === 199) { if (fora) perto(fora.W, alvo), (fora = null); else (fora = rng.pick(l)), A.sai(fora.W); }
+      A.passa(DT); for (const q of A.mecs) furias.add(q.v.d.k);
+      for (const j of l) { for (const e of j.W.events) if (e.k === "kill") mortos++, e.mob.sim.tpl.boss && chefes++; j.W.events.length = 0; }
+      if (k % 20 === 0) saudavel(A);
+    }
+  }
+});
+{
+  // sessenta pessoas no mesmo chão: quanto custa um passo do servidor
+  const { A, l } = monta("forte-1", 50, Array.from({ length: 60 }, (_, i) => CLS[i % 8]), false); const al = A.mobs.slice(); l.forEach((j, i) => (perto(j.W, al[i % al.length]), j.W.attack(al[i % al.length])));
+  const t0 = performance.now(); for (let i = 0; i < 100; i++) A.passa(DT); const ms = (performance.now() - t0) / 100; ok("sessenta lutando cabem no tempo do servidor", () => assert.ok(ms < 25, `${ms.toFixed(1)} ms por passo`)); console.log(`60 lutando juntos: ${ms.toFixed(1)} ms por passo (o passo tem 50)`);
+}
+console.log(`Luta com vários: ${n} provas passaram. ${mortos} abates, ${chefes} chefes, ${quedas} quedas, fúrias vistas: ${[...furias].join(", ")}.`);
+void cheb;

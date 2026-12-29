@@ -8,7 +8,7 @@ import { cheb, DIRS, type Mob, type TileWorld } from "./tiles";
 //   1. é sempre luta: fugir de um ataque ou bater em alguma coisa. Nenhuma pede pra adivinhar, decorar, esperar ou ficar num lugar;
 //   2. o chefe não para: as de sequência usam os golpes dele (`begin`, em bicho.ts), com o mesmo vermelho, a mesma pose e o mesmo som;
 //   3. dá sempre pra escapar andando, e quem estava preso é solto antes de começar.
-// As contas olham pra `W.gente()`: hoje é só você, amanhã é o grupo.
+// As contas olham pra `W.gente(m)`: sozinho é só você; no servidor é todo mundo que está na briga.
 export interface MecViva {
   m: Mob; d: MecDef; t: number; dur: number; vez: number;
   base: Move; // de onde vêm a pose, o efeito e a cor
@@ -46,14 +46,14 @@ const lista = (W: TileWorld, x: number, z: number, R = 13) => [...anda(W, x, z, 
 
 export function zeraMec(W: TileWorld, m: Mob) {
   m.mecFeita = undefined;
-  if (W.mecBoss?.m === m) W.mecBoss = null;
+  if (W.mecDe(m)) W.A.mecs = W.A.mecs.filter((q) => q.v.m !== m);
 }
 // chamada a cada instante por `habits`: devolve true se ela já decidiu o que ele faz agora
 export function mecanica(W: TileWorld, m: Mob, dt: number): boolean {
-  const L = MEC_CHEFE[m.sim.tpl.id], v = W.mecBoss;
+  const L = MEC_CHEFE[m.sim.tpl.id], v = W.mecMinha;
   if (!L) return false;
   if (v && v.m === m) return passa(W, v);
-  if (v || !m.angry || m.busy > 0 || (m.hold ?? 0) > 0 || m.rush || m.t < 1 || W.me.dead || (m.sim.actN ?? 0) < 1 || (m.mecT = (m.mecT ?? 0) - dt) > 0) return false;
+  if (v || W.mecDe(m) || !m.angry || m.busy > 0 || (m.hold ?? 0) > 0 || m.rush || m.t < 1 || W.me.dead || (m.sim.actN ?? 0) < 1 || (m.mecT = (m.mecT ?? 0) - dt) > 0) return false;
   const f = m.sim.hp / m.sim.stats.hpMax, feita = (m.mecFeita ??= new Set());
   for (const d of L) for (const [i, em] of d.em.entries()) {
     const k = `${d.nome}${i}`;
@@ -83,7 +83,7 @@ function comeca(W: TileWorld, m: Mob, d: MecDef): boolean {
     case "rastro": (v.dur = 7.5), (v.em = 0.9); break;
     case "redemoinho": (v.dur = GIRA + 6.5), (v.raio = Math.min(2.7, 1.5 + (m.sim.tpl.radius ?? 0.6))); break;
     case "bomba": (v.raio = 3), (v.dur = 5.2); break;
-    case "escudo": (v.escMax = v.esc = m.sim.stats.hpMax * 0.042 * W.gente().length), (v.dur = 14); break;
+    case "escudo": (v.escMax = v.esc = m.sim.stats.hpMax * 0.042 * W.gente(m).length), (v.dur = 14); break;
     case "persegue": if (lista(W, m.x, m.z, 8).length <= 70) return false; v.dur = 15; break;
     case "reforco": {
       const [id, q] = d.chama!, antes = new Set(W.mobs.map((k) => k.id)), c = lista(W, m.x, m.z, 7).filter(([x, z]) => { const r = dist(x, z, m.x, m.z); return r >= 3.5 && r <= 6.5 && W.free(x, z); });
@@ -97,9 +97,11 @@ function comeca(W: TileWorld, m: Mob, d: MecDef): boolean {
   // limpa a mesa: some todo vermelho dele, e o que prendia os pés
   W.marks = W.marks.filter((q) => q.mob !== m);
   m.next = undefined, m.busy = 0, m.hold = 0, m.stun = 0, m.path = [], (m.under = false), (m.sim.hide = false);
-  for (const k of ["root", "stun", "slow", "confuse"] as const) delete W.st[k];
-  W.slowT = 0;
-  W.pools = W.pools.filter((p) => cheb(p.x, p.z, me.x, me.z) > 14);
+  for (const o of W.gente(m)) {
+    for (const k of ["root", "stun", "slow", "confuse"] as const) delete o.st[k];
+    o.slowT = 0;
+    o.pools = o.pools.filter((p) => cheb(p.x, p.z, o.me.x, o.me.z) > 14);
+  }
   W.mecBoss = v;
   (m.sim.vez = 0), (m.sim.tom = d.c);
   if (d.k === "redemoinho") (m.sim.act = v.base.id), (m.sim.actN = (m.sim.actN ?? 0) + 1), W.setState(m, "windup");
@@ -143,7 +145,7 @@ function lanca(W: TileWorld, v: MecViva): boolean {
 const limpo = (v: MecViva) => v.levou <= (SEQ.has(v.d.k) ? ((v.d.n ?? 3) >= 4 ? 1 : 0) : v.d.k === "rastro" ? 2 : 1);
 // O relógio da fúria e o que ela faz por conta própria. Roda a cada instante, mesmo com ele no meio de um passo (TileWorld.update)
 export function pulsa(W: TileWorld, dt: number) {
-  const v = W.mecBoss;
+  const v = W.mecMinha;
   if (!v) return;
   const { d, m } = v, me = W.me;
   if (m.sim.state === "dead" || !W.mobs.includes(m) || me.dead || !m.angry) return fim(W, v, null);
@@ -151,17 +153,17 @@ export function pulsa(W: TileWorld, dt: number) {
   m.cd = SEQ.has(d.k) ? Math.max(m.cd, 0.4) : Math.min(m.cd, 0.55); // na sequência emenda um no outro, sem golpe comum no meio; nas outras bate mais depressa
   if (d.k === "rastro" && v.em <= 0 && v.t < v.dur - 0.8) {
     v.em = 0.5;
-    const formas = [disco(me.x, me.z, 1.3)], tiles = quadrados(formas, (x, z) => W.map.blocked(x, z)), move: Move = { ...v.base, solto: true, p: 1.1 };
-    W.marks.push({ mob: m, tiles, formas, t: 0.82, kind: "onda", power: 1.1, move });
-    W.events.push({ k: "mark", id: m.id, tiles, formas, t: 0.82, color: v.base.c ?? d.c, move });
+    for (const { me } of W.gente(m)) { // estoura embaixo de cada um que está na briga
+      const formas = [disco(me.x, me.z, 1.3)], tiles = quadrados(formas, (x, z) => W.map.blocked(x, z)), move: Move = { ...v.base, solto: true, p: 1.1 };
+      W.marks.push({ mob: m, tiles, formas, t: 0.82, kind: "onda", power: 1.1, move });
+      W.events.push({ k: "mark", id: m.id, tiles, formas, t: 0.82, color: v.base.c ?? d.c, move });
+    }
   } else if (d.k === "redemoinho") {
     v.gira += dt * (v.t < GIRA ? 4 + 10 * (v.t / GIRA) : 14);
     (m.facing = v.gira), (m.sim.facing = v.gira);
-    if (v.t >= GIRA && v.em <= 0 && dist(me.pos.x, me.pos.z, m.pos.x, m.pos.z) <= v.raio + 0.1) {
-      (v.em = 0.45), v.levou++;
-      W.events.push({ k: "mecboss", id: m.id, d, fase: "cortou", x: me.x, z: me.z });
-      castiga(W, v, 0.15);
-    }
+    const pega = v.t >= GIRA && v.em <= 0 ? W.gente(m).filter((o) => dist(o.me.pos.x, o.me.pos.z, m.pos.x, m.pos.z) <= v.raio + 0.1) : [];
+    if (pega.length) (v.em = 0.45), v.levou++;
+    for (const o of pega) W.events.push({ k: "mecboss", id: m.id, d, fase: "cortou", x: o.me.x, z: o.me.z }), castiga(o, v, 0.15);
   } else if (d.k === "reforco") {
     const vivos = W.mobs.filter((q) => v.ids.includes(q.id) && q.sim.state !== "dead" && q.sim.hp > 0).length, max = m.sim.stats.hpMax;
     v.passo = v.ids.length - vivos;
@@ -194,15 +196,16 @@ function passa(W: TileWorld, v: MecViva): boolean {
       for (const q of W.mobs) q.mole = q === m || q.called;
       if (v.t < v.dur) return false;
       // sozinha quase não dói; cada um por perto soma, e o chefe vale por dois
-      const perto = W.mobs.filter((q) => q.sim.state !== "dead" && dist(q.x, q.z, me.x, me.z) <= v.raio + (q === m ? 0.5 : 0)), n = perto.reduce((s, q) => s + (q === m ? 2 : 1), W.gente().length - 1);
+      const perto = W.mobs.filter((q) => q.sim.state !== "dead" && dist(q.x, q.z, me.x, me.z) <= v.raio + (q === m ? 0.5 : 0)), junto = W.outros.filter((o) => !o.me.dead && dist(o.me.x, o.me.z, me.x, me.z) <= v.raio), n = perto.reduce((s, q) => s + (q === m ? 2 : 1), junto.length);
       W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: me.x, z: me.z });
       for (const q of perto) if (q !== m) q.sim.hp > 1 && W.fere(q, q.sim.stats.hpMax * 0.7);
       castiga(W, v, n ? 0.25 + n * 0.5 : 0.1, !n);
+      for (const o of junto) castiga(o, v, 0.25 + n * 0.5); // quem ficou do lado leva junto
       return fim(W, v, !n), true;
     }
     case "escudo":
       if (v.t < v.dur) return false; // fechado, mas lutando com tudo o que tem
-      W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: m.x, z: m.z }), castiga(W, v, 0.35 + 0.6 * (v.esc / v.escMax));
+      W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: m.x, z: m.z }), W.gente(m).forEach((o) => castiga(o, v, 0.35 + 0.6 * (v.esc / v.escMax)));
       return fim(W, v, false), true;
     case "reforco":
       if (v.t >= v.dur) return fim(W, v, false), true;
@@ -223,7 +226,7 @@ function passa(W: TileWorld, v: MecViva): boolean {
         if (c && W.step(m, c[1], c[2], 3.5)) v.rumo = [c[1], c[2]];
       }
       W.setState(m, m.t < 1 ? "chase" : "recover");
-      if (v.t >= v.dur) W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: me.x, z: me.z }), castiga(W, v, 0.6), fim(W, v, false);
+      if (v.t >= v.dur) W.events.push({ k: "mecboss", id: m.id, d, fase: "estoura", x: me.x, z: me.z }), W.gente(m).forEach((o) => castiga(o, v, 0.6)), fim(W, v, false);
       return true;
     }
   }

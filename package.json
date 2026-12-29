@@ -12,6 +12,7 @@
     "spots": "node tools/confere-spots.mjs",
     "corpos": "node tools/confere-corpos.mjs",
     "social": "node tools/confere-social.mjs",
+    "arena": "node tools/confere-arena.mjs",
     "preview": "vite preview",
     "servidor": "node --no-warnings tools/servidor.mjs",
     "online": "tsc -p servidor/tsconfig.json && node --no-warnings tools/servidor.mjs --confere"

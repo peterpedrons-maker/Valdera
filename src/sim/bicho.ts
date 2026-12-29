@@ -192,8 +192,8 @@ export function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
 // outra onda do mesmo golpe
 export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
-  W.nosAliados(tiles, m, q.p);
-  if (hit && W.mecBoss?.m === m) W.mecBoss.levou++;
+  W.nosAliados(tiles, m, q.p, q.fx, arcane(m, q));
+  if (hit && W.mecDe(m)) W.mecDe(m)!.levou++;
   if (!q.solto) m.sim.onda = (m.sim.onda ?? 0) + 1;
   W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: { ...q, go: undefined }, onda: true });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
@@ -264,9 +264,9 @@ export const colorOf = (q: Move) => q.c ?? (q.pool?.[0] === "fogo" || q.fx?.dot?
 
 export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
-  W.nosAliados(tiles, m, q.p);
+  W.nosAliados(tiles, m, q.p, q.fx, arcane(m, q));
   m.busy = 0;
-  if (hit && W.mecBoss?.m === m) W.mecBoss.levou++;
+  if (hit && W.mecDe(m)) W.mecDe(m)!.levou++;
   if (m.sim.gap) m.sim.onda = (m.sim.onda ?? 0) + 1;
   m.under = m.sim.hide = false;
   W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: q });
@@ -283,7 +283,7 @@ export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: For
         }
       } else line.push(...tiles);
       for (const [x, z] of line) if (W.free(x, z)) to = [x, z];
-      if (!hit && line.length < q.r! && !(m.sim.tpl.phases && q.again) && W.mecBoss?.m !== m) m.stun = Math.max(m.stun, m.sim.tpl.phases ? 1.1 : 1.5); // bateu na parede (no meio da sequência, chefe vira e continua)
+      if (!hit && line.length < q.r! && !(m.sim.tpl.phases && q.again) && !W.mecDe(m)) m.stun = Math.max(m.stun, m.sim.tpl.phases ? 1.1 : 1.5); // bateu na parede (no meio da sequência, chefe vira e continua)
     } else {
       const c = q.go === "pula" && !hit ? tiles[tiles.length >> 1] : ([W.presa(m).x, W.presa(m).z] as T);
       to = W.free(...c) ? c : (DIRS.map(([a, b]): T => [c[0] + a, c[1] + b]).filter(([x, z]) => W.free(x, z)).sort((a, b) => cheb(...a, m.x, m.z) - cheb(...b, m.x, m.z))[0] ?? null);
@@ -382,6 +382,8 @@ export function pool(W: TileWorld, m: Mob, [kind, t]: [Pool, number], x: number,
   const p = W.pools.find((q) => q.x === x && q.z === z);
   if (p) W.pools.splice(W.pools.indexOf(p), 1);
   W.pools.push({ id: poolId++, kind, x, z, t, tick: 0.5, atk: m.sim.stats.atk, by: m.sim.tpl.name });
+  // cada jogador tem a sua cópia: o chão queima quem pisar, cada um no seu ritmo
+  for (const o of W.outros) if (cheb(o.me.x, o.me.z, x, z) <= 26) (o.pools = o.pools.filter((q) => q.x !== x || q.z !== z)), o.pools.push({ ...W.pools[W.pools.length - 1] });
 }
 export function status(W: TileWorld, dt: number) {
   for (const k of Object.keys(W.st) as Status[]) if ((W.st[k]! -= dt) <= 0) delete W.st[k];
@@ -468,7 +470,7 @@ export function habits(W: TileWorld, m: Mob, dt: number, dist: number): boolean 
   const ph = s.tpl.phases;
   if (ph && m.angry && s.hp > 0) {
     const n = s.phase ?? 0;
-    if (n < ph.length && s.hp < max * ph[n].at && m.busy <= 0 && W.mecBoss?.m !== m) { // no meio da fúria não para pra bradar
+    if (n < ph.length && s.hp < max * ph[n].at && m.busy <= 0 && !W.mecDe(m)) { // no meio da fúria não para pra bradar
       const p = ph[n];
       s.phase = n + 1;
       s.act = "brado";
@@ -643,7 +645,7 @@ export function onDeath(W: TileWorld, m: Mob) {
 }
 export function boom(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
-  W.nosAliados(tiles, m, q.p);
+  W.nosAliados(tiles, m, q.p, q.fx, arcane(m, q));
   W.events.push({ k: "slam", x: m.x, z: m.z, r: 1 });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (!hit) return;
