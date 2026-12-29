@@ -47,8 +47,7 @@ await p.evaluate(async ([cls, andar, at, chefe, lista, linhas, vida, video, meca
     if (ordem.length) { mv.forEach((q, j) => (m.mv[j] = 99)); if (vez < ordem.length) { const j = mv.findIndex((q) => q.id === ordem[vez]); if (m.busy <= 0 && !(m.hold > 0) && !m.next && (m.calm ?? 0) <= 0) (m.mv[j] = 0), (m.seq = j), (esp += dt); if (m.sim.act === ordem[vez] || esp > 2.5) vez++, (esp = 0); } }
     // mecânica: obedece (ou, com IGNORA=1, faz de conta que não viu)
     const q = ignora ? null : dica(W);
-    if (W.mecBoss && q === "parado") { W.stop(), (W.target = null); return linhas && (G.rows = G.rowsT = linhas), fr(dt, on); }
-    if (W.mecBoss && q === "agora") { W.cast(sk[0]); return linhas && (G.rows = G.rowsT = linhas), fr(dt, on); }
+    if (q === "ajuda") { const a = W.mobs.filter((o) => W.mecBoss.ids.includes(o.id) && o.sim.hp > 0).sort((p, o) => Math.hypot(p.x - W.me.x, p.z - W.me.z) - Math.hypot(o.x - W.me.x, o.z - W.me.z))[0]; if (a && W.target !== a) W.attack(a); if ((prox -= dt) <= 0) (prox = 1.2), W.cast(sk[Math.floor(Math.random() * sk.length)]); return linhas && (G.rows = G.rowsT = linhas), fr(dt, on); }
     if (W.mecBoss && q && typeof q === "object") { W.target = null; if (q.x !== W.me.x || q.z !== W.me.z) { const c = W.path(W.me.x, W.me.z, q.x, q.z, W.mecBoss.d.k === "persegue" ? 1 : 0, 900)[0]; if (c && W.me.t >= 1 && !W.me.path.length) W.me.path = [c]; } return linhas && (G.rows = G.rowsT = linhas), fr(dt, on); }
     if (!W.mecBoss && mecs.length && m.busy <= 0 && !m.rush && (m.mecT = 0, espera -= dt) <= 0) { const f = mecs.shift(); (m.sim.hp = max() * f), (vida2 = f), (espera = 1.6); }
     const mk = W.marks.filter((q) => q.t < 0.75 && q.tiles.some(([x, z]) => x === W.me.x && z === W.me.z));

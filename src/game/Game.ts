@@ -166,8 +166,7 @@ const viewOf = (m: Mob, scene: THREE.Scene) => {
   const id = m.sim.tpl.body ?? m.sim.tpl.id;
   return isPessoa(id) ? new PersonView(m.sim, scene) : new CreatureView(m.sim, scene);
 };
-// mecânica de chefe: as notas de "repita a ordem" (cada vela ou estandarte tem a sua) e em quais tipos o fim é contado no tambor
-const TONS = [1, 1.26, 1.5, 2, 1.68], CONTA = new Set(["abrigo", "bomba", "pisa", "foge", "carrega", "esconde", "costas", "corta", "empurra", "persegue"]);
+const CONTA = new Set(["bomba", "escudo", "persegue"]); // fúrias com hora marcada: os três últimos segundos batem
 const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.rare && !t.lider ? t.id : t.body ?? t.id);
 // embaixo da barra de vida cabe pouco: "Golem de Ferro", mas "Lobo"
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
@@ -1009,12 +1008,10 @@ export class Game {
       const m = W.mobs.find((q) => q.id === e.id), p = (m?.pos as THREE.Vector3 | undefined) ?? me, id = m?.sim.tpl.id ?? "";
       this.mecFx.evento(e.fase, e.d, id, e.x ?? p.x, e.z ?? p.z, p.clone().setY(0));
       if (e.fase === "comeca" && m) this.golpes.baixa(), fala(m.sim.tpl, "alerta", m), this.conta(e.d.emote), e.d.diz && this.overlay.damage(this.above(m), e.d.diz, "cry"), sfx.mec("comeca");
-      else if (e.fase === "certo" || e.fase === "errou") m && (e.fase === "certo" ? this.conta(`${m.sim.tpl.name} perde o equilíbrio.`) : e.d.cura && this.conta(`${m.sim.tpl.name} se recupera.`)), sfx.mec(e.fase);
-      else if (e.fase === "olha" || e.fase === "relaxa" || e.fase === "pisou" || e.fase === "errado" || e.fase === "quebra" || e.fase === "outra") sfx.mec(e.fase);
-      else if (["acende", "pegou", "apagou", "aparou", "bloqueia", "engoliu", "vira"].includes(e.fase)) sfx.mec(e.fase, e.fase === "acende" ? TONS[(e.n ?? 0) % TONS.length] : 1), e.fase === "aparou" && ((this.shake = 0.45), this.hero.empurra(null, 0.4));
+      else if (e.fase === "certo" || e.fase === "errou") m && e.fase === "certo" && this.conta(`${m.sim.tpl.name} perde o equilíbrio.`), sfx.mec(e.fase);
+      else if (e.fase === "pisou" || e.fase === "puxou") sfx.mec(e.fase), e.fase === "puxou" && (this.shake = 0.35);
+      else if (e.fase === "cortou") (this.shake = 0.35), sfx.slam(m);
       else if (e.fase === "estoura") (this.shake = 0.9), sfx.mec("estoura");
-      else if (e.fase === "bateu") (this.shake = 0.7), sfx.slam(m), sfx.mec("estoura");
-      else if (e.fase === "passou") sfx.dash(m);
     }
     else if (e.k === "mec") {
       const p = e.mob ? new THREE.Vector3(e.mob.x, 0, e.mob.z) : me.clone().setY(0), q = e.id === "conducao" ? W.mobs.filter((m) => m !== e.mob && m.angry && m.sim.state !== "dead" && cheb(m.x, m.z, p.x, p.z) <= 3).sort((a, b) => cheb(a.x, a.z, p.x, p.z) - cheb(b.x, b.z, p.x, p.z)).slice(0, 3).map((m) => new THREE.Vector3(m.x, 0, m.z)) : [];
@@ -1900,7 +1897,7 @@ export class Game {
     }
 
     this.avisos.update(dt);
-    { const v = W.mecBoss; this.mecFx.update(dt, v, W.me.pos as THREE.Vector3, v ? (v.m.pos as THREE.Vector3) : null); if (v && v.dur - v.t < 3.05 && CONTA.has(v.d.k)) { const n = Math.ceil(v.dur - v.t); if (n !== this.mecConta && n > 0) (this.mecConta = n), sfx.mec("conta"); } else this.mecConta = 9; }
+    { const v = W.mecBoss; this.mecFx.update(dt, v, W.me.pos as THREE.Vector3, v ? (v.m.pos as THREE.Vector3) : null, v?.d.k === "reforco" ? W.mobs.filter((q) => v.ids.includes(q.id) && q.sim.hp > 0).map((q) => q.pos as THREE.Vector3) : []); if (v && v.dur - v.t < 3.05 && CONTA.has(v.d.k)) { const n = Math.ceil(v.dur - v.t); if (n !== this.mecConta && n > 0) (this.mecConta = n), sfx.mec("conta"); } else this.mecConta = 9; }
     this.fade = Math.max(0, this.fade - dt * 2.2);
     if (vooFez === "longe") {
       const to = this.voo.destino;

@@ -1,6 +1,5 @@
 import type { MecDef } from "./data/mec-chefes";
-import { peloLado } from "./mec-acao";
-import { zeraMec, type MecViva } from "./mec-chefe";
+import { pulsa, zeraMec, type MecViva } from "./mec-chefe";
 import { FLOORS, floorAt } from "./data/caves";
 import { disco, faixa, fatia, type Forma } from "./formas";
 import { Jazidas, type Ponto } from "./coleta";
@@ -176,7 +175,7 @@ export type Ev =
   | { k: "loot"; text: string }
   | { k: "log"; text: string; color?: string }
   | { k: "warn"; text: string }
-  | { k: "mecboss"; id: number; d: MecDef; fase: "comeca" | "outra" | "quebra" | "estoura" | "olha" | "relaxa" | "pisou" | "errado" | "bateu" | "passou" | "certo" | "errou" | "acaba" | "acende" | "pegou" | "apagou" | "aparou" | "bloqueia" | "engoliu" | "vira"; x?: number; z?: number; n?: number }
+  | { k: "mecboss"; id: number; d: MecDef; fase: "comeca" | "estoura" | "pisou" | "puxou" | "cortou" | "certo" | "errou" | "acaba"; x?: number; z?: number; n?: number }
   | { k: "apaga"; id: number } // some com os avisos dele
   | { k: "conta"; text: string } // recado calmo, na conversa
   | { k: "die"; by: string; loss: number }
@@ -258,8 +257,7 @@ export class TileWorld {
   private time = 0;
   private corpseId = 1;
   private groupId = 0;
-  mecBoss: MecViva | null = null; // mecânica de chefe acontecendo agora (mec-chefe.ts)
-  agiu = false; // usou habilidade neste instante
+  mecBoss: MecViva | null = null; // fúria de chefe acontecendo agora (mec-chefe.ts)
   // todo mundo que está jogando aqui. Hoje é um só
   gente = () => [this.me];
   // dano de mecânica: não tem defesa que segure. `leve`: machuca mas não derruba
@@ -530,7 +528,6 @@ export class TileWorld {
   cast(id: string) {
     const s = SKILL[id], n = this.ch.skillLv(id), me = this.me;
     if (!s || !n || me.dead) return;
-    this.agiu = true;
     const warn = (text: string) => this.events.push({ k: "warn", text });
     if (s.kind === "revive") return warn("Só depois de cair. Você ainda está de pé.");
     if (this.chan?.id === id) return this.stopChan();
@@ -1290,9 +1287,8 @@ export class TileWorld {
     this.combatT = 6;
     if (r.miss) return;
     // fechado no escudo da mecânica: o golpe gasta o escudo, não a vida
-    const v = this.mecBoss?.m === m ? this.mecBoss : null, fechado = v && (v.d.k === "escudo" || v.d.k === "costas") ? v : null;
-    if (fechado?.d.k === "costas" && !peloLado(this, fechado)) this.events.push({ k: "mecboss", id: m.id, d: fechado.d, fase: "bloqueia", x: m.x, z: m.z });
-    else if (fechado) fechado.esc -= r.dmg;
+    const v = this.mecBoss?.m === m ? this.mecBoss : null, fechado = v?.d.k === "escudo" ? v : null;
+    if (fechado) fechado.esc -= r.dmg;
     else m.sim.hp -= r.dmg;
     m.hurtT = 0.28;
     // O Último Turno: o quinto golpe automático bate de novo
@@ -1535,7 +1531,7 @@ export class TileWorld {
   // ------------------------------------------------------------------ um tique
   update(dt: number) {
     this.time += dt;
-    if (this.mecBoss && (this.mecBoss.m.sim.state === "dead" || !this.mobs.includes(this.mecBoss.m))) this.events.push({ k: "mecboss", id: this.mecBoss.m.id, d: this.mecBoss.d, fase: "acaba" }), (this.mecBoss = null);
+    pulsa(this, dt);
     this.jaz.update(dt);
     this.mec.update(dt);
     this.updateMe(dt);
@@ -1543,7 +1539,6 @@ export class TileWorld {
       const d = cheb(m.x, m.z, this.me.x, this.me.z);
       if (d < VIEW || m.angry) this.updateMob(m, dt, d);
     }
-    this.agiu = false;
     for (const h of [...this.hurts]) {
       if ((h.t -= dt) > 0) continue;
       this.hurts.splice(this.hurts.indexOf(h), 1);
@@ -1798,7 +1793,7 @@ export class TileWorld {
       } else {
         m.t = 1;
         if (m.goal) this.arrive();
-        else if (this.target && this.follow && (!this.mecBoss || this.mecBoss.d.k === "escudo" || this.mecBoss.d.k === "intercepta") /* na mecânica ele não sai andando sozinho do lugar certo */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
+        else if (this.target && this.follow && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
           const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
           if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
           else if ((this.presoT += dt) > 0.8) {
@@ -1890,7 +1885,7 @@ export class TileWorld {
 
     if (!m.angry) {
       if (!me.dead && !m.volta && this.time > (m.born ?? 0) && dist <= this.notice(m) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);
-    } else if (me.dead || (!(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26 || (s.tpl.boss && this.zones[m.zone]?.mix && cheb(me.x, me.z, ...m.home) > 17)))) { // chefe de masmorra não sai da sala dele
+    } else if (me.dead || (this.mecBoss?.m !== m /* em fúria ele não larga a briga */ && !(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26 || (s.tpl.boss && this.zones[m.zone]?.mix && cheb(me.x, me.z, ...m.home) > 21)))) { // chefe de masmorra não sai da sala dele
       m.angry = false;
       m.volta = cheb(m.x, m.z, ...m.home) > 5;
       if (m.volta && this.target === m) this.target = null; // desistiu: o jogador também larga

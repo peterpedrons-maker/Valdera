@@ -66,7 +66,7 @@ function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
 const ALTERNA = new Set(["faixas", "cruz", "x", "estrela", "tabuleiro", "meia"]);
 export const respiro = (q: Move) => (q.wave ? (ALTERNA.has(q.s) ? Math.max(0.7, q.wave[1]) : q.wave[1]) : 0);
 // golpe grande, que pode cair em várias quedas
-function quedas(W: TileWorld, m: Mob, q: Move, dist: number): Queda[] | null {
+export function quedas(W: TileWorld, m: Mob, q: Move, dist: number): Queda[] | null {
   if (!BIG.has(q.s) && !q.wave && q.s !== "cruz" && q.s !== "x") { const o = umaSo(W, m, q, dist); return o?.tiles.length ? [o] : null; }
   const me = W.me, R = q.r ?? 4, n = q.wave?.[0] ?? 1, gap = respiro(q), cx = m.x, cz = m.z, out: Queda[] = [], a0 = Math.atan2(me.x - cx, me.z - cz);
   const max = q.s === "chuva" || q.s === "faixas" || q.s === "gaiola" ? 8 : q.s === "volta" || q.s === "anel" || q.s === "meia" ? R + 1 : R;
@@ -162,7 +162,7 @@ function preparo(m: Mob, q: Move): number {
 }
 // golpe que cai longe do corpo dele: enquanto cai, ele já vem andando e batendo
 const SOLTO = new Set(["chuva", "faixas", "gaiola", "tabuleiro"]);
-function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
+export function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
   const t = traits(m), { tiles, formas } = l[0], w = preparo(m, q0) / (m.sim.rage ? 1.15 : 1), q = m.sim.tpl.phases ? { ...q0, w } : q0, fim = l[l.length - 1].t;
   if (m.sim.tpl.phases) m.calm = w + fim + W.rng.range(0.35, 0.8);
   m.segue = 0;
@@ -192,7 +192,8 @@ function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
 // outra onda do mesmo golpe
 export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
-  m.sim.onda = (m.sim.onda ?? 0) + 1;
+  if (hit && W.mecBoss?.m === m) W.mecBoss.levou++;
+  if (!q.solto) m.sim.onda = (m.sim.onda ?? 0) + 1;
   W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: { ...q, go: undefined }, onda: true });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (!hit) return;
@@ -263,6 +264,7 @@ export const colorOf = (q: Move) => q.c ?? (q.pool?.[0] === "fogo" || q.fx?.dot?
 export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
   m.busy = 0;
+  if (hit && W.mecBoss?.m === m) W.mecBoss.levou++;
   if (m.sim.gap) m.sim.onda = (m.sim.onda ?? 0) + 1;
   m.under = m.sim.hide = false;
   W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: q });
@@ -279,7 +281,7 @@ export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: For
         }
       } else line.push(...tiles);
       for (const [x, z] of line) if (W.free(x, z)) to = [x, z];
-      if (!hit && line.length < q.r! && !(m.sim.tpl.phases && q.again)) m.stun = Math.max(m.stun, m.sim.tpl.phases ? 1.1 : 1.5); // bateu na parede (no meio da sequência, chefe vira e continua)
+      if (!hit && line.length < q.r! && !(m.sim.tpl.phases && q.again) && W.mecBoss?.m !== m) m.stun = Math.max(m.stun, m.sim.tpl.phases ? 1.1 : 1.5); // bateu na parede (no meio da sequência, chefe vira e continua)
     } else {
       const c = q.go === "pula" && !hit ? tiles[tiles.length >> 1] : ([me.x, me.z] as T);
       to = W.free(...c) ? c : (DIRS.map(([a, b]): T => [c[0] + a, c[1] + b]).filter(([x, z]) => W.free(x, z)).sort((a, b) => cheb(...a, m.x, m.z) - cheb(...b, m.x, m.z))[0] ?? null);
@@ -464,13 +466,13 @@ export function habits(W: TileWorld, m: Mob, dt: number, dist: number): boolean 
   const ph = s.tpl.phases;
   if (ph && m.angry && s.hp > 0) {
     const n = s.phase ?? 0;
-    if (n < ph.length && s.hp < max * ph[n].at && m.busy <= 0) {
+    if (n < ph.length && s.hp < max * ph[n].at && m.busy <= 0 && W.mecBoss?.m !== m) { // no meio da fúria não para pra bradar
       const p = ph[n];
       s.phase = n + 1;
       s.act = "brado";
       s.actN = (s.actN ?? 0) + 1;
       m.next = undefined;
-      m.hold = 1.15;
+      m.hold = 0.8;
       m.calm = 0.3;
       m.stun = 0;
       m.mv = m.mv.map((c) => Math.min(c, 2.5));

@@ -44,6 +44,7 @@ export interface Move {
   then?: Move; // emenda outro golpe
   f?: [number, number]; // só nestas fases
   call?: [string, number]; // chama ajuda junto
+  solto?: boolean; // cai enquanto ele faz outra coisa: não mexe na pose dele
 }
 export interface Traits {
   range?: number; // golpe normal de longe, neste alcance

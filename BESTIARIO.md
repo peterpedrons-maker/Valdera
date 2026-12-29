@@ -35,51 +35,40 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
 Todo chefe (`boss: true`) tem a vida dele **no topo da tela**, grande, com rosto, nome, nível e porcentagem. Ela aparece quando a luta começa e fica até o fim, mesmo que o alvo marcado seja um ajudante. Os riscos na barra são as viradas de fase. Embaixo dela saem o golpe grande que ele prepara (barra de conjuração) e o recado do que ele está fazendo. É automático (`Game.luta` e `Luta` em `ui/Hud.tsx`): chefe novo já nasce com ela. Só o rosto
 precisa ser gerado: `node tools/icones.mjs bichos` a cada leva de monstro (`npm run sons` barra quem ficou sem).
 
-## Mecânica de chefe (todo chefe tem a sua)
+## Fúria de chefe (todo chefe tem a sua)
 
-Sair do vermelho qualquer bicho ensina. Chefe pede que você **entenda** o que ele faz: uma ou duas vezes por luta, quando a vida dele passa de certo ponto, tudo
-para e ele prepara uma coisa grande. **A tela nunca diz o que fazer**: como nos MMOs antigos, conta o que o chefe está fazendo, e quem luta aprende. Os textos e quem faz o quê estão em `src/sim/data/mec-chefes.ts`; as regras, em `src/sim/mec-chefe.ts`; o desenho, em `src/game/mec-fx.ts`.
+Uma ou duas vezes por luta, quando a vida dele passa de certo ponto, o chefe parte pra cima de verdade. **É sempre luta: ou se foge de um ataque, ou se bate
+em alguma coisa.** A primeira versão tinha charada (adivinhar em qual barril ele entrou, decorar a ordem das velas, ficar parado quando o olho abre, esperar
+12 segundos no círculo certo) e o chefe congelava enquanto isso. Quem joga reprovou, com razão: o jogo é de ação o tempo todo. Isso **não volta**:
 
-**Mecânica é coisa que se FAZ.** "Fique no lugar seguro enquanto ele explode o resto" é a mais fácil de inventar e a que mais cansa: no máximo uma em cada dez, e nunca
-dois chefes da mesma masmorra com o mesmo tipo. (`npm run sons` barra os dois.) Antes de repetir um, veja se a história do chefe não pede outro. As de ação moram em `src/sim/mec-acao.ts` (cada tipo é
-uma entrada com `monta`, `passa` e `dica`) e o desenho em `armaAcao`/`moveAcao` de `mec-fx.ts`.
+- **Proibido**: adivinhar, decorar, contar, esperar parado, ficar num lugar certo, montar quebra-cabeça. `npm run sons` só aceita os dez tipos abaixo.
+- **O chefe nunca para**: ele anda, arma ou bate do primeiro ao último segundo. Virada de fase espera a fúria acabar. Meta medida: parado menos de 20% do tempo,
+  e nunca mais que um instante de cada vez.
+- **Emendado**: sequência não tem golpe comum no meio; do começo ao fim leva de 4 a 8 segundos.
 
-| Tipo | O que se faz | Quem usa hoje |
-|---|---|---|
-| `intercepta` | coisas caminham até ele: entre no caminho antes que cheguem | Rei Sepulto, Barriguda |
-| `memoria` | ele mostra uma ordem uma vez; repita parando em cada uma | Celestino, Brites |
-| `carrega` | sobrou um fogo: leve aos apagados antes que morra na mão | Honório, Leocádia |
-| `esconde` | entrou num deles e embaralhou: vá no certo | Nalva, o Coveiro-Mor |
-| `costas` | a frente não deixa passar nada e ele se vira devagar: dê a volta | Boldo, o Quadrado |
-| `corta` | fios que alimentam ele giram pela sala: atravesse todos, duas rodadas | Sarnai |
-| `duelo` | três golpes anunciados: habilidade na hora em que o anel fecha apara | Arslan, Tomás |
-| `empurra` | a coisa pesada está solta: empurre em cima dele | Olegário |
-| `puxa` | ele suga a sala: corra contra e desvie do que vem junto | Cevado, Boca-Larga |
-| `gira` | dois braços varrem a sala: corra junto; no meio, trocam de lado | o Casal |
-| `persegue` | fugiu com a bolsa: encoste nele quatro vezes | Varro |
-| `bomba` | está em você: quanto mais gente perto, pior (o chefe conta por dois) | Pavio, Balbina, Tomás |
-| `quieto` | quem se mexe quando acende apanha | Lobo Alfa, Cala-Bico, a Rendeira, Anselma, o Uivo |
-| `escudo` | quebre antes do fim (`cura`: senão ele se recupera) | Rangel, Tibúrcio |
-| `pisa` | pise em todos (`ordem`: na ordem dos números) | Aranha-Mãe, João-de-Palha, Elias, Cunha, Quirino, Fabrício |
-| `foge` | preso nele: afaste-se até arrebentar | Trinco, Gaspar, o Capataz |
-| `isca` | ele corre em você: faça ele bater no poste | a Mortalha, Baio, Barroso, o Conde |
-| `acompanha` | o lugar seguro anda, e você anda dentro | Dorvalina, Damásia |
-| `abrigo` | a sala explode, menos o círculo certo | Brandão |
+| Tipo | O que ele faz | O que se faz | Quem usa hoje |
+|---|---|---|---|
+| `investida` | corre em linha várias vezes seguidas, mirando em você | sai da frente | Barriguda, a Mortalha, Trinco, Baio, Barroso, Mil-Rebites, a Broca, o Conde |
+| `salto` | pula em cima de você, um atrás do outro | corre | Lobo Alfa, Cala-Bico, Olegário, Anselma, Dona Cinza, o Uivo |
+| `varre` | meia sala de cada vez, sempre pro seu lado, avançando | passa por trás dele | Rei Sepulto, Brites, Arslan, Damásia, Tomás |
+| `puxa` | puxa você e bate em volta | foge antes da pancada | Honório, Sarnai, Tibúrcio, Gaspar, Cevado, Fornalho, o Capataz, Boca-Larga |
+| `rastro` | o chão estoura onde você pisa, e ele continua batendo | não para de correr | Brandão, Elias, Cunha, Quirino, Dona Cinza, o Coveiro-Mor |
+| `redemoinho` | gira e vem atrás de você | foge dele | João-de-Palha, o Casal, Fabrício, Dois-Turnos |
+| `bomba` | está em você, e ele vem atrás | leva pra longe dele | Pavio, Leocádia, Balbina, Tomás |
+| `escudo` | se fecha e continua lutando; no fim, estoura | quebra a guarda | Rangel, Boldo, o Quadrado |
+| `reforco` | chama ajudantes que curam ele | derruba todos | Aranha-Mãe, Celestino, Dorvalina, a Rendeira |
+| `persegue` | pegou alguma coisa e fugiu | alcança e bate | Nalva, Varro |
 
-- **Sai da história do dono.** A Rendeira é cega e ouve passo; a Damásia alaga a sala e sobra uma bolha de ar; o boi não desvia do mourão. Mecânica que serviria a
-  qualquer um não serve a ninguém. Tipo novo é bem-vindo quando a história pedir.
-- **Recado, nunca ordem.** `emote` narra o chefe em terceira pessoa ("As velas começam a se apagar, uma por uma."), `nome` vai na barra de conjuração dele, `diz` é a
-  fala. Nada de "fique", "saia", "pise" (`npm run sons` barra). Virada de fase também é recado: "Fulano se enfurece!", "Fulano chama reforços!".
-- **Quem ensina é o desenho**, igual em todo chefe, pra lição de um servir no outro: vermelho machuca, azul salva; o que está em cima da sua cabeça está em você, e o
-  círculo empalidece quando o chefe sai dele; olho ou ouvido aberto em cima dele é a hora em que ele percebe quem se mexe; escudo é a capa clara por cima da vida dele,
-  e trinca a cada quarto; corrente treme conforme estica. Se só o texto explica, falta desenho.
-- **Ajudante não atrapalha a atenção**: em `memoria`, `duelo`, `quieto` e `esconde` os outros inimigos param (`ASSISTE`).
-- **O primeiro erro ensina**: chefe que castiga várias vezes na mesma mecânica dá a primeira fraca.
-- **Dá sempre tempo**: o relógio nasce da distância que você tem que andar; quem estava preso é solto antes; o chefe não solta golpe marcado enquanto ela dura, e o
-  personagem não sai andando sozinho atrás do alvo.
-- **Errar dói conforme o nível** (`peso`): ensina até o 14, machuca até o 22, derruba do 23 em diante. **Acertar abre o chefe** por 3 segundos.
-- **Pronto pro grupo**: as contas olham pra `W.gente()`. Quando houver mais gente, a bomba soma cada um que estiver perto e o escudo cresce.
-- **Teste com quem obedece e com quem ignora**, as oito classes: quem obedece tem que passar quase sempre; quem ignora, não. `npm run sons` barra chefe sem mecânica.
+Quem faz o quê está em `src/sim/data/mec-chefes.ts`; as regras, em `src/sim/mec-chefe.ts` (`pulsa` roda a cada instante, `passa` decide o que ele faz agora); o
+desenho, em `src/game/mec-fx.ts`. As de sequência usam os golpes do próprio chefe (`golpe`: de qual vêm a pose e o efeito), com o vermelho de sempre.
+
+- **Sai da história do dono**: a balança do Fabrício, a viga do Dois-Turnos, as filhas da Rendeira. Na mesma masmorra, nenhum tipo se repete (`npm run sons` barra).
+- **Recado, nunca ordem.** `emote` narra o chefe em terceira pessoa, `nome` vai na barra dele, `diz` é a fala. Nada de "fique", "saia", "pise".
+- **Vermelho é saia; azul é vá até ele.** Não existe terceira cor.
+- **Dá sempre pra escapar andando**: quem estava preso é solto antes de começar, e o aviso nunca é menor que o tempo de sair.
+- **Ele não larga a briga** no meio da fúria, por mais longe que você corra. **Escapar bem abre o chefe** por uns 3 segundos; ficar parado custa de um terço da vida pra cima.
+- **Pronto pro grupo**: as contas olham pra `W.gente()`. A bomba soma cada um que estiver perto, e a guarda cresce.
+- **Teste com quem desvia e com quem fica parado**, em várias classes, e filme uma luta (`MEC=0.6 node tools/filma-chefe.mjs`).
 
 ## Chefe não precisa ser gente (daqui pra frente)
 
