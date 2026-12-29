@@ -61,8 +61,8 @@ export class Social {
     g.W.sorteia = (it) => this.C.sorteia(EU, it);
   }
   private ficha(): Ficha {
-    const { ch, W } = this.g, d = ch.d, o = this.g.onde();
-    return { id: EU, nome: d.name, cls: d.cls, nv: d.level, papel: this.C?.contas.get(EU)?.f.papel ?? PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
+    const { ch, W } = this.g, d = ch.d, o = this.g.onde(), antes = this.C?.contas.get(EU)?.f; // trocou de classe, volta pro papel dela
+    return { id: EU, nome: d.name, cls: d.cls, nv: d.level, papel: antes && antes.cls === d.cls ? antes.papel : PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
   }
   pede(p: Pedido) { this.C.pede(EU, p); }
   get visao(): Visao {
