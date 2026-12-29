@@ -200,6 +200,15 @@ realista, não é anime, não é chibi.
 - Pra conferir sem carregar o vale: `npm run dev` → `/tools/estudio.html`. Mudou alguém? Rode
   `node tools/icones.mjs` (ícones e retratos), `node tools/capa.mjs` (heróis da tela de início) e `node tools/fundo.mjs` (a cidade atrás deles).
 
+### Bicho nasce de contorno, não de bola (`src/game/forma.ts`)
+- Corpo, pescoço, perna, focinho, mandíbula, chifre e rabo são **`forma`**: uma linha com a secção desenhada em cada ponto (largura, altura
+  pra cima, altura pra baixo, quina). Bola, cone e caixa somados sempre deixam cara de boneco montado; ficam só pra miudeza (dente, olho, espinho).
+- Músculo, costela e placa da barriga são **relevo** na própria superfície (`rel`: `calo`, `placas`), nunca peça colada por cima.
+- Silhueta primeiro: peito fundo, barriga recolhida, coxa cheia, canela seca, pata com dedo arqueado. É o que se lê na câmera do jogo.
+- **Predador tem os olhos na frente**, olhando pra onde o focinho aponta, debaixo da sobrancelha. Olho do lado da cabeça é de presa (cervo, cavalo).
+  Olho pequeno e fundo; nunca com branco em volta, nunca saltado.
+- A `forma` custa mais conta que o cone: `mede` só procura em volta do ponto mais próximo. Bicho novo não passa de 3 s de escultura.
+
 ### Inimigo se mexe como gente
 
 Inimigo tem que ficar tão vivo quanto o personagem do jogador. Vale pra todo bicho, dos comuns aos chefes:

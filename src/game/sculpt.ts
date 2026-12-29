@@ -198,7 +198,7 @@ function sphere(p: Prim): [number, number, number, number] {
 // lista pronta pra medir: sem as formas de pintura, com a esfera envolvente e a fusão de cada uma
 interface Fast {
   n: number;
-  list: { p: Prim; k: number; sub: boolean; x: number; y: number; z: number; r: number }[];
+  list: { p: Prim; k: number; sub: boolean; x: number; y: number; z: number; r: number; cx?: { min: V3; max: V3 } }[];
 }
 const FAST = new WeakMap<Prim[], Fast>();
 function fast(prims: Prim[]): Fast["list"] {
@@ -208,7 +208,7 @@ function fast(prims: Prim[]): Fast["list"] {
     n: prims.length,
     list: prims.filter((p) => !p.paint).map((p) => {
       const s = sphere(p);
-      return { p, k: p.k ?? (p.sub ? 0.02 : 0.04), sub: !!p.sub, x: s[0], y: s[1], z: s[2], r: s[3] };
+      return { p, k: p.k ?? (p.sub ? 0.02 : 0.04), sub: !!p.sub, x: s[0], y: s[1], z: s[2], r: s[3], cx: p.kind === "forma" ? pronta(p) : undefined };
     }),
   };
   FAST.set(prims, f);
@@ -218,6 +218,7 @@ function fast(prims: Prim[]): Fast["list"] {
 // campo pronto pra ser consultado muitas vezes
 export const campo = (prims: Prim[]) => { const f = fast(prims); return (x: number, y: number, z: number) => run(f, x, y, z); };
 export const field = (prims: Prim[], x: number, y: number, z: number) => run(fast(prims), x, y, z);
+const longeCx = (b: { min: V3; max: V3 }, x: number, y: number, z: number) => hyp(Math.max(b.min[0] - x, 0, x - b.max[0]), Math.max(b.min[1] - y, 0, y - b.max[1]), Math.max(b.min[2] - z, 0, z - b.max[2]));
 function run(list: Fast["list"], x: number, y: number, z: number) {
   let d = 1e9;
   for (let i = 0; i < list.length; i++) {
@@ -227,6 +228,8 @@ function run(list: Fast["list"], x: number, y: number, z: number) {
     const dx = x - q.x, dy = y - q.y, dz = z - q.z;
     const lim = (q.sub ? k - d : d + k) + q.r;
     if (lim < 0 || dx * dx + dy * dy + dz * dz > lim * lim) continue;
+    // peça comprida: a caixa dela descarta bem mais que a esfera
+    if (q.cx && longeCx(q.cx, x, y, z) > (q.sub ? k - d : d + k)) continue;
     const dp = primDist(q.p, x, y, z);
     d = q.sub ? smax(d, -dp, k) : smin(d, dp, k);
   }
@@ -395,7 +398,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
         if (q) (px = q.x + (cx - q.x) * q.c + (cy - q.y) * q.s), (py = q.y - (cx - q.x) * q.s + (cy - q.y) * q.c);
         let solid = false;
         const m = l.filter((e) => {
-          const near = hyp(px - e.x, py - e.y, cz - e.z) - e.r - HALF, on = near < (e.sub ? e.k + kg - lo : up + kg + e.k);
+          const near = (e.cx ? longeCx(e.cx, px, py, cz) : hyp(px - e.x, py - e.y, cz - e.z) - e.r) - HALF, on = near < (e.sub ? e.k + kg - lo : up + kg + e.k);
           if (on && !e.sub) solid = true;
           return on;
         });
