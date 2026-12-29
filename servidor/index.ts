@@ -1,0 +1,10 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { abre } from "./porta";
+
+// npm run servidor. O que muda de uma máquina pra outra vem de fora: VALDERA_BANCO, VALDERA_PORTA, VALDERA_HOST, VALDERA_ORIGENS, VALDERA_ENSAIO, VALDERA_PROXY
+const E = process.env, banco = E.VALDERA_BANCO ?? "dados/valdera.db";
+mkdirSync(dirname(banco), { recursive: true });
+const s = await abre({ banco, porta: Number(E.VALDERA_PORTA ?? 8787), host: E.VALDERA_HOST ?? "127.0.0.1", ensaio: E.VALDERA_ENSAIO !== "0", origens: (E.VALDERA_ORIGENS ?? "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173").split(","), atrasDeProxy: E.VALDERA_PROXY === "1" });
+console.log(`Valdera aberta na porta ${s.porta}. Banco em ${banco}.`);
+for (const k of ["SIGINT", "SIGTERM"] as const) process.on(k, () => void s.fecha().then(() => process.exit(0)));

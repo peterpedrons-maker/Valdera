@@ -499,6 +499,8 @@ export class Central {
   }
 
   // o que está no balcão continua sendo do dono: é assim que se salva o personagem de barraca aberta
+  // com coisa na mesa ou no balcão, a mochila que vale é a daqui
+  ocupada(id: string) { return this.bancas.has(id) || !!this.trocaDe(id); }
   comBanca(id: string, inv: InvEntry[]): InvEntry[] {
     const b = this.bancas.get(id), l = inv.map((e) => ({ ...e, item: { ...e.item } }));
     for (const q of b?.itens ?? []) if (addItem(l, { ...q.item }) > 0) l.push({ item: q.item, x: 0, y: INV_H - 1 });
