@@ -185,6 +185,8 @@ def placa(P,m,ins,mapa,y0=.002):
         bm.to_mesh(me); bm.free(); o=poe(me,m[0]); [me.materials.append(q) for q in m[1:]]
         for q,k in zip(me.polygons,K): q.material_index=k; q.use_smooth=False
         out.append(o)
+    if y0>.004: # parede de lado
+        c=list(pol.exterior.coords)[:-1]; n=len(c); me=bpy.data.meshes.new('w'); me.from_pydata([mapa((x,l*y0,y)) for l in (1,-1) for x,y in c],[],[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]); bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(me); bm.free(); o=poe(me,m[0]); [setattr(q,'use_smooth',False) for q in me.polygons]; out.append(o)
     return out
 def machado(s,k,z,r,costas,cent):
     t=s.t; gu=[(x*k,y*k) for x,y in t['gume']]; P=contorno(gu)
@@ -192,8 +194,23 @@ def machado(s,k,z,r,costas,cent):
         mapa=lambda p,sx=sx:(p[0]*sx+.01*sx,-p[1],p[2]+z)
         s.foco+=placa(P,[s.mat(t['fio'][0],'lamina'),s.mat(t['g'],'metal'),s.mat(t['fio'][1],'lamina')],[(.040*k,.017*k,0),(.013*k,.023*k,1),(.004*k,.017*k,1)],mapa)
         cx=sum(p[0] for p in P)/len(P)*.86; cz=sum(p[1] for p in P)/len(P)
-        if GRAVA[s.n]:
-            for a0,sg in ((0,1),(pi,-1)): s.fio([(cx+sg*.030*k+.048*k*(1-i/30)*math.cos(a0+sg*i*.33),.021*k,cz+.02*k*sg+.052*k*(1-i/30)*math.sin(a0+sg*i*.33)) for i in range(27)],.0062*k,t['x'] if GRAVA[s.n]=='runa' else t['g'],'luz' if GRAVA[s.n]=='runa' else 'metal',mapa,R=lambda u:1.2-.6*u)
+        g=GRAVA[s.n]; hy=.021*k; ac=t['x']; tr=t['g']; Rg=.052*k; q=lambda x,z_,d=0:(cx+x*k,hy+d,cz+z_*k)
+        if g=='runa':
+            A=[[(-1,0),(-1,2),(1,1.2)],[(-1,2),(0,1),(1,2)],[(-1,0),(1,2)],[(0,0),(0,2),(1,1)],[(-1,1),(0,2),(1,1)],[(1,0),(-1,2)]]
+            for n_,(x,z_) in enumerate(((-.045,.045),(.0,.02),(.045,-.005),(-.02,-.05),(.03,-.065))):
+                for gl in s.rnd.sample(A,2): s.fio([q(x+a_*.015,z_+b_*.017) for a_,b_ in gl],.0058*k,ac,'luz',mapa)
+        elif g=='vinha':
+            for a0,sg in ((0,1),(pi,-1)): s.fio([(cx+sg*.030*k+.048*k*(1-i/30)*math.cos(a0+sg*i*.33),hy,cz+.02*k*sg+.052*k*(1-i/30)*math.sin(a0+sg*i*.33)) for i in range(27)],.0062*k,tr,'metal',mapa,R=lambda u:1.2-.6*u)
+        elif g in('linha','onda'):
+            for n_ in range(3): s.fio([(cx-.06*k+n_*.045*k+(.010*k*math.sin(i*.9) if g=='onda' else 0),hy,cz-.095*k*(.6+.2*n_)+(.19*k*(.6+.2*n_))*i/24) for i in range(25)],.0062*k,tr if g=='linha' else (ac if s.n=='aco' else tr),'metal' if s.n!='aco' else 'gema',mapa)
+        elif g=='pena':
+            s.fio([q(-.07+.15*i/12,-.02+.03*i/12) for i in range(13)],.007*k,ac,'metal',mapa,R=lambda u:1.2-.7*u)
+            for n_ in range(5):
+                for sg in (-1,1): s.fio([q(-.055+.026*n_,-.015+.006*n_),q(-.03+.026*n_,-.012+.006*n_+sg*.035)],.0048*k,t['fio'][0],'metal',mapa,R=lambda u:1.1-.7*u)
+        elif g=='corda':
+            for f_ in (0,pi): s.fio([(cx+(.062+.010*math.sin(i*.65+f_))*k*math.cos(i*2*pi/80),hy+.004*k*math.cos(i*.65+f_),cz+(.062+.010*math.sin(i*.65+f_))*k*math.sin(i*2*pi/80)) for i in range(80)],.0062*k,t['r2'] if f_ else tr,None,mapa,fecha=True)
+        elif g=='rebite':
+            for i in range(7): a_=i*2*pi/6; s.bola((cx+(0 if i==6 else .055*k*math.cos(a_)),hy-.003*k,cz+(0 if i==6 else .055*k*math.sin(a_))),.013*k if i<6 else .022*k,tr,'metal',mapa)
         else:
             for i in range(3): s.bola((cx-.03*k+i*.04*k,.018*k,cz+(i-1)*.03*k),.012*k,t['gd'],'metal',mapa)
     s.prims([dict(kind='box',c=[0,0,z],h=[.05*k,.046*k,.115*k],round=.014,color=t['gd']),dict(kind='box',c=[0,.0,z-.15*k],h=[.018*k,.047*k,.07*k],round=.008,color=t['gd'])],foco=True)
