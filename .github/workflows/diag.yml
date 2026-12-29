@@ -3,13 +3,13 @@ on: { push: { branches: ["diag-*"] } }
 jobs:
   mede:
     runs-on: windows-latest
-    timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { v: [39e8b8fcac822451e6a12fc7634fe6f8b30e2955, 76c76750741f5934d3b03053fe2b3d5953a28f7b, baf6f0f0ecb0c92852ef61ce812744062f8ed85c], n: [1, 2] } }
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { v: [39e8b8fcac822451e6a12fc7634fe6f8b30e2955, 76c76750741f5934d3b03053fe2b3d5953a28f7b, baf6f0f0ecb0c92852ef61ce812744062f8ed85c], u: [0, 1], n: [1, 2] } }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.v }}" }
       - uses: actions/checkout@v4
-        with: { ref: baf6f0f0ecb0c92852ef61ce812744062f8ed85c, path: atual }
+        with: { path: atual }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -17,7 +17,7 @@ jobs:
       - run: npx vite build
       - shell: bash
         run: |
-          cp atual/tools/mede-criacao.mjs tools/
+          cp atual/repete.mjs tools/
           npx vite preview --host 127.0.0.1 --port 8192 > /dev/null 2>&1 &
           for i in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:8192/ && break; sleep 1; done
-          node tools/mede-criacao.mjs http://127.0.0.1:8192/
+          node tools/repete.mjs http://127.0.0.1:8192/ ${{ matrix.u }}
