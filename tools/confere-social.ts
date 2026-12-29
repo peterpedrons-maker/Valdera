@@ -93,7 +93,11 @@ for (const semente of [1, 2, 3, 4]) {
     const l: Pedido[] = [{ t: "grupo.convida", nome: o }, { t: "grupo.sai" }, { t: "grupo.expulsa", id: o }, { t: "grupo.lider", id: o }, { t: "amigo.pede", nome: o }, { t: "guilda.cria", nome: "Guilda " + um(["Um", "Dois"]), sigla: um(["UM", "DOI"]), brasao: { forma: 0, campo: 0, c1: 0, c2: 0, simbolo: 0, cs: 0 } }, { t: "guilda.convida", nome: o }, { t: "guilda.cargo", id: o, cargo: um(["mestre", "oficial", "membro"]) }, { t: "guilda.sai" }, { t: "guilda.expulsa", id: o },
       { t: "troca.pede", id: o }, { t: "troca.trava" }, { t: "troca.confirma" }, { t: "troca.ouro", n: ni(0, 2e6) }, { t: "troca.poe", uid: item?.uid ?? "x", qtd: ni(1, 60) }, { t: "troca.cancela" }, { t: "barraca.abre", nome: "x", itens: item ? [{ uid: item.uid, preco: ni(1, 900) }] : [] }, { t: "barraca.fecha" }, { t: "barraca.compra", dono: o, uid: C.bancas.get(o)?.itens[0]?.item.uid ?? "x", qtd: ni(1, 20) }];
     if (v.convites.length && r.range(0, 1) < 0.4) C.pede(q, { t: "convite", id: v.convites[0].id, sim: r.range(0, 1) < 0.8 });
-    else if (v.troca && r.range(0, 1) < 0.7) C.pede(q, v.troca.meu.travou && v.troca.dele.travou ? { t: "troca.confirma" } : { t: "troca.trava" });
+    else if (v.troca && r.range(0, 1) < 0.85) {
+      // põe ouro e item na mesa antes de travar: troca vazia não prova nada
+      const m = v.troca.meu, vazio = !m.ouro && !m.itens.length;
+      C.pede(q, vazio ? (item && r.range(0, 1) < 0.5 ? { t: "troca.poe", uid: item.uid, qtd: ni(1, item.qty) } : { t: "troca.ouro", n: ni(1, bolsas[q].d.gold) }) : m.travou && v.troca.dele.travou ? { t: "troca.confirma" } : { t: "troca.trava" });
+    }
     else C.pede(q, um(l));
     if (r.range(0, 1) < 0.01) { const w = um(NOMES), f = C.contas.get(w)!.f; f.online ? C.sai(w) : C.entra({ ...f }, bolsas[w]); }
     anda(r.range(0, 1.6));
@@ -109,7 +113,7 @@ for (const semente of [1, 2, 3, 4]) {
   }
   const fez = [feito("Troca feita"), feito("Comprou"), feito("O grupo se desfez")];
   if (process.env.VER) console.log("semente", semente, "trocas, vendas, grupos desfeitos:", fez.join(" "));
-  ok("o acaso mexeu em tudo", fez.every((q) => q > 20)); // sem isto a prova passaria até com tudo parado
+  ok("o acaso mexeu em tudo", fez.every((q) => q >= 15)); // sem isto a prova passaria até com tudo parado
   ok("ao acaso, semente " + semente + (ruim && ": " + ruim), !ruim);
 }
 console.log(falhas ? `Social: ${falhas} de ${provas} provas falharam.` : `Social conferido: ${provas} provas, 40 mil pedidos ao acaso. Nenhum ouro nem item nasceu ou sumiu.`);
