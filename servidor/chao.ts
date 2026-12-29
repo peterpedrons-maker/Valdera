@@ -8,18 +8,20 @@ import type { TileMap } from "../src/sim/tiles";
 
 // O CHÃO DO SERVIDOR. Em que quadrado se pisa em cada mapa: o jogo descobre isso montando o cenário, o servidor lê do arquivo que tools/chao.mjs gravou.
 // Casa, escada, passagem e masmorra são as mesmas regras de src/sim/data. É só leitura: um chão serve pra todo mundo.
-interface Gravado { mapas: Record<Mapa, { half: number; cz: number; livres: string }>; andares: Record<string, string>; gente: [id: string, x: number, z: number, andar: Andar][] }
+interface Gravado { mapas: Record<Mapa, { half: number; cz: number; livres: string }>; andares: Record<string, string>; gente: [id: string, x: number, z: number, andar: Andar][]; coleta?: Record<string, [number, number][]> }
 const chave = (x: number, z: number) => (x + 8192) * 16384 + (z + 8192), bit = (u: Uint8Array, i: number) => (u[i >> 3] >> (i & 7)) & 1;
 export class Chao {
   private mapas = new Map<string, { half: number; cz: number; S: number; u: Uint8Array }>();
   private escadas = new Map(PORTALS.map((p) => [chave(p.x, p.z), p]));
   private moradores: [Set<number>, Set<number>] = [new Set(), new Set()];
+  readonly coleta: Record<string, [number, number][]>;
   readonly gente: Gravado["gente"];
   constructor(arquivo = process.env.VALDERA_CHAO ?? "servidor/chao.gz") {
     const g = JSON.parse(gunzipSync(readFileSync(arquivo)).toString()) as Gravado;
     for (const [m, q] of Object.entries(g.mapas)) this.mapas.set(m, { half: q.half, cz: q.cz, S: q.half * 2 + 1, u: Buffer.from(q.livres, "base64") });
     // coluna, mesa e barril das masmorras fecham quadrado, igual no jogo
     for (const f of FLOORS) { const u = g.andares[f.id] && Buffer.from(g.andares[f.id], "base64"); if (u) for (let i = 0; i < f.open.length; i++) if (f.open[i] === 1 && !bit(u, i)) f.open[i] = 2; }
+    this.coleta = g.coleta ?? {};
     for (const [, x, z, a] of (this.gente = g.gente)) this.moradores[a ? 1 : 0].add(chave(x, z));
   }
   livre(x: number, z: number): boolean {

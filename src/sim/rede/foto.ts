@@ -2,6 +2,7 @@ import type { Banca } from "../social/tipos";
 import type { CharEvent, CharacterData } from "../character";
 import { MONSTERS, type MonsterTpl } from "../data/monsters";
 import type { MState } from "../monsterAI";
+import type { PontoVisto } from "../coleta";
 import type { ItemInstance } from "../types";
 import type { Corpse, Ev, Mob, TileWorld } from "../tiles";
 
@@ -21,6 +22,7 @@ export interface Quadro {
   eu?: Record<string, unknown>; // o seu lado da luta: alvo, recargas, reforços, males
   d?: Partial<CharacterData>; // o personagem: vida, experiência, mochila…
   corpos?: Corpo[];
+  pontos?: PontoVisto[]; // de coleta, à vista
   ch?: CharEvent[]; // subiu de nível, pegou item, ganhou ouro
   h?: number; // a hora do servidor, em segundos: os prazos (`eu`) vêm contados por ela
   poe?: [epoca: number, x: number, z: number, seg: number]; // o servidor mudou você de lugar (empurrão, salto, escada) ou não aceitou um passo

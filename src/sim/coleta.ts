@@ -1,6 +1,6 @@
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
-import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECURSO, SACO_MAX, TIERS_T, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
+import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECURSO, REGIOES, SACO_MAX, TIERS_T, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
 import { LINHA } from "./data/fabrico";
 import { chanceObra, fabrica } from "./loot";
 import type { Rng } from "./rng";
@@ -100,6 +100,7 @@ export function pegaFerr(ch: Character, of: OficioId): { ok: boolean; text: stri
 }
 
 // ------------------------------------------------------------------ pontos no mundo
+export type PontoVisto = [id: number, reg: number, x: number, z: number, resta: number, seed: number]; // `reg`: posição em REGIOES
 export interface Ponto {
   id: number;
   reg: number;
@@ -128,6 +129,16 @@ export class Jazidas {
     this.pontos.push({ id: this.seq++, reg, of: r.of, tier: r.tier, x: q[0], z: q[1], resta: this.rng.int(2, 4), seed: this.rng.int(1, 999) });
     this.ocupa(q[0], q[1], true);
     return true;
+  }
+  // online: os pontos à vista, contados pelo servidor. O que continua é o mesmo objeto, pra o desenho não recomeçar
+  mostra(l: PontoVisto[]) {
+    const velhos = new Map(this.pontos.map((p) => [p.id, p]));
+    this.pontos = l.map(([id, reg, x, z, resta, seed]) => {
+      const p = velhos.get(id) ?? { id, reg, of: REGIOES[reg].of, tier: REGIOES[reg].tier, x, z, resta, seed };
+      if (!velhos.delete(id)) this.ocupa(x, z, true);
+      return (p.resta = resta), p;
+    });
+    for (const p of velhos.values()) this.ocupa(p.x, p.z, false);
   }
   update(dt: number) {
     for (const v of [...this.volta]) {

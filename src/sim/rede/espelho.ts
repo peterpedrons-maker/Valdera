@@ -48,7 +48,7 @@ export class Espelho extends TileWorld {
   zera() {
     for (const id of this.porId.keys()) this.events.push({ k: "despawn", id });
     for (const c of this.corpses) this.events.push({ k: "despawn", id: c.mob.id });
-    this.porId.clear(), (this.A.mobs = []), (this.A.corpses = []), (this.target = null), (this.furia = null), (this.aberto = true);
+    this.porId.clear(), (this.A.mobs = []), (this.A.corpses = []), (this.target = null), (this.furia = null), (this.aberto = true), this.jaz.mostra([]);
     this.fio.quer({ k: "tudo" });
   }
   fecha() { this.aberto = false; }
@@ -78,6 +78,7 @@ export class Espelho extends TileWorld {
     if (q.eu) this.meu(q.eu);
     if (q.poe) this.muda(q.poe, !!q.ev?.some((e) => e.k === "floor"));
     for (const e of q.ev ?? []) { const v = voltaEv(e, this); if (v) this.events.push(v); }
+    if (q.pontos) this.jaz.mostra(q.pontos); // depois dos eventos: quem colheu o último ainda precisa achar o ponto
     if (q.ch) this.ch.events.push(...q.ch), this.mudou++;
   }
   private nasce(b: Bicho) {
