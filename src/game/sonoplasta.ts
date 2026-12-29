@@ -30,6 +30,7 @@ export interface Cena {
   area: string;
   hora: number; // 0 a 24
   andando: boolean;
+  montado?: boolean;
   morto: boolean;
   alto: number; // 0 no chão, 1 lá em cima, no grifo: o vento toma conta e o resto some
   mobs: Mob[];
@@ -191,7 +192,7 @@ export class Sonoplasta {
     // passos: um a cada meio quadrado e pouco
     const d = Math.hypot(x - this.ant.x, z - this.ant.z);
     this.ant = { x, z };
-    if (d < 1.2 && c.andando && (this.andou += d) > 0.72) (this.andou = 0), sfx.passo(piso(x, z, c.mapa, c.andar), 0.85 + Math.random() * 0.3);
+    if (d < 1.2 && c.andando && (this.andou += d) > (c.montado ? 1.5 : 0.72)) (this.andou = 0), (c.montado ? sfx.casco : sfx.passo)(piso(x, z, c.mapa, c.andar), 0.85 + Math.random() * 0.3);
     if (!c.andando) this.andou = 0.5;
     this.vozes(c);
     if ((this.t += dt) < 0.25) return;

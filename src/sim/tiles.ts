@@ -13,6 +13,7 @@ import { ROUPA, hoje, type Character } from "./character";
 import { CAPS } from "./stats";
 import { rollHit } from "./combat";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
+import { GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
 import { ECO, SKILL, classSkills, skillDot, skillMp, skillPower, skillVal, trainCap, type Skill } from "./data/skills";
 import { rollDrops, type Drop } from "./loot";
@@ -189,6 +190,7 @@ export type Ev =
   | { k: "riposte"; id: number } // revidou na hora
   | { k: "endure" } // ia cair e não caiu
   | { k: "home" }
+  | { k: "monta"; fase: "chama" | "sobe" | "desce" | "cai"; id: string }
   | { k: "open"; id: number }
   | { k: "npc"; id: string }
   | { k: "mark"; id: number; tiles: [number, number][]; formas?: Forma[]; t: number; name?: string; color?: string; move?: Move } // aviso de onde um golpe vai cair
@@ -255,6 +257,11 @@ export class TileWorld {
   private taught = new Set<string>();
   potCd = 0;
   combatT = 0;
+  // ---- montaria (data/montarias.ts): a escolhida vem quando chama, e lutar, colher ou entrar em algum lugar faz descer
+  montado: Montaria | null = null;
+  montando: { t: number; m: Montaria } | null = null;
+  podeMontar = true; // o desenho diz: dentro de casa, masmorra e arena não
+  private pancadas: number[] = [];
   buffs: { id: string; name: string; t: number; max: number; v: number; tick?: number; pool?: number; pw?: number }[] = []; // tick: o que recupera aos poucos; pool: dano que ainda segura
   mec = new Mec(this); // a mecânica da classe
   private zoneFx: { x: number; z: number; t: number; tick: number; power: number; r: number; slow: number; cura?: number; elem?: Elemento; id?: string; v?: number }[] = []; // v: o que a área faz sem ferir (névoa, cercado de luz)
@@ -568,12 +575,44 @@ export class TileWorld {
     }
     return to;
   }
+  monta() {
+    const warn = (text: string) => this.events.push({ k: "warn", text }), d = this.ch.d;
+    if (this.me.dead) return;
+    if (this.montado) return this.apeia();
+    if (this.montando) return void (this.montando = null);
+    const m = montariaDe(d.montaria ?? d.montarias?.[0]);
+    if (!m) return warn("Você ainda não tem montaria. Os tratadores de grifo vendem, a partir do nível 20.");
+    if (!this.podeMontar) return warn("Aqui não cabe montaria.");
+    if (this.combatT > 0) return warn("Em luta ela não vem.");
+    this.stopChan();
+    this.stop();
+    this.target = null;
+    this.montando = { t: 0, m };
+    this.events.push({ k: "monta", fase: "chama", id: m.id });
+  }
+  apeia(cai = false) {
+    this.montando = null;
+    if (!this.montado) return;
+    this.events.push({ k: "monta", fase: cai ? "cai" : "desce", id: this.montado.id });
+    this.montado = null;
+    this.pancadas = [];
+  }
+  private naSela(dt: number) {
+    const m = this.me, q = this.montando;
+    if (this.montado && (m.dead || !this.podeMontar || this.st.stun)) this.apeia(!!this.st.stun);
+    if (!q) return;
+    if (m.dead || !this.podeMontar || this.combatT > 0 || m.dir[0] || m.dir[1] || m.path.length || this.target) return void ((this.montando = null), this.events.push({ k: "monta", fase: "desce", id: q.m.id }));
+    if ((q.t += dt) < TEMPO_MONTAR) return;
+    this.montando = null, this.montado = q.m, this.pancadas = [];
+    this.events.push({ k: "monta", fase: "sobe", id: q.m.id });
+  }
   // `at`: o lugar escolhido (mira livre). Sem ele, vale o alvo marcado
   cast(id: string, at?: [number, number]) {
     const s = SKILL[id], n = this.ch.skillLv(id), me = this.me;
     if (!s || !n || me.dead) return;
     const warn = (text: string) => this.events.push({ k: "warn", text });
     if (s.kind === "revive") return warn("Só depois de cair. Você ainda está de pé.");
+    if (this.montado || this.montando) this.apeia(); // de cima da sela ninguém luta
     if (this.chan?.id === id) return this.stopChan();
     if (this.st.stun && id !== "lavar") return;
     if (this.st.root && (s.kind === "rush" || s.kind === "leap" || s.kind === "back" || s.kind === "plow" || s.kind === "flank")) return warn("Você está preso no lugar.");
@@ -1616,6 +1655,10 @@ export class TileWorld {
     this.events.push({ k: "dmg", who: "me", n: r.dmg, crit: r.crit, miss: r.miss, blocked: r.blocked, parry, soaked: full - r.dmg || undefined });
     this.combatT = 6;
     this.stopChan();
+    if (this.montado && !r.miss) {
+      this.pancadas = [...this.pancadas.filter((t) => this.time - t < JANELA_CAIR), this.time];
+      if (this.pancadas.length >= GOLPES_CAIR) this.apeia(true);
+    }
     if (r.blocked) this.teach("escudo", m);
     if (!r.miss && this.ch.passive("aparar")) this.teach("aparar", m);
     const cloth = ROUPA[this.ch.d.cls], soft = cloth === "couro-leve" || cloth === "casaco-estrada" || cloth === "couro-silencioso" || cloth === "tecido-runico" || cloth === "vestes-bentas"; // couro e tecido treinam até quando o golpe passa
@@ -1810,6 +1853,7 @@ export class TileWorld {
     const comeca = () => {
       if (p.corpo ? !this.corpses.includes(p.corpo as Corpse) || !p.corpo.pele : !this.jaz.pontos.includes(p)) return;
       if (this.combatT > 0) return;
+      this.apeia();
       this.stop();
       this.face(m, p.x, p.z);
       this.chan = { id: "colher-" + p.of, t: 0, max: this.jaz.tempo(this.ch, p), ponto: p };
@@ -1911,6 +1955,7 @@ export class TileWorld {
     }
     if (this.queued && this.wait(this.queued) <= 0) this.cast(this.queued, this.queuedAt);
     this.channel(dt);
+    this.naSela(dt);
     if (this.buff("clareza")) ch.d.mp = Math.min(ch.stats.mpMax, ch.d.mp + ch.stats.mpRegen * dt * this.val("clareza"));
     ch.regen(dt * 0.8 * (this.chan?.id === "descansar" ? 3 : 1), this.combatT > 0);
     if (this.combatT > 0 && ch.passive("concentracao")) ch.d.mp = Math.min(ch.stats.mpMax, ch.d.mp + ch.stats.mpRegen * 0.4 * dt * (skillVal(SKILL.concentracao, ch.trainLv("concentracao")) / 100));
@@ -1934,7 +1979,7 @@ export class TileWorld {
       if (m.path.length || m.goal) this.stop();
       if (m.dir[0] || m.dir[1]) m.facing = Math.atan2(m.dir[0], m.dir[1]);
     } else if (m.t >= 1) {
-      const speed = 4.5 * (1 + ch.stats.moveSpd / 100) * (this.buff("corrida") || this.buff("vento") ? 1.3 : 1) * (this.slowT > 0 ? SLOW : 1);
+      const speed = 4.5 * (1 + ch.stats.moveSpd / 100) * Math.max(this.buff("corrida") || this.buff("vento") ? 1.3 : 1, 1 + (this.montado?.vel ?? 0) / 100) * (this.slowT > 0 ? SLOW : 1);
       const [dx, dz] = m.dir;
       if (dx || dz) {
         // tenta a direção pedida; na diagonal bloqueada, escorrega pelo eixo livre
@@ -1994,6 +2039,7 @@ export class TileWorld {
       }
     }
     if (q && m.atk <= 0 && !giro && !raj && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {
+      this.apeia();
       this.face(m, q.x, q.z);
       m.atk = ch.arm.time / (1 + ch.stats.atkSpd / 100 + this.val("furia") + this.val("sede") + this.val("fervor") + this.val("hino-tempestade") + this.mec.pressa);
       m.swing = 0.5;

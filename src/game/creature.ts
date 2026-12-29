@@ -72,6 +72,7 @@ export class CreatureView {
   private mat: ReturnType<typeof animeMaterial>;
   private def: Def;
   private size: number;
+  veloz = 6; // acima disso a pata não gira mais depressa (a montaria corre mais que isso)
   private t = Math.random() * 50;
   private phase = 0;
   private run = 0;
@@ -137,7 +138,7 @@ export class CreatureView {
   }
   // onde se senta quem monta (no mundo), a partir do osso do tronco
   sela(v: THREE.Vector3) {
-    return this.B[0].localToWorld(v.set(0, 0.34, 0.2));
+    return this.B[0].localToWorld(v.set(...(this.def.sela ?? [0, 0.34, 0.2])));
   }
   flash() {
     this.flashT = 0.1;
@@ -149,7 +150,7 @@ export class CreatureView {
     const v = Math.hypot(s.pos.x - this.last.x, s.pos.z - this.last.z) / max(dt, 1e-4);
     this.last.set(s.pos.x, 0, s.pos.z);
     this.run += (Math.min(1, v / max(1, s.tpl.speed * 0.8)) - this.run) * Math.min(1, dt * 10);
-    this.phase += dt * (Math.min(v, 6) / (this.def.stride * (this.def.passo?.(this.run) ?? 1) * this.size)) * PI * 2;
+    this.phase += dt * (Math.min(v, this.veloz) / (this.def.stride * (this.def.passo?.(this.run) ?? 1) * this.size)) * PI * 2;
     const giro = turnTo(this.face, s.facing, dt * 12);
     this.face += giro;
     this.vira += (Math.max(-6, Math.min(6, giro / max(dt, 1e-3))) - this.vira) * Math.min(1, dt * 7);

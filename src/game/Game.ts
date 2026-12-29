@@ -76,7 +76,9 @@ import { buildWorld, type WorldBuild } from "./world";
 import { Casas } from "./casas";
 import { desmonta, PINCEL, tudo } from "./mapa";
 import { Nuvem } from "./nuvem";
+import { Cavalgada } from "./montada";
 import { Voo } from "./voo";
+import { TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
 import { BATIDA, SOLTA } from "./clips";
 import { faz, ferrLv, pegaFerr, type Feito, type Ponto } from "../sim/coleta";
@@ -145,6 +147,7 @@ export interface Hud {
   fade: number;
   nota: { titulo: string; texto: string } | null; // o que dá pra ler aqui do lado
   voando: boolean; // no grifo: a tela fica limpa
+  montaria: { tem: string[]; usa: string | null; montado: string | null };
   viagem: string | null; // montando o mapa novo (nome dele)
   mapa: Mapa;
   vila: string | null; // caindo aqui, acorda no vilarejo: o que vai no botão
@@ -162,6 +165,7 @@ export interface Talk {
   quest: "offer" | "wait" | "ready" | null;
   pediu?: boolean; // já ouviu o pedido: agora é aceitar ou não
   viagem: Viagem[]; // carroceiro
+  montarias: boolean; // vende cavalo (data/montarias.ts)
 }
 
 const viewOf = (m: Mob, scene: THREE.Scene) => {
@@ -211,6 +215,7 @@ export class Game {
   private casas: Casas; // as casas em que se entra
   private nuvem = new Nuvem();
   private foco = new THREE.Vector3(); // de quem se olha: o personagem, ou o ponto debaixo de quem voa
+  private montada: Cavalgada; // o cavalo de quem joga
   private voo: Voo; // o grifo do poleiro, e quem viaja nele
   private noTerreo: (x: number, z: number) => boolean = () => true; // quadrado fechado no mapa de sempre, sem contar andar de cima
   private colheita: Coleta; // veios, árvores marcadas e ervas
@@ -315,6 +320,7 @@ export class Game {
     this.landV = buildWorld(this.vale);
     this.casas = new Casas(this.landV.casas ?? []);
     this.voo = new Voo(this.outdoor);
+    this.montada = new Cavalgada(this.outdoor, (x, z) => !this.world.map.blocked(x, z));
     this.scene.add(this.nuvem.mesh);
     this.luzes = new Luzes(this.scene);
     this.luzes.adota(this.vale);
@@ -412,6 +418,7 @@ export class Game {
       const n = /^Digit(\d)$/.exec(e.code);
       if (n && !e.ctrlKey && !e.metaKey && !e.altKey) this.hotkey(((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0), e.code);
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
+      if (e.code === "KeyR") this.montaria();
       if (e.code === "KeyF") this.world.follow = !this.world.follow;
       if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
     });
@@ -711,7 +718,7 @@ export class Game {
     const p = PEOPLE[id], n = this.npcs.spots().find((q) => q.id === id);
     if (!p || !n) return;
     const q = this.questState(id);
-    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? missaoDe(id, this.ch.d.quests!)!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!)!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)) };
+    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? missaoDe(id, this.ch.d.quests!)!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!)!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     if (this.talk.viagem.some((v) => v.voo)) PINCEL.rumo = this.voo.rumo(this.region); // já vai pintando o que se vai ver lá de cima
     this.npcs.lookAt(id, this.pos);
@@ -733,6 +740,7 @@ export class Game {
         this.version++;
         this.world.stop();
         this.world.target = null;
+        this.world.apeia();
         this.voo.parte(this.pos, this.region, to);
         PINCEL.rumo = this.voo.rumo();
         this.show(`Voando para ${v.nome}`, `Saindo de ${p.nome}`);
@@ -1030,6 +1038,11 @@ export class Game {
       else this.views.get(e.who as number)?.flash();
       const nm = m?.sim.tpl.name ?? "";
       if (!mine) this.say(`Você causou ${e.n} de dano em ${nm}${e.crit ? " (crítico!)" : ""}.`, "#d8d2c4");
+    } else if (e.k === "monta") {
+      const p = this.pos, f = W.me.facing;
+      e.fase === "chama" ? this.montada.chama(e.id, p, f) : e.fase === "sobe" ? this.montada.sobe(p) : this.montada.desce(p, f);
+      sfx.montaria(e.fase, p);
+      if (e.fase === "cai") this.warn("Derrubaram você da sela.");
     } else if (e.k === "swing") {
       this.hero.swing(), this.cena.automatico();
       som("auto-" + this.hero.weapon);
@@ -1770,7 +1783,7 @@ export class Game {
     const W = this.world, f = this.cave;
     this.sono.update(dt, {
       pos: this.pos, mapa: this.region, andar: this.prova ? null : fl, prova: this.prova, area: this.area, hora: this.clock * 24, morto: W.me.dead, alto: this.voo.aberta,
-      andando: W.me.t < 1, mobs: W.mobs, bichos: f ? [] : this.critters.vistos(), ferreiros: this.ferreiros,
+      andando: W.me.t < 1, montado: !!W.montado, mobs: W.mobs, bichos: f ? [] : this.critters.vistos(), ferreiros: this.ferreiros,
       casa: this.casas.dentro?.c ?? null,
       fogos: f ? f.flames.map((q) => ({ x: q.mesh.position.x, z: q.mesh.position.z })) : this.land.torches.filter((q) => q.flame.visible && q.power > 0).map((q) => ({ x: q.pos.x, z: q.pos.z })),
     });
@@ -1853,7 +1866,11 @@ export class Game {
     // bicho grande: ajoelha a dois quadrados e chega o corpo mais meio metro, até o flanco
     const cp = W.chan?.ponto?.corpo && W.chan.ponto, longe = cp && cheb(cp.x, cp.z, me.x, me.z) > 1;
     this.achego.lerp(longe ? this.v.set(cp.x - me.x, 0, cp.z - me.z).setLength(0.55) : this.v.set(0, 0, 0), 1 - Math.exp(-9 * dt));
-    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target), voa ? "montaria" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? W.chan.id : false);
+    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && !W.montado && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target) && !W.montado, voa ? "montaria" : W.montado ? "sela" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? W.chan.id : false);
+    W.podeMontar = !this.cave && !this.casas.dentro && !this.prova && !voa;
+    this.montada.queda(this.hero);
+    { const sumiu = this.montada.update(dt, p, me.facing, this.hero); if (sumiu) this.golpes.poeira(sumiu, 0.9); }
+    if (W.montado && me.t < 1 && Math.random() < dt * 7) this.vfx.puff({ pos: new THREE.Vector3(p.x - Math.sin(me.facing) * 0.7, 0.12, p.z - Math.cos(me.facing) * 0.7), vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.5, (Math.random() - 0.5) * 0.6), color: "#c8b48e", color2: "#a8977a", life: 0.6, size: 4, drag: 2 });
     const vooFez = this.voo.update(dt, p, this.cave ? null : this.region, this.hero, (x, z) => this.naVista(x, z, 3));
     const q = W.chan?.ponto ?? pe?.ponto;
     if ((W.chan?.id ?? "") !== this.chanId) (this.chanId = W.chan?.id ?? ""), W.chan && !q && som(this.chanId);
@@ -2107,6 +2124,29 @@ export class Game {
   selectMob(id: number) {
     this.world.attack(this.world.mobs.find((m) => m.id === id) ?? null);
   }
+  // ---- montarias: chamar ou descer, comprar e escolher
+  montaria() {
+    if (this.voo.ativo || this.viagem) return;
+    this.world.monta();
+  }
+  compraMontaria(id: string) {
+    const m = montariaDe(id), d = this.ch.d;
+    if (!m || !this.talk?.montarias || d.montarias?.includes(id)) return;
+    if (d.level < m.nv) return this.warn(`Só a partir do nível ${m.nv}.`);
+    if (d.gold < m.ouro) return this.warn("Ouro insuficiente.");
+    d.gold -= m.ouro;
+    (d.montarias ??= []).push(id), (d.montaria = id);
+    this.version++;
+    this.say(`${m.nome} é seu. Aperte R pra chamar.`, "#ffd84a");
+    vinheta("aceita");
+    this.save();
+  }
+  escolheMontaria(id: string) {
+    if (!this.ch.d.montarias?.includes(id)) return;
+    if (this.world.montado && this.world.montado.id !== id) this.world.apeia();
+    this.ch.d.montaria = id;
+    this.version++;
+  }
   toggleFollow() {
     this.world.follow = !this.world.follow;
   }
@@ -2133,7 +2173,7 @@ export class Game {
         return { ref, kind: "s", id, name: s.name, mp: skillMp(s, Math.max(1, c.skillLv(id))), cd: W.wait(id), max: own > W.gcd ? s.cd : GCD, n: c.skillLv(id) };
       }),
       mec: W.mec.hud(),
-      cast: W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
+      cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
       buffs: W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })),
       ills: ills(W),
       comida: d.comida ? { ...d.comida } : null,
@@ -2160,6 +2200,7 @@ export class Game {
       mapa: this.onde,
       vila: this.vila?.botao ?? null,
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
+      montaria: { tem: d.montarias ?? [], usa: d.montaria ?? null, montado: W.montado?.id ?? null },
       voando: this.voo.ativo,
       nota: this.nota,
       spot: this.spotHud(),

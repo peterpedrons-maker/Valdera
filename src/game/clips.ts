@@ -1774,6 +1774,17 @@ DEFS.montaria = {
     { t: 1.2, p: MONTADO, e: "inOut" },
   ],
 };
+// no cavalo: mãos juntas na rédea, tronco solto que acompanha a passada
+const NA_SELA: PoseDef = P(MONTADO, { hips: [4, 0, 0], spine: [6, 0, 0], chest: [4, 0, 0], head: [-8, 0, 0], upperArmL: [-22, 0, 8], foreArmL: [-68, 0, 0], handL: [10, 0, 0], upperArmR: [-22, 0, -8], foreArmR: [-68, 0, 0], handR: [10, 0, 0] });
+DEFS.sela = {
+  dur: 0.9,
+  loop: true,
+  keys: [
+    { t: 0, p: NA_SELA },
+    { t: 0.45, p: P(NA_SELA, { h: 0.015, spine: [9, 0, 0], head: [-11, 0, 0], foreArmL: [-73, 0, 0], foreArmR: [-73, 0, 0] }), e: "inOut" },
+    { t: 0.9, p: NA_SELA, e: "inOut" },
+  ],
+};
 // coleta: ferramenta na mão direita, a esquerda ajuda no cabo. O instante da batida está em BATIDA
 const PES: PoseDef = { h: -0.09, thighL: [-30, 0, 9], shinL: [36, 0, 0], footL: [-6, 0, 0], thighR: [16, 0, -9], shinR: [30, 0, 0], footR: [-46, 0, 0] };
 export const BATIDA: Record<string, number[]> = { "colher-mineracao": [0.84], "colher-lenhador": [0.68], "colher-ervas": [0.34, 0.86], "colher-couro": [0.34], "colher-pesca": [1.8] };

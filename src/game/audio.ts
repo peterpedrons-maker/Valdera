@@ -196,6 +196,9 @@ export const sfx = {
   asa: (v = 1) => toca("asas*.8^.72", null, v),
   asas: (onde?: Lugar) => toca("rajada*.55^.85 asas@.05^.7", onde),
   pousa: (onde?: Lugar) => (toca("passo-madeira*2^.7 passo-madeira@.09*1.8^.66 asas@.02*.7^.75", onde), toca("couro@.35*.8", onde)),
+  // montaria: chama e ele vem, sobe na sela, desce, é derrubado; e o casco no chão, em par
+  montaria: (fase: "chama" | "sobe" | "desce" | "cai", onde?: Lugar) => toca({ chama: "cavalo*.8 galope@.22*.7", sobe: "couro pano@.1*.7 cavalo-bufa@.24*.6", desce: "couro*.8 passo-terra@.2*1.2 galope@.24*.5", cai: "cavalo^1.06 pano@.1 chao@.2*.6 galope@.3*.6" }[fase], onde),
+  casco: (piso: Piso, v = 1, onde?: Lugar) => toca(`passo-${piso}*1.5^.7 passo-${piso}@.1*1.1^.78`, onde, v),
   grifo: (onde?: Lugar, v = 1) => toca("ave^.72", onde, v),
   porta: (abre: boolean, onde?: Lugar) => toca(abre ? "range*.7^1.15 porta@.04*.35^1.2" : "porta*.5^1.05", onde),
   escada: () => toca("passo-pedra passo-pedra@.24 passo-pedra@.48 passo-pedra@.72", null, 1.8),

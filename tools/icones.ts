@@ -1,6 +1,7 @@
 // Fotografa os modelos do jogo e monta os atlas de ícones. Rode com tools/icones.mjs.
 //   itens     cada item da mochila          golpes  habilidades e treinos (modelo + efeito pintado)
 //   retratos  moradores e monstros          menu    botões e atributos       cursores  ponteiros
+import { MONTARIAS } from "../src/sim/data/montarias";
 import { ESCULTOR } from "../src/game/escultor";
 import * as THREE from "three";
 import { Animator } from "../src/game/anim";
@@ -273,6 +274,16 @@ function wild(id: string) {
   return framed(snap(s, at, w * k * 1.06, 0.5, 0.2), bg[1], bg[2]);
 }
 const beastCut = (id: string) => beast(id, true);
+// montaria: corpo inteiro num trote parado, ou só a cabeça (o botão da janela)
+function monta(id: string, rosto = false) {
+  const s = stage(), sim = { tpl: { id, body: id, levels: [1, 1], scale: 1, speed: 5 }, level: 1, facing: 0, pos: new THREE.Vector3(), state: "wander", t: 0, deadT: 0 } as unknown as ConstructorParameters<typeof CreatureView>[0];
+  const v = new CreatureView(sim, s as THREE.Scene), q = v as unknown as { run: number; phase: number; B: THREE.Bone[] };
+  for (let i = 0; i < 40; i++) (q.run = rosto ? 0.2 : 0.55), (q.phase = 2.2), (sim.pos.x += 0.0001), v.update(0.016);
+  v.group.position.x = 0, v.group.rotation.x = 0, v.group.visible = true;
+  v.group.updateMatrixWorld(true);
+  if (rosto) return inked(snap(s, wp(q.B[1]).add(new THREE.Vector3(0.08, -0.1, 0.12)), 0.92, -0.85, 0.05), 7);
+  return framed(snap(s, new THREE.Vector3(FLAT, 0.98, 0.04), 2.62, -0.85, 0.12), "#a8a070", "#2c3320");
+}
 
 // ------------------------------------------------------------------ golpes: modelo + efeito pintado
 // lua de luz de um corte: arco grosso no meio, fino nas pontas
@@ -1527,6 +1538,10 @@ const icones = {
       const a = atlas(ids.map((id): [string, HTMLCanvasElement] => [id, wild(id)]), 104, 17);
       return { files: { "bichos.webp": a.url }, index: a.index };
     }
+    if (g === "montarias") {
+      const a = atlas(MONTARIAS.map((m): [string, HTMLCanvasElement] => [m.id, monta(m.id)]), 184, 3);
+      return { files: { "montarias.webp": a.url }, index: a.index };
+    }
     if (g === "menu") {
       const pic = (id: string, o = {}) => inked(model(geometryOf(id)!, o), 7);
       const cross = () => {
@@ -1544,7 +1559,7 @@ const icones = {
         return c;
       };
       const a = atlas([
-        ["personagem", pic("head-ferro")], ["mochila", pic("mochila")], ["missoes", pic("missoes")], ["mapa", pic("mapa")], ["batalha", cross()], ["opcoes", pic("opcoes")], ["conversa", pic("conversa")], ["oficios", cruza("ferr-mineracao-1", "ferr-lenhador-1")],
+        ["personagem", pic("head-ferro")], ["mochila", pic("mochila")], ["missoes", pic("missoes")], ["mapa", pic("mapa")], ["batalha", cross()], ["opcoes", pic("opcoes")], ["conversa", pic("conversa")], ["montarias", monta("monta-baio", true)], ["oficios", cruza("ferr-mineracao-1", "ferr-lenhador-1")],
         ["for", pic("hands-ferro", { pad: 1 })], ["vit", pic("vit")], ["des", pic("feet-enferrujado")], ["int", pic("int")],
       ], 104, 6);
       return { files: { "menu.webp": a.url }, index: a.index };

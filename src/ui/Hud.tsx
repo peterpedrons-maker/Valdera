@@ -300,7 +300,7 @@ export function CastBar({ hud }: { hud: Hud }) {
   if (!c) return null;
   return (
     <div className="castbar">
-      {c.id.startsWith("colher") ? <Icon of="itens" id={c.id.replace("colher", "ferr") + "-1"} /> : <Icon of="golpes" id={c.id} />}
+      {c.id === "montar" ? <Icon of="menu" id="montarias" /> : c.id.startsWith("colher") ? <Icon of="itens" id={c.id.replace("colher", "ferr") + "-1"} /> : <Icon of="golpes" id={c.id} />}
       <span>{c.k < 0 ? "Descansando. Ande pra levantar" : c.name}</span>
       {c.k >= 0 && <i><u style={{ transform: `scaleX(${c.k})` }} /></i>}
     </div>
@@ -308,7 +308,7 @@ export function CastBar({ hud }: { hud: Hud }) {
 }
 
 const MENU: [WinId, string, string, string][] = [
-  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
+  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
 ];
 export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (w: WinId) => void }) {
   const ready = hud.quests.some((q) => q.ready), left: Partial<Record<WinId, number>> = { personagem: hud.points, habilidades: hud.sp };

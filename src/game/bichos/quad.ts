@@ -96,6 +96,7 @@ export interface QuadO {
   ride?: (y: number, W: number) => Bone[]; // cavaleiro ou carga (ossos presos ao corpo)
   a?: "bando" | "chifre" | "bruto";
   manias?: string[]; // o que faz parado (gestos4.ts)
+  reto?: boolean; // perna firme de cavalo
   scale?: number;
   voxel?: number;
   pelo?: number; // quanto pelo (1 = lobo; 0 = liso)
@@ -186,7 +187,7 @@ export function quad(o: QuadO): Def {
   return {
     bones, fino: { 1: 0.66 }, voxel: o.voxel ? o.voxel * 0.86 : max(0.0132, 0.0162 * min(1.3, (L * 2 + leg) / 1.35)), blend: lr * 1.7, top: neckAt[1] + 0.3 * (o.hs ?? 1), scale: o.scale ?? 1.1, lean: LEAN_BEAST, stride, anat, big: [[1, 1.04]],
     k: o.ribs ? 0.012 : 0.034, tex: (h) => (pele?.includes(h) ? (o.tex?.[h] || 12) : (o.tex?.[h] ?? 0)), glow: o.glow, alpha: o.alpha, pele, pelo, dorso: o.ribs ? undefined : 0.22,
-    ...gestoQuad(anat, stride, { a, peso: max(0.6, min(1.7, (L * W * H) / 0.016)), galope: a === "chifre" ? 0.85 : a === "bruto" ? 0.8 : 1, manias: o.manias ?? (a === "chifre" ? ["pasta", "pasta", "patada", "sacode"] : a === "bruto" ? ["empina", "fareja", "coca", "sacode"] : ["fareja", "senta", "coca", "espicha", "sacode"]), rabo: T === "gato" || T === "fina" ? "chicote" : T === "tufo" || curta ? "firme" : "abana" }),
+    ...gestoQuad(anat, stride, { a, reto: o.reto, peso: max(0.6, min(1.7, (L * W * H) / 0.016)), galope: a === "chifre" ? 0.85 : a === "bruto" ? 0.8 : 1, manias: o.manias ?? (a === "chifre" ? ["pasta", "pasta", "patada", "sacode"] : a === "bruto" ? ["empina", "fareja", "coca", "sacode"] : ["fareja", "senta", "coca", "espicha", "sacode"]), rabo: T === "gato" || T === "fina" ? "chicote" : T === "tufo" || curta ? "firme" : "abana" }),
   };
 }
 

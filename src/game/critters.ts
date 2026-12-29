@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { MonsterSim } from "../sim/monsterAI";
+import { CreatureView } from "./creature";
 import { DETAIL } from "./detail";
 import { animeMaterial } from "./materials";
 import { merge, piece, rng } from "./props";
@@ -17,7 +19,8 @@ import { CAMP, FARM, LAKE, LANDMARKS, MAP_HALF, WALL_Z, forest, inWheat, lakeR, 
 
 // Bichos mansos (só enfeite): ovelhas no pasto, galinhas e vacas no sítio, coelhos e cervos que
 // fogem de quem chega perto, patos no lago, pombos na feira, cavalo na carroça. Cada bicho é um
-// punhado de peças lisas articuladas (corpo, cabeça, pernas) movidas por código.
+// punhado de peças lisas articuladas (corpo, cabeça, pernas) movidas por código. O cavalo é outra coisa: é o mesmo bicho que se
+// monta (bichos/cavalos.ts), com esqueleto de verdade; só nasce quando alguém chega perto, e a malha é uma só pra todos.
 
 type V3 = [number, number, number];
 type Geo = THREE.BufferGeometry;
@@ -134,12 +137,6 @@ const MODELS: Record<string, () => Model> = {
       ],
       extra: [blob("#f4ecdc", [0, 0.98, -0.62], [0.07, 0.1, 0.05]), blob("#e8d8bc", [0, 0.82, 0], [0.16, 0.1, 0.42])],
     }),
-  cavalo: () =>
-    quad({
-      c: "#6e4428", t: "#94603c", leg: "#5a3620", len: 1.75, h: 0.98, w: 0.32, bh: 0.38, legR: 0.07, neck: [0, 1.45, 0.72],
-      head: () => [rod("#6e4428", [0, -0.2, -0.16], [0, 0.55, 0.28], 0.24, 0.12, "#94603c"), blob("#6e4428", [0, 0.56, 0.46], [0.11, 0.14, 0.27], "#94603c", [0.5, 0, 0]), blob("#3a2418", [0, 0.42, 0.66], [0.085, 0.08, 0.08]), ...[0, 1, 2, 3, 4].map((i) => blob("#241812", [0, 0.72 - i * 0.17, 0.2 - i * 0.1], [0.045, 0.13, 0.1])), ...[-1, 1].map((s) => rod("#6e4428", [s * 0.07, 0.7, 0.34], [s * 0.08, 0.86, 0.34], 0.035, 0.008)), ...eyes(0.1, 0.62, 0.48, 0.026)],
-      extra: [rod("#241812", [0, 1.45, -0.86], [0, 0.7, -1.08], 0.1, 0.05), blob("#8a3a2e", [0, 1.6, 0.0], [0.33, 0.07, 0.34], "#b85a48", [0, 0, 0], DETAIL.cloth)],
-    }),
   cao: () =>
     quad({
       c: "#c8965a", t: "#eab878", leg: "#d8a870", len: 0.78, h: 0.34, w: 0.15, bh: 0.17, legR: 0.035, neck: [0, 0.62, 0.32], hoof: "#f4ecdc",
@@ -216,7 +213,10 @@ interface Critter {
   walk: number; // 0 parado → 1 andando
   fleeT: number;
   s: number;
+  v?: CreatureView; // cavalo: corpo de criatura
+  sim?: MonsterSim;
 }
+const CAVALO = ["cavalo-baio", "cavalo-alazao", "cavalo-solto"];
 
 export class Critters {
   private list: Critter[] = [];
@@ -412,6 +412,13 @@ export class Critters {
   }
 
   private add(kind: string, x: number, z: number, home: [number, number, number], s: number, face: number) {
+    if (kind === "cavalo") {
+      const root = new THREE.Group(), n = this.list.filter((c) => c.kind === kind).length;
+      const tpl = { id: CAVALO[n % 3], body: CAVALO[n % 3], levels: [1, 1], scale: 1, speed: 3 };
+      root.visible = false;
+      this.list.push({ kind, k: KIND[kind], root, tilt: root, head: root as unknown as THREE.Mesh, legs: [], x, z, face, home, goal: null, wait: 0, t: 0, walk: 0, fleeT: 0, s, sim: { tpl, level: 1, facing: face, pos: new THREE.Vector3(x, 0, z), state: "idle", t: 0, deadT: 0 } as unknown as MonsterSim });
+      return;
+    }
     let m = this.cache.get(kind);
     if (!m) this.cache.set(kind, (m = MODELS[kind]()));
     const root = new THREE.Group(), tilt = new THREE.Group();
@@ -441,6 +448,11 @@ export class Critters {
     for (const c of this.list) {
       const dx = c.x - player.x, dz = c.z - player.z, dist = Math.hypot(dx, dz);
       c.root.visible = dist < (c.s < 0.7 || c.kind === "pombo" ? 18 : 21) + alem;
+      if (c.sim) {
+        if (c.root.visible) (c.v ??= new CreatureView(c.sim, this.scene)).update(dt);
+        if (c.v) c.v.group.visible = c.root.visible;
+        continue;
+      }
       if (!c.root.visible) continue;
       c.t += dt;
       // assustou: foge pra longe do jogador

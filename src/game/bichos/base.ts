@@ -52,6 +52,7 @@ export interface Def {
   acts?: Record<string, Act>;
   bones: Bone[];
   voxel: number;
+  sela?: V3; // onde o cavaleiro senta, a partir do osso do tronco
   blend: number;
   top: number; // altura do alto da cabeça, sem a escala
   scale: number;

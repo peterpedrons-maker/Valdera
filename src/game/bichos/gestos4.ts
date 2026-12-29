@@ -9,6 +9,7 @@ export interface Estilo {
   galope?: number; // 1 galopa quando corre, 0 só trota
   manias?: string[]; // o que faz parado
   rabo?: "abana" | "firme" | "chicote" | "toco";
+  reto?: boolean; // perna comprida e firme (cavalo): pasta e cheira esticando o pescoço, sem agachar
 }
 export const sm = (t: number) => { const x = max(0, min(1, t)); return x * x * (3 - 2 * x); };
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -73,7 +74,7 @@ export function gestoQuad(A: AnatQ, stride: number, o: Estilo): Pick<Def, "anim"
       const T = 6.4, q = t + id * 1.7, n = Math.floor(q / T), u = q - n * T, qual = sorte(n, id + 3) < 0.62 ? manias[Math.floor(sorte(n + 0.5, id) * manias.length)] : "", D = 4.6, v = sm(u / 0.55) * sm((D - u) / 0.6) * par;
       if (v > 0) {
         if (qual === "fareja") nx += 0.95 * v, hx -= (0.35 + 0.05 * sin(t * 13)) * v, f2 += 0.1 * v, py -= leg * 0.07 * v, ny += sin(u * 2.1) * 0.3 * v, hy += sin(u * 2.1 + 0.5) * 0.2 * v, or += 0.1 * v;
-        else if (qual === "pasta") nx += 1.15 * v, hx -= 0.2 * v, f2 += 0.14 * v, py -= leg * 0.08 * v, boca += (0.16 + 0.14 * sin(t * 7.5)) * v, hr += 0.05 * sin(t * 7.5) * v, ny += sin(u * 1.1) * 0.22 * v;
+        else if (qual === "pasta") nx += (o.reto ? 1.35 : 1.15) * v, hx -= (o.reto ? -0.12 : 0.2) * v, f2 += (o.reto ? 0.1 : 0.14) * v, py -= leg * (o.reto ? 0.012 : 0.08) * v, (o.reto ? (F[0][0] += leg * 0.13 * v, F[1][0] -= leg * 0.1 * v) : 0), boca += (0.16 + 0.14 * sin(t * 7.5)) * v, hr += 0.05 * sin(t * 7.5) * v, ny += sin(u * 1.1) * 0.22 * v;
         else if (qual === "uiva") { // senta, estica o pescoço pro céu, e a boca abre devagar
           const uv = sm((u - 0.7) / 0.5) * sm((D - 0.4 - u) / 0.5);
           th -= 0.66 * v, py -= leg * 0.4 * v, pz -= 0.02 * v, f1 += 0.12 * v, f2 += 0.1 * v, nx -= (0.1 + 0.5 * uv) * v, hx -= (0.1 + 0.62 * uv) * v + 0.02 * sin(t * 21) * uv, boca += 0.5 * uv, or -= 0.7 * uv, tx -= 0.3 * v, F[0][0] -= leg * 0.24 * v, F[1][0] -= leg * 0.2 * v, F[2][0] += leg * 0.16 * v, F[3][0] += leg * 0.16 * v;

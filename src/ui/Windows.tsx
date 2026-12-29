@@ -9,6 +9,7 @@ import { Controls } from "@/Start";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
 import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
+import { MONTARIAS } from "@/sim/data/montarias";
 import { QUESTS } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
 import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq } from "@/sim/stats";
@@ -16,7 +17,7 @@ import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/t
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 
-export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
+export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = (it: ItemInstance) => tpl(it.tpl).name + (it.refine ? ` +${it.refine}` : "");
@@ -282,7 +283,7 @@ export function Loot({ game, hud, start }: P & { start: Start }) {
   );
 }
 
-export function Talk({ game, hud }: P) {
+export function Talk({ game, hud, montarias }: P & { montarias: () => void }) {
   const t = hud.talk!, q = t.quest === "offer" || t.quest === "ready";
   return (
     <div className="says">
@@ -293,9 +294,38 @@ export function Talk({ game, hud }: P) {
         <div className="row">
           {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : t.pediu ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
           {t.viagem.map((v) => <Btn key={v.nome + !!v.voo} main disabled={hud.gold < v.cost} onClick={() => game.leva(v)}>{v.voo ? "Voar" : "Ir"} para {v.nome} ({v.cost} de ouro)</Btn>)}
+          {t.montarias && <Btn onClick={montarias}>Ver as montarias</Btn>}
           <Btn onClick={() => game.closeTalk()}>Até logo</Btn>
         </div>
       </div>
+    </div>
+  );
+}
+
+// as montarias todas, compradas ou não. Quem vende é o tratador: com ele na conversa, o botão de comprar acende
+export function Montarias({ game, hud }: P) {
+  const q = hud.montaria, vende = !!hud.talk?.montarias;
+  return (
+    <div className="montarias">
+      <ul>
+        {MONTARIAS.map((m) => {
+          const tem = q.tem.includes(m.id), usa = tem && (q.usa ?? q.tem[0]) === m.id;
+          return (
+            <li key={m.id} className={`${tem ? "tem" : ""}${usa ? " usa" : ""}`}>
+              <Icon of="montarias" id={m.id} label={m.nome} />
+              <div>
+                <h4>{m.nome}</h4>
+                <p>{m.texto}</p>
+                <small><b>+{m.vel}%</b> de velocidade{!tem && <> · nível <b className={hud.level < m.nv ? "bad" : ""}>{m.nv}</b></>}</small>
+                {usa ? <Btn small main onClick={() => game.montaria()}>{q.montado === m.id ? "Descer" : "Montar"}</Btn>
+                  : tem ? <Btn small onClick={() => (sfx.click(), game.escolheMontaria(m.id))}>Escolher</Btn>
+                  : <span className="preco"><Coins n={m.ouro} />{vende && <Btn small main disabled={hud.gold < m.ouro || hud.level < m.nv} onClick={() => (sfx.coin(), game.compraMontaria(m.id))}>Comprar</Btn>}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="dim">{q.tem.length ? "A tecla R chama a escolhida e desce dela. Lutar ou colher faz descer, e três golpes seguidos derrubam." : vende ? "Escolha a sua. Depois é só apertar R." : "Os tratadores de grifo, em toda cidade, vendem montaria."}</p>
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit
 import { Counter } from "@/ui/Craft";
 import { Oficios } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
-import { Bag, Character, Help, ItemCard, Loot, Options, Quests, Talk, type WinId } from "@/ui/Windows";
+import { Bag, Character, Help, ItemCard, Loot, Montarias, Options, Quests, Talk, type WinId } from "@/ui/Windows";
 
 export default function App() {
   const [char, setChar] = useState<CharacterData | null>(null);
@@ -22,8 +22,8 @@ export default function App() {
 
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
-const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const host = useRef<HTMLDivElement>(null);
@@ -145,6 +145,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
     if (w === "personagem") return <Character {...p} start={start} drag={drag} />;
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
     if (w === "oficios") return <Oficios {...p} />;
+    if (w === "montarias") return <Montarias {...p} />;
     if (w === "missoes") return <Quests {...p} />;
     if (w === "mapa") return <MapaJogo {...p} />;
     if (w === "conversa") return <Chat {...p} big />;
@@ -205,7 +206,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           {hud!.talk && (shop && !hud!.talk.quest ? (
             <Win id="loja" className={`${hud!.talk.service ?? ""} ${hud!.talk.oficina ? "oficina" : ""}`} title={hud!.talk.service === "armazem" ? "Armazém de Tresvias" : `${hud!.talk.name}, ${hud!.talk.role.toLowerCase()}`} onClose={() => game!.closeTalk()} z={11}><Counter key={hud!.talk.id} {...ui} start={start} drag={drag} withBag={m !== "desk"} /></Win>
           ) : (
-            <Win id="fala" title="Conversa" paper onClose={() => game!.closeTalk()} z={11}><Talk {...ui} /></Win>
+            <Win id="fala" title="Conversa" paper onClose={() => game!.closeTalk()} z={11}><Talk {...ui} montarias={() => !open.includes("montarias") && toggle("montarias")} /></Win>
           ))}
           {hud!.dead && (
             <div className="modal">
