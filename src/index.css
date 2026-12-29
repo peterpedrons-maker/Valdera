@@ -271,6 +271,8 @@ button.slot:hover > .icon { filter: brightness(1.14); }
   .palco.perto .gira { gap: calc(var(--ph) * 0.44); }
 }
 @media (prefers-reduced-motion: reduce) { .backdrop img, .fundo img + img, .titulo { animation: none; } .fundo { transition: none; } }
+.lento .backdrop img, .lento .fundo img + img, .lento .titulo { animation: none; }
+.lento .fundo, .lento .boneco canvas, .lento .boneco > img { transition: none; }
 
 /* ---------------- jogo: o mapa ocupa a tela toda e a interface flutua por cima */
 .play { position: relative; height: 100%; overflow: hidden; }

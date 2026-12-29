@@ -26,14 +26,22 @@ export const CENA: Record<ClassId, { luz: LuzBoneco; ar: Ar }> = {
   ladino: { luz: { chave: ["#ffc078", 1.7, 5, 5, 6], contra: ["#90b8ff", 3.2, -5, 7, -5], ceu: "#90a8f0", chao: "#4a5080", ambiente: 1.3 }, ar: { cor: [190, 210, 255], n: 22, v: 0.008, vento: 0.04, raio: 1.1, pisca: 1100 } },
 };
 
+// Sem placa de vídeo, tudo que se mexe na tela é pintado pelo processador, e o personagem fica sem vez pra ser esculpido (já passou de um minuto).
+// Mede a fluidez: se a tela não acompanha, para o que é só enfeite (partículas aqui, cenário e letreiro no index.css, `.lento`).
+let lenta = false;
+const paraEnfeite = () => ((lenta = true), document.documentElement.classList.add("lento"));
 function Ares({ ar }: { ar: Ar }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (lenta || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const cv = ref.current!, c = cv.getContext("2d")!, cor = ar.cor.join(",");
     const l = Array.from({ length: ar.n }, () => ({ x: Math.random(), y: Math.random(), v: 0.5 + Math.random(), s: ar.raio * (0.6 + Math.random()), p: Math.random() * 7 }));
-    let raf = 0, last = 0;
+    let raf = 0, last = 0, ant = 0, ruins = 0;
     const loop = (t: number) => {
+      // um engasgo ou outro é normal; só conta quando a maioria dos quadros vem atrasada
+      if (ant) ruins = Math.max(0, ruins + (t - ant > 55 ? 1 : -1));
+      ant = t;
+      if (ruins > 14 && !document.hidden) return c.clearRect(0, 0, cv.width, cv.height), paraEnfeite();
       raf = requestAnimationFrame(loop);
       if (t - last < 33) return;
       const dt = Math.min(0.1, (t - last) / 1000), W = cv.clientWidth, H = cv.clientHeight;

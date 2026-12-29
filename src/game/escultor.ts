@@ -14,6 +14,7 @@ let w: Worker | null | undefined, alive = false;
 const JA = 1e9;
 let leva = 0, ordem = 0, ocupado = false;
 export const novaLeva = () => void leva++; // chegou a um lugar novo: o que ele pedir passa na frente do que os outros deixaram na fila
+export const esculpindo = () => ocupado;
 function proximo() {
   if (ocupado || (w === undefined && !jobs.size) || !worker()) return;
   let k = "", b: Job | undefined;

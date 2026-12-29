@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as Toque } from "react";
 import { trajeDe } from "@/game/aparencia";
 import { Doll, Ritmo } from "@/game/doll";
+import { esculpindo } from "@/game/escultor";
 import { CABECA, CENA, PE } from "@/ui/Palco";
 import type { CharacterData } from "@/sim/character";
 import { BARBAS, CABELOS, CORES, MARCAS, OLHOS, PELES, ROSTOS, sorteia, type Aparencia } from "@/sim/data/aparencia";
@@ -20,6 +21,7 @@ export function Boneco({ d, perto, reserva, fabrica }: { d: Vista; perto: boolea
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
       if (!ritmo.vez(t, last) || !c.current || !D.hero.ready) return;
+      if (ritmo.lento && esculpindo()) return; // máquina lenta: o processador fica pra quem está esculpindo a escolha nova
       const dt = Math.min(0.08, (t - last) / 1000), k = window.devicePixelRatio > 1 ? 1.5 : 1, h = Math.round(Math.min(1300, Math.min(1000, c.current.clientHeight) * k * ritmo.fino)), w = Math.round(h * 0.8);
       last = t;
       if (h < 40) return;

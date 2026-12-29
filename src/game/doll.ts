@@ -15,12 +15,14 @@ export interface LuzBoneco { chave: FocoLuz; contra: FocoLuz; ceu: string; chao:
 // quadro descansa o dobro do que custou, e, se ainda pesar, o desenho fica menor (`fino`). Em PC comum nada muda.
 export class Ritmo {
   fino = 1;
+  lento = false; // copiar um quadro custa caro nesta máquina
   private livre = 0; private pesou = 0;
   constructor(private passo: number) {}
   vez(t: number, ultimo: number) { return t - ultimo >= this.passo && performance.now() >= this.livre; }
   mede(f: () => boolean) {
     const a = performance.now(); if (!f()) return false;
     const b = performance.now(), custo = b - a; this.livre = b + (custo > 12 ? custo * 2 : 0);
+    this.lento = custo > 30;
     this.pesou = custo > 70 ? this.pesou + 1 : Math.max(0, this.pesou - 0.5);
     if (this.pesou >= 3 && this.fino > 0.5) (this.fino = Math.max(0.5, this.fino * 0.75)), (this.pesou = 0);
     return true;
