@@ -1,5 +1,7 @@
 import { MECANICAS } from "@/sim/data/mecanicas";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Linha, endereco } from "@/rede/linha";
+import { Online, nomeVale } from "@/ui/Online";
 import logo from "@/assets/menu/logo.webp";
 import { sfx, unlockAudio } from "@/game/audio";
 import { musica } from "@/game/musica";
@@ -85,10 +87,12 @@ export function Controls({ touch }: { touch: boolean }) {
 // o equipamento com que cada classe começa, pra vestir o boneco
 const NOVOS: Partial<Record<ClassId, CharacterData>> = {};
 const novo = (c: ClassId) => (NOVOS[c] ??= newCharacter("Novo", c));
-type Page = "home" | "create" | "cara" | "how" | "som" | "instala";
-export default function Start({ onStart }: { onStart: (d: CharacterData) => void }) {
+type Page = "online" | "home" | "create" | "cara" | "how" | "som" | "instala";
+export type Rede = { l: Linha; rev: number };
+// `linha` já vem ligada quando se volta do mundo online: cai direto na escolha de personagem
+export default function Start({ onStart, linha }: { onStart: (d: CharacterData, rede?: Rede) => void; linha?: Linha | null }) {
   const [saved, setSaved] = useState(() => loadCharacter());
-  const [page, setPage] = useState<Page>("home");
+  const [page, setPage] = useState<Page>(linha?.estado === "ligada" ? "online" : "home"), [L, setL] = useState<Linha | null>(linha ?? null), [online, setOnline] = useState(!!linha), [erro, setErro] = useState(""), [indo, setIndo] = useState(false), onde = useMemo(() => endereco(), []);
   const [name, setName] = useState("");
   const [cls, setCls] = useState<ClassId>("guerreiro");
   const [sure, setSure] = useState(false);
@@ -100,25 +104,43 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
   // trocou de corpo sem ter mexido em mais nada: vem a cara pensada pra ele
   const troca = (a: Aparencia) => { const de = PADRAO[cls][ap.fem ? 1 : 0]; if (a.fem !== ap.fem) setFem(a.fem), setCaras((q) => Object.fromEntries(Object.entries(q).filter(([, v]) => v.fem === a.fem))); poeCara(a.fem !== ap.fem && JSON.stringify(ap) === JSON.stringify(de) ? PADRAO[cls][a.fem ? 1 : 0] : a); };
   const inst = useInstalacao();
-  const ok = name.trim().length >= 3;
+  const ok = online ? nomeVale(name) : name.trim().length >= 3;
   const go = (d: CharacterData) => {
     unlockAudio();
     onStart(d);
   };
+  // ---- online: a mesma tela de criação, mas quem cria e guarda é o servidor
+  const abreOnline = () => { if (!onde) return; const l = L ?? new Linha(onde); setL(l), setOnline(true), setPage("online"), l.liga(); };
+  const entra = async (id: string) => { const r = await L!.entra(id); if (typeof r === "string") return r; unlockAudio(), onStart(r.d, { l: L!, rev: r.rev }); return null; };
+  const criaOnline = async () => {
+    if (indo) return;
+    setIndo(true), setErro("");
+    const antes = new Set(L!.bonecos.map((q) => q.id)), e = await L!.pede({ t: "boneco.cria", nome: name.trim(), cls, ap }), meu = L!.bonecos.find((q) => !antes.has(q.id));
+    const f = e ?? (meu ? await entra(meu.id) : "Não deu pra criar.");
+    if (f) setErro(f), setIndo(false);
+  };
   const create = () => {
     if (!ok) return;
-    if (saved && !sure) return setSure(true);
+    if (online) return void criaOnline();
+    if (saved && !sure) return setSure(true); // só fora do online: lá cabem oito
     if (saved) deleteCharacter(), setSaved(null);
     const d = newCharacter(name.trim(), cls, ap);
     saveCharacter(d);
     go(d);
   };
-  const back = () => (setPage("home"), setSure(false), setMuda(null), setAba("classe"));
+  const back = () => {
+    setSure(false), setMuda(null), setAba("classe"), setErro("");
+    if (online && page === "create" && L?.bonecos.length) return setPage("online");
+    if (online) L?.desliga(), setOnline(false);
+    setPage("home");
+  };
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && back();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, []);
+  }); // sem lista: `back` depende da página em que se está
+  // caiu enquanto criava alguém: volta pra tela que explica
+  useEffect(() => L?.olha(() => L.estado === "fora" && setPage((q) => (q === "create" ? "online" : q))), [L]);
 
   // o tema do jogo entra no primeiro toque (antes disso o navegador não deixa) e fica até entrar no mundo
   useEffect(() => {
@@ -131,10 +153,10 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
 
   // o retrato pronto só vale enquanto a cara é a de fábrica; de cara mexida, espera o boneco
   const vestido = page === "cara" ? muda ?? saved?.ap : ap;
-  const C = CLASSES[cls], monta = page === "create" || (page === "cara" && !!saved), quem = page === "cara" && saved ? saved.cls : cls, perto = page === "cara" || aba === "cara", fabrica = page === "create" && PADRAO[quem].some((q) => JSON.stringify(q) === JSON.stringify(vestido)), retrato = arte(`heroi-${quem}-${vestido?.fem ? "m" : "h"}`);
+  const C = CLASSES[cls], monta = page === "create" || (page === "online" && L?.estado === "ligada" && !!L.bonecos.length) || (page === "cara" && !!saved), quem = page === "cara" && saved ? saved.cls : cls, perto = page === "cara" || aba === "cara", fabrica = page === "create" && PADRAO[quem].some((q) => JSON.stringify(q) === JSON.stringify(vestido)), retrato = arte(`heroi-${quem}-${vestido?.fem ? "m" : "h"}`);
   return (
-    <div className={`start p-${monta ? "create" : page}${page === "cara" ? " p-cara" : ""}`}>
-      {monta ? (
+    <div className={`start p-${monta ? "create" : page}${page === "online" ? " p-online" : ""}${page === "cara" ? " p-cara" : ""}`}>
+      {page === "online" && monta ? null : monta ? (
         <Palco cls={quem} perto={perto}><Boneco d={page === "cara" ? { ...saved!, ap: muda ?? saved!.ap } : { ...novo(cls), ap }} perto={perto} reserva={retrato} fabrica={fabrica} /></Palco>
       ) : <Backdrop />}
       <img className="logo" src={logo} alt="Aurem, o mundo partido" />
@@ -157,6 +179,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
               Mudar aparência
             </button>
           )}
+          {onde && <button className="plate" onClick={abreOnline}>Jogar online<small>servidor de ensaio, com outras pessoas</small></button>}
           <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>
             Campo de Prova
             <small>lute com {FOES.length} monstros, {FOES.filter((t) => t.boss).length} deles chefes</small>
@@ -198,6 +221,8 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
           </button>
         </section>
       )}
+
+      {page === "online" && L && <Online l={L} volta={back} novo={() => (setName(""), setPage("create"))} entra={(q) => entra(q.id)} />}
 
       {page === "how" && (
         <section className="box mpanel">
@@ -266,8 +291,9 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
           <footer className="base">
             {sure && saved && <p className="alert">{saved.name} (nível {saved.level}) será apagado. Toque de novo pra confirmar.</p>}
             <button className="plate" onClick={back}>Voltar</button>
+            {erro && <p className="alert" role="alert">{erro}</p>}
             <input value={name} maxLength={14} aria-label="Nome do personagem" onChange={(e) => (setName(e.target.value), setSure(false))} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="Nome do personagem" />
-            <button className="plate main" disabled={!ok} onClick={create}>{sure ? "Apagar e entrar" : "Entrar no mundo"}</button>
+            <button className="plate main" disabled={!ok || indo} onClick={create}>{indo ? "Entrando…" : sure ? "Apagar e entrar" : "Entrar no mundo"}</button>
           </footer>
         </>
       )}

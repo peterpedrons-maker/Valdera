@@ -9,66 +9,101 @@ import type { TileWorld } from "../sim/tiles";
 import { sfx } from "./audio";
 import { trajeDe } from "./aparencia";
 import { HERO_SCALE, Hero } from "./hero";
+import { Cavalgada } from "./montada";
+import { Rede, type Corpo } from "./rede";
+import type { Linha } from "../rede/linha";
 import type { Overlay } from "./overlay";
 
 // O LADO DO JOGO no social: leva os pedidos à Central, traz a visão de volta pras janelas e desenha os outros jogadores. Aqui a Central é local.
-// No online só o miolo de `pede` e `ouve` muda (vira mensagem de rede): janela, painel e desenho não sabem onde ela mora.
+// No online quem responde é `Rede` (rede.ts), com as mesmas perguntas e respostas: janela, painel e desenho não sabem onde a Central mora.
 const CHAVE = "valdera-classico:social:v1", EU = "eu";
 export const COR_CANAL: Record<Canal, string> = { local: "#ffe04a", grupo: "#8fc4ff", guilda: "#7fe08a", sussurro: "#f3a0e0", comercio: "#ffc58a", sistema: "#cfc4a8" };
-interface Casa { ch: Character; W: TileWorld; cena: THREE.Object3D; overlay: Overlay; prova: () => boolean; onde: () => { mapa: string; lugar: string; cidade: boolean }; diz: (text: string, color: string, canal: Canal, de?: string) => void; warn: (t: string) => void; bolsa: () => void; bolha: (t: string) => void }
+interface Casa { linha?: { l: Linha; rev: number }; me: () => { x: number; z: number; facing: number; t: number; montaria: string | null; bate: boolean }; poe: (x: number, z: number) => void; livre: (x: number, z: number) => boolean; ch: Character; W: TileWorld; cena: THREE.Object3D; overlay: Overlay; prova: () => boolean; onde: () => { mapa: string; lugar: string; cidade: boolean }; diz: (text: string, color: string, canal: Canal, de?: string) => void; warn: (t: string) => void; bolsa: () => void; bolha: (t: string) => void }
+// o que se pergunta à Central, more ela aqui ou no servidor
+type Olhar = Pick<Rede, "contas" | "bancas" | "guildas" | "guildaDe" | "comBanca" | "versao">;
+const doEnsaio = (b: Boneco): Corpo => ({ id: b.p.id, nome: b.p.nome, cara: "", d: b.d, pos: b.w.pos, facing: b.w.facing, anda: b.anda, luta: b.luta, golpe: b.golpe, caido: b.caido > 0, vida: b.d.hp / b.ch.stats.hpMax, fala: b.fala?.text ?? "", montaria: null });
 class Outro {
   h: Hero;
-  golpes = 0;
-  caido = false;
-  constructor(public b: Boneco, cena: THREE.Object3D) {
+  private golpes: number;
+  private caido = false;
+  private cara = "";
+  private cavalo: Cavalgada | null = null;
+  private monta: string | null = null;
+  pos = new THREE.Vector3();
+  constructor(b: Corpo, private cena: THREE.Object3D, private livre: (x: number, z: number) => boolean) {
     this.h = new Hero(cena as THREE.Scene);
+    this.golpes = b.golpe; // quem chega já bateu antes: não repete tudo de uma vez
+    this.veste(b);
+    this.h.facing = b.facing;
+  }
+  private veste(b: Corpo) {
+    this.cara = b.cara;
     const { w, app, look, shield } = trajeDe(b.d);
     this.h.setOutfit(w.type, app, look, w.variant, shield, 0.62);
-    this.h.facing = b.w.facing;
   }
-  update(dt: number) {
-    const b = this.b;
-    if (b.caido > 0 !== this.caido) (this.caido = b.caido > 0) ? this.h.die() : this.h.revive();
+  update(dt: number, b: Corpo) {
+    if (b.cara !== this.cara) this.veste(b);
+    if (b.caido !== this.caido) (this.caido = b.caido) ? this.h.die() : this.h.revive();
     if (b.golpe > this.golpes) this.h.swing();
     this.golpes = b.golpe;
-    this.h.update(dt, b.w.pos as THREE.Vector3, b.w.facing, b.anda, b.luta);
+    this.pos.set(b.pos.x, b.pos.y, b.pos.z);
+    if (b.montaria !== this.monta) {
+      this.monta = b.montaria;
+      if (b.montaria) (this.cavalo ??= new Cavalgada(this.cena, this.livre)), this.cavalo.chama(b.montaria, this.pos, b.facing), this.cavalo.sobe(this.pos);
+      else this.cavalo?.desce(this.pos, b.facing);
+    }
+    this.h.update(dt, this.pos, b.facing, b.anda && !this.monta, b.luta && !this.monta, this.monta ? "sela" : false);
+    this.cavalo?.queda(this.h), this.cavalo?.update(dt, this.pos, b.facing, this.h);
   }
+  get alto() { return this.cavalo?.altura ?? 0; }
   dispose() {
     const r = this.h.rig;
+    this.cavalo?.larga();
     r.group.removeFromParent(), r.mesh.skeleton.dispose(), r.face?.dispose(), r.material.dispose(), r.weaponMaterial.dispose();
   }
 }
 
 export class Social {
-  C: Central;
+  C: Olhar;
   ensaio: Ensaio;
+  rede: Rede | null = null;
+  private casa: Central; // a Central daqui: é a de verdade fora do online, e fica vazia dentro dele
   alvo: string | null = null; // o jogador em quem se clicou
   private vistos = new Map<string, Outro>();
   private cache: { v: number; q: Visao | null } = { v: -1, q: null };
   private t = 0;
   constructor(private g: Casa) {
-    this.C = new Central((para, a) => (para === EU ? this.ouve(a) : this.ensaio?.ouve(para, a)));
+    this.casa = new Central((para, a) => (para === EU ? this.ouve(a) : this.ensaio?.ouve(para, a)));
+    this.C = this.casa as unknown as Olhar;
+    if (g.linha) {
+      this.C = this.rede = new Rede(g.linha.l, { ch: g.ch, me: g.me, onde: g.onde, ouve: (a) => this.ouve(a), bolsa: g.bolsa, poe: g.poe, diz: (t) => g.diz(t, COR_CANAL.sistema, "sistema") }, g.linha.rev);
+      this.ensaio = new Ensaio(this.casa, g.W, EU, [0, 0]);
+      return;
+    }
     if (!g.prova()) this.abre();
-    this.C.entra(this.ficha(), { d: g.ch.d, uid: () => g.ch.uid() });
-    this.ensaio = new Ensaio(this.C, g.W, EU, [0, 0]);
-    g.W.reparte = (xp, nv) => this.C.reparte(EU, xp, nv).find((q) => q.id === EU)?.xp ?? xp;
-    g.W.sorteia = (it) => this.C.sorteia(EU, it);
+    this.casa.entra(this.ficha(), { d: g.ch.d, uid: () => g.ch.uid() });
+    this.ensaio = new Ensaio(this.casa, g.W, EU, [0, 0]);
+    g.W.reparte = (xp, nv) => this.casa.reparte(EU, xp, nv).find((q) => q.id === EU)?.xp ?? xp;
+    g.W.sorteia = (it) => this.casa.sorteia(EU, it);
   }
   private ficha(): Ficha {
-    const { ch, W } = this.g, d = ch.d, o = this.g.onde(), antes = this.C?.contas.get(EU)?.f; // trocou de classe, volta pro papel dela
+    const { ch, W } = this.g, d = ch.d, o = this.g.onde(), antes = this.casa?.contas.get(EU)?.f; // trocou de classe, volta pro papel dela
     return { id: EU, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, papel: antes && antes.cls === d.cls ? antes.papel : PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
   }
-  pede(p: Pedido) { this.C.pede(EU, p); }
+  get eu() { return this.rede ? this.rede.linha.eu ?? EU : EU; }
+  pede(p: Pedido) { this.rede ? this.rede.pede(p) : this.casa.pede(EU, p); }
   get visao(): Visao {
-    if (this.cache.v !== this.C.versao) this.cache = { v: this.C.versao, q: this.C.visao(EU) };
+    if (this.rede) return this.rede.visao;
+    if (this.cache.v !== this.casa.versao) this.cache = { v: this.casa.versao, q: this.casa.visao(EU) };
     return this.cache.q!;
   }
   // a mesa de troca conta o tempo, então não pode sair do cache
-  get espera() { return this.visao.troca ? this.C.visao(EU)!.troca!.espera : 0; }
+  get espera() { return this.rede ? this.rede.visao.troca?.espera ?? 0 : this.visao.troca ? this.casa.visao(EU)!.troca!.espera : 0; }
   brasaoDe(id: string): { nome: string; sigla: string; brasao: Brasao } | null { return this.C.guildaDe(id) ?? null; }
+  private get gente(): Corpo[] { return this.rede ? [...this.rede.gente.values()] : this.ensaio.gente.map(doEnsaio); }
   get outros(): { id: string; x: number; z: number; grupo: boolean }[] {
     const g = this.visao.grupo?.membros;
-    return this.ensaio.gente.map((b) => ({ id: b.p.id, x: b.w.pos.x, z: b.w.pos.z, grupo: !!g?.some((m) => m.id === b.p.id) }));
+    return this.gente.map((b) => ({ id: b.id, x: b.pos.x, z: b.pos.z, grupo: !!g?.some((m) => m.id === b.id) }));
   }
   private ouve(a: Aviso) {
     if (a.t === "erro") return this.g.warn(a.texto);
@@ -96,10 +131,10 @@ export class Social {
 
   // ------------------------------------------------------------------ ensaio
   liga(centro: [number, number]) {
-    if (!this.g.prova() || this.ensaio.ativo) return;
+    if (this.rede || !this.g.prova() || this.ensaio.ativo) return;
     this.g.ch.d.gold = Math.max(this.g.ch.d.gold, 900000);
     for (const [q, n] of [["pocao-mana-g", 20], ["pedra-refino-medio", 5], ["espada-bronze", 1]] as [string, number][]) try { tpl(q), this.g.ch.pickUp({ uid: this.g.ch.uid(), tpl: q, qty: n }); } catch { /* item que não existe mais */ }
-    this.ensaio = new Ensaio(this.C, this.g.W, EU, centro);
+    this.ensaio = new Ensaio(this.casa, this.g.W, EU, centro);
     this.ensaio.chega(this.g.ch.d.level);
     this.g.bolsa();
   }
@@ -112,30 +147,37 @@ export class Social {
 
   // ------------------------------------------------------------------ cada quadro
   passa(dt: number) {
-    this.C.passa(Date.now());
-    if ((this.t -= dt) <= 0) (this.t = 0.2), this.C.atualiza(EU, this.ficha());
-    if (this.ensaio.ativo) this.ensaio.passa(dt);
+    if (this.rede) this.rede.passa(dt);
+    else {
+      this.casa.passa(Date.now());
+      if ((this.t -= dt) <= 0) (this.t = 0.2), this.casa.atualiza(EU, this.ficha());
+      if (this.ensaio.ativo) this.ensaio.passa(dt);
+    }
     const g = this.visao.grupo; // o seu papel e a masmorra escolhida mudam as regras da luta
     (this.g.W.tanque = !!g && this.visao.eu.papel === "tanque"), this.g.W.poeGrupo(g?.modo === "grupo" ? g.membros.length : 0);
   }
   desenha(dt: number, naVista: (x: number, z: number) => boolean) {
     const grupo = this.visao.grupo?.membros;
     let novos = 1; // um corpo novo por quadro
-    for (const b of this.ensaio.gente) {
-      const p = b.w.pos as THREE.Vector3, ve = naVista(p.x, p.z);
-      let o = this.vistos.get(b.p.id);
-      if (!o && ve && novos-- > 0) this.vistos.set(b.p.id, (o = new Outro(b, this.g.cena)));
+    const ha = new Set<string>();
+    for (const b of this.gente) {
+      const ve = naVista(b.pos.x, b.pos.z);
+      ha.add(b.id);
+      let o = this.vistos.get(b.id);
+      if (!o && ve && novos-- > 0) this.vistos.set(b.id, (o = new Outro(b, this.g.cena, this.g.livre)));
       if (!o) continue;
       o.h.rig.group.visible = ve && o.h.ready;
-      if (ve) o.update(dt);
-      const g = this.C.guildaDe(b.p.id), banca = this.C.bancas.get(b.p.id);
-      this.g.overlay.pessoa(b.p.id, p, 1.86 * HERO_SCALE, ve && o.h.ready, { nome: b.p.nome, guilda: g?.nome ?? "", fala: b.fala?.text ?? "", banca: banca?.nome ?? "", hp: b.d.hp / b.ch.stats.hpMax, tom: grupo?.some((m) => m.id === b.p.id) ? "grupo" : this.alvo === b.p.id ? "alvo" : "" });
+      if (ve) o.update(dt, b);
+      this.g.overlay.pessoa(b.id, o.pos, 1.86 * HERO_SCALE + o.alto, ve && o.h.ready, { nome: b.nome, guilda: this.C.guildaDe(b.id)?.nome ?? "", fala: b.fala, banca: this.C.bancas.has(b.id) ? this.placa(b.id) : "", hp: b.vida, tom: grupo?.some((m) => m.id === b.id) ? "grupo" : this.alvo === b.id ? "alvo" : "" });
     }
+    // saiu do mundo ou da vista do servidor: o corpo vai embora junto
+    for (const [id, o] of this.vistos) if (!ha.has(id)) o.dispose(), this.vistos.delete(id), this.g.overlay.tiraPessoa(id), this.alvo === id && this.escolhe(null);
   }
+  private placa(id: string) { return this.rede ? this.rede.gente.get(id)?.banca ?? "" : this.casa.bancas.get(id)?.nome ?? ""; }
   // onde está o corpo de alguém, se está desenhado
   corpo(id: string): THREE.Vector3 | null {
     const o = this.vistos.get(id);
-    return o?.h.rig.group.visible ? new THREE.Vector3(o.b.w.pos.x, o.b.w.pos.y, o.b.w.pos.z) : null; // a posição do ensaio é só números
+    return o?.h.rig.group.visible ? o.pos.clone() : null;
   }
   // clicou num jogador. Se é do grupo, a cura e a guarda passam a ir pra ele
   escolhe(id: string | null) {
@@ -146,14 +188,16 @@ export class Social {
   private abre() {
     try {
       const q = JSON.parse(localStorage.getItem(CHAVE) ?? "null") as { nome: string; dados: Guardado } | null;
-      if (q?.nome === this.g.ch.d.name) this.C.abre(q.dados);
+      if (q?.nome === this.g.ch.d.name) this.casa.abre(q.dados);
     } catch { /* sem armazenamento: começa sem amigos nem guilda */ }
   }
   guarda() {
+    if (this.rede) return this.rede.guarda();
     if (this.g.prova()) return;
-    try { localStorage.setItem(CHAVE, JSON.stringify({ nome: this.g.ch.d.name, dados: this.C.guarda() })); } catch { /* segue sem salvar */ }
+    try { localStorage.setItem(CHAVE, JSON.stringify({ nome: this.g.ch.d.name, dados: this.casa.guarda() })); } catch { /* segue sem salvar */ }
   }
   dispose() {
+    this.rede?.dispose();
     for (const o of this.vistos.values()) o.dispose();
     this.vistos.clear();
   }

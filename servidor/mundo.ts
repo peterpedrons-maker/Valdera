@@ -30,7 +30,7 @@ export class Mundo {
     const g = b.social(); if (g) this.C.abre(g);
   }
   // ------------------------------------------------------------------ personagens da conta
-  lista(conta: string): Boneco[] { return this.b.bonecos(conta).map((q) => ({ id: q.id, nome: q.nome, cls: q.cls, nv: q.nv })); }
+  lista(conta: string): Boneco[] { return this.b.bonecos(conta).map((q) => { const d = JSON.parse(q.dados) as CharacterData; return { id: q.id, nome: q.nome, cls: q.cls, nv: q.nv, ap: d.ap, equip: d.equip, mapa: d.mapa ?? "vale" }; }); }
   cria(conta: string, nome: string, cls: ClassId, ap?: Aparencia): string | null {
     nome = nome.trim().normalize("NFC");
     if (!NOME.test(nome)) return "O nome tem de 3 a 14 letras, sem espaço nem número.";
@@ -112,6 +112,8 @@ export class Mundo {
       if (e.visao !== this.C.versao) e.visao = this.C.versao, e.linha.manda({ t: "visao", v: this.C.visao(e.id)! });
     }
   }
+  // o balcão de alguém, pra quem está perto o bastante pra ver. O livro de vendas é só do dono
+  balcao(id: string, de: string) { const e = this.dentro.get(id), b = this.C.bancas.get(de); if (e) e.linha.manda({ t: "barraca", b: b && e.ve.has(de) ? { ...b, vendeu: 0, livro: [] } : null }); }
   social(id: string, p: Pedido) { this.C.pede(id, p); }
 
   // ------------------------------------------------------------------ mochila e salvar

@@ -52,7 +52,7 @@ export function Social({ game, hud }: P) {
       {aba === "grupo" ? <GrupoAba game={game} hud={hud} /> : aba === "quadro" ? <Quadro game={game} hud={hud} /> : aba === "amigos" ? <Amigos game={game} hud={hud} /> : <GuildaAba game={game} hud={hud} />}
       {hud.prova ? (
         <footer className="ensaio"><p>{hud.ensaio ? "Estes são jogadores de ensaio, controlados pelo jogo. Nada daqui vai pro seu personagem." : "Aqui no Campo de Prova dá pra testar tudo com jogadores de ensaio."}</p><Btn small main={!hud.ensaio} onClick={() => game.ensaia(!hud.ensaio)}>{hud.ensaio ? "Dispensar todos" : "Chamar jogadores de ensaio"}</Btn></footer>
-      ) : <footer className="ensaio"><p>O mundo ainda não está ligado em rede: por enquanto só há você. No Campo de Prova dá pra testar com jogadores de ensaio.</p></footer>}
+      ) : hud.ping === null ? <footer className="ensaio"><p>O mundo ainda não está ligado em rede: por enquanto só há você. No Campo de Prova dá pra testar com jogadores de ensaio.</p></footer> : null}
     </div>
   );
 }

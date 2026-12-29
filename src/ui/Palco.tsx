@@ -7,7 +7,8 @@ import type { ClassId } from "@/sim/types";
 // com a mesma câmera, então o pé e a cabeça do personagem caem sempre no mesmo ponto e ele fica DE PÉ no chão da pintura.
 const de = (m: Record<string, unknown>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k.replace(/^.*\/(.*)\.webp$/, "$1"), v as string]));
 export const CENAS = de(import.meta.glob("@/assets/menu/cena-*.webp", { eager: true, import: "default", query: "?url" }));
-const HEROIS = import.meta.glob("@/assets/menu/heroi-*.webp", { eager: true, import: "default", query: "?url" }) as Record<string, string>;
+const HEROIS = de(import.meta.glob("@/assets/menu/heroi-*.webp", { eager: true, import: "default", query: "?url" }));
+export const heroi = (c: ClassId, fem: boolean) => HEROIS[`heroi-${c}-${fem ? "m" : "h"}`];
 export const PE = 0.8291, CABECA = 0.3651; // fração da altura da imagem: sola do pé e topo da cabeça (1,80)
 export const cena = (c: ClassId, longe = false) => CENAS[`cena-${c}${longe ? "-longe" : ""}`];
 

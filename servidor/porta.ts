@@ -52,7 +52,7 @@ export async function abre(o: Opcoes) {
         case "boneco.sai": if (boneco) m.sai(boneco), (boneco = null); return bonecos();
       }
       if (!boneco) return;
-      if (x.t === "ando") m.ando(boneco, x); else if (x.t === "social") m.social(boneco, x.p); else if (x.t === "guarda") { const e = m.guarda(boneco, x.rev, x.d); if (e) erro(x.t, e); }
+      if (x.t === "ando") m.ando(boneco, x); else if (x.t === "social") m.social(boneco, x.p); else if (x.t === "barraca.ve") m.balcao(boneco, x.id); else if (x.t === "guarda") { const e = m.guarda(boneco, x.rev, x.d); if (e) erro(x.t, e); }
     }
     s.on("pong", () => (s.vivo = true));
     s.on("message", (cru, binario) => {

@@ -49,7 +49,7 @@ import { Shots } from "./shots";
 import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
 import { chisel, desperta, dissolve, engrave, lendaDe, refine, type CraftResult } from "@/sim/craft";
-import { deposit, loadVault, moveGold, saveVault, withdraw } from "@/sim/vault";
+import { deposit, loadVault, moveGold, saveVault, withdraw, type Vault } from "@/sim/vault";
 import { LOOK, setSmoothLook } from "./materials";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
@@ -78,6 +78,7 @@ import { Nuvem } from "./nuvem";
 import { Cavalgada } from "./montada";
 import { Social } from "./social";
 import type { Canal, Pedido, Visao } from "../sim/social/tipos";
+import type { Linha } from "../rede/linha";
 import { Voo } from "./voo";
 import { TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
@@ -107,6 +108,7 @@ export interface Hud {
   name: string;
   cls: string;
   level: number;
+  ping: number | null; // milissegundos até o servidor; null fora do online
   xp: number;
   xpNeed: number;
   hp: number;
@@ -274,7 +276,8 @@ export class Game {
   private off: (() => void)[] = [];
   private quality = 0;
 
-  constructor(private container: HTMLElement, data: CharacterData) {
+  constructor(private container: HTMLElement, data: CharacterData, private linha?: { l: Linha; rev: number }) {
+    this.vault = this.linha ? (data.cofre ??= { inv: [], gold: 0, seq: 1 }) : loadVault(); // no online o armazém viaja com o personagem
     this.canvas = document.createElement("canvas");
     this.canvas.className = "game-canvas";
     container.appendChild(this.canvas);
@@ -288,7 +291,7 @@ export class Game {
       marcaEntrada(true);
       this.fim = true;
       cancelAnimationFrame(this.raf);
-      if (!this.prova) saveCharacter(this.ch.d);
+      this.save();
       const m = document.createElement("div");
       m.className = "sem-placa";
       m.textContent = "A placa de vídeo parou de responder. O seu personagem está salvo. Recarregue a página: o jogo vai abrir em gráfico leve.";
@@ -376,6 +379,8 @@ export class Game {
     { const n = this.nuvem.mesh.clone(); (n.visible = true), this.aquecer.add(n); } // o programa da nuvem fica pronto na tela de carregar
     this.ground = new Ground(this.scene, this.vfx, this.world);
     this.social = new Social({
+      linha: this.linha, poe: (x, z) => this.world.moveTo(Math.round(x), Math.round(z)), livre: (x, z) => !this.world.map.blocked(x, z),
+      me: () => { const m = this.world.me; return { x: m.pos.x, z: m.pos.z, facing: m.facing, t: m.t, montaria: this.world.montado?.id ?? null, bate: this.hero.busy && this.world.combatT > 0 }; },
       ch: this.ch, W: this.world, cena: this.scene, overlay: this.overlay, prova: () => this.prova,
       onde: () => ({ mapa: this.prova ? "prova" : this.cave ? "masmorra" : this.region, lugar: this.area, cidade: this.prova || (!this.cave && this.npcs.spots().filter((n) => Math.abs(n.x - this.world.me.x) < 30 && Math.abs(n.z - this.world.me.z) < 30).length >= 3) }),
       diz: (t, c, k, de) => this.say(t, c, k, de), warn: (t) => this.warn(t), bolsa: () => this.version++, bolha: (text) => void (this.bubble = { text, t: 4.5 }),
@@ -790,7 +795,7 @@ export class Game {
     setTimeout(() => vinheta("missao"), 7400);
   }
   // ------------------------------------------------------------------ ferreiro, gravador e armazém
-  vault = loadVault();
+  vault!: Vault;
   private rng = new Rng((Date.now() ^ 0x5bd1e995) >>> 0);
   private made(r: CraftResult, color: string): CraftResult {
     if (r.ok) {
@@ -934,7 +939,7 @@ export class Game {
   private vaulted(err: string | null) {
     if (err) this.warn(err);
     else sfx.close();
-    saveVault(this.vault);
+    if (!this.linha) saveVault(this.vault);
     this.save();
     this.version++;
   }
@@ -1657,6 +1662,7 @@ export class Game {
   save() {
     if (!this.prova) this.ch.d.mapa = this.viagem?.to ?? this.onde;
     this.social?.guarda();
+    if (this.linha) return; // no online quem guarda é o servidor: o personagem daqui não encosta no de um jogador só
     // barraca aberta: a mercadoria do balcão ainda é dele, e vai junto no salvamento
     const banca = this.social?.C.bancas.has("eu");
     saveCharacter(banca ? { ...this.ch.d, inv: this.social.C.comBanca("eu", this.ch.d.inv) } : this.ch.d);
@@ -2198,7 +2204,7 @@ export class Game {
     const hr = this.clock * 24;
     return {
       name: d.name, cls: nomeClasse(d.cls, d.ap), level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
-      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
+      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, ping: this.linha ? Math.round(this.linha.l.ping) : null, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
       sp: d.sp, choose: c.canChoose,
       bar: d.bar.map((ref) => {
         if (!ref) return null;

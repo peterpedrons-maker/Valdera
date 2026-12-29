@@ -1,7 +1,7 @@
 import type { CharacterData } from "../character";
 import { aparenciaVale, type Aparencia } from "../data/aparencia";
 import { CLASSES } from "../data/classes";
-import type { Aviso, Brasao, Ficha, Papel, Pedido, Visao } from "../social/tipos";
+import type { Aviso, Banca, Brasao, Ficha, Papel, Pedido, Visao } from "../social/tipos";
 import type { ClassId, EquipSlot, ItemInstance } from "../types";
 
 // PROTOCOLO DO ONLINE (ONLINE.md). O que viaja entre o jogo e o servidor, em JSON por WebSocket. O jogo manda `DoJogo`, o servidor manda `DoServidor`.
@@ -14,7 +14,7 @@ export const BONECOS_MAX = 8;
 export const NOME = /^[A-Za-zÀ-ÖØ-öø-ÿ]{3,14}$/, LOGIN = /^[a-z0-9_.-]{3,24}$/;
 export const SENHA_MIN = 8, SENHA_MAX = 128, MSG_MAX = 96 * 1024;
 
-export interface Boneco { id: string; nome: string; cls: ClassId; nv: number }
+export interface Boneco { id: string; nome: string; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; mapa: string }
 // o que se vê de quem está por perto: chega uma vez, quando entra na vista
 export interface Perto { id: string; nome: string; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; guilda: { nome: string; sigla: string; brasao: Brasao } | null; banca: string | null; x: number; z: number; lado: number; montaria: string | null }
 export type Passo = [id: string, x: number, z: number, lado: number, anda: 0 | 1, vida: number, golpe: number]; // vida em 0 a 100
@@ -25,7 +25,7 @@ export type DoJogo =
   | { t: "boneco.cria"; nome: string; cls: ClassId; ap?: Aparencia } | { t: "boneco.apaga"; id: string; nome: string } | { t: "boneco.entra"; id: string } | { t: "boneco.sai" }
   | { t: "ando"; mapa: string; x: number; z: number; lado: number; anda: boolean; golpe: number; montaria: string | null; lugar: string; cidade: boolean; hp: number; mp: number }
   | { t: "guarda"; rev: number; d: CharacterData } // só no servidor de ensaio: ver ONLINE.md
-  | { t: "social"; p: Pedido }
+  | { t: "social"; p: Pedido } | { t: "barraca.ve"; id: string }
   | { t: "ping"; n: number };
 
 export type DoServidor =
@@ -37,7 +37,7 @@ export type DoServidor =
   | { t: "rev"; rev: number }
   | { t: "chega"; gente: Perto[] } | { t: "some"; ids: string[] } | { t: "passos"; l: Passo[] }
   | { t: "volta"; x: number; z: number } // andou mais do que dava: fica onde o servidor diz
-  | { t: "aviso"; a: Aviso } | { t: "visao"; v: Visao }
+  | { t: "aviso"; a: Aviso } | { t: "visao"; v: Visao } | { t: "barraca"; b: Banca | null }
   | { t: "pong"; n: number };
 
 const tem = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
@@ -63,7 +63,7 @@ const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {
   oi: (m) => num(m.versao, 0, 1e6), "conta.cria": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.entra": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.volta": (m) => txt(m.chave, 128), "conta.sai": () => true,
   "boneco.cria": (m) => txt(m.nome, 40) && typeof m.cls === "string" && tem(CLASSES, m.cls) && (m.ap === undefined || aparenciaVale(m.ap)), "boneco.apaga": (m) => id(m.id) && nome(m.nome), "boneco.entra": (m) => id(m.id), "boneco.sai": () => true,
   ando: (m) => txt(m.mapa, 24) && num(m.x, -4000, 4000) && num(m.z, -4000, 4000) && num(m.lado, -100, 100) && bool(m.anda) && num(m.golpe, 0, 1e9) && (m.montaria === null || txt(m.montaria, 40)) && txt(m.lugar, 60) && bool(m.cidade) && num(m.hp, 0, 1e7) && num(m.mp, 0, 1e7),
-  guarda: (m) => num(m.rev, 0, 1e12) && obj(m.d), social: (m) => pedidoVale(m.p), ping: (m) => num(m.n, 0, 1e12),
+  guarda: (m) => num(m.rev, 0, 1e12) && obj(m.d), social: (m) => pedidoVale(m.p), "barraca.ve": (m) => id(m.id), ping: (m) => num(m.n, 0, 1e12),
 };
 export function leDoJogo(cru: string): DoJogo | null {
   if (cru.length > MSG_MAX) return null;

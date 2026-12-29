@@ -93,10 +93,10 @@ export class Linha {
       this.manda(m);
     });
   }
-  entra(id: string): Promise<{ d: CharacterData } | string> {
+  entra(id: string): Promise<{ d: CharacterData; rev: number } | string> {
     return new Promise((ok) => {
-      const fim = (r: { d: CharacterData } | string) => (clearTimeout(t), tira(), ok(r)), t = setTimeout(() => fim("O servidor demorou pra responder."), 12e3);
-      const tira = this.ouve((x) => (x.t === "dentro" ? fim({ d: x.d }) : x.t === "erro" && x.de === "boneco.entra" && fim(x.texto)));
+      const fim = (r: { d: CharacterData; rev: number } | string) => (clearTimeout(t), tira(), ok(r)), t = setTimeout(() => fim("O servidor demorou pra responder."), 12e3);
+      const tira = this.ouve((x) => (x.t === "dentro" ? fim({ d: x.d, rev: x.rev }) : x.t === "erro" && x.de === "boneco.entra" && fim(x.texto)));
       this.manda({ t: "boneco.entra", id });
     });
   }

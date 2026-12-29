@@ -1,7 +1,9 @@
 import { Medidor } from "@/ui/Mecanica";
 import { MapaJogo } from "@/ui/Mapa";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import Start, { Loading } from "./Start";
+import Start, { Loading, type Rede } from "./Start";
+import { useLinha } from "@/ui/Online";
+import type { Linha } from "@/rede/linha";
 import { sfx } from "@/game/audio";
 import { Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
@@ -18,8 +20,8 @@ import { BANCA_VAGAS } from "@/sim/social/regras";
 import { Bag, Character, Help, ItemCard, Loot, Montarias, Options, Quests, Talk, type WinId } from "@/ui/Windows";
 
 export default function App() {
-  const [char, setChar] = useState<CharacterData | null>(null);
-  return char ? <Play data={char} onExit={() => setChar(null)} /> : <Start onStart={setChar} />;
+  const [char, setChar] = useState<{ d: CharacterData; rede?: Rede } | null>(null), linha = useRef<Linha | null>(null);
+  return char ? <Play data={char.d} rede={char.rede} onExit={() => ((linha.current = char.rede?.l ?? null), setChar(null))} /> : <Start linha={linha.current} onStart={(d, rede) => setChar({ d, rede })} />;
 }
 
 type Mode = "desk" | "port" | "land";
@@ -27,7 +29,15 @@ const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : inn
 const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyP: "social", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
 const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", social: "Social", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
-function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
+// a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
+function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
+  useLinha(l);
+  if (l.estado === "ligada") return null;
+  if (l.estado !== "fora") return <div className="ligacao" role="status"><i />Sem ligação com o servidor. Voltando…</div>;
+  return <div className="ligacao fim" role="alertdialog" aria-label="Ligação encerrada"><div className="box mpanel"><h2>Você saiu do mundo</h2><p>{l.erro || "A ligação com o servidor acabou."}</p><p className="dim">O seu personagem está guardado lá.</p><button className="plate main" onClick={sai}>Voltar pro início</button></div></div>;
+}
+
+function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [game, setGame] = useState<Game | null>(null);
   corte.cls = data.cls;
@@ -45,7 +55,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
     // a montagem do vale trava a página por alguns segundos: deixa a tela de carregar aparecer antes
     let poll = 0;
     const boot = window.setTimeout(() => {
-      const q = (g.current = new Game(host.current!, data));
+      const q = (g.current = new Game(host.current!, data, rede && { l: rede.l, rev: rede.rev }));
       setGame(q);
       void q.start((k) => setCarga(k));
       poll = window.setInterval(() => q.pronto && setHud(q.getHud()), 80);
@@ -61,8 +71,9 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
       window.removeEventListener("pagehide", hide);
       g.current?.dispose();
       g.current = null;
+      if (rede?.l.eu) rede.l.saiDoMundo(); // depois do dispose, que manda o personagem pela última vez
     };
-  }, [data]);
+  }, [data, rede]);
 
   const close = useCallback((w: WinId) => (sfx.close(), hideTip(), setOpen((o) => o.filter((q) => q !== w))), []);
   const toggle = useCallback((w: WinId) => {
@@ -164,6 +175,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   return (
     <div className={`play ${m}${hud?.voando ? " voando" : ""}${open.length || shop ? " busy" : ""}`}>
       <Loading name={data.name} gone={!!hud} k={carga} />
+      {rede && <Ligacao l={rede.l} sai={onExit} />}
       <div className="canvas" ref={host} />
       {ui && (
         <div className={hud!.luta ? "hud chefe" : "hud"}>

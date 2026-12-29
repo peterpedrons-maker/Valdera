@@ -1,3 +1,4 @@
+import type { Vault } from "./vault";
 import { aparenciaVale, nomeClasse, type Aparencia } from "./data/aparencia";
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
 import { DESPERTAR_MAX } from "./data/fabrico";
@@ -32,6 +33,7 @@ export interface CharacterData {
   reviveu?: number; // Clérigo: quando usou o Reviver pela última vez
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
   ap?: Aparencia; // corpo, rosto e cabelo escolhidos; sem isto, a cara de sempre da classe
+  cofre?: Vault; // armazém, só no online (fora dele é da conta deste navegador: vault.ts)
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
   montarias?: string[]; // as que comprou (data/montarias.ts)

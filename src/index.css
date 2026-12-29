@@ -171,6 +171,24 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .base input { height: 46px; text-align: center; font: 700 19px/1 var(--serif); background: #0b0807e8; }
 .base .alert { grid-column: 1 / -1; margin: 0; background: #5a1a12f0; }
 
+/* online: conta e lista de personagens */
+.mpanel.entrar { width: min(400px, calc(100vw - 24px)); }
+.entrar label { display: grid; gap: 5px; font-weight: 700; color: var(--gold); }
+.lista .scroll { gap: 10px; }
+.lista ul { display: grid; gap: 7px; padding: 2px; }
+.lista li button { width: 100%; display: grid; gap: 3px; padding: 10px 14px; text-align: left; background: #120d0ab0; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; font: 700 19px/1.1 var(--serif); color: #d8c7a4; }
+.lista li small { font: 500 14px/1.2 var(--sans); color: var(--dim); }
+.lista li .on { color: #fff0c4; background: linear-gradient(90deg, #6a1c14, #3a120d); box-shadow: 0 0 0 1px #1a0c05, 0 0 0 2px #e3bd66; }
+.lista li .on small { color: #e8c890; }
+.sorte.fraco { background: none; box-shadow: none; font-weight: 500; }
+.apaga { display: grid; gap: 8px; }
+.base.duplo { grid-template-columns: auto auto; }
+.p-online.p-create .ficha.lista { grid-template-rows: minmax(0, 1fr); }
+.ligacao { position: fixed; z-index: 60; top: max(12px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; gap: 10px; align-items: center; padding: 9px 18px; font: 700 17px/1.2 var(--serif); color: #ffe0c0; background: #3a120df0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #c0583a; }
+.ligacao > i { width: 12px; height: 12px; border-radius: 50%; background: #ff8a5a; animation: acaba 0.7s ease-in-out infinite alternate; }
+.ligacao.fim { inset: 0; translate: none; display: grid; place-items: center; background: #0a0808c8; box-shadow: none; }
+.ligacao.fim .mpanel { position: static; width: min(420px, calc(100vw - 24px)); }
+
 /* carregando */
 .loading-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; transition: opacity 0.7s, visibility 0.7s; }
 .loading-screen.gone { opacity: 0; visibility: hidden; pointer-events: none; }
