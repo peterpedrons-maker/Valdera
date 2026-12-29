@@ -11,7 +11,7 @@ const MUNDO = 1.8 / (PE - CABECA), PERTO = { y: 1.42, alto: 1.3 };
 export const LONGE = { y: MUNDO * (PE - 0.5), alto: MUNDO }; // metros que a tela mostra, inteiro e de rosto
 type Vista = Pick<CharacterData, "cls" | "equip" | "ap">;
 export function Boneco({ d, perto, reserva, fabrica }: { d: Vista; perto: boolean; reserva: string; fabrica: boolean }) {
-  const c = useRef<HTMLCanvasElement>(null), doll = useRef<Doll | null>(null), yaw = useRef(0.3), rumo = useRef(0.3), alvo = useRef(perto), zoom = useRef(perto ? 1 : 0), [pronto, setPronto] = useState(false), classe = useRef(d.cls), ultima = useRef(""), [falhou, setFalhou] = useState(false);
+  const c = useRef<HTMLCanvasElement>(null), doll = useRef<Doll | null>(null), yaw = useRef(0.3), rumo = useRef(0.3), alvo = useRef(perto), zoom = useRef(perto ? 1 : 0), [pronto, setPronto] = useState(false), classe = useRef(d.cls), ultima = useRef(""), vestiu = useRef(false), [falhou, setFalhou] = useState(false), [veio, setVeio] = useState("");
   alvo.current = perto;
   useEffect(() => {
     let raf = 0, last = 0;
@@ -28,6 +28,7 @@ export function Boneco({ d, perto, reserva, fabrica }: { d: Vista; perto: boolea
       D.hero.quieto = alvo.current;
       const z = zoom.current;
       D.draw(c.current, yaw.current, dt, { w, h, y: LONGE.y + (PERTO.y - LONGE.y) * z, alto: LONGE.alto + (PERTO.alto - LONGE.alto) * z });
+      if (vestiu.current) (vestiu.current = false), setPronto(true); // só depois de desenhado: o retrato sai no mesmo instante em que o boneco entra
     };
     raf = requestAnimationFrame(loop);
     return () => (cancelAnimationFrame(raf), D.dispose(), void (doll.current = null));
@@ -40,9 +41,9 @@ export function Boneco({ d, perto, reserva, fabrica }: { d: Vista; perto: boolea
     const { head, ...resto } = d.equip, t = trajeDe({ ...d, equip: perto ? resto : d.equip }), D = doll.current;
     if (!D) return;
     // outra classe: o boneco some enquanto troca de roupa (no lugar dele fica o retrato), pra ninguém ver metade de cada um
-    if (classe.current !== d.cls) (classe.current = d.cls), setPronto(false);
+    if (classe.current !== d.cls) (classe.current = d.cls), (vestiu.current = false), setPronto(false), setVeio("");
     // clicou várias vezes seguidas: esculpe só a última escolha
-    const faz = () => D.hero.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, false, () => ultima.current === chave && setPronto(true));
+    const faz = () => D.hero.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, false, () => void (vestiu.current = ultima.current === chave));
     if (!D.hero.ready) return faz();
     const q = setTimeout(faz, 90);
     return () => clearTimeout(q);
@@ -52,8 +53,8 @@ export function Boneco({ d, perto, reserva, fabrica }: { d: Vista; perto: boolea
     window.addEventListener("pointermove", move), window.addEventListener("pointerup", up);
   };
   return (
-    <div className={`boneco${pronto && !falhou ? " pronto" : ""}${perto ? " perto" : ""}`}>
-      {(falhou || (!pronto && fabrica)) && <img src={reserva} alt="" />}
+    <div className={`boneco${pronto && !falhou ? " pronto" : fabrica && veio !== reserva ? " segura" : ""}${perto ? " perto" : ""}`}>
+      {(falhou || (!pronto && fabrica)) && <img src={reserva} alt="" onLoad={() => setVeio(reserva)} />}
       {!falhou && <canvas ref={c} onPointerDown={gira} aria-label="Seu personagem: arraste pra girar" />}
       {!falhou && <div className="gira"><button type="button" aria-label="Girar pra esquerda" onClick={() => (rumo.current -= 0.8)}>‹</button><button type="button" aria-label="Girar pra direita" onClick={() => (rumo.current += 0.8)}>›</button></div>}
     </div>
