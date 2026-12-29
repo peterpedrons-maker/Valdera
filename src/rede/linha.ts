@@ -9,9 +9,10 @@ const guarda = (k: string, v: string | null) => { try { v === null ? localStorag
 const le = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
 // o endereço do servidor: o que vem no convite (#servidor=wss://…&convite=…) fica guardado; na própria máquina, o servidor de ensaio
+export const chegada = { convite: false }; // abriu pelo link de um convite: a tela de início vai direto pra criar a conta
 export function endereco(): string | null {
   const m = /[#&]servidor=([^&]+)/.exec(location.hash), c = /[#&]convite=([\w-]{4,20})/.exec(location.hash);
-  if (c) guarda(CONVITE, c[1]);
+  if (c) guarda(CONVITE, c[1]), (chegada.convite = !!m);
   if (m) try { const u = new URL(decodeURIComponent(m[1])), casa = ["localhost", "127.0.0.1"].includes(u.hostname); if (u.protocol === "wss:" || (u.protocol === "ws:" && casa)) guarda(ONDE, u.href), history.replaceState(null, "", location.pathname + location.search); } catch { /* convite estragado: fica como estava */ }
   return le(ONDE) ?? (["localhost", "127.0.0.1"].includes(location.hostname) && import.meta.env.DEV ? "ws://127.0.0.1:8787" : null);
 }

@@ -32,7 +32,7 @@ function Conta({ l, volta }: { l: Linha; volta: () => void }) {
         </div>
       )}
       {modo === "cria" && l.convite && <label>Convite<input value={convite} maxLength={20} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABCD-2345" onChange={(e) => setConvite(e.target.value.toUpperCase())} /></label>}
-      <label>Login<input value={login} maxLength={24} autoCapitalize="none" autoComplete="username" spellCheck={false} onChange={(e) => setLogin(e.target.value.toLowerCase())} /></label>
+      <label>Login<input value={login} maxLength={24} placeholder={modo === "cria" ? "invente um; não precisa de e-mail" : undefined} autoCapitalize="none" autoComplete="username" spellCheck={false} onChange={(e) => setLogin(e.target.value.toLowerCase())} /></label>
       {modo === "esqueci" && <label>Código de recuperação<input value={cod} maxLength={24} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setCod(e.target.value.toUpperCase())} /></label>}
       <label>{modo === "esqueci" ? "Senha nova" : "Senha"}<input type="password" value={senha} maxLength={128} autoComplete={nova ? "new-password" : "current-password"} onChange={(e) => setSenha(e.target.value)} /></label>
       {nova && <label>Repita a senha<input type="password" value={outra} maxLength={128} autoComplete="new-password" onChange={(e) => setOutra(e.target.value)} /></label>}
