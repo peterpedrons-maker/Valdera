@@ -11,7 +11,7 @@ GRAVA=dict(corvo='pena',quadrilha='',cripta='runa',coveiro='runa',cofre='vinha',
 def hsv(h): return colorsys.rgb_to_hsv(*[int(h[i:i+2],16)/255 for i in (1,3,5)])
 def cor(h,s,v): return '#%02x%02x%02x'%tuple(int(255*max(0,min(1,c))) for c in colorsys.hsv_to_rgb(h%1,min(1,s),min(1,v)))
 class Peca:
-    def __init__(s,nome): s.n=nome; s.t=TEMAS[nome]; s.M={}; s.foco=[]; s.rnd=random.Random(zlib.crc32(nome.encode()))
+    def __init__(s,nome): s.n=nome; s.t=dict(TEMAS[nome]); s.M={}; s.foco=[]; s.rnd=random.Random(zlib.crc32(nome.encode()))
     # material pela cor e pelo papel que ela tem no conjunto
     def mat(s,h,papel=None):
         t=s.t; k=(h,papel)
@@ -29,6 +29,7 @@ class Peca:
             if ouro: m=mat(cor(min(H,.115),min(.86,S*1.12),max(.78,V)),1,.27,.7,26,.12,escuro=.12)
             else: m=mat(cor(H,S*1.1,min(.92,max(.36,V*1.12))),1,.45 if velho else .31,.85,30 if not velho else 14,.45 if velho else .1,escuro=.16,martelo=.12)
         elif papel=='lamina': m=mat(cor(H,S*1.15,min(.95,max(.42,V*1.1))),1,.46 if velho else .27,.6,30 if not velho else 12,.5 if velho else .06,(1,1,.14) if not velho else (1,1,1),escuro=.3)
+        elif papel=='gema' and S<.16: m=mat(cor(H,S*1.6+.03,V*.66),0,.09,.15,4,0,brilho=(cor(H,S*1.6+.03,.9),.10),coat=1,escuro=.4) # pedra clara: pérola, não lâmpada
         elif papel=='gema': m=mat(cor(H,min(1,S*1.12),V*.85),0,.07,.15,4,0,brilho=(cor(H,min(1,S*1.25),1),.42),coat=1,escuro=.4)
         elif papel=='luz': m=mat(cor(H,S*.7,1),0,.4,0,brilho=(cor(H,min(1,S*1.1),1),2.4))
         elif papel=='madeira': m=mat(cor(H,min(1,S*1.2),max(.3,V*.95)),0,.5,.55,34,.7,(1,1,.10),escuro=.1,coat=.15)
@@ -233,16 +234,20 @@ def machados(s):
     def um(): haste(s,-.14,.5,.026,(-.02,)); machado(s,.80,.43,.026,s.t['costas2'],0); cabo(s,-.02,.12,.029,3); s.prims(s.t['pomo']['ax2'],k=1.3,centro=(0,0,-.16),foco=True)
     par(s,um,40,-.17,0); s.foco=[]; return dict(folga=1.03)
 def maca(s): t=s.t; haste(s,-.2,.5,.031,(.30,.36)); aletas(s,.56); s.prims(t['maca'],k=1.14,centro=(0,0,.56),foco=True); cabo(s,0,.26,.034,4); return dict(rot=45,giro=16,incl=6,folga=1.42,desvio=(-.13,-.13))
+# a coroa do Mestre tem a ponta do meio solta no ar: uma travessa liga as duas garras e segura a ponta
+def travessa(s,k,z):
+    if s.n=='mestre': return [dict(kind='cone',a=[-.07*k,0,z+.25*k],b=[.07*k,0,z+.25*k],ra=.016*k,rb=.016*k,color=s.t['g'])]
+    return []
 def cajado(s):
-    t=s.t; haste(s,-.3,.62,.032,(.30,.34)); s.prims(t['topo'],k=1.12,centro=(0,0,.6),foco=True); s.prims(t['joia'],k=1.12,centro=(0,0,.6),foco=True,papel='gema'); cabo(s,.02,.28,.035,4)
+    t=s.t; haste(s,-.3,.62,.032,(.30,.34)); s.prims(t['topo']+travessa(s,1,.6),k=1.12,centro=(0,0,.6),foco=True); s.prims(t['joia'],k=1.12,centro=(0,0,.6),foco=True,papel='gema'); cabo(s,.02,.28,.035,4)
     s.fio([(.036*math.cos(i*.5),.036*math.sin(i*.5),.36+i/60*.22) for i in range(61)],.008,t['g'],'metal'); torno([(.03,.565),(.046,.575),(.05,.595),(.044,.615),(.03,.625)],s.mat(t['g'],'metal')); return dict(rot=45,giro=10,folga=1.42,desvio=(-.13,-.13))
 def orbe(s,c,r):
     t=s.t; o=t['orbe']; b=s.bola(c,r,o['core'],'gema'); T=s.mat(o['core'],'gema').node_tree
     for a,k in o['aros']: s.fio([(c[0]+r*k*math.cos(i*pi/24),c[1]+r*k*math.sin(i*pi/24)*math.sin(a+.35),c[2]+r*k*math.sin(i*pi/24)*math.cos(a+.35)*.5) for i in range(48)],r*.10,t['g'],'metal',fecha=True)
     for i in range(3): s.fio([(c[0]+r*.97*math.cos(q)*math.cos(p),c[1]+r*.99*math.cos(q)*abs(math.sin(p))+.002,c[2]+r*.97*math.sin(q)) for q,p in [((-.6+i*.5)+.35*math.sin(j*.35+i),.5+j*.09) for j in range(24)]],r*.022,o['lit'],'luz',R=lambda u:1.3*math.sin(u*pi)+.1)
 def varinha(s):
-    t=s.t; z=.32; haste(s,-.02,z+.02,.026,(.06,.30)); s.prims(t['topo2'],k=1.35,centro=(0,0,z),vx=.002,foco=True); s.prims(t['joia2'],k=1.35,centro=(0,0,z),foco=True,papel='gema'); cabo(s,-.10,.05,.029,3); s.prims(t['pomo']['va'],k=1.35,centro=(0,0,-.12),vx=.002,foco=True)
-    L=novos(lambda:0); g=grupo([o for o in bpy.context.scene.objects if o.parent is None],Matrix.Rotation(math.radians(38),4,'Y')); orbe(s,(.33,.06,-.05),.105); s.prims([deslo(p,(.33,.06,-.05)) for p in t['orbe']['mais']],k=1.1,centro=(.33,.06,-.05),vx=.002); return dict(folga=1.04)
+    t=s.t; z=.32; haste(s,-.02,z+.02,.026,(.06,.30)); s.prims(t['topo2']+travessa(s,.56,z),k=1.35,centro=(0,0,z),vx=.002,foco=True); s.prims(t['joia2'],k=1.35,centro=(0,0,z),foco=True,papel='gema'); cabo(s,-.10,.05,.029,3); s.prims(t['pomo']['va'],k=1.35,centro=(0,0,-.12),vx=.002,foco=True)
+    L=novos(lambda:0); g=grupo([o for o in bpy.context.scene.objects if o.parent is None],Matrix.Rotation(math.radians(38),4,'Y')); orbe(s,(.33,.06,-.05),.105); s.prims(t['orbe']['mais'],lambda p:(.33+p[0]*1.12,-.06-p[2]*1.12,-.05+p[1]*1.12),vx=.002); s.foco=[]; return dict(folga=1.04)
 def deslo(p,d):
     p=dict(p)
     for k in 'abc':
@@ -262,7 +267,10 @@ def arco(s):
     tira(-.17,.17,.050,t['r'],'pano',1.16)
     for f in (0,pi): s.fio([(.087*math.cos(i*.45+f),Y((i/n-.5)*.34)+.062*math.sin(i*.45+f),(i/n-.5)*.34*L*.5) for i in range(n+1)],.008,t['r2'] if f else t['r'],None,esc)
     s.bola((.086,-D,0),.036,t['x'],'gema',esc); s.fio([(.084,-D+.046*math.cos(i*pi/12),.046*math.sin(i*pi/12)) for i in range(24)],.013,t['g'],'metal',esc,fecha=True)
-    s.prims([p for z in (.47,-.47) for p in A['pontas'] if (p.get('c') or p['a'])[2]*z>0 and False] or A['pontas'],esc,k=1.0,vx=.0024,foco=True); y1=Y(1); s.fio([(0,y1+.004,-L*.485),(0,y1+.012,0),(0,y1+.004,L*.485)],.009,'#f0e6cc','osso',esc)
+    # o enfeite nasceu na curva do jogo; aqui o arco é mais fechado, então cada um desce junto com a madeira
+    def segue(p):
+        c=p.get('c') or p['a']; u=max(-1,min(1,c[2]/(L*.5))); return deslo(p,(0,Y(u)-(-A['d']*(1-u*u)+A['r']*abs(u)**5),0))
+    s.prims([segue(p) for p in A['pontas']],esc,k=1.0,vx=.0024,foco=True); y1=Y(1); s.fio([(0,y1+.004,-L*.485),(0,y1+.012,0),(0,y1+.004,L*.485)],.009,'#f0e6cc','osso',esc)
     pt=-D-.30; s.fio([(.02,y1+.02,0),(.02,pt,0)],.018,'#b98a52','madeira',esc); s.foco+=placa([(0,.16),(.062,.015),(.018,.03),(.014,-.02),(-.014,-.02),(-.018,.03),(-.062,.015)],[s.mat(t['fio'][0],'lamina')]*2,[(.018,.014,0)],lambda p:(-(pt-p[2]),-.02-p[1],p[0]))
     for sg in (-1,1): s.foco+=placa([(sg*.008,.15),(sg*.055,.09),(sg*.055,-.02),(sg*.008,.03)],[s.mat(t['r2'] if hsv(t['r2'])[2]>.5 else t['r'],'pano')]*2,[(.004,.005,0)],lambda p:(-(y1+.02-p[2]),-.02-p[1],p[0]))
     return dict(rot=-45,folga=1.04)

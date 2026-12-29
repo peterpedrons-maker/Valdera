@@ -224,7 +224,7 @@ def cabeca_tecido(s):
         pele(aba,90,12,a,fecha=True,esp=.035,sub=1); s.tubo([aba(i/90,1) for i in range(90)],.030 if s.tr>1 else .022,s.c if s.tr else esc(s.a,.3),'metal' if s.tr else 'pano',fecha=True)
         eixo=suave([(0,0,0),(-.01,0,.28),(-.02,.02,.56),(.05,.04,.82),(.22,.04,1.02),(.42,0,1.02),(.55,-.03,.88)],60)
         def cone(u,v):
-            i=min(59,int(v*59)); p=V(eixo[i]); t=(V(eixo[min(59,i+1)])-V(eixo[max(0,i-1)])).normalized(); x=t.cross(V((0,1,0))).normalized()*-1; y=t.cross(x); r=.45*(1-v)**.82+.022; q=2*pi*u; r*=1+.07*math.sin(v*26+math.cos(q)*1.6)*min(1,v*4)*(1-v*.4)+.05*math.sin(3*q+v*9)*min(1,v*3); return tuple(p+x*r*math.cos(q)+y*r*math.sin(q))
+            k_=min(58.999,v*59); i=int(k_); p=V(eixo[i]).lerp(V(eixo[i+1]),k_-i); tg=lambda j:(V(eixo[min(59,j+1)])-V(eixo[max(0,j-1)])).normalized(); t=tg(i).lerp(tg(i+1),k_-i).normalized(); x=t.cross(V((0,1,0))).normalized()*-1; y=t.cross(x); r=.45*(1-v)**.82+.022; q=2*pi*u; r*=1+.075*math.sin(v*11+math.cos(q)*2.4+math.sin(v*5)*1.7)*min(1,v*4)*(1-v*.4)+.035*math.sin(v*23+math.sin(q*2)*2.2)*min(1,max(0,v-.25)*3)+.06*math.sin(3*q+v*9)*min(1,v*3); return tuple(p+x*r*math.cos(q)+y*r*math.sin(q))
         pele(cone,72,90,a,fecha=True); s.ponto(eixo[-1],.062,s.c)
         s.cinta([(.455*math.cos(q),.455*math.sin(q),.085) for q in [i*2*pi/60 for i in range(61)]],[(math.cos(q),math.sin(q),.1) for q in [i*2*pi/60 for i in range(61)]],.075,s.b,False); [s.tubo([(.465*math.cos(q),.465*math.sin(q),z) for q in [i*2*pi/60 for i in range(60)]],.015,s.c,'metal',fecha=True) for z in (.012,.16)]
         s.gema((-.04,-.49,.085),.085) if s.tem('gema') else s.fivela((-.04,-.485,.085),.07,.075)
@@ -302,7 +302,7 @@ def peito_couro(s):
         v=.20+i*.075; [s.tubo([F(-.09*g,v,.045),F(0,v+.035,.07),F(.09*g,v+.07,.045)],.013,'#d8c090','pano') for g in (-1,1)]; [s.ponto(F(g*.10,v,.04),.022) for g in (-1,1)]
     s.tubo([F(0,.16+.42*i/20,.02) for i in range(21)],.012,'#1a1010','pano')
     ang=[2*pi*i/70 for i in range(71)]; s.cinta([P(q,.085,.035) for q in ang],[(math.cos(q),math.sin(q),0) for q in ang],.085); s.fivela(F(0,.085,.075),.105,.10); s.prims2([B(V(F(.62,.03,.09))+V((0,0,-.05)),(.12,.06,.13),esc(s.a,.2),.035)],'pano',.012,3); s.ponto(V(F(.62,.03,.17))+V((0,0,-.05)),.03)
-    if s.v>=1: s.cinta([F(-.80+1.50*i/30,.90-.70*i/30,.085) for i in range(31)],[(x*.8,-1,.1) for x in [-.80+1.50*i/30 for i in range(31)]],.062); s.fivela(F(-.42,.72,.12),.07,.075,(-.4,-1,0),.75)
+    if s.v>=1: s.cinta([F(-.80+1.78*i/30,.90-.66*i/30,.085) for i in range(31)],[(x*(.8 if x<.6 else 1.6),-1 if x<.8 else -.3,.1) for x in [-.80+1.78*i/30 for i in range(31)]],.062); s.fivela(F(-.42,.72,.12),.07,.075,(-.4,-1,0),.75)
     if s.tem('gema'): s.gema(F(0,.70,.05) if s.v<1 else F(.30,.72,.10),.09)
     if s.tem('espinho'): [s.botao(F(l*(.22+.17*i),.86-.02*i,.08),.05,(l*.3,-1,.2)) for l in (-1,1) for i in range(4)]
     if s.tem('dente','chifre'): [s.ponta(F(x,1,.03),(0,-.45,-1),.22,.034) for x in (-.36,-.26,-.17,-.08,.08,.17,.26,.36)]
@@ -336,7 +336,7 @@ def peito_tecido(s):
     # mangas em sino
     for l in (-1,1):
         ex=suave([(l*.62,0,1.46),(l*.86,-.04,1.20),(l*1.06,-.12,.86),(l*1.22,-.20,.50)],30); rs=lambda v:cat([(0,.26),(.35,.24),(.7,.30),(1,.44)],v)
-        def mg(u,v,f=0): i=min(29,int(v*29)); p=V(ex[i]); t=(V(ex[min(29,i+1)])-V(ex[max(0,i-1)])).normalized(); x=t.cross(V((0,1,0))).normalized(); y=x.cross(t); q=2*pi*u; r=rs(v)+f+.022*math.sin(5*q+v*9)*v+.014*math.sin(v*30)*(1-v); return tuple(p+x*r*math.cos(q)+y*r*.8*math.sin(q))
+        def mg(u,v,f=0): k_=min(28.999,max(0,v)*29); i=int(k_); p=V(ex[i]).lerp(V(ex[i+1]),k_-i); tg=lambda j:(V(ex[min(29,j+1)])-V(ex[max(0,j-1)])).normalized(); t=tg(i).lerp(tg(i+1),k_-i).normalized(); x=t.cross(V((0,1,0))).normalized(); y=x.cross(t); q=2*pi*u; r=rs(v)+f+.022*math.sin(5*q+v*9)*v+.014*math.sin(v*30)*(1-v); return tuple(p+x*r*math.cos(q)+y*r*.8*math.sin(q))
         pele(mg,50,34,m,fecha=True,esp=.04,sub=1); s.tubo([mg(i/50,1,.01) for i in range(50)],.040,s.c,'metal',fecha=True); s.tubo([mg(i/50,.88,.012) for i in range(50)],.016,s.c,'metal',fecha=True); q=ex[-1]; pele(lambda u,v:mg(u,.93,-.03-.36*v),30,6,mat('#120c12',0,.95,0),fecha=True)
     # painel da frente
     w0=(.20 if s.v!=1 else .30); W=lambda v:w0*(1.25-.45*min(1,v*1.4)); Q=lambda u,v,f=0:(lambda p:((u*2-1)*W(v)*(1+.35*(1-v)),p[1]-.05-f,p[2]))(F((u*2-1)*W(v)*.9,.015+.90*v,0,0) if 0 else P(-math.acos((u*2-1)*W(v)*.9),.015+.90*v,0,0)); pele(Q,12,50,s.mat(s.b,'pano'),esp=.03,sub=1)
@@ -392,8 +392,8 @@ def ombro(s):
             if s.tr: [s.ponto(cap(.50+.46*j/6,.89,.03),.030) for j in range(7)]
         of=.21 if mt=='pele' else .05; gx=(.665,.52 if mt!='pele' else .60); gn=V(cap(*gx,1))-V(cap(*gx,0))
         s.joia(cap(*gx,of),.14 if s.tem('gema','coroa') else .11,gn) if s.tr or s.tem('gema','coroa') or mt!='placas' else None
-        if s.tem('pluma'): [s.pena((.30,.0,.55),(-.4+.35*i,.1,1),(0,-1,.2),.62-.06*i,.10,Bc if i%2 else esc(Bc,.15),.15) for i in range(3)]
-        if s.tem('asa') or (s.tem('coroa') and mt!='placas'): s.asa((.26,-.40,.42),1,.58)
+        if s.tem('pluma'): [s.pena(sup(.12,.18,.0),(-.55+.42*i,.0,1),(0,-1,.2),.86-.08*i,.10,Bc if i%2 else esc(Bc,.15),.15) for i in range(3)]
+        if s.tem('asa') or (s.tem('coroa') and mt!='placas'): s.asa(sup(.10,.42,.10),1,.74)
         if s.tem('espinho'): [s.ponta(sup(q,.25,-.0),V(sup(q,.25,1))-V(sup(q,.25,0)),L_,.085,cla(A,.15) if mt=='placas' else OSSO,0,papel='metal' if mt=='placas' else 'osso') for q,L_ in ((.14,.40),(.32,.48),(.47,.40))]
         if s.tem('chifre'): s.ponta(sup(.34,.15,-.02),(-.7,-.1,.75),.72,.13,OSSO,.45)
         if s.tem('dente') or (mt=='pele' and s.v==1): [s.ponta(sup(.97,.15+1.6*j/6,.05),(-.35,-.25,-1),.26,.046) for j in range(7)]
