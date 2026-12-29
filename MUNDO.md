@@ -180,6 +180,7 @@ comum, cada arma de masmorra tem um oitavo da chance de uma peça comum, e cada 
 | 35 | **da Tecelã** | A Tecelã | Fina e roxa, com patas de aranha e seda | +4% velocidade de ataque | Esquiva |
 | 40 | **do Castelo** | Castelo dos Desertores | Esmalte branco, ouro e coroa | +2% taxa crítica | Bloqueio |
 | 40 | **do Galhada** ✅ | O Galhada | Osso, chifre, musgo e seiva | Vida e regeneração | Vida e regeneração |
+| 44 | **da Maré** ✅ | A Rainha do Sal | Aço cor de mar, guarda em forma de âncora, corda e cristal rosa | Mana e dano crítico | Vida e resistência mágica |
 | 45 | **de Ferrovale** ✅ | Poços de Ferrovale | Blocos, rebites, cobre e engrenagem | +4,5% penetração | Defesa |
 
 **Contra o azar:** todo chefe derruba uma **Marca do Chefe**, sempre. Juntando bastante, dá pra trocar pela peça que falta.
@@ -254,6 +255,8 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Toco Aceso** ✅ | Minas de Ferrovale, no noroeste | Vilarejo de goblins | Sopa (Caldo), poção (Mofa), missões, carroça (Dois-Cartões) | Forja, depósito, runas |
 | **Marco Zero** ✅ | Floresta Funda, no sul | Cidade | Forja, botica, depósito, estalagem, oficina de marcos, grifo, carroça | Runas: na capital |
 | **Fala Baixa** ✅ | Floresta Funda, no nordeste | Vilarejo | Estalagem (Cecé), sementes e poção (Jacira), missões, carroça (Aristeu) | Forja, depósito, runas |
+| **Maré Baixa** ✅ | Salinas Mortas, no leste | Cidade | Forja, botica, depósito, estalagem, capitania do porto, oficina de velas, grifo, carroça | Runas: na capital |
+| **Poço Doce** ✅ | Salinas Mortas, no oeste | Vilarejo | Estalagem (Ubaldo), erva e poção (Iracema), missões, carroça (Otaviano) | Forja, depósito, runas |
 | **Seara** ✅ | Campos de Altamonte, no noroeste | Vilarejo | Estalagem (Mafalda), poção (Zacarias), missões, carroça (Domingas) | Forja, depósito, runas |
 
 **Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
@@ -681,6 +684,47 @@ falar, e o carroceiro Aristeu). No norte, numa clareira cor-de-rosa que nenhum m
 Chega-se a pé pelo norte da **Mata do Breu**. Vermelho é dos medidores (trapo, estaca, número); o resto é da floresta. No mato corre a
 **mudinha**, a muda que já aprendeu a andar.
 
+| | Salinas Mortas | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Varal de Peixe | 36–36 | 2 × Diabrete Seco | Experiência |
+| 2 | Cais Sem Mar | 36–37 | 1 × Encrostado | Experiência |
+| 3 | Estaleiro | 36–37 | 2 × Encrostado | +60% de ouro |
+| 4 | Rampa dos Barcos | 36–38 | 1 × Ferrão de Sal | +80% de chance de pedra de refino |
+| 5 | Montes de Sal | 37–38 | 4 × Diabrete Seco | Experiência |
+| 6 | Farol Aceso | 37–38 | 1 × Viúva do Cais | o dobro de chance de essência |
+| 7 | Cemitério de Âncoras | 37–38 | 1 × Golem de Sal | +60% de chance de equipamento |
+| 8 | Moinho de Bombear | 37–38 | 1 × Olho de Vidro | +80% de chance de pedra de refino |
+| 9 | Alfândega de Baixo | 38–39 | 2 × Encrostado, 1 × Olho de Vidro | +60% de ouro |
+| 10 | Tanques | 38–39 | 2 × Ferrão de Sal | +80% de chance de pedra de refino |
+| 11 | Comboio do Sal | 38–39 | 3 × Encrostado | +60% de ouro |
+| 12 | Recife Seco | 38–39 | 5 × Diabrete Seco | Experiência |
+| 13 | Sino da Maré | 39–40 | 2 × Viúva do Cais | o dobro de chance de essência |
+| 14 | Lagoa Rosa | 39–40 | 2 × Olho de Vidro | +80% de chance de pedra de refino |
+| 15 | Jangadas | 39–40 | 1 × Encrostado, 3 × Diabrete Seco | o dobro de chance de poção |
+| 16 | Ilha do Padre | 39–41 | 1 × Viúva do Cais, 2 × Encrostado | o dobro de chance de essência |
+| 17 | Ponta de Cristal | 40–41 | 3 × Ferrão de Sal | +80% de chance de pedra de refino |
+| 18 | Costela Grande | 40–41 | 1 × Golem de Sal, 2 × Diabrete Seco | +60% de chance de equipamento |
+| 19 | O Boa Viagem | 40–41 | 2 × Encrostado, 1 × Ferrão de Sal | +60% de chance de equipamento |
+| 20 | Redemoinho Parado | 40–42 | 3 × Olho de Vidro | o dobro de chance de essência |
+| 21 | Praia de Vidro | 41–42 | 1 × Olho de Vidro, 1 × Golem de Sal | +80% de chance de pedra de refino |
+| 22 | Pirâmides da Coroa | 41–42 | 1 × Golem de Sal, 3 × Diabrete Seco | +60% de ouro |
+| 23 | Procissão | 41–43 | 3 × Viúva do Cais | o dobro de chance de essência |
+| 24 | Nau Capitânia | 42–43 | 2 × Encrostado, 1 × Viúva do Cais | +60% de chance de equipamento |
+| 25 | Fenda de Salmoura | 42–43 | 2 × Ferrão de Sal, 1 × Golem de Sal | +80% de chance de pedra de refino |
+| 26 | Guarda da Rainha | 43–44 | 1 × Golem de Sal, 3 × Ferrão de Sal | +60% de chance de equipamento |
+
+**A história das Salinas Mortas.** Aqui era mar. Numa noite de maré cheia o rei mandou a filha embora de barco; ela não quis, ficou na ponta do
+cais e pediu ao mar que ninguém mais saísse dali. O mar foi quem saiu. De manhã os barcos estavam em pé na areia, e quem estava embarcado virou
+sal com a mão no remo. O sal guarda bem: tem marinheiro que levantou, sacudiu a crosta e voltou pro serviço. A cidade é **Maré Baixa**, o porto
+que nunca fechou: o mestre Jurandir anuncia a preamar às 6h12, a vigia Veridiana olha o oeste, a ferreira Leopoldina só recebe encomenda de
+âncora, o boticário Salustiano, a estalajadeira Anastácia, Dionísio, que ainda faz vela, Evaristo na alfândega (depósito), grifo com Marinalva,
+carroça com Cesário e a menina Miúda, que nunca viu o mar. O vilarejo é **Poço Doce**, em volta da única água que se bebe (Conceição, a dona do
+poço; Iracema da horta; Ubaldo da estalagem; Otaviano, que leva os barris). No norte, na **bacia** de onde a última água foi embora, atrás de
+uma onda que virou cristal, está **A Rainha do Sal**, com a âncora do último navio na mão. Cresceu: o sal faz isso com quem espera.
+Chega-se a pé pelo oeste das **Minas de Ferrovale** (saída perto do Poço de Ferrugem) ou de carroça, direto de Bocaferro. O leste é a costa
+velha, com capim de praia e tamarga; o resto é o **fundo do mar**, dois metros mais baixo, de sal rachado em placas. O **canal** (a estrada
+principal) é marcado por boia, vermelha de um lado e azul do outro. No sal mora o **torrão**, um punhado de sal que pegou jeito de andar.
+
 ### A lista
 
 Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
@@ -697,7 +741,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Campos de Altamonte ✅ | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
 | Minas de Ferrovale ✅ | Continente | 40–48 | Goblin de Turno, Goblin Feitor, Filhote de Escória e mais 7 |
 | Floresta Funda ✅ | Continente | 32–40 | Galhudo, Troll da Raiz, Tronco Vivo e mais 3 |
-| Salinas Mortas | Continente | 36–44 | Ferrão de Sal, Diabrete Seco, Carpideira e mais 3 |
+| Salinas Mortas ✅ | Continente | 36–44 | Ferrão de Sal, Diabrete Seco, Viúva do Cais e mais 3 |
 | Subida do Passo | Continente | 40–48 | Ogro da Serra, Garra-Branca, Goblin da Neve e mais 3 |
 | Garganta dos Saqueadores | Continente | 42–50 | Saqueador, Lanceiro Saqueador, Serpe de Areia e mais 3 |
 | Praia Cinza | Ilhas da Bruma | 38–46 | Caranguejo-Rocha, Foca-Leopardo, Náufrago Louco e mais 3 |
@@ -986,7 +1030,7 @@ O covil é a prova de habilidade: **quem aprende a luta vence, quem só bate mor
 | 35 | **Boca-Larga** | Brejo Fundo | A água sobe e só sobram ilhas; bote que atravessa a sala; engole e precisa ser atacado por dentro |
 | 38 | **O Conde sem Terra** | Campos de Altamonte | Duelo: só recebe dano de frente; muda de postura; chama o cavalo e cruza a sala |
 | 40 | **O Galhada** | Floresta Funda | Raízes fecham caminhos; árvores que o curam precisam cair primeiro; carga em linha dupla |
-| 43 | **A Rainha do Sal** | Salinas Mortas | Espelhos de sal: só uma é a verdadeira; tempestade que obriga a andar junto com ela |
+| 44 | **A Rainha do Sal** | Salinas Mortas | Varre com a âncora, arrasta ela em linha, traz a maré em faixas e faz o sal crescer debaixo de quem fica parado |
 | 47 | **Olho Branco** | Subida do Passo | Nevasca com brecha que muda de lugar; blocos de gelo servem de abrigo; avalanche no fim |
 | 50 | **Khaled** | Garganta dos Saqueadores | Quatro armas, uma por fase; areia movediça; jogue o fogo dele de volta na tenda |
 | 53 | **Capitã Ferrugem** | Porto Quebrado | Canhões do navio atiram em tabuleiro; corda que balança; bomba que passa de mão em mão |

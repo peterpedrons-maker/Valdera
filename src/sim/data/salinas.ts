@@ -140,7 +140,7 @@ export const bioma = (x: number, z: number): Biome => { const lz = z - SZ; retur
 export function flores(x: number, z: number): { d: number; kind: number } {
   const lz = z - SZ, n = ruido(x * 3.3 + 7, z * 3.3 - 29) * 0.6 + ruido(x * 7.1 - 9, z * 7.1 + 13) * 0.4, s = sal(x, z);
   const near = (cx: number, cz: number, r: number) => smooth((r - Math.hypot(x - cx, lz - cz)) / (r * 0.5)), poco = near(...VILA, 30), ilha = near(...N.ilha, 24);
-  return { d: s > 0.4 ? 0 : smooth((n - 0.58 + Math.max(poco, ilha) * 0.3) * 4) * (0.1 + Math.max(poco * 0.7, ilha * 0.4)), kind: poco > ilha ? 0 : 1 };
+  return { d: s > 0.4 ? 0 : smooth((n - 0.58 + Math.max(poco, ilha) * 0.3) * 4) * (0.1 + Math.max(poco * 0.7, ilha * 0.4)), kind: poco > ilha ? 0 : 2 };
 }
 
 export const LUGARES_S: Area[] = ([
@@ -177,18 +177,18 @@ export const SALINAS_ZONES: SpawnZone[] = [
   Z(...N.recife, 15, 7, [38, 39], 28, S("recife", "Recife Seco", "Coral", "xp", "grupo", "Cinco diabretes em toca de coral. Encoste as costas numa pedra."), ["diabrete-seco", 5]),
   Z(...N.sino, 15, 6, [39, 40], 32, S("sino", "Sino da Maré", "Meia-Noite", "essencia", "cuidado", "Duas viúvas. Quem está com a vida cheia elas demoram a ver."), ["viuva-cais", 2]),
   Z(...N.rosa, 15, 6, [39, 40], 32, S("rosa", "Lagoa Rosa", "Reflexo", "pedra", "cuidado", "Dois olhos na beira da água. Um raio de cada vez."), ["olho-vidro", 2]),
-  Z(...N.jangada, 15, 6, [39, 40], 30, S("jangada", "Jangadas", "Rede Vazia", "pocao", "grupo", "Dois encrostados puxando rede e três diabretes dentro dela."), ["encrostado", 2], ["diabrete-seco", 3]),
+  Z(...N.jangada, 15, 6, [39, 40], 30, S("jangada", "Jangadas", "Rede Vazia", "pocao", "grupo", "Um encrostado puxando rede e três diabretes dentro dela."), ["encrostado", 1], ["diabrete-seco", 3]),
   Z(...N.ilha, 16, 6, [39, 41], 32, S("ilha", "Ilha do Padre", "Batina", "essencia", "grupo", "Uma viúva e dois encrostados no adro. Aqui a grama é verde: só isso."), ["viuva-cais", 1], ["encrostado", 2]),
   Z(...N.cristal, 16, 6, [40, 41], 32, S("cristal", "Ponta de Cristal", "Agulha", "pedra", "grupo", "Três ferrões entre as pontas. Veneno em cima de veneno: um de cada vez."), ["ferrao-sal", 3]),
-  Z(...N.costelas, 17, 5, [40, 41], 36, S("costelas", "Costela Grande", "Entre as Costelas", "equip", "cuidado", "Dois golens dentro do esqueleto de uma coisa que ninguém sabe o que era."), ["golem-sal", 2]),
-  Z(...N.navio, 17, 6, [40, 41], 32, S("navio", "O Boa Viagem", "Contramestre", "equip", "grupo", "A tripulação inteira: três encrostados e um ferrão no lugar do arpão."), ["encrostado", 3], ["ferrao-sal", 1]),
+  Z(...N.costelas, 17, 5, [40, 41], 36, S("costelas", "Costela Grande", "Entre as Costelas", "equip", "cuidado", "Um golem dentro do esqueleto de uma coisa que ninguém sabe o que era, e dois diabretes que moram nele."), ["golem-sal", 1], ["diabrete-seco", 2]),
+  Z(...N.navio, 17, 6, [40, 41], 32, S("navio", "O Boa Viagem", "Contramestre", "equip", "grupo", "A tripulação inteira: dois encrostados e um ferrão no lugar do arpão."), ["encrostado", 2], ["ferrao-sal", 1]),
   Z(...N.funil, 16, 6, [40, 42], 32, S("funil", "Redemoinho Parado", "Centro", "essencia", "grupo", "Três olhos em roda. No meio dela todos acertam; por fora, só um."), ["olho-vidro", 3]),
-  Z(...N.vidro, 15, 6, [41, 42], 34, S("vidro", "Praia de Vidro", "Onda Parada", "pedra", "grupo", "Dois olhos e um golem. Derrube os olhos antes, que o golem é lento."), ["olho-vidro", 2], ["golem-sal", 1]),
-  Z(...N.piramides, 16, 5, [41, 42], 36, S("piramides", "Pirâmides da Coroa", "Imposto", "ouro", "grupo", "Dois golens e quatro diabretes cobrando a parte deles."), ["golem-sal", 2], ["diabrete-seco", 4]),
+  Z(...N.vidro, 15, 6, [41, 42], 34, S("vidro", "Praia de Vidro", "Onda Parada", "pedra", "grupo", "Um olho e um golem. Derrube o olho antes, que o golem é lento."), ["olho-vidro", 1], ["golem-sal", 1]),
+  Z(...N.piramides, 16, 5, [41, 42], 36, S("piramides", "Pirâmides da Coroa", "Imposto", "ouro", "grupo", "Um golem e três diabretes cobrando a parte deles."), ["golem-sal", 1], ["diabrete-seco", 3]),
   Z(...N.procissao, 16, 6, [41, 43], 34, S("procissao", "Procissão", "Última da Fila", "essencia", "grupo", "Três viúvas entre gente que virou sal andando. Não se machuque à toa: elas sentem."), ["viuva-cais", 3]),
-  Z(...N.nau, 17, 6, [42, 43], 34, S("nau", "Nau Capitânia", "Almirante", "equip", "grupo", "Três encrostados e a viúva do almirante."), ["encrostado", 3], ["viuva-cais", 1]),
-  Z(...N.fenda, 16, 6, [42, 43], 34, S("fenda", "Fenda de Salmoura", "Beira", "pedra", "grupo", "Três ferrões e um golem na borda da última água."), ["ferrao-sal", 3], ["golem-sal", 1]),
-  Z(...N.guarda, 17, 5, [43, 44], 36, S("guarda", "Guarda da Rainha", "Dama de Companhia", "equip", "grupo", "Um golem, dois ferrões e um olho, de guarda no caminho dela. O melhor lugar da salina, e o mais difícil."), ["golem-sal", 1], ["ferrao-sal", 2], ["olho-vidro", 1]),
+  Z(...N.nau, 17, 6, [42, 43], 34, S("nau", "Nau Capitânia", "Almirante", "equip", "grupo", "Dois encrostados e a viúva do almirante."), ["encrostado", 2], ["viuva-cais", 1]),
+  Z(...N.fenda, 16, 6, [42, 43], 34, S("fenda", "Fenda de Salmoura", "Beira", "pedra", "grupo", "Dois ferrões e um golem na borda da última água."), ["ferrao-sal", 2], ["golem-sal", 1]),
+  Z(...N.guarda, 17, 5, [43, 44], 36, S("guarda", "Guarda da Rainha", "Dama de Companhia", "equip", "grupo", "Um golem e três ferrões, de guarda no caminho dela. O melhor lugar da salina, e o mais difícil."), ["golem-sal", 1], ["ferrao-sal", 3]),
   // a chefe e os dois raros
   { monster: "rainha-sal", x: N.bacia[0], z: N.bacia[1] + SZ, radius: 1, groups: 1, groupSize: [1, 1], respawn: 900, levels: [44, 44] },
   { monster: "capitao-vela", x: 60, z: 40 + SZ, radius: 6, groups: 1, groupSize: [1, 1], respawn: 4200, levels: [41, 41] },

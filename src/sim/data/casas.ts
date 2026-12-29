@@ -168,7 +168,7 @@ export const CASAS: Casa[] = [
   v("mare-canteiro", "canteiro", "Oficina de Velas", 273, 219 + S, 10),
   // Poço Doce: a vila de uma água só
   v("poco-estalagem", "estalagem", "Pouso da Caneca", -238, -47 + S, 12),
-  v("poco-ervanario", "ervanario", "Horta da Filomena", -204, -20 + S, 10),
+  v("poco-ervanario", "ervanario", "Horta da Iracema", -204, -20 + S, 10),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);

@@ -3,7 +3,7 @@ import { DETAIL } from "./detail";
 import { drum, lantern, pc, wall } from "./kit";
 import { SURF } from "./surface";
 import { rng } from "./props";
-import { boulder, deadTree, placed, tube } from "./flora";
+import { boulder, deadTree, placed, tube as tubeCasca } from "./flora";
 import { type Site, ball, box, cyl, lathe, smooth } from "./village";
 import { add, mv, pau, sombra, viga } from "./estrada-marcos";
 import { casco, rede } from "./brejo-marcos";
@@ -24,6 +24,13 @@ export const livre = (x: number, lz: number, k = 0.8) => !noCaminho(x, lz + SZ, 
 export const mole = (S: Site, p: Geo[], x = 0, lz = 0, ry = 0) => void (p.length && (add(S, p, x, lz, ry).userData.soft = true));
 export const fecha = (S: Site, x: number, lz: number, w: number, d: number, ry = 0) => { const c = Math.cos(ry), s = Math.sin(ry); for (let i = -w / 2; i <= w / 2 + 0.01; i += 0.7) for (let j = -d / 2; j <= d / 2 + 0.01; j += 0.7) S.block(x + i * c + j * s, lz - i * s + j * c + SZ, 0.45); };
 export const corda = (a: V3, b: V3, cai = 0.25, r = 0.032): Geo => tube([a, [(a[0] * 2 + b[0]) / 3, (a[1] * 2 + b[1]) / 3 - cai * 0.9, (a[2] * 2 + b[2]) / 3], [(a[0] + b[0] * 2) / 3, (a[1] + b[1] * 2) / 3 - cai * 0.9, (a[2] + b[2] * 2) / 3], b], [r, r, r, r], CO, COT, 5, 0, DETAIL.none, 1);
+
+// o tubo de tronco (flora.ts) tem a face virada pra dentro, que em casca escura não se nota e em osso e cristal deixa tudo cinza: aqui ela vira
+export function tube(...a: Parameters<typeof tubeCasca>): Geo {
+  const g = tubeCasca(...a);
+  for (const q of Object.values(g.attributes) as THREE.BufferAttribute[]) { const n = q.itemSize, v = q.array; for (let i = 0; i + n * 3 <= v.length; i += n * 3) for (let k = 0; k < n; k++) { const t = v[i + n + k]; (v[i + n + k] = v[i + n * 2 + k]), (v[i + n * 2 + k] = t); } }
+  return g;
+}
 
 // ---- sal
 // cacho de cristal: prisma de seis lados com a ponta lapidada, um alto no meio e os outros deitando pra fora
@@ -137,6 +144,9 @@ export function tanque(S: Site, x: number, z: number, w: number, d: number, cor:
 export const rodo = (x: number, z: number, ry: number, y = 0.12): Geo[] => mv([pau([0, 0.06, 0], 2.4, 0.035, [Math.PI / 2, 0, 0], "#8a6a4a", "#bc9468"), viga(0.9, 0.2, 0.06, [0, 0.04, 1.2], [0.3, 0, 0], "#7a5a3c", "#a8845a")], x, z, ry, y);
 export const seca = (x: number, z: number, k: number, s: number) => placed(deadTree(1 + (s % 3)), [x, 0, z], k, s);
 // costela branca de coisa grande
-export const costela = (x: number, z: number, h: number, abre: number, k: number, seed: number): Geo[] => [-1, 1].flatMap((s) => (seed + (s > 0 ? 1 : 0)) % 7 === 0 ? [tube([[x, 0.3, z], [x + s * abre * 0.6, h * 0.2, z], [x + s * abre, h * 0.5, z + 0.1]], [0.4 * k, 0.34 * k, 0.24 * k], "#c8bcaa", "#f6eedc", 8, 0, DETAIL.none, seed)] : [tube([[x, 0.2, z], [x + s * abre * 0.7, h * 0.16, z], [x + s * abre, h * 0.5, z + 0.1], [x + s * abre * 0.82, h * 0.84, z + 0.2], [x + s * abre * 0.3, h * 1.02, z + 0.3]], [0.42 * k, 0.38 * k, 0.32 * k, 0.24 * k, 0.1 * k], "#c8bcaa", "#f6eedc", 8, 0, DETAIL.none, seed)]);
+export const costela = (x: number, z: number, h: number, abre: number, k: number, seed: number): Geo[] => [-1, 1].flatMap((s) => {
+  const quebrou = (seed + (s > 0 ? 1 : 0)) % 7 === 0, n = quebrou ? 5 : 11, P = Array.from({ length: n }, (_, i): V3 => { const t = i / 10, a = -1.45 + t * 2.75; return [x + s * abre * (0.1 + 0.9 * Math.cos(a * 0.92)) * (t < 0.06 ? 0.3 : 1), 0.25 + h * (0.5 + 0.52 * Math.sin(a)), z + 0.5 * t * t]; });
+  return [tube(P, P.map((_, i) => (0.72 - 0.052 * i) * k), "#d8ccb8", "#fffaf0", 9, 0, DETAIL.none, seed), smooth(ball(1), "#fffaf0", P[n - 1], (0.72 - 0.052 * (n - 1)) * k * 1.02, "#fffaf0", DETAIL.none)];
+});
 export const peixeSeco = (p: V3, k = 1, s = 0): Geo[] => [pc(box(0.24 * k, 0.5 * k, 0.05, 0.02), s % 2 ? "#c8b08a" : "#b8a89a", p, { tex: 0, top: s % 2 ? "#ecd8b0" : "#e0d4c4" }), chato(new THREE.ConeGeometry(0.12 * k, 0.18 * k, 4), "#a08a6a", [p[0], p[1] - 0.32 * k, p[2]], [0, 0, 0], "#d0b88e")];
 export function lampada(S: Site, x: number, z: number, ry = 0) { const c = Math.cos(ry), s = Math.sin(ry); add(S, [estaca([0, 1.2, 0], 2.5, 0.08), velha(0.6, 0.07, 0.07, [0.24, 2.3, 0]), ...lantern(0.48, 1.96, 0)], x, z, ry); S.lamps.push([x + 0.48 * c, 2.0, z + SZ - 0.48 * s]), S.block(x, z + SZ, 0.3), sombra(S, x, z, 0.6); }

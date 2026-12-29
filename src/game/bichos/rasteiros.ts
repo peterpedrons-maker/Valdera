@@ -198,7 +198,6 @@ export const RASTEIROS: Record<string, () => Def> = {
   jiboia: () => snake({ c: "#7a9a3a", d: "#3a4a1e", l: "#e8d88a", eye: "#ff9a3a", r: 0.155, len: 0.36, up: 0.55, mark: "losango", scale: 1.25 }),
   "serpente-emplumada": () => snake({ c: "#2fa86a", d: "#c0302a", l: "#ffe07a", eye: "#fff0a0", r: 0.115, len: 0.34, up: 0.8, mark: "anel", plume: ["#2a7ad0", "#f0c83a", "#e0382e", "#f0c83a", "#2a7ad0", "#f0c83a", "#e0382e"], scale: 1.3 }),
   "lagarto-brejo": () => lizard({ c: "#6a8a4a", d: "#3e5230", l: "#d8d8a0", eye: "#ffcf3a", L: 0.42, W: 0.21, H: 0.15, sn: 0.26, plates: "#4e6a38", tail: 0.95, scale: 1.3 }),
-  "lagartixa-vidro": () => lizard({ c: "#a8e8e4", d: "#5ab0c0", l: "#f0ffff", eye: "#ff7ac0", L: 0.3, W: 0.14, H: 0.1, sn: 0.1, spots: "#ffffff", tail: 0.7, teeth: false, glow: "#3a9aa8", alpha: 0.82, scale: 1.25, extra: [0, 1, 2].map((i) => cone([(i - 1) * 0.05, 0.3, 0.12 - i * 0.14], [(i - 1) * 0.1, 0.44, 0.08 - i * 0.14], 0.035, 0.004, "#ffffff", 0.006)) }),
   salamandra: () => lizard({ c: "#e0481e", d: "#5a1a14", l: "#ffc85a", eye: "#fff0a0", L: 0.4, W: 0.19, H: 0.14, sn: 0.12, spots: "#ffb02a", crest: "#ffb02a", tail: 0.85, teeth: false, glow: "#c02a00", scale: 1.35 }),
   "lagarto-lava": () => lizard({ c: "#4a3a3c", d: "#241a1c", l: "#ff8a2a", eye: "#ffd84a", glowEye: true, L: 0.44, W: 0.24, H: 0.17, sn: 0.22, plates: "#2e2426", spots: "#ff6a1a", frill: "#ff8a2a", tail: 0.85, scale: 1.4 }),
   foca: () => seal({ c: "#8a98a8", d: "#4e5a6a", l: "#e4e8ec", eye: "#ffd84a", spots: "#3e4856", scale: 1.25 }),

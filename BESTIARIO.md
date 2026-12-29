@@ -399,20 +399,23 @@ Corpos em `src/game/bichos/floresta.ts`, todos por contorno. Nenhum bicho de ver
 - **O Galhada**: *O que levantou primeiro.* Golpes: Tronco · Abre caminho · Raízes · Galho comprido · Florada; depois da virada, **As quatro
   estações**. Fúrias: a raiz que estoura onde você pisa, e o vendaval de outono, que varre a clareira.
 
-### Salinas Mortas (36–44)
+### Salinas Mortas ✅ (36–44)
+
+Corpos em `src/game/bichos/salinas.ts`. Gente que o sal guardou, sal que resolveu andar, e o que o mar esqueceu no seco. Nenhum bicho de verdade.
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
-| Ferrão de Sal (casca de cristal, cauda em lança) | Cristal | Ferroada venenosa em linha |
-| Diabrete Seco | Bípede | Em bando; mais fortes com você ferido |
-| Carpideira (véu de sal que voa) | Espírito | Vem atrás de quem está com pouca vida |
-| Encrostado (morto que o sal conservou) | Morto | Joga sal: você não cura |
-| Golem de Sal | Pedra | Quebra em dois ao morrer |
-| Olho de Vidro | Flutua | Cega com o reflexo |
+| Encrostado | Marinheiro de gorro e japona, com metade da cara e um ombro tomados pelo sal; pá de salina | Joga sal em leque: você não se cura |
+| Ferrão de Sal | Lanceiro de cristal cor-de-rosa; a lança é o antebraço | Ferroada comprida, em linha, com veneno |
+| Diabrete Seco | Diabrete magro de chapéu de concha e arpão quebrado | Em bando; morde mais forte quem já está ferido |
+| Viúva do Cais | Vestido e véu que flutuam, com um lampião; morre ajoelhando e virando sal | Fareja quem está machucado e vem de longe |
+| Golem de Sal | Pilha de sal da Coroa, com a pá fincada no ombro | Braçada larga; quebra em dois ao morrer |
+| Olho de Vidro | Boia de rede com um olho dentro; pálpebra de corda | Raio em linha, de longe; o reflexo cega |
 
-**Raros:** Ossada-Andante; Riso-Seco. **Chefe do mapa:** A Rainha do Sal.
+**Raros:** O Capitão da Vela; Riso-Seco. **Chefe do mapa:** A Rainha do Sal.
 
-- **A Rainha do Sal**: *Tudo que toca, seca.* Golpes: Ferrão · Prisão de sal · Pinças; depois da virada, **Tempestade de sal**.
+- **A Rainha do Sal**: *Pediu que ninguém mais fosse embora.* Golpes: Âncora · Ninguém sai · Leque de sal · A maré volta · Vira sal; depois da
+  virada, **Maré cheia**. Fúrias: Ressaca (quatro varridas de âncora, avançando) e o sal que sobe atrás de você. Derruba as armas **da Maré**.
 
 ### Subida do Passo (40–48)
 

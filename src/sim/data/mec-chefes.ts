@@ -86,7 +86,7 @@ export const MEC_CHEFE: Record<string, MecDef[]> = {
   ],
   "rainha-sal": [
     { k: "varre", nome: "Ressaca", emote: "A Rainha do Sal ergue a âncora com as duas mãos e avança!", diz: "Eu pedi com educação.", em: [0.72, 0.2], c: "#a8e4f0", n: 4, golpe: "ancora" },
-    { k: "rastro", nome: "O sal sobe atrás de você", emote: "A Rainha bate a âncora no chão. O sal começa a crescer debaixo dos seus pés.", em: [0.45], c: "#ffd8e4", golpe: "estatua" },
+    { k: "rastro", nome: "O sal sobe atrás de você", emote: "A Rainha crava a âncora. O sal cresce debaixo dos seus pés.", em: [0.45], c: "#ffd8e4", golpe: "estatua" },
   ],
   broca: [{ k: "investida", nome: "Rotação máxima", emote: "A Broca acelera e sai furando tudo em linha reta.", em: [0.7, 0.4, 0.15], c: "#ffb070", n: 5 }],
   conde: [{ k: "investida", nome: "Última carga", emote: "O Conde baixa a lança para a última carga.", diz: "Por Altamonte, até o fim!", em: [0.65, 0.3], c: "#ff9a8a", n: 4 }],

@@ -10,6 +10,7 @@ const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [numbe
 const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
 const TABUADO_V: [number, number] = [300, 137 + MEIO.brejo], PORTO_V: [number, number] = [174, -238 + MEIO.brejo];
 const SEARA_V: [number, number] = [-194, -146 + MEIO.altamonte], PENHORA_V: [number, number] = [196, 336 + MEIO.altamonte];
+const MARE_V: [number, number] = [340, 208 + MEIO.salinas], POCO_V: [number, number] = [-222, -6 + MEIO.salinas];
 const MARCO_V: [number, number] = [-20, 330 + MEIO.floresta], FALA_V: [number, number] = [180, -96 + MEIO.floresta];
 const BOCAFERRO_V: [number, number] = [204, 336 + MEIO.ferrovale], TOCO_V: [number, number] = [-196, -90 + MEIO.ferrovale];
 export interface Quest {
@@ -103,7 +104,7 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
-  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta") },
+  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
   // Recanto das Ervas: um assunto só
@@ -519,6 +520,79 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "invernada-domingas", title: "Pasto com dono", monster: "touro", n: 26, xp: 196000, gold: 12200, item: ["pocao-vida-m", 48], ask: "Arrematei a cerca da invernada. Só a cerca, que era o que o meu dinheiro dava. Tirei, trouxe e fiz galinheiro. Esqueci que cerca tem dois lados. Os touros saíram de manhã, bem calmos, e desde então a estrada de Ferrovale é deles. Vinte e seis. Eu devolvia a cerca, mas as galinhas se acostumaram.", wait: "Corra em curva. Touro faz conta de reta.", thanks: "Estrada livre até a barreira! Da barreira pra lá é outra história, e a chave não é minha." },
     viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 120, chega: PENHORA_V }],
   },
+  // ---- Maré Baixa (Salinas Mortas, 36 a 44): o porto que nunca fechou
+  jurandir: {
+    hello: "Mestre do Porto de Maré Baixa. Anuncio a preamar às seis e doze, duas vezes por dia. Nunca atrasei. Ela é que está atrasada.",
+    fim: "Hoje anunciei a maré e veio um vento molhado. Durou três segundos. Anotei no livro. Letra tremida, mas anotei.",
+    quest: { id: "encrostado-jurandir", title: "Todo mundo em terra", monster: "encrostado", n: 28, xp: 224000, gold: 13800, item: ["pocao-vida-m", 50], ask: "Moço, tenho aqui uma lista. Cento e quarenta e dois nomes, a tripulação inteira de onze navios, e do lado de cada nome um tracinho que quer dizer “embarcado”. Eles não desceram. Não é que morreram, veja bem: ninguém deu baixa! Continuam de turno. Levantam, puxam corda, consertam casco, e se alguém chega perto jogam sal, que é o que tem à mão. Eu preciso riscar esses nomes. Direito, um por um. Vinte e oito, nos cais e no Estaleiro. Diga a cada um: “pode ir, o mestre liberou”.", wait: "Você disse a frase? Tem que dizer a frase.", thanks: "Vinte e oito. (risca, devagar) O Tomé era meu cunhado. Dormia no turno. Dormiu cento e tantos anos em pé, o desgraçado, e ninguém descontou." },
+    depois: [
+      { id: "rainha-jurandir", title: "A última da lista", monster: "rainha-sal", n: 1, xp: 500000, gold: 31000, item: ["cinzel-medio", 2], ask: "Falta um nome, e esse não é tripulação. É passageira. Embarque marcado, bagagem despachada, e ela não subiu. Eu era menino, estava no cais. Vi o pai falar, vi ela dizer que não. Aí ela olhou pro mar e pediu, baixinho, com a maior educação deste mundo. Eu estava do lado, moço. Eu ouvi. “Que ninguém mais vá embora.” E ninguém foi. Nem o mar. Ela ainda está lá, na ponta do último cais, segurando a âncora do navio. Risque pra mim. Eu não consigo.", wait: "Ela não é má. Ela só não sabe soltar.", thanks: "(fica um tempo com a pena no ar) …Desembarcada. É isso que eu vou escrever. Desembarcada, com maré boa." },
+    ],
+  },
+  veridiana: {
+    hello: "Olho o oeste. É de lá que tudo volta, e quase nada devia.",
+    fim: "Vi uma luz no farol ontem, piscando fora do compasso. Pisquei de volta. Agora a gente conversa.",
+    quest: { id: "ferrao-veridiana", title: "Lança sem lanceiro", monster: "ferrao-sal", n: 24, xp: 232000, gold: 14200, item: ["pedra-refino-medio", 18], ask: "Sabe a Rampa dos Barcos? O povo ia lá buscar tábua. Agora vai um e volta meio. Tem uns de cristal, cor-de-rosa, bonitos que só. Nasceram onde a guarda do porto foi ferida naquela noite: o sal bebeu o sangue e quis saber como era ser soldado. O braço deles é a lança. Eles furam em linha reta, moço, só em linha reta, porque ninguém ensinou o resto. Ande de lado feito caranguejo. Vinte e quatro.", wait: "De lado! Quem anda pra trás só leva o furo mais devagar.", thanks: "Vinte e quatro, e você tem o mesmo número de furos de quando saiu. Aprendeu mais rápido que o meu irmão." },
+    depois: [
+      { id: "fenda-veridiana", title: "A beira", monster: "ferrao-sal", n: 26, xp: 312000, gold: 18800, item: ["essencia-medio", 22], ask: "A última água desceu por uma fenda, no oeste, lá no fim. Encoste o ouvido no chão daquela beira e dá pra ouvir ela embaixo, indo embora ainda. Os de cristal também escutam. Fizeram guarda em volta: ninguém entra, ninguém sai, igual a ordem que ouviram na última noite. Só que tem gente em Poço Doce que depende daquela água não parar de correr. Vinte e seis, dos da Fenda. E não caia. Ninguém nunca ouviu nada bater no fundo.", wait: "Encostou o ouvido? Eu também não consegui ir embora depois.", thanks: "Mandei o recado pro poço: “continua correndo”. A Conceição respondeu com uma caneca. Cheia! Está ali. Ninguém tem coragem de beber." },
+    ],
+  },
+  leopoldina: {
+    hello: "Ferreira. Faço prego, dobradiça e âncora, e este povo só me pede âncora. Pra quê? Pra quê, meu Deus?",
+    fim: "Fiz um cata-vento com a sobra. Virou pro oeste e travou. Lubrifiquei, e ele travou de novo, virado pro oeste. Deixa.",
+    service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    quest: { id: "golem-leopoldina", title: "Peso morto", monster: "golem-sal", n: 18, xp: 238000, gold: 14600, item: ["pedra-refino-medio", 18], ask: "Está vendo aquele campo de âncora lá fora? Quarenta e uma. Na noite em que a água foi, cada capitão largou a sua, achando que o navio é que estava escapando. São minhas. Da minha avó, na verdade, mas ferro bom não vence. Quando eu fui buscar, a pilha de sal do lado levantou, olhou pra mim e SENTOU EM CIMA. De propósito! Dezoito desses brutamontes. E olhe: quando quebra, quebra em dois, e os dois ficam ofendidos.", wait: "Bata, espere quebrar, e aí bata em dobro. É igual pedra de carvão.", thanks: "Dezoito! Já puxei seis âncoras. Agora tenho quarenta e sete. …Não sei o que eu achei que ia acontecer." },
+  },
+  salustiano: {
+    hello: "Boticário. Aqui ninguém adoece de coisa molhada. É só tosse, sede e saudade, e pra duas eu tenho vidro.",
+    fim: "Consegui tirar o sal de um copo d'água. Levei onze dias. Bebi em pé, sozinho, e bati palma.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "olho-salustiano", title: "Alguém está olhando", monster: "olho-vidro", n: 22, xp: 236000, gold: 14400, item: ["pocao-mana-m", 52], ask: "O senhor conhece boia de pesca? Uma bola de vidro na rede, dessas verdes. Passa a vida olhando pra cima, esperando a maré. Pois a maré foi, e elas ficaram ali no seco, olhando, olhando… até que uma piscou. É ÓTICA, moço, é ciência: muito tempo de olhar vira olho. O raio que sai dali é o sol de cem verões guardado. Preciso de lente pra moer remédio, e aquela é a melhor do reino. Vinte e dois. Saia da frente antes que brilhe.", wait: "Se ela arregalar, ande. Não discuta com quem está arregalado.", thanks: "Vinte e dois! Montei uma na janela. Agora sei a hora, o tempo e quem do outro lado da rua não lava a mão." },
+  },
+  anastacia: {
+    hello: "Estalagem da Preamar: cama seca, sopa, e uma janela virada pro oeste que ninguém pede pra trocar.",
+    fim: "Dormiu um casal em lua de mel. Perguntaram onde era a praia. Eu disse: “é aqui”. Ficaram uma semana!",
+    quest: { id: "diabrete-anastacia", title: "Mais que a conta", monster: "diabrete-seco", n: 38, xp: 218000, gold: 13400, item: ["pocao-vida-m", 50], ask: "Tenho peixe no Varal desde o tempo da minha bisavó. Peixe bom, seco, eterno. Eu conto toda semana, porque é tudo que eu tenho pra servir. Quatrocentos e doze. Quatrocentos e nove. TREZENTOS E NOVENTA. Tem uns capetinhos de chapéu de concha roubando, magros, coitados, secaram no sol e a fome secou junto e ficou maior que eles! Se fosse um eu dava sopa. São um monte, moço, e mordem em quem já está mordido. Trinta e oito.", wait: "Não ande com cheiro de sopa. …Você está com cheiro de sopa.", thanks: "Trinta e oito! Contei o peixe: quatrocentos e doze. Tinha um a mais, com um bilhete: “desculpa”. A letra é horrível. Pus um prato lá fora." },
+  },
+  dionisio: {
+    hello: "Faço vela. Sem vento serve de cortina, sem navio serve de lençol. Mas é vela, e eu costuro como vela.",
+    fim: "Uma delas veio ontem, ficou na porta, passou a mão no pano novo. Eu continuei costurando. É preciso ter modos.",
+    quest: { id: "viuva-dionisio", title: "Pano molhado", monster: "viuva-cais", n: 24, xp: 246000, gold: 15000, item: ["essencia-medio", 18], ask: "As noivas vinham aqui encomendar véu. Do mesmo pano da vela, era costume: pro marido reconhecer de longe, na volta. Eu costurei os últimos dezenove. Na noite da maré elas estavam no cais, todas, de véu, acenando… e não desceram o braço nunca mais. Hoje andam por aí sem encostar no chão. O que me dói é que elas sentem quem está machucado, e correm, moço, CORREM pra ajudar. Só que esqueceram como é que ajuda. Vinte e quatro, no Farol e no Sino. Com respeito.", wait: "Cure-se antes de chegar perto. Quem não sangra, elas só olham.", thanks: "Vinte e quatro. Uma deixou o véu cair na sua sela, sabia? É ponto meu. Olhe aqui a barra. Eu era bom." },
+    depois: [
+      { id: "capitao-dionisio", title: "Quem prometeu voltar", monster: "capitao-vela", n: 1, xp: 380000, gold: 23500, item: ["essencia-pura-medio", 2], ask: "Dezenove véus, e só um noivo que levantou do sal. O capitão. Anda pelo meio do canal, entre as boias, com a minha vela amarrada nas costas, a de listra vermelha, procurando o navio dele. O navio está encostado aqui no cais da cidade! A doze braças da minha porta! Eu gritei, acenei, acendi fogueira. Ele não olha pra terra. Marinheiro bom não olha pra terra na hora de zarpar. Faça ele parar, moço. Do jeito que der.", wait: "Ele passa perto do meio do canal. Aparece quando quer, feito vento.", thanks: "(desdobra a vela) Tem uma casinha bordada no canto. Não fui eu que bordei. Foi ela." },
+    ],
+  },
+  evaristo: { hello: "Alfândega! Nada entra sem carimbo. O senhor pode deixar aqui o que quiser, que daqui também não sai.", service: "armazem" },
+  marinalva: { hello: "Ele pousa, lambe o chão e quer ir embora. Eu entendo. Pra onde?", viagem: voa("vale") },
+  cesario: {
+    hello: "Pro leste é Ferrovale, pro oeste é Poço Doce. No meio é tudo mar, então levante os pés.",
+    viagem: [{ to: "ferrovale", nome: "Bocaferro", cost: 150, chega: BOCAFERRO_V }, { to: "salinas", nome: "Poço Doce", cost: 130, chega: POCO_V, visto: "pocodoce" }],
+  },
+  miuda: { hello: "Se eu encostar a concha no ouvido, ela faz “fshhh”. O meu avô encosta e chora. A minha deve estar quebrada, porque é legal!" },
+  // ---- Poço Doce: a vila de uma água só
+  conceicao: {
+    hello: "Um poço, trinta e uma bocas. A conta fecha porque ninguém mente. Está com sede?",
+    fim: "A água subiu dois dedos. Não contei pra ninguém. Estou contando pra você.",
+    quest: { id: "procissao-conceicao", title: "Vinte e três", monster: "viuva-cais", n: 28, xp: 322000, gold: 19400, item: ["pocao-mana-m", 58], ask: "No primeiro ano, vinte e três daqui saíram a pé pro norte, com lanterna e trouxa, pra pedir a ela que devolvesse o mar. A minha mãe ia na frente. Andaram a noite toda. De manhã estavam lá, no meio do caminho, brancos, com o pé no ar. O sal pegou o passo pela metade. Eu ia todo domingo tirar o pó da mãe. Agora não consigo: as do véu acharam a procissão e entraram na fila, e não deixam ninguém chegar perto. Vinte e oito, moço. E se passar por uma de lenço, com a mão estendida… dê um oi.", wait: "Não toque em ninguém da fila. Eles quebram fácil, e eu conto.", thanks: "Fui lá. Tirei o pó. Vinte e três, todos inteiros. Ela estava com uma concha na mão estendida. Não estava antes. Foi você?" },
+    depois: [
+      { id: "riso-conceicao", title: "Quem está rindo", monster: "riso-seco", n: 1, xp: 430000, gold: 26500, item: ["reliquia-medio", 1], ask: "De noite alguém ri. Não aqui: lá fora, no escuro, perto da ilha. Uma risada seca, comprida, de quem achou graça há muito tempo e não consegue parar. O menino do Ubaldo riu junto semana passada, e só parou de manhã, chorando. É um capetinha daqueles, moço, um só, que chegou no sino na hora em que a água estava indo embora, e achou aquilo a coisa mais engraçada do mundo. Eu passei a vida tentando entender a piada. Vá lá e acabe com ela.", wait: "Se der vontade de rir, morda a manga.", thanks: "Escute. …Nada. Faz tanto tempo que eu não ouvia nada. Que silêncio bom. (ela ri, baixinho, e tampa a boca)" },
+    ],
+  },
+  iracema: {
+    hello: "Erva, poção e alface. A alface não vendo. Mas pode olhar.",
+    fim: "Nasceu um tomate. UM. Fizemos festa, com discurso. Ninguém quis comer. Está ali na almofada.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "ilha-iracema", title: "Terra boa", monster: "encrostado", n: 32, xp: 298000, gold: 18000, item: ["pocao-vida-m", 56], ask: "Aqui a terra é de balde. Cada punhado veio da Ilha do Padre, o único lugar que o sal respeitou. O padre plantou uma figueira na véspera e mandou o sal ficar longe, dizem, com aquele dedo dele. Eu ia lá de carrinho toda terça. Agora a ilha está cheia de marinheiro encrostado! Foram à missa, moço. Estão lá, sentadinhos, esperando o padre começar, e o padre está de joelhos e é de sal. Trinta e dois. Eles não vão sair antes do “amém”.", wait: "Leve um pouco de terra no bolso, na volta. Todo mundo aqui faz isso.", thanks: "(cheira a terra) Tem minhoca. TEM MINHOCA! Ubaldo, vem ver! Traz a caneca boa!" },
+  },
+  ubaldo: {
+    hello: "Pouso da Caneca. A cama é um bote, a coberta é uma vela, e a sopa é um milagre, porque eu não sei cozinhar.",
+    fim: "Botei um olho daqueles na cozinha. Ele chora com a cebola. Me sinto acompanhado.",
+    quest: { id: "funil-ubaldo", title: "O centro", monster: "olho-vidro", n: 26, xp: 308000, gold: 18600, item: ["essencia-medio", 22], ask: "O último redemoinho girou até a última gota e ficou lá, parado, feito caracol. Meu menino foi brincar de seguir a volta, de fora pra dentro. No meio tinha três daquelas bolas de vidro, olhando uma pra outra. Quando ele chegou, viraram as três. Voltou cego por uma tarde e feliz por uma semana: disse que viu o mar. De verdade, com onda, com cheiro. Eu não durmo desde então, moço, porque eu queria ir ver também. Vinte e seis, antes que eu vá.", wait: "Não fique no meio. No meio elas te mostram, e aí você não quer sair.", thanks: "Quebrou todas do meio? …Viu? Ele disse que tinha gaivota. Tinha gaivota?" },
+  },
+  otaviano: {
+    hello: "Levo doze barris e trago doze barris. No meio eu penso na vida, que também derrama.",
+    viagem: [{ to: "salinas", nome: "Maré Baixa", cost: 130, chega: MARE_V }],
+  },
   // ---- Marco Zero (Floresta Funda, 32 a 40): a cidade dos medidores
   leopoldo: {
     hello: "Medidor-Mor da Coroa. Estou quase acabando. Estou quase acabando há dezenove anos.",
@@ -651,8 +725,8 @@ export const PEOPLE: Record<string, Person> = {
   odete: { hello: "O que é da Liga está lacrado. O que é seu, não. Assine aqui, aqui, e aqui é só porque eu gosto.", service: "armazem" },
   marialva: { hello: "Ele não gosta de fuligem. Espirra, e perde altura. Segure firme até Tresvias.", viagem: voa("vale") },
   belarmino: {
-    hello: "Pela estrada, só pro sul. Pro norte tem um carroceiro que faz, mas ele é verde e cobra adiantado.",
-    viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 140, chega: PENHORA_V }, { to: "ferrovale", nome: "Toco Aceso", cost: 140, chega: TOCO_V, visto: "toco" }],
+    hello: "Pela estrada, só pro sul e pro sal. Pro norte tem um carroceiro que faz, mas ele é verde e cobra adiantado.",
+    viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 140, chega: PENHORA_V }, { to: "ferrovale", nome: "Toco Aceso", cost: 140, chega: TOCO_V, visto: "toco" }, { to: "salinas", nome: "Maré Baixa", cost: 150, chega: MARE_V }],
   },
   juca: { hello: "Meu pai diz que goblin come criança. Eu perguntei pra um. Ele disse que só come sopa, e que criança é chata no almoço." },
   // ---- Toco Aceso: os goblins que saíram do turno

@@ -119,7 +119,7 @@ const viuva = (): Def => {
     ...Array.from({ length: 7 }, (_, i) => { const u = i / 6 - 0.5; return [ell([u * 0.2, 1.425 - u * u * 0.32, 0.055 - abs(u) * 0.05], [0.02, 0.017, 0.018], i % 2 ? "#ffd8e4" : l, 0.003), ell([u * 0.2, 1.43 - u * u * 0.32, 0.072 - abs(u) * 0.05], [0.007, 0.007, 0.007], "#e8b860", 0)]; }).flat(),
   ], "flutua", { cy: 0.7, top: 1.45, mole: true, scale: 1.28, voxel: 0.0148, alpha: 0.95, glow: "#0a1420", more: [braco(1), braco(-1), cauda], extra: ({ t, B, run, st, s: seg, root, J }, w, h) => {
     // morre como tinha que ser: ajoelha, o vestido abre no chão e ela se desfaz em sal
-    if (st === "dead") { const q = seg ?? 0, a = sm(q / 0.5), e = sm((q - 0.45) / 0.7); root.position.set(0, -0.5 * a - 0.42 * e, 0), B[0].scale.set(1 + 0.12 * a + 0.5 * e, 1 - 0.18 * a - 0.62 * e, 1 + 0.12 * a + 0.5 * e); if (J) E(B[J.c1], 0.22 * a, 0, 0), E(B[J.c2], 0.55 * a, 0.2 * a, 0); E(B[1], 0.9 * a, 0, 0.25 * a), E(B[2], 0.9 * a, 0, -0.25 * a), E(B[3], -0.25 * a, 0, 0); return; }
+    if (st === "dead") { const q = seg ?? 0, a = sm(q / 0.5), e = sm((q - 0.45) / 0.7); root.position.set(0, -0.5 * a - 0.42 * e, 0), B[0].scale.set(1 + 0.12 * a + 0.5 * e, 1 - 0.18 * a - 0.62 * e, 1 + 0.12 * a + 0.5 * e); E(B[0], 0.08 * a, 0, 0); if (J) E(B[J.c1], 0.22 * a, 0, 0), E(B[J.c2], 0.55 * a, 0.2 * a, 0); E(B[1], 0.9 * a, 0, 0.25 * a), E(B[2], 0.9 * a, 0, -0.25 * a), E(B[3], -0.25 * a, 0, 0); return; }
     E(B[1], 0.1 * sin(t * 1.5) - 0.75 * w - 0.55 * h + 0.35 * run, 0.35 * w - 0.4 * h, 0.06 * sin(t * 1.2) + 0.3 * w), E(B[2], 0.16 + 0.08 * sin(t * 1.5 + 1) - 0.6 * w - 0.6 * h, -0.35 * w + 0.4 * h, -0.06 * sin(t * 1.2) - 0.3 * w), E(B[3], 0.1 * sin(t * 1.9 - 1) + 0.22 * run - 0.12 * h, 0.16 * sin(t * 1.3), 0);
   } });
 };

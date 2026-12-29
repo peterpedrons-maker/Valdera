@@ -3,6 +3,7 @@ import { BZ, NOVOS_B } from "./baixada";
 import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
 import { FZ, NOVOS_F } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
+import { NOVOS_S, SZ } from "./salinas";
 import { HZ, NOVOS_H } from "./floresta";
 import { GZ, NOVOS_G } from "./ferrovale";
 import { ILHAS } from "./ilhas";
@@ -29,7 +30,43 @@ const f = (id: keyof typeof NOVOS_F, dx: number, dz: number, titulo: string, tex
 const a = (id: keyof typeof NOVOS_A, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_A[id][0] + dx, z: NOVOS_A[id][1] + dz + AZ, titulo, texto });
 const g = (id: keyof typeof NOVOS_G, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_G[id][0] + dx, z: NOVOS_G[id][1] + dz + GZ, titulo, texto });
 const h = (id: keyof typeof NOVOS_H, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_H[id][0] + dx, z: NOVOS_H[id][1] + dz + HZ, titulo, texto });
+const mr = (id: keyof typeof NOVOS_S, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_S[id][0] + dx, z: NOVOS_S[id][1] + dz + SZ, titulo, texto });
 export const NOTAS: Nota[] = [
+  // ---- Salinas Mortas
+  mr("marebaixa", 22, 13, "Mastro da maré", "A flecha está no zero. Embaixo, a giz: “preamar 6h12”. A data é de hoje."),
+  mr("marebaixa", -60, 13, "Navio da carreira", "Pronto pra sair, com a prancha descida. Passagem comprada antes daquela noite ainda vale."),
+  mr("marebaixa", -34, 4, "Banco virado pro oeste", "Todos os bancos da cidade olham pro mesmo lado."),
+  mr("pocodoce", 0, -7, "Poço Doce", "Duzentos e doze palmos. No fundo passa a última água doce, e ela não para pra ninguém."),
+  mr("pocodoce", 7, -7.6, "Os potes", "Cada um tem a marca da família. Um não tem marca: é de quem estiver de passagem."),
+  mr("pocodoce", -8, 20, "Cerca de remos", "Trinta e um remos. Ninguém pediu de volta."),
+  mr("bacia", 14, -11, "O último cais", "Tem um banco, com uma marca funda de quem ficou muito tempo sentado."),
+  mr("bacia", -9, 12, "Quem veio pedir", "Vieram com flor, com carta, com ameaça. Ela ouviu todos, e nenhum foi embora."),
+  mr("varal", 8, -2, "Quatrocentos e doze", "Alguém conta o peixe toda semana e risca na estaca. Os números não descem direito."),
+  mr("cais", -8, -4, "Argola", "Gasta de um lado só. Aqui amarrava o barco que chegava todo dia às quatro."),
+  mr("estaleiro", 8, -1, "Encomenda nº 88", "Paga adiantado. As costelas estão certas, e eles continuam martelando."),
+  mr("rampa", 8, -4, "Rampa", "Desceram um por um, em vinte minutos, com a água fugindo na frente."),
+  mr("tendal", 2, -4, "Pá fincada", "O sal que se tirava daqui em um ano. Levantou sozinho numa noite."),
+  mr("farol", 3, -6, "Instrução ao faroleiro", "“Não apagar.” Só isso. Sem até quando."),
+  mr("poita", 4, 3, "Quarenta e uma", "Todo capitão achou que era o navio dele que estava fugindo."),
+  mr("moinho", 0, -7, "Bomba", "Puxava água do mar pros tanques. Ainda puxa. Vem um barulho."),
+  mr("alfandega", 4, -5, "Livro de entrada", "Última linha: “o mar, saída, sem carga declarada”."),
+  mr("tanques", 2, -3, "Três cores", "Branco é pronto, verde é novo, e rosa é o que ninguém tem coragem de provar."),
+  mr("comboio", 8, -4, "Carga da Coroa", "O cocheiro virou a cabeça pra ouvir alguém. Ainda está ouvindo."),
+  mr("recife", 0, -5, "Recife Seco", "Debaixo de cada pedra tem uma toca, e do lado de cada toca um chapéu de concha, pendurado."),
+  mr("sino", 5, -3.6, "Sino da Maré", "Toca às seis e doze. Tiraram a corda no segundo ano. Continua tocando."),
+  mr("rosa", 4, -3, "Lagoa Rosa", "É só um bichinho que mora na salmoura, dizem. Pisca de volta se você piscar."),
+  mr("jangada", 5, 3, "Rede", "Cheia de nada, e pesada. Dois homens não levantam."),
+  mr("ilha", 4, -5, "Terra do padre", "“Daqui você não passa.” A marca do dedo dele está no chão, em volta da ilha inteira."),
+  mr("cristal", 2, -5, "Ponta de Cristal", "Cresce um dedo por ano, sempre pro norte."),
+  mr("costelas", -5, 3, "A costela", "Ninguém sabe o nome. Os pescadores tiravam o chapéu quando passava por baixo do barco."),
+  mr("navio", 7, -4, "O Boa Viagem", "Trezentos e dois a bordo. O contramestre ainda faz a chamada, e todos respondem."),
+  mr("funil", 0, 2, "Centro", "Aqui a última gota girou por quase uma hora. Tinha gente olhando, e ninguém falou nada."),
+  mr("vidro", 3, -4, "Onda Parada", "O raio caiu na onda quando ela já ia embora. Ela não teve tempo."),
+  mr("piramides", -3, -3, "Imposto", "Pesado, carimbado e à espera de transporte. O sal da Coroa não pode ser tocado, e avisa."),
+  mr("procissao", 4, -4, "Vinte e três", "Uma delas está limpa, sem pó nenhum. Alguém vem aqui."),
+  mr("nau", 5, -4, "Nau Capitânia", "O almirante mandou esperar a maré. Ele sabia. Esperar foi a única ordem que lhe ocorreu."),
+  mr("fenda", -2, -4, "Encoste o ouvido", "Longe, embaixo, água correndo. Ela sabe pra onde vai."),
+  mr("guarda", 0, -4, "Damas de companhia", "Estavam com ela na noite do cais. Ela pediu que ninguém fosse embora, e elas eram muito obedientes."),
   { x: 114, z: -337 + DZ, titulo: "A picada", texto: "Um trapo vermelho a cada tantos passos, pro norte. O marco de pedra é o número dois. Ontem ele estava do outro lado." },
   // ---- Floresta Funda
   h("marcozero", -11, 12, "Marco Zero", "Conferido todo dia, às seis. Nunca saiu do lugar. Os risquinhos são os dias."),

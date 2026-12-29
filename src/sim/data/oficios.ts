@@ -164,7 +164,7 @@ export const REGIOES: Regiao[] = [
   // Salinas Mortas: pedra e minério na encosta do fundo do mar, erva só na costa, na ilha e em volta do poço; lenha é casco velho
   ...R("salinas", SZ, "mineracao", "medio", [354, 40, 40, 5], [-340, 206, 40, 5], [-346, -110, 40, 5], [-226, -292, 44, 5], [110, -228, 44, 5], [-94, -200, 44, 5], [88, 270, 40, 4], [282, -284, 40, 4], [-240, 120, 44, 5]),
   ...R("salinas", SZ, "ervas", "medio", [330, 140, 50, 6], [310, 260, 46, 6], [-128, 84, 26, 5], [-236, -20, 40, 5], [330, -60, 44, 5]),
-  ...R("salinas", SZ, "lenhador", "medio", [330, 150, 60, 6], [336, -80, 56, 6], [300, 270, 50, 5]),
+  ...R("salinas", SZ, "lenhador", "medio", [330, 56, 40, 6], [336, -80, 50, 6], [316, 306, 32, 4]),
   // Floresta Funda: o melhor lugar aberto pra madeira e erva. Só se corta a que já está no chão: a de pé pode não gostar
   ...R("floresta", HZ, "lenhador", "medio", [130, 330, 60, 7], [-200, 200, 70, 8], [250, 170, 60, 7], [-260, 100, 60, 7], [100, -90, 60, 7], [-220, -120, 70, 7], [280, -200, 60, 7]),
   ...R("floresta", HZ, "ervas", "medio", [-110, 280, 60, 7], [40, 190, 60, 7], [-120, 100, 60, 7], [230, 80, 60, 7], [-200, -20, 60, 7], [130, -220, 60, 7], [-120, -200, 60, 6]),
