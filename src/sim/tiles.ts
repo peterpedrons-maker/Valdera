@@ -239,6 +239,7 @@ export class TileWorld {
   me: Walker & { path: [number, number][]; dir: [number, number]; atk: number; swing: number; dead: boolean; goal: (() => void) | null; reach: { x: number; z: number; r: number } | null };
   target: Mob | null = null;
   follow = true;
+  private finca = 0; // batendo em volta: ele só volta a ir sozinho até o alvo depois que o golpe cai (andar por conta própria continua livre)
   private isca: { m: Mob; t: number } | null = null; // quem vem vindo pela adaga: até chegar, o Ladino não corre atrás
   cds: Record<string, number> = {};
   gcd = 0;
@@ -845,6 +846,7 @@ export class TileWorld {
     this.ch.spendMp(mp);
     this.cds[id] = s.cd;
     if (!s.free) this.gcd = GCD;
+    if (s.kind === "ring") this.finca = 0.55;
     if (s.kind === "blink") delete this.st.root;
     B.onCast(this, id);
     if (s.power && !fuga) this.combatT = 6, (this.contra = true);
@@ -1767,7 +1769,7 @@ export class TileWorld {
     this.combatT = Math.max(0, this.combatT - dt);
     this.potCd = Math.max(0, this.potCd - dt);
     this.slowT = Math.max(0, this.slowT - dt);
-    this.gcd = Math.max(0, this.gcd - dt);
+    this.gcd = Math.max(0, this.gcd - dt), (this.finca = Math.max(0, this.finca - dt));
     const anda = dt * (1 + this.val("hino-tempestade")); // o Hino da Tempestade apressa as recargas
     for (const k of Object.keys(this.cds)) if ((this.cds[k] -= anda) <= 0) delete this.cds[k];
     for (const b of this.buffs) if (b.max < SEMPRE) b.t -= dt;
@@ -1857,7 +1859,7 @@ export class TileWorld {
       } else {
         m.t = 1;
         if (m.goal) this.arrive();
-        else if (this.target && this.follow && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
+        else if (this.target && this.follow && !this.finca && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
           const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
           if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
           else if ((this.presoT += dt) > 0.8) {
