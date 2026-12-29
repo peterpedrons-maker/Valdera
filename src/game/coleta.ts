@@ -1,3 +1,4 @@
+import { noPasso } from "../sim/data/passo";
 import * as THREE from "three";
 import type { Ponto } from "../sim/coleta";
 import { CAVERNA_X } from "../sim/data/faixas";
@@ -41,8 +42,8 @@ function veio(t: Tier, seed: number): Geo {
   for (let i = 0; i < 4; i++) p.push(pc(ico(0.05 + r() * 0.03), i === 1 ? a : pe, [-0.45 + i * 0.3, 0.04, 0.58 + r() * 0.12], { tex: 0, top: i === 1 ? b : pt }));
   return merge(p);
 }
-function arvore(t: Tier, seed: number): [Geo, Geo] {
-  const pinho = t === "baixo", q = pinho ? pine(seed) : oak(seed, "deep"), p: Geo[] = [], y = pinho ? 1.05 : 0.95, R = pinho ? 0.175 : 0.235;
+function arvore(t: Tier, seed: number, serra = false): [Geo, Geo] {
+  const pinho = t === "baixo" || serra, q = pinho ? pine(seed, serra ? "pinhoNeve" : undefined) : oak(seed, "deep"), p: Geo[] = [], y = pinho ? 1.05 : 0.95, R = pinho ? 0.175 : 0.235;
   // árvore de corte: alta, de tronco limpo e copa pequena. Assim a câmera vê o pano que alguém amarrou nela
   if (pinho) q.leaves.scale(0.62, 0.7, 0.62).translate(0, 2.5, 0), p.push(pc(cyl(0.1, 0.2, 3.7, 11), "#9a6c46", [0, 1.8, 0], { surf: SURF.casca, top: "#c4946a" }));
   else {
@@ -154,9 +155,9 @@ export class Coleta {
     this.folha.map = floraAtlas(), this.folha.alphaTest = 0.45, this.folha.alphaToCoverage = true;
   }
   private geo(p: Ponto): Geo[] {
-    const v = p.seed % 2, k = `${p.of}-${p.tier}-${v}`;
+    const v = p.seed % 2, serra = p.of === "lenhador" && noPasso(p.z), k = `${p.of}-${p.tier}-${v}${serra ? "-serra" : ""}`; // na serra de neve quem se corta é pinheiro
     let g = this.geos.get(k);
-    if (!g) this.geos.set(k, (g = p.of === "mineracao" ? [veio(p.tier, v + 1)] : p.of === "lenhador" ? arvore(p.tier, v + 3) : p.of === "pesca" ? [peixeGeo(p.tier), peixeGeo(p.tier, true)] : erva(p.tier, v + 1)));
+    if (!g) this.geos.set(k, (g = p.of === "mineracao" ? [veio(p.tier, v + 1)] : p.of === "lenhador" ? arvore(p.tier, v + 3, serra) : p.of === "pesca" ? [peixeGeo(p.tier), peixeGeo(p.tier, true)] : erva(p.tier, v + 1)));
     return g;
   }
   private malha(g: Geo, folha: boolean) {
