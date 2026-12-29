@@ -5,7 +5,6 @@ import { Online, nomeVale, useLinha } from "@/ui/Online";
 import logo from "@/assets/menu/logo.webp";
 import { sfx, unlockAudio } from "@/game/audio";
 import { musica } from "@/game/musica";
-import { caminho, instala, useInstalacao } from "@/instala";
 import { Som } from "@/ui/Som";
 import { Icon } from "@/ui/kit";
 import { Boneco, Escolhas } from "@/ui/Criador";
@@ -14,7 +13,6 @@ import { PAPEL, PAPEL_DE } from "@/sim/social/regras";
 import { PADRAO, nomeClasse, type Aparencia } from "@/sim/data/aparencia";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
 import { fighter } from "@/sim/prova";
-import { MONSTERS } from "@/sim/data/monsters";
 import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
 import { SKILLS, describe } from "@/sim/data/skills";
 import type { ClassId, Primary } from "@/sim/types";
@@ -22,7 +20,8 @@ import { chegada, escolhe } from "./mudanca";
 
 // Tela de início: capa pintada com o letreiro, e a criação de personagem com ele de pé no cenário da classe (ui/Palco.tsx).
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
-const FOES = Object.values(MONSTERS).filter((t) => t.map || t.boss || ["ratazana", "morcego", "aranha", "esqueleto"].includes(t.id));
+// o jogo é online: aventura sozinho e Campo de Prova ficam só pra quem faz e testa o jogo (`#teste`, usado por tools/abre-windows.mjs)
+const OFICINA = import.meta.env.DEV || location.hash === "#teste";
 const imgs = import.meta.glob("@/assets/menu/{heroi,rosto}-*.webp", { eager: true, import: "default", query: "?url" }) as Record<string, string>;
 const arte = (k: string) => Object.entries(imgs).find(([p]) => p.endsWith(`/${k}.webp`))![1];
 const NOMES: ClassId[] = ["guerreiro", "paladino", "barbaro", "ladino", "cacador", "mago", "clerigo", "bardo"];
@@ -88,7 +87,7 @@ export function Controls({ touch }: { touch: boolean }) {
 // o equipamento com que cada classe começa, pra vestir o boneco
 const NOVOS: Partial<Record<ClassId, CharacterData>> = {};
 const novo = (c: ClassId) => (NOVOS[c] ??= newCharacter("Novo", c));
-type Page = "online" | "home" | "create" | "cara" | "how" | "som" | "instala";
+type Page = "online" | "home" | "create" | "cara" | "som";
 export type Rede = { l: Linha; rev: number };
 // `linha` já vem ligada quando se volta do mundo online: cai direto na escolha de personagem
 export default function Start({ onStart, linha }: { onStart: (d: CharacterData, rede?: Rede) => void; linha?: Linha | null }) {
@@ -105,7 +104,6 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
   // trocou de corpo sem ter mexido em mais nada: vem a cara pensada pra ele
   const troca = (a: Aparencia) => { const de = PADRAO[cls][ap.fem ? 1 : 0]; if (a.fem !== ap.fem) setFem(a.fem), setCaras((q) => Object.fromEntries(Object.entries(q).filter(([, v]) => v.fem === a.fem))); poeCara(a.fem !== ap.fem && JSON.stringify(ap) === JSON.stringify(de) ? PADRAO[cls][a.fem ? 1 : 0] : a); };
   useLinha(L);
-  const inst = useInstalacao();
   const ok = online ? nomeVale(name) : name.trim().length >= 3;
   const go = (d: CharacterData) => {
     unlockAudio();
@@ -178,8 +176,6 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
       {page === "home" && !duas && (
         <nav className="menu">
           {chegada.boneco && <p className="chegou" role="status">O Aurem agora mora neste endereço. {chegada.boneco} veio junto. Se você tinha um atalho, troque por este.</p>}
-          {/* quem veio por convite, e nunca jogou, veio pelo online: ele vem na frente */}
-          {onde && !saved && <button className="plate main" onClick={abreOnline}>Jogar online<small>com seus amigos; crie a sua conta</small></button>}
           {saved && (
             <button className="plate main" onClick={() => go(saved)}>
               Continuar
@@ -188,33 +184,18 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
               </small>
             </button>
           )}
-          <button className={`plate${saved || onde ? "" : " main"}`} onClick={() => setPage("create")}>
-            {saved ? "Novo personagem" : "Começar aventura"}
-            {onde && !saved && <small>sozinho, sem conta</small>}
-          </button>
+          {onde && <button className={`plate${saved ? "" : " main"}`} onClick={abreOnline}>Jogar online{saved ? <small>com outras pessoas</small> : <small>entre ou crie a sua conta</small>}</button>}
+          {!onde && !saved && <p className="chegou">O Aurem é jogado online, por convite. Abra o link que você recebeu de quem cuida do servidor.</p>}
+          {OFICINA && <button className="plate" onClick={() => setPage("create")}>{saved ? "Novo personagem" : "Começar aventura"}</button>}
+          {OFICINA && <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>Campo de Prova</button>}
           {saved && (
-            <button className="plate" onClick={() => (setMuda(saved.ap ?? PADRAO[saved.cls][saved.cls === "cacador" ? 1 : 0]), setPage("cara"))}>
+            <button className="plate meia" onClick={() => (setMuda(saved.ap ?? PADRAO[saved.cls][saved.cls === "cacador" ? 1 : 0]), setPage("cara"))}>
               Mudar aparência
             </button>
           )}
-          {onde && saved && <button className="plate" onClick={abreOnline}>Jogar online<small>com outras pessoas</small></button>}
-          <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>
-            Campo de Prova
-            <small>lute com {FOES.length} monstros, {FOES.filter((t) => t.boss).length} deles chefes</small>
-          </button>
-          <button className="plate meia" onClick={() => setPage("how")}>
-            Como jogar
-          </button>
-          <button className="plate meia" onClick={() => setPage("som")}>
+          <button className={`plate${saved ? " meia" : ""}`} onClick={() => setPage("som")}>
             Som
           </button>
-          {!inst.app && (
-            <button className="plate" onClick={() => void instala().then((ok) => ok || setPage("instala"))}>
-              Instalar o jogo
-              <small>vira um aplicativo e abre sem internet</small>
-            </button>
-          )}
-          {inst.k !== null && <p className="baixou" role="status">{inst.k < 1 ? `Guardando o jogo no aparelho: ${Math.floor(inst.k * 100)}%` : "Pronto: já dá pra jogar sem internet"}</p>}
         </nav>
       )}
 
@@ -228,29 +209,7 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
         </section>
       )}
 
-      {page === "instala" && (
-        <section className="box mpanel instala">
-          <h2>Instalar o jogo</h2>
-          <p className="epithet">{caminho().onde}</p>
-          <ol>{caminho().passos.map((p) => <li key={p}>{p}</li>)}</ol>
-          {caminho().aviso && <p>{caminho().aviso}</p>}
-          <button className="plate" onClick={back}>
-            Voltar
-          </button>
-        </section>
-      )}
-
       {page === "online" && L && <Online l={L} volta={back} novo={() => (setName(""), setPage("create"))} entra={(q) => entra(q.id)} />}
-
-      {page === "how" && (
-        <section className="box mpanel">
-          <h2>Como jogar</h2>
-          <Controls touch={matchMedia("(pointer: coarse)").matches} />
-          <button className="plate" onClick={back}>
-            Voltar
-          </button>
-        </section>
-      )}
 
       {page === "cara" && saved && muda && (
         <>
