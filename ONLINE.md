@@ -27,6 +27,27 @@ O jogo publicado continua sendo de um jogador só. Esta é a base do online, que
 - O botão "Jogar online" **só aparece** pra quem abriu um convite (ou rodando na própria máquina). Sem servidor, ninguém vê botão quebrado.
 - O personagem do online e o de um jogador só **não se misturam**: um não lê nem grava o save do outro, e o armazém do online viaja com o personagem.
 
+## Contas
+
+Pensado pra um grupo de amigos, sem serviço pago e sem guardar dado pessoal de ninguém (não se pede e-mail).
+
+- **Login e senha**, dentro do jogo. Do banco só se tira o resumo embaralhado da senha.
+- **Convite**: aberto pra fora, o servidor só cria conta com um código (`VALDERA_CONTAS=livre` desliga). O link do convite já traz o endereço e o código: `#servidor=wss://…&convite=ABCD-2345`. Vale 14 dias e tantas vagas quantas o dono quiser.
+- **Código de recuperação**: aparece uma vez, ao criar a conta. Esqueceu a senha, é com ele que se escolhe outra. Usou, sai um novo. Trocar a senha derruba quem estava com a conta aberta.
+- **Perdeu a senha e o código**: só o dono do servidor resolve, com `npm run dono libera <login>`.
+- `npm run dono` lista tudo: convite, convites, cancela, contas, libera, bloqueia, desbloqueia. Funciona com o servidor aberto.
+
+## A luta com vários jogadores (`Arena`, em `src/sim/tiles.ts`)
+
+O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos (monstros, corpos, avisos no chão, renascimento) mora na `Arena`; alvo, recargas, reforços e vida moram no `TileWorld` de cada jogador.
+
+- Quem faz as contas de um monstro é o mundo do jogador que ele persegue. Ele muda de alvo pelo ódio (dano, cura, provocação), como já era no grupo.
+- Golpe marcado no chão acerta **todo mundo** que ficou nele, cada um com a sua defesa.
+- O saque e a experiência são de quem mais bateu e do grupo dele.
+- Jogador não tranca o caminho de jogador. Monstro tranca, e não entra em cima de ninguém.
+- Fúria de chefe continua se ele troca de alvo no meio, e pega todo mundo que está na briga.
+- `npm run arena` é a prova. **Mudou `tiles.ts`, `bicho.ts` ou `mec-chefe.ts`: rode.**
+
 ## Regras que não mudam
 
 - **Senha e chave nunca vão pro banco nem pro registro**: só o resumo delas.

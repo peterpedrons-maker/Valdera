@@ -5,7 +5,8 @@ import type { Guardado } from "../src/sim/social/central";
 
 // O BANCO. Um arquivo só (SQLite, que já vem no Node). Tudo o que fala com ele passa por aqui: trocar por PostgreSQL mais tarde é reescrever este arquivo.
 // Nada de texto do jogador dentro do comando: sempre por parâmetro.
-export interface LinhaConta { id: string; login: string; senha: string; sal: string }
+export interface LinhaConta { id: string; login: string; senha: string; sal: string; resgate: string | null; bloqueada: string | null }
+export interface LinhaConvite { codigo: string; usos: number; ate: number; nota: string }
 export interface LinhaBoneco { id: string; conta: string; nome: string; cls: ClassId; nv: number; rev: number; dados: string }
 export class Banco {
   private db: DatabaseSync;
@@ -16,16 +17,37 @@ export class Banco {
       CREATE TABLE IF NOT EXISTS chaves (resumo TEXT PRIMARY KEY, conta TEXT NOT NULL REFERENCES contas(id) ON DELETE CASCADE, ate INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS bonecos (id TEXT PRIMARY KEY, conta TEXT NOT NULL REFERENCES contas(id), nome TEXT NOT NULL, chave TEXT NOT NULL UNIQUE, cls TEXT NOT NULL, nv INTEGER NOT NULL, rev INTEGER NOT NULL, dados TEXT NOT NULL, apagado INTEGER);
       CREATE INDEX IF NOT EXISTS bonecos_conta ON bonecos(conta);
-      CREATE TABLE IF NOT EXISTS mundo (nome TEXT PRIMARY KEY, dados TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS mundo (nome TEXT PRIMARY KEY, dados TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS convites (codigo TEXT PRIMARY KEY, usos INTEGER NOT NULL, ate INTEGER NOT NULL, nota TEXT NOT NULL);`);
+    // banco feito antes do resgate e do bloqueio: ganha as colunas sem perder nada
+    const tem = new Set((this.db.prepare("PRAGMA table_info(contas)").all() as { name: string }[]).map((q) => q.name));
+    for (const c of ["resgate", "bloqueada", "convite"]) if (!tem.has(c)) this.db.exec(`ALTER TABLE contas ADD COLUMN ${c} TEXT`);
   }
   // tudo ou nada: se `f` falhar no meio, nada fica gravado
   junto<T>(f: () => T): T {
     this.db.exec("BEGIN IMMEDIATE");
     try { const r = f(); this.db.exec("COMMIT"); return r; } catch (e) { this.db.exec("ROLLBACK"); throw e; }
   }
-  conta(login: string) { return this.db.prepare("SELECT id, login, senha, sal FROM contas WHERE login = ?").get(login) as LinhaConta | undefined; }
-  contaPorId(id: string) { return this.db.prepare("SELECT id, login, senha, sal FROM contas WHERE id = ?").get(id) as LinhaConta | undefined; }
-  criaConta(c: LinhaConta) { return this.db.prepare("INSERT OR IGNORE INTO contas (id, login, senha, sal, criada) VALUES (?, ?, ?, ?, ?)").run(c.id, c.login, c.senha, c.sal, Date.now()).changes === 1; }
+  conta(login: string) { return this.db.prepare("SELECT id, login, senha, sal, resgate, bloqueada FROM contas WHERE login = ?").get(login) as LinhaConta | undefined; }
+  contaPorId(id: string) { return this.db.prepare("SELECT id, login, senha, sal, resgate, bloqueada FROM contas WHERE id = ?").get(id) as LinhaConta | undefined; }
+  // conta e convite na mesma tacada: dois usando o último uso ao mesmo tempo, só um entra
+  criaConta(c: Omit<LinhaConta, "bloqueada">, convite: string | null): "ok" | "login" | "convite" {
+    return this.junto(() => {
+      if (this.conta(c.login)) return "login";
+      if (convite !== null && this.db.prepare("UPDATE convites SET usos = usos - 1 WHERE codigo = ? AND usos > 0 AND ate > ?").run(convite, Date.now()).changes !== 1) return "convite";
+      this.db.prepare("INSERT INTO contas (id, login, senha, sal, criada, resgate, convite) VALUES (?, ?, ?, ?, ?, ?, ?)").run(c.id, c.login, c.senha, c.sal, Date.now(), c.resgate, convite);
+      return "ok";
+    });
+  }
+  // senha nova derruba todas as entradas antigas: quem estava com a conta aberta em outro lugar sai
+  poeSenha(id: string, senha: string, sal: string, resgate?: string) { this.junto(() => { this.db.prepare("UPDATE contas SET senha = ?, sal = ?, resgate = COALESCE(?, resgate) WHERE id = ?").run(senha, sal, resgate ?? null, id); this.db.prepare("DELETE FROM chaves WHERE conta = ?").run(id); }); }
+  poeResgate(id: string, resgate: string) { this.db.prepare("UPDATE contas SET resgate = ? WHERE id = ?").run(resgate, id); }
+  bloqueia(id: string, porque: string | null) { this.junto(() => { this.db.prepare("UPDATE contas SET bloqueada = ? WHERE id = ?").run(porque, id); if (porque !== null) this.db.prepare("DELETE FROM chaves WHERE conta = ?").run(id); }); }
+  bloqueadas() { return new Map((this.db.prepare("SELECT id, bloqueada FROM contas WHERE bloqueada IS NOT NULL").all() as { id: string; bloqueada: string }[]).map((q) => [q.id, q.bloqueada])); }
+  contas() { return this.db.prepare("SELECT c.login, c.criada, c.bloqueada, c.convite, GROUP_CONCAT(b.nome || ' ' || b.nv, ', ') AS bonecos FROM contas c LEFT JOIN bonecos b ON b.conta = c.id AND b.apagado IS NULL GROUP BY c.id ORDER BY c.criada").all() as { login: string; criada: number; bloqueada: string | null; convite: string | null; bonecos: string | null }[]; }
+  poeConvite(c: LinhaConvite) { this.db.prepare("INSERT INTO convites (codigo, usos, ate, nota) VALUES (?, ?, ?, ?)").run(c.codigo, c.usos, c.ate, c.nota); }
+  convites() { return this.db.prepare("SELECT codigo, usos, ate, nota FROM convites WHERE usos > 0 AND ate > ? ORDER BY ate").all(Date.now()) as unknown as LinhaConvite[]; }
+  tiraConvite(codigo: string) { return this.db.prepare("DELETE FROM convites WHERE codigo = ?").run(codigo).changes === 1; }
   // da chave de entrada só fica o resumo: quem ler o banco não entra na conta de ninguém
   poeChave(resumo: string, conta: string, ate: number) { this.db.prepare("DELETE FROM chaves WHERE ate < ?").run(Date.now()), this.db.prepare("INSERT INTO chaves (resumo, conta, ate) VALUES (?, ?, ?)").run(resumo, conta, ate); }
   chave(resumo: string) { return (this.db.prepare("SELECT conta FROM chaves WHERE resumo = ? AND ate > ?").get(resumo, Date.now()) as { conta: string } | undefined)?.conta; }

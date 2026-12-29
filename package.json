@@ -15,6 +15,7 @@
     "arena": "node tools/confere-arena.mjs",
     "preview": "vite preview",
     "servidor": "node --no-warnings tools/servidor.mjs",
+    "dono": "node --no-warnings tools/servidor.mjs --dono",
     "online": "tsc -p servidor/tsconfig.json && node --no-warnings tools/servidor.mjs --confere"
   },
   "dependencies": {

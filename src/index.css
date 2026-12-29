@@ -172,8 +172,12 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .base .alert { grid-column: 1 / -1; margin: 0; background: #5a1a12f0; }
 
 /* online: conta e lista de personagens */
-.mpanel.entrar { width: min(400px, calc(100vw - 24px)); }
+.p-online:not(.p-create) { --lw: min(400px, 78vw, 34vh); }
+.mpanel.entrar { width: min(400px, calc(100vw - 24px)); gap: 10px; max-height: calc(100% - var(--lw) * 0.481 - clamp(10px, 4vh, 44px) - 20px); }
+.entrar input { padding: 9px 12px; }
+@media (max-height: 780px) and (orientation: landscape) { .p-online:not(.p-create) .logo { display: none; } .mpanel.entrar { top: 14px; max-height: calc(100% - 28px); } }
 .entrar label { display: grid; gap: 5px; font-weight: 700; color: var(--gold); }
+.codigo { display: block; padding: 14px 8px; text-align: center; font: 700 clamp(17px, 4.6vw, 24px)/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.04em; color: #ffe9a8; background: #0b0807; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; user-select: text; -webkit-user-select: text; }
 .lista .scroll { gap: 10px; }
 .lista ul { display: grid; gap: 7px; padding: 2px; }
 .lista li button { width: 100%; display: grid; gap: 3px; padding: 10px 14px; text-align: left; background: #120d0ab0; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; font: 700 19px/1.1 var(--serif); color: #d8c7a4; }

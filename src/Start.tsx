@@ -1,7 +1,7 @@
 import { MECANICAS } from "@/sim/data/mecanicas";
 import { useEffect, useMemo, useState } from "react";
 import { Linha, endereco } from "@/rede/linha";
-import { Online, nomeVale } from "@/ui/Online";
+import { Online, nomeVale, useLinha } from "@/ui/Online";
 import logo from "@/assets/menu/logo.webp";
 import { sfx, unlockAudio } from "@/game/audio";
 import { musica } from "@/game/musica";
@@ -103,6 +103,7 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
   const ap = caraDe(cls), poeCara = (a: Aparencia) => setCaras((q) => ({ ...q, [cls]: a }));
   // trocou de corpo sem ter mexido em mais nada: vem a cara pensada pra ele
   const troca = (a: Aparencia) => { const de = PADRAO[cls][ap.fem ? 1 : 0]; if (a.fem !== ap.fem) setFem(a.fem), setCaras((q) => Object.fromEntries(Object.entries(q).filter(([, v]) => v.fem === a.fem))); poeCara(a.fem !== ap.fem && JSON.stringify(ap) === JSON.stringify(de) ? PADRAO[cls][a.fem ? 1 : 0] : a); };
+  useLinha(L);
   const inst = useInstalacao();
   const ok = online ? nomeVale(name) : name.trim().length >= 3;
   const go = (d: CharacterData) => {

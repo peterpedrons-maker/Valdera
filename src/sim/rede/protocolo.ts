@@ -6,7 +6,7 @@ import type { ClassId, EquipSlot, ItemInstance } from "../types";
 
 // PROTOCOLO DO ONLINE (ONLINE.md). O que viaja entre o jogo e o servidor, em JSON por WebSocket. O jogo manda `DoJogo`, o servidor manda `DoServidor`.
 // Regra: o que chega do jogo é um pedido, nunca um fato. Quem lê aqui confere tipo, tamanho e limite antes de usar.
-export const VERSAO = 1; // muda quando o jogo antigo deixa de entender o servidor
+export const VERSAO = 2; // muda quando o jogo antigo deixa de entender o servidor
 export const PASSO_MS = 100; // de quanto em quanto tempo saem as posições
 export const VISTA = 26; // até quantos quadrados se enxerga outro jogador
 export const VEL_MAX = 11; // quadrados por segundo: a montaria mais rápida com folga. Acima disso o servidor puxa de volta
@@ -21,7 +21,9 @@ export type Passo = [id: string, x: number, z: number, lado: number, anda: 0 | 1
 
 export type DoJogo =
   | { t: "oi"; versao: number }
-  | { t: "conta.cria" | "conta.entra"; login: string; senha: string } | { t: "conta.volta"; chave: string } | { t: "conta.sai" }
+  | { t: "conta.cria"; login: string; senha: string; convite?: string } | { t: "conta.entra"; login: string; senha: string } | { t: "conta.volta"; chave: string } | { t: "conta.sai" }
+  | { t: "conta.resgata"; login: string; codigo: string; senha: string } // esqueceu a senha: o código que apareceu ao criar a conta
+  | { t: "conta.senha"; atual: string; senha: string } | { t: "conta.codigo"; senha: string } // trocar a senha; pedir um código de resgate novo
   | { t: "boneco.cria"; nome: string; cls: ClassId; ap?: Aparencia } | { t: "boneco.apaga"; id: string; nome: string } | { t: "boneco.entra"; id: string } | { t: "boneco.sai" }
   | { t: "ando"; mapa: string; x: number; z: number; lado: number; anda: boolean; golpe: number; montaria: string | null; lugar: string; cidade: boolean; hp: number; mp: number }
   | { t: "guarda"; rev: number; d: CharacterData } // só no servidor de ensaio: ver ONLINE.md
@@ -29,9 +31,9 @@ export type DoJogo =
   | { t: "ping"; n: number };
 
 export type DoServidor =
-  | { t: "oi"; versao: number; ensaio: boolean }
+  | { t: "oi"; versao: number; ensaio: boolean; convite: boolean } // convite: só cria conta quem tem um
   | { t: "erro"; de: string; texto: string }
-  | { t: "conta"; chave: string; login: string; bonecos: Boneco[] } | { t: "fora"; texto: string }
+  | { t: "conta"; chave: string; login: string; bonecos: Boneco[]; resgate?: string } | { t: "fora"; texto: string }
   | { t: "dentro"; eu: string; rev: number; d: CharacterData; hora: number }
   | { t: "bolsa"; rev: number; gold: number; inv: CharacterData["inv"]; uidSeq: number } // a mochila mudou lá: o jogo troca a dele por esta
   | { t: "rev"; rev: number }
@@ -60,7 +62,9 @@ export function pedidoVale(p: unknown): p is Pedido {
   return Object.entries(FORMA[p.t as Pedido["t"]]).every(([k, f]) => f(p[k]));
 }
 const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {
-  oi: (m) => num(m.versao, 0, 1e6), "conta.cria": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.entra": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.volta": (m) => txt(m.chave, 128), "conta.sai": () => true,
+  oi: (m) => num(m.versao, 0, 1e6), "conta.cria": (m) => txt(m.login, 64) && txt(m.senha, 1024) && (m.convite === undefined || txt(m.convite, 40)),
+  "conta.resgata": (m) => txt(m.login, 64) && txt(m.codigo, 40) && txt(m.senha, 1024), "conta.senha": (m) => txt(m.atual, 1024) && txt(m.senha, 1024), "conta.codigo": (m) => txt(m.senha, 1024),
+  "conta.entra": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.volta": (m) => txt(m.chave, 128), "conta.sai": () => true,
   "boneco.cria": (m) => txt(m.nome, 40) && typeof m.cls === "string" && tem(CLASSES, m.cls) && (m.ap === undefined || aparenciaVale(m.ap)), "boneco.apaga": (m) => id(m.id) && nome(m.nome), "boneco.entra": (m) => id(m.id), "boneco.sai": () => true,
   ando: (m) => txt(m.mapa, 24) && num(m.x, -4000, 4000) && num(m.z, -4000, 4000) && num(m.lado, -100, 100) && bool(m.anda) && num(m.golpe, 0, 1e9) && (m.montaria === null || txt(m.montaria, 40)) && txt(m.lugar, 60) && bool(m.cidade) && num(m.hp, 0, 1e7) && num(m.mp, 0, 1e7),
   guarda: (m) => num(m.rev, 0, 1e12) && obj(m.d), social: (m) => pedidoVale(m.p), "barraca.ve": (m) => id(m.id), ping: (m) => num(m.n, 0, 1e12),

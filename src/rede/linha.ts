@@ -4,22 +4,27 @@ import type { CharacterData } from "@/sim/character";
 // A LINHA COM O SERVIDOR (ONLINE.md). Abre, fala, mede o ping e, quando a internet cai, volta sozinha pro mesmo lugar com o mesmo personagem.
 // Não sabe nada de jogo: quem ouve decide o que fazer com cada mensagem.
 export type Estado = "fora" | "ligando" | "ligada" | "caiu";
-const CHAVE = "valdera-conta", ONDE = "valdera-servidor", ESPERAS = [1, 2, 3, 5, 8, 12, 15], DESISTE = 40; // segundos entre as tentativas de voltar
+const CHAVE = "valdera-conta", ONDE = "valdera-servidor", CONVITE = "valdera-convite", ESPERAS = [1, 2, 3, 5, 8, 12, 15], DESISTE = 40; // segundos entre as tentativas de voltar
 const guarda = (k: string, v: string | null) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* navegador sem armazenamento: entra com a senha toda vez */ } };
 const le = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
-// o endereço do servidor: o que vem no convite (#servidor=wss://…) fica guardado; na própria máquina, o servidor de ensaio
+// o endereço do servidor: o que vem no convite (#servidor=wss://…&convite=…) fica guardado; na própria máquina, o servidor de ensaio
 export function endereco(): string | null {
-  const m = /[#&]servidor=([^&]+)/.exec(location.hash);
+  const m = /[#&]servidor=([^&]+)/.exec(location.hash), c = /[#&]convite=([\w-]{4,20})/.exec(location.hash);
+  if (c) guarda(CONVITE, c[1]);
   if (m) try { const u = new URL(decodeURIComponent(m[1])), casa = ["localhost", "127.0.0.1"].includes(u.hostname); if (u.protocol === "wss:" || (u.protocol === "ws:" && casa)) guarda(ONDE, u.href), history.replaceState(null, "", location.pathname + location.search); } catch { /* convite estragado: fica como estava */ }
   return le(ONDE) ?? (["localhost", "127.0.0.1"].includes(location.hostname) && import.meta.env.DEV ? "ws://127.0.0.1:8787" : null);
 }
+
+export const conviteGuardado = () => le(CONVITE) ?? "";
 
 export class Linha {
   estado: Estado = "fora";
   bonecos: Boneco[] = [];
   login = "";
   ensaio = false;
+  convite = false; // o servidor só deixa criar conta com convite
+  resgate: string | null = null; // o código de recuperação que acabou de sair: a tela mostra uma vez e esquece
   ping = 0; // milissegundos de ida e volta, média das últimas medidas
   eu: string | null = null; // o personagem que está no mundo
   erro = ""; // por que caiu de vez
@@ -49,12 +54,13 @@ export class Linha {
   }
   private chegou(m: DoServidor) {
     if (m.t === "oi") {
-      this.ensaio = m.ensaio;
+      (this.ensaio = m.ensaio), (this.convite = m.convite);
       if (this.chave) this.manda({ t: "conta.volta", chave: this.chave });
       else this.muda("ligada");
       clearInterval(this.relogio), (this.relogio = window.setInterval(() => this.manda({ t: "ping", n: Math.round(performance.now()) }), 4000));
     } else if (m.t === "conta") {
       guarda(CHAVE, m.chave), (this.login = m.login), (this.bonecos = m.bonecos), (this.tenta = 0);
+      if (m.resgate) (this.resgate = m.resgate), guarda(CONVITE, null);
       // caiu com alguém no mundo: entra de novo com ele, sem perguntar
       if (this.eu) return this.manda({ t: "boneco.entra", id: this.eu });
       this.muda("ligada");
@@ -83,10 +89,11 @@ export class Linha {
     this.muda("fora");
   }
   desliga() { this.larga(""); }
-  saiDaConta() { this.manda({ t: "conta.sai" }), guarda(CHAVE, null), (this.login = ""), (this.bonecos = []), this.larga(""); }
+  viuResgate() { (this.resgate = null), this.muda(); }
+  saiDaConta() { (this.resgate = null), this.manda({ t: "conta.sai" }), guarda(CHAVE, null), (this.login = ""), (this.bonecos = []), this.larga(""); }
   saiDoMundo() { this.eu = null; this.manda({ t: "boneco.sai" }); }
   // um pedido que responde uma vez só: ou a lista de personagens, ou o erro dele
-  pede(m: Extract<DoJogo, { t: "conta.cria" | "conta.entra" | "boneco.cria" | "boneco.apaga" }>): Promise<string | null> {
+  pede(m: Extract<DoJogo, { t: "conta.cria" | "conta.entra" | "conta.resgata" | "conta.senha" | "conta.codigo" | "boneco.cria" | "boneco.apaga" }>): Promise<string | null> {
     return new Promise((ok) => {
       const fim = (r: string | null) => (clearTimeout(t), tira(), larga(), ok(r)), t = setTimeout(() => fim("O servidor demorou pra responder."), 12e3);
       const tira = this.ouve((x) => (x.t === "conta" ? fim(null) : x.t === "erro" && x.de === m.t && fim(x.texto))), larga = this.olha(() => this.estado === "fora" && fim(this.erro || "A ligação caiu."));
