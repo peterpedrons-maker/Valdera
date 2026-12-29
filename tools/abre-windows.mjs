@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 const [url, cls = "guerreiro", mapa = "vale"] = process.argv.slice(2);
 mkdirSync("teste", { recursive: true });
-await build({ stdin: { contents: `import { newCharacter, saveCharacter } from "./src/sim/character.ts"; import { FLOORS, PORTALS } from "./src/sim/data/caves.ts"; import { MONSTERS } from "./src/sim/data/monsters.ts"; import { SKILL } from "./src/sim/data/skills.ts"; export const golpes = (c) => Object.values(SKILL).filter((s) => (s.cls === c || !s.cls) && !s.soon && s.kind !== "passive").map((s) => s.id); export const andares = FLOORS.filter((f) => f.id !== "prova").map((f) => [f.id, FLOORS.indexOf(f), PORTALS.find((p) => p.dir === "down" && p.floor === FLOORS.indexOf(f)).to]); export const chefes = Object.keys(MONSTERS).filter((k) => MONSTERS[k].boss); export function salva(c, m) { const q = newCharacter("Teste", c); q.mapa = m; saveCharacter(q); }`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: "teste/save.mjs", alias: { "@": resolve("src") }, loader: { ".webp": "empty", ".png": "empty" }, logLevel: "error" });
+await build({ stdin: { contents: `import { newCharacter, saveCharacter } from "./src/sim/character.ts"; import { FLOORS, PORTALS } from "./src/sim/data/caves.ts"; import { MONSTERS } from "./src/sim/data/monsters.ts"; import { SKILL } from "./src/sim/data/skills.ts"; import { MONTARIAS } from "./src/sim/data/montarias.ts"; export const montarias = MONTARIAS.map((m) => m.id); export const golpes = (c) => Object.values(SKILL).filter((s) => (s.cls === c || !s.cls) && !s.soon && s.kind !== "passive").map((s) => s.id); export const andares = FLOORS.filter((f) => f.id !== "prova").map((f) => [f.id, FLOORS.indexOf(f), PORTALS.find((p) => p.dir === "down" && p.floor === FLOORS.indexOf(f)).to]); export const chefes = Object.keys(MONSTERS).filter((k) => MONSTERS[k].boss); export function salva(c, m) { const q = newCharacter("Teste", c); q.mapa = m; saveCharacter(q); }`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: "teste/save.mjs", alias: { "@": resolve("src") }, loader: { ".webp": "empty", ".png": "empty" }, logLevel: "error" });
 const guarda = {};
 globalThis.localStorage = { getItem: (k) => guarda[k] ?? null, setItem: (k, v) => void (guarda[k] = String(v)), removeItem: (k) => void delete guarda[k] };
 const dados = await import(pathToFileURL(resolve("teste/save.mjs")).href), alto = mapa === "habilidades", prova = alto || mapa === "chefes";
@@ -77,7 +77,23 @@ else if (q.fora && alto) {
     if (q.caiu || erros.length) break;
     console.log("chefe", id);
   }
-else if (q.fora) await espera(12000), (q = await ve()); // e joga um pouco
+else if (q.fora) {
+  await espera(9000), (q = await ve()); // joga um pouco, e monta em cada uma das montarias
+  if (!q.caiu && !erros.length) {
+    const r = await p.evaluate(async (ids) => {
+      const G = window.__game, W = G.world, espera = async (f, ms = 25000) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await new Promise((k) => setTimeout(k, 60)); return f(); }, nao = [];
+      G.ch.d.montarias = ids;
+      for (const id of ids) {
+        G.escolheMontaria(id), W.apeia(), (W.combatT = 0), (W.target = null), W.mobs.forEach((m) => (m.angry = false)), G.montaria();
+        if (!(await espera(() => W.montado?.id === id))) { nao.push(id); continue; }
+        await new Promise((k) => setTimeout(k, 500)), G.montaria();
+      }
+      return nao;
+    }, dados.montarias);
+    console.log("montarias:", dados.montarias.length - r.length, "de", dados.montarias.length), (q = await ve());
+    if (r.length) erros.push("não montou: " + r.join(", "));
+  }
+}
 // o retrato do canto e a janela do personagem: uma foto vazia tem 2 mil letras, uma com gente dentro passa de 20 mil
 if (q.fora && !q.caiu) { const r = await p.evaluate(() => window.__game.portrait.length); console.log("retrato:", r); if (r < 6000) erros.push("o retrato do personagem saiu vazio"); }
 await p.screenshot({ path: `teste/${cls}-${mapa}.png`, timeout: 60000 }).catch(() => {});
