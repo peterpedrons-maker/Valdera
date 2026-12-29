@@ -149,14 +149,17 @@ const gargula = (): Def => {
 // ================================================================= Sineiro de Gelo: o sino que ele tocava gelou em volta dele
 const sineiro = (): Def => {
   const BZ = "#b8853c", BZD = "#6a4420", BZL = "#ecc678", HB = "#5a6e8c", HD = "#2c3a54", HL = "#a4bcd4";
-  const braco = (s: number): Bone => { const a: V3 = [0.17 * s, 1.13, 0.0], q = curva([a, [0.33 * s, 1.0, 0.08], [0.35 * s, 0.98, 0.28], [0.24 * s, 1.08, 0.44]], 9), m = q[9]; return { at: a, parent: 0, prims: [
-    forma(q.map((v, i) => [...v, 0.062 + i * 0.004, 0.062 + i * 0.002, 0.062 + i * 0.014]), HB, 0.02, { rel: (t, u) => 0.007 * sin(u * 5 + t * 8), folga: 0.01, cor: (t, u) => (t > 0.94 ? HL : sin(u * 5 + t * 8) < -0.8 ? HD : undefined) }), paint(ell([m[0], m[1] - 0.05, m[2] + 0.07], [0.06, 0.09, 0.05], "#101828")),
+  // braço em dois ossos: ombro e cotovelo. O antebraço leva a mão e o que ela segura
+  const braco = (s: number): [Bone, Bone] => { const a: V3 = [0.17 * s, 1.13, 0.0], q = curva([a, [0.33 * s, 1.0, 0.08], [0.35 * s, 0.98, 0.28], [0.24 * s, 1.08, 0.44]], 9), m = q[9], manga = (de: number, ate: number): Prim => forma(q.slice(de, ate).map((v, k) => { const i = k + de; return [...v, 0.062 + i * 0.004, 0.062 + i * 0.002, 0.062 + i * 0.014]; }), HB, 0.02, { rel: (t, u) => 0.007 * sin(u * 5 + (de + t * (ate - de - 1)) * 0.9), folga: 0.01, cor: (t, u) => (ate > 9 && t > 0.88 ? HL : sin(u * 5 + (de + t * (ate - de - 1)) * 0.9) < -0.8 ? HD : undefined) }); return [{ at: a, parent: 0, prims: [
+manga(0, 6), pingo([q[4][0], q[4][1] - 0.06, q[4][2]], 0.14, 0.02, s),
+  ] }, { at: q[5], parent: s > 0 ? 1 : 2, prims: [
+    manga(5, 10), paint(ell([m[0], m[1] - 0.05, m[2] + 0.07], [0.06, 0.09, 0.05], "#101828")),
     ...tubo([[q[8][0], q[8][1] + 0.01, q[8][2]], [m[0], m[1] + 0.01, m[2] + 0.07]], 2, () => 0.036, "#a8d8ee", 0.01), ...[-1, 0, 1, 2].flatMap((i) => tubo([[m[0] + i * 0.017 * s, m[1] - 0.005, m[2] + 0.06], [m[0] + i * 0.03 * s, m[1] - 0.005, m[2] + 0.13], [m[0] + i * 0.03 * s, m[1] - 0.06, m[2] + 0.17]], 4, (t) => 0.021 * (1 - 0.7 * t), GL, 0.004)),
-    pingo([q[4][0], q[4][1] - 0.06, q[4][2]], 0.14, 0.02, s), pingo([q[6][0], q[6][1] - 0.07, q[6][2]], 0.1, 0.016),
+    pingo([q[6][0], q[6][1] - 0.07, q[6][2]], 0.1, 0.016),
     // na direita, a sineta de chamar; na esquerda, a corda cortada
     ...(s < 0 ? [cone([m[0], m[1] - 0.02, m[2] + 0.12], [m[0], m[1] - 0.14, m[2] + 0.13], 0.014, 0.014, "#7a5436", 0.003), forma([[m[0], m[1] - 0.13, m[2] + 0.13, 0.022, 0.022, 0.022], [m[0], m[1] - 0.17, m[2] + 0.13, 0.052, 0.052, 0.052], [m[0], m[1] - 0.25, m[2] + 0.13, 0.066, 0.066, 0.066], [m[0], m[1] - 0.29, m[2] + 0.13, 0.088, 0.088, 0.088]], BZ, 0.004, { up: FR, cor: (t) => (t > 0.9 ? BZL : undefined) }), ell([m[0], m[1] - 0.31, m[2] + 0.13], [0.022, 0.026, 0.022], BZD, 0.004)]
       : [...tubo([[m[0], m[1] + 0.16, m[2] + 0.12], [m[0], m[1], m[2] + 0.13], [m[0] + 0.02, m[1] - 0.2, m[2] + 0.14], [m[0] - 0.02, m[1] - 0.42, m[2] + 0.1]], 9, () => 0.021, "#c8b088", 0.006), ...[-1, 0, 1].map((i) => cone([m[0] - 0.02, m[1] - 0.41, m[2] + 0.1], [m[0] - 0.02 + i * 0.03, m[1] - 0.52, m[2] + 0.1], 0.012, 0.004, "#e0cca4", 0.006))]),
-  ] }; };
+  ] }]; };
   const badalo: Bone = { at: [0, 0.56, 0], parent: 0, prims: [cone([0, 0.56, 0], [0, 0.2, 0], 0.022, 0.026, "#4a4e5a", 0.004), ell([0, 0.13, 0], [0.085, 0.095, 0.085], "#5e6472", 0.01), ell([0, 0.05, 0], [0.04, 0.04, 0.04], "#4a4e5a", 0.01), ...ponta([0, 0.06, 0], [0, -0.05, 0], 0.03, 0, GC)] };
   const boca = (t: number) => t < 0.1;
   return thing([
@@ -175,11 +178,13 @@ const sineiro = (): Def => {
     // canga de madeira do campanário ainda presa nas costas, com neve em cima
     cone([-0.36, 1.13, -0.15], [0.36, 1.13, -0.15], 0.044, 0.044, "#6a4a32", 0.008), ...both((s) => [cone([0.3 * s, 1.13, -0.15], [0.26 * s, 0.84, -0.1], 0.02, 0.02, FE, 0.004), ...neve([0.26 * s, 1.18, -0.15], [0.12, 0.03, 0.055]), pingo([0.35 * s, 1.1, -0.15], 0.14, 0.02, s)]),
     ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * 2 * PI + 0.25; return pingo([sin(a) * 0.405, 0.215, cos(a) * 0.405], 0.1 + (i % 3) * 0.05, 0.026, i); }), ...cacho([-0.3, 0.32, 0.12], [-0.8, 0.5, 0.3], 5, 0.16, 0.034, 21, GC), ...cacho([0.24, 0.8, -0.1], [0.7, 0.7, -0.3], 5, 0.15, 0.03, 23, GC),
-  ], "flutua", { cy: 0.62, top: 1.6, scale: 1.2, voxel: 0.0162, glow: "#04101a", more: [braco(1), braco(-1), badalo], extra: ({ t, B, run, st, s: seg, root }, w, h) => {
+  ], "flutua", { cy: 0.62, top: 1.6, scale: 1.2, voxel: 0.0162, glow: "#04101a", more: [braco(1)[0], braco(-1)[0], badalo, braco(1)[1], braco(-1)[1]], extra: ({ t, B, run, st, s: seg, root }, w, h) => {
     // morre tocando: o corpo inteiro balança uma última vez, o sino tomba e o badalo para
-    if (st === "dead") { const q = seg ?? 0, a = sm(q / 0.4), e = sm((q - 0.35) / 0.45), qu = q > 0.8 ? Math.exp(-(q - 0.8) * 5) * abs(sin((q - 0.8) * 12)) : 0; root.position.set(0.25 * e, -0.16 * a - 0.16 * e + 0.05 * qu, 0), E(B[0], 0.2 * a * (1 - e), 0.4 * e, 1.32 * e - 0.12 * qu + 0.25 * a * (1 - e)); E(B[1], 0.7 * a, 0, 0.3 * a), E(B[2], 0.7 * a, 0, -0.3 * a), E(B[3], 0.7 * sin(q * 9) * Math.exp(-q * 1.8), 0, -0.6 * e); return; }
+    if (st === "dead") { const q = seg ?? 0, a = sm(q / 0.4), e = sm((q - 0.35) / 0.45), qu = q > 0.8 ? Math.exp(-(q - 0.8) * 5) * abs(sin((q - 0.8) * 12)) : 0; root.position.set(0.25 * e, -0.16 * a - 0.16 * e + 0.05 * qu, 0), E(B[0], 0.2 * a * (1 - e), 0.4 * e, 1.32 * e - 0.12 * qu + 0.25 * a * (1 - e)); E(B[1], 0.7 * a, 0, 0.3 * a), E(B[2], 0.7 * a, 0, -0.3 * a), E(B[3], 0.7 * sin(q * 9) * Math.exp(-q * 1.8), 0, -0.6 * e), E(B[4], 0.55 * a, 0, 0.25 * a), E(B[5], 0.55 * a, 0, -0.25 * a); return; }
     const toca = w > 0 || h > 0 ? 1 : 0;
     E(B[1], 0.08 * sin(t * 1.5) - 1.15 * w + 0.35 * h + 0.25 * run, 0.1 * w, 0.06 * sin(t * 1.2)), E(B[2], 0.1 * sin(t * 1.5 + 1) + (0.35 * w - 0.7 * h) + 0.22 * toca * sin(t * 22), -0.3 * w, -0.06 * sin(t * 1.2)), E(B[3], 0.2 * sin(t * 1.9) * (1 + run) - 0.75 * w + 0.85 * h, 0, 0.12 * sin(t * 1.4));
+    // o cotovelo chega um pouco depois do ombro: dobra ao armar e estica na badalada
+    E(B[4], 0.1 * sin(t * 1.5 - 0.7) - 0.6 * w + 0.45 * h, 0, 0.05 * sin(t * 1.2 - 0.6)), E(B[5], 0.12 * sin(t * 1.5 + 0.3) + 0.3 * w - 0.4 * h + 0.3 * toca * sin(t * 22 - 0.9), 0, -0.05 * sin(t * 1.2 - 0.6));
   } });
 };
 
