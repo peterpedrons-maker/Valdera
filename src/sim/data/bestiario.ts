@@ -127,12 +127,12 @@ export const MAPAS: Mapa[] = [
     ["bloco-vivo", "Bloco Vivo", "pedra", "Pula e desmonta em cima de você", [area(1.75, 3, { go: "pula", w: 1.2, name: "Desabamento", c: "#d8e4f0" })], {}, { hp: 1.25, speed: 1.9 }],
   ], raros: [["barba-de-gelo", "Barba-de-Gelo", "ogro-serra", { tint: "#c0e4ff", hp: 6, m: volta(1.5, 2, { fx: { slow: 4 }, name: "Suspiro" }) }], ["velha-do-passo", "A Velha do Passo", "sacerdote-musgo", { tint: "#d0d8e8", tr: { range: 5, shot: "#c0e4ff" }, m: area(1.5, 6, { pool: ["gelo", 6], name: "Nevasca" }) }]] },
   { nome: "Garganta dos Saqueadores", nv: [42, 50], l: [
-    ["saqueador", "Saqueador", "comum", "Cimitarra em giro", [volta(1.45, 1, { every: OFT, w: 0.7, name: "Giro", c: "#ffd8a0" })], {}, { speed: 3 }],
-    ["lanceiro-saqueador", "Lanceiro Saqueador", "comum", "Alcança 2 quadrados e estoca em linha", [linha(1.5, 4, { w: 0.75, every: OFT, name: "Estocada", c: "#ffe0b0" })], { range: 2 }, { hp: 1.05 }],
-    ["serpe-areia", "Serpe de Areia", "agil", "Abre a gola e dá o bote; o veneno soma", [pula(1.1, 4, { w: 0.75, every: OFT, name: "Bote", c: "#c8e85a", fx: { dot: ven(1.1, 7) } })], {}, { hp: 1.05, bite: { p: 0.35, dot: ven(0.7, 6) } }],
+    ["saqueador", "Saqueador", "comum", "Cimitarra em giro", [volta(1.2, 1, { every: MID, w: 0.75, name: "Giro", c: "#ffd8a0" })], {}, { speed: 3, atk: 0.86, hp: 0.92 }],
+    ["lanceiro-saqueador", "Lanceiro Saqueador", "comum", "Alcança 2 quadrados e estoca em linha", [linha(1.35, 4, { w: 0.8, every: MID, name: "Estocada", c: "#ffe0b0" })], { range: 2 }, { atk: 0.88 }],
+    ["serpe-areia", "Serpe de Areia", "agil", "Abre a gola e dá o bote; o veneno soma", [pula(1.1, 4, { w: 0.75, every: OFT, name: "Bote", c: "#c8e85a", fx: { dot: ven(0.8, 6) } })], {}, { atk: 0.88, bite: { p: 0.3, dot: ven(0.5, 6) } }],
     ["atirador-funda", "Atirador de Funda", "longe", "Atordoa de longe", [alvo(1, 6, { w: 0.95, every: MID, fx: { stun: 0.9 }, name: "Pedrada", c: "#e8c8a0" })], { range: 5, shot: "#a8a098", seta: true, kite: true }],
-    ["besta-carga", "Besta de Carga", "gigante", "Corre reto, sem fazer curva, e leva quem está na frente", [corre(1.6, 8, { w: 1, every: MID, fx: { push: 2 }, name: "Atropelo", c: "#e8b890" })], {}, { speed: 2.4 }],
-    ["curandeira", "Curandeira Saqueadora", "mago", "Cura os outros: mate primeiro", [], { range: 4, shot: "#8affc8", heal: 0.2, kite: true }],
+    ["besta-carga", "Besta de Carga", "gigante", "Corre reto, sem fazer curva, e leva quem está na frente", [corre(1.5, 8, { w: 1, every: MID, fx: { push: 2 }, name: "Atropelo", c: "#e8b890" })], {}, { speed: 2.4, hp: 0.82, atk: 0.86 }],
+    ["curandeira", "Curandeira Saqueadora", "mago", "Cura os outros: mate primeiro", [], { range: 4, shot: "#8affc8", heal: 0.14, kite: true }],
   ], raros: [["dente-de-ouro", "Dente-de-Ouro", "saqueador", { tint: "#ffe08a", m: pula(1.5, 5, { fx: { steal: "ouro" } }) }], ["serpe-do-poco", "A Serpe do Poço", "serpe-areia", { body: "serpe-do-poco", hp: 6, m: area(1.2, 6, { pool: ["veneno", 6], name: "Água parada" }) }]] },
   { nome: "Praia Cinza", nv: [38, 46], l: [
     ["caranguejo", "Caranguejo-Rocha", "forte", "Fecha e fica quase imune", [arco(1.5)], { guard: [6, 3, 85] }, { def: 1.5 }],
