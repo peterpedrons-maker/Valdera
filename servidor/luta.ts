@@ -19,7 +19,7 @@ const V = () => ({ x: 0, y: 0, z: 0 }) as never;
 const DE_TODOS = new Set<Ev["k"]>(["mark", "unmark", "golpe", "special", "slam", "bite", "mend", "cry", "morph", "phase", "boss", "summon", "nasce", "lider", "despawn", "apaga", "mecboss", "trap"]);
 interface Jog {
   id: string; W: TileWorld; ch: Character; andar: Andar; fila: [number, number][]; epoca: number; poe: Quadro["poe"] | null; onde: [number, number];
-  ve: Map<number, { v: number; p: string }>; eu: Record<string, string>; d: Record<string, string>; corpos: string; dT: number; ev: Ev[]; quer: { q: Quer; ate: number }[];
+  ve: Map<number, { v: number; p: string }>; eu: Record<string, string>; d: Record<string, string>; corpos: string; dT: number; golpes: number; ev: Ev[]; quer: { q: Quer; ate: number }[];
 }
 export class Luta {
   A = new Arena(true);
@@ -38,7 +38,7 @@ export class Luta {
   entra(id: string, ch: Character): Jog {
     this.sai(id);
     const l = this.lembra.get(id), mapa = (ch.d.mapa ?? "vale") as Mapa, onde: [number, number] = l && l.ate > Date.now() ? l.onde : acorda(mapa, ...([0, 9e3] as [number, number]));
-    const J: Jog = { id, ch, W: null!, andar: l?.andar ?? 0, fila: [], epoca: 1, poe: null, onde, ve: new Map(), eu: {}, d: {}, corpos: "", dT: 0, ev: [], quer: [] }, m = this.chao.para(() => J.andar);
+    const J: Jog = { id, ch, W: null!, andar: l?.andar ?? 0, fila: [], epoca: 1, poe: null, onde, ve: new Map(), eu: {}, d: {}, corpos: "", dT: 0, golpes: 0, ev: [], quer: [] }, m = this.chao.para(() => J.andar);
     const W = (J.W = new TileWorld(ch, m, this.rng, [], onde, V(), V, m.morador, this.A));
     W.eu = id, W.companheiro = (o) => this.grupoDe(id).includes(o.eu), W.guiado = () => this.anda(J), W.follow = false;
     W.reparte = (xp, nv) => { let meu = xp; for (const q of this.reparte(id, xp, nv)) if (q.id === id) meu = q.xp; else this.jog.get(q.id)?.ch.gainXp(q.xp); return meu; };
@@ -129,6 +129,7 @@ export class Luta {
       const l = J.W.events;
       J.W.events = [];
       for (const e of l) {
+        if (e.k === "swing" || e.k === "spell") J.golpes++;
         if (e.k === "die") this.perdeu.set(J.id, e.loss);
         if (e.k === "home") J.W.moveTo(1, 466);
         if (e.k === "kill") this.missao(J, e.mob);
@@ -185,6 +186,8 @@ export class Luta {
     });
     return out;
   }
+  // a mochila mudou por fora da luta (loja, troca, ofício): manda a ficha inteira de novo, mesmo que daqui pareça igual
+  refaz(id: string) { const J = this.jog.get(id); if (J) (J.d = {}), (J.dT = 0); }
   private muda(velho: Record<string, string>, novo: Record<string, unknown>) {
     let o: Record<string, unknown> | null = null;
     for (const [k, v] of Object.entries(novo)) { const s = JSON.stringify(v) ?? "null"; if (velho[k] !== s) (velho[k] = s), ((o ??= {})[k] = v ?? null); }

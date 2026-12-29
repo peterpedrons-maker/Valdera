@@ -3,10 +3,12 @@ import { aparenciaVale, type Aparencia } from "../data/aparencia";
 import { CLASSES } from "../data/classes";
 import type { Aviso, Banca, Brasao, Ficha, Papel, Pedido, Visao } from "../social/tipos";
 import type { ClassId, EquipSlot, ItemInstance } from "../types";
+import type { Resposta } from "../acoes";
+import type { Quadro, Quer } from "./foto";
 
 // PROTOCOLO DO ONLINE (ONLINE.md). O que viaja entre o jogo e o servidor, em JSON por WebSocket. O jogo manda `DoJogo`, o servidor manda `DoServidor`.
 // Regra: o que chega do jogo é um pedido, nunca um fato. Quem lê aqui confere tipo, tamanho e limite antes de usar.
-export const VERSAO = 2; // muda quando o jogo antigo deixa de entender o servidor
+export const VERSAO = 3; // muda quando o jogo antigo deixa de entender o servidor
 export const PASSO_MS = 100; // de quanto em quanto tempo saem as posições
 export const VISTA = 26; // até quantos quadrados se enxerga outro jogador
 export const VEL_MAX = 11; // quadrados por segundo: a montaria mais rápida com folga. Acima disso o servidor puxa de volta
@@ -26,7 +28,9 @@ export type DoJogo =
   | { t: "conta.senha"; atual: string; senha: string } | { t: "conta.codigo"; senha: string } // trocar a senha; pedir um código de resgate novo
   | { t: "boneco.cria"; nome: string; cls: ClassId; ap?: Aparencia } | { t: "boneco.apaga"; id: string; nome: string } | { t: "boneco.entra"; id: string } | { t: "boneco.sai" }
   | { t: "ando"; mapa: string; x: number; z: number; lado: number; anda: boolean; golpe: number; montaria: string | null; lugar: string; cidade: boolean; hp: number; mp: number }
-  | { t: "guarda"; rev: number; d: CharacterData } // só no servidor de ensaio: ver ONLINE.md
+  | { t: "pisa"; e: number; l: [number, number][] } | { t: "quer"; q: Quer } // a luta: por onde pisei e o que quero (servidor/luta.ts)
+  | { t: "faz"; n: number; a: string; args: unknown[] } // loja, mochila, ofício, missão (acoes.ts); volta `feito` com o mesmo número
+  | { t: "guarda"; rev: number; d: CharacterData } // só nas provas do servidor (ensaio)
   | { t: "social"; p: Pedido } | { t: "barraca.ve"; id: string }
   | { t: "ping"; n: number };
 
@@ -38,6 +42,7 @@ export type DoServidor =
   | { t: "bolsa"; rev: number; gold: number; inv: CharacterData["inv"]; uidSeq: number } // a mochila mudou lá: o jogo troca a dele por esta
   | { t: "rev"; rev: number }
   | { t: "chega"; gente: Perto[] } | { t: "some"; ids: string[] } | { t: "passos"; l: Passo[] }
+  | { t: "q"; q: Quadro } | { t: "feito"; n: number; r: Resposta }
   | { t: "volta"; x: number; z: number } // andou mais do que dava: fica onde o servidor diz
   | { t: "aviso"; a: Aviso } | { t: "visao"; v: Visao } | { t: "barraca"; b: Banca | null }
   | { t: "pong"; n: number };
@@ -61,12 +66,19 @@ export function pedidoVale(p: unknown): p is Pedido {
   if (!obj(p) || typeof p.t !== "string" || !tem(FORMA, p.t)) return false;
   return Object.entries(FORMA[p.t as Pedido["t"]]).every(([k, f]) => f(p[k]));
 }
+const cel = (v: unknown) => num(v, -8000, 8000) && Number.isInteger(v);
+const QUER: Record<Quer["k"], (q: Record<string, unknown>) => boolean> = {
+  alvo: (q) => q.id === null || num(q.id, 0, 1e12), cast: (q) => txt(q.id, 40) && ((q.x === undefined && q.z === undefined) || (num(q.x, -8000, 8000) && num(q.z, -8000, 8000))), para: () => true, pocao: (q) => txt(q.id, 40), monta: () => true, apeia: () => true,
+  pega: (q) => num(q.c, 0, 1e12) && txt(q.q, 64), colhe: (q) => num(q.p, 0, 1e12) && talvez(bool)(q.corpo), acorda: () => true, levanta: () => true, amigo: (q) => q.id === null || id(q.id),
+};
 const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {
   oi: (m) => num(m.versao, 0, 1e6), "conta.cria": (m) => txt(m.login, 64) && txt(m.senha, 1024) && (m.convite === undefined || txt(m.convite, 40)),
   "conta.resgata": (m) => txt(m.login, 64) && txt(m.codigo, 40) && txt(m.senha, 1024), "conta.senha": (m) => txt(m.atual, 1024) && txt(m.senha, 1024), "conta.codigo": (m) => txt(m.senha, 1024),
   "conta.entra": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.volta": (m) => txt(m.chave, 128), "conta.sai": () => true,
   "boneco.cria": (m) => txt(m.nome, 40) && typeof m.cls === "string" && tem(CLASSES, m.cls) && (m.ap === undefined || aparenciaVale(m.ap)), "boneco.apaga": (m) => id(m.id) && nome(m.nome), "boneco.entra": (m) => id(m.id), "boneco.sai": () => true,
   ando: (m) => txt(m.mapa, 24) && num(m.x, -4000, 4000) && num(m.z, -4000, 4000) && num(m.lado, -100, 100) && bool(m.anda) && num(m.golpe, 0, 1e9) && (m.montaria === null || txt(m.montaria, 40)) && txt(m.lugar, 60) && bool(m.cidade) && num(m.hp, 0, 1e7) && num(m.mp, 0, 1e7),
+  pisa: (m) => num(m.e, 0, 1e12) && Array.isArray(m.l) && m.l.length <= 8 && m.l.every((q) => Array.isArray(q) && q.length === 2 && cel(q[0]) && cel(q[1])), quer: (m) => obj(m.q) && typeof m.q.k === "string" && tem(QUER, m.q.k) && QUER[m.q.k as Quer["k"]](m.q),
+  faz: (m) => num(m.n, 0, 1e12) && txt(m.a, 24) && Array.isArray(m.args) && m.args.length <= 6 && m.args.every((q) => q === null || ["string", "number", "boolean"].includes(typeof q)),
   guarda: (m) => num(m.rev, 0, 1e12) && obj(m.d), social: (m) => pedidoVale(m.p), "barraca.ve": (m) => id(m.id), ping: (m) => num(m.n, 0, 1e12),
 };
 export function leDoJogo(cru: string): DoJogo | null {

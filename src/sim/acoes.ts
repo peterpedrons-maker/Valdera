@@ -1,0 +1,110 @@
+import { hoje, type Character } from "./character";
+import { faz, pegaFerr } from "./coleta";
+import { chisel, desperta, dissolve, engrave, refine } from "./craft";
+import { ITEM_TPL, tpl } from "./data/items";
+import { VILAS, VOLTA } from "./data/lugares";
+import { montariaDe } from "./data/montarias";
+import { OFICIOS, RECEITAS, type OficioId } from "./data/oficios";
+import type { Mapa } from "./data/passagens";
+import { PEOPLE, missaoDe, type Quest } from "./data/people";
+import { poleiroDe } from "./data/voo";
+import type { Rng } from "./rng";
+import type { TileWorld } from "./tiles";
+import type { EquipSlot, ItemInstance } from "./types";
+import { deposit, moveGold, withdraw, type Vault } from "./vault";
+
+// AÇÕES: tudo o que o jogador faz com a mochila, o ouro, a ficha e os moradores, fora de lutar e andar. O jogo de um só chama direto; no online o servidor
+// roda ESTA conta e o jogo só mostra. Por isso cada ação confere tudo de novo: se está perto de quem vende, se tem ouro, se o item é seu.
+export interface Quem { ch: Character; W: TileWorld; cofre: Vault; rng: Rng; perto(npc: string): boolean; onde(): Mapa }
+export type Resposta = { ok: boolean; reason?: string } & Record<string, unknown>;
+const nao = (reason: string): Resposta => ({ ok: false, reason }), sim = (o: object = {}): Resposta => ({ ok: true, ...o }), LONGE = nao("Chegue mais perto.");
+export const precoCompra = (id: string, npc: string) => Math.ceil(ITEM_TPL[id].price * (ITEM_TPL[id].kind === "potion" ? 2 : 4) * (PEOPLE[npc]?.preco ?? 1));
+export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * { comum: 1, encantado: 1.6, raro: 2.6, heroico: 4.5, lendario: 9 }[it.grade ?? "comum"]));
+export const premioDe = (q: Quest, cls: string) => (q.item?.[0].endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(q.item![0].slice(0, -1)) && e.classes?.includes(cls as never))!.id : q.item?.[0]); // "*": a versão da classe
+export const vendeMontaria = (npc: string) => npc === "rui" || !!PEOPLE[npc]?.viagem?.some((v) => v.voo);
+const txt = (v: unknown): v is string => typeof v === "string" && v.length < 80, num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v), int = (v: unknown, a: number, b: number): v is number => num(v) && Number.isInteger(v) && v >= a && v <= b;
+const servico = (q: Quem, npc: unknown, s: string) => txt(npc) && PEOPLE[npc]?.service === s && q.perto(npc);
+export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
+  equipa: ({ ch }, uid, em) => (txt(uid) && (em === undefined || em === null || txt(em)) ? (ch.equip(uid, (em ?? undefined) as EquipSlot | undefined) as Resposta) : nao("")),
+  tira: ({ ch }, em) => (txt(em) ? (ch.unequip(em as EquipSlot) as Resposta) : nao("")),
+  move: ({ ch }, uid, x, y) => { if (txt(uid) && int(x, 0, 40) && int(y, 0, 40)) ch.moveItem(uid, x, y); return sim(); },
+  arruma: ({ ch }) => (ch.sortBag(), sim()),
+  atributo: ({ ch }, p) => { if (["vit", "int", "for", "des"].includes(p as string)) ch.allocate(p as "vit"); return sim(); },
+  sobe: ({ ch }, id) => { if (!txt(id)) return nao(""); const why = ch.canRaise(id); return why ? nao(why) : (ch.raise(id), sim()); },
+  caminho: ({ ch }, p) => (txt(p) && ch.choosePath(p as never) ? sim() : nao("")),
+  barra: ({ ch }, i, ref) => { if (int(i, 0, 40) && (ref === null || txt(ref))) ch.setBar(i, ref); return sim(); },
+  trocaBarra: ({ ch }, a, b) => { if (int(a, 0, 40) && int(b, 0, 40)) ch.swapBar(a, b); return sim(); },
+  joga: ({ ch }, uid) => { const it = txt(uid) && ch.dropItem(uid); return it ? sim() : nao(""); },
+  // ---- balcão
+  compra: ({ ch, perto }, npc, id, n) => {
+    if (!txt(npc) || !txt(id) || !int(n, 1, 200) || !PEOPLE[npc]?.sells?.includes(id)) return nao("");
+    if (!perto(npc)) return LONGE;
+    const um = precoCompra(id, npc);
+    if (ch.d.gold < um * n) return nao("Ouro insuficiente.");
+    const eq = ITEM_TPL[id].slot && ITEM_TPL[id].kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {};
+    const left = ch.pickUp({ uid: ch.uid(), tpl: id, qty: n, ...eq });
+    ch.d.gold -= um * (n - left);
+    return sim();
+  },
+  vende: ({ ch, perto }, npc, uid) => {
+    if (!txt(npc) || !txt(uid) || !PEOPLE[npc]?.buys) return nao("");
+    if (!perto(npc)) return LONGE;
+    const it = ch.dropItem(uid);
+    if (!it) return nao("");
+    ch.d.gold += precoVenda(it) * it.qty;
+    return sim({ item: it });
+  },
+  guarda: (q, npc, uid) => { if (!servico(q, npc, "armazem") || !txt(uid)) return LONGE; const e = deposit(q.cofre, q.ch, uid); return e ? nao(e) : sim(); },
+  retira: (q, npc, uid) => { if (!servico(q, npc, "armazem") || !txt(uid)) return LONGE; const e = withdraw(q.cofre, q.ch, uid); return e ? nao(e) : sim(); },
+  ouro: (q, npc, n) => { if (!servico(q, npc, "armazem") || !int(n, -1e12, 1e12)) return LONGE; moveGold(q.cofre, q.ch, n); return sim(); },
+  refina: (q, npc, uid, bless, precise, oil) => (servico(q, npc, "refino") && txt(uid) ? (refine(q.ch, uid, { bless: !!bless, precise: !!precise, oil: !!oil }, q.rng) as unknown as Resposta) : LONGE),
+  desperta: (q, npc, uid) => (servico(q, npc, "refino") && txt(uid) ? (desperta(q.ch, uid) as unknown as Resposta) : LONGE),
+  grava: (q, npc, uid, i, rolo, ess, pura) => (servico(q, npc, "gravacao") && txt(uid) && int(i, 0, 9) && txt(rolo) && int(ess, 0, 10) ? (engrave(q.ch, uid, i, rolo, ess, !!pura, q.rng) as unknown as Resposta) : LONGE),
+  cinzela: (q, npc, uid) => (servico(q, npc, "gravacao") && txt(uid) ? (chisel(q.ch, uid) as unknown as Resposta) : LONGE),
+  dissolve: (q, npc, uid, i) => (servico(q, npc, "gravacao") && txt(uid) && int(i, 0, 9) ? (dissolve(q.ch, uid, i) as unknown as Resposta) : LONGE),
+  receita: (q, npc, id, vezes) => {
+    const r = RECEITAS.find((k) => k.id === id);
+    if (!txt(npc) || !r || !int(vezes, 1, 99) || PEOPLE[npc]?.oficina !== r.em) return nao("");
+    return q.perto(npc) ? (faz(q.ch, r, vezes, q.rng) as unknown as Resposta) : LONGE;
+  },
+  ferramenta: (q, npc, of) => { if (npc !== "nilo" || !(of as string in OFICIOS)) return nao(""); if (!q.perto("nilo")) return LONGE; const f = pegaFerr(q.ch, of as OficioId); return { ok: f.ok, reason: f.text, text: f.text }; },
+  // ---- missões
+  missao: ({ ch, perto }, npc) => {
+    const q = txt(npc) ? missaoDe(npc, ch.d.quests!) : undefined;
+    if (!q || !txt(npc)) return nao("");
+    if (!perto(npc)) return LONGE;
+    const s = ch.d.quests![q.id];
+    if (!s) return (ch.d.quests![q.id] = { n: ch.d.dia?.[q.monster] === hoje() ? 1 : 0, done: false }), sim({ aceita: q.id }); // chefe de desafio que já caiu hoje conta: ele só volta amanhã
+    if (s.done || s.n < q.n) return nao("");
+    s.done = true;
+    ch.gainXp(q.xp), ch.addGold(q.gold);
+    const p = premioDe(q, ch.d.cls);
+    if (q.item && p) ch.pickUp({ uid: ch.uid(), tpl: p, qty: q.item[1], ...(ITEM_TPL[p].slot && ITEM_TPL[p].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
+    return sim({ pronta: q.id });
+  },
+  // ---- montaria e viagem
+  compraMontaria: ({ ch, perto }, npc, id) => {
+    const m = txt(id) ? montariaDe(id) : null, d = ch.d;
+    if (!m || !txt(npc) || !vendeMontaria(npc) || d.montarias?.includes(m.id)) return nao("");
+    if (!perto(npc)) return LONGE;
+    if (d.level < m.nv) return nao(`Só a partir do nível ${m.nv}.`);
+    if (d.gold < m.ouro) return nao("Ouro insuficiente.");
+    d.gold -= m.ouro, (d.montarias ??= []).push(m.id), (d.montaria = m.id);
+    return sim();
+  },
+  usaMontaria: ({ ch, W }, id) => { if (!txt(id) || !ch.d.montarias?.includes(id)) return nao(""); if (W.montado && W.montado.id !== id) W.apeia(); ch.d.montaria = id; return sim(); },
+  viaja: ({ ch, W, perto, onde }, npc, to, voo) => {
+    const v = txt(npc) ? PEOPLE[npc]?.viagem?.find((k) => k.to === to && !!k.voo === !!voo) : undefined;
+    if (!v || !txt(npc) || (v.visto && !ch.d.viu?.includes(v.visto))) return nao("");
+    if (!perto(npc) && !(v.voo && poleiroDe(onde()))) return LONGE;
+    if (ch.d.gold < v.cost) return nao("Ouro insuficiente.");
+    if (W.combatT > 0) return nao(v.voo ? "Em combate o grifo não sai." : "Em combate a carroça não sai.");
+    ch.d.gold -= v.cost;
+    const [x, z] = v.voo ? poleiroDe(v.to)!.desce : v.chega ?? VOLTA[v.to];
+    W.apeia(), W.moveTo(x, z);
+    return sim({ to: v.to });
+  },
+  // conheceu um lugar: a carroça passa a ir pra lá. Só vale pra onde se está
+  viu: ({ ch, W, onde }, chave) => { const m = onde(), v = VILAS[m]; if ((chave === m && m !== "vale") || (v && chave === v.chave && Math.hypot(v.em[0] - W.me.x, v.em[1] - W.me.z) < 60)) { const l = (ch.d.viu ??= []); if (!l.includes(chave as string)) l.push(chave as string); } return sim(); },
+};
+export const fazAcao = (q: Quem, a: string, args: unknown[]): Resposta => (Object.prototype.hasOwnProperty.call(ACOES, a) && args.length <= 6 ? ACOES[a](q, ...args) : nao(""));

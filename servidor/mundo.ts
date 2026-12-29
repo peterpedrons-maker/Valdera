@@ -8,11 +8,16 @@ import { Central } from "../src/sim/social/central";
 import { PAPEL_DE } from "../src/sim/social/regras";
 import type { Ficha, Pedido } from "../src/sim/social/tipos";
 import type { ClassId } from "../src/sim/types";
+import { fazAcao, type Resposta } from "../src/sim/acoes";
+import type { Quer } from "../src/sim/rede/foto";
+import { Rng } from "../src/sim/rng";
 import type { Banco } from "./banco";
+import type { Chao } from "./chao";
+import { Luta } from "./luta";
 
 // O MUNDO DO SERVIDOR. Quem está dentro, onde está, quem enxerga quem, e a Central do social com as mochilas de verdade.
-// ATENÇÃO: nesta etapa a luta ainda roda no jogo de cada um, e o servidor aceita o personagem que ele manda (`guarda`). Isso só vale em ensaio, na
-// própria máquina: `index.ts` se recusa a abrir pra fora assim. Ver ONLINE.md, "O que falta".
+// A luta e as ações moram aqui também (`Luta`, `acoes.ts`): o jogo de cada um só manda vontades. O modo ensaio, sem luta e aceitando o personagem que o
+// jogo manda (`guarda`), existe só pras provas, e a porta não abre pra fora assim.
 export interface Linha { manda(m: DoServidor): void; derruba(texto: string): void }
 interface Dentro { id: string; conta: string; linha: Linha; ch: Character; rev: number; sujo: boolean; f: Ficha; lado: number; anda: boolean; golpe: number; montaria: string | null; ult: number; saldo: number; ve: Map<string, string>; visao: number; foi: string }
 const CELA = VISTA;
@@ -21,14 +26,23 @@ export class Mundo {
   C: Central;
   private casas = new Map<string, Set<Dentro>>();
   private socialSalvo = -1;
+  private grupoV = -1;
   private pressa = false; // trocou, vendeu ou comprou: vai pro disco já, os dois lados juntos. Servidor que cai logo depois não desfaz negócio fechado
-  constructor(private b: Banco, private ensaio: boolean, dado?: () => number) {
+  L: Luta | null = null;
+  private rng = new Rng(Date.now() >>> 0);
+  constructor(private b: Banco, private ensaio: boolean, dado?: () => number, private chao?: Chao) {
     this.C = new Central((para, a) => {
       const d = this.dentro.get(para); if (!d) return;
       if (a.t === "bolsa") return this.mochila(d);
       d.linha.manda({ t: "aviso", a });
     }, dado);
     const g = b.social(); if (g) this.C.abre(g);
+    if (!ensaio) {
+      if (!chao) throw new Error("Falta o chão (servidor/chao.gz).");
+      const L = (this.L = new Luta(chao));
+      L.grupoDe = (id) => this.C.grupoDe(id)?.membros ?? [];
+      L.reparte = (id, xp, nv) => this.C.reparte(id, xp, nv);
+    }
   }
   // ------------------------------------------------------------------ personagens da conta
   lista(conta: string): Boneco[] { return this.b.bonecos(conta).map((q) => { const d = JSON.parse(q.dados) as CharacterData; return { id: q.id, nome: q.nome, cls: q.cls, nv: q.nv, ap: d.ap, equip: d.equip, mapa: d.mapa ?? "vale" }; }); }
@@ -60,10 +74,12 @@ export class Mundo {
     this.dentro.set(id, e);
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
     this.C.entra(f, { d, uid: () => ch.uid() }), (e.f = this.C.contas.get(id)!.f);
+    if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); J.W.sorteia = (it) => this.C.sorteia(id, it); this.situa(e); }
     return null;
   }
   sai(id: string) {
     const e = this.dentro.get(id); if (!e) return;
+    this.L?.sai(id);
     this.C.sai(id); // devolve o que estava na mesa de troca e na barraca antes de salvar
     this.dentro.delete(id), this.tiraDaCasa(e);
     for (const o of this.dentro.values()) if (o.ve.delete(id)) o.linha.manda({ t: "some", ids: [id] });
@@ -75,6 +91,7 @@ export class Mundo {
   // ------------------------------------------------------------------ andar
   ando(id: string, m: { mapa: string; x: number; z: number; lado: number; anda: boolean; golpe: number; montaria: string | null; lugar: string; cidade: boolean; hp: number; mp: number }, agora = Date.now()) {
     const e = this.dentro.get(id); if (!e) return;
+    if (this.L) return void this.C.atualiza(id, { lugar: m.lugar.slice(0, 40) }); // com a luta aqui, onde você está quem sabe é o servidor
     const dt = Math.min(2, (agora - e.ult) / 1000), novo = !e.ult || m.mapa !== e.f.mapa;
     if (!novo) {
       // cada segundo dá direito a VEL_MAX quadrados, e sobra até um segundo guardado: internet que engasga não vira trapaça
@@ -87,6 +104,26 @@ export class Mundo {
     if (c !== e.foi) this.tiraDaCasa(e), (e.foi = c), (this.casas.get(c) ?? this.casas.set(c, new Set()).get(c)!).add(e);
     this.C.atualiza(id, { mapa: m.mapa, x: m.x, z: m.z, lugar: m.lugar.slice(0, 40), cidade: m.cidade, hp: Math.min(m.hp, e.f.hpMax), mp: Math.min(m.mp, e.f.mpMax) });
   }
+  // põe na ficha o que a luta sabe: lugar, vida, nível, roupa
+  private situa(e: Dentro) {
+    const J = this.L!.jog.get(e.id); if (!J) return;
+    const w = J.W.me, d = e.ch.d, s = e.ch.stats, mapa = w.x >= 1000 ? "masmorra" : this.L!.mapa(e.id)!, x = Math.round(w.pos.x * 100) / 100, z = Math.round(w.pos.z * 100) / 100;
+    e.lado = w.facing, e.anda = w.t < 1, e.golpe = J.golpes, e.montaria = J.W.montado?.id ?? null;
+    const c = `${mapa}:${Math.floor(x / CELA)}:${Math.floor(z / CELA)}`;
+    if (c !== e.foi) this.tiraDaCasa(e), (e.foi = c), (this.casas.get(c) ?? this.casas.set(c, new Set()).get(c)!).add(e);
+    this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, cls: d.cls, ap: d.ap, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
+    J.W.tanque = !!this.C.grupoDe(e.id) && e.f.papel === "tanque";
+  }
+  // vinte vezes por segundo
+  luta(dt?: number) { this.L?.passa(dt); }
+  pisa(id: string, ep: number, l: [number, number][]) { this.L?.pisa(id, ep, l); }
+  quer(id: string, q: Quer) { this.L?.quer(id, q); }
+  faz(id: string, a: string, args: unknown[]): Resposta {
+    const e = this.dentro.get(id), J = this.L?.jog.get(id); if (!e || !J) return { ok: false, reason: "" };
+    const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6) }, a, args);
+    this.L!.refaz(id), (e.sujo = true);
+    return r;
+  }
   // escada, passagem e voo: masmorra mora depois de x = 1000, e trocar de um lado pro outro é um salto de verdade
   private salta(a: { x: number }, b: { x: number }) { return (a.x >= 1000) !== (b.x >= 1000) || (this.ensaio && b.x >= 1000); }
   private tiraDaCasa(e: Dentro) { const s = this.casas.get(e.foi); if (s) { s.delete(e); if (!s.size) this.casas.delete(e.foi); } e.foi = ""; }
@@ -97,6 +134,11 @@ export class Mundo {
   passo(agora = Date.now()) {
     this.C.passa(agora);
     if (this.pressa) this.salva();
+    if (this.L) {
+      for (const e of this.dentro.values()) this.situa(e);
+      if (this.grupoV !== this.C.versao) (this.grupoV = this.C.versao), this.L.grupos();
+      for (const [id, q] of this.L.quadros()) this.dentro.get(id)?.linha.manda({ t: "q", q });
+    }
     const cara = new Map<Dentro, string>(), de = (o: Dentro) => { let c = cara.get(o); if (!c) cara.set(o, (c = this.aparencia(o))); return c; };
     for (const e of this.dentro.values()) {
       if (e.foi) {
@@ -120,7 +162,7 @@ export class Mundo {
 
   // ------------------------------------------------------------------ mochila e salvar
   // mudou aqui (troca, barraca, guilda): sobe a revisão e manda a mochila nova. O que o jogo mandar com a revisão velha não vale mais
-  private mochila(e: Dentro) { e.rev++, (e.sujo = this.pressa = true); const d = e.ch.d; e.linha.manda({ t: "bolsa", rev: e.rev, gold: d.gold, inv: d.inv, uidSeq: d.uidSeq }); }
+  private mochila(e: Dentro) { e.rev++, (e.sujo = this.pressa = true); const d = e.ch.d; if (this.L) return this.L.refaz(e.id); e.linha.manda({ t: "bolsa", rev: e.rev, gold: d.gold, inv: d.inv, uidSeq: d.uidSeq }); }
   guarda(id: string, rev: number, d: CharacterData): string | null {
     const e = this.dentro.get(id); if (!e) return null;
     if (!this.ensaio) return "Este servidor não aceita personagem vindo do jogo.";
@@ -133,6 +175,7 @@ export class Mundo {
   }
   // grava tudo o que mudou de uma vez: numa troca, os dois lados vão pro disco juntos
   salva() {
+    if (this.L) for (const e of this.dentro.values()) (e.sujo = true), (e.ch.d.mapa = this.L.mapa(e.id) ?? e.ch.d.mapa); // com a luta aqui, vida e experiência mudam o tempo todo
     const l = [...this.dentro.values()].filter((e) => e.sujo), so = this.socialSalvo !== this.C.versao;
     if (!l.length && !so) return 0;
     this.b.junto(() => { for (const e of l) this.b.salva(e.id, e.rev, { ...e.ch.d, inv: this.C.comBanca(e.id, e.ch.d.inv) }); if (so) this.b.salvaSocial(this.C.guarda()); });
