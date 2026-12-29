@@ -85,12 +85,21 @@ else if (q.fora && alto) {
   onde = "ensaio";
   const r = await p.evaluate(async () => {
     const G = window.__game, t0 = Date.now(), dorme = (ms) => new Promise((k) => setTimeout(k, ms)), corpos = () => [...G.social.vistos.values()].filter((o) => o.h.ready).length;
-    G.ensaia(true), G.pedeSocial({ t: "grupo.convida", nome: "Ravena" }), G.pedeSocial({ t: "grupo.convida", nome: "Baltasar" });
+    G.become("guerreiro", 40), G.ensaia(true), G.pedeSocial({ t: "grupo.convida", nome: "Ravena" }), G.pedeSocial({ t: "grupo.convida", nome: "Baltasar" });
     while ((corpos() < 3 || G.social.visao.grupo?.membros.length !== 3) && Date.now() - t0 < 120000) await dorme(150);
     const n = [G.social.ensaio.gente.length, corpos(), G.social.visao.grupo?.membros.length ?? 0];
+    // masmorra de grupo: o chefe cresce, os amigos dão reforço e alguém segura (o prazo é no relógio do jogo)
+    const W = G.world;
+    G.pedeSocial({ t: "grupo.modo", modo: "grupo" }), G.release("cunha", G.ch.d.level, 1, false);
+    const m = W.mobs[0], de = W.time, r0 = Date.now();
+    let deu = 0, tanque = 0;
+    W.attack(m);
+    while ((!deu || !tanque) && W.time - de < 20 && Date.now() - r0 < 150000) { await dorme(100); if (G.social.ensaio.gente.some((b) => b.ap.l.length)) deu = 1; if (m.foco?.id === "e-ravena") tanque = 1; G.ch.d.hp = G.ch.stats.hpMax; }
+    n.push((m.porte?.hp ?? 1) > 1 ? 1 : 0, deu, tanque);
     return G.ensaia(false), n;
   });
-  console.log("ensaio: pessoas, corpos, grupo", r.join(" ")), (q = await ve());
+  console.log("ensaio: pessoas, corpos, grupo, chefe de grupo, reforço, tanque", r.join(" ")), (q = await ve());
+  if (r.slice(3).includes(0)) erros.push("a masmorra de grupo não funcionou: " + r.join(" "));
   if (r[0] !== 8 || r[1] < 3 || r[2] !== 3) erros.push("o ensaio não montou: " + r.join(" "));
   if (!q.caiu && !erros.length)
   for (const id of dados.chefes) {
