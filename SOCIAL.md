@@ -1,0 +1,80 @@
+# Social: grupo, amigos, guilda, troca e barraca
+
+O que envolve mais de um jogador. Hoje roda dentro do jogo, sem servidor; foi escrito pra mudar de lugar sem ser reescrito.
+
+## Como está montado
+
+| Peça | Onde | O que faz |
+|---|---|---|
+| **Central** | `src/sim/social/central.ts` | Decide tudo: recebe `Pedido`, responde com `Aviso` e com a `Visao` de cada um. Não conhece tela, não confia em quem pede. **É ela que vai morar no servidor.** |
+| Tipos | `src/sim/social/tipos.ts` | O que circula entre o jogo e a Central. No online, são as mensagens da rede |
+| Números | `src/sim/social/regras.ts` | Limites, preços, cargos, listas do brasão |
+| Lado do jogo | `src/game/social.ts` | Leva os pedidos, traz a visão, desenha os outros jogadores |
+| Janelas | `src/ui/Social.tsx`, `src/ui/Brasao.tsx` | Mostram e pedem. **Nunca decidem** |
+| Ensaio | `src/sim/social/ensaio.ts` | Oito jogadores de mentira, só no Campo de Prova. Usam os mesmos pedidos de uma pessoa |
+| Prova | `tools/confere-social.ts` (`npm run social`, vai na build) | Cada regra uma vez e 40 mil pedidos ao acaso: nenhum ouro nem item pode nascer ou sumir |
+
+**Regra de ouro:** troca, venda e sorteio são tudo ou nada. A Central monta as duas mochilas prontas antes de mexer em qualquer uma.
+
+## Grupo (tecla P)
+
+- Até **5**. Só o líder convida, tira e escolhe a divisão do saque. Sozinho, o grupo se desfaz. Se o líder sai, a liderança passa.
+- Cada um diz o seu **papel**: tanque, suporte ou atacante. A classe sugere, mas quem escolhe é a pessoa.
+- **Experiência:** cada um leva uma parte, e juntos rendem mais.
+
+| No grupo | Cada um leva | O grupo rende |
+|---|---|---|
+| 1 | 100% | 100% |
+| 2 | 65% | 130% |
+| 3 | 52% | 156% |
+| 4 | 45% | 180% |
+| 5 | 40% | 200% |
+
+- Só conta quem está a até 45 quadrados, e quem está mais de 12 níveis abaixo do monstro não ganha: ninguém sobe carregado.
+- **Saque:** *Rodízio e dado* (padrão: do raro pra cima, quem quer joga de 1 a 100 em 20 segundos), *Rodízio* ou *Livre*.
+- **Procurar grupo** é um quadro: a masmorra, um recado e quantos faltam de cada papel. Quem pede entra pelo papel; vaga preenchida sai do anúncio.
+
+## Amigos e ignorados
+
+- A amizade só vale quando a outra pessoa aceita, e é dos dois lados. Cada um pode guardar uma anotação que só ele lê.
+- **Ignorado** não é ouvido em canal nenhum, não convida e não troca. Ele não é avisado disso.
+
+## Guilda
+
+- Fundar: **nível 40** e **250.000 de ouro**. Nome de 3 a 24 letras e sigla de 2 a 4, sem repetir.
+- **Brasão:** 5 escudos, 8 campos, 10 cores e 16 símbolos.
+
+| Cargo | Convida | Tira | Muda o recado | Dá cargo | Brasão |
+|---|---|---|---|---|---|
+| Mestre | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Oficial | ✅ | ✅ | ✅ | ✅ | |
+| Veterano | ✅ | | | | |
+| Membro, Recruta | | | | | |
+
+- Ninguém mexe em quem tem cargo igual ou maior. Há sempre um Mestre só, e ele não sai sem passar o cargo.
+- **A guilda sobe com experiência doada:** cada um escolhe de 0 a 50%, e o que doa deixa de ir pro próprio nível. Vai até o nível 10: começa com 20 vagas e
+  ganha 5 por nível; caçar com alguém da casa dá +2% de experiência, e mais 1% por nível.
+- O **livro da guilda** guarda quem entrou, saiu, mudou de cargo e quando ela subiu.
+
+## Troca
+
+- Os dois a até 6 quadrados. Cada lado tem 12 lugares e o ouro.
+- **Travar e depois confirmar.** Qualquer mudança destrava os dois e segura a trava por 2 segundos: ninguém troca a peça na última hora.
+
+## Barraca
+
+- Só na cidade. Abrir custa **500 de ouro**, e a cidade fica com **5%** de cada venda. Até 12 itens, com preço por unidade.
+- A mercadoria sai da mochila e vai pro balcão. Ao salvar, ela conta como do dono: fechar o navegador de barraca aberta não perde nada.
+- Não há casa de leilões (decidido no `DESIGN-MMO.md`): quem quer comprar procura nas barracas.
+
+## Conversa
+
+Canais: local (16 quadrados), grupo, guilda, sussurro e comércio. Comandos: `/g`, `/gu`, `/c`, `/s Nome mensagem`, `/r`. Clicar no nome de alguém já começa um sussurro.
+Seis mensagens em 6 segundos travam a sétima.
+
+## O que o servidor vai ter que trazer
+
+1. Conta com senha, e o personagem guardado lá, não no navegador.
+2. A Central rodando no servidor: em `src/game/social.ts`, `pede` e `ouve` viram mensagens de rede.
+3. Posição, golpe e vida dos outros jogadores e dos monstros vindos de lá. Hoje o mundo (`tiles.ts`) conhece um jogador só.
+4. O que já está pronto pra isso e não muda: regras, números, janelas, desenho dos outros jogadores e a prova.

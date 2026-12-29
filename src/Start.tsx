@@ -108,11 +108,13 @@ export function Controls({ touch }: { touch: boolean }) {
       {!touch && (
         <>
           <dt>Janelas</dt>
-          <dd>C personagem, K habilidades, B mochila, O ofícios, J montarias, L missões, M mapa, Esc opções</dd>
+          <dd>C personagem, K habilidades, B mochila, O ofícios, J montarias, P social, L missões, M mapa, Esc opções</dd>
         </>
       )}
       <dt>Montar</dt>
       <dd>{touch ? "botão do cavalo embaixo da tela" : "R chama a montaria e desce dela"}; os tratadores de grifo vendem, a partir do nível 20</dd>
+      <dt>Gente</dt>
+      <dd>{touch ? "toque" : "clique"} num jogador pra chamar pro grupo, trocar ou sussurrar; no Campo de Prova dá pra testar com jogadores de ensaio</dd>
       <dt>Coletar</dt>
       <dd>{touch ? "toque" : "clique"} no veio, na árvore de fita vermelha ou na erva; a ferramenta se compra com o Nilo</dd>
       <dt>Casas</dt>

@@ -1081,6 +1081,8 @@ Velha e 160 a 520 no Morro dos Ogros, conforme a classe e o spot (de 1 a 4 níve
 
 Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (lugares); a conta fica em `src/sim/tiles.ts`.
 
+> Em grupo, a experiência e o saque seguem a tabela do [`SOCIAL.md`](SOCIAL.md): até 5 pessoas, e juntos rendem até o dobro.
+
 ### Masmorras
 
 - O bando volta 4 minutos depois de morrer inteiro; o chefe, 10.
@@ -1388,4 +1390,4 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 
 - **Regiões de origem:** 8 ou mais, cada uma com um ganho e uma perda. Exemplos: mais vida e menos XP;
   mais dano e menos defesa; mais mana e menos vida.
-- **Nações, PvP e guildas**, que dependem do jogo online.
+- **Nações e PvP**, que dependem do jogo online. Grupo, amigos, guilda, troca, barraca e conversa já têm regra e janela: [`SOCIAL.md`](SOCIAL.md).

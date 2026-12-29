@@ -81,6 +81,13 @@ o chão pintado aparece entre as touceiras. Folhagem solta usa o mesmo tamanho d
 - Fileira de cima com a frente pro terreiro e fileira de baixo de costas pra ele: o meio fica livre pra gente, fogueira, carroça e poleiro.
 - Cerca com a cara do lugar: paliçada no Posto, muro seco nos Canteiros, cerca de vara e lampião na Lanterna, ripa clara no Recanto.
 
+### Outros jogadores e as janelas de gente (`src/game/social.ts`, `src/ui/Social.tsx`)
+- O corpo é o mesmo `Hero` de quem joga, em malha mais leve (0,62), e nasce um por quadro. Ao sair de vista só para de se mexer; ao ir embora devolve esqueleto e material.
+- Nome branco; azul se é do grupo; amarelo se está escolhido. Embaixo, a guilda em verde. A barraca é uma placa de madeira em cima da cabeça.
+- Cor de cada canal da conversa: local amarelo, grupo azul, guilda verde, sussurro rosa, comércio laranja. É a mesma na linha, na aba e no campo de escrever.
+- **Brasão** (`Brasao.tsx`): tudo desenhado em traço, com a mesma borda de latão das janelas. Símbolo novo entra no fim da lista, senão muda o brasão de quem já tem.
+- Rosto de cada classe em `classes.webp` (`node tools/icones.mjs classes`).
+
 ### Cavalo e montaria (`bichos/cavalos.ts`, `src/game/montada.ts`)
 - **Um cavalo só, no jogo inteiro:** o da carroça, o amarrado na estalagem e o que se monta são o mesmo corpo, com pelagem (`PELAGEM`) e arreio
   (`Arreio`: cabresto, carroça, viagem, tropa, guerra) diferentes. Pelagem nova é uma linha.

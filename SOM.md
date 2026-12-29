@@ -107,6 +107,10 @@ O motivo lá-ré-mi-fá liga tudo: abre o menu em maior, aparece virado pra meno
 Grutas e Celeiro não têm música: são goteira, pedra, madeira que range e rato. Vinhetas curtas tocam por cima: subir de nível, missão aceita,
 missão cumprida, achado raro, chefe derrotado, morte e primeira chegada a um mapa.
 
+## Gente
+`sfx.social`: `convite` (papel e um sino baixo), `entrou` e `saiu` (tambor), `moeda` (troca e venda), `fecha` (a barraca), `dado` (três batidas de madeira) e
+`carta` (sussurro). Nenhum toca duas vezes em 0,2 s.
+
 ## Montaria
 `sfx.montaria` tem quatro tempos: `chama` (relincho e galope chegando), `sobe` (couro da sela e um bufo), `desce` e `cai` (derrubado). No chão, o
 passo do herói vira `sfx.casco`: dois cascos por passada, no som do piso em que ele está.

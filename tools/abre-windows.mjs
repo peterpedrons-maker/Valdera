@@ -69,7 +69,19 @@ else if (q.fora && alto) {
   console.log(`${dados.golpes(cls).length} habilidades, ${r.n} fotos`), (q = await ve());
   if (r.ruim.length) erros.push("saiu preto: " + r.ruim.join(", "));
   if (r.n < 50) erros.push("o teste das habilidades não chegou a desenhar");
-} else if (q.fora && prova)
+} else if (q.fora && prova) {
+  // jogadores de ensaio: chegam os oito, dois entram no grupo, e a tela aguenta
+  onde = "ensaio";
+  const r = await p.evaluate(async () => {
+    const G = window.__game, t0 = Date.now(), dorme = (ms) => new Promise((k) => setTimeout(k, ms)), corpos = () => [...G.social.vistos.values()].filter((o) => o.h.ready).length;
+    G.ensaia(true), G.pedeSocial({ t: "grupo.convida", nome: "Ravena" }), G.pedeSocial({ t: "grupo.convida", nome: "Baltasar" });
+    while ((corpos() < 3 || G.social.visao.grupo?.membros.length !== 3) && Date.now() - t0 < 120000) await dorme(150);
+    const n = [G.social.ensaio.gente.length, corpos(), G.social.visao.grupo?.membros.length ?? 0];
+    return G.ensaia(false), n;
+  });
+  console.log("ensaio: pessoas, corpos, grupo", r.join(" ")), (q = await ve());
+  if (r[0] !== 8 || r[1] < 3 || r[2] !== 3) erros.push("o ensaio não montou: " + r.join(" "));
+  if (!q.caiu && !erros.length)
   for (const id of dados.chefes) {
     onde = id;
     await p.evaluate((id) => { const G = window.__game; G.release(id, 40, 1, false); G.ch.d.hp = G.ch.stats.hpMax; }, id);
@@ -77,7 +89,7 @@ else if (q.fora && alto) {
     if (q.caiu || erros.length) break;
     console.log("chefe", id);
   }
-else if (q.fora) {
+} else if (q.fora) {
   await espera(9000), (q = await ve()); // joga um pouco, e monta em cada uma das montarias
   if (!q.caiu && !erros.length) {
     const r = await p.evaluate(async (ids) => {

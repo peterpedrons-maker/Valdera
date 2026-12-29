@@ -1044,6 +1044,8 @@ Poucas e funcionais. **Elas não são o principal caminho de XP.**
 
 ## 19. Grupo e guilda
 
+> ✅ **Feito, sem servidor:** as regras valendo estão no [`SOCIAL.md`](SOCIAL.md). O grupo ficou em **5**, pra caber na tríade das masmorras.
+
 **Grupo:**
 - até **8 jogadores**;
 - **XP dividida com bônus**: quanto mais membros, mais XP total;
