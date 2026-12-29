@@ -122,8 +122,12 @@ const salEm = naGrade(SHALF + 34, 1, 1, (x, lz, g, o) => {
   g[o] = Math.max(crista * 0.9, f * (1 - 0.8 * lama(x, lz + SZ)) * (1 - smooth((27 + w * 8 - Math.hypot(x - N.ilha[0], lz - N.ilha[1])) / 5)) * (1 - smooth((25 + w * 8 - Math.hypot(x - VILA[0], lz - VILA[1])) / 6)));
 });
 export const sal = (x: number, z: number): number => salEm(x, z - SZ, 0);
-// 0 … 1: onde o sal não pegou e o fundo do mar é lama seca, em língua comprida, feito leito de canal
-export const lama = (x: number, z: number): number => { const lz = z - SZ, n = ruido(x * 0.52 - 40, lz * 0.74 + 17); return Math.max(0, smooth((n - 0.78) * 7) * smooth((fundo(x, lz) - 0.7) * 5) * (1 - smooth((40 - Math.hypot(x - N.bacia[0], lz - N.bacia[1])) / 10)) * 0.75); };
+// 0 … 1: onde o sal não pegou e o fundo do mar é lama seca: o leito dos regos por onde a maré corria, que se abrem em poça nas curvas
+export const lama = (x: number, z: number): number => {
+  const lz = z - SZ, torto = 26 * Math.sin(lz * 0.031 + 0.4) + 11 * Math.sin(lz * 0.083 + x * 0.02), v = ruido(x * 0.3 + torto * 0.3 + 60, lz * 0.24 + 0.3 * 18 * Math.sin(x * 0.037) - 35), w = ruido(x * 1.3 + 8, lz * 1.3 + 40);
+  const rego = smooth((0.03 + 0.05 * w - Math.abs(v - 0.5)) / 0.03), poca = smooth((v - 0.97 - 0.12 * w) * 9);
+  return Math.max(rego, poca) * smooth((fundo(x, lz) - 0.7) * 5) * (1 - smooth((42 - Math.hypot(x - N.bacia[0], lz - N.bacia[1])) / 10)) * 0.8;
+};
 // mata: só na costa velha (tamarga, torta de vento) e na borda. No fundo do mar o que tem em pé é mastro
 const mataEm = naGrade(SHALF + 34, 2, 1, (x, lz, g, o) => {
   let f = (0.5 + 0.5 * ruido(x, lz + 5000)) * smooth((ruido(x * 0.6 + 14, lz * 0.6 - 31) - 0.42) * 4) * (1 - fundo(x, lz)) * 0.8;
