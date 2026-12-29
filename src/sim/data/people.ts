@@ -420,7 +420,7 @@ export const PEOPLE: Record<string, Person> = {
     hello: "Pro Pouso da Lanterna eu levo. Se o lampião apagar no caminho, continue cantando que a mula conhece a letra.",
     fim: "Hoje passei calado. Só pra ver. Deu pra ouvir passarinho.",
     quest: { id: "fio-galdino", title: "Fio na altura do pescoço", monster: "aranha-gigante", n: 22, xp: 96000, gold: 6100, item: ["essencia-medio", 10], ask: "No leste, abaixo dos tocos que andam, elas fizeram ponte de um tronco no outro. Bonito, até. Só que o fio sai da ponte e vai atravessando a estrada, na altura de quem está sentado numa carroça. Perdi três chapéus. O quarto era meu preferido. Vinte e duas.", wait: "Agora ando com um pau em pé na frente da mula. Chegou aqui cortado no meio.", thanks: "Estrada limpa! Comprei chapéu novo. Olhe a aba." },
-    viagem: [{ to: "breu", nome: "Pouso da Lanterna", cost: 90, chega: LANTERNA_V }],
+    viagem: [{ to: "breu", nome: "Pouso da Lanterna", cost: 90, chega: LANTERNA_V }, { to: "floresta", nome: "Marco Zero", cost: 110, chega: MARCO_V, visto: "floresta" }],
   },
   // ---- Vila da Penhora (Campos de Altamonte, 30 a 38)
   leocadia: {

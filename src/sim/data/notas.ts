@@ -30,6 +30,7 @@ const a = (id: keyof typeof NOVOS_A, dx: number, dz: number, titulo: string, tex
 const g = (id: keyof typeof NOVOS_G, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_G[id][0] + dx, z: NOVOS_G[id][1] + dz + GZ, titulo, texto });
 const h = (id: keyof typeof NOVOS_H, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_H[id][0] + dx, z: NOVOS_H[id][1] + dz + HZ, titulo, texto });
 export const NOTAS: Nota[] = [
+  { x: 114, z: -337 + DZ, titulo: "A picada", texto: "Um trapo vermelho a cada tantos passos, pro norte. O marco de pedra é o número dois. Ontem ele estava do outro lado." },
   // ---- Floresta Funda
   h("marcozero", -11, 12, "Marco Zero", "Conferido todo dia, às seis. Nunca saiu do lugar. Os risquinhos são os dias."),
   h("marcozero", -26, 31, "Dezoito mapas", "Um por ano. Todos certos no dia, e o buraco do norte é igual em todos."),

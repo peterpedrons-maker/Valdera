@@ -8,6 +8,7 @@ import { barris, covas, feno, matacao, poco, sacos, telheiro } from "./obras";
 import { rng, stumpGeo } from "./props";
 import { SURF } from "./surface";
 import { type Site, add as addW, ball, box, carroca, cyl, den, lathe, pot, smooth } from "./village";
+import { estaca, marco } from "./floresta-pecas";
 import { DZ, NOVOS_D as N, breuX, noCaminho } from "../sim/data/breu";
 
 // Os lugares que nasceram com a Mata do Breu grande. Cada um explica por que está ali (textos em sim/data/notas.ts).
@@ -177,6 +178,12 @@ function volta(S: Site) {
   const q: Geo[] = []; cerca(q, S, [[176, -138], [196, -140], [212, -137]], 952, 0.03), cerca(q, S, [[221, -110], [223, -100], [216, -93]], 953, 0.05); add(S, q);
 }
 // ---- beira dos caminhos: lampião apagado, carga caída, o que os quarenta largaram
+// a picada dos medidores: estaca com trapo vermelho, uma a cada tantos passos, até onde a Floresta Funda começa
+function picada(S: Site) {
+  const p: Geo[] = [];
+  for (const [i, z] of [-318, -330, -342, -354, -366].entries()) p.push(...estaca((i ? 112 : 106) + (i % 2 ? 3.4 : -3.6), z, 1.5, i, (i - 2) * 0.1));
+  p.push(...marco(116.6, -337, 1, { ry: -0.4, olho: 1 })), S.block(116.6, -337 + DZ, 0.5), add(S, p), placa(S, 103, -314, [Math.PI / 2]), sombra(S, 116.6, -337, 0.9);
+}
 function beira(S: Site) {
   const p: Geo[] = [], r = rng(1051);
   for (let i = 0, z = 330; z > -300; z -= 21, i++) { const x = breuX(z) + (i % 2 ? 1 : -1) * 3.3; if (livre(x, z, 0.3) && Math.hypot(x - 24, z + 102) > 12) lampiao(S, x, z, false, (r() - 0.5) * 0.3); }
@@ -188,5 +195,5 @@ function beira(S: Site) {
   let s = 971; for (const [x, z] of [[-140, 104], [-226, 118], [-254, 76], [-240, -128], [-150, -240], [-86, -270], [-6, 180], [-3, 150], [14, 60], [-15, -20], [14, -160], [16, -240], [96, 262], [256, 206], [292, 100], [282, 40], [278, -30], [268, -146], [216, -196], [150, -230], [90, -262], [-300, 196], [-150, 262], [100, 118], [230, 128], [60, 6], [-100, -46], [-200, -24], [160, -120], [100, -114], [240, -126]]) if (livre(x, z, 0.6)) lume(S, x, z, s++, 3);
 }
 export function* breuNovos(S: Site): Generator<void> {
-  for (const f of [tocos, cervo, busca, boiada, atravessada, tanque, marcas, fio, urso, raizes, capela, ambar, fiacao, muda, volta, beira]) f(S), yield;
+  for (const f of [tocos, cervo, busca, boiada, atravessada, tanque, marcas, fio, urso, raizes, capela, ambar, fiacao, muda, volta, picada, beira]) f(S), yield;
 }
