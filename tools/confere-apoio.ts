@@ -13,6 +13,8 @@ import { PAPEL_DE } from "../src/sim/social/regras";
 import { TileWorld, type Aliado } from "../src/sim/tiles";
 import type { ClassId } from "../src/sim/types";
 
+// sorte marcada: os jogadores de ensaio sorteiam onde pisar, e a prova não pode passar num dia e falhar no outro
+let sorte = new Rng(1); Math.random = () => sorte.next();
 let falhas = 0, provas = 0;
 const ok = (nome: string, v: unknown) => { provas++; if (!v) falhas++, console.log("FALHOU:", nome); };
 class V { constructor(public x = 0, public y = 0, public z = 0) {} set(x: number, y: number, z: number) { return Object.assign(this, { x, y, z }); } copy(o: V) { return this.set(o.x, o.y, o.z); } }
@@ -75,9 +77,10 @@ ok("Clérigo e Bardo são os que mais ajudam", Math.min(...["clerigo", "bardo"].
     for (let i = 0; i < 1200; i++) { ch.d.hp = Math.max(ch.d.hp, ch.stats.hpMax * 0.5), W.update(0.05), E.passa(0.05), C.passa(1e12 + i * 50); for (const e of W.events) { if (e.k === "dmg" && e.who === m.id) meu += e.n; if (e.k === "apoio" && e.em === null) veio.add(e.id); } for (const r of W.apoios.l) veio.add(r.id); for (const b of E.gente) for (const r of b.ap.l) deles.set(b.p.id, (deles.get(b.p.id) ?? new Set()).add(r.id)); W.events.length = 0; }
     return { meu, veio, deles };
   };
-  const so = luta([]), com = luta(["Baltasar", "Leôncio", "Ravena", "Duda"]);
+  const quatro = ["Baltasar", "Leôncio", "Ravena", "Duda"], lutas = [1, 2, 3, 4, 5, 6].map((k) => { sorte = new Rng(k); const so = luta([]); sorte = new Rng(k); return { so, com: luta(quatro) }; }), { so, com } = lutas[0]; // o dano varia muito de uma luta pra outra: vale a média de seis
+  const ganho = lutas.reduce((a, l) => a + l.com.meu, 0) / lutas.reduce((a, l) => a + l.so.meu, 0); if (process.env.VERBOSO) console.log(lutas.map((l) => (l.com.meu / l.so.meu).toFixed(2)).join(" "));
   ok("sozinho ninguém ajuda", so.veio.size === 0), ok(`quatro amigos, quatro ajudas (${[...com.veio].join(", ")})`, ["zelo", "hino-lamina", "aguia"].some((k) => com.veio.has(k)) && com.veio.size >= 4);
-  ok(`o seu golpe sai mais forte (${(com.meu / so.meu).toFixed(2)})`, com.meu > so.meu * 1.06 && com.meu < so.meu * 1.8), ok("eles também recebem", [...com.deles.values()].filter((q) => q.size > 1).length >= 4);
+  ok(`o seu golpe sai mais forte (${ganho.toFixed(2)})`, ganho > 1.06 && ganho < 1.8), ok("eles também recebem", [...com.deles.values()].filter((q) => q.size > 1).length >= 4);
 }
 { // ódio: sozinho nada muda; em grupo o tanque segura, a provocação puxa e quem cai é esquecido
   const { W } = mundo("guerreiro"); W.place("lobo", 50, 1, 0, 1); const m = W.mobs[0]; (m.sim.hp = m.sim.stats.hpMax = 1e9), W.attack(m);
