@@ -17,7 +17,7 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   // ---- Altamonte, floresta e sal
   conde: { duelo: "corte lamina-canta@.05*.5", carga: "galope pancada-forte lamina@.06*.7", contradanca: "corte lamina@.08*.7 passo-pedra@.14*1.4", arrasta: "ar-pesado*1.2^.9 lamina-canta@.03*.4^.8 desaba@.05*.6" },
   broca: { perfurar: "desaba picareta@.05 metal@.08^.7", subsolo: "chao desaba@.05^.8 racha@.12", desmoronar: "pedra^.7 desaba*.7^1.1", tremor: "tremor ferro-cai*.5^.6 | chao*.5^.8" },
-  galhada: { investida: "galope chao*.8 passo-folhas@.05*2", raizes: "tronco^1.1 range@.1^.8 passo-terra@.05*1.5^.7", florada: "passo-folhas*2 harpa*.4^1.2", ciclo: "madeira-quebra^1.1 passo-folhas@.05*2 range@.08*.7" },
+  galhada: { tronco: "madeira*1.4^.6 chao@.04*1.1^.7 passo-folhas@.06*1.6", investida: "tremor*.7 madeira-quebra@.04*1.1^.7 passo-folhas@.08*2", raizes: "racha^.8 range@.05^.7 passo-terra@.05*1.5^.7", chicote: "ar-pesado*1.3^1.1 madeira-quebra@.05*.8^1.2 passo-folhas@.04*1.8", florada: "passo-folhas*2 harpa*.4^1.2", ciclo: "madeira*.9^.6 range@.06*1.2^.6 harpa@.08*.4^.9" },
   "rainha-sal": { ferrao: "vidro-quebra*.8^1.15 casca@.06", cristal: "cristal gelo-lasca@.05 vidro@.1*.7", "pincas>": "vidro-quebra gelo@.04*.8", pincas: "estalo-osso^.8 casca@.05^.8 escudo@.02*.6", tempestade: "rajada^1.2 pedrinha@.1*.8 gelo-lasca@.2*.4^1.3" },
   // ---- neve, deserto e mar
   "olho-branco": { bolas: "neve pancada*.7^.8", pisada: "urso*.8^.8 | pisada*1.3 neve@.03*.8", urro: "rugido^1.05 rajada@.08", avalanche: "neve^.7 desaba@.04^.75 rajada*.7^.8 tremor*.7" },

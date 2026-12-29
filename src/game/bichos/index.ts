@@ -9,10 +9,11 @@ import { CASTELO_BICHOS } from "./castelo";
 import { FERROVALE_BICHOS } from "./ferrovale";
 import { POCOS_BICHOS } from "./pocos";
 import { CASULOS_BICHOS } from "./casulos";
+import { FLORESTA_BICHOS } from "./floresta";
 import { QUADS } from "./quad";
 import { RASTEIROS } from "./rasteiros";
 
 // de qual desenho sai cada monstro (id do bestiário → construtor)
 import { CHEFES_FERAS } from "./chefes-feras";
 import { CHEFES_GENTE } from "./chefes-gente";
-export const BICHOS: Record<string, () => Def> = { ...QUADS, ...INSETOS, ...AVES, ...RASTEIROS, ...GIGANTES, ...COISAS, ...CHEFES_GENTE, ...CHEFES_FERAS, ...MOINHO_BICHOS, ...SERRARIA_BICHOS, ...CASULOS_BICHOS, ...CASTELO_BICHOS, ...FERROVALE_BICHOS, ...POCOS_BICHOS };
+export const BICHOS: Record<string, () => Def> = { ...QUADS, ...INSETOS, ...AVES, ...RASTEIROS, ...GIGANTES, ...COISAS, ...CHEFES_GENTE, ...CHEFES_FERAS, ...MOINHO_BICHOS, ...SERRARIA_BICHOS, ...CASULOS_BICHOS, ...CASTELO_BICHOS, ...FERROVALE_BICHOS, ...POCOS_BICHOS, ...FLORESTA_BICHOS };

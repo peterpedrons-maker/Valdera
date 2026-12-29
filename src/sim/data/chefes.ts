@@ -73,12 +73,15 @@ const L: Row[] = [
     g("desmoronar", "Desmoronamento", "chuva", 1.15, 1.3, "cai:estalactite", "#c8b0a0", { wave: [6, 0.32] }),
     g("tremor", "Vibração", "volta", 1.1, 1.1, "terra uivo", "#ffb070", { r: 4, wave: [4, 0.3], fx: { stun: 0.7 }, f: FASE2 }),
   ], ph: [{ at: 0.5, say: "A broca esquenta!", rage: 25 }], o: { hp: 16, def: 1.35 } },
-  { id: "galhada", name: "O Galhada", title: "A floresta em quatro patas", map: "Floresta Funda", lv: 40, a: "forte", mv: [
-    g("investida", "Investida", "corredor", 1, 1.5, "folhas terra", "#b8e07a", { r: 8, go: "corre", fx: { push: 3 }, every: D1 }),
-    g("raizes", "Raízes", "estrela", 1.1, 1.1, "sobe:raiz", "#a8d86a", { r: 6, wave: [2, 0.75], fx: { root: 1.4 } }),
-    g("florada", "Florada", "chuva", 1.1, 0.9, "petalas folhas", "#ffb0d0", { wave: [5, 0.35], pool: ["veneno", 4] }),
-    g("ciclo", "O ciclo", "anel", 1.2, 1.3, "sobe:espinho folhas", "#94c85a", { r: 5, wave: [4, 0.3], every: D2, f: FASE2 }),
-  ], ph: [{ at: 0.5, say: "A mata inteira se mexe.", rage: 15, call: ["tronco-vivo", 1] }], t: { moss: 0.004 } },
+  { id: "galhada", name: "O Galhada", title: "O que levantou primeiro", map: "Floresta Funda", lv: 40, a: "forte", mv: [
+    // braço esquerdo é tronco, o direito é galho; na galhada mora a primavera inteira
+    g("tronco", "Tronco", "arco", 0.75, 1.25, "terra folhas", "#d8c08a", { r: 4, again: 1, fx: { push: 2 }, every: D1 }),
+    g("investida", "Abre caminho", "corredor", 1, 1.5, "folhas terra", "#b8e07a", { r: 9, go: "corre", again: 1, fx: { push: 3 } }),
+    g("raizes", "Raízes", "estrela", 1.05, 1.15, "sobe:raiz", "#a8d86a", { r: 7, wave: [3, 0.62], fx: { root: 1.2 } }),
+    g("chicote", "Galho comprido", "leque", 0.85, 1.1, "vento folhas", "#e0d8a0", { r: 7, again: 1, fx: dot("sangue", 0.5, 4) }),
+    g("florada", "Florada", "chuva", 1.05, 1, "petalas folhas", "#ffb0d0", { wave: [7, 0.32], pool: ["veneno", 3], every: D2 }),
+    g("ciclo", "As quatro estações", "anel", 1.1, 1.3, "sobe:raiz petalas", "#ffc8dc", { r: 8, wave: [4, 0.5], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.62, say: "Eu ouvi ela cair. Levou três dias pra chegar aqui.", rage: 12, call: ["galhudo", 2] }, { at: 0.3, say: "Pode medir. Eu fico parado.", rage: 30 }], t: { moss: 0.004 }, o: { hp: 17, radius: 0.95 } },
   { id: "rainha-sal", name: "A Rainha do Sal", title: "Tudo que toca, seca", map: "Salinas Mortas", lv: 44, a: "forte", mv: [
     g("ferrao", "Ferrão", "linha", 0.6, 1.2, "sobe:sal", "#ff8aa8", { r: 4, again: 2, every: D1, fx: dot("veneno", 1, 6) }),
     g("cristal", "Prisão de sal", "gaiola", 1, 1, "sobe:sal", "#ffd8e4", { then: { id: "pincas", name: "Pinçada", s: "area", w: 1, p: 1.4, v: "sobe:sal", c: "#ffd8e4", r: 9, every: [0, 0] } }),

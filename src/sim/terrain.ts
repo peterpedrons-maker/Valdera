@@ -10,9 +10,10 @@ import { CAVERNA_X, faixaDe } from "./data/faixas";
 import { fora, serra } from "./data/contornos";
 import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
 import { AHALF, AZ, BARRANCOS_A, OESTE_A, PLANOS_A, altaX, naAltamonte } from "./data/altamonte";
+import { BARRANCOS_H, HHALF, HZ, PLANOS_H, cova, naFloresta, picadaX } from "./data/floresta";
 import { BARRANCOS_G, GHALF, GZ, PLANOS_G, ferroX, naFerrovale } from "./data/ferrovale";
 import { BARRANCOS_B, BHALF, BZ, LAGOA, LESTE_B, NORTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
-import { BARRANCOS_D, DHALF, DZ, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
+import { BARRANCOS_D, DHALF, DZ, NORTE_D, OESTE_D, PLANOS_D, breuX, naBreu } from "./data/breu";
 import { BARRANCOS_F, FHALF, FZ, NORTE_F, PLANOS_F, BEIRA, agua, umido, canalX, naBrejo } from "./data/brejo";
 import { ATERRO, BARRANCOS, EHALF, EZ, LEITO_W, LESTE, PLANOS, estradaX, leitoZ, naEstrada } from "./data/estrada";
 import { BARRANCOS_M, MHALF, MZ, PLANOS_M, morroX, naMorro } from "./data/morro";
@@ -34,7 +35,7 @@ export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: num
 export function terrainH(x: number, z: number): number {
   if (x > CAVERNA_X) return 0; // cavernas (data/caves.ts): chão plano
   let h = terrainBase(x, z);
-  for (const p of naFerrovale(z) ? BARRANCOS_G : naAltamonte(z) ? BARRANCOS_A : naBrejo(z) ? BARRANCOS_F : naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
+  for (const p of naFloresta(z) ? BARRANCOS_H : naFerrovale(z) ? BARRANCOS_G : naAltamonte(z) ? BARRANCOS_A : naBrejo(z) ? BARRANCOS_F : naBreu(z) ? BARRANCOS_D : naBaixada(z) ? BARRANCOS_B : naMorro(z) ? BARRANCOS_M : naEstrada(z) ? BARRANCOS : PLATEAUS) {
     if (Math.abs(x - p.x) > p.rx * 1.2 + 4.5 || Math.abs(z - p.z) > p.rz * 1.2 + 4.5) continue;
     const { f, w } = plateauAt(p, x, z);
     h += p.h * ss(-w, w, f);
@@ -75,7 +76,7 @@ function breuBase(x: number, z: number): number {
   const h = 1.7 * Math.sin(x * 0.046 + 0.3) * Math.sin(lz * 0.041 + 2.0) + 0.9 * Math.sin(x * 0.027 + lz * 0.023 + 1.3) + 0.45 * Math.sin(x * 0.085 - lz * 0.06) + 1.1;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_D) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const pass = x < 45 - DHALF ? ss(5, 17, Math.abs(lz - OESTE_D)) : lz > DHALF - 35 ? ss(6, 18, Math.abs(x - breuX(lz))) : 1;
+  const pass = x < 45 - DHALF ? ss(5, 17, Math.abs(lz - OESTE_D)) : lz > DHALF - 35 ? ss(6, 18, Math.abs(x - breuX(lz))) : lz < 55 - DHALF ? ss(5, 17, Math.abs(x - NORTE_D)) : 1;
   return h * flat - 0.7 * ss(DHALF - 30, DHALF - 14, lz) * (1 - ss(8, 15, Math.abs(x - breuX(lz)))) + serra("breu", x, lz) * 15 * pass;
 }
 // Brejo Fundo: chão seco quase raso, e o fundo da água de verdade — a canela some no raso; no fundo não se entra
@@ -105,6 +106,15 @@ function ferrovaleBase(x: number, z: number): number {
   const pass = lz > GHALF - 45 ? ss(5, 17, Math.abs(x - ferroX(lz))) : 1;
   return h * flat + serra("ferrovale", x, lz) * 18 * pass;
 }
+// Floresta Funda: chão ondulado e macio, com uma cova em cada lugar de onde uma árvore saiu andando. Garganta só no sul
+function florestaBase(x: number, z: number): number {
+  const lz = z - HZ;
+  const h = 1.8 * Math.sin(x * 0.041 + 2.2) * Math.sin(lz * 0.045 + 0.6) + 1.1 * Math.sin(x * 0.024 + lz * 0.021 + 3.1) + 0.5 * Math.sin(x * 0.079 - lz * 0.066) + 1.5;
+  let flat = 1;
+  for (const [cx, cz, a, b] of PLANOS_H) if (Math.abs(x - cx) < b && Math.abs(lz - cz) < b) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
+  const pass = lz > HHALF - 45 ? ss(5, 17, Math.abs(x - picadaX(lz))) : 1;
+  return h * flat + cova(x, lz) * 1.05 + serra("floresta", x, lz) * 16 * pass;
+}
 // Altura pronta de cada mapa, a mesma grade que a placa de vídeo lê (game/relevo.ts): quem pergunta depois de pronta só interpola
 interface Pronto { a: Float32Array; o: number; n: number; meio: number; passo: number; cz: number }
 const prontos: (Pronto | undefined)[] = [];
@@ -116,6 +126,7 @@ export function terrainBase(x: number, z: number): number {
   return (a[o] * (1 - u) + a[o + 2] * u) * (1 - v) + (a[o + w] * (1 - u) + a[o + w + 2] * u) * v;
 }
 export function relevoCru(x: number, z: number): number {
+  if (naFloresta(z)) return florestaBase(x, z);
   if (naFerrovale(z)) return ferrovaleBase(x, z);
   if (naAltamonte(z)) return altamonteBase(x, z);
   if (naBrejo(z)) return brejoBase(x, z);
@@ -144,5 +155,5 @@ export function relevoCru(x: number, z: number): number {
 }
 
 // o que a placa de vídeo precisa (game/relevo.ts): todos os barrancos numa lista só e até onde cada um alcança
-export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B, ...BARRANCOS_D, ...BARRANCOS_F, ...BARRANCOS_A, ...BARRANCOS_G];
+export const TODOS_BARRANCOS: Plateau[] = [...PLATEAUS, ...BARRANCOS, ...BARRANCOS_M, ...BARRANCOS_B, ...BARRANCOS_D, ...BARRANCOS_F, ...BARRANCOS_A, ...BARRANCOS_G, ...BARRANCOS_H];
 export const BARRANCO_CAIXA = (r: number) => r * 1.2 + 4.5;

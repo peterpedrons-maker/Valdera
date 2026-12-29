@@ -9,7 +9,7 @@ type Mode = "pula" | "flutua" | "rola" | "roda" | "parado";
 // um corpo só, com o jeito de se mexer; `more` são partes que se animam em `extra`
 // coisa viva: a mole (planta, massa, cera) tem espinha de três juntas e dobra; a dura (pedra, ferro, madeira) tomba, quica e roda.
 // Pulo com peso: agacha, estica, voa, achata na queda. Cada uma morre do seu jeito: murcha, derrete, despenca, emborca ou para de rodar
-function thing(prims: Prim[], mode: Mode, o: { cy?: number; more?: Bone[]; extra?: (p: Pose, w: number, h: number) => void; top?: number; sheets?: Bone["sheets"]; mole?: boolean } & Partial<Def> = {}): Def {
+export function thing(prims: Prim[], mode: Mode, o: { cy?: number; more?: Bone[]; extra?: (p: Pose, w: number, h: number) => void; top?: number; sheets?: Bone["sheets"]; mole?: boolean } & Partial<Def> = {}): Def {
   const cy = o.cy ?? 0.35, R = cy, alt = o.top ?? 0.95, mole = o.mole ?? false, y1 = alt * 0.3, y2 = alt * 0.58;
   return {
     bones: [{ at: [0, cy, 0], parent: -1, prims, sheets: o.sheets }, ...(o.more ?? [])], voxel: 0.0152, blend: 0.05, top: 0.95, scale: 1.2, lean: LEAN_BEAST, stride: 1, tex: () => 0, ...o,

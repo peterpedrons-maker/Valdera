@@ -25,6 +25,7 @@ export const DHALF = 390;
 const I = ILHAS.breu;
 export const naBreu = (z: number) => faixaDe(z) === 4;
 export const OESTE_D = 120; // z local por onde se chega
+export const NORTE_D = 112; // e o x por onde se sai pra Floresta Funda: a picada dos medidores
 
 const smooth = (t: number) => {
   const c = Math.max(0, Math.min(1, t));
@@ -69,6 +70,7 @@ export const VOLTAS: Volta[] = amarra([
   { kind: "path", w: 1.05, p: [R(-194), N.capela, [-96, -212], [-132, -220], [-150, -236]] }, // capela
   { kind: "path", w: 1.05, p: [R(-172), [60, -190], [104, -203], [118, -208], [126, -222], [130, -240]] }, // poça de âmbar
   { kind: "path", w: 1, p: [[196, -214], [222, -250], N.fiacao, [176, -314], [100, -310], [36, -298]] }, // fiação
+  { kind: "lane", w: 1.5, p: [[100, -310], [108, -334], [112, -362], [112, -388], [112, -430]] }, // → Floresta Funda
   { kind: "path", w: 1, p: [[-170, -238], [-208, -272], N.muda, [-300, -250], [-314, -180], [-280, -110], [-254, -60]] }, // muda do pinheiro
   { kind: "path", w: 1.1, p: [[274, -130], [230, -122], [190, -117], [130, -116], [76, -106], [52, -84], R(-72)] }, // Boa Volta
 ], DHALF, 47, breuX, FIM_D);
@@ -95,6 +97,7 @@ export const BARRANCOS_D: Plateau[] = [
 export const POUSO_D = { x: -350, z: 126 + DZ };
 export const CHEGADA_D: [number, number] = [-380, OESTE_D + DZ]; // vindo da Baixada, pela estrada da madeira
 export const CHEGADA_D_SUL: [number, number] = [Math.round(breuX(378)), 380 + DZ]; // voltando do Brejo Fundo
+export const CHEGADA_D_NORTE: [number, number] = [NORTE_D, -379 + DZ]; // voltando da Floresta Funda
 export const POUSO_D_VOLTA: [number, number] = [-348, 131 + DZ]; // onde se acorda depois de morrer aqui
 export const VOLTA_VOLTA: [number, number] = [190, -114 + DZ]; // e quem cai na metade do norte
 // medidas antigas (o desenho anda com a ilha: breu-marcos.ts)

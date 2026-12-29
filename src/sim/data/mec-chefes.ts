@@ -80,6 +80,10 @@ export const MEC_CHEFE: Record<string, MecDef[]> = {
   "coveiro-mor": [{ k: "rastro", nome: "Sete palmos", emote: "Mãos saem da terra atrás de cada passo seu.", diz: "Uma cova pra cada pegada.", em: [0.65, 0.3], c: "#c8ff6a", golpe: "enterro" }],
   uivo: [{ k: "salto", nome: "Caçada no escuro", emote: "O Uivo some e cai de novo, cada vez mais perto.", em: [0.65, 0.3], c: "#c6ff6a", n: 4 }],
   "boca-larga": [{ k: "puxa", nome: "O brejo inteiro", emote: "Boca-Larga suga a água e fecha a boca com um estalo.", em: [0.6, 0.3], c: "#8ac8a0", n: 3 }],
+  galhada: [
+    { k: "rastro", nome: "A raiz sabe onde você pisa", emote: "O Galhada enfia o pé na terra. O chão começa a se mexer.", em: [0.68, 0.24], c: "#a8d86a", golpe: "raizes" },
+    { k: "varre", nome: "Vendaval de outono", emote: "O Galhada abre os braços e varre a clareira inteira!", diz: "Quem deixou vocês entrarem?", em: [0.42], c: "#ffc890", n: 4, golpe: "chicote" },
+  ],
   broca: [{ k: "investida", nome: "Rotação máxima", emote: "A Broca acelera e sai furando tudo em linha reta.", em: [0.7, 0.4, 0.15], c: "#ffb070", n: 5 }],
   conde: [{ k: "investida", nome: "Última carga", emote: "O Conde baixa a lança para a última carga.", diz: "Por Altamonte, até o fim!", em: [0.65, 0.3], c: "#ff9a8a", n: 4 }],
 };
