@@ -83,6 +83,7 @@ Lobo, cachorro, urso, cervo, onça: todo mundo sabe de cor como é o de verdade,
 (goblin, troll, demônio, dragão, planta que anda, pedra viva, espírito, coisa sem nome), nunca bicho de zoológico, de quatro patas ou não. Também não vale
 o animal com um enfeite por cima (urso com cristal nas costas continua sendo urso).
 
+- **Gente e humanoide pode, sem medo**: bandido, saqueador, zumbi, vampiro, goblin, ogro. Esses saem bem. O que sai ruim é bicho: lobo, jacaré, cobra, ave, inseto conhecido.
 - Os que já estão nos mapas prontos **ficam**.
 - Quatro patas pode, quando o corpo não lembra nenhum animal conhecido (dragão, fera de pedra, coisa de seis olhos).
 - Nas tabelas dos mapas que ainda não abriram, **o animal cai fora na hora de montar o mapa**; o jeito de lutar dele passa pra criatura que entra no lugar.
