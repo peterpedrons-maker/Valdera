@@ -308,10 +308,12 @@ para sempre ao lado do ponto (`coleta`, em `tiles.ts`), porque de costas o corpo
 - **Ícone de item é modelado no Blender, só pro ícone** (`tools/blender/`): a peça que veste o boneco é simples de propósito, pra ler de longe, e de perto parece massinha.
   O ícone tem forma própria, com o que o jogo em 3D não aguentaria (sulco e gravação na lâmina, rebite, costura, pelo fio por fio, vidro), e mantém a silhueta, as cores
   e o enfeite do conjunto, que vêm do código do jogo. No jogo ele continua sendo uma imagem parada. **Só o item na imagem**, nunca um boneco.
-  - Preparar uma vez: `python3 -m venv bl && bl/bin/pip install bpy shapely pillow numpy` (o Blender vem no pacote `bpy`).
+  - Preparar uma vez: `python3 -m venv bl && bl/bin/pip install bpy shapely pillow numpy scipy OpenEXR` (o Blender vem no pacote `bpy`).
   - Dados do jogo: `node tools/blender/temas.mjs temas.json` (os 26 conjuntos de arma) e, com o `npm run dev` rodando, `node tools/blender/paletas.mjs pecas.json` (cores das armaduras e dos cortes de classe). Os dois arquivos na mesma pasta.
-  - Fazer: `SAIDA=png PX=208 AM=20 bl/bin/python tools/blender/armas.py temas.json espada:aco,arco:mare`, `…/armaduras.py pecas.json head-aco,chest-couro40~p` e `…/outros.py pecas.json pocao-vida-p,ouro`.
-  - Montar: `python3 tools/blender/monta.py png` põe fundo, contorno e as marcas II e III e grava `itens.webp`, as `corte-*.webp` e `src/atlas.json`. Peça sem png novo fica como estava; item novo entra no fim.
+  - Fazer: `SAIDA=fotos PX=208 AM=20 bl/bin/python tools/blender/armas.py temas.json espada:aco,arco:mare`, `…/armaduras.py pecas.json head-aco,chest-couro40~p` e `…/outros.py pecas.json pocao-vida-p,ouro`.
+  - Sai um `.exr` por peça, com cor, normal e profundidade. **O retoque é por cima da foto** (`moldura.py`): quina clara e vão escuro pela curvatura, tom em degrau como pincelada, sombra fria e luz quente, traço onde uma peça passa na frente da outra. Pedra e runa acesas mantêm a cor (não estouram pra branco) e peça escura ganha luz. Mudar só o retoque não pede gerar as fotos de novo.
+  - A matéria (`base.py`) tem uso: metal com risco, mancha e martelada; couro e pano com prega e puído; madeira com veio; pedra com rachadura. Liso e redondo vira massinha.
+  - Montar: `bl/bin/python tools/blender/monta.py fotos` põe fundo, contorno e as marcas II e III e grava `itens.webp`, as `corte-*.webp` e `src/atlas.json`. Peça sem foto nova fica como estava; item novo entra no fim. A moeda (`ouro`) não tem fundo, porque aparece no meio do texto.
   - Item novo: precisa do modelo em `outros.py` (ou do tema em `oficina-armas.ts`, ou da paleta da armadura). Olhar sempre em 52 px, que é o tamanho da mochila: peça grossa, cheia no quadro e clara.
 - **Habilidade, retrato, bicho, montaria e menu** continuam em `node tools/icones.mjs <grupo>` (com o `npm run dev` rodando). `itens` e `corte-*` não saem mais de lá.
 - Letra: Alegreya (títulos e falas) e Alegreya Sans (números e botões), em `src/assets/fonts/`.
