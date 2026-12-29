@@ -37,8 +37,8 @@ for (const [id, t] of Object.entries(MONSTERS)) {
   else ve(id, () => esculpeBicho("fera:" + body, id));
 }
 // Inimigo se mexe como gente (VISUAL.md): bicho com corpo próprio tem esqueleto completo. Fora disto só objeto que não dobra e bicho de
-// mapa que ainda não abriu (ganha juntas quando o mapa entrar). O sineiro-gelo é um sino pendurado: tem os ossos dele (ombro, cotovelo, badalo)
-const SEM_JUNTA = new Set("olho-vidro vigia-pedra rocha-rolante abobora carrinho lampiao bloco-vivo ancora gelo-vivo fole corrente bolha-enxofre carroca-guerra estilhaco raiz-cristal rasgo homem-bau rebolo massa-azeda boneco-treino serragem-viva lamina-solta mal-acordado carretel-solto escorpiao-muralha foca agua-viva estrela-espinho polvo peixe-lanterna morsa pinguim frasco gosma devorador presa-longa rosa-brava coracao-pedra casal quadrado sineiro-gelo".split(" "));
+// mapa que ainda não abriu (ganha juntas quando o mapa entrar). O sineiro-gelo é um sino pendurado: tem os ossos dele (ombro, cotovelo, badalo). O canequinho mora num caneco duro: cintura, cabeça, ombro e cotovelo são dele
+const SEM_JUNTA = new Set("canequinho olho-vidro vigia-pedra rocha-rolante abobora carrinho lampiao bloco-vivo ancora gelo-vivo fole corrente bolha-enxofre carroca-guerra estilhaco raiz-cristal rasgo homem-bau rebolo massa-azeda boneco-treino serragem-viva lamina-solta mal-acordado carretel-solto escorpiao-muralha foca agua-viva estrela-espinho polvo peixe-lanterna morsa pinguim frasco gosma devorador presa-longa rosa-brava coracao-pedra casal quadrado sineiro-gelo".split(" "));
 const semJunta = [...new Set(Object.entries(MONSTERS).map(([id, t]) => t.body ?? id))].filter((b) => temBicho(b) && !SEM_JUNTA.has(b) && !defDe(b).juntas && !(b in FIGURINOS));
 if (semJunta.length) ruins.push("sem esqueleto completo: " + semJunta.join(" "));
 for (const [id, f] of Object.entries(FIGURINOS)) ve("figurino " + id, () => characterGeometry(f.app, chefeEq(id), 1));
