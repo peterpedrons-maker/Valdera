@@ -399,7 +399,7 @@ export class Character {
 
   // morte: perde 2% a 5% do XP do nível (nunca cai de nível) e renasce com metade do HP
   die(): number {
-    const loss = Math.min(this.d.xp, Math.round((this.xpNeed * deathXpLossPct(this.d.level)) / 100));
+    const loss = this.d.level >= MAX_LEVEL ? 0 : Math.min(this.d.xp, Math.round((this.xpNeed * deathXpLossPct(this.d.level)) / 100));
     this.d.xp -= loss;
     return loss;
   }

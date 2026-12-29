@@ -3,6 +3,7 @@ import type { HandPose } from "./articulation";
 import { coreografar, GUARDA, type Coreo, type Passo } from "./coreo";
 import { DOIS, MACHADO } from "./coreo-barbaro";
 import { ARCO, BESTA } from "./coreo-cacadora";
+import { C50, C50_ARMA } from "./coreo-50";
 import { GERAL } from "./coreo-geral";
 import { GUERREIRO, KATANA } from "./coreo-guerreiro";
 import { GAIT } from "./gait";
@@ -42,7 +43,7 @@ export function coreo(id: string, w: WeaponId): Clip | null {
   const k = `${w}/${id}`, ok = feitas.get(k);
   if (ok) return ok;
   // golpe de outra classe na mão de um inimigo: o mesmo gesto, com a guarda da arma dele
-  const c = TABELA[w][id] ?? GERAL[id] ?? Object.values(TABELA).find((t) => t[id])?.[id];
+  const c = TABELA[w][id] ?? C50_ARMA[w]?.[id] ?? C50[id] ?? GERAL[id] ?? Object.values(TABELA).find((t) => t[id])?.[id];
   if (!c) return null;
   const clip = coreografar(k, { ...c, mL: c.mL ?? MAOS[id]?.[0] ?? (LIVRE.has(w) ? "open" : undefined), mR: c.mR ?? MAOS[id]?.[1] }, w);
   feitas.set(k, clip);

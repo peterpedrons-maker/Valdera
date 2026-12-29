@@ -9,8 +9,8 @@ const falta = [], uso = new Map(), usa = (peca, quem) => (uso.get(peca) ?? uso.s
 // as notas soltas no ar são a assinatura do Bardo, e só dele
 const DO_BARDO = new Set(["nota", "nota2", "nota3"]);
 // quem termina o efeito de uma habilidade fora da cena dela
-const DONO = { estouraSuporte: null, estouraBardo: null, resiste: "teimosia", passouRaspando: "por-um-triz", pelasCostas: "costas", anjoAge: "anjo", anjo: "anjo", ecoa: "eco", canal: null, estoura: null, revida: "revide" };
-for (const arq of ["golpes-heroi", "golpes-suporte", "golpes-bardo", "golpes-ladino"]) {
+const DONO = { estouraSuporte: null, estouraBardo: null, resiste: "teimosia", passouRaspando: "por-um-triz", pelasCostas: "costas", anjoAge: "anjo", anjo: "anjo", ecoa: "cantiga-eco", canal: null, estoura: null, revida: "revide", pulso50: null, aura50: null };
+for (const arq of ["golpes-heroi", "golpes-suporte", "golpes-bardo", "golpes-ladino", "golpes-50"]) {
   let quem = "";
   for (const l of fs.readFileSync(`src/game/${arq}.ts`, "utf8").split("\n")) {
     const cena = l.match(/^ {4}"?([a-z][a-z-]*)"?: \(\{/), fora = l.match(/^(?:export function| {2}(?:private )?)\s*([a-zA-Z]+)\(/), caso = l.match(/id === "([a-z-]+)"\) (?:\{|for|fx)/);
@@ -38,7 +38,7 @@ for (const s of prontas) {
   if (!f) { falta.push(`"${s.id}" sem feitio (src/game/feitio.ts)`); continue; }
   for (const k of [`anel ${f.aro} de ${f.n}`, `clarão ${f.clarao} de ${f.m}`]) vistos.has(k) ? falta.push(`${k}: igual em "${vistos.get(k)}" e "${s.id}"`) : vistos.set(k, s.id);
 }
-const fonte = ["golpes-heroi", "golpes-suporte", "golpes-bardo", "golpes-ladino"].map((a) => fs.readFileSync(`src/game/${a}.ts`, "utf8")).join("");
+const fonte = ["golpes-heroi", "golpes-suporte", "golpes-bardo", "golpes-ladino", "golpes-50"].map((a) => fs.readFileSync(`src/game/${a}.ts`, "utf8")).join("");
 for (const m of fonte.matchAll(/"@([a-z-]+)"/g)) SELOS[m[1]] || falta.push(`selo "@${m[1]}" não existe em src/game/selos.ts`);
 for (const id of Object.keys(SELOS)) fonte.includes(`"@${id}"`) || falta.push(`selo "${id}" desenhado e não usado`);
 if (falta.length) {

@@ -15,7 +15,7 @@ export type P = { game: Game; hud: Hud };
 
 const left = (t: number) => (t > 60 ? `${Math.ceil(t / 60)} min` : `${Math.ceil(t)} s`);
 export function Me({ game, hud }: P) {
-  const xp = hud.xpNeed ? hud.xp / hud.xpNeed : 0;
+  const topo = !Number.isFinite(hud.xpNeed), xp = topo ? 1 : hud.xpNeed ? hud.xp / hud.xpNeed : 0;
   return (
     <div className="me">
       <div className="face">
@@ -27,7 +27,7 @@ export function Me({ game, hud }: P) {
         <strong>{hud.name}</strong>
         <Bar kind="hp" now={hud.hp} max={hud.hpMax}>{hud.hp} / {hud.hpMax}</Bar>
         <Bar kind="mp" now={hud.mp} max={hud.mpMax}>{hud.mp} / {hud.mpMax}</Bar>
-        <Bar kind="xp" now={xp} max={1}>{(xp * 100).toFixed(1)}%</Bar>
+        <Bar kind="xp" now={xp} max={1}>{topo ? "nível máximo" : `${(xp * 100).toFixed(1)}%`}</Bar>
       </div>
       <div className="buffs">
         {hud.buffs.map((b) => (

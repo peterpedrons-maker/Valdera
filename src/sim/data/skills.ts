@@ -46,6 +46,7 @@ export interface Skill {
   unit?: "s"; // `val` em segundos, não em %
   abre?: number; // Ladino: brechas que o golpe abre (sem ele, 1)
   final?: boolean; // Ladino: golpe final, gasta todas as brechas do alvo; `power` e `dot` são por brecha
+  exec?: number; // só em alvo com menos que esta parte da vida
   fixed?: boolean; // não tem níveis
   color: string;
   desc: string; // {p} = dano em %, {v} = val
@@ -120,7 +121,7 @@ export const SKILLS: Skill[] = [
   { id: "giro", name: "Giro de Aço", cls: G, group: "basica", lv: 1, kind: "ring", mp: 16, cd: 6, power: 1.3, color: "#9fe0ff", desc: "Gira a arma e causa {p} de dano nos 8 quadrados em volta." },
   { id: "rasteira", name: "Rasteira", cls: G, group: "basica", lv: 10, kind: "melee", mp: 9, cd: 8, power: 1.2, range: 1, slow: 4, color: "#d8c49a", desc: "Derruba o passo do alvo: {p} de dano, e ele fica 40% mais lento por 4 segundos." },
   { id: "quebra", name: "Quebra-Guarda", cls: G, group: "basica", lv: 20, kind: "melee", mp: 14, cd: 12, power: 1.6, range: 1, val: [15, 30], valName: "Defesa tirada", dur: 8, color: "#7ab8ff", desc: "Causa {p} de dano e tira {v} da defesa do alvo por 8 segundos." },
-  later("golpe-misericordia", "Golpe de Misericórdia", "basica", 50, "Um golpe enorme, só em alvo com menos de 25% da vida."),
+  { cls: G, group: "basica", lv: 50, id: "golpe-misericordia", name: "Golpe de Misericórdia", kind: "melee", mp: 22, cd: 14, power: 4.6, range: 1, exec: 0.25, color: "#ffd9b0", desc: "O montante inteiro num alvo que já não se aguenta: {p} de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta." },
   later("varredura", "Varredura", "basica", 60, "Acerta os 3 quadrados da frente."),
   // ---------------------------------------------------------------- Guerreiro: gerais com o jeito da classe
   { id: "investida", name: "Investida", cls: G, group: "geral", lv: 1, kind: "rush", mp: 12, cd: 8, power: 1.4, range: 5, stun: 1.4, color: "#ffd47f", desc: "Arranca até 5 quadrados, pra onde você apontar. Num inimigo: {p} de dano, e ele fica atordoado por 1,4 segundo. No chão vazio, só corre: serve pra chegar e serve pra sair." },
@@ -132,8 +133,8 @@ export const SKILLS: Skill[] = [
   { id: "fio", name: "Fio da Lâmina", cls: G, group: "lamina", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [8, 16], valName: "Dano a mais", dur: 180, color: "#8fd0ff", desc: "Você causa {v} a mais de dano por 3 minutos." },
   { id: "linha", name: "Corte em Linha", cls: G, group: "lamina", lv: 20, altLv: 30, kind: "line", mp: 18, cd: 8, power: 1.7, range: 5, color: "#b8f0ff", desc: "Uma onda de corte: {p} de dano em 5 quadrados em linha reta." },
   { id: "sangria", name: "Sangria", cls: G, group: "lamina", lv: 30, altLv: 40, kind: "melee", mp: 16, cd: 12, power: 1, range: 1, dot: 1.5, dur: 5, color: "#e0403a", desc: "Um corte fundo: {p} de dano, e o alvo sangra mais {d} em 5 segundos." },
-  later("redemoinho", "Redemoinho de Aço", "lamina", 50, "Gira por 4 segundos, andando, e fere tudo em volta.", 60),
-  later("sede", "Sede de Sangue", "lamina", 50, "Bate mais rápido e parte do dano vira vida."),
+  { cls: G, group: "lamina", lv: 50, altLv: 60, id: "redemoinho", name: "Redemoinho de Aço", kind: "buff", mp: 30, cd: 24, dur: 4, power: 0.55, color: "#b8e0f0", desc: "Gira por 4 segundos, andando: {p} de dano duas vezes por segundo em tudo que estiver em volta. Usar outro ataque interrompe." },
+  { cls: G, group: "lamina", lv: 50, id: "sede", name: "Sede de Sangue", kind: "buff", mp: 24, cd: 45, dur: 15, val: [15, 30], valName: "Velocidade a mais", color: "#e0405a", desc: "Por 15 segundos, você bate {v} mais rápido e 6% do dano que causa vira vida." },
   later("salto-cortante", "Salto Cortante", "lamina", 70, "Salta sobre o alvo e acerta uma área de 3 × 3."),
   later("ritmo", "Ritmo de Batalha", "lamina", 80, "Cada acerto seguido aumenta o seu dano."),
   later("duelo", "Duelo", "lamina", 90, "Marca um inimigo e causa mais dano nele."),
@@ -143,8 +144,8 @@ export const SKILLS: Skill[] = [
   { id: "pele", name: "Pele de Ferro", cls: G, group: "fortaleza", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Dano evitado", dur: 180, color: "#c8d0dc", desc: "Você recebe {v} menos dano por 3 minutos." },
   { id: "abalo", name: "Abalo", cls: G, group: "fortaleza", lv: 20, altLv: 30, kind: "ring", mp: 20, cd: 10, power: 1.5, slow: 3, color: "#ffa060", desc: "Crava a arma no chão: {p} de dano em volta, e todos ficam 40% mais lentos por 3 segundos." },
   { id: "contra", name: "Contra-ataque", cls: G, group: "fortaleza", lv: 30, altLv: 40, kind: "buff", mp: 18, cd: 25, dur: 4, val: [50, 90], valName: "Dano do troco", color: "#ffd890", desc: "Por 4 segundos, todo golpe corpo a corpo que pegar em você leva troco na hora: {v} do seu ataque." },
-  later("chamado", "Chamado à Luta", "fortaleza", 50, "Todos por perto passam a atacar você, com menos força.", 60),
-  later("muralha", "Muralha", "fortaleza", 50, "Por 8 segundos, recebe muito menos dano."),
+  { cls: G, group: "fortaleza", lv: 50, altLv: 60, id: "chamado", name: "Chamado à Luta", kind: "shout", mp: 22, cd: 24, range: 4, dur: 6, val: [15, 30], valName: "Dano tirado deles", color: "#ffb43a", desc: "Todos a até 4 quadrados passam a atacar só você por 6 segundos, e com {v} menos dano." },
+  { cls: G, group: "fortaleza", lv: 50, id: "muralha", name: "Muralha", kind: "buff", mp: 26, cd: 60, dur: 8, val: [35, 55], valName: "Dano segurado", color: "#b8c4d0", desc: "Finca o pé: por 8 segundos, você recebe {v} menos dano." },
   later("escudo-grupo", "Escudo do Grupo", "fortaleza", 70, "Protege você e um aliado com um escudo."),
   later("corrente", "Corrente de Ferro", "fortaleza", 80, "Puxa um inimigo de longe e segura."),
   later("sangue-gelado", "Sangue-Frio", "fortaleza", 90, "Tira atordoamento e lentidão e fica imune."),
@@ -159,7 +160,7 @@ export const SKILLS: Skill[] = [
   { id: "consagrar", name: "Consagração", cls: P, group: "basica", lv: 1, kind: "ground", mp: 20, cd: 10, power: 0.5, dur: 5, color: "#ffd04a", desc: "Solo sagrado de 3 × 3: {p} de dano por segundo, por 5 segundos." },
   { id: "pancada", name: "Pancada de Escudo", cls: P, group: "basica", lv: 10, kind: "melee", mp: 10, cd: 10, power: 1.2, range: 1, stun: 1.4, shield: true, color: "#cfe0ff", desc: "Bate com o escudo: {p} de dano, e o alvo fica atordoado por 1,4 segundo." },
   { id: "arremesso", name: "Escudo Arremessado", cls: P, group: "basica", lv: 20, kind: "bolt", mp: 16, cd: 9, power: 1.35, range: 6, bounce: 2, shield: true, color: "#ffe9a8", desc: "Arremessa o escudo a até 6 quadrados: {p} de dano, e ele salta pra mais 2 inimigos que estejam na luta." },
-  laterP("veredito", "Veredito", "basica", 50, "Um golpe enorme, só em alvo com menos de 25% da vida."),
+  { cls: P, group: "basica", lv: 50, id: "veredito", name: "Veredito", kind: "melee", mp: 22, cd: 14, power: 4.4, range: 1, exec: 0.25, color: "#fff4c0", desc: "A espada desce com o peso da luz: {p} de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta." },
   laterP("arco-luz", "Arco de Luz", "basica", 60, "Acerta os 3 quadrados da frente."),
   { id: "cura", name: "Luz Curativa", cls: P, group: "geral", lv: 1, kind: "heal", mp: 18, cd: 20, val: [16, 30], valName: "Vida recuperada", color: "#9cffb0", desc: "Recupera {v} da vida máxima." },
   { id: "escudo", name: "Escudo da Fé", cls: P, group: "geral", lv: 1, kind: "buff", mp: 22, cd: 30, val: [40, 60], valName: "Dano evitado", dur: 6, color: "#8fc8ff", desc: "Você recebe {v} menos dano por 6 segundos." },
@@ -170,8 +171,8 @@ export const SKILLS: Skill[] = [
   { id: "fulgor", name: "Lâmina Acesa", cls: P, group: "cruzado", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [25, 50], valName: "Dano do golpe automático", dur: 180, color: "#ffc24a", desc: "Sua arma queima com luz: o golpe automático causa {v} a mais de dano por 3 minutos." },
   { id: "aurora", name: "Aurora", cls: P, group: "cruzado", lv: 20, altLv: 30, kind: "cone", mp: 18, cd: 8, power: 1.6, range: 3, color: "#ffd98a", desc: "Uma onda de luz se abre em leque: {p} de dano em até 3 quadrados à frente." },
   { id: "lanca-luz", name: "Lança de Luz", cls: P, group: "cruzado", lv: 30, altLv: 40, kind: "line", mp: 20, cd: 11, power: 2, range: 6, pace: 0.035, color: "#fff0a0", desc: "Uma lança de luz atravessa 6 quadrados em linha reta: {p} de dano em todos no caminho." },
-  laterP("fervor", "Fervor", "cruzado", 50, "Bate mais rápido e com mais crítico.", 60),
-  laterP("brasa", "Solo em Brasa", "cruzado", 50, "A Consagração fica maior e anda com você."),
+  { cls: P, group: "cruzado", lv: 50, altLv: 60, id: "fervor", name: "Fervor", kind: "buff", mp: 26, cd: 45, dur: 15, val: [14, 28], valName: "Velocidade e crítico", color: "#ffb870", desc: "Por 15 segundos, você bate {v} mais rápido e ganha metade disso em chance de crítico." },
+  { cls: P, group: "cruzado", lv: 50, id: "brasa", name: "Solo em Brasa", kind: "buff", mp: 34, cd: 22, dur: 8, power: 0.6, color: "#ff9d4a", desc: "O chão se acende onde você pisa: por 8 segundos, {p} de dano por segundo em tudo a até 2 quadrados. Anda com você." },
   laterP("martelo-luz", "Martelo de Luz", "cruzado", 70, "Um martelo de luz cai numa área de 3 × 3 e atordoa."),
   laterP("chama-votiva", "Chama Votiva", "cruzado", 80, "Cada habilidade acende uma chama; com cinco, elas explodem no alvo."),
   laterP("sentenca", "Sentença", "cruzado", 90, "Marca um inimigo; parte do dano causado nele cai de novo no fim."),
@@ -181,8 +182,8 @@ export const SKILLS: Skill[] = [
   { id: "bencao", name: "Bênção da Guarda", cls: P, group: "guardiao", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [10, 20], valName: "Chance de bloquear", dur: 180, shield: true, color: "#9fc8ff", desc: "Mais {v} de chance de bloquear com o escudo por 3 minutos." },
   { id: "clarao", name: "Clarão", cls: P, group: "guardiao", lv: 20, altLv: 30, kind: "ring", mp: 20, cd: 10, power: 1.3, val: [12, 24], valName: "Dano tirado do inimigo", dur: 6, color: "#fff6d0", desc: "Uma explosão de luz: {p} de dano em volta, e todos causam {v} menos dano por 6 segundos." },
   { id: "manto", name: "Manto de Luz", cls: P, group: "guardiao", lv: 30, altLv: 40, kind: "buff", mp: 22, cd: 20, dur: 10, val: [8, 15], valName: "Dano absorvido", color: "#fff2c0", desc: "Um manto de luz segura o próximo dano, até {v} da sua vida máxima, por 10 segundos." },
-  laterP("muralha-fe", "Muralha de Fé", "guardiao", 50, "Uma área de 3 × 3 onde o grupo recebe muito menos dano.", 60),
-  laterP("bencao-coragem", "Bênção da Coragem", "guardiao", 50, "Mais ataque e crítico em outro jogador, por 5 minutos."),
+  { cls: P, group: "guardiao", lv: 50, altLv: 60, id: "muralha-fe", name: "Muralha de Fé", kind: "ground", mp: 32, cd: 40, dur: 8, val: [30, 50], valName: "Dano segurado", color: "#d8ecff", desc: "Ergue um cercado de luz de 3 × 3 em volta de você por 8 segundos: quem estiver dentro recebe {v} menos dano." },
+  { cls: P, group: "guardiao", lv: 50, id: "bencao-coragem", name: "Bênção da Coragem", kind: "buff", mp: 34, cd: 10, dur: 300, val: [6, 12], valName: "Ataque e crítico", color: "#ffcf5a", desc: "Mais {v} de dano e metade disso em chance de crítico por 5 minutos." },
   laterP("socorro", "Socorro", "guardiao", 70, "Corre até um aliado e recebe os golpes no lugar dele."),
   laterP("bencao-celeridade", "Bênção da Celeridade", "guardiao", 80, "Mais velocidade em outro jogador, por 5 minutos."),
   laterP("reerguer", "Pé Firme", "guardiao", 90, "Enquanto bloqueia, nada empurra, atordoa nem derruba você."),

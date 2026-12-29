@@ -1045,6 +1045,7 @@ export class Game {
       this.warn("Teimosia: você não caiu!");
     }
     else if (e.k === "costas") this.cena.costas(e.mob.pos as THREE.Vector3);
+    else if (e.k === "pulso") this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing);
     else if (e.k === "triz") {
       this.cena.triz(me, (e.mob.pos as THREE.Vector3).clone().setY(0));
       this.overlay.damage(this.head(me, 1.9), "por um triz!", "miss");
@@ -1335,6 +1336,9 @@ export class Game {
     this.bubble = { text: s.name + "!", t: 1.4 };
     const alvo = at ? new THREE.Vector3(at[0], 0, at[1]) : t && (s.range ?? 0) > 1 && s.kind !== "line" && s.kind !== "cone" ? new THREE.Vector3(t.x, 0, t.z) : null;
     this.cena.usa(id, q, this.pos, m.facing, alvo, t && !at ? () => t.pos as THREE.Vector3 : undefined);
+    // História de Pescador: fica um retrato dele no lugar, parado como estava
+    const copia = id === "historia-pescador" && this.world.props.find((x) => x.kind === id);
+    if (copia) this.cena.fx.em(0.2, () => this.vfx.afterimage(this.hero.rig, s.color, copia.t, 0.9));
     const p = alvo ?? q[0], d = p ? Math.max(Math.abs(p.x - m.x), Math.abs(p.z - m.z)) : 1;
     if (s.kind === "blast" || s.kind === "leap") this.shots.lob(id, p, s.delay ?? 0.26 + d * 0.045);
     else if (id === "perfurante" || id === "orbe") this.shots.line(id, q, s.pace ?? 0.05);

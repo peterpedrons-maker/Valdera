@@ -8,6 +8,7 @@ import { aro, clarao } from "./formas-fx";
 import { simbolo, FxHeroi, sorte, v, type V3 } from "./fx-heroi";
 import { disco, faixa, fatia } from "../sim/formas";
 import { geoOf, type GolpesFx } from "./golpes-fx";
+import { aura50, cenas50, pulso50 } from "./golpes-50";
 import { auraBardo, cenasBardo, ecoa, estouraBardo } from "./golpes-bardo";
 import { auraLadino, cenasLadino, passouRaspando, pelasCostas } from "./golpes-ladino";
 import { anjoAge, cenasSuporte, estouraSuporte, type Mesa } from "./golpes-suporte";
@@ -31,7 +32,7 @@ export interface Cena {
 const { sin, cos, PI, random: rnd } = Math;
 // a casca de cada proteção: faixas na altura, faixas em volta, giro, dureza (de 1,5 pra cima vira trama)
 const TRAMA: Record<string, [number, number, number, number]> = {
-  pele: [22, 9, 0, 6], escudo: [9, 6, 0, 3], bencao: [0, 8, 3, 1.2], manto: [3, 14, -2, 0.9], "escudo-magico": [16, 12, 2.4, 9], veu: [2, 22, 1.2, 0.7], expiacao: [18, 0, -7, 1.4], pausa: [30, 0, 0, 1.2], anjo: [6, 10, 1.6, 0.8],
+  pele: [22, 9, 0, 6], escudo: [9, 6, 0, 3], bencao: [0, 8, 3, 1.2], manto: [3, 14, -2, 0.9], "escudo-magico": [16, 12, 2.4, 9], veu: [2, 22, 1.2, 0.7], expiacao: [18, 0, -7, 1.4], muralha: [7, 10, 0, 7], pausa: [30, 0, 0, 1.2], anjo: [6, 10, 1.6, 0.8],
 };
 // cor da faísca do golpe automático: uma por arma. Habilidade usa a cor dela
 const COR_ARMA: Record<string, string> = {
@@ -139,7 +140,7 @@ export class GolpesHeroi {
   private mesa0?: Mesa;
   private outras0?: Record<string, (c: Cena) => void>;
   private get outras() {
-    return (this.outras0 ??= { ...cenasSuporte(this.mesa), ...cenasBardo(this.mesa), ...cenasLadino(this.mesa) });
+    return (this.outras0 ??= { ...cenasSuporte(this.mesa), ...cenasBardo(this.mesa), ...cenasLadino(this.mesa), ...cenas50(this.mesa) });
   }
   // Bardo: a canção que está no ar (repete a frase, baixinho, durante a luta) e o golpe que ecoou
   private frase = 0;
@@ -147,6 +148,12 @@ export class GolpesHeroi {
     auraBardo(id, me, dt, eco, luta, SKILL[id].color, this.mesa);
     if (eco || !luta) return void (eco || (this.frase = 0));
     if ((this.frase += dt) > 7) (this.frase = 0), som(id, 0.3);
+  }
+  // a habilidade que continua (giro, brasa, totem, veneno) fez efeito de novo
+  pulso(id: string, me: V3, p: V3, b: V3 | null, yaw: number) {
+    this.atual = id;
+    som(id + "~");
+    pulso50(id, me, p, b, yaw, SKILL[id].color, this.mesa);
   }
   costas(p: V3) {
     pelasCostas(p, this.mesa);
@@ -156,7 +163,7 @@ export class GolpesHeroi {
     passouRaspando(me, b, this.mesa);
   }
   eco(p: V3) {
-    som("eco");
+    som("cantiga~");
     ecoa(p, this.mesa);
   }
   // a mecânica da classe agiu, ou acabou de encher
@@ -719,6 +726,12 @@ export class GolpesHeroi {
       for (let t = 0.8; t < dur; t += 0.09) fx.em(t, () => { const u = rnd() * 6.28, k = rnd() * r; V.spark({ pos: v(a.x + cos(u) * k, 0.12, a.z + sin(u) * k), vel: v(sorte(0.3), 0.5 + rnd() * 0.4, sorte(0.3)), color: "#ffffff", color2: c, life: 0.9, size: 3.2, drag: 0.5 }); });
       void f;
     },
+    // ele fica e ele sai: a cópia nasce de um clarão de água de rio
+    "historia-pescador": ({ me, p, c }) => {
+      const { fx, V } = this;
+      fx.em(0.18, () => (V.ring(p, 1.6, 0.5, c, 0.3), fx.brasao(me, "@historia-pescador", c, 1, 0.74), fx.nevoa(alto(p, 0.6), "#ffffff", c, 16, 1.1, 8, { r: 0.4, life: 0.6 }), V.light(alto(p, 1), c, 3, 0.4, 7)));
+      for (let i = 0; i < 12; i++) fx.em(0.2 + i * 0.02, () => { const a = i * 0.52; fx.jorro(v(p.x + cos(a) * 0.6, 0.1, p.z + sin(a) * 0.6), c, 2, 3, v(0, 1, 0), { grav: 7, size: 3.6 }); });
+    },
     silencio: ({ a, c }) => {
       const { fx, V } = this;
       fx.em(0.18, () => V.impact(this.mao("L"), false, c));
@@ -750,7 +763,7 @@ export class GolpesHeroi {
   // o que fica no corpo enquanto o efeito dura
   aura(id: string, me: V3, dt: number) {
     const { V, fx } = this, chance = (n: number) => rnd() < dt * n;
-    auraLadino(id, me, dt, this.mesa);
+    auraLadino(id, me, dt, this.mesa), aura50(id, me, dt, this.mesa);
     if (id === "manto" && chance(16)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.55, 0.15 + rnd() * 1.5, me.z + sin(a) * 0.55), vel: v(-sin(a) * 0.5, -0.3, cos(a) * 0.5), color: "#ffffff", color2: "#ffe28a", life: 0.7, size: 3.2, drag: 1 }); }
     if (id === "veu" && chance(14)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.5, 0.3 + rnd() * 1.5, me.z + sin(a) * 0.5), vel: v(0, -0.5, 0), color: "#ffffff", color2: "#fff2c0", life: 0.8, size: 3.2, drag: 1 }); }
     if (id === "lavar" && chance(16)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 0.45, 1.7 * rnd() + 0.1, me.z + sin(a) * 0.45), vel: v(0, -1.1, 0), color: "#ffffff", color2: "#c8f4ff", life: 0.5, size: 3.4, drag: 0.5 }); }

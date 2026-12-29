@@ -110,7 +110,7 @@ export function som(id: string, vol = 1) {
 }
 export function daClasse(ids: string[], arma?: WeaponId) {
   sopro = arma === "flute";
-  prepara([...new Set(ids.flatMap((id) => [...(SONS[id] ?? []), ...(SONS[id + "!"] ?? [])].map((q) => (sopro ? q[0].replace(/^al-/, "fl-") : q[0]))))]);
+  prepara([...new Set(ids.flatMap((id) => [...(SONS[id] ?? []), ...(SONS[id + "!"] ?? []), ...(SONS[id + "~"] ?? [])].map((q) => (sopro ? q[0].replace(/^al-/, "fl-") : q[0]))))]);
 }
 
 // golpe de chefe (receitas em sons-chefes.ts): `primeira` = a primeira queda de um golpe em série

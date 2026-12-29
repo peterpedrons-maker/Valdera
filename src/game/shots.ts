@@ -70,6 +70,18 @@ export function totemGeo() {
 }
 
 // totem de guerra: poste pintado de vermelho, caveira de touro com chifres, duas armas cruzadas e fitas
+// Totem de Pedra: um marco grosso, gasto, com a cara de quem não gosta de visita
+export function totemPedraGeo() {
+  const P = "#a8b0a0", S = "#7c8478", E = "#565e54", M = "#7a9a58", p: Prim[] = [
+    cone([0, -0.05, 0], [0, 0.2, 0], 0.36, 0.31, S, 0.06), cone([0, 0.12, 0], [0, 0.95, 0], 0.3, 0.27, P, 0.07), ell([0, 1.02, 0], [0.29, 0.24, 0.27], P, 0.07),
+    // testa pesada, nariz e queixo
+    ell([0, 1.0, 0.2], [0.25, 0.065, 0.1], P, 0.04), cone([0, 0.98, 0.26], [0, 0.72, 0.33], 0.045, 0.075, P, 0.03), ell([0, 0.46, 0.25], [0.19, 0.09, 0.09], P, 0.05),
+    ell([0, 0.58, 0.29], [0.13, 0.03, 0.05], E, 0.01), ring([0, 0.3, 0], 0.31, 0.03, S, 0.02),
+    ell([-0.16, 1.2, 0.02], [0.13, 0.05, 0.12], M, 0.03), ell([0.2, 0.2, 0.18], [0.1, 0.09, 0.08], M, 0.03),
+  ];
+  for (const q of [1, -1]) p.push(ell([q * 0.115, 0.89, 0.255], [0.06, 0.042, 0.04], E, 0.012), ell([q * 0.29, 0.86, 0], [0.07, 0.17, 0.09], P, 0.04), ell([q * 0.075, 0.575, 0.325], [0.022, 0.035, 0.02], "#d0d4c4", 0.006));
+  return sculpt(p, 0.02);
+}
 export function totemGuerraGeo() {
   const W = "#6a4a36", D = "#3e2618", R = "#c8322a", M = "#b8c0cc";
   const p: Prim[] = [
@@ -172,7 +184,7 @@ export class Shots {
   // golpe de área a caminho do quadrado
   // esculpe antes da hora o que esta classe finca no chão
   aquece(cls: string) {
-    const l: [string, () => THREE.BufferGeometry][] = cls === "barbaro" ? [["totem-brasa", totemGeo], ["totem-guerra", totemGuerraGeo]] : cls === "cacador" ? [["espinhos", trapGeo]] : [];
+    const l: [string, () => THREE.BufferGeometry][] = cls === "barbaro" ? [["totem-brasa", totemGeo], ["totem-guerra", totemGuerraGeo], ["totem-pedra", totemPedraGeo]] : cls === "cacador" ? [["espinhos", trapGeo]] : [];
     l.forEach(([k, f], i) => setTimeout(() => void (this.made[k] ??= f()), 1200 + i * 300));
   }
   lob(id: string, at: THREE.Vector3, t: number) {
@@ -230,10 +242,11 @@ export class Shots {
     // armadilhas e totens
     const live = new Set<number>();
     for (const q of this.world.props) {
+      if (q.kind === "historia-pescador") continue; // a cópia é um retrato do jogador (Game.castFx)
       live.add(q.id);
       let m = this.props.get(q.id);
       if (!m) {
-        const g = (this.made[q.kind] ??= q.kind === "espinhos" ? trapGeo() : q.kind === "totem-guerra" ? totemGuerraGeo() : totemGeo());
+        const g = (this.made[q.kind] ??= q.kind === "espinhos" ? trapGeo() : q.kind === "totem-guerra" ? totemGuerraGeo() : q.kind === "totem-pedra" ? totemPedraGeo() : totemGeo());
         m = new THREE.Mesh(g, this.cravo);
         m.castShadow = m.receiveShadow = true;
         m.position.set(q.x, 0, q.z);
@@ -247,6 +260,12 @@ export class Shots {
         const R = SKILL[q.kind].range! + 0.5, col = SKILL[q.kind].color;
         for (let i = 0; i < 2; i++) { const a = this.time * 1.4 + i * Math.PI + Math.random() * 0.5; this.vfx.spark({ pos: new THREE.Vector3(q.x + Math.cos(a) * R, 0.1, q.z + Math.sin(a) * R), vel: new THREE.Vector3(0, 0.5, 0), color: "#ffe0c0", color2: col, life: 0.9, size: 3.6, drag: 1 }); }
         if (Math.random() < dt * 0.9) this.vfx.ring(new THREE.Vector3(q.x, 0, q.z), R, 0.9, col, 0.4);
+      } else if (q.kind === "totem-pedra") {
+        // a cada três segundos ele pula e bate no chão
+        const f = (q.age + 2.6) % 3, pula = f > 2.62 ? Math.sin(((f - 2.62) / 0.38) * Math.PI) : 0;
+        m.position.y = -1.3 * (1 - k) - 1.4 * (1 - out) + pula * 0.5;
+        m.rotation.z = pula * 0.06;
+        m.scale.set(1.1 + pula * -0.05, 1.1 + pula * 0.08, 1.1);
       } else if (q.kind === "totem-brasa") {
         m.position.y = -1.1 * (1 - k) - 1.2 * (1 - out);
         if (Math.random() < dt * 34) this.vfx.spark({ pos: new THREE.Vector3(q.x + (Math.random() - 0.5) * 0.2, 1.15, q.z + (Math.random() - 0.5) * 0.2), vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 1.3, 0), color: "#ffd070", color2: "#e8480e", life: 0.4, size: 13, drag: 1, tipo: "chama" });

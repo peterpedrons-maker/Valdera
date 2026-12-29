@@ -28,9 +28,9 @@ export const SANGUE = { bate: 7, apanha: 6, vel: 0.25, espera: 4, esfria: 14 };
 export const GRACA = { cura: 0.1, dano: 0.14 }; // por vela
 
 export const ELEMENTO: Record<string, Elemento> = {
-  dardo: "fogo", bola: "fogo", meteoro: "fogo",
+  dardo: "fogo", bola: "fogo", meteoro: "fogo", cinzas: "fogo",
   nova: "gelo", estaca: "gelo", geada: "gelo",
-  raios: "raio",
+  raios: "raio", "tempestade-raios": "raio",
   orbe: "arcano", prisao: "arcano",
 };
 export const COR_ELEMENTO: Record<Elemento, string> = { fogo: "#ff7a2a", gelo: "#9fe0ff", raio: "#ffe86a", arcano: "#c070ff" };

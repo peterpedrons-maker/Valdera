@@ -1,6 +1,7 @@
 // Curva de XP dura (oldschool): 1→10 leva por volta de 1 hora de caça.
 
-export const MAX_LEVEL = 100;
+// O jogo está completo até aqui. O resto (mapas, habilidades e equipamentos do 60 ao 100) entra por levas, e só então isto sobe.
+export const MAX_LEVEL = 50;
 
 // monstros comuns do mesmo nível pra sair do nível n (REGRAS.md, seção 8)
 export const killsFor = (n: number) => 8 + 0.35 * n * n + 6 * Math.pow(1.09, n);

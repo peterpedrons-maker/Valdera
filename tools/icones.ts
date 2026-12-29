@@ -25,7 +25,7 @@ import { pecaDaClasse } from "../src/game/gear-classe";
 import { simbolo } from "../src/game/fx-heroi";
 import { CORTE_DE, RISCO, geometryOf, paletaDe } from "./fotos";
 import { desenhaObjeto, ilustra, lapida, mix, relevo } from "./armaduras";
-import { totemGeo, totemGuerraGeo, trapGeo } from "../src/game/shots";
+import { totemGeo, totemGuerraGeo, totemPedraGeo, trapGeo } from "../src/game/shots";
 import { FX, bisel, carregaFx, fundo, ladrilho, pincel, tinge } from "./pintura";
 ESCULTOR.agora = true;
 
@@ -733,6 +733,47 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   "casaco-estrada"(x) { backdrop(x, "#7a5a3a", "#140c04"); glow(x, C, C, 200, "#e8c898", 0.4); put(x, veste("chest-couro40~d")); },
   alaude(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("alaude-ferro")!, { pad: 1.08 })); },
   flauta(x) { backdrop(x, "#7a5a34", "#1a1008"); put(x, model(geometryOf("flauta-bronze")!, { pad: 1.08 })); },
+  // ================ nível 50, das oito classes
+  "golpe-misericordia"(x) { backdrop(x, "#8a4a2a", "#1a0803"); glow(x, C, 300, 230, "#ffd9b0", 0.6); slash(x, C - 150, C + 20, 250, -0.9, 0.75, 46, "#ffe8d0"); put(x, turned(model(geometryOf("montante-temperado")!, { pad: 1.1 }), 0.12)); burst(x, 108, 292, 110, 13, "#ffd9b0", 6); },
+  "redemoinho"(x) { backdrop(x, "#3a7a9a", "#05121c"); glow(x, C, C, 220, "#b8e0f0", 0.5); for (let i = 0; i < 4; i++) slash(x, C, C + 20, 172 - i * 30, i * 1.75, i * 1.75 + 2.5, 40 - i * 6, i % 2 ? "#ffffff" : "#9fdcf0", 0.5); put(x, turned(model(geometryOf("montante-temperado")!, { pad: 1.0 }), 0.75, 0.92)); },
+  "sede"(x) { backdrop(x, "#8a1226", "#180206"); glow(x, C, C, 230, "#ff6a80", 0.6); simb(x, "@sede", C, C + 6, 310, "#ffd0d8", "#e02a48"); burst(x, C, C + 40, 60, 8, "#ffffff", 4); },
+  "chamado"(x) { backdrop(x, "#a86a14", "#1c0e02"); glow(x, C, C, 230, "#ffc860", 0.65); simb(x, "@chamado", C, C, 330, "#fff4d0", "#f0a020"); },
+  "muralha"(x) { backdrop(x, "#4a5a6a", "#080c12"); glow(x, C, C, 220, "#d0dcec", 0.5); simb(x, "@muralha", C, C + 14, 330, "#f0f4f8", "#8a9ab0"); put(x, turned(model(geometryOf("montante-temperado")!, { pad: 1.06 }), Math.PI + 0.78)); },
+  "veredito"(x) { backdrop(x, "#a8862a", "#1c1204"); glow(x, C, 60, 260, "#fff4c0", 0.9); for (const [a, w] of [[-0.42, 34], [0, 60], [0.42, 34]] as const) trail(x, C + a * 60, C + 120, Math.PI / 2 + a, 330, w, "#fff0b0"); put(x, turned(model(geometryOf("espada-temperado")!, { pad: 1.02 }), Math.PI - 0.78)); burst(x, C, 330, 96, 12, "#fff8d8", 5); },
+  "fervor"(x) { backdrop(x, "#a85a1a", "#1e0a02"); glow(x, C, C, 230, "#ffc070", 0.65); simb(x, "@fervor", C, C, 310, "#fff4d8", "#ff9a30"); burst(x, C, 96, 66, 9, "#ffffff", 4); },
+  "brasa"(x) { backdrop(x, "#a8481a", "#200802"); glow(x, C, C + 40, 250, "#ff9d4a", 0.75); simb(x, "@brasa", C, C, 340, "#fff0c8", "#ff8020"); },
+  "muralha-fe"(x) { backdrop(x, "#3a5a9a", "#060c1c"); glow(x, C, C, 230, "#d8ecff", 0.6); simb(x, "@muralha-fe", C, C, 320, "#ffffff", "#8ab8f0"); },
+  "bencao-coragem"(x) { backdrop(x, "#a87a1a", "#1e1202"); glow(x, C, C, 230, "#ffdc80", 0.75); burst(x, C, C, 170, 16, "#ffe8a8", 5, false); simb(x, "@bencao-coragem", C, C + 10, 290, "#fffae0", "#f0b020"); },
+  "abate"(x) { backdrop(x, "#4a6a2a", "#0a1204"); glow(x, C, C, 230, "#f0ffd0", 0.5); trail(x, C + 40, C - 40, -Math.PI / 4, 400, 40, "#f0ffd0"); put(x, model(geometryOf("arco-temperado")!, { pad: 1.1 })); burst(x, 308, 78, 112, 13, "#ffffff", 6); },
+  "rajada"(x) { backdrop(x, "#8a6a2a", "#181002"); glow(x, C, C, 220, "#ffe6a8", 0.5); for (let i = 0; i < 5; i++) { trail(x, 250 + (i % 2) * 40, 70 + i * 62, -0.12, 300, 22, "#ffe6a8"); simb(x, "seta", 296 + (i % 2) * 34, 66 + i * 62, 92, "#ffffff", "#e8b050"); } },
+  "vento"(x) { backdrop(x, "#2a7a6a", "#04140f"); glow(x, C, C, 220, "#d0fff0", 0.5); for (let i = 0; i < 3; i++) slash(x, C, C, 176 - i * 34, i * 2.1, i * 2.1 + 1.8, 22, "#a8f0dc", 0.6); simb(x, "@vento", C, C, 290, "#ffffff", "#70d8b8"); },
+  "nevoa"(x) { backdrop(x, "#5a7078", "#0a1014"); glow(x, C, C, 220, "#e0f0f4", 0.6); for (const [a, b, r] of [[90, 290, 100], [200, 320, 120], [310, 280, 100], [130, 200, 80], [270, 190, 84]] as const) { const g = x.createRadialGradient(a, b, 6, a, b, r); g.addColorStop(0, "#e8f4f6d0"), g.addColorStop(1, "#a8c0c800"); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); } simb(x, "@nevoa", C, C, 270, "#ffffff", "#a8c8d0"); },
+  "peconha"(x) { backdrop(x, "#5a7a10", "#0c1202"); glow(x, C, C, 230, "#c8f040", 0.6); simb(x, "@peconha", C, C + 8, 320, "#f4ffc0", "#98cc10"); },
+  "decapitar"(x) { backdrop(x, "#8a2a14", "#1a0502"); glow(x, C, C, 220, "#ff8a5a", 0.5); slash(x, C, C + 60, 220, Math.PI * 1.05, Math.PI * 1.95, 64, "#ff9a6a"); put(x, model(geometryOf("machado-temperado")!, { pad: 1.12 })); burst(x, 300, 110, 90, 11, "#ffe0c8", 5); },
+  "sangue-ferve"(x) { backdrop(x, "#a82a1a", "#200402"); glow(x, C, C + 40, 240, "#ff7a5a", 0.7); simb(x, "@sangue-ferve", C, C, 320, "#ffe0d0", "#f04020"); },
+  "dois-gumes"(x) { backdrop(x, "#7a1a2a", "#160206"); glow(x, C, C, 220, "#ff7a8a", 0.5); simb(x, "@dois-gumes", C, C, 320, "#ffe0e4", "#c83044"); },
+  "totem-pedra"(x) { backdrop(x, "#5a6a4a", "#0a1006"); glow(x, C, C, 220, "#d8e8c8", 0.5); for (const r of [176, 140]) ringOf(x, C, 318, r, 12, "#d8e0c8", 0.32); put(x, model(totemPedraGeo().rotateY(0.35), { pad: 1.04 })); },
+  "espiritos"(x) { backdrop(x, "#2a6a52", "#03120c"); glow(x, C, C, 230, "#8ad0b0", 0.7); for (const [a, b, r] of [[110, 300, 90], [280, 300, 90], [C, 230, 110]] as const) { const g = x.createRadialGradient(a, b, 6, a, b, r); g.addColorStop(0, "#a8f0d0b0"), g.addColorStop(1, "#4a9a7a00"); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); } simb(x, "@espiritos", C, C - 6, 330, "#f0dcc0", "#a87040"); },
+  "cinzas"(x) { backdrop(x, "#a84a1a", "#200802"); glow(x, C, 280, 240, "#ffb060", 0.8); trail(x, C, 190, -Math.PI / 2, 340, 120, "#ff9a3a"); ball(x, C, 260, 62, "#ffe0a0", "#e0500a"); for (let i = 0; i < 34; i++) { const a = i * 0.8, r = 30 + i * 3.2; x.fillStyle = i % 3 ? "#e8dcd0" : "#ffc88a"; x.beginPath(); x.arc(C + Math.cos(a) * r * 0.8, 250 - i * 6.4 + Math.sin(a) * 14, 3 + (i % 4) * 1.6, 0, 7); x.fill(); } },
+  "tempestade-raios"(x) { backdrop(x, "#5a5a9a", "#0a0a20"); glow(x, C, 60, 240, "#e8e8ff", 0.6); for (const [a, l] of [[70, 0], [C, 1], [306, 2]] as const) bolt(x, [[a + 30, -6], [a - 14, 110 + l * 14], [a + 24, 124 + l * 14], [a - 20, 250], [a + 12, 262], [a - 4, 366]], "#fff08a", l === 1 ? 22 : 13); burst(x, C - 4, 346, 80, 10, "#fffbe0", 4); },
+  "brasa-viva"(x) { backdrop(x, "#a83a10", "#200501"); glow(x, C, C, 240, "#ff8a4a", 0.7); simb(x, "@brasa-viva", C, C, 310, "#fff0c0", "#ff5a14"); },
+  "clareza"(x) { backdrop(x, "#2a5aa8", "#040c20"); glow(x, C, C, 230, "#a8c8ff", 0.65); simb(x, "@clareza", C, C + 10, 320, "#ffffff", "#5a9af0"); burst(x, 256, 112, 44, 7, "#ffffff", 4); },
+  "eco"(x) { backdrop(x, "#6a2a9a", "#0e041c"); glow(x, C, C, 230, "#d8a0ff", 0.6); simb(x, "@eco", C, C, 330, "#f8ecff", "#a850f0"); burst(x, C, C, 54, 8, "#ffffff", 4); },
+  "ultima-palavra"(x) { backdrop(x, "#a8823a", "#1c1206"); glow(x, C, C, 240, "#fff0c8", 0.8); simb(x, "@ultima-palavra", C, C, 340, "#ffffff", "#f0c050"); },
+  "chuva-mansa"(x) { backdrop(x, "#2a7a7a", "#041414"); glow(x, C, 90, 230, "#c8fff0", 0.6); for (let i = 0; i < 16; i++) trail(x, 40 + ((i * 83) % 310), 120 + ((i * 57) % 230), Math.PI / 2 - 0.12, 90, 9, "#d8fff4"); simb(x, "@chuva-mansa", C, C + 20, 270, "#f4fffa", "#58c8a8"); },
+  "mao-estendida"(x) { backdrop(x, "#a8703a", "#1c0e04"); glow(x, C, C, 240, "#ffe8d0", 0.75); simb(x, "@mao-estendida", C, C + 4, 320, "#fffaf0", "#f0b070"); },
+  "sol-a-pino"(x) { backdrop(x, "#b0801a", "#201402"); glow(x, C, C, 250, "#ffe070", 0.85); simb(x, "@sol-a-pino", C, C, 350, "#fffbe0", "#ffb010"); burst(x, C, C, 90, 14, "#ffffff", 4); },
+  "confissao"(x) { backdrop(x, "#7a5a34", "#140c04"); glow(x, C, C, 220, "#f0c890", 0.55); simb(x, "@confissao", C, C, 330, "#fff4e0", "#d89a48"); },
+  "ultima-nota"(x) { backdrop(x, "#a83a6a", "#1e0410"); glow(x, C, C, 240, "#ffc8e0", 0.7); for (const r of [180, 146, 112]) ringOf(x, C, C + 40, r, 9, "#ffd0e4", 0.4); simb(x, "nota", C, C - 10, 300, "#ffffff", "#ff6aa8"); burst(x, 140, 268, 70, 10, "#ffffff", 5); },
+  "hino-muralha"(x) { backdrop(x, "#4a5a8a", "#080c1a"); glow(x, C, C, 220, "#c0d0f0", 0.55); simb(x, "@hino-muralha", C, C, 320, "#ffffff", "#8aa0d0"); },
+  "compasso"(x) { backdrop(x, "#a8503a", "#1e0a04"); glow(x, C, C, 220, "#ffc0b0", 0.55); simb(x, "@compasso", C, C + 6, 330, "#fff4f0", "#f07a5a"); burst(x, 290, 78, 50, 8, "#ffffff", 4); },
+  "corda-solta"(x) { backdrop(x, "#8a7a2a", "#161202"); glow(x, C, C, 220, "#f0e0a0", 0.5); put(x, model(geometryOf("alaude-temperado")!, { pad: 1.1 })); for (let i = 0; i < 4; i++) { x.save(); x.strokeStyle = i % 2 ? "#ffffff" : "#ffe890"; x.lineWidth = 5; x.shadowColor = "#fff0a0"; x.shadowBlur = 14; x.beginPath(); x.moveTo(170, 230); x.quadraticCurveTo(230 + i * 26, 60 + i * 30, 300 + i * 16, 40 + i * 74); x.stroke(); x.restore(); } burst(x, 170, 230, 60, 9, "#ffffff", 4); },
+  "historia-pescador"(x) { backdrop(x, "#2a6a9a", "#04101c"); glow(x, C, C, 220, "#a8dcf8", 0.55); for (const r of [170, 130]) ringOf(x, C, 300, r, 9, "#d0f0ff", 0.3); simb(x, "@historia-pescador", C, C - 20, 320, "#f0fbff", "#5ab0e0"); },
+  "misericordia"(x) { backdrop(x, "#5a6a82", "#080c14"); glow(x, C, C, 210, "#e0e8f0", 0.5); x.save(); x.translate(C, C); x.rotate(0.78); simb(x, "adaga", 0, 0, 330, "#ffffff", "#a8b8cc"); x.restore(); trail(x, C, C, -Math.PI / 4, 420, 12, "#ffffff"); simb(x, "gota", 286, 290, 80, "#ffc0b8", "#d8281e"); },
+  "mare-verde"(x) { backdrop(x, "#2a7a2a", "#041204"); glow(x, C, C, 230, "#90e870", 0.6); simb(x, "@mare-verde", C, C, 340, "#f0ffe0", "#58c038"); },
+  "dose-certa"(x) { backdrop(x, "#6a8a2a", "#0e1404"); glow(x, C, C, 220, "#d0f080", 0.55); simb(x, "@dose-certa", C, C, 330, "#fbffe8", "#a0d040"); },
+  "sombra-dupla"(x) { backdrop(x, "#4a3a8a", "#080418"); glow(x, C, C, 220, "#b0a0f0", 0.55); x.save(); x.globalAlpha = 0.45; put(x, turned(model(geometryOf("adagas-temperado")!, { pad: 1.1 }), 0.2, 1, 40, 16)); x.restore(); put(x, turned(model(geometryOf("adagas-temperado")!, { pad: 1.1 }), 0, 0.96, -16, -8)); burst(x, 300, 86, 50, 8, "#e0d8ff", 4); },
+  "ponto-vital"(x) { backdrop(x, "#9a2a4a", "#1a040a"); glow(x, C, C, 220, "#ff9ab0", 0.6); simb(x, "@ponto-vital", C, C, 340, "#fff0f4", "#f04a70"); },
   // ================ Ladino: fundo escuro, risco fino e o losango da brecha
   talho(x) { backdrop(x, "#4a566e", "#080b12"); glow(x, C, C, 200, "#d8e4f8", 0.4); slash(x, C - 30, C + 110, 230, Math.PI * 1.12, Math.PI * 1.78, 30, "#ffffff"); slash(x, C + 30, C + 110, 230, Math.PI * 1.22, Math.PI * 1.88, 30, "#a8c4ec"); put(x, model(geometryOf("adagas-ferro")!, { pad: 1.12 })); },
   arremate(x) { backdrop(x, "#8a1e1a", "#1a0302"); glow(x, C, C, 210, "#ff7a5a", 0.6); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i / 5) * Math.PI * 2; simb(x, "brecha", C + Math.cos(a) * 138, C + Math.sin(a) * 138, 92, "#ffe0d0", "#ff5a4a"); } simb(x, "adaga", C, C, 250, "#ffffff", "#ff8a6a"); },

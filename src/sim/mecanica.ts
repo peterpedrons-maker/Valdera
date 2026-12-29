@@ -36,10 +36,10 @@ export class Mec {
     if (this.cls === "clerigo") return s.power ? this.bencao > 0 : this.cura(s) && this.n > 0;
     if (!this.cheia) return false;
     if (this.cls === "guerreiro") return !!s.power;
-    return this.cls === "cacador" && !!s.power && s.kind !== "ground" && s.kind !== "trap" && !!alvo && alvo === this.de;
+    return this.cls === "cacador" && !!s.power && s.kind !== "ground" && s.kind !== "trap" && s.kind !== "buff" && !!alvo && alvo === this.de;
   }
   private cura(s: Skill) {
-    return s.kind === "heal" || s.id === "poco";
+    return s.kind === "heal" || s.id === "poco" || s.id === "chuva-mansa" || s.id === "mao-estendida";
   }
   // quanto o golpe ou a cura sai mais forte
   forca() {
