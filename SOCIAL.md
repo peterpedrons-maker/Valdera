@@ -54,6 +54,7 @@ O que envolve mais de um jogador. Hoje roda dentro do jogo, sem servidor; foi es
 - Ninguém mexe em quem tem cargo igual ou maior. Há sempre um Mestre só, e ele não sai sem passar o cargo.
 - **A guilda sobe com experiência doada:** cada um escolhe de 0 a 50%, e o que doa deixa de ir pro próprio nível. Vai até o nível 10: começa com 20 vagas e
   ganha 5 por nível; caçar com alguém da casa dá +2% de experiência, e mais 1% por nível.
+- A lista da guilda mostra nome, classe, nível, cargo, lugar e doação, **sem foto**: é lista de muita gente. Os botões aparecem na linha em que está o cursor.
 - O **livro da guilda** guarda quem entrou, saiu, mudou de cargo e quando ela subiu.
 
 ## Troca

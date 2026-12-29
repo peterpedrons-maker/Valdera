@@ -1014,6 +1014,20 @@ input[type="range"] { accent-color: #d9a94a; }
 .gente h4 em.mestre { color: #ffd76a; }
 .gente h4 em.oficial { color: #ffb68a; }
 .gente h4 em.recruta { color: var(--dim); }
+.gente.lista { gap: 2px; }
+.gente.lista li { display: grid; grid-template-columns: 1.3fr 0.9fr 46px 0.8fr 1.3fr 62px; gap: 2px 10px; min-height: 36px; padding: 5px 12px; }
+.gente.lista .cab { min-height: 0; padding-block: 0 2px; font-size: 13px; color: var(--dim); background: none; box-shadow: none; }
+.gente.lista em { font: 700 14px/1 var(--sans); color: #9fe0a8; }
+.gente.lista em.mestre { color: #ffd76a; }
+.gente.lista em.oficial { color: #ffb68a; }
+.gente.lista em.recruta { color: var(--dim); }
+.gente.lista .nv { font-weight: 800; }
+.gente.lista li { position: relative; }
+.gente.lista .acoes { position: absolute; right: 5px; top: 50%; translate: 0 -50%; display: none; flex-wrap: nowrap; padding-left: 34px; background: linear-gradient(90deg, #1c120c00, #1c120c 26px); }
+.gente.lista li:hover .acoes, .gente.lista li:focus-within .acoes { display: flex; }
+.port .gente.lista li, .land .gente.lista li { grid-template-columns: 1.3fr 1fr 34px 0.9fr; }
+.port .gente.lista li > small, .land .gente.lista li > small, .port .gente.lista .cab b:nth-child(n + 5), .land .gente.lista .cab b:nth-child(n + 5) { display: none; }
+.port .gente.lista .acoes, .land .gente.lista .acoes { display: flex; position: static; translate: none; grid-column: 1 / -1; padding: 0; background: none; }
 .gente small { font-size: 14px; color: var(--dim); }
 .gente .fora { opacity: 0.6; }
 .gente .vaga { opacity: 0.42; min-height: 46px; }

@@ -210,13 +210,13 @@ function GuildaAba({ game, hud }: P) {
       <nav className="sub">{(["gente", "livro", "brasao"] as const).filter((k) => k !== "brasao" || pode(m.cargo, "brasao")).map((k) => <button key={k} className={tela === k ? "on" : ""} onClick={() => (sfx.click(), setTela(k), setB(g.brasao))}>{k === "gente" ? "Gente" : k === "livro" ? "Livro da guilda" : "Brasão"}</button>)}
         {pode(m.cargo, "convida") && <Campo rotulo="Nome do jogador" botao="Convidar" onOk={(q) => game.pedeSocial({ t: "guilda.convida", nome: q })} />}</nav>
       {tela === "gente" && (
-        <ul className="gente">
+        <ul className="gente lista">
+          <li className="cab" aria-hidden="true"><b>Nome</b><b>Classe</b><b>Nível</b><b>Cargo</b><b>Onde está</b><b>Doou</b></li>
           {g.membros.map((q) => {
             const manda = q.id !== m.id && acima(m.cargo, q.cargo) && pode(m.cargo, "cargo"), cima = sobe(q.cargo, -1), baixo = sobe(q.cargo, 1);
             return (
               <li key={q.id} className={q.f.online ? "" : "fora"}>
-                <Rosto f={q.f} off={!q.f.online} />
-                <div><h4>{q.f.nome}<em className={q.cargo}>{CARGO[q.cargo]}</em></h4><small>{q.f.online ? q.f.lugar : `Visto ${haTempo(q.f.visto)}`} · doou {curto(q.doou)}</small></div>
+                <h4>{q.f.nome}</h4><span>{CLASSES[q.f.cls].name}</span><span className="nv">{q.f.nv}</span><em className={q.cargo}>{CARGO[q.cargo]}</em><small>{q.f.online ? q.f.lugar : `Visto ${haTempo(q.f.visto)}`}</small><small>{curto(q.doou)}</small>
                 {q.id !== m.id && <span className="acoes">
                   {q.f.online && <Btn small onClick={() => sussurra(q.f.nome)}>Sussurrar</Btn>}
                   {manda && cima && (acima(m.cargo, cima) || (cima === "mestre" && m.cargo === "mestre")) && (cima === "mestre" ? <Certeza onOk={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: "mestre" })}>Fazer Mestre</Certeza> : <Btn small onClick={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: cima })}>Subir</Btn>)}
