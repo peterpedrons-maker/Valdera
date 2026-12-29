@@ -41,7 +41,7 @@ interface Pedaco { pts: [number, number][]; hx: number; hz: number; dx: number; 
 // v: x, z no lugar; e = altura do vértice por cima da placa; f = 1 no pé (fica enterrado)
 interface Malha { mesh: THREE.Mesh; v: Float32Array; de: Pedaco[]; n: Int32Array }
 interface Graveto { m: Molde; i0: number; at: THREE.Vector3; v: THREE.Vector3; w: THREE.Vector3; s: number; t0: number; pousa: number }
-interface Quebra { malhas: Malha[]; gr: Graveto[]; grm: THREE.Mesh | null; t: number; dur: number; sobe: number; pousa: number; marca: THREE.Mesh[] }
+interface Quebra { malhas: Malha[]; gr: Graveto[]; grm: THREE.Mesh | null; t: number; dur: number; sobe: number; pousa: number; marca: THREE.Mesh[]; espirro: { x: number; z: number; t: number; c: readonly string[] }[] }
 export interface Rompe {
   chao: Chao;
   alto?: number; // quanto o piso levanta (1 = na altura do joelho)
@@ -145,7 +145,7 @@ export class Terra {
     const q0: Rompe = { ...o, chao: o.jeito === "gelo" ? "gelo" : o.chao }, ps = lista.flatMap(({ f, atraso }) => reparte(f, { ...q0, atraso: (o.atraso ?? 0) + atraso }, grao, rnd() * 99));
     if (!ps.length) return;
     const fx = lista[0].f.x, fz = lista[0].f.z, dur = o.dur ?? 1.35 + min(0.5, area * 0.02), t0 = min(...ps.map((p) => p.t0)), solo = chao === "gelo" ? null : soloEm(fx, fz), y0 = (solo ?? soloEm(fx, fz))?.y ?? -0.03;
-    const q: Quebra = { malhas: [], gr: [], grm: null, t: 0, dur: dur + t0, sobe: max(...ps.map((p) => p.t0)) + 0.34, pousa: 0, marca: [] };
+    const q: Quebra = { malhas: [], gr: [], grm: null, t: 0, dur: dur + t0, sobe: max(...ps.map((p) => p.t0)) + 0.34, pousa: 0, marca: [], espirro: [] };
     // ---- a fresta: terra escura e fina em volta de cada pedaço, e a luz que corre por ela
     const escuro = chao === "gelo" ? "#bfe6fa" : chao === "madeira" ? "#2e1d10" : "#33241a", w = risco ? 0.035 : 0.05;
     if (chao === "gelo") for (const { f } of lista) if (f.k === "arco") { const g = this.geada(f.x, f.z, f.r1 * 1.12, y0 + 0.01); this.acende(g, ps, dur + t0, false, 1), q.marca.push(g); }
@@ -169,14 +169,16 @@ export class Terra {
     }
     if (q.gr.length) this.cena.add((q.grm = this.junta(q.gr, C)));
     q.pousa = max(0, ...q.gr.map((g) => g.t0 + g.pousa)) + 0.05;
+    // terra que espirra pelas frestas, no instante em que cada pedaço salta
+    if (chao !== "gelo") for (const p of ps) if (rnd() < (risco ? 0.25 : 0.55)) q.espirro.push({ x: p.hx + p.dx * p.len * 0.7, z: p.hz + p.dz * p.len * 0.7, t: p.t0, c: C });
     this.l.push(q), this.poe(q, y0);
     q.grm && (q.grm.userData.y0 = y0);
     for (const m of q.malhas) m.mesh.userData.y0 = y0;
   }
   // geada: mancha clara de beira recortada, que corre do meio pra fora
   private geada(x: number, z: number, r: number, y: number) {
-    const N = 40, pos: number[] = [], col: number[] = [], t: number[] = [], s = rnd() * 99, k = [0, 0.4, 0.78, 1], op = [0.5, 0.55, 0.42, 0];
-    cor2.set("#cdeafc");
+    const N = 40, pos: number[] = [], col: number[] = [], t: number[] = [], s = rnd() * 99, k = [0, 0.4, 0.78, 1], op = [0.3, 0.42, 0.36, 0];
+    cor2.set("#a9d6f2");
     const v = (i: number, j: number) => { const a = (i / N) * 2 * PI, q = k[j] * r * (j > 1 ? 0.86 + 0.24 * acaso(i % N, s) : 1); pos.push(x + sin(a) * q, y, z + cos(a) * q), col.push(cor2.r, cor2.g, cor2.b, op[j]), t.push(k[j] * 0.14); };
     for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) v(i, j), v(i, j + 1), v(i + 1, j), v(i + 1, j), v(i, j + 1), v(i + 1, j + 1);
     const g = new THREE.BufferGeometry();
@@ -305,6 +307,7 @@ export class Terra {
   update(dt: number) {
     for (const q of [...this.l]) {
       q.t += dt;
+      if (q.espirro.length) q.espirro = q.espirro.filter((e) => e.t > q.t || void this.vfx.torroes(nn.set(e.x, 0, e.z), 0.2, 1, e.c[1], e.c[0]));
       if (q.t >= q.dur) this.some(q);
       else if (q.t < max(q.sobe, q.pousa) || q.dur - q.t < 0.5) this.poe(q, ((q.grm ?? q.malhas[0]?.mesh)?.userData.y0 as number) ?? -0.03); // assentado, não custa nada
     }

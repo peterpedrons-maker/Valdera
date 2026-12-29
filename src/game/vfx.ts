@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import particulas from "../assets/fx/particulas.webp";
 import { RELEVO_GLSL } from "./relevo";
 import { LAYER_FX } from "./render";
 import { Rig, EMPTY_PARTS } from "./rig";
@@ -34,15 +35,19 @@ uniform float uBoost;
 varying float vAlpha;
 varying vec3 vColor;
 varying float vFumo;
-float bolo(vec2 p, float g, float d, float r) { float q = max(0.0, 1.0 - length(p - vec2(cos(g), sin(g)) * d) / r); return q * q * (3.0 - 2.0 * q); }
+uniform sampler2D tFx;
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
-  float a = uBoost > 1.0 ? pow(max(0.0, 1.0 - r), 1.5) : smoothstep(1.0, 0.35, r) * 0.85;
-  // fumaça e poeira: rolo de quatro bolos, macio na beira e claro por cima. Cada grão tem o seu feitio (vFumo sorteia)
-  vec2 p = (gl_PointCoord - 0.5) * 2.0;
-  float g = vFumo * 6.2831853, n = bolo(p, g, 0.28, 0.72) + bolo(p, g + 1.7, 0.32, 0.66) + bolo(p, g + 3.3, 0.26, 0.7) + bolo(p, g + 4.8, 0.34, 0.62), rolo = step(0.001, vFumo);
-  a = mix(a, min(1.0, n * 0.62) * 0.5 * (1.0 - 0.2 * p.y), rolo);
-  vec3 cor = vColor * mix(uBoost, 1.0 - 0.2 * p.y + 0.1 * min(1.0, n - 0.6), rolo);
+  float ponto = uBoost > 1.0 ? pow(max(0.0, 1.0 - r), 1.5) : smoothstep(1.0, 0.35, r) * 0.85;
+  // vFumo: 0 = ponto de luz; senão, pintura (parte inteira) e giro (fração)
+  float t = max(0.0, floor(vFumo) - 1.0), g = fract(vFumo) * 6.2831853, pinta = step(0.5, vFumo);
+  vec2 p = gl_PointCoord - 0.5;
+  p = vec2(p.x * cos(g) - p.y * sin(g), p.x * sin(g) + p.y * cos(g));
+  float fora = step(0.5, max(abs(p.x), abs(p.y)));
+  float l = texture2D(tFx, (vec2(mod(t, 4.0), floor(t * 0.25)) + clamp(p + 0.5, 0.01, 0.99)) * 0.25).r * (1.0 - fora);
+  float a = mix(ponto, uBoost > 1.0 ? l : min(1.0, l * 1.15) * 0.8, pinta);
+  // o claro da pintura fica mais claro: volume, não borrão
+  vec3 cor = vColor * mix(uBoost, uBoost > 1.0 ? 0.6 + 0.85 * l * l : 0.74 + 0.42 * l, pinta);
   if (vAlpha * a <= 0.01) discard;
   gl_FragColor = vec4(cor, vAlpha * a);
 }
@@ -58,9 +63,31 @@ export interface ParticleOpts {
   gravity?: number;
   drag?: number;
   fumo?: boolean; // rolo de fumaça: nasce miúdo e incha
+  tipo?: Pintura; // pintura da folha; sem ela, o que voa depressa vira risco na direção do voo e o resto é ponto de luz
+}
+export type Pintura = "chama" | "fogo" | "torrao" | "eletrico" | "estrela" | "estouro" | "risco" | "halo" | "giro" | "veu";
+// folha 4x4 (tools/particulas.py)
+const FOLHA: Record<Pintura | "fumo", number[]> = { fumo: [1, 2, 3, 4], fogo: [5], veu: [6], chama: [7, 8], torrao: [9, 10], eletrico: [11], estrela: [12], estouro: [13], risco: [14], halo: [15], giro: [16] };
+let folha: THREE.Texture | null = null;
+export const folhaFx = () => {
+  if (folha) return folha;
+  folha = new THREE.TextureLoader().load(particulas);
+  (folha.flipY = false), (folha.generateMipmaps = true), (folha.minFilter = THREE.LinearMipmapLinearFilter);
+  return folha;
+};
+const RECORTE = new Map<number, THREE.Texture>();
+// uma pintura só, pra usar num sprite
+export function pintura(q: Pintura): THREE.Texture {
+  const i = FOLHA[q][0] - 1, ok = RECORTE.get(i);
+  if (ok) return ok;
+  const t = new THREE.TextureLoader().load(particulas);
+  t.repeat.set(0.25, 0.25), t.offset.set((i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 4);
+  RECORTE.set(i, t);
+  return t;
 }
 
 class ParticleSystem {
+  private aditivo: boolean;
   points: THREE.Points;
   private max: number;
   private count = 0;
@@ -73,6 +100,9 @@ class ParticleSystem {
   private size: Float32Array;
   private grav: Float32Array;
   private drag: Float32Array;
+  private tipo: Uint8Array; // 0 = ponto; 14 = risco
+  private giro: Float32Array;
+  private roda: Float32Array;
   private aPos: THREE.BufferAttribute;
   private aCol: THREE.BufferAttribute;
   private aAlpha: THREE.BufferAttribute;
@@ -81,6 +111,7 @@ class ParticleSystem {
   private tmpC = new THREE.Color();
 
   constructor(max: number, additive: boolean) {
+    this.aditivo = additive;
     this.max = max;
     this.pos = new Float32Array(max * 3);
     this.vel = new Float32Array(max * 3);
@@ -91,6 +122,7 @@ class ParticleSystem {
     this.size = new Float32Array(max);
     this.grav = new Float32Array(max);
     this.drag = new Float32Array(max);
+    (this.tipo = new Uint8Array(max)), (this.giro = new Float32Array(max)), (this.roda = new Float32Array(max));
     const g = new THREE.BufferGeometry();
     this.aPos = new THREE.BufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.aCol = new THREE.BufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -106,7 +138,7 @@ class ParticleSystem {
     const m = new THREE.ShaderMaterial({
       vertexShader: pVert,
       fragmentShader: pFrag,
-      uniforms: { uBoost: { value: additive ? 1.8 : 1 }, uH: { value: 600 } },
+      uniforms: { uBoost: { value: additive ? 1.35 : 1 }, uH: { value: 600 }, tFx: { value: folhaFx() } },
       transparent: true,
       depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
@@ -131,7 +163,10 @@ class ParticleSystem {
     this.size[i] = o.size ?? 2;
     this.grav[i] = o.gravity ?? 0;
     this.drag[i] = o.drag ?? 2;
-    (this.aFumo.array as Float32Array)[i] = o.fumo ? 0.05 + Math.random() * 0.95 : 0;
+    const l = FOLHA[o.fumo ? "fumo" : (o.tipo ?? "risco")], solto = !o.fumo && !o.tipo;
+    this.tipo[i] = solto ? (this.aditivo && v.lengthSq() > 5 ? 100 : 0) : l[Math.floor(Math.random() * l.length)]; // 100: risco que segue o voo
+    this.giro[i] = o.tipo === "chama" ? (Math.random() - 0.5) * 0.06 : Math.random();
+    this.roda[i] = o.tipo === "chama" ? 0 : (Math.random() - 0.5) * (o.fumo ? 0.16 : o.tipo === "torrao" ? 0.5 : 0.3);
   }
 
   update(dt: number) {
@@ -160,16 +195,23 @@ class ParticleSystem {
     const ap = this.aPos.array as Float32Array;
     const ac = this.aCol.array as Float32Array;
     const aa = this.aAlpha.array as Float32Array;
-    const as = this.aSize.array as Float32Array;
+    const as = this.aSize.array as Float32Array, af = this.aFumo.array as Float32Array;
     for (let i = 0; i < n; i++) {
       const f = this.life[i] / this.maxLife[i];
       ap[i * 3] = this.pos[i * 3];
       ap[i * 3 + 1] = this.pos[i * 3 + 1];
       ap[i * 3 + 2] = this.pos[i * 3 + 2];
       for (let c = 0; c < 3; c++) ac[i * 3 + c] = this.col2[i * 3 + c] + (this.col[i * 3 + c] - this.col2[i * 3 + c]) * f;
-      const fumo = (this.aFumo.array as Float32Array)[i] > 0;
-      aa[i] = fumo ? Math.min(1, (1 - f) * 9) * Math.min(1, f * 1.5) : Math.min(1, f * 1.6);
-      as[i] = this.size[i] * (fumo ? 1.2 - 0.62 * f * f : 0.4 + 0.6 * f);
+      const q = this.tipo[i], fumo = q > 0 && q < 5, chama = q === 7 || q === 8;
+      aa[i] = fumo ? Math.min(1, (1 - f) * 9) * Math.min(1, f * 1.5) : chama ? Math.min(1, (1 - f) * 7) * Math.min(1, f * 1.8) : Math.min(1, f * 1.6);
+      as[i] = this.size[i] * (fumo ? 1.35 - 0.7 * f * f : chama ? 0.75 + 0.5 * Math.sin(Math.min(1, (1 - f) * 1.6) * 1.57) : q && q < 100 ? 0.8 + 0.35 * (1 - f) : 0.4 + 0.6 * f);
+      let g = this.giro[i] + this.roda[i] * (this.maxLife[i] - this.life[i]), t = q;
+      if (q === 100) {
+        // risco: comprido na direção em que voa na tela (câmera de cima, a uns 50 graus)
+        const vx = this.vel[i * 3], vy = this.vel[i * 3 + 1] * 0.66 - this.vel[i * 3 + 2] * 0.75, v = Math.hypot(vx, vy);
+        t = v > 1.1 ? 14 : 0, (as[i] *= t ? 1.9 + Math.min(1.5, v * 0.14) : 1), (g = Math.atan2(vx, vy) / 6.2831853);
+      }
+      af[i] = t ? t + 0.001 + 0.998 * (g - Math.floor(g)) : 0;
     }
     this.aPos.needsUpdate = this.aCol.needsUpdate = this.aAlpha.needsUpdate = this.aSize.needsUpdate = this.aFumo.needsUpdate = true;
     this.points.geometry.setDrawRange(0, n);
@@ -185,7 +227,7 @@ class ParticleSystem {
     this.size[to] = this.size[from];
     this.grav[to] = this.grav[from];
     this.drag[to] = this.drag[from];
-    (this.aFumo.array as Float32Array)[to] = (this.aFumo.array as Float32Array)[from];
+    (this.tipo[to] = this.tipo[from]), (this.giro[to] = this.giro[from]), (this.roda[to] = this.roda[from]);
   }
 }
 
@@ -505,6 +547,26 @@ export class VFX {
     }, follow);
   }
 
+  // FOGO de verdade: línguas pintadas que nascem na área por um tempo, com fumaça e fagulha por cima
+  fogo(p: THREE.Vector3, r: number, dur = 0.7, alto = 1, cores: readonly string[] = ["#fff0a8", "#ff9a2a", "#e0400e"]) {
+    let conta = 0;
+    const nasce = (f: number) => {
+      const a = Math.random() * 6.283, d = r * Math.sqrt(Math.random()) * 0.92, k = (0.65 + Math.random() * 0.6) * (1.1 - 0.35 * (d / r)) * (0.6 + 0.4 * f), at = new THREE.Vector3(p.x + Math.sin(a) * d, 0.34 * k * alto, p.z + Math.cos(a) * d);
+      this.sparks.spawn({ pos: at, vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 1.1 * alto * k, 0), color: cores[Math.random() < 0.4 ? 0 : 1], color2: cores[2], life: 0.3 + Math.random() * 0.24, size: 34 * alto * k, drag: 0.6, tipo: "chama" });
+      if (Math.random() < 0.3) this.sparks.spawn({ pos: at.clone().setY(0.3), vel: new THREE.Vector3((Math.random() - 0.5) * 1.6, 2.6 + Math.random() * 2.4, (Math.random() - 0.5) * 1.6), color: cores[0], color2: cores[2], life: 0.5 + Math.random() * 0.4, size: 3, drag: 1 });
+      if (Math.random() < 0.12) this.dust.spawn({ pos: at.clone().setY(0.9 * alto), vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.4, 0), color: "#8a7a72", color2: "#5a504c", life: 0.9, size: 22 * alto, drag: 0.8, fumo: true });
+    };
+    const por = Math.min(90, 26 + r * r * 16); // línguas por segundo
+    for (let i = 0; i < por * 0.16; i++) nasce(1);
+    this.light(p.clone().setY(1), cores[1], 7, dur, 4 + r * 2);
+    let antes = 0;
+    return this.addTimed(new THREE.Group(), dur, (_o, k, t) => { conta += (t - antes) * por * (1 - k * 0.55), (antes = t); while (conta >= 1) conta--, nasce(1 - k * 0.5); });
+  }
+  // terra que espirra pra cima e cai
+  torroes(p: THREE.Vector3, r: number, n: number, c: string, c2: string) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = r * Math.sqrt(Math.random()), v = 0.6 + Math.random() * 1.4; this.dust.spawn({ pos: new THREE.Vector3(p.x + Math.sin(a) * d, 0.15, p.z + Math.cos(a) * d), vel: new THREE.Vector3(Math.sin(a) * v, 2.4 + Math.random() * 2.6, Math.cos(a) * v), color: c, color2: c2, life: 0.5 + Math.random() * 0.3, size: 16 + Math.random() * 16, gravity: 9, drag: 0.6, tipo: "torrao" }); }
+  }
+
   // coluna de luz descendo do céu (julgamento)
   pillar(p: THREE.Vector3, color: string, dur = 0.7, radius = 0.9, op = 1) {
     const g = new THREE.Group();
@@ -531,12 +593,13 @@ export class VFX {
     const g = new THREE.Group();
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i], b = pts[i + 1], n = 6, mid = Array.from({ length: n + 1 }, (_, k) => a.clone().lerp(b, k / n).add(k && k < n ? new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.4) : new THREE.Vector3()));
-      for (const [r, c, o] of [[0.085, color, 0.55], [0.03, "#ffffff", 1]] as [number, string, number][]) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mid, false, "catmullrom", 0), n * 2, r, 5, false), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })));
-      this.light(b, color, 6, dur, 5);
+      for (const [r, c, o] of [[0.05, color, 0.4], [0.016, "#eef4ff", 0.9]] as [number, string, number][]) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mid, false, "catmullrom", 0), n * 2, r, 5, false), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })));
+      if (dur >= 0.25) this.sparks.spawn({ pos: b, color, color2: color, life: 0.2 + Math.random() * 0.12, size: 20 + Math.random() * 8, drag: 0, tipo: "eletrico" });
+      this.light(b, color, 3, dur, 5);
     }
     return this.addTimed(g, dur, (o, k) => {
       o.visible = k < 0.35 || Math.random() > 0.3;
-      o.children.forEach((m, i) => (((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (i % 2 ? 1 : 0.55) * (1 - k)));
+      o.children.forEach((m, i) => (((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (i % 2 ? 0.9 : 0.4) * (1 - k)));
     });
   }
 
@@ -568,18 +631,19 @@ export class VFX {
     this.light(p, color, heavy ? 4.5 : 2.6, heavy ? 0.3 : 0.18, heavy ? 6 : 4.5);
     const r = Math.random() * Math.PI;
     const big = heavy ? 1.45 : 1.0;
+    this.flash(pintura("estouro"), p, color, new THREE.Vector2(0.5, 0.5), new THREE.Vector2(heavy ? 2.5 : 1.6, heavy ? 2.5 : 1.6), heavy ? 0.22 : 0.15, r * 2, 0.6);
     if (forma) {
       // o desenho abre girando um pouco, e o branco dele some primeiro
       const k = heavy ? 1.75 : 1.25, g = (Math.random() - 0.5) * 0.5;
       this.flash(forma, p, color, new THREE.Vector2(0.45, 0.45), new THREE.Vector2(k, k), heavy ? 0.24 : 0.18, g);
-      return this.flash(forma, p, "#ffffff", new THREE.Vector2(0.35, 0.35), new THREE.Vector2(k * 0.72, k * 0.72), heavy ? 0.13 : 0.1, g);
+      return this.flash(forma, p, "#ffffff", new THREE.Vector2(0.3, 0.3), new THREE.Vector2(k * 0.5, k * 0.5), heavy ? 0.1 : 0.08, g);
     }
     this.flash(this.texStar, p, color, new THREE.Vector2(0.3, 0.3), new THREE.Vector2(big, big), heavy ? 0.16 : 0.11, r);
     this.flash(this.texStreak, p, "#ffffff", new THREE.Vector2(0.4, 0.5), new THREE.Vector2(heavy ? 3.6 : 2.6, 0.5), 0.1, r + Math.PI / 2 + (Math.random() - 0.5));
     if (heavy) this.flash(this.texStreak, p, color, new THREE.Vector2(0.4, 0.6), new THREE.Vector2(3.2, 0.6), 0.13, r + 0.4);
   }
 
-  private flash(tex: THREE.Texture, p: THREE.Vector3, color: THREE.ColorRepresentation, s0: THREE.Vector2, s1: THREE.Vector2, dur: number, rot: number) {
+  private flash(tex: THREE.Texture, p: THREE.Vector3, color: THREE.ColorRepresentation, s0: THREE.Vector2, s1: THREE.Vector2, dur: number, rot: number, forca = 0.85) {
     let f = this.flashes.find((x) => !x.alive);
     if (!f) {
       const sprite = fx(
@@ -593,6 +657,8 @@ export class VFX {
     const m = f.sprite.material;
     m.map = tex;
     m.color.set(color);
+    if (forca < 0.7) m.color.offsetHSL(0, 0.25, -0.1); // o estouro de baixo é da cor do golpe; branco só no miolo
+    m.color.multiplyScalar(forca);
     m.rotation = rot;
     f.alive = true;
     f.t = 0;

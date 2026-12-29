@@ -88,7 +88,7 @@ export class GolpesHeroi {
     if (this.quente === cls) return;
     this.quente = cls;
     this.fx.corte = { paladino: 1, barbaro: 2, ladino: 3 }[cls] ?? 0;
-    const l = ({ cacador: ["seta", "estrepe"], barbaro: ["carvao", "estandarte"], mago: ["gelo", "florgelo", "tufogelo", "brasa", "labareda", "linguas", "corrente"], clerigo: ["peso"] } as Record<string, string[]>)[cls] ?? [];
+    const l = ({ cacador: ["seta", "estrepe"], barbaro: ["carvao", "estandarte"], mago: ["gelo", "florgelo", "tufogelo", "brasa", "corrente"], clerigo: ["peso"] } as Record<string, string[]>)[cls] ?? [];
     const go = () => { const id = l.shift(); if (id && this.quente === cls) geoOf(id), setTimeout(go, 160); };
     // os desenhos (notas, clave, asas…) e o gesto do golpe automático também
     const d = { bardo: ["nota", "nota2", "nota3", "clave", "torta", "bis", "fermata", "tambor", "avante", "mascara", "roda"], clerigo: ["cruz", "sol", "asas", "vela", "balanca", "gota"], ladino: ["brecha", "adaga", "ampulheta", "gota", "olho", "mira"] }[cls] ?? [];
@@ -352,7 +352,7 @@ export class GolpesHeroi {
       fx.glifo(a, "@chuva", c, 1.65, dur + 0.2, { gira: 0.4, op: 0.75 });
       fx.em(0.22, () => { for (let i = -1; i <= 1; i++) fx.lanca(alto(me, 1.9).addScaledVector(f, 0.35), v(f.x * 0.4 + i * 0.18, 1, f.z * 0.4), c, 4, 0.34, 0.36); V.impact(alto(me, 1.9).addScaledVector(f, 0.35), false, c); });
       // flecha de guerra, do comprimento de um homem: crava, treme e fica fincada, até o chão virar paliteiro
-      for (let t = 0.3, i = 0; t < dur - 0.35; t += 0.085, i++) fx.em(t, () => { const u = i * 2.4 + sorte(0.4), k = 1.75 * Math.sqrt((i % 11) / 11 + 0.04), at = v(a.x + cos(u) * k, 0, a.z + sin(u) * k); this.G.put("seta", "cai", at, c, 0, { s: 1.55 + rnd() * 0.35, dur: 1.4, tomba: 0.32 + rnd() * 0.16, rot: 0.6 + sorte(0.3) }), i % 2 || fx.em(0.36, () => this.G.poeira(at, 0.5)); });
+      for (let t = 0.3, i = 0; t < dur - 0.35; t += 0.085, i++) fx.em(t, () => { const u = i * 2.4 + sorte(0.4), k = 1.75 * Math.sqrt((i % 11) / 11 + 0.04), at = v(a.x + cos(u) * k, 0, a.z + sin(u) * k); this.G.put("seta", "cai", at, c, 0, { s: 1.55 + rnd() * 0.35, dur: 1.4, tomba: 0.32 + rnd() * 0.16, rot: 0.6 + sorte(0.3), raiz: i % 4 === 0 }), i % 2 || fx.em(0.36, () => this.G.poeira(at, 0.5)); });
     },
     perna: ({ a, c, me, f }) => {
       const { fx, V } = this, fly = 0.24 + me.distanceTo(a) * 0.045;
@@ -497,11 +497,11 @@ export class GolpesHeroi {
       const { fx, V, G } = this;
       fx.junta(this.ponta, c, 0.26, 22, 1);
       fx.em(0.32, () => {
-        fx.glifo(p, "floco", c, 2.0, 1.2, { gira: 0.3 }), V.ring(p, 2.5, 0.45, "#ffffff", 0.3), V.ring(p, 2, 0.6, c, 0.2), V.light(alto(p, 1), c, 5, 0.5, 8), this.treme(0.4);
+        fx.glifo(p, "floco", c, 2.0, 0.7, { gira: 0.3, op: 0.6 }), V.ring(p, 2.5, 0.45, "#ffffff", 0.3), V.light(alto(p, 1), c, 2.4, 0.5, 8), this.treme(0.4);
         // o gelo corre do pé dela pra fora: geada no piso e duas voltas de cristal, a de fora maior, todas saindo da geada
         G.rompe(disco(p.x, p.z, 2.3), { jeito: "gelo", alto: 0.42, vel: 14, dur: 1.5, pedras: 12 });
         for (const [n, r, s, t] of [[6, 1.05, 0.72, 0.03], [11, 1.95, 1.25, 0.12]] as const) for (let i = 0; i < n; i++) { const a = ((i + (n > 6 ? 0.5 : 0)) / n) * 2 * PI + sorte(0.12), d = r + sorte(0.14); G.put("florgelo", "sobe", p.clone().add(v(sin(a) * d, 0, cos(a) * d)), c, t + rnd() * 0.03, { s: s * (0.8 + rnd() * 0.45) * (cos(a) > 0.4 ? 0.72 : 1), dur: 1.35, rot: a, tomba: 0.42, raiz: false }); }
-        fx.fumaca(alto(p, 0.2), "#e8f8ff", 30, 3.4, 7, { cor2: "#a8d8f0", sobe: 0.4, life: 0.9 }), fx.lascas(alto(p, 0.3), ["#ffffff", "#bfe8ff"], 18, 3.4);
+        fx.fumaca(alto(p, 0.2), "#cfe8f6", 16, 3.4, 9, { cor2: "#a8d8f0", sobe: 0.4, life: 0.9 }), fx.lascas(alto(p, 0.3), ["#ffffff", "#bfe8ff"], 18, 3.4);
       });
     },
     raios: ({ q, c, me }) => {
@@ -519,7 +519,7 @@ export class GolpesHeroi {
       const { fx, V, G } = this;
       fx.junta(() => this.mao("L"), c, 0.14, 18, 0.6, 4);
       fx.em(0.16, () => fx.fumaca(this.mao("L"), "#e8f8ff", 6, 0.6, 4));
-      fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c), G.rompe(disco(a.x, a.z, 0.95), { jeito: "gelo", alto: 0.5, vel: 20, dur: 1.45, pedras: 6 }), G.put("gelo", "sobe", a, c, 0, { s: 2.05, dur: 1.4, raiz: false }), fx.glifo(a, "@estaca", c, 1.5, 0.95, { gira: 0.4 }), fx.lascas(alto(a, 0.8), ["#ffffff", "#bfe8ff", "#8ad0f0"], 16, 3.2), fx.fumaca(alto(a, 0.3), "#e8f8ff", 10, 1.2, 6), V.ring(a, 1.2, 0.35, c, 0.2), this.treme(0.25)));
+      fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c), G.put("gelo", "sobe", a, c, 0, { s: 1.75, dur: 1.4 }), fx.glifo(a, "@estaca", c, 1.5, 0.95, { gira: 0.4 }), fx.lascas(alto(a, 0.8), ["#ffffff", "#bfe8ff", "#8ad0f0"], 16, 3.2), fx.fumaca(alto(a, 0.3), "#e8f8ff", 10, 1.2, 6), V.ring(a, 1.2, 0.35, c, 0.2), this.treme(0.25)));
     },
     "passo-arcano": ({ q, c, me }) => {
       const { fx, V } = this;
@@ -779,14 +779,14 @@ export class GolpesHeroi {
     } else if (id === "bola") {
       // o fogo não quebra nada: abre, enrola e lambe em volta
       this.acerta(p, c, 0.7), V.light(alto(p, 1), "#ff8a2a", 6, 0.6, 9), V.ring(p, 2.2, 0.45, "#ffb04a", 0.3), this.treme(0.4);
-      for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; this.G.put("linguas", "sobe", p.clone().add(v(cos(a) * 1.05, 0, sin(a) * 1.05)), c, i * 0.025, { s: 1.6 + rnd() * 0.4, dur: 0.8, rot: -a, tomba: 0.2 }); }
+      V.fogo(p, 1.75, 0.6, 1.1);
       for (let i = 0; i < 3; i++) fx.em(i * 0.07, () => fx.lua(p, i * 2.1, i % 2 ? "#ffd070" : "#ff7a1a", { r: 1.1 + i * 0.3, de: -150, ate: 130, y: 0.35 + i * 0.3, larg: 0.5, dur: 0.42 }));
       for (let i = 0; i < 46; i++) fx.em((i / 46) * 0.3, () => { const a = i * 0.55, r = 0.3 + (i / 46) * 1.1; V.spark({ pos: v(p.x + cos(a) * r, 0.15, p.z + sin(a) * r), vel: v(-sin(a) * 3, 2.2 + rnd() * 2, cos(a) * 3), color: "#fff2b0", color2: i % 3 ? "#ff6a1a" : "#ffb03a", life: 0.6, size: 7, drag: 1.4 }); });
     } else if (id === "meteoro") {
       // cratera: a pedra enterrada no meio, rocha derretida em volta, labareda e chuva de brasa
       G.rompe(disco(p.x, p.z, 2.7), { jeito: "brasa", alto: 1.25, luz: "#ff6a1a", vel: 14, dur: 1.9, pedras: 22 }), G.poeira(p, 2.4, "#8a7868", "#4a3e38"), this.acerta(p, c, 0.6), G.put("brasa", "sobe", p, c, 0, { s: 2.9, dur: 1.7 });
       V.ring(p, 3.4, 0.4, "#fff0b0", 0.3), V.light(alto(p, 1), "#ff8a2a", 9, 0.6, 11), this.treme(0.8);
-      for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28 + 0.5; this.G.put("labareda", "sobe", p.clone().add(v(cos(a) * 1.5, 0, sin(a) * 1.5)), c, 0.03 + rnd() * 0.05, { s: 1.7 + rnd() * 0.5, dur: 1.2 }); }
+      V.fogo(p, 2.3, 1.4, 1.45);
       for (let i = 0; i < 38; i++) { const a = rnd() * 6.28, r = rnd() * 1.8; V.spark({ pos: v(p.x + cos(a) * r, 0.2, p.z + sin(a) * r), vel: v(cos(a) * 2, 2.4 + rnd() * 5.6, sin(a) * 2), color: "#fff6c0", color2: i % 3 ? "#ff6a1a" : "#ffb03a", life: 0.6 + rnd() * 0.4, size: 11, drag: 1.6 }); }
       fx.fumaca(alto(p, 0.6), "#b8a488", 24, 2.7, 10, { cor2: "#8a7660", sobe: 2, life: 1.1, r: 0.8 });
       fx.em(0.12, () => V.ring(p, 3.6, 0.6, "#ff8a3a", 0.8)), fx.lascas(alto(p, 0.4), ["#3a2a24", "#ff8a3a", "#5a4036"], 30, 5.5, { size: 5, life: 1 });

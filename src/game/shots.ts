@@ -13,6 +13,7 @@ import type { VFX } from "./vfx";
 
 type Kind = "arrow" | "orb" | "ice" | "axe" | "rock";
 interface Shot {
+  fogo?: boolean;
   m: THREE.Object3D;
   from: THREE.Vector3;
   sai?: () => THREE.Vector3; // de onde sai, medido na hora em que sai
@@ -95,6 +96,7 @@ export class Shots {
   private geo = { arrow: arrowGeo(), ball: new THREE.SphereGeometry(1, 14, 10), ice: new THREE.ConeGeometry(0.1, 0.62, 5).rotateX(Math.PI / 2) };
   private shaft = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   private solid = animeMaterial({ char: true });
+  private cravo = animeMaterial({ vertexColors: true }); // o que fica fincado no chão usa o material do cenário (terra-fx.ts conta por quê)
   private made: Partial<Record<string, THREE.BufferGeometry>> = {};
   private time = 0;
 
@@ -130,11 +132,11 @@ export class Shots {
     }
     return this.glow(color, 0.15 * size);
   }
-  fire(kind: Kind, color: string, from: THREE.Vector3, to: () => THREE.Vector3, dur: number, delay = 0, o: { size?: number; arc?: number; hit?: () => void; sai?: string } = {}) {
+  fire(kind: Kind, color: string, from: THREE.Vector3, to: () => THREE.Vector3, dur: number, delay = 0, o: { size?: number; arc?: number; hit?: () => void; sai?: string; fogo?: boolean } = {}) {
     const m = this.make(kind, color, o.size ?? 1);
     m.visible = false;
     this.scene.add(m);
-    this.list.push({ m, from, to, t: -delay, dur: Math.max(0.05, dur), arc: o.arc ?? 0, color, kind, hit: o.hit, sai: o.sai && this.origem ? () => this.origem!(o.sai!) : undefined });
+    this.list.push({ m, from, to, t: -delay, dur: Math.max(0.05, dur), arc: o.arc ?? 0, color, kind, hit: o.hit, fogo: o.sai === "bola" || o.fogo, sai: o.sai && this.origem ? () => this.origem!(o.sai!) : undefined });
   }
   origem: ((kind: string) => THREE.Vector3) | null = null; // boca da arma ou palma, de quem desenha o personagem
   private hand() {
@@ -156,7 +158,7 @@ export class Shots {
     const s = SKILL[e.kind], color = s?.color ?? "#ffe0a0", cls = this.world.ch.d.cls;
     if (e.kind === "totem-brasa") {
       const q = this.world.props.find((x) => x.id === e.n);
-      if (q) this.fire("orb", "#ff8a2a", new THREE.Vector3(q.x, 1.2, q.z), to, e.t, 0, { size: 0.8, arc: 0.4 });
+      if (q) this.fire("orb", "#ff8a2a", new THREE.Vector3(q.x, 1.2, q.z), to, e.t, 0, { size: 0.8, arc: 0.4, fogo: true });
       return;
     }
     if (e.kind === "familiar") return this.fire("orb", "#d8a0ff", this.wisp.position.clone(), to, e.t, 0, { size: 0.75 }), sfx.magic(1.5);
@@ -186,6 +188,16 @@ export class Shots {
     const s = SKILL[id], end = tiles[tiles.length - 1].clone().setY(0.85), from = this.hand().setY(0.85);
     this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: 2.4, sai: id });
   }
+  // o rastro diz do que é feito o tiro: fogo deixa língua e fumaça, gelo deixa névoa fria, o resto deixa um véu de luz e riscos
+  private cauda(s: Shot, p: THREE.Vector3, to: THREE.Vector3, dt: number) {
+    const V = this.vfx, d = to.clone().sub(s.from).normalize(), t = d.clone().multiplyScalar(-1.4), n = (q: number) => Math.floor(q * dt * 60) + (Math.random() < (q * dt * 60) % 1 ? 1 : 0), G = s.kind === "rock", fogo = G || s.fogo;
+    if (fogo) {
+      for (let i = 0; i < n(G ? 4 : 1.6); i++) V.spark({ pos: p.clone().addScaledVector(d, -Math.random() * (G ? 0.9 : 0.35)).add(r3(G ? 0.55 : 0.12)), vel: t.clone().add(r3(0.8)), color: "#ffd070", color2: "#e8480e", life: G ? 0.4 : 0.26, size: G ? 34 : 15, drag: 1, tipo: "fogo" });
+      if (Math.random() < dt * (G ? 40 : 14)) V.puff({ pos: p.clone().addScaledVector(d, G ? -1.2 : -0.5), vel: r3(0.5), color: "#9a8a80", color2: "#6a605c", life: G ? 0.8 : 0.45, size: G ? 26 : 11, drag: 1, fumo: true });
+    } else if (s.kind === "ice") for (let i = 0; i < n(1); i++) V.puff({ pos: p.clone().addScaledVector(d, -0.2), vel: t.clone().multiplyScalar(0.4).add(r3(0.4)), color: "#e6f6ff", color2: "#a8d4ee", life: 0.35, size: 9, drag: 2, fumo: true });
+    else if (s.kind === "orb") for (let i = 0; i < n(1); i++) V.spark({ pos: p.clone().add(r3(0.08)), vel: t.clone().multiplyScalar(0.3), color: s.color, color2: s.color, life: 0.24, size: 11, drag: 1, tipo: "veu" });
+    for (let i = 0; i < n(s.kind === "arrow" ? 0.8 : 1.2); i++) V.spark({ pos: p.clone().add(r3(G ? 0.7 : 0.12)), vel: t.clone().multiplyScalar(2).add(r3(1)), color: fogo ? "#ffe0a0" : "#ffffff", color2: fogo ? "#ff7a1a" : s.color, life: G ? 0.5 : 0.28, size: G ? 5 : 2.6, drag: 1 });
+  }
   reset() {
     for (const s of this.list) this.scene.remove(s.m);
     for (const m of this.props.values()) this.scene.remove(m);
@@ -209,7 +221,7 @@ export class Shots {
         d.y += Math.cos(k * Math.PI) * Math.PI * s.arc;
         s.m.lookAt(p.clone().add(d));
       } else if (s.kind === "rock") s.m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), s.from.clone().sub(to).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.time * 5)); // o fogo fica pra trás
-      if (s.color) for (let i = 0; i < (s.kind === "rock" ? 5 : s.kind === "arrow" ? 1 : 2); i++) this.vfx.spark({ pos: p.clone().add(r3(s.kind === "rock" ? 0.7 : 0.12)), vel: r3(0.6), color: s.kind === "rock" ? "#fff0b0" : "#ffffff", color2: s.color, life: s.kind === "rock" ? 0.5 : 0.3, size: s.kind === "rock" ? 5 : 3, drag: 1 });
+      if (s.color) this.cauda(s, p, to, dt);
       if (k < 1) continue;
       this.scene.remove(s.m);
       this.list.splice(this.list.indexOf(s), 1);
@@ -222,7 +234,7 @@ export class Shots {
       let m = this.props.get(q.id);
       if (!m) {
         const g = (this.made[q.kind] ??= q.kind === "espinhos" ? trapGeo() : q.kind === "totem-guerra" ? totemGuerraGeo() : totemGeo());
-        m = new THREE.Mesh(g, this.solid);
+        m = new THREE.Mesh(g, this.cravo);
         m.castShadow = m.receiveShadow = true;
         m.position.set(q.x, 0, q.z);
         this.scene.add(m);
@@ -237,7 +249,7 @@ export class Shots {
         if (Math.random() < dt * 0.9) this.vfx.ring(new THREE.Vector3(q.x, 0, q.z), R, 0.9, col, 0.4);
       } else if (q.kind === "totem-brasa") {
         m.position.y = -1.1 * (1 - k) - 1.2 * (1 - out);
-        if (Math.random() < dt * 34) this.vfx.spark({ pos: new THREE.Vector3(q.x + (Math.random() - 0.5) * 0.2, 1.15, q.z + (Math.random() - 0.5) * 0.2), vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 1.3, 0), color: "#fff0a0", color2: "#ff6a1a", life: 0.5, size: 4, drag: 1 });
+        if (Math.random() < dt * 34) this.vfx.spark({ pos: new THREE.Vector3(q.x + (Math.random() - 0.5) * 0.2, 1.15, q.z + (Math.random() - 0.5) * 0.2), vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 1.3, 0), color: "#ffd070", color2: "#e8480e", life: 0.4, size: 13, drag: 1, tipo: "chama" });
       } else m.scale.setScalar((0.6 + 0.4 * k) * 1.15);
     }
     for (const [id, m] of this.props) if (!live.has(id)) this.scene.remove(m), this.props.delete(id);

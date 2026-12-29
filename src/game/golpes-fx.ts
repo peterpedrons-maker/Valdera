@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Move } from "../sim/data/monsters";
 import { pingo, type Forma } from "../sim/formas";
+import { ehCristal, moita } from "./cristais";
 import { FxHeroi } from "./fx-heroi";
 import { animeMaterial } from "./materials";
 import { box, carve, cone, ell, paint, ring, sculpt, type Prim } from "./sculpt";
@@ -17,15 +18,11 @@ const { sin, cos, PI, random: rnd } = Math;
 const both = (f: (s: number) => Prim[]) => [1, -1].flatMap(f);
 const O = "#e6d9b8", AC = "#9aa6b8", FE = "#4a4e58", MA = "#7a5638", GO = "#e0b24a", IV = "#f6ecd4";
 const R = (n: number, f: (a: number, i: number) => Prim) => Array.from({ length: n }, (_, i) => f((i / n) * 2 * PI, i));
-const lanca = (c1: string, c2: string, n = 5, h = 0.95): Prim[] => R(n, (a, i) => cone([sin(a) * 0.13, 0, cos(a) * 0.13], [sin(a) * 0.27, h * (0.62 + ((i * 3) % 5) * 0.09), cos(a) * 0.27], 0.12, 0.006, i % 2 ? c1 : c2, 0.006)).concat([cone([0, 0, 0], [0.03, h * 1.12, 0], 0.15, 0.006, c1, 0.006)]);
 const CHATA = { fac: 24, reto: true } as Partial<Prim>;
 export const MODELOS: Record<string, () => Prim[]> = {
   lapide: () => [box([0, 0.36, 0], [0.24, 0.38, 0.07], "#8a8c94", 0.03), ell([0, 0.74, 0], [0.24, 0.17, 0.07], "#8a8c94", 0.02), paint(box([0, 0.55, 0.07], [0.028, 0.17, 0.05], "#4a4c56", 0)), paint(box([0, 0.6, 0.07], [0.1, 0.026, 0.05], "#4a4c56", 0)), ell([0, 0.04, 0.1], [0.34, 0.1, 0.24], "#5a4634", 0.03)],
   mao: () => [cone([0, -0.1, 0], [0, 0.42, 0.03], 0.075, 0.06, O, 0.01), ell([0, 0.5, 0.04], [0.12, 0.12, 0.05], O, 0.02), ...[-1.5, -0.5, 0.5, 1.5].flatMap((i) => [cone([i * 0.06, 0.58, 0.05], [i * 0.095, 0.77 - Math.abs(i) * 0.03, 0.09], 0.032, 0.028, O, 0.004), cone([i * 0.095, 0.77 - Math.abs(i) * 0.03, 0.09], [i * 0.1, 0.84 - Math.abs(i) * 0.03, 0.22], 0.028, 0.006, O, 0.004)]), cone([0.1, 0.45, 0.05], [0.22, 0.56, 0.15], 0.032, 0.008, O, 0.006), ell([0, 0.02, 0], [0.24, 0.07, 0.24], "#5a4634", 0.03)],
   raiz: () => [...R(4, (a, i) => cone([sin(a) * 0.16, -0.05, cos(a) * 0.16], [sin(a + 0.8) * 0.12, 0.42 + i * 0.05, cos(a + 0.8) * 0.12], 0.085, 0.055, i % 2 ? "#6a4a30" : "#7a5a3a", 0.02)), cone([0.05, 0.42, 0.05], [-0.06, 0.9, 0.0], 0.09, 0.012, "#6a4a30", 0.03), cone([0.1, 0.35, 0.0], [0.3, 0.62, 0.05], 0.045, 0.008, "#7a5a3a", 0.01), ell([-0.06, 0.8, 0.05], [0.07, 0.03, 0.05], "#7ab04a", 0.006), ell([0.27, 0.6, 0.06], [0.06, 0.026, 0.05], "#94c85a", 0.006)],
-  sal: () => lanca("#ffffff", "#ffc8d8", 5, 0.95),
-  gelo: () => lanca("#e4f6ff", "#8ad0f0", 6, 1.05),
-  cristal: () => lanca("#f0b8ff", "#a84aff", 5, 1.15),
   basalto: () => [[0, 0, 1.0], [0.19, 0.05, 0.7], [-0.17, 0.09, 0.8], [0.05, -0.19, 0.55], [-0.1, -0.15, 0.62]].flatMap(([x, z, h], i) => [cone([x, 0, z], [x, h - 0.1, z], 0.11, 0.105, i % 2 ? "#2a2830" : "#46444e", 0.003), ell([x, h, z], [0.085, 0.024, 0.085], i % 2 ? "#ff8a1a" : "#5a5862", 0.002)]),
   // ---- golpes do jogador: um objeto por habilidade, nenhum serve a duas (tools/confere-efeitos.mjs)
   // Totem de Brasa: roda de carvão com o miolo vivo
@@ -35,8 +32,6 @@ export const MODELOS: Record<string, () => Prim[]> = {
   // Bola de Fogo: línguas que se enrolam
   linguas: () => [0, 1, 2].flatMap((k) => { const a = k * 2.09; return [0, 1, 2, 3].map((i) => { const q = (j: number): [number, number, number] => [sin(a + j * 0.75) * (0.24 - j * 0.03), j * 0.2, cos(a + j * 0.75) * (0.24 - j * 0.03)]; return cone(q(i), q(i + 1), 0.1 - i * 0.022, 0.078 - i * 0.022, ["#ff5a1a", "#ff8a2a", "#ffb84a", "#ffe9a0"][i], 0.02); }); }),
   // Nova Gélida: flor de gelo deitada, pétala chata pra fora
-  // moita de cristal de gelo: um pontudo grande e os irmãos menores abrindo em volta, todos saindo do mesmo pé
-  florgelo: () => [[0, 0, 0.05, 1, 0.17], [0.16, 0.05, 0.3, 0.72, 0.13], [-0.17, 0.02, -0.28, 0.66, 0.12], [0.05, 0.17, 0.1, 0.5, 0.1], [-0.05, -0.15, -0.12, 0.42, 0.09]].flatMap(([x, z, k, h, r], i) => [cone([x, -0.1, z], [x + k * h * 0.32, h * 0.42, z * (1 + h * 0.3)], r, r * 0.9, i % 2 ? "#7cc0ea" : "#a6dcf8", 0.004, CHATA), cone([x + k * h * 0.32, h * 0.41, z * (1 + h * 0.3)], [x + k * h * 0.78, h, z * (1 + h * 0.68)], r * 0.9, 0.008, i % 2 ? "#c4e8fb" : "#eefaff", 0.004, CHATA)]),
   // Geada: tufo de agulha branca, feito capim congelado
   tufogelo: () => R(11, (a, i) => cone([sin(a) * 0.07, 0, cos(a) * 0.07], [sin(a) * (0.16 + (i % 3) * 0.08), 0.34 + ((i * 5) % 4) * 0.12, cos(a) * (0.16 + (i % 3) * 0.08)], 0.03, 0.003, i % 3 ? "#e4f4ff" : "#9ad4f4", 0.004)),
   // Peso da Culpa: peso de balança, de ferro, com a argola
@@ -54,7 +49,6 @@ export const MODELOS: Record<string, () => Prim[]> = {
     return [cone(o(-0.055, 0.03), o(-0.055, 0.17), 0.021, 0.021, c, 0.02), cone(o(0.055, 0.03), o(0.055, 0.17), 0.021, 0.021, c, 0.02), cone(o(-0.055, 0.03), o(0.055, 0.03), 0.021, 0.021, c, 0.02), cone(o(-0.055, 0.17), o(0.055, 0.17), 0.021, 0.021, c, 0.02)];
   }),
   // fita de nascimento: brota de pé, com o desenho da família e a ponta de ouro
-  ambar: () => [...lanca("#ffc04a", "#d8781a", 5, 1.0), ell([0, 0.16, 0], [0.2, 0.14, 0.19], "#e8942a", 0.03)],
   // vela acesa do tamanho de um joelho, com a cera escorrida; tubo de órgão; casulo de mortalha
   vela: () => [ell([0, 0.05, 0], [0.24, 0.05, 0.22], "#e4d8b6", 0.02), cone([0, 0, 0], [0, 0.62, 0], 0.105, 0.09, "#f6eed4", 0.008), ...R(7, (a, i) => cone([sin(a) * 0.085, 0.6, cos(a) * 0.085], [sin(a) * 0.115, 0.2 + ((i * 3) % 5) * 0.07, cos(a) * 0.115], 0.024, 0.03, "#fff8e4", 0.012)), cone([0, 0.62, 0], [0, 0.68, 0], 0.009, 0.007, "#1c1614", 0.001), ell([0, 0.76, 0], [0.05, 0.085, 0.05], "#4aa8ff", 0.004), cone([0, 0.76, 0], [0.01, 0.95, 0], 0.035, 0.003, "#d8f4ff", 0.01)],
   // grade de cela, chave de ogro, carimbo de cunhar e livro de contas
@@ -79,7 +73,8 @@ export const MODELOS: Record<string, () => Prim[]> = {
   pique: () => [cone([0, 0, 0], [0.16, 1.15, 0.05], 0.03, 0.026, "#8a5f3c", 0.003), cone([0.16, 1.12, 0.05], [0.21, 1.5, 0.066], 0.07, 0.003, "#dfe8f2", 0.004), ring([0.15, 1.08, 0.047], 0.04, 0.02, "#8b94a4", 0.002), box([0.1, 0.96, 0.05], [0.08, 0.07, 0.01], "#b03a34", 0.006, [0, 0.2, 0.3]), ell([0, 0.02, 0], [0.16, 0.07, 0.15], "#77706a", 0.03)],
   brasao: () => [cone([0, 0.16, 0], [0, 0.2, 0], 0.3, 0.3, "#4a6498", 0.006, CHATA), ring([0, 0.19, 0], 0.3, 0.035, "#c3ccd9", 0.003), box([0, 0.215, 0], [0.04, 0.02, 0.26], "#e4e9f1", 0.004), box([0, 0.215, -0.05], [0.18, 0.02, 0.04], "#e4e9f1", 0.004), box([0.02, 0.24, 0.02], [0.3, 0.014, 0.022], "#c8352e", 0.003, [0, 0.7, 0]), box([-0.02, 0.24, 0.03], [0.28, 0.014, 0.02], "#c8352e", 0.003, [0, 0.95, 0])],
   // flecha de guerra inteira (ponta pra baixo) e a estaca da armadilha, com ponta de ferro e corda
-  seta: () => [cone([0, 0.1, 0], [0, 1.3, 0], 0.036, 0.032, "#b98a52", 0.002), cone([0, 0.24, 0], [0, -0.08, 0], 0.095, 0.004, "#dfe8f2", 0.003, { sz: 0.55 } as Partial<Prim>), ring([0, 0.24, 0], 0.042, 0.018, "#6a7078", 0.002), ...[0, 1, 2].map((i) => box([sin(i * 2.094) * 0.09, 1.1, cos(i * 2.094) * 0.09], [0.012, 0.2, 0.08], i ? IV : "#4a9a3e", 0.004, [0, i * 2.094, 0])), cone([0, 1.28, 0], [0, 1.36, 0], 0.044, 0.038, "#4a9a3e", 0.002)],
+  // flecha de guerra cravada: haste fina, três penas estreitas e a ponta enterrada
+  seta: () => [cone([0, -0.12, 0], [0, 0.86, 0], 0.017, 0.015, "#a07850", 0.002), cone([0, 0.1, 0], [0, -0.12, 0], 0.034, 0.004, "#b8c2d0", 0.002), ...R(3, (a) => box([sin(a) * 0.036, 0.74, cos(a) * 0.036], [0.005, 0.11, 0.034], "#e9e2d0", 0.004, [0, a, 0])), ring([0, 0.6, 0], 0.018, 0.008, "#7a9a4a", 0.001)],
   estrepe: () => [cone([0, -0.1, 0], [0, 0.72, 0], 0.075, 0.06, "#7a5636", 0.006), cone([0, 0.7, 0], [0, 1.08, 0], 0.075, 0.004, "#c8d2de", 0.004, { fac: 6, reto: true } as Partial<Prim>), ring([0, 0.7, 0], 0.07, 0.018, "#5a6270", 0.003), ring([0, 0.3, 0], 0.074, 0.02, "#d2bf90", 0.004), ring([0, 0.35, 0], 0.073, 0.02, "#b8a474", 0.004), ell([0, 0, 0], [0.2, 0.08, 0.18], "#5a4634", 0.03)],
   // corrente de ferro da ponte, elo por elo; e o saco da ração, com o grão escorrendo pela costura
   elos: () => [0, 1, 2, 3, 4].flatMap((i) => { const y = 0.12 + i * 0.25, w = 0.1, h = 0.17, l = 12, q = (j: number): [number, number, number] => { const a = (j / l) * 2 * PI, x = cos(a) * w, yy = y + sin(a) * h; return i % 2 ? [x + i * 0.02, yy, 0] : [i * 0.02, yy, x]; }; return Array.from({ length: l }, (_, j) => cone(q(j), q(j + 1), 0.036, 0.036, i % 2 ? "#7d8796" : "#5c6472", 0.004)); }).concat([ell([0, 0, 0], [0.2, 0.07, 0.18], "#4a3a2e", 0.03)]),
@@ -113,7 +108,8 @@ export const MODELOS: Record<string, () => Prim[]> = {
   coluna: () => [cone([0, 0.05, 0], [0, 1.05, 0], 0.18, 0.16, "#b8a888", 0.006), ...R(8, (a) => carve(cone([sin(a) * 0.19, 0.1, cos(a) * 0.19], [sin(a) * 0.17, 1.05, cos(a) * 0.17], 0.026, 0.026, "#b8a888"), 0.004)), box([0, 0.06, 0], [0.24, 0.06, 0.24], "#a0906e", 0.02), box([0, 1.14, 0], [0.24, 0.07, 0.24], "#a0906e", 0.02), paint(ell([0.1, 1.15, 0.1], [0.14, 0.1, 0.14], "#6aa84a"))],
   tronco: () => [cone([-0.5, 0.18, 0], [0.5, 0.2, 0], 0.17, 0.19, "#6a4a30", 0.01), ell([0.66, 0.2, 0], [0.03, 0.17, 0.17], "#c8a070", 0.002), cone([0.1, 0.3, 0.05], [0.18, 0.6, 0.1], 0.05, 0.03, "#553a26", 0.01), ell([-0.15, 0.36, 0], [0.2, 0.07, 0.15], "#5a8440", 0.02)],
   osso: () => [cone([-0.24, 0.3, 0], [0.24, 0.4, 0], 0.05, 0.05, O, 0.006), ...both((s) => [ell([0.27 * s, 0.35 + 0.055 * s + 0.045, 0.02], [0.065, 0.06, 0.06], O, 0.01), ell([0.3 * s, 0.35 + 0.055 * s - 0.045, 0.02], [0.065, 0.06, 0.06], O, 0.01)])],
-  brasa: () => [ell([0, 0.26, 0], [0.24, 0.23, 0.24], "#4a2018", 0.01), ell([0.1, 0.34, 0.1], [0.13, 0.12, 0.12], "#ff7a1a", 0.02), ell([-0.12, 0.2, 0.12], [0.1, 0.09, 0.09], "#ffb02a", 0.02), ...R(5, (a) => cone([sin(a) * 0.12, 0.42, cos(a) * 0.12], [sin(a) * 0.16, 0.78, cos(a) * 0.16], 0.08, 0.004, "#ff8a2a", 0.02))],
+  // rocha em brasa: pedra lascada escura, com o fogo aparecendo pelas rachas (a chama em si é partícula: VFX.fogo)
+  brasa: () => [ell([0, 0.26, 0], [0.23, 0.22, 0.22], "#ff7a1c", 0.01), ...R(9, (a, i) => { const y = 0.1 + ((i * 4) % 9) * 0.04, r = 0.15 + (i % 3) * 0.02; return cone([sin(a) * 0.05, 0.26 + (y - 0.26) * 0.3, cos(a) * 0.05], [sin(a) * (r + 0.07), y, cos(a) * (r + 0.07)], 0.15, 0.085, i % 2 ? "#4c322c" : "#5e4038", 0.002, CHATA); }), cone([0, 0.3, 0], [0.03, 0.5, 0.02], 0.17, 0.08, "#54382f", 0.002, CHATA)],
   moeda: () => [ell([0, 0.1, 0], [0.13, 0.1, 0.13], GO, 0.01), ...R(7, (a, i) => ell([sin(a) * 0.2, 0.04 + (i % 3) * 0.05, cos(a) * 0.2], [0.07, 0.022, 0.07], i % 2 ? GO : "#ffd86a", 0.002)), ell([0, 0.24, 0], [0.07, 0.022, 0.07], "#ffe89a", 0.002)],
   flecha: () => [[0, 0], [0.18, 0.1], [-0.15, 0.14], [0.05, -0.17]].flatMap(([x, z], i) => [cone([x, 0, z], [x + 0.07, 0.62 + i * 0.03, z - 0.09], 0.013, 0.013, "#b98a52", 0.002), ...[0, 1].map((k) => box([x + 0.07, 0.6 + i * 0.03, z - 0.09], k ? [0.05, 0.075, 0.006] : [0.006, 0.075, 0.05], i % 2 ? "#a8303a" : IV, 0.004, [0.14, 0, -0.1]))]),
   ovo: () => [ell([0, 0.24, 0], [0.2, 0.25, 0.2], "#f4e8d0", 0.004), paint(ell([0.05, 0.3, 0.15], [0.07, 0.08, 0.08], "#c8a878")), ...R(6, (a) => cone([sin(a) * 0.14, 0.06, cos(a) * 0.14], [sin(a) * 0.4, 0.0, cos(a) * 0.4], 0.018, 0.01, "#fbf8f0", 0.006))],
@@ -122,7 +118,7 @@ export const MODELOS: Record<string, () => Prim[]> = {
 const GEOS = new Map<string, THREE.BufferGeometry>();
 export const geoOf = (id: string) => {
   let g = GEOS.get(id);
-  if (!g) GEOS.set(id, (g = sculpt(MODELOS[id](), 0.024)));
+  if (!g) GEOS.set(id, (g = ehCristal(id) ? moita(id) : sculpt(MODELOS[id](), 0.024)));
   return g;
 };
 
@@ -252,7 +248,11 @@ export class GolpesFx {
     const cheio = tem("cai:", "joga:") && this.lotado(), abre = (o: Partial<Rompe> = {}) => { if (!cheio) for (const f of poucos(F, 8)) this.rompe(f, { luz: tem("terra") ? c : undefined, alto: forte, ...o }); };
     for (const part of partes) {
       const [k, id] = part.split(":");
-      if (k === "sobe") {
+      if (k === "sobe" && id === "labareda") {
+        // chama não é objeto: é fogo pintado, na área inteira
+        for (const p of P(6, 1.7)) V.fogo(new THREE.Vector3(p.x, 0, p.z), p.r * 0.95, 0.9, 1.4);
+        if (!tem("terra")) abre({ so: "risco", luz: "#ff7a2a", chao: "brasa" });
+      } else if (k === "sobe") {
         // brota de dentro pra fora, já no tamanho da área, tombado pra longe de quem bateu
 for (const p of P(24, 0.95)) {
           const em = (x: number, z: number, r: number, alto: number, t: number, tomba: number, rot: number) => this.cabe(id, "sobe", new THREE.Vector3(x, 0, z), r, alto, c, Math.min(0.45, far(new THREE.Vector3(x, 0, z)) * 0.05) + t, { rot, tomba });
@@ -293,7 +293,7 @@ for (const p of P(24, 0.95)) {
       } else if (k === "fogo" || k === "chama") {
         // labareda alta, no tamanho do lugar, e o chão rachado em brasa
         const cs = k === "fogo" ? ["#fff0a0", "#ffb02a", "#ff5a1a"] : ["#ffffff", c, c];
-        for (const p of P(12, 1.2)) for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, d = p.r * Math.sqrt(rnd()) * 0.85; V.spark({ pos: new THREE.Vector3(p.x + sin(a) * d, 0.1 + rnd() * 0.4, p.z + cos(a) * d), vel: new THREE.Vector3((rnd() - 0.5) * 0.8, 2.6 + rnd() * 4.2, (rnd() - 0.5) * 0.8), color: cs[i % 3 ? 1 : 0], color2: cs[2], life: 0.45 + rnd() * 0.45, size: 11 + rnd() * 9, drag: 1.5 }); }
+for (const p of P(6, 1.7)) V.fogo(new THREE.Vector3(p.x, 0, p.z), p.r * 0.92, 0.75, 1.15, cs);
         abre({ so: "risco", luz: k === "fogo" ? "#ff7a2a" : c, chao: "brasa" });
         V.light(meio(F[0]).setY(1), k === "fogo" ? "#ff8a2a" : c, 11, 0.55, 9);
       } else if (k === "vento") {

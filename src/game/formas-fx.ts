@@ -68,7 +68,7 @@ export function clarao(id: string): THREE.Texture | undefined {
   cv.width = cv.height = S;
   c.translate(S / 2, S / 2), c.scale(S / 2 - 3, S / 2 - 3);
   const g = c.createRadialGradient(0, 0, 0, 0, 0, 0.8);
-  g.addColorStop(0, "rgba(255,255,255,.85)"), g.addColorStop(0.3, "rgba(255,255,255,.28)"), g.addColorStop(1, "rgba(255,255,255,0)");
+  g.addColorStop(0, "rgba(255,255,255,.5)"), g.addColorStop(0.3, "rgba(255,255,255,.14)"), g.addColorStop(1, "rgba(255,255,255,0)");
   c.fillStyle = g, c.fillRect(-1, -1, 2, 2);
   c.fillStyle = c.strokeStyle = "#fff", (c.lineCap = c.lineJoin = "round"), (c.shadowColor = "rgba(255,255,255,.8)"), (c.shadowBlur = 5);
   CLARAO[q.clarao](c, q.m);

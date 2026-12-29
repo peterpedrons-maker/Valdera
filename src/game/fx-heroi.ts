@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RELEVO_GLSL } from "./relevo";
 import { circ, em, fill, line, SELOS, type Pen } from "./selos";
-import type { VFX } from "./vfx";
+import { folhaFx, type VFX } from "./vfx";
 
 // Peças de efeito dos golpes do jogador: rastro de corte, lança de luz, símbolo no chão, brasão sobre a cabeça,
 // onda de grito, luz que junta e luz que sobe. Cada golpe (golpes-heroi.ts) monta o seu com elas.
@@ -20,7 +20,7 @@ const VERT = `${RELEVO_GLSL}\nvarying vec2 vUv; void main(){ vUv = uv; gl_Positi
 const luz = (frag: string, u: Record<string, THREE.IUniform>) =>
   new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uE: { value: 0 }, ...u }, vertexShader: VERT, fragmentShader: `uniform vec3 uC; uniform float uK; uniform float uS; uniform float uE; varying vec2 vUv;\n#define UV clamp(vUv, 0.0, 1.0)\n${frag.replace(/vUv/g, "UV")}` });
 // corte: a cabeça corre pelo arco e deixa a cauda; branco no fio, cor pra dentro, riscos finos
-const CORTE = `void main(){ float head = min(1.0, uK * 2.6), u = vUv.x, v = vUv.y;
+const CORTE = `uniform sampler2D uN; void main(){ float head = min(1.0, uK * 2.6), u = vUv.x, v = vUv.y;
   float tail = smoothstep(head - 0.75 + max(0.0, uK - 0.38) * 1.5, head, u) * step(u, head);
   float edge = pow(v, 2.2) * smoothstep(1.0, 0.93, v), ends = smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.9, u);
   float st = 0.72 + 0.28 * sin(v * 46.0 + uS * 9.0 + sin(u * 7.0) * 1.5);
@@ -30,7 +30,10 @@ const CORTE = `void main(){ float head = min(1.0, uK * 2.6), u = vUv.x, v = vUv.
   float come = 0.16 + 0.12 * sin(u * 37.0 + uS * 5.0) + 0.08 * sin(u * 91.0 - uS * 3.0);
   edge = mix(edge, pow(v, 1.4) * smoothstep(1.0 - come * 0.2, 0.9 - come, v), e2);
   edge = mix(edge, smoothstep(0.07, 0.0, abs(v - 0.94)) + 0.7 * smoothstep(0.06, 0.0, abs(v - 0.66)), e3);
-  float a = tail * edge * ends * st * (1.0 - smoothstep(0.45, 1.0, uK));
+  // pincelada: a cauda se desfaz em fiapos seguindo a pintura, em vez de só clarear por igual
+  float n = texture2D(uN, vec2(fract(u * 0.9 + uS) * 0.2 + 0.025, 0.05 + v * 0.15)).r;
+  float some = smoothstep(uK * 1.5 - 0.55, uK * 1.5 - 0.1, n * 0.8 + 0.12 + v * 0.2);
+  float a = tail * edge * ends * st * some * (0.75 + 0.6 * n) * (1.0 - smoothstep(0.7, 1.0, uK));
   gl_FragColor = vec4(mix(uC, vec3(1.0), smoothstep(0.8, 0.95, v) * 0.85) * 1.1, a); }`;
 const LANCA = `void main(){ float u = vUv.x, y = abs(vUv.y - 0.5) * 2.0, head = min(1.0, uK * 4.0);
   float w = (1.0 - pow(u / max(head, 0.01), 3.0)) * step(u, head) * smoothstep(0.0, 0.3, u + uK * 0.2);
@@ -128,7 +131,7 @@ export class FxHeroi {
       if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
     const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)).setIndex(idx);
-    const m = luz(CORTE, { uE: { value: this.corte }, uC: { value: new THREE.Color(cor) }, uK: { value: 0 }, uS: { value: rnd() * 9 } }), q = new THREE.Mesh(g, m), box = new THREE.Group();
+    const m = luz(CORTE, { uN: { value: folhaFx() }, uE: { value: this.corte }, uC: { value: new THREE.Color(cor) }, uK: { value: 0 }, uS: { value: rnd() * 9 } }), q = new THREE.Mesh(g, m), box = new THREE.Group();
     q.rotation.set(0, yaw, tilt * DEG, "YXZ");
     q.position.y = y;
     q.frustumCulled = false;
@@ -169,7 +172,7 @@ export class FxHeroi {
       x.position.y = 0.07;
       x.scale.setScalar(max(0.01, s));
       x.rotation.y = (o.yaw ?? 0) + t * (o.gira ?? 0.5);
-      m.opacity = a * (0.85 + 0.15 * sin(t * 9)), (h.opacity = a * max(0, 1 - t / 0.3) * 0.5 + a * 0.1);
+      m.opacity = a * (0.56 + 0.1 * sin(t * 9)), (h.opacity = a * max(0, 1 - t / 0.3) * 0.32 + a * 0.05); // selo é tinta de luz no chão, não holofote
     }, o.follow);
   }
   // um desenho pequeno solto no ar: anda, balança e some (notas de música)
