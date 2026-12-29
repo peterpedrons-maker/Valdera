@@ -1295,6 +1295,21 @@ com o jogo online. A mochila tem 42 espaços e um botão que organiza.
 
 ---
 
+### Montarias
+Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`src/sim/tiles.ts`).
+
+| Montaria | Nível | Ouro | Velocidade |
+|---|---|---|---|
+| Baio de Estrada, Alazão de Meia Branca, Tordilho do Vale | 20 | 6.000 | +50% |
+| Malhado de Tropa, Palomino de Altamonte | 32 | 38.000 | +65% |
+| Corcel de Guerra | 42 | 160.000 | +80% |
+
+- **Onde:** todo tratador de grifo vende, e o Rui, carroceiro de Tresvias. A janela é a **J**; a tecla **R** chama a escolhida e desce dela.
+- **Chamar** leva 1,15 s parado, fora de luta, e só ao ar livre: casa, masmorra e Campo de Prova não. Andar no meio cancela.
+- **Lutar é a pé.** Usar habilidade, bater ou colher faz descer na hora, sem custo. Três golpes em 6 segundos derrubam; um atordoamento derruba direto.
+- A velocidade não soma com Corrida nem com Vento: vale a maior.
+- **Da mesma faixa, só muda a cara.** Quem quer a mais bonita não paga com velocidade.
+
 ## 13. O que já existe e o que falta
 
 | | Situação |

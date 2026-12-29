@@ -81,6 +81,16 @@ o chão pintado aparece entre as touceiras. Folhagem solta usa o mesmo tamanho d
 - Fileira de cima com a frente pro terreiro e fileira de baixo de costas pra ele: o meio fica livre pra gente, fogueira, carroça e poleiro.
 - Cerca com a cara do lugar: paliçada no Posto, muro seco nos Canteiros, cerca de vara e lampião na Lanterna, ripa clara no Recanto.
 
+### Cavalo e montaria (`bichos/cavalos.ts`, `src/game/montada.ts`)
+- **Um cavalo só, no jogo inteiro:** o da carroça, o amarrado na estalagem e o que se monta são o mesmo corpo, com pelagem (`PELAGEM`) e arreio
+  (`Arreio`: cabresto, carroça, viagem, tropa, guerra) diferentes. Pelagem nova é uma linha.
+- A mancha e a rodela da pelagem são cor do **contorno** (`pelagem`), e não `paint`: a pintura solta vazava pra cima da manta.
+- `reto: true` no `quad`: perna comprida não agacha pra pastar, estica o pescoço. Cavalo não senta nem se coça com a pata.
+- Os da cidade (`critters.ts`) só ganham corpo quando alguém chega perto, e dividem a mesma malha.
+- A cena da montaria: ele chega a galope pelo lado com mais chão livre, o herói pula na sela, e na descida ele vai embora sozinho até sumir na poeira.
+  O herói fica colado no osso do tronco (`Def.sela`), com a pose `sela` e a rédea na mão.
+- Retratos em `montarias.webp` (`node tools/icones.mjs montarias`).
+
 ### Poleiro e voo de grifo (`poleiro` em `village.ts`, `src/game/voo.ts`)
 
 - O estrado é igual em toda cidade (tem que ser reconhecido de longe); só a flâmula muda de cor.

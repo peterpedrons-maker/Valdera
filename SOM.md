@@ -107,6 +107,10 @@ O motivo lá-ré-mi-fá liga tudo: abre o menu em maior, aparece virado pra meno
 Grutas e Celeiro não têm música: são goteira, pedra, madeira que range e rato. Vinhetas curtas tocam por cima: subir de nível, missão aceita,
 missão cumprida, achado raro, chefe derrotado, morte e primeira chegada a um mapa.
 
+## Montaria
+`sfx.montaria` tem quatro tempos: `chama` (relincho e galope chegando), `sobe` (couro da sela e um bufo), `desce` e `cai` (derrubado). No chão, o
+passo do herói vira `sfx.casco`: dois cascos por passada, no som do piso em que ele está.
+
 ## Voo de grifo
 
 `sfx.monta` (couro da sela e pio), `sfx.asa` (uma por batida, no ponto mais baixo da asa), `sfx.asas` (o vento da decolagem, da nuvem e da chegada),

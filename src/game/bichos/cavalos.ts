@@ -105,7 +105,7 @@ const alforje = (o: Pano): Prim[] => [...both((s) => [box([0.255 * s, Y + 0.0, -
 
 export function cavalo(c: Pelagem, a: Arreio, scale = 1): Def {
   const o = PANO[a], casco = c.casco ?? "#4a3a32", q = quad({
-    c: { m: c.m, l: c.l, d: c.d, eye: "#2a1a16", pk: "#c89088" }, L, W, H, leg: LEG, lr: 0.075, chest: 1.0, rump: 1.05, foot: "casco", fc: casco, neck: [0.46, 0.25, 0.13], tail: "rabicho", a: "chifre", pelo: 0, hs: 1, scale: 1.12 * scale,
+    c: { m: c.m, l: c.l, d: c.d, eye: "#2a1a16", pk: "#c89088" }, L, W, H, leg: LEG, lr: 0.075, chest: 1.0, rump: 1.05, foot: "casco", fc: casco, neck: [0.46, 0.25, 0.13], tail: "rabicho", a: "chifre", pelo: 0, hs: 1, scale: 1.25 * scale,
     head: { r: [0.1, 0.13, 0.16], sn: [0.265, 0.088, 0.062, 0.19], ear: { t: "ponta", n: 0.72 } }, tex: { [c.m]: 5, [c.l]: 5, [c.d]: 5, [o.couro]: 0, [o.manta]: 6, [o.metal]: 7, [BRANCO]: 5, [MANCHA]: 5, ...(c.rodelas ? { [c.rodelas]: 5 } : {}) }, manias: ["pasta", "sacode", "pasta", "patada"], reto: true,
   });
   const arreio: Prim[] = [], rosto = cabecada(o, a !== "cabresto");
