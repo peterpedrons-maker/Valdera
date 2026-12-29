@@ -315,7 +315,7 @@ export function caveScene(i: number): CaveScene {
     for (let j = 0; j < M - 1; j++)
       for (let k = 0; k < M - 1; k++) {
         const o = j * M + k, q = [o, o + 1, o + M, o + M + 1];
-        if (q.every((e) => hs[e] < 0) || q.every((e) => sample(dp, px[e], pz[e]) > 3.6)) continue;
+        if (q.every((e) => hs[e] < 0) || q.every((e) => sample(dp, px[e], pz[e]) > 4.3)) continue;
         const [a, b, c, d] = q.map(vert);
         if ((j + k) % 2) idx.push(a, c, b, b, c, d);
         else idx.push(a, c, d, a, d, b);
@@ -330,9 +330,11 @@ export function caveScene(i: number): CaveScene {
     add(g);
     // onde não há rocha nem chão é breu (na altura da parede, porque a marca do chão vence por pouco o que está perto dela): sem esta tampa, o vermelho de um golpe do tamanho da sala aparecia do lado de fora do mapa
     {
-      const bp: number[] = [], M = FS - 0.5, tampa = (x0: number, z0: number, x1: number, z1: number) => { for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) bp.push(x, H, z); };
+      const bp: number[] = [], tampa = (x0: number, z0: number, x1: number, z1: number) => { for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) bp.push(x, H, z); };
       for (let z = 0; z < FS; z++) for (let x = 0; x < FS; x++) { if (dp(x, z) <= 3) continue; const a = x; while (x + 1 < FS && dp(x + 1, z) > 3) x++; tampa(a - 0.5, z - 0.5, x + 0.5, z + 0.5); }
-      tampa(-30, -30, M + 30, -0.5), tampa(-30, M, M + 30, M + 30), tampa(-30, -0.5, -0.5, M), tampa(M, -0.5, M + 30, M);
+      // fora do mapa dp vale 9: a rocha some no último quarto de quadrado, então a tampa de fora entra um pouco por cima (ali já é tudo preto)
+      const a0 = -0.2, a1 = FS - 0.8;
+      tampa(-30, -30, a1 + 30, a0), tampa(-30, a1, a1 + 30, a1 + 30), tampa(-30, a0, a0, a1), tampa(a1, a0, a1 + 30, a1);
       const t = new THREE.BufferGeometry(), k = bp.length / 3;
       t.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3)), t.setAttribute("normal", new THREE.Float32BufferAttribute(bp.map((_, q) => (q % 3 === 1 ? 1 : 0)), 3)), t.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(k * 3), 3)), t.setAttribute("tex", new THREE.Float32BufferAttribute(new Float32Array(k), 1)), t.setAttribute("suv", new THREE.Float32BufferAttribute(new Float32Array(k * 2), 2));
       add(t, mat, false);
