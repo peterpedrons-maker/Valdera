@@ -476,6 +476,9 @@ export class TileWorld {
   // ------------------------------------------------------------------ os outros jogadores
   // Andam no mesmo chão sem ocupar quadrado: ninguém fecha a passagem de ninguém. Quem os comanda está fora daqui (hoje o ensaio, no
   // online a rede); aqui fica só o que mexe com os monstros
+  // em grupo (ou doando pra guilda) o que cada um leva de um monstro é a Central do social que diz: experiência e peça rara
+  reparte: ((xp: number, nv: number) => number) | null = null;
+  sorteia: ((it: ItemInstance) => boolean) | null = null;
   aliados: { w: Walker; leva(m: Mob, power: number): void }[] = [];
   andaOutro(w: Walker & { path: [number, number][] }, dt: number, speed: number): boolean {
     if (w.t >= 1 && w.path.length) {
@@ -1553,7 +1556,7 @@ export class TileWorld {
     m.pos.z = m.z;
     const lv = this.ch.d.level;
     const renda = this.zones[m.zone]?.in?.renda, bom = (q: Renda) => (renda === q ? RENDA[q].k : 1);
-    const xp = Math.max(1, Math.round(st.xp * levelDiffXp(m.sim.level - lv) * bom("xp"))), dr = m.sim.tpl.drops;
+    const bruto = Math.max(1, Math.round(st.xp * levelDiffXp(m.sim.level - lv) * bom("xp"))), dr = m.sim.tpl.drops;
     const tpl = renda ? { ...m.sim.tpl, drops: { ...dr, equip: dr.equip * bom("equip"), refine: dr.refine * bom("pedra"), potHp: dr.potHp * bom("pocao"), potMp: dr.potMp * bom("pocao") } } : m.sim.tpl;
     const c: Corpse = { id: this.corpseId++, mob: m, name: m.sim.tpl.name, x: m.x, z: m.z, t: 75, gold: m.stole ?? 0, items: [] };
     for (const d of rollDrops(tpl, m.sim.level, lv, this.ch.d.cls, this.rng, () => this.ch.uid(), bom("essencia")) as Drop[]) d.kind === "gold" ? (c.gold += Math.round(d.amount * bom("ouro"))) : c.items.push(d.item);
@@ -1578,6 +1581,8 @@ export class TileWorld {
       this.ch.d.mp = Math.min(this.ch.stats.mpMax, this.ch.d.mp + this.ch.stats.mpMax * 0.06);
       this.events.push({ k: "poder", id: "calada", mob: m });
     }
+    if (this.sorteia) c.items = c.items.filter((it) => !(it.grade && it.grade !== "comum" && it.grade !== "encantado" && this.sorteia!(it)));
+    const xp = this.reparte ? this.reparte(bruto, m.sim.level) : bruto;
     this.ch.gainXp(xp);
     if (m.sim.tpl.boss && m.sim.tpl.desafio) (this.ch.d.dia ??= {})[m.sim.tpl.id] = hoje();
     this.events.push({ k: "kill", mob: m, xp, corpse: c });

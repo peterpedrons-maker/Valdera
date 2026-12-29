@@ -244,7 +244,7 @@ export function PainelGrupo({ game, hud }: P) {
   const g = hud.social.grupo;
   if (!g) return null;
   return (
-    <div className="painel-grupo">
+    <div className={`painel-grupo${hud.prova ? " prova" : ""}`}>
       {g.membros.filter((m) => m.id !== hud.social.eu.id).map((m) => (
         <button key={m.id} className={`${m.hp <= 0 ? "caido" : ""}${hud.alvoJog === m.id ? " on" : ""}`} onClick={() => game.social.escolhe(hud.alvoJog === m.id ? null : m.id)} aria-label={`${m.nome}, ${Math.round((m.hp / m.hpMax) * 100)}% de vida`}>
           <Rosto f={m} />

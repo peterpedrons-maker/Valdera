@@ -14,12 +14,12 @@ import type { Aviso, Brasao, Ficha } from "./tipos";
 interface Pessoa { id: string; nome: string; cls: ClassId; dn: number; casa: [number, number]; via?: number; seg?: boolean; jeito: string[]; nota?: string }
 const GENTE: Pessoa[] = [
   { id: "e-ravena", nome: "Ravena", cls: "paladino", dn: 1, casa: [-5, 3], jeito: ["Eu vou na frente.", "Escudo no alto, fiquem atrás de mim.", "Pode vir."] },
-  { id: "e-iris", nome: "Íris", cls: "clerigo", dn: 0, casa: [-3, 4], jeito: ["Se cair, eu levanto. Mas não abuse.", "Cura saindo.", "Fica perto que alcança."] },
+  { id: "e-baltasar", nome: "Baltasar", cls: "clerigo", dn: 0, casa: [-3, 4], jeito: ["Se cair, eu levanto. Mas não abuse.", "Cura saindo.", "Fica perto que alcança."] },
   { id: "e-cassiano", nome: "Cassiano", cls: "mago", dn: 2, casa: [4, 4], jeito: ["Deixa eu juntar os três elementos.", "Afasta que vai pegar fogo.", "Li sobre isso."] },
   { id: "e-duda", nome: "Duda", cls: "cacador", dn: -1, casa: [6, 2], jeito: ["Tenho mira daqui.", "Esse é meu.", "Contei quarenta flechas. Dá."] },
   { id: "e-rurik", nome: "Rurik", cls: "barbaro", dn: 1, casa: [-7, 0], jeito: ["Machado resolve.", "Tô com raiva suficiente.", "Cadê o chefe?"] },
-  { id: "e-nina", nome: "Nina", cls: "ladino", dn: 0, casa: [7, -1], jeito: ["Eu tava aqui o tempo todo.", "Pelas costas é mais educado.", "Abri cinco brechas."] },
-  { id: "e-olavo", nome: "Olavo", cls: "bardo", dn: -2, casa: [2, 5], jeito: ["Essa eu canto em sol.", "Som na luta!", "Ouçam o compasso."] },
+  { id: "e-teo", nome: "Téo", cls: "ladino", dn: 0, casa: [7, -1], jeito: ["Eu tava aqui o tempo todo.", "Pelas costas é mais educado.", "Abri cinco brechas."] },
+  { id: "e-leoncio", nome: "Leôncio", cls: "bardo", dn: -2, casa: [2, 5], jeito: ["Essa eu canto em sol.", "Som na luta!", "Ouçam o compasso."] },
   { id: "e-valter", nome: "Valter", cls: "guerreiro", dn: 3, casa: [-1, 6], jeito: ["Terra firme primeiro.", "Calma e espada.", "Já fiz essa masmorra. Duas vezes."] },
 ];
 const VIGIAS: Brasao = { forma: 4, campo: 2, c1: 5, c2: 9, simbolo: 14, cs: 2 };
@@ -47,14 +47,14 @@ export class Ensaio {
       const v = this.C.contas.get(c("valter"))!, g = v.bolsa!.d.gold;
       v.bolsa!.d.gold = 1e6, (v.f.nv = Math.max(40, v.f.nv)), this.C.pede(c("valter"), { t: "guilda.cria", nome: "Vigias do Passo", sigla: "VIG", brasao: VIGIAS }), (v.bolsa!.d.gold = g), (v.f.nv = this.gente.find((b) => b.p.id === c("valter"))!.d.level);
       this.C.pede(c("valter"), { t: "guilda.recado", texto: "Quinta tem Forte dos Saqueadores. Tragam poção." });
-      for (const q of ["ravena", "olavo"]) this.C.pede(c("valter"), { t: "guilda.convida", nome: GENTE.find((p) => p.id === c(q))!.nome }), this.sim(c(q), "guilda");
+      for (const q of ["ravena", "leoncio"]) this.C.pede(c("valter"), { t: "guilda.convida", nome: GENTE.find((p) => p.id === c(q))!.nome }), this.sim(c(q), "guilda");
       this.C.pede(c("valter"), { t: "guilda.cargo", id: c("ravena"), cargo: "oficial" });
       const gu = this.C.guildaDe(c("valter")); if (gu) (gu.xp = 9e6), (gu.membros[0].doou = 5.2e6), (gu.membros[1].doou = 2.9e6), gu.membros[2] && (gu.membros[2].doou = 0.9e6);
     }
     this.C.pede(c("ravena"), { t: "anuncio.poe", alvo: "Forte dos Saqueadores", nota: "Sem pressa, lendo as histórias", quer: { tanque: 0, suporte: 1, atacante: 2 } });
-    this.C.pede(c("nina"), { t: "anuncio.poe", alvo: "Pedreira de Salgema", nota: "Quero o Cabrestante", quer: { tanque: 1, suporte: 1, atacante: 0 } });
-    const nb = this.gente.find((b) => b.p.id === c("olavo"))!, l = nb.d.inv.filter((e) => ITEM_TPL[e.item.tpl].kind !== "potion" || e.item.tpl === "pocao-vida-g").slice(0, 3);
-    if (l.length) this.C.pede(c("olavo"), { t: "barraca.abre", nome: "Do Olavo, barato", itens: l.map((e) => ({ uid: e.item.uid, preco: Math.max(5, Math.round((ITEM_TPL[e.item.tpl].price || 100) * 1.4)) })) });
+    this.C.pede(c("teo"), { t: "anuncio.poe", alvo: "Pedreira de Salgema", nota: "Quero o Cabrestante", quer: { tanque: 1, suporte: 1, atacante: 0 } });
+    const nb = this.gente.find((b) => b.p.id === c("leoncio"))!, l = nb.d.inv.filter((e) => ITEM_TPL[e.item.tpl].kind !== "potion" || e.item.tpl === "pocao-vida-g").slice(0, 3);
+    if (l.length) this.C.pede(c("leoncio"), { t: "barraca.abre", nome: "Do Leôncio, barato", itens: l.map((e) => ({ uid: e.item.uid, preco: Math.max(5, Math.round((ITEM_TPL[e.item.tpl].price || 100) * 1.4)) })) });
   }
   vai() {
     for (const b of this.gente) this.C.sai(b.p.id);
@@ -75,7 +75,7 @@ export class Ensaio {
   ouve(id: string, a: Aviso) {
     const b = this.gente.find((q) => q.p.id === id);
     if (!b || a.t !== "texto" || a.meu || a.de !== this.eu || !["grupo", "guilda", "sussurro", "local"].includes(a.canal)) return;
-    const lista = b.p.jeito, texto = /\b(oi|ol[aá]|bom dia|boa tarde|boa noite|eae|salve)\b/i.test(a.texto) ? `Oi, ${this.C.contas.get(this.eu)?.f.nome ?? "você"}!` : /grupo|masmorra|bora|vamos|chefe/i.test(a.texto) ? "Bora. Me chama pro grupo." : /vend|compr|troc|quanto/i.test(a.texto) ? "Vem mais perto e abre a troca." : lista[Math.floor(Math.random() * lista.length)];
+    const lista = b.p.jeito, texto = /\b(oi|ol[aá]|bom dia|boa tarde|boa noite|eae|salve)\b/i.test(a.texto) ? `Oi, ${this.C.contas.get(this.eu)?.f.nome ?? "você"}!` : /grupo|masmorra|bora|vamos|chefe/i.test(a.texto) ? (this.C.grupoDe(id) && this.C.grupoDe(id) === this.C.grupoDe(this.eu) ? "Bora. Já estou do seu lado." : "Bora. Me chama pro grupo.") : /vend|compr|troc|quanto/i.test(a.texto) ? "Vem mais perto e abre a troca." : lista[Math.floor(Math.random() * lista.length)];
     // no canal de muita gente responde um só, senão vira coro
     if (a.canal !== "sussurro" && (this.gente.some((q) => q.responde) || Math.random() < 0.5) && b !== this.gente[this.gente.length - 1]) return;
     b.responde = { em: this.t + 1.2 + Math.random() * 1.6, canal: a.canal as "local", para: a.canal === "sussurro" ? a.nome : undefined, texto: limpa(texto, 100) };
@@ -93,7 +93,7 @@ export class Ensaio {
       if (b.caido > 0) {
         b.anda = b.luta = false, (b.w.path = []);
         const iris = this.gente.find((q) => q.p.cls === "clerigo" && !q.caido && g?.membros.includes(q.p.id));
-        if ((b.caido -= dt * (iris ? 2 : 1)) <= 0) (b.caido = 0), (d.hp = s.hpMax * 0.5), this.diz(b, iris ? "Valeu, Íris!" : "Já levantei.");
+        if ((b.caido -= dt * (iris ? 2 : 1)) <= 0) (b.caido = 0), (d.hp = s.hpMax * 0.5), this.diz(b, iris ? "Valeu, Baltasar!" : "Já levantei.");
         this.C.atualiza(b.p.id, { hp: Math.ceil(d.hp) });
         W.andaOutro(b.w, dt, 1);
         continue;
@@ -108,7 +108,9 @@ export class Ensaio {
         b.pensa = junto ? 0.35 : 4 + Math.random() * 7;
         const [tx, tz, perto] = luta ? [alvo!.x, alvo!.z, R] : junto ? [W.me.x + [-2, 2, -1, 1][i % 4], W.me.z + [1, 1, 2, 2][i % 4], 1] : [this.centro[0] + b.p.casa[0] + Math.round(Math.random() * 3 - 1.5), this.centro[1] + b.p.casa[1] + Math.round(Math.random() * 2 - 1), 0];
         const barraca = this.C.bancas.has(b.p.id), folga = luta ? cheb(b.w.x, b.w.z, tx, tz) > R : cheb(b.w.x, b.w.z, tx, tz) > (junto ? 1 : 0);
-        if (folga && !barraca) b.w.path = W.path(b.w.x, b.w.z, tx, tz, perto, 500, true);
+        // ninguém para em cima de ninguém: quem já chegou num quadrado ocupado dá um passo pro lado
+        const cheio = !b.w.path.length && this.ocupado(b, b.w.x, b.w.z);
+        if ((folga || cheio) && !barraca) { const q = junto ? this.lugar(b, tx, tz, Math.max(1, perto)) : null; b.w.path = q ? W.path(b.w.x, b.w.z, q[0], q[1], 0, 500, true) : W.path(b.w.x, b.w.z, tx, tz, perto, 500, true); }
         else if (luta) b.w.path = [];
       }
       b.anda = W.andaOutro(b.w, dt, junto ? 4.7 : 2.2);
@@ -136,6 +138,19 @@ export class Ensaio {
     const st = m.sim.stats, s = b.ch.stats;
     b.d.hp -= Math.max(1, (st.atk * power * 100) / (100 + s.def));
     if (b.d.hp <= 0) (b.d.hp = 0), (b.caido = 14), this.diz(b, "Caí!");
+  }
+  private ocupado(b: Boneco, x: number, z: number) {
+    const W = this.W;
+    return (W.me.x === x && W.me.z === z) || W.mobs.some((m) => m.x === x && m.z === z && m.sim.state !== "dead") || this.gente.some((q) => { const f = q.w.path[q.w.path.length - 1] ?? [q.w.x, q.w.z]; return q !== b && f[0] === x && f[1] === z; });
+  }
+  // o quadrado livre mais perto dele, a até R do que ele quer alcançar
+  private lugar(b: Boneco, tx: number, tz: number, R: number): [number, number] | null {
+    let m: [number, number] | null = null, d = 1e9;
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+      const x = tx + i, z = tz + j, q = Math.hypot(x - b.w.x, z - b.w.z);
+      if ((i || j) && q < d && !this.W.map.blocked(x, z) && !this.ocupado(b, x, z)) (d = q), (m = [x, z]);
+    }
+    return m;
   }
   private saida(b: Boneco, tiles: [number, number][]): [number, number][] {
     const dentro = (x: number, z: number) => tiles.some(([a, c]) => a === x && c === z);

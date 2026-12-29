@@ -57,6 +57,8 @@ export class Social {
     if (!g.prova()) this.abre();
     this.C.entra(this.ficha(), { d: g.ch.d, uid: () => g.ch.uid() });
     this.ensaio = new Ensaio(this.C, g.W, EU, [0, 0]);
+    g.W.reparte = (xp, nv) => this.C.reparte(EU, xp, nv).find((q) => q.id === EU)?.xp ?? xp;
+    g.W.sorteia = (it) => this.C.sorteia(EU, it);
   }
   private ficha(): Ficha {
     const { ch, W } = this.g, d = ch.d, o = this.g.onde();

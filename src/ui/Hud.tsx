@@ -78,7 +78,7 @@ export function Target({ game, hud }: P) {
   );
 }
 
-const DOT: Record<string, string> = { mob: "#ff9a4a", angry: "#ff3320", npc: "#8fdcff", mineracao: "#c8b8a8", lenhador: "#c8925a", ervas: "#a8e86a", pesca: "#6ad0ff" };
+const DOT: Record<string, string> = { outro: "#e8f0ff", grupo: "#5aa0ff", mob: "#ff9a4a", angry: "#ff3320", npc: "#8fdcff", mineracao: "#c8b8a8", lenhador: "#c8925a", ervas: "#a8e86a", pesca: "#6ad0ff" };
 export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const span = game.mini.ox > 0 ? 44 : 64; // metros visíveis

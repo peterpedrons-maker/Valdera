@@ -134,7 +134,7 @@ export interface Hud {
   comida: { id: string; t: number } | null; // prato que ainda faz efeito
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
-  dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" | OficioId }[];
+  dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" | "outro" | "grupo" | OficioId }[];
   target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
   mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
@@ -2215,7 +2215,7 @@ export class Game {
       dots: [...W.jaz.pontos.filter((q) => cheb(q.x, q.z, me.x, me.z) < 42).map((q) => ({ x: q.x, z: q.z, k: q.of })), ...W.mobs.filter((m: Mob) => !m.sim.hide && cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
         const q = this.questState(n.id);
         return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
-      })],
+      }), ...this.social.outros.map((o) => ({ x: o.x, z: o.z, k: (o.grupo ? "grupo" : "outro") as "grupo" }))],
       target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.ch.d.cls === "ladino" ? W.target.brecha ?? 0 : null, elem: W.target.elem ?? null },
       toasts: [...this.toasts],
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },

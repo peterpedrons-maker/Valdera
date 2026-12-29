@@ -352,8 +352,9 @@ export class Central {
   private doou(gu: Guilda, m: Membro, n: number) {
     const antes = nivelGuilda(gu.xp)[0];
     gu.xp += n, m.doou += n;
+    this.muda();
     const nv = nivelGuilda(gu.xp)[0];
-    if (nv > antes) this.anota(gu, `A guilda chegou ao nível ${nv}: agora são ${vagasGuilda(nv)} vagas.`, true), this.muda();
+    if (nv > antes) this.anota(gu, `A guilda chegou ao nível ${nv}: agora são ${vagasGuilda(nv)} vagas.`, true);
   }
   // de quem é o corpo que caiu: null = de qualquer um do grupo
   vez(quem: string): string | null {
