@@ -60,7 +60,13 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
 
 1. ✅ Contas, personagem no servidor, grupo, amigos, guilda, troca, barraca e conversa entre pessoas, e um vendo o outro andar.
 2. ✅ O jogo ligado ao servidor: conta, escolha do personagem no palco da classe, os outros desenhados, conversa, grupo, troca, barraca, ping na tela, queda e volta sozinho.
-3. **A luta no servidor.** Hoje monstro, dano, saque e experiência ainda rodam no jogo de cada um, e o servidor aceita o personagem que ele manda (`guarda`). Dá pra inventar ouro assim. Por isso o modo **ensaio só abre em 127.0.0.1**, e com `VALDERA_ENSAIO=0` o servidor recusa esse personagem. O `tiles.ts` conhece um jogador só e precisa passar a conhecer vários.
+3. **A luta no servidor.** Em partes:
+   - ✅ O motor aceita vários jogadores no mesmo chão (`Arena`), sem mudar o jogo de um só.
+   - ✅ O servidor sabe onde se pisa: `servidor/chao.gz`, lido por `servidor/chao.ts` e gravado por `tools/chao.mjs`. **Mudou cenário, casa, morador ou masmorra: grave de novo** e rode `npm run chao`.
+   - Falta o servidor rodar a Arena: o mundo aberto é um só pra todo mundo; **cada grupo tem a sua cópia da masmorra**, pra ninguém disputar chefe nem achar tudo limpo.
+   - Falta o jogo desenhar monstros, golpes e saque que vêm de lá, com o seu personagem andando na hora.
+   - Falta loja, ofício, missão, equipamento e armazém serem decididos lá. Aí o servidor para de aceitar personagem vindo do jogo (`guarda`).
+   Até lá o modo **ensaio só abre em 127.0.0.1**: hoje dá pra inventar ouro.
 4. Hospedagem: endereço com cadeado (wss), cópia diária do banco, e recuperação de senha por e-mail.
 
 Enquanto o passo 3 não estiver pronto, **não abrir pra fora**.

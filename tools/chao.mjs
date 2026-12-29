@@ -1,0 +1,41 @@
+// Grava servidor/chao.gz: em que quadrado dá pra pisar, em cada mapa e em cada andar de masmorra. O jogo tira isso do desenho 3D; o servidor não tem
+// desenho, então lê daqui. MUDOU cenário, casa, morador ou masmorra: rode de novo (ONLINE.md). Uso: `npm run dev` em outro terminal e `node tools/chao.mjs`
+// (precisa do Playwright; URL e PW_HOME se preciso). Monta em partes: `node tools/chao.mjs vale estrada` refaz só esses; `masmorras` refaz os andares.
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
+const { chromium } = createRequire(process.env.PW_HOME ?? import.meta.url)("playwright");
+const raiz = path.resolve(import.meta.dirname, ".."), saida = process.env.SAIDA ?? path.join(raiz, "servidor/chao.gz"), TODOS = ["vale", "estrada", "morro", "baixada", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas", "passo", "garganta", "masmorras"];
+const quer = process.argv.slice(2).length ? process.argv.slice(2) : TODOS, velho = fs.existsSync(saida) ? JSON.parse(gunzipSync(fs.readFileSync(saida)).toString()) : { mapas: {}, andares: {}, gente: [] };
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"] }), p = await b.newPage({ viewport: { width: 240, height: 160 } });
+p.setDefaultTimeout(240000), p.on("pageerror", (e) => console.log("ERRO", e.message));
+await p.addInitScript(() => localStorage.setItem("valdera-graficos", JSON.stringify({ modo: 3, auto: 3, v: 3 })));
+await p.goto(process.env.URL ?? "http://127.0.0.1:8085/");
+await p.evaluate(async () => { const { newCharacter, saveCharacter } = await import("/src/sim/character.ts"); saveCharacter(newCharacter("Chao", "guerreiro")); });
+await p.reload(), await p.click("text=Continuar"), await p.waitForFunction(() => window.__game?.pronto);
+// parado: daqui pra frente só interessa montar mapa
+await p.evaluate(() => { const g = window.__game; cancelAnimationFrame(g.raf), (g.raf = 0), (g.fim = true); window.bits = (n, f) => { const u = new Uint8Array(Math.ceil(n / 8)); for (let i = 0; i < n; i++) if (f(i)) u[i >> 3] |= 1 << (i & 7); let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }; });
+for (const m of quer) {
+  const t = Date.now();
+  if (m === "masmorras") {
+    velho.andares = await p.evaluate(async () => { const g = window.__game, { FLOORS } = await import("/src/sim/data/caves.ts"), o = {}; for (let i = 0; i < FLOORS.length; i++) { g.setFloor(i); o[FLOORS[i].id] = window.bits(FLOORS[i].open.length, (k) => FLOORS[i].open[k] === 1); } g.setFloor(-1); return o; });
+    console.log(m, Object.keys(velho.andares).length, "andares", Math.round((Date.now() - t) / 1000) + " s");
+    continue;
+  }
+  const r = await p.evaluate(async (m) => {
+    const g = window.__game;
+    if (m === "vale") { const { MAP_HALF: H } = await import("/src/sim/data/vale.ts"), S = H * 2 + 1; return { half: H, cz: 0, livres: window.bits(S * S, (k) => !g.noTerreo((k % S) - H, ((k / S) | 0) - H)) }; }
+    const { TERRAS } = await import("/src/game/terras.ts"), T = TERRAS[m], S = T.half * 2 + 1;
+    for (const _ of g.monta(m)) void _;
+    const a = g.chaos[m].abertos, o = { half: T.half, cz: T.cz, livres: window.bits(S * S, (k) => !!a[k]) };
+    const { land, g: grupo } = g.montadas[m]; delete g.montadas[m], land.larga(), land.solta(), grupo.removeFromParent(); // um de cada vez: doze mapas de pé não cabem
+    return o;
+  }, m);
+  velho.mapas[m] = r;
+  console.log(m, (r.livres.length / 1366).toFixed(0) + " KB", Math.round((Date.now() - t) / 1000) + " s");
+}
+velho.gente = await p.evaluate(() => { const n = window.__game.npcs, l = new Map(); for (const d of [...n.list.map((q) => ({ id: q.d.id, x: q.x, z: q.z, andar: q.d.andar })), ...n.queue]) l.set(d.id, [d.id, Math.round(d.x), Math.round(d.z), d.andar ?? 0]); return [...l.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1)); });
+await b.close();
+const z = gzipSync(JSON.stringify(velho), { level: 9 });
+fs.writeFileSync(saida, z), console.log(path.relative(raiz, saida), (z.length / 1024).toFixed(0) + " KB,", Object.keys(velho.mapas).length, "mapas,", velho.gente.length, "moradores");

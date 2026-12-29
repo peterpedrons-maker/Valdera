@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { Chao } from "../servidor/chao";
+import { Character } from "../src/sim/character";
+import { FLOORS, floorAt } from "../src/sim/data/caves";
+import * as T from "../src/sim/data/passagens";
+import { SPAWN_ZONES } from "../src/sim/data/vale";
+import { BAIXADA_ZONES } from "../src/sim/data/baixada";
+import { ESTRADA_ZONES } from "../src/sim/data/estrada";
+import { MORRO_ZONES } from "../src/sim/data/morro";
+import { fighter } from "../src/sim/prova";
+import { Rng } from "../src/sim/rng";
+import { Arena, TileWorld } from "../src/sim/tiles";
+
+// O chão do servidor confere com o jogo? (npm run chao) Nasce bicho onde devia, dá pra ir a pé de um canto ao outro, e ninguém nasce dentro de parede.
+const chao = new Chao(), V = () => ({ x: 0, y: 0, z: 0 }) as never;
+const t0 = performance.now(), A = new Arena(true), m = chao.para(() => 0), ch = new Character(fighter("guerreiro", 50, false)), fora = [...SPAWN_ZONES, ...ESTRADA_ZONES, ...MORRO_ZONES, ...BAIXADA_ZONES];
+const W = new TileWorld(ch, m, new Rng(3), [...fora, ...FLOORS.flatMap((f) => f.zones)], [1, 466], V(), V, m.morador, A);
+let vazias = 0; const ruins: string[] = [];
+W.spots.forEach((s) => { const n = A.mobs.filter((q) => Math.hypot(q.x - s.zone.x, q.z - s.zone.z) < 40).length; if (!n) vazias++, ruins.push(s.name); });
+console.log(`mundo de pé em ${(performance.now() - t0).toFixed(0)} ms: ${A.mobs.length} monstros, ${W.spots.length} spots, ${vazias} vazios ${ruins.join(", ")}`);
+for (const q of A.mobs) assert.ok(!m.blocked(q.x, q.z), `${q.sim.tpl.id} dentro de parede`);
+for (const f of FLOORS) assert.ok(A.mobs.some((q) => floorAt(q.x, q.z) === FLOORS.indexOf(f)) || !f.zones.length, `${f.id} sem ninguém`);
+assert.equal(vazias, 0);
+const anda = (a: [number, number], b: [number, number], r = 1) => { W.moveTo(...a); const p = W.path(W.me.x, W.me.z, b[0], b[1], r, 60000), f = p[p.length - 1]; return !!f && Math.max(Math.abs(f[0] - b[0]), Math.abs(f[1] - b[1])) <= Math.max(1, r); };
+assert.ok(anda([1, 466], [29, 52], 3), "do portão ao Pouso"); assert.ok(chao.gente.length > 150);
+let presos = 0; for (const [id, x, z, a] of chao.gente) if (!a) { let ok = false; for (let r = 1; r <= 3 && !ok; r++) for (let i = -r; i <= r && !ok; i++) for (let j = -r; j <= r; j++) if (W.cabe(x + i, z + j)) { ok = true; break; } if (!ok) presos++, console.log("sem chão em volta:", id, x, z); }
+assert.equal(presos, 0);
+void T; const t1 = performance.now(); for (let i = 0; i < 100; i++) A.passa(0.05); console.log(`Chão conferido. Um passo com o mundo inteiro: ${((performance.now() - t1) / 100).toFixed(2)} ms`);
