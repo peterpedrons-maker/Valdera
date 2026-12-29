@@ -103,6 +103,9 @@ export const CAVERNA: Record<Style, Gruta> = {
   "rua-goblin": { musica: "pocos", cama: 0.3, eco: 0.7, vez: [["goblin", 5], ["talheres", 4], ["malho", 3], ["range", 3], ["sino", 0.5]] },
   fornalha: { musica: "pocos", cama: 0.2, eco: 0.9, vez: [["fornalha", 6], ["vapor", 5], ["malho", 4], ["corrente", 2]] },
   cinzas: { musica: "pocos", cama: 0.45, vento: 0.35, eco: 1.35, vez: [["respira", 6], ["cabra", 1.6], ["pedrinha", 3], ["fogo-arde", 4]] },
+  forte: { musica: "forte", cama: 0, vento: 0.8, eco: 0.4, vez: [["pedrinha", 3], ["corrente", 3], ["range", 3], ["corvo", 0.8]] },
+  jarras: { musica: "forte", cama: 0.4, eco: 0.95, vez: [["pedrinha", 5], ["goteira", 6], ["range", 3], ["respira", 1.4]] },
+  cisterna: { musica: "forte", cama: 0.8, eco: 1.5, vez: [["goteira", 12], ["bolha", 4], ["respira", 4]] },
   cava: { musica: "fortim", cama: 0.6, eco: 0.9, vez: [["goteira", 5], ["pedrinha", 3]] },
 };
 // dentro de casa: a rua fica abafada e o ofício do dono aparece. Tipo de casa novo só compila com a linha dele aqui

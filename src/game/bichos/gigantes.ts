@@ -43,7 +43,8 @@ export interface BipO {
   neck?: number; // quanto a cabeça sai pra frente (corcunda)
   body?: (g: Tronco) => Prim[]; // roupa, placas, musgo
   legs?: (s: number, k: V3, f: V3) => Prim[];
-  arms?: (s: number, a: V3, e: V3, h: V3) => Prim[];
+  arms?: (s: number, a: V3, e: V3, h: V3) => Prim[]; // presas no antebraço
+  manga?: (s: number, a: V3, e: V3, h: V3) => Prim[]; // presas no braço de cima: o que vai do ombro ao cotovelo mora aqui, senão rasga quando ele dobra
   R?: (h: V3) => Prim[]; // na mão direita
   L?: (h: V3) => Prim[];
   rock?: boolean; // junta seca, blocos
@@ -139,7 +140,7 @@ export function biped(o: BipO): Def {
       bones.push({ at: e, parent: p, prims: [...lim, ...(o.arms?.(s, a, e, h) ?? []), ...(hold?.(hc) ?? [])] });
       continue;
     }
-    bones.push({ at: a, parent: 1, prims: o.rock ? (o.arms?.(s, a, e, h) ?? []) .slice(0, 0).concat([ell(a, [a0, a0, a0], o.c, k), cone(a, e, a0 * 0.8, a0 * 0.72, o.d, k)]) : [ell(a, [a0 * 1.12, a0 * 1.1, a0 * 1.1], o.c, 0.05), cone(a, e, a0 * 0.95, (a0 + a1) * 0.45, o.c, 0.05)] });
+    bones.push({ at: a, parent: 1, prims: [...(o.rock ? (o.arms?.(s, a, e, h) ?? []) .slice(0, 0).concat([ell(a, [a0, a0, a0], o.c, k), cone(a, e, a0 * 0.8, a0 * 0.72, o.d, k)]) : [ell(a, [a0 * 1.12, a0 * 1.1, a0 * 1.1], o.c, 0.05), cone(a, e, a0 * 0.95, (a0 + a1) * 0.45, o.c, 0.05)]), ...(o.manga?.(s, a, e, h) ?? [])] });
     bones.push({ at: e, parent: p, prims: [cone(e, h, (a0 + a1) * 0.46, a1, o.c, k), ell([h[0], h[1] - hd * 0.4, h[2] + 0.02], [hd * 0.85, hd, hd * 0.95], o.c, k), ...(o.arms?.(s, a, e, h) ?? []), ...(hold?.([h[0], h[1] - hd * 0.4, h[2] + 0.02]) ?? [])] });
   }
   const pernas: Perna[] = [];

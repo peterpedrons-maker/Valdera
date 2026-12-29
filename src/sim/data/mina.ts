@@ -58,7 +58,16 @@ export type ObraCasulos =
 // as dos Poços de Ferrovale (pocos.ts, desenhadas em game/pocos.ts)
 export type ObraPocos =
   | "banca-goblin" | "beliche-goblin" | "berco-pano" | "bigorna-goblin" | "bode-dona" | "botas-goblin" | "brasa-fundo" | "cadeira-fofoca" | "calha-metal" | "calor-chao" | "cama-troll" | "cano-cravado" | "cano-parede" | "carro-ovo" | "casa-goblin" | "casca-lacraia" | "catraca" | "cinza-chao" | "cocho-bode" | "coluna-basalto" | "cova-vazia" | "escala-troll" | "escala-turno" | "escama-solta" | "farelo-ferro" | "fole-gigante" | "fornalha-mestra" | "guiche-goblin" | "guincho-cesto" | "lingotes-pilha" | "livro-carvao" | "livro-ninhada" | "luz-brasa" | "luz-cogumelo" | "luz-fresta" | "mesa-goblin" | "minerio-roido" | "molde-ovo" | "monte-moeda-velha" | "monte-tributo" | "musgo-quente" | "ovo-dragao" | "panela-ferro" | "pano-porta" | "parede-roida" | "pas-prata" | "pegadas-goblin" | "picareta-roida" | "placa-nao-cavar" | "ponto-goblin" | "prateleira-goblin" | "prato-dois" | "quadro-multa" | "risca-meio" | "risco-conta" | "risco-fogo" | "rombo-broca" | "sino-turno" | "sopao" | "tapete-bode" | "tina-goblin" | "toca-lacraia" | "valvula-mestra" | "varal-goblin";
+// as do Forte dos Saqueadores (forte.ts, desenhadas em game/forte.ts)
+export type ObraForte =
+  | "tranca-chao" | "balde-khaled" | "bandeira-coroa" | "brasa-forte" | "fila-risca" | "mesa-caneco" | "palanque" | "poco-seco" | "carroca-dagua" | "boneco-cobrador" | "lanceiro-parede"
+  | "varal-seco" | "bota-sozinha" | "catre-sede" | "lingua-parede" | "candeia-forte" | "canecos-fila" | "formao-rancho" | "caldeirao-vazio" | "mesa-rancho" | "concha-cobre" | "sal-tina"
+  | "balcao-medida" | "livro-caneco" | "prateleira-caneco" | "cano-escuta-agua" | "tapete-rei" | "baia-besta" | "cocho-seco" | "marca-roda" | "jarra-quebrada" | "jarrao" | "jarrao-parede"
+  | "canga-jarra" | "pinga-teto" | "numero-chao" | "lugar-vazio" | "torno-oleiro" | "forno-jarra" | "barro-monte" | "mao-marcada" | "nora" | "bica-parede" | "tabua-canal"
+  | "tina-verdete" | "cadeado-chao" | "corrente-nora" | "mesa-comandante" | "arca-relatorio" | "cama-comandante" | "mancebo-farda" | "jarra-prata" | "retrato-comandante" | "janela-fuga" | "botas-comandante"
+  | "lencol-corda" | "porta-tranca" | "marca-dagua" | "coluna-cisterna" | "luz-agua" | "barca-cisterna" | "registro-poco" | "mao-pedra" | "caneco-cheio" | "ilha-lisa" | "sonho-chao";
 export type ObraK =
+  | ObraForte
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
   | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo | ObraMoinho | ObraSerraria | ObraCasulos | ObraCastelo | ObraPocos;
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)

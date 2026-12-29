@@ -509,6 +509,41 @@ const L: Row[] = [
     g("chove", "Chove cinza acesa", "chuva", 1.05, 1.1, "joga:brasa fogo", "#ff9a4a", { wave: [9, 0.28], every: D2, f: FASE2 }),
     g("ponta", "De parede a parede", "faixas", 1.15, 1.35, "chama fogo", "#ffc060", { wave: [5, 0.62], fx: dot("fogo", 0.6, 4), every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.7, say: "Eram doze. Eu sei contar.", rage: 10 }, { at: 0.42, say: "O seu pé tem areia da calha. Era você que descia com o cesto?", rage: 22, call: ["draco-cinza", 1] }, { at: 0.16, say: "Só me diz uma coisa. Quantos dentes ele já tem?", rage: 38 }], o: { tesouro: ["ferrovale", "-"], hp: 20, atk: 1.48, xp: 24, aggro: 5, radius: 1.25, speed: 2.7 } },
+  // ================================================================= Forte dos Saqueadores (só criatura: portão, jarra, farda e sede)
+  { id: "rastrilho", name: "O Rastrilho", title: "Já deixou passar a única pessoa que queria", map: "Forte dos Saqueadores", lv: 47, a: "bruto", mv: [
+    // ele é um portão: morde de cima pra baixo, empurra pra fora, e joga as correntes da ponte que não tem mais
+    g("dentes", "Dente de ferro", "meia", 0.8, 1.25, "corte terra", "#dfe4f0", { r: 4, again: 1, fx: dot("sangue", 0.5, 4), every: D1 }),
+    g("corrente", "Bola da ponte", "alvo", 0.75, 1.2, "terra", "#c8d0e0", { r: 6, again: 2, fx: { stun: 0.3 } }),
+    g("gancho", "Volta aqui", "linha", 0.85, 0.6, "gancho:elo", "#c8d0e0", { r: 8, fx: { pull: true, slow: 1.2 }, then: { id: "desce", name: "Portão abaixo", s: "area", w: 0.62, p: 1.55, v: "terra", c: "#ffe0b0", r: 9, every: [0, 0], fx: { stun: 0.4 } } }),
+    g("fecha", "Fechado!", "corredor", 0.95, 1.35, "terra vento", "#e8d0b0", { r: 8, go: "corre", again: 1, fx: { push: 3 } }),
+    g("vaivem", "Sobe e desce", "faixas", 1.05, 1.15, "sobe:grade", "#d0d8e8", { wave: [4, 0.56], every: D2 }),
+    g("vinte-maos", "Vinte mãos", "estrela", 1.1, 1.25, "sobe:puas terra", "#ffd8a8", { r: 8, wave: [3, 0.66], fx: { push: 2 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "O portão range. Dava pra jurar que foi “abram”.", rage: 12, call: ["guarda-barro", 2] }, { at: 0.28, say: "As correntes se soltam da parede sozinhas.", rage: 30 }], o: { tesouro: ["-", "saqueador"], hp: 19.5, def: 1.75, aggro: 5, radius: 0.95 } },
+  { id: "mae-jarras", name: "A Mãe das Jarras", title: "A primeira, com a mão da oleira na barriga", map: "Forte dos Saqueadores", lv: 48, a: "forte", mv: [
+    g("colher", "Colher de forno", "arco", 0.62, 1.1, "corte fogo", "#ffc890", { r: 4, again: 2, every: D1 }),
+    g("jarrada", "Vai, filho!", "leque", 0.85, 1.15, "joga:jarra", "#e8a880", { r: 8, wave: [3, 0.42] }),
+    g("embala", "Colo de mãe", "corredor", 0.9, 1.35, "rola:jarra terra", "#e8b48a", { r: 9, again: 1, fx: { push: 2 } }),
+    g("roda", "Torno", "volta", 1, 1.2, "corte terra", "#f0c8a0", { r: 5, wave: [3, 0.44], fx: { push: 2 }, every: D2 }),
+    g("cacos", "Pisa nos cacos", "tabuleiro", 1.05, 1.1, "sobe:caco", "#e0a078", { r: 7, wave: [3, 0.66], fx: dot("sangue", 0.5, 4) }),
+    g("fornada", "Fornada", "anel", 1.1, 1.3, "sobe:labareda fogo", "#ffb060", { r: 8, wave: [4, 0.54], fx: dot("fogo", 0.6, 4), call: ["canequinho", 3], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.62, say: "Trinta anos em pé. Vieram encher vocês? Vieram?", rage: 12, call: ["canequinho", 4] }, { at: 0.3, say: "Quebraram a trezentos e doze. Ela era a caçula.", rage: 30, call: ["guarda-barro", 2] }], o: { tesouro: ["-", "saqueador"], hp: 20, aggro: 5, radius: 1.0 } },
+  { id: "farda", name: "A Farda", title: "O comandante saiu pela janela. Ela ficou no posto", map: "Forte dos Saqueadores", lv: 49, a: "agil", mv: [
+    g("sabrada", "Sabre de gala", "arco", 0.55, 1.05, "corte", "#eaf4ff", { r: 3, again: 3, every: D1 }),
+    g("estocada", "Em guarda", "linha", 0.62, 1.2, "corte vento", "#ffffff", { r: 7, go: "corre", again: 2 }),
+    g("brinde", "À saúde de quem?", "leque", 0.9, 1.15, "onda", "#a8f0f4", { r: 7, fx: { slow: 2, push: 1 } }),
+    g("ordem", "Meio caneco!", "chuva", 1, 1.05, "joga:caneco", "#dfe8f4", { wave: [7, 0.3], every: D2 }),
+    g("marcha", "Ordinário, marche", "cruz", 1.05, 1.1, "sobe:pique", "#e8d8a8", { r: 7, wave: [3, 0.62], every: D2 }),
+    g("queixa", "Reclamações: nenhuma", "x", 0.95, 1.25, "corte onda", "#c8f4f8", { r: 7, wave: [4, 0.44], fx: { weak: 4 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.65, say: "O senhor está fora da fila.", rage: 14, call: ["sedento", 2] }, { at: 0.3, say: "Dia quatro mil cento e treze. Tudo em ordem. TUDO EM ORDEM.", rage: 32 }], o: { tesouro: ["-", "alcateia"], hp: 19, def: 1.35, aggro: 5, radius: 0.8 } },
+  { id: "a-sede", name: "A Sede", title: "Sonhada por vinte e sete homens. Ninguém sonhou a boca", map: "Forte dos Saqueadores", lv: 50, a: "mago", mv: [
+    g("mao", "Mão estendida", "arco", 0.62, 1.15, "garras vento", "#ffc890", { r: 4, again: 2, every: D1 }),
+    g("racha", "Chão de açude", "corredor", 0.9, 1.35, "sobe:puas terra", "#e8a878", { r: 10, again: 1, fx: { slow: 1.5 } }),
+    g("aspira", "Tudo que é molhado", "area", 1.05, 1.3, "vento onda", "#a8f0f4", { r: 9, fx: { pull: true, slow: 1.2 }, then: { id: "bebe", name: "Um gole", s: "volta", w: 0.7, p: 1.45, v: "terra vento", c: "#ffb070", r: 5, every: [0, 0], fx: { weak: 4 } }, every: D2 }),
+    g("sonhos", "Vinte e sete sonhos", "chuva", 1, 1.1, "sobe:mao", "#e8c8a8", { wave: [9, 0.27], fx: { slow: 1.5 } }),
+    g("busca", "Onde está a minha boca?", "linha", 0.8, 1.35, "vento terra", "#ffd0a0", { r: 9, go: "corre", again: 2 }),
+    g("cheia", "Enchente", "faixas", 1.15, 1.3, "onda vento", "#8ae8f0", { wave: [5, 0.58], fx: { push: 2 }, call: ["agua-presa", 2], every: D2, f: FASE2 }),
+    g("seca", "Vinte e sete lugares", "estrela", 1.1, 1.3, "sobe:labareda terra", "#ff9a4a", { r: 9, wave: [4, 0.54], fx: dot("fogo", 0.6, 4), every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.72, say: "Ela não fala. Mas vinte e sete vozes, dormindo, pedem água.", rage: 10, call: ["sedento", 2] }, { at: 0.44, say: "A cisterna desce um palmo. Ela não sabe pra onde foi.", rage: 22 }, { at: 0.17, say: "A pele racha no lugar da boca. Ela quase consegue.", rage: 38 }], o: { tesouro: ["-", "alcateia"], hp: 21, atk: 1.5, def: 1.3, xp: 25, aggro: 5, radius: 0.95, speed: 3 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

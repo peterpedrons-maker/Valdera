@@ -151,7 +151,7 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const fria = f.style === "capela", quente = f.style === "carcere", cord = f.style === "cordoaria", dorme = f.style === "dormitorio", tabuado = f.style === "moinho" || f.style === "solar" || cord, mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, patio = f.style === "patio" || f.style === "armas", solar = f.style === "solar", desp = f.style === "despensa", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev || dorme || desp, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "rua-goblin" || f.style === "fornalha" || f.style === "cava" || f.style === "viveiro" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
+  const fria = f.style === "capela", quente = f.style === "carcere", cord = f.style === "cordoaria", dorme = f.style === "dormitorio", tabuado = f.style === "moinho" || f.style === "solar" || cord, mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, seco = f.style === "forte", jar = f.style === "jarras", cist = f.style === "cisterna", patio = f.style === "patio" || f.style === "armas" || seco, solar = f.style === "solar", desp = f.style === "despensa", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev || dorme || desp || jar || cist, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "rua-goblin" || f.style === "fornalha" || f.style === "cava" || f.style === "viveiro" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
   const mao = !!f.obras; // planta feita à mão: a passagem costuma ser um objeto dela
   const mat = animeMaterial({ vertexColors: true }), giros: Giro[] = [];
   const solo: Andar[] = [];
@@ -200,7 +200,7 @@ export function caveScene(i: number): CaveScene {
         if (!patio) continue;
         // a céu aberto: terra batida no meio, capim no pé do muro e nos becos, e o morro do lado de fora
         const d = sample(dp, x, z), pe = ss(0.72, 1, v + wob(x, z) * 2), g = 0.86 + n1 * 0.2;
-        tint[o] = 104 * g, tint[o + 1] = 124 * g, tint[o + 2] = 66 * g;
+        if (seco) tint[o] = 158 * g, tint[o + 1] = 126 * g, tint[o + 2] = 88 * g; else tint[o] = 104 * g, tint[o + 1] = 124 * g, tint[o + 2] = 66 * g;
         tint[o + 3] = b8(v > 0.5 ? 0.62 + 0.38 * ss(0.5, 1, v) : 0.9 - 0.4 * ss(6, 9, d));
         w1[o] = b8(v > 0.45 ? pe * (1.2 - ss(0.6, 0.9, n1 * 0.62 + n2 * 0.38) * 1.05) : (n2 - 0.62) * 1.4), w1[o + 3] = b8(v > 0.45 ? (n1 - 0.55) * 1.5 * pe : 0), w2[o + 1] = 0, w2[o + 2] = b8((n1 - 0.8) * 2 * pe);
       }
@@ -252,8 +252,8 @@ export function caveScene(i: number): CaveScene {
     const ao = (x: number, z: number) => 0.45 + 0.55 * ss(0.45, 1, sample(occ, x, z));
     const edge = (x: number, z: number) => (sample((q, w) => (dp(q, w) <= 1 ? 1 : 0), x, z) > 0.6 ? 1 : 0.45);
     const face = (a: [number, number], b: [number, number], u0: number, u1: number, k: number) =>
-      quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]]], mad ? [[0, u0], [0, u1], [-H, u1], [-H, u0]] : [[u0, 0], [u1, 0], [u1, -H], [u0, -H]], mad ? SURF.madeira : SURF.cantaria, [0.5 * k, 0.5 * k, k, k], mad ? "#8a6a4a" : desp ? "#a09684" : solar ? "#8e97a8" : cord ? "#988c78" : dorme ? "#8a8886" : fria ? "#808898" : quente ? "#94826a" : "#8d867e");
-    const corPiso = serra ? (f.style === "serraria" ? "#9a7c56" : "#8a6242") : mad ? "#8f6f4c" : desp ? "#8c8272" : solar ? "#7d7062" : cord ? "#84735c" : dorme ? "#76726e" : tabuado ? "#8c7a62" : mos ? "#958d7e" : lev ? "#5f6e68" : fria ? "#737b8a" : quente ? "#82745f" : "#7f7972", texPiso = mad || tabuado ? SURF.madeira : SURF.lajota;
+      quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]]], mad ? [[0, u0], [0, u1], [-H, u1], [-H, u0]] : [[u0, 0], [u1, 0], [u1, -H], [u0, -H]], mad ? SURF.madeira : SURF.cantaria, [0.5 * k, 0.5 * k, k, k], seco ? "#b08c6c" : jar ? "#a07a5e" : cist ? "#6e8a8c" : mad ? "#8a6a4a" : desp ? "#a09684" : solar ? "#8e97a8" : cord ? "#988c78" : dorme ? "#8a8886" : fria ? "#808898" : quente ? "#94826a" : "#8d867e");
+    const corPiso = seco ? "#a08468" : jar ? "#8e6e56" : cist ? "#64807f" : serra ? (f.style === "serraria" ? "#9a7c56" : "#8a6242") : mad ? "#8f6f4c" : desp ? "#8c8272" : solar ? "#7d7062" : cord ? "#84735c" : dorme ? "#76726e" : tabuado ? "#8c7a62" : mos ? "#958d7e" : lev ? "#5f6e68" : fria ? "#737b8a" : quente ? "#82745f" : "#7f7972", texPiso = mad || tabuado ? SURF.madeira : SURF.lajota;
     solo.push({ mat, tex: texPiso, cor: corPiso, m: SURF_M[texPiso - 1], troca: tabuado, y: 0 });
     for (let z = 0; z < FS; z++)
       for (let x = 0; x < FS; x++) {
@@ -265,7 +265,7 @@ export function caveScene(i: number): CaveScene {
           // no pátio o muro tem um quadrado de grossura e se vê também por fora
           if (patio) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) if (dp(x + a, z + b) > 1) face(...(b > 0 ? [[x0, z1], [x1, z1], x0, x1, 0.9] : b < 0 ? [[x1, z0], [x0, z0], x1, x0, 0.7] : a > 0 ? [[x1, z1], [x1, z0], z1, z0, 0.78] : [[x0, z0], [x0, z1], z0, z1, 0.78]) as Parameters<typeof face>);
           const t = dp(x, z) === 1 ? (patio ? 0.95 : 0.62) : 0.2;
-          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * (patio ? 1 : edge(...q))), mad ? "#5e4632" : dorme ? "#6a6c7c" : solar ? "#687084" : fria ? "#636a78" : lev ? "#4c5852" : tabuado || mos ? "#8a8274" : quente ? "#6c5f4e" : "#6f6963");
+          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * (patio ? 1 : edge(...q))), seco ? "#9a7a5e" : jar ? "#7a5c46" : cist ? "#4c6668" : mad ? "#5e4632" : dorme ? "#6a6c7c" : solar ? "#687084" : fria ? "#636a78" : lev ? "#4c5852" : tabuado || mos ? "#8a8274" : quente ? "#6c5f4e" : "#6f6963");
           const cap = (w: number, d: number, px: number, pz: number) => trims.push(mad ? slab(w, 0.2, d, SURF.madeira, "#5e4632", "#8a6a48", [px, H, pz], 0.02) : slab(w, 0.18, d, SURF.pedra, C.cut, C.cutT, [px, H, pz], 0.03));
           if (open(x, z + 1)) {
             face([x0, z1], [x1, z1], x0, x1, 1);
@@ -486,7 +486,7 @@ export function caveScene(i: number): CaveScene {
   for (let z = 0; z < FS; z++)
     for (let x = 0; x < FS; x++) {
       if (!open(x, z) && dp(x, z) > 1 && !patio) continue;
-      c.fillStyle = patio && (open(x, z) ? f.ceu!.some(([a, b, q, d]) => x >= a && x <= q && z >= b && z <= d) : dp(x, z) > 1) ? (open(x, z) ? "#86754f" : "#4e5c34") : !open(x, z) ? "#3a3436" : mad ? "#8a6c4a" : f.agua?.some(([a, b, q, d]) => x >= a && x <= q && z >= b && z <= d) ? "#3f6a68" : tabuado ? "#8a7a62" : crypt ? "#7d7770" : f.style === "terra" || f.style === "cava" || porao ? "#7a6248" : "#6d665e";
+      c.fillStyle = patio && (open(x, z) ? f.ceu!.some(([a, b, q, d]) => x >= a && x <= q && z >= b && z <= d) : dp(x, z) > 1) ? (open(x, z) ? (seco ? "#a88a62" : "#86754f") : seco ? "#8a6c4c" : "#4e5c34") : !open(x, z) ? "#3a3436" : mad ? "#8a6c4a" : f.agua?.some(([a, b, q, d]) => x >= a && x <= q && z >= b && z <= d) ? "#3f6a68" : tabuado ? "#8a7a62" : crypt ? "#7d7770" : f.style === "terra" || f.style === "cava" || porao ? "#7a6248" : "#6d665e";
       c.fillRect(x, z, 1, 1);
     }
   c.fillStyle = "#7ad0ff";

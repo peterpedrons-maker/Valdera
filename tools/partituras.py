@@ -783,6 +783,39 @@ def pocos():
     for i, k in enumerate((81, 84, 86, 89, 93)): g.n(26 * 4 + i * .75, 2, k, 46 - i * 3)
     return m
 
+def forte():
+    # o tema da Garganta com sede: a mesma melodia, devagar, com buraco no lugar das notas que faltam. Cordas beliscadas pingam o tempo todo, uma
+    # gota de cada vez, e nunca duas juntas. O coro dorme embaixo. Na última volta a melodia vem inteira, e é a água quem canta
+    m = Musica("forte", 63, 4, 34, 113, "igreja", -22)
+    A = "E | E | Am | E | F | Am | F | E"
+    B = "Am | F | Dm | E | Am | Dm | F | E"
+    a = "E4:2 r:2 | B4:2 G#4:2 | A4:1.5 B4:.5 C5:2 | B4:2 r:2 | A4:2 F4:2 | E4:1 A4:1 C5:2 | A4:2 F4:2 | G#4:3 r:1"
+    b = "C5:2 A4:2 | A4:1 C5:1 F5:2 | D5:2 A4:2 | B4:3 G#4:1 | E5:2 C5:2 | A4:1 D5:1 F5:2 | C5:2 A4:2 | B4:2 G#4:2"
+    for x, y in ((A, a), (B, b)): confere("forte", 0, x, y, 4)
+    # o chão: contrabaixo e o coro que dorme
+    x = m.parte(43, -23, 0, 0.55)
+    for c, y in ((2, A), (10, B), (18, A), (26, A)): x.baixo(c, y, [(0, "r", 3.8, 1)], 28, 60)
+    k = m.parte(52, -26.5, 0, 0.8)
+    k.cama(0, "E | E", 50, 3, 40), k.cama(2, A, 50, 3, 46), k.cama(10, B, 52, 4, 54), k.cama(18, A, 50, 3, 46), k.cama(26, A, 52, 4, 52)
+    k.expr((0, 40), (10, 78), (14, 100), (18, 70), (26, 88), (31, 96), (33, 44))
+    # a gota: corda beliscada, sempre fora do tempo forte
+    g = m.parte(45, -23.5, -0.35, 0.75)
+    pinga = [(.5, 4, .9), (1.75, 2, .6), (3, 5, .8)]
+    pinga2 = [(.5, 4, .9), (1.5, 3, .6), (2.25, 5, .75), (3.5, 2, .6)]
+    g.dedilha(0, "E | E", pinga, 52, 50, .6), g.dedilha(2, A, pinga, 52, 56, .6), g.dedilha(10, B, pinga2, 52, 58, .6), g.dedilha(18, A, pinga, 52, 56, .6), g.dedilha(26, A, pinga2, 52, 60, .6)
+    # o tambor da ordem unida, com um homem só
+    t = m.parte(116, -27, 0.12, 0.7)
+    for c in range(4, 26):
+        for q, v in ((0, 70), (2.5, 40), (3, 48)): t.n(c * 4 + q, .8, 38 if q == 0 else 43, v)
+    # quem canta: o violoncelo com sede, o oboé de quem sobrou, e no fim os dois
+    c = m.parte(42, -22.5, 0.15, 0.6)
+    c.canto(2, a, 66, -1), c.canto(18, a, 70, -1), c.canto(26, a, 72, -1)
+    o = m.parte(68, -25, -0.18, 0.7, agudo=3600)
+    o.canto(10, b, 62), o.canto(26, a, 58)
+    h = m.parte(46, -25.5, 0.36, 0.7)
+    h.dedilha(26, A, [(0, 0, 1), (.5, 1, .7), (1, 2, .8), (1.5, 3, .8), (2, 4, .9), (2.5, 3, .7), (3, 2, .7), (3.5, 1, .6)], 40, 54, 2.6)
+    return m
+
 def chefe():
     m = Musica("chefe", 148, 4, 52, 31, "salao", -17.5)
     A = "Dm | Dm | Bb | C | Dm | Dm | Gm | A"
@@ -892,4 +925,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, salinas, passo, garganta, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, salinas, passo, garganta, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, forte, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

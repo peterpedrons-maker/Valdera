@@ -17,6 +17,7 @@ import { LUGARES } from "@/sim/data/estrada";
 import { FORTIM_ENTRADA } from "@/sim/data/fortim";
 import { MINA_ENTRADA } from "@/sim/data/mina";
 import { CASTELO_ENTRADA } from "@/sim/data/castelo";
+import { FORTE_ENTRADA } from "@/sim/data/forte";
 import { POCOS_ENTRADA } from "@/sim/data/pocos";
 import { PORAO_ENTRADA } from "@/sim/data/porao";
 import { CASULOS_ENTRADA } from "@/sim/data/casulos";
@@ -55,6 +56,7 @@ const ENTRADAS: [Mapa, string, [number, number], string][] = [
   ["baixada", "Cripta da Vila Velha", CRIPTA_ENTRADA, "Masmorra, níveis 20 a 22, três andares e quatro chefes. Armas mágicas e o conjunto do Caminhante"],
   ["breu", "Serraria Velha", SERRARIA_ENTRADA, "Masmorra de garimpo, níveis 30 a 32, três andares e quatro chefes. Cai muito aço, e o conjunto do Vigia"],
   ["altamonte", "Castelo dos Desertores", CASTELO_ENTRADA, "Masmorra, níveis 38 a 40, três andares e quatro chefes. Escudos e armas do Castelo, e o conjunto do Desertor"],
+  ["garganta", "Forte dos Saqueadores", FORTE_ENTRADA, "Masmorra, níveis 47 a 50, três andares e quatro chefes. Conjuntos do Saqueador (força) e da Alcateia (velocidade)"],
   ["ferrovale", "Poços de Ferrovale", POCOS_ENTRADA, "Masmorra, níveis 45 a 48, três andares e quatro chefes. Armas pesadas de Ferrovale (penetração)"],
   ["breu", "Casulos do Breu", CASULOS_ENTRADA, "Masmorra, níveis 33 a 35, três andares e quatro chefes. Arcos e bestas da Cordoaria, e o conjunto da Caçada"],
   ["brejo", "Moinho Submerso", MOINHO_ENTRADA, "Masmorra de desafio, níveis 34 a 37, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro"],

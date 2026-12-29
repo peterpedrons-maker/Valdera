@@ -5,6 +5,7 @@
 import { CAVERNA_X } from "./faixas";
 import { Rng } from "../rng";
 import { LANDMARKS, type SpawnZone } from "./vale";
+import { FORTE_ANDARES, FORTE_ENTRADA } from "./forte";
 import { POCOS_ANDARES, POCOS_ENTRADA } from "./pocos";
 import { CASTELO_ANDARES, CASTELO_ENTRADA } from "./castelo";
 import { CASULOS_ANDARES, CASULOS_ENTRADA } from "./casulos";
@@ -21,7 +22,7 @@ export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 1400;
 export const inCave = (x: number) => x > CAVERNA_X;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida" | "cordoaria" | "viveiro" | "dormitorio" | "despensa" | "armas" | "solar" | "rua-goblin" | "fornalha" | "cinzas";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida" | "cordoaria" | "viveiro" | "dormitorio" | "despensa" | "armas" | "solar" | "rua-goblin" | "fornalha" | "cinzas" | "forte" | "jarras" | "cisterna";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -287,6 +288,8 @@ feitaAMao("casulos", "Casulos do Breu", 700, CASULOS_ANDARES, ["cordoaria", "viv
 feitaAMao("porao", "Porão dos Palheiros", 840, PORAO_ANDARES, ["porao", "terra"], PORAO_ENTRADA, [0], [-1, 0, 1], [0.3, 0.2], "vale");
 
 feitaAMao("pocos", "Poços de Ferrovale", 910, POCOS_ANDARES, ["rua-goblin", "fornalha", "cinzas"], POCOS_ENTRADA, [-2, -1, 0, 1, 2], [-1, 0, 1], [0.3, 0.2, 0.26], "ferrovale");
+
+feitaAMao("forte", "Forte dos Saqueadores", 980, FORTE_ANDARES, ["forte", "jarras", "cisterna"], FORTE_ENTRADA, [-1, 0, 1], [-1, 0, 1], [0.96, 0.34, 0.3], "garganta");
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;

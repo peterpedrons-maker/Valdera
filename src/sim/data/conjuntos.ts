@@ -18,6 +18,8 @@ export const CONJUNTOS: Conjunto[] = [
   { id: "vigia", nome: "Vigia", de: "do Vigia", nivel: 32, estilo: "resistencia", onde: "Serraria Velha" },
   { id: "cacada", nome: "Caçada", de: "da Caçada", nivel: 35, estilo: "critico", onde: "Casulos do Breu" },
   { id: "desertor", nome: "Desertor", de: "do Desertor", nivel: 38, estilo: "forca", onde: "Castelo dos Desertores" },
+  { id: "saqueador", nome: "Saqueador", de: "do Saqueador", nivel: 45, estilo: "forca", onde: "Forte dos Saqueadores" },
+  { id: "alcateia", nome: "Alcateia", de: "da Alcateia", nivel: 48, estilo: "velocidade", onde: "fundo do Forte dos Saqueadores" },
   // feitos à mão (data/fabrico.ts): o bônus é 60% do de um conjunto de masmorra do mesmo nível
   ...LINHAS.map((l, i): Conjunto => ({ id: l.id, nome: ["Aprendiz", "Oficial", "Mestre", "Obra-Prima"][i], de: l.de, nivel: l.nivel, estilo: (["resistencia", "forca", "velocidade", "critico"] as const)[i], onde: "feito à mão, em Tresvias", feito: true })),
 ];

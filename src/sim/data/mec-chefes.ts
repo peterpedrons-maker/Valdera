@@ -74,6 +74,17 @@ export const MEC_CHEFE: Record<string, MecDef[]> = {
     { k: "rastro", nome: "Fogo de mil anos", emote: "Dona Cinza cospe fogo, e o chão queima atrás de você.", diz: "Quarenta passos de cobre. Eu engulo quarenta passos de cobre.", em: [0.8, 0.3], c: "#ffb060", golpe: "chove" },
     { k: "salto", nome: "Sombra de asa", emote: "Dona Cinza bate as asas e despenca em cima de você.", diz: "Corre. Eu alcanço.", em: [0.55, 0.12], c: "#ffcf90", n: 4 },
   ],
+  // ---- Forte dos Saqueadores
+  rastrilho: [{ k: "investida", nome: "Ninguém entra", emote: "O Rastrilho se solta da parede e vem de grade aberta!", em: [0.7, 0.3], c: "#dfe4f0", n: 4, golpe: "fecha" }],
+  "mae-jarras": [{ k: "reforco", nome: "Levanta, filharada", emote: "A Mãe das Jarras bate a colher. As jarras da parede descem pra acudir.", diz: "Vem, vem com a mãe!", em: [0.68, 0.3], c: "#e8b48a", chama: ["canequinho", 4] }],
+  farda: [
+    { k: "varre", nome: "Revista de tropa", emote: "A Farda bate os calcanhares que não tem e avança de sabre!", diz: "Botão frouxo. Botão frouxo. Botão frouxo!", em: [0.72, 0.22], c: "#eaf4ff", n: 4, golpe: "sabrada" },
+    { k: "persegue", nome: "O caneco é do rei", emote: "A Farda agarra o seu cantil e sai marchando.", diz: "Confiscado!", em: [0.45], c: "#a8f0f4", obj: "saco", n: 4 },
+  ],
+  "a-sede": [
+    { k: "rastro", nome: "O chão seca onde você pisa", emote: "A Sede encosta a mão na pedra. O molhado some debaixo dos seus pés.", em: [0.8, 0.32], c: "#ffb070", golpe: "racha" },
+    { k: "puxa", nome: "Vinte e sete bocas", emote: "A Sede abre os braços, e a água toda da sala vai pra ela. Você também.", em: [0.55, 0.12], c: "#8ae8f0", n: 3, golpe: "aspira" },
+  ],
   // ---- chefes de mapa
   varro: [{ k: "persegue", nome: "Mão leve", emote: "Varro agarra uma bolsa e sai correndo!", diz: "Tchau, trouxa!", em: [0.6, 0.25], c: "#ffd84a", obj: "saco", n: 5 }],
   capataz: [{ k: "puxa", nome: "Grilhão", emote: "O Capataz estala o grilhão e arrasta você de volta.", diz: "Ninguém larga o serviço!", em: [0.65, 0.3], c: "#c8d0da", n: 3 }],
