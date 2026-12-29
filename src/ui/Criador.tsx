@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as Toque } from "react";
 import { trajeDe } from "@/game/aparencia";
-import { Doll } from "@/game/doll";
+import { Doll, Ritmo } from "@/game/doll";
 import { CABECA, CENA, PE } from "@/ui/Palco";
 import type { CharacterData } from "@/sim/character";
 import { BARBAS, CABELOS, CORES, MARCAS, OLHOS, PELES, ROSTOS, sorteia, type Aparencia } from "@/sim/data/aparencia";
@@ -16,18 +16,19 @@ export function Boneco({ d, perto, reserva, fabrica }: { d: Vista; perto: boolea
   useEffect(() => {
     let raf = 0, last = 0;
     try { doll.current = new Doll(); } catch { return setFalhou(true); }
-    const D = doll.current;
+    const D = doll.current, ritmo = new Ritmo(33);
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
-      if (t - last < 33 || !c.current || !D.hero.ready) return;
-      const dt = Math.min(0.08, (t - last) / 1000), k = window.devicePixelRatio > 1 ? 1.5 : 1, h = Math.round(Math.min(1300, Math.min(1000, c.current.clientHeight) * k)), w = Math.round(h * 0.8);
+      if (!ritmo.vez(t, last) || !c.current || !D.hero.ready) return;
+      const dt = Math.min(0.08, (t - last) / 1000), k = window.devicePixelRatio > 1 ? 1.5 : 1, h = Math.round(Math.min(1300, Math.min(1000, c.current.clientHeight) * k * ritmo.fino)), w = Math.round(h * 0.8);
       last = t;
       if (h < 40) return;
       zoom.current += ((alvo.current ? 1 : 0) - zoom.current) * Math.min(1, dt * 7);
       yaw.current += (rumo.current - yaw.current) * Math.min(1, dt * 9);
       D.hero.quieto = alvo.current;
       const z = zoom.current;
-      D.draw(c.current, yaw.current, dt, { w, h, y: LONGE.y + (PERTO.y - LONGE.y) * z, alto: LONGE.alto + (PERTO.alto - LONGE.alto) * z });
+      const cv = c.current;
+      ritmo.mede(() => D.draw(cv, yaw.current, dt, { w, h, y: LONGE.y + (PERTO.y - LONGE.y) * z, alto: LONGE.alto + (PERTO.alto - LONGE.alto) * z }));
       if (vestiu.current) (vestiu.current = false), setPronto(true); // só depois de desenhado: o retrato sai no mesmo instante em que o boneco entra
     };
     raf = requestAnimationFrame(loop);

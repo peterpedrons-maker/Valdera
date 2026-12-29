@@ -11,6 +11,20 @@ const W = 300, H = 440;
 
 export type FocoLuz = [cor: string, forca: number, x: number, y: number, z: number];
 export interface LuzBoneco { chave: FocoLuz; contra: FocoLuz; ceu: string; chao: string; ambiente: number }
+// Copiar o boneco pra janela faz a página esperar a placa acabar. Em máquina lenta, desenhar um quadro atrás do outro não deixa tempo pro clique: aqui cada
+// quadro descansa o dobro do que custou, e, se ainda pesar, o desenho fica menor (`fino`). Em PC comum nada muda.
+export class Ritmo {
+  fino = 1;
+  private livre = 0; private pesou = 0;
+  constructor(private passo: number) {}
+  vez(t: number, ultimo: number) { return t - ultimo >= this.passo && performance.now() >= this.livre; }
+  mede(f: () => void) {
+    const a = performance.now(); f();
+    const b = performance.now(), custo = b - a; this.livre = b + (custo > 12 ? custo * 2 : 0);
+    this.pesou = custo > 70 ? this.pesou + 1 : Math.max(0, this.pesou - 0.5);
+    if (this.pesou >= 3 && this.fino > 0.5) (this.fino = Math.max(0.5, this.fino * 0.75)), (this.pesou = 0);
+  }
+}
 export class Doll {
   private r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   private scene = new THREE.Scene();

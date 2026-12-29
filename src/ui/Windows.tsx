@@ -1,4 +1,5 @@
 import { lendaDe } from "@/sim/craft";
+import { Ritmo } from "@/game/doll";
 import { DESPERTAR_MAX } from "@/sim/data/fabrico";
 import { CONJUNTO, degraus } from "@/sim/data/conjuntos";
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
@@ -138,11 +139,12 @@ const what = (cls: ClassId, k: Primary) =>
 export function Character({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
   const c = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35), s = game.ch.stats, p = game.ch.prim;
   useEffect(() => {
-    let raf = 0, last = 0;
+    let raf = 0, last = 0; const ritmo = new Ritmo(40); // 25 quadros por segundo bastam aqui
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
-      if (t - last < 40) return; // 25 quadros por segundo bastam aqui
-      game.doll.draw(c.current!, yaw.current, Math.min(0.08, (t - last) / 1000));
+      if (!ritmo.vez(t, last)) return;
+      const dt = Math.min(0.08, (t - last) / 1000);
+      ritmo.mede(() => game.doll.draw(c.current!, yaw.current, dt));
       last = t;
     };
     raf = requestAnimationFrame(loop);
