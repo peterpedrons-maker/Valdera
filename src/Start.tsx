@@ -1,6 +1,6 @@
 import { MECANICAS } from "@/sim/data/mecanicas";
 import { useEffect, useMemo, useState } from "react";
-import { Linha, chegada as porConvite, endereco } from "@/rede/linha";
+import { Linha, endereco } from "@/rede/linha";
 import { Online, nomeVale, useLinha } from "@/ui/Online";
 import logo from "@/assets/menu/logo.webp";
 import { sfx, unlockAudio } from "@/game/audio";
@@ -113,8 +113,6 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
   };
   // ---- online: a mesma tela de criação, mas quem cria e guarda é o servidor
   const abreOnline = () => { if (!onde) return; const l = L ?? new Linha(onde); setL(l), setOnline(true), setPage("online"), l.liga(); };
-  // clicou no convite: já cai na tela de criar conta (uma vez só; voltar mostra o início normal)
-  useEffect(() => { if (porConvite.convite && !linha && !duas) (porConvite.convite = false), abreOnline(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const entra = async (id: string) => { const r = await L!.entra(id); if (typeof r === "string") return r; unlockAudio(), onStart(r.d, { l: L!, rev: r.rev }); return null; };
   const criaOnline = async () => {
     if (indo) return;
@@ -180,6 +178,8 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
       {page === "home" && !duas && (
         <nav className="menu">
           {chegada.boneco && <p className="chegou" role="status">O Aurem agora mora neste endereço. {chegada.boneco} veio junto. Se você tinha um atalho, troque por este.</p>}
+          {/* quem veio por convite, e nunca jogou, veio pelo online: ele vem na frente */}
+          {onde && !saved && <button className="plate main" onClick={abreOnline}>Jogar online<small>com seus amigos; crie a sua conta</small></button>}
           {saved && (
             <button className="plate main" onClick={() => go(saved)}>
               Continuar
@@ -188,15 +188,16 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
               </small>
             </button>
           )}
-          <button className={`plate${saved ? "" : " main"}`} onClick={() => setPage("create")}>
+          <button className={`plate${saved || onde ? "" : " main"}`} onClick={() => setPage("create")}>
             {saved ? "Novo personagem" : "Começar aventura"}
+            {onde && !saved && <small>sozinho, sem conta</small>}
           </button>
           {saved && (
             <button className="plate" onClick={() => (setMuda(saved.ap ?? PADRAO[saved.cls][saved.cls === "cacador" ? 1 : 0]), setPage("cara"))}>
               Mudar aparência
             </button>
           )}
-          {onde && <button className="plate" onClick={abreOnline}>Jogar online<small>com outras pessoas</small></button>}
+          {onde && saved && <button className="plate" onClick={abreOnline}>Jogar online<small>com outras pessoas</small></button>}
           <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>
             Campo de Prova
             <small>lute com {FOES.length} monstros, {FOES.filter((t) => t.boss).length} deles chefes</small>
