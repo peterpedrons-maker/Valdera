@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { box, cone, ell, type Prim } from "../sculpt";
+import { cresceForma, moveForma } from "../forma";
 import type { Anat, Juntas } from "./juntas";
 
 // Oficina de monstros: peças comuns a todos os construtores de corpo desta pasta. Um monstro é uma
@@ -87,13 +88,14 @@ export const { sin, cos, max, min, abs, PI } = Math;
 export const both = (f: (s: number) => Prim[]) => [1, -1].flatMap(f);
 export const DK = "#1c1216", IV = "#f6ecd4";
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-export const mv = (p: Prim, o: V3): Prim => (p.kind === "cone" ? { ...p, a: add(p.a, o), b: add(p.b, o), q: undefined } : ({ ...p, c: add(p.c, o), m: undefined } as Prim));
+export const mv = (p: Prim, o: V3): Prim => (p.kind === "forma" ? moveForma(p, o) : p.kind === "cone" ? { ...p, a: add(p.a, o), b: add(p.b, o), q: undefined } : ({ ...p, c: add(p.c, o), m: undefined } as Prim));
 export const mvAll = (l: Prim[], o: V3) => l.map((p) => mv(p, o));
 // aumenta tudo em volta da origem (as peças de cabeça são escritas num tamanho só)
 export const grow = (l: Prim[], k: number): Prim[] =>
   k === 1 ? l : l.map((p) => {
     const v = (a: V3): V3 => [a[0] * k, a[1] * k, a[2] * k];
     if (p.kind === "saia") return p;
+    if (p.kind === "forma") return cresceForma(p, k);
     if (p.kind === "cone") return { ...p, a: v(p.a), b: v(p.b), ra: p.ra * k, rb: p.rb * k, q: undefined };
     if (p.kind === "ring") return { ...p, c: v(p.c), R: p.R * k, r: p.r * k };
     if (p.kind === "box") return { ...p, c: v(p.c), h: v(p.h), round: p.round * k, m: undefined };

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { corForma, espelhaForma, pronta, sdForma, type Forma } from "./forma";
 
 // =============================================================================
 // Escultura por campo de distância (SDF): o corpo é descrito por formas que se fundem
@@ -17,7 +18,8 @@ export type Prim =
   // caixa com cantos arredondados e rotação (placas de armadura, fivelas, cintos): dá borda
   // definida onde ellipsoides ficariam "massinha"
   | { kind: "box"; c: V3; h: V3; round: number; rot?: V3; k?: number; color: string; paint?: boolean; sub?: boolean; m?: number[]; pena?: { haste: string; ponta?: string } }
-  | Saia;
+  | Saia
+  | Forma;
 
 // saia maciça: nasce no cinto e abre até a barra. Vira parte do corpo, então a perna não atravessa o pano.
 // `n` gomos (ou pregas, se `liso`); `faixas` são painéis de outra cor pintados nela
@@ -70,6 +72,7 @@ export const carve = (p: Prim, k = 0.006): Prim => ({ ...p, sub: true, k });
 
 export function mirrorPrim(p: Prim): Prim {
   if (p.kind === "saia") return p;
+  if (p.kind === "forma") return espelhaForma(p);
   if (p.kind === "cone") return { ...p, a: [-p.a[0], p.a[1], p.a[2]], b: [-p.b[0], p.b[1], p.b[2]], q: undefined };
   if (p.kind === "box") return { ...p, c: [-p.c[0], p.c[1], p.c[2]], rot: p.rot ? [p.rot[0], -p.rot[1], -p.rot[2]] : undefined, m: undefined };
   return { ...p, c: [-p.c[0], p.c[1], p.c[2]] } as Prim;
@@ -123,6 +126,7 @@ function facetas(p: Extract<Prim, { kind: "cone" }>) {
 
 function primDist(p: Prim, x: number, y: number, z: number): number {
   if (p.kind === "ell") return sdEll(x - p.c[0], y - p.c[1], z - p.c[2], p.r);
+  if (p.kind === "forma") return sdForma(p, x, y, z);
   if (p.kind === "saia") return sdSaia(p, x, y, z);
   if (p.kind === "box") {
     const m = boxMatrix(p);
@@ -179,7 +183,8 @@ const SPHERES = new WeakMap<Prim, [number, number, number, number]>();
 function sphere(p: Prim): [number, number, number, number] {
   let s = SPHERES.get(p);
   if (s) return s;
-  if (p.kind === "ell") s = [p.c[0], p.c[1], p.c[2], Math.max(...p.r)];
+  if (p.kind === "forma") s = pronta(p).s;
+  else if (p.kind === "ell") s = [p.c[0], p.c[1], p.c[2], Math.max(...p.r)];
   else if (p.kind === "saia") s = [p.c[0], p.c[1] - p.len / 2, p.c[2], hyp(p.len / 2 + p.hem, p.r + p.flare + p.amp * 1.5)];
   else if (p.kind === "box") s = [p.c[0], p.c[1], p.c[2], hyp(p.h[0], p.h[1], p.h[2])];
   else if (p.kind === "cone") {
@@ -253,6 +258,7 @@ export function bounds(prims: Prim[]) {
   for (const p of prims) {
     if (p.paint || p.sub) continue;
     if (p.kind === "ell") grow(p.c, Math.max(...p.r));
+    else if (p.kind === "forma") { const q = pronta(p); min.min(new THREE.Vector3(...q.min)), max.max(new THREE.Vector3(...q.max)); }
     else if (p.kind === "saia") {
       const R = p.r + p.flare + p.amp * 1.5;
       min.min(new THREE.Vector3(p.c[0] - R, p.c[1] - p.len - p.hem, p.c[2] - R)), max.max(new THREE.Vector3(p.c[0] + R, p.c[1], p.c[2] + R));
@@ -608,6 +614,7 @@ export function sculpt(prims: Prim[], voxel = 0.016, aoStrength = 0.32, opts: Sc
       }
     }
     if (on?.kind === "saia") best = matIndex(saiaColor(on, x, y, z));
+    if (on?.kind === "forma" && on.cor) best = matIndex(corForma(on, x, y, z));
     if (on?.kind === "box" && on.pena) {
       const m = boxMatrix(on), dx = x - on.c[0], dy = y - on.c[1], dz = z - on.c[2], lx = m[0] * dx + m[1] * dy + m[2] * dz, u = 0.5 - (m[6] * dx + m[7] * dy + m[8] * dz) / (2 * on.h[2]);
       if (Math.abs(lx) < on.h[0] * 0.13 && u < 0.86) best = matIndex(on.pena.haste);

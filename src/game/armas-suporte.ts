@@ -72,7 +72,7 @@ const mini = (p: Prim, k: number, m: (v: V3) => V3): Prim => {
   if (p.kind === "cone") return { ...p, a: e(p.a), b: e(p.b), ra: p.ra * k, rb: p.rb * k };
   if (p.kind === "ell") { const r = m([p.r[0] * k * 0.6, p.r[1] * k, p.r[2] * k]).map(Math.abs) as V3; return { ...p, c: e(p.c), r: r.map((q) => Math.max(0.004, q)) as V3 }; }
   if (p.kind === "box") { const h = m([p.h[0] * k * 0.6, p.h[1] * k, p.h[2] * k]).map(Math.abs) as V3; return { ...p, c: e(p.c), h: h.map((q) => Math.max(0.004, q)) as V3, rot: undefined, round: 0.002 }; }
-  return { ...p, c: e(p.c) } as Prim;
+  return { ...p, c: e((p as { c: V3 }).c) } as Prim;
 };
 // livro aberto, lombada ao longo de z, páginas pra cima
 export function buildLivro(t: TemaS): Geo {

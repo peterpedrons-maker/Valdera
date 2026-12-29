@@ -1075,7 +1075,7 @@ function wear(p: Prim, o: [number, number, number]): Prim {
   if (p.kind === "cone") return { ...p, a: v(p.a), b: v(p.b), ra: p.ra * m, rb: p.rb * m };
   if (p.kind === "ell") return { ...p, c: v(p.c), r: p.r.map((x, i) => x * K[i]) as [number, number, number] };
   if (p.kind === "box") return { ...p, c: v(p.c), h: p.h.map((x, i) => x * K[i]) as [number, number, number], m: undefined };
-  return { ...p, c: v(p.c) } as Prim;
+  return { ...p, c: v((p as { c: [number, number, number] }).c) } as Prim;
 }
 
 export function buildCharacter(a: Appearance, eq: Equipment): Geo {

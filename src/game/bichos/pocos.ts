@@ -1,3 +1,4 @@
+import { forma, calo, placas, soma, type Forma } from "../forma";
 import { box, carve, cone, ell, paint, ring, type Prim } from "../sculpt";
 import { DK, E, IV, PI, abs, add, both, grow, chain, cos, dado, entre, glowEyes, max, min, mistura, mvAll, sin, type Act, type Bone, type Def, type Pose, type V3 } from "./base";
 import { mais } from "./chefes-feras";
@@ -274,7 +275,15 @@ function milRebites(): Def {
 }
 
 // ================================================================= dragões
-interface Dra { c: { m: string; l: string; d: string; eye: string }; L: number; W: number; H: number; leg: number; lr: number; neck: V3; hs: number; asa: number; rabo: number; nr: number; scale: number; voxel: number; glow: string; chifre: string; velho?: boolean; extra: (o: { y: number; L: number; W: number; H: number; cab: V3; nuca: V3 }) => Prim[]; mem: [string, string]; placa: number; peso?: number }
+// tons da mesma pele em degraus: lombo escuro, flanco na cor, barriga clara. `pele` serve a tronco, pescoço e rabo
+function tons(c: { m: string; l: string; d: string }) {
+  const N = 7, lo = Array.from({ length: N }, (_, i) => mistura(c.m, c.d, i / (N - 1))), ba = Array.from({ length: N }, (_, i) => mistura(c.m, c.l, i / (N - 1))), n = (v: number) => Math.round(max(0, min(1, v)) * (N - 1));
+  const esp = mistura(c.d, "#000000", 0.2), pata = mistura(c.d, c.m, 0.35);
+  return { esp, pata, todos: [...lo, ...ba, pata], pele: (_: number, a: number) => { const b = abs(a); return b > 2.05 ? ba[n((b - 2.05) / 0.3)] : lo[n((1.15 - b) / 0.95)]; }, perna: (t: number, a: number) => lo[n(max(t * 0.75 - 0.2, (0.5 - abs(a)) * 0.5))], pe: () => pata };
+}
+// lâmina do espinhaço: chata, curva pra trás, base larga
+const lamina = (p: V3, h: number, w: number, cor: string, sobe = 1): Prim => forma([[p[0], p[1] - h * 0.12 * sobe, p[2] + h * 0.04, h * 0.17, w * 1.3, w * 1.3], [p[0], p[1] + h * 0.5 * sobe, p[2] - h * 0.16, h * 0.11, w * 0.85, w * 0.95], [p[0], p[1] + h * 0.98 * sobe, p[2] - h * 0.66, 0.005, 0.006, 0.006]], cor, 0.014, { up: [0, 0, 1] });
+interface Dra { c: { m: string; l: string; d: string; eye: string }; L: number; W: number; H: number; leg: number; lr: number; neck: V3; hs: number; asa: number; rabo: number; nr: number; scale: number; voxel: number; glow: string; chifre: string; velho?: boolean; brasa?: boolean; extra: (o: { y: number; L: number; W: number; H: number; cab: V3; nuca: V3 }) => Prim[]; mem: [string, string]; placa: number; peso?: number }
 // quatro patas, pescoço de três juntas que faz um S de verdade, asa de três ossos (braço, antebraço e a mão com os dedos) e o rabo em
 // gomos. O corpo e o passo são os de quad.ts; o resto entra aqui
 function dragao(o: Dra): { d: Def; J: Record<string, number>; A: [number, number]; R: number[] } {
@@ -288,14 +297,48 @@ function dragao(o: Dra): { d: Def; J: Record<string, number>; A: [number, number
       { at: X(w), parent: i0 + 2, prims: [osso(w, f1, 0.032, 0.007), osso(w, f2, 0.024, 0.006), osso(w, f3, 0.022, 0.006)], sheets: [sh([w, f1, rec(f1, f2), f2]), sh([w, f2, rec(f2, f3), f3])] },
     ];
   };
-  const gomo = (i: number): { a: V3; b: V3; r0: number; r1: number } => { const u = i / o.nr, v = (i + 1) / o.nr, p = (t: number): V3 => [0, y + H * 0.32 - H * 1.0 * sin(min(1, t * 1.2) * PI * 0.5) * 0.9, -L * 0.92 - o.rabo * t], r = (t: number) => W * (0.66 * (1 - t) ** 1.15 + 0.035); return { a: p(u), b: p(v), r0: r(u), r1: r(v) }; };
-  const rabos = (i0: number): Bone[] => Array.from({ length: o.nr }, (_, i) => { const { a, b, r0, r1 } = gomo(i), h = o.placa * (1 - (i / o.nr) * 0.75); return { at: a, parent: i ? i0 + i : 0, prims: [cone(a, b, r0, r1, o.c.m, 0.03), paint(ell([0, (a[1] + b[1]) / 2 - r0 * 0.9, (a[2] + b[2]) / 2], [r0 * 0.7, r0 * 0.6, o.rabo / o.nr], o.c.l)), ...[0.25, 0.75].map((t) => { const q = entre(a, b, t), r = lerp(r0, r1, t); return cone([0, q[1] + r * 0.8, q[2]], [0, q[1] + r * 0.9 + h * (1 - t * 0.12), q[2] - h * 0.62], 0.05 * h * 6, 0.004, t < 0.5 ? o.c.d : mistura(o.c.d, o.c.m, 0.5), 0.012); }), ...(i === o.nr - 1 ? [...both((s) => [cone(b, [h * 1.5 * s, b[1] + 0.02, b[2] - h * 1.4], r1 * 1.6, 0.004, o.c.d, 0.02)]), cone(b, [0, b[1] + 0.02, b[2] - h * 2.8], r1 * 1.5, 0.004, o.c.d, 0.02)] : [])] }; });
+  const T = tons(o.c), ph = T.pele, vao = (n: number, a0: number) => (t: number, a: number) => { const f = t * n - Math.floor(t * n); return o.brasa && abs(a) > a0 && f > 0.84 ? (f > 0.92 ? BRC : "#ff7a24") : ph(t, a); };
+  // rabo: uma curva só do quadril à ponta, cortada em gomos; mais alto que largo, com as placas da barriga seguindo por baixo
+  const rp = (t: number): number[] => { const g = W * (0.8 * (1 - t) ** 1.25 + 0.05); return [0, y + H * 0.2 - H * 0.95 * sin(min(1, t * 1.15) * PI * 0.5), -L * 0.86 - o.rabo * t, g * 0.86, g * 1.06, g * 0.94, 2.1]; };
+  const rabos = (i0: number): Bone[] => Array.from({ length: o.nr }, (_, i) => { const u = i / o.nr, v = (i + 1) / o.nr, a = rp(u), h = o.placa * (1 - u * 0.75); return { at: [a[0], a[1], a[2]] as V3, parent: i ? i0 + i : 0, prims: [
+    forma([u - 0.012, u + (v - u) * 0.5, v, min(1, v + 0.02)].map(rp), o.c.m, 0.02, { cor: ph, rel: placas(3, W * 0.05 * (1 - u * 0.7)), folga: W * 0.05 }),
+    ...[0.2, 0.7].map((t) => { const q = rp(lerp(u, v, t)); return lamina([0, q[1] + q[4] * 0.8, q[2]], h * (1 - t * 0.12), h * 0.3, T.esp); }),
+    ...(i === o.nr - 1 ? [...both((s) => [forma([[0, rp(0.94)[1], rp(0.94)[2], 0.03, 0.02, 0.02], [h * 0.9 * s, rp(1)[1] + h * 0.1, rp(1)[2] - h * 0.2, h * 0.16, 0.022, 0.022], [h * 1.35 * s, rp(1)[1] + h * 0.1, rp(1)[2] - h * 1.5, 0.006, 0.005, 0.005]], T.esp, 0.012)]), forma([[0, rp(1)[1], rp(1)[2] + 0.03, h * 0.2, 0.03, 0.03], [0, rp(1)[1], rp(1)[2] - h * 1.2, h * 0.26, 0.022, 0.022], [0, rp(1)[1], rp(1)[2] - h * 2.9, 0.005, 0.005, 0.005]], T.esp, 0.012)] : [])] }; });
   const q0 = quad({ c: o.c, L, W, H, leg, lr: o.lr, chest: 1.3, rump: 1.0, foot: "garra", fc: mistura(o.c.d, o.c.m, 0.35), neck: o.neck, tail: "toco", pelo: 0, a: "bruto", scale: o.scale, hs: o.hs, voxel: o.voxel, manias: [],
-    extra: () => o.extra({ y, L, W, H, cab, nuca }), ride: () => [...asa(1, 0), ...asa(-1, 3), ...rabos(6)], glow: o.glow });
+    extra: () => [], ride: () => [...asa(1, 0), ...asa(-1, 3), ...rabos(6)], glow: o.glow });
+  // tronco: peito fundo de quilha, barriga recolhida, garupa alta; o pescoço nasce grosso do ombro e afina até a nuca
+  const nk = (t: number): V3 => entre(nuca, cab, t), np = (v: V3, dy: number, dz: number, w: number, hu: number, hd: number): number[] => [0, v[1] + dy, v[2] + dz, W * w, W * hu, W * hd, 2];
+  const tronco = forma([
+    [0, y + H * 0.3, -L * 1.14, W * 0.34, H * 0.34, H * 0.4, 2], [0, y + H * 0.22, -L * 0.92, W * 0.72, H * 0.72, H * 0.72, 2], [0, y + H * 0.14, -L * 0.6, W * 0.92, H * 0.98, H * 0.86, 2.1], [0, y + H * 0.2, -L * 0.2, W * 0.76, H * 0.82, H * 0.8, 2.1],
+    [0, y + H * 0.06, L * 0.2, W * 1.0, H * 1.0, H * 1.16, 2.1], [0, y, L * 0.58, W * 1.14, H * 1.16, H * 1.5, 2.1], [0, y + H * 0.12, L * 0.9, W * 0.94, H * 0.98, H * 1.36, 2], [0, y + H * 0.3, L * 1.12, W * 0.42, H * 0.55, H * 0.7, 2]], o.c.m, 0.05,
+    { cor: vao(11, 2.62), folga: W * 0.1, rel: soma(placas(11, W * 0.085, 2.5), (t, a) => { const k = Math.exp(-(((t - 0.58) / 0.14) ** 2)) * Math.exp(-(((abs(a) - 1.75) / 0.5) ** 2)); return k * W * 0.055 * sin(t * 88 + a * 0.8); }, calo(0.44, 1.7, 0.07, 0.6, -W * 0.05)) });
+  const pesc = forma([np([0, y + H * 0.1, L * 0.5], 0, 0, 0.84, 0.95, 1.25), np(nk(0.08), -0.01, -0.02, 0.66, 0.74, 0.98), np(nk(0.4), 0.015, -0.05, 0.5, 0.56, 0.68), np(nk(0.7), 0.02, -0.05, 0.43, 0.48, 0.54), np(nk(0.95), 0.0, -0.03, 0.42, 0.44, 0.46), np(nk(1.1), 0.0, 0.0, 0.3, 0.3, 0.3)], o.c.m, 0.06,
+    { cor: vao(10, 2.72), folga: W * 0.1, rel: soma(placas(10, W * 0.085, 2.25), calo(0.42, 1.25, 0.3, 0.35, W * 0.05)) });
+  q0.bones[0].prims = [tronco, pesc, ...o.extra({ y, L, W, H, cab, nuca })];
+  // pernas: ombro e coxa de músculo, canela seca, joelho e jarrete marcados, pata com dedo arqueado e garra curva
+  const lr = o.lr, z3 = (v: V3, dx: number, dy: number, dz: number, w: number, f: number, b: number, n = 2): number[] => [v[0] + dx, v[1] + dy, v[2] + dz, lr * w, lr * f, lr * b, n], F: Partial<Forma> = { up: [0, 0, 1], cor: T.perna };
+  if (q0.anat?.tipo === "quad") for (const q of q0.anat.pernas) {
+    const s = q.s, h = q.hip, fr = q.frente;
+    q.kn = fr ? [h[0] * 1.06, leg * 0.54, h[2] + 0.01] : [h[0] * 1.08, leg * 0.55, h[2] + lr * 0.75], q.an = fr ? [h[0] * 1.06, leg * 0.17, h[2] + lr * 0.12] : [h[0] * 1.08, leg * 0.2, h[2] - lr * 0.35];
+    q0.bones[q.l].at = q.kn;
+    const k = q.kn, a = q.an, X = a[0], Z = a[2] + lr * (fr ? 0.1 : 0.3), alto = y + H * 0.55 - h[1];
+    q0.bones[q.u].prims = [fr
+      ? forma([z3(h, -W * 0.18 * s, alto + H * 0.25, -lr * 0.3, 0.5, 0.7, 0.8), z3(h, 0, alto * 0.55, 0, 1.05, 1.45, 1.55), z3(h, lr * 0.12 * s, -leg * 0.02, 0, 1.18, 1.3, 1.45), z3(entre(h, k, 0.55), lr * 0.06 * s, 0, -lr * 0.05, 0.98, 0.98, 1.2), z3(k, 0, 0, 0, 0.8, 0.8, 1.05), z3(k, 0, -leg * 0.08, 0, 0.6, 0.6, 0.6)], o.c.m, 0.05, F)
+      : forma([z3(h, -W * 0.2 * s, alto + H * 0.1, 0, 0.5, 0.9, 0.9), z3(h, 0, alto * 0.4, 0, 1.1, 1.75, 1.75), z3(h, lr * 0.16 * s, -leg * 0.06, lr * 0.1, 1.22, 1.75, 1.7), z3(entre(h, k, 0.6), lr * 0.06 * s, 0, 0, 1.0, 1.2, 1.35), z3(k, 0, 0, 0, 0.82, 0.86, 0.95), z3(k, 0, -leg * 0.08, 0, 0.6, 0.6, 0.6)], o.c.m, 0.05, F)];
+    q0.bones[q.l].prims = [
+      forma([z3(k, 0, leg * 0.06, 0, 0.6, 0.6, 0.6), z3(k, 0, 0, 0, 0.8, 0.84, 0.9), z3(entre(k, a, 0.32), lr * 0.04 * s, 0, -lr * 0.12, 0.84, 0.76, 1.05), z3(entre(k, a, 0.75), 0, 0, 0, 0.58, 0.58, 0.7), z3(a, 0, 0, 0, 0.62, 0.66, fr ? 0.72 : 0.9), z3([X, a[1] * 0.45, Z], 0, 0, 0, 0.7, 0.7, 0.6)], o.c.m, 0.03, F),
+      ...(fr ? [] : [lamina([X, a[1] + lr * 0.1, a[2] - lr * 0.7], lr * 1.1, lr * 0.3, T.esp, -0.5)]),
+      // palma e quatro dedos: sobe no nó e desce pra garra
+      forma([[X, lr * 0.42, Z - lr * 0.75, lr * 0.5, lr * 0.3, lr * 0.3, 2.3], [X, lr * 0.46, Z, lr * 0.86, lr * 0.52, lr * 0.44, 2.4], [X, lr * 0.4, Z + lr * 0.75, lr * 0.95, lr * 0.4, lr * 0.38, 2.4], [X, lr * 0.34, Z + lr * 1.1, lr * 0.7, lr * 0.26, lr * 0.3, 2.2]], o.c.m, 0.03, { cor: T.pe }),
+      ...[-1.5, -0.5, 0.5, 1.5].flatMap((i) => { const x = X + i * lr * 0.5, d = i * lr * 0.16, g = 1 - abs(i) * 0.12, z = Z + lr * (0.75 - abs(i) * 0.1); return [
+        forma([[x, lr * 0.36, z, lr * 0.3, lr * 0.3, lr * 0.32, 2.2], [x + d * 0.5, lr * 0.52, z + lr * 0.5 * g, lr * 0.27, lr * 0.26, lr * 0.3, 2.2], [x + d, lr * 0.3, z + lr * 0.98 * g, lr * 0.25, lr * 0.22, lr * 0.24, 2.2]], T.pata, 0.012),
+        forma([[x + d, lr * 0.34, z + lr * 0.9 * g, lr * 0.17, lr * 0.17, lr * 0.15], [x + d * 1.3, lr * 0.33, z + lr * 1.35 * g, lr * 0.12, lr * 0.12, lr * 0.1], [x + d * 1.5, lr * 0.05, z + lr * 1.8 * g, 0.004, 0.004, 0.004]], IV, 0.004)]; }),
+    ];
+  }
   const cd = cabDragao(o.c, o), nc = (v: V3): V3 => [cab[0] + v[0] * o.hs, cab[1] + v[1] * o.hs, cab[2] + v[2] * o.hs];
-  q0.bones[1].prims = mvAll(grow(cd.cr, o.hs), cab), q0.fino = { ...q0.fino, 1: 0.58 };
+  q0.bones[1].prims = mvAll(grow(cd.cr, o.hs), cab), q0.fino = { ...q0.fino, 1: 0.58 }, q0.pele = [...(q0.pele ?? []), ...T.todos];
   if (q0.anat?.tipo === "quad") (q0.anat.mand = { at: nc(cd.dob), prims: mvAll(grow(cd.mand, o.hs), cab), abre: 1 }), (q0.anat.orelhas = undefined);
-  const tx = q0.tex; q0.tex = (h) => (tx(h) === 12 ? 15 : tx(h)), q0.dorso = 0.26;
+  const tx = q0.tex; q0.tex = (h) => (T.todos.includes(h) || tx(h) === 12 ? 15 : tx(h)), q0.dorso = 0.26;
   const d = articula(q0), J = d.juntas!.J, pes0 = d.juntas!.pesos, bones = d.bones, A: [number, number] = [12, 15], RB = Array.from({ length: o.nr }, (_, i) => 18 + i);
   // pescoço: mais duas juntas entre a nuca e a cabeça, e a pele dividida entre as três
   const pc = J.pescoco, n2 = bones.length, n3 = n2 + 1, nv: V3 = [0, cab[1] - nuca[1], cab[2] - nuca[2]], nl = nv[1] ** 2 + nv[2] ** 2;
@@ -318,34 +361,39 @@ function dragao(o: Dra): { d: Def; J: Record<string, number>; A: [number, number
 }
 // abre: 0 fechada junto do corpo, 1 esticada. bate: pra cima (+) e pra baixo
 const asas = (B: Pose["B"], A: [number, number], abre: number, bate: number) => { for (const [i, s] of [[A[0], 1], [A[1], -1]] as const) { const f = 1 - abre; E(B[i], -0.12 * f, 0.62 * f * s, (0.34 * f + 0.12 + bate) * s), E(B[i + 1], 0, 0.8 * f * s, (bate * 0.55 - 0.1 * f) * s), E(B[i + 2], 0, 0.62 * f * s, (bate * 0.5 - 0.16 * f) * s); } };
+// chifre: `corte` = grossura que sobra na ponta quebrada
+const corno = (p: V3[], r: number, cor: string, corte: number): Prim => { const n = p.length - 1, e = Array.from({ length: 6 }, (_, i) => mistura(cor, "#1e1816", i / 5)); return forma(p.map((v, i) => { const g = r * (corte ? 1 - (1 - corte) * (i / n) : max(0.05, 1 - (i / n) ** 1.5)); return [...v, g, g, g]; }), cor, 0.01, { folga: 0.006, rel: (t) => 0.0045 * (1 - t) * sin(t * 62), cor: (t) => (corte ? (t > 0.97 ? "#e8dcc4" : cor) : e[Math.round(max(0, min(1, (t - 0.55) / 0.35)) * 5)]) }); };
 // cabeça de dragão: cunha curta e larga, sobrancelha de osso por cima do olho estreito, bico de ave de rapina na ponta, presa pra fora da
 // boca fechada e uma coroa de espinhos na mandíbula. `velho`: um chifre quebrado e a cara riscada
 function cabDragao(c: { m: string; l: string; d: string; eye: string }, o: { chifre: string; velho?: boolean }): { cr: Prim[]; mand: Prim[]; dob: V3 } {
   const { m, l, d } = c, md = mistura(m, d, 0.5), bo = "#3a0e10", os = mistura(d, "#000000", 0.2), dente = (a: V3, b: V3, k: number): Prim => cone(a, b, k, 0.003, IV, 0.003);
   const cr: Prim[] = [
-    // crânio baixo, focinho em cunha com a quina de cima reta
-    ell([0, 0.055, 0.0], [0.15, 0.1, 0.17], m, 0.03), box([0, 0.085, 0.02], [0.105, 0.05, 0.12], md, 0.04, [0.1, 0, 0], 0.03), ...both((s) => [cone([0.066 * s, 0.022, 0.08], [0.05 * s, 0.0, 0.31], 0.082, 0.062, m, 0.03), ell([0.12 * s, -0.005, -0.015], [0.062, 0.078, 0.1], m, 0.03)]), box([0, 0.066, 0.215], [0.052, 0.03, 0.13], md, 0.022, [0.24, 0, 0], 0.02), ell([0, 0.004, 0.33], [0.082, 0.052, 0.06], m, 0.025),
+    // crânio num contorno só: bochecha larga, aperto na frente do olho, focinho reto que incha na narina
+    forma([[0, 0.05, -0.2, 0.07, 0.05, 0.07, 2], [0, 0.045, -0.13, 0.14, 0.095, 0.1, 2.1], [0, 0.04, -0.03, 0.172, 0.108, 0.1, 2.3], [0, 0.036, 0.06, 0.154, 0.1, 0.082, 2.4], [0, 0.03, 0.135, 0.108, 0.076, 0.066, 2.6], [0, 0.024, 0.2, 0.096, 0.058, 0.058, 2.8], [0, 0.022, 0.27, 0.108, 0.05, 0.056, 2.8], [0, 0.016, 0.318, 0.092, 0.042, 0.05, 2.6], [0, 0.006, 0.35, 0.056, 0.034, 0.036, 2.2]], m, 0.02,
+      { folga: 0.02, rel: soma(calo(0.42, 1.75, 0.1, 0.3, 0.014), calo(0.7, 0.55, 0.16, 0.2, 0.007), calo(0.62, 1.25, 0.12, 0.3, -0.008)), cor: (t, a) => (abs(a) < 0.62 && t < 0.85 ? md : undefined) }),
     // ponta do focinho: arredondada, com a narina em fenda na lateral, puxada pra trás, e um esporão curto em cima
-    ell([0, 0.022, 0.362], [0.06, 0.04, 0.04], m, 0.02), cone([0, 0.055, 0.335], [0, 0.125, 0.325], 0.024, 0.004, os, 0.012), ...both((s) => [ell([0.05 * s, 0.046, 0.342], [0.03, 0.026, 0.042], md, 0.014), carve(ell([0.068 * s, 0.05, 0.362], [0.016, 0.009, 0.026], bo), 0.006), paint(ell([0.066 * s, 0.05, 0.36], [0.02, 0.011, 0.028], "#1c0a0a"))]),
-    // órbita funda na lateral do crânio; o olho mora lá dentro, pequeno, debaixo de uma viga de osso que desce pro focinho
-    ...both((s) => [carve(ell([0.15 * s, 0.066, 0.115], [0.036, 0.03, 0.058], DK), 0.012), ell([0.108 * s, 0.066, 0.114], [0.04, 0.036, 0.049], "#17100f", 0.002),
-      ell([0.118 * s, 0.064, 0.124], [0.041, 0.028, 0.048], c.eye, 0.001), cone([0.1425 * s, 0.047, 0.147], [0.147 * s, 0.0645, 0.151], 0.004, 0.0072, "#120806", 0), cone([0.147 * s, 0.0645, 0.151], [0.1425 * s, 0.082, 0.147], 0.0072, 0.004, "#120806", 0),
-      cone([0.05 * s, 0.088, 0.215], [0.128 * s, 0.122, 0.105], 0.026, 0.034, os, 0.012), cone([0.128 * s, 0.122, 0.105], [0.172 * s, 0.16, -0.01], 0.034, 0.03, os, 0.012), cone([0.172 * s, 0.16, -0.01], [0.225 * s, 0.225, -0.13], 0.03, 0.004, os, 0.01),
-      // pálpebra de baixo e o osso da face, que segura a mandíbula
-      cone([0.09 * s, 0.04, 0.178], [0.15 * s, 0.036, 0.05], 0.018, 0.026, md, 0.012), ell([0.128 * s, -0.012, -0.02], [0.056, 0.07, 0.085], m, 0.025),
+    cone([0, 0.055, 0.335], [0, 0.125, 0.325], 0.024, 0.004, os, 0.012), ...both((s) => [ell([0.05 * s, 0.046, 0.342], [0.03, 0.026, 0.042], md, 0.014), carve(ell([0.068 * s, 0.05, 0.362], [0.016, 0.009, 0.026], bo), 0.006), paint(ell([0.066 * s, 0.05, 0.36], [0.02, 0.011, 0.028], "#1c0a0a"))]),
+    // olho de predador: os dois na FRENTE do crânio, olhando pra onde o focinho aponta, cada um na sua órbita debaixo de uma viga de osso
+    // que desce pro meio da testa. Olho de lado é de cavalo
+    ...both((s) => [carve(ell([0.1 * s, 0.074, 0.2], [0.043, 0.032, 0.045], DK), 0.012), ell([0.096 * s, 0.076, 0.146], [0.046, 0.037, 0.042], "#17100f", 0.002),
+      ell([0.0965 * s, 0.075, 0.158], [0.039, 0.0285, 0.0395], c.eye, 0.001), cone([0.099 * s, 0.056, 0.184], [0.099 * s, 0.075, 0.1915], 0.0045, 0.0075, "#120806", 0), cone([0.099 * s, 0.075, 0.1915], [0.099 * s, 0.094, 0.184], 0.0075, 0.0045, "#120806", 0),
+      cone([0.03 * s, 0.093, 0.225], [0.118 * s, 0.143, 0.15], 0.026, 0.034, os, 0.012), cone([0.118 * s, 0.143, 0.15], [0.17 * s, 0.172, 0.0], 0.034, 0.03, os, 0.012), cone([0.17 * s, 0.172, 0.0], [0.225 * s, 0.235, -0.13], 0.03, 0.004, os, 0.01),
+      // pálpebra de baixo e o osso da face, que fecha a órbita por fora
+      cone([0.07 * s, 0.036, 0.205], [0.142 * s, 0.048, 0.12], 0.016, 0.024, md, 0.012), cone([0.142 * s, 0.048, 0.12], [0.158 * s, 0.11, 0.08], 0.022, 0.024, md, 0.014),
       // leque de espinhos da bochecha
       ...([[0.13, 0.045, -0.05, 0.27, 0.085, -0.22, 0.036], [0.145, -0.01, -0.04, 0.29, -0.01, -0.2, 0.038], [0.135, -0.055, -0.02, 0.25, -0.1, -0.15, 0.032]] as const).map(([a, b, e, f, g, h, k]) => cone([a * s, b, e], [f * s, g, h], k, 0.004, os, 0.012))]),
-    // chifres: grossos, pra trás e depois pra cima
-    ...both((s) => chifre(o.velho && s < 0 ? [[0.075 * s, 0.13, -0.05], [0.13 * s, 0.23, -0.17], [0.17 * s, 0.29, -0.28]] : [[0.075 * s, 0.13, -0.05], [0.14 * s, 0.25, -0.2], [0.21 * s, 0.31, -0.4], [0.2 * s, 0.45, -0.58]], 0.066, o.chifre, o.velho && s < 0 ? "#e8dcc4" : "#1e1816", 13, 0.75)), ...both((s) => chifre([[0.1 * s, 0.1, -0.1], [0.19 * s, 0.13, -0.24], [0.24 * s, 0.22, -0.36]], 0.034, o.chifre, "#1e1816", 8)),
+    // chifres: um contorno só, com anéis de crescimento que somem na ponta
+    ...both((s) => [corno(o.velho && s < 0 ? [[0.078 * s, 0.09, -0.02], [0.105 * s, 0.17, -0.1], [0.14 * s, 0.24, -0.2], [0.155 * s, 0.27, -0.25]] : [[0.078 * s, 0.09, -0.02], [0.11 * s, 0.19, -0.13], [0.165 * s, 0.27, -0.29], [0.19 * s, 0.35, -0.44], [0.17 * s, 0.47, -0.54]], 0.058, o.chifre, o.velho && s < 0 ? 0.6 : 0), corno([[0.11 * s, 0.075, -0.09], [0.18 * s, 0.11, -0.2], [0.225 * s, 0.17, -0.3], [0.225 * s, 0.24, -0.36]], 0.032, o.chifre, 0)]),
     // crista no meio da testa até o nariz
     ...[[0.115, 0.03, 0.075], [0.1, 0.11, 0.06], [0.08, 0.19, 0.046]].map(([y, z, h]) => cone([0, y, z], [0, y + h, z - h * 0.8], h * 0.42, 0.004, os, 0.008)),
     // boca por dentro e presas de cima: aparecem com ela fechada
-    paint(ell([0, -0.05, 0.2], [0.07, 0.026, 0.17], bo)), ...both((s) => [dente([0.058 * s, -0.022, 0.338], [0.064 * s, -0.118, 0.345], 0.021), dente([0.086 * s, -0.03, 0.27], [0.094 * s, -0.082, 0.272], 0.0155), dente([0.1 * s, -0.034, 0.2], [0.108 * s, -0.1, 0.2], 0.0185), dente([0.112 * s, -0.038, 0.13], [0.118 * s, -0.08, 0.128], 0.015), dente([0.028 * s, -0.022, 0.372], [0.028 * s, -0.066, 0.378], 0.011)]),
+    paint(ell([0, -0.05, 0.2], [0.07, 0.026, 0.17], bo)), ...both((s) => [dente([0.058 * s, -0.022, 0.338], [0.064 * s, -0.118, 0.345], 0.021), dente([0.08 * s, -0.026, 0.27], [0.084 * s, -0.082, 0.272], 0.0155), dente([0.079 * s, -0.026, 0.2], [0.084 * s, -0.1, 0.2], 0.0185), dente([0.086 * s, -0.028, 0.13], [0.09 * s, -0.08, 0.128], 0.015), dente([0.028 * s, -0.022, 0.372], [0.028 * s, -0.066, 0.378], 0.011)]),
     ...(o.velho ? [carve(cone([0.03, 0.12, 0.24], [0.13, 0.03, 0.17], 0.008, 0.012, m), 0.012), carve(cone([0.06, 0.11, 0.21], [0.15, 0.02, 0.12], 0.007, 0.011, m), 0.012)] : []),
   ];
   const mand: Prim[] = [
-    ...both((s) => [cone([0.088 * s, -0.052, 0.0], [0.046 * s, -0.082, 0.31], 0.054, 0.04, m, 0.02), dente([0.07 * s, -0.062, 0.3], [0.082 * s, 0.03, 0.312], 0.02), dente([0.088 * s, -0.056, 0.235], [0.096 * s, -0.008, 0.236], 0.014), dente([0.096 * s, -0.054, 0.165], [0.104 * s, 0.0, 0.164], 0.0155), cone([0.085 * s, -0.09, 0.08], [0.13 * s, -0.17, 0.0], 0.03, 0.004, os, 0.01), cone([0.07 * s, -0.1, 0.19], [0.1 * s, -0.17, 0.12], 0.026, 0.004, os, 0.01)]),
-    ell([0, -0.086, 0.18], [0.062, 0.034, 0.15], l, 0.02), ell([0, -0.086, 0.31], [0.056, 0.036, 0.042], m, 0.02), cone([0, -0.1, 0.32], [0, -0.21, 0.27], 0.036, 0.004, os, 0.012), paint(ell([0, -0.045, 0.17], [0.058, 0.03, 0.15], bo)), ell([0, -0.05, 0.16], [0.03, 0.014, 0.12], "#b8343a", 0.006), paint(ell([0, -0.04, 0.02], [0.06, 0.05, 0.05], "#ff6a1a")),
+    forma([[0, -0.05, -0.08, 0.09, 0.05, 0.05, 2], [0, -0.068, 0.0, 0.128, 0.04, 0.062, 2.3], [0, -0.09, 0.1, 0.098, 0.028, 0.044, 2.4], [0, -0.092, 0.2, 0.076, 0.028, 0.038, 2.4], [0, -0.084, 0.275, 0.074, 0.03, 0.046, 2.4], [0, -0.076, 0.325, 0.04, 0.022, 0.032, 2]], m, 0.02, { cor: (_, a) => (abs(a) > 2.3 ? l : undefined) }),
+    ...both((s) => [dente([0.07 * s, -0.062, 0.3], [0.082 * s, 0.03, 0.312], 0.02), dente([0.068 * s, -0.06, 0.235], [0.074 * s, -0.012, 0.236], 0.014), dente([0.074 * s, -0.06, 0.165], [0.08 * s, -0.006, 0.164], 0.0155), cone([0.085 * s, -0.09, 0.08], [0.13 * s, -0.17, 0.0], 0.03, 0.004, os, 0.01), cone([0.07 * s, -0.1, 0.19], [0.1 * s, -0.17, 0.12], 0.026, 0.004, os, 0.01)]),
+    cone([0, -0.1, 0.32], [0, -0.21, 0.27], 0.036, 0.004, os, 0.012), paint(ell([0, -0.045, 0.17], [0.058, 0.03, 0.15], bo)), ell([0, -0.05, 0.16], [0.03, 0.014, 0.12], "#b8343a", 0.006), paint(ell([0, -0.04, 0.02], [0.06, 0.05, 0.05], "#ff6a1a")),
   ];
   // focinho curto e cabeça larga: aperta pra trás o que passa da testa
   const z = (v: number) => (v < 0.06 ? v : 0.06 + (v - 0.06) * 0.76), P = (v: V3): V3 => [v[0] * 1.14, v[1] * 1.04, z(v[2])], aperta = (l: Prim[]): Prim[] => l.map((q) => (q.kind === "cone" ? { ...q, a: P(q.a), b: P(q.b), q: undefined } : q.kind === "box" ? { ...q, c: P(q.c), h: [q.h[0] * 1.14, q.h[1] * 1.04, q.h[2] * (q.c[2] > 0.1 ? 0.78 : 1)] as V3, m: undefined } : q.kind === "ell" ? { ...q, c: P(q.c), r: [q.r[0] * 1.1, q.r[1] * 1.04, q.r[2] * (q.c[2] > 0.1 ? 0.8 : 1)] as V3 } : q) as Prim);
@@ -353,32 +401,28 @@ function cabDragao(c: { m: string; l: string; d: string; eye: string }, o: { chi
 }
 // placas da barriga e do pescoço, espinhaço da nuca à garupa
 const couraca = (n: number, c: { l: string; m: string; d: string }, alto: number) => ({ y, L, W, H, cab, nuca }: { y: number; L: number; W: number; H: number; cab: V3; nuca: V3 }): Prim[] => {
-  const o: Prim[] = [], peito: V3 = [0, y - H * 0.3, L * 1.02], g = (t: number): V3 => { const a = entre([0, nuca[1] - H * 0.2, nuca[2] + W * 0.5], [0, cab[1] - 0.05, cab[2] + 0.02], t); return a; };
-  for (let i = 0; i < n; i++) { const a = g(i / (n - 1)), r = W * (0.62 - 0.26 * (i / n)); o.push(ell([0, a[1] - 0.02, a[2]], [r, 0.036, r * 0.55], i % 2 ? c.l : mistura(c.l, c.m, 0.3), 0.012)); }
-  for (let i = 0; i < 4; i++) o.push(ell([0, peito[1] + H * (0.1 + i * 0.26), peito[2] - i * 0.012], [W * (0.72 - i * 0.03), 0.042, W * 0.36], i % 2 ? c.l : mistura(c.l, c.m, 0.3), 0.014));
-  for (let i = 0; i < 7; i++) { const a = entre([0, nuca[1] + H * 0.36, nuca[2] - W * 0.42], [0, cab[1] + 0.09, cab[2] - 0.12], i / 6), h = alto * (0.65 + 0.35 * sin((i / 6) * PI)); o.push(cone(a, [0, a[1] + h * 0.8, a[2] - h * 0.75], h * 0.27, 0.004, i % 2 ? c.d : mistura(c.d, c.m, 0.5), 0.012)); }
-  for (let i = 0; i < 9; i++) { const z = L * 0.62 - i * L * 0.19, h = alto * (1.15 - abs(i - 3) * 0.08); o.push(cone([0, y + H * 0.95, z], [0, y + H * 1.0 + h, z - h * 0.7], h * 0.32, 0.005, i % 2 ? c.d : mistura(c.d, c.m, 0.5), 0.014)); }
+  const o: Prim[] = [], esp = mistura(c.d, "#000000", 0.2);
+  void n;
+  for (let i = 0; i < 6; i++) { const a = entre(nuca, cab, 0.08 + i * 0.155), t = i / 5, r = W * (0.72 - 0.26 * t); o.push(lamina([0, a[1] + r * 0.62, a[2] - r * 0.62 - 0.02], alto * (0.75 + 0.35 * sin(t * PI)), alto * 0.24, esp)); }
+  for (let i = 0; i < 8; i++) { const z = L * 0.5 - i * L * 0.21; o.push(lamina([0, y + H * (1.1 - 0.02 * i), z], alto * (1.2 - abs(i - 2) * 0.08), alto * 0.32, esp)); }
   return o;
 };
 function dracoCinza(): Def {
   const c = { m: "#6e6066", l: "#c89478", d: "#3a3238", eye: "#ffd04a" };
-  return dragao({ c, L: 0.5, W: 0.2, H: 0.19, leg: 0.42, lr: 0.085, neck: [0.36, 0.3, 0.135], hs: 1.16, asa: 1.35, rabo: 1.15, nr: 5, scale: 1.4, voxel: 0.0168, glow: "#2a0a00", mem: ["#9a4a34", "#5a2c2a"], placa: 0.14, chifre: "#b8a07a",
+  return dragao({ c, L: 0.5, W: 0.2, H: 0.19, leg: 0.48, lr: 0.085, neck: [0.36, 0.3, 0.135], hs: 1.16, asa: 1.35, rabo: 1.15, nr: 5, scale: 1.4, voxel: 0.0168, glow: "#2a0a00", mem: ["#9a4a34", "#5a2c2a"], placa: 0.14, chifre: "#b8a07a",
     extra: couraca(6, c, 0.12) }).d;
 }
 // ---- Dona Cinza: cinza em cima, brasa por baixo, a cara de quem não dorme há três anos
 function donaCinza(): Def {
   const c = { m: "#625a60", l: "#b88a70", d: "#2c262c", eye: "#ffb01e" }, r = dado(23), CZ = "#b4acae";
-  const { d, J, A, R } = dragao({ c, L: 0.68, W: 0.33, H: 0.31, leg: 0.54, lr: 0.15, neck: [0.5, 0.48, 0.2], hs: 1.62, asa: 2.15, rabo: 2.2, nr: 8, scale: 1.92, voxel: 0.025, glow: "#3a0e00", mem: ["#8a3428", "#481c1c"], placa: 0.25, peso: 1.8, chifre: "#a8957a", velho: true,
+  const { d, J, A, R } = dragao({ c, L: 0.68, W: 0.33, H: 0.31, leg: 0.7, lr: 0.148, neck: [0.5, 0.48, 0.2], hs: 1.62, asa: 2.15, rabo: 2.2, nr: 8, scale: 1.92, voxel: 0.025, glow: "#3a0e00", mem: ["#8a3428", "#481c1c"], placa: 0.25, peso: 1.8, chifre: "#a8957a", velho: true, brasa: true,
     extra: (q) => {
-      const { y, L, W, H, nuca, cab } = q, z = (t: number) => entre(nuca, cab, t);
+      const { y, L, W, H } = q;
       return [...couraca(8, c, 0.26)(q),
-        // brasa viva entre as placas da garganta, do peito e nos flancos: o que sobrou do fogo dela
-        ...[0.12, 0.3, 0.48, 0.66, 0.84].flatMap((t, i) => both((s) => { const a = z(t); return [paint(cone([W * (0.5 - t * 0.12) * s, a[1] - 0.03, a[2] + 0.1], [W * (0.3 - t * 0.06) * s, a[1] - 0.075, a[2] + 0.18], 0.017, 0.008, i % 2 ? BRC : "#ff7a24"))]; })),
-        ...[0, 1, 2, 3, 4].map((i) => paint(ell([(r() - 0.5) * W, y - H * 0.95, L * (0.5 - i * 0.22)], [W * 0.6, 0.05, 0.035], "#ff8a34"))),
         // cinza assentada no lombo e nos ombros
         ...Array.from({ length: 12 }, () => { const x = (r() * 2 - 1) * W * 0.7; return paint(ell([x, y + H * 1.02, L * (0.7 - r() * 1.4)], [0.07 + r() * 0.07, 0.1, 0.08 + r() * 0.08], CZ)); }),
-        // músculo do ombro, escama grossa em fileira e espinho no cotovelo da asa
-        ...both((s) => [ell([W * 0.86 * s, y + H * 0.22, L * 0.6], [W * 0.42, H * 0.72, L * 0.26], c.m, 0.05), ...[0, 1, 2].map((i) => cone([W * (1.0 - i * 0.1) * s, y + H * (0.72 + i * 0.14), L * (0.62 - i * 0.24)], [W * (1.35 - i * 0.1) * s, y + H * (1.2 + i * 0.12), L * (0.46 - i * 0.26)], 0.055, 0.005, c.d, 0.016))])];
+        // escamas grossas no ombro
+        ...both((s) => [0, 1, 2].map((i) => forma([[W * (0.9 - i * 0.12) * s, y + H * (0.55 + i * 0.2), L * (0.6 - i * 0.2), 0.05, 0.05, 0.05], [W * (1.22 - i * 0.12) * s, y + H * (0.85 + i * 0.2), L * (0.5 - i * 0.2), 0.035, 0.035, 0.035], [W * (1.36 - i * 0.12) * s, y + H * (1.2 + i * 0.16), L * (0.34 - i * 0.2), 0.005, 0.005, 0.005]], mistura(c.d, "#000000", 0.2), 0.016)))];
     } });
   const { pescoco: pc, nk2: n2, nk3: n3, mand } = J;
   const abre = (v: (w: number, s: number, t: number) => [number, number]) => (p: Pose, w: number, s: number) => { const k = w * (s > 0.7 ? 1 - sm((s - 0.7) / 0.3) : 1), [a, b] = v(w, s, p.t); asas(p.B, A, lerp(0.15, a, k), b * k); };

@@ -5,7 +5,7 @@ import type { V3 } from "./base";
 // bate na escultura), pra ele ser reconhecido de longe pela forma e não só pela cor.
 const { sin, cos, abs, PI } = Math;
 type Part = Prim[][]; // formas por osso
-const ends = (p: Prim): [V3, V3][] => (p.kind === "cone" ? [[p.a, [p.ra, p.ra, p.ra]], [p.b, [p.rb, p.rb, p.rb]]] : p.kind === "ring" ? [[p.c, [p.R + p.r, p.r, p.R + p.r]]] : p.kind === "saia" ? [[p.c, [p.r, p.len, p.r]]] : [[p.c, p.kind === "ell" ? p.r : p.h]]);
+const ends = (p: Prim): [V3, V3][] => (p.kind === "cone" ? [[p.a, [p.ra, p.ra, p.ra]], [p.b, [p.rb, p.rb, p.rb]]] : p.kind === "ring" ? [[p.c, [p.R + p.r, p.r, p.R + p.r]]] : p.kind === "saia" ? [[p.c, [p.r, p.len, p.r]]] : p.kind === "forma" ? p.pts.map((v): [V3, V3] => [[v[0], v[1], v[2]], [v[3], Math.max(v[4], v[5]), v[3]]]) : [[p.c, p.kind === "ell" ? p.r : p.h]]);
 
 class Kit {
   private lo: V3[] = [];

@@ -173,7 +173,7 @@ function shift(p: Prim, o: P3): Prim {
   const add = (v: P3): P3 => [v[0] + o[0], v[1] + o[1], v[2] + o[2]];
   if (p.kind === "cone") return { ...p, a: add(p.a), b: add(p.b) };
   if (p.kind === "box") return { ...p, c: add(p.c), m: undefined };
-  return { ...p, c: add(p.c) } as Prim;
+  return { ...p, c: add((p as { c: V3 }).c) } as Prim;
 }
 const addV = (a: P3, b: P3): P3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
