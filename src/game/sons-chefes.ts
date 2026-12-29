@@ -106,7 +106,7 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   farda: { sabrada: "corte*1.1^1.15 lamina-canta@.05*.4^1.1", estocada: "passo-corre*1.1 corte@.05*1.1^1.2", brinde: "agua-jorra*1.2^1.05 metal-cai@.06*.5^1.3", ordem: "homem-ataca*.6^.8 | metal-cai*1.1^1.1 metal@.03*.5^1.2", marcha: "pisada*1.1^1.1 pisada@.12*1^1.1 | metal*.8^.9 pedra@.03*.8", queixa: "corte*1.1^.95 agua-jorra@.05*.8 | corte*.9^1.1 agua-jorra@.04*.6^1.1" },
   "a-sede": { mao: "ar-pesado*1.2^.75 passo-terra@.04*1.2^.7", racha: "racha*1.2^.8 pedra@.04*.8^.8", aspira: "respira*1.6^.6 agua-jorra@.08*.9^.7", "bebe>": "respira*1.5^.8 chao@.05*.9^.8 pedrinha@.1*.8", sonhos: "coro*.7^.6 | passo-terra*1.4^.7 respira@.04*.7^.8", busca: "rajada*1.1^.7 respira@.06*1.1^.7", cheia: "agua-jorra*1.4^.65 | agua-jorra*1.2^.8 rajada@.04*.6^.8", seca: "racha*1.1^.7 | fogo-sopra*.9^.8 racha@.04*.8^.9" },
   "guarda-barro": { "": "vidro-quebra*1.1^0.52 pancada@.03*.9^.8" },
-  "carregador-barro": { "": "madeira*1.2^.7 vidro-quebra@.04*1.2^0.45 chao@.06*.7" },
+  "carregador-barro": { "": "madeira*1.2^.7 vidro-quebra@.04*1.2^0.45 chao@.06*.7", larga: "ar-pesado*1.1^.7 chao@.04*1.1^.7 vidro-quebra@.07*1.2^.45" },
   sedento: { "": "sopro*.9^.8 pega-pano@.03*1.1^.9" },
   canequinho: { "": "metal-cai*1^1.4 passo-corre@.02*1.1^1.4" },
   "agua-presa": { "": "agua-jorra*1.2^.95 bolha@.05*.9" },
