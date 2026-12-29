@@ -25,6 +25,7 @@ import { pecaDaClasse } from "../src/game/gear-classe";
 import { simbolo } from "../src/game/fx-heroi";
 import { CORTE_DE, RISCO, geometryOf } from "./fotos";
 import { totemGeo, totemGuerraGeo, trapGeo } from "../src/game/shots";
+import { FX, bisel, carregaFx, fundo, ladrilho, pincel, tinge } from "./pintura";
 ESCULTOR.agora = true;
 
 type Ctx = CanvasRenderingContext2D;
@@ -42,10 +43,10 @@ cam.layers.enableAll();
 function stage(o: { warm?: string; rim?: string } = {}) {
   const s = new THREE.Scene();
   s.position.x = FLAT;
-  const key = new THREE.DirectionalLight(o.warm ?? "#fff0d6", 2.7), rim = new THREE.DirectionalLight(o.rim ?? "#a8c8ff", 1.5);
+  const key = new THREE.DirectionalLight(o.warm ?? "#ffeccb", 3.3), rim = new THREE.DirectionalLight(o.rim ?? "#a8d0ff", 2.6);
   key.position.set(-5, 8, 7);
   rim.position.set(6, 3, -4);
-  s.add(new THREE.HemisphereLight("#dfe8ff", "#6a5440", 1.35), key, rim);
+  s.add(new THREE.HemisphereLight("#d4e0ff", "#5a4636", 1.05), key, rim);
   return s;
 }
 const cv = (w: number, h = w) => {
@@ -82,7 +83,7 @@ function inked(src: HTMLCanvasElement, w = 7, color = "#120a06") {
   x.drawImage(src, 0, 0);
   return c;
 }
-function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: number; pitch?: number } = {}) {
+function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: number; pitch?: number; dx?: number; dy?: number } = {}) {
   const s = stage(), m = new THREE.Mesh(g, mat);
   m.frustumCulled = false;
   mat.color.set(o.tint ?? "#ffffff");
@@ -90,13 +91,20 @@ function model(g: THREE.BufferGeometry, o: { pad?: number; tint?: string; yaw?: 
   const up = (m.position.y = 0.02 - g.boundingBox!.min.y); // apoiado no chão: abaixo dele a profundidade dos personagens (materials.ts) embaralha as faces
   const c = g.boundingBox!.getCenter(new THREE.Vector3()).add(new THREE.Vector3(FLAT, up, 0)), z = g.boundingBox!.getSize(new THREE.Vector3());
   s.add(m);
+  c.x += z.x * (o.dx ?? 0), c.y += z.y * (o.dy ?? 0);
   const out = snap(s, c, Math.max(z.x, z.y) * (o.pad ?? 1.16), o.yaw, o.pitch);
   mat.color.set("#ffffff");
   return out;
 }
 // espada e poção pequena ocupam menos do quadro: dá pra comparar tamanho batendo o olho
-const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /^(caldo|brasa|ensopado)/.test(id) ? 1.16 : /-p$/.test(id) ? 1.5 : /^hands/.test(id) ? 1.0 : 1.14);
+const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /^(caldo|brasa|ensopado)/.test(id) ? 1.16 : /-p$/.test(id) ? 1.5 : /^hands/.test(id) ? 1.1 : /^shoulders/.test(id) ? 1.06 : /^legs/.test(id) ? 1.04 : 1.1);
 
+// arma comprida: chega perto da cabeça dela (é ali que uma se distingue da outra); o resto sai do quadro
+const CABECA: Record<string, [zoom: number, anda: number]> = { greatsword: [0.86, 0.05], katana: [0.86, 0.05], sword: [0.92, 0.02], mace: [0.8, 0.1], axe: [0.74, 0.14], staff: [0.68, 0.18], crozier: [0.68, 0.18], wand: [0.86, 0.06], bow: [0.92, 0], crossbow: [0.94, 0], flute: [0.92, 0] };
+function objeto(id: string, suf = "") {
+  const g = geometryOf(id + suf)!, t = ITEM_TPL[id], [k, d] = (t?.weaponVisual && CABECA[t.weaponVisual.type]) ?? [1, 0];
+  return model(g, { pad: padOf(id) * k * (t?.weaponVisual && k === 1 ? 0.98 : 1) * (/^espada/.test(id) ? 0.84 : 1), dx: d, dy: d });
+}
 // marca do tier Médio no canto de baixo: dois riscos dourados
 function dois(x: Ctx) {
   x.save();
@@ -162,27 +170,7 @@ function atlas(list: [string, HTMLCanvasElement][], cell: number, cols: number) 
 }
 
 // ------------------------------------------------------------------ retratos
-function backdrop(x: Ctx, a: string, b: string) {
-  const g = x.createRadialGradient(PX * 0.42, PX * 0.34, 10, PX * 0.5, PX * 0.5, PX * 0.78);
-  g.addColorStop(0, a);
-  g.addColorStop(1, b);
-  x.fillStyle = g;
-  x.fillRect(0, 0, PX, PX);
-  // pinceladas largas
-  const r = new Rng(5);
-  for (let i = 0; i < 46; i++) {
-    x.globalAlpha = 0.05;
-    x.strokeStyle = i % 2 ? "#ffffff" : "#000000";
-    x.lineWidth = r.range(10, 34);
-    x.lineCap = "round";
-    const px = r.range(0, PX), py = r.range(0, PX), l = r.range(50, 150);
-    x.beginPath();
-    x.moveTo(px, py);
-    x.quadraticCurveTo(px + l * 0.5, py - l * 0.6, px + l, py - l * 0.7);
-    x.stroke();
-  }
-  x.globalAlpha = 1;
-}
+const backdrop = (x: Ctx, a: string, b: string) => fundo(x, PX, a, b);
 // foto vazia já foi publicada por engano: aqui ela para a ferramenta
 function cheia(im: HTMLCanvasElement) {
   const d = im.getContext("2d")!.getImageData(0, 0, PX, PX).data; let n = 0;
@@ -194,7 +182,7 @@ function framed(im: HTMLCanvasElement, a: string, b: string) {
   const [c, x] = cv(PX);
   backdrop(x, a, b);
   x.drawImage(inked(im, 4), 0, 0);
-  return c;
+  return bisel(pincel(c, 1));
 }
 const wp = (o: THREE.Object3D) => (o.updateWorldMatrix(true, false), o.getWorldPosition(new THREE.Vector3()));
 
@@ -294,19 +282,24 @@ function slash(x: Ctx, cx: number, cy: number, r: number, a0: number, a1: number
   };
   moon(1.25, col, 40, 0.55);
   moon(0.8, col, 16, 0.8);
-  moon(0.36, "#fffdf0", 8, 1);
+  moon(0.3, "#fffdf0", 6, 0.95);
+  const am = (a0 + a1) / 2;
+  x.globalAlpha = 0.5, x.translate(Math.cos(am) * r * 0.86, Math.sin(am) * r * 0.86), x.rotate(am), x.drawImage(tinge(FX.veu, col), -w * 1.6, -r * 0.7, w * 3.2, r * 1.4);
   x.restore();
 }
 function burst(x: Ctx, cx: number, cy: number, r: number, n: number, col: string, seed = 3, core = true) {
   const g = new Rng(seed);
   x.save();
   x.globalCompositeOperation = "lighter";
+  x.globalAlpha = 0.95;
+  const tam = r * 2.7;
+  x.translate(cx, cy), x.rotate(seed), x.drawImage(tinge(core ? FX.estouro : FX.halo, col), -tam / 2, -tam / 2, tam, tam), x.rotate(-seed), x.translate(-cx, -cy);
   x.shadowColor = col;
-  x.shadowBlur = 18;
-  for (let i = 0; i < n; i++) {
+  x.shadowBlur = 12;
+  for (let i = 0; i < n; i += 2) {
     const a = ((i + g.range(-0.25, 0.25)) / n) * 6.283, l = r * g.range(0.55, 1), w = g.range(0.03, 0.075);
     x.fillStyle = i % 3 ? col : "#fff6dc";
-    x.globalAlpha = 0.8;
+    x.globalAlpha = 0.45;
     x.beginPath();
     x.moveTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l);
     x.lineTo(cx + Math.cos(a + w * 3) * r * 0.16, cy + Math.sin(a + w * 3) * r * 0.16);
@@ -315,10 +308,10 @@ function burst(x: Ctx, cx: number, cy: number, r: number, n: number, col: string
   }
   if (core) {
     const q = x.createRadialGradient(cx, cy, 0, cx, cy, r * 0.5);
-    q.addColorStop(0, "#ffffff");
-    q.addColorStop(0.35, col);
+    q.addColorStop(0, "#fffdf2");
+    q.addColorStop(0.3, col);
     q.addColorStop(1, "#0000");
-    x.globalAlpha = 0.95;
+    x.globalAlpha = 0.7;
     x.fillStyle = q;
     x.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
@@ -330,9 +323,11 @@ function glow(x: Ctx, cx: number, cy: number, r: number, col: string, al = 0.8) 
   q.addColorStop(1, "#0000");
   x.save();
   x.globalCompositeOperation = "lighter";
-  x.globalAlpha = al;
+  x.globalAlpha = al * 0.8;
   x.fillStyle = q;
   x.fillRect(cx - r, cy - r, r * 2, r * 2);
+  x.globalAlpha = al * 0.7;
+  x.drawImage(tinge(FX.veu, col), cx - r * 1.15, cy - r * 1.15, r * 2.3, r * 2.3);
   x.restore();
 }
 const turned = (im: HTMLCanvasElement, a: number, k = 1, dx = 0, dy = 0) => {
@@ -423,7 +418,8 @@ function trail(x: Ctx, cx: number, cy: number, a: number, l: number, w: number, 
   x.rotate(a);
   x.globalCompositeOperation = "lighter";
   const g = new Rng(7);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 5; i++) { const o = g.range(-0.9, 0.9) * w, L = l * g.range(0.7, 1.15); x.save(), x.translate(-L * 0.5, o), x.rotate(Math.PI / 2), (x.globalAlpha = 0.9), x.drawImage(tinge(FX.risco, i % 2 ? col : "#fff4d8"), -w * 1.1, -L / 2, w * 2.2, L), x.restore(); }
+  for (let i = 0; i < 5; i++) {
     const o = g.range(-0.8, 0.8) * w, L = l * g.range(0.55, 1), q = x.createLinearGradient(0, 0, -L, 0);
     q.addColorStop(0, i % 3 ? col : "#fff4d8");
     q.addColorStop(1, "#0000");
@@ -833,6 +829,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   "leque-facas"(x) { backdrop(x, "#3e5a78", "#060c14"); glow(x, C, 330, 230, "#b8d4f4", 0.5); for (let i = 0; i < 5; i++) { x.save(); x.translate(C, 370); x.rotate((i - 2) * 0.42); simb(x, "adaga", 0, -205 - (i === 2 ? 16 : 0), 176, "#ffffff", "#8ab0dc"); x.restore(); } },
   areia(x) { backdrop(x, "#a87a3a", "#1c1004"); glow(x, C, C, 220, "#ffe0a0", 0.55); for (let i = 0; i < 70; i++) { const a = -0.55 + (i % 11) * 0.11, r = 60 + ((i * 53) % 270), k = 4 + ((i * 7) % 9); x.fillStyle = i % 3 ? "#e8c07a" : "#fff0c8"; x.beginPath(); x.arc(26 + Math.cos(a) * r, 300 + Math.sin(a - 0.35) * r, k, 0, 7); x.fill(); } simb(x, "olho", C + 40, C - 60, 210, "#fff8e8", "#d89a4a"); x.save(); x.strokeStyle = "#1c0c04"; x.lineWidth = 30; x.lineCap = "round"; x.beginPath(); x.moveTo(C - 50, 220); x.lineTo(C + 130, 44); x.stroke(); x.strokeStyle = "#ff6a3a"; x.lineWidth = 14; x.stroke(); x.restore(); },
   "passo-costas"(x) { backdrop(x, "#3a4a7a", "#060814"); glow(x, C, C, 210, "#9ab0e8", 0.5); for (const [a, b, r, o] of [[96, 260, 60, 0.5], [150, 292, 74, 0.6], [86, 190, 44, 0.4], [214, 300, 52, 0.5]] as const) { x.save(); x.globalAlpha = o; const g = x.createRadialGradient(a, b, 4, a, b, r); g.addColorStop(0, "#8a92b8"), g.addColorStop(1, "#8a92b800"); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); x.restore(); } slash(x, C - 10, C + 40, 150, Math.PI * 1.0, Math.PI * 1.92, 32, "#c8d8ff"); put(x, model(geometryOf("feet-couro20~a")!, { pad: 1.7 }), 6); },
+  cortina(x) { backdrop(x, "#5a4e78", "#0e0a18"); put(x, turned(person(CLASS_APPEARANCE.daggers, { head: "head-couro20", chest: "chest-couro20" }, { mood: "neutral", size: 0.78, dy: 0.05 }), 0, 1.05, 0, -10), 5); x.save(); for (const [i, a, b, t, g] of [[0, 96, 300, 300, 0.4], [2, 290, 292, 320, 2], [3, 190, 340, 380, 4], [1, 330, 190, 190, 1], [2, 50, 180, 180, 3]]) { x.save(), (x.globalAlpha = 0.92), x.translate(a, b), x.rotate(g), x.drawImage(tinge(i, i % 2 ? "#cfc6e2" : "#a498c0"), -t / 2, -t / 2, t, t), x.restore(); } x.restore(); },
   "corpo-mole"(x) { backdrop(x, "#2a7a6a", "#04140f"); glow(x, C, C, 220, "#b8f4e4", 0.5); for (let i = 0; i < 4; i++) slash(x, C + (i % 2 ? 18 : -18), 92 + i * 68, 130 - i * 6, i % 2 ? 0.2 : Math.PI + 0.2, i % 2 ? Math.PI - 0.2 : Math.PI * 2 - 0.2, 26, i % 2 ? "#ffffff" : "#8af0d8"); },
   gancho(x) { backdrop(x, "#7a5a34", "#140c04"); glow(x, C, C, 200, "#e8c898", 0.45); x.save(); x.lineCap = "round"; x.lineJoin = "round"; for (const [w, c0] of [[34, "#140a04"], [20, "#c8a06a"]] as const) { x.strokeStyle = c0; x.lineWidth = w; x.beginPath(); x.moveTo(24, 352); x.bezierCurveTo(120, 330, 90, 210, 190, 196); x.stroke(); } for (const [w, c0] of [[50, "#120c10"], [30, "#c8d0dc"]] as const) { x.strokeStyle = c0; x.lineWidth = w; x.beginPath(); x.moveTo(180, 206); x.lineTo(262, 118); x.moveTo(262, 118); x.bezierCurveTo(330, 60, 380, 170, 300, 214); x.moveTo(262, 118); x.bezierCurveTo(200, 40, 110, 70, 132, 138); x.stroke(); } x.restore(); },
   "por-um-triz"(x) { backdrop(x, "#a8862a", "#1a1204"); glow(x, C, C, 220, "#ffe89a", 0.6); simb(x, "brecha", C, C, 300, "#fffbe8", "#e8b030"); slash(x, 60, C + 150, 320, Math.PI * 1.42, Math.PI * 1.86, 26, "#ffffff"); burst(x, 296, 96, 60, 8, "#ffffff", 4); },
@@ -1522,12 +1519,15 @@ function pointers() {
 }
 
 const icones = {
+  // prova rápida: alguns ícones no tamanho do jogo e no dobro
+  so: [] as string[],
   async build(g: string): Promise<{ files: Record<string, string>; index?: unknown }> {
-    await loadSurfaces();
+    await loadSurfaces(), await carregaFx();
+    const so = (l: string[]) => (icones.so.length ? l.filter((q) => icones.so.includes(q)) : l);
     if (g === "itens") {
       const ids = [...new Set(Object.keys(ITEM_TPL).map(iconOf)), "ouro", ...Object.keys(RECURSO), ...(Object.keys(FERRAMENTA) as OficioId[]).flatMap((of) => FERRAMENTA[of].map((_, i) => `ferr-${of}-${i + 1}`))];
-      const a = atlas(ids.map((id) => {
-        const im = inked(model(geometryOf(id)!, { pad: padOf(id) }), 6), k = ITEM_TPL[id]?.engrave ?? (id.startsWith("bencao") ? "bencao" : id.startsWith("precisao") ? "acc" : null);
+      const a = atlas(so(ids).map((id) => {
+        const im = id === "ouro" ? inked(objeto(id), 6) : ladrilho(inked(objeto(id), 5), id), k = ITEM_TPL[id]?.engrave ?? (id.startsWith("bencao") ? "bencao" : id.startsWith("precisao") ? "acc" : null);
         if (k) rune(im.getContext("2d")!, k, ITEM_TPL[id]?.engrave ? RISCO[ENGRAVE[ITEM_TPL[id].engrave!]!.r] : undefined);
         if (id.endsWith("-medio")) dois(im.getContext("2d")!);
         return [id, im];
@@ -1538,15 +1538,15 @@ const icones = {
     if (g.startsWith("corte-")) {
       const cls = g.slice(6), suf = { paladino: "~p", clerigo: "~l", bardo: "~d", ladino: "~a" }[cls]!;
       const ids = Object.values(ITEM_TPL).filter((t) => t.kind === "armor" && (!t.classes || t.classes.includes(cls as "paladino")) && pecaDaClasse(CORTE_DE[suf], t.visual!) !== t.visual).map((t) => t.id);
-      const a = atlas(ids.map((id) => [id, inked(model(geometryOf(id + suf)!, { pad: padOf(id) }), 6)]), 104, 16);
+      const a = atlas(so(ids).map((id) => [id, ladrilho(inked(objeto(id, suf), 5), id)]), 104, 16);
       return { files: { [`${g}.webp`]: a.url }, index: a.index };
     }
     if (g === "golpes") {
-      const a = atlas(Object.entries(SPELL).map(([id, f]) => {
+      const a = atlas(so(Object.keys(SPELL)).map((id) => {
         const [c, x] = cv(PX);
-        f(x);
+        SPELL[id](x);
         vignette(x);
-        return [id, c];
+        return [id, bisel(pincel(c, 3))];
       }), 112, 6);
       return { files: { "golpes.webp": a.url }, index: a.index };
     }

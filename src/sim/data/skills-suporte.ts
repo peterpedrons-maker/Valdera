@@ -90,6 +90,7 @@ export const SUPORTE: Skill[] = [
   D.l("basica", 60, "rasteira", "Rasteira", "Derruba todos num arco à frente."),
   D.s("geral", 1, { id: "passo-costas", name: "Passo nas Costas", kind: "flank", mp: 10, cd: 12, range: 5, color: "#9ab0e0", desc: "Some da frente e aparece atrás do alvo, a até 5 quadrados. Ele leva 1,4 segundo pra se virar (chefe, a metade)." }),
   D.s("geral", 1, { id: "corpo-mole", name: "Corpo Mole", kind: "buff", mp: 12, cd: 24, dur: 4, val: [30, 50], valName: "Chance de desviar", color: "#b8f0e0", desc: "Por 4 segundos, {v} dos golpes passam no vazio." }),
+  D.s("geral", 10, { id: "cortina", name: "Cortina de Fumaça", kind: "buff", mp: 18, cd: 40, dur: 6, val: [40, 80], valName: "Dano do próximo golpe", color: "#b0a8c8", desc: "Estoura uma bomba de fumaça nos pés e some por 6 segundos: todo mundo larga você, e dá pra ir embora. Se for pra ficar, o primeiro golpe sai {v} mais forte, com o alvo desprevenido, e a fumaça acaba." }),
   D.s("geral", 30, { id: "gancho", name: "Gancho", kind: "hook", mp: 14, cd: 16, power: 0.8, range: 5, abre: 2, color: "#c8b090", desc: "Joga o gancho e puxa o alvo até você: {p} de dano e 2 brechas. Chefe não vem: quem vai é você." }),
   D.s("geral", 40, { id: "por-um-triz", name: "Por um Triz", kind: "buff", free: true, mp: 16, cd: 45, dur: 8, val: [10, 20], valName: "Vida recuperada", color: "#ffe28a", desc: "Nos próximos 8 segundos, o primeiro golpe que ia acertar passa de raspão: não causa dano, você recupera {v} da vida, e quem bateu fica com 5 brechas." }),
   // ---- Veneno: o que fica doendo

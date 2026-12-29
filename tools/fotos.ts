@@ -1,17 +1,18 @@
 import { pecaDaClasse } from "../src/game/gear-classe";
 import * as THREE from "three";
-import { buildPartPrims } from "../src/game/gear";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { CLASS_APPEARANCE, buildPartPrims } from "../src/game/gear";
 
 import { ITEM_TPL } from "../src/sim/data/items";
-import { shieldGeometry, weaponPhoto } from "../src/game/rig";
+import { HEAD_TOP_Y, P, shieldGeometry, weaponPhoto } from "../src/game/rig";
 import { ferramentaGeo } from "../src/game/coleta";
 import { RECURSO, type OficioId } from "../src/sim/data/oficios";
-import { box, carve, cone, ell, markShiny, paint, ring, sculpt, type Prim } from "../src/game/sculpt";
+import { box, carve, cone, ell, markShiny, mirrorPrim, paint, ring, sculpt, type Prim } from "../src/game/sculpt";
 
 // Modelos pros ícones: cada item é o PRÓPRIO modelo do jogo (a espada da mochila é a mesma que
 // aparece na mão); aqui também estão os objetos que só existem em ícone (pergaminho, mapa, livro…).
 
-const GOLD = "#e8b84a";
+const GOLD = "#e8b84a", OCO = "#1c1512";
 markShiny(1, GOLD);
 const N = (p: Prim[], vx = 0.013) => sculpt(p, vx, 0.3);
 const potion = (c: string, big: boolean) => {
@@ -192,8 +193,22 @@ export function geometryOf(id: string): THREE.BufferGeometry | null {
   if (t.visual) {
     const turn = { head: 0.5, chest: 0.35, shoulders: 0.6, hands: 0.9, legs: 0.5, feet: 0.9 }[t.slot as "head"] ?? 0.4;
     // o peito sai sem a saia: o enfeite pregado na barra dela ficaria solto no ar
-    const l = buildPartPrims(pal ? pecaDaClasse(pal, t.visual) : t.visual).filter((q) => t.slot !== "chest" || ("c" in q ? q.c[1] : "a" in q ? q.a[1] : 9) > 0.62);
-    const g = N(l, 0.0105).rotateY(turn);
+    const l: Prim[] = buildPartPrims(pal ? pecaDaClasse(pal, t.visual) : t.visual).filter((q) => t.slot !== "chest" || ("c" in q ? q.c[1] : "a" in q ? q.a[1] : 9) > 0.62);
+    // SÓ O ITEM na imagem: nem boneco, nem pele. O que era pele sai, e onde entraria a cabeça ou o pescoço a peça é oca, escura por dentro
+    const pele = new THREE.Color(CLASS_APPEARANCE.sword.skin), ehPele = (q: Prim) => { const c = new THREE.Color(q.color); return Math.hypot(c.r - pele.r, c.g - pele.g, c.b - pele.b) < 0.16; };
+    let veste = l.filter((q) => !ehPele(q));
+    if (!veste.length) veste = l;
+    if (t.slot === "head") { const y = HEAD_TOP_Y - 0.34; veste.push(carve(ell([0, y + 0.1, 0.03], [0.088, 0.1, 0.1], OCO), 0.012), carve(cone([0, y - 0.12, 0], [0, y + 0.1, 0.01], 0.08, 0.084, OCO, 0.01), 0.012)); }
+    if (t.slot === "chest") { const n = P("neck", 0, 0.02, 0); veste.push(carve(ell(n, [0.068, 0.075, 0.062], OCO), 0.012)); }
+    // ombreiras em par, viradas uma pra outra, como as botas
+    if (t.slot === "shoulders") {
+      const um = N(veste, 0.0105), dois = N(veste.map(mirrorPrim), 0.0105);
+      um.computeBoundingBox(); const c = um.boundingBox!, w = c.max.x - c.min.x, m = (c.max.x + c.min.x) / 2;
+      um.translate(-m, 0, 0).rotateY(m > 0 ? 0.55 : -0.55), dois.translate(m, 0, 0).rotateY(m > 0 ? -0.55 : 0.55);
+      const e = Math.sign(m) || 1; return mergeGeometries([um.translate(e * w * 0.47, 0, 0), dois.translate(-e * w * 0.47, w * 0.1, -w * 0.35)])!;
+    }
+    if (t.slot === "legs") { const q = P("thighL", 0, 0, 0), cor = veste.find((p) => !("sub" in p && p.sub))?.color ?? "#5a4636"; veste.unshift(ell([0, q[1] + 0.035, q[2]], [Math.abs(q[0]) + 0.082, 0.085, 0.098], cor, 0.05)), veste.push(ring([0, q[1] + 0.1, q[2]], Math.abs(q[0]) + 0.052, 0.02, "#4a2e1c", 0.004), box([0, q[1] + 0.1, q[2] + Math.abs(q[0]) + 0.058], [0.026, 0.022, 0.01], GOLD, 0.006)); }
+    const g = N(veste, 0.0105).rotateY(turn);
     return t.slot === "hands" ? g.rotateZ(2.45) : g; // luva na diagonal: enche o quadro
   }
   return null;

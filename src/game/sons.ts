@@ -219,6 +219,7 @@ const RECEITAS: Record<string, string> = {
   "leque-facas": "pano@.05*.6 flecha-passa@.17*.8^1.2 flecha-passa@.2*.7^1.35 flecha-passa@.23*.7^1.1 lamina@.18*.4^1.4",
   areia: "passo-terra@.07*1.5^.8 sopro@.17*.8^1.2 pedrinha@.22*.7",
   "passo-costas": "sopro@.02*.9^1.25 pano@.05*.7^1.2 passo-terra@.13*.7^1.2",
+  cortina: "couro@.04*.5 vidro-quebra@.2*.35^.8 vapor@.2*.8^.9 sopro@.24*.8^.8 pano@.34*.5",
   "corpo-mole": "pano@.1*.8 pano@.34*.7^1.1 couro@.55*.5",
   gancho: "ar-pesado@.08*.5^1.3 corda@.12*.9 corrente@.2*.5^1.2 couro@.3*.7",
   "por-um-triz": "lamina@.14*.5^1.3 lamina@.32*.5^1.45 pega-ferro@.54*.6^1.2",

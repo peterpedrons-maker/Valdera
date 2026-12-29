@@ -123,7 +123,7 @@ export const SKILLS: Skill[] = [
   later("misericordia", "Golpe de Misericórdia", "basica", 50, "Um golpe enorme, só em alvo com menos de 25% da vida."),
   later("varredura", "Varredura", "basica", 60, "Acerta os 3 quadrados da frente."),
   // ---------------------------------------------------------------- Guerreiro: gerais com o jeito da classe
-  { id: "investida", name: "Investida", cls: G, group: "geral", lv: 1, kind: "rush", mp: 12, cd: 8, power: 1.4, range: 5, stun: 1.4, color: "#ffd47f", desc: "Corre até o alvo, a até 5 quadrados, causa {p} de dano e atordoa por 1,4 segundo." },
+  { id: "investida", name: "Investida", cls: G, group: "geral", lv: 1, kind: "rush", mp: 12, cd: 8, power: 1.4, range: 5, stun: 1.4, color: "#ffd47f", desc: "Arranca até 5 quadrados, pra onde você apontar. Num inimigo: {p} de dano, e ele fica atordoado por 1,4 segundo. No chão vazio, só corre: serve pra chegar e serve pra sair." },
   { id: "grito", name: "Grito de Guerra", cls: G, group: "geral", lv: 1, kind: "buff", mp: 20, cd: 25, val: [15, 30], valName: "Dano a mais", dur: 12, color: "#ff7a4a", desc: "Você causa {v} a mais de dano por 12 segundos." },
   { id: "provocar", name: "Provocar", cls: G, group: "geral", lv: 30, kind: "curse", fx: "provoca", mp: 8, cd: 15, range: 6, val: [4, 8], unit: "s", valName: "Duração", color: "#ff6a4a", desc: "Desafia um inimigo a até 6 quadrados: por {v}, ele só ataca você. Quem atira de longe larga a distância e vem pra briga." },
   { id: "folego", name: "Segundo Fôlego", cls: G, group: "geral", lv: 40, kind: "buff", hot: "hp", mp: 25, cd: 90, dur: 4, val: [20, 35], valName: "Vida recuperada", color: "#9cffb0", desc: "Toma fôlego no meio da luta: recupera {v} da vida máxima em 4 segundos." },
@@ -163,7 +163,7 @@ export const SKILLS: Skill[] = [
   laterP("arco-luz", "Arco de Luz", "basica", 60, "Acerta os 3 quadrados da frente."),
   { id: "cura", name: "Luz Curativa", cls: P, group: "geral", lv: 1, kind: "heal", mp: 18, cd: 20, val: [16, 30], valName: "Vida recuperada", color: "#9cffb0", desc: "Recupera {v} da vida máxima." },
   { id: "escudo", name: "Escudo da Fé", cls: P, group: "geral", lv: 1, kind: "buff", mp: 22, cd: 30, val: [40, 60], valName: "Dano evitado", dur: 6, color: "#8fc8ff", desc: "Você recebe {v} menos dano por 6 segundos." },
-  { id: "avanco", name: "Avanço de Escudo", cls: P, group: "geral", lv: 30, kind: "rush", mp: 14, cd: 14, power: 1.3, range: 5, stun: 1, shield: true, color: "#cfe0ff", desc: "Corre atrás do escudo até um alvo a até 5 quadrados: {p} de dano, e ele fica atordoado por 1 segundo." },
+  { id: "avanco", name: "Avanço de Escudo", cls: P, group: "geral", lv: 10, kind: "rush", mp: 14, cd: 14, power: 1.3, range: 5, stun: 1, shield: true, color: "#cfe0ff", desc: "Corre 5 quadrados atrás do escudo, pra onde você apontar. Num inimigo: {p} de dano, e ele fica atordoado por 1 segundo. No chão vazio, só corre: serve pra chegar e serve pra sair." },
   { id: "voto", name: "Voto de Coragem", cls: P, group: "geral", lv: 40, kind: "buff", mp: 24, cd: 30, dur: 12, val: [12, 24], valName: "Dano a mais", color: "#ffd86a", desc: "Um juramento de espada erguida: você causa {v} a mais de dano por 12 segundos." },
   // ---------------------------------------------------------------- Cruzado
   { id: "julgamento", name: "Julgamento", cls: P, group: "cruzado", lv: 5, altLv: 15, kind: "bolt", mp: 14, cd: 7, power: 1.9, range: 5, color: "#fff0a0", desc: "Uma coluna de luz desce no alvo, a até 5 quadrados: {p} de dano." },

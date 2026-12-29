@@ -166,7 +166,7 @@ export type Ev =
   | { k: "dmg"; who: "me" | number; n: number; crit: boolean; miss: boolean; blocked: boolean; parry?: boolean; soaked?: number }
   | { k: "swing"; spell?: string }
   | { k: "heal"; n: number; small?: boolean; pot?: boolean } // pot: bebeu uma poção
-  | { k: "spell"; id: string; tiles: [number, number][] }
+  | { k: "spell"; id: string; tiles: [number, number][]; at?: [number, number] }
   | { k: "bite"; id: number }
   | { k: "shot"; id: number; t: number; kind: string; n?: number } // algo voa até o inimigo e chega em t segundos
   | { k: "burst"; id: string; x: number; z: number } // o golpe de área caiu
@@ -227,6 +227,11 @@ export interface SpotState extends Spot {
   due: boolean; // o próximo bando traz o líder
   boss: Mob | null;
 }
+// habilidades que tiram você da vista: ninguém persegue, ninguém percebe, até você bater ou o tempo acabar
+const SOME = new Set(["sumico", "cortina"]);
+export interface Mira { tipo: "area" | "corre" | "salta" | "some"; x: number; z: number; r: number; R: number; mob: Mob | null; ok: boolean }
+// que tipo de mira a habilidade tem (null = não se escolhe lugar)
+export const tipoMira = (s: { kind: string; range?: number }): Mira["tipo"] | null => (s.kind === "blast" || (s.kind === "ground" && s.range) ? "area" : s.kind === "leap" ? "salta" : s.kind === "blink" ? "some" : s.kind === "rush" ? "corre" : null);
 export class TileWorld {
   mobs: Mob[] = [];
   corpses: Corpse[] = [];
@@ -240,6 +245,7 @@ export class TileWorld {
   chan: { id: string; t: number; max: number; ponto?: Ponto } | null = null; // parado, usando algo que leva tempo (`ponto`: coletando)
   jaz: Jazidas; // pontos de coleta
   private queued: string | null = null;
+  private queuedAt: [number, number] | undefined;
   private taught = new Set<string>();
   potCd = 0;
   combatT = 0;
@@ -525,7 +531,37 @@ export class TileWorld {
   wait(id: string) {
     return Math.max(SKILL[id]?.free ? 0 : this.gcd, this.cds[id] ?? 0);
   }
-  cast(id: string) {
+  // ---------------------------------------------------------------- mira livre (REGRAS.md, "Mira livre")
+  // onde a habilidade cairia se fosse solta em (x, z): o lugar preso ao alcance e à vista, e o inimigo que ela pegaria numa corrida
+  mira(id: string, x: number, z: number): Mira | null {
+    const s = SKILL[id], me = this.me, tipo = s && tipoMira(s);
+    if (!tipo) return null;
+    const R = s.range!;
+    if (tipo === "corre") {
+      // em cima (ou do lado) de um inimigo, é investida nele. No chão vazio, é só a corrida: pra frente, pro lado ou pra fugir
+      const m = this.mobs.filter((q) => q.sim.state !== "dead" && !q.sim.hide && Math.hypot(q.x - x, q.z - z) <= 1.05 && cheb(q.x, q.z, me.x, me.z) <= R && this.sees(me.x, me.z, q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+      if (m) return { tipo, x: m.x, z: m.z, r: 0.6, R, mob: m, ok: true };
+    }
+    const to = this.reta(x, z, R, tipo);
+    return { tipo, x: to?.[0] ?? me.x, z: to?.[1] ?? me.z, r: tipo === "area" ? (s.r ?? 1) + 0.6 : tipo === "salta" ? 1.6 : 0.55, R, mob: null, ok: !!to };
+  }
+  // anda em linha reta até (x, z), sem passar do alcance nem de parede. Correndo, para antes de quem está no caminho; sumindo, atravessa
+  private reta(x: number, z: number, R: number, tipo: Mira["tipo"]): [number, number] | null {
+    const me = this.me, dx = x - me.x, dz = z - me.z, d = Math.max(Math.abs(dx), Math.abs(dz)), n = Math.min(R, Math.round(d));
+    let to: [number, number] | null = null, a = me.x, b = me.z;
+    if (tipo === "area" && n === 0) return [me.x, me.z];
+    for (let i = 1; i <= n; i++) {
+      const p = Math.round(me.x + (dx * i) / d), q = Math.round(me.z + (dz * i) / d);
+      if (this.map.blocked(p, q) || !this.open(a, b, p - a, q - b)) break;
+      if (tipo !== "area" && (this.map.portal?.(p, q) || this.map.casa?.(p, q))) break;
+      if (tipo === "area" || this.free(p, q)) to = [p, q];
+      else if (tipo === "corre") break;
+      (a = p), (b = q);
+    }
+    return to;
+  }
+  // `at`: o lugar escolhido (mira livre). Sem ele, vale o alvo marcado
+  cast(id: string, at?: [number, number]) {
     const s = SKILL[id], n = this.ch.skillLv(id), me = this.me;
     if (!s || !n || me.dead) return;
     const warn = (text: string) => this.events.push({ k: "warn", text });
@@ -535,10 +571,15 @@ export class TileWorld {
     if (this.st.root && (s.kind === "rush" || s.kind === "leap" || s.kind === "back" || s.kind === "plow" || s.kind === "flank")) return warn("Você está preso no lugar.");
     const wait = this.wait(id);
     if (wait > 0) {
-      if (wait <= 0.6) this.queued = id; // apertou um pouquinho antes: sai assim que puder
+      if (wait <= 0.6) (this.queued = id), (this.queuedAt = at); // apertou um pouquinho antes: sai assim que puder
       return;
     }
     this.queued = null;
+    const lugar = at && this.mira(id, ...at);
+    if (at && lugar && !lugar.ok) return warn("Não tem espaço pra isso.");
+    if (lugar?.mob) this.target = lugar.mob;
+    // correr sem alvo é fuga: não bate em ninguém e não prende você na luta
+    const livre = !!lugar && !lugar.mob, fuga = livre && s.kind === "rush";
     if (s.kind === "song") return this.song(s, n, warn);
     if (s.power && this.buff("pausa")) this.buffs = this.buffs.filter((b) => b.id !== "pausa"); // quem ataca volta a ser alvo
     if (s.kind === "channel") {
@@ -572,18 +613,36 @@ export class TileWorld {
     // Colheita: o que ainda ia doer, dói agora
     if (id === "colheita" && t) pw += t.dots.reduce((k, q) => k + q.power * Math.max(0, Math.floor(q.t)), 0) * (1 + v / 100);
     const far = s.kind === "flank" || s.kind === "hook" || s.kind === "blast" || s.kind === "leap" || s.kind === "curse" || (s.kind === "ground" && !!s.range);
-    if (far) {
+    if (far && !livre) {
       if (!t || t.sim.state === "dead") this.nextTarget(), (t = this.target);
       if (!t) return warn("Marque um alvo primeiro.");
       if (cheb(me.x, me.z, t.x, t.z) > s.range!) return warn("O alvo está longe demais.");
       if (!this.sees(me.x, me.z, t.x, t.z)) return warn("Não dá pra ver o alvo.");
     }
-    if (s.power && this.buff("sumico")) pw *= 1 + this.strike();
+    if (s.power && !fuga && this.escondido) pw *= 1 + this.strike();
     // Prender o Fôlego: tudo que sair desta habilidade é crítico certo
     const aimed = s.power && s.kind !== "ground" && s.kind !== "trap" ? this.buff("folego-arq") : undefined, had = [this.pendingHit.length, this.blasts.length, this.zoneFx.length];
     // frenesi: até 50% mais forte conforme a vida que falta
     if (id === "frenesi") pw *= 1 + 0.5 * (1 - this.ch.d.hp / this.ch.stats.hpMax);
-    if (far) {
+    if (fuga) {
+      const d = cheb(me.x, me.z, lugar!.x, lugar!.z);
+      this.stop(), this.face(me, lugar!.x, lugar!.z);
+      tiles.push([lugar!.x, lugar!.z]);
+      this.slide(me, lugar!.x, lugar!.z, 0.045 * d + 0.1);
+    } else if (far && livre) {
+      // no lugar escolhido: a área é em volta dele, com ou sem inimigo
+      const q = lugar!, k = s.kind === "ground" ? s.r ?? 1 : 1, d = cheb(me.x, me.z, q.x, q.z);
+      if (d) this.face(me, q.x, q.z);
+      me.atk = Math.max(me.atk, 0.6);
+      for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) if (!this.map.blocked(q.x + i, q.z + j)) tiles.push([q.x + i, q.z + j]);
+      if (s.kind === "ground") {
+        this.zoneFx.push({ x: q.x, z: q.z, t: s.dur!, tick: 0.5, power: pw, r: k, slow: s.slow ?? 0 });
+      } else if (s.kind === "leap") {
+        if (d) this.slide(me, q.x, q.z, 0.4);
+        this.stop();
+        this.blasts.push({ id, x: q.x, z: q.z, t: 0.4, power: pw, o: { slow: s.slow, skill: true, act } });
+      } else this.blasts.push({ id, x: q.x, z: q.z, t: s.delay ?? 0.26 + d * 0.045, power: pw, o: { root: s.root, skill: true, act, heal: id === "agua-benta" ? v : undefined } });
+    } else if (far) {
       const q = t!, area = () => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (!this.map.blocked(q.x + i, q.z + j)) tiles.push([q.x + i, q.z + j]); };
       this.face(me, q.x, q.z);
       me.atk = Math.max(me.atk, 0.6);
@@ -714,6 +773,7 @@ export class TileWorld {
         if (this.map.blocked(x, z) || this.map.portal?.(x, z)) break;
         if (this.free(x, z)) to = [x, z];
       }
+      if (lugar) to = [lugar.x, lugar.z]; // Passo Arcano: aparece onde você apontou
       if (!to) return warn("Não tem espaço pra isso.");
       tiles.push([me.x, me.z], to);
       if (s.slow) for (const m of this.mobs) if (m.angry && cheb(m.x, m.z, me.x, me.z) <= 1) m.slowT = Math.max(m.slowT, s.slow);
@@ -753,7 +813,7 @@ export class TileWorld {
       if (id === "pausa") { const b = this.buff("pausa")!; b.t = b.max = v; }
       if (id === "bis") for (const k of Object.keys(this.cds)) if (k !== "bis") this.cds[k] *= 1 - Math.min(90, v) / 100;
       if (id === "pele-urso") this.bear(v);
-      if (id === "sumico") {
+      if (SOME.has(id)) {
         for (const m of this.mobs) (m.angry = false), (m.path = []);
         this.combatT = 0;
       }
@@ -787,8 +847,8 @@ export class TileWorld {
     if (!s.free) this.gcd = GCD;
     if (s.kind === "blink") delete this.st.root;
     B.onCast(this, id);
-    if (s.power) this.combatT = 6, (this.contra = true);
-    this.events.push({ k: "spell", id, tiles });
+    if (s.power && !fuga) this.combatT = 6, (this.contra = true);
+    this.events.push({ k: "spell", id, tiles, at: livre ? [lugar!.x, lugar!.z] : undefined });
   }
   // ---------------------------------------------------------------- as brechas do Ladino
   // desprevenido: de costas, atordoado, ainda se virando, ou nem viu você
@@ -898,10 +958,14 @@ export class TileWorld {
     if (b) this.buffs = this.buffs.filter((q) => q !== b);
     return b?.v;
   }
-  // Sumiço: o golpe que sai das sombras gasta o efeito
+  // fora da vista de todo mundo (Sumiço da Caçadora, Cortina de Fumaça do Ladino)
+  get escondido() {
+    return this.buffs.some((b) => SOME.has(b.id));
+  }
+  // o golpe que sai das sombras gasta o efeito
   private strike() {
-    const v = this.val("sumico");
-    this.buffs = this.buffs.filter((b) => b.id !== "sumico");
+    const v = [...SOME].reduce((k, id) => Math.max(k, this.buff(id) ? this.val(id) : 0), 0);
+    this.buffs = this.buffs.filter((b) => !SOME.has(b.id));
     return v;
   }
   // Pele de Urso: mais vida máxima enquanto dura (a vida que veio junto não some de uma vez)
@@ -1240,7 +1304,7 @@ export class TileWorld {
   }
   // de quão longe percebe o jogador: bicho do começo só de perto, e fraco demais nem se mete
   private notice(m: Mob) {
-    if (this.buff("sumico")) return 0;
+    if (this.escondido) return 0;
     const t = m.sim.tpl.t;
     if (m.zone === -2) return t?.calm ?? 7; // Campo de Prova
     if (t?.calm) return t.calm;
@@ -1746,7 +1810,7 @@ export class TileWorld {
       if (SKILL[b.id].hot === "hp") this.heal(b.v / b.max / 100, true);
       else ch.d.mp = Math.min(ch.stats.mpMax, ch.d.mp + (ch.stats.mpMax * b.v) / b.max / 100);
     }
-    if (this.queued && this.wait(this.queued) <= 0) this.cast(this.queued);
+    if (this.queued && this.wait(this.queued) <= 0) this.cast(this.queued, this.queuedAt);
     this.channel(dt);
     ch.regen(dt * 0.8 * (this.chan?.id === "descansar" ? 3 : 1), this.combatT > 0);
     if (this.combatT > 0 && ch.passive("concentracao")) ch.d.mp = Math.min(ch.stats.mpMax, ch.d.mp + ch.stats.mpRegen * 0.4 * dt * (skillVal(SKILL.concentracao, ch.trainLv("concentracao")) / 100));
@@ -1818,7 +1882,7 @@ export class TileWorld {
       this.events.push({ k: "swing" });
       const fly = R > 1 ? 0.26 + d * 0.05 : 0.24;
       if (R > 1) this.events.push({ k: "shot", id: q.id, t: fly, kind: "auto" });
-      this.pendingHit.push({ mob: q, t: fly, power: this.buff("sumico") ? 1 + this.strike() : 1, auto: true, act: { done: false }, crit: this.aim() });
+      this.pendingHit.push({ mob: q, t: fly, power: this.escondido ? 1 + this.strike() : 1, auto: true, act: { done: false }, crit: this.aim() });
     }
     // familiar: atira no alvo de quem o chamou
     if (this.buff("familiar") && q && (this.famT -= dt) <= 0 && this.combatT > 0 && d <= 7 && this.sees(m.x, m.z, q.x, q.z)) {

@@ -56,8 +56,9 @@ hr { width: 100%; height: 12px; margin: 6px 0; border: 0; background: url(@/asse
 .slot > .icon { width: 82%; height: 82%; }
 .slot > b { position: absolute; right: 6px; bottom: 3px; font: 800 14px/1 var(--sans); text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px #000; }
 .slot > small { font-size: 11px; line-height: 1; color: #837866; text-align: center; max-width: 38px; }
-.slot .grade { position: absolute; inset: 5px; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--g) 46%, #0000), color-mix(in srgb, var(--g) 10%, #0000) 72%); box-shadow: inset 0 0 0 1.5px var(--g); }
-.slot .grade + .icon { position: relative; }
+/* a cor da raridade é moldura por cima do ícone (que agora tem fundo pintado) */
+.slot .grade { position: absolute; inset: 9%; z-index: 1; pointer-events: none; border-radius: 2px; box-shadow: inset 0 0 0 2px var(--g), inset 0 0 10px 2px color-mix(in srgb, var(--g) 70%, #0000); }
+.slot > b, .slot > u { z-index: 2; }
 button.slot:hover, .slot.sel { background-image: url(@/assets/ui/encaixe-on.webp); }
 button.slot:hover > .icon { filter: brightness(1.14); }
 .slot.off > .icon { opacity: 0.5; filter: grayscale(0.4); }

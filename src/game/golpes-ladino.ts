@@ -83,6 +83,15 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
       fx.em(0.05, () => { const d = a.clone().sub(p); if (d.lengthSq() > 0.1) for (const [y, w] of [[0.35, 0.1], [0.75, 0.22], [1.2, 0.12]]) fx.lanca(alto(p, y), d, y === 0.75 ? LUAR : c, d.length(), w, 0.26); });
       fx.em(0.07, () => (some(a, 10), V.ring(a, 1.1, 0.25, c, 0.2), fx.lua(a, rnd() * 6.28, c, { r: 0.95, de: -140, ate: 140, tilt: 0, y: 0.6, larg: 0.24, dur: 0.28 }), fx.lua(a, rnd() * 6.28, LUAR, { r: 0.75, de: -120, ate: 120, tilt: 0, y: 1.25, larg: 0.16, dur: 0.24 }), V.light(alto(a, 1), c, 2.4, 0.3, 5)));
     },
+    // a bomba estoura entre os pés: rolo de fumaça que abre rente ao chão, sobe e fica parado ali enquanto ele já foi
+    cortina: ({ p, c }) => {
+      fx.em(0.2, () => {
+        V.impact(alto(p, 0.15), false, "#e8e0ff"), V.ring(p, 2.2, 0.5, c, 0.3);
+        for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283, k = 0.3 + rnd() * 0.5; V.puff({ pos: v(p.x + cos(a) * k, 0.2 + rnd() * 0.3, p.z + sin(a) * k), vel: v(cos(a) * (2.4 + rnd()), 0.5 + rnd() * 0.8, sin(a) * (2.4 + rnd())), color: i % 3 ? "#cfc8dc" : "#a89ec0", color2: "#8c84a0", life: 1.5 + rnd() * 0.8, size: 34 + rnd() * 14, drag: 2.6, fumo: true }); }
+        for (let i = 0; i < 10; i++) V.puff({ pos: v(p.x + (rnd() - 0.5) * 0.8, 0.5 + rnd() * 0.9, p.z + (rnd() - 0.5) * 0.6), vel: v(0, 0.6 + rnd() * 0.5, 0), color: "#ddd6ea", color2: "#9a92b0", life: 1.7 + rnd() * 0.7, size: 40 + rnd() * 12, drag: 1.4, fumo: true });
+      });
+      for (let i = 1; i < 6; i++) fx.em(0.2 + i * 0.22, () => { for (let k = 0; k < 4; k++) { const a = rnd() * 6.283, d = 0.6 + rnd() * 1.2; V.puff({ pos: v(p.x + cos(a) * d, 0.25, p.z + sin(a) * d), vel: v(cos(a) * 0.4, 0.4, sin(a) * 0.4), color: "#bdb4d0", color2: "#8c84a0", life: 1.1, size: 28, drag: 1.2, fumo: true }); } });
+    },
     "corpo-mole": ({ me, c }) => { for (let i = 0; i < 4; i++) fx.em(0.1 + i * 0.16, () => (fx.lua(me, rnd() * 6.28, c, { r: 0.85, de: -70, ate: 70, tilt: 0, y: 0.5 + i * 0.32, larg: 0.13, dur: 0.36, follow: me }), fx.sobe(me, c, 4, 0.55, 1))); },
     // corda de verdade: vai esticada, prende e volta trazendo o alvo
     gancho: ({ me, a, c }) => {

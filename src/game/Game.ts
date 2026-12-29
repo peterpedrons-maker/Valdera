@@ -21,7 +21,7 @@ import { Rng } from "../sim/rng";
 import * as F from "../sim/data/brejo";
 import { terrainH } from "../sim/terrain";
 import { flood } from "../sim/collision";
-import { GCD, TileWorld, cheb, type Corpse, type Ev, type EvColeta, type Mob } from "../sim/tiles";
+import { GCD, TileWorld, cheb, tipoMira, type Corpse, type Ev, type EvColeta, type Mob } from "../sim/tiles";
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { GOLPE, aqueceChefe, daClasse, golpeDeChefe, sfx, som, toca, unlockAudio } from "./audio";
@@ -34,6 +34,7 @@ import { caveScene, forgetCaves, type CaveScene } from "./cave";
 import { CreatureView, isCreature, prebuild } from "./creature";
 import { GolpesFx } from "./golpes-fx";
 import { MecFx } from "./mec-fx";
+import { MiraFx } from "./mira";
 import { novaLeva } from "./escultor";
 import { PersonView, isPessoa, prebuildPessoa } from "./pessoas";
 import { Ground, ILLS, ills } from "./perigo";
@@ -240,6 +241,7 @@ export class Game {
   private warnT = 0;
   private banner = { text: "", sub: "", t: 99 };
   private mecFx!: MecFx;
+  private miraFx!: MiraFx;
   private mecConta = 9;
   private emote = { text: "", t: 99 };
   private area = "";
@@ -351,7 +353,7 @@ export class Game {
     this.world = new TileWorld(this.ch, { blocked, portal, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, new Rng(Date.now() >>> 0), data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z, this.casas.andar));
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.shots.origem = (id) => this.cena.saida(id);
-    this.golpes = new GolpesFx(this.scene, this.vfx), (this.mecFx = new MecFx(this.scene, this.vfx, this.golpes));
+    this.golpes = new GolpesFx(this.scene, this.vfx), (this.mecFx = new MecFx(this.scene, this.vfx, this.golpes)), (this.miraFx = new MiraFx(this.scene));
     this.golpes.chao = (x, z) => CHAO[piso(x, z, this.region, FLOORS[floorAt(x, z)] ?? null)];
     this.avisos = new Avisos(this.scene);
     this.golpes.lotado = () => this.avisos.tem;
@@ -408,13 +410,13 @@ export class Game {
       if (e.repeat) return;
       if (this.voo.ativo) return;
       const n = /^Digit(\d)$/.exec(e.code);
-      if (n && !e.ctrlKey && !e.metaKey && !e.altKey) this.hotkey(((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0));
+      if (n && !e.ctrlKey && !e.metaKey && !e.altKey) this.hotkey(((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0), e.code);
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
       if (e.code === "KeyF") this.world.follow = !this.world.follow;
       if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
     });
-    on(window, "keyup", (e: KeyboardEvent) => this.keys.delete(e.code));
-    on(window, "blur", () => this.keys.clear());
+    on(window, "keyup", (e: KeyboardEvent) => (this.keys.delete(e.code), this.mirando?.tecla === e.code && this.solta()));
+    on(window, "blur", () => (this.keys.clear(), (this.mirando = null)));
     const at = (e: PointerEvent) => {
       const r = this.canvas.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top] as const;
@@ -422,6 +424,14 @@ export class Game {
     on(this.canvas, "pointerdown", (e: PointerEvent) => {
       unlockAudio();
       const [x, y] = at(e);
+      if (this.mirando) {
+        // mirando: o clique (ou o dedo) escolhe o lugar; botão direito desiste
+        if (e.button === 2) return void (this.mirando = null);
+        this.ptr = { x, y, down: false, t: 0, moved: false };
+        this.solta();
+        if (e.pointerType === "touch") this.ptr = null;
+        return;
+      }
       this.ptr = { x, y, down: true, t: 0, moved: false };
       (document.activeElement as HTMLElement)?.blur?.();
       this.click(x, y);
@@ -447,6 +457,7 @@ export class Game {
     this.rowsT = THREE.MathUtils.clamp(this.rowsT * (1 + d * 0.1), 7.5, 17);
   }
   escape() {
+    if (this.mirando) return void (this.mirando = null);
     this.world.stop();
     this.world.target = null;
     this.corpse = null;
@@ -455,10 +466,45 @@ export class Game {
   dropTarget() {
     this.world.target = null;
   }
-  hotkey(i: number) {
+  // ---- mira livre (REGRAS.md): na tecla, segurar mostra onde vai cair e soltar dispara ali (um toque rápido já sai no cursor). Clicando
+  // na barra, ou no celular, o próximo toque no chão é que escolhe; tocar de novo na habilidade solta no alvo
+  private mirando: { id: string; tecla: string | null } | null = null;
+  hotkey(i: number, tecla: string | null = null) {
     if (this.voo.ativo) return;
     const ref = this.ch.d.bar[i];
-    if (ref) ref[0] === "s" ? this.world.cast(ref.slice(2)) : this.world.potion(ref.slice(2));
+    if (!ref) return;
+    if (ref[0] !== "s") return void this.world.potion(ref.slice(2));
+    const id = ref.slice(2), s = SKILL[id], W = this.world, era = this.mirando;
+    this.mirando = null;
+    if (!s || !tipoMira(s) || W.me.dead || !this.ch.skillLv(id)) return W.cast(id);
+    if (era?.id === id && !tecla) return W.cast(id, this.semCursor(id)); // segundo toque: no alvo (ou logo à frente)
+    if (tecla && !this.ptr) return W.cast(id, this.semCursor(id));
+    if (W.wait(id) > 0.6 || this.ch.d.mp < skillMp(s, this.ch.skillLv(id))) return W.cast(id); // ela mesma diz por que não dá
+    this.mirando = { id, tecla };
+  }
+  // sem mouse: no alvo marcado, se ele alcança; senão, à frente de quem usa
+  private semCursor(id: string): [number, number] | undefined {
+    const W = this.world, t = W.target, me = W.me, R = SKILL[id].range ?? 1;
+    if (t && t.sim.state !== "dead" && cheb(t.x, t.z, me.x, me.z) <= R && SKILL[id].kind !== "blink") return undefined;
+    return [Math.round(me.x + Math.sin(me.facing) * R), Math.round(me.z + Math.cos(me.facing) * R)];
+  }
+  // o lugar debaixo do cursor (em cima de um inimigo, é ele)
+  private sobCursor(): [number, number] | undefined {
+    if (!this.ptr) return this.mirando ? this.semCursor(this.mirando.id) ?? (this.world.target ? [this.world.target.x, this.world.target.z] : undefined) : undefined;
+    const { hit, tile } = this.pick(this.ptr.x, this.ptr.y), m = hit?.kind === "mob" ? this.world.mobs.find((q) => q.id === hit.id) : null;
+    return m ? [m.x, m.z] : tile;
+  }
+  private solta() {
+    const q = this.mirando, at = this.sobCursor();
+    this.mirando = null;
+    if (!q) return;
+    // corrida com alvo marcado e o cursor pro lado dele: é nele
+    const W = this.world, t = W.target, me = W.me;
+    if (at && SKILL[q.id].kind === "rush" && t && t.sim.state !== "dead" && cheb(t.x, t.z, me.x, me.z) <= SKILL[q.id].range!) {
+      const a = Math.atan2(at[0] - me.x, at[1] - me.z) - Math.atan2(t.x - me.x, t.z - me.z);
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.6) return W.cast(q.id);
+    }
+    W.cast(q.id, at);
   }
   setBar(i: number, ref: string | null) {
     this.ch.setBar(i, ref);
@@ -987,7 +1033,7 @@ export class Game {
     } else if (e.k === "swing") {
       this.hero.swing(), this.cena.automatico();
       som("auto-" + this.hero.weapon);
-    } else if (e.k === "spell") this.castFx(e.id, e.tiles);
+    } else if (e.k === "spell") this.castFx(e.id, e.tiles, e.at);
     else if (e.k === "riposte") {
       const m = W.mobs.find((q) => q.id === e.id);
       if (!m) return;
@@ -1281,14 +1327,14 @@ export class Game {
   }
 
   // a cena de cada habilidade (luz, poeira, símbolo e som) está em golpes-heroi.ts; o gesto, nos coreo-*.ts
-  private castFx(id: string, tiles: [number, number][]) {
+  private castFx(id: string, tiles: [number, number][], at?: [number, number]) {
     const s = SKILL[id], m = this.world.me, t = this.world.target, q = tiles.map(([x, z]) => new THREE.Vector3(x, 0, z));
     // investida: o corpo chega junto com a pancada, longa ou curta
     this.hero.swing(id, s.kind === "rush" ? THREE.MathUtils.clamp(0.21 / Math.max(0.1, m.dur), 0.65, 1.4) : s.kind === "plow" ? THREE.MathUtils.clamp(0.38 / Math.max(0.12, m.dur), 0.9, 1.6) : 1);
     this.say(`Você usou ${s.name}.`, s.color);
     this.bubble = { text: s.name + "!", t: 1.4 };
-    const alvo = t && (s.range ?? 0) > 1 && s.kind !== "line" && s.kind !== "cone" ? new THREE.Vector3(t.x, 0, t.z) : null;
-    this.cena.usa(id, q, this.pos, m.facing, alvo, t ? () => t.pos as THREE.Vector3 : undefined);
+    const alvo = at ? new THREE.Vector3(at[0], 0, at[1]) : t && (s.range ?? 0) > 1 && s.kind !== "line" && s.kind !== "cone" ? new THREE.Vector3(t.x, 0, t.z) : null;
+    this.cena.usa(id, q, this.pos, m.facing, alvo, t && !at ? () => t.pos as THREE.Vector3 : undefined);
     const p = alvo ?? q[0], d = p ? Math.max(Math.abs(p.x - m.x), Math.abs(p.z - m.z)) : 1;
     if (s.kind === "blast" || s.kind === "leap") this.shots.lob(id, p, s.delay ?? 0.26 + d * 0.045);
     else if (id === "perfurante" || id === "orbe") this.shots.line(id, q, s.pace ?? 0.05);
@@ -1818,7 +1864,8 @@ export class Game {
     }
     this.colheita.update(dt, this.casas.dentro ? [] : W.jaz.pontos, ex0, ez0, (x, z) => this.naVista(x, z, 1.5));
     this.nomeColeta();
-    this.hero.ghost(!!W.buff("sumico"));
+    this.hero.ghost(W.escondido);
+    this.miraFx.update(dt, W.me.dead ? (this.mirando = null) : this.mirando, this.mirando && this.sobCursor(), W, p);
     if (!W.me.dead && this.ch.d.cls === "barbaro") this.cena.fervendo(this.head(p, 1.5), W.mec.n / 100, dt);
     if (!W.me.dead) for (const b of W.buffs) SKILL[b.id]?.kind === "song" ? this.cena.cancao(b.id, p, dt, b.id !== W.cancao, W.combatT > 0) : this.cena.aura(b.id, p, dt);
     // monstros: o modelo só existe perto da vista
