@@ -207,4 +207,6 @@ export const sfx = {
   passo: (piso: Piso, v = 1, onde?: Lugar) => toca("passo-" + piso, onde, v),
   baque: (tam: number, v: number, onde?: Lugar) => toca("pisada", onde, v, tam > 1 ? 1 : 1.3),
   papel: () => toca("papel"),
+  // gente: convite que chega, alguém que entra ou sai, ouro que muda de mão, barraca que fecha, o dado e o recado no ouvido
+  social: (q: "convite" | "entrou" | "saiu" | "moeda" | "fecha" | "dado" | "carta") => !cedo("social-" + q, 0.2) && toca({ convite: "papel sino@.05*.25^.8", entrou: "tambor*.5^1.1 tambor@.16*.6^1.25", saiu: "tambor*.4^.8", moeda: "moeda moeda@.09*.7", fecha: "madeira*.6 pano@.08", dado: "madeira*.4^1.5 madeira@.09*.35^1.7 madeira@.2*.3^1.6", carta: "papel*.8^1.2" }[q]),
 };

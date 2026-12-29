@@ -140,6 +140,31 @@ export class Overlay {
     if (t && t.el.textContent !== text) t.el.textContent = text;
   }
 
+  // outro jogador: nome, guilda, vida, o que ele diz e a placa da barraca
+  private gente = new Map<string, { el: HTMLDivElement; pos: THREE.Vector3; chave: string; hp: HTMLElement; vis: boolean }>();
+  pessoa(id: string, p: THREE.Vector3, top: number, vis: boolean, q: { nome: string; guilda: string; fala: string; banca: string; hp: number; tom: string }) {
+    let g = this.gente.get(id);
+    if (!g) {
+      const el = document.createElement("div");
+      el.innerHTML = '<p></p><b></b><span></span><em></em><i><u></u></i>';
+      this.root.appendChild(el);
+      this.gente.set(id, (g = { el, pos: new THREE.Vector3(), chave: "", hp: el.querySelector("u")!, vis: true }));
+    }
+    const [hy, hz] = headAt(p.z, top);
+    g.pos.set(p.x, hy + p.y, hz);
+    const k = [q.nome, q.guilda, q.fala, q.banca, q.tom].join("|");
+    if (g.chave !== k) {
+      const f = (s: string, t: string) => (g!.el.querySelector(s)!.textContent = t);
+      (g.chave = k), (g.el.className = `outro-tag ${q.tom}`), f("p", q.fala), f("b", q.banca), f("span", q.nome), f("em", q.guilda && `<${q.guilda}>`);
+    }
+    g.hp.style.width = `${q.hp * 100}%`;
+    if (g.vis !== vis) (g.vis = vis), (g.el.style.display = vis ? "" : "none");
+  }
+  tiraPessoa(id: string) {
+    this.gente.get(id)?.el.remove();
+    this.gente.delete(id);
+  }
+
   // nome, vida e mana do jogador, com a fala por cima
   private me: { el: HTMLDivElement; hp: HTMLElement; mp: HTMLElement; say: HTMLElement; name: HTMLElement; pos: THREE.Vector3 } | null = null;
   hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false) {
@@ -178,6 +203,7 @@ export class Overlay {
   update(dt: number, camera: THREE.Camera, w: number, h: number) {
     for (const b of this.bars.values()) if (b.shown) this.place(b.el, b.pos, camera, w, h);
     if (this.me) this.place(this.me.el, this.me.pos, camera, w, h);
+    for (const g of this.gente.values()) if (g.vis) this.place(g.el, g.pos, camera, w, h);
     for (const t of this.tags.values()) if (t.shown) this.place(t.el, t.pos, camera, w, h);
     for (const n of this.nums) {
       if (!n.alive) continue;

@@ -77,6 +77,8 @@ import { Casas } from "./casas";
 import { desmonta, PINCEL, tudo } from "./mapa";
 import { Nuvem } from "./nuvem";
 import { Cavalgada } from "./montada";
+import { Social } from "./social";
+import type { Canal, Pedido, Visao } from "../sim/social/tipos";
 import { Voo } from "./voo";
 import { TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
@@ -91,7 +93,7 @@ const FOV = 9; // teleobjetiva de longe: quase sem perspectiva, como um mapa de 
 const SUN_OFFSET = new THREE.Vector3(15, 17, 9);
 const CAVE_SUN = new THREE.Vector3(7, 20, 9); // na caverna é só um claro fraco de cima, pra dar volume
 // ponteiro do mouse: diz o que o clique vai fazer
-const CURSOR = { walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, npc: `url(${conversa}) 6 34, pointer`, ponto: `url(${coleta}) 6 6, pointer`, stairs: `url(${escada}) 20 34, pointer` };
+const CURSOR = { walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, outro: `url(${conversa}) 6 34, pointer`, npc: `url(${conversa}) 6 34, pointer`, ponto: `url(${coleta}) 6 6, pointer`, stairs: `url(${escada}) 20 34, pointer` };
 const DAY = 14 * 60; // segundos de um dia inteiro
 
 export interface LogLine {
@@ -99,7 +101,8 @@ export interface LogLine {
   time: string;
   text: string;
   color: string;
-  ch: "local" | "combate";
+  ch: "combate" | Canal;
+  de?: string; // quem falou: clicar no nome abre o menu dele
 }
 export interface Hud {
   name: string;
@@ -147,6 +150,7 @@ export interface Hud {
   fade: number;
   nota: { titulo: string; texto: string } | null; // o que dá pra ler aqui do lado
   voando: boolean; // no grifo: a tela fica limpa
+  social: Visao; espera: number; alvoJog: string | null; ensaio: boolean; prova: boolean;
   montaria: { tem: string[]; usa: string | null; montado: string | null };
   viagem: string | null; // montando o mapa novo (nome dele)
   mapa: Mapa;
@@ -180,7 +184,7 @@ const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).
 // habilidades em que a arma corta o ar: só nelas (e no golpe comum) a lâmina deixa rastro
 const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada".split(" "));
 
-type Alvo = "mob" | "npc" | "corpse" | "ponto";
+type Alvo = "mob" | "npc" | "corpse" | "ponto" | "outro";
 const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
 // de que cor o chão quebra, conforme o que se pisa ali
 const CHAO = { capim: "capim", terra: "terra", pedra: "pedra", madeira: "madeira", agua: "terra", folhas: "capim", palha: "areia" } as const;
@@ -215,6 +219,7 @@ export class Game {
   private casas: Casas; // as casas em que se entra
   private nuvem = new Nuvem();
   private foco = new THREE.Vector3(); // de quem se olha: o personagem, ou o ponto debaixo de quem voa
+  social!: Social;
   private montada: Cavalgada; // o cavalo de quem joga
   private voo: Voo; // o grifo do poleiro, e quem viaja nele
   private noTerreo: (x: number, z: number) => boolean = () => true; // quadrado fechado no mapa de sempre, sem contar andar de cima
@@ -371,6 +376,11 @@ export class Game {
     this.cena.prepara((g) => void this.aquecer.add(g));
     { const n = this.nuvem.mesh.clone(); (n.visible = true), this.aquecer.add(n); } // o programa da nuvem fica pronto na tela de carregar
     this.ground = new Ground(this.scene, this.vfx, this.world);
+    this.social = new Social({
+      ch: this.ch, W: this.world, cena: this.scene, overlay: this.overlay, prova: () => this.prova,
+      onde: () => ({ mapa: this.prova ? "prova" : this.cave ? "masmorra" : this.region, lugar: this.area, cidade: this.prova || (!this.cave && this.npcs.spots().filter((n) => Math.abs(n.x - this.world.me.x) < 30 && Math.abs(n.z - this.world.me.z) < 30).length >= 3) }),
+      diz: (t, c, k, de) => this.say(t, c, k, de), warn: (t) => this.warn(t), bolsa: () => this.version++, bolha: (text) => void (this.bubble = { text, t: 4.5 }),
+    });
     if (!data.prova) this.abreColeta((r) => r.mapa === "vale");
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     else if (data.mapa && data.mapa !== "vale") this.world.moveTo(...VOLTA[data.mapa]), this.viaja(data.mapa);
@@ -553,6 +563,7 @@ export class Game {
     const me = this.world.me;
     for (const m of this.world.mobs) if (cheb(m.x, m.z, me.x, me.z) < 16 && !m.sim.hide && m.sim.state !== "dead") test(m.pos.x, m.pos.z, 1.3, 0.62, "mob", m.id);
     for (const n of this.npcs.spots()) if (this.mesmaCasa(n) && Math.abs(n.x - me.x) < 16 && Math.abs(n.z - me.z) < 14) test(n.x, n.z, 1.9, 0.45, "npc", n.id, 0, n.andar * PE_DIREITO);
+    for (const o of this.social.outros) test(o.x, o.z, 1.8, 0.42, "outro", o.id, 0.15);
     for (const c of this.world.corpses) if (c.gold || c.items.length || this.world.daCouro(c)) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
     if (!this.casas.dentro) for (const q of this.world.jaz.pontos) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.z - me.z) < 14) test(q.x, q.z, ALTURA[q.of], q.of === "lenhador" ? 0.6 : 0.68, "ponto", q.id, 0.12);
     const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
@@ -604,6 +615,8 @@ export class Game {
     }
     if (hit?.kind === "npc") return this.approach(hit.id as string);
     this.talk = null;
+    if (hit?.kind === "outro") return this.social.escolhe(hit.id as string);
+    this.social.escolhe(null);
     if (hit?.kind === "ponto") return w.coleta(w.jaz.pontos.find((q) => q.id === hit.id)!);
     // clicou na casa: entra nela
     const c = this.casaSob(px, py);
@@ -946,11 +959,11 @@ export class Game {
   closeTalk() {
     this.talk = null;
   }
-  speak(text: string) {
+  speak(text: string, canal: Canal = "local") {
     text = text.trim();
     if (!text) return;
-    this.bubble = { text, t: 4.5 };
-    this.say(`${this.ch.d.name}: ${text}`, "#ffe04a", "local");
+    this.social.fala(text, canal);
+    if (canal !== "local" || text.startsWith("/")) return;
     // "oi" perto de alguém abre a conversa, como nos antigos
     if (/^(oi|ol[aá]|hi|bom dia|boa tarde|boa noite)\b/i.test(text)) {
       const n = this.npcs.spots().filter((q) => this.mesmaCasa(q)).map((q) => ({ q, d: Math.hypot(q.x - this.pos.x, q.z - this.pos.z) })).filter((q) => q.d < 4.5).sort((a, b) => a.d - b.d)[0];
@@ -987,9 +1000,9 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ mensagens
-  say(text: string, color = "#ffffff", ch: LogLine["ch"] = "combate") {
+  say(text: string, color = "#ffffff", ch: LogLine["ch"] = "combate", de?: string) {
     const h = this.clock * 24, time = `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
-    this.log.push({ id: this.logId++, time, text, color, ch });
+    this.log.push({ id: this.logId++, time, text, color, ch, de });
     if (this.log.length > 120) this.log.shift();
   }
   /** o chefe da vez: o que está marcado, ou o mais perto que já entrou na briga (mesmo que o alvo seja um ajudante) */
@@ -1633,6 +1646,7 @@ export class Game {
     cancelAnimationFrame(this.raf);
     this.off.forEach((f) => f());
     this.ro.disconnect();
+    this.social.dispose();
     this.overlay.dispose();
     this.doll.dispose();
     forgetCaves();
@@ -1641,7 +1655,10 @@ export class Game {
   }
   save() {
     if (!this.prova) this.ch.d.mapa = this.viagem?.to ?? this.onde;
-    saveCharacter(this.ch.d);
+    this.social?.guarda();
+    // barraca aberta: a mercadoria do balcão ainda é dele, e vai junto no salvamento
+    const banca = this.social?.C.bancas.has("eu");
+    saveCharacter(banca ? { ...this.ch.d, inv: this.social.C.comBanca("eu", this.ch.d.inv) } : this.ch.d);
   }
   private resize() {
     const r = this.container.getBoundingClientRect();
@@ -1720,6 +1737,7 @@ export class Game {
       if (!hit && !W.target) W.walkTo(...tile);
     }
     if (!voando) W.update(dt);
+    this.social.passa(dt);
     const evs = W.events;
     W.events = [];
     for (const e of evs) this.onEvent(e);
@@ -1868,6 +1886,7 @@ export class Game {
     this.achego.lerp(longe ? this.v.set(cp.x - me.x, 0, cp.z - me.z).setLength(0.55) : this.v.set(0, 0, 0), 1 - Math.exp(-9 * dt));
     this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && !W.montado && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target) && !W.montado, voa ? "montaria" : W.montado ? "sela" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? W.chan.id : false);
     W.podeMontar = !this.cave && !this.casas.dentro && !this.prova && !voa;
+    this.social.desenha(dt, (x, z) => this.naVista(x, z, 1));
     this.montada.queda(this.hero);
     { const sumiu = this.montada.update(dt, p, me.facing, this.hero); if (sumiu) this.golpes.poeira(sumiu, 0.9); }
     if (W.montado && me.t < 1 && Math.random() < dt * 7) this.vfx.puff({ pos: new THREE.Vector3(p.x - Math.sin(me.facing) * 0.7, 0.12, p.z - Math.cos(me.facing) * 0.7), vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.5, (Math.random() - 0.5) * 0.6), color: "#c8b48e", color2: "#a8977a", life: 0.6, size: 4, drag: 2 });
@@ -2124,6 +2143,14 @@ export class Game {
   selectMob(id: number) {
     this.world.attack(this.world.mobs.find((m) => m.id === id) ?? null);
   }
+  // ---- social: a janela pede, a Central decide
+  pedeSocial(p: Pedido) {
+    this.social.pede(p);
+  }
+  ensaia(liga: boolean) {
+    liga ? this.social.liga(PROVA_AT) : this.social.desliga();
+    this.version++;
+  }
   // ---- montarias: chamar ou descer, comprar e escolher
   montaria() {
     if (this.voo.ativo || this.viagem) return;
@@ -2200,6 +2227,7 @@ export class Game {
       mapa: this.onde,
       vila: this.vila?.botao ?? null,
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
+      social: this.social.visao, espera: this.social.espera, alvoJog: this.social.alvo, ensaio: this.social.ensaio.ativo, prova: this.prova,
       montaria: { tem: d.montarias ?? [], usa: d.montaria ?? null, montado: W.montado?.id ?? null },
       voando: this.voo.ativo,
       nota: this.nota,

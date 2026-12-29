@@ -563,7 +563,7 @@ button.q:hover { filter: brightness(1.25); }
 /* ---------------- textos presos ao mundo */
 .overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .overlay > * { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
-.npc-tag, .me-tag, .mlabel, .dmg, .quest-mark { font-family: var(--sans); font-weight: 800; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000, 0 1px 2px #000; }
+.npc-tag, .me-tag, .outro-tag, .mlabel, .dmg, .quest-mark { font-family: var(--sans); font-weight: 800; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000, 0 1px 2px #000; }
 .npc-tag { font-size: 14.5px; }
 .quest-mark { font-size: 36px; line-height: 0.8; animation: bob 0.9s ease-in-out infinite alternate; }
 @keyframes bob { to { margin-top: -6px; } }
@@ -609,6 +609,17 @@ p.mecanica { grid-column: 1 / -1; }
 p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .brechas.cheia i { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ffd98a, 0 0 7px 3px #ff5a4a90; }
 .mlabel { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); font-size: 14px; }
+.outro-tag { display: grid; justify-items: center; font-size: 15px; line-height: 1.12; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+.outro-tag p { margin: 0 0 5px; padding: 3px 11px; color: var(--ink); font: 700 15px/1.2 var(--serif); text-shadow: none; max-width: 240px; white-space: normal; text-align: center; background: #f2dfb2; border-radius: 9px; box-shadow: 0 0 0 1.5px #7d5a26; }
+.outro-tag b { margin: 0 0 6px; padding: 4px 13px; color: #ffeec4; font: 700 15px/1.1 var(--serif); background: linear-gradient(#7a4a24, #55301a); border: 2px solid #c1903e; border-radius: 4px; box-shadow: 0 2px 5px #0008; }
+.outro-tag p:empty, .outro-tag b:empty, .outro-tag em:empty { display: none; }
+.outro-tag span { font-weight: 800; color: #e8f0ff; }
+.outro-tag em { font: 700 13px/1.1 var(--sans); color: #9fe0a8; }
+.outro-tag i { display: block; width: 50px; height: 5px; margin-top: 2px; background: #0b0706; box-shadow: 0 0 0 1px #000; }
+.outro-tag u { display: block; height: 100%; background: #3fdc4a; box-shadow: inset 0 2px #fff5; }
+.outro-tag.grupo span { color: #8fc4ff; }
+.outro-tag.grupo u { background: #5aa0ff; }
+.outro-tag.alvo span { color: #ffe28a; }
 .me-tag { display: grid; justify-items: center; font-size: 15px; line-height: 1.1; }
 .me-tag p { margin: 0 0 5px; padding: 3px 11px; color: var(--ink); font: 700 15.5px/1.2 var(--serif); text-shadow: none; max-width: 260px; white-space: normal; text-align: center; background: #f2dfb2; border-radius: 9px; box-shadow: 0 0 0 1.5px #5a3616, 0 3px 6px #0008; }
 .me-tag p:empty { display: none; }

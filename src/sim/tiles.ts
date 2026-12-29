@@ -22,7 +22,7 @@ import { MONSTERS, monsterStats } from "./data/monsters";
 import { levelDiffXp } from "./progression";
 import type { Rng } from "./rng";
 import { LIDER_A_CADA, RENDA, alcance, desgarrados, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
-import type { ItemInstance } from "./types";
+import type { ItemInstance, Stats } from "./types";
 
 // =============================================================================
 // Mundo em quadrados (1 quadrado = 1 m). Tudo que anda ocupa UM quadrado e passa de um pro
@@ -471,6 +471,33 @@ export class TileWorld {
   }
   face(w: Walker, x: number, z: number) {
     if (x !== w.x || z !== w.z) w.facing = Math.atan2(x - w.x, z - w.z);
+  }
+
+  // ------------------------------------------------------------------ os outros jogadores
+  // Andam no mesmo chão sem ocupar quadrado: ninguém fecha a passagem de ninguém. Quem os comanda está fora daqui (hoje o ensaio, no
+  // online a rede); aqui fica só o que mexe com os monstros
+  aliados: { w: Walker; leva(m: Mob, power: number): void }[] = [];
+  andaOutro(w: Walker & { path: [number, number][] }, dt: number, speed: number): boolean {
+    if (w.t >= 1 && w.path.length) {
+      const [x, z] = w.path[0], dx = x - w.x, dz = z - w.z;
+      if (cheb(x, z, w.x, w.z) !== 1 || this.map.blocked(x, z) || !this.open(w.x, w.z, dx, dz)) w.path = [];
+      else (w.path.shift(), (w.fx = w.x), (w.fz = w.z), (w.x = x), (w.z = z), (w.t = w.t > 1 ? Math.min(0.5, w.t - 1) : 0), (w.dur = (dx && dz ? 1.35 : 1) / speed), (w.facing = Math.atan2(dx, dz)));
+    }
+    this.glide(w, dt);
+    return w.t < 1;
+  }
+  nosAliados(tiles: [number, number][], m: Mob, power: number) {
+    for (const a of this.aliados) if (tiles.some(([x, z]) => x === a.w.x && z === a.w.z)) a.leva(m, power);
+  }
+  bateAliado(m: Mob, st: Stats, power: number): number {
+    if (m.sim.state === "dead" || m.sim.hp <= 0 || m.under) return 0;
+    const r = rollHit(st, m.sim.stats, power, this.rng), v = this.mecBoss?.m === m && this.mecBoss.d.k === "escudo" ? this.mecBoss : null;
+    if (r.miss) return 0;
+    if (v) v.esc -= r.dmg;
+    else m.sim.hp -= r.dmg;
+    m.hurtT = 0.28;
+    if (m.sim.hp <= 0 && !B.onFall(this, m, false)) this.bury(m);
+    return r.dmg;
   }
 
   // ------------------------------------------------------------------ comandos do jogador
@@ -1308,6 +1335,7 @@ export class TileWorld {
     if (q.kind === "onda") return B.landWave(this, q.mob, q.move!, q.tiles, q.formas);
     if (q.kind === "boom") return B.boom(this, q.mob, q.move!, q.tiles);
     const m = q.mob, me = this.me, hit = !me.dead && q.tiles.some(([x, z]) => x === me.x && z === me.z);
+    this.nosAliados(q.tiles, m, q.power);
     if (q.kind === "area") {
       const [x, z] = q.tiles[q.tiles.length >> 1];
       this.events.push({ k: "slam", x, z, r: 1 });

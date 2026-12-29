@@ -192,6 +192,7 @@ export function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
 // outra onda do mesmo golpe
 export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
+  W.nosAliados(tiles, m, q.p);
   if (hit && W.mecBoss?.m === m) W.mecBoss.levou++;
   if (!q.solto) m.sim.onda = (m.sim.onda ?? 0) + 1;
   W.events.push({ k: "golpe", id: m.id, tiles, formas, hit, move: { ...q, go: undefined }, onda: true });
@@ -263,6 +264,7 @@ export const colorOf = (q: Move) => q.c ?? (q.pool?.[0] === "fogo" || q.fx?.dot?
 
 export function landMove(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: Forma[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
+  W.nosAliados(tiles, m, q.p);
   m.busy = 0;
   if (hit && W.mecBoss?.m === m) W.mecBoss.levou++;
   if (m.sim.gap) m.sim.onda = (m.sim.onda ?? 0) + 1;
@@ -641,6 +643,7 @@ export function onDeath(W: TileWorld, m: Mob) {
 }
 export function boom(W: TileWorld, m: Mob, q: Move, tiles: T[]) {
   const me = W.me, hit = !me.dead && tiles.some(([x, z]) => x === me.x && z === me.z);
+  W.nosAliados(tiles, m, q.p);
   W.events.push({ k: "slam", x: m.x, z: m.z, r: 1 });
   if (q.pool) for (const [x, z] of tiles) pool(W, m, q.pool, x, z);
   if (!hit) return;
