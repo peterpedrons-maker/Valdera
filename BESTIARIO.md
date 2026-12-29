@@ -88,6 +88,17 @@ Quem joga achou humano demais: os chefes de masmorra são quase todos pessoas. O
 Humano como chefe, só quando a história do lugar exigir, e no máximo um por masmorra. A primeira assim são os **Poços de Ferrovale**: troll de duas cabeças, demônio, lacraia
 gigante e dragão.
 
+## Nada de animal que existe (daqui pra frente)
+
+Lobo, cachorro, urso, cervo, onça: todo mundo sabe de cor como é o de verdade, e qualquer diferença parece erro. **Inimigo novo é criatura inventada**
+(goblin, troll, demônio, dragão, planta que anda, pedra viva, espírito, coisa sem nome), nunca bicho de zoológico, de quatro patas ou não. Também não vale
+o animal com um enfeite por cima (urso com cristal nas costas continua sendo urso).
+
+- Os que já estão nos mapas prontos **ficam**.
+- Quatro patas pode, quando o corpo não lembra nenhum animal conhecido (dragão, fera de pedra, coisa de seis olhos).
+- Nas tabelas dos mapas que ainda não abriram, **o animal cai fora na hora de montar o mapa**; o jeito de lutar dele passa pra criatura que entra no lugar.
+  Já trocados: Floresta Funda, Salinas Mortas, Subida do Passo e Garganta dos Saqueadores.
+
 ## Continente
 
 
@@ -384,27 +395,27 @@ Do bicho comum ao chefe, só criatura.
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
-| Cervo Corrompido | Quadrúpede | Galhada em leque |
-| Urso Negro | Quadrúpede | Fúria com pouca vida |
+| Galhudo (homem-árvore magro, de galhada seca) | Bípede | Galhada em leque |
+| Troll da Raiz | Bípede | Fúria com pouca vida |
 | Tronco Vivo | Planta | Raiz que prende em volta |
-| Coruja de Pedra | Ave | Encara: você fica lento |
-| Javali de Musgo | Quadrúpede | Cura encostado em árvore |
-| Gato-do-Mato | Quadrúpede | Invisível até atacar |
+| Vigia de Pedra (cabeça que flutua, três olhos) | Flutua | Encara: você fica lento |
+| Lodo de Musgo | Massa | Cura encostado em árvore |
+| Sombra do Mato (só os olhos aparecem) | Espírito | Invisível até atacar |
 
 **Raros:** Musgo-Velho; A Dama da Raiz. **Chefe do mapa:** O Galhada.
 
-- **O Galhada**: *A floresta em quatro patas.* Golpes: Investida · Raízes · Florada; depois da virada, **O ciclo**.
+- **O Galhada**: *A floresta de pé.* Golpes: Investida · Raízes · Florada; depois da virada, **O ciclo**.
 
 ### Salinas Mortas (36–44)
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
-| Escorpião do Sal | Inseto | Ferroada venenosa em linha |
-| Hiena | Quadrúpede | Em bando; mais fortes com você ferido |
-| Abutre | Ave | Vem atrás de quem está com pouca vida |
-| Catador de Sal | Gente | Joga sal: você não cura |
+| Ferrão de Sal (casca de cristal, cauda em lança) | Cristal | Ferroada venenosa em linha |
+| Diabrete Seco | Bípede | Em bando; mais fortes com você ferido |
+| Carpideira (véu de sal que voa) | Espírito | Vem atrás de quem está com pouca vida |
+| Encrostado (morto que o sal conservou) | Morto | Joga sal: você não cura |
 | Golem de Sal | Pedra | Quebra em dois ao morrer |
-| Lagartixa de Vidro | Rasteiro | Cega com o reflexo |
+| Olho de Vidro | Flutua | Cega com o reflexo |
 
 **Raros:** Ossada-Andante; Riso-Seco. **Chefe do mapa:** A Rainha do Sal.
 
@@ -414,11 +425,11 @@ Do bicho comum ao chefe, só criatura.
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
-| Carneiro da Serra | Quadrúpede | Cabeçada que empurra no abismo |
-| Lince | Quadrúpede | Dois botes seguidos |
-| Montanhês Desgarrado | Gente | Machado de arremesso |
-| Águia da Serra | Ave | Mergulho |
-| Marmota Brava | Quadrúpede | Avisa as outras |
+| Ogro da Serra | Bípede | Cabeçada que empurra no abismo |
+| Garra-Branca (demônio da neve) | Bípede | Dois botes seguidos |
+| Goblin da Neve | Bípede | Machado de arremesso |
+| Gárgula do Passo | Alado | Mergulho |
+| Sineiro de Gelo | Espírito | Avisa as outras |
 | Bloco Vivo | Pedra | Desaba em área |
 
 **Raros:** Barba-de-Gelo; A Velha do Passo. **Chefe do mapa:** Olho Branco.
@@ -431,9 +442,9 @@ Do bicho comum ao chefe, só criatura.
 |---|---|---|
 | Saqueador | Gente | Cimitarra em giro |
 | Lanceiro Saqueador | Gente | Alcança 2 quadrados |
-| Víbora | Rasteiro | Veneno que acumula |
+| Serpe de Areia (dragão sem asa) | Rasteiro | Veneno que acumula |
 | Atirador de Funda | Gente | Atordoa de longe |
-| Camelo de Guerra | Quadrúpede | Atropela em linha |
+| Besta de Carga (couraça e seis olhos) | Bruto | Atropela em linha |
 | Curandeira Saqueadora | Gente | Cura os outros: mate primeiro |
 
 **Raros:** Dente-de-Ouro; A Serpente do Poço. **Chefe do mapa:** Khaled, Senhor dos Saqueadores.

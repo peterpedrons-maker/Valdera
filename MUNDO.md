@@ -652,10 +652,10 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Brejo Fundo ✅ | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
 | Campos de Altamonte ✅ | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
 | Minas de Ferrovale ✅ | Continente | 40–48 | Goblin de Turno, Goblin Feitor, Filhote de Escória e mais 7 |
-| Floresta Funda | Continente | 32–40 | Cervo Corrompido, Urso Negro, Tronco Vivo e mais 3 |
-| Salinas Mortas | Continente | 36–44 | Escorpião do Sal, Hiena, Abutre e mais 3 |
-| Subida do Passo | Continente | 40–48 | Carneiro da Serra, Lince, Montanhês Desgarrado e mais 3 |
-| Garganta dos Saqueadores | Continente | 42–50 | Saqueador, Lanceiro Saqueador, Víbora e mais 3 |
+| Floresta Funda | Continente | 32–40 | Galhudo, Troll da Raiz, Tronco Vivo e mais 3 |
+| Salinas Mortas | Continente | 36–44 | Ferrão de Sal, Diabrete Seco, Carpideira e mais 3 |
+| Subida do Passo | Continente | 40–48 | Ogro da Serra, Garra-Branca, Goblin da Neve e mais 3 |
+| Garganta dos Saqueadores | Continente | 42–50 | Saqueador, Lanceiro Saqueador, Serpe de Areia e mais 3 |
 | Praia Cinza | Ilhas da Bruma | 38–46 | Caranguejo-Rocha, Foca-Leopardo, Náufrago Louco e mais 3 |
 | Porto Quebrado | Ilhas da Bruma | 44–52 | Pirata, Atirador Pirata, Papagaio de Briga e mais 3 |
 | Cemitério de Navios | Ilhas da Bruma | 50–58 | Marujo Afogado, Serpente da Maré, Polvo da Proa e mais 3 |
