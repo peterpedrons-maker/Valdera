@@ -297,10 +297,13 @@ para sempre ao lado do ponto (`coleta`, em `tiles.ts`), porque de costas o corpo
   ouro e os heróis. Mudou o visual, fotografa de novo no estúdio.
 
 ### Aparência (criação de personagem)
-- As escolhas moram em `src/sim/data/aparencia.ts` (homem ou mulher, 4 rostos, 10 peles, 8 olhos, 13 cabelos, 12 cores, 5 barbas,
+- As escolhas moram em `src/sim/data/aparencia.ts` (homem ou mulher, 4 rostos, 10 peles, 8 olhos, 23 cabelos, 12 cores, 11 barbas,
   5 marcas) e viram corpo em `src/game/aparencia.ts` (`trajeDe`, o único caminho: jogo, retrato, janela, outros jogadores e criação).
   Opção nova entra no fim da lista: o personagem salvo guarda a posição.
 - A tela mostra o personagem ao vivo (`src/ui/Criador.tsx`); de perto ele fica sem elmo e sem gesto de descanso. No celular ele fica em cima do painel, nunca atrás.
+- **A cabeça inteira fica no osso `head`.** Ele é 27% maior que o pescoço: vértice do rosto preso em outro osso encolhe e a pintura (boca, nariz, sobrancelha) sobra no ar. Mexeu em rosto, fotografa **de perfil** e em três quartos.
+- Todo rosto tem queixo que avança e covinha embaixo do lábio; boca é lábio de cima, lábio de baixo e linha, nunca só um risco.
+- Elmo e capuz ajustam o maxilar largo (`justo`, em `gear.ts`). Elmo novo se confere com o rosto Largo e barba cheia.
 - Os quatro rostos têm que se reconhecer de longe (queixo, bochecha, nariz), e a barba acompanha a largura do queixo.
 - **Mulher sempre de tronco coberto**: peça de peito nu (`under: { shirt: "pele" }`) ganha colete de couro no corpo feminino (`baseBody`, em `gear.ts`).
 - Peça ou cabelo novo se confere nos dois corpos e nas oito classes.

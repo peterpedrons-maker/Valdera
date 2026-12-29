@@ -52,7 +52,6 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
     soft(q * 0.013, 0.0775, 0.008, 0.005, "#7a3420", 0.5); // narina
   }
   soft(0, 0.0765, 0.02, 0.006, dark, 0.35);
-  soft(0, 0.0415, 0.02, 0.005, dark, 0.35);
 
   for (const q of [1, -1]) {
     // coordenadas do olho: u pra fora do rosto, v pra cima
@@ -154,27 +153,23 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
       traco([[0, 0.187], [0, 0.166]], 0.006, t);
     } else {
       const t = "rgba(110,60,42,0.42)";
-      for (const q of [1, -1]) traco([[q * 0.02, 0.082], [q * 0.031, 0.072], [q * 0.034, 0.06]], 0.0016, t), traco([[q * 0.0655, 0.129], [q * 0.074, 0.134]], 0.0013, t), traco([[q * 0.0655, 0.1245], [q * 0.074, 0.121]], 0.0013, t), traco([[q * 0.027, 0.108], [q * 0.042, 0.1035], [q * 0.056, 0.108]], 0.0014, t);
+      for (const q of [1, -1]) traco([[q * 0.02, 0.082], [q * 0.032, 0.073], [q * 0.0355, 0.063]], 0.0016, t), traco([[q * 0.0655, 0.129], [q * 0.074, 0.134]], 0.0013, t), traco([[q * 0.0655, 0.1245], [q * 0.074, 0.121]], 0.0013, t), traco([[q * 0.027, 0.108], [q * 0.042, 0.1035], [q * 0.056, 0.108]], 0.0014, t);
       for (const y of [0.171, 0.179]) traco([[-0.034, y], [0, y + 0.002], [0.034, y]], 0.0014, t);
     }
   }
-  // lábios pintados: cheios no feminino, discretos no masculino
+  // lábios: o de cima em arco, mais escuro; o de baixo cheio, com brilho; e a sombra dele no queixo
+  const my = 0.0605;
   {
-    const c = new THREE.Color(L.lip), rgb = "#" + c.getHexString(), mw = L.female ? 0.0175 : 0.024, my = 0.0555, o = 0.0165 * p.mouth;
-    g.globalAlpha = L.female ? 0.85 : 0.35;
-    g.fillStyle = rgb;
-    g.beginPath();
-    g.moveTo(X(-mw), Y(my));
-    g.quadraticCurveTo(X(-mw * 0.4), Y(my + 0.0068), X(0), Y(my + 0.0044));
-    g.quadraticCurveTo(X(mw * 0.4), Y(my + 0.0068), X(mw), Y(my));
-    g.quadraticCurveTo(X(mw * 0.45), Y(my - 0.0125 - o * 1.4), X(0), Y(my - 0.012 - o * 1.4));
-    g.quadraticCurveTo(X(-mw * 0.45), Y(my - 0.0125 - o * 1.4), X(-mw), Y(my));
-    g.fill();
-    g.globalAlpha = 1;
-    soft(0, my - 0.0065 - o, 0.009, 0.003, "#ffe8dc", 0.35);
+    const rgb = "#" + new THREE.Color(L.lip).getHexString(), mw = L.female ? 0.0195 : 0.0235, o = 0.0165 * p.mouth, a1 = L.female ? 0.0066 : 0.0046, a2 = L.female ? 0.0088 : 0.0068, dc = p.smile * 0.0022;
+    const labio = (cor: string, alfa: number, f: () => void) => { g.globalAlpha = alfa; g.fillStyle = cor; g.beginPath(); f(); g.closePath(); g.fill(); g.globalAlpha = 1; };
+    labio(rgb, L.female ? 0.95 : 0.62, () => { g.moveTo(X(-mw), Y(my + dc)); g.quadraticCurveTo(X(-mw * 0.5), Y(my + a1 * 1.15), X(-mw * 0.17), Y(my + a1)); g.quadraticCurveTo(X(0), Y(my + a1 * 0.55), X(mw * 0.17), Y(my + a1)); g.quadraticCurveTo(X(mw * 0.5), Y(my + a1 * 1.15), X(mw), Y(my + dc)); g.quadraticCurveTo(X(0), Y(my - 0.0016), X(-mw), Y(my + dc)); });
+    labio(rgb, L.female ? 0.8 : 0.5, () => { g.moveTo(X(-mw * 0.94), Y(my + dc * 0.8)); g.quadraticCurveTo(X(0), Y(my - 0.001), X(mw * 0.94), Y(my + dc * 0.8)); g.quadraticCurveTo(X(mw * 0.5), Y(my - a2 * 1.25 - o * 1.4), X(0), Y(my - a2 * 1.2 - o * 1.4)); g.quadraticCurveTo(X(-mw * 0.5), Y(my - a2 * 1.25 - o * 1.4), X(-mw * 0.94), Y(my + dc * 0.8)); });
+    soft(0, my - a2 * 0.55 - o, 0.0095, 0.0028, "#ffece2", L.female ? 0.5 : 0.28);
+    soft(0, my - a2 * 1.9 - o * 1.3, 0.017, 0.0042, dark, 0.34);
+    for (const q of [1, -1]) soft(q * (mw + 0.001), my + dc, 0.0045, 0.0045, dark, 0.45);
   }
   // boca: linha entre os lábios que sobe/desce nos cantos; aberta mostra dentes e língua
-  const mw = (L.female ? 0.0165 : 0.021) + p.mouth * 0.002, my = 0.0555;
+  const mw = (L.female ? 0.0185 : 0.0225) + p.mouth * 0.002;
   if (p.mouth > 0.1) {
     const o = 0.0165 * p.mouth;
     g.save();
@@ -196,11 +191,12 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
     g.stroke();
   } else {
     g.strokeStyle = "rgba(70,26,20,0.75)";
-    g.lineWidth = (L.female ? 0.0016 : 0.0024) * K;
+    g.lineWidth = (L.female ? 0.0015 : 0.002) * K;
     g.lineCap = "round";
     g.beginPath();
-    g.moveTo(X(-mw), Y(my + p.smile * 0.012));
-    g.quadraticCurveTo(X(0), Y(my - p.smile * 0.012), X(mw), Y(my + p.smile * 0.012));
+    g.moveTo(X(-mw), Y(my + p.smile * 0.0058));
+    g.bezierCurveTo(X(-mw * 0.4), Y(my - 0.0008 - p.smile * 0.004), X(-mw * 0.2), Y(my + 0.0006 - p.smile * 0.002), X(0), Y(my - 0.0006 - p.smile * 0.002));
+    g.bezierCurveTo(X(mw * 0.2), Y(my + 0.0006 - p.smile * 0.002), X(mw * 0.4), Y(my - 0.0008 - p.smile * 0.004), X(mw), Y(my + p.smile * 0.0058));
     g.stroke();
   }
 }
@@ -242,7 +238,7 @@ function faceAssets(L: FaceLook) {
       if (d < 0.0005) break;
       z -= Math.max(0.0012, d * 0.85);
     }
-    pos.setXYZ(i, x, y, Math.max(z, 0.01) + 0.0009);
+    pos.setXYZ(i, x, y, Math.max(z, 0.01) + 0.0017);
   }
   geo.computeVertexNormals();
   r = { tex, geo };

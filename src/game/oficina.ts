@@ -42,7 +42,8 @@ export const TAPA = { hair: true, tail: true, locks: true }, FRANJA = { hair: tr
 export const calota = (c: Ctx, col: string, low = 0.17, r = 1, alto = 1) => c.hat.push(ell(H(0, 0.205, -0.014), [0.131 * r, 0.118 * r * alto, 0.143 * r], col, 0.02), carve(box(H(0, low - 0.1, 0), [0.4, 0.1, 0.5], col, 0.004), 0.004));
 export const coifa = (c: Ctx, m: string) => { c.hat.push(ell(H(0, 0.172, -0.012), [0.129, 0.137, 0.144], m, 0.03), ell(H(0, 0.045, -0.012), [0.115, 0.075, 0.112], m, 0.05), carve(ell(H(0, 0.118, 0.13), [0.084, 0.088, 0.13], m), 0.01)); c.collar.push(ell(P("neck", 0, -0.045, 0), [0.155, 0.045, 0.136], m, 0.03)); };
 export function elmo(c: Ctx, m: string, corte: "fenda" | "t" | "aberto" | "grade" | "barbute", bars = m) {
-  c.hat.push(ell(H(0, 0.18, -0.012), [0.134, 0.145, 0.151], m, 0.02), cone(H(0, 0.12, -0.006), H(0, 0.018, 0.004), 0.131, 0.113, m, 0.02, { sz: 1.08 }), carve(ell(H(0, -0.02, 0), [0.1, 0.05, 0.11], m), 0.006), carve(box(H(0, -0.12, 0), [0.3, 0.11, 0.3], m, 0.002), 0.003));
+  // folga pro rosto mais largo (ROSTOS): a bochecha não pode furar o metal
+  c.hat.push(ell(H(0, 0.18, -0.01), [0.137, 0.146, 0.155], m, 0.02), cone(H(0, 0.12, -0.002), H(0, 0.018, 0.008), 0.1385, 0.124, m, 0.02, { sz: 1.08 }), carve(ell(H(0, -0.02, 0), [0.1, 0.05, 0.11], m), 0.006), carve(box(H(0, -0.12, 0), [0.3, 0.11, 0.3], m, 0.002), 0.003));
   if (corte === "fenda") c.hat.push(carve(ell(H(0, 0.126, 0.15), [0.094, 0.0215, 0.1], m), 0.004));
   if (corte === "t" || corte === "barbute") c.hat.push(carve(ell(H(0, 0.126, 0.15), [0.09, 0.034, 0.1], m), 0.006), carve(box(H(0, 0.05, 0.15), [corte === "t" ? 0.024 : 0.042, 0.1, 0.11], m, 0.02), 0.008));
   if (corte === "aberto" || corte === "grade") c.hat.push(carve(ell(H(0, 0.094, 0.14), [0.088, 0.088, 0.13], m), 0.008));
