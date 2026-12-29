@@ -79,7 +79,7 @@ const L: Row[] = [
     g("investida", "Abre caminho", "corredor", 1, 1.5, "folhas terra", "#b8e07a", { r: 9, go: "corre", again: 1, fx: { push: 3 } }),
     g("raizes", "Raízes", "estrela", 1.05, 1.15, "sobe:raiz", "#a8d86a", { r: 7, wave: [3, 0.62], fx: { root: 1.2 } }),
     g("chicote", "Galho comprido", "leque", 0.85, 1.1, "vento folhas", "#e0d8a0", { r: 7, again: 1, fx: dot("sangue", 0.5, 4) }),
-    g("florada", "Florada", "chuva", 1.05, 1, "petalas folhas", "#ffb0d0", { wave: [7, 0.32], pool: ["veneno", 3], every: D2 }),
+    g("florada", "Florada", "chuva", 1.05, 1, "petalas folhas", "#ffb0d0", { wave: [7, 0.32], fx: dot("veneno", 0.5, 4), every: D2 }),
     g("ciclo", "As quatro estações", "anel", 1.1, 1.3, "sobe:raiz petalas", "#ffc8dc", { r: 8, wave: [4, 0.5], every: D2, f: FASE2 }),
   ], ph: [{ at: 0.62, say: "Eu ouvi ela cair. Levou três dias pra chegar aqui.", rage: 12, call: ["galhudo", 2] }, { at: 0.3, say: "Pode medir. Eu fico parado.", rage: 30 }], t: { moss: 0.004 }, o: { hp: 17, radius: 0.95, tesouro: ["galhada", "-"] } },
   { id: "rainha-sal", name: "A Rainha do Sal", title: "Tudo que toca, seca", map: "Salinas Mortas", lv: 44, a: "forte", mv: [
