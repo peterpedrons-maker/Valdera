@@ -69,7 +69,7 @@ export async function abre(o: Opcoes) {
     s.on("message", (cru, binario) => {
       const x = binario ? null : leDoJogo(cru.toString());
       if (!x) return void (++erros > 5 && s.close(4004, "mensagem errada"));
-      if (!deixa(x.t === "ando" || x.t === "pisa" ? "ando" : x.t.startsWith("conta.") ? "conta" : "outra")) return void (x.t !== "ando" && x.t !== "pisa" && erro(x.t, "Devagar: muitos pedidos de uma vez."));
+      if (!deixa(x.t === "ando" || x.t === "pisa" ? "ando" : x.t.startsWith("conta.") ? "conta" : "outra")) return void (x.t === "faz" && boneco ? (m.L?.refaz(boneco), manda({ t: "feito", n: x.n, r: { ok: false, reason: "Devagar: muitos pedidos de uma vez." } })) : x.t !== "ando" && x.t !== "pisa" && erro(x.t, "Devagar: muitos pedidos de uma vez."));
       trata(x).catch((e) => { console.error("mensagem", x.t, e instanceof Error ? e.stack : e); erro(x.t, "Algo deu errado no servidor."); });
     });
     s.on("error", () => s.terminate());

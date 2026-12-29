@@ -20,7 +20,7 @@ function roda(atraso: number, treme: number, seg: number, cls: ClassId[]) {
     const id = "j" + i, d = fighter(c, NV, false); (d.prova as unknown) = undefined; const servidor = new Character(structuredClone(d)), ch = new Character(structuredClone(d)), J = S.entra(id, servidor), m = chao.para(() => 0);
     const G: Jogo = { id, ch, W: null!, sobe: [], desce: [], correcoes: 0, ev: {}, sk: Object.keys(d.skills).filter((k) => SKILL[k] && !["passive", "revive"].includes(SKILL[k].kind)), bytes: 0 };
     const vai = (f: () => void) => { const u = G.sobe[G.sobe.length - 1]?.t ?? 0; G.sobe.push({ t: Math.max(u, agora + atraso + rng.range(0, treme)), f }); };
-    G.W = new Espelho(ch, m, new Rng(i + 1), [J.W.me.x, J.W.me.z], V(), V, m.morador, { pisa: (e, l) => vai(() => S.pisa(id, e, l)), quer: (q: Quer) => vai(() => S.quer(id, JSON.parse(JSON.stringify(q)))) }); G.W.eu = id;
+    G.W = new Espelho(ch, m, new Rng(i + 1), [J.W.me.x, J.W.me.z], V(), V, m.morador, { pisa: (e, l) => vai(() => S.pisa(id, e, l)), quer: (q: Quer) => vai(() => S.quer(id, JSON.parse(JSON.stringify(q)))) }); G.W.eu = id; G.W.zera();
     return G;
   });
   // leva cada um pra perto de bichos do nível dele
@@ -33,7 +33,7 @@ function roda(atraso: number, treme: number, seg: number, cls: ClassId[]) {
     if (k % 2 === 0) for (const [id, q] of S.quadros()) { const G = jogos.find((j) => j.id === id)!, cru = JSON.stringify(q), u = G.desce[G.desce.length - 1]?.t ?? 0; G.bytes += cru.length; G.desce.push({ t: Math.max(u, agora + atraso + rng.range(0, treme)), q: JSON.parse(cru) }); }
     for (const G of jogos) {
       while (G.desce[0] && G.desce[0].t <= agora) { const { q } = G.desce.shift()!; if (q.poe && cheb(q.poe[1], q.poe[2], G.W.me.x, G.W.me.z) > 0) G.correcoes++; G.W.quadro(q); }
-      const W = G.W; W.update(PASSO_LUTA); for (const e of W.events) G.ev[e.k] = (G.ev[e.k] ?? 0) + 1; W.events.length = 0; G.ch.takeEvents();
+      const W = G.W; W.update(PASSO_LUTA); for (const e of W.events) G.ev[e.k] = (G.ev[e.k] ?? 0) + 1; const andou = W.events.some((e) => e.k === "floor"); W.events.length = 0; G.ch.takeEvents(); if (andou) W.zera(); // o jogo de verdade monta o lugar novo e então pede tudo
       // a pessoa jogando: marca, bate, usa habilidade, desvia, bebe, saqueia, levanta
       if (W.me.dead) { if (rng.chance(0.05)) W.respawn(); continue; }
       if (!W.target && rng.chance(0.15)) W.nextTarget(); if (rng.chance(0.06)) W.cast(rng.pick(G.sk)); if (G.ch.d.hp < G.ch.stats.hpMax * 0.5 && rng.chance(0.2)) W.potion("pocao-vida-g");

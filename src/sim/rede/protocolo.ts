@@ -69,7 +69,7 @@ export function pedidoVale(p: unknown): p is Pedido {
 const cel = (v: unknown) => num(v, -8000, 8000) && Number.isInteger(v);
 const QUER: Record<Quer["k"], (q: Record<string, unknown>) => boolean> = {
   alvo: (q) => q.id === null || num(q.id, 0, 1e12), cast: (q) => txt(q.id, 40) && ((q.x === undefined && q.z === undefined) || (num(q.x, -8000, 8000) && num(q.z, -8000, 8000))), para: () => true, pocao: (q) => txt(q.id, 40), monta: () => true, apeia: () => true,
-  pega: (q) => num(q.c, 0, 1e12) && txt(q.q, 64), colhe: (q) => num(q.p, 0, 1e12) && talvez(bool)(q.corpo), acorda: () => true, levanta: () => true, amigo: (q) => q.id === null || id(q.id),
+  pega: (q) => num(q.c, 0, 1e12) && txt(q.q, 64), colhe: (q) => num(q.p, 0, 1e12) && talvez(bool)(q.corpo), tudo: () => true, acorda: () => true, levanta: () => true, amigo: (q) => q.id === null || id(q.id),
 };
 const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {
   oi: (m) => num(m.versao, 0, 1e6), "conta.cria": (m) => txt(m.login, 64) && txt(m.senha, 1024) && (m.convite === undefined || txt(m.convite, 40)),

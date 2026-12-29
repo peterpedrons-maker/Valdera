@@ -5,7 +5,7 @@ import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
 import { pingo } from "../sim/formas";
 import * as THREE from "three";
-import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
+import { BAR, Character, saveCharacter, type CharacterData } from "../sim/character";
 import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
@@ -20,7 +20,7 @@ import { Rng } from "../sim/rng";
 import * as F from "../sim/data/brejo";
 import { terrainH } from "../sim/terrain";
 import { flood } from "../sim/collision";
-import { GCD, TileWorld, cheb, tipoMira, type Corpse, type Ev, type EvColeta, type Mob } from "../sim/tiles";
+import { GCD, TileWorld, cheb, tipoMira, type Corpse, type Ev, type EvColeta, type Mob, type TileMap } from "../sim/tiles";
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { GOLPE, aqueceChefe, daClasse, golpeDeChefe, sfx, som, toca, unlockAudio } from "./audio";
@@ -48,8 +48,8 @@ import { PARES, WEAPON_INFO } from "./rig";
 import { Shots } from "./shots";
 import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
-import { chisel, desperta, dissolve, engrave, lendaDe, refine, type CraftResult } from "@/sim/craft";
-import { deposit, loadVault, moveGold, saveVault, withdraw, type Vault } from "@/sim/vault";
+import { lendaDe, type CraftResult } from "@/sim/craft";
+import { loadVault, saveVault, type Vault } from "@/sim/vault";
 import { LOOK, setSmoothLook } from "./materials";
 import { Npcs } from "./npcs";
 import { Overlay, type NumKind } from "./overlay";
@@ -79,11 +79,13 @@ import { Cavalgada } from "./montada";
 import { Social } from "./social";
 import type { Canal, Pedido, Visao } from "../sim/social/tipos";
 import type { Linha } from "../rede/linha";
+import { fazAcao, precoCompra, precoVenda, type Resposta } from "@/sim/acoes";
+import { Espelho } from "@/sim/rede/espelho";
 import { Voo } from "./voo";
 import { TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
 import { BATIDA, SOLTA } from "./clips";
-import { faz, ferrLv, pegaFerr, type Feito, type Ponto } from "../sim/coleta";
+import { ferrLv, type Feito, type Ponto } from "../sim/coleta";
 import { NIVEL_T, OFICIOS, RECURSO, REGIOES, type Oficina, type OficioId, type Receita, type Regiao } from "../sim/data/oficios";
 import { poleiroDe } from "../sim/data/voo";
 import { type Andar, CASAS, type Casa, casaEm, chaoDeCima, degrau, frente, passa, PE_DIREITO } from "../sim/data/casas";
@@ -183,6 +185,9 @@ const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : 
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
 
 // habilidades em que a arma corta o ar: só nelas (e no golpe comum) a lâmina deixa rastro
+// o que no online já aparece feito antes de o servidor responder
+const NA_HORA = new Set("equipa tira move arruma atributo sobe caminho barra trocaBarra joga guarda retira ouro usaMontaria viu".split(" "));
+type Volta = (r: CraftResult) => void;
 const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada".split(" "));
 
 type Alvo = "mob" | "npc" | "corpse" | "ponto" | "outro";
@@ -277,7 +282,8 @@ export class Game {
   private quality = 0;
 
   constructor(private container: HTMLElement, data: CharacterData, private linha?: { l: Linha; rev: number }) {
-    this.vault = this.linha ? (data.cofre ??= { inv: [], gold: 0, seq: 1 }) : loadVault(); // no online o armazém viaja com o personagem
+    if (this.linha) data.cofre ??= { inv: [], gold: 0, seq: 1 }; // no online o armazém viaja com o personagem
+    else this.cofre = loadVault();
     this.canvas = document.createElement("canvas");
     this.canvas.className = "game-canvas";
     container.appendChild(this.canvas);
@@ -363,7 +369,16 @@ export class Game {
       const p = !inCave(x) && passagem(x, z);
       return p ? { to: p.to, dir: "up" as const, floor: ANDAR[p.map] } : stairs.get(`${x},${z}`) ?? null;
     };
-    this.world = new TileWorld(this.ch, { blocked, portal, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, new Rng(Date.now() >>> 0), data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, () => new THREE.Vector3(), (x, z) => this.npcs.occupies(x, z, this.casas.andar));
+    const chao: TileMap = { blocked, portal, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, sorte = new Rng(Date.now() >>> 0), V3 = () => new THREE.Vector3(), morador = (x: number, z: number) => this.npcs.occupies(x, z, this.casas.andar);
+    if (this.linha && !this.linha.l.ensaio) {
+      const l = this.linha.l, W = (this.espelho = new Espelho(this.ch, chao, sorte, TEMPLE, this.pos, V3, morador, { pisa: (e, q) => l.manda({ t: "pisa", e, l: q }), quer: (q) => l.manda({ t: "quer", q }) }));
+      (W.saltou = () => (this.setFloor(floorAt(this.world.me.x, this.world.me.z)), (this.fade = 1))), (this.world = W);
+      this.off.push(l.ouve((m) => {
+        if (m.t === "q") W.quadro(m.q);
+        else if (m.t === "feito") { const f = this.esperam.get(m.n); this.esperam.delete(m.n), f?.(m.r); }
+        else if (m.t === "dentro") this.esperam.clear(), this.mundoNovo(); // caiu e voltou: o que estava no ar se perdeu, e o mundo vem todo de novo
+      }));
+    } else this.world = new TileWorld(this.ch, chao, sorte, data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, V3, morador);
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.shots.origem = (id) => this.cena.saida(id);
     this.golpes = new GolpesFx(this.scene, this.vfx), (this.mecFx = new MecFx(this.scene, this.vfx, this.golpes)), (this.miraFx = new MiraFx(this.scene));
@@ -385,7 +400,7 @@ export class Game {
       onde: () => ({ mapa: this.prova ? "prova" : this.cave ? "masmorra" : this.region, lugar: this.area, cidade: this.prova || (!this.cave && this.npcs.spots().filter((n) => Math.abs(n.x - this.world.me.x) < 30 && Math.abs(n.z - this.world.me.z) < 30).length >= 3) }),
       diz: (t, c, k, de) => this.say(t, c, k, de), warn: (t) => this.warn(t), bolsa: () => this.version++, bolha: (text) => void (this.bubble = { text, t: 4.5 }),
     });
-    if (!data.prova) this.abreColeta((r) => r.mapa === "vale");
+    if (!data.prova && !this.espelho) this.abreColeta((r) => r.mapa === "vale");
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     else if (data.mapa && data.mapa !== "vale") this.world.moveTo(...VOLTA[data.mapa]), this.viaja(data.mapa);
     if (!data.prova && (data.mapa ?? "vale") === "vale") this.adianta(SPAWN_ZONES);
@@ -528,26 +543,22 @@ export class Game {
     W.cast(q.id, at);
   }
   setBar(i: number, ref: string | null) {
-    this.ch.setBar(i, ref);
-    this.version++;
+    this.age("barra", [i, ref]);
   }
   swapBar(a: number, b: number) {
-    this.ch.swapBar(a, b);
-    this.version++;
+    this.age("trocaBarra", [a, b]);
   }
   raise(id: string) {
-    const why = this.ch.canRaise(id);
-    if (why) return this.warn(why);
-    this.ch.raise(id);
-    sfx.treino();
-    this.version++;
+    this.age("sobe", [id], (r) => r.ok && sfx.treino());
   }
   choosePath(p: PathId) {
-    if (!this.ch.choosePath(p)) return;
-    this.show(p === "lamina" ? "Caminho da Lâmina" : "Caminho da Fortaleza", "Sua escolha está feita");
-    this.vfx.pillar(this.pos.clone(), p === "lamina" ? "#8fd0ff" : "#ffc070", 1.2, 0.9);
-    vinheta("nivel");
-    this.save();
+    this.age("caminho", [p], (r) => {
+      if (!r.ok) return;
+      this.show(p === "lamina" ? "Caminho da Lâmina" : "Caminho da Fortaleza", "Sua escolha está feita");
+      this.vfx.pillar(this.pos.clone(), p === "lamina" ? "#8fd0ff" : "#ffc070", 1.2, 0.9);
+      vinheta("nivel");
+      this.save();
+    });
   }
 
   // o que está embaixo do cursor: bicho, morador ou corpo (pelo corpo na tela) — senão, o quadrado
@@ -646,6 +657,23 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ mochila, loja, conversa
+  // Toda ação passa por aqui (src/sim/acoes.ts). Sozinho, a conta é feita na hora. No online quem faz é o servidor: `NA_HORA` já aparece feita enquanto a
+  // resposta vem, porque só depende do que já está na sua mochila; o resto espera a resposta (um piscar).
+  private espelho: Espelho | null = null;
+  private esperam = new Map<number, (r: Resposta) => void>();
+  private pedidoN = 0;
+  private mundoNovo() { if (this.espelho && this.pronto && !this.viagem && !this.voo.ativo) this.espelho.zera(); }
+  private age(a: string, args: unknown[], pronto: (r: Resposta) => void = () => {}) {
+    const faz = () => fazAcao({ ch: this.ch, W: this.world, cofre: this.vault, rng: this.rng, perto: () => true, onde: () => this.onde }, a, args), fim = (r: Resposta) => { if (!r.ok && r.reason) this.warn(r.reason); pronto(r), this.version++; };
+    if (!this.espelho) return fim(faz());
+    const l = this.linha!.l, n = ++this.pedidoN;
+    if (l.estado !== "ligada") return this.warn("Sem ligação com o servidor.");
+    l.manda({ t: "faz", n, a, args: args.map((q) => q ?? null) });
+    if (!NA_HORA.has(a)) return void this.esperam.set(n, fim);
+    const evs = this.ch.events.length, r = faz();
+    this.ch.events.length = evs, fim(r);
+    if (r.ok) this.esperam.set(n, (q) => { if (!q.ok && q.reason) this.warn(q.reason); });
+  }
   applyLook() {
     this.cena?.aquece(this.ch.d.cls);
     this.shots?.aquece(this.ch.d.cls);
@@ -666,47 +694,30 @@ export class Game {
     if (this.talk?.service === "armazem") return this.deposit(uid);
     if (this.talk?.buys && !to) return this.sell(uid);
     if (t.kind === "potion") this.world.potion(t.id);
-    else if (t.slot) {
-      const r = this.ch.equip(uid, to);
-      if (r.ok) this.applyLook(), sfx.veste(!!t.weaponVisual || t.shieldVisual !== undefined || /ferro|bronze|aco|placas|malha/.test(t.id));
-      else if (r.reason) this.warn(r.reason);
-    }
+    else if (t.slot) this.age("equipa", to ? [uid, to] : [uid], (r) => { if (r.ok) this.applyLook(), sfx.veste(!!t.weaponVisual || t.shieldVisual !== undefined || /ferro|bronze|aco|placas|malha/.test(t.id)); });
     this.version++;
   }
   unequip(slot: EquipSlot) {
-    const r = this.ch.unequip(slot);
-    if (r.ok) this.applyLook(), sfx.veste(false);
-    else if (r.reason) this.warn(r.reason);
+    this.age("tira", [slot], (r) => { if (r.ok) this.applyLook(), sfx.veste(false); });
   }
   moveItem(uid: string, x: number, y: number) {
-    this.ch.moveItem(uid, x, y);
-    this.version++;
+    this.age("move", [uid, x, y]);
   }
   allocate(p: "vit" | "int" | "for" | "des") {
-    this.ch.allocate(p);
-    this.version++;
+    this.age("atributo", [p]);
   }
-  buyPrice = (id: string) => Math.ceil(ITEM_TPL[id].price * (ITEM_TPL[id].kind === "potion" ? 2 : 4) * (PEOPLE[this.talk?.id ?? ""]?.preco ?? 1));
-  sellPrice = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * ({ comum: 1, encantado: 1.6, raro: 2.6, heroico: 4.5, lendario: 9 }[it.grade ?? "comum"])));
-  buy(id: string, n = 1) {
-    const cost = this.buyPrice(id) * n;
-    if (this.ch.d.gold < cost) return this.warn("Ouro insuficiente.");
-    const eq = ITEM_TPL[id].slot && ITEM_TPL[id].kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {};
-    const left = this.ch.pickUp({ uid: this.ch.uid(), tpl: id, qty: n, ...eq });
-    this.ch.d.gold -= this.buyPrice(id) * (n - left);
-    this.version++;
-  }
+  buyPrice = (id: string) => precoCompra(id, this.talk?.id ?? "");
+  sellPrice = precoVenda;
+  buy(id: string, n = 1) { this.age("compra", [this.talk?.id, id, n]); }
   sell(uid: string) {
-    const it = this.ch.dropItem(uid);
-    if (!it) return;
-    this.ch.d.gold += this.sellPrice(it) * it.qty;
-    this.say(`Vendeu ${tpl(it.tpl).name}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${this.sellPrice(it) * it.qty} de ouro.`, "#ffd84a");
-    this.version++;
+    this.age("vende", [this.talk?.id, uid], (r) => {
+      const it = r.item as ItemInstance | undefined;
+      if (r.ok && it) this.say(`Vendeu ${tpl(it.tpl).name}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${this.sellPrice(it) * it.qty} de ouro.`, "#ffd84a");
+    });
   }
   discard(uid: string) {
-    const it = this.ch.dropItem(uid);
-    if (it) this.say(`Jogou fora: ${tpl(it.tpl).name}.`, "#b8a88a");
-    this.version++;
+    const it = this.ch.find(uid);
+    this.age("joga", [uid], (r) => { if (r.ok && it) this.say(`Jogou fora: ${tpl(it.tpl).name}.`, "#b8a88a"); });
   }
   take(uid: string | "gold" | "all") {
     if (this.corpse) this.world.take(this.corpse, uid);
@@ -739,6 +750,7 @@ export class Game {
     if (!this.talk?.viagem.includes(v) || this.voo.ativo) return;
     if (this.ch.d.gold < v.cost) return this.warn("Ouro insuficiente.");
     if (this.world.combatT > 0) return this.warn(v.voo ? "Em combate o grifo não sai." : "Em combate a carroça não sai.");
+    const quem = this.talk.id;
     if (v.voo) {
       const p = poleiroDe(this.region);
       if (!p) return;
@@ -746,44 +758,49 @@ export class Game {
       // vai até o pé do estrado, paga e monta
       this.world.walkTo(...p.desce, 0, () => {
         if (this.voo.ativo || this.ch.d.gold < v.cost || this.world.combatT > 0) return;
-        this.ch.d.gold -= v.cost;
-        this.version++;
-        this.world.stop();
-        this.world.target = null;
-        this.world.apeia();
-        this.voo.parte(this.pos, this.region, to);
-        PINCEL.rumo = this.voo.rumo();
-        this.show(`Voando para ${v.nome}`, `Saindo de ${p.nome}`);
+        const de = this.region, aqui = this.pos.clone(), [mx, mz] = [this.world.me.x, this.world.me.z];
+        this.age("viaja", [quem, to, true], (r) => {
+          if (!r.ok) return;
+          if (this.espelho) this.espelho.segura = true;
+          else this.world.moveTo(mx, mz), this.pos.copy(aqui); // a conta já pôs no destino: ele ainda vai voando
+          this.world.stop();
+          this.world.target = null;
+          this.world.apeia();
+          this.voo.parte(this.pos, de, to);
+          PINCEL.rumo = this.voo.rumo();
+          this.show(`Voando para ${v.nome}`, `Saindo de ${p.nome}`);
+        });
       });
       return;
     }
-    this.ch.d.gold -= v.cost;
-    this.talk = null;
-    this.version++;
-    this.world.moveTo(...(v.chega ?? VOLTA[to]));
-    if (to !== "vale" && to !== this.region) this.viaja(to);
-    else this.setFloor(-1), this.say(`A carroça deixou você em ${v.nome}.`, "#cfc4a8");
-    this.fade = 1;
-    sfx.viagem();
+    this.age("viaja", [quem, to, false], (r) => {
+      if (!r.ok) return;
+      this.talk = null;
+      sfx.viagem();
+      if (this.espelho) return; // quem muda de lugar é o servidor: o jogo segue quando ele avisar
+      if (to !== "vale" && to !== this.region) this.viaja(to);
+      else this.setFloor(-1), this.say(`A carroça deixou você em ${v.nome}.`, "#cfc4a8");
+      this.fade = 1;
+    });
   }
   questAnswer() {
     const t = this.talk, q = t && missaoDe(t.id, this.ch.d.quests!);
     if (!t || !q) return;
     if (t.quest === "offer") {
       if (t.text !== q.ask) return void ((t.text = q.ask), (t.pediu = true));
-      this.ch.d.quests![q.id] = { n: this.ch.d.dia?.[q.monster] === hoje() ? 1 : 0, done: false }; // chefe de desafio que já caiu hoje conta: ele só volta amanhã
-      this.say(`Missão aceita: ${q.title} (0/${q.n}).`, "#ffd84a");
-      vinheta("aceita");
+      this.age("missao", [t.id], (r) => {
+        if (!r.ok) return;
+        this.say(`Missão aceita: ${q.title} (0/${q.n}).`, "#ffd84a");
+        vinheta("aceita");
+      });
       this.talk = null;
     } else if (t.quest === "ready") {
-      this.ch.d.quests![q.id].done = true;
-      this.ch.gainXp(q.xp);
-      this.ch.addGold(q.gold);
-      const premio = q.item?.[0].endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(q.item![0].slice(0, -1)) && e.classes?.includes(this.ch.d.cls))!.id : q.item?.[0]; // "*": a versão da classe
-      if (q.item && premio) this.ch.pickUp({ uid: this.ch.uid(), tpl: premio, qty: q.item[1], ...(ITEM_TPL[premio].slot && ITEM_TPL[premio].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
-      this.show("Missão concluída", q.title);
-      if (q.id === "honorio") this.tresToques();
-      else vinheta("missao");
+      this.age("missao", [t.id], (r) => {
+        if (!r.ok) return;
+        this.show("Missão concluída", q.title);
+        if (q.id === "honorio") this.tresToques();
+        else vinheta("missao");
+      });
       this.talk = null;
     }
   }
@@ -795,61 +812,59 @@ export class Game {
     setTimeout(() => vinheta("missao"), 7400);
   }
   // ------------------------------------------------------------------ ferreiro, gravador e armazém
-  vault!: Vault;
+  private cofre!: Vault;
+  get vault(): Vault { return this.linha ? this.ch.d.cofre! : this.cofre; }
   private rng = new Rng((Date.now() ^ 0x5bd1e995) >>> 0);
-  private made(r: CraftResult, color: string): CraftResult {
-    if (r.ok) {
-      this.applyLook();
-      this.say(r.text, r.done ? "#8fe08f" : "#ff9a7a");
-      r.done ? sfx.forge() : sfx.crack();
-      if (r.done) this.vfx.ring(this.pos, 1.6, 0.5, color, 0.3), this.hero.glow(color);
-      this.save();
-    }
-    this.version++;
-    return r;
-  }
-  refine(uid: string, bless: boolean, precise: boolean, oil = false) {
-    const r = this.made(refine(this.ch, uid, { bless, precise, oil }, this.rng), "#ffb84a"), it = this.ch.find(uid);
-    if (r.ok && r.done && (it?.refine ?? 0) >= 7) this.show(`+${it!.refine}`, tpl(it!.tpl).name);
-    return r;
-  }
-  engrave = (uid: string, i: number, scroll: string, ess: number, pure: boolean) => this.made(engrave(this.ch, uid, i, scroll, ess, pure, this.rng), "#9ab8ff");
-  desperta(uid: string) {
-    const it = this.ch.find(uid), l = it && lendaDe(it.tpl), r = this.made(desperta(this.ch, uid), l?.luz ?? "#ffa53a");
-    if (r.ok && l) {
-      this.vfx.pillar(this.pos.clone().setY(0), l.luz, 2.4, 0.35, 0.9);
-      if ((it!.desp ?? 0) >= DESPERTAR_MAX) vinheta("raro"), this.show(l.nome, "despertou por inteiro");
-    }
-    return r;
-  }
-  chisel = (uid: string) => this.made(chisel(this.ch, uid), "#ffe07a");
-  dissolve = (uid: string, i: number) => this.made(dissolve(this.ch, uid, i), "#c8ffb0");
-  // ofícios: receita no balcão e ferramenta com o Nilo
-  fazReceita(r: Receita, vezes: number): Feito {
-    const f = faz(this.ch, r, vezes, this.rng);
-    if (!f.ok) this.warn(f.reason);
-    else {
-      this.say(`Fez ${f.text} +${f.xp.toLocaleString("pt-BR")} de experiência.`, "#8fe08f");
-      this.overlay.damage(this.head(this.pos, 2.3), `+${f.xp} XP`, "xp");
-      if (f.peca) {
-        // saiu melhor que o esperado: a peça se anuncia
-        const g = f.peca.grade!, cor = GRADE_COLOR[g];
-        this.toast(f.peca.tpl, `${tpl(f.peca.tpl).name} (${GRADE_NAME[g]})`, cor);
-        this.hero.glow(cor);
-        if (g !== "encantado") this.vfx.ring(this.pos, 1.8, 0.6, cor, 0.3), g === "heroico" && (vinheta("raro"), this.show("Obra caprichada", tpl(f.peca.tpl).name));
+  private made(a: string, args: unknown[], color: string, volta: Volta, depois: (r: CraftResult) => void = () => {}) {
+    this.age(a, [this.talk?.id, ...args], (q) => {
+      const r = q as unknown as CraftResult;
+      if (r.ok) {
+        this.applyLook();
+        this.say(r.text, r.done ? "#8fe08f" : "#ff9a7a");
+        r.done ? sfx.forge() : sfx.crack();
+        if (r.done) this.vfx.ring(this.pos, 1.6, 0.5, color, 0.3), this.hero.glow(color);
+        this.save();
       }
-      r.em === "forja" ? sfx.forge() : r.em === "costura" ? sfx.costura() : r.em === "runas" ? toca("pedrinha papel@.12") : r.em === "cozinha" ? toca("fogo-arde*.6 talheres@.25") : toca("vidro pote@.12");
-      if (f.subiu) this.subiuOficio(f.of, f.subiu);
-      this.save();
-    }
-    this.version++;
-    return f;
+      volta(r), depois(r);
+    });
+  }
+  refine(uid: string, bless: boolean, precise: boolean, oil: boolean, volta: Volta) {
+    this.made("refina", [uid, bless, precise, oil], "#ffb84a", volta, (r) => { const it = this.ch.find(uid); if (r.ok && r.done && (it?.refine ?? 0) >= 7) this.show(`+${it!.refine}`, tpl(it!.tpl).name); });
+  }
+  engrave(uid: string, i: number, scroll: string, ess: number, pure: boolean, volta: Volta) { this.made("grava", [uid, i, scroll, ess, pure], "#9ab8ff", volta); }
+  desperta(uid: string, volta: Volta) {
+    const antes = this.ch.find(uid), l = antes && lendaDe(antes.tpl);
+    this.made("desperta", [uid], l?.luz ?? "#ffa53a", volta, (r) => {
+      if (!r.ok || !l) return;
+      this.vfx.pillar(this.pos.clone().setY(0), l.luz, 2.4, 0.35, 0.9);
+      if ((this.ch.find(uid)?.desp ?? 0) >= DESPERTAR_MAX) vinheta("raro"), this.show(l.nome, "despertou por inteiro");
+    });
+  }
+  chisel(uid: string, volta: Volta) { this.made("cinzela", [uid], "#ffe07a", volta); }
+  dissolve(uid: string, i: number, volta: Volta) { this.made("dissolve", [uid, i], "#c8ffb0", volta); }
+  // ofícios: receita no balcão e ferramenta com o Nilo
+  fazReceita(r: Receita, vezes: number, volta: (f: Feito) => void) {
+    this.age("receita", [this.talk?.id, r.id, vezes], (q) => {
+      const f = q as unknown as Feito;
+      if (f.ok) {
+        this.say(`Fez ${f.text} +${f.xp.toLocaleString("pt-BR")} de experiência.`, "#8fe08f");
+        this.overlay.damage(this.head(this.pos, 2.3), `+${f.xp} XP`, "xp");
+        if (f.peca) {
+          // saiu melhor que o esperado: a peça se anuncia
+          const g = f.peca.grade!, cor = GRADE_COLOR[g];
+          this.toast(f.peca.tpl, `${tpl(f.peca.tpl).name} (${GRADE_NAME[g]})`, cor);
+          this.hero.glow(cor);
+          if (g !== "encantado") this.vfx.ring(this.pos, 1.8, 0.6, cor, 0.3), g === "heroico" && (vinheta("raro"), this.show("Obra caprichada", tpl(f.peca.tpl).name));
+        }
+        r.em === "forja" ? sfx.forge() : r.em === "costura" ? sfx.costura() : r.em === "runas" ? toca("pedrinha papel@.12") : r.em === "cozinha" ? toca("fogo-arde*.6 talheres@.25") : toca("vidro pote@.12");
+        if (f.subiu) this.subiuOficio(f.of, f.subiu);
+        this.save();
+      }
+      volta(f);
+    });
   }
   pegaFerramenta(of: OficioId) {
-    const f = pegaFerr(this.ch, of);
-    if (!f.ok) this.warn(f.text);
-    else this.say(f.text, "#8fe08f"), sfx.forge(), this.toast(`ferr-${of}-${ferrLv(this.ch, of)}`, f.text), this.save();
-    this.version++;
+    this.age("ferramenta", ["nilo", of], (r) => { if (r.ok) this.say(r.text as string, "#8fe08f"), sfx.forge(), this.toast(`ferr-${of}-${ferrLv(this.ch, of)}`, r.text as string), this.save(); });
   }
   private subiuOficio(of: OficioId, lv: number) {
     const abriu = Object.entries(NIVEL_T).some(([t, n]) => n === lv && REGIOES.some((r) => r.of === of && r.tier === t));
@@ -936,23 +951,15 @@ export class Game {
       return null;
     });
   }
-  private vaulted(err: string | null) {
-    if (err) this.warn(err);
-    else sfx.close();
+  private cofrou = (r: Resposta) => {
+    if (r.ok) sfx.close();
     if (!this.linha) saveVault(this.vault);
     this.save();
-    this.version++;
-  }
-  deposit = (uid: string) => this.vaulted(deposit(this.vault, this.ch, uid));
-  withdraw = (uid: string) => this.vaulted(withdraw(this.vault, this.ch, uid));
-  moveGold(n: number) {
-    moveGold(this.vault, this.ch, n);
-    this.vaulted(null);
-  }
-  sortBag() {
-    this.ch.sortBag();
-    this.version++;
-  }
+  };
+  deposit(uid: string) { this.age("guarda", [this.talk?.id, uid], this.cofrou); }
+  withdraw(uid: string) { this.age("retira", [this.talk?.id, uid], this.cofrou); }
+  moveGold(n: number) { this.age("ouro", [this.talk?.id, n], this.cofrou); }
+  sortBag() { this.age("arruma", []); }
   closeTalk() {
     this.talk = null;
   }
@@ -979,7 +986,7 @@ export class Game {
   }
   // o Clérigo que caiu se levanta onde está
   reviver() {
-    if (!this.dead || !this.world.reviver(this.dead.loss)) return;
+    if (!this.dead || !this.world.reviver(this.dead.loss) || this.espelho) return;
     this.dead = null;
     this.hero.revive();
     this.say("Você se levantou.", SKILL.reviver.color);
@@ -987,6 +994,7 @@ export class Game {
     this.version++;
   }
   respawn() {
+    if (this.espelho) return this.espelho.respawn(); // levanta quando o servidor disser
     this.dead = null;
     this.world.respawn(...(this.prova ? PROVA_AT : this.acorda));
     if (this.cave && !this.prova) this.setFloor(-1), (this.fade = 1);
@@ -1135,10 +1143,9 @@ export class Game {
       if (e.mob.sim.tpl.boss && e.mob.sim.tpl.desafio) this.say(`${e.mob.sim.tpl.name} só volta amanhã.`, "#cfc4a8");
       for (const q of QUESTS) {
         const s = this.ch.d.quests![q.id];
-        if (!s || s.done || q.monster !== e.mob.sim.tpl.id || s.n >= q.n) continue;
+        if (this.espelho || !s || s.done || q.monster !== e.mob.sim.tpl.id || s.n >= q.n) continue; // no online o servidor conta (contaMissoes)
         s.n++;
-        this.say(`${q.title}: ${s.n}/${q.n}`, "#ffd84a");
-        if (s.n === q.n) this.show("Objetivo cumprido", `Volte e conte a novidade: ${q.title}`);
+        this.contou(q, s.n);
       }
     } else if (e.k === "train") {
       this.version++;
@@ -1487,6 +1494,23 @@ export class Game {
     this.vfx.spark({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.7, (Math.random() - 0.5) * 0.3), color: "#ffffff", color2: lit, life: 0.45, size: 2.8, drag: 1 });
   }
 
+  private contou(q: (typeof QUESTS)[number], n: number) {
+    this.say(`${q.title}: ${n}/${q.n}`, "#ffd84a");
+    if (n === q.n) this.show("Objetivo cumprido", `Volte e conte a novidade: ${q.title}`);
+  }
+  // online: o que mudou na ficha desde o último instante
+  private vi = { mudou: -1, roupa: 0, q: {} as Record<string, number> };
+  private confere() {
+    const W = this.espelho, v = this.vi;
+    if (!W) return;
+    if (this.dead && !W.me.dead) (this.dead = null), this.hero.revive(), sfx.renasce(), this.camAt.copy(this.pos);
+    if (W.roupa !== v.roupa) (v.roupa = W.roupa), this.applyLook();
+    if (W.mudou === v.mudou) return;
+    const primeira = v.mudou < 0;
+    (v.mudou = W.mudou), this.version++;
+    for (const q of QUESTS) { const s = this.ch.d.quests?.[q.id]; if (!s) continue; if (!primeira && !s.done && s.n > (v.q[q.id] ?? 0)) this.contou(q, s.n); v.q[q.id] = s.n; }
+  }
+
   // ------------------------------------------------------------------ cavernas
   private changeFloor(i: number, dir: "up" | "down") {
     const outro = (Object.keys(TERRAS) as Exclude<Mapa, "vale">[]).find((m) => ANDAR[m] === i);
@@ -1520,6 +1544,7 @@ export class Game {
   private viaja(to: Exclude<Mapa, "vale">) {
     if (this.montadas[to]) return this.chega(to);
     this.viagem = { t: 0, to, obra: this.monta(to) };
+    this.espelho?.fecha();
   }
   // monta um mapa aos pedaços: entre um e outro a página respira
   private *monta(to: Exclude<Mapa, "vale">): Generator<void> {
@@ -1541,8 +1566,7 @@ export class Game {
     yield;
     T.povoa(this.critters);
     this.ambient.junta(land.smokes);
-    this.world.addZones(T.zones);
-    this.abreColeta((r) => r.mapa === to);
+    if (!this.espelho) this.world.addZones(T.zones), this.abreColeta((r) => r.mapa === to);
     this.adianta(T.zones);
   }
   private chega(to: Exclude<Mapa, "vale">) {
@@ -1554,7 +1578,7 @@ export class Game {
     this.setFloor(-1);
     this.arruma(to);
     if (!this.voo.ativo) this.fade = 1; // voando, quem esconde a troca é a nuvem
-    if (!this.ch.d.viu?.includes(to)) (this.ch.d.viu ??= []).push(to), vinheta("lugar");
+    if (!this.ch.d.viu?.includes(to)) this.age("viu", [to]), vinheta("lugar");
     this.say(T.ola, "#cfc4a8");
     this.save();
   }
@@ -1596,7 +1620,7 @@ export class Game {
     this.adianta(FLOORS[i]?.zones ?? (fora === "vale" ? SPAWN_ZONES : TERRAS[fora].zones));
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
-    if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola(), this.prova || this.abreColeta((r) => r.andar === FLOORS[i].id, FLOORS[i]);
+    if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola(), this.prova || this.espelho || this.abreColeta((r) => r.andar === FLOORS[i].id, FLOORS[i]);
     if (this.cave) this.scene.add(this.cave.group);
     poeAndar(this.cave?.group.userData.solo);
     this.outdoor.visible = !this.cave;
@@ -1610,6 +1634,7 @@ export class Game {
     this.golpes.clear();
     this.cena.limpa();
     this.camAt.copy(this.pos);
+    this.mundoNovo();
   }
   // minimapa do lugar: desenho e canto dele no mundo (1 pixel = 1 metro)
   get mini(): { canvas: HTMLCanvasElement; ox: number; oz: number } {
@@ -1630,6 +1655,7 @@ export class Game {
     this.aquecer.removeFromParent();
     if (this.fim) return;
     this.pronto = true;
+    this.mundoNovo();
     setTimeout(() => marcaEntrada(false), 4000);
     // `#teste` no endereço: o teste do Windows (tools/abre-windows.mjs) passeia pelo jogo publicado
     if (import.meta.env.DEV || location.hash === "#teste") (window as unknown as { __game: Game }).__game = this;
@@ -1745,6 +1771,7 @@ export class Game {
     }
     if (!voando) W.update(dt);
     this.social.passa(dt);
+    this.confere();
     const evs = W.events;
     W.events = [];
     for (const e of evs) this.onEvent(e);
@@ -1786,7 +1813,7 @@ export class Game {
       this.area = a;
       if (this.time > 1) this.show(a, fl?.sub);
       const vila = Object.values(VILAS).find((q) => q.area === a);
-      if (vila && !this.prova && !this.ch.d.viu?.includes(vila.chave)) (this.ch.d.viu ??= []).push(vila.chave); // a carroça passa a ir pra lá
+      if (vila && !this.prova && !this.ch.d.viu?.includes(vila.chave)) this.age("viu", [vila.chave]); // a carroça passa a ir pra lá
     }
     this.leNotas();
     this.escuta(dt, fl ?? null);
@@ -1999,6 +2026,7 @@ export class Game {
     this.fade = Math.max(0, this.fade - dt * 2.2);
     if (vooFez === "longe") {
       const to = this.voo.destino;
+      if (this.espelho) this.espelho.segura = false;
       W.moveTo(...poleiroDe(to)!.desce);
       if (to !== "vale") this.viaja(to);
       else this.setFloor(-1), this.say("O grifo deixou você em Tresvias.", "#cfc4a8");
@@ -2173,20 +2201,15 @@ export class Game {
   compraMontaria(id: string) {
     const m = montariaDe(id), d = this.ch.d;
     if (!m || !this.talk?.montarias || d.montarias?.includes(id)) return;
-    if (d.level < m.nv) return this.warn(`Só a partir do nível ${m.nv}.`);
-    if (d.gold < m.ouro) return this.warn("Ouro insuficiente.");
-    d.gold -= m.ouro;
-    (d.montarias ??= []).push(id), (d.montaria = id);
-    this.version++;
-    this.say(`${m.nome} é seu. Aperte R pra chamar.`, "#ffd84a");
-    vinheta("aceita");
-    this.save();
+    this.age("compraMontaria", [this.talk.id, id], (r) => {
+      if (!r.ok) return;
+      this.say(`${m.nome} é seu. Aperte R pra chamar.`, "#ffd84a");
+      vinheta("aceita");
+      this.save();
+    });
   }
   escolheMontaria(id: string) {
-    if (!this.ch.d.montarias?.includes(id)) return;
-    if (this.world.montado && this.world.montado.id !== id) this.world.apeia();
-    this.ch.d.montaria = id;
-    this.version++;
+    this.age("usaMontaria", [id]);
   }
   toggleFollow() {
     this.world.follow = !this.world.follow;
@@ -2195,6 +2218,7 @@ export class Game {
     this.vaiPara(x, z, 0);
   }
   private spotHud(): Hud["spot"] {
+    if (this.espelho) return this.espelho.spot as Hud["spot"];
     const s = this.prova ? null : this.world.spotAt(this.world.me.x, this.world.me.z);
     return s && { name: s.name, lv: s.zone.levels, renda: RENDA[s.renda].nome, dica: s.dica, kills: s.due ? LIDER_A_CADA : s.kills, need: LIDER_A_CADA, lider: s.lider, vivo: !!s.boss };
   }

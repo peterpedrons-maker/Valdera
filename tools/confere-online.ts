@@ -6,6 +6,9 @@ import { DatabaseSync } from "node:sqlite";
 import { WebSocket } from "ws";
 import { abre, type Opcoes } from "../servidor/porta";
 import { VERSAO, type DoJogo, type DoServidor, type Passo, type Perto } from "../src/sim/rede/protocolo";
+import type { Quer } from "../src/sim/rede/foto";
+import { PEOPLE } from "../src/sim/data/people";
+import { precoCompra } from "../src/sim/acoes";
 import type { CharacterData } from "../src/sim/character";
 import type { Pedido, Visao } from "../src/sim/social/tipos";
 import type { ClassId } from "../src/sim/types";
@@ -130,6 +133,41 @@ try {
   await ok("apagar pede o nome, e guilda segura", async () => { const c = await new Cli(S.porta).abre(); await c.conta("conta.d"); const r = (await c.pede({ t: "boneco.cria", nome: "Passageiro", cls: "bardo" }, "conta")) as { bonecos: { id: string }[] }; assert.equal((await c.pede({ t: "boneco.apaga", id: r.bonecos[0].id, nome: "Outro" }, "conta", "erro")).t, "erro"); assert.equal((await c.pede({ t: "boneco.apaga", id: A.eu, nome: "Baltasar" }, "conta", "erro")).t, "erro"); assert.equal(((await c.pede({ t: "boneco.apaga", id: r.bonecos[0].id, nome: "passageiro" }, "conta")) as { bonecos: unknown[] }).bonecos.length, 0); c.fecha(); });
   A.fecha(); await S.fecha();
   await ok("servidor fechado não aceita personagem do jogo", async () => { S = await abre(op({ banco: join(pasta, "c.db"), ensaio: false })); const c = await (await new Cli(S.porta).abre()).joga("conta.e", "Honesto"); c.guarda((d) => (d.gold = 1e9)); await c.ate(() => c.l.find((m) => m.t === "erro" && m.de === "guarda"), "recusa"); assert.ok(S.m.dentro.get(c.eu)!.ch.d.gold < 1e6); c.fecha(); await S.fecha(); });
+  // ---- a luta e as ações, decididas aqui
+  S = await abre(op({ banco: join(pasta, "luta.db"), ensaio: false }));
+  const L = () => S.m.L!, J = (c: Cli) => L().jog.get(c.eu)!, G = await new Cli(S.porta).abre(), H = await new Cli(S.porta).abre();
+  const faz2 = async (c: Cli, a: string, ...args: unknown[]) => { const k = ++pedido; c.m({ t: "faz", n: k, a, args }); return (await c.ate(() => c.l.find((q) => q.t === "feito" && (q as { n: number }).n === k), a) as unknown as { r: { ok: boolean; reason?: string } }).r; };
+  let pedido = 0; const quer = (c: Cli, q: Quer) => c.m({ t: "quer", q }), dq = (c: Cli) => c.l.flatMap((m) => (m.t === "q" && m.q.d ? [m.q.d] : [])), ouro = (c: Cli) => dq(c).reduce((g, d) => d.gold ?? g, -1);
+  const poe = async (c: Cli, x: number, z: number, pronto = true) => { J(c).W.moveTo(x, z); await dorme(130); if (pronto) quer(c, { k: "tudo" }), await dorme(130); }, vende = S.m.L!["chao"].gente.find(([id]) => PEOPLE[id]?.sells?.includes("pocao-vida-p"))!, item = "pocao-vida-p";
+  await G.joga("luta.a", "Vanguarda"); await H.joga("luta.b", "Retaguarda", "mago"); assert.ok(vende, "ninguém vende poção");
+  await ok("quem ainda carrega não é visto por monstro; pronto, recebe o mundo", async () => {
+    const m = L().A.mobs.find((q) => !q.sim.hide && q.sim.tpl.speed && !q.sim.tpl.boss)!; await poe(G, m.x + 1, m.z, false); await dorme(600); assert.ok(!L().A.jogadores.includes(J(G).W)); assert.notEqual(m.dono, J(G).W);
+    quer(G, { k: "tudo" }), quer(H, { k: "tudo" }); await G.ate(() => G.l.some((q) => q.t === "q" && q.q.chega?.some((b) => b.id === m.id)), "ver o monstro do lado"); assert.ok(L().A.jogadores.includes(J(G).W)); assert.ok(ouro(G) >= 0);
+  });
+  await ok("não atravessa nem salta: passo errado volta", async () => {
+    await poe(G, vende[1] + 20, vende[2]); await dorme(150); const W = J(G).W, x = W.me.x, z = W.me.z; G.m({ t: "pisa", e: J(G).epoca, l: [[x + 5, z]] }); await dorme(250); assert.deepEqual([W.me.x, W.me.z], [x, z]);
+    const e = J(G).epoca; G.m({ t: "pisa", e, l: Array.from({ length: 8 }, (_, i) => [x + i + 1, z]) }), G.m({ t: "pisa", e, l: Array.from({ length: 8 }, (_, i) => [x + i + 9, z]) }); await dorme(300); assert.ok(Math.abs(W.me.x - x) <= 2, "correu mais do que pode"); assert.ok(J(G).epoca > e);
+  });
+  await ok("loja: longe não compra, sem ouro não compra, e o ouro é o do servidor", async () => {
+    await poe(G, vende[1] + 12, vende[2]); assert.equal((await faz2(G, "compra", vende[0], item, 1)).ok, false); await poe(G, vende[1] + 1, vende[2] + 1); J(G).ch.d.gold = 500;
+    const custo = precoCompra(item, vende[0]); assert.equal((await faz2(G, "compra", vende[0], item, 2)).ok, true); assert.equal(J(G).ch.d.gold, 500 - custo * 2); assert.equal(ouro(G), 500 - custo * 2, "o jogo ficou sabendo antes da resposta");
+    for (const q of [200, -1, 0.5, 1e9]) assert.equal((await faz2(G, "compra", vende[0], item, q)).ok, false); assert.equal((await faz2(G, "compra", vende[0], "espada-inventada", 1)).ok, false); assert.equal((await faz2(G, "constructor")).ok, false); assert.equal(J(G).ch.d.gold, 500 - custo * 2);
+  });
+  await ok("ficha: ponto que não tem não se gasta, mochila igual dos dois lados", async () => {
+    const ch = J(G).ch, tinha = ch.d.points, era = ch.d.alloc.for; for (let k = 0; k < tinha + 3; k++) await faz2(G, "atributo", "for"); assert.ok(ch.d.points >= 0 && ch.d.alloc.for - era <= tinha, "ganhou ponto de graça");
+    await faz2(G, "arruma"); assert.equal(JSON.stringify(dq(G).filter((d) => d.inv).pop()!.inv), JSON.stringify(ch.d.inv));
+  });
+  await ok("no meio da troca a mochila fica quieta", async () => {
+    await dorme(2100); await poe(H, vende[1] + 1, vende[2] + 2); await dorme(400); G.soc({ t: "troca.pede", id: H.eu } as Pedido); await H.aceita("troca"); await G.ate(() => S.m.C.trocando(G.eu), "troca aberta");
+    const uid = J(G).ch.d.inv[0].item.uid; assert.match((await faz2(G, "joga", uid)).reason!, /troca/); assert.ok(J(G).ch.d.inv.some((e) => e.item.uid === uid)); G.soc({ t: "troca.cancela" } as Pedido); await G.ate(() => !S.m.C.trocando(G.eu), "troca fechada");
+  });
+  await ok("pedido demais: responde, e manda a ficha certa", async () => { const l = await Promise.all(Array.from({ length: 70 }, (_, i) => faz2(G, "barra", 0, i % 2 ? null : item))); assert.ok(l.some((r) => /Devagar/.test(r.reason ?? ""))); await dorme(2500); assert.equal(JSON.stringify(dq(G).filter((d) => d.bar).pop()!.bar), JSON.stringify(J(G).ch.d.bar)); });
+  await ok("bate, derruba, ganha experiência, e a queda do servidor não apaga", async () => {
+    const m = L().A.mobs.filter((q) => q.sim.level <= 3 && !q.sim.hide && !q.sim.tpl.boss)[0], xp = J(G).ch.d.xp; m.sim.hp = 1; await poe(G, m.x + 1, m.z); quer(G, { k: "alvo", id: m.id });
+    await G.ate(() => G.l.some((q) => q.t === "q" && q.q.ev?.some((e) => e.k === "kill")), "derrubar", 9000); assert.ok(J(G).ch.d.xp > xp || J(G).ch.d.level > 1); const agora = J(G).ch.d.xp, nv = J(G).ch.d.level, gold = J(G).ch.d.gold; S.m.salva(); const e = G.eu; G.fecha(), H.fecha(); await S.fecha();
+    S = await abre(op({ banco: join(pasta, "luta.db"), ensaio: false })); const c = await new Cli(S.porta).abre(); await c.pede({ t: "conta.entra", login: "luta.a", senha: SENHA }, "conta"); await c.pede({ t: "boneco.entra", id: e }, "dentro"); assert.deepEqual([c.d.xp, c.d.level, c.d.gold], [agora, nv, gold]); c.fecha();
+  });
+  await S.fecha();
   // ---- peso: 120 pessoas na mesma praça
   S = await abre(op({ banco: join(pasta, "d.db") }));
   const linhas = Array.from({ length: 120 }, (_, i) => { const id = `p${i}`, c = { id, b: 0 }; const nome = "Povo" + String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + ((i / 26) | 0)); S.b.criaConta({ id, login: id, senha: "", sal: "", resgate: null }, null); assert.equal(S.m.cria(id, nome, "guerreiro"), null); assert.equal(S.m.entra(id, S.m.lista(id)[0].id, { manda: (x) => void (c.b += JSON.stringify(x).length), derruba() {} }), null); return { ...c, eu: S.m.lista(id)[0].id, c }; });

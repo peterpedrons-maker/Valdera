@@ -80,7 +80,7 @@ export function Forge({ game, hud }: P) {
             {nx > 0 && <Check on={useX} onChange={() => setPrecise(!useX)}>Usar Precisão, +10% <small>tem {nx}</small></Check>}
             {no > 0 && <Check on={useO} onChange={() => setOil(!useO)}>Usar Óleo de Têmpera, +3% <small>tem {no}</small></Check>}
             <div className="cost"><Have game={game} id={stoneOf(it)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
-            <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => put(game.refine(it.uid, useB, useX, useO))}>Refinar</Btn>
+            <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => game.refine(it.uid, useB, useX, useO, put)}>Refinar</Btn>
           </>
         )}
         {res}
@@ -121,7 +121,7 @@ export function Despertar({ game, hud }: P) {
             {p.abre && <p className="good">{p.abre}.</p>}
             <ul className="custo">{p.custa.map(([id, k]) => { const q = quanto(game.ch, id); return <li key={id} className={q < k ? "bad" : ""}><Icon of="itens" id={RECURSO[id] ? id : iconOf(id)} /><span>{nomeDe(id)}</span><b>{q} / {k}</b></li>; })}</ul>
             <div className="cost"><span className={hud.gold < p.ouro ? "bad" : ""}><Coins n={p.ouro} /></span></div>
-            <Btn main disabled={!!nao} onClick={() => put(game.desperta(it.uid))}>Despertar</Btn>
+            <Btn main disabled={!!nao} onClick={() => game.desperta(it.uid, put)}>Despertar</Btn>
             <p className="dim">Não falha. Cada passo aumenta a base da arma em {Math.round(DESPERTAR_BASE * 100)}%.</p>
           </>
         )}
@@ -159,10 +159,10 @@ export function Engrave({ game, hud }: P) {
           })}
           {!n && <p className="dim">Este item não tem encaixe.</p>}
         </div>
-        {!it.chis && cz > 0 && <div className="row"><Btn small main={sure === "cinzel"} onClick={twice("cinzel", () => put(game.chisel(it.uid)))}>{sure === "cinzel" ? "Usar o Cinzel mesmo?" : "Abrir mais um encaixe"}</Btn><small className="dim">Cinzel: tem {cz}. Só um por item.</small></div>}
+        {!it.chis && cz > 0 && <div className="row"><Btn small main={sure === "cinzel"} onClick={twice("cinzel", () => game.chisel(it.uid, put))}>{sure === "cinzel" ? "Usar o Cinzel mesmo?" : "Abrir mais um encaixe"}</Btn><small className="dim">Cinzel: tem {cz}. Só um por item.</small></div>}
         {n > 0 && cur && (
           <div className="row">
-            <Btn small main={sure === "solv"} disabled={!sv} onClick={twice("solv", () => put(game.dissolve(it.uid, i)))}>{sure === "solv" ? "Apagar mesmo?" : "Limpar este encaixe"}</Btn>
+            <Btn small main={sure === "solv"} disabled={!sv} onClick={twice("solv", () => game.dissolve(it.uid, i, put))}>{sure === "solv" ? "Apagar mesmo?" : "Limpar este encaixe"}</Btn>
             <small className="dim">{sv ? `Solvente: tem ${sv}.` : "Precisa de um Solvente."}</small>
           </div>
         )}
@@ -179,7 +179,7 @@ export function Engrave({ game, hud }: P) {
             <div className="meter" role="img" aria-label={`${engraveChance(e)}% de chance`}><i style={{ transform: `scaleX(${engraveChance(e) / 100})` }} /><span>{engraveChance(e)}% de chance</span></div>
             <p className="lv">{odds.map((o, k) => o > 0 && <span key={k}>nível {k + 1}: <b>{pct(o)}</b></span>)}</p>
             <div className="cost"><Have game={game} id={E} need={e} /><span className={hud.gold < gold ? "bad" : ""}><Coins n={gold} /></span></div>
-            <Btn main disabled={!ne || hud.gold < gold} onClick={() => put(game.engrave(it.uid, i, s!, e, useP))}>Gravar</Btn>
+            <Btn main disabled={!ne || hud.gold < gold} onClick={() => game.engrave(it.uid, i, s!, e, useP, put)}>Gravar</Btn>
           </>
         ))}
         {res}

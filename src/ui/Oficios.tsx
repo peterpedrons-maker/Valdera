@@ -155,7 +155,7 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
               <span className={hud.gold < r.ouro * q ? "bad" : ""}><Coins n={r.ouro * q} /></span>
             </div>
             {feito && <p key={feito.k} className="result good" style={feito.cor ? { color: feito.cor } : undefined} role="status">{feito.t}</p>}
-            <Btn main disabled={falta || max < 1} onClick={() => { const f = game.fazReceita(r, q); if (f.ok) setFeito({ t: f.peca ? `Saiu ${GRADE_NAME[f.peca.grade!]}${f.peca.sockets! > 1 ? ", com dois encaixes" : ""}!` : `Pronto: ${f.text}`, cor: f.peca && GRADE_COLOR[f.peca.grade!], k: Math.random() }), setN(1); }}>Fazer</Btn>
+            <Btn main disabled={falta || max < 1} onClick={() => { game.fazReceita(r, q, (f) => { if (f.ok) setFeito({ t: f.peca ? `Saiu ${GRADE_NAME[f.peca.grade!]}${f.peca.sockets! > 1 ? ", com dois encaixes" : ""}!` : `Pronto: ${f.text}`, cor: f.peca && GRADE_COLOR[f.peca.grade!], k: Math.random() }), setN(1); }); }}>Fazer</Btn>
             <p className="dim">Rende {(xpObra(hud.level, r) * q).toLocaleString("pt-BR")} de experiência.</p>
           </>
         )}

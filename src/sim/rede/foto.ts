@@ -28,7 +28,8 @@ export interface Quadro {
 // o que o jogador quer fazer. O passo vai separado (`pisa`)
 export type Quer =
   | { k: "alvo"; id: number | null } | { k: "cast"; id: string; x?: number; z?: number } | { k: "para" } | { k: "pocao"; id: string } | { k: "monta" } | { k: "apeia" }
-  | { k: "pega"; c: number; q: string } | { k: "colhe"; p: number; corpo?: boolean } | { k: "acorda" } | { k: "levanta" } | { k: "amigo"; id: string | null };
+  | { k: "pega"; c: number; q: string } | { k: "colhe"; p: number; corpo?: boolean } | { k: "acorda" } | { k: "levanta" } | { k: "amigo"; id: string | null }
+  | { k: "tudo" }; // o lugar está montado na minha tela: conta tudo de novo, e daqui pra frente o mundo me vê
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 // o que este bicho tem de diferente do modelo (líder do lugar, espelho da sua classe, quem mudou de forma)

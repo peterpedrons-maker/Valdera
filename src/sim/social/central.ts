@@ -413,6 +413,7 @@ export class Central {
   guildaDe(id: string) { const g = this.contas.get(id)?.guilda; return g ? this.guildas.get(g) : undefined; }
 
   // ------------------------------------------------------------------ troca
+  trocando(id: string) { return !!this.trocaDe(id); }
   private trocaDe(id: string) { return this.trocas.find((t) => t.a === id || t.b === id); }
   private cancelaTroca(id: string, porque?: string) {
     const t = this.trocaDe(id);

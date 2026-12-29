@@ -3,6 +3,8 @@ import type { Character } from "../character";
 import { MONSTERS } from "../data/monsters";
 import { montariaDe } from "../data/montarias";
 import { floorAt } from "../data/caves";
+import { ANDAR } from "../data/lugares";
+import { mapaDe } from "../data/passagens";
 import { spawnMonster } from "../monsterAI";
 import type { Ponto } from "../coleta";
 import type { Rng } from "../rng";
@@ -26,6 +28,10 @@ export class Espelho extends TileWorld {
   private furia: TileWorld["mecBoss"] = null;
   private chanS: { id: string; max: number; de: number; ponto?: number } | null = null;
   private montandoS: { id: string; de: number } | null = null;
+  spot: unknown = null; // o ponto de caça onde se está, contado pelo servidor
+  roupa = 0; // cresce quando o que se veste muda
+  segura = false; // em cima do grifo: o servidor já pôs você no destino, o jogo ainda está voando
+  saltou: () => void = () => {}; // apareceu noutro canto do mesmo mapa
   mudou = 0; // cresce quando a ficha ou a mochila mudam: a interface refaz as janelas
   constructor(ch: Character, map: TileMap, rng: Rng, start: [number, number], pos: Vec3, mk: () => Vec3, npcAt: (x: number, z: number) => boolean, private fio: Fio) {
     super(ch, map, rng, [], start, pos, mk, npcAt);
@@ -37,10 +43,20 @@ export class Espelho extends TileWorld {
   override mecDe(m: Mob) { return this.furia?.m === m ? this.furia : null; }
   override get vel() { return this.velS || super.vel; }
 
+  private aberto = false;
+  // o lugar está montado: esquece o que havia e pede o mundo inteiro. Até aqui os quadros não servem pra nada, e o servidor protege quem está carregando
+  zera() {
+    for (const id of this.porId.keys()) this.events.push({ k: "despawn", id });
+    for (const c of this.corpses) this.events.push({ k: "despawn", id: c.mob.id });
+    this.porId.clear(), (this.A.mobs = []), (this.A.corpses = []), (this.target = null), (this.furia = null), (this.aberto = true);
+    this.fio.quer({ k: "tudo" });
+  }
+  fecha() { this.aberto = false; }
   // ------------------------------------------------------------------ chegou um quadro
   quadro(q: Quadro) {
+    if (!this.aberto) { if (q.d) Object.assign(this.ch.d, q.d); return; }
     if (q.h !== undefined) this.hora = Math.abs(q.h - this.hora) > 0.4 ? q.h : this.hora + (q.h - this.hora) * 0.2; // acerta o relógio sem dar tranco
-    if (q.d) { Object.assign(this.ch.d, q.d); const so = Object.keys(q.d); if (so.some((k) => !["hp", "mp", "xp"].includes(k))) this.ch.recompute(), this.mudou++; }
+    if (q.d) { const c = this.ch.d, veste = () => JSON.stringify([c.equip, c.cls, c.ap, c.level]), era = veste(); Object.assign(c, q.d); if (veste() !== era) this.roupa++; const so = Object.keys(q.d); if (so.some((k) => !["hp", "mp", "xp"].includes(k))) this.ch.recompute(), this.mudou++; }
     for (const b of q.chega ?? []) this.nasce(b);
     for (const p of q.p ?? []) {
       const m = this.porId.get(p[0]);
@@ -60,7 +76,7 @@ export class Espelho extends TileWorld {
     if (q.corpos) this.cadaveres(q.corpos);
     for (const id of q.some ?? []) this.tira(id);
     if (q.eu) this.meu(q.eu);
-    if (q.poe) this.muda(q.poe);
+    if (q.poe) this.muda(q.poe, !!q.ev?.some((e) => e.k === "floor"));
     for (const e of q.ev ?? []) { const v = voltaEv(e, this); if (v) this.events.push(v); }
     if (q.ch) this.ch.events.push(...q.ch), this.mudou++;
   }
@@ -100,6 +116,7 @@ export class Espelho extends TileWorld {
   }
   private meu(e: Record<string, unknown>) {
     const tem = (k: string) => k in e, P = this.prazos;
+    if (tem("spot")) this.spot = e.spot;
     if (tem("alvo")) this.target = e.alvo === null ? null : this.porId.get(e.alvo as number) ?? null;
     if (tem("cds")) P.cds = e.cds as Record<string, number>;
     if (tem("gcd")) P.gcd = e.gcd as number;
@@ -140,10 +157,18 @@ export class Espelho extends TileWorld {
     if (this.furia) this.furia.t = Math.max(0, h - (this.furia as unknown as { de: number }).de);
   }
   // o servidor mudou você de lugar, ou não aceitou um passo
-  private muda([ep, x, z, seg]: NonNullable<Quadro["poe"]>) {
+  private muda([ep, x, z, seg]: NonNullable<Quadro["poe"]>, contou = false) {
+    if (this.segura) return void (this.epoca = ep);
     const m = this.me, longe = cheb(x, z, m.x, m.z), escada = floorAt(x, z) !== floorAt(m.x, m.z) || longe > 14;
     this.epoca = ep;
-    if (escada) return void this.moveTo(x, z);
+    if (escada) {
+      const de = floorAt(m.x, m.z), i = floorAt(x, z), terra = mapaDe(m.z) !== mapaDe(z);
+      this.moveTo(x, z);
+      if (contou) return;
+      if (de !== i || terra) this.events.push({ k: "floor", floor: i >= 0 ? i : ANDAR[mapaDe(z)], dir: "up" }); // carroça, volta pra cidade: mudou de lugar sem escada
+      else this.saltou();
+      return;
+    }
     if (!longe) return;
     this.stop();
     this.levantaPe(m);

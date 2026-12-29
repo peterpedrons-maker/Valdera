@@ -21,6 +21,7 @@ import { Luta } from "./luta";
 export interface Linha { manda(m: DoServidor): void; derruba(texto: string): void }
 interface Dentro { id: string; conta: string; linha: Linha; ch: Character; rev: number; sujo: boolean; f: Ficha; lado: number; anda: boolean; golpe: number; montaria: string | null; ult: number; saldo: number; ve: Map<string, string>; visao: number; foi: string }
 const CELA = VISTA;
+const SOLTAS = new Set(["atributo", "sobe", "caminho", "barra", "trocaBarra", "viu", "usaMontaria"]); // não mexem na mochila: valem até no meio de uma troca
 export class Mundo {
   dentro = new Map<string, Dentro>();
   C: Central;
@@ -120,8 +121,9 @@ export class Mundo {
   quer(id: string, q: Quer) { this.L?.quer(id, q); }
   faz(id: string, a: string, args: unknown[]): Resposta {
     const e = this.dentro.get(id), J = this.L?.jog.get(id); if (!e || !J) return { ok: false, reason: "" };
-    const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6) }, a, args);
-    this.L!.refaz(id), (e.sujo = true);
+    const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6) }, a, args);
+    // a ficha de verdade vai antes da resposta: quando o jogo mostra "+7", a espada na mão já é +7
+    this.L!.refaz(id), (e.sujo = true), e.linha.manda({ t: "q", q: this.L!.ficha(id) });
     return r;
   }
   // escada, passagem e voo: masmorra mora depois de x = 1000, e trocar de um lado pro outro é um salto de verdade
