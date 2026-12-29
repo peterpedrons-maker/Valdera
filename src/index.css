@@ -135,6 +135,29 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .moves li { display: grid; grid-template-columns: 42px 1fr; gap: 12px; align-items: start; color: #c8bca2; }
 .moves .icon { width: 40px; height: 40px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; }
 .moves b { display: block; color: var(--text); }
+/* criação: o personagem ao vivo e as escolhas de aparência */
+.heroes.vivo { pointer-events: auto; z-index: 0; width: 52vw; }
+.boneco { position: absolute; inset: 0; display: grid; place-items: end center; }
+.boneco canvas { height: 100%; width: auto; aspect-ratio: 0.72; max-width: 100%; object-fit: contain; object-position: 50% 100%; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity 0.3s; filter: drop-shadow(0 14px 18px #000a); }
+.boneco.pronto canvas { opacity: 1; }
+.boneco canvas:active { cursor: grabbing; }
+.heroes .boneco img { right: 12%; height: 94%; }
+.abas, .sexo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.abas button, .sexo button, .sorte, .passa button { font: 700 16px/1 var(--serif); color: var(--dim); background: #120d0ab0; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; padding: 11px 10px; cursor: pointer; }
+.abas button:hover, .sexo button:hover, .sorte:hover, .passa button:hover { color: var(--text); }
+.abas .on, .sexo .on { color: #fff0c4; background: linear-gradient(90deg, #6a1c14, #3a120d); box-shadow: 0 0 0 1px #1a0c05, 0 0 0 2px #e3bd66; }
+.aparencia { display: grid; gap: 12px; padding: 2px; }
+.aparencia fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.aparencia legend { padding: 0 0 6px; font-weight: 700; color: var(--gold); }
+.aparencia legend em { margin-left: 6px; font-style: normal; font-weight: 400; color: var(--dim); }
+.cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 8px; padding: 2px; }
+.cores button { height: 30px; border: 0; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; }
+.cores button.on { box-shadow: 0 0 0 1px #000, 0 0 0 3px #ffe9a8, 0 0 12px #e3bd6690; }
+.duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.passa > div { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 5px; padding: 2px; align-items: stretch; }
+.passa button { padding: 0; font-size: 24px; min-height: 44px; }
+.passa output { display: grid; place-content: center; justify-items: center; font: 700 15px/1.15 var(--serif); text-align: center; background: #0d0907a0; }
+.passa small { font: 400 12px/1.2 var(--sans); color: var(--dim); }
 .mpanel label { display: grid; gap: 6px; }
 .start input { background: #0b0807; border: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26, inset 0 3px 8px #000; margin: 2px; padding: 11px 12px; font-size: 17px; user-select: text; -webkit-user-select: text; min-width: 0; }
 .mpanel .row { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
@@ -174,7 +197,8 @@ button.slot:hover > .icon { filter: brightness(1.14); }
   .heroes .solo { right: 50%; translate: 50% 0; }
   .mpanel, .mpanel.create { left: 12px; width: calc(100vw - 24px); bottom: max(12px, env(safe-area-inset-bottom)); top: auto; }
   .mpanel.create { top: calc(28px + 52vw * 0.253); max-height: none; }
-  .p-create .heroes { opacity: 0; }
+  .p-create .heroes { bottom: auto; top: 0; left: auto; right: 0; width: 46vw; height: calc(28px + 52vw * 0.253 + 26px); }
+  .p-create .logo { left: 4vw; translate: 0 0; width: 46vw; }
   .mpanel.box { border-width: 26px 20px; }
   .pick { font-size: 13px; }
   .picks { gap: 6px; }

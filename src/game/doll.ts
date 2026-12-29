@@ -28,7 +28,7 @@ export class Doll {
   private shoot(w: number, h: number, y: number, size: number, x = 0) {
     const d = size / 2 / Math.tan(THREE.MathUtils.degToRad(6)), cut = LOOK.uCamD.value;
     this.hero.rig.group.rotation.x = 0; // a inclinação é só pra câmera de cima
-    this.r.setSize(w, h, false);
+    if (this.r.domElement.width !== w || this.r.domElement.height !== h) this.r.setSize(w, h, false); // mudar o tamanho refaz a tela inteira: só quando muda
     this.cam.aspect = w / h;
     this.cam.position.set(FLAT + x, y + d * 0.07, d);
     this.cam.lookAt(FLAT + x, y, 0);

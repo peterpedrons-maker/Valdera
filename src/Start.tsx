@@ -15,6 +15,8 @@ import { musica } from "@/game/musica";
 import { caminho, instala, useInstalacao } from "@/instala";
 import { Som } from "@/ui/Som";
 import { Icon } from "@/ui/kit";
+import { Boneco, Escolhas } from "@/ui/Criador";
+import { PADRAO, nomeClasse, type Aparencia } from "@/sim/data/aparencia";
 import { deleteCharacter, loadCharacter, newCharacter, saveCharacter, type CharacterData } from "@/sim/character";
 import { fighter } from "@/sim/prova";
 import { MONSTERS } from "@/sim/data/monsters";
@@ -125,13 +127,21 @@ export function Controls({ touch }: { touch: boolean }) {
   );
 }
 
-type Page = "home" | "create" | "how" | "som" | "instala";
+// o equipamento com que cada classe começa, pra vestir o boneco
+const NOVOS: Partial<Record<ClassId, CharacterData>> = {};
+const novo = (c: ClassId) => (NOVOS[c] ??= newCharacter("Novo", c));
+type Page = "home" | "create" | "cara" | "how" | "som" | "instala";
 export default function Start({ onStart }: { onStart: (d: CharacterData) => void }) {
   const [saved, setSaved] = useState(() => loadCharacter());
   const [page, setPage] = useState<Page>("home");
   const [name, setName] = useState("");
   const [cls, setCls] = useState<ClassId>("guerreiro");
   const [sure, setSure] = useState(false);
+  // a aparência fica guardada por classe: dar uma olhada noutra não perde o que se montou
+  const [caras, setCaras] = useState<Partial<Record<ClassId, Aparencia>>>({}), [aba, setAba] = useState<"classe" | "cara">("classe"), [muda, setMuda] = useState<Aparencia | null>(null);
+  const ap = caras[cls] ?? PADRAO[cls][cls === "cacador" ? 1 : 0], poeCara = (a: Aparencia) => setCaras((q) => ({ ...q, [cls]: a }));
+  // trocou de corpo sem ter mexido em mais nada: vem a cara pensada pra ele
+  const troca = (a: Aparencia) => { const de = PADRAO[cls][ap.fem ? 1 : 0]; poeCara(a.fem !== ap.fem && JSON.stringify(ap) === JSON.stringify(de) ? PADRAO[cls][a.fem ? 1 : 0] : a); };
   const inst = useInstalacao();
   const ok = name.trim().length >= 3;
   const go = (d: CharacterData) => {
@@ -142,11 +152,11 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
     if (!ok) return;
     if (saved && !sure) return setSure(true);
     if (saved) deleteCharacter(), setSaved(null);
-    const d = newCharacter(name.trim(), cls);
+    const d = newCharacter(name.trim(), cls, ap);
     saveCharacter(d);
     go(d);
   };
-  const back = () => (setPage("home"), setSure(false));
+  const back = () => (setPage("home"), setSure(false), setMuda(null), setAba("classe"));
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && back();
     window.addEventListener("keydown", k);
@@ -164,16 +174,14 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
 
   const C = CLASSES[cls];
   return (
-    <div className={`start p-${page}`}>
+    <div className={`start p-${page === "cara" ? "create p-cara" : page}`}>
       <Backdrop />
       <img className="logo" src={logo} alt="Valdera" />
-      {page !== "create" ? (
-        <div className="heroes" aria-hidden="true">
-          {saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : (["clerigo", "bardo", "ladino", "mago", "cacador", "barbaro", "paladino", "guerreiro"] as ClassId[]).map((c) => <img key={c} className={`h-${c}`} src={ART[c]} alt="" />)}
-        </div>
+      {page === "create" || (page === "cara" && saved) ? (
+        <div className="heroes vivo"><Boneco d={page === "cara" ? { ...saved!, ap: muda ?? saved!.ap } : { ...novo(cls), ap }} perto={page === "cara" || aba === "cara"} reserva={ART[page === "cara" ? saved!.cls : cls]} /></div>
       ) : (
         <div className="heroes" aria-hidden="true">
-          <img key={cls} className="solo swap" src={ART[cls]} alt="" />
+          {saved?.ap ? <Boneco d={saved} perto={false} reserva={ART[saved.cls]} /> : saved ? <img className="solo" src={ART[saved.cls]} alt="" /> : (["clerigo", "bardo", "ladino", "mago", "cacador", "barbaro", "paladino", "guerreiro"] as ClassId[]).map((c) => <img key={c} className={`h-${c}`} src={ART[c]} alt="" />)}
         </div>
       )}
 
@@ -183,13 +191,18 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
             <button className="plate main" onClick={() => go(saved)}>
               Continuar
               <small>
-                {saved.name} · {CLASSES[saved.cls].name} nível {saved.level}
+                {saved.name} · {nomeClasse(saved.cls, saved.ap)} nível {saved.level}
               </small>
             </button>
           )}
           <button className={`plate${saved ? "" : " main"}`} onClick={() => setPage("create")}>
             {saved ? "Novo personagem" : "Começar aventura"}
           </button>
+          {saved && (
+            <button className="plate" onClick={() => (setMuda(saved.ap ?? PADRAO[saved.cls][saved.cls === "cacador" ? 1 : 0]), setPage("cara"))}>
+              Mudar aparência
+            </button>
+          )}
           <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>
             Campo de Prova
             <small>lute com {FOES.length} monstros, {FOES.filter((t) => t.boss).length} deles chefes</small>
@@ -242,17 +255,35 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
         </section>
       )}
 
+      {page === "cara" && saved && muda && (
+        <section className="box mpanel create cara">
+          <div className="scroll">
+            <h2>{saved.name}</h2>
+            <Escolhas a={muda} poe={setMuda} />
+          </div>
+          <div className="row">
+            <button className="plate" onClick={back}>Voltar</button>
+            <button className="plate main" onClick={() => { const d = { ...saved, ap: muda }; saveCharacter(d), setSaved(d), back(); }}>Ficar assim</button>
+          </div>
+        </section>
+      )}
+
       {page === "create" && (
         <section className="box mpanel create">
           <div className="scroll">
             <h2>Novo personagem</h2>
+            <div className="abas" role="tablist">
+              <button type="button" role="tab" aria-selected={aba === "classe"} className={aba === "classe" ? "on" : ""} onClick={() => setAba("classe")}>Classe</button>
+              <button type="button" role="tab" aria-selected={aba === "cara"} className={aba === "cara" ? "on" : ""} onClick={() => setAba("cara")}>Aparência</button>
+            </div>
+            {aba === "cara" ? <Escolhas a={ap} poe={troca} /> : <>
             <div className="picks" role="radiogroup" aria-label="Classe">
               {(Object.keys(CLASSES) as ClassId[]).map((c) => (
                 <button key={c} role="radio" aria-checked={cls === c} className={`pick${cls === c ? " on" : ""}`} onClick={() => setCls(c)}>
                   <span className="face">
                     <img src={ART[c]} alt="" className={c} />
                   </span>
-                  <span>{CLASSES[c].name}</span>
+                  <span>{nomeClasse(c, caras[c])}</span>
                 </button>
               ))}
             </div>
@@ -281,6 +312,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
                 </li>
               ))}
             </ul>
+            </>}
           </div>
           <label>
             Nome do personagem
