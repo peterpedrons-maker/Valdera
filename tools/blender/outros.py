@@ -19,7 +19,7 @@ def rocha(s,c,r,h,papel='pedra',cortes=16,k=(1,1,1),dentro=(.70,.95)):
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces); me=bpy.data.meshes.new('r'); bm.to_mesh(me); bm.free(); o=poe(me,papel if not isinstance(papel,str) else mpedra(s,h) if papel=='pedra' else s.mat(h,papel)); [setattr(f,'use_smooth',False) for f in me.polygons]; return o
 def mpedra(s,h,rug=.72):
     k=('pedra',h)
-    if k not in s.M: H,S,V_=hsv(h); s.M[k]=mat(cor(H,min(1,S*1.2),V_*.95),0,rug,.8,14,.8,escuro=.12)
+    if k not in s.M: H,S,V_=hsv(h); s.M[k]=mat(cor(H,min(1,S*1.2),V_*.95),0,rug,.8,14,.6,escuro=.12,tipo='pedra')
     return s.M[k]
 def cristal(s,p,d,L,r,h,n=6,ponta=.35):
     p=V(p); d=V(d).normalized(); q=d.to_track_quat('Z','Y').to_matrix(); a0=s.rnd.random(); R=[(r*.72,0),(r,L*(1-ponta)),(0.001,L)]; VV=[tuple(p+q@V((a*math.cos(a0+2*pi*i/n)*(1+.12*(i%2)),a*math.sin(a0+2*pi*i/n),z+(r*.5*((i*7)%3-1)*.3 if a==r else 0)))) for a,z in R for i in range(n)]

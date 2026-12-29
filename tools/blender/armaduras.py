@@ -16,7 +16,7 @@ class Arm(Peca):
         s.tira=mix('#5a341c',s.b,.2); s.k0=mix(s.b,'#5a3a22',.5)
     def mat(s,h,papel=None):
         if papel=='pano' and (h,papel) not in s.M: # pano e couro foscos, sem brilho de plástico
-            H,S,V_=hsv(h); m=mat(cor(H,min(1,S*1.18),max(.10,V_*.80)),0,.80,.35,75,.55,escuro=.12); m.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.16; s.M[(h,papel)]=m
+            H,S,V_=hsv(h); m=mat(cor(H,min(1,S*1.18),max(.12,V_*.90)),0,.80,.45,60,.55,escuro=.12); m.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.16; s.M[(h,papel)]=m
         return s.M.get((h,papel)) or Peca.mat(s,h,papel)
     def tem(s,*q): return any(x in s.o for x in q)
     def sup(s,f,nu,nv,h,papel,esp=0,sub=1,fecha=False,mapa=None): return pele(f,nu,nv,h if not isinstance(h,str) else s.mat(h,papel),fecha=fecha,esp=esp,sub=sub)
@@ -362,7 +362,7 @@ def ombro(s):
         pl='metal' if mt=='placas' else 'pano'; eixo=suave([(.50,0,-.06),(.18,0,.04),(-.16,0,-.02),(-.44,0,-.26),(-.60,0,-.66)],80)
         RR=lambda q:cat([(0,.60),(.10,.56),(.28,.62),(.50,.58),(.75,.52),(1,.50)],q)
         def sup(q,fi,f=0): # q: do pescoço (0) ao braço (1) · fi: 0 no alto, + pra frente
-            k=max(0,min(79,q*79)); i=min(78,int(k)); c0=V(eixo[i]).lerp(V(eixo[i+1]),k-i); t=(V(eixo[min(79,i+2)])-V(eixo[max(0,i-1)])).normalized(); n=V((-t.z,0,t.x)); n=n if n.z>0 or n.x<0 else -n; r=RR(q)+f; return tuple(c0+n*r*math.cos(fi)+V((0,-1,0))*r*.96*math.sin(fi))
+            k=max(0,min(79,q*79)); i=min(78,int(k)); c0=V(eixo[i]).lerp(V(eixo[i+1]),k-i); t=(V(eixo[min(79,i+2)])-V(eixo[max(0,i-1)])).normalized(); n=V((t.z,0,-t.x)); r=RR(q)+f; return tuple(c0+n*r*math.cos(fi)+V((0,-1,0))*r*.96*math.sin(fi))
         cup=lambda u,v,f=0:sup(.50-.44*(u-.5)/.5,math.radians(88-100*v),f)
         corpo={'placas':A,'couro':cla(A,.05),'pele':mix(A,'#000000',.25),'tecido':A}[mt]; ab=1.72
         n=dict(placas=3,couro=3,pele=2,tecido=2)[mt]; cortes=[.50+.50*(i+1)/n for i in range(n)]

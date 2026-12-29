@@ -35,7 +35,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 `src/game/shots.ts` desenha o que voa e o que fica fincado (flechas, magias, totem, armadilha), roupas da Caçadora, do Bárbaro e do Mago em `src/game/gear-outras.ts`, a segunda arma de cada classe (daikatana, maça, machados gêmeos, besta, varinha com orbe) em `src/game/armas.ts`,
 `src/game/hero.ts` é o personagem e `src/game/doll.ts` o mesmo personagem fora do mundo (retrato e janela de equipamento). Interface em
 `src/ui/` (`kit.tsx` peças, `Hud.tsx` o que fica na tela, `Windows.tsx` janelas, `Skills.tsx` a de habilidades) montada em `src/App.tsx`: molduras esculpidas por
-`tools/interface.py`, ícones fotografados dos modelos por `tools/icones.mjs` (rodar de novo ao criar item, recurso, monstro ou morador). **Ofícios (coleta, ferramentas, runas, poções): siga `OFICIOS.md`** — dados em `src/sim/data/oficios.ts`, regras em `src/sim/coleta.ts`, desenho em `src/game/coleta.ts`, telas em `src/ui/Oficios.tsx`; mapa novo ganha linhas em `REGIOES`.
+`tools/interface.py`, ícones de item modelados no Blender por `tools/blender/` (item, recurso ou conjunto novo precisa do seu; passo a passo no `VISUAL.md`), habilidades, retratos e monstros por `tools/icones.mjs`. **Ofícios (coleta, ferramentas, runas, poções): siga `OFICIOS.md`** — dados em `src/sim/data/oficios.ts`, regras em `src/sim/coleta.ts`, desenho em `src/game/coleta.ts`, telas em `src/ui/Oficios.tsx`; mapa novo ganha linhas em `REGIOES`.
 
 - **Regras do personagem (atributos, treino, habilidades, ritmo, números): siga `REGRAS.md`**.
 

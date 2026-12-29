@@ -171,7 +171,7 @@ realista, não é anime, não é chibi.
   o gira até o tampo olhar pra frente; a direita toca. Fita de chapéu é `ring`: `cone` tem ponta redonda e vira uma bola. Cor de peça chata por
   cima de outra se faz com `paint`, senão quem está embaixo ganha.
 - **Ícone da peça por classe**: `corte-<classe>.webp` guarda as peças que mudam de corte; só quem joga com a classe baixa a folha. Classe nova com
-  roupa compartilhada entra em `CORTE_DE` (`tools/fotos.ts`) e em `tools/icones.mjs`.
+  roupa compartilhada entra em `CORTE_DE` (`tools/fotos.ts`), em `tools/blender/paletas.mjs` e em `tools/blender/monta.py`.
 - **Oficina de armas** (`oficina-armas.ts`): um TEMA define lâmina, guarda, pomo, perfil de machado, cabeça de maça, topo de cajado, arco,
   besta, orbe e escudo, e os dez tipos saem dele. Variante 30 em diante. Em arma, a silhueta vem primeiro e a cor da pedra é a assinatura.
 - **Poucas formas, grandes e limpas.** Uma ombreira são 2 ou 3 volumes. O cabelo são mechas largas que só
@@ -305,11 +305,15 @@ para sempre ao lado do ponto (`coleta`, em `tiles.ts`), porque de costas o corpo
   (`.fine`: dica, alvo); ferro = encaixe de item (`.slot`), que fica de latão com o mouse em cima.
 - As peças são **esculpidas** por `tools/interface.py` (altura + luz, → `src/assets/ui/`). Nada de
   degradê de CSS fingindo relevo, nem quina reta de 1 px.
-- **Ícone é fotografia do modelo do jogo** (`tools/icones.mjs`, com o `npm run dev` rodando): itens,
-  retratos, botões e ponteiros. Golpe = modelo + efeito pintado na cor do golpe. **Só o item na imagem**: nem boneco, nem manequim, nem pele.
-  **Armadura é ilustração, não foto** (`tools/armaduras.ts`): a peça que veste o boneco é redonda pra ler de longe, e de perto parece massinha. O ícone é desenhado em camadas
-  (chapa, couro, pele ou pano), com a paleta tirada da peça e os enfeites do conjunto (`JEITO`: conjunto novo ganha a sua linha). Ombreira sai em par. O fundo é pintado na cor oposta à do objeto, e tudo leva pincelada (`tools/pintura.ts`). A raridade é moldura por cima. Item novo no
-  `items.ts` pede rodar `node tools/icones.mjs itens` de novo.
+- **Ícone de item é modelado no Blender, só pro ícone** (`tools/blender/`): a peça que veste o boneco é simples de propósito, pra ler de longe, e de perto parece massinha.
+  O ícone tem forma própria, com o que o jogo em 3D não aguentaria (sulco e gravação na lâmina, rebite, costura, pelo fio por fio, vidro), e mantém a silhueta, as cores
+  e o enfeite do conjunto, que vêm do código do jogo. No jogo ele continua sendo uma imagem parada. **Só o item na imagem**, nunca um boneco.
+  - Preparar uma vez: `python3 -m venv bl && bl/bin/pip install bpy shapely pillow numpy` (o Blender vem no pacote `bpy`).
+  - Dados do jogo: `node tools/blender/temas.mjs temas.json` (os 26 conjuntos de arma) e, com o `npm run dev` rodando, `node tools/blender/paletas.mjs pecas.json` (cores das armaduras e dos cortes de classe). Os dois arquivos na mesma pasta.
+  - Fazer: `SAIDA=png PX=208 AM=20 bl/bin/python tools/blender/armas.py temas.json espada:aco,arco:mare`, `…/armaduras.py pecas.json head-aco,chest-couro40~p` e `…/outros.py pecas.json pocao-vida-p,ouro`.
+  - Montar: `python3 tools/blender/monta.py png` põe fundo, contorno e as marcas II e III e grava `itens.webp`, as `corte-*.webp` e `src/atlas.json`. Peça sem png novo fica como estava; item novo entra no fim.
+  - Item novo: precisa do modelo em `outros.py` (ou do tema em `oficina-armas.ts`, ou da paleta da armadura). Olhar sempre em 52 px, que é o tamanho da mochila: peça grossa, cheia no quadro e clara.
+- **Habilidade, retrato, bicho, montaria e menu** continuam em `node tools/icones.mjs <grupo>` (com o `npm run dev` rodando). `itens` e `corte-*` não saem mais de lá.
 - Letra: Alegreya (títulos e falas) e Alegreya Sans (números e botões), em `src/assets/fonts/`.
 - Vermelho-vinho com texto creme = ação principal; uma só por janela.
 - Toda coisa clicável tem dica com o mouse; item mostra ▲/▼ comparado com o que está vestido.
