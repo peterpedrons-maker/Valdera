@@ -7,6 +7,7 @@ import type { ClassId } from "@/sim/types";
 // com a mesma câmera, então o pé e a cabeça do personagem caem sempre no mesmo ponto e ele fica DE PÉ no chão da pintura.
 const de = (m: Record<string, unknown>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k.replace(/^.*\/(.*)\.webp$/, "$1"), v as string]));
 export const CENAS = de(import.meta.glob("@/assets/menu/cena-*.webp", { eager: true, import: "default", query: "?url" }));
+const HEROIS = import.meta.glob("@/assets/menu/heroi-*.webp", { eager: true, import: "default", query: "?url" }) as Record<string, string>;
 export const PE = 0.8291, CABECA = 0.3651; // fração da altura da imagem: sola do pé e topo da cabeça (1,80)
 export const cena = (c: ClassId, longe = false) => CENAS[`cena-${c}${longe ? "-longe" : ""}`];
 
@@ -74,7 +75,7 @@ export function Palco({ cls, perto, children }: { cls: ClassId; perto: boolean; 
   // as outras cenas vêm vindo enquanto a pessoa lê, pra troca de classe ser na hora
   useEffect(() => {
     if (veio) return;
-    const t = setTimeout(() => ((veio = true), Object.values(CENAS).forEach((s) => (new Image().src = s))), 1200);
+    const t = setTimeout(() => ((veio = true), [...Object.values(CENAS), ...Object.values(HEROIS)].forEach((s) => (new Image().src = s))), 600);
     return () => clearTimeout(t);
   }, []);
   return (

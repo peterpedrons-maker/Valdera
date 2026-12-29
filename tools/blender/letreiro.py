@@ -1,4 +1,4 @@
-# a letra do ícone do aplicativo: LARG=900 ALT=900 python letreiro.py A ' '
+# a letra do ícone do aplicativo: LARG=900 ALT=900 TAM=3.1 python letreiro.py A ' '
 # o letreiro do jogo: ouro lavrado sobre ferro, com o arco de pedra quebrado atrás. python letreiro.py [NOME] [LEMA]
 import sys, os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from cenario import *
@@ -10,8 +10,9 @@ limpa(); R=random.Random(5); fonte=bpy.data.fonts.load(os.path.join(os.path.dirn
 def texto(t,tam,prof,bis,m,y=0,z=0,off=0,esp=1.):
     c=bpy.data.curves.new('t','FONT'); c.body=t; c.font=fonte; c.size=tam; c.extrude=prof; c.bevel_depth=bis; c.bevel_resolution=3; c.offset=off; c.align_x='CENTER'; c.align_y='CENTER'; c.space_character=esp; o=bpy.data.objects.new('t',c); o.location=(0,y,z); o.rotation_euler=(pi/2,0,0); c.materials.append(m); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); return o
 ouro=mat('#e8a83a',1,.30,.6,22,.35); ouro2=mat('#b87a24',1,.38,.6,22,.35); ferro=mat('#2a2430',.6,.5,.5,20,.3); pedra=materia('#8f8a92','#6a6472',2.2,relevo=.9,racha=1.6); azul=brilho('#7fd8ff',7)
-w=texto(NOME,2.0,.10,.035,ouro,0,0,0,1.04); L=w.dimensions.x
-texto(NOME,2.0,.07,.05,ouro2,.13,0,.035,1.04); texto(NOME,2.0,.06,.05,ferro,.26,-.015,.085,1.04)
+TAM=float(os.environ.get('TAM','2.0'))
+w=texto(NOME,TAM,.10,.035,ouro,0,0,0,1.04); L=w.dimensions.x
+texto(NOME,TAM,.07,.05,ouro2,.13,0,.035,1.04); texto(NOME,TAM,.06,.05,ferro,.26,-.015,.085,1.04)
 # o arco: aduelas de pedra atrás das letras, com um vão em cima à direita
 ri=1.12; e=.34; n=22
 for k in range(n):
