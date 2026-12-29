@@ -1,0 +1,558 @@
+import { ITEM_TPL } from "../data/items";
+import { INV_H, INV_W, addItem } from "../inventory";
+import type { InvEntry, ItemInstance } from "../types";
+import {
+  AMIGOS_MAX, ANUNCIO_S, BANCA_IMPOSTO, BANCA_TAXA, BANCA_VAGAS, CARGO, CARGOS, CONVITE_S, DOA_MAX, GRUPO_MAX, GUILDA_NV, GUILDA_OURO, IGNORA_MAX, LONGE_TROCA,
+  LONGE_XP, PAPEL, SAQUE, SORTEIO_S, TROCA_PAUSA, TROCA_VAGAS, acima, bonusGuilda, brasaoVale, limpa, mesmo, nivelGuilda, parteXp, participa, pode, vagasGuilda,
+} from "./regras";
+import type { Anuncio, Aviso, Banca, Bolsa, Convite, Ficha, Grupo, Guilda, Lado, Membro, Pedido, Sorteio, Troca, Visao } from "./tipos";
+
+// A CENTRAL. Quem decide tudo que envolve mais de um jogador: grupo, amizade, guilda, troca, barraca, dado e conversa. Não conhece tela nem
+// teclado, não confia em quem pede, e é a peça que no online sai do jogo e vai morar no servidor. `pede` recebe um pedido, `visao` diz o que
+// aquele jogador enxerga, e os avisos saem por `avisa`. O relógio (`agora`) vem de fora, pra o teste poder andar com ele.
+interface Conta { f: Ficha; bolsa: Bolsa | null; amigos: Map<string, string>; ignora: Set<string>; guilda: string | null; falas: number[] }
+export interface Guardado { contas: { f: Ficha; amigos: [string, string][]; ignora: string[]; guilda: string | null }[]; guildas: Guilda[]; seq: number }
+
+export class Central {
+  contas = new Map<string, Conta>();
+  guildas = new Map<string, Guilda>();
+  grupos = new Map<number, Grupo>();
+  private convites: (Convite & { para: string })[] = [];
+  private anuncios: Anuncio[] = [];
+  private trocas: Troca[] = [];
+  bancas = new Map<string, Banca>();
+  private sorteios: Sorteio[] = [];
+  private seq = 1;
+  agora = Date.now();
+  versao = 0; // muda a cada coisa que alguma janela mostra
+  constructor(private avisa: (para: string, a: Aviso) => void, private dado: () => number = Math.random) {}
+
+  // ------------------------------------------------------------------ quem está no mundo
+  entra(f: Ficha, bolsa: Bolsa) {
+    const c = this.contas.get(f.id);
+    if (c) Object.assign(c.f, f, { online: true }), (c.bolsa = bolsa);
+    else this.contas.set(f.id, { f: { ...f, online: true }, bolsa, amigos: new Map(), ignora: new Set(), guilda: null, falas: [] });
+    this.contam(f.id, `${f.nome} entrou no mundo.`);
+    this.muda();
+  }
+  sai(id: string) {
+    const c = this.contas.get(id);
+    if (!c?.f.online) return;
+    this.cancelaTroca(id), this.fechaBanca(id, true), this.saiGrupo(id);
+    this.convites = this.convites.filter((q) => q.de !== id && q.para !== id);
+    c.f.online = false, c.f.visto = this.agora, c.bolsa = null;
+    this.contam(id, `${c.f.nome} saiu do mundo.`);
+    this.muda();
+  }
+  // vida, lugar, nível: chega o tempo todo e não refaz janela nenhuma
+  atualiza(id: string, p: Partial<Ficha>) {
+    const c = this.contas.get(id);
+    if (!c) return;
+    const antes = c.f.lugar + c.f.nv + c.f.mapa;
+    Object.assign(c.f, p);
+    if (c.f.lugar + c.f.nv + c.f.mapa !== antes) this.muda();
+    if (this.bancas.has(id) && !c.f.cidade) this.fechaBanca(id);
+  }
+  private muda() { this.versao++; }
+  private f(id: string) { return this.contas.get(id)?.f; }
+  private nome(id: string) { return this.f(id)?.nome ?? "alguém"; }
+  acha(nome: string) { return [...this.contas.values()].find((c) => mesmo(c.f.nome, nome)); }
+  // amigos e gente da guilda sabem quando você chega e quando sai
+  private contam(id: string, texto: string) {
+    const eu = this.contas.get(id)!;
+    for (const [k, c] of this.contas) if (k !== id && c.f.online && (c.amigos.has(id) || (eu.guilda && c.guilda === eu.guilda))) this.avisa(k, { t: "texto", canal: "sistema", texto });
+  }
+  private erro(id: string, texto: string) { this.avisa(id, { t: "erro", texto }); }
+  private diz(id: string, texto: string) { this.avisa(id, { t: "texto", canal: "sistema", texto }); }
+
+  // ------------------------------------------------------------------ o relógio: o que venceu, vence
+  passa(agora: number) {
+    this.agora = agora;
+    const vencidos = this.convites.filter((q) => q.ate <= agora);
+    if (vencidos.length) {
+      this.convites = this.convites.filter((q) => q.ate > agora);
+      for (const q of vencidos) if (q.tipo !== "amigo") this.diz(q.de, `${this.nome(q.para)} não respondeu.`);
+      this.muda();
+    }
+    const an = this.anuncios.length;
+    this.anuncios = this.anuncios.filter((q) => q.ate > agora && this.f(q.dono)?.online);
+    if (an !== this.anuncios.length) this.muda();
+    for (const s of [...this.sorteios]) if (s.ate <= agora || s.entre.every((k) => s.votos[k])) this.resolve(s);
+    for (const t of [...this.trocas]) if (!this.perto(t.a, t.b, LONGE_TROCA + 4)) this.cancelaTroca(t.a, "Vocês se afastaram.");
+  }
+  private perto(a: string, b: string, r: number) {
+    const p = this.f(a), q = this.f(b);
+    return !!p?.online && !!q?.online && p.mapa === q.mapa && Math.max(Math.abs(p.x - q.x), Math.abs(p.z - q.z)) <= r;
+  }
+
+  // ------------------------------------------------------------------ pedidos
+  pede(id: string, p: Pedido): void {
+    const eu = this.contas.get(id);
+    if (!eu?.f.online) return;
+    const e = this.trata(id, eu, p);
+    if (e) this.erro(id, e);
+    this.muda();
+  }
+  // devolve o que deu errado, em palavras, ou nada
+  private trata(id: string, eu: Conta, p: Pedido): string | void {
+    const g = this.grupoDe(id), gu = eu.guilda ? this.guildas.get(eu.guilda) : undefined, meu = gu?.membros.find((m) => m.id === id);
+    switch (p.t) {
+      // ---- grupo
+      case "grupo.convida": {
+        const o = this.alvo(id, p.nome);
+        if (typeof o === "string") return o;
+        if (g && g.lider !== id) return "Só o líder convida.";
+        if (g && g.membros.length >= GRUPO_MAX) return "O grupo está cheio.";
+        if (this.grupoDe(o.f.id)) return `${o.f.nome} já está num grupo.`;
+        return this.convida("grupo", id, o.f.id, `${eu.f.nome} chama você pro grupo.`);
+      }
+      case "grupo.sai": return g ? void this.saiGrupo(id) : "Você não está em grupo.";
+      case "grupo.expulsa": case "grupo.lider": {
+        if (!g || g.lider !== id) return "Só o líder faz isso.";
+        if (p.id === id || !g.membros.includes(p.id)) return;
+        if (p.t === "grupo.expulsa") return void (this.diz(p.id, "Você foi tirado do grupo."), this.saiGrupo(p.id));
+        g.lider = p.id;
+        return void this.noGrupo(g, `${this.nome(p.id)} agora lidera o grupo.`);
+      }
+      case "grupo.papel": return PAPEL[p.papel] ? void (eu.f.papel = p.papel) : undefined;
+      case "grupo.saque": {
+        if (!g || g.lider !== id) return "Só o líder escolhe como dividir o saque.";
+        if (!SAQUE[p.saque] || g.saque === p.saque) return;
+        g.saque = p.saque;
+        return void this.noGrupo(g, `Saque do grupo: ${SAQUE[p.saque][0].toLowerCase()}.`);
+      }
+      // ---- procurar grupo
+      case "anuncio.poe": {
+        if (g && g.lider !== id) return "Só o líder anuncia o grupo.";
+        const n = (k: unknown) => Math.max(0, Math.min(GRUPO_MAX, Math.floor(Number(k) || 0))), quer = { tanque: n(p.quer.tanque), suporte: n(p.quer.suporte), atacante: n(p.quer.atacante) };
+        const vagas = GRUPO_MAX - (g?.membros.length ?? 1), soma = quer.tanque + quer.suporte + quer.atacante;
+        if (!soma) return "Diga quem você procura.";
+        if (soma > vagas) return `Só ${vagas === 1 ? "cabe mais 1" : `cabem mais ${vagas}`} no grupo.`;
+        this.anuncios = this.anuncios.filter((q) => q.dono !== id);
+        return void this.anuncios.push({ id: this.seq++, dono: id, alvo: limpa(p.alvo, 40) || "Caçar juntos", nota: limpa(p.nota, 70), quer, ate: this.agora + ANUNCIO_S * 1000 });
+      }
+      case "anuncio.tira": return void (this.anuncios = this.anuncios.filter((q) => q.dono !== id));
+      case "anuncio.pede": {
+        const a = this.anuncios.find((q) => q.id === p.id);
+        if (!a || a.dono === id) return "Esse anúncio já saiu do quadro.";
+        if (g) return "Saia do seu grupo antes.";
+        if (!a.quer[eu.f.papel]) return `Eles não procuram ${PAPEL[eu.f.papel].toLowerCase()}.`;
+        if (this.contas.get(a.dono)?.ignora.has(id)) return "Esse anúncio já saiu do quadro.";
+        return this.convida("pedido", id, a.dono, `${eu.f.nome}, ${PAPEL[eu.f.papel].toLowerCase()} de nível ${eu.f.nv}, quer entrar no grupo.`);
+      }
+      case "convite": return this.responde(id, p.id, p.sim);
+      // ---- amigos
+      case "amigo.pede": {
+        const o = this.alvo(id, p.nome);
+        if (typeof o === "string") return o;
+        if (eu.amigos.has(o.f.id)) return `${o.f.nome} já é seu amigo.`;
+        if (eu.amigos.size >= AMIGOS_MAX) return "Sua lista de amigos está cheia.";
+        return this.convida("amigo", id, o.f.id, `${eu.f.nome} quer ser seu amigo.`);
+      }
+      case "amigo.tira": return void (eu.amigos.delete(p.id), this.contas.get(p.id)?.amigos.delete(id));
+      case "amigo.nota": return void (eu.amigos.has(p.id) && eu.amigos.set(p.id, limpa(p.nota, 40)));
+      case "ignora": {
+        const o = this.acha(limpa(p.nome, 20));
+        if (!o || o === eu) return "Não há ninguém com esse nome.";
+        if (!p.sim) return void eu.ignora.delete(o.f.id);
+        if (eu.ignora.size >= IGNORA_MAX) return "Sua lista de ignorados está cheia.";
+        eu.ignora.add(o.f.id), eu.amigos.delete(o.f.id), o.amigos.delete(id);
+        this.convites = this.convites.filter((q) => !(q.de === o.f.id && q.para === id));
+        return void this.diz(id, `Você não ouve mais ${o.f.nome}.`);
+      }
+      // ---- guilda
+      case "guilda.cria": {
+        const nome = limpa(p.nome, 24), sigla = limpa(p.sigla, 4).toUpperCase();
+        if (gu) return "Você já tem uma guilda.";
+        if (eu.f.nv < GUILDA_NV) return `Só a partir do nível ${GUILDA_NV}.`;
+        if (!/^[\p{L}][\p{L}' ]{2,23}$/u.test(nome)) return "O nome da guilda tem de 3 a 24 letras.";
+        if (!/^[\p{L}\d]{2,4}$/u.test(sigla)) return "A sigla tem de 2 a 4 letras.";
+        if (!brasaoVale(p.brasao)) return "Esse brasão não existe.";
+        for (const q of this.guildas.values()) if (mesmo(q.nome, nome) || q.sigla === sigla) return "Já existe uma guilda com esse nome ou essa sigla.";
+        if (!eu.bolsa || eu.bolsa.d.gold < GUILDA_OURO) return "Ouro insuficiente.";
+        eu.bolsa.d.gold -= GUILDA_OURO, this.avisa(id, { t: "bolsa" });
+        const q: Guilda = { id: "g" + this.seq++, nome, sigla, brasao: { ...p.brasao }, recado: "", xp: 0, membros: [{ id, cargo: "mestre", doou: 0, entrou: this.agora, pct: 0 }], livro: [] };
+        this.guildas.set(q.id, q), (eu.guilda = q.id), this.anota(q, `${eu.f.nome} fundou a guilda.`);
+        return void this.diz(id, `${nome} está fundada. Agora falta gente.`);
+      }
+      case "guilda.convida": {
+        if (!gu || !meu) return "Você não tem guilda.";
+        if (!pode(meu.cargo, "convida")) return "Seu cargo não convida.";
+        const o = this.alvo(id, p.nome);
+        if (typeof o === "string") return o;
+        if (o.guilda) return `${o.f.nome} já tem guilda.`;
+        if (gu.membros.length >= vagasGuilda(nivelGuilda(gu.xp)[0])) return "Não há vaga. A guilda ganha vagas quando sobe de nível.";
+        return this.convida("guilda", id, o.f.id, `${eu.f.nome} chama você pra guilda ${gu.nome}.`, gu.id);
+      }
+      case "guilda.sai": {
+        if (!gu || !meu) return "Você não tem guilda.";
+        if (meu.cargo === "mestre" && gu.membros.length > 1) return "Passe o cargo de Mestre antes de sair.";
+        return void this.saiGuilda(gu, id, `${eu.f.nome} saiu da guilda.`);
+      }
+      case "guilda.dissolve": {
+        if (!gu || meu?.cargo !== "mestre") return "Só o Mestre dissolve a guilda.";
+        for (const m of [...gu.membros]) this.diz(m.id, `A guilda ${gu.nome} foi dissolvida.`), this.contas.get(m.id) && (this.contas.get(m.id)!.guilda = null);
+        return void this.guildas.delete(gu.id);
+      }
+      case "guilda.expulsa": {
+        const o = gu?.membros.find((m) => m.id === p.id);
+        if (!gu || !meu || !o || !pode(meu.cargo, "expulsa") || !acima(meu.cargo, o.cargo)) return "Seu cargo não tira essa pessoa.";
+        this.diz(o.id, `Você foi tirado da guilda ${gu.nome}.`);
+        return void this.saiGuilda(gu, o.id, `${eu.f.nome} tirou ${this.nome(o.id)} da guilda.`);
+      }
+      case "guilda.cargo": {
+        const o = gu?.membros.find((m) => m.id === p.id);
+        if (!gu || !meu || !o || o === meu || !CARGO[p.cargo] || !pode(meu.cargo, "cargo") || !acima(meu.cargo, o.cargo)) return "Seu cargo não muda esse.";
+        if (p.cargo === "mestre") {
+          if (meu.cargo !== "mestre") return "Só o Mestre passa o cargo.";
+          meu.cargo = "oficial", o.cargo = "mestre";
+          return void this.anota(gu, `${this.nome(o.id)} é Mestre da guilda.`, true);
+        }
+        if (!acima(meu.cargo, p.cargo)) return "Você só dá cargo abaixo do seu.";
+        o.cargo = p.cargo;
+        return void this.anota(gu, `${this.nome(o.id)} agora é ${CARGO[p.cargo]}.`, true);
+      }
+      case "guilda.recado": return !gu || !meu || !pode(meu.cargo, "recado") ? "Seu cargo não muda o recado." : void ((gu.recado = limpa(p.texto, 160)), this.anota(gu, `${eu.f.nome} mudou o recado.`));
+      case "guilda.brasao": return !gu || !meu || !pode(meu.cargo, "brasao") ? "Só o Mestre muda o brasão." : !brasaoVale(p.brasao) ? "Esse brasão não existe." : void ((gu.brasao = { ...p.brasao }), this.anota(gu, `${eu.f.nome} mudou o brasão.`));
+      case "guilda.doa": return meu ? void (meu.pct = Math.max(0, Math.min(DOA_MAX, Math.round(Number(p.pct) || 0)))) : "Você não tem guilda.";
+      // ---- troca
+      case "troca.pede": {
+        const o = this.contas.get(p.id), r = o && this.alvo(id, o.f.nome);
+        if (!o || typeof r === "string") return (r as string) ?? "Essa pessoa saiu.";
+        if (!this.perto(id, p.id, LONGE_TROCA)) return "Chegue mais perto pra trocar.";
+        if (this.trocaDe(id) || this.trocaDe(p.id)) return "Um de vocês já está trocando.";
+        if (this.bancas.has(id)) return "Feche a barraca antes.";
+        return this.convida("troca", id, p.id, `${eu.f.nome} quer trocar com você.`);
+      }
+      case "troca.poe": case "troca.tira": case "troca.ouro": case "troca.trava": case "troca.confirma": case "troca.cancela": return this.naTroca(id, eu, p);
+      // ---- barraca
+      case "barraca.abre": {
+        if (this.bancas.has(id)) return "Sua barraca já está aberta.";
+        if (this.trocaDe(id)) return "Termine a troca antes.";
+        if (!eu.f.cidade) return "Barraca só se abre na cidade.";
+        if (!eu.bolsa || eu.bolsa.d.gold < BANCA_TAXA) return `Abrir a barraca custa ${BANCA_TAXA} de ouro.`;
+        const l: Banca["itens"] = [];
+        for (const q of p.itens.slice(0, BANCA_VAGAS)) {
+          const it = eu.bolsa.d.inv.find((e) => e.item.uid === q.uid)?.item, preco = Math.floor(Number(q.preco));
+          if (!it || l.some((k) => k.item.uid === q.uid)) return "Um dos itens não está mais na mochila.";
+          if (!(preco >= 1 && preco <= 2e9)) return `Ponha um preço em ${ITEM_TPL[it.tpl].name}.`;
+          l.push({ item: it, preco });
+        }
+        if (!l.length) return "Ponha alguma coisa pra vender.";
+        eu.bolsa.d.gold -= BANCA_TAXA, this.avisa(id, { t: "bolsa" });
+        // a mercadoria sai da mochila e vai pro balcão: ninguém vende o que já gastou
+        for (const q of l) eu.bolsa.d.inv = this.sem(eu.bolsa.d.inv, q.item.uid);
+        this.bancas.set(id, { dono: id, nome: limpa(p.nome, 28) || `Barraca de ${eu.f.nome}`, itens: l, vendeu: 0, livro: [] });
+        return;
+      }
+      case "barraca.fecha": return this.fechaBanca(id);
+      case "barraca.compra": return this.compra(id, eu, p.dono, p.uid, Math.floor(Number(p.qtd)));
+      case "sorteio": {
+        const s = this.sorteios.find((q) => q.id === p.id && q.entre.includes(id));
+        if (s && !s.votos[id]) s.votos[id] = p.quer ? "quer" : "passa";
+        return;
+      }
+      case "fala": return this.fala(id, eu, p);
+    }
+  }
+  // a outra pessoa: existe, está aqui e aceita ouvir você
+  private alvo(id: string, nome: string): Conta | string {
+    const o = this.acha(limpa(nome, 20));
+    if (!o) return "Não há ninguém com esse nome.";
+    if (o.f.id === id) return "Esse é você.";
+    if (!o.f.online) return `${o.f.nome} não está no mundo agora.`;
+    if (this.contas.get(id)!.ignora.has(o.f.id)) return `Você está ignorando ${o.f.nome}.`;
+    if (o.ignora.has(id)) return `${o.f.nome} não está recebendo convites.`; // não conta que é com você
+    return o;
+  }
+  private convida(tipo: Convite["tipo"], de: string, para: string, texto: string, guilda?: string): string | void {
+    if (this.convites.some((q) => q.tipo === tipo && q.de === de && q.para === para)) return "O convite já está com essa pessoa.";
+    if (this.convites.filter((q) => q.de === de).length >= 8) return "Espere responderem os outros convites.";
+    const total = tipo === "amigo" ? 86400 : CONVITE_S;
+    this.convites.push({ id: this.seq++, tipo, de, para, nome: this.nome(de), texto, total, ate: this.agora + total * 1000, guilda });
+    this.avisa(para, { t: "toque", som: "convite" });
+    this.diz(de, tipo === "pedido" ? "Pedido enviado ao líder." : `Convite enviado a ${this.nome(para)}.`);
+  }
+  private responde(id: string, n: number, sim: boolean): string | void {
+    const q = this.convites.find((k) => k.id === n && k.para === id);
+    if (!q) return "Esse convite já venceu.";
+    this.convites = this.convites.filter((k) => k !== q);
+    if (!sim) return void this.diz(q.de, `${this.nome(id)} recusou.`);
+    const de = this.contas.get(q.de), eu = this.contas.get(id)!;
+    if (!de?.f.online && q.tipo !== "amigo") return "Quem convidou já saiu.";
+    if (q.tipo === "amigo") {
+      if (!de) return;
+      if (eu.amigos.size >= AMIGOS_MAX || de.amigos.size >= AMIGOS_MAX) return "Uma das listas de amigos está cheia.";
+      eu.amigos.set(q.de, ""), de.amigos.set(id, "");
+      return void (this.diz(id, `${de.f.nome} é seu amigo.`), this.diz(q.de, `${eu.f.nome} é seu amigo.`));
+    }
+    if (q.tipo === "grupo") return this.junta(q.de, id);
+    if (q.tipo === "pedido") {
+      const g = this.grupoDe(id);
+      if (g && g.lider !== id) return "Só o líder aceita.";
+      return this.junta(id, q.de);
+    }
+    if (q.tipo === "guilda") {
+      const gu = this.guildas.get(q.guilda!);
+      if (!gu || eu.guilda) return gu ? "Você já tem guilda." : "Essa guilda não existe mais.";
+      if (gu.membros.length >= vagasGuilda(nivelGuilda(gu.xp)[0])) return "A guilda encheu.";
+      gu.membros.push({ id, cargo: "recruta", doou: 0, entrou: this.agora, pct: 0 }), (eu.guilda = gu.id);
+      this.avisa(id, { t: "toque", som: "entrou" });
+      return void this.anota(gu, `${eu.f.nome} entrou na guilda.`, true);
+    }
+    if (this.trocaDe(id) || this.trocaDe(q.de)) return "Um de vocês já está trocando.";
+    if (!this.perto(id, q.de, LONGE_TROCA)) return "Vocês estão longe um do outro.";
+    if (this.bancas.has(id)) return "Feche a barraca antes.";
+    const lado = (): Lado => ({ ouro: 0, itens: [], travou: false, confirmou: false });
+    this.trocas.push({ id: this.seq++, a: q.de, b: id, lados: { [q.de]: lado(), [id]: lado() }, mexeu: this.agora });
+  }
+
+  // ------------------------------------------------------------------ grupo
+  grupoDe(id: string) { return [...this.grupos.values()].find((g) => g.membros.includes(id)); }
+  private junta(lider: string, novo: string): string | void {
+    if (this.grupoDe(novo)) return `${this.nome(novo)} já está num grupo.`;
+    let g = this.grupoDe(lider);
+    if (g && g.membros.length >= GRUPO_MAX) return "O grupo está cheio.";
+    if (!g) (g = { id: this.seq++, lider, membros: [lider], saque: "dado", vez: 0 }), this.grupos.set(g.id, g);
+    g.membros.push(novo);
+    // a vaga que ele veio preencher sai do quadro; quadro cheio, anúncio fora
+    const a = this.anuncios.find((q) => q.dono === g.lider);
+    if (a) (a.quer[this.f(novo)!.papel] = Math.max(0, a.quer[this.f(novo)!.papel] - 1)), (g.membros.length >= GRUPO_MAX || !(a.quer.tanque + a.quer.suporte + a.quer.atacante)) && (this.anuncios = this.anuncios.filter((q) => q !== a));
+    this.anuncios = this.anuncios.filter((q) => q.dono !== novo);
+    for (const m of g.membros) this.avisa(m, { t: "toque", som: "entrou" });
+    this.noGrupo(g, `${this.nome(novo)} entrou no grupo.`);
+  }
+  private saiGrupo(id: string) {
+    const g = this.grupoDe(id);
+    if (!g) return;
+    this.noGrupo(g, `${this.nome(id)} saiu do grupo.`);
+    g.membros = g.membros.filter((m) => m !== id);
+    this.anuncios = this.anuncios.filter((q) => q.dono !== id);
+    for (const s of this.sorteios) if (s.entre.includes(id) && !s.votos[id] && !g.membros.length) s.votos[id] = "passa";
+    if (g.membros.length < 2) {
+      for (const m of g.membros) this.diz(m, "O grupo se desfez.");
+      return void this.grupos.delete(g.id);
+    }
+    if (g.lider === id) (g.lider = g.membros[0]), this.noGrupo(g, `${this.nome(g.lider)} agora lidera o grupo.`);
+  }
+  private noGrupo(g: Grupo, texto: string) { for (const m of g.membros) this.avisa(m, { t: "texto", canal: "grupo", texto }); }
+  // caça em grupo: o que cada um leva de um monstro. Só conta quem está perto e perto do nível dele. O que sai da guilda já vai descontado
+  reparte(quem: string, xp: number, nvBicho: number): { id: string; xp: number; guilda: number }[] {
+    const g = this.grupoDe(quem), perto = (g?.membros ?? [quem]).filter((m) => m === quem || this.perto(quem, m, LONGE_XP)), l = perto.filter((m) => m === quem || participa(this.f(m)!.nv, nvBicho));
+    return l.map((id) => {
+      const c = this.contas.get(id)!, gu = c.guilda ? this.guildas.get(c.guilda) : undefined, m = gu?.membros.find((q) => q.id === id);
+      let n = xp * parteXp(l.length);
+      if (gu && l.some((k) => k !== id && this.contas.get(k)!.guilda === gu.id)) n *= 1 + bonusGuilda(nivelGuilda(gu.xp)[0]);
+      n = Math.max(1, Math.round(n));
+      const doa = m?.pct ? Math.floor((n * m.pct) / 100) : 0;
+      if (gu && m && doa) this.doou(gu, m, doa);
+      return { id, xp: n - doa, guilda: doa };
+    });
+  }
+  private doou(gu: Guilda, m: Membro, n: number) {
+    const antes = nivelGuilda(gu.xp)[0];
+    gu.xp += n, m.doou += n;
+    const nv = nivelGuilda(gu.xp)[0];
+    if (nv > antes) this.anota(gu, `A guilda chegou ao nível ${nv}: agora são ${vagasGuilda(nv)} vagas.`, true), this.muda();
+  }
+  // de quem é o corpo que caiu: null = de qualquer um do grupo
+  vez(quem: string): string | null {
+    const g = this.grupoDe(quem);
+    if (!g || g.saque === "livre") return g ? null : quem;
+    const l = g.membros.filter((m) => m === quem || this.perto(quem, m, LONGE_XP));
+    return l[g.vez++ % l.length];
+  }
+  // peça rara: quem quer, quer; quem não quer, passa. O dado decide
+  sorteia(quem: string, item: ItemInstance): boolean {
+    const g = this.grupoDe(quem);
+    if (!g || g.saque !== "dado") return false;
+    const entre = g.membros.filter((m) => m === quem || this.perto(quem, m, LONGE_XP));
+    if (entre.length < 2) return false;
+    this.sorteios.push({ id: this.seq++, item, ate: this.agora + SORTEIO_S * 1000, total: SORTEIO_S, votos: {}, entre });
+    for (const m of entre) this.avisa(m, { t: "toque", som: "dado" });
+    this.muda();
+    return true;
+  }
+  private resolve(s: Sorteio) {
+    this.sorteios = this.sorteios.filter((q) => q !== s);
+    const nome = ITEM_TPL[s.item.tpl].name, todos = (texto: string) => { for (const m of s.entre) this.avisa(m, { t: "texto", canal: "grupo", texto }); };
+    const quer = s.entre.filter((m) => s.votos[m] === "quer" && this.f(m)?.online), l = quer.map((id) => ({ id, n: 1 + Math.floor(this.dado() * 100), d: this.dado() })).sort((a, b) => b.n - a.n || b.d - a.d);
+    if (l.length) todos(`${nome}: ${l.map((q) => `${this.nome(q.id)} tirou ${q.n}`).join(", ")}.`);
+    // mochila cheia: passa pro seguinte, e ninguém perde a peça calado. Se ninguém quis, vai pra quem tiver espaço, na ordem
+    for (const q of l.length ? l : s.entre.map((id) => ({ id }))) {
+      const b = this.contas.get(q.id)?.bolsa;
+      if (!b) continue;
+      if (this.poe(b, [s.item])) { this.avisa(q.id, { t: "bolsa" }), todos(l.length ? `${this.nome(q.id)} ficou com ${nome}.` : `Ninguém quis ${nome}. Ficou com ${this.nome(q.id)}.`); break; }
+      this.erro(q.id, "Mochila cheia: a peça passou pro próximo.");
+    }
+    this.muda();
+  }
+
+  // ------------------------------------------------------------------ guilda
+  private anota(gu: Guilda, texto: string, conta = false) {
+    gu.livro.unshift({ q: this.agora, texto }), (gu.livro.length = Math.min(gu.livro.length, 40));
+    if (conta) for (const m of gu.membros) this.avisa(m.id, { t: "texto", canal: "guilda", texto });
+  }
+  private saiGuilda(gu: Guilda, id: string, texto: string) {
+    gu.membros = gu.membros.filter((m) => m.id !== id);
+    const c = this.contas.get(id);
+    if (c) c.guilda = null;
+    if (!gu.membros.length) return void this.guildas.delete(gu.id);
+    this.anota(gu, texto, true);
+  }
+  guildaDe(id: string) { const g = this.contas.get(id)?.guilda; return g ? this.guildas.get(g) : undefined; }
+
+  // ------------------------------------------------------------------ troca
+  private trocaDe(id: string) { return this.trocas.find((t) => t.a === id || t.b === id); }
+  private cancelaTroca(id: string, porque?: string) {
+    const t = this.trocaDe(id);
+    if (!t) return;
+    this.trocas = this.trocas.filter((q) => q !== t);
+    for (const k of [t.a, t.b]) this.diz(k, porque ?? (k === id ? "Troca cancelada." : `${this.nome(id)} cancelou a troca.`));
+    this.muda();
+  }
+  private naTroca(id: string, eu: Conta, p: Pedido): string | void {
+    const t = this.trocaDe(id);
+    if (!t || !eu.bolsa) return "Você não está trocando.";
+    const o = t.a === id ? t.b : t.a, meu = t.lados[id], dele = t.lados[o], inv = eu.bolsa.d.inv;
+    if (p.t === "troca.cancela") return this.cancelaTroca(id);
+    if (p.t === "troca.trava") {
+      if (this.agora - t.mexeu < TROCA_PAUSA * 1000) return "A troca acabou de mudar. Confira de novo.";
+      return void (meu.travou = true);
+    }
+    if (p.t === "troca.confirma") {
+      if (!meu.travou || !dele.travou) return "Os dois precisam travar primeiro.";
+      meu.confirmou = true;
+      return dele.confirmou ? this.fecha(t) : undefined;
+    }
+    // qualquer mudança destrava os dois: ninguém troca a peça na última hora
+    if (p.t === "troca.ouro") {
+      const n = Math.max(0, Math.floor(Number(p.n) || 0));
+      if (n > eu.bolsa.d.gold) return "Você não tem tanto ouro.";
+      meu.ouro = n;
+    } else if (p.t === "troca.poe") {
+      const it = inv.find((e) => e.item.uid === p.uid)?.item;
+      if (!it) return "Isso não está na sua mochila.";
+      if (meu.itens.some((q) => q.uid === p.uid)) return;
+      if (meu.itens.length >= TROCA_VAGAS) return "Não cabe mais nada na mesa.";
+      meu.itens.push({ ...it, qty: Math.max(1, Math.min(it.qty, Math.floor(p.qtd ?? it.qty))) });
+    } else if (p.t === "troca.tira") meu.itens = meu.itens.filter((q) => q.uid !== p.uid);
+    t.mexeu = this.agora;
+    for (const l of [meu, dele]) l.travou = l.confirmou = false;
+  }
+  private fecha(t: Troca): string | void {
+    const [A, B] = [t.a, t.b].map((k) => ({ id: k, b: this.contas.get(k)!.bolsa!, l: t.lados[k] }));
+    this.trocas = this.trocas.filter((q) => q !== t);
+    // confere de novo, com o que cada um tem AGORA, e monta as duas mochilas antes de mexer em qualquer uma
+    const falha = (texto: string) => { for (const k of [A.id, B.id]) this.erro(k, texto); };
+    for (const s of [A, B]) if (s.b.d.gold < s.l.ouro || s.l.itens.some((q) => !this.tem(s.b, q))) return falha("Alguma coisa da mesa não está mais com o dono. Nada mudou.");
+    const nova = (s: typeof A, o: typeof A) => { let inv = s.b.d.inv.map((e) => ({ ...e, item: { ...e.item } })); for (const q of s.l.itens) inv = this.tira(inv, q.uid, q.qty); for (const q of o.l.itens) if (addItem(inv, { ...q, uid: s.b.uid() }) > 0) return null; return inv; };
+    const na = nova(A, B), nb = nova(B, A);
+    if (!na || !nb) return falha(`Não cabe na mochila de ${this.nome(na ? B.id : A.id)}. Nada mudou.`);
+    A.b.d.inv = na, B.b.d.inv = nb;
+    A.b.d.gold += B.l.ouro - A.l.ouro, B.b.d.gold += A.l.ouro - B.l.ouro;
+    for (const k of [A.id, B.id]) this.avisa(k, { t: "bolsa" }), this.avisa(k, { t: "toque", som: "moeda" }), this.diz(k, "Troca feita.");
+  }
+  private tem(b: Bolsa, q: ItemInstance) { const it = b.d.inv.find((e) => e.item.uid === q.uid)?.item; return !!it && it.tpl === q.tpl && it.qty >= q.qty; }
+  private sem(inv: InvEntry[], uid: string) { return inv.filter((e) => e.item.uid !== uid); }
+  private tira(inv: InvEntry[], uid: string, n: number) { return inv.flatMap((e) => (e.item.uid !== uid ? [e] : e.item.qty > n ? [{ ...e, item: { ...e.item, qty: e.item.qty - n } }] : [])); }
+  // tudo ou nada
+  private poe(b: Bolsa, l: ItemInstance[]) {
+    const inv = b.d.inv.map((e) => ({ ...e, item: { ...e.item } }));
+    for (const q of l) if (addItem(inv, { ...q, uid: b.uid() }, INV_W, INV_H) > 0) return false;
+    b.d.inv = inv;
+    return true;
+  }
+
+  // ------------------------------------------------------------------ barraca
+  private compra(id: string, eu: Conta, dono: string, uid: string, qtd: number): string | void {
+    const b = this.bancas.get(dono), v = this.contas.get(dono), i = b?.itens.findIndex((q) => q.item.uid === uid) ?? -1;
+    if (!b || !v?.bolsa || i < 0) return "Isso já foi vendido.";
+    if (dono === id) return "Essa barraca é sua.";
+    if (!this.perto(id, dono, LONGE_TROCA)) return "Chegue mais perto da barraca.";
+    const q = b.itens[i];
+    if (!(qtd >= 1) || qtd > q.item.qty) return "Não tem tudo isso.";
+    const total = q.preco * qtd;
+    if (!eu.bolsa || eu.bolsa.d.gold < total) return "Ouro insuficiente.";
+    if (!this.poe(eu.bolsa, [{ ...q.item, qty: qtd }])) return "Mochila cheia.";
+    const fica = Math.max(1, Math.round(total * (1 - BANCA_IMPOSTO)));
+    eu.bolsa.d.gold -= total, v.bolsa.d.gold += fica, (b.vendeu += fica);
+    if (qtd === q.item.qty) b.itens.splice(i, 1);
+    else q.item = { ...q.item, qty: q.item.qty - qtd };
+    const nome = ITEM_TPL[q.item.tpl].name + (qtd > 1 ? ` ×${qtd}` : "");
+    b.livro.unshift(`${eu.f.nome} levou ${nome} por ${total.toLocaleString("pt-BR")}`);
+    for (const k of [id, dono]) this.avisa(k, { t: "bolsa" }), this.avisa(k, { t: "toque", som: "moeda" });
+    this.diz(id, `Comprou ${nome} de ${v.f.nome}.`), this.diz(dono, `${eu.f.nome} comprou ${nome}. Entraram ${fica.toLocaleString("pt-BR")} de ouro.`);
+    if (!b.itens.length) this.diz(dono, "Vendeu tudo. A barraca fechou."), this.fechaBanca(dono);
+  }
+  // o que sobrou volta pra mochila. Não coube tudo, ela continua aberta com o resto; saindo do mundo, volta de qualquer jeito
+  private fechaBanca(id: string, jeito = false): string | void {
+    const b = this.bancas.get(id), c = this.contas.get(id);
+    if (!b) return;
+    if (c?.bolsa) b.itens = b.itens.filter((q) => !this.poe(c.bolsa!, [q.item]));
+    if (b.itens.length && !jeito) return this.avisa(id, { t: "bolsa" }), "Mochila cheia: abra espaço pra recolher o resto.";
+    if (c?.bolsa) for (const q of b.itens) c.bolsa.d.inv = [...c.bolsa.d.inv, { item: q.item, x: 0, y: INV_H - 1 }];
+    this.bancas.delete(id);
+    this.avisa(id, { t: "bolsa" }), this.avisa(id, { t: "toque", som: "fecha" });
+    this.muda();
+  }
+
+  // o que está no balcão continua sendo do dono: é assim que se salva o personagem de barraca aberta
+  comBanca(id: string, inv: InvEntry[]): InvEntry[] {
+    const b = this.bancas.get(id), l = inv.map((e) => ({ ...e, item: { ...e.item } }));
+    for (const q of b?.itens ?? []) if (addItem(l, { ...q.item }) > 0) l.push({ item: q.item, x: 0, y: INV_H - 1 });
+    return l;
+  }
+
+  // ------------------------------------------------------------------ conversa
+  private fala(id: string, eu: Conta, p: Extract<Pedido, { t: "fala" }>): string | void {
+    const texto = limpa(p.texto, 120);
+    if (!texto) return;
+    eu.falas = eu.falas.filter((q) => this.agora - q < 6000);
+    if (eu.falas.length >= 6) return "Calma. Espere um pouco pra falar de novo.";
+    eu.falas.push(this.agora);
+    let quem: string[] = [];
+    if (p.canal === "sussurro") {
+      const o = this.acha(limpa(p.para ?? "", 20));
+      if (!o || !o.f.online) return "Essa pessoa não está no mundo agora.";
+      if (o === eu) return "Falar sozinho não precisa de sussurro.";
+      if (!o.ignora.has(id)) this.avisa(o.f.id, { t: "texto", canal: "sussurro", de: id, nome: eu.f.nome, texto }), this.avisa(o.f.id, { t: "toque", som: "carta" });
+      return void this.avisa(id, { t: "texto", canal: "sussurro", de: id, nome: eu.f.nome, texto, meu: true, para: o.f.nome });
+    }
+    if (p.canal === "grupo") { const g = this.grupoDe(id); if (!g) return "Você não está em grupo."; quem = g.membros; }
+    else if (p.canal === "guilda") { const g = this.guildaDe(id); if (!g) return "Você não tem guilda."; quem = g.membros.map((m) => m.id); }
+    else if (p.canal === "comercio") quem = [...this.contas.keys()];
+    else if (p.canal === "local") quem = [...this.contas.keys()].filter((k) => k === id || this.perto(id, k, 16));
+    else return;
+    for (const k of quem) { const c = this.contas.get(k); if (c?.f.online && !c.ignora.has(id)) this.avisa(k, { t: "texto", canal: p.canal, de: id, nome: eu.f.nome, texto, meu: k === id }); }
+  }
+
+  // ------------------------------------------------------------------ o que cada um vê
+  visao(id: string): Visao | null {
+    const c = this.contas.get(id);
+    if (!c) return null;
+    const g = this.grupoDe(id), gu = this.guildaDe(id), t = this.trocaDe(id), [nv, tem, falta] = nivelGuilda(gu?.xp ?? 0);
+    return {
+      eu: c.f,
+      grupo: g ? { lider: g.lider, saque: g.saque, membros: g.membros.map((m) => this.f(m)!) } : null,
+      amigos: [...c.amigos].flatMap(([k, nota]) => { const f = this.f(k); return f ? [{ ...f, nota, guilda: this.guildaDe(k)?.nome ?? null }] : []; }).sort((a, b) => +b.online - +a.online || a.nome.localeCompare(b.nome)),
+      ignorados: [...c.ignora].map((k) => ({ id: k, nome: this.nome(k) })),
+      guilda: gu ? { ...gu, nv, falta: [tem, falta], vagas: vagasGuilda(nv), meu: gu.membros.find((m) => m.id === id)!, membros: gu.membros.map((m) => ({ ...m, f: this.f(m.id)! })).sort((a, b) => CARGOS.indexOf(a.cargo) - CARGOS.indexOf(b.cargo) || +b.f.online - +a.f.online || a.f.nome.localeCompare(b.f.nome)) } : null,
+      convites: this.convites.filter((q) => q.para === id),
+      anuncios: this.anuncios.filter((q) => !c.ignora.has(q.dono)).map((q) => { const f = this.f(q.dono)!; return { ...q, nome: f.nome, cls: f.cls, nv: f.nv, tem: this.grupoDe(q.dono)?.membros.length ?? 1, meu: q.dono === id }; }),
+      troca: t ? { com: this.f(t.a === id ? t.b : t.a)!, meu: t.lados[id], dele: t.lados[t.a === id ? t.b : t.a], espera: Math.max(0, TROCA_PAUSA - (this.agora - t.mexeu) / 1000) } : null,
+      banca: this.bancas.get(id) ?? null,
+      sorteios: this.sorteios.filter((s) => s.entre.includes(id) && !s.votos[id]),
+    };
+  }
+
+  // ------------------------------------------------------------------ guardar e abrir
+  guarda(): Guardado {
+    return { contas: [...this.contas.values()].map((c) => ({ f: { ...c.f, equip: {} }, amigos: [...c.amigos], ignora: [...c.ignora], guilda: c.guilda })), guildas: [...this.guildas.values()], seq: this.seq };
+  }
+  abre(g: Guardado) {
+    for (const c of g.contas) this.contas.set(c.f.id, { f: { ...c.f, online: false }, bolsa: null, amigos: new Map(c.amigos), ignora: new Set(c.ignora), guilda: c.guilda, falas: [] });
+    for (const q of g.guildas) this.guildas.set(q.id, q);
+    this.seq = Math.max(this.seq, g.seq);
+  }
+}

@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && npm run video && npm run sons && npm run spots && npm run efeitos && npm run corpos && vite build",
+    "build": "tsc -b && npm run video && npm run sons && npm run spots && npm run social && npm run efeitos && npm run corpos && vite build",
     "video": "node tools/confere-video.mjs",
     "sons": "node tools/confere-sons.mjs",
     "efeitos": "node tools/confere-efeitos.mjs",
     "spots": "node tools/confere-spots.mjs",
     "corpos": "node tools/confere-corpos.mjs",
+    "social": "node tools/confere-social.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
