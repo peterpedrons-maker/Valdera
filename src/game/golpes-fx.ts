@@ -180,10 +180,23 @@ export class GolpesFx {
     const m = new THREE.Mesh(geoOf(id), this.mat), s = o.s ?? 1;
     m.castShadow = true;
     m.visible = false;
-    if (mode === "voa") m.userData.reto = RETO[id];
+    if (mode === "voa" || mode === "cai") m.userData.reto = RETO[id];
     this.scene.add(m);
     if (o.raiz !== false && (mode === "sobe" || mode === "cai")) { const [w] = medida(id); this.pes.push({ x: at.x, z: at.z, r: Math.min(1.3, Math.max(0.16, w * s * 0.42)), t: delay + (mode === "cai" ? (o.from ? VOO : QUEDA) : 0), dur: o.dur ?? 1 }); }
     this.list.push({ m, t: -delay, dur: o.dur ?? (mode === "sobe" ? 0.95 : mode === "cai" ? 1.05 : 0.95), mode, at: at.clone(), from: o.from, s: new THREE.Vector3(s, s, s), rot: o.rot ?? rnd() * 6.28, tomba: o.tomba ?? 0, color, r: o.r ?? 0 });
+  }
+  // flecha, lança, prego: voa de ponta, em linha reta, e fica fincada no mesmo ângulo em que chegou, tremendo um instante.
+  // `rot` é o lado de onde ela vem; `tomba`, quanto ela vem inclinada
+  private finca(o: Obj, f: number, Q: number, k: number) {
+    const m = o.m, reto = m.userData.reto as number, g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    const b = g.boundingBox!, L = (b.max.y - b.min.y) * o.s.y, a = o.tomba || 0.34, u = U3.set(sin(o.rot) * sin(a), cos(a), cos(o.rot) * sin(a)), p = P3A.copy(o.at);
+    if (o.from) { const dy = -o.from.y + cos(f * PI) * PI * 2.6; u.set(o.from.x - o.at.x, -dy, o.from.z - o.at.z).normalize(), p.set(o.from.x + (o.at.x - o.from.x) * f, o.from.y * (1 - f) + sin(f * PI) * 2.6, o.from.z + (o.at.z - o.from.z) * f); }
+    else p.addScaledVector(u, 13 * (1 - f));
+    const depois = Math.max(0, o.t - Q), some = Math.max(0, (k - 0.78) / 0.22) ** 2;
+    p.addScaledVector(u, -f * Math.min(0.2, L * 0.14) - some * L * 1.05); // a ponta entra na terra; no fim ela afunda pelo próprio buraco
+    if (depois) u.x += sin(depois * 62) * 0.085 * Math.exp(-depois * 9), u.normalize();
+    m.quaternion.setFromUnitVectors(Y3.set(0, -reto, 0), u), m.scale.copy(o.s);
+    m.position.copy(p).addScaledVector(u, reto < 0 ? -b.min.y * o.s.y : b.max.y * o.s.y);
   }
   // o pé do que brota ou crava: o piso racha e levanta em volta dele, tudo o que nasceu no mesmo quadro numa malha só
   private pes: { x: number; z: number; r: number; t: number; dur: number }[] = [];
@@ -448,7 +461,8 @@ for (const p of P(6, 1.7)) V.fogo(new THREE.Vector3(p.x, 0, p.z), p.r * 0.92, 0.
         m.position.set(o.at.x, 9 * (1 - f * f) - (h * 0.09 + 0.05) * f - Math.max(0, (k - 0.72) / 0.28) ** 2 * (h + 0.3), o.at.z);
         m.rotation.set(o.tomba * (0.25 + f * 0.5), o.rot, (1 - f) * 0.7 + o.tomba * 0.5 * f);
         m.scale.set(o.s.x * (1 + soco * 0.12), o.s.y * (1 - soco * 0.16), o.s.z * (1 + soco * 0.12));
-        if (o.from && f < 1) {
+        if (m.userData.reto) this.finca(o, f, Q, k);
+        else if (o.from && f < 1) {
           // arremesso: sai da mão, sobe em arco, roda no ar e chega onde o vermelho está
           m.position.set(o.from.x + (o.at.x - o.from.x) * f, o.from.y * (1 - f) + sin(f * PI) * 2.6, o.from.z + (o.at.z - o.from.z) * f);
           m.rotation.set(o.tomba * f + (1 - f) * 7, o.rot, (1 - f) * 3), m.scale.multiplyScalar(0.55 + 0.45 * Math.min(1, f * 2.2));
@@ -482,8 +496,9 @@ for (const p of P(6, 1.7)) V.fogo(new THREE.Vector3(p.x, 0, p.z), p.r * 0.92, 0.
     this.fios = [];
   }
 }
-const RETO: Record<string, number> = { punhal: 1, virote: 1, talher: 1, lanca: 1, flecha: -1, prego: -1, rebite: -1 }; // voa de ponta: onde fica a ponta no modelo
+const RETO: Record<string, number> = { punhal: 1, virote: 1, talher: 1, lanca: 1, flecha: -1, seta: -1, prego: -1, rebite: -1 }; // voa de ponta: onde fica a ponta no modelo
 const QUEDA = 0.36; // segundos caindo
+const U3 = new THREE.Vector3(), P3A = new THREE.Vector3(), Y3 = new THREE.Vector3();
 const PORTE: Record<string, number> = { bala: 0.4, lingote: 0.5, femur: 0.8, rede: 0.95 }; // arremesso menor (ou maior) que o normal
 const VOO = 0.5; // segundos da mão até o chão
 const SO_UM = new Set(["ovo", "armadilha", "paves", "tentaculo", "brasao"]); // peça única: não se repete em volta

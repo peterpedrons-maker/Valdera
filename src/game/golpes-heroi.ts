@@ -351,8 +351,8 @@ export class GolpesHeroi {
       const { fx, V } = this;
       fx.glifo(a, "@chuva", c, 1.65, dur + 0.2, { gira: 0.4, op: 0.75 });
       fx.em(0.22, () => { for (let i = -1; i <= 1; i++) fx.lanca(alto(me, 1.9).addScaledVector(f, 0.35), v(f.x * 0.4 + i * 0.18, 1, f.z * 0.4), c, 4, 0.34, 0.36); V.impact(alto(me, 1.9).addScaledVector(f, 0.35), false, c); });
-      // flecha de guerra, do comprimento de um homem: crava, treme e fica fincada, até o chão virar paliteiro
-      for (let t = 0.3, i = 0; t < dur - 0.35; t += 0.085, i++) fx.em(t, () => { const u = i * 2.4 + sorte(0.4), k = 1.75 * Math.sqrt((i % 11) / 11 + 0.04), at = v(a.x + cos(u) * k, 0, a.z + sin(u) * k); this.G.put("seta", "cai", at, c, 0, { s: 1.55 + rnd() * 0.35, dur: 1.4, tomba: 0.32 + rnd() * 0.16, rot: 0.6 + sorte(0.3), raiz: i % 4 === 0 }), i % 2 || fx.em(0.36, () => this.G.poeira(at, 0.5)); });
+      // flecha de guerra: vem de onde a Caçadora está, de ponta, e fica fincada no mesmo ângulo, até o chão virar paliteiro
+      for (let t = 0.3, i = 0; t < dur - 0.35; t += 0.085, i++) fx.em(t, () => { const u = i * 2.4 + sorte(0.4), k = 1.75 * Math.sqrt((i % 11) / 11 + 0.04), at = v(a.x + cos(u) * k, 0, a.z + sin(u) * k); this.G.put("seta", "cai", at, c, 0, { s: 1.55 + rnd() * 0.35, dur: 1.4, tomba: 0.4 + sorte(0.07), rot: Math.atan2(-f.x, -f.z) + sorte(0.16), raiz: false }), i % 2 || fx.em(0.36, () => this.G.poeira(at, 0.5)); });
     },
     perna: ({ a, c, me, f }) => {
       const { fx, V } = this, fly = 0.24 + me.distanceTo(a) * 0.045;
