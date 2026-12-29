@@ -23,7 +23,8 @@ import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
 import { pecaDaClasse } from "../src/game/gear-classe";
 import { simbolo } from "../src/game/fx-heroi";
-import { CORTE_DE, RISCO, geometryOf } from "./fotos";
+import { CORTE_DE, RISCO, geometryOf, paletaDe } from "./fotos";
+import { ilustra } from "./armaduras";
 import { totemGeo, totemGuerraGeo, trapGeo } from "../src/game/shots";
 import { FX, bisel, carregaFx, fundo, ladrilho, pincel, tinge } from "./pintura";
 ESCULTOR.agora = true;
@@ -102,6 +103,9 @@ const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /^(caldo|brasa|ensopa
 // arma comprida: chega perto da cabeça dela (é ali que uma se distingue da outra); o resto sai do quadro
 const CABECA: Record<string, [zoom: number, anda: number]> = { greatsword: [0.86, 0.05], katana: [0.86, 0.05], sword: [0.92, 0.02], mace: [0.8, 0.1], axe: [0.74, 0.14], staff: [0.68, 0.18], crozier: [0.68, 0.18], wand: [0.86, 0.06], bow: [0.92, 0], crossbow: [0.94, 0], flute: [0.92, 0] };
 function objeto(id: string, suf = "") {
+  // armadura é ilustração, com a paleta do item (armaduras.ts); arma e o resto são foto do modelo
+  const arm = ITEM_TPL[id];
+  if (arm?.kind === "armor" && arm.visual) { const [c, x] = cv(PX); ilustra(x, id, arm.slot!, paletaDe(id + suf)); return c; }
   const g = geometryOf(id + suf)!, t = ITEM_TPL[id], [k, d] = (t?.weaponVisual && CABECA[t.weaponVisual.type]) ?? [1, 0];
   return model(g, { pad: padOf(id) * k * (t?.weaponVisual && k === 1 ? 0.98 : 1) * (/^espada/.test(id) ? 0.84 : 1), dx: d, dy: d });
 }

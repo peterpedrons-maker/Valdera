@@ -31,6 +31,9 @@ bateria moderna.** Todo som diz do que é feita a coisa: ferro, pedra, couro, pa
 | Ofício de coleta | a ferramenta batendo (no instante do gesto, `BATIDA` em `clips.ts`), o ponto que se esgota e o que se faz no balcão | `colhe`, `esgota` e `fisga` em `audio.ts`, `fazReceita` em `Game.ts` |
 | Janela, botão, item | os efeitos gerais já cobrem | `sfx` em `src/game/audio.ts` |
 
+**Nada estridente.** Som de habilidade toca centenas de vezes por hora. Arco é corda e madeira, grave e curto; magia é sopro; igreja é sino baixo e coro, ouvidos
+de dentro da nave. O corte de agudo, a entrada e o volume de cada um estão em `MACIO` (`tools/sons.py`); não suba o tom (`^`) de sino, harpa ou coro nas receitas.
+
 **Casa em que se entra**: tabela `DENTRO` (`src/game/sonoplasta.ts`), uma linha por tipo: eco, o que se ouve do ofício e, se for o caso, música própria. A rua fica
 abafada (22%), a porta range ao abrir e bate ao fechar, e o passo muda pro assoalho. O `npm run sons` confere.
 
@@ -64,6 +67,11 @@ As partituras estão em `tools/partituras.py` e o estúdio que grava, em `tools/
 composição é nossa; os instrumentos são do banco FluidR3 GM (Frank Wen, licença MIT), e o jogo leva só a gravação pronta, em
 `src/assets/musica/`. Cada faixa tem uns 90 segundos e emenda nela mesma. Lugar toca duas voltas e descansa de 35 a 60 segundos, e nesse
 tempo sobra o ambiente. À noite e com luta por perto ela abaixa; com chefe acordado, entra a dele.
+
+**Registro: grave e neutro.** A música é o fundo do lugar, não um solo no ouvido de quem joga. `registro` em `tools/musica.py` cuida disso em toda faixa: quatro semitons
+abaixo do escrito, e a voz que ainda ficar acima do lá médio desce uma oitava e troca pelo irmão grave (flauta → clarinete, rabeca → viola, oboé → corne inglês, trompete →
+trombone). Melodia e percussão ficam um passo atrás do colchão, e o brilho acima de 1,8 kHz é aparado. Escreva a partitura normalmente; os instrumentos da tabela abaixo são os
+escritos, não os tocados.
 
 O motivo lá-ré-mi-fá liga tudo: abre o menu em maior, aparece virado pra menor na Estrada e com raiva no chefe.
 

@@ -289,7 +289,9 @@ para sempre ao lado do ponto (`coleta`, em `tiles.ts`), porque de costas o corpo
 - As peças são **esculpidas** por `tools/interface.py` (altura + luz, → `src/assets/ui/`). Nada de
   degradê de CSS fingindo relevo, nem quina reta de 1 px.
 - **Ícone é fotografia do modelo do jogo** (`tools/icones.mjs`, com o `npm run dev` rodando): itens,
-  retratos, botões e ponteiros. Golpe = modelo + efeito pintado na cor do golpe. Item novo no
+  retratos, botões e ponteiros. Golpe = modelo + efeito pintado na cor do golpe. **Só o item na imagem**: nem boneco, nem manequim, nem pele.
+  **Armadura é ilustração, não foto** (`tools/armaduras.ts`): a peça que veste o boneco é redonda pra ler de longe, e de perto parece massinha. O ícone é desenhado em camadas
+  (chapa, couro, pele ou pano), com a paleta tirada da peça e os enfeites do conjunto (`JEITO`: conjunto novo ganha a sua linha). Ombreira sai em par. O fundo é pintado na cor oposta à do objeto, e tudo leva pincelada (`tools/pintura.ts`). A raridade é moldura por cima. Item novo no
   `items.ts` pede rodar `node tools/icones.mjs itens` de novo.
 - Letra: Alegreya (títulos e falas) e Alegreya Sans (números e botões), em `src/assets/fonts/`.
 - Vermelho-vinho com texto creme = ação principal; uma só por janela.
@@ -314,6 +316,12 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 - **Efeito** (`golpes-heroi.ts`, peças em `fx-heroi.ts`): corte em arco, lança de luz, onda de grito, símbolo no chão, brasão sobre
   a cabeça, lascas, fumaça, objeto que brota. O rastro da lâmina segue a arma de verdade (`Game.rastro`). Nada de clarão branco
   que esconda o personagem: a cor da habilidade manda, o branco é só o fio.
+- **O que sai do chão tem raiz nele** (`terra-fx.ts`): o golpe pesado racha **o próprio piso**. A área se parte em pedaços que se encaixam, com a pintura exata daquele lugar
+  (`solo.ts` diz qual é o chão ali); uma beira fica presa, a outra sobe, e embaixo tem terra até o fundo. Nada de placa pronta girando no ar. O que brota ou crava (`GolpesFx.put`)
+  nasce um palmo enterrado e racha o piso em volta do pé dele. **Efeito nunca usa o material de gente** (`char: true`): ele puxa 42 cm pra câmera e lê a altura do morro no
+  lugar errado, e a coisa boia.
+- **Partícula é pintura**: fumaça, chama, terra, faísca, raio e estouro vêm de `src/assets/fx/particulas.webp` (Kenney, CC0; `tools/particulas.py`). `tipo` em `VFX.spark`/`puff`; o que voa
+  depressa vira risco na direção do voo sozinho. Fogo é `VFX.fogo`, nunca cone laranja. Cristal é `cristais.ts`, facetado.
 - **Som** (`sons.ts`): receita por habilidade feita de gravações (corte, escudo, terra, fogo, gelo, raio, voz, arco), no tempo do gesto.
   A pancada é seca, sem vento antes; o golpe automático de perto só soa no alvo (SOM.md).
 - **Troco** (Contra-ataque e Contragolpe): evento `riposte` da regra → gesto `revide` e `GolpesHeroi.revida`. Efeito que fica no corpo

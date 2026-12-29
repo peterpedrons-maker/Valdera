@@ -231,6 +231,29 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 ---
 
+## 5a. Mira livre e escape
+
+**Quem escolhe o lugar é o jogador.** Habilidade de área, de salto e de corrida não precisa de alvo marcado: cai (ou leva você) onde o mouse aponta.
+
+- **Na tecla**: segurar mostra no chão o alcance e o lugar exato, na cor da habilidade; soltar usa ali. Um toque rápido já sai no cursor.
+- **Clicando na barra, ou no celular**: o próximo toque no chão escolhe. Tocar de novo na habilidade usa no alvo marcado. Esc ou botão direito desiste.
+- Passou do alcance, vale o ponto mais longe naquela direção. Parede segura. A mira nunca é vermelha: vermelho é do inimigo.
+- **Investida e Avanço de Escudo**: apontados pra um inimigo, batem nele. Apontados pro chão vazio, só correm, pra qualquer lado: não causam dano e não prendem você na luta.
+- Habilidade nova de área (`blast`, `ground` com alcance), salto (`leap`), corrida (`rush`) ou sumiço curto (`blink`) já nasce com mira: `tipoMira` em `tiles.ts`.
+
+**Toda classe tem pelo menos um jeito de sair**, cada uma do seu:
+
+| Classe | Escape | Nv | Que tipo |
+|---|---|---|---|
+| Guerreiro | Investida | 1 | corre 5 quadrados pra onde apontar |
+| Paladino | Avanço de Escudo | 10 | corre 5 quadrados atrás do escudo |
+| Bárbaro | Salto Esmagador | 1 | pula 5 quadrados, por cima de todo mundo |
+| Mago | Passo Arcano | 1 | some e aparece a até 5 quadrados; solta de prisão |
+| Caçadora | Salto para Trás; Sumiço (caminho da Sombra) | 1; 20 | ganha distância; perdem ela de vista |
+| Ladino | Cortina de Fumaça | 10 | invisível por 6 s, todo mundo larga ele |
+| Clérigo | Afastar; Véu de Luz | 1 | não foge: empurra quem está em cima e segura o próximo dano |
+| Bardo | Passo de Dança; Pausa | 1; 40 | sai de lado e deixa lento; ninguém ataca |
+
 ## 5b. A mecânica de cada classe
 
 Cada classe tem uma coisa só dela pra cuidar no meio da luta. Dados e números em `src/sim/data/mecanicas.ts`; a conta em `src/sim/mecanica.ts`.
@@ -297,7 +320,7 @@ ataque. A mana é a do nível 1.
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 1 | **Investida** *(escapar)* | Corre até 5 quadrados: 140% → 255% e atordoa por 1,4 s | 12 | 8 s |
+| 1 | **Investida** *(escapar)* | Corre até 5 quadrados, pra onde apontar. Num inimigo: 140% → 255% e atordoa por 1,4 s | 12 | 8 s |
 | 1 | **Grito de Guerra** *(grupo)* | +15% → +30% de dano pra você e o grupo por 12 s | 20 | 25 s |
 | 30 | **Provocar** *(controle)* | Um inimigo a até 6 quadrados ataca só você por 4 → 8 s. Quem atira de longe larga a distância e vem pra perto; quem fugia volta | 8 | 15 s |
 | 40 | **Segundo Fôlego** *(emergência)* | Recupera 20% → 35% da vida em 4 s | 25 | 90 s |
@@ -390,7 +413,7 @@ As duas de escudo pedem um escudo na mão. O Arremessado não acorda bicho parad
 |---|---|---|---|---|
 | 1 | **Luz Curativa** *(emergência)* | Recupera 16% → 30% da vida na hora | 18 | 20 s |
 | 1 | **Escudo da Fé** *(defesa)* | Recebe 40% → 60% menos dano por 6 s | 22 | 30 s |
-| 30 | **Avanço de Escudo** *(escapar)* | Corre até 5 quadrados: 130% → 235% e derruba por 1 s | 14 | 14 s |
+| 10 | **Avanço de Escudo** *(escapar)* | Corre até 5 quadrados, pra onde apontar. Num inimigo: 130% → 235% e derruba por 1 s | 14 | 14 s |
 | 40 | **Voto de Coragem** *(grupo)* | +12% → +24% de dano pra você e o grupo por 12 s | 24 | 30 s |
 
 Mais as 4 iguais pra todos: Primeiros Socorros, Descansar, Retorno à Cidade e Corrida.
@@ -622,7 +645,7 @@ menos aguenta.
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 1 | **Passo Arcano** | Some e aparece até 4 quadrados adiante: pra onde estiver andando ou, parado, pra longe do alvo. | 12 | 12 s |
+| 1 | **Passo Arcano** | Some e aparece onde você apontar, a até 5 quadrados, por cima de quem estiver no caminho. Solta de prisão. | 12 | 12 s |
 | 1 | **Escudo de Mana** | Por 12 segundos, **45% → 65%** do dano sai da mana (1 de mana segura 2 de dano). | 10 | 25 s |
 | 30 | **Contramagia** | Corta o golpe que o inimigo está preparando e atordoa por **1 → 2,5 s** (chefe: metade). Não espera nem gasta o intervalo de 1 s; sem nada pra cortar, não gasta nada. | 10 | 20 s |
 | 40 | **Fonte de Mana** | Recupera **25% → 45%** da mana em 4 s. | — | 90 s |
@@ -905,6 +928,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 |---|---|---|---|---|
 | 1 | **Passo nas Costas** | Some da frente e aparece atrás do alvo, a até 5 quadrados. Ele leva 1,4 segundo pra se virar (chefe, a metade). | 10 | 12 s |
 | 1 | **Corpo Mole** | Por 4 segundos, **30% → 50%** dos golpes passam no vazio. | 12 | 24 s |
+| 10 | **Cortina de Fumaça** *(escapar)* | Some por 6 segundos: todos largam você. Se atacar, o primeiro golpe sai **40% → 80%** mais forte, com o alvo desprevenido, e a fumaça acaba. | 18 | 40 s |
 | 30 | **Gancho** | Joga o gancho e puxa o alvo até você: **80% → 145%** de dano e 2 brechas. Chefe não vem: quem vai é você. | 14 | 16 s |
 | 40 | **Por um Triz** | Nos próximos 8 segundos, o primeiro golpe que ia acertar passa de raspão: não causa dano, você recupera **10% → 20%** da vida, e quem bateu fica com 5 brechas. | 16 | 45 s |
 

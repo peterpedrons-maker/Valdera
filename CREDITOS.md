@@ -6,6 +6,12 @@ Os **efeitos sonoros** são gravações de verdade, cortadas e misturadas por `t
 
 A simplificação das malhas usa **meshoptimizer**, de Arseny Kapoulkine (licença MIT).
 
+## Imagens
+
+| O quê | Autor | Licença | Usado em |
+|---|---|---|---|
+| [Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | Kenney (kenney.nl) | CC0 | fumaça, fogo, terra, faísca, raio e estouro dos golpes; fundo e luz dos ícones |
+
 ## OpenGameArt
 
 | Gravação | Autor | Usada em |

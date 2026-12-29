@@ -171,6 +171,20 @@ const elixir = (c: string, big: boolean) => N([box([0, -0.04, 0], [big ? 0.13 : 
 const reliquia = () => N([box([0, -0.07, 0], [0.17, 0.075, 0.11], "#7a5a30", 0.012, [0, 0, 0], 0.004), cone([-0.17, 0.02, 0], [0.17, 0.02, 0], 0.1, 0.1, "#8a683a", 0.004), ...[-0.13, 0.13].flatMap((x): Prim[] => [box([x, -0.07, 0], [0.018, 0.08, 0.116], OURO, 0.004, [0, 0, 0], 0.003), ring([x, 0.02, 0], 0.102, 0.013, OURO, 0.003, { rot: [0, 0, Math.PI / 2] } as Partial<Prim>)]), box([0, 0.0, 0], [0.175, 0.012, 0.118], OURO, 0.004, [0, 0, 0], 0.003), ell([0, -0.02, 0.12], [0.045, 0.055, 0.03], "#5ae0ff", 0.004), ring([0, -0.02, 0.12], 0.05, 0.012, OURO, 0.003, { rot: [Math.PI / 2, 0, 0] } as Partial<Prim>)]).rotateY(0.35).rotateX(0.25);
 
 export const CORTE_DE: Record<string, "sword" | "crozier" | "lute" | "daggers"> = { "~p": "sword", "~l": "crozier", "~d": "lute", "~a": "daggers" };
+// as três cores que mais aparecem na peça: a do corpo, a segunda e a do metal/enfeite. É o que liga a arte do ícone ao que se veste no jogo
+export function paletaDe(id: string): { a: string; b: string; c: string } {
+  const pal = CORTE_DE[id.slice(-2)], t = ITEM_TPL[id.replace(/~.$/, "")]!, soma = new Map<string, number>(), pele = new THREE.Color(CLASS_APPEARANCE.sword.skin), C = (h: string) => new THREE.Color(h);
+  const longe = (p: THREE.Color, q: THREE.Color) => Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b);
+  for (const q of buildPartPrims(pal ? pecaDaClasse(pal, t.visual!) : t.visual!)) {
+    if (("sub" in q && q.sub) || longe(C(q.color), pele) < 0.16) continue;
+    const v = q.kind === "ell" ? q.r[0] * q.r[1] : q.kind === "box" ? q.h[0] * q.h[1] : q.kind === "cone" ? (q.ra + q.rb) * Math.hypot(q.a[0] - q.b[0], q.a[1] - q.b[1], q.a[2] - q.b[2]) * 0.5 : q.kind === "ring" ? q.R * q.r * 2 : 0.004;
+    const k = [...soma.keys()].find((h) => longe(C(h), C(q.color)) < 0.1) ?? q.color; soma.set(k, (soma.get(k) ?? 0) + v * ("paint" in q && q.paint ? 0.5 : 1));
+  }
+  const l = [...soma].sort((p, q) => q[1] - p[1]).map(([h]) => h), hsl = { h: 0, s: 0, l: 0 }, a = l[0] ?? "#8a8f98", b = l.find((h) => longe(C(h), C(a)) > 0.24) ?? "#5a3a4a";
+  // metal do enfeite: dourado ou claro que apareça na peça; senão, latão
+  const c = l.find((h) => { C(h).getHSL(hsl); return h !== a && h !== b && hsl.l > 0.3 && ((hsl.h > 0.06 && hsl.h < 0.17 && hsl.s > 0.35) || hsl.l > 0.6); }) ?? (C(a).getHSL(hsl).h > 0.05 && hsl.h < 0.16 && hsl.s > 0.4 ? "#c8d0da" : "#d9a441");
+  return { a: "#" + C(a).getHexString(), b: "#" + C(b).getHexString(), c: "#" + C(c).getHexString() };
+}
 export function geometryOf(id: string): THREE.BufferGeometry | null {
   const f = /^ferr-(.+)-(\d)$/.exec(id);
   if (f) return ferramentaGeo(f[1] as OficioId, +f[2]).clone().rotateX(-Math.PI / 2).rotateZ(-0.78).rotateY(f[1] === "pesca" ? 0.5 : 0);

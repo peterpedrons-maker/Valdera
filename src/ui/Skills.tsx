@@ -1,3 +1,4 @@
+import { tipoMira } from "@/sim/tiles";
 import { MECANICAS } from "@/sim/data/mecanicas";
 import { useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { sfx } from "@/game/audio";
@@ -24,6 +25,7 @@ export function SkillInfo({ game, s }: { game: P["game"]; s: Skill }) {
         </p>
       )}
       <p>{describe(s, lv)}</p>
+      {!s.soon && tipoMira(s) && <p className="dim">Você escolhe o lugar: segure a tecla pra mirar com o mouse e solte pra usar. No toque, toque aqui e depois no chão.</p>}
       {s.soon && <p className="dim">Chega no nível {s.lv}. Ainda não dá pra usar nesta versão.</p>}
     </>
   );
