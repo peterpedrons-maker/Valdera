@@ -92,11 +92,14 @@ const L: Row[] = [
     g("cheia", "Maré cheia", "anel", 1.1, 1.3, "onda sobe:sal", "#a8e4f0", { r: 8, wave: [4, 0.5], every: D2, f: FASE2 }),
   ], ph: [{ at: 0.62, say: "Meu pai disse que era só uma viagem.", rage: 12, call: ["encrostado", 2] }, { at: 0.3, say: "Fique. Todo mundo fica.", rage: 30 }], o: { hp: 17, radius: 0.95, tesouro: ["mare", "-"] } },
   { id: "olho-branco", name: "Olho Branco", title: "Não vê, mas ouve você respirar", map: "Subida do Passo", lv: 48, a: "bruto", mv: [
+    // o guia da serra: joga neve, pisa, chama, e corre pra onde ouviu alguém
     g("bolas", "Bola de neve", "area", 0.75, 1.1, "joga:neve", "#e8f6ff", { r: 8, again: 2, every: D1, fx: { slow: 2 } }),
-    g("pisada", "Pisada", "volta", 1.05, 1.3, "terra onda", "#c8e8ff", { r: 4, wave: [4, 0.26] }),
-    g("urro", "Urro gelado", "meia", 1.1, 1, "vento nevoa", "#d8f0ff", { r: 4, fx: { slow: 4, push: 2 } }),
-    g("avalanche", "Avalanche", "corredor", 1.2, 1.6, "rola:neve terra", "#ffffff", { r: 9, again: 1, every: D2, f: FASE2 }),
-  ], ph: [{ at: 0.5, say: "A montanha desaba!", rage: 25 }] },
+    g("pisada", "Pisada", "volta", 1.0, 1.3, "terra onda", "#c8e8ff", { r: 4, wave: [4, 0.26] }),
+    g("urro", "Alguém aí?", "leque", 0.9, 1.05, "vento nevoa", "#d8f0ff", { r: 7, again: 1, fx: { slow: 3, push: 2 } }),
+    g("abraca", "Achei você", "corredor", 0.95, 1.5, "terra", "#ffe0b8", { r: 9, go: "corre", again: 1, fx: { stun: 0.8 }, every: D2 }),
+    g("carroca", "Carroça nas costas", "arco", 0.8, 1.35, "corte terra", "#e8d0a8", { r: 4, again: 1, fx: { push: 3 } }),
+    g("avalanche", "Avalanche", "corredor", 1.15, 1.6, "rola:neve terra", "#ffffff", { r: 9, again: 2, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.62, say: "Trinta e um. Eu contei trinta e um.", rage: 12, call: ["sineiro-gelo", 2] }, { at: 0.3, say: "Não sobe mais! Não sobe! A serra está VINDO!", rage: 30 }], o: { hp: 17.5, radius: 1.05, tesouro: ["guia", "-"] } },
   { id: "khaled", name: "Khaled", title: "Senhor dos Saqueadores", map: "Garganta dos Saqueadores", lv: 50, a: "agil", mv: [
     g("cortes", "Mil cortes", "x", 0.55, 1.05, "corte", "#ffe0a0", { r: 2, again: 3, every: D1 }),
     g("danca", "Dança das lâminas", "volta", 0.95, 1.2, "corte vento", "#ffd070", { r: 3, wave: [3, 0.3] }),

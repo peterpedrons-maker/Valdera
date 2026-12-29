@@ -20,7 +20,7 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   galhada: { tronco: "madeira*1.4^.6 chao@.04*1.1^.7 passo-folhas@.06*1.6", investida: "tremor*.7 madeira-quebra@.04*1.1^.7 passo-folhas@.08*2", raizes: "racha^.8 range@.05^.7 passo-terra@.05*1.5^.7", chicote: "ar-pesado*1.3^1.1 madeira-quebra@.05*.8^1.2 passo-folhas@.04*1.8", florada: "passo-folhas*2 harpa*.4^1.2", ciclo: "madeira*.9^.6 range@.06*1.2^.6 harpa@.08*.4^.9" },
   "rainha-sal": { ancora: "ar-pesado*1.2^.8 metal@.05*1.1^.6 onda@.08*.7", arrasta: "racha^.8 metal*.8^.55 gelo-lasca@.06*1.2 pedrinha@.12", leque: "vidro^.9 gelo-lasca@.04*1.2 sopro@.06*.6", mare: "onda*1.4^.8 rajada@.05*.7 | onda^.7", estatua: "chao*1.1^.8 cristal@.05*.9 gelo-lasca@.1*.7", cheia: "onda*1.4^.65 cristal@.08*.6 rajada@.1*.6" },
   // ---- neve, deserto e mar
-  "olho-branco": { bolas: "neve pancada*.7^.8", pisada: "urso*.8^.8 | pisada*1.3 neve@.03*.8", urro: "rugido^1.05 rajada@.08", avalanche: "neve^.7 desaba@.04^.75 rajada*.7^.8 tremor*.7" },
+  "olho-branco": { bolas: "neve pancada*.7^.8", pisada: "urso*.8^.8 | pisada*1.3 neve@.03*.8", urro: "rugido^1.05 rajada@.08", avalanche: "neve^.7 desaba@.04^.75 rajada*.7^.8 tremor*.7", abraca: "pisada*1.1^.8 neve@.05*.8^.8 pano@.08*.6", carroca: "ar-pesado*1.1^.75 madeira@.05*1.1^.7 neve@.08*.6" },
   khaled: { cortes: "corte^1.1 corte@.07^1.2 corte@.14^1.05 lamina@.2*.6", danca: "corte*.9 lamina-canta@.05*.4 pano@.08", miragem: "sopro*.8^1.2 corte-forte@.05 lamina-canta@.1*.5", areia: "rajada^.9 passo-terra@.1*1.4^1.3" },
   "velho-casco": { pinca: "estalo-osso^.65 chao*.7 casca@.06^.7", canhoes: "canhao*.8 desaba@.05*.5", mare: "onda onda@.15*.6^.8", tranca: "porta^.7 ferro-cai@.04*.6 onda@.08*.6", "canhoes>": "canhao^.85 canhao@.12*.7^1.1 fogo-sopra@.1*.6" },
   ferrugem: { salva: "canhao^1.1 vapor@.12*.6", abordagem: "corda*1.2 corte-forte madeira@.07^.8 passo-madeira@.14*1.6", barris: "madeira-quebra explosao@.04*.8 fogo-arde@.2*.5", punho: "ferro-cai chao@.02 metal@.05^.7" },
@@ -120,6 +120,7 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   "caixao-raiz": { "": "range*1.2^.7 passo-terra@.03*1.5^.7", },
   // ---- gente comum com golpe de objeto (sem `id`)
   "carcereiro-falso": { "": "corrente^1.1 pancada@.02*.7^.9 metal-cai@.1*.4^1.2" },
+  "goblin-neve": { "": "ar-pesado*.8^1.15 madeira@.1*.7^1.1" },
   "besteiro-tocaia": { "": "besta^.95 flecha-passa@.03*.8 flechada@.09*.6" },
   moedeiro: { "": "lava^1.1 fogo-sopra@.02*.7^1.1 vapor@.09*.6" },
   barrileiro: { "": "madeira-quebra^1.1 explosao@.03*.8^1.2" },
