@@ -119,6 +119,7 @@ const TEMAS: Tema[] = [
   { key: "galhada", de: "do Galhada", level: 40, variant: 39, fonte: "covil", plus: (L) => ({ hpRegen: 0.15 * L, hpMax: 2 * L }), shield: (L) => ({ hpRegen: 0.2 * L, hpMax: 3 * L }), onde: "O Galhada" },
   { key: "mare", de: "da Maré", level: 44, variant: 52, fonte: "covil", plus: (L) => ({ mpMax: 1.5 * L, critDmg: 9 }), shield: (L) => ({ hpMax: 3 * L, mres: 6 }), onde: "A Rainha do Sal" },
   { key: "guia", de: "do Guia", level: 48, variant: 53, fonte: "covil", plus: (L) => ({ hpMax: 2.5 * L, critRate: 2 }), shield: (L) => ({ hpMax: 4 * L, block: 2 }), onde: "Olho Branco" },
+  { key: "irmaos", de: "dos Irmãos", level: 50, variant: 54, fonte: "covil", plus: () => ({ critRate: 2.5, critDmg: 10 }), shield: (L) => ({ hpMax: 3.5 * L, eva: 0.35 * L }), onde: "Khaled" },
   // feitas à mão: metade do atributo de uma arma de masmorra
   ...LINHAS.map((l, i): Tema => ({ key: l.id, de: l.de, level: l.nivel, variant: l.variante, fonte: "feito", plus: [() => ({ critDmg: 2 }), () => ({ pen: 1 }), () => ({ critRate: 1 }), () => ({ critDmg: 5 })][i], shield: [(L: number) => ({ hpMax: 1.5 * L }), (L: number) => ({ eva: 0.15 * L }), (L: number) => ({ def: 0.18 * L }), () => ({ block: 1 })][i], onde: "" })),
   ...LENDAS.map((l): Tema => ({ key: l.id, de: l.de, level: l.nivel, variant: l.variante, fonte: "lenda", plus: l.plus, shield: l.escudo, onde: l.onde })),

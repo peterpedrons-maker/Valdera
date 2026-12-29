@@ -1,6 +1,7 @@
 import type { ClassId, StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
+import { KZ } from "./garganta";
 import { NZ } from "./passo";
 import { SZ } from "./salinas";
 import { HZ } from "./floresta";
@@ -111,7 +112,7 @@ export const tempoColeta = (nivel: number, ferr: number) => Math.max(3, 5.6 - 0.
 export const CHANCE_BAU = 0.025;
 export const BAU: Record<Tier, [number, number]> = { baixo: [60, 180], medio: [350, 900], alto: [1500, 3600], altissimo: [5000, 11000], supremo: [14000, 30000] };
 // couro: só bicho de pelo ou escama. Morto-vivo não serve, e inseto não tem o que tirar
-const FERAS = new Set("lobo lobo-negro lobo-branco cao-selvagem raposa mastim javali texugo javali-musgo toupeira tatu urso urso-negro urso-branco gatodomato lince pantera doninha boca-larga lagarto-brejo vibora serpente-mare salamandra lagarto-lava jiboia bode carneiro cabra-abismo cabra-cega cervo mula baio touro camelo mamute morsa ratazana rato marmota foca macaco gorila lobo-alfa uivo olho-branco barriguda pele-de-pedra escoriano".split(" "));
+const FERAS = new Set("lobo lobo-negro lobo-branco cao-selvagem raposa mastim javali texugo javali-musgo toupeira tatu urso urso-negro urso-branco gatodomato lince pantera doninha boca-larga lagarto-brejo serpe-areia serpe-do-poco besta-carga serpente-mare salamandra lagarto-lava jiboia bode carneiro cabra-abismo cabra-cega cervo mula baio touro mamute morsa ratazana rato marmota foca macaco gorila lobo-alfa uivo olho-branco barriguda pele-de-pedra escoriano".split(" "));
 export const temCouro = (t: { id: string; body?: string; undead?: boolean }) => !t.undead && (FERAS.has(t.id) || FERAS.has(t.body ?? ""));
 // quantas vezes se tira couro de um corpo
 export const pelesDe = (t: { boss?: boolean; rare?: boolean; radius: number }) => (t.boss ? 6 : t.rare ? 3 : t.radius >= 0.55 ? 2 : 1);
@@ -162,6 +163,10 @@ export const REGIOES: Regiao[] = [
   ...R("ferrovale", GZ, "mineracao", "medio", [330, 160, 60, 7], [100, 330, 60, 6], [326, -90, 60, 7], [16, 20, 50, 6], [-96, 60, 50, 6], [-290, 270, 60, 6], [-190, 230, 60, 6], [180, -230, 70, 7], [-250, -170, 70, 7], [70, -190, 60, 6]),
   ...R("ferrovale", GZ, "lenhador", "medio", [262, 340, 60, 7], [40, 350, 60, 6], [-350, 230, 50, 6], [-200, 100, 60, 6], [300, 60, 50, 5]),
   ...R("ferrovale", GZ, "ervas", "medio", [300, 270, 60, 6], [-140, 330, 60, 6], [-60, 180, 60, 6], [-330, 20, 50, 5]),
+  // Garganta: minério no pé das mesas, lenha de acácia no planalto, e erva só onde tem poço
+  ...R("garganta", KZ, "mineracao", "medio", [92, -248, 40, 5], [196, -262, 44, 5], [-96, -176, 44, 5], [70, -156, 44, 5], [248, -42, 44, 5], [-290, -86, 44, 5], [172, 50, 44, 5], [-28, 84, 44, 5], [230, 140, 44, 5], [296, 264, 44, 5]),
+  ...R("garganta", KZ, "ervas", "medio", [-146, -222, 40, 5], [304, -62, 40, 5], [-108, 32, 40, 5], [-226, 120, 44, 6], [124, 146, 40, 4]),
+  ...R("garganta", KZ, "lenhador", "medio", [-200, -200, 60, 6], [160, -170, 60, 6], [200, 80, 60, 6], [-150, 150, 60, 6], [60, 240, 60, 5]),
   // Subida do Passo: o melhor minério aberto do continente está na rocha dos degraus; erva só debaixo do pinheiral, e lenha é o que mais tem
   ...R("passo", NZ, "mineracao", "medio", [-206, 176, 40, 5], [118, 172, 44, 5], [120, 72, 44, 5], [-210, 74, 44, 5], [86, -92, 44, 5], [-150, -34, 40, 5], [268, -122, 44, 5], [60, -224, 44, 4], [-200, -184, 44, 5], [330, 60, 40, 4]),
   ...R("passo", NZ, "ervas", "medio", [-120, 300, 50, 6], [220, 290, 50, 6], [120, 200, 46, 5], [-200, 210, 46, 5], [-214, -100, 34, 5]),

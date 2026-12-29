@@ -10,6 +10,7 @@ const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [numbe
 const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
 const TABUADO_V: [number, number] = [300, 137 + MEIO.brejo], PORTO_V: [number, number] = [174, -238 + MEIO.brejo];
 const SEARA_V: [number, number] = [-194, -146 + MEIO.altamonte], PENHORA_V: [number, number] = [196, 336 + MEIO.altamonte];
+const SOMBRA_V: [number, number] = [72, -254 + MEIO.garganta], VAU_V: [number, number] = [-202, 124 + MEIO.garganta];
 const TRINTA_V: [number, number] = [92, 334 + MEIO.passo], BRASA_V: [number, number] = [-192, -88 + MEIO.passo];
 const MARE_V: [number, number] = [340, 208 + MEIO.salinas], POCO_V: [number, number] = [-222, -6 + MEIO.salinas];
 const MARCO_V: [number, number] = [-20, 330 + MEIO.floresta], FALA_V: [number, number] = [180, -96 + MEIO.floresta];
@@ -28,7 +29,7 @@ export interface Quest {
 }
 export type Service = "refino" | "gravacao" | "armazem";
 export interface Viagem {
-  to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo";
+  to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta";
   nome: string;
   cost: number;
   chega?: [number, number]; // onde desce, quando não é o lugar em que se acorda no mapa
@@ -105,7 +106,7 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
-  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas", "passo") },
+  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas", "passo", "garganta") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
   // Recanto das Ervas: um assunto só
@@ -520,6 +521,82 @@ export const PEOPLE: Record<string, Person> = {
     fim: "Passei pelo pasto com a carroça vermelha. A vermelha! Nem levantaram a cabeça.",
     quest: { id: "invernada-domingas", title: "Pasto com dono", monster: "touro", n: 26, xp: 196000, gold: 12200, item: ["pocao-vida-m", 48], ask: "Arrematei a cerca da invernada. Só a cerca, que era o que o meu dinheiro dava. Tirei, trouxe e fiz galinheiro. Esqueci que cerca tem dois lados. Os touros saíram de manhã, bem calmos, e desde então a estrada de Ferrovale é deles. Vinte e seis. Eu devolvia a cerca, mas as galinhas se acostumaram.", wait: "Corra em curva. Touro faz conta de reta.", thanks: "Estrada livre até a barreira! Da barreira pra lá é outra história, e a chave não é minha." },
     viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 120, chega: PENHORA_V }],
+  },
+  // ---- Sombra Grande (Garganta dos Saqueadores, 42 a 50): a cidade que anda com a sombra
+  malaquias: {
+    hello: "Esta cidade não tem muro, tem sombra. De manhã ela fica pra lá, de tarde pra cá, e a gente atrás, com a barraca nas costas.",
+    fim: "Vieram me perguntar as horas. Eu disse: hora de abrir um poço. Riram. Depois foram buscar a corda.",
+    quest: { id: "porteira-malaquias", title: "Quem não pagou", monster: "saqueador", n: 26, xp: 346000, gold: 20600, item: ["pocao-vida-m", 62], ask: "Conheci todos esses rapazes no colo. A mãe de um me vendia pão. Quando a Coroa tampou os poços, eles foram os que ficaram com sede e com raiva ao mesmo tempo, e isso não é coisa que se beba. No começo só paravam o cobrador. Depois, quem tinha cara de cobrador. Hoje param a parteira. Não peço que goste deles, nem que deixe de gostar. Peço que abra a estrada, porque atrás da porteira de osso tem gente que a jarra acabou. Vinte e seis.", wait: "O giro deles pega em volta. Um passo pra trás, um passo pra frente. É quase dança.", thanks: "Vinte e seis. (olha a sombra andar um palmo) Passaram três carroças hoje. Uma delas assobiando. Você sabe há quanto tempo ninguém assobia nesta estrada?" },
+    depois: [
+      { id: "khaled-malaquias", title: "O mais novo", monster: "khaled", n: 1, xp: 900000, gold: 54000, item: ["cinzel-medio", 4], ask: "Eram quatro. A Samira, que ria alto. O Nassim, que não errava. O Tarik, que não falava. E o menor, que vivia atrás dos três perguntando se podia ir junto. Quando a tampa veio, os três sentaram em cima. O menor foi pra Altamonte pedir por eles. Esperou onze dias, num banco de veludo. Ofereceram água, moço. Ele não bebeu. Voltou a pé. (cala um tempo) Ele carrega as quatro armas porque não sabe onde pôr. Mora em cima do último poço e dá de beber pra quem pede, e mata quem não pede. Eu devia ter ido com ele. Vá você. E antes de tudo, se ele oferecer água, beba.", wait: "Ele troca de arma como quem troca de lembrança. A da Samira é ligeira, a do Nassim alcança, a do Tarik cai do céu.", thanks: "(fecha os olhos quando você conta) Quatro. Vou mandar riscar a quarta pedra. …Do lado, não embaixo. Ele perguntava sempre se podia ir junto." },
+    ],
+  },
+  zaira: {
+    hello: "Aguadeira. A água vem de longe, na minha cabeça, e cada um sabe a jarra que é sua.",
+    fim: "Tiraram uma tampa. Só uma. Fui lá de madrugada e fiquei ouvindo. Não sabia que água fazia barulho de gente rindo.",
+    quest: { id: "samira-zaira", title: "A tampa", monster: "lanceiro-saqueador", n: 24, xp: 362000, gold: 21400, item: ["pedra-refino-medio", 26], ask: "Tem um poço com água a trezentos passos daqui. Eu ando nove mil pra buscar em outro. Sabe por quê? Porque em cima dele tem uma pedra com o lacre do rei, e em volta dela uns moços de lança que juraram que ninguém encosta. Não é maldade, é que a Samira morreu ali, e eles acham que beber é falta de respeito. A Samira! Que dava água até pra cobrador! Se ela visse isso ela levantava só pra bater em todo mundo. Tire os da lança. Do lacre cuido eu, com um martelo e com muito gosto. Vinte e quatro.", wait: "A lança chega antes deles. Deixe ela passar e entre.", thanks: "Vinte e quatro! (já está com o martelo) Segure a minha jarra. NÃO, a azul. A azul é a minha." },
+    depois: [
+      { id: "tampas-zaira", title: "Três pedras no alto", monster: "curandeira", n: 22, xp: 452000, gold: 26800, item: ["pocao-mana-m", 68], ask: "Puseram três tampas lá no alto, uma pra cada irmão, com a cor de cada um. Bonito. Eu ia toda semana, trocar a água da jarra. Agora tem umas mulheres de verde rezando por lá, e quem cai perto delas levanta. Parece coisa boa, não parece? Também achei. Só que quem levanta, levanta e volta pra estrada, com a mesma faca. Elas não deixam ninguém descansar, moço, nem os de cima nem os de baixo. Vinte e duas. E troque a água, se puder.", wait: "Escolha uma e não largue dela. Se largar, a outra conserta.", thanks: "Trocou a água? (assente, e não diz nada por um tempo) A da Samira tem que ser até a boca. Ela dizia que meio copo é copo triste." },
+    ],
+  },
+  faruk: {
+    hello: "Ferreiro. Faço curva, reta e torta. Torta é de propósito e custa mais.",
+    fim: "Fiz uma panela com o couro da besta. Não queima, não amassa e não esquenta. É a pior panela do mundo. Tenho orgulho.",
+    service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    quest: { id: "besta-faruk", title: "Bigorna que anda", monster: "besta-carga", n: 20, xp: 356000, gold: 21000, item: ["pedra-refino-medio", 28], ask: "Eu tive uma ideia. Escute até o fim antes de rir. A placa das costas da besta de carga é mais dura que a minha bigorna. Eu medi. Com a cabeça, sem querer, mas medi. Então, em vez de eu ir atrás de ferro, que não tem, eu bato ferro EM CIMA de placa de besta! Só que ela não fica parada. Ela corre. E ela só corre reto, moço, é uma coisa impressionante, nunca aprendeu a fazer curva. Atravessou a minha oficina. As duas paredes. Vinte. E venha pelo lado, que pela frente eu já fui.", wait: "Quando ela abaixar o chifre, dê dois passos pro lado e assobie. Ela não volta.", thanks: "Vinte! (bate com o nó do dedo numa placa: TÉÉÉIM) Ouviu? É um lá! A bigorna nova é afinada!" },
+  },
+  soraia: {
+    hello: "Boticária. Antídoto eu tenho. Juízo está em falta desde a semana passada.",
+    fim: "Um rapaz do bando veio aqui de noite, com febre. Tratei. Deixou dois ouros e uma tâmara. A tâmara estava boa.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "serpe-soraia", title: "Conta-gotas", monster: "serpe-areia", n: 28, xp: 360000, gold: 21200, item: ["pocao-vida-m", 64], ask: "Está vendo este frasco? Vazio. Este? Vazio. Este tem vinagre, não beba. O meu antídoto é feito do veneno da serpe, e as serpes resolveram ter filhote este ano. Dragão sem asa é um bicho ressentido, sabe? Olha pra cima o tempo todo. Quando abre a gola é que vai pular. Uma mordida dá coceira. Duas dão tontura. Três, a pessoa começa a me elogiar, e aí eu sei que é grave. Vinte e oito, e tire o veneno antes que esfrie.", wait: "O veneno soma. Se levou duas, saia de perto e espere passar. Não seja orgulhoso.", thanks: "Vinte e oito! (enche frasco atrás de frasco) Fique parado. …Pupila normal, língua normal. Você está ótimo. Que pena, eu ia testar." },
+    depois: [
+      { id: "poco-soraia", title: "O que subiu", monster: "serpe-do-poco", n: 1, xp: 610000, gold: 37000, item: ["essencia-pura-medio", 2], ask: "Quando tamparam o poço do meio, tinha uma serpe pequena lá embaixo. Uma coisinha, deste tamanho. Ninguém reparou. Ela cresceu no escuro, trinta anos, bebendo a água que era nossa. Mês passado a parede cedeu e ela saiu, verde, comprida que não acaba, com a corda e o balde ainda enrolados no pescoço. Onde ela deita, a areia vira poça, e a poça mata. Eu quero o veneno dela? Quero. Mas quero mais é que ela não ache outro poço. Fica perto da estrada, do meio pra baixo.", wait: "Não fique na poça. Se o chão brilhar, já é tarde: ande.", thanks: "(vira o balde na mão, devagar) Tem o nome do Tarik no fundo. Ele punha nome em tudo, já que não falava. …Este eu não vendo." },
+    ],
+  },
+  fatima: {
+    hello: "Casa de chá da Fátima. Aqui dentro não tem saqueador nem cobrador, só freguês. É a única lei, e quem faz sou eu.",
+    fim: "Vieram os dois lados tomar chá na mesma tarde. Ninguém falou nada. Repetiram. É assim que começa, moço. É sempre no bolo.",
+    quest: { id: "mercado-fatima", title: "O meu bule", monster: "saqueador", n: 34, xp: 378000, gold: 22200, item: ["pocao-vida-m", 64], ask: "Roubaram o meu bule. O DE LATÃO. Sabe o que é roubar um bule numa cidade sem água? É um poema. E é pior: tem um mercado, lá embaixo, onde eles vendem de volta o que roubam. De volta! Com desconto pra freguês antigo! Fui eu mesma, de lenço no rosto, e estava lá, na terceira banca, com uma etiqueta: “bule de família”. Era! Da MINHA! Eu ofereci três ouros, eles queriam cinco, eu achei caro. Agora mudei de ideia: não quero comprar. Trinta e quatro.", wait: "A curandeira fica na banca do fundo. Comece por ela, senão a feira não acaba.", thanks: "(segura o bule com as duas mãos) Amassaram o bico. Agora ele serve torto. …Sente. Você vai tomar o primeiro. Vai cair no seu colo, mas é uma honra." },
+    depois: [
+      { id: "dente-fatima", title: "Sorriso caro", monster: "dente-de-ouro", n: 1, xp: 560000, gold: 35000, item: ["essencia-pura-medio", 2], ask: "Tem um que não é do bando. O bando tem regra, este tem dente. Trinta e dois, todos de ouro, e nenhum era dele. Entra aqui, pede chá, sorri pra todo mundo e vai embora. No dia seguinte alguém acorda banguela. Trinta e dois, moço, e semana passada ele me perguntou se eu ainda tinha os do siso. Com educação! Anda pelo planalto do leste, perto do mercado, e só aparece quando quer. O Khaled já expulsou ele duas vezes. Quando até o Khaled acha demais, é porque é demais.", wait: "Ele pula em cima e leva a bolsa. Segure a bolsa. E feche a boca.", thanks: "Trinta e dois. (põe numa xícara, uma a uma, com cara de nojo) Vou devolver. Tem um senhor na olaria que não come tâmara há seis anos." },
+    ],
+  },
+  nadir: {
+    hello: "Oleira. Jarra, telha e bilha. A telha encalhou: não chove.",
+    fim: "Reabri o forno grande. A primeira fornada saiu com uma mão marcada no barro. Não era minha. Deixei.",
+    quest: { id: "olaria-nadir", title: "O forno está quente", monster: "atirador-funda", n: 24, xp: 366000, gold: 21600, item: ["essencia-medio", 24], ask: "A olaria era do meu avô. O barro bom é de lá, e o forno, moço, aquele forno nunca esfriou desde que ele acendeu. Aí vieram os de funda. Sentam no telhado e atiram caco nos passantes. Caco! Das MINHAS jarras! Eu passei e levei uma na testa, e sabe o que me doeu? Era de uma peça boa. Um vidrado azul que eu nunca mais acertei. Fiquei lá com o galo na cabeça e o caco na mão, chorando pelo caco. Vinte e quatro. De perto eles se atrapalham: a funda precisa girar.", wait: "Encoste neles. De longe é pedra, de perto é só um rapaz com um barbante.", thanks: "Vinte e quatro! E trouxe o barro na bota, veja só! (raspa a sua bota com uma espátula) Quieto. Isto dá uma xícara." },
+  },
+  baltazar: { hello: "Armazém. Deixe comigo e esqueça. Eu também esqueço, mas anoto.", service: "armazem" },
+  leila: { hello: "Ele está na corrente de ar, lá em cima. Assobio e ele desce. Pra onde?", viagem: voa("vale") },
+  jamil: {
+    hello: "Pro norte são as Salinas. Pra baixo, a minha irmã faz, porque ela gosta de confusão e eu gosto de almoço.",
+    viagem: [{ to: "salinas", nome: "Maré Baixa", cost: 150, chega: MARE_V }, { to: "garganta", nome: "Vau Seco", cost: 150, chega: VAU_V, visto: "vau" }],
+  },
+  yara: { hello: "A minha jarra é a pequenininha, no fim da fila. Mas amanhã ela já vai estar na frente! A não ser que alguém chegue. Sempre alguém chega." },
+  // ---- Vau Seco: onde se atravessava o rio
+  omar: {
+    hello: "Barqueiro. A balsa está ali, a corda está boa, eu estou aqui. O rio é que se atrasou.",
+    fim: "Hoje de manhã a areia debaixo da balsa estava escura. Úmida. Eu não disse nada pra ninguém. Estou dizendo pra você.",
+    quest: { id: "miragem-omar", title: "Água que não é", monster: "serpe-areia", n: 30, xp: 440000, gold: 26000, item: ["pocao-mana-m", 66], ask: "Tem um lago ali adiante. Azul, com tamareira em volta e tudo. Já vi quarenta e dois homens correrem pra ele. Homem com sede corre de um jeito que não se esquece. E quando chegam é areia, e na areia tem serpe, que aprendeu que ali o almoço vem sozinho, e correndo, e de braço aberto. Eu grito daqui: É MIRAGEM! Ninguém nunca parou. Eu também não pararia. Trinta. Não acaba com a miragem, mas acaba com o que tem embaixo dela.", wait: "Se vir água, olhe pro reflexo. Se não tiver você nele, volte.", thanks: "Trinta. (olha pro sul, a mão na testa) Correram dois hoje. Chegaram, viram que não era, sentaram e riram. RIRAM, moço. Eu nunca tinha visto o fim da história." },
+    depois: [
+      { id: "aqueduto-omar", title: "Por cima da gente", monster: "atirador-funda", n: 30, xp: 474000, gold: 28000, item: ["essencia-medio", 28], ask: "Sabe pra onde foi o rio? Pra cima. O rei pegou na nascente, pôs numa calha de pedra com vinte arcos, e passou por cima desta vila, pra regar rosa. Rosa! Eu deitava embaixo e ouvia a água indo embora. Trinta anos ouvindo. Aí um arco caiu, e nem isso: secou pros dois lados. Agora os de funda moram lá em cima. Eu não quero mais o rio, já estou velho. Mas o meu neto quer subir pra ver onde ele passava, e eu disse que levo. Trinta.", wait: "Vá de pilar em pilar. Eles acertam o que está no meio.", thanks: "(já com o menino pela mão) Sobe com a gente? Dizem que de lá dá pra ver o risco inteiro dele, até o mar. Eu fui rio a vida toda e nunca vi o rio." },
+    ],
+  },
+  salome: {
+    hello: "Erva de jarra e poção. Se vier com sede, beba ali na cacimba antes de falar comigo. Depois a gente negocia igual.",
+    fim: "Deu tomate. UM. A vila inteira fez fila pra olhar. Cortei em trinta e quatro. Foi o melhor almoço da minha vida.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "tarik-salome", title: "Marreta parada", monster: "besta-carga", n: 24, xp: 446000, gold: 26400, item: ["pocao-vida-m", 66], ask: "O Tarik era meu noivo. Não faça essa cara, faz trinta anos, eu casei com outro e fui muito feliz. Ele não falava. Pediu a minha mão com uma marreta: quebrou uma pedra em forma de flor. Horrível. Guardo até hoje. Quando tamparam o poço ele pôs a marreta em cima da tampa, sentou e ficou. Eu levava comida. No quinto dia ele empurrou o prato de volta e sorriu. (respira) Agora amarraram as bestas ali. Elas coçam as costas no poço dele. Está rachando. Vinte e quatro.", wait: "Elas só correm reto. Fique de um lado, chame, e saia.", thanks: "(abre a mão: uma flor de pedra, muito feia) Ponha lá pra mim, em cima da tampa. Agora ela tem companhia. O meu marido fez a caixinha." },
+  },
+  hassan: {
+    hello: "Pouso do Vau. Cama de rede, que de noite passa coisa no chão.",
+    fim: "Chegou um mercador perguntando o preço do quarto. Fazia dois anos que eu não dizia o preço do quarto. Errei. Pra menos.",
+    quest: { id: "forte-hassan", title: "A Coroa fugiu daqui", monster: "lanceiro-saqueador", n: 32, xp: 486000, gold: 28800, item: ["pedra-refino-medio", 30], ask: "Trabalhei no forte, sabia? Cozinha. Quando ele ainda tinha soldado. Vinte e sete homens com a boca cheia de poeira guardando quatro tampas. Uma noite o Khaled bateu no portão. Sozinho. Disse: “abram, que eu trouxe água”. E tinha trazido. O comandante mandou não abrir. Os soldados abriram. Beberam todos, foram embora andando, e o comandante correu de ceroula até Altamonte. Só que quem ficou com o forte depois não foi o Khaled que bateu na porta. Foi o que sobrou dele. Trinta e dois, no portão. E se achar uma concha de cobre, é minha.", wait: "Dois no portão, um na ameia, e uma que cura. Suba a escada primeiro.", thanks: "Trinta e dois! E a concha? …Ficou lá dentro. Então ainda tem alguém cozinhando. Isso me deixa mais tranquilo, e eu não sei explicar por quê." },
+  },
+  amina: {
+    hello: "Levo até Sombra Grande. Rápido, sem parada, e se eu disser abaixe, abaixe.",
+    viagem: [{ to: "garganta", nome: "Sombra Grande", cost: 150, chega: SOMBRA_V }],
   },
   // ---- Trinta e Uma (Subida do Passo, 40 a 48): uma fogueira por carroça que não desceu
   honorato: {

@@ -4,7 +4,7 @@ import type { Mapa } from "./passagens";
 // O CONTORNO de cada mapa ao ar livre: a linha onde ele acaba. É uma linha só pra tudo: a mata e a serra que fecham o mapa, o que se
 // pisa, o relevo e o desenho do mapa-múndi (mundo.ts) saem todos daqui. Mapa nenhum é quadrado.
 // Os pontos são gerados por tools/contornos.ts, que lê o que existe em cada mapa. Coordenadas locais (z local, sul = +).
-export const METADE: Record<Mapa, number> = { vale: 480, estrada: 390, morro: 390, baixada: 390, breu: 390, brejo: 390, altamonte: 390, ferrovale: 390, floresta: 390, salinas: 390, passo: 390 };
+export const METADE: Record<Mapa, number> = { vale: 480, estrada: 390, morro: 390, baixada: 390, breu: 390, brejo: 390, altamonte: 390, ferrovale: 390, floresta: 390, salinas: 390, passo: 390, garganta: 390 };
 // por onde se passa pro mapa vizinho: um corredor aberto até a borda da caixa (ponta de dentro, ponta de fora, meia-largura)
 const CORREDOR: Record<Mapa, [number, number, number, number, number][]> = {
   vale: [[2, -452, 2, -510, 6], [0, 468, 0, 512, 16]],
@@ -16,11 +16,12 @@ const CORREDOR: Record<Mapa, [number, number, number, number, number][]> = {
   altamonte: [[219, 356, 219, 430, 7], [-340, -238, -430, -238, 7]],
   ferrovale: [[214, 356, 214, 430, 7], [-330, 270, -430, 270, 7]],
   floresta: [[-40, 356, -40, 430, 7], [186, -300, 184, -430, 7]],
-  salinas: [[340, 200, 430, 200, 7]],
+  salinas: [[340, 200, 430, 200, 7], [-26, 344, -26, 430, 7]],
   passo: [[60, 356, 60, 430, 7]],
+  garganta: [[30, -356, 30, -430, 7]],
 };
 const FORA = 28;
-const PASSOS: Record<Mapa, number> = { vale: 4, estrada: 4, morro: 4, baixada: 4, breu: 4, brejo: 4, altamonte: 4, ferrovale: 4, floresta: 4, salinas: 4, passo: 4 }; // a conta fica pronta numa grade deste tanto de metros
+const PASSOS: Record<Mapa, number> = { vale: 4, estrada: 4, morro: 4, baixada: 4, breu: 4, brejo: 4, altamonte: 4, ferrovale: 4, floresta: 4, salinas: 4, passo: 4, garganta: 4 }; // a conta fica pronta numa grade deste tanto de metros
 const grades: Partial<Record<Mapa, Float32Array>> = {};
 function pronta(id: Mapa): Float32Array {
   const PASSO = PASSOS[id], l = PONTOS[id], R = METADE[id] + FORA, S = R * 2 / PASSO + 1, g = new Float32Array(S * S);

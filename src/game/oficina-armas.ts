@@ -10,7 +10,7 @@ import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
 // lâmina, guarda, pomo, perfil de machado, cabeça de maça, topo de cajado, arco e escudo; os dez tipos de
 // arma são montados com essas peças. Variante 30 em diante (as de 0 a 3 e as dos inimigos estão em rig.ts e armas.ts).
 
-export const TEMA = { corvo: 30, quadrilha: 31, cripta: 32, coveiro: 33, aco: 34, ferrovale: 35, tecela: 36, temperado: 37, castelo: 38, galhada: 39, cofre: 40, aprendiz: 41, oficial: 42, mestre: 43, obraprima: 44, turno: 45, calada: 46, trono: 47, cordoaria: 51, mare: 52, guia: 53 } as const;
+export const TEMA = { corvo: 30, quadrilha: 31, cripta: 32, coveiro: 33, aco: 34, ferrovale: 35, tecela: 36, temperado: 37, castelo: 38, galhada: 39, cofre: 40, aprendiz: 41, oficial: 42, mestre: 43, obraprima: 44, turno: 45, calada: 46, trono: 47, cordoaria: 51, mare: 52, guia: 53, irmaos: 54 } as const;
 type Pts = [number, number][];
 export interface Tema {
   fio: [string, string]; // face clara e escura da lâmina (no machado: fio e chapa)
@@ -433,6 +433,30 @@ const T: Record<number, Tema> = {
     orbe: { core: "#7ab8d8", lit: "#ffffff", aros: [[0.1, 1.2], [PI / 2, 1.2]], mais: (r) => [...roda(6, (c, s, i) => cone([c * r * 0.8, r * 0.1, s * r * 0.8], [c * r * 1.55, r * (i % 2 ? 0.6 : -0.4), s * r * 1.55], 0.016, 0.002, "#d8f4ff", 0.003, { fac: 5 } as Partial<Prim>)), ell([0, -r * 1.3, 0], [0.026, 0.026, 0.026], "#e0b058", 0.003)] },
     // escudo: roda de carroça inteira, com um olho de gelo no cubo
     escudo: { forma: [[-0.14, 0.29], [0, 0.32], [0.14, 0.29], [0.26, 0.17], [0.31, 0], [0.26, -0.17], [0.14, -0.29], [0, -0.32], [-0.14, -0.29], [-0.26, -0.17], [-0.31, 0], [-0.26, 0.17]], curva: true, borda: "#8a6844", campo: "#5a7f98", p: [...roda(8, (c, s) => cone(E(c * 0.07, s * 0.07), E(c * 0.28, s * 0.28), 0.022, 0.018, "#6a4c34", 0.004), 0.2), ...roda(8, (c, s) => ell(E(c * 0.29, s * 0.29, 0.05), [0.012, 0.018, 0.018], "#e0b058", 0.002), 0.2), ell(E(0, 0, 0.05), [0.04, 0.092, 0.092], "#6a4c34", 0.004), ell(E(0, 0, 0.07), [0.036, 0.072, 0.066], "#f2f8fb", 0.002), ell(E(0, 0, 0.092), [0.02, 0.036, 0.036], "#a8d0e8", 0.001), ell(E(0, 0, 0.106), [0.01, 0.013, 0.014], "#6f9cb8", 0.001), ...[[0.2, 0.2], [-0.22, 0.16], [0.1, -0.25]].map(([a, b]) => cone(E(a, b, 0.04), E(a * 1.35, b * 1.35, 0.09), 0.026, 0.003, "#d8f4ff", 0.003, { fac: 5 } as Partial<Prim>))] },
+  },
+  // ------------------------------------------------------------ 54 · os irmãos do Khaled: aço curvo, latão, borla vermelha e pedra de água
+  54: {
+    fio: ["#f4f0e6", "#a89a86"], g: "#d8a444", gd: "#8a5c20", w: "#6a3a24", r: "#96281f", r2: "#f0be5c", x: "#3cc8d0",
+    // lâmina de cimitarra: fina no pé, cheia no terço de cima, ponta que foge
+    meia: (t) => (t < 0.62 ? 0.74 + 0.5 * t : 1.05 * Math.max(0, 1 - ((t - 0.62) / 0.38) ** 1.7)), veio: ["#e0b860", 0.16, 0.66],
+    mais: (len, z0, w) => [ell([0, 0, z0 + len * 0.05], [w * 0.5, 0.017, 0.026], "#3cc8d0", 0.002), ...[0.14, 0.24, 0.34].map((k) => ell([0, 0, z0 + len * k], [w * 0.2, 0.015, 0.012], "#d8a444", 0.002))],
+    // guarda: dois braços de meia-lua que voltam, com a conta azul em cada ponta
+    guarda: (W, z, s) => [...Q.flatMap((q) => [...fio([[[0, 0, z], 0.026 * s], [[q * W * 0.6, 0, z + 0.02 * s], 0.022 * s], [[q * W * 1.0, 0, z + 0.075 * s], 0.018 * s], [[q * W * 0.86, 0, z + 0.13 * s], 0.01 * s]], "#d8a444", 0.005), ell([q * W * 0.84, 0, z + 0.135 * s], [0.018 * s, 0.018 * s, 0.018 * s], "#3cc8d0", 0.001)]), ell([0, 0, z], [0.036 * s, 0.034 * s, 0.03 * s], "#8a5c20", 0.004), ell([0, 0.03 * s, z], [0.016 * s, 0.012 * s, 0.016 * s], "#3cc8d0", 0.001)],
+    // pomo: cabeça de latão e a borla vermelha pendurada
+    pomo: (z, s) => [ell([0, 0, z], [0.036 * s, 0.036 * s, 0.036 * s], "#d8a444", 0.004), cone([0, 0, z - 0.02 * s], [0.012 * s, -0.02 * s, z - 0.12 * s], 0.014 * s, 0.032 * s, "#c8382c", 0.003), ring([0, 0, z - 0.045 * s], 0.017 * s, 0.007 * s, "#f0be5c", 0.002, { rot: [PI / 2, 0, 0] } as Partial<Prim>)],
+    // machado: lua inteira de fio comprido
+    gume: [[0, 0.06], [0.1, 0.12], [0.18, 0.24], [0.3, 0.36], [0.38, 0.22], [0.41, 0.02], [0.39, -0.18], [0.3, -0.34], [0.2, -0.2], [0.1, -0.1], [0, -0.06]],
+    costas: (k, z) => [cone([-0.02 * k, 0, z], [-0.19 * k, 0, z + 0.05 * k], 0.034 * k, 0.003, "#f4f0e6", 0.003, { fac: 4 } as Partial<Prim>), ell([-0.03 * k, 0, z], [0.036 * k, 0.034 * k, 0.05 * k], "#d8a444", 0.004), ell([-0.03 * k, 0.03 * k, z], [0.018 * k, 0.014 * k, 0.018 * k], "#3cc8d0", 0.001)],
+    // maça: a marreta do Tarik em miniatura, ferro quadrado cintado de latão
+    maca: (z) => [box([0, 0, z], [0.062, 0.062, 0.1], "#5a5660", 0.012), ...[-0.07, 0.07].map((d) => box([0, 0, z + d], [0.07, 0.07, 0.016], "#d8a444", 0.004)), ...roda(4, (c, s) => cone([c * 0.05, s * 0.05, z], [c * 0.13, s * 0.13, z], 0.034, 0.004, "#8a8694", 0.003, { fac: 4 } as Partial<Prim>)), cone([0, 0, z + 0.09], [0, 0, z + 0.18], 0.04, 0.003, "#f4f0e6", 0.003, { fac: 4 } as Partial<Prim>)],
+    // cajado: duas luas que se abraçam em volta da água
+    topo: (z, s) => [cone([0, 0, z - 0.03 * s], [0, 0, z + 0.05 * s], 0.03 * s, 0.042 * s, "#d8a444", 0.006), ...Q.flatMap((q) => fio([[[0, 0, z + 0.04 * s], 0.03 * s], [[q * 0.1 * s, 0, z + 0.1 * s], 0.028 * s], [[q * 0.125 * s, 0, z + 0.21 * s], 0.022 * s], [[q * 0.075 * s, 0, z + 0.32 * s], 0.013 * s], [[q * 0.03 * s, 0, z + 0.36 * s], 0.004 * s]], "#d8a444", 0.008)), ...Q.map((q) => cone([q * 0.115 * s, 0, z + 0.12 * s], [q * 0.14 * s, 0, z - 0.02 * s], 0.012 * s, 0.022 * s, "#c8382c", 0.003))],
+    joia: (z, s) => [ell([0, 0, z + 0.19 * s], [0.046 * s, 0.046 * s, 0.058 * s], "#3cc8d0", 0), ell([0.012 * s, 0.022 * s, z + 0.21 * s], [0.014 * s, 0.014 * s, 0.018 * s], "#d8ffff", 0)],
+    arco: { r: 0.05, d: 0.13, c: "#96281f", seg: "#d8a444", pontas: (z, y, q) => [cone([0, y, z], [0, y + 0.09, z + q * 0.05], 0.02, 0.005, "#f0dcb0", 0.004), ell([0, y + 0.085, z + q * 0.05], [0.016, 0.016, 0.016], "#3cc8d0", 0.002)], meio: [cone([0, -0.13, -0.085], [0, -0.13, 0.085], 0.028, 0.028, "#6a3a24"), ...[-0.075, 0, 0.075].map((z) => ell([0, -0.13, z], [0.034, 0.034, 0.011], "#d8a444", 0.002)), cone([0, -0.15, -0.06], [0.01, -0.27, -0.06], 0.01, 0.024, "#c8382c", 0.004)] },
+    besta: { sweep: 0.15, pontas: (p, q) => [cone(p, [p[0] + q * 0.045, p[1], p[2] - 0.055], 0.022, 0.003, "#f0dcb0", 0.004), ell(p, [0.02, 0.02, 0.02], "#3cc8d0", 0.002)], frente: (z) => [ell([0, 0.02, z + 0.02], [0.034, 0.03, 0.036], "#d8a444", 0.003), cone([0, 0.02, z + 0.04], [0, 0.02, z + 0.11], 0.024, 0.003, "#f4f0e6", 0.003, { fac: 4 } as Partial<Prim>), ell([0, 0.05, z], [0.014, 0.012, 0.018], "#3cc8d0", 0.001)] },
+    orbe: { core: "#2aa8b4", lit: "#e4ffff", aros: [[0.4, 1.2], [-0.4, 1.2]], mais: (r) => [...Q.map((q) => cone([q * r * 1.1, 0, 0], [q * r * 1.2, -r * 1.2, 0], 0.01, 0.024, "#c8382c", 0.004)), ell([0, r * 1.3, 0], [0.022, 0.022, 0.022], "#d8a444", 0.002)] },
+    // escudo: redondo de couro vermelho, com quatro bossas de latão, uma pra cada irmão, e a água no meio
+    escudo: { forma: [[-0.13, 0.28], [0, 0.31], [0.13, 0.28], [0.25, 0.16], [0.3, 0], [0.25, -0.16], [0.13, -0.28], [0, -0.31], [-0.13, -0.28], [-0.25, -0.16], [-0.3, 0], [-0.25, 0.16]], curva: true, borda: "#d8a444", campo: "#96281f", p: [...roda(4, (c, s) => [ell(E(c * 0.165, s * 0.165, 0.046), [0.022, 0.042, 0.042], "#d8a444", 0.003), ell(E(c * 0.165, s * 0.165, 0.064), [0.01, 0.014, 0.014], "#fff0c0", 0.001)], PI / 4), ...roda(4, (c, s) => cone(E(c * 0.08, s * 0.08, 0.045), E(c * 0.25, s * 0.25, 0.045), 0.012, 0.005, "#f0be5c", 0.002)), ell(E(0, 0, 0.052), [0.034, 0.074, 0.074], "#d8a444", 0.004), ell(E(0, 0, 0.078), [0.016, 0.042, 0.042], "#3cc8d0", 0.001)] },
   },
 };
 for (const t of Object.values(T)) markShiny(0.8, t.g, t.gd, ...t.fio, ...(t.lam ?? [])), markShiny(0.6, t.escudo.borda);

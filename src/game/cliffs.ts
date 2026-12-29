@@ -23,7 +23,7 @@ function edge(p: Plateau, a: number, target = 0): V2 {
   return [p.x + ca * lo, p.z + sa * lo];
 }
 
-export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: number, z: number, r: number): void; bare(x: number, z: number, r: number): void; shade(x: number, z: number, r: number, k: number): void }, lista: Plateau[] = PLATEAUS, relva = "#64843f", neve?: (x: number, z: number) => number) {
+export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: number, z: number, r: number): void; bare(x: number, z: number, r: number): void; shade(x: number, z: number, r: number, k: number): void }, lista: Plateau[] = PLATEAUS, relva = "#64843f", neve?: (x: number, z: number) => number, rochas?: string[], pe?: string) {
   const rubble: THREE.BufferGeometry[] = [];
   const pos: number[] = [], col: number[] = [], suv: number[] = [], tex: number[] = [];
   const c = new THREE.Color();
@@ -62,7 +62,7 @@ export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: n
       return { x, y: y - terrainH(x, z), z, open };
     };
     const M = SURF_M[SURF.rocha - 1], G = SURF_M[SURF.grama - 1];
-    const tone = new THREE.Color((neve ? ["#8b93a0", "#848d9b", "#939aa6"] : ["#9a8f82", "#94897e", "#a09482"])[pi % 3]), foot = new THREE.Color(neve ? "#525a68" : "#5e564e"), branco = new THREE.Color("#bccfe2"), azul = new THREE.Color("#93abc4"), turf = new THREE.Color(relva);
+    const tone = new THREE.Color((rochas ?? (neve ? ["#8b93a0", "#848d9b", "#939aa6"] : ["#9a8f82", "#94897e", "#a09482"]))[pi % 3]), foot = new THREE.Color(pe ?? (neve ? "#525a68" : "#5e564e")), branco = new THREE.Color("#bccfe2"), azul = new THREE.Color("#93abc4"), turf = new THREE.Color(relva);
     for (let i = 0; i < n; i++) {
       if (at(i, 0).open >= 1 && at(i + 1, 0).open >= 1) continue;
       for (let j = 0; j < ROWS.length - 1; j++) {
@@ -91,7 +91,7 @@ export function buildCliffs(S: { g: THREE.Group; mat: THREE.Material; block(x: n
       if (r() < 0.16 && at(i, 0).open < 0.2) {
         const t = at(i, 0), s = 0.16 + r() * 0.3;
         const dx = t.x - p.x, dz = t.z - p.z, L = Math.hypot(dx, dz), k = 0.12 + r() * 0.35;
-        rubble.push(placed(neve ? boulder(pi * 40 + i, 2, "#747d8b", "#b4bec9", neve(t.x, t.z) > 0.4 ? "#dce8f2" : null) : boulder(pi * 40 + i, 2, "#857b70", "#b8ada0", r() < 0.5 ? "#6a8a3c" : null), [t.x + (dx / L) * k, 0.04, t.z + (dz / L) * k], s, r() * 6));
+        rubble.push(placed(neve ? boulder(pi * 40 + i, 2, "#747d8b", "#b4bec9", neve(t.x, t.z) > 0.4 ? "#dce8f2" : null) : rochas ? boulder(pi * 40 + i, 2, pe ?? "#6a3020", rochas[i % rochas.length], null) : boulder(pi * 40 + i, 2, "#857b70", "#b8ada0", r() < 0.5 ? "#6a8a3c" : null), [t.x + (dx / L) * k, 0.04, t.z + (dz / L) * k], s, r() * 6));
       }
     }
     // bloqueio: todo quadrado que o degrau corta (fora da rampa)

@@ -43,6 +43,7 @@ export const canalX = tabela((lz) => {
   return (2 * t3 - 3 * t2 + 1) * x0 + (t3 - 2 * t2 + t) * h * inc(i) + (3 * t2 - 2 * t3) * x1 + (t3 - t2) * h * inc(i + 1);
 });
 export const SUL_S = 200, FIM_S = -294; // o canal começa na porta da cidade e acaba na bacia
+export const SUL_X = -26; // x por onde se sai pra Garganta dos Saqueadores
 export const LESTE_S = 200; // z local por onde se chega, vindo de Ferrovale
 const R = (lz: number): P2 => [canalX(lz), lz];
 export const NOVOS_S = {
@@ -57,6 +58,7 @@ const CIDADE: P2 = N.marebaixa, VILA: P2 = N.pocodoce;
 export const VOLTAS: Volta[] = amarra([
   { kind: "lane", w: 1.7, p: [[430, 200], [388, 200], [340, 200], [292, 200], [266, 200], R(196)] }, // Ferrovale → cidade → canal
   { kind: "lane", w: 1.5, p: [[286, 202], [284, 240], [276, 280], N.estaleiro, [196, 326], N.poita, [78, 326], N.tanques, [-26, 340], [-84, 338], N.jangada, [-196, 326], N.costelas] }, // costa sul, do estaleiro à costela
+  { kind: "lane", w: 1.5, p: [[-26, 340], [SUL_X, 372], [SUL_X, 430]] }, // a estrada do sal: sai do mar e entra na pedra
   { kind: "lane", w: 1.35, p: [N.costelas, [-296, 252], N.vidro, [-322, 110], [-300, 44], VILA] }, // costela → vidro → Poço Doce
   { kind: "lane", w: 1.5, p: [[302, 198], [312, 160], N.cais, [340, 56], N.farol, [322, -34], [276, -62], N.sino] }, // cidade → cais → farol → sino
   { kind: "lane", w: 1.35, p: [N.sino, [270, -104], N.cristal, [340, -190], [300, -226], N.nau, [204, -280], [150, -296], [84, -290], [20, -282], R(-276)] }, // sino → cristal → nau → bacia
@@ -99,6 +101,7 @@ export const BARRANCOS_S: Plateau[] = [
 
 // ------------------------------------------------------------------ lugares
 export const CHEGADA_S: [number, number] = [380, LESTE_S + SZ]; // vindo das Minas de Ferrovale
+export const CHEGADA_S_SUL: [number, number] = [SUL_X, 380 + SZ]; // vindo da Garganta
 export const MARE_VOLTA: [number, number] = [300, 210 + SZ]; // onde se acorda depois de morrer aqui
 export const POCO_VOLTA: [number, number] = [-236, -8 + SZ]; // e quem cai na metade de cima
 export const LIMPO_S: [number, number, number][] = [...Object.entries(NOVOS_S).map(([k, [x, z]]): [number, number, number] => [x, z, k === "marebaixa" ? 46 : k === "pocodoce" ? 34 : k === "bacia" ? 36 : 17]),

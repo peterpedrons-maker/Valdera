@@ -56,6 +56,7 @@ export const ROOFS = {
   lasca: { surf: SURF.lasca, rows: 5, off: 0.42, lift: 0.09, c: "#6b5a48", t: "#8b765e" },
   verde: { surf: SURF.lasca, rows: 5, off: 0.42, lift: 0.09, c: "#4e6456", t: "#6c8570" },
   neve: { surf: SURF.reboco, rows: 3, off: 0.3, lift: 0.2, c: "#8ca8c0", t: "#dde8f3" }, // Subida do Passo: não se vê mais o que tem embaixo
+  barro: { surf: SURF.reboco, rows: 2, off: 0.2, lift: 0.08, c: "#8e6a50", t: "#c8a484" }, // Garganta: teto de barro batido, quase chato
   palha: { surf: SURF.palha, rows: 4, off: 0.25, lift: 0.17, c: "#8f7a50", t: "#b8a27a" },
 };
 export type RoofKind = keyof typeof ROOFS;

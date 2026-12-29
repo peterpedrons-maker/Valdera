@@ -31,7 +31,7 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte, G = MEIO.ferrovale, H = MEIO.floresta, S = MEIO.salinas, N = MEIO.passo;
+const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte, G = MEIO.ferrovale, H = MEIO.floresta, S = MEIO.salinas, N = MEIO.passo, K = MEIO.garganta;
 const T = 320; // Tresvias: CIDADE_Z do vale.ts
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
@@ -179,6 +179,16 @@ export const CASAS: Casa[] = [
   // Última Brasa: a vila que não deixa apagar
   v("brasa-estalagem", "estalagem", "Pouso do Turno", -233, -125 + N, 12),
   v("brasa-ervanario", "ervanario", "Estufa da Eulália", -194, -125 + N, 10),
+  // Sombra Grande, na Garganta (data/garganta.ts): a cidade debaixo do arco
+  v("sombra-estalagem", "estalagem", "Casa de Chá da Fátima", -10, -293 + K, 14),
+  v("sombra-botica", "mezinha", "Botica da Soraia", 9, -293 + K, 10),
+  v("sombra-forja", "forja", "Forja do Faruk", 55, -293 + K, 12, 3, "pedra"),
+  v("sombra-deposito", "deposito", "Armazém do Baltazar", 74, -293 + K, 12),
+  v("sombra-mestre", "lar", "Casa do Relógio", 2, -331 + K, 12, 1),
+  v("sombra-canteiro", "canteiro", "Oficina da Nadir", 60, -331 + K, 10),
+  // Vau Seco: a balsa ficou, o rio não
+  v("vau-estalagem", "estalagem", "Pouso do Vau", -245, 77 + K, 12),
+  v("vau-ervanario", "ervanario", "Canteiro da Salomé", -206, 77 + K, 10),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);

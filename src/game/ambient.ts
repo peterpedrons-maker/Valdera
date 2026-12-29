@@ -4,6 +4,7 @@ import { mata, naEstrada } from "../sim/data/estrada";
 import { mata as mataBaixada, naBaixada } from "../sim/data/baixada";
 import { mata as mataBreu, naBreu } from "../sim/data/breu";
 import { mata as mataAltamonte, naAltamonte } from "../sim/data/altamonte";
+import { mata as mataGarg, naGarganta } from "../sim/data/garganta";
 import { NZ, mata as mataNeve, noPasso } from "../sim/data/passo";
 import { mata as mataSal, naSalinas } from "../sim/data/salinas";
 import { mata as mataFunda, naFloresta } from "../sim/data/floresta";
@@ -19,7 +20,7 @@ const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
-const forest = (x: number, z: number) => (noPasso(z) ? mataNeve : naSalinas(z) ? mataSal : naFloresta(z) ? mataFunda : naFerrovale(z) ? mataFerro : naAltamonte(z) ? mataAltamonte : naBrejo(z) ? mataBrejo : naBreu(z) ? mataBreu : naBaixada(z) ? mataBaixada : naMorro(z) ? mataMorro : naEstrada(z) ? mata : mataVale)(x, z);
+const forest = (x: number, z: number) => (naGarganta(z) ? mataGarg : noPasso(z) ? mataNeve : naSalinas(z) ? mataSal : naFloresta(z) ? mataFunda : naFerrovale(z) ? mataFerro : naAltamonte(z) ? mataAltamonte : naBrejo(z) ? mataBrejo : naBreu(z) ? mataBreu : naBaixada(z) ? mataBaixada : naMorro(z) ? mataMorro : naEstrada(z) ? mata : mataVale)(x, z);
 const UP = new THREE.Vector3(0, 1, 0);
 
 interface Fly {
@@ -44,13 +45,16 @@ interface Leaf {
 
 // névoa e fumaça macias (bolinhas de borda suave que crescem e somem)
 class Soft {
-  private pos = new Float32Array(this.n * 3);
-  private col = new Float32Array(this.n * 4);
-  private size = new Float32Array(this.n);
-  private p = Array.from({ length: this.n }, () => ({ t: 1, life: 1, v: new THREE.Vector3(), c: new THREE.Color(), s: 1, a: 1 }));
+  // tudo nasce dentro do construtor: campo que lê parâmetro do construtor funciona no `npm run dev` e quebra na versão compilada
+  private pos: Float32Array;
+  private col: Float32Array;
+  private size: Float32Array;
+  private p: { t: number; life: number; v: THREE.Vector3; c: THREE.Color; s: number; a: number }[];
   private i = 0;
   private geo = new THREE.BufferGeometry();
   constructor(scene: THREE.Object3D, readonly n = 160, private cresce = 1.3) {
+    (this.pos = new Float32Array(n * 3)), (this.col = new Float32Array(n * 4)), (this.size = new Float32Array(n));
+    this.p = Array.from({ length: n }, () => ({ t: 1, life: 1, v: new THREE.Vector3(), c: new THREE.Color(), s: 1, a: 1 }));
     this.geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     this.geo.setAttribute("col", new THREE.BufferAttribute(this.col, 4));
     this.geo.setAttribute("size", new THREE.BufferAttribute(this.size, 1));

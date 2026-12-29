@@ -5,6 +5,7 @@ import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
 import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
 import { AHALF, AZ, mata as mataAltamonte, noCaminho as noCaminhoA } from "../sim/data/altamonte";
+import { KHALF, KZ, NOVOS_K, noCaminho as noCaminhoK } from "../sim/data/garganta";
 import { NHALF, NOVOS_N, NZ, neve as neveNo, noCaminho as noCaminhoN } from "../sim/data/passo";
 import { NOVOS_S, SHALF, SZ, noCaminho as noCaminhoS, sal as salNo } from "../sim/data/salinas";
 import { HHALF, HZ, NOVOS_H, mata as mataFunda, noCaminho as noCaminhoH } from "../sim/data/floresta";
@@ -83,6 +84,13 @@ function quad(o: { c: string; t: string; leg: string; len: number; h: number; w:
 }
 
 const MODELS: Record<string, () => Model> = {
+  // rola-mato: novelo de galho seco com dois olhos lá dentro e pezinho de graveto
+  "rola-mato": () => ({
+    mode: "walk", speed: 0.9, stride: 10, neck: [0, 0.24, 0],
+    body: merge([blob("#8a6432", [0, 0.2, 0], [0.16, 0.15, 0.16], "#c89c58"), ...Array.from({ length: 13 }, (_, i) => { const a = i * 2.4, y = 0.08 + (i % 5) * 0.06, c = Math.cos(a), s = Math.sin(a); return rod(i % 2 ? "#a87c40" : "#7a5628", [c * 0.13, y, s * 0.13], [c * 0.2 - s * 0.12, y + 0.09, s * 0.2 + c * 0.12], 0.014, 0.006, "#e0b870"); })]),
+    head: merge([blob("#8a6432", [0, 0.05, 0], [0.12, 0.09, 0.12], "#c89c58"), ...[-1, 1].flatMap((s) => [blob("#fff0c0", [s * 0.05, 0.05, 0.11], [0.032, 0.034, 0.02], undefined, [0, 0, 0], DETAIL.none), blob("#2a1a10", [s * 0.05, 0.048, 0.128], [0.015, 0.02, 0.01], undefined, [0, 0, 0], DETAIL.none), rod("#a87c40", [s * 0.05, 0.12, 0], [s * 0.13, 0.24, -0.04], 0.013, 0.005, "#e0b870")])]),
+    leg: rod("#6a4a26", [0, 0, 0], [0, -0.09, 0.02], 0.016, 0.012, "#a87c40"), legs: [[0.06, 0.09, 0], [-0.06, 0.09, 0]],
+  }),
   // floco: bola de neve com duas pedrinhas de olho, cachecol de fio de lã e dois pezinhos
   floco: () => ({
     neck: [0, 0.26, 0],
@@ -183,6 +191,7 @@ const KIND: Record<string, Kind> = {
   cao: { mode: "graze", speed: 1.3, flee: 0, stride: 9 },
   coelho: { mode: "hop", speed: 0.6, flee: 7, stride: 7 },
   torrao: { mode: "hop", speed: 0.6, flee: 3.2, stride: 9 },
+  "rola-mato": { mode: "hop", speed: 1.1, flee: 3.6, stride: 10 },
   floco: { mode: "hop", speed: 0.7, flee: 3.4, stride: 9 },
   mudinha: { mode: "hop", speed: 0.8, flee: 3.6, stride: 9 },
   galinha: { mode: "peck", speed: 0.5, flee: 1.8, stride: 13 },
@@ -305,6 +314,19 @@ export class Critters {
       const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
       if (a < 1.2 || a > 4 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
       for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);
+      n++;
+    }
+  }
+  // Garganta: na cidade, cavalo de tropa, cão na sombra e galinha no guichê do cobrador. No planalto corre o rola-mato, que o vento leva e ele deixa
+  povoaGarganta() {
+    const r = rng(12141), [cx, cz] = NOVOS_K.sombra, [vx, vz] = NOVOS_K.vau;
+    this.add("cavalo", cx + 52, KZ + cz + 28, [cx + 52, KZ + cz + 28, 0], 0.95, 0.5), this.add("cao", cx + 7, KZ + cz + 11, [cx + 7, KZ + cz + 11, 2.4], 1, 2), this.add("cao", vx + 3, KZ + vz + 7, [vx + 3, KZ + vz + 7, 2.4], 1, 1);
+    for (let i = 0; i < 5; i++) this.add("galinha", cx - 47 + r() * 3, KZ + cz - 2 + r() * 2, [cx - 46, KZ + cz - 1, 2.4], 1, r() * 6);
+    for (let i = 0; i < 4; i++) this.add("galinha", vx - 16 + r() * 3, KZ + vz + 16 + r() * 2, [vx - 15, KZ + vz + 17, 2.4], 1, r() * 6);
+    for (let i = 0, n = 0; i < 6000 && n < 46; i++) {
+      const x = (r() - 0.5) * KHALF * 1.75, z = KZ + (r() - 0.5) * KHALF * 1.75;
+      if (noCaminhoK(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
+      for (let k = 0; k < 1 + (n % 3); k++) this.add("rola-mato", x + k * 1.1, z + k * 0.8, [x, z, 6], 0.85 + r() * 0.5, r() * 6);
       n++;
     }
   }

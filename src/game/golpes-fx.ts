@@ -60,6 +60,8 @@ export const MODELOS: Record<string, () => Prim[]> = {
   // o que se arremessa da mão: a ponta é pra cima (`RETO`), voa de ponta e nunca girando
   punhal: () => [cone([0, 0, 0], [0, 0.2, 0], 0.03, 0.026, "#4a2e1e", 0.003), box([0, 0.22, 0], [0.11, 0.018, 0.026], GO, 0.006), cone([0, 0.24, 0], [0, 0.78, 0], 0.062, 0.004, "#dfe8f2", 0.003, { fac: 4, reto: true } as Partial<Prim>), ell([0, 0, 0], [0.036, 0.036, 0.036], GO, 0.003)],
   machadinha: () => [cone([0, 0, -0.34], [0, 0, 0.34], 0.03, 0.034, "#8a6644", 0.003), box([0, 0, 0.3], [0.03, 0.05, 0.07], "#7a8696", 0.004), cone([0.02, 0, 0.29], [0.24, 0, 0.31], 0.055, 0.15, "#c8d4e0", 0.004, { sz: 1, fac: 4 } as Partial<Prim>), box([0.235, 0, 0.31], [0.012, 0.02, 0.15], "#f4f9fd", 0.002)],
+  // a lança do Nassim: comprida, de ponta em folha, com o pano ocre dele perto do ferro
+  azagaia: () => [cone([0, -0.5, 0], [0, 0.86, 0], 0.028, 0.026, "#7a4c2c", 0.002), cone([0, 0.84, 0], [0, 0.98, 0], 0.07, 0.085, "#dfe6ee", 0.002, { fac: 4 } as Partial<Prim>), cone([0, 0.98, 0], [0, 1.34, 0], 0.085, 0.004, "#eef4fa", 0.002, { fac: 4 } as Partial<Prim>), ell([0, 0.8, 0], [0.05, 0.05, 0.05], "#e0a83a", 0.003), cone([0.02, 0.76, 0], [0.13, 0.5, 0.02], 0.05, 0.02, "#e0a03a", 0.004), cone([-0.02, 0.74, 0], [-0.1, 0.46, -0.03], 0.04, 0.016, "#f0be5c", 0.004)],
   virote: () => [cone([0, 0, 0], [0, 0.72, 0], 0.024, 0.024, "#8a6238", 0.002), cone([0, 0.7, 0], [0, 0.96, 0], 0.075, 0.004, "#dfe8f2", 0.002, { fac: 4, reto: true } as Partial<Prim>), ...[0, 1, 2].map((i) => box([sin(i * 2.09) * 0.05, 0.1, cos(i * 2.09) * 0.05], [0.006, 0.09, 0.05], "#c8402e", 0.003, [0, i * 2.09, 0]))],
   talher: () => [cone([0, 0, 0], [0, 0.4, 0], 0.03, 0.022, "#f4f0ff", 0.004), ell([0, 0, 0], [0.045, 0.06, 0.03], GO, 0.004), box([0, 0.46, 0], [0.085, 0.05, 0.016], "#f4f0ff", 0.01), ...[-1, 0, 1].map((x) => cone([x * 0.062, 0.48, 0], [x * 0.062, 0.8, 0], 0.017, 0.004, "#ffffff", 0.002))],
   novelo: () => [ell([0, 0.26, 0], [0.27, 0.26, 0.27], "#b8b0cc", 0.01), ...R(7, (a, i) => cone([sin(a) * 0.24, 0.12 + (i % 3) * 0.12, cos(a) * 0.24], [sin(a + 1.6) * 0.27, 0.36 - (i % 3) * 0.08, cos(a + 1.6) * 0.27], 0.022, 0.018, "#ffffff", 0.004)), ...R(4, (a) => cone([sin(a) * 0.2, 0.3, cos(a) * 0.2], [sin(a) * 0.46, 0.44, cos(a) * 0.46], 0.016, 0.003, "#d8d0ea", 0.004))],
@@ -497,7 +499,7 @@ for (const p of P(6, 1.7)) V.fogo(new THREE.Vector3(p.x, 0, p.z), p.r * 0.92, 0.
     this.fios = [];
   }
 }
-const RETO: Record<string, number> = { punhal: 1, virote: 1, talher: 1, lanca: 1, flecha: -1, seta: -1, prego: -1, rebite: -1 }; // voa de ponta: onde fica a ponta no modelo
+const RETO: Record<string, number> = { azagaia: 1, punhal: 1, virote: 1, talher: 1, lanca: 1, flecha: -1, seta: -1, prego: -1, rebite: -1 }; // voa de ponta: onde fica a ponta no modelo
 const QUEDA = 0.36; // segundos caindo
 const U3 = new THREE.Vector3(), P3A = new THREE.Vector3(), Y3 = new THREE.Vector3();
 const PORTE: Record<string, number> = { bala: 0.4, lingote: 0.5, femur: 0.8, rede: 0.95 }; // arremesso menor (ou maior) que o normal

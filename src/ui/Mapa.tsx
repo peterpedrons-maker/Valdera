@@ -3,6 +3,7 @@ import { TERRAS } from "@/game/terras";
 import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
 import { LUGARES_B } from "@/sim/data/baixada";
 import { LUGARES_A } from "@/sim/data/altamonte";
+import { LUGARES_K } from "@/sim/data/garganta";
 import { LUGARES_N } from "@/sim/data/passo";
 import { LUGARES_S } from "@/sim/data/salinas";
 import { LUGARES_H } from "@/sim/data/floresta";
@@ -40,7 +41,7 @@ const img = (n: string) => IMG[`../assets/mapa/${n}.webp`];
 type Vista = { k: "mundo" } | { k: "terra"; id: TerraId } | { k: "regiao"; m: Mapa } | { k: "andar" };
 
 const cz = (m: Mapa) => (m === "vale" ? 0 : TERRAS[m].cz);
-const LUG: Record<Mapa, Area[]> = { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D, brejo: LUGARES_F, altamonte: LUGARES_A, ferrovale: LUGARES_G, floresta: LUGARES_H, salinas: LUGARES_S, passo: LUGARES_N };
+const LUG: Record<Mapa, Area[]> = { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D, brejo: LUGARES_F, altamonte: LUGARES_A, ferrovale: LUGARES_G, floresta: LUGARES_H, salinas: LUGARES_S, passo: LUGARES_N, garganta: LUGARES_K };
 const zonas = (m: Mapa): SpawnZone[] => (m === "vale" ? SPAWN_ZONES : TERRAS[m].zones);
 const quem = (z: SpawnZone) => z.mix ?? [[z.monster, z.groupSize[1]] as [string, number]];
 // masmorras e cavernas: onde se entra e o que tem lá
@@ -70,7 +71,8 @@ const SAIDAS: Record<Mapa, [number, number, Mapa][]> = {
   ferrovale: [[214, 372, "altamonte"], [-372, 270, "salinas"]],
   floresta: [[-40, 372, "breu"], [184, -372, "passo"]],
   passo: [[60, 372, "floresta"]],
-  salinas: [[372, 200, "ferrovale"]],
+  garganta: [[30, -372, "salinas"]],
+  salinas: [[372, 200, "ferrovale"], [-26, 372, "garganta"]],
 };
 const CONTORNO = new Map(REGIOES_M.map((r) => [r.id, contornoM(r)])), MEIO = new Map(REGIOES_M.map((r) => [r.id, meioDe(r)]));
 const traco = (r: RegiaoM) => `M${CONTORNO.get(r.id)!.map((q) => q.join(" ")).join("L")}Z`;

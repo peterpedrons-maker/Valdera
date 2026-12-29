@@ -92,6 +92,10 @@ export const MEC_CHEFE: Record<string, MecDef[]> = {
     { k: "investida", nome: "Eu te ouvi", emote: "Olho Branco vira a orelha pra você e corre de braço aberto!", diz: "Fica! Fica aí que eu te pego!", em: [0.72, 0.2], c: "#cfe8ff", n: 4, golpe: "abraca" },
     { k: "rastro", nome: "A serra escuta", emote: "Olho Branco bate o pé. Cada passo seu solta neve lá de cima.", em: [0.45], c: "#ffffff", golpe: "bolas" },
   ],
+  khaled: [
+    { k: "varre", nome: "Duas lâminas", emote: "Khaled puxa as lâminas da Samira e vem sem recuar.", diz: "Ela nunca usou. Eu uso por ela.", em: [0.78, 0.22], c: "#ffb8a0", n: 5, golpe: "cortes" },
+    { k: "salto", nome: "A marreta do Tarik", emote: "Khaled levanta a marreta do irmão e pula!", diz: "O Tarik não falava. Escuta.", em: [0.5], c: "#a8e4e8", n: 4, golpe: "marreta" },
+  ],
   broca: [{ k: "investida", nome: "Rotação máxima", emote: "A Broca acelera e sai furando tudo em linha reta.", em: [0.7, 0.4, 0.15], c: "#ffb070", n: 5 }],
   conde: [{ k: "investida", nome: "Última carga", emote: "O Conde baixa a lança para a última carga.", diz: "Por Altamonte, até o fim!", em: [0.65, 0.3], c: "#ff9a8a", n: 4 }],
 };

@@ -3,6 +3,7 @@ import { BZ, NOVOS_B } from "./baixada";
 import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
 import { FZ, NOVOS_F } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
+import { KZ, NOVOS_K } from "./garganta";
 import { NOVOS_N, NZ } from "./passo";
 import { NOVOS_S, SZ } from "./salinas";
 import { HZ, NOVOS_H } from "./floresta";
@@ -32,8 +33,43 @@ const a = (id: keyof typeof NOVOS_A, dx: number, dz: number, titulo: string, tex
 const g = (id: keyof typeof NOVOS_G, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_G[id][0] + dx, z: NOVOS_G[id][1] + dz + GZ, titulo, texto });
 const h = (id: keyof typeof NOVOS_H, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_H[id][0] + dx, z: NOVOS_H[id][1] + dz + HZ, titulo, texto });
 const mr = (id: keyof typeof NOVOS_S, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_S[id][0] + dx, z: NOVOS_S[id][1] + dz + SZ, titulo, texto });
+const gk = (id: keyof typeof NOVOS_K, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_K[id][0] + dx, z: NOVOS_K[id][1] + dz + KZ, titulo, texto });
 const np = (id: keyof typeof NOVOS_N, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_N[id][0] + dx, z: NOVOS_N[id][1] + dz + NZ, titulo, texto });
 export const NOTAS: Nota[] = [
+  // ---- Garganta dos Saqueadores
+  gk("sombra", 10, 9, "Relógio de sombra", "Onde o dedo aponta, arma-se a feira. Às seis, fecha tudo."),
+  gk("sombra", -10, 10, "Fila da água", "Cada jarra é uma pessoa. A pequenininha no fim é da Yara."),
+  gk("sombra", -50, -2, "Guichê do cobrador", "Um caneco, uma moeda. Riscado. Embaixo, de carvão: “cocoricó”."),
+  gk("sombra", 5, -44, "O arco", "Ao meio-dia a cidade inteira cabe debaixo dele. Conferido."),
+  gk("vau", 9, 17, "Balsa", "Sai às seis. Nunca faltou barqueiro."),
+  gk("tenda", 0, 4, "A tenda", "Quatro bancos. Três com a arma do dono em cima."),
+  gk("tenda", 18, 12, "O último poço", "Aberto. Tem uma caneca do lado, e ela está limpa."),
+  gk("porteira", 0, -5, "Porteira de Osso", "Os ossos são de carroça que não quis pagar. Bem, dos bois dela."),
+  gk("cercado", 0, -6, "Cercado das Bestas", "Ninguém ensinou nenhuma delas a fazer curva."),
+  gk("toldos", 0, -5, "Toldos Rasgados", "Foi feira. Ainda tem etiqueta de preço num deles."),
+  gk("duna", 2, -4, "Duna Que Anda", "A ponta de cima é de uma tenda. Ela andou, a tenda não."),
+  gk("ossada", 4, -3, "Ossada", "Dezesseis passos do pescoço à garupa. Ninguém sabe do quê."),
+  gk("pedagio", 0, -3, "Pedágio", "A tabela é da Coroa. Só trocaram o nome de quem recebe."),
+  gk("arco", 0, -3, "Arco Partido", "Caiu num inverno. Nas Salinas acharam que era trovão."),
+  gk("samira", 0, -2, "Poço da Samira", "Lacrado. Alguém escreveu na pedra: “ela ria alto”."),
+  gk("telha", -6, -4, "Olaria", "O forno está aceso, e não chove há trinta anos."),
+  gk("furna", 0, -7, "Furna das Serpes", "Tem casca de pele pendurada feito roupa no varal."),
+  gk("ninho", 0, -2, "Ninho Quente", "A areia ferve um ovo. É essa a ideia."),
+  gk("curva", 0, -5, "Curva Morta", "O rio dobrava aqui. A roda atolada era de barco."),
+  gk("carroca", -1, -4, "Carroça do Cobrador", "Onze caixas de caneco com o brasão. Não levaram nenhuma."),
+  gk("nassim", 0, -2, "Poço do Nassim", "A lança está em pé há trinta anos. O vento desvia dela."),
+  gk("paredao", 0, -7, "Paredão Pintado", "Mãos de três cores. A quarta foi raspada, e pintada de novo."),
+  gk("lanceiros", 0, -6, "Pátio das Lanças", "Os bonecos têm chapéu de cobrador. Nenhum tem braço."),
+  gk("mercado", 0, -6, "Mercado do Roubado", "Aceita-se devolução, com nota do assalto."),
+  gk("tarik", 0, -2, "Poço do Tarik", "Uma flor de pedra em cima da tampa. Muito feia."),
+  gk("aqueduto", 0, -7, "Aqueduto do Rei", "Passava por cima da vila sem uma torneira."),
+  gk("mirador", 0, -5, "Ninho da Vigia", "Daqui se vê quem vem com três horas de folga."),
+  gk("miragem", 0, -3, "Miragem", "Não tem reflexo seu na água. Volte."),
+  gk("areia", 0, 0, "Areia Que Engole", "Uma placa funda, só com a ponta de fora: “não par”."),
+  gk("cofre", 0, -5, "Furna do Ouro", "Três montes de ouro e nenhuma jarra. Proibido, diz a pedra."),
+  gk("forte", 0, -7, "Portão do Forte", "Pregado na madeira: “abram, que eu trouxe água”."),
+  gk("tampas", 0, -4, "Três Tampas", "Vermelha, ocre, azul. O chão do lado já foi alisado."),
+  gk("ameia", 0, -7, "Ameia Vermelha", "Daqui se ouve água correndo. É de propósito."),
   // ---- Subida do Passo
   np("trinta", -10, 5, "A conta", "Trinta e uma carroças. Dez riscadas. Embaixo, outra letra: “ainda”."),
   np("trinta", 11, 13, "Fogueira grande", "A lenha é de quem passa. Ponha uma, mesmo pequena."),

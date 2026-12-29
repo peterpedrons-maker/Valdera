@@ -464,6 +464,39 @@ def passo():
     s.canto(1, "r:2 A3:2", 46), s.canto(9, "r:3 E4:1", 42), s.canto(17, "A3:4", 44), s.canto(27, "r:2 A3:2", 46), s.canto(29, "A3:4", 40)
     return m
 
+def garganta():
+    # tropa que anda na hora do sol baixo: alaúde no grave, tambor de mão sem pressa, e o violoncelo segurando a nota do chão. A flauta canta o
+    # tema como quem chama um irmão; no meio são quatro vozes, e na volta falta uma de cada vez, até ficar uma só
+    m = Musica("garganta", 72, 4, 30, 91, "campo", -21)
+    A = "E | E | Am | E | Dm | Am | F | E"
+    B = "Am | Dm | F | E | Am | Dm | F | E"
+    a = "E4:2 G#4:1 A4:1 | B4:2 G#4:2 | A4:1.5 B4:.5 C5:2 | B4:3 r:1 | A4:2 F4:1 D4:1 | E4:2 C5:1 A4:1 | F4:1 A4:1 C5:2 | B4:2 G#4:2"
+    b = "C5:2 B4:1 A4:1 | D5:2 A4:2 | C5:2 A4:1 F4:1 | E4:2 G#4:2 | A4:1 C5:1 E5:2 | D5:2 F5:1 D5:1 | C5:1 A4:1 F4:2 | E4:4"
+    for x, y in ((A, a), (B, b)): confere("garganta", 0, x, y, 4)
+    # o chão
+    x = m.parte(43, -23, 0, 0.4)
+    for c, y in ((2, A), (10, B), (18, A)): x.baixo(c, y, [(0, "r", 2.6, 1), (3, "q", 0.9, .6)], 33, 62)
+    d = m.parte(42, -27, -0.1, 0.5)
+    d.cama(0, " | ".join(["E5"] * 10), 40, 2, 48), d.cama(18, " | ".join(["E5"] * 12), 40, 2, 46)
+    # alaúde: a volta curta de quem anda
+    v = m.parte(24, -23, -0.3, 0.42)
+    onda = [(0, 0, 1), (1, 2, .6), (1.5, 1, .55), (2, 3, .8), (3, 2, .6), (3.5, 1, .5)]
+    v.dedilha(2, A, onda, 43, 54, 2), v.dedilha(10, B, onda, 43, 62, 2), v.dedilha(18, A, onda, 43, 54, 2), v.dedilha(26, "E | F | E", onda, 43, 44, 2)
+    # tambor de mão
+    t = m.parte(0, -26, 0, 0.45, bateria=True)
+    t.bate(4, 22, {CONGA: [(0, 1), (2.5, .6)], CONGA_ABAFADA: [(1, .4), (1.5, .3), (3, .5)]}, 58)
+    # flauta de cana e as quatro vozes
+    f = m.parte(75, -24, 0.3, 0.8, agudo=3200)
+    f.canto(2, a, 68), f.canto(18, a, 64)
+    c = m.parte(42, -23, 0.14, 0.55)
+    c.canto(10, b, 74, -1), c.canto(18, a, 60, -1)
+    w = m.parte(41, -25, -0.16, 0.55, agudo=5000)
+    w.canto(10, b, 66)
+    k = m.parte(52, -26, 0, 0.7)
+    k.cama(0, "E | E", 57, 3, 40), k.cama(10, B, 57, 4, 56), k.cama(18, "E | E | Am | E", 57, 3, 50), k.cama(22, "Dm | Am | F | E", 57, 2, 46), k.cama(26, "E | F | E | E", 57, 1, 42)
+    k.expr((0, 46), (10, 88), (14, 104), (17, 108), (18, 82), (24, 74), (29, 44))
+    return m
+
 def acampamento():
     m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
     P = "G | D/F# | Em | C | G | D | C | G"
@@ -859,4 +892,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, salinas, passo, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, salinas, passo, garganta, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

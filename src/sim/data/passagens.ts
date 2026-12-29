@@ -3,7 +3,8 @@ import { AHALF, AZ, CHEGADA_A, CHEGADA_A_OESTE, OESTE_A, altaX } from "./altamon
 import { CHEGADA_H, CHEGADA_H_NORTE, HHALF, HZ, NORTE_H, picadaX } from "./floresta";
 import { CHEGADA_G, CHEGADA_G_OESTE, GHALF, GZ, OESTE_G, ferroX } from "./ferrovale";
 import { CHEGADA_N, NHALF, NZ, passoX } from "./passo";
-import { CHEGADA_S, LESTE_S, SHALF, SZ } from "./salinas";
+import { CHEGADA_K, KHALF, KZ, gargX } from "./garganta";
+import { CHEGADA_S, CHEGADA_S_SUL, LESTE_S, SHALF, SUL_X, SZ } from "./salinas";
 import { CHEGADA_B, CHEGADA_B_LESTE, CHEGADA_B_NORTE, BZ, BHALF, LESTE_B, NORTE_B, OESTE } from "./baixada";
 import { CHEGADA_D, CHEGADA_D_NORTE, CHEGADA_D_SUL, DZ, DHALF, NORTE_D, OESTE_D, breuX } from "./breu";
 import { CHEGADA_F, FZ, FHALF, NORTE_F } from "./brejo";
@@ -12,8 +13,8 @@ import { CHEGADA_M, MZ, MHALF, morroX } from "./morro";
 import { NORTH_EXIT, roadX } from "./vale";
 
 // Os mapas ao ar livre e os quadrados que levam de um ao outro. Todos moram na mesma malha, enfileirados em z.
-export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo";
-export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo", altamonte: "Campos de Altamonte", ferrovale: "Minas de Ferrovale", floresta: "Floresta Funda", salinas: "Salinas Mortas", passo: "Subida do Passo" };
+export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta";
+export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo", altamonte: "Campos de Altamonte", ferrovale: "Minas de Ferrovale", floresta: "Floresta Funda", salinas: "Salinas Mortas", passo: "Subida do Passo", garganta: "Garganta dos Saqueadores" };
 export const mapaDe = (z: number): Mapa => ORDEM[faixaDe(z)];
 export function passagem(x: number, z: number): { to: [number, number]; map: Mapa } | null {
   if (z <= NORTH_EXIT.z - 4 && z >= NORTH_EXIT.z - 7 && Math.abs(x - roadX(z)) < 3.4) return { to: CHEGADA, map: "estrada" };
@@ -36,5 +37,7 @@ export function passagem(x: number, z: number): { to: [number, number]; map: Map
   if (x >= SHALF - 4 && x <= SHALF - 1 && Math.abs(z - SZ - LESTE_S) < 3.4) return { to: CHEGADA_G_OESTE, map: "ferrovale" };
   if (z <= 4 - HHALF + HZ && z >= 1 - HHALF + HZ && Math.abs(x - NORTE_H) < 3.4) return { to: CHEGADA_N, map: "passo" };
   if (z >= NHALF - 4 + NZ && z <= NHALF - 1 + NZ && Math.abs(x - passoX(z - NZ)) < 3.6) return { to: CHEGADA_H_NORTE, map: "floresta" };
+  if (z >= SHALF - 4 + SZ && z <= SHALF - 1 + SZ && Math.abs(x - SUL_X) < 3.4) return { to: CHEGADA_K, map: "garganta" };
+  if (z <= 4 - KHALF + KZ && z >= 1 - KHALF + KZ && Math.abs(x - gargX(z - KZ)) < 3.6) return { to: CHEGADA_S_SUL, map: "salinas" };
   return null;
 }

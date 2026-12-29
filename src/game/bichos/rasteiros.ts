@@ -193,7 +193,6 @@ function devourer(): Def {
 export const RASTEIROS: Record<string, () => Def> = {
   "sapo-boi": frog,
   sanguessuga: () => snake({ c: "#6a3040", d: "#3e1a28", l: "#c07a80", eye: "#ffe08a", r: 0.125, len: 0.17, up: 0.34, mark: "anel", fang: false, mouth: "#e0607a", scale: 1.15 }),
-  vibora: () => snake({ c: "#d8a85a", d: "#7a4a24", l: "#f4e0b0", eye: "#ffef5a", r: 0.085, up: 0.5, mark: "losango", hood: true, scale: 1.2 }),
   "serpente-mare": () => snake({ c: "#2f8a94", d: "#1a4a5a", l: "#a8f0e0", eye: "#ffb03a", r: 0.13, len: 0.36, up: 0.85, mark: "faixa", fin: "#f0704a", scale: 1.35 }),
   jiboia: () => snake({ c: "#7a9a3a", d: "#3a4a1e", l: "#e8d88a", eye: "#ff9a3a", r: 0.155, len: 0.36, up: 0.55, mark: "losango", scale: 1.25 }),
   "serpente-emplumada": () => snake({ c: "#2fa86a", d: "#c0302a", l: "#ffe07a", eye: "#fff0a0", r: 0.115, len: 0.34, up: 0.8, mark: "anel", plume: ["#2a7ad0", "#f0c83a", "#e0382e", "#f0c83a", "#2a7ad0", "#f0c83a", "#e0382e"], scale: 1.3 }),

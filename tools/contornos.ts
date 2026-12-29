@@ -3,7 +3,7 @@
 //   npx esbuild tools/contornos.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=/tmp/c.mjs && node /tmp/c.mjs
 import fs from "node:fs";
 import { PONTOS, PROVISORIOS } from "@/sim/data/contornos-pontos";
-import * as N0 from "@/sim/data/passo"; import * as V from "@/sim/data/vale"; import * as E from "@/sim/data/estrada"; import * as M from "@/sim/data/morro"; import * as B from "@/sim/data/baixada"; import * as D from "@/sim/data/breu"; import * as F from "@/sim/data/brejo"; import * as A from "@/sim/data/altamonte"; import * as G from "@/sim/data/ferrovale"; import * as H from "@/sim/data/floresta"; import * as S0 from "@/sim/data/salinas";
+import * as K0 from "@/sim/data/garganta"; import * as N0 from "@/sim/data/passo"; import * as V from "@/sim/data/vale"; import * as E from "@/sim/data/estrada"; import * as M from "@/sim/data/morro"; import * as B from "@/sim/data/baixada"; import * as D from "@/sim/data/breu"; import * as F from "@/sim/data/brejo"; import * as A from "@/sim/data/altamonte"; import * as G from "@/sim/data/ferrovale"; import * as H from "@/sim/data/floresta"; import * as S0 from "@/sim/data/salinas";
 import { CASAS } from "@/sim/data/casas"; import { PEOPLE } from "@/sim/data/people"; import { NOTAS } from "@/sim/data/notas"; import { POLEIROS } from "@/sim/data/voo"; import { ninhos, type SpawnZone } from "@/sim/data/spots"; import { CAVE_ENTRANCES, PORTALS } from "@/sim/data/caves"; import { REGIOES_M } from "@/sim/data/mundo"; import type { Mapa } from "@/sim/data/passagens";
 
 type No = (x: number, z: number, pad?: number) => boolean;
@@ -18,10 +18,11 @@ const L: T[] = [
   { id: "altamonte", h: 390, cz: A.AZ, zonas: A.ALTAMONTE_ZONES, areas: A.LUGARES_A, no: A.noCaminho, s: 73, mais: [[206, 320, 48], [-202, -160, 36], [-20, -318, 36]] },
   { id: "ferrovale", h: 390, cz: G.GZ, zonas: G.FERROVALE_ZONES, areas: G.LUGARES_G, no: G.noCaminho, s: 91, mais: [[206, 312, 58], [-206, -104, 40], [-24, -318, 40], [-140, -214, 26]] },
   { id: "floresta", h: 390, cz: H.HZ, zonas: H.FLORESTA_ZONES, areas: H.LUGARES_H, no: H.noCaminho, s: 113, mais: [[-40, 304, 58], [196, -110, 42], [-20, -318, 44]] },
+  { id: "garganta", h: 390, cz: K0.KZ, zonas: K0.GARGANTA_ZONES, areas: K0.LUGARES_K, no: K0.noCaminho, s: 167, mais: [[30, -292, 60], [-226, 98, 42], [0, 324, 46]] },
   { id: "passo", h: 390, cz: N0.NZ, zonas: N0.PASSO_ZONES, areas: N0.LUGARES_N, no: N0.noCaminho, s: 149, mais: [[60, 292, 60], [-214, -104, 42], [-20, -320, 44]] },
   { id: "salinas", h: 390, cz: S0.SZ, zonas: S0.SALINAS_ZONES, areas: S0.LUGARES_S, no: S0.noCaminho, s: 131, mais: [[294, 202, 58], [-236, -20, 42], [-34, -318, 44]] },
 ];
-const FOLGA: Record<string, [number, number]> = { vale: [9, 54], estrada: [9, 48], morro: [9, 48], baixada: [9, 48], breu: [9, 48], brejo: [9, 48], altamonte: [9, 48], ferrovale: [9, 48], floresta: [9, 48], salinas: [9, 48], passo: [9, 48] }; // mata livre além do que existe: no mínimo e no máximo
+const FOLGA: Record<string, [number, number]> = { vale: [9, 54], estrada: [9, 48], morro: [9, 48], baixada: [9, 48], breu: [9, 48], brejo: [9, 48], altamonte: [9, 48], ferrovale: [9, 48], floresta: [9, 48], salinas: [9, 48], passo: [9, 48], garganta: [9, 48] }; // mata livre além do que existe: no mínimo e no máximo
 const hash = (i: number, j: number, s: number) => { const q = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
 const sm = (t: number) => t * t * (3 - 2 * t);
 const ruido = (x: number, z: number, s: number) => { const i = Math.floor(x), j = Math.floor(z), u = sm(x - i), v = sm(z - j); return (hash(i, j, s) * (1 - u) + hash(i + 1, j, s) * u) * (1 - v) + (hash(i, j + 1, s) * (1 - u) + hash(i + 1, j + 1, s) * u) * v; };

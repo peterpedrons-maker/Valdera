@@ -101,11 +101,14 @@ const L: Row[] = [
     g("avalanche", "Avalanche", "corredor", 1.15, 1.6, "rola:neve terra", "#ffffff", { r: 9, again: 2, every: D2, f: FASE2 }),
   ], ph: [{ at: 0.62, say: "Trinta e um. Eu contei trinta e um.", rage: 12, call: ["sineiro-gelo", 2] }, { at: 0.3, say: "Não sobe mais! Não sobe! A serra está VINDO!", rage: 30 }], o: { hp: 17.5, radius: 1.05, tesouro: ["guia", "-"] } },
   { id: "khaled", name: "Khaled", title: "Senhor dos Saqueadores", map: "Garganta dos Saqueadores", lv: 50, a: "agil", mv: [
-    g("cortes", "Mil cortes", "x", 0.55, 1.05, "corte", "#ffe0a0", { r: 2, again: 3, every: D1 }),
-    g("danca", "Dança das lâminas", "volta", 0.95, 1.2, "corte vento", "#ffd070", { r: 3, wave: [3, 0.3] }),
-    g("miragem", "Miragem", "area", 0.9, 1.35, "nevoa corte", "#ffe8b0", { r: 12, go: "some", again: 2 }),
-    g("areia", "Tempestade de areia", "faixas", 1.25, 1, "vento", "#e8c888", { r: 1, wave: [3, 0.8], fx: { blind: 3 }, every: D2, f: FASE2 }),
-  ], ph: [{ at: 0.6, say: "Cerquem!", call: ["saqueador", 2] }, { at: 0.3, say: "Agora é entre nós.", rage: 35 }] },
+    // quatro armas, uma de cada irmão: as lâminas da Samira, a lança do Nassim, a marreta do Tarik, e a dele, que é o vento da garganta
+    g("cortes", "As lâminas da Samira", "x", 0.6, 1.1, "corte", "#ffb8a0", { r: 3, again: 3, every: D1 }),
+    g("danca", "Dança das lâminas", "volta", 0.95, 1.2, "corte vento", "#ffd070", { r: 4, wave: [3, 0.3] }),
+    g("lanca", "A lança do Nassim", "corredor", 0.85, 1.35, "voa:azagaia terra", "#ffd890", { r: 10, again: 2, fx: dot("sangue", 0.5, 4), every: D1 }),
+    g("marreta", "A marreta do Tarik", "area", 1.0, 1.45, "terra onda", "#a8e4e8", { r: 9, go: "pula", again: 1, fx: { stun: 0.7 } }),
+    g("miragem", "Miragem", "area", 0.9, 1.35, "nevoa corte", "#ffe8b0", { r: 12, go: "some", again: 2, every: D2 }),
+    g("areia", "Tempestade de areia", "faixas", 1.25, 1.1, "vento terra", "#e8c888", { r: 1, wave: [4, 0.7], fx: { slow: 2 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.62, say: "Vocês tamparam. Vocês sentem sede agora?", rage: 12, call: ["saqueador", 2] }, { at: 0.3, say: "Samira. Nassim. Tarik. Olhem pra mim.", rage: 32 }], o: { hp: 18, radius: 0.85, tesouro: ["irmaos", "-"] } },
   // ================================================================= Ilhas da Bruma
   { id: "velho-casco", name: "O Velho Casco", title: "Mora num galeão e não aluga", map: "Praia Cinza", lv: 46, a: "bruto", mv: [
     g("pinca", "Pinçada", "corredor", 0.9, 1.4, "terra", "#ffb090", { r: 4, fx: { pull: true }, every: D1 }),

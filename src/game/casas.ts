@@ -90,6 +90,8 @@ const JEITO: Record<string, Partial<Record<TipoCasa, Partial<Fachada>>> & { toda
 };
 Object.assign(JEITO, {
   bocaferro: { todas: { roof: "ardosia", walls: "cantaria", shutter: "#7a2a24", moss: 0, flowers: false, trim: "#3a2a28" }, estalagem: { walls: "pedra", dormers: [-4, 0, 4] }, lar: { walls: "pedra", flowers: true }, deposito: { dormers: [-4, 4] } },
+  sombra: { todas: { roof: "barro", walls: "reboco", color: "#d4b494", shutter: "#1c6470", moss: 0, trim: "#6a4a34", rise: 1.5 }, estalagem: { color: "#cc9c80", shutter: "#96281f", dormers: [] }, forja: { walls: "pedra", shutter: "#5c4634" }, deposito: { color: "#c8b088" }, lar: { color: "#dcc4a0", shutter: "#96281f" }, canteiro: { color: "#c08a6a" } },
+  vau: { todas: { roof: "barro", walls: "reboco", color: "#d8bc98", shutter: "#1c6470", moss: 0, trim: "#6a4a34", rise: 1.4 }, estalagem: { dormers: [], color: "#d0a884" } },
   trinta: { todas: { roof: "neve", walls: "enxaimel", color: "#a8785a", shutter: "#c8602a", moss: 0, trim: "#e0d4bc" }, estalagem: { color: "#c08a5c", dormers: [-4, 0, 4] }, forja: { walls: "pedra" }, deposito: { color: "#7a94a0" }, lar: { color: "#c8a884", shutter: "#2f5a6a" }, canteiro: { color: "#94785e" } },
   brasa: { todas: { roof: "neve", walls: "pedra", color: "#a8a49c", shutter: "#c8602a", moss: 0, trim: "#6a5040", rise: 3.2 }, estalagem: { dormers: [] } },
   mare: { todas: { roof: "ardosia", walls: "enxaimel", color: "#c8d0c8", shutter: "#a84a38", moss: 0, trim: "#e8e0cc" }, estalagem: { color: "#d8c8a0", dormers: [-4, 0, 4] }, forja: { walls: "pedra", roof: "lasca" }, deposito: { color: "#8aa4b4" }, lar: { color: "#e0d8c8", shutter: "#3a6a88" }, canteiro: { roof: "lasca", color: "#c8a89a" } },

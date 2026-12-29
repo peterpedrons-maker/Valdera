@@ -27,7 +27,7 @@ export interface CharacterData {
   train: Record<string, [number, number]>; // treino: [nível, golpes desde o último nível]
   bar: (string | null)[]; // 2 fileiras de 10 atalhos: "s:habilidade" ou "i:item"
   uidSeq: number;
-  mapa?: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo"; // onde estava ao sair
+  mapa?: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta"; // onde estava ao sair
   reviveu?: number; // Clérigo: quando usou o Reviver pela última vez
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
   prova?: boolean; // personagem do Campo de Prova: não vai pro save

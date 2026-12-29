@@ -11,7 +11,8 @@ import { fora, serra } from "./data/contornos";
 import { CIDADE_Z, LAKE, PLANOS_V, PLATEAUS, riverW, riverZ, type Plateau } from "./data/vale";
 import { AHALF, AZ, BARRANCOS_A, OESTE_A, PLANOS_A, altaX, naAltamonte } from "./data/altamonte";
 import { BARRANCOS_N, NHALF, NZ, PLANOS_N, noPasso, passoX, patamar } from "./data/passo";
-import { BARRANCOS_S, LESTE_S, PLANOS_S, SHALF, SZ, fundo, naSalinas } from "./data/salinas";
+import { BARRANCOS_K, DESCE, KHALF, KZ, PLANOS_K, fundo as leitoSeco, gargX, naGarganta } from "./data/garganta";
+import { BARRANCOS_S, LESTE_S, PLANOS_S, SHALF, SUL_X, SZ, fundo, naSalinas } from "./data/salinas";
 import { BARRANCOS_H, HHALF, HZ, NORTE_H, PLANOS_H, cova, naFloresta, picadaX } from "./data/floresta";
 import { BARRANCOS_G, GHALF, GZ, OESTE_G, PLANOS_G, ferroX, naFerrovale } from "./data/ferrovale";
 import { BARRANCOS_B, BHALF, BZ, LAGOA, LESTE_B, NORTE_B, OESTE, PLANOS_B, naBaixada } from "./data/baixada";
@@ -30,7 +31,7 @@ const ss = (a: number, b: number, t: number) => {
 // os barrancos de cada mapa. É Record de propósito: mapa novo sem a sua linha não compila (Salinas e Passo já ficaram de fora uma vez)
 const BARRANCO_POR: Record<keyof typeof MEIO, Plateau[]> = {
   vale: PLATEAUS, estrada: BARRANCOS, morro: BARRANCOS_M, baixada: BARRANCOS_B, breu: BARRANCOS_D, brejo: BARRANCOS_F,
-  altamonte: BARRANCOS_A, ferrovale: BARRANCOS_G, floresta: BARRANCOS_H, salinas: BARRANCOS_S, passo: BARRANCOS_N,
+  altamonte: BARRANCOS_A, ferrovale: BARRANCOS_G, floresta: BARRANCOS_H, salinas: BARRANCOS_S, passo: BARRANCOS_N, garganta: BARRANCOS_K,
 };
 const BARRANCO_DE = ORDEM.map((m) => BARRANCO_POR[m]);
 export function plateauAt(p: Plateau, x: number, z: number): { f: number; w: number } {
@@ -129,7 +130,7 @@ function salinasBase(x: number, z: number): number {
   const h = (1.6 * Math.sin(x * 0.044 + 0.5) * Math.sin(lz * 0.047 + 1.1) + 0.8 * Math.sin(x * 0.027 - lz * 0.022 + 1.9) + 1.3) * (1 - mar) + (0.35 * Math.sin(x * 0.036 + 2.0) * Math.sin(lz * 0.031 + 0.3) + 0.3) * mar;
   let flat = 1;
   for (const [cx, cz, a, b] of PLANOS_S) if (Math.abs(x - cx) < b && Math.abs(lz - cz) < b) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
-  const pass = x > SHALF - 45 ? ss(5, 17, Math.abs(lz - LESTE_S)) : 1;
+  const pass = x > SHALF - 45 ? ss(5, 17, Math.abs(lz - LESTE_S)) : lz > SHALF - 45 ? ss(5, 17, Math.abs(x - SUL_X)) : 1;
   return h * flat - 2.1 * mar + serra("salinas", x, lz) * 14 * pass;
 }
 // Subida do Passo: três patamares, um degrau de ladeira entre eles, e a serra mais alta do reino em volta. Garganta só no sul
@@ -140,6 +141,15 @@ function passoBase(x: number, z: number): number {
   for (const [cx, cz, a, b] of PLANOS_N) if (Math.abs(x - cx) < b && Math.abs(lz - cz) < b) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
   const pass = lz > NHALF - 45 ? ss(5, 17, Math.abs(x - passoX(lz))) : 1;
   return h * flat + patamar(x, lz) + serra("passo", x, lz) * 24 * pass;
+}
+// Garganta dos Saqueadores: planalto de pedra vermelha, e o leito do rio que secou cinco metros abaixo. Serra em volta, aberta só no norte
+function gargantaBase(x: number, z: number): number {
+  const lz = z - KZ;
+  const h = 1.3 * Math.sin(x * 0.045 + 0.3) * Math.sin(lz * 0.041 + 1.1) + 0.9 * Math.sin(x * 0.021 + lz * 0.026 + 2.2) + 0.45 * Math.sin(x * 0.085 - lz * 0.062) + 1.2;
+  let flat = 1;
+  for (const [cx, cz, a, b] of PLANOS_K) if (Math.abs(x - cx) < b && Math.abs(lz - cz) < b) flat *= ss(a, b, Math.hypot(x - cx, lz - cz));
+  const pass = lz < 45 - KHALF ? ss(5, 17, Math.abs(x - gargX(lz))) : 1;
+  return h * flat + DESCE * (1 - leitoSeco(x, lz)) + serra("garganta", x, lz) * 20 * pass;
 }
 // Altura pronta de cada mapa, a mesma grade que a placa de vídeo lê (game/relevo.ts): quem pergunta depois de pronta só interpola
 interface Pronto { a: Float32Array; o: number; n: number; meio: number; passo: number; cz: number }
@@ -152,6 +162,7 @@ export function terrainBase(x: number, z: number): number {
   return (a[o] * (1 - u) + a[o + 2] * u) * (1 - v) + (a[o + w] * (1 - u) + a[o + w + 2] * u) * v;
 }
 export function relevoCru(x: number, z: number): number {
+  if (naGarganta(z)) return gargantaBase(x, z);
   if (noPasso(z)) return passoBase(x, z);
   if (naSalinas(z)) return salinasBase(x, z);
   if (naFloresta(z)) return florestaBase(x, z);

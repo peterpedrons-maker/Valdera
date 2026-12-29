@@ -3,6 +3,7 @@ import * as B from "../sim/data/baixada";
 import * as D from "../sim/data/breu";
 import * as A from "../sim/data/altamonte";
 import * as G from "../sim/data/ferrovale";
+import * as K0 from "../sim/data/garganta";
 import * as P0 from "../sim/data/passo";
 import * as S from "../sim/data/salinas";
 import * as H from "../sim/data/floresta";
@@ -18,6 +19,7 @@ import { buildBreu } from "./breu";
 import { buildAltamonte } from "./altamonte";
 import { buildFerrovale } from "./ferrovale";
 import { buildFloresta } from "./floresta";
+import { buildGarganta } from "./garganta";
 import { buildPasso } from "./passo";
 import { buildSalinas } from "./salinas";
 import { buildBrejo } from "./brejo";
@@ -58,9 +60,10 @@ export const VILAS: Partial<Record<Mapa, { la: (x: number, z: number) => boolean
   floresta: { la: (_, z) => z < H.HZ + 20, em: H.FALA_VOLTA, area: "Fala Baixa", chave: "fala", botao: "Acordar em Fala Baixa" },
   salinas: { la: (x, z) => x < 20 && z < S.SZ + 150, em: S.POCO_VOLTA, area: "Poço Doce", chave: "pocodoce", botao: "Acordar em Poço Doce" },
   passo: { la: (_x, z) => z < P0.NZ + 60, em: P0.BRASA_VOLTA, area: "Última Brasa", chave: "brasa", botao: "Acordar em Última Brasa" },
+  garganta: { la: (_x, z) => z > K0.KZ - 20, em: K0.VAU_VOLTA, area: "Vau Seco", chave: "vau", botao: "Acordar em Vau Seco" },
 };
-export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6, altamonte: -7, ferrovale: -8, floresta: -9, salinas: -10, passo: -11 }; // "andar" de cada mapa, pras passagens
-export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA, altamonte: A.PENHORA_VOLTA, ferrovale: G.BOCAFERRO_VOLTA, floresta: H.MARCO_VOLTA, salinas: S.MARE_VOLTA, passo: P0.TRINTA_VOLTA }; // onde se acorda
+export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6, altamonte: -7, ferrovale: -8, floresta: -9, salinas: -10, passo: -11, garganta: -12 }; // "andar" de cada mapa, pras passagens
+export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA, altamonte: A.PENHORA_VOLTA, ferrovale: G.BOCAFERRO_VOLTA, floresta: H.MARCO_VOLTA, salinas: S.MARE_VOLTA, passo: P0.TRINTA_VOLTA, garganta: K0.SOMBRA_VOLTA }; // onde se acorda
 export const TERRAS: Record<Exclude<Mapa, "vale">, Terra> = {
   estrada: { build: buildEstrada, half: E.EHALF, cz: E.EZ, chegada: E.CHEGADA, zones: E.ESTRADA_ZONES, lugarAt: E.lugarAt, povoa: (c) => c.povoaEstrada(), ola: "Você chegou à Estrada Velha (níveis 12 a 20). O Posto da milícia fica logo à frente." },
   morro: { build: buildMorro, half: M.MHALF, cz: M.MZ, chegada: M.CHEGADA_M, zones: M.MORRO_ZONES, lugarAt: M.lugarAt, povoa: (c) => c.povoaMorro(), ola: "Você chegou ao Morro dos Ogros (níveis 16 a 26). O Pouso dos Canteiros fica logo à frente." },
@@ -72,4 +75,5 @@ export const TERRAS: Record<Exclude<Mapa, "vale">, Terra> = {
   floresta: { build: buildFloresta, half: H.HHALF, cz: H.HZ, chegada: H.CHEGADA_H, zones: H.FLORESTA_ZONES, lugarAt: H.lugarAt, povoa: (c) => c.povoaFloresta(), ola: "Você chegou à Floresta Funda (níveis 32 a 40). Marco Zero, a cidade dos medidores, fica logo ao norte, na picada.", breu: 0.12, luz: { sol: "#e8ffc8", k: 1, ceu: 1.02 } },
   salinas: { build: buildSalinas, half: S.SHALF, cz: S.SZ, chegada: S.CHEGADA_S, zones: S.SALINAS_ZONES, lugarAt: S.lugarAt, povoa: (c) => c.povoaSalinas(), ola: "Você chegou às Salinas Mortas (níveis 36 a 44). Maré Baixa, o porto sem mar, fica logo a oeste, na estrada.", luz: { sol: "#fff2e0", k: 0.92, ceu: 0.96 } },
   passo: { build: buildPasso, half: P0.NHALF, cz: P0.NZ, chegada: P0.CHEGADA_N, zones: P0.PASSO_ZONES, lugarAt: P0.lugarAt, povoa: (c) => c.povoaPasso(), ola: "Você chegou à Subida do Passo (níveis 40 a 48). Trinta e Uma, a cidade das fogueiras, fica logo adiante, na estrada.", luz: { sol: "#eef4ff", k: 0.84, ceu: 0.98 } },
+  garganta: { build: buildGarganta, half: K0.KHALF, cz: K0.KZ, chegada: K0.CHEGADA_K, zones: K0.GARGANTA_ZONES, lugarAt: K0.lugarAt, povoa: (c) => c.povoaGarganta(), ola: "Você chegou à Garganta dos Saqueadores (níveis 42 a 50). Sombra Grande, a cidade debaixo do arco, fica logo adiante, na estrada.", luz: { sol: "#fff0d8", k: 0.92, ceu: 0.94 } },
 };
