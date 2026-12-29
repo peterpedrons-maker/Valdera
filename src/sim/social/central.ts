@@ -1,3 +1,4 @@
+import { GRUPO_MIN, MODO } from "../data/grupo";
 import { ITEM_TPL } from "../data/items";
 import { INV_H, INV_W, addItem } from "../inventory";
 import type { InvEntry, ItemInstance } from "../types";
@@ -115,6 +116,13 @@ export class Central {
         return void this.noGrupo(g, `${this.nome(p.id)} agora lidera o grupo.`);
       }
       case "grupo.papel": return PAPEL[p.papel] ? void (eu.f.papel = p.papel) : undefined;
+      case "grupo.modo": {
+        if (!g || g.lider !== id) return "Só o líder escolhe a masmorra.";
+        if (!MODO[p.modo] || g.modo === p.modo) return;
+        if (p.modo === "grupo" && g.membros.length < GRUPO_MIN) return `A masmorra de grupo pede ${GRUPO_MIN} pessoas ou mais.`;
+        g.modo = p.modo;
+        return void this.noGrupo(g, `Masmorra: ${MODO[p.modo][0].toLowerCase()}.`);
+      }
       case "grupo.saque": {
         if (!g || g.lider !== id) return "Só o líder escolhe como dividir o saque.";
         if (!SAQUE[p.saque] || g.saque === p.saque) return;
@@ -313,7 +321,7 @@ export class Central {
     if (this.grupoDe(novo)) return `${this.nome(novo)} já está num grupo.`;
     let g = this.grupoDe(lider);
     if (g && g.membros.length >= GRUPO_MAX) return "O grupo está cheio.";
-    if (!g) (g = { id: this.seq++, lider, membros: [lider], saque: "dado", vez: 0 }), this.grupos.set(g.id, g);
+    if (!g) (g = { id: this.seq++, lider, membros: [lider], saque: "dado", vez: 0, modo: "normal" }), this.grupos.set(g.id, g);
     g.membros.push(novo);
     // a vaga que ele veio preencher sai do quadro; quadro cheio, anúncio fora
     const a = this.anuncios.find((q) => q.dono === g.lider);
@@ -333,6 +341,7 @@ export class Central {
       for (const m of g.membros) this.diz(m, "O grupo se desfez.");
       return void this.grupos.delete(g.id);
     }
+    if (g.modo === "grupo" && g.membros.length < GRUPO_MIN) (g.modo = "normal"), this.noGrupo(g, "Pouca gente pra masmorra de grupo: voltou pra normal.");
     if (g.lider === id) (g.lider = g.membros[0]), this.noGrupo(g, `${this.nome(g.lider)} agora lidera o grupo.`);
   }
   private noGrupo(g: Grupo, texto: string) { for (const m of g.membros) this.avisa(m, { t: "texto", canal: "grupo", texto }); }
@@ -535,7 +544,7 @@ export class Central {
     const g = this.grupoDe(id), gu = this.guildaDe(id), t = this.trocaDe(id), [nv, tem, falta] = nivelGuilda(gu?.xp ?? 0);
     return {
       eu: c.f,
-      grupo: g ? { lider: g.lider, saque: g.saque, membros: g.membros.map((m) => this.f(m)!) } : null,
+      grupo: g ? { lider: g.lider, saque: g.saque, modo: g.modo, membros: g.membros.map((m) => this.f(m)!) } : null,
       amigos: [...c.amigos].flatMap(([k, nota]) => { const f = this.f(k); return f ? [{ ...f, nota, guilda: this.guildaDe(k)?.nome ?? null }] : []; }).sort((a, b) => +b.online - +a.online || a.nome.localeCompare(b.nome)),
       ignorados: [...c.ignora].map((k) => ({ id: k, nome: this.nome(k) })),
       guilda: gu ? { ...gu, nv, falta: [tem, falta], vagas: vagasGuilda(nv), meu: gu.membros.find((m) => m.id === id)!, membros: gu.membros.map((m) => ({ ...m, f: this.f(m.id)! })).sort((a, b) => CARGOS.indexOf(a.cargo) - CARGOS.indexOf(b.cargo) || +b.f.online - +a.f.online || a.f.nome.localeCompare(b.f.nome)) } : null,

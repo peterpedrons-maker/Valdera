@@ -22,7 +22,7 @@ const mundo = (cls: ClassId, via = 0, nv = 50) => {
   return { ch, W };
 };
 const amigo = (x: number, no = true, hp = 1000) => {
-  const veio: Recebido[] = [], q = { hp, max: 1000, caido: hp <= 0 }, a: Aliado = { id: "a" + x, w: { x, z: 0, pos: new V(x) } as never, leva() {}, grupo: () => no, vida: () => q, cura: (k) => { const n = Math.min(q.max - q.hp, k * q.max); q.hp += n; return n; }, recebe: (r) => void veio.push(r), anjo() {}, levanta: (k) => void ((q.hp = k * q.max), (q.caido = false)) };
+  const veio: Recebido[] = [], q = { hp, max: 1000, caido: hp <= 0 }, a: Aliado = { id: "a" + x, w: { x, z: 0, fx: x, fz: 0, t: 1, dur: 0.2, facing: 0, pos: new V(x) } as never, leva() {}, grupo: () => no, vida: () => q, cura: (k) => { const n = Math.min(q.max - q.hp, k * q.max); q.hp += n; return n; }, recebe: (r) => void veio.push(r), anjo() {}, levanta: (k) => void ((q.hp = k * q.max), (q.caido = false)) };
   return { a, veio, q };
 };
 const usa = (W: TileWorld, id: string) => { W.cds = {}, (W.gcd = 0), (W.ch.d.mp = W.ch.stats.mpMax), W.cast(id); for (let i = 0; i < 24; i++) W.update(0.05); };
@@ -71,13 +71,27 @@ ok("Clérigo e Bardo são os que mais ajudam", Math.min(...["clerigo", "bardo"].
     E.chega(50);
     for (const n of gente) { C.pede("eu", { t: "grupo.convida", nome: n }); const id = E.gente.find((b) => b.p.nome === n)!.p.id; C.pede(id, { t: "convite", id: C.visao(id)!.convites[0].id, sim: true }); }
     W.place("lobo", 50, 1, 0, 1); const m = W.mobs[0]; (m.sim.hp = m.sim.stats.hpMax = 1e9), W.attack(m);
-    const veio = new Set<string>(); let meu = 0;
-    for (let i = 0; i < 1200; i++) { ch.d.hp = Math.max(ch.d.hp, ch.stats.hpMax * 0.5), W.update(0.05), E.passa(0.05), C.passa(1e12 + i * 50); for (const e of W.events) { if (e.k === "dmg" && e.who === m.id) meu += e.n; if (e.k === "apoio" && e.em === null) veio.add(e.id); } for (const r of W.apoios.l) veio.add(r.id); W.events.length = 0; }
-    return { meu, veio, E };
+    const veio = new Set<string>(), deles = new Map<string, Set<string>>(); let meu = 0;
+    for (let i = 0; i < 1200; i++) { ch.d.hp = Math.max(ch.d.hp, ch.stats.hpMax * 0.5), W.update(0.05), E.passa(0.05), C.passa(1e12 + i * 50); for (const e of W.events) { if (e.k === "dmg" && e.who === m.id) meu += e.n; if (e.k === "apoio" && e.em === null) veio.add(e.id); } for (const r of W.apoios.l) veio.add(r.id); for (const b of E.gente) for (const r of b.ap.l) deles.set(b.p.id, (deles.get(b.p.id) ?? new Set()).add(r.id)); W.events.length = 0; }
+    return { meu, veio, deles };
   };
   const so = luta([]), com = luta(["Baltasar", "Leôncio", "Ravena", "Duda"]);
   ok("sozinho ninguém ajuda", so.veio.size === 0), ok(`quatro amigos, quatro ajudas (${[...com.veio].join(", ")})`, ["zelo", "hino-lamina", "aguia"].some((k) => com.veio.has(k)) && com.veio.size >= 4);
-  ok(`o seu golpe sai mais forte (${(com.meu / so.meu).toFixed(2)})`, com.meu > so.meu * 1.06 && com.meu < so.meu * 1.8), ok("eles também recebem", com.E.gente.filter((b) => b.ap.l.length > 1).length >= 4);
+  ok(`o seu golpe sai mais forte (${(com.meu / so.meu).toFixed(2)})`, com.meu > so.meu * 1.06 && com.meu < so.meu * 1.8), ok("eles também recebem", [...com.deles.values()].filter((q) => q.size > 1).length >= 4);
+}
+{ // ódio: sozinho nada muda; em grupo o tanque segura, a provocação puxa e quem cai é esquecido
+  const { W } = mundo("guerreiro"); W.place("lobo", 50, 1, 0, 1); const m = W.mobs[0]; (m.sim.hp = m.sim.stats.hpMax = 1e9), W.attack(m);
+  for (let i = 0; i < 40; i++) W.update(0.05); ok("sozinho, é sempre em você", !m.foco && !m.odio);
+  const a = amigo(2), b = amigo(3); let tapa = 0; a.a.leva = () => void tapa++; W.aliados = [a.a, b.a];
+  W.odeia(m, a.a.id, 1e8); for (let i = 0; i < 120; i++) W.update(0.05); ok("vai em quem irritou mais, e bate nele", m.foco?.id === a.a.id && tapa > 0);
+  W.provoca(m, "", 3); ok("provocar puxa na hora", !m.foco), W.update(0.05), ok("e segura", !m.foco);
+  (m.preso = 0), W.odeia(m, b.a.id, 1e9), W.update(0.05), ok("troca quando o outro passa com folga", m.foco?.id === b.a.id);
+  (b.q.caido = true), W.update(0.05), ok("larga quem caiu", m.foco?.id !== b.a.id);
+}
+{ // masmorra de grupo: cresce, encolhe de volta igual, e só lá dentro
+  const { W } = mundo("guerreiro"); W.place("dona-cinza", 48, 5, 0, 1); const m = W.mobs[0], hp = m.sim.stats.hpMax, atk = m.sim.stats.atk;
+  W.poeGrupo(5), ok("com cinco, aguenta e bate mais", m.sim.stats.hpMax > hp * 2 && m.sim.stats.atk > atk * 2), W.poeGrupo(3), ok("com três, menos", m.sim.stats.hpMax < hp * 2);
+  W.poeGrupo(0), ok("sem grupo, igual a antes", Math.abs(m.sim.stats.hpMax - hp) <= 2 && Math.abs(m.sim.stats.atk - atk) < 1e-6 * atk);
 }
 void PATHS;
 console.log(`Reforços de grupo: ${provas} provas${falhas ? `, ${falhas} FALHAS` : ", todas certas"}.`);

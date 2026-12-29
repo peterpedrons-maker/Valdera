@@ -115,6 +115,8 @@ export class Social {
     this.C.passa(Date.now());
     if ((this.t -= dt) <= 0) (this.t = 0.2), this.C.atualiza(EU, this.ficha());
     if (this.ensaio.ativo) this.ensaio.passa(dt);
+    const g = this.visao.grupo; // o seu papel e a masmorra escolhida mudam as regras da luta
+    (this.g.W.tanque = !!g && this.visao.eu.papel === "tanque"), this.g.W.poeGrupo(g?.modo === "grupo" ? g.membros.length : 0);
   }
   desenha(dt: number, naVista: (x: number, z: number) => boolean) {
     const grupo = this.visao.grupo?.membros;
@@ -133,7 +135,7 @@ export class Social {
   // onde está o corpo de alguém, se está desenhado
   corpo(id: string): THREE.Vector3 | null {
     const o = this.vistos.get(id);
-    return o?.h.rig.group.visible ? (o.b.w.pos as THREE.Vector3) : null;
+    return o?.h.rig.group.visible ? new THREE.Vector3(o.b.w.pos.x, o.b.w.pos.y, o.b.w.pos.z) : null; // a posição do ensaio é só números
   }
   // clicou num jogador. Se é do grupo, a cura e a guarda passam a ir pra ele
   escolhe(id: string | null) {

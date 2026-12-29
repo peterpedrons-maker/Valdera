@@ -2,7 +2,7 @@ import type { Aparencia } from "../data/aparencia";
 import { Character, type CharacterData } from "../character";
 import { ITEM_TPL } from "../data/items";
 import { fighter } from "../prova";
-import { cheb, type Mob, type TileWorld, type Walker } from "../tiles";
+import { ODIO_TANQUE, cheb, type Mob, type TileWorld, type Walker } from "../tiles";
 import { Apoios, monta, type Recebido } from "../apoio";
 import { APOIO, APOIO_LONGE } from "../data/apoio";
 import { SKILL, skillVal } from "../data/skills";
@@ -78,6 +78,8 @@ export class Ensaio {
     return [x, z];
   }
   private sim(id: string, tipo: string) { const q = this.C.visao(id)?.convites.find((k) => k.tipo === tipo); if (q) this.C.pede(id, { t: "convite", id: q.id, sim: true }); }
+  // quem está de tanque no grupo
+  private segura(b: Boneco) { return this.C.contas.get(b.p.id)?.f.papel === "tanque"; }
   private junto(b: Boneco) { return !!this.C.grupoDe(this.eu)?.membros.includes(b.p.id); }
   // ------------------------------------------------------------------ os reforços de grupo (sim/data/apoio.ts), com as habilidades que a classe tem de verdade
   private entra(b: Boneco, k: number) { const s = b.ch.stats, n = Math.max(0, Math.min(s.hpMax - b.d.hp, s.hpMax * k)); b.d.hp += n; return Math.round(n); }
@@ -139,11 +141,16 @@ export class Ensaio {
         W.andaOutro(b.w, dt, 1);
         continue;
       }
-      const luta = junto && !!alvo && !W.me.dead && (W.combatT > 0 || alvo.angry || alvo === W.target);
+      const luta = junto && !!alvo && (W.combatT > 0 || alvo.angry || alvo === W.target);
       b.luta = luta;
       const volta = b.ap.passa(dt);
-      if (volta) this.entra(b, volta);
+      if (volta) W.odeiaCura(b.p.id, this.entra(b, volta) * 0.5);
       this.corpo(b);
+      // o tanque chama pra ele quem estiver batendo nos outros
+      if (luta && this.segura(b) && !b.rec.provoca && cheb(b.w.x, b.w.z, alvo!.x, alvo!.z) <= 6) {
+        const l = W.mobs.filter((m) => m.angry && m.sim.state !== "dead" && m.foco?.id !== b.p.id && cheb(m.x, m.z, b.w.x, b.w.z) <= 6);
+        if (l.length) { for (const m of l) W.provoca(m, b.p.id, 4); (b.rec.provoca = 9), (b.golpe = 0.5); if (Math.random() < 0.3) this.diz(b, "Vem pra cá!"); }
+      }
       if (junto) this.apoia(b, luta, dt);
       else if (b.ap.l.length) b.ap.zera();
       d.hp = Math.min(s.hpMax, d.hp + s.hpMax * (luta ? 0.004 : 0.05) * dt), (d.mp = Math.min(s.mpMax, d.mp + s.mpMax * (luta ? 0.02 : 0.08) * dt));
@@ -164,20 +171,20 @@ export class Ensaio {
         W.face(b.w, alvo!.x, alvo!.z);
         if (b.bate <= 0) {
           b.bate = b.ch.arm.time / (1 + s.atkSpd / 100 + b.ap.v("velocidade")), (b.golpe = 0.5);
-          W.bateAliado(alvo!, { ...s, critRate: s.critRate + b.ap.v("critico") * 100, critDmg: s.critDmg + b.ap.v("critdano") * 100 }, (PAPEL_DE[b.p.cls] === "atacante" ? 0.9 : 0.55) * (1 + b.ap.v("dano")));
+          W.bateAliado(alvo!, { ...s, critRate: s.critRate + b.ap.v("critico") * 100, critDmg: s.critDmg + b.ap.v("critdano") * 100 }, (PAPEL_DE[b.p.cls] === "atacante" ? 0.9 : 0.55) * (1 + b.ap.v("dano")), b.p.id, this.segura(b) ? ODIO_TANQUE : 1);
         }
       }
-      if (junto && b.p.cls === "clerigo" && b.cura <= 0 && !W.me.dead) this.cura(b, g!.membros);
-      this.C.atualiza(b.p.id, { hp: Math.ceil(d.hp), mp: Math.floor(d.mp), x: b.w.x, z: b.w.z });
+      if (junto && b.p.cls === "clerigo" && b.cura <= 0) this.cura(b, g!.membros);
+      this.C.atualiza(b.p.id, { hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), x: b.w.x, z: b.w.z });
     }
   }
   // cura quem está pior, se alguém está mal
   private cura(b: Boneco, membros: string[]) {
-    const eu = this.W.ch, l: { k: number; faz: () => void }[] = [{ k: eu.d.hp / eu.stats.hpMax, faz: () => this.W.heal(0.2, true) }];
+    const eu = this.W.ch, l: { k: number; faz: () => void }[] = this.W.me.dead ? [] : [{ k: eu.d.hp / eu.stats.hpMax, faz: () => this.W.heal(0.2, true) }];
     for (const q of this.gente) if (membros.includes(q.p.id) && !q.caido) l.push({ k: q.d.hp / q.ch.stats.hpMax, faz: () => void (q.d.hp = Math.min(q.ch.stats.hpMax, q.d.hp + q.ch.stats.hpMax * 0.25)) });
     const [pior] = l.sort((x, y) => x.k - y.k);
     if (pior.k > 0.68 || b.d.mp < b.ch.stats.mpMax * 0.07) return;
-    pior.faz(), (b.d.mp -= b.ch.stats.mpMax * 0.07), (b.cura = 2.4), (b.golpe = 0.5);
+    pior.faz(), this.W.odeiaCura(b.p.id, b.ch.stats.hpMax * 0.2), (b.d.mp -= b.ch.stats.mpMax * 0.07), (b.cura = 2.4), (b.golpe = 0.5);
   }
   private leva(b: Boneco, m: Mob, power: number) {
     if (b.caido || !this.C.grupoDe(this.eu)?.membros.includes(b.p.id)) return;

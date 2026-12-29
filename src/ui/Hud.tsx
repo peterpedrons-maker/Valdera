@@ -72,6 +72,7 @@ export function Target({ game, hud }: P) {
         <Bar kind="foe" now={t.hp} max={t.hpMax}>{t.hp.toLocaleString("pt-BR")} / {t.hpMax.toLocaleString("pt-BR")}</Bar>
         {t.brechas !== null && <Brechas n={t.brechas} />}
         {t.elem && <Elem e={t.elem} />}
+        {t.em && <small className={`batendo${t.em === "você" ? " voce" : ""}`}>batendo em {t.em}</small>}
       </div>
       <button className="x" aria-label="Largar o alvo" onClick={() => game.dropTarget()} />
     </div>
@@ -281,7 +282,7 @@ export function Luta({ game, q }: { game: P["game"]; q: NonNullable<Hud["luta"]>
     <div className={`luta${q.alvo ? " alvo" : ""}${q.furia ? " furia" : ""}${q.fechado ? " fechado" : ""}`} onClick={() => game.selectMob(q.id)}>
       <Face id={q.kind} />
       <div>
-        <strong>{q.name} <em>nível {q.level}</em></strong>
+        <strong>{q.name} <em>nível {q.level}</em>{q.em && <small className={`batendo${q.em === "você" ? " voce" : ""}`}>batendo em {q.em}</small>}</strong>
         <Bar kind="foe" now={q.hp} max={q.hpMax}>{q.fechado ? "Fechado" : <>{q.hp.toLocaleString("pt-BR")} / {q.hpMax.toLocaleString("pt-BR")} <b>{Math.ceil(k * 100)}%</b></>}</Bar>
         {q.esc !== null && <u className="esc" style={{ width: `calc((100% - 14px) * ${q.esc})` }} />}
         {q.fases.map((f) => <s key={f} className={k < f ? "foi" : ""} style={{ left: `calc(7px + (100% - 14px) * ${f})` }} />)}

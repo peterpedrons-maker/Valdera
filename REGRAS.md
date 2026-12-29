@@ -741,6 +741,33 @@ Toda habilidade nova passa por esta tabela. Se servisse igual em outra classe, e
 | **Bardo** | Começa a música antes da luta | Troca de canção na hora certa | Ficar em silêncio |
 | **Ladino** | Escolhe um, crava a adaga de longe e espera no canto | Um inimigo por vez, pelas costas, some e volta | Rodopiar, encarar o bando |
 
+### Reforços de grupo (`src/sim/data/apoio.ts`)
+Todo caminho de toda classe tem pelo menos um reforço que chega no grupo até o nível 20. Alcance: 10 quadrados. Sozinho, nada muda.
+
+| Classe | O que dá | Habilidades |
+|---|---|---|
+| Guerreiro | Dano por pouco tempo, defesa na hora ruim | Grito de Guerra, Muralha (30%) |
+| Paladino | Defesa, ou luz na arma de todos | Bênção da Guarda, Lâmina Acesa, Voto de Coragem, Bênção da Coragem |
+| Caçador | Crítico, ou tira o grupo da vista | Olho de Águia, Sumiço |
+| Bárbaro | Velocidade e vida máxima | Fúria, Pele de Urso |
+| Mago | Mana | Foco Elemental, Familiar Arcano, Clareza |
+| Ladino | Dano crítico, ou veneno emprestado | Sangue-Frio, Lâmina Verde |
+| **Clérigo** | Véu, vida, dano, limpeza | Véu de Luz, Vela Acesa, Clamor, Zelo, Lavar a Alma |
+| **Bardo** | Quase tudo: ataque, crítico, velocidade, defesa, vida | Refrão, Toque de Avançar e os três hinos |
+
+- Do mesmo tipo, vale só o mais forte que veio de fora; a mesma habilidade nunca conta duas vezes. A vida que volta soma. É isso que segura o balanço.
+- Alento, Luz Curativa e Anjo da Guarda vão pra quem está pior (você incluído) ou pro amigo escolhido no quadro do grupo. Poço e chuva curam quem do grupo estiver em cima.
+- Reviver, de pé, levanta um amigo caído a até 4 quadrados. Continua sendo só do Clérigo.
+
+### Em quem o monstro bate (`odeia`, `provoca`, `escolhe` em `tiles.ts`)
+Cada ponto de dano irrita um ponto; quem está de **tanque** irrita cinco vezes mais, e a cura irrita metade, dividida entre os que estão brigando. O monstro só troca de alvo se o outro passar
+20% de quem ele já está batendo, e nunca no meio de um golpe. Provocar põe você na frente na hora. A barra do alvo diz em quem ele está batendo.
+
+### Masmorra de grupo (`src/sim/data/grupo.ts`)
+A masmorra de sempre continua feita pra um. Com três ou mais, o líder liga a versão de grupo na janela Social. O chefe fica com metade da vida normal vezes o número de pessoas e bate 2,6 a 2,9 vezes mais forte; o golpe
+avisado no chão cresce menos (62% disso), porque pega qualquer um. Rende mais experiência, e o chefe larga em dobro. Medido com robôs em três chefes (Cunha, Quadrado e Dona Cinza, três lutas cada): tanque e cura vencem 9 de 9
+com cinco pessoas e 9 de 9 com três, em 4 a 5 minutos; sem cura, 0 de 9; sem tanque, 3 de 9.
+
 ## 10c. Clérigo
 
 Báculo, ou livro aberto numa mão e sineta na outra. O golpe automático alcança 5 quadrados, também **só parado**. Bate menos que os outros e
@@ -749,7 +776,7 @@ aguenta mais que qualquer um que luta de longe.
 - **Bate com o ataque mágico**, como o Mago, com arma mais fraca: `14 + 4 × nível` no báculo, contra `16 + 4,5 × nível` no cajado.
 - **As curas gastam muita mana de propósito.** É o que ele precisa administrar: numa luta longa contra cinco, a mana chega perto de acabar.
 - **Armadura de tecido:** as mesmas peças do Mago, que nele ganham outro corte (hábito, estola, mitra). O item é o mesmo, então serve pros dois.
-- **Reviver:** ninguém mais tem. Enquanto o jogo não tem grupo, levanta o próprio Clérigo, no lugar em que caiu e sem perder
+- **Reviver:** ninguém mais tem. De pé, levanta um amigo do grupo caído por perto. Caído, levanta o próprio Clérigo, no lugar em que caiu e sem perder
   experiência, uma vez a cada 10 minutos. O botão aparece na janela de quando se cai.
 - **Curas passam do limite:** com Transbordar, o que sobra da cura vira véu.
 
@@ -826,7 +853,7 @@ Alaúde, ou flauta. O golpe automático alcança 5 quadrados, também **só para
 - **A que sai ainda ecoa por 5 segundos.** Quem troca na hora certa soma as duas. Trocar quase não quebra o ritmo: prende por 0,4 s, não por 1 s, e
   todas as canções esperam 6 s até a próxima troca.
 - **Em luta, a canção gasta 1% da mana por segundo.** Fora de luta não gasta nada. Sem mana, ela para.
-- **Enquanto não existe grupo**, a canção reforça só o próprio Bardo. Com grupo, vai valer pra todo mundo em volta.
+- A canção vale pro grupo inteiro, a até 10 quadrados, enquanto toca.
 - **Bate com o ataque mágico:** `15 + 4,25 × nível` no alaúde, `13 + 3,9 × nível` na flauta: entre o Clérigo e o Mago.
 - **Armadura de couro:** as mesmas peças da Caçadora, que nele ganham outro corte (gibão, manga bufante, meia-capa, chapéu de pluma).
 

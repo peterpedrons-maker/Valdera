@@ -8,6 +8,7 @@ import {
 } from "@/sim/social/regras";
 import type { Brasao as B, Cargo, Ficha, Lado, Papel, Saque } from "@/sim/social/tipos";
 import type { EquipSlot, ItemInstance } from "@/sim/types";
+import { GRUPO_MIN, MODO, type ModoMasmorra } from "@/sim/data/grupo";
 import { sfx } from "@/game/audio";
 import type { Game, Hud } from "@/game/Game";
 import { Brasao } from "./Brasao";
@@ -65,6 +66,8 @@ export const PapelIcone = ({ p }: { p: Papel }) => (
     {p === "tanque" ? <path d="M12 2l8 3v6c0 5.500-3.400 9.300-8 11c-4.600-1.700-8-5.500-8-11V5z" /> : p === "suporte" ? <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /> : <path d="M20 2l-1 5L9.500 16.500l2 2l-1.700 1.700l-3-3L3.500 20.500l-1.200-1.200l3.300-3.300l-3-3L4.300 11.300l2 2L16 3z" />}
   </svg>
 );
+// o que falta pra tríade
+const falta = (l: Ficha[]) => { const t = l.some((m) => m.papel === "tanque"), s = l.some((m) => m.papel === "suporte"); return t && s ? "" : `Falta ${!t && !s ? "quem segure e quem cure" : t ? "quem cure" : "quem segure"}. Do jeito que está, o grupo não aguenta um chefe.`; };
 function GrupoAba({ game, hud }: P) {
   const { grupo: g, eu } = hud.social, lidero = !g || g.lider === eu.id;
   return (
@@ -72,6 +75,9 @@ function GrupoAba({ game, hud }: P) {
       <div className="linha"><Papeis v={eu.papel} onPick={(papel) => game.pedeSocial({ t: "grupo.papel", papel })} />{lidero && <Campo rotulo="Nome do jogador" botao="Convidar" onOk={(nome) => game.pedeSocial({ t: "grupo.convida", nome })} />}</div>
       {!g ? <p className="vazio">Você está sozinho. Convide alguém pelo nome, clique num jogador no mundo ou veja o quadro em Procurar grupo.</p> : (
         <>
+          <div className="linha modo-masmorra"><span>Masmorra</span>{(Object.keys(MODO) as ModoMasmorra[]).map((q) => <button key={q} type="button" className={g.modo === q ? "on" : ""} aria-pressed={g.modo === q} disabled={!lidero || (q === "grupo" && g.membros.length < GRUPO_MIN)} onClick={() => (sfx.click(), game.pedeSocial({ t: "grupo.modo", modo: q }))}>{MODO[q][0]}</button>)}</div>
+          <p className="dim">{MODO[g.membros.length < GRUPO_MIN ? "normal" : g.modo][1]}{g.membros.length < GRUPO_MIN && ` Com ${GRUPO_MIN} ou mais, o líder pode ligar a masmorra de grupo.`}</p>
+          {g.modo === "grupo" && falta(g.membros) && <p className="falta">{falta(g.membros)}</p>}
           <ul className="gente">
             {g.membros.map((m) => (
               <li key={m.id}>
@@ -249,7 +255,7 @@ export function PainelGrupo({ game, hud }: P) {
         <button key={m.id} className={`${m.hp <= 0 ? "caido" : ""}${hud.alvoJog === m.id ? " on" : ""}`} onClick={() => game.social.escolhe(hud.alvoJog === m.id ? null : m.id)} aria-label={`${m.nome}, ${Math.round((m.hp / m.hpMax) * 100)}% de vida`}>
           <Rosto f={m} />
           <span><strong><PapelIcone p={m.papel} />{m.nome}{m.id === g.lider && <i className="coroa">♛</i>}</strong>
-            <i className="b hp"><u style={{ width: `${(m.hp / m.hpMax) * 100}%` }} /><s>{m.hp <= 0 ? "Caído" : mil(m.hp)}</s></i><i className="b mp"><u style={{ width: `${(m.mp / m.mpMax) * 100}%` }} /></i></span>
+            <i className="b hp"><u style={{ width: `${Math.min(100, (m.hp / m.hpMax) * 100)}%` }} /><s>{m.hp <= 0 ? "Caído" : mil(m.hp)}</s></i><i className="b mp"><u style={{ width: `${(m.mp / m.mpMax) * 100}%` }} /></i></span>
         </button>
       ))}
     </div>

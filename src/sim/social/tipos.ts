@@ -1,3 +1,4 @@
+import type { ModoMasmorra } from "../data/grupo";
 import type { Aparencia } from "../data/aparencia";
 import type { ClassId, EquipSlot, InvEntry, ItemInstance } from "../types";
 
@@ -32,7 +33,7 @@ export interface Bolsa { d: { gold: number; inv: InvEntry[] }; uid(): string }
 export interface Convite { id: number; tipo: "grupo" | "guilda" | "amigo" | "troca" | "pedido"; de: string; nome: string; texto: string; ate: number; total: number; guilda?: string }
 export interface Membro { id: string; cargo: Cargo; doou: number; entrou: number; pct: number }
 export interface Guilda { id: string; nome: string; sigla: string; brasao: Brasao; recado: string; xp: number; membros: Membro[]; livro: { q: number; texto: string }[] }
-export interface Grupo { id: number; lider: string; membros: string[]; saque: Saque; vez: number }
+export interface Grupo { id: number; lider: string; membros: string[]; saque: Saque; vez: number; modo: ModoMasmorra }
 export interface Anuncio { id: number; dono: string; alvo: string; nota: string; quer: Record<Papel, number>; ate: number }
 export interface Lado { ouro: number; itens: ItemInstance[]; travou: boolean; confirmou: boolean }
 export interface Troca { id: number; a: string; b: string; lados: Record<string, Lado>; mexeu: number }
@@ -42,7 +43,7 @@ export interface Sorteio { id: number; item: ItemInstance; ate: number; total: n
 export type Pedido =
   | { t: "grupo.convida"; nome: string }
   | { t: "grupo.sai" } | { t: "grupo.expulsa" | "grupo.lider"; id: string }
-  | { t: "grupo.papel"; papel: Papel } | { t: "grupo.saque"; saque: Saque }
+  | { t: "grupo.papel"; papel: Papel } | { t: "grupo.saque"; saque: Saque } | { t: "grupo.modo"; modo: ModoMasmorra }
   | { t: "anuncio.poe"; alvo: string; nota: string; quer: Record<Papel, number> } | { t: "anuncio.tira" } | { t: "anuncio.pede"; id: number }
   | { t: "convite"; id: number; sim: boolean }
   | { t: "amigo.pede"; nome: string } | { t: "amigo.tira"; id: string } | { t: "amigo.nota"; id: string; nota: string } | { t: "ignora"; nome: string; sim: boolean }
@@ -62,7 +63,7 @@ export type Aviso =
 // tudo o que a janela de um jogador precisa mostrar
 export interface Visao {
   eu: Ficha;
-  grupo: { lider: string; saque: Saque; membros: Ficha[] } | null;
+  grupo: { lider: string; saque: Saque; modo: ModoMasmorra; membros: Ficha[] } | null;
   amigos: (Ficha & { nota: string; guilda: string | null })[];
   ignorados: { id: string; nome: string }[];
   guilda: (Omit<Guilda, "membros"> & { nv: number; falta: [number, number]; vagas: number; membros: (Membro & { f: Ficha })[]; meu: Membro }) | null;

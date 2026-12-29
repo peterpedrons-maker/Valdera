@@ -134,7 +134,7 @@ export interface Hud {
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" | "outro" | "grupo" | OficioId }[];
-  target: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
+  target: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
   mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
@@ -142,7 +142,7 @@ export interface Hud {
   quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; giver: string; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number } | null;
-  luta: { id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
+  luta: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
   emote: { text: string; k: number } | null; // o que o chefe está fazendo, no alto da tela (nunca o que o jogador deve fazer)
   warn: string;
   version: number;
@@ -998,13 +998,17 @@ export class Game {
     if (this.log.length > 120) this.log.shift();
   }
   /** o chefe da vez: o que está marcado, ou o mais perto que já entrou na briga (mesmo que o alvo seja um ajudante) */
+  // em quem o monstro está batendo; só interessa em grupo
+  private batendo(m: Mob): string | null {
+    return this.social.visao.grupo && m.angry ? (m.foco ? this.social.C.contas.get(m.foco.id)?.f.nome ?? null : "você") : null;
+  }
   private luta(): Hud["luta"] {
     const W = this.world, me = W.me, d = (m: Mob) => cheb(m.x, m.z, me.x, me.z), vivo = (m: Mob | null) => !!m && !!m.sim.tpl.boss && m.sim.hp > 0 && (!m.sim.hide || W.mecBoss?.m === m);
     const m = vivo(W.target) ? W.target! : W.mobs.filter((q) => vivo(q) && q.angry && d(q) < 18).sort((a, b) => d(a) - d(b))[0];
     if (!m) return null;
     const s = m.sim, t = s.tpl;
     const v = W.mecBoss?.m === m ? W.mecBoss : null;
-    return { id: m.id, kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.ch.d.cls === "ladino" ? m.brecha ?? 0 : null, elem: m.elem ?? null, golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
+    return { id: m.id, em: this.batendo(m), kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.ch.d.cls === "ladino" ? m.brecha ?? 0 : null, elem: m.elem ?? null, golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
   }
   // como nos MMOs antigos: a mensagem conta o que ELE faz, e quem luta descobre o que fazer
   private conta(text: string) {
@@ -2213,7 +2217,7 @@ export class Game {
         const q = this.questState(n.id);
         return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
       }), ...this.social.outros.map((o) => ({ x: o.x, z: o.z, k: (o.grupo ? "grupo" : "outro") as "grupo" }))],
-      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.ch.d.cls === "ladino" ? W.target.brecha ?? 0 : null, elem: W.target.elem ?? null },
+      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.ch.d.cls === "ladino" ? W.target.brecha ?? 0 : null, elem: W.target.elem ?? null, em: this.batendo(W.target) },
       toasts: [...this.toasts],
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },

@@ -36,9 +36,11 @@ function mundo(semente = 5) {
   const x = C.reparte("Ana", 1000, 45); ok("XP repartido", x.length === 5 && x.every((q) => q.xp === 1000 * parteXp(5)));
   C.atualiza("Eli", { x: 400 }), ok("quem está longe não ganha", C.reparte("Ana", 1000, 45).length === 4), C.atualiza("Eli", { x: 0 });
   C.atualiza("Dora", { nv: 10 }), ok("quem está muito abaixo não é carregado", !C.reparte("Ana", 1000, 45).some((q) => q.id === "Dora"));
+  ok("só o líder escolhe a masmorra", pede("Bento", { t: "grupo.modo", modo: "grupo" }).includes("líder")), pede("Ana", { t: "grupo.modo", modo: "grupo" }), ok("masmorra de grupo ligada", C.visao("Bento")!.grupo?.modo === "grupo");
   pede("Ana", { t: "grupo.sai" }), ok("a liderança passa", C.visao("Bento")!.grupo?.lider === "Bento");
   pede("Bento", { t: "grupo.saque", saque: "rodizio" }); ok("rodízio dá a volta", new Set([0, 1, 2, 3].map(() => C.vez("Bento"))).size === 4);
   for (const q of ["Caio", "Dora"]) pede("Bento", { t: "grupo.expulsa", id: q }); pede("Eli", { t: "grupo.sai" }), ok("sozinho não é grupo", !C.visao("Bento")!.grupo);
+  pede("Bento", { t: "grupo.convida", nome: "Caio" }), aceita("Caio"), ok("dois não fazem masmorra de grupo", pede("Bento", { t: "grupo.modo", modo: "grupo" }).includes("3 pessoas")), pede("Caio", { t: "grupo.sai" });
   pede("Ana", { t: "grupo.convida", nome: "Bento" }), anda(31), ok("convite vence", !C.visao("Bento")!.convites.length);
 }
 { // procurar grupo
