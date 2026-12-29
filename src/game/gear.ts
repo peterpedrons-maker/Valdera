@@ -1,3 +1,4 @@
+import type { Cabelo, Marca } from "../sim/data/aparencia";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ROUPAS_INIMIGOS } from "./gear-inimigos";
@@ -44,12 +45,15 @@ export const RARITY_LEVEL: Record<Rarity, number> = { comum: 1, raro: 20, épico
 export interface Appearance {
   female: boolean;
   skin: string;
-  hair: "swept" | "wild" | "braid" | "short" | "medio" | "calvo" | "none";
+  hair: Cabelo;
   hair1: string;
   hair2: string;
   beard: "short" | "big" | "long" | "none" | "cavanhaque";
   shirt: string; // roupa de baixo (aparece onde nenhuma peça cobre)
   pants: string;
+  olho?: string; // cor da íris; sem ela, sai das outras cores
+  rosto?: number; // ROSTOS de sim/data/aparencia.ts
+  marca?: Marca;
   dye?: Record<string, string>; // troca de cor das peças (inimigos): cor original → cor nova
 }
 
@@ -255,20 +259,22 @@ function buildHead(c: Ctx) {
   const { a, fem } = c;
   const s = a.skin;
   const H = (x: number, y: number, z: number) => P("head", x, y, z);
-  const f = fem ? 0.95 : 1;
+  const f = fem ? 0.95 : 1, R = a.rosto ?? 0;
+  // formas de rosto: queixo (largura, altura), bochecha e nariz (largura, comprimento)
+  const [qx, qy, bo, nx, ny] = [[1, 1, 1, 1, 1], [0.78, 1.06, 0.86, 0.78, 1], [1.2, 0.98, 1.16, 1.3, 0.95], [1.02, 1.16, 0.74, 1.02, 1.32]][R] ?? [1, 1, 1, 1, 1];
   // cabeça de desenho animado: crânio redondo, bochecha cheia, queixo marcado, nariz de uma
   // forma só; o resto (olho, sobrancelha, boca) é pintura
   c.head.push(
     ell(H(0, 0.165, -0.01), [0.11 * f, 0.114, 0.122], s, 0.03),
     ell(H(0, 0.1, 0.02), [(fem ? 0.09 : 0.094) * f, 0.096, 0.094], s, 0.05),
-    fem ? ell(H(0, 0.04, 0.048), [0.046, 0.034, 0.05], s, 0.06) : box(H(0, 0.042, 0.034), [a.beard === "none" ? 0.062 : 0.069, 0.036, 0.058], s, 0.034, [0.12, 0, 0], 0.05),
+    fem ? ell(H(0, 0.04, 0.048), [0.046 * qx, 0.034 * qy, 0.05], s, 0.06) : box(H(0, 0.042, 0.034), [(a.beard === "none" ? 0.062 : 0.069) * qx, 0.036 * qy, 0.058], s, 0.034, [0.12, 0, 0], 0.05),
     ell(H(0, 0.016, 0.082), fem ? [0.018, 0.015, 0.016] : [0.034, 0.022, 0.022], s, 0.04),
-    cone(H(0, fem ? 0.12 : 0.132, 0.108), H(0, 0.093, fem ? 0.127 : 0.134), fem ? 0.008 : 0.01, fem ? 0.009 : 0.0165, s, 0.022),
-    ell(H(0, 0.088, fem ? 0.126 : 0.132), [fem ? 0.0125 : 0.0225, fem ? 0.0105 : 0.0155, fem ? 0.012 : 0.0145], s, 0.014),
+    cone(H(0, fem ? 0.12 : 0.132, 0.108), H(0, 0.093, fem ? 0.127 : 0.134), (fem ? 0.008 : 0.01) * nx, (fem ? 0.009 : 0.0165) * nx, s, 0.022),
+    ell(H(0, 0.088, fem ? 0.126 : 0.132), [(fem ? 0.0125 : 0.0225) * nx, fem ? 0.0105 : 0.0155, (fem ? 0.012 : 0.0145) * ny], s, 0.014),
   );
   for (const q of [1, -1])
     c.head.push(
-      ell(H(q * 0.056 * f, 0.086, 0.07), [0.032, 0.026, 0.03], s, 0.045),
+      ell(H(q * 0.056 * f * (0.9 + 0.1 * bo), R === 3 ? 0.096 : 0.086, 0.07), [0.032 * bo, R === 3 ? 0.017 : 0.026, 0.03], s, R === 3 ? 0.024 : 0.045),
       ell(H(q * 0.108 * f, 0.112, -0.004), [0.017, 0.036, 0.024], s, 0.012),
       carve(ell(H(q * 0.0415, 0.127, 0.13), [0.028, 0.018, 0.022], s), 0.024),
       carve(ell(H(q * 0.123 * f, 0.114, 0.002), [0.008, 0.02, 0.012], s), 0.006),
@@ -399,6 +405,61 @@ function buildHair(c: Ctx) {
       lock(O, [q * 0.1, 0.17, 0.0], [q * 0.108, 0.12, -0.055], [q * 0.028, 0.09, -0.125], 0.036, d, 0.5);
     }
     lock(O, [0, 0.272, 0.0], [0, 0.262, -0.09], [0, 0.13, -0.146], 0.03, h, 0.5);
+  } else if (a.hair === "longo") {
+    // repartido no meio, liso, até o meio das costas
+    for (const q of [1, -1]) {
+      lock(O, [q * 0.006, 0.264, 0.07], [q * 0.1, 0.238, 0.074], [q * 0.113, 0.07, 0.052], 0.026, l, 0.3);
+      lock(O, [q * 0.006, 0.27, 0.04], [q * 0.12, 0.21, 0.03], [q * 0.119, -0.02, 0.012], 0.034, h, 0.2);
+      lock(O, [q * 0.008, 0.27, 0.0], [q * 0.13, 0.18, -0.02], [q * 0.112, -0.1, -0.05], 0.042, l, 0.14);
+      lock(O, [q * 0.012, 0.264, -0.04], [q * 0.116, 0.16, -0.08], [q * 0.088, -0.15, -0.098], 0.046, h, 0.12);
+      lock(O, [q * 0.03, 0.25, -0.08], [q * 0.066, 0.12, -0.142], [q * 0.044, -0.18, -0.122], 0.046, d, 0.1);
+    }
+    lock(O, [0, 0.262, -0.07], [0, 0.12, -0.156], [0, -0.2, -0.128], 0.046, h, 0.1);
+  } else if (a.hair === "rabo" || a.hair === "coque" || a.hair === "trancas") {
+    // tudo puxado pra trás; a franja é que muda a cara de cada um
+    const alto = a.hair === "rabo" ? 0.215 : a.hair === "coque" ? 0.235 : 0.14, fim: V = [0.03, alto, a.hair === "trancas" ? -0.12 : -0.118];
+    for (const q of [1, -1]) {
+      lock(O, [q * 0.02, 0.25, 0.082], [q * 0.062, 0.284, 0.03], [q * fim[0] * 0.5, fim[1] + 0.02, fim[2]], 0.034, l, 0.5);
+      lock(O, [q * 0.062, 0.232, 0.076], [q * 0.108, 0.244, 0.0], [q * fim[0], fim[1], fim[2]], 0.034, h, 0.5);
+      lock(O, [q * 0.094, 0.196, 0.05], [q * 0.124, 0.18, -0.03], [q * fim[0], fim[1] - 0.02, fim[2]], 0.034, l, 0.5);
+      lock(O, [q * 0.1, 0.15, 0.004], [q * 0.114, 0.12, -0.06], [q * fim[0] * 0.8, fim[1] - 0.04, fim[2]], 0.034, d, 0.5);
+      lock(O, [q * 0.094, 0.2, 0.056], [q * 0.112, 0.14, 0.058], [q * 0.094, a.hair === "trancas" ? 0.09 : 0.045, 0.064], 0.0115, l, 0.08);
+    }
+    lock(O, [0, 0.264, 0.07], [0, 0.29, 0.0], [0, fim[1] + 0.01, fim[2]], 0.034, h, 0.5);
+    if (a.hair === "coque") {
+      O.push(ell(P("head", 0, 0.268, -0.092), [0.058, 0.052, 0.056], h, 0.006), ring(P("head", 0, 0.236, -0.078), 0.046, 0.01, SCARF, 0.003));
+      for (let i = 0; i < 6; i++) { const w = (i / 6) * Math.PI * 2; lock(O, [Math.cos(w) * 0.05, 0.25 + Math.sin(w) * 0.03, -0.092 + Math.sin(w) * 0.034], [Math.cos(w + 0.8) * 0.062, 0.29, -0.092 + Math.sin(w + 0.8) * 0.05], [Math.cos(w + 1.9) * 0.02, 0.314, -0.096], 0.02, T[i % 4], 0.3); }
+      lock(O, [0.03, 0.252, 0.08], [-0.03, 0.246, 0.11], [-0.086, 0.176, 0.09], 0.02, l);
+    } else if (a.hair === "rabo") {
+      O.push(ring(P("head", 0, 0.206, -0.126), 0.026, 0.012, SCARF, 0.003));
+      lock(O, [0.028, 0.25, 0.08], [-0.034, 0.25, 0.112], [-0.09, 0.168, 0.088], 0.021, l);
+      lock(O, [0.034, 0.25, 0.08], [0.074, 0.24, 0.096], [0.098, 0.17, 0.076], 0.016, h);
+    } else {
+      // risca no meio e duas tranças caindo na frente do ombro
+      for (const q of [1, -1]) {
+        lock(O, [q * 0.008, 0.256, 0.08], [q * 0.062, 0.25, 0.1], [q * 0.1, 0.17, 0.07], 0.021, l);
+        for (let i = 0; i < 8; i++) O.push(ell(P("head", q * (0.1 + i * 0.003), 0.07 - i * 0.036, -0.03 + i * 0.013), [0.027 - i * 0.0012, 0.026, 0.025 - i * 0.001], i % 2 ? l : h, 0.005));
+        O.push(ring(P("head", q * 0.125, -0.216, 0.072), 0.017, 0.0085, "#e0b23e", 0.003), cone(P("head", q * 0.125, -0.222, 0.074), P("head", q * 0.126, -0.268, 0.084), 0.02, 0.005, h, 0.004));
+      }
+    }
+  } else if (a.hair === "cacheado") {
+    // nuvem de cachos: bolinhas em espiral por toda a volta, mais cheias dos lados
+    O.push(ell(P("head", 0, 0.19, -0.03), [0.128, 0.112, 0.126], d, 0.02));
+    for (let i = 0; i < 58; i++) {
+      const y = 1 - (i / 57) * 1.42, w = i * 2.39996, r = Math.sqrt(Math.max(0, 1 - y * y)), cx = Math.cos(w) * r, cz = Math.sin(w) * r;
+      if (cz > 0.42 && y < 0.62) continue; // deixa o rosto livre
+      const k = 1 + 0.07 * Math.sin(i * 3.7);
+      O.push(ell(P("head", cx * 0.142 * k, 0.186 + y * 0.118 * k, -0.028 + cz * 0.138 * k), [0.031, 0.029, 0.031], T[i % 4], 0.007));
+    }
+    for (const [x, y, t] of [[-0.07, 0.238, l], [-0.028, 0.252, h], [0.018, 0.25, l], [0.062, 0.24, h]] as [number, number, string][]) O.push(ell(P("head", x, y, 0.082 - Math.abs(x) * 0.25), [0.027, 0.025, 0.024], t, 0.007));
+  } else if (a.hair === "moicano") {
+    // raspado dos lados, crista alta da testa à nuca
+    O.length = 0;
+    O.push(ell(P("head", 0, 0.172, -0.02), [0.1125 * f, 0.1135, 0.124], mixc(a.skin, d, 0.5), 0.02));
+    for (let i = 0; i < 10; i++) {
+      const w = -0.52 + (i / 9) * 2.5, y = Math.cos(w), z = -Math.sin(w), L = 0.062 + 0.05 * Math.sin((i / 9) * Math.PI);
+      for (const q of [1, -1]) lock(O, [q * 0.011, 0.17 + y * 0.106, -0.016 + z * 0.112], [q * 0.013, 0.17 + y * (0.12 + L * 0.7), -0.02 + z * (0.13 + L * 0.5)], [q * 0.004, 0.17 + y * (0.108 + L), -0.036 + z * (0.12 + L * 0.9)], 0.023, T[(i + (q > 0 ? 1 : 0)) % 4], 0.12);
+    }
   } else if (a.hair === "calvo") {
     // careca no alto, cabelo comprido dos lados e atrás
     O.length = 0;
@@ -411,6 +472,12 @@ function buildHair(c: Ctx) {
 function buildHairChains(c: Ctx, out: Geo[]) {
   const { a } = c;
   const h = a.hair1, l = mixc(h, a.hair2, 0.42);
+  if (!c.hideTail && a.hair === "rabo") {
+    // rabo de cavalo: nasce no alto da nuca e balança com os ossos da trança
+    const t: Prim[] = [];
+    for (const [x, col, r] of [[-0.018, h, 0.03], [0.018, l, 0.03], [0, h, 0.034]] as [number, string, number][]) t.push(cone(P("head", x * 0.4, 0.21, -0.128), P("hairB1", x, -0.01, -0.03), r * 0.66, r, col, 0.01), cone(P("hairB1", x, -0.01, -0.03), P("hairB2", x * 1.3, -0.02, -0.03), r, r * 1.05, col, 0.01), cone(P("hairB2", x * 1.3, -0.02, -0.03), P("hairB3", x * 1.1, -0.02, -0.03), r * 1.05, r * 0.86, col, 0.01), cone(P("hairB3", x * 1.1, -0.02, -0.03), P("hairB3", x * 0.3, -0.13, -0.05), r * 0.86, 0.005, col, 0.01));
+    out.push(skin(sculpt(t, 0.0095, 0.3, { texFn: c.texFn }), ["head", "hairB1", "hairB2", "hairB3"], null, 6));
+  }
   if (!c.hideTail && a.hair === "braid") {
     const tail: Prim[] = [];
     for (let i = 0; i < 6; i++) {
@@ -433,6 +500,7 @@ export interface FaceLook {
   skin: string;
   lip: string;
   eye: string;
+  marca?: Marca;
 }
 const EYES = ["#3f7fb8", "#8a5f2a", "#4a8a48", "#6a4426", "#4f8f9a"];
 export function faceLook(a: Appearance, eq: Equipment): FaceLook {
@@ -441,7 +509,7 @@ export function faceLook(a: Appearance, eq: Equipment): FaceLook {
   buildHead(c);
   let n = 0;
   for (const ch of a.hair1 + a.skin + a.shirt) n = (n * 31 + ch.charCodeAt(0)) % 9973;
-  return { key: JSON.stringify([a.skin, a.hair1, a.beard, a.female, c.hideBeard]), prims: c.head, origin: restHead("head"), female: a.female, claro: Math.max(0.2, Math.min(1, (parseInt(a.skin.slice(3, 5), 16) - 70) / 90)), brow: mixc(shade(a.hair1, 0.6), "#2a1a12", 0.3), skin: a.skin, lip: lipColor(a), eye: EYES[n % EYES.length] };
+  return { key: JSON.stringify([a.skin, a.hair1, a.beard, a.female, c.hideBeard, a.rosto ?? 0, a.marca ?? "", a.olho ?? ""]), marca: a.marca, prims: c.head, origin: restHead("head"), female: a.female, claro: Math.max(0.2, Math.min(1, (parseInt(a.skin.slice(3, 5), 16) - 70) / 90)), brow: mixc(shade(a.hair1, 0.6), "#2a1a12", 0.3), skin: a.skin, lip: lipColor(a), eye: a.olho ?? EYES[n % EYES.length] };
 }
 function newCtx(a: Appearance): Ctx {
   const hairs = new Set<string>();

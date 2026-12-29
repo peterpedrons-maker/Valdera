@@ -1,3 +1,4 @@
+import type { Aparencia } from "../data/aparencia";
 import type { ClassId, EquipSlot, InvEntry, ItemInstance } from "../types";
 
 // SOCIAL (SOCIAL.md). O que circula entre quem joga e a Central. O jogo só faz `Pedido`; quem decide é a Central, que responde com `Aviso` e com
@@ -13,6 +14,7 @@ export interface Ficha {
   id: string;
   nome: string;
   cls: ClassId;
+  ap?: Aparencia;
   nv: number;
   papel: Papel;
   online: boolean;

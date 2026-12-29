@@ -1,8 +1,8 @@
+import { nomeClasse } from "@/sim/data/aparencia";
 import { tipoMira } from "@/sim/tiles";
 import { MECANICAS } from "@/sim/data/mecanicas";
 import { useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { sfx } from "@/game/audio";
-import { CLASSES } from "@/sim/data/classes";
 import { CLASS_ARMS } from "@/sim/data/items";
 import { PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillMp, trainNeed, trainSpeed, type PathId, type Skill } from "@/sim/data/skills";
 import { Btn, Icon, tipFor } from "./kit";
@@ -102,7 +102,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
         {tab === "classe" && (
           <div className="two">
             <p className="mecanica"><b>{MECANICAS[d.cls].nome}</b>{MECANICAS[d.cls].desc}</p>
-            <section><h4>{CLASSES[d.cls].name}</h4><ul>{list((s) => s.group === "basica")}</ul></section>
+            <section><h4>{nomeClasse(d.cls, d.ap)}</h4><ul>{list((s) => s.group === "basica")}</ul></section>
             <section><h4>Gerais</h4><ul>{list((s) => s.group === "geral")}</ul></section>
           </div>
         )}
@@ -121,7 +121,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
               </section>
             ))}
           </div>
-        ) : <p className="none">Os caminhos do {CLASSES[d.cls].name} ainda vão ser escritos. Por enquanto, gaste os pontos nas habilidades da classe.</p>)}
+        ) : <p className="none">Os caminhos do {nomeClasse(d.cls, d.ap)} ainda vão ser escritos. Por enquanto, gaste os pontos nas habilidades da classe.</p>)}
         {tab === "treino" && (
           <div className="two">
             <section>

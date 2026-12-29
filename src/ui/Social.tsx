@@ -1,6 +1,6 @@
+import { nomeClasse } from "@/sim/data/aparencia";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MASMORRAS } from "@/sim/data/bestiario";
-import { CLASSES } from "@/sim/data/classes";
 import { tpl } from "@/sim/data/items";
 import {
   BANCA_IMPOSTO, BANCA_TAXA, BANCA_VAGAS, CAMPOS, CARGO, CARGOS, CORES, COR_NOME, DOA_MAX, FORMAS, GRUPO_MAX, GUILDA_NV, GUILDA_OURO, PAPEL, SAQUE, SIMBOLOS, TROCA_VAGAS,
@@ -21,8 +21,8 @@ const mil = (n: number) => n.toLocaleString("pt-BR");
 const curto = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.round(n / 1e3)} mil` : mil(n));
 const haTempo = (t: number) => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} ${m < 2880 ? "dia" : "dias"}`; };
 export const sussurra = (nome: string) => window.dispatchEvent(new CustomEvent("valdera-fala", { detail: `/s ${nome} ` }));
-export const Rosto = ({ f, off }: { f: Pick<Ficha, "cls" | "nv">; off?: boolean }) => (
-  <span className={`rosto${off ? " off" : ""}`} {...tipFor(() => <h5>{CLASSES[f.cls].name}, nível {f.nv}</h5>)}><Icon of="classes" id={f.cls} label={CLASSES[f.cls].name} /><b>{f.nv}</b></span>
+export const Rosto = ({ f, off }: { f: Pick<Ficha, "cls" | "nv" | "ap">; off?: boolean }) => (
+  <span className={`rosto${off ? " off" : ""}`} {...tipFor(() => <h5>{nomeClasse(f.cls, f.ap)}, nível {f.nv}</h5>)}><Icon of="classes" id={f.cls} label={nomeClasse(f.cls, f.ap)} /><b>{f.nv}</b></span>
 );
 // campo de uma linha que manda no Enter
 function Campo({ rotulo, botao, max = 20, valor = "", limpa = true, onOk }: { rotulo: string; botao: string; max?: number; valor?: string; limpa?: boolean; onOk: (t: string) => void }) {
@@ -76,7 +76,7 @@ function GrupoAba({ game, hud }: P) {
             {g.membros.map((m) => (
               <li key={m.id}>
                 <Rosto f={m} />
-                <div><h4>{m.nome}{m.id === g.lider && <span className="coroa" title="Líder do grupo">♛</span>}</h4><small><PapelIcone p={m.papel} />{PAPEL[m.papel]} · {CLASSES[m.cls].name} · {m.lugar}</small></div>
+                <div><h4>{m.nome}{m.id === g.lider && <span className="coroa" title="Líder do grupo">♛</span>}</h4><small><PapelIcone p={m.papel} />{PAPEL[m.papel]} · {nomeClasse(m.cls, m.ap)} · {m.lugar}</small></div>
                 {m.id !== eu.id && <span className="acoes">
                   <Btn small onClick={() => sussurra(m.nome)}>Sussurrar</Btn>
                   {lidero && <Btn small onClick={() => game.pedeSocial({ t: "grupo.lider", id: m.id })}>Passar liderança</Btn>}
@@ -216,7 +216,7 @@ function GuildaAba({ game, hud }: P) {
             const manda = q.id !== m.id && acima(m.cargo, q.cargo) && pode(m.cargo, "cargo"), cima = sobe(q.cargo, -1), baixo = sobe(q.cargo, 1);
             return (
               <li key={q.id} className={q.f.online ? "" : "fora"}>
-                <h4>{q.f.nome}</h4><span>{CLASSES[q.f.cls].name}</span><span className="nv">{q.f.nv}</span><em className={q.cargo}>{CARGO[q.cargo]}</em><small>{q.f.online ? q.f.lugar : `Visto ${haTempo(q.f.visto)}`}</small><small>{curto(q.doou)}</small>
+                <h4>{q.f.nome}</h4><span>{nomeClasse(q.f.cls, q.f.ap)}</span><span className="nv">{q.f.nv}</span><em className={q.cargo}>{CARGO[q.cargo]}</em><small>{q.f.online ? q.f.lugar : `Visto ${haTempo(q.f.visto)}`}</small><small>{curto(q.doou)}</small>
                 {q.id !== m.id && <span className="acoes">
                   {q.f.online && <Btn small onClick={() => sussurra(q.f.nome)}>Sussurrar</Btn>}
                   {manda && cima && (acima(m.cargo, cima) || (cima === "mestre" && m.cargo === "mestre")) && (cima === "mestre" ? <Certeza onOk={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: "mestre" })}>Fazer Mestre</Certeza> : <Btn small onClick={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: cima })}>Subir</Btn>)}
@@ -263,7 +263,7 @@ export function AlvoJogador({ game, hud, inspeciona, barraca }: P & { inspeciona
   return (
     <div className="alvo-jog">
       {gu ? <Brasao b={gu.brasao} size={46} label={gu.nome} /> : <Rosto f={f} />}
-      <div><strong>{f.nome} <em>nível {f.nv}</em></strong><small>{CLASSES[f.cls].name}{gu && <> · &lt;{gu.nome}&gt;</>}</small></div>
+      <div><strong>{f.nome} <em>nível {f.nv}</em></strong><small>{nomeClasse(f.cls, f.ap)}{gu && <> · &lt;{gu.nome}&gt;</>}</small></div>
       <button className="x" aria-label="Fechar" onClick={() => game.social.escolhe(null)} />
       <nav>
         {podeG && <Btn small main onClick={() => game.pedeSocial({ t: "grupo.convida", nome: f.nome })}>Chamar pro grupo</Btn>}
@@ -385,7 +385,7 @@ export function Inspecao({ game, hud, id, close }: P & { id: string; close: () =
   if (!f) return null;
   return (
     <Win id="inspecao" title={f.nome} onClose={close} z={12}>
-      <header className="insp"><Rosto f={f} /><div><h4>{CLASSES[f.cls].name}, nível {f.nv}</h4><small><PapelIcone p={f.papel} />{PAPEL[f.papel]} · {f.lugar}</small>{gu && <small>&lt;{gu.nome}&gt;</small>}</div>{gu && <Brasao b={gu.brasao} size={52} label={gu.nome} />}</header>
+      <header className="insp"><Rosto f={f} /><div><h4>{nomeClasse(f.cls, f.ap)}, nível {f.nv}</h4><small><PapelIcone p={f.papel} />{PAPEL[f.papel]} · {f.lugar}</small>{gu && <small>&lt;{gu.nome}&gt;</small>}</div>{gu && <Brasao b={gu.brasao} size={52} label={gu.nome} />}</header>
       <div className="grid">{ORDEM.map((k) => { const it = f.equip[k]; return <Slot key={k} it={it} tipNode={it ? () => <ItemInfo game={game} hud={hud} it={it} from="loja" /> : undefined} />; })}</div>
       <p>Vida <b>{mil(f.hpMax)}</b> · Mana <b>{mil(f.mpMax)}</b></p>
     </Win>

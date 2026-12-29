@@ -139,6 +139,25 @@ function paintFace(g: CanvasRenderingContext2D, e: Expr, L: FaceLook) {
     g.closePath();
     g.fill();
   }
+  if (L.marca && L.marca !== "nenhuma") {
+    g.lineCap = "round";
+    const traco = (l: [number, number][], w: number, col: string) => { g.strokeStyle = col; g.lineWidth = w * K; g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke(); };
+    if (L.marca === "cicatriz") {
+      // corta a sobrancelha e desce pela bochecha: vinco escuro com a beira clara
+      const l: [number, number][] = [[0.03, 0.17], [0.034, 0.156], [0.0385, 0.146]], b: [number, number][] = [[0.045, 0.113], [0.05, 0.098], [0.051, 0.082]];
+      for (const q of [l, b]) traco(q, 0.0042, "rgba(214,140,120,0.75)"), traco(q, 0.0018, "rgba(120,48,40,0.8)");
+    } else if (L.marca === "sardas") {
+      for (let i = 0; i < 34; i++) { const u = ((i * 0.618) % 1) * 2 - 1, v = (i * 0.754) % 1; soft(u * 0.062, 0.088 + v * 0.026 - Math.abs(u) * 0.006, 0.0022, 0.0022, "#8a4a2a", 0.75); }
+    } else if (L.marca === "pintura") {
+      const t = "rgba(46,92,140,0.82)";
+      for (const q of [1, -1]) for (const [k, w] of [[0, 0.0062], [1, 0.0046]] as [number, number][]) traco([[q * 0.03, 0.102 - k * 0.0125], [q * 0.052, 0.098 - k * 0.0125], [q * (0.071 - k * 0.004), 0.09 - k * 0.0125]], w, t);
+      traco([[0, 0.187], [0, 0.166]], 0.006, t);
+    } else {
+      const t = "rgba(110,60,42,0.42)";
+      for (const q of [1, -1]) traco([[q * 0.02, 0.082], [q * 0.031, 0.072], [q * 0.034, 0.06]], 0.0016, t), traco([[q * 0.0655, 0.129], [q * 0.074, 0.134]], 0.0013, t), traco([[q * 0.0655, 0.1245], [q * 0.074, 0.121]], 0.0013, t), traco([[q * 0.027, 0.108], [q * 0.042, 0.1035], [q * 0.056, 0.108]], 0.0014, t);
+      for (const y of [0.171, 0.179]) traco([[-0.034, y], [0, y + 0.002], [0.034, y]], 0.0014, t);
+    }
+  }
   // lábios pintados: cheios no feminino, discretos no masculino
   {
     const c = new THREE.Color(L.lip), rgb = "#" + c.getHexString(), mw = L.female ? 0.0175 : 0.024, my = 0.0555, o = 0.0165 * p.mouth;

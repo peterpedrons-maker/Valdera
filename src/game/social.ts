@@ -1,19 +1,15 @@
 import * as THREE from "three";
-import { CLASSES } from "../sim/data/classes";
 import { tpl } from "../sim/data/items";
 import { Central, type Guardado } from "../sim/social/central";
 import { Ensaio, type Boneco } from "../sim/social/ensaio";
 import { PAPEL_DE } from "../sim/social/regras";
 import type { Aviso, Brasao, Canal, Ficha, Pedido, Visao } from "../sim/social/tipos";
 import type { Character } from "../sim/character";
-import type { EquipSlot, ItemInstance } from "../sim/types";
 import type { TileWorld } from "../sim/tiles";
 import { sfx } from "./audio";
-import { CLASS_APPEARANCE, type Equipment } from "./gear";
-import { vestir } from "./gear-classe";
+import { trajeDe } from "./aparencia";
 import { HERO_SCALE, Hero } from "./hero";
 import type { Overlay } from "./overlay";
-import { MAIN_OF } from "./rig";
 
 // O LADO DO JOGO no social: leva os pedidos à Central, traz a visão de volta pras janelas e desenha os outros jogadores. Aqui a Central é local.
 // No online só o miolo de `pede` e `ouve` muda (vira mensagem de rede): janela, painel e desenho não sabem onde ela mora.
@@ -26,10 +22,8 @@ class Outro {
   caido = false;
   constructor(public b: Boneco, cena: THREE.Object3D) {
     this.h = new Hero(cena as THREE.Scene);
-    const eq: Equipment = {}, d = b.d;
-    for (const [slot, it] of Object.entries(d.equip) as [EquipSlot, ItemInstance][]) { const t = tpl(it.tpl); if (t.visual && slot !== "weapon" && slot !== "offhand") eq[slot as "head"] = t.visual; }
-    const w = (d.equip.weapon && tpl(d.equip.weapon.tpl).weaponVisual) ?? { type: CLASSES[d.cls].weapon, variant: 0 }, shield = d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null;
-    this.h.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], vestir(MAIN_OF[w.type], eq), w.variant, shield, 0.62);
+    const { w, app, look, shield } = trajeDe(b.d);
+    this.h.setOutfit(w.type, app, look, w.variant, shield, 0.62);
     this.h.facing = b.w.facing;
   }
   update(dt: number) {
@@ -62,7 +56,7 @@ export class Social {
   }
   private ficha(): Ficha {
     const { ch, W } = this.g, d = ch.d, o = this.g.onde(), antes = this.C?.contas.get(EU)?.f; // trocou de classe, volta pro papel dela
-    return { id: EU, nome: d.name, cls: d.cls, nv: d.level, papel: antes && antes.cls === d.cls ? antes.papel : PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
+    return { id: EU, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, papel: antes && antes.cls === d.cls ? antes.papel : PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
   }
   pede(p: Pedido) { this.C.pede(EU, p); }
   get visao(): Visao {

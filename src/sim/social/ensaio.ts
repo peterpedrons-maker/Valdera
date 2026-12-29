@@ -1,3 +1,4 @@
+import type { Aparencia } from "../data/aparencia";
 import { Character, type CharacterData } from "../character";
 import { ITEM_TPL } from "../data/items";
 import { fighter } from "../prova";
@@ -11,16 +12,17 @@ import type { Aviso, Brasao, Ficha } from "./tipos";
 // JOGADORES DE ENSAIO. Só existem no Campo de Prova, onde nada vai pro personagem: servem pra experimentar as janelas e o jogo em grupo antes
 // de haver servidor. Não têm atalho nenhum: falam com a mesma Central, pelos mesmos pedidos que uma pessoa faria. Quando o online chegar, isto
 // fica no Campo de Prova e o resto do jogo nem percebe a diferença.
-interface Pessoa { id: string; nome: string; cls: ClassId; dn: number; casa: [number, number]; via?: number; seg?: boolean; jeito: string[]; nota?: string }
+const c = (fem: boolean, pele: number, olhos: number, cabelo: Aparencia["cabelo"], cor: number, barba: Aparencia["barba"] = "none", rosto = 0, marca: Aparencia["marca"] = "nenhuma"): Aparencia => ({ fem, rosto, pele, olhos, cabelo, cor, barba, marca });
+interface Pessoa { id: string; nome: string; cls: ClassId; ap: Aparencia; dn: number; casa: [number, number]; via?: number; seg?: boolean; jeito: string[]; nota?: string }
 const GENTE: Pessoa[] = [
-  { id: "e-ravena", nome: "Ravena", cls: "paladino", dn: 1, casa: [-5, 3], jeito: ["Eu vou na frente.", "Escudo no alto, fiquem atrás de mim.", "Pode vir."] },
-  { id: "e-baltasar", nome: "Baltasar", cls: "clerigo", dn: 0, casa: [-3, 4], jeito: ["Se cair, eu levanto. Mas não abuse.", "Cura saindo.", "Fica perto que alcança."] },
-  { id: "e-cassiano", nome: "Cassiano", cls: "mago", dn: 2, casa: [4, 4], jeito: ["Deixa eu juntar os três elementos.", "Afasta que vai pegar fogo.", "Li sobre isso."] },
-  { id: "e-duda", nome: "Duda", cls: "cacador", dn: -1, casa: [6, 2], jeito: ["Tenho mira daqui.", "Esse é meu.", "Contei quarenta flechas. Dá."] },
-  { id: "e-rurik", nome: "Rurik", cls: "barbaro", dn: 1, casa: [-7, 0], jeito: ["Machado resolve.", "Tô com raiva suficiente.", "Cadê o chefe?"] },
-  { id: "e-teo", nome: "Téo", cls: "ladino", dn: 0, casa: [7, -1], jeito: ["Eu tava aqui o tempo todo.", "Pelas costas é mais educado.", "Abri cinco brechas."] },
-  { id: "e-leoncio", nome: "Leôncio", cls: "bardo", dn: -2, casa: [2, 5], jeito: ["Essa eu canto em sol.", "Som na luta!", "Ouçam o compasso."] },
-  { id: "e-valter", nome: "Valter", cls: "guerreiro", dn: 3, casa: [-1, 6], jeito: ["Terra firme primeiro.", "Calma e espada.", "Já fiz essa masmorra. Duas vezes."] },
+  { id: "e-ravena", nome: "Ravena", cls: "paladino", ap: c(true, 4, 2, "trancas", 0), dn: 1, casa: [-5, 3], jeito: ["Eu vou na frente.", "Escudo no alto, fiquem atrás de mim.", "Pode vir."] },
+  { id: "e-baltasar", nome: "Baltasar", cls: "clerigo", ap: c(false, 8, 7, "none", 0, "big", 2), dn: 0, casa: [-3, 4], jeito: ["Se cair, eu levanto. Mas não abuse.", "Cura saindo.", "Fica perto que alcança."] },
+  { id: "e-cassiano", nome: "Cassiano", cls: "mago", ap: c(false, 1, 0, "medio", 5, "cavanhaque", 1), dn: 2, casa: [4, 4], jeito: ["Deixa eu juntar os três elementos.", "Afasta que vai pegar fogo.", "Li sobre isso."] },
+  { id: "e-duda", nome: "Duda", cls: "cacador", ap: c(true, 6, 2, "cacheado", 1, "none", 0, "sardas"), dn: -1, casa: [6, 2], jeito: ["Tenho mira daqui.", "Esse é meu.", "Contei quarenta flechas. Dá."] },
+  { id: "e-rurik", nome: "Rurik", cls: "barbaro", ap: c(false, 0, 4, "moicano", 6, "long", 2, "pintura"), dn: 1, casa: [-7, 0], jeito: ["Machado resolve.", "Tô com raiva suficiente.", "Cadê o chefe?"] },
+  { id: "e-teo", nome: "Téo", cls: "ladino", ap: c(false, 5, 1, "swept", 0, "none", 1, "cicatriz"), dn: 0, casa: [7, -1], jeito: ["Eu tava aqui o tempo todo.", "Pelas costas é mais educado.", "Abri cinco brechas."] },
+  { id: "e-leoncio", nome: "Leôncio", cls: "bardo", ap: c(false, 3, 3, "wild", 3, "short", 3), dn: -2, casa: [2, 5], jeito: ["Essa eu canto em sol.", "Som na luta!", "Ouçam o compasso."] },
+  { id: "e-valter", nome: "Valter", cls: "guerreiro", ap: c(false, 2, 4, "short", 8, "short", 3, "rugas"), dn: 3, casa: [-1, 6], jeito: ["Terra firme primeiro.", "Calma e espada.", "Já fiz essa masmorra. Duas vezes."] },
 ];
 const VIGIAS: Brasao = { forma: 4, campo: 2, c1: 5, c2: 9, simbolo: 14, cs: 2 };
 export interface Boneco { p: Pessoa; ch: Character; d: CharacterData; w: Walker & { path: [number, number][] }; anda: boolean; luta: boolean; golpe: number; cura: number; caido: number; bate: number; pensa: number; foge: number; fala: { text: string; t: number } | null; quer: number; aceita: { id: number; em: number } | null; responde: { em: number; canal: "local" | "grupo" | "guilda" | "sussurro"; para?: string; texto: string } | null; troca: number }
@@ -33,7 +35,7 @@ export class Ensaio {
   chega(nv: number) {
     if (this.ativo) return;
     for (const p of GENTE) {
-      const d = fighter(p.cls, Math.max(1, Math.min(50, nv + p.dn))), ch = new Character(d), [x, z] = this.vaga(this.centro[0] + p.casa[0], this.centro[1] + p.casa[1]);
+      const d = Object.assign(fighter(p.cls, Math.max(1, Math.min(50, nv + p.dn))), { ap: p.ap }), ch = new Character(d), [x, z] = this.vaga(this.centro[0] + p.casa[0], this.centro[1] + p.casa[1]);
       d.name = p.nome, d.gold = 60000 + p.dn * 5000, ch.recompute(), (d.hp = ch.stats.hpMax), (d.mp = ch.stats.mpMax);
       for (const [tpl, qty] of [["pocao-vida-g", 20], ["pedra-refino-medio", 6], ["couro-medio", 12]] as [string, number][]) if (ITEM_TPL[tpl]) addItem(d.inv, { uid: ch.uid(), tpl, qty });
       const b: Boneco = { p, ch, d, w: { x, z, fx: x, fz: z, t: 1, dur: 0.2, pos: { x, y: 0, z }, facing: 0.4, path: [] } as unknown as Boneco["w"], anda: false, luta: false, golpe: 0, cura: 0, caido: 0, bate: 1, pensa: 1 + Math.random() * 4, foge: 0, fala: null, quer: 0, aceita: null, responde: null, troca: 0 };
@@ -62,7 +64,7 @@ export class Ensaio {
   }
   private ficha(b: Boneco): Ficha {
     const s = b.ch.stats;
-    return { id: b.p.id, nome: b.p.nome, cls: b.p.cls, nv: b.d.level, papel: PAPEL_DE[b.p.cls], online: true, visto: 0, mapa: "prova", lugar: "Campo de Prova", cidade: true, x: b.w.x, z: b.w.z, hp: Math.ceil(b.d.hp), hpMax: s.hpMax, mp: Math.floor(b.d.mp), mpMax: s.mpMax, equip: b.d.equip };
+    return { id: b.p.id, nome: b.p.nome, cls: b.p.cls, ap: b.d.ap, nv: b.d.level, papel: PAPEL_DE[b.p.cls], online: true, visto: 0, mapa: "prova", lugar: "Campo de Prova", cidade: true, x: b.w.x, z: b.w.z, hp: Math.ceil(b.d.hp), hpMax: s.hpMax, mp: Math.floor(b.d.mp), mpMax: s.mpMax, equip: b.d.equip };
   }
   private vaga(x: number, z: number): [number, number] {
     for (let r = 0; r < 8; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r && !this.W.map.blocked(x + i, z + j)) return [x + i, z + j];

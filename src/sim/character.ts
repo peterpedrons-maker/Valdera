@@ -1,3 +1,4 @@
+import { aparenciaVale, nomeClasse, type Aparencia } from "./data/aparencia";
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
 import { DESPERTAR_MAX } from "./data/fabrico";
 import { ITEM_TPL, slotsOf, tpl } from "./data/items";
@@ -30,6 +31,7 @@ export interface CharacterData {
   mapa?: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta"; // onde estava ao sair
   reviveu?: number; // Clérigo: quando usou o Reviver pela última vez
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
+  ap?: Aparencia; // corpo, rosto e cabelo escolhidos; sem isto, a cara de sempre da classe
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
   montarias?: string[]; // as que comprou (data/montarias.ts)
@@ -52,12 +54,13 @@ export type CharEvent =
 
 // o dia de hoje no relógio de quem joga (no online, o do servidor)
 export const hoje = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-export function newCharacter(name: string, cls: ClassId): CharacterData {
+export function newCharacter(name: string, cls: ClassId, ap?: Aparencia): CharacterData {
   const c = CLASSES[cls];
   const d: CharacterData = {
     version: 1,
     name,
     cls,
+    ...(ap && { ap }),
     level: 1,
     xp: 0,
     points: 0,
@@ -286,7 +289,7 @@ export class Character {
     if (!entry) return { ok: false };
     const t = tpl(entry.item.tpl);
     if (!t.slot) return { ok: false, reason: "Esse item não é equipável." };
-    if (t.classes && !t.classes.includes(this.d.cls)) return { ok: false, reason: `Só ${t.classes.map((c) => CLASSES[c].name).join(" e ")} pode usar.` };
+    if (t.classes && !t.classes.includes(this.d.cls)) return { ok: false, reason: `Só ${t.classes.map((c) => nomeClasse(c, this.d.ap)).join(" e ")} pode usar.` };
     if (t.level > this.d.level) return { ok: false, reason: `Precisa do nível ${t.level}.` };
     const prim = this.prim;
     for (const [k, v] of Object.entries(t.req ?? {}) as [Primary, number][]) {
@@ -468,6 +471,7 @@ export function loadCharacter(): CharacterData | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as CharacterData;
     if (d.version !== 1 || !CLASSES[d.cls]) return null;
+    if (d.ap && !aparenciaVale(d.ap)) delete d.ap;
     // descarta itens de modelos que não existem mais
     d.inv = d.inv.filter((e) => {
       try {

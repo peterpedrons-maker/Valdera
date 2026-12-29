@@ -1,0 +1,28 @@
+import { CORES, OLHOS, PELES, type Aparencia } from "../sim/data/aparencia";
+import { CLASSES } from "../sim/data/classes";
+import { tpl } from "../sim/data/items";
+import type { CharacterData } from "../sim/character";
+import type { EquipSlot, ItemInstance } from "../sim/types";
+import { CLASS_APPEARANCE, type Appearance, type Equipment } from "./gear";
+import { vestir } from "./gear-classe";
+import { MAIN_OF, type WeaponId } from "./rig";
+
+// da escolha (sim/data/aparencia.ts) pro corpo que a escultura entende. A roupa de baixo continua a da classe
+export function corpoDe(arma: WeaponId, a?: Aparencia | null): Appearance {
+  const base = CLASS_APPEARANCE[MAIN_OF[arma]];
+  if (!a) return base;
+  const skin = PELES[a.pele], [, hair1, hair2] = CORES[a.cor];
+  // o Bárbaro anda de peito nu; a Bárbara usa um colete de couro
+  const shirt = base.shirt === base.skin ? (a.fem ? "#7a5638" : skin) : base.shirt;
+  return { ...base, female: a.fem, skin, hair: a.cabelo, hair1, hair2, beard: a.fem ? "none" : a.barba, shirt, olho: OLHOS[a.olhos][1], rosto: a.rosto, marca: a.marca };
+}
+// tudo o que se vê num personagem: arma, corpo, roupa e escudo. Serve pro jogo, pra tela de criação e pros outros jogadores
+export function trajeDe(d: Pick<CharacterData, "cls" | "equip" | "ap">) {
+  const eq: Equipment = {};
+  for (const [slot, it] of Object.entries(d.equip) as [EquipSlot, ItemInstance][]) {
+    const t = tpl(it.tpl);
+    if (t.visual && slot !== "weapon" && slot !== "offhand") eq[slot as "head"] = t.visual;
+  }
+  const w = (d.equip.weapon && tpl(d.equip.weapon.tpl).weaponVisual) ?? { type: CLASSES[d.cls].weapon, variant: 0 };
+  return { w, app: corpoDe(w.type, d.ap), look: vestir(MAIN_OF[w.type], eq), shield: d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null };
+}

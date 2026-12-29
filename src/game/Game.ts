@@ -6,7 +6,6 @@ import { Avisos } from "./avisos";
 import { pingo } from "../sim/formas";
 import * as THREE from "three";
 import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
-import { CLASSES } from "../sim/data/classes";
 import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
@@ -42,10 +41,10 @@ import { fighter } from "../sim/prova";
 import { Esqueleto } from "./esqueleto";
 import { colorOf, respiro } from "../sim/bicho";
 import { Critters } from "./critters";
-import { CLASS_APPEARANCE, type Equipment } from "./gear";
-import { vestir } from "./gear-classe";
+import { trajeDe } from "./aparencia";
+import { nomeClasse } from "../sim/data/aparencia";
 import { HERO_SCALE, Hero } from "./hero";
-import { MAIN_OF, PARES, WEAPON_INFO } from "./rig";
+import { PARES, WEAPON_INFO } from "./rig";
 import { Shots } from "./shots";
 import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
@@ -645,18 +644,11 @@ export class Game {
   applyLook() {
     this.cena?.aquece(this.ch.d.cls);
     this.shots?.aquece(this.ch.d.cls);
-    const d = this.ch.d, cls = CLASSES[d.cls], eq: Equipment = {};
-    for (const [slot, it] of Object.entries(d.equip) as [EquipSlot, ItemInstance][]) {
-      const t = tpl(it.tpl);
-      if (t.visual && slot !== "weapon" && slot !== "offhand") eq[slot as "head"] = t.visual;
-    }
-    const w = (d.equip.weapon && tpl(d.equip.weapon.tpl).weaponVisual) ?? { type: cls.weapon, variant: 0 };
-    const look = vestir(MAIN_OF[w.type], eq);
-    const shield = d.equip.offhand ? tpl(d.equip.offhand.tpl).shieldVisual ?? null : null;
-    this.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield, 1, !this.hero.ready);
+    const d = this.ch.d, { w, app, look, shield } = trajeDe(d);
+    this.hero.setOutfit(w.type, app, look, w.variant, shield, 1, !this.hero.ready);
     daClasse([...classSkills(d.cls).map((k) => k.id), "auto-" + w.type], w.type); // a flauta e o alaúde têm sons próprios
     // retrato e janela de equipamento só trocam quando a malha nova chega
-    this.doll.hero.setOutfit(w.type, CLASS_APPEARANCE[MAIN_OF[w.type]], look, w.variant, shield, 1, !this.doll.hero.ready, () => {
+    this.doll.hero.setOutfit(w.type, app, look, w.variant, shield, 1, !this.doll.hero.ready, () => {
       this.portrait = this.doll.portrait();
       this.version++;
     });
@@ -1045,7 +1037,7 @@ export class Game {
       if (e.miss) return (mine ? this.hero.esquiva() : undefined), void sfx.errou(p);
       this.vfx.hitBurst(this.head(p, 0.8), new THREE.Vector3(0, 0.4, 0), e.crit, mine ? "#ff5a4a" : this.cena.corBatida, mine ? undefined : this.cena.batida);
       if (mine && (e.blocked || e.parry)) sfx.apara(!e.parry);
-      else if (mine) sfx.hit(false, "carne", null, "pancada"), e.n > this.ch.stats.hpMax * 0.07 && falaHeroi(this.ch.d.cls, "dor");
+      else if (mine) sfx.hit(false, "carne", null, "pancada"), e.n > this.ch.stats.hpMax * 0.07 && falaHeroi(this.ch.d.cls, "dor", this.ch.d.ap?.fem);
       else if (m) sfx.hit(e.crit, material(m.sim.tpl), p, GOLPE[this.hero.weapon]), Math.random() < (e.crit ? 0.75 : 0.3) && fala(m.sim.tpl, "dor", p);
       if (mine) e.blocked || e.parry ? this.hero.apara(quem) : this.hero.hurt(quem, e.crit || e.n > this.ch.stats.hpMax * 0.11);
       else this.views.get(e.who as number)?.flash();
@@ -1254,7 +1246,7 @@ export class Game {
       this.hero.die();
       this.corpse = this.talk = null;
       this.say(`Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
-      sfx.baque(1.2, 0.6), falaHeroi(this.ch.d.cls, "morte"), vinheta("morte");
+      sfx.baque(1.2, 0.6), falaHeroi(this.ch.d.cls, "morte", this.ch.d.ap?.fem), vinheta("morte");
     }
   }
 
@@ -2196,7 +2188,7 @@ export class Game {
     const near = W.mobs.filter((m) => !m.sim.hide && m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 9);
     const hr = this.clock * 24;
     return {
-      name: d.name, cls: CLASSES[d.cls].name, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
+      name: d.name, cls: nomeClasse(d.cls, d.ap), level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
       x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
       sp: d.sp, choose: c.canChoose,
       bar: d.bar.map((ref) => {

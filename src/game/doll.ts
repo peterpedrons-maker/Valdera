@@ -44,13 +44,14 @@ export class Doll {
     return this.r.domElement.toDataURL();
   }
   // desenha no canvas da janela, virado pra `yaw`
-  draw(to: HTMLCanvasElement, yaw: number, dt: number) {
+  draw(to: HTMLCanvasElement, yaw: number, dt: number, foto: { w: number; h: number; y: number; alto: number } = { w: W, h: H, y: 0.99, alto: 2.2 }) {
     this.hero.facing = yaw;
     this.hero.update(dt, this.at, yaw, false, false);
-    this.shoot(W, H, 0.99, 2.2);
+    const { w, h } = foto;
+    this.shoot(w, h, foto.y, foto.alto);
     const c = to.getContext("2d")!;
-    if (to.width !== W || to.height !== H) (to.width = W), (to.height = H);
-    c.clearRect(0, 0, W, H);
+    if (to.width !== w || to.height !== h) (to.width = w), (to.height = h);
+    c.clearRect(0, 0, w, h);
     c.drawImage(this.r.domElement, 0, 0);
   }
   dispose() {
