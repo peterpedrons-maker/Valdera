@@ -94,7 +94,10 @@ function monta(W: TileWorld, v: MecViva): boolean {
     case "abrigo": {
       if (d.cola) { v.l = [{ x: m.x, z: m.z, r: 2.2, ok: false, n: 1, cai: Infinity }], (v.dur = folga + 2.8 + Math.max(0, dist(me.x, me.z, m.x, m.z) / VEL)); break; }
       const n = d.n ?? 1;
-      v.l = lugares(W, n, 0.7, n > 1 ? 2 : 2.4, n > 1 ? 4.2 : 0);
+      { // nunca debaixo do corpo dele: o dragão tapava o círculo
+        const fora = lugares(W, n, 0.7, n > 1 ? 2.2 : 2.4, n > 1 ? 4.2 : 0, [m.x, m.z, 2.4 + (m.sim.tpl.radius ?? 0.6)]);
+        v.l = fora.length >= n ? fora : lugares(W, n, 0.7, n > 1 ? 2 : 2.4, n > 1 ? 4.2 : 0);
+      }
       if (v.l.length < Math.min(2, n)) return false;
       // um aguenta; os outros quebram um a um. O último quebra com tempo de sobra pra chegar no que ficou
       const bom = W.rng.int(0, v.l.length - 1), c = anda(W, v.l[bom].x, v.l[bom].z), maior = Math.max(...v.l.map((q) => c.get(`${q.x},${q.z}`) ?? 2), longe([v.l[bom]]) * 0.6), fim = folga * 0.9 + maior * 1.35;

@@ -328,9 +328,9 @@ export function caveScene(i: number): CaveScene {
     g.setIndex(idx);
     g.computeVertexNormals();
     add(g);
-    // onde não há rocha nem chão é breu: sem esta tampa, o vermelho de um golpe do tamanho da sala aparecia do lado de fora do mapa
+    // onde não há rocha nem chão é breu (na altura da parede, porque a marca do chão vence por pouco o que está perto dela): sem esta tampa, o vermelho de um golpe do tamanho da sala aparecia do lado de fora do mapa
     {
-      const bp: number[] = [], M = FS - 0.5, tampa = (x0: number, z0: number, x1: number, z1: number) => { for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) bp.push(x, 0.3, z); };
+      const bp: number[] = [], M = FS - 0.5, tampa = (x0: number, z0: number, x1: number, z1: number) => { for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) bp.push(x, H, z); };
       for (let z = 0; z < FS; z++) for (let x = 0; x < FS; x++) { if (dp(x, z) <= 3) continue; const a = x; while (x + 1 < FS && dp(x + 1, z) > 3) x++; tampa(a - 0.5, z - 0.5, x + 0.5, z + 0.5); }
       tampa(-30, -30, M + 30, -0.5), tampa(-30, M, M + 30, M + 30), tampa(-30, -0.5, -0.5, M), tampa(M, -0.5, M + 30, M);
       const t = new THREE.BufferGeometry(), k = bp.length / 3;
