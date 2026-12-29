@@ -1382,6 +1382,7 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 | Pontos de habilidade a partir do nível 5 | A partir do 2 |
 | Puxar 10 a 20 monstros de uma vez | 5 do mesmo nível já podem matar |
 | Combate com combos, pulo e esquiva | Quadrados, alvo marcado e habilidades |
+| Montaria no 25, com três estágios, ração e combate montado | Seis cavalos em três faixas (20, 32 e 42), sem ração. Por enquanto lutar é a pé |
 
 ### Ideias guardadas pra depois
 
