@@ -81,12 +81,16 @@ else if (q.fora) {
   await espera(9000), (q = await ve()); // joga um pouco, e monta em cada uma das montarias
   if (!q.caiu && !erros.length) {
     const r = await p.evaluate(async (ids) => {
-      const G = window.__game, W = G.world, espera = async (f, ms = 25000) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await new Promise((k) => setTimeout(k, 60)); return f(); }, nao = [];
+      // o prazo é no relógio do jogo (4 s, e montar leva 1,15): na placa simulada do teste um segundo do jogo pode levar vinte
+      const G = window.__game, W = G.world, dorme = (ms) => new Promise((k) => setTimeout(k, ms)), nao = [], t0 = Date.now();
+      while (G.viagem && Date.now() - t0 < 60000) await dorme(100);
       G.ch.d.montarias = ids;
       for (const id of ids) {
         G.escolheMontaria(id), W.apeia(), (W.combatT = 0), (W.target = null), W.mobs.forEach((m) => (m.angry = false)), G.montaria();
-        if (!(await espera(() => W.montado?.id === id))) { nao.push(id); continue; }
-        await new Promise((k) => setTimeout(k, 500)), G.montaria();
+        const chamou = !!W.montando, de = W.time, r0 = Date.now();
+        while (W.montado?.id !== id && W.time - de < 4 && Date.now() - r0 < 120000) await dorme(60);
+        if (W.montado?.id !== id) { nao.push(`${id} (chamou ${chamou}, ${(W.time - de).toFixed(1)} s de jogo em ${((Date.now() - r0) / 1000).toFixed(0)} s, luta ${W.combatT.toFixed(1)}, aviso "${G.warnText}")`); continue; }
+        await dorme(500), G.montaria();
       }
       return nao;
     }, dados.montarias);
