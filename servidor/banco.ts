@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { CharacterData } from "../src/sim/character";
 import type { ClassId } from "../src/sim/types";
 import type { Guardado } from "../src/sim/social/central";
+import type { Alerta, Tipo } from "./cerca";
 
 // O BANCO. Um arquivo só (SQLite, que já vem no Node). Tudo o que fala com ele passa por aqui: trocar por PostgreSQL mais tarde é reescrever este arquivo.
 // Nada de texto do jogador dentro do comando: sempre por parâmetro.
@@ -18,10 +19,11 @@ export class Banco {
       CREATE TABLE IF NOT EXISTS bonecos (id TEXT PRIMARY KEY, conta TEXT NOT NULL REFERENCES contas(id), nome TEXT NOT NULL, chave TEXT NOT NULL UNIQUE, cls TEXT NOT NULL, nv INTEGER NOT NULL, rev INTEGER NOT NULL, dados TEXT NOT NULL, apagado INTEGER);
       CREATE INDEX IF NOT EXISTS bonecos_conta ON bonecos(conta);
       CREATE TABLE IF NOT EXISTS mundo (nome TEXT PRIMARY KEY, dados TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS convites (codigo TEXT PRIMARY KEY, usos INTEGER NOT NULL, ate INTEGER NOT NULL, nota TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS convites (codigo TEXT PRIMARY KEY, usos INTEGER NOT NULL, ate INTEGER NOT NULL, nota TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS alertas (id INTEGER PRIMARY KEY, conta TEXT, login TEXT NOT NULL, boneco TEXT NOT NULL, tipo TEXT NOT NULL, vezes INTEGER NOT NULL, detalhe TEXT NOT NULL, primeira INTEGER NOT NULL, ultima INTEGER NOT NULL, visto INTEGER NOT NULL DEFAULT 0);`);
     // banco feito antes do resgate e do bloqueio: ganha as colunas sem perder nada
     const tem = new Set((this.db.prepare("PRAGMA table_info(contas)").all() as { name: string }[]).map((q) => q.name));
-    for (const c of ["resgate", "bloqueada", "convite"]) if (!tem.has(c)) this.db.exec(`ALTER TABLE contas ADD COLUMN ${c} TEXT`);
+    for (const c of ["resgate", "bloqueada", "convite", "dono"]) if (!tem.has(c)) this.db.exec(`ALTER TABLE contas ADD COLUMN ${c} TEXT`);
   }
   // tudo ou nada: se `f` falhar no meio, nada fica gravado
   junto<T>(f: () => T): T {
@@ -44,7 +46,19 @@ export class Banco {
   poeResgate(id: string, resgate: string) { this.db.prepare("UPDATE contas SET resgate = ? WHERE id = ?").run(resgate, id); }
   bloqueia(id: string, porque: string | null) { this.junto(() => { this.db.prepare("UPDATE contas SET bloqueada = ? WHERE id = ?").run(porque, id); if (porque !== null) this.db.prepare("DELETE FROM chaves WHERE conta = ?").run(id); }); }
   bloqueadas() { return new Map((this.db.prepare("SELECT id, bloqueada FROM contas WHERE bloqueada IS NOT NULL").all() as { id: string; bloqueada: string }[]).map((q) => [q.id, q.bloqueada])); }
-  contas() { return this.db.prepare("SELECT c.login, c.criada, c.bloqueada, c.convite, GROUP_CONCAT(b.nome || ' ' || b.nv, ', ') AS bonecos FROM contas c LEFT JOIN bonecos b ON b.conta = c.id AND b.apagado IS NULL GROUP BY c.id ORDER BY c.criada").all() as { login: string; criada: number; bloqueada: string | null; convite: string | null; bonecos: string | null }[]; }
+  contas() { return this.db.prepare("SELECT c.login, c.criada, c.bloqueada, c.convite, c.dono, GROUP_CONCAT(b.nome || ' ' || b.nv, ', ') AS bonecos FROM contas c LEFT JOIN bonecos b ON b.conta = c.id AND b.apagado IS NULL GROUP BY c.id ORDER BY c.criada").all() as { login: string; criada: number; bloqueada: string | null; convite: string | null; dono: string | null; bonecos: string | null }[]; }
+  // avisos da cerca (cerca.ts). O mesmo tipo, da mesma pessoa, que o dono ainda não viu, soma no aviso que já existe
+  poeAlerta(a: { conta: string | null; login: string; boneco: string; tipo: Tipo; vezes: number; detalhe: string }, agora: number) {
+    const q = this.db.prepare("SELECT id FROM alertas WHERE login = ? AND tipo = ? AND visto = 0 AND ultima > ?").get(a.login, a.tipo, agora - 864e5) as { id: number } | undefined;
+    if (q) this.db.prepare("UPDATE alertas SET vezes = vezes + ?, ultima = ?, detalhe = ?, boneco = ? WHERE id = ?").run(a.vezes, agora, a.detalhe, a.boneco, q.id);
+    else this.db.prepare("INSERT INTO alertas (conta, login, boneco, tipo, vezes, detalhe, primeira, ultima) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(a.conta, a.login, a.boneco, a.tipo, a.vezes, a.detalhe, agora, agora), this.db.prepare("DELETE FROM alertas WHERE id <= (SELECT MAX(id) FROM alertas) - 500").run();
+  }
+  alertas(novos = false) { return this.db.prepare(`SELECT id, conta, login, boneco, tipo, vezes, detalhe, primeira, ultima, visto FROM alertas ${novos ? "WHERE visto = 0" : ""} ORDER BY visto, ultima DESC LIMIT 40`).all() as unknown as Alerta[]; }
+  viuAlertas(id: number | null) { this.db.prepare("UPDATE alertas SET visto = 1 WHERE ? IS NULL OR id = ?").run(id, id); }
+  // a conta do dono recebe os avisos dentro do jogo, e pode bloquear de lá
+  poeDono(id: string, sim: boolean) { this.db.prepare("UPDATE contas SET dono = ? WHERE id = ?").run(sim ? "1" : null, id); }
+  donos() { return new Set((this.db.prepare("SELECT id FROM contas WHERE dono = '1'").all() as { id: string }[]).map((q) => q.id)); }
+  contaDoBoneco(chave: string) { return this.db.prepare("SELECT c.id, c.login, b.nome FROM bonecos b JOIN contas c ON c.id = b.conta WHERE b.chave = ? AND b.apagado IS NULL").get(chave) as { id: string; login: string; nome: string } | undefined; }
   poeConvite(c: LinhaConvite) { this.db.prepare("INSERT INTO convites (codigo, usos, ate, nota) VALUES (?, ?, ?, ?)").run(c.codigo, c.usos, c.ate, c.nota); }
   convites() { return this.db.prepare("SELECT codigo, usos, ate, nota FROM convites WHERE usos > 0 AND ate > ? ORDER BY ate").all(Date.now()) as unknown as LinhaConvite[]; }
   tiraConvite(codigo: string) { return this.db.prepare("DELETE FROM convites WHERE codigo = ?").run(codigo).changes === 1; }

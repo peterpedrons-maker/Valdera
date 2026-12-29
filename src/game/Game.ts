@@ -1658,7 +1658,7 @@ export class Game {
     this.mundoNovo();
     setTimeout(() => marcaEntrada(false), 4000);
     // `#teste` no endereço: o teste do Windows (tools/abre-windows.mjs) passeia pelo jogo publicado
-    if (import.meta.env.DEV || location.hash === "#teste") (window as unknown as { __game: Game }).__game = this;
+    if (import.meta.env.DEV || (location.hash === "#teste" && !this.linha)) (window as unknown as { __game: Game }).__game = this;
     this.last = performance.now();
     // no máximo 60 quadros por segundo: monitor de 144 Hz faria a placa trabalhar mais que o dobro à toa
     let vez = 0;

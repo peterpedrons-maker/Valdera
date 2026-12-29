@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { WebSocket } from "ws";
 import { abre, type Opcoes } from "../servidor/porta";
+import { Cerca } from "../servidor/cerca";
 import { VERSAO, type DoJogo, type DoServidor, type Passo, type Perto } from "../src/sim/rede/protocolo";
 import type { Quer } from "../src/sim/rede/foto";
 import { PEOPLE } from "../src/sim/data/people";
@@ -167,6 +168,33 @@ try {
     quer(G, { k: "colhe", p: p.id }); await G.ate(() => dq(G).some((d) => Object.keys(d.rec ?? {}).length), "colher", 9000); assert.ok(r() > era); assert.ok(G.l.some((q) => q.t === "q" && q.q.pontos?.some((k) => k[0] === p.id)));
   });
   await ok("pedido demais: responde, e manda a ficha certa", async () => { const l = await Promise.all(Array.from({ length: 70 }, (_, i) => faz2(G, "barra", 0, i % 2 ? null : "i:" + item))); assert.ok(l.some((r) => /Devagar/.test(r.reason ?? ""))); await dorme(2500); assert.equal(JSON.stringify(dq(G).filter((d) => d.bar).pop()!.bar), JSON.stringify(J(G).ch.d.bar)); });
+  await ok("até aqui ninguém virou aviso, mesmo errando", () => { assert.deepEqual(S.b.alertas(), []); });
+  await ok("trapaça: pedido forjado não dá nada, vira aviso pro dono, e quem insiste cai", async () => {
+    const T = await (await new Cli(S.porta).abre()).joga("esperto", "Malandro"), dono = S.b.conta("luta.b")!.id, texto = (c: Cli) => c.l.flatMap((m) => (m.t === "aviso" && m.a.t === "texto" ? [m.a.texto] : [])), recados: string[] = []; S.m.alerta = (t) => recados.push(t);
+    S.b.poeDono(dono, true); await dorme(2100); quer(T, { k: "tudo" }); await dorme(200); const ch = J(T).ch, W = () => J(T).W, antes = { ouro: ch.d.gold, inv: ch.d.inv.length, sk: Object.keys(ch.d.skills).join() };
+    // mana infinita e habilidade que não existe: era assim que passava
+    for (const id of ["constructor", "__proto__"]) T.s.send(JSON.stringify({ t: "quer", q: { k: "cast", id } }));
+    T.s.send('{"t":"faz","n":1,"a":"sobe","args":["toString"]}'); await dorme(300); assert.ok(Number.isFinite(ch.d.mp) && ch.d.mp >= 0); assert.equal(Object.keys(ch.d.skills).join(), antes.sk);
+    await T.ate(() => S.b.alertas().some((a) => a.tipo === "torta" && a.login === "esperto"), "aviso de mensagem forjada"); assert.ok(recados.some((r) => /^Trapaça: Malandro \(conta esperto\)/.test(r)));
+    await H.ate(() => texto(H).some((t) => /Trapaça: Malandro/.test(t)), "o dono ser avisado dentro do jogo"); assert.ok(!texto(G).some((t) => /Trapaça/.test(t)), "só o dono sabe");
+    // teleporte: passo longo, muitas vezes
+    const x = W().me.x; for (let k = 0; k < 44; k++) T.m({ t: "pisa", e: J(T).epoca, l: [[x + 9, W().me.z]] }), await dorme(75); await dorme(150); assert.ok(Math.abs(W().me.x - x) <= 1); await T.ate(() => S.b.alertas().some((a) => a.tipo === "salto"), "aviso de teleporte");
+    // loja do outro lado do mundo
+    await poe(T, vende[1] + 40, vende[2]); for (let k = 0; k < 5; k++) assert.equal((await faz2(T, "compra", vende[0], item, 1)).ok, false); await T.ate(() => S.b.alertas().some((a) => a.tipo === "longe"), "aviso de loja de longe"); assert.equal(ch.d.gold, antes.ouro);
+    // comando de dono: só o dono
+    T.soc({ t: "fala", canal: "local", texto: "/bloquear Retaguarda" } as Pedido); await T.ate(() => texto(T).some((t) => /Só quem cuida/.test(t)), "recusa"); assert.equal(S.b.conta("luta.b")!.bloqueada, null);
+    // correr demais, sem parar: desliga. Volta, porque quem bloqueia é o dono
+    for (let k = 0; k < 95 && T.fechou === 0 && S.m.dentro.has(T.eu); k++) { const e = J(T).epoca, z = W().me.z, a = W().me.x; T.m({ t: "pisa", e, l: Array.from({ length: 8 }, (_, i) => [a + (i % 2), z]) }), T.m({ t: "pisa", e, l: Array.from({ length: 8 }, (_, i) => [a + (i % 2), z]) }); await dorme(140); }
+    await T.ate(() => T.l.some((m) => m.t === "fora" && /desligou/.test(m.texto)), "desligar quem insiste"); assert.ok(!S.m.dentro.has(T.eu)); assert.ok(S.b.alertas().some((a) => a.tipo === "corre" && /Insistiu/.test(a.detalhe)));
+    H.soc({ t: "fala", canal: "local", texto: "/avisos" } as Pedido); await H.ate(() => texto(H).some((t) => /andar mais rápido/.test(t)), "lista de avisos"); H.soc({ t: "fala", canal: "local", texto: "/bloquear Malandro chega de graça" } as Pedido); await H.ate(() => texto(H).some((t) => /foi bloqueada/.test(t)), "bloquear de dentro do jogo");
+    assert.equal(S.b.conta("esperto")!.bloqueada, "chega de graça"); H.soc({ t: "fala", canal: "local", texto: "/bloquear Retaguarda" } as Pedido); await H.ate(() => texto(H).some((t) => /é a sua/.test(t)), "não bloquear a si mesmo"); T.fecha();
+    assert.deepEqual(S.b.alertas().filter((a) => a.login !== "esperto"), [], "sobrou pra quem não fez nada"); S.m.alerta = () => {};
+  });
+  await ok("a cerca: horas sem parar, ouro do nada e ouro recebido", () => {
+    let t = 1e12; const l: string[] = [], c = new Cerca({ poeAlerta: () => {} } as never, (x) => l.push(x), () => t), q = { conta: "k", login: "k", boneco: "Robô" };
+    for (let i = 0; i < 4.9 * 60; i++) c.matou(q), (t += 60e3); assert.equal(l.length, 0); t += 11 * 60e3; for (let i = 0; i < 4.9 * 60; i++) c.matou(q), (t += 60e3); assert.equal(l.length, 0, "descansou, começa de novo"); for (let i = 0; i < 20; i++) c.matou(q), (t += 60e3); assert.equal(l.length, 1); assert.match(l[0], /5 horas/);
+    c.ouro(q, 50, 1000); c.recebeu(q, 9e6); c.ouro(q, 50, 9e6 + 1000); assert.equal(l.length, 1, "ouro de troca não conta"); t += 60e3; c.ouro(q, 50, 9e6 + 5e5); assert.equal(l.length, 1); t += 60e3; c.ouro(q, 50, 12e6); assert.equal(l.length, 2); assert.match(l[1], /ouro demais/);
+  });
   await ok("bate, derruba, ganha experiência, e a queda do servidor não apaga", async () => {
     const m = L().A.mobs.filter((q) => q.sim.level <= 3 && !q.sim.hide && !q.sim.tpl.boss)[0], xp = J(G).ch.d.xp; m.sim.hp = 1; await poe(G, m.x + 1, m.z); quer(G, { k: "alvo", id: m.id });
     await G.ate(() => G.l.some((q) => q.t === "q" && q.q.ev?.some((e) => e.k === "kill")), "derrubar", 9000); assert.ok(J(G).ch.d.xp > xp || J(G).ch.d.level > 1); const agora = J(G).ch.d.xp, nv = J(G).ch.d.level, gold = J(G).ch.d.gold; S.m.salva(); const e = G.eu; G.fecha(), H.fecha(); await S.fecha();

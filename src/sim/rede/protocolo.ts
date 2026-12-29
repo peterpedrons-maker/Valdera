@@ -66,6 +66,8 @@ export function pedidoVale(p: unknown): p is Pedido {
   if (!obj(p) || typeof p.t !== "string" || !tem(FORMA, p.t)) return false;
   return Object.entries(FORMA[p.t as Pedido["t"]]).every(([k, f]) => f(p[k]));
 }
+// nomes que todo objeto do JavaScript já tem ("constructor", "__proto__"…): nenhum código do jogo se chama assim, e com um deles dá pra enganar uma tabela
+const magico = (v: unknown) => typeof v === "string" && v in Object.prototype;
 const cel = (v: unknown) => num(v, -8000, 8000) && Number.isInteger(v);
 const QUER: Record<Quer["k"], (q: Record<string, unknown>) => boolean> = {
   alvo: (q) => q.id === null || num(q.id, 0, 1e12), cast: (q) => txt(q.id, 40) && ((q.x === undefined && q.z === undefined) || (num(q.x, -8000, 8000) && num(q.z, -8000, 8000))), para: () => true, pocao: (q) => txt(q.id, 40), monta: () => true, apeia: () => true,
@@ -77,8 +79,8 @@ const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {
   "conta.entra": (m) => txt(m.login, 64) && txt(m.senha, 1024), "conta.volta": (m) => txt(m.chave, 128), "conta.sai": () => true,
   "boneco.cria": (m) => txt(m.nome, 40) && typeof m.cls === "string" && tem(CLASSES, m.cls) && (m.ap === undefined || aparenciaVale(m.ap)), "boneco.apaga": (m) => id(m.id) && nome(m.nome), "boneco.entra": (m) => id(m.id), "boneco.sai": () => true,
   ando: (m) => txt(m.mapa, 24) && num(m.x, -4000, 4000) && num(m.z, -4000, 4000) && num(m.lado, -100, 100) && bool(m.anda) && num(m.golpe, 0, 1e9) && (m.montaria === null || txt(m.montaria, 40)) && txt(m.lugar, 60) && bool(m.cidade) && num(m.hp, 0, 1e7) && num(m.mp, 0, 1e7),
-  pisa: (m) => num(m.e, 0, 1e12) && Array.isArray(m.l) && m.l.length <= 8 && m.l.every((q) => Array.isArray(q) && q.length === 2 && cel(q[0]) && cel(q[1])), quer: (m) => obj(m.q) && typeof m.q.k === "string" && tem(QUER, m.q.k) && QUER[m.q.k as Quer["k"]](m.q),
-  faz: (m) => num(m.n, 0, 1e12) && txt(m.a, 24) && Array.isArray(m.args) && m.args.length <= 6 && m.args.every((q) => q === null || ["string", "number", "boolean"].includes(typeof q)),
+  pisa: (m) => num(m.e, 0, 1e12) && Array.isArray(m.l) && m.l.length <= 8 && m.l.every((q) => Array.isArray(q) && q.length === 2 && cel(q[0]) && cel(q[1])), quer: (m) => obj(m.q) && typeof m.q.k === "string" && tem(QUER, m.q.k) && !Object.values(m.q).some(magico) && QUER[m.q.k as Quer["k"]](m.q),
+  faz: (m) => num(m.n, 0, 1e12) && txt(m.a, 24) && Array.isArray(m.args) && m.args.length <= 6 && m.args.every((q) => !magico(q) && (q === null || ["string", "number", "boolean"].includes(typeof q))),
   guarda: (m) => num(m.rev, 0, 1e12) && obj(m.d), social: (m) => pedidoVale(m.p), "barraca.ve": (m) => id(m.id), ping: (m) => num(m.n, 0, 1e12),
 };
 export function leDoJogo(cru: string): DoJogo | null {

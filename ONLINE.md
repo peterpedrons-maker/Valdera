@@ -39,7 +39,7 @@ Pensado pra um grupo de amigos, sem serviço pago e sem guardar dado pessoal de 
 - **Convite**: aberto pra fora, o servidor só cria conta com um código (`VALDERA_CONTAS=livre` desliga). O link do convite já traz o endereço e o código: `#servidor=wss://…&convite=ABCD-2345`. Vale 14 dias e tantas vagas quantas o dono quiser.
 - **Código de recuperação**: aparece uma vez, ao criar a conta. Esqueceu a senha, é com ele que se escolhe outra. Usou, sai um novo. Trocar a senha derruba quem estava com a conta aberta.
 - **Perdeu a senha e o código**: só o dono do servidor resolve, com `npm run dono libera <login>`.
-- `npm run dono` lista tudo: convite, convites, cancela, contas, libera, bloqueia, desbloqueia. Funciona com o servidor aberto.
+- `npm run dono` lista tudo: convite, convites, cancela, contas, libera, bloqueia, desbloqueia, avisos. Funciona com o servidor aberto.
 
 ## A luta com vários jogadores (`Arena`, em `src/sim/tiles.ts`)
 
@@ -53,6 +53,18 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
 - **Masmorra especial** (ainda não existe nenhuma): não tem entrada no mapa, só se chega por portal, e cada grupo tem a sua cópia (`new Arena(true, true)`). A dificuldade que cresce com o grupo (`src/sim/data/grupo.ts`) é só delas.
 - Fúria de chefe continua se ele troca de alvo no meio, e pega todo mundo que está na briga.
 - `npm run arena` é a prova. **Mudou `tiles.ts`, `bicho.ts` ou `mec-chefe.ts`: rode.**
+
+## A cerca: trapaça (`servidor/cerca.ts`)
+
+O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. Não existe jeito de impedir, e esconder não adianta. Por isso o jogo de cada um só **pede**, e o servidor decide: vida, dano, ouro, item, experiência, lugar e velocidade são contas dele. Quem muda o número na própria tela só engana a própria tela.
+
+- **Ninguém confia no que chega**: `leDoJogo` confere forma, tamanho e limite, e recusa nomes que todo objeto do JavaScript já tem (`constructor`, `__proto__`…). Com um deles dava pra ficar com mana infinita. Tabela consultada com código que veio de fora usa `hasOwnProperty`.
+- **A cerca percebe quem tenta.** Cada tentativa é anotada; várias na mesma janela viram **aviso** (tabela `alertas`): mensagem forjada, teleporte, velocidade, parede, loja de longe, comandos em ritmo de programa, senha ou convite chutado, ouro demais em uma hora, muitas horas matando sem descanso, fechar o jogo pra não morrer.
+- `certeza` marca o que o jogo de verdade nunca faz ("Trapaça"). O resto sai como "Suspeita", porque pode ter explicação.
+- Quem insiste é **desligado**. A cerca nunca bloqueia: isso é do dono.
+- **Onde o dono vê**: no painel do PC, num aviso do Windows (um a cada cinco minutos no máximo) e na conversa do jogo, na conta marcada com "Sou eu" no painel. De dentro do jogo: `/avisos`, `/expulsar Nome`, `/bloquear Nome motivo`, `/desbloquear Nome`. `npm run dono avisos` lista tudo.
+- **Limite novo se mede antes**: internet ruim faz o jogo honesto errar passo. Em sete minutos com atraso de 550 ms e travadas de 2,5 s, o pior fez 6 "teleportes" em cinco minutos; o limite é 40. `npm run espelho` falha se alguém honesto virar aviso.
+- O que ela **não** pega: programa que joga devagar e descansa, feito gente, e quem desenha na própria tela os monstros que já estão a 26 quadrados.
 
 ## Regras que não mudam
 

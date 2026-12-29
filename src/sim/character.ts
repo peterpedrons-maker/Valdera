@@ -172,7 +172,7 @@ export class Character {
 
   // ---------------------------------------------------------------- habilidades
   skillLv(id: string) {
-    return this.d.skills[id] ?? 0;
+    return Object.prototype.hasOwnProperty.call(this.d.skills, id) ? this.d.skills[id] : 0; // "constructor" e parentes existem em todo objeto: só vale o que é dele
   }
   // teto pelo nível do personagem, pra ninguém ter um golpe no máximo cedo demais
   get skillCap() {
@@ -211,7 +211,8 @@ export class Character {
   }
   // gasta 1 ponto: sobe a habilidade, ou abre uma do outro caminho. Devolve por que não deu.
   canRaise(id: string): string | null {
-    const s = SKILL[id], n = this.skillLv(id);
+    const s = Object.prototype.hasOwnProperty.call(SKILL, id) ? SKILL[id] : null, n = this.skillLv(id);
+    if (!s) return "Isso não existe.";
     if (s.fixed) return "Esta não tem níveis.";
     if (s.kind === "passive") return "Sobe sozinha, com o uso.";
     if (s.soon) return "Ainda não dá pra usar.";

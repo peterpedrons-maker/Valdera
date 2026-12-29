@@ -36,6 +36,7 @@ export async function abre(o: Opcoes) {
     const balde: Record<string, { n: number; t: number }> = {}, manda = (x: DoServidor) => { if (s.readyState !== s.OPEN) return; if (s.bufferedAmount > FILA_MAX) return s.terminate(); s.send(JSON.stringify(x)); };
     const linha: Linha = { manda, derruba: (texto) => ((boneco = null), manda({ t: "fora", texto })) }, erro = (de: string, texto: string) => manda({ t: "erro", de, texto });
     const espera = setTimeout(() => conta || s.close(4001, "sem entrar"), SEM_ENTRAR_MS), bonecos = (resgate?: string) => manda({ t: "conta", chave: chave!, login, bonecos: m.lista(conta!), resgate });
+    const eu = () => ({ conta, login: login || "", boneco: (boneco && m.dentro.get(boneco)?.f.nome) || "" });
     const deixa = (k: keyof typeof RITMO) => { const [r, max] = RITMO[k], a = Date.now(), q = (balde[k] ??= { n: max, t: a }); q.n = Math.min(max, q.n + ((a - q.t) / 1000) * r), (q.t = a); if (q.n < 1) return false; q.n--; return true; };
     async function trata(x: DoJogo) {
       if (x.t === "oi") return x.versao === VERSAO ? ((ola = true), manda({ t: "oi", versao: VERSAO, ensaio: o.ensaio, convite: contas.porConvite })) : (erro("oi", "O jogo foi atualizado. Recarregue a página."), s.close(4002, "versao"));
@@ -45,7 +46,7 @@ export async function abre(o: Opcoes) {
         if (conta || ocupado) return;
         if (x.t === "conta.volta") { const r = contas.volta(x.chave); if (!r) return erro(x.t, "Entre de novo com a sua senha."); (conta = r.conta), (chave = x.chave), (login = r.login); return bonecos(); }
         ocupado = true;
-        try { const r = await (x.t === "conta.cria" ? contas.cria(x.login, x.senha, lugar, x.convite) : x.t === "conta.resgata" ? contas.resgata(x.login, x.codigo, x.senha, lugar) : contas.entra(x.login, x.senha, lugar)); if ("erro" in r) return erro(x.t, r.erro); (conta = r.conta), (chave = r.chave), (login = r.login); if (x.t === "conta.resgata") soltaOutros(conta, s); bonecos(r.resgate); } finally { ocupado = false; }
+        try { const r = await (x.t === "conta.cria" ? contas.cria(x.login, x.senha, lugar, x.convite) : x.t === "conta.resgata" ? contas.resgata(x.login, x.codigo, x.senha, lugar) : contas.entra(x.login, x.senha, lugar)); if ("erro" in r) { if (r.erro.startsWith("Muitas tentativas")) m.cerca.nota("senha", { conta: null, login: x.login.trim().toLowerCase().slice(0, 24), boneco: "" }); else if (r.erro.startsWith("Muitos convites")) m.cerca.nota("convite", { conta: null, login: "", boneco: "" }); return erro(x.t, r.erro); } (conta = r.conta), (chave = r.chave), (login = r.login); if (x.t === "conta.resgata") soltaOutros(conta, s); bonecos(r.resgate); } finally { ocupado = false; }
         return;
       }
       if (!conta) return erro(x.t, "Entre na sua conta primeiro.");
@@ -68,8 +69,8 @@ export async function abre(o: Opcoes) {
     s.on("pong", () => (s.vivo = true));
     s.on("message", (cru, binario) => {
       const x = binario ? null : leDoJogo(cru.toString());
-      if (!x) return void (++erros > 5 && s.close(4004, "mensagem errada"));
-      if (!deixa(x.t === "ando" || x.t === "pisa" ? "ando" : x.t.startsWith("conta.") ? "conta" : "outra")) return void (x.t === "faz" && boneco ? (m.L?.refaz(boneco), manda({ t: "feito", n: x.n, r: { ok: false, reason: "Devagar: muitos pedidos de uma vez." } })) : x.t !== "ando" && x.t !== "pisa" && erro(x.t, "Devagar: muitos pedidos de uma vez."));
+      if (!x) { if (conta) m.cerca.nota("torta", eu(), ola ? cru.toString().replace(/[^\x20-\x7eÀ-ÿ]/g, "").slice(0, 80) : ""); return void (++erros > 5 && s.close(4004, "mensagem errada")); }
+      if (!deixa(x.t === "ando" || x.t === "pisa" ? "ando" : x.t.startsWith("conta.") ? "conta" : "outra")) return conta && m.cerca.nota("pressa", eu()), void (x.t === "faz" && boneco ? (m.L?.refaz(boneco), manda({ t: "feito", n: x.n, r: { ok: false, reason: "Devagar: muitos pedidos de uma vez." } })) : x.t !== "ando" && x.t !== "pisa" && erro(x.t, "Devagar: muitos pedidos de uma vez."));
       trata(x).catch((e) => { console.error("mensagem", x.t, e instanceof Error ? e.stack : e); erro(x.t, "Algo deu errado no servidor."); });
     });
     s.on("error", () => s.terminate());
@@ -79,7 +80,7 @@ export async function abre(o: Opcoes) {
   // o mundo anda pelo relógio de verdade: se a máquina engasgar, recupera em passos curtos, até meio segundo
   let ult = performance.now(), sobra = 0;
   const mundo = () => { const a = performance.now(); sobra = Math.min(0.5, sobra + (a - ult) / 1000); ult = a; while (sobra >= PASSO_LUTA) (sobra -= PASSO_LUTA), m.luta(PASSO_LUTA); };
-  const relogios = [...(m.L ? [setInterval(seguro("luta", mundo), 25)] : []), setInterval(seguro("passo", () => m.passo()), PASSO_MS), setInterval(seguro("salva", () => m.salva()), 10e3), setInterval(seguro("bloqueio", () => { for (const [id, porque] of b.bloqueadas()) soltaOutros(id, null, contas.fechada(porque)); }), 5e3), setInterval(() => { for (const s of todos) { if (!s.vivo) { s.terminate(); continue; } (s.vivo = false), s.ping(); } }, VIVO_MS)];
+  const relogios = [...(m.L ? [setInterval(seguro("luta", mundo), 25)] : []), setInterval(seguro("passo", () => m.passo()), PASSO_MS), setInterval(seguro("salva", () => m.salva()), 10e3), setInterval(seguro("ouro", () => m.confereOuro()), 60e3), setInterval(seguro("bloqueio", () => { for (const [id, porque] of b.bloqueadas()) soltaOutros(id, null, contas.fechada(porque)); }), 5e3), setInterval(() => { for (const s of todos) { if (!s.vivo) { s.terminate(); continue; } (s.vivo = false), s.ping(); } }, VIVO_MS)];
   await new Promise<void>((ok, no) => (http.once("error", no), http.listen(o.porta, o.host, ok)));
   const a = http.address(), porta = typeof a === "object" && a ? a.port : o.porta;
   let fechado = false;

@@ -13,6 +13,7 @@ const fecha = () => { if (indo) return; indo = true; setTimeout(() => process.ex
 for (const k of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(k, fecha);
 // quem abre o servidor no PC do dono é o vigia (servidor/vigia.ts), e os dois conversam por aqui. No Windows não há sinal de "feche com calma": tem que ser recado
 if (process.send) {
+  s.m.alerta = (texto) => void process.send!({ t: "alerta", texto });
   process.on("message", (m: { t?: string; texto?: string }) => {
     if (m?.t === "fecha") fecha();
     else if (m?.t === "avisa" && m.texto) s.m.avisa(m.texto);

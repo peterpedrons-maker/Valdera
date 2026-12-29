@@ -1,5 +1,4 @@
 import type { Aparencia } from "../src/sim/data/aparencia";
-import { randomUUID } from "node:crypto";
 import { Character, newCharacter, type CharacterData } from "../src/sim/character";
 import { INV_H, INV_W } from "../src/sim/inventory";
 import { tpl } from "../src/sim/data/items";
@@ -11,7 +10,9 @@ import type { ClassId } from "../src/sim/types";
 import { fazAcao, type Resposta } from "../src/sim/acoes";
 import type { Quer } from "../src/sim/rede/foto";
 import { Rng } from "../src/sim/rng";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { Banco } from "./banco";
+import { Cerca, frase, type Quem, type Tipo } from "./cerca";
 import type { Chao } from "./chao";
 import { Luta } from "./luta";
 
@@ -30,20 +31,44 @@ export class Mundo {
   private grupoV = -1;
   private pressa = false; // trocou, vendeu ou comprou: vai pro disco já, os dois lados juntos. Servidor que cai logo depois não desfaz negócio fechado
   L: Luta | null = null;
-  private rng = new Rng(Date.now() >>> 0);
+  private rng = new Rng(randomBytes(4).readUInt32LE()); // dado de verdade: com o relógio dava pra adivinhar a hora boa de refinar
+  cerca: Cerca;
+  private fechando = false;
   constructor(private b: Banco, private ensaio: boolean, dado?: () => number, private chao?: Chao) {
     this.C = new Central((para, a) => {
       const d = this.dentro.get(para); if (!d) return;
       if (a.t === "bolsa") return this.mochila(d);
       d.linha.manda({ t: "aviso", a });
     }, dado);
+    this.cerca = new Cerca(b, (t, certeza) => { const texto = `${certeza ? "Trapaça" : "Suspeita"}: ${t}`; this.alerta(texto), this.proDono(texto); });
     const g = b.social(); if (g) this.C.abre(g);
     if (!ensaio) {
       if (!chao) throw new Error("Falta o chão (servidor/chao.gz).");
       const L = (this.L = new Luta(chao));
+      L.nota = (id, tipo, d) => this.nota(id, tipo, d), L.matou = (id) => { const q = this.quem(id); if (q) this.cerca.matou(q); };
       L.grupoDe = (id) => this.C.grupoDe(id)?.membros ?? [];
       L.reparte = (id, xp, nv) => this.C.reparte(id, xp, nv);
     }
+  }
+  // ------------------------------------------------------------------ a cerca e o dono
+  alerta: (texto: string) => void = () => {}; // pra fora daqui: o vigia mostra no PC do dono
+  private quem(id: string): Quem | null { const e = this.dentro.get(id); return e ? { conta: e.conta, login: this.b.contaPorId(e.conta)?.login ?? "?", boneco: e.f.nome } : null; }
+  nota(id: string, tipo: Tipo, detalhe?: string) { const q = this.quem(id), e = this.dentro.get(id); if (q && e && this.cerca.nota(tipo, q, detalhe)) setTimeout(() => this.tira(id, "O servidor desligou você: chegaram pedidos que o jogo não faz."), 0); }
+  // tira do mundo, salvando. Pode voltar: quem impede de voltar é o bloqueio
+  tira(id: string, texto: string) { const e = this.dentro.get(id); if (e) this.sai(id), e.linha.derruba(texto); }
+  private proDono(texto: string) { const d = this.b.donos(); if (d.size) for (const e of this.dentro.values()) if (d.has(e.conta)) this.diz(e, texto); }
+  private diz(e: Dentro, texto: string) { e.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto } }); }
+  // recados com barra que só o dono dá, de dentro do jogo. Devolve false se não é com ele
+  comando(id: string, texto: string): boolean {
+    const m = /^\/(avisos|expulsar|bloquear|desbloquear)(?:\s+(\S+))?(?:\s+(.+))?$/i.exec(texto.trim()), e = this.dentro.get(id); if (!m || !e) return false;
+    if (!this.b.donos().has(e.conta)) return this.diz(e, "Só quem cuida do servidor usa esse comando."), true;
+    const cmd = m[1].toLowerCase(); if (cmd === "avisos") { const l = this.b.alertas(true); for (const a of l.slice(0, 8)) this.diz(e, frase(a)); this.diz(e, l.length ? "Pra tirar alguém: /expulsar Nome, /bloquear Nome motivo, /desbloquear Nome." : "Nenhum aviso novo."), this.b.viuAlertas(null); return true; }
+    const q = m[2] && this.b.contaDoBoneco(this.semAcento(m[2])); if (!q) return this.diz(e, m[2] ? `Não existe personagem chamado ${m[2]}.` : `Falta o nome: /${cmd} Nome`), true;
+    if (q.id === e.conta) return this.diz(e, "Essa conta é a sua."), true;
+    const la = [...this.dentro.values()].find((o) => o.conta === q.id);
+    if (cmd === "expulsar") return this.diz(e, la ? `${la.f.nome} saiu do mundo.` : `${q.nome} não está no mundo.`), la && this.tira(la.id, "Quem cuida do servidor tirou você do mundo."), true;
+    this.b.bloqueia(q.id, cmd === "bloquear" ? (m[3] ?? "").slice(0, 120) : null), this.diz(e, cmd === "bloquear" ? `A conta de ${q.nome} foi bloqueada. O personagem continua guardado.` : `${q.nome} pode entrar de novo.`);
+    return true;
   }
   // ------------------------------------------------------------------ personagens da conta
   lista(conta: string): Boneco[] { return this.b.bonecos(conta).map((q) => { const d = JSON.parse(q.dados) as CharacterData; return { id: q.id, nome: q.nome, cls: q.cls, nv: q.nv, ap: d.ap, equip: d.equip, mapa: d.mapa ?? "vale" }; }); }
@@ -76,11 +101,14 @@ export class Mundo {
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
     this.C.entra(f, { d, uid: () => ch.uid() }), (e.f = this.C.contas.get(id)!.f);
     if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); J.W.sorteia = (it) => this.C.sorteia(id, it); this.situa(e); }
+    if (this.b.donos().has(conta)) { const l = this.b.alertas(true); if (l.length) this.diz(e, `${l.length === 1 ? "Há um aviso novo" : `Há ${l.length} avisos novos`} da cerca. O último: ${frase(l[0])} Escreva /avisos pra ver.`); }
     return null;
   }
   sai(id: string) {
     const e = this.dentro.get(id); if (!e) return;
-    this.L?.sai(id);
+    const J = this.L?.jog.get(id), q = this.quem(id)!;
+    if (J && !this.fechando && !J.W.me.dead && J.W.combatT > 0 && e.ch.d.hp < e.ch.stats.hpMax * 0.3) this.cerca.nota("foge", q);
+    this.cerca.saiu(q), this.L?.sai(id);
     this.C.sai(id); // devolve o que estava na mesa de troca e na barraca antes de salvar
     this.dentro.delete(id), this.tiraDaCasa(e);
     for (const o of this.dentro.values()) if (o.ve.delete(id)) o.linha.manda({ t: "some", ids: [id] });
@@ -124,8 +152,12 @@ export class Mundo {
     const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6) }, a, args);
     // a ficha de verdade vai antes da resposta: quando o jogo mostra "+7", a espada na mão já é +7
     this.L!.refaz(id), (e.sujo = true), e.linha.manda({ t: "q", q: this.L!.ficha(id) });
+    // recusa sem explicação é a de quem pede o que a tela não mostra; e loja de longe, só com a janela aberta à força
+    if (!r.ok && !w.dead) { if (!r.reason) this.nota(id, "impossivel", `Pediu: ${a.slice(0, 24)}.`); else if (r.reason === "Chegue mais perto." && !this.chao!.gente.some(([, x, z]) => Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 16)) this.nota(id, "longe", `Pediu: ${a.slice(0, 24)}.`); }
     return r;
   }
+  // de minuto em minuto: quanto ouro cada um tem
+  confereOuro() { if (this.L) for (const e of this.dentro.values()) this.cerca.ouro(this.quem(e.id)!, e.ch.d.level, e.ch.d.gold + (e.ch.d.cofre?.gold ?? 0)); }
   // escada, passagem e voo: masmorra mora depois de x = 1000, e trocar de um lado pro outro é um salto de verdade
   private salta(a: { x: number }, b: { x: number }) { return (a.x >= 1000) !== (b.x >= 1000) || (this.ensaio && b.x >= 1000); }
   private tiraDaCasa(e: Dentro) { const s = this.casas.get(e.foi); if (s) { s.delete(e); if (!s.size) this.casas.delete(e.foi); } e.foi = ""; }
@@ -160,7 +192,13 @@ export class Mundo {
   }
   // o balcão de alguém, pra quem está perto o bastante pra ver. O livro de vendas é só do dono
   balcao(id: string, de: string) { const e = this.dentro.get(id), b = this.C.bancas.get(de); if (e) e.linha.manda({ t: "barraca", b: b && e.ve.has(de) ? { ...b, vendeu: 0, livro: [] } : null }); }
-  social(id: string, p: Pedido) { this.C.pede(id, p); }
+  social(id: string, p: Pedido) {
+    if (p.t === "fala" && p.texto.startsWith("/") && this.comando(id, p.texto)) return;
+    if (p.t !== "troca.confirma" && p.t !== "barraca.compra") return void this.C.pede(id, p);
+    // ouro que passa de mão em mão não é ouro que apareceu do nada
+    const era = new Map([...this.dentro.values()].map((e) => [e, e.ch.d.gold])); this.C.pede(id, p);
+    for (const [e, g] of era) if (e.ch.d.gold !== g) this.cerca.recebeu(this.quem(e.id)!, e.ch.d.gold - g);
+  }
 
   // ------------------------------------------------------------------ mochila e salvar
   // mudou aqui (troca, barraca, guilda): sobe a revisão e manda a mochila nova. O que o jogo mandar com a revisão velha não vale mais
@@ -186,5 +224,5 @@ export class Mundo {
   // recado do servidor pra todo mundo que está jogando
   avisa(texto: string) { for (const e of this.dentro.values()) e.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto } }), e.linha.manda({ t: "aviso", a: { t: "erro", texto } }); }
   // guarda todo mundo e fecha. Não manda ninguém embora: a ligação cai, e o jogo de cada um volta sozinho quando o servidor reabrir
-  fecha() { for (const e of [...this.dentro.values()]) this.sai(e.id); }
+  fecha() { this.fechando = true; for (const e of [...this.dentro.values()]) this.sai(e.id); }
 }

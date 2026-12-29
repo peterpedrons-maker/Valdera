@@ -123,7 +123,8 @@ export class Social {
       canal = k === "g" ? "grupo" : k === "gu" ? "guilda" : k === "c" ? "comercio" : k === "l" ? "local" : "sussurro", texto = m[2];
       if (k === "s") { const q = /^(\S+)\s+(.*)$/.exec(texto); if (!q) return this.g.warn("Escreva /s Nome mensagem."); (para = q[1]), (texto = q[2]); }
       if (k === "r") { if (!this.ultimo) return this.g.warn("Ninguém sussurrou pra você ainda."); para = this.ultimo; }
-    } else if (texto.startsWith("/")) return this.g.warn("Comandos: /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responder.");
+    } else if (this.rede && /^\/(avisos|expulsar|bloquear|desbloquear)\b/i.test(texto)) return this.pede({ t: "fala", canal: "local", texto }); // do dono do servidor (servidor/mundo.ts)
+    else if (texto.startsWith("/")) return this.g.warn("Comandos: /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responder.");
     if (canal === "sussurro") para ??= this.ultimo ?? undefined;
     if (canal === "local") this.g.bolha(texto);
     this.pede({ t: "fala", canal, texto, para });

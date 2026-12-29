@@ -12,6 +12,7 @@ import { Arena, TileWorld, cheb, key as chaveDe, type Aliado, type Ev, type Mob 
 import { bicho, corpo, jeito, passoBicho, soDados, vaiEv, type Jeito, type Quadro, type Quer } from "../src/sim/rede/foto";
 import { VISTA } from "../src/sim/rede/protocolo";
 import type { Chao } from "./chao";
+import type { Tipo } from "./cerca";
 
 // A LUTA NO SERVIDOR. Uma Arena com o mundo inteiro dentro (mapas e masmorras com entrada no mapa), vinte passos por segundo. O jogo de cada um manda
 // só vontades: pisei ali, quero bater nesse, usei isto. Quem anda depressa demais, atravessa parede ou diz que acertou não tem como: a conta é daqui.
@@ -33,6 +34,8 @@ export class Luta {
   // de fora: quem é do grupo de quem, e como se reparte a experiência (a Central sabe)
   grupoDe: (id: string) => string[] = () => [];
   reparte: (id: string, xp: number, nv: number) => { id: string; xp: number }[] = (id, xp) => [{ id, xp }];
+  nota: (id: string, tipo: Tipo, detalhe?: string) => void = () => {}; // a cerca (cerca.ts) quer saber de quem força
+  matou: (id: string) => void = () => {};
   constructor(private chao: Chao) {
     // alguém tem que semear o mundo antes de o primeiro jogador chegar: este nunca entra nele
     const m = chao.para(() => 0), z = new TileWorld(new Character(newCharacter("Zelador", "guerreiro")), m, this.rng, [...Object.values(ZONAS).flat(), ...FLOORS.flatMap((f) => f.zones)], [1, 466], V(), V, m.morador, this.A);
@@ -72,7 +75,7 @@ export class Luta {
     const J = this.jog.get(id);
     if (!J || epoca !== J.epoca || J.W.me.dead || J.dorme) return; // passo de antes de o servidor mudar você de lugar
     J.fila.push(...l);
-    if (J.fila.length > FILA) this.volta(J); // adiantado demais: ninguém corre assim
+    if (J.fila.length > FILA) this.nota(id, "corre"), this.volta(J); // adiantado demais: ninguém corre assim
   }
   private volta(J: Jog) { (J.fila = []), J.W.stop(), (J.poe = [++J.epoca, J.W.me.x, J.W.me.z, 0]), (J.onde = [J.W.me.x, J.W.me.z]); }
   private anda(J: Jog) {
@@ -80,9 +83,10 @@ export class Luta {
     if (m.t < 1 || !q) return;
     J.fila.shift();
     const dx = q[0] - m.x, dz = q[1] - m.z;
-    if (cheb(q[0], q[1], m.x, m.z) !== 1 || W.st.stun || W.st.root) return this.volta(J);
+    if (cheb(q[0], q[1], m.x, m.z) !== 1) return this.nota(J.id, "salto"), this.volta(J);
+    if (W.st.stun || W.st.root) return this.volta(J);
     // no jogo da pessoa o monstro aparece um instante atrasado: se ele acabou de entrar no quadrado, ninguém é puxado de volta por isso
-    if (!W.step(m, dx, dz, W.vel)) { const o = W.mobAt(q[0], q[1]); if (!o || o.t >= 1 || W.map.blocked(...q)) return this.volta(J); W.levantaPe(m), (m.fx = m.x), (m.fz = m.z), (m.x = q[0]), (m.z = q[1]), W.poePe(m), (m.t = 0), (m.dur = (dx && dz ? 1.35 : 1) / W.vel), (m.facing = Math.atan2(dx, dz)); }
+    if (!W.step(m, dx, dz, W.vel)) { const o = W.mobAt(q[0], q[1]); const parede = W.map.blocked(...q); if (parede) this.nota(J.id, "parede"); if (!o || o.t >= 1 || parede) return this.volta(J); W.levantaPe(m), (m.fx = m.x), (m.fz = m.z), (m.x = q[0]), (m.z = q[1]), W.poePe(m), (m.t = 0), (m.dur = (dx && dz ? 1.35 : 1) / W.vel), (m.facing = Math.atan2(dx, dz)); }
     J.onde = [m.x, m.z];
     const c = casaEm(m.x, m.z);
     J.andar = c ? andarDe(c, m.x, m.z, J.andar) : 0;
@@ -137,7 +141,7 @@ export class Luta {
   // ------------------------------------------------------------------ um passo do mundo
   passa(dt = PASSO_LUTA) {
     for (const J of this.jog.values()) if (J.dorme && Date.now() > J.dorme) this.desperta(J);
-    for (const J of this.jog.values()) J.quer = J.quer.filter(({ q, ate }) => !this.faz(J, q) && ate > this.A.time);
+    for (const J of this.jog.values()) J.quer = J.quer.filter(({ q, ate }) => { try { return !this.faz(J, q) && ate > this.A.time; } catch (e) { console.error("quer", q.k, e instanceof Error ? e.stack : e); return false; } });
     this.A.passa(dt);
     for (const J of this.jog.values()) {
       const m = J.W.me;
@@ -150,7 +154,7 @@ export class Luta {
         if (e.k === "swing" || e.k === "spell") J.golpes++;
         if (e.k === "die") this.perdeu.set(J.id, e.loss);
         if (e.k === "home") J.W.moveTo(1, 466);
-        if (e.k === "kill") this.missao(J, e.mob);
+        if (e.k === "kill") this.missao(J, e.mob), this.matou(J.id);
         const v = vaiEv(e);
         J.ev.push(v);
         if (DE_TODOS.has(e.k)) { const [x, z] = this.lugar(e, m); for (const o of this.jog.values()) if (o !== J && cheb(o.W.me.x, o.W.me.z, x, z) <= VISTA) o.ev.push(v); }

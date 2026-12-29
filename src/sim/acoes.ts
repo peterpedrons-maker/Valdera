@@ -33,7 +33,7 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   atributo: ({ ch }, p) => { if (["vit", "int", "for", "des"].includes(p as string)) ch.allocate(p as "vit"); return sim(); },
   sobe: ({ ch }, id) => { if (!txt(id)) return nao(""); const why = ch.canRaise(id); return why ? nao(why) : (ch.raise(id), sim()); },
   caminho: ({ ch }, p) => (txt(p) && ch.choosePath(p as never) ? sim() : nao("")),
-  barra: ({ ch }, i, ref) => { if (int(i, 0, 40) && (ref === null || (txt(ref) && (ref[0] === "i" ? !!ITEM_TPL[ref.slice(2)] : !!SKILL[ref.slice(2)])))) ch.setBar(i, ref); return sim(); },
+  barra: ({ ch }, i, ref) => { if (int(i, 0, 40) && (ref === null || (txt(ref) && Object.prototype.hasOwnProperty.call(ref[0] === "i" ? ITEM_TPL : SKILL, ref.slice(2))))) ch.setBar(i, ref); return sim(); },
   trocaBarra: ({ ch }, a, b) => { if (int(a, 0, 40) && int(b, 0, 40)) ch.swapBar(a, b); return sim(); },
   joga: ({ ch }, uid) => { const it = txt(uid) && ch.dropItem(uid); return it ? sim() : nao(""); },
   // ---- balcão

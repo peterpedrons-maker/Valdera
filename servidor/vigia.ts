@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Banco } from "./banco";
+import { REGRAS, frase } from "./cerca";
 import { Contas, limpaCodigo, novoConvite } from "./contas";
 import { PAINEL } from "./painel";
 
@@ -39,7 +40,7 @@ function abre(versao = A.versao): Promise<boolean> {
     let pronto = false; const fim = (b: boolean) => { if (!pronto) (pronto = true), clearTimeout(t), ok(b); }, t = setTimeout(() => (diz("O servidor não abriu em 30 segundos."), f.kill("SIGKILL"), fim(false)), 30e3);
     filho = f;
     f.stdout!.on("data", (d) => diz(String(d).trim())), f.stderr!.on("data", (d) => diz("ERRO " + String(d).trim().slice(0, 1500)));
-    f.on("message", (m: { t: string; l?: Quem[] }) => { if (m.t === "pronto") (desde = Date.now()), fim(true); else if (m.t === "quem") jogando = m.l ?? []; });
+    f.on("message", (m: { t: string; l?: Quem[]; texto?: string }) => { if (m.t === "pronto") (desde = Date.now()), fim(true); else if (m.t === "quem") jogando = m.l ?? []; else if (m.t === "alerta" && m.texto) diz(m.texto), notifica(m.texto); });
     f.on("error", (e) => (diz("ERRO " + e.message), fim(false)));
     f.on("exit", (c) => {
       if (filho === f) (filho = null), (jogando = []), (desde = 0), (mudos = 0); // `desde` só vale com ele aberto: enquanto abre, ninguém cobra resposta
@@ -53,6 +54,14 @@ function abre(versao = A.versao): Promise<boolean> {
 async function levanta() { if (filho || !quer || ocupado) return; if (!(await abre()) && quer && !ocupado) (quedas = [...quedas, Date.now()]), setTimeout(() => void levanta(), Math.min(60, 2 ** quedas.length) * (MIN / 60)); }
 async function fecha() { const f = filho; if (!f) return; const foi = new Promise<void>((r) => f.once("exit", () => r())); f.connected && f.send({ t: "fecha" }); await Promise.race([foi, espera(9000)]); if (filho === f) f.kill("SIGKILL"), await Promise.race([foi, espera(3000)]); }
 async function olha() { const f = filho; if (!f || ocupado || !desde) return; f.connected && f.send({ t: "quem" }); const ok = await vivo(); if (filho !== f || !desde) return; mudos = ok ? 0 : mudos + 1; if (mudos >= 3) (mudos = 0), diz("O servidor parou de responder. Reiniciando."), filho?.kill("SIGKILL"); }
+
+// aviso do Windows, no canto da tela. O texto vai por variável, nunca dentro do comando; no máximo um a cada cinco minutos, o resto fica no painel
+let notificou = 0;
+const TORRADA = `$ErrorActionPreference='Stop'; [void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]; $x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02); $t=$x.GetElementsByTagName('text'); [void]$t.Item(0).AppendChild($x.CreateTextNode('Servidor de Aurem')); [void]$t.Item(1).AppendChild($x.CreateTextNode($env:AUREM_AVISO)); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show([Windows.UI.Notifications.ToastNotification]::new($x)); 'mostrou'`;
+function notifica(texto: string) {
+  if (!WIN || Date.now() - notificou < 5 * MIN) return; notificou = Date.now();
+  execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", TORRADA], { env: { ...E, AUREM_AVISO: texto.slice(0, 200) }, timeout: 20e3, windowsHide: true }, (e, o) => { if (e || !String(o).includes("mostrou")) diz("O Windows não mostrou o aviso na tela; ele está no painel."); else if (E.AUREM_PROVA) diz("Aviso mostrado na tela."); });
+}
 
 // ------------------------------------------------------------------ cópias dos personagens
 const carimbo = () => { const d = new Date(), z = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}h${z(d.getMinutes())}m${z(d.getSeconds())}`; };
@@ -151,13 +160,15 @@ function poeJunto(liga: boolean) { if (!COM_WINDOWS) return; liga ? writeFileSyn
 // ------------------------------------------------------------------ painel: só nesta máquina, e só com a chave que o vigia pôs no endereço
 const CHAVE = E.AUREM_CHAVE ?? randomBytes(18).toString("base64url"), link = (c: string) => `${A.site}#servidor=${encodeURIComponent(A.endereco)}&convite=${c}`;
 const comBanco = <T,>(f: (b: Banco, c: Contas) => T) => { const b = new Banco(BANCO); try { return f(b, new Contas(b)); } finally { b.fecha(); } };
-const estado = () => ({ aberto: !!filho && desde > 0, quer, ocupado, desde, jogando, versao: A.versao, nova: nova?.versao ?? null, sozinho: A.sozinho, procurou, tunel, endereco: A.endereco, site: A.site, junto: junto(), windows: WIN, copias: copias().slice(0, 12), convites: existsSync(BANCO) ? comBanco((b) => b.convites().map((q) => ({ ...q, link: A.endereco ? link(q.codigo) : null }))) : [], contas: existsSync(BANCO) ? comBanco((b) => b.contas()) : [], diario: linhas.slice(-60) });
+const estado = () => ({ aberto: !!filho && desde > 0, quer, ocupado, desde, jogando, versao: A.versao, nova: nova?.versao ?? null, sozinho: A.sozinho, procurou, tunel, endereco: A.endereco, site: A.site, junto: junto(), windows: WIN, copias: copias().slice(0, 12), convites: existsSync(BANCO) ? comBanco((b) => b.convites().map((q) => ({ ...q, link: A.endereco ? link(q.codigo) : null }))) : [], contas: existsSync(BANCO) ? comBanco((b) => b.contas()) : [], alertas: existsSync(BANCO) ? comBanco((b) => b.alertas().map((q) => ({ ...q, texto: frase(q), certeza: REGRAS[q.tipo]?.certeza ?? false }))) : [], diario: linhas.slice(-60) });
 type Pede = Record<string, unknown>; const T = (v: unknown, n = 80) => (typeof v === "string" ? v.slice(0, n) : "");
 const FAZ: Record<string, (p: Pede) => unknown> = {
   convite: (p) => { const codigo = novoConvite(), usos = Math.max(1, Math.min(50, Math.floor(Number(p.usos)) || 1)); comBanco((b) => b.poeConvite({ codigo, usos, ate: Date.now() + DIAS * 864e5, nota: T(p.nota, 60) })); return { codigo, link: A.endereco ? link(codigo) : null }; },
   cancela: (p) => comBanco((b) => b.tiraConvite(limpaCodigo(T(p.codigo)).replace(/(.{4})(?=.)/g, "$1-"))),
   libera: (p) => ({ codigo: comBanco((_, c) => c.libera(T(p.login))) }),
   bloqueia: (p) => comBanco((b) => { const q = b.conta(T(p.login)); if (q) b.bloqueia(q.id, p.sim ? T(p.motivo, 120) : null); return !!q; }),
+  dono: (p) => comBanco((b) => { const q = b.conta(T(p.login)); if (q) b.poeDono(q.id, !!p.sim); return !!q; }),
+  viu: (p) => comBanco((b) => (b.viuAlertas(Number.isInteger(p.id) ? (p.id as number) : null), true)),
   copia: () => copia("pedida"), devolve: async (p) => ({ erro: await devolve(T(p.nome)) }),
   procura: async () => ({ erro: await procura() }), atualiza: async () => { if (!nova) await procura(); falhou = ""; const r = atualiza(jogando.length ? 1 : 0); return Promise.race([r.then((erro) => ({ erro })), espera(1500).then(() => ({ erro: null }))]); },
   sozinho: (p) => ((A.sozinho = !!p.sim), guarda()), tunel: () => olhaTunel(true),
