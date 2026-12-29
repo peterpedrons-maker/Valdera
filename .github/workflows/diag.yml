@@ -4,7 +4,7 @@ jobs:
   mede:
     runs-on: windows-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { v: [39e8b8fcac822451e6a12fc7634fe6f8b30e2955, 76c76750741f5934d3b03053fe2b3d5953a28f7b, baf6f0f0ecb0c92852ef61ce812744062f8ed85c], u: [0, 1], n: [1, 2] } }
+    strategy: { fail-fast: false, matrix: { v: [baf6f0f0ecb0c92852ef61ce812744062f8ed85c, 95724925653d962931b1d49713e7b0bc816222eb], u: [0, 1], n: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.v }}" }
