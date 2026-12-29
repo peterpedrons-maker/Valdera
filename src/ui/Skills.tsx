@@ -4,6 +4,7 @@ import { MECANICAS } from "@/sim/data/mecanicas";
 import { useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { sfx } from "@/game/audio";
 import { CLASS_ARMS } from "@/sim/data/items";
+import { falaApoio } from "@/sim/data/apoio";
 import { PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillMp, trainNeed, trainSpeed, type PathId, type Skill } from "@/sim/data/skills";
 import { Btn, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
@@ -25,6 +26,7 @@ export function SkillInfo({ game, s }: { game: P["game"]; s: Skill }) {
         </p>
       )}
       <p>{describe(s, lv)}</p>
+      {!s.soon && falaApoio(s.id, lv) && <p className="pro-grupo">{falaApoio(s.id, lv)}</p>}
       {!s.soon && tipoMira(s) && <p className="dim">Você escolhe o lugar: segure a tecla pra mirar com o mouse e solte pra usar. No toque, toque aqui e depois no chão.</p>}
       {s.soon && <p className="dim">Chega no nível {s.lv}. Ainda não dá pra usar nesta versão.</p>}
     </>

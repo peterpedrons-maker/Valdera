@@ -1159,3 +1159,6 @@ input[type="range"] { accent-color: #d9a94a; }
 .port .painel-grupo > button, .land .painel-grupo > button { grid-template-columns: 32px 92px; }
 .port .painel-grupo .rosto, .land .painel-grupo .rosto { width: 32px; height: 32px; }
 .port .mesa .grid { --slot: 38px; }
+/* reforço que veio de um amigo do grupo */
+.buffs .de-amigo { box-shadow: 0 0 0 1px #000, 0 0 0 2.5px #7fb6ff; }
+.pro-grupo { color: #9cc8ff; }

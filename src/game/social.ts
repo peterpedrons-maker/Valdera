@@ -105,7 +105,7 @@ export class Social {
   }
   desliga() {
     if (this.visao.grupo) this.pede({ t: "grupo.sai" });
-    this.ensaio.vai(), (this.alvo = null);
+    this.ensaio.vai(), this.escolhe(null);
     for (const [id, o] of this.vistos) o.dispose(), this.g.overlay.tiraPessoa(id);
     this.vistos.clear();
   }
@@ -130,9 +130,14 @@ export class Social {
       this.g.overlay.pessoa(b.p.id, p, 1.86 * HERO_SCALE, ve && o.h.ready, { nome: b.p.nome, guilda: g?.nome ?? "", fala: b.fala?.text ?? "", banca: banca?.nome ?? "", hp: b.d.hp / b.ch.stats.hpMax, tom: grupo?.some((m) => m.id === b.p.id) ? "grupo" : this.alvo === b.p.id ? "alvo" : "" });
     }
   }
-  // clicou num jogador
+  // onde está o corpo de alguém, se está desenhado
+  corpo(id: string): THREE.Vector3 | null {
+    const o = this.vistos.get(id);
+    return o?.h.rig.group.visible ? (o.b.w.pos as THREE.Vector3) : null;
+  }
+  // clicou num jogador. Se é do grupo, a cura e a guarda passam a ir pra ele
   escolhe(id: string | null) {
-    this.alvo = id;
+    this.alvo = this.g.W.amigo = id;
   }
 
   // ------------------------------------------------------------------ salvar

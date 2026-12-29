@@ -1,0 +1,84 @@
+// Prova dos reforços de grupo (src/sim/data/apoio.ts): cada habilidade chega em quem está no grupo e por perto, com o número que o texto
+// promete; não chega em quem não está; não soma com ela mesma; e sozinho nada muda. Roda junto de `npm run social`.
+import { Character } from "../src/sim/character";
+import { monta, type Recebido } from "../src/sim/apoio";
+import { APOIO, falaApoio } from "../src/sim/data/apoio";
+import { CLASSES } from "../src/sim/data/classes";
+import { PATHS, SKILL } from "../src/sim/data/skills";
+import { fighter } from "../src/sim/prova";
+import { Rng } from "../src/sim/rng";
+import { Central } from "../src/sim/social/central";
+import { Ensaio } from "../src/sim/social/ensaio";
+import { PAPEL_DE } from "../src/sim/social/regras";
+import { TileWorld, type Aliado } from "../src/sim/tiles";
+import type { ClassId } from "../src/sim/types";
+
+let falhas = 0, provas = 0;
+const ok = (nome: string, v: unknown) => { provas++; if (!v) falhas++, console.log("FALHOU:", nome); };
+class V { constructor(public x = 0, public y = 0, public z = 0) {} set(x: number, y: number, z: number) { return Object.assign(this, { x, y, z }); } copy(o: V) { return this.set(o.x, o.y, o.z); } }
+const mundo = (cls: ClassId, via = 0, nv = 50) => {
+  const ch = new Character(fighter(cls, nv, false, { via })), W = new TileWorld(ch, { blocked: () => false } as never, new Rng(7), [], [0, 0], new V() as never, () => new V() as never, () => false);
+  W.moveTo(0, 0);
+  return { ch, W };
+};
+const amigo = (x: number, no = true, hp = 1000) => {
+  const veio: Recebido[] = [], q = { hp, max: 1000, caido: hp <= 0 }, a: Aliado = { id: "a" + x, w: { x, z: 0, pos: new V(x) } as never, leva() {}, grupo: () => no, vida: () => q, cura: (k) => { const n = Math.min(q.max - q.hp, k * q.max); q.hp += n; return n; }, recebe: (r) => void veio.push(r), anjo() {}, levanta: (k) => void ((q.hp = k * q.max), (q.caido = false)) };
+  return { a, veio, q };
+};
+const usa = (W: TileWorld, id: string) => { W.cds = {}, (W.gcd = 0), (W.ch.d.mp = W.ch.stats.mpMax), W.cast(id); for (let i = 0; i < 24; i++) W.update(0.05); };
+const CLS = Object.keys(CLASSES) as ClassId[], tem: Record<string, number> = {};
+for (const cls of CLS) for (const via of [0, 1]) {
+  const { ch, W } = mundo(cls, via), perto = amigo(3), longe = amigo(14), fora = amigo(2, false);
+  W.aliados = [perto.a, longe.a, fora.a];
+  for (const id of Object.keys(APOIO)) {
+    if (SKILL[id].cls !== cls || !ch.skillLv(id)) continue;
+    perto.veio.length = 0, usa(W, id);
+    tem[cls] = (tem[cls] ?? 0) + 1;
+    ok(`${id} chega no amigo`, perto.veio.some((r) => r.id === id)), ok(`${id} não chega longe nem fora do grupo`, !longe.veio.length && !fora.veio.length);
+    ok(`${id} tem texto`, /^Pro grupo: .+\.$/.test(falaApoio(id, 1) ?? ""));
+    const v = W.buff(id)?.v; // o que chega é a parte combinada do valor de quem deu
+    if (v) for (const [t, k] of Object.entries(APOIO[id].da)) if (t !== "vida" && t !== "veu") ok(`${id}: ${t} na medida`, perto.veio.some((r) => Math.abs((r.da as Record<string, number>)[t] - (v * k) / 100) < 1e-6));
+  }
+}
+for (const cls of CLS) ok(`${cls} ajuda o grupo`, tem[cls] >= 1), [0, 1].forEach((via) => { const { ch } = mundo(cls, via, 20); ok(`${cls}, caminho ${via + 1}, ajuda até o nível 20`, Object.keys(APOIO).some((id) => SKILL[id].cls === cls && ch.skillLv(id))); });
+ok("Clérigo e Bardo são os que mais ajudam", Math.min(...["clerigo", "bardo"].map((c) => Object.keys(APOIO).filter((id) => SKILL[id].cls === c).length)) > Math.max(...CLS.filter((c) => c !== "clerigo" && c !== "bardo").map((c) => Object.keys(APOIO).filter((id) => SKILL[id].cls === c).length)));
+{ // quem recebe
+  const { ch, W } = mundo("guerreiro"), so = ch.stats.hpMax, dano = (n: number) => { W.recebe; let s = 0; W.rng = new Rng(3); for (let i = 0; i < n; i++) { W.place("lobo", 50, 1, 0, 1); const m = W.mobs[W.mobs.length - 1]; m.sim.hp = m.sim.stats.hpMax = 1e9; W.attack(m); for (let k = 0; k < 60; k++) W.update(0.05); s += 1e9 - m.sim.hp; W.remove(m); } return s; };
+  const base = dano(6);
+  W.recebe(monta("grito", 30, 999, "Valter")), W.recebe(monta("voto", 20, 999, "Ravena"));
+  const forte = dano(6) / base;
+  ok(`do mesmo tipo vale só o mais forte (${forte.toFixed(2)})`, forte > 1.24 && forte < 1.36);
+  W.recebe(monta("grito", 10, 999, "Outro")), ok("o mais fraco não apaga o mais forte", W.apoios.v("dano") > 0.29);
+  W.recebe(monta("pele-urso", 20, 2, "Rurik")), W.update(0.05), ok("mais corpo", Math.abs(ch.stats.hpMax / so - 1.1) < 0.02);
+  for (let i = 0; i < 60; i++) W.update(0.05); ok("acabou, volta ao normal", ch.stats.hpMax === so);
+  W.recebe(monta("veu", 20, 10, "Baltasar")), ok("véu do amigo segura dano", W.buff("veu")?.pool === Math.round(so * 0.12));
+  ch.d.hp = so * 0.4, W.recebe(monta("clamor", 30, 8, "Baltasar")); for (let i = 0; i < 190; i++) W.update(0.05); ok("a vida volta", ch.d.hp > so * 0.68);
+}
+{ // cura e reviver
+  const { ch, W } = mundo("clerigo"), a = amigo(2, true, 500), b = amigo(4, true, 300);
+  ch.d.hp = ch.stats.hpMax, (W.aliados = [a.a, b.a]);
+  usa(W, "alento"), ok("cura quem está pior", b.q.hp > 300 && a.q.hp === 500);
+  (W.amigo = a.a.id), usa(W, "alento"), ok("cura o amigo escolhido", a.q.hp > 500);
+  (W.amigo = null), (ch.d.hp = ch.stats.hpMax * 0.1), usa(W, "alento"), ok("você também conta", ch.d.hp > ch.stats.hpMax * 0.2);
+  if (ch.skillLv("reviver")) { (b.q.hp = 0), (b.q.caido = true), (ch.d.reviveu = 0), usa(W, "reviver"), ok("levanta o amigo caído", !b.q.caido && b.q.hp > 0); (b.q.caido = true), usa(W, "reviver"), ok("a recarga vale", b.q.caido); }
+  else ok("Clérigo de nível 50 sabe Reviver", false);
+}
+{ // com os jogadores de ensaio de verdade: o grupo se reforça sozinho e a luta anda mais
+  const luta = (gente: string[]) => {
+    const { ch, W } = mundo("guerreiro"), C = new Central(() => {}), f = (hp = 1) => ({ id: "eu", nome: "Eu", cls: "guerreiro" as ClassId, nv: 50, papel: PAPEL_DE.guerreiro, online: true, visto: 0, mapa: "prova", lugar: "", cidade: true, x: 0, z: 0, hp, hpMax: 1, mp: 1, mpMax: 1, equip: {} });
+    C.entra(f() as never, { d: ch.d, uid: () => ch.uid() });
+    const E = new Ensaio(C, W, "eu", [0, 0]);
+    E.chega(50);
+    for (const n of gente) { C.pede("eu", { t: "grupo.convida", nome: n }); const id = E.gente.find((b) => b.p.nome === n)!.p.id; C.pede(id, { t: "convite", id: C.visao(id)!.convites[0].id, sim: true }); }
+    W.place("lobo", 50, 1, 0, 1); const m = W.mobs[0]; (m.sim.hp = m.sim.stats.hpMax = 1e9), W.attack(m);
+    const veio = new Set<string>(); let meu = 0;
+    for (let i = 0; i < 1200; i++) { ch.d.hp = Math.max(ch.d.hp, ch.stats.hpMax * 0.5), W.update(0.05), E.passa(0.05), C.passa(1e12 + i * 50); for (const e of W.events) { if (e.k === "dmg" && e.who === m.id) meu += e.n; if (e.k === "apoio" && e.em === null) veio.add(e.id); } for (const r of W.apoios.l) veio.add(r.id); W.events.length = 0; }
+    return { meu, veio, E };
+  };
+  const so = luta([]), com = luta(["Baltasar", "Leôncio", "Ravena", "Duda"]);
+  ok("sozinho ninguém ajuda", so.veio.size === 0), ok(`quatro amigos, quatro ajudas (${[...com.veio].join(", ")})`, ["zelo", "hino-lamina", "aguia"].some((k) => com.veio.has(k)) && com.veio.size >= 4);
+  ok(`o seu golpe sai mais forte (${(com.meu / so.meu).toFixed(2)})`, com.meu > so.meu * 1.06 && com.meu < so.meu * 1.8), ok("eles também recebem", com.E.gente.filter((b) => b.ap.l.length > 1).length >= 4);
+}
+void PATHS;
+console.log(`Reforços de grupo: ${provas} provas${falhas ? `, ${falhas} FALHAS` : ", todas certas"}.`);
+if (falhas) process.exit(1);

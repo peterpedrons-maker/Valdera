@@ -1,5 +1,6 @@
 // Prova da Central (src/sim/social): cada regra uma vez, e depois quarenta mil pedidos ao acaso de oito pessoas ao mesmo tempo, pra ver se
 // some ou nasce ouro, se some ou nasce item, ou se alguém acaba em dois grupos. Vai junto na build: isto é o que um dia manda no servidor.
+import "./confere-apoio";
 import { Central } from "../src/sim/social/central";
 import { BANCA_TAXA, GRUPO_MAX, GUILDA_OURO, PAPEL_DE, nivelGuilda, parteXp } from "../src/sim/social/regras";
 import type { Aviso, Bolsa, Pedido } from "../src/sim/social/tipos";

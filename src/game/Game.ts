@@ -129,7 +129,7 @@ export interface Hud {
   choose: boolean; // já pode escolher o caminho?
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
   cast: { id: string; name: string; k: number } | null; // parado usando algo
-  buffs: { id: string; name: string; left: number; max: number }[];
+  buffs: { id: string; name: string; left: number; max: number; de?: string }[]; // de: o amigo que deu
   comida: { id: string; t: number } | null; // prato que ainda faz efeito
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
@@ -1062,7 +1062,12 @@ export class Game {
       this.say("Você se recusou a cair.", SKILL.teimosia.color);
       this.warn("Teimosia: você não caiu!");
     }
-    else if (e.k === "costas") this.cena.costas(e.mob.pos as THREE.Vector3);
+    else if (e.k === "apoio") {
+      const o = e.em ? this.social.corpo(e.em) : null;
+      if (e.em && !o) return;
+      this.cena.apoio(e.id, o ?? me, !e.em);
+      if (e.n) this.overlay.damage(this.head(o ?? me, 1.9), "+" + e.n, "heal");
+    } else if (e.k === "costas") this.cena.costas(e.mob.pos as THREE.Vector3);
     else if (e.k === "pulso") this.cena.pulso(e.id, this.pos, new THREE.Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, W.me.facing);
     else if (e.k === "triz") {
       this.cena.triz(me, (e.mob.pos as THREE.Vector3).clone().setY(0));
@@ -2200,7 +2205,7 @@ export class Game {
       }),
       mec: W.mec.hud(),
       cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
-      buffs: W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })),
+      buffs: [...W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })), ...W.apoios.l.filter((r) => !W.buff(r.id)).map((r) => ({ id: r.id, name: SKILL[r.id].name, left: r.t, max: r.max, de: r.de }))],
       ills: ills(W),
       comida: d.comida ? { ...d.comida } : null,
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: faceOf(m.sim.tpl), name: m.sim.tpl.name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),

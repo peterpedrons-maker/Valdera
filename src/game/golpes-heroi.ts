@@ -41,6 +41,8 @@ const COR_ARMA: Record<string, string> = {
 };
 const alto = (p: V3, y: number) => p.clone().setY(y);
 
+// as que não têm selo com o próprio nome usam o desenho da cena delas
+const SELO_APOIO: Record<string, string> = { veu: "escudo", vela: "vela", aguia: "olho", voto: "espada", cura: "cruz", anjo: "asas", "pele-urso": "pata", fulgor: "sol", sumico: "mascara" };
 export class GolpesHeroi {
   readonly fx: FxHeroi;
   private V: VFX;
@@ -173,6 +175,12 @@ export class GolpesHeroi {
   }
   fervendo(me: V3, k: number, dt: number) {
     fervendo(me, k, dt, this.mesa);
+  }
+  // a habilidade de um chegou no outro: o selo dela em cima da cabeça e um pouco de luz subindo. Curto e baixinho, que em grupo acontece toda hora
+  apoio(id: string, p: V3, meu: boolean) {
+    const { fx, V } = this, c = SKILL[id].color;
+    fx.brasao(p, SELO_APOIO[id] ?? "@" + id, c, 0.8, meu ? 0.56 : 0.44), fx.sobe(p, c, meu ? 12 : 8, 0.7, 1.8), V.light(alto(p, 1.1), c, meu ? 3 : 2, 0.4, 5);
+    if (meu) som(id, 0.35);
   }
   anjo(me: V3) {
     som("anjo!");

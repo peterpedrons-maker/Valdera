@@ -3,6 +3,9 @@ import { Character, type CharacterData } from "../character";
 import { ITEM_TPL } from "../data/items";
 import { fighter } from "../prova";
 import { cheb, type Mob, type TileWorld, type Walker } from "../tiles";
+import { Apoios, monta, type Recebido } from "../apoio";
+import { APOIO, APOIO_LONGE } from "../data/apoio";
+import { SKILL, skillVal } from "../data/skills";
 import { addItem } from "../inventory";
 import type { ClassId, ItemInstance } from "../types";
 import type { Central } from "./central";
@@ -15,17 +18,17 @@ import type { Aviso, Brasao, Ficha } from "./tipos";
 const c = (fem: boolean, pele: number, olhos: number, cabelo: Aparencia["cabelo"], cor: number, barba: Aparencia["barba"] = "none", rosto = 0, marca: Aparencia["marca"] = "nenhuma"): Aparencia => ({ fem, rosto, pele, olhos, cabelo, cor, barba, marca });
 interface Pessoa { id: string; nome: string; cls: ClassId; ap: Aparencia; dn: number; casa: [number, number]; via?: number; seg?: boolean; jeito: string[]; nota?: string }
 const GENTE: Pessoa[] = [
-  { id: "e-ravena", nome: "Ravena", cls: "paladino", ap: c(true, 4, 2, "trancas", 0), dn: 1, casa: [-5, 3], jeito: ["Eu vou na frente.", "Escudo no alto, fiquem atrás de mim.", "Pode vir."] },
+  { id: "e-ravena", nome: "Ravena", cls: "paladino", via: 1, ap: c(true, 4, 2, "trancas", 0), dn: 1, casa: [-5, 3], jeito: ["Eu vou na frente.", "Escudo no alto, fiquem atrás de mim.", "Pode vir."] },
   { id: "e-baltasar", nome: "Baltasar", cls: "clerigo", ap: c(false, 8, 7, "none", 0, "big", 2), dn: 0, casa: [-3, 4], jeito: ["Se cair, eu levanto. Mas não abuse.", "Cura saindo.", "Fica perto que alcança."] },
   { id: "e-cassiano", nome: "Cassiano", cls: "mago", ap: c(false, 1, 0, "medio", 5, "cavanhaque", 1), dn: 2, casa: [4, 4], jeito: ["Deixa eu juntar os três elementos.", "Afasta que vai pegar fogo.", "Li sobre isso."] },
   { id: "e-duda", nome: "Duda", cls: "cacador", ap: c(true, 6, 2, "cacheado", 1, "none", 0, "sardas"), dn: -1, casa: [6, 2], jeito: ["Tenho mira daqui.", "Esse é meu.", "Contei quarenta flechas. Dá."] },
-  { id: "e-rurik", nome: "Rurik", cls: "barbaro", ap: c(false, 0, 4, "moicano", 6, "long", 2, "pintura"), dn: 1, casa: [-7, 0], jeito: ["Machado resolve.", "Tô com raiva suficiente.", "Cadê o chefe?"] },
+  { id: "e-rurik", nome: "Rurik", cls: "barbaro", via: 1, ap: c(false, 0, 4, "moicano", 6, "long", 2, "pintura"), dn: 1, casa: [-7, 0], jeito: ["Machado resolve.", "Tô com raiva suficiente.", "Cadê o chefe?"] },
   { id: "e-teo", nome: "Téo", cls: "ladino", ap: c(false, 5, 1, "swept", 0, "none", 1, "cicatriz"), dn: 0, casa: [7, -1], jeito: ["Eu tava aqui o tempo todo.", "Pelas costas é mais educado.", "Abri cinco brechas."] },
   { id: "e-leoncio", nome: "Leôncio", cls: "bardo", ap: c(false, 3, 3, "wild", 3, "short", 3), dn: -2, casa: [2, 5], jeito: ["Essa eu canto em sol.", "Som na luta!", "Ouçam o compasso."] },
   { id: "e-valter", nome: "Valter", cls: "guerreiro", ap: c(false, 2, 4, "short", 8, "short", 3, "rugas"), dn: 3, casa: [-1, 6], jeito: ["Terra firme primeiro.", "Calma e espada.", "Já fiz essa masmorra. Duas vezes."] },
 ];
 const VIGIAS: Brasao = { forma: 4, campo: 2, c1: 5, c2: 9, simbolo: 14, cs: 2 };
-export interface Boneco { p: Pessoa; ch: Character; d: CharacterData; w: Walker & { path: [number, number][] }; anda: boolean; luta: boolean; golpe: number; cura: number; caido: number; bate: number; pensa: number; foge: number; fala: { text: string; t: number } | null; quer: number; aceita: { id: number; em: number } | null; responde: { em: number; canal: "local" | "grupo" | "guilda" | "sussurro"; para?: string; texto: string } | null; troca: number }
+export interface Boneco { p: Pessoa; ch: Character; ap: Apoios; veu: number; anjo: number; rec: Record<string, number>; canta: string | null; d: CharacterData; w: Walker & { path: [number, number][] }; anda: boolean; luta: boolean; golpe: number; cura: number; caido: number; bate: number; pensa: number; foge: number; fala: { text: string; t: number } | null; quer: number; aceita: { id: number; em: number } | null; responde: { em: number; canal: "local" | "grupo" | "guilda" | "sussurro"; para?: string; texto: string } | null; troca: number }
 
 export class Ensaio {
   gente: Boneco[] = [];
@@ -35,14 +38,18 @@ export class Ensaio {
   chega(nv: number) {
     if (this.ativo) return;
     for (const p of GENTE) {
-      const d = Object.assign(fighter(p.cls, Math.max(1, Math.min(50, nv + p.dn))), { ap: p.ap }), ch = new Character(d), [x, z] = this.vaga(this.centro[0] + p.casa[0], this.centro[1] + p.casa[1]);
+      const d = Object.assign(fighter(p.cls, Math.max(1, Math.min(50, nv + p.dn)), false, { via: p.via }), { ap: p.ap }), ch = new Character(d), [x, z] = this.vaga(this.centro[0] + p.casa[0], this.centro[1] + p.casa[1]);
       d.name = p.nome, d.gold = 60000 + p.dn * 5000, ch.recompute(), (d.hp = ch.stats.hpMax), (d.mp = ch.stats.mpMax);
       for (const [tpl, qty] of [["pocao-vida-g", 20], ["pedra-refino-medio", 6], ["couro-medio", 12]] as [string, number][]) if (ITEM_TPL[tpl]) addItem(d.inv, { uid: ch.uid(), tpl, qty });
-      const b: Boneco = { p, ch, d, w: { x, z, fx: x, fz: z, t: 1, dur: 0.2, pos: { x, y: 0, z }, facing: 0.4, path: [] } as unknown as Boneco["w"], anda: false, luta: false, golpe: 0, cura: 0, caido: 0, bate: 1, pensa: 1 + Math.random() * 4, foge: 0, fala: null, quer: 0, aceita: null, responde: null, troca: 0 };
+      const b: Boneco = { p, ch, d, ap: new Apoios(), veu: 0, anjo: 0, rec: {}, canta: null, w: { x, z, fx: x, fz: z, t: 1, dur: 0.2, pos: { x, y: 0, z }, facing: 0.4, path: [] } as unknown as Boneco["w"], anda: false, luta: false, golpe: 0, cura: 0, caido: 0, bate: 1, pensa: 1 + Math.random() * 4, foge: 0, fala: null, quer: 0, aceita: null, responde: null, troca: 0 };
       this.gente.push(b);
       this.C.entra(this.ficha(b), { get d() { return d; }, uid: () => ch.uid() });
     }
-    this.W.aliados = this.gente.map((b) => ({ w: b.w, leva: (m: Mob, power: number) => this.leva(b, m, power) }));
+    this.W.aliados = this.gente.map((b) => ({
+      id: b.p.id, w: b.w, leva: (m: Mob, power: number) => this.leva(b, m, power), grupo: () => this.junto(b), vida: () => ({ hp: b.d.hp, max: b.ch.stats.hpMax, caido: b.caido > 0 }),
+      cura: (k: number) => this.entra(b, k), recebe: (r: Recebido) => this.recebe(b, r), anjo: (k: number) => void (b.anjo = k),
+      levanta: (k: number) => { if (b.caido <= 0) return; (b.caido = 0), (b.d.hp = b.ch.stats.hpMax * k), this.diz(b, "Valeu! Já volto pra luta."); },
+    }));
     const c = (q: string) => "e-" + q;
     // uma guilda de pé, dois anúncios no quadro e uma barraca: o que se encontraria numa praça
     if (!this.C.guildaDe(c("valter"))) {
@@ -71,6 +78,38 @@ export class Ensaio {
     return [x, z];
   }
   private sim(id: string, tipo: string) { const q = this.C.visao(id)?.convites.find((k) => k.tipo === tipo); if (q) this.C.pede(id, { t: "convite", id: q.id, sim: true }); }
+  private junto(b: Boneco) { return !!this.C.grupoDe(this.eu)?.membros.includes(b.p.id); }
+  // ------------------------------------------------------------------ os reforços de grupo (sim/data/apoio.ts), com as habilidades que a classe tem de verdade
+  private entra(b: Boneco, k: number) { const s = b.ch.stats, n = Math.max(0, Math.min(s.hpMax - b.d.hp, s.hpMax * k)); b.d.hp += n; return Math.round(n); }
+  private recebe(b: Boneco, r: Recebido) {
+    if (b.caido) return;
+    if (r.da.veu) b.veu = Math.max(b.veu, b.ch.stats.hpMax * r.da.veu);
+    else b.ap.recebe(r);
+  }
+  // o maior corpo que alguém está dando
+  private corpo(b: Boneco) {
+    const v = b.ap.v("vidamax") * 100;
+    if (Math.abs(b.ch.hpPct - v) < 0.01) return;
+    const k = b.d.hp / b.ch.stats.hpMax;
+    (b.ch.hpPct = v), b.ch.recompute(), (b.d.hp = k * b.ch.stats.hpMax);
+  }
+  private apoia(b: Boneco, luta: boolean, dt: number) {
+    for (const k of Object.keys(b.rec)) if ((b.rec[k] -= dt) <= 0) delete b.rec[k];
+    if (b.golpe > 0) return;
+    const W = this.W, perto = (w: Walker) => cheb(w.x, w.z, b.w.x, b.w.z) <= APOIO_LONGE, todos = [...this.gente.filter((q) => this.junto(q) && !q.caido && perto(q.w))];
+    for (const id of Object.keys(APOIO)) {
+      const s = SKILL[id], n = s.cls === b.p.cls ? b.ch.skillLv(id) : 0;
+      // o de três minutos fica sempre em dia; o curto é pra luta; véu e cura, só com alguém machucado
+      if (!n || b.rec[id] || (!luta && (s.dur ?? 0) < 60) || (s.kind === "song" && b.canta && b.canta !== id)) continue;
+      if ((APOIO[id].da.veu || (APOIO[id].da.vida && id !== "vela")) && W.ch.d.hp > W.ch.stats.hpMax * 0.75 && todos.every((q) => q.d.hp > q.ch.stats.hpMax * 0.75)) continue;
+      if (APOIO[id].limpa && !Object.keys(W.st).length) continue;
+      const v = skillVal(s, n) * (1 + b.ch.prim.int * 0.002 + b.ch.stats.buffPow / 100), canta = s.kind === "song", r = monta(id, v, canta ? 2.5 : s.dur!, b.p.nome);
+      (b.rec[id] = canta ? 1 : Math.max(s.cd, (s.dur ?? 0) * 0.95)), canta && (b.canta = id);
+      if (perto(W.me) && !W.me.dead) W.recebe({ ...r, quieto: canta || undefined });
+      for (const q of todos) this.recebe(q, r), !canta && W.events.push({ k: "apoio", id, em: q.p.id });
+      if (!canta) return void (b.golpe = 0.5); // um de cada vez
+    }
+  }
   diz(b: Boneco, text: string) { b.fala = { text, t: 3.6 }; }
 
   // ------------------------------------------------------------------ o que a Central conta pra eles
@@ -102,6 +141,11 @@ export class Ensaio {
       }
       const luta = junto && !!alvo && !W.me.dead && (W.combatT > 0 || alvo.angry || alvo === W.target);
       b.luta = luta;
+      const volta = b.ap.passa(dt);
+      if (volta) this.entra(b, volta);
+      this.corpo(b);
+      if (junto) this.apoia(b, luta, dt);
+      else if (b.ap.l.length) b.ap.zera();
       d.hp = Math.min(s.hpMax, d.hp + s.hpMax * (luta ? 0.004 : 0.05) * dt), (d.mp = Math.min(s.mpMax, d.mp + s.mpMax * (luta ? 0.02 : 0.08) * dt));
       // saiu o vermelho debaixo do pé: corre pra fora. Um em cinco se distrai
       const perigo = W.marks.find((k) => k.tiles.some(([x, z]) => x === b.w.x && z === b.w.z));
@@ -119,8 +163,8 @@ export class Ensaio {
       if (luta && !b.anda && cheb(b.w.x, b.w.z, alvo!.x, alvo!.z) <= R) {
         W.face(b.w, alvo!.x, alvo!.z);
         if (b.bate <= 0) {
-          b.bate = b.ch.arm.time / (1 + s.atkSpd / 100), (b.golpe = 0.5);
-          W.bateAliado(alvo!, s, PAPEL_DE[b.p.cls] === "atacante" ? 0.9 : 0.55);
+          b.bate = b.ch.arm.time / (1 + s.atkSpd / 100 + b.ap.v("velocidade")), (b.golpe = 0.5);
+          W.bateAliado(alvo!, { ...s, critRate: s.critRate + b.ap.v("critico") * 100, critDmg: s.critDmg + b.ap.v("critdano") * 100 }, (PAPEL_DE[b.p.cls] === "atacante" ? 0.9 : 0.55) * (1 + b.ap.v("dano")));
         }
       }
       if (junto && b.p.cls === "clerigo" && b.cura <= 0 && !W.me.dead) this.cura(b, g!.membros);
@@ -138,8 +182,11 @@ export class Ensaio {
   private leva(b: Boneco, m: Mob, power: number) {
     if (b.caido || !this.C.grupoDe(this.eu)?.membros.includes(b.p.id)) return;
     const st = m.sim.stats, s = b.ch.stats;
-    b.d.hp -= Math.max(1, (st.atk * power * 100) / (100 + s.def));
-    if (b.d.hp <= 0) (b.d.hp = 0), (b.caido = 14), this.diz(b, "Caí!");
+    let n = Math.max(1, ((st.atk * power * 100) / (100 + s.def)) * (1 - Math.min(0.5, b.ap.v("defesa"))));
+    const k = Math.min(b.veu, n);
+    (b.veu -= k), (n -= k), (b.d.hp -= n);
+    if (b.anjo && b.d.hp > 0 && b.d.hp < s.hpMax * 0.3) this.entra(b, b.anjo), (b.anjo = 0);
+    if (b.d.hp <= 0) (b.d.hp = 0), (b.caido = 14), (b.veu = b.anjo = 0), b.ap.zera(), this.diz(b, "Caí!");
   }
   private ocupado(b: Boneco, x: number, z: number) {
     const W = this.W;
