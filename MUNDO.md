@@ -871,7 +871,7 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 | 35 | Moinho Submerso ✅ | Brejo Fundo | D | Cinzel (Médio) |
 | 39 | Castelo dos Desertores ✅ | Campos de Altamonte | E | Escudos, conjunto Desertor |
 | 42 | Templo Afundado | Praia Cinza | E | Armas mágicas, conjunto Salineiro |
-| 44 | Pedreira de Salgema | Salinas Mortas | G | Aço Temperado em quantidade |
+| 44 | Pedreira de Salgema ✅ | Salinas Mortas | G | Aço Temperado em quantidade |
 | 46 | Poços de Ferrovale ✅ | Minas de Ferrovale | E | Armas pesadas |
 | 47 | Forte dos Saqueadores ✅ | Garganta dos Saqueadores | E | Conjuntos Saqueador e Alcateia |
 | 50 | Fortaleza dos Piratas | Porto Quebrado | E | Armas precisas, conjuntos Marujo e Corsário |
@@ -1012,6 +1012,25 @@ acordar vai perguntar pelos quarenta. O Valente caiu numa armadilha, e foi ela q
 
 As missões são do Nestor (Gaspar, Quirino e a Rendeira: dá as luvas e o peito da Caçada, e o Valente acorda) e do Irineu, que acende os lampiões
 (Leocádia: dá dois Cinzéis Médios e a resposta que ele procurava).
+
+### Pedreira de Salgema ✅ (43 a 45, garimpo: Aço Temperado, equipamento e pedra em quantidade)
+
+Entra-se pela boca de sal ao lado da Fenda de Salmoura, nas Salinas Mortas.
+
+**A história:** antes de ser deserto aquilo era fundo de mar, e debaixo do fundo tinha uma pedreira. Duzentos anos cortando sal com o mar inteiro em cima do teto. Quem
+descia ficava seis meses, e pra não esquecer esculpia no sal quem tinha deixado lá em cima. A regra era uma só: **quem sobe de vez raspa o nome da base, porque estátua
+com nome espera.** Na noite em que o mar foi embora o teto gemeu, e todo mundo subiu correndo. Setecentas estátuas, setecentos nomes. No primeiro ano elas esperaram. No
+segundo pegaram o cinzel, que estava no chão, e começaram a fazer quem tinha ido embora. A primeira cópia ficou parecida; a segunda foi feita olhando a primeira. No salão
+de baixo tem um gigante esculpido como coluna, de braços erguidos. O mar foi embora e ninguém avisou. Ele não sabe baixar os braços.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. A boca | O quadro com setecentas plaquinhas, a trilha gasta dos cavalos, o céu pintado na cocheira, a balança que pesava gente, o soldo em saquinhos | Cópias, arandelas, saudades, rascunhos | **O Cabrestante**, no meio da trilha |
+| 2. A capela dos domingos | As estátuas em filas, cada uma feita olhando a de trás; altar, banco e janela de sal; o círculo limpo debaixo do lustre; trinta rostos na parede do ateliê | Os mesmos | **O Lustre**, na capela, e **Mestre Cinzel**, no ateliê |
+| 3. O salão do Esteio | O navio que furou o teto e virou, a âncora, o barco de sal que fizeram pra rir, a marca funda de dois pés, a placa com “desculpa” | Salmoura viva, rascunhos, saudades | **O Esteio**, em cima da própria marca |
+
+Missões: Ubaldo (o cocheiro do Sereno: O Cabrestante), Iracema (o casamento na capela: O Lustre), Leopoldina (os cinzéis com um L: Mestre Cinzel) e Conceição (quem
+precisa dizer obrigado: O Esteio).
 
 ### Forte dos Saqueadores ✅ (47 a 50, especialidade: conjuntos do Saqueador e da Alcateia)
 

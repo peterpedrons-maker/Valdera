@@ -17,7 +17,7 @@ const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const ESTOURO: Record<string, string> = {
   "rei-sepulto": "sobe:mao", brandao: "terra", honorio: "chama", nalva: "tiro terra", arslan: "terra", olegario: "terra serragem", leocadia: "vento", casal: "terra", cevado: "raio onda", tomas: "terra",
   rangel: "terra", boldo: "terra", tiburcio: "corte terra", quadrado: "terra vento", "boca-larga": "onda", pavio: "fogo terra", balbina: "fogo terra", varro: "fogo terra",
-  "dois-turnos": "uivo terra", fornalho: "fogo brasas", "mil-rebites": "terra garras", "dona-cinza": "fogo brasas", rastrilho: "terra corte", "mae-jarras": "terra fogo", farda: "corte onda", "a-sede": "terra vento",
+  "dois-turnos": "uivo terra", fornalho: "fogo brasas", "mil-rebites": "terra garras", "dona-cinza": "fogo brasas", cabrestante: "corte vento", "lustre-mor": "fogo luz", "mestre-cinzel": "terra corte", esteio: "terra onda", rastrilho: "terra corte", "mae-jarras": "terra fogo", farda: "corte onda", "a-sede": "terra vento",
   trinco: "corte", sarnai: "fio", gaspar: "fio terra", capataz: "terra", celestino: "uivo", rendeira: "terra", anselma: "uivo terra", "cala-bico": "garras", "lobo-alfa": "garras", uivo: "garras",
 };
 interface Peca { m: THREE.Mesh; s: number }

@@ -544,6 +544,41 @@ const L: Row[] = [
     g("cheia", "Enchente", "faixas", 1.15, 1.3, "onda vento", "#8ae8f0", { wave: [5, 0.58], fx: { push: 2 }, call: ["agua-presa", 2], every: D2, f: FASE2 }),
     g("seca", "Vinte e sete lugares", "estrela", 1.1, 1.3, "sobe:labareda terra", "#ff9a4a", { r: 9, wave: [4, 0.54], fx: dot("fogo", 0.6, 4), every: D2, f: [2, 9] }),
   ], ph: [{ at: 0.72, say: "Ela não fala. Mas vinte e sete vozes, dormindo, pedem água.", rage: 10, call: ["sedento", 2] }, { at: 0.44, say: "A cisterna desce um palmo. Ela não sabe pra onde foi.", rage: 22 }, { at: 0.17, say: "A pele racha no lugar da boca. Ela quase consegue.", rage: 38 }], o: { tesouro: ["-", "alcateia"], hp: 21, atk: 1.5, def: 1.3, xp: 25, aggro: 5, radius: 0.95, speed: 3 } },
+  // ================================================================= masmorra de garimpo: Pedreira de Salgema (só criatura: máquina, lustre e estátua)
+  { id: "cabrestante", name: "O Cabrestante", title: "Puxou gente e sal duzentos anos", map: "Pedreira de Salgema", lv: 43, a: "bruto", mv: [
+    // tambor de corda que perdeu os cavalos: gira as varas, joga o gancho e a caçamba, e recolhe quem estiver na ponta
+    g("varas", "Volta inteira", "volta", 0.85, 1.2, "corte vento", "#f0d8a0", { r: 4, again: 1, fx: { push: 2 }, every: D1 }),
+    g("cacamba", "Caçamba", "alvo", 0.75, 1.2, "terra", "#ffe8d8", { r: 6, again: 2, fx: { stun: 0.3 } }),
+    g("ganchada", "Sobe!", "linha", 0.85, 0.6, "gancho:elo", "#e8d0a0", { r: 9, fx: { pull: true, slow: 1.2 }, then: { id: "recolhe", name: "Recolhe a corda", s: "volta", w: 0.62, p: 1.5, v: "terra corte", c: "#ffe0a0", r: 4, every: [0, 0], fx: { push: 2 } } }),
+    g("atropela", "Quatro cavalos", "corredor", 0.9, 1.3, "terra vento", "#e0c8a8", { r: 9, go: "corre", again: 2, every: D2 }),
+    g("carga", "Carga solta", "leque", 0.9, 1.15, "rola:bloco-sal terra", "#fff0e8", { r: 9, again: 1, fx: { push: 1 } }),
+    g("solta", "Corda arrebentada", "anel", 1.05, 1.25, "corte vento", "#f4e0b0", { r: 9, wave: [4, 0.5], fx: { push: 2 }, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "O tambor range. Tem alguém na ponta da corda, ele acha.", rage: 12, call: ["copia-mineiro", 2] }, { at: 0.28, say: "Ele gira sozinho. Mais depressa do que cavalo nenhum girou.", rage: 30 }], o: { tesouro: ["-", "-"], garimpo: true, hp: 18.5, def: 1.5, aggro: 5, radius: 0.95 } },
+  { id: "lustre-mor", name: "O Lustre", title: "Mil cristais, trinta domingos, nenhuma escada", map: "Pedreira de Salgema", lv: 44, a: "agil", mv: [
+    g("bracada", "Braço de vela", "arco", 0.55, 1.05, "corte fogo", "#ffd070", { r: 4, again: 2, every: D1 }),
+    g("despenca", "Despenca", "area", 0.9, 1.45, "terra luz", "#fff0c0", { r: 9, go: "pula", again: 2 }),
+    g("chove", "Chuva de pingente", "chuva", 0.95, 1.05, "joga:pingente", "#f4f8ff", { wave: [8, 0.28], every: D2 }),
+    g("raios", "Mil pontas de luz", "estrela", 1.05, 1.2, "luz sobe:pingente", "#fff0b0", { r: 8, wave: [3, 0.6], fx: { blind: 1.5 }, every: D2 }),
+    g("gira", "Roda acesa", "volta", 0.9, 1.15, "fogo corte", "#ffc050", { r: 5, wave: [3, 0.42], fx: dot("fogo", 0.6, 4) }),
+    g("apaga", "Missa das velas", "tabuleiro", 1.1, 1.2, "sobe:labareda luz", "#ffc860", { r: 8, wave: [4, 0.6], call: ["arandela", 3], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "As arandelas da parede se soltam, uma por uma, e vêm atrás dele.", rage: 14, call: ["arandela", 4] }, { at: 0.28, say: "Todas as velas acendem juntas.", rage: 32 }], o: { tesouro: ["-", "-"], garimpo: true, hp: 17.5, def: 1.25, aggro: 5, radius: 0.95 } },
+  { id: "mestre-cinzel", name: "Mestre Cinzel", title: "Fez trinta vezes o próprio rosto, e em cada uma esqueceu um pedaço", map: "Pedreira de Salgema", lv: 44, a: "forte", mv: [
+    g("martelada", "Marteladas", "arco", 0.58, 1.1, "terra corte", "#ffe8d8", { r: 4, again: 3, every: D1 }),
+    g("estoca", "Cinzel fundo", "linha", 0.62, 1.2, "corte", "#f0f4ff", { r: 7, go: "corre", again: 1, fx: { expose: 4 } }),
+    g("lasca", "Solta a lasca", "corredor", 0.9, 1.25, "sobe:lasca-sal terra", "#fff0e8", { r: 9, again: 2 }),
+    g("entalhe", "Entalhe em cruz", "x", 0.95, 1.2, "corte terra", "#ffe0d8", { r: 7, wave: [3, 0.5], fx: { weak: 3 }, every: D2 }),
+    g("molde", "Tira o molde", "gaiola", 1.0, 1.1, "sobe:lasca-sal", "#e8e0e8", { fx: { root: 0.8 }, then: { id: "martelada", name: "Acabamento", s: "area", w: 0.8, p: 1.5, v: "terra", c: "#ffe8d8", r: 9, every: [0, 0] }, every: D2 }),
+    g("rosto", "Assim não", "faixas", 1.1, 1.25, "sobe:lasca-sal corte", "#fff4ec", { wave: [5, 0.52], call: ["rascunho", 1], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.62, say: "Fique de perfil. Isso. Eu lembrava que tinha um nariz.", rage: 12, call: ["copia-mineiro", 2] }, { at: 0.28, say: "O seu rosto está inteiro. Empresta?", rage: 30 }], o: { tesouro: ["-", "-"], garimpo: true, hp: 18.5, aggro: 5, radius: 0.75 } },
+  { id: "esteio", name: "O Esteio", title: "Segurou o mar. Ninguém avisou que o mar foi embora", map: "Pedreira de Salgema", lv: 45, a: "bruto", mv: [
+    g("bracada", "Baixa um braço", "meia", 0.8, 1.25, "terra vento", "#e8f4f0", { r: 5, again: 1, every: D1 }),
+    g("pisa", "Troca de perna", "anel", 0.95, 1.2, "terra", "#ffe8d8", { r: 8, wave: [3, 0.55], fx: { slow: 1.5 } }),
+    g("teto", "Solta o teto", "chuva", 0.95, 1.15, "joga:bloco-sal terra", "#fff0e8", { wave: [7, 0.36], every: D2 }),
+    g("ombro", "Deixa passar", "corredor", 0.9, 1.4, "terra vento", "#d8e8e4", { r: 9, go: "corre", again: 1, fx: { push: 3 } }),
+    g("desaba", "Duzentos anos", "area", 1.05, 1.6, "terra", "#ffe0c8", { r: 9, go: "pula", again: 1, fx: { stun: 0.6 }, every: D2 }),
+    g("mar", "O mar inteiro", "faixas", 1.15, 1.35, "onda vento", "#a0ece0", { wave: [5, 0.56], fx: { push: 2 }, call: ["salmoura-viva", 1], every: D2, f: FASE2 }),
+    g("quarenta", "Quarenta braças", "estrela", 1.1, 1.35, "sobe:lasca-sal terra", "#fff4ec", { r: 9, wave: [4, 0.54], every: D2, f: [2, 9] }),
+  ], ph: [{ at: 0.7, say: "NÃO ENCOSTA. ESTÁ PESADO.", rage: 10 }, { at: 0.42, say: "ESTÁ LEVE. POR QUE ESTÁ LEVE?", rage: 22, call: ["rascunho", 1] }, { at: 0.16, say: "SE EU SOLTAR… O QUE CAI?", rage: 38 }], o: { tesouro: ["-", "-"], garimpo: true, hp: 20, atk: 1.48, def: 1.6, xp: 24, aggro: 5, radius: 1.15, speed: 2.6 } },
 ];
 
 const A: Record<Row["a"], Partial<MonsterTpl>> = {

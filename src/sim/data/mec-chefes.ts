@@ -74,6 +74,14 @@ export const MEC_CHEFE: Record<string, MecDef[]> = {
     { k: "rastro", nome: "Fogo de mil anos", emote: "Dona Cinza cospe fogo, e o chão queima atrás de você.", diz: "Quarenta passos de cobre. Eu engulo quarenta passos de cobre.", em: [0.8, 0.3], c: "#ffb060", golpe: "chove" },
     { k: "salto", nome: "Sombra de asa", emote: "Dona Cinza bate as asas e despenca em cima de você.", diz: "Corre. Eu alcanço.", em: [0.55, 0.12], c: "#ffcf90", n: 4 },
   ],
+  // ---- Pedreira de Salgema
+  cabrestante: [{ k: "puxa", nome: "Tem alguém na corda", emote: "O Cabrestante estica a corda e recolhe com tudo!", em: [0.7, 0.3], c: "#f0d8a0", n: 3, golpe: "ganchada" }],
+  "lustre-mor": [{ k: "salto", nome: "Sem corrente", emote: "O Lustre sobe no escuro do teto e despenca!", em: [0.68, 0.28], c: "#ffd070", n: 4, golpe: "despenca" }],
+  "mestre-cinzel": [{ k: "escudo", nome: "Bloco bruto", emote: "Mestre Cinzel se cobre de sal e continua batendo.", diz: "Ainda não estou pronto.", em: [0.65, 0.3], c: "#ffe8d8" }],
+  esteio: [
+    { k: "rastro", nome: "O teto está cedendo", emote: "O Esteio baixa os braços. O teto começa a cair atrás de você.", em: [0.8, 0.32], c: "#fff0e8", golpe: "teto" },
+    { k: "varre", nome: "Dois braços livres", emote: "O Esteio descobre que os braços servem pra outra coisa!", em: [0.55, 0.12], c: "#a0ece0", n: 4, golpe: "bracada" },
+  ],
   // ---- Forte dos Saqueadores
   rastrilho: [{ k: "investida", nome: "Ninguém entra", emote: "O Rastrilho se solta da parede e vem de grade aberta!", em: [0.7, 0.3], c: "#dfe4f0", n: 4, golpe: "fecha" }],
   "mae-jarras": [{ k: "reforco", nome: "Levanta, filharada", emote: "A Mãe bate a colher. As jarras da parede descem!", diz: "Vem, vem com a mãe!", em: [0.68, 0.3], c: "#e8b48a", chama: ["canequinho", 4] }],

@@ -66,7 +66,15 @@ export type ObraForte =
   | "canga-jarra" | "pinga-teto" | "numero-chao" | "lugar-vazio" | "torno-oleiro" | "forno-jarra" | "barro-monte" | "mao-marcada" | "nora" | "bica-parede" | "tabua-canal"
   | "tina-verdete" | "cadeado-chao" | "corrente-nora" | "mesa-comandante" | "arca-relatorio" | "cama-comandante" | "mancebo-farda" | "jarra-prata" | "retrato-comandante" | "janela-fuga" | "botas-comandante"
   | "lencol-corda" | "porta-tranca" | "marca-dagua" | "coluna-cisterna" | "luz-agua" | "barca-cisterna" | "registro-poco" | "mao-pedra" | "caneco-cheio" | "ilha-lisa" | "sonho-chao";
+// as da Pedreira de Salgema (pedreira.ts, desenhadas em game/pedreira.ts)
+export type ObraPedreira =
+  | "altar-sal" | "ancora-teto" | "baia-cavalo" | "balanca-sal" | "bancada-escultor" | "banco-capela" | "barco-sal" | "bloco-sal" | "cacamba-sal" | "candelabro-sal" | "carro-bloco"
+  | "casco-teto" | "ceu-pintado" | "cinzeis-fila" | "coluna-sal" | "conchas-chao" | "corda-poco" | "escora-velha" | "espelho-agua" | "estalagem-sal" | "estatua-meia" | "estatua-saudade"
+  | "ferraduras" | "guincho-sal" | "lamparina-sal" | "lustre-marca" | "luz-furo" | "luz-salmoura" | "mesa-soldo" | "molde-rosto" | "moldes-parede" | "nome-base" | "parede-corte"
+  | "pes-esteio" | "picaretas-monte" | "placa-esteio" | "placa-fundo" | "po-sal" | "quadro-nomes" | "rede-pendurada" | "relevo-sal" | "riscos-meses" | "saquinhos-soldo" | "sino-mare"
+  | "teto-caido" | "trilha-cavalo" | "vela-toco" | "vitral-sal";
 export type ObraK =
+  | ObraPedreira
   | ObraForte
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
   | "rack" | "monte" | "calha" | "guincho" | "entulho" | "veio-ferro" | "veio-ambar" | "ambar" | "bomba" | "riscos" | "capacete" | "ninho-corvo" | "lasca" | "lacre" | "boca" | "carrinho" | "penas" | ObraCeleiro | ObraFortim | ObraCripta | ObraEsconderijo | ObraMoinho | ObraSerraria | ObraCasulos | ObraCastelo | ObraPocos;

@@ -222,6 +222,22 @@ o animal com um enfeite por cima (urso com cristal nas costas continua sendo urs
 | **A Rendeira** | Chefe 34 | Cega: apalpa, crava perna por perna, faz o ponto miúdo no chão, embala e canta; **segue o guizo** em linha reta |
 | **Mestra Leocádia, a Caçadora-Mor** | Chefe 35 | Arco longo: flecha de fio, três de uma vez; **apaga a luz e atira no escuro**; acorda quem dorme e, no fim, atira quarenta pro alto |
 
+### Pedreira de Salgema ✅ (masmorra de garimpo das Salinas Mortas, 43–45)
+
+Só criatura. Ninguém ali nasceu: foi esculpido por saudade, ou por quem foi esculpido.
+
+| Monstro | Tipo | Como luta |
+|---|---|---|
+| Cópia de Mineiro | Estátua | Em fila, no mesmo passo: a picaretada abre a sua armadura |
+| Saudade de Sal | Estátua | De longe: levanta o lampião em linha e cega por um instante; foge de perto |
+| Arandela | Castiçal | Em bando, anda nas velas: pula e pinga cera que queima |
+| Rascunho | Estátua | Ficou pela metade: a mão que ainda é bloco atordoa em área; vira o ombro em quem dá a volta |
+| Salmoura Viva | Água | Rasteja, deixa o chão molhado, golfada que atrasa |
+| **O Cabrestante** | Chefe 43 | O tambor de corda que perdeu os cavalos: gira as varas, joga a caçamba, **engancha e recolhe quem estiver na ponta**, atropela três vezes, solta a carga rolando; no fim a corda arrebenta em ondas. *Fúria: tem alguém na corda (três puxões)* |
+| **O Lustre** | Chefe 44 | Anda em oito braços com vela no joelho: braçada, **despenca do teto três vezes**, chove pingente, mil pontas de luz que cegam, roda acesa; no fim, xadrez de velas. *Fúria: sem corrente (quatro quedas)* |
+| **Mestre Cinzel** | Chefe 44 | Escultor sem rosto: marteladas em quatro, cinzel fundo em linha, **solta lasca de sal do chão**, entalhe em xis, molde que prende; no fim refaz tudo em faixas. *Fúria: vira bloco e continua batendo (quebre)* |
+| **O Esteio** | Chefe 45 | O gigante que segurava o mar, de braços pra cima: baixa um, troca de perna, solta o teto, passa de ombro, **desaba com duzentos anos de peso**; depois o mar inteiro em faixas e quarenta braças em estrela. *Fúrias: o teto cai atrás de você, e os dois braços livres* |
+
 ### Forte dos Saqueadores ✅ (masmorra de especialidade da Garganta dos Saqueadores, 47–50)
 
 Só criatura. O que a sede de vinte e sete homens pôs em pé: jarra, caneco, farda, portão, e ela mesma.
