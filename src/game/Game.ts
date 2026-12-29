@@ -2079,7 +2079,7 @@ export class Game {
     this.ossos?.update(this.camera);
     this.pr.render(this.scene, this.camera);
 
-    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86, this.bubble?.text ?? "", !!this.voo.ativo);
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo);
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
   }
   // Ultra: diz ao cinema que horas são, onde há fogo e se há água na tela
