@@ -66,7 +66,7 @@ const FAMILIA: Record<string, string> = {
   lobo: "lobo:1 lobo-negro:.92 lobo-branco:.95 lobo-montado:.88 lobo-alfa:.8 uivo:.72",
   cao: "cao-selvagem:1.05 raposa:1.4 mastim:.85 mastim-cela:.9 cao-morto:.88 cao-fuligem:.85 mastim-imperial:.75 lebreu:1.15 cadela-do-imperador:.7 perdigueiro:1.05",
   porco: "javali:1 texugo:1.5 javali-cinzas:.8 toupeira:1.6 tatu:1.7 barriguda:.55",
-  urso: "urso:1 urso-negro:.95 urso-branco:.85 olho-branco:.6",
+  urso: "urso:1 urso-negro:.95 urso-branco:.85 olho-branco:.55",
   felino: "lince:1.2 pantera:.75 doninha:2 grifo-jovem:.9 grifo-serra:.6",
   corvo: "corvo:1 corvo-mina:1.1 urubu-cinza:.7 papagaio:1.5 cala-bico:.7",
   ave: "gaviao-estrada:1 falcao-caca:1.1 aguia-serra:.8 gaivota:1.1 aguia-gigante:.65 harpia:.8 gaivota-morta:.9 ave-fogo:.75 pinguim:.55",

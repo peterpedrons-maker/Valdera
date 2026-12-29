@@ -10,6 +10,7 @@ const VIGILIA_V: [number, number] = [326, 66 + MEIO.baixada], PORTEIRA_V: [numbe
 const BOAVOLTA_V: [number, number] = [196, -115 + MEIO.breu], LANTERNA_V: [number, number] = [-346, 129 + MEIO.breu];
 const TABUADO_V: [number, number] = [300, 137 + MEIO.brejo], PORTO_V: [number, number] = [174, -238 + MEIO.brejo];
 const SEARA_V: [number, number] = [-194, -146 + MEIO.altamonte], PENHORA_V: [number, number] = [196, 336 + MEIO.altamonte];
+const TRINTA_V: [number, number] = [92, 334 + MEIO.passo], BRASA_V: [number, number] = [-192, -88 + MEIO.passo];
 const MARE_V: [number, number] = [340, 208 + MEIO.salinas], POCO_V: [number, number] = [-222, -6 + MEIO.salinas];
 const MARCO_V: [number, number] = [-20, 330 + MEIO.floresta], FALA_V: [number, number] = [180, -96 + MEIO.floresta];
 const BOCAFERRO_V: [number, number] = [204, 336 + MEIO.ferrovale], TOCO_V: [number, number] = [-196, -90 + MEIO.ferrovale];
@@ -104,7 +105,7 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
-  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas") },
+  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas", "passo") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
   // Recanto das Ervas: um assunto só
@@ -519,6 +520,82 @@ export const PEOPLE: Record<string, Person> = {
     fim: "Passei pelo pasto com a carroça vermelha. A vermelha! Nem levantaram a cabeça.",
     quest: { id: "invernada-domingas", title: "Pasto com dono", monster: "touro", n: 26, xp: 196000, gold: 12200, item: ["pocao-vida-m", 48], ask: "Arrematei a cerca da invernada. Só a cerca, que era o que o meu dinheiro dava. Tirei, trouxe e fiz galinheiro. Esqueci que cerca tem dois lados. Os touros saíram de manhã, bem calmos, e desde então a estrada de Ferrovale é deles. Vinte e seis. Eu devolvia a cerca, mas as galinhas se acostumaram.", wait: "Corra em curva. Touro faz conta de reta.", thanks: "Estrada livre até a barreira! Da barreira pra lá é outra história, e a chave não é minha." },
     viagem: [{ to: "altamonte", nome: "Vila da Penhora", cost: 120, chega: PENHORA_V }],
+  },
+  // ---- Trinta e Uma (Subida do Passo, 40 a 48): uma fogueira por carroça que não desceu
+  honorato: {
+    hello: "Trinta e uma carroças subiram na noite da Grande Neve. Dez desceram. Acendo vinte e uma fogueiras por noite, e apago nenhuma.",
+    fim: "Hoje apaguei uma fogueira. A primeira, em quarenta anos. A cidade inteira veio ver, e ninguém soube o que fazer com as mãos.",
+    quest: { id: "ogro-honorato", title: "Os parentes do guia", monster: "ogro-serra", n: 22, xp: 316000, gold: 18800, item: ["pocao-vida-m", 56], ask: "O nosso guia era ogro. Você faz cara, todo mundo faz. Era o melhor homem desta serra, e nem homem era. Pegava a carroça com mula e tudo, punha nas costas e subia assobiando. Cobrava em pão. Os irmãos dele nunca entenderam: “pra que carregar, se dá pra comer?”. Enquanto ele esteve, eles ficaram no canto deles. Agora estão na descida das toras, no curral, na estrada, quebrando carroça na testa pra ver o que tem dentro. Vinte e dois. Eles abaixam a cabeça e vêm. Não têm ré.", wait: "Fique de lado de uma tora grossa. A testa deles é de pedra; o pescoço não.", thanks: "Vinte e dois. (corta um pão ao meio e deixa metade no degrau) Hábito. Não repare." },
+    depois: [
+      { id: "olho-honorato", title: "Pode descansar", monster: "olho-branco", n: 1, xp: 780000, gold: 47000, item: ["cinzel-medio", 3], ask: "(tira do bolso um papel dobrado em muitos) Ele me levou no colo quando eu tinha seis anos. Eu estava na carroça doze. Pôs a gente no chão, aqui, contou: “dez”, e olhou pra cima. O meu pai disse “fica, homem, você não enxerga nada nesse branco”. Ele disse: “mas eu ouço”. E subiu. Procurou três dias sem fechar o olho, e o olho dele foi ficando da cor do que ele olhava. Ele ainda está lá, moço. Junta as carroças numa roda, bem arrumadinhas. E quando acha alguém respirando, segura e não larga, porque da outra vez largou. Diga pra ele que desceram todos. É mentira. Diga assim mesmo.", wait: "Ele não vê você. Ele ouve. Não pare no lugar, e diga o que eu pedi.", thanks: "(desdobra o papel: é um desenho de criança, um gigante com uma carroça nas costas) …O que ele fez, quando você disse? …Ah. (dobra o papel de novo, devagar) Vinte e uma, menos uma. Hoje eu apago a dele." },
+    ],
+  },
+  zenaide: {
+    hello: "Daqui pra cima quem manda é o mourão. Pano laranja, siga. Sem pano laranja, volte.",
+    fim: "Subi até o segundo mourão sozinha, só pra ver. Voltei correndo. Mas subi.",
+    quest: { id: "garra-zenaide", title: "Pegada de dois pés", monster: "garra-branca", n: 24, xp: 312000, gold: 18600, item: ["essencia-medio", 22], ask: "Toda manhã eu olho a neve. É o meu serviço. E toda manhã tem pegada nova em volta da cidade: dois pés, descalços, compridos, com a garra na frente. Ela vem até a corda, para, e fica ali parada um tempo. A neve derrete no lugar, de tanto que ela espera! Depois vai embora por onde veio. O meu avô dizia que elas estavam aqui antes de ter gente, e que não gostaram da novidade. Pulam em cima, você desvia, sorri, e aí vem o SEGUNDO pulo. Ninguém nunca me contou do terceiro. Vinte e quatro.", wait: "São dois botes. Conte. Só bata depois do dois.", thanks: "Vinte e quatro. Hoje só tinha uma pegada na neve. Era sua, voltando. Gostei de ver." },
+    depois: [
+      { id: "vento-zenaide", title: "O que assobia", monster: "garra-branca", n: 28, xp: 428000, gold: 25200, item: ["essencia-medio", 26], ask: "Já ouviu a garganta do vento, lá em cima? Assobia de noite. Dizem que é a pedra. Eu escutei a vida toda e achei que era a pedra. Semana passada ela assobiou o meu nome. Não “parecia” o meu nome: Ze-nai-de, com pausa e tudo. Tem uma porção delas morando lá dentro, aprendendo a falar com o que a gente grita quando se perde. Eu não quero saber que outros nomes elas sabem. Vinte e oito.", wait: "Se chamarem o seu, não olhe. Eu olhei.", thanks: "Silêncio a noite inteira. Dormi feito pedra. (pausa) …Uma hora eu assobiei, só pra ver. Nada respondeu. Que alívio. Que alívio, não é?" },
+    ],
+  },
+  hortensia: {
+    hello: "Ferreira de Trinta e Uma. A forja é o lugar mais quente da cidade, por isso tem sempre nove pessoas aqui e nenhum freguês.",
+    fim: "Fiz um fogareiro de bolso. Hortênsia Número Um! Explodiu. O Número Dois também. O Três está ótimo, só não encoste.",
+    service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    quest: { id: "bloco-hortensia", title: "Ela contou", monster: "bloco-vivo", n: 18, xp: 322000, gold: 19000, item: ["pedra-refino-medio", 24], ask: "Conhece o costume? Quem passa põe uma pedra em cima da outra, pra dizer “estive aqui”. Eu pus a minha com oito anos. Bonito, né? Pois um dia a pilha chegou em cinco pedras, olhou em volta e DESCEU A SERRA. Andando! Pulando, na verdade, bum, bum, bum. Acho que cada pedra trouxe um pouquinho de quem pôs. É por isso que elas são tão teimosas. Quando cai em cima de você, ela desmonta, e fica um instantinho juntando os pedaços: é a hora. Dezoito. Se achar uma com um H riscado, traga.", wait: "Pule pra trás quando ela sumir pra cima. Depois é tudo seu.", thanks: "Dezoito! E isto aqui é… (vira a pedra, passa o dedo no H) Eu escrevia muito mal. Obrigada. Vai ficar aqui, do lado do fogo." },
+  },
+  hipolito: {
+    hello: "Boticário. Dedo roxo, põe na água morna. Dedo preto, a gente conversa.",
+    fim: "Ninguém perdeu dedo este mês. NINGUÉM! Contei todo mundo duas vezes. Acham que eu estou maluco.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "sineiro-hipolito", title: "Quem está tocando?", monster: "sineiro-gelo", n: 22, xp: 320000, gold: 18800, item: ["pocao-mana-m", 58], ask: "Sente. Escute. …Ouviu? Longe. Um sino. Não temos sineiro há quarenta anos. Ele era o meu irmão mais velho. Na Grande Neve ele tocou a noite inteira pra dar o rumo pra quem estava lá fora, e a corda gelou na mão, e a mão gelou na corda. Agora tem uma porção deles, um em cada sino da subida, e o toque mudou, moço: quem segue não acha a cidade. Acha as coisas que moram lá. Se você bater num e ele tocar, vem tudo que estiver perto. Derrube depressa. Vinte e dois.", wait: "Se ele já tocou, não corra: vire de costas pra uma parede e espere quem vem.", thanks: "Vinte e dois. (inclina a cabeça) Escute agora. …Está ouvindo? Isso. É o som de uma pessoa dormindo, na casa ao lado. Fazia quarenta anos." },
+  },
+  benvinda: {
+    hello: "Estalagem do Cobertor. Três por cama, sopa à vontade, e se roncar eu mudo você pra perto do cavalo.",
+    fim: "Devolveram os cobertores! Todos dobrados, na porta. Com cheiro de goblin, mas DOBRADOS.",
+    quest: { id: "goblin-benvinda", title: "Cobertor é sagrado", monster: "goblin-neve", n: 32, xp: 298000, gold: 17800, item: ["pocao-vida-m", 56], ask: "Eu tinha sessenta e quatro cobertores. Cobertor aqui é dinheiro, é família, é TUDO. Na segunda sumiu um. Na terça, seis. Na quarta eu fiquei de tocaia com a frigideira, e o que eu vejo? Um goblin deste tamanhinho, de casaco vermelho, capuz e DOIS PARES DE MEIA MINHAS, puxando a coberta de um hóspede bem devagarinho pra não acordar. Com educação! Fiquei tão pasma que segurei a porta pra ele. Agora são um bando, com machadinha, que jogam de longe. Trinta e dois. E quero as meias.", wait: "Machado voa reto. Ande torto.", thanks: "Trinta e dois! E as meias? …Furadas. As duas. Ai, que ódio. (cheira) E lavadas? Eles LAVARAM as minhas meias?" },
+    depois: [
+      { id: "carrocas-benvinda", title: "Mercadoria", monster: "goblin-neve", n: 38, xp: 372000, gold: 22000, item: ["pedra-refino-medio", 24], ask: "As oito primeiras carroças pararam logo ali, depois do segundo degrau. A minha mãe estava na quinta. Tinha um baú com o enxoval, trinta anos de bordado, e o meu berço. Os goblins moram dentro das carroças agora. Eu não quero o baú, moço, baú é madeira. É que eles acendem fogo. Um dia queima. E aí vai ter sido de verdade, entende? Enquanto está lá, inteira, ela só está atrasada. Trinta e oito.", wait: "Se vir um berço com uma lua pintada, não encoste. Só me diga que viu.", thanks: "(enxuga a mão no avental, e o rosto na mão) Com a lua pra cima? …Está certo. É assim mesmo. Coma alguma coisa." },
+    ],
+  },
+  valdomiro: {
+    hello: "Faço trenó. Levo um dia pra fazer e três pra convencer alguém a subir nele.",
+    fim: "Fiz um com freio. FREIO! Ninguém pensou nisso. Eu desci sorrindo. Parei no lago, mas sorrindo.",
+    quest: { id: "gargula-valdomiro", title: "Encomenda do rei", monster: "gargula-passo", n: 24, xp: 330000, gold: 19400, item: ["essencia-medio", 22], ask: "O rei era homem prático. Disseram: “a avalanche tem medo de cara feia”. E ele mandou esculpir trezentas gárgulas e pôr uma em cada curva. O meu bisavô esculpiu quarenta! Aí a avalanche veio, olhou, e passou por cima. E elas ficaram com vergonha, moço. É o que eu acho. Vergonha de não ter servido. Quarenta anos de cara feia pro lado errado, até que uma virou o pescoço. Agora sobem e caem em cima do que se mexe, pra ver se dessa vez assusta. A sombra chega antes. Vinte e quatro.", wait: "Olhe pro chão, não pra cima. Se a sombra crescer, saia dela.", thanks: "Vinte e quatro! Uma tinha o nariz do meu bisavô, não tinha? Ele fazia todas com o nariz dele. Era um homem feio e muito honesto." },
+    depois: [
+      { id: "barba-valdomiro", title: "O que ficou com o casaco", monster: "barba-de-gelo", n: 1, xp: 540000, gold: 33000, item: ["essencia-pura-medio", 2], ask: "Tem um ogro diferente, no patamar do meio, perto do oeste. Barba branca até o joelho, e quando ele suspira a neve sobe do chão. É o irmão mais velho do guia. Na noite da Grande Neve ele ficou na porta da toca e viu o outro passar três vezes, procurando. Três! E não disse nada, nem “entra”, nem “eu ajudo”. Só puxou o casaco. Nunca mais entrou em casa. Está há quarenta anos em pé no mesmo lugar, moço, com o casaco na mão. Tire ele de lá. Por piedade ou pelo que for.", wait: "Ele aparece quando quer. Procure onde a neve sobe em vez de cair.", thanks: "(segura o casaco enorme) Está dobrado. Quem dobra um casaco desse tamanho? …Vou levar pro Honorato. Ele vai saber onde pendurar." },
+    ],
+  },
+  olegario: { hello: "Armazém. Guardo o que não cabe na mochila e o que não cabe na cabeça.", service: "armazem" },
+  rosalina: { hello: "Suba antes que ele se enfie na neve de novo. Pra onde vai?", viagem: voa("vale") },
+  adalberto: {
+    hello: "Pro sul é a Floresta. Pra cima tem uma trenozeira que faz, e ela não tem medo de nada, o que me dá medo.",
+    viagem: [{ to: "floresta", nome: "Marco Zero", cost: 150, chega: MARCO_V }, { to: "passo", nome: "Última Brasa", cost: 150, chega: BRASA_V, visto: "brasa" }],
+  },
+  tito: { hello: "O gigante segura a gente porque acha que a gente vai cair. Foi a minha vó que disse. Eu não ia cair, eu ia mostrar o meu dente mole!" },
+  // ---- Última Brasa: a vila que não deixa apagar
+  celestino: {
+    hello: "É a mesma brasa daquela noite. Quatro cadeiras, quatro turnos, e ninguém levanta antes do outro sentar.",
+    fim: "O Tito, lá de baixo, veio fazer um turno. Dormiu no segundo minuto. Deixei. A brasa também deixou.",
+    quest: { id: "parados-celestino", title: "A fila", monster: "sineiro-gelo", n: 26, xp: 398000, gold: 23400, item: ["pocao-mana-m", 62], ask: "A minha mulher ia na frente da fila, porque tinha a melhor lanterna. Catorze pessoas, cada uma com a mão no ombro da outra. Ouviram o sino, foram pra lá, e ela parou pra ouvir de novo. Pararam todos. Estão lá ainda, no segundo patamar. Eu levo uma vela na lua nova. Só que os do sino se meteram na fila, moço, dois ou três, feito quem entra de penetra em enterro, e tocam. E ela está gelada, eu sei que está, eu não sou bobo. Mas o ombro dela vira. Um tiquinho. Toda vez que toca. Vinte e seis.", wait: "A da lanterna é ela. Não precisa dizer nada.", thanks: "Subi lá. Estava quieto. Fiquei até a vela acabar. O ombro não mexeu nem um pouco. (sorri) Agora sim ela está descansando." },
+    depois: [
+      { id: "velha-celestino", title: "A que ficou esperando", monster: "velha-do-passo", n: 1, xp: 590000, gold: 36000, item: ["reliquia-medio", 1], ask: "Tem uma velha andando por aí. Não é gelo, não é bicho: é gente. Era cozinheira da carroça nove. Desceu, tomou uma sopa, e disse que ia só buscar o xale. Isso faz quarenta anos, e ela não envelheceu um dia, porque o frio não deixa. Ela chama a nevasca, moço. Chama com a mão, como quem chama galinha. Acha que se nevar igual, igualzinho, aquela noite volta, e dessa vez ela grita mais cedo. Ela já soterrou dois dos nossos tentando. Eu fiz a sopa dela. Leve o recado: esfriou.", wait: "No terceiro patamar, pro leste. Quando a neve começar a cair de lado, é ela.", thanks: "(põe o xale na cadeira vazia, perto da brasa) Pronto. Achou o xale. Sente aí, Dona Amélia. O turno é seu." },
+    ],
+  },
+  gertrudes: {
+    hello: "Erva, poção e um pouco de verão. O verão não vendo.",
+    fim: "Uma abelha! Entrou UMA abelha na estufa! De onde ela veio? Ninguém sabe! Dei um nome. Dei onze nomes.",
+    sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true,
+    quest: { id: "cascata-gertrudes", title: "Água que não corre", monster: "garra-branca", n: 30, xp: 404000, gold: 23800, item: ["pocao-vida-m", 62], ask: "Planta não bebe neve, bebe água. A nossa vinha da cascata, por um caninho. Aí a cascata parou, no meio da queda, com o barulho e tudo: dizem que o barulho ainda está lá dentro. Eu ia com um martelinho, todo dia, e trazia um balde de lasca. Agora tem umas garras-brancas morando atrás da cortina de gelo, e elas saem de dentro, moço, de DENTRO, sem quebrar! Eu bato o martelo e sai uma. Bato de novo, saem duas. Trinta. As minhas couves estão com sede e com medo, e eu também.", wait: "Uma de cada vez. Se saírem três, volte pro caminho e respire.", thanks: "Trinta! Ouça: (encosta uma lasca no seu ouvido) está ouvindo? Cachoeira! É daquela noite! …Vou regar as couves com isso. Vão crescer corajosas." },
+  },
+  abelardo: {
+    hello: "Pouso do Turno: quatro camas, dezesseis pessoas. Ninguém nunca vê a própria cama vazia.",
+    fim: "Botei uma cadeira grande na cozinha. Bem grande. Não é pra ninguém. É só que ficou bonito.",
+    quest: { id: "salao-abelardo", title: "Lugar na mesa", monster: "ogro-serra", n: 28, xp: 436000, gold: 25800, item: ["pedra-refino-medio", 28], ask: "Lá no alto tem o salão deles. Mesa de pedra, caneca de balde, e uma cadeira na ponta que ninguém usa. Era a do nosso guia. Quando ele escolheu a gente, os irmãos tiraram o prato, mas não a cadeira. Veja que coisa: eles brigam, eles comem gente, e não sentam ali. Eu mandava pão pra lá, todo mês, pela Firmina. Mês passado desceram atrás dela. Queriam mais pão. Queriam o PADEIRO. Vinte e oito, moço, antes que resolvam vir buscar a receita.", wait: "Três na mesa, e a testada de um joga você no colo do outro. Lute perto da porta.", thanks: "Vinte e oito. E a cadeira? …Continua vazia? (balança a cabeça, sorrindo de lado) Família é um negócio esquisito." },
+  },
+  firmina: {
+    hello: "Trenó pra Trinta e Uma. Dez minutos. Oito, se você não abrir os olhos.",
+    viagem: [{ to: "passo", nome: "Trinta e Uma", cost: 150, chega: TRINTA_V }],
   },
   // ---- Maré Baixa (Salinas Mortas, 36 a 44): o porto que nunca fechou
   jurandir: {

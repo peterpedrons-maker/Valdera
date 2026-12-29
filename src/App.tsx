@@ -212,7 +212,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
               <Win id="morte" title="Você caiu" paper>
                 <p>{hud!.dead.by} foi forte demais. {data.prova ? "Aqui não se perde nada: tente de novo." : `Você perdeu ${hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.`}</p>
                 {hud!.dead.reviver >= 0 && <Btn main disabled={hud!.dead.reviver > 0} onClick={() => game!.reviver()}>{hud!.dead.reviver > 0 ? `Reviver em ${Math.floor(hud!.dead.reviver / 60)}:${String(Math.floor(hud!.dead.reviver % 60)).padStart(2, "0")}` : "Reviver aqui, sem perder experiência"}</Btn>}
-                <Btn main={hud!.dead.reviver !== 0} onClick={() => game!.respawn()}>{data.prova ? "Levantar" : hud!.vila ?? { vale: "Acordar no portão", estrada: "Acordar no Posto", morro: "Acordar no Pouso", baixada: "Acordar na Porteira", breu: "Acordar na Lanterna", brejo: "Acordar no Porto", altamonte: "Acordar na Penhora", ferrovale: "Acordar em Bocaferro", floresta: "Acordar em Marco Zero", salinas: "Acordar em Maré Baixa" }[hud!.mapa]}</Btn>
+                <Btn main={hud!.dead.reviver !== 0} onClick={() => game!.respawn()}>{data.prova ? "Levantar" : hud!.vila ?? { vale: "Acordar no portão", estrada: "Acordar no Posto", morro: "Acordar no Pouso", baixada: "Acordar na Porteira", breu: "Acordar na Lanterna", brejo: "Acordar no Porto", altamonte: "Acordar na Penhora", ferrovale: "Acordar em Bocaferro", floresta: "Acordar em Marco Zero", salinas: "Acordar em Maré Baixa", passo: "Acordar em Trinta e Uma" }[hud!.mapa]}</Btn>
               </Win>
             </div>
           )}

@@ -25,6 +25,7 @@ jobs:
           - { cls: guerreiro, mapa: ferrovale }
           - { cls: bardo, mapa: floresta }
           - { cls: mago, mapa: salinas }
+          - { cls: barbaro, mapa: passo }
           - { cls: clerigo, mapa: masmorras }
           - { cls: guerreiro, mapa: chefes }
           - { cls: mago, mapa: vale, navegador: firefox }

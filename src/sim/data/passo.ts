@@ -47,10 +47,10 @@ export const NOVOS_N = {
   mirante: [338, 130], lago: [78, 112], capela: [-164, 130], escada: [198, 90], veio: [-330, 108], carrocas: [-116, 30], cascata: [316, 18], parados: [96, -6], forno: [-298, 0],
   beiral: [214, -64], torre: [332, -112], muro: [126, -150], vento: [-328, -156], caravana: [-104, -192], geleira: [288, -218], salao: [-254, -252], cume: [168, -264],
   // onde ninguém caça
-  vigilia: [60, 292], brasa: [-214, -104], berco: [-20, -320],
+  trinta: [60, 292], brasa: [-214, -104], berco: [-20, -320],
 } satisfies Record<string, P2>;
 const N = NOVOS_N;
-const CIDADE: P2 = N.vigilia, VILA: P2 = N.brasa;
+const CIDADE: P2 = N.trinta, VILA: P2 = N.brasa;
 export const VOLTAS: Volta[] = amarra([
   { kind: "lane", w: 1.5, p: [R(308), [28, 308], [0, 314], N.pinhal, [-140, 326], N.degelo, [-284, 270], N.curral, [-318, 164], N.veio, [-346, 50], N.forno] }, // cidade → oeste → forno
   { kind: "lane", w: 1.35, p: [N.forno, [-290, -56], [-254, -92], VILA] }, // forno → Última Brasa
@@ -88,7 +88,7 @@ export const SOBE = 5.4;
 export const patamar = (x: number, lz: number) => DEGRAUS.reduce((h, f) => h + SOBE * smooth((f(x) + 13 - lz) / 26), 0);
 export const PLANOS_N: [number, number, number, number][] = [
   [...CIDADE, 58, 78], [...VILA, 40, 56], [...N.berco, 34, 52], [...N.lago, 19, 30], [...N.geleira, 18, 29], [...N.cascata, 17, 28],
-  ...Object.entries(N).filter(([k]) => !["vigilia", "brasa", "berco", "lago", "geleira", "cascata"].includes(k)).map(([, [x, z]]): [number, number, number, number] => [x, z, 14, 24]),
+  ...Object.entries(N).filter(([k]) => !["trinta", "brasa", "berco", "lago", "geleira", "cascata"].includes(k)).map(([, [x, z]]): [number, number, number, number] => [x, z, 14, 24]),
 ];
 const P = (x: number, lz: number, rx: number, rz: number, h: number, dir: number): Plateau => ({ x, z: lz + NZ, rx, rz, h, dx: Math.cos(dir), dz: Math.sin(dir) });
 // a rocha aparece onde o degrau é mais seco: quase toda na linha dos patamares, virada pro sul, que é de onde se olha
@@ -101,9 +101,9 @@ export const BARRANCOS_N: Plateau[] = [
 
 // ------------------------------------------------------------------ lugares
 export const CHEGADA_N: [number, number] = [60, 380 + NZ]; // vindo da Floresta Funda
-export const VIGILIA_VOLTA: [number, number] = [66, 300 + NZ]; // onde se acorda depois de morrer aqui
+export const TRINTA_VOLTA: [number, number] = [66, 300 + NZ]; // onde se acorda depois de morrer aqui
 export const BRASA_VOLTA: [number, number] = [-214, -90 + NZ]; // e quem cai na metade de cima
-export const LIMPO_N: [number, number, number][] = [...Object.entries(NOVOS_N).map(([k, [x, z]]): [number, number, number] => [x, z, k === "vigilia" ? 48 : k === "brasa" ? 34 : k === "berco" ? 36 : 17]),
+export const LIMPO_N: [number, number, number][] = [...Object.entries(NOVOS_N).map(([k, [x, z]]): [number, number, number] => [x, z, k === "trinta" ? 48 : k === "brasa" ? 34 : k === "berco" ? 36 : 17]),
   [-196, 78, 10], [204, -176, 10]]; // onde andam os dois raros
 
 const PISADO: [keyof typeof NOVOS_N, number, number, number][] = [
@@ -121,8 +121,8 @@ export const terreiro = (x: number, z: number): number => terreiroEm(x, z - NZ, 
 // 0 … 1: quanta neve cobre o chão. No pinheiral é em mancha; da Grande Neve pra cima não sobra capim. Rala em volta de toda fogueira
 const neveEm = naGrade(NHALF + 34, 1, 1, (x, lz, g, o) => {
   const w = (ruido(x * 1.5 + 9, lz * 1.5 - 17) - 0.5) * 0.9 + (ruido(x * 4.1 - 5, lz * 4.1 + 11) - 0.5) * 0.3, alto = smooth((DEGRAUS[0](x) + 34 - lz) / 50);
-  let f = Math.max(smooth((0.34 + w) * 2.2) * 0.96, smooth(alto * 1.7 + w * 0.5));
-  for (const [cx, cz, r] of [[...CIDADE, 30], [...VILA, 15], [...N.forno, 10], [...N.curral, 11]] as [number, number, number][]) f *= 1 - 0.8 * smooth((r + w * 9 - Math.hypot(x - cx, lz - cz)) / 9);
+  let f = Math.max(smooth((0.44 + w) * 2.2) * 0.96, smooth(alto * 1.7 + w * 0.5));
+  for (const [cx, cz, r] of [[...CIDADE, 9], [...VILA, 6], [...N.forno, 7], [...N.curral, 8]] as [number, number, number][]) f *= 1 - 0.8 * smooth((r + w * 9 - Math.hypot(x - cx, lz - cz)) / 9);
   g[o] = f;
 });
 export const neve = (x: number, z: number): number => neveEm(x, z - NZ, 0);
@@ -136,7 +136,7 @@ const mataEm = naGrade(NHALF + 34, 2, 1, (x, lz, g, o) => {
 export const mata = (x: number, z: number): number => mataEm(x, z - NZ, 0);
 const biomaEm = naGrade(NHALF + 34, 4, 3, (x, lz, g, o) => {
   const wob = (ruido(x * 2.2 + 17, lz * 2.2 - 9) - 0.5) * 0.4, p = patamar(x, lz) / SOBE;
-  g[o] = Math.max(0, 0.3 + p * 0.25 + wob), g[o + 1] = 0, g[o + 2] = Math.max(0, 0.12 * p + wob * 0.2);
+  g[o] = Math.max(0, 0.3 + p * 0.25 + wob), g[o + 1] = 0, g[o + 2] = 0; // sem laje: em cima da neve ela aparecia feito remendo
 });
 export const bioma = (x: number, z: number): Biome => { const lz = z - NZ; return { autumn: 0, dark: 0.25, dry: biomaEm(x, lz, 0), lush: 0, waste: biomaEm(x, lz, 2) }; };
 // flor: a que fura a neve. Só no pinheiral, e em volta da Última Brasa, onde plantam
@@ -146,7 +146,7 @@ export function flores(x: number, z: number): { d: number; kind: number } {
 }
 
 export const LUGARES_N: Area[] = ([
-  ["Vigília", "vigilia", 48], ["Última Brasa", "brasa", 34], ["Berço da Avalanche", "berco", 36],
+  ["Trinta e Uma", "trinta", 48], ["Última Brasa", "brasa", 34], ["Berço da Avalanche", "berco", 36],
   ["Pinheiral Cortado", "pinhal", 20], ["Pátio dos Trenós", "trenos", 20], ["Descida das Toras", "toras", 20], ["Ponte de Corda", "ponte", 20], ["Toca do Degelo", "degelo", 20], ["Primeiro Sino", "sineta", 20], ["Pedras Empilhadas", "pilha", 20], ["Bivaque", "bivaque", 20], ["Curral de Ogro", "curral", 21],
   ["Mirante", "mirante", 20], ["Lago de Vidro", "lago", 22], ["Capela do Passo", "capela", 21], ["Escadaria do Rei", "escada", 21], ["Veio Azul", "veio", 20], ["Carroças da Frente", "carrocas", 21], ["Cascata Parada", "cascata", 21], ["Os que Pararam", "parados", 21], ["Forno de Ogro", "forno", 21],
   ["Beiral", "beiral", 21], ["Torre do Sinal", "torre", 21], ["Muro de Neve", "muro", 21], ["Garganta do Vento", "vento", 21], ["Caravana Perdida", "caravana", 23], ["Língua de Gelo", "geleira", 22], ["Salão dos Ogros", "salao", 23], ["Cume do Sino", "cume", 22],

@@ -1,6 +1,7 @@
 import type { ClassId, StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
+import { NZ } from "./passo";
 import { SZ } from "./salinas";
 import { HZ } from "./floresta";
 import { GZ } from "./ferrovale";
@@ -161,6 +162,10 @@ export const REGIOES: Regiao[] = [
   ...R("ferrovale", GZ, "mineracao", "medio", [330, 160, 60, 7], [100, 330, 60, 6], [326, -90, 60, 7], [16, 20, 50, 6], [-96, 60, 50, 6], [-290, 270, 60, 6], [-190, 230, 60, 6], [180, -230, 70, 7], [-250, -170, 70, 7], [70, -190, 60, 6]),
   ...R("ferrovale", GZ, "lenhador", "medio", [262, 340, 60, 7], [40, 350, 60, 6], [-350, 230, 50, 6], [-200, 100, 60, 6], [300, 60, 50, 5]),
   ...R("ferrovale", GZ, "ervas", "medio", [300, 270, 60, 6], [-140, 330, 60, 6], [-60, 180, 60, 6], [-330, 20, 50, 5]),
+  // Subida do Passo: o melhor minério aberto do continente está na rocha dos degraus; erva só debaixo do pinheiral, e lenha é o que mais tem
+  ...R("passo", NZ, "mineracao", "medio", [-206, 176, 40, 5], [118, 172, 44, 5], [120, 72, 44, 5], [-210, 74, 44, 5], [86, -92, 44, 5], [-150, -34, 40, 5], [268, -122, 44, 5], [60, -224, 44, 4], [-200, -184, 44, 5], [330, 60, 40, 4]),
+  ...R("passo", NZ, "ervas", "medio", [-120, 300, 50, 6], [220, 290, 50, 6], [120, 200, 46, 5], [-200, 210, 46, 5], [-214, -100, 34, 5]),
+  ...R("passo", NZ, "lenhador", "medio", [-90, 280, 60, 6], [230, 250, 60, 6], [-280, 290, 50, 5], [120, 350, 50, 5], [-60, 120, 60, 4]),
   // Salinas Mortas: pedra e minério na encosta do fundo do mar, erva só na costa, na ilha e em volta do poço; lenha é casco velho
   ...R("salinas", SZ, "mineracao", "medio", [354, 40, 40, 5], [-340, 206, 40, 5], [-346, -110, 40, 5], [-226, -292, 44, 5], [110, -228, 44, 5], [-94, -200, 44, 5], [88, 270, 40, 4], [282, -284, 40, 4], [-240, 120, 44, 5]),
   ...R("salinas", SZ, "ervas", "medio", [330, 140, 50, 6], [310, 260, 46, 6], [-128, 84, 26, 5], [-236, -20, 40, 5], [330, -60, 44, 5]),

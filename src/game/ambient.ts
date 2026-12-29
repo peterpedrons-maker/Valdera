@@ -4,6 +4,7 @@ import { mata, naEstrada } from "../sim/data/estrada";
 import { mata as mataBaixada, naBaixada } from "../sim/data/baixada";
 import { mata as mataBreu, naBreu } from "../sim/data/breu";
 import { mata as mataAltamonte, naAltamonte } from "../sim/data/altamonte";
+import { NZ, mata as mataNeve, noPasso } from "../sim/data/passo";
 import { mata as mataSal, naSalinas } from "../sim/data/salinas";
 import { mata as mataFunda, naFloresta } from "../sim/data/floresta";
 import { mata as mataFerro, naFerrovale } from "../sim/data/ferrovale";
@@ -18,7 +19,7 @@ const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
-const forest = (x: number, z: number) => (naSalinas(z) ? mataSal : naFloresta(z) ? mataFunda : naFerrovale(z) ? mataFerro : naAltamonte(z) ? mataAltamonte : naBrejo(z) ? mataBrejo : naBreu(z) ? mataBreu : naBaixada(z) ? mataBaixada : naMorro(z) ? mataMorro : naEstrada(z) ? mata : mataVale)(x, z);
+const forest = (x: number, z: number) => (noPasso(z) ? mataNeve : naSalinas(z) ? mataSal : naFloresta(z) ? mataFunda : naFerrovale(z) ? mataFerro : naAltamonte(z) ? mataAltamonte : naBrejo(z) ? mataBrejo : naBreu(z) ? mataBreu : naBaixada(z) ? mataBaixada : naMorro(z) ? mataMorro : naEstrada(z) ? mata : mataVale)(x, z);
 const UP = new THREE.Vector3(0, 1, 0);
 
 interface Fly {
@@ -43,14 +44,13 @@ interface Leaf {
 
 // névoa e fumaça macias (bolinhas de borda suave que crescem e somem)
 class Soft {
-  readonly n = 160;
   private pos = new Float32Array(this.n * 3);
   private col = new Float32Array(this.n * 4);
   private size = new Float32Array(this.n);
   private p = Array.from({ length: this.n }, () => ({ t: 1, life: 1, v: new THREE.Vector3(), c: new THREE.Color(), s: 1, a: 1 }));
   private i = 0;
   private geo = new THREE.BufferGeometry();
-  constructor(scene: THREE.Object3D) {
+  constructor(scene: THREE.Object3D, readonly n = 160, private cresce = 1.3) {
     this.geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     this.geo.setAttribute("col", new THREE.BufferAttribute(this.col, 4));
     this.geo.setAttribute("size", new THREE.BufferAttribute(this.size, 1));
@@ -96,7 +96,7 @@ class Soft {
       this.pos[i * 3] += q.v.x * dt;
       this.pos[i * 3 + 1] += q.v.y * dt * (1 - k * 0.6);
       this.pos[i * 3 + 2] += q.v.z * dt;
-      this.size[i] = q.s * (0.5 + k * 1.3);
+      this.size[i] = q.s * (0.5 + k * this.cresce);
       this.col.set([q.c.r, q.c.g, q.c.b, q.a * Math.sin(Math.min(1, k * 1.0) * Math.PI)], i * 4);
     }
     for (const a of ["position", "col", "size"]) this.geo.attributes[a].needsUpdate = true;
@@ -105,6 +105,8 @@ class Soft {
 
 export class Ambient {
   private soft: Soft;
+  private neve?: Soft; // só na serra
+  private neveT = 0;
   private flies: Fly[] = [];
   private flyMesh: THREE.InstancedMesh;
   private birds: Bird[] = [];
@@ -114,7 +116,7 @@ export class Ambient {
   private smokeT = 0;
   private pollen: THREE.Points;
 
-  constructor(scene: THREE.Object3D, private mist: [number, number, number][], private smokes: [number, number, number][]) {
+  constructor(private scene: THREE.Object3D, private mist: [number, number, number][], private smokes: [number, number, number][]) {
     this.soft = new Soft(scene);
     // borboleta: duas asas (triângulos) abrindo e fechando pela escala x
     const wing = new THREE.BufferGeometry();
@@ -276,6 +278,15 @@ export class Ambient {
 
     // ---- fumaça: chaminé do sítio e fogueira do acampamento (só quando o jogador está perto)
     this.soft.update(dt);
+    // Subida do Passo: neva o tempo todo, de lado, mais forte quanto mais alto. Borboleta e pólen ficam lá embaixo
+    const frio = noPasso(focus.z);
+    this.flyMesh.visible = this.pollen.visible = !frio;
+    if (frio) {
+      this.neve ??= new Soft(this.scene, 420, 0.5);
+      const alto = Math.max(0, Math.min(1, (NZ + 200 - focus.z) / 460)), R = Math.random, v = tmpS;
+      for (this.neveT += dt * (52 + 46 * alto); this.neveT > 1; this.neveT--) this.neve.emit(focus.x + (R() - 0.62) * 34, 5 + R() * 4.5, focus.z + (R() - 0.45) * 26, v.set(1.2 + 2.4 * alto + R(), -(1.9 + R() * 0.9), 0.5 + R() * 0.7), "#ffffff", 0.07 + R() * 0.09, 3.2 + R() * 1.2, 0.95);
+      this.neve.update(dt);
+    }
     this.smokeT -= dt;
     if (this.smokeT <= 0) {
       this.smokeT = 0.16;

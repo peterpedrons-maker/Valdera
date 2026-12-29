@@ -564,6 +564,8 @@ export const PALETTES: Record<string, Pal> = {
   pineBlue: { dark: "#173539", mid: "#356163", light: "#77a497" },
   funda: { dark: "#1c3f22", mid: "#3f7c36", light: "#8ec058" }, // Floresta Funda: verde de folha larga, com sol por trás
   fundaClara: { dark: "#33591f", mid: "#6a9c3a", light: "#c2dc72" },
+  pinhoNeve: { dark: "#16343c", mid: "#56848e", light: "#e2eef8" }, // Subida do Passo: verde só por dentro, branco na ponta
+  pinho: { dark: "#17363a", mid: "#37686a", light: "#a8ccc8" },
   tamarga: { dark: "#5a6444", mid: "#8e9a66", light: "#ccd29a" }, // Salinas: árvore de praia, cinza de sal
   rosa: { dark: "#8a3a5e", mid: "#e488b0", light: "#ffd6e6" }, // só em volta do Galhada
   ferro: { dark: "#2c3626", mid: "#5c6438", light: "#a09a5c" }, // pinho e samambaia de Ferrovale: verde com pó de ferro por cima

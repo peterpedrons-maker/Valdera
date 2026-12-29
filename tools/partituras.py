@@ -429,6 +429,41 @@ def salinas():
     t.bate(5, 30, {BLOCO: [(2.55, .6)]}, 40)
     return m
 
+def passo():
+    # quem sobe canta baixo. O berrante chama de longe (duas notas, a segunda espera), o coro responde sem palavra, e o violoncelo anda no
+    # passo de quem leva peso. No meio o calor da cidade: a rabeca e o alaúde. No fim volta o berrante, e ninguém responde
+    m = Musica("passo", 66, 4, 30, 83, "campo", -21)
+    A = "Am | F | C | G | Am | F | Dm | E"
+    B = "F | C | Dm | Am | F | C | Dm | E"
+    A2 = "Am | F | C | G | Dm | F | E | Am"
+    a = "A4:2 C5:1 B4:1 | A4:3 F4:1 | G4:2 E4:1 G4:1 | D4:3 B4:1 | C5:2 E5:1 C5:1 | C5:2 A4:2 | D5:1.5 C5:.5 A4:1 F4:1 | E4:3 r:1"
+    b = "C5:2 F5:2 | E5:3 C5:1 | D5:1.5 E5:.5 F5:2 | E5:3 C5:1 | A4:1 C5:1 F5:2 | E5:2 G5:2 | F5:2 D5:1 A4:1 | B4:3 r:1"
+    a2 = "A4:2 C5:1 B4:1 | A4:3 F4:1 | G4:2 E4:1 G4:1 | D4:3 B4:1 | D5:2 A4:1 D5:1 | C5:2 A4:2 | B4:2 G#4:2 | A4:4"
+    for x, y in ((A, a), (B, b), (A2, a2)): confere("passo", 0, x, y, 4)
+    # o passo: violoncelo e contrabaixo, um pé de cada vez
+    x = m.parte(43, -23, 0, 0.4)
+    for c, y in ((2, A), (10, B), (18, A2)): x.baixo(c, y, [(0, "r", 1.8, 1), (2, "q", 1.6, .7)], 33, 66)
+    c = m.parte(42, -23, 0.14, 0.55)
+    c.canto(2, a, 72, -1), c.canto(18, a2, 74, -1)
+    # alaúde: fogo baixo
+    v = m.parte(24, -25, -0.32, 0.45)
+    onda = [(0, 0, 1), (.5, 1, .6), (1, 2, .75), (1.5, 3, .6), (2, 4, .85), (2.5, 3, .6), (3, 2, .7), (3.5, 1, .55)]
+    v.dedilha(6, "Am | F | Dm | E", onda, 45, 50, 2), v.dedilha(10, B, onda, 45, 60, 2), v.dedilha(18, A2, onda, 45, 50, 2)
+    # rabeca, na cidade
+    w = m.parte(40, -24, -0.12, 0.55, agudo=5200)
+    w.canto(10, b, 74)
+    # coro sem palavra
+    k = m.parte(52, -25, 0, 0.7)
+    k.cama(0, "Am | Am", 57, 3, 44), k.cama(2, A, 57, 3, 50), k.cama(10, B, 60, 4, 58), k.cama(18, A2, 57, 4, 54), k.cama(26, "Am | F | Am | Am", 57, 3, 44)
+    k.expr((0, 50), (4, 74), (9, 92), (12, 104), (16, 112), (18, 84), (24, 96), (28, 54))
+    # o berrante: longe, e mais longe
+    f = m.parte(60, -24, 0.4, 0.85, agudo=2600)
+    f.canto(0, "A3:1.5 E4:2.5 | r:4", 72), f.canto(8, "r:2 A3:.5 E4:1.5 | r:4", 50), f.canto(17, "r:2 E4:2", 54), f.canto(26, "A3:1.5 E4:2.5 | r:4 | A3:1.5 E4:2.5 | r:4", 60)
+    # sino do primeiro patamar, um tom que não é do acorde, bem longe
+    s = m.parte(14, -31, -0.5, 0.9)
+    s.canto(1, "r:2 A3:2", 46), s.canto(9, "r:3 E4:1", 42), s.canto(17, "A3:4", 44), s.canto(27, "r:2 A3:2", 46), s.canto(29, "A3:4", 40)
+    return m
+
 def acampamento():
     m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
     P = "G | D/F# | Em | C | G | D | C | G"
@@ -824,4 +859,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, salinas, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, salinas, passo, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

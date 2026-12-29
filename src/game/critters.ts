@@ -5,6 +5,7 @@ import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
 import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
 import { AHALF, AZ, mata as mataAltamonte, noCaminho as noCaminhoA } from "../sim/data/altamonte";
+import { NHALF, NOVOS_N, NZ, neve as neveNo, noCaminho as noCaminhoN } from "../sim/data/passo";
 import { NOVOS_S, SHALF, SZ, noCaminho as noCaminhoS, sal as salNo } from "../sim/data/salinas";
 import { HHALF, HZ, NOVOS_H, mata as mataFunda, noCaminho as noCaminhoH } from "../sim/data/floresta";
 import { GHALF, GZ, mata as mataFerro, noCaminho as noCaminhoG, queimado } from "../sim/data/ferrovale";
@@ -82,6 +83,13 @@ function quad(o: { c: string; t: string; leg: string; len: number; h: number; w:
 }
 
 const MODELS: Record<string, () => Model> = {
+  // floco: bola de neve com duas pedrinhas de olho, cachecol de fio de lã e dois pezinhos
+  floco: () => ({
+    neck: [0, 0.26, 0],
+    body: merge([blob("#bcd2e4", [0, 0.19, 0], [0.17, 0.15, 0.16], "#ffffff"), blob("#c85a2a", [0, 0.29, 0], [0.12, 0.035, 0.12], "#f0984a"), rod("#c85a2a", [0.08, 0.28, 0.08], [0.12, 0.16, 0.13], 0.03, 0.026, "#f0984a")]),
+    head: merge([blob("#cadcec", [0, 0.09, 0], [0.12, 0.11, 0.115], "#ffffff"), ...[-1, 1].flatMap((s) => [blob("#20242e", [s * 0.045, 0.105, 0.1], [0.018, 0.022, 0.014], undefined, [0, 0, 0], DETAIL.none), blob("#ffffff", [s * 0.045 + 0.006, 0.113, 0.112], [0.006, 0.006, 0.005], undefined, [0, 0, 0], DETAIL.none)]), rod("#e8842a", [0, 0.08, 0.1], [0, 0.075, 0.19], 0.02, 0.004, "#ffb45a"), blob("#ffffff", [0.02, 0.2, -0.01], [0.05, 0.035, 0.05])]),
+    leg: rod("#5a4a3c", [0, 0, 0], [0, -0.08, 0.02], 0.024, 0.02, "#7a6650"), legs: [[0.06, 0.09, 0], [-0.06, 0.09, 0]],
+  }),
   // torrão: monte de sal do tamanho de um punho, dois olhos na frente, dois pezinhos e uma ponta de cristal na cabeça
   torrao: () => ({
     neck: [0, 0.24, 0],
@@ -175,6 +183,7 @@ const KIND: Record<string, Kind> = {
   cao: { mode: "graze", speed: 1.3, flee: 0, stride: 9 },
   coelho: { mode: "hop", speed: 0.6, flee: 7, stride: 7 },
   torrao: { mode: "hop", speed: 0.6, flee: 3.2, stride: 9 },
+  floco: { mode: "hop", speed: 0.7, flee: 3.4, stride: 9 },
   mudinha: { mode: "hop", speed: 0.8, flee: 3.6, stride: 9 },
   galinha: { mode: "peck", speed: 0.5, flee: 1.8, stride: 13 },
   pombo: { mode: "peck", speed: 0.4, flee: 2.4, stride: 16 },
@@ -296,6 +305,18 @@ export class Critters {
       const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
       if (a < 1.2 || a > 4 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
       for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);
+      n++;
+    }
+  }
+  // Passo: na cidade, cavalo de carroça, cão e galinha perto do fogo. Na neve mora o floco: um punhado que rola sozinho morro acima
+  povoaPasso() {
+    const r = rng(10941), [cx, cz] = NOVOS_N.trinta, [vx, vz] = NOVOS_N.brasa;
+    this.add("cavalo", cx + 44, NZ + cz + 34, [cx + 44, NZ + cz + 34, 0], 0.95, 0.5), this.add("cao", cx + 5, NZ + cz + 10, [cx + 5, NZ + cz + 10, 2.4], 1, 2), this.add("cao", vx + 2, NZ + vz + 8, [vx + 2, NZ + vz + 8, 2.4], 1, 1);
+    for (let i = 0; i < 5; i++) this.add("galinha", cx + 22 + r() * 3, NZ + cz + 30 + r() * 2, [cx + 23, NZ + cz + 31, 2.4], 1, r() * 6);
+    for (let i = 0, n = 0; i < 6000 && n < 50; i++) {
+      const x = (r() - 0.5) * NHALF * 1.75, z = NZ + (r() - 0.5) * NHALF * 1.75;
+      if (noCaminhoN(x, z, 2.5) || !this.free(x, z, 0.8) || neveNo(x, z) < 0.7) continue;
+      for (let k = 0; k < 2 + (n % 3); k++) this.add("floco", x + k * 0.9, z + k * 0.7, [x, z, 5], 0.8 + r() * 0.5, r() * 6);
       n++;
     }
   }

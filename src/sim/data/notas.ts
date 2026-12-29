@@ -3,6 +3,7 @@ import { BZ, NOVOS_B } from "./baixada";
 import { DZ, NOVOS_D, breuX0 as breuX } from "./breu";
 import { FZ, NOVOS_F } from "./brejo";
 import { EZ, NOVOS_E } from "./estrada";
+import { NOVOS_N, NZ } from "./passo";
 import { NOVOS_S, SZ } from "./salinas";
 import { HZ, NOVOS_H } from "./floresta";
 import { GZ, NOVOS_G } from "./ferrovale";
@@ -31,7 +32,44 @@ const a = (id: keyof typeof NOVOS_A, dx: number, dz: number, titulo: string, tex
 const g = (id: keyof typeof NOVOS_G, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_G[id][0] + dx, z: NOVOS_G[id][1] + dz + GZ, titulo, texto });
 const h = (id: keyof typeof NOVOS_H, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_H[id][0] + dx, z: NOVOS_H[id][1] + dz + HZ, titulo, texto });
 const mr = (id: keyof typeof NOVOS_S, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_S[id][0] + dx, z: NOVOS_S[id][1] + dz + SZ, titulo, texto });
+const np = (id: keyof typeof NOVOS_N, dx: number, dz: number, titulo: string, texto: string): Nota => ({ x: NOVOS_N[id][0] + dx, z: NOVOS_N[id][1] + dz + NZ, titulo, texto });
 export const NOTAS: Nota[] = [
+  // ---- Subida do Passo
+  np("trinta", -10, 5, "A conta", "Trinta e uma carroças. Dez riscadas. Embaixo, outra letra: “ainda”."),
+  np("trinta", 11, 13, "Fogueira grande", "A lenha é de quem passa. Ponha uma, mesmo pequena."),
+  np("trinta", -9, 13.4, "O berrante", "Metade do chifre dele. Combinado: um sopro, ele vem. Ninguém nunca mais teve coragem."),
+  np("trinta", 56, 5, "Lenheira", "Uma cheia, uma quase vazia. Risquinhos na coluna: noventa e quatro."),
+  np("brasa", 9, 15, "A brasa", "Quatro cadeiras. O turno está marcado a canivete: quarenta anos, sem falha."),
+  np("brasa", -9, 9, "Canteiro", "As janelas das casas viraram telhado de couve. As casas ficaram com tábua."),
+  np("brasa", 24, -10, "Sino sem badalo", "Tiraram o badalo no primeiro inverno. Ele toca assim mesmo, quando venta do norte."),
+  np("berco", -9, -13, "Pão", "Um por ano. Ele guarda pra quem chegar com fome."),
+  np("berco", 13, 14, "As carroças", "Em roda, limpas, com a lanterna cheia. Falta quem vá dentro."),
+  np("pinhal", 2, 3, "Pinheiral Cortado", "Um pinheiro por noite. Os de trás são novos: plantaram depois da Grande Neve."),
+  np("trenos", 0, -6, "Pátio dos Trenós", "Cada trenó tem um nome pintado. São os que iam subir na manhã seguinte pra ajudar."),
+  np("toras", -3, -6, "Calha", "“Proibido descer sentado.” Embaixo, uma pegada enorme."),
+  np("ponte", 0, -7, "Ponte de Corda", "A corda é dele: trança de quatro, nó de carreteiro. Aguenta duas carroças e uma mula nervosa."),
+  np("degelo", 5, -4, "Bafo", "Sai quente de dentro. O gelo em volta tem forma de quem ficou deitado."),
+  np("sineta", 3, -5, "Primeiro Sino", "Pra tocar em dia de neve. A corda foi cortada por dentro."),
+  np("pilha", 0, 3, "Estive aqui", "Cada pedra é uma pessoa que passou. Algumas pilhas têm cinco. Afaste-se das de cinco."),
+  np("bivaque", 3, -7, "Diário de goblin", "“cama boa. meia boa. gente grita.”"),
+  np("curral", 7, -4, "Porteira", "A tranca é do lado de fora. O que estava dentro também sabia abrir."),
+  np("mirante", 0, -7, "Luneta real", "Aponta pro porto do norte. Em dia limpo dá pra ver que não tem ninguém."),
+  np("lago", -4, 3, "Lago de Vidro", "Embaixo, uma carroça, inteira. A lanterna dela está acesa."),
+  np("capela", 4, -3, "Capela do Passo", "O livro ficou aberto na oração da viagem. A página virou sozinha uma vez só."),
+  np("escada", 5, -3, "Escadaria do Rei", "Trezentos degraus. O rei subiu nove, elogiou a vista e voltou."),
+  np("veio", 3, -4, "Veio Azul", "Gelo de mil invernos. Se encostar a língua, vai ficar aqui conosco."),
+  np("carrocas", 0, -7, "Carroça cinco", "Um baú de enxoval e um berço, com uma lua pintada."),
+  np("cascata", 5, -3, "Cascata Parada", "Encoste o ouvido. Continua caindo."),
+  np("parados", -3, -4, "A fila", "Mão no ombro da frente. A primeira tem uma vela nova no pé."),
+  np("forno", 5, -6, "Receita", "Raspada na pedra, letra grande: “1 carneiro. 2 carneiro. 3 quem vier”."),
+  np("beiral", 0, -6, "Beiral", "Quarenta delas têm o mesmo nariz."),
+  np("torre", -4, -6, "Torre do Sinal", "“Três fogos: tudo bem.” Do porto do norte, a última resposta foi quatro."),
+  np("muro", 3, -5, "Muro de Neve", "Projeto do rei contra avalanche. A placa diz “provisório”."),
+  np("vento", 0, -7, "Garganta do Vento", "As bandeirinhas são de quem respondeu."),
+  np("caravana", 0, -5, "Caravana Perdida", "Faltam cinco das vinte e três. Alguém as levou, com cuidado: não tem arrasto na neve."),
+  np("geleira", 0, 5, "Língua de Gelo", "Anda um passo por ano. Está indo pra cidade."),
+  np("salao", 0, -9, "Salão dos Ogros", "Sete canecas e oito lugares."),
+  np("cume", 4, -5, "Cume do Sino", "Gravado na borda: “toco pra quem se perdeu”."),
   // ---- Salinas Mortas
   mr("marebaixa", 22, 13, "Mastro da maré", "A flecha está no zero. Embaixo, a giz: “preamar 6h12”. A data é de hoje."),
   mr("marebaixa", -60, 13, "Navio da carreira", "Pronto pra sair, com a prancha descida. Passagem comprada antes daquela noite ainda vale."),
