@@ -355,12 +355,12 @@ def peito_tecido(s):
     if s.tem('dente'): [s.ponta(G2(.75+i*.035,1,.02),(0,-.3,-1),.18,.030) for i in range(-5,6)]
     if s.tem('corrente'): s.corrente([G2(.75-.17+.34*i/26,.72+.25*math.sin(pi*i/26),.06) for i in range(27)],.05)
     return dict(incl=8,giro=-12,folga=1.04)
-# ================================================================ OMBRO (par: uma na frente, outra atrás)
-def ombro(s):
+# ================================================================ OMBRO (uma só, de lado: cúpula, aba e lâminas)
+def ombro(s): # uma só, grande: o par espelhado virava um arco no quadrinho
     mt=s.d['m']; A,Bc,C_=s.a,s.b,s.c
     def um():
-        pl='metal' if mt=='placas' else 'pano'; eixo=suave([(.50,0,-.06),(.18,0,.04),(-.16,0,-.02),(-.44,0,-.26),(-.60,0,-.66)],80)
-        RR=lambda q:cat([(0,.60),(.10,.56),(.28,.62),(.50,.58),(.75,.52),(1,.50)],q)
+        pl='metal' if mt=='placas' else 'pano'; eixo=suave([(.42,0,.10),(.22,0,.16),(-.02,0,.10),(-.20,0,-.08),(-.32,0,-.40)],80) # cúpula larga com aba, e lâminas que afinam pro braço
+        RR=lambda q:cat([(0,.40),(.10,.52),(.28,.70),(.44,.76),(.52,.74),(.66,.63),(.82,.57),(1,.52)],q)
         def sup(q,fi,f=0): # q: do pescoço (0) ao braço (1) · fi: 0 no alto, + pra frente
             k=max(0,min(79,q*79)); i=min(78,int(k)); c0=V(eixo[i]).lerp(V(eixo[i+1]),k-i); t=(V(eixo[min(79,i+2)])-V(eixo[max(0,i-1)])).normalized(); n=V((t.z,0,-t.x)); r=RR(q)+f; return tuple(c0+n*r*math.cos(fi)+V((0,-1,0))*r*.96*math.sin(fi))
         cup=lambda u,v,f=0:sup(.50-.44*(u-.5)/.5,math.radians(88-100*v),f)
@@ -374,7 +374,7 @@ def ombro(s):
             else: s.costura([la(j/90,.74,.035) for j in range(91)]); s.tubo([la(j/60,1,.01) for j in range(61)],.022,esc(h,.3),'pano')
             if mt!='tecido': [s.ponto(la(q,.55,.03),.028) for q in (.58,.90)]
             if mt=='tecido' and i==n-1: [s.tubo([la(j/22,1,.0),V(la(j/22,1,.03))-V((.03,0,.20))],.019,C_ if j%2 else esc(C_,.2),'pano',R=lambda u:.7+.6*u) for j in range(23)]
-        cap=lambda u,v,f=0:sup(.50*v,-1.62+3.24*u,.055+.045*max(0,v-.8)/.2+(.10*max(0,1-v/.14)**1.5 if mt!='pele' else 0)+f)
+        cap=lambda u,v,f=0:sup(.50*v,-1.62+3.24*u,.055+.10*max(0,v-.72)/.28+(.10*max(0,1-v/.14)**1.5 if mt!='pele' else 0)+f)
         pele(cap,64,28,s.mat(corpo,pl),esp=.05,sub=1); M_='metal' if s.tr>1 or mt in('placas','tecido') else 'pano'; hb=C_ if M_=='metal' else s.tira
         if mt!='pele': s.tubo([cap(j/60,1,.012) for j in range(61)],.036 if s.tr else .028,hb,M_); s.tubo([cap(j/60,0,.012) for j in range(61)],.034,hb,M_)
         s.tubo([cap(1,j/20,.008) for j in range(21)],.026,hb,M_)
@@ -402,8 +402,7 @@ def ombro(s):
         if s.tem('corrente'): s.corrente([cap(.74+.10*math.sin(pi*j/18),.10+.86*j/18,.10 if mt!='pele' else .26) for j in range(19)],.055)
         if s.tem('coroa') and mt=='placas': [s.ponta(sup(.08+.09*j,.10,.03),V(sup(.08+.09*j,.1,1))-V(sup(.08+.09*j,.1,0)),.30-.02*abs(j-2),.048,C_,papel='metal') for j in range(5)]
         if s.tem('asa') and s.tem('coroa'): pass
-    a=novos(um); A0,B0,C0=A,Bc,C_; grupo(a,Matrix.Translation((-.36,-1.0,-.34))@Matrix.Rotation(math.radians(12),4,'X')@Matrix.Rotation(math.radians(14),4,'Z')); A,Bc,C_=esc(A,.16),esc(Bc,.16),esc(C_,.12)
-    a=novos(um); grupo(a,Matrix.Translation((.50,.7,.46))@Matrix.Rotation(math.radians(12),4,'X')@Matrix.Rotation(math.radians(-14),4,'Z')@Matrix.Diagonal((-.86,.86,.86,1))); return dict(folga=1.04)
+    a=novos(um); grupo(a,Matrix.Rotation(math.radians(30),4,'X')@Matrix.Rotation(math.radians(46),4,'Z')); return dict(folga=1.06)
 # ================================================================ MÃO
 def mao(s):
     mt=s.d['m']; a,b,c=s.a,s.b,s.c; k0=s.k0; pano_={'placas':esc(b,.45),'couro':a,'pele':k0,'tecido':b if s.v else a}[mt]
