@@ -1,0 +1,13 @@
+﻿SERVIDOR DE AUREM
+
+1. Tire esta pasta do zip e ponha num lugar fixo, por exemplo C:\Aurem. Não rode de dentro do zip.
+2. Dê dois cliques em "Aurem Servidor". Na primeira vez ele baixa o que falta, e depois abre o painel no navegador.
+   Se o Windows disser que protegeu o PC, clique em "Mais informações" e em "Executar assim mesmo".
+3. Siga os passos que aparecem no painel. Eles fazem o caminho pros seus amigos entrarem.
+4. Crie um convite no painel e mande o link.
+
+A janela preta é o servidor. Pode minimizar, mas não feche: fechou, o servidor para (os personagens ficam guardados).
+
+- Os personagens ficam em dados\aurem.db. Há uma cópia por dia em dados\copias. De vez em quando, guarde uma dessas num pendrive ou na nuvem.
+- As atualizações chegam sozinhas. No painel dá pra desligar isso.
+- Pra mudar de PC, feche o servidor e copie a pasta inteira.

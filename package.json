@@ -18,6 +18,8 @@
     "preview": "vite preview",
     "servidor": "node --no-warnings tools/servidor.mjs",
     "dono": "node --no-warnings tools/servidor.mjs --dono",
+    "pacote": "node tools/pacote.mjs",
+    "vigia": "tsc -p servidor/tsconfig.json && node --no-warnings tools/confere-vigia.mjs",
     "online": "tsc -p servidor/tsconfig.json && node --no-warnings tools/servidor.mjs --confere"
   },
   "dependencies": {

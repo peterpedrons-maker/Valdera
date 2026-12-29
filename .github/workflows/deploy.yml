@@ -30,6 +30,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # o servidor que roda no PC do dono: ele procura versão nova ao lado do jogo
+      - run: node tools/pacote.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

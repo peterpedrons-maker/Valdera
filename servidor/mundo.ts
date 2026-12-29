@@ -183,5 +183,8 @@ export class Mundo {
     this.b.junto(() => { for (const e of l) this.b.salva(e.id, e.rev, { ...e.ch.d, inv: this.C.comBanca(e.id, e.ch.d.inv) }); if (so) this.b.salvaSocial(this.C.guarda()); });
     for (const e of l) e.sujo = false; this.pressa = false, this.socialSalvo = this.C.versao; return l.length;
   }
-  fecha() { for (const e of [...this.dentro.values()]) this.sai(e.id), e.linha.derruba("O servidor vai reiniciar."); }
+  // recado do servidor pra todo mundo que está jogando
+  avisa(texto: string) { for (const e of this.dentro.values()) e.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto } }), e.linha.manda({ t: "aviso", a: { t: "erro", texto } }); }
+  // guarda todo mundo e fecha. Não manda ninguém embora: a ligação cai, e o jogo de cada um volta sozinho quando o servidor reabrir
+  fecha() { for (const e of [...this.dentro.values()]) this.sai(e.id); }
 }

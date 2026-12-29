@@ -7,5 +7,17 @@ import { abre } from "./porta";
 const E = process.env, banco = E.VALDERA_BANCO ?? "dados/valdera.db";
 mkdirSync(dirname(banco), { recursive: true });
 const s = await abre({ banco, porta: Number(E.VALDERA_PORTA ?? 8787), host: E.VALDERA_HOST ?? "127.0.0.1", ensaio: E.VALDERA_ENSAIO === "1", origens: (E.VALDERA_ORIGENS ?? "http://localhost:8085,http://127.0.0.1:8085,http://localhost:4173,http://127.0.0.1:4173").split(","), atrasDeProxy: E.VALDERA_PROXY === "1", convite: E.VALDERA_CONTAS === "convite" || (E.VALDERA_CONTAS !== "livre" && !["127.0.0.1", "localhost", "::1", undefined].includes(E.VALDERA_HOST)) });
-console.log(`Valdera aberta na porta ${s.porta}. Banco em ${banco}.`);
-for (const k of ["SIGINT", "SIGTERM"] as const) process.on(k, () => void s.fecha().then(() => process.exit(0)));
+console.log(`Servidor aberto na porta ${s.porta}. Personagens em ${banco}.`);
+let indo = false;
+const fecha = () => { if (indo) return; indo = true; setTimeout(() => process.exit(1), 8000).unref(); void s.fecha().then(() => process.exit(0)); };
+for (const k of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(k, fecha);
+// quem abre o servidor no PC do dono é o vigia (servidor/vigia.ts), e os dois conversam por aqui. No Windows não há sinal de "feche com calma": tem que ser recado
+if (process.send) {
+  process.on("message", (m: { t?: string; texto?: string }) => {
+    if (m?.t === "fecha") fecha();
+    else if (m?.t === "avisa" && m.texto) s.m.avisa(m.texto);
+    else if (m?.t === "quem") process.send!({ t: "quem", l: [...s.m.dentro.values()].map((e) => ({ nome: e.f.nome, nv: e.f.nv, cls: e.f.cls, lugar: e.f.mapa })) });
+  });
+  process.on("disconnect", fecha); // o vigia morreu: não fica um servidor solto
+  process.send({ t: "pronto", porta: s.porta });
+}

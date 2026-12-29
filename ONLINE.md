@@ -76,6 +76,23 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
    - ✅ O servidor roda a Arena, e o mundo é um só pra todo mundo, **masmorra com entrada no mapa incluída**.
    - ✅ O jogo desenha monstros, golpes e saque que vêm de lá, com o seu personagem andando na hora.
    - ✅ Loja, ofício, missão, equipamento, armazém, viagem e coleta decididos lá. O servidor não aceita personagem vindo do jogo; o modo ensaio (`VALDERA_ENSAIO=1`) só existe pras provas e só abre em 127.0.0.1.
-4. Pacote pro PC do dono: abre com dois cliques, endereço com cadeado (wss) por túnel, cópia diária do banco, volta sozinho se cair.
+4. ✅ Pacote pro PC do dono (seção abaixo). Falta o dono instalar e a gente medir o ping de verdade pelo túnel.
 5. Masmorra especial, por portal: uma cópia pra cada grupo (`Arena` isolada). Só nela a dificuldade cresce com o tamanho do grupo.
 6. Chefe de desafio: o limite de um saque por dia ainda não vale no online.
+
+## O servidor no PC do dono
+
+`npm run pacote` monta `dist/servidor/`: o zip que o dono baixa, e a **nota de versão** (`versao.json`) que o servidor dele procura. A publicação já faz isso, então o pacote mora ao lado do jogo, em `servidor/aurem-servidor.zip`.
+
+| Peça | Onde | O que faz |
+|---|---|---|
+| Dois cliques | `pacote/Aurem Servidor.cmd` | Na primeira vez baixa o Node do site oficial e confere a impressão digital (`prepara.ps1`). Nada é instalado no Windows |
+| Vigia | `servidor/vigia.ts` | Abre o servidor, reabre se cair ou travar, guarda cópia todo dia, troca de versão, cuida do túnel |
+| Painel | `pacote/painel.html` | Convites, contas, cópias, versão, recado. Só atende na própria máquina, com chave que muda a cada abertura |
+
+- **Atualização sozinha**: a versão é a impressão digital do servidor, então publicar só desenho não reinicia ninguém. Mudou `VERSAO` no protocolo: avisa e troca em um minuto, porque o jogo novo não fala com o servidor velho. Não mudou: espera a casa vazia, ou as 5 da manhã. Sempre guarda uma cópia antes, e **volta pra anterior se a nova não abrir**.
+- O que chega nos PCs é o que foi publicado: **nada vai pro `main` sem os testes do Windows**, que incluem abrir este pacote.
+- Banco: mudança nele tem que ser só de acrescentar, senão voltar de versão estraga os personagens.
+- Túnel: Tailscale Funnel, grátis e com nome fixo, sem mexer no roteador. O servidor só escuta em 127.0.0.1.
+- Mudar o site de endereço: publicar no antigo uma nota com `site` e `origens` novos (`SITE` e `ORIGENS` no `tools/pacote.mjs`). Os servidores seguem sozinhos.
+- `npm run vigia` quebra tudo isso de propósito. Mexeu em `servidor/` ou em `pacote/`: rode.
