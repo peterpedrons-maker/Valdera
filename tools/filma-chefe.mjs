@@ -23,6 +23,8 @@ await p.addInitScript((q) => {
   AudioNode.prototype.connect = function (n, ...r) { if (this instanceof AudioBufferSourceNode) this.__g = n; return co.call(this, n, ...r); };
   AudioBufferSourceNode.prototype.start = function (w = 0, o = 0) { if (V.on && this.buffer.duration < 20) V.log.push([this.buffer, w, o, this.playbackRate.value, this.__g?.gain?.value ?? 1]); st.call(this, 0, o); };
 }, +(process.env.QUALIDADE ?? 1));
+// arquivo salvo no meio da gravação faz o servidor de desenvolvimento recarregar a página (o herói aparece na cidade): corta esse canal
+await p.routeWebSocket(/.*/, () => {});
 await p.goto(`http://127.0.0.1:${process.env.PORTA ?? 8085}/`);
 await p.getByRole("button", { name: /Campo de Prova/ }).click();
 await p.waitForFunction(() => window.__game?.world && !document.querySelector(".loading-screen"));
