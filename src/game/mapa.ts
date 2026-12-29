@@ -170,7 +170,7 @@ export class GroundChunks {
       return t;
     };
     const w: [THREE.Texture, THREE.Texture] = [tx(c.w1, false), tx(c.w2, false)];
-    const mat = animeMaterial({ vertexColors: false, ground: true, weights: w });
+    const mat = animeMaterial({ vertexColors: false, ground: true, weights: w, areia: this.fns.areia, terra: this.fns.terra });
     mat.map = tx(c.tint, true);
     const m = new THREE.Mesh(this.plane, mat);
     m.userData.tex = [mat.map, ...w];

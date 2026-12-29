@@ -1,6 +1,7 @@
 import * as B from "../sim/data/baixada";
 import * as D from "../sim/data/breu";
 import * as A from "../sim/data/altamonte";
+import * as S0 from "../sim/data/salinas";
 import * as H from "../sim/data/floresta";
 import * as G from "../sim/data/ferrovale";
 import * as F from "../sim/data/brejo";
@@ -59,6 +60,8 @@ export const MAPA: Record<Mapa, Som> = {
   ferrovale: { musica: "ferrovale", pouso: "Bocaferro", vento: 0.7, grilos: 0.15, dia: [["malho", 5], ["bigorna", 1.6], ["range", 2.2], ["pedrinha", 2.6], ["corvo", 0.5]], noite: [["malho", 6], ["bigorna", 2], ["range", 2.4], ["morcego", 2], ["pedrinha", 2]] },
   // na Floresta não canta passarinho: canta madeira. Range uma, responde outra, e de vez em quando uma passa longe, andando
   floresta: { musica: "floresta", pouso: "Marco Zero", vento: 0.4, grilos: 1.1, dia: [["range", 5], ["tronco", 2.4], ["bolha", 0.7], ["pedrinha", 0.7]], noite: [["range", 5], ["tronco", 3.4], ["sapo", 0.8], ["trompa", 0.2]] },
+  // nas Salinas o vento não para. Range casco, estala a crosta, e o sino toca na hora da maré
+  salinas: { musica: "salinas", pouso: "Maré Baixa", vento: 1.25, grilos: 0.15, dia: [["range", 3.4], ["pedrinha", 2], ["vidro", 0.6], ["pano", 1.4]], noite: [["range", 3.8], ["vidro", 1], ["sino", 0.35], ["pedrinha", 1.4]] },
 };
 interface Gruta {
   musica: Faixa | null;
@@ -142,7 +145,7 @@ export function piso(x: number, z: number, mapa: Mapa, f: Floor | null): Piso {
     if (r.d < r.w) return V.paved(x, z) > 0.5 ? "pedra" : "terra";
     return V.yard(x, z) > 0.25 ? "terra" : V.inWheat(x, z) ? "palha" : V.forest(x, z) > 0.45 ? "folhas" : "capim";
   }
-  const m = { estrada: { cam: E.noCaminho, ter: E.terreiro, mata: E.mata, laje: null }, morro: { cam: M.noCaminho, ter: M.terreiro, mata: M.mata, laje: M.lajes }, baixada: { cam: B.noCaminho, ter: B.terreiro, mata: B.mata, laje: B.lajes }, breu: { cam: D.noCaminho, ter: D.terreiro, mata: D.mata, laje: null }, brejo: { cam: F.noCaminho, ter: F.terreiro, mata: F.mata, laje: null }, altamonte: { cam: A.noCaminho, ter: A.terreiro, mata: A.mata, laje: A.lajes }, ferrovale: { cam: G.noCaminho, ter: G.terreiro, mata: G.mata, laje: null }, floresta: { cam: H.noCaminho, ter: H.terreiro, mata: H.mata, laje: null } }[mapa];
+  const m = { estrada: { cam: E.noCaminho, ter: E.terreiro, mata: E.mata, laje: null }, morro: { cam: M.noCaminho, ter: M.terreiro, mata: M.mata, laje: M.lajes }, baixada: { cam: B.noCaminho, ter: B.terreiro, mata: B.mata, laje: B.lajes }, breu: { cam: D.noCaminho, ter: D.terreiro, mata: D.mata, laje: null }, brejo: { cam: F.noCaminho, ter: F.terreiro, mata: F.mata, laje: null }, altamonte: { cam: A.noCaminho, ter: A.terreiro, mata: A.mata, laje: A.lajes }, ferrovale: { cam: G.noCaminho, ter: G.terreiro, mata: G.mata, laje: null }, floresta: { cam: H.noCaminho, ter: H.terreiro, mata: H.mata, laje: null }, salinas: { cam: S0.noCaminho, ter: S0.terreiro, mata: S0.mata, laje: null } }[mapa];
   if (mapa === "brejo") {
     if (F.tabua(x, z)) return "madeira";
     if (F.agua(x, z) > 0.05) return "agua";

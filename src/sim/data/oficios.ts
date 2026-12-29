@@ -1,6 +1,7 @@
 import type { ClassId, StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
+import { SZ } from "./salinas";
 import { HZ } from "./floresta";
 import { GZ } from "./ferrovale";
 import { AZ } from "./altamonte";
@@ -109,7 +110,7 @@ export const tempoColeta = (nivel: number, ferr: number) => Math.max(3, 5.6 - 0.
 export const CHANCE_BAU = 0.025;
 export const BAU: Record<Tier, [number, number]> = { baixo: [60, 180], medio: [350, 900], alto: [1500, 3600], altissimo: [5000, 11000], supremo: [14000, 30000] };
 // couro: só bicho de pelo ou escama. Morto-vivo não serve, e inseto não tem o que tirar
-const FERAS = new Set("lobo lobo-negro lobo-branco cao-selvagem raposa mastim hiena javali texugo javali-musgo toupeira tatu urso urso-negro urso-branco gatodomato lince pantera doninha boca-larga lagarto-brejo lagartixa-vidro vibora serpente-mare salamandra lagarto-lava jiboia bode carneiro cabra-abismo cabra-cega cervo mula baio touro camelo mamute morsa ratazana rato marmota foca macaco gorila lobo-alfa uivo olho-branco barriguda pele-de-pedra escoriano".split(" "));
+const FERAS = new Set("lobo lobo-negro lobo-branco cao-selvagem raposa mastim javali texugo javali-musgo toupeira tatu urso urso-negro urso-branco gatodomato lince pantera doninha boca-larga lagarto-brejo vibora serpente-mare salamandra lagarto-lava jiboia bode carneiro cabra-abismo cabra-cega cervo mula baio touro camelo mamute morsa ratazana rato marmota foca macaco gorila lobo-alfa uivo olho-branco barriguda pele-de-pedra escoriano".split(" "));
 export const temCouro = (t: { id: string; body?: string; undead?: boolean }) => !t.undead && (FERAS.has(t.id) || FERAS.has(t.body ?? ""));
 // quantas vezes se tira couro de um corpo
 export const pelesDe = (t: { boss?: boolean; rare?: boolean; radius: number }) => (t.boss ? 6 : t.rare ? 3 : t.radius >= 0.55 ? 2 : 1);
@@ -160,6 +161,10 @@ export const REGIOES: Regiao[] = [
   ...R("ferrovale", GZ, "mineracao", "medio", [330, 160, 60, 7], [100, 330, 60, 6], [326, -90, 60, 7], [16, 20, 50, 6], [-96, 60, 50, 6], [-290, 270, 60, 6], [-190, 230, 60, 6], [180, -230, 70, 7], [-250, -170, 70, 7], [70, -190, 60, 6]),
   ...R("ferrovale", GZ, "lenhador", "medio", [262, 340, 60, 7], [40, 350, 60, 6], [-350, 230, 50, 6], [-200, 100, 60, 6], [300, 60, 50, 5]),
   ...R("ferrovale", GZ, "ervas", "medio", [300, 270, 60, 6], [-140, 330, 60, 6], [-60, 180, 60, 6], [-330, 20, 50, 5]),
+  // Salinas Mortas: pedra e minério na encosta do fundo do mar, erva só na costa, na ilha e em volta do poço; lenha é casco velho
+  ...R("salinas", SZ, "mineracao", "medio", [354, 40, 40, 5], [-340, 206, 40, 5], [-346, -110, 40, 5], [-226, -292, 44, 5], [110, -228, 44, 5], [-94, -200, 44, 5], [88, 270, 40, 4], [282, -284, 40, 4], [-240, 120, 44, 5]),
+  ...R("salinas", SZ, "ervas", "medio", [330, 140, 50, 6], [310, 260, 46, 6], [-128, 84, 26, 5], [-236, -20, 40, 5], [330, -60, 44, 5]),
+  ...R("salinas", SZ, "lenhador", "medio", [330, 150, 60, 6], [336, -80, 56, 6], [300, 270, 50, 5]),
   // Floresta Funda: o melhor lugar aberto pra madeira e erva. Só se corta a que já está no chão: a de pé pode não gostar
   ...R("floresta", HZ, "lenhador", "medio", [130, 330, 60, 7], [-200, 200, 70, 8], [250, 170, 60, 7], [-260, 100, 60, 7], [100, -90, 60, 7], [-220, -120, 70, 7], [280, -200, 60, 7]),
   ...R("floresta", HZ, "ervas", "medio", [-110, 280, 60, 7], [40, 190, 60, 7], [-120, 100, 60, 7], [230, 80, 60, 7], [-200, -20, 60, 7], [130, -220, 60, 7], [-120, -200, 60, 6]),

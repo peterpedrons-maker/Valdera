@@ -7,12 +7,13 @@ import { BAIXADA_ZONES } from "../src/sim/data/baixada";
 import { BREU_ZONES } from "../src/sim/data/breu";
 import { BREJO_ZONES } from "../src/sim/data/brejo";
 import { ALTAMONTE_ZONES } from "../src/sim/data/altamonte";
+import { SALINAS_ZONES } from "../src/sim/data/salinas";
 import { FLORESTA_ZONES } from "../src/sim/data/floresta";
 import { FERROVALE_ZONES } from "../src/sim/data/ferrovale";
 import { MONSTERS } from "../src/sim/data/monsters";
 import { desgarrados, type SpawnZone } from "../src/sim/data/spots";
 
-const MAPAS: Record<string, SpawnZone[]> = { vale: SPAWN_ZONES, estrada: ESTRADA_ZONES, morro: MORRO_ZONES, baixada: BAIXADA_ZONES, breu: BREU_ZONES, brejo: BREJO_ZONES, altamonte: ALTAMONTE_ZONES, ferrovale: FERROVALE_ZONES, floresta: FLORESTA_ZONES };
+const MAPAS: Record<string, SpawnZone[]> = { vale: SPAWN_ZONES, estrada: ESTRADA_ZONES, morro: MORRO_ZONES, baixada: BAIXADA_ZONES, breu: BREU_ZONES, brejo: BREJO_ZONES, altamonte: ALTAMONTE_ZONES, ferrovale: FERROVALE_ZONES, floresta: FLORESTA_ZONES, salinas: SALINAS_ZONES };
 const SUBSOLO = new Set(["ratazana", "rato", "morcego"]); // no campo aberto não: porão, gruta, celeiro
 const quem = (z: SpawnZone) => (z.mix ? z.mix.map(([id]) => id) : [z.monster]), erros: string[] = [];
 let n = 0;

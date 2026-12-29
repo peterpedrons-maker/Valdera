@@ -53,7 +53,7 @@ export const fecha = (S: Site, x: number, lz: number, w: number, d: number, ry =
 
 // ------------------------------------------------------------------ peças que se repetem
 // casco de tábua, da canoa ao barco: seção em U que fecha na proa e na popa. Comprimento em z
-function casco(L: number, W: number, H: number, c: string, t: string, dentro = "#4a3a2a", popa = 0.5): Geo[] {
+export function casco(L: number, W: number, H: number, c: string, t: string, dentro = "#4a3a2a", popa = 0.5): Geo[] {
   const N = 14, K = 9, pos: number[] = [], idx: number[] = [], larg = (u: number) => Math.max(0.03, u < 0.5 ? popa + (1 - popa) * Math.sin(u * Math.PI) : Math.cos((u - 0.5) * Math.PI) ** 0.62);
   for (let i = 0; i <= N; i++) for (let k = 0; k <= K; k++) {
     const u = i / N, a = (k / K - 0.5) * Math.PI, w = larg(u) * W * 0.5, sobe = H * (0.34 * (u - 0.45) ** 2 * 4 + 1);

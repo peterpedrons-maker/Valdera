@@ -3,7 +3,7 @@ import { box, carve, cone, ell, markShiny, paint, ring, type Prim } from "../scu
 import { bird, griffin } from "./aves";
 import { DK, E, IV, PI, abs, both, chain, cos, cristal, dado, entre, folha, max, mistura, sin, type Act, type Bone, type Def, type Pose, type V3 } from "./base";
 import { biped, bracelete, chifre, cinta, curva, golem, loin, mecha, ogre } from "./gigantes";
-import { base, crab, moth, scorpion, spider } from "./insetos";
+import { base, crab, moth, spider } from "./insetos";
 import { canine, quad } from "./quad";
 import { lizard, seal } from "./rasteiros";
 
@@ -286,22 +286,6 @@ export const CHEFES_FERAS: Record<string, () => Def> = {
       },
     });
   },
-  // ------------------------------------------------------------ A Rainha do Sal: escorpiã de cristal, coroa de sal e ferrão de vidro
-  "rainha-sal": () => mais(scorpion({ c: "#f0dce0", d: "#b88a98", l: "#ffffff", eye: "#ff4a7a" }), {
-    em: {
-      0: [...R(9, (a, i) => cristal([sin(a) * 0.09, 0.36, 0.12 + cos(a) * 0.08], [sin(a) * 0.2, 0.64 + (i % 3) * 0.1, 0.1 + cos(a) * 0.17], 0.036, i % 2 ? "#eab0c4" : "#f0e4ec", i % 2 ? "#ffd8e4" : "#ffffff")), ...[0, 1, 2, 3].flatMap((i) => both((s) => [...cristal([0.1 * s, 0.34, -0.04 - i * 0.1], [0.27 * s, 0.55 - i * 0.02, -0.12 - i * 0.12], 0.034, i % 2 ? "#eab0c4" : "#f0e4ec"), ...cristal([0.14 * s, 0.32, -0.08 - i * 0.1], [0.32 * s, 0.4, -0.14 - i * 0.1], 0.022, "#f0e4ec")])), ell([0, 0.44, 0.1], [0.045, 0.05, 0.04], "#ff4a7a", 0.002)],
-      2: [...cristal([0.36, 0.37, 0.46], [0.43, 0.6, 0.42], 0.042, "#eab0c4"), ...cristal([0.41, 0.36, 0.52], [0.52, 0.48, 0.52], 0.026, "#f0e4ec")], 4: [...cristal([-0.36, 0.37, 0.46], [-0.43, 0.6, 0.42], 0.042, "#eab0c4"), ...cristal([-0.41, 0.36, 0.52], [-0.52, 0.48, 0.52], 0.026, "#f0e4ec")],
-      7: [cone([0, 0.88, -0.62], [0, 1.08, -0.78], 0.045, 0.004, "#ffffff", 0.004)], 8: [...cristal([0, 1.1, -0.24], [0, 1.36, -0.32], 0.045, "#eab0c4"), ...cristal([0.05, 1.08, -0.2], [0.17, 1.22, -0.24], 0.028, "#f0e4ec"), ...cristal([-0.05, 1.08, -0.2], [-0.17, 1.22, -0.24], 0.028, "#f0e4ec"), ...cristal([0, 1.08, -0.16], [0, 0.78, 0.13], 0.062, "#e06a8c", "#ff9ab8")],
-    },
-    scale: 1.95, voxel: 0.0185, top: 1.3, glow: "#2a0a14",
-    acts: {
-      brado: { dur: 1.3, tip: [0, -0.35, -0.3], b: { 1: [[0, 0, 0], [-0.7, 0, 0.4]], 3: [[0, 0, 0], [-0.7, 0, -0.4]], 5: [[0, 0, 0], [-0.4, 0, 0]] }, up: [0, 0.1, 0.08] },
-      ferrao: { dur: 0.42, b: { 5: [[-0.6, 0, 0], [0.7, 0, 0]], 6: [[-0.35, 0, 0], [0.55, 0, 0]], 7: [[-0.3, 0, 0], [0.5, 0, 0]], 8: [[-0.5, 0, 0], [0.55, 0, 0]], 1: [[0, 0.3, 0.2], [0, 0.6, 0.2]], 3: [[0, -0.3, -0.2], [0, -0.6, -0.2]] }, fwd: [-0.12, 0.25, 0.1] },
-      cristal: { dur: 0.95, b: { 1: [[-0.9, 0, 0.3], [0.2, 0, 0]], 3: [[-0.9, 0, -0.3], [0.2, 0, 0]], 5: [[0.2, 0, 0], [-0.4, 0, 0]] }, tip: [-0.35, 0.25, 0], up: [0.14, -0.06, 0] },
-      tempestade: { dur: 1.1, b: { 5: [[-0.3, 0.6, 0], [-0.1, -0.7, 0]], 6: [[0, 0.5, 0], [0, -0.6, 0]], 7: [[0, 0.4, 0], [0, -0.5, 0]] }, spin: [0.08, -1, -1.4] },
-      pincas: { dur: 0.6, b: { 1: [[-0.4, 0.9, 0], [0, -0.7, 0]], 3: [[-0.4, -0.9, 0], [0, 0.7, 0]], 2: [[0, 0.5, 0], [0, -0.3, 0]], 4: [[0, -0.5, 0], [0, 0.3, 0]] }, fwd: [-0.15, 0.4, 0.2] },
-    },
-  }),
   // ------------------------------------------------------------ Olho Branco: ciclope das neves, um olho cego e chifres de carneiro
   "olho-branco": () => {
     const C = "#8fa9c0", D = "#54708a", F = "#e8eff6", L = "#c8d8e4", F2 = "#c4d3e2", F3 = "#a4b8cc";

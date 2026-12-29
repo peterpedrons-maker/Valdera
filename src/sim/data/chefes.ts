@@ -82,12 +82,15 @@ const L: Row[] = [
     g("florada", "Florada", "chuva", 1.05, 1, "petalas folhas", "#ffb0d0", { wave: [7, 0.32], fx: dot("veneno", 0.5, 4), every: D2 }),
     g("ciclo", "As quatro estações", "anel", 1.1, 1.3, "sobe:raiz petalas", "#ffc8dc", { r: 8, wave: [4, 0.5], every: D2, f: FASE2 }),
   ], ph: [{ at: 0.62, say: "Eu ouvi ela cair. Levou três dias pra chegar aqui.", rage: 12, call: ["galhudo", 2] }, { at: 0.3, say: "Pode medir. Eu fico parado.", rage: 30 }], t: { moss: 0.004 }, o: { hp: 17, radius: 0.95, tesouro: ["galhada", "-"] } },
-  { id: "rainha-sal", name: "A Rainha do Sal", title: "Tudo que toca, seca", map: "Salinas Mortas", lv: 44, a: "forte", mv: [
-    g("ferrao", "Ferrão", "linha", 0.6, 1.2, "sobe:sal", "#ff8aa8", { r: 4, again: 2, every: D1, fx: dot("veneno", 1, 6) }),
-    g("cristal", "Prisão de sal", "gaiola", 1, 1, "sobe:sal", "#ffd8e4", { then: { id: "pincas", name: "Pinçada", s: "area", w: 1, p: 1.4, v: "sobe:sal", c: "#ffd8e4", r: 9, every: [0, 0] } }),
-    g("pincas", "Pinças", "meia", 0.9, 1.35, "corte", "#ffc8d8", { r: 2, fx: { root: 1 } }),
-    g("tempestade", "Tempestade de sal", "faixas", 1.3, 1, "vento", "#ffffff", { wave: [3, 0.85], fx: { noheal: 5 }, every: D2, f: FASE2 }),
-  ], ph: [{ at: 0.55, say: "O sal estala!", call: ["escorpiao", 2] }, { at: 0.25, say: "Vire sal!", rage: 30 }] },
+  { id: "rainha-sal", name: "A Rainha do Sal", title: "Pediu que ninguém mais fosse embora", map: "Salinas Mortas", lv: 44, a: "forte", mv: [
+    // a âncora do último barco numa mão, o mar na outra
+    g("ancora", "Âncora", "arco", 0.75, 1.3, "corte onda", "#c8e8f0", { r: 4, again: 1, fx: { push: 2 }, every: D1 }),
+    g("arrasta", "Ninguém sai", "corredor", 1, 1.5, "terra sobe:sal", "#ffe0ea", { r: 9, go: "corre", again: 1, fx: { push: 2 } }),
+    g("leque", "Leque de sal", "leque", 0.85, 1.05, "sobe:sal vento", "#ffd0dc", { r: 7, again: 1, fx: { noheal: 4 } }),
+    g("mare", "A maré volta", "faixas", 1.1, 1.2, "onda", "#9ad8e8", { wave: [4, 0.6], fx: { slow: 1.5 }, every: D2 }),
+    g("estatua", "Vira sal", "chuva", 1.05, 1.1, "sobe:sal", "#ffffff", { wave: [7, 0.34], fx: { noheal: 3 }, every: D2 }),
+    g("cheia", "Maré cheia", "anel", 1.1, 1.3, "onda sobe:sal", "#a8e4f0", { r: 8, wave: [4, 0.5], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.62, say: "Meu pai disse que era só uma viagem.", rage: 12, call: ["encrostado", 2] }, { at: 0.3, say: "Fique. Todo mundo fica.", rage: 30 }], o: { hp: 17, radius: 0.95, tesouro: ["mare", "-"] } },
   { id: "olho-branco", name: "Olho Branco", title: "Não vê, mas ouve você respirar", map: "Subida do Passo", lv: 48, a: "bruto", mv: [
     g("bolas", "Bola de neve", "area", 0.75, 1.1, "joga:neve", "#e8f6ff", { r: 8, again: 2, every: D1, fx: { slow: 2 } }),
     g("pisada", "Pisada", "volta", 1.05, 1.3, "terra onda", "#c8e8ff", { r: 4, wave: [4, 0.26] }),

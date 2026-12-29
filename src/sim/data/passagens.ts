@@ -1,7 +1,8 @@
 import { ORDEM, faixaDe } from "./faixas";
 import { AHALF, AZ, CHEGADA_A, CHEGADA_A_OESTE, OESTE_A, altaX } from "./altamonte";
 import { CHEGADA_H, HHALF, HZ, picadaX } from "./floresta";
-import { CHEGADA_G, GHALF, GZ, ferroX } from "./ferrovale";
+import { CHEGADA_G, CHEGADA_G_OESTE, GHALF, GZ, OESTE_G, ferroX } from "./ferrovale";
+import { CHEGADA_S, LESTE_S, SHALF, SZ } from "./salinas";
 import { CHEGADA_B, CHEGADA_B_LESTE, CHEGADA_B_NORTE, BZ, BHALF, LESTE_B, NORTE_B, OESTE } from "./baixada";
 import { CHEGADA_D, CHEGADA_D_NORTE, CHEGADA_D_SUL, DZ, DHALF, NORTE_D, OESTE_D, breuX } from "./breu";
 import { CHEGADA_F, FZ, FHALF, NORTE_F } from "./brejo";
@@ -10,8 +11,8 @@ import { CHEGADA_M, MZ, MHALF, morroX } from "./morro";
 import { NORTH_EXIT, roadX } from "./vale";
 
 // Os mapas ao ar livre e os quadrados que levam de um ao outro. Todos moram na mesma malha, enfileirados em z.
-export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta";
-export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo", altamonte: "Campos de Altamonte", ferrovale: "Minas de Ferrovale", floresta: "Floresta Funda" };
+export type Mapa = "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas";
+export const NOME_MAPA: Record<Mapa, string> = { vale: "Vale do Trigal", estrada: "Estrada Velha", morro: "Morro dos Ogros", baixada: "Baixada dos Corvos", breu: "Mata do Breu", brejo: "Brejo Fundo", altamonte: "Campos de Altamonte", ferrovale: "Minas de Ferrovale", floresta: "Floresta Funda", salinas: "Salinas Mortas" };
 export const mapaDe = (z: number): Mapa => ORDEM[faixaDe(z)];
 export function passagem(x: number, z: number): { to: [number, number]; map: Mapa } | null {
   if (z <= NORTH_EXIT.z - 4 && z >= NORTH_EXIT.z - 7 && Math.abs(x - roadX(z)) < 3.4) return { to: CHEGADA, map: "estrada" };
@@ -30,5 +31,7 @@ export function passagem(x: number, z: number): { to: [number, number]; map: Map
   if (z >= GHALF - 4 + GZ && z <= GHALF - 1 + GZ && Math.abs(x - ferroX(z - GZ)) < 3.6) return { to: CHEGADA_A_OESTE, map: "altamonte" };
   if (z <= 4 - DHALF + DZ && z >= 1 - DHALF + DZ && Math.abs(x - NORTE_D) < 3.4) return { to: CHEGADA_H, map: "floresta" };
   if (z >= HHALF - 4 + HZ && z <= HHALF - 1 + HZ && Math.abs(x - picadaX(z - HZ)) < 3.6) return { to: CHEGADA_D_NORTE, map: "breu" };
+  if (x <= 4 - GHALF && x >= 1 - GHALF && Math.abs(z - GZ - OESTE_G) < 3.4) return { to: CHEGADA_S, map: "salinas" };
+  if (x >= SHALF - 4 && x <= SHALF - 1 && Math.abs(z - SZ - LESTE_S) < 3.4) return { to: CHEGADA_G_OESTE, map: "ferrovale" };
   return null;
 }

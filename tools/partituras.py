@@ -389,6 +389,46 @@ def floresta():
     co.cama(20, B, 62, 3, 58)
     return m
 
+def salinas():
+    # canção de marujo cantada em terra seca: o balanço do casco continua (forte no 1, leve no 3), mas ninguém sai do lugar. A concertina
+    # respira feito maré, a viola dedilha, e o sino do porto bate de vez em quando fora da conta. Na parte do meio o violino pede o mar de volta
+    m = Musica("salinas", 88, 3, 38, 71, "campo", -21)
+    A = "Dm | C | Dm | Am | Bb | F | C | Dm"
+    B = "F | C | Gm | Dm | Bb | F | Gm | A"
+    A2 = "Dm | C | Dm | Am | Bb | F | A | Dm"
+    a = "D5:1.5 E5:.5 F5:1 | E5:2 C5:1 | D5:1.5 C5:.5 A4:1 | A4:3~ | Bb4:1.5 C5:.5 D5:1 | C5:2 A4:1 | G4:1.5 A4:.5 C5:1 | D5:2 r:1"
+    a2 = "D5:1.5 E5:.5 F5:1 | E5:2 C5:1 | D5:1.5 C5:.5 A4:1 | A4:3~ | Bb4:1.5 C5:.5 D5:1 | C5:2 A4:1 | A4:1 C#5:1 E5:1 | D5:3"
+    b = "A5:1.5 G5:.5 F5:1 | G5:2 E5:1 | D5:1 G5:1 Bb5:1 | A5:3 | F5:1.5 G5:.5 F5:1 | C5:2 F5:1 | D5:1 Bb4:1 G4:1 | A4:2 C#5:1"
+    for x, y in ((A, a), (A2, a2), (B, b)): confere("salinas", 0, x, y, 3)
+    # viola de mão: o casco balançando
+    v = m.parte(24, -24, -0.3, 0.45)
+    onda = [(0, 0, 1), (.5, 2, .65), (1, 3, .8), (1.5, 2, .55), (2, 4, .85), (2.5, 3, .55)]
+    for c, x in ((0, "Dm | C | Dm | A"), (4, A), (12, A), (20, B), (28, A2)): v.dedilha(c, x, onda, 45, 60, 2)
+    v.dedilha(36, "Dm | Dm", [(0, 0, 1), (.5, 1, .8), (1, 2, .8), (1.5, 3, .8), (2, 4, .8)], 45, 54, 4)
+    x = m.parte(43, -24, 0, 0.35)
+    for c, y in ((4, A), (12, A), (20, B), (28, A2)): x.baixo(c, y, [(0, "r", 1.6, 1), (2, "q", .8, .6)], 33, 68)
+    # o sino do porto, na hora da maré
+    s = m.parte(14, -28, 0.45, 0.8)
+    s.canto(0, "D4:3 | r:3 | r:3 | r:1 D4:2", 52), s.canto(19, "r:2 A3:1", 46), s.canto(27, "r:1.5 D4:1.5", 48), s.canto(36, "D4:3", 50)
+    # quem canta: concertina; na volta entra o assobio longe
+    c = m.parte(23, -22.5, 0.12, 0.45, agudo=5200)
+    c.canto(4, a, 74), c.canto(12, a, 66), c.canto(28, a2, 72)
+    f = m.parte(78, -28, -0.4, 0.75)
+    f.canto(12, "r:3 | r:3 | A5:2 G5:1 | E5:3 | F5:2 D5:1 | F5:3 | E5:2 G5:1 | F5:2 r:1", 56), f.canto(34, "r:1 E5:1 C#5:1 | D5:3 | A5:3", 48)
+    # fole por baixo: enche e esvazia
+    k = m.parte(48, -26, 0, 0.6)
+    k.cama(12, A, 57, 3, 46), k.cama(20, B, 62, 4, 66), k.cama(28, A2, 57, 3, 48)
+    k.expr((0, 60), (12, 70), (16, 86), (20, 92), (24, 114), (27, 102), (30, 76), (37, 56))
+    w = m.parte(40, -23.5, -0.12, 0.55, agudo=5600)
+    w.canto(20, b, 76)
+    w.canto(28, "F4:3 | E4:3 | F4:3 | C4:3 | D4:3 | F4:3 | E4:3 | D4:3", 56)
+    o = m.parte(60, -26, 0.25, 0.65, agudo=3600)
+    o.canto(20, b, 66, -1)
+    # corda no mastro
+    t = m.parte(0, -33, 0.55, 0.6, bateria=True)
+    t.bate(5, 30, {BLOCO: [(2.55, .6)]}, 40)
+    return m
+
 def acampamento():
     m = Musica("acampamento", 70, 4, 22, 19, "campo", -22)
     P = "G | D/F# | Em | C | G | D | C | G"
@@ -784,4 +824,4 @@ def lugar():
     return m
 
 MUSICAS = {f.__name__ if not f.__name__ in ("nivel", "missao", "aceita", "morte", "vitoria", "raro", "lugar") else "v-" + f.__name__: f
-           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}
+           for f in (menu, tresvias, vale, estrada, morro, baixada, breu, brejo, altamonte, ferrovale, floresta, salinas, acampamento, fortim, mina, cripta, esconderijo, moinho, serraria, casulos, castelo, pocos, chefe, nivel, missao, aceita, morte, vitoria, raro, lugar)}

@@ -31,7 +31,7 @@ const sobrado = (q: Casa, nome: string, i: number, j: number, degraus: number, p
   return { ...q, cima: { nome, planta, escada: Array.from({ length: degraus + 2 }, (_, k): P => [X, Z + j - k]) } };
 };
 // z do meio dos outros mapas (estrada.ts, morro.ts e breu.ts importam o Vale, que importa este arquivo: aqui os números vão à mão)
-const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte, G = MEIO.ferrovale, H = MEIO.floresta;
+const E = MEIO.estrada, M = MEIO.morro, B = MEIO.baixada, D = MEIO.breu, F = MEIO.brejo, A = MEIO.altamonte, G = MEIO.ferrovale, H = MEIO.floresta, S = MEIO.salinas;
 const T = 320; // Tresvias: CIDADE_Z do vale.ts
 const v = (id: string, tipo: TipoCasa, nome: string, x: number, z: number, W: number, vao: 1 | 3 = 3, piso: Casa["piso"] = "madeira"): Casa => ({ id, tipo, nome, x, z, W, D: 8, porta: x, vao, piso });
 export const CASAS: Casa[] = [
@@ -159,6 +159,16 @@ export const CASAS: Casa[] = [
   // Fala Baixa: porta forrada de lã, pra não bater
   v("fala-estalagem", "estalagem", "Estalagem do Cochicho", 172, -124 + H, 12),
   v("fala-ervanario", "ervanario", "Sementes da Jacira", 216, -128 + H, 10),
+  // Maré Baixa, nas Salinas Mortas (data/salinas.ts): o porto que nunca fechou
+  v("mare-estalagem", "estalagem", "Estalagem da Preamar", 271, 184 + S, 14),
+  v("mare-botica", "mezinha", "Botica do Salustiano", 290, 184 + S, 10),
+  v("mare-forja", "forja", "Forja da Leopoldina", 325, 184 + S, 12, 3, "pedra"),
+  v("mare-deposito", "deposito", "Alfândega de Cima", 343, 184 + S, 12),
+  v("mare-mestre", "lar", "Capitania do Porto", 302, 219 + S, 12, 1),
+  v("mare-canteiro", "canteiro", "Oficina de Velas", 273, 219 + S, 10),
+  // Poço Doce: a vila de uma água só
+  v("poco-estalagem", "estalagem", "Pouso da Caneca", -238, -47 + S, 12),
+  v("poco-ervanario", "ervanario", "Horta da Filomena", -204, -20 + S, 10),
 ];
 // as casas de um mapa, pelo z do meio dele
 export const casasDe = (cz: number) => CASAS.filter((q) => Math.abs(q.z - cz) <= FAIXA / 2);

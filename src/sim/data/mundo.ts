@@ -32,7 +32,7 @@ export const REGIOES_M: RegiaoM[] = [
   { ...P("altamonte", "Campos de Altamonte", "30–38", 278, -604, "altamonte"), e: 3 },
   { ...P("ferrovale", "Minas de Ferrovale", "40–48", 0, -842, "ferro"), e: 3 },
   { ...P("floresta", "Floresta Funda", "32–40", 574, -642, "funda"), e: 3 },
-  N("continente", "salinas", "Salinas Mortas", "36–44", -318, -800, 146, "sal", 6),
+  { ...P("salinas", "Salinas Mortas", "36–44", -260, -819, "sal"), e: 3 },
   N("continente", "passo", "Subida do Passo", "40–48", 600, -950, 152, "neve", 7),
   N("continente", "garganta", "Garganta dos Saqueadores", "42–50", -262, -505, 150, "seco", 8),
   N("continente", "marca", "Marca de Cinza", "guerra 30+", 296, -908, 146, "guerra", 9),

@@ -8,13 +8,14 @@ import { EZ, leitoZ, LEITO_W, noCaminho as nE } from "@/sim/data/estrada";
 import { MZ, noCaminho as nM } from "@/sim/data/morro";
 import { BZ, noCaminho as nB } from "@/sim/data/baixada";
 import { DZ, noCaminho as nD } from "@/sim/data/breu";
+import { SZ, noCaminho as nS } from "@/sim/data/salinas";
 import { HZ, noCaminho as nH } from "@/sim/data/floresta";
 import { GZ, noCaminho as nG } from "@/sim/data/ferrovale";
 import { AZ, noCaminho as nA } from "@/sim/data/altamonte";
 import { FZ, agua, noCaminho as nF } from "@/sim/data/brejo";
 
-const CZ: Record<Mapa, number> = { vale: 0, estrada: EZ, morro: MZ, baixada: BZ, breu: DZ, brejo: FZ, altamonte: AZ, ferrovale: GZ, floresta: HZ };
-const via: Record<Mapa, (x: number, z: number, p?: number) => boolean> = { vale: onRoad, estrada: nE, morro: nM, baixada: nB, breu: nD, brejo: nF, altamonte: nA, ferrovale: nG, floresta: nH };
+const CZ: Record<Mapa, number> = { vale: 0, estrada: EZ, morro: MZ, baixada: BZ, breu: DZ, brejo: FZ, altamonte: AZ, ferrovale: GZ, floresta: HZ, salinas: SZ };
+const via: Record<Mapa, (x: number, z: number, p?: number) => boolean> = { vale: onRoad, estrada: nE, morro: nM, baixada: nB, breu: nD, brejo: nF, altamonte: nA, ferrovale: nG, floresta: nH, salinas: nS };
 const molhado = (m: Mapa, x: number, z: number) => (m === "vale" ? waterAt(x, z).inside > 0 : m === "brejo" ? agua(x, z) > 0.2 : false);
 const MEIO = REGIOES_M.map(meioDe);
 let sd = 11;
@@ -166,7 +167,7 @@ export function pinta(vista: [number, number, number], S: number, k: number, so?
       x.lineWidth = 2; x.beginPath(); x.moveTo(0, -6); x.lineTo(0, 6); x.moveTo(-4, -2); x.lineTo(4, -2); x.moveTo(-6, 2); x.quadraticCurveTo(0, 10, 6, 2); x.stroke(); x.restore();
     }
     // Tresvias e as cidades prontas
-    for (const [m, cx, cz, q] of [["vale", 0, 455, 1.7], ["vale", 30, 44, 0.9], ["estrada", 2, 357, 1.05], ["morro", 2, 357, 1.05], ["breu", -348, 126, 1.05], ["brejo", 174, -242, 1.05], ["altamonte", 206, 320, 1.05], ["ferrovale", 206, 306, 1.05], ["floresta", -40, 300, 1.05]] as [Mapa, number, number, number][]) { const r = regiaoDe(m), [i, j] = px([r.x + cx / (r.e ?? 1), r.z + cz / (r.e ?? 1)]); for (const [u, w, s] of [[-13, 0, 0.75], [13, 0, 0.75], [0, 3, 1]]) { x.save(); x.translate(i + u * q * k, j + w * k); x.scale(k, k); hut(q * s, m === "breu" ? "#8a6a3c" : undefined); x.restore(); } }
+    for (const [m, cx, cz, q] of [["vale", 0, 455, 1.7], ["vale", 30, 44, 0.9], ["estrada", 2, 357, 1.05], ["morro", 2, 357, 1.05], ["breu", -348, 126, 1.05], ["brejo", 174, -242, 1.05], ["altamonte", 206, 320, 1.05], ["ferrovale", 206, 306, 1.05], ["floresta", -40, 300, 1.05], ["salinas", 294, 200, 1.05]] as [Mapa, number, number, number][]) { const r = regiaoDe(m), [i, j] = px([r.x + cx / (r.e ?? 1), r.z + cz / (r.e ?? 1)]); for (const [u, w, s] of [[-13, 0, 0.75], [13, 0, 0.75], [0, 3, 1]]) { x.save(); x.translate(i + u * q * k, j + w * k); x.scale(k, k); hut(q * s, m === "breu" ? "#8a6a3c" : undefined); x.restore(); } }
   }
   return cv;
 }

@@ -41,6 +41,7 @@ export const ferroX = tabela((lz) => {
   const inc = (k: number) => (p(k + 1)[1] - p(k - 1)[1]) / (p(k + 1)[0] - p(k - 1)[0]), h = z1 - z0, t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * x0 + (t3 - 2 * t2 + t) * h * inc(i) + (3 * t2 - 2 * t3) * x1 + (t3 - t2) * h * inc(i + 1);
 });
+export const OESTE_G = 270; // z local por onde o sal das Salinas chega
 export const FIM_G = -304; // a estrada acaba na boca dos poços
 const R = (lz: number): P2 => [ferroX(lz), lz];
 export const NOVOS_G = {
@@ -57,6 +58,7 @@ export const VOLTAS: Volta[] = amarra([
   { kind: "lane", w: 1.35, p: [N.sucata, [348, -176], N.cinzeiro, [290, -276], [230, -302], N.escoria, [80, -304], [24, -282], R(-258)] }, // sucata → cinzeiro → rio de escória → boca
   { kind: "lane", w: 1.6, p: [R(298), [150, 312], N.lavra, [54, 334], N.polvora, [-34, 340], N.falsa, [-132, 340], N.alojamento] }, // cidade → lavra → pólvora → boca falsa → alojamento
   { kind: "lane", w: 1.35, p: [N.alojamento, [-250, 306], N.ferrugem, [-326, 208], N.fole, [-318, 84], [-290, 48], N.torre] }, // alojamento → ferrugem → fole → torre
+  { kind: "lane", w: 1.5, p: [N.ferrugem, [-336, 271], [-392, 270], [-430, 270]] }, // ferrugem → Salinas Mortas
   { kind: "lane", w: 1.35, p: [N.torre, [-252, -20], [-232, -58], N.toco] }, // torre → Toco Aceso
   { kind: "lane", w: 1.35, p: [N.toco, [-262, -124], [-304, -156], N.turno, [-270, -238], [-206, -234], N.cratera, [-84, -240], [-50, -262], R(-262)] }, // Toco → salão do turno → cratera → boca
   { kind: "path", w: 1.1, p: [R(230), [128, 232], N.desvio, [40, 218], N.coque, [-56, 226], N.dormentes, [-154, 262], [-180, 294], N.alojamento] }, // desvio → coque → dormentes → alojamento
@@ -93,6 +95,7 @@ export const BARRANCOS_G: Plateau[] = [
 
 // ------------------------------------------------------------------ lugares
 export const CHEGADA_G: [number, number] = [214, 380 + GZ]; // vindo dos Campos de Altamonte
+export const CHEGADA_G_OESTE: [number, number] = [-380, OESTE_G + GZ]; // voltando das Salinas Mortas
 export const BOCAFERRO_VOLTA: [number, number] = [204, 316 + GZ]; // onde se acorda depois de morrer aqui
 export const TOCO_VOLTA: [number, number] = [-206, -86 + GZ]; // e quem cai na metade de cima
 export const LIMPO_G: [number, number, number][] = Object.entries(NOVOS_G).map(([k, [x, z]]): [number, number, number] => [x, z, k === "bocaferro" ? 46 : k === "toco" ? 32 : k === "pocos" ? 30 : k === "cratera" ? 19 : k === "boca" ? 20 : 14]);

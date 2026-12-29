@@ -116,6 +116,7 @@ export const ILHAS: Record<Mapa, Terra> = {
   altamonte: new Terra(1, []), // nasceu grande
   ferrovale: new Terra(1, []),
   floresta: new Terra(1, []),
+  salinas: new Terra(1, []),
 };
 // lugar antigo de um mapa, em quadrados do mundo
 export const noMundo = (m: Mapa, x: number, lz: number): P2 => { const [X, Z] = ILHAS[m].leva(x, lz); return [Math.round(X), Math.round(Z) + MEIO[m]]; };

@@ -5,6 +5,7 @@ import { merge, piece, rng } from "./props";
 import { EHALF, EZ, mata, noCaminho } from "../sim/data/estrada";
 import { BHALF, BZ, mata as mataBaixada, noCaminho as noCaminhoB } from "../sim/data/baixada";
 import { AHALF, AZ, mata as mataAltamonte, noCaminho as noCaminhoA } from "../sim/data/altamonte";
+import { NOVOS_S, SHALF, SZ, noCaminho as noCaminhoS, sal as salNo } from "../sim/data/salinas";
 import { HHALF, HZ, NOVOS_H, mata as mataFunda, noCaminho as noCaminhoH } from "../sim/data/floresta";
 import { GHALF, GZ, mata as mataFerro, noCaminho as noCaminhoG, queimado } from "../sim/data/ferrovale";
 import { FHALF, FZ, agua as aguaBrejo, noCaminho as noCaminhoF } from "../sim/data/brejo";
@@ -81,6 +82,13 @@ function quad(o: { c: string; t: string; leg: string; len: number; h: number; w:
 }
 
 const MODELS: Record<string, () => Model> = {
+  // torrão: monte de sal do tamanho de um punho, dois olhos na frente, dois pezinhos e uma ponta de cristal na cabeça
+  torrao: () => ({
+    neck: [0, 0.24, 0],
+    body: merge([blob("#cfc0be", [0, 0.2, 0], [0.17, 0.13, 0.15], "#fbf4f0"), blob("#cfc0be", [0.09, 0.13, -0.03], [0.1, 0.08, 0.1], "#f4e8e4"), blob("#d8b0bc", [-0.09, 0.14, -0.02], [0.09, 0.07, 0.09], "#f8dce4")]),
+    head: merge([blob("#e0d4d0", [0, 0.05, 0], [0.12, 0.1, 0.11], "#ffffff"), ...[-1, 1].flatMap((s) => [blob("#2a2030", [s * 0.046, 0.06, 0.096], [0.02, 0.027, 0.014], undefined, [0, 0, 0], DETAIL.none), blob("#ffffff", [s * 0.046 + 0.007, 0.07, 0.108], [0.007, 0.007, 0.005], undefined, [0, 0, 0], DETAIL.none)]), rod("#d8a8b8", [0.01, 0.12, -0.01], [0.03, 0.26, -0.04], 0.03, 0.004, "#fff0f4"), rod("#d8ccca", [-0.03, 0.12, -0.01], [-0.08, 0.2, -0.04], 0.022, 0.003, "#ffffff")]),
+    leg: rod("#b8a8a8", [0, 0, 0], [0, -0.08, 0.02], 0.03, 0.026, "#e8dcd8"), legs: [[0.06, 0.09, 0], [-0.06, 0.09, 0]],
+  }),
   // muda que aprendeu a andar: duas raizinhas, dois olhos na frente e três folhas que balançam
   mudinha: () => ({
     neck: [0, 0.42, 0],
@@ -166,6 +174,7 @@ const KIND: Record<string, Kind> = {
   cavalo: { mode: "still", speed: 0, flee: 0, stride: 4 },
   cao: { mode: "graze", speed: 1.3, flee: 0, stride: 9 },
   coelho: { mode: "hop", speed: 0.6, flee: 7, stride: 7 },
+  torrao: { mode: "hop", speed: 0.6, flee: 3.2, stride: 9 },
   mudinha: { mode: "hop", speed: 0.8, flee: 3.6, stride: 9 },
   galinha: { mode: "peck", speed: 0.5, flee: 1.8, stride: 13 },
   pombo: { mode: "peck", speed: 0.4, flee: 2.4, stride: 16 },
@@ -287,6 +296,19 @@ export class Critters {
       const x = (r() - 0.5) * FHALF * 1.7, z = FZ + (r() - 0.5) * FHALF * 1.7, a = aguaBrejo(x, z);
       if (a < 1.2 || a > 4 || noCaminhoF(x, z, 2.5) || !this.free(x, z, 0.8)) continue;
       for (let k = 0; k < 2; k++) this.add("pato", x + k * 0.9, z + k * 0.6, [x, z, 2.2], 1, r() * 6);
+      n++;
+    }
+  }
+  // Salinas: na cidade, o que o povo trouxe. No sal mora o torrão: um punhado de sal que pegou jeito de andar, e se esconde parado
+  povoaSalinas() {
+    const r = rng(9431), [cx, cz] = NOVOS_S.marebaixa, [vx, vz] = NOVOS_S.pocodoce;
+    this.add("cavalo", cx + 62, SZ + cz + 17, [cx + 62, SZ + cz + 17, 0], 0.95, 0.5), this.add("cao", cx + 8, SZ + cz + 7, [cx + 8, SZ + cz + 7, 2.4], 1, 2);
+    for (let i = 0; i < 5; i++) this.add("galinha", cx + 20 + r() * 3, SZ + cz + 32 + r() * 2, [cx + 21, SZ + cz + 33, 2.4], 1, r() * 6);
+    for (let i = 0; i < 5; i++) this.add("galinha", vx + 9 + r() * 3, SZ + vz + 12 + r() * 2, [vx + 10, SZ + vz + 13, 2.4], 1, r() * 6);
+    for (let i = 0, n = 0; i < 6000 && n < 52; i++) {
+      const x = (r() - 0.5) * SHALF * 1.75, z = SZ + (r() - 0.5) * SHALF * 1.75;
+      if (noCaminhoS(x, z, 2.5) || !this.free(x, z, 0.8) || salNo(x, z) < 0.5) continue;
+      for (let k = 0; k < 2 + (n % 3); k++) this.add("torrao", x + k * 0.9, z + k * 0.7, [x, z, 5], 0.8 + r() * 0.5, r() * 6);
       n++;
     }
   }

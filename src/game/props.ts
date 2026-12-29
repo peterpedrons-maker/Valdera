@@ -389,6 +389,9 @@ export interface GroundFns {
   paved: (x: number, z: number) => number; // 0..1 (calçamento da estrada, rareando pra fora da cidade)
   yard: (x: number, z: number) => number; // 0..1 (terra pisada em volta das casas)
   biome: (x: number, z: number) => { autumn: number; dark: number; dry: number; lush: number; waste: number };
+  areia?: string; // cor da camada de areia deste mapa (sal, nas Salinas)
+  terra?: string; // cor da terra pisada deste mapa
+  racha?: boolean; // a areia é crosta: rachada em placas de uns dois metros
   po?: (x: number, z: number) => number; // 0..1 (pó e lasca de pedra cobrindo a terra: pedreira)
   lodo?: [number, number, number]; // beira e fundo da água são barro desta cor, e não areia (brejo)
   folha?: number; // 0..1: quanto do folhiço aparece (mata de pinheiro quase não tem folha solta, e chão calmo ajuda a ver)
@@ -407,13 +410,28 @@ const sm01 = (t: number) => {
   const c = Math.max(0, Math.min(1, t));
   return c * c * (3 - 2 * c);
 };
+// crosta de sal: placas de uns 2 m, com a rachadura fina entre uma e outra. 0 no meio da placa … 1 no risco
+const sorteio = (i: number, j: number) => { const h = Math.imul(i * 374761393 + j * 668265263, 1274126177) >>> 0; return [((h & 1023) / 1023) * 0.76 + 0.12, (((h >>> 10) & 1023) / 1023) * 0.76 + 0.12] as const; };
+const RCEL = new Map<number, Float32Array>();
+const placa = (i: number, j: number) => { // os nove vizinhos de cada célula ficam guardados: o pintor passa milhares de vezes na mesma
+  const k = (i + 4096) * 65536 + (j + 32768); let l = RCEL.get(k);
+  if (!l) { if (RCEL.size > 900) RCEL.clear(); l = new Float32Array(18); for (let b = 0, o = 0; b < 3; b++) for (let a = 0; a < 3; a++, o += 2) { const [u, v] = sorteio(i + a - 1, j + b - 1); (l[o] = i + a - 1 + u), (l[o + 1] = j + b - 1 + v); } RCEL.set(k, l); }
+  return l;
+};
+function racha(x: number, z: number, torto: number) {
+  const X = x / 2.1 + (torto - 0.5) * 0.16, Z = z / 2.1 + (torto - 0.5) * 0.1, l = placa(Math.floor(X), Math.floor(Z));
+  let d1 = 9, d2 = 9;
+  for (let o = 0; o < 18; o += 2) { const d = (l[o] - X) ** 2 + (l[o + 1] - Z) ** 2; if (d < d1) (d2 = d1), (d1 = d); else if (d < d2) d2 = d; }
+  const e = Math.sqrt(d2) - Math.sqrt(d1);
+  return e < 0.028 ? 1 : e < 0.075 ? 1 - (e - 0.028) / 0.047 : 0;
+}
 // Pinta as linhas [row0, row1) de um bloco de chão que começa em (x0, z0) e mede `size` metros.
 // `d` recebe o tom do gramado (rgb) e a sombra de contato (alfa). Com `w1`/`w2`, os materiais vão
 // separados (terra, folhiço, calçada, cascalho | arada, rocha, molhado, outono) e o shader do chão
 // decide a borda pela altura das texturas; sem eles, sai só o tom do gramado (cor do capim 3D).
 export interface GroundMem { m?: { hg: Float32Array; bg: Float32Array; fg: Float32Array; lg: Uint8Array; lf: Uint8Array } }
 export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: number, z0: number, size: number, row0: number, row1: number, f: GroundFns, w1?: Uint8Array, w2?: Uint8Array, mem: GroundMem = {}) {
-  const [n1, n2, n3] = NOISE, T = f.tons ? { ...TONE, ...f.tons } : TONE;
+  const [n1, n2, n3] = NOISE, T = f.tons ? { ...TONE, ...f.tons } : TONE, crosta = f.areia ? hex(f.areia) : null;
   const C = [0, 0, 0];
   const mix = (c: ArrayLike<number>, w: number) => {
     C[0] += (c[0] - C[0]) * w;
@@ -535,6 +553,10 @@ export function paintGround(d: Uint8Array | Uint8ClampedArray, N: number, x0: nu
       } else if (w.depth > 0) (sand = 1), (wet = Math.min(1, 0.35 + w.depth * 1.5)), (dirt = leaf = rock = paved = 0);
       else if (w.bank > 0) (sand = sm01(w.bank * 1.5 + (a3 - 0.5) * 0.7)), (wet = sm01((w.bank - 0.72) * 4) * 0.45);
       if (f.po) sand = Math.max(sand, sm01(Q[4] * 1.5 + (a2 - 0.5) * 1.1 + (a3 - 0.5) * 0.5 - 0.35) * (1 - on * 0.75));
+      if (crosta && sand > 0.02) {
+        mix(crosta, sand); // o chão de longe só enxerga esta cor
+        if (f.racha) pisa *= 1 - racha(x, z, a2) * sand * (1 - on) * (0.12 + a1 * 0.16);
+      }
       if (f.inWheat(x, z)) (soil = 1), (dirt = leaf = 0);
       const ao = (1 - f.ao(x, z) * 0.55) * pisa;
       if (w1 && w2) {

@@ -226,10 +226,14 @@ const noWeights = () => {
   if (!none) (none = new THREE.DataTexture(new Uint8Array(4), 1, 1)).needsUpdate = true;
   return none;
 };
+const TERRA = new THREE.Color().setRGB(0.238, 0.166, 0.1, THREE.LinearSRGBColorSpace);
+const AREIA = new THREE.Color().setRGB(0.38, 0.305, 0.19, THREE.LinearSRGBColorSpace);
 const L = (code: number) => `${code - 1}.0, ${SURF_M[code - 1].toFixed(2)}`;
 const GROUND_GLSL = /* glsl */ `
 uniform sampler2D tW1;
 uniform sampler2D tW2;
+uniform vec3 uAreia;
+uniform vec3 uTerra;
 vec2 gDx, gDy, gP;
 vec3 gCol; vec2 gSl; float gTop, gH;
 // amostra um material (cor e inclinação) e devolve a altura dele
@@ -270,8 +274,8 @@ vec3 groundColor(vec4 base, vec2 mapUv) {
   gSl = mix(s0, s1, k) * 0.9;
   gH = mix(h0, h1, k);
   gPut(w1.g, ${L(SURF.folhico)}, mix(vec3(0.135, 0.108, 0.052), vec3(0.205, 0.115, 0.05), w2.a), 0.0, 0.7, 0.9, 1.0);
-  gPut(w1.r, ${L(SURF.terra)}, vec3(0.238, 0.166, 0.1), 0.0, 0.42, 1.0, 1.0);
-  gPut(w1.a, ${L(SURF.cascalho)}, vec3(0.38, 0.305, 0.19), 0.0, 0.35, 1.0, 0.9);
+  gPut(w1.r, ${L(SURF.terra)}, uTerra, 0.0, 0.42, 1.0, 1.0);
+  gPut(w1.a, ${L(SURF.cascalho)}, uAreia, 0.0, 0.35, 1.0, uAreia.b > 0.3 ? 0.35 : 0.9);
   gPut(w2.r, ${L(SURF.arada)}, vec3(0.215, 0.118, 0.055), 0.0, 0.3, 1.0, 0.85);
   gPut(w2.g, ${L(SURF.rocha)}, vec3(0.255, 0.228, 0.20), 0.0, 0.6, 0.35, 0.36);
   gPut(w1.b, ${L(SURF.calcada)}, vec3(0.196, 0.186, 0.178), 0.1, 0.5, 0.7, 0.85);
@@ -309,7 +313,7 @@ const NUVEM_COR = /* glsl */ `
 #endif
 `;
 const INTEIRO = { value: 0 }; // `some` de 0 a 1 faz a peça sumir pontilhada (telhado da casa em que se entrou)
-export function animeMaterial(opts: { vertexColors?: boolean; color?: string; ground?: boolean; weights?: [THREE.Texture, THREE.Texture]; detail?: number; sway?: boolean; leaf?: boolean; char?: boolean; fur?: boolean; some?: { value: number } } = {}): THREE.MeshToonMaterial {
+export function animeMaterial(opts: { vertexColors?: boolean; color?: string; ground?: boolean; weights?: [THREE.Texture, THREE.Texture]; detail?: number; sway?: boolean; leaf?: boolean; char?: boolean; fur?: boolean; areia?: string; terra?: string; some?: { value: number } } = {}): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({
     vertexColors: opts.vertexColors ?? true,
     color: opts.color ?? "#ffffff",
@@ -323,7 +327,7 @@ export function animeMaterial(opts: { vertexColors?: boolean; color?: string; gr
   if (opts.leaf) m.defines = { ...m.defines, LEAF: "" };
   m.onBeforeCompile = (sh) => {
     poeRelevo(sh);
-    if (opts.ground) Object.assign(sh.uniforms, { tW1: { value: opts.weights?.[0] ?? noWeights() }, tW2: { value: opts.weights?.[1] ?? noWeights() } });
+    if (opts.ground) Object.assign(sh.uniforms, { tW1: { value: opts.weights?.[0] ?? noWeights() }, tW2: { value: opts.weights?.[1] ?? noWeights() }, uAreia: { value: opts.areia ? new THREE.Color(opts.areia) : AREIA }, uTerra: { value: opts.terra ? new THREE.Color(opts.terra) : TERRA } });
     sh.uniforms.uSoft = LOOK.uSoft;
     if (opts.char && !DETAIL_UNIFORMS.tDetail.value) DETAIL_UNIFORMS.tDetail.value = detailTexture();
     if (opts.char) Object.assign(sh.uniforms, DETAIL_UNIFORMS);

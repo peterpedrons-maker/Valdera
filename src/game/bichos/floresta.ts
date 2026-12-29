@@ -14,9 +14,9 @@ const FR: V3 = [0, 0, 1];
 const veio = (n: number, s: number) => (t: number, a: number) => abs(sin((a * n) / 2 + s + 0.55 * sin(t * 8 + s * 3) + 0.22 * sin(t * 21 + a * 2)));
 const casca = (n: number, amp: number, s = 0) => { const v = veio(n, s); return (t: number, a: number) => amp * (0.35 - (1 - v(t, a)) ** 2.2 * 1.35 + 0.18 * sin(t * 47 + a * n)); };
 const corCasca = (n: number, s: number, c: string, d: string, l: string) => { const v = veio(n, s), m = mistura(c, d, 0.5), cl = mistura(c, l, 0.45); return (t: number, a: number) => { const q = v(t, a); return q < 0.2 ? d : q < 0.38 ? m : q > 0.93 ? cl : c; }; };
-interface Pau { c: string; d: string; l: string }
-const pau = (P: Pau, pts: number[][], n: number, amp: number, s = 0, k = 0.03, o: Partial<Forma> = {}): Forma => forma(pts, P.c, k, { rel: casca(n, amp, s), folga: amp * 1.6, cor: corCasca(n, s, P.c, P.d, P.l), ...o });
-const pe = (P: Pau, pts: number[][], n: number, amp: number, s = 0, k = 0.03) => pau(P, pts, n, amp, s, k, { up: FR });
+export interface Pau { c: string; d: string; l: string; rel?: (n: number, amp: number, s: number) => (t: number, a: number) => number; cor?: (n: number, s: number, P: Pau) => (t: number, a: number) => string | undefined; quina?: number } // `rel`/`cor`: outro material no lugar da casca (o sal, nas Salinas)
+const pau = (P: Pau, pts: number[][], n: number, amp: number, s = 0, k = 0.03, o: Partial<Forma> = {}): Forma => forma(P.quina ? pts.map((q) => (q.length > 6 ? q : [...q, P.quina!])) : pts, P.c, k, { rel: P.rel?.(n, amp, s) ?? casca(n, amp, s), folga: amp * 1.6, cor: P.cor?.(n, s, P) ?? corCasca(n, s, P.c, P.d, P.l), ...o });
+export const pe = (P: Pau, pts: number[][], n: number, amp: number, s = 0, k = 0.03) => pau(P, pts, n, amp, s, k, { up: FR });
 // galho que se divide: sai de `a` pra `b`, com `n` filhos, cada um mais fino
 function galho(a: V3, b: V3, r: number, fundo: number, rnd: () => number, P: Pau, pontas: V3[] = [], cur = 0.16): Prim[] {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = entre(a, b, 0.5), q: V3 = [m[0] + (rnd() - 0.5) * L * cur * 2, m[1] - L * cur * (0.3 + rnd() * 0.5), m[2] + (rnd() - 0.5) * L * cur * 1.6], out = tubo([a, q, b], fundo > 1 ? 6 : 4, (t) => r * (1 - 0.58 * t) + 0.12 * r * abs(sin(t * 9)), P.c, 0.012);
@@ -29,8 +29,8 @@ function galho(a: V3, b: V3, r: number, fundo: number, rnd: () => number, P: Pau
   return pontas.push(b), out;
 }
 // ---- corpo de árvore: tronco, braços, dedos de graveto, perna de raiz
-interface Arv extends Pau { T: [number, number, number]; leg: number; lr: number; arm: [number, number, number]; hand: number; neck?: number; sulcos?: number; tronco?: [number, number, number, number][]; dedo?: number; garra?: number }
-function arvore(o: Arv, bip: Partial<BipO> & { head: BipO["head"] }): Def {
+interface Arv extends Pau { bloco?: boolean; T: [number, number, number]; leg: number; lr: number; arm: [number, number, number]; hand: number; neck?: number; sulcos?: number; tronco?: [number, number, number, number][]; dedo?: number; garra?: number }
+export function arvore(o: Arv, bip: Partial<BipO> & { head: BipO["head"] }): Def {
   const { c, d, l } = o, [W, H, D] = o.T, n = o.sulcos ?? 9, b = biped({ liso: true, c, d, l, T: o.T, leg: o.leg, lr: o.lr, arm: o.arm, hand: o.hand, neck: o.neck ?? 0.04, mode: "punho", ...bip, body: undefined }), y0 = o.leg, sh = o.leg + H * 0.86;
   const am = min(0.03, W * 0.085);
   // tronco: [altura (0 na bacia, 1 no ombro), largura, frente, costas]
@@ -54,14 +54,14 @@ function arvore(o: Arv, bip: Partial<BipO> & { head: BipO["head"] }): Def {
     const s = q.s, lr = o.lr, x = q.an[0], nb = max(5, Math.round(n * 0.6));
     b.bones[q.u].prims = [pe(o, [[q.hip[0] * 0.9, q.hip[1] + 0.05, 0, lr * 1.25, lr * 1.2, lr * 1.25], [entre(q.hip, q.kn, 0.5)[0], entre(q.hip, q.kn, 0.5)[1], 0.012, lr * 1.0, lr * 1.0, lr], [q.kn[0], q.kn[1], q.kn[2], lr * 0.86, lr * 0.9, lr * 0.82]], nb, lr * 0.13, s * 1.3, 0.05)];
     // raiz no lugar do pé: cinco pontas que se agarram no chão, uma comprida pra trás
-    const raiz = [-0.75, -0.2, 0.35, 0.95, 2.5, 3.8].flatMap((an, i) => { const L = lr * (i === 1 || i === 2 ? 2.35 : 1.8), u = sin(an * s) * L, v = cos(an) * L; return tubo([[x, 0.12, 0], [x + u * 0.5, 0.075, v * 0.5 + 0.01], [x + u, 0.022, v]], 5, (t) => lr * 0.5 * (1 - 0.8 * t) + 0.004, i % 2 ? c : mistura(c, d, 0.3), 0.02); });
+    const raiz = o.bloco ? [forma([[x, 0.05, -lr * 1.1, lr * 0.9, 0.05, 0.05, 3], [x, 0.075, lr * 0.4, lr * 1.25, 0.075, 0.07, 3.2], [x, 0.05, lr * 1.8, lr * 1.0, 0.045, 0.05, 3]], c, 0.02)] : [-0.75, -0.2, 0.35, 0.95, 2.5, 3.8].flatMap((an, i) => { const L = lr * (i === 1 || i === 2 ? 2.35 : 1.8), u = sin(an * s) * L, v = cos(an) * L; return tubo([[x, 0.12, 0], [x + u * 0.5, 0.075, v * 0.5 + 0.01], [x + u, 0.022, v]], 5, (t) => lr * 0.5 * (1 - 0.8 * t) + 0.004, i % 2 ? c : mistura(c, d, 0.3), 0.02); });
     b.bones[q.l].prims = [pe(o, [[q.kn[0], q.kn[1] + 0.02, q.kn[2], lr * 0.86, lr * 0.9, lr * 0.82], [entre(q.kn, q.an, 0.5)[0], entre(q.kn, q.an, 0.5)[1], 0.012, lr * 0.72, lr * 0.74, lr * 0.8], [x, 0.1, 0.004, lr * 0.95, lr * 1.05, lr * 0.95], [x, 0.035, 0.01, lr * 1.2, lr * 1.45, lr * 1.2]], nb, lr * 0.12, s * 2.1, 0.045), ...raiz, ...(bip.legs?.(s, q.kn, q.an) ?? [])];
   }
   b.pele = [c, d, l, mistura(c, d, 0.5), mistura(c, l, 0.45), mistura(c, d, 0.3)];
   return b;
 }
 // olho no fundo da órbita, com a pálpebra de casca por cima: sempre na frente da cara
-const brasa = (x: number, y: number, z: number, r: number, cor: string, P: Pau, ira = 1): Prim[] => both((s) => [carve(ell([x * s, y, z + r * 0.5], [r * 1.5, r * 1.2, r * 1.5], P.d), 0.012), paint(ell([x * s, y, z], [r * 1.75, r * 1.45, r * 2], mistura(P.d, "#0c0806", 0.6))),
+export const brasa = (x: number, y: number, z: number, r: number, cor: string, P: Pau, ira = 1): Prim[] => both((s) => [carve(ell([x * s, y, z + r * 0.5], [r * 1.5, r * 1.2, r * 1.5], P.d), 0.012), paint(ell([x * s, y, z], [r * 1.75, r * 1.45, r * 2], mistura(P.d, "#0c0806", 0.6))),
   ell([x * s, y - r * 0.06, z - r * 0.28], [r * 0.95, r * 0.86, r * 0.62], cor, 0.001), ell([x * 0.97 * s, y - r * 0.06, z + r * 0.1], [r * 0.48, r * 0.46, r * 0.34], mistura(cor, "#fffbe8", 0.7), 0.001), paint(ell([x * s, y - r * 0.06, z], [r * 1.02, r * 0.92, r * 1.1], cor)), paint(ell([x * 0.97 * s, y - r * 0.06, z + r * 0.2], [r * 0.5, r * 0.5, r * 0.8], mistura(cor, "#fffbe8", 0.75))),
   forma([[x * s * 0.35, y + r * (1.1 - 0.75 * ira), z + r * 0.62, r * 0.5, r * 0.55, r * 0.3], [x * s, y + r * 1.32, z + r * 0.55, r * 0.6, r * 0.62, r * 0.3], [x * s * 1.75, y + r * (1.35 + 0.75 * ira), z - r * 0.35, r * 0.35, r * 0.4, r * 0.3]], P.c, 0.012)]);
 
