@@ -228,20 +228,21 @@ function faceAssets(L: FaceLook) {
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   // malha: cada ponto da grade desce em -Z até encostar na superfície esculpida
-  const N = 40;
+  const N = 60;
   const geo = new THREE.PlaneGeometry(X1 - X0, Y1 - Y0, N, N);
   const pos = geo.attributes.position;
   const o = L.origin;
   const front = L.prims.filter((p) => !p.paint);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) + (X0 + X1) / 2, y = pos.getY(i) + (Y0 + Y1) / 2;
+    // desce até encostar DE VERDADE. Rente ao nariz a distância é pequena e o passo também: parar por número de passos deixava a boca no ar
     let z = 0.17;
-    for (let k = 0; k < 40; k++) {
+    while (z > 0) {
       const d = field(front, o.x + x, o.y + y, o.z + z);
-      if (d < 0.0006 || z < 0) break;
-      z -= Math.max(0.0008, d * 0.8);
+      if (d < 0.0005) break;
+      z -= Math.max(0.0012, d * 0.85);
     }
-    pos.setXYZ(i, x, y, Math.max(z, 0.01) + 0.0014);
+    pos.setXYZ(i, x, y, Math.max(z, 0.01) + 0.0009);
   }
   geo.computeVertexNormals();
   r = { tex, geo };

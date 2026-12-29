@@ -262,7 +262,7 @@ function buildHead(c: Ctx) {
   const H = (x: number, y: number, z: number) => P("head", x, y, z);
   const f = fem ? 0.95 : 1, R = a.rosto ?? 0;
   // formas de rosto: queixo (largura, altura), bochecha, nariz (largura, comprimento) e a massa do rosto (largura, altura, o quanto desce)
-  const [qx, qy, bo, nx, ny, mx, my, md] = [[1, 1, 1, 1, 1, 1, 1, 0], [0.62, 1.1, 0.8, 0.72, 1, 0.86, 1.1, 0.008], [1.5, 1.05, 1.3, 1.45, 0.95, 1.14, 0.97, 0], [1.22, 1.3, 0.8, 1.1, 1.55, 0.93, 1.06, 0.012]][R] ?? [1, 1, 1, 1, 1, 1, 1, 0];
+  const [qx, qy, bo, nx, ny, mx, my, md] = [[1, 1, 1, 1, 1, 1, 1, 0], [0.62, 1.1, 0.8, 0.72, 1, 0.86, 1.1, 0.008], [1.5, 1.05, 1.3, 1.34, 1, 1.14, 0.97, 0], [1.22, 1.3, 0.8, 1.08, 1.36, 0.93, 1.06, 0.012]][R] ?? [1, 1, 1, 1, 1, 1, 1, 0];
   // cabeça de desenho animado: crânio redondo, bochecha cheia, queixo marcado, nariz de uma
   // forma só; o resto (olho, sobrancelha, boca) é pintura
   c.head.push(
@@ -270,8 +270,12 @@ function buildHead(c: Ctx) {
     ell(H(0, 0.1 - md * 0.5, 0.02), [(fem ? 0.09 : 0.094) * f * mx, 0.096 * my, 0.094], s, 0.05),
     fem ? ell(H(0, 0.04 - md, 0.048), [0.046 * qx, 0.034 * qy, 0.05], s, 0.06) : box(H(0, 0.042 - md, 0.034), [(a.beard === "none" ? 0.062 : 0.069) * qx, 0.036 * qy, 0.058], s, 0.034, [0.12, 0, 0], 0.05),
     ell(H(0, 0.016 - md, 0.082), fem ? [0.018, 0.015, 0.016] : [0.034, 0.022, 0.022], s, 0.04),
-    cone(H(0, fem ? 0.12 : 0.132, 0.108), H(0, 0.093, fem ? 0.127 : 0.134), (fem ? 0.008 : 0.01) * nx, (fem ? 0.009 : 0.0165) * nx, s, 0.022),
-    ell(H(0, 0.088, fem ? 0.126 : 0.132), [(fem ? 0.0125 : 0.0225) * nx, fem ? 0.0105 : 0.0155, (fem ? 0.012 : 0.0145) * ny], s, 0.014),
+    // nariz: dorso que nasce entre os olhos, ponta e asa; e os lábios com volume (a cor é da pintura)
+    cone(H(0, fem ? 0.134 : 0.14, 0.103), H(0, 0.0945, (fem ? 0.1255 : 0.1295) + 0.012 * (ny - 1)), (fem ? 0.0075 : 0.0095) * nx, (fem ? 0.0092 : 0.0125) * nx, s, 0.02),
+    ell(H(0, 0.0885, (fem ? 0.1265 : 0.1305) + 0.01 * (ny - 1)), [(fem ? 0.0112 : 0.0158) * nx, fem ? 0.0098 : 0.0125, (fem ? 0.0112 : 0.0128) * ny], s, 0.011),
+    ell(H(0, 0.0852, 0.1185), [(fem ? 0.0142 : 0.0195) * nx, fem ? 0.0062 : 0.0082, 0.0105], s, 0.008),
+    ell(H(0, 0.0592, fem ? 0.1055 : 0.1045), [fem ? 0.0175 : 0.021, 0.0052, 0.0092], s, 0.011),
+    ell(H(0, 0.0508, fem ? 0.1035 : 0.1025), [fem ? 0.0145 : 0.017, 0.0056, 0.0088], s, 0.011),
   );
   for (const q of [1, -1])
     c.head.push(
@@ -1222,7 +1226,8 @@ export function buildCharacter(a: Appearance, eq: Equipment): Geo {
   // quadril e coxa por baixo da saia mais comprida
   const cover = base ? { groups: on.flatMap(([, b], i) => (b !== "saia" && b.includes("thighL") || b !== "saia" && b.includes("thighR") ? [i] : [])), saia: base } : undefined;
   g.push(cached("corpo" + on.map(([p, b]) => b + ":" + p.length).join(), on.flatMap(([p]) => p), [], BODY, () => skinGroups(sculpt(on.flatMap(([p]) => p), BODY, 0.4, { groups: on.map(([p]) => p), ks: on.map((q) => q[3]), texFn: c.texFn, spread, tie: 0.004, cover }), on.map((q) => q[1]), 4, spread, cover && { groups: cover.groups, y: base!.c[1] - base!.len + 0.004 })));
-  g.push(part(c.head, ["neck2", "head"], 0.0065, 0.22, 0.001));
+  // o rosto inteiro no osso da cabeça: ela é maior que o osso do pescoço, e um pedaço preso nele ficava pra trás da pintura (boca e nariz no ar)
+  g.push(part(c.head, ["head"], 0.0065, 0.22, 0.001));
   if (c.hair.length) g.push(part(c.hair, ["head"], 0.0075, 0.34, 0));
   if (c.hat.length) g.push(part(c.hat, ["head"], 0.011));
   const chains: Geo[] = [];
