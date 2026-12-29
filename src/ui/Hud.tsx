@@ -234,10 +234,12 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
     const tap = () => (hideTip(), placing ? place(i) : game.hotkey(i));
     if (!q) return <button key={i} className={`slot sp free${on}`} data-drop={`bar:${i}`} aria-label={`Atalho ${key}, vazio`} onClick={placing ? tap : undefined}><em>{key}</em></button>;
     const s = q.kind === "s" ? SKILL[q.id] : null, t = s ? null : ITEM_TPL[q.id];
+    // execução: o botão acende quando o alvo está no ponto
+    const acaba = s?.exec && hud.target && hud.target.hp > 0 && hud.target.hp <= hud.target.hpMax * s.exec && !q.cd;
     return (
       <button
         key={i}
-        className={`slot sp${hud.mp < q.mp ? " nomp" : ""}${s || q.n ? "" : " none"}${hit === i ? " hit" : ""}${on}`}
+        className={`slot sp${hud.mp < q.mp ? " nomp" : ""}${s || q.n ? "" : " none"}${hit === i ? " hit" : ""}${acaba ? " acaba" : ""}${on}`}
         data-drop={`bar:${i}`}
         aria-label={s ? q.name : `${q.name}: ${q.n}`}
         onPointerDown={start(q.ref, `bar:${i}`)}

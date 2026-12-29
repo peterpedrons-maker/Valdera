@@ -102,6 +102,15 @@ const BANDS: Band[] = [
     gsVariant: 37,
     shieldVariant: 37,
   },
+  {
+    key: "damasco",
+    faixa: "Aço Damasco",
+    level: 50,
+    armorNames: { head: "Elmo Damasco", chest: "Peitoral Damasco", shoulders: "Ombreiras Damasco", hands: "Manoplas Damasco", legs: "Grevas Damasco", feet: "Botas Damasco" },
+    visuals: placas("damasco"),
+    gsVariant: 55,
+    shieldVariant: 55,
+  },
 ];
 // Armas de masmorra e de covil: a mesma conta da faixa, no nível delas, mais um atributo próprio (o escudo tem o seu).
 // O desenho de cada tema está em game/oficina-armas.ts (a variante é o número).
@@ -134,7 +143,7 @@ const NOVAS = new Set<WeaponModel>(["crozier", "bell", "lute", "flute", "daggers
 // as dezesseis armas e o escudo de um nível: a comum de cada faixa e, com `tema`, as de masmorra e covil
 function armas(b: { key: string; faixa: string; level: number; gsVariant: number; shieldVariant: number }, tema?: Tema) {
   const L = b.level, i = BANDS.findIndex((q) => q.key === b.key);
-  const rust = (n: string, end = "o") => (tema ? `${n} ${tema.de}` : i === 4 ? `${n} Temperad${end}` : i ? `${n} de ${b.faixa}` : `${n} Enferrujad${end}`);
+  const rust = (n: string, end = "o") => (tema ? `${n} ${tema.de}` : i === 5 ? `${n} Damasco` : i === 4 ? `${n} Temperad${end}` : i ? `${n} de ${b.faixa}` : `${n} Enferrujad${end}`);
   const nome = (l: string[], n: string) => (tema ? `${n} ${tema.de}` : l[i]);
   const extra = tema?.plus(L) ?? {}, V = tema ? VALE[tema.fonte] : 1;
   const desc = (d?: string) => [d, tema && DIZ[tema.fonte](tema.onde)].filter(Boolean).join(" ") || undefined;
@@ -152,25 +161,25 @@ function armas(b: { key: string; faixa: string; level: number; gsVariant: number
   arm({ id: "daikatana", name: rust("Daikatana", "a"), cls: "guerreiro", type: "katana", train: "daikatana", time: 1.45, base: { atk: 14 + L * 3.75, acc: 10 + L }, req: { for: 8 + L * 0.7, des: 6 + L * 0.5 } });
   arm({ id: "espada", name: rust("Espada", "a"), cls: "paladino", type: "sword", train: "espada", time: 1.5, base: { atk: 13 + L * 3.9, acc: 10 + L * 0.9 }, req: { for: 8 + L * 0.7, des: 4 + L * 0.4 }, price: 2.6 });
   arm({ id: "maca", name: rust("Maça", "a"), cls: "paladino", type: "mace", train: "maca", time: 1.7, base: { atk: 14 + L * 4.3, acc: 6 + L * 0.6 }, req: { for: 9 + L }, price: 2.6 });
-  arm({ id: "arco", name: nome(["Arco Gasto", "Arco de Caça", "Arco Longo", "Arco de Aço", "Arco Temperado"], "Arco"), cls: "cacador", type: "bow", train: "arco", time: 1.7, range: 6, base: { atk: 12 + L * 3.7, acc: 10 + L * 0.9 }, req: { des: 9 + L * 0.8, for: 4 + L * 0.3 }, price: 2.8 });
-  arm({ id: "besta", name: nome(["Besta Gasta", "Besta de Bronze", "Besta de Ferro", "Besta de Aço", "Besta Temperada"], "Besta"), cls: "cacador", type: "crossbow", train: "besta", time: 2, range: 6, base: { atk: 14 + L * 4.05, acc: 6 + L * 0.6 }, req: { des: 11 + L * 1.05 }, price: 2.8 });
+  arm({ id: "arco", name: nome(["Arco Gasto", "Arco de Caça", "Arco Longo", "Arco de Aço", "Arco Temperado", "Arco Damasco"], "Arco"), cls: "cacador", type: "bow", train: "arco", time: 1.7, range: 6, base: { atk: 12 + L * 3.7, acc: 10 + L * 0.9 }, req: { des: 9 + L * 0.8, for: 4 + L * 0.3 }, price: 2.8 });
+  arm({ id: "besta", name: nome(["Besta Gasta", "Besta de Bronze", "Besta de Ferro", "Besta de Aço", "Besta Temperada", "Besta Damasco"], "Besta"), cls: "cacador", type: "crossbow", train: "besta", time: 2, range: 6, base: { atk: 14 + L * 4.05, acc: 6 + L * 0.6 }, req: { des: 11 + L * 1.05 }, price: 2.8 });
   arm({ id: "machado", name: rust("Machado"), cls: "barbaro", type: "axe", train: "machado", time: 1.9, base: { atk: 18 + L * 4.6, acc: 5 + L * 0.5 }, req: { for: 11 + L * 1.08 } });
-  arm({ id: "machados", name: nome(["Machados Gêmeos Enferrujados", "Machados Gêmeos de Bronze", "Machados Gêmeos de Ferro", "Machados Gêmeos de Aço", "Machados Gêmeos Temperados"], "Machados Gêmeos"), cls: "barbaro", type: "axes", train: "machados", time: 1.55, base: { atk: 15 + L * 4.15, acc: 9 + L * 0.9 }, req: { for: 9 + L * 0.72, des: 5 + L * 0.42 }, desc: "Um machado em cada mão." });
-  arm({ id: "cajado", name: nome(["Cajado de Galho", "Cajado de Bronze", "Cajado de Cristal", "Cajado de Aço", "Cajado Temperado"], "Cajado"), cls: "mago", type: "staff", train: "cajado", time: 1.7, range: 5, base: { matk: 16 + L * 4.5, acc: 14 + L * 1.4 }, req: { int: 12 + L * 1.05 } });
-  arm({ id: "varinha", name: nome(["Varinha de Galho e Orbe", "Varinha de Bronze e Orbe", "Varinha de Cristal e Orbe", "Varinha de Aço e Orbe", "Varinha Temperada e Orbe"], "Varinha e Orbe"), cls: "mago", type: "wand", train: "varinha", time: 1.45, range: 5, base: { matk: 14 + L * 4.2, acc: 18 + L * 1.8 }, req: { int: 9 + L * 0.75, des: 4 + L * 0.42 }, desc: "Varinha numa mão, orbe flutuando na outra." });
+  arm({ id: "machados", name: nome(["Machados Gêmeos Enferrujados", "Machados Gêmeos de Bronze", "Machados Gêmeos de Ferro", "Machados Gêmeos de Aço", "Machados Gêmeos Temperados", "Machados Gêmeos Damasco"], "Machados Gêmeos"), cls: "barbaro", type: "axes", train: "machados", time: 1.55, base: { atk: 15 + L * 4.15, acc: 9 + L * 0.9 }, req: { for: 9 + L * 0.72, des: 5 + L * 0.42 }, desc: "Um machado em cada mão." });
+  arm({ id: "cajado", name: nome(["Cajado de Galho", "Cajado de Bronze", "Cajado de Cristal", "Cajado de Aço", "Cajado Temperado", "Cajado Damasco"], "Cajado"), cls: "mago", type: "staff", train: "cajado", time: 1.7, range: 5, base: { matk: 16 + L * 4.5, acc: 14 + L * 1.4 }, req: { int: 12 + L * 1.05 } });
+  arm({ id: "varinha", name: nome(["Varinha de Galho e Orbe", "Varinha de Bronze e Orbe", "Varinha de Cristal e Orbe", "Varinha de Aço e Orbe", "Varinha Temperada e Orbe", "Varinha Damasco e Orbe"], "Varinha e Orbe"), cls: "mago", type: "wand", train: "varinha", time: 1.45, range: 5, base: { matk: 14 + L * 4.2, acc: 18 + L * 1.8 }, req: { int: 9 + L * 0.75, des: 4 + L * 0.42 }, desc: "Varinha numa mão, orbe flutuando na outra." });
   // do Clérigo: menos ataque que as do Mago, e metade do requisito em Vitalidade
-  arm({ id: "baculo", name: nome(["Báculo de Galho", "Báculo de Bronze", "Báculo de Ferro", "Báculo de Aço", "Báculo Temperado"], "Báculo"), cls: "clerigo", type: "crozier", train: "baculo", time: 1.7, range: 5, base: { matk: 14 + L * 4, acc: 13 + L * 1.3 }, req: { int: 9 + L * 0.8, vit: 5 + L * 0.25 } });
-  arm({ id: "sineta", name: nome(["Livro Gasto e Sineta", "Livro e Sineta de Bronze", "Livro e Sineta de Ferro", "Livro e Sineta de Aço", "Livro e Sineta Temperada"], "Livro e Sineta"), cls: "clerigo", type: "bell", train: "sineta", time: 1.45, range: 5, base: { matk: 12 + L * 3.7, acc: 17 + L * 1.7 }, req: { int: 7 + L * 0.65, vit: 6 + L * 0.45 }, desc: "A sineta toca a luz, e o livro aberto diz onde ela cai." });
+  arm({ id: "baculo", name: nome(["Báculo de Galho", "Báculo de Bronze", "Báculo de Ferro", "Báculo de Aço", "Báculo Temperado", "Báculo Damasco"], "Báculo"), cls: "clerigo", type: "crozier", train: "baculo", time: 1.7, range: 5, base: { matk: 14 + L * 4, acc: 13 + L * 1.3 }, req: { int: 9 + L * 0.8, vit: 5 + L * 0.25 } });
+  arm({ id: "sineta", name: nome(["Livro Gasto e Sineta", "Livro e Sineta de Bronze", "Livro e Sineta de Ferro", "Livro e Sineta de Aço", "Livro e Sineta Temperada", "Livro e Sineta Damasco"], "Livro e Sineta"), cls: "clerigo", type: "bell", train: "sineta", time: 1.45, range: 5, base: { matk: 12 + L * 3.7, acc: 17 + L * 1.7 }, req: { int: 7 + L * 0.65, vit: 6 + L * 0.45 }, desc: "A sineta toca a luz, e o livro aberto diz onde ela cai." });
   // do Bardo: entre as do Clérigo e as do Mago, com parte do requisito em Destreza
-  arm({ id: "alaude", name: nome(["Alaúde Rachado", "Alaúde de Bronze", "Alaúde de Ferro", "Alaúde de Aço", "Alaúde Temperado"], "Alaúde"), cls: "bardo", type: "lute", train: "alaude", time: 1.7, range: 5, base: { matk: 15 + L * 4.25, acc: 13 + L * 1.3 }, req: { int: 8 + L * 0.7, des: 6 + L * 0.35 }, desc: "Seis cordas e um corpo que aguenta pancada." });
-  arm({ id: "flauta", name: nome(["Flauta de Taquara", "Flauta de Bronze", "Flauta de Ferro", "Flauta de Aço", "Flauta Temperada"], "Flauta"), cls: "bardo", type: "flute", train: "flauta", time: 1.45, range: 5, base: { matk: 13 + L * 3.9, acc: 17 + L * 1.7 }, req: { int: 7 + L * 0.55, des: 8 + L * 0.55 }, desc: "Leve, aguda e certeira." });
+  arm({ id: "alaude", name: nome(["Alaúde Rachado", "Alaúde de Bronze", "Alaúde de Ferro", "Alaúde de Aço", "Alaúde Temperado", "Alaúde Damasco"], "Alaúde"), cls: "bardo", type: "lute", train: "alaude", time: 1.7, range: 5, base: { matk: 15 + L * 4.25, acc: 13 + L * 1.3 }, req: { int: 8 + L * 0.7, des: 6 + L * 0.35 }, desc: "Seis cordas e um corpo que aguenta pancada." });
+  arm({ id: "flauta", name: nome(["Flauta de Taquara", "Flauta de Bronze", "Flauta de Ferro", "Flauta de Aço", "Flauta Temperada", "Flauta Damasco"], "Flauta"), cls: "bardo", type: "flute", train: "flauta", time: 1.45, range: 5, base: { matk: 13 + L * 3.9, acc: 17 + L * 1.7 }, req: { int: 7 + L * 0.55, des: 8 + L * 0.55 }, desc: "Leve, aguda e certeira." });
   // do Ladino: menos ataque que as outras e o golpe mais rápido do jogo
-  arm({ id: "adagas", name: nome(["Adagas Gastas", "Adagas de Bronze", "Adagas de Ferro", "Adagas de Aço", "Adagas Temperadas"], "Adagas"), cls: "ladino", type: "daggers", train: "adagas", time: 1.2, base: { atk: 11 + L * 3.2, acc: 11 + L }, req: { des: 9 + L * 0.8, for: 4 + L * 0.3 }, price: 2.8, desc: "Uma em cada mão. A segunda chega antes de a primeira doer." });
-  arm({ id: "garras", name: nome(["Garras Gastas", "Garras de Bronze", "Garras de Ferro", "Garras de Aço", "Garras Temperadas"], "Garras"), cls: "ladino", type: "claws", train: "garras", time: 1.4, base: { atk: 13 + L * 3.6, acc: 6 + L * 0.6 }, req: { des: 11 + L * 1.05 }, price: 2.8, desc: "Três lâminas presas em cada punho." });
+  arm({ id: "adagas", name: nome(["Adagas Gastas", "Adagas de Bronze", "Adagas de Ferro", "Adagas de Aço", "Adagas Temperadas", "Adagas Damasco"], "Adagas"), cls: "ladino", type: "daggers", train: "adagas", time: 1.2, base: { atk: 11 + L * 3.2, acc: 11 + L }, req: { des: 9 + L * 0.8, for: 4 + L * 0.3 }, price: 2.8, desc: "Uma em cada mão. A segunda chega antes de a primeira doer." });
+  arm({ id: "garras", name: nome(["Garras Gastas", "Garras de Bronze", "Garras de Ferro", "Garras de Aço", "Garras Temperadas", "Garras Damasco"], "Garras"), cls: "ladino", type: "claws", train: "garras", time: 1.4, base: { atk: 13 + L * 3.6, acc: 6 + L * 0.6 }, req: { des: 11 + L * 1.05 }, price: 2.8, desc: "Três lâminas presas em cada punho." });
   const mais = tema?.shield(L) ?? {}, esc: Partial<Stats> = { def: 6 + L * 1.8, block: 8 + L * 0.3 };
   for (const [k, v] of Object.entries(mais) as [StatKey, number][]) esc[k] = (esc[k] ?? 0) + v;
   add({
-    id: `escudo-${b.key}`, name: tema ? `Escudo ${tema.de}` : i === 4 ? "Escudo Temperado" : i ? `Escudo de ${b.faixa}` : "Broquel Enferrujado", kind: "shield", slot: "offhand", level: L, faixa: b.faixa, size: [1, 1],
+    id: `escudo-${b.key}`, name: tema ? `Escudo ${tema.de}` : i === 5 ? "Escudo Damasco" : i === 4 ? "Escudo Temperado" : i ? `Escudo de ${b.faixa}` : "Broquel Enferrujado", kind: "shield", slot: "offhand", level: L, faixa: b.faixa, size: [1, 1],
     classes: ["paladino"], base: Object.fromEntries(Object.entries(esc).map(([k, v]) => [k, r(v)])), req: { for: r(6 + L * 0.6) },
     price: r((15 + L * L * 2.2) * V), shieldVisual: b.shieldVariant, desc: desc(), fonte: tema?.fonte,
   });
@@ -205,21 +214,21 @@ const FAMILIES: Family[] = [
     // couro: menos defesa, mais esquiva
     key: "couro", cls: ["cacador", "bardo", "ladino"], def: 0.74, req: (L) => ({ des: r(6 + L * 0.6) }),
     names: { head: "Capuz", chest: "Colete", shoulders: "Ombreiras", hands: "Braçadeiras", legs: "Calça", feet: "Botas" },
-    tiers: [{ level: 10, of: "Couro Batido", faixa: "Couro Batido" }, { level: 20, of: "Couro Reforçado", faixa: "Couro Reforçado" }, { level: 30, of: "Couro Fervido", faixa: "Couro Fervido" }, { level: 40, of: "Couro de Lagarto", faixa: "Couro de Lagarto" }],
+    tiers: [{ level: 10, of: "Couro Batido", faixa: "Couro Batido" }, { level: 20, of: "Couro Reforçado", faixa: "Couro Reforçado" }, { level: 30, of: "Couro Fervido", faixa: "Couro Fervido" }, { level: 40, of: "Couro de Lagarto", faixa: "Couro de Lagarto" }, { level: 50, of: "Couro de Foca", faixa: "Couro de Foca" }],
     plus: { head: (L) => ({ acc: 2 + L * 0.25 }), chest: (L) => ({ hpMax: 14 + L * 6, eva: 2 + L * 0.3 }), shoulders: (L) => ({ eva: 1 + L * 0.2 }), hands: (L) => ({ acc: 3 + L * 0.35 }), legs: (L) => ({ eva: 1 + L * 0.25 }), feet: (L) => ({ eva: 1 + L * 0.2 }) },
   },
   {
     // peles: quase a defesa das placas, com mais vida
     key: "pele", cls: ["barbaro"], def: 0.86, req: (L) => ({ vit: r(5 + L * 0.7) }),
     names: { head: "Gorro", chest: "Colete", shoulders: "Ombreiras", hands: "Braçadeiras", legs: "Calça", feet: "Botas" },
-    tiers: [{ level: 10, of: "Javali", faixa: "Pele de Javali" }, { level: 20, of: "Urso", faixa: "Pele de Urso" }, { level: 30, of: "Lobo Negro", faixa: "Pele de Lobo Negro" }, { level: 40, of: "Hiena", faixa: "Pele de Hiena" }],
+    tiers: [{ level: 10, of: "Javali", faixa: "Pele de Javali" }, { level: 20, of: "Urso", faixa: "Pele de Urso" }, { level: 30, of: "Lobo Negro", faixa: "Pele de Lobo Negro" }, { level: 40, of: "Hiena", faixa: "Pele de Hiena" }, { level: 50, of: "Lobo Branco", faixa: "Pele de Lobo Branco" }],
     plus: { head: (L) => ({ hpMax: 6 + L * 2.5 }), chest: (L) => ({ hpMax: 24 + L * 10 }), shoulders: (L) => ({ hpMax: 5 + L * 2 }), hands: (L) => ({ acc: 2 + L * 0.3 }), legs: (L) => ({ hpMax: 6 + L * 2.5 }), feet: (L) => ({ hpMax: 4 + L * 1.5 }) },
   },
   {
     // tecido: pouca defesa, mais mana e resistência mágica
     key: "tecido", cls: ["mago", "clerigo"], def: 0.52, req: (L) => ({ int: r(8 + L * 0.7) }),
     names: { head: "Chapéu", chest: "Túnica", shoulders: "Mantelete", hands: "Luvas", legs: "Calça", feet: "Sapatos" },
-    tiers: [{ level: 10, of: "Linho", faixa: "Linho" }, { level: 20, of: "Veludo", faixa: "Veludo" }, { level: 30, of: "Lã Fina", faixa: "Lã Fina" }, { level: 40, of: "Algodão Real", faixa: "Algodão Real" }],
+    tiers: [{ level: 10, of: "Linho", faixa: "Linho" }, { level: 20, of: "Veludo", faixa: "Veludo" }, { level: 30, of: "Lã Fina", faixa: "Lã Fina" }, { level: 40, of: "Algodão Real", faixa: "Algodão Real" }, { level: 50, of: "Seda", faixa: "Seda" }],
     plus: { head: (L) => ({ mpMax: 8 + L * 1.6 }), chest: (L) => ({ hpMax: 14 + L * 6, mpMax: 12 + L * 2.4 }), shoulders: (L) => ({ mres: 2 + L * 0.1 }), hands: (L) => ({ matk: 1 + L * 0.35 }), legs: (L) => ({ mpMax: 6 + L * 1.2 }), feet: (L) => ({ mpMax: 4 + L }) },
   },
 ];
@@ -259,6 +268,10 @@ add({ id: "pocao-vida-p", name: "Poção de Vida Pequena", kind: "potion", level
 add({ id: "pocao-mana-p", name: "Poção de Mana Pequena", kind: "potion", level: 1, size: [1, 1], stack: 200, price: 4, heal: { mp: 70 }, desc: "Recupera 70 de MP." });
 add({ id: "pocao-vida-m", name: "Poção de Vida Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { hp: 420 }, desc: "Recupera 420 de HP." });
 add({ id: "pocao-mana-m", name: "Poção de Mana Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { mp: 180 }, desc: "Recupera 180 de MP." });
+add({ id: "pocao-vida-g", name: "Poção de Vida Grande", kind: "potion", level: 28, size: [1, 1], stack: 200, price: 28, heal: { hp: 700 }, desc: "Recupera 700 de HP." });
+add({ id: "pocao-mana-g", name: "Poção de Mana Grande", kind: "potion", level: 28, size: [1, 1], stack: 200, price: 28, heal: { mp: 320 }, desc: "Recupera 320 de MP." });
+add({ id: "pocao-vida-f", name: "Poção de Vida Forte", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 62, heal: { hp: 1050 }, desc: "Recupera 1.050 de HP." });
+add({ id: "pocao-mana-f", name: "Poção de Mana Forte", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 62, heal: { mp: 480 }, desc: "Recupera 480 de MP." });
 // pratos da Zilda: um de cada vez, 20 minutos, fora de luta
 const prato = (id: string, name: string, level: number, price: number, comida: Omit<NonNullable<ItemTpl["comida"]>, "dur">, o_que: string) => add({ id, name, kind: "potion", level, size: [1, 1], stack: 50, price, comida: { ...comida, dur: 1200 }, desc: `${o_que} por 20 minutos. Come-se fora de luta, e um prato toma o lugar do outro.` });
 prato("caldo-p", "Caldo de Lambari", 1, 10, { hpMax: 6 }, "+6% de vida");
@@ -267,10 +280,15 @@ prato("ensopado-p", "Ensopado do Caneco", 1, 14, { def: 7 }, "+7% de defesa e re
 prato("caldo-m", "Caldo de Dourado", 1, 45, { hpMax: 10 }, "+10% de vida");
 prato("brasa-m", "Dourado na Brasa", 1, 52, { atk: 7 }, "+7% de ataque");
 prato("ensopado-m", "Ensopado de Festa", 1, 60, { def: 12 }, "+12% de defesa e resistência mágica");
+prato("caldo-g", "Caldo de Pirarucu", 1, 160, { hpMax: 14 }, "+14% de vida");
+prato("brasa-g", "Pirarucu na Brasa", 1, 185, { atk: 10 }, "+10% de ataque");
+prato("ensopado-g", "Ensopado da Serra", 1, 210, { def: 17 }, "+17% de defesa e resistência mágica");
 add({ id: "elixir-p", name: "Elixir de Campo", kind: "potion", level: 6, size: [1, 1], stack: 200, price: 9, heal: { hp: 170, mp: 75 }, desc: "Recupera 170 de HP e 75 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "elixir-m", name: "Elixir do Breu", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 30, heal: { hp: 460, mp: 200 }, desc: "Recupera 460 de HP e 200 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
+add({ id: "elixir-g", name: "Elixir da Geada", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 130, heal: { hp: 1150, mp: 520 }, desc: "Recupera 1.150 de HP e 520 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "pedra-refino-baixo", name: "Pedra de Refino (Baixo)", kind: "material", level: 1, tier: "baixo", size: [1, 1], stack: 200, price: 6, desc: "Material de refino do Ferreiro, pra itens até o nível 20." });
 add({ id: "pedra-refino-medio", name: "Pedra de Refino (Médio)", kind: "material", level: 21, tier: "medio", size: [1, 1], stack: 200, price: 26, desc: "Material de refino do Ferreiro, pra itens do nível 21 ao 40." });
+add({ id: "pedra-refino-alto", name: "Pedra de Refino (Alto)", kind: "material", level: 41, tier: "alto", size: [1, 1], stack: 200, price: 80, desc: "Material de refino do Ferreiro, pra itens do nível 41 ao 60." });
 
 export const ITEM_TPL: Record<string, ItemTpl> = Object.fromEntries(T.map((t) => [t.id, t]));
 // treinos das duas armas de cada classe, na ordem: a inicial e a outra

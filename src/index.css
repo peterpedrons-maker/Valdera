@@ -59,6 +59,9 @@ hr { width: 100%; height: 12px; margin: 6px 0; border: 0; background: url(@/asse
 /* a cor da raridade é moldura por cima do ícone (que agora tem fundo pintado) */
 .slot .grade { position: absolute; inset: 9%; z-index: 1; pointer-events: none; border-radius: 2px; box-shadow: inset 0 0 0 2px var(--g), inset 0 0 10px 2px color-mix(in srgb, var(--g) 70%, #0000); }
 .slot > b, .slot > u { z-index: 2; }
+.slot.acaba::before { content: ""; position: absolute; inset: 2px; z-index: 2; pointer-events: none; border-radius: 4px; box-shadow: inset 0 0 0 3px #ffb03a, 0 0 16px 3px #ff7a20; animation: acaba 0.7s ease-in-out infinite alternate; }
+@keyframes acaba { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .slot.acaba::before { animation: none; } }
 button.slot:hover, .slot.sel { background-image: url(@/assets/ui/encaixe-on.webp); }
 button.slot:hover > .icon { filter: brightness(1.14); }
 .slot.off > .icon { opacity: 0.5; filter: grayscale(0.4); }

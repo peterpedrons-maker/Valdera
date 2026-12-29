@@ -31,7 +31,7 @@ export const SUPORTE: Skill[] = [
   L.p("juizo", 20, { id: "colunas", name: "Colunas do Juízo", kind: "blast", mp: 24, cd: 13, power: 2.5, range: 6, delay: 0.95, color: "#ffc850", desc: "O chão avisa e, um instante depois, a luz desce em colunas: {p} de dano numa área de 3 × 3." }),
   L.p("juizo", 30, { id: "expiacao", name: "Expiação", kind: "buff", mp: 20, cd: 26, dur: 10, val: [8, 16], valName: "Dano que vira vida", color: "#ffa070", desc: "Por 10 segundos, {v} do dano que você causa volta como vida." }),
   L.p("juizo", 50, { id: "sol-a-pino", name: "Sol a Pino", kind: "buff", free: true, mp: 20, cd: 30, dur: 12, val: [20, 50], valName: "Dano a mais", color: "#ffd23a", desc: "O próximo Raio de Sol sai pra todos os lados, em tudo a até 4 quadrados, com {v} a mais de dano." }),
-  L.s("juizo", 50, { id: "confissao", name: "Confissão", kind: "bolt", mp: 20, cd: 14, power: 1.9, range: 6, val: [80, 150], valName: "O máximo a mais", color: "#f0c890", desc: "{p} de dano, e mais quanto mais ele já machucou você nesta luta: até {v} a mais." }),
+  L.s("juizo", 50, { id: "confissao", name: "Confissão", kind: "bolt", mp: 20, cd: 14, power: 2.2, range: 6, val: [80, 150], valName: "O máximo a mais", color: "#f0c890", desc: "{p} de dano, e mais quanto mais ele já machucou você nesta luta: até {v} a mais." }),
   L.l("juizo", 70, "cruz-fogo", "Cruz de Fogo", "Uma cruz de luz no chão que queima quem a atravessa."),
   L.l("juizo", 80, "marca-juizo", "Marca do Juízo", "Marca o alvo; parte do dano nele cura você."),
   L.l("juizo", 90, "sino-final", "Sino do Fim", "Um sino que atordoa todos os inimigos por perto."),

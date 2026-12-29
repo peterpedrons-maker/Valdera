@@ -36,7 +36,7 @@ export function Oficios({ game }: P) {
       <div className="cinco">{TODOS.map((of) => {
         const o = OFICIOS[of], lv = oficioLv(ch, of), f = ferrLv(ch, of), need = xpOficio(lv), xp = oficioXp(ch, of), max = lv >= OFICIO_MAX, prox = FERRAMENTA[of][f];
         // o próximo passo, em uma linha
-        const dica = !f ? `Compre a ${o.ferramenta} com o Nilo, em Tresvias, por ${prox.ouro} de ouro.` : prox ? (lv >= prox.nivel ? `O Nilo já pode fazer a ${NOME_F(of, f + 1)}.` : `No nível ${prox.nivel}: ${o.ponto.medio}, com a ${NOME_F(of, f + 1)}.`) : "";
+        const dica = !f ? `Compre a ${o.ferramenta} com o Nilo, em Tresvias, por ${prox.ouro} de ouro.` : prox ? (lv >= prox.nivel ? `O Nilo já pode fazer a ${NOME_F(of, f + 1)}.` : `No nível ${prox.nivel}: ${o.ponto[f === 1 ? "medio" : "alto"]}, com a ${NOME_F(of, f + 1)}.`) : "";
         return (
           <section key={of}>
             <span className={`ferr${f ? "" : " falta"}`}><Icon of="itens" id={`ferr-${of}-${Math.max(1, f)}`} label={f ? NOME_F(of, f) : `sem ${o.ferramenta}`} /></span>
@@ -76,8 +76,8 @@ const Tem = ({ game, id, n }: { game: P["game"]; id: string; n: number }) => {
     </li>
   );
 };
-const NT: Partial<Record<Tier, string>> = { baixo: "Itens até o nível 20", medio: "Do 21 ao 40" };
-const tierDe = (r: Receita): Tier => (RECURSO[r.sai[0]]?.tier ?? ITEM_TPL[r.sai[0]].tier ?? (r.id.endsWith("-m") && r.nivel >= 20 ? "medio" : "baixo")) as Tier;
+const NT: Partial<Record<Tier, string>> = { baixo: "Itens até o nível 20", medio: "Do 21 ao 40", alto: "Do 41 ao 60" };
+const tierDe = (r: Receita): Tier => (RECURSO[r.sai[0]]?.tier ?? ITEM_TPL[r.sai[0]].tier ?? (r.nivel >= 40 ? "alto" : r.nivel >= 20 ? "medio" : "baixo")) as Tier;
 
 export function Bancada({ game, hud, em }: P & { em: Oficina }) {
   const ch = game.ch, l = RECEITAS.filter((r) => r.em === em);
@@ -99,7 +99,7 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
   };
   const vira = (t: Tier) => {
     setTier(t);
-    if (r) pega(l.find((q) => q.id === r.id.replace(/(baixo|medio)$/, t))?.id ?? r.id);
+    if (r) pega(l.find((q) => q.id === r.id.replace(/(baixo|medio|alto)$/, t))?.id ?? r.id);
   };
   const linha = (k: string, ic: string, nome: string, pode: boolean, nota: string) => (
     <li key={k}>
@@ -121,7 +121,7 @@ export function Bancada({ game, hud, em }: P & { em: Oficina }) {
           {!vis.length && <p className="dim">Aqui não se faz roupa da sua classe. {em === "forja" ? "O Gaspar, na barraca de panos, faz." : "O Nilo, o ferreiro, faz."}</p>}
         </>}
         {em === "forja" && !eq && <><h5>Ferramentas</h5><ul>{TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o); return linha("ferr-" + o, `ferr-${o}-${k ? k.n : f}`, k?.nome ?? NOME_F(o, f), !!k && !k.falta, k ? "" : "tem"); })}</ul></>}
-        {em !== "ervas" && em !== "cozinha" && !eq && <div className="tiers" role="radiogroup" aria-label="Para itens de que nível">{(["baixo", "medio"] as Tier[]).map((t) => <button key={t} role="radio" aria-checked={t === tier} className={t === tier ? "on" : ""} onClick={() => (sfx.click(), vira(t))}>{NT[t]}</button>)}</div>}
+        {em !== "ervas" && em !== "cozinha" && !eq && <div className="tiers" role="radiogroup" aria-label="Para itens de que nível">{(["baixo", "medio", "alto"] as Tier[]).map((t) => <button key={t} role="radio" aria-checked={t === tier} className={t === tier ? "on" : ""} onClick={() => (sfx.click(), vira(t))}>{NT[t]}</button>)}</div>}
         {grupos.map((g) => (
           <div key={g}>
             <h5>{g}</h5>

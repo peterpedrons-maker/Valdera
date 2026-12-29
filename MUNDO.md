@@ -65,7 +65,7 @@ Fora os acessórios: de 14 tipos de anel, colar, brinco, bracelete e capa que ex
 | 20 | Ferro | Couro Reforçado | Urso | Veludo | Baixo | ✅ |
 | 30 | Aço | Couro Fervido | Lobo Negro | Lã Fina | Médio | ✅ |
 | 40 | Aço Temperado | Couro de Lagarto | Hiena | Algodão Real | Médio | ✅ |
-| 50 | Aço Damasco | Couro de Foca | Lobo Branco | Seda | Alto | 🕓 |
+| 50 | Aço Damasco | Couro de Foca | Lobo Branco | Seda | Alto | ✅ |
 | 60 | Cobalto | Couro de Pantera | Troll | Brocado | Alto | 🕓 |
 | 70 | Platina | Couro de Salamandra | Gorila | Cetim | Altíssimo | 🕓 |
 | 80 | Tungstênio | Couro Cravejado | Urso Cinzento | Tafetá | Altíssimo | 🕓 |
@@ -1224,7 +1224,7 @@ Fazer 304 monstros e 1.719 peças um por um, à mão, daria coisa repetida e mal
 
 ## 9. Habilidades que faltam
 
-Cada classe tem 38, contando os dois caminhos, e hoje 23 funcionam (tudo até o nível 40). **Faltam 15 por classe, 75 no total:** 5 no nível 50, 2
+Cada classe tem 38, contando os dois caminhos, e hoje 28 funcionam (tudo até o nível 50). **Faltam 10 por classe, 80 no total:** 2
 no 60, 2 em cada um dos 70, 80 e 90, e 2 no 100.
 
 ---

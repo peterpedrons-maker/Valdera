@@ -3,7 +3,7 @@ import type { ItemTpl } from "./items";
 
 // Tudo que entra nos sistemas de item (REGRAS.md, seção 12): runas, essência, Relíquia,
 // Cinzel, solvente, pergaminhos de refino, acessórios e capas. Por enquanto os tiers
-// Baixo (itens até o nível 20) e Médio (21 a 40) e as versões +0 a +2 dos acessórios.
+// Baixo (itens até o nível 20), Médio (21 a 40) e Alto (41 a 60) e as versões +0 a +2 dos acessórios.
 
 // ------------------------------------------------------------------ tiers
 export const TIER_NAME: Record<Tier, string> = { baixo: "Baixo", medio: "Médio", alto: "Alto", altissimo: "Altíssimo", supremo: "Supremo" };
@@ -69,10 +69,10 @@ export const accId = (id: string, n: number) => (n ? `${id}-${n}` : id);
 // ------------------------------------------------------------------ os itens
 const one = { size: [1, 1] as [number, number] };
 // [tier, até que nível, quanto o preço cresce]
-const TIERS: [Tier, string, number][] = [["baixo", "até o nível 20", 1], ["medio", "do nível 21 ao 40", 4]];
+const TIERS: [Tier, string, number][] = [["baixo", "até o nível 20", 1], ["medio", "do nível 21 ao 40", 4], ["alto", "do nível 41 ao 60", 12]];
 export const EXTRAS: ItemTpl[] = [
   ...TIERS.flatMap(([T, ate, K]): ItemTpl[] => {
-    const tag = `(${TIER_NAME[T]})`, level = T === "baixo" ? 1 : 21;
+    const tag = `(${TIER_NAME[T]})`, level = { baixo: 1, medio: 21, alto: 41 }[T as "baixo"];
     return [
       ...(Object.keys(ENGRAVE) as StatKey[]).map((s): ItemTpl => ({
         id: scrollId(s, T), name: `Runa ${RUNA[s]} ${tag}`, kind: "material", level, tier: T, stack: 50, engrave: s, ...one,

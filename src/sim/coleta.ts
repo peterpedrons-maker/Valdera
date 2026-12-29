@@ -40,7 +40,7 @@ const TETO_T: Record<string, number> = { baixo: 20, medio: 40, alto: 60, altissi
 const mob = (L: number) => 8 + L * 9 + L * L * 0.8;
 export const xpColeta = (nivel: number, tier: string, achado = false) => Math.round(0.25 * mob(Math.min(nivel, TETO_T[tier])) * (achado ? 4 : 1));
 // fabricar paga pelo trabalho que há dentro da peça: uns 30% do que a coleta dela já pagou
-const tierR = (r: Receita) => (r.entra.some(([id]) => id.endsWith("-medio")) ? "medio" : "baixo");
+const tierR = (r: Receita) => (r.entra.some(([id]) => id.endsWith("-alto")) ? "alto" : r.entra.some(([id]) => id.endsWith("-medio")) ? "medio" : "baixo");
 export const xpObra = (nivel: number, r: Receita) => Math.max(1, Math.round((0.25 * 0.3 * mob(Math.min(nivel, TETO_T[tierR(r)])) * esforco(r)) / 1.3));
 
 // ------------------------------------------------------------------ balcão

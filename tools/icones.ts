@@ -104,19 +104,30 @@ const padOf = (id: string) => (/^espada/.test(id) ? 1.42 : /^(caldo|brasa|ensopa
 const PRONTA = new WeakSet<HTMLCanvasElement>(), veste = (id: string) => { const [c, x] = cv(PX), b = id.replace(/~.$/, ""); ilustra(x, b, ITEM_TPL[b].slot!, paletaDe(id)); PRONTA.add(c); return c; };
 // arma comprida: chega perto da cabeça dela (é ali que uma se distingue da outra); o resto sai do quadro
 const CABECA: Record<string, [zoom: number, anda: number]> = { greatsword: [0.86, 0.05], katana: [0.86, 0.05], sword: [0.92, 0.02], mace: [0.8, 0.1], axe: [0.74, 0.14], staff: [0.68, 0.18], crozier: [0.68, 0.18], wand: [0.86, 0.06], bow: [0.92, 0], crossbow: [0.94, 0], flute: [0.92, 0] };
+const TOM: Record<string, string> = {
+  minerio: "brightness(.55) saturate(1.6) contrast(1.15)", lingote: "brightness(.5) saturate(1.8) contrast(1.2)", lisa: "brightness(.5) contrast(1.1)", cristal: "saturate(.5) brightness(1.25)", "cristal-raro": "hue-rotate(40deg) saturate(2.4) brightness(.8)",
+  lenha: "saturate(.45) brightness(1.4)", madeira: "saturate(.45) brightness(1.45)", haste: "saturate(.45) brightness(1.5)", carvao: "hue-rotate(-20deg) saturate(3) brightness(1.3)", seiva: "hue-rotate(150deg) brightness(1.25)", cerne: "hue-rotate(-60deg) saturate(1.8) brightness(1.3)",
+  folha: "hue-rotate(45deg) saturate(.75) brightness(1.35)", raiz: "hue-rotate(-100deg) brightness(1.15)", flor: "hue-rotate(170deg) saturate(.8) brightness(1.2)", "flor-rara": "hue-rotate(50deg) saturate(.7) brightness(1.25)", tecido: "saturate(.4) brightness(1.5)", tinta: "hue-rotate(-60deg) saturate(1.6) brightness(1.2)",
+  couro: "saturate(.4) brightness(.85)", curtido: "saturate(.35) brightness(.8)", garra: "sepia(.5) brightness(1.7)", tendao: "hue-rotate(150deg) saturate(.6)", "tendao-raro": "hue-rotate(-50deg) saturate(1.8) brightness(1.4)",
+  peixe: "hue-rotate(-28deg) saturate(1.1) brightness(.78)", oleo: "brightness(.55)", concha: "saturate(.5) brightness(.5)", perola: "hue-rotate(20deg) saturate(1.8) brightness(1.25)",
+  caldo: "hue-rotate(-25deg) saturate(1.2)", brasa: "hue-rotate(-20deg) brightness(.85)", ensopado: "hue-rotate(60deg) saturate(.9)", elixir: "hue-rotate(-70deg) brightness(1.1)",
+};
 function objeto(id: string, suf = "") {
   // armadura é ilustração, com a paleta do item (armaduras.ts); arma e o resto são foto do modelo
   const arm = ITEM_TPL[id];
   if (arm?.kind === "armor" && arm.visual) { const [c, x] = cv(PX); ilustra(x, id, arm.slot!, paletaDe(id + suf)); return c; }
+  // grau Alto: o desenho do Médio com a cor do material novo (aço negro, freixo, geada, fera); a marca III vem por cima
+  const irmao = id.endsWith("-alto") ? id.replace(/alto$/, "medio") : /^(caldo|brasa|ensopado|elixir)-g$/.test(id) ? id.replace(/g$/, "m") : null;
+  if (irmao) { const [c, x] = cv(PX); x.filter = TOM[id.replace(/-(alto|g)$/, "")] ?? "hue-rotate(150deg) saturate(1.15)"; x.drawImage(objeto(irmao), 0, 0); return c; }
   const feito = desenhaObjeto(id, id.endsWith("-medio")); if (feito) return feito;
   const g = geometryOf(id + suf)!, t = ITEM_TPL[id], [k, d] = (t?.weaponVisual && CABECA[t.weaponVisual.type]) ?? [1, 0];
   return lapida(model(g, { pad: padOf(id) * k * (t?.weaponVisual && k === 1 ? 0.98 : 1) * (/^espada/.test(id) ? 0.84 : 1), dx: d, dy: d }));
 }
 // marca do tier Médio no canto de baixo: dois riscos dourados
-function dois(x: Ctx) {
+function dois(x: Ctx, n = 2) {
   x.save();
   x.lineCap = "round";
-  for (const [w, c] of [[34, "#120a06"], [19, "#ffd36a"]] as [number, string][]) for (const i of [0, 1]) {
+  for (const [w, c] of [[34, "#120a06"], [19, "#ffd36a"]] as [number, string][]) for (let i = 2 - n; i < 2; i++) {
     x.lineWidth = w;
     x.strokeStyle = c;
     x.beginPath();
@@ -745,7 +756,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   "muralha-fe"(x) { backdrop(x, "#3a5a9a", "#060c1c"); glow(x, C, C, 230, "#d8ecff", 0.6); simb(x, "@muralha-fe", C, C, 320, "#ffffff", "#8ab8f0"); },
   "bencao-coragem"(x) { backdrop(x, "#a87a1a", "#1e1202"); glow(x, C, C, 230, "#ffdc80", 0.75); burst(x, C, C, 170, 16, "#ffe8a8", 5, false); simb(x, "@bencao-coragem", C, C + 10, 290, "#fffae0", "#f0b020"); },
   "abate"(x) { backdrop(x, "#4a6a2a", "#0a1204"); glow(x, C, C, 230, "#f0ffd0", 0.5); trail(x, C + 40, C - 40, -Math.PI / 4, 400, 40, "#f0ffd0"); put(x, model(geometryOf("arco-temperado")!, { pad: 1.1 })); burst(x, 308, 78, 112, 13, "#ffffff", 6); },
-  "rajada"(x) { backdrop(x, "#8a6a2a", "#181002"); glow(x, C, C, 220, "#ffe6a8", 0.5); for (let i = 0; i < 5; i++) { trail(x, 250 + (i % 2) * 40, 70 + i * 62, -0.12, 300, 22, "#ffe6a8"); simb(x, "seta", 296 + (i % 2) * 34, 66 + i * 62, 92, "#ffffff", "#e8b050"); } },
+  "rajada"(x) { backdrop(x, "#8a6a2a", "#181002"); glow(x, C, C, 220, "#ffe6a8", 0.5); for (let i = 0; i < 5; i++) { trail(x, 250 + (i % 2) * 40, 70 + i * 62, -0.12, 300, 22, "#ffe6a8"); shard(x, 296 + (i % 2) * 34, 66 + i * 62, Math.PI / 2 - 0.12, 58, 20); } },
   "vento"(x) { backdrop(x, "#2a7a6a", "#04140f"); glow(x, C, C, 220, "#d0fff0", 0.5); for (let i = 0; i < 3; i++) slash(x, C, C, 176 - i * 34, i * 2.1, i * 2.1 + 1.8, 22, "#a8f0dc", 0.6); simb(x, "@vento", C, C, 290, "#ffffff", "#70d8b8"); },
   "nevoa"(x) { backdrop(x, "#5a7078", "#0a1014"); glow(x, C, C, 220, "#e0f0f4", 0.6); for (const [a, b, r] of [[90, 290, 100], [200, 320, 120], [310, 280, 100], [130, 200, 80], [270, 190, 84]] as const) { const g = x.createRadialGradient(a, b, 6, a, b, r); g.addColorStop(0, "#e8f4f6d0"), g.addColorStop(1, "#a8c0c800"); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); } simb(x, "@nevoa", C, C, 270, "#ffffff", "#a8c8d0"); },
   "peconha"(x) { backdrop(x, "#5a7a10", "#0c1202"); glow(x, C, C, 230, "#c8f040", 0.6); simb(x, "@peconha", C, C + 8, 320, "#f4ffc0", "#98cc10"); },
@@ -1481,6 +1492,7 @@ const icones = {
         const im = id === "ouro" ? inked(objeto(id), 6) : ladrilho(ITEM_TPL[id]?.kind === "armor" ? objeto(id) : inked(objeto(id), 1.6), id), k = ITEM_TPL[id]?.engrave ?? (id.startsWith("bencao") ? "bencao" : id.startsWith("precisao") ? "acc" : null);
         if (k) rune(im.getContext("2d")!, k, ITEM_TPL[id]?.engrave ? RISCO[ENGRAVE[ITEM_TPL[id].engrave!]!.r] : undefined);
         if (id.endsWith("-medio")) dois(im.getContext("2d")!);
+        if (id.endsWith("-alto")) dois(im.getContext("2d")!, 3);
         return [id, im];
       }), 104, 22);
       return { files: { "itens.webp": a.url }, index: a.index };

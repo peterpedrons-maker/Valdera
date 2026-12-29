@@ -56,6 +56,7 @@ function sorteia(slot: EquipSlot, tplId: string, grade: Grade, itemLevel: number
   return mods;
 }
 
+const frasco = (n: number) => (n >= 42 ? "f" : n >= 28 ? "g" : n >= 10 ? "m" : "p"); // o tamanho do frasco acompanha o nível do monstro
 function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
   let k = rng.next() * l.reduce((s, q) => s + w(q), 0);
   for (const q of l) if ((k -= w(q)) <= 0) return q;
@@ -79,8 +80,8 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round((3 + mLevel * 2.2) * rng.range(0.6, 1.5) * (m.boss ? 9 : 1)) });
   const penalty = mLevel - pLevel <= DROP_PENALTY_DIFF;
   if (penalty) return out;
-  if (rng.chance(d.potHp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-vida-m" : "pocao-vida-p", qty: m.boss ? rng.int(4, 8) : rng.int(1, 2) } });
-  if (rng.chance(d.potMp)) out.push({ kind: "item", item: { uid: uid(), tpl: mLevel >= 10 ? "pocao-mana-m" : "pocao-mana-p", qty: 1 } });
+  if (rng.chance(d.potHp)) out.push({ kind: "item", item: { uid: uid(), tpl: `pocao-vida-${frasco(mLevel)}`, qty: m.boss ? rng.int(4, 8) : rng.int(1, 2) } });
+  if (rng.chance(d.potMp)) out.push({ kind: "item", item: { uid: uid(), tpl: `pocao-mana-${frasco(mLevel)}`, qty: 1 } });
   // garimpo: mais que o dobro de equipamento e de pedra, e o metal da faixa de baixo entra no sorteio
   const farto = m.garimpo ? 2.4 : 1;
   if (rng.chance(d.refine * farto)) out.push({ kind: "item", item: { uid: uid(), tpl: `pedra-refino-${ITEM_TPL[`pedra-refino-${tierOf(mLevel)}`] ? tierOf(mLevel) : "medio"}`, qty: m.boss ? rng.int(2, 4) : 1 } });

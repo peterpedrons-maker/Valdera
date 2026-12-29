@@ -2,7 +2,7 @@
 
 Como o jogador junta recursos no mundo e o que faz com eles.
 
-**No jogo:** os cinco ofícios, nos tiers Baixo e Médio, com ferramentas, Saco de Recursos, equipamento feito à mão, reforço, runas, poções, comida e o despertar das lendárias.
+**No jogo:** os cinco ofícios, nos tiers Baixo, Médio e Alto, com ferramentas, Saco de Recursos, equipamento feito à mão, reforço, runas, poções, comida e o despertar das lendárias.
 **Falta:** os tiers de cima, que chegam com os mapas.
 
 Onde está no código: dados em `src/sim/data/oficios.ts` (recursos, ferramentas, ritmo, regiões, receitas), regras em `src/sim/coleta.ts`, desenho em
@@ -78,11 +78,13 @@ Os mesmos cinco tiers dos itens. O nível do ofício libera o recurso, e o mapa 
 |---|---|---|---|---|---|---|---|
 | **Baixo** | até o 20 | 1 | Pinho | Ferro bruto | Erva-do-trigal | Couro cru | Lambari |
 | **Médio** | 21 a 40 | 20 | Carvalho | Prata | Folha-do-breu | Couro grosso | Dourado |
-| **Alto** | 41 a 60 | 40 | Freixo | Aço negro | Flor-de-gelo | Couro de urso | Atum |
+| **Alto** | 41 a 60 | 40 | Freixo | Aço negro | Flor-de-gelo | Couro de fera | Pirarucu |
 | **Altíssimo** | 61 a 80 | 60 | Ébano | Basalto | Pimenta-de-brasa | Couro de lagarto | Peixe-brasa |
 | **Supremo** | 81 a 100 | 80 | Teixo | Mítrio | Raiz-da-pedra | Couro imperial | Peixe-lua |
 
-**Ritmo:** cada coleta dá 10 de experiência no Baixo e 22 no Médio, e o achado vale 4 vezes isso. Nível 20 em umas 3 a 4 horas de coleta, 40 em 15 horas, 60 em 40 e 100 em 150 horas. Quem só coleta de passagem, indo caçar,
+**Onde está o Alto:** minério, erva e freixo na Subida do Passo e na Garganta; aço negro também na Pedreira de Salgema; couro em toda fera do 41 pra cima; pirarucu no canal do Brejo Fundo. Pede a ferramenta de aço negro (nível 40 no ofício).
+
+**Ritmo:** cada coleta dá 10 de experiência no Baixo, 22 no Médio e 48 no Alto, e o achado vale 4 vezes isso. Nível 20 em umas 3 a 4 horas de coleta, 40 em 15 horas, 60 em 40 e 100 em 150 horas. Quem só coleta de passagem, indo caçar,
 acompanha com o tier do próprio nível.
 
 ---
@@ -155,11 +157,11 @@ Nada de janela de fabricação no meio do mato. Cada receita é feita **com algu
 
 **Comida** (Zilda, na Taverna do Caneco): dura 20 minutos, come-se fora de luta, um prato por vez, e o tempo que falta fica no save.
 
-| Prato | Dá | No tier Médio |
-|---|---|---|
-| Caldo | +6% de vida | +10% |
-| Na brasa | +4% de ataque | +7% |
-| Ensopado | +7% de defesa e resistência mágica | +12% |
+| Prato | Dá | No tier Médio | No Alto |
+|---|---|---|---|
+| Caldo | +6% de vida | +10% | +14% |
+| Na brasa | +4% de ataque | +7% | +10% |
+| Ensopado | +7% de defesa e resistência mágica | +12% | +17% |
 
 **Baú:** 1 fisgada em 40 traz um baú com ouro.
 
@@ -210,7 +212,7 @@ A arma mais forte do jogo cai de um chefe de covil, com chance de **0,5%** (uma 
 
 - **Coletar** vale um quarto de um monstro comum do seu nível; achado raro, um monstro inteiro.
 - **Fabricar** paga pelo trabalho que há dentro da peça: uns 30% do que a coleta dela já rendeu.
-- O recurso tem teto: Baixo conta até o nível 20 e Médio até o 40. Minério de iniciante não ensina veterano.
+- O recurso tem teto: Baixo conta até o nível 20, Médio até o 40 e Alto até o 60. Minério de iniciante não ensina veterano.
 - Por hora, coletar rende perto de um terço do que rende caçar. É um jeito de crescer sossegado, não o mais rápido.
 
 ---
