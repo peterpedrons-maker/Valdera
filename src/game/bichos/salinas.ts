@@ -14,12 +14,12 @@ import { demonio } from "./pocos";
 const FR: V3 = [0, 0, 1], RETO = { fac: 20, reto: true } as Partial<Prim>;
 // ---- sal em pedra: faces chatas lado a lado, cada uma de um tom, com a quina viva entre elas
 const face = (n: number, s: number, t: number, a: number) => { const w = (2 * PI) / n, u = a + s + 0.5 * t + 20 * PI, i = Math.floor(u / w); return [i, u - i * w - w / 2, w] as const; };
-const lapida = (n: number, amp: number, s = 0) => { const k = 4 + (n % 3); return (t: number, a: number) => { const [, u, w] = face(k, s, t, a); return amp * 9 * (cos(w / 2) / cos(u) - 0.94); }; };
-const corSal = (n: number, s: number, P: Pau) => { const k = 4 + (n % 3), m = mistura(P.c, P.d, 0.42), cl = mistura(P.c, P.l, 0.7); return (t: number, a: number) => { const [i, u, w] = face(k, s, t, a); return abs(u) > w * 0.455 ? P.l : [P.c, m, cl, P.c, mistura(P.c, P.d, 0.2)][((i % 5) + 5) % 5]; }; };
+export const lapida = (n: number, amp: number, s = 0) => { const k = 4 + (n % 3); return (t: number, a: number) => { const [, u, w] = face(k, s, t, a); return amp * 9 * (cos(w / 2) / cos(u) - 0.94); }; };
+export const corSal = (n: number, s: number, P: Pau) => { const k = 4 + (n % 3), m = mistura(P.c, P.d, 0.42), cl = mistura(P.c, P.l, 0.7); return (t: number, a: number) => { const [i, u, w] = face(k, s, t, a); return abs(u) > w * 0.455 ? P.l : [P.c, m, cl, P.c, mistura(P.c, P.d, 0.2)][((i % 5) + 5) % 5]; }; };
 const SAL: Pau = { c: "#cbb8c0", d: "#8a6c86", l: "#f8ecec", rel: lapida, cor: corSal };
-const ponta = (a: V3, b: V3, r: number, i = 0, cor = "#efe4e2"): Prim[] => cristal(a, b, r, i % 2 ? cor : mistura(cor, "#d8a8b8", 0.4), "#ffffff");
+export const ponta = (a: V3, b: V3, r: number, i = 0, cor = "#efe4e2"): Prim[] => cristal(a, b, r, i % 2 ? cor : mistura(cor, "#d8a8b8", 0.4), "#ffffff");
 // cacho de cristal saindo de um ponto, na direção `d`
-const cacho = (p: V3, d: V3, n: number, L: number, r: number, seed: number, cor?: string): Prim[] => { const q = dado(seed); return Array.from({ length: n }, (_, i) => { const w = i ? 0.75 : 0.1, k = L * (i ? 0.45 + q() * 0.4 : 1); return ponta([p[0] - d[0] * r, p[1] - d[1] * r, p[2] - d[2] * r], [p[0] + (d[0] + (q() - 0.5) * w * 2) * k, p[1] + (d[1] + (q() - 0.5) * w * 2) * k, p[2] + (d[2] + (q() - 0.5) * w * 2) * k], r * (i ? 0.5 + q() * 0.3 : 1), i, cor); }).flat(); };
+export const cacho = (p: V3, d: V3, n: number, L: number, r: number, seed: number, cor?: string): Prim[] => { const q = dado(seed); return Array.from({ length: n }, (_, i) => { const w = i ? 0.75 : 0.1, k = L * (i ? 0.45 + q() * 0.4 : 1); return ponta([p[0] - d[0] * r, p[1] - d[1] * r, p[2] - d[2] * r], [p[0] + (d[0] + (q() - 0.5) * w * 2) * k, p[1] + (d[1] + (q() - 0.5) * w * 2) * k, p[2] + (d[2] + (q() - 0.5) * w * 2) * k], r * (i ? 0.5 + q() * 0.3 : 1), i, cor); }).flat(); };
 // crosta: calombos baixos de sal grosso, encostados um no outro
 const crosta = (l: V3[], r: number, seed: number): Prim[] => { const q = dado(seed); return l.flatMap((p, i) => [ell(p, [r * (0.8 + q() * 0.5), r * (0.6 + q() * 0.4), r * (0.8 + q() * 0.4)], i % 3 ? "#f4eeea" : "#dccfd0", 0.02)]); };
 

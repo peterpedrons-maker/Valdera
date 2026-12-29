@@ -44,6 +44,7 @@ export const picadaX = tabela((lz) => {
   return (2 * t3 - 3 * t2 + 1) * x0 + (t3 - 2 * t2 + t) * h * inc(i) + (3 * t2 - 2 * t3) * x1 + (t3 - t2) * h * inc(i + 1);
 });
 export const FIM_H = -296; // a picada acaba na beira da clareira
+export const NORTE_H = 184; // x por onde se sai pra Subida do Passo
 const R = (lz: number): P2 => [picadaX(lz), lz];
 export const NOVOS_H = {
   estaca: [90, 320], poco: [-168, 322], buraco: [176, 262], medidores: [-150, 232], cerca: [92, 216], semarvore: [-262, 276], deitada: [282, 316], fila: [334, 216], covatroll: [-332, 186], serrote: [226, 140],
@@ -58,6 +59,7 @@ export const VOLTAS: Volta[] = amarra([
   { kind: "lane", w: 1.5, p: [R(304), [-8, 304], [26, 304], [54, 313], N.estaca, [138, 298], N.buraco, [228, 292], N.deitada, [340, 270], N.fila, [352, 150], N.torre, [344, 26], N.mesa] }, // cidade → leste → mesa
   { kind: "lane", w: 1.5, p: [N.mesa, [262, -78], VILA] }, // mesa → Fala Baixa
   { kind: "lane", w: 1.35, p: [VILA, [268, -132], N.raizponte, [324, -214], N.goela, [196, -288], [116, -298], [50, -298], R(-282)] }, // vila → raiz-ponte → goela → clareira
+  { kind: "lane", w: 1.5, p: [[196, -288], [192, -324], [NORTE_H, -362], [NORTE_H, -430]] }, // a trilha do norte: sai da mata e sobe pro Passo
   { kind: "lane", w: 1.5, p: [R(302), [-60, 302], [-94, 304], [-124, 316], N.poco, [-220, 306], N.semarvore, [-312, 236], N.covatroll, [-350, 124], N.tocadupla, [-318, 4], N.jardim] }, // cidade → oeste → jardim
   { kind: "lane", w: 1.35, p: [N.jardim, [-312, -116], N.bercario, [-272, -236], N.primeira, [-110, -290], R(-280)] }, // jardim → berçário → primeira → clareira
   { kind: "path", w: 1.1, p: [R(258), [-84, 246], N.medidores, [-198, 250], N.semarvore] },
@@ -106,6 +108,7 @@ export function cova(x: number, lz: number): number { // −1 no fundo, um tanti
 
 // ------------------------------------------------------------------ lugares
 export const CHEGADA_H: [number, number] = [-40, 380 + HZ]; // vindo da Mata do Breu
+export const CHEGADA_H_NORTE: [number, number] = [NORTE_H, -380 + HZ]; // vindo da Subida do Passo
 export const MARCO_VOLTA: [number, number] = [-36, 312 + HZ]; // onde se acorda depois de morrer aqui
 export const FALA_VOLTA: [number, number] = [196, -100 + HZ]; // e quem cai na metade de cima
 export const LIMPO_H: [number, number, number][] = [...Object.entries(NOVOS_H).map(([k, [x, z]]): [number, number, number] => [x, z, k === "marcozero" ? 48 : k === "falabaixa" ? 36 : k === "clareira" ? 36 : 17]),
