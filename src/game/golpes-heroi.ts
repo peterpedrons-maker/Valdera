@@ -498,9 +498,9 @@ export class GolpesHeroi {
       fx.junta(this.ponta, c, 0.26, 22, 1);
       fx.em(0.32, () => {
         fx.glifo(p, "floco", c, 2.0, 1.2, { gira: 0.3 }), V.ring(p, 2.5, 0.45, "#ffffff", 0.3), V.ring(p, 2, 0.6, c, 0.2), V.light(alto(p, 1), c, 5, 0.5, 8), this.treme(0.4);
-        // coroa de gelo: sete flores do tamanho de gente, tombadas pra fora, e o chão trincado embaixo
-        G.rompe(disco(p.x, p.z, 2.3), { jeito: "gelo", alto: 0.7, vel: 18, dur: 1.4, pedras: 10 });
-        for (let i = 0; i < 7; i++) { const a = (i / 7) * 2 * PI + 0.3; G.put("florgelo", "sobe", p.clone().add(v(sin(a) * 1.62, 0, cos(a) * 1.62)), c, (i % 3) * 0.02, { s: 2.3 + rnd() * 0.5, dur: 1.25, rot: a, tomba: 0.3 }); }
+        // o gelo corre do pé dela pra fora: geada no piso e duas voltas de cristal, a de fora maior, todas saindo da geada
+        G.rompe(disco(p.x, p.z, 2.3), { jeito: "gelo", alto: 0.42, vel: 14, dur: 1.5, pedras: 12 });
+        for (const [n, r, s, t] of [[6, 1.05, 0.72, 0.03], [11, 1.95, 1.25, 0.12]] as const) for (let i = 0; i < n; i++) { const a = ((i + (n > 6 ? 0.5 : 0)) / n) * 2 * PI + sorte(0.12), d = r + sorte(0.14); G.put("florgelo", "sobe", p.clone().add(v(sin(a) * d, 0, cos(a) * d)), c, t + rnd() * 0.03, { s: s * (0.8 + rnd() * 0.45) * (cos(a) > 0.4 ? 0.72 : 1), dur: 1.35, rot: a, tomba: 0.42, raiz: false }); }
         fx.fumaca(alto(p, 0.2), "#e8f8ff", 30, 3.4, 7, { cor2: "#a8d8f0", sobe: 0.4, life: 0.9 }), fx.lascas(alto(p, 0.3), ["#ffffff", "#bfe8ff"], 18, 3.4);
       });
     },
@@ -519,7 +519,7 @@ export class GolpesHeroi {
       const { fx, V, G } = this;
       fx.junta(() => this.mao("L"), c, 0.14, 18, 0.6, 4);
       fx.em(0.16, () => fx.fumaca(this.mao("L"), "#e8f8ff", 6, 0.6, 4));
-      fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c), G.put("gelo", "sobe", a, c, 0, { s: 2.05, dur: 1.4 }), fx.glifo(a, "@estaca", c, 1.5, 0.95, { gira: 0.4 }), fx.lascas(alto(a, 0.8), ["#ffffff", "#bfe8ff", "#8ad0f0"], 16, 3.2), fx.fumaca(alto(a, 0.3), "#e8f8ff", 10, 1.2, 6), V.ring(a, 1.2, 0.35, c, 0.2), this.treme(0.25)));
+      fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c), G.rompe(disco(a.x, a.z, 0.95), { jeito: "gelo", alto: 0.5, vel: 20, dur: 1.45, pedras: 6 }), G.put("gelo", "sobe", a, c, 0, { s: 2.05, dur: 1.4, raiz: false }), fx.glifo(a, "@estaca", c, 1.5, 0.95, { gira: 0.4 }), fx.lascas(alto(a, 0.8), ["#ffffff", "#bfe8ff", "#8ad0f0"], 16, 3.2), fx.fumaca(alto(a, 0.3), "#e8f8ff", 10, 1.2, 6), V.ring(a, 1.2, 0.35, c, 0.2), this.treme(0.25)));
     },
     "passo-arcano": ({ q, c, me }) => {
       const { fx, V } = this;

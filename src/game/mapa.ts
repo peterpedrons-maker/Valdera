@@ -1,3 +1,4 @@
+import { BLOCOS } from "./solo";
 import { METADE, PISA, fora } from "../sim/data/contornos";
 import type { Mapa } from "../sim/data/passagens";
 import * as THREE from "three";
@@ -179,6 +180,7 @@ export class GroundChunks {
     m.frustumCulled = false; // a caixa não conhece o relevo
     m.renderOrder = 1; // depois do que fica em cima: o que está tapado nem é pintado
     this.group.add(m);
+    BLOCOS.add((m.userData.solo = { mat, x0: c.ix * GCH, z0: c.iz * GCH, l: GCH, y: -0.05 }));
     c.mesh = m;
     c.tint = c.w1 = c.w2 = VAZIO;
   }
@@ -228,7 +230,7 @@ export class GroundChunks {
     for (const [k, c] of this.chunks) {
       if (Math.hypot(c.ix * GCH + GCH / 2 - fx, c.iz * GCH + GCH / 2 - fz) > far) {
         if (c.mesh) {
-          this.group.remove(c.mesh);
+          this.group.remove(c.mesh), BLOCOS.delete(c.mesh.userData.solo);
           (c.mesh.userData.tex as THREE.Texture[]).forEach((t) => t.dispose());
           (c.mesh.material as THREE.Material).dispose();
         }

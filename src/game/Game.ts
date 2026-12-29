@@ -1,3 +1,4 @@
+import { poeAndar } from "./solo";
 import { REACAO, type Elemento, type Reacao } from "../sim/data/mecanicas";
 import { noMapa } from "../sim/data/contornos";
 import { MEIO } from "../sim/data/faixas";
@@ -1513,6 +1514,7 @@ export class Game {
     this.cave = i >= 0 ? caveScene(i) : null;
     if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola(), this.prova || this.abreColeta((r) => r.andar === FLOORS[i].id, FLOORS[i]);
     if (this.cave) this.scene.add(this.cave.group);
+    poeAndar(this.cave?.group.userData.solo);
     this.outdoor.visible = !this.cave;
     const reg = (this.region = this.cave ? "vale" : mapaDe(this.world.me.z));
     if (reg !== "vale") this.landV.larga();

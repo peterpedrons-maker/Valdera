@@ -35,7 +35,8 @@ export const MODELOS: Record<string, () => Prim[]> = {
   // Bola de Fogo: línguas que se enrolam
   linguas: () => [0, 1, 2].flatMap((k) => { const a = k * 2.09; return [0, 1, 2, 3].map((i) => { const q = (j: number): [number, number, number] => [sin(a + j * 0.75) * (0.24 - j * 0.03), j * 0.2, cos(a + j * 0.75) * (0.24 - j * 0.03)]; return cone(q(i), q(i + 1), 0.1 - i * 0.022, 0.078 - i * 0.022, ["#ff5a1a", "#ff8a2a", "#ffb84a", "#ffe9a0"][i], 0.02); }); }),
   // Nova Gélida: flor de gelo deitada, pétala chata pra fora
-  florgelo: () => [...R(6, (a, i) => cone([sin(a) * 0.05, 0.05, cos(a) * 0.05], [sin(a) * 0.44, 0.2 + (i % 2) * 0.08, cos(a) * 0.44], 0.1, 0.006, i % 2 ? "#bfe8ff" : "#eefaff", 0.004, { sz: 0.45 } as Partial<Prim>)), ell([0, 0.12, 0], [0.09, 0.1, 0.09], "#ffffff", 0.01)],
+  // moita de cristal de gelo: um pontudo grande e os irmãos menores abrindo em volta, todos saindo do mesmo pé
+  florgelo: () => [[0, 0, 0.05, 1, 0.17], [0.16, 0.05, 0.3, 0.72, 0.13], [-0.17, 0.02, -0.28, 0.66, 0.12], [0.05, 0.17, 0.1, 0.5, 0.1], [-0.05, -0.15, -0.12, 0.42, 0.09]].flatMap(([x, z, k, h, r], i) => [cone([x, -0.1, z], [x + k * h * 0.32, h * 0.42, z * (1 + h * 0.3)], r, r * 0.9, i % 2 ? "#7cc0ea" : "#a6dcf8", 0.004, CHATA), cone([x + k * h * 0.32, h * 0.41, z * (1 + h * 0.3)], [x + k * h * 0.78, h, z * (1 + h * 0.68)], r * 0.9, 0.008, i % 2 ? "#c4e8fb" : "#eefaff", 0.004, CHATA)]),
   // Geada: tufo de agulha branca, feito capim congelado
   tufogelo: () => R(11, (a, i) => cone([sin(a) * 0.07, 0, cos(a) * 0.07], [sin(a) * (0.16 + (i % 3) * 0.08), 0.34 + ((i * 5) % 4) * 0.12, cos(a) * (0.16 + (i % 3) * 0.08)], 0.03, 0.003, i % 3 ? "#e4f4ff" : "#9ad4f4", 0.004)),
   // Peso da Culpa: peso de balança, de ferro, com a argola
@@ -98,7 +99,7 @@ export const MODELOS: Record<string, () => Prim[]> = {
   torrao: () => [ell([0, 0.28, 0], [0.34, 0.27, 0.32], "#5c4632", 0.02), ell([0.17, 0.4, 0.07], [0.19, 0.16, 0.18], "#6e553c", 0.03), ell([-0.18, 0.2, 0.12], [0.19, 0.15, 0.17], "#4a3828", 0.03), ell([0.05, 0.2, 0.26], [0.09, 0.08, 0.08], "#8a8078", 0.004), ...[-1, 0, 1].map((i) => cone([i * 0.14, 0.48, 0], [i * 0.24, 0.78 - Math.abs(i) * 0.08, 0.06], 0.022, 0.005, "#c8b08a", 0.006))],
   bloco: () => [box([0, 0.3, 0], [0.42, 0.29, 0.33], "#9a8e78", 0.012), paint(box([0, 0.56, 0], [0.5, 0.05, 0.4], "#c4b89c", 0.002)), ...[-0.22, 0, 0.22].map((x) => paint(box([x, 0.34, 0.33], [0.016, 0.12, 0.03], "#5e5546", 0)))],
   neve: () => [ell([0, 0.32, 0], [0.33, 0.31, 0.33], "#c4dcf0", 0.02), ...R(9, (a, i) => ell([sin(a * 2.3) * 0.22, 0.18 + (i % 4) * 0.1, cos(a * 2.3) * 0.22], [0.15, 0.13, 0.15], i % 3 ? "#d8eaf8" : "#a4c4e0", 0.03)), ell([0.1, 0.52, 0.08], [0.15, 0.1, 0.15], "#eef8ff", 0.03), ...R(6, (a, i) => cone([sin(a) * 0.3, 0.3 + (i % 2) * 0.12, cos(a) * 0.3], [sin(a) * 0.42, 0.36 + (i % 2) * 0.12, cos(a) * 0.42], 0.05, 0.01, "#e4f6ff", 0.006))],
-  estalactite: () => [cone([0, 1.05, 0], [0, 0, 0], 0.26, 0.006, "#6a5a52", 0.01), cone([0.15, 1.05, 0.05], [0.13, 0.42, 0.05], 0.13, 0.006, "#7e6c62", 0.02), cone([-0.13, 1.05, -0.05], [-0.13, 0.55, -0.03], 0.12, 0.006, "#5a4a44", 0.02)],
+  estalactite: () => [cone([0, -0.12, 0], [0.02, 0.5, 0], 0.02, 0.13, "#7d7886", 0.004, CHATA), cone([0.02, 0.48, 0], [0, 0.98, 0], 0.13, 0.24, "#6a6574", 0.006, CHATA), cone([0, 0.95, 0], [0.03, 1.1, 0.02], 0.25, 0.2, "#8d8794", 0.01, CHATA), ...R(4, (a, i) => cone([sin(a) * 0.17, 0.62 - i * 0.06, cos(a) * 0.17], [sin(a) * 0.21, 1.02, cos(a) * 0.21], 0.01, 0.085, i % 2 ? "#746f7e" : "#847e8c", 0.004, CHATA))],
   // Poços: rebite cuspido, lingote que se solta do teto, e o ovo dela
   rebite: () => [cone([0, 0, 0], [0, 0.5, 0], 0.07, 0.06, "#a08478", 0.004), ell([0, 0.52, 0], [0.13, 0.07, 0.13], "#d8b8a4", 0.006), cone([0, -0.1, 0], [0, 0.02, 0], 0.02, 0.07, "#7a625a", 0.004)],
   lingoteira: () => [box([0, 0.34, 0], [0.3, 0.32, 0.24], "#6a5450", 0.05, [0.2, 0.4, 0.3], 0.02), box([0.16, 0.5, 0.08], [0.18, 0.16, 0.17], "#8a6e66", 0.04, [0.5, 0.2, 0.6], 0.02), box([-0.16, 0.16, -0.05], [0.2, 0.14, 0.18], "#574440", 0.04, [0.1, 0.9, 0.2], 0.02), ...[0, 1, 2].map((i) => ell([0.1 - i * 0.13, 0.42 + i * 0.07, 0.22], [0.06, 0.05, 0.05], "#c8a090", 0.012))],
@@ -155,13 +156,12 @@ function pontos(f: Forma, folga = 1.05): Ponto[] {
   return l;
 }
 const meio = (f: Forma) => { const d = f.k === "faixa" ? (f.f0 + f.f1) / 2 : f.ha < PI ? (f.r0 + f.r1) * 0.55 : 0; return new THREE.Vector3(f.x + sin(f.a) * d, 0, f.z + cos(f.a) * d); };
-const raioDe = (f: Forma) => (f.k === "faixa" ? Math.max(f.hw, (f.f1 - f.f0) / 2) : f.r1);
 // menos objetos quando são muitas formas de uma vez (estrela de oito pontas, xadrez)
 const poucos = <T>(l: T[], n: number) => (l.length <= n ? l : l.filter((_, i) => Math.floor((i * n) / l.length) !== Math.floor(((i - 1) * n) / l.length)));
 
 export class GolpesFx {
   private list: Obj[] = [];
-  private mat = animeMaterial({ vertexColors: true, char: true });
+  private mat = animeMaterial({ vertexColors: true }); // do cenário, nunca `char`: veja terra-fx.ts
   private fx: FxHeroi;
   private lado = 1;
   readonly terra: Terra;
@@ -179,14 +179,24 @@ export class GolpesFx {
       if (p === "peso") geoOf("elo"), geoOf("prumo");
     }
   }
-  put(id: string, mode: Obj["mode"], at: P3, color: string, delay = 0, o: { s?: number; dur?: number; from?: P3; rot?: number; tomba?: number; r?: number } = {}) {
+  put(id: string, mode: Obj["mode"], at: P3, color: string, delay = 0, o: { s?: number; dur?: number; from?: P3; rot?: number; tomba?: number; r?: number; raiz?: boolean } = {}) {
     if (this.list.length > 90) return;
     const m = new THREE.Mesh(geoOf(id), this.mat), s = o.s ?? 1;
     m.castShadow = true;
     m.visible = false;
     if (mode === "voa") m.userData.reto = RETO[id];
     this.scene.add(m);
+    if (o.raiz !== false && (mode === "sobe" || mode === "cai")) { const [w] = medida(id); this.pes.push({ x: at.x, z: at.z, r: Math.min(1.3, Math.max(0.16, w * s * 0.42)), t: delay + (mode === "cai" ? (o.from ? VOO : QUEDA) : 0), dur: o.dur ?? 1 }); }
     this.list.push({ m, t: -delay, dur: o.dur ?? (mode === "sobe" ? 0.95 : mode === "cai" ? 1.05 : 0.95), mode, at: at.clone(), from: o.from, s: new THREE.Vector3(s, s, s), rot: o.rot ?? rnd() * 6.28, tomba: o.tomba ?? 0, color, r: o.r ?? 0 });
+  }
+  // o pé do que brota ou crava: o piso racha e levanta em volta dele, tudo o que nasceu no mesmo quadro numa malha só
+  private pes: { x: number; z: number; r: number; t: number; dur: number }[] = [];
+  private enraiza() {
+    if (!this.pes.length) return;
+    const l = poucos(this.pes, 14), p = l[0], fs = l.map((q) => ({ f: { k: "arco", x: q.x, z: q.z, r0: q.r * 0.62, r1: q.r * 1.28 + 0.2, a: 0, ha: PI } as Forma, atraso: q.t }));
+    this.pes = [];
+    if (this.lotado() && l.length > 5) return;
+    this.terra.rompe(fs, { chao: this.chao(p.x, p.z), alto: 0.5, dur: Math.max(...l.map((q) => q.dur)) + 0.25, pedras: Math.min(14, 3 * l.length), vel: 30, so: "placas" });
   }
   // o mesmo objeto, no tamanho do lugar: enche o círculo de raio `r`, até `alto` metros de altura
   cabe(id: string, mode: Obj["mode"], at: P3, r: number, alto: number, color: string, delay = 0, o: { dur?: number; from?: P3; rot?: number; tomba?: number } = {}) {
@@ -244,8 +254,14 @@ export class GolpesFx {
       const [k, id] = part.split(":");
       if (k === "sobe") {
         // brota de dentro pra fora, já no tamanho da área, tombado pra longe de quem bateu
-        for (const p of P(24, 0.95)) this.cabe(id, "sobe", new THREE.Vector3(p.x, 0, p.z), p.r * 1.06, 2.7 * forte, c, Math.min(0.45, far(new THREE.Vector3(p.x, 0, p.z)) * 0.05), { rot: Math.atan2(p.x - from.x, p.z - from.z) + (rnd() - 0.5) * 0.5, tomba: 0.12 + rnd() * 0.14 });
-        if (!tem("terra")) F.length <= 8 ? abre({ alto: 0.4, so: raioDe(F[0]) < 0.8 || F[0].k === "faixa" ? "risco" : undefined, vel: 20 }) : null;
+for (const p of P(24, 0.95)) {
+          const em = (x: number, z: number, r: number, alto: number, t: number, tomba: number, rot: number) => this.cabe(id, "sobe", new THREE.Vector3(x, 0, z), r, alto, c, Math.min(0.45, far(new THREE.Vector3(x, 0, z)) * 0.05) + t, { rot, tomba });
+          const fora = Math.atan2(p.x - from.x, p.z - from.z), [w, h] = medida(id), R = p.r * 1.06, cobre = (w * Math.min((R * 2) / w, (2.7 * forte) / h)) / 2;
+          em(p.x, p.z, R, 2.7 * forte, 0, 0.12 + rnd() * 0.14, fora + (rnd() - 0.5) * 0.5);
+          // coisa fina num círculo largo: os irmãos menores enchem o resto, tombados pra fora. O tamanho do perigo é o que se vê
+          if (cobre < R * 0.62 && R > 0.9 && !SO_UM.has(id)) { const n = Math.min(9, Math.max(4, Math.round((2 * PI * R * 0.68) / Math.max(0.75, cobre * 1.5)))), g = rnd() * 6; for (let i = 0; i < n; i++) { const a = g + ((i + (rnd() - 0.5) * 0.5) / n) * 2 * PI, d = R * (0.62 + rnd() * 0.16); em(p.x + sin(a) * d, p.z + cos(a) * d, R * 0.5, 2.7 * forte * (0.42 + rnd() * 0.26) * (cos(a) > 0.4 ? 0.8 : 1), 0.05 + rnd() * 0.05, 0.3 + rnd() * 0.16, a); } }
+        }
+        if (!tem("terra") && F.length <= 8) abre({ so: "risco", vel: 20 });
         for (const p of P(8)) this.poeira(new THREE.Vector3(p.x, 0, p.z), p.r);
       } else if (k === "voa") {
         // uma coisa grande, da mão dele até o fim do golpe; no leque, três
@@ -269,7 +285,7 @@ export class GolpesFx {
       } else if (k === "onda") {
         for (const p of P(9, 1.4)) { const at = new THREE.Vector3(p.x, 0, p.z); V.ring(at, p.r * 1.25, 0.5, c, 0.3), this.burst(at, c, 12, 5.4, 1.2, 8), this.poeira(at, p.r, "#c4e2f0", c); }
       } else if (k === "terra") {
-        abre();
+        abre(tem("sobe", "cai:", "joga:") ? { so: "risco" } : {});
         for (const f of poucos(F, 6)) f.k === "faixa" ? pontos(f, 1.4).forEach((p) => this.poeira(new THREE.Vector3(p.x, 0, p.z), p.r)) : this.poeira(meio(f), Math.min(3, f.r1 * 0.8));
       } else if (k === "raio") {
         for (const p of P(7, 1.5)) { const at = new THREE.Vector3(p.x, 0, p.z); for (const e of [0, 0.16]) V.zap([new THREE.Vector3(p.x + 1.2 - e, 8, p.z - 0.8), new THREE.Vector3(p.x - 0.55 + e, 5, p.z), new THREE.Vector3(p.x + 0.45, 2.4, p.z), at], c, 0.38); V.ring(at, p.r * 1.3, 0.3, c, 0.3), this.burst(at, c, 8, 4.4, 2, 7); }
@@ -349,8 +365,8 @@ export class GolpesFx {
         for (let i = 0; i < 3; i++) setTimeout(() => (V.ring(from, Math.max(4.5, alcance), 0.7, c, 0.6, 1.6 - i * 0.5), V.ring(from, Math.max(3.4, alcance * 0.75), 0.6, "#ffffff", 0.4, 0.2)), i * 170);
       }
     }
-    // o que caiu do céu afunda o chão
-    if (tem("cai:", "joga:") && !tem("terra") && !cheio) for (const p of P(8, 1.3)) this.rompe({ k: "arco", x: p.x, z: p.z, r0: 0, r1: p.r * 1.25, a: 0, ha: PI }, { alto: 0.62 }), this.poeira(new THREE.Vector3(p.x, 0, p.z), p.r * 1.2);
+    // o que caiu do céu levanta pó (o piso em volta já abriu com ele: `enraiza`)
+    if (tem("cai:", "joga:") && !cheio) for (const p of P(8, 1.3)) this.poeira(new THREE.Vector3(p.x, 0, p.z), p.r * 1.2);
     V.light(from.clone().setY(1.4), c, 4, 0.35, 7);
   }
   // bicho comum, sem receita própria: a mesma ideia, mais simples
@@ -412,7 +428,7 @@ export class GolpesFx {
     }
   }
   update(dt: number) {
-    this.fio(dt), this.correntes(dt), this.terra.update(dt);
+    this.enraiza(), this.fio(dt), this.correntes(dt), this.terra.update(dt);
     if (this.lotado()) this.baixa();
     for (const o of [...this.list]) {
       o.t += dt;
@@ -429,7 +445,7 @@ export class GolpesFx {
         // cai do alto acelerando, crava torto e fica um instante; depois afunda no chão
         const Q = o.from ? VOO : QUEDA, f = Math.min(1, o.t / Q), h = medidaAlta(o);
         const soco = o.t < Q ? 0 : Math.max(0, 1 - (o.t - Q) / 0.16);
-        m.position.set(o.at.x, 9 * (1 - f * f) - h * 0.09 * f - Math.max(0, (k - 0.72) / 0.28) ** 2 * (h + 0.3), o.at.z);
+        m.position.set(o.at.x, 9 * (1 - f * f) - (h * 0.09 + 0.05) * f - Math.max(0, (k - 0.72) / 0.28) ** 2 * (h + 0.3), o.at.z);
         m.rotation.set(o.tomba * (0.25 + f * 0.5), o.rot, (1 - f) * 0.7 + o.tomba * 0.5 * f);
         m.scale.set(o.s.x * (1 + soco * 0.12), o.s.y * (1 - soco * 0.16), o.s.z * (1 + soco * 0.12));
         if (o.from && f < 1) {
@@ -446,7 +462,7 @@ export class GolpesFx {
         if (rnd() < dt * 40) this.vfx.puff({ pos: p.clone().setY(0.2), vel: new THREE.Vector3((rnd() - 0.5) * 2, 0.8, (rnd() - 0.5) * 2), color: "#b9a68a", color2: "#6f6251", life: 0.5, size: 13, drag: 3, fumo: true });
       } else if (o.mode === "sobe") {
         const u = Math.min(1, o.t / 0.11), over = u < 1 ? u * u * 1.16 : 1 + 0.16 * Math.max(0, 1 - (o.t - 0.11) / 0.14), d = k > 0.7 ? (k - 0.7) / 0.3 : 0;
-        m.position.set(o.at.x, -d * d * (medidaAlta(o) + 0.2), o.at.z);
+        m.position.set(o.at.x, -FUNDO - pesada(o) * Math.abs(sin(o.tomba)) - d * d * (medidaAlta(o) + 0.2), o.at.z);
         m.rotation.set(o.tomba, o.rot, 0, "YXZ"), m.scale.y *= Math.max(0.05, over);
       } else {
         const reto = o.m.userData.reto as number | undefined;
@@ -461,7 +477,7 @@ export class GolpesFx {
     for (const o of this.list) this.scene.remove(o.m);
     for (const o of [...this.laco, ...(this.roda ? [this.roda] : [])]) o.m.forEach((q) => this.scene.remove(q));
     this.laco = [], this.roda = null;
-    this.list = [], this.terra.clear();
+    this.list = [], this.pes = [], this.terra.clear();
     for (const o of this.fios) this.scene.remove(o.m), o.m.geometry.dispose(), o.m.material.dispose();
     this.fios = [];
   }
@@ -470,4 +486,7 @@ const RETO: Record<string, number> = { punhal: 1, virote: 1, talher: 1, lanca: 1
 const QUEDA = 0.36; // segundos caindo
 const PORTE: Record<string, number> = { bala: 0.4, lingote: 0.5, femur: 0.8, rede: 0.95 }; // arremesso menor (ou maior) que o normal
 const VOO = 0.5; // segundos da mão até o chão
+const SO_UM = new Set(["ovo", "armadilha", "paves", "tentaculo", "brasao"]); // peça única: não se repete em volta
+const FUNDO = 0.05; // tudo que brota nasce um palmo enterrado
+const pesada = (o: Obj) => { const g = o.m.geometry; if (!g.boundingBox) g.computeBoundingBox(); return Math.max(g.boundingBox!.max.z * o.s.z, 0) * 0.8; }; // da base até a beira que o tombo levanta
 const medidaAlta = (o: Obj) => { const g = o.m.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox!.max.y * o.s.y; };
