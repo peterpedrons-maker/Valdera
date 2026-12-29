@@ -4,6 +4,7 @@ import { DK, E, IV, PI, abs, both, copa, cos, dado, entre, folha, max, min, mist
 import { mais } from "./chefes-feras";
 import { thing } from "./coisas";
 import { biped, curva, loin, ogre, type BipO, type Tronco } from "./gigantes";
+import { sm } from "./gestos4";
 import { tubo } from "./goblins";
 
 // Corpos da Floresta Funda (sim/data/floresta.ts). Tudo por contorno (forma.ts): casca com sulco de verdade, raiz no lugar do pé,
@@ -181,7 +182,9 @@ const sombra = (): Def => { const c = "#3d3760", d = "#211d38", l = "#7a70b4", o
     paint(forma([[-0.075, 1.075, 0.2, 0.006, 0.006, 0.006], [0, 1.045, 0.24, 0.03, 0.03, 0.026], [0.075, 1.075, 0.2, 0.006, 0.006, 0.006]], "#120e22") as unknown as Prim), ...[-0.045, -0.02, 0.008, 0.034].map((x, i) => cone([x, 1.068 - abs(x) * 0.2, 0.238], [x * 0.9, 1.036 + (i % 2) * 0.006, 0.246], 0.007, 0.001, l, 0.001)),
     // ainda tem o contorno da copa que ela fazia
     ...both((s) => [...galho([0.05 * s, 1.32, 0], [0.27 * s, 1.62, -0.1], 0.03, 1, r, P), ...galho([0.1 * s, 0.98, -0.1], [0.38 * s, 1.22, -0.28], 0.032, 1, r, P)]),
-  ], "flutua", { cy: 0.62, top: 1.45, mole: true, scale: 1.3, voxel: 0.016, alpha: 0.94, more: [braco(1), braco(-1)], extra: ({ t, B, run }, w, h) => { for (const [i, s] of [[1, 1], [2, -1]] as const) E(B[i], 0.12 * sin(t * 1.7 + i) - 1.5 * w - 0.5 * h + 0.5 * run, -0.5 * h * s, 0.08 * sin(t * 1.3 + i) + 0.5 * w * s); } });
+  ], "flutua", { cy: 0.62, top: 1.45, mole: true, scale: 1.3, voxel: 0.016, alpha: 0.94, more: [braco(1), braco(-1)], extra: ({ t, B, run, st, s: seg, root, J }, w, h) => {
+    // sombra não cai: estica um susto, desaba reta e se espalha no chão, que é o que ela sempre foi
+    if (st === "dead") { const q = seg ?? 0, a = sm(q / 0.16) * (1 - sm((q - 0.16) / 0.12)), e = sm((q - 0.2) / 0.6); root.position.set(0, -0.62 * 1.3 * e * 0.98, 0), B[0].scale.set(1 - 0.15 * a + 1.05 * e, 1 + 0.25 * a - 0.93 * e, 1 - 0.15 * a + 1.05 * e), E(B[0], 0, 0.5 * e, 0); if (J) E(B[J.c1], -0.2 * a, 0, 0), E(B[J.c2], -0.3 * a, 0, 0); for (const [i, s] of [[1, 1], [2, -1]] as const) E(B[i], -1.6 * a, 0, (0.4 * a + 0.9 * e) * s); return; } for (const [i, s] of [[1, 1], [2, -1]] as const) E(B[i], 0.12 * sin(t * 1.7 + i) - 1.5 * w - 0.5 * h + 0.5 * run, -0.5 * h * s, 0.08 * sin(t * 1.3 + i) + 0.5 * w * s); } });
 };
 
 // ================================================================= O Galhada: a primeira

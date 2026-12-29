@@ -380,20 +380,23 @@ Do bicho comum ao chefe, só criatura.
 - **A Broca**: *Os mineiros soltaram, ninguém prendeu.* Golpes: Perfurar · Debaixo de você · Desmoronamento; depois da virada, **Vibração**.
   Mecânica própria: a frente não deixa passar nada, e a alavanca de parada está nas costas.
 
-### Floresta Funda (32–40)
+### Floresta Funda ✅ (32–40)
+
+Corpos em `src/game/bichos/floresta.ts`, todos por contorno. Nenhum bicho de verdade.
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
-| Galhudo (homem-árvore magro, de galhada seca) | Bípede | Galhada em leque |
-| Troll da Raiz | Bípede | Fúria com pouca vida |
-| Tronco Vivo | Planta | Raiz que prende em volta |
-| Vigia de Pedra (cabeça que flutua, três olhos) | Flutua | Encara: você fica lento |
-| Lodo de Musgo | Massa | Cura encostado em árvore |
-| Sombra do Mato (só os olhos aparecem) | Espírito | Invisível até atacar |
+| Galhudo | Homem-árvore magro, de galhada seca e peito oco | Galhada em leque |
+| Lodo de Musgo | Massa que engoliu pedra, cogumelo e uma estaca | Abraço molhado em volta: deixa lento. Encostado em árvore, se cura |
+| Vigia de Pedra | Marco que flutua, três olhos, lascas em volta | Encara (lento) e olhar reto, em linha |
+| Sombra do Mato | Vulto com o contorno da copa que ela fazia | Invisível até atacar; pula no escuro. Morre se espalhando no chão |
+| Troll da Raiz | Troll com raiz crescida no corpo | Patada larga e torrão de longe; fúria com pouca vida |
+| Tronco Vivo | Tronco largo, com a cara nele e a copa em cima | Raiz que prende em volta |
 
 **Raros:** Musgo-Velho; A Dama da Raiz. **Chefe do mapa:** O Galhada.
 
-- **O Galhada**: *A floresta de pé.* Golpes: Investida · Raízes · Florada; depois da virada, **O ciclo**.
+- **O Galhada**: *O que levantou primeiro.* Golpes: Tronco · Abre caminho · Raízes · Galho comprido · Florada; depois da virada, **As quatro
+  estações**. Fúrias: a raiz que estoura onde você pisa, e o vendaval de outono, que varre a clareira.
 
 ### Salinas Mortas (36–44)
 

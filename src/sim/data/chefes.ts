@@ -81,7 +81,7 @@ const L: Row[] = [
     g("chicote", "Galho comprido", "leque", 0.85, 1.1, "vento folhas", "#e0d8a0", { r: 7, again: 1, fx: dot("sangue", 0.5, 4) }),
     g("florada", "Florada", "chuva", 1.05, 1, "petalas folhas", "#ffb0d0", { wave: [7, 0.32], pool: ["veneno", 3], every: D2 }),
     g("ciclo", "As quatro estações", "anel", 1.1, 1.3, "sobe:raiz petalas", "#ffc8dc", { r: 8, wave: [4, 0.5], every: D2, f: FASE2 }),
-  ], ph: [{ at: 0.62, say: "Eu ouvi ela cair. Levou três dias pra chegar aqui.", rage: 12, call: ["galhudo", 2] }, { at: 0.3, say: "Pode medir. Eu fico parado.", rage: 30 }], t: { moss: 0.004 }, o: { hp: 17, radius: 0.95 } },
+  ], ph: [{ at: 0.62, say: "Eu ouvi ela cair. Levou três dias pra chegar aqui.", rage: 12, call: ["galhudo", 2] }, { at: 0.3, say: "Pode medir. Eu fico parado.", rage: 30 }], t: { moss: 0.004 }, o: { hp: 17, radius: 0.95, tesouro: ["galhada", "-"] } },
   { id: "rainha-sal", name: "A Rainha do Sal", title: "Tudo que toca, seca", map: "Salinas Mortas", lv: 44, a: "forte", mv: [
     g("ferrao", "Ferrão", "linha", 0.6, 1.2, "sobe:sal", "#ff8aa8", { r: 4, again: 2, every: D1, fx: dot("veneno", 1, 6) }),
     g("cristal", "Prisão de sal", "gaiola", 1, 1, "sobe:sal", "#ffd8e4", { then: { id: "pincas", name: "Pinçada", s: "area", w: 1, p: 1.4, v: "sobe:sal", c: "#ffd8e4", r: 9, every: [0, 0] } }),

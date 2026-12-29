@@ -179,7 +179,7 @@ comum, cada arma de masmorra tem um oitavo da chance de uma peça comum, e cada 
 | 34 | **da Cordoaria** | Casulos do Breu | Aço claro em forma de lançadeira, chifre de cervo, fio de aranha enrolado, guizo com feltro vermelho | +10% dano crítico | Esquiva |
 | 35 | **da Tecelã** | A Tecelã | Fina e roxa, com patas de aranha e seda | +4% velocidade de ataque | Esquiva |
 | 40 | **do Castelo** | Castelo dos Desertores | Esmalte branco, ouro e coroa | +2% taxa crítica | Bloqueio |
-| 40 | **do Galhada** | O Galhada | Osso, chifre, musgo e seiva | Vida e regeneração | Vida e regeneração |
+| 40 | **do Galhada** ✅ | O Galhada | Osso, chifre, musgo e seiva | Vida e regeneração | Vida e regeneração |
 | 45 | **de Ferrovale** ✅ | Poços de Ferrovale | Blocos, rebites, cobre e engrenagem | +4,5% penetração | Defesa |
 
 **Contra o azar:** todo chefe derruba uma **Marca do Chefe**, sempre. Juntando bastante, dá pra trocar pela peça que falta.
@@ -252,6 +252,8 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Tabuado** ✅ | Brejo Fundo, no sudeste | Vilarejo | Estalagem (Doralice), poção (Domício), missões, canoa (Zenóbio) | Forja, depósito, runas |
 | **Bocaferro** ✅ | Minas de Ferrovale | Cidade | Forja, botica, depósito, estalagem, grifo, carroça | Runas: na capital |
 | **Toco Aceso** ✅ | Minas de Ferrovale, no noroeste | Vilarejo de goblins | Sopa (Caldo), poção (Mofa), missões, carroça (Dois-Cartões) | Forja, depósito, runas |
+| **Marco Zero** ✅ | Floresta Funda, no sul | Cidade | Forja, botica, depósito, estalagem, oficina de marcos, grifo, carroça | Runas: na capital |
+| **Fala Baixa** ✅ | Floresta Funda, no nordeste | Vilarejo | Estalagem (Cecé), sementes e poção (Jacira), missões, carroça (Aristeu) | Forja, depósito, runas |
 | **Seara** ✅ | Campos de Altamonte, no noroeste | Vilarejo | Estalagem (Mafalda), poção (Zacarias), missões, carroça (Domingas) | Forja, depósito, runas |
 
 **Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
@@ -637,6 +639,48 @@ Fagulha, Dois-Cartões e a menina Migalha). Chega-se a pé pela **Barreira**, no
 a **Boca dos Poços**, no norte, onde a grade foi erguida e escorada com um barril: por baixo dela se desce aos **Poços de Ferrovale**. Do meio pra cima o chão é queimado. Vermelho de tijolo e
 latão são da Liga; verde e amarelo, dos goblins.
 
+| | Floresta Funda | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Estaca Um | 32–33 | 1 × Galhudo | Experiência |
+| 2 | Poço Verde | 32–33 | 1 × Lodo de Musgo | o dobro de chance de poção |
+| 3 | A Que Foi Embora | 32–34 | 2 × Galhudo | +60% de ouro |
+| 4 | Acampamento dos Medidores | 33–34 | 1 × Vigia de Pedra | +80% de chance de pedra de refino |
+| 5 | Cerca Sem Lado | 33–34 | 2 × Lodo de Musgo | o dobro de chance de poção |
+| 6 | Sombra Sem Árvore | 33–34 | 1 × Sombra do Mato | o dobro de chance de essência |
+| 7 | Tronco Deitado | 33–35 | 2 × Galhudo, 1 × Lodo de Musgo | Experiência |
+| 8 | Fila de Marcos | 34–35 | 2 × Vigia de Pedra | +80% de chance de pedra de refino |
+| 9 | Cova do Troll | 34–35 | 1 × Troll da Raiz | +60% de chance de equipamento |
+| 10 | Serra Esquecida | 34–35 | 1 × Tronco Vivo | +60% de chance de equipamento |
+| 11 | Olho d'Água | 34–36 | 3 × Lodo de Musgo | o dobro de chance de poção |
+| 12 | Ninho de Galho | 35–36 | 3 × Galhudo | Experiência |
+| 13 | Biombo | 35–36 | 2 × Sombra do Mato | o dobro de chance de essência |
+| 14 | Torre de Medir | 35–36 | 1 × Vigia de Pedra, 2 × Galhudo | +60% de ouro |
+| 15 | Toca Dupla | 35–37 | 1 × Troll da Raiz, 1 × Lodo de Musgo | +60% de chance de equipamento |
+| 16 | Roda dos Troncos | 36–37 | 1 × Tronco Vivo, 1 × Galhudo | Experiência |
+| 17 | Rastro de Raiz | 36–37 | 2 × Sombra do Mato, 1 × Vigia de Pedra | +60% de ouro |
+| 18 | Mesa de Pedra | 36–38 | 2 × Troll da Raiz | +60% de chance de equipamento |
+| 19 | Jardim de Musgo | 36–38 | 3 × Lodo de Musgo | o dobro de chance de poção |
+| 20 | Capão dos Suspiros | 37–38 | 3 × Sombra do Mato | o dobro de chance de essência |
+| 21 | Marco Trinta | 37–38 | 3 × Vigia de Pedra | +80% de chance de pedra de refino |
+| 22 | Raiz-Ponte | 37–39 | 2 × Tronco Vivo | Experiência |
+| 23 | Berçário | 38–39 | 2 × Galhudo, 1 × Tronco Vivo | o dobro de chance de essência |
+| 24 | Casa da Agrimensora | 38–39 | 2 × Sombra do Mato, 1 × Vigia de Pedra | +60% de ouro |
+| 25 | Goela | 38–40 | 1 × Troll da Raiz, 1 × Tronco Vivo | +60% de chance de equipamento |
+| 26 | A Que Levantou Primeiro | 39–40 | 2 × Tronco Vivo, 1 × Vigia de Pedra | +60% de chance de equipamento |
+
+**A história da Floresta Funda.** É mapa de **criatura**, e bicho de verdade não tem nenhum: gente, só na cidade e no vilarejo. A Coroa queria a
+madeira daqui e mandou trinta medidores, com trinta marcos de pedra, corrente e livro. No quarto dia os marcos amanheceram noutro lugar, e alguém
+reparou que tinham olho. Foi na semana em que os lenhadores do Breu derrubaram o Pinheiro-Mãe: o barulho levou três dias pra chegar, de raiz em
+raiz. A floresta escutou até o fim. Aí levantou, e foi andar. Ficou a **cova** onde cada árvore morava (troll gosta de cova pronta), e em alguns
+lugares a árvore foi e a **sombra** ficou. Dos trinta marcos, um só nunca saiu do lugar, e em volta dele os medidores montaram casa: a capital é
+**Marco Zero** (o medidor-mor Leopoldo, que entrega um mapa por ano, certo no dia; a guarda Severa; o ferreiro Heraldo, cuja serra anda por aí
+dentro de um tronco; o boticário Eustáquio; a estalajadeira Generosa; Gaudêncio, que talha marco e não sabe fazer olho; Ambrósio no depósito;
+grifo com Tomázia; carroça com Nicanor; e o menino Tico). O vilarejo é **Fala Baixa**, em volta da **avó**, a única velha que não levantou: ali
+se sussurra, se anda descalço e se planta uma pra cada uma que caiu (o semeador Silvério, Jacira das sementes, Cecé, que escreve em vez de
+falar, e o carroceiro Aristeu). No norte, numa clareira cor-de-rosa que nenhum mapa mostra, está **O Galhada**: o que levantou primeiro.
+Chega-se a pé pelo norte da **Mata do Breu**. Vermelho é dos medidores (trapo, estaca, número); o resto é da floresta. No mato corre a
+**mudinha**, a muda que já aprendeu a andar.
+
 ### A lista
 
 Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
@@ -652,7 +696,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Brejo Fundo ✅ | Continente | 28–36 | Sapo-Boi, Sanguessuga, Lagarto do Brejo e mais 3 |
 | Campos de Altamonte ✅ | Continente | 30–38 | Desertor, Cavaleiro Desertor, Mastim de Guerra e mais 3 |
 | Minas de Ferrovale ✅ | Continente | 40–48 | Goblin de Turno, Goblin Feitor, Filhote de Escória e mais 7 |
-| Floresta Funda | Continente | 32–40 | Galhudo, Troll da Raiz, Tronco Vivo e mais 3 |
+| Floresta Funda ✅ | Continente | 32–40 | Galhudo, Troll da Raiz, Tronco Vivo e mais 3 |
 | Salinas Mortas | Continente | 36–44 | Ferrão de Sal, Diabrete Seco, Carpideira e mais 3 |
 | Subida do Passo | Continente | 40–48 | Ogro da Serra, Garra-Branca, Goblin da Neve e mais 3 |
 | Garganta dos Saqueadores | Continente | 42–50 | Saqueador, Lanceiro Saqueador, Serpe de Areia e mais 3 |
