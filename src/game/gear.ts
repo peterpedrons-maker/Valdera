@@ -9,6 +9,7 @@ import "./trajes-feitos";
 import "./trajes-clerigo";
 import "./trajes-bardo";
 import "./trajes-ladino";
+import "./trajes-forte";
 import { LR, P, capeCloth, panelCloth, restHead, skirtCloth, sculptBoth, skin, skinGroups, type CapeStyle, type Geo, type MainWeapon, type WeaponId } from "./rig";
 import { box, carve, charTex, cone, ell, field, markShiny, mirrorPrim, paint, ring, sculpt, SCULPT_LOD, type Prim, type Saia, type Spread } from "./sculpt";
 
