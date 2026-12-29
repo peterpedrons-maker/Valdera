@@ -1,0 +1,25 @@
+name: Servidor no Windows
+
+# O pacote do dono, num Windows de verdade. É chamado antes de cada publicação, que não acontece se falhar. Os ramos `servidor-*` rodam só isto.
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ["conserto-*", "servidor-*"]
+
+jobs:
+  # o servidor vai morar num Windows: abre o pacote pelo arquivo de dois cliques, derruba, atualiza e estraga
+  servidor:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --no-warnings tools/confere-vigia.mjs
+        env:
+          CMD: "1"
+      - run: node --no-warnings tools/servidor.mjs --confere

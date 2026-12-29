@@ -10,8 +10,9 @@ import { join, resolve } from "node:path";
 import { WebSocket } from "ws";
 const pelo = process.env.CMD === "1", T = mkdtempSync(join(tmpdir(), "vigia ção ")), pac = join(T, "pac"), dorme = (ms) => new Promise((r) => setTimeout(r, ms)), PS = 18790, PP = 18787, SP = 18791, CH = "prova-chave", ORI = `http://127.0.0.1:${SP}`;
 execFileSync(process.execPath, ["tools/pacote.mjs", pac], { env: { ...process.env, SITE: `${ORI}/`, ORIGENS: ORI }, stdio: "inherit" });
-if (process.platform === "win32") execFileSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath '${join(pac, "aurem-servidor.zip")}' -DestinationPath '${T}'`]); else execFileSync("unzip", ["-q", join(pac, "aurem-servidor.zip"), "-d", T]);
+if (process.platform === "win32") execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory('${join(pac, "aurem-servidor.zip")}', '${T}')`], { stdio: "inherit" }); else execFileSync("unzip", ["-q", join(pac, "aurem-servidor.zip"), "-d", T]);
 const raiz = join(T, "Aurem Servidor"), site = {}, le = (n) => readFileSync(join(pac, n)); for (const n of ["versao.json", "servidor.mjs", "chao.gz", "vigia.mjs"]) site[n] = le(n);
+assert.ok(existsSync(join(raiz, "Aurem Servidor.cmd")), "o zip não abriu direito");
 const h = (b) => createHash("sha256").update(b).digest("hex"), publica = (troca, protocolo, mente) => { const q = JSON.parse(le("versao.json")); for (const [n, b] of Object.entries(troca)) (site[n] = b), (q.arquivos[n] = { sha256: h(mente ? Buffer.concat([b, b]) : b), bytes: b.length }); q.versao = h(Object.values(q.arquivos).map((a) => a.sha256).join()).slice(0, 12); if (protocolo) q.protocolo = protocolo; site["versao.json"] = Buffer.from(JSON.stringify(q)); return q.versao; };
 const http = createServer((r, s) => { const b = site[r.url.split("?")[0].replace("/servidor/", "")]; s.writeHead(b ? 200 : 404).end(b); }).listen(SP, "127.0.0.1");
 const falso = join(T, "tailscale"), marca = join(T, "aberto"); // um tailscale de mentira: primeiro pede licença, depois abre
@@ -21,7 +22,7 @@ let v = null, saida = "", fechando = false, voltas = 0; const abreVigia = () => 
   v = pelo ? spawn("cmd", ["/c", "Aurem Servidor.cmd", "--quieto"], { cwd: raiz, env }) : spawn(process.execPath, ["--no-warnings", join(raiz, "programa", "vigia.mjs"), "--quieto"], { cwd: raiz, env });
   v.stdout.on("data", (d) => (saida += d)), v.stderr.on("data", (d) => (saida += d)); v.on("exit", (c) => { if (!fechando && c === 42) voltas++, abreVigia(); });
 };
-const est = async () => (await fetch(`http://127.0.0.1:${PS}/estado`, { headers: { "x-chave": CH } })).json(), pede = async (f, p = {}) => (await fetch(`http://127.0.0.1:${PS}/${f}`, { method: "POST", headers: { "x-chave": CH }, body: JSON.stringify(p) })).json();
+const est = async () => (await fetch(`http://127.0.0.1:${PS}/estado`, { headers: { "x-chave": CH }, signal: AbortSignal.timeout(8000) })).json(), pede = async (f, p = {}) => (await fetch(`http://127.0.0.1:${PS}/${f}`, { method: "POST", headers: { "x-chave": CH }, body: JSON.stringify(p), signal: AbortSignal.timeout(30000) })).json();
 const ate = async (oque, f, ms = 25000) => { const fim = Date.now() + ms; for (;;) { let r; try { r = await f(); } catch { /* reiniciando */ } if (r) return r; if (Date.now() > fim) throw new Error("esperou demais: " + oque + "\n" + saida.slice(-2500)); await dorme(120); } };
 let n = 0; const ok = async (nome, f) => { try { await f(); n++, console.log("ok", nome); } catch (e) { console.error("FALHOU:", nome); throw e; } };
 class Cli { l = []; constructor(protocolo = JSON.parse(le("versao.json")).protocolo) { this.s = new WebSocket(`ws://127.0.0.1:${PP}`, { origin: ORI }); this.s.on("message", (m) => this.l.push(JSON.parse(m))), this.s.on("error", () => {}), this.s.on("close", () => (this.fechou = true)); this.p = protocolo; }
