@@ -29,7 +29,7 @@ import type { ClassId, Primary } from "@/sim/types";
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
 const FOES = Object.values(MONSTERS).filter((t) => t.map || t.boss || ["ratazana", "morcego", "aranha", "esqueleto"].includes(t.id));
 const ART: Record<ClassId, string> = { guerreiro, paladino, cacador, barbaro, mago, clerigo, bardo, ladino };
-const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de ser vista", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar pra trás", bardo: "Quem faz a luta caber numa canção", ladino: "Quem já estava atrás de você" };
+const EPITHET: Record<ClassId, string> = { guerreiro: "Quem bate primeiro e mais forte", paladino: "Quem fica de pé quando os outros caem", cacador: "Quem acerta antes de aparecer", barbaro: "Quem ri quando a coisa fica feia", mago: "Quem apaga o bando inteiro de uma vez", clerigo: "Quem não deixa ninguém ficar pra trás", bardo: "Quem faz a luta caber numa canção", ladino: "Quem já estava atrás de você" };
 
 // fagulhas da forja subindo na frente da vila
 function Embers() {
@@ -139,9 +139,11 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
   const [sure, setSure] = useState(false);
   // a aparência fica guardada por classe: dar uma olhada noutra não perde o que se montou
   const [caras, setCaras] = useState<Partial<Record<ClassId, Aparencia>>>({}), [aba, setAba] = useState<"classe" | "cara">("classe"), [muda, setMuda] = useState<Aparencia | null>(null);
-  const ap = caras[cls] ?? PADRAO[cls][cls === "cacador" ? 1 : 0], poeCara = (a: Aparencia) => setCaras((q) => ({ ...q, [cls]: a }));
+  // homem ou mulher vale pra todas as classes depois que a pessoa escolhe
+  const [fem, setFem] = useState<boolean | null>(null), caraDe = (c: ClassId) => caras[c] ?? PADRAO[c][(fem ?? c === "cacador") ? 1 : 0];
+  const ap = caraDe(cls), poeCara = (a: Aparencia) => setCaras((q) => ({ ...q, [cls]: a }));
   // trocou de corpo sem ter mexido em mais nada: vem a cara pensada pra ele
-  const troca = (a: Aparencia) => { const de = PADRAO[cls][ap.fem ? 1 : 0]; poeCara(a.fem !== ap.fem && JSON.stringify(ap) === JSON.stringify(de) ? PADRAO[cls][a.fem ? 1 : 0] : a); };
+  const troca = (a: Aparencia) => { const de = PADRAO[cls][ap.fem ? 1 : 0]; if (a.fem !== ap.fem) setFem(a.fem), setCaras((q) => Object.fromEntries(Object.entries(q).filter(([, v]) => v.fem === a.fem))); poeCara(a.fem !== ap.fem && JSON.stringify(ap) === JSON.stringify(de) ? PADRAO[cls][a.fem ? 1 : 0] : a); };
   const inst = useInstalacao();
   const ok = name.trim().length >= 3;
   const go = (d: CharacterData) => {
@@ -283,7 +285,7 @@ export default function Start({ onStart }: { onStart: (d: CharacterData) => void
                   <span className="face">
                     <img src={ART[c]} alt="" className={c} />
                   </span>
-                  <span>{nomeClasse(c, caras[c])}</span>
+                  <span>{nomeClasse(c, caraDe(c))}</span>
                 </button>
               ))}
             </div>

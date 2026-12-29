@@ -21,23 +21,30 @@ export function Boneco({ d, perto, reserva }: { d: Vista; perto: boolean; reserv
       last = t;
       if (h < 40) return;
       zoom.current += ((alvo.current ? 1 : 0) - zoom.current) * Math.min(1, dt * 7);
+      D.hero.quieto = alvo.current;
       const z = zoom.current;
-      D.draw(c.current, yaw.current, dt, { w, h, y: 0.99 + 0.56 * z, alto: 2.24 - 1.46 * z });
+      D.draw(c.current, yaw.current, dt, { w, h, y: 0.99 + 0.52 * z, alto: 2.24 - 1.26 * z });
     };
     raf = requestAnimationFrame(loop);
     return () => (cancelAnimationFrame(raf), D.dispose(), void (doll.current = null));
   }, []);
-  const chave = JSON.stringify([d.cls, d.ap, d.equip]);
+  // de perto é a hora de escolher cabelo: sem elmo
+  const chave = JSON.stringify([d.cls, d.ap, d.equip, perto]);
   useEffect(() => {
-    const t = trajeDe(d), D = doll.current;
-    D?.hero.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, false, () => setPronto(true));
+    const { head, ...resto } = d.equip, t = trajeDe({ ...d, equip: perto ? resto : d.equip }), D = doll.current;
+    if (!D) return;
+    // clicou várias vezes seguidas: esculpe só a última escolha
+    const faz = () => D.hero.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, false, () => setPronto(true));
+    if (!D.hero.ready) return faz();
+    const q = setTimeout(faz, 90);
+    return () => clearTimeout(q);
   }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
   const gira = (e: PE) => {
     const x0 = e.clientX, y0 = yaw.current, move = (q: PointerEvent) => (yaw.current = y0 + (q.clientX - x0) * 0.012), up = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up));
     window.addEventListener("pointermove", move), window.addEventListener("pointerup", up);
   };
   return (
-    <div className={`boneco${pronto && !falhou ? " pronto" : ""}`}>
+    <div className={`boneco${pronto && !falhou ? " pronto" : ""}${perto ? " perto" : ""}`}>
       {(!pronto || falhou) && <img src={reserva} alt="" />}
       {!falhou && <canvas ref={c} onPointerDown={gira} aria-label="Seu personagem: arraste pra girar" />}
     </div>

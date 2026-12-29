@@ -131,22 +131,23 @@ markShiny(0.5, BRONZE.d, STEEL.d, HOLY.d, BRONZE.goldD, STEEL.goldD, HOLY.goldD,
 function baseBody(c: Ctx) {
   const { a, fem } = c;
   const nu = a.shirt === a.skin, sh = a.shirt, shD = nu ? sh : shade(sh, 0.78), pt = a.pants;
+  const tr = nu && fem ? "#6b4a30" : sh; // tronco: mulher sempre de colete, também nas peças de braço nu e peito aberto
   c.pelvis.push(ell(P("hips", 0, -0.02), [fem ? 0.158 : 0.146, 0.1, 0.115], pt, 0.05), ell(P("hips", 0, 0.03), [fem ? 0.132 : 0.136, 0.05, 0.108], pt, 0.04));
   c.torso.push(
-    ell(P("hips", 0, 0.055), [fem ? 0.124 : 0.132, 0.05, 0.106], sh, 0.03),
-    ell(P("spine", 0, 0.03, 0.005), [fem ? 0.106 : 0.124, 0.1, 0.1], sh, 0.07),
-    ell(P("spine2", 0, 0.04, 0.008), [fem ? 0.118 : 0.144, 0.09, 0.112], sh, 0.07),
-    ell(P("chest", 0, 0.055, 0.012), [fem ? 0.148 : 0.194, 0.115, 0.134], sh, 0.07),
-    ell(P("chest2", 0, 0.015, -0.002), [fem ? 0.158 : 0.212, 0.1, 0.132], sh, 0.07),
+    ell(P("hips", 0, 0.055), [fem ? 0.124 : 0.132, 0.05, 0.106], tr, 0.03),
+    ell(P("spine", 0, 0.03, 0.005), [fem ? 0.106 : 0.124, 0.1, 0.1], tr, 0.07),
+    ell(P("spine2", 0, 0.04, 0.008), [fem ? 0.118 : 0.144, 0.09, 0.112], tr, 0.07),
+    ell(P("chest", 0, 0.055, 0.012), [fem ? 0.148 : 0.194, 0.115, 0.134], tr, 0.07),
+    ell(P("chest2", 0, 0.015, -0.002), [fem ? 0.158 : 0.212, 0.1, 0.132], tr, 0.07),
     // trapézio: do pescoço ao ombro (mais baixo quando há peça fechada por cima, senão a camisa vaza na gola)
-    ...[1, -1].map((q) => (c.closed ? cone(P("neck", q * 0.025, -0.024, -0.02), P("chest2", q * 0.195, 0.062, -0.006), 0.044, 0.052, sh, 0.06) : cone(P("neck", q * 0.03, -0.008, -0.022), P("chest2", q * 0.2, 0.066, -0.006), fem ? 0.044 : 0.056, 0.056, sh, 0.07))),
+    ...[1, -1].map((q) => (c.closed ? cone(P("neck", q * 0.025, -0.024, -0.02), P("chest2", q * 0.195, 0.062, -0.006), 0.044, 0.052, tr, 0.06) : cone(P("neck", q * 0.03, -0.008, -0.022), P("chest2", q * 0.2, 0.066, -0.006), fem ? 0.044 : 0.056, 0.056, tr, 0.07))),
   );
-  if (fem) c.torso.push(ell(P("chest2", 0.056, -0.045, 0.075), [0.062, 0.058, 0.056], sh, 0.05), ell(P("chest2", -0.056, -0.045, 0.075), [0.062, 0.058, 0.056], sh, 0.05));
-  else c.torso.push(ell(P("chest2", 0.075, -0.025, 0.084), [0.086, 0.06, 0.046], sh, 0.06), ell(P("chest2", -0.075, -0.025, 0.084), [0.086, 0.06, 0.046], sh, 0.06));
+  if (fem) c.torso.push(ell(P("chest2", 0.056, -0.045, 0.075), [0.062, 0.058, 0.056], tr, 0.05), ell(P("chest2", -0.056, -0.045, 0.075), [0.062, 0.058, 0.056], tr, 0.05));
+  else c.torso.push(ell(P("chest2", 0.075, -0.025, 0.084), [0.086, 0.06, 0.046], tr, 0.06), ell(P("chest2", -0.075, -0.025, 0.084), [0.086, 0.06, 0.046], tr, 0.06));
   c.torso.push(
     cone(P("neck", 0, -0.05), P("neck2", 0, 0.05, 0.006), fem ? 0.049 : 0.069, fem ? 0.045 : 0.064, a.skin, 0.035),
     ...(c.closed ? [] : [paint(ell(P("chest2", 0, 0.115, 0.095), [0.05, 0.06, 0.09], a.skin))]),
-    ...(nu ? [] : [ring(P("neck", 0, -0.034, -0.004), 0.073, 0.014, shD, 0.008, { sz: 1.02 })]),
+    ...(nu && fem ? [ring(P("spine", 0, -0.02), 0.112, 0.012, shade(tr, 0.7), 0.006, { sz: 0.92 })] : nu ? [] : [ring(P("neck", 0, -0.034, -0.004), 0.073, 0.014, shD, 0.008, { sz: 1.02 })]),
   );
   // braço: ombro redondo, manga arregaçada com dobra grossa, antebraço em gota
   const ak = fem ? 0.82 : 1;
@@ -260,21 +261,21 @@ function buildHead(c: Ctx) {
   const s = a.skin;
   const H = (x: number, y: number, z: number) => P("head", x, y, z);
   const f = fem ? 0.95 : 1, R = a.rosto ?? 0;
-  // formas de rosto: queixo (largura, altura), bochecha e nariz (largura, comprimento)
-  const [qx, qy, bo, nx, ny] = [[1, 1, 1, 1, 1], [0.78, 1.06, 0.86, 0.78, 1], [1.2, 0.98, 1.16, 1.3, 0.95], [1.02, 1.16, 0.74, 1.02, 1.32]][R] ?? [1, 1, 1, 1, 1];
+  // formas de rosto: queixo (largura, altura), bochecha, nariz (largura, comprimento) e a massa do rosto (largura, altura, o quanto desce)
+  const [qx, qy, bo, nx, ny, mx, my, md] = [[1, 1, 1, 1, 1, 1, 1, 0], [0.62, 1.1, 0.8, 0.72, 1, 0.86, 1.1, 0.008], [1.5, 1.05, 1.3, 1.45, 0.95, 1.14, 0.97, 0], [1.22, 1.3, 0.8, 1.1, 1.55, 0.93, 1.06, 0.012]][R] ?? [1, 1, 1, 1, 1, 1, 1, 0];
   // cabeça de desenho animado: crânio redondo, bochecha cheia, queixo marcado, nariz de uma
   // forma só; o resto (olho, sobrancelha, boca) é pintura
   c.head.push(
     ell(H(0, 0.165, -0.01), [0.11 * f, 0.114, 0.122], s, 0.03),
-    ell(H(0, 0.1, 0.02), [(fem ? 0.09 : 0.094) * f, 0.096, 0.094], s, 0.05),
-    fem ? ell(H(0, 0.04, 0.048), [0.046 * qx, 0.034 * qy, 0.05], s, 0.06) : box(H(0, 0.042, 0.034), [(a.beard === "none" ? 0.062 : 0.069) * qx, 0.036 * qy, 0.058], s, 0.034, [0.12, 0, 0], 0.05),
-    ell(H(0, 0.016, 0.082), fem ? [0.018, 0.015, 0.016] : [0.034, 0.022, 0.022], s, 0.04),
+    ell(H(0, 0.1 - md * 0.5, 0.02), [(fem ? 0.09 : 0.094) * f * mx, 0.096 * my, 0.094], s, 0.05),
+    fem ? ell(H(0, 0.04 - md, 0.048), [0.046 * qx, 0.034 * qy, 0.05], s, 0.06) : box(H(0, 0.042 - md, 0.034), [(a.beard === "none" ? 0.062 : 0.069) * qx, 0.036 * qy, 0.058], s, 0.034, [0.12, 0, 0], 0.05),
+    ell(H(0, 0.016 - md, 0.082), fem ? [0.018, 0.015, 0.016] : [0.034, 0.022, 0.022], s, 0.04),
     cone(H(0, fem ? 0.12 : 0.132, 0.108), H(0, 0.093, fem ? 0.127 : 0.134), (fem ? 0.008 : 0.01) * nx, (fem ? 0.009 : 0.0165) * nx, s, 0.022),
     ell(H(0, 0.088, fem ? 0.126 : 0.132), [(fem ? 0.0125 : 0.0225) * nx, fem ? 0.0105 : 0.0155, (fem ? 0.012 : 0.0145) * ny], s, 0.014),
   );
   for (const q of [1, -1])
     c.head.push(
-      ell(H(q * 0.056 * f * (0.9 + 0.1 * bo), R === 3 ? 0.096 : 0.086, 0.07), [0.032 * bo, R === 3 ? 0.017 : 0.026, 0.03], s, R === 3 ? 0.024 : 0.045),
+      ell(H(q * 0.056 * f * (0.9 + 0.1 * bo), R === 3 ? 0.096 : 0.086, 0.07), [0.032 * bo, R === 3 ? 0.016 : 0.026, R === 3 ? 0.036 : 0.03], s, R === 3 ? 0.016 : 0.045),
       ell(H(q * 0.108 * f, 0.112, -0.004), [0.017, 0.036, 0.024], s, 0.012),
       carve(ell(H(q * 0.0415, 0.127, 0.13), [0.028, 0.018, 0.022], s), 0.024),
       carve(ell(H(q * 0.123 * f, 0.114, 0.002), [0.008, 0.02, 0.012], s), 0.006),
@@ -289,12 +290,13 @@ function buildHead(c: Ctx) {
     for (const q of [1, -1]) c.head.push(cone(H(q * 0.004, 0.0735, 0.125), H(q * 0.038, 0.067, 0.114), 0.0075, 0.006, h, 0.003), cone(H(q * 0.038, 0.067, 0.114), H(q * 0.062, 0.082, 0.098), 0.006, 0.0025, h, 0.002));
     c.head.push(paint(ell(H(0, 0.04, 0.12), [0.0095, 0.013, 0.03], h)), cone(H(0, 0.022, 0.092), H(0, -0.034, 0.108), 0.024, 0.006, h, 0.012));
   } else if (a.beard !== "none") {
-    // barba de uma massa só, com contorno limpo e costeleta
+    // barba de uma massa só, com contorno limpo e costeleta; acompanha a largura e a altura do queixo
+    const bw = Math.max(1, qx * 1.02), by = Math.max(1, qy);
     c.head.push(
-      box(H(0, 0.03, 0.04), [0.077, 0.04, 0.07], h, 0.036, [0.12, 0, 0], 0.03),
-      ell(H(0, 0.02, 0.09), [0.042, 0.028, 0.026], h, 0.02),
-      paint(cone(H(0.108 * f, 0.14, 0.024), H(0.066 * f, 0.045, 0.062), 0.019, 0.04, h, 0)),
-      paint(cone(H(-0.108 * f, 0.14, 0.024), H(-0.066 * f, 0.045, 0.062), 0.019, 0.04, h, 0)),
+      box(H(0, 0.03 - md, 0.04), [0.077 * bw, 0.04 * by, 0.07], h, 0.036, [0.12, 0, 0], 0.03),
+      ell(H(0, 0.02 - md, 0.09), [0.042 * bw, 0.028, 0.026], h, 0.02),
+      paint(cone(H(0.108 * f, 0.14, 0.024), H(0.066 * f * bw, 0.045, 0.062 - 0.03 * (bw - 1)), 0.019, 0.04 * bw, h, 0)),
+      paint(cone(H(-0.108 * f, 0.14, 0.024), H(-0.066 * f * bw, 0.045, 0.062 - 0.03 * (bw - 1)), 0.019, 0.04 * bw, h, 0)),
       carve(ell(H(0, 0.057, 0.13), [0.024, 0.0095, 0.02], h), 0.01),
     );
   }

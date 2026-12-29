@@ -140,6 +140,7 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .boneco { position: absolute; inset: 0; display: grid; place-items: end center; }
 .boneco canvas { height: 100%; width: auto; aspect-ratio: 0.72; max-width: 100%; object-fit: contain; object-position: 50% 100%; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity 0.3s; filter: drop-shadow(0 14px 18px #000a); }
 .boneco.pronto canvas { opacity: 1; }
+.boneco.perto canvas { mask-image: linear-gradient(90deg, #0000, #000 16%, #000 84%, #0000), linear-gradient(#000 82%, #0000); mask-composite: intersect; }
 .boneco canvas:active { cursor: grabbing; }
 .heroes .boneco img { right: 12%; height: 94%; }
 .abas, .sexo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -150,9 +151,9 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .aparencia fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .aparencia legend { padding: 0 0 6px; font-weight: 700; color: var(--gold); }
 .aparencia legend em { margin-left: 6px; font-style: normal; font-weight: 400; color: var(--dim); }
-.cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 8px; padding: 2px; }
-.cores button { height: 30px; border: 0; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; }
-.cores button.on { box-shadow: 0 0 0 1px #000, 0 0 0 3px #ffe9a8, 0 0 12px #e3bd6690; }
+.aparencia .cores { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
+.aparencia .cores button { width: 32px; margin: 0; border-radius: 50%; height: 32px; flex: none; border: 0; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5d4522; }
+.aparencia .cores button.on { box-shadow: 0 0 0 1px #000, 0 0 0 3px #ffe9a8, 0 0 12px #e3bd6690; }
 .duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .passa > div { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 5px; padding: 2px; align-items: stretch; }
 .passa button { padding: 0; font-size: 24px; min-height: 44px; }
@@ -196,9 +197,18 @@ button.slot:hover > .icon { filter: brightness(1.14); }
   .heroes .h-ladino { right: 57%; height: 42%; bottom: 43%; }
   .heroes .solo { right: 50%; translate: 50% 0; }
   .mpanel, .mpanel.create { left: 12px; width: calc(100vw - 24px); bottom: max(12px, env(safe-area-inset-bottom)); top: auto; }
-  .mpanel.create { top: calc(28px + 52vw * 0.253); max-height: none; }
-  .p-create .heroes { bottom: auto; top: 0; left: auto; right: 0; width: 46vw; height: calc(28px + 52vw * 0.253 + 26px); }
-  .p-create .logo { left: 4vw; translate: 0 0; width: 46vw; }
+  /* o personagem fica em cima, sempre à vista; o painel ocupa o resto */
+  .mpanel.create { top: 36vh; max-height: none; }
+  .p-create .heroes { bottom: auto; top: 0; left: 0; right: 0; width: 100%; height: calc(36vh + 8px); }
+  .p-create .boneco canvas { max-width: none; }
+  .create .scroll h2 { display: none; }
+  .p-cara .create .scroll h2 { display: block; }
+  .mpanel.create { gap: 9px; }
+  .create label { grid-template-columns: auto 1fr; align-items: center; }
+  .duas { grid-template-columns: 1fr 1fr; }
+  .duas > :only-child { grid-column: 1 / -1; }
+  .passa > div { grid-template-columns: 34px minmax(0, 1fr) 34px; }
+  .p-create .logo { left: 4vw; translate: 0 0; width: 34vw; }
   .mpanel.box { border-width: 26px 20px; }
   .pick { font-size: 13px; }
   .picks { gap: 6px; }

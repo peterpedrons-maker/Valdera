@@ -12,8 +12,8 @@ export function corpoDe(arma: WeaponId, a?: Aparencia | null): Appearance {
   const base = CLASS_APPEARANCE[MAIN_OF[arma]];
   if (!a) return base;
   const skin = PELES[a.pele], [, hair1, hair2] = CORES[a.cor];
-  // o Bárbaro anda de peito nu; a Bárbara usa um colete de couro
-  const shirt = base.shirt === base.skin ? (a.fem ? "#7a5638" : skin) : base.shirt;
+  // o Bárbaro anda de peito nu; a Bárbara usa um colete de couro (gear.ts, baseBody)
+  const shirt = base.shirt === base.skin ? skin : base.shirt;
   return { ...base, female: a.fem, skin, hair: a.cabelo, hair1, hair2, beard: a.fem ? "none" : a.barba, shirt, olho: OLHOS[a.olhos][1], rosto: a.rosto, marca: a.marca };
 }
 // tudo o que se vê num personagem: arma, corpo, roupa e escudo. Serve pro jogo, pra tela de criação e pros outros jogadores

@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 const [url, cls = "guerreiro", mapa = "vale"] = process.argv.slice(2);
 mkdirSync("teste", { recursive: true });
-await build({ stdin: { contents: `import { newCharacter, saveCharacter } from "./src/sim/character.ts"; import { FLOORS, PORTALS } from "./src/sim/data/caves.ts"; import { MONSTERS } from "./src/sim/data/monsters.ts"; import { SKILL } from "./src/sim/data/skills.ts"; import { MONTARIAS } from "./src/sim/data/montarias.ts"; export const montarias = MONTARIAS.map((m) => m.id); export const golpes = (c) => Object.values(SKILL).filter((s) => (s.cls === c || !s.cls) && !s.soon && s.kind !== "passive").map((s) => s.id); export const andares = FLOORS.filter((f) => f.id !== "prova").map((f) => [f.id, FLOORS.indexOf(f), PORTALS.find((p) => p.dir === "down" && p.floor === FLOORS.indexOf(f)).to]); export const chefes = Object.keys(MONSTERS).filter((k) => MONSTERS[k].boss); export function salva(c, m) { const q = newCharacter("Teste", c); q.mapa = m; saveCharacter(q); }`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: "teste/save.mjs", alias: { "@": resolve("src") }, loader: { ".webp": "empty", ".png": "empty" }, logLevel: "error" });
+await build({ stdin: { contents: `import { newCharacter, saveCharacter } from "./src/sim/character.ts"; import { sorteia } from "./src/sim/data/aparencia.ts"; import { FLOORS, PORTALS } from "./src/sim/data/caves.ts"; import { MONSTERS } from "./src/sim/data/monsters.ts"; import { SKILL } from "./src/sim/data/skills.ts"; import { MONTARIAS } from "./src/sim/data/montarias.ts"; export const montarias = MONTARIAS.map((m) => m.id); export const golpes = (c) => Object.values(SKILL).filter((s) => (s.cls === c || !s.cls) && !s.soon && s.kind !== "passive").map((s) => s.id); export const andares = FLOORS.filter((f) => f.id !== "prova").map((f) => [f.id, FLOORS.indexOf(f), PORTALS.find((p) => p.dir === "down" && p.floor === FLOORS.indexOf(f)).to]); export const chefes = Object.keys(MONSTERS).filter((k) => MONSTERS[k].boss); export function salva(c, m) { const q = newCharacter("Teste", c, sorteia()); q.mapa = m; saveCharacter(q); }`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: "teste/save.mjs", alias: { "@": resolve("src") }, loader: { ".webp": "empty", ".png": "empty" }, logLevel: "error" });
 const guarda = {};
 globalThis.localStorage = { getItem: (k) => guarda[k] ?? null, setItem: (k, v) => void (guarda[k] = String(v)), removeItem: (k) => void delete guarda[k] };
 const dados = await import(pathToFileURL(resolve("teste/save.mjs")).href), alto = mapa === "habilidades", prova = alto || mapa === "chefes";
@@ -23,6 +23,17 @@ p.on("pageerror", (e) => erros.push(e.message));
 await p.addInitScript(([g, q, u]) => { for (const [k, v] of Object.entries(g)) if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("valdera-graficos", JSON.stringify({ modo: q, auto: q, v: 3, ultra: u })); }, [guarda, alto || ultra ? 0 : 3, ultra]);
 await p.goto(url + "#teste");
 console.log("placa:", await p.evaluate(() => { const g = document.createElement("canvas").getContext("webgl2"), x = g?.getExtension("WEBGL_debug_renderer_info"); return g ? g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) : "sem webgl2"; }));
+// tela de criação: o boneco ao vivo aparece, muda de cara e de corpo e some sem deixar nada pra trás
+if (mapa === "vale") {
+  await p.getByRole("button", { name: /Novo personagem/ }).click({ timeout: 60000 });
+  await p.getByRole("tab", { name: "Aparência" }).click();
+  await p.waitForSelector(".boneco.pronto", { timeout: 90000 });
+  for (const n of ["Mulher", "Homem", "Sortear uma cara"]) await p.getByText(n, { exact: true }).click(), await new Promise((r) => setTimeout(r, 1500));
+  await p.screenshot({ path: `teste/criacao-${cls}.jpg`, type: "jpeg" });
+  await p.getByRole("button", { name: "Voltar" }).click();
+  if (erros.length) throw new Error("criação: " + erros.join(" | "));
+  console.log("criação ok");
+}
 await p.getByRole("button", { name: prova ? /Campo de Prova/ : /^(Entrar|Continuar|Jogar)/ }).first().click({ timeout: 60000 });
 const t0 = Date.now(), ve = () => p.evaluate(() => ({ caiu: !!document.querySelector(".sem-placa"), barra: document.querySelector(".loading-screen .load-bar i")?.style.width, fora: !document.querySelector(".loading-screen") }));
 let q, ant = "";

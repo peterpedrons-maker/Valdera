@@ -51,6 +51,7 @@ export class Hero {
   private ikW = 0;
   private aimW = 0;
   private idleT = 0;
+  quieto = false; // sem gesto de descanso: a foto de perto não pode perder a cabeça de quadro
   private live = 0; // quanto o corpo respira (parado)
   private ran = 0;
   private bank = 0;
@@ -250,6 +251,7 @@ export class Hero {
         this.action = null;
         if (!moving && !combat) (this.anim.play(CLIPS.standUp, 0.1), (this.action = { t: 0, dur: CLIPS.standUp.dur }));
       }
+      if (this.quieto && this.action?.leve) this.action = null;
       if (!parado && !this.action && !this.sat) {
         const stowed = !this.armed && canStow(this.weapon);
         if (moving) {
@@ -267,7 +269,7 @@ export class Hero {
           if (!settle) {
           this.idleT += dt;
           const rest = stowed ? GAIT.rest : guarda(this.weapon);
-          if (this.idleT > this.pausa) this.descansa(stowed);
+          if (this.idleT > this.pausa && !this.quieto) this.descansa(stowed);
           else this.anim.play(rest, 0.22, 1, false);
           }
         }

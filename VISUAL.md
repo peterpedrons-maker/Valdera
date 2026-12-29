@@ -296,6 +296,15 @@ para sempre ao lado do ponto (`coleta`, em `tiles.ts`), porque de costas o corpo
 - Toda arte é fotografada do próprio jogo (`src/assets/menu/`): a vila ao entardecer, o letreiro de
   ouro e os heróis. Mudou o visual, fotografa de novo no estúdio.
 
+### Aparência (criação de personagem)
+- As escolhas moram em `src/sim/data/aparencia.ts` (homem ou mulher, 4 rostos, 10 peles, 8 olhos, 13 cabelos, 12 cores, 5 barbas,
+  5 marcas) e viram corpo em `src/game/aparencia.ts` (`trajeDe`, o único caminho: jogo, retrato, janela, outros jogadores e criação).
+  Opção nova entra no fim da lista: o personagem salvo guarda a posição.
+- A tela mostra o personagem ao vivo (`src/ui/Criador.tsx`); de perto ele fica sem elmo e sem gesto de descanso. No celular ele fica em cima do painel, nunca atrás.
+- Os quatro rostos têm que se reconhecer de longe (queixo, bochecha, nariz), e a barba acompanha a largura do queixo.
+- **Mulher sempre de tronco coberto**: peça de peito nu (`under: { shirt: "pele" }`) ganha colete de couro no corpo feminino (`baseBody`, em `gear.ts`).
+- Peça ou cabelo novo se confere nos dois corpos e nas oito classes.
+
 ## 11. Interface (`src/ui/`, `src/index.css`)
 - **O mapa ocupa a tela toda**; a interface flutua por cima e o meio fica livre. Retrato em cima à
   esquerda, alvo em cima no centro, minimapa e missões à direita, golpes embaixo no centro, conversa
