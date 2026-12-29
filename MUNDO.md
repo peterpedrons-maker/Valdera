@@ -127,8 +127,8 @@ de cada classe:
 | 35 | **Caçada** | Crítico | Casulos do Breu e Moinho Submerso |
 | 38 | **Desertor** | Força | Castelo dos Desertores |
 | 42 | **Salineiro** | Resistência | Templo Afundado |
-| 45 | **Saqueador** | Força | Forte dos Saqueadores |
-| 48 | **Alcateia** | Velocidade | Forte dos Saqueadores |
+| 45 | **Saqueador** ✅ | Força | Forte dos Saqueadores (andares 1 e 2) |
+| 48 | **Alcateia** ✅ | Velocidade | Forte dos Saqueadores (A Farda e a cisterna) |
 | 50 | **Marujo** | Velocidade | Fortaleza dos Piratas |
 | 52 | **Corsário** | Crítico | Fortaleza dos Piratas |
 | 55 | **Geleira** | Resistência | Passo Soterrado |
@@ -873,7 +873,7 @@ chefe uma vez por dia; entrar, pode quantas vezes quiser). As três cavernas do 
 | 42 | Templo Afundado | Praia Cinza | E | Armas mágicas, conjunto Salineiro |
 | 44 | Pedreira de Salgema | Salinas Mortas | G | Aço Temperado em quantidade |
 | 46 | Poços de Ferrovale ✅ | Minas de Ferrovale | E | Armas pesadas |
-| 47 | Forte dos Saqueadores | Garganta dos Saqueadores | E | Conjuntos Saqueador e Alcateia |
+| 47 | Forte dos Saqueadores ✅ | Garganta dos Saqueadores | E | Conjuntos Saqueador e Alcateia |
 | 50 | Fortaleza dos Piratas | Porto Quebrado | E | Armas precisas, conjuntos Marujo e Corsário |
 | 53 | Passo Soterrado | Costa Gelada | D | Conjunto Geleira, Cinzel (Alto) |
 | 55 | Mosteiro do Silêncio | Costa Gelada | E | Armas mágicas, conjunto Monastério |
@@ -1012,6 +1012,26 @@ acordar vai perguntar pelos quarenta. O Valente caiu numa armadilha, e foi ela q
 
 As missões são do Nestor (Gaspar, Quirino e a Rendeira: dá as luvas e o peito da Caçada, e o Valente acorda) e do Irineu, que acende os lampiões
 (Leocádia: dá dois Cinzéis Médios e a resposta que ele procurava).
+
+### Forte dos Saqueadores ✅ (47 a 50, especialidade: conjuntos do Saqueador e da Alcateia)
+
+Entra-se pelo Portão do Forte, na Garganta, com a madeira ainda escrita “abram, que eu trouxe água”.
+
+**A história:** a Coroa ergueu o forte pra vigiar as tampas dos poços. Vinte e sete soldados, meio caneco d'água por dia, e o comandante assinava o caneco. Só que
+os poços nunca secaram: ninguém manda a água parar. Tampados em cima, abriram embaixo. O comandante descobriu cedo, cavou, juntou as quatro águas numa cisterna só,
+debaixo do quartel, pôs uma porta, uma tranca e um bilhete, “depósito de vassouras”, e não contou pra ninguém. Os homens dormiam em cima de um lago e sonhavam com
+água. **Uma sede daquele tamanho, toda noite, no mesmo lugar, junta.** Um dia ela estava em pé no meio da cisterna, com a mão estendida, e sem boca, porque ninguém
+lembrou de sonhar com a boca. Quando Khaled bateu no portão com água nas costas, os soldados beberam e foram embora a pé. O comandante saiu pela janela, sem as
+botas. A farda ficou, porque farda não tem medo. As jarras, trinta anos em pé à espera de alguém que enchesse, cansaram. E o portão já deixou passar a única pessoa
+que queria.
+
+| Andar | O que conta | Quem está lá | Chefe |
+|---|---|---|---|
+| 1. O pátio do meio caneco | A tranca no chão, o balde vazio com vinte e sete canecos em volta, a fila riscada, o poço de enfeite, a parede lambida na altura da boca, o livro com a mesma linha desde o dia 1 | Guardas de barro, sedentos, canequinhos, carregadores | **O Rastrilho**, no meio da fila |
+| 2. O depósito das jarras | Trezentas jarras com número, três lugares vazios com pegada de barro saindo, a casa das rodas, quatro bicas com nome, o quarto do comandante: relatório com marca de copo cheio, lençol na janela, botas engraxadas | Os mesmos, mais água presa | **A Mãe das Jarras**, no depósito, e **A Farda**, no quarto |
+| 3. A cisterna | A porta das vassouras, a marca da água subindo um dedo por ano, o barquinho com almofada, os registros dos quatro irmãos, mãos de pedra viradas pra água, vinte e sete lugares marcados no chão | Água presa e sedentos | **A Sede**, no meio |
+
+Missões: Hassan (o cozinheiro que tirou a tranca: O Rastrilho e A Farda), Nadir (neta da oleira: A Mãe das Jarras) e Omar (o barqueiro: A Sede).
 
 ### Poços de Ferrovale ✅ (45 a 48, especialidade: armas pesadas)
 

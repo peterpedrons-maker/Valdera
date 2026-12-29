@@ -222,6 +222,22 @@ o animal com um enfeite por cima (urso com cristal nas costas continua sendo urs
 | **A Rendeira** | Chefe 34 | Cega: apalpa, crava perna por perna, faz o ponto miúdo no chão, embala e canta; **segue o guizo** em linha reta |
 | **Mestra Leocádia, a Caçadora-Mor** | Chefe 35 | Arco longo: flecha de fio, três de uma vez; **apaga a luz e atira no escuro**; acorda quem dorme e, no fim, atira quarenta pro alto |
 
+### Forte dos Saqueadores ✅ (masmorra de especialidade da Garganta dos Saqueadores, 47–50)
+
+Só criatura. O que a sede de vinte e sete homens pôs em pé: jarra, caneco, farda, portão, e ela mesma.
+
+| Monstro | Tipo | Como luta |
+|---|---|---|
+| Guarda de Barro | Jarra | Em dupla e em passo: quem está do lado dele apanha menos; tampada que empurra |
+| Carregador de Barro | Jarra | Duas jarras num pau: gira com as duas; larga a carga em cima de você |
+| O Sedento | Seco | Magro como corda: corre, agarra, e você fica lento |
+| Canequinho | Goblin | Um caneco com pé, em bando e com fome de ser enchido |
+| Água Presa | Água | De longe: jorro em leque que empurra e atrasa |
+| **O Rastrilho** | Chefe 47 | O portão do forte, solto da parede: morde com a grade, joga a bola da ponte levadiça, **puxa com a corrente e despenca em cima**, corre de grade aberta, faz grade subir em faixas; no fim, as vinte mãos que o empurraram. *Fúria: ninguém entra (quatro corridas)* |
+| **A Mãe das Jarras** | Chefe 48 | Trezentas jarras, e ela é a primeira: colher de forno, **joga as filhas**, rola as filhas, gira feito torno, faz chão de caco em xadrez; no fim, fornada em ondas. *Fúria: a filharada desce da parede pra acudir* |
+| **A Farda** | Chefe 49 | A armadura vazia do comandante que fugiu: sabre em quatro cortes, **três estocadas seguidas**, joga a água do caneco, chove caneco, marcha em cruz; no fim, reclamação em xis. *Fúrias: revista de tropa, e confisca o seu cantil* |
+| **A Sede** | Chefe 50 | Sonhada por vinte e sete homens; ninguém lembrou da boca: mão estendida, chão de açude que racha em linha, **puxa tudo que é molhado e bebe**, vinte e sete mãos do chão, corre atrás procurando a boca; depois vira enchente e seca de uma vez. *Fúrias: o chão seca onde você pisa, e a água toda da sala vai pra ela* |
+
 ### Poços de Ferrovale ✅ (masmorra de especialidade das Minas de Ferrovale, 45–48)
 
 Do bicho comum ao chefe, só criatura.
