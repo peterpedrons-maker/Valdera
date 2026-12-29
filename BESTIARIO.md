@@ -436,20 +436,22 @@ Corpos em `src/game/bichos/passo.ts`. O que desceu do alto quando a neve subiu, 
   Alguém aí? · Achei você · Carroça nas costas; depois da virada, **Avalanche**. Fúrias: corre de braço aberto quatro vezes atrás de quem ouviu, e a
   serra solta neve a cada passo seu. Derruba as armas **do Guia**.
 
-### Garganta dos Saqueadores (42–50)
+### Garganta dos Saqueadores ✅ (42–50)
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
-| Saqueador | Gente | Cimitarra em giro |
-| Lanceiro Saqueador | Gente | Alcança 2 quadrados |
-| Serpe de Areia (dragão sem asa) | Rasteiro | Veneno que acumula |
+| Saqueador | Gente | Cimitarra em giro, em volta dele |
+| Lanceiro Saqueador | Gente | Alcança 2 quadrados e estoca em linha |
+| Serpe de Areia (dragão que nunca teve asa: no lugar, uma gola que se abre antes do bote) | Rasteiro | Bote com veneno que soma |
 | Atirador de Funda | Gente | Atordoa de longe |
-| Besta de Carga (couraça e seis olhos) | Bruto | Atropela em linha |
+| Besta de Carga (couraça em cinta, seis olhos, a mercadoria dos outros nas costas) | Bruto | Corre reto, sem fazer curva |
 | Curandeira Saqueadora | Gente | Cura os outros: mate primeiro |
 
-**Raros:** Dente-de-Ouro; A Serpente do Poço. **Chefe do mapa:** Khaled, Senhor dos Saqueadores.
+**Raros:** Dente-de-Ouro; A Serpe do Poço (cresceu no fundo do poço do Tarik; anda com a corda e o balde no pescoço). **Chefe do mapa:** Khaled, Senhor dos Saqueadores.
 
-- **Khaled**: *Senhor dos Saqueadores.* Golpes: Mil cortes · Dança das lâminas · Miragem; depois da virada, **Tempestade de areia**.
+- **Khaled**: *Senhor dos Saqueadores.* Carrega a arma de cada irmão, e cada golpe é de um deles. Golpes: As lâminas da Samira · Dança das lâminas ·
+  A lança do Nassim · A marreta do Tarik · Miragem; depois da virada, **Tempestade de areia**. Fúrias: vem de duas lâminas sem recuar, cinco vezes; e
+  pula quatro vezes com a marreta. Derruba as armas **dos Irmãos**.
 
 ## Ilhas da Bruma
 

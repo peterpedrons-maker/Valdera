@@ -260,6 +260,8 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Poço Doce** ✅ | Salinas Mortas, no oeste | Vilarejo | Estalagem (Ubaldo), erva e poção (Iracema), missões, carroça (Otaviano) | Forja, depósito, runas |
 | **Trinta e Uma** ✅ | Subida do Passo, no sul | Cidade | Forja, botica, armazém, estalagem, casa da conta, oficina de trenó, grifo, carroça | Runas: na capital |
 | **Última Brasa** ✅ | Subida do Passo, no oeste | Vilarejo | Estalagem (Abelardo), erva e poção (Gertrudes), missões, trenó (Firmina) | Forja, depósito, runas |
+| **Sombra Grande** ✅ | Garganta dos Saqueadores, no norte | Cidade | Forja (Faruk), botica (Soraia), armazém, casa de chá (Fátima), casa do relógio, olaria, grifo (Leila), tropa (Jamil), cisterna e a feira que anda com a sombra |
+| **Vau Seco** ✅ | Garganta dos Saqueadores, no oeste | Vilarejo | Estalagem (Hassan), erva e poção (Salomé), missões, tropa (Amina), a balsa e a cacimba |
 | **Seara** ✅ | Campos de Altamonte, no noroeste | Vilarejo | Estalagem (Mafalda), poção (Zacarias), missões, carroça (Domingas) | Forja, depósito, runas |
 
 **Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
@@ -768,6 +770,37 @@ Gertrudes da estufa; Abelardo do pouso; Firmina do trenó). O chão sobe em trê
 com a caravana parada no meio; e o alto, onde só tem pedra e gelo. No fim está o **Berço da Avalanche**, com as carroças que ele já achou, postas em
 roda, limpas, de lanterna cheia. Bichinho de cenário: o **floco**, uma bola de neve de cachecol.
 
+| | Garganta dos Saqueadores | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Porteira de Osso | 42–42 | 1 × Saqueador | 20% mais experiência |
+| 2 | Cercado das Bestas | 42–43 | 1 × Besta de Carga | o dobro de ouro |
+| 3 | Toldos Rasgados | 42–43 | 2 × Saqueador | 20% mais experiência |
+| 4 | Duna Que Anda | 43–43 | 1 × Serpe de Areia | o dobro de chance de essência |
+| 5 | Ossada | 43–44 | 2 × Serpe de Areia | o dobro de chance de essência |
+| 6 | Pedágio | 43–44 | 1 × Lanceiro | o dobro de ouro |
+| 7 | Arco Partido | 44–44 | 2 × Atirador de Funda | o dobro de chance de pedra |
+| 8 | Poço da Samira | 44–44 | 1 × Saqueador, 1 × Lanceiro | 20% mais experiência |
+| 9 | Olaria | 44–45 | 3 × Saqueador, 1 × Atirador de Funda | o dobro de chance de pedra |
+| 10 | Furna das Serpes | 44–45 | 3 × Serpe de Areia | o dobro de chance de essência |
+| 11 | Ninho Quente | 45–45 | 2 × Serpe de Areia | mais equipamento |
+| 12 | Curva Morta | 45–45 | 2 × Besta de Carga | o dobro de ouro |
+| 13 | Carroça do Cobrador | 45–46 | 4 × Saqueador | 20% mais experiência |
+| 14 | Poço do Nassim | 45–46 | 2 × Lanceiro, 1 × Curandeira | mais equipamento |
+| 15 | Paredão Pintado | 46–46 | 2 × Atirador de Funda, 1 × Curandeira | o dobro de chance de essência |
+| 16 | Pátio das Lanças | 46–46 | 3 × Lanceiro | 20% mais experiência |
+| 17 | Poço do Tarik | 46–47 | 1 × Besta de Carga, 2 × Saqueador | o dobro de chance de pedra |
+| 18 | Mercado do Roubado | 46–47 | 3 × Saqueador, 1 × Curandeira | o dobro de ouro |
+| 19 | Aqueduto do Rei | 47–47 | 3 × Atirador de Funda | o dobro de chance de pedra |
+| 20 | Ninho da Vigia | 47–47 | 2 × Atirador de Funda, 1 × Lanceiro | o dobro de chance de essência |
+| 21 | Miragem | 47–48 | 2 × Serpe de Areia, 1 × Besta de Carga | 20% mais experiência |
+| 22 | Três Tampas | 48–48 | 2 × Curandeira, 1 × Lanceiro | mais equipamento |
+| 23 | Areia Que Engole | 48–49 | 4 × Serpe de Areia | o dobro de chance de essência |
+| 24 | Furna do Ouro | 48–49 | 2 × Besta de Carga, 1 × Atirador de Funda | o dobro de ouro |
+| 25 | Portão do Forte | 49–49 | 3 × Lanceiro, 1 × Curandeira | mais equipamento |
+| 26 | Ameia Vermelha | 49–50 | 3 × Saqueador, 2 × Lanceiro | mais equipamento |
+
+**A história da Garganta dos Saqueadores.** A estrada do sal passa por um corredor de pedra vermelha sem sombra, com água só em quatro poços. Cada poço tinha um dono, e o dono não cobrava: Samira, Nassim, Tarik e o mais novo, Khaled. A Coroa mandou tampar os poços e vender a água no caneco. Os três mais velhos sentaram em cima da tampa e não saíram mais. Khaled tinha ido pedir por eles em Altamonte; esperou onze dias na antessala. Voltou, pegou a arma de cada irmão e hoje rouba tudo que passa na estrada, menos água. A cidade, **Sombra Grande**, mora debaixo de um arco e muda a feira de lugar com a sombra. O vilarejo, **Vau Seco**, fica onde se atravessava o rio que o rei levou embora num aqueduto. Chega-se pelo sul das Salinas Mortas (a estrada sai entre os Tanques e as Jangadas) e se desce até a tenda dele. O **Portão do Forte**, a oeste, é a entrada da masmorra.
+
 ### A lista
 
 Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
@@ -786,7 +819,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Floresta Funda ✅ | Continente | 32–40 | Galhudo, Troll da Raiz, Tronco Vivo e mais 3 |
 | Salinas Mortas ✅ | Continente | 36–44 | Ferrão de Sal, Diabrete Seco, Viúva do Cais e mais 3 |
 | Subida do Passo ✅ | Continente | 40–48 | Ogro da Serra, Garra-Branca, Goblin da Neve e mais 3 |
-| Garganta dos Saqueadores | Continente | 42–50 | Saqueador, Lanceiro Saqueador, Serpe de Areia e mais 3 |
+| Garganta dos Saqueadores ✅ | Continente | 42–50 | Saqueador, Lanceiro Saqueador, Serpe de Areia e mais 3 |
 | Praia Cinza | Ilhas da Bruma | 38–46 | Caranguejo-Rocha, Foca-Leopardo, Náufrago Louco e mais 3 |
 | Porto Quebrado | Ilhas da Bruma | 44–52 | Pirata, Atirador Pirata, Papagaio de Briga e mais 3 |
 | Cemitério de Navios | Ilhas da Bruma | 50–58 | Marujo Afogado, Serpente da Maré, Polvo da Proa e mais 3 |
@@ -1075,7 +1108,7 @@ O covil é a prova de habilidade: **quem aprende a luta vence, quem só bate mor
 | 40 | **O Galhada** | Floresta Funda | Raízes fecham caminhos; árvores que o curam precisam cair primeiro; carga em linha dupla |
 | 44 | **A Rainha do Sal** | Salinas Mortas | Varre com a âncora, arrasta ela em linha, traz a maré em faixas e faz o sal crescer debaixo de quem fica parado |
 | 48 | **Olho Branco** ✅ | Subida do Passo | Joga neve, pisa, corre de braço aberto pra onde ouviu você, bate com a carroça que leva nas costas; no fim, avalanche em linha |
-| 50 | **Khaled** | Garganta dos Saqueadores | Quatro armas, uma por fase; areia movediça; jogue o fogo dele de volta na tenda |
+| 50 | **Khaled** ✅ | Garganta dos Saqueadores | Quatro armas, uma de cada irmão: as lâminas da Samira, a lança do Nassim, a marreta do Tarik e a tempestade de areia, que é dele |
 | 53 | **Capitã Ferrugem** | Porto Quebrado | Canhões do navio atiram em tabuleiro; corda que balança; bomba que passa de mão em mão |
 | 57 | **O Capitão Afogado** | Cemitério de Navios | A maré enche e esvazia; âncora que puxa; tripulação que só morre toda junta |
 | 60 | **O Avô dos Trolls** | Vale dos Trolls | Recupera vida se você parar de bater; joga os netos; quebra o chão e diminui a sala |
