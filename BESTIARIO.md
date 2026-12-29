@@ -417,20 +417,24 @@ Corpos em `src/game/bichos/salinas.ts`. Gente que o sal guardou, sal que resolve
 - **A Rainha do Sal**: *Pediu que ninguém mais fosse embora.* Golpes: Âncora · Ninguém sai · Leque de sal · A maré volta · Vira sal; depois da
   virada, **Maré cheia**. Fúrias: Ressaca (quatro varridas de âncora, avançando) e o sal que sobe atrás de você. Derruba as armas **da Maré**.
 
-### Subida do Passo (40–48)
+### Subida do Passo ✅ (40–48)
+
+Corpos em `src/game/bichos/passo.ts`. O que desceu do alto quando a neve subiu, e o que gelou no lugar e continuou de serviço. Nenhum bicho de verdade.
 
 | Monstro | Corpo | Como luta |
 |---|---|---|
-| Ogro da Serra | Bípede | Cabeçada que empurra no abismo |
-| Garra-Branca (demônio da neve) | Bípede | Dois botes seguidos |
-| Goblin da Neve | Bípede | Machado de arremesso |
-| Gárgula do Passo | Alado | Mergulho |
-| Sineiro de Gelo | Espírito | Avisa as outras |
-| Bloco Vivo | Pedra | Desaba em área |
+| Goblin da Neve | Goblin azulado de casaco acolchoado, capuz de pele e machadinhas nas costas | Joga o machado em linha; de perto se atrapalha |
+| Ogro da Serra | Ogro de pele grossa, placa de osso na testa e uma roda de carroça nas costas | Abaixa a cabeça e vem: joga longe |
+| Garra-Branca | Demônio da neve: máscara de osso, juba branca, galhada de gelo e braço até o joelho | Dois botes seguidos |
+| Gárgula do Passo | Pedra talhada com asa de verdade, musgo e pingente de gelo | Sobe e cai em cima; a sombra chega primeiro |
+| Sineiro de Gelo | Capuz e capote saindo de dentro do próprio sino rachado | Apanhou, toca: quem está perto vem ajudar |
+| Bloco Vivo | Marco de cinco pedras empilhadas, com cara no meio e bandeirinha em cima | Pula e desmonta em cima de você |
 
-**Raros:** Barba-de-Gelo; A Velha do Passo. **Chefe do mapa:** Olho Branco.
+**Raros:** Barba-de-Gelo (o irmão do guia, com a barba até o joelho); A Velha do Passo (cozinheira da carroça nove). **Chefe do mapa:** Olho Branco.
 
-- **Olho Branco**: *Não vê, mas ouve você respirar.* Golpes: Bola de neve · Pisada · Urro gelado; depois da virada, **Avalanche**.
+- **Olho Branco**: *Não vê, mas ouve você respirar.* O guia da serra, com a última carroça que achou nas costas. Golpes: Bola de neve · Pisada ·
+  Alguém aí? · Achei você · Carroça nas costas; depois da virada, **Avalanche**. Fúrias: corre de braço aberto quatro vezes atrás de quem ouviu, e a
+  serra solta neve a cada passo seu. Derruba as armas **do Guia**.
 
 ### Garganta dos Saqueadores (42–50)
 

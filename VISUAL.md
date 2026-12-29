@@ -316,6 +316,8 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
 - **Efeito** (`golpes-heroi.ts`, peças em `fx-heroi.ts`): corte em arco, lança de luz, onda de grito, símbolo no chão, brasão sobre
   a cabeça, lascas, fumaça, objeto que brota. O rastro da lâmina segue a arma de verdade (`Game.rastro`). Nada de clarão branco
   que esconda o personagem: a cor da habilidade manda, o branco é só o fio.
+- **O que tem ponta voa de ponta** (`finca()` em `golpes-fx.ts`): flecha, lança, prego e virote descem em linha reta, com a ponta na frente, e ficam fincados no mesmo
+  ângulo em que chegaram, tremendo um instante. Objeto novo com ponta entra em `RETO`. Nada pontudo cai deitado nem rodando.
 - **O que sai do chão tem raiz nele** (`terra-fx.ts`): o golpe pesado racha **o próprio piso**. A área se parte em pedaços que se encaixam, com a pintura exata daquele lugar
   (`solo.ts` diz qual é o chão ali); uma beira fica presa, a outra sobe, e embaixo tem terra até o fundo. Nada de placa pronta girando no ar. O que brota ou crava (`GolpesFx.put`)
   nasce um palmo enterrado e racha o piso em volta do pé dele. **Efeito nunca usa o material de gente** (`char: true`): ele puxa 42 cm pra câmera e lê a altura do morro no

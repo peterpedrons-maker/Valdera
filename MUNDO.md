@@ -181,6 +181,7 @@ comum, cada arma de masmorra tem um oitavo da chance de uma peça comum, e cada 
 | 40 | **do Castelo** | Castelo dos Desertores | Esmalte branco, ouro e coroa | +2% taxa crítica | Bloqueio |
 | 40 | **do Galhada** ✅ | O Galhada | Osso, chifre, musgo e seiva | Vida e regeneração | Vida e regeneração |
 | 44 | **da Maré** ✅ | A Rainha do Sal | Aço cor de mar, guarda em forma de âncora, corda e cristal rosa | Mana e dano crítico | Vida e resistência mágica |
+| 48 | **do Guia** ✅ | Olho Branco | Gelo de mil invernos, tábua de carroça, corda, guizo de bronze e a lanterna que nunca apagou | Vida e chance de crítico | Vida e bloqueio |
 | 45 | **de Ferrovale** ✅ | Poços de Ferrovale | Blocos, rebites, cobre e engrenagem | +4,5% penetração | Defesa |
 
 **Contra o azar:** todo chefe derruba uma **Marca do Chefe**, sempre. Juntando bastante, dá pra trocar pela peça que falta.
@@ -257,6 +258,8 @@ troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** m
 | **Fala Baixa** ✅ | Floresta Funda, no nordeste | Vilarejo | Estalagem (Cecé), sementes e poção (Jacira), missões, carroça (Aristeu) | Forja, depósito, runas |
 | **Maré Baixa** ✅ | Salinas Mortas, no leste | Cidade | Forja, botica, depósito, estalagem, capitania do porto, oficina de velas, grifo, carroça | Runas: na capital |
 | **Poço Doce** ✅ | Salinas Mortas, no oeste | Vilarejo | Estalagem (Ubaldo), erva e poção (Iracema), missões, carroça (Otaviano) | Forja, depósito, runas |
+| **Trinta e Uma** ✅ | Subida do Passo, no sul | Cidade | Forja, botica, armazém, estalagem, casa da conta, oficina de trenó, grifo, carroça | Runas: na capital |
+| **Última Brasa** ✅ | Subida do Passo, no oeste | Vilarejo | Estalagem (Abelardo), erva e poção (Gertrudes), missões, trenó (Firmina) | Forja, depósito, runas |
 | **Seara** ✅ | Campos de Altamonte, no noroeste | Vilarejo | Estalagem (Mafalda), poção (Zacarias), missões, carroça (Domingas) | Forja, depósito, runas |
 
 **Recanto das Ervas:** eram cinco casas, hoje são duas. A Benta vende direto do canteiro, o Lino aprende no tacho, o Elpídio cria abelha e a
@@ -725,6 +728,46 @@ Chega-se a pé pelo oeste das **Minas de Ferrovale** (saída perto do Poço de F
 velha, com capim de praia e tamarga; o resto é o **fundo do mar**, dois metros mais baixo, de sal rachado em placas. O **canal** (a estrada
 principal) é marcado por boia, vermelha de um lado e azul do outro. No sal mora o **torrão**, um punhado de sal que pegou jeito de andar.
 
+| | Subida do Passo | Nível | Quem | Rende mais |
+|---|---|---|---|---|
+| 1 | Pinheiral Cortado | 40–40 | 1 × Goblin da Neve | Experiência |
+| 2 | Pátio dos Trenós | 40–41 | 2 × Goblin da Neve | Experiência |
+| 3 | Descida das Toras | 40–41 | 1 × Ogro da Serra | +60% de ouro |
+| 4 | Ponte de Corda | 40–41 | 1 × Gárgula do Passo | o dobro de chance de essência |
+| 5 | Toca do Degelo | 41–41 | 1 × Garra-Branca | o dobro de chance de essência |
+| 6 | Primeiro Sino | 41–42 | 1 × Sineiro de Gelo | +80% de chance de pedra de refino |
+| 7 | Pedras Empilhadas | 41–42 | 1 × Bloco Vivo | +60% de chance de equipamento |
+| 8 | Bivaque | 42–42 | 3 × Goblin da Neve | Experiência |
+| 9 | Curral de Ogro | 42–42 | 2 × Ogro da Serra | +60% de ouro |
+| 10 | Mirante | 42–43 | 2 × Gárgula do Passo | o dobro de chance de essência |
+| 11 | Lago de Vidro | 42–43 | 2 × Garra-Branca | Experiência |
+| 12 | Capela do Passo | 43–43 | 1 × Sineiro de Gelo, 1 × Garra-Branca | +80% de chance de pedra de refino |
+| 13 | Escadaria do Rei | 43–43 | 2 × Goblin da Neve, 1 × Ogro da Serra | +60% de ouro |
+| 14 | Veio Azul | 43–43 | 1 × Bloco Vivo, 2 × Goblin da Neve | +80% de chance de pedra de refino |
+| 15 | Carroças da Frente | 43–44 | 4 × Goblin da Neve | Experiência |
+| 16 | Cascata Parada | 44–44 | 3 × Garra-Branca | o dobro de chance de essência |
+| 17 | Os que Pararam | 44–45 | 2 × Sineiro de Gelo | +80% de chance de pedra de refino |
+| 18 | Forno de Ogro | 44–45 | 1 × Ogro da Serra, 3 × Goblin da Neve | o dobro de chance de poção |
+| 19 | Beiral | 45–45 | 3 × Gárgula do Passo | o dobro de chance de essência |
+| 20 | Torre do Sinal | 45–46 | 2 × Gárgula do Passo, 1 × Sineiro de Gelo | +60% de chance de equipamento |
+| 21 | Muro de Neve | 46–46 | 2 × Bloco Vivo | +60% de chance de equipamento |
+| 22 | Garganta do Vento | 46–46 | 2 × Garra-Branca, 1 × Gárgula do Passo | o dobro de chance de essência |
+| 23 | Caravana Perdida | 46–47 | 2 × Sineiro de Gelo, 1 × Ogro da Serra | +60% de chance de equipamento |
+| 24 | Língua de Gelo | 46–47 | 1 × Bloco Vivo, 2 × Garra-Branca | +80% de chance de pedra de refino |
+| 25 | Salão dos Ogros | 47–48 | 3 × Ogro da Serra | +60% de ouro |
+| 26 | Cume do Sino | 47–48 | 2 × Sineiro de Gelo, 2 × Gárgula do Passo | +60% de chance de equipamento |
+
+**A história da Subida do Passo.** O rei queria um porto no norte, e no meio tinha uma serra. O Passo funcionou trinta invernos porque tinha um
+guia: um ogro manso e enorme, que levava as carroças nas costas e cobrava em pão. Na noite da Grande Neve havia trinta e uma carroças no caminho.
+Dez desceram. O sineiro tocou até a corda gelar na mão. O guia subiu pra buscar o resto, procurou três dias de olho aberto no branco, e o branco
+ficou dentro do olho. É ele o **Olho Branco**: não vê, mas ouve respirar; quem ele acha, segura, e não larga, porque da outra vez largou. A cidade
+é **Trinta e Uma**: acende uma fogueira por noite pra cada carroça que falta (Honorato, o mestre da conta, desceu no colo do guia aos seis anos;
+Zenaide na vigia, Hortênsia na forja, Hipólito na botica, Benvinda na estalagem, Valdomiro dos trenós, Amadeu no armazém, grifo com Rosalina,
+carroça com Adalberto e o menino Tito). O vilarejo é **Última Brasa**, onde a mesma brasa daquela noite nunca apagou (Aristides, o guarda do fogo;
+Gertrudes da estufa; Abelardo do pouso; Firmina do trenó). O chão sobe em três patamares: o pinheiral, onde a neve deixa ver o capim; a Grande Neve,
+com a caravana parada no meio; e o alto, onde só tem pedra e gelo. No fim está o **Berço da Avalanche**, com as carroças que ele já achou, postas em
+roda, limpas, de lanterna cheia. Bichinho de cenário: o **floco**, uma bola de neve de cachecol.
+
 ### A lista
 
 Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que aparece no campo ou mora num covil. Todos estão no
@@ -742,7 +785,7 @@ Cada mapa tem **6 monstros que só vivem ali**, 2 raros com nome e um chefe, que
 | Minas de Ferrovale ✅ | Continente | 40–48 | Goblin de Turno, Goblin Feitor, Filhote de Escória e mais 7 |
 | Floresta Funda ✅ | Continente | 32–40 | Galhudo, Troll da Raiz, Tronco Vivo e mais 3 |
 | Salinas Mortas ✅ | Continente | 36–44 | Ferrão de Sal, Diabrete Seco, Viúva do Cais e mais 3 |
-| Subida do Passo | Continente | 40–48 | Ogro da Serra, Garra-Branca, Goblin da Neve e mais 3 |
+| Subida do Passo ✅ | Continente | 40–48 | Ogro da Serra, Garra-Branca, Goblin da Neve e mais 3 |
 | Garganta dos Saqueadores | Continente | 42–50 | Saqueador, Lanceiro Saqueador, Serpe de Areia e mais 3 |
 | Praia Cinza | Ilhas da Bruma | 38–46 | Caranguejo-Rocha, Foca-Leopardo, Náufrago Louco e mais 3 |
 | Porto Quebrado | Ilhas da Bruma | 44–52 | Pirata, Atirador Pirata, Papagaio de Briga e mais 3 |
@@ -1031,7 +1074,7 @@ O covil é a prova de habilidade: **quem aprende a luta vence, quem só bate mor
 | 38 | **O Conde sem Terra** | Campos de Altamonte | Duelo: só recebe dano de frente; muda de postura; chama o cavalo e cruza a sala |
 | 40 | **O Galhada** | Floresta Funda | Raízes fecham caminhos; árvores que o curam precisam cair primeiro; carga em linha dupla |
 | 44 | **A Rainha do Sal** | Salinas Mortas | Varre com a âncora, arrasta ela em linha, traz a maré em faixas e faz o sal crescer debaixo de quem fica parado |
-| 47 | **Olho Branco** | Subida do Passo | Nevasca com brecha que muda de lugar; blocos de gelo servem de abrigo; avalanche no fim |
+| 48 | **Olho Branco** ✅ | Subida do Passo | Joga neve, pisa, corre de braço aberto pra onde ouviu você, bate com a carroça que leva nas costas; no fim, avalanche em linha |
 | 50 | **Khaled** | Garganta dos Saqueadores | Quatro armas, uma por fase; areia movediça; jogue o fogo dele de volta na tenda |
 | 53 | **Capitã Ferrugem** | Porto Quebrado | Canhões do navio atiram em tabuleiro; corda que balança; bomba que passa de mão em mão |
 | 57 | **O Capitão Afogado** | Cemitério de Navios | A maré enche e esvazia; âncora que puxa; tripulação que só morre toda junta |
