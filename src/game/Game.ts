@@ -2147,6 +2147,13 @@ export class Game {
   pedeSocial(p: Pedido) {
     this.social.pede(p);
   }
+  // vai até a pessoa e então faz: trocar e comprar pedem estar perto
+  pertoDe(id: string, faz: () => void) {
+    const f = this.social.C.contas.get(id)?.f, me = this.world.me;
+    if (!f) return;
+    if (cheb(f.x, f.z, me.x, me.z) <= 3) return faz();
+    this.world.walkTo(f.x, f.z, 2, faz);
+  }
   ensaia(liga: boolean) {
     liga ? this.social.liga(PROVA_AT) : this.social.desliga();
     this.version++;

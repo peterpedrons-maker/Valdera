@@ -14,7 +14,7 @@ import { stocky } from "../src/game/hero";
 import { CHEFES_GENTE } from "../src/game/bichos/chefes-gente";
 import { PESSOAS, PersonView, isPessoa } from "../src/game/pessoas";
 import { NPCS } from "../src/game/npcs";
-import { Rig, shieldGeometry, weaponPhoto, type WeaponId } from "../src/game/rig";
+import { MAIN_OF, Rig, shieldGeometry, weaponPhoto, type WeaponId } from "../src/game/rig";
 import { loadSurfaces } from "../src/game/surface";
 import { ITEM_TPL, iconOf } from "../src/sim/data/items";
 import { MONSTERS } from "../src/sim/data/monsters";
@@ -22,11 +22,14 @@ import { FERRAMENTA, RECURSO, type OficioId } from "../src/sim/data/oficios";
 import { ENGRAVE } from "../src/sim/data/extras";
 import { Rng } from "../src/sim/rng";
 import { spawnMonster } from "../src/sim/monsterAI";
-import { pecaDaClasse } from "../src/game/gear-classe";
+import { pecaDaClasse, vestir } from "../src/game/gear-classe";
 import { simbolo } from "../src/game/fx-heroi";
 import { CORTE_DE, RISCO, geometryOf, paletaDe } from "./fotos";
 import { desenhaObjeto, ilustra, lapida, mix, relevo } from "./armaduras";
 import { totemGeo, totemGuerraGeo, totemPedraGeo, trapGeo } from "../src/game/shots";
+import { CLASSES } from "../src/sim/data/classes";
+import { fighter } from "../src/sim/prova";
+import type { ClassId } from "../src/sim/types";
 import { FX, bisel, carregaFx, fundo, ladrilho, pincel, tinge } from "./pintura";
 ESCULTOR.agora = true;
 
@@ -1538,6 +1541,15 @@ const icones = {
       const a = atlas(ids.map((id): [string, HTMLCanvasElement] => [id, wild(id)]), 104, 17);
       return { files: { "bichos.webp": a.url }, index: a.index };
     }
+    if (g === "classes") {
+      const a = atlas((Object.keys(CLASSES) as ClassId[]).map((c): [string, HTMLCanvasElement] => {
+        const d = fighter(c, 45), eq: Equipment = {};
+        for (const [s, it] of Object.entries(d.equip)) { const t = ITEM_TPL[it!.tpl]; if (t.visual && s !== "weapon" && s !== "offhand" && s !== "head") eq[s as "chest"] = t.visual; }
+        const w = ITEM_TPL[d.equip.weapon!.tpl].weaponVisual!, m = MAIN_OF[w.type];
+        return [c, framed(person(CLASS_APPEARANCE[m], vestir(m, eq), { mood: "happy", size: 0.8, dy: 0.05 }), "#a8a070", "#2c3320")];
+      }), 104, 8);
+      return { files: { "classes.webp": a.url }, index: a.index };
+    }
     if (g === "montarias") {
       const a = atlas(MONTARIAS.map((m): [string, HTMLCanvasElement] => [m.id, monta(m.id)]), 184, 3);
       return { files: { "montarias.webp": a.url }, index: a.index };
@@ -1559,7 +1571,7 @@ const icones = {
         return c;
       };
       const a = atlas([
-        ["personagem", pic("head-ferro")], ["mochila", pic("mochila")], ["missoes", pic("missoes")], ["mapa", pic("mapa")], ["batalha", cross()], ["opcoes", pic("opcoes")], ["conversa", pic("conversa")], ["montarias", monta("monta-baio", true)], ["oficios", cruza("ferr-mineracao-1", "ferr-lenhador-1")],
+        ["personagem", pic("head-ferro")], ["mochila", pic("mochila")], ["missoes", pic("missoes")], ["mapa", pic("mapa")], ["batalha", cross()], ["opcoes", pic("opcoes")], ["conversa", pic("conversa")], ["montarias", monta("monta-baio", true)], ["social", pic("social")], ["oficios", cruza("ferr-mineracao-1", "ferr-lenhador-1")],
         ["for", pic("hands-ferro", { pad: 1 })], ["vit", pic("vit")], ["des", pic("feet-enferrujado")], ["int", pic("int")],
       ], 104, 6);
       return { files: { "menu.webp": a.url }, index: a.index };

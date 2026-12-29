@@ -13,6 +13,8 @@ import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit
 import { Counter } from "@/ui/Craft";
 import { Oficios } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
+import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
+import { BANCA_VAGAS } from "@/sim/social/regras";
 import { Bag, Character, Help, ItemCard, Loot, Montarias, Options, Quests, Talk, type WinId } from "@/ui/Windows";
 
 export default function App() {
@@ -22,8 +24,8 @@ export default function App() {
 
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
-const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyP: "social", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", social: "Social", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const host = useRef<HTMLDivElement>(null);
@@ -35,6 +37,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const [open, setOpen] = useState<WinId[]>(() => (data.prova ? (mode() === "desk" ? ["prova"] : []) : data.level === 1 && data.xp === 0 ? ["ajuda"] : [])); // a última é a da frente
   const [sel, setSel] = useState<Drag | null>(null);
   const [near, setNear] = useState(true);
+  const [insp, setInsp] = useState<string | null>(null), [barracaDe, setBarracaDe] = useState<string | null>(null), [minha, setMinha] = useState(false), [monta, setMonta] = useState<Monta>({ nome: "", itens: [] });
   const [placing, setPlacing] = useState<string | null>(null); // escolhendo o atalho com um toque
   const g = useRef<Game | null>(null);
 
@@ -86,6 +89,7 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
         else if (hud.talk) g.current!.closeTalk();
         else if (hud.corpse) g.current!.closeCorpse();
         else if (open.length) close(open[open.length - 1]);
+        else if (hud.alvoJog) g.current!.social.escolhe(null);
         else if (hud.target) g.current!.escape();
         else toggle("opcoes");
       } else if (e.code === "Enter") {
@@ -98,15 +102,15 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   }, [close, toggle]);
 
   // entrou numa loja: a mochila abre junto, pra comparar e vender
-  const shop = !!hud?.talk?.sells.length || !!hud?.talk?.buys || !!hud?.talk?.service || !!hud?.talk?.oficina;
+  const shop = !!hud?.talk?.sells.length || !!hud?.talk?.buys || !!hud?.talk?.service || !!hud?.talk?.oficina, mesa = shop || !!hud?.social.troca || (minha && !hud?.social.banca);
   useEffect(() => {
-    if (!shop || mode() !== "desk") return;
+    if (!mesa || mode() !== "desk") return;
     let mine = false; // foi a loja que abriu? então fecha junto com ela
     setOpen((o) => ((mine = !o.includes("mochila")) ? [...o, "mochila"] : o));
     return () => {
       if (mine) setOpen((o) => o.filter((q) => q !== "mochila"));
     };
-  }, [shop]);
+  }, [mesa]);
 
   const drop = (d: Drag, where: string) => {
     const q = g.current!, [k, v] = where.split(":"), uid = d.it.uid;
@@ -120,7 +124,9 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
     if (k === "bar") return (tpl(d.it.tpl).heal || tpl(d.it.tpl).comida) && d.from === "bag" ? (q.setBar(+v, "i:" + d.it.tpl), sfx.click()) : undefined;
     if (d.from === "loot") return k === "bag" || k === "eq" ? q.take(uid) : undefined;
     if (d.from === "bag") {
-      if (k === "bag") q.moveItem(uid, ...(v.split(",").map(Number) as [number, number]));
+      if (k === "troca") q.pedeSocial({ t: "troca.poe", uid });
+      else if (k === "barraca") sfx.click(), setMonta((m) => (m.itens.some((i) => i.item.uid === uid) || m.itens.length >= BANCA_VAGAS ? m : { ...m, itens: [...m.itens, { item: d.it, preco: 0 }] }));
+      else if (k === "bag") q.moveItem(uid, ...(v.split(",").map(Number) as [number, number]));
       else if (k === "eq" && slot) q.use(uid, v as EquipSlot);
       else if (k === "cofre") q.deposit(uid);
       else if (k === "loja" && q.getHud().talk?.buys) sfx.coin(), q.sell(uid);
@@ -141,10 +147,11 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
   const ui = game && hud ? { game, hud } : null;
   const body = (w: WinId): ReactNode => {
     const p = ui!;
-    if (w === "mochila") return <Bag {...p} start={start} drag={drag} />;
+    if (w === "mochila") return <><Bag {...p} start={start} drag={drag} /><div className="abre-barraca"><Btn small onClick={() => setMinha(true)}>{p.hud.social.banca ? "Ver minha barraca" : "Montar barraca"}</Btn></div></>;
     if (w === "personagem") return <Character {...p} start={start} drag={drag} />;
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
     if (w === "oficios") return <Oficios {...p} />;
+    if (w === "social") return <Social {...p} />;
     if (w === "montarias") return <Montarias {...p} />;
     if (w === "missoes") return <Quests {...p} />;
     if (w === "mapa") return <MapaJogo {...p} />;
@@ -165,6 +172,9 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
           {hud!.hp / hud!.hpMax < 0.3 && !hud!.dead && <div className="danger" />}
           <Me {...ui} />
           <Target {...ui} />
+          <PainelGrupo {...ui} />
+          <AlvoJogador {...ui} inspeciona={setInsp} barraca={setBarracaDe} />
+          <Chamados {...ui} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
             {!data.prova && <SpotBox hud={hud!} />}
@@ -202,6 +212,10 @@ function Play({ data, onExit }: { data: CharacterData; onExit: () => void }) {
               {body(w)}
             </Win>
           ))}
+          <TrocaJanela {...ui} />
+          {minha && <MinhaBarraca {...ui} m={monta} setM={setMonta} close={() => setMinha(false)} />}
+          {barracaDe && <BarracaDele {...ui} id={barracaDe} close={() => setBarracaDe(null)} />}
+          {insp && <Inspecao {...ui} id={insp} close={() => setInsp(null)} />}
           {hud!.corpse && <Win id="saque" title={hud!.corpse.name} onClose={() => game!.closeCorpse()} z={12}><Loot {...ui} start={start} /></Win>}
           {hud!.talk && (shop && !hud!.talk.quest ? (
             <Win id="loja" className={`${hud!.talk.service ?? ""} ${hud!.talk.oficina ? "oficina" : ""}`} title={hud!.talk.service === "armazem" ? "Armazém de Tresvias" : `${hud!.talk.name}, ${hud!.talk.role.toLowerCase()}`} onClose={() => game!.closeTalk()} z={11}><Counter key={hud!.talk.id} {...ui} start={start} drag={drag} withBag={m !== "desk"} /></Win>

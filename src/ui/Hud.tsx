@@ -7,6 +7,8 @@ import { BAR } from "@/sim/character";
 import { Bar, Icon, hideTip, tipFor, Face } from "./kit";
 import { SkillInfo, type StartRef } from "./Skills";
 import { ILLS } from "@/game/perigo";
+import { COR_CANAL } from "@/game/social";
+import type { Canal } from "@/sim/social/tipos";
 import type { WinId } from "./Windows";
 import { OFICIOS } from "@/sim/data/oficios";
 
@@ -308,7 +310,7 @@ export function CastBar({ hud }: { hud: Hud }) {
 }
 
 const MENU: [WinId, string, string, string][] = [
-  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
+  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["social", "social", "Social", "P"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
 ];
 export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (w: WinId) => void }) {
   const ready = hud.quests.some((q) => q.ready), left: Partial<Record<WinId, number>> = { personagem: hud.points, habilidades: hud.sp };
@@ -338,40 +340,51 @@ export function Toasts({ hud }: { hud: Hud }) {
   );
 }
 
+type Aba = "tudo" | "local" | "grupo" | "guilda" | "sussurro" | "comercio" | "combate";
+const ABAS: [Aba, string][] = [["tudo", "Tudo"], ["local", "Local"], ["grupo", "Grupo"], ["guilda", "Guilda"], ["sussurro", "Sussurros"], ["comercio", "Comércio"], ["combate", "Combate"]];
 export function Chat({ game, hud, big }: P & { big?: boolean }) {
-  const [tab, setTab] = useState<"tudo" | "local" | "combate">("tudo");
-  const [text, setText] = useState("");
-  const box = useRef<HTMLDivElement>(null);
-  const lines = hud.log.filter((l) => tab === "tudo" || l.ch === tab);
-  const last = lines[lines.length - 1]?.id;
+  const [tab, setTab] = useState<Aba>("tudo"), [text, setText] = useState(""), [viu, setViu] = useState<Partial<Record<Aba, number>>>({});
+  const box = useRef<HTMLDivElement>(null), campo = useRef<HTMLInputElement>(null);
+  const lines = hud.log.filter((l) => tab === "tudo" || l.ch === tab), last = lines[lines.length - 1]?.id;
+  const ultima = (k: Aba) => { for (let i = hud.log.length - 1; i >= 0; i--) if (hud.log[i].ch === k) return hud.log[i].id; return -1; };
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
+    setViu((v) => ({ ...v, [tab]: last ?? -1 }));
   }, [last, tab]);
+  // "Sussurrar", num menu qualquer, já deixa a linha começada aqui
+  useEffect(() => {
+    const f = (e: Event) => (setText((e as CustomEvent<string>).detail), campo.current?.focus());
+    window.addEventListener("valdera-fala", f);
+    return () => window.removeEventListener("valdera-fala", f);
+  }, []);
+  // sem grupo não há aba de grupo; sussurro só aparece depois do primeiro
+  const abas = ABAS.filter(([k]) => tab === k || k === "tudo" || k === "local" || k === "combate" || k === "comercio" || (k === "grupo" && hud.social.grupo) || (k === "guilda" && hud.social.guilda) || (k === "sussurro" && ultima(k) >= 0));
+  const canal: Canal = tab === "tudo" || tab === "combate" ? "local" : tab;
   return (
     <div className={`chat${big ? " big" : ""}`}>
       <nav>
-        {(["tudo", "local", "combate"] as const).map((t) => (
-          <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-            {t === "tudo" ? "Tudo" : t === "local" ? "Local" : "Combate"}
-          </button>
+        {abas.map(([k, nome]) => (
+          <button key={k} className={`${tab === k ? "on" : ""}${tab !== k && tab !== "tudo" && k !== "tudo" && k !== "combate" && ultima(k) > (viu[k] ?? viu.tudo ?? -1) ? " novo" : ""}`} onClick={() => setTab(k)}>{nome}</button>
         ))}
       </nav>
       <div className="lines" ref={box}>
         {lines.map((l) => (
           <p key={l.id} style={{ color: l.color }}>
-            <s>{l.time}</s> {l.text}
+            <s>{l.time}</s> {l.de ? <button onClick={() => (setText(`/s ${l.de} `), campo.current?.focus())} title={`Sussurrar pra ${l.de}`}>{l.text}</button> : l.text}
           </p>
         ))}
       </div>
       <input
+        ref={campo}
         value={text}
-        maxLength={90}
-        placeholder={big ? "Diga algo" : "Enter pra falar"}
+        maxLength={120}
+        style={{ color: COR_CANAL[/^\/gu\s/i.test(text) ? "guilda" : /^\/g\s/i.test(text) ? "grupo" : /^\/c\s/i.test(text) ? "comercio" : /^\/[sr]\s/i.test(text) ? "sussurro" : canal] }}
+        placeholder={canal === "grupo" ? "Falar com o grupo" : canal === "guilda" ? "Falar com a guilda" : canal === "comercio" ? "Anunciar no comércio" : canal === "sussurro" ? "Responder ao último sussurro" : big ? "Diga algo" : "Enter pra falar"}
         aria-label="Mensagem"
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
-            game.speak(text);
+            game.speak(text, canal);
             setText("");
             e.currentTarget.blur();
           } else if (e.key === "Escape") e.currentTarget.blur();

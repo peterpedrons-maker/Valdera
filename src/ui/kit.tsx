@@ -3,6 +3,7 @@ import ATLAS from "@/atlas.json";
 import golpes from "@/assets/ui/golpes.webp";
 import itens from "@/assets/ui/itens.webp";
 import menu from "@/assets/ui/menu.webp";
+import classes from "@/assets/ui/classes.webp";
 import montarias from "@/assets/ui/montarias.webp";
 import retratos from "@/assets/ui/retratos.webp";
 import bichos from "@/assets/ui/bichos.webp";
@@ -15,7 +16,7 @@ import type { ItemInstance } from "@/sim/types";
 // palavras; ferro = encaixe de item. As imagens vêm de tools/interface.py e tools/icones.mjs.
 
 // ------------------------------------------------------------------ ícones
-const SRC = { itens, golpes, retratos, bichos, montarias, menu };
+const SRC = { itens, golpes, retratos, bichos, montarias, classes, menu };
 export type Sheet = keyof typeof SRC;
 // a mesma peça tem outro corte em algumas classes: cada uma tem a sua folha (corte-<classe>.webp), que só quem joga com ela baixa
 export const corte: { cls: string } = { cls: "" };
