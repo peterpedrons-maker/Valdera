@@ -1,0 +1,47 @@
+name: Instalador no Windows
+
+# O arquivo de dois cliques que põe tudo no PC do dono. Vai até onde só a pessoa pode clicar (entrar na conta do Tailscale).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["instala-*"]
+
+jobs:
+  instala:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      AUREM_PROVA: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node tools/pacote.mjs pac
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $d = "$env:USERPROFILE\Desktop\Área de teste\MMO Aurem\aurem-servidor"; New-Item -ItemType Directory -Force $d | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory("$pwd\pac\aurem-servidor.zip", $d)
+          Start-Process cmd -ArgumentList "/c", "`"Aurem Servidor.cmd`" --quieto" -WorkingDirectory "$d\Aurem Servidor" -WindowStyle Minimized
+          for ($i = 0; $i -lt 90; $i++) { Start-Sleep 2; try { if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8787/vivo).StatusCode -eq 200) { break } } catch {} }
+          Set-Content "$d\Aurem Servidor\dados\marca.txt" "veio junto"
+      - shell: cmd
+        run: call "pacote\Instalar Aurem.cmd"
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ((Get-Content "C:\Aurem\Aurem Servidor\dados\marca.txt") -ne "veio junto") { throw "os dados não vieram" }
+          if (-not (Test-Path "C:\Aurem\Aurem Servidor\dados\aurem.db")) { throw "sem banco" }
+          (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8787/vivo).Content
+          $n = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ExecutablePath -like "*Aurem Servidor*" }); $n | ForEach-Object { $_.ExecutablePath }
+          if ($n | Where-Object { $_.ExecutablePath -notlike "C:\Aurem\*" }) { throw "o antigo continua aberto" }
+          Get-Content "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Aurem Servidor.cmd"
+          powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE | Select-String "AC"
+          & "$env:ProgramFiles\Tailscale\tailscale.exe" version
+      - shell: cmd
+        run: call "pacote\Instalar Aurem.cmd"
