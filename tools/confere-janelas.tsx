@@ -38,7 +38,7 @@ for (const cls of CLS) {
     assert.ok(!q.item || (p && ITEM_TPL[p]), `prêmio de "${q.title}" pra ${cls}: ${q.item?.[0]}`);
     for (const [done, ready] of [[false, false], [false, true], [true, false]]) {
       const hud = { quests: [{ id: q.id, title: q.title, name: MONSTERS[q.monster].name, giver: "Alguém", n: 0, need: q.n, done, ready, dia: !!q.dia, nv: q.nv }] } as never;
-      const t = renderToStaticMarkup(<Quests game={game} hud={hud} />); assert.ok(t.includes(q.title.replace(/&/g, "&amp;")) && !t.includes("undefined"), q.id), n++;
+      const t = renderToStaticMarkup(<Quests game={game} hud={hud} />); assert.ok(t.includes(q.title.replace(/&/g, "&amp;")) && !t.includes("undefined"), q.id), assert.equal(t.includes("Cancelar missão"), !done, "só se cancela o que não foi concluído"), n++;
     }
   }
   for (const lv of [1, 4, 5, 20, 50]) { const c = new Character(fighter(cls, lv, false)); assert.ok(renderToStaticMarkup(<Skills game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, choose: false, bar: [] } as never} start={() => () => {}} place={() => {}} />).length > 500), n++; }

@@ -71,7 +71,7 @@ const FALA: Record<TipoApoio, (x: string, s: Skill) => string> = {
 export const falaRecebido = (id: string, da: Apoio["da"]) => (Object.entries(da) as [TipoApoio, number][]).map(([t, v]) => FALA[t](n(t === "vida" ? v * 100 * (id === "vela" ? 3 : SKILL[id].dur || 1) : v * 100), SKILL[id])).join(" e ") + ".";
 export function falaApoio(id: string, lv: number): string | null {
   const s = SKILL[id];
-  if (id === "reviver") return "Em grupo: usada de pé, levanta um amigo caído a até 4 quadrados.";
+  if (id === "reviver") return "Em grupo: usada de pé, levanta um amigo caído a até 6 quadrados.";
   if (NUM_AMIGO.has(id)) return "Em grupo: vai pra quem estiver pior por perto, ou pro amigo que você escolher.";
   const a = APOIO[id];
   if (!s || !a) return null;

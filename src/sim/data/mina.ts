@@ -73,7 +73,11 @@ export type ObraPedreira =
   | "ferraduras" | "guincho-sal" | "lamparina-sal" | "lustre-marca" | "luz-furo" | "luz-salmoura" | "mesa-soldo" | "molde-rosto" | "moldes-parede" | "nome-base" | "parede-corte"
   | "pes-esteio" | "picaretas-monte" | "placa-esteio" | "placa-fundo" | "po-sal" | "quadro-nomes" | "rede-pendurada" | "relevo-sal" | "riscos-meses" | "saquinhos-soldo" | "sino-mare"
   | "teto-caido" | "trilha-cavalo" | "vela-toco" | "vitral-sal";
+// as do Aqueduto Afogado (aqueduto.ts, desenhadas em game/aqueduto.ts)
+export type ObraAqueduto =
+  | "degrau-agua" | "lume-dagua" | "balde-fila" | "placa-canal" | "jarro-canal" | "pilar-limo" | "cano-bronze" | "nenufar" | "mesa-planta" | "corrente-teto" | "registro-roda" | "estatua-agua" | "barco-canal" | "cama-turno" | "comporta-mor";
 export type ObraK =
+  | ObraAqueduto
   | ObraPedreira
   | ObraForte
   | "escora" | "vagonete" | "quadro" | "gaiola" | "lampiao" | "beliche" | "mesa-cartas" | "mesa-longa" | "escrivaninha" | "braseiro" | "varal" | "caixas" | "polvora" | "sacos" | "rolos" | "bau"
@@ -81,7 +85,10 @@ export type ObraK =
 // objeto da mina: `n` é o tamanho ou o estado de cada um (ver game/mina.ts)
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string; andar?: 0 | 1 } // coisa que se lê ao chegar perto (`andar`: em casa de dois andares)
+// masmorra de grupo (sim/salas.ts): a sala, quem mora nela (a área diz) e o portão que sobe quando ela fica limpa. `fim`: onde o portal de volta se acende
+export interface Sala { id: string; nome: string; area: [number, number, number, number]; portao?: [number, number, number, number]; fim?: [number, number] }
 export interface AndarMina {
+  salas?: Sala[];
   sub: string;
   levels: [number, number];
   open: Uint8Array;

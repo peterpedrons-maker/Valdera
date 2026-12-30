@@ -109,6 +109,7 @@ export const CAVERNA: Record<Style, Gruta> = {
   "sal-fundo": { musica: "pedreira", cama: 0.7, eco: 1.8, vez: [["goteira", 9], ["pedrinha", 5], ["range", 5], ["bolha", 3]] },
   forte: { musica: "forte", cama: 0, vento: 0.8, eco: 0.4, vez: [["pedrinha", 3], ["corrente", 3], ["range", 3], ["corvo", 0.8]] },
   jarras: { musica: "forte", cama: 0.4, eco: 0.95, vez: [["pedrinha", 5], ["goteira", 6], ["range", 3], ["respira", 1.4]] },
+  aqueduto: { musica: "forte", cama: 0.8, eco: 1.6, vez: [["goteira", 14], ["bolha", 6], ["range", 3]] },
   cisterna: { musica: "forte", cama: 0.8, eco: 1.5, vez: [["goteira", 12], ["bolha", 4], ["respira", 4]] },
   cava: { musica: "fortim", cama: 0.6, eco: 0.9, vez: [["goteira", 5], ["pedrinha", 3]] },
 };

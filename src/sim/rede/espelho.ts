@@ -5,6 +5,7 @@ import { MONSTERS, type MonsterTpl } from "../data/monsters";
 import { montariaDe } from "../data/montarias";
 import { tierCouro } from "../data/oficios";
 import { floorAt } from "../data/caves";
+import { fechados, type Masmorra } from "../salas";
 import { ANDAR } from "../data/lugares";
 import { mapaDe } from "../data/passagens";
 import { spawnMonster } from "../monsterAI";
@@ -20,6 +21,8 @@ import { ESTADOS, poeJeito, voltaEv, type Bicho, type Jeito, type Quadro, type Q
 // poção e saque viram pedido. Monstro, vida, recarga e saque chegam de lá.
 export interface Fio { pisa(epoca: number, l: [number, number][]): void; quer(q: Quer): void }
 export class Espelho extends TileWorld {
+  masm: Masmorra | null = null; // a cópia de masmorra de grupo em que se está
+  fechado = new Set<number>(); // quadrados dos portões ainda fechados
   private epoca = 0;
   private porId = new Map<number, Mob>();
   private hora = 0; // a hora do servidor, seguindo sozinha entre um quadro e outro
@@ -126,6 +129,7 @@ export class Espelho extends TileWorld {
   }
   private meu(e: Record<string, unknown>) {
     const tem = (k: string) => k in e, P = this.prazos;
+    if (tem("masm")) (this.masm = e.masm as Masmorra | null), (this.fechado = fechados(this.masm));
     if (tem("spot")) this.spot = e.spot;
     if (tem("alvo")) this.target = e.alvo === null ? null : this.porId.get(e.alvo as number) ?? null;
     if (tem("cds")) P.cds = e.cds as Record<string, number>;

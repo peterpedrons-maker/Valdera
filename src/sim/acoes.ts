@@ -10,7 +10,7 @@ import { addItem } from "./inventory";
 import { OFICIOS, RECEITAS, RECURSO, type OficioId } from "./data/oficios";
 import type { Mapa } from "./data/passagens";
 import { PEDRAS } from "./data/pedras";
-import { PEOPLE, missaoDe, type Quest } from "./data/people";
+import { PEOPLE, QUESTS, missaoDe, type Quest } from "./data/people";
 import { poleiroDe } from "./data/voo";
 import type { Rng } from "./rng";
 import type { TileWorld } from "./tiles";
@@ -144,6 +144,13 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     const p = premioDe(q, ch.d.cls);
     if (q.item && p) ch.pickUp({ uid: ch.uid(), tpl: p, qty: q.item[1], ...(ITEM_TPL[p].slot && ITEM_TPL[p].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
     return sim({ pronta: q.id });
+  },
+  // larga a missão, de onde estiver. O que já se contou nela se perde; quem pediu volta a oferecer. Concluída não se larga: o prêmio já saiu
+  largaMissao: ({ ch }, id) => {
+    const s = txt(id) && QUESTS.some((q) => q.id === id) ? ch.d.quests![id] : undefined;
+    if (!s || s.done) return nao("Essa missão não está com você.");
+    delete ch.d.quests![id as string];
+    return sim({ largou: id });
   },
   // ---- montaria e viagem
   compraMontaria: ({ ch, perto }, npc, id) => {

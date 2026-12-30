@@ -30,6 +30,20 @@ const L: Row[] = [
     g("decreto", "Decreto", "corredor", 1.1, 1.25, "sobe:mao", "#9ae0ff", { r: 7, fx: { root: 1.2 } }),
     g("coroa", "Corte dos mortos", "gaiola", 1.1, 1, "sobe:lapide", "#5ad8ff", { then: { id: "golpe", name: "Sentença", s: "area", w: 1, p: 1.4, v: "luz", c: "#5ad8ff", r: 9, every: [0, 0] }, every: D2, f: FASE2 }),
   ], ph: [{ at: 0.6, say: "Levantem-se, minha guarda!", call: ["esqueleto", 2] }, { at: 0.3, say: "Eu sou o Trigal!", rage: 20 }], o: { undead: true, hp: 18, atk: 1.35, def: 1.45, xp: 13, power: 1.3, relics: [{ from: "Gruta do Urso-Rei", v: 1, p: 0.3 }, { from: "Gruta do Urso-Rei", v: 2, p: 0.12 }], drops: { gold: 1, potHp: 1, potMp: 0.8, equip: 1, refine: 1 } } },
+  // ================================================================= Masmorra de grupo: Aqueduto Afogado (data/aqueduto.ts)
+  // `pulso` é o trabalho de quem cura; os golpes na frente dele são do tanque; o resto anda
+  { id: "barca-viva", name: "A Barca Número Três", title: "Deixaram pra amanhã, e ele se mudou", map: "Aqueduto Afogado", lv: 17, a: "bruto", mv: [
+    g("pinca", "Pinça de rebite", "corredor", 1, 1.35, "terra onda", "#ffc8a0", { r: 4, every: D1 }),
+    g("canhoes", "Joga a carga", "chuva", 1.2, 1.15, "joga:bala onda", "#ffd090", { wave: [5, 0.42] }),
+    g("mare", "Água da doca", "faixas", 1.35, 1, "onda", "#8ad8e8", { wave: [2, 1.1], fx: { push: 2 }, every: D2 }),
+    g("tranca", "Fecha a escotilha", "volta", 1.15, 1.2, "onda terra", "#d8b080", { r: 2, call: ["jorro-vivo", 1], every: [18, 24], f: FASE2 }),
+  ], ph: [{ at: 0.55, say: "O casco range. Alguma coisa lá dentro se vira.", rage: 10 }, { at: 0.25, say: "A barca bate no chão com tudo!", rage: 22 }], t: { pulso: { cada: 10, k: 0.115, nome: "O casco bate, e a doca inteira treme", c: "#8ad8e8" } }, o: { tint: "#c8e0c8", scale: 1.1, tesouro: ["-", "-"] } },
+  { id: "honorato", name: "Mestre Honorato", title: "Fez o canal, abriu a comporta, ficou", map: "Aqueduto Afogado", lv: 18, a: "forte", mv: [
+    g("ancora", "Âncora da comporta", "corredor", 1.05, 1.35, "gancho:ancora onda", "#8ad8c0", { r: 6, fx: { pull: true }, every: D1 }),
+    g("redemoinho", "Ralo", "anel", 1.25, 1.1, "vortice onda", "#6ac8d8", { r: 5, wave: [3, 0.42] }),
+    g("tentaculos", "O que mora no cano", "estrela", 1.2, 1.05, "sobe:tentaculo onda", "#6ab8c8", { r: 6, wave: [2, 0.95], fx: { root: 1 } }),
+    g("nevoa", "Troca de turno", "volta", 1.2, 0.8, "nevoa onda", "#a8e0d0", { r: 3, call: ["aguadeiro", 2], every: [20, 26], f: FASE2 }),
+  ], ph: [{ at: 0.65, say: "Vinte homens. Eu avisei. Eu avisei, não avisei?", rage: 8 }, { at: 0.3, say: "Então desce a água. Desce tudo.", rage: 24 }], t: { pulso: { cada: 9, k: 0.13, nome: "A água sobe até o peito", c: "#7ad8d8" } }, o: { undead: true, tint: "#d0e8d8", scale: 1.08, tesouro: ["-", "-"] } },
   // ================================================================= Continente
   { id: "varro", name: "Varro, o Rei dos Bandidos", title: "Cobra pedágio até de defunto", map: "Estrada Velha", lv: 20, a: "agil", mv: [
     g("triplo", "Três talhos", "arco", 0.6, 1.05, "corte", "#ffe0b0", { r: 2, again: 2, every: D1 }),

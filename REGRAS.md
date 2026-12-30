@@ -801,7 +801,7 @@ Todo caminho de toda classe tem pelo menos um reforço que chega no grupo até o
 
 - Do mesmo tipo, vale só o mais forte que veio de fora; a mesma habilidade nunca conta duas vezes. A vida que volta soma. É isso que segura o balanço.
 - Alento, Luz Curativa e Anjo da Guarda vão pra quem está pior (você incluído) ou pro amigo escolhido no quadro do grupo. Poço e chuva curam quem do grupo estiver em cima.
-- Reviver, de pé, levanta um amigo caído a até 4 quadrados. Continua sendo só do Clérigo.
+- Reviver, de pé, levanta um amigo caído a até 6 quadrados, a cada 2 minutos. Continua sendo só do Clérigo.
 
 ### Em quem o monstro bate (`odeia`, `provoca`, `escolhe` em `tiles.ts`)
 Cada ponto de dano irrita um ponto; quem está de **tanque** irrita cinco vezes mais, e a cura irrita metade, dividida entre os que estão brigando. O monstro só troca de alvo se o outro passar
@@ -841,7 +841,7 @@ aguenta mais que qualquer um que luta de longe.
 |---|---|---|---|---|
 | 1 | **Véu de Luz** | Um véu segura o próximo dano, até **10% → 18%** da sua vida máxima, por 10 segundos. | 26 | 20 s |
 | 1 | **Afastar** | A luz abre espaço: **70% → 127%** de dano em volta, e todos são empurrados 2 quadrados e ficam lentos por 2 segundos. Chefe não sai do lugar. | 12 | 12 s |
-| 30 | **Reviver** | Só o Clérigo faz isto. Caiu? Levante no mesmo lugar, com **30% → 55%** da vida e sem perder experiência. Uma vez a cada 10 minutos. | — | 10 min |
+| 10 | **Reviver** | Só o Clérigo faz isto. Levanta um amigo do grupo caído por perto, com **30% → 55%** da vida e a experiência de volta. Se quem caiu foi ele, levanta a si mesmo, a cada 10 minutos. | — | 2 min |
 | 40 | **Lavar a Alma** | Tira na hora lentidão, prisão, cegueira, veneno e o que mais puseram em você, e nada disso pega de novo por **3 → 6 s**. | 20 | 25 s |
 
 ### Passivas

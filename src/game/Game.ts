@@ -24,7 +24,7 @@ import { Rng } from "../sim/rng";
 import * as F from "../sim/data/brejo";
 import { terrainH } from "../sim/terrain";
 import { flood } from "../sim/collision";
-import { GCD, TileWorld, cheb, CORPO_S, COURO_S, tipoMira, type Corpse, type Ev, type EvColeta, type Mob, type TileMap } from "../sim/tiles";
+import { GCD, TileWorld, cheb, key as chaveQ, CORPO_S, COURO_S, tipoMira, type Corpse, type Ev, type EvColeta, type Mob, type TileMap } from "../sim/tiles";
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { GOLPE, aqueceChefe, daClasse, golpeDeChefe, sfx, som, toca, unlockAudio } from "./audio";
@@ -387,7 +387,7 @@ export class Game {
       return i >= 3 && j >= 3 && i < S - 3 && j < S - 3 && z <= WALL_Z - 2 && noMapa("vale", x, z) && this.land.grid.free(x, z, 0.27) && !deepWater(x, z);
     }, S, TEMPLE[0] + MAP_HALF, TEMPLE[1] + MAP_HALF);
     const blocked = (x: number, z: number) => {
-      if (inCave(x)) return caveBlocked(x, z);
+      if (inCave(x)) return caveBlocked(x, z) || (!!this.espelho && this.espelho.fechado.size > 0 && this.espelho.fechado.has(chaveQ(x, z)));
       return this.casas.fechado(x, z) ?? this.noTerreo(x, z);
     };
     this.noTerreo = (x, z) => {
@@ -610,6 +610,7 @@ export class Game {
   devolve(p: "vit" | "int" | "for" | "des" | "tudo") {
     this.age("devolve", [p], (r) => { if (!r.ok) return void (r.reason && this.warn(r.reason)); if (p === "tudo") sfx.treino(), this.show("Atributos refeitos", "Todos os pontos voltaram"); });
   }
+  largaMissao(id: string) { this.age("largaMissao", [id], (r) => { if (r.ok) sfx.click(), this.version++, this.save(); else if (r.reason) this.warn(r.reason); }); }
   descarta(id: string, n: number) { this.age("descarta", id.startsWith("ferr-") ? [id] : [id, n], (r) => { if (r.ok) sfx.click(), this.version++, this.save(); else if (r.reason) this.warn(r.reason); }); }
   desce(id: string) { this.age("desce", [id], (r) => !r.ok && r.reason && this.warn(r.reason)); }
   refazHabilidades() {
@@ -1828,7 +1829,7 @@ export class Game {
   }
   private setFloor(i: number) {
     const fora = mapaDe(this.world.me.z);
-    this.adianta(FLOORS[i]?.zones ?? (fora === "vale" ? SPAWN_ZONES : TERRAS[fora].zones));
+    this.adianta(FLOORS[i]?.povo ?? FLOORS[i]?.zones ?? (fora === "vale" ? SPAWN_ZONES : TERRAS[fora].zones));
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
     if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola(), this.prova || this.espelho || this.abreColeta((r) => r.andar === FLOORS[i].id, FLOORS[i]);

@@ -17,7 +17,7 @@ export function porte(n: number, chefe: boolean) {
 
 // quanto o inimigo cresce na masmorra por portal. A vida acompanha quantos entraram; a pancada não, porque o tanque é um só. Medido em tools/triade.ts: no nível dela,
 // tanque, cura e dano passam sem cair ninguém; sem tanque não se passa, e sem quem cure o chefe derruba
-export const porteEspecial = (n: number, chefe: boolean) => { const g = Math.max(GRUPO_MIN, Math.min(6, n)); return chefe ? { hp: 1.6 * g, atk: 2.9, xp: 0.75 * g } : { hp: 0.7 * g, atk: 3.2, xp: 0.62 * g }; };
+export const porteEspecial = (n: number, chefe: boolean) => { const g = Math.max(GRUPO_MIN, Math.min(6, n)); return chefe ? { hp: 1.3 * g, atk: 2.9, xp: 0.75 * g } : { hp: 0.7 * g, atk: 3.6, xp: 0.62 * g }; };
 // MASMORRA DE GRUPO POR PORTAL: a pancada comum é peso puro. Quem tem a armadura de um tanque do nível do inimigo leva o normal; quem tem menos leva mais, e quem tem de
 // sobra (nível bem acima) leva menos. Não olha classe nem papel, só a defesa: por isso no nível certo só o tanque segura, e com vinte níveis a mais qualquer um segura.
 export const defesaDeTanque = (nv: number) => 11.85 * nv ** 1.126;

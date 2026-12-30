@@ -1580,6 +1580,7 @@ input[type="range"] { accent-color: #d9a94a; }
 .chart .qm.dia { color: #1f6fb8; } .chart .qm.dia b { background: #1f6fb8; }
 .quests .grupo { padding: 8px 4px 3px; font: 800 13px/1 var(--sans); letter-spacing: 0.02em; color: #8a5a1c; } .quests .grupo.dia { color: #1f6fb8; }
 .quests button.dia { border-left-color: #1f6fb8; }
+.quests .larga { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; } .quests .larga p { flex: 1 1 100%; margin: 0; font: 600 16px/1.35 var(--sans); }
 .tipo { flex: 1 0 100%; margin: 0; font: 700 14px/1.2 var(--sans); color: #8a5a1c; } .tipo.dia { color: #1f6fb8; }
 .chart svg.sinal { position: static; inset: auto; }
 .sela kbd { min-width: 18px; height: 18px; display: grid; place-items: center; font: 800 12px/1 var(--sans); color: #ffeec4; background: #2a1408; border-radius: 9px; box-shadow: 0 0 0 1.5px #a87a34; }

@@ -1,0 +1,56 @@
+import { FLOORS, floorAt, type Floor } from "./data/caves";
+import type { Sala } from "./data/mina";
+import { cheb, key, type Arena, type Mob } from "./tiles";
+
+// SALAS DA MASMORRA DE GRUPO (MASMORRAS-GRUPO.md). Só na cópia de um grupo (Arena isolada).
+//   - cada sala tem os seus inimigos. Caíram todos, o portão dela sobe e o grupo segue;
+//   - portão fechado é parede pra todo mundo: gente, monstro e golpe (`Arena.fechado`, que o mapa de cada um consulta);
+//   - caiu o último chefe, o portal de volta se acende (`Arena.saida`);
+//   - chefe com `pulso` machuca o grupo inteiro de tempos em tempos, e disso não se foge: é o trabalho de quem cura.
+export interface SalaViva { s: Sala; f: Floor; limpa: boolean }
+export const chaveSala = (f: Floor, s: Sala) => `${f.id}/${s.id}`;
+const quadros = (f: Floor, [a, b, c, d]: [number, number, number, number]) => { const l: [number, number][] = []; for (let z = b; z <= d; z++) for (let x = a; x <= c; x++) l.push([f.ox + x, f.oz + z]); return l; };
+export const portaoDe = (f: Floor, s: Sala) => (s.portao ? quadros(f, s.portao) : []);
+const dentro = (v: SalaViva, x: number, z: number) => { const [a, b, c, d] = v.s.area, X = x - v.f.ox, Z = z - v.f.oz; return X >= a && X <= c && Z >= b && Z <= d; };
+export const daSala = (v: SalaViva, m: Mob) => dentro(v, m.home[0], m.home[1]);
+
+export function comecaSalas(A: Arena, andares: Floor[]) {
+  A.salas = andares.flatMap((f) => (f.salas ?? []).map((s) => ({ s, f, limpa: false })));
+  for (const v of A.salas) for (const q of portaoDe(v.f, v.s)) A.fechado.add(key(...q));
+}
+const LONGE = 16;
+export function passaSalas(A: Arena, dt: number) {
+  A.respawns.length = 0; // na cópia, o que caiu fica caído
+  for (const m of A.mobs) {
+    const p = m.sim.tpl.t?.pulso;
+    if (!p) continue;
+    if (!m.angry || m.sim.state === "dead") { m.pulso = p.cada * 0.7; continue; } // recomeçou a luta, recomeça a conta
+    if ((m.pulso = (m.pulso ?? p.cada * 0.7) - dt) > 0) continue;
+    m.pulso = p.cada;
+    for (const W of A.jogadores) {
+      if (W.me.dead || cheb(W.me.x, W.me.z, m.x, m.z) > LONGE) continue;
+      // parte da vida de cada um, e não do ataque dele: quem veio muito acima do nível quase não sente
+      const k = p.k * Math.min(1, (m.sim.level + 1) / W.ch.d.level) ** 2;
+      W.events.push({ k: "abalo", id: m.id, nome: p.nome, c: p.c });
+      W.castigo(Math.max(1, Math.round(W.ch.stats.hpMax * k)), m, false);
+    }
+  }
+  if ((A.tSala -= dt) > 0) return;
+  A.tSala = 0.25;
+  for (const v of A.salas) {
+    if (v.limpa || A.mobs.some((m) => m.sim.state !== "dead" && daSala(v, m))) continue;
+    v.limpa = true;
+    for (const q of portaoDe(v.f, v.s)) A.fechado.delete(key(...q));
+    if (v.s.fim) A.saida = [v.f.ox + v.s.fim[0], v.f.oz + v.s.fim[1]];
+    for (const W of A.jogadores) W.events.push({ k: "portao", id: chaveSala(v.f, v.s), nome: v.s.nome, fim: !!v.s.fim });
+  }
+}
+// ---- o lado da tela: o servidor diz quais salas estão limpas, e daí saem os mesmos quadrados fechados
+export interface Masmorra { nome: string; limpas: string[]; saida: [number, number] | null }
+export function fechados(m: Masmorra | null): Set<number> {
+  const l = new Set<number>();
+  if (m) for (const f of FLOORS) if (f.name === m.nome) for (const s of f.salas ?? []) if (!m.limpas.includes(chaveSala(f, s))) for (const q of portaoDe(f, s)) l.add(key(...q));
+  return l;
+}
+// a sala em que se está, pra barra de cima contar o que falta
+export const salaEm = (A: Arena, x: number, z: number) => (floorAt(x, z) < 0 ? null : A.salas.find((v) => dentro(v, x, z)) ?? null);

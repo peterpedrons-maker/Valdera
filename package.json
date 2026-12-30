@@ -18,6 +18,7 @@
     "espelho": "node tools/confere-espelho.mjs",
     "arena": "node tools/confere-arena.mjs",
     "copias": "node tools/confere-copias.mjs",
+    "especiais": "node tools/confere-especiais.mjs",
     "triade": "node tools/triade.mjs",
     "preview": "vite preview",
     "servidor": "node --no-warnings tools/servidor.mjs",

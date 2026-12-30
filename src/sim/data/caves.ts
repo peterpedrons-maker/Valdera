@@ -15,15 +15,16 @@ import { CRIPTA_ANDARES, CRIPTA_ENTRADA } from "./cripta";
 import { ESCONDERIJO_ANDARES, ESCONDERIJO_ENTRADA } from "./esconderijo";
 import { FORTIM_ANDARES, FORTIM_ENTRADA, FORTIM_SAIDA } from "./fortim";
 import { PORAO_ANDARES, PORAO_ENTRADA } from "./porao";
+import { AQUEDUTO, AQUEDUTO_ANDARES } from "./aqueduto";
 import { MOINHO_ANDARES, MOINHO_ENTRADA } from "./moinho";
 import { SERRARIA_ANDARES, SERRARIA_ENTRADA } from "./serraria";
-import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Nota, type Obra } from "./mina";
+import { MINA_ANDARES, MINA_ENTRADA, zonaDaMina, type AndarMina, type Sala, type Nota, type Obra } from "./mina";
 
 export const FS = 48; // lado do tabuleiro
 export const CAVE_X = 1400;
 export const inCave = (x: number) => x > CAVERNA_X;
 
-export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida" | "cordoaria" | "viveiro" | "dormitorio" | "despensa" | "armas" | "solar" | "rua-goblin" | "fornalha" | "cinzas" | "forte" | "jarras" | "cisterna" | "sal-corte" | "sal-capela" | "sal-fundo";
+export type Style = "terra" | "rocha" | "cripta" | "mina" | "porao" | "celeiro" | "patio" | "cava" | "capela" | "carcere" | "moinho" | "mos" | "levada" | "serraria" | "casa-roda" | "sob-medida" | "cordoaria" | "viveiro" | "dormitorio" | "despensa" | "armas" | "solar" | "rua-goblin" | "fornalha" | "cinzas" | "forte" | "jarras" | "cisterna" | "sal-corte" | "sal-capela" | "sal-fundo" | "aqueduto";
 export interface Prop {
   k: "tocha" | "estalagmite" | "cogumelo" | "osso" | "teia" | "caixote" | "barril" | "pilar" | "sarcofago" | "vela" | "cristal" | "trono" | "ninho" | "poca";
   x: number;
@@ -53,6 +54,8 @@ export interface Floor {
   vao?: [number, number, number, number][];
   agua?: [number, number, number, number][]; // canal, tanque, poço: água em que não se entra
   claro?: number; // luz que entra de fora, de 0 (breu) a 1
+  salas?: Sala[]; // masmorra de grupo: só existe em cópia (servidor/luta.ts), e no mundo comum ninguém nasce aqui
+  povo?: SpawnZone[]; // quem mora nela
 }
 export interface Portal {
   x: number;
@@ -293,6 +296,19 @@ feitaAMao("pocos", "Poços de Ferrovale", 910, POCOS_ANDARES, ["rua-goblin", "fo
 feitaAMao("forte", "Forte dos Saqueadores", 980, FORTE_ANDARES, ["forte", "jarras", "cisterna"], FORTE_ENTRADA, [-1, 0, 1], [-1, 0, 1], [0.96, 0.34, 0.3], "garganta");
 
 feitaAMao("pedreira", "Pedreira de Salgema", 1050, PEDREIRA_ANDARES, ["sal-corte", "sal-capela", "sal-fundo"], PEDREIRA_ENTRADA, [-1, 0, 1], [-1, 0, 1], [0.34, 0.42, 0.3], "salinas");
+
+// Masmorra de grupo: não tem boca no mapa. Chega-se por portal (servidor/luta.ts) e cada grupo tem a sua cópia; por isso `zones` fica vazio e quem mora nela vai em `povo`.
+function deGrupo(id0: string, name: string, col: number, andares: (() => AndarMina)[], styles: Style[], claro: number[]) {
+  andares.forEach((mk, fi) => {
+    const a = mk(), id = FLOORS.length, ox = CAVE_X + col, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
+    const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
+    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: [], povo: zonaDaMina(a, ox, oz), salas: a.salas, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, agua: a.agua, claro: claro[fi] });
+    if (!fi) return;
+    const me = FLOORS[id], cima = FLOORS[id - 1], lado = (q: [number, number], f: Floor): [number, number] => { for (const [i, j] of [[0, 1], [0, 2], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1]]) if (f.open[at(q[0] + i - f.ox, q[1] + j - f.oz)] === 1) return [q[0] + i, q[1] + j]; return q; };
+    PORTALS.push({ x: cima.down![0], z: cima.down![1], to: lado(me.up, me), dir: "down", floor: id }, { x: me.up[0], z: me.up[1], to: lado(cima.down!, cima), dir: "up", floor: id - 1 });
+  });
+}
+deGrupo("aqueduto", AQUEDUTO, 1120, AQUEDUTO_ANDARES, ["aqueduto", "aqueduto"], [0.3, 0.26]);
 
 // Campo de Prova: um pátio de pedra aberto, com pilares pra testar parede. Só se chega pela tela de início.
 export const PROVA = FLOORS.length;

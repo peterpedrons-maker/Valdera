@@ -245,7 +245,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
 // ------------------------------------------------------------------ missões
 export function Quests({ game, hud }: P) {
   const list = [...hud.quests].sort((a, b) => +a.done - +b.done || +a.dia - +b.dia);
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(null), [larga, setLarga] = useState<string | null>(null); // larga: a missão que está esperando a confirmação
   if (!list.length)
     return (
       <div className="none">
@@ -282,6 +282,13 @@ export function Quests({ game, hud }: P) {
           {d.item && premio && ITEM_TPL[premio] && <span className="gift" {...tipFor(() => <h5>{ITEM_TPL[premio].name}</h5>)}><Icon of="itens" id={iconOf(premio)} label={ITEM_TPL[premio].name} />{d.item[1] > 1 && `×${d.item[1]}`}</span>}
         </p>
         <p className="dim">Pedido de {q.giver}</p>
+        {!q.done && (larga === q.id ? (
+          <div className="larga" role="alertdialog" aria-label="Cancelar missão">
+            <p>{q.ready ? "Esta missão está pronta: é só entregar pra receber. Cancelar mesmo assim?" : q.n > 0 ? `Você perde o que já contou (${q.n} de ${q.need}). ${q.giver} volta a oferecer.` : `Cancelar esta missão? ${q.giver} volta a oferecer.`}</p>
+            <Btn small onClick={() => setLarga(null)}>Voltar</Btn>
+            <Btn small main onClick={() => (setLarga(null), setSel(null), game.largaMissao(q.id))}>Cancelar missão</Btn>
+          </div>
+        ) : <div className="larga"><Btn small onClick={() => (sfx.click(), setLarga(q.id))}>Cancelar missão</Btn></div>)}
       </article>
     </div>
   );

@@ -84,6 +84,7 @@ export interface Traits {
   back?: number; // pelas costas, multiplica por isto
   hungry?: number; // com você ferido, multiplica por isto
   scent?: boolean; // percebe de longe quem está com pouca vida, e não perde o rastro
+  pulso?: { cada: number; k: number; nome: string; c: string }; // chefe de masmorra de grupo: a cada tantos segundos, esta parte da vida de todo o grupo (sim/salas.ts)
   seq?: boolean; // usa os golpes sempre na mesma ordem
 }
 export type Behavior = "pack" | "charger" | "brute";

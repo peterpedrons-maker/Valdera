@@ -1,6 +1,7 @@
 import type { Tonico, TonicoId } from "./data/cozinha";
 import { PVP, forcaPvp, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
 import { CAVERNA_X } from "./data/faixas";
+import { passaSalas, type SalaViva } from "./salas";
 import { AVISADO, esmaga, porte, porteEspecial } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_LONGE, type TipoApoio } from "./data/apoio";
@@ -123,6 +124,7 @@ export interface Mob extends Walker {
   dono?: TileWorld | null; // com vários jogadores: quem ele persegue, e quem faz as contas dele
   deu?: Map<string, number>; // quanto cada jogador já tirou dele: decide de quem é o saque
   odio?: Map<string, number>; // quanto cada um o irritou ("" = você)
+  pulso?: number; // chefe de masmorra de grupo: segundos até o próximo golpe no grupo todo
   preso?: number; // segundos provocado por alguém: não larga essa pessoa
   tauntT: number; // provocado: vem pra perto e não foge nem guarda distância
   lureT: number; // foi atrás do assobio: esqueceu de você
@@ -229,6 +231,8 @@ export type Ev =
   | { k: "log"; text: string; color?: string }
   | { k: "warn"; text: string }
   | { k: "mecboss"; id: number; d: MecDef; fase: "comeca" | "estoura" | "pisou" | "puxou" | "cortou" | "certo" | "errou" | "acaba"; x?: number; z?: number; n?: number }
+  | { k: "abalo"; id: number; nome: string; c: string } // o golpe do chefe que pega o grupo inteiro (salas.ts)
+  | { k: "portao"; id: string; nome: string; fim: boolean } // a sala ficou limpa: o portão sobe
   | { k: "apaga"; id: number } // some com os avisos dele
   | { k: "conta"; text: string } // recado calmo, na conversa
   | { k: "die"; by: string; loss: number }
@@ -274,6 +278,7 @@ const VOLTA_SAIU = 3;
 const VOLTA_MORTO = 10; // saiu carregado: dá tempo de voltar andando e seguir de onde parou
 // masmorra comum a todos: nunca esvazia, então cada bando volta por conta própria, e só onde ninguém está vendo
 const VOLTA_BANDO = 480, VOLTA_CHEFE = 900, LONGE_DA_VISTA = 14;
+const REVIVE_SO = 600; // o Clérigo se levanta sozinho a cada tantos segundos
 const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
@@ -335,6 +340,11 @@ export class Arena {
   mecs: { W: TileWorld; v: MecViva }[] = [];
   jaz!: Jazidas;
   time = 0;
+  // masmorra de grupo (salas.ts)
+  salas: SalaViva[] = [];
+  fechado = new Set<number>();
+  saida: [number, number] | null = null;
+  tSala = 0;
   corpseId = 1;
   groupId = 0;
   jogadores: TileWorld[] = [];
@@ -417,6 +427,7 @@ export class Arena {
     for (const q of [...this.marks]) (q.mob.dono && l.includes(q.mob.dono) ? q.mob.dono : rege).cai(q, dt);
     for (const W of l) W.meuChao(dt);
     rege.corposEVagas(dt, l);
+    if (this.isolada) passaSalas(this, dt);
   }
 }
 type Marca = { mob: Mob; tiles: [number, number][]; formas?: Forma[]; t: number; kind: Special | "area" | "golpe" | "onda" | "boom"; power: number; move?: Move };
@@ -802,11 +813,11 @@ export class TileWorld {
   }
   // Reviver de pé: levanta um amigo caído ali perto
   private levanta(warn: (t: string) => void) {
-    const a = this.doGrupo(4).filter((q) => q.vida().caido).sort((p, q) => +(q.id === this.amigo) - +(p.id === this.amigo))[0];
+    const a = this.doGrupo(6).filter((q) => q.vida().caido).sort((p, q) => +(q.id === this.amigo) - +(p.id === this.amigo))[0];
     if (!a) return warn("Ninguém do grupo caiu por perto.");
-    if (this.reviverEm() !== 0) return warn("Reviver ainda está em recarga.");
+    if ((this.cds.reviver ?? 0) > 0) return warn("Reviver ainda está em recarga.");
     if (this.montado || this.montando) this.apeia();
-    this.ch.d.reviveu = Date.now(), (this.cds.reviver = skillCd(SKILL.reviver, this.ch.skillLv("reviver"))), (this.gcd = 1);
+    (this.cds.reviver = skillCd(SKILL.reviver, this.ch.skillLv("reviver"))), (this.gcd = 1);
     this.face(this.me, a.w.x, a.w.z);
     a.levanta(Math.min(0.9, (skillVal(SKILL.reviver, this.ch.skillLv("reviver")) * this.will) / 100));
     this.events.push({ k: "spell", id: "reviver", tiles: [[a.w.x, a.w.z]] });
@@ -1563,9 +1574,9 @@ export class TileWorld {
     this.bleed = [];
     this.slowT = 0;
   }
-  // Reviver (só o Clérigo): quanto falta pra poder, ou −1 se não sabe
+  // Reviver (só o Clérigo), caído: quanto falta pra poder se levantar sozinho, ou −1 se não sabe. Levantar os outros tem a recarga da habilidade
   reviverEm() {
-    return this.ch.skillLv("reviver") ? Math.max(0, skillCd(SKILL.reviver, this.ch.skillLv("reviver")) - (Date.now() - (this.ch.d.reviveu ?? 0)) / 1000) : -1;
+    return this.ch.skillLv("reviver") ? Math.max(0, REVIVE_SO - (Date.now() - (this.ch.d.reviveu ?? 0)) / 1000) : -1;
   }
   reviver(perda: number) {
     if (!this.me.dead || this.reviverEm() !== 0) return false;
@@ -1789,7 +1800,7 @@ export class TileWorld {
   // caiu alguém de um ninho: a hora do próximo só corre com o bando inteiro no chão
   private vaga(m: Mob, killed: boolean) {
     const z = this.zones[m.zone];
-    if (!z) return;
+    if (!z || this.A.isolada) return; // na cópia de um grupo, o que caiu fica caído
     const s = z.in;
     // gruta de todos espera como a masmorra, e o bando inteiro: sem isto ela caía aqui, com descanso zero, e o monstro voltava na hora
     if (!s && !z.mix && !(this.A.comum && z.dentro)) return void this.respawns.push({ zone: m.zone, at: this.time + z.respawn * (killed ? (m.sim.tpl.boss ? 1 : 1.8) * this.rng.range(0.9, 1.5) : 1) });
@@ -2912,7 +2923,7 @@ export class TileWorld {
     this.setState(m, "idle");
     if (T?.still) return void (m.volta = false);
     // estátua e espantalho não passeiam, mas voltam pro lugar deles
-    const far = cheb(m.x, m.z, ...m.home) > (T?.calm ? 0 : 5);
+    const far = cheb(m.x, m.z, ...m.home) > (T?.calm ? 0 : this.A.isolada ? 1 : 5); // na masmorra de grupo o bando espera junto: é ele inteiro que o tanque puxa
     if (!far) m.volta = false;
     if ((m.wait -= dt) > 0 || (T?.calm && !far)) return;
     m.wait = far ? 0 : this.rng.chance(0.55) ? 0.02 : this.rng.range(1.5, 5);
