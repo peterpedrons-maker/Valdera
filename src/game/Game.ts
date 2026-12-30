@@ -16,7 +16,7 @@ import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, on
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
 import { ANDAR, TEMPLE, TERRAS, VILAS, VOLTA, type Montada } from "./terras";
-import { type Floor, FLOORS, FS, PORTALS, PROVA, PROVA_AT, caveBlocked, floorAt, inCave, solidify } from "../sim/data/caves";
+import { type Floor, FLOORS, FS, PORTALS, PROVA, PROVA_AT, caveBlocked, caveMovel, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
 import * as F from "../sim/data/brejo";
 import { terrainH } from "../sim/terrain";
@@ -398,7 +398,7 @@ export class Game {
       const p = !inCave(x) && passagem(x, z);
       return p ? { to: p.to, dir: "up" as const, floor: ANDAR[p.map] } : stairs.get(`${x},${z}`) ?? null;
     };
-    const chao: TileMap = { blocked, portal, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, sorte = new Rng(Date.now() >>> 0), V3 = () => new THREE.Vector3(), morador = (x: number, z: number) => temPedra(x, z) || this.npcs.occupies(x, z, this.casas.andar);
+    const chao: TileMap = { blocked, portal, movel: (x, z) => inCave(x) ? caveMovel(x, z) : null, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, sorte = new Rng(Date.now() >>> 0), V3 = () => new THREE.Vector3(), morador = (x: number, z: number) => temPedra(x, z) || this.npcs.occupies(x, z, this.casas.andar);
     if (this.linha && !this.linha.l.ensaio) {
       const l = this.linha.l, W = (this.espelho = new Espelho(this.ch, chao, sorte, TEMPLE, this.pos, V3, morador, { pisa: (e, q) => l.manda({ t: "pisa", e, l: q }), quer: (q) => l.manda({ t: "quer", q }) }));
       (W.saltou = () => (this.setFloor(floorAt(this.world.me.x, this.world.me.z)), (this.fade = 1))), (this.world = W);

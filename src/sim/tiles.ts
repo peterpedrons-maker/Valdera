@@ -38,6 +38,7 @@ import type { ItemInstance, Stats } from "./types";
 export interface TileMap {
   blocked(x: number, z: number): boolean;
   portal?(x: number, z: number): { to: [number, number]; dir: "up" | "down"; floor: number } | null; // escada
+  movel?(x: number, z: number): boolean | null; // fechado por um objeto, não por parede (null: a céu aberto o chão não diz)
   casa?(x: number, z: number): boolean; // chão de casa: bicho não entra
   passa?(ax: number, az: number, bx: number, bz: number): boolean; // escada de casa: só por cima e por baixo
 }
@@ -915,15 +916,42 @@ export class TileWorld {
       }
     }
     let to = this.reta(x, z, R, tipo);
-    // sumindo, inimigo nenhum atrapalha: nem no caminho, nem em cima de onde se apontou. Só parede segura. Se o lugar está ocupado, aparece no livre mais perto dele
+    // sumindo, inimigo nenhum atrapalha, nem mesa ou barril: só parede segura
     if (tipo === "some") {
-      const f = this.reta(x, z, R, "area") ?? [me.x, me.z]; let bd = 1e9; to = null;
-      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
-        const p = f[0] + i, q = f[1] + j, d = Math.hypot(i, j) - Math.hypot(p - me.x, q - me.z) * 0.01;
-        if (d < bd && (p !== me.x || q !== me.z) && cheb(p, q, me.x, me.z) <= R && this.free(p, q) && !this.map.portal?.(p, q) && !this.map.casa?.(p, q) && this.sees(f[0], f[1], p, q)) (bd = d), (to = [p, q]);
-      }
+      to = this.some(x, z, R);
     }
     return { tipo, x: to?.[0] ?? me.x, z: to?.[1] ?? me.z, r: tipo === "area" ? (s.r ?? 1) + 0.6 : tipo === "salta" ? 1.6 : 0.55, R, mob: null, ok: !!to };
+  }
+  // onde se aparece sumindo daqui até (x, z): o livre mais perto do lugar apontado. Com inimigo colado, cair ali do lado não adianta nada
+  // (a roda fecha de novo): o salto vai até o fim naquela direção, e só cai perto se não houver outro lugar
+  private some(x: number, z: number, R: number): [number, number] | null {
+    const me = this.me, cerco = this.alvos.some((m) => m.angry && m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, me.x, me.z) <= 1);
+    let dx = x - me.x, dz = z - me.z, d = Math.max(Math.abs(dx), Math.abs(dz));
+    if (!d) { if (!cerco) return null; (dx = Math.sin(me.facing)), (dz = Math.cos(me.facing)), (d = Math.max(Math.abs(dx), Math.abs(dz))); }
+    const k = d > R || (cerco && d <= 2) ? R / d : 1, gx = me.x + dx * k, gz = me.z + dz * k, l: [number, number, number][] = [];
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+      const p = me.x + i, q = me.z + j, c = cheb(p, q, me.x, me.z);
+      if (!c || !this.free(p, q) || this.map.portal?.(p, q) || this.map.casa?.(p, q)) continue;
+      l.push([p, q, Math.hypot(p - gx, q - gz) - Math.hypot(i, j) * 0.01 + (cerco && c <= 2 ? 100 : 0)]);
+    }
+    for (const [p, q] of l.sort((a, b) => a[2] - b[2])) if (this.atravessa(p, q)) return [p, q];
+    return null;
+  }
+  // dá pra sumir daqui e aparecer em (x, z)? Por cima de objeto, sim, se também dá pra chegar lá andando em volta dele (porta fechada não é atalho)
+  private atravessa(x: number, z: number): boolean {
+    const me = this.me, n = cheb(x, z, me.x, me.z), solto = (p: number, q: number) => !this.map.blocked(p, q) || !!this.map.movel?.(p, q);
+    let a = me.x, b = me.z, pulou = 0, fora = 0;
+    for (let i = 1; i <= n; i++) {
+      const p = Math.round(me.x + ((x - me.x) * i) / n), q = Math.round(me.z + ((z - me.z) * i) / n);
+      if (this.map.portal?.(p, q) || this.map.casa?.(p, q)) return false;
+      if (this.map.blocked(p, q)) { const m = this.map.movel?.(p, q); if (m === false || (m !== true && ++fora > 1)) return false; pulou++; } // a céu aberto, um quadrado só
+      if (this.map.passa && !this.map.passa(a, b, p, q)) return false;
+      if (p !== a && q !== b && !solto(p, b) && !solto(a, q)) return false;
+      (a = p), (b = q);
+    }
+    if (!pulou) return true;
+    const volta = this.path(me.x, me.z, x, z, 0, 400, true), f = volta[volta.length - 1];
+    return !!f && f[0] === x && f[1] === z && volta.length <= n + 9;
   }
   escapou(kind: SkillKind) { ESCAPE.has(kind) ? (this.deixa = this.target) : ATACA.has(kind) && (this.deixa = null); }
   // anda em linha reta até (x, z), sem passar do alcance nem de parede. Correndo, para antes de quem está no caminho; sumindo, atravessa
@@ -1218,8 +1246,8 @@ export class TileWorld {
       me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "back" || s.kind === "blink") {
       const [dx, dz] = this.away(s.kind === "blink");
-      let to: [number, number] | null = null;
-      for (let i = 1; i <= s.range!; i++) {
+      let to: [number, number] | null = s.kind === "blink" && !lugar ? this.some(me.x + dx * s.range!, me.z + dz * s.range!, s.range!) : null;
+      if (s.kind === "back") for (let i = 1; i <= s.range!; i++) {
         const x = me.x + dx * i, z = me.z + dz * i;
         if (this.map.blocked(x, z) || this.map.portal?.(x, z)) break;
         if (this.free(x, z)) to = [x, z];
@@ -2480,8 +2508,9 @@ export class TileWorld {
       if (dx || dz) {
         // tenta a direção pedida; na diagonal bloqueada, escorrega pelo eixo livre
         if (!this.step(m, dx, dz, speed) && !(dx && dz && (this.step(m, dx, 0, speed) || this.step(m, 0, dz, speed)))) {
-          m.facing = Math.atan2(dx, dz);
-          m.t = 1;
+          // um objeto bem na frente (mesa, barril, tronco): passa de lado em vez de ficar batendo nele
+          const lado = !(dx && dz) && this.map.blocked(m.x + dx, m.z + dz) ? [1, -1].find((k) => !this.map.blocked(m.x + dz * k, m.z + dx * k) && this.free(m.x + dx + dz * k, m.z + dz + dx * k)) : undefined;
+          if (lado === undefined || !this.step(m, dx + dz * lado, dz + dx * lado, speed)) (m.facing = Math.atan2(dx, dz)), (m.t = 1);
         }
       } else if (m.path.length) {
         const [x, z] = m.path[0];

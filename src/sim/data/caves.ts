@@ -310,6 +310,11 @@ export function floorAt(x: number, z: number): number {
   if (!inCave(x)) return -1;
   return FLOORS.findIndex((f) => x >= f.ox && z >= f.oz && x < f.ox + FS && z < f.oz + FS);
 }
+// fechado por um objeto (mesa, barril, pilar), não por parede
+export function caveMovel(x: number, z: number): boolean {
+  const f = FLOORS[floorAt(x, z)];
+  return !!f && f.open[at(x - f.ox, z - f.oz)] === 2;
+}
 export function caveBlocked(x: number, z: number): boolean {
   const f = FLOORS[floorAt(x, z)];
   return !f || f.open[at(x - f.ox, z - f.oz)] !== 1;

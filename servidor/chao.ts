@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { casaEm, chaoDeCima, degrau, passa, type Andar } from "../src/sim/data/casas";
-import { FLOORS, PORTALS, caveBlocked, inCave } from "../src/sim/data/caves";
+import { FLOORS, PORTALS, caveBlocked, caveMovel, inCave } from "../src/sim/data/caves";
 import { ANDAR } from "../src/sim/data/lugares";
 import { mapaDe, passagem, type Mapa } from "../src/sim/data/passagens";
 import { temPedra } from "../src/sim/data/pedras";
@@ -40,6 +40,7 @@ export class Chao {
         return c ? !degrau(c, x, z) && !chaoDeCima(c, x, z) : !this.livre(x, z);
       },
       portal: (x, z) => { const p = !inCave(x) && passagem(x, z); return p ? { to: p.to, dir: "up", floor: ANDAR[p.map] } : this.escadas.get(chave(x, z)) ?? null; },
+      movel: (x, z) => inCave(x) ? caveMovel(x, z) : null,
       casa: (x, z) => !!casaEm(x, z),
       passa: (a, b, c, d) => passa(andar(), a, b, c, d),
       morador: (x, z) => temPedra(x, z) || this.moradores[andar() ? 1 : 0].has(chave(x, z)),

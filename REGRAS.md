@@ -687,7 +687,7 @@ menos aguenta.
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 1 | **Passo Arcano** | Some e aparece onde você apontar, a até 5 quadrados, por cima de quem estiver no caminho. Solta de prisão. | 12 | 12 s |
+| 1 | **Passo Arcano** | Some e aparece onde você apontar, a até 5 quadrados, por cima de inimigo, mesa e barril (parede e porta fechada, não; a céu aberto, um quadrado de objeto por vez). Com inimigo colado e a mira perto, o salto vai até o fim naquela direção: nunca cai na roda se houver lugar melhor. Solta de prisão. | 12 | 12 s |
 | 1 | **Escudo de Mana** | Por 12 segundos, **45% → 65%** do dano sai da mana (1 de mana segura 2 de dano). | 10 | 25 s |
 | 30 | **Contramagia** | Corta o golpe que o inimigo está preparando e atordoa por **1 → 2,5 s** (chefe: metade). Não espera nem gasta o intervalo de 1 s; sem nada pra cortar, não gasta nada. | 10 | 20 s |
 | 40 | **Fonte de Mana** | Recupera **25% → 45%** da mana em 4 s. | — | 90 s |

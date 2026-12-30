@@ -81,6 +81,30 @@ ok("Passo Arcano: atravessa inimigo e sai mesmo apontado em cima de um; e depois
     let at: [number, number, number, number] | null = null; const f = FLOORS.find((q) => q.id === "mina-1")!; for (let i = 0; i < FS * FS && !at; i++) { const x = f.ox + (i % FS), z = f.oz + Math.floor(i / FS); if ([0, 1, 2, 3, 4, 5].every((k) => [-1, 0, 1].every((u) => W.free(x + k, z + u)))) at = [x, z, 1, 0]; } assert.ok(at); W.moveTo(at![0], at![1]); const [x, z] = [W.me.x, W.me.z];
     l.slice(0, n * 2).forEach((m, i) => { A.occ.delete(key(m.x, m.z)); m.x = x + 1 + (i >> 1); m.z = z + (i & 1); A.occ.add(key(m.x, m.z)); m.stun = 99; }); a.ch.d.mp = 999; W.target = l[0]; const p = W.mira("passo-arcano", x + 5, z)!; assert.ok(p.ok && p.x === x + 5 && p.z === z, "atravessa"); const q = W.mira("passo-arcano", x + n, z)!; assert.ok(q.ok && W.free(q.x, q.z), "em cima do inimigo"); W.cast("passo-arcano", [x + n, z]); assert.ok(W.me.x !== x || W.me.z !== z); assert.equal(W.deixa, l[0]); W.cds = {}; W.gcd = 0; W.cast("dardo"); assert.equal(W.deixa, null); }
 });
+ok("Passo Arcano: cercado, sai da roda pra qualquer lado que se aponte; passa por cima de mesa, nunca de parede nem de porta fechada; e solta de prisão", () => {
+  const { A, l: [a] } = monta("esconderijo-2", 30, ["mago"]), W = a.W, f = FLOORS.find((q) => q.id === "esconderijo-2")!, D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], roda = A.mobs.slice(0, 8), at = (x: number, z: number) => (z - f.oz) * FS + (x - f.ox), antes = f.open.slice(); let n = 0, sobre = 0;
+  W.map.movel = (x, z) => f.open[at(x, z)] === 2; for (const m of A.mobs) A.occ.delete(key(m.x, m.z)), (m.sim.state = "dead");
+  try {
+    for (const [x, z] of [[39, 7], [40, 7], [28, 7], [29, 7], [34, 8]]) f.open[z * FS + x] = 2; // mesas soltas na sala do Mestre Cunha
+    const conta = new Map<number, number>([[at(W.me.x, W.me.z), 0]]), fila = [[W.me.x, W.me.z]]; for (const [x, z] of fila) for (const [i, j] of D) { const k = at(x + i, z + j); if (f.open[k] === 1 && !conta.has(k)) conta.set(k, 1), fila.push([x + i, z + j]); }
+    for (let i = 0; i < FS * FS; i += 1) {
+      const x = f.ox + (i % FS), z = f.oz + Math.floor(i / FS); if (f.open[i] !== 1 || !conta.has(i)) continue; W.moveTo(x, z); if (W.me.x !== x || W.me.z !== z) continue;
+      for (const m of roda) A.occ.delete(key(m.x, m.z)), (m.sim.state = "dead"); roda.forEach((m, k) => { (m.x = x + D[k][0]), (m.z = z + D[k][1]); if (W.map.blocked(m.x, m.z)) return; m.sim.state = "idle"; m.angry = true; A.occ.add(key(m.x, m.z)); });
+      for (const [i2, j2] of D) for (const k of [0, 1, 2, 5, 9]) {
+        const q = W.mira("passo-arcano", x + i2 * k, z + j2 * k)!; if (!q.ok) continue; n++; const c = cheb(q.x, q.z, x, z); assert.ok(W.free(q.x, q.z) && c <= 5 && conta.has(at(q.x, q.z)), "lugar que não vale");
+        for (let u = 1; u < c; u++) { const o = f.open[at(Math.round(x + ((q.x - x) * u) / c), Math.round(z + ((q.z - z) * u) / c))]; assert.ok(o === 1 || o === 2, "atravessou parede"); if (o === 2) sobre++; }
+        // caiu do lado: só se não existe nenhum lugar melhor em linha reta
+        if (c <= 2) for (const [e, g] of D) { let r = 0; for (let u = 1; u <= 5 && f.open[at(x + e * u, z + g * u)] === 1 && !(e && g && f.open[at(x + e * u, z + g * (u - 1))] !== 1 && f.open[at(x + e * (u - 1), z + g * u)] !== 1); u++) if (u > 2) r = u; assert.equal(r, 0, `ficou na roda em ${x - f.ox},${z - f.oz}`); }
+      }
+    }
+    assert.ok(n > 5000 && sobre > 50, `poucos casos: ${n} e ${sobre}`);
+    for (const m of roda) A.occ.delete(key(m.x, m.z)), (m.sim.state = "dead"); W.moveTo(f.ox + 38, f.oz + 7); a.ch.d.mp = 999; W.cds = {}; W.gcd = 0; W.st.root = 3; W.cast("passo-arcano", [f.ox + 42, f.oz + 7]); assert.ok(W.me.x > f.ox + 40 && W.me.z === f.oz + 7, "a mesa segurou"); assert.ok(!W.st.root, "continuou preso");
+    // sem apontar, também
+    W.moveTo(f.ox + 33, f.oz + 7); W.cds = {}; W.gcd = 0; W.cast("passo-arcano"); assert.ok(cheb(W.me.x, W.me.z, f.ox + 33, f.oz + 7) >= 3);
+    // e andando reto contra uma mesa solta, passa de lado
+    f.open[7 * FS + 40] = 1; W.moveTo(f.ox + 37, f.oz + 7); W.me.dir = [1, 0]; for (let i = 0; i < 60; i++) A.passa(DT); assert.ok(W.me.x >= f.ox + 41, "parou na mesa"); W.me.dir = [0, 0];
+  } finally { f.open.set ? f.open.set(antes) : antes.forEach((v, i) => (f.open[i] = v)); }
+});
 ok("Nova Gélida: fere e atrasa toda a área do desenho, e o gelo que fica fere uma vez só quem pisar nele depois", () => {
   const { A, l: [a] } = monta("mina-1", 25, ["mago"]), W = a.W, l = A.mobs.filter((q) => !q.sim.tpl.boss).slice(0, 5), f = FLOORS.find((q) => q.id === "mina-1")!; let at: [number, number] | null = null;
   for (let i = 0; i < FS * FS && !at; i++) { const x = f.ox + (i % FS), z = f.oz + Math.floor(i / FS); if ([-4, -3, -2, -1, 0, 1, 2, 3, 4].every((k) => [-1, 0, 1].every((u) => W.free(x + k, z + u)))) at = [x, z]; } assert.ok(at); W.moveTo(...at!); const [x, z] = at!;
