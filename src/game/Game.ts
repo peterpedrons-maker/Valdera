@@ -403,7 +403,7 @@ export class Game {
       me: () => { const m = this.world.me; return { x: m.pos.x, z: m.pos.z, facing: m.facing, t: m.t, montaria: this.world.montado?.id ?? null, bate: this.hero.busy && this.world.combatT > 0 }; },
       ch: this.ch, W: this.world, cena: this.scene, overlay: this.overlay, prova: () => this.prova,
       onde: () => ({ mapa: this.prova ? "prova" : this.cave ? "masmorra" : this.region, lugar: this.area, cidade: this.prova || (!this.cave && this.npcs.spots().filter((n) => Math.abs(n.x - this.world.me.x) < 30 && Math.abs(n.z - this.world.me.z) < 30).length >= 3) }),
-      diz: (t, c, k, de) => this.say(t, c, k, de), warn: (t) => this.warn(t), bolsa: () => this.version++, bolha: (text) => void (this.bubble = { text, t: 4.5 }),
+      diz: (t, c, k, de) => this.say(t, c, k, de), anuncia: (t) => this.anuncia(t), warn: (t) => this.warn(t), bolsa: () => this.version++, bolha: (text) => void (this.bubble = { text, t: 4.5 }),
     });
     if (!data.prova && !this.espelho) this.abreColeta((r) => r.mapa === "vale");
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);

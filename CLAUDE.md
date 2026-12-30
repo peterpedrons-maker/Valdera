@@ -16,10 +16,11 @@ TypeScript. Tudo é feito por código: modelos, texturas e animações. A músic
 Vale acima de prazo, de beleza e de qualquer outra regra daqui. Já aconteceu duas vezes: uma congelou e reiniciou o PC, a outra fechou a porta do
 jogo pra todo mundo com Windows.
 
-1. **Nada vai pro ar sem abrir no Windows.** `.github/workflows/windows.yml` entra no jogo em Windows de verdade, com todas as classes e mapas,
-   todas as masmorras, todos os chefes e também no Firefox, e usa todas as habilidades no gráfico Alto procurando borrão preto. Falhou um, não publica. **Nunca desligar, pular nem afrouxar esse teste pra publicar.**
+1. **O teste do Windows é à mão, por decisão do dono (30/12/2026): não segura mais a publicação.** `.github/workflows/windows.yml` e `servidor.yml` continuam lá e
+   rodam pela aba Actions. As provas daqui (`npm run build`, `npm run online`, `npm run espelho`) continuam obrigatórias. Mexeu em programa de vídeo, material, luz ou
+   carregamento, conte ao dono que é o tipo de mudança que já derrubou o jogo no Windows, e ele decide se roda antes.
 2. **Conteúdo novo entra no teste no mesmo commit**: mapa e classe ganham linha na lista do `windows.yml`; masmorra e chefe entram sozinhos.
-3. **Mudança em programa de vídeo, material, luz ou carregamento** passa primeiro num ramo `conserto-*`, que roda o teste sem publicar.
+3. **Alguém contou que caiu ou ficou preto no Windows**: volte a versão anterior primeiro, e só depois procure a causa.
 4. **Limites**: função de programa de vídeo com até duas saídas (`npm run video` barra), corpo até 6 milhões de pontos (`npm run corpos` barra), nada
    montado de uma vez nem pela primeira vez no meio do jogo, memória medida antes e depois. O resto está no VISUAL.md, seção 13.
 5. **Antes de enviar, abra a versão compilada** (`npx vite build`, `npx vite preview --port 8191`, `node tools/abre-windows.mjs http://127.0.0.1:8191/ <classe> <mapa>`):

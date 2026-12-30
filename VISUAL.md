@@ -432,7 +432,7 @@ flecha pro céu é atirada pro céu. Bênção e reforço podem ser mais simples
   ou parece sujeira. Escuro só como contorno fino atrás de um desenho claro.
 - **Função de shader tem uma saída só** (no máximo uma cedo; `npm run video` barra a terceira): guarde num valor e devolva no fim. Uma escada de `return` (a beirada recortada dos avisos) fez
   o compilador do Windows cair e levar a placa de vídeo junto: ninguém entrava no jogo, em qualidade nenhuma, e no Linux tudo passava.
-- **Só publica se abrir no Windows**: `.github/workflows/windows.yml` entra no jogo em Windows de verdade (`tools/abre-windows.mjs`: classes, mapas, masmorras, chefes e Firefox)
+- **Teste no Windows, à mão**: `.github/workflows/windows.yml` entra no jogo em Windows de verdade (`tools/abre-windows.mjs`: classes, mapas, masmorras, chefes e Firefox)
   antes de cada publicação. Mapa ou classe nova com material próprio entra na lista de lá. Ramo `conserto-*` roda o teste sem publicar.
 - **Posições** (`arvore.ts`): só se refaz a conta do que está visível e mudou. Esconder (`visible = false`) já economiza tudo.
 - **Contas por pixel** (`shader-leve.ts`): sombra lê 4 pontos e só na borda lê os 17; luz fora do alcance é pulada.
@@ -464,4 +464,4 @@ pra ele, e nos outros níveis nenhum programa da placa muda. Se a entrada passad
 - **Chão continua calmo**: brilho e relevo do chão são metade dos da parede. Personagem e aviso vermelho leem primeiro.
 - Neblina é facho, não véu: se lavar a cor da cena, está forte demais.
 - Objeto que não pode aparecer no espelho (a própria água) leva `userData.semEspelho`.
-- O teste do Windows tem linhas com `ultra: "1"`. Mexeu em `cine.ts`, passa por ramo `conserto-*` primeiro.
+- O teste do Windows tem linhas com `ultra: "1"`. Mexeu em `cine.ts`, avise o dono antes de publicar.

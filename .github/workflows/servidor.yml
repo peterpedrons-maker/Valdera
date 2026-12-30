@@ -1,11 +1,9 @@
 name: Servidor no Windows
 
-# O pacote do dono, num Windows de verdade. É chamado antes de cada publicação, que não acontece se falhar. Os ramos `servidor-*` rodam só isto.
+# O pacote do dono, num Windows de verdade.
+# Só à mão (aba Actions, "Run workflow"): o dono tirou este teste do caminho da publicação.
 on:
-  workflow_call:
   workflow_dispatch:
-  push:
-    branches: ["conserto-*", "servidor-*"]
 
 jobs:
   # o servidor vai morar num Windows: abre o pacote pelo arquivo de dois cliques, derruba, atualiza e estraga

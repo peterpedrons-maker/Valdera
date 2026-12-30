@@ -1,11 +1,9 @@
 name: Abre no Windows
 
-# Entra no jogo num Windows de verdade. É chamado antes de cada publicação, que não acontece se falhar.
+# Entra no jogo num Windows de verdade.
+# Só à mão (aba Actions, "Run workflow"): o dono tirou este teste do caminho da publicação.
 on:
-  workflow_call:
   workflow_dispatch:
-  push:
-    branches: ["conserto-*"]
 
 jobs:
   abre:

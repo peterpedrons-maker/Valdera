@@ -103,7 +103,7 @@ O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. N
 | Painel | `pacote/painel.html` | Convites, contas, cópias, versão, recado. Só atende na própria máquina, com chave que muda a cada abertura |
 
 - **Atualização sozinha**: a versão é a impressão digital do servidor, então publicar só desenho não reinicia ninguém. Mudou `VERSAO` no protocolo: avisa e troca em um minuto, porque o jogo novo não fala com o servidor velho. Não mudou: espera a casa vazia, ou as 5 da manhã. Sempre guarda uma cópia antes, e **volta pra anterior se a nova não abrir**.
-- O que chega nos PCs é o que foi publicado: **nada vai pro `main` sem os testes do Windows**, que incluem abrir este pacote.
+- O que chega nos PCs é o que foi publicado: as provas daqui rodam antes; o teste no Windows (`servidor.yml`) é à mão.
 - Banco: mudança nele tem que ser só de acrescentar, senão voltar de versão estraga os personagens.
 - Túnel: Tailscale Funnel, grátis e com nome fixo, sem mexer no roteador. O servidor só escuta em 127.0.0.1.
 - Mudar o site de endereço: publicar no antigo uma nota com `site` e `origens` novos (`SITE` e `ORIGENS` no `tools/pacote.mjs`). Os servidores seguem sozinhos.
