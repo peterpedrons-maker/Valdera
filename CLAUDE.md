@@ -95,6 +95,7 @@ golpes do jogador: gesto em `src/game/coreo.ts` (coreógrafo: passos → corpo i
 - **Casa em que se entra pede chão plano** embaixo dela inteira (`PLANOS_X` do mapa): no morro a parede fura o telhado.
 
 - **Toda classe tem a sua mecânica** (REGRAS.md 5b; `src/sim/data/mecanicas.ts`, `src/sim/mecanica.ts`, desenho em `src/ui/Mecanica.tsx`, efeito em `src/game/golpes-mecanica.ts`, som `mec-…` em `sons.ts`). Ela se alimenta só de acertar o inimigo, desde o nível 1 e com qualquer equipamento, e nenhuma repete o jeito da outra. Classe nova já nasce com a dela.
+- **Janela com defeito não derruba o jogo**: toda `Win` tem `Barreira` (`src/ui/Barreira.tsx`), e `npm run janelas` desenha cada missão em cada classe. Prêmio de missão com `*` só se lê por `premioDe`.
 - **Bicho mora em spot, no jogo inteiro** (REGRAS.md, "Spots"; `npm run spots` barra na construção): um lugar, uma espécie (duas só se convivem), no canto que faz sentido pra ela, com campo livre entre um spot e outro. Nunca sortear bicho pelo mapa. Ratazana e morcego, só em porão, gruta ou casa abandonada. Cada spot tem um ou dois desgarrados na beirada (`desgarrados`, em `spots.ts`). Início de jogo: o primeiro spot fica na saída do portão.
 - **Todo lugar conta uma história** (regra em MUNDO.md): nada entra no cenário sem motivo; textos dos marcos em `src/sim/data/notas.ts`.
 

@@ -1,7 +1,7 @@
 import { nomeClasse } from "@/sim/data/aparencia";
 import { tipoMira } from "@/sim/tiles";
 import { MECANICAS } from "@/sim/data/mecanicas";
-import { useEffect, useState, type CSSProperties, type PointerEvent as PE } from "react";
+import { useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { sfx } from "@/game/audio";
 import { montariaDe } from "@/sim/data/montarias";
 import { CLASS_ARMS } from "@/sim/data/items";
@@ -48,7 +48,7 @@ const tecla = (hud: P["hud"], id: string) => { const i = hud.bar.findIndex((q) =
 const teto = (c: P["game"]["ch"]) => Math.min(SKILL_MAX, c.skillCap);
 
 // ------------------------------------------------------------------ uma habilidade na lista: a coluna da esquerda é o nível em que ela chega
-function Row({ game, hud, s, sel, pick, start }: P & { s: Skill; sel: boolean; pick: () => void; start: StartRef }) {
+function Row({ game, hud, s, sel, pick, start, tira }: P & { s: Skill; sel: boolean; pick: () => void; start: StartRef; tira: boolean }) {
   const c = game.ch, passive = s.kind === "passive", has = passive ? c.passive(s.id) : c.skillLv(s.id) > 0, n = passive ? c.trainLv(s.id) : c.skillLv(s.id);
   const other = c.other(s), at = other ? s.altLv : s.lv, open = !has && other && !c.canRaise(s.id), longe = !has && (!at || at > c.d.level);
   const max = passive ? 100 : SKILL_MAX, up = !passive && !c.canRaise(s.id), key = has && !passive ? tecla(hud, s.id) : null;
@@ -64,6 +64,7 @@ function Row({ game, hud, s, sel, pick, start }: P & { s: Skill; sel: boolean; p
           ) : <small>{has ? TIPO[s.kind] : other && !s.altLv ? "só do caminho principal" : open ? "1 ponto pra abrir" : `chega no nível ${at}`}</small>}
         </span>
       </button>
+      {tira && !passive && has && <button className="plus menos" disabled={!c.podeDescer(s.id)} aria-label={`Tirar um ponto de ${s.name}`} onClick={() => (pick(), sfx.click(), game.desce(s.id))}>−</button>}
       {up && <button className="plus" aria-label={`${n ? "Melhorar" : "Abrir"} ${s.name} (1 ponto)`} onClick={() => (pick(), sfx.click(), game.raise(s.id))}>+</button>}
     </li>
   );
@@ -107,9 +108,8 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
   const da = (k: Tab) => all.filter((s) => (k === "treino" ? s.kind === "passive" : k === "caminhos" ? isPath(s.group) && s.kind !== "passive" : s.group === "basica" || s.group === "geral")).sort((a, b) => a.lv - b.lv);
   const [sel, setSel] = useState((da(hud.choose ? "caminhos" : "classe")[0] ?? all[0]).id);
   const vai = (k: Tab) => (sfx.click(), setTab(k), setSel((da(k).find((s) => !c.canRaise(s.id)) ?? da(k)[0] ?? all[0]).id));
-  const [sure, setSure] = useState<PathId | null>(null), [refaz, setRefaz] = useState(false);
-  useEffect(() => { if (!refaz) return; const t = setTimeout(() => setRefaz(false), 10000); return () => clearTimeout(t); }, [refaz]);
-  const list = (f: (s: Skill) => boolean) => all.filter(f).sort((a, b) => a.lv - b.lv).map((s) => <Row key={s.id} game={game} hud={hud} s={s} sel={sel === s.id} pick={() => setSel(s.id)} start={start} />);
+  const [sure, setSure] = useState<PathId | null>(null), [refaz, setRefaz] = useState(false), [tudo, setTudo] = useState(false);
+  const list = (f: (s: Skill) => boolean) => all.filter(f).sort((a, b) => a.lv - b.lv).map((s) => <Row key={s.id} game={game} hud={hud} s={s} sel={sel === s.id} pick={() => setSel(s.id)} start={start} tira={refaz} />);
   const chosen = SKILL[sel], show = tab === "treino" ? chosen.kind === "passive" : tab === "caminhos" ? isPath(chosen.group) : chosen.group === "basica" || chosen.group === "geral";
   const weapon = [...CLASS_ARMS[d.cls], ...(d.cls === "paladino" ? ["escudo"] : [])];
   return (
@@ -121,7 +121,9 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
             {k === "caminhos" && hud.choose && <b>!</b>}
           </button>
         ))}
-        {hud.level > 1 && <button className={`refaz${refaz ? " sim" : ""}`} {...tipFor(() => <><h5>Refazer habilidades</h5><p>Devolve todos os pontos e deixa escolher o caminho de novo. Treino e atributos ficam. Por enquanto é de graça.</p></>)} onClick={() => (sfx.click(), refaz ? (game.refazHabilidades(), setRefaz(false), setSure(null)) : setRefaz(true))}>{refaz ? "Confirmar: devolver tudo" : "Refazer pontos"}</button>}
+        {hud.level > 1 && (refaz
+          ? <><button className="refaz sim" onClick={() => (sfx.click(), tudo ? (game.refazHabilidades(), setRefaz(false), setTudo(false), setSure(null)) : setTudo(true))}>{tudo ? "Confirmar: devolver tudo" : "Devolver tudo"}</button><button className="refaz" onClick={() => (sfx.click(), setRefaz(false), setTudo(false))}>Pronto</button></>
+          : <button className="refaz" {...tipFor(() => <><h5>Refazer habilidades</h5><p>Tire um ponto de cada vez, no −, ou devolva tudo e escolha o caminho de novo. Treino e atributos ficam. Por enquanto é de graça.</p></>)} onClick={() => (sfx.click(), setRefaz(true))}>Refazer pontos</button>)}
         <span className={`sp-left${hud.sp ? " has" : ""}`}><b>{hud.sp}</b>{hud.sp === 1 ? "ponto" : "pontos"}</span>
       </nav>
 

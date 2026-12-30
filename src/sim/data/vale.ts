@@ -367,6 +367,11 @@ export const SPAWN_ZONES: SpawnZone[] = [
   Z("raposa", -254, 420, 17, 5, [1, 1], [2, 4], 32, S("forte", "Forte dos Meninos", "Rouba-Merenda", "ouro", "sozinho", "Raposas atrás da comida que as crianças esconderam.")),
   Z("raposa", -182, 334, 18, 6, [1, 1], [3, 5], 32, S("galinheiro", "Trilha das Raposas", "Ligeira", "ouro", "sozinho", "Fogem quando apanham: corte o caminho.")),
   Z("gralha", 122, 322, 16, 6, [2, 2], [3, 5], 26, S("irmaos", "Moinho dos Irmãos", "Bico Queimado", "essencia", "sozinho", "Aos pares, no grão que o fogo deixou. Bicam e sobem: espere descer.")),
+  // ---- a estrada do norte: quem sai do portão andando reto encontra caça dos dois lados
+  Z("gralha", -46, 340, 17, 7, [1, 1], [2, 3], 24, S("restolho", "Restolho da Estrada", "Ladra de Espiga", "xp", "sozinho", "Gralhas uma a uma, no grão que cai das carroças. O segundo lugar de todo mundo.")),
+  Z("vespa-trigal", 34, 362, 14, 6, [1, 1], [2, 3], 22, S("lagoa-flor", "Flor da Lagoa", "Ferrão de Junco", "pocao", "sozinho", "Vespas uma a uma, na flor que cresce em volta da água.")),
+  Z("raposa", -56, 280, 17, 7, [1, 1], [3, 5], 30, S("carrocas", "Beira das Carroças", "Pega-Farnel", "ouro", "sozinho", "Raposas atrás do farnel dos carroceiros. Fogem quando apanham.")),
+  Z("lobo", -36, 176, 17, 6, [1, 2], [5, 7], 26, S("descida", "Descida da Ponte", "Uivo de Beira", "essencia", "cuidado", "Lobos de um ou dois, no capão antes da ponte.")),
   // ---- os sítios
   Z("javali", 232, 364, 20, 9, [1, 1], [4, 6], 28, S("trigal-pisado", "Trigal Pisado", "Focinho Torto", "ouro", "sozinho", "Javalis um a um, dentro da plantação.")),
   Z("vespa-trigal", 60, 298, 16, 5, [2, 3], [4, 6], 28, S("colmeal", "Colmeal Bravo", "Mel Amargo", "pocao", "cuidado", "Saem do toco em bando. Derrube uma leva antes de chegar na outra.")),

@@ -1,3 +1,4 @@
+import { Barreira } from "./Barreira";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as PE, type ReactNode } from "react";
 import ATLAS from "@/atlas.json";
 import golpes from "@/assets/ui/golpes.webp";
@@ -35,6 +36,8 @@ export function Icon({ of, id, label, className = "" }: { of: Sheet; id: string;
 }
 
 // cara de morador ou monstro: os do bestiário ficam numa folha separada
+const temRosto = (id: string) => [ATLAS.retratos, ATLAS.bichos].some((q) => (q.map as Record<string, number>)[id] !== undefined);
+export const rostoDe = (t: { id: string; body?: string }) => (t.body?.startsWith("eco-") ? "eco-imperio" : temRosto(t.id) ? t.id : t.body ?? t.id); // o desenho de um inimigo: o dele, ou o do corpo que ele usa
 export const Face = ({ id, label }: { id: string; label?: string }) => id.startsWith("classe:") ? <Icon of="classes" id={id.slice(7)} label={label} /> : <Icon of={(ATLAS.retratos.map as Record<string, number>)[id] === undefined ? "bichos" : "retratos"} id={id} label={label} />;
 
 // ------------------------------------------------------------------ dica que segue o mouse
@@ -189,7 +192,7 @@ export function Win({ id, title, className = "", paper, onClose, onFocus, z = 1,
         <h3>{title}</h3>
       </header>
       {onClose && <button className="x" aria-label="Fechar" onClick={onClose} />}
-      <div className="body">{children}</div>
+      <div className="body"><Barreira>{children}</Barreira></div>
     </section>
   );
 }

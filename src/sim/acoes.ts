@@ -33,9 +33,21 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   arruma: ({ ch }) => (ch.sortBag(), sim()),
   atributo: ({ ch }, p) => { if (["vit", "int", "for", "des"].includes(p as string)) ch.allocate(p as "vit"); return sim(); },
   sobe: ({ ch }, id) => { if (!txt(id)) return nao(""); const why = ch.canRaise(id); return why ? nao(why) : (ch.raise(id), sim()); },
+  // tira um ponto do atributo; "tudo" devolve todos
+  devolve: ({ ch, W }, p) => {
+    if (W.combatT > 0 || W.duelo) return nao("Só fora de luta.");
+    if (p === "tudo") return ch.devolveTudo(), sim();
+    return ["vit", "int", "for", "des"].includes(p as string) && ch.devolve(p as "vit") ? sim() : nao("");
+  },
+  desce: ({ ch, W }, id) => {
+    if (W.combatT > 0 || W.duelo) return nao("Só fora de luta.");
+    if (!txt(id) || !ch.desce(id)) return nao("");
+    if (!ch.skillLv(id)) W.stopChan(), (W.buffs = W.buffs.filter((b) => b.id !== id));
+    return sim();
+  },
   // por enquanto de graça e quantas vezes quiser (pedido do dono, enquanto o jogo está em teste)
   refazer: ({ ch, W }) => {
-    if (W.combatT > 0) return nao("Só fora de luta.");
+    if (W.combatT > 0 || W.duelo) return nao("Só fora de luta.");
     ch.refazHabilidades(), W.stopChan();
     W.buffs = W.buffs.filter((b) => SKILL[b.id]?.cls !== ch.d.cls || ch.skillLv(b.id) > 0); // reforço e canção de habilidade que não se tem mais
     return sim();

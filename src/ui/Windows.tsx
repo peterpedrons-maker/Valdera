@@ -9,13 +9,15 @@ import { Graficos } from "./Graficos";
 import { Controls } from "@/Start";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
+import { premioDe } from "@/sim/acoes";
 import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { QUESTS } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
 import { GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
-import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
+import { MONSTERS } from "@/sim/data/monsters";
+import { Btn, Check, Coins, Face, Icon, Slot, rostoDe, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 import type { StartRef } from "./Skills";
 
@@ -139,6 +141,7 @@ const what = (cls: ClassId, k: Primary) =>
   : cls === "clerigo" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico."
   : WHAT[k];
 export function Character({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
+  const [refaz, setRefaz] = useState(false), [sure, setSure] = useState(false);
   const c = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35), s = game.ch.stats, p = game.ch.prim;
   useEffect(() => {
     let raf = 0, last = 0; const ritmo = new Ritmo(40); // 25 quadros por segundo bastam aqui
@@ -180,18 +183,24 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
         <p key={id} className="setline" {...tipFor(() => <SetInfo id={id} n={n} magic={!!CLASSES[game.ch.d.cls].magic} />)}>Conjunto {CONJUNTO[id].de}, {n} de 6 peças</p>
       ))}
       <hr />
-      <div className="prims">
+      <div className={`prims${refaz ? " tirando" : ""}`}>
         {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
           <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5><p>{what(game.ch.d.cls, k)}</p><p className="dim">O próximo custa {attrCost(p[k]) === 1 ? "1 ponto" : `${attrCost(p[k])} pontos`}.</p></>)}>
             <Icon of="menu" id={k} />
             <span>{PRIMARY_NAMES[k]}</span>
             <b>{p[k]}</b>
-            {hud.points > 0 && <button className={`plus${attrCost(p[k]) > 1 ? " caro" : ""}`} disabled={hud.points < attrCost(p[k])} aria-label={`Aumentar ${PRIMARY_NAMES[k]}: custa ${attrCost(p[k])}`} onClick={() => (sfx.click(), game.allocate(k))}>{attrCost(p[k]) > 1 ? `−${attrCost(p[k])}` : "+"}</button>}
+            {refaz && <button className="plus menos" disabled={!game.ch.d.alloc[k]} aria-label={`Tirar um ponto de ${PRIMARY_NAMES[k]}`} onClick={() => (sfx.click(), game.devolve(k))}>−</button>}
+            {hud.points > 0 && <button className={`plus${attrCost(p[k]) > 1 ? " caro" : ""}`} disabled={hud.points < attrCost(p[k])} aria-label={`Aumentar ${PRIMARY_NAMES[k]}: custa ${attrCost(p[k])}`} onClick={() => (sfx.click(), game.allocate(k))}>+{attrCost(p[k]) > 1 && <sub>{attrCost(p[k])}</sub>}</button>}
           </div>
         ))}
       </div>
       {hud.points > 0 && <p className="points">{hud.points === 1 ? "1 ponto pra distribuir" : `${hud.points} pontos pra distribuir`}</p>}
       {hud.points > 0 && caros.length > 0 && <p className="dim caros">{caros.map((k) => `${PRIMARY_NAMES[k]} já custa ${attrCost(p[k])} pontos`).join(", ")}. O que sobra fica guardado pro próximo nível.</p>}
+      {hud.level > 1 && (
+        <div className="refazer">
+          {refaz ? <><Btn small onClick={() => (sure ? (game.devolve("tudo"), setSure(false)) : setSure(true))}>{sure ? "Confirmar: tirar todos" : "Tirar todos"}</Btn><Btn small main onClick={() => (setRefaz(false), setSure(false))}>Pronto</Btn></> : <Btn small onClick={() => setRefaz(true)}>Refazer atributos</Btn>}
+        </div>
+      )}
       <div className="sums">
         {CLASSES[game.ch.d.cls].magic ? row("Ataque mágico", String(Math.round(s.matk))) : row("Ataque", String(Math.round(s.atk)))}
         {row("Defesa", String(Math.round(s.def)))}
@@ -207,7 +216,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
 }
 
 // ------------------------------------------------------------------ missões
-export function Quests({ hud }: P) {
+export function Quests({ game, hud }: P) {
   const list = [...hud.quests].sort((a, b) => +a.done - +b.done);
   const [sel, setSel] = useState<string | null>(null);
   if (!list.length)
@@ -217,7 +226,7 @@ export function Quests({ hud }: P) {
         <p>Quem tem trabalho aparece com <b>!</b> em cima da cabeça e no minimapa. Comece pelo Tobias, o padeiro da feira de Tresvias; depois, o Guarda Henrique, no portão.</p>
       </div>
     );
-  const q = list.find((e) => e.id === sel) ?? list[0], d = QUESTS.find((e) => e.id === q.id)!;
+  const q = list.find((e) => e.id === sel) ?? list[0], d = QUESTS.find((e) => e.id === q.id)!, premio = premioDe(d, game.ch.d.cls); // "*": a peça da classe de quem lê
   return (
     <div className="quests">
       <ul>
@@ -233,13 +242,13 @@ export function Quests({ hud }: P) {
       <article>
         <h4>{q.title}</h4>
         <p>{q.done ? d.thanks : q.ready ? `Trabalho feito. Volte e fale com ${q.giver}.` : d.ask}</p>
-        {!q.done && <p className="goal"><Icon of="retratos" id={d.monster} /> {q.name} <b>{q.n} / {q.need}</b></p>}
+        {!q.done && <p className="goal"><Face id={rostoDe(MONSTERS[d.monster])} /> {q.name} <b>{q.n} / {q.need}</b></p>}
         <hr />
         <p className="reward">
           <span>{q.done ? "Recebido" : "Recompensa"}</span>
           <Coins n={d.gold} />
           <span>{d.xp.toLocaleString("pt-BR")} XP</span>
-          {d.item && <span className="gift" {...tipFor(() => <h5>{ITEM_TPL[d.item![0]].name}</h5>)}><Icon of="itens" id={iconOf(d.item[0])} label={ITEM_TPL[d.item[0]].name} />{d.item[1] > 1 && `×${d.item[1]}`}</span>}
+          {d.item && premio && ITEM_TPL[premio] && <span className="gift" {...tipFor(() => <h5>{ITEM_TPL[premio].name}</h5>)}><Icon of="itens" id={iconOf(premio)} label={ITEM_TPL[premio].name} />{d.item[1] > 1 && `×${d.item[1]}`}</span>}
         </p>
         <p className="dim">Pedido de {q.giver}</p>
       </article>

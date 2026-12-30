@@ -592,6 +592,10 @@ export class Game {
   raise(id: string) {
     this.age("sobe", [id], (r) => r.ok && sfx.treino());
   }
+  devolve(p: "vit" | "int" | "for" | "des" | "tudo") {
+    this.age("devolve", [p], (r) => { if (!r.ok) return void (r.reason && this.warn(r.reason)); if (p === "tudo") sfx.treino(), this.show("Atributos refeitos", "Todos os pontos voltaram"); });
+  }
+  desce(id: string) { this.age("desce", [id], (r) => !r.ok && r.reason && this.warn(r.reason)); }
   refazHabilidades() {
     this.age("refazer", [], (r) => (r.ok ? (sfx.treino(), this.show("Habilidades refeitas", "Todos os pontos voltaram. Escolha o caminho de novo")) : r.reason && this.warn(r.reason)));
   }

@@ -1458,7 +1458,40 @@ input[type="range"] { accent-color: #d9a94a; }
 .land .w-mapa .trilha { flex-direction: column; align-items: stretch; margin: 0; } .land .w-mapa .trilha i { display: none; } .land .w-mapa .trilha .aqui { margin: 0; }
 .land .w-mapa .trilha ~ * { grid-column: 2; }
 .land .w-mapa .trilha { grid-row: 1 / span 9; }
-.prims .plus.caro { font: 800 13px/1 var(--sans); } .prims .plus:disabled { animation: none; filter: grayscale(0.9) brightness(0.65); cursor: default; }
+.prims .plus:disabled { animation: none; filter: grayscale(0.9) brightness(0.65); cursor: default; }
 .caros { margin: 2px 0 6px; text-align: center; font-size: 13.5px; }
 .emduelo { position: absolute; left: 50%; top: 86px; translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 5px 8px 5px 16px; font: 700 15.5px/1 var(--sans); color: #ffd9c2; background: linear-gradient(90deg, #5a140c00, #5a140cd8 18% 82%, #5a140c00); } .emduelo b { color: #ffeec4; }
 .port .emduelo { top: 230px; } .land .emduelo { top: 66px; }
+
+/* mapa da região: marca pequena, e só a do seu nível leva número */
+.chart .spot { transform: translate(-50%, -50%); }
+.chart .spot b { min-width: 30px; height: 18px; padding: 0 5px; font-size: 12.5px; border-radius: 9px; background: #1c0f07d9; box-shadow: 0 0 0 1px #f6e6bfb0, 0 1px 3px #0008; }
+.chart .spot::after { content: ""; position: absolute; inset: -7px; }
+.chart .spot i { width: 7px; height: 7px; border-radius: 50%; opacity: 0.85; background: var(--c); box-shadow: 0 0 0 1.5px #1c0f07, 0 0 0 2.5px #f6e6bf90; }
+.chart .spot.longe:hover i, .chart .spot.longe:focus-visible i { scale: 1.5; }
+.chart .spot.on b { background: #7a2418; box-shadow: 0 0 0 2px #ffe7a8; }
+.port .chart .spot { transform: translate(-50%, -50%); }
+.port .chart .spot b { min-width: 26px; height: 15px; padding: 0 3px; font-size: 10.5px; }
+.port .chart .spot i { width: 6px; height: 6px; box-shadow: 0 0 0 1px #1c0f07, 0 0 0 1.5px #f6e6bf90; }
+.chart .qm b { position: absolute; left: 72%; top: -5px; min-width: 15px; padding: 1px 3px 2px; font: 800 11px/1 var(--sans); color: #fff; text-shadow: none; text-align: center; background: #b0281e; border-radius: 8px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.filtros button { padding: 6px 13px 7px; font: 700 14px/1 var(--sans); color: #5a3a1c; background: #fff6d880; border: 1px solid #a8803e; border-radius: 14px; cursor: pointer; }
+.filtros button[aria-pressed="true"] { color: #ffeec4; background: #6b2418; border-color: #6b2418; }
+.port .filtros button, .land .filtros button { min-height: 36px; border-radius: 18px; }
+.lugar { margin-top: 10px; padding: 10px 12px; color: #3a2412; background: #fff6d890; border: 1px solid #a8803e; border-radius: 4px; }
+.lugar h5 { margin: 0 0 4px; font: 700 17px/1.1 var(--serif); } .lugar p { margin: 2px 0; font-size: 14.5px; line-height: 1.25; } .lugar p.good { color: #2f6a1c; font-weight: 700; } .lugar .btn { margin-top: 8px; }
+/* devolver pontos */
+.plus.menos { animation: none; background: linear-gradient(#54606c, #232a31); }
+.plus { position: relative; } .plus sub { position: absolute; right: -7px; bottom: -6px; min-width: 13px; padding: 1px 2px; font: 800 11px/1 var(--sans); color: #2a1408; background: #ffe39a; border-radius: 7px; text-align: center; }
+.plus.menos:disabled { filter: grayscale(1) brightness(0.6); cursor: default; }
+.refazer { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.tropeco { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: #f0dcae; background: #15100c; text-align: center; } .tropeco h2, .tropeco p { margin: 0; }
+.prims.tirando { gap: 4px 8px; } .prims.tirando .icon { display: none; } .prims.tirando .plus { margin: 0 2px; } .prims.tirando > div { gap: 5px; }
+.tabs .refaz + .refaz { margin-left: 8px; }
+/* mapa no celular deitado: botões e ficha na coluna da esquerda, embaixo da trilha */
+.land .w-mapa .trilha { grid-row: 1; }
+.land .w-mapa .trilha ~ .chart { grid-row: 1 / span 9; }
+.land .w-mapa .trilha ~ .filtros { grid-column: 1; grid-row: 2; display: grid; gap: 5px; }
+.land .w-mapa .trilha ~ .lugar { grid-column: 1; grid-row: 3; padding: 7px 8px; } .land .lugar h5 { font-size: 15px; } .land .lugar p { font-size: 12.5px; } .land .lugar p:not(:nth-of-type(-n + 3)) { display: none; }
+.land .chart .area.cheia:not(.mas) { display: none; }
+.land .w-mapa .filtros:has(~ .lugar) { display: none !important; }

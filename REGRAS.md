@@ -140,6 +140,12 @@ pontos são divididos. Os pontos que cada par pede são quase os mesmos.
 
 ---
 
+### Refazer pontos
+
+Por enquanto de graça e quantas vezes quiser, fora de luta. **Refazer atributos** (janela C) e **Refazer pontos** (janela K) mostram um **−** em cada um,
+que devolve um ponto pelo mesmo preço que custou, e um botão que devolve tudo. Habilidade não desce do nível 1; a do outro caminho, que se abriu com
+ponto, fecha. A peça que ficar sem o requisito para de contar, sem sair do corpo.
+
 ## 4. Treino
 
 Cada tipo de arma tem o seu treino, de 1 a 100. Cada golpe que acerta conta 1, automático ou
@@ -1114,10 +1120,10 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `n
 | Ninhos | 5 a 8 por spot, sempre nos mesmos quadrados, longe uns dos outros o bastante pra puxar um por vez |
 | Volta | Só quando o bando daquele ninho morreu inteiro. Não nasce em cima de quem está lutando, e o recém-nascido leva 1,5 s pra reparar em alguém |
 | Bônus | Cada spot rende mais de uma coisa: +60% de ouro, +60% de equipamento, +80% de pedra de refino, o dobro de essência ou de poção, ou +15% de experiência |
-| Quantos | 26 ou 27 num mapa de 780 m; 36 no Vale do Trigal, que tem 960 m |
+| Quantos | 26 ou 27 num mapa de 780 m; 40 no Vale do Trigal, que tem 960 m |
 | Líder | A cada 30 abates no spot, o bando seguinte traz o líder: 4 vezes a vida, 6 vezes a experiência, equipamento e pedra garantidos |
 | Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
-| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), uma marca com o nível dos monstros, com tudo na dica, e clique pra andar até lá |
+| Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), marca com número só no que é do seu nível (ou da sua missão), pontinho da cor do perigo no resto; tudo na dica (no toque, uma ficha com botão de andar até lá). Caça, coleta e missões ligam e desligam embaixo do mapa |
 
 **Quanto rende** (robô com equipamento do nível, pagando as poções, uma hora sem parar): 200 a 550 abates por hora na Estrada
 Velha e 160 a 520 no Morro dos Ogros, conforme a classe e o spot (de 1 a 4 níveis por hora no Morro, contra 2 a 6 na Estrada). É o mesmo ritmo por nível que o Vale já tinha: o spot organiza a caça, não acelera a subida.

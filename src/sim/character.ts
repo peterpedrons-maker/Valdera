@@ -175,6 +175,16 @@ export class Character {
     return true;
   }
 
+  // devolve um ponto do atributo (ou todos), pelo mesmo preço que custou
+  devolve(p: Primary): boolean {
+    if (!(this.d.alloc[p] > 0)) return false;
+    this.d.alloc[p]--;
+    this.d.points += attrCost(this.prim[p]);
+    this.recompute();
+    return true;
+  }
+  devolveTudo() { for (const p of ["vit", "int", "for", "des"] as Primary[]) while (this.devolve(p)); }
+
   // ---------------------------------------------------------------- habilidades
   skillLv(id: string) {
     return Object.prototype.hasOwnProperty.call(this.d.skills, id) ? this.d.skills[id] : 0; // "constructor" e parentes existem em todo objeto: só vale o que é dele
@@ -233,6 +243,18 @@ export class Character {
     this.d.sp--;
     if (this.skillLv(id)) this.d.skills[id]++;
     else this.gain(SKILL[id]);
+    return true;
+  }
+  // tira 1 nível da habilidade e devolve o ponto. A do outro caminho, que se abriu com ponto, no nível 1 fecha de novo
+  podeDescer(id: string) {
+    const s = Object.prototype.hasOwnProperty.call(SKILL, id) ? SKILL[id] : null, n = this.skillLv(id);
+    return !!s && s.kind !== "passive" && (n > 1 || (n === 1 && this.other(s)));
+  }
+  desce(id: string): boolean {
+    if (!this.podeDescer(id)) return false;
+    this.d.sp++;
+    if (this.d.skills[id] > 1) this.d.skills[id]--;
+    else delete this.d.skills[id], (this.d.bar = this.d.bar.map((r) => (r === "s:" + id ? null : r)));
     return true;
   }
   // devolve todos os pontos e esquece o caminho, pra escolher de novo. Treino, atributos e o que está nos atalhos ficam (o que se perdeu sai deles)
