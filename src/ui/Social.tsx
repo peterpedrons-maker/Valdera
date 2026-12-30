@@ -62,24 +62,67 @@ export function Social({ game, hud }: P) {
 
 // ------------------------------------------------------------------ ranking
 type Lista = "nivel" | "chefes" | "abates" | "guildas";
-const LISTAS: [Lista, string][] = [["nivel", "Nível"], ["chefes", "Chefes derrubados"], ["abates", "Inimigos derrubados"], ["guildas", "Guildas"]];
+// cada lista com o desenho dela: estrela, caveira, espadas e bandeira
+const LISTAS: [Lista, string, string][] = [
+  ["nivel", "Nível", "M12 2l3 6.500 7 .900-5.100 4.900 1.300 7L12 17.900 5.800 21.300l1.300-7L2 9.400l7-.900z"],
+  ["chefes", "Chefes", "M12 2c5 0 9 3.600 9 8.400 0 2.800-1.300 4.700-3 6V20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-3.600c-1.700-1.300-3-3.200-3-6C3 5.600 7 2 12 2zM8.500 9.500a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zm7 0a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zM12 14.500l-1.500 2.500h3z"],
+  ["abates", "Inimigos", "M3 3l3 .500L17 14.500l2-1 1 1-2.500 2.500 3 3-1.500 1.500-3-3L13.500 21l-1-1 1-2L3.500 6zM21 3l-3 .500-4.800 4.800 2.500 2.500L20.500 6zM8.800 12.700L6 15.500l-2-1-1 1L5.500 18l-3 3L4 22.500l3-3L9.500 22l1-1-1-2 1.800-1.800z"],
+  ["guildas", "Guildas", "M5 2h2v20H5zM8 3h12l-3 4.500 3 4.500H8z"],
+];
 const inteiro = (n: number) => n.toLocaleString("pt-BR");
+interface Posto { id: string; nome: string; sigla: string | null; rosto: ReactNode; grande: ReactNode; sub: string; valor: string; quanto: number; eu: boolean; on?: boolean }
+const Coroa = () => <svg className="coroa-r" viewBox="0 0 48 30" aria-hidden="true"><path d="M4 26L1 7l12 8L24 1l11 14 12-8-3 19z" /><circle cx="24" cy="20" r="3" /><circle cx="12" cy="21" r="2" /><circle cx="36" cy="21" r="2" /></svg>;
 function RankingAba({ game, hud }: P) {
   const r = game.social.rede?.veRanking(), [de, setDe] = useState<Lista>("nivel"), [cls, setCls] = useState<ClassId | "">(""), eu = hud.social.eu.id;
-  const l = (r?.gente ?? []).filter((q) => (!cls || q.cls === cls) && (de === "nivel" || (de === "chefes" ? q.c : q.a) > 0)), n = de === "chefes" ? [...l].sort((a, b) => b.c - a.c) : de === "abates" ? [...l].sort((a, b) => b.a - a.a) : l;
-  const meu = n.findIndex((q) => q.id === eu), top = n.slice(0, 50), linha = (q: (typeof n)[number], i: number) => (
-    <li key={q.id} className={`${q.id === eu ? "eu" : ""} p${i + 1}`}>
-      <b className="pos">{i + 1}</b><h4>{q.nome}{q.sigla && <small>[{q.sigla}]</small>}{q.on && <i title="Jogando agora" aria-label="jogando agora" />}</h4><span>{nomeClasse(q.cls, q.ap)}</span><span className="nv">{q.nv}</span>
-      <em>{de === "nivel" ? `${q.pct.toLocaleString("pt-BR")}%` : inteiro(de === "chefes" ? q.c : q.a)}</em>
-    </li>
-  );
+  const conta = (q: NonNullable<typeof r>["gente"][number]) => (de === "nivel" ? q.nv + q.pct / 100 : de === "chefes" ? q.c : q.a);
+  const l: Posto[] = !r ? [] : de === "guildas"
+    ? r.guildas.map((g) => ({ id: g.sigla, nome: g.nome, sigla: g.sigla, rosto: <Brasao b={g.brasao} size={36} />, grande: <Brasao b={g.brasao} size={74} />, sub: g.membros === 1 ? "1 pessoa" : `${g.membros} pessoas`, valor: `Nível ${g.nv}`, quanto: g.xp, eu: hud.social.guilda?.sigla === g.sigla }))
+    : r.gente.filter((q) => (!cls || q.cls === cls) && (de === "nivel" || conta(q) > 0)).sort((a, b) => conta(b) - conta(a)).map((q) => ({
+      id: q.id, nome: q.nome, sigla: q.sigla, rosto: <Rosto f={q} />, grande: <Icon of="classes" id={q.cls} label={nomeClasse(q.cls, q.ap)} />, sub: `${nomeClasse(q.cls, q.ap)}${de === "nivel" ? "" : `, nível ${q.nv}`}`,
+      valor: de === "nivel" ? `Nível ${q.nv}` : inteiro(conta(q)), quanto: conta(q), eu: q.id === eu, on: q.on,
+    }));
+  const meu = l.findIndex((q) => q.eu), topo = l[0]?.quanto || 1, unidade = de === "chefes" ? "chefes" : "inimigos", acimaDe = meu > 0 ? l[meu - 1] : null, falta = acimaDe ? acimaDe.quanto - l[meu].quanto : 0;
+  const nome = (q: Posto) => <h4>{q.on && <i title="Jogando agora" aria-label="jogando agora" />}{q.nome}{q.sigla && de !== "guildas" && <small>[{q.sigla}]</small>}</h4>;
   return (
     <section className="aba ranking">
-      <div className="linha listas" role="radiogroup" aria-label="Qual ranking">{LISTAS.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={de === k} className={de === k ? "on" : ""} onClick={() => (sfx.click(), setDe(k))}>{t}</button>)}</div>
-      {de !== "guildas" && <div className="linha listas classes" role="radiogroup" aria-label="Classe">{["" as const, ...(Object.keys(CLASSES) as ClassId[])].map((k) => <button key={k} type="button" role="radio" aria-checked={cls === k} className={cls === k ? "on" : ""} onClick={() => (sfx.click(), setCls(k))}>{k ? CLASSES[k].name : "Todas"}</button>)}</div>}
-      {!r ? <p className="dim">Buscando o ranking…</p> : de === "guildas" ? (
-        r.guildas.length ? <ol>{r.guildas.map((g, i) => <li key={g.sigla} className={`p${i + 1}${hud.social.guilda?.sigla === g.sigla ? " eu" : ""}`}><b className="pos">{i + 1}</b><Brasao b={g.brasao} size={30} /><h4>{g.nome}<small>[{g.sigla}]</small></h4><span>{g.membros === 1 ? "1 pessoa" : `${g.membros} pessoas`}</span><span className="nv">{g.nv}</span><em>{curto(g.xp)} de XP</em></li>)}</ol> : <p className="dim">Ninguém fundou guilda ainda. A primeira fica com o topo.</p>
-      ) : top.length ? <ol>{top.map(linha)}{meu >= 50 && <><li className="pula" aria-hidden="true">…</li>{linha(n[meu], meu)}</>}</ol> : <p className="dim">{de === "nivel" ? "Ninguém desta classe ainda." : "Ninguém nesta lista ainda. A contagem começou agora: o próximo que cair já conta."}</p>}
+      <div className="listas" role="radiogroup" aria-label="Qual ranking">{LISTAS.map(([k, t, d]) => <button key={k} type="button" role="radio" aria-checked={de === k} className={de === k ? "on" : ""} onClick={() => (sfx.click(), setDe(k))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fillRule="evenodd" /></svg>{t}</button>)}</div>
+      {de !== "guildas" && (
+        <div className="classes" role="radiogroup" aria-label="Classe">
+          <button type="button" role="radio" aria-checked={!cls} className={!cls ? "on" : ""} onClick={() => (sfx.click(), setCls(""))}>Todas</button>
+          {(Object.keys(CLASSES) as ClassId[]).map((k) => <button key={k} type="button" role="radio" aria-checked={cls === k} aria-label={CLASSES[k].name} className={`c${cls === k ? " on" : ""}`} onClick={() => (sfx.click(), setCls(k))} {...tipFor(() => <h5>{CLASSES[k].name}</h5>)}><Icon of="classes" id={k} /></button>)}
+        </div>
+      )}
+      {!r ? <p className="vazio">Buscando o ranking…</p> : !l.length ? <p className="vazio">{de === "guildas" ? "Ninguém fundou guilda ainda. A primeira fica com o topo." : de === "nivel" ? "Ninguém desta classe ainda." : "Ninguém nesta lista ainda. O próximo que cair já conta."}</p> : (
+        <>
+          <ol className="podio">
+            {[1, 0, 2].map((i) => { const q = l[i]; return (
+              <li key={i} className={`p${i + 1}${q?.eu ? " eu" : ""}${q ? "" : " vago"}`} style={{ order: i === 0 ? 2 : i === 1 ? 1 : 3 }}>
+                {i === 0 && <Coroa />}
+                <span className="medalha">{q?.grande}</span>
+                {q ? <>{nome(q)}<small>{q.sub}</small></> : <h4>Vago</h4>}
+                <div className="degrau"><b>{i + 1}</b><em>{q?.valor}</em></div>
+              </li>
+            ); })}
+          </ol>
+          {l.length > 3 && (
+            <ol className="lista" start={4}>
+              {l.slice(3, 50).map((q, i) => (
+                <li key={q.id} className={q.eu ? "eu" : ""}>
+                  <b className="pos">{i + 4}</b>{q.rosto}
+                  <div>{nome(q)}<small>{q.sub}</small></div>
+                  <span className="barra" aria-hidden="true"><i style={{ transform: `scaleX(${Math.max(0.02, q.quanto / topo)})` }} /></span>
+                  <em>{q.valor}</em>
+                </li>
+              ))}
+            </ol>
+          )}
+          <footer className="voce">
+            {meu >= 0 ? (
+              <><b>{meu + 1}º</b><div><h4>{de === "guildas" ? "Sua guilda" : "Você"}</h4><small>{!acimaDe ? "No topo da lista. Todo mundo está atrás de você." : de === "nivel" ? `Logo acima: ${acimaDe.nome}, ${acimaDe.valor.toLowerCase()}` : de === "guildas" ? `Faltam ${curto(falta)} de XP pra passar ${acimaDe.nome}` : falta ? `Faltam ${inteiro(falta + 1)} ${unidade} pra passar ${acimaDe.nome}` : `Empate com ${acimaDe.nome}: mais um e você passa`}</small></div><em>{l[meu].valor}</em></>
+            ) : <p>{de === "guildas" ? "Você ainda não tem guilda." : cls && cls !== hud.classe ? "Você não é desta classe." : "Você ainda não entrou nesta lista."}</p>}
+          </footer>
+        </>
+      )}
     </section>
   );
 }

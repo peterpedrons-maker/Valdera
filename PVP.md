@@ -24,8 +24,10 @@ Tudo é decidido no servidor. Facção, guerra de guilda e mapa aberto entram mu
 ## Facções (plano)
 
 - **Nível 16**, por uma missão em Tresvias. Antes disso ninguém ataca nem é atacado fora de duelo.
-- **Dois lados**, os que a história já tem: a **Coroa de Altamonte** e a **Liga de Ferrovale**. Dois e não três: com pouca gente, três lados ficam vazios.
-- Cor do nome: aliado em azul, inimigo em vermelho. O brasão da facção fica junto do nome.
+- **Dois lados**, cada um com um nome só, próprio, que não é nome de lugar do mapa. Falta escolher o par; sugestões: **Valkar e Ildren**, **Morvane e
+  Solenar**, **Dravok e Lioren**. Dois e não três: com pouca gente, três lados ficam vazios.
+- **Em cima da cabeça**, de cima pra baixo: facção (com o brasão dela), guilda, nome. Todo mundo vê de que lado cada um é.
+- Cor do nome: aliado em azul, inimigo em vermelho.
 - **Tresvias é neutra:** barracas, troca e amizade valem entre os dois lados.
 
 ## Mapas
@@ -42,12 +44,21 @@ Avisos: o nome do mapa muda de cor na entrada. Quem acaba de chegar, de renascer
 
 - Não tira XP. Quem morre acorda na pedra marcada, como sempre.
 - Quem vence ganha **honra**, e menos a cada vez que derruba a mesma pessoa no mesmo dia. Bater em alguém 8 níveis abaixo não dá honra nenhuma.
-- **Mapa aberto:** derrubar quem não reagiu deixa o nome **vermelho** por um tempo. Nome vermelho pode ser atacado por todos, os guardas batem nele, e
-  ao morrer larga um item da mochila no chão (nunca o que está vestido).
+- **Reputação.** Derrubar quem não reagiu tira reputação; ela volta aos poucos, com o tempo jogado e derrubando gente de reputação ruim. Quanto mais
+  negativa, mais se perde ao morrer pra outro jogador, e a partir de Procurado os guardas batem:
+
+| Reputação | Nome | O que cai quando ele morre |
+|---|---|---|
+| 0 ou mais | cor normal | nada |
+| Suspeito | laranja | 1 item da mochila |
+| Procurado | vermelho | 2 a 3 da mochila |
+| Carrasco | vermelho escuro | 4 a 6 da mochila, e 1 chance em 4 de cair uma peça vestida |
+| Maldito | preto e vermelho | metade da mochila e 1 peça vestida, com certeza |
+
+- O que cai fica no chão, e quem o derrubou tem a prioridade. Item de missão nunca cai.
 
 ## O que falta decidir
 
-1. Os dois lados: Coroa de Altamonte e Liga de Ferrovale, ou outros?
-2. Pode ter gente de facções diferentes na mesma guilda e no mesmo grupo?
-3. Dá pra trocar de facção depois?
-4. Quem morre num mapa aberto perde alguma coisa, ou só quem está de nome vermelho?
+1. O par de nomes das facções.
+2. Guilda de uma facção só, e grupo misturado só nas masmorras especiais: proposta feita, sem objeção até agora.
+3. Trocar de lado uma vez a cada 30 dias, perdendo a honra: idem.
