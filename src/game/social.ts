@@ -17,7 +17,7 @@ import type { Overlay } from "./overlay";
 // O LADO DO JOGO no social: leva os pedidos à Central, traz a visão de volta pras janelas e desenha os outros jogadores. Aqui a Central é local.
 // No online quem responde é `Rede` (rede.ts), com as mesmas perguntas e respostas: janela, painel e desenho não sabem onde a Central mora.
 const CHAVE = "valdera-classico:social:v1", EU = "eu";
-export const COR_CANAL: Record<Canal, string> = { local: "#ffe04a", grupo: "#8fc4ff", guilda: "#7fe08a", sussurro: "#f3a0e0", comercio: "#ffc58a", sistema: "#cfc4a8" };
+export const COR_CANAL: Record<Canal, string> = { geral: "#fff4dc", local: "#ffe04a", grupo: "#8fc4ff", guilda: "#7fe08a", sussurro: "#f3a0e0", comercio: "#ffc58a", sistema: "#cfc4a8" };
 interface Casa { linha?: { l: Linha; rev: number }; me: () => { x: number; z: number; facing: number; t: number; montaria: string | null; bate: boolean }; poe: (x: number, z: number) => void; livre: (x: number, z: number) => boolean; ch: Character; W: TileWorld; cena: THREE.Object3D; overlay: Overlay; prova: () => boolean; onde: () => { mapa: string; lugar: string; cidade: boolean }; diz: (text: string, color: string, canal: Canal, de?: string) => void; warn: (t: string) => void; anuncia: (t: string) => void; bolsa: () => void; bolha: (t: string) => void }
 // o que se pergunta à Central, more ela aqui ou no servidor
 type Olhar = Pick<Rede, "contas" | "bancas" | "guildas" | "guildaDe" | "comBanca" | "versao">;
@@ -109,7 +109,7 @@ export class Social {
     if (a.t === "erro") return this.g.warn(a.texto);
     if (a.t === "bolsa") return this.g.bolsa();
     if (a.t === "toque") return sfx.social(a.som);
-    const pre = a.canal === "grupo" ? "[Grupo] " : a.canal === "guilda" ? "[Guilda] " : a.canal === "comercio" ? "[Comércio] " : "";
+    const pre = a.canal === "grupo" ? "[Grupo] " : a.canal === "guilda" ? "[Guilda] " : a.canal === "comercio" ? "[Comércio] " : a.canal === "local" ? "[Perto] " : "";
     if (a.grande) this.g.anuncia(a.texto);
     if (a.canal === "sussurro" && !a.meu) this.ultimo = a.nome ?? null;
     this.g.diz(a.canal === "sussurro" ? (a.meu ? `Pra ${a.para}: ${a.texto}` : `${a.nome} sussurra: ${a.texto}`) : pre + (a.nome ? `${a.nome}: ` : "") + a.texto, COR_CANAL[a.canal], a.canal, a.meu ? undefined : a.nome);
@@ -117,17 +117,17 @@ export class Social {
   // barra: /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responde a quem falou por último
   ultimo: string | null = null;
   fala(texto: string, canal: Canal) {
-    const m = /^\/(gu?|c|s|r|l)\s+(.*)$/i.exec(texto);
+    const m = /^\/(gu?|c|s|r|l|t)\s+(.*)$/i.exec(texto);
     let para: string | undefined;
     if (m) {
       const k = m[1].toLowerCase();
-      canal = k === "g" ? "grupo" : k === "gu" ? "guilda" : k === "c" ? "comercio" : k === "l" ? "local" : "sussurro", texto = m[2];
+      canal = k === "g" ? "grupo" : k === "gu" ? "guilda" : k === "c" ? "comercio" : k === "l" ? "local" : k === "t" ? "geral" : "sussurro", texto = m[2];
       if (k === "s") { const q = /^(\S+)\s+(.*)$/.exec(texto); if (!q) return this.g.warn("Escreva /s Nome mensagem."); (para = q[1]), (texto = q[2]); }
       if (k === "r") { if (!this.ultimo) return this.g.warn("Ninguém sussurrou pra você ainda."); para = this.ultimo; }
     } else if (this.rede && /^\/(avisos|an[uú]ncio|expulsar|bloquear|desbloquear)(\s|$)/i.test(texto)) return this.pede({ t: "fala", canal: "local", texto }); // do dono do servidor (servidor/mundo.ts)
-    else if (texto.startsWith("/")) return this.g.warn("Comandos: /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responder.");
+    else if (texto.startsWith("/")) return this.g.warn("Comandos: /t todo mundo, /l só quem está perto, /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responder.");
     if (canal === "sussurro") para ??= this.ultimo ?? undefined;
-    if (canal === "local") this.g.bolha(texto);
+    if (canal === "local" || canal === "geral") this.g.bolha(texto);
     this.pede({ t: "fala", canal, texto, para });
   }
 

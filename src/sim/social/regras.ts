@@ -2,7 +2,7 @@ import type { ClassId } from "../types";
 import type { Brasao, Cargo, Papel, Saque } from "./tipos";
 
 // OS NÚMEROS DO SOCIAL. A tabela explicada está em SOCIAL.md.
-export const GRUPO_MAX = 5, CONVITE_S = 30, SORTEIO_S = 20, ANUNCIO_S = 1800, LONGE_TROCA = 6, LONGE_XP = 45;
+export const GRUPO_MAX = 5, CONVITE_S = 30, SORTEIO_S = 20, ANUNCIO_S = 1800, LONGE_TROCA = 6, LONGE_XP = 45, LONGE_LOCAL = 26;
 export const TROCA_VAGAS = 12, TROCA_PAUSA = 2, BANCA_VAGAS = 12, BANCA_TAXA = 500, BANCA_IMPOSTO = 0.05;
 export const GUILDA_NV = 40, GUILDA_OURO = 250000, GUILDA_NV_MAX = 10, DOA_MAX = 50, AMIGOS_MAX = 100, IGNORA_MAX = 100;
 

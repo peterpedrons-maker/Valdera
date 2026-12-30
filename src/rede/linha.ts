@@ -18,6 +18,18 @@ export function endereco(): string | null {
 
 export const conviteGuardado = () => le(CONVITE) ?? "";
 
+// O site já tem versão nova? Então a página se recarrega sozinha: ninguém precisa saber que existe F5. No máximo uma vez por minuto, pra nunca ficar girando
+async function renova(): Promise<boolean> {
+  if (!import.meta.env.PROD) return false;
+  try {
+    const nome = (s?: string | null) => /index-[^/"]+\.js/.exec(s ?? "")?.[0], meu = nome([...document.scripts].map((s) => s.src).find((s) => /index-/.test(s)));
+    const novo = nome(await (await fetch("./?v=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(6000) })).text());
+    if (!meu || !novo || meu === novo || Date.now() - Number(sessionStorage.getItem("valdera-renovou") ?? 0) < 60e3) return false;
+    sessionStorage.setItem("valdera-renovou", String(Date.now())), location.reload();
+    return true;
+  } catch { return false; }
+}
+
 export class Linha {
   estado: Estado = "fora";
   bonecos: Boneco[] = [];
@@ -62,13 +74,16 @@ export class Linha {
       guarda(CHAVE, m.chave), (this.login = m.login), (this.bonecos = m.bonecos), (this.tenta = 0);
       if (m.resgate) (this.resgate = m.resgate), guarda(CONVITE, null);
       // caiu com alguém no mundo: entra de novo com ele, sem perguntar
-      if (this.eu) return this.manda({ t: "boneco.entra", id: this.eu });
+      if (this.eu) { const eu = this.eu; return void renova().then((r) => r || this.manda({ t: "boneco.entra", id: eu })); }
       this.muda("ligada");
     } else if (m.t === "erro" && m.de === "conta.volta") {
       guarda(CHAVE, null), (this.login = ""), this.muda("ligada");
       if (this.eu) return this.larga("Sua entrada venceu. Entre de novo com a senha.");
-    } else if (m.t === "erro" && m.de === "oi") return this.larga(m.texto);
-    else if (m.t === "fora") return this.larga(m.texto);
+    } else if (m.t === "erro" && m.de === "oi") {
+      // o jogo e o servidor são de versões diferentes. Se não há página nova pra buscar, é o servidor que ainda está trocando
+      const s = this.s; (this.s = null), s?.close();
+      return void renova().then((r) => r || this.larga("O servidor está se atualizando. Tente de novo em um minuto."));
+    } else if (m.t === "fora") return this.larga(m.texto);
     else if (m.t === "dentro") (this.eu = m.eu), this.muda("ligada");
     else if (m.t === "pong") { const p = performance.now() - m.n; this.ping = this.ping ? this.ping * 0.7 + p * 0.3 : p; }
     for (const f of [...this.ouvintes]) f(m);

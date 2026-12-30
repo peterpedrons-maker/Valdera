@@ -4,7 +4,7 @@ import { INV_H, INV_W, addItem } from "../inventory";
 import type { InvEntry, ItemInstance } from "../types";
 import {
   AMIGOS_MAX, ANUNCIO_S, BANCA_IMPOSTO, BANCA_TAXA, BANCA_VAGAS, CARGO, CARGOS, CONVITE_S, DOA_MAX, GRUPO_MAX, GUILDA_NV, GUILDA_OURO, IGNORA_MAX, LONGE_TROCA,
-  LONGE_XP, PAPEL, SAQUE, SORTEIO_S, TROCA_PAUSA, TROCA_VAGAS, acima, bonusGuilda, brasaoVale, limpa, mesmo, nivelGuilda, parteXp, participa, pode, vagasGuilda,
+  LONGE_LOCAL, LONGE_XP, PAPEL, SAQUE, SORTEIO_S, TROCA_PAUSA, TROCA_VAGAS, acima, bonusGuilda, brasaoVale, limpa, mesmo, nivelGuilda, parteXp, participa, pode, vagasGuilda,
 } from "./regras";
 import type { Anuncio, Aviso, Banca, Bolsa, Convite, Ficha, Grupo, Guilda, Lado, Membro, Pedido, Sorteio, Troca, Visao } from "./tipos";
 
@@ -534,8 +534,8 @@ export class Central {
     }
     if (p.canal === "grupo") { const g = this.grupoDe(id); if (!g) return "Você não está em grupo."; quem = g.membros; }
     else if (p.canal === "guilda") { const g = this.guildaDe(id); if (!g) return "Você não tem guilda."; quem = g.membros.map((m) => m.id); }
-    else if (p.canal === "comercio") quem = [...this.contas.keys()];
-    else if (p.canal === "local") quem = [...this.contas.keys()].filter((k) => k === id || this.perto(id, k, 16));
+    else if (p.canal === "comercio" || p.canal === "geral") quem = [...this.contas.keys()];
+    else if (p.canal === "local") quem = [...this.contas.keys()].filter((k) => k === id || this.perto(id, k, LONGE_LOCAL));
     else return;
     for (const k of quem) { const c = this.contas.get(k); if (c?.f.online && !c.ignora.has(id)) this.avisa(k, { t: "texto", canal: p.canal, de: id, nome: eu.f.nome, texto, meu: k === id }); }
   }

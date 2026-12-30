@@ -8,7 +8,7 @@ import type { Quadro, Quer } from "./foto";
 
 // PROTOCOLO DO ONLINE (ONLINE.md). O que viaja entre o jogo e o servidor, em JSON por WebSocket. O jogo manda `DoJogo`, o servidor manda `DoServidor`.
 // Regra: o que chega do jogo é um pedido, nunca um fato. Quem lê aqui confere tipo, tamanho e limite antes de usar.
-export const VERSAO = 3; // muda quando o jogo antigo deixa de entender o servidor
+export const VERSAO = 4; // muda quando o jogo antigo deixa de entender o servidor
 export const PASSO_MS = 100; // de quanto em quanto tempo saem as posições
 export const VISTA = 26; // até quantos quadrados se enxerga outro jogador
 export const VEL_MAX = 11; // quadrados por segundo: a montaria mais rápida com folga. Acima disso o servidor puxa de volta

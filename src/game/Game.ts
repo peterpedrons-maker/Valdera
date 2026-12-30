@@ -968,11 +968,11 @@ export class Game {
   closeTalk() {
     this.talk = null;
   }
-  speak(text: string, canal: Canal = "local") {
+  speak(text: string, canal: Canal = "geral") {
     text = text.trim();
     if (!text) return;
     this.social.fala(text, canal);
-    if (canal !== "local" || text.startsWith("/")) return;
+    if ((canal !== "local" && canal !== "geral") || text.startsWith("/")) return;
     // "oi" perto de alguém abre a conversa, como nos antigos
     if (/^(oi|ol[aá]|hi|bom dia|boa tarde|boa noite)\b/i.test(text)) {
       const n = this.npcs.spots().filter((q) => this.mesmaCasa(q)).map((q) => ({ q, d: Math.hypot(q.x - this.pos.x, q.z - this.pos.z) })).filter((q) => q.d < 4.5).sort((a, b) => a.d - b.d)[0];

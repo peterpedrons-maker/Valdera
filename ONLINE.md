@@ -54,6 +54,11 @@ O motor é **um só**: o mesmo código do jogo de uma pessoa. O que é de todos 
 - Fúria de chefe continua se ele troca de alvo no meio, e pega todo mundo que está na briga.
 - `npm run arena` é a prova. **Mudou `tiles.ts`, `bicho.ts` ou `mec-chefe.ts`: rode.**
 
+## Conversa e versão nova
+
+- O que se digita sai no **Geral**, que todo mundo lê, em qualquer mapa. **Perto** (`/l`) só chega a 26 quadrados. O padrão já foi o de perto, e ninguém lia ninguém: cada um caça num canto.
+- **A página se recarrega sozinha.** Quando a ligação volta depois de o servidor reabrir, ou quando os dois falam versões diferentes, `renova` (`src/rede/linha.ts`) olha se o site já tem outra versão. No máximo uma vez por minuto.
+
 ## A cerca: trapaça (`servidor/cerca.ts`)
 
 O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. Não existe jeito de impedir, e esconder não adianta. Por isso o jogo de cada um só **pede**, e o servidor decide: vida, dano, ouro, item, experiência, lugar e velocidade são contas dele. Quem muda o número na própria tela só engana a própria tela.

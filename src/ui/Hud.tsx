@@ -340,8 +340,8 @@ export function Toasts({ hud }: { hud: Hud }) {
   );
 }
 
-type Aba = "tudo" | "local" | "grupo" | "guilda" | "sussurro" | "comercio" | "combate";
-const ABAS: [Aba, string][] = [["tudo", "Tudo"], ["local", "Local"], ["grupo", "Grupo"], ["guilda", "Guilda"], ["sussurro", "Sussurros"], ["comercio", "Comércio"], ["combate", "Combate"]];
+type Aba = "tudo" | "geral" | "local" | "grupo" | "guilda" | "sussurro" | "comercio" | "combate";
+const ABAS: [Aba, string][] = [["tudo", "Tudo"], ["geral", "Geral"], ["local", "Perto"], ["grupo", "Grupo"], ["guilda", "Guilda"], ["sussurro", "Sussurros"], ["comercio", "Comércio"], ["combate", "Combate"]];
 export function Chat({ game, hud, big }: P & { big?: boolean }) {
   const [tab, setTab] = useState<Aba>("tudo"), [text, setText] = useState(""), [viu, setViu] = useState<Partial<Record<Aba, number>>>({});
   const box = useRef<HTMLDivElement>(null), campo = useRef<HTMLInputElement>(null);
@@ -358,8 +358,8 @@ export function Chat({ game, hud, big }: P & { big?: boolean }) {
     return () => window.removeEventListener("valdera-fala", f);
   }, []);
   // sem grupo não há aba de grupo; sussurro só aparece depois do primeiro
-  const abas = ABAS.filter(([k]) => tab === k || k === "tudo" || k === "local" || k === "combate" || k === "comercio" || (k === "grupo" && hud.social.grupo) || (k === "guilda" && hud.social.guilda) || (k === "sussurro" && ultima(k) >= 0));
-  const canal: Canal = tab === "tudo" || tab === "combate" ? "local" : tab;
+  const abas = ABAS.filter(([k]) => tab === k || k === "tudo" || k === "geral" || k === "local" || k === "combate" || k === "comercio" || (k === "grupo" && hud.social.grupo) || (k === "guilda" && hud.social.guilda) || (k === "sussurro" && ultima(k) >= 0));
+  const canal: Canal = tab === "tudo" || tab === "combate" ? "geral" : tab;
   return (
     <div className={`chat${big ? " big" : ""}`}>
       <nav>
@@ -379,7 +379,7 @@ export function Chat({ game, hud, big }: P & { big?: boolean }) {
         value={text}
         maxLength={120}
         style={{ color: COR_CANAL[/^\/gu\s/i.test(text) ? "guilda" : /^\/g\s/i.test(text) ? "grupo" : /^\/c\s/i.test(text) ? "comercio" : /^\/[sr]\s/i.test(text) ? "sussurro" : canal] }}
-        placeholder={canal === "grupo" ? "Falar com o grupo" : canal === "guilda" ? "Falar com a guilda" : canal === "comercio" ? "Anunciar no comércio" : canal === "sussurro" ? "Responder ao último sussurro" : big ? "Diga algo" : "Enter pra falar"}
+        placeholder={canal === "grupo" ? "Falar com o grupo" : canal === "guilda" ? "Falar com a guilda" : canal === "comercio" ? "Anunciar no comércio" : canal === "sussurro" ? "Responder ao último sussurro" : canal === "local" ? "Falar com quem está perto" : big ? "Falar com todo mundo" : "Enter: falar com todo mundo"}
         aria-label="Mensagem"
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {

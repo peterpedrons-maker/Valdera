@@ -6,7 +6,8 @@ import type { ClassId, EquipSlot, InvEntry, ItemInstance } from "../types";
 // a `Visao` nova de cada um. Hoje a Central roda dentro do jogo; no online ela roda no servidor e estes mesmos tipos viajam pela rede.
 export type Papel = "tanque" | "suporte" | "atacante";
 export type Saque = "livre" | "rodizio" | "dado";
-export type Canal = "local" | "grupo" | "guilda" | "sussurro" | "comercio" | "sistema";
+// geral: todo mundo que está jogando, é o que sai quando se digita. local: só quem está na tela
+export type Canal = "geral" | "local" | "grupo" | "guilda" | "sussurro" | "comercio" | "sistema";
 export type Cargo = "mestre" | "oficial" | "veterano" | "membro" | "recruta";
 export interface Brasao { forma: number; campo: number; c1: number; c2: number; simbolo: number; cs: number }
 

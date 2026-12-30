@@ -76,7 +76,7 @@ export class Rede {
       case "some": for (const id of m.ids) this.gente.delete(id); return void this.versao++;
       case "passos": for (const p of m.l) this.gente.get(p[0])?.passo(p, t); return;
       case "visao": (this.v = m.v), this.versao++; return;
-      case "aviso": if (m.a.t === "texto" && m.a.canal === "local" && m.a.de) this.gente.get(m.a.de)?.diz(m.a.texto); return this.g.ouve(m.a);
+      case "aviso": if (m.a.t === "texto" && (m.a.canal === "local" || m.a.canal === "geral") && m.a.de) this.gente.get(m.a.de)?.diz(m.a.texto); return this.g.ouve(m.a);
       case "bolsa": return this.poeBolsa(m.rev, m);
       case "barraca": (this.vista = m.b), this.versao++; return;
       case "volta": return this.g.poe(m.x, m.z);

@@ -176,6 +176,11 @@ try {
     J(M).ch.d.quests![q.id].n = q.n - 1; const m = L().A.mobs.find((k) => k.sim.tpl.id === q.monster && !k.sim.hide)!; await poe(M, m.x + 1, m.z); quer(M, { k: "alvo", id: m.id }); await M.ate(() => (m.sim.state !== "dead" && (m.sim.hp = 1), (J(M).ch.d.hp = J(M).ch.stats.hpMax), J(M).ch.d.quests![q.id].n >= q.n), "contar o abate", 12000);
     const g = J(M).ch.d.gold; J(M).ch.d.hp = J(M).ch.stats.hpMax; await poe(M, dono[1] + 1, dono[2]); J(M).andar = dono[3] as never; assert.equal((await faz2(M, "missao", dono[0])).ok, true, "não entregou"); assert.ok(J(M).ch.d.quests![q.id].done && J(M).ch.d.gold >= g + q.gold); M.fecha();
   });
+  await ok("conversa: o Geral chega em quem está do outro lado do mundo, o Local só em quem está perto", async () => {
+    await poe(G, vende[1] + 1, vende[2]); const longe = L().A.mobs.find((m) => m.z < -300 && m.x < 1000)!; await poe(H, longe.x + 6, longe.z); await dorme(400); const ouviu = (c: Cli, t: string) => c.l.some((m) => m.t === "aviso" && m.a.t === "texto" && m.a.texto === t && m.a.nome === "Vanguarda");
+    G.soc({ t: "fala", canal: "local", texto: "alguém aqui perto?" } as Pedido); G.soc({ t: "fala", canal: "geral", texto: "bora fazer grupo?" } as Pedido); await H.ate(() => ouviu(H, "bora fazer grupo?"), "ouvir o Geral de longe"); await G.ate(() => ouviu(G, "bora fazer grupo?"), "ver a própria fala"); assert.ok(!ouviu(H, "alguém aqui perto?"));
+    await poe(H, vende[1] + 3, vende[2]); await dorme(400); G.soc({ t: "fala", canal: "local", texto: "e agora?" } as Pedido); await H.ate(() => ouviu(H, "e agora?"), "ouvir de perto");
+  });
   await ok("Guerreiro sem mana: habilidade se paga com Ímpeto, defesa é de graça, e poção de mana não enche nada", async () => {
     const ch = J(G).ch, W = J(G).W; assert.equal(ch.stats.mpMax, 100); await dorme(1600); ch.d.mp = 0; W.cds = {}; W.gcd = 0; quer(G, { k: "cast", id: "giro" }); await dorme(200); assert.equal(W.cds.giro, undefined, "girou sem Ímpeto");
     ch.pickUp({ uid: ch.uid(), tpl: "pocao-mana-p", qty: 1 }); const tinha = ch.count("pocao-mana-p"); quer(G, { k: "pocao", id: "pocao-mana-p" }); await dorme(200); assert.equal(ch.count("pocao-mana-p"), tinha); assert.equal(ch.d.mp, 0);
