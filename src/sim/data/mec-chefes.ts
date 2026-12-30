@@ -26,7 +26,7 @@ export const MEC_CHEFE: Record<string, MecDef[]> = {
   "cala-bico": [{ k: "salto", nome: "Bico e garra", emote: "O Cala-Bico sobe e mergulha, sobe e mergulha.", em: [0.7, 0.3], c: "#ffc040", n: 4 }],
   // ---- aqueduto (masmorra de grupo): o tanque leva, o grupo quebra ou foge
   "barca-viva": [{ k: "investida", nome: "Sem freio", emote: "A barca range, tomba pra frente e dispara doca afora!", em: [0.7, 0.35], c: "#ffd0a0", n: 3, golpe: "pinca" }],
-  honorato: [{ k: "reforco", nome: "Chama o turno", emote: "Honorato bate a âncora no chão. O turno responde e vem fechar as feridas dele.", diz: "Todos nos seus postos!", em: [0.7, 0.4], c: "#8ad8c0", chama: ["aguadeiro", 2] }],
+  severino: [{ k: "reforco", nome: "Chama o turno", emote: "Severino bate a âncora no chão, e o turno responde.", diz: "Todos nos seus postos!", em: [0.7, 0.4], c: "#8ad8c0", chama: ["aguadeiro", 2] }],
   // ---- celeiro
   "joao-palha": [{ k: "redemoinho", nome: "Roda de foice", emote: "João-de-Palha abre os braços e começa a girar!", diz: "Se eu não posso guardar, ninguém leva!", em: [0.6, 0.25], c: "#ff9a3a", golpe: "roda" }],
   barriguda: [{ k: "investida", nome: "Rolo compressor", emote: "A Barriguda se enrola numa bola e dispara!", em: [0.6, 0.3], c: "#e8c890", n: 3 }],

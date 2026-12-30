@@ -62,6 +62,26 @@ const itens = (...l: CharacterData[]) => { const m = new Map<string, number>(); 
 
 let S = await abre(op());
 try {
+  // ---- masmorra de grupo, num servidor só dela (`SO=grupo npm run online` roda só isto)
+  if (!process.env.SO || process.env.SO === "grupo") {
+    const X = await abre(op({ banco: join(pasta, "grupo.db"), ensaio: false })), L = () => X.m.L!, J = (c: Cli) => L().jog.get(c.eu)!, quer = (c: Cli, q: Quer) => c.m({ t: "quer", q });
+    await ok("masmorra de grupo pela rede: fila, chamada, cópia, portão, desistência e volta pro mesmo lugar", async () => {
+      const T: Cli[] = [], papeis = ["tanque", "suporte", "atacante"] as const, cls = ["paladino", "clerigo", "mago"] as const, eu = (c: Cli) => c.l.flatMap((q) => (q.t === "q" && q.q.eu ? [q.q.eu as Record<string, unknown>] : []));
+      for (let i = 0; i < 3; i++) { const c = await new Cli(X.porta).abre(); await c.joga(`fila.${"abc"[i]}`, ["Muralha", "Remanso", "Faisca"][i], cls[i]); quer(c, { k: "tudo" }); T.push(c); }
+      const [A, B, C] = T; A.soc({ t: "fila.entra", quais: ["aqueduto"] }); await dorme(300); assert.ok(!A.vis?.fila, "entrou sem ter nível");
+      for (const c of T) { const d = J(c).ch; (d.d.level = 17), d.recompute(), (d.d.hp = d.stats.hpMax); } await dorme(600);
+      const antes = T.map((c) => [J(c).W.me.x, J(c).W.me.z]); T.forEach((c, i) => { c.soc({ t: "grupo.papel", papel: papeis[i] } as Pedido); c.soc({ t: "fila.entra", quais: ["aqueduto"] }); });
+      await A.ate(() => A.vis?.fila && A.vis.fila.tem.suporte === 1 && A.vis.fila.tem.atacante === 1, "os três na fila"); assert.ok(!A.vis!.chamada, "três não fecham antes de um minuto");
+      for (const t of X.m.C.fila.turmas) t.desde -= 61e3; for (const c of T) await c.ate(() => c.vis?.chamada, "chamada"); A.soc({ t: "fila.responde", sim: true }), B.soc({ t: "fila.responde", sim: true }); await dorme(300); assert.ok(!L().copiaDe(A.eu), "abriu sem todos dizerem sim");
+      C.soc({ t: "fila.responde", sim: true }); for (const c of T) { await c.ate(() => c.vis?.dentro === "Aqueduto Afogado", "dentro"); quer(c, { k: "tudo" }); await c.ate(() => eu(c).some((e) => (e.masm as { nome: string } | null)?.nome === "Aqueduto Afogado"), "a tela saber da masmorra"); }
+      const q = L().copiaDe(A.eu)!; assert.ok(q && T.every((c) => L().copiaDe(c.eu) === q && c.vis!.grupo?.membros.length === 3));
+      for (const m of [...q.A.mobs]) if (m.home[1] > q.A.salas[0].f.oz + 23) J(A).W.remove(m); await A.ate(() => eu(A).some((e) => (e.masm as { limpas: string[] } | null)?.limpas?.includes("aqueduto-1/baldes")), "portão aberto na tela"); 
+      C.soc({ t: "masmorra.sai" }); await C.ate(() => C.vis && !C.vis.dentro, "sair"); await dorme(200); assert.deepEqual([J(C).W.me.x, J(C).W.me.z], antes[2], "voltou pro lugar errado");
+      for (const c of [A, B]) (J(c).W.me.dead = true), (J(c).ch.d.hp = 0); await A.ate(() => !L().copiaDe(A.eu) && !L().copiaDe(B.eu), "queda do grupo devolve", 9000); await dorme(200); assert.deepEqual([J(A).W.me.x, J(A).W.me.z, J(B).W.me.x, J(B).W.me.z], [...antes[0], ...antes[1]]); assert.ok(!J(A).W.me.dead && !J(B).W.me.dead);
+      for (const c of T) c.soc({ t: "grupo.sai" } as Pedido), c.fecha(); await dorme(200);
+    });
+    await X.fecha(); if (process.env.SO) { console.log(`Servidor, só o grupo: ${n} prova.`); process.exit(0); }
+  }
   await ok("ensaio não abre pra fora da máquina", async () => { await assert.rejects(abre(op({ host: "0.0.0.0", banco: join(pasta, "x.db") })), /127\.0\.0\.1/); });
   await ok("conta: cria, recusa repetida, fraca e errada", async () => {
     const a = await new Cli(S.porta).abre(); assert.equal((await a.conta("curta", "abc")).t, "erro"); const r = await a.conta("Ravena.K"); assert.equal(r.t, "conta"); a.fecha();

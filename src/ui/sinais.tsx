@@ -2,9 +2,10 @@ import { PEOPLE } from "@/sim/data/people";
 import { REGRA_TEXTO, type RegraPvp } from "@/sim/pvp";
 
 // SINAIS: o que cada morador faz, num desenho só, igual no minimapa, no mapa e nas listas. Serviço novo: uma linha em SINAL e a regra em `sinalDe`.
-export type Sinal = "leilao" | "forja" | "bau" | "runa" | "pocao" | "loja" | "oficina" | "grifo" | "carroca" | "pedra";
+export type Sinal = "leilao" | "forja" | "bau" | "runa" | "pocao" | "loja" | "oficina" | "grifo" | "carroca" | "pedra" | "portal";
 export const SINAL: Record<Sinal, { nome: string; cor: string; d: string }> = {
   pedra: { nome: "Pedra de Retorno", cor: "#7ff0e0", d: "M8 18V9c0-3.500 1.800-6 4-6s4 2.500 4 6v9h3v3H5v-3z" },
+  portal: { nome: "Portal das masmorras", cor: "#7fd0ff", d: "M12 2c5 0 8 4.500 8 10v9h-4v-9c0-3.500-1.500-6-4-6s-4 2.500-4 6v9H4v-9C4 6.500 7 2 12 2zM12 8.500c1.500 0 2.200 1.700 2.200 3.500v8H9.800v-8c0-1.800.700-3.500 2.200-3.500z" },
   leilao: { nome: "Leilão", cor: "#ffd257", d: "M13.500 3l6 6-1.800 1.800-1-1-4.200 4.200 1 1L11.700 17l-6-6 1.800-1.800 1 1 4.200-4.200-1-1zM7.500 14.500l2 2L5 21l-2-2zM12 19h9v2.500h-9z" },
   forja: { nome: "Ferreiro de reforço", cor: "#ffb46a", d: "M3 8h5V6h13v4c-3 0-5 1.500-6 4v2h3v4H7v-4h3v-2C7 14 3.500 12 3 8z" },
   pocao: { nome: "Poções", cor: "#ff9a8a", d: "M9 3h6v2h-1v4.200l4.600 8C19.600 19 18.500 21 16.600 21H7.400C5.500 21 4.400 19 5.400 17.200L10 9.200V5H9z" },

@@ -1,11 +1,15 @@
 import { FLOORS, floorAt, type Floor } from "./data/caves";
 import type { Sala } from "./data/mina";
+import { hoje } from "./character";
+import { premioDaMasmorra } from "./loot";
+import { tpl } from "./data/items";
 import { cheb, key, type Arena, type Mob } from "./tiles";
 
 // SALAS DA MASMORRA DE GRUPO (MASMORRAS-GRUPO.md). Só na cópia de um grupo (Arena isolada).
 //   - cada sala tem os seus inimigos. Caíram todos, o portão dela sobe e o grupo segue;
 //   - portão fechado é parede pra todo mundo: gente, monstro e golpe (`Arena.fechado`, que o mapa de cada um consulta);
 //   - caiu o último chefe, o portal de volta se acende (`Arena.saida`);
+//   - cada um que está lá dentro ganha o prêmio do fim, uma vez por dia por masmorra (`premia`);
 //   - chefe com `pulso` machuca o grupo inteiro de tempos em tempos, e disso não se foge: é o trabalho de quem cura.
 export interface SalaViva { s: Sala; f: Floor; limpa: boolean }
 export const chaveSala = (f: Floor, s: Sala) => `${f.id}/${s.id}`;
@@ -17,6 +21,18 @@ export const daSala = (v: SalaViva, m: Mob) => dentro(v, m.home[0], m.home[1]);
 export function comecaSalas(A: Arena, andares: Floor[]) {
   A.salas = andares.flatMap((f) => (f.salas ?? []).map((s) => ({ s, f, limpa: false })));
   for (const v of A.salas) for (const q of portaoDe(v.f, v.s)) A.fechado.add(key(...q));
+}
+// a primeira vitória do dia. Mochila cheia: a peça cai aos pés do dono
+function premia(A: Arena, v: SalaViva) {
+  const id = `fim:${v.f.name}`;
+  for (const W of A.jogadores) {
+    const d = W.ch.d;
+    if (d.dia?.[id] === hoje()) { W.events.push({ k: "log", text: "O prêmio de vitória desta masmorra você já ganhou hoje. Amanhã tem outro.", color: "#cfc4a8" }); continue; }
+    (d.dia ??= {})[id] = hoje();
+    const it = premioDaMasmorra(v.f.levels[1], d.cls, d.level, W.rng, W.ch.uid()), nome = tpl(it.tpl).name;
+    if (!W.ch.pickUp(it)) W.events.push({ k: "log", text: `Prêmio de vitória: ${nome}.`, color: "#ffd257" });
+    else W.larga(it), W.events.push({ k: "log", text: `Prêmio de vitória: ${nome}. A mochila está cheia: ficou no chão, aos seus pés.`, color: "#ffd257" });
+  }
 }
 const LONGE = 16;
 export function passaSalas(A: Arena, dt: number) {
@@ -41,7 +57,7 @@ export function passaSalas(A: Arena, dt: number) {
     if (v.limpa || A.mobs.some((m) => m.sim.state !== "dead" && daSala(v, m))) continue;
     v.limpa = true;
     for (const q of portaoDe(v.f, v.s)) A.fechado.delete(key(...q));
-    if (v.s.fim) A.saida = [v.f.ox + v.s.fim[0], v.f.oz + v.s.fim[1]];
+    if (v.s.fim) (A.saida = [v.f.ox + v.s.fim[0], v.f.oz + v.s.fim[1]]), premia(A, v);
     for (const W of A.jogadores) W.events.push({ k: "portao", id: chaveSala(v.f, v.s), nome: v.s.nome, fim: !!v.s.fim });
   }
 }

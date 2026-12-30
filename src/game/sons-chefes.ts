@@ -71,6 +71,12 @@ export const DE_CHEFE: Record<string, Record<string, string>> = {
   casal: { rola: "racha^.6 tremor*.6 pedra@.08^.6 madeira-quebra@.15*.5^.7", mordida: "racha^.75 pedra*1.2^.55 ferro-cai@.05*.6^.7", puxa: "range*1.2^.6 pedra@.05*.8^.5 pedrinha@.12 sopro@.02*.5^.6", "moi>": "desaba*.8^.8 osso@.05 estalo-osso@.12*.8 racha@.18*.6^.6", dentes: "madeira*1.2^.6 madeira-quebra@.03*.8^.8 metal@.07*.5^.7", moega: "tronco*.9^.6 pedra@.03*1.1^.7 desaba@.06*.6^.8" },
   cevado: { chupa: "respira*1.4^.6 gosma-viva@.05^.7 bolha@.12^.7", barriga: "pancada-forte^.65 onda@.03 agua-jorra@.08*.7^.8", bigodes: "raio*.8^1.2 cristal@.04*.5^1.4 onda@.06*.5", arroto: "vomito^.6 bolha@.08^.8 bolha@.18*.7^.65", remexe: "onda^.75 gosma-viva@.07*.8^.6 tremor@.02*.4" },
   damasia: { manivela: "corte*.7^.85 pancada-forte@.03*.8 metal@.05*.7^.85", fecha: "onda*1.1^.8 agua-jorra@.05*.9", "desce>": "agua-jorra*1.2 onda@.04^.8 porta@.02*.7^.65", contra: "onda^1.05 agua-jorra@.05*.6 passo-agua@.14", lampiao: "fogo-sopra*.9^1.15 vidro@.04*.6 ferro-cai@.08*.4^1.4", coroa: "ar-pesado*1.2^.75 corrente@.03*.7 agua-jorra@.05*.7", ar: "respira*1.3^.8 | onda^.65 agua-jorra@.06^.75 bolha@.2*.8" },
+  // ---- Aqueduto Afogado (masmorra de grupo)
+  aguadeiro: { "": "onda*.8^1.1 agua-jorra@.03*.7 madeira@.02*.6^1.1", baldada: "madeira*.9^.9 onda@.03*.9 bolha@.08*.5" },
+  "jorro-vivo": { "": "agua-jorra*1.1^1.1 onda@.05*.6^1.2" },
+  "medusa-tanque": { "": "raio*.7^1.3 bolha@.03*.9 gosma@.05*.4^1.3" },
+  "polvo-registro": { "": "tentaculo*1.1 ferro-cai@.03*.5^1.3 agua-jorra@.06*.8^.9", bracos: "tentaculo*1.1^.8 chao@.05*.7 gosma@.08*.6^.8" },
+  "estrela-dreno": { "": "agua-jorra*1.2^.85 onda@.04*.8^.9 casca@.02*.5" },
   enfarinhado: { "": "madeira*.9^1.05 palha@.03*.8 sopro@.02*.4" },
   ensacadora: { "": "chao*.6^1.1 palha@.02^.95 pano@.05*.8" },
   "bagre-andejo": { "": "raio*.6^1.5 bolha@.04*.8 cristal@.03*.35^1.6" },

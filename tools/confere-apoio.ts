@@ -62,7 +62,7 @@ ok("Clérigo e Bardo são os que mais ajudam", Math.min(...["clerigo", "bardo"].
   usa(W, "alento"), ok("cura quem está pior", b.q.hp > 300 && a.q.hp === 500);
   (W.amigo = a.a.id), usa(W, "alento"), ok("cura o amigo escolhido", a.q.hp > 500);
   (W.amigo = null), (ch.d.hp = ch.stats.hpMax * 0.1), usa(W, "alento"), ok("você também conta", ch.d.hp > ch.stats.hpMax * 0.2);
-  if (ch.skillLv("reviver")) { (b.q.hp = 0), (b.q.caido = true), (W.cds = {}), usa(W, "reviver"), ok("levanta o amigo caído", !b.q.caido && b.q.hp > 0); (b.q.caido = true), usa(W, "reviver"), ok("a recarga vale", b.q.caido); }
+  if (ch.skillLv("reviver")) { (b.q.hp = 0), (b.q.caido = true), (W.cds = {}), usa(W, "reviver"), ok("levanta o amigo caído", !b.q.caido && b.q.hp > 0); (b.q.caido = true), (b.q.hp = 0), (W.gcd = 0), (ch.d.mp = ch.stats.mpMax), W.cast("reviver"); for (let i = 0; i < 24; i++) W.update(0.05); ok("a recarga vale", b.q.caido && W.cds.reviver > 60); }
   else ok("Clérigo de nível 50 sabe Reviver", false);
 }
 { // com os jogadores de ensaio de verdade: o grupo se reforça sozinho e a luta anda mais

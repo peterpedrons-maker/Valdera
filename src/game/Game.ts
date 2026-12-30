@@ -1739,11 +1739,13 @@ export class Game {
   private changeFloor(i: number, dir: "up" | "down") {
     const outro = (Object.keys(TERRAS) as Exclude<Mapa, "vale">[]).find((m) => ANDAR[m] === i);
     if (outro) return this.viaja(outro);
-    const vim = this.region !== "vale";
+    const vim = this.region !== "vale", antes = this.cave?.floor;
     this.setFloor(i);
     this.fade = 1;
     sfx.escada();
     const f = FLOORS[i];
+    if (f?.salas && antes?.name !== f.name) return this.say(`Vocês entraram em ${f.name}, masmorra de grupo. Cada portão se abre quando a sala dele fica limpa.`, "#cfc4a8");
+    if (antes?.salas && !f?.salas) return this.say("Você voltou pra onde estava antes da masmorra.", "#cfc4a8");
     if (f?.id === "fortim-1" && dir === "down") return this.say("Você entrou no Fortim Abandonado (masmorra de desafio, níveis 25 a 28). Cada chefe aparece uma vez por dia.", "#cfc4a8");
     if (f?.id === "moinho-1" && dir === "down") return this.say("Você prendeu o ar e entrou no Moinho Submerso (masmorra de desafio, níveis 34 a 37). Cada chefe aparece uma vez por dia.", "#cfc4a8");
     if (f?.id === "pedreira-1" && dir === "down") return this.say("Você desceu pela boca de sal à Pedreira de Salgema (masmorra de garimpo, níveis 43 a 45).", "#cfc4a8");
@@ -1841,7 +1843,7 @@ export class Game {
       const t = MONSTERS[id], body = t.body ?? id;
       if (isCreature(body)) prebuild(body, id);
       else if (isPessoa(id) || isPessoa(body)) prebuildPessoa(t.rare && isPessoa(id) ? id : body);
-      if (t.boss) this.golpes.warm(t.moves ?? [], MEC_CHEFE[id]?.flatMap((m) => m.obj ?? [])), aqueceChefe(t);
+      if (t.boss) this.golpes.warm(t.moves ?? [], MEC_CHEFE[id]?.flatMap((m) => m.obj || [])), aqueceChefe(t);
     }
   }
   private setFloor(i: number) {

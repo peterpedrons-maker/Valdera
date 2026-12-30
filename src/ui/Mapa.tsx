@@ -30,7 +30,7 @@ import { LUGARES_M } from "@/sim/data/morro";
 import { REGIOES_M, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type RegiaoM, type TerraId } from "@/sim/data/mundo";
 import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
 import type { Mapa } from "@/sim/data/passagens";
-import { PEDRAS } from "@/sim/data/pedras";
+import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
 import { QUESTS } from "@/sim/data/people";
 import { LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
 import { AREAS, SPAWN_ZONES, type Area } from "@/sim/data/vale";
@@ -155,6 +155,7 @@ function Quadro({ nome, vista: [x0, z0, L], children, onClick }: { nome: string;
   );
 }
 
+const portalDe = (p: { mapa: string; x: number; z: number }) => PORTAL_GRUPO.find((q) => q.mapa === p.mapa && Math.hypot(q.x - p.x, q.z - p.z) < 75);
 // nomes sem encavalar: cada um procura, em volta do seu ponto, o lugar que menos cobre sinais e outros nomes (contas em % do quadro)
 type Caixa = [number, number, number, number]; // meio, meia-largura, meia-altura
 const cobre = (a: Caixa, b: Caixa) => Math.max(0, a[2] + b[2] - Math.abs(a[0] - b[0])) * Math.max(0, a[3] + b[3] - Math.abs(a[1] - b[1]));
@@ -243,7 +244,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
           })}
           {ve.servico && cidades.map(({ p, gente }) => (
             <button key={"p" + p.id} className={`cidade${sel === p.id ? " on" : ""}`} style={pos(p.x, p.z - c)} aria-label={`${p.nome}: o que tem lá`} onClick={() => setSel(sel === p.id ? null : p.id)} {...(toque() ? {} : tipFor(() => <><h5>{p.nome}</h5>{gente.map((n) => <p key={n.id} className="quem"><Marca s={sinalDe(n.id)!} />{n.nome}, {n.papel.toLowerCase()}</p>)}<p className="dim">Clique pra escolher aonde ir</p></>))}>
-              <Marca s="pedra" /><span>{[...new Set(gente.map((n) => sinalDe(n.id)!))].map((s) => <Marca key={s} s={s} />)}</span>
+              <Marca s="pedra" /><span>{portalDe(p) && <Marca s="portal" />}{[...new Set(gente.map((n) => sinalDe(n.id)!))].map((s) => <Marca key={s} s={s} />)}</span>
             </button>
           ))}
           {saidas.map(({ x, z, to, seta }) => {
@@ -263,6 +264,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
         <h5>{cidade.p.nome}</h5>
         <ul className="servicos">
           <li><button onClick={() => (setSel(null), anda(cidade.p.x, cidade.p.z))}><Marca s="pedra" />Pedra de Retorno</button></li>
+          {portalDe(cidade.p) && <li><button onClick={() => { const q = portalDe(cidade.p)!; setSel(null), anda(q.x, q.z); }}><Marca s="portal" />Portal das masmorras<small>Achar grupo e entrar</small></button></li>}
           {cidade.gente.map((n) => <li key={n.id}><button onClick={() => (setSel(null), anda(n.x, n.z))}><Marca s={sinalDe(n.id)!} />{n.nome}<small>{n.papel}</small></button></li>)}
         </ul>
       </div>

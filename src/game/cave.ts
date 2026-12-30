@@ -374,7 +374,7 @@ export function caveScene(i: number): CaveScene {
       flame(x, 1.5, zz + 0.22, 5.8, 0.95);
     } else if (q.k === "poca") {
       // poça de contorno irregular, com o reflexo claro num canto
-      for (const [k, color, op] of [[1, "#16292e", 0.62], [0.86, "#2a4c55", 0.45], [0.3, "#a8c4c8", 0.22]] as const) {
+      for (const [k, color, op] of (aq ? [[1, "#2c5c62", 0.6], [0.86, "#4c98a0", 0.42], [0.34, "#e4fbf8", 0.4]] : [[1, "#16292e", 0.62], [0.86, "#2a4c55", 0.45], [0.3, "#a8c4c8", 0.22]]) as [number, string, number][]) {
         const R = (0.7 + q.s * 0.45) * k, sh = new THREE.Shape(Array.from({ length: 26 }, (_, a) => new THREE.Vector2(Math.cos(a / 4.138) * R * (1.3 + 0.16 * Math.sin((a / 4.138) * 3 + q.s * 9)), Math.sin(a / 4.138) * R * (0.78 + 0.1 * Math.sin((a / 4.138) * 2 + q.s * 5)))));
         const w = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false }));
         w.position.set(q.x + (k < 0.5 ? 0.3 : 0), 0.012 + (1 - k) * 0.01, q.z - (k < 0.5 ? 0.18 : 0));

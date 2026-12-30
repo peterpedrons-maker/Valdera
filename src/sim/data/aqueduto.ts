@@ -1,8 +1,8 @@
 // AQUEDUTO AFOGADO (masmorra de grupo, nível 15). Planta feita à mão, uma história só, de cima pra baixo:
 //
-//   Antes do império ter pressa, teve sede. Mestre Honorato fez o canal que trazia a água da serra até Tresvias por baixo da terra, pra que
+//   Antes do império ter pressa, teve sede. Mestre Severino fez o canal que trazia a água da serra até Tresvias por baixo da terra, pra que
 //   ninguém a roubasse no caminho. Vinte aguadeiros moravam ali embaixo, em turnos, com balde, lanterna e um registro pra cada bairro.
-//   Num verão de seca veio a ordem de mandar a água toda pro quartel. Honorato não fechou o registro da cidade: fechou o do quartel. Quando os
+//   Num verão de seca veio a ordem de mandar a água toda pro quartel. Severino não fechou o registro da cidade: fechou o do quartel. Quando os
 //   soldados desceram a escada, ele abriu a comporta grande. Achou que dava tempo de subir. Achou que os vinte tinham ouvido o aviso.
 //   A água levou a noite toda pra subir, e ninguém contou aos aguadeiros que o turno acabou. Eles continuam levando balde de um lado pro outro.
 //   O que veio com a água ficou: a luz de peixe onde havia lanterna, o bicho de oito braços no lugar de quem girava o registro.
@@ -28,11 +28,11 @@ function turno(): AndarMina {
   return {
     sub: "O turno · 1º nível", levels: [15, 16], open: P.open, up: [24, 44], down: [44, 10], trilhos: [], degraus: ["desce"], agua: [[10, 24, 20, 25], [28, 24, 38, 25], [18, 11, 21, 12], [27, 11, 30, 12]],
     obras: [
-      { k: "degrau-agua", x: 24, z: 44 }, { k: "lume-dagua", x: 20, z: 38 }, { k: "lume-dagua", x: 28, z: 38 }, { k: "balde-fila", x: 19.4, z: 41, n: 4, ry: W }, { k: "placa-canal", x: 24.9, z: 38 }, { k: "jarro-canal", x: 29, z: 43 }, { k: "jarro-canal", x: 29.4, z: 39.4, n: 1 },
+      { k: "piso-roda", x: 24, z: 41 }, { k: "piso-roda", x: 24, z: 31, n: 1.8 }, { k: "piso-roda", x: 24, z: 15.6, n: 1.8 }, { k: "lume-dagua", x: 20, z: 38 }, { k: "lume-dagua", x: 28, z: 38 }, { k: "balde-fila", x: 19.4, z: 41, n: 4, ry: W }, { k: "placa-canal", x: 24.9, z: 38 }, { k: "jarro-canal", x: 29, z: 43 }, { k: "jarro-canal", x: 29.4, z: 39.4, n: 1 },
       ...varios("pilar-limo", [[14, 29], [24, 28], [34, 29]]), ...varios("lume-dagua", [[13, 26], [35, 26], [21, 24], [27, 24]]), ...varios("cano-bronze", [[15, 24], [33, 24]]), ...varios("nenufar", [[12, 24.6, 3], [18, 24.4, 2], [30, 24.5, 2], [36.6, 24.6, 3]]),
-      { k: "balde-fila", x: 11, z: 33, n: 5 }, { k: "balde-fila", x: 36, z: 33, n: 3 }, { k: "mesa-planta", x: 37, z: 30.4, ry: -W }, { k: "corrente-teto", x: 17, z: 27 }, { k: "corrente-teto", x: 31, z: 27 },
+      { k: "balde-fila", x: 11.6, z: 32.2, n: 5 }, { k: "balde-fila", x: 36, z: 32.2, n: 3 }, { k: "mesa-planta", x: 37, z: 30.4, ry: -W }, { k: "corrente-teto", x: 17, z: 27 }, { k: "corrente-teto", x: 31, z: 27 },
       ...varios("registro-roda", [[13, 6, 0], [24, 6, 1], [35, 6, 2]]), ...varios("pilar-limo", [[12, 14], [36, 14]]), { k: "estatua-agua", x: 24, z: 11.4 }, ...varios("lume-dagua", [[10, 6], [18, 6], [30, 6], [38, 6]]), ...varios("nenufar", [[19.5, 11.5, 2], [28.5, 11.5, 3]]),
-      { k: "balde-fila", x: 9, z: 17, n: 3 }, { k: "jarro-canal", x: 39, z: 17 }, { k: "jarro-canal", x: 38, z: 17.4, n: 1 }, { k: "lume-dagua", x: 42, z: 10 },
+      { k: "balde-fila", x: 9.4, z: 16.2, n: 3 }, { k: "jarro-canal", x: 39, z: 17 }, { k: "jarro-canal", x: 38, z: 17.4, n: 1 }, { k: "lume-dagua", x: 42, z: 10 },
     ],
     notas: [
       { x: 24, z: 40, titulo: "Placa de bronze", texto: "“Vinte homens, vinte baldes, três registros. A água não espera.” Alguém raspou a palavra “homens” e não pôs nada no lugar." },
@@ -71,14 +71,14 @@ function comporta(): AndarMina {
   return {
     sub: "A comporta · 2º nível", levels: [16, 17], open: P.open, up: [6, 37], down: null, trilhos: [], degraus: ["sobe"], agua: [[42, 16, 45, 19], [12, 20, 14, 21], [5, 3, 8, 5], [22, 3, 25, 5]],
     obras: [
-      ...varios("lume-dagua", [[4, 37], [10, 37]]), { k: "jarro-canal", x: 4, z: 43 }, { k: "balde-fila", x: 10, z: 43.4, n: 3 },
+      ...varios("lume-dagua", [[4, 37], [10, 37]]), { k: "jarro-canal", x: 4, z: 43 }, { k: "balde-fila", x: 10, z: 42.4, n: 3 },
       ...varios("cano-bronze", [[17, 39], [24, 39], [31, 39]]), ...varios("lume-dagua", [[20.5, 39], [27.5, 39]]), { k: "corrente-teto", x: 14.4, z: 40 },
       ...varios("lume-dagua", [[36, 35], [44, 35]]), { k: "pilar-limo", x: 36, z: 37 }, { k: "pilar-limo", x: 44, z: 42 }, { k: "jarro-canal", x: 35, z: 43.4, n: 1 },
       // a doca: ferramenta de quem consertava barca, e nenhuma barca
-      { k: "barco-canal", x: 30, z: 18, ry: 0.5 }, { k: "corrente-teto", x: 36, z: 18 }, { k: "corrente-teto", x: 40, z: 17 }, ...varios("lume-dagua", [[29, 16], [34, 16], [39, 16]]), { k: "nenufar", x: 43.6, z: 17.6, n: 3 }, { k: "balde-fila", x: 28, z: 30.4, n: 4 }, { k: "mesa-planta", x: 44, z: 29, ry: -W },
-      ...varios("cama-turno", [[13, 24], [13, 27], [13, 30]]), { k: "lume-dagua", x: 17, z: 20 }, { k: "lume-dagua", x: 22, z: 20 }, { k: "nenufar", x: 13, z: 20.6, n: 2 }, { k: "balde-fila", x: 21, z: 31.4, n: 3 }, { k: "placa-canal", x: 15.6, z: 20, v: "turno" },
+      { k: "piso-roda", x: 36, z: 24, n: 3.2 }, { k: "barco-canal", x: 30, z: 18, ry: 0.5 }, { k: "corrente-teto", x: 36, z: 18 }, { k: "corrente-teto", x: 40, z: 17 }, ...varios("lume-dagua", [[29, 16], [34, 16], [39, 16]]), { k: "nenufar", x: 43.6, z: 17.6, n: 3 }, { k: "balde-fila", x: 29, z: 29.4, n: 4 }, { k: "mesa-planta", x: 44, z: 29, ry: -W },
+      { k: "piso-roda", x: 18, z: 26 }, ...varios("cama-turno", [[13, 24], [13, 27], [13, 30]]), { k: "lume-dagua", x: 17, z: 20 }, { k: "lume-dagua", x: 22, z: 20 }, { k: "nenufar", x: 13, z: 20.6, n: 2 }, { k: "balde-fila", x: 21, z: 30.4, n: 3 }, { k: "placa-canal", x: 15.6, z: 20, v: "turno" },
       // o fundo: a comporta grande, com o mestre na frente dela
-      { k: "comporta-mor", x: 15, z: 3 }, ...varios("lume-dagua", [[10, 3], [20, 3]]), ...varios("pilar-limo", [[8, 9], [22, 9]]), ...varios("estatua-agua", [[7, 14, 0.8], [23, 14, 0.8]]), ...varios("nenufar", [[6.4, 4.2, 3], [23.6, 4.2, 3]]), ...varios("corrente-teto", [[11, 6], [19, 6]]),
+      { k: "comporta-mor", x: 15, z: 3 }, { k: "piso-roda", x: 15, z: 9.5, n: 3.6 }, ...varios("lume-dagua", [[10, 3], [20, 3]]), ...varios("pilar-limo", [[8, 9], [22, 9]]), ...varios("estatua-agua", [[7, 14, 0.8], [23, 14, 0.8]]), ...varios("nenufar", [[6.4, 4.2, 3], [23.6, 4.2, 3]]), ...varios("corrente-teto", [[11, 6], [19, 6]]),
     ],
     notas: [
       { x: 8, z: 40, titulo: "Marca na parede", texto: "Um risco na altura do joelho, com a hora. Outro na cintura. Outro no peito. O último está perto do teto, e não tem hora." },
@@ -92,7 +92,7 @@ function comporta(): AndarMina {
       { id: "drenos", nome: "Corredor dos drenos", area: [13, 35, 45, 44], portao: [38, 33, 42, 33] },
       { id: "doca", nome: "Doca de conserto", area: [27, 16, 45, 31], portao: [25, 22, 25, 26] },
       { id: "alojamento", nome: "Alojamento dos aguadeiros", area: [12, 20, 23, 32], portao: [16, 18, 20, 18] },
-      { id: "comporta", nome: "Comporta grande", area: [5, 3, 25, 16], fim: [15, 13] },
+      { id: "comporta", nome: "Comporta grande", area: [5, 3, 25, 16], fim: [15, 6] },
     ],
     zones: [
       // três drenos vivos no caminho: os jatos cruzam o corredor, e dá pra passar entre um e outro ou parar pra derrubar
@@ -100,7 +100,7 @@ function comporta(): AndarMina {
       { mix: [["aguadeiro", 2], ["jorro-vivo", 2]], x: 41, z: 40 },
       { mix: [["barca-viva", 1]], x: 36, z: 22, levels: [17, 17], boss: true },
       { mix: [["aguadeiro", 3], ["lanterna-funda", 1], ["medusa-tanque", 1]], x: 18, z: 29 },
-      { mix: [["honorato", 1]], x: 15, z: 8, levels: [18, 18], boss: true },
+      { mix: [["severino", 1]], x: 15, z: 8, levels: [18, 18], boss: true },
     ],
   };
 }

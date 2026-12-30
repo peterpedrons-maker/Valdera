@@ -3,7 +3,7 @@
 O mesmo jogo serve pros dois modos. Sozinho, tudo roda no navegador; no online, quem decide é o servidor, que vai morar no PC do dono. A primeira tela do site é o login: entrou, vai pra escolha de personagem; conta sem ninguém, pra criação. O jogo de um só ficou pra quem faz e testa (`#teste` no endereço).
 
 - `npm run servidor`: abre em `127.0.0.1:8787`, com o banco em `dados/valdera.db` (fora do repositório).
-- `npm run online`: a prova. Sobe o servidor, liga jogadores de verdade e tenta quebrar.
+- `npm run online`: a prova. Sobe o servidor, liga jogadores de verdade e tenta quebrar. `SO=grupo npm run online` roda só a masmorra de grupo.
 
 ## Como está montado
 

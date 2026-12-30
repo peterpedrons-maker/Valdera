@@ -1,5 +1,8 @@
 // Confere o tamanho da escultura de todos os corpos do jogo sem esculpir de verdade (mede a grade e monta uma versão bem grossa).
 import { defDe, esculpeBicho, temBicho } from "../src/game/bichos/esculpe";
+import { ehCristal } from "../src/game/cristais";
+import { MODELOS } from "../src/game/golpes-fx";
+import { MEC_CHEFE } from "../src/sim/data/mec-chefes";
 import { isCreature } from "../src/game/creature";
 import { CLASS_APPEARANCE, characterGeometry } from "../src/game/gear";
 import { vestir } from "../src/game/gear-classe";
@@ -49,6 +52,10 @@ for (const cls of Object.keys(CLASSES) as ClassId[])
     const w = CLASSES[cls].weapon as keyof typeof CLASS_APPEARANCE;
     ve(`${cls} nível ${lv}`, () => characterGeometry(CLASS_APPEARANCE[w], vestir(w, eq), 1));
   }
+// tudo que um golpe joga, faz subir ou puxa precisa existir: um nome errado parava o jogo de quem entrasse no andar do chefe (o Moinho, com a Balbina)
+const tem = (id: string) => typeof MODELOS[id] === "function" || ehCristal(id);
+for (const m of Object.values(MONSTERS)) for (const q of m.moves ?? []) for (const v of [q.v, q.then?.v]) for (const t of (v ?? "").split(" ")) if (t.includes(":") && !tem(t.split(":")[1])) ruins.push(`${m.id}, golpe ${q.id}: não existe o objeto ${t}`);
+for (const [id, l] of Object.entries(MEC_CHEFE)) for (const m of l) if (m.obj && !tem(m.obj)) ruins.push(`${id}, mecânica ${m.nome}: não existe o objeto ${m.obj}`);
 if (ruins.length) {
   console.error("Corpos com escultura quebrada:\n  " + ruins.join("\n  "));
   process.exit(1);

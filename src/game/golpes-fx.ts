@@ -133,7 +133,7 @@ const SOMBRAS = 14;
 const GRAO: Record<string, number> = { lapide: 0.075, mao: 0.048, raiz: 0.048, basalto: 0.075, carvao: 0.042, estandarte: 0.03, linguas: 0.056, peso: 0.065, espinho: 0.036, lanca: 0.03, costela: 0.036, tentaculo: 0.048, sombra: 0.056, labareda: 0.048, estaca: 0.056, corrente: 0.03, vela: 0.056, grade: 0.048, machadinha: 0.065, azagaia: 0.042, virote: 0.036, novelo: 0.036, femur: 0.056, lingote: 0.075, chumbo: 0.048, incenso: 0.065, prumo: 0.075, paves: 0.075, pique: 0.036, brasao: 0.048, estrepe: 0.065, elos: 0.056, armadilha: 0.042, puas: 0.065, rede: 0.03, apagado: 0.056, pingo: 0.048, mo: 0.075, pedra: 0.056, torrao: 0.048, bloco: 0.056, neve: 0.042, estalactite: 0.065, rebite: 0.048, lingoteira: 0.075, "ovo-dela": 0.075, bala: 0.044, saco: 0.075, "bloco-sal": 0.075, "lasca-sal": 0.036, pingente: 0.042, jarra: 0.075, caco: 0.048, caneco: 0.048, barril: 0.075, ancora: 0.056, bigorna: 0.075, coluna: 0.075, tronco: 0.065, osso: 0.042, brasa: 0.048, moeda: 0.042, corvo: 0.028 };
 export const geoOf = (id: string) => {
   let g = GEOS.get(id);
-  if (!g) GEOS.set(id, (g = ehCristal(id) ? moita(id) : sculpt(MODELOS[id](), GRAO[id] ?? 0.024)));
+  if (!g) GEOS.set(id, (g = ehCristal(id) ? moita(id) : sculpt((MODELOS[id] ?? MODELOS.pedra)(), GRAO[id] ?? 0.024)));
   return g;
 };
 

@@ -46,6 +46,11 @@ export function rollGrade(rng: Rng, boss = false): Grade {
   return rng.weighted({ comum: 204, encantado: 70, raro: 16, heroico: 3.4, lendario: 1 });
 }
 
+// quem vence uma masmorra de grupo leva, na primeira vez do dia, uma peça que a própria classe usa: rara ou melhor, do nível do lugar (ou do seu, se for menor)
+export function premioDaMasmorra(nv: number, cls: ClassId, nivel: number, rng: Rng, uid: string): ItemInstance {
+  const teto = Math.min(nv + 3, Math.max(nivel, 1)), serve = (de: number) => EQUIP_TPLS.filter((t) => t.slot && t.level <= teto && t.level >= de && (!t.classes || t.classes.includes(cls))), l = serve(teto - 6), t = rng.pick(l.length ? l : serve(0));
+  return makeEquip(t.id, t.slot!, t.level, rng, uid, true, rng.weighted({ raro: 80, heroico: 16, lendario: 4 }) as Grade);
+}
 export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false, fixa?: Grade): ItemInstance {
   const grade = fixa ?? rollGrade(rng, boss);
   const mods = sorteia(slot, tplId, grade, itemLevel, rng.int(...GRADE_BONUS[grade]), rng);

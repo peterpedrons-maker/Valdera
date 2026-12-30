@@ -43,7 +43,7 @@ export class SalasFx {
     const g = (this.arco = new THREE.Group()), m = new THREE.Mesh(moldura(), animeMaterial({ vertexColors: true })); m.castShadow = m.receiveShadow = true; g.add(m);
     // o miolo: três discos de luz girando em ritmos diferentes, um por dentro do outro
     for (const [R, c, o, n] of [[1.0, "#1c5a78", 0.85, 40], [0.86, "#49b8d8", 0.5, 7], [0.6, "#c8f6ff", 0.55, 5]] as const) {
-      const s = new THREE.Shape(Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2, q = R * (n > 20 ? 1 : 0.8 + 0.2 * Math.sin(a * n)); return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q); }));
+      const s = new THREE.Shape(Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2, q = R * (n > 20 ? 1 : 0.93 + 0.07 * Math.sin(a * n)); return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q); }));
       const d = new THREE.Mesh(new THREE.ShapeGeometry(s, 1), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide }));
       d.position.set(0, 1.5, 0.02 * (this.discos.length + 1)), (d.renderOrder = 3 + this.discos.length), this.discos.push(d), g.add(d);
     }

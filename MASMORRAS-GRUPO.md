@@ -1,5 +1,12 @@
 # Masmorras de grupo
-Pronto: cópias por grupo (`servidor/luta.ts`, `npm run copias`), fila própria (`src/sim/social/fila.ts`), regra da tríade (`data/grupo.ts`, `npm run triade`). Falta: a janela da fila, salas com portão, e as masmorras.
+Pronto: cópias por grupo (`servidor/luta.ts`, `npm run copias`), fila própria (`src/sim/social/fila.ts`), regra da tríade (`data/grupo.ts`, `npm run triade`), salas com portão (`src/sim/salas.ts`, `npm run especiais`), a aba Masmorras em Social, o portal de Tresvias e a primeira masmorra: **Aqueduto Afogado** (nível 15). Faltam as outras sete.
+
+## Como funciona pra quem joga
+- Entra-se na fila em Social, aba Masmorras, de qualquer lugar, ou pelo portal de Tresvias, que abre a mesma aba. Sozinho ou com o grupo pronto. Fechou o grupo, todos têm 30 s pra dizer sim.
+- Cada grupo tem a sua cópia. Portão só abre com a sala limpa.
+- Todos voltam pra onde estavam antes de entrar: ao vencer (pisando no portal, ou sozinho em 3 min), se o grupo inteiro cair, ou se a pessoa sair.
+- Chefe larga em dobro. A primeira vitória do dia dá a cada um uma peça da própria classe, rara ou melhor (`premioDaMasmorra` em loot.ts; o dia fica em `dia["fim:<nome>"]`).
+- Clérigo levanta aliado caído com Reviver a partir do nível 10, a cada 2 min.
 
 ## A tríade (pedido do dono: "tem que funcionar perfeito")
 - **O tanque segura de verdade.** Na cópia, a pancada comum pesa pela armadura de quem leva (`esmaga`): tanque do nível leva o normal, tecido leva mais que o dobro. Não olha classe: quem vem muitos níveis acima aguenta na força.
@@ -16,6 +23,11 @@ Pronto: cópias por grupo (`servidor/luta.ts`, `npm run copias`), fila própria 
 - Nenhum bando nas costas do grupo, nem nascendo em cima do suporte. Reforço de chefe entra por uma porta que se vê, com aviso.
 - Sala de chefe: pelo menos 13 x 13 livres, pra o tanque virar o chefe de costas pro grupo.
 - Cada masmorra só entra no jogo depois de medida em `tools/triade.ts` com ela mesma, no nível dela.
+
+## Ao fazer a próxima
+- Planta em `data/<nome>.ts`, linha em `especiais.ts` e em `deGrupo()` de caves.ts, monstros e chefes com `body`, som em `sons-chefes.ts`, rosto (`node tools/icones.mjs bichos`).
+- `node tools/chao.mjs masmorras` grava o chão do servidor. Depois: `especiais`, `copias`, `triade`, `sons`, `corpos`, `online`.
+- Só a prova do grupo ligado de verdade: `SO=grupo npm run online`.
 
 ## Plano
 - Servidor: cada grupo ganha uma `new Arena(true, true)` (isolada). Em luta.ts trocar `this.A` por `J.W.A` onde é do jogador; `cheb` entre jogadores só vale com a mesma arena; `mapa` vira `masmorra:<n>` em mundo.ts situa().

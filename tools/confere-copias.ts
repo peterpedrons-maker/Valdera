@@ -2,6 +2,7 @@ import "./confere-fila";
 import assert from "node:assert/strict";
 import { Character, newCharacter } from "../src/sim/character";
 import { FLOORS, floorAt } from "../src/sim/data/caves";
+import { tpl } from "../src/sim/data/items";
 import { fighter } from "../src/sim/prova";
 import { daSala, fechados, passaSalas, portaoDe } from "../src/sim/salas";
 import { Chao } from "../servidor/chao";
@@ -80,6 +81,12 @@ ok("todo mundo caiu: a cópia espera dez minutos e fecha", () => {
     for (const m of [...q.A.mobs]) l[0].W.remove(m); passa(1); assert.ok(q.A.saida && q.A.salas.every((v) => v.limpa)); assert.ok(l.every((J) => L.copiaDe(J.id) === q));
     chega("t"); L.passa(); l[0].W.moveTo(...q.A.saida!); L.passa(); assert.ok(l[0].W.A === L.A, "o portal não levou"); assert.ok(l[1].W.A === q.A);
     q.fim = Date.now() - 4 * 60e3; passa(1); volta("fim"); assert.ok(!L.copias.includes(q));
+  });
+  ok("a primeira vitória do dia dá uma peça da classe, rara ou melhor, a cada um; a segunda não", () => {
+    const pecas = (J: typeof l[number]) => J.ch.d.inv.filter((e) => tpl(e.item.tpl).slot && ["raro", "heroico", "lendario"].includes(e.item.grade ?? "")), vence = () => { const z = abre(); for (const m of [...z.A.mobs]) l[0].W.remove(m); passa(1); for (const id of quem) L.deixa(id); };
+    for (const J of l) { assert.ok(J.ch.d.dia?.["fim:Aqueduto Afogado"], `${J.id} venceu e não ganhou`); (J.ch.d.inv = []), (J.ch.d.dia = {}); }
+    vence(); for (const J of l) { const p = pecas(J); assert.equal(p.length, 1, `${J.id}: ${p.length}`); const t = tpl(p[0].item.tpl); assert.ok(t.level <= 17 && t.level >= 10 && (!t.classes || t.classes.includes(J.ch.d.cls)), `${J.id}: ${t.id}`); }
+    vence(); for (const J of l) assert.equal(pecas(J).length, 1, "ganhou duas vezes no mesmo dia");
   });
   ok("o golpe no grupo todo pega cada um pela própria vida, e quem veio de muito acima quase não sente", () => {
     const z = abre(), b = z.A.mobs.find((m) => m.sim.tpl.t?.pulso)!, p = b.sim.tpl.t!.pulso!; for (const J of l) J.W.moveTo(b.x, b.z + 3), (J.ch.d.hp = J.ch.stats.hpMax); chega(...quem);

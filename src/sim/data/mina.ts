@@ -75,7 +75,7 @@ export type ObraPedreira =
   | "teto-caido" | "trilha-cavalo" | "vela-toco" | "vitral-sal";
 // as do Aqueduto Afogado (aqueduto.ts, desenhadas em game/aqueduto.ts)
 export type ObraAqueduto =
-  | "degrau-agua" | "lume-dagua" | "balde-fila" | "placa-canal" | "jarro-canal" | "pilar-limo" | "cano-bronze" | "nenufar" | "mesa-planta" | "corrente-teto" | "registro-roda" | "estatua-agua" | "barco-canal" | "cama-turno" | "comporta-mor";
+  | "piso-roda" | "lume-dagua" | "balde-fila" | "placa-canal" | "jarro-canal" | "pilar-limo" | "cano-bronze" | "nenufar" | "mesa-planta" | "corrente-teto" | "registro-roda" | "estatua-agua" | "barco-canal" | "cama-turno" | "comporta-mor";
 export type ObraK =
   | ObraAqueduto
   | ObraPedreira
