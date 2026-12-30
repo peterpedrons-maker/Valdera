@@ -232,7 +232,8 @@ Todo lugar com gente é de um destes três tamanhos. O tamanho diz o que tem lá
 de uma coisa: erva, peixe, mel, corda. Se o assunto não cabe numa frase, é cidade.
 
 **Viagem:** a **carroça** anda por terra, até o mapa vizinho. O **grifo** (`src/sim/data/voo.ts`, desenho em `src/game/voo.ts`) sai do poleiro da
-capital pra qualquer cidade em que o jogador já esteve, e de cada cidade volta pra capital. O jogador monta, sobe e
+capital pra qualquer cidade em que o jogador já esteve, e de cada cidade volta pra capital. O **Posto da Estrada** é a exceção: do nível 12
+pra cima dá pra ir direto, sem nunca ter ido (`DIRETO`, em `people.ts`). O jogador monta, sobe e
 sobrevoa o mapa de verdade por uns 6 segundos, entra numa nuvem e sai dela em cima do outro mapa, já descendo. Não tem como pular: a nuvem é a
 troca de mapa, e no online é ela que esconde a troca de servidor. O **barco** muda de terra.
 

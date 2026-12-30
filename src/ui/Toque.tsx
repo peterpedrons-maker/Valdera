@@ -100,7 +100,7 @@ export function MenuToque({ hud, abre }: { hud: Hud; abre: (w: WinId) => void })
         <div className="gaveta" onClick={() => setOn(false)}>
           <div className="leather" role="menu" onClick={(e) => e.stopPropagation()}>
             {MENU.map(([w, ic, nome]) => <button key={w} role="menuitem" onClick={() => vai(w)}><Icon of="menu" id={ic} /><span>{nome}</span>{!!falta[w] && <b>{falta[w]}</b>}</button>)}
-            {!!document.documentElement.requestFullscreen && <button role="menuitem" onClick={tela}><i className={`cheia${cheia ? " sai" : ""}`} /><span>{cheia ? "Sair da tela cheia" : "Tela cheia"}</span></button>}
+            {!!document.documentElement.requestFullscreen && <button role="menuitem" onClick={tela}><i className={`tela-cheia${cheia ? " sai" : ""}`} /><span>{cheia ? "Sair da tela cheia" : "Tela cheia"}</span></button>}
           </div>
         </div>
       )}

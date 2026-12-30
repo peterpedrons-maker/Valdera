@@ -143,7 +143,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
       <li key={k} className={ok ? "tem" : "falta"}>
         <button aria-expanded={aqui ? undefined : on} onClick={() => (sfx.click(), aqui ? vaiPra(k) : setAbre(on ? null : k))}>
           <span className="pic"><Icon of="itens" id={icone(k)} /></span>
-          <span className="nome"><b>{nomeDe(k)}</b><small>{aqui ? "Ver a receita" : on ? "Fechar" : "Onde achar"}</small></span>
+          <span className="of-nome"><b>{nomeDe(k)}</b><small>{aqui ? "Ver a receita" : on ? "Fechar" : "Onde achar"}</small></span>
           <span className="tem-de"><b>{t.toLocaleString("pt-BR")}</b> / {(v * vezes).toLocaleString("pt-BR")}</span>
         </button>
         {on && !aqui && <div className="onde"><Dica id={k} /></div>}
@@ -171,8 +171,8 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
           </div>
         )}
         <ul>
-          {fam === FERR && !b && TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o), i = "ferr-" + o; return <li key={o}><button className={id === i ? "on" : ""} aria-pressed={id === i} onClick={() => pega(i)}><span className="pic"><Icon of="itens" id={`ferr-${o}-${k ? k.n : f}`} /></span><span className="nome"><b>{k?.nome ?? NOME_F(o, f)}</b><small>{k ? OFICIOS[o].nome : "A melhor que existe"}</small></span>{k && !k.falta && <em>pronta</em>}</button></li>; })}
-          {vis.map((k) => { const v = rende(ch, k), ok = oficioLv(ch, k.of) >= k.nivel; return <li key={k.id}><button className={`${id === k.id ? "on" : ""}${ok && v ? "" : " nao"}`} aria-pressed={id === k.id} onClick={() => pega(k.id)}><span className="pic"><Icon of="itens" id={icone(k.sai[0])} /></span><span className="nome"><b>{temTier && !b ? curto(nomeDe(k.sai[0])) : nomeDe(k.sai[0])}</b><small className={ok ? "" : "bad"}>{ok ? OFICIOS[k.of].nome : `${OFICIOS[k.of].nome} ${k.nivel}`}</small></span>{ok && v > 0 && <em>×{v}</em>}{presa === k.id && <i className="alfinete" />}</button></li>; })}
+          {fam === FERR && !b && TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o), i = "ferr-" + o; return <li key={o}><button className={id === i ? "on" : ""} aria-pressed={id === i} onClick={() => pega(i)}><span className="pic"><Icon of="itens" id={`ferr-${o}-${k ? k.n : f}`} /></span><span className="of-nome"><b>{k?.nome ?? NOME_F(o, f)}</b><small>{k ? OFICIOS[o].nome : "A melhor que existe"}</small></span>{k && !k.falta && <em>pronta</em>}</button></li>; })}
+          {vis.map((k) => { const v = rende(ch, k), ok = oficioLv(ch, k.of) >= k.nivel; return <li key={k.id}><button className={`${id === k.id ? "on" : ""}${ok && v ? "" : " nao"}`} aria-pressed={id === k.id} onClick={() => pega(k.id)}><span className="pic"><Icon of="itens" id={icone(k.sai[0])} /></span><span className="of-nome"><b>{temTier && !b ? curto(nomeDe(k.sai[0])) : nomeDe(k.sai[0])}</b><small className={ok ? "" : "bad"}>{ok ? OFICIOS[k.of].nome : `${OFICIOS[k.of].nome} ${k.nivel}`}</small></span>{ok && v > 0 && <em>×{v}</em>}{presa === k.id && <i className="alfinete" />}</button></li>; })}
           {!vis.length && (b || fam !== FERR) && <li className="dim vazio">{b ? "Nada com esse nome por aqui." : soFaz ? "Nada pronto pra fazer agora." : eq ? `Aqui não se faz isto pra sua classe. ${em === "forja" ? "O Gaspar, na barraca de panos, faz." : "O Nilo, o ferreiro, faz."}` : "Nada por aqui."}</li>}
         </ul>
       </div>
@@ -184,7 +184,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
             <p>{ferrLv(ch, of) ? `Serve pra ${OFICIOS[of].ponto[(["baixo", "medio", "alto", "altissimo", "supremo"] as Tier[])[p.n - 1]].toLowerCase()}, trabalha mais rápido e acha mais raridade.` : `Sem ela não dá pra trabalhar com ${OFICIOS[of].nome}.`} Fica no cinto, fora da mochila, e não quebra.</p>
             {oficioLv(ch, of) < p.nivel && <p className="risk">Precisa de {OFICIOS[of].nome} {p.nivel}. Você tem {oficioLv(ch, of)}.</p>}
             {p.custa.length > 0 && <ul className="pede">{p.custa.map((c) => ingrediente(c, 1))}</ul>}
-            <footer><span className={`preco${hud.gold < p.ouro ? " bad" : ""}`}><Coins n={p.ouro} /></span>{longe ? <small className="dim">Com o Nilo, em Tresvias.</small> : <Btn main disabled={!!p.falta} onClick={() => game.pegaFerramenta(of)}>{p.n > 1 ? "Melhorar" : "Comprar"}</Btn>}</footer>
+            <footer><span className={`of-preco${hud.gold < p.ouro ? " bad" : ""}`}><Coins n={p.ouro} /></span>{longe ? <small className="dim">Com o Nilo, em Tresvias.</small> : <Btn main disabled={!!p.falta} onClick={() => game.pegaFerramenta(of)}>{p.n > 1 ? "Melhorar" : "Comprar"}</Btn>}</footer>
           </>
         ) : <><header><span className="pic"><Icon of="itens" id={`ferr-${of}-${ferrLv(ch, of)}`} /></span><div><h4>{NOME_F(of, ferrLv(ch, of))}</h4><p className="dim">{OFICIOS[of].nome}</p></div></header><p>É a melhor que o Nilo sabe fazer com o que há por aqui.</p></>)}
         {r && (
@@ -204,7 +204,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
                     <button disabled={q <= 1 || !!obra} aria-label="Menos" onClick={() => (sfx.click(), setN(q - 1))}>−</button>
                     <input type="range" min={1} max={Math.max(1, max)} value={q} disabled={max < 2 || !!obra} aria-label="Quantidade" onChange={(e) => setN(+e.target.value)} />
                     <button disabled={q >= max || !!obra} aria-label="Mais" onClick={() => (sfx.click(), setN(q + 1))}>+</button>
-                    <span className={`preco${hud.gold < r.ouro * q ? " bad" : ""}`}><Coins n={r.ouro * q} /></span>
+                    <span className={`of-preco${hud.gold < r.ouro * q ? " bad" : ""}`}><Coins n={r.ouro * q} /></span>
                   </div>
                   {obra ? <button className="btn main fazendo" onClick={() => setObra(null)}><i style={{ animationDuration: `${obra.s}s` }} /><span>Fazendo… toque pra parar</span></button>
                     : <Btn main disabled={falta || max < 1} onClick={() => (setFeito(null), setObra({ q, s: Math.min(2.4, 0.8 + q * 0.1) }))}>{q > 1 ? `Fazer ${q} vezes` : "Fazer"}</Btn>}

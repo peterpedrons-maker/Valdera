@@ -1356,6 +1356,12 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 - A velocidade não soma com Corrida nem com Vento: vale a maior.
 - **Da mesma faixa, só muda a cara.** Quem quer a mais bonita não paga com velocidade.
 
+### No chão
+
+- **Sacolinha:** o que o inimigo deixa fica **5 minutos** no chão. Nos primeiros 100 segundos é de quem causou mais dano; depois, de quem passar.
+- **O corpo** some antes: em 25 segundos, ou 75 quando ainda dá couro. A sacolinha continua lá.
+- **Largar um item** (na mochila, **Largar no chão**) deixa ele numa sacolinha de verdade, e qualquer um pode pegar.
+
 ## 13. O que já existe e o que falta
 
 | | Situação |

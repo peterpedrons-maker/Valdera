@@ -84,7 +84,10 @@ O que separa este jogo de um MMO moderno, e que deve guiar toda decisão:
 
 ## 2. Nações (facções)
 
-> ✅ **Decidido:** **2 nações** rivais, escolhidas no **nível 30**: a **Coroa de Altamonte** e a
+> ✅ **Decidido:** a escolha vem **depois do nível 16** (era 30), e os mapas têm PK aberto. O plano atual está no `PVP.md`, que vale onde
+> discordar daqui.
+>
+> **2 nações** rivais: a **Coroa de Altamonte** e a
 > **Liga de Ferrovale**.
 
 **Por que 2 e não 3:** com 3 reinos, um jogo novo e independente divide a população em três
@@ -92,9 +95,9 @@ logo no começo. Cada reino fica vazio, precisa de cidade e mapas iniciais próp
 conteúdo) e a guerra fica desequilibrada. **2 nações** mantêm a rivalidade e a guerra, que é o
 coração do PvP oldschool, sem esvaziar o mundo. É também o modelo do Cabal.
 
-- **Do 1 ao 29, todo mundo é neutro**: mesma cidade (**Tresvias**) e mesmos mapas iniciais. O jogador
+- **Do 1 ao 15, todo mundo é neutro**: mesma cidade (**Tresvias**) e mesmos mapas iniciais. O jogador
   novo encontra gente, faz grupo e aprende o jogo sem PvP de facção.
-- **No nível 30**, uma missão faz o jogador **escolher uma das 2 nações**. A escolha vale pro
+- **No nível 16**, uma missão faz o jogador **escolher uma das 2 nações**. A escolha vale pro
   personagem e só muda com um item raro.
 - Cada nação tem uma **fortaleza** na **Marca de Cinza** (o mapa de guerra) e uma cor. **Tresvias**
   continua neutra e é onde ficam as barracas e o comércio.
@@ -1067,6 +1070,8 @@ Poucas e funcionais. **Elas não são o principal caminho de XP.**
 
 ## 20. PvP, alinhamento e guerra
 
+> O duelo já existe, e as regras dele estão no `PVP.md`, que vale onde discordar daqui.
+
 **PvP aberto com alinhamento** (karma):
 - Fora da cidade, você pode **ligar o modo PK** e atacar qualquer um.
 - **Alinhamento:** um número sob o nome, com cor.
@@ -1186,7 +1191,7 @@ Depois: guildas, nações e Marca de Cinza, montaria, life skills e mapas acima 
 
 | # | Tema | Situação | O quê |
 |---|---|---|---|
-| 1 | Facções | ✅ Decidido | 2 nações (Coroa de Altamonte × Liga de Ferrovale), escolhidas no nível 30; Tresvias neutra |
+| 1 | Facções | ✅ Decidido | 2 nações (Coroa de Altamonte × Liga de Ferrovale), escolhidas depois do nível 16; Tresvias neutra |
 | 2 | Classes | ✅ Decidido | 5 classes × 2 doutrinas; gênero escolhível; só humanos; "Caçador(a)" |
 | 3 | Armas | ✅ Decidido | 2 por classe, "pesada × precisa" com requisito de atributo; Guerreiro: Montante × Daikatana |
 | 4 | Skills | ✅ Decidido | Básico → Avançado (livros) → Especialista (cristais) → Mestre; 1 tentativa/dia; sem custo de alinhamento |

@@ -684,10 +684,12 @@ export class Game {
     }
     if (q.kind === "npc") { const n = this.npcs.spots().find((k) => k.id === q.id); return n ? [{ of: "retratos", icone: n.id, nome: n.name, sub: n.role, faz: () => this.approach(n.id) }] : []; }
     if (q.kind === "pedra") { const p = PEDRAS.find((k) => k.id === q.id)!; return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
-    if (q.kind === "outro") { const o = this.social.quem(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: "Jogador", faz: () => this.social.escolhe(o.id) }] : []; }
+    if (q.kind === "outro") { const o = this.social.quem(q.id as string); const r = this.rival(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: r ? "Seu rival no duelo" : "Jogador", faz: () => (r ? w.attack(r) : this.social.escolhe(o.id)) }] : []; }
     if (q.kind === "ponto") { const p = w.jaz.pontos.find((k) => k.id === q.id)!, o = OFICIOS[p.of]; return [{ of: "itens", icone: `ferr-${p.of}-1`, nome: o.ponto[p.tier], sub: o.nome, faz: () => w.coleta(p) }]; }
     return [];
   }
+  // no duelo, tocar no rival é mirar nele (não abrir as opções de conversa)
+  private rival(id: string) { const o = this.duelo && this.social.quem(id); return o && o.nome === this.duelo ? this.world.mobs.find((m) => m.sim.tpl.id === "jogador") ?? null : null; }
   private abreLista(x: number, y: number, l: (Opcao & { faz: () => void })[]) {
     const w = this.world, sacos = w.corpses.filter((c) => l.some((q) => q.nome === (c.chao ? "Largado no chão" : `Sacolinha: ${c.name}`)) && (c.gold || c.items.length));
     if (l.filter((q) => q.icone === "mochila").length > 1) l = [{ of: "menu", icone: "mochila", nome: "Pegar tudo", sub: "Todas as sacolinhas daqui", faz: () => { const c = sacos[0]; if (c) w.walkTo(c.x, c.z, 1, () => w.takeNear()), !w.me.path.length && ((w.me.goal = null), w.takeNear()); } }, ...l];
@@ -762,7 +764,10 @@ export class Game {
     if (hit?.kind === "npc") return this.approach(hit.id as string);
     if (hit?.kind === "pedra") return this.vaiMarcar(hit.id as string);
     this.talk = null;
-    if (hit?.kind === "outro") return this.social.escolhe(hit.id as string);
+    if (hit?.kind === "outro") {
+      const rival = this.rival(hit.id as string);
+      return rival ? w.attack(rival) : this.social.escolhe(hit.id as string);
+    }
     this.social.escolhe(null);
     if (hit?.kind === "ponto") return w.coleta(w.jaz.pontos.find((q) => q.id === hit.id)!);
     // clicou na casa: entra nela
@@ -1259,7 +1264,7 @@ export class Game {
       this.say("O Anjo da Guarda segurou você.", SKILL.anjo.color);
     } else if (e.k === "duelo") {
       this.duelo = e.fase === "conta" || e.fase === "vale" ? e.com : null;
-      if (e.fase === "conta") this.show(String(e.n), `Duelo com ${e.com}`), sfx.click();
+      if (e.fase === "conta") this.social.escolhe(null), this.show(String(e.n), `Duelo com ${e.com}`), sfx.click();
       else if (e.fase === "vale") this.show("Lutem!", e.com), sfx.forge();
       else if (e.fase === "venceu") this.show("Você venceu!", `Duelo com ${e.com}. É a sua ${e.n}ª vitória`), vinheta("nivel"), this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9), this.hero.gesto("nivel", 0.1);
       else if (e.fase === "perdeu") this.show("Você perdeu", `${e.com} venceu o duelo`), sfx.errou();

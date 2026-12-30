@@ -373,7 +373,7 @@ Classe e Aparência), nome e "Entrar no mundo" embaixo. Na aba Aparência a câm
 - Clicou onde há mais de uma coisa (sacolinhas, corpo pra esfolar, morador, jogador): abre **"O que você quer?"** ao lado do clique. Inimigo vivo vem sempre primeiro, sem lista. Regra em `opcoes` e `abreLista` (`Game.ts`).
 
 ### Placa em cima da cabeça
-- Nome, e embaixo o brasão com o nome da guilda, em serifa dourada (`poeGuilda`, `overlay.ts`). O desenho do brasão é um só: `src/game/brasao.ts`.
+- O brasão com o nome da guilda em cima, em serifa dourada, e embaixo o nome do personagem (`poeGuilda`, `overlay.ts`). O desenho do brasão é um só: `src/game/brasao.ts`.
 
 ### Rua livre (`src/game/ruas.ts`)
 - Entre as casas de cidade e vilarejo **nada solto fica no chão**: poste, vaso, barril, caixa, banco. `add` já deixa de fora o que é pequeno e nasce de pé na rua, com a sombra e a luz dele. Não ponha cerca nem muro fechando beco. Mudou, rode `node tools/chao.mjs`.

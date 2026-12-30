@@ -63,6 +63,13 @@ refaz a cada meio minuto. Conta bloqueada não aparece. Cálculo em `Mundo.ranki
 - A lista da guilda mostra nome, classe, nível, cargo, lugar e doação, **sem foto**: é lista de muita gente. Os botões aparecem na linha em que está o cursor.
 - O **livro da guilda** guarda quem entrou, saiu, mudou de cargo e quando ela subiu.
 
+## Clicar em alguém
+
+- Abre as opções: grupo, troca, **duelo** (regras no `PVP.md`), sussurro, amigo, guilda e **inspecionar**.
+- **Inspecionar** mostra a pessoa vestida, girando com o arrastar, e cada peça no lugar dela. Passar o mouse mostra a ficha; clicar (ou tocar)
+  prende a ficha ao lado. A vida e a mana só aparecem de quem está no seu grupo: de estranho, o servidor não manda.
+- No duelo, clicar no rival é mirar nele.
+
 ## Troca
 
 - Os dois a até 6 quadrados. Cada lado tem 12 lugares e o ouro.

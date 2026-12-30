@@ -440,7 +440,7 @@ export function Inspecao({ game, hud, id, close }: P & { id: string; close: () =
             <div className="col">{DIR.map(casa)}</div>
           </div>
           <div className="accs">{JOIAS.map(casa)}</div>
-          <p className="insp-vida"><PapelIcone p={f.papel} />{PAPEL[f.papel]} · Vida <b>{mil(f.hpMax)}</b>{f.cls !== "guerreiro" && <> · Mana <b>{mil(f.mpMax)}</b></>}</p>
+          <p className="insp-vida"><PapelIcone p={f.papel} />{PAPEL[f.papel]}{f.mpMax > 1 && <> · Vida <b>{mil(f.hpMax)}</b></>}{f.mpMax > 1 && f.cls !== "guerreiro" && <> · Mana <b>{mil(f.mpMax)}</b></>}</p>
           {!it && <p className="dim">Passe o mouse ou toque numa peça pra ver a ficha dela.</p>}
         </div>
         {it && <aside><ItemInfo game={game} hud={hud} it={it} from="obra" /></aside>}
