@@ -426,7 +426,7 @@ As duas de escudo pedem um escudo na mão. O Arremessado não acorda bicho parad
 | 10 | **Avanço de Escudo** *(escapar)* | Corre até 5 quadrados, pra onde apontar. Num inimigo: 130% → 235% e derruba por 1 s | 14 | 14 s |
 | 40 | **Voto de Coragem** *(grupo)* | +12% → +24% de dano pra você e o grupo por 12 s | 24 | 30 s |
 
-Mais as 4 iguais pra todos: Primeiros Socorros, Descansar, Retorno à Cidade e Corrida.
+Mais as iguais pra todos: Primeiros Socorros, Descansar, Retorno à Cidade, Corrida e, no nível 10, Chamar Montaria.
 
 ### Passivas
 
@@ -1344,11 +1344,12 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 
 | Montaria | Nível | Ouro | Velocidade |
 |---|---|---|---|
-| Baio de Estrada, Alazão de Meia Branca, Tordilho do Vale | 20 | 6.000 | +50% |
+| Baio de Estrada, Alazão de Meia Branca, Tordilho do Vale | 10 | 2.000 | +50% |
 | Malhado de Tropa, Palomino de Altamonte | 32 | 38.000 | +65% |
 | Corcel de Guerra | 42 | 160.000 | +80% |
 
 - **Onde:** todo tratador de grifo vende, e o Rui, carroceiro de Tresvias. A janela é a **J**; a tecla **R** chama a escolhida e desce dela.
+- **Chamar Montaria** é uma habilidade geral que todos aprendem no nível 10 (`kind: "monta"`): vai pra qualquer atalho, mostra a cara da montaria escolhida e faz o mesmo que a R. Sem custo, sem recarga e sem níveis.
 - **Chamar** leva 1,15 s parado, fora de luta, e só ao ar livre: casa, masmorra e Campo de Prova não. Andar no meio cancela.
 - **Lutar é a pé.** Usar habilidade, bater ou colher faz descer na hora, sem custo. Três golpes em 6 segundos derrubam; um atordoamento derruba direto.
 - A velocidade não soma com Corrida nem com Vento: vale a maior.
@@ -1426,7 +1427,7 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 | Pontos de habilidade a partir do nível 5 | A partir do 2 |
 | Puxar 10 a 20 monstros de uma vez | 5 do mesmo nível já podem matar |
 | Combate com combos, pulo e esquiva | Quadrados, alvo marcado e habilidades |
-| Montaria no 25, com três estágios, ração e combate montado | Seis cavalos em três faixas (20, 32 e 42), sem ração. Por enquanto lutar é a pé |
+| Montaria no 25, com três estágios, ração e combate montado | Seis cavalos em três faixas (10, 32 e 42), sem ração. Por enquanto lutar é a pé |
 
 ### Ideias guardadas pra depois
 

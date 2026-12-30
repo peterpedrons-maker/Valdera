@@ -10,7 +10,7 @@ import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
 import { CastBar, Emote, Luta, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
-import { Btn, corte, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
+import { Btn, corte, sela, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
 import { Oficios } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
@@ -154,6 +154,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     placing ? put(i) : g.current!.hotkey(i);
   });
 
+  if (hud) sela.id = hud.montaria.usa ?? hud.montaria.tem[0] ?? "monta-baio";
   const ui = game && hud ? { game, hud } : null;
   const body = (w: WinId): ReactNode => {
     const p = ui!;
@@ -162,7 +163,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
     if (w === "oficios") return <Oficios {...p} />;
     if (w === "social") return <Social {...p} />;
-    if (w === "montarias") return <Montarias {...p} />;
+    if (w === "montarias") return <Montarias {...p} start={startRef} place={place} />;
     if (w === "missoes") return <Quests {...p} />;
     if (w === "mapa") return <MapaJogo {...p} />;
     if (w === "conversa") return <Chat {...p} big />;

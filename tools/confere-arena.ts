@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { Character } from "../src/sim/character";
 import { FLOORS, FS } from "../src/sim/data/caves";
+import { ACOES } from "../src/sim/acoes";
 import { SKILL, saltos } from "../src/sim/data/skills";
 import { fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
@@ -88,6 +89,14 @@ ok("em área quem erra pega de raspão: tira menos, nunca zero, e não prende", 
   const bate = (o: object) => { W.events = []; (W as unknown as { hitMob(m: Mob, p: number, o: object): void }).hitMob(m, 1, o); return W.events.find((e) => e.k === "dmg") as { n: number; miss: boolean; tipo?: string; crit: boolean }; };
   let rasp = 0, cheio = 0, nr = 0, nc = 0; for (let i = 0; i < 400; i++) { m.rootT = 0; const r = bate({ area: true, skill: true, root: 3 }); assert.ok(!r.miss && r.n > 0); if (r.tipo === "raspa") assert.ok(!r.crit && m.rootT <= 0), (rasp += r.n), nr++; else if (!r.crit) (cheio += r.n), nc++; }
   assert.ok(nr > 50 && nc > 5 && rasp / nr < (cheio / nc) * 0.5, `${nr} ${nc}`); let errou = 0; for (let i = 0; i < 200; i++) errou += +bate({ skill: true }).miss; assert.ok(errou > 30, "golpe num alvo só ainda erra");
+});
+ok("montaria: nível 10, comprada por 2.000, e chamada pelo atalho", () => {
+  const { l: [a] } = monta("mina-1", 10, ["mago"]), W = a.W, ch = a.ch; assert.equal(ch.d.skills.montar, 1); assert.ok(ch.d.bar.includes("s:montar"), "não foi pra barra sozinha");
+  const novo = new Character(fighter("mago", 9, false)); assert.ok(!novo.d.skills.montar, "antes do 10 ninguém tem");
+  const q = { ch, W, perto: () => true } as never, compra = (id: string) => ACOES.compraMontaria(q, "rui", id).ok;
+  ch.d.gold = 1999, ch.d.montarias = []; assert.ok(!compra("monta-baio")); ch.d.gold = 60000; assert.ok(!compra("monta-malhado"), "a de nível 32 não é pra ele"); assert.ok(compra("monta-baio")); assert.equal(ch.d.gold, 58000); ch.d.level = 9; assert.ok(!compra("monta-alazao")); ch.d.level = 10;
+  W.podeMontar = false; W.cast("montar"); assert.ok(!W.montando, "em masmorra não"); W.podeMontar = true; W.combatT = 0; W.cast("montar"); for (let i = 0; i < 30; i++) W.update(DT); assert.equal(W.montado?.id, "monta-baio"); assert.ok(!(W.wait("montar") > 0) && ch.d.mp === ch.stats.mpMax, "não gasta nada");
+  W.cast("montar"); assert.ok(!W.montado, "de novo, desce"); W.combatT = 5; W.cast("montar"); assert.ok(!W.montando, "em luta não vem");
 });
 ok("quem ele perseguia saiu do jogo: acha outro, ou volta pra casa", () => {
   const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]), m = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m); perto(b.W, m); a.W.anger(m); a.W.odeia(m, "", 50), b.W.odeia(m, "", 5); for (let i = 0; i < 5; i++) A.passa(DT);

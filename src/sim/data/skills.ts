@@ -10,7 +10,7 @@ import { SUPORTE } from "./skills-suporte";
 //  arc: os 3 quadrados da frente · blast: 3×3 no alvo, de longe · leap: salta no alvo e acerta 3×3 · shout: efeito em volta, sem dano
 //  curse: efeito no alvo (qual, em `fx`) · plow: corre em linha reta levando todo mundo na frente · back: recua do alvo · blink: some e aparece adiante · trap e totem: coisa fincada no chão
 //  flank: aparece atrás do alvo · hook: puxa o alvo pra perto · song: canção do Bardo, toca até trocar · revive: só depois de cair · heal: cura na hora · buff: efeito em si mesmo · channel: parado, fora de luta · passive: sobe com o uso
-export type SkillKind = "melee" | "rush" | "bolt" | "ring" | "line" | "cone" | "arc" | "blast" | "leap" | "shout" | "curse" | "back" | "blink" | "trap" | "totem" | "ground" | "plow" | "heal" | "buff" | "channel" | "passive" | "revive" | "song" | "flank" | "hook";
+export type SkillKind = "melee" | "rush" | "bolt" | "ring" | "line" | "cone" | "arc" | "blast" | "leap" | "shout" | "curse" | "back" | "blink" | "trap" | "totem" | "ground" | "plow" | "heal" | "buff" | "channel" | "passive" | "revive" | "song" | "flank" | "hook" | "monta";
 export type PathId = "lamina" | "fortaleza" | "cruzado" | "guardiao" | "atirador" | "sombra" | "furia-c" | "totem" | "elemental" | "arcano" | "luz" | "juizo" | "guerra" | "estrada" | "veneno" | "emboscada";
 export type SkillGroup = "basica" | "geral" | "passiva" | PathId;
 export const isPath = (g: SkillGroup): g is PathId => g !== "basica" && g !== "geral" && g !== "passiva";
@@ -207,6 +207,7 @@ export const SKILLS: Skill[] = [
   // ---------------------------------------------------------------- iguais pra todas as classes
   { id: "socorros", name: "Primeiros Socorros", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 60, dur: 5, fixed: true, color: "#9cffb0", desc: "Parado por 5 segundos, recupera 25% da vida. Só fora de luta." },
   { id: "descansar", name: "Descansar", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 0, fixed: true, color: "#ffd9a0", desc: "Senta e recupera vida e mana 3 vezes mais rápido. Andar ou lutar levanta." },
+  { id: "montar", name: "Chamar Montaria", group: "geral", lv: 10, kind: "monta", mp: 0, cd: 0, fixed: true, color: "#e8c07a", desc: "Assobia pra sua montaria e sobe nela. De novo, desce. Lutar ou colher também faz descer." },
   { id: "retorno", name: "Retorno à Cidade", group: "geral", lv: 1, kind: "channel", mp: 0, cd: 600, dur: 8, fixed: true, color: "#c8b0ff", desc: "Parado por 8 segundos, volta pra cidade marcada. Começa em Tresvias; pra mudar, clique na Pedra de Retorno de outra cidade. Só fora de luta." },
   { id: "corrida", name: "Corrida", group: "geral", lv: 40, kind: "buff", mp: 0, cd: 60, dur: 10, calm: true, fixed: true, color: "#ffe28a", desc: "Anda 30% mais rápido por 10 segundos. Só fora de luta." },
 ];

@@ -10,6 +10,7 @@ import { VERSAO, type DoJogo, type DoServidor, type Passo, type Perto } from "..
 import type { Quer } from "../src/sim/rede/foto";
 import { PEOPLE } from "../src/sim/data/people";
 import { ITEM_TPL } from "../src/sim/data/items";
+import { FLOORS, FS, floorAt } from "../src/sim/data/caves";
 import { PEDRAS } from "../src/sim/data/pedras";
 import { classSkills } from "../src/sim/data/skills";
 import { precoCompra } from "../src/sim/acoes";
@@ -179,6 +180,11 @@ try {
   await ok("Pedra de Retorno: só marca de perto, e o Retorno leva pra lá com a espera guardada", async () => {
     const p = PEDRAS.find((q) => q.id === "estrada")!; assert.equal((await faz2(G, "marca", "estrada")).ok, false); assert.equal((await faz2(G, "marca", "inventada")).ok, false); const [x0, z0] = [J(G).W.me.x, J(G).W.me.z]; await poe(G, ...p.volta); assert.ok((await faz2(G, "marca", "estrada")).ok); await poe(G, x0, z0);
     const W = J(G).W; W.combatT = 0; W.cast("retorno"); assert.equal(W.chan?.id, "retorno"); W.chan!.t = 7.9; await dorme(400); assert.ok(Math.max(Math.abs(W.me.x - p.volta[0]), Math.abs(W.me.z - p.volta[1])) <= 2, `${W.me.x} ${W.me.z}`); assert.ok(W.cds.retorno > 590 && J(G).ch.d.retornou); await poe(G, x0, z0);
+  });
+  await ok("Chamar Montaria pela rede: na rua ela vem e vai, e em masmorra não entra", async () => {
+    const W = J(G).W, [x0, z0] = [W.me.x, W.me.z], f = FLOORS.find((q) => q.id === "mina-1")!; J(G).ch.d.skills.montar = 1; J(G).ch.d.montarias = ["monta-baio"]; await poe(G, ...PEDRAS.find((q) => q.id === "estrada")!.volta); W.combatT = 0;
+    G.m({ t: "quer", q: { k: "cast", id: "montar" } }); for (let i = 0; i < 30 && !W.montado; i++) await dorme(100); assert.equal(W.montado?.id, "monta-baio"); G.m({ t: "quer", q: { k: "cast", id: "montar" } }); for (let i = 0; i < 20 && W.montado; i++) await dorme(100); assert.ok(!W.montado);
+    const vao = [...f.open.keys()].map((i) => [f.ox + (i % FS), f.oz + Math.floor(i / FS)]).find(([x, z], i) => f.open[i] === 1 && Math.max(Math.abs(x - f.up[0]), Math.abs(z - f.up[1])) === 4)!; await poe(G, vao[0], vao[1]); assert.equal(floorAt(W.me.x, W.me.z) >= 0, true); assert.equal(W.podeMontar, false); W.combatT = 0; G.m({ t: "quer", q: { k: "monta" } }); await dorme(1600); assert.ok(!W.montado && !W.montando); await poe(G, x0, z0);
   });
   await ok("um vê o que o outro faz: habilidade, reforço ligado, e nada disso de quem está longe", async () => {
     await poe(H, vende[1] + 2, vende[2] + 2); await dorme(200); const de = (c: Cli) => c.l.flatMap((m) => (m.t === "q" ? (m.q.ev ?? []).filter((e) => e.k === "deoutro") : [])) as { de: string; e?: { k: string; id: string }; estado?: { b: string[] } | null }[]; await G.ate(() => de(G).some((e) => e.de === H.eu && e.estado), "estado do outro");

@@ -71,7 +71,7 @@ export function Controls({ touch }: { touch: boolean }) {
         </>
       )}
       <dt>Montar</dt>
-      <dd>{touch ? "botão do cavalo embaixo da tela" : "R chama a montaria e desce dela"}; os tratadores de grifo vendem, a partir do nível 20</dd>
+      <dd>{touch ? "botão do cavalo embaixo da tela" : "R chama a montaria e desce dela"}; os tratadores de grifo vendem, a partir do nível 10</dd>
       <dt>Gente</dt>
       <dd>{touch ? "toque" : "clique"} num jogador pra chamar pro grupo, trocar ou sussurrar; no Campo de Prova dá pra testar com jogadores de ensaio</dd>
       <dt>Coletar</dt>

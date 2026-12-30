@@ -224,6 +224,7 @@ export class Espelho extends TileWorld {
   override cast(id: string, at?: [number, number]) {
     // só o que bate procura inimigo sozinho. Descansar, Retorno, reforço e fuga não: senão o boneco saía andando pra cima do mais perto
     const s = SKILL[id];
+    if (s?.kind === "monta") return this.monta();
     if (s && !this.target && !at && ATACA.has(s.kind) && s.power) super.nextTarget(), this.avisaAlvo();
     if (s) this.escapou(s.kind);
     if (s?.kind === "channel") this.stop();
@@ -231,7 +232,7 @@ export class Espelho extends TileWorld {
   }
   override potion(id: string) { return void this.fio.quer({ k: "pocao", id }); }
   override stopChan() { if (this.chan) this.fio.quer({ k: "para" }); }
-  override monta() { this.stop(), this.fio.quer(this.montado ? { k: "apeia" } : { k: "monta" }); }
+  override monta() { if (!this.montado && !this.podeMontar) return void this.events.push({ k: "warn", text: "Aqui não cabe montaria." }); this.stop(), this.fio.quer(this.montado ? { k: "apeia" } : { k: "monta" }); }
   override apeia() { if (this.montado) this.fio.quer({ k: "apeia" }); }
   override take(c: Corpse, uid: string | "gold" | "all") {
     if (cheb(c.x, c.z, this.me.x, this.me.z) > 1) return void this.events.push({ k: "warn", text: "Chegue mais perto." });

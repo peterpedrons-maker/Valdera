@@ -55,6 +55,7 @@ export class Luta {
     this.jog.set(id, J);
     if (ch.d.hp <= 0) W.respawn(...acorda(mapa, ...onde)); // saiu do jogo caído: volta de pé na cidade
     J.onde = [W.me.x, W.me.z], (J.poe = [J.epoca, W.me.x, W.me.z, 0]);
+    this.teto(J);
     this.cochila(J);
     this.grupos();
     return J;
@@ -94,7 +95,10 @@ export class Luta {
     J.onde = [m.x, m.z];
     const c = casaEm(m.x, m.z);
     J.andar = c ? andarDe(c, m.x, m.z, J.andar) : 0;
+    this.teto(J);
   }
+  // montaria só a céu aberto: casa e masmorra não
+  private teto(J: Jog) { const m = J.W.me; J.W.podeMontar = !casaEm(m.x, m.z) && floorAt(m.x, m.z) < 0; }
   // ------------------------------------------------------------------ vontades
   quer(id: string, q: Quer) {
     const J = this.jog.get(id);
@@ -150,7 +154,7 @@ export class Luta {
     for (const J of this.jog.values()) {
       const m = J.W.me;
       // a regra mudou você de lugar (salto, investida, puxão, escada): os passos que vinham de antes não valem mais
-      if (m.x !== J.onde[0] || m.z !== J.onde[1]) { (J.fila = []), (J.onde = [m.x, m.z]), (J.poe = [++J.epoca, m.x, m.z, m.t < 1 ? m.dur : 0]); const c = casaEm(m.x, m.z); if (!c) J.andar = 0; }
+      if (m.x !== J.onde[0] || m.z !== J.onde[1]) { (J.fila = []), (J.onde = [m.x, m.z]), (J.poe = [++J.epoca, m.x, m.z, m.t < 1 ? m.dur : 0]); const c = casaEm(m.x, m.z); if (!c) J.andar = 0; this.teto(J); }
       if (this.terra(J) !== J.terra || (J.dorme && this.A.jogadores.includes(J.W))) this.cochila(J);
       const l = J.W.events;
       J.W.events = [];

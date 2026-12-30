@@ -881,7 +881,7 @@ export class TileWorld {
     if (this.montado) return this.apeia();
     if (this.montando) return void (this.montando = null);
     const m = montariaDe(d.montaria ?? d.montarias?.[0]);
-    if (!m) return warn("Você ainda não tem montaria. Os tratadores de grifo vendem, a partir do nível 20.");
+    if (!m) return warn("Você ainda não tem montaria. Os tratadores de grifo vendem, a partir do nível 10.");
     if (!this.podeMontar) return warn("Aqui não cabe montaria.");
     if (this.combatT > 0) return warn("Em luta ela não vem.");
     this.stopChan();
@@ -911,6 +911,7 @@ export class TileWorld {
     const s = SKILL[id], n = this.ch.skillLv(id), me = this.me;
     if (!s || !n || me.dead) return;
     const warn = (text: string) => this.events.push({ k: "warn", text });
+    if (s.kind === "monta") return this.monta(); // o mesmo que a tecla R: sobe ou desce, sem espera nem alvo
     if (s.kind === "revive") return this.aliados.some((a) => a.grupo()) ? this.levanta(warn) : warn("Só depois de cair. Você ainda está de pé.");
     if (this.montado || this.montando) this.apeia(); // de cima da sela ninguém luta
     if (this.chan?.id === id) return this.stopChan();

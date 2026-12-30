@@ -22,7 +22,10 @@ export type Sheet = keyof typeof SRC;
 export const corte: { cls: string } = { cls: "" };
 const CORTES = import.meta.glob("../assets/ui/corte-*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 type Folha = { cols: number; rows: number; map: Record<string, number> };
+// "Chamar Montaria" mostra a que está escolhida: quem monta a tela atualiza isto a cada quadro da interface
+export const sela: { id: string } = { id: "monta-baio" };
 export function Icon({ of, id, label, className = "" }: { of: Sheet; id: string; label?: string; className?: string }) {
+  if (of === "golpes" && id === "montar") (of = "montarias"), (id = sela.id);
   const nome = `corte-${corte.cls}`, own = of === "itens" ? (ATLAS as unknown as Record<string, Folha>)[nome] : undefined, meu = own?.map[id] !== undefined;
   const a = meu ? own! : (ATLAS[of] as Folha), i = a.map[id], url = meu ? CORTES[`../assets/ui/${nome}.webp`] : SRC[of];
   if (i === undefined) return <span className={`icon ${className}`} />;

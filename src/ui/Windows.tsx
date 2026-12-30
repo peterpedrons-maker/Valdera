@@ -2,7 +2,7 @@ import { lendaDe } from "@/sim/craft";
 import { Ritmo } from "@/game/doll";
 import { DESPERTAR_MAX } from "@/sim/data/fabrico";
 import { CONJUNTO, degraus } from "@/sim/data/conjuntos";
-import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE, type ReactNode } from "react";
 import { sfx } from "@/game/audio";
 import { Som } from "./Som";
 import { Graficos } from "./Graficos";
@@ -17,6 +17,7 @@ import { GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue,
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
+import type { StartRef } from "./Skills";
 
 export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "social" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
@@ -305,30 +306,57 @@ export function Talk({ game, hud, montarias }: P & { montarias: () => void }) {
   );
 }
 
-// as montarias todas, compradas ou não. Quem vende é o tratador: com ele na conversa, o botão de comprar acende
-export function Montarias({ game, hud }: P) {
-  const q = hud.montaria, vende = !!hud.talk?.montarias;
+// as montarias: à esquerda todas, por faixa; à direita a que está em vista. Quem vende é o tratador: com ele na conversa, o botão de comprar acende
+export function Montarias({ game, hud, start, place }: P & { start: StartRef; place: (ref: string) => void }) {
+  const q = hud.montaria, vende = !!hud.talk?.montarias, usa = q.usa ?? q.tem[0];
+  const [ver, setVer] = useState(usa ?? MONTARIAS[0].id), m = MONTARIAS.find((k) => k.id === ver) ?? MONTARIAS[0];
+  const tem = q.tem.includes(m.id), falta = hud.level < m.nv ? `Falta chegar no nível ${m.nv}.` : hud.gold < m.ouro ? "Falta ouro." : null;
+  const i = hud.bar.findIndex((r) => r?.ref === "s:montar"), tecla = i < 0 ? null : `${i > 9 ? "⇧" : ""}${(i + 1) % 10}`, sabe = game.ch.skillLv("montar") > 0;
   return (
     <div className="montarias">
-      <ul>
-        {MONTARIAS.map((m) => {
-          const tem = q.tem.includes(m.id), usa = tem && (q.usa ?? q.tem[0]) === m.id;
-          return (
-            <li key={m.id} className={`${tem ? "tem" : ""}${usa ? " usa" : ""}`}>
-              <Icon of="montarias" id={m.id} label={m.nome} />
-              <div>
-                <h4>{m.nome}</h4>
-                <p>{m.texto}</p>
-                <small><b>+{m.vel}%</b> de velocidade{!tem && <> · nível <b className={hud.level < m.nv ? "bad" : ""}>{m.nv}</b></>}</small>
-                {usa ? <Btn small main onClick={() => game.montaria()}>{q.montado === m.id ? "Descer" : "Montar"}</Btn>
-                  : tem ? <Btn small onClick={() => (sfx.click(), game.escolheMontaria(m.id))}>Escolher</Btn>
-                  : <span className="preco"><Coins n={m.ouro} />{vende && <Btn small main disabled={hud.gold < m.ouro || hud.level < m.nv} onClick={() => (sfx.coin(), game.compraMontaria(m.id))}>Comprar</Btn>}</span>}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="dim">{q.tem.length ? "A tecla R chama a escolhida e desce dela. Lutar ou colher faz descer, e três golpes seguidos derrubam." : vende ? "Escolha a sua. Depois é só apertar R." : "Os tratadores de grifo, em toda cidade, vendem montaria."}</p>
+      <nav aria-label="Montarias">
+        {[...new Set(MONTARIAS.map((k) => k.nv))].map((nv) => (
+          <section key={nv} style={{ "--n": MONTARIAS.filter((k) => k.nv === nv).length } as CSSProperties}>
+            <h4 className={hud.level < nv ? "longe" : ""}>Nível {nv}</h4>
+            <ul>
+              {MONTARIAS.filter((k) => k.nv === nv).map((k) => {
+                const meu = q.tem.includes(k.id);
+                return (
+                  <li key={k.id}>
+                    <button className={`${meu ? "tem" : ""}${k.id === m.id ? " on" : ""}`} aria-pressed={k.id === m.id} onClick={() => (sfx.click(), setVer(k.id))}>
+                      <span className="vista"><Icon of="montarias" id={k.id} /></span>
+                      <b>{k.nome}</b>
+                      {meu ? <small className="good">{k.id === usa ? "Escolhida" : "Sua"}</small> : <Coins n={k.ouro} />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </nav>
+      <article>
+        <span className={`foto${tem ? "" : " nao"}`}><Icon of="montarias" id={m.id} label={m.nome} /></span>
+        <h3>{m.nome}</h3>
+        <p>{m.texto}</p>
+        <dl>
+          <div><dt>Velocidade</dt><dd>+{m.vel}%</dd></div>
+          <div><dt>Nível</dt><dd className={hud.level < m.nv ? "bad" : ""}>{m.nv}</dd></div>
+          {!tem && <div><dt>Preço</dt><dd className={hud.gold < m.ouro ? "bad" : ""}><Coins n={m.ouro} /></dd></div>}
+        </dl>
+        {tem ? (
+          <div className="acoes">
+            {m.id === usa ? <Btn main onClick={() => game.montaria()}>{q.montado === m.id ? "Descer" : "Montar"}</Btn> : <Btn main onClick={() => (sfx.click(), game.escolheMontaria(m.id))}>Escolher esta</Btn>}
+          </div>
+        ) : vende ? (
+          <div className="acoes"><Btn main disabled={!!falta} onClick={() => (sfx.coin(), game.compraMontaria(m.id))}>Comprar</Btn>{falta && <small className="bad">{falta}</small>}</div>
+        ) : <small className="dim">À venda com os tratadores de grifo, em toda cidade, e com Rui, em Tresvias.</small>}
+      </article>
+      <footer>
+        <button className="pega" disabled={!sabe} aria-label="Arraste Chamar Montaria pra barra" onPointerDown={sabe ? start("s:montar", "livro") : undefined}><span className="pic"><Icon of="golpes" id="montar" />{tecla && <kbd>{tecla}</kbd>}</span></button>
+        <p><b>Chamar Montaria</b>{!sabe ? "Você aprende no nível 10." : "Chama a escolhida e desce dela. Funciona também na tecla R."}</p>
+        {sabe && <Btn small onClick={() => place("s:montar")}>{tecla ? "Trocar de tecla" : "Pôr no atalho"}</Btn>}
+      </footer>
     </div>
   );
 }

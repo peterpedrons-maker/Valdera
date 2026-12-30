@@ -73,7 +73,7 @@ const conta = {};
   conta.armas = armas.length;
 
   // habilidades que já dá pra usar
-  const usa = SKILLS.filter((s) => s.kind !== "passive" && !s.soon);
+  const usa = SKILLS.filter((s) => s.kind !== "passive" && s.kind !== "monta" && !s.soon);
   for (const s of usa) SONS[s.id] || diz(`habilidade "${s.id}" (${s.name}) sem receita em RECEITAS (src/game/sons.ts)`);
   for (const [k, l] of Object.entries(SONS)) for (const [id] of l) temSom(id) || diz(`receita "${k}": falta a gravação "${id}"`);
   conta.habilidades = usa.length;
