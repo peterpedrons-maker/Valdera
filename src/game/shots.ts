@@ -101,18 +101,25 @@ export function totemGuerraGeo() {
   return sculpt(p, 0.018);
 }
 
+// o que os tiros precisam saber do mundo: o seu, ou o pedaço que se vê de outro jogador
+export interface MundoDosTiros { mobs: TileWorld["mobs"]; me: { facing: number; dead: boolean }; ch: { d: { cls: string } }; props: { id: number; kind: string; x: number; z: number; t: number; age: number }[]; buff(id: string): unknown }
+let pecas: { arrow: THREE.BufferGeometry; ball: THREE.BufferGeometry; ice: THREE.BufferGeometry; shaft: THREE.MeshBasicMaterial; solid: THREE.Material; cravo: THREE.Material; made: Partial<Record<string, THREE.BufferGeometry>> } | null = null; // as mesmas pra todo mundo
+const asPecas = () => (pecas ??= {
+  arrow: arrowGeo(), ball: new THREE.SphereGeometry(1, 14, 10), ice: new THREE.ConeGeometry(0.1, 0.62, 5).rotateX(Math.PI / 2), shaft: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), solid: animeMaterial({ char: true }),
+  cravo: animeMaterial({ vertexColors: true }), made: {}, // o que fica fincado no chão usa o material do cenário (terra-fx.ts conta por quê)
+});
 export class Shots {
   private list: Shot[] = [];
   private props = new Map<number, THREE.Mesh>();
   private wisp: THREE.Group;
-  private geo = { arrow: arrowGeo(), ball: new THREE.SphereGeometry(1, 14, 10), ice: new THREE.ConeGeometry(0.1, 0.62, 5).rotateX(Math.PI / 2) };
-  private shaft = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  private solid = animeMaterial({ char: true });
-  private cravo = animeMaterial({ vertexColors: true }); // o que fica fincado no chão usa o material do cenário (terra-fx.ts conta por quê)
-  private made: Partial<Record<string, THREE.BufferGeometry>> = {};
+  private geo = asPecas();
+  private shaft = this.geo.shaft;
+  private solid = this.geo.solid;
+  private cravo = this.geo.cravo;
+  private made = this.geo.made;
   private time = 0;
 
-  constructor(private scene: THREE.Scene, private vfx: VFX, private world: TileWorld, private me: THREE.Vector3) {
+  constructor(private scene: THREE.Scene, private vfx: VFX, private world: MundoDosTiros, private me: THREE.Vector3) {
     this.wisp = this.glow("#d8a0ff", 0.1);
     this.wisp.visible = false;
     scene.add(this.wisp);
@@ -187,18 +194,19 @@ export class Shots {
     const l: [string, () => THREE.BufferGeometry][] = cls === "barbaro" ? [["totem-brasa", totemGeo], ["totem-guerra", totemGuerraGeo], ["totem-pedra", totemPedraGeo]] : cls === "cacador" ? [["espinhos", trapGeo]] : [];
     l.forEach(([k, f], i) => setTimeout(() => void (this.made[k] ??= f()), 1200 + i * 300));
   }
-  lob(id: string, at: THREE.Vector3, t: number) {
-    const s = SKILL[id], to = at.clone().setY(0.5), lead = Math.min(0.16, t * 0.55);
+  // `vivo`: o inimigo que ela segue até cair
+  lob(id: string, at: THREE.Vector3, t: number, vivo?: () => THREE.Vector3) {
+    const s = SKILL[id], fim = at.clone().setY(0.5), vai = () => { const q = vivo?.(); return q ? fim.setX(q.x).setZ(q.z) : fim; }, lead = Math.min(0.16, t * 0.55);
     if (id === "meteoro") {
-      this.fire("rock", s.color, at.clone().add(new THREE.Vector3(-3.2, 9, -1.5)), () => to.setY(0.3), 0.55, t - 0.55);
-    } else if (id === "explosiva") this.fire("arrow", s.color, this.hand(), () => to, t - lead, lead, { arc: 0.4, sai: id });
-    else if (id !== "salto" && id !== "rede" && id !== "colunas" && id !== "ciranda") this.fire("orb", s.color, this.hand(), () => to, t - lead, lead, { sai: id, size: id === "bola" ? 1.9 : 1.3, arc: 0.3 });
+      this.fire("rock", s.color, at.clone().add(new THREE.Vector3(-3.2, 9, -1.5)), () => vai().setY(0.3), 0.55, t - 0.55);
+    } else if (id === "explosiva") this.fire("arrow", s.color, this.hand(), vai, t - lead, lead, { arc: 0.4, sai: id });
+    else if (id !== "salto" && id !== "rede" && id !== "colunas" && id !== "ciranda") this.fire("orb", s.color, this.hand(), vai, t - lead, lead, { sai: id, size: id === "bola" ? 1.9 : 1.3, arc: 0.3 });
   }
   // atravessa uma linha de quadrados
   line(id: string, tiles: THREE.Vector3[], pace: number) {
     if (!tiles.length) return;
     const s = SKILL[id], end = tiles[tiles.length - 1].clone().setY(0.85), from = this.hand().setY(0.85);
-    this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: 2.4, sai: id });
+    this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: id === "orbe" ? 3 : 2.4, sai: id });
   }
   // o rastro diz do que é feito o tiro: fogo deixa língua e fumaça, gelo deixa névoa fria, o resto deixa um véu de luz e riscos
   private cauda(s: Shot, p: THREE.Vector3, to: THREE.Vector3, dt: number) {
@@ -217,6 +225,9 @@ export class Shots {
     this.props.clear();
   }
 
+  dispose() {
+    this.reset(), this.wisp.removeFromParent();
+  }
   update(dt: number) {
     this.time += dt;
     for (const s of [...this.list]) {

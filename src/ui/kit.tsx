@@ -9,7 +9,7 @@ import retratos from "@/assets/ui/retratos.webp";
 import bichos from "@/assets/ui/bichos.webp";
 import { sfx } from "@/game/audio";
 import { iconOf, tpl } from "@/sim/data/items";
-import { GRADE_COLOR } from "@/sim/stats";
+import { GRADE_COLOR, nomeItem } from "@/sim/stats";
 import type { ItemInstance } from "@/sim/types";
 
 // PEÇAS DA INTERFACE (ver VISUAL.md, "Interface"). Couro + latão = o que é seu; pergaminho =
@@ -122,14 +122,14 @@ export function Slot({ it, drop, hint, off, sel, onDown, onUse, tipNode, childre
       className={`slot full${off ? " off" : ""}${sel ? " sel" : ""}`}
       style={g ? ({ "--g": g } as CSSProperties) : undefined}
       data-drop={drop}
-      aria-label={tpl(it.tpl).name + (it.qty > 1 ? ` ×${it.qty}` : "")}
+      aria-label={nomeItem(it) + (it.qty > 1 ? ` ×${it.qty}` : "")}
       onPointerDown={onDown}
       onDoubleClick={onUse}
       onContextMenu={(e) => (e.preventDefault(), hideTip(), onUse?.())}
       onKeyDown={(e) => e.key === "Enter" && (e.stopPropagation(), onUse?.())}
       {...(tipNode ? tipFor(tipNode) : {})}
     >
-      {g && <i className="grade" />}
+      {g && <i className={`grade ${it.grade}`} />}
       <Icon of="itens" id={iconOf(it.tpl)} />
       {it.qty > 1 && <b>{it.qty}</b>}
       {!!(it.refine || tpl(it.tpl).ver) && <u className={`plus-n${(it.refine ?? 0) >= 7 ? " hot" : ""}`}>+{it.refine || tpl(it.tpl).ver}</u>}

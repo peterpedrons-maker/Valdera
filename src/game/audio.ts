@@ -91,9 +91,17 @@ export function cedo(chave: string, espera: number) {
   ultimo.set(chave, t);
   return false;
 }
+// o que soa enquanto `f` corre é de outro jogador: vem de onde ele está, e mais baixo
+let deOutro: { p: { x: number; z: number }; flauta: boolean } | null = null;
+export function abafa(p: { x: number; z: number }, flauta: boolean, f: () => void) {
+  const antes = deOutro;
+  deOutro = { p, flauta };
+  try { f(); } finally { deOutro = antes; }
+}
 const CORTA = 0.02;
 export function toca(receita: string | [string, Toque][], onde?: Lugar, vol = 1, tom = 1) {
   if (!fita || volumes.mudo || !volumes.efeitos || ctx!.state !== "running") return;
+  if (deOutro) (onde ??= deOutro.p), (vol *= 0.5);
   const [pan, v] = daqui(onde);
   if (v * vol <= CORTA) return;
   for (const [id, o] of typeof receita === "string" ? le(receita) : receita) fita.toca(id, { ...o, tom: (o.tom ?? 1) * tom }, pan, v * vol);
@@ -105,11 +113,15 @@ export const prepara = (ids: string[]) => quandoTocar(() => aquece(ctx!, ids));
 let ultima = 0, golpeEm = -1e4; // quando soou a última pancada e a última habilidade
 let sopro = false; // o Bardo está de flauta: as frases de alaúde (al-…) saem na flauta (fl-…)
 export function som(id: string, vol = 1) {
-  if (!id.startsWith("auto-") && vol === 1) golpeEm = performance.now();
-  if (SONS[id]) toca(sopro ? SONS[id].map(([k, o]) => [k.replace(/^al-/, "fl-"), o] as [string, Toque]) : SONS[id], undefined, vol);
+  if (!deOutro && !id.startsWith("auto-") && vol === 1) golpeEm = performance.now();
+  if (SONS[id]) toca((deOutro ? deOutro.flauta : sopro) ? SONS[id].map(([k, o]) => [k.replace(/^al-/, "fl-"), o] as [string, Toque]) : SONS[id], undefined, vol);
 }
 export function daClasse(ids: string[], arma?: WeaponId) {
   sopro = arma === "flute";
+  deixaPronto(ids, sopro);
+}
+// os sons de uma classe, abertos antes da hora: a sua, ou a de quem chegou perto
+export function deixaPronto(ids: string[], sopro: boolean) {
   prepara([...new Set(ids.flatMap((id) => [...(SONS[id] ?? []), ...(SONS[id + "!"] ?? []), ...(SONS[id + "~"] ?? [])].map((q) => (sopro ? q[0].replace(/^al-/, "fl-") : q[0]))))]);
 }
 

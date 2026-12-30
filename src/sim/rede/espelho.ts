@@ -8,7 +8,8 @@ import { mapaDe } from "../data/passagens";
 import { spawnMonster } from "../monsterAI";
 import type { Ponto } from "../coleta";
 import type { Rng } from "../rng";
-import { TileWorld, cheb, type Corpse, type Mob, type TileMap, type Walker } from "../tiles";
+import { SKILL } from "../data/skills";
+import { ATACA, TileWorld, cheb, jaz, type Corpse, type Mob, type TileMap, type Walker } from "../tiles";
 import type { Vec3 } from "../monsterAI";
 import { ESTADOS, poeJeito, voltaEv, type Bicho, type Jeito, type Quadro, type Quer } from "./foto";
 
@@ -106,11 +107,15 @@ export class Espelho extends TileWorld {
     const velhos = new Map(this.corpses.map((c) => [c.id, c]));
     for (const c of this.corpses) if (!l.some((q) => q.id === c.id)) this.events.push({ k: "despawn", id: c.mob.id });
     this.A.corpses = l.flatMap((q): Corpse[] => {
-      const a = velhos.get(q.id), mob = a?.mob ?? this.porId.get(q.m);
-      if (!mob) return []; // já estava no chão quando você chegou, e o saque é de quem derrubou
+      const a = velhos.get(q.id);
+      let mob = a?.mob ?? this.porId.get(q.m), tarde = false;
+      // já estava no chão quando você chegou: o corpo nem aparece, só a sacolinha
+      if (!mob && q.b) this.nasce({ ...q.b, casa: [q.x, q.z] }), (mob = this.porId.get(q.m)), (tarde = true);
+      if (!mob) return [];
       if (!a) { mob.sim.hp = 0; if (mob.sim.state !== "dead") (mob.sim.state = "dead"), (mob.sim.t = 0), (mob.sim.deadT = 0); const i = this.mobs.indexOf(mob); if (i >= 0) this.mobs.splice(i, 1); if (this.target === mob) this.target = null; }
       const c: Corpse = a ?? { id: q.id, mob, name: q.nome, x: q.x, z: q.z, t: 60, gold: 0, items: [] };
-      (c.gold = q.meu ? q.ouro : 0), (c.items = q.meu ? q.itens : []), (c.pele = q.pele || undefined);
+      (c.gold = q.meu ? q.ouro : 0), (c.items = q.meu ? q.itens : []), (c.pele = q.pele || undefined), (c.dono = q.dono);
+      if (tarde) (c.idade = 99), (mob.sim.deadT = 9), (mob.x = mob.fx = mob.pos.x = q.x), (mob.z = mob.fz = mob.pos.z = q.z);
       if (q.pele && !c.couro) c.couro = { id: -c.id, reg: -1, of: "couro", tier: "baixo", x: c.x, z: c.z, resta: q.pele, seed: c.id, corpo: c } as unknown as Ponto;
       return [c];
     });
@@ -186,7 +191,7 @@ export class Espelho extends TileWorld {
       if (Number.isNaN(q.x)) (q.x = q.fx = q.pos.x = q.home[0]), (q.z = q.fz = q.pos.z = q.home[1]);
       this.bicho(q, dt);
     }
-    for (const c of this.corpses) c.mob.sim.deadT = Math.min(1.95, c.mob.sim.deadT + dt);
+    for (const c of this.corpses) jaz(c, dt);
     for (const f of this.relogios.splice(0)) f();
     this.glide(m, dt);
     m.swing = Math.max(0, m.swing - dt);
@@ -217,7 +222,11 @@ export class Espelho extends TileWorld {
   override attack(m: Mob | null) { const era = this.target; super.attack(m); if (this.target !== era) this.fio.quer({ k: "alvo", id: this.target?.id ?? null }); }
   override nextTarget() { const era = this.target; super.nextTarget(); if (this.target !== era) this.fio.quer({ k: "alvo", id: this.target?.id ?? null }); }
   override cast(id: string, at?: [number, number]) {
-    if (!this.target && !at) super.nextTarget(), this.avisaAlvo();
+    // só o que bate procura inimigo sozinho. Descansar, Retorno, reforço e fuga não: senão o boneco saía andando pra cima do mais perto
+    const s = SKILL[id];
+    if (s && !this.target && !at && ATACA.has(s.kind) && s.power) super.nextTarget(), this.avisaAlvo();
+    if (s) this.escapou(s.kind);
+    if (s?.kind === "channel") this.stop();
     this.fio.quer({ k: "cast", id, x: at?.[0], z: at?.[1] });
   }
   override potion(id: string) { return void this.fio.quer({ k: "pocao", id }); }

@@ -40,7 +40,7 @@ for (const m of quer) {
   await coleta();
   console.log(m, (r.livres.length / 1366).toFixed(0) + " KB", Math.round((Date.now() - t) / 1000) + " s");
 }
-velho.gente = await p.evaluate(() => { const n = window.__game.npcs, l = new Map(); for (const d of [...n.list.map((q) => ({ id: q.d.id, x: q.x, z: q.z, andar: q.d.andar })), ...n.queue]) l.set(d.id, [d.id, Math.round(d.x), Math.round(d.z), d.andar ?? 0]); return [...l.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1)); });
+velho.gente = await p.evaluate(() => { const n = window.__game.npcs, l = new Map(); for (const d of [...n.list.map((q) => ({ id: q.d.id, x: q.x, z: q.z, andar: q.d.andar, path: q.d.path })), ...n.queue]) l.set(d.id, [d.id, Math.round(d.x), Math.round(d.z), d.andar ?? 0, Math.ceil(Math.max(0, ...(d.path ?? []).map(([a, b]) => Math.max(Math.abs(a - d.x), Math.abs(b - d.z)))))]); return [...l.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1)); });
 await b.close();
 const z = gzipSync(JSON.stringify(velho), { level: 9 });
 fs.writeFileSync(saida, z), console.log(path.relative(raiz, saida), (z.length / 1024).toFixed(0) + " KB,", Object.keys(velho.mapas).length, "mapas,", velho.gente.length, "moradores");

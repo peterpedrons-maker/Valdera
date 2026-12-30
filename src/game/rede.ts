@@ -1,5 +1,5 @@
 import type { Character, CharacterData } from "../sim/character";
-import { type DoServidor, type Passo, type Perto } from "../sim/rede/protocolo";
+import { type Ranking, type DoServidor, type Passo, type Perto } from "../sim/rede/protocolo";
 import type { Linha } from "../rede/linha";
 import { PAPEL_DE } from "../sim/social/regras";
 import type { Aviso, Banca, Brasao, Ficha, Pedido, Visao } from "../sim/social/tipos";
@@ -27,6 +27,7 @@ export class Vizinho implements Corpo {
   }
   get caido() { return this.vida <= 0; }
   get luta() { return this.brigaT > 0; }
+  briga() { this.brigaT = 5; }
   diz(texto: string) { (this.fala = texto), (this.falaT = 5); }
   passo([, x, z, lado, anda, vida, golpe]: Passo, t: number) {
     const u = this.pts[this.pts.length - 1];
@@ -58,6 +59,10 @@ export class Rede {
   private v: Visao | null = null;
   private vista: Banca | null = null; // a barraca que está aberta na tela
   private vistaT = 0;
+  rank: Ranking | null = null;
+  private rankT = -1e9;
+  // com a aba aberta, pede de novo a cada meio minuto
+  veRanking() { const a = performance.now(); if (a - this.rankT > 30e3) (this.rankT = a), this.linha.manda({ t: "ranking" }); return this.rank; }
   private rev: number;
   private andoT = 0; private parado = 0; private guardaT = GUARDA_S; private golpe = 0; private batia = false; private ult = "";
   private solta: (() => void)[] = [];
@@ -75,9 +80,12 @@ export class Rede {
       case "chega": for (const p of m.gente) { const q = this.gente.get(p.id); q ? q.troca(p) : this.gente.set(p.id, new Vizinho(p)); } return void this.versao++;
       case "some": for (const id of m.ids) this.gente.delete(id); return void this.versao++;
       case "passos": for (const p of m.l) this.gente.get(p[0])?.passo(p, t); return;
-      case "visao": (this.v = m.v), this.versao++; return;
+      case "visao": (this.v = m.v), (this.vT = t), this.versao++; return;
+      // onde e como estão os do grupo: chega de segundo em segundo, sem mandar a visão inteira de novo
+      case "grupo": for (const { id, ...f } of m.l) { const q = this.v?.grupo?.membros.find((o) => o.id === id); if (q) Object.assign(q, f); } return;
       case "aviso": if (m.a.t === "texto" && (m.a.canal === "local" || m.a.canal === "geral") && m.a.de) this.gente.get(m.a.de)?.diz(m.a.texto); return this.g.ouve(m.a);
       case "bolsa": return this.poeBolsa(m.rev, m);
+      case "ranking": return void (this.rank = m.r);
       case "barraca": (this.vista = m.b), this.versao++; return;
       case "volta": return this.g.poe(m.x, m.z);
       case "erro": if (m.de !== "guarda") this.g.ouve({ t: "erro", texto: m.texto }); return;
@@ -89,6 +97,9 @@ export class Rede {
     const d = this.g.ch.d;
     (this.rev = rev), (d.gold = b.gold), (d.uidSeq = Math.max(d.uidSeq, b.uidSeq)), d.inv.splice(0, d.inv.length, ...b.inv), this.g.bolsa();
   }
+  // a pausa antes de travar a troca: o servidor diz quanto faltava quando a mesa mudou, e daí em diante conta aqui
+  private vT = 0;
+  get espera() { return Math.max(0, (this.v?.troca?.espera ?? 0) - (performance.now() / 1000 - this.vT)); }
   get visao(): Visao { return this.v ?? { eu: this.euFicha(), grupo: null, amigos: [], ignorados: [], guilda: null, convites: [], anuncios: [], troca: null, banca: null, sorteios: [] }; }
   private euFicha(): Ficha { const { d, stats: s } = this.g.ch, w = this.g.me(); return { id: this.linha.eu ?? "eu", nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, papel: PAPEL_DE[d.cls], online: true, visto: 0, ...this.g.onde(), x: w.x, z: w.z, hp: d.hp, hpMax: s.hpMax, mp: d.mp, mpMax: s.mpMax, equip: d.equip }; }
 

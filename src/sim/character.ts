@@ -6,8 +6,8 @@ import { ITEM_TPL, slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
 import { MAX_LEVEL, deathXpLossPct, xpToNext } from "./progression";
-import { computeStats, emptyStats } from "./stats";
-import type { ClassId, EquipSlot, InvEntry, ItemInstance, Primary, Stats } from "./types";
+import { computeStats, emptyStats, nomeItem } from "./stats";
+import type { ClassId, EquipSlot, Grade, InvEntry, ItemInstance, Primary, Stats } from "./types";
 
 // Estado persistente do personagem (o que vai pro save — e, no online, pro banco de dados).
 export interface CharacterData {
@@ -31,6 +31,10 @@ export interface CharacterData {
   uidSeq: number;
   mapa?: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta"; // onde estava ao sair
   reviveu?: number; // Clérigo: quando usou o Reviver pela última vez
+  feitos?: { a: number; c: number }; // inimigos e chefes que ajudou a derrubar, pro ranking
+  onde?: [x: number, z: number, andar: number]; // online: onde estava ao sair. Entra de novo no mesmo lugar
+  lar?: string; // Pedra de Retorno marcada (data/pedras.ts); sem isto, Tresvias
+  retornou?: number; // quando usou o Retorno pela última vez: sair e entrar não zera a espera
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
   ap?: Aparencia; // corpo, rosto e cabelo escolhidos; sem isto, a cara de sempre da classe
   cofre?: Vault; // armazém, só no online (fora dele é da conta deste navegador: vault.ts)
@@ -50,7 +54,7 @@ export type CharEvent =
   | { type: "skill"; id: string }
   | { type: "xp"; amount: number }
   | { type: "gold"; amount: number }
-  | { type: "loot"; name: string; qty: number }
+  | { type: "loot"; name: string; qty: number; tpl?: string; grade?: Grade }
   | { type: "invFull"; name: string }
   | { type: "msg"; text: string };
 
@@ -231,6 +235,13 @@ export class Character {
     else this.gain(SKILL[id]);
     return true;
   }
+  // devolve todos os pontos e esquece o caminho, pra escolher de novo. Treino, atributos e o que está nos atalhos ficam (o que se perdeu sai deles)
+  refazHabilidades() {
+    const d = this.d;
+    (d.sp = d.level - 1), (d.skills = {}), (d.path = null);
+    this.learn(), this.events.splice(0, this.events.length, ...this.events.filter((e) => e.type !== "skill")); // já conhecia: não anuncia tudo outra vez
+    d.bar = d.bar.map((r) => (r?.startsWith("s:") && !d.skills[r.slice(2)] ? null : r));
+  }
   setBar(i: number, ref: string | null) {
     if (ref) this.d.bar = this.d.bar.map((q) => (q === ref ? null : q)); // cada coisa num atalho só
     this.d.bar[i] = ref;
@@ -272,7 +283,7 @@ export class Character {
     const before = it.qty;
     const left = addItem(this.d.inv, it);
     const got = before - left;
-    if (got > 0) this.events.push({ type: "loot", name: t.name, qty: got });
+    if (got > 0) this.events.push({ type: "loot", name: nomeItem(it), qty: got, tpl: it.tpl, grade: it.grade });
     if (left > 0) this.events.push({ type: "invFull", name: t.name });
     return left;
   }

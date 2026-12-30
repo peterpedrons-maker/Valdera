@@ -13,7 +13,7 @@ import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { QUESTS } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
-import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
+import { GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
@@ -21,7 +21,7 @@ import type { P } from "./Hud";
 export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "social" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
-export const itemName = (it: ItemInstance) => tpl(it.tpl).name + (it.refine ? ` +${it.refine}` : "");
+export const itemName = nomeItem;
 
 // ------------------------------------------------------------------ ficha do item (dica e cartão)
 // degraus de um conjunto: os já alcançados ficam acesos
@@ -86,7 +86,7 @@ const HINT: Record<string, string> = { bag: "Botão direito: usar ou vestir", lo
 const itemTip = (p: P, it: ItemInstance, from: From) => () => (
   <>
     <ItemInfo {...p} it={it} from={from} />
-    <p className="hint">{from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : HINT[from] ?? HINT.eq}</p>
+    <p className="hint">{from === "bag" && p.hud.social.troca ? "Botão direito: pôr na troca" : from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : HINT[from] ?? HINT.eq}</p>
   </>
 );
 

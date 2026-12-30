@@ -4,11 +4,12 @@ import { casaEm, chaoDeCima, degrau, passa, type Andar } from "../src/sim/data/c
 import { FLOORS, PORTALS, caveBlocked, inCave } from "../src/sim/data/caves";
 import { ANDAR } from "../src/sim/data/lugares";
 import { mapaDe, passagem, type Mapa } from "../src/sim/data/passagens";
+import { temPedra } from "../src/sim/data/pedras";
 import type { TileMap } from "../src/sim/tiles";
 
 // O CHÃO DO SERVIDOR. Em que quadrado se pisa em cada mapa: o jogo descobre isso montando o cenário, o servidor lê do arquivo que tools/chao.mjs gravou.
 // Casa, escada, passagem e masmorra são as mesmas regras de src/sim/data. É só leitura: um chão serve pra todo mundo.
-interface Gravado { mapas: Record<Mapa, { half: number; cz: number; livres: string }>; andares: Record<string, string>; gente: [id: string, x: number, z: number, andar: Andar][]; coleta?: Record<string, [number, number][]> }
+interface Gravado { mapas: Record<Mapa, { half: number; cz: number; livres: string }>; andares: Record<string, string>; gente: [id: string, x: number, z: number, andar: Andar, anda?: number][]; coleta?: Record<string, [number, number][]> }
 const chave = (x: number, z: number) => (x + 8192) * 16384 + (z + 8192), bit = (u: Uint8Array, i: number) => (u[i >> 3] >> (i & 7)) & 1;
 export class Chao {
   private mapas = new Map<string, { half: number; cz: number; S: number; u: Uint8Array }>();
@@ -41,7 +42,7 @@ export class Chao {
       portal: (x, z) => { const p = !inCave(x) && passagem(x, z); return p ? { to: p.to, dir: "up", floor: ANDAR[p.map] } : this.escadas.get(chave(x, z)) ?? null; },
       casa: (x, z) => !!casaEm(x, z),
       passa: (a, b, c, d) => passa(andar(), a, b, c, d),
-      morador: (x, z) => this.moradores[andar() ? 1 : 0].has(chave(x, z)),
+      morador: (x, z) => temPedra(x, z) || this.moradores[andar() ? 1 : 0].has(chave(x, z)),
     };
   }
 }

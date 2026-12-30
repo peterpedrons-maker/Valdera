@@ -113,3 +113,17 @@ O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. N
 - Túnel: Tailscale Funnel, grátis e com nome fixo, sem mexer no roteador. O servidor só escuta em 127.0.0.1.
 - Mudar o site de endereço: publicar no antigo uma nota com `site` e `origens` novos (`SITE` e `ORIGENS` no `tools/pacote.mjs`). Os servidores seguem sozinhos.
 - `npm run vigia` quebra tudo isso de propósito. Mexeu em `servidor/` ou em `pacote/`: rode.
+
+## Saque, efeitos dos outros e Retorno
+
+- **Sacolinha.** O que o inimigo deixa cai numa sacolinha no chão (`src/game/sacolinhas.ts`). É de quem **mais tirou vida** dele; se for de um grupo, soma o grupo, e o comum se divide com
+  cada um na sua (`Corpse.partes`), começando por quem mais bateu. Os outros veem a sacolinha apagada, com o nome do dono. Nos últimos 25 segundos, o que sobrou é de quem pegar.
+- **Chefe.** Concorre todo mundo que lutou, com ou sem grupo (`Arena.participou`). Equipamento vai pro dado, e **só recebe a pergunta quem pode usar** (se ninguém pode, todos). Ouro e o resto
+  se dividem. O servidor só manda pra cada um a parte dele.
+- **O que os outros fazem.** Evento `deoutro` (`servidor/luta.ts`): a habilidade inteira, mais o que está ligado em cada um. Quem desenha é `src/game/palco-outro.ts`, com a mesma cena das
+  suas habilidades (`encena`, em `arremessos.ts`), sem tremer a sua tela e com o som mais baixo, vindo de onde a pessoa está.
+- **Pedra de Retorno.** Uma por cidade e vilarejo (`src/sim/data/pedras.ts`). A ação `marca` grava `d.lar`; o Retorno leva pra lá, a cada 10 minutos (`d.retornou` guarda a hora, então sair não zera).
+- **Sair e entrar** volta pro mesmo quadrado (`d.onde`), não importa quanto tempo depois. Quem saiu caído acorda na cidade.
+- **Morador que passeia** tem no `chao.gz` até onde se afasta do lugar dele; sem isso o servidor dizia "chegue mais perto".
+- **Grupo no mapa.** Mensagem `grupo`, de segundo em segundo, com lugar e vida dos companheiros, estejam onde estiverem.
+- **Quantos cabem** (medido, um núcleo de uma máquina mais fraca que a do dono): 200 espalhados gastam 7% do tempo do servidor; 50 lutando no mesmo lugar, 33%.

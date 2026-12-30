@@ -4,13 +4,13 @@ import type { Brasao, Cargo, Papel, Saque } from "./tipos";
 // OS NÚMEROS DO SOCIAL. A tabela explicada está em SOCIAL.md.
 export const GRUPO_MAX = 5, CONVITE_S = 30, SORTEIO_S = 20, ANUNCIO_S = 1800, LONGE_TROCA = 6, LONGE_XP = 45, LONGE_LOCAL = 26;
 export const TROCA_VAGAS = 12, TROCA_PAUSA = 2, BANCA_VAGAS = 12, BANCA_TAXA = 500, BANCA_IMPOSTO = 0.05;
-export const GUILDA_NV = 40, GUILDA_OURO = 250000, GUILDA_NV_MAX = 10, DOA_MAX = 50, AMIGOS_MAX = 100, IGNORA_MAX = 100;
+export const GUILDA_NV = 10, GUILDA_OURO = 2500, GUILDA_NV_MAX = 10, DOA_MAX = 50, AMIGOS_MAX = 100, IGNORA_MAX = 100;
 
 export const PAPEL: Record<Papel, string> = { tanque: "Tanque", suporte: "Suporte", atacante: "Atacante" };
 export const PAPEL_DE: Record<ClassId, Papel> = { guerreiro: "tanque", paladino: "tanque", clerigo: "suporte", bardo: "suporte", mago: "atacante", cacador: "atacante", barbaro: "atacante", ladino: "atacante" };
 export const SAQUE: Record<Saque, [string, string]> = {
-  dado: ["Rodízio e dado", "O comum vai um pra cada, na vez. O raro pra cima, quem quer joga o dado."],
-  rodizio: ["Rodízio", "Um corpo pra cada, na vez."],
+  dado: ["Rodízio e dado", "O comum se divide, cada um com a sua sacolinha. O raro pra cima, quem pode usar joga o dado."],
+  rodizio: ["Rodízio", "Tudo se divide, cada um com a sua sacolinha."],
   livre: ["Livre", "Quem chegar primeiro pega."],
 };
 // quanto do XP do monstro vai pra CADA um. Junto rende mais no total (1 · 1,3 · 1,56 · 1,8 · 2) e muito mais por hora

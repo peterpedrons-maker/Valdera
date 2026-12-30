@@ -526,7 +526,7 @@ export class GolpesHeroi {
       const de = () => (this.hero.weapon === "wand" ? this.ponta() : this.mao("L"));
       fx.em(0.2, () => (V.zap([de(), alto(q[0], 0.85)], c, 0.3), V.impact(de(), false, c), this.acerta(q[0], c), this.treme(0.3)));
       fx.em(0.3, () => V.zap([de(), alto(q[0], 0.7)], "#ffffff", 0.16));
-      q.slice(1).forEach((t, i) => fx.em(0.2 + (i + 1) * 0.16, () => (V.zap([alto(q[i], 0.85), alto(t, 0.85)], c), this.acerta(t, c, 0.85, false))));
+      q.slice(1).forEach((t, i) => fx.em(0.2 + (i + 1) * (q.length > 3 ? 0.1 : 0.16), () => (V.zap([alto(q[i], 0.85), alto(t, 0.85)], c), this.acerta(t, c, 0.85, false))));
       for (let i = 0; i < 6; i++) fx.em(0.24 + i * 0.07, () => { const t = q[i % q.length], a = rnd() * 6.28; V.zap([alto(t, 0.1).add(v(cos(a) * 0.6, 0, sin(a) * 0.6)), alto(t, 0.9)], c, 0.12); });
       void me;
     },

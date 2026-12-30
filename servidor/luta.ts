@@ -8,7 +8,8 @@ import { QUESTS } from "../src/sim/data/people";
 import { ZONAS, acorda } from "../src/sim/data/lugares";
 import { mapaDe, type Mapa } from "../src/sim/data/passagens";
 import { Rng } from "../src/sim/rng";
-import { Arena, TileWorld, cheb, key as chaveDe, type Aliado, type Ev, type Mob } from "../src/sim/tiles";
+import { pedraDe } from "../src/sim/data/pedras";
+import { Arena, TileWorld, cheb, key as chaveDe, type Aliado, type Ev, type EstadoOutro, type Mob } from "../src/sim/tiles";
 import { bicho, corpo, jeito, passoBicho, soDados, vaiEv, type Jeito, type Quadro, type Quer } from "../src/sim/rede/foto";
 import { VISTA } from "../src/sim/rede/protocolo";
 import type { Chao } from "./chao";
@@ -17,20 +18,20 @@ import type { Tipo } from "./cerca";
 // A LUTA NO SERVIDOR. Uma Arena com o mundo inteiro dentro (mapas e masmorras com entrada no mapa), vinte passos por segundo. O jogo de cada um manda
 // só vontades: pisei ali, quero bater nesse, usei isto. Quem anda depressa demais, atravessa parede ou diz que acertou não tem como: a conta é daqui.
 export const PASSO_LUTA = 0.05;
-const FILA = 8, FORA_LEMBRA = 5 * 60e3, DORME = 90e3; // passos que se aceita receber adiantado; por quanto tempo quem caiu volta pro mesmo lugar
+const FILA = 8, DORME = 90e3; // passos que se aceita receber adiantado
 const V = () => ({ x: 0, y: 0, z: 0 }) as never;
 // o que os outros também veem. O resto é só de quem fez ou sofreu
+const DE_OUTRO = new Set<Ev["k"]>(["spell", "shot", "burst", "pulso", "anjo", "apoio"]); // o que os outros veem um jogador fazer
 const DE_TODOS = new Set<Ev["k"]>(["mark", "unmark", "golpe", "special", "slam", "bite", "mend", "cry", "morph", "phase", "boss", "summon", "nasce", "lider", "despawn", "apaga", "mecboss", "trap"]);
 interface Jog {
   id: string; W: TileWorld; ch: Character; andar: Andar; fila: [number, number][]; epoca: number; poe: Quadro["poe"] | null; onde: [number, number];
-  ve: Map<number, { v: number; p: string }>; eu: Record<string, string>; d: Record<string, string>; corpos: string; pontos: string; dT: number; golpes: number; terra: string; dorme: number; ev: Ev[]; quer: { q: Quer; ate: number }[];
+  ve: Map<number, { v: number; p: string }>; eu: Record<string, string>; d: Record<string, string>; corpos: string; pontos: string; dT: number; golpes: number; terra: string; dorme: number; ev: Ev[]; viu: Map<string, string>; quer: { q: Quer; ate: number }[];
 }
 export class Luta {
   A = new Arena(true);
   jog = new Map<string, Jog>();
   private rng = new Rng(Date.now() >>> 0);
   private jeitos = new Map<number, { s: string; j: Jeito; v: number }>();
-  private lembra = new Map<string, { onde: [number, number]; andar: Andar; ate: number }>();
   // de fora: quem é do grupo de quem, e como se reparte a experiência (a Central sabe)
   grupoDe: (id: string) => string[] = () => [];
   reparte: (id: string, xp: number, nv: number) => { id: string; xp: number }[] = (id, xp) => [{ id, xp }];
@@ -45,12 +46,13 @@ export class Luta {
   }
   entra(id: string, ch: Character): Jog {
     this.sai(id);
-    const l = this.lembra.get(id), mapa = (ch.d.mapa ?? "vale") as Mapa, onde: [number, number] = l && l.ate > Date.now() ? l.onde : acorda(mapa, ...([0, 9e3] as [number, number]));
-    const J: Jog = { id, ch, W: null!, andar: l?.andar ?? 0, fila: [], epoca: 1, poe: null, onde, ve: new Map(), eu: {}, d: {}, corpos: "", pontos: "", dT: 0, golpes: 0, terra: "", dorme: 0, ev: [], quer: [] }, m = this.chao.para(() => J.andar);
+    // no mesmo lugar em que saiu, não importa há quanto tempo. Só vai pra cidade quem nunca entrou, ou se fecharam o quadrado numa versão nova
+    const s = ch.d.onde, mapa = (ch.d.mapa ?? "vale") as Mapa, volta = s && !this.chao.para(() => s[2] as Andar).blocked(s[0], s[1]) ? s : null, onde: [number, number] = volta ? [volta[0], volta[1]] : acorda(mapa, ...([0, 9e3] as [number, number]));
+    const J: Jog = { id, ch, W: null!, andar: (volta?.[2] ?? 0) as Andar, fila: [], epoca: 1, poe: null, onde, ve: new Map(), eu: {}, d: {}, corpos: "", pontos: "", dT: 0, golpes: 0, terra: "", dorme: 0, ev: [], viu: new Map(), quer: [] }, m = this.chao.para(() => J.andar);
     const W = (J.W = new TileWorld(ch, m, this.rng, [], onde, V(), V, m.morador, this.A));
     W.eu = id, W.companheiro = (o) => this.grupoDe(id).includes(o.eu), W.guiado = () => this.anda(J), W.follow = false;
     W.reparte = (xp, nv) => { let meu = xp; for (const q of this.reparte(id, xp, nv)) if (q.id === id) meu = q.xp; else this.jog.get(q.id)?.ch.gainXp(q.xp); return meu; };
-    this.jog.set(id, J), this.lembra.delete(id);
+    this.jog.set(id, J);
     if (ch.d.hp <= 0) W.respawn(...acorda(mapa, ...onde)); // saiu do jogo caído: volta de pé na cidade
     J.onde = [W.me.x, W.me.z], (J.poe = [J.epoca, W.me.x, W.me.z, 0]);
     this.cochila(J);
@@ -61,10 +63,12 @@ export class Luta {
   private cochila(J: Jog) { (J.terra = this.terra(J)), (J.dorme = Date.now() + DORME), (J.fila = []), J.W.stop(), this.A.sai(J.W); }
   private desperta(J: Jog) { if (J.dorme) (J.dorme = 0), this.A.entra(J.W), J.W.poePe(J.W.me); }
   private terra(J: Jog) { const m = J.W.me, i = floorAt(m.x, m.z); return i >= 0 ? `${i}` : mapaDe(m.z); }
+  // quem está caído acorda na cidade
+  ondeParou(id: string) { const J = this.jog.get(id); if (J) J.ch.d.onde = J.W.me.dead ? undefined : [J.W.me.x, J.W.me.z, J.andar]; }
   sai(id: string) {
     const J = this.jog.get(id);
     if (!J) return;
-    if (!J.W.me.dead) this.lembra.set(id, { onde: [J.W.me.x, J.W.me.z], andar: J.andar, ate: Date.now() + FORA_LEMBRA });
+    this.ondeParou(id);
     J.ch.d.mapa = this.mapa(id)!;
     this.A.sai(J.W), this.jog.delete(id), this.grupos();
   }
@@ -95,7 +99,7 @@ export class Luta {
   quer(id: string, q: Quer) {
     const J = this.jog.get(id);
     if (!J || J.quer.length > 12) return;
-    if (q.k === "tudo") return this.desperta(J), J.ve.clear(), (J.eu = {}), (J.d = {}), (J.corpos = ""), (J.pontos = ""), (J.dT = 0), (J.ev = []), void (J.poe = [++J.epoca, J.W.me.x, J.W.me.z, 0]);
+    if (q.k === "tudo") return this.desperta(J), J.ve.clear(), J.viu.clear(), (J.eu = {}), (J.d = {}), (J.corpos = ""), (J.pontos = ""), (J.dT = 0), (J.ev = []), void (J.poe = [++J.epoca, J.W.me.x, J.W.me.z, 0]);
     if (J.dorme) return;
     J.quer.push({ q, ate: this.A.time + 1.2 });
   }
@@ -110,7 +114,7 @@ export class Luta {
       case "monta": if (chegando) return false; if (!W.montado) W.monta(); return true;
       case "apeia": W.apeia(); return true;
       case "amigo": W.amigo = q.id; return true;
-      case "pega": { if (chegando) return false; const c = this.A.corpses.find((k) => k.id === q.c); if (c && (!c.de || c.de.includes(J.id))) W.take(c, q.q); return true; }
+      case "pega": { if (chegando) return false; const c = this.A.corpses.find((k) => k.id === q.c); if (c) W.take(c, q.q); return true; } // take confere de quem é
       case "colhe": { if (chegando) return false; const p = q.corpo ? this.A.corpses.find((k) => k.id === q.p)?.couro : W.jaz.pontos.find((k) => k.id === q.p); if (!p || W.me.dead || W.chan?.ponto === p || cheb(p.x, p.z, W.me.x, W.me.z) > (p.of === "pesca" ? 3 : 2)) return true;
         const nao = W.jaz.impede(J.ch, p) ?? (W.combatT > 0 && this.A.mobs.some((m) => m.angry && m.dono === W && cheb(m.x, m.z, W.me.x, W.me.z) < 12) ? "Só fora de luta." : null);
         if (nao) return W.events.push({ k: "warn", text: nao }), true;
@@ -151,13 +155,15 @@ export class Luta {
       const l = J.W.events;
       J.W.events = [];
       for (const e of l) {
-        if (e.k === "swing" || e.k === "spell") J.golpes++;
+        if (e.k === "swing") J.golpes++; // habilidade vai inteira, logo abaixo
         if (e.k === "die") this.perdeu.set(J.id, e.loss);
-        if (e.k === "home") J.W.moveTo(1, 466);
+        if (e.k === "home") J.W.moveTo(...pedraDe(J.ch.d.lar).volta);
         if (e.k === "kill") this.missao(J, e.mob), this.matou(J.id);
         const v = vaiEv(e);
         J.ev.push(v);
         if (DE_TODOS.has(e.k)) { const [x, z] = this.lugar(e, m); for (const o of this.jog.values()) if (o !== J && cheb(o.W.me.x, o.W.me.z, x, z) <= VISTA) o.ev.push(v); }
+        // o que se faz os outros também veem
+        if (DE_OUTRO.has(e.k)) for (const o of this.jog.values()) if (o !== J && !o.dorme && cheb(o.W.me.x, o.W.me.z, m.x, m.z) <= VISTA && !(e.k === "apoio" && (!e.em || e.em === o.id))) o.ev.push({ k: "deoutro", de: J.id, e: structuredClone(v) });
       }
     }
   }
@@ -167,15 +173,18 @@ export class Luta {
   }
   // abate conta pra missão de todo mundo do grupo que está por perto
   private missao(J: Jog, m: Mob) {
+    // no chefe, a façanha é de todo mundo que lutou, mesmo sem grupo
+    if (m.sim.tpl.boss) for (const W of new Set([J.W, ...this.A.participou(m)])) { const f = (W.ch.d.feitos ??= { a: 0, c: 0 }); f.c++; }
     for (const id of new Set([J.id, ...this.grupoDe(J.id)])) {
       const o = this.jog.get(id);
       if (!o || cheb(o.W.me.x, o.W.me.z, m.x, m.z) > VISTA) continue;
+      (o.ch.d.feitos ??= { a: 0, c: 0 }).a++;
       for (const q of QUESTS) { const s = o.ch.d.quests?.[q.id]; if (s && !s.done && q.monster === m.sim.tpl.id && s.n < q.n) s.n++; }
     }
   }
   // ------------------------------------------------------------------ o que cada um fica sabendo
   quadros(): Map<string, Quadro> {
-    const out = new Map<string, Quadro>(), perto = new Set<Mob>(), l = [...this.jog.values()];
+    const out = new Map<string, Quadro>(), perto = new Set<Mob>(), l = [...this.jog.values()], estados = new Map<string, { s: string; e: EstadoOutro }>();
     const vistos = l.map((J) => J.dorme ? [] : this.A.mobs.filter((m) => cheb(m.x, m.z, J.W.me.x, J.W.me.z) <= VISTA && (perto.add(m), true)));
     for (const m of perto) { const j = jeito(m), s = JSON.stringify(j), a = this.jeitos.get(m.id); if (!a || a.s !== s) this.jeitos.set(m.id, { s, j, v: (a?.v ?? 0) + 1 }); }
     if (this.jeitos.size > 6000) { const vivos = new Set(this.A.mobs.map((m) => m.id)); for (const k of this.jeitos.keys()) if (!vivos.has(k)) this.jeitos.delete(k); }
@@ -193,11 +202,18 @@ export class Luta {
       if (chega.length) q.chega = chega;
       if (p.length) q.p = p;
       if (some.length) q.some = some;
+      if (!J.dorme) for (const o of l) if (o !== J) {
+        const ve = !o.dorme && cheb(o.W.me.x, o.W.me.z, J.W.me.x, J.W.me.z) <= VISTA, a = J.viu.get(o.id);
+        if (!ve) { if (a !== undefined) J.viu.delete(o.id), J.ev.push({ k: "deoutro", de: o.id, estado: null }); continue; }
+        const e = estados.get(o.id) ?? (estados.set(o.id, this.estado(o)), estados.get(o.id)!);
+        if (a !== e.s) J.viu.set(o.id, e.s), J.ev.push({ k: "deoutro", de: o.id, estado: e.e });
+      }
+      for (const k of J.viu.keys()) if (!this.jog.has(k)) J.viu.delete(k), J.ev.push({ k: "deoutro", de: k, estado: null });
       if (J.ev.length) (q.ev = J.ev), (J.ev = []);
       const ch = J.ch.takeEvents().filter((e) => e.type !== "xp");
       if (ch.length) q.ch = ch;
       if (J.poe) (q.poe = J.poe), (J.poe = null);
-      const corpos = this.A.corpses.filter((c) => cheb(c.x, c.z, J.W.me.x, J.W.me.z) <= VISTA).map((c) => corpo(c, J.id)), sc = JSON.stringify(corpos);
+      const corpos = this.A.corpses.filter((c) => cheb(c.x, c.z, J.W.me.x, J.W.me.z) <= VISTA).map((c) => corpo(c, J.id, (id) => this.jog.get(id)?.ch.d.name)), sc = JSON.stringify(corpos);
       if (sc !== J.corpos) (J.corpos = sc), (q.corpos = corpos);
       if (!J.dorme) { const pt = this.A.jaz.pontos.filter((p) => cheb(p.x, p.z, J.W.me.x, J.W.me.z) <= 42).map((p): PontoVisto => [p.id, p.reg, p.x, p.z, p.resta, p.seed]), sp = JSON.stringify(pt); if (sp !== J.pontos) (J.pontos = sp), (q.pontos = pt); }
       const eu = this.muda(J.eu, this.eu(J)); if (eu) q.eu = eu;
@@ -216,6 +232,16 @@ export class Luta {
     let o: Record<string, unknown> | null = null;
     for (const [k, v] of Object.entries(novo)) { const s = JSON.stringify(v) ?? "null"; if (velho[k] !== s) (velho[k] = s), ((o ??= {})[k] = v ?? null); }
     return o;
+  }
+  // o que está ligado em alguém, pra quem olha de fora. `s` muda só quando algo liga, desliga ou é fincado: o tempo correndo não conta
+  private estado(J: Jog): { s: string; e: EstadoOutro } {
+    const W = J.W, e: EstadoOutro = { b: W.me.dead ? [] : [...new Set(W.buffs.map((b) => b.id))], props: W.props.map((p) => ({ id: p.id, kind: p.kind, x: p.x, z: p.z, t: Math.round(p.t * 10) / 10, age: Math.round(p.age * 10) / 10 })) };
+    if (W.cancao) e.can = W.cancao;
+    if (W.combatT > 0) e.luta = 1;
+    if (W.escondido) e.some = 1;
+    if (W.chan && !W.chan.ponto) e.chan = W.chan.id;
+    if (J.ch.d.cls === "barbaro") e.furia = Math.round(W.mec.n / 20) * 20;
+    return { s: JSON.stringify({ ...e, props: e.props.map((p) => p.id) }), e };
   }
   private eu(J: Jog): Record<string, unknown> {
     const W = J.W, r = (n: number) => Math.round(n * 10) / 10, v = W.mecBoss, s = W.spotAt(W.me.x, W.me.z);

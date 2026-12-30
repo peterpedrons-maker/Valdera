@@ -120,6 +120,22 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
       c.fill();
       c.stroke();
     }
+    // o grupo aparece sempre: longe, fica preso na beirada, mostrando pra que lado está
+    for (const m of hud.grupo) {
+      if (!m.aqui) continue;
+      let x = (m.x - ox) * k - S / 2, y = (m.z - oz) * k - S / 2;
+      const r = Math.hypot(x, y), R = S / 2 - 15, longe = r > R;
+      if (longe) (x *= R / r), (y *= R / r);
+      c.save();
+      c.translate(x + S / 2, y + S / 2);
+      c.beginPath();
+      if (longe) c.rotate(Math.atan2(y, x)), c.moveTo(12, 0), c.lineTo(-6, -9), c.lineTo(-2, 0), c.lineTo(-6, 9), c.closePath();
+      else c.arc(0, 0, 7.5, 0, 7);
+      c.fillStyle = "#4aa8ff", (c.lineWidth = 3), c.fill(), c.stroke();
+      if (!longe) (c.font = "800 19px 'Alegreya Sans', sans-serif"), (c.lineWidth = 5), c.strokeText(m.nome, 0, -18), (c.fillStyle = "#cfe6ff"), c.fillText(m.nome, 0, -18);
+      c.restore();
+    }
+    c.lineWidth = 2;
     // você: seta pro lado que está olhando
     c.save();
     c.translate(S / 2, S / 2);

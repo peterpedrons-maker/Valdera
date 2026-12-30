@@ -67,6 +67,8 @@ export class Banco {
   chave(resumo: string) { return (this.db.prepare("SELECT conta FROM chaves WHERE resumo = ? AND ate > ?").get(resumo, Date.now()) as { conta: string } | undefined)?.conta; }
   tiraChave(resumo: string) { this.db.prepare("DELETE FROM chaves WHERE resumo = ?").run(resumo); }
   bonecos(conta: string) { return this.db.prepare("SELECT id, conta, nome, cls, nv, rev, dados FROM bonecos WHERE conta = ? AND apagado IS NULL ORDER BY nv DESC, nome").all(conta) as unknown as LinhaBoneco[]; }
+  // todo mundo que joga, pro ranking. Conta bloqueada fica de fora
+  todos() { return this.db.prepare("SELECT b.id, b.dados FROM bonecos b JOIN contas c ON c.id = b.conta WHERE b.apagado IS NULL AND c.bloqueada IS NULL").all() as { id: string; dados: string }[]; }
   boneco(id: string, conta: string) { return this.db.prepare("SELECT id, conta, nome, cls, nv, rev, dados FROM bonecos WHERE id = ? AND conta = ? AND apagado IS NULL").get(id, conta) as LinhaBoneco | undefined; }
   criaBoneco(id: string, conta: string, chave: string, d: CharacterData) { return this.db.prepare("INSERT OR IGNORE INTO bonecos (id, conta, nome, chave, cls, nv, rev, dados) VALUES (?, ?, ?, ?, ?, ?, 1, ?)").run(id, conta, d.name, chave, d.cls, d.level, JSON.stringify(d)).changes === 1; }
   // apagar guarda a linha (dá pra devolver a quem se arrepender) e solta o nome

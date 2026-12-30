@@ -19,6 +19,9 @@ export const SENHA_MIN = 8, SENHA_MAX = 128, MSG_MAX = 96 * 1024;
 export interface Boneco { id: string; nome: string; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; mapa: string }
 // o que se vê de quem está por perto: chega uma vez, quando entra na vista
 export interface Perto { id: string; nome: string; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; guilda: { nome: string; sigla: string; brasao: Brasao } | null; banca: string | null; x: number; z: number; lado: number; montaria: string | null }
+// quem é quem no servidor: a lista já vem do maior nível pro menor (a: inimigos, c: chefes, pct: quanto falta do nível)
+export interface LinhaRank { id: string; nome: string; cls: ClassId; ap?: Aparencia; nv: number; pct: number; sigla: string | null; a: number; c: number; on: boolean }
+export interface Ranking { em: number; gente: LinhaRank[]; guildas: { nome: string; sigla: string; brasao: Brasao; nv: number; xp: number; membros: number }[] }
 export type Passo = [id: string, x: number, z: number, lado: number, anda: 0 | 1, vida: number, golpe: number]; // vida em 0 a 100
 
 export type DoJogo =
@@ -31,7 +34,7 @@ export type DoJogo =
   | { t: "pisa"; e: number; l: [number, number][] } | { t: "quer"; q: Quer } // a luta: por onde pisei e o que quero (servidor/luta.ts)
   | { t: "faz"; n: number; a: string; args: unknown[] } // loja, mochila, ofício, missão (acoes.ts); volta `feito` com o mesmo número
   | { t: "guarda"; rev: number; d: CharacterData } // só nas provas do servidor (ensaio)
-  | { t: "social"; p: Pedido } | { t: "barraca.ve"; id: string }
+  | { t: "social"; p: Pedido } | { t: "barraca.ve"; id: string } | { t: "ranking" }
   | { t: "ping"; n: number };
 
 export type DoServidor =
@@ -43,6 +46,8 @@ export type DoServidor =
   | { t: "rev"; rev: number }
   | { t: "chega"; gente: Perto[] } | { t: "some"; ids: string[] } | { t: "passos"; l: Passo[] }
   | { t: "q"; q: Quadro } | { t: "feito"; n: number; r: Resposta }
+  | { t: "grupo"; l: { id: string; x: number; z: number; mapa: string; lugar: string; hp: number; hpMax: number; mp: number; mpMax: number }[] } // os companheiros, de segundo em segundo
+  | { t: "ranking"; r: Ranking }
   | { t: "volta"; x: number; z: number } // andou mais do que dava: fica onde o servidor diz
   | { t: "aviso"; a: Aviso } | { t: "visao"; v: Visao } | { t: "barraca"; b: Banca | null }
   | { t: "pong"; n: number };
@@ -81,7 +86,7 @@ const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {
   ando: (m) => txt(m.mapa, 24) && num(m.x, -4000, 4000) && num(m.z, -4000, 4000) && num(m.lado, -100, 100) && bool(m.anda) && num(m.golpe, 0, 1e9) && (m.montaria === null || txt(m.montaria, 40)) && txt(m.lugar, 60) && bool(m.cidade) && num(m.hp, 0, 1e7) && num(m.mp, 0, 1e7),
   pisa: (m) => num(m.e, 0, 1e12) && Array.isArray(m.l) && m.l.length <= 8 && m.l.every((q) => Array.isArray(q) && q.length === 2 && cel(q[0]) && cel(q[1])), quer: (m) => obj(m.q) && typeof m.q.k === "string" && tem(QUER, m.q.k) && !Object.values(m.q).some(magico) && QUER[m.q.k as Quer["k"]](m.q),
   faz: (m) => num(m.n, 0, 1e12) && txt(m.a, 24) && Array.isArray(m.args) && m.args.length <= 6 && m.args.every((q) => !magico(q) && (q === null || ["string", "number", "boolean"].includes(typeof q))),
-  guarda: (m) => num(m.rev, 0, 1e12) && obj(m.d), social: (m) => pedidoVale(m.p), "barraca.ve": (m) => id(m.id), ping: (m) => num(m.n, 0, 1e12),
+  guarda: (m) => num(m.rev, 0, 1e12) && obj(m.d), social: (m) => pedidoVale(m.p), "barraca.ve": (m) => id(m.id), ranking: () => true, ping: (m) => num(m.n, 0, 1e12),
 };
 export function leDoJogo(cru: string): DoJogo | null {
   if (cru.length > MSG_MAX) return null;

@@ -3,8 +3,10 @@ import { Character, newCharacter, type CharacterData } from "../src/sim/characte
 import { INV_H, INV_W } from "../src/sim/inventory";
 import { tpl } from "../src/sim/data/items";
 import { BONECOS_MAX, NOME, VEL_MAX, VISTA, fichaVista, type Boneco, type DoServidor, type Passo, type Perto } from "../src/sim/rede/protocolo";
+import type { LinhaRank, Ranking } from "../src/sim/rede/protocolo";
 import { Central } from "../src/sim/social/central";
-import { PAPEL_DE } from "../src/sim/social/regras";
+import { PAPEL_DE, nivelGuilda } from "../src/sim/social/regras";
+import { xpToNext } from "../src/sim/progression";
 import type { Ficha, Pedido } from "../src/sim/social/tipos";
 import type { ClassId } from "../src/sim/types";
 import { fazAcao, type Resposta } from "../src/sim/acoes";
@@ -27,7 +29,7 @@ export class Mundo {
   dentro = new Map<string, Dentro>();
   C: Central;
   private casas = new Map<string, Set<Dentro>>();
-  private socialSalvo = -1;
+  private socialSalvo = -1; private grupoT = 0;
   private grupoV = -1;
   private pressa = false; // trocou, vendeu ou comprou: vai pro disco já, os dois lados juntos. Servidor que cai logo depois não desfaz negócio fechado
   L: Luta | null = null;
@@ -105,7 +107,7 @@ export class Mundo {
     this.dentro.set(id, e);
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
     this.C.entra(f, { d, uid: () => ch.uid() }), (e.f = this.C.contas.get(id)!.f);
-    if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); J.W.sorteia = (it) => this.C.sorteia(id, it); this.situa(e); }
+    if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); (J.W.sorteia = (it) => this.C.sorteia(id, it)), (J.W.sorteiaEntre = (l, it) => this.C.sorteiaEntre(l, it)), (J.W.livre = () => this.C.saqueDe(id) === "livre"); this.situa(e); }
     if (this.b.donos().has(conta)) { const l = this.b.alertas(true); if (l.length) this.diz(e, `${l.length === 1 ? "Há um aviso novo" : `Há ${l.length} avisos novos`} da cerca. O último: ${frase(l[0])} Escreva /avisos pra ver.`); }
     return null;
   }
@@ -154,7 +156,7 @@ export class Mundo {
   quer(id: string, q: Quer) { this.L?.quer(id, q); }
   faz(id: string, a: string, args: unknown[]): Resposta {
     const e = this.dentro.get(id), J = this.L?.jog.get(id); if (!e || !J) return { ok: false, reason: "" };
-    const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6) }, a, args);
+    const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an, anda]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6 + (anda ?? 0)) }, a, args);
     // a ficha de verdade vai antes da resposta: quando o jogo mostra "+7", a espada na mão já é +7
     this.L!.refaz(id), (e.sujo = true), e.linha.manda({ t: "q", q: this.L!.ficha(id) });
     // recusa sem explicação é a de quem pede o que a tela não mostra; e loja de longe, só com a janela aberta à força
@@ -178,6 +180,14 @@ export class Mundo {
       if (this.grupoV !== this.C.versao) (this.grupoV = this.C.versao), this.L.grupos();
       for (const [id, q] of this.L.quadros()) this.dentro.get(id)?.linha.manda({ t: "q", q });
     }
+    // onde estão os do grupo, mesmo do outro lado do mundo
+    if (agora - this.grupoT >= 1000 || agora < this.grupoT) {
+      this.grupoT = agora;
+      for (const e of this.dentro.values()) {
+        const l = (this.C.grupoDe(e.id)?.membros ?? []).flatMap((id) => { const f = id !== e.id && this.dentro.get(id)?.f; return f ? [{ id, x: Math.round(f.x), z: Math.round(f.z), mapa: f.mapa, lugar: f.lugar, hp: f.hp, hpMax: f.hpMax, mp: f.mp, mpMax: f.mpMax }] : []; });
+        if (l.length) e.linha.manda({ t: "grupo", l });
+      }
+    }
     const cara = new Map<Dentro, string>(), de = (o: Dentro) => { let c = cara.get(o); if (!c) cara.set(o, (c = this.aparencia(o))); return c; };
     for (const e of this.dentro.values()) {
       if (e.foi) {
@@ -197,6 +207,21 @@ export class Mundo {
   }
   // o balcão de alguém, pra quem está perto o bastante pra ver. O livro de vendas é só do dono
   balcao(id: string, de: string) { const e = this.dentro.get(id), b = this.C.bancas.get(de); if (e) e.linha.manda({ t: "barraca", b: b && e.ve.has(de) ? { ...b, vendeu: 0, livro: [] } : null }); }
+  // o ranking se refaz no máximo a cada meio minuto: quem está dentro conta com a ficha de agora, os outros com a que está guardada
+  private rank: Ranking | null = null;
+  ranking(id: string, agora = Date.now()) {
+    if (!this.rank || agora - this.rank.em > 30e3 || agora < this.rank.em) {
+      const l = this.b.todos().flatMap((q): LinhaRank[] => {
+        const e = this.dentro.get(q.id); let d: CharacterData; try { d = e?.ch.d ?? (JSON.parse(q.dados) as CharacterData); } catch { return []; }
+        const need = xpToNext(d.level); return [{ id: q.id, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, pct: Number.isFinite(need) ? Math.min(99.9, Math.round((1000 * d.xp) / need) / 10) : 0, sigla: this.C.guildaDe(q.id)?.sigla ?? null, a: d.feitos?.a ?? 0, c: d.feitos?.c ?? 0, on: !!e }];
+      }).sort((p, q) => q.nv - p.nv || q.pct - p.pct || p.nome.localeCompare(q.nome));
+      // os 100 primeiros de cada lista (e de cada classe), numa só
+      const vai = new Set<LinhaRank>([l, [...l].sort((p, q) => q.a - p.a), [...l].sort((p, q) => q.c - p.c)].flatMap((k) => k.slice(0, 100))), por = new Map<string, number>();
+      for (const q of l) { const n = (por.get(q.cls) ?? 0) + 1; por.set(q.cls, n); if (n <= 20) vai.add(q); }
+      this.rank = { em: agora, gente: l.filter((q) => vai.has(q)), guildas: [...this.C.guildas.values()].sort((p, q) => q.xp - p.xp || q.membros.length - p.membros.length).slice(0, 50).map((g) => ({ nome: g.nome, sigla: g.sigla, brasao: g.brasao, nv: nivelGuilda(g.xp)[0], xp: g.xp, membros: g.membros.length })) };
+    }
+    this.dentro.get(id)?.linha.manda({ t: "ranking", r: this.rank });
+  }
   social(id: string, p: Pedido) {
     if (p.t === "fala" && p.texto.startsWith("/") && this.comando(id, p.texto)) return;
     if (p.t !== "troca.confirma" && p.t !== "barraca.compra") return void this.C.pede(id, p);
@@ -220,7 +245,7 @@ export class Mundo {
   }
   // grava tudo o que mudou de uma vez: numa troca, os dois lados vão pro disco juntos
   salva() {
-    if (this.L) for (const e of this.dentro.values()) (e.sujo = true), (e.ch.d.mapa = this.L.mapa(e.id) ?? e.ch.d.mapa); // com a luta aqui, vida e experiência mudam o tempo todo
+    if (this.L) for (const e of this.dentro.values()) (e.sujo = true), (e.ch.d.mapa = this.L.mapa(e.id) ?? e.ch.d.mapa), this.L.ondeParou(e.id); // com a luta aqui, vida e experiência mudam o tempo todo
     const l = [...this.dentro.values()].filter((e) => e.sujo), so = this.socialSalvo !== this.C.versao;
     if (!l.length && !so) return 0;
     this.b.junto(() => { for (const e of l) this.b.salva(e.id, e.rev, { ...e.ch.d, inv: this.C.comBanca(e.id, e.ch.d.inv) }); if (so) this.b.salvaSocial(this.C.guarda()); });

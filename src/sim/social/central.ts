@@ -377,15 +377,22 @@ export class Central {
     const g = this.grupoDe(quem);
     if (!g || g.saque !== "dado") return false;
     const entre = g.membros.filter((m) => m === quem || this.perto(quem, m, LONGE_XP));
+    return this.sorteiaEntre(entre, item);
+  }
+  // só joga o dado quem pode usar a peça; os outros nem recebem a pergunta. Se ela não serve pra ninguém dali, todos podem (é pra vender)
+  sorteiaEntre(entre: string[], item: ItemInstance): boolean {
+    entre = entre.filter((m) => this.contas.has(m));
     if (entre.length < 2) return false;
-    this.sorteios.push({ id: this.seq++, item, ate: this.agora + SORTEIO_S * 1000, total: SORTEIO_S, votos: {}, entre });
-    for (const m of entre) this.avisa(m, { t: "toque", som: "dado" });
+    const t = ITEM_TPL[item.tpl], serve = entre.filter((m) => !t.classes || t.classes.includes(this.f(m)!.cls)), pode = serve.length ? serve : entre;
+    this.sorteios.push({ id: this.seq++, item, ate: this.agora + SORTEIO_S * 1000, total: SORTEIO_S, votos: Object.fromEntries(entre.filter((m) => !pode.includes(m)).map((m) => [m, "passa" as const])), entre });
+    for (const m of entre) pode.includes(m) ? this.avisa(m, { t: "toque", som: "dado" }) : this.avisa(m, { t: "texto", canal: "sistema", texto: `${t.name} foi pro dado, mas a sua classe não usa.` });
     this.muda();
     return true;
   }
+  saqueDe(quem: string) { return this.grupoDe(quem)?.saque ?? null; }
   private resolve(s: Sorteio) {
     this.sorteios = this.sorteios.filter((q) => q !== s);
-    const nome = ITEM_TPL[s.item.tpl].name, todos = (texto: string) => { for (const m of s.entre) this.avisa(m, { t: "texto", canal: "grupo", texto }); };
+    const nome = ITEM_TPL[s.item.tpl].name, todos = (texto: string) => { for (const m of s.entre) this.avisa(m, { t: "texto", canal: "sistema", texto }); };
     const quer = s.entre.filter((m) => s.votos[m] === "quer" && this.f(m)?.online), l = quer.map((id) => ({ id, n: 1 + Math.floor(this.dado() * 100), d: this.dado() })).sort((a, b) => b.n - a.n || b.d - a.d);
     if (l.length) todos(`${nome}: ${l.map((q) => `${this.nome(q.id)} tirou ${q.n}`).join(", ")}.`);
     // mochila cheia: passa pro seguinte, e ninguém perde a peça calado. Se ninguém quis, vai pra quem tiver espaço, na ordem

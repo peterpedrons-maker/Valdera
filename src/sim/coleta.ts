@@ -168,7 +168,8 @@ export class Jazidas {
       let k = this.rng.next() * l.reduce((s, q) => s + q.peso, 0);
       id = (l.find((q) => q.peso && (k -= q.peso) <= 0) ?? l[0]).id;
     }
-    const n = achado ? 1 : this.rng.chance(0.25 + lv * 0.004) ? 2 : 1, pos = poeSaco(ch, id, n);
+    // um corpo dá um corte só (o veio dá de 2 a 4): por isso cada corte tira de 2 a 4 couros e ensina o dobro. Assim uma fera rende o mesmo que um veio
+    const n = achado ? 1 : (p.of === "couro" ? this.rng.int(2, 4) : 1) + (this.rng.chance(0.25 + lv * 0.004) ? 1 : 0), pos = poeSaco(ch, id, n);
     const fim = --p.resta <= 0, bau = p.of === "pesca" && this.rng.chance(CHANCE_BAU) ? this.rng.int(...BAU[p.tier]) : 0;
     if (p.corpo) p.corpo.pele = p.resta;
     else if (fim) {
@@ -178,6 +179,6 @@ export class Jazidas {
     }
     const xp = pos ? xpColeta(ch.d.level, p.tier, achado) : 0;
     ch.gainXp(xp);
-    return { id, xp, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1)), cheio: !pos, fim, bau };
+    return { id, xp, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1) * (p.of === "couro" ? 2 : 1)), cheio: !pos, fim, bau };
   }
 }

@@ -10,7 +10,7 @@ import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
-import { SKILL, classSkills, TRAIN_NAME, skillMp, type PathId } from "../sim/data/skills";
+import { PATHS, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
@@ -44,9 +44,13 @@ import { Critters } from "./critters";
 import { trajeDe } from "./aparencia";
 import { nomeClasse } from "../sim/data/aparencia";
 import { HERO_SCALE, Hero } from "./hero";
+import { Arremessos, encena } from "./arremessos";
+import { Sacolinhas } from "./sacolinhas";
+import { PedraRetorno } from "./pedra-retorno";
+import { PEDRAS, pedraDe, temPedra } from "../sim/data/pedras";
 import { PARES, WEAPON_INFO } from "./rig";
 import { Shots } from "./shots";
-import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
+import { GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
 import { lendaDe, type CraftResult } from "@/sim/craft";
 import { loadVault, saveVault, type Vault } from "@/sim/vault";
@@ -95,7 +99,7 @@ const FOV = 9; // teleobjetiva de longe: quase sem perspectiva, como um mapa de 
 const SUN_OFFSET = new THREE.Vector3(15, 17, 9);
 const CAVE_SUN = new THREE.Vector3(7, 20, 9); // na caverna é só um claro fraco de cima, pra dar volume
 // ponteiro do mouse: diz o que o clique vai fazer
-const CURSOR = { walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, outro: `url(${conversa}) 6 34, pointer`, npc: `url(${conversa}) 6 34, pointer`, ponto: `url(${coleta}) 6 6, pointer`, stairs: `url(${escada}) 20 34, pointer` };
+const CURSOR = { walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, outro: `url(${conversa}) 6 34, pointer`, npc: `url(${conversa}) 6 34, pointer`, ponto: `url(${coleta}) 6 6, pointer`, pedra: `url(${conversa}) 6 34, pointer`, stairs: `url(${escada}) 20 34, pointer` };
 const DAY = 14 * 60; // segundos de um dia inteiro
 
 export interface LogLine {
@@ -139,6 +143,7 @@ export interface Hud {
   comida: { id: string; t: number } | null; // prato que ainda faz efeito
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
+  grupo: { id: string; nome: string; x: number; z: number; mapa: string; aqui: boolean }[]; // os companheiros, estejam onde estiverem (aqui: no mesmo mapa ou andar que você)
   dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" | "outro" | "grupo" | OficioId }[];
   target: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
   mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
@@ -193,7 +198,7 @@ const NA_HORA = new Set("equipa tira move arruma atributo sobe caminho barra tro
 type Volta = (r: CraftResult) => void;
 const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada".split(" "));
 
-type Alvo = "mob" | "npc" | "corpse" | "ponto" | "outro";
+type Alvo = "mob" | "npc" | "corpse" | "ponto" | "outro" | "pedra";
 const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
 // de que cor o chão quebra, conforme o que se pisa ali
 const CHAO = { capim: "capim", terra: "terra", pedra: "pedra", madeira: "madeira", agua: "terra", folhas: "capim", palha: "areia" } as const;
@@ -241,6 +246,9 @@ export class Game {
   private ground!: Ground;
   private golpes!: GolpesFx;
   private cena!: GolpesHeroi;
+  private voam!: Arremessos;
+  private sacos!: Sacolinhas;
+  private pedra!: PedraRetorno;
   private chanId = "";
   private shake = 0; // tremor da câmera nas pancadas de chefe
   private pos = new THREE.Vector3();
@@ -374,7 +382,7 @@ export class Game {
       const p = !inCave(x) && passagem(x, z);
       return p ? { to: p.to, dir: "up" as const, floor: ANDAR[p.map] } : stairs.get(`${x},${z}`) ?? null;
     };
-    const chao: TileMap = { blocked, portal, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, sorte = new Rng(Date.now() >>> 0), V3 = () => new THREE.Vector3(), morador = (x: number, z: number) => this.npcs.occupies(x, z, this.casas.andar);
+    const chao: TileMap = { blocked, portal, casa: (x, z) => !!casaEm(x, z), passa: (a, b, c, d) => passa(this.casas.andar, a, b, c, d) }, sorte = new Rng(Date.now() >>> 0), V3 = () => new THREE.Vector3(), morador = (x: number, z: number) => temPedra(x, z) || this.npcs.occupies(x, z, this.casas.andar);
     if (this.linha && !this.linha.l.ensaio) {
       const l = this.linha.l, W = (this.espelho = new Espelho(this.ch, chao, sorte, TEMPLE, this.pos, V3, morador, { pisa: (e, q) => l.manda({ t: "pisa", e, l: q }), quer: (q) => l.manda({ t: "quer", q }) }));
       (W.saltou = () => (this.setFloor(floorAt(this.world.me.x, this.world.me.z)), (this.fade = 1))), (this.world = W);
@@ -392,6 +400,8 @@ export class Game {
     this.golpes.lotado = () => this.avisos.tem;
     this.aquecer.add(this.avisos.molde());
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
+    (this.sacos = new Sacolinhas(this.scene, this.vfx)), (this.pedra = new PedraRetorno(this.scene, this.vfx));
+    this.voam = new Arremessos(this.scene, this.vfx, this.hero, this.pos);
     this.cena.aquece(this.ch.d.cls);
     daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon], this.hero.weapon);
     this.shots.aquece(this.ch.d.cls);
@@ -401,7 +411,7 @@ export class Game {
     this.social = new Social({
       linha: this.linha, poe: (x, z) => this.world.moveTo(Math.round(x), Math.round(z)), livre: (x, z) => !this.world.map.blocked(x, z),
       me: () => { const m = this.world.me; return { x: m.pos.x, z: m.pos.z, facing: m.facing, t: m.t, montaria: this.world.montado?.id ?? null, bate: this.hero.busy && this.world.combatT > 0 }; },
-      ch: this.ch, W: this.world, cena: this.scene, overlay: this.overlay, prova: () => this.prova,
+      ch: this.ch, W: this.world, cena: this.scene, vfx: this.vfx, golpes: this.golpes, overlay: this.overlay, prova: () => this.prova,
       onde: () => ({ mapa: this.prova ? "prova" : this.cave ? "masmorra" : this.region, lugar: this.area, cidade: this.prova || (!this.cave && this.npcs.spots().filter((n) => Math.abs(n.x - this.world.me.x) < 30 && Math.abs(n.z - this.world.me.z) < 30).length >= 3) }),
       diz: (t, c, k, de) => this.say(t, c, k, de), anuncia: (t) => this.anuncia(t), warn: (t) => this.warn(t), bolsa: () => this.version++, bolha: (text) => void (this.bubble = { text, t: 4.5 }),
     });
@@ -556,10 +566,13 @@ export class Game {
   raise(id: string) {
     this.age("sobe", [id], (r) => r.ok && sfx.treino());
   }
+  refazHabilidades() {
+    this.age("refazer", [], (r) => (r.ok ? (sfx.treino(), this.show("Habilidades refeitas", "Todos os pontos voltaram. Escolha o caminho de novo")) : r.reason && this.warn(r.reason)));
+  }
   choosePath(p: PathId) {
     this.age("caminho", [p], (r) => {
       if (!r.ok) return;
-      this.show(p === "lamina" ? "Caminho da Lâmina" : "Caminho da Fortaleza", "Sua escolha está feita");
+      this.show(PATHS[this.ch.d.cls]?.find((q) => q.id === p)?.name ?? "Caminho escolhido", "Sua escolha está feita");
       this.vfx.pillar(this.pos.clone(), p === "lamina" ? "#8fd0ff" : "#ffc070", 1.2, 0.9);
       vinheta("nivel");
       this.save();
@@ -584,7 +597,12 @@ export class Game {
     for (const m of this.world.mobs) if (cheb(m.x, m.z, me.x, me.z) < 16 && !m.sim.hide && m.sim.state !== "dead") test(m.pos.x, m.pos.z, 1.3, 0.62, "mob", m.id);
     for (const n of this.npcs.spots()) if (this.mesmaCasa(n) && Math.abs(n.x - me.x) < 16 && Math.abs(n.z - me.z) < 14) test(n.x, n.z, 1.9, 0.45, "npc", n.id, 0, n.andar * PE_DIREITO);
     for (const o of this.social.outros) test(o.x, o.z, 1.8, 0.42, "outro", o.id, 0.15);
-    for (const c of this.world.corpses) if (c.gold || c.items.length || this.world.daCouro(c)) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
+    for (const c of this.world.corpses) {
+      const s = this.sacos.onde(c.id);
+      if (s) test(s.x, s.z, 0.75, 0.5, "corpse", c.id, 0.1);
+      if (c.gold || c.items.length || (!c.dono && this.world.daCouro(c))) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
+    }
+    if (this.pedra.perto) test(this.pedra.perto.x, this.pedra.perto.z, 3, 0.7, "pedra", this.pedra.perto.id, 0.1);
     if (!this.casas.dentro) for (const q of this.world.jaz.pontos) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.z - me.z) < 14) test(q.x, q.z, ALTURA[q.of], q.of === "lenhador" ? 0.6 : 0.68, "ponto", q.id, 0.12);
     const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
     const chao = (alt: number): [number, number] => {
@@ -631,9 +649,11 @@ export class Game {
     if (hit?.kind === "mob") return w.attack(w.mobs.find((m) => m.id === hit.id) ?? null);
     if (hit?.kind === "corpse") {
       const c = w.corpses.find((c) => c.id === hit.id)!;
+      if (!c.gold && !c.items.length && c.dono) return this.warn(`Esta sacolinha é de ${c.dono}, que causou mais dano.`);
       return c.gold || c.items.length || !c.couro ? w.openCorpse(c) : w.coleta(c.couro);
     }
     if (hit?.kind === "npc") return this.approach(hit.id as string);
+    if (hit?.kind === "pedra") return this.vaiMarcar(hit.id as string);
     this.talk = null;
     if (hit?.kind === "outro") return this.social.escolhe(hit.id as string);
     this.social.escolhe(null);
@@ -642,6 +662,20 @@ export class Game {
     const c = this.casaSob(px, py);
     if (c) return this.vaiPara(c.porta, frente(c) - 2, 0);
     this.vaiPara(...tile, andar);
+  }
+  // Pedra de Retorno: chega perto e marca
+  private vaiMarcar(id: string) {
+    const p = PEDRAS.find((q) => q.id === id)!, w = this.world, marca = () => {
+      if (pedraDe(this.ch.d.lar).id === id) return this.warn(`O Retorno já traz você pra ${p.nome}.`);
+      this.age("marca", [id], (r) => {
+        if (!r.ok) return;
+        this.vfx.pillar(new THREE.Vector3(p.x, 0, p.z), "#8fd0ff", 1.4, 0.7), this.vfx.ring(new THREE.Vector3(p.x, 0, p.z), 2, 0.6, "#8fd0ff", 0.4);
+        toca("sagrado*.6 harpa@.1*.5"), this.hero.gesto("acena", 0.15, true);
+        this.say(`Retorno marcado: ${p.nome}.`, "#8fd0ff"), this.toast("retorno", `Retorno marcado: ${p.nome}`, "#bfe4ff", "golpes");
+      });
+    };
+    this.vaiPara(p.x, p.z, 0, 2, marca);
+    if (!w.me.path.length && cheb(w.me.x, w.me.z, p.x, p.z) <= 2) (w.me.goal = null), marca();
   }
   approach(id: string) {
     const n = this.npcs.spots().find((q) => q.id === id);
@@ -696,6 +730,7 @@ export class Game {
     const e = this.ch.d.inv.find((q) => q.item.uid === uid);
     if (!e) return;
     const t = tpl(e.item.tpl);
+    if (this.social.visao.troca && !to) return this.pedeSocial({ t: "troca.poe", uid }); // com a mesa de troca aberta, botão direito põe na mesa
     if (this.talk?.service === "armazem") return this.deposit(uid);
     if (this.talk?.buys && !to) return this.sell(uid);
     if (t.kind === "potion") this.world.potion(t.id);
@@ -717,12 +752,12 @@ export class Game {
   sell(uid: string) {
     this.age("vende", [this.talk?.id, uid], (r) => {
       const it = r.item as ItemInstance | undefined;
-      if (r.ok && it) this.say(`Vendeu ${tpl(it.tpl).name}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${this.sellPrice(it) * it.qty} de ouro.`, "#ffd84a");
+      if (r.ok && it) this.say(`Vendeu ${nomeItem(it)}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${this.sellPrice(it) * it.qty} de ouro.`, "#ffd84a");
     });
   }
   discard(uid: string) {
     const it = this.ch.find(uid);
-    this.age("joga", [uid], (r) => { if (r.ok && it) this.say(`Jogou fora: ${tpl(it.tpl).name}.`, "#b8a88a"); });
+    this.age("joga", [uid], (r) => { if (r.ok && it) this.say(`Jogou fora: ${nomeItem(it)}.`, "#b8a88a"); });
   }
   take(uid: string | "gold" | "all") {
     if (this.corpse) this.world.take(this.corpse, uid);
@@ -857,7 +892,7 @@ export class Game {
         if (f.peca) {
           // saiu melhor que o esperado: a peça se anuncia
           const g = f.peca.grade!, cor = GRADE_COLOR[g];
-          this.toast(f.peca.tpl, `${tpl(f.peca.tpl).name} (${GRADE_NAME[g]})`, cor);
+          this.toast(f.peca.tpl, nomeItem(f.peca), cor);
           this.hero.glow(cor);
           if (g !== "encantado") this.vfx.ring(this.pos, 1.8, 0.6, cor, 0.3), g === "heroico" && (vinheta("raro"), this.show("Obra caprichada", tpl(f.peca.tpl).name));
         }
@@ -1053,7 +1088,7 @@ export class Game {
       const mine = e.who === "me", m = mine ? null : W.mobs.find((q) => q.id === e.who) ?? W.corpses.find((c) => c.mob.id === e.who)?.mob;
       const p = mine ? me : (m?.pos as THREE.Vector3 | undefined);
       if (!p) return;
-      const kind: NumKind = e.miss ? "miss" : mine ? (e.blocked || e.parry ? "block" : "player") : e.crit ? "crit" : "normal";
+      const kind: NumKind = e.miss ? "miss" : mine ? (e.blocked || e.parry ? "block" : "player") : e.crit ? (e.tipo === "hab" ? "crithab" : "crit") : e.tipo ?? "normal";
       this.overlay.damage(this.head(p, mine ? 1.7 : 1.1), e.miss ? "errou" : e.parry ? `aparou ${e.n}` : e.soaked && !e.n ? "absorveu" : e.n, e.soaked && !e.n ? "block" : kind);
       const quem = W.target && (W.target.pos as THREE.Vector3);
       if (e.miss) return (mine ? this.hero.esquiva() : undefined), void sfx.errou(p);
@@ -1073,7 +1108,8 @@ export class Game {
     } else if (e.k === "swing") {
       this.hero.swing(), this.cena.automatico();
       som("auto-" + this.hero.weapon);
-    } else if (e.k === "spell") this.castFx(e.id, e.tiles, e.at);
+    } else if (e.k === "spell") this.castFx(e.id, e.tiles, e.at, e.al);
+    else if (e.k === "deoutro") this.social.deOutro(e);
     else if (e.k === "riposte") {
       const m = W.mobs.find((q) => q.id === e.id);
       if (!m) return;
@@ -1132,15 +1168,15 @@ export class Game {
       if (m) this.vfx.ring(m.pos as THREE.Vector3, 0.7, 0.18, "#ffffff", 0.3), Math.random() < 0.55 && fala(m.sim.tpl, "ataque", m);
     } else if (e.k === "kill") {
       this.overlay.damage(this.head(me, 2.3), `+${e.xp} XP`, "xp");
-      const c = e.corpse, l = [...(c.gold ? [`${c.gold} de ouro`] : []), ...c.items.map((i) => tpl(i.tpl).name + (i.qty > 1 ? ` ×${i.qty}` : ""))];
+      const c = e.corpse, l = [...(c.gold ? [`${c.gold} de ouro`] : []), ...c.items.map((i) => nomeItem(i) + (i.qty > 1 ? ` ×${i.qty}` : ""))];
       this.say(`Saque de ${c.name}: ${l.length ? l.join(", ") : "nada"}.`, "#5ae85a");
       this.vfx.dustBurst(e.mob.pos as THREE.Vector3, 14, 2.6);
       const rare = c.items.find((i) => i.grade === "lendario") ?? c.items.find((i) => /^(cinzel|essencia-pura|gravacao-crit)/.test(i.tpl) || (tpl(i.tpl).ver ?? 0) >= 2) ?? c.items.find((i) => i.grade === "heroico");
       if (rare) {
         const col = rare.grade ? GRADE_COLOR[rare.grade] : "#ffd84a";
         this.vfx.pillar(new THREE.Vector3(c.x, 0, c.z), col, 2.6, 0.32, 0.8);
-        this.say(`Um achado: ${tpl(rare.tpl).name}!`, col);
-        this.toast(tpl(rare.tpl).icon ?? rare.tpl, tpl(rare.tpl).name, col);
+        this.say(`Um achado: ${nomeItem(rare)}!`, col);
+        this.toast(tpl(rare.tpl).icon ?? rare.tpl, nomeItem(rare), col);
         vinheta("raro");
       }
       fala(e.mob.sim.tpl, "morte", e.mob);
@@ -1167,8 +1203,13 @@ export class Game {
     else if (e.k === "log") this.say(e.text, e.color);
     else if (e.k === "home") {
       if (this.prova) return void W.moveTo(...PROVA_AT);
-      W.moveTo(...TEMPLE);
-      if (this.cave || this.region !== "vale") this.setFloor(-1);
+      // no online quem muda você de lugar é o servidor, e o mapa troca quando a posição chega (Espelho.muda)
+      const lar = pedraDe(this.ch.d.lar);
+      if (!this.espelho) {
+        W.moveTo(...lar.volta);
+        if (this.cave || this.region !== lar.mapa) lar.mapa === "vale" ? this.setFloor(-1) : (this.cave && this.setFloor(-1), this.viaja(lar.mapa));
+      }
+      this.say(`Você voltou pra ${lar.nome}.`, "#c8b0ff");
       this.fade = 1;
       this.camAt.copy(this.pos);
       this.vfx.pillar(this.pos.clone(), "#c8b0ff", 1, 0.9);
@@ -1374,105 +1415,16 @@ export class Game {
   }
 
   // a cena de cada habilidade (luz, poeira, símbolo e som) está em golpes-heroi.ts; o gesto, nos coreo-*.ts
-  private castFx(id: string, tiles: [number, number][], at?: [number, number]) {
+  private castFx(id: string, tiles: [number, number][], at?: [number, number], al?: number) {
     const s = SKILL[id], m = this.world.me, t = this.world.target, q = tiles.map(([x, z]) => new THREE.Vector3(x, 0, z));
     // investida: o corpo chega junto com a pancada, longa ou curta
     this.hero.swing(id, s.kind === "rush" ? THREE.MathUtils.clamp(0.21 / Math.max(0.1, m.dur), 0.65, 1.4) : s.kind === "plow" ? THREE.MathUtils.clamp(0.38 / Math.max(0.12, m.dur), 0.9, 1.6) : 1);
     this.say(`Você usou ${s.name}.`, s.color);
     this.bubble = { text: s.name + "!", t: 1.4 };
-    const alvo = at ? new THREE.Vector3(at[0], 0, at[1]) : t && (s.range ?? 0) > 1 && s.kind !== "line" && s.kind !== "cone" ? new THREE.Vector3(t.x, 0, t.z) : null;
-    this.cena.usa(id, q, this.pos, m.facing, alvo, t && !at ? () => t.pos as THREE.Vector3 : undefined);
-    // História de Pescador: fica um retrato dele no lugar, parado como estava
-    const copia = id === "historia-pescador" && this.world.props.find((x) => x.kind === id);
-    if (copia) this.cena.fx.em(0.2, () => this.vfx.afterimage(this.hero.rig, s.color, copia.t, 0.9));
-    const p = alvo ?? q[0], d = p ? Math.max(Math.abs(p.x - m.x), Math.abs(p.z - m.z)) : 1;
-    if (s.kind === "blast" || s.kind === "leap") this.shots.lob(id, p, s.delay ?? 0.26 + d * 0.045);
-    else if (id === "perfurante" || id === "orbe") this.shots.line(id, q, s.pace ?? 0.05);
-    else if (id === "machado-voa") this.throwAxe(q, s.color);
-    else if (id === "adaga" && this.hero.weapon === "daggers") this.cena.fx.em(0.17, () => this.hero.bare(0.3)); // a mão fica vazia até puxar outra
-    else if (id === "arremesso") this.throwShield(q, s.color);
+    const vivo = al === undefined ? null : this.world.mobs.find((o) => o.id === al) ?? null, copia = this.world.props.find((x) => x.kind === id);
+    encena({ cena: this.cena, shots: this.shots, voa: this.voam, hero: this.hero, vfx: this.vfx }, id, q, this.pos, m, at ?? null, vivo ?? (at ? null : t), copia?.t);
   }
 
-  // machado arremessado: vai girando até o fim da linha e volta pra mão
-  private axe: { m: THREE.Mesh; to: THREE.Vector3; from: THREE.Vector3; t: number; dur: number; color: string; voltas: number } | null = null;
-  private throwAxe(t: THREE.Vector3[], color: string) {
-    const src = this.hero.rig.weapon;
-    if (!src || !t.length) return;
-    if (this.axe) this.scene.remove(this.axe.m);
-    const m = new THREE.Mesh(src.geometry, src.material);
-    m.castShadow = true;
-    m.layers.mask = src.layers.mask;
-    m.scale.setScalar(HERO_SCALE);
-    m.visible = false;
-    this.scene.add(m);
-    const dur = t.length * 0.14 + 0.1;
-    this.axe = { m, to: t[t.length - 1].clone().setY(0.8), from: this.pos.clone().setY(1), t: -0.16, dur, color, voltas: Math.max(1, Math.round(t.length * 0.5)) };
-    this.hero.bare(dur + 0.16);
-  }
-  private updateAxe(dt: number) {
-    const a = this.axe;
-    if (!a) return;
-    if ((a.t += dt) < 0) return;
-    const k = a.t / a.dur;
-    if (k >= 1) return void (this.scene.remove(a.m), (this.axe = null));
-    a.m.visible = true;
-    const vai = k < 0.5, u = vai ? k * 2 : k * 2 - 1, casa = this.pos.clone().setY(1), p = vai ? a.from.clone().lerp(a.to, u) : a.to.clone().lerp(casa, u);
-    p.y += Math.sin(u * Math.PI) * 0.3;
-    // roda de ponta a ponta, por cima da cabeça, com o fio sempre puxando a volta: na chegada a cabeça do machado está descendo, de corte.
-    // o plano da roda tomba um pouco pra câmera, senão, jogado pra longe ou pra perto, só se veria a quina
-    const f = (vai ? a.to.clone().sub(a.from) : casa.sub(a.to)).setY(0).normalize(), lado = new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(f.x < 0 ? -1 : 1), eixo = lado.multiplyScalar(0.78).add(new THREE.Vector3(0, 0.62, 0)).normalize(), alto = new THREE.Vector3().crossVectors(eixo, f).normalize();
-    if (alto.y < 0) alto.negate();
-    const g = (vai ? u * (a.voltas * 2 * Math.PI + 1.15) : 1.15 + u * (a.voltas * 2 * Math.PI - 1.15)) - 0.2, cabo = alto.clone().multiplyScalar(Math.cos(g)).addScaledVector(f, Math.sin(g)), fio = f.clone().multiplyScalar(Math.cos(g)).addScaledVector(alto, -Math.sin(g));
-    a.m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fio, new THREE.Vector3().crossVectors(cabo, fio), cabo));
-    a.m.position.copy(p).addScaledVector(cabo, -0.5 * HERO_SCALE); // gira em volta da cabeça pesada, não da ponta do cabo
-    // o fio risca a volta no ar
-    for (const r of [0.34, 0.2]) this.vfx.spark({ pos: p.clone().addScaledVector(cabo, 0.32).addScaledVector(fio, r), color: "#ffffff", color2: a.color, life: r > 0.3 ? 0.26 : 0.18, size: r > 0.3 ? 5 : 3.4, drag: 0 });
-  }
-
-  // o escudo voa girando por cada alvo e volta pro braço
-  private disc: { m: THREE.Mesh; at: THREE.Vector3[]; t: number; color: string } | null = null;
-  private throwShield(at: THREE.Vector3[], color: string) {
-    const src = this.hero.rig.shield;
-    if (!src) return;
-    if (this.disc) this.scene.remove(this.disc.m);
-    const m = new THREE.Mesh(src.geometry, src.material);
-    m.castShadow = true;
-    m.layers.mask = src.layers.mask;
-    m.scale.setScalar(HERO_SCALE * 1.15);
-    m.visible = false;
-    this.scene.add(m);
-    this.disc = { m, at: [this.pos.clone(), ...at], t: -0.12, color };
-    this.hero.bare(0.12 + this.discTime(at.length) + 0.2);
-  }
-  // sai em 0,08 s até o primeiro, 0,16 s entre um e outro (o mesmo tempo da regra)
-  private discTime(n: number) {
-    return 0.08 + (n - 1) * 0.16;
-  }
-  private updateDisc(dt: number) {
-    const d = this.disc;
-    if (!d) return;
-    const from = d.t;
-    d.t += dt;
-    if (d.t < 0) return;
-    const n = d.at.length - 1, end = this.discTime(n), k = d.t < 0.08 ? 0 : Math.floor((d.t - 0.08) / 0.16) + 1;
-    for (let i = 1; i <= n; i++) if (from < this.discTime(i) && d.t >= this.discTime(i)) {
-      this.vfx.impact(d.at[i].clone().setY(0.85), i === 1, d.color);
-      this.vfx.ring(d.at[i], 0.9, 0.28, d.color, 0.2);
-      sfx.apara(true);
-    }
-    if (d.t >= end + 0.2) {
-      this.scene.remove(d.m);
-      this.disc = null;
-      return;
-    }
-    const a = d.t >= end ? d.at[n] : d.at[k], b = d.t >= end ? this.pos : d.at[k + 1];
-    const f = d.t >= end ? (d.t - end) / 0.2 : k ? (d.t - this.discTime(k)) / 0.16 : d.t / 0.08;
-    d.m.visible = true;
-    d.m.position.lerpVectors(a, b, f).setY(0.95 + Math.sin(f * Math.PI) * 0.15);
-    d.m.rotation.set(0, 0, Math.PI / 2 - 0.35); // deitado, um pouco virado pra câmera
-    d.m.rotateX(d.t * 34);
-    for (let i = 0; i < 2; i++) this.vfx.spark({ pos: d.m.position.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.3, (Math.random() - 0.5) * 0.8), color: "#ffffff", color2: d.color, life: 0.35, size: 3.2, drag: 1 });
-  }
   // rastro da lâmina: segue a arma de verdade enquanto ela corta
   private rastro() {
     const h = this.hero, w = h.rig.weapon, seg = WEAPON_INFO[h.weapon].trail, T = this.vfx.trail, U = this.vfx.trail2, fast = h.tipSpeed > 9 && !!seg && !!w?.visible && (!h.golpe || CORTAM.has(h.golpe));
@@ -1801,10 +1753,10 @@ export class Game {
         this.toast("ouro", `${ev.amount} de ouro`, "#ffdf7a");
         sfx.coin();
       } else if (ev.type === "loot") {
-        this.say(`Pegou ${ev.name}${ev.qty > 1 ? ` ×${ev.qty}` : ""}.`, "#cfe8ff");
-        const it = Object.values(ITEM_TPL).find((q) => q.name === ev.name);
+        this.say(`Pegou ${ev.name}${ev.qty > 1 ? ` ×${ev.qty}` : ""}.`, ev.grade && ev.grade !== "comum" ? corItem(ev) : "#cfe8ff");
+        const it = ev.tpl ? ITEM_TPL[ev.tpl] : Object.values(ITEM_TPL).find((q) => q.name === ev.name);
         sfx.pega(it?.kind === "potion" ? "vidro" : it?.weaponVisual || it?.shieldVisual !== undefined || /ferro|bronze|aco|placas/.test(it?.id ?? "") ? "ferro" : /pedra|essencia|cinzel|runa/.test(it?.id ?? "") ? "pedra" : "pano");
-        this.toast(it?.id ?? "", ev.name + (ev.qty > 1 ? ` ×${ev.qty}` : ""));
+        this.toast(it?.id ?? "", ev.name + (ev.qty > 1 ? ` ×${ev.qty}` : ""), ev.grade && ev.grade !== "comum" ? corItem(ev) : undefined);
       }
       else if (ev.type === "invFull") this.warn(`Mochila cheia: não coube ${ev.name}.`);
     }
@@ -1886,6 +1838,17 @@ export class Game {
       const id = "couro-" + c.id, [y, z] = headAt(c.z, 0.8);
       vivos.add(id);
       this.overlay.tag(id, new THREE.Vector3(c.x, y, z), "Tirar o couro", "#f0d0a0", true, "nota-tag");
+    }
+    for (const c of w.corpses) {
+      const s = !c.gold && !c.items.length && c.dono && this.sacos.onde(c.id);
+      if (!s || Math.hypot(s.x - p.x, s.z - p.z) > 4) continue;
+      const id = "saco-" + c.id, [y, z] = headAt(s.z, 0.7);
+      vivos.add(id), this.overlay.tag(id, new THREE.Vector3(s.x, y, z), `De ${c.dono}`, "#cfc4a8", true, "nota-tag");
+    }
+    const pr = this.pedra.perto;
+    if (pr && Math.hypot(pr.x - p.x, pr.z - p.z) < 11) {
+      const minha = pedraDe(this.ch.d.lar).id === pr.id, id = "pedra-" + pr.id + (minha ? "+" : ""), [y, z] = headAt(pr.z, 3.75);
+      vivos.add(id), this.overlay.tag(id, new THREE.Vector3(pr.x, y, z), minha ? "Pedra de Retorno (marcada)" : "Pedra de Retorno", "#bfe4ff", true, "nota-tag");
     }
     for (const id of this.lidos) if (!vivos.has(id)) this.overlay.tag(id, new THREE.Vector3(), "", "#fff", false, "nota-tag");
     this.lidos = vivos;
@@ -1996,15 +1959,15 @@ export class Game {
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
-    for (const c of W.corpses) if ((c.gold || c.items.length) && Math.random() < dt * 3) this.vfx.spark({ pos: new THREE.Vector3(c.x + (Math.random() - 0.5) * 0.7, 0.4, c.z + (Math.random() - 0.5) * 0.5), vel: new THREE.Vector3(0, 0.9, 0), color: "#fff6c8", color2: c.items.length ? "#5ac8ff" : "#ffc83a", life: 0.7, size: 2.5, drag: 1 });
+    { const f = this.v.set(this.camera.position.x - this.pos.x, 0, this.camera.position.z - this.pos.z).normalize().clone(); this.sacos.update(dt, W.corpses, f, (x, z) => !W.map.blocked(x, z)); }
+    this.pedra.update(dt, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova, pedraDe(this.ch.d.lar).id);
 
-    this.updateDisc(dt);
     this.shots.update(dt);
     this.ground.update(dt, p);
     this.golpes.update(dt);
     this.cena.update(dt);
     this.rastro();
-    this.updateAxe(dt);
+    this.voam.update(dt);
     this.litBlade(dt);
 
     // marcadores
@@ -2242,7 +2205,7 @@ export class Game {
         const id = ref.slice(2);
         if (ref[0] === "i") return { ref, kind: "i", id, name: tpl(id).name, mp: 0, cd: W.potCd, max: 1, n: c.count(id) };
         const s = SKILL[id], own = W.cds[id] ?? 0;
-        return { ref, kind: "s", id, name: s.name, mp: skillMp(s, Math.max(1, c.skillLv(id))), cd: W.wait(id), max: own > W.gcd ? s.cd : GCD, n: c.skillLv(id) };
+        return { ref, kind: "s", id, name: s.name, mp: skillMp(s, Math.max(1, c.skillLv(id))), cd: W.wait(id), max: own > W.gcd ? skillCd(s, c.skillLv(id)) : GCD, n: c.skillLv(id) };
       }),
       mec: W.mec.hud(),
       cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
@@ -2250,6 +2213,7 @@ export class Game {
       ills: ills(W),
       comida: d.comida ? { ...d.comida } : null,
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: faceOf(m.sim.tpl), name: m.sim.tpl.name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
+      grupo: this.social.companheiros(this.cave ? floorAt(me.x, me.z) : null, this.region),
       dots: [...W.jaz.pontos.filter((q) => cheb(q.x, q.z, me.x, me.z) < 42).map((q) => ({ x: q.x, z: q.z, k: q.of })), ...W.mobs.filter((m: Mob) => !m.sim.hide && cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
         const q = this.questState(n.id);
         return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };

@@ -64,7 +64,7 @@ export async function abre(o: Opcoes) {
       }
       if (!boneco) return;
       if (x.t === "pisa") m.pisa(boneco, x.e, x.l); else if (x.t === "quer") m.quer(boneco, x.q); else if (x.t === "faz") manda({ t: "feito", n: x.n, r: m.faz(boneco, x.a, x.args) });
-      else if (x.t === "ando") m.ando(boneco, x); else if (x.t === "social") m.social(boneco, x.p); else if (x.t === "barraca.ve") m.balcao(boneco, x.id); else if (x.t === "guarda") { const e = m.guarda(boneco, x.rev, x.d); if (e) erro(x.t, e); }
+      else if (x.t === "ando") m.ando(boneco, x); else if (x.t === "social") m.social(boneco, x.p); else if (x.t === "barraca.ve") m.balcao(boneco, x.id); else if (x.t === "ranking") m.ranking(boneco); else if (x.t === "guarda") { const e = m.guarda(boneco, x.rev, x.d); if (e) erro(x.t, e); }
     }
     s.on("pong", () => (s.vivo = true));
     s.on("message", (cru, binario) => {

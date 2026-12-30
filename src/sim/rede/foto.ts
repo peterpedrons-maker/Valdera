@@ -5,6 +5,7 @@ import type { MState } from "../monsterAI";
 import type { PontoVisto } from "../coleta";
 import type { ItemInstance } from "../types";
 import type { Corpse, Ev, Mob, TileWorld } from "../tiles";
+import { parteDe, temSaque } from "../tiles";
 
 // A FOTO: o que o servidor conta da luta pro jogo de cada um, dez vezes por segundo. Cada coisa só viaja quando muda. O jogo desenha a partir disto e dos
 // mesmos eventos (`Ev`) que a regra sempre soltou; onde o evento aponta pra um monstro, um corpo ou um ponto de coleta, viaja o número dele.
@@ -15,7 +16,7 @@ export type Jeito = Record<string, unknown>;
 export interface Bicho { id: number; de: string; dif?: Partial<MonsterTpl>; nv: number; max: number; casa: [number, number] }
 // número, quadrado, segundos do passo, vida, rumo, estado, há quanto tempo está nele, e o jeito (só quando muda)
 export type PassoBicho = [id: number, x: number, z: number, dur: number, hp: number, lado: number, estado: number, t: number, jeito?: Jeito];
-export interface Corpo { id: number; m: number; nome: string; x: number; z: number; ouro: number; itens: ItemInstance[]; meu: boolean; pele: number }
+export interface Corpo { id: number; m: number; nome: string; x: number; z: number; ouro: number; itens: ItemInstance[]; meu: boolean; pele: number; dono?: string; b?: Bicho } // b: de que bicho é, pra quem chegou depois de ele cair. dono: de quem é, quando não é sua
 export interface Quadro {
   chega?: Bicho[]; p?: PassoBicho[]; some?: number[]; // monstros à vista
   ev?: Ev[]; // o que aconteceu perto
@@ -65,7 +66,13 @@ export function poeJeito(m: Mob, j: Jeito, eu: string) {
   (m.brecha = j.brecha as number | undefined), (m.elem = j.elem as never), (m.dots = ((j.dots as string[] | undefined) ?? []).map((tint) => ({ t: 1, tick: 1, power: 0, tint })));
   (m.under = !!j.under), (m.rush = !!j.rush);
 }
-export const corpo = (c: Corpse, eu: string): Corpo => ({ id: c.id, m: c.mob.id, nome: c.name, x: c.x, z: c.z, ouro: c.gold, itens: c.items, meu: !c.de || c.de.includes(eu), pele: c.pele ?? 0 });
+// cada um só recebe o que é dele: o que há na sacolinha dos outros nem sai do servidor
+export function corpo(c: Corpse, eu: string, nome: (id: string) => string | undefined = () => undefined): Corpo {
+  const s = parteDe(c, eu), o: Corpo = { id: c.id, m: c.mob.id, nome: c.name, x: c.x, z: c.z, ouro: s?.gold ?? 0, itens: s?.items ?? [], meu: !!s, pele: c.pele ?? 0 };
+  if (temSaque(c)) o.b = bicho(c.mob);
+  if (!s && temSaque(c)) o.dono = nome(c.partes ? [...c.partes.keys()][0] : c.de![0]) ?? "outro jogador";
+  return o;
+}
 // eventos: monstro, corpo e ponto viram número na ida e voltam a ser coisa na volta
 export function vaiEv(e: Ev): Ev {
   const o = { ...e } as Record<string, unknown>;
@@ -75,6 +82,7 @@ export function vaiEv(e: Ev): Ev {
   return o as unknown as Ev;
 }
 export function voltaEv(e: Ev, W: TileWorld): Ev | null {
+  if (e.k === "deoutro" && e.e && !voltaEv(e.e, W)) return null;
   const o = e as unknown as Record<string, unknown>;
   if (o.mob) { const id = (o.mob as { $m: number }).$m, m = W.mobs.find((q) => q.id === id) ?? W.corpses.find((c) => c.mob.id === id)?.mob; if (!m) return null; o.mob = m; }
   if (o.corpse) { const c = (o.corpse as { $c: Corpse }).$c; o.corpse = W.corpses.find((q) => q.id === c.id) ?? { ...c, t: 60 }; }

@@ -35,6 +35,7 @@ export interface Skill {
   slow?: number; // segundos 40% mais lento
   push?: number;
   bounce?: number; // salta pra mais inimigos que já estão na luta
+  bounceMax?: number; // e no nível 19 salta pra tantos
   dot?: number; // × ataque, somado, ao longo de `dur` (veneno, sangramento)
   root?: number; // segundos preso no lugar
   delay?: number; // segundos até cair (dá pra ver no chão)
@@ -60,6 +61,10 @@ export const skillPower = (s: Skill, n: number) => (s.power ?? 0) * (1 + ((n - 1
 export const skillDot = (s: Skill, n: number) => (s.dot ?? 0) * (1 + ((n - 1) / 18) * (180 / 220));
 export const ECO = 5; // segundos em que a canção que saiu ainda vale
 export const skillMp = (s: Skill, n: number) => s.imp ?? Math.round(s.mp * (1 + (n - 1) / 18));
+// saltos no nível n: vai de `bounce` a `bounceMax` por igual (Corrente de Raios: 2, e mais um nos níveis 6, 10, 15 e 19)
+export const saltos = (s: Skill, n: number) => (s.bounce ?? 0) + Math.floor((((s.bounceMax ?? s.bounce ?? 0) - (s.bounce ?? 0)) * (Math.max(1, n) - 1)) / 18 + 1e-9);
+// a recarga encolhe 1% por nível da habilidade (18% no máximo). As sem nível e as canções ficam como são
+export const skillCd = (s: Skill, n: number) => (s.fixed || s.kind === "song" || s.kind === "passive" ? s.cd : Math.round(s.cd * (1 - 0.01 * (Math.max(1, n) - 1)) * 10) / 10);
 export const skillVal = (s: Skill, n: number) => (s.val ? s.val[0] + ((s.val[1] - s.val[0]) * (n - 1)) / (s.kind === "passive" ? 99 : 18) : 0);
 const pct = (v: number) => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
 // segundos com duas casas, pra o ganho de cada nível aparecer
@@ -67,13 +72,15 @@ export const valTxt = (s: Skill, n: number, short = false) => {
   const v = skillVal(s, n);
   return s.unit !== "s" ? pct(v) + "%" : (Math.round(v * 100) / 100).toLocaleString("pt-BR") + (short ? " s" : v < 2 ? " segundo" : " segundos");
 };
-export const describe = (s: Skill, n: number) => s.desc.replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
+export const describe = (s: Skill, n: number) => s.desc.replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];
   if (s.power) out.push([s.hits ? "Dano de cada golpe" : "Dano", `${Math.round(skillPower(s, n) * 100)}%`, `${Math.round(skillPower(s, n + 1) * 100)}%`]);
   if (s.dot) out.push(["Dano ao longo do tempo", `${Math.round(skillDot(s, n) * 100)}%`, `${Math.round(skillDot(s, n + 1) * 100)}%`]);
   if (s.val) out.push([s.valName ?? "Efeito", valTxt(s, n, true), valTxt(s, n + 1, true)]);
+  if (saltos(s, n) !== saltos(s, n + 1)) out.push(["Saltos", String(saltos(s, n)), String(saltos(s, n + 1))]);
+  if (skillCd(s, n) !== skillCd(s, n + 1)) out.push(["Recarga", `${skillCd(s, n).toLocaleString("pt-BR")} s`, `${skillCd(s, n + 1).toLocaleString("pt-BR")} s`]);
   if (s.mp && skillMp(s, n) !== skillMp(s, n + 1)) out.push(["Mana", String(skillMp(s, n)), String(skillMp(s, n + 1))]);
   return out;
 }
@@ -200,7 +207,7 @@ export const SKILLS: Skill[] = [
   // ---------------------------------------------------------------- iguais pra todas as classes
   { id: "socorros", name: "Primeiros Socorros", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 60, dur: 5, fixed: true, color: "#9cffb0", desc: "Parado por 5 segundos, recupera 25% da vida. Só fora de luta." },
   { id: "descansar", name: "Descansar", group: "geral", lv: 5, kind: "channel", mp: 0, cd: 0, fixed: true, color: "#ffd9a0", desc: "Senta e recupera vida e mana 3 vezes mais rápido. Andar ou lutar levanta." },
-  { id: "retorno", name: "Retorno à Cidade", group: "geral", lv: 20, kind: "channel", mp: 0, cd: 900, dur: 8, fixed: true, color: "#c8b0ff", desc: "Parado por 8 segundos, volta pro templo de Tresvias. Só fora de luta." },
+  { id: "retorno", name: "Retorno à Cidade", group: "geral", lv: 1, kind: "channel", mp: 0, cd: 600, dur: 8, fixed: true, color: "#c8b0ff", desc: "Parado por 8 segundos, volta pra cidade marcada. Começa em Tresvias; pra mudar, clique na Pedra de Retorno de outra cidade. Só fora de luta." },
   { id: "corrida", name: "Corrida", group: "geral", lv: 40, kind: "buff", mp: 0, cd: 60, dur: 10, calm: true, fixed: true, color: "#ffe28a", desc: "Anda 30% mais rápido por 10 segundos. Só fora de luta." },
 ];
 export const SKILL: Record<string, Skill> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));

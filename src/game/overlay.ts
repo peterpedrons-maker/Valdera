@@ -12,7 +12,7 @@ interface Num {
   dx: number;
 }
 
-export type NumKind = "normal" | "big" | "crit" | "miss" | "player" | "heal" | "xp" | "block" | "cry" | "ill" | "reage";
+export type NumKind = "normal" | "hab" | "raspa" | "dot" | "big" | "crit" | "crithab" | "miss" | "player" | "heal" | "xp" | "block" | "cry" | "ill" | "reage";
 
 interface Tag {
   el: HTMLDivElement;
@@ -25,6 +25,8 @@ interface Tag {
 export class Overlay {
   root: HTMLDivElement;
   private nums: Num[] = [];
+  // as letras já ficam prontas: a primeira pancada crítica não aparece na letra errada
+  letras = ["40px Critico", "27px Habilidade", "italic 19px Raspao", "21px Veneno"].map((f) => void document.fonts?.load(f, "0123456789"));
   private bars = new Map<number, { el: HTMLDivElement; fill: HTMLDivElement; ghost: HTMLDivElement; lbl: HTMLDivElement; ghostFrac: number; pos: THREE.Vector3; shown: boolean }>();
   private tags = new Map<string, Tag>();
   private v = new THREE.Vector3();
@@ -45,9 +47,9 @@ export class Overlay {
     }
     n.alive = true;
     n.t = 0;
-    n.dur = kind === "big" || kind === "crit" || kind === "xp" || kind === "cry" || kind === "ill" ? 1.1 : 0.8;
+    n.dur = kind === "big" || kind === "crit" || kind === "crithab" || kind === "xp" || kind === "cry" || kind === "ill" ? 1.1 : 0.8;
     n.pos.copy(pos).add(new THREE.Vector3(0, 0.4, 0));
-    n.dx = (Math.random() - 0.5) * 30;
+    n.dx = (Math.random() - 0.5) * (kind === "raspa" || kind === "dot" ? 64 : 30);
     n.el.textContent = typeof text === "number" ? String(Math.round(text)) : text;
     n.el.className = `dmg ${kind}`;
     n.el.style.display = "block";

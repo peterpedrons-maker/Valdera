@@ -66,7 +66,7 @@ Cada região sorteia os pontos, mas o lugar tem que fazer sentido (`abreColeta`,
 - **Erva:** no capim ou debaixo da mata, nunca na estrada, na praça ou em porta de casa.
 - **Cardume:** em água funda, com margem ou píer a no máximo três quadrados. No rio, basta uma das margens. Pesca-se **da margem**, porque na água não se entra, e no raso não há peixe (peixe próprio de água rasa fica pra depois). No Vale, **lambari** em qualquer margem,
   **dourado** só do píer do Lago Espelho e na **cisterna do Fortim**, onde o peixe está fechado há trezentos anos. O Brejo Fundo também tem cardumes, nas margens, nos diques e no porto.
-- **Couro não tem ponto no mapa:** sai do corpo das feras (lista `FERAS`), depois de pegar o saque. Comum dá 1 coleta, grande 2, raro 3 e chefe 6. O
+- **Couro não tem ponto no mapa:** sai do corpo das feras (lista `FERAS`), depois de pegar o saque. Comum dá 1 corte, grande 2, raro 3 e chefe 6. Cada corte tira **de 2 a 4 couros** e ensina o dobro, pra uma fera render o mesmo que um veio de minério. O
   tier é o do nível do bicho. Clica no corpo de novo, ou aperta G. O corpo espera mais tempo pra quem tem a Faca. Morto-vivo e inseto não têm couro.
 - Nenhum ponto fecha passagem. As regiões aparecem no mapa (M) como ferramentas, e os pontos, como losangos no minimapa.
 

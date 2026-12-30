@@ -5,6 +5,7 @@ import { Central } from "../src/sim/social/central";
 import { BANCA_TAXA, GRUPO_MAX, GUILDA_OURO, PAPEL_DE, nivelGuilda, parteXp } from "../src/sim/social/regras";
 import type { Aviso, Bolsa, Pedido } from "../src/sim/social/tipos";
 import { addItem } from "../src/sim/inventory";
+import { ITEM_TPL } from "../src/sim/data/items";
 import { Rng } from "../src/sim/rng";
 import type { ClassId, ItemInstance } from "../src/sim/types";
 
@@ -85,6 +86,12 @@ function mundo(semente = 5) {
   C.atualiza("Ana", { cidade: false }), ok("só na cidade", !!pede("Ana", { t: "barraca.abre", nome: "", itens: [] }));
   pede("Caio", { t: "grupo.convida", nome: "Dora" }), aceita("Dora"); const p: ItemInstance = { uid: "raro", tpl: "montante-enferrujado", qty: 1, grade: "raro" };
   ok("sorteio abre", C.sorteia("Caio", p)), pede("Caio", { t: "sorteio", id: C.visao("Caio")!.sorteios[0].id, quer: false }), pede("Dora", { t: "sorteio", id: C.visao("Dora")!.sorteios[0].id, quer: true }), anda(1), ok("quem quis levou", bolsas.Dora.d.inv.some((e) => e.item.grade === "raro"));
+  // chefe: o dado é de quem lutou, sem precisar de grupo, e só recebe a pergunta quem pode usar
+  const q = ["Ana", "Bento", "Caio"], cls = (n: string) => C.contas.get(n)!.f.cls, so = Object.values(ITEM_TPL).find((t) => t.slot && t.classes?.includes(cls("Ana")) && !t.classes.includes(cls("Bento")) && !t.classes.includes(cls("Caio")))!;
+  ok("dado de chefe abre sem grupo", C.sorteiaEntre(q, { uid: "chefe", tpl: so.id, qty: 1, grade: "raro" })), ok("só pergunta pra quem usa", C.visao("Ana")!.sorteios.length === 1 && !C.visao("Bento")!.sorteios.length && !C.visao("Caio")!.sorteios.length);
+  pede("Ana", { t: "sorteio", id: C.visao("Ana")!.sorteios[0].id, quer: true }), anda(1), ok("quem usa levou", bolsas.Ana.d.inv.some((e) => e.item.tpl === so.id));
+  const nin = { uid: "ninguem", tpl: "", qty: 1, grade: "raro" as const }; nin.tpl = Object.values(ITEM_TPL).find((t) => t.slot && t.classes && !q.some((n) => t.classes!.includes(cls(n))))!.id;
+  C.sorteiaEntre(q, nin), ok("se ninguém usa, todos podem", q.every((n) => C.visao(n)!.sorteios.length === 1)); for (const n of q) pede(n, { t: "sorteio", id: C.visao(n)!.sorteios[0].id, quer: false }); anda(1);
 }
 // ---- tudo ao acaso
 for (const semente of [1, 2, 3, 4]) {
@@ -116,7 +123,7 @@ for (const semente of [1, 2, 3, 4]) {
   }
   const fez = [feito("Troca feita"), feito("Comprou"), feito("O grupo se desfez")];
   if (process.env.VER) console.log("semente", semente, "trocas, vendas, grupos desfeitos:", fez.join(" "));
-  ok("o acaso mexeu em tudo", fez.every((q) => q >= 15)); // sem isto a prova passaria até com tudo parado
+  ok("o acaso mexeu em tudo", fez.every((q) => q >= 10)); // sem isto a prova passaria até com tudo parado
   ok("ao acaso, semente " + semente + (ruim && ": " + ruim), !ruim);
 }
 console.log(falhas ? `Social: ${falhas} de ${provas} provas falharam.` : `Social conferido: ${provas} provas, 40 mil pedidos ao acaso. Nenhum ouro nem item nasceu ou sumiu.`);

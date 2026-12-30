@@ -1,13 +1,14 @@
+import { corItem, nomeItem } from "@/sim/stats";
 import { nomeClasse } from "@/sim/data/aparencia";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MASMORRAS } from "@/sim/data/bestiario";
-import { tpl } from "@/sim/data/items";
 import {
   BANCA_IMPOSTO, BANCA_TAXA, BANCA_VAGAS, CAMPOS, CARGO, CARGOS, CORES, COR_NOME, DOA_MAX, FORMAS, GRUPO_MAX, GUILDA_NV, GUILDA_OURO, PAPEL, SAQUE, SIMBOLOS, TROCA_VAGAS,
   acima, bonusGuilda, parteXp, pode,
 } from "@/sim/social/regras";
 import type { Brasao as B, Cargo, Ficha, Lado, Papel, Saque } from "@/sim/social/tipos";
-import type { EquipSlot, ItemInstance } from "@/sim/types";
+import type { ClassId, EquipSlot, ItemInstance } from "@/sim/types";
+import { CLASSES } from "@/sim/data/classes";
 import { GRUPO_MIN, MODO, type ModoMasmorra } from "@/sim/data/grupo";
 import { sfx } from "@/game/audio";
 import type { Game, Hud } from "@/game/Game";
@@ -42,18 +43,42 @@ function Certeza({ children, onOk }: { children: ReactNode; onOk: () => void }) 
   return <Btn small main={q} onClick={() => (q ? onOk() : setQ(true))}>{q ? "Tem certeza?" : children}</Btn>;
 }
 
-type Aba = "grupo" | "quadro" | "amigos" | "guilda";
+type Aba = "grupo" | "quadro" | "amigos" | "guilda" | "ranking";
 export function Social({ game, hud }: P) {
   const [aba, setAba] = useState<Aba>("grupo"), v = hud.social;
-  const abas: [Aba, string, number][] = [["grupo", "Grupo", 0], ["quadro", "Procurar grupo", v.anuncios.length], ["amigos", "Amigos", v.amigos.filter((q) => q.online).length], ["guilda", "Guilda", 0]];
+  const abas: [Aba, string, number][] = [["grupo", "Grupo", 0], ["quadro", "Procurar grupo", v.anuncios.length], ["amigos", "Amigos", v.amigos.filter((q) => q.online).length], ["guilda", "Guilda", 0], ...(game.social.rede ? [["ranking", "Ranking", 0] as [Aba, string, number]] : [])];
   return (
     <div className="social">
       <nav role="tablist">{abas.map(([k, nome, n]) => <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => (sfx.click(), setAba(k))}>{nome}{n > 0 && <b>{n}</b>}</button>)}</nav>
-      {aba === "grupo" ? <GrupoAba game={game} hud={hud} /> : aba === "quadro" ? <Quadro game={game} hud={hud} /> : aba === "amigos" ? <Amigos game={game} hud={hud} /> : <GuildaAba game={game} hud={hud} />}
+      {aba === "grupo" ? <GrupoAba game={game} hud={hud} /> : aba === "quadro" ? <Quadro game={game} hud={hud} /> : aba === "amigos" ? <Amigos game={game} hud={hud} /> : aba === "guilda" ? <GuildaAba game={game} hud={hud} /> : <RankingAba game={game} hud={hud} />}
       {hud.prova ? (
         <footer className="ensaio"><p>{hud.ensaio ? "Estes são jogadores de ensaio, controlados pelo jogo. Nada daqui vai pro seu personagem." : "Aqui no Campo de Prova dá pra testar tudo com jogadores de ensaio."}</p><Btn small main={!hud.ensaio} onClick={() => game.ensaia(!hud.ensaio)}>{hud.ensaio ? "Dispensar todos" : "Chamar jogadores de ensaio"}</Btn></footer>
       ) : hud.ping === null ? <footer className="ensaio"><p>O mundo ainda não está ligado em rede: por enquanto só há você. No Campo de Prova dá pra testar com jogadores de ensaio.</p></footer> : null}
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ ranking
+type Lista = "nivel" | "chefes" | "abates" | "guildas";
+const LISTAS: [Lista, string][] = [["nivel", "Nível"], ["chefes", "Chefes derrubados"], ["abates", "Inimigos derrubados"], ["guildas", "Guildas"]];
+const inteiro = (n: number) => n.toLocaleString("pt-BR");
+function RankingAba({ game, hud }: P) {
+  const r = game.social.rede?.veRanking(), [de, setDe] = useState<Lista>("nivel"), [cls, setCls] = useState<ClassId | "">(""), eu = hud.social.eu.id;
+  const l = (r?.gente ?? []).filter((q) => (!cls || q.cls === cls) && (de === "nivel" || (de === "chefes" ? q.c : q.a) > 0)), n = de === "chefes" ? [...l].sort((a, b) => b.c - a.c) : de === "abates" ? [...l].sort((a, b) => b.a - a.a) : l;
+  const meu = n.findIndex((q) => q.id === eu), top = n.slice(0, 50), linha = (q: (typeof n)[number], i: number) => (
+    <li key={q.id} className={`${q.id === eu ? "eu" : ""} p${i + 1}`}>
+      <b className="pos">{i + 1}</b><h4>{q.nome}{q.sigla && <small>[{q.sigla}]</small>}{q.on && <i title="Jogando agora" aria-label="jogando agora" />}</h4><span>{nomeClasse(q.cls, q.ap)}</span><span className="nv">{q.nv}</span>
+      <em>{de === "nivel" ? `${q.pct.toLocaleString("pt-BR")}%` : inteiro(de === "chefes" ? q.c : q.a)}</em>
+    </li>
+  );
+  return (
+    <section className="aba ranking">
+      <div className="linha listas" role="radiogroup" aria-label="Qual ranking">{LISTAS.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={de === k} className={de === k ? "on" : ""} onClick={() => (sfx.click(), setDe(k))}>{t}</button>)}</div>
+      {de !== "guildas" && <div className="linha listas classes" role="radiogroup" aria-label="Classe">{["" as const, ...(Object.keys(CLASSES) as ClassId[])].map((k) => <button key={k} type="button" role="radio" aria-checked={cls === k} className={cls === k ? "on" : ""} onClick={() => (sfx.click(), setCls(k))}>{k ? CLASSES[k].name : "Todas"}</button>)}</div>}
+      {!r ? <p className="dim">Buscando o ranking…</p> : de === "guildas" ? (
+        r.guildas.length ? <ol>{r.guildas.map((g, i) => <li key={g.sigla} className={`p${i + 1}${hud.social.guilda?.sigla === g.sigla ? " eu" : ""}`}><b className="pos">{i + 1}</b><Brasao b={g.brasao} size={30} /><h4>{g.nome}<small>[{g.sigla}]</small></h4><span>{g.membros === 1 ? "1 pessoa" : `${g.membros} pessoas`}</span><span className="nv">{g.nv}</span><em>{curto(g.xp)} de XP</em></li>)}</ol> : <p className="dim">Ninguém fundou guilda ainda. A primeira fica com o topo.</p>
+      ) : top.length ? <ol>{top.map(linha)}{meu >= 50 && <><li className="pula" aria-hidden="true">…</li>{linha(n[meu], meu)}</>}</ol> : <p className="dim">{de === "nivel" ? "Ninguém desta classe ainda." : "Ninguém nesta lista ainda. A contagem começou agora: o próximo que cair já conta."}</p>}
+    </section>
   );
 }
 
@@ -299,9 +324,9 @@ export function Chamados({ game, hud }: P) {
         </div>
       ); })}
       {sorteios.map((s) => (
-        <div key={"s" + s.id} role="alertdialog" aria-label={`Dado: ${tpl(s.item.tpl).name}`}>
-          <span {...tipFor(() => <ItemInfo game={game} hud={hud} it={s.item} from="loja" />)}><Slot it={s.item} /></span><p>{tpl(s.item.tpl).name}<small>Quem quiser joga o dado. Leva o número maior.</small></p>
-          <span><Btn small main onClick={() => game.pedeSocial({ t: "sorteio", id: s.id, quer: true })}>Quero</Btn><Btn small onClick={() => game.pedeSocial({ t: "sorteio", id: s.id, quer: false })}>Passo</Btn></span>
+        <div key={"s" + s.id} role="alertdialog" aria-label={`Dado: ${nomeItem(s.item)}`}>
+          <span {...tipFor(() => <ItemInfo game={game} hud={hud} it={s.item} from="loja" />)}><Slot it={s.item} /></span><p><b className="peca" style={{ color: corItem(s.item) }}>{nomeItem(s.item)}</b><small>Leva quem tirar o número maior.</small></p>
+          <span><Btn small main onClick={() => game.pedeSocial({ t: "sorteio", id: s.id, quer: true })}>Jogar o dado</Btn><Btn small onClick={() => game.pedeSocial({ t: "sorteio", id: s.id, quer: false })}>Passar</Btn></span>
           <Tempo ate={s.ate} total={s.total} />
         </div>
       ))}
@@ -330,7 +355,7 @@ export function TrocaJanela({ game, hud }: P) {
   return (
     <Win id="troca" title={`Troca com ${t.com.nome}`} onClose={() => game.pedeSocial({ t: "troca.cancela" })} z={13}>
       <div className="mesas"><Mesa game={game} hud={hud} l={t.meu} nome="Você dá" meu /><Mesa game={game} hud={hud} l={t.dele} nome={`${t.com.nome} dá`} /></div>
-      <p className="dim">{!t.meu.travou ? "Arraste da mochila pra cá. Quando estiver certo, trave o seu lado. Qualquer mudança destrava os dois." : !t.dele.travou ? `Esperando ${t.com.nome} travar.` : t.meu.confirmou ? `Esperando ${t.com.nome} confirmar.` : "Confira o que você recebe. Depois de confirmar não tem volta."}</p>
+      <p className="dim">{!t.meu.travou ? "Botão direito no item da mochila (ou arraste pra cá). Quando estiver certo, trave o seu lado. Qualquer mudança destrava os dois." : !t.dele.travou ? `Esperando ${t.com.nome} travar.` : t.meu.confirmou ? `Esperando ${t.com.nome} confirmar.` : "Confira o que você recebe. Depois de confirmar não tem volta."}</p>
       <div className="row">
         {!t.meu.travou ? <Btn main disabled={pausa} onClick={() => game.pedeSocial({ t: "troca.trava" })}>{pausa ? `Travar em ${Math.ceil(hud.espera)}` : "Travar"}</Btn> : <Btn main disabled={!t.dele.travou || t.meu.confirmou} onClick={() => game.pedeSocial({ t: "troca.confirma" })}>Confirmar troca</Btn>}
         <Btn onClick={() => game.pedeSocial({ t: "troca.cancela" })}>Cancelar</Btn>
@@ -345,7 +370,7 @@ export function MinhaBarraca({ game, hud, m, setM, close }: P & { m: Monta; setM
   const b = hud.social.banca;
   if (b) return (
     <Win id="barraca" title={b.nome} onClose={close} z={12}>
-      <ul className="shop">{b.itens.map((q) => <li key={q.item.uid}><Slot it={q.item} /><span>{tpl(q.item.tpl).name}<Coins n={q.preco} /></span></li>)}</ul>
+      <ul className="shop">{b.itens.map((q) => <li key={q.item.uid}><Slot it={q.item} /><span><b className="peca" style={{ color: corItem(q.item) }}>{nomeItem(q.item)}</b><Coins n={q.preco} /></span></li>)}</ul>
       <p>Vendeu <Coins n={b.vendeu} /></p>
       <ul className="livro">{b.livro.slice(0, 6).map((q, i) => <li key={i}>{q}</li>)}{!b.livro.length && <li>Ninguém comprou ainda. Você pode andar pela cidade: a barraca continua aberta.</li>}</ul>
       <Btn main onClick={() => game.pedeSocial({ t: "barraca.fecha" })}>Fechar a barraca</Btn>
@@ -356,8 +381,8 @@ export function MinhaBarraca({ game, hud, m, setM, close }: P & { m: Monta; setM
       <input className="largo" value={m.nome} maxLength={28} placeholder={`Barraca de ${hud.name}`} aria-label="Nome da barraca" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setM({ ...m, nome: e.target.value })} />
       <ul className="shop" data-drop="barraca">
         {m.itens.map((q, i) => (
-          <li key={q.item.uid}><Slot it={q.item} /><span>{tpl(q.item.tpl).name}{q.item.qty > 1 && <small>preço de cada um</small>}</span>
-            <input className="preco" inputMode="numeric" aria-label={`Preço de ${tpl(q.item.tpl).name}`} value={q.preco ? mil(q.preco) : ""} placeholder="preço" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setM({ ...m, itens: m.itens.map((k, j) => (j === i ? { ...k, preco: Math.min(2e9, +e.target.value.replace(/\D/g, "") || 0) } : k)) })} />
+          <li key={q.item.uid}><Slot it={q.item} /><span><b className="peca" style={{ color: corItem(q.item) }}>{nomeItem(q.item)}</b>{q.item.qty > 1 && <small>preço de cada um</small>}</span>
+            <input className="preco" inputMode="numeric" aria-label={`Preço de ${nomeItem(q.item)}`} value={q.preco ? mil(q.preco) : ""} placeholder="preço" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setM({ ...m, itens: m.itens.map((k, j) => (j === i ? { ...k, preco: Math.min(2e9, +e.target.value.replace(/\D/g, "") || 0) } : k)) })} />
             <Btn small onClick={() => setM({ ...m, itens: m.itens.filter((_, j) => j !== i) })}>Tirar</Btn></li>
         ))}
         {m.itens.length < BANCA_VAGAS && <li className="solte">Arraste da mochila pra cá</li>}
@@ -375,7 +400,7 @@ export function BarracaDele({ game, hud, id, close }: P & { id: string; close: (
     <Win id="barraca-dele" title={b.nome} onClose={close} z={12}>
       <p className="dim">Barraca de {dono.nome}</p>
       <ul className="shop">{b.itens.map((q) => { const k = Math.min(q.item.qty, n[q.item.uid] ?? 1); return (
-        <li key={q.item.uid} {...tipFor(() => <ItemInfo game={game} hud={hud} it={q.item} from="loja" price={q.preco} />)}><Slot it={q.item} /><span>{tpl(q.item.tpl).name}<Coins n={q.preco * k} /></span>
+        <li key={q.item.uid} {...tipFor(() => <ItemInfo game={game} hud={hud} it={q.item} from="loja" price={q.preco} />)}><Slot it={q.item} /><span><b className="peca" style={{ color: corItem(q.item) }}>{nomeItem(q.item)}</b><Coins n={q.preco * k} /></span>
           {q.item.qty > 1 && <input className="preco" type="number" min={1} max={q.item.qty} aria-label="Quantos" value={k} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setN({ ...n, [q.item.uid]: Math.max(1, Math.min(q.item.qty, Math.floor(+e.target.value) || 1)) })} />}
           <Btn small main disabled={hud.gold < q.preco * k} onClick={() => game.pedeSocial({ t: "barraca.compra", dono: id, uid: q.item.uid, qtd: k })}>Comprar</Btn></li>
       ); })}</ul>

@@ -1,11 +1,12 @@
 import { nomeClasse } from "@/sim/data/aparencia";
 import { tipoMira } from "@/sim/tiles";
 import { MECANICAS } from "@/sim/data/mecanicas";
-import { useState, type CSSProperties, type PointerEvent as PE } from "react";
+import { useEffect, useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { sfx } from "@/game/audio";
 import { CLASS_ARMS } from "@/sim/data/items";
+import { pedraDe } from "@/sim/data/pedras";
 import { falaApoio } from "@/sim/data/apoio";
-import { PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillMp, trainNeed, trainSpeed, type PathId, type Skill } from "@/sim/data/skills";
+import { PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillCd, skillMp, trainNeed, trainSpeed, type PathId, type Skill } from "@/sim/data/skills";
 import { Btn, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
 
@@ -21,11 +22,12 @@ export function SkillInfo({ game, s }: { game: P["game"]; s: Skill }) {
       {(s.mp > 0 || s.cd > 0) && !s.soon && (
         <p className="cost">
           {skillMp(s, lv) > 0 && <span>{skillMp(s, lv)} de {s.imp === undefined ? "mana" : "Ímpeto"}</span>}
-          {s.cd > 0 && <span>recarga {s.cd >= 60 ? `${s.cd / 60} min` : `${s.cd} s`}</span>}
+          {s.cd > 0 && <span>recarga {skillCd(s, lv) >= 60 ? `${(skillCd(s, lv) / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} min` : `${skillCd(s, lv).toLocaleString("pt-BR")} s`}</span>}
           {n > 0 && !s.fixed && <span>nível {n}</span>}
         </p>
       )}
       <p>{describe(s, lv)}</p>
+      {s.id === "retorno" && <p className="good">Marcado agora: {pedraDe(game.ch.d.lar).nome}.</p>}
       {!s.soon && falaApoio(s.id, lv) && <p className="pro-grupo">{falaApoio(s.id, lv)}</p>}
       {!s.soon && tipoMira(s) && <p className="dim">Você escolhe o lugar: segure a tecla pra mirar com o mouse e solte pra usar. No toque, toque aqui e depois no chão.</p>}
       {s.soon && <p className="dim">Chega no nível {s.lv}. Ainda não dá pra usar nesta versão.</p>}
@@ -84,7 +86,8 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
   const c = game.ch, d = c.d, all = classSkills(d.cls), paths = PATHS[d.cls];
   const [tab, setTab] = useState<Tab>(hud.choose ? "caminhos" : "classe");
   const [sel, setSel] = useState(all[0].id);
-  const [sure, setSure] = useState<PathId | null>(null);
+  const [sure, setSure] = useState<PathId | null>(null), [refaz, setRefaz] = useState(false);
+  useEffect(() => { if (!refaz) return; const t = setTimeout(() => setRefaz(false), 10000); return () => clearTimeout(t); }, [refaz]);
   const list = (f: (s: Skill) => boolean) => all.filter(f).sort((a, b) => a.lv - b.lv).map((s) => <Row key={s.id} game={game} hud={hud} s={s} sel={sel === s.id} pick={() => setSel(s.id)} start={start} />);
   const chosen = SKILL[sel], show = tab === "treino" ? chosen.kind === "passive" : tab === "caminhos" ? isPath(chosen.group) : chosen.group === "basica" || chosen.group === "geral";
   const weapon = [...CLASS_ARMS[d.cls], ...(d.cls === "paladino" ? ["escudo"] : [])];
@@ -97,6 +100,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
             {k === "caminhos" && hud.choose && <b>!</b>}
           </button>
         ))}
+        {hud.level > 1 && <button className={`refaz${refaz ? " sim" : ""}`} {...tipFor(() => <><h5>Refazer habilidades</h5><p>Devolve todos os pontos e deixa escolher o caminho de novo. Treino e atributos ficam. Por enquanto é de graça.</p></>)} onClick={() => (sfx.click(), refaz ? (game.refazHabilidades(), setRefaz(false), setSure(null)) : setRefaz(true))}>{refaz ? "Confirmar: devolver tudo" : "Refazer pontos"}</button>}
         <span className={`sp-left${hud.sp ? " has" : ""}`}>{hud.sp === 1 ? "1 ponto" : `${hud.sp} pontos`}</span>
       </nav>
 

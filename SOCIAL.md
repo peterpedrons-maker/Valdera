@@ -39,9 +39,15 @@ O que envolve mais de um jogador. Hoje roda dentro do jogo, sem servidor; foi es
 - A amizade só vale quando a outra pessoa aceita, e é dos dois lados. Cada um pode guardar uma anotação que só ele lê.
 - **Ignorado** não é ouvido em canal nenhum, não convida e não troca. Ele não é avisado disso.
 
+## Ranking
+
+Aba **Ranking** da janela social (tecla P), só no online. Quatro listas: **nível** (empate decide pela experiência), **chefes derrubados**, **inimigos derrubados** e **guildas** (pela experiência doada).
+As três primeiras filtram por classe. Chefe conta pra todo mundo que lutou; inimigo comum, pra quem derrubou e o grupo que estava perto. Mostra os 50 primeiros e a sua posição, e se
+refaz a cada meio minuto. Conta bloqueada não aparece. Cálculo em `Mundo.ranking` (servidor/mundo.ts), contagem em `d.feitos`.
+
 ## Guilda
 
-- Fundar: **nível 40** e **250.000 de ouro**. Nome de 3 a 24 letras e sigla de 2 a 4, sem repetir.
+- Fundar: **nível 10** e **2.500 de ouro**. Nome de 3 a 24 letras e sigla de 2 a 4, sem repetir.
 - **Brasão:** 5 escudos, 8 campos, 10 cores e 16 símbolos.
 
 | Cargo | Convida | Tira | Muda o recado | Dá cargo | Brasão |

@@ -216,3 +216,5 @@ A simplificação das malhas usa **meshoptimizer**, de Arseny Kapoulkine (licen�
 | [Short Increasing Rumble](https://freesound.org/s/431390/) | epicdude959 | tremor |
 
 O letreiro usa a fonte **Cinzel Decorative**, de Natanael Gama (licença SIL Open Font 1.1, em `tools/blender/fontes/OFL.txt`).
+
+Os números de dano usam **New Rocker** (crítico), **Almendra** (habilidade e raspão) e **Grenze Gotisch** (veneno), todas com licença SIL Open Font 1.1 (`src/assets/fonts/OFL.txt`).

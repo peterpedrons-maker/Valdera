@@ -7,6 +7,7 @@ import { VILAS, VOLTA } from "./data/lugares";
 import { montariaDe } from "./data/montarias";
 import { OFICIOS, RECEITAS, type OficioId } from "./data/oficios";
 import type { Mapa } from "./data/passagens";
+import { PEDRAS } from "./data/pedras";
 import { PEOPLE, missaoDe, type Quest } from "./data/people";
 import { poleiroDe } from "./data/voo";
 import type { Rng } from "./rng";
@@ -32,6 +33,13 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   arruma: ({ ch }) => (ch.sortBag(), sim()),
   atributo: ({ ch }, p) => { if (["vit", "int", "for", "des"].includes(p as string)) ch.allocate(p as "vit"); return sim(); },
   sobe: ({ ch }, id) => { if (!txt(id)) return nao(""); const why = ch.canRaise(id); return why ? nao(why) : (ch.raise(id), sim()); },
+  // por enquanto de graça e quantas vezes quiser (pedido do dono, enquanto o jogo está em teste)
+  refazer: ({ ch, W }) => {
+    if (W.combatT > 0) return nao("Só fora de luta.");
+    ch.refazHabilidades(), W.stopChan();
+    W.buffs = W.buffs.filter((b) => SKILL[b.id]?.cls !== ch.d.cls || ch.skillLv(b.id) > 0); // reforço e canção de habilidade que não se tem mais
+    return sim();
+  },
   caminho: ({ ch }, p) => (txt(p) && ch.choosePath(p as never) ? sim() : nao("")),
   barra: ({ ch }, i, ref) => { if (int(i, 0, 40) && (ref === null || (txt(ref) && Object.prototype.hasOwnProperty.call(ref[0] === "i" ? ITEM_TPL : SKILL, ref.slice(2))))) ch.setBar(i, ref); return sim(); },
   trocaBarra: ({ ch }, a, b) => { if (int(a, 0, 40) && int(b, 0, 40)) ch.swapBar(a, b); return sim(); },
@@ -104,6 +112,14 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     const [x, z] = v.voo ? poleiroDe(v.to)!.desce : v.chega ?? VOLTA[v.to];
     W.apeia(), W.moveTo(x, z);
     return sim({ to: v.to });
+  },
+  // encostou na Pedra de Retorno: é pra cá que o Retorno traz
+  marca: ({ ch, W }, id) => {
+    const p = PEDRAS.find((q) => q.id === id);
+    if (!p) return nao("");
+    if (Math.max(Math.abs(p.x - W.me.x), Math.abs(p.z - W.me.z)) > 3) return LONGE;
+    ch.d.lar = p.id;
+    return sim({ nome: p.nome });
   },
   // conheceu um lugar: a carroça passa a ir pra lá. Só vale pra onde se está
   viu: ({ ch, W, onde }, chave) => { const m = onde(), v = VILAS[m]; if ((chave === m && m !== "vale") || (v && chave === v.chave && Math.hypot(v.em[0] - W.me.x, v.em[1] - W.me.z) < 140)) { const l = (ch.d.viu ??= []); if (!l.includes(chave as string)) l.push(chave as string); } return sim(); },

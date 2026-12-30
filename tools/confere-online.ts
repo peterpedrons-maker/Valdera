@@ -9,6 +9,9 @@ import { Cerca } from "../servidor/cerca";
 import { VERSAO, type DoJogo, type DoServidor, type Passo, type Perto } from "../src/sim/rede/protocolo";
 import type { Quer } from "../src/sim/rede/foto";
 import { PEOPLE } from "../src/sim/data/people";
+import { ITEM_TPL } from "../src/sim/data/items";
+import { PEDRAS } from "../src/sim/data/pedras";
+import { classSkills } from "../src/sim/data/skills";
 import { precoCompra } from "../src/sim/acoes";
 import type { CharacterData } from "../src/sim/character";
 import type { Pedido, Visao } from "../src/sim/social/tipos";
@@ -37,6 +40,8 @@ class Cli {
   // manda e espera a próxima resposta de um desses tipos
   async pede(x: DoJogo, ...t: DoServidor["t"][]) { const de = this.l.length; this.m(x); return this.ate(() => this.l.slice(de).find((q) => t.includes(q.t)), x.t); }
   async conta(login: string, senha = SENHA) { return this.pede({ t: "conta.cria", login, senha }, "conta", "erro"); }
+  // de volta com uma conta que já existe: escolhe o personagem dela
+  async entra(login: string) { this.m({ t: "conta.entra", login, senha: SENHA }); const c = (await this.ate(() => this.l.find((m) => m.t === "conta"), "conta")) as { bonecos: { id: string }[] }; this.m({ t: "boneco.entra", id: c.bonecos[0].id }); await this.ate(() => this.l.find((m) => m.t === "dentro"), "dentro"); this.eu = c.bonecos[0].id; return this; }
   async joga(login: string, nome: string, cls: ClassId = "guerreiro") {
     await this.conta(login); const r = await this.pede({ t: "boneco.cria", nome, cls }, "conta", "erro"); assert.equal(r.t, "conta"); await this.pede({ t: "boneco.entra", id: (r as { bonecos: { id: string }[] }).bonecos[0].id }, "dentro"); this.anda(100, 100); return this;
   }
@@ -109,7 +114,7 @@ try {
   await ok("conversa chega só a quem ouve", async () => { A.soc({ t: "fala", canal: "local", texto: "Bom dia!" }); await B.ate(() => B.l.find((m) => m.t === "aviso" && m.a.t === "texto" && m.a.texto === "Bom dia!"), "ouvir"); });
   await ok("grupo e guilda", async () => {
     A.soc({ t: "grupo.convida", nome: "Íris" }); await B.aceita("grupo"); await A.ate(() => A.vis?.grupo?.membros.length === 2, "grupo de dois");
-    A.guarda((d) => ((d.level = 45), (d.gold = 400000))); A.soc({ t: "guilda.cria", nome: "Lanterna Acesa", sigla: "LAN", brasao: { forma: 0, campo: 0, c1: 0, c2: 1, simbolo: 2, cs: 3 } }); await A.ate(() => A.vis?.guilda, "guilda"); assert.equal(A.d.gold, 150000);
+    A.guarda((d) => ((d.level = 45), (d.gold = 400000))); A.soc({ t: "guilda.cria", nome: "Lanterna Acesa", sigla: "LAN", brasao: { forma: 0, campo: 0, c1: 0, c2: 1, simbolo: 2, cs: 3 } }); await A.ate(() => A.vis?.guilda, "guilda"); assert.equal(A.d.gold, 397500);
     A.soc({ t: "guilda.convida", nome: "Íris" }); await B.aceita("guilda"); await A.ate(() => A.gente.get(B.eu)?.guilda?.sigla === "LAN", "a sigla nova aparece pra quem está perto");
   });
   let antes = "";
@@ -130,7 +135,7 @@ try {
     await B.ate(() => B.d.inv.length > 1, "ter o que vender"); const it = B.d.inv[0].item; B.soc({ t: "barraca.abre", nome: "Coisas da Íris", itens: [{ uid: it.uid, preco: 10 }] }); await A.ate(() => A.gente.get(B.eu)?.banca === "Coisas da Íris", "a barraca aparece"); S.m.salva();
     const T = await abre(op({ banco: join(pasta, "b.db") })); // outro servidor lê o mesmo arquivo, sem o primeiro ter se despedido
     const a = await new Cli(T.porta).abre(), b = await new Cli(T.porta).abre(); for (const [c, l] of [[a, "conta.a"], [b, "conta.b"]] as [Cli, string][]) { const r = await c.pede({ t: "conta.entra", login: l, senha: SENHA }, "conta", "erro"); await c.pede({ t: "boneco.entra", id: (r as { bonecos: { id: string }[] }).bonecos[0].id }, "dentro"); }
-    assert.equal(itens(a.d, b.d), antes); assert.equal(a.d.gold + b.d.gold, 150000 + (A.d.gold + B.d.gold - 150000)); await a.ate(() => a.vis?.guilda?.membros.length === 2, "a guilda continua"); a.fecha(), b.fecha(); await dorme(50); T.b.fecha = () => {}; await T.fecha();
+    assert.equal(itens(a.d, b.d), antes); assert.equal(a.d.gold + b.d.gold, A.d.gold + B.d.gold); await a.ate(() => a.vis?.guilda?.membros.length === 2, "a guilda continua"); a.fecha(), b.fecha(); await dorme(50); T.b.fecha = () => {}; await T.fecha();
   });
   await ok("a mesma conta não entra duas vezes", async () => { const c = await new Cli(S.porta).abre(), r = await c.pede({ t: "conta.entra", login: "conta.b", senha: SENHA }, "conta", "erro"); await c.pede({ t: "boneco.entra", id: (r as { bonecos: { id: string }[] }).bonecos[0].id }, "dentro"); await B.ate(() => B.l.some((m) => m.t === "fora"), "derrubar a primeira"); assert.equal([...S.m.dentro.values()].filter((e) => e.f.nome === "Íris").length, 1); assert.equal(itens(A.d, c.d), antes); c.fecha(); });
   await ok("apagar pede o nome, e guilda segura", async () => { const c = await new Cli(S.porta).abre(); await c.conta("conta.d"); const r = (await c.pede({ t: "boneco.cria", nome: "Passageiro", cls: "bardo" }, "conta")) as { bonecos: { id: string }[] }; assert.equal((await c.pede({ t: "boneco.apaga", id: r.bonecos[0].id, nome: "Outro" }, "conta", "erro")).t, "erro"); assert.equal((await c.pede({ t: "boneco.apaga", id: A.eu, nome: "Baltasar" }, "conta", "erro")).t, "erro"); assert.equal(((await c.pede({ t: "boneco.apaga", id: r.bonecos[0].id, nome: "passageiro" }, "conta")) as { bonecos: unknown[] }).bonecos.length, 0); c.fecha(); });
@@ -163,6 +168,32 @@ try {
   await ok("no meio da troca a mochila fica quieta", async () => {
     await dorme(2100); await poe(H, vende[1] + 1, vende[2] + 2); await dorme(400); G.soc({ t: "troca.pede", id: H.eu } as Pedido); await H.aceita("troca"); await G.ate(() => S.m.C.trocando(G.eu), "troca aberta");
     const uid = J(G).ch.d.inv[0].item.uid; assert.match((await faz2(G, "joga", uid)).reason!, /troca/); assert.ok(J(G).ch.d.inv.some((e) => e.item.uid === uid)); G.soc({ t: "troca.cancela" } as Pedido); await G.ate(() => !S.m.C.trocando(G.eu), "troca fechada");
+  });
+  await ok("troca de verdade, com a pausa: põe, trava, confirma, e cada um fica com o que recebeu", async () => {
+    const dá = J(G).ch.d.inv.find((e) => !ITEM_TPL[e.item.tpl].slot)!.item, tinha = J(H).ch.count(dá.tpl), n = dá.qty; await H.ate(() => !H.vis?.convites.length && !H.vis?.troca, "mesa limpa"); G.soc({ t: "troca.pede", id: H.eu } as Pedido); await H.aceita("troca"); await G.ate(() => S.m.C.trocando(G.eu), "troca aberta"); G.soc({ t: "troca.poe", uid: dá.uid } as Pedido); await H.ate(() => H.vis?.troca?.dele.itens.length, "item na mesa");
+    assert.ok(H.vis!.troca!.espera > 0); await dorme(2200); for (const c of [G, H]) c.soc({ t: "troca.trava" } as Pedido); await G.ate(() => G.vis?.troca?.dele.travou, "travar"); for (const c of [G, H]) c.soc({ t: "troca.confirma" } as Pedido); await G.ate(() => !S.m.C.trocando(G.eu), "fechar"); assert.equal(J(H).ch.count(dá.tpl), tinha + n);
+  });
+  await ok("morador que passeia atende onde estiver: o Anselmo aceita a missão longe do posto dele", async () => {
+    const [, x, z] = L()["chao"].gente.find(([id]) => id === "anselmo")!; J(G).ch.d.quests = {}; await poe(G, x + 13, z - 6); const r = await faz2(G, "missao", "anselmo"); assert.ok(r.ok, r.reason); await poe(G, x + 30, z); assert.equal((await faz2(G, "missao", "anselmo")).ok, false); await poe(G, vende[1] + 1, vende[2] + 1);
+  });
+  await ok("Pedra de Retorno: só marca de perto, e o Retorno leva pra lá com a espera guardada", async () => {
+    const p = PEDRAS.find((q) => q.id === "estrada")!; assert.equal((await faz2(G, "marca", "estrada")).ok, false); assert.equal((await faz2(G, "marca", "inventada")).ok, false); const [x0, z0] = [J(G).W.me.x, J(G).W.me.z]; await poe(G, ...p.volta); assert.ok((await faz2(G, "marca", "estrada")).ok); await poe(G, x0, z0);
+    const W = J(G).W; W.combatT = 0; W.cast("retorno"); assert.equal(W.chan?.id, "retorno"); W.chan!.t = 7.9; await dorme(400); assert.ok(Math.max(Math.abs(W.me.x - p.volta[0]), Math.abs(W.me.z - p.volta[1])) <= 2, `${W.me.x} ${W.me.z}`); assert.ok(W.cds.retorno > 590 && J(G).ch.d.retornou); await poe(G, x0, z0);
+  });
+  await ok("um vê o que o outro faz: habilidade, reforço ligado, e nada disso de quem está longe", async () => {
+    await poe(H, vende[1] + 2, vende[2] + 2); await dorme(200); const de = (c: Cli) => c.l.flatMap((m) => (m.t === "q" ? (m.q.ev ?? []).filter((e) => e.k === "deoutro") : [])) as { de: string; e?: { k: string; id: string }; estado?: { b: string[] } | null }[]; await G.ate(() => de(G).some((e) => e.de === H.eu && e.estado), "estado do outro");
+    G.l.length = 0; J(H).W.cds = {}, J(H).W.gcd = 0, (J(H).ch.d.mp = 9999); const s = classSkills("mago").find((q) => q.kind === "buff" && J(H).ch.skillLv(q.id))?.id ?? "centelha"; if (s === "centelha") J(H).W.buffs.push({ id: "foco", name: "Foco", t: 9, max: 9, v: 1 }), J(H).W.events.push({ k: "spell", id: "centelha", tiles: [[1, 1]] }); else J(H).W.cast(s);
+    await G.ate(() => de(G).some((e) => e.de === H.eu && e.e?.k === "spell"), "habilidade do outro"); await G.ate(() => de(G).some((e) => e.estado?.b.length), "reforço do outro"); await poe(H, vende[1] + 80, vende[2]); await G.ate(() => de(G).some((e) => e.de === H.eu && e.estado === null), "saiu de vista"); await poe(H, vende[1] + 2, vende[2] + 2);
+  });
+  await ok("sair e entrar: o mesmo lugar, mesmo muito tempo depois", async () => {
+    const c = await (await new Cli(S.porta).abre()).joga("luta.c", "Andarilho"); await poe(c, vende[1] + 5, vende[2] + 4); const era = [J(c).W.me.x, J(c).W.me.z], id = c.eu; c.fecha(); for (let i = 0; i < 40 && S.m.dentro.has(id); i++) await dorme(100); const d = await new Cli(S.porta).abre(); await d.entra("luta.c"); assert.deepEqual([J(d).W.me.x, J(d).W.me.z], era); d.fecha(); await dorme(100);
+  });
+  await ok("ranking: todo mundo entra, na ordem, e chefe conta pra quem lutou", async () => {
+    J(H).ch.d.level = 12; J(H).ch.d.feitos = { a: 3, c: 0 }; S.m["rank"] = null; G.m({ t: "ranking" }); const r = (await G.ate(() => G.l.find((m) => m.t === "ranking"), "ranking")) as { r: { gente: { nome: string; nv: number; on: boolean; a: number }[]; guildas: unknown[] } }; assert.equal(r.r.gente[0].nome, "Retaguarda"); assert.ok(r.r.gente[0].on && r.r.gente[0].a === 3); assert.ok(r.r.gente.some((q) => q.nome === "Andarilho" && !q.on), "quem saiu também conta"); assert.ok(r.r.gente.every((q, i, l) => !i || l[i - 1].nv >= q.nv));
+    const m = L().A.mobs.find((q) => q.sim.tpl.boss)!, era = J(G).ch.d.feitos?.c ?? 0; for (const c of [G, H]) J(c).W.moveTo(m.x + 1, m.z + 1), (J(c).dorme = 0), L().A.jogadores.includes(J(c).W) || L().A.entra(J(c).W); m.deu = new Map([[G.eu, 5], [H.eu, 9]]); J(H).W.bury(m); await dorme(200); assert.equal(J(G).ch.d.feitos!.c, era + 1); assert.equal(J(H).ch.d.feitos!.c, 1); await poe(G, vende[1] + 1, vende[2] + 1); await poe(H, vende[1] + 2, vende[2] + 2);
+  });
+  await ok("grupo: um sabe onde o outro está, do outro lado do mundo", async () => {
+    G.soc({ t: "grupo.convida", nome: "Retaguarda" } as Pedido); await H.aceita("grupo"); await G.ate(() => G.vis?.grupo?.membros.length === 2, "grupo"); await poe(H, vende[1] + 300, vende[2]); const x = J(H).W.me.x; await G.ate(() => G.l.some((m) => m.t === "grupo" && m.l.some((q) => q.id === H.eu && Math.abs(q.x - x) <= 1)), "lugar do outro", 4000); H.soc({ t: "grupo.sai" } as Pedido); await poe(H, vende[1] + 2, vende[2] + 2);
   });
   await ok("colhe: a erva é do servidor, e o recurso chega no saco", async () => {
     assert.ok(L().A.jaz.pontos.length > 200, "faltam pontos de coleta"); const p = L().A.jaz.pontos.find((q) => q.of === "ervas" && q.tier === "baixo" && !L().A.mobs.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 14))!, r = () => Object.values(J(G).ch.d.rec ?? {}).reduce((a, b) => a + b, 0), era = r();

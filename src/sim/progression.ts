@@ -5,21 +5,15 @@ export const MAX_LEVEL = 50;
 
 // monstros comuns do mesmo nível pra sair do nível n (REGRAS.md, seção 8)
 export const killsFor = (n: number) => 8 + 0.35 * n * n + 6 * Math.pow(1.09, n);
+// do 10 em diante aperta cada vez mais: 5% a mais por nível (o dobro no 30, o triplo no 49)
+export const dureza = (n: number) => 1 + 0.05 * Math.max(0, n - 9);
 // XP pra sair do nível n e ir pro n+1
 export function xpToNext(n: number): number {
   if (n >= MAX_LEVEL) return Infinity;
-  return Math.round(killsFor(n) * (8 + n * 9 + n * n * 0.8));
+  return Math.round(killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n));
 }
 
-// multiplicador de XP pela diferença de nível (monstro − jogador)
-export function levelDiffXp(diff: number): number {
-  if (diff >= 5) return 1.2;
-  if (diff >= -3) return 1;
-  if (diff >= -6) return 0.7;
-  if (diff >= -10) return 0.35;
-  if (diff >= -14) return 0.15;
-  return 0.05;
-}
+// A XP de cada monstro é fixa (tipo e nível dele): não muda com o nível de quem bate. O que afasta do monstro fraco é a curva acima, que cresce muito mais rápido que ela.
 
 // nos mapas abertos, monstro muito abaixo do jogador não derruba nada de valor
 export const DROP_PENALTY_DIFF = -10;
