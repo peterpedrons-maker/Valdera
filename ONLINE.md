@@ -62,7 +62,7 @@ O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. N
 - **A cerca percebe quem tenta.** Cada tentativa é anotada; várias na mesma janela viram **aviso** (tabela `alertas`): mensagem forjada, teleporte, velocidade, parede, loja de longe, comandos em ritmo de programa, senha ou convite chutado, ouro demais em uma hora, muitas horas matando sem descanso, fechar o jogo pra não morrer.
 - `certeza` marca o que o jogo de verdade nunca faz ("Trapaça"). O resto sai como "Suspeita", porque pode ter explicação.
 - Quem insiste é **desligado**. A cerca nunca bloqueia: isso é do dono.
-- **Onde o dono vê**: no painel do PC, num aviso do Windows (um a cada cinco minutos no máximo) e na conversa do jogo, na conta marcada com "Sou eu" no painel. De dentro do jogo: `/avisos`, `/expulsar Nome`, `/bloquear Nome motivo`, `/desbloquear Nome`. `npm run dono avisos` lista tudo.
+- **Onde o dono vê**: no painel do PC, num aviso do Windows (um a cada cinco minutos no máximo) e na conversa do jogo, na conta marcada com "Sou eu" no painel. De dentro do jogo: `/anuncio texto` (grande, no meio da tela de todo mundo, por 9 segundos), `/avisos`, `/expulsar Nome`, `/bloquear Nome motivo`, `/desbloquear Nome`. `npm run dono avisos` lista tudo.
 - **Limite novo se mede antes**: internet ruim faz o jogo honesto errar passo. Em sete minutos com atraso de 550 ms e travadas de 2,5 s, o pior fez 6 "teleportes" em cinco minutos; o limite é 40. `npm run espelho` falha se alguém honesto virar aviso.
 - O que ela **não** pega: programa que joga devagar e descansa, feito gente, e quem desenha na própria tela os monstros que já estão a 26 quadrados.
 

@@ -4,7 +4,7 @@ import Start, { Loading, type Rede } from "./Start";
 import { useLinha } from "@/ui/Online";
 import type { Linha } from "@/rede/linha";
 import { sfx } from "@/game/audio";
-import { Game, type Hud } from "@/game/Game";
+import { ANUNCIO, Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
 import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
@@ -198,6 +198,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
               {hud!.emote && <Emote q={hud!.emote} />}
             </div>
           )}
+          {hud!.anuncio && <div className="anuncio" role="alert" style={{ opacity: Math.min(1, hud!.anuncio.k * 5, (ANUNCIO - hud!.anuncio.k) * 1.5), scale: String(1 + 0.35 * Math.max(0, 1 - hud!.anuncio.k * 5)) }}><h2>{hud!.anuncio.text}</h2></div>}
           {hud!.banner && (
             <div className="banner" style={{ opacity: Math.min(1, hud!.banner.k * 4, (3.4 - hud!.banner.k) * 2) }}>
               <h2>{hud!.banner.text}</h2>

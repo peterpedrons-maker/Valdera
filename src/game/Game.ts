@@ -106,6 +106,7 @@ export interface LogLine {
   ch: "combate" | Canal;
   de?: string; // quem falou: clicar no nome abre o menu dele
 }
+export const ANUNCIO = 9; // segundos que um anúncio fica na tela
 export interface Hud {
   name: string;
   cls: string;
@@ -147,6 +148,7 @@ export interface Hud {
   quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; giver: string; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number } | null;
+  anuncio: { text: string; k: number } | null;
   luta: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
   emote: { text: string; k: number } | null; // o que o chefe está fazendo, no alto da tela (nunca o que o jogador deve fazer)
   warn: string;
@@ -257,6 +259,9 @@ export class Game {
   private warnText = "";
   private warnT = 0;
   private banner = { text: "", sub: "", t: 99 };
+  private anuncio = { text: "", de: -1e9 }; // no relógio de verdade: aparelho lento não segura o recado na tela
+  // recado de quem cuida do servidor: grande, no meio da tela, por uns nove segundos
+  anuncia(text: string) { this.anuncio = { text, de: performance.now() }; toca("sino-grande"); }
   private mecFx!: MecFx;
   private miraFx!: MiraFx;
   private mecConta = 9;
@@ -2259,6 +2264,7 @@ export class Game {
       }),
       log: this.log.slice(-60),
       luta: this.luta(),
+      anuncio: performance.now() - this.anuncio.de < ANUNCIO * 1000 ? { text: this.anuncio.text, k: (performance.now() - this.anuncio.de) / 1000 } : null,
       emote: this.emote.t < 4 ? { text: this.emote.text, k: this.emote.t } : null,
       banner: this.banner.t < 3.4 ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t } : null,
       warn: this.warnT > 0 ? this.warnText : "",

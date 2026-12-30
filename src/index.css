@@ -732,6 +732,9 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .emote { margin: 14px 0 0; width: max-content; max-width: min(760px, 94vw); font: 700 25px/1.2 var(--serif); color: #ffd23e; text-align: center; text-shadow: 0 0 4px #000, 0 0 3px #000, 0 2px 3px #000, 0 0 12px #000a; pointer-events: none !important; }
 .hud.chefe .target { left: 12px; top: 186px; translate: none; } /* ajudante marcado no meio da luta: sai do caminho */
 .banner { position: absolute; left: 50%; bottom: 168px; translate: -50% 0; width: min(620px, 92vw); padding: 12px 0; text-align: center; pointer-events: none !important; background: radial-gradient(ellipse at center, #0c0705b0, #0c070500 70%); }
+.anuncio { position: absolute; left: 50%; top: 38%; translate: -50% -50%; width: min(900px, 94vw); padding: 30px 0 26px; text-align: center; pointer-events: none !important; z-index: 5; background: radial-gradient(ellipse at center, #0c0705d0, #0c070500 72%); }
+.anuncio::before, .anuncio::after { content: ""; display: block; height: 14px; background: url(@/assets/ui/divisor.webp) center / 280px 14px no-repeat; }
+.anuncio h2 { margin: 10px 0; font: 800 clamp(30px, 5.2vw, 60px)/1.08 var(--serif); color: #ffd24a; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 0 3px #000, 0 3px 0 #5a2408, 0 4px 14px #000, 0 0 26px #ff9a2a80; }
 .banner h2 { font: 700 38px/1.1 var(--serif); color: #ffe6a8; text-shadow: 0 2px 6px #000, 0 0 2px #000; }
 .banner i { display: block; height: 14px; margin: 4px auto; background: url(@/assets/ui/divisor.webp) center / 280px 14px no-repeat; }
 .banner p { font: 700 17px/1.25 var(--sans); text-shadow: 0 1px 3px #000, 0 0 2px #000; }

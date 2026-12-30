@@ -55,7 +55,7 @@ export type Pedido =
   | { t: "fala"; canal: Canal; texto: string; para?: string };
 
 export type Aviso =
-  | { t: "texto"; canal: Canal; de?: string; nome?: string; texto: string; meu?: boolean; para?: string }
+  | { t: "texto"; canal: Canal; de?: string; nome?: string; texto: string; meu?: boolean; para?: string; grande?: boolean } // grande: anúncio do dono do servidor, no meio da tela
   | { t: "erro"; texto: string }
   | { t: "bolsa" } // o ouro ou a mochila mudaram
   | { t: "toque"; som: "convite" | "entrou" | "saiu" | "moeda" | "fecha" | "dado" | "carta" };

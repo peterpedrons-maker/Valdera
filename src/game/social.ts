@@ -110,6 +110,7 @@ export class Social {
     if (a.t === "bolsa") return this.g.bolsa();
     if (a.t === "toque") return sfx.social(a.som);
     const pre = a.canal === "grupo" ? "[Grupo] " : a.canal === "guilda" ? "[Guilda] " : a.canal === "comercio" ? "[Comércio] " : "";
+    if (a.grande) this.g.anuncia(a.texto);
     if (a.canal === "sussurro" && !a.meu) this.ultimo = a.nome ?? null;
     this.g.diz(a.canal === "sussurro" ? (a.meu ? `Pra ${a.para}: ${a.texto}` : `${a.nome} sussurra: ${a.texto}`) : pre + (a.nome ? `${a.nome}: ` : "") + a.texto, COR_CANAL[a.canal], a.canal, a.meu ? undefined : a.nome);
   }
@@ -123,7 +124,7 @@ export class Social {
       canal = k === "g" ? "grupo" : k === "gu" ? "guilda" : k === "c" ? "comercio" : k === "l" ? "local" : "sussurro", texto = m[2];
       if (k === "s") { const q = /^(\S+)\s+(.*)$/.exec(texto); if (!q) return this.g.warn("Escreva /s Nome mensagem."); (para = q[1]), (texto = q[2]); }
       if (k === "r") { if (!this.ultimo) return this.g.warn("Ninguém sussurrou pra você ainda."); para = this.ultimo; }
-    } else if (this.rede && /^\/(avisos|expulsar|bloquear|desbloquear)\b/i.test(texto)) return this.pede({ t: "fala", canal: "local", texto }); // do dono do servidor (servidor/mundo.ts)
+    } else if (this.rede && /^\/(avisos|an[uú]ncio|expulsar|bloquear|desbloquear)(\s|$)/i.test(texto)) return this.pede({ t: "fala", canal: "local", texto }); // do dono do servidor (servidor/mundo.ts)
     else if (texto.startsWith("/")) return this.g.warn("Comandos: /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responder.");
     if (canal === "sussurro") para ??= this.ultimo ?? undefined;
     if (canal === "local") this.g.bolha(texto);

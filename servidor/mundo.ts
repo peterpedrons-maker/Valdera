@@ -60,9 +60,14 @@ export class Mundo {
   private diz(e: Dentro, texto: string) { e.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto } }); }
   // recados com barra que só o dono dá, de dentro do jogo. Devolve false se não é com ele
   comando(id: string, texto: string): boolean {
+    const an = /^\/an[uú]ncio(?:\s+([^]*))?$/i.exec(texto.trim()), quem = this.dentro.get(id);
+    if (an && quem) {
+      if (!this.b.donos().has(quem.conta)) return this.diz(quem, "Só quem cuida do servidor usa esse comando."), true;
+      const t = (an[1] ?? "").replace(/\s+/g, " ").trim().slice(0, 160); return t ? this.avisa(t) : this.diz(quem, "Falta o texto: /anuncio Hoje tem chefe às nove"), true;
+    }
     const m = /^\/(avisos|expulsar|bloquear|desbloquear)(?:\s+(\S+))?(?:\s+(.+))?$/i.exec(texto.trim()), e = this.dentro.get(id); if (!m || !e) return false;
     if (!this.b.donos().has(e.conta)) return this.diz(e, "Só quem cuida do servidor usa esse comando."), true;
-    const cmd = m[1].toLowerCase(); if (cmd === "avisos") { const l = this.b.alertas(true); for (const a of l.slice(0, 8)) this.diz(e, frase(a)); this.diz(e, l.length ? "Pra tirar alguém: /expulsar Nome, /bloquear Nome motivo, /desbloquear Nome." : "Nenhum aviso novo."), this.b.viuAlertas(null); return true; }
+    const cmd = m[1].toLowerCase(); if (cmd === "avisos") { const l = this.b.alertas(true); for (const a of l.slice(0, 8)) this.diz(e, frase(a)); this.diz(e, l.length ? "Pra falar com todo mundo: /anuncio texto. Pra tirar alguém: /expulsar Nome, /bloquear Nome motivo, /desbloquear Nome." : "Nenhum aviso novo."), this.b.viuAlertas(null); return true; }
     const q = m[2] && this.b.contaDoBoneco(this.semAcento(m[2])); if (!q) return this.diz(e, m[2] ? `Não existe personagem chamado ${m[2]}.` : `Falta o nome: /${cmd} Nome`), true;
     if (q.id === e.conta) return this.diz(e, "Essa conta é a sua."), true;
     const la = [...this.dentro.values()].find((o) => o.conta === q.id);
@@ -222,7 +227,7 @@ export class Mundo {
     for (const e of l) e.sujo = false; this.pressa = false, this.socialSalvo = this.C.versao; return l.length;
   }
   // recado do servidor pra todo mundo que está jogando
-  avisa(texto: string) { for (const e of this.dentro.values()) e.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto } }), e.linha.manda({ t: "aviso", a: { t: "erro", texto } }); }
+  avisa(texto: string) { for (const e of this.dentro.values()) e.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto, grande: true } }); }
   // guarda todo mundo e fecha. Não manda ninguém embora: a ligação cai, e o jogo de cada um volta sozinho quando o servidor reabrir
   fecha() { this.fechando = true; for (const e of [...this.dentro.values()]) this.sai(e.id); }
 }
