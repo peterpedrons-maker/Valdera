@@ -19,7 +19,8 @@ import { Counter, naBigorna } from "@/ui/Craft";
 import { noBalcao } from "@/ui/Leilao";
 import { Oficios, ReceitaFixa } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
-import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
+import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Aba, type Monta } from "@/ui/Social";
+import { Chamada, NaFila } from "@/ui/Masmorras";
 import { BANCA_VAGAS } from "@/sim/social/regras";
 import { Conquistas } from "@/ui/Conquistas";
 import { Bag, Character, Help, ItemCard, Loot, Montarias, Options, Quests, Talk, type WinId } from "@/ui/Windows";
@@ -122,6 +123,10 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   }, [close, toggle]);
 
   // item citado na conversa: no celular a janela dela abre, já com o item na linha
+  // do portal, ou da plaquinha de quem está na fila: Social já aberta nas Masmorras
+  const [abaSocial, setAbaSocial] = useState<Aba>("grupo");
+  const masmorras = useCallback(() => (setAbaSocial("masmorras"), setOpen((o) => [...(mode() === "desk" ? o.filter((q) => q !== "social") : []), "social"])), []);
+  useEffect(() => { window.addEventListener("aurem-masmorras", masmorras); return () => window.removeEventListener("aurem-masmorras", masmorras); }, [masmorras]);
   useEffect(() => {
     const f = () => { if (mode() !== "desk") setSel(null), setOpen((o) => [...o.filter((q) => q !== "conversa" && q !== "mochila" && q !== "personagem"), "conversa"]); };
     window.addEventListener("aurem-link", f);
@@ -184,7 +189,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "personagem") return <Character {...p} start={start} drag={drag} />;
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
     if (w === "oficios") return <Oficios {...p} />;
-    if (w === "social") return <Social {...p} />;
+    if (w === "social") return <Social {...p} comeca={abaSocial} />;
     if (w === "montarias") return <Montarias {...p} start={startRef} place={place} />;
     if (w === "conquistas") return <Conquistas {...p} />;
     if (w === "missoes") return <Quests {...p} />;
@@ -210,6 +215,8 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           <PainelGrupo {...ui} />
           <AlvoJogador {...ui} inspeciona={setInsp} barraca={setBarracaDe} />
           <Chamados {...ui} />
+          <Chamada {...ui} />
+          <NaFila hud={hud!} abre={masmorras} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
             {!data.prova && m === "desk" && <><SpotBox hud={hud!} /><Tracker hud={hud!} open={() => toggle("missoes")} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
@@ -266,7 +273,8 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
               <Win id="morte" title="Você caiu" paper>
                 <p>{hud!.dead.by} foi forte demais. {data.prova ? "Aqui não se perde nada: tente de novo." : `Você perdeu ${hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.`}</p>
                 {hud!.dead.reviver >= 0 && <Btn main disabled={hud!.dead.reviver > 0} onClick={() => game!.reviver()}>{hud!.dead.reviver > 0 ? `Reviver em ${Math.floor(hud!.dead.reviver / 60)}:${String(Math.floor(hud!.dead.reviver % 60)).padStart(2, "0")}` : "Reviver aqui, sem perder experiência"}</Btn>}
-                <Btn main={hud!.dead.reviver !== 0} onClick={() => game!.respawn()}>{data.prova ? "Levantar" : hud!.vila ?? { vale: "Acordar no portão", estrada: "Acordar no Posto", morro: "Acordar no Pouso", baixada: "Acordar na Porteira", breu: "Acordar na Lanterna", brejo: "Acordar no Porto", altamonte: "Acordar na Penhora", ferrovale: "Acordar em Bocaferro", floresta: "Acordar em Marco Zero", salinas: "Acordar em Maré Baixa", passo: "Acordar em Trinta e Uma", garganta: "Acordar em Sombra Grande" }[hud!.mapa]}</Btn>
+                {hud!.social.dentro && <p>O Clérigo do grupo pode levantar você. Se todos caírem, vocês voltam juntos pra onde estavam.</p>}
+                <Btn main={hud!.dead.reviver !== 0} onClick={() => game!.respawn()}>{data.prova ? "Levantar" : hud!.social.dentro ? "Desistir e sair da masmorra" : hud!.vila ?? { vale: "Acordar no portão", estrada: "Acordar no Posto", morro: "Acordar no Pouso", baixada: "Acordar na Porteira", breu: "Acordar na Lanterna", brejo: "Acordar no Porto", altamonte: "Acordar na Penhora", ferrovale: "Acordar em Bocaferro", floresta: "Acordar em Marco Zero", salinas: "Acordar em Maré Baixa", passo: "Acordar em Trinta e Uma", garganta: "Acordar em Sombra Grande" }[hud!.mapa]}</Btn>
               </Win>
             </div>
           )}

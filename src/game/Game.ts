@@ -50,6 +50,7 @@ import { nomeClasse } from "../sim/data/aparencia";
 import { HERO_SCALE, Hero } from "./hero";
 import { Arremessos, encena } from "./arremessos";
 import { Sacolinhas } from "./sacolinhas";
+import { SalasFx } from "./salas-fx";
 import { PedraRetorno } from "./pedra-retorno";
 import { PEDRAS, pedraDe, temPedra } from "../sim/data/pedras";
 import { PARES, WEAPON_INFO } from "./rig";
@@ -90,7 +91,7 @@ import { Cavalgada } from "./montada";
 import { Social } from "./social";
 import type { Canal, Pedido, Visao } from "../sim/social/tipos";
 import type { Linha } from "../rede/linha";
-import { fazAcao, precoCompra, precoVenda, type Resposta } from "@/sim/acoes";
+import { fazAcao, precoCompra, precoVenda, vendeMontaria, type Resposta } from "@/sim/acoes";
 import { Espelho } from "@/sim/rede/espelho";
 import { Voo } from "./voo";
 import { MONTARIAS, TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
@@ -106,7 +107,7 @@ const FOV = 9; // teleobjetiva de longe: quase sem perspectiva, como um mapa de 
 const SUN_OFFSET = new THREE.Vector3(15, 17, 9);
 const CAVE_SUN = new THREE.Vector3(7, 20, 9); // na caverna é só um claro fraco de cima, pra dar volume
 // ponteiro do mouse: diz o que o clique vai fazer
-const CURSOR = { walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, outro: `url(${conversa}) 6 34, pointer`, npc: `url(${conversa}) 6 34, pointer`, ponto: `url(${coleta}) 6 6, pointer`, pedra: `url(${conversa}) 6 34, pointer`, stairs: `url(${escada}) 20 34, pointer` };
+const CURSOR = { walk: `url(${seta}) 3 3, default`, no: `url(${nao}) 3 3, not-allowed`, mob: `url(${ataque}) 4 4, crosshair`, corpse: `url(${saque}) 20 20, pointer`, outro: `url(${conversa}) 6 34, pointer`, npc: `url(${conversa}) 6 34, pointer`, ponto: `url(${coleta}) 6 6, pointer`, pedra: `url(${conversa}) 6 34, pointer`, portal: `url(${escada}) 20 34, pointer`, stairs: `url(${escada}) 20 34, pointer` };
 const DAY = 14 * 60; // segundos de um dia inteiro
 
 export interface LogLine {
@@ -176,7 +177,7 @@ export interface Hud {
   voando: boolean; // no grifo: a tela fica limpa
   social: Visao; espera: number; alvoJog: string | null; ensaio: boolean; prova: boolean;
   conquistas: number; // prêmios esperando
-  montaria: { tem: string[]; usa: string | null; montado: string | null };
+  montaria: { tem: string[]; usa: string | null; montado: string | null; vende: boolean }; // vende: tem tratador do lado
   viagem: string | null; // montando o mapa novo (nome dele)
   mapa: Mapa;
   vila: string | null; // caindo aqui, acorda no vilarejo: o que vai no botão
@@ -218,7 +219,7 @@ const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra 
 
 /** Uma linha da lista que abre quando há mais de uma coisa no mesmo lugar. */
 export interface Opcao { of: "itens" | "menu" | "retratos" | "classes"; icone: string; nome: string; sub: string }
-type Alvo = "mob" | "npc" | "corpse" | "ponto" | "outro" | "pedra";
+type Alvo = "mob" | "npc" | "corpse" | "ponto" | "outro" | "pedra" | "portal";
 const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
 // de que cor o chão quebra, conforme o que se pisa ali
 const CHAO = { capim: "capim", terra: "terra", pedra: "pedra", madeira: "madeira", agua: "terra", folhas: "capim", palha: "areia" } as const;
@@ -269,6 +270,8 @@ export class Game {
   private voam!: Arremessos;
   private sacos!: Sacolinhas;
   private pedra!: PedraRetorno;
+  private salas!: SalasFx;
+  private abalou = 0; // a última vez que o golpe no grupo todo foi contado na conversa
   private chanId = "";
   private shake = 0; // tremor da câmera nas pancadas de chefe
   private pos = new THREE.Vector3();
@@ -422,7 +425,7 @@ export class Game {
     this.golpes.lotado = () => this.avisos.tem;
     this.aquecer.add(this.avisos.molde());
     this.cena = new GolpesHeroi(this.vfx, this.golpes, this.hero, (k) => (this.shake = Math.max(this.shake, k)));
-    (this.sacos = new Sacolinhas(this.scene, this.vfx)), (this.pedra = new PedraRetorno(this.scene, this.vfx));
+    (this.sacos = new Sacolinhas(this.scene, this.vfx)), (this.pedra = new PedraRetorno(this.scene, this.vfx)), (this.salas = new SalasFx(this.scene, this.vfx)), this.salas.aquece((o) => this.aquecer.add(o));
     this.voam = new Arremessos(this.scene, this.vfx, this.hero, this.pos);
     this.cena.aquece(this.ch.d.cls);
     daClasse([...classSkills(this.ch.d.cls).map((k) => k.id), "auto-" + this.hero.weapon], this.hero.weapon);
@@ -652,6 +655,7 @@ export class Game {
       if (c.gold || c.items.length || (!c.dono && this.world.daCouro(c))) test(c.x, c.z, 0.7, 0.6, "corpse", c.id, 0.25);
     }
     if (this.pedra.perto) test(this.pedra.perto.x, this.pedra.perto.z, 3, 0.7, "pedra", this.pedra.perto.id, 0.1);
+    if (this.salas.perto) test(this.salas.perto.x, this.salas.perto.z, 2.8, 1.1, "portal", "portal", 0.1);
     if (!this.casas.dentro) for (const q of this.world.jaz.pontos) if (Math.abs(q.x - me.x) < 16 && Math.abs(q.z - me.z) < 14) test(q.x, q.z, ALTURA[q.of], q.of === "lenhador" ? 0.6 : 0.68, "ponto", q.id, 0.12);
     const dir = this.v.set((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
     const chao = (alt: number): [number, number] => {
@@ -705,6 +709,7 @@ export class Game {
     }
     if (q.kind === "npc") { const n = this.npcs.spots().find((k) => k.id === q.id); return n ? [{ of: "retratos", icone: n.id, nome: n.name, sub: n.role, faz: () => this.approach(n.id) }] : []; }
     if (q.kind === "pedra") { const p = PEDRAS.find((k) => k.id === q.id)!; return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
+    if (q.kind === "portal") return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Portal das masmorras", sub: "Achar grupo e entrar", faz: () => this.abreMasmorras() }];
     if (q.kind === "outro") { const o = this.social.quem(q.id as string); const r = this.rival(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: r ? "Seu rival no duelo" : "Jogador", faz: () => (r ? w.attack(r) : this.social.escolhe(o.id)) }] : []; }
     if (q.kind === "ponto") { const p = w.jaz.pontos.find((k) => k.id === q.id)!, o = OFICIOS[p.of]; return [{ of: "itens", icone: `ferr-${p.of}-1`, nome: o.ponto[p.tier], sub: o.nome, faz: () => w.coleta(p) }]; }
     return [];
@@ -735,6 +740,7 @@ export class Game {
     if (w.combatT <= 0) {
       for (const n of this.npcs.spots()) if (this.mesmaCasa(n) && n.andar === this.casas.andar) junto(n.x, n.z, 3.2, { kind: "npc", id: n.id });
       if (this.pedra.perto) junto(this.pedra.perto.x, this.pedra.perto.z, 3.5, { kind: "pedra", id: this.pedra.perto.id });
+      if (this.salas.perto) junto(this.salas.perto.x, this.salas.perto.z, 3.5, { kind: "portal", id: "portal" });
       if (!this.casas.dentro) for (const q of w.jaz.pontos) junto(q.x, q.z, 3.2, { kind: "ponto", id: q.id });
     }
     return this.junta(l.sort((a, b) => a.d - b.d).flatMap((q) => this.opcoes(q.q)));
@@ -801,6 +807,8 @@ export class Game {
     if (c) return this.vaiPara(c.porta, frente(c) - 2, 0);
     this.vaiPara(...tile, andar);
   }
+  // a janela da fila das masmorras de grupo. Do portal da cidade, chega-se perto antes
+  abreMasmorras() { const p = this.salas.perto, abre = () => window.dispatchEvent(new CustomEvent("aurem-masmorras")); p ? this.vaiPara(p.x, p.z, 0, 3, abre) : abre(); }
   // Pedra de Retorno: chega perto e marca
   private vaiMarcar(id: string) {
     const p = PEDRAS.find((q) => q.id === id)!, w = this.world, marca = () => {
@@ -1336,6 +1344,15 @@ export class Game {
     } else if (e.k === "eco") this.cena.eco(new THREE.Vector3(e.mob.x, 0, e.mob.z));
     else if (e.k === "silencio") som("pausa", 0.8);
     else if (e.k === "apaga") this.avisos.tira(e.id);
+    else if (e.k === "abalo") {
+      // o chefe bate, e o lugar inteiro sente: a onda sai dele e passa por você
+      const m = W.mobs.find((q) => q.id === e.id), p = ((m?.pos as THREE.Vector3 | undefined) ?? me).clone().setY(0);
+      this.vfx.ring(p, 5, 0.6, e.c, 0.35), this.vfx.ring(me.clone().setY(0), 1.5, 0.45, e.c, 0.3), (this.shake = Math.max(this.shake, 0.45)), toca("onda*.7^.8 chao@.06*.5");
+      if (performance.now() - this.abalou > 40e3) this.conta(`${e.nome}.`), (this.abalou = performance.now());
+    } else if (e.k === "portao") {
+      if (e.fim) this.show("Masmorra vencida", "O portal de volta se acendeu"), vinheta("nivel"), this.conta("O portal leva cada um de volta pra onde estava. Sem pisar nele, a volta acontece sozinha em 3 minutos.");
+      else this.show("Caminho aberto", e.nome), toca("ferro-cai*.6^.7 corrente@.1*.7 porta@.3*.6^.7");
+    }
     else if (e.k === "mecboss") {
       const m = W.mobs.find((q) => q.id === e.id), p = (m?.pos as THREE.Vector3 | undefined) ?? me, id = m?.sim.tpl.id ?? "";
       this.mecFx.evento(e.fase, e.d, id, e.x ?? p.x, e.z ?? p.z, p.clone().setY(0));
@@ -2120,6 +2137,8 @@ export class Game {
       const id = "saco-" + c.id, [y, z] = headAt(s.z, 0.7);
       vivos.add(id), this.overlay.tag(id, new THREE.Vector3(s.x, y, z), `De ${c.dono}`, "#cfc4a8", true, "nota-tag");
     }
+    const pg = this.salas.perto;
+    if (pg && Math.hypot(pg.x - p.x, pg.z - p.z) < 13) { const [y, z] = headAt(pg.z, 3.2); vivos.add("portal-grupo"), this.overlay.tag("portal-grupo", new THREE.Vector3(pg.x, y, z), "Portal das masmorras", "#a8ecff", true, "nota-tag"); }
     const pr = this.pedra.perto;
     if (pr && Math.hypot(pr.x - p.x, pr.z - p.z) < 11) {
       const minha = pedraDe(this.ch.d.lar).id === pr.id, id = "pedra-" + pr.id + (minha ? "+" : ""), [y, z] = headAt(pr.z, 3.75);
@@ -2219,6 +2238,7 @@ export class Game {
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
     { const f = this.v.set(this.camera.position.x - this.pos.x, 0, this.camera.position.z - this.pos.z).normalize().clone(); this.sacos.update(dt, W.corpses, f, (x, z) => !W.map.blocked(x, z)); }
+    this.salas.update(dt, this.cave?.floor ?? null, this.espelho?.masm ?? null, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova);
     this.pedra.update(dt, p.x, p.z, !this.cave && !this.casas.dentro && !this.prova, pedraDe(this.ch.d.lar).id);
 
     this.shots.update(dt);
@@ -2431,11 +2451,19 @@ export class Game {
     if (this.voo.ativo || this.viagem) return;
     this.world.monta();
   }
+  // quem vende montaria e está aqui do lado: a compra depende dele, e não da caixa de conversa estar aberta
+  private tratador(): string | null {
+    if (this.cave || this.casas.dentro) return null;
+    const p = this.world.me; let q: string | null = null, d = 6.5;
+    for (const n of this.npcs.spots()) { const k = Math.max(Math.abs(n.x - p.x), Math.abs(n.z - p.z)); if (k < d && vendeMontaria(n.id)) (d = k), (q = n.id); }
+    return q;
+  }
   compraMontaria(id: string) {
-    const m = montariaDe(id), d = this.ch.d;
-    if (!m || !this.talk?.montarias || d.montarias?.includes(id)) return;
-    this.age("compraMontaria", [this.talk.id, id], (r) => {
-      if (!r.ok) return;
+    const m = montariaDe(id), d = this.ch.d, npc = this.tratador();
+    if (!m || d.montarias?.includes(id)) return;
+    if (!npc) return this.warn("Chegue mais perto de quem vende.");
+    this.age("compraMontaria", [npc, id], (r) => {
+      if (!r.ok) return void (r.reason && this.warn(r.reason));
       this.say(`${m.nome} é seu. Aperte R pra chamar.`, "#ffd84a");
       vinheta("aceita");
       this.save();
@@ -2506,7 +2534,7 @@ export class Game {
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
       social: this.social.visao, espera: this.social.espera, alvoJog: this.social.alvo, ensaio: this.social.ensaio.ativo, prova: this.prova,
       conquistas: CONQUISTAS.reduce((n, c) => n + (!pegou(d, c) && cumpriu(d, c) ? 1 : 0), 0),
-      montaria: { tem: d.montarias ?? [], usa: d.montaria ?? null, montado: W.montado?.id ?? null },
+      montaria: { tem: d.montarias ?? [], usa: d.montaria ?? null, montado: W.montado?.id ?? null, vende: !!this.tratador() },
       voando: this.voo.ativo,
       nota: this.nota,
       spot: this.spotHud(),

@@ -13,5 +13,7 @@ export const PEDRAS: Pedra[] = [
   cidade("salinas", "Maré Baixa", -3, -2), vila("salinas", -2, -5), cidade("passo", "Trinta e Uma", -3, -2), vila("passo", -2, -3), cidade("garganta", "Sombra Grande", -3, -2), vila("garganta", -3, -2),
 ];
 export const pedraDe = (id?: string): Pedra => PEDRAS.find((p) => p.id === id) ?? PEDRAS[0];
-const onde = new Set(PEDRAS.map((p) => p.x + "," + p.z));
+// PORTAL DAS MASMORRAS DE GRUPO: em Tresvias, a poucos passos de onde se acorda. Só abre a janela da fila; dá pra entrar nela de qualquer lugar
+export const PORTAL_GRUPO: { mapa: Mapa; x: number; z: number }[] = [{ mapa: "vale", x: 10, z: 463 }];
+const onde = new Set([...PEDRAS, ...PORTAL_GRUPO].map((p) => p.x + "," + p.z));
 export const temPedra = (x: number, z: number) => onde.has(x + "," + z);

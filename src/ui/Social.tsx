@@ -17,6 +17,7 @@ import type { Game, Hud } from "@/game/Game";
 import { Brasao } from "./Brasao";
 import { Btn, Coins, Icon, Slot, Win, tipFor } from "./kit";
 import { ItemInfo, Comparada, SLOT_NAME } from "./Windows";
+import { MasmorrasAba } from "./Masmorras";
 
 // SOCIAL (SOCIAL.md): grupo, procurar grupo, amigos e guilda numa janela só; e as peças soltas: painel do grupo, jogador clicado, convites, dado,
 // troca, barraca e inspeção. Nada aqui decide nada: tudo é pedido à Central (`game.pedeSocial`) e a resposta volta em `hud.social`.
@@ -45,14 +46,15 @@ function Certeza({ children, onOk }: { children: ReactNode; onOk: () => void }) 
   return <Btn small main={q} onClick={() => (q ? onOk() : setQ(true))}>{q ? "Tem certeza?" : children}</Btn>;
 }
 
-type Aba = "grupo" | "quadro" | "amigos" | "guilda" | "ranking";
-export function Social({ game, hud }: P) {
-  const [aba, setAba] = useState<Aba>("grupo"), v = hud.social;
-  const abas: [Aba, string, number][] = [["grupo", "Grupo", 0], ["quadro", "Procurar grupo", v.anuncios.length], ["amigos", "Amigos", v.amigos.filter((q) => q.online).length], ["guilda", "Guilda", 0], ...(game.social.rede ? [["ranking", "Ranking", 0] as [Aba, string, number]] : [])];
+export type Aba = "grupo" | "masmorras" | "quadro" | "amigos" | "guilda" | "ranking";
+export function Social({ game, hud, comeca = "grupo" }: P & { comeca?: Aba }) {
+  const [aba, setAba] = useState<Aba>(comeca), v = hud.social;
+  useEffect(() => setAba(comeca), [comeca]);
+  const abas: [Aba, string, number][] = [["grupo", "Grupo", 0], ["masmorras", "Masmorras", 0], ["quadro", "Procurar grupo", v.anuncios.length], ["amigos", "Amigos", v.amigos.filter((q) => q.online).length], ["guilda", "Guilda", 0], ...(game.social.rede ? [["ranking", "Ranking", 0] as [Aba, string, number]] : [])];
   return (
     <div className="social">
       <nav role="tablist">{abas.map(([k, nome, n]) => <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => (sfx.click(), setAba(k))}>{nome}{n > 0 && <b>{n}</b>}</button>)}</nav>
-      {aba === "grupo" ? <GrupoAba game={game} hud={hud} /> : aba === "quadro" ? <Quadro game={game} hud={hud} /> : aba === "amigos" ? <Amigos game={game} hud={hud} /> : aba === "guilda" ? <GuildaAba game={game} hud={hud} /> : <RankingAba game={game} hud={hud} />}
+      {aba === "grupo" ? <GrupoAba game={game} hud={hud} /> : aba === "masmorras" ? <MasmorrasAba game={game} hud={hud} /> : aba === "quadro" ? <Quadro game={game} hud={hud} /> : aba === "amigos" ? <Amigos game={game} hud={hud} /> : aba === "guilda" ? <GuildaAba game={game} hud={hud} /> : <RankingAba game={game} hud={hud} />}
       {hud.prova ? (
         <footer className="ensaio"><p>{hud.ensaio ? "Estes são jogadores de ensaio, controlados pelo jogo. Nada daqui vai pro seu personagem." : "Aqui no Campo de Prova dá pra testar tudo com jogadores de ensaio."}</p><Btn small main={!hud.ensaio} onClick={() => game.ensaia(!hud.ensaio)}>{hud.ensaio ? "Dispensar todos" : "Chamar jogadores de ensaio"}</Btn></footer>
       ) : hud.ping === null ? <footer className="ensaio"><p>O mundo ainda não está ligado em rede: por enquanto só há você. No Campo de Prova dá pra testar com jogadores de ensaio.</p></footer> : null}
@@ -128,7 +130,7 @@ function RankingAba({ game, hud }: P) {
 }
 
 // ------------------------------------------------------------------ grupo
-const Papeis = ({ v, onPick }: { v: Papel; onPick: (p: Papel) => void }) => (
+export const Papeis = ({ v, onPick }: { v: Papel; onPick: (p: Papel) => void }) => (
   <span className="papeis" role="radiogroup" aria-label="Seu papel">{(Object.keys(PAPEL) as Papel[]).map((p) => <button key={p} role="radio" aria-checked={v === p} className={`${p}${v === p ? " on" : ""}`} onClick={() => (sfx.click(), onPick(p))}><PapelIcone p={p} />{PAPEL[p]}</button>)}</span>
 );
 export const PapelIcone = ({ p }: { p: Papel }) => (
@@ -137,7 +139,7 @@ export const PapelIcone = ({ p }: { p: Papel }) => (
   </svg>
 );
 // o que falta pra tríade
-const falta = (l: Ficha[]) => { const t = l.some((m) => m.papel === "tanque"), s = l.some((m) => m.papel === "suporte"); return t && s ? "" : `Falta ${!t && !s ? "quem segure e quem cure" : t ? "quem cure" : "quem segure"}. Do jeito que está, o grupo não aguenta um chefe.`; };
+export const falta = (l: Ficha[]) => { const t = l.some((m) => m.papel === "tanque"), s = l.some((m) => m.papel === "suporte"); return t && s ? "" : `Falta ${!t && !s ? "quem segure e quem cure" : t ? "quem cure" : "quem segure"}. Do jeito que está, o grupo não aguenta um chefe.`; };
 function GrupoAba({ game, hud }: P) {
   const { grupo: g, eu } = hud.social, lidero = !g || g.lider === eu.id;
   return (

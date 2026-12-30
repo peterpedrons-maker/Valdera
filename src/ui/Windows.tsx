@@ -351,7 +351,7 @@ export function Talk({ game, hud, montarias }: P & { montarias: () => void }) {
           {q && <span className={`tipo${t.dia ? " dia" : ""}`}>{t.dia ? "Trabalho do dia" : "Missão única"} · nível {t.nv}</span>}
           {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : t.pediu ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
           {t.viagem.map((v) => <Btn key={v.nome + !!v.voo} main disabled={hud.gold < v.cost || (hud.level < (v.nv ?? 0) && !game.ch.d.viu?.includes(v.to))} onClick={() => game.leva(v)}>{v.voo ? "Voar" : "Ir"} para {v.nome} ({hud.level < (v.nv ?? 0) && !game.ch.d.viu?.includes(v.to) ? `nível ${v.nv}` : `${v.cost} de ouro`})</Btn>)}
-          {t.montarias && <Btn onClick={montarias}>Ver as montarias</Btn>}
+          {t.montarias && <Btn onClick={() => (montarias(), game.closeTalk())}>Ver as montarias</Btn>}
           <Btn onClick={() => game.closeTalk()}>Até logo</Btn>
         </div>
       </div>
@@ -359,9 +359,9 @@ export function Talk({ game, hud, montarias }: P & { montarias: () => void }) {
   );
 }
 
-// as montarias: à esquerda todas, por faixa; à direita a que está em vista. Quem vende é o tratador: com ele na conversa, o botão de comprar acende
+// as montarias: à esquerda todas, por faixa; à direita a que está em vista. Quem vende é o tratador: com ele do lado, o botão de comprar acende, mesmo com a conversa fechada
 export function Montarias({ game, hud, start, place }: P & { start: StartRef; place: (ref: string) => void }) {
-  const q = hud.montaria, vende = !!hud.talk?.montarias, usa = q.usa ?? q.tem[0];
+  const q = hud.montaria, vende = q.vende, usa = q.usa ?? q.tem[0];
   const [ver, setVer] = useState(usa ?? MONTARIAS[0].id), m = MONTARIAS.find((k) => k.id === ver) ?? MONTARIAS[0];
   const tem = q.tem.includes(m.id), falta = hud.level < m.nv ? `Falta chegar no nível ${m.nv}.` : hud.gold < m.ouro ? "Falta ouro." : null;
   const i = hud.bar.findIndex((r) => r?.ref === "s:montar"), tecla = i < 0 ? null : `${i > 9 ? "⇧" : ""}${(i + 1) % 10}`, sabe = game.ch.skillLv("montar") > 0;
