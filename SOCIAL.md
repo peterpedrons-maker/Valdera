@@ -25,13 +25,13 @@ O que envolve mais de um jogador. Hoje roda dentro do jogo, sem servidor; foi es
 | No grupo | Cada um leva | O grupo rende |
 |---|---|---|
 | 1 | 100% | 100% |
-| 2 | 66% | 133% |
-| 3 | 54% | 161% |
-| 4 | 47% | 187% |
-| 5 | 42% | 210% |
-| 6 | 39% | 235% |
+| 2 | 72% | 143% |
+| 3 | 57% | 172% |
+| 4 | 50% | 198% |
+| 5 | 44% | 220% |
+| 6 | 41% | 244% |
 
-A conta já tem o **bônus de andar junto**: +1% pra cada um, por pessoa no grupo.
+A conta já tem o **bônus de andar junto**: +10% pra cada um, seja o grupo de dois ou de seis.
 
 - Só conta quem está a até 45 quadrados, e quem está mais de 12 níveis abaixo do monstro não ganha: ninguém sobe carregado.
 - **Saque:** *Rodízio e dado* (padrão: do raro pra cima, quem quer joga de 1 a 100 em 20 segundos), *Rodízio* ou *Livre*.

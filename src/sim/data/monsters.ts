@@ -1,5 +1,6 @@
 import { BESTIARIO, RAROS, rarify } from "./bestiario";
 import { CHEFES } from "./chefes";
+import { alivio } from "../progression";
 
 // Monstros: atributos saem do nível × multiplicadores da espécie. Cada espécie tem uma
 // esquiva diferente (lobo ágil, urso lento) — é isso que faz a precisão importar.
@@ -222,6 +223,6 @@ export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
     def: Math.round((4 + L * 3) * t.def),
     acc: Math.round((18 + L) * t.acc),
     eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
-    xp: Math.round((8 + L * 9 + L * L * 0.8) * t.xp),
+    xp: Math.round((8 + L * 9 + L * L * 0.8) * t.xp * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível
   };
 }

@@ -1090,15 +1090,15 @@ Poções de mana maiores entram junto com as faixas de equipamento. A conta usou
 **A XP de cada monstro é fixa**: depende do tipo e do nível dele, nunca do seu. Quem afasta do bicho fraco é a curva: no nível 30, um monstro de nível 10 enche
 menos de 0,05% da barra.
 
-Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`, e **do nível 5 em diante mais 10% por nível** (o dobro no 15, 3,5 vezes no 30, 5,4 no 49). Por cima disso vem a **folga do começo**: até o 6 pede só 42%, a folga vai acabando até o 40, e dali em diante aperta mais 1,5% por nível. O total até o 50 é o mesmo de antes; mudou onde ele pesa. Quem estava no meio do nível fica com a mesma parte da barra (`CURVA` em `progression.ts`). Contando 200 por hora:
+Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`, e **do nível 5 em diante mais 10% por nível** (o dobro no 15, 3,5 vezes no 30, 5,4 no 49). Por cima disso vem a **folga do começo**: até o 6 pede só 42%, a folga vai acabando até o 40, e dali em diante aperta mais 1,5% por nível. Vem ainda o **alívio** (`alivio`): do 8 ao 20 pede só a metade disso, volta aos poucos até o 40, e do 40 em diante nada muda. Missão, chefe e raro acompanham o alívio, pra continuarem valendo a mesma parte do nível. Quem estava no meio do nível fica com a mesma parte da barra (`CURVA` em `progression.ts`). Contando 200 por hora:
 
 | Até o nível | Horas somadas |
 |---|---|
-| 10 | 0,6 |
-| 20 | 6,6 |
-| 30 | 36 |
-| 40 | 132 |
-| 50 | 402 |
+| 10 | 0,4 |
+| 20 | 3,4 |
+| 30 | 22 |
+| 40 | 110 |
+| 50 | 376 |
 
 ### Como os monstros se juntam
 

@@ -64,4 +64,13 @@ function roda(atraso: number, treme: number, seg: number, cls: ClassId[], trava 
 }
 const T: ClassId[] = ["guerreiro", "clerigo", "mago", "cacador", "barbaro", "ladino", "bardo", "paladino"];
 roda(0.02, 0.01, 60, T); roda(0.08, 0.04, 60, T); roda(0.15, 0.1, 60, T); roda(0.25, 0.3, 90, T, 2.5);
+// COURO: quem está começando na Esfola tira couro de bicho de iniciante, e o de bicho forte a tela recusa pelo mesmo motivo do servidor
+for (const [nv, of, faca, pode] of [[5, 1, 1, true], [18, 1, 1, false], [18, 10, 2, true], [28, 10, 2, false]] as [number, number, number, boolean][]) {
+  const S = new Luta(chao); S.grupoDe = (id) => [id]; S.nota = () => {}; const d = fighter("guerreiro", 30, false); (d.prova as unknown) = undefined; d.of = { couro: [of, 0] } as never; d.ferr = { couro: faca } as never; d.ferrV = 2; d.rec = {};
+  const ch = new Character(structuredClone(d)), J = S.entra("j", new Character(structuredClone(d))), W = new Espelho(ch, chao.para(() => 0), new Rng(1), [J.W.me.x, J.W.me.z], V(), V, chao.para(() => 0).morador, { pisa: (e, l) => S.pisa("j", e, l), quer: (q: Quer) => S.quer("j", JSON.parse(JSON.stringify(q))) }); W.eu = "j"; W.zera();
+  const z = SPAWN_ZONES.find((q) => q.spot && /lobo/.test(JSON.stringify(q)))!; J.W.moveTo(z.x, z.z); const anda = (seg: number) => { for (let k = 0; k < seg * 20; k++) { S.passa(); if (k % 2 === 0) for (const [, q] of S.quadros()) W.quadro(JSON.parse(JSON.stringify(q))); W.update(PASSO_LUTA); W.events.length = 0; ch.takeEvents(); J.ch.d.hp = J.ch.stats.hpMax; } };
+  anda(1); const m = S.A.mobs.filter((q) => q.sim.tpl.id === "lobo").sort((a, b) => cheb(a.x, a.z, J.W.me.x, J.W.me.z) - cheb(b.x, b.z, J.W.me.x, J.W.me.z))[0]; assert.ok(m, "sem lobo"); for (const q of S.A.mobs) q.stun = 1e6; m.sim.level = nv; m.deu = new Map([["j", 1]]); m.sim.hp = 0; J.W.bury(m); S.A.mobs.splice(S.A.mobs.indexOf(m), 1); anda(1);
+  const c = W.corpses.find((q) => q.couro), la = S.A.corpses.find((q) => q.couro); assert.ok(c && la, "o corpo com couro não chegou"); assert.equal(c.couro!.tier, la.couro!.tier, "grau do couro diferente na tela"); assert.equal(W.daCouro(c), pode, `nível ${nv}, Esfola ${of}`); W.takeTodos(); anda(1); W.coleta(c.couro!); anda(14);
+  assert.equal(Object.keys(J.ch.d.rec ?? {}).length > 0, pode, `couro no saco: ${JSON.stringify(J.ch.d.rec)}`);
+}
 console.log("Espelho conferido.");

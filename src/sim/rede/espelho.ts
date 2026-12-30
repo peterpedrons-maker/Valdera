@@ -2,6 +2,7 @@ import { Apoios } from "../apoio";
 import type { Character } from "../character";
 import { MONSTERS, type MonsterTpl } from "../data/monsters";
 import { montariaDe } from "../data/montarias";
+import { tierCouro } from "../data/oficios";
 import { floorAt } from "../data/caves";
 import { ANDAR } from "../data/lugares";
 import { mapaDe } from "../data/passagens";
@@ -117,7 +118,7 @@ export class Espelho extends TileWorld {
       const c: Corpse = a ?? { id: q.id, mob, name: q.nome, x: q.x, z: q.z, t: 60, gold: 0, items: [], chao: !!q.chao };
       (c.gold = q.meu ? q.ouro : 0), (c.items = q.meu ? q.itens : []), (c.pele = q.pele || undefined), (c.dono = q.dono);
       if (tarde) (c.idade = 99), (mob.sim.deadT = 9), (mob.x = mob.fx = mob.pos.x = q.x), (mob.z = mob.fz = mob.pos.z = q.z);
-      if (q.pele && !c.couro) c.couro = { id: -c.id, reg: -1, of: "couro", tier: "baixo", x: c.x, z: c.z, resta: q.pele, seed: c.id, corpo: c } as unknown as Ponto;
+      if (q.pele && !c.couro) c.couro = { id: -c.id, reg: -1, of: "couro", tier: q.grau ?? tierCouro(mob.sim.level), x: c.x, z: c.z, resta: q.pele, seed: c.id, corpo: c } as unknown as Ponto;
       return [c];
     });
   }

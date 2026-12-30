@@ -251,8 +251,14 @@ ok("saque: abre junto o que é seu e está perto; o dos outros e o de longe fica
   saco(1, 0, 1), saco(2, 4, 4), saco(3, 5, -5, ["eu"]), saco(4, 1, 0, ["outro"]), saco(5, 7, 0); assert.deepEqual(W.porPerto().map((c) => c.id).sort(), [1, 2, 3]);
   W.take(W.corpses[4], "all"), W.take(W.corpses[3], "all"); assert.equal(ch.d.gold, 0, "pegou o que não podia"); W.takeTodos(); assert.equal(ch.d.gold, 30); assert.equal(ch.d.inv.reduce((s, e) => s + e.item.qty, 0), 6); assert.equal(W.porPerto().length, 0); assert.equal(W.corpses[3].gold, 10);
 });
-ok("a curva nova guarda a parte da barra de cada um, uma vez só, e o fim pede mais que o começo", () => {
-  for (let n = 1; n < 50; n++) { const velho = Math.round(killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n)); for (const k of [0, 0.37, 0.999]) { const d = { level: n, xp: Math.floor(velho * k) } as { level: number; xp: number; curva?: number }; acertaCurva(d); assert.ok(d.xp < xpToNext(n), `sobe sozinho no ${n}`); assert.ok(Math.abs(d.xp / xpToNext(n) - k) < 0.02, `${n}: ${k} virou ${d.xp / xpToNext(n)}`); const x = d.xp; acertaCurva(d); assert.equal(d.xp, x); } assert.ok(n === 1 || folga(n) >= folga(n - 1)); }
+ok("a curva nova guarda a parte da barra de cada um, venha de que curva vier, uma vez só; alivia o começo e não mexe no fim", () => {
+  for (let n = 1; n < 50; n++) {
+    const bruta = killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n), velhas: [number | undefined, number][] = [[undefined, Math.round(bruta)], [2, Math.round(bruta * folga(n))]];
+    for (const [curva, velho] of velhas) for (const k of [0, 0.37, 0.999]) { const d = { level: n, xp: Math.floor(velho * k), curva } as { level: number; xp: number; curva?: number }; acertaCurva(d); assert.ok(d.xp < xpToNext(n), `sobe sozinho no ${n}`); assert.ok(Math.abs(d.xp / xpToNext(n) - k) < 0.02, `${n}: ${k} virou ${d.xp / xpToNext(n)}`); const x = d.xp; acertaCurva(d); assert.equal(d.xp, x); }
+    assert.ok(n === 1 || (folga(n) >= folga(n - 1) && xpToNext(n) > xpToNext(n - 1)), `a XP do ${n} não cresce`);
+    if (n >= 40) assert.equal(xpToNext(n), velhas[1][1], "o fim mudou"); else if (n > 3) assert.ok(xpToNext(n) < velhas[1][1], `o ${n} não aliviou`);
+    if (n >= 8 && n <= 20) assert.ok(Math.abs(xpToNext(n) / velhas[1][1] - 0.5) < 0.01);
+  }
   assert.ok(folga(8) < 0.5 && folga(49) > 1.1);
 });
 console.log(`Luta com vários: ${n} provas passaram. ${mortos} abates, ${chefes} chefes, ${quedas} quedas, fúrias vistas: ${[...furias].join(", ")}.`);
