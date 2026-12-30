@@ -1105,6 +1105,8 @@ Chefe sofre a metade do tempo de prisão, silêncio e sono. Sete lobos do mesmo 
 
 ### Vida de chefe
 
+**Morreu no chefe (ou no bicho comum)?** Ele guarda a vida em que está por 5 minutos (`LEMBRA`, em `src/sim/tiles.ts`), junto com o dano que cada um já deu, que vale pro saque. Dá tempo de voltar correndo, e também de outro chegar antes. Passou disso, ele se cura aos poucos. Recomeça na hora se foi levado a mais de 12 quadrados de casa, se quem lutava fugiu vivo, e na cópia de um grupo só (masmorra de portal).
+
 Chefe de mapa aberto e de masmorra comum é pra cair **sozinho**, em uns 2 minutos (0,7 da régua, `vidaDeChefe`). Ficam duros, com 1,3 a 1,6, só os de desafio e estes (`DUROS`): Honório, Brites, Olegário, Leocádia, Tomás, Esteio,
 Dona Cinza, A Sede e Khaled: de 4 a 5 minutos sozinho.
 

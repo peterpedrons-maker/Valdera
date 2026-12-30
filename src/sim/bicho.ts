@@ -64,11 +64,11 @@ function umaSo(W: TileWorld, m: Mob, q: Move, dist: number): Queda | null {
 // tempo entre uma queda e a outra. O que alterna (faixa sim, faixa não) nunca vai mais depressa que 0,7 s: a outra metade só aparece quando a
 // primeira cai, e é esse o tempo que o jogador tem pra trocar de lugar
 const ALTERNA = new Set(["faixas", "cruz", "x", "estrela", "tabuleiro", "meia"]);
-export const respiro = (q: Move) => (q.wave ? (ALTERNA.has(q.s) ? Math.max(0.7, q.wave[1]) : q.wave[1]) : 0);
+export const respiro = (q: Move, chefe = false) => (q.wave ? (ALTERNA.has(q.s) ? Math.max(0.7, q.wave[1]) + (chefe ? REACAO * 0.6 : 0) : q.wave[1]) : 0);
 // golpe grande, que pode cair em várias quedas
 export function quedas(W: TileWorld, m: Mob, q: Move, dist: number): Queda[] | null {
   if (!BIG.has(q.s) && !q.wave && q.s !== "cruz" && q.s !== "x") { const o = umaSo(W, m, q, dist); return o?.tiles.length ? [o] : null; }
-  const me = W.presa(m), R = q.r ?? 4, n = q.wave?.[0] ?? 1, gap = respiro(q), cx = m.x, cz = m.z, out: Queda[] = [], a0 = Math.atan2(me.x - cx, me.z - cz);
+  const me = W.presa(m), R = q.r ?? 4, n = q.wave?.[0] ?? 1, gap = respiro(q, !!m.sim.tpl.phases), cx = m.x, cz = m.z, out: Queda[] = [], a0 = Math.atan2(me.x - cx, me.z - cz);
   const max = q.s === "chuva" || q.s === "faixas" || q.s === "gaiola" ? 8 : q.s === "volta" || q.s === "anel" || q.s === "meia" ? R + 1 : R;
   if (dist > max || (q.go !== "cava" && q.go !== "some" && !W.sees(cx, cz, me.x, me.z))) return null;
   for (let k = 0; k < n; k++) {
@@ -154,6 +154,8 @@ export function tryMove(W: TileWorld, m: Mob, dist: number): boolean {
 }
 // CHEFE NÃO FICA PARADO (BESTIARIO.md, "Ritmo de chefe"). Medido em luta: 79% do tempo ele estava congelado, esperando o próprio golpe.
 // O preparo encolhe, mas nunca abaixo do que dá pra sair andando (4,5 quadrados por segundo, e um terço de segundo pra perceber).
+// REACAO: meio segundo a mais em todo aviso de chefe. Quem joga pela internet vê o vermelho atrasado e a fuga dele também chega atrasada; esse tempo é dele.
+export const REACAO = 0.5;
 function preparo(m: Mob, q: Move): number {
   const T = m.sim.tpl;
   if (!T.phases || q.w <= 0.62) return q.w;
@@ -163,7 +165,7 @@ function preparo(m: Mob, q: Move): number {
 // golpe que cai longe do corpo dele: enquanto cai, ele já vem andando e batendo
 const SOLTO = new Set(["chuva", "faixas", "gaiola", "tabuleiro"]);
 export function begin(W: TileWorld, m: Mob, q0: Move, l: Queda[]) {
-  const t = traits(m), { tiles, formas } = l[0], w = preparo(m, q0) / (m.sim.rage ? 1.15 : 1), q = m.sim.tpl.phases ? { ...q0, w } : q0, fim = l[l.length - 1].t;
+  const t = traits(m), { tiles, formas } = l[0], w = preparo(m, q0) / (m.sim.rage ? 1.15 : 1) + (m.sim.tpl.phases ? REACAO : 0), q = m.sim.tpl.phases ? { ...q0, w } : q0, fim = l[l.length - 1].t;
   if (m.sim.tpl.phases) m.calm = w + fim + W.rng.range(0.35, 0.8);
   m.segue = 0;
   if (q.go) m.pulou = false;
@@ -203,7 +205,7 @@ export function landWave(W: TileWorld, m: Mob, q: Move, tiles: T[], formas?: For
 }
 // emenda: repete mirando de novo, ou passa pro golpe seguinte
 function follow(W: TileWorld, m: Mob, q: Move) {
-  const o = q.again ? { ...q, again: q.again - 1, w: Math.max(0.45, q.w * 0.72), call: undefined } : q.then;
+  const o = q.again ? { ...q, again: q.again - 1, w: Math.max(0.45, (q.w - (m.sim.tpl.phases ? REACAO : 0)) * 0.72), call: undefined } : q.then;
   if (!o || W.presa(m).dead || m.stun > 0) return;
   m.emenda = true;
   const l = quedas(W, m, o, cheb(m.x, m.z, W.presa(m).x, W.presa(m).z));

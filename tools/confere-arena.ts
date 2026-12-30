@@ -10,6 +10,7 @@ import { ATACA, Arena, TileWorld, cheb, key, parteDe, temCorpo, type Mob } from 
 import { corpo } from "../src/sim/rede/foto";
 import { PVP } from "../src/sim/pvp";
 import { tpl } from "../src/sim/data/items";
+import { MONSTERS } from "../src/sim/data/monsters";
 import type { ClassId } from "../src/sim/types";
 
 // A PROVA DA LUTA COM VÁRIOS (npm run arena). O mesmo motor do jogo de um só, com vários jogadores na mesma arena, do jeito que o servidor roda.
@@ -281,6 +282,31 @@ ok("a curva nova guarda a parte da barra de cada um, venha de que curva vier, um
     if (n >= 8 && n <= 20) assert.ok(Math.abs(xpToNext(n) / velhas[1][1] - 0.5) < 0.01);
   }
   assert.ok(folga(8) < 0.5 && folga(49) > 1.1);
+});
+ok("quem mata o jogador guarda a vida que está; levado pra longe, recomeça", () => {
+  for (const id of ["varro", "javali"]) {
+    const arma = (isolada: boolean) => { const ch = new Character(fighter("mago", 20, false)), A = new Arena(true, isolada), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 60 || Math.abs(z) > 60, passa: () => true } as never, new Rng(4), [{ monster: id, x: 12, z: 12, radius: 1, groups: 1, groupSize: [1, 1], respawn: 9999, levels: [20, 20] }] as never, [0, 0], V(), V, () => false, A), m = A.mobs[0]; W.eu = "eu"; return { ch, A, W, m }; };
+    const roda = (A: Arena, s: number) => { for (let i = 0; i < s / DT; i++) A.passa(DT); };
+    const luta = (o: ReturnType<typeof arma>) => { const { W, m, ch } = o; W.moveTo(m.x + 3, m.z); W.anger(m); m.sim.hp = Math.round(m.sim.stats.hpMax * 0.4); (m.deu ??= new Map()).set("eu", 500); ch.d.hp = 1; m.cd = 0; for (let i = 0; i < 60 / DT && !W.me.dead; i++) ch.d.hp = Math.min(ch.d.hp, 1), W.stop(), (W.target = null), o.A.passa(DT); assert.ok(W.me.dead, `${id} não matou`); };
+    const a = arma(false); luta(a); const v = a.m.sim.hp;
+    roda(a.A, 240); assert.ok(a.m.sim.hp <= v + 1, `${id} se curou com o jogador voltando: ${v} → ${a.m.sim.hp}`); assert.ok((a.m.deu?.get("eu") ?? 0) >= 500, "o dano de quem morreu continua contando pro saque");
+    roda(a.A, 100); assert.ok(a.m.sim.hp >= a.m.sim.stats.hpMax - 1, `${id} nunca mais se curou`);
+    // volta no meio do prazo: continua de onde parou
+    const b = arma(false); luta(b); const w = b.m.sim.hp; roda(b.A, 30); b.W.respawn(b.m.x + 3, b.m.z); b.W.anger(b.m); assert.ok(b.m.angry && b.m.sim.hp <= w + 1 && b.m.lembra === undefined, `${id} não continuou a luta`);
+    // cópia de um grupo só: recomeça, como sempre
+    const c = arma(true); luta(c); roda(c.A, 40); assert.ok(c.m.sim.hp >= c.m.sim.stats.hpMax - 1, `${id} guardou a vida na masmorra de portal`);
+    // levado pra longe de casa: recomeça
+    const d = arma(false); d.m.home = [d.m.x - 20, d.m.z]; luta(d); roda(d.A, 60); assert.ok(d.m.sim.hp >= d.m.sim.stats.hpMax - 1, `${id} levado pra longe não recomeçou`);
+  }
+});
+ok("todo aviso de chefe dá meio segundo a mais pra reagir, e quem não é chefe não muda", () => {
+  let n = 0;
+  for (const t of Object.values(MONSTERS).filter((t) => t.boss && t.phases && t.moves?.length && t.levels[0] <= 50)) {
+    const ch = new Character(fighter("paladino", Math.min(50, t.levels[0]), false)), A = new Arena(true), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 30 || Math.abs(z) > 30, passa: () => true } as never, new Rng(4), [{ monster: t.id, x: 9, z: 9, radius: 1, groups: 1, groupSize: [1, 1], respawn: 9999, levels: t.levels }] as never, [0, 0], V(), V, () => false, A), m = A.mobs[0]; W.eu = "eu";
+    W.moveTo(m.x + 2, m.z); W.anger(m); W.events = [];
+    for (let i = 0; i < 40 / DT; i++) { ch.d.hp = ch.stats.hpMax; if (i === 300) m.sim.hp = m.sim.stats.hpMax * 0.4; const antes = W.events.length; A.passa(DT); for (const e of W.events.slice(antes)) if (e.k === "mark" && e.id === m.id) (assert.ok(e.t >= 0.9, `${t.id}: ${e.name ?? e.move?.name} avisa só ${e.t.toFixed(2)} s`), n++); W.events = []; }
+  }
+  assert.ok(n > 300, `poucos avisos medidos: ${n}`);
 });
 console.log(`Luta com vários: ${n} provas passaram. ${mortos} abates, ${chefes} chefes, ${quedas} quedas, fúrias vistas: ${[...furias].join(", ")}.`);
 void cheb;

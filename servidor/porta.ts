@@ -40,7 +40,7 @@ export async function abre(o: Opcoes) {
     const eu = () => ({ conta, login: login || "", boneco: (boneco && m.dentro.get(boneco)?.f.nome) || "" });
     const deixa = (k: keyof typeof RITMO) => { const [r, max] = RITMO[k], a = Date.now(), q = (balde[k] ??= { n: max, t: a }); q.n = Math.min(max, q.n + ((a - q.t) / 1000) * r), (q.t = a); if (q.n < 1) return false; q.n--; return true; };
     async function trata(x: DoJogo) {
-      if (x.t === "oi") return x.versao === VERSAO ? ((ola = true), manda({ t: "oi", versao: VERSAO, ensaio: o.ensaio, convite: contas.porConvite })) : (erro("oi", "O jogo foi atualizado. Recarregue a página."), s.close(4002, "versao"));
+      if (x.t === "oi") return x.versao === VERSAO ? ((ola = true), manda({ t: "oi", versao: VERSAO, ensaio: o.ensaio, convite: contas.porConvite, tranco: true })) : (erro("oi", "O jogo foi atualizado. Recarregue a página."), s.close(4002, "versao"));
       if (!ola) return s.close(4003, "sem oi");
       if (x.t === "ping") return manda({ t: "pong", n: x.n });
       if (x.t === "conta.cria" || x.t === "conta.entra" || x.t === "conta.volta" || x.t === "conta.resgata") {
@@ -65,7 +65,7 @@ export async function abre(o: Opcoes) {
       }
       if (!boneco) return;
       if (x.t === "pisa") m.pisa(boneco, x.e, x.l); else if (x.t === "quer") m.quer(boneco, x.q); else if (x.t === "faz") manda({ t: "feito", n: x.n, r: m.faz(boneco, x.a, x.args) });
-      else if (x.t === "ando") m.ando(boneco, x); else if (x.t === "social") m.social(boneco, x.p); else if (x.t === "barraca.ve") m.balcao(boneco, x.id); else if (x.t === "ranking") m.ranking(boneco); else if (x.t === "guarda") { const e = m.guarda(boneco, x.rev, x.d); if (e) erro(x.t, e); }
+      else if (x.t === "ando") m.ando(boneco, x); else if (x.t === "social") m.social(boneco, x.p); else if (x.t === "barraca.ve") m.balcao(boneco, x.id); else if (x.t === "ranking") m.ranking(boneco); else if (x.t === "tranco") m.tranco(boneco, x); else if (x.t === "guarda") { const e = m.guarda(boneco, x.rev, x.d); if (e) erro(x.t, e); }
     }
     s.on("pong", () => (s.vivo = true));
     s.on("message", (cru, binario) => {

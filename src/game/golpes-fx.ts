@@ -127,9 +127,13 @@ export const MODELOS: Record<string, () => Prim[]> = {
   corvo: () => [ell([0, 0.55, 0], [0.09, 0.09, 0.19], "#15131c", 0.02), ell([0, 0.62, 0.18], [0.07, 0.07, 0.075], "#1e1b28", 0.02), cone([0, 0.61, 0.24], [0, 0.58, 0.37], 0.03, 0.004, GO, 0.004), ...both((s) => [cone([0.06 * s, 0.58, 0.03], [0.36 * s, 0.72, -0.05], 0.055, 0.03, "#15131c", 0.02), cone([0.36 * s, 0.72, -0.05], [0.55 * s, 0.6, -0.16], 0.036, 0.006, "#2a2636", 0.01), ell([0.045 * s, 0.645, 0.225], [0.014, 0.014, 0.012], "#c8ff6a", 0)])],
 };
 const GEOS = new Map<string, THREE.BufferGeometry>();
+// O grão com que cada peça é esculpida: o mais grosso que ainda guarda o tamanho (5%) e a pele (10%) da versão fina. Com 0.024 em tudo, uma pedra tinha 12 mil
+// triângulos e uma chuva delas pesava mais que o cenário inteiro. Peça nova: comece em 0.05 e só afine se sumir ponta ou cabo fino
+const SOMBRAS = 14;
+const GRAO: Record<string, number> = { lapide: 0.075, mao: 0.048, raiz: 0.048, basalto: 0.075, carvao: 0.042, estandarte: 0.03, linguas: 0.056, peso: 0.065, espinho: 0.036, lanca: 0.03, costela: 0.036, tentaculo: 0.048, sombra: 0.056, labareda: 0.048, estaca: 0.056, corrente: 0.03, vela: 0.056, grade: 0.048, machadinha: 0.065, azagaia: 0.042, virote: 0.036, novelo: 0.036, femur: 0.056, lingote: 0.075, chumbo: 0.048, incenso: 0.065, prumo: 0.075, paves: 0.075, pique: 0.036, brasao: 0.048, estrepe: 0.065, elos: 0.056, armadilha: 0.042, puas: 0.065, rede: 0.03, apagado: 0.056, pingo: 0.048, mo: 0.075, pedra: 0.056, torrao: 0.048, bloco: 0.056, neve: 0.042, estalactite: 0.065, rebite: 0.048, lingoteira: 0.075, "ovo-dela": 0.075, bala: 0.044, saco: 0.075, "bloco-sal": 0.075, "lasca-sal": 0.036, pingente: 0.042, jarra: 0.075, caco: 0.048, caneco: 0.048, barril: 0.075, ancora: 0.056, bigorna: 0.075, coluna: 0.075, tronco: 0.065, osso: 0.042, brasa: 0.048, moeda: 0.042, corvo: 0.028 };
 export const geoOf = (id: string) => {
   let g = GEOS.get(id);
-  if (!g) GEOS.set(id, (g = ehCristal(id) ? moita(id) : sculpt(MODELOS[id](), 0.024)));
+  if (!g) GEOS.set(id, (g = ehCristal(id) ? moita(id) : sculpt(MODELOS[id](), GRAO[id] ?? 0.024)));
   return g;
 };
 
@@ -190,7 +194,7 @@ export class GolpesFx {
   put(id: string, mode: Obj["mode"], at: P3, color: string, delay = 0, o: { s?: number; dur?: number; from?: P3; rot?: number; tomba?: number; r?: number; raiz?: boolean } = {}) {
     if (this.list.length > 90) return;
     const m = new THREE.Mesh(geoOf(id), this.mat), s = o.s ?? 1;
-    m.castShadow = true;
+    m.castShadow = this.list.length < SOMBRAS; // golpe que enche o chão: as primeiras fazem sombra, o resto não (cada sombra é a peça desenhada outra vez)
     m.visible = false;
     if (mode === "voa" || mode === "cai") m.userData.reto = RETO[id];
     this.scene.add(m);
@@ -455,6 +459,7 @@ for (const p of P(6, 1.7)) V.fogo(new THREE.Vector3(p.x, 0, p.z), p.r * 0.92, 0.
       this.fios.splice(this.fios.indexOf(o), 1);
     }
   }
+  get quantos() { return this.list.length; }
   update(dt: number) {
     this.enraiza(), this.fio(dt), this.correntes(dt), this.terra.update(dt);
     if (this.lotado()) this.baixa();

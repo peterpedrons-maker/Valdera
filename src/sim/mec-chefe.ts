@@ -1,4 +1,4 @@
-import { apply, begin, quedas } from "./bicho";
+import { apply, begin, quedas, REACAO } from "./bicho";
 import { MEC_CHEFE, type MecDef } from "./data/mec-chefes";
 import type { Move } from "./data/monsters";
 import { disco, quadrados } from "./formas";
@@ -22,7 +22,7 @@ export interface MecViva {
   gira: number; // redemoinho: em que ângulo ele está
 }
 export type Dica = { x: number; z: number } | "bate" | "ajuda" | null; // "ajuda": bata nos ajudantes
-const VEL = 4.5, DIAG = 1.35, GIRA = 1.1; // GIRA: segundos até o redemoinho sair do lugar
+const VEL = 4.5, DIAG = 1.35; export const GIRA = 1.1 + REACAO; // GIRA: segundos até o redemoinho sair do lugar
 const SEQ = new Set(["investida", "salto", "varre", "puxa"]);
 // quanto pesa o erro nas que não são golpe comum: ensina no Vale, machuca feio na mina, derruba do Esconderijo em diante
 const peso = (lv: number) => (lv < 15 ? 0.45 : lv < 20 ? 0.6 : lv < 23 ? 0.8 : 1);
@@ -76,11 +76,11 @@ function modelo(m: Mob, d: MecDef): Move {
 function comeca(W: TileWorld, m: Mob, d: MecDef): boolean {
   const me = W.me, v: MecViva = { m, d, t: 0, dur: 0, vez: 1, base: modelo(m, d), passo: 0, em: 0, puxou: false, levou: 0, esc: 0, escMax: 0, raio: 0, ids: [], x: m.x, z: m.z, rumo: [0, 0], gira: m.facing }, n = d.n ?? 3;
   switch (d.k) {
-    case "investida": v.dur = n * 1.5 + 0.6; break;
-    case "salto": v.dur = n * 1.45 + 0.6; break;
-    case "varre": v.dur = n * 1.5 + 0.6; break;
-    case "puxa": v.dur = n * 2 + 0.6; break;
-    case "rastro": (v.dur = 7.5), (v.em = 0.9); break;
+    case "investida": v.dur = n * (1.5 + REACAO) + 0.6; break;
+    case "salto": v.dur = n * (1.45 + REACAO) + 0.6; break;
+    case "varre": v.dur = n * (1.5 + REACAO) + 0.6; break;
+    case "puxa": v.dur = n * (2 + REACAO) + 0.6; break;
+    case "rastro": (v.dur = 7.5 + REACAO), (v.em = 0.9); break;
     case "redemoinho": (v.dur = GIRA + 6.5), (v.raio = Math.min(2.7, 1.5 + (m.sim.tpl.radius ?? 0.6))); break;
     case "bomba": (v.raio = 3), (v.dur = 5.2); break;
     case "escudo": (v.escMax = v.esc = m.sim.stats.hpMax * 0.042 * W.gente(m).length), (v.dur = 14); break;
@@ -151,12 +151,12 @@ export function pulsa(W: TileWorld, dt: number) {
   if (m.sim.state === "dead" || !W.mobs.includes(m) || me.dead || !m.angry) return fim(W, v, null);
   (v.t += dt), (v.em -= dt), (m.stun = 0), (m.calm = d.k === "escudo" ? Math.min(m.calm ?? 0, 0.2) : 1); // os golpes soltos dele esperam: agora é a fúria (atrás da guarda ele usa tudo)
   m.cd = SEQ.has(d.k) ? Math.max(m.cd, 0.4) : Math.min(m.cd, 0.55); // na sequência emenda um no outro, sem golpe comum no meio; nas outras bate mais depressa
-  if (d.k === "rastro" && v.em <= 0 && v.t < v.dur - 0.8) {
+  if (d.k === "rastro" && v.em <= 0 && v.t < v.dur - 0.8 - REACAO) {
     v.em = 0.5;
     for (const { me } of W.gente(m)) { // estoura embaixo de cada um que está na briga
       const formas = [disco(me.x, me.z, 1.3)], tiles = quadrados(formas, (x, z) => W.map.blocked(x, z)), move: Move = { ...v.base, solto: true, p: 1.1 };
-      W.marks.push({ mob: m, tiles, formas, t: 0.82, kind: "onda", power: 1.1, move });
-      W.events.push({ k: "mark", id: m.id, tiles, formas, t: 0.82, color: v.base.c ?? d.c, move });
+      W.marks.push({ mob: m, tiles, formas, t: 0.82 + REACAO, kind: "onda", power: 1.1, move });
+      W.events.push({ k: "mark", id: m.id, tiles, formas, t: 0.82 + REACAO, color: v.base.c ?? d.c, move });
     }
   } else if (d.k === "redemoinho") {
     v.gira += dt * (v.t < GIRA ? 4 + 10 * (v.t / GIRA) : 14);

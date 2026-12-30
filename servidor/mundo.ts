@@ -151,6 +151,14 @@ export class Mundo {
     if (c !== e.foi) this.tiraDaCasa(e), (e.foi = c), (this.casas.get(c) ?? this.casas.set(c, new Set()).get(c)!).add(e);
     this.C.atualiza(id, { mapa: m.mapa, x: m.x, z: m.z, lugar: m.lugar.slice(0, 40), cidade: m.cidade, hp: Math.min(m.hp, e.f.hpMax), mp: Math.min(m.mp, e.f.mpMax) });
   }
+  // a tela de alguém engasgou numa luta de chefe: vai pro diário, com o chefe, o golpe e a placa. Até 12 por pessoa a cada hora
+  private trancos = new Map<string, number[]>();
+  tranco(id: string, m: { ms: number; jogo: number; chefe: string; ev: string; prog: number; obj: number; nivel: number; fps: number; placa: string }, agora = Date.now()) {
+    const e = this.dentro.get(id), l = (this.trancos.get(id) ?? []).filter((t) => agora - t < 3600e3); if (!e || l.length >= 12) return false;
+    l.push(agora), this.trancos.set(id, l); const limpa = (t: string) => t.replace(/[^\wÀ-ÿ .,:()/-]/g, "");
+    console.log(`Tela engasgou: ${e.f.nome}, ${limpa(m.chefe)}: ${Math.round(m.ms)} ms (jogo ${Math.round(m.jogo)}), ${Math.round(m.fps)} quadros, gráficos ${m.nivel}, programas ${m.prog}, peças ${m.obj}, placa ${limpa(m.placa)}. Antes: ${limpa(m.ev)}`);
+    return true;
+  }
   // põe na ficha o que a luta sabe: lugar, vida, nível, roupa
   private situa(e: Dentro) {
     const J = this.L!.jog.get(e.id); if (!J) return;

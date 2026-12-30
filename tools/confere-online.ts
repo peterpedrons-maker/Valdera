@@ -13,6 +13,7 @@ import { PEOPLE } from "../src/sim/data/people";
 import { ITEM_TPL } from "../src/sim/data/items";
 import { FLOORS, FS, floorAt } from "../src/sim/data/caves";
 import { PEDRAS } from "../src/sim/data/pedras";
+import { VOLTA, ZONAS } from "../src/sim/data/lugares";
 import { classSkills } from "../src/sim/data/skills";
 import { precoCompra } from "../src/sim/acoes";
 import type { CharacterData } from "../src/sim/character";
@@ -166,6 +167,27 @@ try {
   await ok("não atravessa nem salta: passo errado volta", async () => {
     await poe(G, vende[1] + 20, vende[2]); await dorme(150); const W = J(G).W, x = W.me.x, z = W.me.z; G.m({ t: "pisa", e: J(G).epoca, l: [[x + 5, z]] }); await dorme(250); assert.deepEqual([W.me.x, W.me.z], [x, z]);
     const e = J(G).epoca; G.m({ t: "pisa", e, l: Array.from({ length: 8 }, (_, i) => [x + i + 1, z]) }), G.m({ t: "pisa", e, l: Array.from({ length: 8 }, (_, i) => [x + i + 9, z]) }); await dorme(300); assert.ok(Math.abs(W.me.x - x) <= 2, "correu mais do que pode"); assert.ok(J(G).epoca > e);
+  });
+  // Altamonte ficava fora do limite de `ando` e o servidor derrubava quem entrava lá, por trapaça. Aqui se entra, se diz onde está, se anda e se mira em TODO mapa e andar
+  await ok("em todos os mapas e masmorras dá pra entrar, andar e mirar, e ninguém vira trapaceiro", async () => {
+    const lugares: [string, number, number][] = [...Object.entries(VOLTA).map(([m, [x, z]]): [string, number, number] => [m, x, z]), ...Object.entries(ZONAS).map(([m, l]): [string, number, number] => { const z = [...l].sort((a, b) => a.z - b.z)[0]; return [m, z.x, z.z]; }), ...FLOORS.filter((f) => f.id !== "prova").map((f): [string, number, number] => ["vale", ...(f.up as [number, number])])];
+    const antes = S.b.alertas().length, W = J(H).W, ch = J(H).ch, ruins: string[] = []; let n = 0;
+    for (const [mapa, x0, z0] of lugares) {
+      let foi = false;
+      for (let vez = 0; vez < 4 && !foi; vez++) { // monstro no caminho, tranco, atordoado: tenta de novo
+        if (W.me.dead) W.respawn(x0, z0); ch.d.hp = ch.stats.hpMax; await poe(H, x0, z0); W.st = {}; W.stop(); const [x, z] = [W.me.x, W.me.z], v = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]].slice(vez).map(([a, b]): [number, number] => [x + a, z + b]).find(([a, b]) => W.free(a, b) && !W.map.portal?.(a, b)); if (!v) continue;
+        for (let k = 0; k < 8; k++) H.m({ t: "ando", mapa, x: x + 0.25, z, lado: 0, anda: true, golpe: 0, montaria: null, lugar: mapa, cidade: false, hp: 1, mp: 1 });
+        H.m({ t: "pisa", e: J(H).epoca, l: [v] }), quer(H, { k: "cast", id: "nada", x: v[0], z: v[1] }); for (let k = 0; k < 12 && !foi; k++) await dorme(40), (foi = W.me.x !== x || W.me.z !== z);
+        assert.ok(!H.fechou, `${mapa} ${x},${z}: o servidor derrubou`);
+      }
+      foi ? n++ : ruins.push(`${mapa} ${x0},${z0}`);
+    }
+    assert.ok(!ruins.length, `não andou em: ${ruins.join("; ")}`); assert.equal(S.b.alertas().length, antes, "alguém honesto virou trapaceiro"); await poe(H, vende[1] + 1, vende[2] + 2);
+  });
+  await ok("tela engasgada numa luta de chefe vai pro diário, sem encher ele", async () => {
+    const era = console.log, l: string[] = []; console.log = (...q: unknown[]) => void l.push(q.join(" "));
+    try { for (let k = 0; k < 20; k++) H.m({ t: "tranco", ms: 480, jogo: 12, chefe: "coveiro-mor", ev: "mark:Cova aberta\nTrapaça: falso", prog: 1, obj: 9, nivel: 2, fps: 40, placa: "Placa X" }); await dorme(300); } finally { console.log = era; }
+    assert.equal(l.filter((q) => q.startsWith("Tela engasgou: Retaguarda, coveiro-mor: 480 ms")).length, 12); assert.ok(l.every((q) => !q.includes("\n"))); assert.ok(!H.fechou);
   });
   await ok("loja: longe não compra, sem ouro não compra, e o ouro é o do servidor", async () => {
     await poe(G, vende[1] + 12, vende[2]); assert.equal((await faz2(G, "compra", vende[0], item, 1)).ok, false); await poe(G, vende[1] + 1, vende[2] + 1); J(G).ch.d.gold = 500;

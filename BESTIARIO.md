@@ -23,6 +23,7 @@ fortes entram no meio), persegue, puxa e investe; o aviso de golpe médio fica p
   máximo um golpe assim por chefe. Nunca comida, enfeite ou objeto miúdo.
 - **O que ele arremessa sai da mão dele** (`joga:` em `golpes-fx.ts`): faz a curva no ar e chega com a pancada. Rola pelo chão: `rola:`. Vai na corrente e volta:
   `gancho:`. Voa de ponta, sem girar: `voa:` com o objeto em `RETO`. Cair do céu (`cai:`) é só flecha de aliado, teto e muro que desabam (`tools/confere-sons.mjs` barra o resto).
+- **Meio segundo pra internet** (`REACAO`, em `src/sim/bicho.ts`): todo golpe marcado de chefe fica canalizando 0,5 s a mais do que a conta abaixo dá, inclusive nas fúrias. A área vermelha aparece na mesma hora e cai depois. Só chefe; `npm run arena` mede todos (nenhum avisa menos de 0,9 s).
 - **Aviso curto e justo**: escreva `w` normalmente em `chefes.ts`; `preparo` (`src/sim/bicho.ts`) encolhe e nunca passa do que dá pra sair andando.
 - **Não para**: golpe comum em sequência (dois rápidos e um pesado, `bate`), um passo em volta de você depois dela (`rodeia`), vem atrás se você sai no meio
   de uma sequência (`follow`), e continua lutando enquanto a chuva dele cai (`SOLTO`).

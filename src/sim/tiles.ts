@@ -83,6 +83,7 @@ export interface Mob extends Walker {
   gente?: TileWorld; // é o vulto de um jogador (pvp.ts)
   sim: MonsterSim;
   volta?: boolean; // foi levado longe demais: desistiu e está voltando pra casa
+  lembra?: number; // matou quem lutava com ele: até esta hora do mundo fica com a vida que está, sem se curar
   folga?: number; // chefe de masmorra que voltou pra sala: segundos até esquecer a luta e começar a se curar
   born?: number; // recém-nascido: até esta hora ainda não reparou em ninguém
   zone: number;
@@ -281,6 +282,9 @@ export const ODIO_TANQUE = 5, ODIO_CURA = 0.5, ODIO_TROCA = 1.2;
 export const ATACA = new Set<SkillKind>(["melee", "rush", "bolt", "line", "cone", "arc", "blast", "leap", "curse", "flank", "hook", "plow", "ring"]);
 const ESCAPE = new Set<SkillKind>(["back", "blink", "channel"]);
 const EM_AREA = new Set<SkillKind>(["blast", "leap", "ring", "cone", "arc", "line", "plow", "ground", "trap"]), RASPAO = 0.35;
+// matou quem estava lutando: ele guarda a vida que está por este tempo, pra dar pra voltar correndo. Vale pra chefe e pra bicho comum. Passou, se cura aos
+// poucos. Levado pra longe de casa (mais que LONGE_DE_CASA) recomeça na hora, e na cópia de um grupo só (masmorra de portal) também
+const LEMBRA = 300, LONGE_DE_CASA = 12;
 const VIEW = 26; // monstros mais longe que isso dormem
 const NINGUEM: TileWorld[] = [], NENHUM: Mob[] = [];
 
@@ -347,10 +351,11 @@ export class Arena {
     this.esquece(W);
     this.mecs = this.mecs.filter((q) => q.W !== W);
   }
-  esquece(W: TileWorld) {
+  guarda(m: Mob, hora: number) { if (!this.isolada && m.zone >= 0 && cheb(m.x, m.z, ...m.home) <= LONGE_DE_CASA) m.lembra = hora + LEMBRA; }
+  esquece(W: TileWorld, morreu = false) {
     for (const m of this.mobs) {
       m.odio?.delete(W.eu);
-      if (m.dono === W && !this.escolhe(m, true)) (m.dono = null), (m.angry = false), (m.path = []);
+      if (m.dono === W && !this.escolhe(m, true)) (m.dono = null), (m.angry = false), (m.path = []), morreu && this.guarda(m, this.time);
     }
   }
   // em quem este monstro vai bater. `solta`: o de agora não vale mais
@@ -1912,6 +1917,7 @@ export class TileWorld {
   anger(m: Mob, so = false) {
     if (m.angry || (m.volta && cheb(m.x, m.z, ...m.home) > 12)) return;
     m.volta = false;
+    m.lembra = undefined;
     m.angry = true;
     m.repath = 0;
     if (this.A.varios) this.A.vira(m, this), (m.odio ??= new Map()).set(this.eu, m.odio.get(this.eu) ?? 0);
@@ -2233,8 +2239,8 @@ export class TileWorld {
     this.zoneFx = [];
     this.pendingHit = [];
     this.calm();
-    if (this.A.varios) this.A.esquece(this);
-    else for (const q of this.mobs) q.angry = false;
+    if (this.A.varios) this.A.esquece(this, true);
+    else for (const q of this.mobs) if (q.angry) (q.angry = false), this.A.guarda(q, this.time);
     this.events.push({ k: "die", by, loss: this.ch.die() });
   }
   // tira do jogador tudo que os monstros deixaram
@@ -2843,7 +2849,9 @@ export class TileWorld {
     }
     if (m.called && s.hp >= s.stats.hpMax) m.called = false;
     // passeia pelo território (volta pra casa se saiu de longe; cura aos poucos)
-    if ((m.folga ?? 0) > 0) {
+    if (m.lembra !== undefined) {
+      if ((this.A.varios ? this.A.time : this.time) >= m.lembra) (m.lembra = undefined), this.esquece(m);
+    } else if ((m.folga ?? 0) > 0) {
       if ((m.folga! -= dt) <= 0) this.esquece(m);
     } else s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * (m.volta ? 0.2 : 0.05) * dt);
     m.t = 1;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { MecDef } from "../sim/data/mec-chefes";
 import type { Move } from "../sim/data/monsters";
-import type { MecViva } from "../sim/mec-chefe";
+import { GIRA, type MecViva } from "../sim/mec-chefe";
 import { disco } from "../sim/formas";
 import { Area } from "./avisos";
 import type { GolpesFx } from "./golpes-fx";
@@ -91,7 +91,7 @@ export class MecFx {
       if (o) o.m.position.set(me.x, 2.15 + sin(t * 5) * 0.08, me.z - 0.5), (o.m.rotation.y = t * 2), o.m.scale.setScalar(o.s * (1 + max(0, sin(t * (6 + k * 26))) * 0.18 * (0.4 + k)));
       if (solta) V.spark({ pos: v3(me.x + (rnd() - 0.5) * 0.5, o ? 2.9 : 0.6 + rnd() * 1.2, me.z - 0.5 + (rnd() - 0.5) * 0.4), vel: v3((rnd() - 0.5) * 2, 1.5 + rnd() * 2, (rnd() - 0.5) * 2), color: "#fff0b0", color2: "#ff7a1a", life: 0.4, size: 6, drag: 1.5 });
     } else if (d.k === "redemoinho") {
-      const g = min(1, v.t / 1.1);
+      const g = min(1, v.t / GIRA);
       leva(chefe, g, surge);
       // o vento que a arma arranca do chão
       for (let i = 0; i < (g < 1 ? 1 : 3); i++) { const a = rnd() * 6.28, r = v.raio * (0.7 + rnd() * 0.35); V.spark({ pos: v3(chefe.x + sin(a) * r, 0.2 + rnd() * 1.3, chefe.z + cos(a) * r), vel: v3(cos(a) * 9 * g, 0.5, -sin(a) * 9 * g), color: "#ffffff", color2: d.c, life: 0.28, size: 9, drag: 0.6 }); }

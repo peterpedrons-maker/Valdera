@@ -1877,7 +1877,21 @@ export class Game {
     if (x || z || w.me.dir[0] || w.me.dir[1]) w.setDir(x, z);
   }
 
+  // caixa-preta das lutas de chefe: o que se perde de quadro na máquina dos outros não aparece nos testes daqui
+  private cx = { jogo: 0, prog: 0, ult: 0, n: 0, ev: [] as string[] };
+  private caixaPreta(ms: number) {
+    const c = this.cx, prog = this.pr.renderer.info.programs?.length ?? 0, novos = Math.max(0, prog - c.prog), a = performance.now(), l = this.linha?.l; c.prog = prog;
+    if (ms < 160 || ms > 8000 || !l?.tranco || l.estado !== "ligada" || document.hidden || this.viagem || this.voo.ativo || !this.pronto || c.n >= 20 || a - c.ult < 4000) return;
+    const m = this.world.mobs.find((q) => q.sim.tpl.boss && q.angry && cheb(q.x, q.z, this.world.me.x, this.world.me.z) <= 20); if (!m) return;
+    (c.ult = a), c.n++, l.manda({ t: "tranco", ms: Math.round(ms), jogo: Math.round(c.jogo), chefe: m.sim.tpl.id, ev: c.ev.join(" ").slice(-150), prog: novos, obj: this.golpes.quantos, nivel: this.quality, fps: Math.round(this.medidor.fps), placa: placa.nome.slice(0, 80) });
+  }
   frame(t: number) {
+    const de = performance.now();
+    this.caixaPreta(t - this.last);
+    this.quadro(t);
+    this.cx.jogo = performance.now() - de;
+  }
+  private quadro(t: number) {
     this.watchFps((t - this.last) / 1000);
     const dt = Math.max(0, Math.min(0.05, (t - this.last) / 1000));
     this.last = t;
@@ -1903,7 +1917,10 @@ export class Game {
     this.confere();
     const evs = W.events;
     W.events = [];
-    for (const e of evs) this.onEvent(e);
+    for (const e of evs) {
+      if (e.k === "mark" || e.k === "golpe" || e.k === "phase" || e.k === "mecboss" || e.k === "summon" || e.k === "nasce" || e.k === "special") this.cx.ev.push(e.k + ("move" in e && e.move?.name ? ":" + e.move.name : "fase" in e ? ":" + e.fase + ":" + e.d.k : "")), this.cx.ev.length > 6 && this.cx.ev.shift();
+      this.onEvent(e);
+    }
     for (const ev of this.ch.takeEvents()) {
       this.version++;
       if (ev.type === "levelUp") {
