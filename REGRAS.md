@@ -749,6 +749,8 @@ O jogo em grupo se apoia em três papéis, e toda masmorra de grupo é pensada p
 
 Toda classe continua podendo jogar sozinha.
 
+Os dois tanques provocam desde o nível 10, e puxam o bando inteiro no 12 e no 15. Ver MASMORRAS-GRUPO.md.
+
 | | **Clérigo** ✅ | **Bardo** ✅ |
 |---|---|---|
 | Pra que se chama | Manter o grupo de pé | Fazer o grupo bater mais |

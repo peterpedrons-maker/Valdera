@@ -352,6 +352,7 @@ const RECEITAS: Record<string, string> = {
   contra: "lamina@.27",
   revide: "lamina*.6 corte-forte@.16",
   avanco: "passo-corre*.9 escudo@.2 pancada-forte@.2",
+  "palavra-dura": "respira@.12*.5 grito-h@.32*.7^.9 sagrado@.54*.6^.9 escudo@.36*.4",
   voto: "sino@.58*.8 coro@.6*.7",
   "lanca-luz": "sagrado@.16 corte@.2*.7",
   manto: "sagrado@.38 coro@.4*.6",

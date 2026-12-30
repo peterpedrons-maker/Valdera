@@ -1,0 +1,149 @@
+import { Character } from "../src/sim/character";
+import { FLOORS, FS } from "../src/sim/data/caves";
+import { SKILL, type Skill } from "../src/sim/data/skills";
+import { fighter } from "../src/sim/prova";
+import { Rng } from "../src/sim/rng";
+import { PAPEL_DE } from "../src/sim/social/regras";
+import { Arena, TileWorld, cheb, type Mob } from "../src/sim/tiles";
+import type { ClassId } from "../src/sim/types";
+
+// A TRÍADE (MASMORRAS-GRUPO.md). Grupos de robôs que jogam como gente razoável: o tanque puxa e provoca, quem bate bate no alvo dele, o suporte cura quem está
+// pior, e todo mundo sai do vermelho quase sempre. Mede se a masmorra de grupo pede mesmo os três papéis no nível dela, e se nível de sobra dispensa.
+const G: Record<string, string> = {}; (globalThis as { localStorage?: unknown }).localStorage ??= { getItem: (k: string) => G[k] ?? null, setItem() {}, removeItem() {} };
+const DT = 0.05, V = () => ({ x: 0, y: 0, z: 0, set() { return this; } }) as never;
+export interface Robo { W: TileWorld; ch: Character; papel: string; sk: Skill[]; pensa: number; quedas: number }
+export interface Conta { passou: boolean; chefe: boolean; quedas: number; seg: number; restoChefe: number; noTanque: number; levou: Record<string, number>; curou: number }
+const VIVO = (m: Mob) => m.sim.state !== "dead" && !m.sim.hide;
+
+export function luta(chao: string, lv: number, cls: ClassId[], semente: number, so: "bandos" | "chefe" | "tudo" = "tudo", desvia = 0.8): Conta {
+  const f = FLOORS.find((q) => q.id === chao)!, A = new Arena(true, true), rng = new Rng(semente), sorte = new Rng(semente * 7 + 1);
+  const map = { blocked: (x: number, z: number) => f.open[(z - f.oz) * FS + (x - f.ox)] !== 1, passa: () => true };
+  const l: Robo[] = cls.map((c, i) => {
+    const tanque = PAPEL_DE[c] === "tanque", ch = new Character(fighter(c, lv, false, { via: tanque ? 1 : 0 })), W = new TileWorld(ch, map as never, rng, i ? [] : f.zones, f.up as [number, number], V(), V, () => false, A);
+    W.eu = "j" + i, W.companheiro = () => true, W.tanque = tanque;
+    W.moveTo(f.up[0], f.up[1]);
+    return { W, ch, papel: PAPEL_DE[c], sk: Object.keys(ch.d.skills).flatMap((id) => (SKILL[id] && !["passive", "revive", "channel", "monta"].includes(SKILL[id].kind) ? [SKILL[id]] : [])), pensa: i * 0.05, quedas: 0 };
+  });
+  for (const j of l) j.W.aliados = l.filter((o) => o !== j).map((o) => ({
+    id: o.W.eu, w: o.W.me, grupo: () => true, leva() {}, vida: () => ({ hp: o.ch.d.hp, max: o.ch.stats.hpMax, caido: o.W.me.dead }),
+    cura: (k: number) => { const a = o.ch.d.hp; o.W.heal(k); const g = o.ch.d.hp - a; conta.curou += g; return Math.round(g); }, recebe: (r: never) => o.W.recebe(r), anjo: (k: number) => void o.W.buffs.push({ id: "anjo", name: "", t: 30, max: 30, v: k * 100 }), levanta() {},
+  })) as never;
+  const chefeDe = (m: Mob) => !!m.sim.tpl.boss;
+  l[0].W.poeGrupo(cls.length); for (const j of l) j.W.nGrupo = cls.length;
+  const k = (process.env.K ?? "").split("/").map(Number); // K=vida/ataque dos bandos/vida/ataque do chefe: experimenta outra força
+  if (k.length === 4 && process.env.K) for (const m of A.mobs) { const c = chefeDe(m), s = m.sim.stats, h = k[c ? 2 : 0], a = k[c ? 3 : 1]; m.sim.stats = { ...s, hpMax: Math.round((s.hpMax / (m.porte?.hp ?? 1)) * h), atk: (s.atk / (m.porte?.atk ?? 1)) * a }; m.sim.hp = m.sim.stats.hpMax; m.porte = { hp: h, atk: a, xp: 1 }; }
+  const conta: Conta = { passou: false, chefe: false, quedas: 0, seg: 0, restoChefe: 1, noTanque: 0, levou: {}, curou: 0 };
+  if (so !== "tudo") for (const m of [...A.mobs]) if (chefeDe(m) !== (so === "chefe")) l[0].W.remove(m);
+  A.respawns.length = 0;
+  const tanque = l.find((j) => j.papel === "tanque") ?? null, puxa = tanque ?? l.find((j) => j.papel === "atacante") ?? l[0];
+  let tComTanque = 0, tTotal = 0, descanso = 0;
+  const perto = (j: Robo, m: { x: number; z: number }) => cheb(j.W.me.x, j.W.me.z, m.x, m.z);
+  const usa = (j: Robo, ids: string[]) => { for (const id of ids) if (j.sk.some((s) => s.id === id) && !(j.W.cds[id] > 0) && j.W.gcd <= 0 && j.ch.d.mp >= (SKILL[id].mp ?? 0)) { j.W.cast(id); if (j.W.cds[id] > 0) return true; } return false; };
+  const chega = (W: TileWorld, m: Mob, r: number) => { for (let k = r; k > 1; k--) for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) if (Math.max(Math.abs(a), Math.abs(b)) === k && W.free(m.x + a, m.z + b) && W.sees(m.x + a, m.z + b, m.x, m.z)) return void W.moveTo(m.x + a, m.z + b); };
+  const perigo = (x: number, z: number) => A.marks.some((q) => q.tiles.some(([a, b]) => a === x && b === z));
+  const pensa = (j: Robo) => {
+    const { W, ch } = j, bravos = A.mobs.filter((m) => VIVO(m) && m.angry), eu = W.me;
+    if (eu.dead) return;
+    if (ch.d.hp < ch.stats.hpMax * 0.35 && W.potCd <= 0) { const id = `pocao-prova-vida-${lv}`; W.potion(ch.d.inv.find((q) => q.item.tpl === id)?.item.tpl ?? id); }
+    if (ch.d.mp < ch.stats.mpMax * 0.2 && W.potCd <= 0) W.potion(`pocao-prova-mana-${lv}`);
+    if (perigo(eu.x, eu.z) && sorte.chance(desvia)) { for (let r = 1; r < 6; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r && W.free(eu.x + a, eu.z + b) && !perigo(eu.x + a, eu.z + b)) return W.walkTo(eu.x + a, eu.z + b); }
+    if (!bravos.length) {
+      const pior = Math.min(...l.filter((q) => !q.W.me.dead).map((q) => q.ch.d.hp / q.ch.stats.hpMax));
+      if (j.papel === "suporte" && pior < 0.95) usa(j, ["alento"]);
+      for (const s of j.sk) if (s.kind === "buff" && (s.dur ?? 0) >= 100 && !W.buffs.some((b) => b.id === s.id)) usa(j, [s.id]);
+      if (j !== puxa) { if (perto(j, puxa.W.me) > 5) W.walkTo(puxa.W.me.x, puxa.W.me.z, 3); return; }
+      if (pior < 0.9 || A.time < descanso) return;
+      const m = A.mobs.filter(VIVO).sort((a, b) => +chefeDe(a) - +chefeDe(b) || perto(j, a) - perto(j, b))[0];
+      if (!m) return;
+      // o caminho até lá não é o que se mede: o grupo aparece na distância de puxar
+      if (perto(j, m) > 7 || !W.sees(eu.x, eu.z, m.x, m.z)) for (const q of l) if (!q.W.me.dead) chega(q.W, m, q === j ? 5 : 7);
+      W.attack(m), usa(j, ["investida", "avanco"]);
+      return;
+    }
+    descanso = A.time + 2;
+    const soltos = bravos.filter((m) => m.dono && l.find((q) => q.W === m.dono)?.papel !== "tanque");
+    if (j.papel === "tanque") {
+      const alvo = soltos.sort((a, b) => +chefeDe(b) - +chefeDe(a) || perto(j, a) - perto(j, b))[0] ?? (W.target && VIVO(W.target) ? W.target : bravos.sort((a, b) => perto(j, a) - perto(j, b))[0]);
+      if (W.target !== alvo) W.attack(alvo);
+      const colados = bravos.filter((m) => perto(j, m) <= 3).length;
+      if (alvo.dono !== W && perto(j, alvo) <= 6 && usa(j, ["provocar", "palavra-dura"])) return;
+      if (soltos.filter((m) => perto(j, m) <= 6).length >= 2 && usa(j, ["chamado"])) return;
+      if (soltos.filter((m) => perto(j, m) <= 3).length >= 1 && usa(j, ["abrir-guarda", "peso-lei"])) return;
+      if (ch.d.hp < ch.stats.hpMax * 0.6 && usa(j, ["escudo", "cura"])) return;
+      if (alvo.dono !== W && usa(j, ["investida", "avanco"])) return;
+      return void usa(j, colados > 1 ? ["giro", "queda-luz", "consagrar", "meia-lua", "ombro", "graca", "brutal", "sagrado", "grito"] : ["brutal", "sagrado", "ombro", "graca", "pancada", "consagrar", "queda-luz", "giro", "grito"]);
+    }
+    if (j.papel === "suporte") {
+      const feridos = l.filter((q) => !q.W.me.dead).sort((a, b) => a.ch.d.hp / a.ch.stats.hpMax - b.ch.d.hp / b.ch.stats.hpMax), p = feridos[0], k = p.ch.d.hp / p.ch.stats.hpMax;
+      W.amigo = p === j ? null : p.W.eu;
+      if (perto(j, puxa.W.me) > 6 || !W.sees(eu.x, eu.z, puxa.W.me.x, puxa.W.me.z)) W.walkTo(puxa.W.me.x, puxa.W.me.z, 4);
+      if (k < 0.8 && usa(j, ["alento"])) return;
+      if (tanque && tanque.ch.d.hp < tanque.ch.stats.hpMax * 0.85 && usa(j, ["agua-benta"])) return;
+      if (feridos.filter((q) => q.ch.d.hp < q.ch.stats.hpMax * 0.8 && perto(j, q.W.me) <= 1).length && usa(j, ["poco"])) return;
+      if (ch.d.cls === "bardo") return void usa(j, ["refrao", "hino-lamina", "marcha", "rufo", "acorde", "nota"]);
+      if (ch.d.mp > ch.stats.mpMax * 0.6 && (puxa.W.target && VIVO(puxa.W.target))) { if (W.target !== puxa.W.target) W.target = puxa.W.target; usa(j, ["centelha"]); }
+      return;
+    }
+    // quem bate: no alvo do tanque, e espera ele pegar
+    const alvo = tanque && !tanque.W.me.dead && tanque.W.target && VIVO(tanque.W.target) && tanque.W.target.angry ? tanque.W.target : bravos.sort((a, b) => a.sim.hp - b.sim.hp)[0];
+    if (tanque && !tanque.W.me.dead && (alvo.dono !== tanque.W && A.time - (alvo as Mob & { viu?: number }).viu! < 3)) return;
+    if (W.target !== alvo) W.attack(alvo);
+    const n = bravos.filter((m) => cheb(m.x, m.z, alvo.x, alvo.z) <= 1).length;
+    for (const s of j.sk.filter((s) => (s.power ?? 0) > 0 || (s.kind === "buff" && (s.dur ?? 0) < 100 && s.val)).sort((a, b) => (n > 1 ? +["ring", "blast", "cone", "ground", "arc"].includes(b.kind) - +["ring", "blast", "cone", "ground", "arc"].includes(a.kind) : 0) || (b.power ?? 0) * (b.hits ?? 1) - (a.power ?? 0) * (a.hits ?? 1))) {
+      if (["ring", "arc"].includes(s.kind) && perto(j, alvo) > (s.range ?? 1)) continue;
+      if (["back", "blink", "leap"].includes(s.kind)) continue;
+      if (usa(j, [s.id])) return;
+    }
+  };
+  const FIM = 900;
+  for (; conta.seg < FIM; conta.seg += DT) {
+    for (const j of l) if ((j.pensa -= DT) <= 0) (j.pensa = 0.25), pensa(j);
+    for (const m of A.mobs) if (m.angry) (m as Mob & { viu?: number }).viu ??= A.time;
+    const antes = l.map((j) => j.ch.d.hp);
+    A.passa(DT);
+    l.forEach((j, i) => { const d = antes[i] - j.ch.d.hp; if (d > 0) conta.levou[j.ch.d.cls] = (conta.levou[j.ch.d.cls] ?? 0) + d; if (j.W.me.dead && !j.quedas) j.quedas = 1, conta.quedas++; j.W.events.length = 0; j.ch.takeEvents(); });
+    for (const m of A.mobs) if (VIVO(m) && m.angry) (tTotal += DT), m.dono === tanque?.W && (tComTanque += DT);
+    if (l.every((j) => j.W.me.dead)) break;
+    if (!A.mobs.some(VIVO)) { conta.passou = true; break; }
+  }
+  const b = A.mobs.find(chefeDe);
+  conta.restoChefe = b && VIVO(b) ? b.sim.hp / b.sim.stats.hpMax : 0;
+  conta.noTanque = tTotal ? tComTanque / tTotal : 0;
+  return conta;
+}
+export const GRUPOS: Record<string, ClassId[]> = {
+  "tríade (gue+cle+3)": ["guerreiro", "clerigo", "mago", "ladino", "cacador"],
+  "tríade (pal+cle+3)": ["paladino", "clerigo", "mago", "barbaro", "cacador"],
+  "tríade (pal+bar+3)": ["paladino", "bardo", "mago", "ladino", "cacador"],
+  "três (gue+cle+mag)": ["guerreiro", "clerigo", "mago"],
+  "sem tanque": ["clerigo", "mago", "ladino", "cacador", "barbaro"],
+  "sem suporte": ["guerreiro", "mago", "ladino", "cacador", "barbaro"],
+  "só quem bate": ["mago", "ladino", "cacador", "barbaro", "mago"],
+};
+export function mede(chao: string, lv: number, so: "bandos" | "chefe" | "tudo", vezes = 4, quais = Object.keys(GRUPOS)) {
+  for (const nome of quais) {
+    const r = Array.from({ length: vezes }, (_, i) => luta(chao, lv, GRUPOS[nome], 11 + i * 13, so)), m = (f: (c: Conta) => number) => r.reduce((s, c) => s + f(c), 0) / r.length;
+    const lev: Record<string, number> = {}; for (const c of r) for (const [k, v] of Object.entries(c.levou)) lev[k] = (lev[k] ?? 0) + v; const t = Object.values(lev).reduce((a, b) => a + b, 0) || 1;
+    console.log(`${chao} nv${lv} ${so.padEnd(6)} ${nome.padEnd(20)} passou ${r.filter((c) => c.passou).length}/${vezes} · quedas ${m((c) => c.quedas).toFixed(1)} · ${Math.round(m((c) => c.seg))} s · chefe com ${Math.round(m((c) => c.restoChefe) * 100)}% · no tanque ${Math.round(m((c) => c.noTanque) * 100)}% · curou ${Math.round(m((c) => c.curou))} · apanhou ${Object.entries(lev).map(([k, v]) => `${k.slice(0, 3)} ${Math.round((v / t) * 100)}%`).join(" ")}`);
+  }
+}
+if (process.env.MEDE) { const [chao, lv, so, v] = process.env.MEDE.split(","); mede(chao, +lv, so as "tudo", +(v ?? 4)); }
+// sem MEDE é a prova (npm run triade): os três papéis passam no nível da masmorra, e quem vem sem um deles não
+else {
+  const casos: [string, "chefe" | "bandos", number, (c: Conta[]) => boolean, string][] = [
+    ["tríade (gue+cle+3)", "chefe", 17, (l) => l.filter((c) => c.passou).length >= 3 && l.reduce((s, c) => s + c.quedas, 0) <= 6, "guerreiro, clérigo e três passam no chefe"],
+    ["tríade (pal+cle+3)", "chefe", 17, (l) => l.filter((c) => c.passou).length >= 3 && l.every((c) => c.noTanque > 0.8), "paladino, clérigo e três passam, e o chefe fica no tanque"],
+    ["tríade (gue+cle+3)", "bandos", 17, (l) => l.filter((c) => c.passou).length >= 3 && l.every((c) => c.noTanque > 0.55), "e limpam os bandos, com o bando no tanque"],
+    ["sem tanque", "chefe", 17, (l) => !l.some((c) => c.passou), "sem tanque ninguém passa no chefe"],
+    ["só quem bate", "chefe", 17, (l) => !l.some((c) => c.passou), "só quem bate, também não"],
+    ["só quem bate", "bandos", 17, (l) => l.filter((c) => c.passou).length <= 1, "nem nos bandos"],
+    ["só quem bate", "chefe", 37, (l) => l.every((c) => c.passou && !c.quedas), "com vinte níveis a mais, qualquer grupo passa na força"],
+  ];
+  let ruim = 0;
+  for (const [g, so, lv, vale, nome] of casos) {
+    const l = [11, 24, 37, 50].map((s) => luta("mina-3", lv, GRUPOS[g], s, so));
+    if (!vale(l)) ruim++, console.error(`FALHOU: ${nome} · ${l.map((c) => `${c.passou ? "passou" : "caiu"} ${c.quedas} quedas, tanque ${Math.round(c.noTanque * 100)}%`).join(" | ")}`);
+  }
+  if (ruim) process.exit(1);
+  console.log(`Tríade: ${casos.length} provas passaram.`);
+}

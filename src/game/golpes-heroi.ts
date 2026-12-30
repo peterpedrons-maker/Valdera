@@ -587,6 +587,13 @@ export class GolpesHeroi {
       fx.em(0.05, () => fx.junta(() => this.mao("L"), c, 0.16, 12, 0.6));
     },
     // ================================================================ nível 30 e 40
+    // a palavra sai do peito aberto em três aros de luz, e cai na testa dele como um selo
+    "palavra-dura": ({ me, a, c }) => {
+      const { fx, V } = this;
+      fx.em(0.1, () => fx.brasao(me, "@palavra-dura", c, 0.8, 0.6));
+      for (let i = 0; i < 3; i++) fx.em(0.34 + i * 0.07, () => { const s = alto(me, 1.3), d = alto(a, 1.3).sub(s), l = Math.max(1, d.length()); fx.lanca(s, d, i % 2 ? "#fff4d0" : c, l, 0.12 + i * 0.05, 0.3); });
+      fx.em(0.56, () => { fx.brasao(a, "@palavra-dura", c, 1, 0.9), V.impact(alto(a, 1.7), false, c), V.ring(a, 1.3, 0.4, c, 0.24), V.light(alto(a, 1.6), c, 4, 0.4, 7); });
+    },
     provocar: ({ me, a, c, f }) => {
       const { fx, V } = this;
       fx.em(0.26, () => V.ring(me, 1.2, 0.35, c, 0.3)), fx.em(0.48, () => V.ring(me, 1.4, 0.35, c, 0.3));

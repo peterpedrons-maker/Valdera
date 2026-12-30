@@ -786,6 +786,7 @@ const SPELL: Record<string, (x: Ctx) => void> = {
   "badalada"(x) { backdrop(x, "#a8904a", "#1a1406"); glow(x, C, C, 235, "#fff0b0", 0.65); simb(x, "@badalada", C, C + 4, 322, "#fffdf0", "#e0b850"); },
   "todos-juntos"(x) { backdrop(x, "#a83a6a", "#1e0612"); glow(x, C, C, 235, "#ffa8c8", 0.65); simb(x, "@todos-juntos", C, C + 4, 322, "#fff0f6", "#f0608c"); },
   "abrir-guarda"(x) { backdrop(x, "#3a628a", "#060f1c"); glow(x, C, C, 235, "#9ac0f0", 0.65); simb(x, "@abrir-guarda", C, C + 4, 322, "#f0f8ff", "#5a90d0"); },
+  "palavra-dura"(x) { backdrop(x, "#9a5a14", "#1c0c02"); glow(x, C, C, 235, "#ffd24a", 0.65); simb(x, "@palavra-dura", C, C + 4, 322, "#fffbe0", "#f0a020"); },
   "peso-lei"(x) { backdrop(x, "#8a6420", "#180e02"); glow(x, C, C, 235, "#ffd070", 0.65); simb(x, "@peso-lei", C, C + 4, 322, "#fff6dc", "#d8942c"); },
   "rede-cipo"(x) { backdrop(x, "#3a6a22", "#071204"); glow(x, C, C, 235, "#8ac85a", 0.65); simb(x, "@rede-cipo", C, C + 4, 322, "#f0ffdc", "#5a9a30"); },
   "peso-ar"(x) { backdrop(x, "#30489a", "#060a20"); glow(x, C, C, 235, "#8aa8ff", 0.65); simb(x, "@peso-ar", C, C + 4, 322, "#eef4ff", "#4a70e8"); },

@@ -56,8 +56,8 @@ export function cenas50({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<stri
     },
     // o grito vai até a borda, e de lá todo mundo é puxado pra ele
     chamado: ({ me, p, c, yaw }) => {
-      fx.em(0.28, () => { for (let k = 0; k < 4; k++) fx.onda(alto(me, 0), yaw + (k * PI) / 2, c, 4.4, 44, 1, 2); treme(0.4), V.light(alto(p, 1.4), c, 2.2, 0.5, 10), fx.brasao(me, "@chamado", c, 1.1, 0.8); });
-      fx.em(0.56, () => roda(16, 4.3, (x, z) => fx.lanca(v(p.x + x, 0.5, p.z + z), v(-x, 0, -z), c, 2.2, 0.16, 0.32)));
+      fx.em(0.28, () => { for (let k = 0; k < 4; k++) fx.onda(alto(me, 0), yaw + (k * PI) / 2, c, 6.4, 44, 1, 2); treme(0.4), V.light(alto(p, 1.4), c, 2.2, 0.5, 10), fx.brasao(me, "@chamado", c, 1.1, 0.8); });
+      fx.em(0.56, () => roda(16, 6.2, (x, z) => fx.lanca(v(p.x + x, 0.5, p.z + z), v(-x, 0, -z), c, 2.2, 0.16, 0.32)));
       fx.em(0.76, () => (V.ring(p, 1.4, 0.3, c, 0.5), fx.glifo(p, "@chamado", c, 1.5, 0.9, { follow: me, gira: 0.4 })));
     },
     // finca o pé e vira parede

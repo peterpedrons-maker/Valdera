@@ -1,7 +1,7 @@
 import type { Tonico, TonicoId } from "./data/cozinha";
 import { PVP, forcaPvp, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
 import { CAVERNA_X } from "./data/faixas";
-import { AVISADO, porte } from "./data/grupo";
+import { AVISADO, esmaga, porte, porteEspecial } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
@@ -192,8 +192,8 @@ export const ninguem = (id: number, x: number, z: number) => ({ id: -1e6 - id, x
 // o que `eu` pode tirar daqui, e se ainda sobrou alguma coisa pra alguém
 // o que cada enfraquecimento em área faz com quem está em volta (`k`: chefe sofre a metade do tempo de prisão, silêncio e sono). Nunca encurta nem enfraquece um mais forte
 const PRAGA: Record<string, (m: Mob, v: number, dur: number, k: number, W: TileWorld) => void> = {
-  "abrir-guarda": (m, v, dur) => { if (!(m.markT > 0) || m.markV <= v) [m.markT, m.markV] = [dur, v]; },
-  "peso-lei": (m, v, dur) => { if (!(m.dullT > 0) || m.dullV <= v) [m.dullT, m.dullV] = [dur, v]; },
+  "abrir-guarda": (m, v, dur, _k, W) => { if (!(m.markT > 0) || m.markV <= v) [m.markT, m.markV] = [dur, v]; W.chamaPraSi(m, 4); },
+  "peso-lei": (m, v, dur, _k, W) => { if (!(m.dullT > 0) || m.dullV <= v) [m.dullT, m.dullV] = [dur, v]; W.chamaPraSi(m, 4); },
   "rede-cipo": (m, v, _d, k) => void (m.rootT = Math.max(m.rootT, v * k)),
   "peso-ar": (m, v) => void (m.slowT = Math.max(m.slowT, v)),
   "po-vidro": (m, v, _d, _k, W) => (W.abre(m, 3), void (m.slowT = Math.max(m.slowT, v))),
@@ -763,6 +763,8 @@ export class TileWorld {
     const l = this.aliados.length || this.A.varios ? this.mobs.filter((m) => m.angry && m.sim.state !== "dead" && (!this.A.varios || cheb(m.x, m.z, this.me.x, this.me.z) <= LEASH)) : [];
     for (const m of l) this.odeia(m, quem, (n * ODIO_CURA) / l.length);
   }
+  // os gritos em área do tanque: o bando inteiro larga quem estava e vem pra ele, quem atira de longe também
+  chamaPraSi(m: Mob, seg: number) { if (m.gente) return; (m.tauntT = Math.max(m.tauntT, seg)), (m.lureT = m.away = m.repath = 0), (m.flee &&= 0), this.provoca(m, "", seg); }
   provoca(m: Mob, quem: string, seg: number) {
     if (!this.aliados.length && !this.A.varios) return;
     if (this.A.varios) (quem = this.eu), this.A.vira(m, this);
@@ -1303,10 +1305,11 @@ export class TileWorld {
       }
     } else if (s.kind === "shout") {
       for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= s.range!) {
-        if (id === "chamado") ([m.dullT, m.dullV] = [s.dur!, v]), (m.tauntT = s.dur!), (m.lureT = m.away = m.repath = 0), (m.flee &&= 0), this.provoca(m, "", s.dur!);
+        if (id === "chamado") (!(m.dullT > 0) || m.dullV <= v) && ([m.dullT, m.dullV] = [s.dur!, v]), this.chamaPraSi(m, s.dur!);
         else PRAGA[id] ? PRAGA[id](m, v, s.dur!, m.sim.tpl.boss ? 0.5 : 1, this) : ([m.weakT, m.weakV] = [s.dur!, v]);
         this.anger(m);
       }
+      if (id === "abrir-guarda") this.firma(s.dur!, 0.25);
       for (let i = -s.range!; i <= s.range!; i++) for (let j = -s.range!; j <= s.range!; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
     } else if (s.kind === "ring") {
       const R = s.range ?? 1;
@@ -1453,6 +1456,7 @@ export class TileWorld {
     if (s.fx === "provoca") {
       q.tauntT = s.unit === "s" ? v : s.dur!;
       this.provoca(q, "", q.tauntT);
+      if (s.unit === "s") this.firma(v, 0.15); // Provocar e Palavra Dura
       q.lureT = q.away = 0;
       q.repath = 0;
       if (q.flee) q.flee = 0;
@@ -1677,6 +1681,9 @@ export class TileWorld {
     if (q.t <= 0) this.soltaTonico();
   }
   // quanto o prato e o Tônico Pele de Pedra seguram de qualquer dano
+  private firme = { t: 0, v: 0 }; // quem chama a briga vem preparado: menos dano enquanto o grito ou a provocação dura. Fica o maior, não soma
+  private firmeza(m: Mob) { return this.firme.t > this.A.time ? 1 - this.firme.v * (m.gente ? 0.35 : 1) : 1; } // contra gente vale um terço: duelo não é contra bando
+  private firma(seg: number, v: number) { const f = this.firme, vale = f.t > this.A.time; if (!vale || v >= f.v) this.firme = { t: this.A.time + seg, v }; }
   private get couraca() { return (1 - this.ch.casca) * (this.ton?.id === "pele" ? 0.8 : 1); }
 
   // ------------------------------------------------------------------ saque
@@ -1872,7 +1879,7 @@ export class TileWorld {
     for (const m of this.mobs) if (!m.angry && m.sim.state !== "dead") this.cresce(m);
   }
   private cresce(m: Mob) {
-    const era = m.porte ?? { hp: 1, atk: 1, xp: 1 }, p = m.home[0] >= CAVERNA_X || m.zone === -2 ? porte(this.nGrupo, !!m.sim.tpl.boss) : porte(0, false), s = m.sim.stats, k = m.sim.hp / s.hpMax;
+    const era = m.porte ?? { hp: 1, atk: 1, xp: 1 }, p = this.A.isolada && this.nGrupo ? porteEspecial(this.nGrupo, !!m.sim.tpl.boss) : m.home[0] >= CAVERNA_X || m.zone === -2 ? porte(this.nGrupo, !!m.sim.tpl.boss) : porte(0, false), s = m.sim.stats, k = m.sim.hp / s.hpMax;
     if (p.hp === era.hp && p.atk === era.atk) return;
     m.sim.stats = { ...s, hpMax: Math.round((s.hpMax / era.hp) * p.hp), atk: (s.atk / era.atk) * p.atk, xp: (s.xp / era.xp) * p.xp };
     m.sim.hp = m.sim.stats.hpMax * k, (m.porte = p);
@@ -2195,6 +2202,7 @@ export class TileWorld {
     if (me.dead) return -1;
     this.ultimo = m;
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
+    if (this.A.isolada && !mark && !m.gente) k *= esmaga(m.sim.level, s.def);
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1);
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
     return this.golpeado(m, r, magic);
@@ -2230,7 +2238,7 @@ export class TileWorld {
     if (this.buff("furia")) r.dmg = Math.round(r.dmg * 1.1);
     // aparar: chance de cortar o golpe pela metade
     const parry = !r.miss && !r.blocked && this.ch.passive("aparar") && this.rng.chance(skillVal(SKILL.aparar, this.ch.trainLv("aparar")) / 100);
-    r.dmg = Math.round(r.dmg * this.couraca * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("muralha"))) * (1 - Math.min(0.5, this.val("hino-muralha"))) * (1 - Math.min(0.5, this.ap("defesa"))) * (1 - this.cercado()) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1) * (magic ? 1 - s.mres / 100 : 1));
+    r.dmg = Math.round(r.dmg * this.couraca * this.firmeza(m) * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("muralha"))) * (1 - Math.min(0.5, this.val("hino-muralha"))) * (1 - Math.min(0.5, this.ap("defesa"))) * (1 - this.cercado()) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1) * (magic ? 1 - s.mres / 100 : 1));
     // escudo de mana: parte do dano sai da mana
     if (this.buff("escudo-magico") && r.dmg > 0) {
       const take = Math.min(r.dmg * Math.min(0.8, this.val("escudo-magico")), this.ch.d.mp * 2);
