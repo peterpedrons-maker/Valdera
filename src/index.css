@@ -163,10 +163,8 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .pick.on small { color: #e8c890; }
 .pick.on img, .pick:hover img { filter: none; }
 .mpanel.ficha { left: auto; right: clamp(8px, 1.2vw, 22px); top: clamp(8px, 2.4vh, 24px); bottom: clamp(8px, 2.4vh, 24px); width: min(392px, 34vw); max-height: 760px; grid-template-rows: auto minmax(0, 1fr); overflow: visible; }
-.p-cara .ficha { grid-template-rows: minmax(0, 1fr); }
 .ficha .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a8782e #0000; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-height: 0; padding-right: 4px; animation: surge 0.3s; }
 .base { position: absolute; left: 50%; bottom: clamp(8px, 2vh, 22px); translate: -50% 0; display: grid; grid-template-columns: auto minmax(150px, 230px) auto; gap: 10px; align-items: center; }
-.p-cara .base { grid-template-columns: auto auto; }
 .base .plate { min-height: 52px; font-size: 19px; white-space: nowrap; text-align: center; }
 .base .plate:hover:not(:disabled), .base .plate:focus-visible { transform: none; }
 .base input { height: 46px; text-align: center; font: 700 19px/1 var(--serif); background: #0b0807e8; }
@@ -176,7 +174,12 @@ button.slot:hover > .icon { filter: brightness(1.14); }
 .p-online:not(.p-create) { --lw: min(400px, 78vw, 34vh); }
 .mpanel.entrar { width: min(400px, calc(100vw - 24px)); gap: 10px; max-height: calc(100% - var(--lw) * 0.481 - clamp(10px, 4vh, 44px) - 20px); }
 .entrar input { padding: 9px 12px; }
-@media (max-height: 780px) and (orientation: landscape) { .p-online:not(.p-create) .logo { display: none; } .mpanel.entrar { top: 14px; max-height: calc(100% - 28px); } }
+.mpanel .row.so > * { flex: 1; text-align: center; }
+.mpanel .row.pe { justify-content: space-between; gap: 4px 14px; margin-top: 0; }
+.mpanel.opcoes { grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.opcoes > .scroll { overflow-y: auto; min-height: 0; padding-right: 6px; }
+.opcoes hr { width: 100%; border: 0; border-top: 1px solid #7d5a2666; margin: 12px 0; }
+@media (max-height: 780px) and (orientation: landscape) { .p-online:not(.p-create) .logo { --e: calc(clamp(20px, 6vw, 100px) + 420px); left: calc(var(--e) + (100vw - var(--e)) / 2); right: auto; translate: -50% 0; width: min(440px, calc(100vw - var(--e) - 24px)); } .mpanel.entrar { top: 14px; max-height: calc(100% - 28px); } }
 .entrar label { display: grid; gap: 5px; font-weight: 700; color: var(--gold); }
 .codigo { display: block; padding: 14px 8px; text-align: center; font: 700 clamp(17px, 4.6vw, 24px)/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.04em; color: #ffe9a8; background: #0b0807; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; user-select: text; -webkit-user-select: text; }
 .lista .scroll { gap: 10px; }
@@ -214,7 +217,7 @@ button.slot:hover > .icon { filter: brightness(1.14); }
   .mpanel { left: 50%; translate: -50% 0; width: min(560px, calc(100vw - 24px)); }
   .p-create .logo { display: none; }
   .palco { --ph: max(54vh, 56.25vw); top: -3vh; overflow: hidden; }
-  .p-create:not(.p-cara):has(.palco.perto) .picks { display: none; }
+  .p-create:has(.palco.perto) .picks { display: none; }
   .p-create:has(.palco.perto) .ficha { top: 47vh; }
   .p-create { background: #0d0a0a; }
   .palco::after { content: ""; position: absolute; inset: auto 0 0; height: 16%; background: linear-gradient(#0d0a0a00, #0d0a0a); }
@@ -227,10 +230,8 @@ button.slot:hover > .icon { filter: brightness(1.14); }
   .pick img { display: block; width: 100%; height: 100%; box-shadow: none; }
   .pick span { display: none; }
   .mpanel.ficha { left: 50%; right: auto; top: calc(48vh + (100vw - 73px) / 8 + 14px); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 64px); width: calc(100vw - 16px); max-height: none; gap: 10px; }
-  .p-cara .ficha { top: 48vh; }
   .mpanel.box { border-width: 22px 18px; }
   .base { bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100vw - 20px); grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
-  .p-cara .base { grid-template-columns: auto 1fr; }
   .base .plate { padding: 4px 12px; font-size: 17px; }
   .base input { font-size: 17px; padding: 8px 6px; }
   .gira { top: 60%; gap: calc(var(--ph) * 0.42); }

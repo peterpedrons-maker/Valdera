@@ -6,6 +6,7 @@ import logo from "@/assets/menu/logo.webp";
 import { sfx, unlockAudio } from "@/game/audio";
 import { musica } from "@/game/musica";
 import { Som } from "@/ui/Som";
+import { Graficos } from "@/ui/Graficos";
 import { Icon } from "@/ui/kit";
 import { Boneco, Escolhas } from "@/ui/Criador";
 import { Backdrop, Palco } from "@/ui/Palco";
@@ -16,9 +17,8 @@ import { fighter } from "@/sim/prova";
 import { CLASSES, PRIMARY_NAMES } from "@/sim/data/classes";
 import { SKILLS, describe } from "@/sim/data/skills";
 import type { ClassId, Primary } from "@/sim/types";
-import { chegada, escolhe } from "./mudanca";
 
-// Tela de início: capa pintada com o letreiro, e a criação de personagem com ele de pé no cenário da classe (ui/Palco.tsx).
+// Tela de início: a capa com o login em cima. Entrou na conta, vai direto pra escolha de personagem; conta sem ninguém, pra criação. A criação mostra o personagem de pé no cenário da classe (ui/Palco.tsx).
 // os que o Campo de Prova oferece: todos, menos os que só nascem da quebra de outro
 // o jogo é online: aventura sozinho e Campo de Prova ficam só pra quem faz e testa o jogo (`#teste`, usado por tools/abre-windows.mjs)
 const OFICINA = import.meta.env.DEV || location.hash === "#teste";
@@ -87,17 +87,19 @@ export function Controls({ touch }: { touch: boolean }) {
 // o equipamento com que cada classe começa, pra vestir o boneco
 const NOVOS: Partial<Record<ClassId, CharacterData>> = {};
 const novo = (c: ClassId) => (NOVOS[c] ??= newCharacter("Novo", c));
-type Page = "online" | "home" | "create" | "cara" | "som";
+type Page = "online" | "home" | "create" | "opcoes"; // "home" é o menu da oficina
 export type Rede = { l: Linha; rev: number };
 // `linha` já vem ligada quando se volta do mundo online: cai direto na escolha de personagem
 export default function Start({ onStart, linha }: { onStart: (d: CharacterData, rede?: Rede) => void; linha?: Linha | null }) {
-  const [saved, setSaved] = useState(() => loadCharacter()), [duas, setDuas] = useState(chegada.duas);
-  const [page, setPage] = useState<Page>(linha?.estado === "ligada" ? "online" : "home"), [L, setL] = useState<Linha | null>(linha ?? null), [online, setOnline] = useState(!!linha), [erro, setErro] = useState(""), [indo, setIndo] = useState(false), onde = useMemo(() => endereco(), []);
+  const [saved, setSaved] = useState(() => (OFICINA ? loadCharacter() : null));
+  const onde = useMemo(() => endereco(), []), [L, setL] = useState<Linha | null>(() => linha ?? (!OFICINA && onde ? new Linha(onde) : null));
+  const [page, setPage] = useState<Page>(!OFICINA || linha?.estado === "ligada" ? "online" : "home"), [online, setOnline] = useState(!!L), [erro, setErro] = useState(""), [indo, setIndo] = useState(false);
+  useEffect(() => { if (!OFICINA && L?.estado === "fora" && !L.erro) L.liga(); }, [L]); // a tela já abre chamando o servidor; se foi ele que mandou embora, mostra por quê
   const [name, setName] = useState("");
   const [cls, setCls] = useState<ClassId>("guerreiro");
   const [sure, setSure] = useState(false);
   // a aparência fica guardada por classe: dar uma olhada noutra não perde o que se montou
-  const [caras, setCaras] = useState<Partial<Record<ClassId, Aparencia>>>({}), [aba, setAba] = useState<"classe" | "cara">("classe"), [muda, setMuda] = useState<Aparencia | null>(null);
+  const [caras, setCaras] = useState<Partial<Record<ClassId, Aparencia>>>({}), [aba, setAba] = useState<"classe" | "cara">("classe");
   // homem ou mulher vale pra todas as classes depois que a pessoa escolhe
   const [fem, setFem] = useState<boolean | null>(null), caraDe = (c: ClassId) => caras[c] ?? PADRAO[c][(fem ?? c === "cacador") ? 1 : 0];
   const ap = caraDe(cls), poeCara = (a: Aparencia) => setCaras((q) => ({ ...q, [cls]: a }));
@@ -128,9 +130,12 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
     saveCharacter(d);
     go(d);
   };
+  const saiDaConta = () => { L?.saiDaConta(); if (OFICINA) setOnline(false), setPage("home"); else setPage("online"), L?.liga(); };
   const back = () => {
-    setSure(false), setMuda(null), setAba("classe"), setErro("");
+    setSure(false), setAba("classe"), setErro("");
+    if (page === "opcoes") return setPage(online ? "online" : OFICINA ? "home" : "online");
     if (online && page === "create" && L?.bonecos.length) return setPage("online");
+    if (!OFICINA) return page === "create" ? saiDaConta() : undefined;
     if (online) L?.desliga(), setOnline(false);
     setPage("home");
   };
@@ -152,75 +157,39 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
   }, []);
 
   // o retrato pronto só vale enquanto a cara é a de fábrica; de cara mexida, espera o boneco
-  const vestido = page === "cara" ? muda ?? saved?.ap : ap;
-  const C = CLASSES[cls], monta = page === "create" || (page === "online" && L?.estado === "ligada" && !!L.bonecos.length) || (page === "cara" && !!saved), quem = page === "cara" && saved ? saved.cls : cls, perto = page === "cara" || aba === "cara", fabrica = page === "create" && PADRAO[quem].some((q) => JSON.stringify(q) === JSON.stringify(vestido)), retrato = arte(`heroi-${quem}-${vestido?.fem ? "m" : "h"}`);
+  const C = CLASSES[cls], monta = page === "create" || (page === "online" && L?.estado === "ligada" && !!L.bonecos.length), perto = aba === "cara", fabrica = page === "create" && PADRAO[cls].some((q) => JSON.stringify(q) === JSON.stringify(ap)), retrato = arte(`heroi-${cls}-${ap.fem ? "m" : "h"}`);
   return (
-    <div className={`start p-${monta ? "create" : page}${page === "online" ? " p-online" : ""}${page === "cara" ? " p-cara" : ""}`}>
+    <div className={`start p-${monta ? "create" : page}${page === "online" || page === "opcoes" ? " p-online" : ""}`}>
       {page === "online" && monta ? null : monta ? (
-        <Palco cls={quem} perto={perto}><Boneco d={page === "cara" ? { ...saved!, ap: muda ?? saved!.ap } : { ...novo(cls), ap }} perto={perto} reserva={retrato} fabrica={fabrica} /></Palco>
+        <Palco cls={cls} perto={perto}><Boneco d={{ ...novo(cls), ap }} perto={perto} reserva={retrato} fabrica={fabrica} /></Palco>
       ) : <Backdrop />}
       <img className="logo" src={logo} alt="Aurem, o mundo partido" />
 
-      {page === "home" && duas && (
-        <section className="box mpanel" aria-label="Qual personagem fica">
-          <h2>Qual personagem fica?</h2>
-          <p>Você tem um personagem aqui e outro no endereço antigo do jogo. Só um continua. O outro fica guardado neste navegador.</p>
-          {([[false, duas.daqui, "o que está aqui"], [true, duas.deLa, "o do endereço antigo"]] as const).map(([deLa, d, texto]) => (
-            <button key={texto} className="plate main" onClick={() => { escolhe(deLa), setDuas(null), setSaved(loadCharacter()); if (deLa) location.reload(); }}>
-              {d.name}
-              <small>{nomeClasse(d.cls, d.ap)} nível {d.level}, {texto}</small>
-            </button>
-          ))}
-        </section>
-      )}
-      {page === "home" && !duas && (
+      {page === "home" && (
         <nav className="menu">
-          {chegada.boneco && <p className="chegou" role="status">O Aurem agora mora neste endereço. {chegada.boneco} veio junto. Se você tinha um atalho, troque por este.</p>}
-          {saved && (
-            <button className="plate main" onClick={() => go(saved)}>
-              Continuar
-              <small>
-                {saved.name} · {nomeClasse(saved.cls, saved.ap)} nível {saved.level}
-              </small>
-            </button>
-          )}
-          {onde && <button className={`plate${saved ? "" : " main"}`} onClick={abreOnline}>Jogar online{saved ? <small>com outras pessoas</small> : <small>entre ou crie a sua conta</small>}</button>}
-          {!onde && !saved && <p className="chegou">O Aurem é jogado online, por convite. Abra o link que você recebeu de quem cuida do servidor.</p>}
-          {OFICINA && <button className="plate" onClick={() => setPage("create")}>{saved ? "Novo personagem" : "Começar aventura"}</button>}
-          {OFICINA && <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>Campo de Prova</button>}
-          {saved && (
-            <button className="plate meia" onClick={() => (setMuda(saved.ap ?? PADRAO[saved.cls][saved.cls === "cacador" ? 1 : 0]), setPage("cara"))}>
-              Mudar aparência
-            </button>
-          )}
-          <button className={`plate${saved ? " meia" : ""}`} onClick={() => setPage("som")}>
-            Som
-          </button>
+          {saved && <button className="plate main" onClick={() => go(saved)}>Continuar<small>{saved.name} · {nomeClasse(saved.cls, saved.ap)} nível {saved.level}</small></button>}
+          {onde && <button className="plate" onClick={abreOnline}>Jogar online</button>}
+          <button className="plate" onClick={() => setPage("create")}>{saved ? "Novo personagem" : "Começar aventura"}</button>
+          <button className="plate" onClick={() => go(fighter(saved?.cls ?? "guerreiro", 14))}>Campo de Prova</button>
+          <button className="plate" onClick={() => setPage("opcoes")}>Opções</button>
         </nav>
       )}
 
-      {page === "som" && (
-        <section className="box mpanel">
-          <h2>Som</h2>
-          <Som />
-          <button className="plate" onClick={back}>
-            Voltar
-          </button>
+      {page === "opcoes" && (
+        <section className="box mpanel entrar opcoes">
+          <h2>Opções</h2>
+          <div className="scroll"><Som /><hr /><Graficos /></div>
+          <button className="plate" onClick={back}>Voltar</button>
         </section>
       )}
 
-      {page === "online" && L && <Online l={L} volta={back} novo={() => (setName(""), setPage("create"))} entra={(q) => entra(q.id)} />}
-
-      {page === "cara" && saved && muda && (
-        <>
-          <header className="titulo"><h1>{saved.name}</h1></header>
-          <section className="box mpanel ficha"><div className="scroll"><Escolhas a={muda} poe={setMuda} /></div></section>
-          <footer className="base">
-            <button className="plate" onClick={back}>Voltar</button>
-            <button className="plate main" onClick={() => { const d = { ...saved, ap: muda }; saveCharacter(d), setSaved(d), back(); }}>Ficar assim</button>
-          </footer>
-        </>
-      )}
+      {page === "online" && (L ? <Online l={L} sai={saiDaConta} opcoes={() => setPage("opcoes")} novo={() => (setName(""), setPage("create"))} entra={(q) => entra(q.id)} /> : (
+        <section className="box mpanel entrar">
+          <h2>Falta o convite</h2>
+          <p>O Aurem é jogado online, com convite. Abra aqui o link que você recebeu de quem cuida do servidor.</p>
+          <button type="button" className="sorte fraco" onClick={() => setPage("opcoes")}>Opções</button>
+        </section>
+      ))}
 
       {page === "create" && (
         <>
@@ -267,7 +236,7 @@ export default function Start({ onStart, linha }: { onStart: (d: CharacterData, 
           </section>
           <footer className="base">
             {sure && saved && <p className="alert">{saved.name} (nível {saved.level}) será apagado. Toque de novo pra confirmar.</p>}
-            <button className="plate" onClick={back}>Voltar</button>
+            <button className="plate" onClick={back}>{online && !L?.bonecos.length ? "Sair" : "Voltar"}</button>
             {erro && <p className="alert" role="alert">{erro}</p>}
             <input value={name} maxLength={14} aria-label="Nome do personagem" onChange={(e) => (setName(e.target.value), setSure(false))} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="Nome do personagem" />
             <button className="plate main" disabled={!ok || indo} onClick={create}>{indo ? "Entrando…" : sure ? "Apagar e entrar" : "Entrar no mundo"}</button>

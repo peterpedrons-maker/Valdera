@@ -1,12 +1,12 @@
-import { loadCharacter, type CharacterData } from "@/sim/character";
+import { loadCharacter } from "@/sim/character";
 
 // O JOGO MUDOU DE ENDEREÇO. O que fica salvo no navegador é preso ao endereço, então a página antiga leva a pessoa pra nova com o personagem junto, no
-// pedaço do link depois do `#`, que nunca sai do aparelho. A página nova só guarda sozinha se não houver ninguém lá; se houver, pergunta (Start.tsx).
+// pedaço do link depois do `#`, que nunca sai do aparelho. Se já houver alguém lá, fica quem está, e o que veio é guardado de lado.
 // As chaves `valdera-…` continuam as mesmas nos dois lados.
 export const CASA_NOVA = "https://jogaraurem.github.io/";
 const ANTIGA = (l: { hostname: string; pathname: string }) => l.hostname === "peterpedrons-maker.github.io" && /^\/valdera(\/|$)/i.test(l.pathname);
 const BONECO = "valdera-classico:personagem:v1", VAO = [BONECO, "valdera-classico:armazem:v1", "valdera-classico:social:v1", "valdera-classico:som:v1", "valdera-graficos", "valdera-janelas"]; // a entrada do online fica: senha se põe de novo
-const VEIO = "valdera-mudanca", GUARDEI = "valdera-antes-da-mudanca", CHEGOU = "valdera-chegou", MAX = 3e6;
+const VEIO = "valdera-mudanca", GUARDEI = "valdera-antes-da-mudanca", MAX = 3e6;
 type Mala = Record<string, string>;
 const le = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, poe = (k: string, v: string | null) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* navegador sem armazenamento */ } };
 const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -23,8 +23,6 @@ export async function abreMala(s: string): Promise<Mala | null> {
 }
 const marca = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return `${s.length}-${h}`; };
 
-export const chegada: { boneco: string | null; duas: { daqui: CharacterData; deLa: CharacterData } | null } = { boneco: null, duas: null }; // o que a tela de início mostra
-let mala: Mala | null = null;
 function guarda(m: Mala) { for (const [k, v] of Object.entries(m)) poe(k, v); }
 // roda antes de o jogo abrir. Devolve false quando a página está de saída pro endereço novo
 export async function mudanca(): Promise<boolean> {
@@ -36,7 +34,6 @@ export async function mudanca(): Promise<boolean> {
     location.replace(CASA_NOVA + (partes.length ? "#" + partes.join("&") : ""));
     return false;
   }
-  try { chegada.boneco = sessionStorage.getItem(CHEGOU), sessionStorage.removeItem(CHEGOU); } catch { /* sem recado */ }
   const q = /(?:^#|&)mudanca=([\w-]+)/.exec(location.hash);
   if (!q) return true;
   const resto = location.hash.slice(1).split("&").filter((p) => !p.startsWith("mudanca=")).join("&");
@@ -47,15 +44,7 @@ export async function mudanca(): Promise<boolean> {
   poe(BONECO, novo); const deLa = loadCharacter(); poe(BONECO, era); // confere com a mesma régua do jogo antes de aceitar
   if (!deLa) return true;
   if (era === novo) return poe(VEIO, marca(novo)), true;
-  if (daqui) return (mala = m), (chegada.duas = { daqui, deLa }), true;
+  if (daqui) return le(GUARDEI) === null && poe(GUARDEI, JSON.stringify(m)), poe(VEIO, marca(novo)), true;
   guarda(m), poe(VEIO, marca(novo));
-  try { sessionStorage.setItem(CHEGOU, deLa.name); } catch { /* só perde o recado */ }
   return location.reload(), false; // som e gráfico são lidos quando a página abre: abre de novo, já com os da pessoa
-}
-// os dois lugares têm personagem: a pessoa escolhe, e o que ficou de fora continua guardado
-export function escolhe(deLa: boolean) {
-  if (!mala) return;
-  if (deLa) poe(GUARDEI, JSON.stringify(Object.fromEntries(VAO.map((k) => [k, le(k)]).filter(([, v]) => v !== null)))), guarda(mala);
-  else poe(GUARDEI, JSON.stringify(mala));
-  poe(VEIO, marca(mala[BONECO])), (mala = null), (chegada.duas = null);
 }

@@ -1,6 +1,6 @@
 # Online: o servidor
 
-O mesmo jogo serve pros dois modos. Sozinho, tudo roda no navegador; no online, quem decide é o servidor, que vai morar no PC do dono. O botão só aparece pra quem abriu um convite.
+O mesmo jogo serve pros dois modos. Sozinho, tudo roda no navegador; no online, quem decide é o servidor, que vai morar no PC do dono. A primeira tela do site é o login: entrou, vai pra escolha de personagem; conta sem ninguém, pra criação. O jogo de um só ficou pra quem faz e testa (`#teste` no endereço).
 
 - `npm run servidor`: abre em `127.0.0.1:8787`, com o banco em `dados/valdera.db` (fora do repositório).
 - `npm run online`: a prova. Sobe o servidor, liga jogadores de verdade e tenta quebrar.
@@ -28,7 +28,7 @@ O mesmo jogo serve pros dois modos. Sozinho, tudo roda no navegador; no online, 
 | Vizinhos | `src/game/rede.ts` | Manda onde você está e desenha os outros 0,17 s no passado, sempre entre dois pontos que já chegaram: é o que deixa o andar liso com internet ruim |
 | Social | `src/game/social.ts` | As janelas perguntam as mesmas coisas; quem responde é a Central daqui ou o servidor |
 
-- O botão "Jogar online" **só aparece** pra quem abriu um convite (ou rodando na própria máquina). Sem servidor, ninguém vê botão quebrado.
+- O site abre chamando o servidor do convite. Sem convite nenhum guardado no navegador, a tela diz que falta o convite, em vez de um login que não funcionaria.
 - O personagem do online e o de um jogador só **não se misturam**: um não lê nem grava o save do outro, e o armazém do online viaja com o personagem.
 
 ## Contas
