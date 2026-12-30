@@ -72,10 +72,17 @@ ok("morrer solta só quem estava com você", () => {
 ok("gente não tranca gente, monstro não entra em cima de ninguém", () => {
   const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]); b.W.moveTo(a.W.me.x, a.W.me.z); assert.deepEqual([b.W.me.x, b.W.me.z], [a.W.me.x, a.W.me.z]); assert.ok(!a.W.free(a.W.me.x, a.W.me.z)); b.W.moveTo(a.W.me.x + 1, a.W.me.z); assert.ok(A.pes.has(key(a.W.me.x, a.W.me.z)));
 });
-ok("masmorra do mapa é de todos: os bandos voltam com gente lá dentro, mas nunca na frente de ninguém", () => {
-  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], false), m = A.mobs.find((q) => !q.sim.tpl.boss)!, z = m.zone, casa = m.home; perto(a.W, m); for (const q of A.mobs.filter((k) => k.zone === z)) (q.sim.hp = 0), a.W.bury(q);
+const GRUTA = FLOORS.find((f) => f.zones.some((z) => z.monster === "morcego" && !z.mix))!.id;
+for (const andar of ["mina-1", GRUTA]) ok(`${andar} é de todos: os bandos voltam com gente lá dentro, mas nunca na frente de ninguém`, () => {
+  const { A, l: [a, b] } = monta(andar, 20, ["guerreiro", "mago"], false), m = A.mobs.find((q) => !q.sim.tpl.boss && (andar === "mina-1" || q.sim.tpl.id === "morcego"))!, z = m.zone, casa = m.home; perto(a.W, m); for (const q of A.mobs.filter((k) => k.zone === z)) (q.sim.hp = 0), a.W.bury(q);
   const volta = () => A.mobs.some((q) => q.zone === z), passa = (seg: number) => { for (let i = 0; i < seg * 4; i++) { A.passa(0.25); for (const j of [a, b]) (j.ch.d.hp = j.ch.stats.hpMax), (j.W.events.length = 0); } };
-  passa(200); assert.ok(!volta(), "cedo demais"); passa(300); assert.ok(!volta(), "nasceu na cara de quem estava ali"); const f = FLOORS.find((q) => q.id === "mina-1")!; let longe: [number, number] | null = null; for (let i = 0; i < f.open.length && !longe; i++) { const x = f.ox + (i % FS), y = f.oz + ((i / FS) | 0); if (f.open[i] === 1 && cheb(x, y, ...casa) > 18) longe = [x, y]; } a.W.moveTo(...longe!); b.W.moveTo(...longe!); passa(25); assert.ok(volta(), "devia ter voltado, com os dois ainda lá dentro");
+  const f = FLOORS.find((q) => q.id === andar)!; let longe: [number, number] | null = null; for (let i = 0; i < f.open.length && !longe; i++) { const x = f.ox + (i % FS), y = f.oz + ((i / FS) | 0); if (f.open[i] === 1 && cheb(x, y, ...casa) > 18) longe = [x, y]; }
+  const aqui: [number, number] = [a.W.me.x, a.W.me.z]; a.W.moveTo(...longe!), b.W.moveTo(...longe!); passa(300); assert.ok(!volta(), "voltou cedo demais"); a.W.moveTo(...aqui); passa(300); assert.ok(!volta(), "nasceu na cara de quem estava ali"); a.W.moveTo(...longe!); passa(25); assert.ok(volta(), "devia ter voltado, com os dois ainda lá dentro");
+});
+ok("morcego fica ao alcance de quem luta de perto a maior parte do tempo", () => {
+  const { A, l: [a] } = monta(GRUTA, 20, ["guerreiro"], false), m = A.mobs.find((q) => q.sim.tpl.id === "morcego")!; for (const q of [...A.mobs]) if (q !== m) (q.sim.hp = 0), a.W.bury(q); perto(a.W, m); a.W.anger(m); a.W.follow = false; let ao = 0, n = 0;
+  for (let i = 0; i < 90 / DT; i++) { A.passa(DT); a.W.target = null; a.ch.d.hp = a.ch.stats.hpMax; m.sim.hp = m.sim.stats.hpMax; a.W.events.length = 0; if (i > 5 / DT) n++, cheb(m.x, m.z, a.W.me.x, a.W.me.z) <= 1 && ao++; }
+  console.log(`  morcego colado ${Math.round((100 * ao) / n)}% do tempo`); assert.ok(ao / n > 0.75, "foge demais");
 });
 // mutirão: oito robôs, uma classe cada, em todo tipo de masmorra. Morrem, voltam, saem e entram; nada pode quebrar
 const casos: [string, number][] = [["urso-rei-3", 15], ["mina-3", 17], ["celeiro-3", 19], ["cripta-3", 22], ["esconderijo-3", 25], ["fortim-3", 28], ["serraria-3", 32], ["casulos-3", 35], ["moinho-3", 36], ["castelo-3", 40], ["pedreira-3", 45], ["pocos-3", 47], ["forte-3", 50]];

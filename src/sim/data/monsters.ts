@@ -173,7 +173,7 @@ export const MONSTERS: Record<string, MonsterTpl> = {
   morcego: {
     id: "morcego", name: "Morcego da Gruta", levels: [2, 16], behavior: "pack",
     hp: 0.5, atk: 0.8, def: 0.5, acc: 1.1, eva: 2.1, xp: 0.8,
-    speed: 4.0, aggro: 6, reach: 1.2, attackCd: [1.1, 2.0], windup: 0.3, power: 0.85, radius: 0.35, scale: 1,
+    speed: 2.9, aggro: 6, reach: 1.2, attackCd: [1.1, 2.0], windup: 0.3, power: 0.85, radius: 0.35, scale: 1,
     retreat: true,
     drops: { gold: 0.55, potHp: 0.08, potMp: 0.1, equip: 0.05, refine: 0.05 },
   },

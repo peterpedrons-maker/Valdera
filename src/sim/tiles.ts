@@ -232,7 +232,7 @@ export const BRECHAS = 5; // o máximo num alvo
 const VOLTA_SAIU = 3;
 const VOLTA_MORTO = 10; // saiu carregado: dá tempo de voltar andando e seguir de onde parou
 // masmorra comum a todos: nunca esvazia, então cada bando volta por conta própria, e só onde ninguém está vendo
-const VOLTA_BANDO = 360, VOLTA_CHEFE = 900, LONGE_DA_VISTA = 14;
+const VOLTA_BANDO = 480, VOLTA_CHEFE = 900, LONGE_DA_VISTA = 14;
 const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
@@ -1531,7 +1531,8 @@ export class TileWorld {
     const z = this.zones[m.zone];
     if (!z) return;
     const s = z.in;
-    if (!s && !z.mix) return void this.respawns.push({ zone: m.zone, at: this.time + z.respawn * (killed ? (m.sim.tpl.boss ? 1 : 1.8) * this.rng.range(0.9, 1.5) : 1) });
+    // gruta de todos espera como a masmorra, e o bando inteiro: sem isto ela caía aqui, com descanso zero, e o monstro voltava na hora
+    if (!s && !z.mix && !(this.A.comum && z.dentro)) return void this.respawns.push({ zone: m.zone, at: this.time + z.respawn * (killed ? (m.sim.tpl.boss ? 1 : 1.8) * this.rng.range(0.9, 1.5) : 1) });
     if (!s) void 0;
     else if (s.boss === m) (s.boss = null), (s.due ||= !killed);
     else if (killed && !s.boss && !s.due && ++s.kills >= LIDER_A_CADA) s.due = true;
@@ -2463,7 +2464,7 @@ export class TileWorld {
       this.setState(m, "strike");
       this.events.push({ k: "bite", id: m.id });
       B.strike(this, m);
-      if (s.tpl.retreat) m.away = 1.1;
+      if (s.tpl.retreat && this.rng.chance(0.2)) m.away = 0.5; // de vez em quando, e pouco: fugindo a cada mordida, quem luta de perto só corria atrás
       return;
     }
     if (s.state === "strike" && s.t < 0.22) return;
@@ -2543,7 +2544,8 @@ export class TileWorld {
     if (m.away > 0 && (m.away -= dt) > 0 && m.angry && m.rootT <= 0) {
       // morcego: morde e abre distância, dando uma volta
       const dx = Math.sign(m.x - me.x), dz = Math.sign(m.z - me.z), side = m.id % 2 ? 1 : -1;
-      if (dist < 3 && (this.step(m, dx, dz, s.tpl.speed) || this.step(m, dz * side || dx, -dx * side || dz, s.tpl.speed) || this.step(m, dx || side, 0, s.tpl.speed))) return void this.setState(m, "chase");
+      const foge = s.tpl.speed * (s.tpl.retreat ? 0.8 : 1);
+      if (dist < 3 && (this.step(m, dx, dz, foge) || this.step(m, dz * side || dx, -dx * side || dz, foge) || this.step(m, dx || side, 0, foge))) return void this.setState(m, "chase");
     }
     if (m.angry) {
       const R = B.reach(m);
