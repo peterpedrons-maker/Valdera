@@ -12,12 +12,12 @@ import { Graficos } from "./Graficos";
 import { Controls } from "@/Start";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
-import { premioDe } from "@/sim/acoes";
+import { RECOMPRA, premioDe } from "@/sim/acoes";
 import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { QUESTS } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
-import { GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
+import { corItem, GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { MONSTERS } from "@/sim/data/monsters";
 import { Btn, Check, Coins, Face, Icon, Slot, rostoDe, tipFor, type Drag, type From } from "./kit";
@@ -391,10 +391,22 @@ export function Montarias({ game, hud, start, place }: P & { start: StartRef; pl
 }
 
 export function Shop({ game, hud }: P) {
-  const t = hud.talk!;
+  const t = hud.talk!, [aba, setAba] = useState<"comprar" | "recomprar">("comprar"), velhos = game.ch.d.vendidos ?? [];
   return (
     <>
-      <ul className="shop" data-drop="loja">
+      {t.buys && <nav className="tabs">{([["comprar", "Comprar"], ["recomprar", velhos.length ? `Recomprar (${velhos.length})` : "Recomprar"]] as const).map(([k, n]) => <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => (sfx.click(), setAba(k))}>{n}</button>)}</nav>}
+      {aba === "recomprar" && t.buys ? (
+        <ul className="shop" data-drop="loja">
+          {!velhos.length && <li className="dim">Aqui ficam as últimas {RECOMPRA} coisas que você vendeu, pelo mesmo preço que recebeu.</li>}
+          {velhos.map(({ it, preco }) => (
+            <li key={it.uid} {...tipFor(() => <ItemInfo game={game} hud={hud} it={it} from="loja" price={preco} />)}>
+              <Slot it={it} />
+              <span><i style={{ fontStyle: "normal", color: it.grade && it.grade !== "comum" ? corItem(it) : undefined }}>{nomeItem(it)}{it.qty > 1 ? ` ×${it.qty}` : ""}</i><Coins n={preco} /></span>
+              <Btn small disabled={hud.gold < preco} onClick={() => game.buyBack(it.uid)}>Recomprar</Btn>
+            </li>
+          ))}
+        </ul>
+      ) : <ul className="shop" data-drop="loja">
         {t.sells.filter((id) => !ITEM_TPL[id].classes || ITEM_TPL[id].classes!.includes(game.ch.d.cls)).map((id) => {
           const i = ITEM_TPL[id], cost = game.buyPrice(id), it = { uid: "loja-" + id, tpl: id, qty: 1, ...(i.slot && i.kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {}) } as ItemInstance;
           const buy = (n: number) => () => (sfx.coin(), game.buy(id, n));
@@ -407,7 +419,7 @@ export function Shop({ game, hud }: P) {
             </li>
           );
         })}
-      </ul>
+      </ul>}
       <footer className="foot">
         <Coins n={hud.gold} />
         {t.buys && <span className="dim">Pra vender, arraste um item da mochila pra cá.</span>}

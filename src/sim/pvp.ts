@@ -9,8 +9,10 @@ import type { Mapa } from "./data/passagens";
 // cada uma. Quem é rival de quem é decidido num lugar só: `hostil`.
 export const PVP = {
   dano: 0.4, // do dano que faria num monstro. Medido pra duelo do mesmo nível durar de 12 a 40 segundos (npm run arena)
+  mira: 0.6, // da precisão. A de um jogador é feita pra acertar monstro, e sem isto todo golpe em gente acertava 98%: esquiva, couro e passiva de couro não valiam nada
   cura: 0.45, // a cura no meio da luta rende menos: senão quem se cura nunca cai
-  classe: { paladino: 0.8, clerigo: 0.82, mago: 1.1, cacador: 1.5, barbaro: 0.98, ladino: 1.5, bardo: 1.85, guerreiro: 0.76 } as Record<string, number>, // o que falta pra cada uma ganhar perto da metade
+  // quanto cada classe tira de gente, no nível 20 e no 40 (entre os dois, no meio do caminho). Medido pra cada uma ganhar perto da metade nos dois
+  classe: { paladino: [0.73, 0.55], clerigo: [1.1, 0.86], mago: [1.09, 1.41], cacador: [1.34, 1.43], barbaro: [0.98, 1.05], ladino: [1.4, 1.45], bardo: [1.62, 1.74], guerreiro: [0.81, 0.82] } as Record<string, [number, number]>,
   controle: 0.5, // atordoar, prender e atrasar duram a metade em gente, e depois vem a resistência de sempre
   conta: 3, // segundos de contagem antes de valer
   dura: 180, // depois disso é empate
@@ -28,6 +30,7 @@ export const REGRA_TEXTO: Record<RegraPvp, { nome: string; diz: string; cor: str
   aberto: { nome: "PvP aberto", diz: "Qualquer jogador pode atacar você, menos o seu grupo e a sua guilda.", cor: "#ff4a3a" },
 };
 export interface Duelo { a: TileWorld; b: TileWorld; x: number; z: number; conta: number; t: number }
+export const forcaPvp = (cls: string, nv: number) => { const [a, b] = PVP.classe[cls]; return PVP.dano * (a + (b - a) * Math.min(1, Math.max(0, (nv - 20) / 20))); };
 export const rivalDe = (W: TileWorld): TileWorld | null => (W.duelo ? (W.duelo.a === W ? W.duelo.b : W.duelo.a) : null);
 // as facções entram aqui: dois jogadores de lados opostos, num mapa de PK aberto, também são hostis
 export const hostil = (a: TileWorld, b: TileWorld) => a !== b && !a.me.dead && !b.me.dead && !!a.duelo && a.duelo === b.duelo && a.duelo.conta <= 0;
@@ -48,7 +51,7 @@ export function vultoDe(W: TileWorld): Mob {
   le(sim, "state", () => (me.dead ? "dead" : "chase"));
   le(sim, "hide", () => (W.escondido ? 1 : undefined));
   le(sim, "facing", () => me.facing), le(sim, "pos", () => me.pos);
-  le(sim, "stats", () => { const s = W.ch.stats; return { hpMax: s.hpMax, atk: Math.max(s.atk, s.matk), def: s.def, eva: s.eva, acc: s.acc, xp: 0 }; });
+  le(sim, "stats", () => { const s = W.ch.stats; return { hpMax: s.hpMax, atk: Math.max(s.atk, s.matk), def: s.def, eva: s.eva, acc: s.acc, xp: 0, block: W.bloqueio }; }); // `block`: escudo segura golpe de gente também
   le(sim, "tpl", () => ({ id: "jogador", name: W.ch.d.name, cls: W.ch.d.cls, levels: [1, 1], scale: 1, power: 1, speed: 0, behavior: "calm", drops: {} }));
   sim.t = 0, sim.deadT = 0;
   return m;

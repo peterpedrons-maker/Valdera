@@ -512,3 +512,9 @@ Garra (`garras`) é risco curvo (`lua`), nunca o raio elétrico (`zap`), que mon
 
 - **Grão das peças** (`GRAO`, em `src/game/golpes-fx.ts`): o que chefe arremessa ou faz brotar tinha de 5 a 12 mil triângulos **por unidade**, e um golpe põe dezenas. Peça nova começa em 0.05 e só afina se sumir ponta, cabo ou malha (a rede precisa de 0.03). Só as 14 primeiras de um golpe fazem sombra (`SOMBRAS`).
 - **Caixa-preta** (`caixaPreta`, em `src/game/Game.ts`): quadro acima de 160 ms com chefe bravo por perto vira uma linha "Tela engasgou" no diário do servidor, com chefe, golpe, quanto foi conta do jogo e a placa de vídeo. `jogo` alto: é código nosso. `jogo` baixo com `programas` acima de 0: montagem de programa de vídeo no meio da luta. Baixo e sem programas: a placa não deu conta do desenho.
+
+## Onde fica cada barra
+
+- **No personagem** (`overlay.hero`): vida, mana e, logo abaixo, o que a classe junta. Fúria é barra; Juramento, Graça, Mira e Brechas são cinco losangos. O Ímpeto fica no lugar da mana. Cheio, pulsa e a moldura acende. É o que se olha lutando: coisa de luta nova vai aqui.
+- **No canto**: vida, mana e barra da classe do mesmo tamanho, com nome e número.
+- **XP**: faixa fina no pé da barra de atalhos (`FaixaXp`). No celular continua no quadro do canto.

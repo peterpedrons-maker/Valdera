@@ -175,7 +175,7 @@ try {
     for (const [mapa, x0, z0] of lugares) {
       let foi = false;
       for (let vez = 0; vez < 4 && !foi; vez++) { // monstro no caminho, tranco, atordoado: tenta de novo
-        if (W.me.dead) W.respawn(x0, z0); ch.d.hp = ch.stats.hpMax; await poe(H, x0, z0); W.st = {}; W.stop(); const [x, z] = [W.me.x, W.me.z], v = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]].slice(vez).map(([a, b]): [number, number] => [x + a, z + b]).find(([a, b]) => W.free(a, b) && !W.map.portal?.(a, b)); if (!v) continue;
+        if (W.me.dead) W.respawn(x0, z0); ch.d.hp = ch.stats.hpMax; await poe(H, x0, z0); for (const m of [...L().A.mobs]) if (Math.max(Math.abs(m.x - W.me.x), Math.abs(m.z - W.me.z)) < 14) W.remove(m); /* bando em cima atordoa e tapa o caminho: aqui se prova o chão, não a luta */ W.st = {}; W.stop(); const [x, z] = [W.me.x, W.me.z], v = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]].slice(vez).map(([a, b]): [number, number] => [x + a, z + b]).find(([a, b]) => W.free(a, b) && !W.map.portal?.(a, b)); if (!v) continue;
         for (let k = 0; k < 8; k++) H.m({ t: "ando", mapa, x: x + 0.25, z, lado: 0, anda: true, golpe: 0, montaria: null, lugar: mapa, cidade: false, hp: 1, mp: 1 });
         H.m({ t: "pisa", e: J(H).epoca, l: [v] }), quer(H, { k: "cast", id: "nada", x: v[0], z: v[1] }); for (let k = 0; k < 12 && !foi; k++) await dorme(40), (foi = W.me.x !== x || W.me.z !== z);
         assert.ok(!H.fechou, `${mapa} ${x},${z}: o servidor derrubou`);
@@ -193,6 +193,14 @@ try {
     await poe(G, vende[1] + 12, vende[2]); assert.equal((await faz2(G, "compra", vende[0], item, 1)).ok, false); await poe(G, vende[1] + 1, vende[2] + 1); J(G).ch.d.gold = 500;
     const custo = precoCompra(item, vende[0]); assert.equal((await faz2(G, "compra", vende[0], item, 2)).ok, true); assert.equal(J(G).ch.d.gold, 500 - custo * 2); assert.equal(ouro(G), 500 - custo * 2, "o jogo ficou sabendo antes da resposta");
     for (const q of [200, -1, 0.5, 1e9]) assert.equal((await faz2(G, "compra", vende[0], item, q)).ok, false); assert.equal((await faz2(G, "compra", vende[0], "espada-inventada", 1)).ok, false); assert.equal((await faz2(G, "constructor")).ok, false); assert.equal(J(G).ch.d.gold, 500 - custo * 2);
+  });
+  await ok("recompra: o que vendeu volta pelo mesmo preço, uma vez só, e só as doze últimas", async () => {
+    const ch = J(G).ch, npc = vende[0]; assert.ok(PEOPLE[npc].buys); await poe(G, vende[1] + 1, vende[2] + 1); const era = structuredClone(ch.d.inv); ch.d.inv = [], ch.d.vendidos = []; ch.d.gold = 100;
+    const bota = { uid: "bt1", tpl: "feet-couro10", qty: 1, grade: "heroico" as const, mods: [{ stat: "def" as const, value: 4 }], sockets: 0, refine: 3 }; ch.pickUp(structuredClone(bota)); assert.equal((await faz2(G, "vende", npc, "bt1")).ok, true); const recebeu = ch.d.gold - 100; assert.ok(recebeu > 0 && !ch.d.inv.length);
+    ch.d.gold = recebeu - 1; assert.match((await faz2(G, "recompra", npc, "bt1")).reason!, /Ouro/); ch.d.gold = recebeu; await poe(G, vende[1] + 12, vende[2]); assert.equal((await faz2(G, "recompra", npc, "bt1")).ok, false); await poe(G, vende[1] + 1, vende[2] + 1);
+    while (ch.pickUp({ uid: ch.uid(), tpl: "adagas-bronze", qty: 1, grade: "comum", mods: [], sockets: 0, refine: 0 }) === 0); assert.match((await faz2(G, "recompra", npc, "bt1")).reason!, /cheia/); assert.equal(ch.d.gold, recebeu); ch.d.inv = [];
+    assert.equal((await faz2(G, "recompra", npc, "bt1")).ok, true); assert.equal(ch.d.gold, 0); assert.deepEqual(ch.d.inv[0].item, bota); assert.equal((await faz2(G, "recompra", npc, "bt1")).ok, false); assert.equal(ch.d.inv.length, 1);
+    ch.d.inv = []; for (let k = 0; k < 14; k++) ch.pickUp({ ...structuredClone(bota), uid: "v" + k }), await faz2(G, "vende", npc, "v" + k); assert.deepEqual(ch.d.vendidos!.map((q) => q.it.uid), Array.from({ length: 12 }, (_, k) => "v" + (13 - k))); await dorme(700); assert.equal(dq(G).filter((d) => d.vendidos).pop()!.vendidos!.length, 12); ch.d.inv = era, (ch.d.vendidos = []), (ch.d.gold = 500), L().refaz(G.eu);
   });
   await ok("ficha: ponto que não tem não se gasta, mochila igual dos dois lados", async () => {
     const ch = J(G).ch, tinha = ch.d.points, era = ch.d.alloc.for; for (let k = 0; k < tinha + 3; k++) await faz2(G, "atributo", "for"); assert.ok(ch.d.points >= 0 && ch.d.alloc.for - era <= tinha, "ganhou ponto de graça");

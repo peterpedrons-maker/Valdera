@@ -34,6 +34,8 @@ function poeGuilda(el: HTMLElement, g: PlacaGuilda) {
   el.replaceChildren(im, t);
 }
 
+// o que a classe junta na luta, mostrado no próprio personagem: uma barra (`k`, de 0 a 1) ou pontos (`n`, até 5; `luz`: gastos que ainda valem)
+export type Junto = { cls: string; cheia: boolean } & ({ k: number } | { n: number; luz?: number });
 export class Overlay {
   root: HTMLDivElement;
   private nums: Num[] = [];
@@ -98,6 +100,8 @@ export class Overlay {
 
   // Ladino: brechas abertas no alvo, em losangos embaixo da vida
   private br = new Map<number, HTMLDivElement>();
+  // só o lugar das marcas da classe, sem barra: a vida de outro jogador já está na placa dele (`pessoa`)
+  ancora(id: number, pos: THREE.Vector3, visible: boolean) { this.bar(id, pos, 1, visible), this.bars.get(id)!.el.classList.add("so-marca"); }
   brechas(id: number, n: number) {
     let e = this.br.get(id);
     if (!e && !n) return;
@@ -182,14 +186,15 @@ export class Overlay {
 
   // nome, vida e mana do jogador, com a fala por cima
   private minha = "";
-  private me: { el: HTMLDivElement; hp: HTMLElement; mp: HTMLElement; say: HTMLElement; name: HTMLElement; pos: THREE.Vector3 } | null = null;
-  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false, guilda: PlacaGuilda = null) {
+  private junto = "";
+  private me: { el: HTMLDivElement; hp: HTMLElement; mp: HTMLElement; cl: HTMLElement; pips: HTMLElement; say: HTMLElement; name: HTMLElement; pos: THREE.Vector3 } | null = null;
+  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false, guilda: PlacaGuilda = null, classe: Junto | null = null) {
     if (!this.me) {
       const el = document.createElement("div");
       el.className = "me-tag";
-      el.innerHTML = '<p></p><em></em><span></span><i><u class="h"></u></i><i><u class="m"></u></i>';
+      el.innerHTML = '<p></p><em></em><span></span><div class="placa"><i class="vida"><u class="h"></u></i><i class="fonte"><u class="m"></u></i><i class="classe"><u class="c"></u></i></div><div class="brechas">' + "<s></s>".repeat(5) + "</div>";
       this.root.appendChild(el);
-      this.me = { el, say: el.querySelector("p")!, name: el.querySelector(":scope > span")!, hp: el.querySelector(".h")!, mp: el.querySelector(".m")!, pos: new THREE.Vector3() };
+      this.me = { el, say: el.querySelector("p")!, name: el.querySelector(":scope > span")!, hp: el.querySelector(".h")!, mp: el.querySelector(".m")!, cl: el.querySelector(".c")!, pips: el.querySelector(".brechas")!, pos: new THREE.Vector3() };
     }
     this.me.el.style.visibility = some ? "hidden" : ""; // voando, o nome não fica pra trás no chão
     const m = this.me;
@@ -202,6 +207,13 @@ export class Overlay {
     m.hp.style.background = m.name.style.color = hp > 0.6 ? "#3fdc4a" : hp > 0.3 ? "#f0c832" : "#ff4a2e";
     m.mp.style.width = `${mp * 100}%`;
     m.el.classList.toggle("imp", imp);
+    // a mecânica da classe, logo abaixo da vida e da mana: barra (Fúria) ou cinco losangos (o que se junta pra gastar de uma vez)
+    const t = classe?.cls === "impeto" ? "" : classe && "k" in classe ? "barra" : classe ? "losangos" : "", chave = classe ? `${t}|${classe.cls}|${"n" in classe ? `${classe.n}/${classe.luz ?? 0}` : ""}|${classe.cheia}|${imp}` : `|${imp}`;
+    if (classe && "k" in classe) m.cl.style.width = `${Math.min(1, classe.k) * 100}%`;
+    if (this.junto === chave) return;
+    this.junto = chave, m.el.classList.toggle("com-barra", t === "barra"), m.el.classList.toggle("cheio", !!classe?.cheia);
+    m.pips.className = `brechas${t === "losangos" ? ` de-${classe!.cls}${classe!.cheia ? " cheia" : ""}` : " fora"}`;
+    if (classe && "n" in classe) [...m.pips.children].forEach((e, i) => (e.className = i < classe.n ? "on" : i < (classe.luz ?? 0) ? "luz" : ""));
   }
 
   removeTag(id: string) {

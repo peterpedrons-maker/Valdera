@@ -1,4 +1,4 @@
-import { PVP, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
+import { PVP, forcaPvp, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
 import { CAVERNA_X } from "./data/faixas";
 import { AVISADO, porte } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
@@ -430,7 +430,7 @@ export class TileWorld {
   sofre(m: Mob, fx: Fx) { if (!this.me.dead) B.apply(this, m, fx, 1); }
   // um golpe de outro jogador chegando: passa pelas mesmas defesas de um golpe de monstro. Devolve o que tirou de verdade
   private apanhaDe(de: TileWorld, r: HitResult): number {
-    r.dmg = Math.max(r.miss ? 0 : 1, Math.round(r.dmg * PVP.dano * PVP.classe[de.ch.d.cls] * (this.st.expose ? 1.25 : 1)));
+    r.dmg = Math.max(r.miss ? 0 : 1, Math.round(r.dmg * forcaPvp(de.ch.d.cls, de.ch.d.level) * (this.st.expose ? 1.25 : 1)));
     return Math.max(0, this.golpeado(this.A.vulto(de), r, !!CLASSES[de.ch.d.cls].magic));
   }
   passaDuelo(dt: number) {
@@ -455,6 +455,7 @@ export class TileWorld {
       if (W.target?.gente) W.target = null;
       W.pendingHit = W.pendingHit.filter((h) => !h.mob.gente), W.calm(), W.stop(), (W.combatT = 0), limpa(m);
       if (!W.me.dead && W.ch.d.hp < W.ch.stats.hpMax * PVP.fica) W.ch.d.hp = Math.round(W.ch.stats.hpMax * PVP.fica);
+      if (venceu === W && W.ch.passive("sangue-quente") && !W.me.dead) W.heal(skillVal(SKILL["sangue-quente"], W.ch.trainLv("sangue-quente")) / 100); // derrubou alguém: vale igual
       if (venceu === W) { const f = (W.ch.d.feitos ??= { a: 0, c: 0 }); f.v = (f.v ?? 0) + 1; }
       W.events.push({ k: "duelo", fase: venceu ? (venceu === W ? "venceu" : "perdeu") : "empate", com: o.ch.d.name, n: venceu === W ? W.ch.d.feitos!.v! : 0 });
     }
@@ -1400,6 +1401,7 @@ export class TileWorld {
   // ---------------------------------------------------------------- as brechas do Ladino
   // desprevenido: de costas, atordoado, ainda se virando, ou nem viu você
   desprevenido(m: Mob) {
+    if (m.gente && (this.escondido || this.time < this.sombra)) return true; // gente está sempre atenta: "não viu você" é quem apanha de quem saiu das sombras
     if (!m.angry || m.stun > 0 || (m.costasT ?? 0) > 0 || this.buff("hora-certa")) return true;
     const a = Math.atan2(this.me.x - m.x, this.me.z - m.z) - m.facing;
     return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.7;
@@ -1516,9 +1518,11 @@ export class TileWorld {
     return this.buffs.some((b) => SOME.has(b.id));
   }
   // o golpe que sai das sombras gasta o efeito
+  private sombra = 0; // até quando o golpe que saiu das sombras ainda está no ar
   private strike() {
     const v = [...SOME].reduce((k, id) => Math.max(k, this.buff(id) ? this.val(id) : 0), 0);
     this.buffs = this.buffs.filter((b) => !SOME.has(b.id));
+    this.sombra = this.time + 0.9;
     return v;
   }
   // Pele de Urso: mais vida máxima enquanto dura (a vida que veio junto não some de uma vez)
@@ -1952,7 +1956,7 @@ export class TileWorld {
     // Compasso: cada quarto golpe. Ponto Vital: golpe final em quem está desprevenido
     if (o.act && !o.act.done && o.crit === undefined && this.buff("compasso") && ++this.passos4 >= 4) (this.passos4 = 0), (o = { ...o, crit: this.buff("compasso")!.v }), this.events.push({ k: "pulso", id: "compasso", x: m.x, z: m.z, mob: m });
     if (o.final && tras && this.buff("ponto-vital")) (o = { ...o, crit: this.buff("ponto-vital")!.v }), this.events.push({ k: "pulso", id: "ponto-vital", x: m.x, z: m.z, mob: m });
-    const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("foco") + this.val("voto") + this.val("zelo") + this.val("marcha") + this.val("avancar") + this.val("hora-certa") + this.val("bencao-coragem") + this.val("sangue-ferve") + this.war + this.ap("dano")), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate + (this.val("hino-lamina") + this.val("sangue-frio") + (this.val("bencao-coragem") + this.val("fervor")) / 2 + this.ap("critico")) * 100, critDmg: s.critDmg + (o.crit ?? 0) + (this.buff("hino-lamina") ? 20 : 0) + this.ap("critdano") * 100, pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva }, power, this.rng);
+    const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("foco") + this.val("voto") + this.val("zelo") + this.val("marcha") + this.val("avancar") + this.val("hora-certa") + this.val("bencao-coragem") + this.val("sangue-ferve") + this.war + this.ap("dano")), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (eles ? PVP.mira : 1) * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate + (this.val("hino-lamina") + this.val("sangue-frio") + (this.val("bencao-coragem") + this.val("fervor")) / 2 + this.ap("critico")) * 100, critDmg: s.critDmg + (o.crit ?? 0) + (this.buff("hino-lamina") ? 20 : 0) + this.ap("critdano") * 100, pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva, block: eles?.bloqueio }, power, this.rng);
     // em área ninguém escapa inteiro: quem desviaria leva um raspão, sem crítico e sem o efeito que vem junto (prender, atordoar, empurrar)
     const raspa = r.miss && !!o.area;
     if (raspa) {
@@ -2097,7 +2101,7 @@ export class TileWorld {
   private passaVeneno(m: Mob, R: number, k: number, id: string) {
     const l = m.dots.filter((q) => !q.brasa && !q.passou && q.t > 1);
     if (!l.length) return;
-    for (const q of this.mobs) if (q !== m && q.sim.state !== "dead" && !q.under && q.angry && !q.dots.some((d) => !d.brasa) && cheb(q.x, q.z, m.x, m.z) <= R) {
+    for (const q of this.alvos) if (q !== m && q.sim.state !== "dead" && !q.under && q.angry && !q.dots.some((d) => !d.brasa) && cheb(q.x, q.z, m.x, m.z) <= R) {
       for (const d of l) q.dots.push({ ...d, t: Math.max(3.2, d.t), tick: 1, power: d.power * k, fio: undefined });
       this.events.push({ k: "pulso", id, x: m.x, z: m.z, mob: q });
     }
@@ -2152,9 +2156,11 @@ export class TileWorld {
     this.ultimo = m;
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1);
-    const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: s.block && Math.min(CAPS.block!, s.block + this.val("bencao") * 100) }, m.sim.tpl.power * k, this.rng);
+    const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
     return this.golpeado(m, r, magic);
   }
+  // chance de segurar no escudo (0 sem escudo)
+  get bloqueio() { const b = this.ch.stats.block; return b && Math.min(CAPS.block!, b + this.val("bencao") * 100); }
   // o golpe (de monstro ou de gente) contra tudo que esta pessoa tem pra se defender
   private golpeado(m: Mob, r: HitResult, magic: boolean): number {
     const s = this.ch.stats, me = this.me;

@@ -60,7 +60,7 @@ import { lendaDe, type CraftResult } from "@/sim/craft";
 import { loadVault, saveVault, type Vault } from "@/sim/vault";
 import { LOOK, setSmoothLook } from "./materials";
 import { Npcs } from "./npcs";
-import { Overlay, type NumKind } from "./overlay";
+import { Overlay, type NumKind, type Junto } from "./overlay";
 import { CINE, Cinema, type Hora } from "./cine";
 import { conhecePlaca, graficos, marcaEntrada, Medidor, NIVEIS, nivelAtual, placa, salvaGraficos, type Modo } from "./qualidade";
 import { PixelRenderer } from "./render";
@@ -888,8 +888,11 @@ export class Game {
   sell(uid: string) {
     this.age("vende", [this.talk?.id, uid], (r) => {
       const it = r.item as ItemInstance | undefined;
-      if (r.ok && it) this.say(`Vendeu ${nomeItem(it)}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${this.sellPrice(it) * it.qty} de ouro.`, "#ffd84a");
+      if (r.ok && it) this.say(`Vendeu ${nomeItem(it)}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${this.sellPrice(it) * it.qty} de ouro. Se foi sem querer, está em Recomprar.`, "#ffd84a");
     });
+  }
+  buyBack(uid: string) {
+    this.age("recompra", [this.talk?.id, uid], (r) => { const it = r.item as ItemInstance | undefined; if (r.ok && it) sfx.coin(), this.say(`Recomprou ${nomeItem(it)}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${r.preco} de ouro.`, "#ffd84a"); });
   }
   discard(uid: string) {
     const it = this.ch.find(uid);
@@ -1552,6 +1555,46 @@ export class Game {
     this.refresh();
     this.applyLook();
   }
+  // o que a classe junta: Fúria, Ímpeto cheio, Juramento, Graça; e a mira e as brechas, que moram no alvo, contadas aqui também pra ninguém tirar o olho do personagem
+  private junto(): Junto | null {
+    const c = this.ch.d.cls, W = this.world, q = W.mec.hud(), t = W.target && W.target.sim.state !== "dead" ? W.target : null;
+    if (c === "barbaro") return { cls: c, k: W.mec.n / 100, cheia: W.mec.n >= 90 };
+    if (c === "guerreiro") return W.mec.cheia ? { cls: "impeto", k: 1, cheia: true } : null; // a barra dele é a do lugar da mana: aqui só o aviso de cheia
+    if (c === "paladino" || c === "clerigo") return { cls: c, n: q?.n ?? 0, luz: q?.bencao, cheia: (q?.n ?? 0) >= (c === "paladino" ? 4 : 5) };
+    if (c === "ladino" || c === "cacador") { const n = t ? this.noAlvo(t) ?? 0 : 0; return { cls: c, n, cheia: n >= 5 }; }
+    return null;
+  }
+  private vultoId: number | null = null; // o rival do duelo, enquanto há um
+  private marcas(m: Mob, vivo: boolean) {
+    const c = this.ch.d.cls;
+    if (c === "ladino") this.overlay.brechas(m.id, vivo ? m.brecha ?? 0 : 0);
+    else if (c === "mago") this.overlay.elemento(m.id, vivo ? m.elem ?? null : null);
+    else if (c === "cacador") this.overlay.mira(m.id, vivo ? this.world.mec.miraEm(m) : 0);
+  }
+  // o que está pegando em alguém: tontura, lentidão, guarda quebrada, veneno, sangue, marca, corrente, clarão
+  private sinais(m: Mob, topo: number, dt: number) {
+    // tonto: estrelinhas girando na cabeça
+    if (m.stun > 0.2 && Math.random() < dt * 14) {
+      const a = this.time * 7 + m.id;
+      this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + Math.cos(a) * 0.35, topo + 0.1, m.pos.z + Math.sin(a) * 0.35), vel: new THREE.Vector3(0, 0.2, 0), color: "#ffffff", color2: "#ffd84a", life: 0.45, size: 3.2, drag: 1 });
+    }
+    // lento: poeira azul nos pés · guarda quebrada: lascas claras no corpo
+    if ((m.slowT > 0 || m.weakT > 0) && Math.random() < dt * 12) {
+      const slow = m.slowT > 0 && (m.weakT <= 0 || Math.random() < 0.5);
+      this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.8, slow ? 0.12 : 0.8, m.pos.z + (Math.random() - 0.5) * 0.7), vel: new THREE.Vector3(0, slow ? 0.4 : -0.7, 0), color: "#ffffff", color2: slow ? "#6aa8ff" : "#ffb45a", life: 0.6, size: 2.6, drag: 1 });
+    }
+    // veneno e sangue pingando, marca da caça em cima da cabeça, preso nas correntes
+    {
+      for (const q of m.dots) if (Math.random() < dt * 12) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.6, 0.7, m.pos.z + (Math.random() - 0.5) * 0.5), vel: new THREE.Vector3(0, q.tint === "#e03a2a" ? -0.6 : 0.5, 0), color: q.tint, color2: q.tint, life: 0.6, size: 3.4, drag: 1 });
+      if (m.markT > 0 && Math.random() < dt * 16) {
+        const a = this.time * 4;
+        this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + Math.cos(a) * 0.6, 0.12, m.pos.z + Math.sin(a) * 0.6), vel: new THREE.Vector3(0, 0.3, 0), color: "#fff0d0", color2: "#ff7a2a", life: 0.5, size: 3.4, drag: 1 });
+      }
+      if (m.rootT > 0 && Math.random() < dt * 16) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.9, 0.1, m.pos.z + (Math.random() - 0.5) * 0.9), vel: new THREE.Vector3(0, 0.9, 0), color: "#ffffff", color2: "#c08aff", life: 0.4, size: 3, drag: 1 });
+    }
+    // ofuscado pelo Clarão: pontos de luz na frente dos olhos
+    if (m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, topo - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
+  }
   // o que a mecânica da classe marcou neste inimigo: brechas do Ladino, mira da Caçadora
   private noAlvo(m: Mob) { const c = this.ch.d.cls; return c === "ladino" ? m.brecha ?? 0 : c === "cacador" ? this.world.mec.miraEm(m) : null; }
   private refresh() {
@@ -2119,32 +2162,16 @@ export class Game {
       else v.update(dt);
       if (d >= 18) v.group.visible = false;
       const alive = m.sim.state !== "dead";
-      // tonto: estrelinhas girando na cabeça
-      if (alive && v.group.visible && m.stun > 0.2 && Math.random() < dt * 14) {
-        const a = this.time * 7 + m.id;
-        this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + Math.cos(a) * 0.35, v.topY + 0.1, m.pos.z + Math.sin(a) * 0.35), vel: new THREE.Vector3(0, 0.2, 0), color: "#ffffff", color2: "#ffd84a", life: 0.45, size: 3.2, drag: 1 });
-      }
-      // lento: poeira azul nos pés · guarda quebrada: lascas claras no corpo
-      if (alive && v.group.visible && (m.slowT > 0 || m.weakT > 0) && Math.random() < dt * 12) {
-        const slow = m.slowT > 0 && (m.weakT <= 0 || Math.random() < 0.5);
-        this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.8, slow ? 0.12 : 0.8, m.pos.z + (Math.random() - 0.5) * 0.7), vel: new THREE.Vector3(0, slow ? 0.4 : -0.7, 0), color: "#ffffff", color2: slow ? "#6aa8ff" : "#ffb45a", life: 0.6, size: 2.6, drag: 1 });
-      }
-      // veneno e sangue pingando, marca da caça em cima da cabeça, preso nas correntes
-      if (alive && v.group.visible) {
-        for (const q of m.dots) if (Math.random() < dt * 12) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.6, 0.7, m.pos.z + (Math.random() - 0.5) * 0.5), vel: new THREE.Vector3(0, q.tint === "#e03a2a" ? -0.6 : 0.5, 0), color: q.tint, color2: q.tint, life: 0.6, size: 3.4, drag: 1 });
-        if (m.markT > 0 && Math.random() < dt * 16) {
-          const a = this.time * 4;
-          this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + Math.cos(a) * 0.6, 0.12, m.pos.z + Math.sin(a) * 0.6), vel: new THREE.Vector3(0, 0.3, 0), color: "#fff0d0", color2: "#ff7a2a", life: 0.5, size: 3.4, drag: 1 });
-        }
-        if (m.rootT > 0 && Math.random() < dt * 16) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.9, 0.1, m.pos.z + (Math.random() - 0.5) * 0.9), vel: new THREE.Vector3(0, 0.9, 0), color: "#ffffff", color2: "#c08aff", life: 0.4, size: 3, drag: 1 });
-      }
-      // ofuscado pelo Clarão: pontos de luz na frente dos olhos
-      if (alive && v.group.visible && m.dullT > 0 && Math.random() < dt * 9) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.5, v.topY - 0.15, m.pos.z + 0.3), vel: new THREE.Vector3(0, 0.25, 0), color: "#ffffff", color2: "#fff0a0", life: 0.5, size: 3.4, drag: 1 });
+      if (alive && v.group.visible) this.sinais(m, v.topY, dt);
       const f = m.sim.hp / m.sim.stats.hpMax;
       this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && !fora && !voa && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
-      if (this.ch.d.cls === "ladino") this.overlay.brechas(m.id, alive ? m.brecha ?? 0 : 0);
-      else if (this.ch.d.cls === "mago") this.overlay.elemento(m.id, alive ? m.elem ?? null : null);
-      else if (this.ch.d.cls === "cacador") this.overlay.mira(m.id, alive ? W.mec.miraEm(m) : 0);
+      this.marcas(m, alive);
+    }
+    // gente contra gente: o corpo do rival quem desenha é a parte social; as marcas da classe e o que pegou nele saem daqui, iguais às de um monstro
+    { const m = W.mobs.find((q) => q.sim.tpl.id === "jogador") ?? null, ve = !!m && m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, ex, ez) < 13, era = this.vultoId;
+      if (era !== null && era !== m?.id) this.overlay.removeBar(era);
+      this.vultoId = m?.id ?? null;
+      if (m) { const topo = 1.86 * HERO_SCALE; if (ve) this.sinais(m, topo, dt); this.overlay.ancora(m.id, this.v.set(m.pos.x, headAt(m.pos.z, topo)[0] + m.pos.y, headAt(m.pos.z, topo)[1]), ve), this.marcas(m, ve); }
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
@@ -2293,7 +2320,7 @@ export class Game {
     this.ossos?.update(this.camera);
     this.pr.render(this.scene, this.camera);
 
-    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto, this.social.visao.guilda);
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto, this.social.visao.guilda, this.junto());
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
   }
   // Ultra: diz ao cinema que horas são, onde há fogo e se há água na tela

@@ -5,6 +5,7 @@ import { ITEM_TPL, tpl } from "./data/items";
 import { SKILL } from "./data/skills";
 import { VILAS, VOLTA } from "./data/lugares";
 import { montariaDe } from "./data/montarias";
+import { addItem } from "./inventory";
 import { OFICIOS, RECEITAS, RECURSO, type OficioId } from "./data/oficios";
 import type { Mapa } from "./data/passagens";
 import { PEDRAS } from "./data/pedras";
@@ -22,6 +23,7 @@ export type Resposta = { ok: boolean; reason?: string } & Record<string, unknown
 const nao = (reason: string): Resposta => ({ ok: false, reason }), sim = (o: object = {}): Resposta => ({ ok: true, ...o }), LONGE = nao("Chegue mais perto.");
 export const precoCompra = (id: string, npc: string) => Math.ceil(ITEM_TPL[id].price * (ITEM_TPL[id].kind === "potion" ? 2 : 4) * (PEOPLE[npc]?.preco ?? 1));
 // equipamento comum e encantado vende por pouco: cai muito, e o ouro não pode vir daí. Poção, material e joia (sem raridade) valem o preço cheio
+export const RECOMPRA = 12;
 export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.35, encantado: 0.75, raro: 2.2, heroico: 4.5, lendario: 9 }[it.grade])));
 export const premioDe = (q: Quest, cls: string) => (q.item?.[0].endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(q.item![0].slice(0, -1)) && e.classes?.includes(cls as never))!.id : q.item?.[0]); // "*": a versão da classe
 export const vendeMontaria = (npc: string) => npc === "rui" || !!PEOPLE[npc]?.viagem?.some((v) => v.voo);
@@ -77,12 +79,25 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     ch.d.gold -= um * (n - left);
     return sim();
   },
+  // recomprar o que vendeu sem querer: as últimas RECOMPRA coisas, pelo mesmo preço, com qualquer um que compre. Fica guardado mesmo saindo do jogo
+  recompra: ({ ch, perto }, npc, uid) => {
+    if (!txt(npc) || !txt(uid) || !PEOPLE[npc]?.buys) return nao("");
+    if (!perto(npc)) return LONGE;
+    const l = ch.d.vendidos ?? [], i = l.findIndex((q) => q.it.uid === uid), q = l[i];
+    if (!q) return nao("Isso não está mais aqui.");
+    if (ch.d.gold < q.preco) return nao("Ouro insuficiente.");
+    const prova = structuredClone(ch.d.inv);
+    if (addItem(prova, { ...q.it }) > 0) return nao("Mochila cheia.");
+    l.splice(i, 1), (ch.d.inv = prova), (ch.d.gold -= q.preco);
+    return sim({ item: q.it, preco: q.preco });
+  },
   vende: ({ ch, perto }, npc, uid) => {
     if (!txt(npc) || !txt(uid) || !PEOPLE[npc]?.buys) return nao("");
     if (!perto(npc)) return LONGE;
     const it = ch.dropItem(uid);
     if (!it) return nao("");
-    ch.d.gold += precoVenda(it) * it.qty;
+    const preco = precoVenda(it) * it.qty;
+    ch.d.gold += preco, (ch.d.vendidos = [{ it, preco }, ...(ch.d.vendidos ?? [])].slice(0, RECOMPRA));
     return sim({ item: it });
   },
   guarda: (q, npc, uid) => { if (!servico(q, npc, "armazem") || !txt(uid)) return LONGE; const e = deposit(q.cofre, q.ch, uid); return e ? nao(e) : sim(); },

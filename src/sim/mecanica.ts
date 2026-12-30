@@ -63,7 +63,7 @@ export class Mec {
     if (this.cls === "guerreiro") { // o preço já saiu da barra, e só ele: quem encheu não volta pro zero
       // a onda leva quem está em volta e não foi pego pelo golpe
       const R = (s.range && s.kind === "ring" ? s.range : 1) + 1;
-      for (const m of W.mobs) if (!pegos.has(m) && m.sim.state !== "dead" && m.angry && cheb(m.x, m.z, W.me.x, W.me.z) <= R) W.pendingHit.push({ mob: m, t: 0.34, power: (pw / IMPETO.forte) * IMPETO.onda, skill: true });
+      for (const m of W.alvos) if (!pegos.has(m) && m.sim.state !== "dead" && m.angry && cheb(m.x, m.z, W.me.x, W.me.z) <= R) W.pendingHit.push({ mob: m, t: 0.34, power: (pw / IMPETO.forte) * IMPETO.onda, skill: true });
       W.events.push({ k: "mec", id: "impeto" });
     } else W.events.push({ k: "mec", id: "mira", mob: alvo ?? undefined });
   }
@@ -111,7 +111,7 @@ export class Mec {
       return;
     }
     (m.elem = undefined), (m.elemT = 0), (m.reageT = REAGE_DE_NOVO);
-    const p = REACAO[r].power, V = 0.5, perto = (R: number) => W.mobs.filter((q) => q !== m && q.angry && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= R);
+    const p = REACAO[r].power, V = 0.5, perto = (R: number) => W.alvos.filter((q) => q !== m && q.angry && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= R);
     const bate = (q: Mob, k: number, t: number, x: object = {}) => W.pendingHit.push({ mob: q, t, power: p * k, skill: true, sure: true, ...x });
     if (r === "vapor") for (const q of [m, ...perto(1)]) bate(q, q === m ? 1 : V, 0.1, { dull: [4, 20] });
     else if (r === "conducao") [m, ...perto(3).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z)).slice(0, 3)].forEach((q, i) => bate(q, i ? V : 1, 0.08 + i * 0.1, { stun: 0.7 }));

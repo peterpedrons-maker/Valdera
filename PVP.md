@@ -67,3 +67,15 @@ Avisos: o nome do mapa muda de cor na entrada. Quem acaba de chegar, de renascer
 1. O par de nomes das facções.
 2. Guilda de uma facção só, e grupo misturado só nas masmorras especiais: proposta feita, sem objeção até agora.
 3. Trocar de lado uma vez a cada 30 dias, perdendo a honra: idem.
+
+## O que vale contra jogador
+
+Tudo: toda passiva e toda mecânica de classe. `npm run arena` mede cada uma em duelo, com e sem ela ("toda passiva e toda mecânica de classe vale contra jogador"). Passiva nova entra nessa prova.
+
+- **Alvo de habilidade é `alvos`, nunca `mobs`.** `mobs` é só monstro. A onda do Ímpeto, as reações do Mago e a peçonha olhavam só pra `mobs`, e em gente não faziam nada.
+- **Escudo bloqueia golpe de gente** (`bloqueio`), e com isso a Fé no Escudo do Paladino cura.
+- **Precisão tem régua própria** (`PVP.mira`). A de um jogador é feita pra acertar monstro: sem a régua todo golpe em gente acertava 98%, e esquiva, couro e as passivas de couro não valiam nada.
+- **Desprevenido**: rival de costas, atordoado, ou que apanha de quem acabou de sair das sombras.
+- **Na tela**: brechas, mira, marca de elemento, tontura, veneno e corrente aparecem no rival como num monstro (`sinais` e `marcas`, em `Game.ts`).
+- **Força por classe em dois níveis** (`PVP.classe`, no 20 e no 40): uma só deixava o Mago ganhando 75% no 20 e 20% no 40. Mexeu em defesa, precisão ou passiva, meça de novo.
+- **Sangue Quente** (cura ao abater): cura ao vencer o duelo.

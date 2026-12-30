@@ -249,6 +249,17 @@ export function Nearby({ game, hud }: P) {
   );
 }
 
+// a experiência, numa faixa fina no pé da barra de atalhos: longe das barras que se olha lutando. No celular ela fica no quadro do personagem
+function FaixaXp({ hud }: { hud: Hud }) {
+  const topo = !Number.isFinite(hud.xpNeed), k = topo ? 1 : hud.xpNeed ? Math.min(1, hud.xp / hud.xpNeed) : 0, n = (v: number) => v.toLocaleString("pt-BR");
+  return (
+    <div className="faixa-xp" role="progressbar" aria-label="Experiência" aria-valuenow={Math.round(k * 100)} {...tipFor(() => <><h5>Experiência</h5><p>{topo ? "Você está no nível máximo." : `${n(hud.xp)} de ${n(hud.xpNeed)} pro nível ${hud.level + 1}. Faltam ${n(hud.xpNeed - hud.xp)}.`}</p></>)}>
+      <i style={{ transform: `scaleX(${k})` }} />
+      <span>{topo ? "nível máximo" : `${(k * 100).toFixed(1).replace(".", ",")}%`}</span>
+    </div>
+  );
+}
+
 // duas fileiras de 10 atalhos: teclas 1 a 0 e Shift + 1 a 0. No celular, uma por vez.
 export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: boolean; start: StartRef; placing: string | null; place: (i: number) => void }) {
   const [hit, setHit] = useState(-1);
@@ -296,6 +307,7 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
         <>
           {(placing || hud.bar.slice(BAR).some(Boolean)) && <div className="line">{row(1)}</div>}
           <div className="line">{row(0)}</div>
+          <FaixaXp hud={hud} />
         </>
       ) : (
         <>

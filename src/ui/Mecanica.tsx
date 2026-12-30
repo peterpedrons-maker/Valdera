@@ -14,10 +14,10 @@ export const Losangos = ({ cls, n, luz = 0 }: { cls: Hud["classe"]; n: number; l
   </div>
 );
 /** No lugar da mana: o Ímpeto do Guerreiro. */
-export const Impeto = ({ hud }: { hud: Hud }) => <div className={`tanque${hud.mp >= hud.mpMax ? " cheia" : ""}`} {...dica("guerreiro")}><Bar kind="imp" now={hud.mp} max={hud.mpMax}>{hud.mp} / {hud.mpMax}</Bar></div>;
+export const Impeto = ({ hud }: { hud: Hud }) => <div className={`tanque${hud.mp >= hud.mpMax ? " cheia" : ""}`} {...dica("guerreiro")}><Bar kind="imp" now={hud.mp} max={hud.mpMax}><em>Ímpeto</em> {hud.mp}</Bar></div>;
 export function Medidor({ hud }: { hud: Hud }) {
   const m = hud.mec;
-  if (m?.cls === "barbaro") return <div className={`tanque${m.cheia ? " cheia" : ""}`} {...dica("barbaro")}><Bar kind="furia" now={m.n} max={100}>{null}</Bar></div>;
+  if (m?.cls === "barbaro") return <div className={`tanque${m.cheia ? " cheia" : ""}`} {...dica("barbaro")}><Bar kind="furia" now={m.n} max={100}><em>Fúria</em> {Math.round(m.n)}</Bar></div>;
   if (m?.cls === "paladino" || m?.cls === "clerigo") return <Losangos cls={m.cls} n={m.n} luz={m.bencao} />;
   return null;
 }
