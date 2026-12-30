@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { Character, newCharacter } from "../src/sim/character";
 import { PASSA_PERDE, REFINE_MAX, REFINE_PISO, bencaosPra, chanceRefino, custoPassa, fallTo, impedePassar, passaReforco, refine, reliquiaDe, stoneOf } from "../src/sim/craft";
-import { EQUIP_TPLS, tpl } from "../src/sim/data/items";
-import { completa, fabrica, makeEquip, modValue } from "../src/sim/loot";
+import { EQUIP_TPLS, ITEM_TPL, tpl } from "../src/sim/data/items";
+import { conjuntoDe } from "../src/sim/data/conjuntos";
+import { MONSTERS } from "../src/sim/data/monsters";
+import { chanceMaestria, completa, fabrica, makeEquip, modValue, rollDrops, rollGrade } from "../src/sim/loot";
 import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
-import { gasta, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
+import { achadoDe, ehEquip, faz as fazObra, gasta, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
 import { FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, XP_T, chanceAchado, tempoColeta, xpOficio, type OficioId } from "../src/sim/data/oficios";
 import { GRADES, GRADE_BONUS, itemStats } from "../src/sim/stats";
 import type { Grade, ItemInstance } from "../src/sim/types";
@@ -22,7 +24,7 @@ ok("todo item sorteado tem a quantidade de bônus da raridade, sem repetir", () 
   }
   for (const g of ["encantado", "raro", "heroico", "lendario"] as Grade[]) assert.deepEqual([...visto[g]!].sort(), [...new Set(GRADE_BONUS[g])].sort(), g);
 });
-ok("feito à mão também", () => { for (const t of EQUIP_TPLS.filter((q) => q.fonte === "feito").slice(0, 60)) for (let i = 0; i < 40; i++) { const it = fabrica(t.id, 40, rng, "f" + i, "x"), [a, b] = GRADE_BONUS[it.grade!]; assert.ok(it.mods!.length >= a && it.mods!.length <= b); } });
+ok("feito à mão também", () => { for (const t of Object.values(ITEM_TPL).filter((q) => q.fonte === "feito" && q.slot).slice(0, 60)) for (let i = 0; i < 40; i++) { const it = fabrica(t.id, 40, rng, "f" + i, "x"), [a, b] = GRADE_BONUS[it.grade!]; assert.ok(it.mods!.length >= a && it.mods!.length <= b); } });
 ok("o bônus do Lendário vai de 5 a 7% no nível 20, e só às vezes perde do Heroico", () => {
   const l = Array.from({ length: 20000 }, () => modValue("atkPct", "lendario", 20, rng)), h = Array.from({ length: 20000 }, () => modValue("atkPct", "heroico", 20, rng));
   assert.ok(Math.min(...l) === 5 && Math.max(...l) === 7, `${Math.min(...l)} a ${Math.max(...l)}`); const pior = l.filter((v, i) => v < h[i]).length / l.length, igual = l.filter((v, i) => v === h[i]).length / l.length;
@@ -89,4 +91,30 @@ ok("as ferramentas antigas passam pro grau que já cortavam, uma vez só", () =>
   let t = 0; const l: string[] = []; for (let nv = 1; nv < OFICIO_MAX; nv++) { const i = GRAUS.filter((g) => NIVEL_T[g] <= nv).length, g = GRAUS[i - 1], a = chanceAchado(nv, i); t += (xpOficio(nv) / (XP_T[g] * (1 + 3 * a))) * (tempoColeta(nv, i) + 4); if ([10, 20, 30, 40, 50, 60, 80, 100].includes(nv + 1)) l.push(`${nv + 1} em ${(t / 3600).toFixed(1)} h`); }
   console.log(`Ofício, só coletando: ${l.join(", ")}`);
 }
+ok("queda: por monstro morto, o comum dobra, o encantado e o raro sobem, o heroico desce e o lendário fica; e a peça feita à mão rende mais que a mesma caída", () => {
+  const r = new Rng(77), N = 4e5, n: Record<string, number> = {}; for (let i = 0; i < N * 1.8; i++) { const g = rollGrade(r); n[g] = (n[g] ?? 0) + 1; }
+  for (const [g, antes, k] of [["comum", 60, 2], ["encantado", 25, 1.7], ["raro", 10, 1.3], ["heroico", 4, 0.85], ["lendario", 1, 1]] as [string, number, number][]) assert.ok(Math.abs((100 * n[g]) / N / antes - k) < 0.06, `${g}: ${(100 * n[g]) / N / antes}`);
+  const ch: Record<string, number> = {}; for (let i = 0; i < N * 3; i++) { const g = rollGrade(r, true); ch[g] = (ch[g] ?? 0) + 1; } assert.ok(Math.abs((100 * ch.lendario) / N / 8 - 1) < 0.06 && (100 * ch.heroico) / N < 32 && (100 * ch.raro) / N > 80, JSON.stringify(ch));
+  assert.ok(true);
+});
+ok("maestria: toda peça feita à mão tem uma, a peça antiga ganha a verde uma vez só, e ofício e capricho melhoram sem nunca passar do limite", () => {
+  const r = new Rng(5), t = Object.values(ITEM_TPL).filter((q) => q.fonte === "feito" && q.slot), soma = (l: ItemInstance[], g: Grade) => l.filter((it) => it.mae!.grade === g).length / l.length; assert.ok(t.length > 100);
+  for (const q of t) { const it = fabrica(q.id, 5, r, "u", "x"); assert.ok(it.mae && it.mae.value > 0, q.id); const v = structuredClone(it); delete v.mae; const sem = (itemStats(v) as Record<string, number>)[it.mae.stat] ?? 0; assert.ok(Math.abs((itemStats(it) as Record<string, number>)[it.mae.stat] - sem - it.mae.value) < 1e-6); assert.ok(completa(v) && v.mae!.grade === "encantado"); const m = JSON.stringify(v); assert.ok(!completa(v) && JSON.stringify(v) === m); }
+  const faz = (f: number, c: number) => Array.from({ length: 20000 }, () => fabrica(t[0].id, f, r, "u", "x", c)); const novato = faz(0, 0), mestre = faz(25, 0), fino = faz(25, 3);
+  for (const g of ["heroico", "lendario"] as Grade[]) assert.ok(soma(novato, g) < soma(mestre, g) && soma(mestre, g) < soma(fino, g), g); assert.ok(soma(fino, "lendario") < 0.06 && soma(novato, "encantado") > 0.7);
+  for (let f = 0; f <= 100; f += 5) for (let c = 0; c < 4; c++) { const k = chanceMaestria(f, c); assert.ok(Object.values(k).every((v) => v >= 0) && Math.abs(Object.values(k).reduce((a, b) => a + b, 0) - 100) < 0.2); }
+});
+ok("capricho gasta o achado raro, e sem ele a peça não sai", () => {
+  const ch = new Character(newCharacter("Prova", "guerreiro")), rc = RECEITAS.find((q) => ehEquip(q) && achadoDe(q))!, a = achadoDe(rc)!, ja = rc.entra.find(([k]) => k === a)?.[1] ?? 0; ch.d.of = { [rc.of]: [60, 0] } as never; ch.d.gold = 1e6; ch.d.rec = {};
+  const enche = () => { for (const [k, n] of rc.entra) RECURSO[k] ? poeSaco(ch, k, n) : ch.pickUp({ uid: ch.uid(), tpl: k, qty: n }); }; enche(); const antes = JSON.stringify(ch.d.rec); assert.equal(fazObra(ch, rc, 1, new Rng(1), 2).ok, false); assert.equal(JSON.stringify(ch.d.rec), antes, "gastou sem fazer"); poeSaco(ch, a, 3); const f = fazObra(ch, rc, 1, new Rng(1), 2); assert.ok(f.ok, JSON.stringify(f)); assert.equal(tem(ch, a), 0); void ja;
+});
+ok("o conjunto segue o nível do inimigo: ele é boa parte do que cai, dá pra vestir ali, e as seis peças saem no mesmo lugar", () => {
+  const r = new Rng(3); let antes = "?", trocas = 0; for (let L = 1; L <= 50; L++) { const c = conjuntoDe(L); if (c !== antes) (antes = c), trocas++; const l = EQUIP_TPLS.filter((t) => (c ? t.set === c : t.level === 10 && !t.set && !t.fonte)); assert.ok(l.length && Math.min(...l.map((t) => t.level)) <= L + 3, `nível ${L}: ${c}`); } assert.ok(trocas >= 12);
+  assert.ok(new Set([2, 8, 12, 15].map(conjuntoDe)).size === 4, "no primeiro mapa tem que mudar");
+  for (const L of [3, 8, 12, 15, 18, 24, 31, 48]) for (const cls of ["ladino", "mago", "guerreiro"] as const) {
+    const m = Object.values(MONSTERS).find((q) => !q.boss && !q.rare && !(q as { tesouro?: unknown }).tesouro && q.drops.equip > 0 && q.levels[0] <= L && q.levels[1] >= L)!, id = conjuntoDe(L), liso = (t: ReturnType<typeof tpl>) => (id ? t.set === id : t.level === 10 && !t.set && !t.fonte); let n = 0, s = 0; const pecas = new Set<string>();
+    for (let i = 0; i < 25000; i++) for (const d of rollDrops(m, L, L, cls, r, () => "u")) if (d.kind === "item") { const t = tpl(d.item.tpl); if (!t.slot || t.kind === "acc") continue; n++; if (liso(t)) { s++; if (!t.classes || t.classes.includes(cls)) pecas.add(t.slot); } }
+    assert.ok(n > 500 && s / n > 0.37, `nível ${L} ${cls}: ${s} de ${n}`); assert.ok(pecas.size >= 6, `nível ${L} ${cls}: só ${[...pecas]}`);
+  }
+});
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);

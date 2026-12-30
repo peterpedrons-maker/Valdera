@@ -44,3 +44,11 @@ export function bonus(id: string, n: number, magico = false): Partial<Stats> {
   for (const [q, k, v] of degraus(id, magico)) if (n >= q) o[k] = (o[k] ?? 0) + v;
   return o;
 }
+
+// ---- o que mais cai de cada inimigo, pelo NÍVEL dele: cada ponto de caça tem o seu, e o conjunto vai trocando conforme se avança, mesmo dentro do mesmo mapa.
+// Masmorra tem o dela (`tesouro` do monstro). "" = o equipamento liso daquela faixa (bronze, couro batido, linho…), que ainda não é conjunto
+const POR_NIVEL: [ate: number, id: string][] = [[6, "viajante"], [10, ""], [13, "lenhador"], [16, "batedor"], [19, "milicia"], [22, "caminhante"], [25, "carcereiro"], [29, "forasteiro"], [33, "vigia"], [36, "cacada"], [41, "desertor"], [46, "saqueador"], [99, "alcateia"]];
+export const conjuntoDe = (nivel: number): string => POR_NIVEL.find(([ate]) => nivel <= ate)![1];
+export const LISO = 10; // o nível do equipamento liso do trecho sem conjunto
+// de que inimigos ele mais cai, e em que masmorra
+export const ondeCai = (id: string): string => { const i = POR_NIVEL.findIndex(([, q]) => q === id); if (i < 0) return CONJUNTO[id].onde; const de = i ? POR_NIVEL[i - 1][0] + 1 : 1, ate = POR_NIVEL[i][0]; return `inimigos do nível ${de}${ate > 60 ? " em diante" : ` ao ${ate}`}${id === "viajante" ? "" : `. Masmorra: ${CONJUNTO[id].onde.split(" e ")[0]}`}`; };

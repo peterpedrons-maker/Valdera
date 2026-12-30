@@ -54,7 +54,7 @@ import { acende, tinge } from "./reforco-fx";
 import { REGRA_MAPA, REGRA_TEXTO, type RegraPvp } from "../sim/pvp";
 import { regiaoDe } from "../sim/data/mundo";
 import { Shots } from "./shots";
-import { GRADE_NAME, GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
+import { GRADES, GRADE_NAME, GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
 import { lendaDe, type CraftResult } from "@/sim/craft";
 import { loadVault, saveVault, type Vault } from "@/sim/vault";
@@ -1033,18 +1033,18 @@ export class Game {
   chisel(uid: string, volta: Volta) { this.made("cinzela", [uid], "#ffe07a", volta); }
   dissolve(uid: string, i: number, volta: Volta) { this.made("dissolve", [uid, i], "#c8ffb0", volta); }
   // ofícios: receita no balcão e ferramenta com o Nilo
-  fazReceita(r: Receita, vezes: number, volta: (f: Feito) => void) {
-    this.age("receita", [this.talk?.id, r.id, vezes], (q) => {
+  fazReceita(r: Receita, vezes: number, capricho: number, volta: (f: Feito) => void) {
+    this.age("receita", [this.talk?.id, r.id, vezes, capricho], (q) => {
       const f = q as unknown as Feito;
       if (f.ok) {
         this.say(`Fez ${f.text} +${f.xp.toLocaleString("pt-BR")} de experiência.`, "#8fe08f");
         this.overlay.damage(this.head(this.pos, 2.3), `+${f.xp} XP`, "xp");
         if (f.peca) {
           // saiu melhor que o esperado: a peça se anuncia
-          const g = f.peca.grade!, cor = GRADE_COLOR[g];
+          const m = f.peca.mae?.grade ?? "encantado", g = GRADES.indexOf(m) > GRADES.indexOf(f.peca.grade!) ? m : f.peca.grade!, cor = GRADE_COLOR[g];
           this.toast(f.peca.tpl, nomeItem(f.peca), cor);
           this.hero.glow(cor);
-          if (g !== "encantado") this.vfx.ring(this.pos, 1.8, 0.6, cor, 0.3), g === "heroico" && (vinheta("raro"), this.show("Obra caprichada", tpl(f.peca.tpl).name));
+          if (g !== "encantado") this.vfx.ring(this.pos, 1.8, 0.6, cor, 0.3), (g === "heroico" || g === "lendario") && (vinheta("raro"), this.show("Obra caprichada", tpl(f.peca.tpl).name));
         }
         r.em === "forja" ? sfx.forge() : r.em === "costura" ? sfx.costura() : r.em === "runas" ? toca("pedrinha papel@.12") : r.em === "cozinha" ? toca("fogo-arde*.6 talheres@.25") : toca("vidro pote@.12");
         if (f.subiu) this.subiuOficio(f.of, f.subiu);

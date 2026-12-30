@@ -2,7 +2,7 @@ import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
 import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, GRAUS, RECURSO, REGIOES, SACO_MAX, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
 import { LINHA } from "./data/fabrico";
-import { chanceObra, fabrica } from "./loot";
+import { CAPRICHO, chanceObra, fabrica } from "./loot";
 import type { Rng } from "./rng";
 import type { ItemInstance } from "./types";
 
@@ -77,17 +77,21 @@ export const nomeDe = (id: string) => RECURSO[id]?.nome ?? ITEM_TPL[id].name;
 // quantas vezes dá pra fazer agora
 export const rende = (ch: Character, r: Receita) => Math.max(0, Math.min(99, ...r.entra.map(([id, n]) => Math.floor(quantoPra(ch, r, id) / n)), r.ouro ? Math.floor(ch.d.gold / r.ouro) : 99));
 const GRAU = ["comum", "encantado", "raro", "heroico", "lendario"];
+// o achado raro que o capricho gasta: o do ofício e do grau da peça
+export const achadoDe = (r: Receita) => recursosDe(r.of, tierR(r)).find((q) => q.achado)?.id ?? null;
 export type Feito = { ok: false; reason: string } | { ok: true; text: string; subiu: number; of: OficioId; xp: number; peca?: ItemInstance };
-export function faz(ch: Character, r: Receita, vezes: number, rng: Rng): Feito {
+export function faz(ch: Character, r: Receita, vezes: number, rng: Rng, capricho = 0): Feito {
   if (oficioLv(ch, r.of) < r.nivel) return { ok: false, reason: `Precisa de ${OFICIOS[r.of].nome} ${r.nivel}.` };
   const n = Math.min(Math.round(vezes), rende(ch, r));
   if (n < 1) return { ok: false, reason: "Falta material ou ouro." };
-  const [id, q] = r.sai;
+  const [id, q] = r.sai, fino = ehEquip(r) ? achadoDe(r) : null, cada = fino ? CAPRICHO[capricho] ?? 0 : 0;
+  // o achado que a receita já pede não pode ser contado duas vezes
+  if (cada && quanto(ch, fino!) < n * (cada + (r.entra.find(([k]) => k === fino)?.[1] ?? 0))) return { ok: false, reason: `Falta ${nomeDe(fino!)} pro capricho.` };
   let fez = n, peca: ItemInstance | undefined;
   if (ehEquip(r)) {
     // peça por peça: cada uma sai de um jeito
     for (fez = 0; fez < n; fez++) {
-      const it = fabrica(id, folgaDe(ch, r), rng, ch.uid(), ch.d.name);
+      const it = fabrica(id, folgaDe(ch, r), rng, ch.uid(), ch.d.name, cada ? capricho : 0);
       if (ch.pickUp(it)) break;
       if (!peca || GRAU.indexOf(it.grade!) > GRAU.indexOf(peca.grade!)) peca = it;
     }
@@ -103,6 +107,7 @@ export function faz(ch: Character, r: Receita, vezes: number, rng: Rng): Feito {
     if (!fez) return { ok: false, reason: "Mochila cheia." };
   }
   for (const [e, k] of r.entra) gasta(ch, e, k * fez);
+  if (cada) gasta(ch, fino!, cada * fez);
   ch.d.gold -= r.ouro * fez;
   const xp = xpObra(ch.d.level, r) * fez;
   ch.gainXp(xp);

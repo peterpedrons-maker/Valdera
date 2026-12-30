@@ -178,6 +178,86 @@ export function cenas50({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<stri
       fx.junta(() => mao("L"), "#ffd070", 0.36, 26, 1.1);
       fx.em(0.5, () => (V.fogo(alto(p, 0), 0.9, 0.7, 1.5), fx.brasao(me, "@brasa-viva", c, 1, 0.7), V.ring(p, 1.8, 0.4, "#ffd890", 0.3), V.light(alto(p, 1.3), "#ff9a4a", 2.2, 0.6, 8)));
     },
+    // ================================================================ limpar bando: o ataque em área do nível 4
+    // um risco de aço da direita pra esquerda, e a poeira que ele puxa rente ao chão
+    "meia-lua": ({ p, yaw, q, c }) => {
+      fx.em(0.16, () => (fx.lua(p, yaw, c, { r: 2.9, de: -78, ate: 78, y: 0.86, larg: 0.9, dur: 0.34 }), fx.lua(p, yaw, "#ffffff", { r: 2.2, de: -70, ate: 74, y: 0.98, larg: 0.34, dur: 0.28 })));
+      for (let i = 0; i < 16; i++) fx.em(0.18 + i * 0.009, () => { const w = yaw + (0.5 - i / 15) * 2.3, d = v(sin(w), 0, cos(w)); V.puff({ pos: p.clone().addScaledVector(d, 1.5 + rnd()).setY(0.1), vel: v(d.x * 2.6, 0.7, d.z * 2.6), color: "#d8ccb0", color2: "#9a8c70", life: 0.45, size: 4.4, drag: 2.6 }); });
+      fx.em(0.26, () => q.forEach((t) => acerta(t, c, 0.7, false)));
+    },
+    // a pancada abre um sol deitado: raios que correm rente ao chão
+    "queda-luz": ({ me, p, q, c }) => {
+      fx.junta(() => ponta(), c, 0.3, 18, 0.7);
+      fx.em(0.36, () => { fx.glifo(p, "@queda-luz", c, 2.3, 0.8, { gira: 0.4 }), V.ring(p, 2.7, 0.42, "#ffffff", 0.3), V.light(alto(p, 0.8), c, 6, 0.4, 9), treme(0.3); roda(16, 0.5, (x, z, _a, i) => fx.lanca(v(p.x + x, 0.12, p.z + z), v(x, 0.02, z), i % 2 ? c : "#fff8e0", i % 2 ? 2.1 : 1.6, 0.24, 0.42)); q.forEach((t, i) => i % 3 || fx.sobe(t, c, 4, 0.3, 1.8)); void me; });
+    },
+    // terra que pula e uma onda baixa de poeira
+    pisao: ({ p, q, c }) => {
+      fx.em(0.36, () => {
+        V.ring(p, 2.7, 0.4, c, 0.42), V.ring(p, 1.6, 0.3, "#fff0d8", 0.3), V.dustBurst(p, 26, 4.4), treme(0.5), fx.glifo(p, "@pisao", c, 1.9, 0.7);
+        roda(14, 0.9, (x, z) => V.puff({ pos: v(p.x + x, 0.12, p.z + z), vel: v(x * 4.2, 1.1, z * 4.2), color: "#d8b088", color2: "#7a5a3c", life: 0.6, size: 7, drag: 2.6 }));
+        q.forEach((t, i) => i % 2 || fx.lascas(alto(t, 0.08), ["#8a6a4a", "#b89068", "#5c4430"], 3, 3, { size: 3.4, grav: 9 }));
+      });
+    },
+    // quatro cortes em volta, cada um numa altura
+    "danca-laminas": ({ me, p, yaw, q, c }) => {
+      for (let i = 0; i < 4; i++) fx.em(0.12 + i * 0.07, () => fx.lua(me, yaw + i * 1.5, i % 2 ? "#ffffff" : c, { r: 1.5 + i * 0.32, de: -30, ate: 200, tilt: (i % 2 ? 1 : -1) * 12, y: 0.62 + i * 0.2, larg: 0.42, dur: 0.3, follow: me }));
+      fx.em(0.3, () => (V.ring(p, 2.6, 0.32, c, 0.16), fx.glifo(p, "@danca-laminas", c, 2.1, 0.6, { gira: 2.4 }), q.forEach((t, i) => i % 2 || acerta(t, c, 0.5, false))));
+    },
+    // cinco riscos saem da mesma corda e se abrem
+    "tiro-leque": ({ me, p, yaw, q, c }) => {
+      fx.em(0.18, () => { V.light(alto(me, 1.2), c, 2.4, 0.18, 5); for (let i = -2; i <= 2; i++) { const w = yaw + i * 0.27, d = v(sin(w), -0.16, cos(w)); fx.lanca(alto(me, 1.24).addScaledVector(d, 0.4), d, i ? c : "#ffffff", 3.2, 0.1, 0.24); } });
+      fx.em(0.32, () => { for (let i = -2; i <= 2; i++) { const w = yaw + i * 0.27, o = p.clone().add(v(sin(w) * 3.2, 0, cos(w) * 3.2)); V.dustBurst(o, 5, 1.6); } q.forEach((t) => acerta(t, c, 0.45, false)); });
+    },
+    // o sino soa: três ondas, uma atrás da outra
+    badalada: ({ me, p, c }) => {
+      fx.em(0.1, () => fx.brasao(me, "@badalada", c, 1.1, 0.9));
+      for (let i = 0; i < 3; i++) fx.em(0.36 + i * 0.13, () => (V.ring(p, 2.8 - i * 0.2, 0.5, i === 1 ? "#ffffff" : c, 0.16 + i * 0.05, 0.9 - i * 0.2), V.light(alto(p, 1.6), c, 4 - i, 0.3, 8)));
+      fx.em(0.36, () => (treme(0.24), roda(10, 0.6, (x, z) => fx.sobe(v(p.x + x * 3, 0, p.z + z * 3), "#fff6d8", 3, 0.2, 1.3))));
+    },
+    // todo mundo canta: notas pra todo lado
+    "todos-juntos": ({ me, p, c }) => {
+      fx.em(0.36, () => { fx.glifo(p, "@todos-juntos", c, 2.2, 0.9, { gira: -0.5 }), V.ring(p, 2.7, 0.44, c, 0.22), V.light(alto(p, 1.2), c, 4, 0.4, 8), treme(0.2); roda(8, 1, (x, z, _a, i) => fx.voa(alto(me, 1.1), i % 2 ? "nota" : "nota2", i % 3 ? c : "#ffffff", v(x * 3.4, 0.9, z * 3.4), 0.75, 0.26)); });
+    },
+    // ================================================================ enfraquecer em área: o do nível 12
+    // faísca do ferro no peito, e lascas de escudo saltam em volta
+    "abrir-guarda": ({ me, p, q, c }) => {
+      for (const t of [0.14, 0.34]) fx.em(t, () => (V.impact(alto(me, 1.25), false, c), fx.lascas(alto(me, 1.25), ["#ffffff", c], 6, 2.4, { size: 2.6 })));
+      fx.em(0.54, () => (fx.brasao(me, "@abrir-guarda", c, 1.1, 0.8), V.ring(p, 3.6, 0.5, c, 0.12), q.forEach((t, i) => i % 5 || fx.lascas(alto(t, 0.9), ["#c8d8ec", "#7a90b0", "#ffffff"], 3, 1.8, { size: 3 }))));
+    },
+    // o ar desce em placas douradas e assenta no chão
+    "peso-lei": ({ me, p, q, c }) => {
+      fx.em(0.2, () => fx.brasao(me, "@peso-lei", c, 1.1, 0.8));
+      fx.em(0.42, () => q.forEach((t, i) => i % 4 || fx.lanca(alto(t, 1.9), BAIXO, i % 8 ? c : "#fff4d0", 1.8, 0.2, 0.34)));
+      fx.em(0.52, () => (V.ring(p, 3.6, 0.7, c, 0.14, 0.8), V.light(alto(p, 0.6), c, 3, 0.5, 8), treme(0.14)));
+    },
+    // o cipó corre debaixo da terra e sobe em cada canto
+    "rede-cipo": ({ p, q, c }) => {
+      fx.em(0.24, () => V.dustBurst(p, 10, 2));
+      for (let i = 0; i < 30; i++) fx.em(0.28 + i * 0.008, () => { const a = (i % 6) * 1.047, r = 0.6 + Math.floor(i / 6) * 0.6; V.puff({ pos: v(p.x + cos(a) * r, 0.08, p.z + sin(a) * r), vel: v(cos(a), 0.5, sin(a)), color: "#8a7450", color2: "#4e6a30", life: 0.5, size: 4, drag: 2 }); });
+      fx.em(0.5, () => (fx.glifo(p, "@rede-cipo", c, 3.3, 1.3, { op: 0.8 }), q.forEach((t, i) => i % 3 || fx.sobe(t, i % 2 ? c : "#c8e890", 6, 0.32, 1.1, { life: 0.8 }))));
+    },
+    // tudo que flutuava em volta cai de uma vez
+    "peso-ar": ({ me, p, q, c }) => {
+      fx.junta(() => mao("L"), c, 0.24, 16, 0.9);
+      fx.em(0.3, () => q.forEach((t, i) => { if (i % 2) return; for (let k = 0; k < 3; k++) V.spark({ pos: v(t.x + sorte(0.4), 1.5 + k * 0.35, t.z + sorte(0.4)), vel: v(0, -3.4, 0), color: "#ffffff", color2: c, life: 0.5, size: 4, drag: 0.2 }); }));
+      fx.em(0.52, () => (fx.glifo(p, "@peso-ar", c, 3.2, 1.1, { gira: -0.3, op: 0.75 }), V.ring(p, 3.6, 0.6, c, 0.1, 0.7), V.light(alto(p, 0.5), c, 3, 0.5, 8), void me));
+    },
+    // uma nuvem de brilhos que se espalha e fica caindo
+    "po-vidro": ({ me, p, yaw, c }) => {
+      for (let i = 0; i < 56; i++) fx.em(0.26 + i * 0.003, () => { const w = yaw + rnd() * 6.28, s = 1.6 + rnd() * 3.2; V.spark({ pos: alto(me, 1.35), vel: v(sin(w) * s, 0.8 + rnd() * 0.9, cos(w) * s), color: "#ffffff", color2: c, life: 1.1, size: 2.4 + rnd() * 2, gravity: 2.2, drag: 1.1 }); });
+      fx.em(0.4, () => (fx.brasao(me, "@po-vidro", c, 0.9, 0.7), V.ring(p, 3.5, 0.5, c, 0.06, 0.6)));
+    },
+    // as ondas voltam pra dentro, e o som vai junto
+    quietude: ({ me, p, q, c }) => {
+      fx.em(0.2, () => fx.brasao(me, "@quietude", c, 1.2, 0.74));
+      for (let i = 0; i < 3; i++) fx.em(0.24 + i * 0.1, () => V.ring(p, 3.6 - i * 1.1, 0.5, i ? c : "#ffffff", 0.08, 0.7));
+      fx.em(0.46, () => q.forEach((t, i) => i % 5 || V.spark({ pos: alto(t, 1.1), vel: v((p.x - t.x) * 1.1, 0.1, (p.z - t.z) * 1.1), color: "#ffffff", color2: c, life: 0.7, size: 4.6, drag: 0.6 })));
+    },
+    // três notas moles que sobem devagar, e uma névoa lilás
+    "olho-pesado": ({ me, p, q, c }) => {
+      for (let i = 0; i < 3; i++) fx.em(0.2 + i * 0.3, () => { const a = i * 2.1; fx.voa(alto(me, 1.4), "nota3", i % 2 ? "#ffffff" : c, v(cos(a) * 0.9, 0.7, sin(a) * 0.9), 1.3, 0.3); V.ring(p, 1.6 + i, 0.8, c, 0.08, 0.6); });
+      fx.em(0.7, () => (fx.glifo(p, "@olho-pesado", c, 3, 1.4, { gira: 0.15, op: 0.7 }), q.forEach((t, i) => i % 6 || fx.nevoa(alto(t, 0.3), "#d8ccff", "#8a7ac8", 3, 0.3, 7, { r: 0.4, life: 1.1 }))));
+    },
     // ================================================================ os de grupo, um por classe (nível 8)
     // o ferro no chão levanta uma fileira de escudos de luz
     "linha-frente": ({ me, p, yaw, c }) => {

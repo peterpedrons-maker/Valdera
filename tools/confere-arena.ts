@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Character } from "../src/sim/character";
 import { FLOORS, FS } from "../src/sim/data/caves";
 import { ACOES } from "../src/sim/acoes";
-import { SKILL, classSkills, largo, saltos } from "../src/sim/data/skills";
+import { DE_AREA, SKILL, classSkills, largo, saltos } from "../src/sim/data/skills";
 import { acertaCurva, dureza, folga, killsFor, xpToNext } from "../src/sim/progression";
 import { fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
@@ -250,6 +250,22 @@ ok("saque: abre junto o que é seu e está perto; o dos outros e o de longe fica
   const saco = (id: number, x: number, z: number, de?: string[]) => W.corpses.push({ id, mob: null as never, name: "s", x, z, t: 99, gold: 10, items: [{ uid: "u" + id, tpl: "pocao-vida-p", qty: 2 }], de } as never);
   saco(1, 0, 1), saco(2, 4, 4), saco(3, 5, -5, ["eu"]), saco(4, 1, 0, ["outro"]), saco(5, 7, 0); assert.deepEqual(W.porPerto().map((c) => c.id).sort(), [1, 2, 3]);
   W.take(W.corpses[4], "all"), W.take(W.corpses[3], "all"); assert.equal(ch.d.gold, 0, "pegou o que não podia"); W.takeTodos(); assert.equal(ch.d.gold, 30); assert.equal(ch.d.inv.reduce((s, e) => s + e.item.qty, 0), 6); assert.equal(W.porPerto().length, 0); assert.equal(W.corpses[3].gold, 10);
+});
+ok("toda classe limpa bando cedo: ataque em área no 4 e enfraquecimento em área no 12, cada um com o seu efeito, e só em quem está no alcance", () => {
+  for (const c of CLS) { const l = classSkills(c).filter((s) => s.lv <= 12 && s.group === "basica"); assert.ok(l.some((s) => s.lv <= 4 && ["ring", "cone"].includes(s.kind) && s.power! > 1), c + " sem área"); assert.ok(l.some((s) => s.kind === "shout"), c + " sem enfraquecimento"); }
+  for (const s of DE_AREA) {
+    const { A, l: [a] } = monta("mina-1", 20, [s.cls!]), W = a.W, m = A.mobs.filter((q) => !q.sim.tpl.boss).slice(0, 5), f = FLOORS.find((q) => q.id === "mina-1")!; let at: [number, number] | null = null;
+    for (let i = 0; i < FS * FS && !at; i++) { const x = f.ox + (i % FS), z = f.oz + Math.floor(i / FS); if ([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].every((k) => [-1, 0, 1].every((u) => W.free(x + k, z + u)))) at = [x, z]; } assert.ok(at, "sem sala"); W.moveTo(...at!); const [x, z] = at!;
+    for (const q of A.mobs) (q.stun = 0), (q.sim.stats.eva = 0), (q.sim.hp = q.sim.stats.hpMax = 1e7); const poe = (q: Mob, X: number, Z: number) => { A.occ.delete(key(q.x, q.z)); (q.x = q.fx = X), (q.z = q.fz = Z), (q.t = 1), (q.path = []); A.occ.add(key(X, Z)); }; [[1, 0], [2, 0], [2, 1], [5, 0], [-5, 0]].forEach(([i, j], k) => poe(m[k], x + i, z + j));
+    a.ch.stats.acc = 9999; a.ch.d.mp = 9999; a.ch.d.skills[s.id] ??= 1; W.cds = {}; W.gcd = 0; W.target = m[0]; W.auto = false as never; W.follow = false; if (s.cls === "guerreiro") for (let i = 0; i < 40; i++) W.mec.bateu?.(m[0] as never, true as never); (W.mec as unknown as { impeto: number }).impeto = 100; W.cast(s.id);
+    const pego = m.slice(0, 3), fora = m.slice(3);
+    if (s.power) { assert.ok(W.pendingHit.length >= 3, s.id + ` acertou ${W.pendingHit.length}`); for (const h of W.pendingHit) assert.ok(!fora.includes(h.mob), s.id + " foi longe demais"); }
+    else for (const q of m) { const tem = ({ "abrir-guarda": q.markT, "peso-lei": q.dullT, "rede-cipo": q.rootT, "peso-ar": q.slowT, "po-vidro": q.slowT && q.brecha, quietude: q.muteT, "olho-pesado": q.stun } as Record<string, number | undefined>)[s.id] ?? 0; assert.equal(tem > 0, pego.includes(q), `${s.id} em ${pego.includes(q) ? "perto" : "longe"}: ${tem}`); }
+  }
+});
+ok("em grupo cai mais: 5% sobre a chance que já havia, só com o companheiro por perto", () => {
+  const conta = (junto: boolean) => { const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], junto); let n = 0; const m0 = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m0), perto(b.W, m0); const base = m0.sim.tpl; m0.sim.tpl = { ...base, drops: { ...base.drops, equip: 0.5 } }; for (let i = 0; i < 6000; i++) { const m = { ...m0, sim: { ...m0.sim, hp: 0 }, deu: new Map([["j0", 1]]) } as Mob; A.mobs.push(m); a.W.bury(m); const c = A.corpses.pop()!; n += [...c.items, ...(c.partes ? [...c.partes.values()].flatMap((q) => q.items) : [])].filter((it) => tpl(it.tpl).slot).length; } return n; };
+  const so = conta(false), dois = conta(true); assert.ok(dois / so > 1.02 && dois / so < 1.08, `${dois} contra ${so}`);
 });
 ok("a curva nova guarda a parte da barra de cada um, venha de que curva vier, uma vez só; alivia o começo e não mexe no fim", () => {
   for (let n = 1; n < 50; n++) {

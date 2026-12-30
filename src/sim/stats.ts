@@ -91,6 +91,7 @@ export function itemStats(item: ItemInstance): Partial<Stats> {
   const mult = refineMult(item.refine) * (1 + (item.desp ?? 0) * DESPERTAR_BASE) * (1 + (item.grade ? GRADE_BASE_BONUS[item.grade] : 0));
   for (const [k, v] of Object.entries(t.base ?? {}) as [StatKey, number][]) out[k] = (out[k] ?? 0) + (k === "block" ? v : v * mult);
   for (const m of item.mods ?? []) out[m.stat] = (out[m.stat] ?? 0) + m.value;
+  if (item.mae) out[item.mae.stat] = (out[item.mae.stat] ?? 0) + item.mae.value;
   for (const g of item.engr ?? []) {
     if (!g) continue;
     const k = g.stat === "atk" && t.base?.matk ? "matk" : g.stat; // no cajado, ataque é ataque mágico

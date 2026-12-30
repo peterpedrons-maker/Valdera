@@ -60,6 +60,7 @@ export interface ItemInstance {
   chis?: boolean; // já levou o Cinzel
   desp?: number; // arma lendária: quantos passos já despertou (0 a 5)
   por?: string; // feito à mão: quem fez
+  mae?: { stat: StatKey; value: number; grade: Grade }; // a maestria de quem fez: toda peça feita à mão tem uma
 }
 
 // item no inventário em grade: posição da célula superior esquerda

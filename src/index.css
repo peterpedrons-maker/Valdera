@@ -1677,3 +1677,12 @@ input[type="range"] { accent-color: #d9a94a; }
 .leilao > .foot { position: sticky; bottom: -1px; padding: 6px 0 4px; background: #1c120c; }
 .leilao > .foot { z-index: 6; } .leilao > .foot::after { content: ""; position: absolute; inset: 100% 0 auto; height: 14px; background: #1c120c; }
 .land .win > .x { top: -34px; } .land .tiers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; } .land .tiers button { flex: none; } .land .receitas { min-width: 0; } .land .detail { overflow-x: hidden; }
+
+/* maestria: o atributo de quem fez a peça */
+.info .mae { margin: 6px 0 2px; padding: 5px 8px; border-left: 3px solid currentColor; background: #ffffff0d; } .info .mae b { display: block; font-size: 0.86em; }
+.info .set .onde-cai { color: #cdbb98; font-size: 0.9em; }
+.maestria { margin: 10px 0; padding: 10px 12px; background: #00000038; border-radius: 6px; } .maestria h5 { margin: 0 0 6px; color: #ffe39a; } .maestria h5 small { display: block; font-weight: 400; color: #cdbb98; }
+.maestria ul { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; } .maestria li { flex: 1; display: grid; justify-items: center; padding: 5px 2px; background: #00000040; border-radius: 4px; font-size: 0.85em; } .maestria li b { font-size: 1.15em; }
+.capricho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; } .capricho span small { display: block; color: #cdbb98; } .capricho > div { display: flex; gap: 4px; }
+.capricho button { min-width: 44px; min-height: 40px; padding: 0 10px; color: #f0e2c4; background: #3a2a18; border: 1px solid #7d5a26; border-radius: 4px; font: inherit; cursor: pointer; } .capricho button.on { color: #1c1206; background: #e8b860; font-weight: 700; } .capricho button:disabled { opacity: 0.4; cursor: default; }
+.maestria p { margin: 8px 0 0; }

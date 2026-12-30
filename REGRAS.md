@@ -1085,6 +1085,36 @@ A simulação mostrou três problemas nos números antigos, que estas fórmulas 
 Poções de mana maiores entram junto com as faixas de equipamento. A conta usou uma poção que devolve
 20% da mana a cada 12 segundos, quando ela está acabando.
 
+### Limpar bando desde cedo
+
+Cada classe tem um **ataque em área no 4** e um **enfraquecimento em área no 12** (`DE_AREA`, em `skills.ts`; o que cada um tira está em `PRAGA`, `tiles.ts`). São duas coisas separadas de propósito: o ataque serve
+pra caçar vários de uma vez, e contra um alvo só os golpes principais batem mais; o enfraquecimento não fere. O Mago já nasce com o ataque (Nova Gélida) e o Bárbaro tem o Grito Feroz no 10.
+
+| Classe | Ataque, nível 4 | Enfraquece, nível 12 (até 3 quadrados) |
+|---|---|---|
+| Guerreiro | **Meia-Lua**: 125% em leque de 3 | **Abrir a Guarda**: recebem 8% → 16% mais dano, 8 s |
+| Paladino | **Queda de Luz**: 130% em 5 × 5 | **Peso da Lei**: causam 10% → 20% menos, 8 s |
+| Bárbaro | **Pisão**: 125% em 5 × 5 | Grito Feroz (nível 10) |
+| Ladino | **Dança das Lâminas**: 145% em 5 × 5 e 1 brecha em cada | **Pó de Vidro**: 3 brechas e lentidão de 2 → 4 s |
+| Caçador | **Tiro em Leque**: 155% em leque de 3 | **Rede de Cipó**: presos por 1,5 → 3 s |
+| Mago | Nova Gélida (nível 1) | **Peso do Ar**: lentos por 3,5 → 7 s |
+| Clérigo | **Badalada**: 135% em 5 × 5 | **Quietude**: sem golpe especial por 3 → 6 s |
+| Bardo | **Todo Mundo Junto**: 140% em 5 × 5 | **Olho Pesado**: dormem por 1,5 → 2,8 s |
+
+Chefe sofre a metade do tempo de prisão, silêncio e sono. Sete lobos do mesmo nível, robô sozinho no 14: Mago 25 s, Guerreiro e Bárbaro 30, Clérigo 32, Ladino, Paladino e Bardo 34, Caçador 44 (antes, até 51).
+
+### Vida de chefe
+
+Chefe de mapa aberto e de masmorra comum é pra cair **sozinho**, em uns 2 minutos (0,7 da régua, `vidaDeChefe`). Ficam duros, com 1,3 a 1,6, só os de desafio e estes (`DUROS`): Honório, Brites, Olegário, Leocádia, Tomás, Esteio,
+Dona Cinza, A Sede e Khaled: de 4 a 5 minutos sozinho.
+
+### O que cai
+
+- **Raridade, por monstro comum morto:** o comum cai em dobro do que caía, o encantado 70% mais, o raro 30% mais, o heroico 15% menos, o lendário igual. Chefe sorteia três peças (`FARTURA` e `rollGrade`, `loot.ts`).
+- **Conjunto pelo nível do inimigo**, não pelo mapa (`POR_NIVEL`, `conjuntos.ts`): 40% do equipamento de um monstro é do conjunto do nível dele, e na masmorra 55% é do dela. Viajante até o 6, equipamento liso de nível 10 do 7 ao 10,
+  Lenhador 11 a 13, Batedor 14 a 16, Milícia 17 a 19, Caminhante 20 a 22, Carcereiro 23 a 25, Forasteiro 26 a 29, Vigia 30 a 33, Caçada 34 a 36, Desertor 37 a 41, Saqueador 42 a 46, Alcateia do 47 em diante. O mapa diz em cada ponto de caça.
+- **85%** das peças são da classe de quem matou. **Em grupo**, com alguém por perto, a chance de cair item sobe 5% (`SORTE_GRUPO`).
+
 ### Tempo até o 100
 
 **A XP de cada monstro é fixa**: depende do tipo e do nível dele, nunca do seu. Quem afasta do bicho fraco é a curva: no nível 30, um monstro de nível 10 enche
@@ -1172,7 +1202,7 @@ Dados em `src/sim/data/spots.ts` (regra), `vale.ts`, `estrada.ts` e `morro.ts` (
 - **Poços de Ferrovale**: robô das oito classes no nível 46, com equipamento do nível: 25 a 43 minutos, no máximo cinco mortes, gastando de 97 a 315 poções; cada chefe, de 3 a 7 minutos sozinho.
 - **O que se vem buscar** cai bem mais ali: na Mina do Corvo, as armas do Corvo e o conjunto do Batedor; no Celeiro Abandonado, o
   conjunto da Milícia; na Cripta da Vila Velha, as armas da Cripta e o conjunto do Caminhante; no Esconderijo dos Bandidos, as armas do Cofre e o conjunto do Carcereiro; no Fortim Abandonado, o do Forasteiro; na Serraria Velha, o da Vigia; nos Casulos do Breu, as armas da Cordoaria (arco e besta mais que as outras) e o conjunto da Caçada; no Moinho Submerso, o da Caçada; no Castelo dos Desertores, as armas do Castelo (escudo mais que as outras) e o conjunto do Desertor; nos Poços de Ferrovale, as armas de Ferrovale (espadão, machado, maça e sino mais que as outras); no Forte dos Saqueadores, os conjuntos do Saqueador (pátio e depósito) e da Alcateia (A Farda e a cisterna).
-- **Garimpo** (Celeiro Abandonado, Serraria Velha e Pedreira de Salgema): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia três peças em vez de duas, e o metal da
+- **Garimpo** (Celeiro Abandonado, Serraria Velha e Pedreira de Salgema): 2,4 vezes mais equipamento e pedra de refino, o chefe sorteia quatro peças em vez de três, e o metal da
   faixa de baixo também cai. É onde se junta bronze e ferro (Celeiro) e aço (Serraria).
 - **Desafio** (Fortim Abandonado e Moinho Submerso): cada chefe aparece **uma vez por dia**, e o lugar dele fica vazio até o dia seguinte; os bandos seguem
   a regra das outras masmorras. O chefe sempre derruba uma runa (com os raros bem mais prováveis), 20% de Cinzel da faixa e 35% de Cinzel (Baixo).

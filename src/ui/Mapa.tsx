@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CONJUNTO, LISO, conjuntoDe } from "@/sim/data/conjuntos";
 import { TERRAS } from "@/game/terras";
 import { CAVE_ENTRANCES, FLOORS, floorAt } from "@/sim/data/caves";
 import { LUGARES_B } from "@/sim/data/baixada";
@@ -199,6 +200,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
         <p>Níveis {z.levels[0]} a {z.levels[1]} · {z.groups} bandos</p>
         <p>{quem(z).map(([n, k]) => `${k > 1 ? `${k} × ` : ""}${MONSTERS[n].name}`).join(", ")}</p>
         <p className="good">{RENDA[s.renda].nome}</p>
+        <p>O que mais cai aqui: <b>{[...new Set([conjuntoDe(z.levels[0]), conjuntoDe(z.levels[1])])].map((k) => (k ? `Conjunto ${CONJUNTO[k].de}` : `equipamento de nível ${LISO}`)).join(" e ")}</b></p>
         <p>{MODO[s.modo]}. {s.dica}</p>
         <p className="dim">Líder: {s.lider}{vivo?.boss ? ", está lá agora!" : ` (${vivo ? (vivo.due ? LIDER_A_CADA : vivo.kills) : 0}/${LIDER_A_CADA} abates)`}</p>
       </>

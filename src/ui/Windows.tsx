@@ -4,7 +4,7 @@ import { naBigorna } from "./Craft";
 import { noBalcao } from "./Leilao";
 import { Ritmo } from "@/game/doll";
 import { DESPERTAR_MAX } from "@/sim/data/fabrico";
-import { CONJUNTO, degraus } from "@/sim/data/conjuntos";
+import { CONJUNTO, degraus, ondeCai } from "@/sim/data/conjuntos";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE, type ReactNode } from "react";
 import { sfx } from "@/game/audio";
 import { Som } from "./Som";
@@ -18,7 +18,7 @@ import { MONTARIAS } from "@/sim/data/montarias";
 import { QUESTS } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
 import { GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
-import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
+import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { MONSTERS } from "@/sim/data/monsters";
 import { Btn, Check, Coins, Face, Icon, Slot, rostoDe, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
@@ -32,10 +32,12 @@ export const itemName = nomeItem;
 
 // ------------------------------------------------------------------ ficha do item (dica e cartão)
 // degraus de um conjunto: os já alcançados ficam acesos
+export const NOME_MAE: Record<Grade, string> = { comum: "simples", encantado: "verde", raro: "azul", heroico: "roxa", lendario: "dourada" };
 function SetInfo({ id, n, magic }: { id: string; n: number; magic: boolean }) {
   return (
     <ul className="set">
       <li className="t">Conjunto {CONJUNTO[id].de} <b>{n}/6</b></li>
+      {!CONJUNTO[id].feito && <li className="onde-cai">Cai mais de {ondeCai(id)}</li>}
       {degraus(id, magic).map(([q, k, v], i) => <li key={i} className={n >= q ? "on" : ""}><span>{q} peças</span>{fmtStat(k, v)}</li>)}
     </ul>
   );
@@ -75,6 +77,7 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
       )}
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
       {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. O Nilo sabe acordar. No fim: `}{lenda.poder}</p>}
+      {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
       {it.por && <p className="dim">Obra de {it.por}</p>}
       {it.chis && <p className="dim">Já levou o Cinzel</p>}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}

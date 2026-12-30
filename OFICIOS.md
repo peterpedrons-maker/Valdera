@@ -198,6 +198,11 @@ Quatro linhas, com o nome dos degraus de uma guilda. Dados em `src/sim/data/fabr
 
 - Cada linha tem as **10 armas, o escudo e as 6 peças nos 4 materiais**: 35 itens, 140 no total. Nenhum deles cai de monstro.
 - **Números:** a base é a do comum do mesmo nível. A arma leva metade do atributo extra de uma arma de masmorra, e o conjunto, 60% do bônus de um de masmorra.
+- **Maestria:** toda peça feita à mão traz a de quem fez, e item caído de monstro nunca tem. É um atributo a mais, por fora dos bônus da raridade da peça, com raridade e cor próprias: verde, azul, roxa ou dourada.
+  Arma e luva puxam pra ataque; elmo, peito, perna e escudo, pra vida e defesa; bota, pra velocidade e esquiva (`MAE_POOL`, `loot.ts`).
+  - **Ofício:** cada nível acima do que a receita pede melhora a chance (até 30 níveis) e a força (2% por nível, até +50%).
+  - **Capricho:** na hora de fazer dá pra gastar 1, 3 ou 6 **achados raros** do ofício e do grau da peça. Sem folga nem capricho: 75,5% verde, 20% azul, 4% roxa, 0,5% dourada. Com 30 níveis de folga e capricho cheio: 17,2%, 52%, 26% e 4,8%. As chances exatas aparecem na bancada, antes de fazer.
+  - Peça feita antes de a maestria existir ganhou a verde.
 - **A vantagem é a certeza:** sai sempre Encantado e sempre com **um encaixe**. A chance de sair Raro (15% a 45%), Heroico (1% a 10%) e com dois
   encaixes (20% a 50%) cresce com o nível do ofício acima do que a receita pede.
 - Leva o nome de quem fez ("Obra de…").

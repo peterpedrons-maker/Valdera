@@ -20,6 +20,7 @@ import { rollHit, type HitResult } from "./combat";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
+import { SORTE_GRUPO } from "./social/regras";
 import { DE_GRUPO, LARGO_MAX, largo, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
@@ -187,6 +188,16 @@ export const temCorpo = (c: Corpse) => !c.chao && (c.idade ?? 0) < (c.pele ? COU
 // quem faz as vezes de monstro numa sacolinha que alguém largou
 export const ninguem = (id: number, x: number, z: number) => ({ id: -1e6 - id, x, z, fx: x, fz: z, t: 1, pos: { x, y: 0, z }, dots: [], home: [x, z], sim: { tpl: { id: "saco", name: "", levels: [1, 1], scale: 1 }, level: 1, state: "dead", hp: 0, t: 0, deadT: 9, stats: { hpMax: 1 } } }) as unknown as Mob;
 // o que `eu` pode tirar daqui, e se ainda sobrou alguma coisa pra alguém
+// o que cada enfraquecimento em área faz com quem está em volta (`k`: chefe sofre a metade do tempo de prisão, silêncio e sono). Nunca encurta nem enfraquece um mais forte
+const PRAGA: Record<string, (m: Mob, v: number, dur: number, k: number, W: TileWorld) => void> = {
+  "abrir-guarda": (m, v, dur) => { if (!(m.markT > 0) || m.markV <= v) [m.markT, m.markV] = [dur, v]; },
+  "peso-lei": (m, v, dur) => { if (!(m.dullT > 0) || m.dullV <= v) [m.dullT, m.dullV] = [dur, v]; },
+  "rede-cipo": (m, v, _d, k) => void (m.rootT = Math.max(m.rootT, v * k)),
+  "peso-ar": (m, v) => void (m.slowT = Math.max(m.slowT, v)),
+  "po-vidro": (m, v, _d, _k, W) => (W.abre(m, 3), void (m.slowT = Math.max(m.slowT, v))),
+  quietude: (m, v, _d, k) => { (m.muteT = Math.max(m.muteT, v * k)), (m.next = undefined); },
+  "olho-pesado": (m, v, _d, k, W) => { (m.stun = Math.max(m.stun, v * k)), W.interrupt(m); },
+};
 const IGUAL_PRA_TODOS = new Set(DE_GRUPO.map((s) => s.id));
 export const SAQUE_R = 5;
 export const parteDe = (c: Corpse, eu: string): Parte | null => (c.partes ? c.partes.get(eu) ?? null : !c.de || c.de.includes(eu) ? c : null);
@@ -1285,14 +1296,14 @@ export class TileWorld {
     } else if (s.kind === "shout") {
       for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= s.range!) {
         if (id === "chamado") ([m.dullT, m.dullV] = [s.dur!, v]), (m.tauntT = s.dur!), (m.lureT = m.away = m.repath = 0), (m.flee &&= 0), this.provoca(m, "", s.dur!);
-        else [m.weakT, m.weakV] = [s.dur!, v];
+        else PRAGA[id] ? PRAGA[id](m, v, s.dur!, m.sim.tpl.boss ? 0.5 : 1, this) : ([m.weakT, m.weakV] = [s.dur!, v]);
         this.anger(m);
       }
       for (let i = -s.range!; i <= s.range!; i++) for (let j = -s.range!; j <= s.range!; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
     } else if (s.kind === "ring") {
       const R = s.range ?? 1;
       for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
-      for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, act });
+      for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.delay ?? (s.slow ? 0.32 : 0.2), power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, act });
       // o gelo fica: cada um toma o pisão uma vez só. Quem já levou o golpe tem um segundo pra sair de cima (`pisa`: a partir de quando vale)
       if (id === "nova") this.zoneFx.push({ id, x: me.x, z: me.z, t: s.dur!, tick: 0.35, power: pw * 0.5, r: R, slow: 1.5, pisa: new Map(this.pendingHit.filter((h) => h.act === act).map((h) => [h.mob, s.dur! - 1.3])) });
     } else if (s.kind === "ground") {
@@ -1388,7 +1399,7 @@ export class TileWorld {
     const a = Math.atan2(this.me.x - m.x, this.me.z - m.z) - m.facing;
     return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.7;
   }
-  private abre(m: Mob, n: number) {
+  abre(m: Mob, n: number) {
     m.brecha = Math.min(BRECHAS, (m.brecha ?? 0) + n);
     m.brechaT = FECHA;
   }
@@ -1449,7 +1460,7 @@ export class TileWorld {
     this.anger(q);
   }
   // o golpe que ele preparava não sai mais
-  private interrupt(m: Mob) {
+  interrupt(m: Mob) {
     if (m.gente) return m.gente.stopChan();
     if (!this.marks.some((q) => q.mob === m)) return;
     this.marks = this.marks.filter((q) => q.mob !== m);
@@ -2022,15 +2033,15 @@ export class TileWorld {
     m.pos.x = m.x;
     m.pos.z = m.z;
     const lv = this.ch.d.level;
-    const renda = this.zones[m.zone]?.in?.renda, bom = (q: Renda) => (renda === q ? RENDA[q].k : 1);
+    const renda = this.zones[m.zone]?.in?.renda, bom = (q: Renda) => (renda === q ? RENDA[q].k : 1), junto = this.outros.some((o) => this.companheiro(o) && cheb(o.me.x, o.me.z, m.x, m.z) <= VIEW) ? 1 + SORTE_GRUPO : 1;
     const bruto = Math.max(1, Math.round(st.xp * bom("xp"))), dr = m.sim.tpl.drops;
-    const tpl = renda ? { ...m.sim.tpl, drops: { ...dr, equip: dr.equip * bom("equip"), refine: dr.refine * bom("pedra"), potHp: dr.potHp * bom("pocao"), potMp: dr.potMp * bom("pocao") } } : m.sim.tpl;
+    const tpl = renda || junto > 1 ? { ...m.sim.tpl, drops: { ...dr, equip: dr.equip * bom("equip") * junto, refine: dr.refine * bom("pedra") * junto, potHp: dr.potHp * bom("pocao") * junto, potMp: dr.potMp * bom("pocao") * junto } } : m.sim.tpl;
     const c: Corpse = { id: this.A.corpseId++, mob: m, name: m.sim.tpl.name, x: m.x, z: m.z, t: SACO_S, gold: m.stole ?? 0, items: [] };
     // chefe: todo mundo que lutou concorre, do que mais tirou vida pro que menos tirou
     const chefe = this.A.varios && !!m.sim.tpl.boss, lutou = chefe ? this.A.participou(m) : [], paraQuem = () => (lutou.length > 1 ? this.rng.pick(lutou).ch.d.cls : this.ch.d.cls);
-    for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia")) as Drop[]) d.kind === "gold" ? (c.gold += Math.round(d.amount * bom("ouro"))) : c.items.push(d.item);
+    for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia") * junto) as Drop[]) d.kind === "gold" ? (c.gold += Math.round(d.amount * bom("ouro"))) : c.items.push(d.item);
     // chefe da masmorra de grupo larga em dobro
-    if (m.sim.tpl.boss && (m.porte?.hp ?? 1) > 1) for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia")) as Drop[]) d.kind === "gold" ? (c.gold += d.amount) : c.items.push(d.item);
+    if (m.sim.tpl.boss && (m.porte?.hp ?? 1) > 1) for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia") * junto) as Drop[]) d.kind === "gold" ? (c.gold += d.amount) : c.items.push(d.item);
     if (temCouro(m.sim.tpl)) {
       c.pele = pelesDe(m.sim.tpl);
       c.couro = { id: -c.id, reg: -1, of: "couro", tier: tierCouro(m.sim.level), x: c.x, z: c.z, resta: c.pele, seed: c.id, corpo: c };

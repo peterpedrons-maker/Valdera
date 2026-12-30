@@ -93,10 +93,10 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   grava: (q, npc, uid, i, rolo, ess, pura) => (servico(q, npc, "gravacao") && txt(uid) && int(i, 0, 9) && txt(rolo) && int(ess, 0, 10) ? (engrave(q.ch, uid, i, rolo, ess, !!pura, q.rng) as unknown as Resposta) : LONGE),
   cinzela: (q, npc, uid) => (servico(q, npc, "gravacao") && txt(uid) ? (chisel(q.ch, uid) as unknown as Resposta) : LONGE),
   dissolve: (q, npc, uid, i) => (servico(q, npc, "gravacao") && txt(uid) && int(i, 0, 9) ? (dissolve(q.ch, uid, i) as unknown as Resposta) : LONGE),
-  receita: (q, npc, id, vezes) => {
+  receita: (q, npc, id, vezes, capricho = 0) => {
     const r = RECEITAS.find((k) => k.id === id);
-    if (!txt(npc) || !r || !int(vezes, 1, 99) || PEOPLE[npc]?.oficina !== r.em) return nao("");
-    return q.perto(npc) ? (faz(q.ch, r, vezes, q.rng) as unknown as Resposta) : LONGE;
+    if (!txt(npc) || !r || !int(vezes, 1, 99) || !int(capricho, 0, 3) || PEOPLE[npc]?.oficina !== r.em) return nao("");
+    return q.perto(npc) ? (faz(q.ch, r, vezes, q.rng, capricho) as unknown as Resposta) : LONGE;
   },
   ferramenta: (q, npc, of) => { if (npc !== "nilo" || !(of as string in OFICIOS)) return nao(""); if (!q.perto("nilo")) return LONGE; const f = pegaFerr(q.ch, of as OficioId); return { ok: f.ok, reason: f.text, text: f.text }; },
   // ---- missões

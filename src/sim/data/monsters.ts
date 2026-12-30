@@ -214,11 +214,14 @@ export interface MonsterStats {
 
 // Vida a mais, por cima da régua do nível. Comum: nada no nível 1, 20% do 10 em diante. Chefe: de 30 a 60%, mais nos altos, porque lá se chega de
 // Heroico e Lendário, que passaram a valer de verdade (stats.ts). Luta de chefe é longa de propósito; o ataque dele não subiu.
-export const vidaDeChefe = (L: number) => 1.3 + 0.3 * Math.max(0, Math.min(1, (L - 10) / 30));
+// (Isso ficou só pros `DUROS`: os de desafio e o último de cada masmorra grande, do 22 em diante. O chefe de mapa aberto e os outros de masmorra são pra cair sozinho, na metade do tempo.)
+const DUROS = new Set(["honorio", "brites", "olegario", "leocadia", "tomas", "esteio", "dona-cinza", "a-sede", "khaled"]);
+export const chefeDuro = (t: { id: string; desafio?: boolean }) => !!t.desafio || DUROS.has(t.id);
+export const vidaDeChefe = (L: number, duro = true) => (duro ? 1.3 + 0.3 * Math.max(0, Math.min(1, (L - 10) / 30)) : 0.7);
 export const vidaDeComum = (L: number) => 1 + 0.2 * Math.min(1, (L - 1) / 9);
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
   return {
-    hpMax: Math.round((120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L) : vidaDeComum(L))),
+    hpMax: Math.round((120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t)) : vidaDeComum(L))),
     atk: Math.round((10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
     def: Math.round((4 + L * 3) * t.def),
     acc: Math.round((18 + L) * t.acc),

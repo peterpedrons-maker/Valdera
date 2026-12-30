@@ -16,6 +16,7 @@ export const SAQUE: Record<Saque, [string, string]> = {
 // quanto do XP do monstro vai pra CADA um. Junto rende mais no total e muito mais por hora
 export const PARTE = [1, 0.65, 0.52, 0.45, 0.4, 0.37];
 export const BONUS_GRUPO = 0.1; // e mais 10% pra cada um, seja de dois ou de seis
+export const SORTE_GRUPO = 0.05; // e a chance de cair item sobe 5% (do que ela já era) quando há alguém do grupo por perto
 export const parteXp = (n: number) => { const k = Math.max(1, Math.min(GRUPO_MAX, n)); return PARTE[k - 1] * (k > 1 ? 1 + BONUS_GRUPO : 1); };
 // quem está muito abaixo do monstro ou do grupo não sobe carregado
 export const participa = (nv: number, nvBicho: number) => nvBicho - nv <= 12;

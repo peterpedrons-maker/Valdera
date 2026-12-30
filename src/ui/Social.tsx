@@ -166,7 +166,7 @@ function GrupoAba({ game, hud }: P) {
             <label>Saque <select value={g.saque} disabled={!lidero} onChange={(e) => game.pedeSocial({ t: "grupo.saque", saque: e.target.value as Saque })}>{(Object.keys(SAQUE) as Saque[]).map((s) => <option key={s} value={s}>{SAQUE[s][0]}</option>)}</select></label>
             <Btn small onClick={() => game.pedeSocial({ t: "grupo.sai" })}>Sair do grupo</Btn>
           </div>
-          <p className="dim">{SAQUE[g.saque][1]} Com {g.membros.length}, cada um leva {Math.round(parteXp(g.membros.length) * 100)}% da experiência (já com os 10% a mais de quem caça em grupo), e o grupo rende {Math.round(parteXp(g.membros.length) * g.membros.length * 100)}%.</p>
+          <p className="dim">{SAQUE[g.saque][1]} Com {g.membros.length}, cada um leva {Math.round(parteXp(g.membros.length) * 100)}% da experiência (já com os 10% a mais de quem caça em grupo), a chance de cair item sobe 5%, e o grupo rende {Math.round(parteXp(g.membros.length) * g.membros.length * 100)}%.</p>
         </>
       )}
     </section>

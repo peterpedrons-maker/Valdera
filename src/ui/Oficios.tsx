@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { sfx } from "@/game/audio";
 import { LINHAS } from "@/sim/data/fabrico";
-import { ehEquip, ferrLv, nomeDe, oddsDe, quantoPra, tem, xpObra, oficioLv, oficioXp, proxFerr, quanto, rende } from "@/sim/coleta";
+import { CAPRICHO, chanceMaestria, forcaMaestria } from "@/sim/loot";
+import { achadoDe, folgaDe, ehEquip, ferrLv, nomeDe, oddsDe, quantoPra, tem, xpObra, oficioLv, oficioXp, proxFerr, quanto, rende } from "@/sim/coleta";
 import { FERRAMENTA, NIVEL_T, GRAUS, NOME_F, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, xpOficio, type OficioId, type Oficina, type Receita } from "@/sim/data/oficios";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
 import { GRADE_COLOR, GRADE_NAME } from "@/sim/stats";
 import type { ItemInstance } from "@/sim/types";
-import { ItemInfo } from "./Windows";
+import { ItemInfo, NOME_MAE } from "./Windows";
 import { Btn, Check, Coins, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
 
@@ -133,7 +134,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
   const vis = fam === FERR && !b ? [] : todas.filter((r) => (b ? semAcento(nomeDe(r.sai[0])).includes(b) : familia(r) === fam && (!eq || r.sai[0].split("-")[1] === linha0) && (!temTier || tierDe(r) === tierV)) && (!soMinha || minha(r)) && (!soFaz || (oficioLv(ch, r.of) >= r.nivel && rende(ch, r) > 0)));
   const [sel, setSel] = useState<string>(""), id = (fam === FERR && !b) ? (sel.startsWith("ferr-") ? sel : "ferr-mineracao") : vis.some((r) => r.id === sel) ? sel : (vis.find((r) => oficioLv(ch, r.of) >= r.nivel && rende(ch, r) > 0) ?? vis[0])?.id ?? "";
   const of = id.startsWith("ferr-") ? (id.slice(5) as OficioId) : null, r = of ? null : todas.find((q) => q.id === id) ?? null;
-  const [feito, setFeito] = useState<{ t: string; k: number; cor?: string } | null>(null), [obra, setObra] = useState<{ q: number; s: number } | null>(null), presa = useFixa();
+  const [feito, setFeito] = useState<{ t: string; k: number; cor?: string } | null>(null), [obra, setObra] = useState<{ q: number; s: number; c: number } | null>(null), [cap, setCap] = useState(0), presa = useFixa();
   useEffect(() => { if (!feito) return; const t = setTimeout(() => setFeito(null), 3500); return () => clearTimeout(t); }, [feito]);
   const pega = (q: string) => (setVer(true), sfx.click(), setSel(q), setN(1), setFeito(null), setAbre(null));
   const max = r ? rende(ch, r) : 0, q = Math.max(1, Math.min(n, Math.max(1, max))), falta = r ? oficioLv(ch, r.of) < r.nivel : false;
@@ -143,9 +144,9 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
     if (!obra || !r) return;
     const t = setTimeout(() => {
       setObra(null);
-      game.fazReceita(r, obra.q, (f) => {
+      game.fazReceita(r, obra.q, obra.c, (f) => {
         if (!f.ok) return;
-        setFeito({ t: f.peca ? `Saiu ${GRADE_NAME[f.peca.grade!]}${f.peca.sockets! > 1 ? ", com dois encaixes" : ""}!` : `Pronto: ${f.text}`, cor: f.peca && GRADE_COLOR[f.peca.grade!], k: Math.random() });
+        setFeito({ t: f.peca ? `Saiu ${GRADE_NAME[f.peca.grade!]}${f.peca.sockets! > 1 ? ", com dois encaixes" : ""}, maestria ${NOME_MAE[f.peca.mae?.grade ?? "encantado"]}!` : `Pronto: ${f.text}`, cor: f.peca && GRADE_COLOR[f.peca.mae?.grade ?? f.peca.grade!], k: Math.random() });
         setN(1);
         if (presa === r.id) poeFixa(null);
       });
@@ -155,6 +156,8 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
   // ingrediente que se faz aqui mesmo: um toque leva até a receita dele
   const vaiPra = (k: string) => { const p = todas.find((x) => x.sai[0] === k); if (!p) return false; setBusca(""), setSoFaz(false), setFam(familia(p)), setTier(tierDe(p)), pega(p.id); return true; };
   const p = of && proxFerr(ch, of), od = r && ehEquip(r) ? oddsDe(ch, r) : null, dono = r ? r.of : of ?? "mineracao", lvOf = oficioLv(ch, dono), needOf = xpOficio(lvOf), noTopo = lvOf >= OFICIO_MAX;
+  // capricho: achado raro gasto na hora, pra maestria sair melhor
+  const fino = od ? achadoDe(r!) : null, sobra = fino ? Math.floor(quanto(ch, fino) / q) - (r!.entra.find(([k]) => k === fino)?.[1] ?? 0) : 0, capV = fino ? Math.max(0, ...[0, 1, 2, 3].filter((c) => c <= cap && CAPRICHO[c] <= Math.max(0, sobra))) : 0, cm = od && chanceMaestria(folgaDe(ch, r!), capV);
   const peca: ItemInstance | null = od && { uid: "obra", tpl: r!.sai[0], qty: 1, grade: "encantado", mods: [], sockets: 1, refine: 0 };
   const ingrediente = ([k, v]: [string, number], vezes: number) => {
     const t = r ? quantoPra(ch, r, k) : quanto(ch, k), so = tem(ch, k), ok = t >= v * vezes, aqui = todas.some((x) => x.sai[0] === k), on = abre === k;
@@ -216,6 +219,15 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
             </header>
             <ul className="pede">{r.entra.map((c) => ingrediente(c, q))}</ul>
             {peca ? <details className="obra" open={!matchMedia("(max-width: 979px), (max-height: 559px)").matches}><summary>Como ela sai</summary><ItemInfo game={game} hud={hud} it={peca} from="loja" /><p className="dim">Pode sair Raro ({Math.round(od!.raro)}%), Heroico ({Math.round(od!.heroico)}%) ou com dois encaixes ({Math.round(od!.dois)}%). Ofício mais alto aumenta as três.</p></details> : <p>{desc(r.sai[0])}</p>}
+            {cm && (
+              <section className="maestria" aria-label="Maestria">
+                <h5>Maestria <small>toda peça feita à mão ganha uma: um atributo a mais, que item caído não tem</small></h5>
+                <ul>{(["encantado", "raro", "heroico", "lendario"] as const).map((g) => <li key={g} style={{ color: GRADE_COLOR[g] }}><b>{cm[g].toLocaleString("pt-BR")}%</b>{NOME_MAE[g]}</li>)}</ul>
+                {fino && <div className="capricho"><span>Caprichar <small>gasta {nomeDe(fino)} (você tem {tem(ch, fino)})</small></span><div role="radiogroup" aria-label="Capricho">{CAPRICHO.map((c, i) => <button key={i} role="radio" aria-checked={capV === i} className={capV === i ? "on" : ""} disabled={c > 0 && c > sobra} onClick={() => (sfx.click(), setCap(i))}>{c || "Não"}</button>)}</div></div>}
+                <p className="dim">{folgaDe(ch, r!) < 25 ? `Cada nível de ${OFICIOS[r!.of].nome} acima do ${r!.nivel} melhora a chance e a força. Hoje: +${Math.round((forcaMaestria(folgaDe(ch, r!)) - 1.3) * 100)}% de força, de 50%.` : "O seu ofício já dá a maestria mais forte que esta peça aguenta."}</p>
+              </section>
+            )}
+            {peca ? null : <p>{desc(r.sai[0])}</p>}
             <footer>
               {feito && <p key={feito.k} className="result good" style={feito.cor ? { color: feito.cor } : undefined} role="status">{feito.t}</p>}
               {longe ? <small className="dim">Quem faz é {DE[em]}{em === "forja" || em === "costura" || em === "runas" || em === "ervas" || em === "cozinha" ? ", em Tresvias" : ""}.</small> : (
@@ -227,7 +239,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
                     <span className={`of-preco${hud.gold < r.ouro * q ? " bad" : ""}`}><Coins n={r.ouro * q} /></span>
                   </div>
                   {obra ? <button className="btn main fazendo" onClick={() => setObra(null)}><i style={{ animationDuration: `${obra.s}s` }} /><span>Fazendo… toque pra parar</span></button>
-                    : <Btn main disabled={falta || max < 1} onClick={() => (setFeito(null), setObra({ q, s: Math.min(2.4, 0.8 + q * 0.1) }))}>{q > 1 ? `Fazer ${q} vezes` : "Fazer"}</Btn>}
+                    : <Btn main disabled={falta || max < 1} onClick={() => (setFeito(null), setObra({ q, s: Math.min(2.4, 0.8 + q * 0.1), c: capV }))}>{q > 1 ? `Fazer ${q} vezes` : "Fazer"}</Btn>}
                 </>
               )}
             </footer>

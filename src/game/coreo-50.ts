@@ -19,6 +19,80 @@ const COLO: Partial<Passo> = { L: [0.36, 1.13, 0.34], bL: [0.86, 0.46, 0.1], cL:
 const PALMA: Partial<Passo> = { pR: [0.15, 0, -1], dR: [0.85, -0.45, 0.1], cR: [-1, -0.5, -0.1] };
 
 export const C50: Record<string, Coreo> = {
+  // ================================================================ limpar bando: o ataque em área do nível 4
+  // o ferro sai de trás do ombro e varre a frente inteira
+  "meia-lua": C(0.84, [
+    X(0.12, { h: -0.13, z: -0.05, q: [2, -18, 0], c: [4, -34, 0], o: [22, 4], R: [-0.6, 1.18, -0.02], b: [-0.86, 0.2, -0.46], e: E0, d: D0 }),
+    X(0.22, { h: -0.17, z: 0.14, q: [6, 4, 0], c: [10, 6, 0], o: [0, 6], R: [-0.08, 1.1, 0.6], b: [0.1, 0.02, 1], e: [0.2, 0.44, 12] }),
+    X(0.31, { h: -0.16, z: 0.14, q: [6, 18, 0], c: [8, 38, 0], o: [-20, 6], R: [0.44, 1.12, 0.34], b: [0.96, 0.06, 0.26], e: [0.2, 0.44, 12], w: "seco" }), seg(0.56),
+  ]),
+  // a arma sobe com as duas mãos e desce na vertical: a pancada é no chão
+  "queda-luz": C(0.96, [
+    X(0.2, { h: 0.04, z: -0.03, q: [-6, 0, 0], c: [-14, 0, 0], o: [0, -16], R: [-0.24, 1.72, 0.14], b: [0, 0.9, -0.42], ...ESC, e: E0, d: D0, w: "pausa" }),
+    X(0.36, { h: -0.34, z: 0.1, q: [18, 0, 0], c: [24, 0, 0], o: [0, 6], R: [-0.16, 0.62, 0.6], b: [0.04, -0.62, 0.78], ...ESC, e: [0.22, 0.42, 14], d: [-0.2, -0.3, -30], w: "seco" }), seg(0.64),
+  ]),
+  // o joelho vem até a cintura, e o pé desce com o corpo todo
+  pisao: C(0.92, [
+    X(0.2, { h: 0.05, x: 0.03, q: [-8, 0, -6], c: [-10, 0, 4], o: [0, 12], R: [-0.66, 1.2, 0.1], b: [-0.6, 0.6, 0.3], L: [0.62, 1.2, 0.12], e: [0.17, 0.34, -30], d: [-0.17, -0.12, -20], w: "pausa" }),
+    X(0.36, { h: -0.32, q: [16, 0, 0], c: [20, 0, 0], o: [0, 8], R: [-0.7, 0.86, 0.06], b: [-0.7, 0.2, 0.5], L: [0.66, 0.84, 0.08], e: [0.32, 0.36, 18], d: [-0.3, -0.26, -26], w: "seco" }), seg(0.62),
+  ]),
+  // uma volta inteira na ponta do pé, braços abertos
+  "danca-laminas": C(0.86, [
+    X(0.1, { h: -0.18, q: [6, -14, 0], c: [12, -26, 0], R: [0.22, 1.12, 0.24], b: [0.8, 0.3, 0.2], L: [-0.2, 1.24, 0.28], bL: [-0.8, 0.4, 0.1], e: E0, d: D0 }),
+    X(0.24, { giro: 150, h: -0.08, c: [2, 0, 0], R: [-0.7, 1.24, 0.1], b: [-0.96, 0.1, 0.2], L: [0.7, 1.08, 0.1], bL: [0.96, 0, 0.2] }),
+    X(0.44, { giro: 360, h: -0.2, q: [6, 10, 0], c: [10, 16, 0], R: [-0.62, 1.06, 0.3], b: [-0.8, 0, 0.6], L: [0.66, 1.2, 0.2], bL: [0.86, 0.2, 0.4], e: [0.24, 0.4, 14], d: D0, w: "seco" }), seg(0.62),
+  ]),
+  // as flechas entre os dedos, a corda até a orelha, o arco deitado
+  "tiro-leque": { ...ARCO.explosiva, dur: 0.94 },
+  // o cajado sobe, para, e a base bate uma vez só
+  badalada: C(0.96, [
+    X(0.2, { h: 0.03, q: [-3, 0, 0], c: [-8, 0, 0], o: [0, -20], R: [-0.3, 1.46, 0.3], b: [0, 1, 0.04], L: [0.42, 1.5, 0.3], pL: [0, 0.4, 1], dL: [0.2, 1, 0], e: E0, d: D0, w: "pausa" }),
+    X(0.36, { h: -0.12, q: [6, 0, 0], c: [10, 0, 0], o: [0, 4], R: [-0.3, 1.0, 0.36], b: [0, 1, 0.06], L: [0.5, 1.02, 0.3], pL: [0, -1, 0.2], dL: [0.3, 0, 1], w: "seco" }), seg(0.66),
+  ]),
+  // a mão corre as cordas de cima a baixo e se abre pro povo
+  "todos-juntos": C(1.0, [
+    X(0.18, { h: 0.03, q: [-3, -6, 0], c: [-10, -8, 0], o: [0, -10], ...COLO, R: [-0.02, 1.46, 0.36], cR: [-1, -0.2, 0], e: E0, d: D0 }),
+    X(0.36, { h: -0.12, q: [6, 6, 0], c: [12, 6, 0], o: [0, 4], ...COLO, R: [0.06, 0.94, 0.4], cR: [-1, -0.3, 0], w: "seco" }),
+    X(0.56, { h: 0.02, c: [-8, 0, 0], o: [0, -12], ...COLO, R: [-0.62, 1.5, 0.3], cR: [-1, -0.2, -0.2] }), seg(0.74),
+  ]),
+  // ================================================================ enfraquecer em área: o do nível 12
+  // bate o cabo no peito da armadura duas vezes e aponta o ferro em volta
+  "abrir-guarda": C(1.0, [
+    X(0.14, { h: -0.04, c: [6, -6, 0], R: [-0.12, 1.24, 0.3], b: [0.1, 1, 0.1], e: E0, d: D0, w: "seco" }), X(0.24, { c: [-2, -8, 0], R: [-0.24, 1.26, 0.44], b: [0.1, 1, 0.16] }), X(0.34, { c: [6, -6, 0], R: [-0.12, 1.24, 0.3], b: [0.1, 1, 0.1], w: "seco" }),
+    X(0.54, { h: -0.08, q: [4, 16, 0], c: [6, 24, 0], o: [-6, 0], R: [-0.34, 1.3, 0.56], b: [-0.3, 0.1, 0.95], w: "seco" }), seg(0.78),
+  ]),
+  // a palma aberta empurra o ar pra baixo, devagar
+  "peso-lei": C(1.04, [
+    X(0.2, { h: 0.02, q: [-2, 6, 0], c: [-6, 8, 0], o: [0, 2], L: [0.3, 1.64, 0.4], pL: [0, -0.6, 1], dL: [0, 1, 0.3], R: [-0.36, 0.94, 0.16], e: E0, d: D0, w: "pausa" }),
+    X(0.5, { h: -0.12, q: [6, 6, 0], c: [12, 6, 0], o: [0, 10], L: [0.3, 0.92, 0.52], pL: [0, -1, 0.1], dL: [0, 0, 1], w: "seco" }), seg(0.8),
+  ]),
+  // ajoelha, enfia os dedos na terra e puxa
+  "rede-cipo": C(1.06, [
+    X(0.22, { h: -0.44, z: 0.04, q: [22, 0, 0], c: [28, 6, 0], o: [0, 10], R: [-0.4, 0.84, 0.02], b: [-0.3, 0.6, -0.6], L: [0.16, 0.12, 0.46], pL: [0, -1, 0], dL: [0, -1, 0.3], e: [0.2, 0.42, 10], d: [-0.18, -0.36, -26], w: "seco" }),
+    X(0.44, { h: -0.4, c: [26, 2, 0], L: [0.16, 0.14, 0.46], pL: [0, -1, 0], dL: [0, -1, 0.3] }),
+    X(0.6, { h: -0.12, q: [2, 8, 0], c: [-4, 12, 0], o: [0, -4], L: [0.44, 1.34, 0.36], pL: [0, 0, -1], dL: [0, 1, 0.2], w: "seco" }), seg(0.82),
+  ]),
+  // os dedos fecham no ar e descem, como quem puxa uma cortina pesada
+  "peso-ar": C(1.06, [
+    X(0.22, { h: 0.03, q: [-4, 0, 0], c: [-10, 0, 0], o: [0, -14], R: [-0.4, 1.5, 0.2], b: [0, 1, 0], L: [0.46, 1.7, 0.24], pL: [0, 0, 1], dL: [0, 1, 0], e: E0, d: D0, w: "pausa" }),
+    X(0.52, { h: -0.16, q: [8, 0, 0], c: [14, 0, 0], o: [0, 8], R: [-0.4, 0.96, 0.28], b: [0, 1, 0.1], L: [0.4, 0.86, 0.4], pL: [0, -1, 0], dL: [0.2, -0.2, 1], w: "seco" }), seg(0.8),
+  ]),
+  // a mão sai do bolso e o pó corre em meia volta
+  "po-vidro": C(0.92, [
+    X(0.14, { h: -0.14, q: [6, -10, 0], c: [12, -18, 0], o: [10, 6], L: [0.18, 0.86, 0.14], pL: [0, 1, 0], dL: [0, -0.4, 1], R: [-0.36, 0.98, 0.16], b: [0.1, 0.6, 0.7], e: E0, d: D0 }),
+    X(0.28, { h: -0.08, q: [2, 4, 0], c: [2, 8, 0], L: [0.1, 1.3, 0.6], pL: [0, 1, 0], dL: [0, 0.2, 1] }),
+    X(0.4, { h: -0.08, q: [2, 16, 0], c: [2, 30, 0], o: [-14, 0], L: [0.68, 1.34, 0.22], pL: [0, 1, 0], dL: [1, 0.2, 0.2], w: "seco" }), seg(0.64),
+  ]),
+  // um dedo nos lábios
+  quietude: C(1.0, [
+    X(0.2, { h: -0.03, c: [4, 0, 0], o: [0, 8], L: [0.05, 1.52, 0.24], pL: [-1, 0, -0.1], dL: [0, 1, 0], R: [-0.32, 1.0, 0.24], b: [0, 1, 0], e: E0, d: D0, w: "pausa" }), X(0.46, { h: -0.03, c: [6, 0, 0], o: [0, 12], L: [0.05, 1.52, 0.24], pL: [-1, 0, -0.1], dL: [0, 1, 0] }),
+    X(0.62, { c: [-2, 6, 0], o: [0, 2], L: [0.5, 1.2, 0.42], pL: [0, -1, 0.2], dL: [0.4, 0, 1] }), seg(0.8),
+  ]),
+  // embala o instrumento como quem embala criança
+  "olho-pesado": C(1.3, [0, 1, 2].flatMap((i): Passo[] => { const s = i % 2 ? 1 : -1; return [
+    X(0.16 + i * 0.3, { h: -0.05, x: s * 0.03, q: [2, s * 4, s * 4], c: [8, s * 4, s * 5], o: [s * 6, 14], ...COLO, R: [0.02, 1.18, 0.37], cR: [-1, -0.3, 0], e: E0, d: D0 }),
+    X(0.31 + i * 0.3, { h: -0.07, c: [10, 0, 0], o: [0, 16], ...COLO, R: [0.04, 1.04, 0.38], cR: [-1, -0.3, 0] }),
+  ]; }).concat(seg(1.12))),
   // ================================================================ os de grupo, um por classe (nível 8)
   // atravessa o ferro na frente do corpo e o finca no chão: daqui ninguém passa
   "linha-frente": C(1.16, [
@@ -365,6 +439,6 @@ export const C50_ARMA: Partial<Record<WeaponId, Record<string, Coreo>>> = {
     X(0.32, { h: -0.2, R: [0.26, 1.2, 0.42], b: [0.95, 0.1, 0.2], L: [-0.26, 1.28, 0.38], bL: [-0.95, 0.1, 0.2], c: [18, 0, 0] }),
     seg(0.62, { e: [0.2, 0.54, 10], d: D0 }),
   ]) },
-  flute: de(["ultima-nota", "hino-muralha", "compasso", "corda-solta", "historia-pescador"], sopra),
-  crossbow: { ...de(["vento", "nevoa", "peconha"], canhota), abate: { ...BESTA.certeiro, dur: 1.1 }, rajada: repete(BESTA.auto1, 11, 0.35) },
+  flute: de(["todos-juntos", "olho-pesado", "ultima-nota", "hino-muralha", "compasso", "corda-solta", "historia-pescador"], sopra),
+  crossbow: { "tiro-leque": { ...BESTA.explosiva, dur: 0.94 }, ...de(["rede-cipo", "vento", "nevoa", "peconha"], canhota), abate: { ...BESTA.certeiro, dur: 1.1 }, rajada: repete(BESTA.auto1, 11, 0.35) },
 };

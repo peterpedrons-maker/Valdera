@@ -1,6 +1,7 @@
 import { ACCS, ENGRAVE, RARITY_W, accId, scrollId, tierOf, type Rarity } from "./data/extras";
 import { EQUIP_TPLS, ITEM_TPL, tpl } from "./data/items";
 import { CHANCE_LENDA, LENDAS, type Lenda } from "./data/fabrico";
+import { LISO, conjuntoDe } from "./data/conjuntos";
 import type { MonsterTpl } from "./data/monsters";
 import { DROP_PENALTY_DIFF } from "./progression";
 import { Rng } from "./rng";
@@ -36,9 +37,12 @@ export function modValue(stat: StatKey, grade: Grade, itemLevel: number, rng: Rn
   return PCT_STATS.has(stat) ? Math.max(0.5, Math.round(v * 10) / 10) : Math.max(1, Math.round(v));
 }
 
+// Cai mais equipamento do que caía (FARTURA vezes; o chefe, três peças em vez de duas), e o que veio a mais é quase todo comum e encantado: por monstro morto, o comum dobrou, o
+// encantado subiu 70%, o raro 30%, o heroico desceu 15% e o lendário ficou onde estava. Mexeu num número, refaça a conta do outro
+const FARTURA = 1.8;
 export function rollGrade(rng: Rng, boss = false): Grade {
-  if (boss) return rng.weighted({ encantado: 45, raro: 35, heroico: 16, lendario: 4 }) as Grade;
-  return rng.weighted({ comum: 60, encantado: 25, raro: 10, heroico: 4, lendario: 1 });
+  if (boss) return rng.weighted({ encantado: 163, raro: 90, heroico: 28.5, lendario: 8 }) as Grade;
+  return rng.weighted({ comum: 120, encantado: 42.5, raro: 13, heroico: 3.4, lendario: 1 });
 }
 
 export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false): ItemInstance {
@@ -62,6 +66,8 @@ function sorteia(slot: EquipSlot, tplId: string, grade: Grade, itemLevel: number
 // O sorteio sai do próprio item (uid), então dá sempre o mesmo resultado, mesmo que o personagem não chegue a ser salvo.
 export function completa(it: ItemInstance): boolean {
   const t = tpl(it.tpl), g = it.grade, n = g ? GRADE_BONUS[g][0] - (it.mods?.length ?? 0) : 0;
+  // peça feita antes de existir a maestria: ganha a dela, verde
+  if (it.por && !it.mae && t.slot) { let h = 7; for (const c of it.uid + it.tpl) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (it.mae = maestria(t.slot, t.level, 0, 0, new Rng(h >>> 0), "encantado")), completa(it), true; }
   if (n <= 0 || !t.slot || !["weapon", "armor", "shield"].includes(t.kind)) return false;
   let h = 2166136261;
   for (const c of it.uid + it.tpl) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -74,11 +80,28 @@ function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
   for (const q of l) if ((k -= w(q)) <= 0) return q;
   return l[l.length - 1];
 }
+// ------------------------------------------------------------------ maestria
+// Toda peça feita à mão traz a maestria de quem fez: um atributo a mais, por fora dos bônus da raridade da peça, com raridade própria. É o que o monstro não larga.
+// `folga`: níveis de ofício acima da receita. `capricho` (0 a 3): achados raros gastos na hora. Os dois melhoram a chance; a folga, também a força
+export const MAE_POOL: Partial<Record<EquipSlot, StatKey[]>> = {
+  weapon: ["atkPct", "atkPct", "critRate", "critDmg", "pen", "atkSpd"], offhand: ["hpMax", "def", "mres"], head: ["hpMax", "def", "mres"], chest: ["hpMax", "hpMax", "def", "mres"],
+  legs: ["hpMax", "def", "mres"], shoulders: ["atkPct", "critDmg", "hpMax"], hands: ["atkPct", "critRate", "atkSpd"], feet: ["moveSpd", "eva", "hpMax"],
+};
+export const CAPRICHO = [0, 1, 3, 6]; // achados raros que cada grau de capricho pede
+export const chanceMaestria = (folga: number, capricho: number) => {
+  const p = Math.min(30, Math.max(0, folga)) + capricho * 14, lendario = Math.round((0.5 + p * 0.06) * 10) / 10, heroico = Math.round(4 + p * 0.3), raro = Math.round(20 + p * 0.45);
+  return { encantado: Math.round((100 - lendario - heroico - raro) * 10) / 10, raro, heroico, lendario };
+};
+export const forcaMaestria = (folga: number) => 1.3 + 0.02 * Math.min(25, Math.max(0, folga)); // até 80% acima de um bônus comum da mesma raridade
+export function maestria(slot: EquipSlot, nivel: number, folga: number, capricho: number, rng: Rng, fixa?: Grade): NonNullable<ItemInstance["mae"]> {
+  const grade = fixa ?? (rng.weighted(chanceMaestria(folga, capricho)) as Grade), stat = rng.pick(MAE_POOL[slot] ?? (["hpMax"] as StatKey[])), v = modValue(stat, grade, nivel, rng) * forcaMaestria(folga);
+  return { stat, grade, value: PCT_STATS.has(stat) ? Math.round(v * 10) / 10 : Math.round(v) };
+}
 // Feito à mão: nunca sai comum, e já vem com um encaixe. `folga`: quantos níveis de ofício a mais do que a receita pede
 export const chanceObra = (folga: number) => ({ raro: Math.min(45, 15 + folga * 1.5), heroico: Math.min(10, 1 + folga * 0.45), dois: Math.min(50, 20 + folga * 1.5) });
-export function fabrica(tplId: string, folga: number, rng: Rng, uid: string, por: string): ItemInstance {
+export function fabrica(tplId: string, folga: number, rng: Rng, uid: string, por: string, capricho = 0): ItemInstance {
   const t = tpl(tplId), c = chanceObra(folga), x = rng.next() * 100, grade: Grade = x < c.heroico ? "heroico" : x < c.heroico + c.raro ? "raro" : "encantado";
-  return { uid, tpl: tplId, qty: 1, grade, mods: sorteia(t.slot!, tplId, grade, t.level, rng.int(...GRADE_BONUS[grade]), rng), sockets: rng.chance(c.dois / 100) ? 2 : 1, refine: 0, por };
+  return { uid, tpl: tplId, qty: 1, grade, mods: sorteia(t.slot!, tplId, grade, t.level, rng.int(...GRADE_BONUS[grade]), rng), sockets: rng.chance(c.dois / 100) ? 2 : 1, refine: 0, por, mae: maestria(t.slot!, t.level, folga, capricho, rng) };
 }
 // a lendária vem na forma de uma das armas da classe, adormecida
 export function lendaria(l: Lenda, cls: ClassId, rng: Rng, uid: string): ItemInstance {
@@ -121,13 +144,17 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
   if (lenda && rng.chance(CHANCE_LENDA)) out.push({ kind: "item", item: lendaria(lenda, cls, rng, uid()) });
   // acessórios e capas: cada fonte tem os seus, na versão certa
   for (const q of m.relics ?? []) if (rng.chance(q.p)) mat(accId(rng.pick(ACCS.filter((a) => a.from === q.from)).id, q.v), 1);
-  for (let k = 0; k < (m.boss ? (m.garimpo ? 3 : 2) : 1); k++) {
-    if (!rng.chance(d.equip * farto)) continue;
+  const pecas = d.equip * farto * FARTURA, quantas = m.boss ? (m.garimpo ? 4 : 3) : Math.floor(pecas) + (rng.chance(pecas % 1) ? 1 : 0);
+  for (let k = 0; k < quantas; k++) {
+    if (m.boss && !rng.chance(d.equip)) continue;
     const hi = rng.chance(0.05) ? mLevel + 5 : mLevel + 3;
     let cands = EQUIP_TPLS.filter((t) => t.level >= mLevel - (m.garimpo ? 10 : 5) && t.level <= hi);
-    // 70% das vezes, algo que a própria classe usa (os outros servem pra vender/trocar)
+    // o conjunto da casa: boa parte do que cai é dele, pra dar pra fechar as seis peças caçando no mesmo lugar
+    const casa = m.tesouro && m.tesouro[1] !== "-" ? m.tesouro[1] : conjuntoDe(mLevel), da = EQUIP_TPLS.filter((t) => (casa ? t.set === casa && t.level <= mLevel + 5 : t.level === LISO && !t.set && !t.fonte));
+    if (da.length && rng.chance(m.tesouro ? 0.55 : 0.4)) cands = da;
+    // 85% das vezes, algo que a própria classe usa (os outros servem pra vender/trocar)
     const mine = cands.filter((t) => !t.classes || t.classes.includes(cls));
-    if (mine.length && rng.chance(0.7)) cands = mine;
+    if (mine.length && rng.chance(0.85)) cands = mine;
     if (!cands.length) cands = EQUIP_TPLS.filter((t) => t.level <= hi).slice(-6);
     // peça de conjunto e arma de masmorra ou covil caem bem menos que o comum da faixa; no chefe, mais
     const t = pesado(cands, (q) => (m.tesouro && (q.set === m.tesouro[1] || (q.fonte && q.id.endsWith(`-${m.tesouro[0]}`))) ? (m.boss ? 5 : 1.6) * ((m.tesouro[0] === "cordoaria" && /bow/.test(q.weaponVisual?.type ?? "")) || (m.tesouro[0] === "castelo" && q.slot === "offhand") || (m.tesouro[0] === "ferrovale" && /greatsword|axe|mace|bell/.test(q.weaponVisual?.type ?? "")) ? 2.5 : 1) : q.set && q.level > 1 ? (m.boss ? 0.6 : 0.16) : q.fonte === "covil" ? (m.boss ? 0.4 : 0.05) : q.fonte ? (m.boss ? 0.6 : 0.12) : 1), rng);
