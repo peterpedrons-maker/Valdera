@@ -29,6 +29,15 @@ jogo pra todo mundo com Windows.
 6. **Passar no Linux não prova nada** sobre o Windows. Se um jogador contar que caiu, isso vem antes de qualquer outro trabalho: reproduzir no
    Windows, achar a causa, consertar e deixar um teste que pegue aquilo de novo.
 
+## REGRA: nunca reiniciar o servidor sem perguntar ao dono
+
+Vale sempre, mesmo que a mudança seja urgente e mesmo com a casa vazia (pedido dele, 29/12/2026).
+
+- **"Atualizar sozinho" fica desligado** no painel do PC dele. Publicar mudança de servidor não reinicia nada: só deixa a versão nova esperando. Quem troca é `atualiza`, e só depois do "pode".
+- **Pergunte dizendo** o que muda, quem está jogando agora e que são 1 minuto de aviso e uns 2 segundos fechado.
+- **Mudou `VERSAO` no protocolo**: pergunte **antes de publicar o site**. O jogo novo não entra no servidor velho, e ficaria todo mundo do lado de fora esperando a resposta.
+- Só desenho, texto de tela, som: não reinicia, pode publicar.
+
 ## Como o projeto é organizado
 
 As regras ficam em `src/sim/tiles.ts` (TypeScript puro, sem Three.js: ocupação de quadrados, A*, alvo e golpe automático, IA,
