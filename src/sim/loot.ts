@@ -75,7 +75,10 @@ export function completa(it: ItemInstance): boolean {
   it.mods = [...(it.mods ?? []), ...sorteia(t.slot, it.tpl, g!, t.level, n, new Rng(h >>> 0), it.mods)];
   return true;
 }
-const frasco = (n: number) => (n >= 42 ? "f" : n >= 28 ? "g" : n >= 10 ? "m" : "p"); // o tamanho do frasco acompanha o nível do monstro
+// Ouro que cai, no meio da faixa. Cresce mais que o nível porque o preço das peças também cresce: quando era só `3 + 2,2 × nível`, no 20 a venda de item já dava quase
+// cinco vezes o ouro caído, e no 50, nove. Junto com `precoVenda` pela metade, os dois ficam parecidos e o total por abate cai uns 20% (npm run itens mede)
+export const ouroDe = (n: number) => 3 + 2.6 * n * (1 + n / 20);
+const frasco = (n: number) => (n >= 42 ? "f" : n >= 28 ? "g" : n >= 18 ? "r" : n >= 10 ? "m" : "p"); // o tamanho do frasco acompanha o nível do monstro
 function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
   let k = rng.next() * l.reduce((s, q) => s + w(q), 0);
   for (const q of l) if ((k -= w(q)) <= 0) return q;
@@ -122,7 +125,7 @@ const PUXA = 0.3; // quantas vezes o sorteio vai pra uma peça atrasada, quando 
 export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1, falta: EquipSlot[] = [], daClasse = DA_CLASSE.grupo): Drop[] {
   const out: Drop[] = [];
   const d = m.drops;
-  if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round((3 + mLevel * 2.2) * rng.range(0.6, 1.5) * (m.boss ? 9 : 1)) });
+  if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round(ouroDe(mLevel) * rng.range(0.6, 1.5) * (m.boss ? 9 : 1)) });
   const penalty = mLevel - pLevel <= DROP_PENALTY_DIFF;
   if (penalty) return out;
   if (rng.chance(d.potHp)) out.push({ kind: "item", item: { uid: uid(), tpl: `pocao-vida-${frasco(mLevel)}`, qty: m.boss ? rng.int(4, 8) : rng.int(1, 2) } });

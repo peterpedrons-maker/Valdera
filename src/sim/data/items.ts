@@ -268,6 +268,8 @@ add({ id: "pocao-vida-p", name: "Poção de Vida Pequena", kind: "potion", level
 add({ id: "pocao-mana-p", name: "Poção de Mana Pequena", kind: "potion", level: 1, size: [1, 1], stack: 200, price: 4, heal: { mp: 70 }, desc: "Recupera 70 de MP." });
 add({ id: "pocao-vida-m", name: "Poção de Vida Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { hp: 420 }, desc: "Recupera 420 de HP." });
 add({ id: "pocao-mana-m", name: "Poção de Mana Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { mp: 180 }, desc: "Recupera 180 de MP." });
+add({ id: "pocao-vida-r", name: "Poção de Vida Reforçada", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 19, heal: { hp: 560 }, desc: "Recupera 560 de HP." });
+add({ id: "pocao-mana-r", name: "Poção de Mana Reforçada", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 19, heal: { mp: 250 }, desc: "Recupera 250 de MP." });
 add({ id: "pocao-vida-g", name: "Poção de Vida Grande", kind: "potion", level: 28, size: [1, 1], stack: 200, price: 28, heal: { hp: 700 }, desc: "Recupera 700 de HP." });
 add({ id: "pocao-mana-g", name: "Poção de Mana Grande", kind: "potion", level: 28, size: [1, 1], stack: 200, price: 28, heal: { mp: 320 }, desc: "Recupera 320 de MP." });
 add({ id: "pocao-vida-f", name: "Poção de Vida Forte", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 62, heal: { hp: 1050 }, desc: "Recupera 1.050 de HP." });
@@ -284,7 +286,7 @@ prato("caldo-g", "Caldo de Pirarucu", 1, 160, { hpMax: 14 }, "+14% de vida");
 prato("brasa-g", "Pirarucu na Brasa", 1, 185, { atk: 10 }, "+10% de ataque");
 prato("ensopado-g", "Ensopado da Serra", 1, 210, { def: 17 }, "+17% de defesa e resistência mágica");
 add({ id: "elixir-p", name: "Elixir de Campo", kind: "potion", level: 6, size: [1, 1], stack: 200, price: 9, heal: { hp: 170, mp: 75 }, desc: "Recupera 170 de HP e 75 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
-add({ id: "elixir-m", name: "Elixir do Breu", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 30, heal: { hp: 460, mp: 200 }, desc: "Recupera 460 de HP e 200 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
+add({ id: "elixir-m", name: "Elixir do Breu", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 30, heal: { hp: 600, mp: 260 }, desc: "Recupera 600 de HP e 260 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "elixir-g", name: "Elixir da Geada", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 130, heal: { hp: 1150, mp: 520 }, desc: "Recupera 1.150 de HP e 520 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "pedra-refino-baixo", name: "Pedra de Refino (Baixo)", kind: "material", level: 1, tier: "baixo", size: [1, 1], stack: 200, price: 6, desc: "Material de refino do Ferreiro, pra itens até o nível 20." });
 add({ id: "pedra-refino-medio", name: "Pedra de Refino (Médio)", kind: "material", level: 21, tier: "medio", size: [1, 1], stack: 200, price: 26, desc: "Material de refino do Ferreiro, pra itens do nível 21 ao 40." });

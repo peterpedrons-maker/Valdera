@@ -1118,7 +1118,10 @@ Dona Cinza, A Sede e Khaled: de 4 a 5 minutos sozinho.
 - **Conjunto pelo nível do inimigo**, não pelo mapa (`POR_NIVEL`, `conjuntos.ts`): 40% do equipamento de um monstro é do conjunto do nível dele, e na masmorra 55% é do dela. Viajante até o 6, equipamento liso de nível 10 do 7 ao 10,
   Lenhador 11 a 13, Batedor 14 a 16, Milícia 17 a 19, Caminhante 20 a 22, Carcereiro 23 a 25, Forasteiro 26 a 29, Vigia 30 a 33, Caçada 34 a 36, Desertor 37 a 41, Saqueador 42 a 46, Alcateia do 47 em diante. O mapa diz em cada ponto de caça.
 - **A peça atrasada vem primeiro:** 30% das vezes o sorteio vai pra um espaço vazio, ou com coisa de uns cinco níveis abaixo, de quem matou (`atrasadas`, `loot.ts`), e só com o que já dá pra vestir. No 20 com roupa de 10, uns 90 monstros trocam tudo.
-- **Vender:** equipamento comum vale 35% do preço e encantado 75%, pra fartura não virar chuva de ouro.
+- **Vender:** equipamento comum vale 18% do preço, encantado 38%, raro 110%, heroico 225% e lendário 450%. É a metade do que já foi: o ouro tem que vir da caça, não da loja.
+- **Ouro que cai** (`ouroDe`, em `src/sim/loot.ts`): `3 + 2,6 × nível × (1 + nível ÷ 20)` no meio da faixa. Cresce mais que o nível, igual ao preço das peças. Em todo nível, moeda e venda ficam parecidas (`npm run itens` mede).
+- **Comprar** (`LOJA`, em `src/sim/acoes.ts`): o de nível 1 é barato; dali em diante o preço acompanha o que se ganha. Poção custa de um terço a pouco mais de um inimigo, pedra e essência de dois a cinco, equipamento liso uns vinte.
+- **Poções de loja:** Pequena (1), Média (10), Reforçada (18), Grande (28) e Forte (42).
 - **Da sua classe:** sozinho, umas 6 em cada 10 peças (7 em 10 com roupa atrasada). Em grupo, cada monstro sorteia um dos que estão por perto, e a peça sai pensada pra ele umas 5 em 10 vezes: não importa quem deu o último golpe. O resto vem variado, pra trocar e vender (`DA_CLASSE`, `loot.ts`). **Em grupo**, com alguém por perto, a chance de cair item sobe 5% (`SORTE_GRUPO`).
 
 ### Tempo até o 100

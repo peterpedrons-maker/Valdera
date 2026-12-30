@@ -368,7 +368,7 @@ function steal(W: TileWorld, m: Mob, what: NonNullable<Fx["steal"]>) {
     const n = Math.min(d.gold, Math.round((6 + m.sim.level * 4) * W.rng.range(0.7, 1.3)));
     if (n > 0) (d.gold -= n), (m.stole = (m.stole ?? 0) + n), (got = `${n} de ouro. Derrube ${art(m)} pra pegar de volta`);
   } else if (what === "poção") {
-    const p = ["pocao-vida-f", "pocao-vida-g", "pocao-mana-f", "pocao-mana-g", "pocao-vida-m", "pocao-vida-p", "pocao-mana-m", "pocao-mana-p"].find((id) => W.ch.count(id));
+    const p = ["pocao-vida-f", "pocao-vida-g", "pocao-mana-f", "pocao-mana-g", "pocao-vida-r", "pocao-mana-r", "pocao-vida-m", "pocao-vida-p", "pocao-mana-m", "pocao-mana-p"].find((id) => W.ch.count(id));
     if (p) consume(d.inv, p, 1), (got = "uma poção sua");
   } else if (W.buffs.length) got = `a sua ${W.buffs.splice(W.rng.int(0, W.buffs.length - 1), 1)[0].name}`;
   if (!got) return;

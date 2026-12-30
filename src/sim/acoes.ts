@@ -21,10 +21,13 @@ import { deposit, moveGold, withdraw, type Vault } from "./vault";
 export interface Quem { ch: Character; W: TileWorld; cofre: Vault; rng: Rng; perto(npc: string): boolean; onde(): Mapa }
 export type Resposta = { ok: boolean; reason?: string } & Record<string, unknown>;
 const nao = (reason: string): Resposta => ({ ok: false, reason }), sim = (o: object = {}): Resposta => ({ ok: true, ...o }), LONGE = nao("Chegue mais perto.");
-export const precoCompra = (id: string, npc: string) => Math.ceil(ITEM_TPL[id].price * (ITEM_TPL[id].kind === "potion" ? 2 : 4) * (PEOPLE[npc]?.preco ?? 1));
-// equipamento comum e encantado vende por pouco: cai muito, e o ouro não pode vir daí. Poção, material e joia (sem raridade) valem o preço cheio
+// quantas vezes o preço do item a loja cobra. O de nível 1 fica barato pra quem começa; dali em diante acompanha o que se ganha caçando: poção sai por um terço a pouco mais de
+// um inimigo, pedra e essência por dois a cinco. Com o mesmo número pra tudo, do 20 em diante a loja era quase de graça (pedido dos jogadores)
+const LOJA = (id: string) => { const { kind, level: n } = ITEM_TPL[id]; return kind === "potion" ? 2 * (1 + (n - 1) / 14) : kind === "material" ? 4 * (n > 40 ? 5 : n > 20 ? 3 : 1) : n > 1 ? 6 : 4; };
+export const precoCompra = (id: string, npc: string) => Math.ceil(ITEM_TPL[id].price * LOJA(id) * (PEOPLE[npc]?.preco ?? 1));
+// peça vende por pouco: cai muito, e o ouro tem que vir da caça (`ouroDe`, em loot.ts), não da loja. Poção, material e joia (sem raridade) valem o preço cheio
 export const RECOMPRA = 12;
-export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.35, encantado: 0.75, raro: 2.2, heroico: 4.5, lendario: 9 }[it.grade])));
+export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.18, encantado: 0.38, raro: 1.1, heroico: 2.25, lendario: 4.5 }[it.grade])));
 export const premioDe = (q: Quest, cls: string) => (q.item?.[0].endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(q.item![0].slice(0, -1)) && e.classes?.includes(cls as never))!.id : q.item?.[0]); // "*": a versão da classe
 export const vendeMontaria = (npc: string) => npc === "rui" || !!PEOPLE[npc]?.viagem?.some((v) => v.voo);
 const txt = (v: unknown): v is string => typeof v === "string" && v.length < 80, num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v), int = (v: unknown, a: number, b: number): v is number => num(v) && Number.isInteger(v) && v >= a && v <= b;

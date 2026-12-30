@@ -4,7 +4,9 @@ import { PASSA_PERDE, REFINE_MAX, REFINE_PISO, bencaosPra, chanceRefino, custoPa
 import { EQUIP_TPLS, ITEM_TPL, tpl } from "../src/sim/data/items";
 import { conjuntoDe } from "../src/sim/data/conjuntos";
 import { MONSTERS } from "../src/sim/data/monsters";
-import { precoVenda } from "../src/sim/acoes";
+import { ZONAS } from "../src/sim/data/lugares";
+import { precoCompra, precoVenda } from "../src/sim/acoes";
+import { PEOPLE } from "../src/sim/data/people";
 import { DA_CLASSE, atrasadas, chanceMaestria, completa, fabrica, makeEquip, modValue, rollDrops, rollGrade } from "../src/sim/loot";
 import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
@@ -124,5 +126,16 @@ ok("quem ficou pra trás se veste: no 20 com roupa de 10, umas dezenas de abates
   let venda = 0, velha = 0, moeda = 0; const V: Record<string, number> = { comum: 1, encantado: 1.6, raro: 2.6, heroico: 4.5, lendario: 9 }, W: Record<string, number> = { comum: 3.4, encantado: 2.8, raro: 1.6, heroico: 0.85, lendario: 1 };
   for (let i = 0; i < 60000; i++) for (const d of rollDrops(m, 20, 20, "ladino", r, () => "u")) d.kind === "gold" ? (moeda += d.amount) : d.item.grade && tpl(d.item.tpl).kind !== "acc" && ((venda += precoVenda(d.item)), (velha += (tpl(d.item.tpl).price * V[d.item.grade]) / W[d.item.grade])); console.log(`  por abate no 20: ${(moeda / 60000).toFixed(0)} em moeda, ${(venda / 60000).toFixed(0)} vendendo as peças (antes ${(velha / 60000).toFixed(0)})`); assert.ok(venda / velha < 1.35, `vender rende ${venda / velha} vezes`);
   assert.equal(precoVenda({ uid: "a", tpl: "pocao-vida-m", qty: 1 }), Math.round(tpl("pocao-vida-m").price), "poção não perde preço");
+});
+ok("economia: o ouro da caça vale tanto quanto vender o que cai, em todo nível, e a loja acompanha o que se ganha", () => {
+  const r = new Rng(31), por: [number, number, number][] = [];
+  for (const L of [12, 20, 30, 40, 48]) {
+    const ms = Object.values(ZONAS).flat().map((z) => MONSTERS[z.monster]).filter((q) => q && !q.boss && !q.rare && q.levels[0] <= L && q.levels[1] >= L - 2); assert.ok(ms.length, `ninguém no ${L}`); let moeda = 0, venda = 0; const N = 30000;
+    for (let i = 0; i < N; i++) for (const d of rollDrops(ms[i % ms.length], L, L, "mago", r, () => "u")) d.kind === "gold" ? (moeda += d.amount) : d.item.grade && tpl(d.item.tpl).kind !== "acc" && (venda += precoVenda(d.item));
+    moeda /= N, venda /= N, por.push([L, moeda, venda]); assert.ok(moeda / venda > 0.6 && moeda / venda < 2, `nível ${L}: ${moeda.toFixed(0)} em moeda, ${venda.toFixed(0)} vendendo`);
+    const pot = precoCompra(`pocao-vida-${L >= 42 ? "f" : L >= 28 ? "g" : L >= 18 ? "r" : "m"}`, "berta") / (moeda + venda); assert.ok(pot > 0.25 && pot < 1.4, `nível ${L}: poção custa ${pot.toFixed(2)} abates`);
+  }
+  console.log("  por abate (moeda + venda):", por.map(([L, a, b]) => `${L}: ${a.toFixed(0)} + ${b.toFixed(0)}`).join(", "));
+  for (const p of Object.values(PEOPLE)) for (const id of p.sells ?? []) assert.ok(precoCompra(id, "berta") * (p.preco ?? 1) > precoVenda({ uid: "a", tpl: id, qty: 1 }), `${id}: compra barato e vende caro`);
 });
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);
