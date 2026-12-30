@@ -74,7 +74,10 @@ export class Banco {
   // apagar guarda a linha (dá pra devolver a quem se arrepender) e solta o nome
   apagaBoneco(id: string, conta: string) { return this.db.prepare("UPDATE bonecos SET apagado = ?, chave = chave || ':' || id WHERE id = ? AND conta = ? AND apagado IS NULL").run(Date.now(), id, conta).changes === 1; }
   salva(id: string, rev: number, d: CharacterData) { this.db.prepare("UPDATE bonecos SET cls = ?, nv = ?, rev = ?, dados = ? WHERE id = ?").run(d.cls, d.level, rev, JSON.stringify(d), id); }
-  social(): Guardado | null { const q = this.db.prepare("SELECT dados FROM mundo WHERE nome = 'social'").get() as { dados: string } | undefined; return q ? (JSON.parse(q.dados) as Guardado) : null; }
-  salvaSocial(g: Guardado) { this.db.prepare("INSERT INTO mundo (nome, dados) VALUES ('social', ?) ON CONFLICT(nome) DO UPDATE SET dados = excluded.dados").run(JSON.stringify(g)); }
+  // o leilão mora numa linha só dele: voltar pra uma versão antiga do servidor, que não o conhece, não apaga o que está anunciado
+  private mundo(nome: string) { return (this.db.prepare("SELECT dados FROM mundo WHERE nome = ?").get(nome) as { dados: string } | undefined)?.dados; }
+  private poeMundo(nome: string, dados: string) { this.db.prepare("INSERT INTO mundo (nome, dados) VALUES (?, ?) ON CONFLICT(nome) DO UPDATE SET dados = excluded.dados").run(nome, dados); }
+  social(): Guardado | null { const q = this.mundo("social"), l = this.mundo("leilao"); return q || l ? { contas: [], guildas: [], seq: 1, ...(q ? (JSON.parse(q) as Guardado) : {}), leilao: l ? JSON.parse(l) : undefined } : null; }
+  salvaSocial({ leilao, ...g }: Guardado) { this.poeMundo("social", JSON.stringify(g)); if (leilao) this.poeMundo("leilao", JSON.stringify(leilao)); }
   fecha() { this.db.close(); }
 }

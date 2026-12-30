@@ -2,6 +2,7 @@ import type { Rng } from "./rng";
 import type { MonsterSim } from "./monsterAI";
 import type { Fx } from "./data/monsters";
 import type { Mob, TileWorld } from "./tiles";
+import type { Mapa } from "./data/passagens";
 
 // GENTE CONTRA GENTE (PVP.md). Toda habilidade do jogo mira num monstro. Aqui cada jogador ganha um VULTO: um "monstro" que é ele mesmo, lido ao vivo (lugar,
 // vida, defesa), e que só aparece como alvo pra quem é rival dele. Assim as oito classes lutam entre si com as mesmas habilidades, sem uma segunda versão de
@@ -16,6 +17,15 @@ export const PVP = {
   raio: 22, // saiu daqui, perdeu
   chama: 12, // a que distância se pode chamar pra um duelo
   fica: 0.3, // com quanto da vida quem perdeu continua de pé
+};
+// ------------------------------------------------------------------ a regra de cada mapa (PVP.md, "Mapas"). Quem chega vê na hora, e o selo fica na tela.
+// Hoje tudo é seguro. Quando as facções entrarem, é só trocar aqui: a placa, o selo, a cor no mapa e o som já existem pros três casos.
+export type RegraPvp = "seguro" | "disputado" | "aberto";
+export const REGRA_MAPA: Record<Mapa, RegraPvp> = { vale: "seguro", estrada: "seguro", morro: "seguro", baixada: "seguro", breu: "seguro", brejo: "seguro", altamonte: "seguro", ferrovale: "seguro", floresta: "seguro", salinas: "seguro", passo: "seguro", garganta: "seguro" };
+export const REGRA_TEXTO: Record<RegraPvp, { nome: string; diz: string; cor: string }> = {
+  seguro: { nome: "Área segura", diz: "Ninguém pode atacar você aqui. Só duelo, se os dois quiserem.", cor: "#8fe07a" },
+  disputado: { nome: "Território disputado", diz: "A facção inimiga pode atacar você a qualquer hora.", cor: "#ffb03a" },
+  aberto: { nome: "PvP aberto", diz: "Qualquer jogador pode atacar você, menos o seu grupo e a sua guilda.", cor: "#ff4a3a" },
 };
 export interface Duelo { a: TileWorld; b: TileWorld; x: number; z: number; conta: number; t: number }
 export const rivalDe = (W: TileWorld): TileWorld | null => (W.duelo ? (W.duelo.a === W ? W.duelo.b : W.duelo.a) : null);

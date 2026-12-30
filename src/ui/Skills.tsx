@@ -164,7 +164,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
                       <div>
                         <b>{TRAIN_NAME[id]} <em>{lv}</em></b>
                         <i style={{ "--k": k / need } as CSSProperties}><u /></i>
-                        <small>{id === c.weaponTrain && <span className="held">Na mão · </span>}{id === "escudo" ? "Sobe quando você bloqueia" : `${k.toLocaleString("pt-BR")} de ${need.toLocaleString("pt-BR")} golpes`}</small>
+                        <small>{id === c.weaponTrain && <span className="held">Na mão · </span>}{id === "escudo" ? "Sobe quando você bloqueia" : `${Math.floor(k).toLocaleString("pt-BR")} de ${need.toLocaleString("pt-BR")} golpes`}</small>
                         {id !== "escudo" && <small className="good">+{(lv * TRAIN_DMG).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de dano, +{Math.round(lv * TRAIN_ACC)} de precisão{trainSpeed(lv) ? `, +${trainSpeed(lv)}% de velocidade` : ""}</small>}
                         {id === "escudo" && <small className="good">+{(lv * 0.1).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de chance de bloquear</small>}
                       </div>
@@ -172,7 +172,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
                   );
                 })}
               </ul>
-              <p className="dim">Cada arma tem o seu treino, que sobe a cada golpe que acerta. Monstro fraco só ensina até certo ponto: o nível dele mais 25.</p>
+              <p className="dim">Cada arma tem o seu treino. Sobe a cada golpe que acerta, e as habilidades também contam. Monstro fraco só ensina até certo ponto: o nível dele mais 25.</p>
             </section>
             <section>
               <h4>Passivas</h4>

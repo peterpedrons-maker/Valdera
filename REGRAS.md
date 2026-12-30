@@ -148,8 +148,10 @@ ponto, fecha. A peça que ficar sem o requisito para de contar, sem sair do corp
 
 ## 4. Treino
 
-Cada tipo de arma tem o seu treino, de 1 a 100. Cada golpe que acerta conta 1, automático ou
-habilidade.
+Cada tipo de arma tem o seu treino, de 1 a 100. Cada golpe automático que acerta conta 1, e cada habilidade que acerta também
+(uma área conta uma vez, não importa quantos pega). **No Mago a habilidade conta 2,5**, porque ele quase não bate com o cajado; no **Clérigo**
+e no **Bardo**, 2, porque metade da luta deles é cuidar dos outros. Medido em 5 minutos de luta: Guerreiro 72 a 79 por minuto, e o Mago
+só de habilidade, uns 83 a 94 com mana sobrando (conta feita sobre 100 a 113 medidos com peso 3; antes, uns 35).
 
 - **Por nível de treino:** +0,3% de dano e +0,5 de acerto com aquela arma.
 - **A cada 10 níveis:** +2% de velocidade de ataque, até +20%.
@@ -1251,6 +1253,10 @@ Golpe forte sempre avisa no chão antes. Quem fica pode levar, além do dano:
 - Ataque dos monstros: `10 + 3,6 L + 0,1 L²`, mais `0,2 × (L − 20)²` depois do nível 20, vezes a espécie.
 
 ## 12. Itens, refino e gravação
+
+Quem reforça é o **Brás**, na praça de Tresvias, e só ele: põe a peça na bigorna, as pedras e o que for ajudar, vê o preço e bate. A janela diz o risco em
+palavras ("quase sempre dá certo", "coisa de lenda") e pra quanto volta se falhar; a porcentagem não aparece, por escolha. O Nilo ficou com arma, ferramenta e ofício.
++10 ou mais é anunciado pra todo mundo que está no jogo; +13 ou mais, no meio da tela.
 
 As decisões vêm do documento antigo; aqui estão os números que valem no jogo. Existem os tiers **Baixo**
 (itens até o nível 20) **Médio** (21 a 40) e **Alto** (41 a 60), cada um com os próprios materiais, e as versões **+0 a +2** dos acessórios.

@@ -205,5 +205,11 @@ for (const [i, [chao, lv]] of casos.entries()) if (!so.length || so.includes(i %
   const { A, l } = monta("forte-1", 50, Array.from({ length: 60 }, (_, i) => CLS[i % 8]), false); const al = A.mobs.slice(); l.forEach((j, i) => (perto(j.W, al[i % al.length]), j.W.attack(al[i % al.length])));
   const t0 = performance.now(); for (let i = 0; i < 100; i++) A.passa(DT); const ms = (performance.now() - t0) / 100; ok("sessenta lutando cabem no tempo do servidor", () => assert.ok(ms < 25, `${ms.toFixed(1)} ms por passo`)); console.log(`60 lutando juntos: ${ms.toFixed(1)} ms por passo (o passo tem 50)`);
 }
+ok("habilidade também treina a arma: 1 em todo mundo, 2,5 no Mago, 2 no Clérigo e no Bardo", () => {
+  for (const [cls, vale] of [["guerreiro", 1], ["ladino", 1], ["mago", 2.5], ["clerigo", 2], ["bardo", 2]] as const) for (const auto of [true, false]) {
+    const ch = new Character(fighter(cls, 30, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(4), [{ monster: "urso", x: 12, z: 12, radius: 2, groups: 1, groupSize: [1, 1], respawn: 9999, levels: [40, 40] }] as never, [0, 0], V(), V, () => false, A), m = A.mobs[0];
+    ch.d.train[ch.weaponTrain] = [20, 0], (m.sim.hp = m.sim.stats.hpMax = 1e8); (W as unknown as { hitMob(m: unknown, p: number, o: object): void }).hitMob(m, 1, { sure: true, act: { done: false }, ...(auto ? { auto: true } : { skill: true }) }); assert.equal(ch.d.train[ch.weaponTrain][1], auto ? 1 : vale, `${cls} ${auto ? "automático" : "habilidade"}`);
+  }
+});
 console.log(`Luta com vários: ${n} provas passaram. ${mortos} abates, ${chefes} chefes, ${quedas} quedas, fúrias vistas: ${[...furias].join(", ")}.`);
 void cheb;

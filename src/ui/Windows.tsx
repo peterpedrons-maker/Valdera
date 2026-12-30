@@ -1,5 +1,7 @@
 import { linkaItem } from "./citar";
-import { lendaDe } from "@/sim/craft";
+import { lendaDe, refinable } from "@/sim/craft";
+import { naBigorna } from "./Craft";
+import { noBalcao } from "./Leilao";
 import { Ritmo } from "@/game/doll";
 import { DESPERTAR_MAX } from "@/sim/data/fabrico";
 import { CONJUNTO, degraus } from "@/sim/data/conjuntos";
@@ -91,7 +93,7 @@ const HINT: Record<string, string> = { bag: "Botão direito: usar ou vestir", lo
 const itemTip = (p: P, it: ItemInstance, from: From) => () => (
   <>
     <ItemInfo {...p} it={it} from={from} />
-    <p className="hint">{from === "bag" && p.hud.social.troca ? "Botão direito: pôr na troca" : from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : HINT[from] ?? HINT.eq}</p>
+    <p className="hint">{from === "bag" && p.hud.social.troca ? "Botão direito: pôr na troca" : from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.service === "refino" && refinable(it) ? "Botão direito: pôr na bigorna" : from === "bag" && p.hud.talk?.service === "leilao" ? "Botão direito: pôr à venda" : from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : HINT[from] ?? HINT.eq}</p>
   </>
 );
 
@@ -103,7 +105,7 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
     for (let x = 0; x < INV_W; x++) {
       const it = inv.find((e) => e.x === x && e.y === y)?.item;
       const off = !!it && !!tpl(it.tpl).slot && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
-      cells.push(<Slot key={`${x},${y}`} it={it} drop={`bag:${x},${y}`} off={off || drag?.it.uid === it?.uid} onDown={it && start(it, "bag")} onUse={it && (() => game.use(it.uid))} tipNode={it && itemTip({ game, hud }, it, "bag")} />);
+      cells.push(<Slot key={`${x},${y}`} it={it} drop={`bag:${x},${y}`} off={off || drag?.it.uid === it?.uid} onDown={it && start(it, "bag")} onUse={it && (() => (hud.talk?.service === "refino" && naBigorna.poe && refinable(it) ? naBigorna.poe(it.uid) : hud.talk?.service === "leilao" ? noBalcao.poe?.(it.uid) : game.use(it.uid)))} tipNode={it && itemTip({ game, hud }, it, "bag")} />);
     }
   return (
     <>

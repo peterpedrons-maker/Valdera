@@ -29,7 +29,7 @@ export interface Ficha {
   equip: Partial<Record<EquipSlot, ItemInstance>>;
 }
 // o que é do jogador e a Central mexe por ele: numa troca, os dois lados mudam juntos ou não muda nada
-export interface Bolsa { d: { gold: number; inv: InvEntry[]; equip?: Partial<Record<EquipSlot, ItemInstance>>; cofre?: { inv: InvEntry[] } }; uid(): string }
+export interface Bolsa { d: { gold: number; inv: InvEntry[]; rec?: Record<string, number>; equip?: Partial<Record<EquipSlot, ItemInstance>>; cofre?: { inv: InvEntry[] } }; uid(): string }
 
 export interface Convite { id: number; tipo: "grupo" | "guilda" | "amigo" | "troca" | "pedido" | "duelo"; de: string; nome: string; texto: string; ate: number; total: number; guilda?: string }
 export interface Membro { id: string; cargo: Cargo; doou: number; entrou: number; pct: number }
@@ -39,6 +39,10 @@ export interface Anuncio { id: number; dono: string; alvo: string; nota: string;
 export interface Lado { ouro: number; itens: ItemInstance[]; travou: boolean; confirmou: boolean }
 export interface Troca { id: number; a: string; b: string; lados: Record<string, Lado>; mexeu: number }
 export interface Banca { dono: string; nome: string; itens: { item: ItemInstance; preco: number }[]; vendeu: number; livro: string[] }
+// LEILÃO: a coisa sai da mochila e fica com o leiloeiro, de dono ausente ou não. `preco`: o de cada um. `rec`: recurso do saco, que não é item de mochila
+export interface Lote { id: number; dono: string; nome: string; item?: ItemInstance; rec?: string; qtd: number; preco: number; ate: number }
+export interface Gaveta { ouro: number; itens: ItemInstance[]; rec: Record<string, number>; livro: string[] } // o que o leiloeiro guarda pra você: venda, sobra, anúncio que venceu
+export interface Pregao { rev: number; lotes: Lote[]; gaveta: Gaveta }
 export interface Sorteio { id: number; item: ItemInstance; ate: number; total: number; votos: Record<string, "quer" | "passa">; entre: string[] }
 
 export type Pedido =
@@ -53,12 +57,14 @@ export type Pedido =
   | { t: "duelo.pede"; id: string } | { t: "duelo.desiste" }
   | { t: "troca.pede"; id: string } | { t: "troca.poe"; uid: string; qtd?: number } | { t: "troca.tira"; uid: string } | { t: "troca.ouro"; n: number } | { t: "troca.trava" } | { t: "troca.confirma" } | { t: "troca.cancela" }
   | { t: "barraca.abre"; nome: string; itens: { uid: string; preco: number }[] } | { t: "barraca.fecha" } | { t: "barraca.compra"; dono: string; uid: string; qtd: number }
+  | { t: "leilao.ve"; rev: number } | { t: "leilao.poe"; uid?: string; rec?: string; qtd: number; preco: number; horas: number } | { t: "leilao.compra"; id: number; qtd: number; preco: number } | { t: "leilao.tira"; id: number } | { t: "leilao.saca" }
   | { t: "sorteio"; id: number; quer: boolean }
   | { t: "fala"; canal: Canal; texto: string; para?: string; itens?: string[] }; // itens: os uids do que se está mostrando
 
 export type Aviso =
   | { t: "texto"; canal: Canal; de?: string; nome?: string; texto: string; meu?: boolean; para?: string; itens?: ItemInstance[]; grande?: boolean } // grande: anúncio do dono do servidor, no meio da tela
   | { t: "erro"; texto: string }
+  | { t: "leilao"; p: Pregao }
   | { t: "bolsa" } // o ouro ou a mochila mudaram
   | { t: "toque"; som: "convite" | "entrou" | "saiu" | "moeda" | "fecha" | "dado" | "carta" };
 

@@ -29,7 +29,7 @@ export interface Quest {
   wait: string;
   thanks: string;
 }
-export type Service = "refino" | "gravacao" | "armazem";
+export type Service = "refino" | "gravacao" | "armazem" | "leilao";
 export interface Viagem {
   to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta";
   nome: string;
@@ -63,12 +63,18 @@ export const PEOPLE: Record<string, Person> = {
     quest: { id: "ratos", title: "Farinha com dente", monster: "ratazana", n: 8, nv: 3, xp: 88, gold: 35, item: ["pocao-vida-p", 8], ask: "Chegou agora? Tenho serviço bom pra começar. Os ratos tomaram o porão da casa velha dos Palheiros: saia pelo norte e pegue a primeira trilha a leste, até a casa caída. O alçapão está aberto. Oito a menos, e a minha farinha para de sumir. Um por vez, sem pressa.", wait: "Ouvi roer a noite inteira. Eram eles ou o Quirino.", thanks: "Oito! Eu contava três. Tome: a Berta faz, e eu troco por pão." },
   },
   nilo: {
-    hello: "Compro o que você não usa e refino o que presta. Quer trabalhar no mato? Picareta, machadinha e foice, faço todas. Com o metal na mão, faço arma e armadura também.",
-    service: "refino",
+    hello: "Compro o que você não usa. Quer trabalhar no mato? Picareta, machadinha e foice, faço todas. Com o metal na mão, faço arma e armadura também. Reforçar é com o Brás, na praça.",
     oficina: "forja",
-    sells: ["pedra-refino-baixo", "pedra-refino-medio", "pedra-refino-alto", "montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "daikatana-enferrujado", "maca-enferrujado", "besta-enferrujado", "machados-enferrujado", "varinha-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "daikatana-bronze", "maca-bronze", "besta-bronze", "machados-bronze", "varinha-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
+    sells: ["montante-enferrujado", "espada-enferrujado", "escudo-enferrujado", "arco-enferrujado", "machado-enferrujado", "cajado-enferrujado", "daikatana-enferrujado", "maca-enferrujado", "besta-enferrujado", "machados-enferrujado", "varinha-enferrujado", "head-enferrujado", "legs-enferrujado", "hands-enferrujado", "shoulders-enferrujado", "montante-bronze", "espada-bronze", "escudo-bronze", "arco-bronze", "machado-bronze", "cajado-bronze", "daikatana-bronze", "maca-bronze", "besta-bronze", "machados-bronze", "varinha-bronze", "head-bronze", "chest-bronze", "legs-bronze", "feet-bronze", ...["couro10", "pele10", "tecido10"].flatMap((k) => ["head", "chest", "legs", "feet"].map((s) => `${s}-${k}`))],
     buys: true,
   },
+  // só reforça: quem faz peça e ferramenta é o Nilo
+  bras: {
+    hello: "Ponha a peça na bigorna. Até o cinco é martelo; do dez pra cima é reza. Quando ela acende, a cidade inteira vê.",
+    service: "refino",
+    sells: ["pedra-refino-baixo", "pedra-refino-medio", "pedra-refino-alto"],
+  },
+  valeria: { hello: "Deixe comigo e vá viver a sua vida: eu vendo mesmo com você fora. Quem quer comprar olha, paga e leva.", service: "leilao" },
   iolanda: {
     hello: "Pode olhar de perto. Anel bom muda uma luta inteira.",
     sells: ["anel-combatente", "anel-arcano", "anel-muralha", "anel-critico", "anel-mira", "colar-vida", "colar-fonte", "brinco-sabio", "brinco-raposa", "bracelete-furia", "bracelete-pedra", "capa-guardiao", "capa-andarilho", "capa-arcanista"],
@@ -224,7 +230,7 @@ export const PEOPLE: Record<string, Person> = {
     ],
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e refino, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e reforço, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "estrada", nome: "Légua Sete", cost: 45, chega: LEGUA_V, visto: "legua7" }, { to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   // ---- Meia Encosta: vilarejo do Morro
   hilario: {

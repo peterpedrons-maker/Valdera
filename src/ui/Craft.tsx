@@ -1,9 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { COR_REFORCO } from "@/game/reforco-cor";
+import { Leilao } from "./Leilao";
 import { sfx } from "@/game/audio";
 import { quanto, nomeDe } from "@/sim/coleta";
 import { DESPERTAR, DESPERTAR_BASE, DESPERTAR_MAX, LENDAS } from "@/sim/data/fabrico";
 import { RECURSO } from "@/sim/data/oficios";
-import { ESS_MAX, PASSA_PERDE, REFINE_MAX, REFINE_PISO, bencaosPra, chanceRefino, custoPassa, reliquiaDe, impedeDespertar, impedePassar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
+import { ESS_MAX, PASSA_PERDE, REFINE_MAX, bencaosPra, chanceRefino, custoPassa, reliquiaDe, impedeDespertar, impedePassar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
 import { SCROLL_NAME, scrollId, tierOf } from "@/sim/data/extras";
 import { ITEM_TPL, iconOf, tpl } from "@/sim/data/items";
 import { PCT_STATS, STAT_NAMES, engraveValue, itemStats } from "@/sim/stats";
@@ -54,37 +56,70 @@ function useResult() {
   return [r && <p key={r.k} className={`result ${r.ok ? "good" : "bad"}`} role="status">{r.text}</p>, put] as const;
 }
 
-// ------------------------------------------------------------------ refino
-export function Forge({ game, hud }: P) {
-  const [uid, setUid] = useState<string | null>(null), [bless, setBless] = useState(false), [precise, setPrecise] = useState(false), [oil, setOil] = useState(false), [res, put] = useResult();
-  const items = list(game, refinable), it = items.find((q) => q.uid === uid) ?? items[0] ?? null;
-  if (!it) return <Picker game={game} hud={hud} items={items} sel={null} pick={setUid} none="Você não tem nada que dê pra refinar." />;
-  const r = it.refine ?? 0, c = refineCost(it), max = r >= REFINE_MAX, t = tierOf(tpl(it.tpl).level), B = `bencao-${t}`, X = `precisao-${t}`, O = `oleo-tempera-${t}`;
-  const cada = bencaosPra(r), nb = quanto(game.ch, B), nx = quanto(game.ch, X), no = quanto(game.ch, O), useO = oil && no > 0, useB = bless && cada > 0 && nb >= cada, useX = precise && nx > 0, chance = chanceRefino(r, { precise: useX, oil: useO }), diz = `${(Math.round(chance * 10) / 10).toLocaleString("pt-BR")}%`, to = fallTo(r), alto = r >= REFINE_PISO;
-  const now = itemStats(it), next = itemStats({ ...it, refine: r + 1 }), up = (Object.keys(tpl(it.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now[k]);
+// ------------------------------------------------------------------ reforço: a bigorna
+// Um lugar pra peça, um pra cada material, o preço e o martelo. A peça vem arrastada da mochila (ou do corpo), com o botão direito ou tocando na lista.
+export const naBigorna: { poe: ((uid: string) => void) | null } = { poe: null };
+// o risco em palavras: número nenhum, só o que esperar
+const RISCO: [number, string, string][] = [[100, "Não falha", "seguro"], [75, "Quase sempre dá certo", "seguro"], [40, "Pode falhar", "meio"], [15, "Falha mais do que acerta", "risco"], [5, "Muito difícil", "risco"], [0, "Coisa de lenda", "lenda"]];
+const NIVEIS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+function Casa({ id, nome, tem, pede, on, pega, obriga }: { id: string; nome: string; tem: number; pede: number; on: boolean; pega?: () => void; obriga?: boolean }) {
+  const falta = tem < pede;
   return (
-    <div className="craft">
-      <Picker game={game} hud={hud} items={items} sel={it} pick={setUid} none="" />
-      <div className="bench">
-        <h4>{itemName(it)}</h4>
-        {max ? <p>Este item chegou ao máximo. Não há ferreiro no vale que faça melhor.</p> : (
-          <>
-            <div className="odds">
-              <b>+{r}</b>
-              <div className="meter" role="img" aria-label={`${diz} de chance`}><i style={{ transform: `scaleX(${chance / 100})` }} /><span>{diz} de chance</span></div>
-              <b>+{r + 1}</b>
-            </div>
-            <ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now[k]!)} <em>▸ {Math.round(next[k]!)}</em></span></li>)}</ul>
-            <p className={cada && !useB ? "risk" : "dim"}>{useB ? `Se falhar, continua +${r}.` : !cada ? "Se falhar, só o material se perde." : `Se falhar, volta para +${to}.`}</p>
-            {nb > 0 && cada > 0 && <Check on={useB} onChange={() => nb >= cada && setBless(!useB)}>Usar {cada > 1 ? `${cada} Bênçãos` : "Bênção"} <small>tem {nb}</small></Check>}
-            {nx > 0 && <Check on={useX} onChange={() => setPrecise(!useX)}>Usar Precisão, {alto ? "chance × 1,3" : "+10%"} <small>tem {nx}</small></Check>}
-            {no > 0 && <Check on={useO} onChange={() => setOil(!useO)}>Usar Óleo de Têmpera, {alto ? "chance × 1,1" : "+3%"} <small>tem {no}</small></Check>}
-            <div className="cost"><Have game={game} id={stoneOf(it)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
-            <Btn main disabled={hud.gold < c.gold || quanto(game.ch, stoneOf(it)) < c.stones} onClick={() => game.refine(it.uid, useB, useX, useO, put)}>Refinar</Btn>
-          </>
-        )}
-        {res}
+    <button type="button" className={`casa${on ? " on" : ""}${falta ? " falta" : ""}`} aria-pressed={obriga ? undefined : on} disabled={obriga || falta} onClick={pega} aria-label={`${nome}: ${obriga ? `pede ${pede}, você tem ${tem}` : falta ? "você não tem" : on ? "em uso" : "não está em uso"}`} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p><p className="dim">{obriga ? `Pede ${pede}. Você tem ${tem}.` : falta ? "Você não tem." : on ? "Clique pra tirar." : "Clique pra pôr."}</p></>)}>
+      <span className="buraco">{(on || obriga) && <Icon of="itens" id={iconOf(id)} label={nome} />}{!on && !obriga && <i>+</i>}{(on || obriga) && <b className={falta ? "bad" : ""}>{obriga ? `${Math.min(tem, 9999)}/${pede}` : pede}</b>}</span>
+      <small>{nome}</small>{!obriga && <small className="dim">{falta ? "não tem" : `tem ${tem}`}</small>}
+    </button>
+  );
+}
+export function Forge({ game, hud }: P) {
+  const [uid, setUid] = useState<string | null>(null), [bless, setBless] = useState(false), [precise, setPrecise] = useState(false), [oil, setOil] = useState(false), [bate, setBate] = useState(false), [fim, setFim] = useState<{ ok: boolean; text: string; k: number } | null>(null), relogio = useRef(0);
+  const items = list(game, refinable), it = items.find((q) => q.uid === uid) ?? null;
+  const escolhe = (u: string) => { if (bate) return; if (list(game, refinable).some((q) => q.uid === u)) sfx.click(), setUid(u), setFim(null); else sfx.crack(); };
+  useEffect(() => { naBigorna.poe = escolhe; return () => { naBigorna.poe = null; }; });
+  useEffect(() => () => clearTimeout(relogio.current), []);
+  useEffect(() => { if (!fim) return; const t = setTimeout(() => setFim(null), 3200); return () => clearTimeout(t); }, [fim]);
+  const r = it?.refine ?? 0, max = r >= REFINE_MAX, c = it && !max ? refineCost(it) : null, t = it ? tierOf(tpl(it.tpl).level) : "baixo", B = `bencao-${t}`, X = `precisao-${t}`, O = `oleo-tempera-${t}`, cada = bencaosPra(r);
+  const nb = quanto(game.ch, B), nx = quanto(game.ch, X), no = quanto(game.ch, O), useO = oil && no > 0, useB = bless && cada > 0 && nb >= cada, useX = precise && nx > 0, risco = RISCO.find(([n]) => chanceRefino(r, { precise: useX, oil: useO }) >= n)!, to = fallTo(r);
+  const now = it && itemStats(it), next = it && !max ? itemStats({ ...it, refine: r + 1 }) : null, up = next ? (Object.keys(tpl(it!.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now![k]) : [];
+  const pode = !!c && !bate && hud.gold >= c.gold && quanto(game.ch, stoneOf(it!)) >= c.stones;
+  // três marteladas, e só então se sabe: o pedido sai junto com a última
+  const martela = () => { if (!pode) return; setBate(true), setFim(null), sfx.forge(), (relogio.current = window.setTimeout(() => game.refine(it!.uid, useB, useX, useO, (q) => (setBate(false), setFim({ ok: q.ok && q.done, text: q.ok ? q.text : q.reason, k: Math.random() }))), 1050)); };
+  useEffect(() => { if (!bate) return; const t = setTimeout(() => setBate(false), 5000); return () => clearTimeout(t); }, [bate]);
+  return (
+    <div className="bigorna-j">
+      <div className="escada-r" role="img" aria-label={`Reforço +${r} de ${REFINE_MAX}`}>{NIVEIS.map((n) => <i key={n} className={`${n <= r ? "on" : ""}${n === r + 1 ? " prox" : ""}${n === 7 || n === 10 || n === 13 ? " marco" : ""}`} style={{ "--c": COR_REFORCO[n] } as CSSProperties}><span>{n}</span></i>)}</div>
+      <div className={`bigorna${bate ? " bate" : ""}${fim ? (fim.ok ? " deu" : " quebrou") : ""}`}>
+        <div className="peca-r" data-drop="forja" style={{ "--c": COR_REFORCO[r] ?? "#7d5a26" } as CSSProperties}>
+          {it ? <Slot it={it} drop="forja" onDown={() => !bate && setUid(null)} tipNode={() => <ItemInfo game={game} hud={hud} it={it} from="obra" />} /> : <div className="slot vazia" data-drop="forja">Ponha a peça aqui</div>}
+        </div>
+        {it && !max && <><svg className="seta" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 7h22V1l14 9-14 9v-6H2z" /></svg><div className="peca-r vai" style={{ "--c": COR_REFORCO[r + 1] } as CSSProperties}><Slot it={{ ...it, refine: r + 1 }} tipNode={() => <ItemInfo game={game} hud={hud} it={{ ...it, refine: r + 1 }} from="obra" />} /></div></>}
+        <svg className="martelo" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14h30l8 6v8l-8 6H10z" fill="#8f9aa8" stroke="#2a2420" strokeWidth="2" /><path d="M22 34h7v26h-7z" fill="#a06a3a" stroke="#2a2420" strokeWidth="2" /></svg>
       </div>
+      {it ? <h4>{itemName(it)}</h4> : <p className="convite">Arraste uma arma, escudo ou roupa pra cá, ou escolha embaixo.</p>}
+      {max && <p className="good">Chegou ao +{REFINE_MAX}. Não há ferreiro no mundo que faça melhor.</p>}
+      {c && it && (
+        <>
+          <ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now![k]!)} <em>▸ {Math.round(next![k]!)}</em></span></li>)}</ul>
+          <div className="casas">
+            <Casa id={stoneOf(it)} nome="Pedra de Refino" tem={quanto(game.ch, stoneOf(it))} pede={c.stones} on obriga />
+            {cada > 0 && <Casa id={B} nome="Bênção" tem={nb} pede={cada} on={useB} pega={() => (sfx.click(), setBless(!useB))} />}
+            <Casa id={X} nome="Precisão" tem={nx} pede={1} on={useX} pega={() => (sfx.click(), setPrecise(!useX))} />
+            <Casa id={O} nome="Óleo" tem={no} pede={1} on={useO} pega={() => (sfx.click(), setOil(!useO))} />
+          </div>
+        </>
+      )}
+      {(c && it || fim) && (
+        <div className="pe-r">
+          {c && it && <>
+            <div className="veredito"><b className={risco[2]}>{risco[1]}</b><span>{chanceRefino(r, { precise: useX, oil: useO }) >= 100 ? "" : useB ? `Se falhar, continua +${r}.` : !cada ? "Se falhar, só o material se perde." : `Se falhar, volta pra +${to}.`} {r + 1 === 7 ? "No +7 a arma ganha aura." : r < 7 ? "" : "A peça nunca quebra."}</span></div>
+            <div className="paga"><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span><Btn main disabled={!pode} onClick={martela}>{bate ? "Martelando…" : `Reforçar pra +${r + 1}`}</Btn></div>
+            {!pode && !bate && <p className="dim">{hud.gold < c.gold ? "Falta ouro." : "Faltam Pedras de Refino: compre na aba Loja, ou faça com o Nilo."}</p>}
+          </>}
+          {fim && <p key={fim.k} className={`result ${fim.ok ? "good" : "bad"}`} role="status">{fim.text}</p>}
+        </div>
+      )}
+      <h5>O que dá pra reforçar</h5>
+      <Picker game={game} hud={hud} items={items} sel={it} pick={escolhe} none="Você não tem arma, escudo nem roupa que dê pra reforçar." />
     </div>
   );
 }
@@ -245,14 +280,15 @@ export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start
 
 // ------------------------------------------------------------------ balcão: loja e serviço em abas
 export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
-  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar" | "passa">(p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
+  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar" | "passa">(p.hud.talk!.service === "refino" ? "servico" : p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
+  if (t.service === "leilao") return <Leilao {...p} />;
   if (t.service === "armazem") return <VaultWin {...p} />;
   if (!t.service && !t.oficina) return <Shop game={p.game} hud={p.hud} />;
   return (
     <>
       <nav className="tabs">
+        {t.service && <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Reforçar" : "Gravar"}</button>}
         {(t.sells.length > 0 || t.buys) && <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>}
-        {t.service && <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Refinar" : "Gravar"}</button>}
         {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", costura: "Costurar", runas: "Fazer runas", ervas: "Fazer poções", cozinha: "Cozinha" }[t.oficina]}</button>}
         {t.service === "refino" && <button className={tab === "passa" ? "on" : ""} aria-pressed={tab === "passa"} onClick={() => (sfx.click(), setTab("passa"))}>Passar reforço</button>}
         {t.service === "refino" && <button className={tab === "despertar" ? "on" : ""} aria-pressed={tab === "despertar"} onClick={() => (sfx.click(), setTab("despertar"))}>Lendárias</button>}

@@ -247,7 +247,7 @@ export class Critters {
     herd("cao", 1, 30, 48, 4);
     herd("pombo", 5, 34, 56, 3);
     this.add("cavalo", -11.4, 137.4 + CIDADE_Z, [-11.4, 137.4 + CIDADE_Z, 0], 1, 0.5);
-    this.add("cavalo", 13.4, 141 + CIDADE_Z, [13.4, 141 + CIDADE_Z, 0], 0.96, -2.2);
+    this.add("cavalo", -9.7, 136.9 + CIDADE_Z, [-9.7, 136.9 + CIDADE_Z, 0], 0.96, 0.5); // o par da carroça
     for (let i = 0; i < 14; i++) {
       const a = r() * 6.28;
       this.add("pato", LAKE.x + Math.cos(a) * 26, LAKE.z + Math.sin(a) * 26, [LAKE.x, LAKE.z, 34], i > 3 ? 0.62 : 1, r() * 6);

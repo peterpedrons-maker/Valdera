@@ -37,7 +37,7 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   devolve: ({ ch, W }, p) => {
     if (W.duelo) return nao("No meio de um duelo, não.");
     if (p === "tudo") return ch.devolveTudo(), sim({ pontos: ch.d.points });
-    return ["vit", "int", "for", "des"].includes(p as string) && ch.devolve(p as "vit") ? sim() : nao("");
+    return ["vit", "int", "for", "des"].includes(p as string) && ch.devolve(p as "vit") ? sim() : nao("Não há ponto seu pra tirar daí.");
   },
   desce: ({ ch, W }, id) => {
     if (W.combatT > 0 || W.duelo) return nao("Só fora de luta.");

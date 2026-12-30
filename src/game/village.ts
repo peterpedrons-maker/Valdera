@@ -284,9 +284,9 @@ function market(S: Site) {
     if (r) S.block(x, z, r), S.shade(x, z, r * 2.4, 0.6), S.bare(x, z, r * 1.6);
   };
   const crate = crateGeo(1), barrel = barrelGeo(2);
-  for (const [x, z, k] of [[-7.4, 154.0, 0], [-7.0, 154.7, 1], [-12.4, 148.4, 1], [-12.6, 149.4, 0], [7.8, 154.4, 1], [8.5, 154.9, 0], [11.4, 153, 0], [15.8, 137.4, 1], [-12.4, 139.6, 0]] as const) g0(k ? barrel : crate, x, z, x * 3, 0.4);
+  for (const [x, z, k] of [[-7.4, 154.0, 0], [-7.0, 154.7, 1], [-12.4, 148.4, 1], [-12.6, 149.4, 0], [7.8, 154.4, 1], [8.5, 154.9, 0], [11.4, 153, 0], [-12.4, 139.6, 0]] as const) g0(k ? barrel : crate, x, z, x * 3, 0.4);
   g0(crate, -7.3, 154.1, 0.5, 0, 0.62);
-  for (const [x, z] of [[-11.8, 146.4], [-12.4, 146.0], [11.4, 153.6], [15.6, 138.6]] as const) {
+  for (const [x, z] of [[-11.8, 146.4], [-12.4, 146.0], [11.4, 153.6]] as const) {
     p.push(sack(x < -8.2 ? "#c8b48a" : "#d8c49a", [x, 0, z], 1.05));
     S.block(x, z, 0.3);
   }
@@ -1012,12 +1012,36 @@ function recanto(S: Site) {
   for (const [x, z, q] of [[-75, 62, 4.5], [-82, 65, 3.4], [-68, 66, 3.2], [-75, 68, 3]] as const) S.bare(x, z, q);
 }
 
+// os dois postos da praça: a bigorna do Brás (reforço) e o balcão da Valéria (leilão). Um de cada lado, encostados nas casas, fora do caminho
+function postos(S: Site) {
+  const ferro = (g: Geo, p: V3, r: V3 = [0, 0, 0], c = C.iron, t = "#a4aab8") => pc(g, c, p, { surf: SURF.ferro, top: t, r }), pau = (w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0]) => pc(box(w, h, d, 0.02), C.oak, p, { surf: SURF.madeira, top: C.oakT, r });
+  { // Brás: cepo e bigorna na frente dele, tina de têmpera, braseiro e a placa do martelo
+    const p: Geo[] = [], x = 16.05, z = 137.2;
+    p.push(smooth(cyl(0.34, 0.4, 0.5, 14), "#6a4a30", [x, 0.25, z], 1, "#9a7650", DETAIL.bark), ferro(box(0.3, 0.16, 0.26, 0.03), [x, 0.58, z]), ferro(box(0.72, 0.17, 0.3, 0.03), [x, 0.74, z]), ferro(new THREE.ConeGeometry(0.12, 0.4, 9).rotateZ(-Math.PI / 2), [x + 0.54, 0.75, z]), ferro(box(0.5, 0.035, 0.08), [x - 0.05, 0.85, z], [0, 0.25, 0], "#e0622a", "#ffb060"));
+    p.push(smooth(cyl(0.36, 0.31, 0.6, 16), "#6e4a2c", [x + 0.6, 0.3, z + 1.5], 1, "#8e6540", DETAIL.wood), smooth(cyl(0.32, 0.32, 0.03, 16), "#234a58", [x + 0.6, 0.58, z + 1.5], 1, "#5a98a8"), ...[0.16, 0.46].map((y) => ferro(new THREE.TorusGeometry(0.355, 0.02, 6, 20).rotateX(Math.PI / 2), [x + 0.6, y, z + 1.5])));
+    p.push(ferro(lathe([[0.001, 0.34], [0.2, 0.36], [0.34, 0.5], [0.38, 0.62], [0.33, 0.62], [0.001, 0.5]], 14), [x + 0.55, 0, z - 1.3]), ...[0, 1, 2].map((k) => ferro(cyl(0.025, 0.03, 0.42, 6), [x + 0.55 + Math.cos(k * 2.09) * 0.24, 0.2, z - 1.3 + Math.sin(k * 2.09) * 0.24], [Math.sin(k * 2.09) * 0.16, 0, -Math.cos(k * 2.09) * 0.16])), ...[0, 1, 2, 3, 4, 5].map((k) => pc(new THREE.DodecahedronGeometry(0.1 + (k % 3) * 0.02, 0), k % 2 ? "#ff8a2a" : "#7a2a18", [x + 0.55 + Math.cos(k) * 0.16, 0.6 + (k % 2) * 0.04, z - 1.3 + Math.sin(k) * 0.16], { top: k % 2 ? "#ffd070" : "#c8502a" })));
+    p.push(pau(0.12, 2.5, 0.12, [x + 1, 1.25, z - 2.2]), pau(0.9, 0.09, 0.09, [x + 0.65, 2.4, z - 2.2]), pau(0.7, 0.5, 0.05, [x + 0.55, 2.0, z - 2.2]), ferro(box(0.34, 0.14, 0.05), [x + 0.5, 2.1, z - 2.15], [0, 0, 0.5]), pc(box(0.05, 0.36, 0.04), "#c8955c", [x + 0.57, 1.95, z - 2.15], { r: [0, 0, 0.5], top: "#e8bc80" }));
+    add(S, p);
+    S.block(x, z, 0.42), S.block(x + 0.6, z + 1.5, 0.36), S.block(x + 0.55, z - 1.3, 0.36), S.block(x + 1, z - 2.2, 0.12), S.shade(x, z, 1.1, 0.5);
+  }
+  { // Valéria: balcão de pano vermelho com o martelinho, a arca do que está à venda e o estandarte
+    const p: Geo[] = [], x = -15, z = 138.9;
+    p.push(pau(2.3, 0.1, 0.62, [x, 0.98, z]), pau(2.1, 0.86, 0.5, [x, 0.5, z]), pc(box(2.34, 0.05, 0.66, 0.02), "#8a2233", [x, 1.045, z], { surf: SURF.pano, top: "#c8465a" }), pc(box(2.34, 0.4, 0.03, 0.01), "#8a2233", [x, 0.84, z + 0.33], { surf: SURF.pano, top: "#c8465a" }), ...[-1, -0.5, 0, 0.5, 1].map((k) => pc(new THREE.ConeGeometry(0.2, 0.16, 4), "#d8a83e", [x + k * 0.95, 0.58, z + 0.34], { r: [Math.PI, Math.PI / 4, 0], top: "#ffe08a" })));
+    p.push(pc(cyl(0.12, 0.13, 0.04, 14), "#6a4a30", [x + 0.55, 1.09, z + 0.05], { top: "#a87a4c" }), pc(cyl(0.05, 0.05, 0.16, 10).rotateZ(Math.PI / 2), "#7a5232", [x + 0.55, 1.17, z + 0.05], { top: "#c8955c" }), pc(cyl(0.014, 0.018, 0.26, 6).rotateX(Math.PI / 2), "#7a5232", [x + 0.55, 1.16, z + 0.2], { top: "#c8955c" }), pc(box(0.42, 0.05, 0.3, 0.01), "#e8dcc0", [x - 0.5, 1.09, z + 0.02], { r: [0, 0.2, 0], top: "#fff8e4" }), ...[0, 1, 2, 3].map((k) => pc(cyl(0.055, 0.055, 0.03, 12), "#c89a3e", [x - 0.02 + (k % 2) * 0.1, 1.085 + k * 0.03, z], { surf: SURF.ferro, top: "#ffe08a" })));
+    p.push(pau(0.9, 0.42, 0.5, [x - 1.75, 0.21, z - 0.8]), pc(cyl(0.25, 0.25, 0.9, 12).rotateZ(Math.PI / 2), C.oak, [x - 1.75, 0.42, z - 0.8], { surf: SURF.madeira, top: C.oakT }), ...[-0.3, 0.3].map((k) => ferro(box(0.06, 0.5, 0.54, 0.01), [x - 1.75 + k, 0.27, z - 0.8], [0, 0, 0], "#8a6a30", "#e2bf6a")));
+    p.push(pau(0.11, 2.9, 0.11, [x - 1.85, 1.45, z - 2.2]), pau(0.9, 0.07, 0.07, [x - 1.85, 2.75, z - 2.2]), pc(box(0.76, 1.3, 0.03, 0.01), "#8a2233", [x - 1.85, 2.05, z - 2.17], { surf: SURF.pano, top: "#b8384c" }), pc(cyl(0.2, 0.2, 0.03, 18).rotateX(Math.PI / 2), "#d8a83e", [x - 1.85, 2.15, z - 2.14], { surf: SURF.ferro, top: "#ffe08a" }));
+    add(S, p);
+    for (const k of [-0.8, 0, 0.8]) S.block(x + k, z, 0.52);
+    S.block(x - 1.75, z - 0.8, 0.45), S.block(x - 1.85, z - 2.2, 0.12), S.shade(x, z, 1.5, 0.5);
+  }
+}
 export function buildVillage(S: Site) {
   const cid = desloca(S, 0, CIDADE_Z);
   poleiro(cid, 12, 134, "#8a2f3a", "#b84a54");
   recanto(desloca(S, RECANTO.x, RECANTO.z));
   town(cid);
   market(cid);
+  postos(cid);
   farm(S);
   camp(S);
   stones(S);

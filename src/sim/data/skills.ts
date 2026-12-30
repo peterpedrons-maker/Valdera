@@ -220,6 +220,9 @@ export const TRAIN_MAX = 100;
 export const TRAIN_NAME: Record<string, string> = { montante: "Montante", espada: "Espada", escudo: "Escudo", aparar: "Aparar", armadura: "Armadura Pesada", contragolpe: "Contragolpe", "placas-sagradas": "Placas Consagradas", fe: "Fé no Escudo", purificar: "Luz Purificadora", arco: "Arco", machado: "Machado", cajado: "Cajado", daikatana: "Daikatana", maca: "Maça", besta: "Besta", machados: "Machados Gêmeos", varinha: "Varinha e Orbe", baculo: "Báculo", sineta: "Livro e Sineta", adagas: "Adagas", garras: "Garras", alaude: "Alaúde", flauta: "Flauta", ...Object.fromEntries([...OUTRAS, ...SUPORTE].filter((s) => s.kind === "passive").map((s) => [s.id, s.name])) };
 export const trainNeed = (n: number) => Math.round(40 * Math.pow(1.077, n - 1));
 export const trainCap = (monsterLevel: number) => Math.min(TRAIN_MAX, 25 + monsterLevel);
+// por quantos golpes conta uma habilidade que acerta, no treino da arma (o golpe automático conta 1). O Mago vive de habilidade e quase não bate com o
+// cajado; Clérigo e Bardo gastam metade da luta em quem está do lado. Sem isto os três ficavam pra trás
+export const TREINO_HAB: Partial<Record<ClassId, number>> = { mago: 2.5, clerigo: 2, bardo: 2 };
 export const TRAIN_DMG = 0.3; // % de dano por nível
 export const TRAIN_ACC = 0.5;
 export const trainSpeed = (n: number) => Math.floor(n / 10) * 2; // % de velocidade de ataque

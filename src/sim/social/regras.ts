@@ -39,3 +39,8 @@ export const brasaoVale = (b: Brasao) => cabe(b.forma, FORMAS) && cabe(b.campo, 
 
 export const limpa = (s: string, n: number) => String(s ?? "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 export const mesmo = (a: string, b: string) => a.localeCompare(b, "pt", { sensitivity: "base" }) === 0;
+
+// ------------------------------------------------------------------ leilão
+export const LEILAO = { taxa: 0.01, taxaMin: 5, imposto: 0.05, porPessoa: 30, total: 1500, horas: [12, 24, 48], preco: 2e9 };
+export const taxaLeilao = (preco: number, qtd: number) => Math.max(LEILAO.taxaMin, Math.ceil(preco * qtd * LEILAO.taxa)); // pra anunciar; não volta
+export const liquido = (total: number) => Math.max(1, Math.round(total * (1 - LEILAO.imposto)));

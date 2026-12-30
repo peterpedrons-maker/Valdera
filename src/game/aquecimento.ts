@@ -3,6 +3,7 @@ import { floraAtlas } from "./flora";
 import { animeMaterial, toon } from "./materials";
 import { SURF, TRI } from "./surface";
 import type { VFX } from "./vfx";
+import { moldesDaAura } from "./reforco-fx";
 
 // A placa de vídeo monta cada tipo de material na primeira vez que ele aparece, e no PC isso segura a tela. Aqui tudo que
 // golpe, chefe ou monstro pode usar aparece uma vez, minúsculo, enquanto a tela de carregar ainda está na frente.
@@ -42,6 +43,7 @@ export function aquecimento(at: THREE.Vector3, vfx: VFX): THREE.Group {
     for (const vertexColors of [false, true]) for (const side of [FrontSide, DoubleSide]) malha(new THREE.MeshBasicMaterial({ transparent, vertexColors, side, forceSinglePass: true, opacity: transparent ? 0.01 : 1 }));
   for (const side of [FrontSide, DoubleSide]) malha(new THREE.MeshBasicMaterial({ map, transparent: true, side, forceSinglePass: true, opacity: 0.01 }));
   ossos(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.01 }));
+  { const [a, b] = moldesDaAura(); malha(a), ossos(b); } // aura do reforço: na arma e no corpo
   malha(animeMaterial({ char: true }), true);
   malha(animeMaterial({ vertexColors: false, char: true }), true);
   ossos(animeMaterial({ char: true }));

@@ -81,6 +81,13 @@ refaz a cada meio minuto. Conta bloqueada não aparece. Cálculo em `Mundo.ranki
 - A mercadoria sai da mochila e vai pro balcão. Ao salvar, ela conta como do dono: fechar o navegador de barraca aberta não perde nada.
 - Não há casa de leilões (decidido no `DESIGN-MMO.md`): quem quer comprar procura nas barracas.
 
+## Leilão
+A Valéria, na praça de Tresvias, guarda o que a pessoa quer vender e vende sozinha, mesmo com ela fora do jogo (`src/ui/Leilao.tsx`, regras em `social/regras.ts LEILAO`, contas em `social/central.ts`).
+- Vende item solto da mochila e recurso da sacola. Prazo de 12, 24 ou 48 horas, até 30 anúncios por pessoa.
+- Pôr à venda custa 1% (no mínimo 5 de ouro), que não volta. Da venda ficam 5%. O ouro e o que não vendeu esperam em "Meus anúncios".
+- Comprar pede confirmação. O preço que a pessoa viu vai junto: se mudou, a compra não acontece.
+- O leilão tem linha própria no banco: voltar uma versão do servidor não apaga o que está guardado. Personagem com coisa no leilão não pode ser apagado.
+
 ## Conversa
 
 **Mostrar um item:** Shift e clique nele, ou **Mostrar na conversa** no cartão. O nome entra na linha entre ‹ ›, e quem lê clica e vê a ficha. O servidor confere

@@ -1,3 +1,5 @@
+import { EscudoPvp } from "./sinais";
+import { REGRA_TEXTO } from "@/sim/pvp";
 import { junta, rascunho } from "./citar";
 import type { LogLine } from "@/game/Game";
 import { sfx } from "@/game/audio";
@@ -179,7 +181,7 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
       />
       <i />
       <button className="place" onClick={onMap} {...tipFor(() => <><h5>Abrir o mapa</h5><p>Tecla M</p></>)}>
-        <b style={hud.area.length > 20 ? { fontSize: 14.5 * (18.5 / hud.area.length) } : undefined}>{hud.area}</b>
+        <b style={hud.area.length > 20 ? { fontSize: 14.5 * (18.5 / hud.area.length) } : undefined}>{hud.area}</b>{hud.regra && <span className={`selo-pvp ${hud.regra}`} {...tipFor(() => <><h5>{REGRA_TEXTO[hud.regra!].nome}</h5><p>{REGRA_TEXTO[hud.regra!].diz}</p></>)}><EscudoPvp r={hud.regra} /></span>}
         <span>{hud.clock}{hud.fps > 0 && ` · ${hud.fps} fps`}{!!hud.ping && <b className={hud.ping > 180 ? "bad" : hud.ping > 100 ? "gold" : "good"}> · {hud.ping} ms</b>}</span>
       </button>
     </div>

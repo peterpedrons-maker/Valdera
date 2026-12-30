@@ -1,10 +1,12 @@
 import { PEOPLE } from "@/sim/data/people";
+import { REGRA_TEXTO, type RegraPvp } from "@/sim/pvp";
 
 // SINAIS: o que cada morador faz, num desenho só, igual no minimapa, no mapa e nas listas. Serviço novo: uma linha em SINAL e a regra em `sinalDe`.
-export type Sinal = "forja" | "bau" | "runa" | "pocao" | "loja" | "oficina" | "grifo" | "carroca" | "pedra";
+export type Sinal = "leilao" | "forja" | "bau" | "runa" | "pocao" | "loja" | "oficina" | "grifo" | "carroca" | "pedra";
 export const SINAL: Record<Sinal, { nome: string; cor: string; d: string }> = {
   pedra: { nome: "Pedra de Retorno", cor: "#7ff0e0", d: "M8 18V9c0-3.500 1.800-6 4-6s4 2.500 4 6v9h3v3H5v-3z" },
-  forja: { nome: "Ferreiro", cor: "#ffb46a", d: "M3 8h5V6h13v4c-3 0-5 1.500-6 4v2h3v4H7v-4h3v-2C7 14 3.500 12 3 8z" },
+  leilao: { nome: "Leilão", cor: "#ffd257", d: "M13.500 3l6 6-1.800 1.800-1-1-4.200 4.200 1 1L11.700 17l-6-6 1.800-1.800 1 1 4.200-4.200-1-1zM7.500 14.500l2 2L5 21l-2-2zM12 19h9v2.500h-9z" },
+  forja: { nome: "Ferreiro de reforço", cor: "#ffb46a", d: "M3 8h5V6h13v4c-3 0-5 1.500-6 4v2h3v4H7v-4h3v-2C7 14 3.500 12 3 8z" },
   pocao: { nome: "Poções", cor: "#ff9a8a", d: "M9 3h6v2h-1v4.200l4.600 8C19.600 19 18.500 21 16.600 21H7.400C5.500 21 4.400 19 5.400 17.200L10 9.200V5H9z" },
   loja: { nome: "Mercador", cor: "#ffe08a", d: "M8.500 3h7L14 6.500c3.500 2 6 6 6 9.700 0 3.300-2.500 4.800-8 4.800s-8-1.500-8-4.800c0-3.700 2.500-7.700 6-9.700z" },
   bau: { nome: "Armazém", cor: "#e8bc80", d: "M4 9c0-2.800 1.800-4 4-4h8c2.200 0 4 1.200 4 4v2h-6.500v-1h-3v1H4zM4 12.500h6.500V15h3v-2.500H20V19H4z" },
@@ -17,7 +19,7 @@ export const ORDEM = Object.keys(SINAL) as Sinal[];
 export function sinalDe(id: string): Sinal | null {
   const p = PEOPLE[id];
   if (!p) return null;
-  if (p.service) return p.service === "refino" ? "forja" : p.service === "armazem" ? "bau" : "runa";
+  if (p.service) return p.service === "refino" ? "forja" : p.service === "armazem" ? "bau" : p.service === "leilao" ? "leilao" : "runa";
   if (p.viagem?.length) return p.viagem.some((v) => v.voo) ? "grifo" : "carroca";
   if (p.sells?.length) return p.sells.some((k) => k.startsWith("pocao-")) ? "pocao" : "loja";
   return p.oficina ? "oficina" : p.buys ? "loja" : null;
@@ -33,3 +35,10 @@ export function pintaSinal(c: CanvasRenderingContext2D, s: Sinal, x: number, y: 
   c.save(), c.translate(x - r * 0.72, y - r * 0.72), c.scale((r * 1.44) / 24, (r * 1.44) / 24), (c.fillStyle = SINAL[s].cor), c.fill(p), c.restore();
   (c.strokeStyle = "#1a0f08"), (c.lineWidth = 2);
 }
+// a regra de PvP num desenho só: escudo inteiro, escudo com espada, espadas cruzadas
+const PVP_D: Record<RegraPvp, string> = {
+  seguro: "M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5zM10.800 15.500l6-6.500-1.600-1.500-4.400 4.800-2.200-2.200L7 11.700z",
+  disputado: "M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5zM11 6v7H8.500v2H11v3h2v-3h2.500v-2H13V6l-1-1.500z",
+  aberto: "M3 2l4 .600 5 6.200 5-6.200L21 2l-.600 4-6.600 6.200 3.500 3.600 1.600-1 1.300 1.300-2.200 2.200 2.500 2.500-1.500 1.500-2.500-2.500-2.200 2.200-1.300-1.300 1-1.600-3-3.300-3 3.300 1 1.600-1.300 1.300-2.200-2.200L4 23l-1.500-1.500L5 19l-2.200-2.200 1.300-1.300 1.600 1 3.500-3.600L2.600 6z",
+};
+export const EscudoPvp = ({ r }: { r: RegraPvp }) => <svg className="escudo-pvp" viewBox="0 0 24 24" role="img" aria-label={REGRA_TEXTO[r].nome}><path d={PVP_D[r]} fill={REGRA_TEXTO[r].cor} fillRule="evenodd" /></svg>;

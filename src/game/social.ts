@@ -1,3 +1,4 @@
+import { acende, apagaAura } from "./reforco-fx";
 import type { ItemInstance } from "../sim/types";
 import * as THREE from "three";
 import { floorAt } from "../sim/data/caves";
@@ -6,7 +7,7 @@ import { mapaDe } from "../sim/data/passagens";
 import { Central, type Guardado } from "../sim/social/central";
 import { Ensaio, type Boneco } from "../sim/social/ensaio";
 import { PAPEL_DE } from "../sim/social/regras";
-import type { Aviso, Brasao, Canal, Ficha, Pedido, Visao } from "../sim/social/tipos";
+import type { Aviso, Brasao, Canal, Ficha, Pedido, Pregao, Visao } from "../sim/social/tipos";
 import type { Character } from "../sim/character";
 import type { TileWorld } from "../sim/tiles";
 import { sfx } from "./audio";
@@ -36,10 +37,11 @@ class Outro {
   private cara = "";
   private cavalo: Cavalgada | null = null;
   private monta: string | null = null;
+  private tempo = Math.random() * 6;
   pos = new THREE.Vector3();
   palco: PalcoOutro | null = null; // a luz, o som e o que voa das habilidades dele
   estado: EstadoOutro | null = null;
-  constructor(b: Corpo, private cena: THREE.Object3D, private livre: (x: number, z: number) => boolean, private faz: (h: Hero, cls: string, pos: THREE.Vector3) => PalcoOutro) {
+  constructor(b: Corpo, private cena: THREE.Object3D, private livre: (x: number, z: number) => boolean, private faz: (h: Hero, cls: string, pos: THREE.Vector3) => PalcoOutro, private vfx: VFX) {
     this.h = new Hero(cena as THREE.Scene);
     this.golpes = b.golpe; // quem chega já bateu antes: não repete tudo de uma vez
     this.veste(b);
@@ -65,17 +67,19 @@ class Outro {
     this.h.update(dt, this.pos, b.facing, b.anda && !this.monta, b.luta && !this.monta, this.monta ? "sela" : false);
     this.cavalo?.queda(this.h), this.cavalo?.update(dt, this.pos, b.facing, this.h);
     this.palco?.update(dt, b.facing, b.caido);
+    if (this.h.ready) acende(this.h, this.vfx, this.pos, (this.tempo += dt), dt, b.d.equip, null, 0.5);
   }
   get alto() { return this.cavalo?.altura ?? 0; }
   dispose() {
     const r = this.h.rig;
-    this.cavalo?.larga(), this.palco?.dispose();
+    this.cavalo?.larga(), this.palco?.dispose(), apagaAura(this.h);
     r.group.removeFromParent(), r.mesh.skeleton.dispose(), r.face?.dispose(), r.material.dispose(), r.weaponMaterial.dispose();
   }
 }
 
 export class Social {
   C: Olhar;
+  pregao: Pregao | null = null; // o que o leiloeiro mostrou da última vez
   ensaio: Ensaio;
   rede: Rede | null = null;
   private casa: Central; // a Central daqui: é a de verdade fora do online, e fica vazia dentro dele
@@ -127,6 +131,7 @@ export class Social {
   private ouve(a: Aviso) {
     if (a.t === "erro") return this.g.warn(a.texto);
     if (a.t === "bolsa") return this.g.bolsa();
+    if (a.t === "leilao") return void (this.pregao = a.p);
     if (a.t === "toque") return sfx.social(a.som);
     const pre = a.canal === "grupo" ? "[Grupo] " : a.canal === "guilda" ? "[Guilda] " : a.canal === "comercio" ? "[Comércio] " : a.canal === "local" ? "[Perto] " : "";
     if (a.grande) this.g.anuncia(a.texto);
@@ -196,7 +201,7 @@ export class Social {
   }
   private estados = new Map<string, EstadoOutro>(); // chega antes de o corpo existir: fica guardado
   private nasce(b: Corpo) {
-    const o = new Outro(b, this.g.cena, this.g.livre, (h, cls, pos) => new PalcoOutro(this.g.cena as THREE.Scene, this.g.vfx, this.g.golpes, this.g.W, h, cls, pos, (id) => (id === this.eu ? null : this.corpo(id))));
+    const o = new Outro(b, this.g.cena, this.g.livre, (h, cls, pos) => new PalcoOutro(this.g.cena as THREE.Scene, this.g.vfx, this.g.golpes, this.g.W, h, cls, pos, (id) => (id === this.eu ? null : this.corpo(id))), this.g.vfx);
     o.estado = this.estados.get(b.id) ?? null;
     return o;
   }

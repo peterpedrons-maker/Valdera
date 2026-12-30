@@ -285,10 +285,10 @@ export class Character {
   trainLv(id: string) {
     return this.d.train[id]?.[0] ?? 1;
   }
-  // conta um golpe; devolve o nível novo quando sobe
-  addTrain(id: string, cap: number): number {
+  // conta um golpe (`vale`: por quantos ele conta); devolve o nível novo quando sobe
+  addTrain(id: string, cap: number, vale = 1): number {
     const t = (this.d.train[id] ??= [1, 0]);
-    if (t[0] >= cap || ++t[1] < trainNeed(t[0])) return 0;
+    if (t[0] >= cap || (t[1] += vale) < trainNeed(t[0])) return 0;
     t[0]++;
     t[1] = 0;
     this.recompute();

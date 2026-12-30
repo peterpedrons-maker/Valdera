@@ -20,7 +20,7 @@ import { rollHit, type HitResult } from "./combat";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
-import { ECO, SKILL, classSkills, skillDot, saltos, skillCd, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
+import { ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
@@ -1559,9 +1559,9 @@ export class TileWorld {
     w.dur = dur;
   }
   // treina uma arma, o escudo ou uma passiva; cada monstro só ensina até certo ponto
-  private teach(id: string, m: Mob) {
+  private teach(id: string, m: Mob, vale = 1) {
     if (m.gente) return; // treino é com monstro: duelo de brincadeira não ensina
-    const cap = trainCap(m.sim.level), lv = this.ch.addTrain(id, cap);
+    const cap = trainCap(m.sim.level), lv = this.ch.addTrain(id, cap, vale);
     if (lv) this.events.push({ k: "train", id, lv });
     else if (this.ch.trainLv(id) >= cap && cap < 100 && !this.taught.has(id + cap)) {
       this.taught.add(id + cap);
@@ -1943,7 +1943,7 @@ export class TileWorld {
     if (o.act && !o.act.done) {
       o.act.done = true;
       if (this.cancao && this.ch.passive("ouvido")) this.teach("ouvido", m);
-      this.teach(this.ch.weaponTrain, m);
+      this.teach(this.ch.weaponTrain, m, o.auto ? 1 : TREINO_HAB[this.ch.d.cls] ?? 1);
       if (undead) this.teach("purificar", m);
       if (soft) this.teach("ponto-fraco", m);
       if (o.skill && this.ch.passive("concentracao")) this.teach("concentracao", m);

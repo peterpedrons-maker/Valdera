@@ -460,8 +460,8 @@ export function BarracaDele({ game, hud, id, close }: P & { id: string; close: (
 const ESQ: EquipSlot[] = ["head", "shoulders", "chest", "hands"], DIR: EquipSlot[] = ["weapon", "offhand", "legs", "feet"], JOIAS: EquipSlot[] = ["back", "neck", "ear1", "ear2", "wrist1", "ring1", "ring2", "ring3", "ring4", "wrist2"];
 export function Inspecao({ game, hud, id, close }: P & { id: string; close: () => void }) {
   const f = game.social.C.contas.get(id)?.f, gu = game.social.brasaoDe(id), tela = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35);
-  const [vendo, setVendo] = useState<EquipSlot | null>(null), roupa = f ? Object.entries(f.equip).map(([k, i]) => k + i?.tpl).join() : "";
-  useEffect(() => { if (f) game.doll.veste(trajeDe(f)); }, [game, id, roupa]);
+  const [vendo, setVendo] = useState<EquipSlot | null>(null), roupa = f ? Object.entries(f.equip).map(([k, i]) => k + i?.tpl + i?.refine).join() : "";
+  useEffect(() => { if (f) game.doll.veste(trajeDe(f), f.equip); }, [game, id, roupa]);
   useEffect(() => {
     let raf = 0, last = 0; const ritmo = new Ritmo(40);
     const passo = (t: number) => { raf = requestAnimationFrame(passo); if (!tela.current || !ritmo.vez(t, last)) return; const dt = Math.min(0.08, (t - last) / 1000); ritmo.mede(() => game.doll.drawVisita(tela.current!, yaw.current, dt)); last = t; };

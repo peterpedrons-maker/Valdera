@@ -375,6 +375,13 @@ Classe e Aparência), nome e "Entrar no mundo" embaixo. Na aba Aparência a câm
 ### Placa em cima da cabeça
 - O brasão com o nome da guilda em cima, em serifa dourada, e embaixo o nome do personagem (`poeGuilda`, `overlay.ts`). O desenho do brasão é um só: `src/game/brasao.ts`.
 
+### Brilho do reforço (`src/game/reforco-cor.ts`, `reforco-fx.ts`)
+Do +1 em diante a arma acende na cor do nível. Do +7 ela ganha aura em volta (duas camadas do +9), e com as seis peças de roupa em +7 ou mais o corpo inteiro ganha contorno. Todo mundo vê o de todo mundo.
+A aura é a própria malha inchada, somada por cima, sem luz nova. O programa dela é aquecido junto dos outros (`aquecimento.ts`): efeito novo de reforço entra lá também, senão trava na hora de acender.
+
+### O que não pode passar despercebido
+Chegar num mapa mostra a placa com o nome, os níveis e a regra de PvP (`placaDoMapa`), e o escudo ao lado do minimapa fica sempre à vista. O que se abre pra pessoa (montaria, facção) usa `marco()`: faixa dourada, som próprio e uma linha na conversa. Recado comum não apaga nenhum dos dois.
+
 ### Rua livre (`src/game/ruas.ts`)
 - Entre as casas de cidade e vilarejo **nada solto fica no chão**: poste, vaso, barril, caixa, banco. `add` já deixa de fora o que é pequeno e nasce de pé na rua, com a sombra e a luz dele. Não ponha cerca nem muro fechando beco. Mudou, rode `node tools/chao.mjs`.
 

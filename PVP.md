@@ -31,6 +31,8 @@ Tudo é decidido no servidor. Facção, guerra de guilda e mapa aberto entram mu
 - **Tresvias é neutra:** barracas, troca e amizade valem entre os dois lados.
 
 ## Mapas
+A regra de cada mapa mora em `REGRA_MAPA` (`src/sim/pvp.ts`): `seguro`, `disputado` ou `aberto`. A placa de chegada, o escudo do minimapa e o aviso na conversa já leem dali. Hoje todos são `seguro`.
+
 
 | Tipo | Onde | Regra |
 |---|---|---|

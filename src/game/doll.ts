@@ -3,6 +3,8 @@ import { Hero } from "./hero";
 import { CAVERNA_X } from "../sim/data/faixas";
 import { LOOK } from "./materials";
 import type { trajeDe } from "./aparencia";
+import type { CharacterData } from "../sim/character";
+import { tinge } from "./reforco-fx";
 
 // O personagem fora do mundo, em pé e de frente: vira o retrato do canto da tela e o boneco da
 // janela de equipamento (dá pra girar). Usa o mesmo Hero do jogo, então o que veste aqui é o que
@@ -55,7 +57,9 @@ export class Doll {
   }
   // o boneco de outra pessoa, na janela de inspecionar: outro corpo na mesma cena, e só um dos dois aparece por vez
   private visita: Hero | null = null;
-  veste(t: ReturnType<typeof trajeDe>) { const h = (this.visita ??= new Hero(this.scene)); h.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, !h.ready); }
+  private acesa = new Map<Hero, () => void>(); // o brilho do reforço, refeito depois de cada quadro
+  brilha(h: Hero, f: () => void) { this.acesa.set(h, f); }
+  veste(t: ReturnType<typeof trajeDe>, equip: CharacterData["equip"] = {}) { const h = (this.visita ??= new Hero(this.scene)); this.brilha(h, () => tinge(h, equip)); h.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, !h.ready); }
   drawVisita(to: HTMLCanvasElement, yaw: number, dt: number): boolean {
     const v = this.visita, eu = this.hero;
     if (!v?.ready || this.montando) return false;
@@ -77,6 +81,7 @@ export class Doll {
   portrait(): string {
     this.hero.facing = 0.42;
     for (let i = 0; i < 3; i++) this.hero.update(0.05, this.at, 0.42, false, false);
+    this.acesa.get(this.hero)?.();
     this.shoot(176, 176, 1.66, 0.74, 0.02);
     return this.r.domElement.toDataURL();
   }
@@ -108,6 +113,7 @@ export class Doll {
     if (this.montando) return false;
     this.hero.facing = yaw;
     this.hero.update(dt, this.at, yaw, false, false);
+    this.acesa.get(this.hero)?.();
     const l = this.falta(); if (l.length) return void this.monta(l), false;
     const { w, h } = foto;
     this.shoot(w, h, foto.y, foto.alto);

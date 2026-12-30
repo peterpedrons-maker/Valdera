@@ -78,6 +78,25 @@ function mundo(semente = 5) {
   pede("Bento", { t: "troca.ouro", n: 5000 }), anda(3); for (const q of ["Ana", "Bento"]) pede(q, { t: "troca.trava" }); for (const q of ["Ana", "Bento"]) pede(q, { t: "troca.confirma" });
   ok("trocou", bolsas.Ana.d.gold === 1005000 && bolsas.Bento.d.gold === 995000 && bolsas.Bento.d.inv.filter((e) => e.item.tpl === "montante-enferrujado").length === 2);
 }
+{ // leilão: anuncia, compra parte, vende com o dono fora, tira, vence, e nada se perde
+  const { C, bolsas, av, pede, anda } = mundo(), A = bolsas.Ana.d, B = bolsas.Bento.d, it = A.inv.find((e) => e.item.qty === 50)!.item, tenho = (d: typeof A, tpl: string) => d.inv.filter((e) => e.item.tpl === tpl).reduce((s, e) => s + e.item.qty, 0);
+  A.rec = { "minerio-cru": 40 };
+  ok("anuncia", !pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 30, preco: 100, horas: 24 })), ok("a coisa sai da mochila e a taxa é paga", tenho(A, it.tpl) === 20 && A.gold === 1e6 - 30);
+  ok("recurso também", !pede("Ana", { t: "leilao.poe", rec: "minerio-cru", qtd: 40, preco: 7, horas: 12 })), ok("e sai do saco", !A.rec["minerio-cru"]);
+  ok("não anuncia o que não tem", !!pede("Ana", { t: "leilao.poe", rec: "minerio-cru", qtd: 1, preco: 7, horas: 12 }) && !!pede("Ana", { t: "leilao.poe", uid: "nada", qtd: 1, preco: 7, horas: 12 }) && !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 99, preco: 7, horas: 12 }));
+  ok("preço e prazo tortos não passam", [0, -5, 1.5, NaN, 1e12].every((preco) => !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco, horas: 24 })) && !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco: 5, horas: 999 }));
+  C.sai("Ana"), C.pede("Bento", { t: "leilao.ve", rev: 0 }), ok("o livro chega em quem abre", av.Bento.some((q) => q.t === "leilao" && q.p.lotes.length === 2)); const [p1, m1] = [...C.lotes];
+  ok("compra parte com o dono fora do jogo", !pede("Bento", { t: "leilao.compra", id: p1.id, qtd: 10, preco: 100 }) && tenho(B, it.tpl) === 60 && B.gold === 1e6 - 1000), ok("o que sobrou continua à venda", p1.qtd === 20);
+  ok("preço que mudou, quantidade demais: não", !!pede("Bento", { t: "leilao.compra", id: p1.id, qtd: 1, preco: 1 }) && !!pede("Bento", { t: "leilao.compra", id: p1.id, qtd: 21, preco: 100 }));
+  ok("compra recurso", !pede("Bento", { t: "leilao.compra", id: m1.id, qtd: 40, preco: 7 }) && B.rec!["minerio-cru"] === 40), ok("vendido some", !!pede("Bento", { t: "leilao.compra", id: m1.id, qtd: 1, preco: 7 }));
+  const guardado = JSON.parse(JSON.stringify(C.guarda())), D = new Central(() => {}); D.abre(guardado), ok("servidor que reabre lembra de tudo", D.lotes.length === 1 && D.temNoLeilao("Ana"));
+  const era = A.gold; C.entra({ ...C.contas.get("Ana")!.f }, bolsas.Ana); ok("avisa quem volta", av.Ana.some((q) => q.t === "texto" && q.texto.includes("leiloeiro")));
+  ok("retira o ouro da venda, menos 5%", !pede("Ana", { t: "leilao.saca" }) && A.gold === era + 950 + 266), ok("só uma vez", !!pede("Ana", { t: "leilao.saca" }) && A.gold === era + 1216);
+  ok("ninguém tira o anúncio dos outros", !!pede("Bento", { t: "leilao.tira", id: p1.id }) && C.lotes.length === 1), ok("nem compra o próprio", !!pede("Ana", { t: "leilao.compra", id: p1.id, qtd: 1, preco: 100 }));
+  ok("tira o próprio, e volta", !pede("Ana", { t: "leilao.tira", id: p1.id }) && tenho(A, it.tpl) === 40 && !C.lotes.length);
+  pede("Ana", { t: "leilao.poe", uid: A.inv.find((e) => e.item.tpl === it.tpl)!.item.uid, qtd: 5, preco: 9, horas: 12 }), anda(12 * 3600 + 5), ok("venceu sem vender: espera na gaveta", !C.lotes.length && tenho(A, it.tpl) === 35), pede("Ana", { t: "leilao.saca" }), ok("e volta inteiro", tenho(A, it.tpl) === 40);
+  C.leiloeiro = () => false, ok("longe do leiloeiro, nada", !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco: 5, horas: 24 }) && !!pede("Ana", { t: "leilao.saca" }));
+}
 { // barraca e dado
   const { C, pede, aceita, bolsas, anda } = mundo(), it = bolsas.Ana.d.inv[0].item;
   pede("Ana", { t: "barraca.abre", nome: "Poções", itens: [{ uid: it.uid, preco: 100 }] }), ok("a mercadoria sai da mochila", bolsas.Ana.d.inv.length === 2), ok("e volta no salvamento", C.comBanca("Ana", bolsas.Ana.d.inv).length === 3);
@@ -96,7 +115,7 @@ function mundo(semente = 5) {
 // ---- tudo ao acaso
 for (const semente of [1, 2, 3, 4]) {
   const { C, bolsas, anda, av } = mundo(semente), feito = (f: string) => Object.values(av).flat().filter((q) => q.t === "texto" && q.texto.startsWith(f)).length, r = new Rng(semente * 77), um = <T,>(l: T[]) => l[Math.floor(r.range(0, l.length - 1e-6))], ni = (a: number, b: number) => Math.floor(r.range(a, b + 0.999));
-  const ouro = () => Object.values(bolsas).reduce((s, b) => s + b.d.gold, 0), itens = () => { let s = 0; for (const [q, b] of Object.entries(bolsas)) for (const e of C.comBanca(q, b.d.inv)) s += e.item.qty; return s; }, antes = itens();
+  const gav = () => C.guarda().leilao!.gavetas.map((q) => q[1]), ouro = () => Object.values(bolsas).reduce((s, b) => s + b.d.gold, 0) + gav().reduce((s, g) => s + g.ouro, 0), itens = () => { let s = C.lotes.reduce((t, q) => t + q.qtd, 0) + gav().reduce((t, g) => t + g.itens.reduce((k, it) => k + it.qty, 0), 0); for (const [q, b] of Object.entries(bolsas)) for (const e of C.comBanca(q, b.d.inv)) s += e.item.qty; return s; }, antes = itens();
   let max = ouro(), ruim = "";
   for (let i = 0; i < 10000 && !ruim; i++) {
     const q = um(NOMES), o = um(NOMES), inv = bolsas[q].d.inv, item = inv.length ? um(inv).item : null, v = C.visao(q)!;
@@ -108,6 +127,7 @@ for (const semente of [1, 2, 3, 4]) {
       const m = v.troca.meu, vazio = !m.ouro && !m.itens.length;
       C.pede(q, vazio ? (item && r.range(0, 1) < 0.5 ? { t: "troca.poe", uid: item.uid, qtd: ni(1, item.qty) } : { t: "troca.ouro", n: ni(1, bolsas[q].d.gold) }) : m.travou && v.troca.dele.travou ? { t: "troca.confirma" } : { t: "troca.trava" });
     }
+    else if (r.range(0, 1) < 0.2) { const k = C.lotes.length ? um(C.lotes) : null, d = r.range(0, 1); C.pede(q, k && d < 0.55 ? { t: "leilao.compra", id: k.id, qtd: ni(1, Math.min(9, k.qtd)), preco: k.preco } : k && d < 0.65 ? { t: "leilao.tira", id: k.id } : d < 0.75 || !item ? { t: "leilao.saca" } : { t: "leilao.poe", uid: item.uid, qtd: ni(1, item.qty), preco: ni(1, 900), horas: 12 }); }
     else C.pede(q, um(l));
     if (r.range(0, 1) < 0.01) { const w = um(NOMES), f = C.contas.get(w)!.f; f.online ? C.sai(w) : C.entra({ ...f }, bolsas[w]); }
     anda(r.range(0, 1.6));
@@ -121,7 +141,7 @@ for (const semente of [1, 2, 3, 4]) {
       if (Object.values(bolsas).some((b) => b.d.gold < 0)) ruim = "ouro negativo";
     }
   }
-  const fez = [feito("Troca feita"), feito("Comprou"), feito("O grupo se desfez")];
+  const fez = [feito("Troca feita"), feito("Comprou"), feito("O grupo se desfez"), feito("Vendeu no leilão")];
   if (process.env.VER) console.log("semente", semente, "trocas, vendas, grupos desfeitos:", fez.join(" "));
   ok("o acaso mexeu em tudo", fez.every((q) => q >= 10)); // sem isto a prova passaria até com tudo parado
   ok("ao acaso, semente " + semente + (ruim && ": " + ruim), !ruim);

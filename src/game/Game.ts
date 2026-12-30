@@ -50,6 +50,9 @@ import { Sacolinhas } from "./sacolinhas";
 import { PedraRetorno } from "./pedra-retorno";
 import { PEDRAS, pedraDe, temPedra } from "../sim/data/pedras";
 import { PARES, WEAPON_INFO } from "./rig";
+import { acende, tinge } from "./reforco-fx";
+import { REGRA_MAPA, REGRA_TEXTO, type RegraPvp } from "../sim/pvp";
+import { regiaoDe } from "../sim/data/mundo";
 import { Shots } from "./shots";
 import { GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
@@ -87,7 +90,7 @@ import type { Linha } from "../rede/linha";
 import { fazAcao, precoCompra, precoVenda, type Resposta } from "@/sim/acoes";
 import { Espelho } from "@/sim/rede/espelho";
 import { Voo } from "./voo";
-import { TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
+import { MONTARIAS, TEMPO_MONTAR, montariaDe } from "../sim/data/montarias";
 import { ALTURA, Coleta, GIRO, PONTA_VARA, type FasePesca, ferramentaGeo } from "./coleta";
 import { BATIDA, SOLTA } from "./clips";
 import { ferrLv, type Feito, type Ponto } from "../sim/coleta";
@@ -157,7 +160,8 @@ export interface Hud {
   talk: Talk | null;
   quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
   log: LogLine[];
-  banner: { text: string; sub: string; k: number } | null;
+  banner: { text: string; sub: string; k: number; tom?: Tom; regra?: RegraPvp } | null;
+  regra: RegraPvp | null; // a regra de PvP daqui (null: masmorra, onde só há duelo de regra própria)
   anuncio: { text: string; k: number } | null;
   luta: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
   emote: { text: string; k: number } | null; // o que o chefe está fazendo, no alto da tela (nunca o que o jogador deve fazer)
@@ -173,6 +177,8 @@ export interface Hud {
   vila: string | null; // caindo aqui, acorda no vilarejo: o que vai no botão
   spot: { name: string; lv: [number, number]; renda: string; dica: string; kills: number; need: number; lider: string; vivo: boolean } | null; // lugar de caça em que se está
 }
+export type Tom = "mapa" | "marco";
+export const BANNER: Record<Tom | "", number> = { "": 3.4, mapa: 5.5, marco: 7 }; // segundos na tela
 export interface Talk {
   id: string;
   name: string;
@@ -275,7 +281,7 @@ export class Game {
   private cursor = "";
   private warnText = "";
   private warnT = 0;
-  private banner = { text: "", sub: "", t: 99 };
+  private banner: { text: string; sub: string; t: number; tom?: Tom; regra?: RegraPvp } = { text: "", sub: "", t: 99 };
   private anuncio = { text: "", de: -1e9 }; // no relógio de verdade: aparelho lento não segura o recado na tela
   // recado de quem cuida do servidor: grande, no meio da tela, por uns nove segundos
   anuncia(text: string) { this.anuncio = { text, de: performance.now() }; toca("sino-grande"); }
@@ -837,6 +843,7 @@ export class Game {
     if (r.ok) this.esperam.set(n, (q) => { if (!q.ok && q.reason) this.warn(q.reason); });
   }
   applyLook() {
+    this.doll.brilha(this.doll.hero, () => tinge(this.doll.hero, this.ch.d.equip));
     this.cena?.aquece(this.ch.d.cls);
     this.shots?.aquece(this.ch.d.cls);
     const d = this.ch.d, { w, app, look, shield } = trajeDe(d);
@@ -1200,8 +1207,22 @@ export class Game {
     this.toasts.push({ id: this.toastId++, icon, sheet, text, color, t: 0 });
     if (this.toasts.length > 6) this.toasts.shift();
   }
-  private show(text: string, sub = "") {
-    this.banner = { text, sub, t: 0 };
+  // `tom`: "mapa" é a placa de quem chega num mapa, com a regra de PvP dele; "marco" é o que o jogador não pode deixar passar (algo novo se abriu)
+  private show(text: string, sub = "", tom?: Tom, regra?: RegraPvp) {
+    if (this.banner.t < BANNER[this.banner.tom ?? ""] && this.banner.tom && !tom) return; // recado comum não apaga um importante
+    this.banner = { text, sub, t: 0, tom, regra };
+  }
+  // coisa grande: placa dourada, fanfarra e uma linha que fica na conversa
+  marco(titulo: string, texto: string) { this.show(titulo, texto, "marco"), this.say(`${titulo}. ${texto}`, "#ffd84a"), vinheta("nivel"), this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.6, 1.2); }
+  private mapaDito: Mapa | null = null;
+  private placaDoMapa() {
+    if (this.prova || this.cave || this.voo.ativo || this.viagem || this.region === this.mapaDito) return false;
+    const r = regiaoDe(this.region), regra = REGRA_MAPA[this.region];
+    this.mapaDito = this.region;
+    this.show(r.nome, `Níveis ${r.niveis.replace("–", " a ")}`, "mapa", regra);
+    this.say(`${r.nome}: ${REGRA_TEXTO[regra].nome.toLowerCase()}. ${REGRA_TEXTO[regra].diz}`, REGRA_TEXTO[regra].cor);
+    if (regra !== "seguro") toca(regra === "aberto" ? "trompa*.9^.8 sino-grande*.7" : "trompa*.7");
+    return true;
   }
 
   // ------------------------------------------------------------------ eventos da regra → efeitos
@@ -1571,17 +1592,9 @@ export class Game {
   }
   // arma acesa: a lâmina brilha e solta fagulhas enquanto o efeito dura
   private litBlade(dt: number) {
-    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), ref = this.ch.d.equip.weapon?.refine ?? 0, lua = this.ch.poder ? LENDA[this.ch.poder] : null, lit = B("fulgor") || B("foco") ? "#ffb83a" : B("lamina-verde") ? "#8ad04a" : B("fio") || B("sangue-frio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : lua ? lua.luz : ref >= 15 ? "#ff3a2a" : ref >= 12 ? "#ffc83a" : ref >= 9 ? "#ff7ae0" : ref >= 8 ? "#7ab8ff" : ref >= 7 ? "#8affd0" : null;
-    if (ref >= 9 && Math.random() < dt * (ref >= 15 ? 48 : ref >= 12 ? 36 : 26)) {
-      // aura do +9: sobe em volta de quem usa
-      const a = Math.random() * 6.283;
-      this.vfx.spark({ pos: this.pos.clone().add(new THREE.Vector3(Math.cos(a) * 0.55, 0.1, Math.sin(a) * 0.45)), vel: new THREE.Vector3(0, 1.1, 0), color: "#ffffff", color2: ref >= 15 ? "#ff3a2a" : ref >= 12 ? "#ffc83a" : "#ff7ae0", life: 0.9, size: 3.6, drag: 0.5 });
-    }
-    const mat = this.hero.rig.weaponMaterial as THREE.MeshToonMaterial;
-    mat.emissive?.set(lit ?? "#000000").multiplyScalar(lit ? 0.3 + (ref >= 7 ? (Math.min(ref, 10) - 6) * 0.13 : 0) + Math.sin(this.time * 5) * 0.08 : 0);
-    if (!lit || !w || Math.random() > dt * (22 + (ref >= 7 ? (Math.min(ref, 11) - 6) * 14 : 0))) return;
-    const p = w.localToWorld(new THREE.Vector3(0, 0, 0.2 + Math.random() * (WEAPON_INFO[this.hero.weapon].tip[2] - 0.2)));
-    this.vfx.spark({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.7, (Math.random() - 0.5) * 0.3), color: "#ffffff", color2: lit, life: 0.45, size: 2.8, drag: 1 });
+    const B = (id: string) => !!this.world.buff(id), lua = this.ch.poder ? LENDA[this.ch.poder] : null;
+    const luz = B("fulgor") || B("foco") ? "#ffb83a" : B("lamina-verde") ? "#8ad04a" : B("fio") || B("sangue-frio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : lua ? lua.luz : null;
+    acende(this.hero, this.vfx, this.pos, this.time, dt, this.ch.d.equip, luz);
   }
 
   private contou(q: (typeof QUESTS)[number], n: number) {
@@ -1876,7 +1889,8 @@ export class Game {
       this.version++;
       if (ev.type === "levelUp") {
         setTimeout(() => this.hero.gesto("nivel", 0.1), 250);
-        this.show(`Nível ${ev.level}!`, ev.level === 5 && this.ch.canChoose ? "Escolha o seu caminho na janela de habilidades (K)" : "+3 pontos de atributo e +1 de habilidade");
+        if (ev.level === MONTARIAS[0].nv) this.marco(`Nível ${ev.level}: montarias`, "Você já pode ter um cavalo. O Rui, na praça de Tresvias, vende.");
+        else this.show(`Nível ${ev.level}!`, ev.level === 5 && this.ch.canChoose ? "Escolha o seu caminho na janela de habilidades (K)" : "+3 pontos de atributo e +1 de habilidade");
         this.say(`Você avançou para o nível ${ev.level}.`, "#ffd84a");
         this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9);
         this.vfx.ring(this.pos, 2.4, 0.6, "#ffd84a");
@@ -1909,7 +1923,7 @@ export class Game {
     if (key !== this.areaKey) {
       this.areaKey = key;
       this.area = a;
-      if (this.time > 1) this.show(a, fl?.sub);
+      if (this.time > 1 && !this.placaDoMapa()) this.show(a, fl?.sub);
       const vila = Object.values(VILAS).find((q) => q.area === a);
       if (vila && !this.prova && !this.ch.d.viu?.includes(vila.chave)) this.age("viu", [vila.chave]); // a carroça passa a ir pra lá
     }
@@ -2376,7 +2390,8 @@ export class Game {
       luta: this.luta(),
       anuncio: performance.now() - this.anuncio.de < ANUNCIO * 1000 ? { text: this.anuncio.text, k: (performance.now() - this.anuncio.de) / 1000 } : null,
       emote: this.emote.t < 4 ? { text: this.emote.text, k: this.emote.t } : null,
-      banner: this.banner.t < 3.4 ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t } : null,
+      banner: this.banner.t < BANNER[this.banner.tom ?? ""] ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t, tom: this.banner.tom, regra: this.banner.regra } : null,
+      regra: this.prova || this.cave ? null : REGRA_MAPA[this.region],
       warn: this.warnT > 0 ? this.warnText : "",
       version: this.version,
       fade: this.fade,

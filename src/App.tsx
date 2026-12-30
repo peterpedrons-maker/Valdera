@@ -1,19 +1,22 @@
 import { linkaItem } from "@/ui/citar";
 import { Acoes, Direcional, Escolhe, FalasToque, MenuToque } from "@/ui/Toque";
 import { MapaJogo } from "@/ui/Mapa";
+import { EscudoPvp } from "@/ui/sinais";
+import { REGRA_TEXTO } from "@/sim/pvp";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Start, { Loading, type Rede } from "./Start";
 import { useLinha } from "@/ui/Online";
 import type { Linha } from "@/rede/linha";
 import { sfx } from "@/game/audio";
-import { ANUNCIO, Game, type Hud } from "@/game/Game";
+import { ANUNCIO, BANNER, Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
 import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
 import { Sela, CastBar, Emote, Luta, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
 import { Btn, corte, sela, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
-import { Counter } from "@/ui/Craft";
+import { Counter, naBigorna } from "@/ui/Craft";
+import { noBalcao } from "@/ui/Leilao";
 import { Oficios, ReceitaFixa } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
 import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
@@ -140,6 +143,8 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
       return sfx.click();
     }
     const slot = tpl(d.it.tpl).slot;
+    if (k === "forja") return naBigorna.poe?.(uid);
+    if (k === "leilao") return noBalcao.poe?.(uid);
     if (k === "bar") return (tpl(d.it.tpl).heal || tpl(d.it.tpl).comida) && d.from === "bag" ? (q.setBar(+v, "i:" + d.it.tpl), sfx.click()) : undefined;
     if (d.from === "loot") return k === "bag" || k === "eq" ? q.take(uid) : undefined;
     if (d.from === "bag") {
@@ -211,10 +216,11 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           )}
           {hud!.anuncio && <div className="anuncio" role="alert" style={{ opacity: Math.min(1, hud!.anuncio.k * 5, (ANUNCIO - hud!.anuncio.k) * 1.5), scale: String(1 + 0.35 * Math.max(0, 1 - hud!.anuncio.k * 5)) }}><h2>{hud!.anuncio.text}</h2></div>}
           {hud!.banner && (
-            <div className="banner" style={{ opacity: Math.min(1, hud!.banner.k * 4, (3.4 - hud!.banner.k) * 2) }}>
+            <div className={`banner ${hud!.banner.tom ?? ""} ${hud!.banner.regra ?? ""}`} role={hud!.banner.tom ? "status" : undefined} style={{ opacity: Math.min(1, hud!.banner.k * 4, (BANNER[hud!.banner.tom ?? ""] - hud!.banner.k) * 2) }}>
               <h2>{hud!.banner.text}</h2>
               <i />
               {hud!.banner.sub && <p>{hud!.banner.sub}</p>}
+              {hud!.banner.regra && <div className="regra"><EscudoPvp r={hud!.banner.regra} /><b>{REGRA_TEXTO[hud!.banner.regra].nome}</b><span>{REGRA_TEXTO[hud!.banner.regra].diz}</span></div>}
             </div>
           )}
           {m === "desk" ? <Chat {...ui} /> : <FalasToque hud={hud!} abre={() => toggle("conversa")} />}
@@ -244,7 +250,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           {insp && <Inspecao {...ui} id={insp} close={() => setInsp(null)} />}
           {hud!.corpse && <Win id="saque" title={hud!.corpse.name} onClose={() => game!.closeCorpse()} z={12}><Loot {...ui} start={start} /></Win>}
           {hud!.talk && (shop && !hud!.talk.quest ? (
-            <Win id="loja" className={`${hud!.talk.service ?? ""} ${hud!.talk.oficina ? "oficina" : ""}`} title={hud!.talk.service === "armazem" ? "Armazém de Tresvias" : `${hud!.talk.name}, ${hud!.talk.role.toLowerCase()}`} onClose={() => game!.closeTalk()} z={11}><Counter key={hud!.talk.id} {...ui} start={start} drag={drag} withBag={m !== "desk"} /></Win>
+            <Win id="loja" className={`${hud!.talk.service ?? ""} ${hud!.talk.oficina ? "oficina" : ""}`} title={hud!.talk.service === "armazem" ? "Armazém de Tresvias" : hud!.talk.service === "leilao" ? "Leilão de Tresvias" : `${hud!.talk.name}, ${hud!.talk.role.toLowerCase()}`} onClose={() => game!.closeTalk()} z={11}><Counter key={hud!.talk.id} {...ui} start={start} drag={drag} withBag={m !== "desk"} /></Win>
           ) : (
             <Win id="fala" title="Conversa" paper onClose={() => game!.closeTalk()} z={11}><Talk {...ui} montarias={() => !open.includes("montarias") && toggle("montarias")} /></Win>
           ))}

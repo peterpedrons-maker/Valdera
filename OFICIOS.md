@@ -102,7 +102,7 @@ vale: o lingote pedido na receita de um lingote tem que ser exatamente o de baix
 
 ## 2. Reforço: de +1 pra +2, de +2 pra +3
 
-O refino do Nilo **continua como está**: mesmas chances, mesmo risco, item nunca quebra. O que muda é de onde vem o material.
+O refino (hoje com o Brás) **continua como está**: mesmas chances, mesmo risco, item nunca quebra. O que muda é de onde vem o material.
 
 | Material | Receita (Baixo usa grau I, Médio usa III, Alto usa V) | Pra quê |
 |---|---|---|

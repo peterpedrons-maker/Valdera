@@ -17,6 +17,7 @@ import { Rng } from "../src/sim/rng";
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Banco } from "./banco";
 import { Cerca, frase, type Quem, type Tipo } from "./cerca";
+import { PEOPLE } from "../src/sim/data/people";
 import type { Chao } from "./chao";
 import { Luta } from "./luta";
 
@@ -46,6 +47,7 @@ export class Mundo {
     }, dado);
     this.C.duelo = (a, b, comeca) => (this.L ? this.L.duela(a, b, comeca) : "Duelo só no mundo online.");
     this.C.desiste = (id) => this.L?.desiste(id);
+    this.C.leiloeiro = (id) => { const w = this.L?.jog.get(id)?.W.me; return !this.L || (!!w && !w.dead && this.chao!.gente.some(([k, x, z, , anda]) => PEOPLE[k]?.service === "leilao" && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 8 + (anda ?? 0))); };
     this.cerca = new Cerca(b, (t, certeza) => { const texto = `${certeza ? "Trapaça" : "Suspeita"}: ${t}`; this.alerta(texto), this.proDono(texto); });
     const g = b.social(); if (g) this.C.abre(g);
     if (!ensaio) {
@@ -98,6 +100,7 @@ export class Mundo {
     if (this.dentro.has(id)) return "Ele está no mundo. Saia antes.";
     if (q.nome.toLowerCase() !== nome.trim().toLowerCase()) return "Escreva o nome dele pra confirmar.";
     if (this.C.contas.get(id)?.guilda) return "Ele ainda está numa guilda. Saia dela antes.";
+    if (this.C.temNoLeilao(id)) return "Ele tem coisa no leilão. Tire tudo com o leiloeiro antes.";
     return this.b.apagaBoneco(id, conta) ? null : "Não deu pra apagar.";
   }
   // ------------------------------------------------------------------ entrar e sair
@@ -163,12 +166,15 @@ export class Mundo {
     const e = this.dentro.get(id), J = this.L?.jog.get(id); if (!e || !J) return { ok: false, reason: "" };
     const w = J.W.me, r = J.W.me.dead ? { ok: false, reason: "" } : !SOLTAS.has(a) && this.C.trocando(id) ? { ok: false, reason: "Termine a troca antes." } : fazAcao({ ch: e.ch, W: J.W, cofre: e.ch.d.cofre!, rng: this.rng, onde: () => this.L!.mapa(id)!, perto: (npc) => this.chao!.gente.some(([k, x, z, an, anda]) => k === npc && an === J.andar && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 6 + (anda ?? 0)) }, a, args);
     // a ficha de verdade vai antes da resposta: quando o jogo mostra "+7", a espada na mão já é +7
+    if (a === "refina" && r.ok && r.done) this.festeja(e, String(args[1]));
     this.L!.refaz(id), (e.sujo = true), e.linha.manda({ t: "q", q: this.L!.ficha(id) });
     // recusa sem explicação é a de quem pede o que a tela não mostra; e loja de longe, só com a janela aberta à força
     if (r.reason === "Chegue mais perto.") this.L!.acerta(id); // a tela achava que dava: acerta o lugar, e o próximo clique já vale
     if (!r.ok && !w.dead) { if (!r.reason) this.nota(id, "impossivel", `Pediu: ${a.slice(0, 24)}.`); else if (r.reason === "Chegue mais perto." && !this.chao!.gente.some(([, x, z]) => Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 16)) this.nota(id, "longe", `Pediu: ${a.slice(0, 24)}.`); }
     return r;
   }
+  // +10 pra cima todo mundo fica sabendo; do +13 em diante, no meio da tela
+  private festeja(e: Dentro, uid: string) { const it = e.ch.find(uid), n = it?.refine ?? 0; if (!it || n < 10) return; const texto = `${e.f.nome} conseguiu ${tpl(it.tpl).name} +${n}!`; for (const o of this.dentro.values()) o.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto, itens: [structuredClone(it)], grande: n >= 13 } }); }
   // de minuto em minuto: quanto ouro cada um tem
   confereOuro() { if (this.L) for (const e of this.dentro.values()) this.cerca.ouro(this.quem(e.id)!, e.ch.d.level, e.ch.d.gold + (e.ch.d.cofre?.gold ?? 0)); }
   // escada, passagem e voo: masmorra mora depois de x = 1000, e trocar de um lado pro outro é um salto de verdade
@@ -176,7 +182,7 @@ export class Mundo {
   private tiraDaCasa(e: Dentro) { const s = this.casas.get(e.foi); if (s) { s.delete(e); if (!s.size) this.casas.delete(e.foi); } e.foi = ""; }
 
   // ------------------------------------------------------------------ o que cada um enxerga, dez vezes por segundo
-  private aparencia(o: Dentro) { const g = this.C.guildaDe(o.id), eq = Object.entries(o.f.equip).map(([k, i]) => k + i.tpl).join(); return `${o.f.nv}|${o.f.ap ? Object.values(o.f.ap).join() : ""}|${eq}|${g?.sigla ?? ""}|${g ? Object.values(g.brasao).join() : ""}|${this.C.bancas.get(o.id)?.nome ?? ""}|${o.montaria ?? ""}`; }
+  private aparencia(o: Dentro) { const g = this.C.guildaDe(o.id), eq = Object.entries(o.f.equip).map(([k, i]) => k + i.tpl + (i.refine ?? 0)).join(); return `${o.f.nv}|${o.f.ap ? Object.values(o.f.ap).join() : ""}|${eq}|${g?.sigla ?? ""}|${g ? Object.values(g.brasao).join() : ""}|${this.C.bancas.get(o.id)?.nome ?? ""}|${o.montaria ?? ""}`; }
   private perto(o: Dentro): Perto { const g = this.C.guildaDe(o.id); return { ...fichaVista(o.f), guilda: g ? { nome: g.nome, sigla: g.sigla, brasao: g.brasao } : null, banca: this.C.bancas.get(o.id)?.nome ?? null, x: o.f.x, z: o.f.z, lado: o.lado, montaria: o.montaria }; }
   passo(agora = Date.now()) {
     this.C.passa(agora);
@@ -230,7 +236,7 @@ export class Mundo {
   }
   social(id: string, p: Pedido) {
     if (p.t === "fala" && p.texto.startsWith("/") && this.comando(id, p.texto)) return;
-    if (p.t !== "troca.confirma" && p.t !== "barraca.compra") return void this.C.pede(id, p);
+    if (p.t !== "troca.confirma" && p.t !== "barraca.compra" && !p.t.startsWith("leilao.")) return void this.C.pede(id, p);
     // ouro que passa de mão em mão não é ouro que apareceu do nada
     const era = new Map([...this.dentro.values()].map((e) => [e, e.ch.d.gold])); this.C.pede(id, p);
     for (const [e, g] of era) if (e.ch.d.gold !== g) this.cerca.recebeu(this.quem(e.id)!, e.ch.d.gold - g);
