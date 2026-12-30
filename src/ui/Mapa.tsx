@@ -29,12 +29,14 @@ import { LUGARES_M } from "@/sim/data/morro";
 import { REGIOES_M, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type RegiaoM, type TerraId } from "@/sim/data/mundo";
 import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
 import type { Mapa } from "@/sim/data/passagens";
+import { PEDRAS } from "@/sim/data/pedras";
 import { QUESTS } from "@/sim/data/people";
 import { LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
 import { AREAS, SPAWN_ZONES, type Area } from "@/sim/data/vale";
 import { threat, type P } from "./Hud";
 import { Btn, Icon, hideTip, tipFor } from "./kit";
 import { regioesDe } from "./Oficios";
+import { Marca, ORDEM, sinalDe } from "./sinais";
 
 // O MAPA (tecla M), em andares: Mundo → terra → região. Clicar entra, o botão direito volta, e o caminho em cima leva a qualquer um.
 // O que se vê sai da mesma planta em que se anda (sim/data/mundo.ts e contornos.ts). Os desenhos são gravados por tools/mundo.mjs.
@@ -163,9 +165,9 @@ function arruma(sinais: Caixa[], nomes: { t: string; x: number; y: number; d: nu
 }
 
 // o que aparece na folha: cada um liga e desliga, e o navegador lembra. A coleta começa desligada: são dezenas de ferramentas
-type Filtro = "caca" | "coleta" | "gente";
-const FILTROS: [Filtro, string][] = [["caca", "Caça"], ["coleta", "Coleta"], ["gente", "Missões"]], GUARDA = "aurem-mapa";
-const leFiltros = (): Record<Filtro, boolean> => { const d = { caca: true, coleta: false, gente: true }; try { return { ...d, ...JSON.parse(localStorage.getItem(GUARDA) ?? "{}") }; } catch { return d; } };
+type Filtro = "caca" | "coleta" | "gente" | "servico";
+const FILTROS: [Filtro, string][] = [["caca", "Caça"], ["servico", "Serviços"], ["gente", "Missões"], ["coleta", "Coleta"]], GUARDA = "aurem-mapa";
+const leFiltros = (): Record<Filtro, boolean> => { const d = { caca: true, coleta: false, gente: true, servico: true }; try { return { ...d, ...JSON.parse(localStorage.getItem(GUARDA) ?? "{}") }; } catch { return d; } };
 // sinais encostados viram um só, com a conta
 function junta<T extends { x: number; z: number }>(l: T[], d: number) { const g: { x: number; z: number; n: number }[] = []; for (const q of l) { const a = g.find((k) => Math.hypot(k.x - q.x, k.z - q.z) < d); if (a) a.n++; else g.push({ x: q.x, z: q.z, n: 1 }); } return g; }
 const toque = () => matchMedia("(hover: none), (max-width: 979px), (max-height: 559px)").matches; // celular (a mesma medida da tela, em App.tsx) ou sem mouse
@@ -195,6 +197,9 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
       </>
     );
   };
+  // cidade e vilarejo: a pedra, e o que se faz ali. Quem está a até 75 passos dela é de lá
+  const cidades = PEDRAS.filter((p) => p.mapa === m).map((p) => ({ p, gente: game.moradores.filter((n) => sinalDe(n.id) && Math.hypot(n.x - p.x, n.z - p.z) < 75).sort((a, b) => ORDEM.indexOf(sinalDe(a.id)!) - ORDEM.indexOf(sinalDe(b.id)!)) }));
+  const cidade = cidades.find((q) => q.p.id === sel);
   const saidas = SAIDAS[m].map(([x, z, to]) => ({ to, x: Math.max(vista[0] + L * 0.16, Math.min(vista[0] + L * 0.84, x)), z, seta: Math.abs(x) > Math.abs(z) ? (x > 0 ? "→" : "←") : z > 0 ? "↓" : "↑" }));
   const nomes = [...entradas.map((e) => ({ t: e[1], c: "mas", p: pct(e[2][0], e[2][1] - c), d: 1.7 })), ...(cheio || !ve.caca ? [] : spots.map((z) => ({ t: z.spot!.name, c: "", p: pct(z.x, z.z - c), d: 2.1 }))), ...areas.filter((a) => !saidas.some((q) => Math.hypot(q.x - a.x, q.z - a.z + c) < L * 0.07)).map((a) => ({ t: a.name, c: "", p: pct(a.x, a.z - c), d: 0 }))];
   const lugar = arruma(
@@ -227,17 +232,31 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
               </button>
             );
           })}
+          {ve.servico && cidades.map(({ p, gente }) => (
+            <button key={"p" + p.id} className={`cidade${sel === p.id ? " on" : ""}`} style={pos(p.x, p.z - c)} aria-label={`${p.nome}: o que tem lá`} onClick={() => setSel(sel === p.id ? null : p.id)} {...(toque() ? {} : tipFor(() => <><h5>{p.nome}</h5>{gente.map((n) => <p key={n.id} className="quem"><Marca s={sinalDe(n.id)!} />{n.nome}, {n.papel.toLowerCase()}</p>)}<p className="dim">Clique pra escolher aonde ir</p></>))}>
+              <Marca s="pedra" /><span>{[...new Set(gente.map((n) => sinalDe(n.id)!))].map((s) => <Marca key={s} s={s} />)}</span>
+            </button>
+          ))}
           {saidas.map(({ x, z, to, seta }) => {
             const r = regiaoDe(to);
             return <button key={to} className="saida" style={pos(x, z)} onClick={() => (viu(to) ? vai(to) : avisa(`Você ainda não esteve em ${r.nome}. A passagem é por aqui.`))} {...tipFor(() => <><h5>{r.nome}</h5><p>Níveis {r.niveis.replace("–", " a ")}</p><p className="dim">{viu(to) ? "Clique pra abrir o mapa" : "Você ainda não esteve lá"}</p></>)}>{seta} {r.nome}</button>;
           })}
-          {aqui && ve.gente && (["offer", "ready"] as const).flatMap((k) => junta(hud.dots.filter((d) => d.k === k), L * 0.045).map((d, i) => <span key={k + i} className="qm" style={pos(d.x, d.z - c)}>{k === "offer" ? "!" : "?"}{d.n > 1 && <b>{d.n}</b>}</span>))}
+          {aqui && ve.gente && (["offer", "ready"] as const).flatMap((k) => [false, true].flatMap((dia) => junta(hud.dots.filter((d) => d.k === k && !!d.dia === dia), L * 0.045).map((d, i) => <span key={k + dia + i} className={`qm${dia ? " dia" : ""}`} style={pos(d.x, d.z - c)}>{k === "offer" ? "!" : "?"}{d.n > 1 && <b>{d.n}</b>}</span>)))}
           {hud.grupo.filter((q) => q.mapa === m).map((q) => <span key={q.id} className="amigo" style={pos(q.x, q.z - c)}><b>{q.nome}</b></span>)}
           {aqui && <span className="you" style={{ ...pos(hud.x, hud.z - c), rotate: `${Math.PI - hud.facing}rad` }} />}
         </>
       )}
     </Quadro>
     <div className="filtros" role="group" aria-label="O que mostrar">{FILTROS.map(([k, t]) => <button key={k} aria-pressed={ve[k]} onClick={() => liga(k)}>{t}</button>)}</div>
+    {cidade && (
+      <div className="lugar">
+        <h5>{cidade.p.nome}</h5>
+        <ul className="servicos">
+          <li><button onClick={() => (setSel(null), anda(cidade.p.x, cidade.p.z))}><Marca s="pedra" />Pedra de Retorno</button></li>
+          {cidade.gente.map((n) => <li key={n.id}><button onClick={() => (setSel(null), anda(n.x, n.z))}><Marca s={sinalDe(n.id)!} />{n.nome}<small>{n.papel}</small></button></li>)}
+        </ul>
+      </div>
+    )}
     {escolhido && <div className="lugar">{ficha(escolhido)}<Btn small main onClick={() => (setSel(null), anda(escolhido.x, escolhido.z))}>Andar até lá</Btn></div>}
     </>
   );

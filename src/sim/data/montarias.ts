@@ -17,4 +17,4 @@ export const MONTARIAS: Montaria[] = [
   { id: "monta-guerra", nome: "Corcel de Guerra", nv: 42, ouro: 160000, vel: 80, texto: "Preto, de chapa e penacho. Foi treinado pra ir na direção do barulho." },
 ];
 export const montariaDe = (id?: string | null) => MONTARIAS.find((m) => m.id === id);
-export const TEMPO_MONTAR = 1.15, GOLPES_CAIR = 3, JANELA_CAIR = 6; // segundos pra montar; quantos golpes, em quantos segundos, derrubam
+export const TEMPO_MONTAR = 1.15, GOLPES_CAIR = 3, JANELA_CAIR = 6, ESPERA_SELA = 12; // segundos pra montar; quantos golpes, em quantos segundos, derrubam

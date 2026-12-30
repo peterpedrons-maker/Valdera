@@ -591,3 +591,5 @@ export const CHEFES: Record<string, MonsterTpl> = Object.fromEntries(L.map((r) =
   id: r.id, name: r.name, title: r.title, map: r.map || undefined, levels: [r.lv, r.lv], boss: true, aggro: 7, reach: 1.7, scale: 1, xp: 16, ...A[r.a],
   moves: r.mv, phases: r.ph, t: r.t ?? {}, how: r.mv.map((q) => q.name).join(" · "), drops: { gold: 1, potHp: 1, potMp: 0.8, equip: 1, refine: 1 }, ...r.o,
 } as MonsterTpl]));
+// quanto o chefe vale perto de um inimigo comum do nível dele. Era 16 a 25 vezes, voltando a cada 10 minutos: rendia mais que caçar
+for (const c of Object.values(CHEFES)) c.xp = Math.round(c.xp! * 0.65 * 10) / 10;

@@ -92,13 +92,14 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   ferramenta: (q, npc, of) => { if (npc !== "nilo" || !(of as string in OFICIOS)) return nao(""); if (!q.perto("nilo")) return LONGE; const f = pegaFerr(q.ch, of as OficioId); return { ok: f.ok, reason: f.text, text: f.text }; },
   // ---- missões
   missao: ({ ch, perto }, npc) => {
-    const q = txt(npc) ? missaoDe(npc, ch.d.quests!) : undefined;
+    const q = txt(npc) ? missaoDe(npc, ch.d.quests!, hoje()) : undefined;
     if (!q || !txt(npc)) return nao("");
     if (!perto(npc)) return LONGE;
     const s = ch.d.quests![q.id];
-    if (!s) return (ch.d.quests![q.id] = { n: ch.d.dia?.[q.monster] === hoje() ? 1 : 0, done: false }), sim({ aceita: q.id }); // chefe de desafio que já caiu hoje conta: ele só volta amanhã
+    if (!s || (q.dia && s.done)) return (ch.d.quests![q.id] = { n: ch.d.dia?.[q.monster] === hoje() ? 1 : 0, done: false }), sim({ aceita: q.id }); // chefe de desafio que já caiu hoje conta: ele só volta amanhã
     if (s.done || s.n < q.n) return nao("");
     s.done = true;
+    if (q.dia) s.em = hoje();
     ch.gainXp(q.xp), ch.addGold(q.gold);
     const p = premioDe(q, ch.d.cls);
     if (q.item && p) ch.pickUp({ uid: ch.uid(), tpl: p, qty: q.item[1], ...(ITEM_TPL[p].slot && ITEM_TPL[p].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });

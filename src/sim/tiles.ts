@@ -18,7 +18,7 @@ import { ROUPA, hoje, type Character } from "./character";
 import { CAPS } from "./stats";
 import { rollHit, type HitResult } from "./combat";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
-import { GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
+import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
 import { ECO, SKILL, classSkills, skillDot, saltos, skillCd, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { rollDrops, type Drop } from "./loot";
@@ -928,33 +928,36 @@ export class TileWorld {
     }
     return to;
   }
+  // chamou: ela vem com você andando ou parado. Em luta, fica chamada e vem assim que a luta acabar (até ESPERA_SELA segundos)
+  chamou = 0;
   monta() {
     const warn = (text: string) => this.events.push({ k: "warn", text }), d = this.ch.d;
     if (this.me.dead) return;
     if (this.montado) return this.apeia();
-    if (this.montando) return void (this.montando = null);
+    if (this.montando) return; // já vem vindo: apertar de novo não manda embora
     const m = montariaDe(d.montaria ?? d.montarias?.[0]);
     if (!m) return warn("Você ainda não tem montaria. Os tratadores de grifo vendem, a partir do nível 10.");
     if (!this.podeMontar) return warn("Aqui não cabe montaria.");
-    if (this.combatT > 0) return warn("Em luta ela não vem.");
+    if (this.combatT > 0) return void ((this.chamou = ESPERA_SELA), warn("Ela vem assim que a luta acabar."));
     this.stopChan();
-    this.stop();
     this.target = null;
+    if (this.me.goal) this.me.goal = null; // o que ia fazer ao chegar (bater, colher) ficou pra trás; o caminho continua
     this.montando = { t: 0, m };
     this.events.push({ k: "monta", fase: "chama", id: m.id });
   }
   apeia(cai = false) {
-    this.montando = null;
+    this.montando = null, this.chamou = 0;
     if (!this.montado) return;
     this.events.push({ k: "monta", fase: cai ? "cai" : "desce", id: this.montado.id });
     this.montado = null;
     this.pancadas = [];
   }
   private naSela(dt: number) {
+    if (this.chamou > 0 && (this.chamou -= dt) > 0 && this.combatT <= 0) (this.chamou = 0), this.monta();
     const m = this.me, q = this.montando;
     if (this.montado && (m.dead || !this.podeMontar || this.st.stun)) this.apeia(!!this.st.stun);
     if (!q) return;
-    if (m.dead || !this.podeMontar || this.combatT > 0 || m.dir[0] || m.dir[1] || m.path.length || this.target) return void ((this.montando = null), this.events.push({ k: "monta", fase: "desce", id: q.m.id }));
+    if (m.dead || !this.podeMontar || this.combatT > 0) return void ((this.montando = null), this.events.push({ k: "monta", fase: "desce", id: q.m.id }));
     if ((q.t += dt) < TEMPO_MONTAR) return;
     this.montando = null, this.montado = q.m, this.pancadas = [];
     this.events.push({ k: "monta", fase: "sobe", id: q.m.id });

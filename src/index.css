@@ -1495,3 +1495,30 @@ input[type="range"] { accent-color: #d9a94a; }
 .land .w-mapa .trilha ~ .lugar { grid-column: 1; grid-row: 3; padding: 7px 8px; } .land .lugar h5 { font-size: 15px; } .land .lugar p { font-size: 12.5px; } .land .lugar p:not(:nth-of-type(-n + 3)) { display: none; }
 .land .chart .area.cheia:not(.mas) { display: none; }
 .land .w-mapa .filtros:has(~ .lugar) { display: none !important; }
+
+/* sinais de serviço, no mapa e nas listas */
+.sinal { width: 15px; height: 15px; flex: none; }
+.chart .cidade { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; padding: 0; background: none; border: 0; cursor: pointer; z-index: 1; }
+.chart .cidade > .sinal { width: 22px; height: 22px; padding: 3px; background: #1c0f07e8; border-radius: 50%; box-shadow: 0 0 0 1.5px #f6e6bf; }
+.chart .cidade > span { position: static; transform: none; display: flex; gap: 2px; padding: 2px 4px; background: #1c0f07d9; border-radius: 8px; box-shadow: 0 0 0 1px #f6e6bf90; }
+.chart .cidade > span .sinal { width: 13px; height: 13px; }
+.chart .cidade:hover > .sinal, .chart .cidade.on > .sinal { background: #7a2418; }
+.port .chart .cidade > .sinal, .land .chart .cidade > .sinal { width: 18px; height: 18px; } .port .chart .cidade > span .sinal, .land .chart .cidade > span .sinal { width: 10px; height: 10px; } .port .chart .cidade > span, .land .chart .cidade > span { gap: 1px; padding: 1px 3px; }
+.info .quem, .tip .quem { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.servicos { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; }
+.servicos button { width: 100%; min-height: 34px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 8px; padding: 4px 8px; text-align: left; font: 700 14px/1.1 var(--sans); color: #3a2412; background: #fff6d8a0; border: 1px solid #c09a5c; border-radius: 4px; cursor: pointer; }
+.servicos button:hover { background: #ffe9a8; } .servicos .sinal { width: 22px; height: 22px; padding: 3px; grid-row: 1 / span 2; background: #1c0f07; border-radius: 50%; } .servicos small { grid-column: 2; font: 500 12px/1.1 var(--sans); color: #7a5a3a; }
+.land .servicos { grid-template-columns: 1fr; } .land .lugar:has(.servicos) { max-height: 190px; overflow-y: auto; }
+/* montaria à mão */
+.sela { position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; overflow: visible; background: #1c0f07d9; border: 0; border-radius: 50%; box-shadow: 0 0 0 2px #7d5a26, 0 2px 5px #0008; cursor: pointer; }
+.sela .icon { width: 42px; height: 42px; border-radius: 50%; } .sela.on { box-shadow: 0 0 0 2.5px #ffd84a, 0 0 9px #ffd84a90; } .sela:hover { filter: brightness(1.2); }
+.sela kbd { position: absolute; right: -3px; bottom: -3px; }
+.desk .hud > .sela { position: absolute; right: 14px; bottom: 60px; }
+.bolso .sela kbd { display: none; }
+
+/* missão única em dourado, trabalho do dia (repetível) em azul */
+.tracker .q.dia > b { color: #9fd4ff; } .tracker .q b small { margin-left: 6px; font: 700 12px/1 var(--sans); color: #7cc4ff; }
+.chart .qm.dia { color: #1f6fb8; } .chart .qm.dia b { background: #1f6fb8; }
+.quests .grupo { padding: 8px 4px 3px; font: 800 13px/1 var(--sans); letter-spacing: 0.02em; color: #8a5a1c; } .quests .grupo.dia { color: #1f6fb8; }
+.quests button.dia { border-left-color: #1f6fb8; }
+.tipo { flex: 1 0 100%; margin: 0; font: 700 14px/1.2 var(--sans); color: #8a5a1c; } .tipo.dia { color: #1f6fb8; }

@@ -1362,6 +1362,14 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 - A velocidade não soma com Corrida nem com Vento: vale a maior.
 - **Da mesma faixa, só muda a cara.** Quem quer a mais bonita não paga com velocidade.
 
+### Missões
+
+- **Caçar é o que sobe de nível.** Todas as missões únicas juntas dão perto de **10%** da XP do 1 ao 50; `npm run janelas` barra a que passar da fatia dela
+  (22% de um nível até o 4, 12% até o 9, 6% do 10 em diante). Cada missão tem o seu nível (`nv`), que é o do lugar onde o alvo mora.
+- **Única:** "!" dourado. Faz uma vez, e a seguinte do mesmo morador se abre.
+- **Trabalho do dia:** "!" azul. Aparece quando o morador não tem mais nenhuma única: a mesma caçada, uma vez por dia, por 40% da recompensa, sem item.
+- **Chefe** vale de 6 a 16 inimigos comuns do nível dele.
+
 ### No chão
 
 - **Sacolinha:** o que o inimigo deixa fica **5 minutos** no chão. Nos primeiros 100 segundos é de quem causou mais dano; depois, de quem passar.

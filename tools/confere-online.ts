@@ -201,6 +201,21 @@ try {
   await ok("grifo: o Posto da Estrada pelo nível, sem nunca ter ido", async () => {
     const [, x, z] = L()["chao"].gente.find(([id]) => id === "isaura")!, d = J(G).ch.d, era = [d.level, d.viu] as const; await poe(G, x, z + 2); d.gold = 9999; d.viu = []; d.level = 11; assert.match(((await faz2(G, "viaja", "isaura", "estrada", true)) as { reason?: string }).reason ?? "", /nível 12/); d.level = 12; J(G).W.combatT = 0; assert.equal((await faz2(G, "viaja", "isaura", "morro", true)).ok, false, "as outras ainda pedem visita"); assert.ok((await faz2(G, "viaja", "isaura", "estrada", true)).ok); (d.level = era[0]), (d.viu = era[1]);
   });
+  await ok("pousou do grifo: os passos valem na hora, e a pedra, a loja e a missão enxergam a pessoa onde ela está", async () => {
+    // logo depois do voo da prova de cima: o servidor pôs no destino e espera a tela. A tela que não avisa ("tudo") também tem que funcionar
+    await dorme(200); const W = J(G).W, pd = PEDRAS.find((q) => q.id === "estrada")!; assert.ok(J(G).dorme, "ainda esperando a tela"); let e = J(G).epoca; const x0 = W.me.x, z0 = W.me.z;
+    const lado = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).find(([i, j]) => W.cabe(x0 + i, z0 + j))!; G.m({ t: "pisa", e, l: [[x0 + lado[0], z0 + lado[1]]] }); await dorme(500);
+    assert.equal(J(G).dorme, 0, "o passo não acordou"); assert.deepEqual([W.me.x, W.me.z], [x0 + lado[0], z0 + lado[1]], "o passo não valeu");
+    // longe da pedra: recusa, e a resposta já vem com o lugar certo. Perto: marca
+    e = J(G).epoca; assert.match((await faz2(G, "marca", "estrada")).reason ?? "", /perto/); assert.ok(J(G).epoca > e, "não acertou o lugar"); await poe(G, pd.volta[0], pd.volta[1]); assert.ok((await faz2(G, "marca", "estrada")).ok); J(G).ch.d.lar = undefined;
+  });
+  await ok("montaria: quem já tinha aprende a chamar ao entrar; vem andando, e em luta espera a luta acabar", async () => {
+    const em = PEDRAS.find((q) => q.id === "estrada")!.volta; let K = await new Cli(S.porta).abre(); await K.joga("luta.k", "Cavalariça"); const d = J(K).ch.d;
+    d.level = 19, (d.montarias = ["monta-baio"]), delete d.skills.montar, delete d.skills.retorno, (d.bar = d.bar.map((r) => (r === "s:montar" || r === "s:retorno" ? null : r))); await poe(K, em[0], em[1]); K.fecha(); await dorme(400);
+    K = await new Cli(S.porta).abre(); await K.entra("luta.k"); assert.ok(K.d.skills.montar && K.d.skills.retorno, "não aprendeu ao entrar"); assert.ok(K.d.bar.includes("s:montar")); await poe(K, em[0], em[1]); const w = J(K).W; w.combatT = 0;
+    quer(K, { k: "cast", id: "montar" }); await dorme(200); assert.ok(w.montando); const l = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).find(([i, j]) => w.cabe(w.me.x + i, w.me.z + j))!; K.m({ t: "pisa", e: J(K).epoca, l: [[w.me.x + l[0], w.me.z + l[1]]] }); await dorme(1500); assert.equal(w.montado?.id, "monta-baio", "andar mandou ela embora");
+    quer(K, { k: "apeia" }); await dorme(150); assert.ok(!w.montado); w.combatT = 1.2; quer(K, { k: "monta" }); await dorme(300); assert.ok(!w.montando); await dorme(3200); assert.ok(w.montado, "não veio depois da luta"); J(K).ch.d.level = 1; K.fecha();
+  });
   await ok("duelo pela rede: convite, contagem, golpe, fim, e ninguém perde nada", async () => {
     const em = PEDRAS.find((q) => q.id === "estrada")!.volta, a = J(G), b = J(H); await poe(G, em[0], em[1]); await poe(H, em[0] + 2, em[1]); for (const q of [a, b]) (q.W.combatT = 0), (q.ch.d.hp = q.ch.stats.hpMax), q.W.stopChan(); const xp = [a.ch.d.xp, b.ch.d.xp]; G.l.length = H.l.length = 0;
     G.soc({ t: "duelo.pede", id: H.eu }); await H.aceita("duelo"); await G.ate(() => a.W.duelo, "duelo começou"); assert.equal(a.W.rivais.length, 0, "na contagem ninguém bate"); await G.ate(() => a.W.rivais.length === 1, "valendo"); assert.ok(a.W.target?.gente === b.W);

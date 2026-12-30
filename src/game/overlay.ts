@@ -149,9 +149,10 @@ export class Overlay {
     }
   }
 
-  setText(id: string, text: string) {
+  setText(id: string, text: string, cor?: string) {
     const t = this.tags.get(id);
     if (t && t.el.textContent !== text) t.el.textContent = text;
+    if (t && cor && t.el.dataset.cor !== cor) (t.el.dataset.cor = cor), (t.el.style.color = cor);
   }
 
   // outro jogador: nome, guilda, vida, o que ele diz e a placa da barraca

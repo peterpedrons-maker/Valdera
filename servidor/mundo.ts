@@ -104,6 +104,7 @@ export class Mundo {
     if (!q) return "Esse personagem não é seu.";
     for (const o of [...this.dentro.values()]) if (o.conta === conta) this.sai(o.id), o.linha.derruba("Sua conta entrou de outro lugar.");
     const d = this.arruma(JSON.parse(q.dados) as CharacterData), ch = new Character(d);
+    ch.learn(); // habilidade que entrou no jogo depois que ele passou do nível dela (Chamar Montaria, Retorno): aprende ao entrar
     const f: Ficha = { id, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, papel: this.C.contas.get(id)?.f.papel ?? PAPEL_DE[d.cls], online: true, visto: 0, mapa: d.mapa ?? "vale", lugar: "", cidade: false, x: 0, z: 0, hp: d.hp, hpMax: ch.stats.hpMax, mp: d.mp, mpMax: ch.stats.mpMax, equip: d.equip };
     const e: Dentro = { id, conta, linha, ch, rev: q.rev, sujo: false, f, lado: 0, anda: false, golpe: 0, montaria: null, ult: 0, saldo: 0, ve: new Map(), visao: -1, foi: "" };
     this.dentro.set(id, e);
@@ -162,6 +163,7 @@ export class Mundo {
     // a ficha de verdade vai antes da resposta: quando o jogo mostra "+7", a espada na mão já é +7
     this.L!.refaz(id), (e.sujo = true), e.linha.manda({ t: "q", q: this.L!.ficha(id) });
     // recusa sem explicação é a de quem pede o que a tela não mostra; e loja de longe, só com a janela aberta à força
+    if (r.reason === "Chegue mais perto.") this.L!.acerta(id); // a tela achava que dava: acerta o lugar, e o próximo clique já vale
     if (!r.ok && !w.dead) { if (!r.reason) this.nota(id, "impossivel", `Pediu: ${a.slice(0, 24)}.`); else if (r.reason === "Chegue mais perto." && !this.chao!.gente.some(([, x, z]) => Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 16)) this.nota(id, "longe", `Pediu: ${a.slice(0, 24)}.`); }
     return r;
   }

@@ -233,7 +233,7 @@ export class Espelho extends TileWorld {
   }
   override potion(id: string) { return void this.fio.quer({ k: "pocao", id }); }
   override stopChan() { if (this.chan) this.fio.quer({ k: "para" }); }
-  override monta() { if (!this.montado && !this.podeMontar) return void this.events.push({ k: "warn", text: "Aqui não cabe montaria." }); this.stop(), this.fio.quer(this.montado ? { k: "apeia" } : { k: "monta" }); }
+  override monta() { if (!this.montado && !this.podeMontar) return void this.events.push({ k: "warn", text: "Aqui não cabe montaria." }); this.fio.quer(this.montado ? { k: "apeia" } : { k: "monta" }); }
   override apeia() { if (this.montado) this.fio.quer({ k: "apeia" }); }
   override larga() {} // quem põe no chão é o servidor
   override take(c: Corpse, uid: string | "gold" | "all") {

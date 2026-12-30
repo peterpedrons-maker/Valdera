@@ -459,8 +459,8 @@ export class Npcs {
       const [top, tz] = headAt(n.z, top0);
       this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, tz), n.d.name, "#8fe0ff", show, "npc-tag");
       const mk = this.mark(n.d.id);
-      this.overlay.tag("mark-" + n.d.id, new THREE.Vector3(n.x, top + 0.42, tz), mk || " ", "#ffd84a", show && !!mk, "quest-mark");
-      this.overlay.setText("mark-" + n.d.id, mk);
+      this.overlay.tag("mark-" + n.d.id, new THREE.Vector3(n.x, top + 0.42, tz), mk.replace("~", "") || " ", mk.endsWith("~") ? "#7cc4ff" : "#ffd84a", show && !!mk, "quest-mark");
+      this.overlay.setText("mark-" + n.d.id, mk.replace("~", ""), mk.endsWith("~") ? "#7cc4ff" : "#ffd84a");
       if (!vis) continue;
       // passeio: anda de ponto em ponto; para e olha se o jogador chegar bem perto
       const near = dist < 2.6;

@@ -42,7 +42,7 @@ export interface CharacterData {
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
   montarias?: string[]; // as que comprou (data/montarias.ts)
   montaria?: string; // a escolhida: é ela que vem quando chama
-  quests?: Record<string, { n: number; done: boolean }>; // missões aceitas (abates contados)
+  quests?: Record<string, { n: number; done: boolean; em?: string }>; // missões aceitas (abates contados)
   of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)
   ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 5
   rec?: Record<string, number>; // Saco de Recursos

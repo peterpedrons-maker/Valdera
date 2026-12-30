@@ -5,10 +5,10 @@ import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
 import { pingo } from "../sim/formas";
 import * as THREE from "three";
-import { BAR, Character, saveCharacter, type CharacterData } from "../sim/character";
+import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
 import { ITEM_TPL, tpl } from "../sim/data/items";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
-import { type Service, type Viagem, PEOPLE, QUESTS, missaoDe } from "../sim/data/people";
+import { type Service, type Viagem, PEOPLE, QUESTS, donoDe, estadoDe, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { PATHS, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
@@ -144,7 +144,7 @@ export interface Hud {
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   grupo: { id: string; nome: string; x: number; z: number; mapa: string; aqui: boolean }[]; // os companheiros, estejam onde estiverem (aqui: no mesmo mapa ou andar que você)
-  dots: { x: number; z: number; k: "mob" | "angry" | "npc" | "offer" | "ready" | "outro" | "grupo" | OficioId }[];
+  dots: { x: number; z: number; dia?: boolean; k: "mob" | "angry" | "npc" | "offer" | "ready" | "outro" | "grupo" | OficioId }[];
   target: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
   mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
@@ -153,7 +153,7 @@ export interface Hud {
   lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
   perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
   talk: Talk | null;
-  quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; giver: string; giverId: string }[];
+  quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; giver: string; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number } | null;
   anuncio: { text: string; k: number } | null;
@@ -181,6 +181,8 @@ export interface Talk {
   service: Service | null;
   oficina: Oficina | null; // faz coisas de ofício
   quest: "offer" | "wait" | "ready" | null;
+  dia?: boolean; // a missão que ele tem é trabalho do dia
+  nv?: number; // e de que nível ela é
   pediu?: boolean; // já ouviu o pedido: agora é aceitar ou não
   viagem: Viagem[]; // carroceiro
   montarias: boolean; // vende cavalo (data/montarias.ts)
@@ -817,7 +819,11 @@ export class Game {
   private espelho: Espelho | null = null;
   private esperam = new Map<number, (r: Resposta) => void>();
   private pedidoN = 0;
-  private mundoNovo() { if (this.espelho && this.pronto && !this.viagem && !this.voo.ativo) this.espelho.zera(); }
+  // diz ao servidor "cheguei, conta o que há aqui". No meio do voo ou da viagem ainda não dá: fica devendo, e sai assim que der (sem isso o servidor
+  // esperava 90 segundos sem ouvir os passos, e loja, missão e pedra diziam "chegue mais perto")
+  private deve = false;
+  private mundoNovo() { this.deve = !!this.espelho; this.cobra(); }
+  private cobra() { if (this.deve && this.espelho && this.pronto && !this.viagem && !this.voo.ativo) (this.deve = false), this.espelho.zera(); }
   private age(a: string, args: unknown[], pronto: (r: Resposta) => void = () => {}) {
     const faz = () => fazAcao({ ch: this.ch, W: this.world, cofre: this.vault, rng: this.rng, perto: () => true, onde: () => this.onde }, a, args), fim = (r: Resposta) => { if (!r.ok && r.reason) this.warn(r.reason); pronto(r), this.version++; };
     if (!this.espelho) return fim(faz());
@@ -883,19 +889,19 @@ export class Game {
     this.corpse = null;
   }
   private questState(id: string): Talk["quest"] {
-    const q = missaoDe(id, this.ch.d.quests!), s = q && this.ch.d.quests![q.id];
-    if (!q) return null;
-    return !s ? "offer" : s.n >= q.n ? "ready" : "wait";
+    const q = missaoDe(id, this.ch.d.quests!, hoje());
+    return q ? estadoDe(q, this.ch.d.quests!) : null;
   }
+  private doDia(id: string) { return !!missaoDe(id, this.ch.d.quests!, hoje())?.dia; }
   private questMark(id: string) {
     const s = this.questState(id);
-    return s === "offer" ? "!" : s === "ready" ? "?" : "";
+    return s === "offer" || s === "ready" ? (s === "offer" ? "!" : "?") + (this.doDia(id) ? "~" : "") : ""; // "~": trabalho do dia, em azul
   }
   private open(id: string) {
     const p = PEOPLE[id], n = this.npcs.spots().find((q) => q.id === id);
     if (!p || !n) return;
     const q = this.questState(id);
-    this.talk = { id, name: n.name, role: n.role, text: q === "wait" ? missaoDe(id, this.ch.d.quests!)!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!)!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
+    this.talk = { id, name: n.name, role: n.role, dia: this.doDia(id), nv: missaoDe(id, this.ch.d.quests!, hoje())?.nv, text: q === "wait" ? missaoDe(id, this.ch.d.quests!, hoje())!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!, hoje())!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     if (this.talk.viagem.some((v) => v.voo)) PINCEL.rumo = this.voo.rumo(this.region); // já vai pintando o que se vai ver lá de cima
     this.npcs.lookAt(id, this.pos);
@@ -940,7 +946,7 @@ export class Game {
     });
   }
   questAnswer() {
-    const t = this.talk, q = t && missaoDe(t.id, this.ch.d.quests!);
+    const t = this.talk, q = t && missaoDe(t.id, this.ch.d.quests!, hoje());
     if (!t || !q) return;
     if (t.quest === "offer") {
       if (t.text !== q.ask) return void ((t.text = q.ask), (t.pediu = true));
@@ -2119,6 +2125,7 @@ export class Game {
     this.avisos.update(dt);
     { const v = W.mecBoss; this.mecFx.update(dt, v, W.me.pos as THREE.Vector3, v ? (v.m.pos as THREE.Vector3) : null, v?.d.k === "reforco" ? W.mobs.filter((q) => v.ids.includes(q.id) && q.sim.hp > 0).map((q) => q.pos as THREE.Vector3) : []); if (v && v.dur - v.t < 3.05 && CONTA.has(v.d.k)) { const n = Math.ceil(v.dur - v.t); if (n !== this.mecConta && n > 0) (this.mecConta = n), sfx.mec("conta"); } else this.mecConta = 9; }
     this.fade = Math.max(0, this.fade - dt * 2.2);
+    this.cobra();
     if (vooFez === "longe") {
       const to = this.voo.destino;
       if (this.espelho) this.espelho.segura = false;
@@ -2288,6 +2295,9 @@ export class Game {
     liga ? this.social.liga(PROVA_AT) : this.social.desliga();
     this.version++;
   }
+  // quem mora em cada lugar e as Pedras de Retorno: os mapas tiram daqui quem vende, forja, guarda e leva
+  private rol: { id: string; nome: string; papel: string; x: number; z: number }[] | null = null;
+  get moradores() { return (this.rol ??= this.npcs.spots().map((n) => ({ id: n.id, nome: n.name, papel: n.role, x: Math.round(n.x), z: Math.round(n.z) }))); }
   // ---- montarias: chamar ou descer, comprar e escolher
   montaria() {
     if (this.voo.ativo || this.viagem) return;
@@ -2304,7 +2314,7 @@ export class Game {
     });
   }
   escolheMontaria(id: string) {
-    this.age("usaMontaria", [id]);
+    this.age("usaMontaria", [id], (r) => r.ok && setTimeout(() => !this.world.montado && this.montaria(), 250)); // escolheu, já vem
   }
   toggleFollow() {
     this.world.follow = !this.world.follow;
@@ -2341,7 +2351,7 @@ export class Game {
       grupo: this.social.companheiros(this.cave ? floorAt(me.x, me.z) : null, this.region),
       dots: [...W.jaz.pontos.filter((q) => cheb(q.x, q.z, me.x, me.z) < 42).map((q) => ({ x: q.x, z: q.z, k: q.of })), ...W.mobs.filter((m: Mob) => !m.sim.hide && cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
         const q = this.questState(n.id);
-        return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
+        return { x: n.x, z: n.z, dia: this.doDia(n.id), k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
       }), ...this.social.outros.map((o) => ({ x: o.x, z: o.z, k: (o.grupo ? "grupo" : "outro") as "grupo" }))],
       target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.noAlvo(W.target), elem: W.target.elem ?? null, em: this.batendo(W.target) },
       toasts: [...this.toasts],
@@ -2350,9 +2360,9 @@ export class Game {
       perto: this.toque ? ((l) => l[0] ? { of: l[0].of, icone: l[0].icone, nome: l.length > 1 ? "Escolher" : l[0].nome, sub: l[0].sub, n: l.length } : null)(this.aoAlcance()) : null,
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },
-      quests: QUESTS.filter((q) => d.quests![q.id]).map((q) => {
-        const s = d.quests![q.id], giverId = Object.keys(PEOPLE).find((k) => PEOPLE[k].quest === q || PEOPLE[k].depois?.includes(q))!;
-        return { id: q.id, title: q.title, name: MONSTERS[q.monster].name, n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, giverId, giver: this.npcs.spots().find((n) => n.id === giverId)?.name ?? "" };
+      quests: QUESTS.filter((q) => d.quests![q.id] && !(q.dia && d.quests![q.id].done)).map((q) => {
+        const s = d.quests![q.id], giverId = donoDe(q);
+        return { id: q.id, title: q.title, name: MONSTERS[q.monster].name, n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: this.npcs.spots().find((n) => n.id === giverId)?.name ?? "" };
       }),
       log: this.log.slice(-60),
       luta: this.luta(),

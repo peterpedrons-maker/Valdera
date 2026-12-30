@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { attrCost } from "../src/sim/data/classes";
 import { ITEM_TPL } from "../src/sim/data/items";
 import { MONSTERS } from "../src/sim/data/monsters";
-import { QUESTS } from "../src/sim/data/people";
+import { DIARIAS, QUESTS, donoDe, estadoDe, missaoDe, type Feitas } from "../src/sim/data/people";
+import { xpToNext } from "../src/sim/progression";
 import { premioDe } from "../src/sim/acoes";
 import { Character } from "../src/sim/character";
 import { PATHS, SKILL, classSkills } from "../src/sim/data/skills";
@@ -18,6 +19,10 @@ import { Skills } from "../src/ui/Skills";
 // prêmio "da sua classe", deixava tudo preto. Aqui cada missão é desenhada em cada classe, e cada habilidade em cada nível. Também: devolver pontos fecha a conta.
 const CLS: ClassId[] = ["guerreiro", "paladino", "cacador", "barbaro", "mago", "clerigo", "bardo", "ladino"];
 let n = 0;
+// XP de missão cabe na curva: nenhuma vale mais que uma fatia do nível dela, e todas juntas são só um apoio: caçar é que sobe (perto de 10% da subida)
+{ let soma = 0, tudo = 0; for (let i = 1; i < 50; i++) tudo += xpToNext(i); for (const q of QUESTS) { const n = Math.min(49, q.nv), k = q.xp / xpToNext(n), teto = (n < 5 ? 0.22 : n < 10 ? 0.12 : 0.06); assert.ok(k <= teto, `"${q.title}" dá ${(k * 100).toFixed(0)}% do nível ${n}`); if (!q.dia) soma += q.xp; } assert.ok(soma / tudo < 0.13, `missões somam ${(100 * soma / tudo).toFixed(0)}% da subida`); }
+// trabalho do dia: só depois das únicas, uma vez por dia, e no seguinte volta
+for (const [npc, d] of Object.entries(DIARIAS)) { const f: Feitas = {}, unicas = QUESTS.filter((q) => !q.dia && donoDe(q) === npc); for (const q of unicas) { assert.equal(missaoDe(npc, f, "hoje"), q); f[q.id] = { n: q.n, done: true }; } assert.equal(missaoDe(npc, f, "hoje"), d); assert.equal(estadoDe(d, f), "offer"); f[d.id] = { n: d.n, done: true, em: "hoje" }; assert.equal(missaoDe(npc, f, "hoje"), undefined); assert.equal(missaoDe(npc, f, "amanhã"), d); assert.equal(estadoDe(d, f), "offer"); }
 for (const q of QUESTS) { const id = rostoDe(MONSTERS[q.monster]); assert.ok(id in ATLAS.retratos.map || id in ATLAS.bichos.map, `"${q.title}": ${q.monster} sem retrato`); }
 for (const cls of CLS) {
   const ch = new Character(fighter(cls, 40, false)), game = { ch } as never;
@@ -25,7 +30,7 @@ for (const cls of CLS) {
     const p = premioDe(q, cls);
     assert.ok(!q.item || (p && ITEM_TPL[p]), `prêmio de "${q.title}" pra ${cls}: ${q.item?.[0]}`);
     for (const [done, ready] of [[false, false], [false, true], [true, false]]) {
-      const hud = { quests: [{ id: q.id, title: q.title, name: MONSTERS[q.monster].name, giver: "Alguém", n: 0, need: q.n, done, ready }] } as never;
+      const hud = { quests: [{ id: q.id, title: q.title, name: MONSTERS[q.monster].name, giver: "Alguém", n: 0, need: q.n, done, ready, dia: !!q.dia, nv: q.nv }] } as never;
       const t = renderToStaticMarkup(<Quests game={game} hud={hud} />); assert.ok(t.includes(q.title.replace(/&/g, "&amp;")) && !t.includes("undefined"), q.id), n++;
     }
   }
@@ -40,4 +45,5 @@ for (const cls of CLS) {
   for (let i = 0; i < 300; i++) { const ids = Object.keys(h.d.skills), outros = classSkills(cls).map((s) => s.id), id = i % 5 ? ids[(i * 13) % ids.length] : outros[(i * 11) % outros.length]; if (i % 2) h.raise(id); else h.desce(id); assert.equal(conta(), total, `${cls}: ${id}`); for (const r of h.d.bar) if (r?.startsWith("s:")) assert.ok(h.skillLv(r.slice(2)) > 0, r); }
   assert.equal(h.desce("constructor"), false);
 }
+console.log(`Missões únicas: ${(100 * QUESTS.filter((q) => !q.dia).reduce((a, q) => a + q.xp, 0) / Array.from({ length: 49 }, (_, i) => xpToNext(i + 1)).reduce((a, b) => a + b, 0)).toFixed(1)}% da XP do 1 ao 50.`);
 console.log(`Janelas conferidas: ${n} telas em 8 classes, ${QUESTS.length} missões. Devolver pontos fecha a conta.`);

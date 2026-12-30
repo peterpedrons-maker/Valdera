@@ -9,7 +9,7 @@ import { ANUNCIO, Game, type Hud } from "@/game/Game";
 import type { CharacterData } from "@/sim/character";
 import { tpl } from "@/sim/data/items";
 import type { EquipSlot } from "@/sim/types";
-import { CastBar, Emote, Luta, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
+import { Sela, CastBar, Emote, Luta, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, Toasts, NotaBox, SpotBox, Tracker } from "@/ui/Hud";
 import { Skills } from "@/ui/Skills";
 import { Btn, corte, sela, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
@@ -222,7 +222,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
             {m === "desk" && <Hotbar {...ui} wide start={startRef} placing={placing} place={put} />}
           </div>
           {data.prova && !open.includes("prova") && <div className="provaBtn"><Btn main onClick={() => toggle("prova")}>Escolher monstro</Btn></div>}
-          {m === "desk" ? <Menu hud={hud!} open={open} toggle={toggle} /> : <><Acoes {...ui} placing={placing} place={put} /><MenuToque hud={hud!} abre={toggle} /></>}
+          {m === "desk" ? <><Menu hud={hud!} open={open} toggle={toggle} /><Sela {...ui} /></> : <><Acoes {...ui} placing={placing} place={put} /><MenuToque {...ui} abre={toggle} /></>}
 
           {open.map((w, i) => (
             <Win key={w} id={w} title={TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>

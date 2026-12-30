@@ -65,6 +65,10 @@ export class Luta {
   // enquanto a tela de quem chegou ainda monta o lugar, monstro nenhum o vê: ninguém morre carregando
   private cochila(J: Jog) { (J.terra = this.terra(J)), (J.dorme = Date.now() + DORME), (J.fila = []), J.W.stop(), this.A.sai(J.W); }
   private desperta(J: Jog) { if (J.dorme) (J.dorme = 0), this.A.entra(J.W), J.W.poePe(J.W.me); }
+  // chegou: volta pro mundo e conta tudo de novo pra tela dele
+  private acorda(J: Jog) { this.desperta(J), J.ve.clear(), J.viu.clear(), (J.eu = {}), (J.d = {}), (J.corpos = ""), (J.pontos = ""), (J.dT = 0), (J.ev = []); }
+  // a tela e o servidor discordam de onde a pessoa está: vale o servidor, e os dois ficam no mesmo lugar
+  acerta(id: string) { const J = this.jog.get(id); if (!J || J.W.me.dead) return; if (J.dorme) this.acorda(J); if (!J.fila.length) this.volta(J); }
   private terra(J: Jog) { const m = J.W.me, i = floorAt(m.x, m.z); return i >= 0 ? `${i}` : mapaDe(m.z); }
   // quem está caído acorda na cidade
   ondeParou(id: string) { const J = this.jog.get(id); if (J) J.ch.d.onde = J.W.me.dead ? undefined : [J.W.me.x, J.W.me.z, J.andar]; }
@@ -80,7 +84,8 @@ export class Luta {
   // ------------------------------------------------------------------ passos
   pisa(id: string, epoca: number, l: [number, number][]) {
     const J = this.jog.get(id);
-    if (!J || epoca !== J.epoca || J.W.me.dead || J.dorme) return; // passo de antes de o servidor mudar você de lugar
+    if (!J || epoca !== J.epoca || J.W.me.dead) return; // passo de antes de o servidor mudar você de lugar
+    if (J.dorme) this.acorda(J); // está andando: já chegou, mesmo que o aviso não tenha vindo
     J.fila.push(...l);
     if (J.fila.length > FILA) this.nota(id, "corre"), this.volta(J); // adiantado demais: ninguém corre assim
   }
@@ -106,7 +111,7 @@ export class Luta {
   quer(id: string, q: Quer) {
     const J = this.jog.get(id);
     if (!J || J.quer.length > 12) return;
-    if (q.k === "tudo") return this.desperta(J), J.ve.clear(), J.viu.clear(), (J.eu = {}), (J.d = {}), (J.corpos = ""), (J.pontos = ""), (J.dT = 0), (J.ev = []), void (J.poe = [++J.epoca, J.W.me.x, J.W.me.z, 0]);
+    if (q.k === "tudo") return this.acorda(J), void (J.poe = [++J.epoca, J.W.me.x, J.W.me.z, 0]);
     if (J.dorme) return;
     J.quer.push({ q, ate: this.A.time + 1.2 });
   }
@@ -135,7 +140,7 @@ export class Luta {
       case "cast": if (chegando && SKILL[q.id]?.kind === "channel") return false; W.cast(q.id, q.x === undefined || q.z === undefined ? undefined : [Math.round(q.x), Math.round(q.z)]); return true;
       case "para": W.stopChan(); return true;
       case "pocao": W.potion(q.id); return true;
-      case "monta": if (chegando) return false; if (!W.montado) W.monta(); return true;
+      case "monta": if (!W.montado) W.monta(); return true;
       case "apeia": W.apeia(); return true;
       case "amigo": W.amigo = q.id; return true;
       case "pega": { if (chegando) return false; const c = this.A.corpses.find((k) => k.id === q.c); if (c) W.take(c, q.q); return true; } // take confere de quem é
@@ -168,7 +173,7 @@ export class Luta {
   }
   // ------------------------------------------------------------------ um passo do mundo
   passa(dt = PASSO_LUTA) {
-    for (const J of this.jog.values()) if (J.dorme && Date.now() > J.dorme) this.desperta(J);
+    for (const J of this.jog.values()) if (J.dorme && Date.now() > J.dorme) this.acorda(J), this.volta(J);
     for (const J of this.jog.values()) J.quer = J.quer.filter(({ q, ate }) => { try { return !this.faz(J, q) && ate > this.A.time; } catch (e) { console.error("quer", q.k, e instanceof Error ? e.stack : e); return false; } });
     this.A.passa(dt);
     for (const J of this.jog.values()) {

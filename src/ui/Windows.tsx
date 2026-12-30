@@ -217,7 +217,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
 
 // ------------------------------------------------------------------ missões
 export function Quests({ game, hud }: P) {
-  const list = [...hud.quests].sort((a, b) => +a.done - +b.done);
+  const list = [...hud.quests].sort((a, b) => +a.done - +b.done || +a.dia - +b.dia);
   const [sel, setSel] = useState<string | null>(null);
   if (!list.length)
     return (
@@ -230,17 +230,21 @@ export function Quests({ game, hud }: P) {
   return (
     <div className="quests">
       <ul>
-        {list.map((e) => (
-          <li key={e.id}>
-            <button className={`${e === q ? "on" : ""}${e.done ? " done" : ""}`} onClick={() => (sfx.click(), setSel(e.id))}>
-              {e.title}
-              <small>{e.done ? "concluída" : e.ready ? "pronta pra entregar" : `${e.n} de ${e.need}`}</small>
-            </button>
-          </li>
-        ))}
+        {([["Missões únicas", (e) => !e.dia && !e.done], ["Trabalho do dia", (e) => e.dia], ["Concluídas", (e) => !e.dia && e.done]] as [string, (e: (typeof list)[number]) => boolean][]).map(([nome, vale]) => {
+          const l = list.filter(vale);
+          return l.length > 0 && [<li key={nome} className={`grupo${nome[0] === "T" ? " dia" : ""}`}>{nome}</li>, ...l.map((e) => (
+            <li key={e.id}>
+              <button className={`${e === q ? "on" : ""}${e.done ? " done" : ""}${e.dia ? " dia" : ""}`} onClick={() => (sfx.click(), setSel(e.id))}>
+                {e.title}
+                <small>nível {e.nv} · {e.done ? "concluída" : e.ready ? "pronta pra entregar" : `${e.n} de ${e.need}`}</small>
+              </button>
+            </li>
+          ))];
+        })}
       </ul>
       <article>
         <h4>{q.title}</h4>
+        <p className={`tipo${q.dia ? " dia" : ""}`}>{q.dia ? "Trabalho do dia: repete amanhã" : "Missão única"} · nível {q.nv}</p>
         <p>{q.done ? d.thanks : q.ready ? `Trabalho feito. Volte e fale com ${q.giver}.` : d.ask}</p>
         {!q.done && <p className="goal"><Face id={rostoDe(MONSTERS[d.monster])} /> {q.name} <b>{q.n} / {q.need}</b></p>}
         <hr />
@@ -308,6 +312,7 @@ export function Talk({ game, hud, montarias }: P & { montarias: () => void }) {
         <h4>{t.name} <small>{t.role}</small></h4>
         <p>{t.text}</p>
         <div className="row">
+          {q && <span className={`tipo${t.dia ? " dia" : ""}`}>{t.dia ? "Trabalho do dia" : "Missão única"} · nível {t.nv}</span>}
           {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : t.pediu ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
           {t.viagem.map((v) => <Btn key={v.nome + !!v.voo} main disabled={hud.gold < v.cost || (hud.level < (v.nv ?? 0) && !game.ch.d.viu?.includes(v.to))} onClick={() => game.leva(v)}>{v.voo ? "Voar" : "Ir"} para {v.nome} ({hud.level < (v.nv ?? 0) && !game.ch.d.viu?.includes(v.to) ? `nível ${v.nv}` : `${v.cost} de ouro`})</Btn>)}
           {t.montarias && <Btn onClick={montarias}>Ver as montarias</Btn>}
@@ -358,7 +363,7 @@ export function Montarias({ game, hud, start, place }: P & { start: StartRef; pl
         </dl>
         {tem ? (
           <div className="acoes">
-            {m.id === usa ? <Btn main onClick={() => game.montaria()}>{q.montado === m.id ? "Descer" : "Montar"}</Btn> : <Btn main onClick={() => (sfx.click(), game.escolheMontaria(m.id))}>Escolher esta</Btn>}
+            {m.id === usa ? <Btn main onClick={() => game.montaria()}>{q.montado === m.id ? "Descer" : "Montar"}</Btn> : <Btn main onClick={() => (sfx.click(), game.escolheMontaria(m.id))}>Montar nesta</Btn>}
           </div>
         ) : vende ? (
           <div className="acoes"><Btn main disabled={!!falta} onClick={() => (sfx.coin(), game.compraMontaria(m.id))}>Comprar</Btn>{falta && <small className="bad">{falta}</small>}</div>

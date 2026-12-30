@@ -1,3 +1,5 @@
+import { PEDRAS } from "@/sim/data/pedras";
+import { pintaSinal, sinalDe } from "./sinais";
 import { Elem, Impeto, Losangos, Medidor } from "./Mecanica";
 import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
@@ -93,7 +95,14 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
     c.strokeStyle = "#1a0f08";
     c.textAlign = "center";
     c.textBaseline = "middle";
+    const postos = new Set<string>();
+    // quem vende, forja, guarda, leva, e a Pedra de Retorno: por baixo de tudo que se mexe
+    if (!(mp.ox > 0)) for (const q of [...game.moradores.map((n) => ({ s: sinalDe(n.id), x: n.x, z: n.z })), ...PEDRAS.map((p) => ({ s: "pedra" as const, x: p.x, z: p.z }))]) {
+      const x = (q.x - ox) * k, y = (q.z - oz) * k;
+      if (q.s && Math.hypot(x - S / 2, y - S / 2) < S / 2 - 20) pintaSinal(c, q.s, x, y, size < 100 ? 11 : 12), postos.add(`${Math.round(q.x)},${Math.round(q.z)}`);
+    }
     for (const d of hud.dots) {
+      if (d.k === "npc" && postos.has(`${Math.round(d.x)},${Math.round(d.z)}`)) continue; // já tem o sinal do que ele faz
       let x = (d.x - ox) * k - S / 2, y = (d.z - oz) * k - S / 2;
       const mark = d.k === "offer" || d.k === "ready", r = Math.hypot(x, y), R = S / 2 - 18;
       if (r > R) {
@@ -105,7 +114,7 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
         c.font = "800 30px 'Alegreya Sans', sans-serif";
         c.lineWidth = 7;
         c.strokeText(d.k === "offer" ? "!" : "?", x + S / 2, y + S / 2);
-        c.fillStyle = "#ffd23a";
+        c.fillStyle = d.dia ? "#7cc4ff" : "#ffd23a";
         c.fillText(d.k === "offer" ? "!" : "?", x + S / 2, y + S / 2);
         c.lineWidth = 2;
         continue;
@@ -205,8 +214,8 @@ export function Tracker({ hud, open }: { hud: Hud; open: () => void }) {
         </div>
       )}
       {list.map((q) => (
-        <button key={q.id} className={`q${q.ready ? " ready" : ""}`} onClick={open}>
-          <b>{q.title}</b>
+        <button key={q.id} className={`q${q.ready ? " ready" : ""}${q.dia ? " dia" : ""}`} onClick={open}>
+          <b>{q.title}{q.dia && <small>do dia</small>}</b>
           {q.ready ? <span>Volte e fale com {q.giver}</span> : <span>{q.name} <em>{q.n} / {q.need}</em></span>}
           {!q.ready && q.need > 1 && <i><u style={{ transform: `scaleX(${q.n / q.need})` }} /></i>}
         </button>
@@ -341,6 +350,14 @@ export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (
       ))}
     </nav>
   );
+}
+
+// a montaria sempre à mão: um toque sobe, outro desce
+export function Sela({ game, hud }: P) {
+  const q = hud.montaria, usa = q.usa ?? q.tem[0];
+  if (!usa) return null;
+  const nome = q.montado ? "Descer da montaria" : "Montar";
+  return <button className={`sela${q.montado ? " on" : ""}`} aria-label={nome} onClick={() => (hideTip(), game.montaria())} {...tipFor(() => <><h5>{nome}</h5><p>Tecla R. Dá pra chamar andando; em luta, ela vem quando a luta acabar.</p></>)}><Icon of="montarias" id={usa} /><kbd>R</kbd></button>;
 }
 
 export function Toasts({ hud }: { hud: Hud }) {

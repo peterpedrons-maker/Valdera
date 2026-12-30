@@ -1,0 +1,35 @@
+import { PEOPLE } from "@/sim/data/people";
+
+// SINAIS: o que cada morador faz, num desenho só, igual no minimapa, no mapa e nas listas. Serviço novo: uma linha em SINAL e a regra em `sinalDe`.
+export type Sinal = "forja" | "bau" | "runa" | "pocao" | "loja" | "oficina" | "grifo" | "carroca" | "pedra";
+export const SINAL: Record<Sinal, { nome: string; cor: string; d: string }> = {
+  pedra: { nome: "Pedra de Retorno", cor: "#7ff0e0", d: "M8 18V9c0-3.500 1.800-6 4-6s4 2.500 4 6v9h3v3H5v-3z" },
+  forja: { nome: "Ferreiro", cor: "#ffb46a", d: "M3 8h5V6h13v4c-3 0-5 1.500-6 4v2h3v4H7v-4h3v-2C7 14 3.500 12 3 8z" },
+  pocao: { nome: "Poções", cor: "#ff9a8a", d: "M9 3h6v2h-1v4.200l4.600 8C19.600 19 18.500 21 16.600 21H7.400C5.500 21 4.400 19 5.400 17.200L10 9.200V5H9z" },
+  loja: { nome: "Mercador", cor: "#ffe08a", d: "M8.500 3h7L14 6.500c3.500 2 6 6 6 9.700 0 3.300-2.500 4.800-8 4.800s-8-1.500-8-4.800c0-3.700 2.500-7.700 6-9.700z" },
+  bau: { nome: "Armazém", cor: "#e8bc80", d: "M4 9c0-2.800 1.800-4 4-4h8c2.200 0 4 1.200 4 4v2h-6.500v-1h-3v1H4zM4 12.500h6.500V15h3v-2.500H20V19H4z" },
+  runa: { nome: "Gravador", cor: "#cfa6ff", d: "M7 4h10l4 6-9 11L3 10z" },
+  oficina: { nome: "Oficina", cor: "#c0e48e", d: "M13.500 3l6.500 6.500-2.500 2.500-1.800-1.800-8.500 8.500a2 2 0 0 1-2.900-2.900l8.500-8.500L11 5.500z" },
+  grifo: { nome: "Grifo e montarias", cor: "#9ad8ff", d: "M3 5c6 0 10 1.500 13 4.500 2 2 3 5 5 9-3 .500-5-.500-6.500-2-1 .300-3 0-4-1.500-1.500 0-3-.800-3.700-2.500C5 12 3.500 9.500 3 5z" },
+  carroca: { nome: "Carroça", cor: "#dccfa8", d: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 6a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM11 6v12h2V6zM6 11v2h12v-2z" },
+};
+export const ORDEM = Object.keys(SINAL) as Sinal[];
+export function sinalDe(id: string): Sinal | null {
+  const p = PEOPLE[id];
+  if (!p) return null;
+  if (p.service) return p.service === "refino" ? "forja" : p.service === "armazem" ? "bau" : "runa";
+  if (p.viagem?.length) return p.viagem.some((v) => v.voo) ? "grifo" : "carroca";
+  if (p.sells?.length) return p.sells.some((k) => k.startsWith("pocao-")) ? "pocao" : "loja";
+  return p.oficina ? "oficina" : p.buys ? "loja" : null;
+}
+export const Marca = ({ s }: { s: Sinal }) => <svg className="sinal" viewBox="0 0 24 24" aria-hidden="true"><path d={SINAL[s].d} fill={SINAL[s].cor} /></svg>;
+
+// no minimapa: uma medalhinha escura com o desenho dentro
+const prontos = new Map<Sinal, Path2D>();
+export function pintaSinal(c: CanvasRenderingContext2D, s: Sinal, x: number, y: number, r: number) {
+  let p = prontos.get(s);
+  if (!p) prontos.set(s, (p = new Path2D(SINAL[s].d)));
+  c.beginPath(), c.arc(x, y, r, 0, 7), (c.fillStyle = "#1c0f07e8"), c.fill(), (c.strokeStyle = "#f6e6bf"), (c.lineWidth = 1.5), c.stroke();
+  c.save(), c.translate(x - r * 0.72, y - r * 0.72), c.scale((r * 1.44) / 24, (r * 1.44) / 24), (c.fillStyle = SINAL[s].cor), c.fill(p), c.restore();
+  (c.strokeStyle = "#1a0f08"), (c.lineWidth = 2);
+}
