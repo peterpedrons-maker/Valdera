@@ -21,7 +21,7 @@ import type { StartRef } from "./Skills";
 
 export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "social" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
-const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
+export const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = nomeItem;
 
 // ------------------------------------------------------------------ ficha do item (dica e cartão)
@@ -164,6 +164,8 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
     const it = game.ch.d.equip[k], off = !!it && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
     return <Slot key={k} it={it} drop={`eq:${k}`} sel={wants.includes(k)} off={off} hint={<small>{SLOT_NAME[k]}</small>} onDown={it && start(it, k)} onUse={() => game.unequip(k)} tipNode={it && itemTip({ game, hud }, it, k)} />;
   };
+  // do 60 em diante cada ponto de atributo custa 2, e do 100 em diante, 3
+  const caros = (["for", "vit", "des", "int"] as Primary[]).filter((k) => attrCost(p[k]) > hud.points);
   const row = (n: string, v: string) => <div key={n}><span>{n}</span><b>{v}</b></div>;
   return (
     <div className="char">
@@ -184,11 +186,12 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
             <Icon of="menu" id={k} />
             <span>{PRIMARY_NAMES[k]}</span>
             <b>{p[k]}</b>
-            {hud.points >= attrCost(p[k]) && <button className="plus" aria-label={`Aumentar ${PRIMARY_NAMES[k]}`} onClick={() => (sfx.click(), game.allocate(k))}>+</button>}
+            {hud.points > 0 && <button className={`plus${attrCost(p[k]) > 1 ? " caro" : ""}`} disabled={hud.points < attrCost(p[k])} aria-label={`Aumentar ${PRIMARY_NAMES[k]}: custa ${attrCost(p[k])}`} onClick={() => (sfx.click(), game.allocate(k))}>{attrCost(p[k]) > 1 ? `−${attrCost(p[k])}` : "+"}</button>}
           </div>
         ))}
       </div>
       {hud.points > 0 && <p className="points">{hud.points === 1 ? "1 ponto pra distribuir" : `${hud.points} pontos pra distribuir`}</p>}
+      {hud.points > 0 && caros.length > 0 && <p className="dim caros">{caros.map((k) => `${PRIMARY_NAMES[k]} já custa ${attrCost(p[k])} pontos`).join(", ")}. O que sobra fica guardado pro próximo nível.</p>}
       <div className="sums">
         {CLASSES[game.ch.d.cls].magic ? row("Ataque mágico", String(Math.round(s.matk))) : row("Ataque", String(Math.round(s.atk)))}
         {row("Defesa", String(Math.round(s.def)))}
@@ -297,7 +300,7 @@ export function Talk({ game, hud, montarias }: P & { montarias: () => void }) {
         <p>{t.text}</p>
         <div className="row">
           {q && <Btn main onClick={() => game.questAnswer()}>{t.quest === "ready" ? "Receber recompensa" : t.pediu ? "Aceitar" : "Tem trabalho pra mim?"}</Btn>}
-          {t.viagem.map((v) => <Btn key={v.nome + !!v.voo} main disabled={hud.gold < v.cost} onClick={() => game.leva(v)}>{v.voo ? "Voar" : "Ir"} para {v.nome} ({v.cost} de ouro)</Btn>)}
+          {t.viagem.map((v) => <Btn key={v.nome + !!v.voo} main disabled={hud.gold < v.cost || (hud.level < (v.nv ?? 0) && !game.ch.d.viu?.includes(v.to))} onClick={() => game.leva(v)}>{v.voo ? "Voar" : "Ir"} para {v.nome} ({hud.level < (v.nv ?? 0) && !game.ch.d.viu?.includes(v.to) ? `nível ${v.nv}` : `${v.cost} de ouro`})</Btn>)}
           {t.montarias && <Btn onClick={montarias}>Ver as montarias</Btn>}
           <Btn onClick={() => game.closeTalk()}>Até logo</Btn>
         </div>
@@ -404,7 +407,7 @@ export function ItemCard({ game, hud, sel, close, place }: P & { sel: Drag; clos
           {from === "bag" && hud.talk?.buys && <Btn main onClick={act(() => (sfx.coin(), game.sell(it.uid)))}>Vender</Btn>}
           {from === "bag" && !hud.talk?.buys && !store && (t.slot || t.heal || t.comida) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : t.comida ? "Comer" : "Usar"}</Btn>}
           {from === "bag" && !hud.talk?.buys && (t.heal || t.comida) && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
-          {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Jogar mesmo?" : "Jogar fora"}</Btn>}
+          {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Largar mesmo?" : "Largar no chão"}</Btn>}
           {worn && from !== "weapon" && <Btn main onClick={act(() => game.unequip(from as EquipSlot))}>Tirar</Btn>}
         </div>
       </div>

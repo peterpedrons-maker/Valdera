@@ -20,7 +20,7 @@ import { Rng } from "../sim/rng";
 import * as F from "../sim/data/brejo";
 import { terrainH } from "../sim/terrain";
 import { flood } from "../sim/collision";
-import { GCD, TileWorld, cheb, tipoMira, type Corpse, type Ev, type EvColeta, type Mob, type TileMap } from "../sim/tiles";
+import { GCD, TileWorld, cheb, CORPO_S, COURO_S, tipoMira, type Corpse, type Ev, type EvColeta, type Mob, type TileMap } from "../sim/tiles";
 import type { ClassId, EquipSlot, ItemInstance } from "../sim/types";
 import { Ambient } from "./ambient";
 import { GOLPE, aqueceChefe, daClasse, golpeDeChefe, sfx, som, toca, unlockAudio } from "./audio";
@@ -676,7 +676,7 @@ export class Game {
       const c = w.corpses.find((k) => k.id === q.id), l: (Opcao & { faz: () => void })[] = [];
       if (!c) return l;
       const n = c.items.length;
-      if (c.gold || n) l.push({ of: "menu", icone: "mochila", nome: `Sacolinha: ${c.name}`, sub: [n && (n === 1 ? nomeItem(c.items[0]) : `${n} itens`), c.gold && `${c.gold.toLocaleString("pt-BR")} de ouro`].filter(Boolean).join(", "), faz: () => w.openCorpse(c) });
+      if (c.gold || n) l.push({ of: "menu", icone: "mochila", nome: c.chao ? "Largado no chão" : `Sacolinha: ${c.name}`, sub: [n && (n === 1 ? nomeItem(c.items[0]) : `${n} itens`), c.gold && `${c.gold.toLocaleString("pt-BR")} de ouro`].filter(Boolean).join(", "), faz: () => w.openCorpse(c) });
       if (c.couro && !c.dono && w.daCouro(c)) l.push({ of: "itens", icone: "ferr-couro-1", nome: `Esfolar: ${c.name}`, sub: "Tirar o couro", faz: () => w.coleta(c.couro!) });
       return l;
     }
@@ -687,7 +687,7 @@ export class Game {
     return [];
   }
   private abreLista(x: number, y: number, l: (Opcao & { faz: () => void })[]) {
-    const w = this.world, sacos = w.corpses.filter((c) => l.some((q) => q.nome === `Sacolinha: ${c.name}`) && (c.gold || c.items.length));
+    const w = this.world, sacos = w.corpses.filter((c) => l.some((q) => q.nome === (c.chao ? "Largado no chão" : `Sacolinha: ${c.name}`)) && (c.gold || c.items.length));
     if (l.filter((q) => q.icone === "mochila").length > 1) l = [{ of: "menu", icone: "mochila", nome: "Pegar tudo", sub: "Todas as sacolinhas daqui", faz: () => { const c = sacos[0]; if (c) w.walkTo(c.x, c.z, 1, () => w.takeNear()), !w.me.path.length && ((w.me.goal = null), w.takeNear()); } }, ...l];
     this.lista = { x, y, de: [w.me.x, w.me.z], l };
     sfx.click();
@@ -862,7 +862,7 @@ export class Game {
   }
   discard(uid: string) {
     const it = this.ch.find(uid);
-    this.age("joga", [uid], (r) => { if (r.ok && it) this.say(`Jogou fora: ${nomeItem(it)}.`, "#b8a88a"); });
+    this.age("joga", [uid], (r) => { if (r.ok && it) this.say(`Largou no chão: ${nomeItem(it)}. Quem passar pode pegar.`, "#b8a88a"), this.hero.gesto("pega", 0.1, true); });
   }
   take(uid: string | "gold" | "all") {
     if (this.corpse) this.world.take(this.corpse, uid);
@@ -2024,7 +2024,7 @@ export class Game {
     // monstros: o modelo só existe perto da vista
     const ex = Math.round(ex0), ez = Math.round(ez0), alem = voa ? 7 : 0;
     let novos = voa ? 1 : this.fade > 0 || !this.pronto ? 99 : 2; // jogando, poucos modelos novos por quadro: o bando que o chefe chama entra sem segurar a tela
-    const seen = [...W.mobs, ...W.corpses.map((c) => c.mob)];
+    const seen = [...W.mobs, ...W.corpses.filter((c) => { const limite = c.pele ? COURO_S : CORPO_S, ha = !c.chao && (c.idade ?? 0) < limite + 3; if (!ha && this.views.has(c.mob.id)) this.dropView(c.mob.id); return ha; }).map((c) => c.mob)]; // o corpo afunda e some; a sacolinha fica
     for (const m of seen) {
       const d = cheb(m.x, m.z, ex, ez) - alem;
       let v = this.views.get(m.id);

@@ -43,7 +43,8 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   caminho: ({ ch }, p) => (txt(p) && ch.choosePath(p as never) ? sim() : nao("")),
   barra: ({ ch }, i, ref) => { if (int(i, 0, 40) && (ref === null || (txt(ref) && Object.prototype.hasOwnProperty.call(ref[0] === "i" ? ITEM_TPL : SKILL, ref.slice(2))))) ch.setBar(i, ref); return sim(); },
   trocaBarra: ({ ch }, a, b) => { if (int(a, 0, 40) && int(b, 0, 40)) ch.swapBar(a, b); return sim(); },
-  joga: ({ ch }, uid) => { const it = txt(uid) && ch.dropItem(uid); return it ? sim() : nao(""); },
+  // larga no chão: o item sai da mochila e fica no mundo, pra quem passar
+  joga: ({ ch, W }, uid) => { if (W.me.dead) return nao(""); const it = txt(uid) && ch.dropItem(uid); if (it) W.larga(it); return it ? sim() : nao(""); },
   // ---- balcão
   compra: ({ ch, perto }, npc, id, n) => {
     if (!txt(npc) || !txt(id) || !int(n, 1, 200) || !PEOPLE[npc]?.sells?.includes(id)) return nao("");
@@ -106,6 +107,7 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     const v = txt(npc) ? PEOPLE[npc]?.viagem?.find((k) => k.to === to && !!k.voo === !!voo) : undefined;
     if (!v || !txt(npc) || (v.visto && !ch.d.viu?.includes(v.visto))) return nao("");
     if (!perto(npc) && !(v.voo && poleiroDe(onde()))) return LONGE;
+    if (v.nv && ch.d.level < v.nv && !ch.d.viu?.includes(v.to)) return nao(`Só a partir do nível ${v.nv}.`);
     if (ch.d.gold < v.cost) return nao("Ouro insuficiente.");
     if (W.combatT > 0) return nao(v.voo ? "Em combate o grifo não sai." : "Em combate a carroça não sai.");
     ch.d.gold -= v.cost;

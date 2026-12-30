@@ -34,6 +34,7 @@ export interface Viagem {
   cost: number;
   chega?: [number, number]; // onde desce, quando não é o lugar em que se acorda no mapa
   visto?: string; // só pra quem já foi lá a pé
+  nv?: number; // quem nunca foi lá pode ir a partir deste nível
   voo?: true; // no grifo (sim/data/voo.ts), e não na carroça
 }
 export interface Person {
@@ -49,7 +50,9 @@ export interface Person {
   viagem?: Viagem[]; // carroceiro: leva de um mapa ao outro
 }
 // carroça anda por terra, até o mapa vizinho. Grifo: da capital pra toda cidade conhecida, e de cada cidade de volta pra capital
-const voa = (...l: Poleiro["mapa"][]): Viagem[] => l.map((to) => ({ to, nome: poleiroDe(to)!.nome, cost: PRECO_VOO[to]!, visto: to === "vale" ? undefined : to, voo: true }));
+// cidades em que o grifo desce sem você nunca ter ido: basta o nível
+const DIRETO: Partial<Record<Poleiro["mapa"], number>> = { estrada: 12 };
+const voa = (...l: Poleiro["mapa"][]): Viagem[] => l.map((to) => ({ to, nome: poleiroDe(to)!.nome, cost: PRECO_VOO[to]!, visto: to === "vale" || DIRETO[to] ? undefined : to, nv: DIRETO[to], voo: true }));
 export const PEOPLE: Record<string, Person> = {
   berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Traga erva fresca, que eu cozinho pra você.", oficina: "ervas", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"] },
   tobias: {
@@ -106,7 +109,7 @@ export const PEOPLE: Record<string, Person> = {
   celeste: { hello: "Entre. Quem cai no Vale acorda na praça, e ninguém sabe explicar melhor do que isso." },
   ercilia: { hello: "Ah, visita! A Lia anda de um lado pro outro da estrada, e o Pip atrás dos pombos. Sente. Ninguém mais senta." },
   quirino: { hello: "Se quer trabalho, o Henrique está no portão e paga por lobo. Eu cuido do papel. O papel não morde, mas não acaba." },
-  isaura: { hello: "Da capital ele vai pra qualquer cidade em que você já esteve. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas", "passo", "garganta") },
+  isaura: { hello: "O Posto da Estrada recebe qualquer um do nível 12 pra cima. Pras outras cidades, só te levo se você já esteve lá. Das cidades, sempre volta pra cá: é aqui que fica o ninho.", viagem: voa("estrada", "morro", "breu", "brejo", "altamonte", "ferrovale", "floresta", "salinas", "passo", "garganta") },
   jurema: { hello: "Sobe de lado e segura na sela, na pena não. Ele desce direto na praça de Tresvias.", viagem: voa("vale") },
   cosme: { hello: "Ele chega com folha no bico e resina na pata. Vai pra Tresvias, e só pra lá.", viagem: voa("vale") },
   // Recanto das Ervas: um assunto só

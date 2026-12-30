@@ -1,6 +1,8 @@
 import { corItem, nomeItem } from "@/sim/stats";
 import { nomeClasse } from "@/sim/data/aparencia";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
+import { trajeDe } from "@/game/aparencia";
+import { Ritmo } from "@/game/doll";
 import { MASMORRAS } from "@/sim/data/bestiario";
 import {
   BANCA_IMPOSTO, BANCA_TAXA, BANCA_VAGAS, CAMPOS, CARGO, CARGOS, CORES, COR_NOME, DOA_MAX, FORMAS, GRUPO_MAX, GUILDA_NV, GUILDA_OURO, PAPEL, SAQUE, SIMBOLOS, TROCA_VAGAS,
@@ -14,7 +16,7 @@ import { sfx } from "@/game/audio";
 import type { Game, Hud } from "@/game/Game";
 import { Brasao } from "./Brasao";
 import { Btn, Coins, Icon, Slot, Win, tipFor } from "./kit";
-import { ItemInfo } from "./Windows";
+import { ItemInfo, SLOT_NAME } from "./Windows";
 
 // SOCIAL (SOCIAL.md): grupo, procurar grupo, amigos e guilda numa janela só; e as peças soltas: painel do grupo, jogador clicado, convites, dado,
 // troca, barraca e inspeção. Nada aqui decide nada: tudo é pedido à Central (`game.pedeSocial`) e a resposta volta em `hud.social`.
@@ -410,15 +412,38 @@ export function BarracaDele({ game, hud, id, close }: P & { id: string; close: (
 }
 
 // ------------------------------------------------------------------ inspecionar
-const ORDEM: EquipSlot[] = ["weapon", "offhand", "head", "chest", "shoulders", "hands", "legs", "feet", "back", "neck", "ring1", "ring2", "ear1", "ear2", "wrist1", "wrist2"];
+// inspecionar: o boneco dele vestido, cada peça no lugar, e a ficha da que estiver escolhida ao lado (no toque não há mouse pra passar por cima)
+const ESQ: EquipSlot[] = ["head", "shoulders", "chest", "hands"], DIR: EquipSlot[] = ["weapon", "offhand", "legs", "feet"], JOIAS: EquipSlot[] = ["back", "neck", "ear1", "ear2", "wrist1", "ring1", "ring2", "ring3", "ring4", "wrist2"];
 export function Inspecao({ game, hud, id, close }: P & { id: string; close: () => void }) {
-  const f = game.social.C.contas.get(id)?.f, gu = game.social.brasaoDe(id);
+  const f = game.social.C.contas.get(id)?.f, gu = game.social.brasaoDe(id), tela = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35);
+  const [vendo, setVendo] = useState<EquipSlot | null>(null), roupa = f ? Object.entries(f.equip).map(([k, i]) => k + i?.tpl).join() : "";
+  useEffect(() => { if (f) game.doll.veste(trajeDe(f)); }, [game, id, roupa]);
+  useEffect(() => {
+    let raf = 0, last = 0; const ritmo = new Ritmo(40);
+    const passo = (t: number) => { raf = requestAnimationFrame(passo); if (!tela.current || !ritmo.vez(t, last)) return; const dt = Math.min(0.08, (t - last) / 1000); ritmo.mede(() => game.doll.drawVisita(tela.current!, yaw.current, dt)); last = t; };
+    raf = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(raf);
+  }, [game]);
   if (!f) return null;
+  const gira = (e: PE) => { const x0 = e.clientX, y0 = yaw.current, move = (q: PointerEvent) => (yaw.current = y0 + (q.clientX - x0) * 0.014), up = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up)); window.addEventListener("pointermove", move), window.addEventListener("pointerup", up); };
+  const casa = (k: EquipSlot) => { const it = f.equip[k]; return <Slot key={k} it={it} sel={vendo === k} hint={<small>{SLOT_NAME[k]}</small>} onDown={it ? () => (sfx.click(), setVendo(vendo === k ? null : k)) : undefined} tipNode={it ? () => <ItemInfo game={game} hud={hud} it={it} from="obra" /> : undefined} />; };
+  const it = vendo && f.equip[vendo];
   return (
-    <Win id="inspecao" title={f.nome} onClose={close} z={12}>
-      <header className="insp"><Rosto f={f} /><div><h4>{nomeClasse(f.cls, f.ap)}, nível {f.nv}</h4><small><PapelIcone p={f.papel} />{PAPEL[f.papel]} · {f.lugar}</small>{gu && <small>&lt;{gu.nome}&gt;</small>}</div>{gu && <Brasao b={gu.brasao} size={52} label={gu.nome} />}</header>
-      <div className="grid">{ORDEM.map((k) => { const it = f.equip[k]; return <Slot key={k} it={it} tipNode={it ? () => <ItemInfo game={game} hud={hud} it={it} from="loja" /> : undefined} />; })}</div>
-      <p>Vida <b>{mil(f.hpMax)}</b>{f.cls !== "guerreiro" && <> · Mana <b>{mil(f.mpMax)}</b></>}</p>
+    <Win id="inspecao" title={f.nome} onClose={close} z={12} className={it ? "com-ficha" : ""}>
+      <div className="insp-j">
+        <div className="insp-corpo">
+          <div className="insp">{gu && <Brasao b={gu.brasao} size={38} label={gu.nome} />}<div><h4>{nomeClasse(f.cls, f.ap)}, nível {f.nv}</h4><small>{gu ? gu.nome : "Sem guilda"} · {f.lugar}</small></div></div>
+          <div className="doll">
+            <div className="col">{ESQ.map(casa)}</div>
+            <canvas ref={tela} onPointerDown={gira} aria-label={`${f.nome}: arraste pra girar`} />
+            <div className="col">{DIR.map(casa)}</div>
+          </div>
+          <div className="accs">{JOIAS.map(casa)}</div>
+          <p className="insp-vida"><PapelIcone p={f.papel} />{PAPEL[f.papel]} · Vida <b>{mil(f.hpMax)}</b>{f.cls !== "guerreiro" && <> · Mana <b>{mil(f.mpMax)}</b></>}</p>
+          {!it && <p className="dim">Passe o mouse ou toque numa peça pra ver a ficha dela.</p>}
+        </div>
+        {it && <aside><ItemInfo game={game} hud={hud} it={it} from="obra" /></aside>}
+      </div>
     </Win>
   );
 }

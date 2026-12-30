@@ -647,7 +647,7 @@ menos aguenta.
 |---|---|---|---|---|
 | 1 | **Dardo de Fogo** | Um dardo em brasa: **220% → 400%** de dano num alvo a até 6 quadrados. | 11 | 4 s |
 | 1 | **Nova Gélida** | O ar congela em volta: **120% → 218%** de dano nos 8 quadrados, e todos ficam 40% mais lentos por 4 segundos. | 16 | 8 s |
-| 10 | **Corrente de Raios** | Um raio de **130% → 236%** de dano, que salta pra mais **2 → 6** inimigos que estejam na luta (um a mais nos níveis 6, 10, 15 e 19 da habilidade). | 16 | 8 s |
+| 10 | **Corrente de Raios** | Um raio de **130% → 236%** de dano, que salta pra mais **2 → 6** inimigos do mesmo bando ou que já estejam na luta (um a mais nos níveis 4, 7, 10 e 13 da habilidade). | 16 | 8 s |
 | 20 | **Estaca de Gelo** | Causa **150% → 273%** de dano e congela o alvo por 1,6 segundo. | 14 | 12 s |
 | 50 | **Virar Cinzas** | Fogo por dentro: **460% → 836%** de dano num alvo a até 6 quadrados. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 26 | 14 s |
 | 60 | **Vendaval** 🕓 | Empurra tudo num leque à frente. |  |  |
@@ -1059,17 +1059,17 @@ Poções de mana maiores entram junto com as faixas de equipamento. A conta usou
 **A XP de cada monstro é fixa**: depende do tipo e do nível dele, nunca do seu. Quem afasta do bicho fraco é a curva: no nível 30, um monstro de nível 10 enche
 menos de 0,05% da barra.
 
-Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`, e **do nível 10 em diante mais 5% por nível** (o dobro no 30, o triplo no 49). Contando 200 por hora:
+Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`, e **do nível 5 em diante mais 10% por nível** (o dobro no 15, 3,5 vezes no 30, 5,4 no 49). Contando 200 por hora:
 
 | Até o nível | Horas somadas |
 |---|---|
-| 10 | 1,3 |
-| 20 | 8,3 |
-| 30 | 33 |
-| 40 | 96 |
-| 50 | 235 |
-| 75 | 1.603 |
-| 100 | 11.585 |
+| 10 | 1,5 |
+| 20 | 12,3 |
+| 30 | 53 |
+| 40 | 163 |
+| 50 | 410 |
+| 75 | 2.932 |
+| 100 | 21.717 |
 
 ### Como os monstros se juntam
 

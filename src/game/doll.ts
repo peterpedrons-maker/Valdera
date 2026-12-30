@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Hero } from "./hero";
 import { CAVERNA_X } from "../sim/data/faixas";
 import { LOOK } from "./materials";
+import type { trajeDe } from "./aparencia";
 
 // O personagem fora do mundo, em pé e de frente: vira o retrato do canto da tela e o boneco da
 // janela de equipamento (dá pra girar). Usa o mesmo Hero do jogo, então o que veste aqui é o que
@@ -51,6 +52,15 @@ export class Doll {
   luz(l: LuzBoneco) {
     for (const [q, [cor, k, x, y, z]] of [[this.chave, l.chave], [this.contra, l.contra]] as const) q.color.set(cor), (q.intensity = k), q.position.set(FLAT + x, y, z);
     this.ceu.color.set(l.ceu), this.ceu.groundColor.set(l.chao), (this.ceu.intensity = l.ambiente);
+  }
+  // o boneco de outra pessoa, na janela de inspecionar: outro corpo na mesma cena, e só um dos dois aparece por vez
+  private visita: Hero | null = null;
+  veste(t: ReturnType<typeof trajeDe>) { const h = (this.visita ??= new Hero(this.scene)); h.setOutfit(t.w.type, t.app, t.look, t.w.variant, t.shield, 1, !h.ready); }
+  drawVisita(to: HTMLCanvasElement, yaw: number, dt: number): boolean {
+    const v = this.visita, eu = this.hero;
+    if (!v?.ready || this.montando) return false;
+    this.hero = v, (eu.rig.group.visible = false), (v.rig.group.visible = true);
+    try { return this.draw(to, yaw, dt); } finally { (this.hero = eu), (eu.rig.group.visible = true), (v.rig.group.visible = false); }
   }
   private shoot(w: number, h: number, y: number, size: number, x = 0) {
     const d = size / 2 / Math.tan(THREE.MathUtils.degToRad(6)), cut = LOOK.uCamD.value;

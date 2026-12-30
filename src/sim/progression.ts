@@ -5,8 +5,8 @@ export const MAX_LEVEL = 50;
 
 // monstros comuns do mesmo nível pra sair do nível n (REGRAS.md, seção 8)
 export const killsFor = (n: number) => 8 + 0.35 * n * n + 6 * Math.pow(1.09, n);
-// do 10 em diante aperta cada vez mais: 5% a mais por nível (o dobro no 30, o triplo no 49)
-export const dureza = (n: number) => 1 + 0.05 * Math.max(0, n - 9);
+// do 6 em diante aperta cada vez mais, no passo dos MMOs antigos: 10% a mais por nível (o dobro no 15, 3,5 vezes no 30, 5,4 no 49)
+export const dureza = (n: number) => 1 + 0.1 * Math.max(0, n - 5);
 // XP pra sair do nível n e ir pro n+1
 export function xpToNext(n: number): number {
   if (n >= MAX_LEVEL) return Infinity;

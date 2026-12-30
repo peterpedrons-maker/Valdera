@@ -5,7 +5,8 @@ import { ACOES } from "../src/sim/acoes";
 import { SKILL, saltos } from "../src/sim/data/skills";
 import { fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
-import { Arena, TileWorld, cheb, key, parteDe, type Mob } from "../src/sim/tiles";
+import { Arena, TileWorld, cheb, key, parteDe, temCorpo, type Mob } from "../src/sim/tiles";
+import { corpo } from "../src/sim/rede/foto";
 import { tpl } from "../src/sim/data/items";
 import type { ClassId } from "../src/sim/types";
 
@@ -79,8 +80,8 @@ ok("Passo Arcano: atravessa inimigo e sai mesmo apontado em cima de um; e depois
     l.slice(0, n * 2).forEach((m, i) => { A.occ.delete(key(m.x, m.z)); m.x = x + 1 + (i >> 1); m.z = z + (i & 1); A.occ.add(key(m.x, m.z)); m.stun = 99; }); a.ch.d.mp = 999; W.target = l[0]; const p = W.mira("passo-arcano", x + 5, z)!; assert.ok(p.ok && p.x === x + 5 && p.z === z, "atravessa"); const q = W.mira("passo-arcano", x + n, z)!; assert.ok(q.ok && W.free(q.x, q.z), "em cima do inimigo"); W.cast("passo-arcano", [x + n, z]); assert.ok(W.me.x !== x || W.me.z !== z); assert.equal(W.deixa, l[0]); W.cds = {}; W.gcd = 0; W.cast("dardo"); assert.equal(W.deixa, null); }
 });
 ok("Corrente de Raios: dois saltos no nível 1, seis no 19", () => {
-  assert.deepEqual([1, 5, 6, 10, 15, 18, 19].map((n) => saltos(SKILL.raios, n)), [2, 2, 3, 4, 5, 5, 6]);
-  for (const [n, quer] of [[1, 3], [19, 7]]) { const { A, l: [a] } = monta("mina-1", 30, ["mago"]), W = a.W, l = A.mobs.filter((q) => !q.sim.tpl.boss).slice(0, 9); perto(W, l[0]); const v: [number, number][] = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (W.free(W.me.x + i, W.me.z + j) && W.sees(W.me.x, W.me.z, W.me.x + i, W.me.z + j)) v.push([W.me.x + i, W.me.z + j]);
+  assert.deepEqual([1, 3, 4, 7, 10, 13, 19].map((n) => saltos(SKILL.raios, n)), [2, 2, 3, 4, 5, 6, 6]);
+  for (const [n, quer] of [[1, 3], [7, 5], [19, 7]]) { const { A, l: [a] } = monta("mina-1", 30, ["mago"]), W = a.W, l = A.mobs.filter((q) => !q.sim.tpl.boss).slice(0, 9); perto(W, l[0]); const v: [number, number][] = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (W.free(W.me.x + i, W.me.z + j) && W.sees(W.me.x, W.me.z, W.me.x + i, W.me.z + j)) v.push([W.me.x + i, W.me.z + j]);
     v.sort((p, q) => cheb(p[0], p[1], W.me.x, W.me.z) - cheb(q[0], q[1], W.me.x, W.me.z)); assert.ok(l.length > 7 && v.length >= l.length, `${l.length} ${v.length}`);
     l.forEach((m, i) => { A.occ.delete(key(m.x, m.z)); [m.x, m.z] = v[i]; A.occ.add(key(m.x, m.z)); m.sim.hp = m.sim.stats.hpMax = 1e6; m.sim.stats.eva = 0; m.angry = true; m.dono = W; m.stun = 9; }); a.ch.d.skills.raios = n; a.ch.d.mp = 9999; a.ch.stats.acc = 9999; W.target = l[0]; W.cds = {}; W.gcd = 0; W.me.atk = 99; W.events = []; W.cast("raios"); const e = W.events.find((q) => q.k === "spell" && q.id === "raios") as { tiles: unknown[] }; assert.equal(e.tiles.length, quer); for (let i = 0; i < 30; i++) A.passa(DT); assert.ok(l.filter((m) => m.sim.hp < 1e6).length >= quer - 2, "quem o raio tocou apanha (um ou outro pode errar)"); }
 });
@@ -97,6 +98,15 @@ ok("montaria: nível 10, comprada por 2.000, e chamada pelo atalho", () => {
   ch.d.gold = 1999, ch.d.montarias = []; assert.ok(!compra("monta-baio")); ch.d.gold = 60000; assert.ok(!compra("monta-malhado"), "a de nível 32 não é pra ele"); assert.ok(compra("monta-baio")); assert.equal(ch.d.gold, 58000); ch.d.level = 9; assert.ok(!compra("monta-alazao")); ch.d.level = 10;
   W.podeMontar = false; W.cast("montar"); assert.ok(!W.montando, "em masmorra não"); W.podeMontar = true; W.combatT = 0; W.cast("montar"); for (let i = 0; i < 30; i++) W.update(DT); assert.equal(W.montado?.id, "monta-baio"); assert.ok(!(W.wait("montar") > 0) && ch.d.mp === ch.stats.mpMax, "não gasta nada");
   W.cast("montar"); assert.ok(!W.montado, "de novo, desce"); W.combatT = 5; W.cast("montar"); assert.ok(!W.montando, "em luta não vem");
+});
+ok("largar no chão: fica no mundo, e outro jogador pega", () => {
+  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], false); const it = { uid: "x1", tpl: "pocao-vida-p", qty: 7 }; a.ch.d.inv = [{ item: it, x: 0, y: 0 }] as never; b.ch.d.inv = [];
+  assert.ok(ACOES.joga({ ch: a.ch, W: a.W, perto: () => true } as never, "x1").ok); assert.equal(a.ch.d.inv.length, 0); const c = A.corpses.find((q) => q.chao)!; assert.ok(c && c.items.length === 1); assert.ok(!ACOES.joga({ ch: a.ch, W: a.W, perto: () => true } as never, "x1").ok, "não larga duas vezes");
+  const v = corpo(c, "j1"); assert.ok(v.meu && v.chao && !v.b && v.itens.length === 1); b.W.moveTo(c.x, c.z); b.W.take(c, "all"); assert.equal(b.ch.count("pocao-vida-p"), 7); for (let i = 0; i < 60; i++) A.passa(DT); assert.ok(!A.corpses.includes(c), "vazia, some");
+});
+ok("a sacolinha fica depois que o corpo some, e no fim é de quem passar", () => {
+  const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], false), m = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m); m.deu = new Map([["j0", 10]]); m.stole = 50; m.sim.hp = 0; a.W.bury(m); const c = A.corpses.at(-1)!; A.mobs.length = 0; a.W.moveTo(1, 1);
+  const anda = (s: number) => { for (let i = 0; i < s; i++) a.W.corposEVagas(1, []); }; assert.ok(temCorpo(c)); assert.equal(parteDe(c, "j1"), null, "ainda é do dono"); anda(80); assert.ok(!temCorpo(c) && A.corpses.includes(c), "o corpo sumiu, a sacolinha não"); anda(40); assert.ok(parteDe(c, "j1"), "agora é de quem passar"); anda(170); assert.ok(A.corpses.includes(c)); anda(20); assert.ok(!A.corpses.includes(c)); void b;
 });
 ok("quem ele perseguia saiu do jogo: acha outro, ou volta pra casa", () => {
   const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]), m = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m); perto(b.W, m); a.W.anger(m); a.W.odeia(m, "", 50), b.W.odeia(m, "", 5); for (let i = 0; i < 5; i++) A.passa(DT);

@@ -16,7 +16,7 @@ export type Jeito = Record<string, unknown>;
 export interface Bicho { id: number; de: string; dif?: Partial<MonsterTpl>; nv: number; max: number; casa: [number, number] }
 // número, quadrado, segundos do passo, vida, rumo, estado, há quanto tempo está nele, e o jeito (só quando muda)
 export type PassoBicho = [id: number, x: number, z: number, dur: number, hp: number, lado: number, estado: number, t: number, jeito?: Jeito];
-export interface Corpo { id: number; m: number; nome: string; x: number; z: number; ouro: number; itens: ItemInstance[]; meu: boolean; pele: number; dono?: string; b?: Bicho } // b: de que bicho é, pra quem chegou depois de ele cair. dono: de quem é, quando não é sua
+export interface Corpo { id: number; m: number; nome: string; x: number; z: number; ouro: number; itens: ItemInstance[]; meu: boolean; pele: number; chao?: 1; dono?: string; b?: Bicho } // b: de que bicho é, pra quem chegou depois de ele cair. dono: de quem é, quando não é sua
 export interface Quadro {
   chega?: Bicho[]; p?: PassoBicho[]; some?: number[]; // monstros à vista
   ev?: Ev[]; // o que aconteceu perto
@@ -69,6 +69,7 @@ export function poeJeito(m: Mob, j: Jeito, eu: string) {
 // cada um só recebe o que é dele: o que há na sacolinha dos outros nem sai do servidor
 export function corpo(c: Corpse, eu: string, nome: (id: string) => string | undefined = () => undefined): Corpo {
   const s = parteDe(c, eu), o: Corpo = { id: c.id, m: c.mob.id, nome: c.name, x: c.x, z: c.z, ouro: s?.gold ?? 0, itens: s?.items ?? [], meu: !!s, pele: c.pele ?? 0 };
+  if (c.chao) return (o.chao = 1), o;
   if (temSaque(c)) o.b = bicho(c.mob);
   if (!s && temSaque(c)) o.dono = nome(c.partes ? [...c.partes.keys()][0] : c.de![0]) ?? "outro jogador";
   return o;

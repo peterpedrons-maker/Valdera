@@ -9,7 +9,7 @@ import { spawnMonster } from "../monsterAI";
 import type { Ponto } from "../coleta";
 import type { Rng } from "../rng";
 import { SKILL } from "../data/skills";
-import { ATACA, TileWorld, cheb, jaz, type Corpse, type Mob, type TileMap, type Walker } from "../tiles";
+import { ATACA, TileWorld, cheb, jaz, ninguem, type Corpse, type Mob, type TileMap, type Walker } from "../tiles";
 import type { Vec3 } from "../monsterAI";
 import { ESTADOS, poeJeito, voltaEv, type Bicho, type Jeito, type Quadro, type Quer } from "./foto";
 
@@ -110,10 +110,11 @@ export class Espelho extends TileWorld {
       const a = velhos.get(q.id);
       let mob = a?.mob ?? this.porId.get(q.m), tarde = false;
       // já estava no chão quando você chegou: o corpo nem aparece, só a sacolinha
+      if (!mob && q.chao) mob = ninguem(q.id, q.x, q.z);
       if (!mob && q.b) this.nasce({ ...q.b, casa: [q.x, q.z] }), (mob = this.porId.get(q.m)), (tarde = true);
       if (!mob) return [];
       if (!a) { mob.sim.hp = 0; if (mob.sim.state !== "dead") (mob.sim.state = "dead"), (mob.sim.t = 0), (mob.sim.deadT = 0); const i = this.mobs.indexOf(mob); if (i >= 0) this.mobs.splice(i, 1); if (this.target === mob) this.target = null; }
-      const c: Corpse = a ?? { id: q.id, mob, name: q.nome, x: q.x, z: q.z, t: 60, gold: 0, items: [] };
+      const c: Corpse = a ?? { id: q.id, mob, name: q.nome, x: q.x, z: q.z, t: 60, gold: 0, items: [], chao: !!q.chao };
       (c.gold = q.meu ? q.ouro : 0), (c.items = q.meu ? q.itens : []), (c.pele = q.pele || undefined), (c.dono = q.dono);
       if (tarde) (c.idade = 99), (mob.sim.deadT = 9), (mob.x = mob.fx = mob.pos.x = q.x), (mob.z = mob.fz = mob.pos.z = q.z);
       if (q.pele && !c.couro) c.couro = { id: -c.id, reg: -1, of: "couro", tier: "baixo", x: c.x, z: c.z, resta: q.pele, seed: c.id, corpo: c } as unknown as Ponto;
@@ -234,6 +235,7 @@ export class Espelho extends TileWorld {
   override stopChan() { if (this.chan) this.fio.quer({ k: "para" }); }
   override monta() { if (!this.montado && !this.podeMontar) return void this.events.push({ k: "warn", text: "Aqui não cabe montaria." }); this.stop(), this.fio.quer(this.montado ? { k: "apeia" } : { k: "monta" }); }
   override apeia() { if (this.montado) this.fio.quer({ k: "apeia" }); }
+  override larga() {} // quem põe no chão é o servidor
   override take(c: Corpse, uid: string | "gold" | "all") {
     if (cheb(c.x, c.z, this.me.x, this.me.z) > 1) return void this.events.push({ k: "warn", text: "Chegue mais perto." });
     this.fio.quer({ k: "pega", c: c.id, q: uid });

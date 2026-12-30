@@ -1242,8 +1242,14 @@ input[type="range"] { accent-color: #d9a94a; }
 .w-barraca .shop small { font-weight: 500; font-size: 13px; color: var(--dim); }
 .solte { justify-content: center; min-height: 54px; color: var(--dim); box-shadow: inset 0 0 0 1.5px #7d5a2688; }
 .abre-barraca { margin-top: 8px; }
-.w-inspecao { left: 50%; top: 50%; width: 352px; transform: translate(-50%, calc(-50% - 20px)); }
-.w-inspecao .grid { grid-template-columns: repeat(4, var(--slot)); justify-content: center; margin: 12px 0; }
+.w-inspecao { left: 50%; top: 50%; width: 400px; max-height: calc(100% - 60px); transform: translate(-50%, calc(-50% - 20px)); }
+.w-inspecao.com-ficha { width: 700px; }
+.w-inspecao > .body { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a8782e #0000; }
+.insp-j { display: grid; gap: 16px; } .com-ficha .insp-j { grid-template-columns: minmax(0, 1fr) 290px; }
+.insp-corpo { display: grid; gap: 8px; align-content: start; } .insp-corpo p { margin: 0; text-align: center; } .insp-corpo .full { cursor: pointer; }
+.insp-j aside { min-height: 0; padding: 12px; background: #00000042; box-shadow: inset 0 0 0 1px #c1903e70; } .insp-j aside .info { width: auto; }
+.port .hud > .w-inspecao, .land .hud > .w-inspecao { transform: none; } .port .com-ficha .insp-j { grid-template-columns: minmax(0, 1fr); } .port .insp-j aside { order: -1; max-height: 34vh; overflow-y: auto; }
+.land .hud > .w-inspecao { left: calc(8px + var(--e)); right: calc(8px + var(--d)); width: auto; } .land .insp-j { grid-template-columns: minmax(0, 1fr) 290px; }
 .insp { display: flex; align-items: center; gap: 14px; }
 .insp > div { flex: 1; }
 .insp h4 { font: 700 18px/1.2 var(--serif); color: var(--gold); }
@@ -1451,3 +1457,5 @@ input[type="range"] { accent-color: #d9a94a; }
 .land .w-mapa .trilha { flex-direction: column; align-items: stretch; margin: 0; } .land .w-mapa .trilha i { display: none; } .land .w-mapa .trilha .aqui { margin: 0; }
 .land .w-mapa .trilha ~ * { grid-column: 2; }
 .land .w-mapa .trilha { grid-row: 1 / span 9; }
+.prims .plus.caro { font: 800 13px/1 var(--sans); } .prims .plus:disabled { filter: grayscale(0.9) brightness(0.65); cursor: default; }
+.caros { margin: 2px 0 6px; text-align: center; font-size: 13.5px; }

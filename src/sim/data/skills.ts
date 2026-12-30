@@ -61,8 +61,8 @@ export const skillPower = (s: Skill, n: number) => (s.power ?? 0) * (1 + ((n - 1
 export const skillDot = (s: Skill, n: number) => (s.dot ?? 0) * (1 + ((n - 1) / 18) * (180 / 220));
 export const ECO = 5; // segundos em que a canção que saiu ainda vale
 export const skillMp = (s: Skill, n: number) => s.imp ?? Math.round(s.mp * (1 + (n - 1) / 18));
-// saltos no nível n: vai de `bounce` a `bounceMax` por igual (Corrente de Raios: 2, e mais um nos níveis 6, 10, 15 e 19)
-export const saltos = (s: Skill, n: number) => (s.bounce ?? 0) + Math.floor((((s.bounceMax ?? s.bounce ?? 0) - (s.bounce ?? 0)) * (Math.max(1, n) - 1)) / 18 + 1e-9);
+// saltos no nível n: começa em `bounce` e ganha um a cada 3 níveis, até `bounceMax` (Corrente de Raios: 2, e mais um nos níveis 4, 7, 10 e 13)
+export const saltos = (s: Skill, n: number) => Math.min(s.bounceMax ?? s.bounce ?? 0, (s.bounce ?? 0) + Math.floor((Math.max(1, n) - 1) / 3));
 // a recarga encolhe 1% por nível da habilidade (18% no máximo). As sem nível e as canções ficam como são
 export const skillCd = (s: Skill, n: number) => (s.fixed || s.kind === "song" || s.kind === "passive" ? s.cd : Math.round(s.cd * (1 - 0.01 * (Math.max(1, n) - 1)) * 10) / 10);
 export const skillVal = (s: Skill, n: number) => (s.val ? s.val[0] + ((s.val[1] - s.val[0]) * (n - 1)) / (s.kind === "passive" ? 99 : 18) : 0);

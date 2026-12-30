@@ -156,6 +156,7 @@ export interface Mob extends Walker {
   up?: number;
 }
 export interface Corpse {
+  chao?: boolean; // não é de monstro: alguém largou estas coisas aqui, e qualquer um pega
   pele?: number; // quantas vezes ainda se tira couro dele
   couro?: Ponto; // o corpo visto como ponto de coleta
   used?: boolean; // já foi comido ou levantado
@@ -178,6 +179,10 @@ export function jaz(c: Corpse, dt: number, inteiro = true) {
   c.idade = (c.idade ?? 0) + dt;
   c.mob.sim.deadT = inteiro && (c.pele || c.idade < 7) ? Math.min(1.95, c.mob.sim.deadT + dt) : c.mob.sim.deadT + dt;
 }
+// o corpo ainda está ali, ou só ficou a sacolinha?
+export const temCorpo = (c: Corpse) => !c.chao && (c.idade ?? 0) < (c.pele ? COURO_S : CORPO_S);
+// quem faz as vezes de monstro numa sacolinha que alguém largou
+export const ninguem = (id: number, x: number, z: number) => ({ id: -1e6 - id, x, z, fx: x, fz: z, t: 1, pos: { x, y: 0, z }, dots: [], home: [x, z], sim: { tpl: { id: "saco", name: "", levels: [1, 1], scale: 1 }, level: 1, state: "dead", hp: 0, t: 0, deadT: 9, stats: { hpMax: 1 } } }) as unknown as Mob;
 // o que `eu` pode tirar daqui, e se ainda sobrou alguma coisa pra alguém
 export const parteDe = (c: Corpse, eu: string): Parte | null => (c.partes ? c.partes.get(eu) ?? null : !c.de || c.de.includes(eu) ? c : null);
 export const temSaque = (c: Corpse) => c.gold > 0 || c.items.length > 0 || (!!c.partes && [...c.partes.values()].some((p) => p.gold > 0 || p.items.length > 0));
@@ -240,7 +245,9 @@ export type Ev =
 export type EvColeta = { k: "colheu"; ponto: Ponto; id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number; xp: number };
 // o que os outros veem ligado em alguém: efeitos, canção no ar, em luta, escondido, canalizando, fúria do Bárbaro e o que fincou no chão
 export interface EstadoOutro { b: string[]; can?: string; luta?: 1; some?: 1; chan?: string; furia?: number; props: { id: number; kind: string; x: number; z: number; t: number; age: number }[] }
-export const GCD = 1, SOBRA_S = 25; // SOBRA_S: nos últimos segundos do corpo, o que o dono não pegou é de qualquer um // intervalo entre habilidades
+// a sacolinha fica bem mais que o corpo: SACO_S segundos ao todo, e depois de SACO_S - SOBRA_S quem passar pode levar. O corpo some em CORPO_S (com couro, em COURO_S)
+export const SACO_S = 300, CORPO_S = 25, COURO_S = 75;
+export const GCD = 1, SOBRA_S = 200; // SOBRA_S: nos últimos segundos do corpo, o que o dono não pegou é de qualquer um // intervalo entre habilidades
 export const BRECHAS = 5; // o máximo num alvo
 // masmorra e gruta se enchem de novo tantos minutos depois que o jogador sai (chefe espera também o descanso dele, em `respawn` da zona)
 const VOLTA_SAIU = 3;
@@ -1083,7 +1090,7 @@ export class TileWorld {
       let from = t;
       const hit = new Set([t]);
       for (let i = 0; i < saltos(s, n); i++) {
-        const q = this.mobs.filter((m) => m.angry && !hit.has(m) && m.sim.state !== "dead" && cheb(m.x, m.z, from.x, from.z) <= 4 && this.sees(from.x, from.z, m.x, m.z)).sort((a, b) => cheb(a.x, a.z, from.x, from.z) - cheb(b.x, b.z, from.x, from.z))[0];
+        const q = this.mobs.filter((m) => (m.angry || (s.bounceMax && m.zone === t!.zone)) && !m.sim.hide && !hit.has(m) && m.sim.state !== "dead" && cheb(m.x, m.z, from.x, from.z) <= 4 && this.sees(from.x, from.z, m.x, m.z)).sort((a, b) => cheb(a.x, a.z, from.x, from.z) - cheb(b.x, b.z, from.x, from.z))[0];
         if (!q) break;
         hit.add((from = q));
         tiles.push([q.x, q.z]);
@@ -1521,6 +1528,17 @@ export class TileWorld {
       if (it.qty <= 0) s.items.splice(s.items.indexOf(it), 1);
     }
   }
+  // larga no chão, aos pés: vira sacolinha, e o primeiro que pegar leva
+  larga(it: ItemInstance) {
+    const { x, z } = this.me, soltas = this.corpses.filter((c) => c.chao);
+    let c = soltas.find((q) => q.x === x && q.z === z && q.items.length < 24);
+    if (!c) {
+      if (soltas.length >= 300) this.corpses.splice(this.corpses.indexOf(soltas[0]), 1);
+      const id = this.A.corpseId++;
+      this.corpses.push((c = { id, mob: ninguem(id, x, z), name: "Largado no chão", x, z, t: SACO_S, gold: 0, items: [], chao: true }));
+    }
+    c.items.push(it), (c.t = SACO_S);
+  }
   // dá pra tirar couro deste corpo com o que se tem no cinto?
   daCouro(c: Corpse) {
     return !!c.pele && !!c.couro && !this.jaz.impede(this.ch, c.couro);
@@ -1887,7 +1905,7 @@ export class TileWorld {
     const renda = this.zones[m.zone]?.in?.renda, bom = (q: Renda) => (renda === q ? RENDA[q].k : 1);
     const bruto = Math.max(1, Math.round(st.xp * bom("xp"))), dr = m.sim.tpl.drops;
     const tpl = renda ? { ...m.sim.tpl, drops: { ...dr, equip: dr.equip * bom("equip"), refine: dr.refine * bom("pedra"), potHp: dr.potHp * bom("pocao"), potMp: dr.potMp * bom("pocao") } } : m.sim.tpl;
-    const c: Corpse = { id: this.A.corpseId++, mob: m, name: m.sim.tpl.name, x: m.x, z: m.z, t: 75, gold: m.stole ?? 0, items: [] };
+    const c: Corpse = { id: this.A.corpseId++, mob: m, name: m.sim.tpl.name, x: m.x, z: m.z, t: SACO_S, gold: m.stole ?? 0, items: [] };
     // chefe: todo mundo que lutou concorre, do que mais tirou vida pro que menos tirou
     const chefe = this.A.varios && !!m.sim.tpl.boss, lutou = chefe ? this.A.participou(m) : [], paraQuem = () => (lutou.length > 1 ? this.rng.pick(lutou).ch.d.cls : this.ch.d.cls);
     for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia")) as Drop[]) d.kind === "gold" ? (c.gold += Math.round(d.amount * bom("ouro"))) : c.items.push(d.item);
@@ -2203,8 +2221,9 @@ export class TileWorld {
     for (const c of [...this.corpses]) {
       if (l.some((W) => W.chan?.ponto?.corpo === c)) c.t = Math.max(c.t, 6); // com a faca nele, o corpo espera
       if (c.de && c.t < SOBRA_S) c.de = undefined; // ninguém veio buscar: fica pra quem passar
-      c.t -= temSaque(c) ? dt : this.daCouro(c) ? dt * 2 : dt * 9; // vazio some logo
-      jaz(c, dt, c.t > 1.4);
+      if (!temSaque(c)) c.t = Math.min(c.t, c.chao ? 1 : COURO_S);
+      c.t -= temSaque(c) || c.chao ? dt : c.pele ? dt * 2 : dt * 9; // vazio some logo
+      jaz(c, dt, c.t > 1.4 && temCorpo(c));
       if (c.t <= 0) {
         this.corpses.splice(this.corpses.indexOf(c), 1);
         this.events.push({ k: "despawn", id: c.mob.id });

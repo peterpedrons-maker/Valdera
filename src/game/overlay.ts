@@ -160,7 +160,7 @@ export class Overlay {
     let g = this.gente.get(id);
     if (!g) {
       const el = document.createElement("div");
-      el.innerHTML = '<p></p><b></b><span></span><em></em><i><u></u></i>';
+      el.innerHTML = '<p></p><b></b><em></em><span></span><i><u></u></i>';
       this.root.appendChild(el);
       this.gente.set(id, (g = { el, pos: new THREE.Vector3(), chave: "", hp: el.querySelector("u")!, vis: true }));
     }
@@ -168,7 +168,7 @@ export class Overlay {
     g.pos.set(p.x, hy + p.y, hz);
     const k = [q.nome, chaveG(q.guilda), q.fala, q.banca, q.tom].join("|");
     if (g.chave !== k) {
-      const f = (s: string, t: string) => (g!.el.querySelector(s)!.textContent = t);
+      const f = (s: string, t: string) => (g!.el.querySelector(":scope > " + s)!.textContent = t);
       (g.chave = k), (g.el.className = `outro-tag ${q.tom}`), f("p", q.fala), f("b", q.banca), f("span", q.nome), poeGuilda(g.el.querySelector("em")!, q.guilda);
     }
     g.hp.style.width = `${q.hp * 100}%`;
@@ -186,9 +186,9 @@ export class Overlay {
     if (!this.me) {
       const el = document.createElement("div");
       el.className = "me-tag";
-      el.innerHTML = '<p></p><span></span><em></em><i><u class="h"></u></i><i><u class="m"></u></i>';
+      el.innerHTML = '<p></p><em></em><span></span><i><u class="h"></u></i><i><u class="m"></u></i>';
       this.root.appendChild(el);
-      this.me = { el, say: el.querySelector("p")!, name: el.querySelector("span")!, hp: el.querySelector(".h")!, mp: el.querySelector(".m")!, pos: new THREE.Vector3() };
+      this.me = { el, say: el.querySelector("p")!, name: el.querySelector(":scope > span")!, hp: el.querySelector(".h")!, mp: el.querySelector(".m")!, pos: new THREE.Vector3() };
     }
     this.me.el.style.visibility = some ? "hidden" : ""; // voando, o nome não fica pra trás no chão
     const m = this.me;
