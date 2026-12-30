@@ -84,9 +84,9 @@ export const EXTRAS: ItemTpl[] = [
       { id: `reliquia-${T}`, name: `Relíquia ${tag}`, kind: "material", level, tier: T, stack: 50, price: 600 * K, desc: "Pedaço de coisa antiga, que só monstro raro, líder e chefe guardam. Faz as runas mais fortes: Fúria, Carrasco, Mestre, Sorte e Limite.", ...one },
       { id: `cinzel-${T}`, name: `Cinzel ${tag}`, kind: "material", level, tier: T, stack: 20, price: 1600 * K, desc: `Abre mais 1 encaixe num item ${ate}. Nunca falha, mas cada item só aceita um na vida.`, ...one },
       { id: `solvente-${T}`, name: `Solvente ${tag}`, kind: "material", level, tier: T, stack: 50, price: 180 * K, desc: "Limpa um encaixe, pra pôr outra runa. A que estava nele se perde.", ...one },
-      { id: `bencao-${T}`, name: `Pergaminho de Bênção ${tag}`, kind: "material", level, tier: T, stack: 50, price: 320 * K, desc: "No refino: se falhar, o item não volta de nível.", ...one },
-      { id: `oleo-tempera-${T}`, name: `Óleo de Têmpera ${tag}`, kind: "material", level, tier: T, stack: 50, price: 120 * K, desc: "No refino: +3% de chance naquela tentativa. Soma com o Pergaminho de Precisão.", ...one },
-      { id: `precisao-${T}`, name: `Pergaminho de Precisão ${tag}`, kind: "material", level, tier: T, stack: 50, price: 700 * K, desc: "No refino: +10% de chance naquela tentativa.", ...one },
+      { id: `bencao-${T}`, name: `Pergaminho de Bênção ${tag}`, kind: "material", level, tier: T, stack: 50, price: 320 * K, desc: "No refino: se falhar, o item não volta de nível. Do +10 pra cima vão três por tentativa.", ...one },
+      { id: `oleo-tempera-${T}`, name: `Óleo de Têmpera ${tag}`, kind: "material", level, tier: T, stack: 50, price: 120 * K, desc: "No refino: +3% de chance naquela tentativa (do +10 pra cima, um décimo a mais da chance). Soma com o Pergaminho de Precisão.", ...one },
+      { id: `precisao-${T}`, name: `Pergaminho de Precisão ${tag}`, kind: "material", level, tier: T, stack: 50, price: 700 * K, desc: "No refino: +10% de chance naquela tentativa (do +10 pra cima, quase um terço a mais da chance).", ...one },
     ];
   }),
   ...ACCS.flatMap((c) => Array.from({ length: ACC_MAX + 1 }, (_, n): ItemTpl => ({

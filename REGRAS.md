@@ -1286,29 +1286,35 @@ A raridade decide **quantos** bônus o item tem, a força de cada um e quanto a 
 
 - A faixa do Lendário encosta na do Heroico de propósito: num bônus solto ele sai pior em 7 de cada 100 vezes. O item inteiro perde em 4.
 - Item de antes desta regra ganha, quando o dono entra, os bônus que faltam pro mínimo da raridade dele (`completa`, em `loot.ts`). Nunca perde nada.
+- **Vida dos chefes:** de 8% a mais no nível 10 até 28% no 40 (`vidaDeChefe`, em `monsters.ts`), pra luta não encurtar com o equipamento melhor.
 - `npm run itens` confere tudo isso. Robô todo Lendário contra os chefes de três masmorras (31, 40 e 48): cada chefe dura de 2 a 6 minutos sozinho.
 
 ### Refino: Nilo, o Ferreiro
 
-Arma, escudo e armadura vão de +0 a +9. Cada nível soma 8% na base, e a partir do +7 mais 5% por nível: o +9 dá +87%.
+Arma, escudo e armadura vão de +0 a **+15**. Cada nível soma 8% na base, do +7 em diante mais 5%, e do +11 em diante mais 3%: o +9 dá +87%, o +15
+dá +180%. Até o +5 qualquer um chega. Do +10 pra cima é o fim do jogo, pra peça que se tem certeza de manter.
 
 | Refino | Chance | Pedras | Se falhar |
 |---|---|---|---|
-| +0 → +1 | 95% | 1 | Só perde o material |
-| +1 → +2 | 90% | 1 | Só perde o material |
-| +2 → +3 | 85% | 2 | Só perde o material |
-| +3 → +4 | 70% | 2 | Volta 1 nível |
-| +4 → +5 | 60% | 3 | Volta 1 nível |
-| +5 → +6 | 45% | 4 | Volta 1 nível |
-| +6 → +7 | 30% | 5 | Volta pra +3 |
-| +7 → +8 | 18% | 6 | Volta pra +3 |
-| +8 → +9 | 10% | 8 | Volta pra +3 |
+| até +2 | 100% | 1 | |
+| +3 | 95% | 2 | Só perde o material |
+| +4 | 85% | 2 | Volta 1 nível |
+| +5 | 75% | 3 | Volta 1 nível |
+| +6 | 60% | 4 | Volta 1 nível |
+| +7, +8, +9, +10 | 40%, 30%, 22%, 15% | 5, 6, 8, 10 | Volta 1 nível |
+| +11 | 10% | 12 | Fica no +10 |
+| +12, +13 | 7%, 4,5% | 15, 18 | Volta pro +10 |
+| +14, +15 | 2,5%, 1% | 22, 26 | Volta pro +10 |
 
+- **Quem chegou ao +10 não desce mais dele.** Em média: 6 tentativas até o +5, 24 até o +10 e umas 210 até o +15, usando Bênção. No nível 50 isso dá
+  perto de 3 milhões de ouro, 4 mil pedras e 500 Bênçãos, coisa de cem horas. Sem Bênção, o +15 é quase impossível.
 - **Ouro:** `(30 + 12 L + 0,5 L²) × (1 + 0,6 × refino)`, com L = nível do item.
-- **Passar o reforço:** a peça velha volta pra +0 e a nova fica com 2 níveis a menos do que ela tinha. Não falha; custa a pedra e o ouro de uma tentativa naquele
-  nível. Só entre peças do mesmo lugar do corpo, e pra uma até 10 níveis acima.
-- **Pergaminho de Bênção:** se falhar, não volta. **Pergaminho de Precisão:** +10% de chance.
-- **Brilho:** a arma acende no +7, muda de cor no +8 e ganha aura no +9.
+- **Passar o reforço:** a peça velha volta pra +0 e a nova fica com 2 níveis a menos do que ela tinha (3, se era +11 ou mais). Não falha, mas custa o ouro
+  e as pedras de todos os passos até ali, no nível da peça nova, e do +8 em diante uma Relíquia por nível. Só entre peças do mesmo lugar do corpo, e pra
+  uma até 10 níveis acima.
+- **Pergaminho de Bênção:** se falhar, não volta; do +11 pra cima vão três por tentativa. **Precisão:** +10% de chance, e **Óleo de Têmpera**, +3%; do +10 em
+  diante eles multiplicam a chance (por 1,3 e 1,1).
+- **Brilho:** a arma acende no +7, muda de cor no +8 e ganha aura no +9; a aura fica dourada no +12 e vermelha no +15.
 
 ### Encaixes: Vasco, o Gravador
 

@@ -3,7 +3,7 @@ import { sfx } from "@/game/audio";
 import { quanto, nomeDe } from "@/sim/coleta";
 import { DESPERTAR, DESPERTAR_BASE, DESPERTAR_MAX, LENDAS } from "@/sim/data/fabrico";
 import { RECURSO } from "@/sim/data/oficios";
-import { ESS_MAX, PASSA_PERDE, REFINE_MAX, custoPassa, impedeDespertar, impedePassar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
+import { ESS_MAX, PASSA_PERDE, REFINE_MAX, REFINE_PISO, bencaosPra, chanceRefino, custoPassa, reliquiaDe, impedeDespertar, impedePassar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
 import { SCROLL_NAME, scrollId, tierOf } from "@/sim/data/extras";
 import { ITEM_TPL, iconOf, tpl } from "@/sim/data/items";
 import { PCT_STATS, STAT_NAMES, engraveValue, itemStats } from "@/sim/stats";
@@ -60,7 +60,7 @@ export function Forge({ game, hud }: P) {
   const items = list(game, refinable), it = items.find((q) => q.uid === uid) ?? items[0] ?? null;
   if (!it) return <Picker game={game} hud={hud} items={items} sel={null} pick={setUid} none="Você não tem nada que dê pra refinar." />;
   const r = it.refine ?? 0, c = refineCost(it), max = r >= REFINE_MAX, t = tierOf(tpl(it.tpl).level), B = `bencao-${t}`, X = `precisao-${t}`, O = `oleo-tempera-${t}`;
-  const nb = game.ch.count(B), nx = game.ch.count(X), no = game.ch.count(O), useO = oil && no > 0, useB = bless && nb > 0 && r > 2, useX = precise && nx > 0, chance = Math.min(100, c.chance + (useX ? 10 : 0) + (useO ? 3 : 0)), to = fallTo(r);
+  const cada = bencaosPra(r), nb = game.ch.count(B), nx = game.ch.count(X), no = game.ch.count(O), useO = oil && no > 0, useB = bless && cada > 0 && nb >= cada, useX = precise && nx > 0, chance = chanceRefino(r, { precise: useX, oil: useO }), diz = `${(Math.round(chance * 10) / 10).toLocaleString("pt-BR")}%`, to = fallTo(r), alto = r >= REFINE_PISO;
   const now = itemStats(it), next = itemStats({ ...it, refine: r + 1 }), up = (Object.keys(tpl(it.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now[k]);
   return (
     <div className="craft">
@@ -71,14 +71,14 @@ export function Forge({ game, hud }: P) {
           <>
             <div className="odds">
               <b>+{r}</b>
-              <div className="meter" role="img" aria-label={`${chance}% de chance`}><i style={{ transform: `scaleX(${chance / 100})` }} /><span>{chance}% de chance</span></div>
+              <div className="meter" role="img" aria-label={`${diz} de chance`}><i style={{ transform: `scaleX(${chance / 100})` }} /><span>{diz} de chance</span></div>
               <b>+{r + 1}</b>
             </div>
             <ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now[k]!)} <em>▸ {Math.round(next[k]!)}</em></span></li>)}</ul>
-            <p className={r > 2 && !useB ? "risk" : "dim"}>{useB ? `Se falhar, continua +${r}.` : r <= 2 ? "Se falhar, só o material se perde." : `Se falhar, volta para +${to}.`}</p>
-            {nb > 0 && r > 2 && <Check on={useB} onChange={() => setBless(!useB)}>Usar Bênção <small>tem {nb}</small></Check>}
-            {nx > 0 && <Check on={useX} onChange={() => setPrecise(!useX)}>Usar Precisão, +10% <small>tem {nx}</small></Check>}
-            {no > 0 && <Check on={useO} onChange={() => setOil(!useO)}>Usar Óleo de Têmpera, +3% <small>tem {no}</small></Check>}
+            <p className={cada && !useB ? "risk" : "dim"}>{useB ? `Se falhar, continua +${r}.` : !cada ? "Se falhar, só o material se perde." : `Se falhar, volta para +${to}.`}</p>
+            {nb > 0 && cada > 0 && <Check on={useB} onChange={() => nb >= cada && setBless(!useB)}>Usar {cada > 1 ? `${cada} Bênçãos` : "Bênção"} <small>tem {nb}</small></Check>}
+            {nx > 0 && <Check on={useX} onChange={() => setPrecise(!useX)}>Usar Precisão, {alto ? "chance × 1,3" : "+10%"} <small>tem {nx}</small></Check>}
+            {no > 0 && <Check on={useO} onChange={() => setOil(!useO)}>Usar Óleo de Têmpera, {alto ? "chance × 1,1" : "+3%"} <small>tem {no}</small></Check>}
             <div className="cost"><Have game={game} id={stoneOf(it)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
             <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => game.refine(it.uid, useB, useX, useO, put)}>Refinar</Btn>
           </>
@@ -110,12 +110,12 @@ export function Passa({ game, hud }: P) {
             <h4>{itemName(para)}</h4>
             {c.r > (para.refine ?? 0) && <><p className="good">Vai pra +{c.r}</p><ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now![k]!)} <em>▸ {Math.round(next![k]!)}</em></span></li>)}</ul></>}
             <p className="risk">{itemName(de)} volta pra +0.</p>
-            <div className="cost"><Have game={game} id={stoneOf(para)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
+            <div className="cost"><Have game={game} id={stoneOf(para)} need={c.stones} />{c.reliquias > 0 && <Have game={game} id={reliquiaDe(para)} need={c.reliquias} />}<span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
             {nao && <p className="dim">{nao}</p>}
             <Btn main disabled={!!nao} onClick={() => game.passaReforco(de.uid, para.uid, feito)}>Passar o reforço</Btn>
             <p className="dim">Não falha.</p>
           </>
-        ) : <p>{de ? "Agora escolha a peça que vai receber." : `Trocou de arma ou de roupa? O reforço da peça velha passa pra nova, ${PASSA_PERDE} níveis mais fraco. Escolha a velha.`}</p>}
+        ) : <p>{de ? "Agora escolha a peça que vai receber." : `Trocou de arma ou de roupa? O reforço da peça velha passa pra nova, uns níveis mais fraco, e custa ouro e pedras. Escolha a velha.`}</p>}
         {res}
       </div>
     </div>

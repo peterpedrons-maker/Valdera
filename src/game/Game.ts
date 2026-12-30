@@ -1572,15 +1572,15 @@ export class Game {
   }
   // arma acesa: a lâmina brilha e solta fagulhas enquanto o efeito dura
   private litBlade(dt: number) {
-    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), ref = this.ch.d.equip.weapon?.refine ?? 0, lua = this.ch.poder ? LENDA[this.ch.poder] : null, lit = B("fulgor") || B("foco") ? "#ffb83a" : B("lamina-verde") ? "#8ad04a" : B("fio") || B("sangue-frio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : lua ? lua.luz : ref >= 9 ? "#ff7ae0" : ref >= 8 ? "#7ab8ff" : ref >= 7 ? "#8affd0" : null;
-    if (ref >= 9 && Math.random() < dt * 26) {
+    const w = this.hero.rig.weapon, B = (id: string) => !!this.world.buff(id), ref = this.ch.d.equip.weapon?.refine ?? 0, lua = this.ch.poder ? LENDA[this.ch.poder] : null, lit = B("fulgor") || B("foco") ? "#ffb83a" : B("lamina-verde") ? "#8ad04a" : B("fio") || B("sangue-frio") ? "#6ac0ff" : B("furia") || B("sede-guerra") ? "#ff4a2a" : B("aguia") ? "#ffe07a" : lua ? lua.luz : ref >= 15 ? "#ff3a2a" : ref >= 12 ? "#ffc83a" : ref >= 9 ? "#ff7ae0" : ref >= 8 ? "#7ab8ff" : ref >= 7 ? "#8affd0" : null;
+    if (ref >= 9 && Math.random() < dt * (ref >= 15 ? 48 : ref >= 12 ? 36 : 26)) {
       // aura do +9: sobe em volta de quem usa
       const a = Math.random() * 6.283;
-      this.vfx.spark({ pos: this.pos.clone().add(new THREE.Vector3(Math.cos(a) * 0.55, 0.1, Math.sin(a) * 0.45)), vel: new THREE.Vector3(0, 1.1, 0), color: "#ffffff", color2: "#ff7ae0", life: 0.9, size: 3.6, drag: 0.5 });
+      this.vfx.spark({ pos: this.pos.clone().add(new THREE.Vector3(Math.cos(a) * 0.55, 0.1, Math.sin(a) * 0.45)), vel: new THREE.Vector3(0, 1.1, 0), color: "#ffffff", color2: ref >= 15 ? "#ff3a2a" : ref >= 12 ? "#ffc83a" : "#ff7ae0", life: 0.9, size: 3.6, drag: 0.5 });
     }
     const mat = this.hero.rig.weaponMaterial as THREE.MeshToonMaterial;
-    mat.emissive?.set(lit ?? "#000000").multiplyScalar(lit ? 0.3 + (ref >= 7 ? (ref - 6) * 0.13 : 0) + Math.sin(this.time * 5) * 0.08 : 0);
-    if (!lit || !w || Math.random() > dt * (22 + (ref >= 7 ? (ref - 6) * 14 : 0))) return;
+    mat.emissive?.set(lit ?? "#000000").multiplyScalar(lit ? 0.3 + (ref >= 7 ? (Math.min(ref, 10) - 6) * 0.13 : 0) + Math.sin(this.time * 5) * 0.08 : 0);
+    if (!lit || !w || Math.random() > dt * (22 + (ref >= 7 ? (Math.min(ref, 11) - 6) * 14 : 0))) return;
     const p = w.localToWorld(new THREE.Vector3(0, 0, 0.2 + Math.random() * (WEAPON_INFO[this.hero.weapon].tip[2] - 0.2)));
     this.vfx.spark({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.7, (Math.random() - 0.5) * 0.3), color: "#ffffff", color2: lit, life: 0.45, size: 2.8, drag: 1 });
   }

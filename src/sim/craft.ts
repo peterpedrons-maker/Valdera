@@ -10,15 +10,21 @@ import type { ItemInstance, StatKey } from "./types";
 // Ferreiro e Gravador (REGRAS.md, seção 12). O item nunca quebra: no refino ele pode voltar de
 // nível; na runa só se perde o material.
 
-export const REFINE_MAX = 9;
-const CHANCE = [95, 90, 85, 70, 60, 45, 30, 18, 10];
-const STONES = [1, 1, 2, 2, 3, 4, 5, 6, 8];
+// Até o +5 quase não falha, até o +10 é teimosia, e dali pra cima é o fim do jogo: cada passo é um acontecimento, e o +15 leva em média umas
+// 190 tentativas protegidas só do +10 em diante. Quem chegou ao +10 não desce mais dele.
+export const REFINE_MAX = 15, REFINE_PISO = 10;
+const CHANCE = [100, 100, 95, 85, 75, 60, 40, 30, 22, 15, 10, 7, 4.5, 2.5, 1];
+const STONES = [1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26];
 export const refinable = (it: ItemInstance) => ["weapon", "armor", "shield"].includes(tpl(it.tpl).kind);
-// pra onde volta quando falha
-export const fallTo = (r: number) => (r <= 2 ? r : r <= 5 ? r - 1 : 3);
+// pra onde volta quando falha, sem a Bênção
+export const fallTo = (r: number) => (r <= 2 ? r : r <= REFINE_PISO ? (r === REFINE_PISO ? r : r - 1) : REFINE_PISO);
+// quantas Bênçãos seguram o nível nesta tentativa (0: não precisa)
+export const bencaosPra = (r: number) => (fallTo(r) === r ? 0 : r > REFINE_PISO ? 3 : 1);
+// Precisão e Óleo somam pontos até o +10; dali em diante aumentam a chance em proporção (10 pontos em cima de 1% acabariam com a graça)
+export const chanceRefino = (r: number, o: { precise?: boolean; oil?: boolean } = {}) => Math.min(100, r < REFINE_PISO ? (CHANCE[r] ?? 0) + (o.precise ? 10 : 0) + (o.oil ? 3 : 0) : (CHANCE[r] ?? 0) * (o.precise ? 1.3 : 1) * (o.oil ? 1.1 : 1));
 export const stoneOf = (it: ItemInstance) => `pedra-refino-${tierOf(tpl(it.tpl).level)}`;
-export function refineCost(it: ItemInstance) {
-  const L = tpl(it.tpl).level, r = it.refine ?? 0;
+export function refineCost(it: ItemInstance, r = it.refine ?? 0) {
+  const L = tpl(it.tpl).level;
   return { chance: CHANCE[r] ?? 0, stones: STONES[r] ?? 0, gold: Math.round((30 + L * 12 + L * L * 0.5) * (1 + r * 0.6)) };
 }
 export type CraftResult = { ok: false; reason: string } | { ok: true; done: boolean; text: string };
@@ -31,15 +37,16 @@ export function refine(ch: Character, uid: string, o: { bless?: boolean; precise
   if (r >= REFINE_MAX) return no("Já está no máximo.");
   if (!ITEM_TPL[stone] || ch.count(stone) < c.stones) return no("Faltam Pedras de Refino.");
   if (ch.d.gold < c.gold) return no("Ouro insuficiente.");
-  if (o.bless && !ch.count(`bencao-${t}`)) return no("Você não tem Pergaminho de Bênção.");
+  const nb = bencaosPra(r);
+  if (o.bless && ch.count(`bencao-${t}`) < nb) return no(nb > 1 ? `Neste nível são ${nb} Pergaminhos de Bênção.` : "Você não tem Pergaminho de Bênção.");
   if (o.precise && !ch.count(`precisao-${t}`)) return no("Você não tem Pergaminho de Precisão.");
   if (o.oil && !ch.count(`oleo-tempera-${t}`)) return no("Você não tem Óleo de Têmpera.");
   ch.d.gold -= c.gold;
   ch.consume(stone, c.stones);
   if (o.oil) ch.consume(`oleo-tempera-${t}`, 1);
-  if (o.bless) ch.consume(`bencao-${t}`, 1);
+  if (o.bless && nb) ch.consume(`bencao-${t}`, nb);
   if (o.precise) ch.consume(`precisao-${t}`, 1);
-  const done = rng.chance(Math.min(1, (c.chance + (o.precise ? 10 : 0) + (o.oil ? 3 : 0)) / 100));
+  const done = rng.chance(chanceRefino(r, o) / 100);
   const to = done ? r + 1 : o.bless ? r : fallTo(r);
   it.refine = to;
   ch.recompute();
@@ -48,17 +55,25 @@ export function refine(ch: Character, uid: string, o: { bless?: boolean; precise
 }
 
 // ------------------------------------------------------------------ passar o reforço
-// A arma nova não obriga a recomeçar: o reforço da velha vai pra ela, dois níveis mais fraco, e a velha volta pra +0. Só entre peças do
-// mesmo lugar do corpo, e pra uma até 10 níveis acima: senão se reforçava barato a peça do nível 1 e se passava tudo pra do 50.
+// A arma nova não obriga a recomeçar: o reforço da velha vai pra ela, mais fraco (2 níveis; 3 a partir do +11), e a velha volta pra +0. Custa o
+// ouro e as pedras de todos os passos até ali, no nível da peça nova, e do +8 em diante uma Relíquia por nível. Só entre peças do mesmo lugar do
+// corpo, e pra uma até 10 níveis acima: senão se reforçava barato a peça do nível 1 e se passava tudo pra do 50.
 export const PASSA_PERDE = 2, PASSA_SALTO = 10;
-export const custoPassa = (de: ItemInstance, para: ItemInstance) => { const c = refineCost({ ...para, refine: Math.max(0, (de.refine ?? 0) - PASSA_PERDE) }); return { r: (de.refine ?? 0) - PASSA_PERDE, stones: c.stones, gold: c.gold }; };
+export const reliquiaDe = (it: ItemInstance) => `reliquia-${tierOf(tpl(it.tpl).level)}`;
+export const custoPassa = (de: ItemInstance, para: ItemInstance) => {
+  const r = (de.refine ?? 0) - PASSA_PERDE - ((de.refine ?? 0) > REFINE_PISO ? 1 : 0);
+  let stones = 0, gold = 0;
+  for (let k = 0; k < r; k++) { const c = refineCost(para, k); (stones += c.stones), (gold += c.gold); }
+  return { r, stones, gold, reliquias: Math.max(0, r - 7) };
+};
 export function impedePassar(ch: Character, de: ItemInstance, para: ItemInstance): string | null {
   const a = tpl(de.tpl), b = tpl(para.tpl);
   if (de.uid === para.uid || !refinable(de) || !refinable(para) || a.slot !== b.slot) return "As duas peças têm que ser do mesmo lugar do corpo.";
-  if ((de.refine ?? 0) - PASSA_PERDE <= (para.refine ?? 0)) return "A outra peça não ganharia nada.";
+  if (custoPassa(de, para).r <= (para.refine ?? 0)) return "A outra peça não ganharia nada.";
   if (b.level > a.level + PASSA_SALTO) return `Só passa pra uma peça até ${PASSA_SALTO} níveis acima.`;
   const c = custoPassa(de, para);
   if (!ITEM_TPL[stoneOf(para)] || ch.count(stoneOf(para)) < c.stones) return "Faltam Pedras de Refino.";
+  if (c.reliquias && ch.count(reliquiaDe(para)) < c.reliquias) return "Faltam Relíquias.";
   return ch.d.gold < c.gold ? "Ouro insuficiente." : null;
 }
 export function passaReforco(ch: Character, deUid: string, paraUid: string): CraftResult {
@@ -67,6 +82,7 @@ export function passaReforco(ch: Character, deUid: string, paraUid: string): Cra
   const c = custoPassa(de, para);
   ch.d.gold -= c.gold;
   ch.consume(stoneOf(para), c.stones);
+  if (c.reliquias) ch.consume(reliquiaDe(para), c.reliquias);
   (para.refine = c.r), (de.refine = 0);
   ch.recompute();
   return { ok: true, done: true, text: `${tpl(para.tpl).name} agora é +${c.r}!` };

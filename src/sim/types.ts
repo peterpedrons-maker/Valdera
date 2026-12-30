@@ -53,7 +53,7 @@ export interface ItemInstance {
   grade?: Grade;
   mods?: Mod[];
   sockets?: number; // encaixes (0–2 no drop; o Cinzel chega a 3)
-  refine?: number; // +0 a +9
+  refine?: number; // +0 a +15
   engr?: ({ stat: StatKey; lv: number } | null)[]; // o que foi gravado em cada encaixe (nível 1 a 4)
   chis?: boolean; // já levou o Cinzel
   desp?: number; // arma lendária: quantos passos já despertou (0 a 5)

@@ -211,9 +211,11 @@ export interface MonsterStats {
   xp: number;
 }
 
+// a raridade passou a valer de verdade (stats.ts), e o equipamento bom encurtava a luta: a vida do chefe acompanha, mais nos altos, onde ele já aparece
+export const vidaDeChefe = (L: number) => 1 + Math.min(0.28, 0.08 + 0.2 * Math.max(0, (L - 10) / 30));
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
   return {
-    hpMax: Math.round((120 + L * 112) * t.hp),
+    hpMax: Math.round((120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L) : 1)),
     atk: Math.round((10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
     def: Math.round((4 + L * 3) * t.def),
     acc: Math.round((18 + L) * t.acc),

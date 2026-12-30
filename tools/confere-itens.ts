@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Character, newCharacter } from "../src/sim/character";
-import { PASSA_PERDE, custoPassa, impedePassar, passaReforco, stoneOf } from "../src/sim/craft";
+import { PASSA_PERDE, REFINE_MAX, REFINE_PISO, bencaosPra, chanceRefino, custoPassa, fallTo, impedePassar, passaReforco, refine, reliquiaDe, stoneOf } from "../src/sim/craft";
 import { EQUIP_TPLS, tpl } from "../src/sim/data/items";
 import { completa, fabrica, makeEquip, modValue } from "../src/sim/loot";
 import { Rng } from "../src/sim/rng";
@@ -50,5 +50,15 @@ ok("passar o reforço: perde dois, cobra, e não aceita atalho", () => {
   const c = custoPassa(velho, novo); ch.pickUp({ uid: ch.uid(), tpl: stoneOf(novo), qty: c.stones }), (ch.d.gold = c.gold - 1); assert.match(impedePassar(ch, velho, novo)!, /Ouro/); assert.equal(passaReforco(ch, velho.uid, novo.uid).ok, false); assert.equal(velho.refine, 6);
   ch.d.gold = c.gold; assert.ok(passaReforco(ch, velho.uid, novo.uid).ok); assert.equal(novo.refine, 6 - PASSA_PERDE); assert.equal(velho.refine, 0); assert.equal(ch.d.gold, 0); assert.equal(ch.count(stoneOf(novo)), 0); assert.equal(passaReforco(ch, novo.uid, velho.uid).ok, false);
   assert.ok(tpl(novo.tpl).level > tpl(velho.tpl).level);
+});
+ok("reforço: fácil até o +5, cada vez pior, e quem chega ao +10 não desce dele", () => {
+  assert.equal(REFINE_MAX, 15); for (let r = 0; r < REFINE_MAX; r++) { assert.ok(!r || chanceRefino(r) <= chanceRefino(r - 1)); assert.ok(chanceRefino(r) > 0 && fallTo(r) <= r && (r < REFINE_PISO || fallTo(r) === REFINE_PISO)); assert.equal(bencaosPra(r) > 0, fallTo(r) < r); }
+  assert.ok(chanceRefino(4) >= 75 && chanceRefino(14) === 1 && chanceRefino(14, { precise: true, oil: true }) < 1.5);
+  const ch = new Character(newCharacter("Prova", "mago")), it: ItemInstance = { uid: ch.uid(), tpl: "cajado-damasco", qty: 1, grade: "lendario", mods: [], sockets: 0, refine: 0 }; ch.pickUp(it); const a = ch.find(it.uid)!, tem = ch.count.bind(ch), come = ch.consume.bind(ch); let bencaos = 0;
+  ch.count = () => 999; ch.consume = ((id: string, q: number) => { if (id.startsWith("bencao")) bencaos += q; }) as never; const media = (bless: boolean, ate: number, vezes: number) => { let t = 0; for (let i = 0; i < vezes; i++) { a.refine = 0; let topo = 0; while (a.refine! < ate) { ch.d.gold = 1e9; const era = a.refine!; assert.ok(refine(ch, a.uid, { bless }, rng).ok); t++; topo = Math.max(topo, a.refine!); assert.ok(a.refine! >= fallTo(era) && a.refine! <= era + 1); if (bless) assert.ok(a.refine! >= era); if (topo >= REFINE_PISO) assert.ok(a.refine! >= REFINE_PISO); } } return t / vezes; };
+  const m5 = media(false, 5, 400), m10 = media(true, 10, 400), m15 = media(true, 15, 120); console.log(`tentativas em média: +5 sem ajuda ${m5.toFixed(0)}, +10 com Bênção ${m10.toFixed(0)}, +15 com Bênção ${m15.toFixed(0)}`); assert.ok(m5 < 9 && m10 < 40 && m15 > 150 && m15 < 300 && bencaos > 0); ch.count = tem, ch.consume = come;
+});
+ok("passar o reforço alto custa pedra, ouro e Relíquia", () => {
+  const de: ItemInstance = { uid: "a", tpl: "cajado-temperado", qty: 1, refine: 15 }, para: ItemInstance = { uid: "b", tpl: "cajado-damasco", qty: 1, refine: 0 }, c = custoPassa(de, para); assert.deepEqual([c.r, c.reliquias], [12, 5]); assert.ok(c.stones > 60 && c.gold > 80000 && reliquiaDe(para) === "reliquia-alto"); assert.equal(custoPassa({ ...de, refine: 10 }, para).r, 8);
 });
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);
