@@ -873,7 +873,9 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .port .txt b { font-size: 14px; }
 .port .skills { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
 .port .detail { max-height: 34vh; gap: 8px; padding: 10px; }
-.port .detail footer { bottom: -10px; margin: auto -10px -10px; padding: 9px 10px 9px; }
+.port .detail { max-height: 40vh; }
+.port .detail footer { bottom: -10px; margin: auto -10px -10px; padding: 9px 10px 9px; flex-wrap: nowrap; }
+.port .detail footer button { flex: 1; padding-left: 4px; padding-right: 4px; font-size: 14px; white-space: nowrap; } .port .detail footer small { display: none; }
 .port .skills .tabs { flex-wrap: nowrap; } .port .refaz { font-size: 12.5px !important; line-height: 1.1; } .port .sp-left { font-size: 0; }
 .port .detail header .pic { width: 44px; height: 44px; }
 .port .quando { width: 26px; font-size: 12px; } .port .quando::after { width: 22px; height: 22px; }
@@ -1024,8 +1026,9 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .montarias nav button:hover { box-shadow: 0 0 0 1px #000, 0 0 0 2px #a8782e; }
 .montarias nav button.on { background: #a8782e40; box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--gold); }
 .montarias .vista, .montarias .foto { position: relative; display: block; width: 100%; overflow: hidden; }
-.montarias .vista::before, .montarias .foto::before { content: ""; display: block; padding-top: 72%; } /* a altura; a foto, quadrada, passa um pouco e é cortada em cima e embaixo */
-.montarias .vista .icon, .montarias .foto .icon { position: absolute; left: 0; top: 50%; width: 100%; height: auto; aspect-ratio: 1; transform: translateY(-50%); }
+.montarias .vista::before, .montarias .foto::before { content: ""; display: block; padding-top: 72%; }
+.montarias .foto::before { padding-top: 64%; } /* a altura; a foto, quadrada, passa um pouco e é cortada em cima e embaixo */
+.montarias .vista .icon, .montarias .foto .icon { position: absolute; left: 0; top: 0; width: 100%; height: auto; aspect-ratio: 1; transform: translateY(-7%); } /* cortou, corta o casco, nunca a cabeça */
 .montarias nav button:not(.tem) .icon { filter: saturate(0.4) brightness(0.72); }
 .montarias nav b { padding: 0 4px; font: 700 14.5px/1.1 var(--sans); }
 .montarias nav small { font: 700 13px/1.2 var(--sans); }
