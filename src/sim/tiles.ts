@@ -1,3 +1,4 @@
+import { PVP, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
 import { CAVERNA_X } from "./data/faixas";
 import { AVISADO, porte } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
@@ -15,7 +16,7 @@ import { Mec } from "./mecanica";
 import * as B from "./bicho";
 import { ROUPA, hoje, type Character } from "./character";
 import { CAPS } from "./stats";
-import { rollHit } from "./combat";
+import { rollHit, type HitResult } from "./combat";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
 import { GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
@@ -77,6 +78,7 @@ const walker = (x: number, z: number, pos: Vec3): Walker => {
 
 export interface Mob extends Walker {
   id: number;
+  gente?: TileWorld; // é o vulto de um jogador (pvp.ts)
   sim: MonsterSim;
   volta?: boolean; // foi levado longe demais: desistiu e está voltando pra casa
   folga?: number; // chefe de masmorra que voltou pra sala: segundos até esquecer a luta e começar a se curar
@@ -187,6 +189,7 @@ export const ninguem = (id: number, x: number, z: number) => ({ id: -1e6 - id, x
 export const parteDe = (c: Corpse, eu: string): Parte | null => (c.partes ? c.partes.get(eu) ?? null : !c.de || c.de.includes(eu) ? c : null);
 export const temSaque = (c: Corpse) => c.gold > 0 || c.items.length > 0 || (!!c.partes && [...c.partes.values()].some((p) => p.gold > 0 || p.items.length > 0));
 export type Ev =
+  | { k: "duelo"; fase: "conta" | "vale" | "venceu" | "perdeu" | "empate"; com: string; n: number }
   | { k: "costas"; mob: Mob } // o Ladino pegou o alvo desprevenido
   | { k: "pulso"; id: string; x: number; z: number; mob?: Mob; r?: number } // uma habilidade que continua (giro, brasa, totem, névoa) fez efeito agora
   | { k: "triz"; mob: Mob } // o Por um Triz agiu
@@ -265,7 +268,7 @@ export const ATACA = new Set<SkillKind>(["melee", "rush", "bolt", "line", "cone"
 const ESCAPE = new Set<SkillKind>(["back", "blink", "channel"]);
 const EM_AREA = new Set<SkillKind>(["blast", "leap", "ring", "cone", "arc", "line", "plow", "ground", "trap"]), RASPAO = 0.35;
 const VIEW = 26; // monstros mais longe que isso dormem
-const NINGUEM: TileWorld[] = [];
+const NINGUEM: TileWorld[] = [], NENHUM: Mob[] = [];
 
 // ninho: uma vaga fixa de um spot (ou uma zona comum, sem `in`)
 type Nest = SpawnZone & { in?: SpotState };
@@ -315,12 +318,16 @@ export class Arena {
   corpseId = 1;
   groupId = 0;
   jogadores: TileWorld[] = [];
+  private vultos = new Map<TileWorld, Mob>();
+  vulto(W: TileWorld): Mob { let m = this.vultos.get(W); if (!m) this.vultos.set(W, (m = vultoDe(W))); return m; }
   // `isolada`: cópia de um grupo só (masmorra especial, por portal). As que têm entrada no mapa são uma só, com todo mundo dentro
   constructor(readonly varios = false, readonly isolada = false) {}
   get comum() { return this.varios && !this.isolada; }
   entra(W: TileWorld) { if (!this.jogadores.includes(W)) this.jogadores.push(W); }
   // foi embora (saiu do jogo, trocou de chão): quem corria atrás dele acha outro, ou volta pra casa
   sai(W: TileWorld) {
+    if (W.duelo) W.fimDoDuelo(rivalDe(W));
+    this.vultos.delete(W);
     const i = this.jogadores.indexOf(W);
     if (i >= 0) this.jogadores.splice(i, 1), W.levantaPe(W.me);
     this.esquece(W);
@@ -376,6 +383,7 @@ export class Arena {
     if (!rege) return;
     this.time += dt;
     this.jaz.update(dt);
+    for (const d of new Set(l.flatMap((W) => W.duelo ?? []))) d.a.passaDuelo(dt);
     for (const W of l) W.minhaVez(dt);
     for (const m of [...this.mobs]) {
       const W = this.escolhe(m);
@@ -395,6 +403,44 @@ export class TileWorld {
   events: Ev[] = [];
   // ---- o que é de todos mora na arena
   get mobs() { return this.A.mobs; }
+  // ---- gente contra gente (pvp.ts)
+  duelo: Duelo | null = null;
+  get rivais(): Mob[] { return this.duelo ? this.A.jogadores.filter((o) => hostil(this, o)).map((o) => this.A.vulto(o)) : NENHUM; }
+  // tudo em que esta pessoa pode bater
+  get alvos(): Mob[] { const r = this.rivais; return r.length ? [...this.A.mobs, ...r] : this.A.mobs; }
+  sofre(m: Mob, fx: Fx) { if (!this.me.dead) B.apply(this, m, fx, 1); }
+  // um golpe de outro jogador chegando: passa pelas mesmas defesas de um golpe de monstro. Devolve o que tirou de verdade
+  private apanhaDe(de: TileWorld, r: HitResult): number {
+    r.dmg = Math.max(r.miss ? 0 : 1, Math.round(r.dmg * PVP.dano * PVP.classe[de.ch.d.cls] * (this.st.expose ? 1.25 : 1)));
+    return Math.max(0, this.golpeado(this.A.vulto(de), r, !!CLASSES[de.ch.d.cls].magic));
+  }
+  passaDuelo(dt: number) {
+    const d = this.duelo!, dois = [d.a, d.b];
+    if (d.conta > 0) {
+      const era = Math.ceil(d.conta);
+      d.conta -= dt;
+      const n = Math.max(0, Math.ceil(d.conta));
+      if (n < era) for (const W of dois) W.events.push({ k: "duelo", fase: n ? "conta" : "vale", com: rivalDe(W)!.ch.d.name, n }), !n && (W.target = this.A.vulto(rivalDe(W)!));
+      return;
+    }
+    for (const W of dois) { const o = rivalDe(W)!, m = this.A.vulto(o); passaVulto(m, W, dt, (p) => W.hitMob(m, p, { sure: true })); if (!W.duelo) return; if (W.target === m && m.sim.hide) W.target = null; }
+    if ((d.t -= dt) <= 0) return this.fimDoDuelo(null);
+    for (const W of dois) if (cheb(W.me.x, W.me.z, d.x, d.z) > PVP.raio) return this.fimDoDuelo(rivalDe(W));
+  }
+  // acabou: os dois param, os efeitos saem, e quem perdeu fica de pé, fraco. Ninguém morre nem perde nada
+  fimDoDuelo(venceu: TileWorld | null) {
+    const d = this.duelo;
+    if (!d) return;
+    for (const W of [d.a, d.b]) {
+      const o = rivalDe(W)!, m = this.A.vulto(o);
+      if (W.target?.gente) W.target = null;
+      W.pendingHit = W.pendingHit.filter((h) => !h.mob.gente), W.calm(), W.stop(), (W.combatT = 0), limpa(m);
+      if (!W.me.dead && W.ch.d.hp < W.ch.stats.hpMax * PVP.fica) W.ch.d.hp = Math.round(W.ch.stats.hpMax * PVP.fica);
+      if (venceu === W) { const f = (W.ch.d.feitos ??= { a: 0, c: 0 }); f.v = (f.v ?? 0) + 1; }
+      W.events.push({ k: "duelo", fase: venceu ? (venceu === W ? "venceu" : "perdeu") : "empate", com: o.ch.d.name, n: venceu === W ? W.ch.d.feitos!.v! : 0 });
+    }
+    d.a.duelo = d.b.duelo = null;
+  }
   get corpses() { return this.A.corpses; }
   get spots() { return this.A.spots; }
   get marks() { return this.A.marks; }
@@ -553,7 +599,7 @@ export class TileWorld {
     else this.occ.delete(k);
   }
   mobAt(x: number, z: number) {
-    return this.mobs.find((m) => m.x === x && m.z === z && m.sim.state !== "dead") ?? null;
+    return this.alvos.find((m) => m.x === x && m.z === z && m.sim.state !== "dead") ?? null;
   }
   corpseAt(x: number, z: number) {
     return this.corpses.filter((c) => c.x === x && c.z === z).pop() ?? null;
@@ -812,7 +858,7 @@ export class TileWorld {
   }
   nextTarget() {
     const m = this.me;
-    const l = this.mobs.filter((q) => q.sim.state !== "dead" && !q.sim.hide && cheb(q.x, q.z, m.x, m.z) <= 8 && this.sees(m.x, m.z, q.x, q.z)).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z) || a.id - b.id);
+    const l = this.alvos.filter((q) => q.sim.state !== "dead" && !q.sim.hide && cheb(q.x, q.z, m.x, m.z) <= 8 && this.sees(m.x, m.z, q.x, q.z)).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z) || a.id - b.id);
     if (!l.length) return;
     this.deixa = null;
     this.target = l[(l.indexOf(this.target!) + 1) % l.length];
@@ -852,7 +898,7 @@ export class TileWorld {
     const R = s.range!;
     if (tipo === "corre") {
       // em cima (ou do lado) de um inimigo, é investida nele. No chão vazio, é só a corrida: pra frente, pro lado ou pra fugir
-      const m = this.mobs.filter((q) => q.sim.state !== "dead" && !q.sim.hide && Math.hypot(q.x - x, q.z - z) <= 1.05 && cheb(q.x, q.z, me.x, me.z) <= R && this.sees(me.x, me.z, q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+      const m = this.alvos.filter((q) => q.sim.state !== "dead" && !q.sim.hide && Math.hypot(q.x - x, q.z - z) <= 1.05 && cheb(q.x, q.z, me.x, me.z) <= R && this.sees(me.x, me.z, q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
       if (m) return { tipo, x: m.x, z: m.z, r: 0.6, R, mob: m, ok: true };
     }
     let to = this.reta(x, z, R, tipo);
@@ -965,7 +1011,7 @@ export class TileWorld {
     // golpe final do Ladino: o dano é por brecha aberta no alvo
     let gasto: Mob | null = null;
     if (s.final) {
-      if (s.kind === "ring") gasto = this.mobs.filter((m) => m.sim.state !== "dead" && m.brecha && cheb(m.x, m.z, me.x, me.z) <= 1).sort((a, b) => b.brecha! - a.brecha!)[0] ?? null;
+      if (s.kind === "ring") gasto = this.alvos.filter((m) => m.sim.state !== "dead" && m.brecha && cheb(m.x, m.z, me.x, me.z) <= 1).sort((a, b) => b.brecha! - a.brecha!)[0] ?? null;
       else {
         if (!t || t.sim.state === "dead") this.nextTarget(), (t = this.target);
         if (!t) return warn("Marque um alvo primeiro.");
@@ -1008,7 +1054,7 @@ export class TileWorld {
         this.blasts.push({ id, x: q.x, z: q.z, t: 0.4, power: pw, o: { slow: s.slow, skill: true, act } });
       } else {
         // soltou em cima de um inimigo (ou colado nele, que na tela ele está um passo atrasado): é nele
-        const m = this.mobs.filter((o) => o.sim.state !== "dead" && !o.sim.hide && cheb(o.x, o.z, q.x, q.z) <= 1).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0];
+        const m = this.alvos.filter((o) => o.sim.state !== "dead" && !o.sim.hide && cheb(o.x, o.z, q.x, q.z) <= 1).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0];
         this.blasts.push({ id, x: q.x, z: q.z, t: s.delay ?? 0.26 + d * 0.045, power: pw, mob: m, o: { root: s.root, skill: true, act, heal: id === "agua-benta" ? v : undefined } });
       }
     } else if (far) {
@@ -1090,7 +1136,7 @@ export class TileWorld {
       let from = t;
       const hit = new Set([t]);
       for (let i = 0; i < saltos(s, n); i++) {
-        const q = this.mobs.filter((m) => (m.angry || (s.bounceMax && m.zone === t!.zone)) && !m.sim.hide && !hit.has(m) && m.sim.state !== "dead" && cheb(m.x, m.z, from.x, from.z) <= 4 && this.sees(from.x, from.z, m.x, m.z)).sort((a, b) => cheb(a.x, a.z, from.x, from.z) - cheb(b.x, b.z, from.x, from.z))[0];
+        const q = this.alvos.filter((m) => (m.angry || (s.bounceMax && m.zone === t!.zone)) && !m.sim.hide && !hit.has(m) && m.sim.state !== "dead" && cheb(m.x, m.z, from.x, from.z) <= 4 && this.sees(from.x, from.z, m.x, m.z)).sort((a, b) => cheb(a.x, a.z, from.x, from.z) - cheb(b.x, b.z, from.x, from.z))[0];
         if (!q) break;
         hit.add((from = q));
         tiles.push([q.x, q.z]);
@@ -1108,7 +1154,7 @@ export class TileWorld {
       const pino = id === "raio-sol" ? this.buff("sol-a-pino") : undefined;
       if (pino) {
         this.buffs = this.buffs.filter((b) => b !== pino);
-        for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 4 && this.sees(me.x, me.z, m.x, m.z)) this.pendingHit.push({ mob: m, t: 0.22 + cheb(m.x, m.z, me.x, me.z) * 0.03, power: pw * (1 + pino.v / 100), skill: true, act });
+        for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 4 && this.sees(me.x, me.z, m.x, m.z)) this.pendingHit.push({ mob: m, t: 0.22 + cheb(m.x, m.z, me.x, me.z) * 0.03, power: pw * (1 + pino.v / 100), skill: true, act });
         this.events.push({ k: "pulso", id: "sol-a-pino", x: me.x, z: me.z, r: 4 });
       }
       if ((s.pace ?? 0) >= 0.1) this.esferas.push({ tiles, i: 0, t: 0.18, pace: s.pace!, power: pw, o: { skill: true, act }, vistos: new Set() });
@@ -1155,7 +1201,7 @@ export class TileWorld {
       if (lugar) to = [lugar.x, lugar.z]; // Passo Arcano: aparece onde você apontou
       if (!to) return warn("Não tem espaço pra isso.");
       tiles.push([me.x, me.z], to);
-      if (s.slow) for (const m of this.mobs) if (m.angry && cheb(m.x, m.z, me.x, me.z) <= 1) m.slowT = Math.max(m.slowT, s.slow);
+      if (s.slow) for (const m of this.alvos) if (m.angry && cheb(m.x, m.z, me.x, me.z) <= 1) m.slowT = Math.max(m.slowT, s.slow);
       const look = me.facing;
       if (id === "mao-estendida") this.heal(v / 100);
       this.slide(me, ...to, s.kind === "blink" ? 0.06 : 0.3);
@@ -1183,7 +1229,7 @@ export class TileWorld {
         }
       }
     } else if (s.kind === "shout") {
-      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= s.range!) {
+      for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= s.range!) {
         if (id === "chamado") ([m.dullT, m.dullV] = [s.dur!, v]), (m.tauntT = s.dur!), (m.lureT = m.away = m.repath = 0), (m.flee &&= 0), this.provoca(m, "", s.dur!);
         else [m.weakT, m.weakV] = [s.dur!, v];
         this.anger(m);
@@ -1192,7 +1238,7 @@ export class TileWorld {
     } else if (s.kind === "ring") {
       const R = s.range ?? 1;
       for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
-      for (const m of this.mobs) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, act });
+      for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.slow ? 0.32 : 0.2, power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, act });
     } else if (s.kind === "ground") {
       const R = s.r ?? 1;
       for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) tiles.push([me.x + dx, me.z + dz]);
@@ -1347,6 +1393,7 @@ export class TileWorld {
   }
   // o golpe que ele preparava não sai mais
   private interrupt(m: Mob) {
+    if (m.gente) return m.gente.stopChan();
     if (!this.marks.some((q) => q.mob === m)) return;
     this.marks = this.marks.filter((q) => q.mob !== m);
     m.hold = 0;
@@ -1450,6 +1497,7 @@ export class TileWorld {
   private ultimo: Mob | null = null; // último inimigo com quem trocou golpe: é ele que ensina as passivas de cura
   private velaT = 3;
   heal(k: number, small = false) {
+    if (this.duelo && this.duelo.conta <= 0) k *= PVP.cura;
     if (this.ch.passive("devocao")) k *= 1 + skillVal(SKILL.devocao, this.ch.trainLv("devocao")) / 100;
     if (!small && this.combatT > 0 && this.ultimo) for (const id of ["devocao", "transbordo"]) if (this.ch.passive(id)) for (let i = 0; i < 3; i++) this.teach(id, this.ultimo);
     if (!this.st.noheal && this.ch.passive("transbordo")) {
@@ -1470,7 +1518,9 @@ export class TileWorld {
     this.chan = null;
   }
   // leva alguém pra outro quadrado num deslize só (investida, empurrão)
-  slide(w: Walker, x: number, z: number, dur: number) {
+  slide(w: Walker, x: number, z: number, dur: number): void {
+    const g = (w as Mob).gente;
+    if (g) return g.st.root ? undefined : void (g.stop(), g.slide(g.me, x, z, dur));
     this.levantaPe(w);
     w.fx = w.pos.x;
     w.fz = w.pos.z;
@@ -1482,6 +1532,7 @@ export class TileWorld {
   }
   // treina uma arma, o escudo ou uma passiva; cada monstro só ensina até certo ponto
   private teach(id: string, m: Mob) {
+    if (m.gente) return; // treino é com monstro: duelo de brincadeira não ensina
     const cap = trainCap(m.sim.level), lv = this.ch.addTrain(id, cap);
     if (lv) this.events.push({ k: "train", id, lv });
     else if (this.ch.trainLv(id) >= cap && cap < 100 && !this.taught.has(id + cap)) {
@@ -1795,6 +1846,8 @@ export class TileWorld {
 
   private hitMob(m: Mob, power: number, o: HitOpts = {}) {
     if (m.sim.state === "dead" || m.under) return;
+    const eles = m.gente;
+    if (eles && !hostil(this, eles)) return; // o duelo acabou com o golpe no ar
     const cru = power; // antes das contas: é o que ecoa
     const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
     // luz: arma acesa no golpe automático e a passiva contra mortos-vivos
@@ -1824,21 +1877,22 @@ export class TileWorld {
       Object.assign(r, { miss: false, crit: false, dmg: Math.max(1, Math.round(rollHit({ atk: base, acc: Infinity, critRate: 0, critDmg: 0, pen: s.pen }, st, power * RASPAO, this.rng).dmg)) });
       o = { area: true, skill: o.skill, act: o.act, elem: o.elem, isca: o.isca, sure: o.sure };
     }
+    if (eles) r.dmg = eles.apanhaDe(this, r);
     this.events.push({ k: "dmg", who: m.id, n: r.dmg, crit: r.crit, miss: r.miss, blocked: false, tipo: raspa ? "raspa" : o.sure ? "dot" : o.skill || o.area ? "hab" : undefined });
-    this.anger(m, o.isca);
+    if (!eles) this.anger(m, o.isca);
     this.combatT = 6;
-    if (r.miss) return;
+    if (r.miss || (eles && !this.duelo)) return;
     // fechado no escudo da mecânica: o golpe gasta o escudo, não a vida
     const v = this.mecDe(m), fechado = v?.d.k === "escudo" ? v : null;
     if (fechado) fechado.esc -= r.dmg;
-    else m.sim.hp -= r.dmg;
-    if (this.A.varios) (m.deu ??= new Map()).set(this.eu, (m.deu.get(this.eu) ?? 0) + r.dmg);
-    this.odeia(m, "", r.dmg * (this.tanque ? ODIO_TANQUE : 1));
+    else if (!eles) m.sim.hp -= r.dmg;
+    if (this.A.varios && !eles) (m.deu ??= new Map()).set(this.eu, (m.deu.get(this.eu) ?? 0) + r.dmg);
+    if (!eles) this.odeia(m, "", r.dmg * (this.tanque ? ODIO_TANQUE : 1));
     m.hurtT = 0.28;
     // O Último Turno: o quinto golpe automático bate de novo
     if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
     if (m.lureT > 0) (m.lureT = 0), (m.repath = 0); // doeu: lembrou de você
-    if (!o.sure) B.onHurt(this, m, !!o.act, o.isca);
+    if (!o.sure && !eles) B.onHurt(this, m, !!o.act, o.isca);
     if (r.crit && this.ch.passive("olho")) this.teach("olho", m);
     if (this.buff("sede-guerra")) this.leech += r.dmg * this.val("sede-guerra");
     if (this.buff("sede")) this.leech += r.dmg * 0.06;
@@ -1882,6 +1936,7 @@ export class TileWorld {
       for (let i = 0; i < o.push && (dx || dz) && this.free(x + dx, z + dz) && this.open(x, z, dx, dz); i++) (x += dx), (z += dz);
       if (x !== m.x || z !== m.z) this.slide(m, x, z, 0.2), (m.path = []);
     }
+    if (eles) return;
     if (m.sim.hp > 0) {
       if (m.sim.tpl.summon && !m.called && m.sim.hp < m.sim.stats.hpMax / 2) this.summon(m);
       return;
@@ -2015,6 +2070,11 @@ export class TileWorld {
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1);
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: s.block && Math.min(CAPS.block!, s.block + this.val("bencao") * 100) }, m.sim.tpl.power * k, this.rng);
+    return this.golpeado(m, r, magic);
+  }
+  // o golpe (de monstro ou de gente) contra tudo que esta pessoa tem pra se defender
+  private golpeado(m: Mob, r: HitResult, magic: boolean): number {
+    const s = this.ch.stats, me = this.me;
     // Pausa: nada acerta
     if (this.buff("pausa") || (this.buff("corpo-mole") && this.rng.chance(Math.min(0.8, this.val("corpo-mole"))))) (r.miss = true), (r.dmg = 0), (r.blocked = false);
     // Passo do Vento e Névoa: o golpe passa longe
@@ -2078,10 +2138,11 @@ export class TileWorld {
       this.heal(skillVal(SKILL.fe, this.ch.trainLv("fe")) / 100, true);
     }
     this.mec.apanhou();
-    if (this.ch.takeDamage(r.dmg) && !this.endure()) this.fall(m.sim.tpl.name);
+    if (this.ch.takeDamage(r.dmg) && !this.endure()) m.gente ? ((this.ch.d.hp = 1), this.fimDoDuelo(m.gente)) : this.fall(m.sim.tpl.name); // no duelo ninguém morre
     return r.dmg;
   }
   private fall(by: string) {
+    if (this.duelo) this.fimDoDuelo(rivalDe(this)); // um monstro se meteu
     this.me.dead = true;
     this.stop();
     this.target = null;
@@ -2100,7 +2161,7 @@ export class TileWorld {
     this.events.push({ k: "die", by, loss: this.ch.die() });
   }
   // tira do jogador tudo que os monstros deixaram
-  private calm() {
+  calm() {
     this.st = {};
     this.imm = {};
     this.bleed = [];
@@ -2182,7 +2243,7 @@ export class TileWorld {
       if ((b.t -= dt) > 0) continue;
       const [x, z] = b.tiles[b.i] ?? [1e9, 1e9]; b.t += b.pace;
       // toca quem está no quadrado, ou passando rente a ele
-      for (const m of [...this.mobs]) if (m.sim.state !== "dead" && !b.vistos.has(m) && (cheb(m.x, m.z, x, z) === 0 || Math.hypot(m.pos.x - x, m.pos.z - z) < 1.2)) b.vistos.add(m), this.hitMob(m, b.power, b.o);
+      for (const m of [...this.alvos]) if (m.sim.state !== "dead" && !b.vistos.has(m) && (cheb(m.x, m.z, x, z) === 0 || Math.hypot(m.pos.x - x, m.pos.z - z) < 1.2)) b.vistos.add(m), this.hitMob(m, b.power, b.o);
       if (++b.i >= b.tiles.length) this.esferas.splice(this.esferas.indexOf(b), 1);
     }
     for (const b of [...this.blasts]) {
@@ -2191,7 +2252,7 @@ export class TileWorld {
       if ((b.t -= dt) > 0) continue;
       this.blasts.splice(this.blasts.indexOf(b), 1);
       this.events.push({ k: "burst", id: b.id, x: b.x, z: b.z });
-      for (const m of [...this.mobs]) if (m.sim.state !== "dead" && cheb(m.x, m.z, b.x, b.z) <= 1) this.hitMob(m, b.power, b.o);
+      for (const m of [...this.alvos]) if (m.sim.state !== "dead" && cheb(m.x, m.z, b.x, b.z) <= 1) this.hitMob(m, b.power, b.o);
     }
     this.updateProps(dt);
   }
@@ -2209,7 +2270,7 @@ export class TileWorld {
       z.tick = 1;
       if (z.cura && !this.me.dead && cheb(this.me.x, this.me.z, z.x, z.z) <= z.r) this.heal(z.cura / 100, true);
       if (z.cura) for (const a of this.aliados) if (a.grupo() && !a.vida().caido && cheb(a.w.x, a.w.z, z.x, z.z) <= z.r) a.cura(z.cura / 100);
-      for (const m of [...this.mobs]) if (m.sim.state !== "dead" && cheb(m.x, m.z, z.x, z.z) <= z.r) {
+      for (const m of [...this.alvos]) if (m.sim.state !== "dead" && cheb(m.x, m.z, z.x, z.z) <= z.r) {
         if (z.slow && !m.under) m.slowT = Math.max(m.slowT, z.slow);
         if (z.power) this.hitMob(m, z.power, { area: true, elem: z.elem });
       }
@@ -2254,7 +2315,7 @@ export class TileWorld {
     for (const p of [...this.props]) {
       p.t -= dt;
       p.age += dt;
-      const near = (R: number) => this.mobs.filter((m) => m.sim.state !== "dead" && cheb(m.x, m.z, p.x, p.z) <= R);
+      const near = (R: number) => this.alvos.filter((m) => m.sim.state !== "dead" && cheb(m.x, m.z, p.x, p.z) <= R);
       if (p.kind === "espinhos") {
         const l = p.age > 0.8 ? near(1) : [];
         if (l.length) {
@@ -2395,7 +2456,7 @@ export class TileWorld {
           else if ((this.presoT += dt) > 0.8) {
             // cercado e sem passagem até o alvo: bate em quem está na frente
             this.presoT = 0;
-            const l = this.mobs.filter((o) => o.angry && !o.sim.hide && cheb(o.x, o.z, m.x, m.z) <= this.range && this.sees(m.x, m.z, o.x, o.z)).sort((a, b) => a.sim.hp - b.sim.hp);
+            const l = this.alvos.filter((o) => o.angry && !o.sim.hide && cheb(o.x, o.z, m.x, m.z) <= this.range && this.sees(m.x, m.z, o.x, o.z)).sort((a, b) => a.sim.hp - b.sim.hp);
             if (l.length) this.target = l[0];
           }
         }
@@ -2500,7 +2561,7 @@ export class TileWorld {
         }
       } else {
         this.events.push({ k: "pulso", id: cont.id, x: m.x, z: m.z, r: R });
-        for (const o of this.mobs) if (o.sim.state !== "dead" && cheb(o.x, o.z, m.x, m.z) <= R) this.pendingHit.push({ mob: o, t: 0.1, power: cont.pw!, skill: true, act: { done: true } });
+        for (const o of this.alvos) if (o.sim.state !== "dead" && cheb(o.x, o.z, m.x, m.z) <= R) this.pendingHit.push({ mob: o, t: 0.1, power: cont.pw!, skill: true, act: { done: true } });
       }
     }
     if (q && m.atk <= 0 && !giro && !raj && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {

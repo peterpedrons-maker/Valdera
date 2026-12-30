@@ -149,6 +149,7 @@ export interface Hud {
   mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
+  duelo: string | null; // com quem você está duelando
   lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
   perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
   talk: Talk | null;
@@ -190,7 +191,7 @@ const viewOf = (m: Mob, scene: THREE.Scene) => {
   return isPessoa(id) ? new PersonView(m.sim, scene) : new CreatureView(m.sim, scene);
 };
 const CONTA = new Set(["bomba", "escudo", "persegue"]); // fúrias com hora marcada: os três últimos segundos batem
-const faceOf = (t: MonsterTpl) => (t.body?.startsWith("eco-") ? "eco-imperio" : t.rare && !t.lider ? t.id : t.body ?? t.id);
+const faceOf = (t: MonsterTpl) => (t.id === "jogador" ? `classe:${(t as unknown as { cls: string }).cls}` : t.body?.startsWith("eco-") ? "eco-imperio" : t.rare && !t.lider ? t.id : t.body ?? t.id);
 // embaixo da barra de vida cabe pouco: "Golem de Ferro", mas "Lobo"
 const shortName = (n: string) => (n.length <= 14 ? n : n.split(" ").slice(0, 2).join(" ").replace(/ (de|do|da|dos|em|sem|que|a)$/, ""));
 
@@ -534,6 +535,7 @@ export class Game {
     this.talk = null;
   }
   // largar o alvo avisa o servidor: sem isso, lá você continuava batendo
+  duelo: string | null = null; // com quem é o duelo de agora
   toque = false; // celular: só ele tem o botão de agir
   dropTarget() {
     const t = this.world.target;
@@ -1255,6 +1257,13 @@ export class Game {
     else if (e.k === "anjo") {
       this.cena.anjo(me);
       this.say("O Anjo da Guarda segurou você.", SKILL.anjo.color);
+    } else if (e.k === "duelo") {
+      this.duelo = e.fase === "conta" || e.fase === "vale" ? e.com : null;
+      if (e.fase === "conta") this.show(String(e.n), `Duelo com ${e.com}`), sfx.click();
+      else if (e.fase === "vale") this.show("Lutem!", e.com), sfx.forge();
+      else if (e.fase === "venceu") this.show("Você venceu!", `Duelo com ${e.com}. É a sua ${e.n}ª vitória`), vinheta("nivel"), this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9), this.hero.gesto("nivel", 0.1);
+      else if (e.fase === "perdeu") this.show("Você perdeu", `${e.com} venceu o duelo`), sfx.errou();
+      else this.show("Empate", `O duelo com ${e.com} passou do tempo`);
     } else if (e.k === "poder") {
       // arma lendária desperta: o quinto golpe que dobra, ou o silêncio que cura
       const p = e.mob.pos as THREE.Vector3, cor = LENDA[e.id].luz;
@@ -2024,7 +2033,7 @@ export class Game {
     // monstros: o modelo só existe perto da vista
     const ex = Math.round(ex0), ez = Math.round(ez0), alem = voa ? 7 : 0;
     let novos = voa ? 1 : this.fade > 0 || !this.pronto ? 99 : 2; // jogando, poucos modelos novos por quadro: o bando que o chefe chama entra sem segurar a tela
-    const seen = [...W.mobs, ...W.corpses.filter((c) => { const limite = c.pele ? COURO_S : CORPO_S, ha = !c.chao && (c.idade ?? 0) < limite + 3; if (!ha && this.views.has(c.mob.id)) this.dropView(c.mob.id); return ha; }).map((c) => c.mob)]; // o corpo afunda e some; a sacolinha fica
+    const seen = [...W.mobs.filter((m) => m.sim.tpl.id !== "jogador"), ...W.corpses.filter((c) => { const limite = c.pele ? COURO_S : CORPO_S, ha = !c.chao && (c.idade ?? 0) < limite + 3; if (!ha && this.views.has(c.mob.id)) this.dropView(c.mob.id); return ha; }).map((c) => c.mob)]; // o corpo afunda e some; a sacolinha fica
     for (const m of seen) {
       const d = cheb(m.x, m.z, ex, ez) - alem;
       let v = this.views.get(m.id);
@@ -2327,6 +2336,7 @@ export class Game {
       }), ...this.social.outros.map((o) => ({ x: o.x, z: o.z, k: (o.grupo ? "grupo" : "outro") as "grupo" }))],
       target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.noAlvo(W.target), elem: W.target.elem ?? null, em: this.batendo(W.target) },
       toasts: [...this.toasts],
+      duelo: this.duelo,
       lista: this.lista && { x: this.lista.x, y: this.lista.y, itens: this.lista.l.map(({ of, icone, nome, sub }) => ({ of, icone, nome, sub })) },
       perto: this.toque ? ((l) => l[0] ? { of: l[0].of, icone: l[0].icone, nome: l.length > 1 ? "Escolher" : l[0].nome, sub: l[0].sub, n: l.length } : null)(this.aoAlcance()) : null,
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },

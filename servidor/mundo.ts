@@ -42,6 +42,8 @@ export class Mundo {
       if (a.t === "bolsa") return this.mochila(d);
       d.linha.manda({ t: "aviso", a });
     }, dado);
+    this.C.duelo = (a, b, comeca) => (this.L ? this.L.duela(a, b, comeca) : "Duelo só no mundo online.");
+    this.C.desiste = (id) => this.L?.desiste(id);
     this.cerca = new Cerca(b, (t, certeza) => { const texto = `${certeza ? "Trapaça" : "Suspeita"}: ${t}`; this.alerta(texto), this.proDono(texto); });
     const g = b.social(); if (g) this.C.abre(g);
     if (!ensaio) {

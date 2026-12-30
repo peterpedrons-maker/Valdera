@@ -31,7 +31,7 @@ export interface Ficha {
 // o que é do jogador e a Central mexe por ele: numa troca, os dois lados mudam juntos ou não muda nada
 export interface Bolsa { d: { gold: number; inv: InvEntry[] }; uid(): string }
 
-export interface Convite { id: number; tipo: "grupo" | "guilda" | "amigo" | "troca" | "pedido"; de: string; nome: string; texto: string; ate: number; total: number; guilda?: string }
+export interface Convite { id: number; tipo: "grupo" | "guilda" | "amigo" | "troca" | "pedido" | "duelo"; de: string; nome: string; texto: string; ate: number; total: number; guilda?: string }
 export interface Membro { id: string; cargo: Cargo; doou: number; entrou: number; pct: number }
 export interface Guilda { id: string; nome: string; sigla: string; brasao: Brasao; recado: string; xp: number; membros: Membro[]; livro: { q: number; texto: string }[] }
 export interface Grupo { id: number; lider: string; membros: string[]; saque: Saque; vez: number; modo: ModoMasmorra }
@@ -50,6 +50,7 @@ export type Pedido =
   | { t: "amigo.pede"; nome: string } | { t: "amigo.tira"; id: string } | { t: "amigo.nota"; id: string; nota: string } | { t: "ignora"; nome: string; sim: boolean }
   | { t: "guilda.cria"; nome: string; sigla: string; brasao: Brasao } | { t: "guilda.convida"; nome: string } | { t: "guilda.sai" } | { t: "guilda.dissolve" }
   | { t: "guilda.expulsa"; id: string } | { t: "guilda.cargo"; id: string; cargo: Cargo } | { t: "guilda.recado"; texto: string } | { t: "guilda.brasao"; brasao: Brasao } | { t: "guilda.doa"; pct: number }
+  | { t: "duelo.pede"; id: string } | { t: "duelo.desiste" }
   | { t: "troca.pede"; id: string } | { t: "troca.poe"; uid: string; qtd?: number } | { t: "troca.tira"; uid: string } | { t: "troca.ouro"; n: number } | { t: "troca.trava" } | { t: "troca.confirma" } | { t: "troca.cancela" }
   | { t: "barraca.abre"; nome: string; itens: { uid: string; preco: number }[] } | { t: "barraca.fecha" } | { t: "barraca.compra"; dono: string; uid: string; qtd: number }
   | { t: "sorteio"; id: number; quer: boolean }

@@ -3,6 +3,7 @@ import { andarDe, casaEm, type Andar } from "../src/sim/data/casas";
 import { LIDER_A_CADA, RENDA } from "../src/sim/data/spots";
 import { REGIOES } from "../src/sim/data/oficios";
 import type { PontoVisto } from "../src/sim/coleta";
+import { PVP, rivalDe } from "../src/sim/pvp";
 import { SKILL } from "../src/sim/data/skills";
 import { FLOORS, floorAt, PORTALS } from "../src/sim/data/caves";
 import { QUESTS } from "../src/sim/data/people";
@@ -109,11 +110,28 @@ export class Luta {
     if (J.dorme) return;
     J.quer.push({ q, ate: this.A.time + 1.2 });
   }
-  private mob(id: number) { return this.A.mobs.find((m) => m.id === id) ?? null; }
+  private mob(id: number) { return this.A.mobs.find((m) => m.id === id) ?? (id < -2e6 ? this.A.jogadores.map((W) => this.A.vulto(W)).find((m) => m.id === id) ?? null : null); }
+  // ------------------------------------------------------------------ duelo (src/sim/pvp.ts). Devolve por que não pode; `comeca`: aceitaram, vale agora
+  duela(a: string, b: string, comeca: boolean): string | void {
+    const A = this.jog.get(a), B = this.jog.get(b);
+    if (!A || !B || A.dorme || B.dorme) return "Essa pessoa não está pronta.";
+    for (const J of [A, B]) {
+      const quem = J === A ? "Você" : J.ch.d.name;
+      if (J.W.me.dead) return `${quem} está no chão.`;
+      if (J.W.duelo) return `${quem} já está num duelo.`;
+      if (J.W.combatT > 0) return `${quem} está em luta.`;
+      if (floorAt(J.W.me.x, J.W.me.z) >= 0 || casaEm(J.W.me.x, J.W.me.z)) return "Duelo só a céu aberto.";
+    }
+    if (cheb(A.W.me.x, A.W.me.z, B.W.me.x, B.W.me.z) > PVP.chama) return "Chegue mais perto.";
+    if (!comeca) return;
+    for (const J of [A, B]) J.W.apeia(), J.W.stop(), J.W.stopChan();
+    A.W.duelo = B.W.duelo = { a: A.W, b: B.W, x: Math.round((A.W.me.x + B.W.me.x) / 2), z: Math.round((A.W.me.z + B.W.me.z) / 2), conta: PVP.conta + 0.001, t: PVP.dura };
+  }
+  desiste(id: string) { const W = this.jog.get(id)?.W; if (W?.duelo) W.fimDoDuelo(rivalDe(W)); }
   private faz(J: Jog, q: Quer): boolean {
     const W = J.W, chegando = J.fila.length > 0 || W.me.t < 1; // pegar, colher e subir esperam os pés chegarem
     switch (q.k) {
-      case "alvo": { const m = q.id === null ? null : this.mob(q.id); if (q.id !== null && !m) return true; if (W.target !== m) W.target = m && m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, W.me.x, W.me.z) <= VISTA ? m : null; return true; }
+      case "alvo": { const m = q.id === null ? null : this.mob(q.id); if (q.id !== null && (!m || (m.gente && !W.rivais.includes(m)))) return true; if (W.target !== m) W.target = m && m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, W.me.x, W.me.z) <= VISTA ? m : null; return true; }
       case "cast": if (chegando && SKILL[q.id]?.kind === "channel") return false; W.cast(q.id, q.x === undefined || q.z === undefined ? undefined : [Math.round(q.x), Math.round(q.z)]); return true;
       case "para": W.stopChan(); return true;
       case "pocao": W.potion(q.id); return true;
@@ -163,6 +181,7 @@ export class Luta {
       for (const e of l) {
         if (e.k === "swing") J.golpes++; // habilidade vai inteira, logo abaixo
         if (e.k === "die") this.perdeu.set(J.id, e.loss);
+        if (e.k === "duelo" && e.fase === "venceu") for (const o of this.jog.values()) if (cheb(o.W.me.x, o.W.me.z, m.x, m.z) <= VISTA) o.ev.push({ k: "log", text: `${J.ch.d.name} venceu ${e.com} num duelo.`, color: "#ffd84a" });
         if (e.k === "home") J.W.moveTo(...pedraDe(J.ch.d.lar).volta);
         if (e.k === "kill") this.missao(J, e.mob), this.matou(J.id);
         const v = vaiEv(e);
@@ -191,7 +210,7 @@ export class Luta {
   // ------------------------------------------------------------------ o que cada um fica sabendo
   quadros(): Map<string, Quadro> {
     const out = new Map<string, Quadro>(), perto = new Set<Mob>(), l = [...this.jog.values()], estados = new Map<string, { s: string; e: EstadoOutro }>();
-    const vistos = l.map((J) => J.dorme ? [] : this.A.mobs.filter((m) => cheb(m.x, m.z, J.W.me.x, J.W.me.z) <= VISTA && (perto.add(m), true)));
+    const vistos = l.map((J) => J.dorme ? [] : J.W.alvos.filter((m) => cheb(m.x, m.z, J.W.me.x, J.W.me.z) <= VISTA && !(m.gente && m.sim.hide) && (perto.add(m), true)));
     for (const m of perto) { const j = jeito(m), s = JSON.stringify(j), a = this.jeitos.get(m.id); if (!a || a.s !== s) this.jeitos.set(m.id, { s, j, v: (a?.v ?? 0) + 1 }); }
     if (this.jeitos.size > 6000) { const vivos = new Set(this.A.mobs.map((m) => m.id)); for (const k of this.jeitos.keys()) if (!vivos.has(k)) this.jeitos.delete(k); }
     l.forEach((J, i) => {

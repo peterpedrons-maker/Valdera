@@ -35,7 +35,7 @@ export function Icon({ of, id, label, className = "" }: { of: Sheet; id: string;
 }
 
 // cara de morador ou monstro: os do bestiário ficam numa folha separada
-export const Face = ({ id, label }: { id: string; label?: string }) => <Icon of={(ATLAS.retratos.map as Record<string, number>)[id] === undefined ? "bichos" : "retratos"} id={id} label={label} />;
+export const Face = ({ id, label }: { id: string; label?: string }) => id.startsWith("classe:") ? <Icon of="classes" id={id.slice(7)} label={label} /> : <Icon of={(ATLAS.retratos.map as Record<string, number>)[id] === undefined ? "bichos" : "retratos"} id={id} label={label} />;
 
 // ------------------------------------------------------------------ dica que segue o mouse
 type TipState = { node: () => ReactNode; x: number; y: number; el: Element } | null;

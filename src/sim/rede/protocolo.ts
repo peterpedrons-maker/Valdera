@@ -8,7 +8,7 @@ import type { Quadro, Quer } from "./foto";
 
 // PROTOCOLO DO ONLINE (ONLINE.md). O que viaja entre o jogo e o servidor, em JSON por WebSocket. O jogo manda `DoJogo`, o servidor manda `DoServidor`.
 // Regra: o que chega do jogo é um pedido, nunca um fato. Quem lê aqui confere tipo, tamanho e limite antes de usar.
-export const VERSAO = 4; // muda quando o jogo antigo deixa de entender o servidor
+export const VERSAO = 5; // muda quando o jogo antigo deixa de entender o servidor
 export const PASSO_MS = 100; // de quanto em quanto tempo saem as posições
 export const VISTA = 26; // até quantos quadrados se enxerga outro jogador
 export const VEL_MAX = 11; // quadrados por segundo: a montaria mais rápida com folga. Acima disso o servidor puxa de volta
@@ -63,6 +63,7 @@ const FORMA: Record<Pedido["t"], Record<string, (v: unknown) => boolean>> = {
   "anuncio.poe": { alvo: (v) => txt(v, 80), nota: (v) => txt(v, 140), quer: (v) => obj(v) && ["tanque", "suporte", "atacante"].every((k) => num(v[k], 0, 9)) }, "anuncio.tira": {}, "anuncio.pede": { id: n },
   convite: { id: n, sim: bool }, "amigo.pede": { nome }, "amigo.tira": { id }, "amigo.nota": { id, nota: (v) => txt(v, 200) }, ignora: { nome, sim: bool },
   "guilda.cria": { nome, sigla: (v) => txt(v, 8), brasao }, "guilda.convida": { nome }, "guilda.sai": {}, "guilda.dissolve": {}, "guilda.expulsa": { id }, "guilda.cargo": { id, cargo: (v) => txt(v, 12) }, "guilda.recado": { texto: (v) => txt(v, 400) }, "guilda.brasao": { brasao }, "guilda.doa": { pct: (v) => num(v, 0, 100) },
+  "duelo.pede": { id }, "duelo.desiste": {},
   "troca.pede": { id }, "troca.poe": { uid: id, qtd: talvez(n) }, "troca.tira": { uid: id }, "troca.ouro": { n }, "troca.trava": {}, "troca.confirma": {}, "troca.cancela": {},
   "barraca.abre": { nome, itens: (v) => Array.isArray(v) && v.length <= 12 && v.every((q) => obj(q) && id(q.uid) && n(q.preco)) }, "barraca.fecha": {}, "barraca.compra": { dono: id, uid: id, qtd: n },
   sorteio: { id: n, quer: bool }, fala: { canal: (v) => txt(v, 12), texto: (v) => txt(v, 400), para: talvez(nome) },

@@ -7,6 +7,7 @@ import { fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
 import { Arena, TileWorld, cheb, key, parteDe, temCorpo, type Mob } from "../src/sim/tiles";
 import { corpo } from "../src/sim/rede/foto";
+import { PVP } from "../src/sim/pvp";
 import { tpl } from "../src/sim/data/items";
 import type { ClassId } from "../src/sim/types";
 
@@ -107,6 +108,30 @@ ok("largar no chão: fica no mundo, e outro jogador pega", () => {
 ok("a sacolinha fica depois que o corpo some, e no fim é de quem passar", () => {
   const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], false), m = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m); m.deu = new Map([["j0", 10]]); m.stole = 50; m.sim.hp = 0; a.W.bury(m); const c = A.corpses.at(-1)!; A.mobs.length = 0; a.W.moveTo(1, 1);
   const anda = (s: number) => { for (let i = 0; i < s; i++) a.W.corposEVagas(1, []); }; assert.ok(temCorpo(c)); assert.equal(parteDe(c, "j1"), null, "ainda é do dono"); anda(80); assert.ok(!temCorpo(c) && A.corpses.includes(c), "o corpo sumiu, a sacolinha não"); anda(40); assert.ok(parteDe(c, "j1"), "agora é de quem passar"); anda(170); assert.ok(A.corpses.includes(c)); anda(20); assert.ok(!A.corpses.includes(c)); void b;
+});
+// dois jogadores do mesmo nível, um contra o outro, usando tudo que têm
+const duelam = (A: Arena, a: J, b: J, rng: Rng) => {
+  a.W.moveTo(b.W.me.x + 3, b.W.me.z); const d = { a: a.W, b: b.W, x: b.W.me.x, z: b.W.me.z, conta: PVP.conta, t: PVP.dura }; a.W.duelo = b.W.duelo = d; let t = 0; const fins: string[] = [];
+  for (; a.W.duelo && t < 200; t += DT) {
+    if (d.conta <= 0) for (const j of [a, b]) { const m = j.W.rivais[0]; if (!m) continue; if (j.W.target !== m && !m.sim.hide) j.W.attack(m); if (rng.chance(0.2)) j.W.cast(rng.pick(j.sk)); }
+    A.passa(DT); for (const j of [a, b]) { for (const e of j.W.events) if (e.k === "duelo" && !["conta", "vale"].includes(e.fase)) fins.push(e.fase); else if (e.k === "die") fins.push("morreu"); j.W.events.length = 0; }
+  }
+  return { t: t - PVP.conta, fins };
+};
+ok("duelo: as oito classes, todas contra todas, no nível 20 e no 40", () => {
+  const tempos: number[] = [], ganha: Record<string, number> = {}, lutas: Record<string, number> = {};
+  for (const lv of [20, 40]) for (let i = 0; i < 8; i++) for (let j = i; j < 8; j++) for (const s of [1, 2]) {
+    const { A, l: [a, b], rng } = monta("mina-1", lv, [CLS[i], CLS[j]], false, s * 97 + i * 8 + j); A.mobs.length = 0; A.zones.length = 0; A.occ.clear(); const xp = a.ch.d.xp + b.ch.d.xp, r = duelam(A, a, b, rng); tempos.push(r.t);
+    assert.ok(!r.fins.includes("morreu"), "no duelo ninguém morre"); assert.equal(r.fins.length, 2, r.fins.join()); assert.equal(a.ch.d.xp + b.ch.d.xp, xp); assert.ok(!a.W.duelo && !b.W.duelo && !a.W.target && !b.W.target && a.ch.d.hp > 0 && b.ch.d.hp > 0);
+    if (i !== j && !r.fins.includes("empate")) { const v = (a.ch.d.feitos?.v ? CLS[i] : CLS[j]); ganha[v] = (ganha[v] ?? 0) + 1; } if (i !== j) for (const q of [CLS[i], CLS[j]]) lutas[q] = (lutas[q] ?? 0) + 1;
+  }
+  tempos.sort((x, y) => x - y); const q = (k: number) => Math.round(tempos[Math.floor(k * (tempos.length - 1))]); console.log(`duelos: ${tempos.length}, duração ${q(0.1)} s, ${q(0.5)} s, ${q(0.9)} s (10%, meio, 90%); ganha: ${CLS.map((c) => `${c} ${Math.round(((ganha[c] ?? 0) / lutas[c]) * 100)}%`).join(", ")}`);
+  assert.ok(q(0.5) >= 12 && q(0.5) <= 45, `meio ${q(0.5)} s`);
+});
+ok("duelo: só entre os dois, sai do círculo perde, monstro que se mete encerra, e golpe no ar não passa do fim", () => {
+  const { A, l: [a, b, c] } = monta("mina-1", 20, ["guerreiro", "mago", "ladino"], false); for (const j of [b, c]) j.W.moveTo(a.W.me.x + 1, a.W.me.z); assert.equal(a.W.rivais.length, 0); const d = { a: a.W, b: b.W, x: a.W.me.x, z: a.W.me.z, conta: 0, t: 99 }; a.W.duelo = b.W.duelo = d;
+  assert.equal(a.W.rivais.length, 1); assert.equal(c.W.rivais.length, 0); assert.ok(!c.W.alvos.some((m) => m.gente)); const m = a.W.rivais[0]; a.W.attack(m); a.W.pendingHit.push({ mob: m, t: 1, power: 9 }); d.x += 60; A.passa(DT); assert.ok(!a.W.duelo); const hp = b.ch.d.hp; for (let i = 0; i < 40; i++) A.passa(DT); assert.ok(b.ch.d.hp >= hp, "golpe depois do fim");
+  const e = { a: a.W, b: b.W, x: a.W.me.x, z: a.W.me.z, conta: 0, t: 99 }; a.W.duelo = b.W.duelo = e; A.sai(b.W); assert.ok(!a.W.duelo, "quem sai do jogo perde"); assert.equal(a.ch.d.feitos?.v ?? 0, 1);
 });
 ok("quem ele perseguia saiu do jogo: acha outro, ou volta pra casa", () => {
   const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"]), m = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m); perto(b.W, m); a.W.anger(m); a.W.odeia(m, "", 50), b.W.odeia(m, "", 5); for (let i = 0; i < 5; i++) A.passa(DT);

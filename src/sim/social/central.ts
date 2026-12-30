@@ -26,6 +26,8 @@ export class Central {
   private seq = 1;
   agora = Date.now();
   versao = 0; // muda a cada coisa que alguma janela mostra
+  duelo: ((a: string, b: string, comeca: boolean) => string | void) | null = null; // devolve por que não pode
+  desiste: ((id: string) => void) | null = null;
   constructor(private avisa: (para: string, a: Aviso) => void, private dado: () => number = Math.random) {}
 
   // ------------------------------------------------------------------ quem está no mundo
@@ -223,6 +225,14 @@ export class Central {
       case "guilda.recado": return !gu || !meu || !pode(meu.cargo, "recado") ? "Seu cargo não muda o recado." : void ((gu.recado = limpa(p.texto, 160)), this.anota(gu, `${eu.f.nome} mudou o recado.`));
       case "guilda.brasao": return !gu || !meu || !pode(meu.cargo, "brasao") ? "Só o Mestre muda o brasão." : !brasaoVale(p.brasao) ? "Esse brasão não existe." : void ((gu.brasao = { ...p.brasao }), this.anota(gu, `${eu.f.nome} mudou o brasão.`));
       case "guilda.doa": return meu ? void (meu.pct = Math.max(0, Math.min(DOA_MAX, Math.round(Number(p.pct) || 0)))) : "Você não tem guilda.";
+      // ---- duelo: aqui só o convite; quem confere e começa a luta é o mundo (servidor/luta.ts)
+      case "duelo.pede": {
+        const o = this.contas.get(p.id), r = o && this.alvo(id, o.f.nome);
+        if (!o || typeof r === "string") return (r as string) ?? "Essa pessoa saiu.";
+        const nao = this.duelo ? this.duelo(id, p.id, false) : "Duelo só no mundo online.";
+        return nao || this.convida("duelo", id, p.id, `${eu.f.nome} (nível ${eu.f.nv}) chama você pra um duelo. Ninguém morre nem perde nada.`);
+      }
+      case "duelo.desiste": return void this.desiste?.(id);
       // ---- troca
       case "troca.pede": {
         const o = this.contas.get(p.id), r = o && this.alvo(id, o.f.nome);
@@ -308,6 +318,7 @@ export class Central {
       this.avisa(id, { t: "toque", som: "entrou" });
       return void this.anota(gu, `${eu.f.nome} entrou na guilda.`, true);
     }
+    if (q.tipo === "duelo") return this.duelo?.(q.de, id, true) || undefined;
     if (this.trocaDe(id) || this.trocaDe(q.de)) return "Um de vocês já está trocando.";
     if (!this.perto(id, q.de, LONGE_TROCA)) return "Vocês estão longe um do outro.";
     if (this.bancas.has(id)) return "Feche a barraca antes.";

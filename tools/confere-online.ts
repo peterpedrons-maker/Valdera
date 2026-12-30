@@ -193,6 +193,21 @@ try {
     // pediu pra sentar ainda dando o último passo: primeiro chega, depois senta
     await dorme(400); G.m({ t: "pisa", e: J(G).epoca, l: [[x, z]] }); await senta(); await dorme(300); assert.equal(faz(), "descansar"); await poe(G, x0, z0); W.stopChan();
   });
+  await ok("largar no chão pela rede: o outro vê a sacolinha e pega", async () => {
+    const [x0, z0] = [J(G).W.me.x, J(G).W.me.z], em = PEDRAS.find((q) => q.id === "estrada")!.volta; await poe(G, em[0], em[1]); await poe(H, em[0] + 1, em[1]); J(G).ch.d.inv = [{ item: { uid: "sol1", tpl: "pocao-vida-p", qty: 3 }, x: 0, y: 0 }] as never; const tinha = J(H).ch.count("pocao-vida-p"); H.l.length = 0;
+    assert.ok((await faz2(G, "joga", "sol1")).ok); await H.ate(() => H.l.some((m) => m.t === "q" && m.q.corpos?.some((c) => c.chao && c.meu && c.itens.length)), "a sacolinha chegou no outro"); const c = L().A.corpses.find((q) => q.chao)!;
+    H.m({ t: "quer", q: { k: "pega", c: c.id, q: "all" } }); for (let i = 0; i < 20 && J(H).ch.count("pocao-vida-p") === tinha; i++) await dorme(50); assert.equal(J(H).ch.count("pocao-vida-p"), tinha + 3); assert.equal((await faz2(G, "joga", "sol1")).ok, false); void x0, void z0;
+  });
+  await ok("grifo: o Posto da Estrada pelo nível, sem nunca ter ido", async () => {
+    const [, x, z] = L()["chao"].gente.find(([id]) => id === "isaura")!, d = J(G).ch.d, era = [d.level, d.viu] as const; await poe(G, x, z + 2); d.gold = 9999; d.viu = []; d.level = 11; assert.match(((await faz2(G, "viaja", "isaura", "estrada", true)) as { reason?: string }).reason ?? "", /nível 12/); d.level = 12; J(G).W.combatT = 0; assert.equal((await faz2(G, "viaja", "isaura", "morro", true)).ok, false, "as outras ainda pedem visita"); assert.ok((await faz2(G, "viaja", "isaura", "estrada", true)).ok); (d.level = era[0]), (d.viu = era[1]);
+  });
+  await ok("duelo pela rede: convite, contagem, golpe, fim, e ninguém perde nada", async () => {
+    const em = PEDRAS.find((q) => q.id === "estrada")!.volta, a = J(G), b = J(H); await poe(G, em[0], em[1]); await poe(H, em[0] + 2, em[1]); for (const q of [a, b]) (q.W.combatT = 0), (q.ch.d.hp = q.ch.stats.hpMax), q.W.stopChan(); const xp = [a.ch.d.xp, b.ch.d.xp]; G.l.length = H.l.length = 0;
+    G.soc({ t: "duelo.pede", id: H.eu }); await H.aceita("duelo"); await G.ate(() => a.W.duelo, "duelo começou"); assert.equal(a.W.rivais.length, 0, "na contagem ninguém bate"); await G.ate(() => a.W.rivais.length === 1, "valendo"); assert.ok(a.W.target?.gente === b.W);
+    const vulto = () => H.l.flatMap((m) => (m.t === "q" ? m.q.chega ?? [] : [])).find((q) => q.de === "jogador"); await H.ate(vulto, "o rival chega como alvo"); assert.equal((vulto()!.dif as { name: string }).name, a.ch.d.name); H.m({ t: "quer", q: { k: "alvo", id: vulto()!.id } }); b.ch.stats.acc = 9999; b.W.cds = {}; b.ch.d.mp = 999; H.m({ t: "quer", q: { k: "cast", id: "centelha" } });
+    a.ch.d.hp = 2; await G.ate(() => !a.W.duelo, "acabou"); assert.ok(!a.W.me.dead && a.ch.d.hp >= a.ch.stats.hpMax * 0.25); assert.deepEqual([a.ch.d.xp, b.ch.d.xp], xp); assert.equal(b.ch.d.feitos?.v, 1); await G.ate(() => G.l.some((m) => m.t === "q" && m.q.ev?.some((e) => e.k === "duelo" && e.fase === "perdeu")), "aviso de quem perdeu"); await H.ate(() => H.l.some((m) => m.t === "q" && m.q.ev?.some((e) => e.k === "duelo" && e.fase === "venceu")), "aviso de quem venceu");
+    G.soc({ t: "duelo.desiste" }); await dorme(100); await poe(G, vende[1] + 1, vende[2] + 1);
+  });
   await ok("um vê o que o outro faz: habilidade, reforço ligado, e nada disso de quem está longe", async () => {
     await poe(H, vende[1] + 2, vende[2] + 2); await dorme(200); const de = (c: Cli) => c.l.flatMap((m) => (m.t === "q" ? (m.q.ev ?? []).filter((e) => e.k === "deoutro") : [])) as { de: string; e?: { k: string; id: string }; estado?: { b: string[] } | null }[]; await G.ate(() => de(G).some((e) => e.de === H.eu && e.estado), "estado do outro");
     G.l.length = 0; J(H).W.cds = {}, J(H).W.gcd = 0, (J(H).ch.d.mp = 9999); const s = classSkills("mago").find((q) => q.kind === "buff" && J(H).ch.skillLv(q.id))?.id ?? "centelha"; if (s === "centelha") J(H).W.buffs.push({ id: "foco", name: "Foco", t: 9, max: 9, v: 1 }), J(H).W.events.push({ k: "spell", id: "centelha", tiles: [[1, 1]] }); else J(H).W.cast(s);

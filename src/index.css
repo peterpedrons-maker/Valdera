@@ -1459,3 +1459,5 @@ input[type="range"] { accent-color: #d9a94a; }
 .land .w-mapa .trilha { grid-row: 1 / span 9; }
 .prims .plus.caro { font: 800 13px/1 var(--sans); } .prims .plus:disabled { filter: grayscale(0.9) brightness(0.65); cursor: default; }
 .caros { margin: 2px 0 6px; text-align: center; font-size: 13.5px; }
+.emduelo { position: absolute; left: 50%; top: 86px; translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 5px 8px 5px 16px; font: 700 15.5px/1 var(--sans); color: #ffd9c2; background: linear-gradient(90deg, #5a140c00, #5a140cd8 18% 82%, #5a140c00); } .emduelo b { color: #ffeec4; }
+.port .emduelo { top: 230px; } .land .emduelo { top: 66px; }

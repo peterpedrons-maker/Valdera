@@ -31,7 +31,7 @@ export interface CharacterData {
   uidSeq: number;
   mapa?: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta"; // onde estava ao sair
   reviveu?: number; // Clérigo: quando usou o Reviver pela última vez
-  feitos?: { a: number; c: number }; // inimigos e chefes que ajudou a derrubar, pro ranking
+  feitos?: { a: number; c: number; v?: number }; // v: duelos ganhos. // inimigos e chefes que ajudou a derrubar, pro ranking
   onde?: [x: number, z: number, andar: number]; // online: onde estava ao sair. Entra de novo no mesmo lugar
   lar?: string; // Pedra de Retorno marcada (data/pedras.ts); sem isto, Tresvias
   retornou?: number; // quando usou o Retorno pela última vez: sair e entrar não zera a espera

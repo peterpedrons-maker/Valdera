@@ -211,6 +211,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           {m === "desk" ? <Chat {...ui} /> : <FalasToque hud={hud!} abre={() => toggle("conversa")} />}
           {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker hud={hud!} open={() => toggle("missoes")} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
           <Escolhe {...ui} />
+          {hud!.duelo && <div className="emduelo"><span>Duelo com <b>{hud!.duelo}</b></span><Btn small onClick={() => game!.pedeSocial({ t: "duelo.desiste" })}>Desistir</Btn></div>}
           {m !== "desk" && !hud!.voando && <Direcional game={ui.game} />}
           <Toasts hud={hud!} />
           <div className="dock">

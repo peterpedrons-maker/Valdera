@@ -302,6 +302,7 @@ export function AlvoJogador({ game, hud, inspeciona, barraca }: P & { inspeciona
         {podeG && <Btn small main onClick={() => game.pedeSocial({ t: "grupo.convida", nome: f.nome })}>Chamar pro grupo</Btn>}
         {game.social.C.bancas.has(id) && <Btn small main onClick={() => game.pertoDe(id, () => barraca(id))}>Ver a barraca</Btn>}
         <Btn small onClick={() => game.pertoDe(id, () => game.pedeSocial({ t: "troca.pede", id }))}>Trocar</Btn>
+        {!hud.duelo && <Btn small onClick={() => game.pertoDe(id, () => game.pedeSocial({ t: "duelo.pede", id }))}>Duelo</Btn>}
         <Btn small onClick={() => sussurra(f.nome)}>Sussurrar</Btn>
         <Btn small onClick={() => inspeciona(id)}>Inspecionar</Btn>
         {!amigo && <Btn small onClick={() => game.pedeSocial({ t: "amigo.pede", nome: f.nome })}>Adicionar amigo</Btn>}
