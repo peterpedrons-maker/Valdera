@@ -107,6 +107,7 @@ export class Character {
 
   constructor(d: CharacterData) {
     this.d = d;
+    d.quests ??= {}; // todo personagem tem o caderno de missões, no jogo de um só e no servidor
     this.recompute();
   }
 

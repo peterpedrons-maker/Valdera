@@ -309,7 +309,6 @@ export class Game {
     });
     this.overlay = new Overlay(container);
     this.ch = new Character(data);
-    data.quests ??= {};
     setSmoothLook(true);
     this.pr.smooth = true;
     this.pr.grade = 1;

@@ -46,6 +46,8 @@ class Cli {
   guarda(f: (d: CharacterData) => void, rev = this.rev) { const d = structuredClone(this.d); f(d); this.m({ t: "guarda", rev, d }); if (rev === this.rev) this.d = d; }
   fecha() { this.s.close(); }
 }
+// erro que o servidor engole pra não cair também reprova: foi assim que ninguém conseguia pegar missão e a prova passava
+const engolidos: string[] = [], fala = console.error; console.error = (...a: unknown[]) => { if (["mensagem", "quer", "luta", "passo", "salva", "saida"].includes(String(a[0]))) engolidos.push(a.map(String).join(" ").slice(0, 300)); fala(...a); };
 const conta = (d: CharacterData) => { const m = new Map<string, number>(); for (const e of d.inv) m.set(e.item.tpl, (m.get(e.item.tpl) ?? 0) + e.item.qty); return m; };
 const itens = (...l: CharacterData[]) => { const m = new Map<string, number>(); for (const d of l) for (const [k, v] of conta(d)) m.set(k, (m.get(k) ?? 0) + v); return JSON.stringify([...m].sort()); };
 
@@ -168,6 +170,12 @@ try {
     quer(G, { k: "colhe", p: p.id }); await G.ate(() => dq(G).some((d) => Object.keys(d.rec ?? {}).length), "colher", 9000); assert.ok(r() > era); assert.ok(G.l.some((q) => q.t === "q" && q.q.pontos?.some((k) => k[0] === p.id)));
   });
   await ok("pedido demais: responde, e manda a ficha certa", async () => { const l = await Promise.all(Array.from({ length: 70 }, (_, i) => faz2(G, "barra", 0, i % 2 ? null : "i:" + item))); assert.ok(l.some((r) => /Devagar/.test(r.reason ?? ""))); await dorme(2500); assert.equal(JSON.stringify(dq(G).filter((d) => d.bar).pop()!.bar), JSON.stringify(J(G).ch.d.bar)); });
+  await ok("missão inteira com personagem recém-criado: pede, aceita, derruba, entrega e recebe", async () => {
+    const M = await (await new Cli(S.porta).abre()).joga("missionario", "Novato"), dono = S.m.L!["chao"].gente.filter(([id]) => PEOPLE[id]?.quest).sort((a, b) => PEOPLE[a[0]].quest!.xp - PEOPLE[b[0]].quest!.xp)[0], q = PEOPLE[dono[0]].quest!; await poe(M, dono[1] + 1, dono[2]); J(M).andar = dono[3] as never; await dorme(2100);
+    assert.equal((await faz2(M, "missao", dono[0])).ok, true, "não aceitou"); assert.deepEqual(J(M).ch.d.quests![q.id], { n: 0, done: false }); await M.ate(() => dq(M).some((d) => d.quests?.[q.id]), "o jogo saber da missão"); assert.equal((await faz2(M, "missao", dono[0])).ok, false, "entregou sem fazer");
+    J(M).ch.d.quests![q.id].n = q.n - 1; const m = L().A.mobs.find((k) => k.sim.tpl.id === q.monster && !k.sim.hide)!; await poe(M, m.x + 1, m.z); quer(M, { k: "alvo", id: m.id }); await M.ate(() => (m.sim.state !== "dead" && (m.sim.hp = 1), (J(M).ch.d.hp = J(M).ch.stats.hpMax), J(M).ch.d.quests![q.id].n >= q.n), "contar o abate", 12000);
+    const g = J(M).ch.d.gold; J(M).ch.d.hp = J(M).ch.stats.hpMax; await poe(M, dono[1] + 1, dono[2]); J(M).andar = dono[3] as never; assert.equal((await faz2(M, "missao", dono[0])).ok, true, "não entregou"); assert.ok(J(M).ch.d.quests![q.id].done && J(M).ch.d.gold >= g + q.gold); M.fecha();
+  });
   await ok("Guerreiro sem mana: habilidade se paga com Ímpeto, defesa é de graça, e poção de mana não enche nada", async () => {
     const ch = J(G).ch, W = J(G).W; assert.equal(ch.stats.mpMax, 100); await dorme(1600); ch.d.mp = 0; W.cds = {}; W.gcd = 0; quer(G, { k: "cast", id: "giro" }); await dorme(200); assert.equal(W.cds.giro, undefined, "girou sem Ímpeto");
     ch.pickUp({ uid: ch.uid(), tpl: "pocao-mana-p", qty: 1 }); const tinha = ch.count("pocao-mana-p"); quer(G, { k: "pocao", id: "pocao-mana-p" }); await dorme(200); assert.equal(ch.count("pocao-mana-p"), tinha); assert.equal(ch.d.mp, 0);
@@ -212,6 +220,7 @@ try {
   let t = 0, pior = 0; for (const q of linhas) q.c.b = 0; const T0 = Date.now() + 1000;
   for (let k = 0; k < 60; k++) { linhas.forEach((q, i) => S.m.ando(q.eu, { mapa: "vale", x: 100 + (i % 12) * 2 + Math.sin(k / 5 + i), z: 100 + ((i / 12) | 0) * 2, lado: k, anda: true, golpe: k, montaria: null, lugar: "Tresvias", cidade: true, hp: 80, mp: 10 }, T0 + k * 100)); const a = performance.now(); S.m.passo(T0 + k * 100); const g = performance.now() - a; t += g; pior = Math.max(pior, g); if (k === 1) for (const q of linhas) q.c.b = 0; }
   const kb = linhas.reduce((s, q) => s + q.c.b, 0) / linhas.length / 5.8 / 1024; console.log(`120 na mesma praça: ${(t / 60).toFixed(1)} ms por passo (pior ${pior.toFixed(1)}; o passo tem 100), ${kb.toFixed(1)} KB por segundo pra cada um antes de comprimir`); assert.ok(t / 60 < 60);
+  assert.deepEqual(engolidos, [], "o servidor engoliu erro");
   console.log(`Servidor: ${n} provas passaram.`);
 } finally { await S.fecha().catch(() => {}); rmSync(pasta, { recursive: true, force: true }); }
 process.exit(0);
