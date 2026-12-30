@@ -31,7 +31,7 @@ export function SkillInfo({ game, s }: { game: P["game"]; s: Skill }) {
       {s.id === "retorno" && <p className="good">Marcado agora: {pedraDe(game.ch.d.lar).nome}.</p>}
       {s.id === "montar" && <p className="good">{montariaDe(game.ch.d.montaria ?? game.ch.d.montarias?.[0])?.nome ?? "Você ainda não tem montaria: os tratadores de grifo vendem."}</p>}
       {!s.soon && falaApoio(s.id, lv) && <p className="pro-grupo">{falaApoio(s.id, lv)}</p>}
-      {!s.soon && tipoMira(s) && <p className="dim">Você escolhe o lugar: segure a tecla pra mirar com o mouse e solte pra usar. No toque, toque aqui e depois no chão.</p>}
+      {!s.soon && tipoMira(s) && <p className="dim">Você escolhe o lugar: segure a tecla pra mirar com o mouse e solte pra usar. No celular, segure o botão e arraste pra mirar.</p>}
       {s.soon && <p className="dim">Chega no nível {s.lv}. Ainda não dá pra usar nesta versão.</p>}
     </>
   );

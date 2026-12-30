@@ -1,3 +1,4 @@
+import { Acoes, Direcional, Escolhe, FalasToque, MenuToque } from "@/ui/Toque";
 import { MapaJogo } from "@/ui/Mapa";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Start, { Loading, type Rede } from "./Start";
@@ -12,7 +13,7 @@ import { CastBar, Emote, Luta, Chat, Hotbar, Me, Menu, MiniMap, Nearby, Target, 
 import { Skills } from "@/ui/Skills";
 import { Btn, corte, sela, TipLayer, Win, hideTip, useDrag, type Drag } from "@/ui/kit";
 import { Counter } from "@/ui/Craft";
-import { Oficios } from "@/ui/Oficios";
+import { Oficios, ReceitaFixa } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
 import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
 import { BANCA_VAGAS } from "@/sim/social/regras";
@@ -154,6 +155,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     placing ? put(i) : g.current!.hotkey(i);
   });
 
+  if (game) game.toque = m !== "desk";
   if (hud) sela.id = hud.montaria.usa ?? hud.montaria.tem[0] ?? "monta-baio";
   const ui = game && hud ? { game, hud } : null;
   const body = (w: WinId): ReactNode => {
@@ -189,8 +191,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           <Chamados {...ui} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
-            {!data.prova && <SpotBox hud={hud!} />}
-            {!data.prova && <Tracker hud={hud!} open={() => toggle("missoes")} />}
+            {!data.prova && m === "desk" && <><SpotBox hud={hud!} /><Tracker hud={hud!} open={() => toggle("missoes")} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
             {near && <Nearby {...ui} />}
           </div>
           {(hud!.luta || hud!.emote) && (
@@ -207,17 +208,20 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
               {hud!.banner.sub && <p>{hud!.banner.sub}</p>}
             </div>
           )}
-          {m === "desk" && <Chat {...ui} />}
+          {m === "desk" ? <Chat {...ui} /> : <FalasToque hud={hud!} abre={() => toggle("conversa")} />}
+          {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker hud={hud!} open={() => toggle("missoes")} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
+          <Escolhe {...ui} />
+          {m !== "desk" && !hud!.voando && <Direcional game={ui.game} />}
           <Toasts hud={hud!} />
           <div className="dock">
             <NotaBox hud={hud!} />
             {hud!.warn && <div className="warn" role="status">{hud!.warn}</div>}
             <CastBar hud={hud!} />
             {placing && <div className="warn put">Toque no atalho onde quer pôr</div>}
-            <Hotbar {...ui} wide={m === "desk"} start={startRef} placing={placing} place={put} />
+            {m === "desk" && <Hotbar {...ui} wide start={startRef} placing={placing} place={put} />}
           </div>
           {data.prova && !open.includes("prova") && <div className="provaBtn"><Btn main onClick={() => toggle("prova")}>Escolher monstro</Btn></div>}
-          <Menu hud={hud!} open={open} toggle={toggle} />
+          {m === "desk" ? <Menu hud={hud!} open={open} toggle={toggle} /> : <><Acoes {...ui} placing={placing} place={put} /><MenuToque hud={hud!} abre={toggle} /></>}
 
           {open.map((w, i) => (
             <Win key={w} id={w} title={TITLE[w]} paper={w === "missoes" || w === "mapa" || w === "ajuda"} z={i} onClose={() => close(w)} onFocus={() => front(w)}>

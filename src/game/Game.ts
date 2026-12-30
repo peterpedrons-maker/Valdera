@@ -149,6 +149,8 @@ export interface Hud {
   mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
+  lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
+  perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
   talk: Talk | null;
   quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; giver: string; giverId: string }[];
   log: LogLine[];
@@ -198,6 +200,8 @@ const NA_HORA = new Set("equipa tira move arruma atributo sobe caminho barra tro
 type Volta = (r: CraftResult) => void;
 const CORTAM = new Set("sangria revide totem-guerra brutal giro rasteira quebra triplo linha sagrado aurora graca machadada ceifada salto dilacerar frenesi machado-voa talho arremate rasgo colheita punhalada".split(" "));
 
+/** Uma linha da lista que abre quando há mais de uma coisa no mesmo lugar. */
+export interface Opcao { of: "itens" | "menu" | "retratos" | "classes"; icone: string; nome: string; sub: string }
 type Alvo = "mob" | "npc" | "corpse" | "ponto" | "outro" | "pedra";
 const LONGE = new THREE.Vector3(9e3, 0, 9e3); // em voo ninguém está atrás de telhado: nada a recortar
 // de que cor o chão quebra, conforme o que se pisa ali
@@ -472,9 +476,16 @@ export class Game {
       const r = this.canvas.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top] as const;
     };
+    // dois dedos no mapa: aproxima e afasta a câmera
+    const dedos = new Map<number, readonly [number, number]>(), vao = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    let abre = 0;
     on(this.canvas, "pointerdown", (e: PointerEvent) => {
       unlockAudio();
       const [x, y] = at(e);
+      if (e.pointerType === "touch") {
+        dedos.set(e.pointerId, [x, y]);
+        if (dedos.size === 2) return (abre = vao()), this.world.stop(), void (this.ptr = null);
+      }
       if (this.mirando) {
         // mirando: o clique (ou o dedo) escolhe o lugar; botão direito desiste
         if (e.button === 2) return void (this.mirando = null);
@@ -485,15 +496,23 @@ export class Game {
       }
       this.ptr = { x, y, down: true, t: 0, moved: false };
       (document.activeElement as HTMLElement)?.blur?.();
-      this.click(x, y);
+      this.click(x, y, e.pointerType === "touch");
     });
     on(this.canvas, "pointermove", (e: PointerEvent) => {
       const [x, y] = at(e);
+      if (dedos.has(e.pointerId)) dedos.set(e.pointerId, [x, y]);
+      if (dedos.size >= 2) {
+        const v = vao();
+        if (abre) this.rowsT = THREE.MathUtils.clamp((this.rowsT * abre) / Math.max(20, v), 7.5, 17);
+        return void (abre = v);
+      }
       if (this.ptr) (this.ptr.x = x), (this.ptr.y = y);
       else this.ptr = { x, y, down: false, t: 0, moved: false };
       if (e.pointerType === "touch" && !this.ptr.down) this.ptr = null;
     });
+    on(window, "pointercancel", (e: PointerEvent) => void dedos.delete(e.pointerId));
     on(window, "pointerup", (e: PointerEvent) => {
+      dedos.delete(e.pointerId);
       if (this.ptr) this.ptr.down = false;
       if (e.pointerType === "touch") this.ptr = null;
     });
@@ -510,11 +529,15 @@ export class Game {
   escape() {
     if (this.mirando) return void (this.mirando = null);
     this.world.stop();
-    this.world.target = null;
-    this.corpse = null;
+    this.dropTarget();
+    this.corpse = this.lista = null;
     this.talk = null;
   }
+  // largar o alvo avisa o servidor: sem isso, lá você continuava batendo
+  toque = false; // celular: só ele tem o botão de agir
   dropTarget() {
+    const t = this.world.target;
+    if (t) this.world.attack(t);
     this.world.target = null;
   }
   // ---- mira livre (REGRAS.md): na tecla, segurar mostra onde vai cair e soltar dispara ali (um toque rápido já sai no cursor). Clicando
@@ -541,6 +564,7 @@ export class Game {
   }
   // o lugar debaixo do cursor (em cima de um inimigo, é ele)
   private sobCursor(): [number, number] | undefined {
+    if (this.dedo && this.mirando) { const m = this.world.me, R = SKILL[this.mirando.id].range ?? 1, k = Math.min(1, Math.hypot(...this.dedo)), a = Math.atan2(this.dedo[1], this.dedo[0]); return [Math.round(m.x + Math.cos(a) * k * R), Math.round(m.z + Math.sin(a) * k * R)]; }
     if (!this.ptr) return this.mirando ? this.semCursor(this.mirando.id) ?? (this.world.target ? [this.world.target.x, this.world.target.z] : undefined) : undefined;
     const { hit, tile } = this.pick(this.ptr.x, this.ptr.y), m = hit?.kind === "mob" ? this.world.mobs.find((q) => q.id === hit.id) : null;
     return m ? [m.x, m.z] : tile;
@@ -585,12 +609,14 @@ export class Game {
     this.v.set(x, y + terrainH(x, z), z).project(this.camera);
     return [(this.v.x * 0.5 + 0.5) * this.cssW, (0.5 - this.v.y * 0.5) * this.cssH];
   }
-  private pick(px: number, py: number) {
+  private pick(px: number, py: number, folga = 1) {
     const unit = this.cssH / this.rows;
-    let best: { kind: Alvo; id: number | string } | null = null, bd = 1;
+    let best: { kind: Alvo; id: number | string } | null = null, bd = folga;
+    const todos: { kind: Alvo; id: number | string; d: number }[] = [];
     const test = (x: number, z: number, h: number, w: number, kind: Alvo, id: number | string, bias = 0, base = 0) => {
       const [sx, sy] = this.toScreen(x, base + h * 0.45, z);
       const d = Math.hypot((px - sx) / (w * unit), (py - sy) / (h * 0.5 * unit)) + bias;
+      if (d < folga) todos.push({ kind, id, d });
       if (d < bd) (bd = d), (best = { kind, id });
     };
     const me = this.world.me;
@@ -621,7 +647,7 @@ export class Game {
         if (Math.hypot(px - sx, (py - sy) * 1.15) < unit * 0.62) (tile = a ? e[0] : e[n + 1]), (andar = a ? 0 : 1);
       }
     }
-    return { andar, hit: best as { kind: Alvo; id: number | string } | null, tile };
+    return { andar, hit: best as { kind: Alvo; id: number | string } | null, tile, todos };
   }
   // vai até um quadrado que pode estar no outro andar da casa: primeiro a escada, depois o resto
   private vaiPara(x: number, z: number, andar: Andar, r = 0, then: (() => void) | null = null) {
@@ -642,10 +668,89 @@ export class Game {
     const d = new THREE.Vector3((px / this.cssW) * 2 - 1, 1 - (py / this.cssH) * 2, 0.5).unproject(this.camera).sub(c).normalize();
     return this.casas.raio(new THREE.Vector3(c.x, c.y - chao, c.z), d);
   }
-  private click(px: number, py: number) {
+  // ---- várias coisas no mesmo lugar: abre uma lista, e quem joga escolhe
+  private lista: { x: number; y: number; de: [number, number]; l: (Opcao & { faz: () => void })[] } | null = null;
+  private opcoes(q: { kind: Alvo; id: number | string }): (Opcao & { faz: () => void })[] {
+    const w = this.world;
+    if (q.kind === "corpse") {
+      const c = w.corpses.find((k) => k.id === q.id), l: (Opcao & { faz: () => void })[] = [];
+      if (!c) return l;
+      const n = c.items.length;
+      if (c.gold || n) l.push({ of: "menu", icone: "mochila", nome: `Sacolinha: ${c.name}`, sub: [n && (n === 1 ? nomeItem(c.items[0]) : `${n} itens`), c.gold && `${c.gold.toLocaleString("pt-BR")} de ouro`].filter(Boolean).join(", "), faz: () => w.openCorpse(c) });
+      if (c.couro && !c.dono && w.daCouro(c)) l.push({ of: "itens", icone: "ferr-couro-1", nome: `Esfolar: ${c.name}`, sub: "Tirar o couro", faz: () => w.coleta(c.couro!) });
+      return l;
+    }
+    if (q.kind === "npc") { const n = this.npcs.spots().find((k) => k.id === q.id); return n ? [{ of: "retratos", icone: n.id, nome: n.name, sub: n.role, faz: () => this.approach(n.id) }] : []; }
+    if (q.kind === "pedra") { const p = PEDRAS.find((k) => k.id === q.id)!; return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
+    if (q.kind === "outro") { const o = this.social.quem(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: "Jogador", faz: () => this.social.escolhe(o.id) }] : []; }
+    if (q.kind === "ponto") { const p = w.jaz.pontos.find((k) => k.id === q.id)!, o = OFICIOS[p.of]; return [{ of: "itens", icone: `ferr-${p.of}-1`, nome: o.ponto[p.tier], sub: o.nome, faz: () => w.coleta(p) }]; }
+    return [];
+  }
+  private abreLista(x: number, y: number, l: (Opcao & { faz: () => void })[]) {
+    const w = this.world, sacos = w.corpses.filter((c) => l.some((q) => q.nome === `Sacolinha: ${c.name}`) && (c.gold || c.items.length));
+    if (l.filter((q) => q.icone === "mochila").length > 1) l = [{ of: "menu", icone: "mochila", nome: "Pegar tudo", sub: "Todas as sacolinhas daqui", faz: () => { const c = sacos[0]; if (c) w.walkTo(c.x, c.z, 1, () => w.takeNear()), !w.me.path.length && ((w.me.goal = null), w.takeNear()); } }, ...l];
+    this.lista = { x, y, de: [w.me.x, w.me.z], l };
+    sfx.click();
+  }
+  escolheDaLista(i: number) {
+    const q = this.lista?.l[i];
+    this.lista = null;
+    q?.faz();
+  }
+  fechaLista() { this.lista = null; }
+  // o que dá pra fazer sem sair do lugar: é o botão de agir do celular
+  private aoAlcance() {
+    const w = this.world, m = w.me, l: { d: number; q: { kind: Alvo; id: number | string } }[] = [], junto = (x: number, z: number, r: number, q: { kind: Alvo; id: number | string }) => { const d = Math.hypot(x - m.x, z - m.z); if (d <= r) l.push({ d, q }); };
+    if (m.dead || this.voo.ativo || this.talk || this.corpse) return [];
+    for (const c of w.corpses) if (c.gold || c.items.length || (!c.dono && w.daCouro(c))) junto(c.x, c.z, 4.5, { kind: "corpse", id: c.id });
+    if (w.combatT <= 0) {
+      for (const n of this.npcs.spots()) if (this.mesmaCasa(n) && n.andar === this.casas.andar) junto(n.x, n.z, 3.2, { kind: "npc", id: n.id });
+      if (this.pedra.perto) junto(this.pedra.perto.x, this.pedra.perto.z, 3.5, { kind: "pedra", id: this.pedra.perto.id });
+      if (!this.casas.dentro) for (const q of w.jaz.pontos) junto(q.x, q.z, 3.2, { kind: "ponto", id: q.id });
+    }
+    return l.sort((a, b) => a.d - b.d).flatMap((q) => this.opcoes(q.q));
+  }
+  agir(x: number, y: number) {
+    const l = this.aoAlcance();
+    if (l.length > 1) this.abreLista(x, y, l);
+    else l[0]?.faz();
+  }
+  /** Botão de atacar do celular: bate no mais perto; com alvo, troca pro seguinte. */
+  ataca() { this.world.nextTarget(); }
+  // ---- o direcional do celular, e a habilidade mirada com o dedo: segurar e arrastar escolhe o lugar, soltar dispara
+  private ana: [number, number] = [0, 0];
+  direcional(x: number, z: number) {
+    if (Math.hypot(x, z) < 0.28) return void (this.ana = [0, 0]);
+    const a = Math.round(Math.atan2(z, x) / (Math.PI / 4)) * (Math.PI / 4);
+    this.ana = [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
+    this.lista = null;
+  }
+  private dedo: [number, number] | null = null;
+  seguraHab(i: number): boolean {
+    const ref = this.ch.d.bar[i], id = ref?.slice(2) ?? "", s = ref?.[0] === "s" ? SKILL[id] : null, W = this.world;
+    this.dedo = null;
+    if (!s || !tipoMira(s) || W.me.dead || this.voo.ativo || !this.ch.skillLv(id) || W.wait(id) > 0.6 || this.ch.d.mp < skillMp(s, this.ch.skillLv(id))) return false;
+    this.mirando = { id, tecla: "dedo" };
+    return true;
+  }
+  arrastaHab(x: number, z: number) { this.dedo = Math.hypot(x, z) < 0.18 ? null : [x, z]; }
+  soltaHab(vale: boolean) {
+    const q = this.mirando;
+    if (!q || q.tecla !== "dedo") return;
+    if (!vale) this.mirando = null;
+    else if (this.dedo) this.solta();
+    else (this.mirando = null), this.world.cast(q.id, this.semCursor(q.id));
+    this.dedo = null;
+  }
+  private click(px: number, py: number, toque = false) {
     if (this.voo.ativo) return;
     if (this.world.me.dead) return;
-    const { hit, tile, andar } = this.pick(px, py), w = this.world;
+    if (this.lista) return void (this.lista = null);
+    const { hit, tile, andar, todos } = this.pick(px, py, toque ? 1.35 : 1), w = this.world;
+    if (hit && hit.kind !== "mob") {
+      const l = todos.filter((q) => q.kind !== "mob").sort((a, b) => a.d - b.d).flatMap((q) => this.opcoes(q)).filter((q, i, t) => t.findIndex((k) => k.nome === q.nome && k.sub === q.sub) === i).slice(0, 7);
+      if (l.length > 1) return this.abreLista(px, py, l);
+    }
     if (hit?.kind === "mob") return w.attack(w.mobs.find((m) => m.id === hit.id) ?? null);
     if (hit?.kind === "corpse") {
       const c = w.corpses.find((c) => c.id === hit.id)!;
@@ -1703,6 +1808,7 @@ export class Game {
     let z = +on("KeyS", "ArrowDown", "Numpad2", "Numpad1", "Numpad3") - +on("KeyW", "ArrowUp", "Numpad8", "Numpad7", "Numpad9");
     if (on("KeyQ")) (x = -1), (z = -1);
     if (on("KeyE")) (x = 1), (z = -1);
+    if (!x && !z) [x, z] = this.ana;
     const w = this.world;
     if (x || z || w.me.dir[0] || w.me.dir[1]) w.setDir(x, z);
   }
@@ -1760,6 +1866,7 @@ export class Game {
       }
       else if (ev.type === "invFull") this.warn(`Mochila cheia: não coube ${ev.name}.`);
     }
+    if (this.lista && cheb(W.me.x, W.me.z, ...this.lista.de) > 1) this.lista = null;
     if (this.corpse && (!W.corpses.includes(this.corpse) || cheb(this.corpse.x, this.corpse.z, W.me.x, W.me.z) > 2 || (!this.corpse.gold && !this.corpse.items.length))) this.corpse = null;
     if (this.talk) {
       const n = this.npcs.spots().find((q) => q.id === this.talk!.id);
@@ -2103,7 +2210,7 @@ export class Game {
     this.ossos?.update(this.camera);
     this.pr.render(this.scene, this.camera);
 
-    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto);
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto, this.social.visao.guilda);
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
   }
   // Ultra: diz ao cinema que horas são, onde há fogo e se há água na tela
@@ -2220,6 +2327,8 @@ export class Game {
       }), ...this.social.outros.map((o) => ({ x: o.x, z: o.z, k: (o.grupo ? "grupo" : "outro") as "grupo" }))],
       target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.noAlvo(W.target), elem: W.target.elem ?? null, em: this.batendo(W.target) },
       toasts: [...this.toasts],
+      lista: this.lista && { x: this.lista.x, y: this.lista.y, itens: this.lista.l.map(({ of, icone, nome, sub }) => ({ of, icone, nome, sub })) },
+      perto: this.toque ? ((l) => l[0] ? { of: l[0].of, icone: l[0].icone, nome: l.length > 1 ? "Escolher" : l[0].nome, sub: l[0].sub, n: l.length } : null)(this.aoAlcance()) : null,
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id]).map((q) => {

@@ -1,3 +1,4 @@
+import { naRua, varreLuzes } from "./ruas";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import { logGeo, mushroomGeo, rng, stumpGeo, tom } from "./props";
@@ -34,8 +35,9 @@ export function* buildEstrada(scene: THREE.Object3D): Generator<void, WorldBuild
   leafMat.alphaTest = 0.45;
   leafMat.alphaToCoverage = true;
   const site: Site = {
-    g, mat, leaf: leafMat, shade, bare, glow: [], mist: [], lamps, smokes,
+    g, mat, leaf: leafMat, shade: (x, z, r, k) => { if (r > 1.5 || !naRua(x, z)) shade(x, z, r, k); }, bare, glow: [], mist: [], lamps, smokes,
     block(x, z, r) {
+      if (r <= 0.5 && naRua(x, z)) return; // miudeza de rua: se ficou alguma coisa ali, solidTiles acha
       block(x, z, r);
       if (r >= 0.95) solids.push({ x, z, r });
     },
@@ -56,6 +58,7 @@ export function* buildEstrada(scene: THREE.Object3D): Generator<void, WorldBuild
   fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
   yield;
   // tudo que é sólido no desenho vira parede; o caminho em si fica sempre livre onde não foi marcado à mão
+  varreLuzes(lamps, torches);
   for (const [x, z] of solidTiles(g)) if (!passagem(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
   entrega(g);
   yield;

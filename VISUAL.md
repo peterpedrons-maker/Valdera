@@ -358,7 +358,25 @@ Classe e Aparência), nome e "Entrar no mundo" embaixo. Na aba Aparência a câm
 - Vermelho-vinho com texto creme = ação principal; uma só por janela.
 - Toda coisa clicável tem dica com o mouse; item mostra ▲/▼ comparado com o que está vestido.
 - Esc desfaz de fora pra dentro: cartão, conversa/saque, janela da frente, alvo e, por fim, opções.
-- Celular: uma janela por vez, presa embaixo; golpes e botões na altura do polegar.
+- Celular: seção "Celular", logo abaixo.
+
+### Celular (`src/ui/Toque.tsx`, fim do `src/index.css`)
+- **Polegar esquerdo anda**: o direcional nasce debaixo do dedo, em qualquer ponto do canto. Tocar no chão também anda.
+- **Polegar direito luta**: Atacar no canto (bate no mais perto; com alvo, troca), quatro habilidades coladas nele e seis no arco de fora. O botão com número troca de fileira.
+- **Habilidade de lugar**: um toque usa no alvo; segurar e arrastar mira com o dedo, e soltar dispara.
+- **Botão de agir**: aparece sozinho quando há morador, sacolinha, couro, pedra ou recurso ao alcance. Com mais de um, abre a lista.
+- **O resto fica recolhido**: menu e tela cheia num botão, mochila e conversa ao lado; três últimas falas e só a primeira missão na tela.
+- **Janela aberta é a tela**: direcional e botões somem até fechar. Dois dedos no mapa aproximam a câmera.
+- Botão nunca menor que 40 px. Todo canto respeita o recorte da tela (`safe-area-inset`).
+
+### Várias coisas no mesmo lugar
+- Clicou onde há mais de uma coisa (sacolinhas, corpo pra esfolar, morador, jogador): abre **"O que você quer?"** ao lado do clique. Inimigo vivo vem sempre primeiro, sem lista. Regra em `opcoes` e `abreLista` (`Game.ts`).
+
+### Placa em cima da cabeça
+- Nome, e embaixo o brasão com o nome da guilda, em serifa dourada (`poeGuilda`, `overlay.ts`). O desenho do brasão é um só: `src/game/brasao.ts`.
+
+### Rua livre (`src/game/ruas.ts`)
+- Entre as casas de cidade e vilarejo **nada solto fica no chão**: poste, vaso, barril, caixa, banco. `add` já deixa de fora o que é pequeno e nasce de pé na rua, com a sombra e a luz dele. Não ponha cerca nem muro fechando beco. Mudou, rode `node tools/chao.mjs`.
 
 ## 12. Golpes do jogador: gesto, efeito e som
 

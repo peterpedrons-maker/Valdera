@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from "react";
+import type { Game, Hud } from "@/game/Game";
+import { sfx } from "@/game/audio";
+import { BAR } from "@/sim/character";
+import { iconOf } from "@/sim/data/items";
+import { SKILL } from "@/sim/data/skills";
+import { Icon, hideTip } from "./kit";
+import { MENU, type P } from "./Hud";
+import type { WinId } from "./Windows";
+
+// O CELULAR (VISUAL.md, "Celular"): direcional no polegar esquerdo; no direito, atacar no canto e as habilidades em arco em volta dele.
+// Tudo que não é da luta fica recolhido: o menu num botão, a conversa em três linhas, a missão em uma.
+
+// ------------------------------------------------------------------ direcional
+export function Direcional({ game }: { game: Game }) {
+  const [dedo, setDedo] = useState<{ id: number; x: number; y: number; dx: number; dy: number } | null>(null), casa = useRef<HTMLDivElement>(null), R = 46;
+  useEffect(() => () => game.direcional(0, 0), [game]);
+  const desce = (e: PE) => {
+    e.preventDefault(), e.currentTarget.setPointerCapture(e.pointerId);
+    const r = casa.current!.getBoundingClientRect();
+    // o centro nasce debaixo do dedo, sem sair do lugar dele: ninguém precisa olhar pra acertar
+    setDedo({ id: e.pointerId, x: Math.max(62, Math.min(r.width - 40, e.clientX - r.left)), y: Math.max(40, Math.min(r.height - 62, e.clientY - r.top)), dx: 0, dy: 0 });
+  };
+  const move = (e: PE) => {
+    if (!dedo || e.pointerId !== dedo.id) return;
+    const r = casa.current!.getBoundingClientRect(), x = e.clientX - r.left - dedo.x, y = e.clientY - r.top - dedo.y, k = Math.max(1, Math.hypot(x, y) / R);
+    setDedo({ ...dedo, dx: x / k, dy: y / k }), game.direcional(x / R, y / R);
+  };
+  const solta = (e: PE) => { if (dedo && e.pointerId === dedo.id) setDedo(null), game.direcional(0, 0); };
+  return (
+    <div ref={casa} className={`direcional${dedo ? " on" : ""}`} onPointerDown={desce} onPointerMove={move} onPointerUp={solta} onPointerCancel={solta} onLostPointerCapture={solta} aria-label="Direcional: arraste pra andar">
+      <span style={dedo ? { left: dedo.x, top: dedo.y } : undefined}><i style={{ transform: `translate(${dedo?.dx ?? 0}px, ${dedo?.dy ?? 0}px)` }} /></span>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ botões da luta
+// onde fica cada um, contado do botão de atacar: 4 perto e 6 no arco de fora
+const LUGAR = [...[180, 150, 120, 90].map((a) => [a, 87]), ...[183, 164, 145, 125, 106, 87].map((a) => [a, 143])].map(([a, r]) => [Math.cos((a * Math.PI) / 180) * r, Math.sin((a * Math.PI) / 180) * r]);
+export function Acoes({ game, hud, placing, place }: P & { placing: string | null; place: (i: number) => void }) {
+  const [fila, setFila] = useState(0), mira = useRef<{ id: number; x: number; y: number } | null>(null);
+  const botao = (k: number) => {
+    const i = fila * BAR + k, q = hud.bar[i], st = { "--x": `${LUGAR[k][0]}px`, "--y": `${-LUGAR[k][1]}px` } as CSSProperties, cls = `tq${k < 4 ? " perto" : ""}${placing ? " put" : ""}`;
+    if (!q) return <button key={k} style={st} className={`${cls} vazio`} aria-label={`Atalho ${k + 1}, vazio`} onClick={placing ? () => place(i) : undefined} />;
+    const s = q.kind === "s" ? SKILL[q.id] : null, acaba = s?.exec && hud.target && hud.target.hp > 0 && hud.target.hp <= hud.target.hpMax * s.exec && !q.cd;
+    const desce = (e: PE) => {
+      if (placing) return;
+      e.preventDefault(), hideTip();
+      if (game.seguraHab(i)) e.currentTarget.setPointerCapture(e.pointerId), (mira.current = { id: e.pointerId, x: e.clientX, y: e.clientY });
+      else game.hotkey(i);
+    };
+    const move = (e: PE) => { const m = mira.current; if (m?.id === e.pointerId) game.arrastaHab((e.clientX - m.x) / 70, (e.clientY - m.y) / 70); };
+    const sobe = (vale: boolean) => (e: PE) => { if (mira.current?.id === e.pointerId) (mira.current = null), game.soltaHab(vale); };
+    return (
+      <button key={k} style={st} className={`${cls}${hud.mp < q.mp ? " nomp" : ""}${s || q.n ? "" : " none"}${acaba ? " acaba" : ""}`} aria-label={s ? q.name : `${q.name}: ${q.n}`} onPointerDown={desce} onPointerMove={move} onPointerUp={sobe(true)} onPointerCancel={sobe(false)} onClick={placing ? () => place(i) : undefined}>
+        <Icon of={s ? "golpes" : "itens"} id={s ? q.id : iconOf(q.id)} />
+        {s && q.cd > 0 && <u style={{ background: `conic-gradient(#0000 ${(1 - Math.min(1, q.cd / q.max)) * 360}deg, #0a0604d0 0)` }} />}
+        {s && q.cd > 0 && q.max > 1 && <strong>{q.cd < 1 ? q.cd.toFixed(1).replace(".", ",") : q.cd > 99 ? `${Math.ceil(q.cd / 60)}m` : Math.ceil(q.cd)}</strong>}
+        {!s && <b>{q.n}</b>}
+      </button>
+    );
+  };
+  const arma = game.ch.d.equip.weapon?.tpl, p = hud.perto;
+  return (
+    <div className="acoes-toque">
+      <button className={`tq ataque${hud.target ? " em" : ""}`} aria-label={hud.target ? "Trocar de alvo" : "Atacar o mais perto"} onPointerDown={(e) => (e.preventDefault(), game.ataca())}>
+        {arma ? <Icon of="itens" id={iconOf(arma)} /> : <Icon of="menu" id="batalha" />}
+        <em>{hud.target ? "Trocar" : "Atacar"}</em>
+      </button>
+      {Array.from({ length: BAR }, (_, k) => botao(k))}
+      <button className="tq fila" aria-label={`Trocar os atalhos, mostrando a fileira ${fila + 1}`} onClick={() => (sfx.click(), setFila(1 - fila))}><b>{fila + 1}</b><i /></button>
+      {p && !placing && (
+        <button className="tq agir" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); game.agir(r.left, r.top); }}>
+          <Icon of={p.of} id={p.icone} /><span>{p.nome}</span>{p.n > 1 && <b>{p.n}</b>}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ menu recolhido
+const NO_BOLSO: WinId[] = ["mochila", "conversa"]; // os dois que se abre toda hora ficam de fora do menu
+export function MenuToque({ hud, abre }: { hud: Hud; abre: (w: WinId) => void }) {
+  const [on, setOn] = useState(false), [cheia, setCheia] = useState(!!document.fullscreenElement);
+  useEffect(() => { const f = () => setCheia(!!document.fullscreenElement); document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
+  const falta: Partial<Record<WinId, number | string>> = { personagem: hud.points, habilidades: hud.choose ? "!" : hud.sp, missoes: hud.quests.some((q) => q.ready) ? "!" : 0 }, avisa = Object.values(falta).some(Boolean);
+  const vai = (w: WinId) => (sfx.click(), setOn(false), abre(w));
+  const tela = () => {
+    setOn(false);
+    if (document.fullscreenElement) return void document.exitFullscreen();
+    document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.("landscape").catch(() => {})).catch(() => {});
+  };
+  return (
+    <>
+      <nav className="bolso" aria-label="Janelas">
+        <button className={on ? "on" : ""} aria-expanded={on} aria-label="Menu" onClick={() => (sfx.click(), setOn(!on))}><i className="tracos" />{avisa && <b>!</b>}</button>
+        {NO_BOLSO.map((w) => <button key={w} aria-label={MENU.find((q) => q[0] === w)![2]} onClick={() => vai(w)}><Icon of="menu" id={w} /></button>)}
+      </nav>
+      {on && (
+        <div className="gaveta" onClick={() => setOn(false)}>
+          <div className="leather" role="menu" onClick={(e) => e.stopPropagation()}>
+            {MENU.map(([w, ic, nome]) => <button key={w} role="menuitem" onClick={() => vai(w)}><Icon of="menu" id={ic} /><span>{nome}</span>{!!falta[w] && <b>{falta[w]}</b>}</button>)}
+            {!!document.documentElement.requestFullscreen && <button role="menuitem" onClick={tela}><i className={`cheia${cheia ? " sai" : ""}`} /><span>{cheia ? "Sair da tela cheia" : "Tela cheia"}</span></button>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ as últimas falas, por cima do mapa
+export function FalasToque({ hud, abre }: { hud: Hud; abre: () => void }) {
+  const l = hud.log.filter((q) => q.ch !== "combate").slice(-3);
+  if (!l.length) return null;
+  return <button className="falas" aria-label="Abrir a conversa" onClick={abre}>{l.map((q) => <span key={q.id} style={{ color: q.color }}>{q.text}</span>)}</button>;
+}
+
+// ------------------------------------------------------------------ várias coisas no mesmo lugar (computador e celular)
+export function Escolhe({ game, hud }: P) {
+  const q = hud.lista, ref = useRef<HTMLDivElement>(null), [em, setEm] = useState<[number, number] | null>(null), chave = q && `${q.x},${q.y},${q.itens.length}`;
+  useEffect(() => {
+    if (!q || !ref.current) return setEm(null);
+    const { offsetWidth: w, offsetHeight: h } = ref.current;
+    setEm([Math.max(8, Math.min(innerWidth - w - 8, q.x - w / 2)), Math.max(8, Math.min(innerHeight - h - 8, q.y - h - 14 > 8 ? q.y - h - 14 : q.y + 18))]);
+  }, [chave]);
+  if (!q) return null;
+  return (
+    <div ref={ref} className="escolhe" role="menu" aria-label="O que você quer?" style={em ? { left: em[0], top: em[1] } : { visibility: "hidden" }}>
+      <h4>O que você quer?</h4>
+      {q.itens.map((o, i) => (
+        <button key={i} role="menuitem" onClick={() => (sfx.click(), game.escolheDaLista(i))}>
+          <Icon of={o.of} id={o.icone} /><span><b>{o.nome}</b>{o.sub && <small>{o.sub}</small>}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

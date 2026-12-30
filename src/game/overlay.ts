@@ -1,4 +1,6 @@
 import { COR_ELEMENTO, DESENHO, type Elemento } from "../sim/data/mecanicas";
+import type { Brasao } from "@/sim/social/tipos";
+import { brasaoUrl } from "./brasao";
 import * as THREE from "three";
 import { terrainH } from "../sim/terrain";
 import { headAt } from "./stance";
@@ -22,6 +24,16 @@ interface Tag {
 
 // Textos em DOM por cima do canvas: números de dano, barras de vida com nome e nível dos
 // monstros e etiquetas dos itens no chão.
+// a guilda em cima da cabeça: o brasão e o nome dela, em letra e cor próprias
+export type PlacaGuilda = { nome: string; brasao: Brasao } | null;
+const chaveG = (g: PlacaGuilda) => (g ? g.nome + brasaoUrl(g.brasao).length + Object.values(g.brasao).join() : "");
+function poeGuilda(el: HTMLElement, g: PlacaGuilda) {
+  if (!g) return el.replaceChildren();
+  const im = new Image(), t = document.createElement("span");
+  (im.src = brasaoUrl(g.brasao)), (im.alt = ""), (t.textContent = g.nome);
+  el.replaceChildren(im, t);
+}
+
 export class Overlay {
   root: HTMLDivElement;
   private nums: Num[] = [];
@@ -144,7 +156,7 @@ export class Overlay {
 
   // outro jogador: nome, guilda, vida, o que ele diz e a placa da barraca
   private gente = new Map<string, { el: HTMLDivElement; pos: THREE.Vector3; chave: string; hp: HTMLElement; vis: boolean }>();
-  pessoa(id: string, p: THREE.Vector3, top: number, vis: boolean, q: { nome: string; guilda: string; fala: string; banca: string; hp: number; tom: string }) {
+  pessoa(id: string, p: THREE.Vector3, top: number, vis: boolean, q: { nome: string; guilda: PlacaGuilda; fala: string; banca: string; hp: number; tom: string }) {
     let g = this.gente.get(id);
     if (!g) {
       const el = document.createElement("div");
@@ -154,10 +166,10 @@ export class Overlay {
     }
     const [hy, hz] = headAt(p.z, top);
     g.pos.set(p.x, hy + p.y, hz);
-    const k = [q.nome, q.guilda, q.fala, q.banca, q.tom].join("|");
+    const k = [q.nome, chaveG(q.guilda), q.fala, q.banca, q.tom].join("|");
     if (g.chave !== k) {
       const f = (s: string, t: string) => (g!.el.querySelector(s)!.textContent = t);
-      (g.chave = k), (g.el.className = `outro-tag ${q.tom}`), f("p", q.fala), f("b", q.banca), f("span", q.nome), f("em", q.guilda && `<${q.guilda}>`);
+      (g.chave = k), (g.el.className = `outro-tag ${q.tom}`), f("p", q.fala), f("b", q.banca), f("span", q.nome), poeGuilda(g.el.querySelector("em")!, q.guilda);
     }
     g.hp.style.width = `${q.hp * 100}%`;
     if (g.vis !== vis) (g.vis = vis), (g.el.style.display = vis ? "" : "none");
@@ -168,12 +180,13 @@ export class Overlay {
   }
 
   // nome, vida e mana do jogador, com a fala por cima
+  private minha = "";
   private me: { el: HTMLDivElement; hp: HTMLElement; mp: HTMLElement; say: HTMLElement; name: HTMLElement; pos: THREE.Vector3 } | null = null;
-  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false) {
+  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false, guilda: PlacaGuilda = null) {
     if (!this.me) {
       const el = document.createElement("div");
       el.className = "me-tag";
-      el.innerHTML = '<p></p><span></span><i><u class="h"></u></i><i><u class="m"></u></i>';
+      el.innerHTML = '<p></p><span></span><em></em><i><u class="h"></u></i><i><u class="m"></u></i>';
       this.root.appendChild(el);
       this.me = { el, say: el.querySelector("p")!, name: el.querySelector("span")!, hp: el.querySelector(".h")!, mp: el.querySelector(".m")!, pos: new THREE.Vector3() };
     }
@@ -182,6 +195,7 @@ export class Overlay {
     const [hy, hz] = headAt(p.z, top);
     m.pos.set(p.x, hy + p.y, hz);
     if (m.name.textContent !== name) m.name.textContent = name;
+    if (this.minha !== chaveG(guilda)) (this.minha = chaveG(guilda)), poeGuilda(m.el.querySelector("em")!, guilda);
     if (m.say.textContent !== say) m.say.textContent = say;
     m.hp.style.width = `${hp * 100}%`;
     m.hp.style.background = m.name.style.color = hp > 0.6 ? "#3fdc4a" : hp > 0.3 ? "#f0c832" : "#ff4a2e";

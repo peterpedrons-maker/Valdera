@@ -213,7 +213,7 @@ export class Espelho extends TileWorld {
     if (w !== this.me) return false;
     if (this.st.confuse) return false; // tonto: quem escolhe pra onde o pé vai é o servidor
     const ok = super.step(w, dx, dz, speed);
-    if (ok) this.fio.pisa(this.epoca, [[w.x, w.z]]);
+    if (ok) this.fio.pisa(this.epoca, [[w.x, w.z]]), this.chan && ((this.chanS = null), (this.chan = null)); // andou: já levanta aqui, sem esperar o servidor
     return ok;
   }
 

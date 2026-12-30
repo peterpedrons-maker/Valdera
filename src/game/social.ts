@@ -188,7 +188,7 @@ export class Social {
       if (!o) continue;
       o.h.rig.group.visible = ve && o.h.ready;
       if (ve) o.update(dt, b);
-      this.g.overlay.pessoa(b.id, o.pos, 1.86 * HERO_SCALE + o.alto, ve && o.h.ready, { nome: b.nome, guilda: this.C.guildaDe(b.id)?.nome ?? "", fala: b.fala, banca: this.C.bancas.has(b.id) ? this.placa(b.id) : "", hp: b.vida, tom: grupo?.some((m) => m.id === b.id) ? "grupo" : this.alvo === b.id ? "alvo" : "" });
+      this.g.overlay.pessoa(b.id, o.pos, 1.86 * HERO_SCALE + o.alto, ve && o.h.ready, { nome: b.nome, guilda: this.C.guildaDe(b.id) ?? null, fala: b.fala, banca: this.C.bancas.has(b.id) ? this.placa(b.id) : "", hp: b.vida, tom: grupo?.some((m) => m.id === b.id) ? "grupo" : this.alvo === b.id ? "alvo" : "" });
     }
     // saiu do mundo ou da vista do servidor: o corpo vai embora junto
     for (const [id, o] of this.vistos) if (!ha.has(id)) o.dispose(), this.vistos.delete(id), this.g.overlay.tiraPessoa(id), this.alvo === id && this.escolhe(null);
@@ -211,6 +211,7 @@ export class Social {
     if (o?.h.rig.group.visible) o.palco?.faz(e.e);
   }
   private placa(id: string) { return this.rede ? this.rede.gente.get(id)?.banca ?? "" : this.casa.bancas.get(id)?.nome ?? ""; }
+  quem(id: string): Corpo | null { return this.gente.find((q) => q.id === id) ?? null; }
   // onde está o corpo de alguém, se está desenhado
   corpo(id: string): THREE.Vector3 | null {
     const o = this.vistos.get(id);

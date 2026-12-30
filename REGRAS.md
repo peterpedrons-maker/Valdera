@@ -239,7 +239,8 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 **Quem escolhe o lugar é o jogador.** Habilidade de área, de salto e de corrida não precisa de alvo marcado: cai (ou leva você) onde o mouse aponta.
 
 - **Na tecla**: segurar mostra no chão o alcance e o lugar exato, na cor da habilidade; soltar usa ali. Um toque rápido já sai no cursor.
-- **Clicando na barra, ou no celular**: o próximo toque no chão escolhe. Tocar de novo na habilidade usa no alvo marcado. Esc ou botão direito desiste.
+- **No celular**: tocar usa no alvo; segurar o botão e arrastar mira com o dedo.
+- **Clicando na barra**: o próximo clique no chão escolhe. Tocar de novo na habilidade usa no alvo marcado. Esc ou botão direito desiste.
 - Passou do alcance, vale o ponto mais longe naquela direção. Parede segura. A mira nunca é vermelha: vermelho é do inimigo.
 - **Investida e Avanço de Escudo**: apontados pra um inimigo, batem nele. Apontados pro chão vazio, só correm, pra qualquer lado: não causam dano e não prendem você na luta.
 - Habilidade nova de área (`blast`, `ground` com alcance), salto (`leap`), corrida (`rush`) ou sumiço curto (`blink`) já nasce com mira: `tipoMira` em `tiles.ts`.

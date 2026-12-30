@@ -3,6 +3,7 @@ import { andarDe, casaEm, type Andar } from "../src/sim/data/casas";
 import { LIDER_A_CADA, RENDA } from "../src/sim/data/spots";
 import { REGIOES } from "../src/sim/data/oficios";
 import type { PontoVisto } from "../src/sim/coleta";
+import { SKILL } from "../src/sim/data/skills";
 import { FLOORS, floorAt, PORTALS } from "../src/sim/data/caves";
 import { QUESTS } from "../src/sim/data/people";
 import { ZONAS, acorda } from "../src/sim/data/lugares";
@@ -92,6 +93,7 @@ export class Luta {
     if (W.st.stun || W.st.root) return this.volta(J);
     // no jogo da pessoa o monstro aparece um instante atrasado: se ele acabou de entrar no quadrado, ninguém é puxado de volta por isso
     if (!W.step(m, dx, dz, W.vel)) { const o = W.mobAt(q[0], q[1]); const parede = W.map.blocked(...q); if (parede) this.nota(J.id, "parede"); if (!o || o.t >= 1 || parede) return this.volta(J); W.levantaPe(m), (m.fx = m.x), (m.fz = m.z), (m.x = q[0]), (m.z = q[1]), W.poePe(m), (m.t = 0), (m.dur = (dx && dz ? 1.35 : 1) / W.vel), (m.facing = Math.atan2(dx, dz)); }
+    if (W.chan) W.stopChan(); // andou: levanta, larga a ferramenta, desiste do Retorno
     J.onde = [m.x, m.z];
     const c = casaEm(m.x, m.z);
     J.andar = c ? andarDe(c, m.x, m.z, J.andar) : 0;
@@ -112,7 +114,7 @@ export class Luta {
     const W = J.W, chegando = J.fila.length > 0 || W.me.t < 1; // pegar, colher e subir esperam os pés chegarem
     switch (q.k) {
       case "alvo": { const m = q.id === null ? null : this.mob(q.id); if (q.id !== null && !m) return true; if (W.target !== m) W.target = m && m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, W.me.x, W.me.z) <= VISTA ? m : null; return true; }
-      case "cast": W.cast(q.id, q.x === undefined || q.z === undefined ? undefined : [Math.round(q.x), Math.round(q.z)]); return true;
+      case "cast": if (chegando && SKILL[q.id]?.kind === "channel") return false; W.cast(q.id, q.x === undefined || q.z === undefined ? undefined : [Math.round(q.x), Math.round(q.z)]); return true;
       case "para": W.stopChan(); return true;
       case "pocao": W.potion(q.id); return true;
       case "monta": if (chegando) return false; if (!W.montado) W.monta(); return true;

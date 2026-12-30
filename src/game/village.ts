@@ -1,3 +1,4 @@
+import { ruaLivre } from "./ruas";
 import { valeMarcos } from "./vale-marcos";
 import * as THREE from "three";
 import { DETAIL } from "./detail";
@@ -67,9 +68,11 @@ export function compacta(g: Geo): Geo {
   return g;
 }
 export const add = (S: Site, parts: Geo[], x = 0, z = 0, ry = 0, mat = S.mat) => {
-  const m = new THREE.Mesh(compacta(merge(parts)), mat);
+  S.g.updateWorldMatrix(true, false);
+  const l = ruaLivre(parts, new THREE.Matrix4().makeRotationY(ry).setPosition(x, -0.05, z).premultiply(S.g.matrixWorld), mat === S.leaf), m = new THREE.Mesh(l.length ? compacta(merge(l)) : new THREE.BufferGeometry(), mat);
   m.position.set(x, -0.05, z);
   m.rotation.y = ry;
+  if (!l.length) return m; // era só coisa solta no meio da rua
   m.castShadow = m.receiveShadow = true;
   S.g.add(m);
   return m;
@@ -90,25 +93,6 @@ export function desloca(S: Site, dx: number, dz: number): Site {
 export const at = (x: number, z: number, ry: number, lx: number, lz: number): [number, number] => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)];
 
 // ------------------------------------------------------------------ miudezas de quintal (as casas em que se entra ficam em casas.ts)
-// canteiro de flores com borda de pedra encostado na parede
-function bed(S: Site, x: number, z: number, w: number, seed: number) {
-  const p: Geo[] = [], f: Geo[] = [], r = rng(seed * 31);
-  p.push(pc(box(w, 0.18, 0.7, 0.05), "#5e432e", [0, 0.08, 0], { surf: SURF.terra }));
-  for (let i = 0; i <= w / 0.36; i++) p.push(pc(box(0.33, 0.24, 0.2, 0.06), C.stone, [-w / 2 + i * 0.36, 0.1, 0.4], { surf: SURF.pedra, top: C.stoneT, seed: seed + i, r: [0, (r() - 0.5) * 0.3, 0] }));
-  for (let i = 0; i < w * 2.4; i++) f.push(placed(standing([CELL.daisy, CELL.poppy, CELL.lavender, CELL.mixed][(seed + (i % 3 ? 0 : 1)) % 4], 0.62, 0.55 + r() * 0.2, 2, "#d8d8d0", "#ffffff", i + seed), [-w / 2 + 0.2 + r() * (w - 0.4), 0.12, (r() - 0.5) * 0.4], 1, r() * 6));
-  add(S, p, x, z);
-  add(S, f, x, z, 0, S.leaf).castShadow = false;
-  for (let i = -w / 2 + 0.4; i < w / 2; i += 0.9) S.block(Math.round(x + i), Math.round(z), 0.4);
-}
-// cerca de ripas (quintal)
-function pickets(S: Site, x0: number, x1: number, z: number, seed: number) {
-  const p: Geo[] = [];
-  for (let x = x0; x <= x1; x += 0.3) p.push(pc(box(0.17, 0.78 + ((Math.round(x * 10) * 7) % 5) * 0.015, 0.05), "#b9a88c", [x, 0.42, z], { top: "#d8cab0", seed: Math.round(x * 10) + seed }));
-  for (const y of [0.28, 0.62]) p.push(pc(box(x1 - x0 + 0.2, 0.08, 0.05), "#a08e72", [(x0 + x1) / 2, y, z - 0.05], { top: "#bfae92" }));
-  add(S, p);
-  for (let x = Math.ceil(x0); x <= x1; x++) S.block(x, Math.round(z), 0.4);
-}
-
 // ------------------------------------------------------------------ Tresvias
 const MURO = WALL_Z - CIDADE_Z; // a cidade é desenhada em medidas locais (buildVillage põe no lugar)
 function town(S: Site) {
@@ -143,14 +127,6 @@ function town(S: Site) {
   }
   fountain(S, FOUNTAIN[0], FOUNTAIN[1] - CIDADE_Z);
   yards(S);
-  bed(S, -32.4, 144, 2.4, 1);
-  bed(S, -19.6, 144, 2.4, 2);
-  bed(S, -24.4, 156, 2.4, 3);
-  bed(S, -15.6, 156, 2.4, 4);
-  bed(S, -47, 144, 2.4, 5);
-  bed(S, 45.4, 144, 2.0, 1);
-  pickets(S, -29.4, -26.6, 154, 1);
-  pickets(S, 27.6, 31.4, 154, 2);
   const p: Geo[] = [];
   const near = (q: Geo, x: number, z: number, ry = 0, r = 0.4) => {
     p.push(placed(q, [x, 0, z], 1, ry));
@@ -214,11 +190,6 @@ export function lowWall(p: Geo[], S: Site, pts: [number, number][], seed: number
 // quintais e miudezas da vila: muros, varal, horta, bancos, lampiões e carrinho de mão
 function yards(S: Site) {
   const p: Geo[] = [], lv: Geo[] = [], r = rng(77);
-  lowWall(p, S, [[-42, 155], [-42, 147], [-41, 147]], 1);
-  lowWall(p, S, [[-52, 144], [-52, 134], [-50, 134]], 5);
-  lowWall(p, S, [[46, 155], [46, 147], [45, 147]], 9);
-  lowWall(p, S, [[53, 144], [53, 134], [50, 134]], 13);
-  lowWall(p, S, [[24, 127], [24, 118]], 17);
   // hortas: canteiro de tábua com verdura
   for (const [x, z, k] of [[-46, 132, 0], [-42, 132, 1], [50, 137, 2], [50, 140, 3]] as const) {
     p.push(pc(box(2.6, 0.24, 1.0, 0.04), "#5e432e", [x, 0.08, z], { surf: SURF.terra, top: "#73553a" }));
@@ -327,24 +298,6 @@ function market(S: Site) {
   for (const [dx, dy, c] of [[-0.5, 1.7, "#f4ecd4"], [0.05, 1.55, "#ecdcb4"], [0.52, 1.75, "#f4ecd4"], [-0.35, 1.28, "#ecdcb4"], [0.45, 1.25, "#f0c8a0"]] as const) bd(box(0.36, 0.42, 0.02), c, [dx, dy, 0.06]);
   S.block(5.4, 139.4, 0.4);
   S.block(6.6, 139.2, 0.4);
-  // varal de bandeirolas entre as barracas, por cima da estrada
-  const line = (a: V3, b: V3, n: number) => {
-    const cs = ["#b23a40", "#efe2c6", "#d9a648"]; // as cores da cidade, e só
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n, sag = Math.sin(t * Math.PI) * 0.9;
-      const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - sag, z = a[2] + (b[2] - a[2]) * t;
-      const ry = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
-      p.push(piece(new THREE.ConeGeometry(0.2, 0.42, 3), cs[i % 3], { p: [x, y - 0.22, z], r: [Math.PI, ry, 0], s: [1, 1, 0.12], tex: DETAIL.cloth }));
-      p.push(piece(box(Math.hypot(b[0] - a[0], b[2] - a[2]) / n + 0.05, 0.018, 0.018), "#8a6a4a", { p: [x, y, z], r: [0, ry, Math.cos(t * Math.PI) * -0.25] }));
-    }
-  };
-  const poles: V3[] = [[-6.6, 5.2, 147.5], [7.0, 5.2, 148.5], [-7.8, 5.2, 139.5], [8.6, 5.2, 140.5]];
-  for (const q of poles) {
-    p.push(piece(cyl(0.08, 0.11, 5.3, 7), W2, { p: [q[0], 2.65, q[2]], top: W1 }), smooth(ball(0.14), "#f0c84a", [q[0], 5.35, q[2]]));
-    S.block(q[0], q[2], 0.22);
-  }
-  line(poles[0], poles[1], 17);
-  line(poles[2], poles[3], 19);
   // carroça com toldo parada
   const wag = carroca(true);
   add(S, wag, -11.6, 134.0, 0.5);

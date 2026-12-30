@@ -1,3 +1,4 @@
+import { naRua, varreLuzes } from "./ruas";
 import * as THREE from "three";
 import { animeMaterial } from "./materials";
 import {
@@ -242,8 +243,9 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const mist: [number, number, number][] = [], lamps: [number, number, number][] = [...ENTRANCE_LAMPS], smokes: [number, number, number][] = [];
   const solids: Obstacle[] = [];
   const site: Site = {
-    g, mat, leaf: leafMat, shade, bare, glow, mist, lamps, smokes,
+    g, mat, leaf: leafMat, shade: (x, z, r, k) => { if (r > 1.5 || !naRua(x, z)) shade(x, z, r, k); }, bare, glow, mist, lamps, smokes,
     block(x, z, r) {
+      if (r <= 0.5 && naRua(x, z)) return; // miudeza de rua: se ficou alguma coisa ali, solidTiles acha
       block(x, z, r);
       if (r >= 0.95) solids.push({ x, z, r });
     },
@@ -278,6 +280,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   const seal = () => {
     const mouth = (x: number, z: number) => CAVE_ENTRANCES.some((e) => Math.abs(x - e.x) < 2 && (z - e.z === 1 || (x === e.x && z === e.z))); // a boca da caverna fica livre
     fechaCasas(casas, solidTiles, (x, z) => block(x, z, 0.45));
+    varreLuzes(lamps, torches);
     for (const [x, z] of solidTiles(g)) if (!mouth(x, z) && !casaEm(x, z) && grid.free(x, z, 0.27)) block(x, z, 0.45);
     entrega(g);
   };
@@ -290,6 +293,7 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     for (const z of [474, 460, 446, 432]) {
       const side = (z - 432) % 28 === 0 ? 1 : -1;
       const x = roadX(z) + side * 2.5;
+      if (naRua(x, z)) continue; // dentro da cidade a rua fica livre
       const ry = side > 0 ? Math.PI : 0;
       g.add(mesh(lamp, mat, x, -0.05, z, ry));
       block(x, z, 0.25);

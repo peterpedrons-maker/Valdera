@@ -186,6 +186,13 @@ try {
     G.m({ t: "quer", q: { k: "cast", id: "montar" } }); for (let i = 0; i < 30 && !W.montado; i++) await dorme(100); assert.equal(W.montado?.id, "monta-baio"); G.m({ t: "quer", q: { k: "cast", id: "montar" } }); for (let i = 0; i < 20 && W.montado; i++) await dorme(100); assert.ok(!W.montado);
     const vao = [...f.open.keys()].map((i) => [f.ox + (i % FS), f.oz + Math.floor(i / FS)]).find(([x, z], i) => f.open[i] === 1 && Math.max(Math.abs(x - f.up[0]), Math.abs(z - f.up[1])) === 4)!; await poe(G, vao[0], vao[1]); assert.equal(floorAt(W.me.x, W.me.z) >= 0, true); assert.equal(W.podeMontar, false); W.combatT = 0; G.m({ t: "quer", q: { k: "monta" } }); await dorme(1600); assert.ok(!W.montado && !W.montando); await poe(G, x0, z0);
   });
+  await ok("Descansar: andar ou atacar levanta na hora", async () => {
+    const W = J(G).W, faz = () => (J(G).W.chan as { id: string } | null)?.id ?? null, [x0, z0] = [W.me.x, W.me.z], senta = async () => { W.combatT = 0; W.target = null; W.gcd = 0; J(G).ch.d.skills.descansar = 1; G.m({ t: "quer", q: { k: "cast", id: "descansar" } }); for (let i = 0; i < 20 && faz() !== "descansar"; i++) await dorme(50); assert.equal(faz(), "descansar"); };
+    await poe(G, ...PEDRAS.find((q) => q.id === "estrada")!.volta); await senta(); const [x, z] = [W.me.x, W.me.z], [a, b] = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => W.free(x + a, z + b))!;
+    G.m({ t: "pisa", e: J(G).epoca, l: [[x + a, z + b]] }); for (let i = 0; i < 20 && faz(); i++) await dorme(50); assert.equal(faz(), null, "andou e continuou sentado"); assert.deepEqual([W.me.x, W.me.z], [x + a, z + b]);
+    // pediu pra sentar ainda dando o último passo: primeiro chega, depois senta
+    await dorme(400); G.m({ t: "pisa", e: J(G).epoca, l: [[x, z]] }); await senta(); await dorme(300); assert.equal(faz(), "descansar"); await poe(G, x0, z0); W.stopChan();
+  });
   await ok("um vê o que o outro faz: habilidade, reforço ligado, e nada disso de quem está longe", async () => {
     await poe(H, vende[1] + 2, vende[2] + 2); await dorme(200); const de = (c: Cli) => c.l.flatMap((m) => (m.t === "q" ? (m.q.ev ?? []).filter((e) => e.k === "deoutro") : [])) as { de: string; e?: { k: string; id: string }; estado?: { b: string[] } | null }[]; await G.ate(() => de(G).some((e) => e.de === H.eu && e.estado), "estado do outro");
     G.l.length = 0; J(H).W.cds = {}, J(H).W.gcd = 0, (J(H).ch.d.mp = 9999); const s = classSkills("mago").find((q) => q.kind === "buff" && J(H).ch.skillLv(q.id))?.id ?? "centelha"; if (s === "centelha") J(H).W.buffs.push({ id: "foco", name: "Foco", t: 9, max: 9, v: 1 }), J(H).W.events.push({ k: "spell", id: "centelha", tiles: [[1, 1]] }); else J(H).W.cast(s);

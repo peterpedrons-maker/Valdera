@@ -145,6 +145,8 @@ dentro o item continua se chamando `gravacao-*`, então quem tinha pergaminho gu
 
 ## 4. Onde se faz
 
+**A janela** (`src/ui/Oficios.tsx`, `Bancada`): à esquerda o que fazer, no meio as receitas (busca, "dá pra fazer", "minha classe", nível), à direita a ficha com o que tem e o que falta. Tocar num ingrediente leva à receita dele ou diz onde achar. A mesma janela, só pra ver, é o **Livro de receitas** (tecla O). A fita na ficha deixa a receita acompanhada na tela.
+
 Nada de janela de fabricação no meio do mato. Cada receita é feita **com alguém**, no balcão, como o jogo já funciona:
 
 | Quem | O que faz |
