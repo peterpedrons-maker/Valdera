@@ -95,7 +95,7 @@ export function MapaJogo({ game, hud }: P) {
   const terra: TerraId | null = v.k === "terra" ? v.id : v.k === "regiao" ? regiaoDe(v.m).terra : v.k === "andar" ? r0.terra : null;
   const volta = () => (v.k === "andar" ? vai({ k: "regiao", m: aqui }) : v.k === "regiao" ? vai({ k: "terra", id: terra! }) : v.k === "terra" ? vai({ k: "mundo" }) : undefined);
   const abre = (r: RegiaoM) => (viu(r.mapa) ? vai({ k: "regiao", m: r.mapa! }) : setAviso(r.mapa ? `Você ainda não esteve em ${r.nome}.` : `${r.nome}: o caminho até lá ainda está fechado. ${TERRAS_M[r.terra].chega}`));
-  const mr = v.k === "regiao" ? regiaoDe(v.m) : null;
+  const mr = v.k === "regiao" ? regiaoDe(v.m) : null, prontas = hud.quests.filter((q) => q.ready && q.gmapa);
   return (
     <div onContextMenu={(e) => (e.preventDefault(), volta())}>
       <nav className="trilha" aria-label="Andares do mapa">
@@ -128,10 +128,17 @@ export function MapaJogo({ game, hud }: P) {
                 : REGIOES_M.filter((r) => r.terra === v.id).map((r) => <span key={r.id} className={`nome ${viu(r.mapa) ? "" : "off"}`} style={pos(...MEIO.get(r.id)!)}>{r.nome}<b>{r.niveis}</b></span>)}
               {v.k === "mundo" && <><span className="nome titulo" style={pos(-930, -1830)}>Valdera</span><span className="nome mar" style={pos(150, 480)}>Mar Partido</span></>}
               {hud.grupo.flatMap((q) => { const r = q.mapa === "masmorra" ? null : regiaoDe(q.mapa as Mapa); return r && (v.k === "mundo" || v.id === r.terra) ? [<span key={q.id} className="amigo" style={pos(r.x + q.x / (r.e ?? 1), r.z + (q.z - cz(q.mapa as Mapa)) / (r.e ?? 1))}><b>{q.nome}</b></span>] : []; })}
+              {REGIOES_M.filter((r) => r.mapa && (v.k === "mundo" || v.id === r.terra)).flatMap((r) => { const l = prontas.filter((q) => q.gmapa === r.mapa); return l.length ? [<span key={"e" + r.id} className={`qm entrega${l.every((q) => q.dia) ? " dia" : ""}`} style={pos(r.x + l[0].gx / (r.e ?? 1), r.z + (l[0].gz - cz(r.mapa!)) / (r.e ?? 1))}>?{l.length > 1 && <b>{l.length}</b>}</span>] : []; })}
               {(v.k === "mundo" || v.id === r0.terra) && <span className="you" style={{ ...pos(...eu), rotate: `${Math.PI - hud.facing}rad` }} />}
             </>
           )}
         </Quadro>
+      )}
+      {prontas.length > 0 && (
+        <div className="entregas">
+          <h5>Pronto pra entregar</h5>
+          <ul>{prontas.map((q) => <li key={q.id}><button className={q.dia ? "dia" : ""} aria-pressed={v.k === "regiao" && v.m === q.gmapa} onClick={() => vai({ k: "regiao", m: q.gmapa! })}><i>?</i><span><b>{q.title}</b><small>{q.giver}, {regiaoDe(q.gmapa!).nome}</small></span></button></li>)}</ul>
+        </div>
       )}
       <p className="legend" role="status">{aviso || (v.k === "mundo" ? "Clique numa terra pra ver as regiões dela." : v.k === "terra" ? "Clique numa região pra abrir o mapa dela. Pra voltar: os nomes em cima ou o botão direito." : v.k === "andar" ? `${andar?.name}, ${-(andar?.depth ?? 0)}º andar. ▲ sobe${andar?.down ? ", ▼ desce" : ""}.` : v.m === aqui && !andar ? (toque() ? "Toque num lugar de caça pra ver quem mora lá." : "Clique num lugar pra andar até lá. Com número: caça do seu nível.") : "Você não está nesta região. As setas abrem o mapa vizinho.")}</p>
     </div>
@@ -241,7 +248,8 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
             const r = regiaoDe(to);
             return <button key={to} className="saida" style={pos(x, z)} onClick={() => (viu(to) ? vai(to) : avisa(`Você ainda não esteve em ${r.nome}. A passagem é por aqui.`))} {...tipFor(() => <><h5>{r.nome}</h5><p>Níveis {r.niveis.replace("–", " a ")}</p><p className="dim">{viu(to) ? "Clique pra abrir o mapa" : "Você ainda não esteve lá"}</p></>)}>{seta} {r.nome}</button>;
           })}
-          {aqui && ve.gente && (["offer", "ready"] as const).flatMap((k) => [false, true].flatMap((dia) => junta(hud.dots.filter((d) => d.k === k && !!d.dia === dia), L * 0.045).map((d, i) => <span key={k + dia + i} className={`qm${dia ? " dia" : ""}`} style={pos(d.x, d.z - c)}>{k === "offer" ? "!" : "?"}{d.n > 1 && <b>{d.n}</b>}</span>)))}
+          {aqui && ve.gente && [false, true].flatMap((dia) => junta(hud.dots.filter((d) => d.k === "offer" && !!d.dia === dia), L * 0.045).map((d, i) => <span key={"o" + dia + i} className={`qm${dia ? " dia" : ""}`} style={pos(d.x, d.z - c)}>!{d.n > 1 && <b>{d.n}</b>}</span>))}
+          {hud.quests.filter((q) => q.ready && q.gmapa === m).map((q) => <button key={"e" + q.id} className={`qm entrega${q.dia ? " dia" : ""}`} aria-label={`Entregar ${q.title} a ${q.giver}. Ir até lá`} style={pos(q.gx, q.gz - c)} onClick={() => anda(q.gx, q.gz)} {...tipFor(() => <><h5>{q.giver}</h5><p>Entregar: {q.title}</p></>)}>?</button>)}
           {hud.grupo.filter((q) => q.mapa === m).map((q) => <span key={q.id} className="amigo" style={pos(q.x, q.z - c)}><b>{q.nome}</b></span>)}
           {aqui && <span className="you" style={{ ...pos(hud.x, hud.z - c), rotate: `${Math.PI - hud.facing}rad` }} />}
         </>

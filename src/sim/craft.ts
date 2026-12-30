@@ -47,6 +47,31 @@ export function refine(ch: Character, uid: string, o: { bless?: boolean; precise
   return { ok: true, done, text: done ? `${n} agora é +${to}!` : to < r ? `Falhou. ${n} voltou para +${to}.` : `Falhou. ${n} continua +${to}.` };
 }
 
+// ------------------------------------------------------------------ passar o reforço
+// A arma nova não obriga a recomeçar: o reforço da velha vai pra ela, dois níveis mais fraco, e a velha volta pra +0. Só entre peças do
+// mesmo lugar do corpo, e pra uma até 10 níveis acima: senão se reforçava barato a peça do nível 1 e se passava tudo pra do 50.
+export const PASSA_PERDE = 2, PASSA_SALTO = 10;
+export const custoPassa = (de: ItemInstance, para: ItemInstance) => { const c = refineCost({ ...para, refine: Math.max(0, (de.refine ?? 0) - PASSA_PERDE) }); return { r: (de.refine ?? 0) - PASSA_PERDE, stones: c.stones, gold: c.gold }; };
+export function impedePassar(ch: Character, de: ItemInstance, para: ItemInstance): string | null {
+  const a = tpl(de.tpl), b = tpl(para.tpl);
+  if (de.uid === para.uid || !refinable(de) || !refinable(para) || a.slot !== b.slot) return "As duas peças têm que ser do mesmo lugar do corpo.";
+  if ((de.refine ?? 0) - PASSA_PERDE <= (para.refine ?? 0)) return "A outra peça não ganharia nada.";
+  if (b.level > a.level + PASSA_SALTO) return `Só passa pra uma peça até ${PASSA_SALTO} níveis acima.`;
+  const c = custoPassa(de, para);
+  if (!ITEM_TPL[stoneOf(para)] || ch.count(stoneOf(para)) < c.stones) return "Faltam Pedras de Refino.";
+  return ch.d.gold < c.gold ? "Ouro insuficiente." : null;
+}
+export function passaReforco(ch: Character, deUid: string, paraUid: string): CraftResult {
+  const de = ch.find(deUid), para = ch.find(paraUid), nao = de && para ? impedePassar(ch, de, para) : "Você não tem essa peça.";
+  if (!de || !para || nao) return no(nao!);
+  const c = custoPassa(de, para);
+  ch.d.gold -= c.gold;
+  ch.consume(stoneOf(para), c.stones);
+  (para.refine = c.r), (de.refine = 0);
+  ch.recompute();
+  return { ok: true, done: true, text: `${tpl(para.tpl).name} agora é +${c.r}!` };
+}
+
 // ------------------------------------------------------------------ encaixes
 export const socketed = (it: ItemInstance) => refinable(it);
 // quais atributos este item aceita gravar ("atk" vira ataque mágico no cajado)

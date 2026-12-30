@@ -11,7 +11,7 @@ export const STAT_NAMES: Record<StatKey, string> = {
   hpMax: "HP máx.",
   mpMax: "MP máx.",
   atk: "Ataque",
-  atkPct: "Ataque",
+  atkPct: "Ataque total",
   matk: "Ataque mágico",
   def: "Defesa",
   mres: "Resistência mágica",
@@ -60,9 +60,13 @@ export const nomeItem = (it: { tpl: string; grade?: Grade; refine?: number }) =>
 export const citado = (it: { tpl: string; grade?: Grade; refine?: number }) => `‹${nomeItem({ ...it, grade: undefined })}›`;
 export const corItem = (it: { grade?: Grade }) => GRADE_COLOR[it.grade ?? "comum"];
 export const GRADE_COLOR: Record<Grade, string> = { comum: "#e8e8e8", encantado: "#6ee07a", raro: "#4aa8ff", heroico: "#c070ff", lendario: "#ffa53a" };
-export const GRADE_MULT: Record<Grade, number> = { comum: 1, encantado: 2.5, raro: 4.5, heroico: 6.5, lendario: 9 };
-// o grau também melhora um pouco a base, pra um Lendário "sem sorte" ainda valer algo
-export const GRADE_BASE_BONUS: Record<Grade, number> = { comum: 0, encantado: 0.025, raro: 0.05, heroico: 0.075, lendario: 0.1 };
+export const GRADE_MULT: Record<Grade, number> = { comum: 1, encantado: 2.5, raro: 4.5, heroico: 6.5, lendario: 7.9 };
+// quanto o sorteio de cada bônus varia. O Lendário varia mais: o pior dele encosta num bom Heroico (no nível 20, 5 a 7% contra 4,2 a 5,7%)
+export const GRADE_VARIA: Record<Grade, number> = { comum: 0.15, encantado: 0.15, raro: 0.15, heroico: 0.15, lendario: 0.17 };
+// quantos bônus cada raridade traz, no mínimo e no máximo. Nunca zero: raridade sem bônus não vale o nome
+export const GRADE_BONUS: Record<Grade, [number, number]> = { comum: [0, 0], encantado: [1, 1], raro: [1, 2], heroico: [2, 3], lendario: [3, 4] };
+// o grau também melhora a base
+export const GRADE_BASE_BONUS: Record<Grade, number> = { comum: 0, encantado: 0.04, raro: 0.08, heroico: 0.14, lendario: 0.22 };
 
 // refino: multiplicador da base
 export const refineMult = (r = 0) => 1 + r * 0.08 + (r >= 7 ? (r - 6) * 0.05 : 0);

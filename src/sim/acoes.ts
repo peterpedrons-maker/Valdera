@@ -1,6 +1,6 @@
 import { hoje, type Character } from "./character";
 import { faz, pegaFerr } from "./coleta";
-import { chisel, desperta, dissolve, engrave, refine } from "./craft";
+import { chisel, desperta, dissolve, engrave, passaReforco, refine } from "./craft";
 import { ITEM_TPL, tpl } from "./data/items";
 import { SKILL } from "./data/skills";
 import { VILAS, VOLTA } from "./data/lugares";
@@ -80,6 +80,7 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   retira: (q, npc, uid) => { if (!servico(q, npc, "armazem") || !txt(uid)) return LONGE; const e = withdraw(q.cofre, q.ch, uid); return e ? nao(e) : sim(); },
   ouro: (q, npc, n) => { if (!servico(q, npc, "armazem") || !int(n, -1e12, 1e12)) return LONGE; moveGold(q.cofre, q.ch, n); return sim(); },
   refina: (q, npc, uid, bless, precise, oil) => (servico(q, npc, "refino") && txt(uid) ? (refine(q.ch, uid, { bless: !!bless, precise: !!precise, oil: !!oil }, q.rng) as unknown as Resposta) : LONGE),
+  passa: (q, npc, de, para) => (servico(q, npc, "refino") && txt(de) && txt(para) ? (passaReforco(q.ch, de, para) as unknown as Resposta) : LONGE),
   desperta: (q, npc, uid) => (servico(q, npc, "refino") && txt(uid) ? (desperta(q.ch, uid) as unknown as Resposta) : LONGE),
   grava: (q, npc, uid, i, rolo, ess, pura) => (servico(q, npc, "gravacao") && txt(uid) && int(i, 0, 9) && txt(rolo) && int(ess, 0, 10) ? (engrave(q.ch, uid, i, rolo, ess, !!pura, q.rng) as unknown as Resposta) : LONGE),
   cinzela: (q, npc, uid) => (servico(q, npc, "gravacao") && txt(uid) ? (chisel(q.ch, uid) as unknown as Resposta) : LONGE),

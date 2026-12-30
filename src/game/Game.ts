@@ -155,7 +155,7 @@ export interface Hud {
   lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
   perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
   talk: Talk | null;
-  quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; giver: string; giverId: string }[];
+  quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number } | null;
   anuncio: { text: string; k: number } | null;
@@ -583,7 +583,7 @@ export class Game {
     const W = this.world, t = W.target, me = W.me;
     if (at && SKILL[q.id].kind === "rush" && t && t.sim.state !== "dead" && cheb(t.x, t.z, me.x, me.z) <= SKILL[q.id].range!) {
       const a = Math.atan2(at[0] - me.x, at[1] - me.z) - Math.atan2(t.x - me.x, t.z - me.z);
-      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.6) return W.cast(q.id);
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.05 || cheb(at[0], at[1], me.x, me.z) <= 1) return W.cast(q.id); // cursor em cima de si mesmo também
     }
     W.cast(q.id, at);
   }
@@ -996,6 +996,7 @@ export class Game {
     this.made("refina", [uid, bless, precise, oil], "#ffb84a", volta, (r) => { const it = this.ch.find(uid); if (r.ok && r.done && (it?.refine ?? 0) >= 7) this.show(`+${it!.refine}`, tpl(it!.tpl).name); });
   }
   engrave(uid: string, i: number, scroll: string, ess: number, pure: boolean, volta: Volta) { this.made("grava", [uid, i, scroll, ess, pure], "#9ab8ff", volta); }
+  passaReforco(de: string, para: string, volta: Volta) { this.made("passa", [de, para], "#ffb84a", volta); }
   desperta(uid: string, volta: Volta) {
     const antes = this.ch.find(uid), l = antes && lendaDe(antes.tpl);
     this.made("desperta", [uid], l?.luz ?? "#ffa53a", volta, (r) => {
@@ -2369,8 +2370,8 @@ export class Game {
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id] && !(q.dia && d.quests![q.id].done)).map((q) => {
-        const s = d.quests![q.id], giverId = donoDe(q);
-        return { id: q.id, title: q.title, name: MONSTERS[q.monster].name, n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: this.npcs.spots().find((n) => n.id === giverId)?.name ?? "" };
+        const s = d.quests![q.id], giverId = donoDe(q), g = this.npcs.spots().find((n) => n.id === giverId);
+        return { id: q.id, title: q.title, name: MONSTERS[q.monster].name, n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
       }),
       log: this.log.slice(-60),
       luta: this.luta(),

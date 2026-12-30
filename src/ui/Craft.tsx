@@ -3,7 +3,7 @@ import { sfx } from "@/game/audio";
 import { quanto, nomeDe } from "@/sim/coleta";
 import { DESPERTAR, DESPERTAR_BASE, DESPERTAR_MAX, LENDAS } from "@/sim/data/fabrico";
 import { RECURSO } from "@/sim/data/oficios";
-import { ESS_MAX, REFINE_MAX, impedeDespertar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
+import { ESS_MAX, PASSA_PERDE, REFINE_MAX, custoPassa, impedeDespertar, impedePassar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
 import { SCROLL_NAME, scrollId, tierOf } from "@/sim/data/extras";
 import { ITEM_TPL, iconOf, tpl } from "@/sim/data/items";
 import { PCT_STATS, STAT_NAMES, engraveValue, itemStats } from "@/sim/stats";
@@ -83,6 +83,39 @@ export function Forge({ game, hud }: P) {
             <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => game.refine(it.uid, useB, useX, useO, put)}>Refinar</Btn>
           </>
         )}
+        {res}
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ passar o reforço de uma peça pra outra
+export function Passa({ game, hud }: P) {
+  const [a, setA] = useState<string | null>(null), [b, setB] = useState<string | null>(null), [res, put] = useResult();
+  // nada vem escolhido: depois de passar, um clique a mais não pode levar o reforço de volta
+  const tudo = list(game, refinable), des = tudo.filter((i) => (i.refine ?? 0) > PASSA_PERDE), de = des.find((q) => q.uid === a) ?? null;
+  const pras = de ? tudo.filter((i) => i.uid !== de.uid && tpl(i.tpl).slot === tpl(de.tpl).slot) : [], para = pras.find((q) => q.uid === b) ?? null;
+  const c = de && para && custoPassa(de, para), nao = de && para && impedePassar(game.ch, de, para), now = para && itemStats(para), next = c && itemStats({ ...para!, refine: c.r }), up = next ? (Object.keys(tpl(para!.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now![k]) : [];
+  const feito = (r: CraftResult) => { put(r); if (r.ok) setA(null), setB(null); };
+  return (
+    <div className="craft">
+      <div className="duas-pecas">
+        <h5>Tirar o reforço desta</h5>
+        <Picker game={game} hud={hud} items={des} sel={de} pick={(u) => (setA(u), setB(null))} none={`Você não tem peça de +${PASSA_PERDE + 1} pra cima.`} />
+        {de && <><h5>Pôr nesta</h5><Picker game={game} hud={hud} items={pras} sel={para} pick={setB} none="Você não tem outra peça desse mesmo lugar do corpo." /></>}
+      </div>
+      <div className="bench">
+        {de && para && c ? (
+          <>
+            <h4>{itemName(para)}</h4>
+            {c.r > (para.refine ?? 0) && <><p className="good">Vai pra +{c.r}</p><ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now![k]!)} <em>▸ {Math.round(next![k]!)}</em></span></li>)}</ul></>}
+            <p className="risk">{itemName(de)} volta pra +0.</p>
+            <div className="cost"><Have game={game} id={stoneOf(para)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
+            {nao && <p className="dim">{nao}</p>}
+            <Btn main disabled={!!nao} onClick={() => game.passaReforco(de.uid, para.uid, feito)}>Passar o reforço</Btn>
+            <p className="dim">Não falha.</p>
+          </>
+        ) : <p>{de ? "Agora escolha a peça que vai receber." : `Trocou de arma ou de roupa? O reforço da peça velha passa pra nova, ${PASSA_PERDE} níveis mais fraco. Escolha a velha.`}</p>}
         {res}
       </div>
     </div>
@@ -212,7 +245,7 @@ export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start
 
 // ------------------------------------------------------------------ balcão: loja e serviço em abas
 export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
-  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar">(p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
+  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar" | "passa">(p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
   if (t.service === "armazem") return <VaultWin {...p} />;
   if (!t.service && !t.oficina) return <Shop game={p.game} hud={p.hud} />;
   return (
@@ -221,9 +254,10 @@ export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boole
         {(t.sells.length > 0 || t.buys) && <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>}
         {t.service && <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Refinar" : "Gravar"}</button>}
         {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", costura: "Costurar", runas: "Fazer runas", ervas: "Fazer poções", cozinha: "Cozinha" }[t.oficina]}</button>}
+        {t.service === "refino" && <button className={tab === "passa" ? "on" : ""} aria-pressed={tab === "passa"} onClick={() => (sfx.click(), setTab("passa"))}>Passar reforço</button>}
         {t.service === "refino" && <button className={tab === "despertar" ? "on" : ""} aria-pressed={tab === "despertar"} onClick={() => (sfx.click(), setTab("despertar"))}>Lendárias</button>}
       </nav>
-      {tab === "despertar" ? <Despertar game={p.game} hud={p.hud} /> : tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
+      {tab === "passa" ? <Passa game={p.game} hud={p.hud} /> : tab === "despertar" ? <Despertar game={p.game} hud={p.hud} /> : tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
     </>
   );
 }

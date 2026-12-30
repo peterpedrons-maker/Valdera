@@ -1530,3 +1530,16 @@ input[type="range"] { accent-color: #d9a94a; }
 .chat .citado-ficha { position: absolute; left: 0; bottom: calc(100% + 10px); width: 290px; max-height: min(420px, 60vh); overflow-y: auto; z-index: 14; } .chat .citado-ficha .x { position: absolute; right: 6px; top: 6px; z-index: 1; }
 .chat.big .citado-ficha { left: 8px; right: 8px; bottom: 52px; width: auto; }
 .desk .hud > .chat.citando { visibility: visible !important; z-index: 13; background-color: #0e0907e0; }
+
+/* entregar missão: o "?" é uma medalha, por cima de tudo que há no mapa */
+.chart .qm.entrega { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 34px; height: 34px; padding: 0; font: 800 24px/1 var(--sans); color: #ffd23a; text-shadow: 0 1px 2px #000; background: #2a1408; border: 2px solid #ffd23a; border-radius: 50%; box-shadow: 0 0 0 2px #1a0f08, 0 2px 8px #0009; z-index: 6; }
+.chart button.qm.entrega { cursor: pointer; } .chart button.qm.entrega:hover { background: #4a2410; }
+.chart .qm.entrega.dia { color: #8fd0ff; border-color: #7cc4ff; }
+.port .chart .qm.entrega { width: 30px; height: 30px; font-size: 21px; }
+.entregas { margin-top: 10px; } .entregas h5 { margin: 0 0 6px; }
+.entregas ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 132px; overflow-y: auto; }
+.entregas button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 5px 10px; text-align: left; color: #3a2210; background: #fff3d0a6; border: 1px solid #a9824c; border-radius: 6px; cursor: pointer; }
+.entregas button:hover, .entregas button[aria-pressed="true"] { background: #fff3d0; }
+.entregas i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; font: 800 19px/1 var(--sans); color: #ffd23a; background: #2a1408; border-radius: 50%; } .entregas .dia i { color: #8fd0ff; }
+.entregas b, .entregas small { display: block; line-height: 1.2; }
+.duas-pecas { display: grid; align-content: start; gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a8782e #0000; } .duas-pecas h5 { margin: 4px 0 0; color: #f0d9a0; }

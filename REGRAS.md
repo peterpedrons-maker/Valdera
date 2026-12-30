@@ -242,6 +242,10 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 ## 5a. Mira livre e escape
 
+**De perto não importa pra onde o corpo está virado.** Guerreiro, Paladino, Bárbaro e Ladino acertam quem está ao alcance da habilidade, mesmo de
+costas. Se o alvo marcado ficou longe, ela vai em quem já está lutando ali do lado, e a marca continua onde estava; bicho quieto não é acordado. A
+corrida apontada pra trás de um inimigo pega nele (`aoAlcance` e `mira`, em `tiles.ts`; `npm run arena` testa os oito lados).
+
 **Quem escolhe o lugar é o jogador.** Habilidade de área, de salto e de corrida não precisa de alvo marcado: cai (ou leva você) onde o mouse aponta.
 
 - **Na tecla**: segurar mostra no chão o alcance e o lugar exato, na cor da habilidade; soltar usa ali. Um toque rápido já sai no cursor.
@@ -652,7 +656,7 @@ menos aguenta.
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 1 | **Dardo de Fogo** | Um dardo em brasa: **220% → 400%** de dano num alvo a até 6 quadrados. | 11 | 4 s |
-| 1 | **Nova Gélida** | O ar congela em volta: **120% → 218%** de dano nos 8 quadrados, e todos ficam 40% mais lentos por 4 segundos. | 16 | 8 s |
+| 1 | **Nova Gélida** | O ar congela em volta, numa área de 5 × 5: **120% → 218%** de dano, e todos ficam 40% mais lentos por 4 segundos. O gelo fica no chão por 5 segundos: quem pisar nele toma metade desse dano, uma vez só (quem levou o golpe e continuar em cima também, pouco mais de 1 segundo depois). | 16 | 8 s |
 | 10 | **Corrente de Raios** | Um raio de **130% → 236%** de dano, que salta pra mais **2 → 6** inimigos do mesmo bando ou que já estejam na luta (um a mais nos níveis 4, 7, 10 e 13 da habilidade). | 16 | 8 s |
 | 20 | **Estaca de Gelo** | Causa **150% → 273%** de dano e congela o alvo por 1,6 segundo. | 14 | 12 s |
 | 50 | **Virar Cinzas** | Fogo por dentro: **460% → 836%** de dano num alvo a até 6 quadrados. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 26 | 14 s |
@@ -1268,6 +1272,22 @@ nível do conjunto (L), e peça que você não consegue usar não conta. A tabel
 No Mago, ataque é ataque mágico. **Chance de cair**, comparada com uma peça comum da faixa (1): conjunto 0,16, arma de masmorra 0,12, arma de
 covil 0,05. No chefe: 0,6, 0,6 e 0,4. Num monstro do nível 14, dá uma peça de conjunto a cada 40 abatidos, somando todas as classes.
 
+### Raridade
+
+A raridade decide **quantos** bônus o item tem, a força de cada um e quanto a base cresce (`GRADE_BONUS`, `GRADE_MULT`, `GRADE_BASE_BONUS` em `stats.ts`):
+
+| Raridade | Bônus | Base | Um bônus de ataque total, no nível 20 | Força de uma arma, contra a Comum |
+|---|---|---|---|---|
+| Comum | 0 | | | |
+| Encantado | 1 | +4% | 1,6 a 2,2% | +3% |
+| Raro | 1 ou 2 | +8% | 2,9 a 3,9% | +6% |
+| Heroico | 2 ou 3 | +14% | 4,2 a 5,7% | +13% |
+| Lendário | 3 ou 4 | +22% | 5 a 7% | +22% |
+
+- A faixa do Lendário encosta na do Heroico de propósito: num bônus solto ele sai pior em 7 de cada 100 vezes. O item inteiro perde em 4.
+- Item de antes desta regra ganha, quando o dono entra, os bônus que faltam pro mínimo da raridade dele (`completa`, em `loot.ts`). Nunca perde nada.
+- `npm run itens` confere tudo isso. Robô todo Lendário contra os chefes de três masmorras (31, 40 e 48): cada chefe dura de 2 a 6 minutos sozinho.
+
 ### Refino: Nilo, o Ferreiro
 
 Arma, escudo e armadura vão de +0 a +9. Cada nível soma 8% na base, e a partir do +7 mais 5% por nível: o +9 dá +87%.
@@ -1285,6 +1305,8 @@ Arma, escudo e armadura vão de +0 a +9. Cada nível soma 8% na base, e a partir
 | +8 → +9 | 10% | 8 | Volta pra +3 |
 
 - **Ouro:** `(30 + 12 L + 0,5 L²) × (1 + 0,6 × refino)`, com L = nível do item.
+- **Passar o reforço:** a peça velha volta pra +0 e a nova fica com 2 níveis a menos do que ela tinha. Não falha; custa a pedra e o ouro de uma tentativa naquele
+  nível. Só entre peças do mesmo lugar do corpo, e pra uma até 10 níveis acima.
 - **Pergaminho de Bênção:** se falhar, não volta. **Pergaminho de Precisão:** +10% de chance.
 - **Brilho:** a arma acende no +7, muda de cor no +8 e ganha aura no +9.
 
@@ -1365,7 +1387,7 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 
 ### Missões
 
-- **Caçar é o que sobe de nível.** Todas as missões únicas juntas dão perto de **10%** da XP do 1 ao 50; `npm run janelas` barra a que passar da fatia dela
+- **Caçar é o que sobe de nível.** Cada missão única dá uma fatia do nível dela: 10 a 14% até o 5, 8 a 10% até o 15, 5 a 7,5% até o 30 e 5 a 5,5% dali em diante, onde há até nove por nível; a do dia, metade. Todas as únicas juntas dão perto de **35%** da XP do 1 ao 50, e nenhuma faixa de cinco níveis passa da metade; `npm run janelas` barra a que sair da fatia dela
   (22% de um nível até o 4, 12% até o 9, 6% do 10 em diante). Cada missão tem o seu nível (`nv`), que é o do lugar onde o alvo mora.
 - **Única:** "!" dourado. Faz uma vez, e a seguinte do mesmo morador se abre.
 - **Trabalho do dia:** "!" azul. Aparece quando o morador não tem mais nenhuma única: a mesma caçada, uma vez por dia, por 40% da recompensa, sem item.

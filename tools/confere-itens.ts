@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { Character, newCharacter } from "../src/sim/character";
+import { PASSA_PERDE, custoPassa, impedePassar, passaReforco, stoneOf } from "../src/sim/craft";
+import { EQUIP_TPLS, tpl } from "../src/sim/data/items";
+import { completa, fabrica, makeEquip, modValue } from "../src/sim/loot";
+import { Rng } from "../src/sim/rng";
+import { GRADES, GRADE_BONUS, itemStats } from "../src/sim/stats";
+import type { Grade, ItemInstance } from "../src/sim/types";
+
+// Item vale o que a raridade dele diz? (npm run itens, e em todo build). REGRAS.md, seção 12.
+const rng = new Rng(11); let n = 0;
+const ok = (nome: string, f: () => void) => { try { f(), n++; } catch (e) { console.error(`FALHOU: ${nome}\n${e instanceof Error ? e.message : e}`), process.exit(1); } };
+
+ok("todo item sorteado tem a quantidade de bônus da raridade, sem repetir", () => {
+  const visto: Partial<Record<Grade, Set<number>>> = {};
+  for (const t of EQUIP_TPLS) for (let i = 0; i < 120; i++) {
+    const it = makeEquip(t.id, t.slot!, t.level, rng, "u" + i, true), [a, b] = GRADE_BONUS[it.grade!], q = it.mods!.length;
+    assert.ok(q >= a && q <= b, `${t.id} ${it.grade}: ${q} bônus`); assert.equal(new Set(it.mods!.map((m) => m.stat)).size, q, `${t.id}: bônus repetido`); (visto[it.grade!] ??= new Set()).add(q);
+  }
+  for (const g of ["encantado", "raro", "heroico", "lendario"] as Grade[]) assert.deepEqual([...visto[g]!].sort(), [...new Set(GRADE_BONUS[g])].sort(), g);
+});
+ok("feito à mão também", () => { for (const t of EQUIP_TPLS.filter((q) => q.fonte === "feito").slice(0, 60)) for (let i = 0; i < 40; i++) { const it = fabrica(t.id, 40, rng, "f" + i, "x"), [a, b] = GRADE_BONUS[it.grade!]; assert.ok(it.mods!.length >= a && it.mods!.length <= b); } });
+ok("o bônus do Lendário vai de 5 a 7% no nível 20, e só às vezes perde do Heroico", () => {
+  const l = Array.from({ length: 20000 }, () => modValue("atkPct", "lendario", 20, rng)), h = Array.from({ length: 20000 }, () => modValue("atkPct", "heroico", 20, rng));
+  assert.ok(Math.min(...l) === 5 && Math.max(...l) === 7, `${Math.min(...l)} a ${Math.max(...l)}`); const pior = l.filter((v, i) => v < h[i]).length / l.length, igual = l.filter((v, i) => v === h[i]).length / l.length;
+  assert.ok(pior > 0.02 && pior < 0.12, `perde ${(pior * 100).toFixed(1)}%`); console.log(`Um bônus Lendário contra um Heroico do mesmo nível: pior em ${(pior * 100).toFixed(1)}%, igual em ${(igual * 100).toFixed(1)}%`);
+});
+ok("raridade maior ganha da menor, no mesmo nível, quase sempre", () => {
+  const forca = (it: ItemInstance, A: number) => { const s = itemStats(it); return (A + (s.matk ?? 0)) * (1 + (s.atkPct ?? 0) / 100) * (1 + ((5 + (s.critRate ?? 0)) / 100) * ((50 + (s.critDmg ?? 0)) / 100)) * (1 + (s.atkSpd ?? 0) / 100) * (1 + (s.pen ?? 0) * 0.004); };
+  for (const [id, L] of [["cajado-bronze", 10], ["cajado-ferro", 20], ["cajado-damasco", 50]] as const) {
+    const F = Object.fromEntries(GRADES.map((g) => [g, [] as number[]])) as Record<Grade, number[]>;
+    for (let i = 0; i < 90000; i++) { const it = makeEquip(id, "weapon", L, rng, "x", i % 2 === 0); F[it.grade!].push(forca(it, L * 6 + 30)); }
+    const med = (g: Grade) => F[g].slice().sort((a, b) => a - b)[F[g].length >> 1], ganha = (a: Grade, b: Grade) => { const m = Math.min(F[a].length, F[b].length); let k = 0; for (let i = 0; i < m; i++) k += F[a][i] > F[b][i] ? 1 : 0; return k / m; };
+    const e = [ganha("encantado", "raro"), ganha("raro", "heroico"), ganha("heroico", "lendario"), ganha("raro", "lendario")];
+    console.log(`nível ${L}: ${GRADES.slice(1).map((g) => `${g} +${((med(g) / med("comum") - 1) * 100).toFixed(0)}%`).join(", ")} | o menor ganha: ${e.map((v) => (v * 100).toFixed(1) + "%").join(", ")}`);
+    assert.ok(e.every((v) => v < 0.1) && e[3] < 0.01, "a raridade menor ganha demais");
+  }
+});
+ok("item antigo ganha o que falta, sempre igual, e nunca perde", () => {
+  for (const t of EQUIP_TPLS) for (const g of GRADES) for (let k = 0; k < 3; k++) {
+    const antes = makeEquip(t.id, t.slot!, t.level, rng, `v${k}`, true).mods!.slice(0, k), it: ItemInstance = { uid: "a" + k, tpl: t.id, qty: 1, grade: g, mods: structuredClone(antes), refine: 3, sockets: 1 }, outro = structuredClone(it);
+    completa(it), completa(outro); assert.deepEqual(it, outro); assert.deepEqual(it.mods!.slice(0, antes.length), antes); assert.ok(it.mods!.length >= GRADE_BONUS[g][0]); assert.equal(new Set(it.mods!.map((m) => m.stat)).size, it.mods!.length); assert.equal(it.refine, 3);
+    const de = structuredClone(it); assert.equal(completa(it), false); assert.deepEqual(it, de);
+  }
+});
+ok("passar o reforço: perde dois, cobra, e não aceita atalho", () => {
+  const ch = new Character(newCharacter("Prova", "mago")), poe = (id: string, refine: number) => { const it: ItemInstance = { uid: ch.uid(), tpl: id, qty: 1, grade: "raro", mods: [], sockets: 0, refine }; assert.equal(ch.pickUp(it), 0); return ch.find(it.uid)!; };
+  const velho = poe("cajado-bronze", 6), novo = poe("cajado-ferro", 0), longe = poe("cajado-aco", 0), elmo = Object.values(EQUIP_TPLS).find((t) => t.slot === "head" && t.level === 10)!, chapeu = poe(elmo.id, 0);
+  assert.match(impedePassar(ch, velho, longe)!, /10 níveis/); assert.match(impedePassar(ch, velho, chapeu)!, /mesmo lugar/); assert.match(impedePassar(ch, velho, velho)!, /mesmo lugar/); assert.match(impedePassar(ch, velho, novo)!, /Pedras/);
+  const c = custoPassa(velho, novo); ch.pickUp({ uid: ch.uid(), tpl: stoneOf(novo), qty: c.stones }), (ch.d.gold = c.gold - 1); assert.match(impedePassar(ch, velho, novo)!, /Ouro/); assert.equal(passaReforco(ch, velho.uid, novo.uid).ok, false); assert.equal(velho.refine, 6);
+  ch.d.gold = c.gold; assert.ok(passaReforco(ch, velho.uid, novo.uid).ok); assert.equal(novo.refine, 6 - PASSA_PERDE); assert.equal(velho.refine, 0); assert.equal(ch.d.gold, 0); assert.equal(ch.count(stoneOf(novo)), 0); assert.equal(passaReforco(ch, novo.uid, velho.uid).ok, false);
+  assert.ok(tpl(novo.tpl).level > tpl(velho.tpl).level);
+});
+console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);

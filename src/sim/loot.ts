@@ -3,8 +3,8 @@ import { EQUIP_TPLS, ITEM_TPL, tpl } from "./data/items";
 import { CHANCE_LENDA, LENDAS, type Lenda } from "./data/fabrico";
 import type { MonsterTpl } from "./data/monsters";
 import { DROP_PENALTY_DIFF } from "./progression";
-import type { Rng } from "./rng";
-import { GRADE_MULT, PCT_STATS } from "./stats";
+import { Rng } from "./rng";
+import { GRADE_BONUS, GRADE_MULT, GRADE_VARIA, PCT_STATS } from "./stats";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Mod, StatKey } from "./types";
 
 export type Drop = { kind: "gold"; amount: number } | { kind: "item"; item: ItemInstance };
@@ -26,11 +26,13 @@ export const MOD_POOL: Partial<Record<EquipSlot, StatKey[]>> = {
   hands: ["eva", "atkSpd", "acc", "mres"],
   feet: ["eva", "moveSpd", "mres"],
 };
+// ombro e pé têm só três tipos de runa; no sorteio entram mais dois, pro Lendário poder chegar a quatro bônus
+const MAIS: Partial<Record<EquipSlot, StatKey[]>> = { shoulders: ["hpMax", "def"], feet: ["hpMax", "def"] };
 
 export function modValue(stat: StatKey, grade: Grade, itemLevel: number, rng: Rng): number {
   // percentuais escalam pouco com o nível; os planos escalam bastante
   const scale = PCT_STATS.has(stat) ? 0.6 + (0.4 * itemLevel) / 50 : Math.max(itemLevel, 5) / 50;
-  const v = MOD_BASE50[stat] * GRADE_MULT[grade] * scale * rng.range(0.85, 1.15);
+  const v = MOD_BASE50[stat] * GRADE_MULT[grade] * scale * rng.range(1 - GRADE_VARIA[grade], 1 + GRADE_VARIA[grade]);
   return PCT_STATS.has(stat) ? Math.max(0.5, Math.round(v * 10) / 10) : Math.max(1, Math.round(v));
 }
 
@@ -41,13 +43,13 @@ export function rollGrade(rng: Rng, boss = false): Grade {
 
 export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false): ItemInstance {
   const grade = rollGrade(rng, boss);
-  const mods = sorteia(slot, tplId, grade, itemLevel, Number(rng.weighted({ 0: 40, 1: 45, 2: 15 })), rng);
+  const mods = sorteia(slot, tplId, grade, itemLevel, rng.int(...GRADE_BONUS[grade]), rng);
   const sockets = Number(rng.weighted({ 0: 50, 1: 35, 2: 15 }));
   return { uid, tpl: tplId, qty: 1, grade, mods, sockets, refine: 0 };
 }
-function sorteia(slot: EquipSlot, tplId: string, grade: Grade, itemLevel: number, n: number, rng: Rng): Mod[] {
+function sorteia(slot: EquipSlot, tplId: string, grade: Grade, itemLevel: number, n: number, rng: Rng, ja: Mod[] = []): Mod[] {
   // cajado sorteia ataque mágico no lugar do físico
-  const pool = (MOD_POOL[slot] ?? []).map((k) => (k === "atk" && tpl(tplId).base?.matk ? "matk" : k));
+  const pool = [...(MOD_POOL[slot] ?? []), ...(MAIS[slot] ?? [])].map((k) => (k === "atk" && tpl(tplId).base?.matk ? "matk" : k)).filter((k) => !ja.some((m) => m.stat === k));
   const mods: Mod[] = [];
   for (let i = 0; i < n && pool.length; i++) {
     const k = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
@@ -56,6 +58,16 @@ function sorteia(slot: EquipSlot, tplId: string, grade: Grade, itemLevel: number
   return mods;
 }
 
+// Item de antes de a raridade decidir a quantidade de bônus: ganha os que faltam pro mínimo dela, e nunca perde nada.
+// O sorteio sai do próprio item (uid), então dá sempre o mesmo resultado, mesmo que o personagem não chegue a ser salvo.
+export function completa(it: ItemInstance): boolean {
+  const t = tpl(it.tpl), g = it.grade, n = g ? GRADE_BONUS[g][0] - (it.mods?.length ?? 0) : 0;
+  if (n <= 0 || !t.slot || !["weapon", "armor", "shield"].includes(t.kind)) return false;
+  let h = 2166136261;
+  for (const c of it.uid + it.tpl) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  it.mods = [...(it.mods ?? []), ...sorteia(t.slot, it.tpl, g!, t.level, n, new Rng(h >>> 0), it.mods)];
+  return true;
+}
 const frasco = (n: number) => (n >= 42 ? "f" : n >= 28 ? "g" : n >= 10 ? "m" : "p"); // o tamanho do frasco acompanha o nível do monstro
 function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
   let k = rng.next() * l.reduce((s, q) => s + w(q), 0);
@@ -66,12 +78,12 @@ function pesado<T>(l: T[], w: (t: T) => number, rng: Rng): T {
 export const chanceObra = (folga: number) => ({ raro: Math.min(45, 15 + folga * 1.5), heroico: Math.min(10, 1 + folga * 0.45), dois: Math.min(50, 20 + folga * 1.5) });
 export function fabrica(tplId: string, folga: number, rng: Rng, uid: string, por: string): ItemInstance {
   const t = tpl(tplId), c = chanceObra(folga), x = rng.next() * 100, grade: Grade = x < c.heroico ? "heroico" : x < c.heroico + c.raro ? "raro" : "encantado";
-  return { uid, tpl: tplId, qty: 1, grade, mods: sorteia(t.slot!, tplId, grade, t.level, rng.chance(0.3) ? 2 : 1, rng), sockets: rng.chance(c.dois / 100) ? 2 : 1, refine: 0, por };
+  return { uid, tpl: tplId, qty: 1, grade, mods: sorteia(t.slot!, tplId, grade, t.level, rng.int(...GRADE_BONUS[grade]), rng), sockets: rng.chance(c.dois / 100) ? 2 : 1, refine: 0, por };
 }
 // a lendária vem na forma de uma das armas da classe, adormecida
 export function lendaria(l: Lenda, cls: ClassId, rng: Rng, uid: string): ItemInstance {
   const t = rng.pick(Object.values(ITEM_TPL).filter((q) => q.fonte === "lenda" && q.kind === "weapon" && q.id.endsWith(`-${l.id}`) && q.classes!.includes(cls)));
-  return { uid, tpl: t.id, qty: 1, grade: "lendario", mods: sorteia("weapon", t.id, "lendario", t.level, 2, rng), sockets: 1, refine: 0, desp: 0 };
+  return { uid, tpl: t.id, qty: 1, grade: "lendario", mods: sorteia("weapon", t.id, "lendario", t.level, rng.int(...GRADE_BONUS.lendario), rng), sockets: 1, refine: 0, desp: 0 };
 }
 // Drop de um monstro. O nível do equipamento acompanha a fonte (N−5 a N+3; às vezes N+5).
 export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1): Drop[] {

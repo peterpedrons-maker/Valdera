@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { Character } from "../src/sim/character";
 import { FLOORS, FS } from "../src/sim/data/caves";
 import { ACOES } from "../src/sim/acoes";
-import { SKILL, saltos } from "../src/sim/data/skills";
+import { SKILL, classSkills, saltos } from "../src/sim/data/skills";
 import { fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
-import { Arena, TileWorld, cheb, key, parteDe, temCorpo, type Mob } from "../src/sim/tiles";
+import { ATACA, Arena, TileWorld, cheb, key, parteDe, temCorpo, type Mob } from "../src/sim/tiles";
 import { corpo } from "../src/sim/rede/foto";
 import { PVP } from "../src/sim/pvp";
 import { tpl } from "../src/sim/data/items";
@@ -79,6 +79,27 @@ ok("Passo Arcano: atravessa inimigo e sai mesmo apontado em cima de um; e depois
   for (const n of [1, 2, 3, 4]) { const { A, l: [a] } = monta("mina-1", 30, ["mago"]), W = a.W, l = A.mobs.filter((q) => !q.sim.tpl.boss).slice(0, 9); // sala aberta: acha um corredor reto de 6
     let at: [number, number, number, number] | null = null; const f = FLOORS.find((q) => q.id === "mina-1")!; for (let i = 0; i < FS * FS && !at; i++) { const x = f.ox + (i % FS), z = f.oz + Math.floor(i / FS); if ([0, 1, 2, 3, 4, 5].every((k) => [-1, 0, 1].every((u) => W.free(x + k, z + u)))) at = [x, z, 1, 0]; } assert.ok(at); W.moveTo(at![0], at![1]); const [x, z] = [W.me.x, W.me.z];
     l.slice(0, n * 2).forEach((m, i) => { A.occ.delete(key(m.x, m.z)); m.x = x + 1 + (i >> 1); m.z = z + (i & 1); A.occ.add(key(m.x, m.z)); m.stun = 99; }); a.ch.d.mp = 999; W.target = l[0]; const p = W.mira("passo-arcano", x + 5, z)!; assert.ok(p.ok && p.x === x + 5 && p.z === z, "atravessa"); const q = W.mira("passo-arcano", x + n, z)!; assert.ok(q.ok && W.free(q.x, q.z), "em cima do inimigo"); W.cast("passo-arcano", [x + n, z]); assert.ok(W.me.x !== x || W.me.z !== z); assert.equal(W.deixa, l[0]); W.cds = {}; W.gcd = 0; W.cast("dardo"); assert.equal(W.deixa, null); }
+});
+ok("Nova Gélida: fere e atrasa toda a área do desenho, e o gelo que fica fere uma vez só quem pisar nele depois", () => {
+  const { A, l: [a] } = monta("mina-1", 25, ["mago"]), W = a.W, l = A.mobs.filter((q) => !q.sim.tpl.boss).slice(0, 5), f = FLOORS.find((q) => q.id === "mina-1")!; let at: [number, number] | null = null;
+  for (let i = 0; i < FS * FS && !at; i++) { const x = f.ox + (i % FS), z = f.oz + Math.floor(i / FS); if ([-4, -3, -2, -1, 0, 1, 2, 3, 4].every((k) => [-1, 0, 1].every((u) => W.free(x + k, z + u)))) at = [x, z]; } assert.ok(at); W.moveTo(...at!); const [x, z] = at!;
+  const poe = (m: Mob, X: number, Z: number) => { A.occ.delete(key(m.x, m.z)); (m.x = m.fx = X), (m.z = m.fz = Z), (m.t = 1), (m.path = []); A.occ.add(key(X, Z)); };
+  for (const m of A.mobs) (m.stun = 1e6), (m.sim.hp = m.sim.stats.hpMax = 1e7), (m.sim.stats.eva = 0); const [colado, beira, fora, sai, longe] = l; poe(colado, x + 1, z), poe(beira, x + 2, z + 1), poe(fora, x + 4, z), poe(sai, x - 2, z), poe(longe, x - 4, z);
+  a.ch.d.mp = 9999, a.ch.stats.acc = 9999, a.ch.stats.critRate = 0; W.cds = {}, W.gcd = 0; const tomou = (m: Mob) => { const d = 1e7 - m.sim.hp; m.sim.hp = 1e7; return d; }, passa = (s: number) => { for (let t = 0; t < s; t += DT) { A.passa(DT); for (const m of l) m.stun = 1e6; } };
+  W.cast("nova"); passa(0.6); const golpe = [colado, beira, sai].map(tomou); assert.ok(golpe.every((d) => d > 0) && colado.slowT > 2 && beira.slowT > 2, "o golpe pega os dois anéis"); assert.equal(tomou(fora) + tomou(longe), 0, "e só a área dele");
+  poe(sai, x - 3, z); poe(fora, x + 2, z); passa(0.3); const pisao = tomou(fora); assert.ok(pisao > 0 && pisao < golpe[1] * 0.75 && fora.slowT > 0, `pisou: ${pisao} contra ${golpe[1]}`); assert.equal(tomou(colado) + tomou(sai), 0, "quem levou o golpe tem um tempo pra sair");
+  passa(1.2); assert.ok(tomou(colado) > 0 && tomou(beira) > 0, "quem ficou em cima toma o pisão"); assert.equal(tomou(sai) + tomou(fora), 0); poe(fora, x + 4, z); passa(0.3); poe(fora, x + 2, z); passa(1.5); assert.equal(l.reduce((s, m) => s + tomou(m), 0), 0, "ninguém toma duas vezes");
+  passa(2); poe(longe, x - 1, z); passa(1); assert.equal(tomou(longe), 0, "depois de 5 segundos o gelo acabou");
+});
+for (const cls of ["guerreiro", "barbaro", "paladino", "ladino"] as ClassId[]) ok(`${cls}: de costas, sem alvo ou com o alvo longe, a habilidade acerta quem está colado`, () => {
+  for (const via of [0, 1]) for (const s of classSkills(cls).filter((q) => q.power && ATACA.has(q.kind))) for (const modo of ["marcado", "sem alvo", "alvo longe"]) for (let lado = 0; lado < 8; lado++) for (const vira of [0, 3, 4, 6]) {
+    const ch = new Character(fighter(cls, 48, false, { via })); if (!ch.skillLv(s.id)) continue;
+    const A = new Arena(true), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 12 || Math.abs(z) > 12, passa: () => true } as never, new Rng(3 + lado), [{ monster: "javali", x: 9, z: 9, radius: 2, groups: 1, groupSize: [2, 2], respawn: 9999, levels: [48, 48] }] as never, [0, 0], V(), V, () => false, A), [m, longe] = A.mobs;
+    const poe = (q: Mob, x: number, z: number) => { A.occ.delete(key(q.x, q.z)); (q.x = q.fx = x), (q.z = q.fz = z), (q.t = 1), (q.path = []); A.occ.add(key(x, z)); }; W.moveTo(0, 0); poe(m, Math.round(Math.sin((lado * Math.PI) / 4)), Math.round(Math.cos((lado * Math.PI) / 4))), poe(longe, 11, 11);
+    for (const q of A.mobs) (q.sim.hp = q.sim.stats.hpMax = 1e8), (q.sim.stats.eva = 0), (q.brecha = 5), (q.brechaT = 99), (q.angry = true), (q.dono = W); if (s.exec) m.sim.hp = 1e7; const era = m.sim.hp;
+    ch.stats.acc = 1e6, ch.stats.block = 10, ch.d.mp = ch.impeto ? 100 : 9999, (W.me.facing = ((lado + vira) * Math.PI) / 4), (W.target = modo === "marcado" ? m : modo === "alvo longe" ? longe : null); W.cast(s.id); if (modo === "alvo longe") assert.equal(W.target, longe, "a marca fica onde estava");
+    for (let i = 0; i < 22 && m.sim.hp >= era; i++) (W.me.atk = 99), (m.stun = longe.stun = 9), A.passa(DT); assert.ok(m.sim.hp < era, `${s.name}, ${modo}, lado ${lado}, virado ${vira}`);
+  }
 });
 ok("Corrente de Raios: dois saltos no nível 1, seis no 19", () => {
   assert.deepEqual([1, 3, 4, 7, 10, 13, 19].map((n) => saltos(SKILL.raios, n)), [2, 2, 3, 4, 5, 6, 6]);

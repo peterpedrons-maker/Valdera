@@ -80,7 +80,7 @@ export const OUTRAS: Skill[] = [
 
   // ================================================================ Mago
   M.s("basica", 1, { id: "dardo", name: "Dardo de Fogo", kind: "bolt", mp: 11, cd: 4, power: 2.2, range: 6, color: "#ff9a3a", desc: "Um dardo em brasa: {p} de dano num alvo a até 6 quadrados." }),
-  M.s("basica", 1, { id: "nova", name: "Nova Gélida", kind: "ring", mp: 16, cd: 8, power: 1.2, slow: 4, color: "#9fe0ff", desc: "O ar congela em volta: {p} de dano nos 8 quadrados, e todos ficam 40% mais lentos por 4 segundos." }),
+  M.s("basica", 1, { id: "nova", name: "Nova Gélida", kind: "ring", mp: 16, cd: 8, power: 1.2, slow: 4, range: 2, dur: 5, color: "#9fe0ff", desc: "O ar congela em volta, numa área de 5 × 5: {p} de dano, e todos ficam 40% mais lentos por 4 segundos. O gelo fica no chão por 5 segundos: quem pisar nele toma metade desse dano, uma vez só, e também fica lento." }),
   M.s("basica", 10, { id: "raios", name: "Corrente de Raios", kind: "bolt", mp: 16, cd: 8, power: 1.3, range: 6, bounce: 2, bounceMax: 6, color: "#a8c8ff", desc: "Um raio de {p} de dano, que salta pra mais {s} inimigos que estejam na luta." }),
   M.s("basica", 20, { id: "estaca", name: "Estaca de Gelo", kind: "bolt", mp: 14, cd: 12, power: 1.5, range: 6, stun: 1.6, color: "#c8f0ff", desc: "Causa {p} de dano e congela o alvo por 1,6 segundo." }),
   M.s("basica", 50, { id: "cinzas", name: "Virar Cinzas", kind: "bolt", mp: 26, cd: 14, power: 4.6, range: 6, exec: 0.25, color: "#ffc08a", desc: "Fogo por dentro: {p} de dano num alvo a até 6 quadrados. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta." }),

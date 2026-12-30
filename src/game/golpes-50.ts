@@ -257,6 +257,9 @@ export function pulso50(id: string, me: V3, p: V3, b: V3 | null, yaw: number, c:
     fx.lua(me, yaw + rnd() * 6.28, c, { r: 1.85, de: -175, ate: 175, tilt: sorte(5), y: 0.85 + sorte(0.15), larg: 0.55, dur: 0.44, follow: me }), fx.lua(me, yaw + rnd() * 6.28, "#ffffff", { r: 1.7, de: -120, ate: 150, tilt: 0, y: 1, larg: 0.18, dur: 0.34, follow: me }), V.dustBurst(alto(me, 0), 7, 3), treme(0.12);
   } else if (id === "brasa") {
     V.ring(alto(me, 0), 2.6, 0.6, c, 0.6), roda(9, 1.7, (x, z) => { const q = v(me.x + x * (0.6 + rnd() * 0.7), 0, me.z + z * (0.6 + rnd() * 0.7)); V.fogo(q, 0.3, 0.55, 0.7, ["#fff8d0", "#ffd070", "#ff9a3a"]); }, rnd() * 6);
+  } else if (id === "nova") {
+    // pisou no gelo: ele estala no pé e trinca pra cima
+    const q = (b ?? p).clone().setY(0); fx.lascas(alto(q, 0.15), ["#ffffff", "#bfe8ff", c], 9, 2.8, { size: 3 }), fx.fumaca(alto(q, 0.15), "#e8f8ff", 5, 1.2, 4, { life: 0.5, sobe: 0.4 }), V.ring(q, 0.8, 0.25, c, 0.4);
   } else if (id === "totem-pedra") {
     V.ring(p, 2.8, 0.45, c, 0.3), V.ring(p, 2.2, 0.35, "#ffffff", 0.3), V.dustBurst(p, 24, 4.2), roda(12, 1.5, (x, z) => fx.lascas(v(p.x + x, 0.1, p.z + z), ["#a8b0a0", "#7c8478", "#c8ccbc"], 3, 2.6, { size: 3.4 })), treme(0.3);
   } else if (id === "sol-a-pino") {

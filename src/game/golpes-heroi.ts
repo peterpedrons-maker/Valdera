@@ -508,14 +508,14 @@ export class GolpesHeroi {
       fx.em(0.16, () => (V.impact(this.ponta(), false, c), fx.jorro(this.ponta(), c, 8, 2.6)));
       fx.em(0.24 + me.distanceTo(a) * 0.045, () => (this.acerta(a, c, 0.85, false), fx.sobe(a, "#ff6a1a", 12, 0.4, 2.6, { branco: "#fff0a0", size: 4.6, life: 0.5 }), fx.fumaca(alto(a, 0.8), "#c8a890", 5, 0.5, 5)));
     },
-    nova: ({ p, c }) => {
+    nova: ({ p, c, dur }) => {
       const { fx, V, G } = this;
       fx.junta(this.ponta, c, 0.26, 22, 1);
       fx.em(0.32, () => {
-        fx.glifo(p, "floco", c, 2.0, 0.7, { gira: 0.3, op: 0.6 }), V.ring(p, 2.5, 0.45, "#ffffff", 0.3), V.light(alto(p, 1), c, 2.4, 0.5, 8), this.treme(0.4);
+        fx.glifo(p, "floco", c, 2.4, dur - 0.4, { gira: 0.05, op: 0.45 }), V.ring(p, 2.5, 0.45, "#ffffff", 0.3), V.light(alto(p, 1), c, 2.4, 0.5, 8), this.treme(0.4);
         // o gelo corre do pé dela pra fora: geada no piso e duas voltas de cristal, a de fora maior, todas saindo da geada
-        G.rompe(disco(p.x, p.z, 2.3), { jeito: "gelo", alto: 0.42, vel: 14, dur: 1.5, pedras: 12 });
-        for (const [n, r, s, t] of [[6, 1.05, 0.72, 0.03], [11, 1.95, 1.25, 0.12]] as const) for (let i = 0; i < n; i++) { const a = ((i + (n > 6 ? 0.5 : 0)) / n) * 2 * PI + sorte(0.12), d = r + sorte(0.14); G.put("florgelo", "sobe", p.clone().add(v(sin(a) * d, 0, cos(a) * d)), c, t + rnd() * 0.03, { s: s * (0.8 + rnd() * 0.45) * (cos(a) > 0.4 ? 0.72 : 1), dur: 1.35, rot: a, tomba: 0.42, raiz: false }); }
+        G.rompe(disco(p.x, p.z, 2.5), { jeito: "gelo", alto: 0.42, vel: 14, dur: dur - 0.3, pedras: 12 });
+        for (const [n, r, s, t] of [[6, 1.05, 0.72, 0.03], [11, 1.95, 1.25, 0.12]] as const) for (let i = 0; i < n; i++) { const a = ((i + (n > 6 ? 0.5 : 0)) / n) * 2 * PI + sorte(0.12), d = r + sorte(0.14); G.put("florgelo", "sobe", p.clone().add(v(sin(a) * d, 0, cos(a) * d)), c, t + rnd() * 0.03, { s: s * (0.8 + rnd() * 0.45) * (cos(a) > 0.4 ? 0.72 : 1), dur: dur - 0.5 + rnd() * 0.3, rot: a, tomba: 0.42, raiz: false }); }
         fx.fumaca(alto(p, 0.2), "#cfe8f6", 16, 3.4, 9, { cor2: "#a8d8f0", sobe: 0.4, life: 0.9 }), fx.lascas(alto(p, 0.3), ["#ffffff", "#bfe8ff"], 18, 3.4);
       });
     },

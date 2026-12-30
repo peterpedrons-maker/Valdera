@@ -344,6 +344,7 @@ const RECEITAS: Record<string, string> = {
   "totem-guerra": "madeira@.21^.65 tambor@.4 tambor@.54*.8 tambor@.74 tambor@.88*.8",
   "contra-magia": "vidro-quebra@.1*.8 magia-grave@.12*.6",
   "fonte-mana": "agua-jorra@.2 bolha@.7*.7 bolha@1.6*.6 harpa@.5*.4",
+  "nova~": "gelo-lasca*.7",
   geada: "sopro@.1*.8 gelo@.38*.9 gelo-lasca@.66",
   silencio: "magia-grave@.45^.8 armadilha@.6*.5",
   // ---- gerais
