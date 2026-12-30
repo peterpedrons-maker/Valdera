@@ -542,9 +542,7 @@ export class Game {
   duelo: string | null = null; // com quem é o duelo de agora
   toque = false; // celular: só ele tem o botão de agir
   dropTarget() {
-    const t = this.world.target;
-    if (t) this.world.attack(t);
-    this.world.target = null;
+    this.world.soltaAlvo();
   }
   // ---- mira livre (REGRAS.md): na tecla, segurar mostra onde vai cair e soltar dispara ali (um toque rápido já sai no cursor). Clicando
   // na barra, ou no celular, o próximo toque no chão é que escolhe; tocar de novo na habilidade solta no alvo
@@ -599,6 +597,7 @@ export class Game {
   devolve(p: "vit" | "int" | "for" | "des" | "tudo") {
     this.age("devolve", [p], (r) => { if (!r.ok) return void (r.reason && this.warn(r.reason)); if (p === "tudo") sfx.treino(), this.show("Atributos refeitos", "Todos os pontos voltaram"); });
   }
+  descarta(id: string, n: number) { this.age("descarta", id.startsWith("ferr-") ? [id] : [id, n], (r) => { if (r.ok) sfx.click(), this.version++, this.save(); else if (r.reason) this.warn(r.reason); }); }
   desce(id: string) { this.age("desce", [id], (r) => !r.ok && r.reason && this.warn(r.reason)); }
   refazHabilidades() {
     this.age("refazer", [], (r) => (r.ok ? (sfx.treino(), this.show("Habilidades refeitas", "Todos os pontos voltaram. Escolha o caminho de novo")) : r.reason && this.warn(r.reason)));

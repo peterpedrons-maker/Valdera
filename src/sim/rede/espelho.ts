@@ -221,6 +221,7 @@ export class Espelho extends TileWorld {
   // ------------------------------------------------------------------ vontades
   private avisaAlvo() { if (this.target) this.fio.quer({ k: "alvo", id: this.target.id }); }
   override attack(m: Mob | null) { const era = this.target; super.attack(m); if (this.target !== era) this.fio.quer({ k: "alvo", id: this.target?.id ?? null }); }
+  override soltaAlvo() { super.soltaAlvo(), this.fio.quer({ k: "alvo", id: null }); }
   override nextTarget() { const era = this.target; super.nextTarget(); if (this.target !== era) this.fio.quer({ k: "alvo", id: this.target?.id ?? null }); }
   override cast(id: string, at?: [number, number]) {
     // só o que bate procura inimigo sozinho. Descansar, Retorno, reforço e fuga não: senão o boneco saía andando pra cima do mais perto

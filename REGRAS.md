@@ -142,7 +142,7 @@ pontos são divididos. Os pontos que cada par pede são quase os mesmos.
 
 ### Refazer pontos
 
-Por enquanto de graça e quantas vezes quiser, fora de luta. **Refazer atributos** (janela C) e **Refazer pontos** (janela K) mostram um **−** em cada um,
+Por enquanto de graça e quantas vezes quiser; as habilidades, só fora de luta. **Redistribuir pontos** (janela C) e **Refazer pontos** (janela K) mostram um **−** em cada um,
 que devolve um ponto pelo mesmo preço que custou, e um botão que devolve tudo. Habilidade não desce do nível 1; a do outro caminho, que se abriu com
 ponto, fecha. A peça que ficar sem o requisito para de contar, sem sair do corpo.
 

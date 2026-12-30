@@ -853,9 +853,13 @@ export class TileWorld {
   attack(m: Mob | null) {
     if (m && (m.sim.state === "dead" || m.sim.hide)) return;
     this.target = this.target === m ? null : m;
+    this.largou = !this.target;
     this.deixa = null;
     this.stop();
   }
+  // largou o alvo de propósito (ESC): fica parado, e apanhar não faz revidar sozinho até você atacar de novo ou a briga acabar
+  largou = false;
+  soltaAlvo() { (this.target = null), (this.largou = true), (this.pendingHit = this.pendingHit.filter((h) => !h.auto)), this.stop(); }
   nextTarget() {
     const m = this.me;
     const l = this.alvos.filter((q) => q.sim.state !== "dead" && !q.sim.hide && cheb(q.x, q.z, m.x, m.z) <= 8 && this.sees(m.x, m.z, q.x, q.z)).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z) || a.id - b.id);
@@ -976,7 +980,7 @@ export class TileWorld {
     const dentro = (q: Mob) => q.sim.state !== "dead" && !q.sim.hide && cheb(q.x, q.z, me.x, me.z) <= R && (cheb(q.x, q.z, me.x, me.z) <= 1 || this.sees(me.x, me.z, q.x, q.z));
     if ((t && dentro(t)) || this.ch.arm.range > 1 || !s.power || s.kind === "ring" || !ATACA.has(s.kind)) return t;
     const q = this.alvos.filter((m) => dentro(m) && (!t || m.angry)).sort((a, b) => (s.final ? +!!b.brecha - +!!a.brecha : 0) || cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
-    if (q && !t) this.target = q;
+    if (q && !t) (this.target = q), (this.largou = false);
     return q ?? t;
   }
   // `at`: o lugar escolhido (mira livre). Sem ele, vale o alvo marcado
@@ -2155,7 +2159,7 @@ export class TileWorld {
         if (this.rng.chance(skillVal(SKILL.contragolpe, this.ch.trainLv("contragolpe")) / 100)) this.riposte(m, 1, 0.22);
       }
     }
-    if (!this.target && !this.buff("cortina") && !me.path.length && !me.dir[0] && !me.dir[1]) this.target = m; // revida
+    if (!this.target && !this.largou && !this.buff("cortina") && !me.path.length && !me.dir[0] && !me.dir[1]) this.target = m; // revida
     if (r.miss) return -1;
     if (r.blocked && r.dmg < this.ch.d.hp && this.ch.passive("fe")) {
       this.teach("fe", m);
@@ -2500,6 +2504,7 @@ export class TileWorld {
   private updateMe(dt: number) {
     const m = this.me, ch = this.ch;
     this.combatT = Math.max(0, this.combatT - dt);
+    if (!this.combatT) this.largou = false;
     this.potCd = Math.max(0, this.potCd - dt);
     this.slowT = Math.max(0, this.slowT - dt);
     this.gcd = Math.max(0, this.gcd - dt), (this.finca = Math.max(0, this.finca - dt));

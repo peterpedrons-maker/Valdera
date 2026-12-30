@@ -21,6 +21,7 @@ import { MONSTERS } from "@/sim/data/monsters";
 import { Btn, Check, Coins, Face, Icon, Slot, rostoDe, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 import type { StartRef } from "./Skills";
+import { Recursos } from "./Oficios";
 
 export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "social" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
@@ -96,6 +97,7 @@ const itemTip = (p: P, it: ItemInstance, from: From) => () => (
 
 // ------------------------------------------------------------------ mochila
 export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
+  const [aba, setAba] = useState<"itens" | "recursos">("itens");
   const inv = game.ch.d.inv, cells: ReactNode[] = [];
   for (let y = 0; y < INV_H; y++)
     for (let x = 0; x < INV_W; x++) {
@@ -105,11 +107,12 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
     }
   return (
     <>
-      <div className="grid bag">{cells}</div>
+      <nav className="tabs">{([["itens", "Itens"], ["recursos", "Recursos"]] as const).map(([k, t]) => <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => (sfx.click(), setAba(k))}>{t}</button>)}</nav>
+      {aba === "recursos" ? <Recursos game={game} hud={hud} /> : <div className="grid bag">{cells}</div>}
       <footer className="foot">
         <Coins n={hud.gold} />
-        <button className="sort" onClick={() => (sfx.open(), game.sortBag())}>Organizar</button>
-        <span className="dim">{inv.length} de {INV_W * INV_H}</span>
+        {aba === "itens" && <button className="sort" onClick={() => (sfx.open(), game.sortBag())}>Organizar</button>}
+        {aba === "itens" && <span className="dim">{inv.length} de {INV_W * INV_H}</span>}
       </footer>
     </>
   );
@@ -184,6 +187,11 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
         <p key={id} className="setline" {...tipFor(() => <SetInfo id={id} n={n} magic={!!CLASSES[game.ch.d.cls].magic} />)}>Conjunto {CONJUNTO[id].de}, {n} de 6 peças</p>
       ))}
       <hr />
+      {hud.level > 1 && (
+        <div className="refazer">
+          {refaz ? <><span>Tire no − e ponha no +.</span><Btn small onClick={() => (sure ? (game.devolve("tudo"), setSure(false)) : setSure(true))}>{sure ? "Confirmar: zerar tudo" : "Zerar tudo"}</Btn><Btn small main onClick={() => (setRefaz(false), setSure(false))}>Pronto</Btn></> : <><span>{hud.points > 0 ? (hud.points === 1 ? "1 ponto pra distribuir" : `${hud.points} pontos pra distribuir`) : "Nenhum ponto sobrando"}</span><Btn small onClick={() => setRefaz(true)}>Redistribuir pontos</Btn></>}
+        </div>
+      )}
       <div className={`prims${refaz ? " tirando" : ""}`}>
         {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
           <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5><p>{what(game.ch.d.cls, k)}</p><p className="dim">O próximo custa {attrCost(p[k]) === 1 ? "1 ponto" : `${attrCost(p[k])} pontos`}.</p></>)}>
@@ -195,13 +203,9 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
           </div>
         ))}
       </div>
-      {hud.points > 0 && <p className="points">{hud.points === 1 ? "1 ponto pra distribuir" : `${hud.points} pontos pra distribuir`}</p>}
+      {hud.points > 0 && (refaz || hud.level < 2) && <p className="points">{hud.points === 1 ? "1 ponto pra distribuir" : `${hud.points} pontos pra distribuir`}</p>}
       {hud.points > 0 && caros.length > 0 && <p className="dim caros">{caros.map((k) => `${PRIMARY_NAMES[k]} já custa ${attrCost(p[k])} pontos`).join(", ")}. O que sobra fica guardado pro próximo nível.</p>}
-      {hud.level > 1 && (
-        <div className="refazer">
-          {refaz ? <><Btn small onClick={() => (sure ? (game.devolve("tudo"), setSure(false)) : setSure(true))}>{sure ? "Confirmar: tirar todos" : "Tirar todos"}</Btn><Btn small main onClick={() => (setRefaz(false), setSure(false))}>Pronto</Btn></> : <Btn small onClick={() => setRefaz(true)}>Refazer atributos</Btn>}
-        </div>
-      )}
+      {game.ch.inactive.length > 0 && <p className="caros bad">{game.ch.inactive.length === 1 ? "1 peça está apagada" : `${game.ch.inactive.length} peças estão apagadas`}: falta atributo ou nível pra vestir. Volta a valer quando você puser os pontos.</p>}
       <div className="sums">
         {CLASSES[game.ch.d.cls].magic ? row("Ataque mágico", String(Math.round(s.matk))) : row("Ataque", String(Math.round(s.atk)))}
         {row("Defesa", String(Math.round(s.def)))}

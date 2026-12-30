@@ -88,7 +88,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   }, []);
   const front = (w: WinId) => setOpen((o) => (o[o.length - 1] === w ? o : [...o.filter((q) => q !== w), w]));
 
-  // Esc desfaz de fora pra dentro: cartão → conversa/saque → janela da frente → alvo → abre as opções
+  // Esc desfaz de fora pra dentro: cartão → conversa/saque → alvo → janela da frente → abre as opções
   const live = useRef({ sel, open, hud, placing });
   live.current = { sel, open, hud, placing };
   useEffect(() => {
@@ -100,9 +100,9 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
         else if (sel) setSel(null);
         else if (hud.talk) g.current!.closeTalk();
         else if (hud.corpse) g.current!.closeCorpse();
+        else if (hud.target) g.current!.escape(); // com alvo marcado, o ESC larga o alvo antes de qualquer janela
         else if (open.length) close(open[open.length - 1]);
         else if (hud.alvoJog) g.current!.social.escolhe(null);
-        else if (hud.target) g.current!.escape();
         else toggle("opcoes");
       } else if (e.code === "Enter") {
         const i = document.querySelector<HTMLInputElement>(".chat input");

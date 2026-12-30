@@ -1,11 +1,11 @@
 import { hoje, type Character } from "./character";
-import { faz, pegaFerr } from "./coleta";
+import { faz, ferrLv, pegaFerr, tem } from "./coleta";
 import { chisel, desperta, dissolve, engrave, passaReforco, refine } from "./craft";
 import { ITEM_TPL, tpl } from "./data/items";
 import { SKILL } from "./data/skills";
 import { VILAS, VOLTA } from "./data/lugares";
 import { montariaDe } from "./data/montarias";
-import { OFICIOS, RECEITAS, type OficioId } from "./data/oficios";
+import { OFICIOS, RECEITAS, RECURSO, type OficioId } from "./data/oficios";
 import type { Mapa } from "./data/passagens";
 import { PEDRAS } from "./data/pedras";
 import { PEOPLE, missaoDe, type Quest } from "./data/people";
@@ -33,10 +33,10 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   arruma: ({ ch }) => (ch.sortBag(), sim()),
   atributo: ({ ch }, p) => { if (["vit", "int", "for", "des"].includes(p as string)) ch.allocate(p as "vit"); return sim(); },
   sobe: ({ ch }, id) => { if (!txt(id)) return nao(""); const why = ch.canRaise(id); return why ? nao(why) : (ch.raise(id), sim()); },
-  // tira um ponto do atributo; "tudo" devolve todos
+  // tira um ponto do atributo; "tudo" devolve todos. Por enquanto livre: de graça, quantas vezes quiser e a qualquer hora (pedido do dono)
   devolve: ({ ch, W }, p) => {
-    if (W.combatT > 0 || W.duelo) return nao("Só fora de luta.");
-    if (p === "tudo") return ch.devolveTudo(), sim();
+    if (W.duelo) return nao("No meio de um duelo, não.");
+    if (p === "tudo") return ch.devolveTudo(), sim({ pontos: ch.d.points });
     return ["vit", "int", "for", "des"].includes(p as string) && ch.devolve(p as "vit") ? sim() : nao("");
   },
   desce: ({ ch, W }, id) => {
@@ -57,6 +57,14 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   trocaBarra: ({ ch }, a, b) => { if (int(a, 0, 40) && int(b, 0, 40)) ch.swapBar(a, b); return sim(); },
   // larga no chão: o item sai da mochila e fica no mundo, pra quem passar
   joga: ({ ch, W }, uid) => { if (W.me.dead) return nao(""); const it = txt(uid) && ch.dropItem(uid); if (it) W.larga(it); return it ? sim() : nao(""); },
+  // recurso e ferramenta não são item de mochila: jogar fora é de vez
+  descarta: ({ ch, W }, id, n) => {
+    if (W.me.dead || !txt(id)) return nao("");
+    if (id.startsWith("ferr-")) { const of = id.slice(5) as OficioId; if (!Object.prototype.hasOwnProperty.call(OFICIOS, of) || !ferrLv(ch, of)) return nao(""); if (W.chan?.ponto) W.stopChan(); delete ch.d.ferr![of]; return sim(); }
+    if (!Object.prototype.hasOwnProperty.call(RECURSO, id) || !int(n, 1, tem(ch, id))) return nao("");
+    if (!(ch.d.rec![id] -= n)) delete ch.d.rec![id];
+    return sim();
+  },
   // ---- balcão
   compra: ({ ch, perto }, npc, id, n) => {
     if (!txt(npc) || !txt(id) || !int(n, 1, 200) || !PEOPLE[npc]?.sells?.includes(id)) return nao("");

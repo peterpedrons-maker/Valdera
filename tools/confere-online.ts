@@ -266,6 +266,16 @@ try {
     ch.pickUp({ uid: ch.uid(), tpl: "pocao-mana-p", qty: 1 }); const tinha = ch.count("pocao-mana-p"); quer(G, { k: "pocao", id: "pocao-mana-p" }); await dorme(200); assert.equal(ch.count("pocao-mana-p"), tinha); assert.equal(ch.d.mp, 0);
     ch.d.mp = 30; quer(G, { k: "cast", id: "giro" }); await dorme(200); assert.ok(W.cds.giro > 0, "não girou"); assert.ok(ch.d.mp <= 15 && ch.d.mp >= 0); W.gcd = 0; ch.d.mp = 0; quer(G, { k: "cast", id: "grito" }); await dorme(200); assert.ok(W.buffs.some((b) => b.id === "grito"), "o grito devia ser de graça");
   });
+  await ok("ESC larga o alvo: apanhando ou não, ele não volta a bater nem a correr atrás sozinho", async () => {
+    const W = J(G).W, ch = J(G).ch, vivo = () => (ch.d.hp = ch.stats.hpMax), m = L().A.mobs.find((q) => q.sim.tpl.id === "javali" && q.sim.state !== "dead")!; m.sim.hp = m.sim.stats.hpMax = 1e6; await poe(G, m.x + 1, m.z); quer(G, { k: "alvo", id: m.id }); await G.ate(() => (vivo(), J(G).golpes > 0 && m.angry), "começar a briga", 8000);
+    quer(G, { k: "alvo", id: null }); await dorme(250); const n = J(G).golpes, onde = [W.me.x, W.me.z]; let levou = 0; for (let i = 0; i < 50; i++) { if (ch.d.hp < ch.stats.hpMax) levou++; vivo(); await dorme(80); }
+    assert.ok(levou > 0, "ele devia ter apanhado"); assert.equal(W.target, null, "marcou de novo sozinho"); assert.equal(J(G).golpes, n, "continuou batendo"); assert.deepEqual([W.me.x, W.me.z], onde, "andou sozinho");
+    quer(G, { k: "alvo", id: m.id }); await G.ate(() => (vivo(), J(G).golpes > n), "voltar a bater quando quer", 6000); quer(G, { k: "alvo", id: null }); m.sim.hp = 1; await poe(G, vende[1] + 1, vende[2]);
+  });
+  await ok("pontos de atributo: zera e redistribui de graça, até no meio da briga; recurso e ferramenta dá pra jogar fora", async () => {
+    const ch = J(G).ch, W = J(G).W; ch.d.points += 6; for (const k of ["for", "vit"]) await faz2(G, "atributo", k); const soma = () => ch.d.points + Object.values(ch.d.alloc).reduce((a, b) => a + b, 0), era = soma(), ouro = ch.d.gold; W.combatT = 5; assert.equal((await faz2(G, "devolve", "tudo")).ok, true); assert.deepEqual(Object.values(ch.d.alloc), [0, 0, 0, 0]); assert.equal(ch.d.gold, ouro); assert.ok(soma() >= era); await faz2(G, "atributo", "for"); assert.equal(ch.d.alloc.for, 1); W.combatT = 0;
+    ch.d.rec = { "lenha-cru": 5 }; ch.d.ferr = { ...ch.d.ferr, pesca: 2 }; assert.equal((await faz2(G, "descarta", "lenha-cru", 6)).ok, false); assert.equal((await faz2(G, "descarta", "lenha-cru", 2)).ok, true); assert.equal(ch.d.rec["lenha-cru"], 3); assert.equal((await faz2(G, "descarta", "ferr-pesca")).ok, true); assert.equal(ch.d.ferr!.pesca, undefined); assert.equal((await faz2(G, "descarta", "ferr-constructor")).ok, false);
+  });
   await ok("até aqui ninguém virou aviso, mesmo errando", () => { assert.deepEqual(S.b.alertas(), []); });
   await ok("trapaça: pedido forjado não dá nada, vira aviso pro dono, e quem insiste cai", async () => {
     const T = await (await new Cli(S.porta).abre()).joga("esperto", "Malandro"), dono = S.b.conta("luta.b")!.id, texto = (c: Cli) => c.l.flatMap((m) => (m.t === "aviso" && m.a.t === "texto" ? [m.a.texto] : [])), recados: string[] = []; S.m.alerta = (t) => recados.push(t);

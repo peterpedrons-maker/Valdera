@@ -1049,7 +1049,15 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .oficios .falta .icon { opacity: 0.35; filter: grayscale(1); }
 .oficios .meter { height: 20px; }
 .oficios .slot { --slot: 46px; cursor: default; }
-.oficios .saco { --slot: 46px; }
+.recursos { width: calc(6 * var(--slot) + 10px); display: grid; gap: 8px; }
+.recursos h4 { margin: 4px 0 0; font: 700 16px/1.2 var(--serif); color: var(--gold); } .recursos h4 small { font: 600 13px/1 var(--sans); color: var(--dim); }
+.recursos .cinto { display: flex; gap: 2px; } .recursos .cinto .falta { opacity: .35; filter: grayscale(1); }
+.recursos .rolagem { grid-template-columns: repeat(6, var(--slot)); max-height: min(calc(5 * var(--slot) + 8px), max(calc(2 * var(--slot) + 2px), calc(100vh - 470px))); overflow-y: auto; }
+.recursos .slot.sel { box-shadow: inset 0 0 0 2px #ffe6a6; }
+.recursos .fora { display: grid; gap: 7px; justify-items: start; padding: 9px 10px; background: #00000038; border-radius: 5px; } .recursos .fora p { margin: 0; font-size: 14.5px; }
+.recursos .quanto { display: flex; gap: 4px; } .recursos .quanto button { min-width: 32px; height: 32px; padding: 0 9px; font: 700 15px/1 var(--sans); color: #f0dcae; background: #00000050; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px #c1903e80; }
+.recursos .quanto input { width: 66px; height: 32px; text-align: center; font: 700 15px/1 var(--sans); color: #fff4d8; background: #00000060; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px #c1903e80; }
+.port .recursos, .land .recursos { width: 100%; justify-items: center; }
 .oficios .slot > b { font-size: 13px; }
 .w-loja.oficina { left: 50%; top: 56px; width: min(960px, calc(100% - 24px)); margin-left: max(-480px, calc(-50vw + 12px)); height: min(660px, calc(100% - 210px)); max-height: none; }
 .w-loja.oficina > .body { min-height: 0; }
@@ -1507,7 +1515,7 @@ input[type="range"] { accent-color: #d9a94a; }
 .plus.menos { animation: none; background: linear-gradient(#54606c, #232a31); }
 .plus { position: relative; } .plus sub { position: absolute; right: -7px; bottom: -6px; min-width: 13px; padding: 1px 2px; font: 800 11px/1 var(--sans); color: #2a1408; background: #ffe39a; border-radius: 7px; text-align: center; }
 .plus.menos:disabled { filter: grayscale(1) brightness(0.6); cursor: default; }
-.refazer { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.refazer { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px; } .refazer span { margin-right: auto; font-weight: 700; color: var(--good); }
 .tropeco { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: #f0dcae; background: #15100c; text-align: center; } .tropeco h2, .tropeco p { margin: 0; }
 .prims.tirando { gap: 4px 8px; } .prims.tirando .icon { display: none; } .prims.tirando .plus { margin: 0 2px; } .prims.tirando > div { gap: 5px; }
 .tabs .refaz + .refaz { margin-left: 8px; }

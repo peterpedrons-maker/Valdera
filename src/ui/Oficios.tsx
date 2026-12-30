@@ -42,13 +42,13 @@ export function Oficios({ game, hud }: P) {
   );
 }
 function Meus({ game }: P) {
-  const ch = game.ch, saco = Object.values(RECURSO).filter((q) => tem(ch, q.id) > 0);
+  const ch = game.ch;
   return (
     <div className="oficios">
       <div className="cinco">{TODOS.map((of) => {
         const o = OFICIOS[of], lv = oficioLv(ch, of), f = ferrLv(ch, of), need = xpOficio(lv), xp = oficioXp(ch, of), max = lv >= OFICIO_MAX, prox = FERRAMENTA[of][f];
         // o próximo passo, em uma linha
-        const dica = !f ? `Compre a ${o.ferramenta} com o Nilo, em Tresvias, por ${prox.ouro} de ouro.` : prox ? (lv >= prox.nivel ? `O Nilo já pode fazer a ${NOME_F(of, f + 1)}.` : `No nível ${prox.nivel}: ${o.ponto[f === 1 ? "medio" : "alto"]}, com a ${NOME_F(of, f + 1)}.`) : "";
+        const dica = !f ? `Compre a ${o.ferramenta} com o Nilo, em Tresvias, por ${prox.ouro} de ouro.` : prox ? (lv >= prox.nivel ? `O Nilo já pode fazer a ${NOME_F(of, f + 1)}.` : `No nível ${prox.nivel}: ${o.ponto[GRAUS[f]]}, com a ${NOME_F(of, f + 1)}.`) : "";
         return (
           <section key={of}>
             <span className={`ferr${f ? "" : " falta"}`}><Icon of="itens" id={`ferr-${of}-${Math.max(1, f)}`} label={f ? NOME_F(of, f) : `sem ${o.ferramenta}`} /></span>
@@ -61,20 +61,36 @@ function Meus({ game }: P) {
           </section>
         );
       })}
-        <div className="bolsa">
-      <h4 className="do-saco">Saco de Recursos</h4>
-      {saco.length ? (
-        <div className="grid saco">
-          {saco.map((q) => (
-            <button key={q.id} className="slot" aria-label={`${q.nome}, ${tem(ch, q.id)}`} {...tipFor(() => <Dica id={q.id} />)}>
-              <Icon of="itens" id={q.id} /><b>{tem(ch, q.id)}</b>
-            </button>
-          ))}
-        </div>
-      ) : <p className="dim">Vazio. O que você coletar aparece aqui, e não ocupa a mochila.</p>}
-        </div>
       </div>
+      <p>O que você coleta e as suas ferramentas ficam na <b>Mochila</b> (tecla B), na aba Recursos.</p>
       <p className="dim">Leve o material a Tresvias: o Nilo forja ferramenta, arma e armadura, o Gaspar costura roupa de couro, pele e pano, o Vasco faz tinta, runas e pergaminhos de refino, a Berta faz poções e a Zilda cozinha. Coletar e fabricar também dão experiência ao personagem.</p>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ a aba Recursos da mochila: ferramentas do cinto e tudo o que se coletou
+export function Recursos({ game }: P) {
+  const ch = game.ch, saco = Object.values(RECURSO).filter((q) => tem(ch, q.id) > 0), [sel, setSel] = useState<string | null>(null), [n, setN] = useState(1), [certo, setCerto] = useState(false);
+  const pega = (id: string) => (sfx.click(), setSel(sel === id ? null : id), setN(1), setCerto(false));
+  const ferr = sel?.startsWith("ferr-") ? (sel.slice(5) as OficioId) : null, ha = sel && !ferr ? tem(ch, sel) : 0, vale = !!sel && (ferr ? ferrLv(ch, ferr) > 0 : ha > 0), q = Math.max(1, Math.min(ha, n));
+  return (
+    <div className="recursos">
+      <h4>Ferramentas</h4>
+      <div className="cinto">{TODOS.map((of) => {
+        const f = ferrLv(ch, of), id = `ferr-${of}`;
+        return <button key={of} className={`slot${f ? "" : " falta"}${sel === id ? " sel" : ""}`} aria-pressed={sel === id} disabled={!f} aria-label={f ? NOME_F(of, f) : `Sem ${OFICIOS[of].ferramenta}`} onClick={() => pega(id)} {...tipFor(() => <><h5>{f ? NOME_F(of, f) : OFICIOS[of].ferramenta}</h5><p>{f ? `Colhe até ${OFICIOS[of].ponto[GRAUS[f - 1]]}. ${OFICIOS[of].nome}, nível ${oficioLv(ch, of)}.` : "Você não tem. O Nilo vende, em Tresvias."}</p></>)}><Icon of="itens" id={`ferr-${of}-${Math.max(1, f)}`} /></button>;
+      })}</div>
+      <h4>Recursos <small>{saco.length ? `${saco.length} ${saco.length === 1 ? "tipo" : "tipos"}` : ""}</small></h4>
+      {saco.length ? (
+        <div className="grid saco rolagem">{saco.map((r) => <button key={r.id} className={`slot${sel === r.id ? " sel" : ""}`} aria-pressed={sel === r.id} aria-label={`${r.nome}, ${tem(ch, r.id)}`} onClick={() => pega(r.id)} {...tipFor(() => <Dica id={r.id} />)}><Icon of="itens" id={r.id} /><b>{tem(ch, r.id)}</b></button>)}</div>
+      ) : <p className="dim">Vazio. O que você coletar aparece aqui, e não ocupa espaço na mochila.</p>}
+      {sel && vale && (
+        <div className="fora">
+          <p><b>{ferr ? NOME_F(ferr, ferrLv(ch, ferr)) : RECURSO[sel].nome}</b>{ferr ? " Sem ela, você não coleta mais nada desse ofício até comprar outra." : ` Você tem ${ha}.`}</p>
+          {!ferr && <div className="quanto"><button onClick={() => (setN(Math.max(1, q - 1)), setCerto(false))} aria-label="Menos">−</button><input type="number" min={1} max={ha} value={q} aria-label="Quantos jogar fora" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => (setN(Math.floor(+e.target.value) || 1), setCerto(false))} /><button onClick={() => (setN(Math.min(ha, q + 1)), setCerto(false))} aria-label="Mais">+</button><button onClick={() => (setN(ha), setCerto(false))}>Tudo</button></div>}
+          <Btn small onClick={() => (certo ? (game.descarta(sel, q), setSel(null), setCerto(false)) : setCerto(true))}>{certo ? "Confirmar: some de vez" : "Jogar fora"}</Btn>
+        </div>
+      )}
     </div>
   );
 }
