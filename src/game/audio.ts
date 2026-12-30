@@ -201,6 +201,7 @@ export const sfx = {
   lanca: (onde?: Lugar) => toca("ar*.8^1.25", onde),
   boia: (onde?: Lugar) => toca("passo-agua*.9^1.15", onde),
   fisga: (onde?: Lugar) => toca("agua-jorra*.8^1.15 arco-puxa*.35^1.3", onde),
+  tonico: (id: string) => toca({ limpeza: "vapor@.2*.6", regen: "harpa@.2*.5", pele: "pedra@.2*.5", vento: "sopro@.15*.8", furia: "fogo@.15*.6", sombra: "sopro@.1*.5^.7 pano@.25*.5" }[id] ?? ""),
   come: () => toca("mordida*.35^1.2 talheres@.12*.7 mordida@.5*.25^1.3"),
   achado: () => toca("cristal harpa@.08*.7"),
   viagem: () => toca("carroca"),

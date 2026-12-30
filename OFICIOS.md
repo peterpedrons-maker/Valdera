@@ -168,13 +168,25 @@ Nada de janela de fabricação no meio do mato. Cada receita é feita **com algu
 | **Berta, a Boticária** | Poções e elixires, com as ervas |
 | **Zilda, a Taberneira** | Comida, com o peixe |
 
-**Comida** (Zilda, na Taverna do Caneco): dura 20 minutos, come-se fora de luta, um prato por vez, e o tempo que falta fica no save.
+### Cozinha (`src/sim/data/cozinha.ts`)
 
-| Prato | Dá | No tier Médio | No Alto |
-|---|---|---|---|
-| Caldo | +6% de vida | +10% | +14% |
-| Na brasa | +4% de ataque | +7% | +10% |
-| Ensopado | +7% de defesa e resistência mágica | +12% | +17% |
+Tudo sai em lote de 5 e barato: quem cozinha ganha na quantidade. Os números, nomes, preços e receitas moram num arquivo só; daqui saem as contas.
+
+| Prato (um por vez, fora de luta) | Dá, do grau 1 ao 6 |
+|---|---|
+| Caldo | +6 a +16% de vida |
+| Na Brasa | +4 a +11,5% de ataque |
+| Ensopado | +7 a +19,5% de defesa e resistência mágica |
+| em Crosta de Sal | 3 a 8% menos dano sofrido |
+| Moqueca | +20 a +60% de recuperação de mana |
+| Torta | +3 a +8% de velocidade de ataque |
+| Espeto Apimentado | +1,5 a +4% de taxa crítica |
+
+- **Mão de quem faz:** cada panelada sai simples (20 min), **caprichada** (+15%, 25 min) ou **de mestre** (+30%, 30 min). A chance cresce com os níveis de ofício acima da receita (`chanceMao`): no máximo 45% e 18%.
+- **Petisco** (10 min, soma com o prato): Bolinho (andar), Iscas (coletar mais rápido), Chá (recuperação de vida), Biscoito (experiência ao derrubar). Chá e biscoito são de quem mexe com erva.
+- **Banquete** (30 min): um só serve todo o grupo que está perto. Dá vida, ataque e defesa ao mesmo tempo, cada um menor que no prato próprio.
+- **Tônicos** (Berta, com ervas; bebem-se lutando, valem contra monstro e contra jogador): Limpeza, Regeneração (25% da vida em 10 s), Pele de Pedra (−20% de dano por 8 s), Vento (+25% de passo por 8 s), Fúria (+12% de ataque por 10 s) e **Sombra** (invisível por 5 s; atacar desfaz). A espera é uma só pra todos: 1 minuto, e 2 depois da Sombra. A Sombra esconde, mas não dá o bote das sombras do Ladino e da Caçadora.
+- Nada disso se compra em loja, e cozinhar pra vender à loja não paga o ouro da panela (`npm run itens` confere).
 
 **Baú:** 1 fisgada em 40 traz um baú com ouro.
 

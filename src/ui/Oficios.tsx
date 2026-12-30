@@ -1,3 +1,4 @@
+import { chanceMao } from "@/sim/data/cozinha";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { sfx } from "@/game/audio";
 import { LINHAS } from "@/sim/data/fabrico";
@@ -119,6 +120,8 @@ const NT: Record<string, string> = { baixo: "Item até o 20", medio: "Item 21 ao
 const tierDe = (r: Receita): string => RECURSO[r.sai[0]]?.tier ?? ITEM_TPL[r.sai[0]].tier ?? (r.nivel >= 40 ? "alto" : r.nivel >= 20 ? "medio" : "baixo");
 const familia = (r: Receita) => (ehEquip(r) ? /^(Armas|Placas|Roupa de \S+)/.exec(r.grupo)![0] : r.grupo === "Material" ? "Materiais" : r.grupo);
 const curto = (s: string) => s.replace(/ \((Baixo|Médio|Alto)\)$/, "");
+// prato, petisco e tônico: na lista, o que ele faz vale mais que o nome do ofício
+const efeito = (r: Receita) => { const t = ITEM_TPL[r.sai[0]]; return t?.comida || t?.petisco || t?.tonico ? (t.banquete ? "Serve o grupo todo" : t.desc!.split(/ por | em |\. |: /)[0]) : null; };
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const FERR = "Ferramentas";
 
@@ -194,7 +197,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
         )}
         <ul>
           {fam === FERR && !b && TODOS.map((o) => { const f = ferrLv(ch, o), k = proxFerr(ch, o), i = "ferr-" + o; return <li key={o}><button className={id === i ? "on" : ""} aria-pressed={id === i} onClick={() => pega(i)}><span className="pic"><Icon of="itens" id={`ferr-${o}-${k ? k.n : f}`} /></span><span className="of-nome"><b>{k?.nome ?? NOME_F(o, f)}</b><small>{k ? OFICIOS[o].nome : "A melhor que existe"}</small></span>{k && !k.falta && <em>pronta</em>}</button></li>; })}
-          {vis.map((k) => { const v = rende(ch, k), ok = oficioLv(ch, k.of) >= k.nivel; return <li key={k.id}><button className={`${id === k.id ? "on" : ""}${ok && v ? "" : " nao"}`} aria-pressed={id === k.id} onClick={() => pega(k.id)}><span className="pic"><Icon of="itens" id={icone(k.sai[0])} /></span><span className="of-nome"><b>{temTier && !b ? curto(nomeDe(k.sai[0])) : nomeDe(k.sai[0])}</b><small className={ok ? "" : "bad"}>{ok ? OFICIOS[k.of].nome : `${OFICIOS[k.of].nome} ${k.nivel}`}</small></span>{ok && v > 0 && <em>×{v}</em>}{presa === k.id && <i className="alfinete" />}</button></li>; })}
+          {vis.map((k) => { const v = rende(ch, k), ok = oficioLv(ch, k.of) >= k.nivel; return <li key={k.id}><button className={`${id === k.id ? "on" : ""}${ok && v ? "" : " nao"}`} aria-pressed={id === k.id} onClick={() => pega(k.id)}><span className="pic"><Icon of="itens" id={icone(k.sai[0])} /></span><span className="of-nome"><b>{temTier && !b ? curto(nomeDe(k.sai[0])) : nomeDe(k.sai[0])}</b><small className={ok ? "" : "bad"}>{ok ? efeito(k) ?? OFICIOS[k.of].nome : `${OFICIOS[k.of].nome} ${k.nivel}`}</small></span>{ok && v > 0 && <em>×{v}</em>}{presa === k.id && <i className="alfinete" />}</button></li>; })}
           {!vis.length && (b || fam !== FERR) && <li className="dim vazio">{b ? "Nada com esse nome por aqui." : soFaz ? "Nada pronto pra fazer agora." : eq ? `Aqui não se faz isto pra sua classe. ${em === "forja" ? "O Gaspar, na barraca de panos, faz." : "O Nilo, o ferreiro, faz."}` : "Nada por aqui."}</li>}
         </ul>
       </div>
@@ -227,7 +230,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
                 <p className="dim">{folgaDe(ch, r!) < 25 ? `Cada nível de ${OFICIOS[r!.of].nome} acima do ${r!.nivel} melhora a chance e a força. Hoje: +${Math.round((forcaMaestria(folgaDe(ch, r!)) - 1.3) * 100)}% de força, de 50%.` : "O seu ofício já dá a maestria mais forte que esta peça aguenta."}</p>
               </section>
             )}
-            {peca ? null : <p>{desc(r.sai[0])}</p>}
+            {r.fino && (() => { const c = chanceMao(folgaDe(ch, r)); return <p className="dim" {...tipFor(() => <><h5>A mão de quem faz</h5><p>Caprichado é 15% mais forte e dura 25 minutos. De mestre, 30% mais forte, e dura 30.</p><p className="dim">A chance sobe com cada nível de {OFICIOS[r.of].nome} acima do {r.nivel}.</p></>)}>Pode sair <b style={{ color: GRADE_COLOR.raro }}>caprichado ({c.caprichado}%)</b> ou <b style={{ color: GRADE_COLOR.lendario }}>de mestre ({c.mestre}%)</b>.</p>; })()}
             <footer>
               {feito && <p key={feito.k} className="result good" style={feito.cor ? { color: feito.cor } : undefined} role="status">{feito.t}</p>}
               {longe ? <small className="dim">Quem faz é {DE[em]}{em === "forja" || em === "costura" || em === "runas" || em === "ervas" || em === "cozinha" ? ", em Tresvias" : ""}.</small> : (

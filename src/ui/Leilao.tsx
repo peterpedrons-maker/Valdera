@@ -16,7 +16,7 @@ import { Comparada } from "./Windows";
 export const noBalcao: { poe: ((uid: string) => void) | null } = { poe: null };
 type Grupo = "tudo" | "armas" | "roupas" | "joias" | "uso" | "reforco" | "recursos";
 const GRUPOS: [Grupo, string][] = [["tudo", "Tudo"], ["armas", "Armas e escudos"], ["roupas", "Roupas"], ["joias", "Joias e capas"], ["uso", "Poções e comida"], ["reforco", "Reforço e runas"], ["recursos", "Recursos"]];
-const grupoDe = (q: Lote): Grupo => { if (q.rec) return "recursos"; const t = tpl(q.item!.tpl); return t.slot === "weapon" || t.slot === "offhand" ? "armas" : t.kind === "acc" || t.slot === "back" ? "joias" : t.slot ? "roupas" : t.heal || t.comida || t.kind === "potion" ? "uso" : "reforco"; };
+const grupoDe = (q: Lote): Grupo => { if (q.rec) return "recursos"; const t = tpl(q.item!.tpl); return t.slot === "weapon" || t.slot === "offhand" ? "armas" : t.kind === "acc" || t.slot === "back" ? "joias" : t.slot ? "roupas" : t.kind === "potion" ? "uso" : "reforco"; };
 const nome = (q: Pick<Lote, "item" | "rec">) => (q.item ? nomeItem(q.item) : nomeDe(q.rec!)), nivel = (q: Lote) => (q.item ? tpl(q.item.tpl).level ?? 0 : 0), mil = (n: number) => n.toLocaleString("pt-BR"), num = (s: string) => Math.floor(+s.replace(/\D/g, "")) || 0;
 const cor = (q: Pick<Lote, "item">) => (q.item?.grade && q.item.grade !== "comum" ? GRADE_COLOR[q.item.grade] : undefined), limpo = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const falta = (ate: number) => { const h = (ate - Date.now()) / 3600e3; return h <= 0 ? "acabando" : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${Math.round(h)} h`; };

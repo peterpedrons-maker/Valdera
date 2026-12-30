@@ -64,7 +64,7 @@ Avisos: o nome do mapa muda de cor na entrada. Quem acaba de chegar, de renascer
 
 ## O que falta decidir
 
-1. O par de nomes das facções.
+1. ~~O par de nomes das facções.~~ Escolhido pelo dono: **Dravok** e **Lioren**.
 2. Guilda de uma facção só, e grupo misturado só nas masmorras especiais: proposta feita, sem objeção até agora.
 3. Trocar de lado uma vez a cada 30 dias, perdendo a honra: idem.
 

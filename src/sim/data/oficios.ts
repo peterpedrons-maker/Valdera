@@ -1,3 +1,4 @@
+import { RECEITAS_C } from "./cozinha";
 import type { ClassId, Grau, StatKey, Tier } from "../types";
 import { ENGRAVE, scrollId, type Rarity } from "./extras";
 import { BZ } from "./baixada";
@@ -209,6 +210,7 @@ export interface Receita {
   ouro: number;
   xp: number;
   cls?: ClassId[]; // equipamento: quem veste
+  fino?: boolean; // prato: pode sair caprichado ou de mestre (data/cozinha.ts)
 }
 const doTier = (f: (t: Tier, n: number, k: number) => Receita[]) => (["baixo", "medio", "alto"] as Tier[]).flatMap((t, i) => f(t, [1, 20, 40][i], [1, 4, 12][i]));
 // reforço, runa e tinta têm três níveis (o do item em que entram): cada um se faz com o material do começo da faixa dele
@@ -294,15 +296,7 @@ export const RECEITAS: Receita[] = [
       return { id: scrollId(s, t), em: "runas", of: "mineracao", nivel: n + NIVEL_R[r], grupo: r === "facil" || r === "media" ? "Runas" : m === "reliquia" ? "Runas de Relíquia" : "Runas raras", sai: [scrollId(s, t), 1], entra: [[`lisa-${g}`, 1], [`tinta-${g}`, 3], [`essencia-${t}`, 2], [`${m}-${m === "reliquia" ? t : g}`, q]], ouro: { facil: 40, media: 80, dificil: 200, muito: 600, rarissima: 1800 }[r] * k, xp: { facil: 30, media: 45, dificil: 90, muito: 160, rarissima: 300 }[r] * k };
     }),
   ]; }),
-  { id: "caldo-p", em: "cozinha", of: "pesca", nivel: 1, grupo: "Pratos simples", sai: ["caldo-p", 1], entra: [["peixe-cru", 3], ["raiz-cru", 1]], ouro: 5, xp: 14 },
-  { id: "brasa-p", em: "cozinha", of: "pesca", nivel: 4, grupo: "Pratos simples", sai: ["brasa-p", 1], entra: [["peixe-cru", 4], ["lenha-cru", 2]], ouro: 6, xp: 18 },
-  { id: "ensopado-p", em: "cozinha", of: "pesca", nivel: 8, grupo: "Pratos simples", sai: ["ensopado-p", 1], entra: [["peixe-cru", 4], ["raiz-cru", 1], ["folha-cru", 2]], ouro: 8, xp: 22 },
-  { id: "caldo-m", em: "cozinha", of: "pesca", nivel: 20, grupo: "Pratos de festa", sai: ["caldo-m", 1], entra: [["peixe-medio", 3], ["raiz-medio", 1]], ouro: 25, xp: 50 },
-  { id: "brasa-m", em: "cozinha", of: "pesca", nivel: 24, grupo: "Pratos de festa", sai: ["brasa-m", 1], entra: [["peixe-medio", 4], ["lenha-medio", 2]], ouro: 30, xp: 62 },
-  { id: "ensopado-m", em: "cozinha", of: "pesca", nivel: 28, grupo: "Pratos de festa", sai: ["ensopado-m", 1], entra: [["peixe-medio", 4], ["raiz-medio", 1], ["folha-medio", 2]], ouro: 35, xp: 76 },
-  { id: "caldo-g", em: "cozinha", of: "pesca", nivel: 40, grupo: "Pratos de rei", sai: ["caldo-g", 1], entra: [["peixe-alto", 3], ["raiz-alto", 1]], ouro: 80, xp: 150 },
-  { id: "brasa-g", em: "cozinha", of: "pesca", nivel: 43, grupo: "Pratos de rei", sai: ["brasa-g", 1], entra: [["peixe-alto", 4], ["lenha-alto", 2]], ouro: 95, xp: 185 },
-  { id: "ensopado-g", em: "cozinha", of: "pesca", nivel: 46, grupo: "Pratos de rei", sai: ["ensopado-g", 1], entra: [["peixe-alto", 4], ["raiz-alto", 1], ["folha-alto", 2]], ouro: 110, xp: 220 },
+  ...RECEITAS_C,
   { id: "pocao-vida-p", em: "ervas", of: "ervas", nivel: 1, grupo: "Poções", sai: ["pocao-vida-p", 3], entra: [["folha-cru", 2]], ouro: 3, xp: 5 },
   { id: "pocao-mana-p", em: "ervas", of: "ervas", nivel: 2, grupo: "Poções", sai: ["pocao-mana-p", 3], entra: [["folha-cru", 1], ["raiz-cru", 1]], ouro: 3, xp: 5 },
   { id: "elixir-p", em: "ervas", of: "ervas", nivel: 6, grupo: "Elixires", sai: ["elixir-p", 2], entra: [["folha-cru", 2], ["raiz-cru", 1], ["flor-cru", 1]], ouro: 8, xp: 14 },

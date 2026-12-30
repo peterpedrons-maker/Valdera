@@ -77,6 +77,8 @@ conta("oficio", "obra-1", "Tem o meu nome", "Faça uma peça com as suas mãos."
 conta("oficio", "obra-100", "Assinado embaixo", "Faça 100 peças.", 100, "prata", undefined, "Marca do Martelo");
 conta("oficio", "obra-fina", "Aquela saiu diferente", "Faça uma peça heroica.", 1, "prata", undefined, "Mão de Ouro");
 conta("oficio", "desfaz-100", "Nada se perde", "Desmanche 100 peças.", 100, "prata", undefined, "Nada se Perde");
+conta("oficio", "prato-200", "Panela no fogo", "Cozinhe 200 pratos.", 200, "prata", undefined, "Colher de Pau");
+conta("oficio", "prato-mestre", "Segredo da casa", "Faça um prato de mestre.", 1, "bronze");
 const reforco = (d: CharacterData) => Math.max(0, ...Object.values(d.equip).map((i) => i?.refine ?? 0), ...d.inv.map((i) => i.item.refine ?? 0));
 conta("oficio", "mais-7", "Acendeu", "Tenha uma peça +7.", 7, "prata", reforco, "Fio Aceso");
 conta("oficio", "mais-10", "A cidade inteira viu", "Tenha uma peça +10.", 10, "ouro", reforco, "Brasa Viva");

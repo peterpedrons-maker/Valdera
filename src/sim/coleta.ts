@@ -1,3 +1,4 @@
+import { chanceMao, comMao } from "./data/cozinha";
 import { soma } from "./conquistas";
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
@@ -88,7 +89,7 @@ export function faz(ch: Character, r: Receita, vezes: number, rng: Rng, capricho
   const [id, q] = r.sai, fino = ehEquip(r) ? achadoDe(r) : null, cada = fino ? CAPRICHO[capricho] ?? 0 : 0;
   // o achado que a receita já pede não pode ser contado duas vezes
   if (cada && quanto(ch, fino!) < n * (cada + (r.entra.find(([k]) => k === fino)?.[1] ?? 0))) return { ok: false, reason: `Falta ${nomeDe(fino!)} pro capricho.` };
-  let fez = n, peca: ItemInstance | undefined;
+  let fez = n, peca: ItemInstance | undefined; const saiu = [0, 0, 0];
   if (ehEquip(r)) {
     // peça por peça: cada uma sai de um jeito
     for (fez = 0; fez < n; fez++) {
@@ -100,6 +101,16 @@ export function faz(ch: Character, r: Receita, vezes: number, rng: Rng, capricho
   } else if (RECURSO[id]) {
     if ((ch.d.rec?.[id] ?? 0) + q * n > SACO_MAX) return { ok: false, reason: "O saco não aguenta mais disso." };
     poeSaco(ch, id, q * n);
+  } else if (r.fino) {
+    // prato: cada panelada sai da mão de quem faz, simples, caprichada ou de mestre
+    const c = chanceMao(folgaDe(ch, r));
+    for (fez = 0; fez < n; fez++) {
+      const m = Number(rng.weighted({ 0: c.simples, 1: c.caprichado, 2: c.mestre })), q2 = comMao(id, m), sobrou = ch.pickUp({ uid: ch.uid(), tpl: q2, qty: q });
+      if (sobrou) { if (sobrou < q) ch.consume(q2, q - sobrou); break; }
+      saiu[m] += q;
+    }
+    if (!fez) return { ok: false, reason: "Mochila cheia." };
+    soma(ch.d, "prato-200", fez * q); if (saiu[2]) soma(ch.d, "prato-mestre");
   } else {
     // o que não couber na mochila não chega a ser feito
     const sobrou = ch.pickUp({ uid: ch.uid(), tpl: id, qty: q * n });
@@ -113,7 +124,7 @@ export function faz(ch: Character, r: Receita, vezes: number, rng: Rng, capricho
   if (peca) { soma(ch.d, "obra-1"), soma(ch.d, "obra-100", fez); if (peca.grade === "heroico" || peca.grade === "lendario") soma(ch.d, "obra-fina"); }
   const xp = xpObra(ch.d.level, r) * fez;
   ch.gainXp(xp);
-  return { ok: true, xp, peca, text: `${nomeDe(id)}${q * fez > 1 ? ` ×${q * fez}` : ""}.`, subiu: aprende(ch, r.of, r.xp * fez), of: r.of };
+  return { ok: true, xp, peca, text: r.fino ? `${saiu.flatMap((k, m) => (k ? [`${nomeDe(comMao(id, m))} ×${k}`] : [])).join(", ")}.` : `${nomeDe(id)}${q * fez > 1 ? ` ×${q * fez}` : ""}.`, subiu: aprende(ch, r.of, r.xp * fez), of: r.of };
 }
 // próxima ferramenta de um ofício e o que falta pra ela
 export function proxFerr(ch: Character, of: OficioId) {
@@ -192,7 +203,7 @@ export class Jazidas {
     return null;
   }
   tempo(ch: Character, p: Ponto) {
-    return tempoColeta(oficioLv(ch, p.of), ferrLv(ch, p.of));
+    return tempoColeta(oficioLv(ch, p.of), ferrLv(ch, p.of)) / (1 + (ch.petisco?.colhe ?? 0) / 100);
   }
   colhe(ch: Character, p: Ponto): { id: string; n: number; achado: boolean; subiu: number; cheio: boolean; fim: boolean; bau: number; xp: number } {
     const lv = oficioLv(ch, p.of), l = recursosDe(p.of, p.tier), achado = this.rng.chance(chanceAchado(lv, ferrLv(ch, p.of)));

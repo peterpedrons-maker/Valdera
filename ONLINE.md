@@ -104,7 +104,7 @@ O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. N
 | Peça | Onde | O que faz |
 |---|---|---|
 | Dois cliques | `pacote/Aurem Servidor.cmd` | Na primeira vez baixa o Node do site oficial e confere a impressão digital (`prepara.ps1`). Nada é instalado no Windows |
-| Vigia | `servidor/vigia.ts` | Abre o servidor, reabre se cair ou travar, guarda cópia todo dia, troca de versão, cuida do túnel |
+| Vigia | `servidor/vigia.ts` | Abre o servidor, reabre se cair ou travar, guarda cópia de duas em duas horas, todo dia e antes de cada troca, mantém as cinco últimas versões do servidor (o painel volta pra qualquer uma), troca de versão, cuida do túnel |
 | Painel | `pacote/painel.html` | Convites, contas, cópias, versão, recado. Só atende na própria máquina, com chave que muda a cada abertura |
 
 - **Atualização sozinha**: a versão é a impressão digital do servidor, então publicar só desenho não reinicia ninguém. Mudou `VERSAO` no protocolo: avisa e troca em um minuto, porque o jogo novo não fala com o servidor velho. Não mudou: espera a casa vazia, ou as 5 da manhã. Sempre guarda uma cópia antes, e **volta pra anterior se a nova não abrir**.

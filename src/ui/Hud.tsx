@@ -49,12 +49,12 @@ export function Me({ game, hud }: P) {
             <b>{b.left > 1e5 || (b.de && SKILL[b.id].kind === "song") ? "♪" : left(b.left).replace(" min", "m")}</b>
           </span>
         ))}
-        {hud.comida && (
-          <span {...tipFor(() => <><h5>{ITEM_TPL[hud.comida!.id].name}</h5><p>{ITEM_TPL[hud.comida!.id].desc!.split(" por ")[0]}</p><p className="dim">Acaba em {left(hud.comida!.t)}</p></>)}>
-            <Icon of="itens" id={hud.comida.id} label={ITEM_TPL[hud.comida.id].name} />
-            <b>{left(hud.comida.t).replace(" min", "m")}</b>
+        {hud.mesa.map((q) => (
+          <span key={q.id} {...tipFor(() => <><h5>{ITEM_TPL[q.id].name}</h5><p>{ITEM_TPL[q.id].desc!.split(". ")[0]}</p><p className="dim">Acaba em {left(q.t)}</p></>)}>
+            <Icon of="itens" id={iconOf(q.id)} label={ITEM_TPL[q.id].name} />
+            <b>{left(q.t).replace(" min", "m")}</b>
           </span>
-        )}
+        ))}
         {hud.ills.map((q) => ILLS[q.id] && (
           <span key={q.id} className="ill" style={{ color: ILLS[q.id].color }} {...tipFor(() => <><h5>{ILLS[q.id].name}</h5><p>{ILLS[q.id].text}</p></>)}>
             {ILLS[q.id].name}{q.n > 1 && ` ×${q.n}`}<b>{Math.ceil(q.left)}</b>
@@ -293,8 +293,8 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
         {...tipFor(() => (s ? <SkillInfo game={game} s={s} /> : <><h5>{t!.name}</h5><p>{t!.desc}</p><p className="dim">{q.n ? `Você tem ${q.n}.` : "Você não tem. A Berta vende na entrada da cidade."}</p></>))}
       >
         <Icon of={s ? "golpes" : "itens"} id={s ? q.id : iconOf(q.id)} />
-        {s && (q.cd > 0 ? <u style={{ background: `conic-gradient(#0000 ${(1 - Math.min(1, q.cd / q.max)) * 360}deg, #0a0604d0 0)` }} /> : <i className="pop" />)}
-        {s && q.cd > 0 && q.max > 1 && <strong>{q.cd < 1 ? q.cd.toFixed(1).replace(".", ",") : q.cd > 99 ? `${Math.ceil(q.cd / 60)}m` : Math.ceil(q.cd)}</strong>}
+        {(s || q.max > 1) && (q.cd > 0 ? <u style={{ background: `conic-gradient(#0000 ${(1 - Math.min(1, q.cd / q.max)) * 360}deg, #0a0604d0 0)` }} /> : <i className="pop" />)}
+        {q.cd > 0 && q.max > 1 && <strong>{q.cd < 1 ? q.cd.toFixed(1).replace(".", ",") : q.cd > 99 ? `${Math.ceil(q.cd / 60)}m` : Math.ceil(q.cd)}</strong>}
         <em>{key}</em>
         {!s && <b>{q.n}</b>}
       </button>

@@ -1,3 +1,4 @@
+import { PRATOS, chanceMao, comMao } from "../src/sim/data/cozinha";
 import assert from "node:assert/strict";
 import { MARTELO, ORDEM_G, desmancha, desmonta, rendeDe, soltas } from "../src/sim/desmanche";
 import { CONQUISTAS, OURO_C, abateu, abre, cumpriu, premia, semeia, tituloDe } from "../src/sim/conquistas";
@@ -169,5 +170,17 @@ ok("bolsinha: em todo nível e classe vem coisa que existe e que dá pra vestir,
     const d = newCharacter("Prova", cls); d.level = nv; d.inv = []; const ch = new Character(d); for (let k = 0; k < 6; k++) { ch.d.inv = [{ item: { uid: "b", tpl: `bolsa-${b}`, qty: 1, nv: nv + 9 }, x: 0, y: 0 }]; const a = abre(ch, "b", r); assert.ok(a.ok); assert.ok(a.veio.length >= 1 && !ch.find("b"), `${b} ${nv}`); for (const i of a.veio) { const t = tpl(i.tpl); assert.ok(t.kind !== "potion" || t.level <= nv); if (t.slot) assert.ok(t.level <= nv && (!t.classes || t.classes.includes(cls)) && i.mods!.length >= GRADE_BONUS[i.grade!][0]), (raras[b] = (raras[b] ?? 0) + (ORDEM_G.indexOf(i.grade!) >= 2 ? 1 : 0)); } }
   }
   assert.ok(raras.bronze < raras.prata && raras.prata < raras.ouro, JSON.stringify(raras));
+});
+ok("cozinha: todo prato, petisco e tônico tem receita, desenho e conta certa, e o de mestre é o melhor", () => {
+  const ids = new Set(PRATOS.map((q) => q.id)); assert.equal(ids.size, PRATOS.length); assert.equal(new Set(PRATOS.map((q) => q.name)).size, PRATOS.length, "nome repetido");
+  for (const q of PRATOS) { const base = q.id.split("+")[0]; assert.ok(RECEITAS.some((r) => r.sai[0] === base), `${q.id} sem receita`); assert.ok(atlas.itens.map[q.icon as keyof typeof atlas.itens.map] !== undefined, `${q.id} sem desenho`); assert.ok(q.name.length <= 44 && !/undefined|NaN/.test(q.desc), q.id); }
+  for (const r of RECEITAS.filter((q) => q.em === "cozinha" || q.grupo === "Tônicos")) { for (const [k] of r.entra) assert.ok(RECURSO[k], `${r.id}: ${k}`); assert.ok(r.sai[1] * precoVenda({ uid: "a", tpl: r.fino ? comMao(r.sai[0], 2) : r.sai[0], qty: 1 }) < r.ouro * 2.8, `${r.id}: cozinhar pra vender na loja dá ouro demais`); if (r.fino) for (const m of [1, 2]) { const v = (i: number) => { const { dur: _d, ...c } = tpl(comMao(r.sai[0], i)).comida!; return Object.values(c)[0] as number; }; assert.ok(v(m) > v(m - 1), r.id); } }
+  // o que vale em média uma panelada na loja, contando a mão de quem tem ofício no topo, não passa do ouro que ela custa
+  for (const r of RECEITAS.filter((q) => q.fino)) { const c = chanceMao(60), p = (i: number) => precoVenda({ uid: "a", tpl: comMao(r.sai[0], i), qty: 1 }); assert.ok((5 * (p(0) * c.simples + p(1) * c.caprichado + p(2) * c.mestre)) / 100 < r.ouro, `${r.id} vira máquina de ouro`); }
+  for (let f = 0; f <= 100; f += 3) { const c = chanceMao(f); assert.ok(Math.abs(c.simples + c.caprichado + c.mestre - 100) <= 1 && c.simples >= 30, JSON.stringify(c)); }
+});
+ok("cozinhar: sai em lote, a mão melhora com o ofício, e o que se come faz efeito e acaba", () => {
+  const ch = new Character(newCharacter("Prova", "mago")), rc = RECEITAS.find((q) => q.id === "caldo-m")!; ch.d.inv = []; ch.d.of = { pesca: [60, 0] } as never; ch.d.gold = 1e6; for (const [k] of rc.entra) poeSaco(ch, k, 900); const r = fazObra(ch, rc, 40, new Rng(3)); assert.ok(r.ok); const n = [0, 1, 2].map((m) => ch.count(comMao("caldo-m", m))); assert.equal(n[0] + n[1] + n[2], 200); assert.ok(n[1] > 40 && n[2] > 10, n.join()); assert.equal(ch.d.cont!["prato-200"], 200);
+  const v0 = ch.stats.hpMax, m0 = ch.stats.moveSpd; assert.ok(ch.come("caldo-m+2")); assert.ok(Math.abs(ch.stats.hpMax / v0 - 1.13) < 0.004, `${ch.stats.hpMax / v0}`); ch.pickUp({ uid: "p", tpl: "bolinho-g", qty: 1 }); assert.ok(ch.come("bolinho-g")); assert.equal(Math.round(ch.stats.moveSpd - m0), 8); assert.ok(ch.stats.hpMax > v0, "o petisco tirou o prato"); assert.deepEqual(ch.digere(601), ["bolinho-g"]); assert.deepEqual(ch.digere(1200), ["caldo-m+2"]); assert.equal(ch.stats.hpMax, v0);
 });
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);

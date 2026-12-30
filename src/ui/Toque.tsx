@@ -54,8 +54,8 @@ export function Acoes({ game, hud, placing, place }: P & { placing: string | nul
     return (
       <button key={k} style={st} className={`${cls}${hud.mp < q.mp ? " nomp" : ""}${s || q.n ? "" : " none"}${acaba ? " acaba" : ""}`} aria-label={s ? q.name : `${q.name}: ${q.n}`} onPointerDown={desce} onPointerMove={move} onPointerUp={sobe(true)} onPointerCancel={sobe(false)} onClick={placing ? () => place(i) : undefined}>
         <Icon of={s ? "golpes" : "itens"} id={s ? q.id : iconOf(q.id)} />
-        {s && q.cd > 0 && <u style={{ background: `conic-gradient(#0000 ${(1 - Math.min(1, q.cd / q.max)) * 360}deg, #0a0604d0 0)` }} />}
-        {s && q.cd > 0 && q.max > 1 && <strong>{q.cd < 1 ? q.cd.toFixed(1).replace(".", ",") : q.cd > 99 ? `${Math.ceil(q.cd / 60)}m` : Math.ceil(q.cd)}</strong>}
+        {(s || q.max > 1) && q.cd > 0 && <u style={{ background: `conic-gradient(#0000 ${(1 - Math.min(1, q.cd / q.max)) * 360}deg, #0a0604d0 0)` }} />}
+        {q.cd > 0 && q.max > 1 && <strong>{q.cd < 1 ? q.cd.toFixed(1).replace(".", ",") : q.cd > 99 ? `${Math.ceil(q.cd / 60)}m` : Math.ceil(q.cd)}</strong>}
         {!s && <b>{q.n}</b>}
       </button>
     );

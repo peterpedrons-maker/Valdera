@@ -280,7 +280,7 @@ export class Luta {
     const W = J.W, r = (n: number) => Math.round(n * 10) / 10, v = W.mecBoss, s = W.spotAt(W.me.x, W.me.z);
     return {
       spot: s && { name: s.name, lv: s.zone.levels, renda: RENDA[s.renda].nome, dica: s.dica, kills: s.due ? LIDER_A_CADA : s.kills, need: LIDER_A_CADA, lider: s.lider, vivo: !!s.boss },
-      alvo: W.target?.id ?? null, cds: Object.fromEntries(Object.entries(W.cds).map(([k, t]) => [k, r(this.A.time + t)])), gcd: r(W.gcd > 0 ? this.A.time + W.gcd : 0), pot: r(W.potCd > 0 ? this.A.time + W.potCd : 0), luta: W.combatT > 0,
+      alvo: W.target?.id ?? null, cds: Object.fromEntries(Object.entries(W.cds).map(([k, t]) => [k, r(this.A.time + t)])), gcd: r(W.gcd > 0 ? this.A.time + W.gcd : 0), pot: r(W.potCd > 0 ? this.A.time + W.potCd : 0), tonCd: r(W.tonCd > 0 ? this.A.time + W.tonCd : 0), ton: W.ton && { id: W.ton.id, max: W.ton.max, ate: r(this.A.time + W.ton.t) }, luta: W.combatT > 0,
       buffs: W.buffs.map((b) => ({ ...b, t: b.max >= 1e6 ? b.t : r(this.A.time + b.t), tick: undefined, pool: b.pool && Math.ceil(b.pool) })), apoios: W.apoios.l.map((q) => ({ ...q, t: r(this.A.time + q.t) })),
       st: Object.fromEntries(Object.entries(W.st).map(([k, t]) => [k, r(this.A.time + t!)])), stMax: W.stMax, lento: W.slowT > 0 ? r(this.A.time + W.slowT) : 0, sangra: W.bleed.map((b) => ({ ...b, t: r(this.A.time + b.t), tick: 1 })), pocas: W.pools.map((p) => ({ ...p, t: r(this.A.time + p.t), tick: 1 })),
       chan: W.chan && { id: W.chan.id, max: W.chan.max, de: r(this.A.time - W.chan.t), ponto: W.chan.ponto?.id }, montado: W.montado?.id ?? null, montando: W.montando && { id: W.montando.m.id, de: r(this.A.time - W.montando.t) },

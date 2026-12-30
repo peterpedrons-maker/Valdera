@@ -1,3 +1,4 @@
+import type { Tonico, TonicoId } from "./data/cozinha";
 import { PVP, forcaPvp, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
 import { CAVERNA_X } from "./data/faixas";
 import { AVISADO, porte } from "./data/grupo";
@@ -256,7 +257,8 @@ export type Ev =
   | { k: "boss"; id: number } // a luta com o chefe começou
   | { k: "summon"; id: number }
   | { k: "floor"; dir: "up" | "down"; floor: number }
-  | { k: "comeu"; id: string }
+  | { k: "comeu"; id: string; de?: string } // de: quem pôs o banquete
+  | { k: "tonico"; id: string }
   | { k: "fome"; id: string } // o efeito do prato acabou
   | EvColeta;
 
@@ -1515,14 +1517,16 @@ export class TileWorld {
   }
   // fora da vista de todo mundo (Sumiço da Caçadora, Cortina de Fumaça do Ladino)
   get escondido() {
-    return this.buffs.some((b) => SOME.has(b.id));
+    return this.ton?.id === "sombra" || this.buffs.some((b) => SOME.has(b.id));
   }
   // o golpe que sai das sombras gasta o efeito
   private sombra = 0; // até quando o golpe que saiu das sombras ainda está no ar
   private strike() {
     const v = [...SOME].reduce((k, id) => Math.max(k, this.buff(id) ? this.val(id) : 0), 0);
+    const dela = this.buffs.some((b) => SOME.has(b.id));
     this.buffs = this.buffs.filter((b) => !SOME.has(b.id));
-    this.sombra = this.time + 0.9;
+    if (this.ton?.id === "sombra") this.soltaTonico();
+    if (dela) this.sombra = this.time + 0.9; // o Tônico da Sombra esconde, mas o bote das sombras é só de quem treinou
     return v;
   }
   // Pele de Urso: mais vida máxima enquanto dura (a vida que veio junto não some de uma vez)
@@ -1622,11 +1626,14 @@ export class TileWorld {
 
   potion(tplId: string) {
     if (this.me.dead || this.potCd > 0) return;
-    if (ITEM_TPL[tplId]?.comida) {
-      const warn = (text: string) => void this.events.push({ k: "warn", text });
+    const it = ITEM_TPL[tplId], warn = (text: string) => void this.events.push({ k: "warn", text });
+    if (it?.tonico) return this.bebeTonico(tplId, it.tonico);
+    if (it?.comida || it?.petisco) {
       if (this.combatT > 0) return warn("Comida, só fora de luta.");
+      if (this.ch.impeto && it.comida?.mpRegen) return warn("Guerreiro não usa mana. Dá pra vender ou trocar este prato.");
       if (!this.ch.come(tplId)) return warn("Acabou esse prato.");
       this.potCd = 1;
+      if (it.banquete) for (const o of this.outros) if (this.companheiro(o) && !o.me.dead && cheb(o.me.x, o.me.z, this.me.x, this.me.z) <= VIEW) o.ch.serve(tplId), o.events.push({ k: "comeu", id: tplId, de: this.ch.d.name });
       return void this.events.push({ k: "comeu", id: tplId });
     }
     const hp = this.ch.d.hp;
@@ -1638,6 +1645,39 @@ export class TileWorld {
       this.events.push({ k: "heal", n: Math.round(this.ch.d.hp - hp), pot: true });
     }
   }
+
+  // ---- tônico (data/cozinha.ts): um de cada vez, bebe-se até no meio da luta, e a espera é a mesma pra todos
+  ton: { id: TonicoId; t: number; max: number; tick: number } | null = null;
+  tonCd = 0;
+  protected bebeTonico(tplId: string, q: Tonico) {
+    const warn = (text: string) => void this.events.push({ k: "warn", text });
+    if (this.tonCd > 0) return warn(`Outro tônico, só daqui a ${Math.ceil(this.tonCd)} s.`);
+    if (!this.ch.consume(tplId, 1)) return warn("Acabou esse tônico.");
+    this.soltaTonico();
+    this.tonCd = q.espera, this.potCd = 1;
+    if (q.id === "limpeza") (this.st = {}), (this.bleed = []), (this.slowT = 0);
+    else this.ton = { id: q.id, t: q.dur, max: q.dur, tick: 1 };
+    if (q.id === "vento") this.slowT = 0;
+    if (q.id === "furia") (this.ch.furor = 0.12), this.ch.recompute();
+    if (q.id === "sombra") {
+      if (this.A.varios) this.A.esquece(this);
+      else for (const m of this.mobs) (m.angry = false), (m.path = []);
+      (this.combatT = 0), (this.target = null), (this.pendingHit = this.pendingHit.filter((h) => !h.auto));
+    }
+    this.events.push({ k: "tonico", id: tplId });
+  }
+  private soltaTonico() { if (this.ton?.id === "furia") (this.ch.furor = 0), this.ch.recompute(); this.ton = null; }
+  private passaTonico(dt: number) {
+    this.tonCd = Math.max(0, this.tonCd - dt);
+    const q = this.ton;
+    if (!q) return;
+    if (this.me.dead) return this.soltaTonico();
+    q.t -= dt;
+    if (q.id === "regen" && (q.tick -= dt) <= 1e-6) (q.tick += 1), this.heal(0.025, true);
+    if (q.t <= 0) this.soltaTonico();
+  }
+  // quanto o prato e o Tônico Pele de Pedra seguram de qualquer dano
+  private get couraca() { return (1 - this.ch.casca) * (this.ton?.id === "pele" ? 0.8 : 1); }
 
   // ------------------------------------------------------------------ saque
   openCorpse(c: Corpse) {
@@ -2090,7 +2130,7 @@ export class TileWorld {
       if (p && (p.gold || p.items.length)) o.events.push({ k: "log", text: `Sua parte de ${c.name}: ${[...(p.gold ? [`${p.gold} de ouro`] : []), ...p.items.map((i) => itemTpl(i.tpl).name + (i.qty > 1 ? ` ×${i.qty}` : ""))].join(", ")}.`, color: "#5ae85a" });
       else if (!juntos.includes(o) && m.deu?.get(o.eu) && temSaque(c)) o.events.push({ k: "log", text: `A sacolinha de ${c.name} é de ${this.ch.d.name}, que causou mais dano.`, color: "#cfc4a8" });
     }
-    const xp = this.reparte ? this.reparte(bruto, m.sim.level) : bruto;
+    const xp = Math.round((this.reparte ? this.reparte(bruto, m.sim.level) : bruto) * (1 + (this.ch.petisco?.xp ?? 0) / 100));
     this.ch.gainXp(xp);
     if (m.sim.tpl.boss && m.sim.tpl.desafio) (this.ch.d.dia ??= {})[m.sim.tpl.id] = hoje();
     this.events.push({ k: "kill", mob: m, xp, corpse: c.partes ? { ...c, ...c.partes.get(this.eu)! } : c });
@@ -2117,7 +2157,7 @@ export class TileWorld {
     if (this.me.dead) return;
     this.combatT = Math.max(this.combatT, 3);
     this.stopChan();
-    n = this.ward(n);
+    n = this.ward(Math.max(1, Math.round(n * this.couraca)));
     if (!n) return;
     this.events.push({ k: "burn", n });
     if (this.ch.takeDamage(n) && !this.endure()) this.fall(by);
@@ -2190,7 +2230,7 @@ export class TileWorld {
     if (this.buff("furia")) r.dmg = Math.round(r.dmg * 1.1);
     // aparar: chance de cortar o golpe pela metade
     const parry = !r.miss && !r.blocked && this.ch.passive("aparar") && this.rng.chance(skillVal(SKILL.aparar, this.ch.trainLv("aparar")) / 100);
-    r.dmg = Math.round(r.dmg * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("muralha"))) * (1 - Math.min(0.5, this.val("hino-muralha"))) * (1 - Math.min(0.5, this.ap("defesa"))) * (1 - this.cercado()) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1) * (magic ? 1 - s.mres / 100 : 1));
+    r.dmg = Math.round(r.dmg * this.couraca * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("muralha"))) * (1 - Math.min(0.5, this.val("hino-muralha"))) * (1 - Math.min(0.5, this.ap("defesa"))) * (1 - this.cercado()) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1) * (magic ? 1 - s.mres / 100 : 1));
     // escudo de mana: parte do dano sai da mana
     if (this.buff("escudo-magico") && r.dmg > 0) {
       const take = Math.min(r.dmg * Math.min(0.8, this.val("escudo-magico")), this.ch.d.mp * 2);
@@ -2220,7 +2260,7 @@ export class TileWorld {
         if (this.rng.chance(skillVal(SKILL.contragolpe, this.ch.trainLv("contragolpe")) / 100)) this.riposte(m, 1, 0.22);
       }
     }
-    if (!this.target && !this.largou && !this.buff("cortina") && !me.path.length && !me.dir[0] && !me.dir[1]) this.target = m; // revida
+    if (!this.target && !this.largou && !this.buff("cortina") && this.ton?.id !== "sombra" && !me.path.length && !me.dir[0] && !me.dir[1]) this.target = m; // revida
     if (r.miss) return -1;
     if (r.blocked && r.dmg < this.ch.d.hp && this.ch.passive("fe")) {
       this.teach("fe", m);
@@ -2517,7 +2557,7 @@ export class TileWorld {
 
   // quadrados por segundo, agora
   get vel() {
-    return 4.5 * (1 + this.ch.stats.moveSpd / 100) * Math.max(this.buff("corrida") || this.buff("vento") ? 1.3 : 1, 1 + (this.montado?.vel ?? 0) / 100) * (this.slowT > 0 ? SLOW : 1);
+    return 4.5 * (1 + this.ch.stats.moveSpd / 100) * Math.max(this.buff("corrida") || this.buff("vento") ? 1.3 : 1, this.ton?.id === "vento" ? 1.25 : 1, 1 + (this.montado?.vel ?? 0) / 100) * (this.slowT > 0 && this.ton?.id !== "vento" ? SLOW : 1);
   }
   // o passo: pra onde a tecla manda, pelo caminho marcado, ou atrás do alvo
   protected anda(dt: number) {
@@ -2590,8 +2630,8 @@ export class TileWorld {
     if (Math.abs(ch.hpPct - urso) > 0.01) this.bear(urso);
     // canção é pra quem está em volta agora: quem entra no alcance já ouve, quem sai para de ouvir logo depois
     if (this.aliados.length && (this.apoioT -= dt) <= 0) { this.apoioT = 1; const c = this.cancao; if (c && !m.dead) this.apoia(c, this.buff(c)!.v, 2.5, true); }
-    const prato = ch.d.comida?.id;
-    if (prato && ch.digere(dt)) this.events.push({ k: "fome", id: prato });
+    for (const id of ch.digere(dt)) this.events.push({ k: "fome", id });
+    this.passaTonico(dt);
     if (m.dead) return;
     B.status(this, dt);
     if (m.dead) return;

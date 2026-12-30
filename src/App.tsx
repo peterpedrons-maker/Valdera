@@ -150,7 +150,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     const slot = tpl(d.it.tpl).slot;
     if (k === "forja") return naBigorna.poe?.(uid);
     if (k === "leilao") return noBalcao.poe?.(uid);
-    if (k === "bar") return (tpl(d.it.tpl).heal || tpl(d.it.tpl).comida) && d.from === "bag" ? (q.setBar(+v, "i:" + d.it.tpl), sfx.click()) : undefined;
+    if (k === "bar") return tpl(d.it.tpl).kind === "potion" && d.from === "bag" ? (q.setBar(+v, "i:" + d.it.tpl), sfx.click()) : undefined;
     if (d.from === "loot") return k === "bag" || k === "eq" ? q.take(uid) : undefined;
     if (d.from === "bag") {
       if (k === "troca") q.pedeSocial({ t: "troca.poe", uid });

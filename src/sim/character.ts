@@ -6,7 +6,7 @@ import { ITEM_TPL, slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
 import { CURVA, MAX_LEVEL, acertaCurva, deathXpLossPct, xpToNext } from "./progression";
-import { computeStats, emptyStats, nomeItem } from "./stats";
+import { CAPS, computeStats, emptyStats, nomeItem } from "./stats";
 import type { ClassId, EquipSlot, Grade, InvEntry, ItemInstance, Primary, Stats } from "./types";
 
 // Estado persistente do personagem (o que vai pro save — e, no online, pro banco de dados).
@@ -53,6 +53,7 @@ export interface CharacterData {
   ferrV?: number; // 2: já está na conta de seis
   rec?: Record<string, number>; // Saco de Recursos
   comida?: { id: string; t: number }; // prato que ainda faz efeito, e quantos segundos faltam
+  petisco?: { id: string; t: number }; // e o petisco, que soma com ele
 }
 
 export type CharEvent =
@@ -143,7 +144,14 @@ export class Character {
       if (prato.hpMax) s.hpMax = Math.round(s.hpMax * (1 + prato.hpMax / 100));
       if (prato.atk) (s.atk *= 1 + prato.atk / 100), (s.matk *= 1 + prato.atk / 100);
       if (prato.def) (s.def *= 1 + prato.def / 100), (s.mres *= 1 + prato.def / 100);
+      if (prato.mpRegen) s.mpRegen *= 1 + prato.mpRegen / 100;
+      if (prato.critRate) s.critRate = Math.min(Math.max(CAPS.critRate!, s.critRate), s.critRate + prato.critRate);
+      if (prato.atkSpd) s.atkSpd = Math.min(Math.max(CAPS.atkSpd!, s.atkSpd), s.atkSpd + prato.atkSpd);
     }
+    const pet = this.petisco;
+    if (pet?.moveSpd) s.moveSpd = Math.min(Math.max(CAPS.moveSpd!, s.moveSpd), s.moveSpd + pet.moveSpd);
+    if (pet?.hpRegen) s.hpRegen *= 1 + pet.hpRegen / 100;
+    if (this.furor) (s.atk *= 1 + this.furor), (s.matk *= 1 + this.furor);
     this.inactive = r.inactive;
     const arma = this.d.equip.weapon;
     this.poder = arma && (arma.desp ?? 0) >= DESPERTAR_MAX && !r.inactive.includes("weapon") ? arma.tpl.slice(arma.tpl.lastIndexOf("-") + 1) : "";
@@ -402,20 +410,27 @@ export class Character {
   }
 
   // usa uma poção; devolve false se não tem ou se não precisa
-  // come: o prato novo toma o lugar do antigo
+  // come: o prato novo toma o lugar do antigo, e o petisco, o do petisco
   come(tplId: string): boolean {
-    const c = ITEM_TPL[tplId]?.comida;
-    if (!c || !consume(this.d.inv, tplId, 1)) return false;
-    this.d.comida = { id: tplId, t: c.dur };
-    this.recompute();
-    return true;
+    if (!(ITEM_TPL[tplId]?.comida ?? ITEM_TPL[tplId]?.petisco) || !consume(this.d.inv, tplId, 1)) return false;
+    return this.serve(tplId), true;
   }
-  // o tempo do prato passa; devolve true quando acaba
-  digere(dt: number): boolean {
-    if (!this.d.comida || (this.d.comida.t -= dt) > 0) return false;
-    delete this.d.comida;
+  serve(tplId: string) {
+    const t = ITEM_TPL[tplId];
+    if (t.petisco) this.d.petisco = { id: tplId, t: t.petisco.dur };
+    else if (t.comida) this.d.comida = { id: tplId, t: t.comida.dur };
     this.recompute();
-    return true;
+  }
+  get petisco() { return this.d.petisco ? ITEM_TPL[this.d.petisco.id]?.petisco : undefined; }
+  // quanto do dano a comida segura (0 a 1)
+  get casca() { return (this.d.comida ? ITEM_TPL[this.d.comida.id]?.comida?.menos ?? 0 : 0) / 100; }
+  furor = 0; // Tônico da Fúria: ataque a mais enquanto dura
+  // o tempo do prato e do petisco passa; devolve o que acabou agora
+  digere(dt: number): string[] {
+    const foi: string[] = [];
+    for (const k of ["comida", "petisco"] as const) { const c = this.d[k]; if (c && (c.t -= dt) <= 0) foi.push(c.id), delete this.d[k]; }
+    if (foi.length) this.recompute();
+    return foi;
   }
   usePotion(tplId: string): boolean {
     const t = tpl(tplId);

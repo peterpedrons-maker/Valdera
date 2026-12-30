@@ -78,7 +78,7 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
     <div className="info">
       <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
       {it.por && <p className="obra-de">Obra de <b>{it.por}</b></p>}
-      <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.kind === "potion" ? "Poção" : "Material"}</p>
+      <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.banquete ? "Banquete" : t.petisco ? "Petisco" : t.comida ? "Prato" : t.tonico ? "Tônico" : t.kind === "potion" ? "Poção" : "Material"}</p>
       {t.desc && <p>{t.desc}</p>}
       {t.arm && <p className="arm">{TRAIN_NAME[t.arm.train]}: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}{cmp && tpl(worn!.tpl).arm!.time !== t.arm.time && <em className={t.arm.time < tpl(worn!.tpl).arm!.time ? "good" : "bad"}> {t.arm.time < tpl(worn!.tpl).arm!.time ? "▲ mais rápida" : "▼ mais lenta"}</em>}</p>}
       {keys.length > 0 && (
@@ -461,8 +461,8 @@ export function ItemCard({ game, hud, sel, close, place }: P & { sel: Drag; clos
           {from === "bag" && store && <Btn main onClick={act(() => game.deposit(it.uid))}>Guardar</Btn>}
           {from === "bag" && hud.talk?.buys && <Btn main onClick={act(() => (sfx.coin(), game.sell(it.uid)))}>Vender</Btn>}
           {from === "bag" && !hud.talk?.buys && !store && t.bolsa && <Btn main onClick={act(() => game.use(it.uid))}>Abrir</Btn>}
-          {from === "bag" && !hud.talk?.buys && !store && (t.slot || t.heal || t.comida) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : t.comida ? "Comer" : "Usar"}</Btn>}
-          {from === "bag" && !hud.talk?.buys && (t.heal || t.comida) && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
+          {from === "bag" && !hud.talk?.buys && !store && (t.slot || t.kind === "potion") && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : t.banquete ? "Pôr a mesa" : t.comida || t.petisco ? "Comer" : t.tonico ? "Beber" : "Usar"}</Btn>}
+          {from === "bag" && !hud.talk?.buys && t.kind === "potion" && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
           {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Largar mesmo?" : "Largar no chão"}</Btn>}
           {rasga && <Btn onClick={parte || !cuidado(it) ? act(() => game.desmancha([it.uid])) : () => setParte(true)}>{parte ? "Desmanchar mesmo?" : "Desmanchar"}</Btn>}
           {from !== "loot" && <Btn onClick={act(() => linkaItem(it))}>Mostrar na conversa</Btn>}

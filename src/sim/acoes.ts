@@ -179,4 +179,4 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   // conheceu um lugar: a carroça passa a ir pra lá. Só vale pra onde se está
   viu: ({ ch, W, onde }, chave) => { const m = onde(), v = VILAS[m]; if ((chave === m && m !== "vale") || (v && chave === v.chave && Math.hypot(v.em[0] - W.me.x, v.em[1] - W.me.z) < 140)) { const l = (ch.d.viu ??= []); if (!l.includes(chave as string)) l.push(chave as string); } return sim(); },
 };
-export const fazAcao = (q: Quem, a: string, args: unknown[]): Resposta => (Object.prototype.hasOwnProperty.call(ACOES, a) && args.length <= 6 ? ACOES[a](q, ...args) : nao(""));
+export const fazAcao = (q: Quem, a: string, args: unknown[]): Resposta => (Object.prototype.hasOwnProperty.call(ACOES, a) && args.length <= 6 ? ACOES[a](q, ...args) : nao("O servidor ainda está na versão anterior. Espere a atualização terminar."));

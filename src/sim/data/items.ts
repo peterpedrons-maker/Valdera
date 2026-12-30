@@ -1,3 +1,4 @@
+import { PRATOS, type Comida, type Petisco, type Tonico } from "./cozinha";
 import { CONJUNTOS } from "./conjuntos";
 import { EXTRAS } from "./extras";
 import { LENDAS, LINHAS } from "./fabrico";
@@ -24,7 +25,10 @@ export interface ItemTpl {
   stack?: number;
   price: number; // valor de venda ao NPC (loja vem na etapa 2)
   heal?: { hp?: number; mp?: number };
-  comida?: { hpMax?: number; atk?: number; def?: number; dur: number }; // prato: % a mais por `dur` segundos, um de cada vez
+  comida?: Comida; // prato: % a mais por `dur` segundos, um de cada vez
+  petisco?: Petisco; // soma com o prato
+  banquete?: boolean; // serve o grupo que está perto
+  tonico?: Tonico; // bebe-se na luta, com espera
   tier?: Tier;
   bolsa?: "bronze" | "prata" | "ouro"; // prêmio de conquista: abre e dá coisas (sim/conquistas.ts)
   lote?: number; // a loja vende tantos de uma vez (o Martelo: cada um é um uso)
@@ -278,17 +282,8 @@ add({ id: "pocao-vida-g", name: "Poção de Vida Grande", kind: "potion", level:
 add({ id: "pocao-mana-g", name: "Poção de Mana Grande", kind: "potion", level: 28, size: [1, 1], stack: 200, price: 28, heal: { mp: 320 }, desc: "Recupera 320 de MP." });
 add({ id: "pocao-vida-f", name: "Poção de Vida Forte", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 62, heal: { hp: 1050 }, desc: "Recupera 1.050 de HP." });
 add({ id: "pocao-mana-f", name: "Poção de Mana Forte", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 62, heal: { mp: 480 }, desc: "Recupera 480 de MP." });
-// pratos da Zilda: um de cada vez, 20 minutos, fora de luta
-const prato = (id: string, name: string, level: number, price: number, comida: Omit<NonNullable<ItemTpl["comida"]>, "dur">, o_que: string) => add({ id, name, kind: "potion", level, size: [1, 1], stack: 50, price, comida: { ...comida, dur: 1200 }, desc: `${o_que} por 20 minutos. Come-se fora de luta, e um prato toma o lugar do outro.` });
-prato("caldo-p", "Caldo de Lambari", 1, 10, { hpMax: 6 }, "+6% de vida");
-prato("brasa-p", "Lambari na Brasa", 1, 12, { atk: 4 }, "+4% de ataque");
-prato("ensopado-p", "Ensopado do Caneco", 1, 14, { def: 7 }, "+7% de defesa e resistência mágica");
-prato("caldo-m", "Caldo de Dourado", 1, 45, { hpMax: 10 }, "+10% de vida");
-prato("brasa-m", "Dourado na Brasa", 1, 52, { atk: 7 }, "+7% de ataque");
-prato("ensopado-m", "Ensopado de Festa", 1, 60, { def: 12 }, "+12% de defesa e resistência mágica");
-prato("caldo-g", "Caldo de Pirarucu", 1, 160, { hpMax: 14 }, "+14% de vida");
-prato("brasa-g", "Pirarucu na Brasa", 1, 185, { atk: 10 }, "+10% de ataque");
-prato("ensopado-g", "Ensopado da Serra", 1, 210, { def: 17 }, "+17% de defesa e resistência mágica");
+// pratos, petiscos, banquetes e tônicos (data/cozinha.ts)
+for (const { price, ...q } of PRATOS) add({ ...q, price, kind: "potion", level: 1, size: [1, 1], stack: 50 });
 add({ id: "elixir-p", name: "Elixir de Campo", kind: "potion", level: 6, size: [1, 1], stack: 200, price: 9, heal: { hp: 170, mp: 75 }, desc: "Recupera 170 de HP e 75 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "elixir-m", name: "Elixir do Breu", kind: "potion", level: 18, size: [1, 1], stack: 200, price: 30, heal: { hp: 600, mp: 260 }, desc: "Recupera 600 de HP e 260 de MP de um gole só. Não se vende: só quem mexe com erva faz." });
 add({ id: "elixir-g", name: "Elixir da Geada", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 130, heal: { hp: 1150, mp: 520 }, desc: "Recupera 1.150 de HP e 520 de MP de um gole só. Não se vende: só quem mexe com erva faz." });

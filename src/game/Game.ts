@@ -1,3 +1,4 @@
+import type { TonicoId } from "../sim/data/cozinha";
 import { type Bolsinha, CONQUISTAS, NOME_B, abateu, cumpriu, pegou, semeia, tituloDe } from "../sim/conquistas";
 import { frase } from "@/sim/desmanche";
 import { poeAndar } from "./solo";
@@ -118,6 +119,7 @@ export interface LogLine {
   de?: string; // quem falou: clicar no nome abre o menu dele
 }
 export const ANUNCIO = 9; // segundos que um anúncio fica na tela
+const COR_TONICO: Record<TonicoId, string> = { limpeza: "#e8f6ff", regen: "#7fe08a", pele: "#c9b28a", vento: "#a8ecff", furia: "#ff7a4a", sombra: "#a88cff" };
 export interface Hud {
   name: string;
   cls: string;
@@ -147,7 +149,7 @@ export interface Hud {
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
   cast: { id: string; name: string; k: number } | null; // parado usando algo
   buffs: { id: string; name: string; left: number; max: number; de?: string }[]; // de: o amigo que deu
-  comida: { id: string; t: number } | null; // prato que ainda faz efeito
+  mesa: { id: string; t: number }[]; // prato, petisco e tônico que ainda fazem efeito
   ills: { id: string; left: number; n: number }[]; // o que os monstros deixaram em você
   battle: { id: number; kind: string; name: string; level: number; frac: number; target: boolean; d: number }[];
   grupo: { id: string; nome: string; x: number; z: number; mapa: string; aqui: boolean }[]; // os companheiros, estejam onde estiverem (aqui: no mesmo mapa ou andar que você)
@@ -1404,9 +1406,14 @@ export class Game {
     } else if (e.k === "colheu") this.colheu(e);
     else if (e.k === "comeu") {
       this.version++;
-      this.say(`${tpl(e.id).name}: ${tpl(e.id).desc!.split(" por ")[0]} por 20 minutos.`, "#ffd0a0");
+      this.say(`${e.de ? `${e.de} pôs a mesa. ` : ""}${tpl(e.id).name}: ${tpl(e.id).desc!.split(". ")[0]}.`, "#ffd0a0");
       this.hero.glow("#ffb060");
       sfx.come();
+    } else if (e.k === "tonico") {
+      this.version++;
+      const cor = COR_TONICO[tpl(e.id).tonico!.id];
+      this.say(`${tpl(e.id).name}: ${tpl(e.id).desc!.split(". ")[0]}.`, cor);
+      this.hero.glow(cor), this.vfx.ring(this.pos, 1.5, 0.5, cor, 0.3), sfx.bebe(), sfx.tonico(tpl(e.id).tonico!.id);
     } else if (e.k === "fome") this.version++, this.say(`O efeito de ${tpl(e.id).name} acabou.`, "#cfc4a8");
     else if (e.k === "log") this.say(e.text, e.color);
     else if (e.k === "home") {
@@ -2458,7 +2465,7 @@ export class Game {
       bar: d.bar.map((ref) => {
         if (!ref) return null;
         const id = ref.slice(2);
-        if (ref[0] === "i") return { ref, kind: "i", id, name: tpl(id).name, mp: 0, cd: W.potCd, max: 1, n: c.count(id) };
+        if (ref[0] === "i") return { ref, kind: "i", id, name: tpl(id).name, mp: 0, cd: tpl(id).tonico ? Math.max(W.potCd, W.tonCd) : W.potCd, max: tpl(id).tonico && W.tonCd > 0 ? tpl(id).tonico!.espera : 1, n: c.count(id) };
         const s = SKILL[id], own = W.cds[id] ?? 0;
         return { ref, kind: "s", id, name: s.name, mp: skillMp(s, Math.max(1, c.skillLv(id))), cd: W.wait(id), max: own > W.gcd ? skillCd(s, c.skillLv(id)) : GCD, n: c.skillLv(id) };
       }),
@@ -2466,7 +2473,7 @@ export class Game {
       cast: W.montando ? { id: "montar", name: W.montando.m.nome, k: W.montando.t / TEMPO_MONTAR } : W.chan && { id: W.chan.id, name: W.chan.ponto ? OFICIOS[W.chan.ponto.of].verbo : SKILL[W.chan.id].name, k: W.chan.max ? W.chan.t / W.chan.max : -1 },
       buffs: [...W.buffs.map((b) => ({ id: b.id, name: b.name, left: b.t, max: b.max })), ...W.apoios.l.filter((r) => !W.buff(r.id)).map((r) => ({ id: r.id, name: SKILL[r.id].name, left: r.t, max: r.max, de: r.de }))],
       ills: ills(W),
-      comida: d.comida ? { ...d.comida } : null,
+      mesa: [d.comida, d.petisco, W.ton && { id: `tonico-${W.ton.id}`, t: W.ton.t }].flatMap((q) => (q ? [{ ...q }] : [])),
       battle: near.sort((a, b) => cheb(a.x, a.z, me.x, me.z) - cheb(b.x, b.z, me.x, me.z) || a.id - b.id).slice(0, 8).map((m) => ({ id: m.id, kind: faceOf(m.sim.tpl), name: m.sim.tpl.name, level: m.sim.level, frac: m.sim.hp / m.sim.stats.hpMax, target: W.target === m, d: cheb(m.x, m.z, me.x, me.z) })),
       grupo: this.social.companheiros(this.cave ? floorAt(me.x, me.z) : null, this.region),
       dots: [...W.jaz.pontos.filter((q) => cheb(q.x, q.z, me.x, me.z) < 42).map((q) => ({ x: q.x, z: q.z, k: q.of })), ...W.mobs.filter((m: Mob) => !m.sim.hide && cheb(m.x, m.z, me.x, me.z) < 42).map((m) => ({ x: m.pos.x, z: m.pos.z, k: (m.angry ? "angry" : "mob") as "mob" })), ...this.npcs.spots().map((n) => {
