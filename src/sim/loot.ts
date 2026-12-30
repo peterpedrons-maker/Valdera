@@ -1,5 +1,5 @@
 import { ACCS, ENGRAVE, RARITY_W, accId, scrollId, tierOf, type Rarity } from "./data/extras";
-import { EQUIP_TPLS, ITEM_TPL, tpl } from "./data/items";
+import { EQUIP_TPLS, ITEM_TPL, tpl, type ItemTpl } from "./data/items";
 import { CHANCE_LENDA, LENDAS, type Lenda } from "./data/fabrico";
 import { LISO, conjuntoDe } from "./data/conjuntos";
 import type { MonsterTpl } from "./data/monsters";
@@ -37,12 +37,13 @@ export function modValue(stat: StatKey, grade: Grade, itemLevel: number, rng: Rn
   return PCT_STATS.has(stat) ? Math.max(0.5, Math.round(v * 10) / 10) : Math.max(1, Math.round(v));
 }
 
-// Cai mais equipamento do que caía (FARTURA vezes; o chefe, três peças em vez de duas), e o que veio a mais é quase todo comum e encantado: por monstro morto, o comum dobrou, o
-// encantado subiu 70%, o raro 30%, o heroico desceu 15% e o lendário ficou onde estava. Mexeu num número, refaça a conta do outro
-const FARTURA = 1.8;
+// Cai mais equipamento do que caía (FARTURA vezes; o chefe, três peças em vez de duas), e o que veio a mais é quase todo comum e encantado: por monstro morto, o comum caía 3,4 vezes
+// menos, o encantado 2,8, o raro 1,6; o heroico desceu 15% e o lendário ficou onde estava. Mexeu num número, refaça a conta do outro (e a de `precoVenda`, em acoes.ts: comum e encantado
+// vendem por menos de propósito, senão a fartura virava chuva de ouro)
+const FARTURA = 2.94;
 export function rollGrade(rng: Rng, boss = false): Grade {
   if (boss) return rng.weighted({ encantado: 163, raro: 90, heroico: 28.5, lendario: 8 }) as Grade;
-  return rng.weighted({ comum: 120, encantado: 42.5, raro: 13, heroico: 3.4, lendario: 1 });
+  return rng.weighted({ comum: 204, encantado: 70, raro: 16, heroico: 3.4, lendario: 1 });
 }
 
 export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false): ItemInstance {
@@ -108,8 +109,14 @@ export function lendaria(l: Lenda, cls: ClassId, rng: Rng, uid: string): ItemIns
   const t = rng.pick(Object.values(ITEM_TPL).filter((q) => q.fonte === "lenda" && q.kind === "weapon" && q.id.endsWith(`-${l.id}`) && q.classes!.includes(cls)));
   return { uid, tpl: t.id, qty: 1, grade: "lendario", mods: sorteia("weapon", t.id, "lendario", t.level, rng.int(...GRADE_BONUS.lendario), rng), sockets: 1, refine: 0, desp: 0 };
 }
+// As peças que ficaram pra trás: espaço vazio, ou com coisa de uns cinco níveis abaixo do dono e do bicho. O sorteio puxa pra elas, pra ninguém chegar no 20 vestido de 10 por azar
+export function atrasadas(equip: Partial<Record<EquipSlot, ItemInstance | null>>, nivel: number, mLevel: number, cls: ClassId): EquipSlot[] {
+  const alvo = Math.min(nivel, mLevel) - 4;
+  return (["weapon", "offhand", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => (equip[s] ? tpl(equip[s]!.tpl).level : 0) < alvo && EQUIP_TPLS.some((t) => t.slot === s && (!t.classes || t.classes.includes(cls))));
+}
+const PUXA = 0.6; // quantas vezes o sorteio vai pra uma peça atrasada, quando há
 // Drop de um monstro. O nível do equipamento acompanha a fonte (N−5 a N+3; às vezes N+5).
-export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1): Drop[] {
+export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1, falta: EquipSlot[] = []): Drop[] {
   const out: Drop[] = [];
   const d = m.drops;
   if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round((3 + mLevel * 2.2) * rng.range(0.6, 1.5) * (m.boss ? 9 : 1)) });
@@ -152,6 +159,8 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
     // o conjunto da casa: boa parte do que cai é dele, pra dar pra fechar as seis peças caçando no mesmo lugar
     const casa = m.tesouro && m.tesouro[1] !== "-" ? m.tesouro[1] : conjuntoDe(mLevel), da = EQUIP_TPLS.filter((t) => (casa ? t.set === casa && t.level <= mLevel + 5 : t.level === LISO && !t.set && !t.fonte));
     if (da.length && rng.chance(m.tesouro ? 0.55 : 0.4)) cands = da;
+    // o que falta em quem matou, e que já dá pra vestir
+    if (falta.length && rng.chance(PUXA)) { const s = rng.pick(falta), serve = (l: ItemTpl[]) => l.filter((t) => t.slot === s && t.level <= pLevel && (!t.classes || t.classes.includes(cls))), q = serve(cands).length ? serve(cands) : serve(EQUIP_TPLS.filter((t) => t.level >= mLevel - 5 && t.level <= hi)); if (q.length) cands = q; }
     // 85% das vezes, algo que a própria classe usa (os outros servem pra vender/trocar)
     const mine = cands.filter((t) => !t.classes || t.classes.includes(cls));
     if (mine.length && rng.chance(0.85)) cands = mine;
