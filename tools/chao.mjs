@@ -18,7 +18,7 @@ await p.reload(), await p.click("text=Continuar"), await p.waitForFunction(() =>
 await p.evaluate(() => { const g = window.__game; cancelAnimationFrame(g.raf), (g.raf = 0), (g.fim = true); window.bits = (n, f) => { const u = new Uint8Array(Math.ceil(n / 8)); for (let i = 0; i < n; i++) if (f(i)) u[i >> 3] |= 1 << (i & 7); let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }; });
 // lugares bons de coleta, tirados da mesma regra do jogo: sorteia muitas vezes em cada região que acabou de abrir
 velho.coleta ??= {};
-const coleta = async () => { const r = await p.evaluate(async () => { const { REGIOES } = await import("/src/sim/data/oficios.ts"), J = window.__game.world.jaz, o = {}, era = J.pontos; for (const { r, lugar } of J.regs) { const i = REGIOES.indexOf(r); if (window.ja?.has(i)) continue; (window.ja ??= new Set()).add(i); const l = new Map(), fim = performance.now() + 2500; for (let k = 0; k < 400 && l.size < Math.max(40, r.n * 8) && performance.now() < fim; k++) { J.pontos = []; const q = lugar(); if (q) l.set(q.join(), q); } o[i] = [...l.values()]; } J.pontos = era; return o; }); Object.assign(velho.coleta, r); console.log("  coleta:", Object.values(r).map((l) => l.length).join(" ")); };
+const coleta = async () => { const r = await p.evaluate(async () => { const { REGIOES } = await import("/src/sim/data/oficios.ts"), J = window.__game.world.jaz, o = {}, era = J.pontos; for (const { r, lugar } of J.regs) { const i = REGIOES.indexOf(r); if (window.ja?.has(i)) continue; (window.ja ??= new Set()).add(i); const l = new Map(), fim = performance.now() + 2500; for (let k = 0; k < 400 && l.size < Math.max(40, r.n * 8) && performance.now() < fim; k++) { J.pontos = []; const q = lugar(); if (q) l.set(q.join(), q); } o[i] = [...l.values()]; } J.pontos = era; return o; }); for (const [i, l] of Object.entries(r)) velho.coleta[i] = [...new Map([...(velho.coleta[i] ?? []), ...l].map((q) => [q.join(), q])).values()]; /* junta com os de antes: medir de novo nunca diminui */ console.log("  coleta:", Object.values(r).map((l) => l.length).join(" ")); };
 for (const m of quer) {
   const t = Date.now();
   if (m === "masmorras") {
@@ -42,5 +42,8 @@ for (const m of quer) {
 }
 velho.gente = await p.evaluate(() => { const n = window.__game.npcs, l = new Map(); for (const d of [...n.list.map((q) => ({ id: q.d.id, x: q.x, z: q.z, andar: q.d.andar, path: q.d.path })), ...n.queue]) l.set(d.id, [d.id, Math.round(d.x), Math.round(d.z), d.andar ?? 0, Math.ceil(Math.max(0, ...(d.path ?? []).map(([a, b]) => Math.max(Math.abs(a - d.x), Math.abs(b - d.z)))))]); return [...l.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1)); });
 await b.close();
+// lugar de coleta que fechou no desenho novo sai da lista
+const pisa = (x, z) => { for (const { half: h, cz, livres } of soltos) { const i = x + h, j = z - cz + h, S = h * 2 + 1; if (i >= 0 && j >= 0 && i < S && j < S) { const k = j * S + i; return (livres[k >> 3] >> (k & 7)) & 1; } } return 1; }, soltos = Object.values(velho.mapas).map((q) => ({ ...q, livres: Buffer.from(q.livres, "base64") }));
+for (const i in velho.coleta) velho.coleta[i] = velho.coleta[i].filter(([x, z]) => pisa(x, z));
 const z = gzipSync(JSON.stringify(velho), { level: 9 });
 fs.writeFileSync(saida, z), console.log(path.relative(raiz, saida), (z.length / 1024).toFixed(0) + " KB,", Object.keys(velho.mapas).length, "mapas,", velho.gente.length, "moradores");

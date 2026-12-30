@@ -445,7 +445,7 @@ button.q:hover { filter: brightness(1.25); }
 .win > header { position: absolute; top: -42px; left: 50%; translate: -50% 0; width: max-content; min-width: 190px; max-width: calc(100% + 10px); height: 42px; padding: 0 30px; display: grid; place-items: center; border-image: url(@/assets/ui/placa.webp) 39 44 fill / 21px 24px; cursor: grab; }
 .win > header:active { cursor: grabbing; }
 .win h3 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 18.5px/1 var(--serif); color: #ffeec4; text-shadow: 0 1px 2px #2a0805; }
-.win > .x { right: -27px; top: -27px; }
+.win > .x { right: -27px; top: -27px; z-index: 5; }
 .paper > header { top: -38px; }
 .paper > .body { padding-top: 10px; }
 .paper > .x { right: -18px; top: -20px; }
@@ -872,13 +872,12 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .port .chat input, .land .chat input { font-size: 16px; padding: 9px 10px; }
 .land .hud > .win { top: 34px; bottom: 58px; left: auto; right: 6px; width: min(430px, 62vw); margin: 0; transform: none; max-height: none; }
 .land .leather { border-width: 22px 20px; border-image-width: 28px; }
-.land .hud > .w-mapa { width: calc(100vh - 104px); }
 .land .hud > .w-habilidades { left: 6px; right: 6px; width: auto; height: auto; }
 .land .skills { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 250px; gap: 6px 12px; }
 .land .detail { gap: 8px; padding: 9px; }
 .land .detail header .pic { width: 42px; height: 42px; }
 .land .hud > .w-saque, .land .hud > .w-fala { top: auto; max-height: calc(100% - 96px); }
-.land .w-mochila { --slot: 40px; }
+.land .w-mochila { --slot: 35px; }
 .land .grid.bag { justify-content: center; }
 .land .quests { grid-template-columns: 150px 1fr; gap: 12px; min-height: 0; }
 .land .quests article > p { font-size: 15.5px; }
@@ -1446,3 +1445,9 @@ input[type="range"] { accent-color: #d9a94a; }
 .land .oficina-j { grid-template-columns: 118px minmax(0, 1fr) 290px; gap: 9px; padding-top: 5px; } .land .fams .icon { display: none; } .land .fams button { min-height: 40px; font-size: 14px; }
 .land .ficha header .pic { width: 46px; height: 46px; } .land .receitas li button { min-height: 44px; } .land .receitas .pic { width: 34px; height: 34px; }
 .port .w-loja.oficina .craft { grid-template: 130px minmax(0, 1fr) / minmax(0, 1fr); }
+/* mapa deitado: o caminho dos andares vira uma coluna ao lado, e o desenho usa a altura toda */
+.land .hud > .w-mapa { width: calc(100vh + 76px); }
+.land .w-mapa > .body > div:has(> .trilha), .land .w-mapa > .body:has(> .trilha) { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 10px; align-items: start; }
+.land .w-mapa .trilha { flex-direction: column; align-items: stretch; margin: 0; } .land .w-mapa .trilha i { display: none; } .land .w-mapa .trilha .aqui { margin: 0; }
+.land .w-mapa .trilha ~ * { grid-column: 2; }
+.land .w-mapa .trilha { grid-row: 1 / span 9; }

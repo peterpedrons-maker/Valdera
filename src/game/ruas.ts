@@ -6,7 +6,7 @@ import type { Torch } from "./world";
 // lembrar disso: toda peça pequena que nasce de pé no chão da rua é deixada de fora aqui, junto com a sombra, a luz e o bloqueio dela. Ficam a feira, a fonte,
 // o muro, o que está pendurado na parede, e o que encosta numa parede de lado sem estreitar beco nem porta.
 type G = THREE.BufferGeometry;
-const PERTO = 9, MIUDO = 2.3; // até onde vai a rua, contando da casa; daqui pra cima não é miudeza
+const PERTO = 15, MIUDO = 2.3; // até onde vai a rua, contando da casa (a praça inteira cabe); daqui pra cima não é miudeza
 const longe = (c: (typeof CASAS)[number], x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x - c.x) - c.W / 2), Math.max(0, Math.abs(z - c.z) - c.D / 2));
 // casa sozinha no campo não faz rua
 const DE_CIDADE = CASAS.filter((c) => CASAS.some((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 36));
