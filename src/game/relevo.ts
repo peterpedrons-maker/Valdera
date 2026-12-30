@@ -94,3 +94,13 @@ vec3 terrainNormal(vec2 p) {
   return normalize(vec3(-hx, 2.0 * d, -hz));
 }
 `;
+
+// SOMBRA: o three usa UM material de profundidade pra tudo que faz sombra, e copia pra ele o `map` de cada objeto, mesmo de quem não tem recorte (a laje que o
+// golpe do chefe arranca do piso). Conforme a ordem dos objetos no quadro, isso criava um programa novo no meio da luta, e no Windows a tela travava enquanto
+// ele compilava. A pintura só interessa à sombra quando recorta (folha, `alphaTest`): fora isso, ela não entra. O three escreve `alphaTest` antes de `map`.
+const pintura = new WeakMap<THREE.MeshDepthMaterial, THREE.Texture | null>();
+Object.defineProperty(THREE.MeshDepthMaterial.prototype, "map", {
+  configurable: true,
+  get(this: THREE.MeshDepthMaterial) { return pintura.get(this) ?? null; },
+  set(this: THREE.MeshDepthMaterial, v: THREE.Texture | null) { pintura.set(this, this.alphaTest > 0 ? v : null); },
+});

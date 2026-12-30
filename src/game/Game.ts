@@ -1916,7 +1916,7 @@ export class Game {
     if (!W.me.dead) for (const b of W.buffs) SKILL[b.id]?.kind === "song" ? this.cena.cancao(b.id, p, dt, b.id !== W.cancao, W.combatT > 0) : this.cena.aura(b.id, p, dt);
     // monstros: o modelo só existe perto da vista
     const ex = Math.round(ex0), ez = Math.round(ez0), alem = voa ? 7 : 0;
-    let novos = voa ? 1 : 99; // voando, um modelo novo por quadro
+    let novos = voa ? 1 : this.fade > 0 || !this.pronto ? 99 : 2; // jogando, poucos modelos novos por quadro: o bando que o chefe chama entra sem segurar a tela
     const seen = [...W.mobs, ...W.corpses.map((c) => c.mob)];
     for (const m of seen) {
       const d = cheb(m.x, m.z, ex, ez) - alem;

@@ -291,7 +291,10 @@ for (const p of P(24, 0.95)) {
         // uma coisa grande, da mão dele até o fim do golpe; no leque, três
         for (const f of poucos(F, 8)) for (const g of f.k === "arco" && f.ha < PI && f.r1 > 2.5 ? [-0.6, 0, 0.6] : [0]) { const a = f.a + g * (f.k === "arco" ? f.ha : 0), d = f.k === "faixa" ? f.f1 - 0.4 : f.ha < PI ? f.r1 * 0.88 : 0, at = new THREE.Vector3(f.x + sin(a) * d, 0, f.z + cos(a) * d); this.cabe(id, "voa", at, f.k === "faixa" ? Math.max(0.8, Math.min(1.15, f.hw)) : Math.max(0.8, Math.min(1.2, f.r1 * 0.6)), 1.7, c, 0, { from: from.clone().setY(1.5), dur: 0.16 + far(at) * 0.03 }); }
       } else if (k === "garras") {
-        for (let i = -1; i <= 1; i++) V.zap([from.clone().add(fwd.clone().multiplyScalar(0.6)).add(new THREE.Vector3(fwd.z * i * 0.45 - fwd.z * 1.2, 2.3, -fwd.x * i * 0.45 + fwd.x * 1.2)), from.clone().add(fwd.clone().multiplyScalar(Math.min(2.6, alcance))).add(new THREE.Vector3(fwd.z * i * 0.45 + fwd.z * 1.2, 0.2, -fwd.x * i * 0.45 - fwd.x * 1.2))], c, 0.3);
+        // quatro riscos curvos, juntos, um atrás do outro: marca de pata. (Eram feitos com o raio elétrico: pareciam choque, e cada patada montava dezenas de peças)
+        this.lado = -this.lado;
+        const yaw = F[0].a, R = Math.min(3.4, alcance * 0.95), g = Math.min(80, F[0].k === "arco" ? Math.max(48, (F[0].ha * 180) / PI) : 52) * this.lado;
+        for (let i = 0; i < 4; i++) this.fx.lua(from, yaw, i === 1 ? "#ffffff" : c, { r: R - i * 0.34, de: -g + i * 5 * this.lado, ate: g + i * 5 * this.lado, y: 0.75 + i * 0.07, tilt: 24 * this.lado, larg: 0.2 - i * 0.02, dur: 0.24 + i * 0.03 });
         abre({ so: "risco", luz: c, pedras: 5 });
       } else if (k === "corte") {
         // a lâmina varre a própria área, de um lado pro outro (e volta, no golpe seguinte): nada de meia-lua que sai voando

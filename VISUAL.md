@@ -465,3 +465,7 @@ pra ele, e nos outros níveis nenhum programa da placa muda. Se a entrada passad
 - Neblina é facho, não véu: se lavar a cor da cena, está forte demais.
 - Objeto que não pode aparecer no espelho (a própria água) leva `userData.semEspelho`.
 - O teste do Windows tem linhas com `ultra: "1"`. Mexeu em `cine.ts`, avise o dono antes de publicar.
+
+**Travada no meio da luta** (Lobo Alfa, dezembro de 2026): a sombra de tudo usa um material só, e o three copiava pra ele a pintura do piso que o golpe arranca. Conforme a ordem dos objetos,
+nascia um programa novo na placa durante a luta. Agora só entra na sombra a pintura que recorta (`relevo.ts`, no fim). Pra conferir outro efeito: nenhum quadro da luta pode chamar `linkProgram`.
+Garra (`garras`) é risco curvo (`lua`), nunca o raio elétrico (`zap`), que monta dezenas de peças por patada. Jogando, no máximo dois modelos de monstro novos por quadro.
