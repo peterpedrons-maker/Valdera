@@ -83,6 +83,9 @@ refaz a cada meio minuto. Conta bloqueada não aparece. Cálculo em `Mundo.ranki
 
 ## Conversa
 
+**Mostrar um item:** Shift e clique nele, ou **Mostrar na conversa** no cartão. O nome entra na linha entre ‹ ›, e quem lê clica e vê a ficha. O servidor confere
+que o item é de quem fala e manda a ficha como está na hora: escrever ‹Espada +15› à mão não vira link.
+
 Canais: local (16 quadrados), grupo, guilda, sussurro e comércio. Comandos: `/g`, `/gu`, `/c`, `/s Nome mensagem`, `/r`. Clicar no nome de alguém já começa um sussurro.
 Seis mensagens em 6 segundos travam a sétima.
 

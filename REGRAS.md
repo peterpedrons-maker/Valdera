@@ -1355,7 +1355,8 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 | Malhado de Tropa, Palomino de Altamonte | 32 | 38.000 | +65% |
 | Corcel de Guerra | 42 | 160.000 | +80% |
 
-- **Onde:** todo tratador de grifo vende, e o Rui, carroceiro de Tresvias. A janela é a **J**; a tecla **R** chama a escolhida e desce dela.
+- **Onde:** todo tratador de grifo vende, e o Rui, carroceiro de Tresvias. A janela é a **J**; a tecla **R** chama a escolhida e desce dela. O botão redondo dela fica sempre na tela.
+- **Chamar é fácil:** dá pra chamar andando, e em luta ela vem assim que a luta acabar (espera até 12 segundos).
 - **Chamar Montaria** é uma habilidade geral que todos aprendem no nível 10 (`kind: "monta"`): vai pra qualquer atalho, mostra a cara da montaria escolhida e faz o mesmo que a R. Sem custo, sem recarga e sem níveis.
 - **Chamar** leva 1,15 s parado, fora de luta, e só ao ar livre: casa, masmorra e Campo de Prova não. Andar no meio cancela.
 - **Lutar é a pé.** Usar habilidade, bater ou colher faz descer na hora, sem custo. Três golpes em 6 segundos derrubam; um atordoamento derruba direto.

@@ -7,6 +7,7 @@ import { pingo } from "../sim/formas";
 import * as THREE from "three";
 import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
 import { ITEM_TPL, tpl } from "../sim/data/items";
+import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, donoDe, estadoDe, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
@@ -1632,13 +1633,16 @@ export class Game {
   // muda de mapa. A primeira vez monta o mapa inteiro: a tela mostra a viagem enquanto isso
   private viaja(to: Exclude<Mapa, "vale">) {
     if (this.montadas[to]) return this.chega(to);
+    if (this.viagem?.to === to) return; // já está sendo montado (entrar no jogo nesse mapa pedia duas vezes): a segunda montagem largava a primeira pela metade
+    if (this.obra) desmonta(this.obra, [this.scene]), (this.obra = null); // mudou de destino no meio do caminho
     this.viagem = { t: 0, to, obra: this.monta(to) };
     this.espelho?.fecha();
   }
+  private obra: THREE.Group | null = null; // o mapa que está sendo montado agora
   // monta um mapa aos pedaços: entre um e outro a página respira
   private *monta(to: Exclude<Mapa, "vale">): Generator<void> {
     const T = TERRAS[to];
-    const g = new THREE.Group();
+    const g = (this.obra = new THREE.Group());
     this.outdoor.add(g);
     yield* preparaRelevoAosPoucos(T.cz);
     const land = yield* T.build(g);
@@ -1648,7 +1652,7 @@ export class Game {
     const S = T.half * 2 + 1;
     const abertos = flood((i, j) => i >= 2 && j >= 2 && i < S - 2 && j < S - 2 && noMapa(to, i - T.half, j - T.half) && land.grid.free(i - T.half, j - T.half + T.cz, 0.27) && !land.fundo?.(i - T.half, j - T.half + T.cz), S, T.chegada[0] + T.half, T.chegada[1] - T.cz + T.half);
     yield;
-    this.montadas[to] = { g, land, abertos };
+    this.montadas[to] = { g, land, abertos }, (this.obra = null);
     // de volta a um mapa que tinha sido desmontado: só o desenho é novo, bicho, morador e coleta continuam onde estavam
     if (this.chaos[to]) return void (this.chaos[to] = { grid: land.grid, abertos }), yield;
     this.chaos[to] = { grid: land.grid, abertos };
@@ -1697,11 +1701,13 @@ export class Game {
     novaLeva();
     vozesDe(zones.flatMap((q) => (q.mix ? q.mix.map((e) => MONSTERS[e[0]]) : [MONSTERS[q.monster]])));
     const { x, z } = this.world.me, d = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - z);
-    for (const id of new Set([...zones].sort((a, b) => d(a) - d(b)).flatMap((q) => (q.mix ? q.mix.map((e) => e[0]) : [q.monster])))) {
+    // quem o chefe chama no meio da luta também: chegar sem corpo e sem arma prontos parava a tela
+    const chama = (id: string) => { const t = MONSTERS[id]; return [...(t.moves ?? []).flatMap((m) => [m.call, m.then?.call]), ...(t.phases ?? []).map((f) => f.call)].flatMap((c) => (c ? [c[0]] : [])); };
+    for (const id of new Set([...zones].sort((a, b) => d(a) - d(b)).flatMap((q) => (q.mix ? q.mix.map((e) => e[0]) : [q.monster])).flatMap((id) => [id, ...chama(id)]))) {
       const t = MONSTERS[id], body = t.body ?? id;
       if (isCreature(body)) prebuild(body, id);
       else if (isPessoa(id) || isPessoa(body)) prebuildPessoa(t.rare && isPessoa(id) ? id : body);
-      if (t.boss) this.golpes.warm(t.moves ?? []), aqueceChefe(t);
+      if (t.boss) this.golpes.warm(t.moves ?? [], MEC_CHEFE[id]?.flatMap((m) => m.obj ?? [])), aqueceChefe(t);
     }
   }
   private setFloor(i: number) {
@@ -1723,6 +1729,7 @@ export class Game {
     this.golpes.clear();
     this.cena.limpa();
     this.camAt.copy(this.pos);
+    this.luzes.varre(this.scene);
     this.mundoNovo();
   }
   // minimapa do lugar: desenho e canto dele no mundo (1 pixel = 1 metro)

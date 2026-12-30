@@ -487,3 +487,16 @@ pra ele, e nos outros níveis nenhum programa da placa muda. Se a entrada passad
 **Travada no meio da luta** (Lobo Alfa, dezembro de 2026): a sombra de tudo usa um material só, e o three copiava pra ele a pintura do piso que o golpe arranca. Conforme a ordem dos objetos,
 nascia um programa novo na placa durante a luta. Agora só entra na sombra a pintura que recorta (`relevo.ts`, no fim). Pra conferir outro efeito: nenhum quadro da luta pode chamar `linkProgram`.
 Garra (`garras`) é risco curvo (`lua`), nunca o raio elétrico (`zap`), que monta dezenas de peças por patada. Jogando, no máximo dois modelos de monstro novos por quadro.
+
+## Travada no meio da luta: o que causa e o que vigia
+
+- A placa de vídeo monta um programa por tipo de material **e por quantidade de luzes na cena**. Mudou a conta, tudo se refaz, e no Windows cada programa
+  pode travar de 0,1 a 1 segundo. Por isso são sempre as 6 luzes de `luzes.ts`: tocha de mapa novo é `adota`da, clarão de golpe entra em `vfx.soltas`.
+- Um mapa pedido duas vezes deixava a primeira montagem pela metade, com as tochas soltas. A cada golpe do Varro o programa era montado, jogado fora e
+  montado de novo. `viaja` agora recusa o pedido repetido, e `luzes.varre` recolhe qualquer luz solta a cada troca de lugar (e avisa no console).
+- **Arma, bainha e escudo** também saem no Worker (`PEDE_PECA` em `rig.ts`, posto pelo `escultor.ts`): uma bainha levava 270 ms na linha
+  principal, e quando o Khaled chamava reforço a tela parava. Enquanto não chega, a peça existe vazia no lugar certo.
+- **Quem o chefe chama** no meio da luta (`call` de golpe e de fase) entra em `adianta` junto com o chefe, com corpo e arma. O objeto da
+  mecânica (`MEC_CHEFE`, `obj`) também é feito antes.
+- Chefe novo: a luta inteira não pode montar programa nenhum. Material de tipo novo entra em `aquecimento.ts`.
+

@@ -179,9 +179,10 @@ export class GolpesFx {
   }
 
   // deixa os modelos dos golpes de um chefe prontos antes da luta
-  warm(moves: Move[]) {
+  warm(moves: Move[], objs: string[] = []) {
+    objs.forEach(medida);
     for (const v of moves.flatMap((q) => [q.v, q.then?.v])) for (const p of (v ?? "").split(" ")) {
-      if (p.includes(":")) geoOf(p.split(":")[1]);
+      if (p.includes(":")) medida(p.split(":")[1]);
       if (p.startsWith("gancho")) geoOf("elo"), p === "gancho" && geoOf("anzol");
       if (p === "peso") geoOf("elo"), geoOf("prumo");
     }

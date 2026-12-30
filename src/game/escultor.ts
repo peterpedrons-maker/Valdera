@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { characterGeometry, charKey, keepGeometry, madeGeometry, type Appearance, type Equipment } from "./gear";
 import { esculpeBicho } from "./bichos/esculpe";
 import { enxuga, marca } from "./enxuga";
-import type { Geo } from "./rig";
+import { PEDE_PECA, fazPeca, guardaPeca, pecaPronta, pecasDe, type Geo, type TipoPeca, type WeaponId } from "./rig";
 
 // Pede a malha de um personagem. Se já existe, sai na hora; senão é esculpida num Worker (o jogo não para) e
 // chega quando ficar pronta. Onde o Worker não puder rodar, esculpe aqui mesmo.
@@ -105,6 +105,7 @@ function worker() {
       for (const q of attrs) g.setAttribute(q.name, new THREE.BufferAttribute(q.array, q.size));
       if (index) g.setIndex(new THREE.BufferAttribute(index, 1));
       if (faixa) marca(g, ...faixa);
+      if (key.startsWith("peca:")) return give(key, g), proximo();
       if (!key.startsWith("bicho:")) keepGeometry(key, g);
       give(key, g);
       proximo();
@@ -132,6 +133,16 @@ export function esculpir(a: Appearance, eq: Equipment, lod: number, now: boolean
 
 // adianta um corpo que vai aparecer logo (monstro de gente); sem Worker não adianta nada: travaria o jogo à toa
 export const adiantarCorpo = (a: Appearance, eq: Equipment, lod: number) => void (!ESCULTOR.agora && w !== null && esculpir(a, eq, lod, false, () => {}, leva));
+
+// arma, bainha e escudo: também fora da linha principal
+function pedePeca(t: TipoPeca, id: WeaponId, v: number, done: (g: Geo) => void, cena: boolean) {
+  const g = pecaPronta(t, id, v);
+  if (g) return done(g);
+  if (ESCULTOR.agora || w === null) return done(fazPeca(t, id, v));
+  pede(`peca:${t}:${id}:${v}`, { peca: [t, id, v] }, () => fazPeca(t, id, v), (g) => done(guardaPeca(t, id, v, g)), cena ? JA : leva);
+}
+PEDE_PECA.f = pedePeca;
+export const adiantarArma = (id: WeaponId, v: number, escudo: number | null) => { if (!ESCULTOR.agora && w !== null) for (const q of pecasDe(id, v, escudo)) pedePeca(...q, () => {}, false); };
 
 // corpo de bicho: quem guarda a malha pronta é o creature.ts
 export function esculpirBicho(body: string, id: string, done: (g: Geo) => void) {

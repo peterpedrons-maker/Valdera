@@ -1040,6 +1040,11 @@ export function weaponGeometry(id: WeaponId, variant = 0) {
 const offCache = new Map<string, Geo>();
 function mirrored(g: Geo): Geo {
   const m = g.clone().scale(-1, 1, 1);
+  if (m.index) { // malha enxuta: o triângulo mora no índice (mexer nos vértices embaralharia tudo)
+    const I = m.index.array;
+    for (let i = 0; i + 2 < I.length; i += 3) { const q = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = q; }
+    return m;
+  }
   for (const a of Object.values(m.attributes) as THREE.BufferAttribute[])
     for (let i = 0; i < a.count; i += 3) // desfaz a inversão das faces trocando dois vértices
       for (let c = 0; c < a.itemSize; c++) {
@@ -1060,6 +1065,31 @@ export function offhandGeometry(id: WeaponId, variant = 0): Geo | null {
   let g = offCache.get(key);
   if (!g) offCache.set(key, (g = id === "wand" ? (enxuga(variant >= 30 ? buildOrbTema(variant) : buildOrb(variant), ARMA_LEVE)) : mirrored(weaponGeometry(id, variant))));
   return g;
+}
+// Peças de arma, uma a uma. Esculpir uma bainha leva 100 a 300 ms: no meio da luta (chefe chamando reforço, gente chegando
+// armada) isso parava a tela. PEDE_PECA é posto pelo escultor.ts e faz a escultura fora da linha principal; enquanto ela não
+// chega, a peça existe vazia, já no lugar certo.
+export type TipoPeca = "arma" | "outra" | "bainha" | "escudo";
+export const PEDE_PECA: { f: null | ((t: TipoPeca, id: WeaponId, v: number, done: (g: Geo) => void, cena: boolean) => void) } = { f: null };
+const temOutra = (id: WeaponId, v: number) => id === "bell" || (!((!PARES.has(id) && id !== "wand") || (id === "wand" && v >= 10 && v < 30)) && v !== 22);
+const cachePeca = (t: TipoPeca, id: WeaponId, v: number): [Map<string | number, Geo>, string | number] =>
+  t === "arma" ? [weaponGeoCache, id + ":" + v] : t === "outra" ? [offCache, id + ":" + v] : t === "escudo" ? [shieldGeoCache as Map<string | number, Geo>, v]
+  : id === "katana" && !(v >= 30 && v < 900) ? [sayas as Map<string | number, Geo>, v] : [scabbards as Map<string | number, Geo>, id === "katana" ? -v : v];
+export const fazPeca = (t: TipoPeca, id: WeaponId, v: number): Geo => (t === "arma" ? weaponGeometry(id, v) : t === "outra" ? offhandGeometry(id, v)! : t === "escudo" ? shieldGeometry(v) : scabbardGeometry(id, v));
+export function guardaPeca(t: TipoPeca, id: WeaponId, v: number, g: Geo) { const [c, k] = cachePeca(t, id, v); c.has(k) || c.set(k, g); return c.get(k)!; }
+export const pecaPronta = (t: TipoPeca, id: WeaponId, v: number) => { const [c, k] = cachePeca(t, id, v); return c.get(k); };
+// as peças que uma arma (e o escudo) usa. O par de machados é o primeiro espelhado: sai na hora, da malha pronta
+export const pecasDe = (id: WeaponId, v: number, escudo: number | null): [TipoPeca, WeaponId, number][] => [
+  ["arma", id, v], ...(temOutra(id, v) && !PARES.has(id) ? [["outra", id, v] as [TipoPeca, WeaponId, number]] : []),
+  ...(id === "sword" || id === "katana" ? [["bainha", id, v] as [TipoPeca, WeaponId, number]] : []), ...(escudo !== null ? [["escudo", "sword", escudo] as [TipoPeca, WeaponId, number]] : []),
+];
+const VAZIA = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(0), 3));
+function malhaDe(t: TipoPeca, id: WeaponId, v: number, mat: THREE.Material): THREE.Mesh {
+  if (!PEDE_PECA.f || pecaPronta(t, id, v)) return new THREE.Mesh(fazPeca(t, id, v), mat);
+  const m = new THREE.Mesh(VAZIA as Geo, mat);
+  if (t === "outra" && PARES.has(id)) PEDE_PECA.f("arma", id, v, () => (m.geometry = fazPeca(t, id, v)), true);
+  else PEDE_PECA.f(t, id, v, (g) => (m.geometry = g), true);
+  return m;
 }
 // a arma inteira numa malha só, pros ícones: machados cruzados, varinha com o orbe do lado
 // junta malhas de origens diferentes (torno, escultura): só o que todas têm em comum
@@ -1170,7 +1200,7 @@ export class Rig {
     this.weaponId = id;
     this.weaponVariant = variant;
     const info = WEAPON_INFO[id];
-    this.weapon = new THREE.Mesh(weaponGeometry(id, variant), this.weaponMaterial);
+    this.weapon = malhaDe("arma", id, variant, this.weaponMaterial);
     this.weapon.visible = wasVisible;
     this.weapon.castShadow = true;
     this.weapon.layers.mask = this.mesh.layers.mask;
@@ -1178,9 +1208,8 @@ export class Rig {
     this.scabbard = null;
     this.off?.removeFromParent();
     this.off = null;
-    const other = offhandGeometry(id, variant);
-    if (other) {
-      this.off = new THREE.Mesh(other, this.weaponMaterial);
+    if (temOutra(id, variant)) {
+      this.off = malhaDe("outra", id, variant, this.weaponMaterial);
       this.off.visible = wasVisible;
       this.off.castShadow = true;
       this.off.layers.mask = this.mesh.layers.mask;
@@ -1188,7 +1217,7 @@ export class Rig {
     }
     if (id === "sword" || id === "katana") {
       const st = STOW[id]!;
-      this.scabbard = new THREE.Mesh(scabbardGeometry(id, variant), this.weaponMaterial);
+      this.scabbard = malhaDe("bainha", id, variant, this.weaponMaterial);
       this.scabbard.castShadow = true;
       this.scabbard.layers.mask = this.mesh.layers.mask;
       this.scabbard.position.set(...st.pos);
@@ -1250,7 +1279,7 @@ export class Rig {
     this.shield = null;
     this.shieldVariant = variant;
     if (variant === null) return;
-    this.shield = new THREE.Mesh(shieldGeometry(variant), this.weaponMaterial);
+    this.shield = malhaDe("escudo", "sword", variant, this.weaponMaterial);
     this.shield.castShadow = true;
     this.shield.layers.mask = this.mesh.layers.mask;
     this.place();

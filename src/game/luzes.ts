@@ -29,6 +29,14 @@ export class Luzes {
     }
     this.fixas.set(root, l);
   }
+  // Nenhuma luz pode ficar solta na cena: uma a mais muda a conta, e a placa refaz os programas de tudo que aparece. Nos golpes era pior: o programa
+  // guardado no aquecimento não servia mais, e cada golpe de chefe montava o dele do zero (a travada do Varro). Roda a cada troca de lugar.
+  varre(scene: THREE.Scene) {
+    const l: THREE.PointLight[] = [];
+    scene.traverse((o) => (o as THREE.PointLight).isPointLight && !this.pool.includes(o as THREE.PointLight) && l.push(o as THREE.PointLight));
+    for (const q of l) console.warn("luz solta na cena, recolhida", q.position.toArray()), q.removeFromParent();
+    return l.length;
+  }
   larga(root: THREE.Object3D) {
     this.fixas.delete(root);
   }
