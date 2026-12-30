@@ -14,6 +14,12 @@ def ladrilho(id,arq):
     if id=='ouro': return pronto(arq,T,id,solto=True) # moeda solta: aparece no meio do texto, sem fundo
     im=pronto(arq,T,id.split('~')[0]); im=marca(im,3) if id.endswith('-alto') else marca(im,2) if id.endswith('-medio') else im; d=ImageDraw.Draw(im,'RGBA'); d.rectangle((0,0,T-1,T-1),outline=(0,0,0,200)); d.line((1,1,T-2,1),fill=(255,230,180,46)); d.line((1,1,1,T-2),fill=(255,230,180,34)); return im.convert('RGBA')
 if __name__=='__main__':
+    if sys.argv[2:]==['menu']: # botões do menu e atributos (menu.py, e conquistas em outros.py): objeto solto, sem fundo
+        q=A['menu']; m=q['map']; arq=os.path.join(R,'assets/ui/menu.webp'); v=Image.open(arq).convert('RGBA'); c=q['cols']; fs=[f[:-4] for f in sorted(os.listdir(P)) if f.endswith('.exr')]
+        for i in fs: m.setdefault(i,len(m))
+        q['rows']=-(-len(m)//c); o=Image.new('RGBA',(c*T,q['rows']*T)); o.paste(v,(0,0))
+        for i in fs: o.paste(pronto(os.path.join(P,i+'.exr'),T,i,solto=True),(m[i]%c*T,m[i]//c*T))
+        o.save(arq,quality=90,method=6); open(AT,'w').write(json.dumps(A,separators=(',',':'),ensure_ascii=False)+'\n'); print('menu',len(fs)); sys.exit()
     for g in sys.argv[2:] or ['itens',*SUF]:
         q=A[g]; m=q['map']; suf=SUF.get(g,''); c=q['cols']; arq=os.path.join(R,'assets/ui',g+'.webp'); v=Image.open(arq).convert('RGBA'); falta=[]; fila=[]
         if g=='itens':

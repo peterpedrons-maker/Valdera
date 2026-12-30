@@ -518,3 +518,13 @@ Garra (`garras`) é risco curvo (`lua`), nunca o raio elétrico (`zap`), que mon
 - **No personagem** (`overlay.hero`): vida, mana e, logo abaixo, o que a classe junta. Fúria é barra; Juramento, Graça, Mira e Brechas são cinco losangos. O Ímpeto fica no lugar da mana. Cheio, pulsa e a moldura acende. É o que se olha lutando: coisa de luta nova vai aqui.
 - **No canto**: vida, mana e barra da classe do mesmo tamanho, com nome e número.
 - **XP**: faixa fina no pé da barra de atalhos (`FaixaXp`). No celular continua no quadro do canto.
+
+## Ficha do item
+
+- Quem fez vem logo embaixo do nome ("Obra de Fulano").
+- **Encaixes** lado a lado, um quadrado cada, com o que dá escrito embaixo: vazio, com a runa dentro, ou tracejado (o que o Cinzel ainda abre). No ícone, os mesmos quadradinhos no canto.
+- **Comparação:** onde se decide trocar (mochila, saque, loja, leilão, troca, conversa), a ficha da peça em uso aparece ao lado (`Comparada`, em `Windows.tsx`): no PC ao passar o mouse, no celular ao tocar.
+
+## Ícones do menu e dos atributos
+
+Feitos no Blender (`tools/blender/menu.py`; o troféu de Conquistas está em `outros.py`), soltos, sem fundo. Um objeto só, de forma forte: aparecem com 28 a 40 pixels. Refazer: `python menu.py pecas.json id,id` com `SAIDA=pasta`, e depois `python monta.py pasta menu`.

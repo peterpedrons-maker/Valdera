@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
+import { MARTELO, ORDEM_G, desmancha, desmonta, rendeDe, soltas } from "../src/sim/desmanche";
+import { CONQUISTAS, OURO_C, abateu, abre, cumpriu, premia, semeia, tituloDe } from "../src/sim/conquistas";
 import { Character, newCharacter } from "../src/sim/character";
 import { PASSA_PERDE, REFINE_MAX, REFINE_PISO, bencaosPra, chanceRefino, custoPassa, fallTo, impedePassar, passaReforco, refine, reliquiaDe, stoneOf } from "../src/sim/craft";
 import { EQUIP_TPLS, ITEM_TPL, tpl } from "../src/sim/data/items";
 import { conjuntoDe } from "../src/sim/data/conjuntos";
 import { MONSTERS } from "../src/sim/data/monsters";
 import { ZONAS } from "../src/sim/data/lugares";
-import { precoCompra, precoVenda } from "../src/sim/acoes";
+import { ACOES, precoCompra, precoVenda } from "../src/sim/acoes";
 import { PEOPLE } from "../src/sim/data/people";
 import { DA_CLASSE, atrasadas, chanceMaestria, completa, fabrica, makeEquip, modValue, rollDrops, rollGrade } from "../src/sim/loot";
 import { Rng } from "../src/sim/rng";
@@ -137,5 +139,35 @@ ok("economia: o ouro da caça vale tanto quanto vender o que cai, em todo nível
   }
   console.log("  por abate (moeda + venda):", por.map(([L, a, b]) => `${L}: ${a.toFixed(0)} + ${b.toFixed(0)}`).join(", "));
   for (const p of Object.values(PEOPLE)) for (const id of p.sells ?? []) assert.ok(precoCompra(id, "berta") * (p.preco ?? 1) > precoVenda({ uid: "a", tpl: id, qty: 1 }), `${id}: compra barato e vende caro`);
+});
+ok("desmanche: toda peça vira alguma coisa que existe, mais raro rende mais, e nunca devolve o que custou fazer", () => {
+  const peca = (id: string, g: Grade, refine = 0): ItemInstance => ({ uid: "d", tpl: id, qty: 1, grade: g, mods: [], sockets: 0, refine }), total = (it: ItemInstance) => rendeDe(it).certo.reduce((q, [, k]) => q + k, 0) + (rendeDe(it).achado?.[1] ?? 0);
+  for (const t of Object.values(ITEM_TPL).filter((q) => desmonta(peca(q.id, "raro")))) { let antes = 0; for (const g of ORDEM_G) { const { certo, achado } = rendeDe(peca(t.id, g)); assert.ok(certo.length > 0, t.id); for (const [id, k] of [...certo, ...(achado ? [achado] : [])]) assert.ok((RECURSO[id] || ITEM_TPL[id]) && k > 0, `${t.id}: ${id}`); const v = total(peca(t.id, g)); assert.ok(v >= antes, `${t.id} ${g}`); antes = v; } }
+  let feitas = 0; for (const rc of RECEITAS.filter(ehEquip)) for (const g of ORDEM_G) { feitas++; for (const [id, k] of rendeDe(peca(rc.sai[0], g)).certo) { const e = rc.entra.find(([q]) => q === id); if (e) assert.ok(k < e[1] || (k === 1 && e[1] === 1 && rc.entra.length > 1), `${rc.sai[0]} ${g}: devolve ${k} de ${e[1]} ${id}`); } } assert.ok(feitas > 200);
+});
+ok("martelo: cada peça gasta um uso, no ferreiro é de graça, e o que é especial fica fora do desmanchar tudo", () => {
+  const ch = new Character(newCharacter("Prova", "ladino")), poe = (uid: string, x: Partial<ItemInstance> = {}) => ch.d.inv.push({ item: { uid, tpl: "feet-couro10", qty: 1, grade: "comum", mods: [], sockets: 0, refine: 0, ...x }, x: 0, y: 0 }); ch.d.inv = [];
+  poe("a"), poe("b"), poe("c", { grade: "raro" }), poe("d", { por: "Zoio" }), poe("e", { refine: 3 }), poe("f", { chis: true }); ch.d.equip.feet = { uid: "g", tpl: "feet-couro10", qty: 1, grade: "comum", mods: [], sockets: 0, refine: 0 };
+  assert.deepEqual(soltas(ch, "comum").map((i) => i.uid), ["a", "b"]); assert.deepEqual(soltas(ch, "raro").map((i) => i.uid), ["a", "b", "c"]);
+  assert.equal(desmancha(ch, ["a"], false, new Rng(1)).ok, false); assert.equal(ch.d.inv.length, 6); assert.equal(desmancha(ch, ["g"], true, new Rng(1)).ok, false, "a que está no corpo não");
+  ch.d.inv.push({ item: { uid: "m", tpl: MARTELO, qty: 1 }, x: 1, y: 1 }); const r = desmancha(ch, ["a", "b"], false, new Rng(1)); assert.ok(r.ok && r.n === 1, "um uso, uma peça"); assert.equal(ch.count(MARTELO), 0); assert.ok(ch.find("b"));
+  for (const lixo of [null, undefined, 7, {}, "", "x".repeat(9000)]) assert.equal(ACOES.desmancha({ ch, W: { me: { dead: false } }, rng: new Rng(1), perto: () => true } as never, "bras", lixo).ok, false);
+  const f = desmancha(ch, ["b", "b", "c"], true, new Rng(1)); assert.ok(f.ok && f.n === 2); assert.ok(Object.values(ch.d.rec!).reduce((q, k) => q + k, 0) > 2); assert.equal(ch.d.cont!["desfaz-100"], 3);
+});
+ok("conquistas: tudo que pedem existe, o prêmio sai uma vez só, o título só com ela feita, e o ouro é pouco", () => {
+  assert.equal(new Set(CONQUISTAS.map((c) => c.id)).size, CONQUISTAS.length); const tt = CONQUISTAS.flatMap((c) => c.titulo ?? []); assert.equal(new Set(tt).size, tt.length); assert.ok(tt.every((t) => t.length <= 22), "título comprido demais pra linha do nome");
+  for (const c of CONQUISTAS) for (const m of c.mata ?? []) assert.ok(MONSTERS[m], `${c.id}: ${m}`);
+  const d = newCharacter("Prova", "mago"); d.level = 20; d.quests = { x: { n: 1, done: true } }; semeia(d); const ch = new Character(d); ch.d.inv = []; for (let i = 0; i < 100; i++) abateu(d, "lobo", false, false); abateu(d, "lobo-alfa", false, false);
+  const c = (id: string) => CONQUISTAS.find((q) => q.id === id)!; assert.ok(cumpriu(d, c("lobos")) && cumpriu(d, c("chefe-lobo-alfa")) && !cumpriu(d, c("so-lobo-alfa"))); abateu(d, "lobo-alfa", true, false); assert.ok(cumpriu(d, c("so-lobo-alfa"))); abateu(d, "lobo", false, false); assert.equal(d.cont!.lobos, 100);
+  const g0 = d.gold; assert.ok(premia(ch, "lobos").ok && !premia(ch, "lobos").ok && !premia(ch, "ursos").ok); assert.equal(d.gold - g0, OURO_C.bronze); assert.equal(d.inv[0].item.nv, 20); d.titulo = "lobos"; assert.equal(tituloDe(d), "Pele de Lobo");
+  // tudo o que as conquistas dão, somado, é o ouro de uma noite de caça no 40
+  const soma = CONQUISTAS.reduce((q, k) => q + OURO_C[k.bolsa], 0); assert.ok(soma < 70000, `${soma} de ouro ao todo`);
+});
+ok("bolsinha: em todo nível e classe vem coisa que existe e que dá pra vestir, e a melhor dá peça melhor", () => {
+  const r = new Rng(12), raras: Record<string, number> = {};
+  for (const b of ["bronze", "prata", "ouro"] as const) for (const cls of ["mago", "ladino", "guerreiro", "clerigo", "bardo", "cacador", "paladino", "barbaro"] as const) for (let nv = 1; nv <= 50; nv++) {
+    const d = newCharacter("Prova", cls); d.level = nv; d.inv = []; const ch = new Character(d); for (let k = 0; k < 6; k++) { ch.d.inv = [{ item: { uid: "b", tpl: `bolsa-${b}`, qty: 1, nv: nv + 9 }, x: 0, y: 0 }]; const a = abre(ch, "b", r); assert.ok(a.ok); assert.ok(a.veio.length >= 1 && !ch.find("b"), `${b} ${nv}`); for (const i of a.veio) { const t = tpl(i.tpl); assert.ok(t.kind !== "potion" || t.level <= nv); if (t.slot) assert.ok(t.level <= nv && (!t.classes || t.classes.includes(cls)) && i.mods!.length >= GRADE_BONUS[i.grade!][0]), (raras[b] = (raras[b] ?? 0) + (ORDEM_G.indexOf(i.grade!) >= 2 ? 1 : 0)); } }
+  }
+  assert.ok(raras.bronze < raras.prata && raras.prata < raras.ouro, JSON.stringify(raras));
 });
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);

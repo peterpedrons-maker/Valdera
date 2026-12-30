@@ -1,3 +1,4 @@
+import { soma } from "./conquistas";
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
 import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, GRAUS, RECURSO, REGIOES, SACO_MAX, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
@@ -109,6 +110,7 @@ export function faz(ch: Character, r: Receita, vezes: number, rng: Rng, capricho
   for (const [e, k] of r.entra) gasta(ch, e, k * fez);
   if (cada) gasta(ch, fino!, cada * fez);
   ch.d.gold -= r.ouro * fez;
+  if (peca) { soma(ch.d, "obra-1"), soma(ch.d, "obra-100", fez); if (peca.grade === "heroico" || peca.grade === "lendario") soma(ch.d, "obra-fina"); }
   const xp = xpObra(ch.d.level, r) * fez;
   ch.gainXp(xp);
   return { ok: true, xp, peca, text: `${nomeDe(id)}${q * fez > 1 ? ` ×${q * fez}` : ""}.`, subiu: aprende(ch, r.of, r.xp * fez), of: r.of };
@@ -210,6 +212,7 @@ export class Jazidas {
     }
     const xp = pos ? xpColeta(ch.d.level, p.tier, achado) : 0;
     ch.gainXp(xp);
+    if (pos) soma(ch.d, "colhe-300"), soma(ch.d, "colhe-3000");
     return { id, xp, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1) * (p.of === "couro" ? 2 : 1)), cheio: !pos, fim, bau };
   }
 }

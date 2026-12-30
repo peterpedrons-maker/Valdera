@@ -10,11 +10,11 @@ import type { Aviso, Banca, Brasao, Ficha, Pedido, Visao } from "../sim/social/t
 const ATRASO = 0.17, ANDO_S = 0.1, PARADO_S = 1, GUARDA_S = 5, SALTO = 9;
 // o que o jogo precisa saber de um corpo pra desenhar, venha ele do ensaio ou do servidor
 export interface Corpo {
-  id: string; nome: string; cara: string; d: Pick<CharacterData, "cls" | "equip" | "ap">;
+  id: string; nome: string; titulo?: string | null; cara: string; d: Pick<CharacterData, "cls" | "equip" | "ap">;
   pos: { x: number; y: number; z: number }; facing: number; anda: boolean; luta: boolean; golpe: number; caido: boolean; vida: number; fala: string; montaria: string | null;
 }
 export class Vizinho implements Corpo {
-  id: string; nome: string; cara = ""; d: Corpo["d"]; nv: number; guilda: Perto["guilda"]; banca: string | null;
+  id: string; nome: string; titulo: string | null = null; cara = ""; d: Corpo["d"]; nv: number; guilda: Perto["guilda"]; banca: string | null;
   pos = { x: 0, y: 0, z: 0 }; facing = 0; anda = false; golpe = 0; vida = 1; fala = ""; montaria: string | null;
   private falaT = 0;
   private brigaT = 0;
@@ -22,7 +22,7 @@ export class Vizinho implements Corpo {
   constructor(p: Perto) { (this.id = p.id), (this.nome = p.nome), (this.nv = p.nv), (this.guilda = p.guilda), (this.banca = p.banca), (this.montaria = p.montaria), (this.d = p), (this.pos.x = p.x), (this.pos.z = p.z), (this.facing = p.lado); this.troca(p); }
   // mudou de roupa, de nível ou de guilda
   troca(p: Perto) {
-    (this.nome = p.nome), (this.nv = p.nv), (this.guilda = p.guilda), (this.banca = p.banca), (this.montaria = p.montaria), (this.d = { cls: p.cls, equip: p.equip, ap: p.ap });
+    (this.nome = p.nome), (this.titulo = p.titulo ?? null), (this.nv = p.nv), (this.guilda = p.guilda), (this.banca = p.banca), (this.montaria = p.montaria), (this.d = { cls: p.cls, equip: p.equip, ap: p.ap });
     this.cara = JSON.stringify([p.cls, p.ap, Object.entries(p.equip).map(([k, i]) => k + i.tpl)]);
   }
   get caido() { return this.vida <= 0; }

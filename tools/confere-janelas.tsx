@@ -14,6 +14,13 @@ import ATLAS from "../src/atlas.json";
 import { rostoDe } from "../src/ui/kit";
 import { Quests } from "../src/ui/Windows";
 import { Skills } from "../src/ui/Skills";
+import { Conquistas } from "../src/ui/Conquistas";
+import { Desmanche } from "../src/ui/Desmanche";
+import { ItemInfo } from "../src/ui/Windows";
+import { EQUIP_TPLS } from "../src/sim/data/items";
+import { makeEquip } from "../src/sim/loot";
+import { Rng } from "../src/sim/rng";
+import { CONQUISTAS } from "../src/sim/conquistas";
 
 // As janelas abrem com qualquer dado do jogo? (npm run janelas) Uma janela que quebrava ao desenhar derrubava a tela inteira: a missão do Varro, com
 // prêmio "da sua classe", deixava tudo preto. Aqui cada missão é desenhada em cada classe, e cada habilidade em cada nível. Também: devolver pontos fecha a conta.
@@ -35,6 +42,10 @@ for (const cls of CLS) {
     }
   }
   for (const lv of [1, 4, 5, 20, 50]) { const c = new Character(fighter(cls, lv, false)); assert.ok(renderToStaticMarkup(<Skills game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, choose: false, bar: [] } as never} start={() => () => {}} place={() => {}} />).length > 500), n++; }
+  // conquistas e desmanche: ficha nova, no meio e cheia; e a ficha de item com os encaixes
+  for (const parte of [0, 0.5, 1]) { const c = new Character(fighter(cls, 40, false)); c.d.cont = Object.fromEntries(CONQUISTAS.map((q) => [q.id, Math.floor(q.meta * parte)])); if (parte === 1) c.d.titulo = "lobos"; const g = { ch: c, sellPrice: () => 1 } as never, h = { name: "Prova", level: 40, talk: null, social: {} } as never, t = renderToStaticMarkup(<Conquistas game={g} hud={h} />); assert.ok(t.includes("Títulos") && !/undefined|NaN/.test(t), t.match(/.{60}(undefined|NaN).{20}/)?.[0] ?? t.slice(0, 300)), n++; if (parte === 1) assert.ok(t.includes("Pele de Lobo") && t.includes("Pegar prêmio"));
+    const r = new Rng(4), pecas = EQUIP_TPLS.filter((q) => q.level <= 40).slice(0, 30).map((q, i) => ({ ...makeEquip(q.id, q.slot!, q.level, r, "p" + i), ...(i % 3 ? {} : { por: "Zoio", sockets: 2 }) })); c.d.inv = pecas.map((item, i) => ({ item, x: i % 6, y: Math.floor(i / 6) })); assert.ok(renderToStaticMarkup(<Desmanche game={g} hud={h} />).includes("Até raros")), n++;
+    for (const it of pecas) { const f = renderToStaticMarkup(<ItemInfo game={g} hud={h} it={it} from="obra" />); assert.ok(!/undefined|NaN/.test(f), it.tpl); assert.equal((f.match(/<li class=""><i><\/i><span>Vazio/g) ?? []).length, it.sockets ?? 0), n++; if (it.por) assert.ok(f.includes("Obra de")); } }
   // atributos: devolver um a um e tudo dá o que se gastou, sem ponto nascer nem sumir, passando pelas faixas de 2 e 3 pontos
   const c = new Character(fighter(cls, 50, false)), soma = () => { const b = new Character(fighter(cls, 1, false)); let t = c.d.points; for (const k of ["vit", "int", "for", "des"] as const) { const base = c.prim[k] - c.d.alloc[k]; for (let v = base; v < c.prim[k]; v++) t += attrCost(v); } void b; return t; };
   const antes = soma(); for (let i = 0; i < 400; i++) { const k = (["vit", "int", "for", "des"] as const)[(i * 7 + (i >> 3)) % 4]; if (i % 3) c.devolve(k); else c.allocate(k); assert.equal(soma(), antes), assert.ok(c.d.points >= 0 && c.d.alloc[k] >= 0); }

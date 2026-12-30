@@ -26,6 +26,8 @@ export interface ItemTpl {
   heal?: { hp?: number; mp?: number };
   comida?: { hpMax?: number; atk?: number; def?: number; dur: number }; // prato: % a mais por `dur` segundos, um de cada vez
   tier?: Tier;
+  bolsa?: "bronze" | "prata" | "ouro"; // prêmio de conquista: abre e dá coisas (sim/conquistas.ts)
+  lote?: number; // a loja vende tantos de uma vez (o Martelo: cada um é um uso)
   // aparência no personagem (ids do sistema visual em game/gear.ts e game/rig.ts)
   visual?: string;
   arm?: { train: string; time: number; range: number }; // arma: treino, segundos entre golpes automáticos e alcance em quadrados
@@ -264,6 +266,8 @@ for (const c of CONJUNTOS) {
 }
 
 // ------------------------------------------------------------------ consumíveis e materiais
+add({ id: "martelo-desmanche", name: "Martelo de Desmanche", kind: "material", level: 1, size: [1, 1], stack: 200, price: 3, lote: 50, desc: "Desmancha peça em material sem precisar voltar ao ferreiro. O número é quantos usos ainda tem: cada peça gasta um." });
+for (const [k, name, price] of [["bronze", "Bolsinha de Couro", 20], ["prata", "Bolsinha Azul", 90], ["ouro", "Bolsinha Real", 300]] as const) add({ id: `bolsa-${k}`, name, kind: "material", level: 1, size: [1, 1], price, bolsa: k, desc: "Prêmio de conquista. Abra pra ver o que tem dentro: material, poção e, com sorte, uma peça da sua classe." });
 add({ id: "pocao-vida-p", name: "Poção de Vida Pequena", kind: "potion", level: 1, size: [1, 1], stack: 200, price: 4, heal: { hp: 160 }, desc: "Recupera 160 de HP." });
 add({ id: "pocao-mana-p", name: "Poção de Mana Pequena", kind: "potion", level: 1, size: [1, 1], stack: 200, price: 4, heal: { mp: 70 }, desc: "Recupera 70 de MP." });
 add({ id: "pocao-vida-m", name: "Poção de Vida Média", kind: "potion", level: 10, size: [1, 1], stack: 200, price: 12, heal: { hp: 420 }, desc: "Recupera 420 de HP." });

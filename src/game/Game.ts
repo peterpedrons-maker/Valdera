@@ -1,3 +1,5 @@
+import { type Bolsinha, CONQUISTAS, NOME_B, abateu, cumpriu, pegou, semeia, tituloDe } from "../sim/conquistas";
+import { frase } from "@/sim/desmanche";
 import { poeAndar } from "./solo";
 import { REACAO, type Elemento, type Reacao } from "../sim/data/mecanicas";
 import { noMapa } from "../sim/data/contornos";
@@ -6,7 +8,7 @@ import { Avisos } from "./avisos";
 import { pingo } from "../sim/formas";
 import * as THREE from "three";
 import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
-import { ITEM_TPL, tpl } from "../sim/data/items";
+import { iconOf, ITEM_TPL, tpl } from "../sim/data/items";
 import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, donoDe, estadoDe, missaoDe } from "../sim/data/people";
@@ -171,6 +173,7 @@ export interface Hud {
   nota: { titulo: string; texto: string } | null; // o que dá pra ler aqui do lado
   voando: boolean; // no grifo: a tela fica limpa
   social: Visao; espera: number; alvoJog: string | null; ensaio: boolean; prova: boolean;
+  conquistas: number; // prêmios esperando
   montaria: { tem: string[]; usa: string | null; montado: string | null };
   viagem: string | null; // montando o mapa novo (nome dele)
   mapa: Mapa;
@@ -337,6 +340,7 @@ export class Game {
       m.append(d, b), container.appendChild(m);
     });
     this.overlay = new Overlay(container);
+    semeia(data);
     this.ch = new Character(data);
     setSmoothLook(true);
     this.pr.smooth = true;
@@ -870,6 +874,7 @@ export class Game {
     if (this.talk?.service === "armazem") return this.deposit(uid);
     if (this.talk?.buys && !to) return this.sell(uid);
     if (t.kind === "potion") this.world.potion(t.id);
+    else if (t.bolsa) this.abreBolsa(uid);
     else if (t.slot) this.age("equipa", to ? [uid, to] : [uid], (r) => { if (r.ok) this.applyLook(), sfx.veste(!!t.weaponVisual || t.shieldVisual !== undefined || /ferro|bronze|aco|placas|malha/.test(t.id)); });
     this.version++;
   }
@@ -893,6 +898,34 @@ export class Game {
   }
   buyBack(uid: string) {
     this.age("recompra", [this.talk?.id, uid], (r) => { const it = r.item as ItemInstance | undefined; if (r.ok && it) sfx.coin(), this.say(`Recomprou ${nomeItem(it)}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${r.preco} de ouro.`, "#ffd84a"); });
+  }
+  // ---- conquistas: o que acabou de se cumprir aparece na tela; o prêmio espera na janela
+  private jaFez: Set<string> | null = null;
+  private conferiuEm = 0;
+  private conquistou() {
+    if (this.time - this.conferiuEm < 1 && this.jaFez) return;
+    this.conferiuEm = this.time;
+    const l = CONQUISTAS.filter((c) => cumpriu(this.ch.d, c));
+    if (!this.jaFez) return void (this.jaFez = new Set(l.map((c) => c.id)));
+    for (const c of l) if (!this.jaFez.has(c.id)) this.jaFez.add(c.id), this.marco("Conquista", c.titulo ? `${c.nome}. Título: ${c.titulo}` : c.nome);
+  }
+  premio(id: string) {
+    this.age("premio", [id], (r) => { if (r.ok) sfx.coin(), this.say(`Conquista: ganhou ${r.ouro} de ouro e uma ${NOME_B[r.bolsa as Bolsinha]}. Está na mochila.`, "#ffd84a"); });
+  }
+  escolheTitulo(id: string | null) { this.age("titulo", [id], (r) => { if (r.ok) sfx.click(); }); }
+  abreBolsa(uid: string) {
+    this.age("abre", [uid], (r) => {
+      if (!r.ok) return;
+      const veio = r.veio as ItemInstance[]; sfx.open(); if (veio.some((i) => i.grade === "heroico" || i.grade === "lendario")) vinheta("raro");
+      for (const i of veio) this.toast(iconOf(i.tpl), nomeItem(i) + (i.qty > 1 ? ` ×${i.qty}` : ""), corItem(i));
+      this.say(`Dentro da bolsinha: ${veio.map((i) => nomeItem(i) + (i.qty > 1 ? ` ×${i.qty}` : "")).join(", ")}.`, "#ffd84a");
+    });
+  }
+  desmancha(uids: string[], fim: (r: Resposta) => void = () => {}) {
+    this.age("desmancha", [this.talk?.id ?? "", uids.join(",")], (r) => {
+      if (r.ok) sfx.desmancha(), this.say(`Desmanchou ${r.n === 1 ? "1 peça" : `${r.n} peças`}: ${frase(r.veio as [string, number][])}.`, "#ffd84a");
+      fim(r);
+    });
   }
   discard(uid: string) {
     const it = this.ch.find(uid);
@@ -1362,6 +1395,7 @@ export class Game {
         s.n++;
         this.contou(q, s.n);
       }
+      if (!this.espelho) { const f = (this.ch.d.feitos ??= { a: 0, c: 0 }); f.a++; if (e.mob.sim.tpl.boss) f.c++; abateu(this.ch.d, e.mob.sim.tpl.id, true, (e.mob.porte?.hp ?? 1) > 1); }
     } else if (e.k === "train") {
       this.version++;
       sfx.treino();
@@ -1958,6 +1992,7 @@ export class Game {
     if (!voando) W.update(dt);
     this.social.passa(dt);
     this.confere();
+    this.conquistou();
     const evs = W.events;
     W.events = [];
     for (const e of evs) {
@@ -2320,7 +2355,7 @@ export class Game {
     this.ossos?.update(this.camera);
     this.pr.render(this.scene, this.camera);
 
-    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto, this.social.visao.guilda, this.junto());
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto, this.social.visao.guilda, this.junto(), tituloDe(this.ch.d));
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
   }
   // Ultra: diz ao cinema que horas são, onde há fogo e se há água na tela
@@ -2462,6 +2497,7 @@ export class Game {
       vila: this.vila?.botao ?? null,
       viagem: this.viagem ? NOME_MAPA[this.viagem.to] : null,
       social: this.social.visao, espera: this.social.espera, alvoJog: this.social.alvo, ensaio: this.social.ensaio.ativo, prova: this.prova,
+      conquistas: CONQUISTAS.reduce((n, c) => n + (!pegou(d, c) && cumpriu(d, c) ? 1 : 0), 0),
       montaria: { tem: d.montarias ?? [], usa: d.montaria ?? null, montado: W.montado?.id ?? null },
       voando: this.voo.ativo,
       nota: this.nota,

@@ -5,7 +5,7 @@ import type { LogLine } from "@/game/Game";
 import { sfx } from "@/game/audio";
 import { citado, corItem } from "@/sim/stats";
 import type { ItemInstance } from "@/sim/types";
-import { ItemInfo } from "./Windows";
+import { Comparada } from "./Windows";
 import { PEDRAS } from "@/sim/data/pedras";
 import { pintaSinal, sinalDe } from "./sinais";
 import { Elem, Impeto, Losangos, Medidor } from "./Mecanica";
@@ -355,7 +355,7 @@ export function CastBar({ hud }: { hud: Hud }) {
 }
 
 export const MENU: [WinId, string, string, string][] = [
-  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["social", "social", "Social", "P"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["conversa", "conversa", "Conversa", ""], ["opcoes", "opcoes", "Opções", "Esc"],
+  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["conquistas", "conquistas", "Conquistas", "U"], ["social", "social", "Social", "P"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["opcoes", "opcoes", "Opções", "Esc"],
 ];
 export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (w: WinId) => void }) {
   const ready = hud.quests.some((q) => q.ready), left: Partial<Record<WinId, number>> = { personagem: hud.points, habilidades: hud.sp };
@@ -366,6 +366,7 @@ export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (
           <Icon of="menu" id={icon} />
           {(!!left[id] || (id === "habilidades" && hud.choose)) && <b>{id === "habilidades" && hud.choose ? "!" : left[id]}</b>}
           {id === "missoes" && ready && <b>!</b>}
+          {id === "conquistas" && hud.conquistas > 0 && <b>{hud.conquistas}</b>}
         </button>
       ))}
     </nav>
@@ -423,7 +424,7 @@ export function Chat({ game, hud, big }: P & { big?: boolean }) {
   const canal: Canal = tab === "tudo" || tab === "combate" ? "geral" : tab;
   return (
     <div className={`chat${big ? " big" : ""}${text.includes("‹") ? " citando" : ""}`}>
-      {vendo && <div className="card fine citado-ficha"><button className="x" aria-label="Fechar" onClick={() => setVendo(null)} /><ItemInfo game={game} hud={hud} it={vendo} from="obra" /></div>}
+      {vendo && <div className="card fine citado-ficha"><button className="x" aria-label="Fechar" onClick={() => setVendo(null)} /><Comparada game={game} hud={hud} it={vendo} from="loja" /></div>}
       <nav>
         {abas.map(([k, nome]) => (
           <button key={k} className={`${tab === k ? "on" : ""}${tab !== k && tab !== "tudo" && k !== "tudo" && k !== "combate" && ultima(k) > (viu[k] ?? viu.tudo ?? -1) ? " novo" : ""}`} onClick={() => setTab(k)}>{nome}</button>

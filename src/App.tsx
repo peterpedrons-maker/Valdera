@@ -21,6 +21,7 @@ import { Oficios, ReceitaFixa } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
 import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
 import { BANCA_VAGAS } from "@/sim/social/regras";
+import { Conquistas } from "@/ui/Conquistas";
 import { Bag, Character, Help, ItemCard, Loot, Montarias, Options, Quests, Talk, type WinId } from "@/ui/Windows";
 
 export default function App() {
@@ -30,8 +31,8 @@ export default function App() {
 
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
-const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyP: "social", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", social: "Social", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyU: "conquistas", KeyP: "social", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", conquistas: "Conquistas", social: "Social", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
@@ -185,6 +186,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "oficios") return <Oficios {...p} />;
     if (w === "social") return <Social {...p} />;
     if (w === "montarias") return <Montarias {...p} start={startRef} place={place} />;
+    if (w === "conquistas") return <Conquistas {...p} />;
     if (w === "missoes") return <Quests {...p} />;
     if (w === "mapa") return <MapaJogo {...p} />;
     if (w === "conversa") return <Chat {...p} big />;

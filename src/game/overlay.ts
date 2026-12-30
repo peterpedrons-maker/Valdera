@@ -36,6 +36,8 @@ function poeGuilda(el: HTMLElement, g: PlacaGuilda) {
 
 // o que a classe junta na luta, mostrado no próprio personagem: uma barra (`k`, de 0 a 1) ou pontos (`n`, até 5; `luz`: gastos que ainda valem)
 export type Junto = { cls: string; cheia: boolean } & ({ k: number } | { n: number; luz?: number });
+// o nome, e o título de conquista na mesma linha, em dourado
+const poeNome = (el: Element, nome: string, titulo: string | null) => { el.textContent = nome; if (titulo) { const t = document.createElement("small"); (t.textContent = titulo), el.append(" ", t); } };
 export class Overlay {
   root: HTMLDivElement;
   private nums: Num[] = [];
@@ -161,7 +163,7 @@ export class Overlay {
 
   // outro jogador: nome, guilda, vida, o que ele diz e a placa da barraca
   private gente = new Map<string, { el: HTMLDivElement; pos: THREE.Vector3; chave: string; hp: HTMLElement; vis: boolean }>();
-  pessoa(id: string, p: THREE.Vector3, top: number, vis: boolean, q: { nome: string; guilda: PlacaGuilda; fala: string; banca: string; hp: number; tom: string }) {
+  pessoa(id: string, p: THREE.Vector3, top: number, vis: boolean, q: { nome: string; titulo: string | null; guilda: PlacaGuilda; fala: string; banca: string; hp: number; tom: string }) {
     let g = this.gente.get(id);
     if (!g) {
       const el = document.createElement("div");
@@ -171,10 +173,10 @@ export class Overlay {
     }
     const [hy, hz] = headAt(p.z, top);
     g.pos.set(p.x, hy + p.y, hz);
-    const k = [q.nome, chaveG(q.guilda), q.fala, q.banca, q.tom].join("|");
+    const k = [q.nome, q.titulo, chaveG(q.guilda), q.fala, q.banca, q.tom].join("|");
     if (g.chave !== k) {
       const f = (s: string, t: string) => (g!.el.querySelector(":scope > " + s)!.textContent = t);
-      (g.chave = k), (g.el.className = `outro-tag ${q.tom}`), f("p", q.fala), f("b", q.banca), f("span", q.nome), poeGuilda(g.el.querySelector("em")!, q.guilda);
+      (g.chave = k), (g.el.className = `outro-tag ${q.tom}`), f("p", q.fala), f("b", q.banca), poeNome(g.el.querySelector(":scope > span")!, q.nome, q.titulo), poeGuilda(g.el.querySelector("em")!, q.guilda);
     }
     g.hp.style.width = `${q.hp * 100}%`;
     if (g.vis !== vis) (g.vis = vis), (g.el.style.display = vis ? "" : "none");
@@ -186,9 +188,10 @@ export class Overlay {
 
   // nome, vida e mana do jogador, com a fala por cima
   private minha = "";
+  private meuNome = "";
   private junto = "";
   private me: { el: HTMLDivElement; hp: HTMLElement; mp: HTMLElement; cl: HTMLElement; pips: HTMLElement; say: HTMLElement; name: HTMLElement; pos: THREE.Vector3 } | null = null;
-  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false, guilda: PlacaGuilda = null, classe: Junto | null = null) {
+  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false, guilda: PlacaGuilda = null, classe: Junto | null = null, titulo: string | null = null) {
     if (!this.me) {
       const el = document.createElement("div");
       el.className = "me-tag";
@@ -200,7 +203,7 @@ export class Overlay {
     const m = this.me;
     const [hy, hz] = headAt(p.z, top);
     m.pos.set(p.x, hy + p.y, hz);
-    if (m.name.textContent !== name) m.name.textContent = name;
+    if (this.meuNome !== `${name}|${titulo}`) (this.meuNome = `${name}|${titulo}`), poeNome(m.name, name, titulo);
     if (this.minha !== chaveG(guilda)) (this.minha = chaveG(guilda)), poeGuilda(m.el.querySelector("em")!, guilda);
     if (m.say.textContent !== say) m.say.textContent = say;
     m.hp.style.width = `${hp * 100}%`;

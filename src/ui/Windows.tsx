@@ -1,5 +1,8 @@
 import { linkaItem } from "./citar";
-import { lendaDe, refinable } from "@/sim/craft";
+import { lendaDe, refinable, socketed } from "@/sim/craft";
+import { MARTELO, cuidado, desmonta } from "@/sim/desmanche";
+import { scrollId, tierOf } from "@/sim/data/extras";
+import { Desmanche } from "./Desmanche";
 import { naBigorna } from "./Craft";
 import { noBalcao } from "./Leilao";
 import { Ritmo } from "@/game/doll";
@@ -25,7 +28,7 @@ import type { P } from "./Hud";
 import type { StartRef } from "./Skills";
 import { Recursos } from "./Oficios";
 
-export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "social" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
+export type WinId = "personagem" | "habilidades" | "mochila" | "oficios" | "montarias" | "conquistas" | "social" | "missoes" | "mapa" | "opcoes" | "conversa" | "ajuda" | "prova";
 export type Start = (it: ItemInstance, from: From) => (e: PE) => void;
 export const SLOT_NAME: Record<EquipSlot, string> = { head: "Cabeça", chest: "Peito", shoulders: "Ombros", hands: "Mãos", legs: "Pernas", feet: "Pés", weapon: "Arma", offhand: "Mão esquerda", back: "Costas", neck: "Colar", ring1: "Anel", ring2: "Anel", ring3: "Anel", ring4: "Anel", ear1: "Brinco", ear2: "Brinco", wrist1: "Bracelete", wrist2: "Bracelete" };
 export const itemName = nomeItem;
@@ -42,15 +45,39 @@ function SetInfo({ id, n, magic }: { id: string; n: number; magic: boolean }) {
     </ul>
   );
 }
+// a peça que está no corpo, no lugar que esta ocuparia (anel, brinco e bracelete: só quando não sobra espaço livre)
+const emUso = (game: P["game"], it: ItemInstance, from: From | "loja" | "obra") => {
+  const s = tpl(it.tpl).slot, opts = s ? slotsOf(s) : [], no = game.ch.d.equip, w = opts.length === 1 || opts.every((k) => no[k]) ? no[opts[0]] : null;
+  return w && w.uid !== it.uid && from !== "obra" && !opts.includes(from as EquipSlot) ? w : null;
+};
+// a ficha com a da peça em uso ao lado: é assim que aparece em todo lugar em que se decide trocar (mochila, saque, loja, leilão, troca, conversa)
+export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?: number }) {
+  const w = emUso(p.game, p.it, p.from);
+  return w ? <div className="par"><ItemInfo {...p} /><aside><p className="usa">Você está usando</p><ItemInfo game={p.game} hud={p.hud} it={w} from="obra" /></aside></div> : <ItemInfo {...p} />;
+}
+// os encaixes, um quadrado do lado do outro, com o que cada um dá escrito embaixo: vazio, com a runa dentro, ou tracejado, que é o que o Cinzel ainda abre
+function Encaixes({ it, eu }: { it: ItemInstance; eu: ClassId }) {
+  const L = tpl(it.tpl).level;
+  if (!it.sockets && (it.chis || !socketed(it))) return null;
+  return (
+    <ul className="encaixes">
+      {Array.from({ length: it.sockets ?? 0 }, (_, i) => {
+        const g = it.engr?.[i];
+        return <li key={i} className={g ? "on" : ""}><i>{g && <Icon of="itens" id={iconOf(scrollId(g.stat, tierOf(L)))} />}</i>{g ? <span><b>+{engraveValue(g.stat, g.lv, L).toLocaleString("pt-BR")}{PCT_STATS.has(g.stat) ? "%" : ""}</b> {STAT_NAMES[statDe(eu, g.stat)]}</span> : <span>Vazio</span>}</li>;
+      })}
+      {!it.chis && socketed(it) && <li className="cinzel"><i>+</i><span>Abre com Cinzel</span></li>}
+    </ul>
+  );
+}
 export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number }) {
   const t = tpl(it.tpl), eu = game.ch.d.cls, st = statsDe(eu, itemStats(it)), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
-  // anel, brinco e bracelete: compara com o espaço que ele ocuparia
-  const opts = t.slot ? slotsOf(t.slot) : [], worn = opts.length ? (opts.every((k) => game.ch.d.equip[k]) || opts.length === 1 ? game.ch.d.equip[opts[0]] : null) : null, cmp = worn && worn.uid !== it.uid && from !== "obra" && !opts.includes(from as EquipSlot) ? statsDe(eu, itemStats(worn)) : null;
+  const worn = emUso(game, it, from), cmp = worn ? statsDe(eu, itemStats(worn)) : null;
   const keys = [...new Set([...Object.keys(st), ...(cmp ? Object.keys(cmp) : [])])] as StatKey[];
   const base = new Set<string>(Object.keys(t.base ?? {}).map((k) => statDe(eu, k as StatKey))), lenda = lendaDe(it.tpl);
   return (
     <div className="info">
       <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
+      {it.por && <p className="obra-de">Obra de <b>{it.por}</b></p>}
       <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.kind === "potion" ? "Poção" : "Material"}</p>
       {t.desc && <p>{t.desc}</p>}
       {t.arm && <p className="arm">{TRAIN_NAME[t.arm.train]}: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}{cmp && tpl(worn!.tpl).arm!.time !== t.arm.time && <em className={t.arm.time < tpl(worn!.tpl).arm!.time ? "good" : "bad"}> {t.arm.time < tpl(worn!.tpl).arm!.time ? "▲ mais rápida" : "▼ mais lenta"}</em>}</p>}
@@ -67,21 +94,11 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
           })}
         </ul>
       )}
-      {(it.sockets ?? 0) > 0 && (
-        <ul className="engr">
-          {Array.from({ length: it.sockets! }, (_, i) => {
-            const g = it.engr?.[i];
-            return <li key={i} className={g ? "on" : ""}><span>{g ? `${STAT_NAMES[statDe(eu, g.stat)]} gravado` : "encaixe vazio"}</span>{g && <span>+{engraveValue(g.stat, g.lv, t.level).toLocaleString("pt-BR")}{PCT_STATS.has(g.stat) ? "%" : ""}</span>}</li>;
-          })}
-        </ul>
-      )}
+      <Encaixes it={it} eu={eu} />
       {t.set && <SetInfo id={t.set} n={game.ch.sets[t.set] ?? 0} magic={!!CLASSES[game.ch.d.cls].magic} />}
       {lenda && <p className={(it.desp ?? 0) >= DESPERTAR_MAX ? "good" : "dim"}>{(it.desp ?? 0) >= DESPERTAR_MAX ? "Desperta: " : `Adormecida, ${it.desp ?? 0} de ${DESPERTAR_MAX} passos. O Nilo sabe acordar. No fim: `}{lenda.poder}</p>}
       {it.mae && <p className="mae" style={{ color: GRADE_COLOR[it.mae.grade] }}><b>Maestria {NOME_MAE[it.mae.grade]}</b> {fmtStat(statDe(eu, it.mae.stat), it.mae.value)}</p>}
-      {it.por && <p className="dim">Obra de {it.por}</p>}
-      {it.chis && <p className="dim">Já levou o Cinzel</p>}
       {t.slot?.startsWith("ring") && (t.base?.critDmg || t.base?.critRate) && <p className="dim">Teto dos 4 anéis juntos: {t.base.critDmg ? "33% de dano crítico" : "10% de taxa crítica"}</p>}
-      {cmp && <p className="dim">Comparado com {itemName(worn!)}</p>}
       {t.req && (
         <p className={can ? "dim" : "bad"}>
           Requer {[`nível ${t.level}`, ...Object.entries(t.req).map(([k, v]) => `${v} de ${PRIMARY_NAMES[k as Primary]}`)].join(", ")}
@@ -95,14 +112,14 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
 const HINT: Record<string, string> = { bag: "Botão direito: usar ou vestir", loot: "Botão direito: pegar", eq: "Botão direito: tirar" };
 const itemTip = (p: P, it: ItemInstance, from: From) => () => (
   <>
-    <ItemInfo {...p} it={it} from={from} />
-    <p className="hint">{from === "bag" && p.hud.social.troca ? "Botão direito: pôr na troca" : from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.service === "refino" && refinable(it) ? "Botão direito: pôr na bigorna" : from === "bag" && p.hud.talk?.service === "leilao" ? "Botão direito: pôr à venda" : from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : HINT[from] ?? HINT.eq}</p>
+    <Comparada {...p} it={it} from={from} />
+    <p className="hint">{from === "bag" && p.hud.social.troca ? "Botão direito: pôr na troca" : from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.service === "refino" && refinable(it) ? "Botão direito: pôr na bigorna" : from === "bag" && p.hud.talk?.service === "leilao" ? "Botão direito: pôr à venda" : from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : tpl(it.tpl).bolsa && from === "bag" ? "Botão direito: abrir" : HINT[from] ?? HINT.eq}</p>
   </>
 );
 
 // ------------------------------------------------------------------ mochila
 export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
-  const [aba, setAba] = useState<"itens" | "recursos">("itens");
+  const [aba, setAba] = useState<"itens" | "recursos" | "desmanchar">("itens");
   const inv = game.ch.d.inv, cells: ReactNode[] = [];
   for (let y = 0; y < INV_H; y++)
     for (let x = 0; x < INV_W; x++) {
@@ -112,8 +129,8 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
     }
   return (
     <>
-      <nav className="tabs">{([["itens", "Itens"], ["recursos", "Recursos"]] as const).map(([k, t]) => <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => (sfx.click(), setAba(k))}>{t}</button>)}</nav>
-      {aba === "recursos" ? <Recursos game={game} hud={hud} /> : <div className="grid bag">{cells}</div>}
+      <nav className="tabs">{([["itens", "Itens"], ["recursos", "Recursos"], ["desmanchar", "Desmanchar"]] as const).map(([k, t]) => <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => (sfx.click(), setAba(k))}>{t}</button>)}</nav>
+      {aba === "recursos" ? <Recursos game={game} hud={hud} /> : aba === "desmanchar" ? <Desmanche game={game} hud={hud} /> : <div className="grid bag">{cells}</div>}
       <footer className="foot">
         <Coins n={hud.gold} />
         {aba === "itens" && <button className="sort" onClick={() => (sfx.open(), game.sortBag())}>Organizar</button>}
@@ -399,7 +416,7 @@ export function Shop({ game, hud }: P) {
         <ul className="shop" data-drop="loja">
           {!velhos.length && <li className="dim">Aqui ficam as últimas {RECOMPRA} coisas que você vendeu, pelo mesmo preço que recebeu.</li>}
           {velhos.map(({ it, preco }) => (
-            <li key={it.uid} {...tipFor(() => <ItemInfo game={game} hud={hud} it={it} from="loja" price={preco} />)}>
+            <li key={it.uid} {...tipFor(() => <Comparada game={game} hud={hud} it={it} from="loja" price={preco} />)}>
               <Slot it={it} />
               <span><i style={{ fontStyle: "normal", color: it.grade && it.grade !== "comum" ? corItem(it) : undefined }}>{nomeItem(it)}{it.qty > 1 ? ` ×${it.qty}` : ""}</i><Coins n={preco} /></span>
               <Btn small disabled={hud.gold < preco} onClick={() => game.buyBack(it.uid)}>Recomprar</Btn>
@@ -408,14 +425,14 @@ export function Shop({ game, hud }: P) {
         </ul>
       ) : <ul className="shop" data-drop="loja">
         {t.sells.filter((id) => !ITEM_TPL[id].classes || ITEM_TPL[id].classes!.includes(game.ch.d.cls)).map((id) => {
-          const i = ITEM_TPL[id], cost = game.buyPrice(id), it = { uid: "loja-" + id, tpl: id, qty: 1, ...(i.slot && i.kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {}) } as ItemInstance;
+          const i = ITEM_TPL[id], lote = i.lote ?? 1, cost = game.buyPrice(id), it = { uid: "loja-" + id, tpl: id, qty: 1, ...(i.slot && i.kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {}) } as ItemInstance;
           const buy = (n: number) => () => (sfx.coin(), game.buy(id, n));
           return (
-            <li key={id} {...tipFor(() => <ItemInfo game={game} hud={hud} it={it} from="loja" price={cost} />)}>
+            <li key={id} {...tipFor(() => <Comparada game={game} hud={hud} it={it} from="loja" price={cost * lote} />)}>
               <Slot it={it} />
-              <span>{i.name}<Coins n={cost} /></span>
-              <Btn small disabled={hud.gold < cost} onClick={buy(1)}>Comprar</Btn>
-              {i.stack && <Btn small disabled={hud.gold < cost * 10} onClick={buy(10)}>×10</Btn>}
+              <span>{i.name}{lote > 1 && <small className="dim">{lote} usos</small>}<Coins n={cost * lote} /></span>
+              <Btn small disabled={hud.gold < cost * lote} onClick={buy(1)}>Comprar</Btn>
+              {i.stack && lote === 1 && <Btn small disabled={hud.gold < cost * 10} onClick={buy(10)}>×10</Btn>}
             </li>
           );
         })}
@@ -431,21 +448,23 @@ export function Shop({ game, hud }: P) {
 // ------------------------------------------------------------------ cartão com as ações do item
 export function ItemCard({ game, hud, sel, close, place }: P & { sel: Drag; close: () => void; place: (ref: string) => void }) {
   const { it, from } = sel, t = tpl(it.tpl), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState(false), [parte, setParte] = useState(false), par = !!emUso(game, it, from), rasga = from === "bag" && desmonta(it) && !hud.social.troca && (hud.talk?.service === "refino" || (!hud.talk && game.ch.count(MARTELO) > 0));
   const act = (f: () => void) => () => (f(), close());
   const up = sel.y > innerHeight * 0.5, worn = from !== "bag" && from !== "loot" && from !== "cofre", store = hud.talk?.service === "armazem";
   return (
     <div className="veil" onPointerDown={close}>
-      <div className="card fine" style={{ left: Math.max(8, Math.min(sel.x - 130, innerWidth - 276)), ...(up ? { bottom: innerHeight - sel.y + 16, maxHeight: sel.y - 24 } : { top: sel.y + 16, maxHeight: innerHeight - sel.y - 24 }) }} onPointerDown={(e) => e.stopPropagation()}>
-        <div className="card-corpo"><ItemInfo game={game} hud={hud} it={it} from={from} /></div>
+      <div className={`card fine${par ? " larga" : ""}`} style={{ left: Math.max(8, Math.min(sel.x - 130, innerWidth - (par ? 552 : 276))), ...(up ? { bottom: innerHeight - sel.y + 16, maxHeight: sel.y - 24 } : { top: sel.y + 16, maxHeight: innerHeight - sel.y - 24 }) }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="card-corpo"><Comparada game={game} hud={hud} it={it} from={from} /></div>
         <div className="row">
           {from === "loot" && <Btn main onClick={act(() => game.take(it.uid))}>Pegar</Btn>}
           {from === "cofre" && <Btn main onClick={act(() => game.withdraw(it.uid))}>Tirar</Btn>}
           {from === "bag" && store && <Btn main onClick={act(() => game.deposit(it.uid))}>Guardar</Btn>}
           {from === "bag" && hud.talk?.buys && <Btn main onClick={act(() => (sfx.coin(), game.sell(it.uid)))}>Vender</Btn>}
+          {from === "bag" && !hud.talk?.buys && !store && t.bolsa && <Btn main onClick={act(() => game.use(it.uid))}>Abrir</Btn>}
           {from === "bag" && !hud.talk?.buys && !store && (t.slot || t.heal || t.comida) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : t.comida ? "Comer" : "Usar"}</Btn>}
           {from === "bag" && !hud.talk?.buys && (t.heal || t.comida) && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
           {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Largar mesmo?" : "Largar no chão"}</Btn>}
+          {rasga && <Btn onClick={parte || !cuidado(it) ? act(() => game.desmancha([it.uid])) : () => setParte(true)}>{parte ? "Desmanchar mesmo?" : "Desmanchar"}</Btn>}
           {from !== "loot" && <Btn onClick={act(() => linkaItem(it))}>Mostrar na conversa</Btn>}
           {worn && from !== "weapon" && <Btn main onClick={act(() => game.unequip(from as EquipSlot))}>Tirar</Btn>}
         </div>

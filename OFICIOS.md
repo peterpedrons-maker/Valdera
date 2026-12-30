@@ -236,6 +236,15 @@ A arma mais forte do jogo cai de um chefe de covil, com chance de **0,5%** (uma 
 
 ---
 
+## 7b. Desmanche ✅
+
+Peça que não serve vira material. Regras em `src/sim/desmanche.ts`, tela em `src/ui/Desmanche.tsx`.
+
+- **Onde:** em todo ferreiro, de graça; ou em qualquer lugar, com o **Martelo de Desmanche** (caixa de 50 usos, à venda nos ferreiros). Cada peça gasta um uso, e o martelo acaba.
+- **O que volta:** parte do material de que a peça seria feita, no grau do nível dela (comum 25%, encantado 35%, raro 50%, heroico 70%, lendário 85%), mais Essência Rúnica do encantado pra cima. Raro e heroico podem trazer o achado raro do ofício; lendário traz sempre. Peça reforçada devolve um quarto das pedras. Joia devolve só essência.
+- **Nunca compensa fabricar pra desmanchar:** `npm run itens` confere receita por receita.
+- "Comuns / Até encantados / Até raros" marca de uma vez, e deixa de fora o que alguém mexeu: reforçada, com runa, cinzelada ou feita à mão. Essas, e do raro pra cima, pedem confirmação.
+
 ## 8. O que isso muda no resto
 
 - **Mochila:** material de coleta empilha até 999 e tem um **Saco de Recursos** separado (tecla O), que não disputa lugar com o saque.

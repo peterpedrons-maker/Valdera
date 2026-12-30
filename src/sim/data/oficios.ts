@@ -240,6 +240,14 @@ const ROUPA_F: [string, ClassId[], OficioId, string, (w: number) => Mat, string]
   ["pele", ["barbaro"], "couro", "Roupa de pele", (w) => [["curtido", w], ["garra", w]], "tendao-raro"],
   ["tecido", ["mago", "clerigo"], "ervas", "Roupa de pano", (w) => [["tecido", w], ["curtido", Math.ceil(w / 3)]], "flor-rara"],
 ];
+// de que uma peça é feita, tenha ela receita ou não: os materiais, do principal pro menos, e o achado raro do ofício. É o que o desmanche devolve
+export function materia(id: string, slot: string, classes?: ClassId[]): { mats: Mat; achado: string } {
+  const arma = ARMAS_F.find(([k]) => id.startsWith(k + "-"));
+  if (arma) return { mats: arma[3], achado: arma[4] };
+  if (slot === "offhand") return { mats: [["lingote", 2], ["haste", 2]], achado: "cristal-raro" };
+  const w = PESO_P[slot] ?? 1, r = ROUPA_F.find(([k]) => id.endsWith("-" + k)) ?? ROUPA_F.find(([, c]) => !!classes?.length && classes.every((q) => c.includes(q))) ?? ROUPA_F[1];
+  return { mats: r[4](w), achado: r[5] };
+}
 function equipamento(): Receita[] {
   const out: Receita[] = [];
   for (const [i, l] of LINHAS.entries()) {

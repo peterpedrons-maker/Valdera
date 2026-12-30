@@ -14,6 +14,7 @@ import { VAULT_H, VAULT_W } from "@/sim/vault";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
 import { Bancada } from "./Oficios";
+import { Desmanche } from "./Desmanche";
 import { Bag, ItemInfo, Shop, itemName, type Start } from "./Windows";
 
 // Balcão de quem trabalha com itens: Ferreiro (refino), Gravador (encaixes) e armazém.
@@ -280,7 +281,7 @@ export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start
 
 // ------------------------------------------------------------------ balcão: loja e serviço em abas
 export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
-  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar" | "passa">(p.hud.talk!.service === "refino" ? "servico" : p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
+  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar" | "passa" | "desmanchar">(p.hud.talk!.service === "refino" ? "servico" : p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
   if (t.service === "leilao") return <Leilao {...p} />;
   if (t.service === "armazem") return <VaultWin {...p} />;
   if (!t.service && !t.oficina) return <Shop game={p.game} hud={p.hud} />;
@@ -291,9 +292,10 @@ export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boole
         {(t.sells.length > 0 || t.buys) && <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>}
         {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", costura: "Costurar", runas: "Fazer runas", ervas: "Fazer poções", cozinha: "Cozinha" }[t.oficina]}</button>}
         {t.service === "refino" && <button className={tab === "passa" ? "on" : ""} aria-pressed={tab === "passa"} onClick={() => (sfx.click(), setTab("passa"))}>Passar reforço</button>}
+        {t.service === "refino" && <button className={tab === "desmanchar" ? "on" : ""} aria-pressed={tab === "desmanchar"} onClick={() => (sfx.click(), setTab("desmanchar"))}>Desmanchar</button>}
         {t.service === "refino" && <button className={tab === "despertar" ? "on" : ""} aria-pressed={tab === "despertar"} onClick={() => (sfx.click(), setTab("despertar"))}>Lendárias</button>}
       </nav>
-      {tab === "passa" ? <Passa game={p.game} hud={p.hud} /> : tab === "despertar" ? <Despertar game={p.game} hud={p.hud} /> : tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
+      {tab === "desmanchar" ? <Desmanche game={p.game} hud={p.hud} /> : tab === "passa" ? <Passa game={p.game} hud={p.hud} /> : tab === "despertar" ? <Despertar game={p.game} hud={p.hud} /> : tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
     </>
   );
 }

@@ -46,8 +46,8 @@ export function rollGrade(rng: Rng, boss = false): Grade {
   return rng.weighted({ comum: 204, encantado: 70, raro: 16, heroico: 3.4, lendario: 1 });
 }
 
-export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false): ItemInstance {
-  const grade = rollGrade(rng, boss);
+export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng: Rng, uid: string, boss = false, fixa?: Grade): ItemInstance {
+  const grade = fixa ?? rollGrade(rng, boss);
   const mods = sorteia(slot, tplId, grade, itemLevel, rng.int(...GRADE_BONUS[grade]), rng);
   const sockets = Number(rng.weighted({ 0: 50, 1: 35, 2: 15 }));
   return { uid, tpl: tplId, qty: 1, grade, mods, sockets, refine: 0 };

@@ -426,7 +426,6 @@ button.q:hover { filter: brightness(1.25); }
 .micro button:hover .icon { transform: translateY(-2px); }
 .micro b { position: absolute; right: -2px; top: -5px; min-width: 21px; height: 21px; display: grid; place-items: center; font: 800 14px/1 var(--sans); color: #fff; background: #b0281e; border-radius: 11px; box-shadow: 0 0 0 1.5px #1a0c05, 0 0 0 3px #e3bd66; animation: call 1.2s ease-in-out infinite alternate; }
 @keyframes call { to { transform: scale(1.14); } }
-.desk .m-conversa { display: none; }
 
 .chat { position: absolute; left: 10px; bottom: 8px; width: min(390px, calc(50vw - 270px)); height: 176px; display: flex; flex-direction: column; background: linear-gradient(#0e090700, #0e090788 30%); transition: background-color 0.2s; }
 .chat:hover, .chat:focus-within { background-color: #0e0907a0; }
@@ -1393,8 +1392,8 @@ input[type="range"] { accent-color: #d9a94a; }
 .tela-cheia { width: 34px; height: 28px; margin: 9px; background: linear-gradient(#ffe2a0, #ffe2a0) 0 0 / 11px 3.5px, linear-gradient(#ffe2a0, #ffe2a0) 0 0 / 3.5px 11px, linear-gradient(#ffe2a0, #ffe2a0) 100% 0 / 11px 3.5px, linear-gradient(#ffe2a0, #ffe2a0) 100% 0 / 3.5px 11px, linear-gradient(#ffe2a0, #ffe2a0) 0 100% / 11px 3.5px, linear-gradient(#ffe2a0, #ffe2a0) 0 100% / 3.5px 11px, linear-gradient(#ffe2a0, #ffe2a0) 100% 100% / 11px 3.5px, linear-gradient(#ffe2a0, #ffe2a0) 100% 100% / 3.5px 11px; background-repeat: no-repeat; }
 .tela-cheia.sai { scale: 0.72; }
 
-.falas { position: absolute; display: grid; gap: 1px; max-width: min(340px, 52vw); padding: 5px 9px; text-align: left; border: 0; border-radius: 6px; background: linear-gradient(90deg, #0e090799, #0e090755 70%, #0e090700); font: 600 13.5px/1.25 var(--sans); text-shadow: 0 0 3px #000, 0 1px 2px #000; }
-.falas span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.falas { position: absolute; display: grid; gap: 1px; max-width: min(320px, 54vw); padding: 5px 9px; text-align: left; border: 0; border-radius: 6px; background: #0e090788; font: 600 13.5px/1.28 var(--sans); text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.falas span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .port .falas { left: calc(6px + var(--e)); bottom: calc(max(30%, 236px) + var(--b)); }
 .land .falas { left: calc(150px + var(--e)); bottom: calc(8px + var(--b)); max-width: 270px; }
 
@@ -1712,3 +1711,41 @@ input[type="range"] { accent-color: #d9a94a; }
 .capricho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; } .capricho span small { display: block; color: #cdbb98; } .capricho > div { display: flex; gap: 4px; }
 .capricho button { min-width: 44px; min-height: 40px; padding: 0 10px; color: #f0e2c4; background: #3a2a18; border: 1px solid #7d5a26; border-radius: 4px; font: inherit; cursor: pointer; } .capricho button.on { color: #1c1206; background: #e8b860; font-weight: 700; } .capricho button:disabled { opacity: 0.4; cursor: default; }
 .maestria p { margin: 8px 0 0; }
+
+/* a ficha do item: quem fez logo embaixo do nome, um quadrado por encaixe, e a peça em uso ao lado pra comparar */
+.info .obra-de { margin: 1px 0 3px; font: 600 14.5px/1.25 var(--serif); color: #e9c46a; } .info .obra-de b { color: #ffe39a; }
+.info .encaixes { display: flex; gap: 6px; margin: 9px 0; } .info .encaixes li { flex: 0 1 84px; min-width: 0; display: grid; justify-items: center; justify-content: center; align-content: start; gap: 4px; font: 500 12.5px/1.15 var(--sans); text-align: center; color: var(--dim); } .info .encaixes li.on { color: #a8d4ff; } .info .encaixes li b { display: block; font-size: 14px; }
+.info .encaixes li > i { width: 38px; height: 38px; display: grid; place-items: center; font: 700 20px/1 var(--sans); background: #0a0604; border: 2px solid #a8782e; border-radius: 3px; box-shadow: inset 0 2px 7px #000; } .info .encaixes li.on > i { border-color: #6fb4ff; box-shadow: 0 0 9px #4a9cff90; } .info .encaixes li.cinzel > i { border: 2px dashed #7d5a26; background: none; box-shadow: none; color: #a8782e; } .info .encaixes li > i > .icon { width: 100%; height: 100%; }
+.slot .furos { position: absolute; left: 6px; bottom: 5px; z-index: 2; display: flex; gap: 2px; } .slot .furos i { width: 8px; height: 8px; background: #0a0604; border: 1.5px solid #e8c878; box-shadow: 0 0 2px #000; } .slot .furos i.on { background: #6fb4ff; border-color: #d4eaff; }
+.par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; align-items: start; } .par > aside { padding-left: 13px; border-left: 1px solid #a8782e80; } .par .usa { margin: 0 0 3px; font: 700 12.5px/1.2 var(--sans); color: #cdbb98; }
+.tip:has(.par) { max-width: 560px; width: 560px; } .card.larga { width: 540px; }
+.port .par, .land .par { gap: 0 10px; } .port .par > aside, .land .par > aside { padding-left: 9px; } .port .par h5, .land .par h5 { font-size: 15.5px; } .port .par p, .port .par li, .port .par .set li, .land .par p, .land .par li, .land .par .set li { font-size: 13px; } .port .par li, .land .par li { gap: 6px; } .port .par em, .land .par em { font-size: 12px; }
+.port .card.larga, .land .card.larga { width: auto; } .land .card.larga { width: min(520px, 74vw); }
+.chat .citado-ficha:has(.par) { width: 560px; } .chat.big .citado-ficha:has(.par) { width: auto; }
+
+/* desmanchar */
+.desmanche { display: grid; gap: 9px; width: calc(8 * var(--slot)); max-width: 100%; margin: 0 auto; } .bench ~ .desmanche { width: auto; }
+.desmanche .usos { display: flex; align-items: center; gap: 8px; margin: 0; } .desmanche .usos .icon { width: 34px; height: 34px; } .desmanche .usos b { color: #ffd84a; font-size: 18px; }
+.desmanche .marca { display: flex; flex-wrap: wrap; gap: 6px; } .desmanche .marca small { opacity: .75; }
+.desmanche .rolagem { grid-template-columns: repeat(auto-fill, var(--slot)); justify-content: center; max-height: min(calc(4 * var(--slot) + 8px), max(calc(2 * var(--slot) + 2px), calc(100vh - 520px))); overflow-y: auto; }
+.desmanche .visto { position: absolute; right: 5px; top: 5px; z-index: 3; width: 17px; height: 17px; display: grid; place-items: center; font: 800 12px/1 var(--sans); color: #1c120c; background: #ffd84a; border-radius: 50%; }
+.desmanche .rende { min-height: 74px; padding: 8px 10px; background: #00000042; box-shadow: inset 0 0 0 1px #c1903e60; } .desmanche .rende h5 { margin: 0 0 5px; color: var(--gold); } .desmanche .rende ul { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; } .desmanche .rende li { display: flex; align-items: center; gap: 5px; font-size: 14.5px; } .desmanche .rende .icon { width: 26px; height: 26px; } .desmanche .rende b { color: #ffe9a8; }
+.port .par .encaixes, .land .par .encaixes { gap: 3px; } .port .par .encaixes li, .land .par .encaixes li { gap: 3px; font-size: 11.5px; } .port .par .encaixes li > i, .land .par .encaixes li > i { width: 32px; height: 32px; }
+
+/* o título de conquista, na mesma linha do nome */
+.me-tag > span small, .outro-tag > span small { font: italic 700 .88em/1 var(--serif); color: #ffd86a; letter-spacing: .01em; } .me-tag > span, .outro-tag > span { white-space: nowrap; }
+
+/* conquistas */
+.conquistas { display: flex; flex-direction: column; gap: 10px; width: 600px; max-width: 100%; height: min(560px, calc(100vh - 190px)); min-height: 0; }
+.conquistas header { display: grid; gap: 7px; } .conquistas header p { margin: 0; } .conquistas header em, .conquistas .tit em { font: italic 700 1em/1.2 var(--serif); color: #ffd86a; }
+.conquistas .total, .conquistas .barra-c { position: relative; height: 22px; background: #0b0706; box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #8a6630; overflow: hidden; } .conquistas .total i, .conquistas .barra-c i { position: absolute; inset: 1px; transform-origin: 0 50%; background: linear-gradient(#ffd25a, #c07a1c); } .conquistas .total span, .conquistas .barra-c span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 13.5px/1 var(--sans); font-variant-numeric: lining-nums tabular-nums; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 1px #000; }
+.conquistas .barra-c { height: 16px; margin-top: 6px; } .conquistas .barra-c i { background: linear-gradient(#8fb8e8, #3f6ca8); } .conquistas .barra-c span { font-size: 12px; }
+.conquistas .tabs { flex-wrap: wrap; } .desk .conquistas .tabs button { padding-inline: 11px; } .conquistas .tabs b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 4px; font: 800 12px/1 var(--sans); color: #fff; background: #b0281e; border-radius: 9px; }
+.conquistas > ul { flex: 1 1 0; min-height: 0; margin: 0; padding: 0 6px 0 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #a8782e #0000; }
+.conquistas .feitos { display: grid; gap: 7px; align-content: start; } .conquistas .feitos li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 12px 9px 9px; background: #00000042; box-shadow: inset 0 0 0 1px #c1903e50; }
+.conquistas .feitos li.pronta { background: linear-gradient(90deg, #6a4310a0, #3a240c70); box-shadow: inset 0 0 0 1.5px #ffd25a; } .conquistas .feitos li.ja { opacity: .62; }
+.conquistas .feitos h5 { margin: 0; font: 700 17px/1.2 var(--serif); color: #ffe39a; } .conquistas .feitos p { margin: 1px 0 0; font-size: 14.5px; line-height: 1.3; } .conquistas .tit { color: #cdbb98; }
+.conquistas .bolsa { position: relative; width: 52px; height: 52px; } .conquistas .bolsa .icon { width: 52px; height: 52px; } .conquistas .bolsa i { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; display: grid; place-items: center; font: 800 13px/1 var(--sans); color: #12240c; background: #8fe07a; border-radius: 50%; }
+.conquistas .titulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 7px; align-content: start; } .conquistas .titulos button { width: 100%; height: 100%; min-height: 58px; display: grid; gap: 3px; align-content: center; padding: 8px 11px; text-align: left; color: inherit; background: #00000042; border: 0; box-shadow: inset 0 0 0 1px #c1903e60; } .conquistas .titulos button b { font: italic 700 16.5px/1.15 var(--serif); color: #ffd86a; } .conquistas .titulos button small { font-size: 13px; line-height: 1.25; color: var(--dim); } .conquistas .titulos button.on { background: #6a431080; box-shadow: inset 0 0 0 2px #ffd25a; } .conquistas .titulos button:disabled { opacity: .5; } .conquistas .titulos button:disabled b { color: #a89878; } .conquistas .titulos button:not(:disabled):hover { box-shadow: inset 0 0 0 2px #ffe6a6; }
+.port .conquistas, .land .conquistas { width: 100%; height: auto; flex: 1 1 auto; } .port .conquistas > ul, .land .conquistas > ul { flex: none; overflow: visible; padding: 0; } .port .conquistas .feitos li { grid-template-columns: 46px minmax(0, 1fr); } .port .conquistas .feitos li .btn { grid-column: 1 / -1; }
+.chat .lines p button { min-height: 0 !important; display: inline; }

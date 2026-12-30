@@ -1547,3 +1547,13 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 - **Regiões de origem:** 8 ou mais, cada uma com um ganho e uma perda. Exemplos: mais vida e menos XP;
   mais dano e menos defesa; mais mana e menos vida.
 - **Nações e PvP**, que dependem do jogo online. Grupo, amigos, guilda, troca, barraca e conversa já têm regra e janela: [`SOCIAL.md`](SOCIAL.md).
+
+## Conquistas
+
+`src/sim/conquistas.ts` (lista, contas, prêmio e bolsinha) e `src/ui/Conquistas.tsx` (tecla U).
+
+- **Categorias:** caça, chefes (com quem for, e alguns **sem ajuda de ninguém**), masmorras, caminho (nível, missões, regiões, montarias), ofícios e duelos.
+- **Contagem:** quem conta é o servidor (`servidor/luta.ts`, `missao`). O que já existia na ficha vale pra trás: nível, missões, regiões, ofícios, reforço, abates e chefes do ranking, duelos; e o que as missões entregues provam entra uma vez só (`semeia`).
+- **Sem ajuda:** só uma pessoa tirou vida do chefe, e ninguém do grupo dela estava por perto.
+- **Título:** libera ao cumprir, escolhe-se na aba Títulos, e aparece em dourado na mesma linha do nome, pra todo mundo. No máximo 22 letras, e sem gênero.
+- **Prêmio:** pouco ouro (60, 400 ou 1.800; todas somadas ficam abaixo de 70 mil) e uma bolsinha (couro, azul, real). Dentro: dois lotes de material ou poção, e a chance de uma peça da classe (35%, 80%, 100%). O conteúdo segue o nível de quem ganhou, mesmo se outro abrir ou se guardar pra depois.

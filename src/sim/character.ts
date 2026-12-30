@@ -38,6 +38,9 @@ export interface CharacterData {
   retornou?: number; // quando usou o Retorno pela última vez: sair e entrar não zera a espera
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
   ap?: Aparencia; // corpo, rosto e cabelo escolhidos; sem isto, a cara de sempre da classe
+  cont?: Record<string, number>; // conquistas: quanto já andou em cada uma (sim/conquistas.ts)
+  conq?: string[]; // conquistas de que já pegou o prêmio
+  titulo?: string; // a conquista cujo título leva junto do nome
   vendidos?: { it: ItemInstance; preco: number }[]; // o que vendeu por último, do mais novo pro mais velho: dá pra recomprar pelo que recebeu (acoes.ts)
   cofre?: Vault; // armazém, só no online (fora dele é da conta deste navegador: vault.ts)
   prova?: boolean; // personagem do Campo de Prova: não vai pro save

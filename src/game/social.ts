@@ -1,3 +1,4 @@
+import { tituloDe } from "../sim/conquistas";
 import { acende, apagaAura } from "./reforco-fx";
 import type { ItemInstance } from "../sim/types";
 import * as THREE from "three";
@@ -103,7 +104,7 @@ export class Social {
   }
   private ficha(): Ficha {
     const { ch, W } = this.g, d = ch.d, o = this.g.onde(), antes = this.casa?.contas.get(EU)?.f; // trocou de classe, volta pro papel dela
-    return { id: EU, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, papel: antes && antes.cls === d.cls ? antes.papel : PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
+    return { id: EU, nome: d.name, titulo: tituloDe(d), cls: d.cls, ap: d.ap, nv: d.level, papel: antes && antes.cls === d.cls ? antes.papel : PAPEL_DE[d.cls], online: true, visto: 0, ...o, x: W.me.x, z: W.me.z, hp: Math.ceil(d.hp), hpMax: ch.stats.hpMax, mp: Math.floor(d.mp), mpMax: ch.stats.mpMax, equip: d.equip };
   }
   get eu() { return this.rede ? this.rede.linha.eu ?? EU : EU; }
   pede(p: Pedido) { this.rede ? this.rede.pede(p) : this.casa.pede(EU, p); }
@@ -194,7 +195,7 @@ export class Social {
       if (!o) continue;
       o.h.rig.group.visible = ve && o.h.ready;
       if (ve) o.update(dt, b);
-      this.g.overlay.pessoa(b.id, o.pos, 1.86 * HERO_SCALE + o.alto, ve && o.h.ready, { nome: b.nome, guilda: this.C.guildaDe(b.id) ?? null, fala: b.fala, banca: this.C.bancas.has(b.id) ? this.placa(b.id) : "", hp: b.vida, tom: grupo?.some((m) => m.id === b.id) ? "grupo" : this.alvo === b.id ? "alvo" : "" });
+      this.g.overlay.pessoa(b.id, o.pos, 1.86 * HERO_SCALE + o.alto, ve && o.h.ready, { nome: b.nome, titulo: b.titulo ?? null, guilda: this.C.guildaDe(b.id) ?? null, fala: b.fala, banca: this.C.bancas.has(b.id) ? this.placa(b.id) : "", hp: b.vida, tom: grupo?.some((m) => m.id === b.id) ? "grupo" : this.alvo === b.id ? "alvo" : "" });
     }
     // saiu do mundo ou da vista do servidor: o corpo vai embora junto
     for (const [id, o] of this.vistos) if (!ha.has(id)) o.dispose(), this.vistos.delete(id), this.g.overlay.tiraPessoa(id), this.alvo === id && this.escolhe(null);

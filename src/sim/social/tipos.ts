@@ -15,6 +15,7 @@ export interface Brasao { forma: number; campo: number; c1: number; c2: number; 
 export interface Ficha {
   id: string;
   nome: string;
+  titulo?: string | null; // o título de conquista que ele escolheu levar junto do nome
   cls: ClassId;
   ap?: Aparencia;
   nv: number;

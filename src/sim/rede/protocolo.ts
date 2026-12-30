@@ -18,7 +18,7 @@ export const SENHA_MIN = 8, SENHA_MAX = 128, MSG_MAX = 96 * 1024;
 
 export interface Boneco { id: string; nome: string; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; mapa: string }
 // o que se vê de quem está por perto: chega uma vez, quando entra na vista
-export interface Perto { id: string; nome: string; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; guilda: { nome: string; sigla: string; brasao: Brasao } | null; banca: string | null; x: number; z: number; lado: number; montaria: string | null }
+export interface Perto { id: string; nome: string; titulo?: string | null; cls: ClassId; nv: number; ap?: Aparencia; equip: Partial<Record<EquipSlot, ItemInstance>>; guilda: { nome: string; sigla: string; brasao: Brasao } | null; banca: string | null; x: number; z: number; lado: number; montaria: string | null }
 // quem é quem no servidor: a lista já vem do maior nível pro menor (a: inimigos, c: chefes, pct: quanto falta do nível)
 export interface LinhaRank { id: string; nome: string; cls: ClassId; ap?: Aparencia; nv: number; pct: number; sigla: string | null; a: number; c: number; on: boolean }
 export interface Ranking { em: number; gente: LinhaRank[]; guildas: { nome: string; sigla: string; brasao: Brasao; nv: number; xp: number; membros: number }[] }
@@ -103,4 +103,4 @@ export function leDoJogo(cru: string): DoJogo | null {
   if (!obj(m) || typeof m.t !== "string" || !tem(CAMPOS, m.t) || !CAMPOS[m.t as DoJogo["t"]](m)) return null;
   return m as unknown as DoJogo;
 }
-export const fichaVista = (f: Ficha): Pick<Perto, "id" | "nome" | "cls" | "nv" | "ap" | "equip"> => ({ id: f.id, nome: f.nome, cls: f.cls, nv: f.nv, ap: f.ap, equip: f.equip });
+export const fichaVista = (f: Ficha): Pick<Perto, "id" | "nome" | "titulo" | "cls" | "nv" | "ap" | "equip"> => ({ id: f.id, nome: f.nome, titulo: f.titulo ?? null, cls: f.cls, nv: f.nv, ap: f.ap, equip: f.equip });

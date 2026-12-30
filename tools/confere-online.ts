@@ -1,3 +1,4 @@
+import { CONQUISTAS } from "../src/sim/conquistas";
 import { citado } from "../src/sim/stats";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -15,7 +16,7 @@ import { FLOORS, FS, floorAt } from "../src/sim/data/caves";
 import { PEDRAS } from "../src/sim/data/pedras";
 import { VOLTA, ZONAS } from "../src/sim/data/lugares";
 import { classSkills } from "../src/sim/data/skills";
-import { precoCompra } from "../src/sim/acoes";
+import { type Resposta, precoCompra } from "../src/sim/acoes";
 import type { CharacterData } from "../src/sim/character";
 import type { Pedido, Visao } from "../src/sim/social/tipos";
 import type { ClassId } from "../src/sim/types";
@@ -23,7 +24,7 @@ import type { ClassId } from "../src/sim/types";
 // A PROVA DO SERVIDOR (npm run online). Sobe um servidor de verdade, liga clientes de verdade e tenta quebrar: senha, trapaça, corrida, queda.
 const SENHA = "trigo-maduro-77", pasta = mkdtempSync(join(tmpdir(), "online-")), arq = join(pasta, "a.db"), dorme = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const op = (o: Partial<Opcoes> = {}): Opcoes => ({ banco: arq, porta: 0, host: "127.0.0.1", ensaio: true, origens: ["https://jogo.exemplo"], ...o });
-let n = 0; const ok = async (nome: string, f: () => Promise<void> | void) => { try { await f(); n++; } catch (e) { console.error(`FALHOU: ${nome}`); throw e; } };
+let n = 0; const ok = async (nome: string, f: () => Promise<void> | void) => { if (process.env.VER) console.log(Math.round(performance.now() / 1000), nome.slice(0, 70)); try { await f(); n++; } catch (e) { console.error(`FALHOU: ${nome}`); throw e; } };
 class Cli {
   s: WebSocket; l: DoServidor[] = []; vis: Visao | null = null; d!: CharacterData; eu = ""; rev = 0; gente = new Map<string, Perto>(); onde = new Map<string, Passo>(); fechou = 0; bytes = 0; pos = { x: 100, z: 100 };
   constructor(porta: number, origem?: string) {
@@ -289,10 +290,20 @@ try {
     quer(G, { k: "colhe", p: p.id }); await G.ate(() => dq(G).some((d) => Object.keys(d.rec ?? {}).length), "colher", 9000); assert.ok(r() > era); assert.ok(G.l.some((q) => q.t === "q" && q.q.pontos?.some((k) => k[0] === p.id)));
   });
   await ok("pedido demais: responde, e manda a ficha certa", async () => { const l = await Promise.all(Array.from({ length: 70 }, (_, i) => faz2(G, "barra", 0, i % 2 ? null : "i:" + item))); assert.ok(l.some((r) => /Devagar/.test(r.reason ?? ""))); await dorme(2500); assert.equal(JSON.stringify(dq(G).filter((d) => d.bar).pop()!.bar), JSON.stringify(J(G).ch.d.bar)); });
+  await ok("desmanche e conquistas: martelo vem em caixa, peça vira material, título aparece pra quem está perto, e ninguém pega prêmio que não ganhou", async () => {
+    const ch = J(G).ch, era = structuredClone(ch.d.inv), ferreiro = L()["chao"].gente.find(([id]) => PEOPLE[id]?.sells?.includes("martelo-desmanche"))!; ch.d.inv = [], ch.d.gold = 5000, ch.d.rec = {}; const peca = (uid: string) => ch.pickUp({ uid, tpl: "feet-couro10", qty: 1, grade: "raro", mods: [], sockets: 0, refine: 0 });
+    peca("x1"), peca("x2"); await poe(G, ferreiro[1] + 30, ferreiro[2]); assert.equal((await faz2(G, "desmancha", ferreiro[0], "x1")).ok, false, "de longe, sem martelo");
+    await poe(G, ferreiro[1] + 1, ferreiro[2]); J(G).andar = ferreiro[3] as never; assert.equal((await faz2(G, "compra", ferreiro[0], "martelo-desmanche", 1)).ok, true); assert.equal(ch.count("martelo-desmanche"), 50); assert.equal(ch.d.gold, 5000 - 50 * precoCompra("martelo-desmanche", ferreiro[0]));
+    assert.equal(((await faz2(G, "desmancha", ferreiro[0], "x1")) as Resposta).n, 1); assert.equal(ch.count("martelo-desmanche"), 50, "no ferreiro é de graça"); await poe(G, vende[1] + 1, vende[2] + 1); const r = (await faz2(G, "desmancha", "", "x2,x2,nada")) as Resposta; assert.equal(r.n, 1); assert.equal(ch.count("martelo-desmanche"), 49); assert.ok(Object.keys(ch.d.rec!).length);
+    assert.equal((await faz2(G, "titulo", "lobos")).ok, false); assert.equal((await faz2(G, "premio", "lobos")).ok, false); (ch.d.cont ??= {}).lobos = 100; await poe(H, vende[1] + 2, vende[2] + 2); assert.equal((await faz2(G, "titulo", "lobos")).ok, true); await H.ate(() => H.gente.get(G.eu)?.titulo === "Pele de Lobo", "ver o título do outro");
+    const ouroAntes = ch.d.gold; assert.equal((await faz2(G, "premio", "lobos")).ok, true); assert.equal((await faz2(G, "premio", "lobos")).ok, false); assert.equal(ch.d.gold, ouroAntes + 60); const b = ch.d.inv.find((e) => e.item.tpl === "bolsa-bronze")!.item.uid; const v = (await faz2(G, "abre", b)) as Resposta; assert.ok(v.ok && (v.veio as unknown[]).length); assert.equal((await faz2(G, "abre", b)).ok, false);
+    assert.equal((await faz2(G, "titulo", null)).ok, true); await H.ate(() => !H.gente.get(G.eu)?.titulo, "o título sair"); ch.d.inv = era, (ch.d.gold = 500), L().refaz(G.eu);
+  });
   await ok("missão inteira com personagem recém-criado: pede, aceita, derruba, entrega e recebe", async () => {
     const M = await (await new Cli(S.porta).abre()).joga("missionario", "Novato"), dono = S.m.L!["chao"].gente.filter(([id]) => PEOPLE[id]?.quest).sort((a, b) => PEOPLE[a[0]].quest!.xp - PEOPLE[b[0]].quest!.xp)[0], q = PEOPLE[dono[0]].quest!; await poe(M, dono[1] + 1, dono[2]); J(M).andar = dono[3] as never; await dorme(2100);
     assert.equal((await faz2(M, "missao", dono[0])).ok, true, "não aceitou"); assert.deepEqual(J(M).ch.d.quests![q.id], { n: 0, done: false }); await M.ate(() => dq(M).some((d) => d.quests?.[q.id]), "o jogo saber da missão"); assert.equal((await faz2(M, "missao", dono[0])).ok, false, "entregou sem fazer");
     J(M).ch.d.quests![q.id].n = q.n - 1; const m = L().A.mobs.find((k) => k.sim.tpl.id === q.monster && !k.sim.hide)!; await poe(M, m.x + 1, m.z); quer(M, { k: "alvo", id: m.id }); await M.ate(() => (m.sim.state !== "dead" && (m.sim.hp = 1), (J(M).ch.d.hp = J(M).ch.stats.hpMax), J(M).ch.d.quests![q.id].n >= q.n), "contar o abate", 12000);
+    assert.equal(J(M).ch.d.feitos!.a, 1); assert.ok(CONQUISTAS.filter((c) => c.mata?.includes(q.monster)).every((c) => J(M).ch.d.cont![c.id] >= 1), "o abate não contou pra conquista");
     const g = J(M).ch.d.gold; J(M).ch.d.hp = J(M).ch.stats.hpMax; await poe(M, dono[1] + 1, dono[2]); J(M).andar = dono[3] as never; assert.equal((await faz2(M, "missao", dono[0])).ok, true, "não entregou"); assert.ok(J(M).ch.d.quests![q.id].done && J(M).ch.d.gold >= g + q.gold); M.fecha();
   });
   await ok("conversa: o Geral chega em quem está do outro lado do mundo, o Local só em quem está perto", async () => {
@@ -307,7 +318,7 @@ try {
   });
   await ok("ESC larga o alvo: apanhando ou não, ele não volta a bater nem a correr atrás sozinho", async () => {
     const W = J(G).W, ch = J(G).ch, vivo = () => (ch.d.hp = ch.stats.hpMax), m = L().A.mobs.find((q) => q.sim.tpl.id === "javali" && q.sim.state !== "dead")!; m.sim.hp = m.sim.stats.hpMax = 1e6; await poe(G, m.x + 1, m.z); quer(G, { k: "alvo", id: m.id }); await G.ate(() => (vivo(), J(G).golpes > 0 && m.angry), "começar a briga", 8000);
-    quer(G, { k: "alvo", id: null }); await dorme(250); const n = J(G).golpes, onde = [W.me.x, W.me.z]; let levou = 0; for (let i = 0; i < 50; i++) { if (ch.d.hp < ch.stats.hpMax) levou++; vivo(); await dorme(80); }
+    quer(G, { k: "alvo", id: null }); await dorme(250); const n = J(G).golpes, onde = [W.me.x, W.me.z]; let levou = 0; for (let i = 0; i < 50 || (!levou && i < 220); i++) { if (ch.d.hp < ch.stats.hpMax) levou++; vivo(); await dorme(80); }
     assert.ok(levou > 0, "ele devia ter apanhado"); assert.equal(W.target, null, "marcou de novo sozinho"); assert.equal(J(G).golpes, n, "continuou batendo"); assert.deepEqual([W.me.x, W.me.z], onde, "andou sozinho");
     quer(G, { k: "alvo", id: m.id }); await G.ate(() => (vivo(), J(G).golpes > n), "voltar a bater quando quer", 6000); quer(G, { k: "alvo", id: null }); m.sim.hp = 1; await poe(G, vende[1] + 1, vende[2]);
   });

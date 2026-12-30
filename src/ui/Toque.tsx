@@ -79,11 +79,11 @@ export function Acoes({ game, hud, placing, place }: P & { placing: string | nul
 }
 
 // ------------------------------------------------------------------ menu recolhido
-const NO_BOLSO: WinId[] = ["mochila", "conversa"]; // os dois que se abre toda hora ficam de fora do menu
+const NO_BOLSO: [WinId, string][] = [["mochila", "Mochila"], ["conversa", "Conversa"]]; // os dois que se abre toda hora ficam de fora do menu. No PC a conversa está sempre aberta, e o Enter já põe a escrever
 export function MenuToque({ game, hud, abre }: P & { abre: (w: WinId) => void }) {
   const [on, setOn] = useState(false), [cheia, setCheia] = useState(!!document.fullscreenElement);
   useEffect(() => { const f = () => setCheia(!!document.fullscreenElement); document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
-  const falta: Partial<Record<WinId, number | string>> = { personagem: hud.points, habilidades: hud.choose ? "!" : hud.sp, missoes: hud.quests.some((q) => q.ready) ? "!" : 0 }, avisa = Object.values(falta).some(Boolean);
+  const falta: Partial<Record<WinId, number | string>> = { personagem: hud.points, habilidades: hud.choose ? "!" : hud.sp, missoes: hud.quests.some((q) => q.ready) ? "!" : 0, conquistas: hud.conquistas }, avisa = Object.values(falta).some(Boolean);
   const vai = (w: WinId) => (sfx.click(), setOn(false), abre(w));
   const tela = () => {
     setOn(false);
@@ -94,7 +94,7 @@ export function MenuToque({ game, hud, abre }: P & { abre: (w: WinId) => void })
     <>
       <nav className="bolso" aria-label="Janelas">
         <button className={on ? "on" : ""} aria-expanded={on} aria-label="Menu" onClick={() => (sfx.click(), setOn(!on))}><i className="tracos" />{avisa && <b>!</b>}</button>
-        {NO_BOLSO.map((w) => <button key={w} aria-label={MENU.find((q) => q[0] === w)![2]} onClick={() => vai(w)}><Icon of="menu" id={w} /></button>)}
+        {NO_BOLSO.map(([w, nome]) => <button key={w} aria-label={nome} onClick={() => vai(w)}><Icon of="menu" id={w} /></button>)}
         <Sela game={game} hud={hud} />
       </nav>
       {on && (
@@ -112,8 +112,7 @@ export function MenuToque({ game, hud, abre }: P & { abre: (w: WinId) => void })
 // ------------------------------------------------------------------ as últimas falas, por cima do mapa
 export function FalasToque({ hud, abre }: { hud: Hud; abre: () => void }) {
   const l = hud.log.filter((q) => q.ch !== "combate").slice(-3);
-  if (!l.length) return null;
-  return <button className="falas" aria-label="Abrir a conversa" onClick={abre}>{l.map((q) => <span key={q.id} style={{ color: q.color }}>{q.text}</span>)}</button>;
+  return l.length ? <button className="falas" aria-label="Abrir a conversa" onClick={abre}>{l.map((q) => <span key={q.id} style={{ color: q.color }}>{q.text}</span>)}</button> : null;
 }
 
 // ------------------------------------------------------------------ várias coisas no mesmo lugar (computador e celular)

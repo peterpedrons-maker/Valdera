@@ -1,3 +1,4 @@
+import { CONQ, abre, cumpriu, premia } from "./conquistas";
 import { hoje, type Character } from "./character";
 import { faz, ferrLv, pegaFerr, tem } from "./coleta";
 import { chisel, desperta, dissolve, engrave, passaReforco, refine } from "./craft";
@@ -13,6 +14,7 @@ import { PEOPLE, missaoDe, type Quest } from "./data/people";
 import { poleiroDe } from "./data/voo";
 import type { Rng } from "./rng";
 import type { TileWorld } from "./tiles";
+import { desmancha } from "./desmanche";
 import type { EquipSlot, ItemInstance } from "./types";
 import { deposit, moveGold, withdraw, type Vault } from "./vault";
 
@@ -71,15 +73,25 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     if (!(ch.d.rec![id] -= n)) delete ch.d.rec![id];
     return sim();
   },
+  // peça vira material: no ferreiro de graça, longe dele com o Martelo. `lista`: os números das peças, separados por vírgula (a mochila inteira cabe)
+  desmancha: (q, npc, lista) => {
+    if (q.W.me.dead || typeof lista !== "string" || !lista || lista.length > 6000) return nao("");
+    return desmancha(q.ch, [...new Set(lista.split(","))].slice(0, 200), servico(q, npc, "refino"), q.rng) as unknown as Resposta;
+  },
+  // ---- conquistas
+  premio: ({ ch }, id) => (txt(id) ? (premia(ch, id) as unknown as Resposta) : nao("")),
+  titulo: ({ ch }, id) => { if (id === null || id === undefined) return delete ch.d.titulo, sim(); const c = txt(id) ? CONQ.get(id) : null; return c?.titulo && cumpriu(ch.d, c) ? ((ch.d.titulo = c.id), sim()) : nao("Esse título ainda não é seu."); },
+  abre: (q, uid) => (txt(uid) && !q.W.me.dead ? (abre(q.ch, uid, q.rng) as unknown as Resposta) : nao("")),
   // ---- balcão
   compra: ({ ch, perto }, npc, id, n) => {
     if (!txt(npc) || !txt(id) || !int(n, 1, 200) || !PEOPLE[npc]?.sells?.includes(id)) return nao("");
     if (!perto(npc)) return LONGE;
-    const um = precoCompra(id, npc);
-    if (ch.d.gold < um * n) return nao("Ouro insuficiente.");
+    const um = precoCompra(id, npc), leva = ITEM_TPL[id].lote ?? 1;
+    if (leva > 1) { n = (n as number) * leva; if ((n as number) > 200) return nao(""); } // o preço é por uso, e a caixa vem fechada
+    if (ch.d.gold < um * (n as number)) return nao("Ouro insuficiente.");
     const eq = ITEM_TPL[id].slot && ITEM_TPL[id].kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {};
-    const left = ch.pickUp({ uid: ch.uid(), tpl: id, qty: n, ...eq });
-    ch.d.gold -= um * (n - left);
+    const left = ch.pickUp({ uid: ch.uid(), tpl: id, qty: n as number, ...eq });
+    ch.d.gold -= um * ((n as number) - left);
     return sim();
   },
   // recomprar o que vendeu sem querer: as últimas RECOMPRA coisas, pelo mesmo preço, com qualquer um que compre. Fica guardado mesmo saindo do jogo

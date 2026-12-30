@@ -10,7 +10,7 @@ import { GRADE_COLOR, GRADE_NAME, meetsReq, nomeItem } from "@/sim/stats";
 import type { Grade, ItemInstance } from "@/sim/types";
 import { Btn, Check, Coins, Icon, Slot, tipFor } from "./kit";
 import type { P } from "./Hud";
-import { ItemInfo } from "./Windows";
+import { Comparada } from "./Windows";
 
 // LEILÃO (SOCIAL.md). Quem vende deixa a coisa aqui, escolhe o preço e vai embora; quem compra procura, paga e leva. O ouro espera na gaveta.
 export const noBalcao: { poe: ((uid: string) => void) | null } = { poe: null };
@@ -20,7 +20,7 @@ const grupoDe = (q: Lote): Grupo => { if (q.rec) return "recursos"; const t = tp
 const nome = (q: Pick<Lote, "item" | "rec">) => (q.item ? nomeItem(q.item) : nomeDe(q.rec!)), nivel = (q: Lote) => (q.item ? tpl(q.item.tpl).level ?? 0 : 0), mil = (n: number) => n.toLocaleString("pt-BR"), num = (s: string) => Math.floor(+s.replace(/\D/g, "")) || 0;
 const cor = (q: Pick<Lote, "item">) => (q.item?.grade && q.item.grade !== "comum" ? GRADE_COLOR[q.item.grade] : undefined), limpo = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const falta = (ate: number) => { const h = (ate - Date.now()) / 3600e3; return h <= 0 ? "acabando" : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${Math.round(h)} h`; };
-const Foto = ({ game, hud, q }: P & { q: Pick<Lote, "item" | "rec" | "qtd"> }) => (q.item ? <Slot it={{ ...q.item, qty: q.qtd }} tipNode={() => <ItemInfo game={game} hud={hud} it={q.item!} from="obra" />} /> : <span className="slot full" {...tipFor(() => <><h5>{nomeDe(q.rec!)}</h5><p>{RECURSO[q.rec!].serve}</p></>)}><Icon of="itens" id={q.rec!} />{q.qtd > 1 && <b>{q.qtd}</b>}</span>);
+const Foto = ({ game, hud, q }: P & { q: Pick<Lote, "item" | "rec" | "qtd"> }) => (q.item ? <Slot it={{ ...q.item, qty: q.qtd }} tipNode={() => <Comparada game={game} hud={hud} it={q.item!} from="loja" />} /> : <span className="slot full" {...tipFor(() => <><h5>{nomeDe(q.rec!)}</h5><p>{RECURSO[q.rec!].serve}</p></>)}><Icon of="itens" id={q.rec!} />{q.qtd > 1 && <b>{q.qtd}</b>}</span>);
 
 // quem vende: a classe, o nome e o nível, sempre no mesmo jeito
 const Dono = ({ q, meu }: { q: Lote; meu?: boolean }) => <span className={`dono${meu ? " meu" : ""}`}>{q.cls && <Icon of="classes" id={q.cls} label={nomeClasse(q.cls)} />}<span><b>{meu ? "Você" : q.nome}</b>{q.nv ? <small>nível {q.nv}</small> : null}</span></span>;
@@ -103,7 +103,7 @@ function Vender({ game, hud, l, sel, pega, meus }: P & { l: Lote[]; sel: string 
     <div className="vender">
       <div className="escolha">
         <h5>Da mochila</h5>
-        <div className="grid">{inv.map((k) => <Slot key={k.uid} it={k} sel={sel === "i:" + k.uid} onDown={() => troca("i:" + k.uid)} onUse={() => troca("i:" + k.uid)} tipNode={() => <ItemInfo game={game} hud={hud} it={k} from="obra" />} />)}</div>
+        <div className="grid">{inv.map((k) => <Slot key={k.uid} it={k} sel={sel === "i:" + k.uid} onDown={() => troca("i:" + k.uid)} onUse={() => troca("i:" + k.uid)} tipNode={() => <Comparada game={game} hud={hud} it={k} from="loja" />} />)}</div>
         {!inv.length && <p className="dim">A mochila está vazia.</p>}
         {recs.length > 0 && <><h5>Recursos</h5><div className="grid">{recs.map((r) => <button key={r.id} className={`slot full${sel === "r:" + r.id ? " sel" : ""}`} aria-label={`${r.nome}, ${tem(ch, r.id)}`} onClick={() => troca("r:" + r.id)} {...tipFor(() => <><h5>{r.nome}</h5><p>{r.serve}</p></>)}><Icon of="itens" id={r.id} /><b>{tem(ch, r.id)}</b></button>)}</div></>}
       </div>

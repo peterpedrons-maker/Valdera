@@ -16,7 +16,7 @@ import { sfx } from "@/game/audio";
 import type { Game, Hud } from "@/game/Game";
 import { Brasao } from "./Brasao";
 import { Btn, Coins, Icon, Slot, Win, tipFor } from "./kit";
-import { ItemInfo, SLOT_NAME } from "./Windows";
+import { ItemInfo, Comparada, SLOT_NAME } from "./Windows";
 
 // SOCIAL (SOCIAL.md): grupo, procurar grupo, amigos e guilda numa janela só; e as peças soltas: painel do grupo, jogador clicado, convites, dado,
 // troca, barraca e inspeção. Nada aqui decide nada: tudo é pedido à Central (`game.pedeSocial`) e a resposta volta em `hud.social`.
@@ -371,7 +371,7 @@ export function Chamados({ game, hud }: P) {
       ); })}
       {sorteios.map((s) => (
         <div key={"s" + s.id} role="alertdialog" aria-label={`Dado: ${nomeItem(s.item)}`}>
-          <span {...tipFor(() => <ItemInfo game={game} hud={hud} it={s.item} from="loja" />)}><Slot it={s.item} /></span><p><b className="peca" style={{ color: corItem(s.item) }}>{nomeItem(s.item)}</b><small>Leva quem tirar o número maior.</small></p>
+          <span {...tipFor(() => <Comparada game={game} hud={hud} it={s.item} from="loja" />)}><Slot it={s.item} /></span><p><b className="peca" style={{ color: corItem(s.item) }}>{nomeItem(s.item)}</b><small>Leva quem tirar o número maior.</small></p>
           <span><Btn small main onClick={() => game.pedeSocial({ t: "sorteio", id: s.id, quer: true })}>Jogar o dado</Btn><Btn small onClick={() => game.pedeSocial({ t: "sorteio", id: s.id, quer: false })}>Passar</Btn></span>
           <Tempo ate={s.ate} total={s.total} />
         </div>
@@ -385,7 +385,7 @@ function Mesa({ game, hud, l, nome, meu }: P & { l: Lado; nome: string; meu?: bo
   return (
     <div className={`mesa${l.travou ? " travou" : ""}`} data-drop={meu ? "troca" : undefined}>
       <h4>{nome}{l.travou && <em>{l.confirmou ? "confirmou" : "travou"}</em>}</h4>
-      <div className="grid">{Array.from({ length: TROCA_VAGAS }, (_, i) => { const it = l.itens[i]; return <Slot key={it?.uid ?? i} it={it} drop={meu ? "troca" : undefined} onUse={meu && it ? () => game.pedeSocial({ t: "troca.tira", uid: it.uid }) : undefined} tipNode={it ? () => <ItemInfo game={game} hud={hud} it={it} from="loja" /> : undefined} />; })}</div>
+      <div className="grid">{Array.from({ length: TROCA_VAGAS }, (_, i) => { const it = l.itens[i]; return <Slot key={it?.uid ?? i} it={it} drop={meu ? "troca" : undefined} onUse={meu && it ? () => game.pedeSocial({ t: "troca.tira", uid: it.uid }) : undefined} tipNode={it ? () => <Comparada game={game} hud={hud} it={it} from="loja" /> : undefined} />; })}</div>
       {meu ? <Ouro v={l.ouro} max={hud.gold} onOk={(n) => game.pedeSocial({ t: "troca.ouro", n })} /> : <Coins n={l.ouro} />}
     </div>
   );
@@ -433,7 +433,7 @@ export function MinhaBarraca({ game, hud, m, setM, close }: P & { m: Monta; setM
         ))}
         {m.itens.length < BANCA_VAGAS && <li className="solte">Toque no que quer vender, ou arraste da mochila pra cá</li>}
       </ul>
-      {(() => { const poe = game.ch.d.inv.map((e) => e.item).filter((k) => !m.itens.some((q) => q.item.uid === k.uid)); return m.itens.length < BANCA_VAGAS && poe.length > 0 && <><h5 className="da-mochila">Da mochila</h5><div className="grid picker">{poe.map((k) => <Slot key={k.uid} it={k} onDown={() => (sfx.click(), setM({ ...m, itens: [...m.itens, { item: k, preco: 0 }] }))} tipNode={() => <ItemInfo game={game} hud={hud} it={k} from="obra" />} />)}</div></>; })()}
+      {(() => { const poe = game.ch.d.inv.map((e) => e.item).filter((k) => !m.itens.some((q) => q.item.uid === k.uid)); return m.itens.length < BANCA_VAGAS && poe.length > 0 && <><h5 className="da-mochila">Da mochila</h5><div className="grid picker">{poe.map((k) => <Slot key={k.uid} it={k} onDown={() => (sfx.click(), setM({ ...m, itens: [...m.itens, { item: k, preco: 0 }] }))} tipNode={() => <Comparada game={game} hud={hud} it={k} from="loja" />} />)}</div></>; })()}
       <p className="dim">Abrir é de graça, e a cidade fica com só {Math.round(BANCA_IMPOSTO * 100)}% de cada venda. O leilão cobra {Math.round((LEILAO.imposto + LEILAO.taxa) * 100)}%, mas vende sem você. Só na cidade.</p>
       <Btn main disabled={!m.itens.length || m.itens.some((q) => !q.preco) || hud.gold < BANCA_TAXA} onClick={() => (game.pedeSocial({ t: "barraca.abre", nome: m.nome, itens: m.itens.map((q) => ({ uid: q.item.uid, preco: q.preco })) }), setM({ nome: m.nome, itens: [] }))}>Abrir a barraca</Btn>
     </Win>
@@ -447,7 +447,7 @@ export function BarracaDele({ game, hud, id, close }: P & { id: string; close: (
     <Win id="barraca-dele" title={b.nome} onClose={close} z={12}>
       <p className="dim">Barraca de {dono.nome}</p>
       <ul className="shop">{b.itens.map((q) => { const k = Math.min(q.item.qty, n[q.item.uid] ?? 1); return (
-        <li key={q.item.uid} {...tipFor(() => <ItemInfo game={game} hud={hud} it={q.item} from="loja" price={q.preco} />)}><Slot it={q.item} /><span><b className="peca" style={{ color: corItem(q.item) }}>{nomeItem(q.item)}</b><Coins n={q.preco * k} /></span>
+        <li key={q.item.uid} {...tipFor(() => <Comparada game={game} hud={hud} it={q.item} from="loja" price={q.preco} />)}><Slot it={q.item} /><span><b className="peca" style={{ color: corItem(q.item) }}>{nomeItem(q.item)}</b><Coins n={q.preco * k} /></span>
           {q.item.qty > 1 && <input className="preco" type="number" min={1} max={q.item.qty} aria-label="Quantos" value={k} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setN({ ...n, [q.item.uid]: Math.max(1, Math.min(q.item.qty, Math.floor(+e.target.value) || 1)) })} />}
           <Btn small main disabled={hud.gold < q.preco * k} onClick={() => game.pedeSocial({ t: "barraca.compra", dono: id, uid: q.item.uid, qtd: k })}>Comprar</Btn></li>
       ); })}</ul>
@@ -471,7 +471,7 @@ export function Inspecao({ game, hud, id, close }: P & { id: string; close: () =
   }, [game]);
   if (!f) return null;
   const gira = (e: PE) => { const x0 = e.clientX, y0 = yaw.current, move = (q: PointerEvent) => (yaw.current = y0 + (q.clientX - x0) * 0.014), up = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up)); window.addEventListener("pointermove", move), window.addEventListener("pointerup", up); };
-  const casa = (k: EquipSlot) => { const it = f.equip[k]; return <Slot key={k} it={it} sel={vendo === k} hint={<small>{SLOT_NAME[k]}</small>} onDown={it ? () => (sfx.click(), setVendo(vendo === k ? null : k)) : undefined} tipNode={it ? () => <ItemInfo game={game} hud={hud} it={it} from="obra" /> : undefined} />; };
+  const casa = (k: EquipSlot) => { const it = f.equip[k]; return <Slot key={k} it={it} sel={vendo === k} hint={<small>{SLOT_NAME[k]}</small>} onDown={it ? () => (sfx.click(), setVendo(vendo === k ? null : k)) : undefined} tipNode={it ? () => <Comparada game={game} hud={hud} it={it} from="loja" /> : undefined} />; };
   const it = vendo && f.equip[vendo];
   return (
     <Win id="inspecao" title={f.nome} onClose={close} z={12} className={it ? "com-ficha" : ""}>

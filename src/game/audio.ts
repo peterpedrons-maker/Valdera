@@ -182,6 +182,7 @@ export const sfx = {
   // arma lendária desperta: o sino da pedreira que dobra o golpe, ou a mata que respira de volta
   poder: (id: string, onde?: Lugar) => (id === "turno" ? toca("sino*.55^.62 pancada-forte*.6", onde) : toca("respira*.5^.9 sopro*.35", onde)),
   crack: () => toca("quebra"),
+  desmancha: () => toca("bigorna quebra@.28 bigorna@.55"),
   slam: (onde?: Lugar) => !cedo("slam", 0.05) && toca("chao", onde),
   dash: (onde?: Lugar) => !cedo("dash", 0.05) && toca("passo-corre", onde),
   // golpe leve do inimigo: se acertou alguém, quem soa é a pancada, sozinha. O ar só aparece quando o golpe passou em branco

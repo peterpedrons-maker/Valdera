@@ -1,3 +1,4 @@
+import { abateu } from "../src/sim/conquistas";
 import { newCharacter, Character, type CharacterData } from "../src/sim/character";
 import { andarDe, casaEm, type Andar } from "../src/sim/data/casas";
 import { LIDER_A_CADA, RENDA } from "../src/sim/data/spots";
@@ -204,11 +205,13 @@ export class Luta {
   // abate conta pra missão de todo mundo do grupo que está por perto
   private missao(J: Jog, m: Mob) {
     // no chefe, a façanha é de todo mundo que lutou, mesmo sem grupo
-    if (m.sim.tpl.boss) for (const W of new Set([J.W, ...this.A.participou(m)])) { const f = (W.ch.d.feitos ??= { a: 0, c: 0 }); f.c++; }
+    const lutou = this.A.participou(m), so = lutou.length <= 1, deGrupo = (m.porte?.hp ?? 1) > 1;
+    if (m.sim.tpl.boss) for (const W of new Set([J.W, ...lutou])) { const f = (W.ch.d.feitos ??= { a: 0, c: 0 }); f.c++, abateu(W.ch.d, m.sim.tpl.id, so, deGrupo); }
     for (const id of new Set([J.id, ...this.grupoDe(J.id)])) {
       const o = this.jog.get(id);
       if (!o || cheb(o.W.me.x, o.W.me.z, m.x, m.z) > VISTA) continue;
       (o.ch.d.feitos ??= { a: 0, c: 0 }).a++;
+      if (!m.sim.tpl.boss) abateu(o.ch.d, m.sim.tpl.id, so, false);
       for (const q of QUESTS) { const s = o.ch.d.quests?.[q.id]; if (s && !s.done && q.monster === m.sim.tpl.id && s.n < q.n) s.n++; }
     }
   }

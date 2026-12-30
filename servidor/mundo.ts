@@ -1,3 +1,4 @@
+import { semeia, tituloDe } from "../src/sim/conquistas";
 import { migraFerr } from "../src/sim/coleta";
 import { completa } from "../src/sim/loot";
 import type { Aparencia } from "../src/sim/data/aparencia";
@@ -111,8 +112,9 @@ export class Mundo {
     if (!q) return "Esse personagem não é seu.";
     for (const o of [...this.dentro.values()]) if (o.conta === conta) this.sai(o.id), o.linha.derruba("Sua conta entrou de outro lugar.");
     const d = this.arruma(JSON.parse(q.dados) as CharacterData), ch = new Character(d);
+    semeia(d);
     ch.learn(); // habilidade que entrou no jogo depois que ele passou do nível dela (Chamar Montaria, Retorno): aprende ao entrar
-    const f: Ficha = { id, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, papel: this.C.contas.get(id)?.f.papel ?? PAPEL_DE[d.cls], online: true, visto: 0, mapa: d.mapa ?? "vale", lugar: "", cidade: false, x: 0, z: 0, hp: d.hp, hpMax: ch.stats.hpMax, mp: d.mp, mpMax: ch.stats.mpMax, equip: d.equip };
+    const f: Ficha = { id, nome: d.name, titulo: tituloDe(d), cls: d.cls, ap: d.ap, nv: d.level, papel: this.C.contas.get(id)?.f.papel ?? PAPEL_DE[d.cls], online: true, visto: 0, mapa: d.mapa ?? "vale", lugar: "", cidade: false, x: 0, z: 0, hp: d.hp, hpMax: ch.stats.hpMax, mp: d.mp, mpMax: ch.stats.mpMax, equip: d.equip };
     const e: Dentro = { id, conta, linha, ch, rev: q.rev, sujo: false, f, lado: 0, anda: false, golpe: 0, montaria: null, ult: 0, saldo: 0, ve: new Map(), visao: -1, foi: "" };
     this.dentro.set(id, e);
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
@@ -166,7 +168,7 @@ export class Mundo {
     e.lado = w.facing, e.anda = w.t < 1, e.golpe = J.golpes, e.montaria = J.W.montado?.id ?? null;
     const c = `${mapa}:${Math.floor(x / CELA)}:${Math.floor(z / CELA)}`;
     if (c !== e.foi) this.tiraDaCasa(e), (e.foi = c), (this.casas.get(c) ?? this.casas.set(c, new Set()).get(c)!).add(e);
-    this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, cls: d.cls, ap: d.ap, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
+    this.C.atualiza(e.id, { mapa, x, z, hp: Math.ceil(d.hp), hpMax: s.hpMax, mp: Math.floor(d.mp), mpMax: s.mpMax, nv: d.level, titulo: tituloDe(d), cls: d.cls, ap: d.ap, equip: d.equip, cidade: mapa !== "masmorra" && this.chao!.gente.filter(([, a, b]) => Math.abs(a - w.x) < 30 && Math.abs(b - w.z) < 30).length >= 3 });
     J.W.tanque = !!this.C.grupoDe(e.id) && e.f.papel === "tanque";
   }
   // vinte vezes por segundo
@@ -193,7 +195,7 @@ export class Mundo {
   private tiraDaCasa(e: Dentro) { const s = this.casas.get(e.foi); if (s) { s.delete(e); if (!s.size) this.casas.delete(e.foi); } e.foi = ""; }
 
   // ------------------------------------------------------------------ o que cada um enxerga, dez vezes por segundo
-  private aparencia(o: Dentro) { const g = this.C.guildaDe(o.id), eq = Object.entries(o.f.equip).map(([k, i]) => k + i.tpl + (i.refine ?? 0)).join(); return `${o.f.nv}|${o.f.ap ? Object.values(o.f.ap).join() : ""}|${eq}|${g?.sigla ?? ""}|${g ? Object.values(g.brasao).join() : ""}|${this.C.bancas.get(o.id)?.nome ?? ""}|${o.montaria ?? ""}`; }
+  private aparencia(o: Dentro) { const g = this.C.guildaDe(o.id), eq = Object.entries(o.f.equip).map(([k, i]) => k + i.tpl + (i.refine ?? 0)).join(); return `${o.f.nv}|${o.f.titulo ?? ""}|${o.f.ap ? Object.values(o.f.ap).join() : ""}|${eq}|${g?.sigla ?? ""}|${g ? Object.values(g.brasao).join() : ""}|${this.C.bancas.get(o.id)?.nome ?? ""}|${o.montaria ?? ""}`; }
   private perto(o: Dentro): Perto { const g = this.C.guildaDe(o.id); return { ...fichaVista(o.f), guilda: g ? { nome: g.nome, sigla: g.sigla, brasao: g.brasao } : null, banca: this.C.bancas.get(o.id)?.nome ?? null, x: o.f.x, z: o.f.z, lado: o.lado, montaria: o.montaria }; }
   passo(agora = Date.now()) {
     this.C.passa(agora);

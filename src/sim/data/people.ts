@@ -72,7 +72,7 @@ export const PEOPLE: Record<string, Person> = {
   bras: {
     hello: "Ponha a peça na bigorna. Até o cinco é martelo; do dez pra cima é reza. Quando ela acende, a cidade inteira vê.",
     service: "refino",
-    sells: ["pedra-refino-baixo", "pedra-refino-medio", "pedra-refino-alto"],
+    sells: ["martelo-desmanche", "pedra-refino-baixo", "pedra-refino-medio", "pedra-refino-alto"],
   },
   valeria: { hello: "Deixe comigo e vá viver a sua vida: eu vendo mesmo com você fora. Quem quer comprar olha, paga e leva.", service: "leilao" },
   iolanda: {
@@ -230,7 +230,7 @@ export const PEOPLE: Record<string, Person> = {
     ],
   },
   matilde: { hello: "Poção, atadura e conselho. O conselho é de graça: volte antes de precisar.", sells: ["pocao-vida-r", "pocao-mana-r", "pocao-vida-m", "pocao-mana-m", "pocao-vida-p", "pocao-mana-p"], buys: true },
-  bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e reforço, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  bento: { hello: "Agora tem telhado, e o braço é o mesmo. Conserto e reforço, eu faço. Arma nova é com o Nilo, em Tresvias.", service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   jonas: { hello: "Tresvias, Canteiros, Baixada: é só escolher o lado. Onde você nunca pisou eu não levo, que é má sorte.", viagem: [{ to: "estrada", nome: "Légua Sete", cost: 45, chega: LEGUA_V, visto: "legua7" }, { to: "vale", nome: "Tresvias", cost: 60 }, { to: "morro", nome: "Pouso dos Canteiros", cost: 150, visto: "morro" }, { to: "baixada", nome: "Porteira da Baixada", cost: 170, visto: "baixada" }] },
   // ---- Meia Encosta: vilarejo do Morro
   hilario: {
@@ -296,7 +296,7 @@ export const PEOPLE: Record<string, Person> = {
       { id: "arslan", title: "Dois palmos de terra", monster: "arslan", n: 1, nv: 28, xp: 40110, gold: 8600, item: ["chest-forasteiro-*", 1], ask: "O comandante deles é o décimo segundo. Fica embaixo de tudo, com um túnel que não leva a lugar nenhum. É o que eles pensam. Você viu a planta: o décimo chegou do outro lado e tapou de novo. Trezentos anos presos, e os últimos sessenta por vontade de quem mandava. Ele não vai abrir. Abra você.", wait: "Vá descansado. Cada um deles só luta uma vez por dia, mas luta pelo dia inteiro.", thanks: "Saíram ontem de noite. Dezenove famílias, com uma cabra branca e um tear nas costas. A menorzinha parou no meio do capim e perguntou onde ficava o muro. Falei que não tinha. Ela sentou no chão e segurou na grama com as duas mãos. A Quitéria está fazendo sopa pra todos." },
     ],
   },
-  ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  ciro: { hello: "Aqui ponta de talhadeira dura um dia. Lâmina dura dois. Passe pra cá.", service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   luzia: { hello: "Poeira de pedra no peito, eu curo com chá. Porretada, com sorte.", sells: ["pocao-vida-g", "pocao-mana-g", "pocao-vida-r", "pocao-mana-r", "pocao-vida-m", "pocao-mana-m"], buys: true },
   rufino: { hello: "Desço com bloco e subo com farinha. Se couber em cima da carga, eu levo até o Posto.", viagem: [{ to: "morro", nome: "Meia Encosta", cost: 60, chega: ENCOSTA_V, visto: "encosta" }, { to: "estrada", nome: "Posto da Estrada", cost: 90 }] },
   // ---- Vigília: vilarejo da Baixada
@@ -358,7 +358,7 @@ export const PEOPLE: Record<string, Person> = {
       { id: "honorio", title: "Ainda não tocou", monster: "honorio", n: 1, nv: 22, xp: 9020, gold: 4600, item: ["head-caminhante-*", 1], ask: "Só falta ele. Deve estar no pé do altar, de costas pra porta, contando. Ele não vai acreditar em você. Se eu tocar agora, com ele lá embaixo, eles sobem todos, e a vila já tem gente demais andando. Primeiro você. Depois eu toco. Pode ser assim?", wait: "Passe pelos lados do órgão. E não ouça o que ele fala por último, que aquilo não é pra você.", thanks: "Então agora é comigo. Chegue pra lá, que o bronze é grande… Um. Dois. Três. Pronto, pai." },
     ],
   },
-  olavo: { hello: "Aqui a lâmina volta com terra de cova. Limpe antes de guardar.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  olavo: { hello: "Aqui a lâmina volta com terra de cova. Limpe antes de guardar.", service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   alzira: { hello: "Água, só da que eu trouxe. Do poço, nem pra lavar a mão.", sells: ["pocao-vida-g", "pocao-mana-g", "pocao-vida-r", "pocao-mana-r", "pocao-vida-m", "pocao-mana-m"], buys: true },
   lauro: { hello: "Grifo não pousa aqui. Diz que é o cheiro. Então é comigo mesmo.", viagem: [{ to: "baixada", nome: "Vigília", cost: 75, chega: VIGILIA_V, visto: "vigilia" }, { to: "estrada", nome: "Posto da Estrada", cost: 110 }, { to: "vale", nome: "Tresvias", cost: 170 }, { to: "breu", nome: "Pouso da Lanterna", cost: 140, visto: "breu" }] },
   bia: { hello: "Eu assinei o livro com a minha letra! Aí de noite levaram a folha." },
@@ -407,7 +407,7 @@ export const PEOPLE: Record<string, Person> = {
       { id: "olegario", title: "Falta a tampa do último", monster: "olegario", n: 1, nv: 32, xp: 67200, gold: 11200, item: ["cinzel-medio", 2], ask: "Falta um. Mestre Olegário tirava medida de olho: olhava e já sabia a sua madeira. Quando leu a encomenda, reconheceu um por um, e no fim da lista estava ele. Caixão sem tampa não se entrega, e o que não se entrega não enterra ninguém. Então ele corta a tampa um dedo mais curta. Todo dia. É a mentira mais triste que eu já ouvi, e é de carpinteiro. Desça até o fim e feche. Eu faria, mas a minha mão ia errar o dedo também.", wait: "Se ele medir você, não fique onde estava. A tampa cai em cima da medida.", thanks: "Serviu? Serviu… Meu avô dizia que ele fazia berço também. Fazia mais berço do que caixão. É assim que eu vou contar." },
     ],
   },
-  baltasar: { hello: "Resina gruda no fio. Limpe com cinza, depois me traga.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true },
+  baltasar: { hello: "Resina gruda no fio. Limpe com cinza, depois me traga.", service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true },
   guiomar: { hello: "Leve duas de cada. Uma você vai usar, a outra você vai agradecer.", sells: ["pocao-vida-g", "pocao-mana-g", "pocao-vida-r", "pocao-mana-r", "pocao-vida-m", "pocao-mana-m"], buys: true },
   zeferino: { hello: "Desço carregado até a Baixada e volto vazio. De dia.", viagem: [{ to: "breu", nome: "Boa Volta", cost: 90, chega: BOAVOLTA_V, visto: "volta" }, { to: "baixada", nome: "Porteira da Baixada", cost: 140 }] },
   // ---- Boa Volta: vilarejo da Mata do Breu
@@ -475,7 +475,7 @@ export const PEOPLE: Record<string, Person> = {
   clemente: {
     hello: "Eu fazia ferradura. Duzentas baias, quatro patas, a conta é essa. Hoje eu faço o que aparecer.",
     fim: "Entrou um cavalo na forja. Um cavalo! Ferrei de graça e chorei no fole.",
-    service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true,
     quest: { id: "flechas-clemente", title: "Ponta conhecida", monster: "arqueiro-desertor", n: 24, nv: 35, xp: 118040, gold: 10600, item: ["pedra-refino-medio", 14], ask: "Tiraram uma flecha do ombro do Aniceto e me trouxeram a ponta, pra ver se servia. Era minha. Quer dizer, era ferradura minha, da égua baia, eu conheço o furo. Estão derretendo ferradura pra fazer ponta. Oitocentas eu fiz naquele ano. Vinte e quatro arqueiros, e me traga o ferro.", wait: "No campo de alvos eles treinam. Entre pelo lado do alvo, que ninguém acredita.", thanks: "Vinte e sete pontas. Dá seis ferraduras e um prego. Agora só falta o resto do cavalo." },
   },
   jacinta: { hello: "Tudo aqui tem número. O que é seu entra com o seu número, e só sai com você.", service: "armazem" },
@@ -553,7 +553,7 @@ export const PEOPLE: Record<string, Person> = {
   faruk: {
     hello: "Ferreiro. Faço curva, reta e torta. Torta é de propósito e custa mais.",
     fim: "Fiz uma panela com o couro da besta. Não queima, não amassa e não esquenta. É a pior panela do mundo. Tenho orgulho.",
-    service: "refino", sells: ["pedra-refino-alto", "pedra-refino-medio"], buys: true,
+    service: "refino", sells: ["martelo-desmanche", "pedra-refino-alto", "pedra-refino-medio"], buys: true,
     quest: { id: "besta-faruk", title: "Bigorna que anda", monster: "besta-carga", n: 20, nv: 43, xp: 438900, gold: 21000, item: ["pedra-refino-alto", 11], ask: "Eu tive uma ideia. Escute até o fim antes de rir. A placa das costas da besta de carga é mais dura que a minha bigorna. Eu medi. Com a cabeça, sem querer, mas medi. Então, em vez de eu ir atrás de ferro, que não tem, eu bato ferro EM CIMA de placa de besta! Só que ela não fica parada. Ela corre. E ela só corre reto, moço, é uma coisa impressionante, nunca aprendeu a fazer curva. Atravessou a minha oficina. As duas paredes. Vinte. E venha pelo lado, que pela frente eu já fui.", wait: "Quando ela abaixar o chifre, dê dois passos pro lado e assobie. Ela não volta.", thanks: "Vinte! (bate com o nó do dedo numa placa: TÉÉÉIM) Ouviu? É um lá! A bigorna nova é afinada!" },
   },
   soraia: {
@@ -637,7 +637,7 @@ export const PEOPLE: Record<string, Person> = {
   hortensia: {
     hello: "Ferreira de Trinta e Uma. A forja é o lugar mais quente da cidade, por isso tem sempre nove pessoas aqui e nenhum freguês.",
     fim: "Fiz um fogareiro de bolso. Hortênsia Número Um! Explodiu. O Número Dois também. O Três está ótimo, só não encoste.",
-    service: "refino", sells: ["pedra-refino-alto", "pedra-refino-medio"], buys: true,
+    service: "refino", sells: ["martelo-desmanche", "pedra-refino-alto", "pedra-refino-medio"], buys: true,
     quest: { id: "bloco-hortensia", title: "Ela contou", monster: "bloco-vivo", n: 18, nv: 42, xp: 381100, gold: 19000, item: ["pedra-refino-alto", 10], ask: "Conhece o costume? Quem passa põe uma pedra em cima da outra, pra dizer “estive aqui”. Eu pus a minha com oito anos. Bonito, né? Pois um dia a pilha chegou em cinco pedras, olhou em volta e DESCEU A SERRA. Andando! Pulando, na verdade, bum, bum, bum. Acho que cada pedra trouxe um pouquinho de quem pôs. É por isso que elas são tão teimosas. Quando cai em cima de você, ela desmonta, e fica um instantinho juntando os pedaços: é a hora. Dezoito. Se achar uma com um H riscado, traga.", wait: "Pule pra trás quando ela sumir pra cima. Depois é tudo seu.", thanks: "Dezoito! E isto aqui é… (vira a pedra, passa o dedo no H) Eu escrevia muito mal. Obrigada. Vai ficar aqui, do lado do fogo." },
   },
   hipolito: {
@@ -713,7 +713,7 @@ export const PEOPLE: Record<string, Person> = {
   leopoldina: {
     hello: "Ferreira. Faço prego, dobradiça e âncora, e este povo só me pede âncora. Pra quê? Pra quê, meu Deus?",
     fim: "Fiz um cata-vento com a sobra. Virou pro oeste e travou. Lubrifiquei, e ele travou de novo, virado pro oeste. Deixa.",
-    service: "refino", sells: ["pedra-refino-alto", "pedra-refino-medio"], buys: true,
+    service: "refino", sells: ["martelo-desmanche", "pedra-refino-alto", "pedra-refino-medio"], buys: true,
     quest: { id: "golem-leopoldina", title: "Peso morto", monster: "golem-sal", n: 18, nv: 38, xp: 209570, gold: 14600, item: ["pedra-refino-medio", 18], ask: "Está vendo aquele campo de âncora lá fora? Quarenta e uma. Na noite em que a água foi, cada capitão largou a sua, achando que o navio é que estava escapando. São minhas. Da minha avó, na verdade, mas ferro bom não vence. Quando eu fui buscar, a pilha de sal do lado levantou, olhou pra mim e SENTOU EM CIMA. De propósito! Dezoito desses brutamontes. E olhe: quando quebra, quebra em dois, e os dois ficam ofendidos.", wait: "Bata, espere quebrar, e aí bata em dobro. É igual pedra de carvão.", thanks: "Dezoito! Já puxei seis âncoras. Agora tenho quarenta e sete. …Não sei o que eu achei que ia acontecer." },
     depois: [
       { id: "cinzel-leopoldina", title: "Falta o nariz", monster: "mestre-cinzel", n: 1, nv: 44, xp: 519400, gold: 45000, item: ["cinzel-medio", 2], ask: "Minha família sempre foi de ferro. Os cinzéis da pedreira são nossos, do meu bisavô, têm um L no cabo. E tinha um freguês, Mestre Aurélio, o melhor que já houve. Esculpiu a mulher, os filhos, o vizinho, esculpiu o CACHORRO do vizinho! Só não se esculpia. Uma vez o meu bisavô perguntou. Ele disse: “eu não faço falta a ninguém lá em cima”. Pois as estátuas sentiram falta dele. Fizeram um. De memória, que memória de pedra é ruim, e ele saiu sem rosto, e agora esculpe o próprio há trinta anos e não acerta. Quando vê um rosto inteiro, fica... interessado. Traga os cinzéis de volta. E diga a ele que fez falta, sim.", wait: "Se ele pedir pra ficar de perfil, não fique.", thanks: "Os cinzéis. Com o L. (vira um na mão) Sabe o que eu vou fazer? Um rosto. De ferro, que é o que eu sei. Vai ficar feio. Vai ficar inteiro." },
@@ -796,7 +796,7 @@ export const PEOPLE: Record<string, Person> = {
   heraldo: {
     hello: "Corrente de medir: mil e duzentos elos, todos iguais. Se um sai maior, o reino fica torto.",
     fim: "Fiz um elo torto de propósito e pus no meio. O Leopoldo achou em quatro minutos. Quatro!",
-    service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true,
     quest: { id: "tronco-heraldo", title: "A serra do meu irmão", monster: "tronco-vivo", n: 14, nv: 35, xp: 118040, gold: 12800, item: ["pedra-refino-medio", 14], ask: "Eu fiz uma serra pro meu irmão. Aço bom, dois punhos, o nome dele num, o meu no outro. Ele estava no meio do corte quando a árvore levantou. Com a serra dentro! Ele veio correndo com um punho na mão. O dele. O meu continua lá, andando por aí, enferrujando na chuva. Os troncos vivos ficam na Serra Esquecida. Quatorze, e escute: um deles range diferente.", wait: "Um range de madeira. O outro é de aço. Eu fiz, eu reconheço.", thanks: "É ela! …Ela cresceu em volta. A madeira abraçou o aço. Vou deixar assim. Pendura ali, em cima da porta." },
   },
   eustaquio: {
@@ -870,7 +870,7 @@ export const PEOPLE: Record<string, Person> = {
   zuleica: {
     hello: "A Liga mandava ferro, eu batia. Agora ninguém manda, e eu bato assim mesmo, pra não esquecer.",
     fim: "Consertei a grade. Pus de volta na janela. A janela fui eu que fiz também.",
-    service: "refino", sells: ["pedra-refino-alto", "pedra-refino-medio"], buys: true,
+    service: "refino", sells: ["martelo-desmanche", "pedra-refino-alto", "pedra-refino-medio"], buys: true,
     quest: { id: "golem-zuleica", title: "Ferro que anda", monster: "golem-ferro", n: 20, nv: 42, xp: 391400, gold: 18200, item: ["pedra-refino-alto", 9], ask: "Está vendo aquela pilha de lingote na praça? Não vende. O comprador era a guerra, e a guerra cansou. Agora pense: sem ninguém pedir, os goblins juntam a sucata, montam de volta e o ferro sai ANDANDO. O do Britador eu reconheci. A perna direita é a minha primeira grade de janela. Vinte, e me traga um pedaço da perna.", wait: "Bata e saia. Ele demora a lembrar que tem braço.", thanks: "É ela! Olha a solda torta. Eu tinha quinze anos." },
     depois: [
       { id: "veio-zuleica", title: "Quem comeu o ferro", monster: "mil-rebites", n: 1, nv: 47, xp: 762400, gold: 52000, item: ["essencia-alto", 12], ask: "Olhe este lingote. Agora olhe a marca. Isso não é martelo, é dente. O melhor veio da serra passava embaixo da minha bigorna, e desde o inverno ele está encolhendo. Desci até onde me deixaram: a parede está lisa, lambida. Tem um bicho lá, comprido, de perna que não acaba, e ele troca de casca cada vez que engorda. No fundo do segundo andar dos Poços. Se deixar, ele come a serra e depois vem comer a grade.", wait: "Quando ele entrar no chão, olhe qual monte solta pó primeiro.", thanks: "Trouxe a pinça! Olhe o fio disso. Trinta anos batendo ferro e quem faz o melhor aço é uma lacraia." },
@@ -1016,7 +1016,7 @@ export const PEOPLE: Record<string, Person> = {
     ],
   },
   belmiro: {
-    hello: "Traga o ferro seco e eu devolvo melhor. Molhado, a gente conversa.", service: "refino", sells: ["pedra-refino-medio", "pedra-refino-baixo"], buys: true,
+    hello: "Traga o ferro seco e eu devolvo melhor. Molhado, a gente conversa.", service: "refino", sells: ["martelo-desmanche", "pedra-refino-medio", "pedra-refino-baixo"], buys: true,
     quest: { id: "casal", title: "Pedra não anda", monster: "casal", n: 1, nv: 36, xp: 148860, gold: 17200, item: ["pedra-refino-medio", 12], ask: "Mó anda aos pares, a de cima e a de baixo, e o nome disso é casal. Cada casal tem uma cinta de ferro, e as doze do moinho fui eu que refiz, menino, com o meu avô. Um catador me vendeu um pedaço da cinta do casal nove. Estava gasta por fora. Por fora! Cinta só gasta assim se a pedra rolar no chão. E pedra não anda.", wait: "Quando as duas se afastarem, saia do meio. É pra isso que elas se afastam.", thanks: "Andava? ...Meu avô dizia que rodar pedra ao contrário dava azar, e eu achava que era conversa de velho. Leve isto. É pra pôr cinta no seu ferro, e não em cima de gente." },
   },
   rosalva: { hello: "Peixe eu tenho o que eu pesquei e o que você trouxer. Fogo aceso o dia inteiro, é só dizer o prato.", oficina: "cozinha", sells: ["pocao-vida-r", "pocao-mana-r", "pocao-vida-m"], buys: true,

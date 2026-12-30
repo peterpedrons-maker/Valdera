@@ -14,7 +14,7 @@ import type { ItemInstance, StatKey } from "./types";
 // 190 tentativas protegidas só do +10 em diante. Quem chegou ao +10 não desce mais dele.
 export const REFINE_MAX = 15, REFINE_PISO = 10;
 const CHANCE = [100, 100, 95, 85, 75, 60, 40, 30, 22, 15, 10, 7, 4.5, 2.5, 1];
-const STONES = [1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26];
+export const STONES = [1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26];
 export const refinable = (it: ItemInstance) => ["weapon", "armor", "shield"].includes(tpl(it.tpl).kind);
 // pra onde volta quando falha, sem a Bênção
 export const fallTo = (r: number) => (r <= 2 ? r : r <= REFINE_PISO ? (r === REFINE_PISO ? r : r - 1) : REFINE_PISO);

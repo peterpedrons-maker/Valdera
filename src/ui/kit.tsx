@@ -138,6 +138,7 @@ export function Slot({ it, drop, hint, off, sel, onDown, onUse, tipNode, childre
       {g && <i className={`grade ${it.grade}`} />}
       <Icon of="itens" id={iconOf(it.tpl)} />
       {it.qty > 1 && <b>{it.qty}</b>}
+      {!!it.sockets && <span className="furos" aria-hidden="true">{Array.from({ length: it.sockets }, (_, i) => <i key={i} className={it.engr?.[i] ? "on" : ""} />)}</span>}
       {!!(it.refine || tpl(it.tpl).ver) && <u className={`plus-n${(it.refine ?? 0) >= 7 ? " hot" : ""}`}>+{it.refine || tpl(it.tpl).ver}</u>}
       {children}
     </button>
