@@ -29,7 +29,7 @@ export interface Ficha {
   equip: Partial<Record<EquipSlot, ItemInstance>>;
 }
 // o que é do jogador e a Central mexe por ele: numa troca, os dois lados mudam juntos ou não muda nada
-export interface Bolsa { d: { gold: number; inv: InvEntry[] }; uid(): string }
+export interface Bolsa { d: { gold: number; inv: InvEntry[]; equip?: Partial<Record<EquipSlot, ItemInstance>>; cofre?: { inv: InvEntry[] } }; uid(): string }
 
 export interface Convite { id: number; tipo: "grupo" | "guilda" | "amigo" | "troca" | "pedido" | "duelo"; de: string; nome: string; texto: string; ate: number; total: number; guilda?: string }
 export interface Membro { id: string; cargo: Cargo; doou: number; entrou: number; pct: number }
@@ -54,10 +54,10 @@ export type Pedido =
   | { t: "troca.pede"; id: string } | { t: "troca.poe"; uid: string; qtd?: number } | { t: "troca.tira"; uid: string } | { t: "troca.ouro"; n: number } | { t: "troca.trava" } | { t: "troca.confirma" } | { t: "troca.cancela" }
   | { t: "barraca.abre"; nome: string; itens: { uid: string; preco: number }[] } | { t: "barraca.fecha" } | { t: "barraca.compra"; dono: string; uid: string; qtd: number }
   | { t: "sorteio"; id: number; quer: boolean }
-  | { t: "fala"; canal: Canal; texto: string; para?: string };
+  | { t: "fala"; canal: Canal; texto: string; para?: string; itens?: string[] }; // itens: os uids do que se está mostrando
 
 export type Aviso =
-  | { t: "texto"; canal: Canal; de?: string; nome?: string; texto: string; meu?: boolean; para?: string; grande?: boolean } // grande: anúncio do dono do servidor, no meio da tela
+  | { t: "texto"; canal: Canal; de?: string; nome?: string; texto: string; meu?: boolean; para?: string; itens?: ItemInstance[]; grande?: boolean } // grande: anúncio do dono do servidor, no meio da tela
   | { t: "erro"; texto: string }
   | { t: "bolsa" } // o ouro ou a mochila mudaram
   | { t: "toque"; som: "convite" | "entrou" | "saiu" | "moeda" | "fecha" | "dado" | "carta" };

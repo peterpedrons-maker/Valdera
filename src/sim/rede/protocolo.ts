@@ -66,7 +66,7 @@ const FORMA: Record<Pedido["t"], Record<string, (v: unknown) => boolean>> = {
   "duelo.pede": { id }, "duelo.desiste": {},
   "troca.pede": { id }, "troca.poe": { uid: id, qtd: talvez(n) }, "troca.tira": { uid: id }, "troca.ouro": { n }, "troca.trava": {}, "troca.confirma": {}, "troca.cancela": {},
   "barraca.abre": { nome, itens: (v) => Array.isArray(v) && v.length <= 12 && v.every((q) => obj(q) && id(q.uid) && n(q.preco)) }, "barraca.fecha": {}, "barraca.compra": { dono: id, uid: id, qtd: n },
-  sorteio: { id: n, quer: bool }, fala: { canal: (v) => txt(v, 12), texto: (v) => txt(v, 400), para: talvez(nome) },
+  sorteio: { id: n, quer: bool }, fala: { canal: (v) => txt(v, 12), texto: (v) => txt(v, 400), para: talvez(nome), itens: talvez((v) => Array.isArray(v) && v.length <= 3 && v.every(id)) },
 };
 export function pedidoVale(p: unknown): p is Pedido {
   if (!obj(p) || typeof p.t !== "string" || !tem(FORMA, p.t)) return false;

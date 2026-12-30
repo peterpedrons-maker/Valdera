@@ -1,3 +1,4 @@
+import type { ItemInstance } from "../sim/types";
 import * as THREE from "three";
 import { floorAt } from "../sim/data/caves";
 import { tpl } from "../sim/data/items";
@@ -24,7 +25,7 @@ import type { EstadoOutro, Ev } from "../sim/tiles";
 // No online quem responde é `Rede` (rede.ts), com as mesmas perguntas e respostas: janela, painel e desenho não sabem onde a Central mora.
 const CHAVE = "valdera-classico:social:v1", EU = "eu";
 export const COR_CANAL: Record<Canal, string> = { geral: "#fff4dc", local: "#ffe04a", grupo: "#8fc4ff", guilda: "#7fe08a", sussurro: "#f3a0e0", comercio: "#ffc58a", sistema: "#cfc4a8" };
-interface Casa { vfx: VFX; golpes: GolpesFx; linha?: { l: Linha; rev: number }; me: () => { x: number; z: number; facing: number; t: number; montaria: string | null; bate: boolean }; poe: (x: number, z: number) => void; livre: (x: number, z: number) => boolean; ch: Character; W: TileWorld; cena: THREE.Object3D; overlay: Overlay; prova: () => boolean; onde: () => { mapa: string; lugar: string; cidade: boolean }; diz: (text: string, color: string, canal: Canal, de?: string) => void; warn: (t: string) => void; anuncia: (t: string) => void; bolsa: () => void; bolha: (t: string) => void }
+interface Casa { vfx: VFX; golpes: GolpesFx; linha?: { l: Linha; rev: number }; me: () => { x: number; z: number; facing: number; t: number; montaria: string | null; bate: boolean }; poe: (x: number, z: number) => void; livre: (x: number, z: number) => boolean; ch: Character; W: TileWorld; cena: THREE.Object3D; overlay: Overlay; prova: () => boolean; onde: () => { mapa: string; lugar: string; cidade: boolean }; diz: (text: string, color: string, canal: Canal, de?: string, itens?: ItemInstance[]) => void; warn: (t: string) => void; anuncia: (t: string) => void; bolsa: () => void; bolha: (t: string) => void }
 // o que se pergunta à Central, more ela aqui ou no servidor
 type Olhar = Pick<Rede, "contas" | "bancas" | "guildas" | "guildaDe" | "comBanca" | "versao">;
 const doEnsaio = (b: Boneco): Corpo => ({ id: b.p.id, nome: b.p.nome, cara: "", d: b.d, pos: b.w.pos, facing: b.w.facing, anda: b.anda, luta: b.luta, golpe: b.golpe, caido: b.caido > 0, vida: b.d.hp / b.ch.stats.hpMax, fala: b.fala?.text ?? "", montaria: null });
@@ -130,11 +131,11 @@ export class Social {
     const pre = a.canal === "grupo" ? "[Grupo] " : a.canal === "guilda" ? "[Guilda] " : a.canal === "comercio" ? "[Comércio] " : a.canal === "local" ? "[Perto] " : "";
     if (a.grande) this.g.anuncia(a.texto);
     if (a.canal === "sussurro" && !a.meu) this.ultimo = a.nome ?? null;
-    this.g.diz(a.canal === "sussurro" ? (a.meu ? `Pra ${a.para}: ${a.texto}` : `${a.nome} sussurra: ${a.texto}`) : pre + (a.nome ? `${a.nome}: ` : "") + a.texto, COR_CANAL[a.canal], a.canal, a.meu ? undefined : a.nome);
+    this.g.diz(a.canal === "sussurro" ? (a.meu ? `Pra ${a.para}: ${a.texto}` : `${a.nome} sussurra: ${a.texto}`) : pre + (a.nome ? `${a.nome}: ` : "") + a.texto, COR_CANAL[a.canal], a.canal, a.meu ? undefined : a.nome, a.itens);
   }
   // barra: /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responde a quem falou por último
   ultimo: string | null = null;
-  fala(texto: string, canal: Canal) {
+  fala(texto: string, canal: Canal, itens?: string[]) {
     const m = /^\/(gu?|c|s|r|l|t)\s+(.*)$/i.exec(texto);
     let para: string | undefined;
     if (m) {
@@ -146,7 +147,7 @@ export class Social {
     else if (texto.startsWith("/")) return this.g.warn("Comandos: /t todo mundo, /l só quem está perto, /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responder.");
     if (canal === "sussurro") para ??= this.ultimo ?? undefined;
     if (canal === "local" || canal === "geral") this.g.bolha(texto);
-    this.pede({ t: "fala", canal, texto, para });
+    this.pede({ t: "fala", canal, texto, para, ...(itens?.length ? { itens } : {}) });
   }
 
   // ------------------------------------------------------------------ ensaio

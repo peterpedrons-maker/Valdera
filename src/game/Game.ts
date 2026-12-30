@@ -108,6 +108,7 @@ export interface LogLine {
   text: string;
   color: string;
   ch: "combate" | Canal;
+  itens?: ItemInstance[]; // citados na fala: clicar abre a ficha
   de?: string; // quem falou: clicar no nome abre o menu dele
 }
 export const ANUNCIO = 9; // segundos que um anúncio fica na tela
@@ -420,7 +421,7 @@ export class Game {
       me: () => { const m = this.world.me; return { x: m.pos.x, z: m.pos.z, facing: m.facing, t: m.t, montaria: this.world.montado?.id ?? null, bate: this.hero.busy && this.world.combatT > 0 }; },
       ch: this.ch, W: this.world, cena: this.scene, vfx: this.vfx, golpes: this.golpes, overlay: this.overlay, prova: () => this.prova,
       onde: () => ({ mapa: this.prova ? "prova" : this.cave ? "masmorra" : this.region, lugar: this.area, cidade: this.prova || (!this.cave && this.npcs.spots().filter((n) => Math.abs(n.x - this.world.me.x) < 30 && Math.abs(n.z - this.world.me.z) < 30).length >= 3) }),
-      diz: (t, c, k, de) => this.say(t, c, k, de), anuncia: (t) => this.anuncia(t), warn: (t) => this.warn(t), bolsa: () => this.version++, bolha: (text) => void (this.bubble = { text, t: 4.5 }),
+      diz: (t, c, k, de, itens) => this.say(t, c, k, de, itens), anuncia: (t) => this.anuncia(t), warn: (t) => this.warn(t), bolsa: () => this.version++, bolha: (text) => void (this.bubble = { text, t: 4.5 }),
     });
     if (!data.prova && !this.espelho) this.abreColeta((r) => r.mapa === "vale");
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
@@ -1125,10 +1126,10 @@ export class Game {
   closeTalk() {
     this.talk = null;
   }
-  speak(text: string, canal: Canal = "geral") {
+  speak(text: string, canal: Canal = "geral", itens?: string[]) {
     text = text.trim();
     if (!text) return;
-    this.social.fala(text, canal);
+    this.social.fala(text, canal, itens);
     if ((canal !== "local" && canal !== "geral") || text.startsWith("/")) return;
     // "oi" perto de alguém abre a conversa, como nos antigos
     if (/^(oi|ol[aá]|hi|bom dia|boa tarde|boa noite)\b/i.test(text)) {
@@ -1167,9 +1168,9 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ mensagens
-  say(text: string, color = "#ffffff", ch: LogLine["ch"] = "combate", de?: string) {
+  say(text: string, color = "#ffffff", ch: LogLine["ch"] = "combate", de?: string, itens?: ItemInstance[]) {
     const h = this.clock * 24, time = `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
-    this.log.push({ id: this.logId++, time, text, color, ch, de });
+    this.log.push({ id: this.logId++, time, text, color, ch, de, itens });
     if (this.log.length > 120) this.log.shift();
   }
   /** o chefe da vez: o que está marcado, ou o mais perto que já entrou na briga (mesmo que o alvo seja um ajudante) */

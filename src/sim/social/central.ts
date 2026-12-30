@@ -536,8 +536,14 @@ export class Central {
   }
 
   // ------------------------------------------------------------------ conversa
+  // o que se mostra na conversa tem que ser seu, e vai como está agora: ninguém inventa item
+  private mostra(eu: Conta, uids?: string[]): ItemInstance[] | undefined {
+    const d = eu.bolsa?.d; if (!d || !uids?.length) return;
+    const l = [...d.inv.map((q) => q.item), ...Object.values(d.equip ?? {}), ...(d.cofre?.inv ?? []).map((q) => q.item)], r = [...new Set(uids)].slice(0, 3).flatMap((u) => { const it = l.find((q) => q?.uid === u); return it ? [structuredClone(it)] : []; });
+    return r.length ? r : undefined;
+  }
   private fala(id: string, eu: Conta, p: Extract<Pedido, { t: "fala" }>): string | void {
-    const texto = limpa(p.texto, 120);
+    const itens = this.mostra(eu, p.itens), texto = limpa(p.texto, itens ? 220 : 120);
     if (!texto) return;
     eu.falas = eu.falas.filter((q) => this.agora - q < 6000);
     if (eu.falas.length >= 6) return "Calma. Espere um pouco pra falar de novo.";
@@ -547,15 +553,15 @@ export class Central {
       const o = this.acha(limpa(p.para ?? "", 20));
       if (!o || !o.f.online) return "Essa pessoa não está no mundo agora.";
       if (o === eu) return "Falar sozinho não precisa de sussurro.";
-      if (!o.ignora.has(id)) this.avisa(o.f.id, { t: "texto", canal: "sussurro", de: id, nome: eu.f.nome, texto }), this.avisa(o.f.id, { t: "toque", som: "carta" });
-      return void this.avisa(id, { t: "texto", canal: "sussurro", de: id, nome: eu.f.nome, texto, meu: true, para: o.f.nome });
+      if (!o.ignora.has(id)) this.avisa(o.f.id, { t: "texto", canal: "sussurro", de: id, nome: eu.f.nome, texto, itens }), this.avisa(o.f.id, { t: "toque", som: "carta" });
+      return void this.avisa(id, { t: "texto", canal: "sussurro", de: id, nome: eu.f.nome, texto, itens, meu: true, para: o.f.nome });
     }
     if (p.canal === "grupo") { const g = this.grupoDe(id); if (!g) return "Você não está em grupo."; quem = g.membros; }
     else if (p.canal === "guilda") { const g = this.guildaDe(id); if (!g) return "Você não tem guilda."; quem = g.membros.map((m) => m.id); }
     else if (p.canal === "comercio" || p.canal === "geral") quem = [...this.contas.keys()];
     else if (p.canal === "local") quem = [...this.contas.keys()].filter((k) => k === id || this.perto(id, k, LONGE_LOCAL));
     else return;
-    for (const k of quem) { const c = this.contas.get(k); if (c?.f.online && !c.ignora.has(id)) this.avisa(k, { t: "texto", canal: p.canal, de: id, nome: eu.f.nome, texto, meu: k === id }); }
+    for (const k of quem) { const c = this.contas.get(k); if (c?.f.online && !c.ignora.has(id)) this.avisa(k, { t: "texto", canal: p.canal, de: id, nome: eu.f.nome, texto, itens, meu: k === id }); }
   }
 
   // ------------------------------------------------------------------ o que cada um vê

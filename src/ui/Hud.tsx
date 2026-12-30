@@ -1,3 +1,9 @@
+import { junta, rascunho } from "./citar";
+import type { LogLine } from "@/game/Game";
+import { sfx } from "@/game/audio";
+import { citado, corItem } from "@/sim/stats";
+import type { ItemInstance } from "@/sim/types";
+import { ItemInfo } from "./Windows";
 import { PEDRAS } from "@/sim/data/pedras";
 import { pintaSinal, sinalDe } from "./sinais";
 import { Elem, Impeto, Losangos, Medidor } from "./Mecanica";
@@ -99,7 +105,7 @@ export function MiniMap({ game, hud, size, onMap }: P & { size: number; onMap: (
     // quem vende, forja, guarda, leva, e a Pedra de Retorno: por baixo de tudo que se mexe
     if (!(mp.ox > 0)) for (const q of [...game.moradores.map((n) => ({ s: sinalDe(n.id), x: n.x, z: n.z })), ...PEDRAS.map((p) => ({ s: "pedra" as const, x: p.x, z: p.z }))]) {
       const x = (q.x - ox) * k, y = (q.z - oz) * k;
-      if (q.s && Math.hypot(x - S / 2, y - S / 2) < S / 2 - 20) pintaSinal(c, q.s, x, y, size < 100 ? 11 : 12), postos.add(`${Math.round(q.x)},${Math.round(q.z)}`);
+      if (q.s && Math.hypot(x - S / 2, y - S / 2) < S / 2 - 20) pintaSinal(c, q.s, x, y, size < 100 ? 13 : 17), postos.add(`${Math.round(q.x)},${Math.round(q.z)}`);
     }
     for (const d of hud.dots) {
       if (d.k === "npc" && postos.has(`${Math.round(d.x)},${Math.round(d.z)}`)) continue; // já tem o sinal do que ele faz
@@ -375,7 +381,14 @@ export function Toasts({ hud }: { hud: Hud }) {
 
 type Aba = "tudo" | "geral" | "local" | "grupo" | "guilda" | "sussurro" | "comercio" | "combate";
 const ABAS: [Aba, string][] = [["tudo", "Tudo"], ["geral", "Geral"], ["local", "Perto"], ["grupo", "Grupo"], ["guilda", "Guilda"], ["sussurro", "Sussurros"], ["comercio", "Comércio"], ["combate", "Combate"]];
+// a fala com os itens citados virando botão, na cor da raridade
+function Fala({ l, abre }: { l: LogLine; abre: (it: ItemInstance) => void }) {
+  if (!l.itens?.length) return <>{l.text}</>;
+  return <>{l.text.split(/(‹[^›]*›)/).map((q, i) => { const it = l.itens!.find((k) => citado(k) === q); return it ? <button key={i} className="citado" style={{ color: corItem(it) }} onClick={(e) => (e.stopPropagation(), sfx.click(), abre(it))}>[{q.slice(1, -1)}]</button> : q; })}</>;
+}
+
 export function Chat({ game, hud, big }: P & { big?: boolean }) {
+  const [vendo, setVendo] = useState<ItemInstance | null>(null);
   const [tab, setTab] = useState<Aba>("tudo"), [text, setText] = useState(""), [viu, setViu] = useState<Partial<Record<Aba, number>>>({});
   const box = useRef<HTMLDivElement>(null), campo = useRef<HTMLInputElement>(null);
   const lines = hud.log.filter((l) => tab === "tudo" || l.ch === tab), last = lines[lines.length - 1]?.id;
@@ -387,14 +400,16 @@ export function Chat({ game, hud, big }: P & { big?: boolean }) {
   // "Sussurrar", num menu qualquer, já deixa a linha começada aqui
   useEffect(() => {
     const f = (e: Event) => (setText((e as CustomEvent<string>).detail), campo.current?.focus());
-    window.addEventListener("valdera-fala", f);
-    return () => window.removeEventListener("valdera-fala", f);
+    const g = () => rascunho.texto && (setText(junta), setTimeout(() => campo.current?.focus(), 0));
+    g(), window.addEventListener("valdera-fala", f), window.addEventListener("aurem-link", g);
+    return () => (window.removeEventListener("valdera-fala", f), window.removeEventListener("aurem-link", g));
   }, []);
   // sem grupo não há aba de grupo; sussurro só aparece depois do primeiro
   const abas = ABAS.filter(([k]) => tab === k || k === "tudo" || k === "geral" || k === "local" || k === "combate" || k === "comercio" || (k === "grupo" && hud.social.grupo) || (k === "guilda" && hud.social.guilda) || (k === "sussurro" && ultima(k) >= 0));
   const canal: Canal = tab === "tudo" || tab === "combate" ? "geral" : tab;
   return (
-    <div className={`chat${big ? " big" : ""}`}>
+    <div className={`chat${big ? " big" : ""}${text.includes("‹") ? " citando" : ""}`}>
+      {vendo && <div className="card fine citado-ficha"><button className="x" aria-label="Fechar" onClick={() => setVendo(null)} /><ItemInfo game={game} hud={hud} it={vendo} from="obra" /></div>}
       <nav>
         {abas.map(([k, nome]) => (
           <button key={k} className={`${tab === k ? "on" : ""}${tab !== k && tab !== "tudo" && k !== "tudo" && k !== "combate" && ultima(k) > (viu[k] ?? viu.tudo ?? -1) ? " novo" : ""}`} onClick={() => setTab(k)}>{nome}</button>
@@ -403,21 +418,22 @@ export function Chat({ game, hud, big }: P & { big?: boolean }) {
       <div className="lines" ref={box}>
         {lines.map((l) => (
           <p key={l.id} style={{ color: l.color }}>
-            <s>{l.time}</s> {l.de ? <button onClick={() => (setText(`/s ${l.de} `), campo.current?.focus())} title={`Sussurrar pra ${l.de}`}>{l.text}</button> : l.text}
+            <s>{l.time}</s> {l.de && l.text.includes(`${l.de}`) ? <><button onClick={() => (setText(`/s ${l.de} `), campo.current?.focus())} title={`Sussurrar pra ${l.de}`}>{l.text.slice(0, l.text.indexOf(l.de) + l.de.length)}</button><Fala l={{ ...l, text: l.text.slice(l.text.indexOf(l.de) + l.de.length) }} abre={setVendo} /></> : <Fala l={l} abre={setVendo} />}
           </p>
         ))}
       </div>
       <input
         ref={campo}
         value={text}
-        maxLength={120}
+        maxLength={200}
         style={{ color: COR_CANAL[/^\/gu\s/i.test(text) ? "guilda" : /^\/g\s/i.test(text) ? "grupo" : /^\/c\s/i.test(text) ? "comercio" : /^\/[sr]\s/i.test(text) ? "sussurro" : canal] }}
         placeholder={canal === "grupo" ? "Falar com o grupo" : canal === "guilda" ? "Falar com a guilda" : canal === "comercio" ? "Anunciar no comércio" : canal === "sussurro" ? "Responder ao último sussurro" : canal === "local" ? "Falar com quem está perto" : big ? "Falar com todo mundo" : "Enter: falar com todo mundo"}
         aria-label="Mensagem"
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
-            game.speak(text, canal);
+            game.speak(text, canal, [...rascunho.itens].filter(([c]) => text.includes(c)).map(([, uid]) => uid).slice(0, 3));
+            rascunho.itens.clear();
             setText("");
             e.currentTarget.blur();
           } else if (e.key === "Escape") e.currentTarget.blur();

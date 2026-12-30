@@ -1,3 +1,4 @@
+import { linkaItem } from "@/ui/citar";
 import { Acoes, Direcional, Escolhe, FalasToque, MenuToque } from "@/ui/Toque";
 import { MapaJogo } from "@/ui/Mapa";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -112,6 +113,13 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     return () => window.removeEventListener("keydown", k);
   }, [close, toggle]);
 
+  // item citado na conversa: no celular a janela dela abre, já com o item na linha
+  useEffect(() => {
+    const f = () => { if (mode() !== "desk") setSel(null), setOpen((o) => [...o.filter((q) => q !== "conversa" && q !== "mochila" && q !== "personagem"), "conversa"]); };
+    window.addEventListener("aurem-link", f);
+    return () => window.removeEventListener("aurem-link", f);
+  }, []);
+
   // entrou numa loja: a mochila abre junto, pra comparar e vender
   const shop = !!hud?.talk?.sells.length || !!hud?.talk?.buys || !!hud?.talk?.service || !!hud?.talk?.oficina, mesa = shop || !!hud?.social.troca || (minha && !hud?.social.banca);
   useEffect(() => {
@@ -148,7 +156,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   };
   const put = (i: number) => (g.current!.setBar(i, placing), sfx.click(), setPlacing(null));
   const place = (ref: string) => (setPlacing(ref), mode() !== "desk" && setOpen([]));
-  const { drag, start, startRef, ghost } = useDrag(drop, (d) => {
+  const { drag, start: pega, startRef, ghost } = useDrag(drop, (d) => {
     if (!d.ref) return sfx.click(), setSel(d);
     if (!d.from.startsWith("bar:")) return;
     const i = +d.from.slice(4);
@@ -158,6 +166,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   if (game) game.toque = m !== "desk";
   if (hud) sela.id = hud.montaria.usa ?? hud.montaria.tem[0] ?? "monta-baio";
   const ui = game && hud ? { game, hud } : null;
+  const start: typeof pega = (it, from) => { const f = pega(it, from); return (e) => (e.shiftKey && from !== "loot" ? (e.preventDefault(), linkaItem(it)) : f(e)); }; // Shift e clique: mostra na conversa
   const body = (w: WinId): ReactNode => {
     const p = ui!;
     if (w === "mochila") return <><Bag {...p} start={start} drag={drag} /><div className="abre-barraca"><Btn small onClick={() => setMinha(true)}>{p.hud.social.banca ? "Ver minha barraca" : "Montar barraca"}</Btn></div></>;

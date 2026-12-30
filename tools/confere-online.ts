@@ -1,3 +1,4 @@
+import { citado } from "../src/sim/stats";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -200,6 +201,11 @@ try {
   });
   await ok("grifo: o Posto da Estrada pelo nível, sem nunca ter ido", async () => {
     const [, x, z] = L()["chao"].gente.find(([id]) => id === "isaura")!, d = J(G).ch.d, era = [d.level, d.viu] as const; await poe(G, x, z + 2); d.gold = 9999; d.viu = []; d.level = 11; assert.match(((await faz2(G, "viaja", "isaura", "estrada", true)) as { reason?: string }).reason ?? "", /nível 12/); d.level = 12; J(G).W.combatT = 0; assert.equal((await faz2(G, "viaja", "isaura", "morro", true)).ok, false, "as outras ainda pedem visita"); assert.ok((await faz2(G, "viaja", "isaura", "estrada", true)).ok); (d.level = era[0]), (d.viu = era[1]);
+  });
+  await ok("item citado na conversa: quem ouve recebe a ficha de verdade, e item que não é seu não vai", async () => {
+    const d = J(G).ch.d, it = Object.values(d.equip)[0]!, c = citado(it); G.l.length = H.l.length = 0; G.soc({ t: "fala", canal: "geral", texto: `Olhem ${c} e ‹Coroa do Rei +15›`, itens: [it.uid, "inventado"] });
+    const a = (await H.ate(() => H.l.find((m) => m.t === "aviso" && m.a.t === "texto" && m.a.texto.includes("Olhem")), "a fala")) as { a: { texto: string; itens?: { uid: string; tpl: string }[] } }; assert.ok(a.a.texto.includes(c)); assert.deepEqual(a.a.itens?.map((q) => q.uid), [it.uid]); assert.equal(a.a.itens![0].tpl, it.tpl);
+    H.l.length = 0; G.soc({ t: "fala", canal: "geral", texto: "sem item", itens: ["x"] }); const b = (await H.ate(() => H.l.find((m) => m.t === "aviso" && m.a.t === "texto" && m.a.texto === "sem item"), "a outra")) as { a: { itens?: unknown } }; assert.equal(b.a.itens, undefined);
   });
   await ok("pousou do grifo: os passos valem na hora, e a pedra, a loja e a missão enxergam a pessoa onde ela está", async () => {
     // logo depois do voo da prova de cima: o servidor pôs no destino e espera a tela. A tela que não avisa ("tudo") também tem que funcionar

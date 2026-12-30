@@ -1,3 +1,4 @@
+import { linkaItem } from "./citar";
 import { lendaDe } from "@/sim/craft";
 import { Ritmo } from "@/game/doll";
 import { DESPERTAR_MAX } from "@/sim/data/fabrico";
@@ -422,6 +423,7 @@ export function ItemCard({ game, hud, sel, close, place }: P & { sel: Drag; clos
           {from === "bag" && !hud.talk?.buys && !store && (t.slot || t.heal || t.comida) && <Btn main disabled={!can} onClick={act(() => game.use(it.uid))}>{t.slot ? "Vestir" : t.comida ? "Comer" : "Usar"}</Btn>}
           {from === "bag" && !hud.talk?.buys && (t.heal || t.comida) && <Btn onClick={act(() => place("i:" + t.id))}>Pôr no atalho</Btn>}
           {from === "bag" && !hud.talk?.buys && <Btn onClick={sure ? act(() => game.discard(it.uid)) : () => setSure(true)}>{sure ? "Largar mesmo?" : "Largar no chão"}</Btn>}
+          {from !== "loot" && <Btn onClick={act(() => linkaItem(it))}>Mostrar na conversa</Btn>}
           {worn && from !== "weapon" && <Btn main onClick={act(() => game.unequip(from as EquipSlot))}>Tirar</Btn>}
         </div>
       </div>

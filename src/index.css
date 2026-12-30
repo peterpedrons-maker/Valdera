@@ -1522,3 +1522,11 @@ input[type="range"] { accent-color: #d9a94a; }
 .quests .grupo { padding: 8px 4px 3px; font: 800 13px/1 var(--sans); letter-spacing: 0.02em; color: #8a5a1c; } .quests .grupo.dia { color: #1f6fb8; }
 .quests button.dia { border-left-color: #1f6fb8; }
 .tipo { flex: 1 0 100%; margin: 0; font: 700 14px/1.2 var(--sans); color: #8a5a1c; } .tipo.dia { color: #1f6fb8; }
+.chart svg.sinal { position: static; inset: auto; }
+.sela kbd { min-width: 18px; height: 18px; display: grid; place-items: center; font: 800 12px/1 var(--sans); color: #ffeec4; background: #2a1408; border-radius: 9px; box-shadow: 0 0 0 1.5px #a87a34; }
+
+/* item citado na conversa */
+.chat .lines .citado { display: inline; padding: 0; font: inherit; font-weight: 800; background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.chat .citado-ficha { position: absolute; left: 0; bottom: calc(100% + 10px); width: 290px; max-height: min(420px, 60vh); overflow-y: auto; z-index: 14; } .chat .citado-ficha .x { position: absolute; right: 6px; top: 6px; z-index: 1; }
+.chat.big .citado-ficha { left: 8px; right: 8px; bottom: 52px; width: auto; }
+.desk .hud > .chat.citando { visibility: visible !important; z-index: 13; background-color: #0e0907e0; }
