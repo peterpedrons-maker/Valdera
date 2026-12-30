@@ -14,7 +14,7 @@ import type { Anuncio, Aviso, Banca, Bolsa, Convite, Ficha, Gaveta, Grupo, Guild
 // teclado, não confia em quem pede, e é a peça que no online sai do jogo e vai morar no servidor. `pede` recebe um pedido, `visao` diz o que
 // aquele jogador enxerga, e os avisos saem por `avisa`. O relógio (`agora`) vem de fora, pra o teste poder andar com ele.
 interface Conta { f: Ficha; bolsa: Bolsa | null; amigos: Map<string, string>; ignora: Set<string>; guilda: string | null; falas: number[] }
-export interface Guardado { contas: { f: Ficha; amigos: [string, string][]; ignora: string[]; guilda: string | null }[]; guildas: Guilda[]; seq: number; leilao?: { lotes: Lote[]; gavetas: [string, Gaveta][] } }
+export interface Guardado { contas: { f: Ficha; amigos: [string, string][]; ignora: string[]; guilda: string | null }[]; guildas: Guilda[]; seq: number; leilao?: { lotes: Lote[]; gavetas: [string, Gaveta][]; cofre?: number } }
 
 export class Central {
   contas = new Map<string, Conta>();
@@ -28,6 +28,7 @@ export class Central {
   lotes: Lote[] = [];
   private gavetas = new Map<string, Gaveta>();
   private leilaoRev = 1;
+  cofreLeilao = 0; // tudo que o leilão cobrou. Fica guardado pra facção que dominar a terra repartir por dia (PVP.md)
   leiloeiro: (id: string) => boolean = () => true; // está na frente dele? Quem sabe é o mundo
   private seq = 1;
   agora = Date.now();
@@ -66,7 +67,15 @@ export class Central {
   private muda() { this.versao++; }
   private f(id: string) { return this.contas.get(id)?.f; }
   private nome(id: string) { return this.f(id)?.nome ?? "alguém"; }
-  acha(nome: string) { return [...this.contas.values()].find((c) => mesmo(c.f.nome, nome)); }
+  // pelo nome: quem está no mundo vem antes, depois quem foi visto por último
+  acha(nome: string) { return [...this.contas.values()].filter((c) => mesmo(c.f.nome, nome)).sort((a, b) => +b.f.online - +a.f.online || b.f.visto - a.f.visto)[0]; }
+  // personagem apagado: some daqui também, senão o nome dele fica preso a um fantasma quando alguém usa de novo
+  esquece(id: string) {
+    if (!this.contas.has(id) || this.contas.get(id)!.f.online) return;
+    this.contas.delete(id), this.gavetas.delete(id);
+    for (const c of this.contas.values()) c.amigos.delete(id), c.ignora.delete(id);
+    this.convites = this.convites.filter((q) => q.de !== id && q.para !== id), this.muda();
+  }
   // amigos e gente da guilda sabem quando você chega e quando sai
   private contam(id: string, texto: string) {
     const eu = this.contas.get(id)!;
@@ -411,6 +420,8 @@ export class Central {
     return true;
   }
   saqueDe(quem: string) { return this.grupoDe(quem)?.saque ?? null; }
+  // o servidor vai fechar: dado que ainda rola é decidido agora, com quem já escolheu. Troca e barraca se desfazem quando cada um sai
+  encerra() { for (const s of [...this.sorteios]) this.resolve(s); }
   private resolve(s: Sorteio) {
     this.sorteios = this.sorteios.filter((q) => q !== s);
     const nome = ITEM_TPL[s.item.tpl].name, todos = (texto: string) => { for (const m of s.entre) this.avisa(m, { t: "texto", canal: "sistema", texto }); };
@@ -560,7 +571,7 @@ export class Central {
       if (!LEILAO.horas.includes(p.horas) || !inteiro(p.preco, 1, LEILAO.preco) || !inteiro(p.qtd, 1, 999) || p.preco * p.qtd > LEILAO.preco) return "Ponha quantidade e preço.";
       if (this.lotes.filter((q) => q.dono === id).length >= LEILAO.porPessoa) return `Você já tem ${LEILAO.porPessoa} anúncios. Tire um antes.`;
       if (this.lotes.length >= LEILAO.total) return "O leilão está lotado agora. Tente mais tarde.";
-      const taxa = taxaLeilao(p.preco, p.qtd), lote: Lote = { id: this.seq++, dono: id, nome: eu.f.nome, qtd: p.qtd, preco: p.preco, ate: this.agora + p.horas * 3600e3 };
+      const taxa = taxaLeilao(p.preco, p.qtd), lote: Lote = { id: this.seq++, dono: id, nome: eu.f.nome, cls: eu.f.cls, nv: eu.f.nv, qtd: p.qtd, preco: p.preco, ate: this.agora + p.horas * 3600e3 };
       if (d.gold < taxa) return `Anunciar isto custa ${taxa.toLocaleString("pt-BR")} de ouro.`;
       if (p.uid) {
         const it = d.inv.find((e) => e.item.uid === p.uid)?.item;
@@ -570,7 +581,7 @@ export class Central {
         if ((d.rec?.[p.rec] ?? 0) < p.qtd) return "Você não tem tudo isso.";
         lote.rec = p.rec; if (!(d.rec![p.rec] -= p.qtd)) delete d.rec![p.rec];
       } else return "Escolha o que vender.";
-      d.gold -= taxa, this.lotes.push(lote);
+      d.gold -= taxa, (this.cofreLeilao += taxa), this.lotes.push(lote);
       return fim(`${this.nomeLote(lote)} está no leilão.`);
     }
     if (p.t === "leilao.compra") {
@@ -585,7 +596,7 @@ export class Central {
       d.gold -= total;
       if (!(q.qtd -= p.qtd)) this.lotes = this.lotes.filter((k) => k !== q);
       const g = this.gaveta(q.dono), fica = liquido(total);
-      g.ouro += fica, g.livro.unshift(`${this.nomeLote(leva)}: vendeu por ${total.toLocaleString("pt-BR")}, ficam ${fica.toLocaleString("pt-BR")}.`), (g.livro.length = Math.min(12, g.livro.length));
+      (this.cofreLeilao += total - fica), (g.ouro += fica), g.livro.unshift(`${this.nomeLote(leva)}: vendeu por ${total.toLocaleString("pt-BR")}, ficam ${fica.toLocaleString("pt-BR")}.`), (g.livro.length = Math.min(12, g.livro.length));
       this.diz(q.dono, `Vendeu no leilão: ${this.nomeLote(leva)}. São ${fica.toLocaleString("pt-BR")} de ouro, esperando com o leiloeiro.`), this.avisa(q.dono, { t: "toque", som: "moeda" });
       return fim(`Comprou ${this.nomeLote(leva)} por ${total.toLocaleString("pt-BR")}.`);
     }
@@ -661,12 +672,12 @@ export class Central {
 
   // ------------------------------------------------------------------ guardar e abrir
   guarda(): Guardado {
-    return { contas: [...this.contas.values()].map((c) => ({ f: { ...c.f, equip: {} }, amigos: [...c.amigos], ignora: [...c.ignora], guilda: c.guilda })), guildas: [...this.guildas.values()], seq: this.seq, leilao: { lotes: this.lotes, gavetas: [...this.gavetas].filter(([k]) => this.cheia(k) || this.gavetas.get(k)!.livro.length) } };
+    return { contas: [...this.contas.values()].map((c) => ({ f: { ...c.f, equip: {} }, amigos: [...c.amigos], ignora: [...c.ignora], guilda: c.guilda })), guildas: [...this.guildas.values()], seq: this.seq, leilao: { cofre: this.cofreLeilao, lotes: this.lotes, gavetas: [...this.gavetas].filter(([k]) => this.cheia(k) || this.gavetas.get(k)!.livro.length) } };
   }
   abre(g: Guardado) {
     for (const c of g.contas) this.contas.set(c.f.id, { f: { ...c.f, online: false }, bolsa: null, amigos: new Map(c.amigos), ignora: new Set(c.ignora), guilda: c.guilda, falas: [] });
     for (const q of g.guildas) this.guildas.set(q.id, q);
     this.seq = Math.max(this.seq, g.seq);
-    if (g.leilao) (this.lotes = g.leilao.lotes), (this.gavetas = new Map(g.leilao.gavetas)), (this.seq = Math.max(this.seq, 1, ...this.lotes.map((q) => q.id + 1)));
+    if (g.leilao) (this.lotes = g.leilao.lotes), (this.cofreLeilao = g.leilao.cofre ?? 0), (this.gavetas = new Map(g.leilao.gavetas)), (this.seq = Math.max(this.seq, 1, ...this.lotes.map((q) => q.id + 1)));
   }
 }

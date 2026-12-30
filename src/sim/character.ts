@@ -5,7 +5,7 @@ import { DESPERTAR_MAX } from "./data/fabrico";
 import { ITEM_TPL, slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
-import { MAX_LEVEL, deathXpLossPct, xpToNext } from "./progression";
+import { CURVA, MAX_LEVEL, acertaCurva, deathXpLossPct, xpToNext } from "./progression";
 import { computeStats, emptyStats, nomeItem } from "./stats";
 import type { ClassId, EquipSlot, Grade, InvEntry, ItemInstance, Primary, Stats } from "./types";
 
@@ -16,6 +16,7 @@ export interface CharacterData {
   cls: ClassId;
   level: number;
   xp: number;
+  curva?: number; // em que curva de XP a barra dele está (progression.ts)
   points: number; // pontos de atributo livres
   alloc: Record<Primary, number>; // pontos distribuídos pelo jogador
   gold: number;
@@ -70,6 +71,7 @@ export function newCharacter(name: string, cls: ClassId, ap?: Aparencia): Charac
     ...(ap && { ap }),
     level: 1,
     xp: 0,
+    curva: CURVA,
     points: 0,
     alloc: { vit: 0, int: 0, for: 0, des: 0 },
     gold: 0,
@@ -482,12 +484,13 @@ function facas({ skills: s, bar }: CharacterData) {
 // personagem salvo antes das regras novas: ganha pontos, treino e atalhos de acordo com o nível
 function upgrade(d: CharacterData): CharacterData {
   if (d.skills) {
-    facas(d);
+    acertaCurva(d), facas(d);
     new Character(d).learn(); // habilidade que entrou no jogo depois do último save
     return d;
   }
   const old = 40 * Math.pow(d.level, 2.2) + 60 * d.level;
   if (d.level < MAX_LEVEL) d.xp = Math.round(Math.min(0.99, d.xp / old) * xpToNext(d.level));
+  d.curva = CURVA;
   Object.assign(d, { sp: d.level - 1, skills: {}, path: null, train: {}, bar: emptyBar(d.cls) });
   const ch = new Character(d);
   for (const id of [ch.weaponTrain, ...(d.cls === "paladino" ? ["escudo"] : [])]) d.train[id] = [Math.min(40, 1 + (d.level - 1) * 2), 0];

@@ -7,7 +7,7 @@ import { montariaDe } from "@/sim/data/montarias";
 import { CLASS_ARMS } from "@/sim/data/items";
 import { pedraDe } from "@/sim/data/pedras";
 import { falaApoio } from "@/sim/data/apoio";
-import { PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillCd, skillMp, trainNeed, trainSpeed, type PathId, type Skill, type SkillKind } from "@/sim/data/skills";
+import { largo, PATHS, SKILL, SKILL_MAX, TRAIN_ACC, TRAIN_DMG, TRAIN_NAME, classSkills, describe, isPath, nextLevel, skillCd, skillMp, trainNeed, trainSpeed, type PathId, type Skill, type SkillKind } from "@/sim/data/skills";
 import { Btn, Icon, tipFor } from "./kit";
 import type { P } from "./Hud";
 
@@ -42,7 +42,8 @@ const TIPO: Record<SkillKind, string> = {
   melee: "Corpo a corpo", rush: "Investida", bolt: "À distância", ring: "Em volta", line: "Em linha", cone: "Leque", arc: "Os 3 da frente", blast: "Área", leap: "Salto em área", shout: "Grito", curse: "Enfraquece", back: "Fuga", blink: "Teleporte",
   trap: "Armadilha", totem: "Totem", ground: "Área no chão", plow: "Atropela", heal: "Cura", buff: "Reforço", channel: "Parado", passive: "Passiva", revive: "Só caído", song: "Canção", flank: "Pelas costas", hook: "Puxa", monta: "Montaria",
 };
-const selos = (s: Skill) => [TIPO[s.kind], ...(s.range && s.range > 1 ? [`Alcance ${s.range}`] : []), ...(s.kind === "blast" ? ["3 × 3"] : s.kind === "ground" && s.r ? [`${s.r * 2 + 1} × ${s.r * 2 + 1}`] : []), ...(s.dur && s.kind !== "channel" ? [`Dura ${s.dur} s`] : []), ...(s.shield ? ["Pede escudo"] : []), ...(s.calm ? ["Fora de luta"] : [])];
+const FORMA = (s: Skill) => (!s.power && !s.dot) || s.soon || s.kind === "buff" ? [] : [largo(s) ? "Pega quem está colado" : s.kind === "melee" || s.kind === "flank" || s.kind === "hook" || s.kind === "rush" || (s.kind === "bolt" && !s.bounce) ? "Um alvo só" : "Vários alvos"];
+const selos = (s: Skill) => [TIPO[s.kind], ...FORMA(s), ...(s.range && s.range > 1 ? [`Alcance ${s.range}`] : []), ...(s.kind === "blast" ? ["3 × 3"] : s.kind === "ground" && s.r ? [`${s.r * 2 + 1} × ${s.r * 2 + 1}`] : []), ...(s.dur && s.kind !== "channel" ? [`Dura ${s.dur} s`] : []), ...(s.shield ? ["Pede escudo"] : []), ...(s.calm ? ["Fora de luta"] : [])];
 // em que atalho ela está: o mesmo sinal que aparece na barra
 const tecla = (hud: P["hud"], id: string) => { const i = hud.bar.findIndex((q) => q?.ref === "s:" + id); return i < 0 ? null : `${i > 9 ? "⇧" : ""}${(i + 1) % 10}`; };
 const teto = (c: P["game"]["ch"]) => Math.min(SKILL_MAX, c.skillCap);

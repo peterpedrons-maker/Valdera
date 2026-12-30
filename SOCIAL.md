@@ -18,17 +18,20 @@ O que envolve mais de um jogador. Hoje roda dentro do jogo, sem servidor; foi es
 
 ## Grupo (tecla P)
 
-- Até **5**. Só o líder convida, tira e escolhe a divisão do saque. Sozinho, o grupo se desfaz. Se o líder sai, a liderança passa.
+- Até **6**. Só o líder convida, tira e escolhe a divisão do saque. Sozinho, o grupo se desfaz. Se o líder sai, a liderança passa.
 - Cada um diz o seu **papel**: tanque, suporte ou atacante. A classe sugere, mas quem escolhe é a pessoa.
 - **Experiência:** cada um leva uma parte, e juntos rendem mais.
 
 | No grupo | Cada um leva | O grupo rende |
 |---|---|---|
 | 1 | 100% | 100% |
-| 2 | 65% | 130% |
-| 3 | 52% | 156% |
-| 4 | 45% | 180% |
-| 5 | 40% | 200% |
+| 2 | 66% | 133% |
+| 3 | 54% | 161% |
+| 4 | 47% | 187% |
+| 5 | 42% | 210% |
+| 6 | 39% | 235% |
+
+A conta já tem o **bônus de andar junto**: +1% pra cada um, por pessoa no grupo.
 
 - Só conta quem está a até 45 quadrados, e quem está mais de 12 níveis abaixo do monstro não ganha: ninguém sobe carregado.
 - **Saque:** *Rodízio e dado* (padrão: do raro pra cima, quem quer joga de 1 a 100 em 20 segundos), *Rodízio* ou *Livre*.
@@ -77,14 +80,14 @@ refaz a cada meio minuto. Conta bloqueada não aparece. Cálculo em `Mundo.ranki
 
 ## Barraca
 
-- Só na cidade. Abrir custa **500 de ouro**, e a cidade fica com **5%** de cada venda. Até 12 itens, com preço por unidade.
+- Só na cidade. Abrir é **de graça**, e a cidade fica com só **3%** de cada venda: a barraca rende mais que o leilão em qualquer preço, porque prende a pessoa ali. Até 12 itens, com preço por unidade.
 - A mercadoria sai da mochila e vai pro balcão. Ao salvar, ela conta como do dono: fechar o navegador de barraca aberta não perde nada.
-- Não há casa de leilões (decidido no `DESIGN-MMO.md`): quem quer comprar procura nas barracas.
+- No celular, ou sem arrastar: toque no item da mochila, embaixo da lista.
 
 ## Leilão
 A Valéria, na praça de Tresvias, guarda o que a pessoa quer vender e vende sozinha, mesmo com ela fora do jogo (`src/ui/Leilao.tsx`, regras em `social/regras.ts LEILAO`, contas em `social/central.ts`).
 - Vende item solto da mochila e recurso da sacola. Prazo de 12, 24 ou 48 horas, até 30 anúncios por pessoa.
-- Pôr à venda custa 1% (no mínimo 5 de ouro), que não volta. Da venda ficam 5%. O ouro e o que não vendeu esperam em "Meus anúncios".
+- Pôr à venda custa 2% (no mínimo 10 de ouro), que não volta. Da venda ficam 12%. Tudo isso vai pro **cofre do leilão** (`cofreLeilao`, gravado), guardado pra facção que dominar a terra repartir por dia. O ouro e o que não vendeu esperam em "Meus anúncios".
 - Comprar pede confirmação. O preço que a pessoa viu vai junto: se mudou, a compra não acontece.
 - O leilão tem linha própria no banco: voltar uma versão do servidor não apaga o que está guardado. Personagem com coisa no leilão não pode ser apagado.
 

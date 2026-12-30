@@ -14,9 +14,10 @@ for (const k of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(k, fecha);
 // quem abre o servidor no PC do dono é o vigia (servidor/vigia.ts), e os dois conversam por aqui. No Windows não há sinal de "feche com calma": tem que ser recado
 if (process.send) {
   s.m.alerta = (texto) => void process.send!({ t: "alerta", texto });
-  process.on("message", (m: { t?: string; texto?: string }) => {
+  process.on("message", (m: { t?: string; texto?: string; em?: number }) => {
     if (m?.t === "fecha") fecha();
-    else if (m?.t === "avisa" && m.texto) s.m.avisa(m.texto);
+    else if (m?.t === "avisa" && m.texto) s.m.avisa(m.texto), m.em && s.m.reinicia(m.em);
+    else if (m?.t === "recolhe") s.recolhe();
     else if (m?.t === "quem") process.send!({ t: "quem", l: [...s.m.dentro.values()].map((e) => ({ nome: e.f.nome, nv: e.f.nv, cls: e.f.cls, lugar: e.f.mapa })) });
   });
   process.on("disconnect", fecha); // o vigia morreu: não fica um servidor solto

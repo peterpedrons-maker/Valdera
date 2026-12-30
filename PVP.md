@@ -30,6 +30,9 @@ Tudo é decidido no servidor. Facção, guerra de guilda e mapa aberto entram mu
 - Cor do nome: aliado em azul, inimigo em vermelho.
 - **Tresvias é neutra:** barracas, troca e amizade valem entre os dois lados.
 
+## O ouro do leilão
+O leilão já guarda tudo que cobra (`Central.cofreLeilao`). Quando houver facções, a que estiver dominando reparte uma parte por dia entre os seus, como recompensa de quem entrou naquele dia. Falta decidir a parte e a hora da virada.
+
 ## Mapas
 A regra de cada mapa mora em `REGRA_MAPA` (`src/sim/pvp.ts`): `seguro`, `disputado` ou `aberto`. A placa de chegada, o escudo do minimapa e o aviso na conversa já leem dali. Hoje todos são `seguro`.
 

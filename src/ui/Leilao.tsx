@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { sfx } from "@/game/audio";
 import { nomeDe, tem } from "@/sim/coleta";
 import { RECURSO } from "@/sim/data/oficios";
 import { iconOf, tpl } from "@/sim/data/items";
-import { LEILAO, liquido, taxaLeilao } from "@/sim/social/regras";
+import { nomeClasse } from "@/sim/data/aparencia";
+import { LEILAO, liquido, naBarraca, taxaLeilao } from "@/sim/social/regras";
 import type { Lote } from "@/sim/social/tipos";
 import { GRADE_COLOR, GRADE_NAME, meetsReq, nomeItem } from "@/sim/stats";
 import type { Grade, ItemInstance } from "@/sim/types";
@@ -21,6 +22,12 @@ const cor = (q: Pick<Lote, "item">) => (q.item?.grade && q.item.grade !== "comum
 const falta = (ate: number) => { const h = (ate - Date.now()) / 3600e3; return h <= 0 ? "acabando" : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${Math.round(h)} h`; };
 const Foto = ({ game, hud, q }: P & { q: Pick<Lote, "item" | "rec" | "qtd"> }) => (q.item ? <Slot it={{ ...q.item, qty: q.qtd }} tipNode={() => <ItemInfo game={game} hud={hud} it={q.item!} from="obra" />} /> : <span className="slot full" {...tipFor(() => <><h5>{nomeDe(q.rec!)}</h5><p>{RECURSO[q.rec!].serve}</p></>)}><Icon of="itens" id={q.rec!} />{q.qtd > 1 && <b>{q.qtd}</b>}</span>);
 
+// quem vende: a classe, o nome e o nível, sempre no mesmo jeito
+const Dono = ({ q, meu }: { q: Lote; meu?: boolean }) => <span className={`dono${meu ? " meu" : ""}`}>{q.cls && <Icon of="classes" id={q.cls} label={nomeClasse(q.cls)} />}<span><b>{meu ? "Você" : q.nome}</b>{q.nv ? <small>nível {q.nv}</small> : null}</span></span>;
+const Prazo = ({ ate }: { ate: number }) => { const h = (ate - Date.now()) / 3600e3; return <span className={`prazo${h < 1 ? " fim" : h < 4 ? " perto" : ""}`}><i style={{ "--k": Math.max(0.04, Math.min(1, h / 48)) } as CSSProperties} /><small>{falta(ate)}</small></span>; };
+const Valor = ({ n, cada, bom }: { n: number; cada?: number; bom?: boolean }) => <span className={`valor${bom ? " bom" : ""}`}><Coins n={n} />{cada ? <small>{mil(cada)} cada</small> : bom ? <small>menor preço</small> : null}</span>;
+const Coisa = ({ q }: { q: Lote }) => <span className="nome"><b style={{ color: cor(q) }}>{nome(q).replace(/^\[[^\]]*\] /, "")}</b><small>{q.item?.grade && q.item.grade !== "comum" ? `${GRADE_NAME[q.item.grade]}${nivel(q) ? " · " : ""}` : ""}{nivel(q) ? `nível ${nivel(q)}` : q.rec ? "Recurso" : ""}{q.qtd > 1 ? ` · ${mil(q.qtd)} à venda` : ""}</small></span>;
+
 export function Leilao({ game, hud }: P) {
   const [aba, setAba] = useState<"comprar" | "vender" | "meus">("comprar"), [uid, setUid] = useState<string | null>(null), pr = game.social.pregao, eu = hud.social.eu.id;
   useEffect(() => { const ve = () => game.pedeSocial({ t: "leilao.ve", rev: game.social.pregao?.rev ?? 0 }); (game.social.pregao = null), ve(); const t = setInterval(ve, 4000); return () => clearInterval(t); }, [game]);
@@ -37,7 +44,7 @@ export function Leilao({ game, hud }: P) {
           {guardado && (
             <div className="gaveta"><span>Esperando você: {g.ouro > 0 && <Coins n={g.ouro} />}{[...g.itens.map((i) => nomeItem(i) + (i.qty > 1 ? ` ×${i.qty}` : "")), ...Object.entries(g.rec).map(([k, n]) => `${nomeDe(k)} ×${n}`)].join(", ")}</span><Btn small main onClick={() => game.pedeSocial({ t: "leilao.saca" })}>Retirar</Btn></div>
           )}
-          <ul className="lotes">{meus.map((q) => <li key={q.id}><Foto game={game} hud={hud} q={q} /><span className="nome"><b style={{ color: cor(q) }}>{nome(q)}</b><small>acaba em {falta(q.ate)}</small></span><span className="preco"><Coins n={q.preco} />{q.qtd > 1 && <small>cada um</small>}</span><Btn small onClick={() => game.pedeSocial({ t: "leilao.tira", id: q.id })}>Tirar</Btn></li>)}</ul>
+          <ul className="lotes">{meus.map((q) => <li key={q.id}><Foto game={game} hud={hud} q={q} /><Coisa q={q} /><Prazo ate={q.ate} /><Valor n={q.preco * q.qtd} cada={q.qtd > 1 ? q.preco : 0} /><Btn small onClick={() => game.pedeSocial({ t: "leilao.tira", id: q.id })}>Tirar</Btn></li>)}</ul>
           {!meus.length && <p className="vazio">Você não tem nada à venda.</p>}
           {g.livro.length > 0 && <><h5>Últimas notícias</h5><ul className="livro">{g.livro.map((t, i) => <li key={i}>{t}</li>)}</ul></>}
         </div>
@@ -50,6 +57,8 @@ export function Leilao({ game, hud }: P) {
 function Comprar({ game, hud, l, eu }: P & { l: Lote[]; eu: string }) {
   const [b, setB] = useState(""), [g, setG] = useState<Grupo>("tudo"), [gr, setGr] = useState<Grade | "">(""), [ord, setOrd] = useState<"preco" | "nivel" | "novo">("preco"), [serve, setServe] = useState(false), [n, setN] = useState<Record<number, number>>({}), [certo, setCerto] = useState<number | null>(null), [ate, setAte] = useState(40);
   const vis = useMemo(() => { const p = limpo(b.trim()); return l.filter((q) => (g === "tudo" || grupoDe(q) === g) && (!gr || q.item?.grade === gr) && (!p || limpo(nome(q)).includes(p)) && (!serve || (!!q.item && !!tpl(q.item.tpl).slot && meetsReq(q.item, game.ch.prim, hud.level, game.ch.d.cls)))).sort((x, y) => (ord === "preco" ? x.preco - y.preco : ord === "nivel" ? nivel(y) - nivel(x) || x.preco - y.preco : y.id - x.id)); }, [l, b, g, gr, ord, serve, game, hud.level]);
+  // o mais em conta de cada coisa que tem mais de um vendedor
+  const barato = useMemo(() => { const m = new Map<string, Lote[]>(); for (const q of l) { const k = q.rec ?? `${q.item!.tpl}/${q.item!.grade}`; m.set(k, [...(m.get(k) ?? []), q]); } return new Set([...m.values()].filter((v) => v.length > 1).map((v) => v.reduce((a, b) => (b.preco < a.preco ? b : a)).id)); }, [l]);
   return (
     <>
       <div className="filtros">
@@ -59,16 +68,19 @@ function Comprar({ game, hud, l, eu }: P & { l: Lote[]; eu: string }) {
         <Check on={serve} onChange={() => setServe(!serve)}>Só o que eu posso vestir</Check>
       </div>
       <div className="grupos" role="radiogroup" aria-label="Tipo">{GRUPOS.map(([k, t]) => <button key={k} role="radio" aria-checked={g === k} className={g === k ? "on" : ""} onClick={() => (sfx.click(), setG(k), setAte(40))}>{t}</button>)}</div>
-      <ul className="lotes">
+      {vis.length > 0 && <div className="lotes-topo" aria-hidden="true"><span>Item</span><span>Quem vende</span><span>Acaba em</span><span>Preço</span></div>}
+      <ul className="lotes compra">
         {vis.slice(0, ate).map((q) => {
           const k = Math.min(q.qtd, n[q.id] ?? 1), total = q.preco * k, meu = q.dono === eu;
           return (
             <li key={q.id}>
               <Foto game={game} hud={hud} q={q} />
-              <span className="nome"><b style={{ color: cor(q) }}>{nome(q)}</b><small>{nivel(q) ? `nível ${nivel(q)}, ` : ""}de {meu ? "você" : q.nome}, {falta(q.ate)}</small></span>
+              <Coisa q={q} />
+              <Dono q={q} meu={meu} />
+              <Prazo ate={q.ate} />
               {q.qtd > 1 && !meu && <input className="preco" type="number" min={1} max={q.qtd} value={k} aria-label={`Quantos, de ${q.qtd}`} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => (setCerto(null), setN({ ...n, [q.id]: Math.max(1, Math.min(q.qtd, Math.floor(+e.target.value) || 1)) }))} />}
-              <span className="preco"><Coins n={total} />{q.qtd > 1 && <small>{mil(q.preco)} cada</small>}</span>
-              {meu ? <small className="dim">seu</small> : <Btn small main disabled={hud.gold < total} onClick={() => (certo === q.id ? (setCerto(null), game.pedeSocial({ t: "leilao.compra", id: q.id, qtd: k, preco: q.preco })) : (sfx.click(), setCerto(q.id)))}>{certo === q.id ? "Confirmar" : "Comprar"}</Btn>}
+              <Valor n={total} cada={q.qtd > 1 ? q.preco : 0} bom={barato.has(q.id)} />
+              {meu ? <small className="dim seu">seu</small> : <Btn small main disabled={hud.gold < total} onClick={() => (certo === q.id ? (setCerto(null), game.pedeSocial({ t: "leilao.compra", id: q.id, qtd: k, preco: q.preco })) : (sfx.click(), setCerto(q.id)))}>{certo === q.id ? "Confirmar" : "Comprar"}</Btn>}
             </li>
           );
         })}
@@ -103,7 +115,7 @@ function Vender({ game, hud, l, sel, pega, meus }: P & { l: Lote[]; sel: string 
             <label>Preço {q > 1 ? "de cada um" : ""}<input className="largo" inputMode="numeric" value={preco ? mil(preco) : ""} placeholder="em ouro" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setPreco(Math.min(LEILAO.preco, num(e.target.value)))} /></label>
             <p className="dim">{menor ? <>O mais barato igual a este está por <Coins n={menor} />.</> : "Ninguém está vendendo igual."}</p>
             <div className="grupos" role="radiogroup" aria-label="Por quanto tempo">{LEILAO.horas.map((k) => <button key={k} role="radio" aria-checked={h === k} className={h === k ? "on" : ""} onClick={() => (sfx.click(), setH(k))}>{k} horas</button>)}</div>
-            {preco > 0 && <ul className="conta"><li><span>Se vender {q > 1 ? "tudo" : ""}</span><Coins n={total} /></li><li><span>Parte do leilão ({Math.round(LEILAO.imposto * 100)}%)</span><Coins n={total - liquido(total)} /></li><li className="good"><span>Você recebe</span><Coins n={liquido(total)} /></li><li><span>Pra anunciar, agora</span><Coins n={taxa} /></li></ul>}
+            {preco > 0 && <ul className="conta"><li className="good"><span>Você recebe</span><Coins n={liquido(total)} /></li><li><span>O leilão fica com {Math.round(LEILAO.imposto * 100)}%</span><Coins n={total - liquido(total)} /></li><li><span>Pra anunciar, agora</span><Coins n={taxa} /></li><li className="barraca"><span>Na sua barraca você receberia</span><Coins n={naBarraca(total)} /></li></ul>}
             <Btn main disabled={!preco || hud.gold < taxa || meus >= LEILAO.porPessoa} onClick={() => (game.pedeSocial({ t: "leilao.poe", ...(it ? { uid: it.uid } : { rec: rec! }), qtd: q, preco, horas: h }), pega(null))}>Pôr à venda</Btn>
             <p className="dim">{meus >= LEILAO.porPessoa ? `Você já tem ${LEILAO.porPessoa} anúncios.` : "Pode sair do jogo: vende sozinho. O que não vender volta pra você."}</p>
           </>

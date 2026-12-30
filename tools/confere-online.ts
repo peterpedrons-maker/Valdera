@@ -45,7 +45,7 @@ class Cli {
   // de volta com uma conta que já existe: escolhe o personagem dela
   async entra(login: string) { this.m({ t: "conta.entra", login, senha: SENHA }); const c = (await this.ate(() => this.l.find((m) => m.t === "conta"), "conta")) as { bonecos: { id: string }[] }; this.m({ t: "boneco.entra", id: c.bonecos[0].id }); await this.ate(() => this.l.find((m) => m.t === "dentro"), "dentro"); this.eu = c.bonecos[0].id; return this; }
   async joga(login: string, nome: string, cls: ClassId = "guerreiro") {
-    await this.conta(login); const r = await this.pede({ t: "boneco.cria", nome, cls }, "conta", "erro"); assert.equal(r.t, "conta"); await this.pede({ t: "boneco.entra", id: (r as { bonecos: { id: string }[] }).bonecos[0].id }, "dentro"); this.anda(100, 100); return this;
+    await this.conta(login); const r = await this.pede({ t: "boneco.cria", nome, cls }, "conta", "erro"); assert.equal(r.t, "conta", JSON.stringify(r).slice(0, 200)); await this.pede({ t: "boneco.entra", id: (r as { bonecos: { id: string }[] }).bonecos[0].id }, "dentro"); this.anda(100, 100); return this;
   }
   anda(x: number, z: number, o: Record<string, unknown> = {}) { this.pos = { x, z }; this.m({ t: "ando", mapa: "vale", x, z, lado: 0, anda: true, golpe: 0, montaria: null, lugar: "Tresvias", cidade: true, hp: 100, mp: 30, ...o }); }
   soc(p: Pedido) { this.m({ t: "social", p }); }
@@ -140,6 +140,15 @@ try {
     assert.equal(itens(a.d, b.d), antes); assert.equal(a.d.gold + b.d.gold, A.d.gold + B.d.gold); await a.ate(() => a.vis?.guilda?.membros.length === 2, "a guilda continua"); a.fecha(), b.fecha(); await dorme(50); T.b.fecha = () => {}; await T.fecha();
   });
   await ok("a mesma conta não entra duas vezes", async () => { const c = await new Cli(S.porta).abre(), r = await c.pede({ t: "conta.entra", login: "conta.b", senha: SENHA }, "conta", "erro"); await c.pede({ t: "boneco.entra", id: (r as { bonecos: { id: string }[] }).bonecos[0].id }, "dentro"); await B.ate(() => B.l.some((m) => m.t === "fora"), "derrubar a primeira"); assert.equal([...S.m.dentro.values()].filter((e) => e.f.nome === "Íris").length, 1); assert.equal(itens(A.d, c.d), antes); c.fecha(); });
+  await ok("apagou e outro usou o nome: o convite acha quem está no mundo, e o apagado some da central", async () => {
+    const T = await abre(op({ banco: join(pasta, "nome.db") }));
+    const a = await new Cli(T.porta).abre(), b = await new Cli(T.porta).abre(), d = await new Cli(T.porta).abre(); await a.joga("nome.a", "Repetido"); const velho = a.eu; a.m({ t: "boneco.sai" }); await a.ate(() => !T.m.dentro.has(velho), "sair");
+    const fantasma = structuredClone(T.m.C.guarda().contas.find((q) => q.f.id === velho)!); assert.equal((await a.pede({ t: "boneco.apaga", id: velho, nome: "Repetido" }, "conta", "erro")).t, "conta"); assert.ok(!T.m.C.contas.has(velho), "o apagado ficou na central");
+    await b.joga("nome.b", "Repetido"); await d.joga("nome.d", "Chamador"); d.soc({ t: "grupo.convida", nome: "Repetido" }); await b.ate(() => b.vis?.convites.length, "convite chegar em quem está no mundo");
+    // o fantasma de antes do conserto: mesmo guardado, a procura prefere quem está aqui
+    T.m.C.contas.delete(b.eu + "x"); const C = T.m.C, eu = C.contas.get(b.eu)!; C.contas.delete(b.eu), C.contas.set(velho, { f: { ...fantasma.f, online: false }, bolsa: null, amigos: new Map(), ignora: new Set(), guilda: null, falas: [] } as never), C.contas.set(b.eu, eu); assert.equal(C.acha("repetido")!.f.id, b.eu); C.esquece(velho); assert.ok(!C.contas.has(velho)); C.esquece(b.eu); assert.ok(C.contas.has(b.eu), "esqueceu quem está jogando");
+    for (const q of [a, b, d]) q.fecha(); await T.fecha();
+  });
   await ok("apagar pede o nome, e guilda segura", async () => { const c = await new Cli(S.porta).abre(); await c.conta("conta.d"); const r = (await c.pede({ t: "boneco.cria", nome: "Passageiro", cls: "bardo" }, "conta")) as { bonecos: { id: string }[] }; assert.equal((await c.pede({ t: "boneco.apaga", id: r.bonecos[0].id, nome: "Outro" }, "conta", "erro")).t, "erro"); assert.equal((await c.pede({ t: "boneco.apaga", id: A.eu, nome: "Baltasar" }, "conta", "erro")).t, "erro"); assert.equal(((await c.pede({ t: "boneco.apaga", id: r.bonecos[0].id, nome: "passageiro" }, "conta")) as { bonecos: unknown[] }).bonecos.length, 0); c.fecha(); });
   A.fecha(); await S.fecha();
   await ok("servidor fechado não aceita personagem do jogo", async () => { S = await abre(op({ banco: join(pasta, "c.db"), ensaio: false })); const c = await (await new Cli(S.porta).abre()).joga("conta.e", "Honesto"); c.guarda((d) => (d.gold = 1e9)); await c.ate(() => c.l.find((m) => m.t === "erro" && m.de === "guarda"), "recusa"); assert.ok(S.m.dentro.get(c.eu)!.ch.d.gold < 1e6); c.fecha(); await S.fecha(); });

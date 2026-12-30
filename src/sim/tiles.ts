@@ -15,12 +15,12 @@ import { ELEMENTO, type Aviso, type Elemento } from "./data/mecanicas";
 import { Mec } from "./mecanica";
 import * as B from "./bicho";
 import { ROUPA, hoje, type Character } from "./character";
-import { CAPS } from "./stats";
+import { GRADE_NAME, CAPS } from "./stats";
 import { rollHit, type HitResult } from "./combat";
 import { type Fx, type Move, type Pool, type Special, type Status } from "./data/monsters";
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
-import { ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
+import { DE_GRUPO, LARGO_MAX, largo, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
@@ -55,7 +55,7 @@ export const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -
 
 // uma ação do jogador (golpe automático ou habilidade) treina a arma uma vez só, mesmo acertando vários
 type Act = { done: boolean };
-type HitOpts = { area?: boolean; isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; elem?: Elemento; abre?: number; final?: boolean; punhal?: boolean; exec?: string };
+type HitOpts = { area?: boolean; largo?: number; isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; elem?: Elemento; abre?: number; final?: boolean; punhal?: boolean; exec?: string };
 
 // andarilho: o quadrado de destino é ocupado na hora; `pos` desliza até ele
 export type Presa = Walker & { dead?: boolean };
@@ -186,6 +186,8 @@ export const temCorpo = (c: Corpse) => !c.chao && (c.idade ?? 0) < (c.pele ? COU
 // quem faz as vezes de monstro numa sacolinha que alguém largou
 export const ninguem = (id: number, x: number, z: number) => ({ id: -1e6 - id, x, z, fx: x, fz: z, t: 1, pos: { x, y: 0, z }, dots: [], home: [x, z], sim: { tpl: { id: "saco", name: "", levels: [1, 1], scale: 1 }, level: 1, state: "dead", hp: 0, t: 0, deadT: 9, stats: { hpMax: 1 } } }) as unknown as Mob;
 // o que `eu` pode tirar daqui, e se ainda sobrou alguma coisa pra alguém
+const IGUAL_PRA_TODOS = new Set(DE_GRUPO.map((s) => s.id));
+export const SAQUE_R = 5;
 export const parteDe = (c: Corpse, eu: string): Parte | null => (c.partes ? c.partes.get(eu) ?? null : !c.de || c.de.includes(eu) ? c : null);
 export const temSaque = (c: Corpse) => c.gold > 0 || c.items.length > 0 || (!!c.partes && [...c.partes.values()].some((p) => p.gold > 0 || p.items.length > 0));
 export type Ev =
@@ -1153,7 +1155,7 @@ export class TileWorld {
       // isca do Ladino: chama um só, e ele espera no lugar
       const isca = id === "adaga" && !t.angry && this.combatT <= 0 && d > 2;
       if (isca) this.isca = { m: t, t: 5 }, this.stop();
-      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada", isca, exec: s.exec ? id : undefined };
+      const o: HitOpts = { skill: true, tint: s.color, dot: s.dot ? [skillDot(s, n), s.dur!] : undefined, stun: s.stun, slow: s.slow, weak: id === "quebra" ? [s.dur!, v] : undefined, push: s.push, heal: id === "graca" ? v : undefined, dull: id === "peso-culpa" ? [s.dur!, v] : undefined, act, abre: s.abre, final: s.final, punhal: id === "punhalada", isca, exec: s.exec ? id : undefined, largo: largo(s) };
       if (gasto && o.dot) o.dot[0] *= gasto.brecha!;
       for (let i = 0; i < (s.hits ?? 1); i++) this.pendingHit.push({ mob: t, t: (s.kind === "rush" ? me.dur : fly) + i * 0.2, power: pw, ...o });
       // escudo arremessado: salta pro mais perto de quem já está na luta
@@ -1277,9 +1279,10 @@ export class TileWorld {
       tiles.push([me.x, me.z]);
       this.buffs = this.buffs.filter((b) => b.id !== id);
       this.apoia(id, v, s.dur!);
+      if (IGUAL_PRA_TODOS.has(id)) this.apoios.recebe(monta(id, v, s.dur!, "")); // quem usa entra na mesma conta de quem recebe
       const guarda = id === "anjo" ? this.quemCura() : null;
       if (guarda) guarda.recebe({ id, de: this.ch.d.name, t: s.dur!, max: s.dur!, da: { vida: 0 } }), this.events.push({ k: "apoio", id, em: guarda.id }), guarda.anjo(v / 100);
-      else this.buffs.push({ id, name: s.name, t: s.dur! + (s.hot ? 0.05 : 0), max: s.dur!, v, tick: s.hot && 1, pw: s.power ? pw : undefined, pool: id === "manto" || id === "veu" ? Math.round((this.ch.stats.hpMax * v) / 100) : undefined });
+      else if (!IGUAL_PRA_TODOS.has(id)) this.buffs.push({ id, name: s.name, t: s.dur! + (s.hot ? 0.05 : 0), max: s.dur!, v, tick: s.hot && 1, pw: s.power ? pw : undefined, pool: id === "manto" || id === "veu" ? Math.round((this.ch.stats.hpMax * v) / 100) : undefined });
       if (id === "lavar") this.lava(v);
       if (id === "redemoinho" || id === "rajada" || id === "brasa") this.pulsoT = id === "brasa" ? 0.4 : 0.2;
       if (id === "compasso") this.passos4 = 0;
@@ -1593,8 +1596,17 @@ export class TileWorld {
     this.walkTo(c.x, c.z, 1, () => this.events.push({ k: "open", id: c.id }));
     if (!this.me.path.length) this.arrive();
   }
+  // o braço do saque: tudo que é seu, está à vista e a até 5 passos entra na mesma sacola (REGRAS.md, "No chão")
+  alcanca(c: Corpse) { return cheb(c.x, c.z, this.me.x, this.me.z) <= SAQUE_R && (cheb(c.x, c.z, this.me.x, this.me.z) <= 1 || this.sees(this.me.x, this.me.z, c.x, c.z)); }
+  porPerto(): Corpse[] { return this.corpses.filter((c) => { const s = parteDe(c, this.eu); return !!s && (s.gold > 0 || s.items.length > 0) && this.alcanca(c); }).sort((a, b) => cheb(a.x, a.z, this.me.x, this.me.z) - cheb(b.x, b.z, this.me.x, this.me.z)); }
+  // tudo de uma vez: o ouro, e os itens do mais raro pro mais comum, que é o que importa se a mochila encher
+  takeTodos() {
+    const l = this.porPerto(), raro = Object.keys(GRADE_NAME), nota = (i: ItemInstance) => raro.indexOf(i.grade ?? "comum");
+    for (const c of l) this.take(c, "gold");
+    for (const [c, it] of l.flatMap((c) => parteDe(c, this.eu)!.items.map((it) => [c, it] as const)).sort((a, b) => nota(b[1]) - nota(a[1]))) this.take(c, it.uid);
+  }
   take(c: Corpse, uid: string | "gold" | "all") {
-    if (cheb(c.x, c.z, this.me.x, this.me.z) > 1) return void this.events.push({ k: "warn", text: "Chegue mais perto." });
+    if (!this.alcanca(c)) return void this.events.push({ k: "warn", text: "Chegue mais perto." });
     const s = parteDe(c, this.eu);
     if (!s) return;
     if ((uid === "gold" || uid === "all") && s.gold) {
@@ -1624,12 +1636,9 @@ export class TileWorld {
   }
   // G: pega tudo que está por perto; se não há o que pegar, tira o couro
   takeNear() {
-    const perto = (c: Corpse) => cheb(c.x, c.z, this.me.x, this.me.z) <= 1;
-    if (!this.corpses.some((c) => perto(c) && (c.gold || c.items.length))) {
-      const c = this.corpses.find((c) => perto(c) && this.daCouro(c));
-      if (c && !this.chan) return this.coleta(c.couro!);
-    }
-    for (const c of this.corpses) if (cheb(c.x, c.z, this.me.x, this.me.z) <= 1 && (c.gold || c.items.length)) this.take(c, "all");
+    if (this.porPerto().length) return this.takeTodos();
+    const c = this.corpses.find((c) => cheb(c.x, c.z, this.me.x, this.me.z) <= 1 && this.daCouro(c));
+    if (c && !this.chan) this.coleta(c.couro!);
   }
 
   // ------------------------------------------------------------------ monstros
@@ -2266,6 +2275,8 @@ export class TileWorld {
       if ((h.t -= dt) > 0) continue;
       this.pendingHit.splice(this.pendingHit.indexOf(h), 1);
       this.hitMob(h.mob, h.power, h);
+      // golpe largo: quem está colado no alvo (e já está na briga, ou é do bando dele) leva uma parte
+      if (h.largo) for (const m of this.alvos.filter((q) => q !== h.mob && !q.gente && q.sim.state !== "dead" && !q.sim.hide && cheb(q.x, q.z, h.mob.x, h.mob.z) <= 1 && cheb(q.x, q.z, this.me.x, this.me.z) <= 2 && (q.angry || q.group === h.mob.group)).slice(0, LARGO_MAX)) this.hitMob(m, h.power * h.largo, { area: true, skill: true, tint: h.tint });
     }
     for (const b of [...this.esferas]) {
       if ((b.t -= dt) > 0) continue;

@@ -238,9 +238,10 @@ export class Espelho extends TileWorld {
   override apeia() { if (this.montado) this.fio.quer({ k: "apeia" }); }
   override larga() {} // quem põe no chão é o servidor
   override take(c: Corpse, uid: string | "gold" | "all") {
-    if (cheb(c.x, c.z, this.me.x, this.me.z) > 1) return void this.events.push({ k: "warn", text: "Chegue mais perto." });
+    if (!this.alcanca(c)) return void this.events.push({ k: "warn", text: "Chegue mais perto." });
     this.fio.quer({ k: "pega", c: c.id, q: uid });
   }
+  override takeTodos() { this.fio.quer({ k: "pega", c: 0, q: "all" }); }
   override colheAqui(p: Ponto) { const c = this.corpses.find((q) => q.couro === p); this.stop(), this.fio.quer({ k: "colhe", p: c ? c.id : p.id, corpo: !!c }); }
   override respawn() { this.fio.quer({ k: "acorda" }); }
   override reviver() { this.fio.quer({ k: "levanta" }); return true; }

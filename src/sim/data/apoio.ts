@@ -7,6 +7,15 @@ export interface Apoio { da: Partial<Record<TipoApoio, number>>; limpa?: true }
 export const APOIO_LONGE = 10; // quadrados até onde chega
 export const CURA_LONGE = 8; // idem, pra cura num amigo
 export const APOIO: Record<string, Apoio> = {
+  // o de cada classe no nível 8 (DE_GRUPO em skills.ts): vale igual pra quem usa e pra quem recebe
+  "linha-frente": { da: { defesa: 1 } },
+  "pao-repartido": { da: { vidamax: 1 } },
+  "faro": { da: { critico: 1 } },
+  "batuque": { da: { velocidade: 1 } },
+  "runa-partilhada": { da: { dano: 1 } },
+  "prece-manha": { da: { vida: 1 } },
+  "cantiga-estrada": { da: { mana: 1 } },
+  "sinal": { da: { critdano: 1 } },
   // Guerreiro: o empurrão curto
   grito: { da: { dano: 1 } },
   muralha: { da: { defesa: 0.3 } },

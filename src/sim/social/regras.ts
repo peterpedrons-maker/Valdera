@@ -2,8 +2,8 @@ import type { ClassId } from "../types";
 import type { Brasao, Cargo, Papel, Saque } from "./tipos";
 
 // OS NÚMEROS DO SOCIAL. A tabela explicada está em SOCIAL.md.
-export const GRUPO_MAX = 5, CONVITE_S = 30, SORTEIO_S = 20, ANUNCIO_S = 1800, LONGE_TROCA = 6, LONGE_XP = 45, LONGE_LOCAL = 26;
-export const TROCA_VAGAS = 12, TROCA_PAUSA = 2, BANCA_VAGAS = 12, BANCA_TAXA = 500, BANCA_IMPOSTO = 0.05;
+export const GRUPO_MAX = 6, CONVITE_S = 30, SORTEIO_S = 20, ANUNCIO_S = 1800, LONGE_TROCA = 6, LONGE_XP = 45, LONGE_LOCAL = 26;
+export const TROCA_VAGAS = 12, TROCA_PAUSA = 2, BANCA_VAGAS = 12, BANCA_TAXA = 0, BANCA_IMPOSTO = 0.03; // abrir é de graça: a barraca rende mais que o leilão, sempre: ela prende a pessoa ali, o leilão vende sozinho
 export const GUILDA_NV = 10, GUILDA_OURO = 2500, GUILDA_NV_MAX = 10, DOA_MAX = 50, AMIGOS_MAX = 100, IGNORA_MAX = 100;
 
 export const PAPEL: Record<Papel, string> = { tanque: "Tanque", suporte: "Suporte", atacante: "Atacante" };
@@ -14,8 +14,9 @@ export const SAQUE: Record<Saque, [string, string]> = {
   livre: ["Livre", "Quem chegar primeiro pega."],
 };
 // quanto do XP do monstro vai pra CADA um. Junto rende mais no total (1 · 1,3 · 1,56 · 1,8 · 2) e muito mais por hora
-export const PARTE = [1, 0.65, 0.52, 0.45, 0.4];
-export const parteXp = (n: number) => PARTE[Math.max(1, Math.min(GRUPO_MAX, n)) - 1];
+export const PARTE = [1, 0.65, 0.52, 0.45, 0.4, 0.37];
+export const BONUS_GRUPO = 0.01; // e mais 1% pra cada um, por pessoa no grupo
+export const parteXp = (n: number) => { const k = Math.max(1, Math.min(GRUPO_MAX, n)); return PARTE[k - 1] * (k > 1 ? 1 + BONUS_GRUPO * k : 1); };
 // quem está muito abaixo do monstro ou do grupo não sobe carregado
 export const participa = (nv: number, nvBicho: number) => nvBicho - nv <= 12;
 
@@ -41,6 +42,8 @@ export const limpa = (s: string, n: number) => String(s ?? "").replace(/[\u0000-
 export const mesmo = (a: string, b: string) => a.localeCompare(b, "pt", { sensitivity: "base" }) === 0;
 
 // ------------------------------------------------------------------ leilão
-export const LEILAO = { taxa: 0.01, taxaMin: 5, imposto: 0.05, porPessoa: 30, total: 1500, horas: [12, 24, 48], preco: 2e9 };
+export const LEILAO = { taxa: 0.02, taxaMin: 10, imposto: 0.12, porPessoa: 30, total: 1500, horas: [12, 24, 48], preco: 2e9 };
 export const taxaLeilao = (preco: number, qtd: number) => Math.max(LEILAO.taxaMin, Math.ceil(preco * qtd * LEILAO.taxa)); // pra anunciar; não volta
 export const liquido = (total: number) => Math.max(1, Math.round(total * (1 - LEILAO.imposto)));
+// quanto a pessoa receberia pela mesma venda na barraca dela
+export const naBarraca = (total: number) => Math.max(1, Math.round(total * (1 - BANCA_IMPOSTO)));

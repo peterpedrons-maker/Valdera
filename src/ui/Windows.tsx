@@ -293,7 +293,7 @@ export const Help = ({ touch, close }: { touch: boolean; close: () => void }) =>
 
 // ------------------------------------------------------------------ saque, conversa e loja
 export function Loot({ game, hud, start }: P & { start: Start }) {
-  const c = hud.corpse!;
+  const c = hud.corpse!, vagas = Math.max(0, Math.ceil(Math.max(6, c.items.length + (c.gold > 0 ? 1 : 0)) / 6) * 6 - c.items.length - (c.gold > 0 ? 1 : 0));
   return (
     <>
       <div className="grid">
@@ -304,8 +304,10 @@ export function Loot({ game, hud, start }: P & { start: Start }) {
           </button>
         )}
         {c.items.map((it) => <Slot key={it.uid} it={it} onDown={start(it, "loot")} onUse={() => game.take(it.uid)} tipNode={itemTip({ game, hud }, it, "loot")} />)}
+        {Array.from({ length: vagas }, (_, i) => <div key={"v" + i} className="slot" />)}
       </div>
       <Btn main onClick={() => game.take("all")}>Pegar tudo</Btn>
+      <p className="dim">{game.toque ? "Ou toque no que quiser." : "Ou clique no que quiser. A tecla G pega tudo sem abrir."}</p>
     </>
   );
 }
@@ -419,8 +421,8 @@ export function ItemCard({ game, hud, sel, close, place }: P & { sel: Drag; clos
   const up = sel.y > innerHeight * 0.5, worn = from !== "bag" && from !== "loot" && from !== "cofre", store = hud.talk?.service === "armazem";
   return (
     <div className="veil" onPointerDown={close}>
-      <div className="card fine" style={{ left: Math.max(8, Math.min(sel.x - 130, innerWidth - 276)), ...(up ? { bottom: innerHeight - sel.y + 16 } : { top: sel.y + 16 }) }} onPointerDown={(e) => e.stopPropagation()}>
-        <ItemInfo game={game} hud={hud} it={it} from={from} />
+      <div className="card fine" style={{ left: Math.max(8, Math.min(sel.x - 130, innerWidth - 276)), ...(up ? { bottom: innerHeight - sel.y + 16, maxHeight: sel.y - 24 } : { top: sel.y + 16, maxHeight: innerHeight - sel.y - 24 }) }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="card-corpo"><ItemInfo game={game} hud={hud} it={it} from={from} /></div>
         <div className="row">
           {from === "loot" && <Btn main onClick={act(() => game.take(it.uid))}>Pegar</Btn>}
           {from === "cofre" && <Btn main onClick={act(() => game.withdraw(it.uid))}>Tirar</Btn>}

@@ -1,4 +1,4 @@
-// Curva de XP dura (oldschool): 1→10 leva por volta de 1 hora de caça.
+// Curva de XP oldschool: o começo anda (1→10 em menos de 1 hora de caça), e a dureza fica pro fim.
 
 // O jogo está completo até aqui. O resto (mapas, habilidades e equipamentos do 60 ao 100) entra por levas, e só então isto sobe.
 export const MAX_LEVEL = 50;
@@ -7,10 +7,19 @@ export const MAX_LEVEL = 50;
 export const killsFor = (n: number) => 8 + 0.35 * n * n + 6 * Math.pow(1.09, n);
 // do 6 em diante aperta cada vez mais, no passo dos MMOs antigos: 10% a mais por nível (o dobro no 15, 3,5 vezes no 30, 5,4 no 49)
 export const dureza = (n: number) => 1 + 0.1 * Math.max(0, n - 5);
+// folga do começo: até o 6 pede 42% do que a conta acima diria, e a folga vai acabando até o 40; dali em diante aperta mais 1,5% por nível
+export const folga = (n: number) => (0.42 + 0.58 * Math.pow(Math.max(0, Math.min(1, (n - 6) / 34)), 1.2)) * (1 + 0.015 * Math.max(0, n - 40));
 // XP pra sair do nível n e ir pro n+1
 export function xpToNext(n: number): number {
   if (n >= MAX_LEVEL) return Infinity;
-  return Math.round(killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n));
+  return Math.round(killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n) * folga(n));
+}
+// a curva muda de tempos em tempos: quem está no meio do nível fica com a mesma parte da barra. `curva` no personagem diz em qual ele está
+export const CURVA = 2;
+export function acertaCurva(d: { level: number; xp: number; curva?: number }) {
+  if (d.curva === CURVA) return;
+  if (d.level < MAX_LEVEL) d.xp = Math.min(xpToNext(d.level) - 1, Math.round((d.xp * xpToNext(d.level)) / Math.round(killsFor(d.level) * (8 + d.level * 9 + d.level * d.level * 0.8) * dureza(d.level))));
+  d.curva = CURVA;
 }
 
 // A XP de cada monstro é fixa (tipo e nível dele): não muda com o nível de quem bate. O que afasta do monstro fraco é a curva acima, que cresce muito mais rápido que ela.

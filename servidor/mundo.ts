@@ -8,7 +8,7 @@ import { BONECOS_MAX, NOME, VEL_MAX, VISTA, fichaVista, type Boneco, type DoServ
 import type { LinhaRank, Ranking } from "../src/sim/rede/protocolo";
 import { Central } from "../src/sim/social/central";
 import { PAPEL_DE, nivelGuilda } from "../src/sim/social/regras";
-import { xpToNext } from "../src/sim/progression";
+import { acertaCurva, xpToNext } from "../src/sim/progression";
 import type { Ficha, Pedido } from "../src/sim/social/tipos";
 import type { ClassId } from "../src/sim/types";
 import { fazAcao, type Resposta } from "../src/sim/acoes";
@@ -38,7 +38,7 @@ export class Mundo {
   L: Luta | null = null;
   private rng = new Rng(randomBytes(4).readUInt32LE()); // dado de verdade: com o relógio dava pra adivinhar a hora boa de refinar
   cerca: Cerca;
-  private fechando = false;
+  fechando = false;
   constructor(private b: Banco, private ensaio: boolean, dado?: () => number, private chao?: Chao) {
     this.C = new Central((para, a) => {
       const d = this.dentro.get(para); if (!d) return;
@@ -50,6 +50,7 @@ export class Mundo {
     this.C.leiloeiro = (id) => { const w = this.L?.jog.get(id)?.W.me; return !this.L || (!!w && !w.dead && this.chao!.gente.some(([k, x, z, , anda]) => PEOPLE[k]?.service === "leilao" && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 8 + (anda ?? 0))); };
     this.cerca = new Cerca(b, (t, certeza) => { const texto = `${certeza ? "Trapaça" : "Suspeita"}: ${t}`; this.alerta(texto), this.proDono(texto); });
     const g = b.social(); if (g) this.C.abre(g);
+    const vivos = b.vivos(); for (const id of [...this.C.contas.keys()]) if (!vivos.has(id)) this.C.esquece(id); // apagados de antes, que ficaram presos ao nome
     if (!ensaio) {
       if (!chao) throw new Error("Falta o chão (servidor/chao.gz).");
       const L = (this.L = new Luta(chao));
@@ -101,7 +102,8 @@ export class Mundo {
     if (q.nome.toLowerCase() !== nome.trim().toLowerCase()) return "Escreva o nome dele pra confirmar.";
     if (this.C.contas.get(id)?.guilda) return "Ele ainda está numa guilda. Saia dela antes.";
     if (this.C.temNoLeilao(id)) return "Ele tem coisa no leilão. Tire tudo com o leiloeiro antes.";
-    return this.b.apagaBoneco(id, conta) ? null : "Não deu pra apagar.";
+    if (!this.b.apagaBoneco(id, conta)) return "Não deu pra apagar.";
+    return this.C.esquece(id), null;
   }
   // ------------------------------------------------------------------ entrar e sair
   entra(conta: string, id: string, linha: Linha): string | null {
@@ -114,6 +116,7 @@ export class Mundo {
     const e: Dentro = { id, conta, linha, ch, rev: q.rev, sujo: false, f, lado: 0, anda: false, golpe: 0, montaria: null, ult: 0, saldo: 0, ve: new Map(), visao: -1, foi: "" };
     this.dentro.set(id, e);
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
+    if (this.reabre > Date.now()) linha.manda({ t: "reinicio", em: (this.reabre - Date.now()) / 1000 });
     this.C.entra(f, { d, uid: () => ch.uid() }), (e.f = this.C.contas.get(id)!.f);
     if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); (J.W.sorteia = (it) => this.C.sorteia(id, it)), (J.W.sorteiaEntre = (l, it) => this.C.sorteiaEntre(l, it)), (J.W.livre = () => this.C.saqueDe(id) === "livre"); this.situa(e); }
     if (this.b.donos().has(conta)) { const l = this.b.alertas(true); if (l.length) this.diz(e, `${l.length === 1 ? "Há um aviso novo" : `Há ${l.length} avisos novos`} da cerca. O último: ${frase(l[0])} Escreva /avisos pra ver.`); }
@@ -130,7 +133,7 @@ export class Mundo {
     this.b.junto(() => (this.b.salva(id, e.rev, e.ch.d), this.b.salvaSocial(this.C.guarda()))), (this.socialSalvo = this.C.versao);
   }
   // item de modelo que não existe mais sai da mochila, como no jogo
-  private arruma(d: CharacterData) { const vale = (t: string) => { try { tpl(t); return true; } catch { return false; } }; d.inv = d.inv.filter((q) => vale(q.item.tpl)); for (const [k, it] of Object.entries(d.equip)) if (!vale(it.tpl)) delete d.equip[k as "head"]; for (const it of [...d.inv.map((q) => q.item), ...Object.values(d.equip), ...(d.cofre?.inv ?? []).map((q) => q.item)]) if (it && vale(it.tpl)) completa(it); migraFerr(d); return d; }
+  private arruma(d: CharacterData) { acertaCurva(d); const vale = (t: string) => { try { tpl(t); return true; } catch { return false; } }; d.inv = d.inv.filter((q) => vale(q.item.tpl)); for (const [k, it] of Object.entries(d.equip)) if (!vale(it.tpl)) delete d.equip[k as "head"]; for (const it of [...d.inv.map((q) => q.item), ...Object.values(d.equip), ...(d.cofre?.inv ?? []).map((q) => q.item)]) if (it && vale(it.tpl)) completa(it); migraFerr(d); return d; }
 
   // ------------------------------------------------------------------ andar
   ando(id: string, m: { mapa: string; x: number; z: number; lado: number; anda: boolean; golpe: number; montaria: string | null; lugar: string; cidade: boolean; hp: number; mp: number }, agora = Date.now()) {
@@ -266,5 +269,10 @@ export class Mundo {
   // recado do servidor pra todo mundo que está jogando
   avisa(texto: string) { for (const e of this.dentro.values()) e.linha.manda({ t: "aviso", a: { t: "texto", canal: "sistema", texto, grande: true } }); }
   // guarda todo mundo e fecha. Não manda ninguém embora: a ligação cai, e o jogo de cada um volta sozinho quando o servidor reabrir
+  // saída segura antes de desligar: decide os dados, tira cada um do mundo (troca e barraca devolvem tudo) e grava. Daí em diante ninguém entra (porta.ts)
+  recolhe() { if (this.fechando) return; this.fechando = true; this.C.encerra(); for (const e of [...this.dentro.values()]) try { this.sai(e.id); } catch (x) { console.error("recolhe", x); } this.salva(); }
+  // quanto falta pra fechar, em segundos: aparece contando na tela de todos, e de quem entrar no meio
+  private reabre = 0;
+  reinicia(s: number) { this.reabre = Date.now() + s * 1000; for (const e of this.dentro.values()) e.linha.manda({ t: "reinicio", em: s }); }
   fecha() { this.fechando = true; for (const e of [...this.dentro.values()]) this.sai(e.id); }
 }

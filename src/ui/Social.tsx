@@ -5,7 +5,7 @@ import { trajeDe } from "@/game/aparencia";
 import { Ritmo } from "@/game/doll";
 import { MASMORRAS } from "@/sim/data/bestiario";
 import {
-  BANCA_IMPOSTO, BANCA_TAXA, BANCA_VAGAS, CAMPOS, CARGO, CARGOS, CORES, COR_NOME, DOA_MAX, FORMAS, GRUPO_MAX, GUILDA_NV, GUILDA_OURO, PAPEL, SAQUE, SIMBOLOS, TROCA_VAGAS,
+  BANCA_IMPOSTO, BANCA_TAXA, BANCA_VAGAS, CAMPOS, LEILAO, CARGO, CARGOS, CORES, COR_NOME, DOA_MAX, FORMAS, GRUPO_MAX, GUILDA_NV, GUILDA_OURO, PAPEL, SAQUE, SIMBOLOS, TROCA_VAGAS,
   acima, bonusGuilda, parteXp, pode,
 } from "@/sim/social/regras";
 import type { Brasao as B, Cargo, Ficha, Lado, Papel, Saque } from "@/sim/social/tipos";
@@ -166,7 +166,7 @@ function GrupoAba({ game, hud }: P) {
             <label>Saque <select value={g.saque} disabled={!lidero} onChange={(e) => game.pedeSocial({ t: "grupo.saque", saque: e.target.value as Saque })}>{(Object.keys(SAQUE) as Saque[]).map((s) => <option key={s} value={s}>{SAQUE[s][0]}</option>)}</select></label>
             <Btn small onClick={() => game.pedeSocial({ t: "grupo.sai" })}>Sair do grupo</Btn>
           </div>
-          <p className="dim">{SAQUE[g.saque][1]} Com {g.membros.length}, cada um leva {Math.round(parteXp(g.membros.length) * 100)}% da experiência, e o grupo rende {Math.round(parteXp(g.membros.length) * g.membros.length * 100)}%.</p>
+          <p className="dim">{SAQUE[g.saque][1]} Com {g.membros.length}, cada um leva {Math.round(parteXp(g.membros.length) * 100)}% da experiência (já com o bônus de {g.membros.length}% por andar junto), e o grupo rende {Math.round(parteXp(g.membros.length) * g.membros.length * 100)}%.</p>
         </>
       )}
     </section>
@@ -431,9 +431,10 @@ export function MinhaBarraca({ game, hud, m, setM, close }: P & { m: Monta; setM
             <input className="preco" inputMode="numeric" aria-label={`Preço de ${nomeItem(q.item)}`} value={q.preco ? mil(q.preco) : ""} placeholder="preço" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setM({ ...m, itens: m.itens.map((k, j) => (j === i ? { ...k, preco: Math.min(2e9, +e.target.value.replace(/\D/g, "") || 0) } : k)) })} />
             <Btn small onClick={() => setM({ ...m, itens: m.itens.filter((_, j) => j !== i) })}>Tirar</Btn></li>
         ))}
-        {m.itens.length < BANCA_VAGAS && <li className="solte">Arraste da mochila pra cá</li>}
+        {m.itens.length < BANCA_VAGAS && <li className="solte">Toque no que quer vender, ou arraste da mochila pra cá</li>}
       </ul>
-      <p className="dim">Abrir custa {BANCA_TAXA} de ouro, e a cidade fica com {Math.round(BANCA_IMPOSTO * 100)}% de cada venda. Só na cidade.</p>
+      {(() => { const poe = game.ch.d.inv.map((e) => e.item).filter((k) => !m.itens.some((q) => q.item.uid === k.uid)); return m.itens.length < BANCA_VAGAS && poe.length > 0 && <><h5 className="da-mochila">Da mochila</h5><div className="grid picker">{poe.map((k) => <Slot key={k.uid} it={k} onDown={() => (sfx.click(), setM({ ...m, itens: [...m.itens, { item: k, preco: 0 }] }))} tipNode={() => <ItemInfo game={game} hud={hud} it={k} from="obra" />} />)}</div></>; })()}
+      <p className="dim">Abrir é de graça, e a cidade fica com só {Math.round(BANCA_IMPOSTO * 100)}% de cada venda. O leilão cobra {Math.round((LEILAO.imposto + LEILAO.taxa) * 100)}%, mas vende sem você. Só na cidade.</p>
       <Btn main disabled={!m.itens.length || m.itens.some((q) => !q.preco) || hud.gold < BANCA_TAXA} onClick={() => (game.pedeSocial({ t: "barraca.abre", nome: m.nome, itens: m.itens.map((q) => ({ uid: q.item.uid, preco: q.preco })) }), setM({ nome: m.nome, itens: [] }))}>Abrir a barraca</Btn>
     </Win>
   );

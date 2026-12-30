@@ -49,6 +49,7 @@ export interface Skill {
   unit?: "s"; // `val` em segundos, não em %
   abre?: number; // Ladino: brechas que o golpe abre (sem ele, 1)
   final?: boolean; // Ladino: golpe final, gasta todas as brechas do alvo; `power` e `dot` são por brecha
+  so?: boolean; // de um alvo só, por escolha: não pega quem está colado
   exec?: number; // só em alvo com menos que esta parte da vida
   fixed?: boolean; // não tem níveis
   color: string;
@@ -72,7 +73,12 @@ export const valTxt = (s: Skill, n: number, short = false) => {
   const v = skillVal(s, n);
   return s.unit !== "s" ? pct(v) + "%" : (Math.round(v * 100) / 100).toLocaleString("pt-BR") + (short ? " s" : v < 2 ? " segundo" : " segundos");
 };
-export const describe = (s: Skill, n: number) => s.desc.replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
+// Golpe largo: habilidade de encostar pega também quem está colado no alvo, com uma parte da força. Quanto, é da classe: o Guerreiro abre caminho, o Ladino é de
+// um alvo só. Execução e golpe de precisão (`so`) não respingam nunca.
+export const LARGO: Partial<Record<ClassId, number>> = { guerreiro: 0.6, barbaro: 0.8, paladino: 0.5, ladino: 0.45 };
+export const LARGO_MAX = 3;
+export const largo = (s: Skill) => (!s.so && !s.exec && !s.soon && !!s.power && (s.kind === "melee" || s.kind === "rush") ? LARGO[s.cls!] ?? 0 : 0);
+export const describe = (s: Skill, n: number) => (s.desc + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];
@@ -124,7 +130,19 @@ const G = "guerreiro" as const, P = "paladino" as const;
 const later = (id: string, name: string, group: SkillGroup, lv: number, desc: string, altLv?: number, cls: ClassId = G): Skill => ({ id, name, cls, group, lv, altLv, kind: group === "passiva" ? "passive" : "melee", mp: 0, cd: 0, color: "#c8b48a", desc, soon: true });
 const laterP = (id: string, name: string, group: SkillGroup, lv: number, desc: string, altLv?: number) => later(id, name, group, lv, desc, altLv, P);
 
-export const SKILLS: Skill[] = [
+// ---- o reforço de grupo de cada classe: chega no 8, dura 3 minutos e vale pra quem está em volta. Cada uma dá uma coisa diferente, pra valer a pena juntar (apoio.ts, DE_GRUPO)
+export const DE_GRUPO: Skill[] = [
+  { id: "linha-frente", name: "Linha de Frente", cls: "guerreiro", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [4, 8], valName: "Dano a menos", color: "#8fb4e8", desc: "Finca o ferro e fecha a linha: por 3 minutos, você e o grupo recebem {v} menos dano." },
+  { id: "pao-repartido", name: "Pão Repartido", cls: "paladino", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [5, 10], valName: "Vida máxima a mais", color: "#ffd9a0", desc: "O que é de um é de todos: por 3 minutos, você e o grupo têm {v} a mais de vida máxima." },
+  { id: "faro", name: "Faro da Matilha", cls: "cacador", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [3, 6], valName: "Chance de crítico", color: "#b8d870", desc: "Um joelho no chão, e você sabe por onde ele passou: por 3 minutos, você e o grupo têm {v} a mais de chance de crítico." },
+  { id: "batuque", name: "Batuque de Caça", cls: "barbaro", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [3, 6], valName: "Pressa", color: "#ff9a4a", desc: "Três pancadas no chão, e o coração acompanha: por 3 minutos, os golpes e as recargas de vocês correm {v} mais." },
+  { id: "runa-partilhada", name: "Runa Partilhada", cls: "mago", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [3, 6], valName: "Dano a mais", color: "#a890ff", desc: "Uma runa só, repartida entre todos: por 3 minutos, você e o grupo causam {v} a mais de dano." },
+  { id: "prece-manha", name: "Prece da Manhã", cls: "clerigo", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [36, 72], valName: "Vida ao longo do tempo", color: "#fff0c0", desc: "Baixa a cabeça e pede por todos: você e o grupo recuperam {v} da vida, aos poucos, ao longo de 3 minutos." },
+  { id: "cantiga-estrada", name: "Cantiga de Estrada", cls: "bardo", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [20, 40], valName: "Mana mais rápida", color: "#ffb8d8", desc: "Passo a passo a estrada encurta: por 3 minutos, a mana de vocês volta {v} mais rápido. Não ocupa o lugar das canções." },
+  { id: "sinal", name: "Sinal Combinado", cls: "ladino", group: "basica", lv: 8, kind: "buff", mp: 16, cd: 10, dur: 180, val: [8, 16], valName: "Dano crítico a mais", color: "#c8a8ff", desc: "Dois dedos, um aceno, e todo mundo entendeu onde bater: por 3 minutos, você e o grupo têm {v} a mais de dano crítico." },
+];
+
+export const SKILLS: Skill[] = [...DE_GRUPO, 
   // ---------------------------------------------------------------- Guerreiro: básicas
   { id: "brutal", name: "Golpe Brutal", cls: G, group: "basica", lv: 1, kind: "melee", mp: 10, cd: 4, power: 2.2, range: 1, color: "#ffb060", desc: "Um golpe com todo o peso da arma: {p} de dano no alvo." },
   { id: "giro", name: "Giro de Aço", cls: G, group: "basica", lv: 1, kind: "ring", mp: 16, cd: 6, power: 1.3, color: "#9fe0ff", desc: "Gira a arma e causa {p} de dano nos 8 quadrados em volta." },
@@ -141,7 +159,7 @@ export const SKILLS: Skill[] = [
   { id: "triplo", name: "Golpe Triplo", cls: G, group: "lamina", lv: 5, altLv: 15, kind: "melee", mp: 14, cd: 6, power: 0.87, hits: 3, range: 1, color: "#ffd0a0", desc: "Três cortes rápidos no alvo, cada um com {p} de dano." },
   { id: "fio", name: "Fio da Lâmina", cls: G, group: "lamina", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [8, 16], valName: "Dano a mais", dur: 180, color: "#8fd0ff", desc: "Você causa {v} a mais de dano por 3 minutos." },
   { id: "linha", name: "Corte em Linha", cls: G, group: "lamina", lv: 20, altLv: 30, kind: "line", mp: 18, cd: 8, power: 1.7, range: 5, color: "#b8f0ff", desc: "Uma onda de corte: {p} de dano em 5 quadrados em linha reta." },
-  { id: "sangria", name: "Sangria", cls: G, group: "lamina", lv: 30, altLv: 40, kind: "melee", mp: 16, cd: 12, power: 1, range: 1, dot: 1.5, dur: 5, color: "#e0403a", desc: "Um corte fundo: {p} de dano, e o alvo sangra mais {d} em 5 segundos." },
+  { id: "sangria", so: true, name: "Sangria", cls: G, group: "lamina", lv: 30, altLv: 40, kind: "melee", mp: 16, cd: 12, power: 1, range: 1, dot: 1.5, dur: 5, color: "#e0403a", desc: "Um corte fundo: {p} de dano, e o alvo sangra mais {d} em 5 segundos." },
   { cls: G, group: "lamina", lv: 50, altLv: 60, id: "redemoinho", name: "Redemoinho de Aço", kind: "buff", mp: 30, cd: 24, dur: 4, power: 0.65, color: "#b8e0f0", desc: "Gira por 4 segundos, andando: {p} de dano duas vezes por segundo em tudo que estiver em volta. Usar outro ataque interrompe." },
   { cls: G, group: "lamina", lv: 50, id: "sede", name: "Sede de Sangue", kind: "buff", mp: 24, cd: 45, dur: 15, val: [15, 30], valName: "Velocidade a mais", color: "#e0405a", desc: "Por 15 segundos, você bate {v} mais rápido e 6% do dano que causa vira vida." },
   later("salto-cortante", "Salto Cortante", "lamina", 70, "Salta sobre o alvo e acerta uma área de 3 × 3."),

@@ -367,7 +367,8 @@ Classe e Aparência), nome e "Entrar no mundo" embaixo. Na aba Aparência a câm
 - **Botão de agir**: aparece sozinho quando há morador, sacolinha, couro, pedra ou recurso ao alcance. Com mais de um, abre a lista.
 - **O resto fica recolhido**: menu e tela cheia num botão, mochila e conversa ao lado; três últimas falas e só a primeira missão na tela.
 - **Janela aberta é a tela**: direcional e botões somem até fechar. Dois dedos no mapa aproximam a câmera.
-- Botão nunca menor que 40 px. Todo canto respeita o recorte da tela (`safe-area-inset`).
+- **Toda janela cabe**: `tools/audita-celular.js`, colado na página, abre um relatório do que ficou fora da tela, coberto ou pequeno na janela de cima. Rode em 360 × 600 e 740 × 340 ao mexer em janela. A ficha do item é uma folha no pé da tela, com os botões presos; Ofícios mostra a lista **ou** a receita.
+- Botão nunca menor que 38 px. Todo canto respeita o recorte da tela (`safe-area-inset`).
 
 ### Várias coisas no mesmo lugar
 - Clicou onde há mais de uma coisa (sacolinhas, corpo pra esfolar, morador, jogador): abre **"O que você quer?"** ao lado do clique. Inimigo vivo vem sempre primeiro, sem lista. Regra em `opcoes` e `abreLista` (`Game.ts`).

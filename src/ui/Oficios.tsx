@@ -125,6 +125,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
   const ch = game.ch, todas = useMemo(() => RECEITAS.filter((r) => r.em === em), [em]), fams = useMemo(() => [...(em === "forja" ? [FERR] : []), ...new Set(todas.map(familia))], [em, todas]);
   const minha = (r: Receita) => !r.cls || r.cls.includes(ch.d.cls), da = (f: string) => todas.filter((r) => familia(r) === f), feitas = (f: string) => da(f).filter((r) => minha(r) && oficioLv(ch, r.of) >= r.nivel && rende(ch, r) > 0).length;
   const [fam, setFam] = useState(() => fams.find((f) => f !== FERR && feitas(f)) ?? fams.find((f) => f !== FERR) ?? fams[0]);
+  const [ver, setVer] = useState(false); // no celular: a lista ou a ficha, uma de cada vez
   const [busca, setBusca] = useState(""), [soFaz, setSoFaz] = useState(false), [soMinha, setSoMinha] = useState(true), [n, setN] = useState(1), [abre, setAbre] = useState<string | null>(null);
   const [tier, setTier] = useState<string>(() => { const m = Math.max(...todas.map((r) => oficioLv(ch, r.of))); return [...GRAUS].reverse().find((g) => NIVEL_T[g] <= m)!; }), [linha0, setLinha] = useState(() => [...LINHAS].reverse().find((q) => q.nivel <= ch.d.level)?.id ?? LINHAS[0].id);
   const eq = fam !== FERR && da(fam).some(ehEquip), temTier = !eq && fam !== FERR && new Set(da(fam).map(tierDe)).size > 1 && da(fam).length > 4, b = semAcento(busca.trim());
@@ -134,7 +135,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
   const of = id.startsWith("ferr-") ? (id.slice(5) as OficioId) : null, r = of ? null : todas.find((q) => q.id === id) ?? null;
   const [feito, setFeito] = useState<{ t: string; k: number; cor?: string } | null>(null), [obra, setObra] = useState<{ q: number; s: number } | null>(null), presa = useFixa();
   useEffect(() => { if (!feito) return; const t = setTimeout(() => setFeito(null), 3500); return () => clearTimeout(t); }, [feito]);
-  const pega = (q: string) => (sfx.click(), setSel(q), setN(1), setFeito(null), setAbre(null));
+  const pega = (q: string) => (setVer(true), sfx.click(), setSel(q), setN(1), setFeito(null), setAbre(null));
   const max = r ? rende(ch, r) : 0, q = Math.max(1, Math.min(n, Math.max(1, max))), falta = r ? oficioLv(ch, r.of) < r.nivel : false;
   // o trabalho leva um instante: a barra corre e só então a peça sai. Trocou de receita ou fechou a janela, larga
   useEffect(() => setObra(null), [id]);
@@ -169,7 +170,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
     );
   };
   return (
-    <div className="oficina-j">
+    <div className={`oficina-j${ver ? " vendo" : ""}`}>
       <nav className="fams" aria-label="O que fazer">
         {fams.map((f) => {
           const l = f === FERR ? [] : da(f), q0 = l.find(minha) ?? l[0], c = f === FERR ? TODOS.filter((o) => { const k = proxFerr(ch, o); return k && !k.falta; }).length : feitas(f);
@@ -195,6 +196,7 @@ export function Bancada({ game, hud, em, longe }: P & { em: Oficina; longe?: boo
         </ul>
       </div>
       <article className="ficha">
+        <button className="volta-l" onClick={() => (sfx.click(), setVer(false))}>‹ Voltar pra lista</button>
         <div className="grau"><span>{OFICIOS[dono].nome} <b>{lvOf}</b></span><i><u style={{ transform: `scaleX(${noTopo ? 1 : oficioXp(ch, dono) / needOf})` }} /></i></div>
         {of && (p ? (
           <>

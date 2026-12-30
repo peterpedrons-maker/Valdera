@@ -30,6 +30,7 @@ export async function abre(o: Opcoes) {
     ws.handleUpgrade(r, soquete, cabeca, (s) => liga(s, lugar));
   });
   function liga(s: WebSocket & { vivo?: boolean }, lugar: string) {
+    if (m.fechando) return s.close(1012, "atualizando");
     todos.add(s), (s.vivo = true), porLugar.set(lugar, (porLugar.get(lugar) ?? 0) + 1);
     let conta: string | null = null, login = ""; quem.set(s, () => conta);
     let chave: string | null = null, boneco: string | null = null, ola = false, ocupado = false, erros = 0;
@@ -84,5 +85,6 @@ export async function abre(o: Opcoes) {
   await new Promise<void>((ok, no) => (http.once("error", no), http.listen(o.porta, o.host, ok)));
   const a = http.address(), porta = typeof a === "object" && a ? a.port : o.porta;
   let fechado = false;
-  return { porta, m, b, async fecha() { if (fechado) return; fechado = true; relogios.forEach(clearInterval), m.fecha(); for (const s of todos) s.terminate(); ws.close(); await new Promise<void>((ok) => http.close(() => ok())); b.fecha(); } };
+  // 1012 é "o serviço vai reiniciar": o jogo sabe que é atualização e fica tentando voltar
+  return { porta, m, b, recolhe() { m.recolhe(); for (const s of todos) s.close(1012, "atualizando"); }, async fecha() { if (fechado) return; fechado = true; relogios.forEach(clearInterval), m.fecha(); for (const s of todos) s.terminate(); ws.close(); await new Promise<void>((ok) => http.close(() => ok())); b.fecha(); } };
 }

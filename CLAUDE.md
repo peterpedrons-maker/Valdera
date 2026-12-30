@@ -35,9 +35,11 @@ jogo pra todo mundo com Windows.
 Vale sempre, mesmo que a mudança seja urgente e mesmo com a casa vazia (pedido dele, 29/12/2026).
 
 - **"Atualizar sozinho" fica desligado** no painel do PC dele. Publicar mudança de servidor não reinicia nada: só deixa a versão nova esperando. Quem troca é `atualiza`, e só depois do "pode".
-- **Pergunte dizendo** o que muda, quem está jogando agora e que são 1 minuto de aviso e uns 2 segundos fechado.
+- **Pergunte dizendo** o que muda, quem está jogando agora e que são 10 minutos de aviso e perto de 15 segundos fora (10 de saída segura e o resto abrindo).
 - **Mudou `VERSAO` no protocolo**: pergunte **antes de publicar o site**. O jogo novo não entra no servidor velho, e ficaria todo mundo do lado de fora esperando a resposta.
 - Só desenho, texto de tela, som: não reinicia, pode publicar.
+
+E sempre com aviso: **10 minutos antes** (o vigia conta na tela de todos e repete em 5, 3, 2, 1 e meio minuto). **Dez segundos antes** de desligar, todo mundo sai com segurança: os dados de chefe são decididos, troca e barraca devolvem tudo, cada um é gravado, e só então o servidor fecha. Não encurte nenhum dos dois.
 
 ## Como o projeto é organizado
 

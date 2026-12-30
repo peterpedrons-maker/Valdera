@@ -653,8 +653,9 @@ table.next { width: 100%; border-collapse: collapse; font-size: 14.5px; font-var
 .check.on i { background-image: url(@/assets/ui/encaixe-on.webp); }
 .check.on i::after { content: ""; width: 11px; height: 11px; rotate: 45deg; background: linear-gradient(135deg, #ff9a70, #a81f12); box-shadow: 0 0 6px #ff7a4a; }
 
-.w-saque { left: calc(50% + 130px); top: calc(50% - 60px); min-width: 238px; }
-.w-saque .grid { grid-template-columns: repeat(auto-fill, var(--slot)); min-height: 54px; }
+.w-saque { left: min(calc(50% + 130px), calc(100% - 396px)); top: calc(50% - 60px); min-width: 238px; }
+.w-saque .grid { grid-template-columns: repeat(6, var(--slot)); justify-content: center; max-height: min(330px, 46vh); overflow-y: auto; overscroll-behavior: contain; padding: 2px; scrollbar-width: thin; scrollbar-color: #a8782e #0000; }
+.w-saque .dim { margin-top: 7px; text-align: center; font-size: 14px; }
 .w-saque .btn { width: 100%; margin-top: 8px; }
 .w-fala { left: 50%; bottom: 112px; width: min(600px, calc(100% - 24px)); margin-left: -300px; }
 .says { display: grid; grid-template-columns: 116px 1fr; gap: 18px; }
@@ -1475,9 +1476,11 @@ input[type="range"] { accent-color: #d9a94a; }
 @media (min-width: 980px) { .w-loja.oficina .shop { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; align-content: start; } }
 .port .hud > .w-loja.oficina { left: 4px !important; top: auto !important; margin: 0; width: auto; height: calc(100% - 92px); }
 .port .hud > .w-oficios { height: calc(100% - 92px); margin: 0; }
-.port .oficina-j { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+.port .oficina-j { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; } .port .oficina-j.vendo { grid-template: minmax(0, 1fr) / minmax(0, 1fr); } .port .oficina-j:not(.vendo) > .ficha, .port .oficina-j.vendo > :not(.ficha) { display: none; }
+.volta-l { display: none; } .port .volta-l { display: block; align-self: flex-start; padding: 0 12px 0 8px; font: 700 15px/1 var(--sans); color: var(--gold); background: #00000048; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px #7d5a26; }
+.port .tiers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .port .tiers button { flex: none; }
 .port .fams { display: flex; overflow-x: auto; padding-bottom: 3px; } .port .fams button { flex: none; min-height: 42px; border-left: 0; border-bottom: 3px solid #0000; } .port .fams .on { border-color: var(--gold); } .port .fams .icon { width: 28px; height: 28px; }
-.port .ficha { max-height: 46vh; } .port .ficha header .pic { width: 48px; height: 48px; } .port .receitas li button { min-height: 46px; } .port .receitas .pic, .port .pede .pic { width: 34px; height: 34px; }
+.port .ficha header .pic { width: 48px; height: 48px; } .port .receitas li button { min-height: 46px; } .port .receitas .pic, .port .pede .pic { width: 34px; height: 34px; }
 .land .hud > .w-loja.oficina { left: calc(8px + var(--e)) !important; top: 24px !important; right: calc(8px + var(--d)); margin: 0; width: auto; height: auto; }
 .land .hud > .w-oficios { margin: 0; height: auto; }
 .land .oficina-j { grid-template-columns: 118px minmax(0, 1fr) 290px; gap: 9px; padding-top: 5px; } .land .fams .icon { display: none; } .land .fams button { min-height: 40px; font-size: 14px; }
@@ -1505,10 +1508,10 @@ input[type="range"] { accent-color: #d9a94a; }
 .port .chart .spot b { min-width: 26px; height: 15px; padding: 0 3px; font-size: 10.5px; }
 .port .chart .spot i { width: 6px; height: 6px; box-shadow: 0 0 0 1px #1c0f07, 0 0 0 1.5px #f6e6bf90; }
 .chart .qm b { position: absolute; left: 72%; top: -5px; min-width: 15px; padding: 1px 3px 2px; font: 800 11px/1 var(--sans); color: #fff; text-shadow: none; text-align: center; background: #b0281e; border-radius: 8px; }
-.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.filtros button { padding: 6px 13px 7px; font: 700 14px/1 var(--sans); color: #5a3a1c; background: #fff6d880; border: 1px solid #a8803e; border-radius: 14px; cursor: pointer; }
-.filtros button[aria-pressed="true"] { color: #ffeec4; background: #6b2418; border-color: #6b2418; }
-.port .filtros button, .land .filtros button { min-height: 36px; border-radius: 18px; }
+.filtros[role=group] { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.filtros[role=group] button { padding: 6px 13px 7px; font: 700 14px/1 var(--sans); color: #5a3a1c; background: #fff6d880; border: 1px solid #a8803e; border-radius: 14px; cursor: pointer; }
+.filtros[role=group] button[aria-pressed="true"] { color: #ffeec4; background: #6b2418; border-color: #6b2418; }
+.port .filtros[role=group] button, .land .filtros[role=group] button { min-height: 36px; border-radius: 18px; }
 .lugar { margin-top: 10px; padding: 10px 12px; color: #3a2412; background: #fff6d890; border: 1px solid #a8803e; border-radius: 4px; }
 .lugar h5 { margin: 0 0 4px; font: 700 17px/1.1 var(--serif); } .lugar p { margin: 2px 0; font-size: 14.5px; line-height: 1.25; } .lugar p.good { color: #2f6a1c; font-weight: 700; } .lugar .btn { margin-top: 8px; }
 /* devolver pontos */
@@ -1606,7 +1609,7 @@ input[type="range"] { accent-color: #d9a94a; }
 @media (max-height: 760px) { .bigorna-j { gap: 6px; } .bigorna-j .bigorna { zoom: .64; } .bigorna-j .gain { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; } .bigorna-j .casa .buraco { width: 50px; height: 50px; } .bigorna-j .casa .buraco .icon { width: 44px; height: 44px; } .pe-r { grid-template-columns: 1fr auto; text-align: left; justify-items: start; align-items: center; column-gap: 14px; } .pe-r > p { grid-column: 1 / -1; justify-self: center; } .veredito { font-size: 14px; } .veredito b { font-size: 16px; } }
 
 /* ------------------------------------------------------------------ leilão */
-.leilao { width: 690px; max-width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.body > .leilao { width: 690px; max-width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
 .leilao .filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .leilao .filtros .largo { flex: 1 1 200px; width: auto; }
 .leilao .filtros { position: static; padding: 0; background: none; box-shadow: none; } .leilao .filtros .check { padding: 0 2px; color: #ead9b0; background: none; border: 0; }
 .leilao .grupos button { padding: 7px 9px; font-size: 14px; } .anuncio-j input, .lotes input.preco { height: 36px; padding: 0 10px; font: 700 16px/1 var(--sans); color: #ffeec4; background: #0b0706; border: 0; border-radius: 3px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #7d5a26; }
@@ -1620,7 +1623,8 @@ input[type="range"] { accent-color: #d9a94a; }
 .anuncio-j { display: grid; align-content: start; gap: 9px; padding: 11px; min-height: 240px; background: #00000038; border-radius: 6px; } .anuncio-j label { display: grid; gap: 4px; font-weight: 600; } .anuncio-j .linha { display: flex; gap: 6px; } .anuncio-j .alvo-v { display: flex; align-items: center; gap: 10px; } .anuncio-j .alvo-v h4 { margin: 0; }
 .conta { margin: 0; padding: 0; list-style: none; } .conta li { display: flex; justify-content: space-between; padding: 2px 0; font-size: 15px; } .conta .good { font-weight: 700; }
 .gaveta { display: flex; align-items: center; gap: 10px; padding: 9px 11px; margin-bottom: 8px; background: #3a5a2a55; border-radius: 5px; box-shadow: inset 0 0 0 1px #9be08a70; } .gaveta > span { flex: 1; }
-.port .leilao, .land .leilao { width: 100%; } .port .vender { grid-template-columns: 1fr; } .port .vender .escolha { max-height: 34vh; } .port .lotes li { flex-wrap: wrap; } .port .escada-r i { height: 17px; font-size: 10px; }
+.port .body > .leilao, .land .body > .leilao { width: 100%; }
+.desk .win.w-loja.leilao { width: auto; max-width: calc(100% - 370px); } .port .vender { grid-template-columns: 1fr; } .port .vender .escolha { max-height: 34vh; } .port .lotes li { flex-wrap: wrap; } .port .escada-r i { height: 17px; font-size: 10px; }
 @media (prefers-reduced-motion: reduce) { .bigorna *, .bigorna { animation: none !important; } }
 
 /* ------------------------------------------------------------------ o que não pode passar despercebido */
@@ -1637,3 +1641,39 @@ input[type="range"] { accent-color: #d9a94a; }
 @media (prefers-reduced-motion: reduce) { .banner h2, .banner .regra { animation: none !important; } }
 .port .place .selo-pvp, .land .place .selo-pvp { display: grid; width: 22px; height: 22px; right: -2px; top: -13px; } .port .place .selo-pvp .escudo-pvp, .land .place .selo-pvp .escudo-pvp { width: 15px; height: 15px; }
 .port .lotes .nome { flex: 1 1 calc(100% - 70px); } .port .lotes .nome b { white-space: normal; } .port .lotes li > span.preco { margin-left: auto; }
+
+/* leilão: cada anúncio em colunas, com quem vende e o preço sempre no mesmo lugar */
+.lotes.compra li, .lotes-topo { display: grid; grid-template-columns: 48px minmax(0, 1fr) 122px 54px 104px 92px; align-items: center; column-gap: 10px; }
+.lotes.compra li { padding: 6px 9px; background: linear-gradient(90deg, #00000052, #0000002e); box-shadow: inset 0 0 0 1px #7d5a2630; } .lotes.compra li:hover { background: linear-gradient(90deg, #a8782e40, #a8782e1c); box-shadow: inset 0 0 0 1px #c1903e80; }
+.lotes.compra li:has(> input) { grid-template-columns: 48px minmax(0, 1fr) 122px 54px 54px 84px 92px; }
+.lotes-topo { padding: 0 13px 0 9px; font: 600 13.5px/1 var(--sans); color: #b9a37a; } .lotes-topo span:first-child { grid-column: 1 / 3; } .lotes-topo span:nth-child(4) { text-align: right; }
+.lotes .nome { gap: 3px; } .lotes .nome b { font: 700 16px/1.15 var(--serif); }
+.dono { display: flex; align-items: center; gap: 7px; min-width: 0; } .dono .icon { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 0 0 2px #a8782e; } .dono > span { min-width: 0; display: grid; gap: 2px; }
+.dono b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14.5px/1.1 var(--sans); color: #cfe0f4; } .dono.meu b { color: #9be08a; }
+.prazo { display: grid; gap: 4px; } .prazo i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #c1903e calc(var(--k) * 100%), #00000070 0); } .prazo.perto i { background: linear-gradient(90deg, #ff9a5a calc(var(--k) * 100%), #00000070 0); } .prazo.fim i { background: linear-gradient(90deg, #ff5a4a calc(var(--k) * 100%), #00000070 0); } .prazo.fim small { color: #ff9a8a; }
+.valor { display: grid; justify-items: end; gap: 2px; min-width: 0; } .valor .coins { font: 800 17px/1.1 var(--sans); color: #ffe08a; font-variant-numeric: tabular-nums lining-nums; } .valor.bom small { color: #9be08a; }
+.lotes .btn { min-width: 88px; justify-self: end; } .lotes .seu { justify-self: center; }
+.lotes:not(.compra) .prazo { width: 74px; } .lotes:not(.compra) .valor { min-width: 96px; }
+.conta .good .coins { font-size: 18px; } .conta li + li { color: #d8c49a; } .conta .barraca { margin-top: 5px; padding-top: 6px; border-top: 1px solid #7d5a2660; color: #9be08a; }
+.da-mochila { margin: 4px 0 0; font: 700 15px/1.2 var(--serif); color: var(--gold); }
+.port .lotes-topo, .land .lotes-topo { display: none; }
+.port .lotes.compra li, .port .lotes.compra li:has(> input), .land .lotes.compra li, .land .lotes.compra li:has(> input) { grid-template: "f n n" auto "d d v" auto "p q b" auto / 48px minmax(0, 1fr) auto; gap: 7px 10px; padding: 9px; }
+.port .lotes.compra .slot, .land .lotes.compra .slot { grid-area: f; } .port .lotes.compra .nome, .land .lotes.compra .nome { grid-area: n; } .port .lotes.compra .dono, .land .lotes.compra .dono { grid-area: d; } .port .lotes.compra .prazo, .land .lotes.compra .prazo { grid-area: p; } .port .lotes.compra .valor, .land .lotes.compra .valor { grid-area: v; } .port .lotes.compra input, .land .lotes.compra input { grid-area: q; justify-self: end; } .port .lotes.compra li > .btn, .land .lotes.compra li > .btn, .port .lotes .seu, .land .lotes .seu { grid-area: b; }
+
+/* ficha do item com as ações: o texto rola, os botões ficam. No celular é uma folha no pé da tela, longe do dedo */
+.card { display: flex; flex-direction: column; } .card > .card-corpo { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #a8782e #0000; } .card > .row { flex: none; margin-top: 8px; }
+.port .card, .land .card { position: fixed !important; left: calc(8px + env(safe-area-inset-left)) !important; right: calc(8px + env(safe-area-inset-right)); top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important; width: auto; max-height: min(74%, calc(100% - 16px)) !important; animation: sobe-folha .16s ease-out; }
+.land .card { left: auto !important; width: min(380px, 56vw); max-height: calc(100% - 16px) !important; }
+.port .card > .row, .land .card > .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .port .card > .row .btn, .land .card > .row .btn { width: 100%; min-height: 46px; } .port .card > .row .btn.main, .land .card > .row .btn.main { grid-column: 1 / -1; }
+@keyframes sobe-folha { from { translate: 0 40px; opacity: 0; } }
+.ligacao.conta { top: auto; bottom: calc(210px + env(safe-area-inset-bottom)); padding: 7px 15px; font-size: 16px; color: #ffe9b8; background: #1c120ce8; pointer-events: none; } .ligacao.conta b { font-variant-numeric: tabular-nums lining-nums; color: #ffd84a; } .ligacao.conta.perto { background: #4a150ef0; }
+.port .ligacao.conta, .land .ligacao.conta { bottom: auto; top: calc(6px + env(safe-area-inset-top)); font-size: 14px; }
+/* alvo de dedo: nada menor que 38 px de altura no celular */
+.port .win button:not(.slot):not(.x):not(.hit), .land .win button:not(.slot):not(.x):not(.hit) { min-height: 38px; } .port .win .plus, .land .win .plus, .port .chart button, .land .chart button, .port .cores button, .land .cores button { min-height: 0 !important; }
+.port .win > .x { top: -40px; right: -18px; } .port .hud > .w-habilidades .pane { overflow-x: hidden; }
+.port .buffs, .land .buffs { max-width: min(330px, calc(100vw - 84px)); }
+.lotes.compra .nome b { white-space: normal; } .lotes.compra li > input.preco { width: 54px; }
+.win:has(.leilao) > .body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #a8782e #0000; } .leilao .lotes.compra { max-height: none; overflow: visible; }
+.leilao > .foot { position: sticky; bottom: -1px; padding: 6px 0 4px; background: #1c120c; }
+.leilao > .foot { z-index: 6; } .leilao > .foot::after { content: ""; position: absolute; inset: 100% 0 auto; height: 14px; background: #1c120c; }
+.land .win > .x { top: -34px; } .land .tiers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; } .land .tiers button { flex: none; } .land .receitas { min-width: 0; } .land .detail { overflow-x: hidden; }

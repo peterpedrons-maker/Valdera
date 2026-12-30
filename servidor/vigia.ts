@@ -77,7 +77,7 @@ const copias = () => readdirSync(COPIAS).filter((n) => /^[\d_hm-]+_(dia|versao|p
 async function devolve(nome: string) {
   if (!copias().some((q) => q.nome === nome)) return "Essa cópia não existe.";
   if (ocupado) return "Espere: " + ocupado; ocupado = "voltando a cópia";
-  try { await fecha(); copia("antes"); for (const x of ["-wal", "-shm"]) rmSync(BANCO + x, { force: true }); copyFileSync(join(COPIAS, nome), BANCO); diz(`Personagens voltaram pra cópia ${nome}.`); return null; } catch (e) { return TEXTO(e); } finally { ocupado = ""; quer && void levanta(); }
+  try { await fechaManso(); copia("antes"); for (const x of ["-wal", "-shm"]) rmSync(BANCO + x, { force: true }); copyFileSync(join(COPIAS, nome), BANCO); diz(`Personagens voltaram pra cópia ${nome}.`); return null; } catch (e) { return TEXTO(e); } finally { ocupado = ""; quer && void levanta(); }
 }
 function copiaDoDia() { const d = new Date().toDateString(); if (A.copiaDia === d || ocupado) return; try { if (copia("dia")) (A.copiaDia = d), guarda(); } catch (e) { diz("ERRO na cópia do dia: " + TEXTO(e)); } }
 
@@ -90,7 +90,7 @@ async function procura() {
     if (!/^[a-f0-9]{12}$/.test(n.versao) || !Number.isInteger(n.protocolo) || !n.origens?.every((o) => /^https?:\/\/[\w.:-]+$/.test(o))) throw new Error("a nota de versão veio torta");
     // o jogo mudou de endereço: passa a procurar lá, e a aceitar quem vem de lá
     if (n.site && n.site !== A.site && /^https:\/\/[\w./-]+\/$/.test(n.site) && !E.AUREM_SITE) (A.site = n.site), guarda(), diz(`O jogo agora mora em ${n.site}`);
-    if (n.origens.join() !== A.origens.join()) (A.origens = n.origens), guarda(), n.versao === A.versao && !ocupado && (diz("Endereços do jogo mudaram: reiniciando."), await fecha());
+    if (n.origens.join() !== A.origens.join()) (A.origens = n.origens), guarda(), n.versao === A.versao && !ocupado && (diz("Endereços do jogo mudaram: reiniciando."), await fechaManso());
     nova = n.versao !== A.versao ? n : null; return null;
   } catch (e) { return "Não consegui ver se há versão nova: " + TEXTO(e); }
 }
@@ -104,13 +104,22 @@ async function pega(n: Nota) {
   for (const k of ["servidor.mjs", "chao.gz"]) if (!existsSync(join(tmp, k))) throw new Error("faltou " + k);
   rmSync(pasta, { recursive: true, force: true }), renameSync(tmp, pasta);
 }
+// Regra do dono: avisa 10 minutos antes, repete no caminho, e dez segundos antes de desligar todo mundo sai com segurança, já gravado
+const AVISO = 10;
+async function contagem(min: number) {
+  const fim = Date.now() + min * MIN, falta = () => (fim - Date.now()) / MIN; let marcos = [min, 5, 3, 2, 1, 0.5].filter((m, i) => m > 0 && m <= min && (!i || m < min));
+  while (jogando.length && falta() > 1 / 6 && filho) {
+    if (marcos.length && falta() <= marcos[0] + 0.001) { const m = marcos[0]; (marcos = marcos.slice(1)), filho.connected && filho.send({ t: "avisa", em: Math.round(falta() * 60), texto: `O servidor reinicia em ${m < 1 ? "30 segundos" : m === 1 ? "1 minuto" : `${m} minutos`}, pra atualizar. ${m > 1 ? "Termine o que está fazendo e pegue o que estiver no chão." : "Pare num lugar seguro."} Você volta sozinho.` }); }
+    filho.connected && filho.send({ t: "quem" }); await espera(MIN / 60);
+  }
+}
+async function fechaManso() { if (jogando.length && filho?.connected) diz(`Saída segura de ${jogando.length} ${jogando.length === 1 ? "pessoa" : "pessoas"}.`), filho.send({ t: "recolhe" }), await espera(MIN / 6); await fecha(); }
 async function atualiza(aviso: number): Promise<string | null> {
   const n = nova; if (!n) return "Já é a versão mais nova."; if (ocupado) return "Espere: " + ocupado;
   ocupado = "atualizando"; const velha = A.versao, protoVelho = A.protocolo;
   try {
     diz(`Baixando a versão ${n.versao}.`), await pega(n);
-    if (jogando.length && aviso > 0) for (let m = aviso; m > 0; m--) { filho?.connected && filho.send({ t: "avisa", texto: `O servidor reinicia em ${m} ${m === 1 ? "minuto" : "minutos"}, pra atualizar. Você volta sozinho.` }); await espera(MIN); }
-    await fecha(); copia("versao");
+    await contagem(aviso); await fechaManso(); copia("versao");
     if (await abre(n.versao) && (await vivo())) {
       (A.versao = n.versao), (A.protocolo = n.protocolo), guarda(), (nova = null), (falhou = ""), diz(`Atualizado pra ${n.versao}.`);
       for (const v of readdirSync(VERSOES)) if (v !== A.versao && v !== velha) rmSync(join(VERSOES, v), { recursive: true, force: true });
@@ -124,14 +133,14 @@ async function trocaVigia(n: Nota) {
   const novo = join(VERSOES, n.versao, "vigia.mjs"), meu = join(PROG, "vigia.mjs"); if (!existsSync(novo) || readFileSync(novo).equals(readFileSync(meu))) return;
   const ok = await new Promise<boolean>((r) => execFile(process.execPath, ["--no-warnings", novo, "--confere"], { timeout: 15e3 }, (e, s) => r(!e && s.includes("ok"))));
   if (!ok) return diz("O vigia novo não passou na conferência: fico com o atual.");
-  copyFileSync(meu, join(PROG, "vigia-velho.mjs")), copyFileSync(novo, meu + ".novo"), renameSync(meu + ".novo", meu), diz("Vigia atualizado. Reabrindo."); await sai(REABRE);
+  copyFileSync(meu, join(PROG, "vigia-velho.mjs")), copyFileSync(novo, meu + ".novo"), renameSync(meu + ".novo", meu), diz("Vigia atualizado. Reabrindo."); (quer = false), await fechaManso(), await sai(REABRE);
 }
 // a hora certa: o jogo e o servidor falam línguas diferentes, já; senão, com a casa vazia, ou às cinco da manhã
 async function rotina() {
   copiaDoDia(); await procura();
   if (!nova || !A.sozinho || ocupado || !quer || nova.versao === falhou) return;
   const urgente = nova.protocolo !== A.protocolo, cedo = new Date().getHours() === 5;
-  if (urgente) await atualiza(1); else if (!jogando.length) await atualiza(0); else if (cedo) await atualiza(5);
+  if (urgente) await atualiza(AVISO); else if (!jogando.length) await atualiza(0); else if (cedo) await atualiza(AVISO);
   else if (Date.now() - avisado > 60 * MIN) (avisado = Date.now()), diz("Há versão nova. Troco quando não houver ninguém jogando, ou às 5 da manhã.");
 }
 
@@ -170,9 +179,9 @@ const FAZ: Record<string, (p: Pede) => unknown> = {
   dono: (p) => comBanco((b) => { const q = b.conta(T(p.login)); if (q) b.poeDono(q.id, !!p.sim); return !!q; }),
   viu: (p) => comBanco((b) => (b.viuAlertas(Number.isInteger(p.id) ? (p.id as number) : null), true)),
   copia: () => copia("pedida"), devolve: async (p) => ({ erro: await devolve(T(p.nome)) }),
-  procura: async () => ({ erro: await procura() }), atualiza: async () => { if (!nova) await procura(); falhou = ""; const r = atualiza(jogando.length ? 1 : 0); return Promise.race([r.then((erro) => ({ erro })), espera(1500).then(() => ({ erro: null }))]); },
+  procura: async () => ({ erro: await procura() }), atualiza: async () => { if (!nova) await procura(); falhou = ""; const r = atualiza(jogando.length ? AVISO : 0); return Promise.race([r.then((erro) => ({ erro })), espera(1500).then(() => ({ erro: null }))]); },
   sozinho: (p) => ((A.sozinho = !!p.sim), guarda()), tunel: () => olhaTunel(true),
-  para: async () => { quer = false; diz("Servidor parado pelo dono."); await fecha(); }, abre: () => { quer = true; quedas = []; return levanta(); },
+  para: async () => { quer = false; diz("Servidor parado pelo dono."); await fechaManso(); }, abre: () => { quer = true; quedas = []; return levanta(); },
   junto: (p) => poeJunto(!!p.sim), acordado: () => new Promise((r) => execFile("powercfg", ["/change", "standby-timeout-ac", "0"], (e) => r({ erro: e ? TEXTO(e) : null }))),
   avisa: (p) => { const texto = T(p.texto, 200).trim(); if (texto) filho?.connected && filho.send({ t: "avisa", texto }); },
 };

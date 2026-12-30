@@ -178,6 +178,53 @@ export function cenas50({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<stri
       fx.junta(() => mao("L"), "#ffd070", 0.36, 26, 1.1);
       fx.em(0.5, () => (V.fogo(alto(p, 0), 0.9, 0.7, 1.5), fx.brasao(me, "@brasa-viva", c, 1, 0.7), V.ring(p, 1.8, 0.4, "#ffd890", 0.3), V.light(alto(p, 1.3), "#ff9a4a", 2.2, 0.6, 8)));
     },
+    // ================================================================ os de grupo, um por classe (nível 8)
+    // o ferro no chão levanta uma fileira de escudos de luz
+    "linha-frente": ({ me, p, yaw, c }) => {
+      const f = v(sin(yaw), 0, cos(yaw)), l = v(cos(yaw), 0, -sin(yaw));
+      fx.em(0.6, () => (V.impact(alto(p, 0.12), true, c), V.light(alto(p, 0.8), c, 4, 0.5, 8), treme(0.2), fx.brasao(me, "@linha-frente", c, 1.1, 0.76)));
+      for (let i = -3; i <= 3; i++) fx.em(0.62 + Math.abs(i) * 0.05, () => { const o = p.clone().addScaledVector(f, 1.1 - Math.abs(i) * 0.12).addScaledVector(l, i * 0.55); fx.lanca(alto(o, 0.05), CIMA, i % 2 ? c : "#ffffff", 1.25, 0.34, 0.55), fx.sobe(o, c, 3, 0.2, 1.1); });
+    },
+    // migalhas de luz saem da lâmina e caem em volta de todos
+    "pao-repartido": ({ me, p, c }) => {
+      fx.em(0.64, () => (fx.brasao(me, "@pao-repartido", c, 1, 0.72), V.ring(p, 2.4, 0.7, c, 0.14), V.light(alto(p, 1.5), c, 2.6, 0.6, 8)));
+      for (let i = 0; i < 40; i++) fx.em(0.62 + i * 0.008, () => { const a = i * 2.4, r = 0.9 + (i % 5) * 0.32; V.spark({ pos: alto(me, 1.5), vel: v(cos(a) * r * 1.5, 1.7, sin(a) * r * 1.5), color: "#fff4d8", color2: c, life: 0.95, size: 4.4, gravity: 4.2, drag: 0.6 }); });
+    },
+    // pegadas acesas se afastam pela frente, uma a uma
+    faro: ({ me, p, yaw, c }) => {
+      const f = v(sin(yaw), 0, cos(yaw)), l = v(cos(yaw), 0, -sin(yaw));
+      fx.em(0.24, () => (V.ring(p, 1.3, 0.5, c, 0.2), fx.nevoa(alto(p, 0.15), "#c8b890", "#8a7a58", 10, 0.7, 5, { r: 0.4 })));
+      for (let i = 0; i < 6; i++) fx.em(0.32 + i * 0.09, () => { const o = p.clone().addScaledVector(f, 0.7 + i * 0.55).addScaledVector(l, i % 2 ? 0.2 : -0.2); V.ring(o, 0.3, 0.6, i % 2 ? "#ffffff" : c, 0.05), fx.sobe(o, c, 5, 0.14, 0.7, { life: 0.8 }); });
+      fx.em(0.8, () => fx.brasao(me, "@faro", c, 1, 0.7));
+    },
+    // cada pancada manda uma onda maior que a outra
+    batuque: ({ me, p, c }) => {
+      for (let i = 0; i < 3; i++) fx.em(0.2 + i * 0.28, () => { V.ring(p, 1.3 + i * 0.7, 0.42, i === 2 ? "#ffffff" : c, 0.24), treme(0.12 + i * 0.05), V.light(alto(p, 0.6), c, 2 + i, 0.25, 7); roda(9 + i * 3, 0.7 + i * 0.3, (x, z) => V.puff({ pos: v(p.x + x, 0.1, p.z + z), vel: v(x * 2.4, 0.9, z * 2.4), color: "#d8b890", color2: "#8a6a4a", life: 0.5, size: 5, drag: 2.4 }), i); });
+      fx.em(0.78, () => (fx.brasao(me, "@batuque", c, 1.1, 0.74), fx.jorro(alto(p, 0.3), c, 16, 3.4, CIMA)));
+    },
+    // a runa se fecha na mão e parte em seis
+    "runa-partilhada": ({ me, p, c }) => {
+      fx.junta(() => mao("L"), c, 0.42, 20, 0.9);
+      fx.em(0.56, () => { const o = mao("L"); V.light(o, c, 4, 0.4, 7), fx.brasao(me, "@runa-partilhada", c, 1, 0.72); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; for (let k = 0; k < 7; k++) fx.em(k * 0.022, () => V.spark({ pos: o.clone(), vel: v(cos(a) * 4.2, 1.2 - k * 0.1, sin(a) * 4.2), color: "#ffffff", color2: c, life: 0.55, size: 5 - k * 0.4, drag: 1.4 })); } });
+      fx.em(0.74, () => V.ring(p, 2.2, 0.4, c, 0.1, 0.4));
+    },
+    // o sol nasce atrás de quem reza
+    "prece-manha": ({ me, p, yaw, c }) => {
+      const b = p.clone().add(v(-sin(yaw) * 0.6, 0, -cos(yaw) * 0.6));
+      for (let i = 0; i < 9; i++) fx.em(0.5 + i * 0.03, () => { const a = (i / 8) * PI, d = v(cos(a) * cos(yaw), sin(a) * 0.9 + 0.15, -cos(a) * sin(yaw)); fx.lanca(alto(b, 0.9), d, i % 2 ? "#ffffff" : c, 2.1, 0.16, 0.6); });
+      fx.em(0.74, () => (fx.brasao(me, "@prece-manha", c, 1.1, 0.74), V.light(alto(p, 2), c, 3, 0.8, 9), V.ring(p, 2, 0.8, "#ffffff", 0.12))), fx.em(0.7, () => fx.sobe(p, c, 22, 1.4, 2, { life: 1.1 }));
+    },
+    // as notas saem andando em fila, em volta
+    "cantiga-estrada": ({ me, p, c }) => {
+      for (let i = 0; i < 12; i++) fx.em(0.14 + i * 0.08, () => { const a = i * 0.62, r = 0.8 + i * 0.09; fx.sobe(v(me.x + cos(a) * r, 0, me.z + sin(a) * r), i % 3 ? c : "#ffffff", 4, 0.12, 1.2, { life: 0.9 }); });
+      for (let i = 0; i < 4; i++) fx.em(0.24 + i * 0.25, () => V.ring(p, 0.8 + i * 0.4, 0.4, i % 2 ? "#ffffff" : c, 0.08));
+      fx.em(0.9, () => (fx.brasao(me, "@cantiga-estrada", c, 1, 0.7), V.light(alto(p, 1.3), c, 2, 0.5, 7)));
+    },
+    // quase nada: um brilho na ponta dos dedos, e um risco que passa rente ao chão
+    sinal: ({ me, p, c }) => {
+      for (const t of [0.32, 0.48]) fx.em(t, () => (V.impact(mao("L"), false, c), V.light(mao("L"), c, 2.4, 0.2, 5)));
+      fx.em(0.5, () => (fx.brasao(me, "@sinal", c, 0.9, 0.64), roda(5, 0.5, (x, z) => fx.lanca(v(p.x + x, 0.12, p.z + z), v(x, 0, z), c, 1.6, 0.1, 0.3), 0.3)));
+    },
     clareza: ({ me, p, c }) => {
       roda(10, 1.1, (x, z, _a, i) => fx.em(0.1 + i * 0.03, () => { for (let k = 0; k < 4; k++) V.spark({ pos: v(me.x + x, 0.2 + k * 0.12, me.z + z), vel: v(-x * 1.4, 2.6, -z * 1.4), color: "#ffffff", color2: c, life: 0.6, size: 4.6, drag: 0.8 }); }));
       fx.em(0.58, () => (fx.brasao(me, "@clareza", c, 1.1, 0.72), V.ring(alto(p, 0), 0.9, 0.6, c, 0.1, 1.9), V.ring(p, 1.7, 0.6, "#ffffff", 0.2), V.light(alto(p, 1.8), c, 1.8, 0.6, 7), fx.nevoa(alto(p, 1.8), "#ffffff", c, 10, 0.8, 6, { r: 0.3 })));

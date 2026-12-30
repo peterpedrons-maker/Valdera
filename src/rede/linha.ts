@@ -40,6 +40,8 @@ export class Linha {
   ping = 0; // milissegundos de ida e volta, média das últimas medidas
   eu: string | null = null; // o personagem que está no mundo
   erro = ""; // por que caiu de vez
+  atualizando = false; // caiu porque o servidor está trocando de versão
+  reinicia = 0; // quando ele fecha pra atualizar (performance.now), ou 0
   private s: WebSocket | null = null;
   private ouvintes = new Set<(m: DoServidor) => void>();
   private olheiros = new Set<() => void>();
@@ -83,13 +85,15 @@ export class Linha {
       // o jogo e o servidor são de versões diferentes. Se não há página nova pra buscar, é o servidor que ainda está trocando
       const s = this.s; (this.s = null), s?.close();
       return void renova().then((r) => r || this.larga("O servidor está se atualizando. Tente de novo em um minuto."));
-    } else if (m.t === "fora") return this.larga(m.texto);
+    } else if (m.t === "reinicio") (this.reinicia = performance.now() + m.em * 1000), this.muda(this.estado);
+    else if (m.t === "fora") return this.larga(m.texto);
     else if (m.t === "dentro") (this.eu = m.eu), this.muda("ligada");
     else if (m.t === "pong") { const p = performance.now() - m.n; this.ping = this.ping ? this.ping * 0.7 + p * 0.3 : p; }
     for (const f of [...this.ouvintes]) f(m);
   }
   private caiu(e: CloseEvent | null) {
     (this.s = null), clearInterval(this.relogio), (this.ping = 0);
+    this.atualizando = e?.code === 1012 || (this.atualizando && this.tenta > 0), (this.reinicia = 0);
     if (!this.quer) return this.muda("fora");
     if (e?.code === 4002) return this.larga("O jogo foi atualizado. Recarregue a página.");
     if (!this.eu && !this.tenta) return this.larga("O servidor não respondeu. Ele pode estar desligado.");

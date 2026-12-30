@@ -11,6 +11,6 @@ export const AVISADO = 0.62;
 // quanto o inimigo cresce com `n` pessoas (2 ou menos: nada muda)
 export function porte(n: number, chefe: boolean) {
   if (n < GRUPO_MIN) return { hp: 1, atk: 1, xp: 1 };
-  const gente = Math.min(5, n);
+  const gente = Math.min(6, n);
   return chefe ? { hp: 0.5 * gente, atk: 2.6 + 0.15 * (gente - 3), xp: 0.75 * gente } : { hp: 0.5 * gente, atk: 1.6 + 0.1 * (gente - 3), xp: 0.62 * gente };
 }

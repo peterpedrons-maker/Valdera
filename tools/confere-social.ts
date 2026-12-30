@@ -2,7 +2,7 @@
 // some ou nasce ouro, se some ou nasce item, ou se alguém acaba em dois grupos. Vai junto na build: isto é o que um dia manda no servidor.
 import "./confere-apoio";
 import { Central } from "../src/sim/social/central";
-import { BANCA_TAXA, GRUPO_MAX, GUILDA_OURO, PAPEL_DE, nivelGuilda, parteXp } from "../src/sim/social/regras";
+import { BANCA_TAXA, GRUPO_MAX, GUILDA_OURO, PAPEL_DE, liquido, naBarraca, nivelGuilda, parteXp } from "../src/sim/social/regras";
 import type { Aviso, Bolsa, Pedido } from "../src/sim/social/tipos";
 import { addItem } from "../src/sim/inventory";
 import { ITEM_TPL } from "../src/sim/data/items";
@@ -32,15 +32,15 @@ function mundo(semente = 5) {
   pede("Ana", { t: "grupo.convida", nome: "bento" }), ok("convite sem ligar pra maiúscula", C.visao("Bento")!.convites.length === 1);
   aceita("Bento"), ok("entrou no grupo", C.visao("Ana")!.grupo?.membros.length === 2);
   ok("só o líder convida", pede("Bento", { t: "grupo.convida", nome: "Caio" }).includes("líder"));
-  for (const q of ["Caio", "Dora", "Eli"]) pede("Ana", { t: "grupo.convida", nome: q }), aceita(q);
-  ok("cabem cinco", C.visao("Eli")!.grupo?.membros.length === GRUPO_MAX), ok("o sexto não", pede("Ana", { t: "grupo.convida", nome: "Gil" }).includes("cheio"));
-  const x = C.reparte("Ana", 1000, 45); ok("XP repartido", x.length === 5 && x.every((q) => q.xp === 1000 * parteXp(5)));
-  C.atualiza("Eli", { x: 400 }), ok("quem está longe não ganha", C.reparte("Ana", 1000, 45).length === 4), C.atualiza("Eli", { x: 0 });
+  for (const q of ["Caio", "Dora", "Fábio", "Eli"]) pede("Ana", { t: "grupo.convida", nome: q }), aceita(q);
+  ok("cabem seis", C.visao("Eli")!.grupo?.membros.length === GRUPO_MAX), ok("o sétimo não", pede("Ana", { t: "grupo.convida", nome: "Gil" }).includes("cheio"));
+  const x = C.reparte("Ana", 1000, 45); ok("XP repartido", x.length === 6 && x.every((q) => q.xp === Math.round(1000 * parteXp(6)))), ok("cada pessoa a mais aumenta o que o grupo rende", [2, 3, 4, 5, 6].every((n) => parteXp(n) * n > parteXp(n - 1) * (n - 1)));
+  C.atualiza("Eli", { x: 400 }), ok("quem está longe não ganha", C.reparte("Ana", 1000, 45).length === 5), C.atualiza("Eli", { x: 0 });
   C.atualiza("Dora", { nv: 10 }), ok("quem está muito abaixo não é carregado", !C.reparte("Ana", 1000, 45).some((q) => q.id === "Dora"));
   ok("só o líder escolhe a masmorra", pede("Bento", { t: "grupo.modo", modo: "grupo" }).includes("líder")), pede("Ana", { t: "grupo.modo", modo: "grupo" }), ok("masmorra de grupo ligada", C.visao("Bento")!.grupo?.modo === "grupo");
   pede("Ana", { t: "grupo.sai" }), ok("a liderança passa", C.visao("Bento")!.grupo?.lider === "Bento");
-  pede("Bento", { t: "grupo.saque", saque: "rodizio" }); ok("rodízio dá a volta", new Set([0, 1, 2, 3].map(() => C.vez("Bento"))).size === 4);
-  for (const q of ["Caio", "Dora"]) pede("Bento", { t: "grupo.expulsa", id: q }); pede("Eli", { t: "grupo.sai" }), ok("sozinho não é grupo", !C.visao("Bento")!.grupo);
+  pede("Bento", { t: "grupo.saque", saque: "rodizio" }); ok("rodízio dá a volta", new Set([0, 1, 2, 3, 4].map(() => C.vez("Bento"))).size === 5);
+  for (const q of ["Caio", "Dora", "Fábio"]) pede("Bento", { t: "grupo.expulsa", id: q }); pede("Eli", { t: "grupo.sai" }), ok("sozinho não é grupo", !C.visao("Bento")!.grupo);
   pede("Bento", { t: "grupo.convida", nome: "Caio" }), aceita("Caio"), ok("dois não fazem masmorra de grupo", pede("Bento", { t: "grupo.modo", modo: "grupo" }).includes("3 pessoas")), pede("Caio", { t: "grupo.sai" });
   pede("Ana", { t: "grupo.convida", nome: "Bento" }), anda(31), ok("convite vence", !C.visao("Bento")!.convites.length);
 }
@@ -81,7 +81,7 @@ function mundo(semente = 5) {
 { // leilão: anuncia, compra parte, vende com o dono fora, tira, vence, e nada se perde
   const { C, bolsas, av, pede, anda } = mundo(), A = bolsas.Ana.d, B = bolsas.Bento.d, it = A.inv.find((e) => e.item.qty === 50)!.item, tenho = (d: typeof A, tpl: string) => d.inv.filter((e) => e.item.tpl === tpl).reduce((s, e) => s + e.item.qty, 0);
   A.rec = { "minerio-cru": 40 };
-  ok("anuncia", !pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 30, preco: 100, horas: 24 })), ok("a coisa sai da mochila e a taxa é paga", tenho(A, it.tpl) === 20 && A.gold === 1e6 - 30);
+  ok("anuncia", !pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 30, preco: 100, horas: 24 })), ok("a coisa sai da mochila e a taxa é paga", tenho(A, it.tpl) === 20 && A.gold === 1e6 - 60);
   ok("recurso também", !pede("Ana", { t: "leilao.poe", rec: "minerio-cru", qtd: 40, preco: 7, horas: 12 })), ok("e sai do saco", !A.rec["minerio-cru"]);
   ok("não anuncia o que não tem", !!pede("Ana", { t: "leilao.poe", rec: "minerio-cru", qtd: 1, preco: 7, horas: 12 }) && !!pede("Ana", { t: "leilao.poe", uid: "nada", qtd: 1, preco: 7, horas: 12 }) && !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 99, preco: 7, horas: 12 }));
   ok("preço e prazo tortos não passam", [0, -5, 1.5, NaN, 1e12].every((preco) => !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco, horas: 24 })) && !!pede("Ana", { t: "leilao.poe", uid: it.uid, qtd: 1, preco: 5, horas: 999 }));
@@ -91,7 +91,7 @@ function mundo(semente = 5) {
   ok("compra recurso", !pede("Bento", { t: "leilao.compra", id: m1.id, qtd: 40, preco: 7 }) && B.rec!["minerio-cru"] === 40), ok("vendido some", !!pede("Bento", { t: "leilao.compra", id: m1.id, qtd: 1, preco: 7 }));
   const guardado = JSON.parse(JSON.stringify(C.guarda())), D = new Central(() => {}); D.abre(guardado), ok("servidor que reabre lembra de tudo", D.lotes.length === 1 && D.temNoLeilao("Ana"));
   const era = A.gold; C.entra({ ...C.contas.get("Ana")!.f }, bolsas.Ana); ok("avisa quem volta", av.Ana.some((q) => q.t === "texto" && q.texto.includes("leiloeiro")));
-  ok("retira o ouro da venda, menos 5%", !pede("Ana", { t: "leilao.saca" }) && A.gold === era + 950 + 266), ok("só uma vez", !!pede("Ana", { t: "leilao.saca" }) && A.gold === era + 1216);
+  ok("retira o ouro da venda, menos 12%", !pede("Ana", { t: "leilao.saca" }) && A.gold === era + 880 + 246), ok("só uma vez", !!pede("Ana", { t: "leilao.saca" }) && A.gold === era + 1126 && C.cofreLeilao === 60 + 10 + 154), ok("o cofre sobrevive a reabrir", D.cofreLeilao === C.cofreLeilao), ok("a barraca rende mais que o leilão, em qualquer preço", [10, 300, 1000, 5000, 2e4, 1e6].every((t) => naBarraca(t) - BANCA_TAXA > liquido(t)));
   ok("ninguém tira o anúncio dos outros", !!pede("Bento", { t: "leilao.tira", id: p1.id }) && C.lotes.length === 1), ok("nem compra o próprio", !!pede("Ana", { t: "leilao.compra", id: p1.id, qtd: 1, preco: 100 }));
   ok("tira o próprio, e volta", !pede("Ana", { t: "leilao.tira", id: p1.id }) && tenho(A, it.tpl) === 40 && !C.lotes.length);
   pede("Ana", { t: "leilao.poe", uid: A.inv.find((e) => e.item.tpl === it.tpl)!.item.uid, qtd: 5, preco: 9, horas: 12 }), anda(12 * 3600 + 5), ok("venceu sem vender: espera na gaveta", !C.lotes.length && tenho(A, it.tpl) === 35), pede("Ana", { t: "leilao.saca" }), ok("e volta inteiro", tenho(A, it.tpl) === 40);
@@ -100,7 +100,7 @@ function mundo(semente = 5) {
 { // barraca e dado
   const { C, pede, aceita, bolsas, anda } = mundo(), it = bolsas.Ana.d.inv[0].item;
   pede("Ana", { t: "barraca.abre", nome: "Poções", itens: [{ uid: it.uid, preco: 100 }] }), ok("a mercadoria sai da mochila", bolsas.Ana.d.inv.length === 2), ok("e volta no salvamento", C.comBanca("Ana", bolsas.Ana.d.inv).length === 3);
-  pede("Bento", { t: "barraca.compra", dono: "Ana", uid: it.uid, qtd: 20 }), ok("vendeu com imposto", bolsas.Bento.d.gold === 1e6 - 2000 && bolsas.Ana.d.gold === 1e6 - BANCA_TAXA + 1900);
+  pede("Bento", { t: "barraca.compra", dono: "Ana", uid: it.uid, qtd: 20 }), ok("vendeu com imposto", bolsas.Bento.d.gold === 1e6 - 2000 && bolsas.Ana.d.gold === 1e6 - BANCA_TAXA + 1940);
   ok("não compra o que não tem", !!pede("Bento", { t: "barraca.compra", dono: "Ana", uid: it.uid, qtd: 31 })), pede("Ana", { t: "barraca.fecha" }), ok("o resto volta", bolsas.Ana.d.inv.some((e) => e.item.tpl === it.tpl && e.item.qty === 30));
   C.atualiza("Ana", { cidade: false }), ok("só na cidade", !!pede("Ana", { t: "barraca.abre", nome: "", itens: [] }));
   pede("Caio", { t: "grupo.convida", nome: "Dora" }), aceita("Dora"); const p: ItemInstance = { uid: "raro", tpl: "montante-enferrujado", qty: 1, grade: "raro" };

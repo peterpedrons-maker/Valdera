@@ -36,7 +36,11 @@ const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "H
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
   useLinha(l);
+  const [, tic] = useState(0), conta = l.estado === "ligada" && l.reinicia > 0;
+  useEffect(() => { if (!conta) return; const t = setInterval(() => tic((n) => n + 1), 500); return () => clearInterval(t); }, [conta]);
+  if (conta) { const s = Math.max(0, Math.round((l.reinicia - performance.now()) / 1000)); return <div className={`ligacao conta${s <= 60 ? " perto" : ""}`} role="status">{s > 10 ? <>Atualização em <b>{Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</b></> : "Guardando o seu personagem…"}</div>; }
   if (l.estado === "ligada") return null;
+  if (l.estado !== "fora" && l.atualizando) return <div className="ligacao fim" role="status"><div className="box mpanel"><h2>Atualizando o jogo</h2><p>O seu personagem já está guardado.</p><p className="dim">Leva perto de um minuto. Você volta sozinho, no mesmo lugar.</p></div></div>;
   if (l.estado !== "fora") return <div className="ligacao" role="status"><i />Sem ligação com o servidor. Voltando…</div>;
   return <div className="ligacao fim" role="alertdialog" aria-label="Ligação encerrada"><div className="box mpanel"><h2>Você saiu do mundo</h2><p>{l.erro || "A ligação com o servidor acabou."}</p><p className="dim">O seu personagem está guardado lá.</p><button className="plate main" onClick={sai}>Voltar pro início</button></div></div>;
 }
@@ -162,6 +166,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   const put = (i: number) => (g.current!.setBar(i, placing), sfx.click(), setPlacing(null));
   const place = (ref: string) => (setPlacing(ref), mode() !== "desk" && setOpen([]));
   const { drag, start: pega, startRef, ghost } = useDrag(drop, (d) => {
+    if (!d.ref && d.from === "loot") return g.current!.take(d.it.uid); // no saque, um toque já pega
     if (!d.ref) return sfx.click(), setSel(d);
     if (!d.from.startsWith("bar:")) return;
     const i = +d.from.slice(4);

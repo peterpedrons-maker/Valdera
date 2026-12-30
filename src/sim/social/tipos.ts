@@ -40,7 +40,7 @@ export interface Lado { ouro: number; itens: ItemInstance[]; travou: boolean; co
 export interface Troca { id: number; a: string; b: string; lados: Record<string, Lado>; mexeu: number }
 export interface Banca { dono: string; nome: string; itens: { item: ItemInstance; preco: number }[]; vendeu: number; livro: string[] }
 // LEILÃO: a coisa sai da mochila e fica com o leiloeiro, de dono ausente ou não. `preco`: o de cada um. `rec`: recurso do saco, que não é item de mochila
-export interface Lote { id: number; dono: string; nome: string; item?: ItemInstance; rec?: string; qtd: number; preco: number; ate: number }
+export interface Lote { id: number; dono: string; nome: string; cls?: Ficha["cls"]; nv?: number; item?: ItemInstance; rec?: string; qtd: number; preco: number; ate: number }
 export interface Gaveta { ouro: number; itens: ItemInstance[]; rec: Record<string, number>; livro: string[] } // o que o leiloeiro guarda pra você: venda, sobra, anúncio que venceu
 export interface Pregao { rev: number; lotes: Lote[]; gaveta: Gaveta }
 export interface Sorteio { id: number; item: ItemInstance; ate: number; total: number; votos: Record<string, "quer" | "passa">; entre: string[] }

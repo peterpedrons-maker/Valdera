@@ -179,6 +179,25 @@ Golpes pra sair do treino `n`: `40 × 1,077^(n − 1)`. Contando 1.500 golpes po
 
 ---
 
+### Golpe largo
+
+Habilidade de encostar pega também quem está **colado no alvo** (até 3, já na briga ou do mesmo bando), com uma parte da força (`LARGO` em `skills.ts`): **Bárbaro 80%, Guerreiro 60%, Paladino 50%, Ladino 45%**. Execução e golpe de precisão (Sangria, Punhalada, Colheita Amarga) são de um alvo só. Contra um inimigo sozinho nada muda. O Ladino segue sendo o de alvo único, mas a área dele (Frasco Verde, Leque de Facas) chega no 15.
+
+### O reforço de grupo do nível 8
+
+Toda classe ganha um, dura 3 minutos, vale pra ela e pro grupo a até 10 quadrados. Cada um dá uma coisa diferente (`DE_GRUPO` em `skills.ts`, `apoio.ts`):
+
+| Classe | Habilidade | O que dá |
+|---|---|---|
+| Guerreiro | **Linha de Frente** | 4% → 8% menos dano recebido |
+| Paladino | **Pão Repartido** | 5% → 10% de vida máxima |
+| Caçador | **Faro da Matilha** | 3% → 6% de chance de crítico |
+| Bárbaro | **Batuque de Caça** | golpes e recargas 3% → 6% mais rápidos |
+| Mago | **Runa Partilhada** | 3% → 6% de dano |
+| Clérigo | **Prece da Manhã** | 36% → 72% da vida ao longo dos 3 minutos |
+| Bardo | **Cantiga de Estrada** | mana volta 20% → 40% mais rápido (não ocupa o lugar das canções) |
+| Ladino | **Sinal Combinado** | 8% → 16% de dano crítico |
+
 ## 5. Habilidades: como funcionam
 
 ### Quantas são
@@ -996,8 +1015,8 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Rasgo** | Golpe final. Por brecha: **20% → 36,4%** de dano na hora e **52% → 95%** de sangramento ao longo de 6 segundos. | 15 | 7 s |
-| 15 | **Lâmina Verde** | Por 3 minutos, cada golpe seu envenena: **1,8% → 3,6%** do ataque por segundo, durante 5 segundos. Soma até 5 vezes no mesmo alvo. | 30 | 10 s |
-| 20 | **Frasco Verde** | O frasco quebra, e o que tinha dentro sobe: uma nuvem de 3 × 3 causa **42% → 76%** de dano por segundo, por 5 segundos, e deixa lento quem está nela. | 24 | 12 s |
+| 20 | **Lâmina Verde** | Por 3 minutos, cada golpe seu envenena: **1,8% → 3,6%** do ataque por segundo, durante 5 segundos. Soma até 5 vezes no mesmo alvo. | 30 | 10 s |
+| 15 | **Frasco Verde** | O frasco quebra, e o que tinha dentro sobe: uma nuvem de 3 × 3 causa **42% → 76%** de dano por segundo, por 5 segundos, e deixa lento quem está nela. | 24 | 12 s |
 | 30 | **Colheita Amarga** | Causa **100% → 182%** de dano, e todo sangramento e veneno que ainda ia doer no alvo dói agora, **25% → 50%** mais forte. | 22 | 14 s |
 | 50 | **Maré Verde** | Por 25 segundos, quem cai envenenado passa o veneno pra todos a até 2 quadrados, com **60% → 100%** da força. | 22 | 45 s |
 | 50 | **Dose Certa** | O próximo golpe final não gasta as brechas e sai com **5% → 20%** a mais de dano. | 16 | 30 s |
@@ -1011,8 +1030,8 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 5 | **Punhalada** | Um golpe só, no lugar certo: **175% → 318%** de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais. | 15 | 6 s |
-| 15 | **Sangue-Frio** | Por 3 minutos, **7% → 14%** a mais de chance de crítico, e cada crítico abre uma brecha a mais. | 30 | 10 s |
-| 20 | **Leque de Facas** | Golpe final. Uma faca pra cada brecha, todas de uma vez, num leque de 3 quadrados à frente: **48% → 87%** de dano por brecha do alvo em todos no caminho. | 26 | 10 s |
+| 20 | **Sangue-Frio** | Por 3 minutos, **7% → 14%** a mais de chance de crítico, e cada crítico abre uma brecha a mais. | 30 | 10 s |
+| 15 | **Leque de Facas** | Golpe final. Uma faca pra cada brecha, todas de uma vez, num leque de 3 quadrados à frente: **48% → 87%** de dano por brecha do alvo em todos no caminho. | 26 | 10 s |
 | 30 | **Hora Certa** | Por 7 segundos, todo inimigo conta como desprevenido, e você causa **10% → 22%** a mais de dano. | 18 | 30 s |
 | 50 | **Sombra Dupla** | Por 8 segundos, a sua sombra repete cada golpe um instante depois, com **25% → 45%** da força. | 26 | 45 s |
 | 50 | **Ponto Vital** | Por 12 segundos, golpe final em quem está desprevenido é crítico certo, com **20% → 50%** a mais de dano crítico. | 20 | 35 s |
@@ -1071,17 +1090,15 @@ Poções de mana maiores entram junto com as faixas de equipamento. A conta usou
 **A XP de cada monstro é fixa**: depende do tipo e do nível dele, nunca do seu. Quem afasta do bicho fraco é a curva: no nível 30, um monstro de nível 10 enche
 menos de 0,05% da barra.
 
-Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`, e **do nível 5 em diante mais 10% por nível** (o dobro no 15, 3,5 vezes no 30, 5,4 no 49). Contando 200 por hora:
+Monstros do seu nível pra sair do nível `n`: `8 + 0,35 n² + 6 × 1,09^n`, e **do nível 5 em diante mais 10% por nível** (o dobro no 15, 3,5 vezes no 30, 5,4 no 49). Por cima disso vem a **folga do começo**: até o 6 pede só 42%, a folga vai acabando até o 40, e dali em diante aperta mais 1,5% por nível. O total até o 50 é o mesmo de antes; mudou onde ele pesa. Quem estava no meio do nível fica com a mesma parte da barra (`CURVA` em `progression.ts`). Contando 200 por hora:
 
 | Até o nível | Horas somadas |
 |---|---|
-| 10 | 1,5 |
-| 20 | 12,3 |
-| 30 | 53 |
-| 40 | 163 |
-| 50 | 410 |
-| 75 | 2.932 |
-| 100 | 21.717 |
+| 10 | 0,6 |
+| 20 | 6,6 |
+| 30 | 36 |
+| 40 | 132 |
+| 50 | 402 |
 
 ### Como os monstros se juntam
 
@@ -1407,6 +1424,7 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 
 ### No chão
 
+- **Saque junto:** clicar numa sacolinha abre todas as suas que estão à vista a até 5 passos, numa janela só: o que se junta aparece somado, e o mais raro vem na frente. **Pegar tudo**, ou um toque em cada coisa. **G** pega tudo sem abrir. Se a mochila encher, entra primeiro o mais raro.
 - **Sacolinha:** o que o inimigo deixa fica **5 minutos** no chão. Nos primeiros 100 segundos é de quem causou mais dano; depois, de quem passar.
 - **O corpo** some antes: em 25 segundos, ou 75 quando ainda dá couro. A sacolinha continua lá.
 - **Largar um item** (na mochila, **Largar no chão**) deixa ele numa sacolinha de verdade, e qualquer um pode pegar.

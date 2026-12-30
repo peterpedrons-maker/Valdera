@@ -25,7 +25,7 @@ export const MECANICAS: Record<ClassId, Mecanica> = {
 // `skill`: o primeiro inimigo que a habilidade acerta; `outro`: cada acerto a mais dela, senão bando devolveria mais do que o golpe gasta. `custo` por habilidade: ataque gasta, e o que defende, provoca, salva ou dura minutos é de graça (dá pra usar com a barra vazia)
 export const IMPETO = {
   auto: 12, skill: 9, outro: 1, chega: 15, forte: 1.4, onda: 0.25, raio: 2, some: 5,
-  custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
+  custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, "linha-frente": 0, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
 };
 export const JURAMENTO = { golpes: 5, power: 0.8, cura: 0.012 }; // cura: parte da vida máxima
 export const SANGUE = { bate: 7, apanha: 6, vel: 0.25, espera: 4, esfria: 14 };

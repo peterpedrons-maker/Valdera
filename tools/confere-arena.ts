@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { Character } from "../src/sim/character";
 import { FLOORS, FS } from "../src/sim/data/caves";
 import { ACOES } from "../src/sim/acoes";
-import { SKILL, classSkills, saltos } from "../src/sim/data/skills";
+import { SKILL, classSkills, largo, saltos } from "../src/sim/data/skills";
+import { acertaCurva, dureza, folga, killsFor, xpToNext } from "../src/sim/progression";
 import { fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
 import { ATACA, Arena, TileWorld, cheb, key, parteDe, temCorpo, type Mob } from "../src/sim/tiles";
@@ -210,6 +211,25 @@ ok("habilidade também treina a arma: 1 em todo mundo, 2,5 no Mago, 2 no Clérig
     const ch = new Character(fighter(cls, 30, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(4), [{ monster: "urso", x: 12, z: 12, radius: 2, groups: 1, groupSize: [1, 1], respawn: 9999, levels: [40, 40] }] as never, [0, 0], V(), V, () => false, A), m = A.mobs[0];
     ch.d.train[ch.weaponTrain] = [20, 0], (m.sim.hp = m.sim.stats.hpMax = 1e8); (W as unknown as { hitMob(m: unknown, p: number, o: object): void }).hitMob(m, 1, { sure: true, act: { done: false }, ...(auto ? { auto: true } : { skill: true }) }); assert.equal(ch.d.train[ch.weaponTrain][1], auto ? 1 : vale, `${cls} ${auto ? "automático" : "habilidade"}`);
   }
+});
+ok("golpe largo: pega quem está colado no alvo e na briga, nunca quem está longe, e execução é de um alvo só", () => {
+  for (const s of classSkills("guerreiro").concat(classSkills("ladino"), classSkills("barbaro"), classSkills("paladino"))) if (s.exec || s.so || s.kind === "ring") assert.equal(largo(s), 0, s.id);
+  for (const cls of ["guerreiro", "barbaro", "paladino", "ladino"] as const) {
+    const ch = new Character(fighter(cls, 20, false)), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(4), [{ monster: "urso", x: 12, z: 12, radius: 3, groups: 1, groupSize: [4, 4], respawn: 9999, levels: [20, 20] }] as never, [0, 0], V(), V, () => false, new Arena(true)), l = W.mobs;
+    assert.ok(l.length >= 3); const pos: [number, number][] = [[1, 0], [1, 1], [5, 5]]; W.A.occ.clear(); l.slice(3).forEach((m) => ((m.x = m.fx = m.pos.x = -15), (m.z = m.fz = m.pos.z = -15))); pos.forEach(([x, z], k) => { const m = l[k]; (m.x = m.fx = m.pos.x = x), (m.z = m.fz = m.pos.z = z), (m.sim.hp = m.sim.stats.hpMax = 1e7), W.A.occ.add(key(x, z)), (m.stun = 99); });
+    const id = { guerreiro: "brutal", barbaro: "machadada", paladino: "sagrado", ladino: "talho" }[cls]; W.target = l[0]; (W as unknown as { minhaVez(d: number): void }).minhaVez(0.01); ch.d.mp = 999; W.auto = false as never; W.cast(id); const h = W.pendingHit.filter((q) => q.mob === l[0] && q.largo); assert.ok(h.length, cls + " não bateu"); for (let t = 0; t < 1; t += DT) W.meusGolpes(DT);
+    const d = l.map((m) => m.sim.stats.hpMax - m.sim.hp); assert.ok(d[0] > 0 || d[1] > 0, cls); assert.ok(d[1] > 0, cls + " não pegou o colado"); assert.equal(d[2], 0, cls + " pegou quem estava longe");
+  }
+});
+ok("saque: abre junto o que é seu e está perto; o dos outros e o de longe ficam", () => {
+  const ch = new Character(fighter("guerreiro", 20, false)), W = new TileWorld(ch, { blocked: (x: number, z: number) => Math.abs(x) > 20 || Math.abs(z) > 20, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, new Arena(true)); W.eu = "eu"; ch.d.inv = []; ch.d.gold = 0;
+  const saco = (id: number, x: number, z: number, de?: string[]) => W.corpses.push({ id, mob: null as never, name: "s", x, z, t: 99, gold: 10, items: [{ uid: "u" + id, tpl: "pocao-vida-p", qty: 2 }], de } as never);
+  saco(1, 0, 1), saco(2, 4, 4), saco(3, 5, -5, ["eu"]), saco(4, 1, 0, ["outro"]), saco(5, 7, 0); assert.deepEqual(W.porPerto().map((c) => c.id).sort(), [1, 2, 3]);
+  W.take(W.corpses[4], "all"), W.take(W.corpses[3], "all"); assert.equal(ch.d.gold, 0, "pegou o que não podia"); W.takeTodos(); assert.equal(ch.d.gold, 30); assert.equal(ch.d.inv.reduce((s, e) => s + e.item.qty, 0), 6); assert.equal(W.porPerto().length, 0); assert.equal(W.corpses[3].gold, 10);
+});
+ok("a curva nova guarda a parte da barra de cada um, uma vez só, e o fim pede mais que o começo", () => {
+  for (let n = 1; n < 50; n++) { const velho = Math.round(killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n)); for (const k of [0, 0.37, 0.999]) { const d = { level: n, xp: Math.floor(velho * k) } as { level: number; xp: number; curva?: number }; acertaCurva(d); assert.ok(d.xp < xpToNext(n), `sobe sozinho no ${n}`); assert.ok(Math.abs(d.xp / xpToNext(n) - k) < 0.02, `${n}: ${k} virou ${d.xp / xpToNext(n)}`); const x = d.xp; acertaCurva(d); assert.equal(d.xp, x); } assert.ok(n === 1 || folga(n) >= folga(n - 1)); }
+  assert.ok(folga(8) < 0.5 && folga(49) > 1.1);
 });
 console.log(`Luta com vários: ${n} provas passaram. ${mortos} abates, ${chefes} chefes, ${quedas} quedas, fúrias vistas: ${[...furias].join(", ")}.`);
 void cheb;

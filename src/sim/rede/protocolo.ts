@@ -50,6 +50,7 @@ export type DoServidor =
   | { t: "ranking"; r: Ranking }
   | { t: "volta"; x: number; z: number } // andou mais do que dava: fica onde o servidor diz
   | { t: "aviso"; a: Aviso } | { t: "visao"; v: Visao } | { t: "barraca"; b: Banca | null }
+  | { t: "reinicio"; em: number } // o servidor fecha pra atualizar daqui a tantos segundos
   | { t: "pong"; n: number };
 
 const tem = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);

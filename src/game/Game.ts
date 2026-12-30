@@ -54,7 +54,7 @@ import { acende, tinge } from "./reforco-fx";
 import { REGRA_MAPA, REGRA_TEXTO, type RegraPvp } from "../sim/pvp";
 import { regiaoDe } from "../sim/data/mundo";
 import { Shots } from "./shots";
-import { GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
+import { GRADE_NAME, GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
 import { lendaDe, type CraftResult } from "@/sim/craft";
 import { loadVault, saveVault, type Vault } from "@/sim/vault";
@@ -153,7 +153,7 @@ export interface Hud {
   target: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
   mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
-  corpse: { id: number; name: string; gold: number; items: ItemInstance[] } | null;
+  corpse: { id: number; name: string; n: number; gold: number; items: ItemInstance[] } | null;
   duelo: string | null; // com quem você está duelando
   lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
   perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
@@ -292,7 +292,8 @@ export class Game {
   private area = "";
   private areaKey = "";
   private dead: { by: string; loss: number } | null = null;
-  private corpse: Corpse | null = null;
+  private corpse: Corpse | null = null; // a sacola aberta: a primeira clicada; as outras por perto entram junto
+  private saqueEm: [number, number] = [0, 0];
   private talk: Talk | null = null;
   private bubble: { text: string; t: number } | null = null;
   private sono = new Sonoplasta();
@@ -704,8 +705,7 @@ export class Game {
   // no duelo, tocar no rival é mirar nele (não abrir as opções de conversa)
   private rival(id: string) { const o = this.duelo && this.social.quem(id); return o && o.nome === this.duelo ? this.world.mobs.find((m) => m.sim.tpl.id === "jogador") ?? null : null; }
   private abreLista(x: number, y: number, l: (Opcao & { faz: () => void })[]) {
-    const w = this.world, sacos = w.corpses.filter((c) => l.some((q) => q.nome === (c.chao ? "Largado no chão" : `Sacolinha: ${c.name}`)) && (c.gold || c.items.length));
-    if (l.filter((q) => q.icone === "mochila").length > 1) l = [{ of: "menu", icone: "mochila", nome: "Pegar tudo", sub: "Todas as sacolinhas daqui", faz: () => { const c = sacos[0]; if (c) w.walkTo(c.x, c.z, 1, () => w.takeNear()), !w.me.path.length && ((w.me.goal = null), w.takeNear()); } }, ...l];
+    const w = this.world;
     this.lista = { x, y, de: [w.me.x, w.me.z], l };
     sfx.click();
   }
@@ -716,6 +716,11 @@ export class Game {
   }
   fechaLista() { this.lista = null; }
   // o que dá pra fazer sem sair do lugar: é o botão de agir do celular
+  // sacolinhas perto uma da outra abrem todas juntas: na lista elas são uma linha só
+  private junta(l: (Opcao & { faz: () => void })[]) {
+    const sacos = l.filter((q) => q.icone === "mochila"); if (sacos.length < 2) return l;
+    return l.flatMap((q) => (q === sacos[0] ? [{ ...q, nome: `${sacos.length} sacolinhas`, sub: "Abrir todas juntas" }] : q.icone === "mochila" ? [] : [q]));
+  }
   private aoAlcance() {
     const w = this.world, m = w.me, l: { d: number; q: { kind: Alvo; id: number | string } }[] = [], junto = (x: number, z: number, r: number, q: { kind: Alvo; id: number | string }) => { const d = Math.hypot(x - m.x, z - m.z); if (d <= r) l.push({ d, q }); };
     if (m.dead || this.voo.ativo || this.talk || this.corpse) return [];
@@ -725,7 +730,7 @@ export class Game {
       if (this.pedra.perto) junto(this.pedra.perto.x, this.pedra.perto.z, 3.5, { kind: "pedra", id: this.pedra.perto.id });
       if (!this.casas.dentro) for (const q of w.jaz.pontos) junto(q.x, q.z, 3.2, { kind: "ponto", id: q.id });
     }
-    return l.sort((a, b) => a.d - b.d).flatMap((q) => this.opcoes(q.q));
+    return this.junta(l.sort((a, b) => a.d - b.d).flatMap((q) => this.opcoes(q.q)));
   }
   agir(x: number, y: number) {
     const l = this.aoAlcance();
@@ -765,8 +770,9 @@ export class Game {
     if (this.lista) return void (this.lista = null);
     const { hit, tile, andar, todos } = this.pick(px, py, toque ? 1.35 : 1), w = this.world;
     if (hit && hit.kind !== "mob") {
-      const l = todos.filter((q) => q.kind !== "mob").sort((a, b) => a.d - b.d).flatMap((q) => this.opcoes(q)).filter((q, i, t) => t.findIndex((k) => k.nome === q.nome && k.sub === q.sub) === i).slice(0, 7);
+      const l = this.junta(todos.filter((q) => q.kind !== "mob").sort((a, b) => a.d - b.d).flatMap((q) => this.opcoes(q))).filter((q, i, t) => t.findIndex((k) => k.nome === q.nome && k.sub === q.sub) === i).slice(0, 7);
       if (l.length > 1) return this.abreLista(px, py, l);
+      if (l.length === 1 && l[0].icone === "mochila") return l[0].faz();
     }
     if (hit?.kind === "mob") return w.attack(w.mobs.find((m) => m.id === hit.id) ?? null);
     if (hit?.kind === "corpse") {
@@ -890,8 +896,21 @@ export class Game {
     this.age("joga", [uid], (r) => { if (r.ok && it) this.say(`Largou no chão: ${nomeItem(it)}. Quem passar pode pegar.`, "#b8a88a"), this.hero.gesto("pega", 0.1, true); });
   }
   take(uid: string | "gold" | "all") {
-    if (this.corpse) this.world.take(this.corpse, uid);
+    const w = this.world, l = w.porPerto();
+    if (uid === "all") w.takeTodos();
+    else if (uid === "gold") for (const c of l) w.take(c, "gold");
+    else {
+      // o que se junta na mochila já aparece junto na sacola: um toque pega todos os iguais
+      const it = l.flatMap((c) => c.items).find((i) => i.uid === uid);
+      if (it) for (const c of l) for (const i of c.items.filter((i) => i.uid === uid || (!!tpl(it.tpl).stack && i.tpl === it.tpl))) w.take(c, i.uid);
+    }
     this.version++;
+  }
+  // tudo que está por perto numa sacola só: o que se junta vira uma pilha, e o mais raro vem na frente
+  private sacola(aberta: Corpse) {
+    const l = this.world.porPerto(), raro = Object.keys(GRADE_NAME), nota = (i: ItemInstance) => raro.indexOf(i.grade ?? "comum") * 10 + (tpl(i.tpl).slot ? 5 : 0), pilhas = new Map<string, ItemInstance>();
+    for (const i of l.flatMap((c) => c.items)) { const k = tpl(i.tpl).stack ? i.tpl : i.uid, q = pilhas.get(k); pilhas.set(k, q ? { ...q, qty: q.qty + i.qty } : i); }
+    return { id: aberta.id, name: l.length > 1 ? `Saque de ${l.length} sacolinhas` : (l[0] ?? aberta).name, n: l.length, gold: l.reduce((s, c) => s + c.gold, 0), items: [...pilhas.values()].sort((a, b) => nota(b) - nota(a)) };
   }
   closeCorpse() {
     this.corpse = null;
@@ -1455,7 +1474,7 @@ export class Game {
       this.vfx.ring(p, 1.9, 0.4, "#ff7a3a", 0.2);
       this.vfx.dustBurst(p, 26, 3.4);
       sfx.slam();
-    } else if (e.k === "open") sfx.open(), this.hero.gesto("pega", 0.1, true), this.corpse = W.corpses.find((c) => c.id === e.id) ?? null;
+    } else if (e.k === "open") sfx.open(), this.hero.gesto("pega", 0.1, true), (this.corpse = W.corpses.find((c) => c.id === e.id) ?? null), (this.saqueEm = [W.me.x, W.me.z]);
     else if (e.k === "npc") this.open(e.id), this.hero.gesto(Math.random() < 0.3 ? "acena" : "fala", 0.15, true), sfx.papel();
     else if (e.k === "despawn") this.dropView(e.id);
     else if (e.k === "warn") this.warn(e.text);
@@ -1913,7 +1932,7 @@ export class Game {
       else if (ev.type === "invFull") this.warn(`Mochila cheia: não coube ${ev.name}.`);
     }
     if (this.lista && cheb(W.me.x, W.me.z, ...this.lista.de) > 1) this.lista = null;
-    if (this.corpse && (!W.corpses.includes(this.corpse) || cheb(this.corpse.x, this.corpse.z, W.me.x, W.me.z) > 2 || (!this.corpse.gold && !this.corpse.items.length))) this.corpse = null;
+    if (this.corpse && (cheb(...this.saqueEm, W.me.x, W.me.z) > 3 || !W.porPerto().length)) this.corpse = null;
     if (this.talk) {
       const n = this.npcs.spots().find((q) => q.id === this.talk!.id);
       if (!n || Math.hypot(n.x - this.pos.x, n.z - this.pos.z) > 5) this.talk = null;
@@ -2380,7 +2399,7 @@ export class Game {
       duelo: this.duelo,
       lista: this.lista && { x: this.lista.x, y: this.lista.y, itens: this.lista.l.map(({ of, icone, nome, sub }) => ({ of, icone, nome, sub })) },
       perto: this.toque ? ((l) => l[0] ? { of: l[0].of, icone: l[0].icone, nome: l.length > 1 ? "Escolher" : l[0].nome, sub: l[0].sub, n: l.length } : null)(this.aoAlcance()) : null,
-      corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
+      corpse: this.corpse && this.sacola(this.corpse),
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id] && !(q.dia && d.quests![q.id].done)).map((q) => {
         const s = d.quests![q.id], giverId = donoDe(q), g = this.npcs.spots().find((n) => n.id === giverId);
