@@ -20,7 +20,7 @@ export function SkillInfo({ game, s }: { game: P["game"]; s: Skill }) {
       <h5>{s.name}</h5>
       {(s.mp > 0 || s.cd > 0) && !s.soon && (
         <p className="cost">
-          {s.mp > 0 && <span>{skillMp(s, lv)} de mana</span>}
+          {skillMp(s, lv) > 0 && <span>{skillMp(s, lv)} de {s.imp === undefined ? "mana" : "Ímpeto"}</span>}
           {s.cd > 0 && <span>recarga {s.cd >= 60 ? `${s.cd / 60} min` : `${s.cd} s`}</span>}
           {n > 0 && !s.fixed && <span>nível {n}</span>}
         </p>

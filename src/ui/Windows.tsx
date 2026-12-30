@@ -13,7 +13,7 @@ import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { QUESTS } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
-import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq } from "@/sim/stats";
+import { GRADE_COLOR, GRADE_NAME, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
 import type { ClassId, EquipSlot, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
@@ -34,11 +34,11 @@ function SetInfo({ id, n, magic }: { id: string; n: number; magic: boolean }) {
   );
 }
 export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance; from: From | "loja" | "obra"; price?: number }) {
-  const t = tpl(it.tpl), st = itemStats(it), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
+  const t = tpl(it.tpl), eu = game.ch.d.cls, st = statsDe(eu, itemStats(it)), can = !t.slot || meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
   // anel, brinco e bracelete: compara com o espaço que ele ocuparia
-  const opts = t.slot ? slotsOf(t.slot) : [], worn = opts.length ? (opts.every((k) => game.ch.d.equip[k]) || opts.length === 1 ? game.ch.d.equip[opts[0]] : null) : null, cmp = worn && worn.uid !== it.uid && from !== "obra" && !opts.includes(from as EquipSlot) ? itemStats(worn) : null;
+  const opts = t.slot ? slotsOf(t.slot) : [], worn = opts.length ? (opts.every((k) => game.ch.d.equip[k]) || opts.length === 1 ? game.ch.d.equip[opts[0]] : null) : null, cmp = worn && worn.uid !== it.uid && from !== "obra" && !opts.includes(from as EquipSlot) ? statsDe(eu, itemStats(worn)) : null;
   const keys = [...new Set([...Object.keys(st), ...(cmp ? Object.keys(cmp) : [])])] as StatKey[];
-  const base = new Set(Object.keys(t.base ?? {})), lenda = lendaDe(it.tpl);
+  const base = new Set<string>(Object.keys(t.base ?? {}).map((k) => statDe(eu, k as StatKey))), lenda = lendaDe(it.tpl);
   return (
     <div className="info">
       <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
@@ -62,7 +62,7 @@ export function ItemInfo({ game, hud, it, from, price }: P & { it: ItemInstance;
         <ul className="engr">
           {Array.from({ length: it.sockets! }, (_, i) => {
             const g = it.engr?.[i];
-            return <li key={i} className={g ? "on" : ""}><span>{g ? `${STAT_NAMES[g.stat]} gravado` : "encaixe vazio"}</span>{g && <span>+{engraveValue(g.stat, g.lv, t.level).toLocaleString("pt-BR")}{PCT_STATS.has(g.stat) ? "%" : ""}</span>}</li>;
+            return <li key={i} className={g ? "on" : ""}><span>{g ? `${STAT_NAMES[statDe(eu, g.stat)]} gravado` : "encaixe vazio"}</span>{g && <span>+{engraveValue(g.stat, g.lv, t.level).toLocaleString("pt-BR")}{PCT_STATS.has(g.stat) ? "%" : ""}</span>}</li>;
           })}
         </ul>
       )}
@@ -123,6 +123,7 @@ const WHAT: Record<Primary, string> = {
 const what = (cls: ClassId, k: Primary) =>
   cls === "cacador" && k === "des" ? "+1,7 de ataque com o arco, precisão, esquiva, crítico e velocidade de ataque. Arcos e roupas de couro pedem Destreza."
   : cls === "cacador" && k === "for" ? "+0,8 de ataque com o arco, que também pede um pouco de Força."
+  : cls === "guerreiro" && k === "int" ? "Resistência mágica e força dos gritos e reforços. O Guerreiro não usa mana."
   : cls === "mago" && k === "int" ? "+2,4 de ataque mágico, +8 de mana, recuperação de mana e força dos buffs. Cajados e roupas de tecido pedem Inteligência."
   : cls === "mago" && k === "for" ? "Quase não ajuda o Mago."
   : cls === "mago" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico."

@@ -1,4 +1,4 @@
-import { Elem } from "./Mecanica";
+import { Elem, Impeto, Losangos, Medidor } from "./Mecanica";
 import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
@@ -28,7 +28,8 @@ export function Me({ game, hud }: P) {
       <div className="vitals">
         <strong>{hud.name}</strong>
         <Bar kind="hp" now={hud.hp} max={hud.hpMax}>{hud.hp} / {hud.hpMax}</Bar>
-        <Bar kind="mp" now={hud.mp} max={hud.mpMax}>{hud.mp} / {hud.mpMax}</Bar>
+        {hud.classe === "guerreiro" ? <Impeto hud={hud} /> : <Bar kind="mp" now={hud.mp} max={hud.mpMax}>{hud.mp} / {hud.mpMax}</Bar>}
+        <Medidor hud={hud} />
         <Bar kind="xp" now={xp} max={1}>{topo ? "nível máximo" : `${(xp * 100).toFixed(1)}%`}</Bar>
       </div>
       <div className="buffs">
@@ -57,8 +58,6 @@ export function Me({ game, hud }: P) {
 // cor do nível do monstro perto do seu: cinza não rende, vermelho é perigo
 export const threat = (mob: number, me: number) => (mob - me >= 5 ? "#ff6a52" : mob - me >= 2 ? "#ffb050" : mob - me >= -3 ? "#f6e6a8" : "#a8a49a");
 
-const Brechas = ({ n }: { n: number }) => <div className={`brechas${n === 5 ? " cheia" : ""}`} aria-label={`${n} de 5 brechas`} {...tipFor(() => <><h5>Brechas</h5><p>Cada golpe seu que acerta abre uma, até 5. O golpe final gasta todas. Elas fecham depois de 12 segundos sem apanhar.</p></>)}>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < n ? "on" : ""} />)}</div>;
-
 export function Target({ game, hud }: P) {
   const t = hud.target;
   if (!t || t.id === hud.luta?.id) return null; // o chefe tem a barra dele, no topo
@@ -70,7 +69,7 @@ export function Target({ game, hud }: P) {
           {t.name} <em style={{ color: threat(t.level, hud.level) }}>nível {t.level}</em>
         </strong>
         <Bar kind="foe" now={t.hp} max={t.hpMax}>{t.hp.toLocaleString("pt-BR")} / {t.hpMax.toLocaleString("pt-BR")}</Bar>
-        {t.brechas !== null && <Brechas n={t.brechas} />}
+        {t.brechas !== null && <Losangos cls={hud.classe} n={t.brechas} />}
         {t.elem && <Elem e={t.elem} />}
         {t.em && <small className={`batendo${t.em === "você" ? " voce" : ""}`}>batendo em {t.em}</small>}
       </div>
@@ -286,7 +285,7 @@ export function Luta({ game, q }: { game: P["game"]; q: NonNullable<Hud["luta"]>
         <Bar kind="foe" now={q.hp} max={q.hpMax}>{q.fechado ? "Fechado" : <>{q.hp.toLocaleString("pt-BR")} / {q.hpMax.toLocaleString("pt-BR")} <b>{Math.ceil(k * 100)}%</b></>}</Bar>
         {q.esc !== null && <u className="esc" style={{ width: `calc((100% - 14px) * ${q.esc})` }} />}
         {q.fases.map((f) => <s key={f} className={k < f ? "foi" : ""} style={{ left: `calc(7px + (100% - 14px) * ${f})` }} />)}
-        {q.brechas !== null && <Brechas n={q.brechas} />}
+        {q.brechas !== null && <Losangos cls={game.ch.d.cls} n={q.brechas} />}
         {q.golpe && <div className="golpe"><i style={{ transform: `scaleX(${q.golpe.k})` }} /><span>{q.golpe.nome}</span></div>}
       </div>
       {q.elem && <Elem e={q.elem} />}

@@ -69,15 +69,15 @@ export function fighter(cls: ClassId, L: number, second = false, o: { roupa?: st
   ITEM_TPL[mp] ??= { ...ITEM_TPL["pocao-mana-m"], id: mp, icon: "pocao-mana-m", name: "Poção de Mana de Prova", level: 1, price: 0, heal: { mp: Math.round(ch.stats.mpMax * 0.4) }, desc: "Recupera 40% da mana." };
   d.inv = [];
   ch.pickUp({ uid: ch.uid(), tpl: hp, qty: 200 });
-  ch.pickUp({ uid: ch.uid(), tpl: mp, qty: 200 });
+  if (!ch.impeto) ch.pickUp({ uid: ch.uid(), tpl: mp, qty: 200 });
   d.bar = d.bar.map((b) => (b?.startsWith("i:") ? null : b));
-  for (const id of [hp, mp]) {
+  for (const id of ch.impeto ? [hp] : [hp, mp]) {
     const i = d.bar.indexOf(null);
     if (i >= 0) d.bar[i] = "i:" + id;
   }
   d.gold = 5000;
   d.hp = ch.stats.hpMax;
-  d.mp = ch.stats.mpMax;
+  d.mp = ch.impeto ? 0 : ch.stats.mpMax;
   ch.takeEvents();
   return d;
 }

@@ -5,27 +5,30 @@ import type { Skill } from "./data/skills";
 import { cheb, type Mob, type TileWorld } from "./tiles";
 
 export class Mec {
-  n = 0; // quanto juntou
+  n = 0; // quanto juntou. O Ímpeto do Guerreiro mora no lugar da mana (`d.mp`): é com ele que se paga habilidade
   bencao = 0; // Clérigo: velas que a cura apagou, esperando o próximo golpe
   private de: Mob | null = null; // Caçadora: em quem está mirando
+  alvo: number | null = null; // o número dele: é o que viaja no online
   private parado = 0; // segundos sem bater nem apanhar
   constructor(private W: TileWorld) {}
   private get cls() {
     return this.W.ch.d.cls;
   }
   get cheia() {
+    if (this.cls === "guerreiro") return this.W.ch.d.mp >= MECANICAS.guerreiro.max;
     const m = MECANICAS[this.cls].max;
     return this.cls !== "barbaro" && this.cls !== "mago" && m > 0 && this.n >= m;
   }
   // quantas flechas da mira estão neste alvo
   miraEm(m: Mob) {
-    return m === this.de ? this.n : 0;
+    return m.id === this.alvo ? this.n : 0;
   }
   hud() {
-    return this.cls === "ladino" || this.cls === "bardo" || this.cls === "mago" ? null : { cls: this.cls, n: this.n, bencao: this.bencao, cheia: this.cheia || (this.cls === "barbaro" && this.n >= 90) };
+    return this.cls === "ladino" || this.cls === "bardo" || this.cls === "mago" ? null : { cls: this.cls, n: this.cls === "guerreiro" ? this.W.ch.d.mp : this.n, bencao: this.bencao, cheia: this.cheia || (this.cls === "barbaro" && this.n >= 90) };
   }
   zera() {
-    (this.n = this.bencao = 0), (this.de = null), (this.parado = 0);
+    (this.n = this.bencao = 0), (this.de = this.alvo = null), (this.parado = 0);
+    if (this.cls === "guerreiro") this.W.ch.d.mp = 0;
   }
   // o mais rápido que o sangue deixa atacar
   get pressa() {
@@ -57,7 +60,7 @@ export class Mec {
       return void W.events.push({ k: "mec", id: s.power ? "bencao" : "graca", mob: s.power ? alvo ?? undefined : undefined });
     }
     this.n = 0;
-    if (this.cls === "guerreiro") {
+    if (this.cls === "guerreiro") { // o preço já saiu da barra, e só ele: quem encheu não volta pro zero
       // a onda leva quem está em volta e não foi pego pelo golpe
       const R = (s.range && s.kind === "ring" ? s.range : 1) + 1;
       for (const m of W.mobs) if (!pegos.has(m) && m.sim.state !== "dead" && m.angry && cheb(m.x, m.z, W.me.x, W.me.z) <= R) W.pendingHit.push({ mob: m, t: 0.34, power: (pw / IMPETO.forte) * IMPETO.onda, skill: true });
@@ -65,9 +68,14 @@ export class Mec {
     } else W.events.push({ k: "mec", id: "mira", mob: alvo ?? undefined });
   }
   private junta(n: number) {
-    const antes = this.cheia, max = MECANICAS[this.cls].max;
-    this.n = Math.min(max, this.n + n);
+    const antes = this.cheia, max = MECANICAS[this.cls].max, d = this.W.ch.d;
+    if (this.cls === "guerreiro") d.mp = Math.min(max, d.mp + n);
+    else this.n = Math.min(max, this.n + n);
     if (!antes && this.cheia && this.cls !== "paladino") this.W.events.push({ k: "mec", id: "cheia" });
+  }
+  // habilidade usada: a Investida já chega com um pouco de Ímpeto, senão a luta abriria sem nada pra gastar
+  usou(id: string, fuga: boolean) {
+    if (id === "investida" && !fuga) (this.parado = 0), this.junta(IMPETO.chega);
   }
   // acertou: `novo` = primeira vez que este golpe ou habilidade acerta alguém
   acertou(m: Mob, o: { auto?: boolean; act?: object; elem?: Elemento }, novo: boolean) {
@@ -75,7 +83,7 @@ export class Mec {
     if (o.elem) this.marca(m, o.elem);
     if (!o.act) return;
     this.parado = 0;
-    if (this.cls === "guerreiro") this.junta(o.auto ? IMPETO.auto : IMPETO.skill);
+    if (this.cls === "guerreiro") this.junta(o.auto ? IMPETO.auto : novo ? IMPETO.skill : IMPETO.outro);
     else if (this.cls === "barbaro") this.junta(SANGUE.bate);
     else if (this.cls === "clerigo") novo && this.junta(1);
     else if (this.cls === "cacador") {
@@ -83,7 +91,7 @@ export class Mec {
       if (m !== this.de) {
         if (W.target && m !== W.target) return; // pegou alguém de passagem: não conta nem desfaz
         if (this.de && this.de.sim.state !== "dead" && this.de.angry) this.n = 0;
-        this.de = m;
+        (this.de = m), (this.alvo = m.id);
       }
       this.junta(1);
     } else if (this.cls === "paladino" && o.auto && ++this.n >= JURAMENTO.golpes) {
@@ -108,16 +116,14 @@ export class Mec {
     if (r === "vapor") for (const q of [m, ...perto(1)]) bate(q, q === m ? 1 : V, 0.1, { dull: [4, 20] });
     else if (r === "conducao") [m, ...perto(3).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z)).slice(0, 3)].forEach((q, i) => bate(q, i ? V : 1, 0.08 + i * 0.1, { stun: 0.7 }));
     else bate(m, 1, 0.1);
-    if (r === "ruptura") W.ch.d.mp = Math.min(W.ch.stats.mpMax, W.ch.d.mp + W.ch.stats.mpMax * 0.04);
+    if (r === "ruptura") W.ch.ganhaMp(W.ch.stats.mpMax * 0.04);
     W.events.push({ k: "mec", id: r, mob: m });
   }
   update(dt: number) {
     this.parado += dt;
+    if (this.cls === "guerreiro") { const d = this.W.ch.d; if (d.mp > 0 && this.W.combatT <= 0 && this.parado > 4) d.mp = Math.max(0, d.mp - IMPETO.some * dt); return; }
     if (!this.n && !this.bencao) return;
     if (this.cls === "barbaro") this.parado > SANGUE.espera && (this.n = Math.max(0, this.n - SANGUE.esfria * dt));
-    else if (this.W.combatT <= 0) {
-      if (this.cls === "guerreiro") this.n = Math.max(0, this.n - 6 * dt);
-      else if (this.parado > 12) this.zera();
-    }
+    else if (this.W.combatT <= 0 && this.parado > 12) this.zera();
   }
 }

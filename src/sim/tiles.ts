@@ -900,7 +900,7 @@ export class TileWorld {
     const cheia = this.mec.vale(s, this.target), mp = skillMp(s, n), v = skillVal(s, n) * (cheia ? this.mec.forcaCura(s) : 1) * (s.unit !== "s" && !s.power && !SEM_VONTADE.has(id) && (s.kind === "heal" || s.kind === "buff" || CURAM.has(id)) ? this.will : 1);
     const solta = id !== "corda-solta" ? this.buff("corda-solta") : undefined, gumes = s.power && !fuga ? this.buff("dois-gumes") : undefined;
     const paga = gumes ? 0 : Math.round(mp * (solta ? 1 - Math.min(0.9, solta.v / 100) : 1));
-    if (this.ch.d.mp < paga) return warn("Mana insuficiente.");
+    if (this.ch.d.mp < paga) return warn(this.ch.impeto ? "Falta Ímpeto. Bata mais." : "Mana insuficiente.");
     if (s.exec) {
       const q = this.target;
       if (q && q.sim.state !== "dead" && q.sim.hp > q.sim.stats.hpMax * s.exec) return warn("Ele ainda aguenta. Só com menos de um quarto da vida.");
@@ -1203,7 +1203,7 @@ export class TileWorld {
     }
     if (id === "colheita" && t) t.dots = [];
     this.stopChan();
-    this.ch.spendMp(paga);
+    this.ch.spendMp(paga), this.mec.usou(id, fuga);
     if (gumes) (this.ch.d.hp = Math.max(1, Math.round(this.ch.d.hp - this.ch.stats.hpMax * 0.03))), this.events.push({ k: "pulso", id: "dois-gumes", x: me.x, z: me.z });
     if (solta) (this.buffs = this.buffs.filter((b) => b !== solta)), this.events.push({ k: "pulso", id: "corda-solta", x: me.x, z: me.z });
     else this.cds[id] = s.cd;
@@ -1377,7 +1377,7 @@ export class TileWorld {
     this.cds.reviver = SKILL.reviver.cd;
     this.ch.d.xp += perda;
     this.ch.d.hp = Math.round((this.ch.stats.hpMax * v) / 100);
-    this.ch.d.mp = Math.max(this.ch.d.mp, Math.round(this.ch.stats.mpMax * 0.3));
+    if (!this.ch.impeto) this.ch.d.mp = Math.max(this.ch.d.mp, Math.round(this.ch.stats.mpMax * 0.3));
     this.buffs.push({ id: "veu", name: SKILL.veu.name, t: 6, max: 6, v: 0, pool: Math.round(this.ch.stats.hpMax * 0.25) }); // tempo de respirar
     this.moveTo(this.me.x, this.me.z);
     this.events.push({ k: "spell", id: "reviver", tiles: [[this.me.x, this.me.z]] });
@@ -1437,6 +1437,7 @@ export class TileWorld {
     }
     const hp = this.ch.d.hp;
     if (this.st.noheal && tplId.includes("vida")) return void this.events.push({ k: "warn", text: "O sal na ferida não deixa curar." });
+    if (this.ch.impeto && ITEM_TPL[tplId]?.heal?.mp && !ITEM_TPL[tplId].heal!.hp) return void this.events.push({ k: "warn", text: "Guerreiro não usa mana. Dá pra vender essa poção." });
     if (!this.ch.count(tplId)) return void this.events.push({ k: "warn", text: "Acabou essa poção." });
     if (this.ch.usePotion(tplId)) {
       this.potCd = 1;
@@ -1843,7 +1844,7 @@ export class TileWorld {
     }
     if (this.ch.poder === "calada" && !this.me.dead) {
       this.heal(0.06, true);
-      this.ch.d.mp = Math.min(this.ch.stats.mpMax, this.ch.d.mp + this.ch.stats.mpMax * 0.06);
+      this.ch.impeto ? (this.ch.d.mp = Math.min(100, this.ch.d.mp + 6)) : this.ch.ganhaMp(this.ch.stats.mpMax * 0.06);
       this.events.push({ k: "poder", id: "calada", mob: m });
     }
     if (this.sorteia) c.items = c.items.filter((it) => !(it.grade && it.grade !== "comum" && it.grade !== "encantado" && this.sorteia!(it)));
@@ -2340,16 +2341,16 @@ export class TileWorld {
       if (b.tick === undefined || (b.tick -= dt) > 0) continue;
       b.tick += 1;
       if (SKILL[b.id].hot === "hp") this.heal(b.v / b.max / 100, true);
-      else ch.d.mp = Math.min(ch.stats.mpMax, ch.d.mp + (ch.stats.mpMax * b.v) / b.max / 100);
+      else ch.ganhaMp((ch.stats.mpMax * b.v) / b.max / 100);
     }
     if (this.queued && this.wait(this.queued) <= 0) this.cast(this.queued, this.queuedAt);
     this.channel(dt);
     this.naSela(dt);
-    if (this.buff("clareza")) ch.d.mp = Math.min(ch.stats.mpMax, ch.d.mp + ch.stats.mpRegen * dt * this.val("clareza"));
+    if (this.buff("clareza")) ch.ganhaMp(ch.stats.mpRegen * dt * this.val("clareza"));
     const fonte = this.ap("mana");
-    if (fonte) ch.d.mp = Math.min(ch.stats.mpMax, ch.d.mp + ch.stats.mpRegen * dt * fonte);
+    if (fonte) ch.ganhaMp(ch.stats.mpRegen * dt * fonte);
     ch.regen(dt * 0.8 * (this.chan?.id === "descansar" ? 3 : 1), this.combatT > 0);
-    if (this.combatT > 0 && ch.passive("concentracao")) ch.d.mp = Math.min(ch.stats.mpMax, ch.d.mp + ch.stats.mpRegen * 0.4 * dt * (skillVal(SKILL.concentracao, ch.trainLv("concentracao")) / 100));
+    if (this.combatT > 0 && ch.passive("concentracao")) ch.ganhaMp(ch.stats.mpRegen * 0.4 * dt * (skillVal(SKILL.concentracao, ch.trainLv("concentracao")) / 100));
     this.glide(m, dt);
     m.atk = Math.max(0, m.atk - dt);
     m.swing = Math.max(0, m.swing - dt);

@@ -255,7 +255,7 @@ export function PainelGrupo({ game, hud }: P) {
         <button key={m.id} className={`${m.hp <= 0 ? "caido" : ""}${hud.alvoJog === m.id ? " on" : ""}`} onClick={() => game.social.escolhe(hud.alvoJog === m.id ? null : m.id)} aria-label={`${m.nome}, ${Math.round((m.hp / m.hpMax) * 100)}% de vida`}>
           <Rosto f={m} />
           <span><strong><PapelIcone p={m.papel} />{m.nome}{m.id === g.lider && <i className="coroa">♛</i>}</strong>
-            <i className="b hp"><u style={{ width: `${Math.min(100, (m.hp / m.hpMax) * 100)}%` }} /><s>{m.hp <= 0 ? "Caído" : mil(m.hp)}</s></i><i className="b mp"><u style={{ width: `${(m.mp / m.mpMax) * 100}%` }} /></i></span>
+            <i className="b hp"><u style={{ width: `${Math.min(100, (m.hp / m.hpMax) * 100)}%` }} /><s>{m.hp <= 0 ? "Caído" : mil(m.hp)}</s></i><i className={`b mp${m.cls === "guerreiro" ? " imp" : ""}`}><u style={{ width: `${(m.mp / m.mpMax) * 100}%` }} /></i></span>
         </button>
       ))}
     </div>
@@ -393,7 +393,7 @@ export function Inspecao({ game, hud, id, close }: P & { id: string; close: () =
     <Win id="inspecao" title={f.nome} onClose={close} z={12}>
       <header className="insp"><Rosto f={f} /><div><h4>{nomeClasse(f.cls, f.ap)}, nível {f.nv}</h4><small><PapelIcone p={f.papel} />{PAPEL[f.papel]} · {f.lugar}</small>{gu && <small>&lt;{gu.nome}&gt;</small>}</div>{gu && <Brasao b={gu.brasao} size={52} label={gu.nome} />}</header>
       <div className="grid">{ORDEM.map((k) => { const it = f.equip[k]; return <Slot key={k} it={it} tipNode={it ? () => <ItemInfo game={game} hud={hud} it={it} from="loja" /> : undefined} />; })}</div>
-      <p>Vida <b>{mil(f.hpMax)}</b> · Mana <b>{mil(f.mpMax)}</b></p>
+      <p>Vida <b>{mil(f.hpMax)}</b>{f.cls !== "guerreiro" && <> · Mana <b>{mil(f.mpMax)}</b></>}</p>
     </Win>
   );
 }

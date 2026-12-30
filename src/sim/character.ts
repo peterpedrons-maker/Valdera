@@ -76,7 +76,7 @@ export function newCharacter(name: string, cls: ClassId, ap?: Aparencia): Charac
     skills: {},
     path: null,
     train: {},
-    bar: emptyBar(),
+    bar: emptyBar(cls),
     uidSeq: 1,
   };
   const ch = new Character(d);
@@ -89,7 +89,7 @@ export function newCharacter(name: string, cls: ClassId, ap?: Aparencia): Charac
   ch.takeEvents();
   ch.recompute();
   d.hp = ch.stats.hpMax;
-  d.mp = ch.stats.mpMax;
+  d.mp = ch.impeto ? 0 : ch.stats.mpMax;
   return d;
 }
 
@@ -155,7 +155,7 @@ export class Character {
       this.d.sp++;
       this.recompute();
       this.d.hp = this.stats.hpMax;
-      this.d.mp = this.stats.mpMax;
+      this.ganhaMp(this.stats.mpMax);
       this.events.push({ type: "levelUp", level: this.d.level });
       this.learn();
     }
@@ -380,14 +380,17 @@ export class Character {
     const t = tpl(tplId);
     if (!t.heal) return false;
     const needHp = (t.heal.hp ?? 0) > 0 && this.d.hp < this.stats.hpMax;
-    const needMp = (t.heal.mp ?? 0) > 0 && this.d.mp < this.stats.mpMax;
+    const needMp = !this.impeto && (t.heal.mp ?? 0) > 0 && this.d.mp < this.stats.mpMax;
     if (!needHp && !needMp) return false;
     if (!consume(this.d.inv, tplId, 1)) return false;
     this.d.hp = Math.min(this.stats.hpMax, this.d.hp + (t.heal.hp ?? 0));
-    this.d.mp = Math.min(this.stats.mpMax, this.d.mp + (t.heal.mp ?? 0));
+    this.ganhaMp(t.heal.mp ?? 0);
     return true;
   }
 
+  // o Guerreiro não tem mana: a barra dele é o Ímpeto, e só enche batendo (mecanica.ts)
+  get impeto() { return this.d.cls === "guerreiro"; }
+  ganhaMp(n: number) { if (!this.impeto) this.d.mp = Math.min(this.stats.mpMax, this.d.mp + n); }
   spendMp(n: number): boolean {
     if (this.d.mp < n) return false;
     this.d.mp -= n;
@@ -397,7 +400,7 @@ export class Character {
   // regeneração por segundo (em luta, um quarto da vida e metade da mana)
   regen(dt: number, inCombat: boolean) {
     this.d.hp = Math.min(this.stats.hpMax, this.d.hp + this.stats.hpRegen * (inCombat ? 0.25 : 1) * dt);
-    this.d.mp = Math.min(this.stats.mpMax, this.d.mp + this.stats.mpRegen * (inCombat ? 0.5 : 1) * dt);
+    this.ganhaMp(this.stats.mpRegen * (inCombat ? 0.5 : 1) * dt);
   }
 
   takeDamage(n: number): boolean {
@@ -414,7 +417,7 @@ export class Character {
 
   revive() {
     this.d.hp = Math.round(this.stats.hpMax * 0.5);
-    this.d.mp = Math.round(this.stats.mpMax * 0.5);
+    this.d.mp = this.impeto ? 0 : Math.round(this.stats.mpMax * 0.5);
   }
 
   takeEvents() {
@@ -425,9 +428,9 @@ export class Character {
 }
 
 export const BAR = 10;
-const emptyBar = (): (string | null)[] => {
+const emptyBar = (cls: ClassId): (string | null)[] => {
   const b: (string | null)[] = Array(BAR * 2).fill(null);
-  ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"].forEach((id, i) => (b[4 + i] = "i:" + id));
+  (cls === "guerreiro" ? ["pocao-vida-p", "pocao-vida-m"] : ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"]).forEach((id, i) => (b[4 + i] = "i:" + id));
   return b;
 };
 
@@ -450,7 +453,7 @@ function upgrade(d: CharacterData): CharacterData {
   }
   const old = 40 * Math.pow(d.level, 2.2) + 60 * d.level;
   if (d.level < MAX_LEVEL) d.xp = Math.round(Math.min(0.99, d.xp / old) * xpToNext(d.level));
-  Object.assign(d, { sp: d.level - 1, skills: {}, path: null, train: {}, bar: emptyBar() });
+  Object.assign(d, { sp: d.level - 1, skills: {}, path: null, train: {}, bar: emptyBar(d.cls) });
   const ch = new Character(d);
   for (const id of [ch.weaponTrain, ...(d.cls === "paladino" ? ["escudo"] : [])]) d.train[id] = [Math.min(40, 1 + (d.level - 1) * 2), 0];
   if (d.train.escudo) d.train.escudo[0] = Math.ceil(d.train.escudo[0] / 2);

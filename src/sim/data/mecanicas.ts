@@ -12,20 +12,24 @@ export interface Mecanica {
   cor: string;
 }
 export const MECANICAS: Record<ClassId, Mecanica> = {
-  guerreiro: { nome: "Ímpeto", max: 100, cor: "#ff9a3a", desc: "Cada inimigo que você acerta enche a barra; acertar vários enche mais depressa. Cheia, a próxima habilidade de dano sai 50% mais forte e a onda dela pega todos em volta." },
+  guerreiro: { nome: "Ímpeto", max: 100, cor: "#ff9a3a", desc: "O Guerreiro não usa mana. Cada inimigo que você acerta enche a barra, e os golpes fortes gastam dela. Com a barra cheia, a próxima habilidade de dano sai 40% mais forte, e a onda dela pega todos em volta." },
   paladino: { nome: "Juramento", max: 5, cor: "#ffe08a", desc: "A cada 5 golpes automáticos que acertam, o quinto sai com luz: dano sagrado a mais e um pouquinho de vida de volta." },
   cacador: { nome: "Mira", max: 5, cor: "#c8f06a", desc: "Cada disparo que acerta o mesmo alvo firma a mira. Com 5, a próxima habilidade de tiro é crítico certo. Trocar de alvo desfaz a mira; se ele cai, ela passa pro próximo." },
-  barbaro: { nome: "Sangue", max: 100, cor: "#ff3a2a", desc: "Bater e apanhar esquentam o sangue. Quanto mais quente, mais rápido você ataca, até 25%. Não se gasta: só esfria quando a luta para." },
+  barbaro: { nome: "Fúria", max: 100, cor: "#ff3a2a", desc: "Bater e apanhar aumentam a fúria. Quanto maior, mais rápido você ataca, até 25%. Não se gasta: só baixa quando a luta para." },
   mago: { nome: "Elementos", max: 1, cor: "#c8a0ff", desc: "Cada magia deixa a marca do elemento dela no alvo. Acertar com outro elemento causa uma reação: fogo e gelo, Vapor; fogo e raio, Estouro; gelo e raio, Condução; arcano com qualquer um, Ruptura." },
-  clerigo: { nome: "Graça", max: 5, cor: "#fff0b0", desc: "Cada golpe seu que acerta acende uma vela, até 5. A próxima cura apaga todas e cura 10% a mais por vela; e a luz delas passa pro golpe: a próxima habilidade de dano sai 14% mais forte por vela apagada." },
+  clerigo: { nome: "Graça", max: 5, cor: "#fff0b0", desc: "Cada golpe seu que acerta junta um ponto de Graça, até 5. A próxima cura gasta todos e cura 10% a mais por ponto; e a próxima habilidade de dano depois dela sai 14% mais forte por ponto gasto." },
   bardo: { nome: "Canções", max: 0, cor: "#ffb0d8", desc: "Uma canção de cada vez, que não acaba. A que sai ainda ecoa por 5 segundos: quem troca na hora certa soma as duas." },
   ladino: { nome: "Brechas", max: 5, cor: "#ff5a4a", desc: "Cada golpe que acerta abre uma brecha no alvo, até 5. O golpe final gasta todas, e o dano é por brecha." },
 };
 
-export const IMPETO = { auto: 10, skill: 9, forte: 1.5, onda: 0.4, raio: 2 };
+// `skill`: o primeiro inimigo que a habilidade acerta; `outro`: cada acerto a mais dela, senão bando devolveria mais do que o golpe gasta. `custo` por habilidade: ataque gasta, e o que defende, provoca, salva ou dura minutos é de graça (dá pra usar com a barra vazia)
+export const IMPETO = {
+  auto: 12, skill: 9, outro: 1, chega: 15, forte: 1.4, onda: 0.25, raio: 2, some: 5,
+  custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
+};
 export const JURAMENTO = { golpes: 5, power: 0.8, cura: 0.012 }; // cura: parte da vida máxima
 export const SANGUE = { bate: 7, apanha: 6, vel: 0.25, espera: 4, esfria: 14 };
-export const GRACA = { cura: 0.1, dano: 0.14 }; // por vela
+export const GRACA = { cura: 0.1, dano: 0.14 }; // por ponto
 
 export const ELEMENTO: Record<string, Elemento> = {
   dardo: "fogo", bola: "fogo", meteoro: "fogo", cinzas: "fogo",

@@ -1,4 +1,5 @@
 import type { ClassId } from "../types";
+import { IMPETO } from "./mecanicas";
 import { OUTRAS } from "./skills-outras";
 import { SUPORTE } from "./skills-suporte";
 
@@ -22,6 +23,7 @@ export interface Skill {
   altLv?: number; // nível em que chega pra quem é do outro caminho
   kind: SkillKind;
   mp: number;
+  imp?: number; // Guerreiro não usa mana: quanto de Ímpeto custa (mecanicas.ts, IMPETO.custo)
   cd: number;
   power?: number; // × ataque, por acerto
   hits?: number;
@@ -57,7 +59,7 @@ export const SKILL_MAX = 19;
 export const skillPower = (s: Skill, n: number) => (s.power ?? 0) * (1 + ((n - 1) / 18) * (180 / 220));
 export const skillDot = (s: Skill, n: number) => (s.dot ?? 0) * (1 + ((n - 1) / 18) * (180 / 220));
 export const ECO = 5; // segundos em que a canção que saiu ainda vale
-export const skillMp = (s: Skill, n: number) => Math.round(s.mp * (1 + (n - 1) / 18));
+export const skillMp = (s: Skill, n: number) => s.imp ?? Math.round(s.mp * (1 + (n - 1) / 18));
 export const skillVal = (s: Skill, n: number) => (s.val ? s.val[0] + ((s.val[1] - s.val[0]) * (n - 1)) / (s.kind === "passive" ? 99 : 18) : 0);
 const pct = (v: number) => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
 // segundos com duas casas, pra o ganho de cada nível aparecer
@@ -202,6 +204,7 @@ export const SKILLS: Skill[] = [
   { id: "corrida", name: "Corrida", group: "geral", lv: 40, kind: "buff", mp: 0, cd: 60, dur: 10, calm: true, fixed: true, color: "#ffe28a", desc: "Anda 30% mais rápido por 10 segundos. Só fora de luta." },
 ];
 export const SKILL: Record<string, Skill> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
+for (const [id, n] of Object.entries(IMPETO.custo)) SKILL[id].imp = n;
 export const classSkills = (cls: ClassId) => SKILLS.filter((s) => !s.cls || s.cls === cls);
 
 // ------------------------------------------------------------------ treino: sobe usando (seção 4)

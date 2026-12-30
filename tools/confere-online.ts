@@ -168,6 +168,11 @@ try {
     quer(G, { k: "colhe", p: p.id }); await G.ate(() => dq(G).some((d) => Object.keys(d.rec ?? {}).length), "colher", 9000); assert.ok(r() > era); assert.ok(G.l.some((q) => q.t === "q" && q.q.pontos?.some((k) => k[0] === p.id)));
   });
   await ok("pedido demais: responde, e manda a ficha certa", async () => { const l = await Promise.all(Array.from({ length: 70 }, (_, i) => faz2(G, "barra", 0, i % 2 ? null : "i:" + item))); assert.ok(l.some((r) => /Devagar/.test(r.reason ?? ""))); await dorme(2500); assert.equal(JSON.stringify(dq(G).filter((d) => d.bar).pop()!.bar), JSON.stringify(J(G).ch.d.bar)); });
+  await ok("Guerreiro sem mana: habilidade se paga com Ímpeto, defesa é de graça, e poção de mana não enche nada", async () => {
+    const ch = J(G).ch, W = J(G).W; assert.equal(ch.stats.mpMax, 100); await dorme(1600); ch.d.mp = 0; W.cds = {}; W.gcd = 0; quer(G, { k: "cast", id: "giro" }); await dorme(200); assert.equal(W.cds.giro, undefined, "girou sem Ímpeto");
+    ch.pickUp({ uid: ch.uid(), tpl: "pocao-mana-p", qty: 1 }); const tinha = ch.count("pocao-mana-p"); quer(G, { k: "pocao", id: "pocao-mana-p" }); await dorme(200); assert.equal(ch.count("pocao-mana-p"), tinha); assert.equal(ch.d.mp, 0);
+    ch.d.mp = 30; quer(G, { k: "cast", id: "giro" }); await dorme(200); assert.ok(W.cds.giro > 0, "não girou"); assert.ok(ch.d.mp <= 15 && ch.d.mp >= 0); W.gcd = 0; ch.d.mp = 0; quer(G, { k: "cast", id: "grito" }); await dorme(200); assert.ok(W.buffs.some((b) => b.id === "grito"), "o grito devia ser de graça");
+  });
   await ok("até aqui ninguém virou aviso, mesmo errando", () => { assert.deepEqual(S.b.alertas(), []); });
   await ok("trapaça: pedido forjado não dá nada, vira aviso pro dono, e quem insiste cai", async () => {
     const T = await (await new Cli(S.porta).abre()).joga("esperto", "Malandro"), dono = S.b.conta("luta.b")!.id, texto = (c: Cli) => c.l.flatMap((m) => (m.t === "aviso" && m.a.t === "texto" ? [m.a.texto] : [])), recados: string[] = []; S.m.alerta = (t) => recados.push(t);

@@ -35,7 +35,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     mpPerLevel: 5,
     mpPerInt: 8,
     attackTime: 1.7,
-    start: { equip: ["montante-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 10], ["pocao-mana-p", 5]] },
+    start: { equip: ["montante-enferrujado", "chest-enferrujado", "feet-enferrujado"], inv: [["pocao-vida-p", 15]] },
   },
   paladino: {
     id: "paladino",

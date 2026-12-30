@@ -1,4 +1,3 @@
-import { Medidor } from "@/ui/Mecanica";
 import { MapaJogo } from "@/ui/Mapa";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Start, { Loading, type Rede } from "./Start";
@@ -212,7 +211,6 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
             <NotaBox hud={hud!} />
             {hud!.warn && <div className="warn" role="status">{hud!.warn}</div>}
             <CastBar hud={hud!} />
-            <Medidor hud={hud!} />
             {placing && <div className="warn put">Toque no atalho onde quer pôr</div>}
             <Hotbar {...ui} wide={m === "desk"} start={startRef} placing={placing} place={put} />
           </div>

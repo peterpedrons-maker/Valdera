@@ -109,6 +109,7 @@ export interface LogLine {
 export interface Hud {
   name: string;
   cls: string;
+  classe: ClassId;
   level: number;
   ping: number | null; // milissegundos até o servidor; null fora do online
   xp: number;
@@ -1021,7 +1022,7 @@ export class Game {
     if (!m) return null;
     const s = m.sim, t = s.tpl;
     const v = W.mecBoss?.m === m ? W.mecBoss : null;
-    return { id: m.id, em: this.batendo(m), kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.ch.d.cls === "ladino" ? m.brecha ?? 0 : null, elem: m.elem ?? null, golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
+    return { id: m.id, em: this.batendo(m), kind: faceOf(t), name: t.name, level: s.level, hp: Math.max(0, Math.ceil(s.hp)), hpMax: s.stats.hpMax, fases: (t.phases ?? []).map((p) => p.at), fechado: !!s.shut, furia: !!s.rage, alvo: W.target === m, brechas: this.noAlvo(m), elem: m.elem ?? null, golpe: v && { nome: v.d.nome, k: Math.min(1, v.t / Math.max(0.1, v.dur)) }, esc: v?.d.k === "escudo" ? Math.max(0, v.esc / Math.max(1, v.escMax)) : null };
   }
   // como nos MMOs antigos: a mensagem conta o que ELE faz, e quem luta descobre o que fazer
   private conta(text: string) {
@@ -1335,10 +1336,12 @@ export class Game {
     this.refresh();
     this.applyLook();
   }
+  // o que a mecânica da classe marcou neste inimigo: brechas do Ladino, mira da Caçadora
+  private noAlvo(m: Mob) { const c = this.ch.d.cls; return c === "ladino" ? m.brecha ?? 0 : c === "cacador" ? this.world.mec.miraEm(m) : null; }
   private refresh() {
     if (this.world.me.dead) this.respawn();
     this.ch.d.hp = this.ch.stats.hpMax;
-    this.ch.d.mp = this.ch.stats.mpMax;
+    this.ch.ganhaMp(this.ch.stats.mpMax);
   }
 
   private specialFx(e: Extract<Ev, { k: "special" }>) {
@@ -2133,7 +2136,7 @@ export class Game {
     this.ossos?.update(this.camera);
     this.pr.render(this.scene, this.camera);
 
-    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo);
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto);
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
   }
   // Ultra: diz ao cinema que horas são, onde há fogo e se há água na tela
@@ -2227,7 +2230,7 @@ export class Game {
     const near = W.mobs.filter((m) => !m.sim.hide && m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= 9);
     const hr = this.clock * 24;
     return {
-      name: d.name, cls: nomeClasse(d.cls, d.ap), level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
+      name: d.name, cls: nomeClasse(d.cls, d.ap), classe: d.cls, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
       x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, ping: this.linha ? Math.round(this.linha.l.ping) : null, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
       sp: d.sp, choose: c.canChoose,
       bar: d.bar.map((ref) => {
@@ -2247,7 +2250,7 @@ export class Game {
         const q = this.questState(n.id);
         return { x: n.x, z: n.z, k: (q === "offer" || q === "ready" ? q : "npc") as "npc" };
       }), ...this.social.outros.map((o) => ({ x: o.x, z: o.z, k: (o.grupo ? "grupo" : "outro") as "grupo" }))],
-      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.ch.d.cls === "ladino" ? W.target.brecha ?? 0 : null, elem: W.target.elem ?? null, em: this.batendo(W.target) },
+      target: W.target && { id: W.target.id, kind: faceOf(W.target.sim.tpl), name: W.target.sim.tpl.name, level: W.target.sim.level, hp: Math.max(0, Math.ceil(W.target.sim.hp)), hpMax: W.target.sim.stats.hpMax, boss: !!W.target.sim.tpl.boss, rare: !!W.target.sim.tpl.rare, how: W.target.sim.tpl.how ?? "", brechas: this.noAlvo(W.target), elem: W.target.elem ?? null, em: this.batendo(W.target) },
       toasts: [...this.toasts],
       corpse: this.corpse && { id: this.corpse.id, name: this.corpse.name, gold: this.corpse.gold, items: this.corpse.items },
       talk: this.talk && { ...this.talk },

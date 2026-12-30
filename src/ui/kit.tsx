@@ -199,10 +199,10 @@ export function Btn({ main, small, children, onClick, ...p }: { main?: boolean; 
     </button>
   );
 }
-export function Bar({ kind, now, max, children }: { kind: "hp" | "mp" | "xp" | "foe"; now: number; max: number; children?: ReactNode }) {
+export function Bar({ kind, now, max, children }: { kind: "hp" | "mp" | "imp" | "furia" | "xp" | "foe"; now: number; max: number; children?: ReactNode }) {
   const k = Math.max(0, Math.min(1, now / Math.max(1, max)));
   return (
-    <div className={`bar ${kind}${kind === "hp" && k < 0.3 ? " low" : ""}`} role="progressbar" aria-valuenow={Math.round(k * 100)} aria-label={{ hp: "Vida", mp: "Mana", xp: "Experiência", foe: "Vida do alvo" }[kind]}>
+    <div className={`bar ${kind}${kind === "hp" && k < 0.3 ? " low" : ""}`} role="progressbar" aria-valuenow={Math.round(k * 100)} aria-label={{ hp: "Vida", mp: "Mana", imp: "Ímpeto", furia: "Fúria", xp: "Experiência", foe: "Vida do alvo" }[kind]}>
       <i className="late" style={{ transform: `scaleX(${k})` }} />
       <i style={{ transform: `scaleX(${k})` }} />
       <span>{children}</span>

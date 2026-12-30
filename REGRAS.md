@@ -264,12 +264,12 @@ de depender de aparar, bloquear ou estar com pouca vida. E enche por acerto, **n
 
 | Classe | Nome | Como enche | O que faz |
 |---|---|---|---|
-| Guerreiro | **Ímpeto** | 10 por golpe automático e 9 por inimigo que a habilidade acerta, até 100 | Cheio, a próxima habilidade de dano sai 50% mais forte, e a onda dela pega quem está em volta (40% do golpe) |
+| Guerreiro | **Ímpeto** | 12 por golpe automático, 9 por habilidade que acerta e mais 1 por inimigo ou corte a mais, 15 na Investida, até 100. Some 5 por segundo fora de luta | **Fica no lugar da mana**: é com ele que se paga habilidade. Cheio, a próxima habilidade de dano sai 40% mais forte, e a onda dela pega quem está em volta (25% do golpe) |
 | Paladino | **Juramento** | 1 por golpe automático que acerta | O quinto sai com luz: 80% de dano a mais e 1,2% da vida de volta |
 | Caçadora | **Mira** | 1 por disparo no mesmo alvo, até 5 | Com 5, a próxima habilidade de tiro é crítico certo. Trocar de alvo zera; se ele cai, a mira passa pro próximo |
-| Bárbaro | **Sangue** | 7 por acerto, 6 por golpe que leva, até 100 | Até 25% mais velocidade de ataque. Não se gasta: esfria 4 s depois que a luta para |
+| Bárbaro | **Fúria** | 7 por acerto, 6 por golpe que leva, até 100 | Até 25% mais velocidade de ataque. Não se gasta: esfria 4 s depois que a luta para |
 | Mago | **Elementos** | Cada magia marca o alvo com o elemento dela, por 8 s | Acertar com outro elemento reage (tabela abaixo). O mesmo alvo só reage de novo depois de 2,5 s |
-| Clérigo | **Graça** | 1 vela por golpe que acerta, até 5 | A próxima cura apaga todas: 10% a mais de cura por vela. E a próxima habilidade de dano sai 14% mais forte por vela apagada |
+| Clérigo | **Graça** | 1 ponto por golpe que acerta, até 5 | A próxima cura gasta todos: 10% a mais de cura por ponto. E a próxima habilidade de dano sai 14% mais forte por ponto gasto |
 
 | Reação | Elementos | Efeito |
 |---|---|---|
@@ -277,6 +277,13 @@ de depender de aparar, bloquear ou estar com pouca vida. E enche por acerto, **n
 | **Estouro** | fogo e raio | 100% de dano, tudo no alvo |
 | **Condução** | gelo e raio | 50% de dano no alvo, metade em até 3 vizinhos, e todos travam por 0,7 s |
 | **Ruptura** | arcano com qualquer um | 70% de dano e 4% da mana de volta |
+
+**Onde aparece:** barra ou cinco losangos **embaixo da vida**, no quadro do personagem (Ímpeto no lugar da mana, Fúria numa barra fina, Juramento e Graça em
+losangos). O que mora no inimigo aparece embaixo da vida **dele**: brechas, mira, elementos. Nada desenhado solto no meio da tela nem em cima dos atalhos.
+
+**Guerreiro sem mana:** ataque gasta Ímpeto; o que defende, provoca, salva ou dura minutos é de graça, pra nunca faltar na hora do aperto. O preço não sobe com o
+nível da habilidade. Mana e recuperação de mana no equipamento dele viram vida e recuperação de vida (`statsDe`, em `stats.ts`), e poção de mana não faz nada.
+Medido contra o de antes, que nunca ficava sem mana no teste: de 8% a menos a 9% a mais de dano, nos níveis 1, 10, 20, 35 e 50, contra um e contra três.
 
 **Quanto soma** (robô contra boneco que não morre, 90 s, níveis 1, 10, 20 e 35, os dois caminhos): contra um alvo, de 2% a 11% de dano a mais (o
 Clérigo de nível 1 ganha 19%, e ainda assim fica entre os que menos batem); contra três, de 2% a 18%, com o Mago e o Guerreiro na frente. É de propósito
@@ -303,29 +310,29 @@ Contra um alvo comum, as duas ficam a até 8% uma da outra. A daikatana ainda de
 golpes no nível 50, contra 9% do montante.
 
 **Como ler as tabelas:** o efeito vai do nível 1 ao 19 da habilidade. A porcentagem de dano é sobre o seu
-ataque. A mana é a do nível 1.
+ataque. O Guerreiro não usa mana: o custo é em Ímpeto (seção 5b) e não muda com o nível.
 
 ### Básicas
 
-| Nv | Habilidade | Efeito | Mana | Recarga |
+| Nv | Habilidade | Efeito | Ímpeto | Recarga |
 |---|---|---|---|---|
-| 1 | **Golpe Brutal** | 220% → 400% no alvo | 10 | 4 s |
-| 1 | **Giro de Aço** | 130% → 235% nos 8 quadrados em volta | 16 | 6 s |
-| 10 | **Rasteira** | 120% → 220% e deixa 40% mais lento por 4 s | 9 | 8 s |
-| 20 | **Quebra-Guarda** | 160% → 290% e tira 15% → 30% da defesa por 8 s | 14 | 12 s |
-| 50 | **Golpe de Misericórdia** | O montante inteiro num alvo que já não se aguenta: **460% → 836%** de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 22 | 14 s |
-| 60 | **Varredura** | 170% → 310% nos 3 quadrados da frente | 18 | 7 s |
+| 1 | **Golpe Brutal** | 220% → 400% no alvo | 20 | 4 s |
+| 1 | **Giro de Aço** | 130% → 235% nos 8 quadrados em volta | 25 | 6 s |
+| 10 | **Rasteira** | 120% → 220% e deixa 40% mais lento por 4 s | 10 | 8 s |
+| 20 | **Quebra-Guarda** | 160% → 290% e tira 15% → 30% da defesa por 8 s | 20 | 12 s |
+| 50 | **Golpe de Misericórdia** | O montante inteiro num alvo que já não se aguenta: **460% → 836%** de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 35 | 14 s |
+| 60 | **Varredura** | 170% → 310% nos 3 quadrados da frente | 25 | 7 s |
 
 ### Gerais
 
-| Nv | Habilidade | Efeito | Mana | Recarga |
+| Nv | Habilidade | Efeito | Ímpeto | Recarga |
 |---|---|---|---|---|
-| 1 | **Investida** *(escapar)* | Corre até 5 quadrados, pra onde apontar. Num inimigo: 140% → 255% e atordoa por 1,4 s | 12 | 8 s |
-| 1 | **Grito de Guerra** *(grupo)* | +15% → +30% de dano pra você e o grupo por 12 s | 20 | 25 s |
-| 30 | **Provocar** *(controle)* | Um inimigo a até 6 quadrados ataca só você por 4 → 8 s. Quem atira de longe larga a distância e vem pra perto; quem fugia volta | 8 | 15 s |
-| 40 | **Segundo Fôlego** *(emergência)* | Recupera 20% → 35% da vida em 4 s | 25 | 90 s |
+| 1 | **Investida** *(escapar)* | Corre até 5 quadrados, pra onde apontar. Num inimigo: 140% → 255% e atordoa por 1,4 s | —, e dá 15 | 8 s |
+| 1 | **Grito de Guerra** *(grupo)* | +15% → +30% de dano pra você e o grupo por 12 s | — | 25 s |
+| 30 | **Provocar** *(controle)* | Um inimigo a até 6 quadrados ataca só você por 4 → 8 s. Quem atira de longe larga a distância e vem pra perto; quem fugia volta | — | 15 s |
+| 40 | **Segundo Fôlego** *(emergência)* | Recupera 20% → 35% da vida em 4 s | — | 90 s |
 | 5 | **Primeiros Socorros** | Parado por 5 s, recupera 25% da vida. Fora de luta | — | 60 s |
-| 5 | **Descansar** | Sentado, recupera vida e mana 3 vezes mais rápido | — | — |
+| 5 | **Descansar** | Sentado, recupera vida 3 vezes mais rápido | — | — |
 | 20 | **Retorno à Cidade** | 8 s parado e volta pra cidade. Fora de luta | — | 15 min |
 | 40 | **Corrida** | +30% de velocidade por 10 s. Fora de luta | — | 60 s |
 
@@ -344,33 +351,33 @@ Sobem com o uso, de 1 a 100, no mesmo ritmo do treino de arma.
 
 ### Caminho da Lâmina
 
-| # | Nv | Habilidade | Efeito | Mana | Recarga |
+| # | Nv | Habilidade | Efeito | Ímpeto | Recarga |
 |---|---|---|---|---|---|
-| 1 | 5 | **Golpe Triplo** | 3 cortes de 87% → 158% no alvo | 14 | 6 s |
-| 2 | 15 | **Fio da Lâmina** | +8% → +16% de dano por 3 min | 30 | 10 s |
-| 3 | 20 | **Corte em Linha** | 170% → 310% em 5 quadrados em linha reta | 18 | 8 s |
-| 4 | 30 | **Sangria** | 100% → 180%, e sangra mais 150% → 275% em 5 s | 16 | 12 s |
-| 5 | 50 | **Redemoinho de Aço** | Gira por 4 segundos, andando: **65% → 118%** de dano duas vezes por segundo em tudo que estiver em volta. Usar outro ataque interrompe. | 30 | 24 s |
-| 6 | 50 | **Sede de Sangue** | Por 15 segundos, você bate **15% → 30%** mais rápido e 6% do dano que causa vira vida. | 24 | 45 s |
-| 7 | 70 | **Salto Cortante** | Salta até 5 quadrados e acerta 3 × 3: 200% → 365% | 24 | 20 s |
-| 8 | 80 | **Ritmo de Batalha** | Fica ligado: cada acerto dá +1% → +2% de dano, até 10 vezes. Some após 5 s sem bater | 20 | 10 s |
-| 9 | 90 | **Duelo** | Marca um inimigo: +15% → +25% de dano nele por 15 s | 25 | 60 s |
+| 1 | 5 | **Golpe Triplo** | 3 cortes de 87% → 158% no alvo | 25 | 6 s |
+| 2 | 15 | **Fio da Lâmina** | +8% → +16% de dano por 3 min | — | 10 s |
+| 3 | 20 | **Corte em Linha** | 170% → 310% em 5 quadrados em linha reta | 25 | 8 s |
+| 4 | 30 | **Sangria** | 100% → 180%, e sangra mais 150% → 275% em 5 s | 20 | 12 s |
+| 5 | 50 | **Redemoinho de Aço** | Gira por 4 segundos, andando: **65% → 118%** de dano duas vezes por segundo em tudo que estiver em volta. Usar outro ataque interrompe. | 35 | 24 s |
+| 6 | 50 | **Sede de Sangue** | Por 15 segundos, você bate **15% → 30%** mais rápido e 6% do dano que causa vira vida. | 20 | 45 s |
+| 7 | 70 | **Salto Cortante** | Salta até 5 quadrados e acerta 3 × 3: 200% → 365% | 25 | 20 s |
+| 8 | 80 | **Ritmo de Batalha** | Fica ligado: cada acerto dá +1% → +2% de dano, até 10 vezes. Some após 5 s sem bater | — | 10 s |
+| 9 | 90 | **Duelo** | Marca um inimigo: +15% → +25% de dano nele por 15 s | — | 60 s |
 | 10 | 100 | **Tempestade de Lâminas** | 8 cortes de 100% → 180% em 5 × 5, por 3 s | 60 | 150 s |
 
 ### Caminho da Fortaleza
 
-| # | Nv | Habilidade | Efeito | Mana | Recarga |
+| # | Nv | Habilidade | Efeito | Ímpeto | Recarga |
 |---|---|---|---|---|---|
-| 1 | 5 | **Golpe de Ombro** | 130% → 235%, empurra 2 quadrados e atordoa por 1 s | 10 | 8 s |
-| 2 | 15 | **Pele de Ferro** | Recebe 10% → 20% menos dano por 3 min | 30 | 10 s |
-| 3 | 20 | **Abalo** | Crava a arma no chão: 150% → 275% em 3 × 3 e lentidão de 40% por 3 s | 20 | 10 s |
-| 4 | 30 | **Contra-ataque** | Por 4 s, cada golpe corpo a corpo que pega em você leva troco na hora: 50% → 90% do seu ataque | 18 | 25 s |
-| 5 | 50 | **Chamado à Luta** | Todos a até 4 quadrados passam a atacar só você por 6 segundos, e com **15% → 30%** menos dano. | 22 | 24 s |
-| 6 | 50 | **Muralha** | Finca o pé: por 8 segundos, você recebe **35% → 55%** menos dano. | 26 | 60 s |
-| 7 | 70 | **Escudo do Grupo** | Absorve 8% → 15% da sua vida máxima em você e num aliado, por 10 s | 28 | 45 s |
-| 8 | 80 | **Corrente de Ferro** | Puxa um inimigo a até 6 quadrados e segura por 2 s | 18 | 25 s |
-| 9 | 90 | **Sangue-Frio** | Tira atordoamento e lentidão e fica imune por 4 → 8 s | 25 | 90 s |
-| 10 | 100 | **Baluarte** | Finca um estandarte em 5 × 5 por 12 s: o grupo recebe 25% → 40% menos dano e recupera 2% → 3% da vida por segundo | 60 | 180 s |
+| 1 | 5 | **Golpe de Ombro** | 130% → 235%, empurra 2 quadrados e atordoa por 1 s | 15 | 8 s |
+| 2 | 15 | **Pele de Ferro** | Recebe 10% → 20% menos dano por 3 min | — | 10 s |
+| 3 | 20 | **Abalo** | Crava a arma no chão: 150% → 275% em 3 × 3 e lentidão de 40% por 3 s | 25 | 10 s |
+| 4 | 30 | **Contra-ataque** | Por 4 s, cada golpe corpo a corpo que pega em você leva troco na hora: 50% → 90% do seu ataque | 15 | 25 s |
+| 5 | 50 | **Chamado à Luta** | Todos a até 4 quadrados passam a atacar só você por 6 segundos, e com **15% → 30%** menos dano. | 10 | 24 s |
+| 6 | 50 | **Muralha** | Finca o pé: por 8 segundos, você recebe **35% → 55%** menos dano. | — | 60 s |
+| 7 | 70 | **Escudo do Grupo** | Absorve 8% → 15% da sua vida máxima em você e num aliado, por 10 s | 20 | 45 s |
+| 8 | 80 | **Corrente de Ferro** | Puxa um inimigo a até 6 quadrados e segura por 2 s | 15 | 25 s |
+| 9 | 90 | **Sangue-Frio** | Tira atordoamento e lentidão e fica imune por 4 → 8 s | — | 90 s |
+| 10 | 100 | **Baluarte** | Finca um estandarte em 5 × 5 por 12 s: o grupo recebe 25% → 40% menos dano e recupera 2% → 3% da vida por segundo | — | 180 s |
 
 Chefes não são empurrados nem puxados, e o atordoamento neles dura metade.
 
@@ -572,7 +579,7 @@ Machado grande, golpe a cada 1,9 s, o mais pesado de todos; ou um machado em cad
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 1 | **Salto Esmagador** | Salta no alvo, a até 5 quadrados: **120% → 218%** de dano numa área de 3 × 3, e todos ficam 40% mais lentos por 2 segundos. | 14 | 10 s |
-| 1 | **Fúria** | Você ataca **20% → 40%** mais rápido por 12 segundos, mas recebe 10% a mais de dano. | 18 | 25 s |
+| 1 | **Ira** | Você ataca **20% → 40%** mais rápido por 12 segundos, mas recebe 10% a mais de dano. | 18 | 25 s |
 | 30 | **Chamar pra Briga** | Um inimigo a até 6 quadrados ataca só você por 6 s, sem guardar distância, e recebe **+10% → +20%** de dano. | 8 | 15 s |
 | 40 | **Teimosia** | Por 10 s, o golpe que derrubaria deixa você com **5% → 15%** da vida. Vale uma vez. | 20 | 120 s |
 
@@ -595,7 +602,7 @@ Quanto mais ferido, mais perigoso. Sangra o inimigo e bebe da luta.
 | 15 | **Sede de Guerra** | **3% → 6%** do dano que você causa volta como vida, por 3 minutos. | 30 | 10 s |
 | 20 | **Frenesi** | Quatro golpes sem parar, cada um com **62% → 113%** de dano. Quanto menos vida você tem, mais forte: até 50% a mais. | 18 | 8 s |
 | 30 | **Arranque** | Corre 5 quadrados em linha reta e leva até 6 inimigos na frente: **120% → 218%** e atordoa por 0,6 s. Chefe segura a corrida. | 16 | 12 s |
-| 50 | **Sangue Fervendo** | Por 15 segundos, você causa **12% → 24%** a mais de dano. Cada inimigo que cai devolve 3 segundos, e à Fúria também. | 24 | 45 s |
+| 50 | **Sangue Fervendo** | Por 15 segundos, você causa **12% → 24%** a mais de dano. Cada inimigo que cai devolve 3 segundos, e à Ira também. | 24 | 45 s |
 | 50 | **Dois Gumes** | Por 12 segundos, cada ataque cobra 3% da sua vida no lugar da mana e sai com **15% → 30%** a mais de dano. Não derruba você. | 0 | 40 s |
 | 70 | **Furacão** 🕓 | Gira o machado por 4 segundos, andando. |  |  |
 | 80 | **Cicatrizes** 🕓 | Cada golpe recebido aumenta o seu próximo golpe. |  |  |
@@ -749,7 +756,7 @@ Todo caminho de toda classe tem pelo menos um reforço que chega no grupo até o
 | Guerreiro | Dano por pouco tempo, defesa na hora ruim | Grito de Guerra, Muralha (30%) |
 | Paladino | Defesa, ou luz na arma de todos | Bênção da Guarda, Lâmina Acesa, Voto de Coragem, Bênção da Coragem |
 | Caçador | Crítico, ou tira o grupo da vista | Olho de Águia, Sumiço |
-| Bárbaro | Velocidade e vida máxima | Fúria, Pele de Urso |
+| Bárbaro | Velocidade e vida máxima | Ira, Pele de Urso |
 | Mago | Mana | Foco Elemental, Familiar Arcano, Clareza |
 | Ladino | Dano crítico, ou veneno emprestado | Sangue-Frio, Lâmina Verde |
 | **Clérigo** | Véu, vida, dano, limpeza | Véu de Luz, Vela Acesa, Clamor, Zelo, Lavar a Alma |

@@ -167,7 +167,7 @@ export class Overlay {
 
   // nome, vida e mana do jogador, com a fala por cima
   private me: { el: HTMLDivElement; hp: HTMLElement; mp: HTMLElement; say: HTMLElement; name: HTMLElement; pos: THREE.Vector3 } | null = null;
-  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false) {
+  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false) {
     if (!this.me) {
       const el = document.createElement("div");
       el.className = "me-tag";
@@ -184,6 +184,7 @@ export class Overlay {
     m.hp.style.width = `${hp * 100}%`;
     m.hp.style.background = m.name.style.color = hp > 0.6 ? "#3fdc4a" : hp > 0.3 ? "#f0c832" : "#ff4a2e";
     m.mp.style.width = `${mp * 100}%`;
+    m.el.classList.toggle("imp", imp);
   }
 
   removeTag(id: string) {

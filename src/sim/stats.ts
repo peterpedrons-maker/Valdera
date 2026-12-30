@@ -90,6 +90,15 @@ export function itemStats(item: ItemInstance): Partial<Stats> {
   return out;
 }
 
+// o mesmo item, visto por quem usa: pro Guerreiro, mana é vida
+export const VIRA: Partial<Record<StatKey, StatKey>> = { mpMax: "hpMax", mpRegen: "hpRegen" };
+export const statDe = (cls: ClassId, k: StatKey): StatKey => (cls === "guerreiro" && VIRA[k]) || k;
+export function statsDe(cls: ClassId, st: Partial<Stats>): Partial<Stats> {
+  if (cls !== "guerreiro") return st;
+  const o: Partial<Stats> = {}; for (const [k, v] of Object.entries(st) as [StatKey, number][]) { const q = statDe(cls, k); o[q] = (o[q] ?? 0) + v; }
+  return o;
+}
+
 // ------------------------------------------------------------------ cálculo completo
 // Ordem fixa: base da classe + primários → secundários base → equipamento → modificadores →
 // buffs → limites. Os primários nunca entram direto no dano.
@@ -119,6 +128,8 @@ export function computeStats(
   s.hpRegen = 1 + vit * 0.12 + level * 0.3;
   s.mpRegen = 1 + int * 0.15 + level * 0.2;
 
+  const mana = s.mpMax, volta = s.mpRegen; // sem o que vem do equipamento
+
   const inactive: EquipSlot[] = [], ring: Partial<Stats> = {}, sets: Record<string, number> = {};
   for (const [slot, it] of Object.entries(equip) as [EquipSlot, ItemInstance][]) {
     if (!it) continue;
@@ -142,6 +153,8 @@ export function computeStats(
   s.atk *= up;
   s.matk *= up;
   for (const [k, cap] of Object.entries(CAPS) as [StatKey, number][]) s[k] = Math.min(s[k], cap + (k === "critRate" ? Math.min(s.critCap, CAPS.critCap!) : 0));
+  // o Guerreiro não tem mana: a do equipamento vira vida (statsDe), e a barra dele vai sempre até 100
+  if (cls === "guerreiro") (s.hpMax += s.mpMax - mana), (s.hpRegen += s.mpRegen - volta), (s.mpMax = 100), (s.mpRegen = 0);
   s.hpMax = Math.round(s.hpMax * (1 + (train.hp ?? 0) / 100));
   s.mpMax = Math.round(s.mpMax);
   return { stats: s, inactive, sets };
