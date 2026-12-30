@@ -52,6 +52,7 @@ export type Pedido =
   | { t: "grupo.papel"; papel: Papel } | { t: "grupo.saque"; saque: Saque } | { t: "grupo.modo"; modo: ModoMasmorra }
   | { t: "anuncio.poe"; alvo: string; nota: string; quer: Record<Papel, number> } | { t: "anuncio.tira" } | { t: "anuncio.pede"; id: number }
   | { t: "convite"; id: number; sim: boolean }
+  | { t: "fila.entra"; quais: string[] } | { t: "fila.sai" } | { t: "fila.responde"; sim: boolean } | { t: "masmorra.sai" } // masmorra de grupo (fila.ts)
   | { t: "amigo.pede"; nome: string } | { t: "amigo.tira"; id: string } | { t: "amigo.nota"; id: string; nota: string } | { t: "ignora"; nome: string; sim: boolean }
   | { t: "guilda.cria"; nome: string; sigla: string; brasao: Brasao } | { t: "guilda.convida"; nome: string } | { t: "guilda.sai" } | { t: "guilda.dissolve" }
   | { t: "guilda.expulsa"; id: string } | { t: "guilda.cargo"; id: string; cargo: Cargo } | { t: "guilda.recado"; texto: string } | { t: "guilda.brasao"; brasao: Brasao } | { t: "guilda.doa"; pct: number }
@@ -81,4 +82,8 @@ export interface Visao {
   troca: { com: Ficha; meu: Lado; dele: Lado; espera: number } | null;
   banca: Banca | null;
   sorteios: Sorteio[];
+  // masmorra de grupo: a fila em que se está, a chamada pra responder, e a cópia em que se está dentro
+  fila: { quais: string[]; desde: number; junto: number; tem: Record<Papel, number> } | null;
+  chamada: { n: number; qual: string; ate: number; total: number; respondi: boolean; quem: { papel: Papel; sim: boolean }[] } | null;
+  dentro: string | null;
 }

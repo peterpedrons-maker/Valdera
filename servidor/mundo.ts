@@ -48,6 +48,9 @@ export class Mundo {
     }, dado);
     this.C.duelo = (a, b, comeca) => (this.L ? this.L.duela(a, b, comeca) : "Duelo só no mundo online.");
     this.C.desiste = (id) => this.L?.desiste(id);
+    this.C.abreEspecial = (nome, quem) => { const r = this.L ? this.L.abre(nome, quem) : "Masmorra de grupo só no mundo online."; return typeof r === "string" ? r : undefined; };
+    this.C.deixaEspecial = (id) => this.L?.deixa(id);
+    this.C.naEspecial = (id) => this.L?.copiaDe(id)?.nome ?? null;
     this.C.leiloeiro = (id) => { const w = this.L?.jog.get(id)?.W.me; return !this.L || (!!w && !w.dead && this.chao!.gente.some(([k, x, z, , anda]) => PEOPLE[k]?.service === "leilao" && Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) <= 8 + (anda ?? 0))); };
     this.cerca = new Cerca(b, (t, certeza) => { const texto = `${certeza ? "Trapaça" : "Suspeita"}: ${t}`; this.alerta(texto), this.proDono(texto); });
     const g = b.social(); if (g) this.C.abre(g);
@@ -120,7 +123,7 @@ export class Mundo {
     linha.manda({ t: "dentro", eu: id, rev: e.rev, d, hora: Date.now() });
     if (this.reabre > Date.now()) linha.manda({ t: "reinicio", em: (this.reabre - Date.now()) / 1000 });
     this.C.entra(f, { d, uid: () => ch.uid() }), (e.f = this.C.contas.get(id)!.f);
-    if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); (J.W.sorteia = (it) => this.C.sorteia(id, it)), (J.W.sorteiaEntre = (l, it) => this.C.sorteiaEntre(l, it)), (J.W.livre = () => this.C.saqueDe(id) === "livre"); this.situa(e); }
+    if (this.L) { d.cofre ??= { inv: [], gold: 0, seq: 1 }; const J = this.L.entra(id, ch); (J.W.sorteia = (it) => this.C.sorteia(id, it)), (J.W.sorteiaEntre = (l, it) => this.C.sorteiaEntre(l, it)), (J.W.livre = () => this.C.saqueDe(id) === "livre"); const c = this.L.copiaDe(id); if (c) this.C.volta(id, [...c.gente.keys()]); this.situa(e); }
     if (this.b.donos().has(conta)) { const l = this.b.alertas(true); if (l.length) this.diz(e, `${l.length === 1 ? "Há um aviso novo" : `Há ${l.length} avisos novos`} da cerca. O último: ${frase(l[0])} Escreva /avisos pra ver.`); }
     return null;
   }

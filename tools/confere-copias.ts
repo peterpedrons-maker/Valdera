@@ -1,3 +1,4 @@
+import "./confere-fila";
 import assert from "node:assert/strict";
 import { Character, newCharacter } from "../src/sim/character";
 import { FLOORS, floorAt } from "../src/sim/data/caves";

@@ -8,6 +8,8 @@ import {
 } from "./regras";
 import { RECURSO, SACO_MAX } from "../data/oficios";
 import { LEILAO, liquido, taxaLeilao } from "./regras";
+import { especial } from "../data/especiais";
+import { CHAMA_S, Fila, daChamada, type Turma } from "./fila";
 import type { Anuncio, Aviso, Banca, Bolsa, Convite, Ficha, Gaveta, Grupo, Guilda, Lado, Lote, Membro, Pedido, Sorteio, Troca, Visao } from "./tipos";
 
 // A CENTRAL. Quem decide tudo que envolve mais de um jogador: grupo, amizade, guilda, troca, barraca, dado e conversa. Não conhece tela nem
@@ -35,6 +37,11 @@ export class Central {
   versao = 0; // muda a cada coisa que alguma janela mostra
   duelo: ((a: string, b: string, comeca: boolean) => string | void) | null = null; // devolve por que não pode
   desiste: ((id: string) => void) | null = null;
+  // masmorra de grupo: abrir a cópia, sair dela e saber quem está dentro é com o mundo. `abreEspecial` devolve por que não pode
+  abreEspecial: ((nome: string, quem: string[]) => string | void) | null = null;
+  deixaEspecial: ((id: string) => void) | null = null;
+  naEspecial: (id: string) => string | null = () => null;
+  fila = new Fila((qual, turmas) => this.portal(qual, turmas), (id, texto) => this.diz(id, texto));
   constructor(private avisa: (para: string, a: Aviso) => void, private dado: () => number = Math.random) {}
 
   // ------------------------------------------------------------------ quem está no mundo
@@ -49,6 +56,7 @@ export class Central {
   sai(id: string) {
     const c = this.contas.get(id);
     if (!c?.f.online) return;
+    this.fila.sai(id, `${c.f.nome} saiu do mundo, e o grupo saiu da fila.`);
     this.cancelaTroca(id), this.fechaBanca(id, true), this.saiGrupo(id);
     this.convites = this.convites.filter((q) => q.de !== id && q.para !== id);
     c.f.online = false, c.f.visto = this.agora, c.bolsa = null;
@@ -95,6 +103,7 @@ export class Central {
     }
     const vence = this.lotes.filter((q) => q.ate <= agora);
     if (vence.length) { this.lotes = this.lotes.filter((q) => q.ate > agora), this.leilaoRev++; for (const q of vence) this.naGaveta(q.dono, q, `${this.nomeLote(q)} não vendeu.`), this.diz(q.dono, `${this.nomeLote(q)} não vendeu. Está com o leiloeiro.`); this.muda(); }
+    if (this.fila.passa(agora)) { for (const c of this.fila.chamadas) for (const id of daChamada(c)) if (c.ate === agora + CHAMA_S * 1000) this.avisa(id, { t: "toque", som: "convite" }); this.muda(); }
     const an = this.anuncios.length;
     this.anuncios = this.anuncios.filter((q) => q.ate > agora && this.f(q.dono)?.online);
     if (an !== this.anuncios.length) this.muda();
@@ -127,11 +136,11 @@ export class Central {
         if (this.grupoDe(o.f.id)) return `${o.f.nome} já está num grupo.`;
         return this.convida("grupo", id, o.f.id, `${eu.f.nome} chama você pro grupo.`);
       }
-      case "grupo.sai": return g ? void this.saiGrupo(id) : "Você não está em grupo.";
+      case "grupo.sai": return g ? void (this.naEspecial(id) && this.deixaEspecial?.(id), this.saiGrupo(id)) : "Você não está em grupo."; // sair do grupo é sair da cópia dele
       case "grupo.expulsa": case "grupo.lider": {
         if (!g || g.lider !== id) return "Só o líder faz isso.";
         if (p.id === id || !g.membros.includes(p.id)) return;
-        if (p.t === "grupo.expulsa") return void (this.diz(p.id, "Você foi tirado do grupo."), this.saiGrupo(p.id));
+        if (p.t === "grupo.expulsa") return void (this.diz(p.id, "Você foi tirado do grupo."), this.naEspecial(p.id) && this.deixaEspecial?.(p.id), this.saiGrupo(p.id));
         g.lider = p.id;
         return void this.noGrupo(g, `${this.nome(p.id)} agora lidera o grupo.`);
       }
@@ -169,6 +178,25 @@ export class Central {
         return this.convida("pedido", id, a.dono, `${eu.f.nome}, ${PAPEL[eu.f.papel].toLowerCase()} de nível ${eu.f.nv}, quer entrar no grupo.`);
       }
       case "convite": return this.responde(id, p.id, p.sim);
+      // ---- masmorra de grupo
+      case "fila.entra": {
+        const quem = g?.membros ?? [id], quais = [...new Set(Array.isArray(p.quais) ? p.quais : [])].filter((q) => especial(q));
+        if (g && g.lider !== id) return "Só o líder põe o grupo na fila.";
+        if (!quais.length) return "Escolha uma masmorra.";
+        for (const k of quem) {
+          const f = this.f(k)!, falta = quais.map((q) => especial(q)!).find((q) => f.nv < q.nv);
+          if (!f.online) return `${f.nome} não está no mundo agora.`;
+          if (falta) return `${falta.nome} pede nível ${falta.nv}, e ${k === id ? "você" : f.nome} tem ${f.nv}.`;
+          if (this.naEspecial(k)) return `${k === id ? "Você" : f.nome} já está numa masmorra.`;
+        }
+        const t: Turma = { ids: [...quem], papel: Object.fromEntries(quem.map((k) => [k, this.f(k)!.papel])), quais, desde: this.agora };
+        this.fila.entra(t);
+        for (const k of quem) this.diz(k, quem.length > 1 ? "Seu grupo está na fila das masmorras." : "Você está na fila das masmorras.");
+        return;
+      }
+      case "fila.sai": return this.fila.de(id) ? this.fila.sai(id, `${eu.f.nome} tirou o grupo da fila.`) : undefined;
+      case "fila.responde": return this.fila.responde(id, !!p.sim);
+      case "masmorra.sai": return this.naEspecial(id) ? void this.deixaEspecial?.(id) : "Você não está numa masmorra de grupo.";
       // ---- amigos
       case "amigo.pede": {
         const o = this.alvo(id, p.nome);
@@ -363,6 +391,7 @@ export class Central {
   private saiGrupo(id: string) {
     const g = this.grupoDe(id);
     if (!g) return;
+    this.fila.sai(id, "O grupo mudou e saiu da fila das masmorras.");
     this.noGrupo(g, `${this.nome(id)} saiu do grupo.`);
     g.membros = g.membros.filter((m) => m !== id);
     this.anuncios = this.anuncios.filter((q) => q.dono !== id);
@@ -652,6 +681,29 @@ export class Central {
   }
 
   // ------------------------------------------------------------------ o que cada um vê
+  // voltou da queda pra dentro da cópia: entra de novo no grupo que está lá
+  volta(id: string, colegas: string[]) { const o = colegas.find((k) => k !== id && this.f(k)?.online); if (o && !this.grupoDe(id)) this.junta(o, id), this.muda(); }
+  private daFila(id: string): Pick<Visao, "fila" | "chamada"> {
+    const t = this.fila.de(id), c = this.fila.chamada(id), tem = { tanque: 0, suporte: 0, atacante: 0 };
+    if (t) for (const q of this.fila.turmas) if (q.quais.some((k) => t.quais.includes(k))) for (const k of q.ids) tem[q.papel[k]]++;
+    // na chamada ninguém sabe quem são os outros: só o papel e quem já disse sim
+    return { fila: t && { quais: t.quais, desde: t.desde, junto: t.ids.length, tem }, chamada: c && { n: c.n, qual: c.qual, ate: c.ate, total: CHAMA_S, respondi: c.sim.has(id), quem: c.turmas.flatMap((q) => q.ids.map((k) => ({ papel: q.papel[k], sim: c.sim.has(k) }))) } };
+  }
+  // todo mundo aceitou: viram um grupo só e o portal abre
+  private portal(qual: string, turmas: Turma[]) {
+    const e = especial(qual), ids = turmas.flatMap((t) => t.ids).filter((k) => this.f(k)?.online);
+    if (!e || !ids.length) return;
+    const inteiro = turmas.length === 1 && this.grupoDe(ids[0]);
+    if (!inteiro) {
+      const lider = turmas.slice().sort((a, b) => b.ids.length - a.ids.length)[0].ids.find((k) => this.grupoDe(k)?.lider === k) ?? ids.find((k) => this.f(k)!.papel === "tanque") ?? ids[0];
+      for (const k of ids) this.saiGrupo(k);
+      const n = this.seq++;
+      this.grupos.set(n, { id: n, lider, membros: [lider, ...ids.filter((k) => k !== lider)], saque: "dado", vez: 0, modo: "normal" });
+    }
+    const nao = this.abreEspecial ? this.abreEspecial(e.nome, ids) : "Masmorra de grupo só no mundo online.";
+    for (const k of ids) nao ? this.erro(k, nao) : this.diz(k, `O portal abriu: ${e.nome}.`);
+    this.muda();
+  }
   visao(id: string): Visao | null {
     const c = this.contas.get(id);
     if (!c) return null;
@@ -667,6 +719,7 @@ export class Central {
       troca: t ? { com: this.f(t.a === id ? t.b : t.a)!, meu: t.lados[id], dele: t.lados[t.a === id ? t.b : t.a], espera: Math.max(0, TROCA_PAUSA - (this.agora - t.mexeu) / 1000) } : null,
       banca: this.bancas.get(id) ?? null,
       sorteios: this.sorteios.filter((s) => s.entre.includes(id) && !s.votos[id]),
+      ...this.daFila(id), dentro: this.naEspecial(id),
     };
   }
 

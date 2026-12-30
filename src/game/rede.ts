@@ -100,7 +100,7 @@ export class Rede {
   // a pausa antes de travar a troca: o servidor diz quanto faltava quando a mesa mudou, e daí em diante conta aqui
   private vT = 0;
   get espera() { return Math.max(0, (this.v?.troca?.espera ?? 0) - (performance.now() / 1000 - this.vT)); }
-  get visao(): Visao { return this.v ?? { eu: this.euFicha(), grupo: null, amigos: [], ignorados: [], guilda: null, convites: [], anuncios: [], troca: null, banca: null, sorteios: [] }; }
+  get visao(): Visao { return this.v ?? { eu: this.euFicha(), grupo: null, amigos: [], ignorados: [], guilda: null, convites: [], anuncios: [], troca: null, banca: null, sorteios: [], fila: null, chamada: null, dentro: null }; }
   private euFicha(): Ficha { const { d, stats: s } = this.g.ch, w = this.g.me(); return { id: this.linha.eu ?? "eu", nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, papel: PAPEL_DE[d.cls], online: true, visto: 0, ...this.g.onde(), x: w.x, z: w.z, hp: d.hp, hpMax: s.hpMax, mp: d.mp, mpMax: s.mpMax, equip: d.equip }; }
 
   // ------------------------------------------------------------------ o que as janelas perguntam (o mesmo que a Central responde quando ela mora aqui)
