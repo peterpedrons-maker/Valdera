@@ -4,6 +4,9 @@ import { PASSA_PERDE, REFINE_MAX, REFINE_PISO, bencaosPra, chanceRefino, custoPa
 import { EQUIP_TPLS, tpl } from "../src/sim/data/items";
 import { completa, fabrica, makeEquip, modValue } from "../src/sim/loot";
 import { Rng } from "../src/sim/rng";
+import atlas from "../src/atlas.json";
+import { gasta, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
+import { FERRAMENTA, GRAUS, NIVEL_T, OFICIOS, OFICIO_MAX, RECEITAS, RECURSO, REGIOES, XP_T, chanceAchado, tempoColeta, xpOficio, type OficioId } from "../src/sim/data/oficios";
 import { GRADES, GRADE_BONUS, itemStats } from "../src/sim/stats";
 import type { Grade, ItemInstance } from "../src/sim/types";
 
@@ -61,4 +64,29 @@ ok("reforço: fácil até o +5, cada vez pior, e quem chega ao +10 não desce de
 ok("passar o reforço alto custa pedra, ouro e Relíquia", () => {
   const de: ItemInstance = { uid: "a", tpl: "cajado-temperado", qty: 1, refine: 15 }, para: ItemInstance = { uid: "b", tpl: "cajado-damasco", qty: 1, refine: 0 }, c = custoPassa(de, para); assert.deepEqual([c.r, c.reliquias], [12, 5]); assert.ok(c.stones > 60 && c.gold > 80000 && reliquiaDe(para) === "reliquia-alto"); assert.equal(custoPassa({ ...de, refine: 10 }, para).r, 8);
 });
+// ------------------------------------------------------------------ materiais em seis graus (OFICIOS.md)
+const novoCh = () => { const c = new Character(newCharacter("Prova", "guerreiro")); c.d.gold = 1e7; return c; };
+ok("material mais alto serve no lugar do mais baixo, e nunca o contrário", () => {
+  for (const id of Object.keys(RECURSO)) { const g = RECURSO[id].tier, k = id.slice(0, id.lastIndexOf("-")); for (const o of GRAUS) { const c = novoCh(); poeSaco(c, `${k}-${o}`, 10); assert.equal(quanto(c, id) > 0, GRAUS.indexOf(o) >= GRAUS.indexOf(g), `${k}: ${o} no lugar de ${g}`); } }
+  const c = novoCh(); poeSaco(c, "minerio-baixo", 3), poeSaco(c, "minerio-topo", 5), gasta(c, "minerio-baixo", 5); assert.deepEqual([tem(c, "minerio-baixo"), tem(c, "minerio-topo")], [0, 3], "gasta o barato primeiro");
+});
+ok("todo grau de todo ofício: tem lugar pra coletar, tem desenho, e a ferramenta pede o grau de baixo", () => {
+  for (const of of Object.keys(OFICIOS) as OficioId[]) {
+    assert.equal(FERRAMENTA[of].length, 6, of);
+    GRAUS.forEach((g, i) => {
+      assert.ok(of === "couro" || REGIOES.some((r) => r.of === of && r.tier === g), `${of}: nenhum lugar dá ${g}`); assert.ok(atlas.itens.map[`ferr-${of}-${i + 1}` as keyof typeof atlas.itens.map] !== undefined, `ferr-${of}-${i + 1} sem desenho`);
+      for (const [id] of FERRAMENTA[of][i].custa) assert.equal(RECURSO[id].tier, GRAUS[i - 1], `ferramenta ${i + 1} de ${of} pede ${id}`);
+    });
+  }
+  for (const id of Object.keys(RECURSO)) assert.ok(atlas.itens.map[id as keyof typeof atlas.itens.map] !== undefined, `${id} sem desenho`);
+});
+ok("cada mapa dá o material da faixa dele (peixe, não: água funda só há em dois mapas)", () => { const g = new Map<string, Set<number>>(); for (const r of REGIOES) if (r.of !== "pesca" && r.mapa !== undefined) (g.get(r.mapa) ?? g.set(r.mapa, new Set()).get(r.mapa)!).add(GRAUS.indexOf(r.tier)); for (const [m, s] of g) assert.ok(Math.max(...s) - Math.min(...s) <= 1, `${m} mistura ${[...s]}`); });
+ok("o refino em cadeia não come o próprio produto, e do ferro em diante leva o de baixo", () => {
+  const r = RECEITAS.find((q) => q.sai[0] === "lingote-baixo")!; assert.ok(r.entra.some(([id]) => id === "lingote-cru")); const c = novoCh(); poeSaco(c, "minerio-baixo", 30), poeSaco(c, "carvao-baixo", 9), poeSaco(c, "lingote-baixo", 9); assert.equal(rende(c, r), 0); poeSaco(c, "lingote-cru", 2); assert.equal(rende(c, r), 2);
+});
+ok("as ferramentas antigas passam pro grau que já cortavam, uma vez só", () => { const d = novoCh().d; delete d.ferrV; d.ferr = { mineracao: 1, lenhador: 2, pesca: 3 }; migraFerr(d), migraFerr(d); assert.deepEqual(d.ferr, { mineracao: 2, lenhador: 3, pesca: 5 }); });
+{ // ritmo: só coletando, com 4 s de caminhada por corte, sempre no melhor grau que o ofício libera
+  let t = 0; const l: string[] = []; for (let nv = 1; nv < OFICIO_MAX; nv++) { const i = GRAUS.filter((g) => NIVEL_T[g] <= nv).length, g = GRAUS[i - 1], a = chanceAchado(nv, i); t += (xpOficio(nv) / (XP_T[g] * (1 + 3 * a))) * (tempoColeta(nv, i) + 4); if ([10, 20, 30, 40, 50, 60, 80, 100].includes(nv + 1)) l.push(`${nv + 1} em ${(t / 3600).toFixed(1)} h`); }
+  console.log(`Ofício, só coletando: ${l.join(", ")}`);
+}
 console.log(`Itens conferidos: ${n} provas, ${EQUIP_TPLS.length} peças.`);

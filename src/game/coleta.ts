@@ -5,7 +5,7 @@ import { CAVERNA_X } from "../sim/data/faixas";
 import { NIVEL, naBrejo } from "../sim/data/brejo";
 import type { OficioId } from "../sim/data/oficios";
 import { terrainH } from "../sim/terrain";
-import type { Tier } from "../sim/types";
+import type { Grau } from "../sim/types";
 import { SOLTA } from "./clips";
 import { DETAIL } from "./detail";
 import { CELL, boulder, floraAtlas, oak, pine, placed, standing } from "./flora";
@@ -23,11 +23,11 @@ const cyl = (a: number, b: number, h: number, s = 9) => new THREE.CylinderGeomet
 const ico = (r: number, d = 0) => new THREE.IcosahedronGeometry(r, d);
 // peça de quina viva (a `box` não tem normal própria: quem calcula é a `pc`)
 const bloco = (g: Geo, cor: string, p: [number, number, number], s: number, topo: string, _t: number, r: [number, number, number] = [0, 0, 0]) => pc(g, cor, p, { tex: 0, top: topo, s: [s, s, s], r });
-const METAL: Record<Tier, [string, string]> = { baixo: ["#a4502c", "#e89458"], medio: ["#8098b4", "#e2f0fc"], alto: ["#3a4358", "#8a9ac0"], altissimo: ["#5a2a24", "#ff8a4a"], supremo: ["#2f8a94", "#a8fff4"] };
+const METAL: Record<Grau, [string, string]> = { cru: ["#1f7a68", "#7fe0b8"], baixo: ["#a4502c", "#e89458"], medio: ["#8098b4", "#e2f0fc"], frio: ["#2a86b8", "#b8f4ff"], alto: ["#3a4358", "#8a9ac0"], topo: ["#8a3ad0", "#ffd0ff"] };
 
 // ------------------------------------------------------------------ pontos
-function veio(t: Tier, seed: number): Geo {
-  const r = rng(seed * 17 + 3), [a, b] = METAL[t], p: Geo[] = [], [pe, pt] = t === "baixo" ? ["#4e5662", "#8f98a6"] : ["#4a4a58", "#8a8a9c"];
+function veio(t: Grau, seed: number): Geo {
+  const r = rng(seed * 17 + 3), [a, b] = METAL[t], p: Geo[] = [], [pe, pt] = t === "cru" ? ["#6a5a4c", "#a89480"] : t === "baixo" ? ["#4e5662", "#8f98a6"] : t === "topo" ? ["#2a2438", "#5a4e78"] : ["#4a4a58", "#8a8a9c"];
   // três pedras encostadas, mais frias que as do cenário
   for (const [i, [x, y, z, s]] of ([[0, 0.52, -0.1, 0.74], [0.5, 0.28, 0.14, 0.44], [-0.5, 0.32, 0.08, 0.48]] as [number, number, number, number][]).entries()) p.push(placed(boulder(seed * 7 + i, 2, pe, pt, null, 1.12), [x, y, z], s, r() * 6));
   // o metal corre em faixas tortas pela face que a câmera vê: cada lasca pousa onde o olhar toca a pedra
@@ -42,26 +42,29 @@ function veio(t: Tier, seed: number): Geo {
   for (let i = 0; i < 4; i++) p.push(pc(ico(0.05 + r() * 0.03), i === 1 ? a : pe, [-0.45 + i * 0.3, 0.04, 0.58 + r() * 0.12], { tex: 0, top: i === 1 ? b : pt }));
   return merge(p);
 }
-function arvore(t: Tier, seed: number, serra = false): [Geo, Geo] {
-  const pinho = t === "baixo" || serra, q = pinho ? pine(seed, serra ? "pinhoNeve" : undefined) : oak(seed, "deep"), p: Geo[] = [], y = pinho ? 1.05 : 0.95, R = pinho ? 0.175 : 0.235;
+// casca (sombra e luz) e o pano amarrado: é por eles que se sabe de longe que madeira é
+const MADEIRA: Record<Grau, [string, string, string, string]> = { cru: ["#c8c0b0", "#f4f0e4", "#3a8a4a", "#7ad08a"], baixo: ["#9a6c46", "#c4946a", "#c22a34", "#f0626a"], medio: ["#7a5a40", "#a8805c", "#c22a34", "#f0626a"], frio: ["#4a2c24", "#7a4a3a", "#2a6ac0", "#7ab0f0"], alto: ["#8a8478", "#c0b8a8", "#7a3ac0", "#c08af0"], topo: ["#2c2420", "#5a4438", "#d8a020", "#ffe07a"] };
+function arvore(t: Grau, seed: number, serra = false): [Geo, Geo] {
+  const pinho = t === "baixo" || serra, [cs, ct, pano, panoT] = MADEIRA[t], q = pinho ? pine(seed, serra ? "pinhoNeve" : undefined) : oak(seed, "deep"), p: Geo[] = [], y = pinho ? 1.05 : 0.95, R = pinho ? 0.175 : 0.235;
   // árvore de corte: alta, de tronco limpo e copa pequena. Assim a câmera vê o pano que alguém amarrou nela
-  if (pinho) q.leaves.scale(0.62, 0.7, 0.62).translate(0, 2.5, 0), p.push(pc(cyl(0.1, 0.2, 3.7, 11), "#9a6c46", [0, 1.8, 0], { surf: SURF.casca, top: "#c4946a" }));
+  if (pinho) q.leaves.scale(0.62, 0.7, 0.62).translate(0, 2.5, 0), p.push(pc(cyl(0.1, 0.2, 3.7, 11), cs, [0, 1.8, 0], { surf: SURF.casca, top: ct }));
   else {
     // o pé alargado do carvalho some dentro do tronco novo
     const w = q.wood!.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < w.count; i++) if (w.getY(i) < 0.7) w.setX(i, w.getX(i) * 0.35), w.setZ(i, w.getZ(i) * 0.35);
-    q.leaves.scale(0.72, 0.95, 0.72).translate(0, 1.95, 0), p.push(q.wood!.scale(0.72, 0.95, 0.72).translate(0, 1.9, 0), pc(cyl(0.17, 0.27, 3.3, 12), "#7a5a40", [0, 1.6, 0], { surf: SURF.casca, top: "#a8805c" }));
+    q.leaves.scale(0.72, 0.95, 0.72).translate(0, 1.95, 0), p.push(q.wood!.scale(0.72, 0.95, 0.72).translate(0, 1.9, 0), pc(cyl(0.17, 0.27, 3.3, 12), cs, [0, 1.6, 0], { surf: SURF.casca, top: ct }));
   }
-  p.push(smooth(cyl(R, R + 0.015, 0.22, 14), "#c22a34", [0, y, 0], 1, "#f0626a", DETAIL.none), smooth(ico(0.085, 1), "#c22a34", [0.03, y, R + 0.03], 1, "#f0626a", DETAIL.none), bloco(box(0.12, 0.5, 0.03), "#c22a34", [0.12, y - 0.28, R + 0.09], 1, "#e8505a", 0, [0.16, 0, 0.24]), bloco(box(0.11, 0.4, 0.03), "#a8222c", [-0.08, y - 0.22, R + 0.08], 1, "#d8444e", 0, [0.16, 0, -0.26]));
+  p.push(smooth(cyl(R, R + 0.015, 0.22, 14), pano, [0, y, 0], 1, panoT, DETAIL.none), smooth(ico(0.085, 1), pano, [0.03, y, R + 0.03], 1, panoT, DETAIL.none), bloco(box(0.12, 0.5, 0.03), pano, [0.12, y - 0.28, R + 0.09], 1, panoT, 0, [0.16, 0, 0.24]), bloco(box(0.11, 0.4, 0.03), "#a8222c", [-0.08, y - 0.22, R + 0.08], 1, "#d8444e", 0, [0.16, 0, -0.26]));
   return [merge(p), q.leaves];
 }
-function toco(t: Tier): Geo {
-  const [a, b] = t === "baixo" ? ["#6a4c34", "#e8c48a"] : ["#54402e", "#d8a868"];
+function toco(t: Grau): Geo {
+  const a = MADEIRA[t][0], b = t === "cru" ? "#fff0d0" : t === "topo" ? "#c87a3a" : t === "frio" ? "#a86a4a" : "#e8c48a";
   return merge([pc(cyl(0.2, 0.27, 0.34, 11), a, [0, 0.16, 0], { surf: SURF.casca, top: a }), smooth(cyl(0.185, 0.185, 0.03, 14), b, [0, 0.335, 0], 1, b, DETAIL.none), smooth(cyl(0.09, 0.09, 0.03, 12), a, [0, 0.342, 0], 1, a, DETAIL.none)]);
 }
-function erva(t: Tier, seed: number): [Geo, Geo] {
-  const r = rng(seed * 29 + 1), p: Geo[] = [], b = t === "baixo";
-  const [folha, folhaT, flor, florT] = b ? ["#4f8a3c", "#a8d068", "#e8dcf4", "#ffffff"] : ["#1f5a58", "#5ab09a", "#f0982a", "#ffe49a"];
+const ERVA: Record<Grau, [string, string, string, string]> = { cru: ["#6a9a3a", "#cfe88a", "#ffd84a", "#fff4b0"], baixo: ["#4f8a3c", "#a8d068", "#e8dcf4", "#ffffff"], medio: ["#1f5a58", "#5ab09a", "#f0982a", "#ffe49a"], frio: ["#2c4a34", "#6a9a6a", "#e84a7a", "#ffb0c8"], alto: ["#4a8a9a", "#c8f0f8", "#8ac8ff", "#f0ffff"], topo: ["#4a2a6a", "#a07ad0", "#ffd84a", "#fffbe0"] };
+function erva(t: Grau, seed: number): [Geo, Geo] {
+  const r = rng(seed * 29 + 1), p: Geo[] = [], b = t === "baixo" || t === "cru" || t === "alto";
+  const [folha, folhaT, flor, florT] = ERVA[t];
   // roseta de folha larga e hastes com a flor da espécie
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * 6.283 + r() * 0.3, L = 0.34 + (i % 3) * 0.05;
@@ -77,10 +80,10 @@ function erva(t: Tier, seed: number): [Geo, Geo] {
   return [merge(p), standing(CELL.grass, 0.8, 0.42, 2, b ? "#5f9040" : "#2a5a4c", b ? "#b4d070" : "#5a9a84", seed)];
 }
 
-const PEIXE: Record<Tier, [string, string]> = { baixo: ["#6f8f9c", "#e4f2f2"], medio: ["#c87a1a", "#ffe08a"], alto: ["#2f4a7a", "#a8c0e8"], altissimo: ["#8a2a1a", "#ff9a4a"], supremo: ["#5a5a9a", "#eef0ff"] };
-const LOMBO: Record<Tier, [string, string]> = { baixo: ["#22424e", "#467684"], medio: ["#6a3e0a", "#c08426"], alto: ["#14213c", "#2c4470"], altissimo: ["#3a0f08", "#8a3a1c"], supremo: ["#2a2a50", "#5a5a90"] };
+const PEIXE: Record<Grau, [string, string]> = { cru: ["#8a9a6a", "#eef4d8"], baixo: ["#6f8f9c", "#e4f2f2"], medio: ["#c87a1a", "#ffe08a"], frio: ["#6a6a7a", "#d8d8e4"], alto: ["#2f4a7a", "#a8c0e8"], topo: ["#8a6a1a", "#ffe49a"] };
+const LOMBO: Record<Grau, [string, string]> = { cru: ["#3a4a2a", "#6a7a4a"], baixo: ["#22424e", "#467684"], medio: ["#6a3e0a", "#c08426"], frio: ["#2a2a38", "#5a5a6a"], alto: ["#14213c", "#2c4470"], topo: ["#3a2a08", "#8a6a20"] };
 // peixe nadando pra +Z, comprimento 1
-function peixeGeo(t: Tier, fora = false): Geo {
+function peixeGeo(t: Grau, fora = false): Geo {
   // na água só se vê o lombo, escuro; fora dela, a barriga brilha
   const [a, b] = fora ? PEIXE[t] : LOMBO[t];
   return merge([
@@ -92,15 +95,15 @@ export type FasePesca = "lanca" | "espera" | "puxa";
 export const VOO_BOIA = 0.44;
 export const PONTA_VARA = 1.72; // de onde sai a linha
 
-function conchaGeo(t: Tier): Geo {
-  const [a, b] = t === "baixo" ? ["#c89078", "#fbe6d8"] : ["#3a68b8", "#a8d0ff"];
+function conchaGeo(t: Grau): Geo {
+  const [a, b] = ({ cru: ["#b0a890", "#fffbe8"], baixo: ["#c89078", "#fbe6d8"], medio: ["#3a68b8", "#a8d0ff"], frio: ["#2a8a5a", "#a8f0c0"], alto: ["#2a2a34", "#8a8aa0"], topo: ["#c08a1a", "#ffe89a"] } as Record<Grau, [string, string]>)[t];
   return merge([-2, -1, 0, 1, 2].map((i) => smooth(new THREE.SphereGeometry(1, 8, 6), i % 2 ? a : b, [Math.sin(i * 0.38) * 0.1, 0, -Math.cos(i * 0.38) * 0.1], [0.035, 0.028, 0.11], b, DETAIL.none, [0, -i * 0.38, 0])));
 }
 
 // ------------------------------------------------------------------ ferramentas: cabo em +Z, corte em +X (como as armas)
 // chapa recortada: contorno no plano (x, z) da ferramenta, com a grossura em y
 const chapa = (l: [number, number][], esp: number, cor: string, topo: string) => bloco(new THREE.ExtrudeGeometry(new THREE.Shape(l.map(([x, z]) => new THREE.Vector2(x, z))), { depth: esp, bevelEnabled: false }).translate(0, 0, -esp / 2).rotateX(Math.PI / 2), cor, [0, 0, 0], 1, topo, 0);
-const FERRO: [string, string][] = [["#5a5c66", "#a4a8b4"], ["#8a98ac", "#eef6ff"], ["#2e3648", "#8494b8"], ["#4a2620", "#ff9a5a"], ["#2a7c88", "#b0fff6"]];
+const FERRO: [string, string][] = [["#8a5a34", "#d89a62"], ["#5a5c66", "#a4a8b4"], ["#8a98ac", "#eef6ff"], ["#2a7ca8", "#b0ecff"], ["#2e3648", "#8494b8"], ["#7a34b8", "#f0c0ff"]];
 export function ferramentaGeo(of: OficioId, n: number): Geo {
   const [a, b] = FERRO[Math.max(0, n - 1)], p: Geo[] = [], cabo = n > 1 ? "#5a3a26" : "#8a6240", ct = n > 1 ? "#8a5c3c" : "#b88a5c";
   const ponta = (x: number, z: number, L: number, ang: number, r = 0.045) => smooth(new THREE.CylinderGeometry(0.008, r, L, 6), a, [x, 0, z], [1, 1, 0.8], b, DETAIL.none, [0, ang, -Math.PI / 2 * Math.sign(x)]);
@@ -176,7 +179,7 @@ export class Coleta {
       if (!v) {
         const g = new THREE.Group();
         // cardume: três peixes rondando, com o lombo de fora
-        if (p.of === "pesca") for (let k = 0; k < 3; k++) { const m = this.malha(this.geo(p)[0], false); m.castShadow = false; m.scale.setScalar(p.tier === "baixo" ? 0.44 : 0.58); g.add(m); }
+        if (p.of === "pesca") for (let k = 0; k < 3; k++) { const m = this.malha(this.geo(p)[0], false); m.castShadow = false; m.scale.setScalar(({ cru: 0.4, baixo: 0.44, medio: 0.52, frio: 0.58, alto: 0.62, topo: 0.68 } as Record<Grau, number>)[p.tier]); g.add(m); }
         else this.geo(p).forEach((q, i) => g.add(this.malha(q, i > 0)));
         g.position.set(p.x, p.of === "pesca" ? nivelAgua(p.x, p.z) : 0, p.z);
         g.rotation.y = p.of === "ervas" ? p.seed : 0; // veio e fita olham pra câmera
@@ -272,7 +275,7 @@ export class Coleta {
   fisga(p: Ponto, id: string) {
     const y = nivelAgua(p.x, p.z), casca = /^(concha|perola)/.test(id), k = casca ? `concha-${p.tier}` : `pesca-${p.tier}-${p.seed % 2}`;
     if (casca && !this.geos.has(k)) this.geos.set(k, [conchaGeo(p.tier)]);
-    const m = this.malha(casca ? this.geos.get(k)![0] : this.geos.get(k)?.[1] ?? this.geo(p)[1], false), t = casca ? 0.9 : p.tier === "baixo" ? 0.46 : 0.62;
+    const m = this.malha(casca ? this.geos.get(k)![0] : this.geos.get(k)?.[1] ?? this.geo(p)[1], false), t = casca ? 0.9 : ({ cru: 0.42, baixo: 0.46, medio: 0.56, frio: 0.62, alto: 0.66, topo: 0.72 } as Record<Grau, number>)[p.tier];
     this.pego?.m.removeFromParent();
     m.position.set(p.x, y - 0.2, p.z);
     this.onde.add(m);

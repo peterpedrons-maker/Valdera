@@ -1,17 +1,18 @@
-import type { Stats, Tier } from "../types";
+import type { Grau, Stats } from "../types";
 
 // EQUIPAMENTO FEITO À MÃO e ARMAS LENDÁRIAS (OFICIOS.md, "Fabricar equipamento").
 // Feito à mão: melhor que o comum da faixa e abaixo do que cai em masmorra. Vem com encaixe garantido, que é onde entram as runas.
 // Lendária: cai só de um chefe de covil, quase nunca, e cai adormecida. Quem desperta é a oficina, em cinco passos.
 // Este arquivo só guarda números: não importa itens nem ofícios, pra poder ser lido pelos dois.
 
-export interface Linha { id: string; de: string; nivel: number; variante: number; tier: Tier; oficio: number; k: number }
+export interface Linha { id: string; de: string; nivel: number; variante: number; tier: Grau; oficio: number; k: number }
 // `oficio`: nível de ofício pra roupa (arma pede 3 a mais); `k`: quanto material a mais que a primeira
 export const LINHAS: Linha[] = [
-  { id: "aprendiz", de: "de Aprendiz", nivel: 10, variante: 41, tier: "baixo", oficio: 5, k: 1 },
-  { id: "oficial", de: "de Oficial", nivel: 20, variante: 42, tier: "baixo", oficio: 14, k: 1.7 },
-  { id: "mestre", de: "de Mestre", nivel: 30, variante: 43, tier: "medio", oficio: 24, k: 2.4 },
-  { id: "obraprima", de: "Obra-Prima", nivel: 40, variante: 44, tier: "medio", oficio: 34, k: 3.4 },
+  { id: "aprendiz", de: "de Aprendiz", nivel: 10, variante: 41, tier: "cru", oficio: 5, k: 1 },
+  { id: "oficial", de: "de Oficial", nivel: 20, variante: 42, tier: "baixo", oficio: 14, k: 1.5 },
+  { id: "mestre", de: "de Mestre", nivel: 30, variante: 43, tier: "medio", oficio: 24, k: 2 },
+  { id: "obraprima", de: "Obra-Prima", nivel: 40, variante: 44, tier: "frio", oficio: 34, k: 2.6 },
+  { id: "graomestre", de: "de Grão-Mestre", nivel: 50, variante: 44, tier: "topo", oficio: 52, k: 3.2 }, // por enquanto com o desenho da Obra-Prima
 ];
 export const LINHA: Record<string, Linha> = Object.fromEntries(LINHAS.map((l) => [l.id, l]));
 

@@ -35,6 +35,8 @@ export type Stats = Record<StatKey, number>;
 
 export type Grade = "comum" | "encantado" | "raro" | "heroico" | "lendario";
 export type Tier = "baixo" | "medio" | "alto" | "altissimo" | "supremo";
+// material que se coleta: seis graus, um a cada dez níveis (data/oficios.ts). `baixo`, `medio` e `alto` já existiam, e quem tinha guardado continua tendo
+export type Grau = "cru" | "baixo" | "medio" | "frio" | "alto" | "topo";
 
 export type EquipSlot = "weapon" | "offhand" | "head" | "chest" | "shoulders" | "hands" | "legs" | "feet" | "back" | "neck" | "ring1" | "ring2" | "ring3" | "ring4" | "ear1" | "ear2" | "wrist1" | "wrist2";
 // as peças de armadura, que mudam o corpo e têm refino e encaixe

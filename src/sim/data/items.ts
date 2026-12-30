@@ -40,7 +40,7 @@ export interface ItemTpl {
 }
 
 const T: ItemTpl[] = [...EXTRAS];
-const add = (t: ItemTpl) => T.push(t);
+const add = (t: ItemTpl) => T.push(t.id.includes("graomestre") ? { ...t, icon: t.id.replace("graomestre", "obraprima") } : t);
 
 // ------------------------------------------------------------------ faixas (até o nível 40)
 interface Band {
@@ -130,7 +130,7 @@ const TEMAS: Tema[] = [
   { key: "guia", de: "do Guia", level: 48, variant: 53, fonte: "covil", plus: (L) => ({ hpMax: 2.5 * L, critRate: 2 }), shield: (L) => ({ hpMax: 4 * L, block: 2 }), onde: "Olho Branco" },
   { key: "irmaos", de: "dos Irmãos", level: 50, variant: 54, fonte: "covil", plus: () => ({ critRate: 2.5, critDmg: 10 }), shield: (L) => ({ hpMax: 3.5 * L, eva: 0.35 * L }), onde: "Khaled" },
   // feitas à mão: metade do atributo de uma arma de masmorra
-  ...LINHAS.map((l, i): Tema => ({ key: l.id, de: l.de, level: l.nivel, variant: l.variante, fonte: "feito", plus: [() => ({ critDmg: 2 }), () => ({ pen: 1 }), () => ({ critRate: 1 }), () => ({ critDmg: 5 })][i], shield: [(L: number) => ({ hpMax: 1.5 * L }), (L: number) => ({ eva: 0.15 * L }), (L: number) => ({ def: 0.18 * L }), () => ({ block: 1 })][i], onde: "" })),
+  ...LINHAS.map((l, i): Tema => ({ key: l.id, de: l.de, level: l.nivel, variant: l.variante, fonte: "feito", plus: [() => ({ critDmg: 2 }), () => ({ pen: 1 }), () => ({ critRate: 1 }), () => ({ critDmg: 5 }), () => ({ critRate: 1.5, critDmg: 5 })][i], shield: [(L: number) => ({ hpMax: 1.5 * L }), (L: number) => ({ eva: 0.15 * L }), (L: number) => ({ def: 0.18 * L }), () => ({ block: 1 }), (L: number) => ({ block: 1, hpMax: 2 * L })][i], onde: "" })),
   ...LENDAS.map((l): Tema => ({ key: l.id, de: l.de, level: l.nivel, variant: l.variante, fonte: "lenda", plus: l.plus, shield: l.escudo, onde: l.onde })),
 ];
 const VALE: Record<Fonte, number> = { masmorra: 1.4, covil: 1.8, feito: 0.5, lenda: 1.5 }; // valor de venda, sobre o comum
@@ -257,7 +257,7 @@ for (const c of CONJUNTOS) {
   const L = c.nivel, faixa = `Conjunto ${c.de}`;
   for (const slot of PLACAS) {
     const add4 = (mat: string, corte: string, classes: ClassId[], base: Partial<Stats>, req: Partial<Record<Primary, number>>) =>
-      add({ id: `${slot}-${c.id}-${mat}`, name: `${PECAS[mat][slot]} ${c.de}`, kind: "armor", slot, level: L, faixa, size: [1, 1], classes, base, req, price: r((10 + L * L * 1.8) * (c.feito ? 0.5 : 1.5)), visual: `${slot}-${c.id}-${corte}`, set: c.id, ...(c.feito ? { fonte: "feito" as const, desc: DIZ.feito("") } : {}) });
+      add({ id: `${slot}-${c.id}-${mat}`, name: `${PECAS[mat][slot]} ${c.de}`, kind: "armor", slot, level: L, faixa, size: [1, 1], classes, base, req, price: r((10 + L * L * 1.8) * (c.feito ? 0.5 : 1.5)), visual: `${slot}-${c.id === "graomestre" ? "obraprima" : c.id}-${corte}`, set: c.id, ...(c.feito ? { fonte: "feito" as const, desc: DIZ.feito("") } : {}) });
     add4("placas", "g", ["guerreiro", "paladino"], { def: r(DEF[slot](L)), ...(slot === "chest" ? { hpMax: r(20 + L * 8) } : slot === "hands" ? { acc: r(2 + L * 0.3) } : {}) }, { vit: r(5 + L * 0.7) });
     for (const f of FAMILIES) add4(f.key, CORTE[f.key], f.cls, roupa(f, slot, L), f.req(L));
   }

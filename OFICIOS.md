@@ -2,8 +2,8 @@
 
 Como o jogador junta recursos no mundo e o que faz com eles.
 
-**No jogo:** os cinco ofícios, nos tiers Baixo, Médio e Alto, com ferramentas, Saco de Recursos, equipamento feito à mão, reforço, runas, poções, comida e o despertar das lendárias.
-**Falta:** os tiers de cima, que chegam com os mapas.
+**No jogo:** os cinco ofícios, em **seis graus de material** (ofício 1, 10, 20, 30, 40 e 50), com uma ferramenta por grau, Saco de Recursos, equipamento feito à mão, reforço, runas, poções, comida e o despertar das lendárias.
+**Falta:** os graus acima do 50, que chegam com os mapas, e um desenho só do conjunto de Grão-Mestre.
 
 Onde está no código: dados em `src/sim/data/oficios.ts` (recursos, ferramentas, ritmo, regiões, receitas), regras em `src/sim/coleta.ts`, desenho em
 `src/game/coleta.ts`, gestos em `clips.ts` (`colher-*`), telas em `src/ui/Oficios.tsx`.
@@ -17,7 +17,7 @@ O plano geral está no [`MUNDO.md`](MUNDO.md) e o refino e os encaixes que já f
 A coleta serve pra quatro coisas:
 
 1. **Equipamento feito à mão:** um conjunto e uma arma honestos, sem depender da sorte (seção 5).
-2. **Reforço:** materiais pra levar um item de +1 pra +2, de +2 pra +3, até o +9.
+2. **Reforço:** materiais pra levar um item de +1 pra +2, de +2 pra +3, até o +15.
 3. **Runas:** pedras gravadas que entram nos encaixes do item e dão mais vida, ataque, taxa crítica etc.
 4. **Despertar:** a arma lendária cai adormecida de um chefe, quase nunca. Quem acorda é a oficina (seção 6).
 
@@ -48,14 +48,18 @@ Todo personagem pode aprender todos. Cada um tem nível próprio, de 1 a 100, e 
 
 Sem ferramenta não se coleta. Ela mora no **cinto** (não ocupa mochila nem o lugar da arma), aparece na mão na hora do trabalho e **não quebra**.
 
-| Nível | Pede | Custa, com o Nilo |
+| Ferramenta | Pede | Custa, com o Nilo |
 |---|---|---|
-| **1, simples** | nada | Picareta e Machadinha 120 de ouro, Vara 100, Foice e Faca 80 |
-| **2, de prata** | ofício 20 | 2.800 a 3.200 de ouro, ferro e tábua de pinho, e 2 achados raros do próprio ofício |
-| 3 a 5 | ofício 40, 60 e 80 | chegam com os mapas de cada tier |
+| **I, simples** | nada | 80 a 120 de ouro |
+| **II, de ferro** | ofício 10 | 700 de ouro, material de cobre e 1 achado |
+| **III, de prata** | ofício 20 | 2.800, material de ferro e 2 achados |
+| **IV, de ferro-frio** | ofício 30 | 6.500, material de prata e 3 achados |
+| **V, de aço negro** | ofício 40 | 13.000, material de ferro-frio e 4 achados |
+| **VI, de ferro-estrela** | ofício 50 | 26.000, material de aço negro e 5 achados |
 
-- Coletar um tier pede **as duas coisas**: o nível do ofício e a ferramenta do mesmo tier.
-- Ferramenta melhor trabalha mais rápido (5,6 s na simples, 4,7 s na de prata, mais o que o nível tira, com piso de 3 s) e acha mais raridade.
+- Coletar um grau pede **as duas coisas**: o nível do ofício e a ferramenta do mesmo grau. A ferramenta nova se faz sempre com o material do **grau de baixo**.
+- Ferramenta melhor trabalha mais rápido (5,8 s na simples, 3,1 s na de ferro-estrela no ofício 50, com piso de 2,5 s) e acha mais raridade.
+- Quem já tinha ferramenta antes dos seis graus não perdeu nada: a de ferro virou II, a de prata III e a de aço negro V (`migraFerr`).
 
 ### Onde nasce
 
@@ -72,20 +76,27 @@ Cada região sorteia os pontos, mas o lugar tem que fazer sentido (`abreColeta`,
 
 ### Os níveis do recurso
 
-Os mesmos cinco tiers dos itens. O nível do ofício libera o recurso, e o mapa diz onde ele está.
+Seis graus, um a cada dez níveis de ofício, **seguindo os mapas**: o começo do mundo não dá o material do fim.
 
-| Tier | Serve em itens | Ofício | Madeira | Minério | Erva | Couro | Peixe |
-|---|---|---|---|---|---|---|---|
-| **Baixo** | até o 20 | 1 | Pinho | Ferro bruto | Erva-do-trigal | Couro cru | Lambari |
-| **Médio** | 21 a 40 | 20 | Carvalho | Prata | Folha-do-breu | Couro grosso | Dourado |
-| **Alto** | 41 a 60 | 40 | Freixo | Aço negro | Flor-de-gelo | Couro de fera | Pirarucu |
-| **Altíssimo** | 61 a 80 | 60 | Ébano | Basalto | Pimenta-de-brasa | Couro de lagarto | Peixe-brasa |
-| **Supremo** | 81 a 100 | 80 | Teixo | Mítrio | Raiz-da-pedra | Couro imperial | Peixe-lua |
+| Grau | Ofício | Minério | Madeira | Erva | Peixe | Onde |
+|---|---|---|---|---|---|---|
+| **I** (`cru`) | 1 | Cobre | Bétula | Erva-mansa | Piaba | Vale do Trigal e as cavernas dele |
+| **II** (`baixo`) | 10 | Ferro | Pinho | Erva-do-trigal | Lambari | Estrada, Morro dos Ogros, Baixada e a Mina |
+| **III** (`medio`) | 20 | Prata | Carvalho | Folha-do-breu | Dourado | Breu, Brejo Fundo, Altamonte e o Fortim |
+| **IV** (`frio`) | 30 | Ferro-frio | Nogueira | Folha-funda | Surubim | Floresta Funda, Salinas e Ferrovale |
+| **V** (`alto`) | 40 | Aço negro | Freixo | Folha-de-geada | Pirarucu | Subida do Passo, Garganta, Poços e Pedreira |
+| **VI** (`topo`) | 50 | Ferro-estrela | Pau-ferro | Folha-estrela | Jaú | O alto do Passo e o fundo da Garganta |
 
-**Onde está o Alto:** minério, erva e freixo na Subida do Passo e na Garganta; aço negro também na Pedreira de Salgema; couro em toda fera do 41 pra cima; pirarucu no canal do Brejo Fundo. Pede a ferramenta de aço negro (nível 40 no ofício).
+O couro segue o nível do bicho. Peixe é a exceção do lugar: água funda só há em poucos mapas, e o Brejo Fundo guarda do III ao VI.
 
-**Ritmo:** cada coleta dá 10 de experiência no Baixo, 22 no Médio e 48 no Alto, e o achado vale 4 vezes isso. Nível 20 em umas 3 a 4 horas de coleta, 40 em 15 horas, 60 em 40 e 100 em 150 horas. Quem só coleta de passagem, indo caçar,
-acompanha com o tier do próprio nível.
+**O mais alto serve no lugar do mais baixo, e nunca o contrário** (`escada`, em `coleta.ts`). Um lingote de prata entra numa receita que pede cobre; cobre não entra onde se pede prata. O balcão gasta
+primeiro o material pedido, que é o barato, e só depois sobe a escada. Vale também pra Pedra de Refino, pergaminho, essência e runa.
+
+**Refino em cadeia** (lingote, haste, couro curtido e pano): do grau II em diante, cada um leva **um do grau de baixo**, além do material bruto. Por isso o cobre do iniciante nunca deixa de ter comprador. Aqui a escada não
+vale: o lingote pedido na receita de um lingote tem que ser exatamente o de baixo.
+
+**Ritmo:** cada corte dá 10, 15, 23, 34, 48 ou 68 de experiência, do grau I ao VI, e o achado vale 4 vezes isso. Só coletando, sem parar e contando a caminhada: ofício **10 em 1 h, 20 em 6 h, 30 em 16 h, 40 em 30 h, 50 em 48 h,
+60 em 67 h, 80 em 140 h e 100 em 274 h**. Fabricar encurta. A conta é refeita em todo build (`npm run itens`).
 
 ---
 
@@ -93,7 +104,7 @@ acompanha com o tier do próprio nível.
 
 O refino do Nilo **continua como está**: mesmas chances, mesmo risco, item nunca quebra. O que muda é de onde vem o material.
 
-| Material | Receita (de cada tier) | Pra quê |
+| Material | Receita (Baixo usa grau I, Médio usa III, Alto usa V) | Pra quê |
 |---|---|---|
 | **Pedra de Refino** | 4 minérios + 2 carvões | Todo reforço, de 1 a 8 por tentativa |
 | **Carvão** | 3 lenhas | Entra na Pedra de Refino |
@@ -179,10 +190,11 @@ Quatro linhas, com o nome dos degraus de uma guilda. Dados em `src/sim/data/fabr
 
 | Linha | Nível | Ofício (roupa / arma) | Recurso | Bônus do conjunto | Desenho |
 |---|---|---|---|---|---|
-| **Aprendiz** | 10 | 5 / 8 | Baixo | Resistência | Avental, remendo e ponto torto |
-| **Oficial** | 20 | 14 / 17 | Baixo | Força | Mostarda e carvão, compasso e esquadro |
-| **Mestre** | 30 | 24 / 27 | Médio, com 1 achado | Velocidade | Veludo preto, arminho, a corrente do ofício |
-| **Obra-Prima** | 40 | 34 / 37 | Médio, com achados | Crítico | Louça branca, ramo azul e filete de ouro |
+| **Aprendiz** | 10 | 5 / 8 | I | Resistência | Avental, remendo e ponto torto |
+| **Oficial** | 20 | 14 / 17 | II | Força | Mostarda e carvão, compasso e esquadro |
+| **Mestre** | 30 | 24 / 27 | III, com 1 achado | Velocidade | Veludo preto, arminho, a corrente do ofício |
+| **Obra-Prima** | 40 | 34 / 37 | IV, com achados | Crítico | Louça branca, ramo azul e filete de ouro |
+| **Grão-Mestre** | 50 | 52 / 55 | VI, com 3 achados | o mesmo da casa dele em `conjuntos.ts` | Por enquanto, o da Obra-Prima |
 
 - Cada linha tem as **10 armas, o escudo e as 6 peças nos 4 materiais**: 35 itens, 140 no total. Nenhum deles cai de monstro.
 - **Números:** a base é a do comum do mesmo nível. A arma leva metade do atributo extra de uma arma de masmorra, e o conjunto, 60% do bônus de um de masmorra.

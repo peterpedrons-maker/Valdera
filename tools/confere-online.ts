@@ -245,7 +245,7 @@ try {
     G.soc({ t: "grupo.convida", nome: "Retaguarda" } as Pedido); await H.aceita("grupo"); await G.ate(() => G.vis?.grupo?.membros.length === 2, "grupo"); await poe(H, vende[1] + 300, vende[2]); const x = J(H).W.me.x; await G.ate(() => G.l.some((m) => m.t === "grupo" && m.l.some((q) => q.id === H.eu && Math.abs(q.x - x) <= 1)), "lugar do outro", 4000); H.soc({ t: "grupo.sai" } as Pedido); await poe(H, vende[1] + 2, vende[2] + 2);
   });
   await ok("colhe: a erva é do servidor, e o recurso chega no saco", async () => {
-    assert.ok(L().A.jaz.pontos.length > 200, "faltam pontos de coleta"); const p = L().A.jaz.pontos.find((q) => q.of === "ervas" && q.tier === "baixo" && !L().A.mobs.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 14))!, r = () => Object.values(J(G).ch.d.rec ?? {}).reduce((a, b) => a + b, 0), era = r();
+    assert.ok(L().A.jaz.pontos.length > 200, "faltam pontos de coleta"); const p = L().A.jaz.pontos.find((q) => q.of === "ervas" && q.tier === "cru" && !L().A.mobs.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 14))!, r = () => Object.values(J(G).ch.d.rec ?? {}).reduce((a, b) => a + b, 0), era = r();
     await poe(G, p.x + 6, p.z); quer(G, { k: "colhe", p: p.id }); await dorme(300); assert.equal(J(G).W.chan, null, "colheu de longe"); await poe(G, p.x + 1, p.z); quer(G, { k: "colhe", p: p.id }); await dorme(200); assert.equal(J(G).W.chan, null, "colheu sem ferramenta"); J(G).ch.d.ferr = { ervas: 1 };
     quer(G, { k: "colhe", p: p.id }); await G.ate(() => dq(G).some((d) => Object.keys(d.rec ?? {}).length), "colher", 9000); assert.ok(r() > era); assert.ok(G.l.some((q) => q.t === "q" && q.q.pontos?.some((k) => k[0] === p.id)));
   });

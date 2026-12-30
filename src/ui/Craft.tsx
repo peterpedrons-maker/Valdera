@@ -34,7 +34,7 @@ function Picker({ game, hud, items, sel, pick, none }: P & { items: ItemInstance
   );
 }
 const Have = ({ game, id, need }: { game: P["game"]; id: string; need: number }) => {
-  const n = game.ch.count(id);
+  const n = quanto(game.ch, id);
   return (
     <span className={`have${n < need ? " bad" : ""}`} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p></>)}>
       <Icon of="itens" id={iconOf(id)} label={tpl(id).name} />
@@ -60,7 +60,7 @@ export function Forge({ game, hud }: P) {
   const items = list(game, refinable), it = items.find((q) => q.uid === uid) ?? items[0] ?? null;
   if (!it) return <Picker game={game} hud={hud} items={items} sel={null} pick={setUid} none="Você não tem nada que dê pra refinar." />;
   const r = it.refine ?? 0, c = refineCost(it), max = r >= REFINE_MAX, t = tierOf(tpl(it.tpl).level), B = `bencao-${t}`, X = `precisao-${t}`, O = `oleo-tempera-${t}`;
-  const cada = bencaosPra(r), nb = game.ch.count(B), nx = game.ch.count(X), no = game.ch.count(O), useO = oil && no > 0, useB = bless && cada > 0 && nb >= cada, useX = precise && nx > 0, chance = chanceRefino(r, { precise: useX, oil: useO }), diz = `${(Math.round(chance * 10) / 10).toLocaleString("pt-BR")}%`, to = fallTo(r), alto = r >= REFINE_PISO;
+  const cada = bencaosPra(r), nb = quanto(game.ch, B), nx = quanto(game.ch, X), no = quanto(game.ch, O), useO = oil && no > 0, useB = bless && cada > 0 && nb >= cada, useX = precise && nx > 0, chance = chanceRefino(r, { precise: useX, oil: useO }), diz = `${(Math.round(chance * 10) / 10).toLocaleString("pt-BR")}%`, to = fallTo(r), alto = r >= REFINE_PISO;
   const now = itemStats(it), next = itemStats({ ...it, refine: r + 1 }), up = (Object.keys(tpl(it.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now[k]);
   return (
     <div className="craft">
@@ -80,7 +80,7 @@ export function Forge({ game, hud }: P) {
             {nx > 0 && <Check on={useX} onChange={() => setPrecise(!useX)}>Usar Precisão, {alto ? "chance × 1,3" : "+10%"} <small>tem {nx}</small></Check>}
             {no > 0 && <Check on={useO} onChange={() => setOil(!useO)}>Usar Óleo de Têmpera, {alto ? "chance × 1,1" : "+3%"} <small>tem {no}</small></Check>}
             <div className="cost"><Have game={game} id={stoneOf(it)} need={c.stones} /><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
-            <Btn main disabled={hud.gold < c.gold || game.ch.count(stoneOf(it)) < c.stones} onClick={() => game.refine(it.uid, useB, useX, useO, put)}>Refinar</Btn>
+            <Btn main disabled={hud.gold < c.gold || quanto(game.ch, stoneOf(it)) < c.stones} onClick={() => game.refine(it.uid, useB, useX, useO, put)}>Refinar</Btn>
           </>
         )}
         {res}
@@ -170,10 +170,10 @@ export function Engrave({ game, hud }: P) {
   const items = list(game, (i) => socketed(i) && ((i.sockets ?? 0) > 0 || !i.chis)), it = items.find((q) => q.uid === uid) ?? items.find((q) => q.sockets) ?? items[0] ?? null;
   if (!it) return <Picker game={game} hud={hud} items={items} sel={null} pick={setUid} none="Você não tem nenhum item com encaixe." />;
   const t = tierOf(tpl(it.tpl).level), L = tpl(it.tpl).level, n = it.sockets ?? 0, i = Math.min(slot, Math.max(0, n - 1)), cur = it.engr?.[i] ?? null;
-  const fits = engravable(it), taken = new Set(it.engr?.map((g) => g?.stat)), owned = fits.map((k) => scrollId(k, t)).filter((id) => game.ch.count(id) > 0 && !taken.has(tpl(id).engrave!));
+  const fits = engravable(it), taken = new Set(it.engr?.map((g) => g?.stat)), owned = fits.map((k) => scrollId(k, t)).filter((id) => quanto(game.ch, id) > 0 && !taken.has(tpl(id).engrave!));
   const s = owned.includes(scroll ?? "") ? scroll! : owned[0] ?? null, st = s ? tpl(s).engrave! : null;
-  const E = `essencia-${t}`, U = `essencia-pura-${t}`, ne = game.ch.count(E), np = game.ch.count(U), e = Math.max(1, Math.min(ess, ne || 1)), useP = pure && np > 0, odds = levelOdds(e, useP), gold = engraveGold(it);
-  const cz = game.ch.count(`cinzel-${t}`), sv = game.ch.count(`solvente-${t}`), val = (k: StatKey, lv: number) => `+${engraveValue(k, lv, L).toLocaleString("pt-BR")}${PCT_STATS.has(k) ? "%" : ""}`;
+  const E = `essencia-${t}`, U = `essencia-pura-${t}`, ne = quanto(game.ch, E), np = quanto(game.ch, U), e = Math.max(1, Math.min(ess, ne || 1)), useP = pure && np > 0, odds = levelOdds(e, useP), gold = engraveGold(it);
+  const cz = quanto(game.ch, `cinzel-${t}`), sv = quanto(game.ch, `solvente-${t}`), val = (k: StatKey, lv: number) => `+${engraveValue(k, lv, L).toLocaleString("pt-BR")}${PCT_STATS.has(k) ? "%" : ""}`;
   // gasto que não volta: pede um segundo toque
   const twice = (key: string, f: () => void) => () => (sure === key ? (setSure(""), f()) : setSure(key));
   return (
@@ -204,7 +204,7 @@ export function Engrave({ game, hud }: P) {
         ) : (
           <>
             <div className="scrolls" role="radiogroup" aria-label="Runa">
-              {owned.map((id) => <button key={id} role="radio" aria-checked={id === s} aria-label={tpl(id).name} className={`slot${id === s ? " sel" : ""}`} onClick={() => (sfx.click(), setScroll(id))} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p></>)}><Icon of="itens" id={iconOf(id)} /><b>{game.ch.count(id)}</b></button>)}
+              {owned.map((id) => <button key={id} role="radio" aria-checked={id === s} aria-label={tpl(id).name} className={`slot${id === s ? " sel" : ""}`} onClick={() => (sfx.click(), setScroll(id))} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p></>)}><Icon of="itens" id={iconOf(id)} /><b>{quanto(game.ch, id)}</b></button>)}
             </div>
             <p><b>{SCROLL_NAME[st!]}</b> <span className="dim">nível 1 a 4: {[1, 2, 3, 4].map((k) => val(st!, k)).join(" · ")}</span></p>
             <label className="ess">Essência Rúnica <b>{e}</b> <small className="dim">de {ne}</small><input type="range" min={1} max={ESS_MAX} value={e} onChange={(q) => setEss(+q.target.value)} /></label>

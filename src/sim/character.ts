@@ -44,7 +44,8 @@ export interface CharacterData {
   montaria?: string; // a escolhida: é ela que vem quando chama
   quests?: Record<string, { n: number; done: boolean; em?: string }>; // missões aceitas (abates contados)
   of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)
-  ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 5
+  ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 6
+  ferrV?: number; // 2: já está na conta de seis
   rec?: Record<string, number>; // Saco de Recursos
   comida?: { id: string; t: number }; // prato que ainda faz efeito, e quantos segundos faltam
 }

@@ -1,6 +1,6 @@
 import type { Character } from "./character";
 import { ITEM_TPL } from "./data/items";
-import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, RECURSO, REGIOES, SACO_MAX, TIERS_T, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
+import { BAU, CHANCE_BAU, FERRAMENTA, NIVEL_T, NOME_F, OFICIOS, OFICIO_MAX, GRAUS, RECURSO, REGIOES, SACO_MAX, XP_T, chanceAchado, recursosDe, tempoColeta, esforco, xpOficio, type OficioId, type Receita, type Regiao } from "./data/oficios";
 import { LINHA } from "./data/fabrico";
 import { chanceObra, fabrica } from "./loot";
 import type { Rng } from "./rng";
@@ -21,35 +21,61 @@ export function aprende(ch: Character, of: OficioId, xp: number): number {
   if (t[0] >= OFICIO_MAX) t[1] = 0;
   return t[0] > antes ? t[0] : 0;
 }
-// recurso mora no saco; o resto, na mochila
-export const quanto = (ch: Character, id: string) => (RECURSO[id] ? ch.d.rec?.[id] ?? 0 : ch.count(id));
+// recurso mora no saco; o resto, na mochila. `tem`: só daquele
+export const tem = (ch: Character, id: string) => (RECURSO[id] ? ch.d.rec?.[id] ?? 0 : ch.count(id));
+// Material mais alto serve no lugar do mais baixo; o contrário, nunca. A escada de um material: ele e os de cima, do mais barato pro mais caro.
+// Vale pro que se coleta, pra Pedra de Refino, pergaminho, essência, runa...
+const NIVEIS = ["baixo", "medio", "alto", "altissimo", "supremo"], escadas = new Map<string, string[]>();
+export function escada(id: string): string[] {
+  let l = escadas.get(id);
+  if (!l) {
+    const k = id.lastIndexOf("-"), base = id.slice(0, k), fim = id.slice(k + 1), g = RECURSO[id] ? (GRAUS as string[]) : NIVEIS, i = g.indexOf(fim);
+    escadas.set(id, (l = i < 0 ? [id] : g.slice(i).map((q) => `${base}-${q}`).filter((q) => (RECURSO[id] ? RECURSO[q] : ITEM_TPL[q]))));
+  }
+  return l;
+}
+export const quanto = (ch: Character, id: string) => escada(id).reduce((s, q) => s + tem(ch, q), 0);
 export function poeSaco(ch: Character, id: string, n: number) {
   const s = (ch.d.rec ??= {}), q = Math.min(SACO_MAX, (s[id] ?? 0) + n) - (s[id] ?? 0);
   s[id] = (s[id] ?? 0) + q;
   return q;
 }
+// gasta primeiro o que foi pedido, e só depois sobe a escada
 export function gasta(ch: Character, id: string, n: number) {
-  if (!RECURSO[id]) return void ch.consume(id, n);
-  ch.d.rec![id] -= n;
-  if (ch.d.rec![id] <= 0) delete ch.d.rec![id];
+  for (const q of escada(id)) {
+    const k = Math.min(n, tem(ch, q));
+    if (k <= 0) continue;
+    n -= k;
+    if (!RECURSO[q]) ch.consume(q, k);
+    else if ((ch.d.rec![q] -= k) <= 0) delete ch.d.rec![q];
+  }
 }
+// numa receita, o refino em cadeia não pode comer o próprio produto (nem um melhor que ele)
+const base = (id: string) => id.slice(0, id.lastIndexOf("-"));
+export const quantoPra = (ch: Character, r: Receita, id: string) => (base(id) === base(r.sai[0]) ? tem(ch, id) : quanto(ch, id));
 
 // ------------------------------------------------------------------ experiência do personagem por trabalhar
 // Uma coleta vale um quarto de um monstro comum do seu nível; o recurso tem teto: minério de iniciante não ensina veterano.
-const TETO_T: Record<string, number> = { baixo: 20, medio: 40, alto: 60, altissimo: 80, supremo: 100 };
+const TETO_T: Record<string, number> = { cru: 12, baixo: 20, medio: 30, frio: 40, alto: 48, topo: 60 };
 const mob = (L: number) => 8 + L * 9 + L * L * 0.8;
 export const xpColeta = (nivel: number, tier: string, achado = false) => Math.round(0.25 * mob(Math.min(nivel, TETO_T[tier])) * (achado ? 4 : 1));
 // fabricar paga pelo trabalho que há dentro da peça: uns 30% do que a coleta dela já pagou
-const tierR = (r: Receita) => (r.entra.some(([id]) => id.endsWith("-alto")) ? "alto" : r.entra.some(([id]) => id.endsWith("-medio")) ? "medio" : "baixo");
+const tierR = (r: Receita) => GRAUS[Math.max(0, ...r.entra.map(([id]) => GRAUS.indexOf(RECURSO[id]?.tier)))];
 export const xpObra = (nivel: number, r: Receita) => Math.max(1, Math.round((0.25 * 0.3 * mob(Math.min(nivel, TETO_T[tierR(r)])) * esforco(r)) / 1.3));
 
 // ------------------------------------------------------------------ balcão
 export const folgaDe = (ch: Character, r: Receita) => Math.max(0, oficioLv(ch, r.of) - r.nivel);
 export const oddsDe = (ch: Character, r: Receita) => chanceObra(folgaDe(ch, r));
 export const ehEquip = (r: Receita) => !!ITEM_TPL[r.sai[0]]?.slot && !!LINHA[r.sai[0].split("-")[1]];
+// as ferramentas eram três (ferro, prata, aço negro) e viraram seis: cada uma passa pro grau que já sabia cortar
+export function migraFerr(d: Character["d"]) {
+  if (d.ferrV === 2) return;
+  d.ferrV = 2;
+  for (const k in d.ferr ?? {}) d.ferr![k] = [0, 2, 3, 5][d.ferr![k]] ?? d.ferr![k];
+}
 export const nomeDe = (id: string) => RECURSO[id]?.nome ?? ITEM_TPL[id].name;
 // quantas vezes dá pra fazer agora
-export const rende = (ch: Character, r: Receita) => Math.max(0, Math.min(99, ...r.entra.map(([id, n]) => Math.floor(quanto(ch, id) / n)), r.ouro ? Math.floor(ch.d.gold / r.ouro) : 99));
+export const rende = (ch: Character, r: Receita) => Math.max(0, Math.min(99, ...r.entra.map(([id, n]) => Math.floor(quantoPra(ch, r, id) / n)), r.ouro ? Math.floor(ch.d.gold / r.ouro) : 99));
 const GRAU = ["comum", "encantado", "raro", "heroico", "lendario"];
 export type Feito = { ok: false; reason: string } | { ok: true; text: string; subiu: number; of: OficioId; xp: number; peca?: ItemInstance };
 export function faz(ch: Character, r: Receita, vezes: number, rng: Rng): Feito {
@@ -95,7 +121,7 @@ export function pegaFerr(ch: Character, of: OficioId): { ok: boolean; text: stri
   if (p.falta) return { ok: false, text: p.falta };
   for (const [id, q] of p.custa) gasta(ch, id, q);
   ch.d.gold -= p.ouro;
-  (ch.d.ferr ??= {})[of] = p.n;
+  (ch.d.ferr ??= {})[of] = p.n, (ch.d.ferrV = 2);
   return { ok: true, text: `${p.nome} no cinto.` };
 }
 
@@ -152,7 +178,7 @@ export class Jazidas {
   }
   // por que não dá, ou null
   impede(ch: Character, p: Ponto): string | null {
-    const o = OFICIOS[p.of], f = ferrLv(ch, p.of), t = TIERS_T.indexOf(p.tier) + 1;
+    const o = OFICIOS[p.of], f = ferrLv(ch, p.of), t = GRAUS.indexOf(p.tier) + 1;
     if (!f) return `Precisa de uma ${o.ferramenta}. O Nilo vende, em Tresvias.`;
     if (oficioLv(ch, p.of) < NIVEL_T[p.tier]) return `Precisa de ${o.nome} ${NIVEL_T[p.tier]}.`;
     if (f < t) return `A sua ferramenta não dá conta. Precisa de ${NOME_F(p.of, t)}.`;
