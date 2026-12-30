@@ -1113,9 +1113,9 @@ Dona Cinza, A Sede e Khaled: de 4 a 5 minutos sozinho.
 - **Equipamento:** um a cada quatro monstros comuns do seu nível (era um a cada doze). Por monstro morto, o comum cai 3,4 vezes mais que antes, o encantado 2,8, o raro 1,6, o heroico 15% menos, o lendário igual. Chefe sorteia três peças (`FARTURA` e `rollGrade`, `loot.ts`).
 - **Conjunto pelo nível do inimigo**, não pelo mapa (`POR_NIVEL`, `conjuntos.ts`): 40% do equipamento de um monstro é do conjunto do nível dele, e na masmorra 55% é do dela. Viajante até o 6, equipamento liso de nível 10 do 7 ao 10,
   Lenhador 11 a 13, Batedor 14 a 16, Milícia 17 a 19, Caminhante 20 a 22, Carcereiro 23 a 25, Forasteiro 26 a 29, Vigia 30 a 33, Caçada 34 a 36, Desertor 37 a 41, Saqueador 42 a 46, Alcateia do 47 em diante. O mapa diz em cada ponto de caça.
-- **A peça atrasada vem primeiro:** 60% das vezes o sorteio vai pra um espaço vazio, ou com coisa de uns cinco níveis abaixo, de quem matou (`atrasadas`, `loot.ts`), e só com o que já dá pra vestir. No 20 com roupa de 10, uns 50 monstros trocam tudo.
+- **A peça atrasada vem primeiro:** 30% das vezes o sorteio vai pra um espaço vazio, ou com coisa de uns cinco níveis abaixo, de quem matou (`atrasadas`, `loot.ts`), e só com o que já dá pra vestir. No 20 com roupa de 10, uns 90 monstros trocam tudo.
 - **Vender:** equipamento comum vale 35% do preço e encantado 75%, pra fartura não virar chuva de ouro.
-- **85%** das peças são da classe de quem matou. **Em grupo**, com alguém por perto, a chance de cair item sobe 5% (`SORTE_GRUPO`).
+- **Da sua classe:** sozinho, umas 6 em cada 10 peças (7 em 10 com roupa atrasada). Em grupo, cada monstro sorteia um dos que estão por perto, e a peça sai pensada pra ele umas 5 em 10 vezes: não importa quem deu o último golpe. O resto vem variado, pra trocar e vender (`DA_CLASSE`, `loot.ts`). **Em grupo**, com alguém por perto, a chance de cair item sobe 5% (`SORTE_GRUPO`).
 
 ### Tempo até o 100
 

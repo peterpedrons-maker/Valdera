@@ -22,7 +22,7 @@ import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type M
 import { CLASSES } from "./data/classes";
 import { SORTE_GRUPO } from "./social/regras";
 import { DE_GRUPO, LARGO_MAX, largo, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
-import { atrasadas, rollDrops, type Drop } from "./loot";
+import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
 import type { Rng } from "./rng";
@@ -2033,16 +2033,16 @@ export class TileWorld {
     m.pos.x = m.x;
     m.pos.z = m.z;
     const lv = this.ch.d.level;
-    const renda = this.zones[m.zone]?.in?.renda, bom = (q: Renda) => (renda === q ? RENDA[q].k : 1), junto = this.outros.some((o) => this.companheiro(o) && cheb(o.me.x, o.me.z, m.x, m.z) <= VIEW) ? 1 + SORTE_GRUPO : 1;
+    const renda = this.zones[m.zone]?.in?.renda, bom = (q: Renda) => (renda === q ? RENDA[q].k : 1), time = this.outros.filter((o) => this.companheiro(o) && cheb(o.me.x, o.me.z, m.x, m.z) <= VIEW), junto = time.length ? 1 + SORTE_GRUPO : 1, pra = time.length ? this.rng.pick([this, ...time]) : this; // `pra`: em grupo, a peça sai pensada pra um deles
     const bruto = Math.max(1, Math.round(st.xp * bom("xp"))), dr = m.sim.tpl.drops;
     const tpl = renda || junto > 1 ? { ...m.sim.tpl, drops: { ...dr, equip: dr.equip * bom("equip") * junto, refine: dr.refine * bom("pedra") * junto, potHp: dr.potHp * bom("pocao") * junto, potMp: dr.potMp * bom("pocao") * junto } } : m.sim.tpl;
     const c: Corpse = { id: this.A.corpseId++, mob: m, name: m.sim.tpl.name, x: m.x, z: m.z, t: SACO_S, gold: m.stole ?? 0, items: [] };
     // chefe: todo mundo que lutou concorre, do que mais tirou vida pro que menos tirou
-    const falta = atrasadas(this.ch.d.equip, this.ch.d.level, m.sim.level, this.ch.d.cls);
-    const chefe = this.A.varios && !!m.sim.tpl.boss, lutou = chefe ? this.A.participou(m) : [], paraQuem = () => (lutou.length > 1 ? this.rng.pick(lutou).ch.d.cls : this.ch.d.cls);
-    for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia") * junto, lutou.length > 1 ? [] : falta) as Drop[]) d.kind === "gold" ? (c.gold += Math.round(d.amount * bom("ouro"))) : c.items.push(d.item);
+    const falta = atrasadas(pra.ch.d.equip, pra.ch.d.level, m.sim.level, pra.ch.d.cls);
+    const chefe = this.A.varios && !!m.sim.tpl.boss, lutou = chefe ? this.A.participou(m) : [], paraQuem = () => (lutou.length > 1 ? this.rng.pick(lutou).ch.d.cls : pra.ch.d.cls);
+    for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia") * junto, lutou.length > 1 ? [] : falta, time.length ? DA_CLASSE.grupo : DA_CLASSE.so) as Drop[]) d.kind === "gold" ? (c.gold += Math.round(d.amount * bom("ouro"))) : c.items.push(d.item);
     // chefe da masmorra de grupo larga em dobro
-    if (m.sim.tpl.boss && (m.porte?.hp ?? 1) > 1) for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia") * junto, lutou.length > 1 ? [] : falta) as Drop[]) d.kind === "gold" ? (c.gold += d.amount) : c.items.push(d.item);
+    if (m.sim.tpl.boss && (m.porte?.hp ?? 1) > 1) for (const d of rollDrops(tpl, m.sim.level, lv, paraQuem(), this.rng, () => this.ch.uid(), bom("essencia") * junto, lutou.length > 1 ? [] : falta, time.length ? DA_CLASSE.grupo : DA_CLASSE.so) as Drop[]) d.kind === "gold" ? (c.gold += d.amount) : c.items.push(d.item);
     if (temCouro(m.sim.tpl)) {
       c.pele = pelesDe(m.sim.tpl);
       c.couro = { id: -c.id, reg: -1, of: "couro", tier: tierCouro(m.sim.level), x: c.x, z: c.z, resta: c.pele, seed: c.id, corpo: c };

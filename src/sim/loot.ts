@@ -114,9 +114,12 @@ export function atrasadas(equip: Partial<Record<EquipSlot, ItemInstance | null>>
   const alvo = Math.min(nivel, mLevel) - 4;
   return (["weapon", "offhand", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => (equip[s] ? tpl(equip[s]!.tpl).level : 0) < alvo && EQUIP_TPLS.some((t) => t.slot === s && (!t.classes || t.classes.includes(cls))));
 }
-const PUXA = 0.6; // quantas vezes o sorteio vai pra uma peça atrasada, quando há
+// quantas vezes o sorteio fica só na classe (`cls`). Contando o que já viria dela por acaso, dá umas 6 em 10 sozinho e 5 em 10 em grupo (com peça atrasada, 7 em 10):
+// ajuda, mas sempre cai coisa dos outros, pra trocar e vender. Foi pedido do dono que não passasse disso
+export const DA_CLASSE = { so: 0.5, grupo: 0.4 };
+const PUXA = 0.3; // quantas vezes o sorteio vai pra uma peça atrasada, quando há
 // Drop de um monstro. O nível do equipamento acompanha a fonte (N−5 a N+3; às vezes N+5).
-export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1, falta: EquipSlot[] = []): Drop[] {
+export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1, falta: EquipSlot[] = [], daClasse = DA_CLASSE.grupo): Drop[] {
   const out: Drop[] = [];
   const d = m.drops;
   if (rng.chance(d.gold)) out.push({ kind: "gold", amount: Math.round((3 + mLevel * 2.2) * rng.range(0.6, 1.5) * (m.boss ? 9 : 1)) });
@@ -161,9 +164,9 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
     if (da.length && rng.chance(m.tesouro ? 0.55 : 0.4)) cands = da;
     // o que falta em quem matou, e que já dá pra vestir
     if (falta.length && rng.chance(PUXA)) { const s = rng.pick(falta), serve = (l: ItemTpl[]) => l.filter((t) => t.slot === s && t.level <= pLevel && (!t.classes || t.classes.includes(cls))), q = serve(cands).length ? serve(cands) : serve(EQUIP_TPLS.filter((t) => t.level >= mLevel - 5 && t.level <= hi)); if (q.length) cands = q; }
-    // 85% das vezes, algo que a própria classe usa (os outros servem pra vender/trocar)
+    // quase sempre, algo que a própria classe usa (os outros servem pra vender/trocar)
     const mine = cands.filter((t) => !t.classes || t.classes.includes(cls));
-    if (mine.length && rng.chance(0.85)) cands = mine;
+    if (mine.length && rng.chance(daClasse)) cands = mine;
     if (!cands.length) cands = EQUIP_TPLS.filter((t) => t.level <= hi).slice(-6);
     // peça de conjunto e arma de masmorra ou covil caem bem menos que o comum da faixa; no chefe, mais
     const t = pesado(cands, (q) => (m.tesouro && (q.set === m.tesouro[1] || (q.fonte && q.id.endsWith(`-${m.tesouro[0]}`))) ? (m.boss ? 5 : 1.6) * ((m.tesouro[0] === "cordoaria" && /bow/.test(q.weaponVisual?.type ?? "")) || (m.tesouro[0] === "castelo" && q.slot === "offhand") || (m.tesouro[0] === "ferrovale" && /greatsword|axe|mace|bell/.test(q.weaponVisual?.type ?? "")) ? 2.5 : 1) : q.set && q.level > 1 ? (m.boss ? 0.6 : 0.16) : q.fonte === "covil" ? (m.boss ? 0.4 : 0.05) : q.fonte ? (m.boss ? 0.6 : 0.12) : 1), rng);

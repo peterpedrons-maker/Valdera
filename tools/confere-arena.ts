@@ -267,6 +267,11 @@ ok("em grupo cai mais: 5% sobre a chance que já havia, só com o companheiro po
   const conta = (junto: boolean) => { const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], junto); let n = 0; const m0 = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m0), perto(b.W, m0); const base = m0.sim.tpl; m0.sim.tpl = { ...base, drops: { ...base.drops, equip: 0.5 } }; for (let i = 0; i < 6000; i++) { const m = { ...m0, sim: { ...m0.sim, hp: 0 }, deu: new Map([["j0", 1]]) } as Mob; A.mobs.push(m); a.W.bury(m); const c = A.corpses.pop()!; n += [...c.items, ...(c.partes ? [...c.partes.values()].flatMap((q) => q.items) : [])].filter((it) => tpl(it.tpl).slot).length; } return n; };
   const so = conta(false), dois = conta(true); assert.ok(dois / so > 1.02 && dois / so < 1.08, `${dois} contra ${so}`);
 });
+ok("peça da classe: sozinho, umas seis em dez são da sua, e nunca só dela; em grupo, saem pra um e pra outro, mate quem matar", () => {
+  const conta = (cls: ClassId[]) => { const { A, l } = monta("mina-1", 20, cls, true), a = l[0], m0 = A.mobs.find((q) => !q.sim.tpl.boss)!; for (const j of l) perto(j.W, m0); const base = m0.sim.tpl; m0.sim.tpl = { ...base, drops: { ...base.drops, equip: 0.4 } }; const n: Record<string, number> = {}; let t = 0;
+    for (let i = 0; i < 4000; i++) { const m = { ...m0, sim: { ...m0.sim, hp: 0 }, deu: new Map([["j0", 1]]) } as Mob; A.mobs.push(m); a.W.bury(m); const c = A.corpses.pop()!; for (const it of [...c.items, ...(c.partes ? [...c.partes.values()].flatMap((q) => q.items) : [])]) { const k = tpl(it.tpl); if (!k.slot || k.kind === "acc") continue; t++; for (const x of cls) if (!k.classes || k.classes.includes(x)) n[x] = (n[x] ?? 0) + 1; } } return (x: ClassId) => (n[x] ?? 0) / t; };
+  const so = conta(["ladino"])("ladino"), dois = conta(["ladino", "mago"]); assert.ok(so > 0.55 && so < 0.75, `sozinho ${so}`); assert.ok(Math.abs(dois("ladino") - dois("mago")) < 0.12 && dois("mago") > 0.3 && dois("mago") < so, `${dois("ladino")} e ${dois("mago")}`);
+});
 ok("a curva nova guarda a parte da barra de cada um, venha de que curva vier, uma vez só; alivia o começo e não mexe no fim", () => {
   for (let n = 1; n < 50; n++) {
     const bruta = killsFor(n) * (8 + n * 9 + n * n * 0.8) * dureza(n), velhas: [number | undefined, number][] = [[undefined, Math.round(bruta)], [2, Math.round(bruta * folga(n))]];

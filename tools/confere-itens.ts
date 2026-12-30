@@ -5,7 +5,7 @@ import { EQUIP_TPLS, ITEM_TPL, tpl } from "../src/sim/data/items";
 import { conjuntoDe } from "../src/sim/data/conjuntos";
 import { MONSTERS } from "../src/sim/data/monsters";
 import { precoVenda } from "../src/sim/acoes";
-import { atrasadas, chanceMaestria, completa, fabrica, makeEquip, modValue, rollDrops, rollGrade } from "../src/sim/loot";
+import { DA_CLASSE, atrasadas, chanceMaestria, completa, fabrica, makeEquip, modValue, rollDrops, rollGrade } from "../src/sim/loot";
 import { Rng } from "../src/sim/rng";
 import atlas from "../src/atlas.json";
 import { achadoDe, ehEquip, faz as fazObra, gasta, migraFerr, poeSaco, quanto, rende, tem } from "../src/sim/coleta";
@@ -120,7 +120,7 @@ ok("o conjunto segue o nível do inimigo: ele é boa parte do que cai, dá pra v
 });
 ok("quem ficou pra trás se veste: no 20 com roupa de 10, umas dezenas de abates trocam tudo; e vender o que cai não vira chuva de ouro", () => {
   const r = new Rng(8), m = Object.values(MONSTERS).find((q) => !q.boss && !q.rare && !(q as { tesouro?: unknown }).tesouro && q.drops.equip >= 0.06 && q.levels[0] <= 20 && q.levels[1] >= 20)!;
-  for (const cls of ["ladino", "mago", "paladino", "guerreiro"] as const) { const T: number[] = []; for (let k = 0; k < 60; k++) { const eq: Record<string, ItemInstance> = {}; let n = 0; while (atrasadas(eq, 20, 20, cls).length && n < 3000) { n++; for (const d of rollDrops(m, 20, 20, cls, r, () => "u", 1, atrasadas(eq, 20, 20, cls))) if (d.kind === "item") { const t = tpl(d.item.tpl); if (t.slot && t.kind !== "acc" && t.level <= 20 && (!t.classes || t.classes.includes(cls)) && t.level > (eq[t.slot] ? tpl(eq[t.slot].tpl).level : 0)) eq[t.slot] = d.item; } } T.push(n); } const meio = T.sort((a, b) => a - b)[30]; assert.ok(meio < 110, `${cls}: ${meio} abates`); console.log(`  ${cls} se veste em ${meio} abates (9 em 10 pessoas, até ${T[53]})`); }
+  for (const cls of ["ladino", "mago", "paladino", "guerreiro"] as const) { const T: number[] = []; for (let k = 0; k < 60; k++) { const eq: Record<string, ItemInstance> = {}; let n = 0; while (atrasadas(eq, 20, 20, cls).length && n < 3000) { n++; for (const d of rollDrops(m, 20, 20, cls, r, () => "u", 1, atrasadas(eq, 20, 20, cls), DA_CLASSE.so)) if (d.kind === "item") { const t = tpl(d.item.tpl); if (t.slot && t.kind !== "acc" && t.level <= 20 && (!t.classes || t.classes.includes(cls)) && t.level > (eq[t.slot] ? tpl(eq[t.slot].tpl).level : 0)) eq[t.slot] = d.item; } } T.push(n); } const meio = T.sort((a, b) => a - b)[30]; assert.ok(meio < 110, `${cls}: ${meio} abates`); console.log(`  ${cls} se veste em ${meio} abates (9 em 10 pessoas, até ${T[53]})`); }
   let venda = 0, velha = 0, moeda = 0; const V: Record<string, number> = { comum: 1, encantado: 1.6, raro: 2.6, heroico: 4.5, lendario: 9 }, W: Record<string, number> = { comum: 3.4, encantado: 2.8, raro: 1.6, heroico: 0.85, lendario: 1 };
   for (let i = 0; i < 60000; i++) for (const d of rollDrops(m, 20, 20, "ladino", r, () => "u")) d.kind === "gold" ? (moeda += d.amount) : d.item.grade && tpl(d.item.tpl).kind !== "acc" && ((venda += precoVenda(d.item)), (velha += (tpl(d.item.tpl).price * V[d.item.grade]) / W[d.item.grade])); console.log(`  por abate no 20: ${(moeda / 60000).toFixed(0)} em moeda, ${(venda / 60000).toFixed(0)} vendendo as peças (antes ${(velha / 60000).toFixed(0)})`); assert.ok(venda / velha < 1.35, `vender rende ${venda / velha} vezes`);
   assert.equal(precoVenda({ uid: "a", tpl: "pocao-vida-m", qty: 1 }), Math.round(tpl("pocao-vida-m").price), "poção não perde preço");
