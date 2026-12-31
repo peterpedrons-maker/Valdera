@@ -117,6 +117,12 @@ export class GolpesHeroi {
   canal(id: string, me: V3, dt: number) {
     const { fx, V } = this, c = SKILL[id].color;
     this.tique += dt;
+    if (SKILL[id].conj) {
+      // a força da magia corre pro cajado, na cor dela, e o chão acende em volta
+      if (rnd() < dt * 34) { const a = rnd() * 6.28, r = 0.9 + rnd() * 0.6; V.spark({ pos: v(me.x + cos(a) * r, 0.3 + rnd() * 1.6, me.z + sin(a) * r), vel: v(-cos(a) * r * 2.4, 0.9, -sin(a) * r * 2.4), color: "#ffffff", color2: c, life: 0.42, size: 4.2, drag: 0.4 }); }
+      if (this.tique > 0.4) (this.tique = 0), V.ring(alto(me, 0), 0.95, 0.42, c, 0.2, 0.6), V.light(alto(me, 1.5), c, 1.6, 0.4, 5);
+      return;
+    }
     if (rnd() < dt * 9) V.spark({ pos: v(me.x + sorte(1.1), 0.1, me.z + sorte(0.9)), vel: v(0, 1.1, 0), color: "#ffffff", color2: c, life: 0.9, size: 2.6, drag: 0.6 });
     if (this.tique < 1) return;
     this.tique = 0;

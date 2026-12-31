@@ -539,8 +539,9 @@ export class TileWorld {
   private isca: { m: Mob; t: number } | null = null; // quem vem vindo pela adaga: até chegar, o Ladino não corre atrás
   cds: Record<string, number> = {};
   gcd = 0;
-  chan: { id: string; t: number; max: number; ponto?: Ponto } | null = null; // parado, usando algo que leva tempo (`ponto`: coletando)
+  chan: { id: string; t: number; max: number; conj?: { at?: [number, number]; alvo?: Mob }; ponto?: Ponto } | null = null; // parado, usando algo que leva tempo (`ponto`: coletando)
   private queued: string | null = null;
+  private solta = false; // a conjuração terminou: a magia está saindo
   private queuedAt: [number, number] | undefined;
   private taught = new Set<string>();
   potCd = 0;
@@ -552,7 +553,7 @@ export class TileWorld {
   private pancadas: number[] = [];
   buffs: { id: string; name: string; t: number; max: number; v: number; tick?: number; pool?: number; pw?: number }[] = []; // tick: o que recupera aos poucos; pool: dano que ainda segura
   mec = new Mec(this); // a mecânica da classe
-  private zoneFx: { x: number; z: number; t: number; tick: number; power: number; r: number; slow: number; cura?: number; elem?: Elemento; act?: Act; id?: string; v?: number; pisa?: Map<Mob, number> }[] = []; // v: o que a área faz sem ferir (névoa, cercado de luz)
+  private zoneFx: { x: number; z: number; t: number; tick: number; power: number; r: number; slow: number; cura?: number; elem?: Elemento; act?: Act; id?: string; v?: number; pisa?: Map<Mob, number>; pulsa?: { cada: number; segue?: boolean } }[] = []; // v: o que a área faz sem ferir (névoa, cercado de luz)
   // masmorra e gruta: enquanto o jogador está lá dentro ninguém volta; `fora` guarda a hora em que cada uma se enche de novo depois que ele sai
   private lugar: string | null = null;
   private get fora() { return this.A.fora; }
@@ -1116,6 +1117,11 @@ export class TileWorld {
     if (s.kind === "monta") return this.monta(); // o mesmo que a tecla R: sobe ou desce, sem espera nem alvo
     if (s.kind === "revive") return this.aliados.some((a) => a.grupo()) ? this.levanta(warn) : warn("Só depois de cair. Você ainda está de pé.");
     if (this.montado || this.montando) this.apeia(); // de cima da sela ninguém luta
+    if (this.chan?.conj) {
+      if (this.chan.id === id) return; // apertar de novo não cancela
+      if (s.conj) return void ((this.queued = id), (this.queuedAt = at)); // a próxima sai quando esta terminar
+      this.stopChan(); // fuga, escudo, gelo: larga a conjuração e age
+    }
     if (this.chan?.id === id) return this.stopChan();
     if (this.st.stun && id !== "lavar") return;
     if (this.st.root && (s.kind === "rush" || s.kind === "leap" || s.kind === "back" || s.kind === "plow" || s.kind === "flank")) return warn("Você está preso no lugar.");
@@ -1124,7 +1130,7 @@ export class TileWorld {
       if (wait <= 0.6) (this.queued = id), (this.queuedAt = at); // apertou um pouquinho antes: sai assim que puder
       return;
     }
-    this.queued = null;
+    if (!this.solta) this.queued = null; // a que saiu da conjuração não apaga a que está esperando
     this.escapou(s.kind);
     const lugar = at && this.mira(id, ...at);
     if (at && lugar && !lugar.ok) return warn("Não tem espaço pra isso.");
@@ -1152,6 +1158,20 @@ export class TileWorld {
       if (q && q.sim.state !== "dead" && q.sim.hp > q.sim.stats.hpMax * s.exec) return warn("Ele ainda aguenta. Só com menos de um quarto da vida.");
     }
     if (s.shield && !this.ch.stats.block) return warn("Precisa de um escudo na mão.");
+    // CONJURAÇÃO do Mago: confere tudo antes, fica parado, e só então a magia sai (e só então gasta mana e recarga)
+    if (s.conj && !this.solta) {
+      const semAlvo = s.kind === "line" || livre;
+      if (!semAlvo) {
+        if (!t || t.sim.state === "dead") this.nextTarget(), (t = this.target);
+        if (!t) return warn("Marque um alvo primeiro.");
+        if (cheb(me.x, me.z, t.x, t.z) > s.range!) return warn("O alvo está longe demais.");
+        if (!this.sees(me.x, me.z, t.x, t.z)) return warn("Não dá pra ver o alvo.");
+      }
+      this.stop();
+      const q = lugar ?? t; if (q && (q.x !== me.x || q.z !== me.z)) this.face(me, q.x, q.z);
+      this.chan = { id, t: 0, max: s.conj, conj: { at, alvo: semAlvo ? undefined : t! } };
+      return;
+    }
     const tiles: [number, number][] = [], act: Act = { done: false, id }, nota = id === "nota" ? NOTA[this.cancao ?? ""] : undefined;
     let pw = skillPower(s, n) * (gumes ? 1 + gumes.v / 100 : 1) * (nota?.pw ?? 1) * (1 + ((NA_FURIA[id] ?? 0) * this.mec.n) / 100);
     if (s.exec && (!t || t.sim.state === "dead")) return warn("Marque um alvo primeiro.");
@@ -1176,8 +1196,8 @@ export class TileWorld {
     if (far && !livre) {
       if (!t || t.sim.state === "dead") this.nextTarget(), (t = this.target);
       if (!t) return warn("Marque um alvo primeiro.");
-      if (cheb(me.x, me.z, t.x, t.z) > s.range!) return warn("O alvo está longe demais.");
-      if (!this.sees(me.x, me.z, t.x, t.z)) return warn("Não dá pra ver o alvo.");
+      if (!this.solta && cheb(me.x, me.z, t.x, t.z) > s.range!) return warn("O alvo está longe demais."); // conjurada, ela persegue quem se afastou
+      if (!this.solta && !this.sees(me.x, me.z, t.x, t.z)) return warn("Não dá pra ver o alvo.");
     }
     if (s.power && !fuga && this.escondido) pw *= 1 + this.strike();
     // Prender o Fôlego: tudo que sair desta habilidade é crítico certo
@@ -1259,7 +1279,7 @@ export class TileWorld {
       }
       if (!t) return warn("Marque um alvo primeiro.");
       const d = cheb(me.x, me.z, t.x, t.z);
-      if (d > s.range!) return warn("O alvo está longe demais.");
+      if (!this.solta && d > s.range!) return warn("O alvo está longe demais.");
       if (d > 1) {
         if (!this.sees(me.x, me.z, t.x, t.z)) return warn("Não dá pra ver o alvo.");
       }
@@ -1390,9 +1410,11 @@ export class TileWorld {
     } else if (s.kind === "ring") {
       const R = s.range ?? 1;
       for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
-      for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.delay ?? (s.slow ? 0.32 : 0.2), power: pw, skill: true, stun: id === "abalo" && cheia ? 1 : s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, gasta: s.gasta, act });
+      for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.delay ?? (s.slow ? 0.32 : 0.2), power: pw, skill: true, stun: id === "abalo" && cheia ? 1 : s.stun, slow: s.slow, root: s.root, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, gasta: s.gasta, act });
       // o gelo fica: cada um toma o pisão uma vez só. Quem já levou o golpe tem um segundo pra sair de cima (`pisa`: a partir de quando vale)
       if (id === "nova") this.zoneFx.push({ id, x: me.x, z: me.z, t: s.dur!, tick: 0.35, power: pw * 0.5, r: R, slow: 1.5, pisa: new Map(this.pendingHit.filter((h) => h.act === act).map((h) => [h.mob, s.dur! - 1.3])) });
+      if (s.pulsa) this.zoneFx.push({ id, x: me.x, z: me.z, t: (s.delay ?? 0.2) + s.pulsa.n * s.pulsa.cada + 0.06, tick: (s.delay ?? 0.2) + s.pulsa.cada, power: pw * (s.pulsa.power / s.power!), r: R, slow: s.pulsa.slow ?? 0, act: { done: true }, pulsa: s.pulsa });
+      if (id === "giro") (this.buffs = this.buffs.filter((b) => b.id !== id && b.id !== "redemoinho")), this.buffs.push({ id, name: s.name, t: s.dur! - 0.2, max: s.dur!, v: 0, pw }), (this.pulsoT = 0.7);
     } else if (s.kind === "ground") {
       const R = s.r ?? 1;
       for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) tiles.push([me.x + dx, me.z + dz]);
@@ -1433,7 +1455,7 @@ export class TileWorld {
       for (const b of [...this.blasts.slice(had[1]), ...this.esferas.slice(had[3])]) b.o.area = true;
     }
     // outro ataque interrompe o giro e a rajada
-    if (s.power && s.kind !== "buff") this.buffs = this.buffs.filter((b) => b.id !== "redemoinho" && b.id !== "rajada");
+    if (s.power && s.kind !== "buff") this.buffs = this.buffs.filter((b) => (b.id !== "giro" || id === "giro") && b.id !== "redemoinho" && b.id !== "rajada");
     if (elem) {
       for (const h of meus) h.elem = elem;
       for (const b of this.blasts.slice(had[1])) b.o.elem = elem;
@@ -2269,7 +2291,7 @@ export class TileWorld {
   burn(n: number, by: string) {
     if (this.me.dead) return;
     this.combatT = Math.max(this.combatT, 3);
-    this.stopChan();
+    if (!this.chan?.conj) this.stopChan();
     n = this.ward(Math.max(1, Math.round(n * this.couraca)));
     if (!n) return;
     this.events.push({ k: "burn", n });
@@ -2360,7 +2382,7 @@ export class TileWorld {
     r.dmg = this.ward(r.dmg);
     this.events.push({ k: "dmg", who: "me", n: r.dmg, crit: r.crit, miss: r.miss, blocked: r.blocked, parry, soaked: full - r.dmg || undefined });
     this.combatT = 6;
-    this.stopChan();
+    if (!this.chan?.conj) this.stopChan(); // apanhar não atrapalha a conjuração
     if (this.montado && !r.miss) {
       this.pancadas = [...this.pancadas.filter((t) => this.time - t < JANELA_CAIR), this.time];
       if (this.pancadas.length >= GOLPES_CAIR) this.apeia(true);
@@ -2541,6 +2563,7 @@ export class TileWorld {
   meuChao(dt: number) {
     for (const z of this.zoneFx) {
       z.t -= dt;
+      if (z.pulsa?.segue) this.me.dead ? (z.t = 0) : ((z.x = this.me.x), (z.z = this.me.z));
       if ((z.tick -= dt) > 0) continue;
       if (z.pisa) {
         z.tick = 0.1;
@@ -2551,15 +2574,18 @@ export class TileWorld {
         }
         continue;
       }
-      z.tick = 1;
+      // área que fere bate duas vezes por segundo (cada uma com metade); a que cura, uma. A de pulso tem o ritmo dela
+      const meia = !!z.power && !z.cura && !z.pulsa;
+      z.tick = z.pulsa ? z.pulsa.cada : meia ? 0.5 : 1;
+      if (z.pulsa) this.events.push({ k: "pulso", id: z.id!, x: z.x, z: z.z, r: z.r });
       if (z.cura && !this.me.dead && cheb(this.me.x, this.me.z, z.x, z.z) <= z.r) this.heal(z.cura / 100, true);
       if (z.cura) for (const a of this.aliados) if (a.grupo() && !a.vida().caido && cheb(a.w.x, a.w.z, z.x, z.z) <= z.r) a.cura((z.cura / 100) * (CURA_ALIADO[this.ch.d.cls] ?? 1));
       const pega = this.pegos(z.x, z.z, z.r);
       for (const m of pega) {
         if (z.slow && !m.under) m.slowT = Math.max(m.slowT, z.slow);
-        if (z.power) this.hitMob(m, z.power, { area: true, elem: z.elem, act: z.act, n: pega.length });
+        if (z.power) this.hitMob(m, z.power * (meia ? 0.5 : 1), { area: true, elem: z.elem, act: z.act, n: pega.length });
       }
-      if (z.act?.done) z.act = undefined; // só a primeira leva que pega alguém
+      if (z.act?.done && !z.pulsa) z.act = undefined; // só a primeira leva que pega alguém
     }
     this.zoneFx = this.zoneFx.filter((z) => z.t > 0);
   }
@@ -2682,6 +2708,19 @@ export class TileWorld {
   private channel(dt: number) {
     const c = this.chan, m = this.me;
     if (!c) return;
+    if (c.conj) {
+      const q = c.conj.alvo, some = !!q && (q.sim.state === "dead" || !!q.sim.hide);
+      if (m.dir[0] || m.dir[1] || m.path.length || this.st.stun || m.dead || some) return this.stopChan();
+      if ((c.t += dt) < c.max) return;
+      this.stopChan();
+      this.gcd = 0;
+      if (q) this.target = q;
+      this.solta = true;
+      this.cast(c.id, c.conj.at);
+      this.solta = false;
+      this.gcd = Math.max(0.15, this.gcd - c.max); // o tempo parado já conta como intervalo: quem não anda, bate no mesmo ritmo de antes
+      return;
+    }
     if (m.dir[0] || m.dir[1] || m.path.length || this.target || this.combatT > 0) return this.stopChan();
     c.t += dt;
     if (!c.max || c.t < c.max) return;
@@ -2737,7 +2776,7 @@ export class TileWorld {
       } else {
         m.t = 1;
         if (m.goal) this.arrive();
-        else if (this.target && this.follow && !this.manso && this.target !== this.deixa && !this.finca && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
+        else if (this.target && this.follow && !this.chan?.conj && !this.manso && this.target !== this.deixa && !this.finca && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
           const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
           if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
           else if ((this.presoT += dt) > 0.8) {
@@ -2805,7 +2844,7 @@ export class TileWorld {
       if (SKILL[b.id].hot === "hp") this.heal(b.v / b.max / 100, true);
       else ch.ganhaMp((ch.stats.mpMax * b.v) / b.max / 100);
     }
-    if (this.queued && this.wait(this.queued) <= 0) this.cast(this.queued, this.queuedAt);
+    if (this.queued && !this.chan?.conj && this.wait(this.queued) <= 0) this.cast(this.queued, this.queuedAt);
     this.channel(dt);
     this.naSela(dt);
     if (this.buff("clareza")) ch.ganhaMp(ch.stats.mpRegen * dt * this.val("clareza"));
@@ -2838,9 +2877,9 @@ export class TileWorld {
     // Peso do Ar: quem chega perto enquanto ele dura também fica lento. Não chama quem está quieto
     this.passaPeso(dt);
     // giro, rajada e brasa: continuam batendo enquanto duram
-    const giro = this.buff("redemoinho"), raj = this.buff("rajada"), brasa = this.buff("brasa"), cont = giro ?? raj ?? brasa;
+    const giro = this.buff("redemoinho") ?? this.buff("giro"), raj = this.buff("rajada"), brasa = this.buff("brasa"), cont = giro ?? raj ?? brasa;
     if (cont && (this.pulsoT -= dt) <= 0) {
-      const R = cont === brasa ? 2 : 1;
+      const R = cont === brasa || cont.id === "redemoinho" ? 2 : 1;
       this.pulsoT = cont === giro ? 0.5 : cont === raj ? 0.35 : 1;
       if (cont === raj) {
         if (q && d <= Math.max(6, this.range) && this.sees(m.x, m.z, q.x, q.z)) {
@@ -2855,7 +2894,7 @@ export class TileWorld {
         for (const o of this.alvos) if (o.sim.state !== "dead" && cheb(o.x, o.z, m.x, m.z) <= R) this.pendingHit.push({ mob: o, t: 0.1, power: cont.pw!, skill: true, act: { done: true } });
       }
     }
-    if (q && !this.manso && m.atk <= 0 && !giro && !raj && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {
+    if (q && !this.manso && m.atk <= 0 && !giro && !raj && !this.chan?.conj && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {
       this.apeia();
       this.face(m, q.x, q.z);
       m.atk = ch.arm.time / (1 + ch.stats.atkSpd / 100 + this.val("furia") + this.val("sede") + this.val("fervor") + this.val("hino-tempestade") + this.ap("velocidade") + this.mec.pressa);

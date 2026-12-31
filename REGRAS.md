@@ -1242,6 +1242,13 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 |---|---|---|---|---|---|---|---|---|---|
 | Experiência | inteira | 85% | 70% | 55% | 40% | 28% | 18% | 10% | 5% |
 
+#### Área que continua, e a conjuração do Mago
+
+- **Dano contínuo** (`pulsa`, em `skills.ts`): até o nível 5 toda classe tem uma área que fere várias vezes. Guerreiro, Giro de Aço (o ciclone: 3 segundos girando, dá pra andar, outro ataque interrompe). Paladino, Queda de Luz (a luz queima no chão) e Consagração. Bárbaro, Pisão (o chão treme e atrasa). Ladino, Dança das Lâminas (golpe que gasta as brechas e mais 4 cortes). Caçador, Chuva de Flechas (atrasa quem está dentro). Clérigo, Badalada (três toques). Bardo, Todo Mundo Junto (a batida segue no ritmo). O Redemoinho do Guerreiro, no 50, é o ciclone de 5 × 5.
+- **Toda área no chão que fere** bate duas vezes por segundo, cada uma com metade.
+- **Conjuração** (`conj`): as magias de ataque do Mago pedem de 0,7 a 1,5 segundo parado. Andar cancela, sem gastar mana nem recarga. Apanhar não atrasa nem interrompe. A próxima magia entra na fila; Nova Gélida, Passo Arcano e escudo saem na hora, largando a conjuração. O tempo parado já conta como intervalo entre habilidades. Em troca, essas magias batem 20% mais forte, e custam 30% mais mana.
+- **Nova Gélida prende** os pés por 1,5 segundo, e depois deixa lento.
+
 #### Força do nível
 
 A cada nível, gente e bicho ficam mais fortes em **vida, ataque e defesa** pela mesma curva: o total (atributo, equipamento, reforço, tudo) é multiplicado por `1 + 0,08 × (nível − 1)` (`forcaDoNivel`, em `progression.ts`). Nível 5 é 1,3; 20 é 2,5; 40 é 4,1; 50 é 4,9.

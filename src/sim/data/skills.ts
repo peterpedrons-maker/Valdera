@@ -38,6 +38,7 @@ export interface Skill {
   bounceMax?: number; // e no nível 19 salta pra tantos
   dot?: number; // × ataque, somado, ao longo de `dur` (veneno, sangramento)
   root?: number; // segundos preso no lugar
+  conj?: number; // segundos de conjuração: parado, e andar cancela. Levar golpe não atrasa nem interrompe
   delay?: number; // segundos até cair (dá pra ver no chão)
   pace?: number; // linha lenta: segundos por quadrado
   shield?: boolean; // só com escudo na mão
@@ -49,13 +50,14 @@ export interface Skill {
   unit?: "s"; // `val` em segundos, não em %
   abre?: number; // Ladino: brechas que o golpe abre (sem ele, 1)
   suga?: boolean; // Ladino: parte do dano causado (`val`) volta em vida, e mais SUGA_BRECHA por brecha aberta em quem apanhou
+  pulsa?: { n: number; cada: number; power: number; segue?: boolean; slow?: number }; // depois do primeiro golpe, a área continua ferindo: `n` vezes, de `cada` em `cada` segundos, com `power` × ataque. `segue`: vai com a pessoa; sem ele, fica no chão
   gasta?: boolean; // Ladino: golpe em área que gasta as brechas de cada um, com 25% a mais de dano por brecha
   final?: boolean; // Ladino: golpe final, gasta todas as brechas do alvo; `power` e `dot` são por brecha
   so?: boolean; // de um alvo só, por escolha: não pega quem está colado
   exec?: number; // só em alvo com menos que esta parte da vida
   fixed?: boolean; // não tem níveis
   color: string;
-  desc: string; // {p} = dano em %, {v} = val
+  desc: string; // {p} = dano em %, {v} = val, {x} = dano de cada pulso (`pulsa`)
   soon?: boolean; // já está nas regras, mas ainda não dá pra usar
 }
 
@@ -85,11 +87,12 @@ export const largo = (s: Skill) => (!s.so && !s.exec && !s.soon && !!s.power && 
 export const REPARTE: Partial<Record<ClassId, { cheio: number; p: number }>> = { mago: { cheio: 3, p: 0.7 } };
 export const reparte = (cls: ClassId, n: number) => { const q = REPARTE[cls]; return q && n > q.cheio ? (q.cheio / n) ** q.p : 1; };
 const REPARTIDA = new Set<SkillKind>(["blast", "ring", "ground", "line"]);
-export const describe = (s: Skill, n: number) => (s.desc + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
+export const describe = (s: Skill, n: number) => (s.desc + (s.conj ? ` Conjura parado por ${s.conj.toLocaleString("pt-BR")} segundo${s.conj >= 2 ? "s" : ""}: andar cancela, apanhar não.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];
   if (s.power) out.push([s.hits ? "Dano de cada golpe" : "Dano", `${Math.round(skillPower(s, n) * 100)}%`, `${Math.round(skillPower(s, n + 1) * 100)}%`]);
+  if (s.pulsa) out.push(["Dano de cada pulso", ...([n, n + 1].map((k) => `${Math.round(skillPower(s, k) * (s.pulsa!.power / s.power!) * 100)}%`) as [string, string])]);
   if (s.dot) out.push(["Dano ao longo do tempo", `${Math.round(skillDot(s, n) * 100)}%`, `${Math.round(skillDot(s, n + 1) * 100)}%`]);
   if (s.val) out.push([s.valName ?? "Efeito", valTxt(s, n, true), valTxt(s, n + 1, true)]);
   if (saltos(s, n) !== saltos(s, n + 1)) out.push(["Saltos", String(saltos(s, n)), String(saltos(s, n + 1))]);
@@ -153,12 +156,12 @@ export const DE_GRUPO: Skill[] = [
 // caçar vários de uma vez; contra um alvo só, os golpes principais da classe batem mais. O enfraquecimento não fere, e cada classe tira uma coisa (PRAGA, em tiles.ts)
 export const DE_AREA: Skill[] = [
   { id: "meia-lua", name: "Meia-Lua", cls: "guerreiro", group: "basica", lv: 4, kind: "cone", mp: 14, cd: 8, power: 1.25, range: 3, color: "#dfe8f4", desc: "A lâmina corre de um lado ao outro: {p} de dano em todos num leque à frente, a até 3 quadrados." },
-  { id: "queda-luz", name: "Queda de Luz", cls: "paladino", group: "basica", lv: 4, kind: "ring", mp: 15, cd: 7, power: 1.3, range: 2, delay: 0.36, color: "#ffe28a", desc: "Bate a arma no chão, e a luz se abre em volta: {p} de dano numa área de 5 × 5." },
-  { id: "pisao", name: "Pisão", cls: "barbaro", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 7, power: 1.25, range: 2, delay: 0.36, color: "#e8a05a", desc: "Um pé, com tudo, no chão: {p} de dano em volta, numa área de 5 × 5. Cada inimigo atingido enche o dobro de Fúria." },
-  { id: "danca-laminas", name: "Dança das Lâminas", cls: "ladino", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 6, power: 1.45, range: 2, delay: 0.3, gasta: true, color: "#b8c8ff", desc: "Uma volta, as duas lâminas soltas: {p} de dano em volta, numa área de 5 × 5. Gasta as brechas de cada inimigo e bate 25% mais forte por brecha gasta, mais que o dobro com 5. Depois abre uma nova em cada um." },
+  { id: "queda-luz", name: "Queda de Luz", cls: "paladino", group: "basica", lv: 4, kind: "ring", mp: 15, cd: 7, power: 0.9, range: 2, delay: 0.36, pulsa: { n: 6, cada: 0.5, power: 0.16 }, color: "#ffe28a", desc: "Bate a arma no chão, e a luz se abre em volta: {p} de dano numa área de 5 × 5. A luz fica no chão por 3 segundos e queima quem estiver nela: mais {x} duas vezes por segundo." },
+  { id: "pisao", name: "Pisão", cls: "barbaro", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 7, power: 0.9, range: 2, delay: 0.36, pulsa: { n: 6, cada: 0.5, power: 0.16, slow: 0.7 }, color: "#e8a05a", desc: "Um pé, com tudo, no chão: {p} de dano em volta, numa área de 5 × 5, e cada inimigo atingido enche o dobro de Fúria. O chão racha e treme por 3 segundos: mais {x} duas vezes por segundo, e quem está em cima anda devagar." },
+  { id: "danca-laminas", name: "Dança das Lâminas", cls: "ladino", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 6, power: 1.15, range: 2, delay: 0.3, gasta: true, pulsa: { n: 4, cada: 0.3, power: 0.2, segue: true }, color: "#b8c8ff", desc: "As duas lâminas soltas: {p} de dano em volta, numa área de 5 × 5. Gasta as brechas de cada inimigo e bate 25% mais forte por brecha gasta, mais que o dobro com 5. Depois abre uma nova em cada um. E a dança continua com você: mais 4 cortes rápidos de {x}." },
   { id: "tiro-leque", name: "Tiro em Leque", cls: "cacador", group: "basica", lv: 4, kind: "cone", mp: 14, cd: 6, power: 1.55, range: 3, color: "#d8e88a", desc: "Cinco flechas numa corda só: {p} de dano em todos num leque à frente, a até 3 quadrados." },
-  { id: "badalada", name: "Badalada", cls: "clerigo", group: "basica", lv: 4, kind: "ring", mp: 16, cd: 7, power: 1.35, range: 2, delay: 0.36, color: "#fff0b0", desc: "Um sino que ninguém vê toca uma vez: {p} de dano em volta, numa área de 5 × 5." },
-  { id: "todos-juntos", name: "Todo Mundo Junto", cls: "bardo", group: "basica", lv: 4, kind: "ring", mp: 15, cd: 7, power: 1.4, range: 2, delay: 0.36, color: "#ffa8c8", desc: "A parte que todo mundo conhece, bem alto: {p} de dano em volta, numa área de 5 × 5." },
+  { id: "badalada", name: "Badalada", cls: "clerigo", group: "basica", lv: 4, kind: "ring", mp: 16, cd: 7, power: 0.75, range: 2, delay: 0.36, pulsa: { n: 2, cada: 0.8, power: 0.45, segue: true }, color: "#fff0b0", desc: "Um sino que ninguém vê toca três vezes, e anda com você: {p} de dano em volta, numa área de 5 × 5, e mais {x} em cada um dos outros dois toques." },
+  { id: "todos-juntos", name: "Todo Mundo Junto", cls: "bardo", group: "basica", lv: 4, kind: "ring", mp: 15, cd: 7, power: 0.8, range: 2, delay: 0.36, pulsa: { n: 4, cada: 0.45, power: 0.36, segue: true }, color: "#ffa8c8", desc: "A parte que todo mundo conhece, bem alto: {p} de dano em volta, numa área de 5 × 5. A batida segue no ritmo, com você: mais 4 vezes de {x}." },
   { id: "abrir-guarda", name: "Abrir a Guarda", cls: "guerreiro", group: "basica", lv: 12, kind: "shout", mp: 14, cd: 15, range: 3, dur: 8, val: [8, 16], valName: "Dano a mais neles", color: "#9ac0f0", desc: "Bate no ferro e tira todo mundo da posição: por 8 segundos, quem estiver a até 3 quadrados recebe {v} a mais de dano, de qualquer um. Todos se viram contra você por 4 segundos, e você recebe 25% menos dano enquanto dura (9% se for de jogador)." },
   { id: "peso-lei", name: "Peso da Lei", cls: "paladino", group: "basica", lv: 12, kind: "shout", mp: 16, cd: 18, range: 3, dur: 8, val: [10, 20], valName: "Dano tirado deles", color: "#ffd070", desc: "A mão aberta manda baixar as armas: por 8 segundos, quem estiver a até 3 quadrados causa {v} menos dano. E todos se viram contra você por 4 segundos." },
   { id: "rede-cipo", name: "Rede de Cipó", cls: "cacador", group: "basica", lv: 12, kind: "shout", mp: 16, cd: 22, range: 3, dur: 3, val: [1.5, 3], unit: "s", valName: "Presos por", color: "#8ac85a", desc: "O cipó sobe do chão e segura: quem estiver a até 3 quadrados fica preso no lugar por {v}. Chefe se solta na metade do tempo." },
@@ -170,7 +173,7 @@ export const DE_AREA: Skill[] = [
 export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA, 
   // ---------------------------------------------------------------- Guerreiro: básicas
   { id: "brutal", name: "Golpe Brutal", cls: G, group: "basica", lv: 1, kind: "melee", mp: 10, cd: 4, power: 2.2, range: 1, color: "#ffb060", desc: "Um golpe com todo o peso da arma: {p} de dano no alvo." },
-  { id: "giro", name: "Giro de Aço", cls: G, group: "basica", lv: 1, kind: "ring", mp: 16, cd: 6, power: 1.3, color: "#9fe0ff", desc: "Gira a arma e causa {p} de dano nos 8 quadrados em volta." },
+  { id: "giro", name: "Giro de Aço", cls: G, group: "basica", lv: 1, kind: "ring", mp: 16, cd: 6, power: 0.45, dur: 3, color: "#9fe0ff", desc: "O ciclone: gira a arma por 3 segundos, e dá pra andar girando. {p} de dano duas vezes por segundo nos 8 quadrados em volta. Outro ataque interrompe." },
   { id: "rasteira", name: "Rasteira", cls: G, group: "basica", lv: 10, kind: "melee", mp: 9, cd: 8, power: 1.2, range: 1, slow: 4, color: "#d8c49a", desc: "Derruba o passo do alvo: {p} de dano, e ele fica 40% mais lento por 4 segundos." },
   { id: "quebra", name: "Quebra-Guarda", cls: G, group: "basica", lv: 20, kind: "melee", mp: 14, cd: 12, power: 1.6, range: 1, val: [15, 30], valName: "Defesa tirada", dur: 8, color: "#7ab8ff", desc: "Causa {p} de dano e tira {v} da defesa do alvo por 8 segundos." },
   { cls: G, group: "basica", lv: 50, id: "golpe-misericordia", name: "Golpe de Misericórdia", kind: "melee", mp: 22, cd: 14, power: 4.6, range: 1, exec: 0.25, color: "#ffd9b0", desc: "O montante inteiro num alvo que já não se aguenta: {p} de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta." },
@@ -186,7 +189,7 @@ export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA,
   { id: "fio", name: "Fio da Lâmina", cls: G, group: "lamina", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [8, 16], valName: "Dano a mais", dur: 180, color: "#8fd0ff", desc: "Você causa {v} a mais de dano por 3 minutos." },
   { id: "linha", name: "Corte em Linha", cls: G, group: "lamina", lv: 20, altLv: 30, kind: "line", mp: 18, cd: 8, power: 1.7, range: 5, color: "#b8f0ff", desc: "Uma onda de corte: {p} de dano em 5 quadrados em linha reta." },
   { id: "sangria", so: true, name: "Sangria", cls: G, group: "lamina", lv: 30, altLv: 40, kind: "melee", mp: 16, cd: 12, power: 1, range: 1, dot: 1.5, dur: 5, color: "#e0403a", desc: "Um corte fundo: {p} de dano, e o alvo sangra mais {d} em 5 segundos." },
-  { cls: G, group: "lamina", lv: 50, altLv: 60, id: "redemoinho", name: "Redemoinho de Aço", kind: "buff", mp: 30, cd: 24, dur: 4, power: 0.65, color: "#b8e0f0", desc: "Gira por 4 segundos, andando: {p} de dano duas vezes por segundo em tudo que estiver em volta. Usar outro ataque interrompe." },
+  { cls: G, group: "lamina", lv: 50, altLv: 60, id: "redemoinho", name: "Redemoinho de Aço", kind: "buff", mp: 30, cd: 24, dur: 4, power: 0.65, color: "#b8e0f0", desc: "O ciclone inteiro: gira por 4 segundos, andando, numa área de 5 × 5. {p} de dano duas vezes por segundo em todos. Outro ataque interrompe." },
   { cls: G, group: "lamina", lv: 50, id: "sede", name: "Sede de Sangue", kind: "buff", mp: 24, cd: 45, dur: 15, val: [15, 30], valName: "Velocidade a mais", color: "#e0405a", desc: "Por 15 segundos, você bate {v} mais rápido e 6% do dano que causa vira vida." },
   later("salto-cortante", "Salto Cortante", "lamina", 70, "Salta sobre o alvo e acerta uma área de 3 × 3."),
   later("ritmo", "Ritmo de Batalha", "lamina", 80, "Cada acerto seguido aumenta o seu dano."),
@@ -209,7 +212,7 @@ export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA,
   later("postura", "Postura Firme", "passiva", 60, "Atordoamento, lentidão e empurrão duram menos."),
   // ---------------------------------------------------------------- Paladino: básicas e gerais
   { id: "sagrado", name: "Golpe Sagrado", cls: P, group: "basica", lv: 1, kind: "melee", mp: 10, cd: 4, power: 2.2, range: 1, color: "#ffe28a", desc: "Lâmina de luz: {p} de dano no alvo. Conta dois golpes pro Juramento." },
-  { id: "consagrar", name: "Consagração", cls: P, group: "basica", lv: 1, kind: "ground", mp: 20, cd: 10, power: 0.5, dur: 5, color: "#ffd04a", desc: "Solo sagrado de 3 × 3: {p} de dano por segundo, por 5 segundos." },
+  { id: "consagrar", name: "Consagração", cls: P, group: "basica", lv: 1, kind: "ground", mp: 20, cd: 10, power: 0.55, dur: 5, r: 2, color: "#ffd04a", desc: "Solo sagrado de 5 × 5, por 5 segundos: {p} de dano por segundo, ferindo duas vezes a cada segundo." },
   { id: "pancada", name: "Pancada de Escudo", cls: P, group: "basica", lv: 10, kind: "melee", mp: 10, cd: 10, power: 1.2, range: 1, stun: 1.4, shield: true, color: "#cfe0ff", desc: "Bate com o escudo: {p} de dano, e o alvo fica atordoado por 1,4 segundo. Conta dois golpes pro Juramento." },
   { id: "arremesso", name: "Escudo Arremessado", cls: P, group: "basica", lv: 20, kind: "bolt", mp: 16, cd: 9, power: 1.35, range: 6, bounce: 2, shield: true, color: "#ffe9a8", desc: "Arremessa o escudo a até 6 quadrados: {p} de dano, e ele salta pra mais 2 inimigos que estejam na luta." },
   { cls: P, group: "basica", lv: 50, id: "veredito", name: "Veredito", kind: "melee", mp: 22, cd: 14, power: 4.4, range: 1, exec: 0.25, color: "#fff4c0", desc: "A espada desce com o peso da luz: {p} de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta." },

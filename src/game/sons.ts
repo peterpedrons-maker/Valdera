@@ -129,6 +129,11 @@ const RECEITAS: Record<string, string> = {
   "meia-lua": "corte-forte@.22*.9 corte@.28*.5^.85",
   "queda-luz": "chao@.36*.7 sagrado@.36*.7^.95",
   pisao: "chao@.36 racha@.38*.6",
+  "queda-luz~": "sagrado*.32^1.1",
+  "pisao~": "racha*.4^.85 pedrinha@.04*.4",
+  "danca-laminas~": "corte*.45^1.25 corte@.09*.35^1.35",
+  "badalada~": "sino*.85^.72",
+  "todos-juntos~": "tambor*.45 al-acorde@.02*.4^1.1",
   "danca-laminas": "corte@.14*.6^1.15 corte@.22*.6^1.25 corte@.3*.7^1.1",
   "tiro-leque": "arco@.17*.9^.94 flecha-passa@.2*.6^1.1 flecha-passa@.24*.5^.95",
   badalada: "sino@.36^.72 coro@.4*.35^.9",
@@ -163,7 +168,8 @@ const RECEITAS: Record<string, string> = {
 
   // ---- Guerreiro
   brutal: "corte-forte@.2 chao@.2*.6",
-  giro: "corte@.2*.8 corte@.36*.8^.95 corte-forte@.52*.8",
+  giro: "corte@.2*.8 corte@.36*.8^.95",
+  "giro~": "corte*.55^.92 ar-pesado@.06*.35^1.2",
   rasteira: "corte@.2 passo-terra@.24^.7",
   quebra: "metal@.2 quebra@.22*.6",
   investida: "passo-corre*.7 escudo@.2*.7^1.1 pancada-forte@.2",
@@ -375,6 +381,7 @@ const RECEITAS: Record<string, string> = {
   silencio: "magia-grave@.45^.8 armadilha@.6*.5",
   // ---- gerais
   socorros: "pano@.1 pano@.42*.8",
+  conjura: "magia-leve*.45^.8",
   descansar: "couro@.05 respira@.2*.6",
   retorno: "coro*.7 harpa@.2*.6 sagrado@.6*.5",
   corrida: "passo-corre@.1 couro@.1*.6",

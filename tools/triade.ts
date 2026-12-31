@@ -41,7 +41,7 @@ export function luta(chao: string, lv: number, cls: ClassId[], semente: number, 
   const tanque = l.find((j) => j.papel === "tanque") ?? null, puxa = tanque ?? l.find((j) => j.papel === "atacante") ?? l[0];
   let tComTanque = 0, tTotal = 0, descanso = 0;
   const perto = (j: Robo, m: { x: number; z: number }) => cheb(j.W.me.x, j.W.me.z, m.x, m.z);
-  const usa = (j: Robo, ids: string[]) => { for (const id of ids) if (j.sk.some((s) => s.id === id) && !(j.W.cds[id] > 0) && j.W.gcd <= 0 && j.ch.d.mp >= (SKILL[id].mp ?? 0)) { j.W.cast(id); if (j.W.cds[id] > 0) return true; } return false; };
+  const usa = (j: Robo, ids: string[]) => { if (j.W.chan) return true; /* conjurando: espera sair */ for (const id of ids) if (j.sk.some((s) => s.id === id) && !(j.W.cds[id] > 0) && j.W.gcd <= 0 && j.ch.d.mp >= (SKILL[id].mp ?? 0)) { j.W.cast(id); if (j.W.cds[id] > 0 || j.W.chan) return true; } return false; };
   const chega = (W: TileWorld, m: Mob, r: number) => { for (let k = r; k > 1; k--) for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) if (Math.max(Math.abs(a), Math.abs(b)) === k && W.free(m.x + a, m.z + b) && W.sees(m.x + a, m.z + b, m.x, m.z)) return void W.moveTo(m.x + a, m.z + b); };
   // cada um decide uma vez por aviso se percebeu a tempo (`desvia`): quem não percebeu fica e leva
   const viu = new Map<object, Map<Robo, boolean>>(), percebe = (j: Robo, q: object) => { const m = viu.get(q) ?? viu.set(q, new Map()).get(q)!; if (!m.has(j)) m.set(j, sorte.chance(desvia)); return m.get(j)!; };

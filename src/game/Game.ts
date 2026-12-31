@@ -2273,7 +2273,7 @@ export class Game {
     // bicho grande: ajoelha a dois quadrados e chega o corpo mais meio metro, até o flanco
     const cp = W.chan?.ponto?.corpo && W.chan.ponto, longe = cp && cheb(cp.x, cp.z, me.x, me.z) > 1;
     this.achego.lerp(longe ? this.v.set(cp.x - me.x, 0, cp.z - me.z).setLength(0.55) : this.v.set(0, 0, 0), 1 - Math.exp(-9 * dt));
-    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && !W.montado && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target) && !W.montado, voa ? "montaria" : W.montado ? "sela" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? W.chan.id : false);
+    this.hero.update(dt, this.achego.lengthSq() > 1e-4 ? p.clone().add(this.achego) : p, me.facing, !voa && !W.montado && (me.t < 1 || !!me.dir[0] || !!me.dir[1]), !voa && (W.combatT > 0 || !!W.target) && !W.montado, voa ? "montaria" : W.montado ? "sela" : pe ? { lanca: "colher-pesca-lanca", espera: "colher-pesca", puxa: "colher-pesca-puxa" }[pe.fase] : W.chan ? (SKILL[W.chan.id]?.conj ? "conjura" : W.chan.id) : false);
     W.podeMontar = !this.cave && !this.casas.dentro && !this.prova && !voa;
     this.social.desenha(dt, (x, z) => this.naVista(x, z, 1));
     this.montada.queda(this.hero);
@@ -2281,7 +2281,7 @@ export class Game {
     if (W.montado && me.t < 1 && Math.random() < dt * 7) this.vfx.puff({ pos: new THREE.Vector3(p.x - Math.sin(me.facing) * 0.7, 0.12, p.z - Math.cos(me.facing) * 0.7), vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.5, (Math.random() - 0.5) * 0.6), color: "#c8b48e", color2: "#a8977a", life: 0.6, size: 4, drag: 2 });
     const vooFez = this.voo.update(dt, p, this.cave ? null : this.region, this.hero, (x, z) => this.naVista(x, z, 3));
     const q = W.chan?.ponto ?? pe?.ponto;
-    if ((W.chan?.id ?? "") !== this.chanId) (this.chanId = W.chan?.id ?? ""), W.chan && !q && som(this.chanId);
+    if ((W.chan?.id ?? "") !== this.chanId) (this.chanId = W.chan?.id ?? ""), W.chan && !q && som(W.chan.id in SKILL && SKILL[W.chan.id].conj ? "conjura" : this.chanId);
     if (q) {
       const k = `${q.of}${ferrLv(this.ch, q.of)}`;
       if (!this.ferrs.has(k)) this.ferrs.set(k, ferramentaGeo(q.of, ferrLv(this.ch, q.of)));

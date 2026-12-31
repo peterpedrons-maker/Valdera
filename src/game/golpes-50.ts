@@ -188,12 +188,12 @@ export function cenas50({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<stri
     // a pancada abre um sol deitado: raios que correm rente ao chão
     "queda-luz": ({ me, p, q, c }) => {
       fx.junta(() => ponta(), c, 0.3, 18, 0.7);
-      fx.em(0.36, () => { fx.glifo(p, "@queda-luz", c, 2.3, 0.8, { gira: 0.4 }), V.ring(p, 2.7, 0.42, "#ffffff", 0.3), V.light(alto(p, 0.8), c, 6, 0.4, 9), treme(0.3); roda(16, 0.5, (x, z, _a, i) => fx.lanca(v(p.x + x, 0.12, p.z + z), v(x, 0.02, z), i % 2 ? c : "#fff8e0", i % 2 ? 2.1 : 1.6, 0.24, 0.42)); q.forEach((t, i) => i % 3 || fx.sobe(t, c, 4, 0.3, 1.8)); void me; });
+      fx.em(0.36, () => { fx.glifo(p, "@queda-luz", c, 2.3, 3.3, { gira: 0.4 }), V.ring(p, 2.7, 0.42, "#ffffff", 0.3), V.light(alto(p, 0.8), c, 6, 0.4, 9), treme(0.3); roda(16, 0.5, (x, z, _a, i) => fx.lanca(v(p.x + x, 0.12, p.z + z), v(x, 0.02, z), i % 2 ? c : "#fff8e0", i % 2 ? 2.1 : 1.6, 0.24, 0.42)); q.forEach((t, i) => i % 3 || fx.sobe(t, c, 4, 0.3, 1.8)); void me; });
     },
     // terra que pula e uma onda baixa de poeira
     pisao: ({ p, q, c }) => {
       fx.em(0.36, () => {
-        V.ring(p, 2.7, 0.4, c, 0.42), V.ring(p, 1.6, 0.3, "#fff0d8", 0.3), V.dustBurst(p, 26, 4.4), treme(0.5), fx.glifo(p, "@pisao", c, 1.9, 0.7);
+        V.ring(p, 2.7, 0.4, c, 0.42), V.ring(p, 1.6, 0.3, "#fff0d8", 0.3), V.dustBurst(p, 26, 4.4), treme(0.5), fx.glifo(p, "@pisao", c, 2.2, 3.3);
         roda(14, 0.9, (x, z) => V.puff({ pos: v(p.x + x, 0.12, p.z + z), vel: v(x * 4.2, 1.1, z * 4.2), color: "#d8b088", color2: "#7a5a3c", life: 0.6, size: 7, drag: 2.6 }));
         q.forEach((t, i) => i % 2 || fx.lascas(alto(t, 0.08), ["#8a6a4a", "#b89068", "#5c4430"], 3, 3, { size: 3.4, grav: 9 }));
       });
@@ -208,10 +208,10 @@ export function cenas50({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<stri
       fx.em(0.18, () => { V.light(alto(me, 1.2), c, 2.4, 0.18, 5); for (let i = -2; i <= 2; i++) { const w = yaw + i * 0.27, d = v(sin(w), -0.16, cos(w)); fx.lanca(alto(me, 1.24).addScaledVector(d, 0.4), d, i ? c : "#ffffff", 3.2, 0.1, 0.24); } });
       fx.em(0.32, () => { for (let i = -2; i <= 2; i++) { const w = yaw + i * 0.27, o = p.clone().add(v(sin(w) * 3.2, 0, cos(w) * 3.2)); V.dustBurst(o, 5, 1.6); } q.forEach((t) => acerta(t, c, 0.45, false)); });
     },
-    // o sino soa: três ondas, uma atrás da outra
+    // o sino soa: cada toque é uma onda dupla (os outros dois vêm em pulso50)
     badalada: ({ me, p, c }) => {
       fx.em(0.1, () => fx.brasao(me, "@badalada", c, 1.1, 0.9));
-      for (let i = 0; i < 3; i++) fx.em(0.36 + i * 0.13, () => (V.ring(p, 2.8 - i * 0.2, 0.5, i === 1 ? "#ffffff" : c, 0.16 + i * 0.05, 0.9 - i * 0.2), V.light(alto(p, 1.6), c, 4 - i, 0.3, 8)));
+      for (let i = 0; i < 2; i++) fx.em(0.36 + i * 0.13, () => (V.ring(p, 2.8 - i * 0.2, 0.5, i === 1 ? "#ffffff" : c, 0.16 + i * 0.05, 0.9 - i * 0.2), V.light(alto(p, 1.6), c, 4 - i, 0.3, 8)));
       fx.em(0.36, () => (treme(0.24), roda(10, 0.6, (x, z) => fx.sobe(v(p.x + x * 3, 0, p.z + z * 3), "#fff6d8", 3, 0.2, 1.3))));
     },
     // todo mundo canta: notas pra todo lado
@@ -380,7 +380,23 @@ export function cenas50({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<stri
 // fez efeito agora. `me` = o jogador, `p` = o lugar, `b` = em quem
 export function pulso50(id: string, me: V3, p: V3, b: V3 | null, yaw: number, c: string, { fx, V, ponta, treme }: Mesa) {
   const salta = (a: V3, d: V3, cor: string) => { for (let i = 0; i < 9; i++) fx.em(i * 0.02, () => { const k = i / 8, q = a.clone().lerp(d, k).setY(0.7 + sin(k * PI) * 0.8); V.puff({ pos: q, vel: v(sorte(0.4), 0.4, sorte(0.4)), color: cor, life: 0.5, size: 5.5, drag: 0.8, gravity: 4 }); }); };
-  if (id === "redemoinho") {
+  if (id === "giro") {
+    // o ciclone: a lâmina passa duas vezes por pulso, com o vento e a poeira rodando junto
+    for (let i = 0; i < 2; i++) fx.em(i * 0.24, () => fx.lua(me, yaw + rnd() * 6.28, i ? "#ffffff" : c, { r: 1.7 + i * 0.1, de: -170, ate: 160, tilt: sorte(4), y: 0.88 + i * 0.14, larg: i ? 0.24 : 0.5, dur: 0.36, follow: me }));
+    V.ring(alto(me, 0), 1.9, 0.34, c, 0.3, 0.5), V.dustBurst(alto(me, 0), 5, 2.4), treme(0.08);
+  } else if (id === "queda-luz") {
+    V.ring(p, 2.6, 0.42, c, 0.16, 0.7), roda(7, 1.4 + rnd() * 0.9, (x, z) => fx.sobe(v(p.x + x, 0, p.z + z), "#fff4c8", 2, 0.25, 1.5), rnd() * 6), V.light(alto(p, 0.7), c, 2.2, 0.26, 7);
+  } else if (id === "pisao") {
+    V.ring(p, 2.5, 0.34, c, 0.3, 0.6), V.dustBurst(p, 7, 3.2), roda(4, 1.1 + rnd() * 1.1, (x, z) => fx.lascas(v(p.x + x, 0.06, p.z + z), ["#8a6a4a", "#b89068", "#5c4430"], 2, 2.8, { size: 3.2, grav: 9 }), rnd() * 6), treme(0.14);
+  } else if (id === "danca-laminas") {
+    const a = rnd() * 6.28; fx.lua(me, a, c, { r: 2.2, de: -20, ate: 170, tilt: sorte(14), y: 0.7 + rnd() * 0.5, larg: 0.32, dur: 0.24, follow: me }), fx.lua(me, a + 3.14, "#ffffff", { r: 2, de: -20, ate: 150, tilt: sorte(14), y: 0.7 + rnd() * 0.5, larg: 0.2, dur: 0.22, follow: me });
+  } else if (id === "badalada") {
+    for (let i = 0; i < 2; i++) fx.em(i * 0.13, () => V.ring(alto(me, 0), 2.8 - i * 0.2, 0.5, i ? "#ffffff" : c, 0.18, 0.85 - i * 0.2));
+    V.light(alto(me, 1.6), c, 3.4, 0.3, 8), roda(6, 2.2, (x, z) => fx.sobe(v(me.x + x, 0, me.z + z), "#fff6d8", 2, 0.2, 1.3)), treme(0.14);
+  } else if (id === "todos-juntos") {
+    V.ring(alto(me, 0), 2.6, 0.34, c, 0.24, 0.8), roda(4, 1, (x, z, _a, i) => fx.voa(alto(me, 1.1), i % 2 ? "nota" : "nota2", i % 3 ? c : "#ffffff", v(x * 3, 0.8, z * 3), 0.6, 0.24), rnd() * 6), V.light(alto(me, 1.2), c, 2.2, 0.2, 7);
+  } else if (id === "redemoinho") {
+    fx.lua(me, yaw + rnd() * 6.28, "#ffffff", { r: 2.65, de: -170, ate: 170, tilt: sorte(5), y: 0.6 + sorte(0.15), larg: 0.4, dur: 0.44, follow: me }), V.ring(alto(me, 0), 2.7, 0.4, c, 0.3, 0.6);
     fx.lua(me, yaw + rnd() * 6.28, c, { r: 1.85, de: -175, ate: 175, tilt: sorte(5), y: 0.85 + sorte(0.15), larg: 0.55, dur: 0.44, follow: me }), fx.lua(me, yaw + rnd() * 6.28, "#ffffff", { r: 1.7, de: -120, ate: 150, tilt: 0, y: 1, larg: 0.18, dur: 0.34, follow: me }), V.dustBurst(alto(me, 0), 7, 3), treme(0.12);
   } else if (id === "brasa") {
     V.ring(alto(me, 0), 2.6, 0.6, c, 0.6), roda(9, 1.7, (x, z) => { const q = v(me.x + x * (0.6 + rnd() * 0.7), 0, me.z + z * (0.6 + rnd() * 0.7)); V.fogo(q, 0.3, 0.55, 0.7, ["#fff8d0", "#ffd070", "#ff9a3a"]); }, rnd() * 6);
@@ -417,6 +433,7 @@ export function pulso50(id: string, me: V3, p: V3, b: V3 | null, yaw: number, c:
 export function aura50(id: string, me: V3, dt: number, { fx, V, ponta, mao }: Mesa) {
   const ch = (n: number) => rnd() < dt * n, a = rnd() * 6.28;
   if (id === "espiritos") (bando.ate = performance.now() + 250), (bando.t += dt);
+  if (id === "giro" && ch(22)) V.puff({ pos: v(me.x + cos(a) * 1.2, 0.1 + rnd() * 0.3, me.z + sin(a) * 1.2), vel: v(-sin(a) * 3.2, 0.9, cos(a) * 3.2), color: "#d8c8a4", color2: "#a89a78", life: 0.45, size: 4.5, drag: 1.5 });
   if (id === "redemoinho" && ch(26)) V.puff({ pos: v(me.x + cos(a) * 1.3, 0.12, me.z + sin(a) * 1.3), vel: v(-sin(a) * 3, 0.7, cos(a) * 3), color: "#d8ccb0", color2: "#b0a080", life: 0.45, size: 6, drag: 1.6 });
   if (id === "sede" && ch(8)) V.spark({ pos: ponta(), vel: v(sorte(0.4), -0.3, sorte(0.4)), color: "#ffb0b8", color2: "#e0405a", life: 0.6, size: 3.6, drag: 0.6, gravity: 4 });
   if (id === "fervor" && ch(16)) fx.sobe(me, "#ffb870", 1, 0.5, 2.2);
