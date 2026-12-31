@@ -84,3 +84,7 @@ Kurt: o Bardo usa sempre as duas mãos pra tocar, e o Ladino é sempre duas arma
 - Com mão esquerda: Guerreiro, Paladino, Mago, Clérigo. Sem: Caçador, Bárbaro, Bardo, Ladino (tudo ocupa as duas mãos, com o encaixe e o bônus a mais).
 - Bardo: Alaúde · Flauta · **Trompa e Tamboril** (um item só; atordoa) · **Espada e Adaga** (de perto). Sai o Livro de Canções; o efeito dele (canção antiga ecoa mais) passa pro Alaúde ou some.
 - Ladino: Adagas · Garras · **Espada e Adaga** (um item só, o mesmo do Bardo; esquiva).
+
+### Já decidido no grupo (31/12/2026)
+- **Par é um item só** (Kurt, Petry e o dono): adagas, garras, bestas leves. Cai junto, reforça junto; ninguém precisa achar duas peças boas.
+- **Ladino sem arma de longe:** a shuriken (ideia do Petry) não combina (dono).
