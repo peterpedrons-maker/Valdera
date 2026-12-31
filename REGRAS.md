@@ -1538,7 +1538,10 @@ A runa cai pronta ou se faz com o Vasco, com material dos ofícios ([`OFICIOS.md
 pedem **Relíquia**, que só cai de raro, líder e chefe.
 
 ### Quem faz o quê, no mapa
-Cada serviço tem um desenho só, igual no minimapa, no mapa e nas listas (`src/ui/sinais.tsx`). Desde 31/12/2026 o joalheiro é um anel e o armeiro é uma espada (antes os dois eram o saco de moedas de qualquer mercador), e o gravador é uma pedra com runa (antes era uma joia, e parecia joalheiro).
+Cada serviço tem um ícone só, igual no minimapa, no mapa e nas listas (`src/ui/sinais.tsx`). São objetos feitos no Blender (`tools/blender/servicos.py`), numa medalha com a cor do serviço. Pedido do dono, 31/12/2026: "os ícones do mapa estão muito ruins".
+
+**A folha da região aproxima** (`Lupa`, em `Mapa.tsx`): rolagem do mouse, dois dedos no celular ou os botões + e −; arrastar move; o botão direito volta pra folha inteira. De longe, cada cidade é uma Pedra de Retorno com o nome; clicar nela aproxima até caber a cidade toda. De perto, cada serviço aparece no lugar dele, com o nome embaixo, e clicar anda até lá. Só a folha cresce: ícone e nome ficam do mesmo tamanho. Procurar alguém pelo botão "Onde" já abre o mapa aproximado na pessoa.
+De perto entra a foto nítida da cidade (`c-<pedra>.webp`, 24 delas, só baixadas quando se aproxima). Mudou uma cidade? `node tools/mundo.mjs cidades <mapa>`.
 
 ### Acessórios e capas: Iolanda, a Joalheira
 

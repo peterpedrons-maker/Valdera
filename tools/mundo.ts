@@ -1,5 +1,6 @@
 // Pinta os três andares do mapa-múndi (src/sim/data/mundo.ts): o mundo, cada terra e a volta de cada região pronta.
 // Estrada, rio e água das regiões prontas são lidos dos dados do próprio jogo: o mapa mostra o que existe, no lugar em que existe.
+import { PEDRAS } from "@/sim/data/pedras";
 import { PORTOS, REGIOES_M, ROTAS, TERRAS_M, TRILHAS, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type BiomaM, type RegiaoM } from "@/sim/data/mundo";
 import { fora } from "@/sim/data/contornos";
 import type { Mapa } from "@/sim/data/passagens";
@@ -183,5 +184,13 @@ export async function regiao(m: Mapa, foto: string, meia: number, S: number): Pr
   x.lineJoin = "round"; x.lineWidth = 3; x.strokeStyle = "#2a1a0c"; x.stroke(p);
   return cv;
 }
-Object.assign(window, { mundo: { TERRAS_M, VISTA_MUNDO, pinta, regiao } });
+// a cidade de perto, pra quando se aproxima o mapa: mesma tinta da região, recortada no contorno e sumindo na beirada, pra emendar na folha
+export async function cidade(m: Mapa, foto: string, cx: number, cz: number, meia: number, S: number): Promise<HTMLCanvasElement> {
+  const r = regiaoDe(m), g = r.e ?? 1, e = S / (meia * 2), cv = document.createElement("canvas"), x = cv.getContext("2d")!, im = new Image(); cv.width = cv.height = S; im.src = foto; await im.decode();
+  const p = new Path2D(); contornoM(r).forEach(([a, b], i) => p[i ? "lineTo" : "moveTo"](((a - r.x) * g - cx + meia) * e, ((b - r.z) * g - cz + meia) * e)); p.closePath();
+  x.save(); x.clip(p); x.filter = "brightness(1.14) saturate(.88) contrast(.96)"; x.drawImage(im, 0, 0, S, S); x.filter = "none"; x.shadowColor = "#1a0f06"; x.shadowBlur = 60; x.lineWidth = 16; x.strokeStyle = "#2a1a0c"; x.stroke(p); x.restore();
+  x.globalCompositeOperation = "destination-in"; for (const [a, b, c, d] of [[0, 0, S, 0], [0, 0, 0, S]]) { const q = x.createLinearGradient(a, b, c, d); q.addColorStop(0, "#0000"); q.addColorStop(0.1, "#000"); q.addColorStop(0.9, "#000"); q.addColorStop(1, "#0000"); x.fillStyle = q; x.fillRect(0, 0, S, S); }
+  return cv;
+}
+Object.assign(window, { mundo: { TERRAS_M, VISTA_MUNDO, pinta, regiao, cidade, PEDRAS } });
 if (new URLSearchParams(location.search).has("ver")) document.body.append(pinta(VISTA_MUNDO, 1400, 0.62), ...Object.values(TERRAS_M).map((t) => pinta(t.vista, 1200, 1)));
