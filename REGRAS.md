@@ -581,7 +581,7 @@ mesmo tempo não dá. Aguenta pouco, então o jogo dela é não deixar ninguém 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 1 | **Tiro Certeiro** | Uma flecha puxada até o fim: **210% → 382%** de dano num alvo a até 6 quadrados. | 10 | 4 s |
-| 1 | **Chuva de Flechas** | Flechas caem numa área de 5 × 5 no alvo: **70% → 127%** de dano por segundo, por 5 segundos. | 20 | 9 s |
+| 1 | **Chuva de Flechas** | Flechas caem numa área de 5 × 5 no alvo: **50% → 137%** de dano por segundo, por 5 segundos. | 20 | 9 s |
 | 10 | **Tiro na Perna** | Causa **120% → 218%** de dano, e o alvo fica 40% mais lento por 5 segundos. | 9 | 9 s |
 | 20 | **Flecha Perfurante** | Atravessa todos em linha reta, até 6 quadrados: **170% → 309%** de dano em cada um. | 18 | 8 s |
 | 50 | **Tiro de Abate** | Uma flecha só, no lugar certo, a até 7 quadrados: **440% → 800%** de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 22 | 14 s |
@@ -1272,6 +1272,8 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 #### Área que continua, e a conjuração do Mago
 
 - **Dano contínuo** (`pulsa`, em `skills.ts`): até o nível 5 toda classe tem uma área que fere várias vezes. Guerreiro, Giro de Aço (o ciclone: 3 segundos girando, dá pra andar, outro ataque interrompe). Paladino, Queda de Luz (a luz queima no chão) e Consagração. Bárbaro, Pisão (o chão treme e atrasa). Ladino, Dança das Lâminas (golpe que gasta as brechas e mais 4 cortes). Caçador, Chuva de Flechas (atrasa quem está dentro). Clérigo, Badalada (três toques). Bardo, Todo Mundo Junto (a batida segue no ritmo). O Redemoinho do Guerreiro, no 50, é o ciclone de 5 × 5.
+- **Força por nível da habilidade** (`cresce`, em `skills.ts`): quanto a habilidade ganha do nível 1 ao 19 dela; sem o campo, 82%. A Chuva de Flechas usa 173%: começa mais fraca (no nível 1 matava uma ratazana sozinha) e chega ao fim com a mesma força de antes.
+- **Mão esquerda na janela do personagem:** só o Paladino usa escudo. Nas outras classes a casa mostra a própria arma, apagada e sem inverter, porque ela ocupa as duas mãos.
 - **Toda área no chão que fere** bate duas vezes por segundo, cada uma com metade.
 - **Pra onde sai:** com alvo marcado, tudo que sai pra frente (linha, leque, arco) vai na direção dele, na regra e no desenho (`ladoDe`, em `arremessos.ts`). Sem alvo, pra onde o corpo olha.
 - **Conjuração** (`conj` e `skillConj`): as habilidades fortes de longe pedem um tempo parado, cada uma o seu, e cada ponto nela encurta (35% a menos no nível 19). Andar cancela, sem gastar mana nem recarga. Apanhar não atrasa nem interrompe. A próxima da fila sai em seguida; as instantâneas saem na hora, largando a conjuração. O tempo parado já conta como intervalo entre habilidades.

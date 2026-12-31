@@ -21,7 +21,7 @@ import { Controls } from "@/Start";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
 import { premioDe } from "@/sim/acoes";
-import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
+import { EQUIP_TPLS, ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { donoDe, QUESTS, pagaDe } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
@@ -147,6 +147,10 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
   );
 }
 
+// a mão esquerda: escudo é só do Paladino. Nas outras classes a arma ocupa as duas mãos, e a casa mostra isso em vez de ficar vazia pra sempre
+export const usaEscudo = (cls: ClassId) => EQUIP_TPLS.some((t) => t.slot === "offhand" && t.classes?.includes(cls));
+export const DuasMaos = ({ arma }: { arma?: ItemInstance | null }) => <div className="slot duas-maos" aria-label="Mão esquerda: a arma ocupa as duas mãos" {...tipFor(() => <><h5>Mão esquerda</h5><p>{arma ? `${nomeItem(arma)} ocupa as duas mãos.` : "As armas da sua classe ocupam as duas mãos."}</p></>)}>{arma ? <Icon of="itens" id={iconOf(arma.tpl)} /> : <small>Duas mãos</small>}</div>;
+
 // ------------------------------------------------------------------ personagem
 const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipSlot[] = ["weapon", "offhand", "legs", "feet"], ACCS_ROW: EquipSlot[] = ["back", "neck", "ear1", "ear2", "wrist1", "ring1", "ring2", "ring3", "ring4", "wrist2"];
 // o que cada atributo faz pra cada classe; os números de verdade (quanto dá o próximo ponto, neste nível) saem de `umPonto`
@@ -186,6 +190,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
   const wants = drag && !drag.ref && tpl(drag.it.tpl).slot ? slotsOf(tpl(drag.it.tpl).slot!) : [];
   const cell = (k: EquipSlot) => {
     const it = game.ch.d.equip[k], off = !!it && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
+    if (k === "offhand" && !it && !usaEscudo(game.ch.d.cls)) return <DuasMaos key={k} arma={game.ch.d.equip.weapon} />;
     return <Slot key={k} it={it} drop={`eq:${k}`} sel={wants.includes(k)} off={off} hint={<small>{SLOT_NAME[k]}</small>} onDown={it && start(it, k)} onUse={() => game.unequip(k)} tipNode={it && itemTip({ game, hud }, it, k)} />;
   };
   // do 60 em diante cada ponto de atributo custa 2, e do 100 em diante, 3

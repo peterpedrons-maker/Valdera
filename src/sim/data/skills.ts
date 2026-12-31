@@ -40,6 +40,7 @@ export interface Skill {
   dot?: number; // × ataque, somado, ao longo de `dur` (veneno, sangramento)
   root?: number; // segundos preso no lugar
   conj?: number; // segundos de conjuração no nível 1 (`skillConj`): parado, e andar cancela. Levar golpe não atrasa nem interrompe. Só as fortes; o Mago tem as mais longas
+  cresce?: number; // quanto o dano sobe do nível 1 ao 19 da habilidade (0,82 é o de todas: quase o dobro). Maior: começa fraca e alcança as outras
   delay?: number; // segundos até cair (dá pra ver no chão)
   pace?: number; // linha lenta: segundos por quadrado
   shield?: boolean; // só com escudo na mão
@@ -63,7 +64,7 @@ export interface Skill {
 }
 
 export const SKILL_MAX = 19;
-export const skillPower = (s: Skill, n: number) => (s.power ?? 0) * (1 + ((n - 1) / 18) * (180 / 220));
+export const skillPower = (s: Skill, n: number) => (s.power ?? 0) * (1 + ((n - 1) / 18) * (s.cresce ?? 180 / 220));
 export const skillDot = (s: Skill, n: number) => (s.dot ?? 0) * (1 + ((n - 1) / 18) * (180 / 220));
 export const ECO = 5; // segundos em que a canção que saiu ainda vale
 export const skillMp = (s: Skill, n: number) => s.imp ?? Math.round(s.mp * (1 + (n - 1) / 18));
