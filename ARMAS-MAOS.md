@@ -140,3 +140,8 @@ Toda arma tem ataque; abaixo, só o que vem a mais. Alabarda aprovada. (*) = arm
 | Ladino | Garras (par) | alto | dano crítico |
 | | Adagas (par) | baixo, rápida | velocidade, chance de crítico |
 | | Espada e Adaga (par, *) | médio | esquiva, chance de crítico |
+
+### Paladino com uma arma só de uma mão (Kurt, 31/12/2026; falta o ok do dono)
+Dono: por ora só decidir QUAIS são as armas; atributos ficam pra depois, e não curtiu os efeitos. Gosta do Paladino com martelão. Kurt: no Paladino, só a maça ("porrete") de uma mão, as outras de duas; "o geral tá massa".
+- Paladino: Martelo de Guerra (2 mãos) · Mangual (2 mãos, *) · Maça com Escudo ou Lanterna Sagrada (*). A Espada de uma mão sai; espada fica com o Guerreiro.
+- Quem tem Espada de Paladino recebe a Maça no lugar, com a mesma raridade, reforço, bônus, encaixes e treino. A arma inicial do Paladino passa a ser a Maça.
