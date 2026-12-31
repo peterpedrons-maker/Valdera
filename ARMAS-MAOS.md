@@ -1,5 +1,5 @@
 # Duas mãos, ou uma mão e acessório: toda classe escolhe
-Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos, ou armas de uma mão/acessório". Lista aceita; em construção.
+Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos, ou armas de uma mão/acessório". Esperando o ok do dono ("Antes de criar, me passe a ideia", 31/12/2026).
 
 | Classe | Duas mãos | Uma mão | Mão esquerda |
 |---|---|---|---|
@@ -24,3 +24,13 @@ Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos,
 
 ## O que diferencia cada arma: só os atributos do item
 Dono, 31/12/2026: "pode ser apenas coisa de stats mesmo, nos itens". Nada de efeito especial. Os números estão em src/sim/data/items.ts.
+
+### Números de partida, no nível 20 (entre parênteses, o ataque de hoje)
+- Guerreiro: Montante 110 (100) e dano crítico; Daikatana 95 (89), velocidade e penetração; Espada Longa 82 e precisão + Broquel: defesa, vida e 8% de bloqueio.
+- Paladino: Martelo de Guerra 112 e penetração; Espada 91 (91) e velocidade; Maça 100 (100) e vida; Escudo: defesa e 14% de bloqueio (como hoje).
+- Bárbaro: Machado 118 (110) e dano crítico; Machados Gêmeos 98 (98) e velocidade; Machado de Mão 86 e precisão + Machadinha: ataque e chance de crítico.
+- Ladino: Adagas 75 (75) e velocidade; Garras 88 (85) e penetração; Espada Curta 72 e dano crítico + Adaga de Aparar: esquiva e chance de crítico.
+- Caçador: Arco 88 (86) e chance de crítico; Besta 104 (95) e penetração; Besta de Mão 76 e velocidade + Aljava: precisão e dano crítico.
+- Mago: Cajado 114 (106) e dano de habilidade; Varinha 88 (98 com o orbe) e velocidade + Orbe: mana, recuperação de mana e chance de crítico.
+- Clérigo: Báculo 100 (94) e dano de habilidade; Sineta 80 (86 com o livro) e precisão + Livro: força de cura e mana.
+- Bardo: Alaúde 106 (100) e dano de habilidade; Flauta 91 (91) e velocidade; Trompa 82 e vida + Pandeiro: força dos reforços e mana.
