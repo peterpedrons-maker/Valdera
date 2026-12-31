@@ -94,6 +94,19 @@ def faccao(id):
     o=lambda P,h,y=-.20:placa(P,[s.mat(cla(h,.3),'metal')]*2,[(.02,.03,0)],lambda q:(q[0],y-q[1],q[2]),.004)
     chama=[(-.36,.44),(-.27,.24),(-.17,.12),(-.20,-.06),(-.36,-.16),(-.52,-.04),(-.52,.14),(-.44,.24)]; o(chama[::-1],'#ffc04a'); o([(x+.38,z+.10) for x,z in estrela(4,.27,.09)],'#f2f8ff')
     return dict(giro=-12,incl=6,folga=1.03)
+def masmorras(id):
+    # arco de pedra com o portal aceso dentro: aduelas separadas, pedra-chave de latão, dois degraus
+    s=O(id,LATAO); PD='#9a93a0'; pe=lambda c,t,k=0:B(c,t,cla(PD,k),.045); s.t['w']=PD
+    s.prims2([pe((sg*.62,0,-.62+i*.36),(.20 if i%2 else .185,.21,.165),(.0,.10,-.06)[i%3]) for sg in (-1,1) for i in range(3)]+[pe((0,-.04,-.90),(.98,.34,.10),.04),pe((0,-.16,-.80),(.80,.26,.07),.12)],'pedra',.03,2)
+    n=9
+    for i in range(n):
+        if i==n//2: continue
+        a=pi*(i+.5)/n; no(lambda:s.prims2([pe((0,0,0),(.125,.21,.185),(.06,-.05,.12)[i%3])],'pedra',.03,2),T_((.62*math.cos(a),0,.28+.62*math.sin(a)))@Rx(90-math.degrees(a),'Y'))
+    no(lambda:s.prims2([B((0,0,0),(.15,.27,.23),LATAO,.05)],'metal',.03,2),T_((0,-.02,.94))); s.gema((0,-.31,.94),.095)
+    P=[(-.45,-.74),(.45,-.74)]+[(.45*math.cos(pi*i/24),.28+.45*math.sin(pi*i/24)) for i in range(25)]; placa(P,[s.mat('#1a6f9a','luz')]*2,[(.01,.02,0)],lambda q:(q[0],.06-q[1],q[2]),.004)
+    for k,h,r in ((0,'#49c8f0',.050),(pi,'#8ee8ff',.042),(pi/2,'#2f9fd0',.046),(3*pi/2,'#d8fbff',.030)): s.tubo([((.06+.30*t)*math.cos(k+t*5.4)*.98,-.01,-.10+(.08+.52*t)*math.sin(k+t*5.4)) for t in [i/34 for i in range(35)]],r,h,'luz')
+    s.ponto((0,-.04,-.10),.11,'#f0ffff')
+    return dict(giro=-20,incl=8,folga=1.03)
 def forca(id):
     s=armaduras.Arm('hands-ferro'); s.b='#8e1f27'; s.c=LATAO; s.t['g']=s.t['r2']=LATAO; s.t['brilho'][LATAO]=1; return armaduras.mao(s)
 def destreza(id):
@@ -130,7 +143,7 @@ def p_oportunista(id):
     def gota(c,k):
         f=lambda u,v:(lambda t,a:(c[0]+k*.40*math.sin(t)*(math.sin(t/2)**1.5)*math.cos(a),c[1]+k*.34*math.sin(t)*(math.sin(t/2)**1.5)*math.sin(a),c[2]+k*(.62*math.cos(t)+.0)))(pi*v,2*pi*u); pele(f,48,34,m,fecha=True); bola((c[0]-.14*k,c[1]-.27*k,c[2]-.22*k),.055*k,mat('#ffffff',0,.1,0,brilho=('#ffffff',.8)))
     gota((.02,.62,-.10),1.62); return dict(giro=-8,incl=4,folga=1.03)
-ICONES=dict(personagem=personagem,batalha=batalha,mochila=mochila,oficios=oficios,montarias=montarias,social=social,faccao=faccao,missoes=missoes,mapa=mapa,conversa=conversa,opcoes=opcoes,vit=vit,des=destreza,int=intel); ICONES['for']=forca; ICONES.update({'postura-ofensiva':p_ofensiva,'postura-defensiva':p_defensiva,'postura-oportunista':p_oportunista})
+ICONES=dict(personagem=personagem,batalha=batalha,mochila=mochila,oficios=oficios,montarias=montarias,social=social,faccao=faccao,missoes=missoes,mapa=mapa,conversa=conversa,masmorras=masmorras,opcoes=opcoes,vit=vit,des=destreza,int=intel); ICONES['for']=forca; ICONES.update({'postura-ofensiva':p_ofensiva,'postura-defensiva':p_defensiva,'postura-oportunista':p_oportunista})
 if __name__=='__main__':
     for id in _av2[2].split(',') if (_av2:=sys.argv) else []:
         t0=time.time(); novo()

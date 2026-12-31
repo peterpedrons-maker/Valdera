@@ -78,6 +78,10 @@ try {
       for (const m of [...q.A.mobs]) if (m.home[1] > q.A.salas[0].f.oz + 23) J(A).W.remove(m); await A.ate(() => eu(A).some((e) => (e.masm as { limpas: string[] } | null)?.limpas?.includes("aqueduto-1/baldes")), "portão aberto na tela"); 
       C.soc({ t: "masmorra.sai" }); await C.ate(() => C.vis && !C.vis.dentro, "sair"); await dorme(200); assert.deepEqual([J(C).W.me.x, J(C).W.me.z], antes[2], "voltou pro lugar errado");
       for (const c of [A, B]) (J(c).W.me.dead = true), (J(c).ch.d.hp = 0); await A.ate(() => !L().copiaDe(A.eu) && !L().copiaDe(B.eu), "queda do grupo devolve", 9000); await dorme(200); assert.deepEqual([J(A).W.me.x, J(A).W.me.z, J(B).W.me.x, J(B).W.me.z], [...antes[0], ...antes[1]]); assert.ok(!J(A).W.me.dead && !J(B).W.me.dead);
+      // os três já juntos: o líder aperta e a chamada vem na hora, com o sim dele dado; os outros dois aceitam e o portal abre
+      for (const c of T) (J(c).W.me.dead = false), (J(c).ch.d.hp = J(c).ch.stats.hpMax); const chefe = T.find((c) => c.vis!.grupo?.lider === c.eu)!; assert.ok(T.every((c) => c.vis!.grupo?.membros.length === 3), "o grupo continua");
+      chefe.soc({ t: "fila.entra", quais: ["aqueduto"] }); for (const c of T) await c.ate(() => c.vis?.chamada, "chamada na hora"); assert.ok(chefe.vis!.chamada!.respondi); for (const c of T) if (c !== chefe) c.soc({ t: "fila.responde", sim: true });
+      for (const c of T) await c.ate(() => c.vis?.dentro === "Aqueduto Afogado", "dentro de novo"); assert.ok(T.every((c) => L().copiaDe(c.eu) === L().copiaDe(A.eu)));
       for (const c of T) c.soc({ t: "grupo.sai" } as Pedido), c.fecha(); await dorme(200);
     });
     await X.fecha(); if (process.env.SO) { console.log(`Servidor, só o grupo: ${n} prova.`); process.exit(0); }

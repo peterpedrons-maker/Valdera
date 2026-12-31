@@ -4,7 +4,7 @@ export const GRUPO_MIN = 3;
 export type ModoMasmorra = "normal" | "grupo";
 export const MODO: Record<ModoMasmorra, [string, string]> = {
   normal: ["Normal", "Feita pra uma pessoa só. Em grupo, passa rápido."],
-  grupo: ["De grupo", "Pra três a cinco. Os inimigos aguentam muito mais e derrubam quem não é tanque: sem quem segure e sem quem cure, não vai. Rende mais experiência, e o chefe larga o dobro."],
+  grupo: ["De grupo", "Pra três a seis pessoas. Os inimigos aguentam muito mais e derrubam quem não é tanque: sem quem segure e sem quem cure, não vai. Rende mais experiência, e o chefe larga o dobro."],
 };
 // golpe avisado no chão pega qualquer um: cresce menos que a pancada comum, que é a do tanque
 export const AVISADO = 0.62;

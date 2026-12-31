@@ -35,6 +35,7 @@ A conta já tem o **bônus de andar junto**: +10% pra cada um, seja o grupo de d
 
 - Só conta quem está a até 45 quadrados, e quem está mais de 12 níveis abaixo do monstro não ganha: ninguém sobe carregado.
 - **Saque:** *Rodízio e dado* (padrão: do raro pra cima, quem quer joga de 1 a 100 em 20 segundos), *Rodízio* ou *Livre*.
+- **A janela** tem cinco partes, com ícone e contagem: Grupo, Procurar, Amigos, Guilda e Ranking. No computador elas ficam na lateral; no celular em pé, em cima. As masmorras de grupo têm janela própria (MASMORRAS-GRUPO.md).
 - **Procurar grupo** é um quadro: a masmorra, um recado e quantos faltam de cada papel. Quem pede entra pelo papel; vaga preenchida sai do anúncio.
 
 ## Amigos e ignorados

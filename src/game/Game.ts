@@ -720,7 +720,7 @@ export class Game {
     }
     if (q.kind === "npc") { const n = this.npcs.spots().find((k) => k.id === q.id); return n ? [{ of: "retratos", icone: n.id, nome: n.name, sub: n.role, faz: () => this.approach(n.id) }] : []; }
     if (q.kind === "pedra") { const p = PEDRAS.find((k) => k.id === q.id)!; return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
-    if (q.kind === "portal") return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Portal das masmorras", sub: "Achar grupo e entrar", faz: () => this.abreMasmorras() }];
+    if (q.kind === "portal") return [{ of: "menu", icone: "masmorras", nome: "Portal das masmorras", sub: "Achar grupo e entrar", faz: () => this.abreMasmorras() }];
     if (q.kind === "outro") { const o = this.social.quem(q.id as string); const r = this.rival(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: r ? (this.duelo ? "Seu rival no duelo" : "Inimigo") : "Jogador", faz: () => (r ? w.attack(r) : this.social.escolhe(o.id)) }] : []; }
     if (q.kind === "ponto") { const p = w.jaz.pontos.find((k) => k.id === q.id)!, o = OFICIOS[p.of]; return [{ of: "itens", icone: `ferr-${p.of}-1`, nome: o.ponto[p.tier], sub: o.nome, faz: () => w.coleta(p) }]; }
     return [];

@@ -19,9 +19,8 @@ import type { Game, Hud } from "@/game/Game";
 import { Brasao } from "./Brasao";
 import { Btn, Coins, Icon, Slot, Win, tipFor } from "./kit";
 import { ItemInfo, Comparada, SLOT_NAME } from "./Windows";
-import { MasmorrasAba } from "./Masmorras";
 
-// SOCIAL (SOCIAL.md): grupo, procurar grupo, amigos e guilda numa janela só; e as peças soltas: painel do grupo, jogador clicado, convites, dado,
+// SOCIAL (SOCIAL.md): grupo, procurar grupo, amigos, guilda e ranking numa janela só (as masmorras de grupo têm a delas: Masmorras.tsx); e as peças soltas: painel do grupo, jogador clicado, convites, dado,
 // troca, barraca e inspeção. Nada aqui decide nada: tudo é pedido à Central (`game.pedeSocial`) e a resposta volta em `hud.social`.
 type P = { game: Game; hud: Hud };
 const mil = (n: number) => n.toLocaleString("pt-BR");
@@ -32,7 +31,7 @@ export const Rosto = ({ f, off }: { f: Pick<Ficha, "cls" | "nv" | "ap">; off?: b
   <span className={`rosto${off ? " off" : ""}`} {...tipFor(() => <h5>{nomeClasse(f.cls, f.ap)}, nível {f.nv}</h5>)}><Icon of="classes" id={f.cls} label={nomeClasse(f.cls, f.ap)} /><b>{f.nv}</b></span>
 );
 // campo de uma linha que manda no Enter
-function Campo({ rotulo, botao, max = 20, valor = "", limpa = true, onOk }: { rotulo: string; botao: string; max?: number; valor?: string; limpa?: boolean; onOk: (t: string) => void }) {
+export function Campo({ rotulo, botao, max = 20, valor = "", limpa = true, onOk }: { rotulo: string; botao: string; max?: number; valor?: string; limpa?: boolean; onOk: (t: string) => void }) {
   const [t, setT] = useState(valor), ok = () => { if (!t.trim() && limpa) return; onOk(t.trim()); if (limpa) setT(""); };
   return (
     <span className="campo">
@@ -48,18 +47,43 @@ function Certeza({ children, onOk }: { children: ReactNode; onOk: () => void }) 
   return <Btn small main={q} onClick={() => (q ? onOk() : setQ(true))}>{q ? "Tem certeza?" : children}</Btn>;
 }
 
-export type Aba = "grupo" | "masmorras" | "quadro" | "amigos" | "guilda" | "ranking";
-export function Social({ game, hud, comeca = "grupo" }: P & { comeca?: Aba }) {
-  const [aba, setAba] = useState<Aba>(comeca), v = hud.social;
-  useEffect(() => setAba(comeca), [comeca]);
-  const abas: [Aba, string, number][] = [["grupo", "Grupo", 0], ["masmorras", "Masmorras", 0], ["quadro", "Procurar grupo", v.anuncios.length], ["amigos", "Amigos", v.amigos.filter((q) => q.online).length], ["guilda", "Guilda", 0], ...(game.social.rede ? [["ranking", "Ranking", 0] as [Aba, string, number]] : [])];
+// botão de desenho: no mouse o nome aparece na dica; no toque ele vem escrito. `certo`: pede a segunda batida, pra coisa que não tem volta
+const DES = {
+  fala: "M3 4h18v12H10l-5 5v-5H3z", chama: "M9 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM1 21c0-4.500 3.500-7 8-7s8 2.500 8 7zM18 6h2.500v3h3v2.500h-3v3H18v-3h-3V9h3z", nota: "M4 17.500L15.500 6l3.500 3.500L7.500 21H4zM17 4.500l1.500-1.500L22 6.500 20.500 8z",
+  tira: "M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z", coroa: "M2 6l5.500 4.500L12 3l4.500 7.500L22 6l-2 13H4z", sobe: "M12 4l8 9h-5v7H9v-7H4z", desce: "M12 20l8-9h-5V4H9v7H4z", volta: "M10 4v5c7 0 11 4 11 11-2.500-4-6-5.500-11-5.500V20l-8-8z",
+};
+function Acao({ d, nome, certo, main, onClick }: { d: keyof typeof DES; nome: string; certo?: boolean; main?: boolean; onClick: () => void }) {
+  const [q, setQ] = useState(false);
+  useEffect(() => { if (!q) return; const t = setTimeout(() => setQ(false), 3500); return () => clearTimeout(t); }, [q]);
+  return <button type="button" className={`acao${main ? " main" : ""}${q ? " certeza" : ""}`} aria-label={nome} onClick={() => (sfx.click(), certo && !q ? setQ(true) : (setQ(false), onClick()))} {...tipFor(() => <h5>{q ? `${nome}: clique de novo pra confirmar` : nome}</h5>)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={DES[d]} fillRule="evenodd" /></svg><span>{q ? "Certeza?" : nome}</span></button>;
+}
+// escolha entre poucas coisas, com a explicação da escolhida embaixo
+const Escolha = <T extends string>({ nome, v, l, trava, onV }: { nome: string; v: T; l: [T, string, string, boolean?][]; trava?: boolean; onV: (v: T) => void }) => (
+  <div className="escolha"><h5>{nome}</h5><div role="radiogroup" aria-label={nome}>{l.map(([k, t, , fora]) => <button key={k} type="button" role="radio" aria-checked={v === k} className={v === k ? "on" : ""} disabled={trava || fora} onClick={() => (sfx.click(), onV(k))}>{t}</button>)}</div><p>{l.find(([k]) => k === v)?.[2]}</p></div>
+);
+const Vida = ({ m }: { m: Ficha }) => (
+  <span className="vidas"><i className="b hp"><u style={{ width: `${Math.min(100, (m.hp / m.hpMax) * 100)}%` }} /><s>{m.hp <= 0 ? "Caído" : `${mil(m.hp)} de ${mil(m.hpMax)}`}</s></i>{m.mpMax > 1 && <i className={`b mp${m.cls === "guerreiro" ? " imp" : ""}`}><u style={{ width: `${Math.min(100, (m.mp / m.mpMax) * 100)}%` }} /></i>}</span>
+);
+
+export type Aba = "grupo" | "quadro" | "amigos" | "guilda" | "ranking";
+const ABAS: [Aba, string, string][] = [
+  ["grupo", "Grupo", "M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM17 6a3.300 3.300 0 1 1 0 6.600A3.300 3.300 0 0 1 17 6zM0 21c0-4.500 3.500-7.500 8-7.500s8 3 8 7.500zM17.600 21c0-2.600-.700-4.800-2.100-6.400 4.700-.900 8.500 1.800 8.500 6.400z"],
+  ["quadro", "Procurar", "M10 2a8 8 0 0 1 6.300 12.900l6 6-2.400 2.400-6-6A8 8 0 1 1 10 2zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"],
+  ["amigos", "Amigos", "M12 21.500C5 16.500 1.500 12.500 1.500 8.300 1.500 5 4 2.500 7 2.500c2 0 3.900 1 5 2.700 1.100-1.700 3-2.700 5-2.700 3 0 5.500 2.500 5.500 5.800 0 4.200-3.500 8.200-10.500 13.200z"],
+  ["guilda", "Guilda", "M5 1.500h14V22l-7-5-7 5zM12 5l-1.300 2.900-3.200.300 2.400 2.100-.700 3.100 2.800-1.600 2.800 1.600-.700-3.100 2.400-2.100-3.200-.300z"],
+  ["ranking", "Ranking", "M9 4h6v17H9zM2 10h5.500v11H2zM16.500 13H22v8h-5.500z"],
+];
+export function Social({ game, hud, comeca = "grupo", abreMasmorras }: P & { comeca?: Aba; abreMasmorras?: () => void }) {
+  const [aba, setAba] = useState<Aba>(comeca), v = hud.social, conta: Partial<Record<Aba, number>> = { grupo: v.grupo?.membros.length, quadro: v.anuncios.length, amigos: v.amigos.filter((q) => q.online).length };
   return (
     <div className="social">
-      <nav role="tablist">{abas.map(([k, nome, n]) => <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => (sfx.click(), setAba(k))}>{nome}{n > 0 && <b>{n}</b>}</button>)}</nav>
-      {aba === "grupo" ? <GrupoAba game={game} hud={hud} /> : aba === "masmorras" ? <MasmorrasAba game={game} hud={hud} /> : aba === "quadro" ? <Quadro game={game} hud={hud} /> : aba === "amigos" ? <Amigos game={game} hud={hud} /> : aba === "guilda" ? <GuildaAba game={game} hud={hud} /> : <RankingAba game={game} hud={hud} />}
-      {hud.prova ? (
-        <footer className="ensaio"><p>{hud.ensaio ? "Estes são jogadores de ensaio, controlados pelo jogo. Nada daqui vai pro seu personagem." : "Aqui no Campo de Prova dá pra testar tudo com jogadores de ensaio."}</p><Btn small main={!hud.ensaio} onClick={() => game.ensaia(!hud.ensaio)}>{hud.ensaio ? "Dispensar todos" : "Chamar jogadores de ensaio"}</Btn></footer>
-      ) : hud.ping === null ? <footer className="ensaio"><p>O mundo ainda não está ligado em rede: por enquanto só há você. No Campo de Prova dá pra testar com jogadores de ensaio.</p></footer> : null}
+      <nav role="tablist" aria-label="Partes da janela Social">{ABAS.filter(([k]) => k !== "ranking" || game.social.rede).map(([k, nome, d]) => <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => (sfx.click(), setAba(k))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fillRule="evenodd" /></svg><span>{nome}</span>{!!conta[k] && <b>{conta[k]}</b>}</button>)}</nav>
+      <div className="dentro">
+        {aba === "grupo" ? <GrupoAba game={game} hud={hud} vai={setAba} abreMasmorras={abreMasmorras} /> : aba === "quadro" ? <Quadro game={game} hud={hud} /> : aba === "amigos" ? <Amigos game={game} hud={hud} /> : aba === "guilda" ? <GuildaAba game={game} hud={hud} /> : <RankingAba game={game} hud={hud} />}
+        {hud.prova ? (
+          <footer className="ensaio"><p>{hud.ensaio ? "Estes são jogadores de ensaio, controlados pelo jogo. Nada daqui vai pro seu personagem." : "Aqui no Campo de Prova dá pra testar tudo com jogadores de ensaio."}</p><Btn small main={!hud.ensaio} onClick={() => game.ensaia(!hud.ensaio)}>{hud.ensaio ? "Dispensar todos" : "Chamar jogadores de ensaio"}</Btn></footer>
+        ) : hud.ping === null ? <footer className="ensaio"><p>O mundo ainda não está ligado em rede: por enquanto só há você. No Campo de Prova dá pra testar com jogadores de ensaio.</p></footer> : null}
+      </div>
     </div>
   );
 }
@@ -142,100 +166,109 @@ export const PapelIcone = ({ p }: { p: Papel }) => (
   </svg>
 );
 // o que falta pra tríade
-export const falta = (l: Ficha[]) => { const t = l.some((m) => m.papel === "tanque"), s = l.some((m) => m.papel === "suporte"); return t && s ? "" : `Falta ${!t && !s ? "quem segure e quem cure" : t ? "quem cure" : "quem segure"}. Do jeito que está, o grupo não aguenta um chefe.`; };
-function GrupoAba({ game, hud }: P) {
-  const { grupo: g, eu } = hud.social, lidero = !g || g.lider === eu.id;
+const falta = (l: Ficha[]) => { const t = l.some((m) => m.papel === "tanque"), k = l.some((m) => m.papel === "suporte"); return t && k ? "" : `Falta ${!t && !k ? "quem segure e quem cure" : t ? "quem cure" : "quem segure"}. Do jeito que está, o grupo não aguenta um chefe.`; };
+function GrupoAba({ game, hud, vai, abreMasmorras }: P & { vai: (a: Aba) => void; abreMasmorras?: () => void }) {
+  const { grupo: g, eu } = hud.social, lidero = !g || g.lider === eu.id, n = g?.membros.length ?? 1;
+  const convida = <Campo rotulo="Nome do jogador" botao="Convidar" onOk={(nome) => game.pedeSocial({ t: "grupo.convida", nome })} />;
+  const papel = <div className="meu-papel"><h5>Seu papel</h5><Papeis v={eu.papel} onPick={(p) => game.pedeSocial({ t: "grupo.papel", papel: p })} /></div>;
+  if (!g) return (
+    <section className="aba">
+      <header className="cabeca"><div><h4>Você está sem grupo</h4><p>Em grupo se ganha mais experiência, cai mais item e dá pra enfrentar os chefes grandes.</p></div></header>
+      <ul className="caminhos">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={DES.chama} fillRule="evenodd" /></svg><h5>Chamar alguém</h5><p>Pelo nome, ou clicando na pessoa pelo mundo.</p>{convida}</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ABAS[1][2]} fillRule="evenodd" /></svg><h5>Achar um grupo</h5><p>{hud.social.anuncios.length ? `${hud.social.anuncios.length} ${hud.social.anuncios.length === 1 ? "anúncio" : "anúncios"} no quadro agora.` : "Veja quem procura gente, ou ponha o seu anúncio."}</p><Btn small onClick={() => vai("quadro")}>Ver o quadro</Btn></li>
+        {abreMasmorras && <li><Icon of="menu" id="masmorras" /><h5>Masmorra de grupo</h5><p>A busca junta tanque, suporte e atacantes pra você.</p><Btn small main onClick={abreMasmorras}>Abrir masmorras</Btn></li>}
+      </ul>
+      {papel}
+    </section>
+  );
+  const parte = parteXp(n);
   return (
     <section className="aba">
-      <div className="linha"><Papeis v={eu.papel} onPick={(papel) => game.pedeSocial({ t: "grupo.papel", papel })} />{lidero && <Campo rotulo="Nome do jogador" botao="Convidar" onOk={(nome) => game.pedeSocial({ t: "grupo.convida", nome })} />}</div>
-      {!g ? <p className="vazio">Você está sozinho. Convide alguém pelo nome, clique num jogador no mundo ou veja o quadro em Procurar grupo.</p> : (
-        <>
-          <div className="linha modo-masmorra"><span>Masmorra</span>{(Object.keys(MODO) as ModoMasmorra[]).map((q) => <button key={q} type="button" className={g.modo === q ? "on" : ""} aria-pressed={g.modo === q} disabled={!lidero || (q === "grupo" && g.membros.length < GRUPO_MIN)} onClick={() => (sfx.click(), game.pedeSocial({ t: "grupo.modo", modo: q }))}>{MODO[q][0]}</button>)}</div>
-          <p className="dim">{MODO[g.membros.length < GRUPO_MIN ? "normal" : g.modo][1]}{g.membros.length < GRUPO_MIN && ` Com ${GRUPO_MIN} ou mais, o líder pode ligar a masmorra de grupo.`}</p>
-          {g.modo === "grupo" && falta(g.membros) && <p className="falta">{falta(g.membros)}</p>}
-          <ul className="gente">
-            {g.membros.map((m) => (
-              <li key={m.id}>
-                <Rosto f={m} />
-                <div><h4>{m.nome}{m.id === g.lider && <span className="coroa" title="Líder do grupo">♛</span>}</h4><small><PapelIcone p={m.papel} />{PAPEL[m.papel]} · {nomeClasse(m.cls, m.ap)} · {m.lugar}</small></div>
-                {m.id !== eu.id && <span className="acoes">
-                  <Btn small onClick={() => sussurra(m.nome)}>Sussurrar</Btn>
-                  {lidero && <Btn small onClick={() => game.pedeSocial({ t: "grupo.lider", id: m.id })}>Passar liderança</Btn>}
-                  {lidero && <Certeza onOk={() => game.pedeSocial({ t: "grupo.expulsa", id: m.id })}>Tirar</Certeza>}
-                </span>}
-              </li>
-            ))}
-            {Array.from({ length: GRUPO_MAX - g.membros.length }, (_, i) => <li key={i} className="vaga"><span className="rosto" /><div><h4>Vaga</h4></div></li>)}
-          </ul>
-          <div className="linha">
-            <label>Saque <select value={g.saque} disabled={!lidero} onChange={(e) => game.pedeSocial({ t: "grupo.saque", saque: e.target.value as Saque })}>{(Object.keys(SAQUE) as Saque[]).map((s) => <option key={s} value={s}>{SAQUE[s][0]}</option>)}</select></label>
-            <Btn small onClick={() => game.pedeSocial({ t: "grupo.sai" })}>Sair do grupo</Btn>
-          </div>
-          <p className="dim">{SAQUE[g.saque][1]} Com {g.membros.length}, cada um leva {Math.round(parteXp(g.membros.length) * 100)}% da experiência (já com os 10% a mais de quem caça em grupo), a chance de cair item sobe 5%, e o grupo rende {Math.round(parteXp(g.membros.length) * g.membros.length * 100)}%.</p>
-        </>
-      )}
+      <header className="cabeca">
+        <div><h4>Seu grupo <small>{n} de {GRUPO_MAX}</small></h4>
+          <ul className="bonus"><li {...tipFor(() => <p>Quanto cada um leva de cada inimigo, já com os 10% a mais de quem caça em grupo.</p>)}><b>{Math.round(parte * 100)}%</b> da experiência pra cada um</li><li><b>{Math.round(parte * n * 100)}%</b> rende o grupo todo</li><li><b>+5%</b> de chance de item</li></ul></div>
+        <Btn small onClick={() => game.pedeSocial({ t: "grupo.sai" })}>Sair do grupo</Btn>
+      </header>
+      {g.modo === "grupo" && falta(g.membros) && <p className="falta">{falta(g.membros)}</p>}
+      <ul className="cartoes">
+        {g.membros.map((m) => (
+          <li key={m.id} className={`${m.hp <= 0 ? "caido" : ""}${m.id === eu.id ? " eu" : ""}`}>
+            <Rosto f={m} />
+            <div><h4>{m.nome}{m.id === g.lider && <svg className="lider" viewBox="0 0 24 24" role="img" aria-label="líder do grupo"><path d={DES.coroa} /></svg>}</h4><small><i className={`selo ${m.papel}`}><PapelIcone p={m.papel} />{PAPEL[m.papel]}</i>{nomeClasse(m.cls, m.ap)}</small><Vida m={m} /><small className="paradeiro">{m.lugar}</small></div>
+            {m.id !== eu.id && <span className="acoes"><Acao d="fala" nome="Sussurrar" onClick={() => sussurra(m.nome)} />{lidero && <><Acao d="coroa" nome="Passar liderança" certo onClick={() => game.pedeSocial({ t: "grupo.lider", id: m.id })} /><Acao d="tira" nome="Tirar" certo onClick={() => game.pedeSocial({ t: "grupo.expulsa", id: m.id })} /></>}</span>}
+          </li>
+        ))}
+        {Array.from({ length: GRUPO_MAX - n }, (_, i) => <li key={i} className="vaga"><span className="rosto" />{i === 0 && lidero ? convida : <small>Vaga</small>}</li>)}
+      </ul>
+      {papel}
+      <div className="regras">
+        <Escolha nome="Divisão dos itens" v={g.saque} trava={!lidero} l={(Object.keys(SAQUE) as Saque[]).map((k) => [k, ...SAQUE[k]])} onV={(saque) => game.pedeSocial({ t: "grupo.saque", saque })} />
+        <Escolha nome="Masmorras do mapa" v={n < GRUPO_MIN ? "normal" : g.modo} trava={!lidero} l={(Object.keys(MODO) as ModoMasmorra[]).map((k) => [k, ...MODO[k], k === "grupo" && n < GRUPO_MIN])} onV={(modo) => game.pedeSocial({ t: "grupo.modo", modo })} />
+      </div>
     </section>
   );
 }
 // o quadro: quem procura quem
 function Quadro({ game, hud }: P) {
-  const { anuncios, eu, grupo } = hud.social, meu = anuncios.find((q) => q.meu), vagas = GRUPO_MAX - (grupo?.membros.length ?? 1);
+  const { anuncios, eu, grupo } = hud.social, meu = anuncios.find((q) => q.meu), vagas = GRUPO_MAX - (grupo?.membros.length ?? 1), [novo, setNovo] = useState(false);
   const perto = useMemo(() => MASMORRAS.filter((m) => m.nv.some((n) => Math.abs(n - hud.level) <= 9)), [hud.level]);
   const [alvo, setAlvo] = useState(perto[0]?.nome ?? "Caçar juntos"), [nota, setNota] = useState(""), [quer, setQuer] = useState<Record<Papel, number>>({ tanque: 0, suporte: 0, atacante: 0 });
-  const soma = quer.tanque + quer.suporte + quer.atacante, mexe = (p: Papel, d: number) => setQuer({ ...quer, [p]: Math.max(0, Math.min(quer[p] + (d > 0 && soma >= vagas ? 0 : d), GRUPO_MAX)) });
+  const soma = quer.tanque + quer.suporte + quer.atacante, mexe = (p: Papel, d: number) => setQuer({ ...quer, [p]: Math.max(0, Math.min(quer[p] + (d > 0 && soma >= vagas ? 0 : d), GRUPO_MAX)) }), podePor = !meu && (!grupo || grupo.lider === eu.id) && vagas > 0;
   return (
     <section className="aba">
+      <header className="cabeca"><div><h4>Quem procura grupo</h4><p>Os desenhos mostram quem cada grupo ainda procura. O seu papel é {PAPEL[eu.papel].toLowerCase()}.</p></div>{podePor && !novo && <Btn main small onClick={() => setNovo(true)}>Pôr um anúncio</Btn>}</header>
+      {podePor && novo && (
+        <div className="anuncio">
+          <label>Pra onde <select value={alvo} onChange={(e) => setAlvo(e.target.value)}>{perto.map((m) => <option key={m.nome} value={m.nome}>{m.nome} ({m.nv[0]} a {m.nv[m.nv.length - 1]})</option>)}<option>Caçar juntos</option><option>Fazer missões</option></select></label>
+          <div className="contas">{(Object.keys(PAPEL) as Papel[]).map((p) => <span key={p} className={`conta ${p}`}><PapelIcone p={p} />{PAPEL[p]}<button aria-label={`Menos ${PAPEL[p]}`} disabled={!quer[p]} onClick={() => mexe(p, -1)}>−</button><b>{quer[p]}</b><button aria-label={`Mais ${PAPEL[p]}`} disabled={soma >= vagas} onClick={() => mexe(p, 1)}>+</button></span>)}</div>
+          <input className="largo" value={nota} maxLength={70} placeholder="Recado (se quiser)" aria-label="Recado" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setNota(e.target.value)} />
+          <span className="acoes"><Btn small onClick={() => setNovo(false)}>Cancelar</Btn><Btn main small disabled={!soma} title={soma ? undefined : "Diga quem você procura"} onClick={() => (game.pedeSocial({ t: "anuncio.poe", alvo, nota, quer }), setNovo(false))}>Anunciar</Btn></span>
+        </div>
+      )}
       <ul className="gente quadro">
-        {anuncios.map((q) => (
+        {[...anuncios].sort((a, b) => +b.meu - +a.meu).map((q) => (
           <li key={q.id} className={q.meu ? "meu" : ""}>
             <Rosto f={q} />
-            <div><h4>{q.alvo}</h4><small>{q.nome} · {q.tem} de {GRUPO_MAX}{q.nota && <> · “{q.nota}”</>}</small>
-              <span className="procura">{(Object.keys(PAPEL) as Papel[]).flatMap((p) => Array.from({ length: q.quer[p] }, (_, i) => <i key={p + i} {...tipFor(() => <h5>Procura {PAPEL[p].toLowerCase()}</h5>)}><PapelIcone p={p} /></i>))}</span></div>
-            <span className="acoes">{q.meu ? <Btn small onClick={() => game.pedeSocial({ t: "anuncio.tira" })}>Tirar</Btn> : <Btn small main disabled={!!grupo || !q.quer[eu.papel]} title={!q.quer[eu.papel] ? `Não procuram ${PAPEL[eu.papel].toLowerCase()}` : undefined} onClick={() => game.pedeSocial({ t: "anuncio.pede", id: q.id })}>Pedir pra entrar</Btn>}</span>
+            <div><h4>{q.alvo}</h4><small>{q.meu ? "Seu anúncio" : q.nome}{q.nota && <>: “{q.nota}”</>}</small></div>
+            <span className="vagas" aria-label={`${q.tem} no grupo`}>{Array.from({ length: q.tem }, (_, i) => <i key={i} className="tem" />)}{(Object.keys(PAPEL) as Papel[]).flatMap((p) => Array.from({ length: q.quer[p] }, (_, i) => <i key={p + i} className={p} {...tipFor(() => <h5>Procura {PAPEL[p].toLowerCase()}</h5>)}><PapelIcone p={p} /></i>))}</span>
+            <span className="acoes">{q.meu ? <Btn small onClick={() => game.pedeSocial({ t: "anuncio.tira" })}>Tirar</Btn> : <Btn small main disabled={!!grupo || !q.quer[eu.papel]} title={!q.quer[eu.papel] ? `Não procuram ${PAPEL[eu.papel].toLowerCase()}` : grupo ? "Você já está num grupo" : undefined} onClick={() => game.pedeSocial({ t: "anuncio.pede", id: q.id })}>Pedir pra entrar</Btn>}</span>
           </li>
         ))}
-        {!anuncios.length && <p className="vazio">Ninguém está procurando grupo agora. Seja o primeiro.</p>}
       </ul>
-      {!meu && (!grupo || grupo.lider === eu.id) && vagas > 0 && (
-        <fieldset>
-          <legend>Pôr um anúncio</legend>
-          <div className="linha">
-            <label>Pra onde <select value={alvo} onChange={(e) => setAlvo(e.target.value)}>{perto.map((m) => <option key={m.nome} value={m.nome}>{m.nome} ({m.nv[0]} a {m.nv[m.nv.length - 1]})</option>)}<option>Caçar juntos</option><option>Fazer missões</option></select></label>
-            {(Object.keys(PAPEL) as Papel[]).map((p) => <span key={p} className="conta"><PapelIcone p={p} />{PAPEL[p]}<button aria-label={`Menos ${PAPEL[p]}`} onClick={() => mexe(p, -1)}>−</button><b>{quer[p]}</b><button aria-label={`Mais ${PAPEL[p]}`} onClick={() => mexe(p, 1)}>+</button></span>)}
-          </div>
-          <div className="linha"><input className="largo" value={nota} maxLength={70} placeholder="Recado (se quiser)" aria-label="Recado" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setNota(e.target.value)} /><Btn main small disabled={!soma} onClick={() => game.pedeSocial({ t: "anuncio.poe", alvo, nota, quer })}>Anunciar</Btn></div>
-        </fieldset>
-      )}
+      {!anuncios.length && !novo && <p className="vazio">Ninguém está procurando grupo agora. Ponha o primeiro anúncio, e ele aparece pra todo mundo por meia hora.</p>}
     </section>
   );
 }
 
 // ------------------------------------------------------------------ amigos
 function Amigos({ game, hud }: P) {
-  const { amigos, ignorados, grupo } = hud.social, [ig, setIg] = useState(false), [edita, setEdita] = useState<string | null>(null);
+  const { amigos, ignorados, grupo } = hud.social, [ig, setIg] = useState(false), [edita, setEdita] = useState<string | null>(null), aqui = amigos.filter((m) => m.online), fora = amigos.filter((m) => !m.online).sort((a, b) => b.visto - a.visto);
+  const linha = (m: (typeof amigos)[number]) => (
+    <li key={m.id} className={m.online ? "" : "fora"}>
+      <Rosto f={m} off={!m.online} />
+      <div><h4>{m.nome}{m.guilda && <em>&lt;{m.guilda}&gt;</em>}</h4><small>{m.online ? m.lugar : `Visto ${haTempo(m.visto)}`}</small>
+        {edita === m.id ? <Campo rotulo="Anotação só sua" botao="Guardar" max={40} valor={m.nota} limpa={false} onOk={(nota) => (game.pedeSocial({ t: "amigo.nota", id: m.id, nota }), setEdita(null))} /> : m.nota && <small className="nota">{m.nota}</small>}</div>
+      <span className="acoes">
+        {m.online && <Acao d="fala" nome="Sussurrar" onClick={() => sussurra(m.nome)} />}
+        {m.online && !grupo?.membros.some((q) => q.id === m.id) && <Acao d="chama" main nome="Chamar pro grupo" onClick={() => game.pedeSocial({ t: "grupo.convida", nome: m.nome })} />}
+        <Acao d="nota" nome="Anotar" onClick={() => setEdita(edita === m.id ? null : m.id)} />
+        <Acao d="tira" nome="Desfazer amizade" certo onClick={() => game.pedeSocial({ t: "amigo.tira", id: m.id })} />
+      </span>
+    </li>
+  );
   return (
     <section className="aba">
-      <div className="linha"><Campo key={+ig} rotulo="Nome do jogador" botao={ig ? "Ignorar" : "Adicionar amigo"} onOk={(nome) => game.pedeSocial(ig ? { t: "ignora", nome, sim: true } : { t: "amigo.pede", nome })} /><Btn small onClick={() => setIg(!ig)}>{ig ? "Ver amigos" : `Ignorados (${ignorados.length})`}</Btn></div>
-      {ig ? (
-        <ul className="gente">{ignorados.map((q) => <li key={q.id}><div><h4>{q.nome}</h4><small>Você não ouve essa pessoa, e ela não consegue convidar você.</small></div><span className="acoes"><Btn small onClick={() => game.pedeSocial({ t: "ignora", nome: q.nome, sim: false })}>Voltar a ouvir</Btn></span></li>)}{!ignorados.length && <p className="vazio">Ninguém ignorado.</p>}</ul>
-      ) : (
-        <ul className="gente">
-          {amigos.map((m) => (
-            <li key={m.id} className={m.online ? "" : "fora"}>
-              <Rosto f={m} off={!m.online} />
-              <div><h4>{m.nome}{m.guilda && <em>&lt;{m.guilda}&gt;</em>}</h4><small>{m.online ? m.lugar : `Visto ${haTempo(m.visto)}`}{m.nota && <> · {m.nota}</>}</small>
-                {edita === m.id && <Campo rotulo="Anotação só sua" botao="Guardar" max={40} valor={m.nota} limpa={false} onOk={(nota) => (game.pedeSocial({ t: "amigo.nota", id: m.id, nota }), setEdita(null))} />}</div>
-              <span className="acoes">
-                {m.online && <Btn small onClick={() => sussurra(m.nome)}>Sussurrar</Btn>}
-                {m.online && !grupo?.membros.some((q) => q.id === m.id) && <Btn small onClick={() => game.pedeSocial({ t: "grupo.convida", nome: m.nome })}>Chamar</Btn>}
-                <Btn small onClick={() => setEdita(edita === m.id ? null : m.id)}>Anotar</Btn>
-                <Certeza onOk={() => game.pedeSocial({ t: "amigo.tira", id: m.id })}>Tirar</Certeza>
-              </span>
-            </li>
-          ))}
-          {!amigos.length && <p className="vazio">Sua lista está vazia. A amizade vale quando a outra pessoa aceita.</p>}
-        </ul>
+      <header className="cabeca"><div><h4>{ig ? "Pessoas ignoradas" : "Amigos"}</h4><p>{ig ? "Você não ouve essas pessoas, e elas não conseguem convidar você." : "A amizade vale quando a outra pessoa aceita."}</p></div>
+        <Campo key={+ig} rotulo="Nome do jogador" botao={ig ? "Ignorar" : "Adicionar"} onOk={(nome) => game.pedeSocial(ig ? { t: "ignora", nome, sim: true } : { t: "amigo.pede", nome })} /></header>
+      {ig ? (ignorados.length ? <ul className="gente">{ignorados.map((q) => <li key={q.id}><div><h4>{q.nome}</h4></div><span className="acoes"><Acao d="volta" nome="Voltar a ouvir" onClick={() => game.pedeSocial({ t: "ignora", nome: q.nome, sim: false })} /></span></li>)}</ul> : <p className="vazio">Ninguém ignorado.</p>) : (
+        <>
+          {!!aqui.length && <><h5 className="secao"><i />Jogando agora <b>{aqui.length}</b></h5><ul className="gente dupla">{aqui.map(linha)}</ul></>}
+          {!!fora.length && <><h5 className="secao off"><i />Fora do mundo <b>{fora.length}</b></h5><ul className="gente dupla">{fora.map(linha)}</ul></>}
+          {!amigos.length && <p className="vazio">Sua lista está vazia. Escreva um nome ali em cima, ou clique numa pessoa pelo mundo.</p>}
+        </>
       )}
+      <p className="pe"><Btn small onClick={() => setIg(!ig)}>{ig ? "Voltar aos amigos" : `Ignorados (${ignorados.length})`}</Btn></p>
     </section>
   );
 }
@@ -258,12 +291,12 @@ function EditorBrasao({ b, onB }: { b: B; onB: (b: B) => void }) {
   );
 }
 function GuildaAba({ game, hud }: P) {
-  const g = hud.social.guilda, [b, setB] = useState<B>(BRASAO0), [nome, setNome] = useState(""), [sigla, setSigla] = useState(""), [tela, setTela] = useState<"gente" | "livro" | "brasao">("gente"), [recado, setRecado] = useState<string | null>(null);
+  const g = hud.social.guilda, [b, setB] = useState<B>(BRASAO0), [nome, setNome] = useState(""), [sigla, setSigla] = useState(""), [tela, setTela] = useState<"gente" | "livro" | "brasao">("gente"), [recado, setRecado] = useState<string | null>(null), [quem, setQuem] = useState<string | null>(null);
   if (!g) {
     const pobre = hud.gold < GUILDA_OURO, novo = hud.level < GUILDA_NV;
     return (
       <section className="aba">
-        <p>Fundar uma guilda pede nível {GUILDA_NV} e <Coins n={GUILDA_OURO} />. Quem já tem uma pode convidar você.</p>
+        <header className="cabeca"><div><h4>Funde a sua guilda</h4><p>Quem já tem uma também pode convidar você.</p></div><ul className="bonus"><li className={novo ? "nao" : ""}>Nível <b>{GUILDA_NV}</b></li><li className={pobre ? "nao" : ""}><Coins n={GUILDA_OURO} /></li></ul></header>
         <EditorBrasao b={b} onB={setB} />
         <div className="linha funda">
           <input className="largo" value={nome} maxLength={24} placeholder="Nome da guilda" aria-label="Nome da guilda" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setNome(e.target.value)} />
@@ -276,11 +309,11 @@ function GuildaAba({ game, hud }: P) {
   const m = g.meu, doa = m.pct, sobe = (c: Cargo, d: number) => CARGOS[CARGOS.indexOf(c) + d];
   return (
     <section className="aba guilda">
-      <header>
-        <Brasao b={g.brasao} size={84} label={`Brasão: ${g.nome}`} />
+      <header className="estandarte" style={{ backgroundImage: `linear-gradient(90deg, ${CORES[g.brasao.c1]}cc, ${CORES[g.brasao.c1]}33 60%, #0000)` }}>
+        <Brasao b={g.brasao} size={92} label={`Brasão: ${g.nome}`} />
         <div>
           <h3>{g.nome} <small>[{g.sigla}]</small></h3>
-          <p>Nível {g.nv} · {g.membros.length} de {g.vagas} pessoas · +{Math.round(bonusGuilda(g.nv) * 100)}% de experiência caçando com gente da casa</p>
+          <ul className="bonus"><li>Nível <b>{g.nv}</b></li><li><b>{g.membros.filter((q) => q.f.online).length}</b> jogando agora</li><li><b>{g.membros.length}</b> de {g.vagas} pessoas</li><li {...tipFor(() => <p>Caçando com gente da casa.</p>)}><b>+{Math.round(bonusGuilda(g.nv) * 100)}%</b> de experiência</li></ul>
           <div className="meter" title="Experiência doada"><i style={{ width: `${g.falta[1] ? (g.falta[0] / g.falta[1]) * 100 : 100}%` }} /><span>{g.falta[1] ? `${curto(g.falta[0])} de ${curto(g.falta[1])} pro nível ${g.nv + 1}` : "nível máximo"}</span></div>
         </div>
       </header>
@@ -293,22 +326,23 @@ function GuildaAba({ game, hud }: P) {
       {tela === "gente" && (
         <ul className="gente lista">
           <li className="cab" aria-hidden="true"><b>Nome</b><b>Classe</b><b>Nível</b><b>Cargo</b><b>Onde está</b><b>Doou</b></li>
-          {g.membros.map((q) => {
+          {[...g.membros].sort((a, b) => +b.f.online - +a.f.online || CARGOS.indexOf(a.cargo) - CARGOS.indexOf(b.cargo)).map((q) => {
             const manda = q.id !== m.id && acima(m.cargo, q.cargo) && pode(m.cargo, "cargo"), cima = sobe(q.cargo, -1), baixo = sobe(q.cargo, 1);
             return (
-              <li key={q.id} className={q.f.online ? "" : "fora"}>
-                <h4>{q.f.nome}</h4><span>{nomeClasse(q.f.cls, q.f.ap)}</span><span className="nv">{q.f.nv}</span><em className={q.cargo}>{CARGO[q.cargo]}</em><small>{q.f.online ? q.f.lugar : `Visto ${haTempo(q.f.visto)}`}</small><small>{curto(q.doou)}</small>
-                {q.id !== m.id && <span className="acoes">
-                  {q.f.online && <Btn small onClick={() => sussurra(q.f.nome)}>Sussurrar</Btn>}
-                  {manda && cima && (acima(m.cargo, cima) || (cima === "mestre" && m.cargo === "mestre")) && (cima === "mestre" ? <Certeza onOk={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: "mestre" })}>Fazer Mestre</Certeza> : <Btn small onClick={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: cima })}>Subir</Btn>)}
-                  {manda && baixo && <Btn small onClick={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: baixo })}>Descer</Btn>}
-                  {manda && <Certeza onOk={() => game.pedeSocial({ t: "guilda.expulsa", id: q.id })}>Tirar</Certeza>}
+              <li key={q.id} className={`${q.f.online ? "" : "fora"}${quem === q.id ? " aberto" : ""}`} onClick={() => setQuem(quem === q.id ? null : q.id)}>
+                <h4><i className={q.f.online ? "luz" : "luz off"} />{q.f.nome}</h4><span>{nomeClasse(q.f.cls, q.f.ap)}</span><span className="nv">{q.f.nv}</span><em className={q.cargo}>{CARGO[q.cargo]}</em><small>{q.f.online ? q.f.lugar : `Visto ${haTempo(q.f.visto)}`}</small><small>{curto(q.doou)}</small>
+                {q.id !== m.id && <span className="acoes" onClick={(e) => e.stopPropagation()}>
+                  {q.f.online && <Acao d="fala" nome="Sussurrar" onClick={() => sussurra(q.f.nome)} />}
+                  {manda && cima && (acima(m.cargo, cima) || (cima === "mestre" && m.cargo === "mestre")) && (cima === "mestre" ? <Acao d="coroa" nome="Fazer Mestre" certo onClick={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: "mestre" })} /> : <Acao d="sobe" nome={`Subir pra ${CARGO[cima]}`} onClick={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: cima })} />)}
+                  {manda && baixo && <Acao d="desce" nome={`Descer pra ${CARGO[baixo]}`} onClick={() => game.pedeSocial({ t: "guilda.cargo", id: q.id, cargo: baixo })} />}
+                  {manda && <Acao d="tira" nome="Tirar da guilda" certo onClick={() => game.pedeSocial({ t: "guilda.expulsa", id: q.id })} />}
                 </span>}
               </li>
             );
           })}
         </ul>
       )}
+      {tela === "gente" && g.membros.length > 1 && <small className="dim so-toque">Toque numa pessoa pra falar com ela ou mudar o cargo.</small>}
       {tela === "livro" && <ul className="livro">{g.livro.map((q, i) => <li key={q.q + "-" + i}><small>{haTempo(q.q)}</small> {q.texto}</li>)}</ul>}
       {tela === "brasao" && <><EditorBrasao b={b} onB={setB} /><Btn main onClick={() => (game.pedeSocial({ t: "guilda.brasao", brasao: b }), setTela("gente"))}>Usar este brasão</Btn></>}
       <div className="linha doa">

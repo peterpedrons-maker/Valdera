@@ -4,9 +4,10 @@ import type { Papel } from "./tipos";
 
 // A FILA DAS MASMORRAS DE GRUPO. Entra sozinho ou com o grupo que já tem; diz quais masmorras servem e o papel de cada um. Só conta gente e papel: quem
 // monta o grupo e abre o portal é quem chama. O relógio vem de fora.
+//   grupo pronto (3 ou mais que entram juntos): na hora, com quem tem, a não ser que o líder peça pra completar
 //   cheio na hora: 5 pessoas com tanque e suporte · depois de 1 min: 3 com tanque e suporte · depois de 3 min: 3 quaisquer
 export const FILA_CHEIO = 5, FILA_MEIO_S = 60, FILA_QUALQUER_S = 180, CHAMA_S = 30;
-export interface Turma { ids: string[]; papel: Record<string, Papel>; quais: string[]; desde: number }
+export interface Turma { ids: string[]; papel: Record<string, Papel>; quais: string[]; desde: number; completa?: boolean; de?: string } // `de`: quem apertou. `completa`: já dava pra ir, mas quer mais gente
 export interface Chamada { n: number; qual: string; turmas: Turma[]; sim: Set<string>; ate: number }
 export const daChamada = (c: Chamada) => c.turmas.flatMap((t) => t.ids);
 const conta = (l: Turma[], p: Papel) => l.reduce((s, t) => s + t.ids.filter((id) => t.papel[id] === p).length, 0);
@@ -54,7 +55,7 @@ export class Fila {
         const m = t.quais.map((q) => [q, this.monta(t, q, agora)] as const).filter(([, l]) => l).sort((a, b) => gente(b[1]!) - gente(a[1]!))[0];
         if (!m) continue;
         this.turmas = this.turmas.filter((q) => !m[1]!.includes(q));
-        this.chamadas.push({ n: this.n++, qual: m[0], turmas: m[1]!, sim: new Set(), ate: agora + CHAMA_S * 1000 });
+        this.chamadas.push({ n: this.n++, qual: m[0], turmas: m[1]!, sim: new Set(m[1]!.length === 1 && m[1]![0].de ? [m[1]![0].de] : []), ate: agora + CHAMA_S * 1000 }); // grupo pronto: quem apertou foi o líder, e ele já disse sim
         mudou = deNovo = true;
         break;
       }
@@ -63,7 +64,8 @@ export class Fila {
   }
   // o melhor grupo que dá pra fazer agora em volta desta turma, ou nada
   private monta(t: Turma, qual: string, agora: number): Turma[] | null {
-    const l = [t], resto = this.turmas.filter((q) => q !== t && q.quais.includes(qual));
+    if (t.ids.length >= GRUPO_MIN && !t.completa) return [t];
+    const l = [t], resto = this.turmas.filter((q) => q !== t && q.quais.includes(qual) && (q.ids.length < GRUPO_MIN || q.completa));
     const poe = (ok: (q: Turma) => boolean) => { for (const q of resto) if (!l.includes(q) && gente(l) + q.ids.length <= GRUPO_MAX && ok(q)) l.push(q); };
     if (!conta(l, "tanque")) { const q = resto.find((k) => conta([k], "tanque") && gente(l) + k.ids.length <= GRUPO_MAX); if (q) l.push(q); }
     if (!conta(l, "suporte")) { const q = resto.find((k) => !l.includes(k) && conta([k], "suporte") && gente(l) + k.ids.length <= GRUPO_MAX); if (q) l.push(q); }

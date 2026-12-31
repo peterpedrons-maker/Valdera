@@ -5,6 +5,7 @@ import {
   type GroundFns, boatGeo, lampPostGeo, lilyGeo, logGeo, merge, mushroomGeo,
   box, piece, rng, scarecrowGeo, shrineGeo, stumpGeo,
 } from "./props";
+import { PORTAL_GRUPO } from "../sim/data/pedras";
 import { CELL, birch, boulder, bush, deadTree, floraAtlas, oak, pine, rockCluster, rosette, standing, willow } from "./flora";
 import { DRAW, PINCEL, Plants, Solo, cercaViva, corta, desenhaMini, instanced, mesh, mtx, novaLista, tudo, variants, entrega } from "./mapa";
 import { terrainH } from "../sim/terrain";
@@ -472,6 +473,9 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
   // ---- mata rasteira: nasce em volta das árvores (samambaia, folha larga, arbusto, cogumelo),
   // e no campo só moitas soltas
   const stumps: THREE.Matrix4[] = [], logs: THREE.Matrix4[] = [], shrooms: THREE.Matrix4[] = [];
+  const noPortal = (x: number, z: number) => PORTAL_GRUPO.some((q) => q.mapa === "vale" && Math.hypot(x - q.x, z - q.z - 0.9) < 5);
+  const poe = low.add.bind(low); low.add = (k, m) => void (noPortal(m.elements[12], m.elements[14]) || poe(k, m));
+  for (const q of PORTAL_GRUPO) if (q.mapa === "vale") bare(q.x, q.z + 0.9, 4.8);
   const under = (x: number, z: number, f: number) => {
     if (!clear(x, z, 0.9)) return;
     const b = biome(x, z), q = rnd();
@@ -480,7 +484,9 @@ export function buildWorld(scene: THREE.Object3D): WorldBuild {
     const thick = (kind: string) => {
       const X = Math.round(x), Z = Math.round(z);
       if (!clear(X, Z, 1.2) || !grid.free(X, Z, 0.4, 0.15)) return low.add("fern", m);
-      low.add(kind, mtx(X, -0.05, Z, s, rnd() * 6.28));
+      const mm = mtx(X, -0.05, Z, s, rnd() * 6.28);
+      if (noPortal(X, Z)) return; // o sorteio já foi feito: tirar daqui não muda o resto do mapa
+      low.add(kind, mm);
       block(X, Z, 0.4);
       shade(X, Z, 1.1 * s, 0.6);
       bare(X, Z, 0.5 * s);

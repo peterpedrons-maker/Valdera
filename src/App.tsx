@@ -19,8 +19,8 @@ import { Counter, naBigorna } from "@/ui/Craft";
 import { noBalcao } from "@/ui/Leilao";
 import { Oficios, ReceitaFixa } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
-import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Aba, type Monta } from "@/ui/Social";
-import { Chamada, NaFila } from "@/ui/Masmorras";
+import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
+import { Chamada, Masmorras, NaFila } from "@/ui/Masmorras";
 import { BANCA_VAGAS } from "@/sim/social/regras";
 import { Conquistas } from "@/ui/Conquistas";
 import { Faccao } from "@/ui/Faccao";
@@ -33,8 +33,8 @@ export default function App() {
 
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
-const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyU: "conquistas", KeyP: "social", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", conquistas: "Conquistas", faccao: "Facção", social: "Social", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyU: "conquistas", KeyP: "social", KeyN: "masmorras", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", conquistas: "Conquistas", faccao: "Facção", social: "Social", masmorras: "Masmorras de grupo", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
@@ -133,9 +133,8 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     return () => clearTimeout(t);
   }, [chamaFaccao]);
   // item citado na conversa: no celular a janela dela abre, já com o item na linha
-  // do portal, ou da plaquinha de quem está na fila: Social já aberta nas Masmorras
-  const [abaSocial, setAbaSocial] = useState<Aba>("grupo");
-  const masmorras = useCallback(() => (setAbaSocial("masmorras"), setOpen((o) => [...(mode() === "desk" ? o.filter((q) => q !== "social") : []), "social"])), []);
+  // do portal, ou da plaquinha de quem está na fila: a janela das masmorras
+  const masmorras = useCallback(() => setOpen((o) => [...(mode() === "desk" ? o.filter((q) => q !== "masmorras") : []), "masmorras"]), []);
   const naMasmorra = !!hud?.social.dentro;
   useEffect(() => { if (naMasmorra) setOpen((o) => o.filter((q) => q === "conversa")); }, [naMasmorra]); // o portal abriu: nada na frente da sala
   useEffect(() => { window.addEventListener("aurem-masmorras", masmorras); return () => window.removeEventListener("aurem-masmorras", masmorras); }, [masmorras]);
@@ -201,7 +200,8 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "personagem") return <Character {...p} start={start} drag={drag} />;
     if (w === "habilidades") return <Skills {...p} start={startRef} place={place} />;
     if (w === "oficios") return <Oficios {...p} />;
-    if (w === "social") return <Social {...p} comeca={abaSocial} />;
+    if (w === "social") return <Social {...p} abreMasmorras={masmorras} />;
+    if (w === "masmorras") return <Masmorras {...p} />;
     if (w === "montarias") return <Montarias {...p} start={startRef} place={place} />;
     if (w === "conquistas") return <Conquistas {...p} />;
     if (w === "faccao") return <Faccao {...p} />;

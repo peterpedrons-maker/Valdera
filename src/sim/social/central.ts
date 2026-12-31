@@ -230,9 +230,9 @@ export class Central {
           if (falta) return `${falta.nome} pede nível ${falta.nv}, e ${k === id ? "você" : f.nome} tem ${f.nv}.`;
           if (this.naEspecial(k)) return `${k === id ? "Você" : f.nome} já está numa masmorra.`;
         }
-        const t: Turma = { ids: [...quem], papel: Object.fromEntries(quem.map((k) => [k, this.f(k)!.papel])), quais, desde: this.agora };
+        const t: Turma = { ids: [...quem], de: id, papel: Object.fromEntries(quem.map((k) => [k, this.f(k)!.papel])), quais, desde: this.agora, completa: !!p.completa && quem.length < GRUPO_MAX };
         this.fila.entra(t);
-        for (const k of quem) this.diz(k, quem.length > 1 ? "Seu grupo está na fila das masmorras." : "Você está na fila das masmorras.");
+        for (const k of quem) if (quem.length < GRUPO_MIN || t.completa) this.diz(k, quem.length > 1 ? "Seu grupo está na fila das masmorras." : "Você está na fila das masmorras.");
         return;
       }
       case "fila.sai": return this.fila.de(id) ? this.fila.sai(id, `${eu.f.nome} tirou o grupo da fila.`) : undefined;
@@ -743,7 +743,7 @@ export class Central {
     const t = this.fila.de(id), c = this.fila.chamada(id), tem = { tanque: 0, suporte: 0, atacante: 0 };
     if (t) for (const q of this.fila.turmas) if (q.quais.some((k) => t.quais.includes(k))) for (const k of q.ids) tem[q.papel[k]]++;
     // na chamada ninguém sabe quem são os outros: só o papel e quem já disse sim
-    return { fila: t && { quais: t.quais, desde: t.desde, junto: t.ids.length, tem }, chamada: c && { n: c.n, qual: c.qual, ate: c.ate, total: CHAMA_S, respondi: c.sim.has(id), quem: c.turmas.flatMap((q) => q.ids.map((k) => ({ papel: q.papel[k], sim: c.sim.has(k) }))) } };
+    return { fila: t && { quais: t.quais, desde: t.desde, junto: t.ids.length, completa: t.completa, tem }, chamada: c && { n: c.n, qual: c.qual, ate: c.ate, total: CHAMA_S, respondi: c.sim.has(id), quem: c.turmas.flatMap((q) => q.ids.map((k) => ({ papel: q.papel[k], sim: c.sim.has(k) }))) } };
   }
   // todo mundo aceitou: viram um grupo só e o portal abre
   private portal(qual: string, turmas: Turma[]) {

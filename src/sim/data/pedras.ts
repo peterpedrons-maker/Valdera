@@ -13,7 +13,9 @@ export const PEDRAS: Pedra[] = [
   cidade("salinas", "Maré Baixa", -3, -2), vila("salinas", -2, -5), cidade("passo", "Trinta e Uma", -3, -2), vila("passo", -2, -3), cidade("garganta", "Sombra Grande", -3, -2), vila("garganta", -3, -2),
 ];
 export const pedraDe = (id?: string): Pedra => PEDRAS.find((p) => p.id === id) ?? PEDRAS[0];
-// PORTAL DAS MASMORRAS DE GRUPO: em Tresvias, a poucos passos de onde se acorda. Só abre a janela da fila; dá pra entrar nela de qualquer lugar
-export const PORTAL_GRUPO: { mapa: Mapa; x: number; z: number }[] = [{ mapa: "vale", x: 10, z: 463 }];
-const onde = new Set([...PEDRAS, ...PORTAL_GRUPO].map((p) => p.x + "," + p.z));
+// PORTAL DAS MASMORRAS DE GRUPO: em Tresvias, no gramado ao norte da praça, ao lado da estrada. Longe da feira, à vista de quem chega e de quem sai. Só abre a janela da fila; dá pra entrar nela de qualquer lugar
+export const PORTAL_GRUPO: { mapa: Mapa; x: number; z: number }[] = [{ mapa: "vale", x: 2, z: 441 }];
+// o portão ocupa cinco quadrados de largura e dois de fundo, mais os dois braseiros
+const PE_DO_PORTAO = [-2, -1, 0, 1, 2].flatMap((x) => [-1, 0].map((z) => [x, z])).concat([[-3, 1], [3, 1], [-3, -1], [3, -1]]);
+const onde = new Set([...PEDRAS.map((p) => p.x + "," + p.z), ...PORTAL_GRUPO.flatMap((p) => PE_DO_PORTAO.map(([a, b]) => p.x + a + "," + (p.z + b)))]);
 export const temPedra = (x: number, z: number) => onde.has(x + "," + z);

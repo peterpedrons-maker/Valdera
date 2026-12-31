@@ -18,6 +18,11 @@ import { Skills } from "../src/ui/Skills";
 import { Conquistas } from "../src/ui/Conquistas";
 import { Faccao } from "../src/ui/Faccao";
 import { Leilao } from "../src/ui/Leilao";
+import { Masmorras } from "../src/ui/Masmorras";
+import { Social, type Aba } from "../src/ui/Social";
+import { ESPECIAIS } from "../src/sim/data/especiais";
+import { MENU } from "../src/ui/Hud";
+import { PAPEL_DE } from "../src/sim/social/regras";
 import { Guerra } from "../src/sim/social/guerra";
 import { REPUTACAO } from "../src/sim/faccoes";
 import { Desmanche } from "../src/ui/Desmanche";
@@ -65,6 +70,18 @@ for (const cls of CLS) {
   // facção: antes do nível, escolhendo, e dos dois lados com cada reputação, com e sem notícia da guerra
   { const G = new Guerra(); G.dono = { morro: "lioren", passo: "dravok" }, G.pontos = { morro: [3, 9] }, G.gente = [2, 1]; G.ontem = { lado: "dravok", terras: [1, 1], pagou: 900, gente: 1 }; G.soldo.set("eu", 50);
     for (const lado of [null, "dravok", "lioren"] as const) for (const level of [9, 16, 50]) for (const rep of [0, -30, -100, -250, -500]) for (const guerra of [null, G.vista("eu", 1e12, 4000), G.vista("x", 1e12, 0)]) { const g = { social: { guerra }, pedeSocial() {} } as never, h = { level, faccao: { lado, honra: level * 200, rep, chama: true, prot: 0, briga: 0 } } as never, t = renderToStaticMarkup(<Faccao game={g} hud={h} />); assert.ok(!/undefined|NaN/.test(t)), n++; assert.equal(t.includes("Lutar por Dravok"), !lado && level >= 16); if (lado) assert.ok(t.includes(REPUTACAO[[0, -30, -100, -250, -500].indexOf(rep)].nome)); } }
+  { // Social e Masmorras: sozinho, em grupo de um a seis, líder ou não, na fila, na chamada e lá dentro
+    const ch = new Character(fighter(cls, 40, false)), f = (i: number) => ({ id: "p" + i, nome: "Gente" + i, cls, nv: 40 - i * 4, papel: i ? (["suporte", "atacante"] as const)[i % 2] : PAPEL_DE[cls], online: i % 3 !== 2, visto: 1, mapa: "vale", lugar: "Tresvias", cidade: true, x: 0, z: 0, hp: i * 9, hpMax: 60, mp: 1, mpMax: i % 2 ? 1 : 50, equip: {} });
+    const base = { eu: f(0), grupo: null, amigos: [], ignorados: [], guilda: null, convites: [], anuncios: [], troca: null, banca: null, sorteios: [], fila: null, chamada: null, dentro: null }, br = { forma: 1, campo: 1, c1: 1, c2: 2, simbolo: 3, cs: 4 }, membros = [0, 1, 2, 3, 4].map((i) => ({ id: "p" + i, cargo: (["mestre", "oficial", "veterano", "membro", "recruta"] as const)[i], doou: i, entrou: 0, pct: 5, f: f(i) }));
+    const g = { ch, pedeSocial() {}, social: { rede: { veRanking: () => ({ gente: [0, 1, 2, 3].map((i) => ({ ...f(i), pct: 3, a: i, c: i, h: i, sigla: null })), guildas: [] }) } } } as never;
+    for (const n of [1, 2, 3, 6]) for (const lider of ["p0", "p1"]) for (const outro of [{}, { fila: { quais: ["aqueduto"], desde: Date.now(), junto: n, completa: n > 2, tem: { tanque: 1, suporte: 0, atacante: 2 } } }, { chamada: { n: 1, qual: "aqueduto", ate: Date.now() + 9000, total: 30, respondi: false, quem: [] } }, { dentro: "Aqueduto Afogado" }]) {
+      const social = { ...base, ...outro, grupo: n > 1 ? { lider, saque: "dado", modo: n > 2 ? "grupo" : "normal", membros: Array.from({ length: n }, (_, i) => f(i)) } : null, amigos: [1, 2].map((i) => ({ ...f(i), nota: i > 1 ? "nota" : "", guilda: i > 1 ? "ABC" : null })), ignorados: [{ id: "x", nome: "X" }], anuncios: [{ id: 1, dono: "p1", alvo: "Caçar juntos", nota: "oi", quer: { tanque: 1, suporte: 0, atacante: 2 }, ate: 0, nome: "G", cls, nv: 9, tem: 2, meu: lider === "p0" }], guilda: n % 2 ? null : { id: "g", nome: "Casa", sigla: "CAS", brasao: br, recado: "", xp: 0, nv: 2, falta: [1, 2], vagas: 20, livro: [], membros, meu: membros[0] } };
+      const h = { level: 40, gold: 9, classe: cls, prova: false, ping: 30, social } as never, m = renderToStaticMarkup(<Masmorras game={g} hud={h} />); assert.ok(!/undefined|NaN/.test(m)); for (const e of ESPECIAIS) assert.ok(m.includes(e.nome)); assert.equal((m.match(/<li class="(vaga|vaga falta|baixo|)"><span class="rosto/g) ?? []).length, 6, "seis lugares"); if (!("dentro" in outro)) assert.ok(m.includes("Mestre Severino"));
+      assert.equal(m.includes("Entrar agora"), social.grupo !== null && social.grupo.membros.length > 2 && lider === "p0" && !("chamada" in outro) && !("dentro" in outro) && social.grupo.membros.every((q) => q.nv >= 15));
+      for (const comeca of ["grupo", "quadro", "amigos", "guilda", "ranking"] as Aba[]) { const t = renderToStaticMarkup(<Social game={g} hud={h} comeca={comeca} abreMasmorras={() => {}} />); assert.ok(!/undefined|NaN/.test(t), comeca); }
+    }
+    for (const [, ic] of MENU) assert.ok((ATLAS.menu.map as Record<string, number>)[ic] !== undefined, `menu sem desenho: ${ic}`); assert.equal(new Set(MENU.map((q) => q[3])).size, MENU.length, "duas janelas na mesma tecla");
+  }
   // conquistas e desmanche: ficha nova, no meio e cheia; e a ficha de item com os encaixes
   for (const parte of [0, 0.5, 1]) { const c = new Character(fighter(cls, 40, false)); c.d.cont = Object.fromEntries(CONQUISTAS.map((q) => [q.id, Math.floor(q.meta * parte)])); if (parte === 1) c.d.titulo = "lobos"; const g = { ch: c, sellPrice: () => 1 } as never, h = { name: "Prova", level: 40, talk: null, social: {} } as never, t = renderToStaticMarkup(<Conquistas game={g} hud={h} />); assert.ok(t.includes("Títulos") && !/undefined|NaN/.test(t), t.match(/.{60}(undefined|NaN).{20}/)?.[0] ?? t.slice(0, 300)), n++; if (parte === 1) assert.ok(t.includes("Pele de Lobo") && t.includes("Pegar prêmio"));
     const r = new Rng(4), pecas = EQUIP_TPLS.filter((q) => q.level <= 40).slice(0, 30).map((q, i) => ({ ...makeEquip(q.id, q.slot!, q.level, r, "p" + i), ...(i % 3 ? {} : { por: "Zoio", sockets: 2 }) })); c.d.inv = pecas.map((item, i) => ({ item, x: i % 6, y: Math.floor(i / 6) })); assert.ok(renderToStaticMarkup(<Desmanche game={g} hud={h} />).includes("Até raros")), n++;

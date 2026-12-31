@@ -27,6 +27,16 @@ function mundo(semente = 5) {
   const aceita = (q: string, sim = true) => { const c = C.visao(q)!.convites[0]; return c ? pede(q, { t: "convite", id: c.id, sim }) : "sem convite"; };
   return { C, bolsas, av, pede, aceita, anda: (s: number) => C.passa((t += s * 1000)) };
 }
+{ // masmorra de grupo: três que já estão juntos entram na hora em que o líder aperta, sem o minuto de espera
+  const { C, pede, aceita, anda } = mundo(); const abriu: string[][] = []; C.abreEspecial = (_n, quem) => void abriu.push([...quem].sort());
+  pede("Ana", { t: "grupo.convida", nome: "Caio" }), aceita("Caio"), pede("Ana", { t: "grupo.convida", nome: "Eli" }), aceita("Eli");
+  ok("só o líder põe na fila", pede("Caio", { t: "fila.entra", quais: ["aqueduto"] })); pede("Dora", { t: "fila.entra", quais: ["aqueduto"] });
+  ok("o líder põe", !pede("Ana", { t: "fila.entra", quais: ["aqueduto"] })); anda(1);
+  const c = C.visao("Caio")!.chamada; ok("a chamada vem na hora, só pros três", c && c.quem.length === 3 && c.quem.filter((q) => q.sim).length === 1); ok("quem apertou já disse sim", C.visao("Ana")!.chamada?.respondi && !c?.respondi);
+  pede("Caio", { t: "fila.responde", sim: true }); ok("não abre sem todos", !abriu.length); pede("Eli", { t: "fila.responde", sim: true }); ok("abre com os três", abriu.length === 1 && abriu[0].join() === "Ana,Caio,Eli"); ok("quem estava na fila continua nela", C.visao("Dora")!.fila);
+  pede("Ana", { t: "fila.entra", quais: ["aqueduto"], completa: true }); anda(1); ok("completar espera gente", !C.visao("Ana")!.chamada && C.visao("Ana")!.fila?.completa);
+  pede("Ana", { t: "fila.entra", quais: ["aqueduto"] }); anda(1); ok("cansou de esperar: entra na hora", C.visao("Ana")!.chamada?.quem.length === 3);
+}
 { // grupo
   const { C, pede, aceita, anda } = mundo();
   pede("Ana", { t: "grupo.convida", nome: "bento" }), ok("convite sem ligar pra maiúscula", C.visao("Bento")!.convites.length === 1);
