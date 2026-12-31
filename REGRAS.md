@@ -1537,6 +1537,9 @@ na vida. Por isso só quem caiu com 2 chega a 3.
 A runa cai pronta ou se faz com o Vasco, com material dos ofícios ([`OFICIOS.md`](OFICIOS.md)). As de Fúria, Carrasco, Mestre, Sorte e Limite
 pedem **Relíquia**, que só cai de raro, líder e chefe.
 
+### Quem faz o quê, no mapa
+Cada serviço tem um desenho só, igual no minimapa, no mapa e nas listas (`src/ui/sinais.tsx`). Desde 31/12/2026 o joalheiro é um anel e o armeiro é uma espada (antes os dois eram o saco de moedas de qualquer mercador), e o gravador é uma pedra com runa (antes era uma joia, e parecia joalheiro).
+
 ### Acessórios e capas: Iolanda, a Joalheira
 
 4 anéis, 1 colar, 2 brincos, 2 braceletes e a capa, que aparece no corpo. São itens fixos, sem sorteio, sem refino e
