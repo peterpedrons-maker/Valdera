@@ -1,5 +1,7 @@
 # Habilidades novas: o que o dono já respondeu
 
+**PARADO em 31/12/2026, a pedido: "ta ficando ruim. Acho que precisamos apenas dar uns ajustes nas classes atuais, igual fizemos no Ladino e Arqueiro". Nenhuma habilidade nova daqui entra. O caminho é ajustar o que já existe. As preferências abaixo continuam valendo.**
+
 Ritmo: o do jogo hoje (um clique, 1 s entre habilidades). Só somar habilidades, nenhuma das atuais sai. Moldes: RuneScape, Priston Tale. Uma classe por vez.
 Não gostou de: passivas novas; habilidade grande de proteção (Última Muralha); dano extra por tipo de inimigo (morto-vivo etc.); habilidade que depende de bloquear, aparar ou qualquer sorte pra funcionar.
 
