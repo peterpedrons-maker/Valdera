@@ -572,7 +572,8 @@ export class GolpesHeroi {
     orbe: ({ c, me }) => {
       const { fx, V } = this;
       fx.junta(() => this.mao("L"), c, 0.15, 26, 0.9, 4.4);
-      fx.em(0.16, () => (V.ring(me, 1.5, 0.4, c, 0.2), V.impact(this.mao("L"), true, c), fx.sobe(me, c, 10, 0.7, 1.4)));
+      for (let i = 0; i < 24; i++) fx.em(i * 0.006, () => { const a = i * 0.7, m = this.mao("L"), r = 0.95 - i * 0.032; V.spark({ pos: v(m.x + cos(a) * r, m.y + sin(a * 1.6) * 0.3, m.z + sin(a) * r), vel: v(-cos(a) * 3, 0, -sin(a) * 3), color: "#ffffff", color2: i % 2 ? c : "#7ae0ff", life: 0.24, size: 5, drag: 1 }); });
+      fx.em(0.16, () => (V.ring(me, 1.5, 0.4, c, 0.2), V.ring(me, 2.1, 0.55, "#7ae0ff", 0.4, 0.5), V.light(this.mao("L"), c, 5, 0.35, 7), fx.sobe(me, c, 10, 0.7, 1.4)));
     },
     familiar: ({ me, c, p }) => {
       const { fx, V } = this;
@@ -785,6 +786,12 @@ export class GolpesHeroi {
     if (id === "vela" && chance(3)) V.spark({ pos: v(me.x - 0.42, 1.62 + rnd() * 0.05, me.z), vel: v(sorte(0.1), 0.5, 0), color: "#fff6c0", color2: "#ffa040", life: 0.5, size: 4.4, drag: 1 });
     if (id === "clamor" && chance(12)) fx.sobe(me, "#a8ffc0", 1, 0.6, 1.6);
     if (id === "anjo" && chance(5)) { const s = rnd() < 0.5 ? 1 : -1; V.spark({ pos: v(me.x + s * (0.4 + rnd() * 0.35), 1.7 + rnd() * 0.4, me.z - 0.2), vel: v(0, -0.5, 0), color: "#ffffff", color2: "#ffe9a0", life: 1, size: 4, drag: 1 }); }
+    // Peso do Ar: tudo cai, dentro do alcance de verdade (3 quadrados), e a beira fica riscada no chão
+    if (id === "peso-ar") {
+      for (let i = 0; i < 2; i++) if (chance(34)) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 3.4; V.spark({ pos: v(me.x + cos(a) * r, 1.6 + rnd() * 0.9, me.z + sin(a) * r), vel: v(0, -4.2, 0), color: "#ffffff", color2: "#8aa8ff", life: 0.42, size: 5, drag: 0.1 }); }
+      for (let i = 0; i < 2; i++) if (chance(40)) { const a = rnd() * 6.28; V.spark({ pos: v(me.x + cos(a) * 3.5, 0.1, me.z + sin(a) * 3.5), vel: v(-sin(a) * 0.8, 0, cos(a) * 0.8), color: "#e8eeff", color2: "#6a88ff", life: 0.7, size: 5.5, drag: 0.4 }); }
+      if (chance(1.6)) V.ring(v(me.x, 0, me.z), 3.5, 0.7, "#8aa8ff", 0.12, 0.55);
+    }
     if (id === "expiacao" && chance(10)) fx.sobe(me, "#ff9a6a", 1, 0.5, 1.7);
     if (id === "teimosia" && chance(18)) fx.sobe(me, "#ff7a2a", 1, 0.5, 1.8, { size: 3.6 });
     if (id === "voto" && chance(9)) fx.sobe(me, "#ffd86a", 1, 0.6, 1.6);

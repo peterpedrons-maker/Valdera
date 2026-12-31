@@ -3,6 +3,7 @@ import { Character } from "../src/sim/character";
 import { cacado, honraPor, patenteDe, quedaDe, repDe, repPor, type Lado } from "../src/sim/faccoes";
 import { fighter } from "../src/sim/prova";
 import { GUERRA, REGRA_MAPA, hostil, regraAqui } from "../src/sim/pvp";
+import { PEDRAS } from "../src/sim/data/pedras";
 import { VOLTA } from "../src/sim/data/lugares";
 import { CHEGADAS, mapaDe, type Mapa } from "../src/sim/data/passagens";
 import { PAPEL_DE } from "../src/sim/social/regras";
@@ -31,6 +32,7 @@ const vulto = (a: ReturnType<typeof nasce>, b: ReturnType<typeof nasce>) => a.W.
 
 ok("lugares: cidades, vilarejos e bocas de passagem em paz; vale e estrada seguros; masmorra segura", () => {
   for (const m of Object.keys(VOLTA) as Mapa[]) assert.equal(regraAqui(...VOLTA[m]), "seguro", m);
+  for (const [q, x, z] of chao.gente) if (!["vale", "estrada"].includes(mapaDe(z)) && PEDRAS.some((p) => p.mapa === mapaDe(z) && Math.hypot(p.volta[0] - x, p.volta[1] - z) < 75)) assert.equal(regraAqui(x, z), "seguro", `${q} fora da paz em ${x},${z}`);
   for (const c of CHEGADAS) assert.equal(regraAqui(...c), "seguro", c.join());
   assert.equal(REGRA_MAPA.vale, "seguro"), assert.equal(REGRA_MAPA.estrada, "seguro"), assert.equal(TERRAS.length, 10), assert.equal(regraAqui(2170, -100), "seguro"), assert.equal(regraAqui(...F), "disputado"), assert.equal(regraAqui(...aberto), "aberto");
 });

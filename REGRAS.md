@@ -1107,7 +1107,7 @@ pra caçar vários de uma vez, e contra um alvo só os golpes principais batem m
 | Bárbaro | **Pisão**: 125% em 5 × 5 | Grito Feroz (nível 10) |
 | Ladino | **Dança das Lâminas**: 145% em 5 × 5, +25% por brecha que o alvo já tinha (gasta todas; 2,25 vezes com 5), e abre 1 nova em cada | **Pó de Vidro**: 3 brechas e lentidão de 2 → 4 s |
 | Caçador | **Tiro em Leque**: 155% em leque de 3 | **Rede de Cipó**: presos por 1,5 → 3 s |
-| Mago | Nova Gélida (nível 1) | **Peso do Ar**: lentos por 3,5 → 7 s |
+| Mago | Nova Gélida (nível 1) | **Peso do Ar**: por 3,5 → 7 s, quem estiver ou chegar a até 3 quadrados do Mago anda e bate 40% mais devagar |
 | Clérigo | **Badalada**: 135% em 5 × 5 | **Quietude**: sem golpe especial por 3 → 6 s |
 | Bardo | **Todo Mundo Junto**: 140% em 5 × 5 | **Olho Pesado**: dormem por 1,5 → 2,8 s |
 
@@ -1117,7 +1117,7 @@ Chefe sofre a metade do tempo de prisão, silêncio e sono. Sete lobos do mesmo 
 
 **Recomprar.** Quem compra coisas tem a aba **Recomprar**: as últimas 12 coisas que a pessoa vendeu (`RECOMPRA`, em `src/sim/acoes.ts`), pelo mesmo preço que recebeu, em qualquer comerciante e mesmo depois de sair do jogo. Vendeu mais de 12, a mais velha some.
 
-**Morreu no chefe (ou no bicho comum)?** Ele guarda a vida em que está por 5 minutos (`LEMBRA`, em `src/sim/tiles.ts`), junto com o dano que cada um já deu, que vale pro saque. Dá tempo de voltar correndo, e também de outro chegar antes. Passou disso, ele se cura aos poucos. Recomeça na hora se foi levado a mais de 12 quadrados de casa, se quem lutava fugiu vivo, e na cópia de um grupo só (masmorra de portal).
+**Morreu no chefe (ou no bicho comum)?** Ele guarda a vida em que está, junto com o dano que cada um já deu, que vale pro saque: **25 minutos** no chefe de masmorra do mapa (`LEMBRA_CHEFE`, em `src/sim/tiles.ts`: dá pra voltar da cidade e descer os três andares), 5 minutos nos outros (`LEMBRA`). Um recado na conversa diz por quanto tempo. Nesse prazo, voltar e recuar vivo não faz ele esquecer: ele só se cura até a vida que tinha quando derrubou o último. Passou disso, se cura aos poucos. Recomeça na hora se quem lutava fugiu vivo sem ninguém ter caído, se um bicho de campo foi levado a mais de 12 quadrados de casa, e na cópia de um grupo só (masmorra de portal).
 
 Chefe de mapa aberto e de masmorra comum é pra cair **sozinho**, em uns 2 minutos (0,7 da régua, `vidaDeChefe`). Ficam duros, com 1,3 a 1,6, só os de desafio e estes (`DUROS`): Honório, Brites, Olegário, Leocádia, Tomás, Esteio,
 Dona Cinza, A Sede e Khaled: de 4 a 5 minutos sozinho.

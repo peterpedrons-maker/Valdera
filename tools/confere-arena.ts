@@ -285,6 +285,11 @@ ok("toda classe limpa bando cedo: ataque em área no 4 e enfraquecimento em áre
     else for (const q of m) { const tem = ({ "abrir-guarda": q.markT, "peso-lei": q.dullT, "rede-cipo": q.rootT, "peso-ar": q.slowT, "po-vidro": q.slowT && q.brecha, quietude: q.muteT, "olho-pesado": q.stun } as Record<string, number | undefined>)[s.id] ?? 0; assert.equal(tem > 0, pego.includes(q), `${s.id} em ${pego.includes(q) ? "perto" : "longe"}: ${tem}`); }
   }
 });
+ok("Peso do Ar: vai junto com o Mago enquanto dura, pega quem chega depois, não acorda quem está quieto, e passa", () => {
+  const { A, l: [a] } = monta("mina-1", 20, ["mago"]), W = a.W, [q, r] = A.mobs.filter((m) => !m.sim.tpl.boss); a.ch.d.mp = 9999, a.ch.d.skills["peso-ar"] = 1, W.cds = {}, W.gcd = 0, W.follow = false, a.ch.d.hp = a.ch.stats.hpMax = 1e7; for (const m of [...A.mobs]) if (m !== q && m !== r) A.mobs.splice(A.mobs.indexOf(m), 1);
+  const poe = (m: Mob, d: number, bravo: boolean) => { A.occ.delete(key(m.x, m.z)); (m.x = m.fx = W.me.x + d), (m.z = m.fz = W.me.z), (m.t = 1), (m.path = []), (m.angry = bravo), (m.stun = 0.4), (m.dono = bravo ? W : null); }; poe(q, 9, true), poe(r, 9, false); W.cast("peso-ar"); assert.ok(W.buff("peso-ar")); assert.ok(!(q.slowT > 0) && !(r.slowT > 0), "longe não pega");
+  A.passa(0.3); poe(q, 2, true), poe(r, 3, false); W.passaPeso(1); assert.ok(q.slowT > 0, "quem chega depois fica lento"); assert.ok(!(r.slowT > 0) && !r.angry, "quem está quieto continua quieto"); poe(q, 9, true); q.slowT = 0; W.passaPeso(1); assert.equal(q.slowT, 0, "saiu do alcance, não renova"); for (let i = 0; i < 90; i++) A.passa(0.05); assert.ok(!W.buff("peso-ar"), "acaba na hora"); poe(q, 2, true); q.slowT = 0; W.passaPeso(1); assert.equal(q.slowT, 0);
+});
 ok("em grupo cai mais: 5% sobre a chance que já havia, só com o companheiro por perto", () => {
   const conta = (junto: boolean) => { const { A, l: [a, b] } = monta("mina-1", 20, ["guerreiro", "mago"], junto); let n = 0; const m0 = A.mobs.find((q) => !q.sim.tpl.boss)!; perto(a.W, m0), perto(b.W, m0); const base = m0.sim.tpl; m0.sim.tpl = { ...base, drops: { ...base.drops, equip: 0.5 } }; for (let i = 0; i < 6000; i++) { const m = { ...m0, sim: { ...m0.sim, hp: 0 }, deu: new Map([["j0", 1]]) } as Mob; A.mobs.push(m); a.W.bury(m); const c = A.corpses.pop()!; n += [...c.items, ...(c.partes ? [...c.partes.values()].flatMap((q) => q.items) : [])].filter((it) => tpl(it.tpl).slot).length; } return n; };
   const so = conta(false), dois = conta(true); assert.ok(dois / so > 1.02 && dois / so < 1.08, `${dois} contra ${so}`);
@@ -319,6 +324,12 @@ ok("quem mata o jogador guarda a vida que está; levado pra longe, recomeça", (
     // levado pra longe de casa: recomeça
     const d = arma(false); d.m.home = [d.m.x - 20, d.m.z]; luta(d); roda(d.A, 60); assert.ok(d.m.sim.hp >= d.m.sim.stats.hpMax - 1, `${id} levado pra longe não recomeçou`);
   }
+});
+ok("chefe de masmorra do mapa: guarda a ferida por 25 minutos, longe de casa também, e recuar vivo depois não zera", () => {
+  const { A, l: [a] } = monta("mina-3", 17, ["guerreiro"], false), W = a.W, m = A.mobs.find((q) => q.sim.tpl.boss)!, max = m.sim.stats.hpMax, roda = (s: number) => { for (let i = 0; i < s / DT; i++) A.passa(DT); };
+  perto(W, m), W.anger(m), (m.sim.hp = max * 0.4), ((m.deu ??= new Map()).set("j0", 900)); const casa = m.home; m.home = [casa[0] + 15, casa[1]]; W.events.length = 0; a.ch.d.hp = 1; (W as unknown as { fall(s: string): void }).fall("prova"); m.home = casa; assert.ok(W.events.some((e) => e.k === "conta" && /25 minutos/.test(e.text)), "avisa"); const v = m.sim.hp; W.moveTo(...(FLOORS.find((f) => f.id === "mina-3")!.up as [number, number]));
+  A.time += 1200; roda(5); assert.ok(m.sim.hp <= v + 1, "vinte minutos depois ainda está ferido"); a.ch.revive(), (W.me.dead = false), perto(W, m), W.anger(m); assert.equal(m.lembra, undefined); m.sim.hp = max * 0.3; m.angry = false; (W as unknown as { esquece(m: Mob): void }).esquece(m); (W.me.dead = true), (m.dono = W), roda(60); assert.ok(m.sim.hp > max * 0.39, "recuperou só o que perdeu depois"); assert.ok(m.sim.hp <= max * 0.4 + 1, `recuou e ele voltou a ${(100 * m.sim.hp / max).toFixed(0)}%`); assert.equal(m.deu?.get("j0"), 900, "o dano continua contando");
+  m.angry = false; A.time += 400; roda(40); assert.ok(m.sim.hp >= max - 1, "passou o prazo, se cura");
 });
 ok("todo aviso de chefe dá meio segundo a mais pra reagir, e quem não é chefe não muda", () => {
   let n = 0;

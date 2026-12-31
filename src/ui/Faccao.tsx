@@ -17,7 +17,7 @@ const LL: Lado[] = ["dravok", "lioren"];
 const mil = (n: number) => Math.round(n).toLocaleString("pt-BR");
 // de tempos em tempos pergunta ao servidor como anda a guerra, só com alguma janela dela aberta
 export function useGuerra(game: P["game"]) {
-  useEffect(() => { const ve = () => game.pedeSocial({ t: "faccao.ve" }); ve(); const t = setInterval(ve, 5000); return () => clearInterval(t); }, [game]);
+  useEffect(() => { if (game.semGuerra) return; const ve = () => game.pedeSocial({ t: "faccao.ve" }); ve(); const t = setInterval(ve, 5000); return () => clearInterval(t); }, [game]);
   return game.social.guerra;
 }
 
@@ -28,10 +28,10 @@ export function Faccao({ game, hud }: P) {
 type G = { g: ReturnType<typeof useGuerra> };
 
 function Escolha({ game, hud, g }: P & G) {
-  const [quer, setQuer] = useState<Lado | null>(null), pode = hud.level >= NV_FACCAO;
+  const [quer, setQuer] = useState<Lado | null>(null), pode = hud.level >= NV_FACCAO && !game.semGuerra;
   return (
     <div className="faccao escolha">
-      <p className="abre">{pode ? "O mundo está partido, e cada lado quer juntar os pedaços do seu jeito. Escolha por quem você luta." : `No nível ${NV_FACCAO} você escolhe um lado. Até lá, ninguém pode atacar você fora de duelo.`}</p>
+      <p className="abre">{game.semGuerra ? "As facções chegam assim que o servidor atualizar. É rapidinho." : pode ? "O mundo está partido, e cada lado quer juntar os pedaços do seu jeito. Escolha por quem você luta." : `No nível ${NV_FACCAO} você escolhe um lado. Até lá, ninguém pode atacar você fora de duelo.`}</p>
       <div className="lados">
         {LL.map((l) => { const q = LADOS[l], n = g?.gente[l === "dravok" ? 0 : 1]; return (
           <article key={l} className={`${l}${quer === l ? " on" : ""}`}>
@@ -76,7 +76,7 @@ function Minha({ game, hud, g, lado }: P & G & { lado: Lado }) {
         </section>
         <section className="soldo">
           {g.soldo > 0 ? <><span>O seu soldo chegou: <Coins n={g.soldo} /></span><Btn main onClick={() => game.pedeSocial({ t: "faccao.soldo" })}>Receber</Btn></>
-            : <span>Quem domina mais terras na virada do dia reparte <Coins n={g.cofre} /> do leilão entre quem lutou. Hoje você juntou <b>{mil(g.fiz)}</b> {g.fiz === 1 ? "ponto" : "pontos"}.</span>}
+            : <span>Quem domina mais terras na virada do dia reparte {g.cofre > 0 ? <><b>{mil(g.cofre)} de ouro</b> do leilão</> : "uma parte do que o leilão arrecada"} entre quem lutou. Hoje você juntou <b>{mil(g.fiz)}</b> {g.fiz === 1 ? "ponto" : "pontos"}.</span>}
           {o && o.lado && <small>Ontem {LADOS[o.lado].nome} dominou {o.terras[o.lado === "dravok" ? 0 : 1]} {o.terras[o.lado === "dravok" ? 0 : 1] === 1 ? "terra" : "terras"}{o.pagou ? ` e repartiu ${mil(o.pagou)} de ouro entre ${o.gente === 1 ? "1 pessoa" : `${o.gente} pessoas`}` : ""}.</small>}
         </section>
         <ul className="terras">

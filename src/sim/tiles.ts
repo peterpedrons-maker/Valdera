@@ -88,6 +88,7 @@ export interface Mob extends Walker {
   quem?: string; // no jogo de quem vê: o id desse jogador
   sim: MonsterSim;
   volta?: boolean; // foi levado longe demais: desistiu e está voltando pra casa
+  ferida?: { ate: number; hp: number }; // com que vida ficou quando derrubou alguém, e até quando ela vale: fugir depois disso não faz ele esquecer
   lembra?: number; // matou quem lutava com ele: até esta hora do mundo fica com a vida que está, sem se curar
   folga?: number; // chefe de masmorra que voltou pra sala: segundos até esquecer a luta e começar a se curar
   born?: number; // recém-nascido: até esta hora ainda não reparou em ninguém
@@ -296,8 +297,9 @@ export const ATACA = new Set<SkillKind>(["melee", "rush", "bolt", "line", "cone"
 const ESCAPE = new Set<SkillKind>(["back", "blink", "channel"]);
 const EM_AREA = new Set<SkillKind>(["blast", "leap", "ring", "cone", "arc", "line", "plow", "ground", "trap"]), RASPAO = 0.35;
 // matou quem estava lutando: ele guarda a vida que está por este tempo, pra dar pra voltar correndo. Vale pra chefe e pra bicho comum. Passou, se cura aos
-// poucos. Levado pra longe de casa (mais que LONGE_DE_CASA) recomeça na hora, e na cópia de um grupo só (masmorra de portal) também
-const LEMBRA = 300, LONGE_DE_CASA = 12;
+// poucos. Levado pra longe de casa (mais que LONGE_DE_CASA) recomeça na hora, e na cópia de um grupo só (masmorra de portal) também.
+// Chefe de masmorra do mapa lembra por bem mais tempo, e esteja onde estiver: quem caiu volta da cidade, desce três andares e abre caminho de novo
+const LEMBRA = 300, LEMBRA_CHEFE = 1500, LONGE_DE_CASA = 12;
 const VIEW = 26; // monstros mais longe que isso dormem
 const NINGUEM: TileWorld[] = [], NENHUM: Mob[] = [];
 
@@ -370,7 +372,14 @@ export class Arena {
     this.esquece(W);
     this.mecs = this.mecs.filter((q) => q.W !== W);
   }
-  guarda(m: Mob, hora: number) { if (!this.isolada && m.zone >= 0 && cheb(m.x, m.z, ...m.home) <= LONGE_DE_CASA) m.lembra = hora + LEMBRA; }
+  guarda(m: Mob, hora: number) {
+    if (this.isolada || m.zone < 0) return;
+    const chefe = !!m.sim.tpl.boss && m.home[0] >= 1000;
+    if (!chefe && cheb(m.x, m.z, ...m.home) > LONGE_DE_CASA) return;
+    (m.lembra = hora + (chefe ? LEMBRA_CHEFE : LEMBRA)), (m.ferida = { ate: m.lembra, hp: m.sim.hp });
+  }
+  // minutos que o chefe que acabou de derrubar esta pessoa ainda fica ferido
+  feridos(l: Mob[]) { return l.filter((m) => m.sim.tpl.boss && m.lembra !== undefined && m.sim.hp < m.sim.stats.hpMax * 0.98); }
   esquece(W: TileWorld, morreu = false) {
     for (const m of this.mobs) {
       m.odio?.delete(W.eu);
@@ -575,6 +584,12 @@ export class TileWorld {
   private pulsoT = 0; // giro, rajada e brasa: o próximo golpe
   private passos4 = 0; // Compasso: golpes contados
   private leech = 0;
+  private pesoT = 0;
+  passaPeso(dt: number) {
+    if (!this.buff("peso-ar") || (this.pesoT -= dt) > 0) return;
+    this.pesoT = 0.25;
+    for (const o of this.alvos) if ((o.angry || o.gente) && o.sim.state !== "dead" && !o.under && cheb(o.x, o.z, this.me.x, this.me.z) <= SKILL["peso-ar"].range!) o.slowT = Math.max(o.slowT, 0.9);
+  }
   private leechT = 0;
   private turno = 0; // golpes automáticos desde o último dobro
   pendingHit: ({ mob: Mob; t: number; power: number } & HitOpts)[] = [];
@@ -1354,6 +1369,7 @@ export class TileWorld {
         this.anger(m);
       }
       if (id === "abrir-guarda") this.firma(s.dur!, 0.25);
+      if (id === "peso-ar") (this.buffs = this.buffs.filter((b) => b.id !== id)), this.buffs.push({ id, name: s.name, t: v, max: v, v: 0 }); // e o ar continua pesado em volta de quem usou
       for (let i = -s.range!; i <= s.range!; i++) for (let j = -s.range!; j <= s.range!; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
     } else if (s.kind === "ring") {
       const R = s.range ?? 1;
@@ -1970,10 +1986,12 @@ export class TileWorld {
   private esquece(m: Mob) {
     const p = m.sim;
     zeraMec(this, m);
+    if (this.lembrado(m)) return; // já derrubou alguém nesta luta: a conta de cada um e a fase continuam
     if (p.phase) (p.phase = 0), (m.called = false), (m.warT = 0), (m.next = undefined);
     m.deu = undefined;
     p.rage = false;
   }
+  private lembrado(m: Mob) { return !!m.ferida && this.time < m.ferida.ate; }
   drop(m: Mob) {
     if (this.target === m) this.target = null;
     for (const o of this.outros) if (o.target === m) o.target = null;
@@ -2366,8 +2384,10 @@ export class TileWorld {
     this.zoneFx = [];
     this.pendingHit = [];
     this.calm();
+    const brigavam = this.mobs.filter((q) => q.angry && q.sim.tpl.boss && (q.dono === this || !this.A.varios));
     if (this.A.varios) this.A.esquece(this, true);
     else for (const q of this.mobs) if (q.angry) (q.angry = false), this.A.guarda(q, this.time);
+    for (const q of this.A.feridos(brigavam)) this.events.push({ k: "conta", text: `${q.sim.tpl.name} continua com a vida que ficou por ${Math.round((q.lembra! - this.time) / 60)} minutos. Dá tempo de voltar.` });
     (this.pvpT = 0), (this.algoz = null), limpa(this.A.vulto(this));
     this.events.push({ k: "die", by, loss: quem ? 0 : this.ch.die(), ...(quem && { gente: true, itens: levou }) }); // pra jogador não se perde experiência
     if (quem?.ch.passive("sangue-quente") && !quem.me.dead) quem.heal(skillVal(SKILL["sangue-quente"], quem.ch.trainLv("sangue-quente")) / 100);
@@ -2776,6 +2796,8 @@ export class TileWorld {
     if (this.isca && ((this.isca.t -= dt) <= 0 || q !== this.isca.m || cheb(q.x, q.z, m.x, m.z) <= 2)) this.isca = null;
     this.stillT = m.t >= 1 && !m.dir[0] && !m.dir[1] ? this.stillT + dt : 0;
     const d = q ? cheb(q.x, q.z, m.x, m.z) : 99;
+    // Peso do Ar: quem chega perto enquanto ele dura também fica lento. Não chama quem está quieto
+    this.passaPeso(dt);
     // giro, rajada e brasa: continuam batendo enquanto duram
     const giro = this.buff("redemoinho"), raj = this.buff("rajada"), brasa = this.buff("brasa"), cont = giro ?? raj ?? brasa;
     if (cont && (this.pulsoT -= dt) <= 0) {
@@ -2984,10 +3006,15 @@ export class TileWorld {
     if (m.called && s.hp >= s.stats.hpMax) m.called = false;
     // passeia pelo território (volta pra casa se saiu de longe; cura aos poucos)
     if (m.lembra !== undefined) {
-      if ((this.A.varios ? this.A.time : this.time) >= m.lembra) (m.lembra = undefined), this.esquece(m);
+      if (this.time >= m.lembra) (m.lembra = m.ferida = undefined), this.esquece(m);
     } else if ((m.folga ?? 0) > 0) {
       if ((m.folga! -= dt) <= 0) this.esquece(m);
-    } else s.hp = Math.min(s.stats.hpMax, s.hp + s.stats.hpMax * (m.volta ? 0.2 : 0.05) * dt);
+    } else {
+      // quem fugiu vivo não ganha nada com isso: ele se cura, mas só até a vida que tinha quando derrubou o último
+      const teto = this.lembrado(m) ? Math.max(s.hp, m.ferida!.hp) : s.stats.hpMax;
+      if (!this.lembrado(m)) m.ferida = undefined;
+      s.hp = Math.min(teto, s.hp + s.stats.hpMax * (m.volta ? 0.2 : 0.05) * dt);
+    }
     m.t = 1;
     this.setState(m, "idle");
     if (T?.still) return void (m.volta = false);

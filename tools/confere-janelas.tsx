@@ -16,6 +16,9 @@ import { rostoDe } from "../src/ui/kit";
 import { Quests } from "../src/ui/Windows";
 import { Skills } from "../src/ui/Skills";
 import { Conquistas } from "../src/ui/Conquistas";
+import { Faccao } from "../src/ui/Faccao";
+import { Guerra } from "../src/sim/social/guerra";
+import { REPUTACAO } from "../src/sim/faccoes";
 import { Desmanche } from "../src/ui/Desmanche";
 import { ItemInfo } from "../src/ui/Windows";
 import { EQUIP_TPLS } from "../src/sim/data/items";
@@ -56,6 +59,9 @@ for (const cls of CLS) {
     }
   }
   for (const lv of [1, 4, 5, 20, 50]) { const c = new Character(fighter(cls, lv, false)); assert.ok(renderToStaticMarkup(<Skills game={{ ch: c } as never} hud={{ level: lv, sp: c.d.sp, choose: false, bar: [] } as never} start={() => () => {}} place={() => {}} />).length > 500), n++; }
+  // facção: antes do nível, escolhendo, e dos dois lados com cada reputação, com e sem notícia da guerra
+  { const G = new Guerra(); G.dono = { morro: "lioren", passo: "dravok" }, G.pontos = { morro: [3, 9] }, G.gente = [2, 1]; G.ontem = { lado: "dravok", terras: [1, 1], pagou: 900, gente: 1 }; G.soldo.set("eu", 50);
+    for (const lado of [null, "dravok", "lioren"] as const) for (const level of [9, 16, 50]) for (const rep of [0, -30, -100, -250, -500]) for (const guerra of [null, G.vista("eu", 1e12, 4000), G.vista("x", 1e12, 0)]) { const g = { social: { guerra }, pedeSocial() {} } as never, h = { level, faccao: { lado, honra: level * 200, rep, chama: true, prot: 0, briga: 0 } } as never, t = renderToStaticMarkup(<Faccao game={g} hud={h} />); assert.ok(!/undefined|NaN/.test(t)), n++; assert.equal(t.includes("Lutar por Dravok"), !lado && level >= 16); if (lado) assert.ok(t.includes(REPUTACAO[[0, -30, -100, -250, -500].indexOf(rep)].nome)); } }
   // conquistas e desmanche: ficha nova, no meio e cheia; e a ficha de item com os encaixes
   for (const parte of [0, 0.5, 1]) { const c = new Character(fighter(cls, 40, false)); c.d.cont = Object.fromEntries(CONQUISTAS.map((q) => [q.id, Math.floor(q.meta * parte)])); if (parte === 1) c.d.titulo = "lobos"; const g = { ch: c, sellPrice: () => 1 } as never, h = { name: "Prova", level: 40, talk: null, social: {} } as never, t = renderToStaticMarkup(<Conquistas game={g} hud={h} />); assert.ok(t.includes("Títulos") && !/undefined|NaN/.test(t), t.match(/.{60}(undefined|NaN).{20}/)?.[0] ?? t.slice(0, 300)), n++; if (parte === 1) assert.ok(t.includes("Pele de Lobo") && t.includes("Pegar prêmio"));
     const r = new Rng(4), pecas = EQUIP_TPLS.filter((q) => q.level <= 40).slice(0, 30).map((q, i) => ({ ...makeEquip(q.id, q.slot!, q.level, r, "p" + i), ...(i % 3 ? {} : { por: "Zoio", sockets: 2 }) })); c.d.inv = pecas.map((item, i) => ({ item, x: i % 6, y: Math.floor(i / 6) })); assert.ok(renderToStaticMarkup(<Desmanche game={g} hud={h} />).includes("Até raros")), n++;

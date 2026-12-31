@@ -10,7 +10,7 @@ TypeScript. Tudo é feito por código: modelos, texturas e animações. A músic
 - `npm install`, depois `npm run dev` (porta 8085). Conferir tipos: `npx tsc --noEmit -p tsconfig.app.json`.
 - **Publicação**: cada push no `main` publica o jogo pelo GitHub Pages (`.github/workflows/deploy.yml`). O `base` do Vite é relativo.
 - História, nações e economia: `DESIGN-MMO.md` (onde discordar, valem o `REGRAS.md` e o `MUNDO.md`).
-- Gente contra gente (duelo, e o plano das facções e do PK): `PVP.md`.
+- Gente contra gente (duelo, facções, honra, reputação, terras): `PVP.md`. Mexeu nisso: `npm run guerra`.
 
 ## REGRA CRUCIAL: o jogo nunca pode derrubar o navegador nem o Windows
 

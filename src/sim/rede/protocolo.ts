@@ -41,7 +41,7 @@ export type DoJogo =
   | { t: "ping"; n: number };
 
 export type DoServidor =
-  | { t: "oi"; versao: number; ensaio: boolean; convite: boolean; tranco?: boolean } // convite: só cria conta quem tem um
+  | { t: "oi"; versao: number; ensaio: boolean; convite: boolean; tranco?: boolean; faccoes?: boolean } // convite: só cria conta quem tem um
   | { t: "erro"; de: string; texto: string }
   | { t: "conta"; chave: string; login: string; bonecos: Boneco[]; resgate?: string } | { t: "fora"; texto: string }
   | { t: "dentro"; eu: string; rev: number; d: CharacterData; hora: number }

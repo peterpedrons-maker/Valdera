@@ -37,6 +37,7 @@ export class Linha {
   bonecos: Boneco[] = [];
   login = "";
   ensaio = false;
+  faccoes = false; // este servidor já tem a guerra das facções: o site novo pode chegar antes dele
   tranco = false; // este servidor entende o aviso de tela engasgada
   convite = false; // o servidor só deixa criar conta com convite
   resgate: string | null = null; // o código de recuperação que acabou de sair: a tela mostra uma vez e esquece
@@ -71,7 +72,7 @@ export class Linha {
   }
   private chegou(m: DoServidor) {
     if (m.t === "oi") {
-      (this.ensaio = m.ensaio), (this.tranco = !!m.tranco), (this.convite = m.convite);
+      (this.ensaio = m.ensaio), (this.tranco = !!m.tranco), (this.faccoes = !!m.faccoes), (this.convite = m.convite);
       if (this.chave) this.manda({ t: "conta.volta", chave: this.chave });
       else this.muda("ligada");
       clearInterval(this.relogio), (this.relogio = window.setInterval(() => this.manda({ t: "ping", n: Math.round(performance.now()) }), 4000));

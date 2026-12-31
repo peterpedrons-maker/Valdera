@@ -1,3 +1,4 @@
+import { fazOrbe, pecasDoOrbe, type Vivo } from "./orbe";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { SKILL } from "@/sim/data/skills";
@@ -13,6 +14,7 @@ import type { VFX } from "./vfx";
 
 type Kind = "arrow" | "orb" | "ice" | "axe" | "rock";
 interface Shot {
+  vivo?: Vivo; // tem corpo e jeito próprios (orbe.ts)
   fogo?: boolean;
   m: THREE.Object3D;
   from: THREE.Vector3;
@@ -152,10 +154,10 @@ export class Shots {
     return this.glow(color, 0.15 * size);
   }
   fire(kind: Kind, color: string, from: THREE.Vector3, to: () => THREE.Vector3, dur: number, delay = 0, o: { size?: number; arc?: number; hit?: () => void; sai?: string; fogo?: boolean } = {}) {
-    const m = this.make(kind, color, o.size ?? 1);
+    const vivo = o.sai === "orbe" ? fazOrbe() : undefined, m = vivo ?? this.make(kind, color, o.size ?? 1);
     m.visible = false;
     this.scene.add(m);
-    this.list.push({ m, from, to, t: -delay, dur: Math.max(0.05, dur), arc: o.arc ?? 0, color, kind, hit: o.hit, fogo: o.sai === "bola" || o.fogo, sai: o.sai && this.origem ? () => this.origem!(o.sai!) : undefined });
+    this.list.push({ vivo, m, from, to, t: -delay, dur: Math.max(0.05, dur), arc: o.arc ?? 0, color, kind, hit: o.hit, fogo: o.sai === "bola" || o.fogo, sai: o.sai && this.origem ? () => this.origem!(o.sai!) : undefined });
   }
   origem: ((kind: string) => THREE.Vector3) | null = null; // boca da arma ou palma, de quem desenha o personagem
   private hand() {
@@ -192,6 +194,7 @@ export class Shots {
   // esculpe antes da hora o que esta classe finca no chão
   aquece(cls: string) {
     const l: [string, () => THREE.BufferGeometry][] = cls === "barbaro" ? [["totem-brasa", totemGeo], ["totem-guerra", totemGuerraGeo], ["totem-pedra", totemPedraGeo]] : cls === "cacador" ? [["espinhos", trapGeo]] : [];
+    if (cls === "mago") setTimeout(pecasDoOrbe, 1000);
     l.forEach(([k, f], i) => setTimeout(() => void (this.made[k] ??= f()), 1200 + i * 300));
   }
   // `vivo`: o inimigo que ela segue até cair
@@ -244,8 +247,10 @@ export class Shots {
         d.y += Math.cos(k * Math.PI) * Math.PI * s.arc;
         s.m.lookAt(p.clone().add(d));
       } else if (s.kind === "rock") s.m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), s.from.clone().sub(to).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.time * 5)); // o fogo fica pra trás
-      if (s.color) this.cauda(s, p, to, dt);
+      if (s.vivo) s.vivo.vive(dt, k, this.vfx);
+      else if (s.color) this.cauda(s, p, to, dt);
       if (k < 1) continue;
+      s.vivo?.morre(this.vfx);
       this.scene.remove(s.m);
       this.list.splice(this.list.indexOf(s), 1);
       s.hit?.();

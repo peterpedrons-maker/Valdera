@@ -731,6 +731,8 @@ export class Game {
     const o = this.social.quem(id), m = o && this.vultoDe(id);
     return m && (o.nome === this.duelo || this.social.relacao(o) === "inimigo" || (o.rep ?? 0) >= 2 || this.world.target === m) ? m : null;
   }
+  // o servidor ainda é o de antes das facções
+  get semGuerra() { return !!this.linha && !this.linha.l.faccoes; }
   podeAtacar(id: string) { return !!this.vultoDe(id); }
   atacaGente(id: string) { const m = this.vultoDe(id); if (m) this.world.attack(m), this.social.escolhe(null); }
   private abreLista(x: number, y: number, l: (Opcao & { faz: () => void })[]) {
@@ -1676,6 +1678,7 @@ export class Game {
     // lento: poeira azul nos pés · guarda quebrada: lascas claras no corpo
     if ((m.slowT > 0 || m.weakT > 0) && Math.random() < dt * 12) {
       const slow = m.slowT > 0 && (m.weakT <= 0 || Math.random() < 0.5);
+      if (slow) for (let i = 0; i < 2; i++) this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.9, topo * (0.5 + Math.random() * 0.6), m.pos.z + (Math.random() - 0.5) * 0.7), vel: new THREE.Vector3(0, -2.4, 0), color: "#ffffff", color2: "#6aa8ff", life: 0.4, size: 4, drag: 0.3 });
       this.vfx.spark({ pos: new THREE.Vector3(m.pos.x + (Math.random() - 0.5) * 0.8, slow ? 0.12 : 0.8, m.pos.z + (Math.random() - 0.5) * 0.7), vel: new THREE.Vector3(0, slow ? 0.4 : -0.7, 0), color: "#ffffff", color2: slow ? "#6aa8ff" : "#ffb45a", life: 0.6, size: 2.6, drag: 1 });
     }
     // veneno e sangue pingando, marca da caça em cima da cabeça, preso nas correntes
@@ -2577,7 +2580,7 @@ export class Game {
       banner: this.banner.t < BANNER[this.banner.tom ?? ""] ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t, tom: this.banner.tom, regra: this.banner.regra } : null,
       regra: this.prova || this.cave ? null : regraAqui(W.me.x, W.me.z),
       paz: !this.prova && !this.cave && REGRA_MAPA[this.region] !== "seguro",
-      faccao: { lado: d.fac ?? null, honra: Math.round(d.honra ?? 0), rep: Math.round(d.rep ?? 0), chama: !this.prova && d.level >= NV_FACCAO && !d.fac, prot: Math.ceil(W.protT), briga: Math.ceil(W.pvpT) },
+      faccao: { lado: d.fac ?? null, honra: Math.round(d.honra ?? 0), rep: Math.round(d.rep ?? 0), chama: !this.prova && !this.semGuerra && d.level >= NV_FACCAO && !d.fac, prot: Math.ceil(W.protT), briga: Math.ceil(W.pvpT) },
       warn: this.warnT > 0 ? this.warnText : "",
       version: this.version,
       fade: this.fade,

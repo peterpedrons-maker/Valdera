@@ -1,6 +1,6 @@
 # Gente contra gente
 
-Como um jogador luta contra outro. O **duelo** já existe. As **facções** e os **mapas de PK aberto** são plano: o que ainda depende de decisão está no fim.
+Como um jogador luta contra outro. O **duelo**, as **facções** e os **mapas de PvP** estão no jogo.
 As regras de luta moram em `src/sim/pvp.ts`; quem pode bater em quem é decidido num lugar só, a função `hostil`.
 
 ## Como funciona por dentro
@@ -21,52 +21,53 @@ Tudo é decidido no servidor. Facção, guerra de guilda e mapa aberto entram mu
   `npm run arena` mede de novo.
 - Lutar contra gente não treina atributo.
 
-## Facções (plano)
+## Facções
 
-- **Nível 16**, por uma missão em Tresvias. Antes disso ninguém ataca nem é atacado fora de duelo.
-- **Dois lados**, cada um com um nome só, próprio, que não é nome de lugar do mapa. Falta escolher o par; sugestões: **Valkar e Ildren**, **Morvane e
-  Solenar**, **Dravok e Lioren**. Dois e não três: com pouca gente, três lados ficam vazios.
-- **Em cima da cabeça**, de cima pra baixo: facção (com o brasão dela), guilda, nome. Todo mundo vê de que lado cada um é.
-- Cor do nome: aliado em azul, inimigo em vermelho.
-- **Tresvias é neutra:** barracas, troca e amizade valem entre os dois lados.
+Dados em `src/sim/faccoes.ts`, a guerra pelas terras em `src/sim/social/guerra.ts`, a regra de cada lugar em `src/sim/regra-mapa.ts`, a janela em `src/ui/Faccao.tsx` (tecla Y) e a prova em `npm run guerra`.
 
-## O ouro do leilão
-O leilão já guarda tudo que cobra (`Central.cofreLeilao`). Quando houver facções, a que estiver dominando reparte uma parte por dia entre os seus, como recompensa de quem entrou naquele dia. Falta decidir a parte e a hora da virada.
+- **Dravok** (brasa: a coroa partida sobre a bigorna, quer soldar o império) e **Lioren** (mar: a estrela de navegar, não quer coroa nenhuma). Dois e não três: com pouca gente, três lados ficam vazios.
+- **A escolha é no nível 16**, na janela da Facção, que abre sozinha uma vez por dia em hora calma até a pessoa escolher. Sem lado: não é atacado em terra disputada, e também não ganha honra, soldo nem o bônus de experiência.
+- **Em cima da cabeça**, de cima pra baixo: facção (brasão, nome e patente), guilda, nome. Aliado em azul, inimigo em vermelho. Reputação ruim aparece escrita.
+- **Um lado só** por guilda (quem escolhe é o Mestre ou um Oficial; o resto segue) e por grupo. Os dois lados só se misturam nas masmorras de grupo, pela fila. Troca, barraca, amizade e sussurro valem entre os dois.
+- **Trocar de lado**: 30 dias depois de jurar, e a honra volta a zero.
+- **Conversa**: canal da facção, `/f`.
 
 ## Mapas
-A regra de cada mapa mora em `REGRA_MAPA` (`src/sim/pvp.ts`): `seguro`, `disputado` ou `aberto`. A placa de chegada, o escudo do minimapa e o aviso na conversa já leem dali. Hoje todos são `seguro`.
-
 
 | Tipo | Onde | Regra |
 |---|---|---|
-| **Seguro** | Cidades, vilarejos e o Vale do Trigal | Ninguém ataca ninguém. Só duelo |
-| **Disputado** | Os mapas a partir do nível 16 | Inimigo de facção pode ser atacado a qualquer hora |
-| **Aberto** | Mapas de nível alto e a Marca de Cinza | Qualquer um pode ser atacado, menos grupo e guilda |
+| **Seguro** | Vale do Trigal, Estrada Velha e toda masmorra | Ninguém ataca ninguém. Só duelo |
+| **Disputado** | Do Morro dos Ogros a Ferrovale | O outro lado ataca, do nível 16 em diante |
+| **Aberto** | Subida do Passo e Garganta dos Saqueadores | Qualquer um do nível 16 em diante, menos grupo e guilda |
 
-Avisos: o nome do mapa muda de cor na entrada. Quem acaba de chegar, de renascer ou de pousar tem 10 segundos de proteção, que somem se atacar.
+- **Zona de paz**: cidades e vilarejos inteiros (até o último morador, com folga) e as bocas de passagem. O selo do minimapa fica verde.
+- **Quem apanhou devolve por 10 segundos**, mesmo que o outro corra pra cidade. Só ele devolve.
+- **Proteção de chegada**: 10 segundos ao chegar, acordar ou pousar; 4 ao ser levantado. Some se atacar.
+- **Golpe em área** só pega quem é inimigo de fato: o outro lado, o procurado, quem está brigando com você ou quem você mirou. Num mapa aberto, quem só está passando não apanha sem querer; pra atacar há o botão Atacar.
+- **Em briga com gente** (8 segundos desde o último golpe, e no duelo): a cura rende 45% e a poção tem a recarga da masmorra de grupo (30 s de vida, 12 de mana). Senão ninguém cai nunca. Acabou a briga, volta a 1,5 s.
+- **Sair do jogo no meio da briga conta como cair.** Servidor reiniciando, não.
 
 ## Morrer pra outro jogador
 
-- Não tira XP. Quem morre acorda na pedra marcada, como sempre.
-- Quem vence ganha **honra**, e menos a cada vez que derruba a mesma pessoa no mesmo dia. Bater em alguém 8 níveis abaixo não dá honra nenhuma.
-- **Reputação.** Derrubar quem não reagiu tira reputação; ela volta aos poucos, com o tempo jogado e derrubando gente de reputação ruim. Quanto mais
-  negativa, mais se perde ao morrer pra outro jogador, e a partir de Procurado os guardas batem:
+- Não tira experiência. Quem cai acorda na cidade ou no vilarejo, com proteção.
+- **Honra** só contra o outro lado: 20 no mesmo nível, até 30 contra quem é maior. A mesma pessoa vale metade, um quarto e nada no mesmo dia. Quem está 8 níveis abaixo não vale nada. O grupo que estava ali leva metade. Ela dá a patente: Aspirante, Sentinela (100), Vanguarda (350), Estandarte (900), Tenente (2.000), Comandante (4.500), Marechal (9.000).
+- **Reputação** (0 é limpa, mínimo −800): derrubar inimigo que não reagiu, −10; alguém sem ser inimigo que não reagiu, −40; quem está 8 níveis abaixo, −40; insistir na mesma pessoa, mais 15 a cada vez. Derrubar gente de nome sujo, +15. Volta 20 por hora jogada.
 
-| Reputação | Nome | O que cai quando ele morre |
+| Reputação | Nome | O que cai quando morre pra jogador |
 |---|---|---|
-| 0 ou mais | cor normal | nada |
-| Suspeito | laranja | 1 item da mochila |
-| Procurado | vermelho | 2 a 3 da mochila |
-| Carrasco | vermelho escuro | 4 a 6 da mochila, e 1 chance em 4 de cair uma peça vestida |
-| Maldito | preto e vermelho | metade da mochila e 1 peça vestida, com certeza |
+| até −29 | nome limpo | nada |
+| −30 | Suspeito | 1 item da mochila |
+| −100 | Procurado | 2 a 3 da mochila. Perde a zona de paz, e o próprio lado pode caçar |
+| −250 | Carrasco | 4 a 6 da mochila, e 1 chance em 4 de cair uma peça vestida |
+| −500 | Maldito | metade da mochila e uma peça vestida, com certeza |
 
-- O que cai fica no chão, e quem o derrubou tem a prioridade. Item de missão nunca cai.
+- O que cai fica numa sacolinha; quem derrubou (e o grupo) tem a vez, e depois é de quem passar.
 
-## O que falta decidir
+## As terras e o soldo
 
-1. ~~O par de nomes das facções.~~ Escolhido pelo dono: **Dravok** e **Lioren**.
-2. Guilda de uma facção só, e grupo misturado só nas masmorras especiais: proposta feita, sem objeção até agora.
-3. Trocar de lado uma vez a cada 30 dias, perdendo a honra: idem.
+- Cada uma das dez terras disputadas ou abertas soma pontos por lado: 1 por inimigo, 20 por líder, 40 por chefe de campo e 3 por ponto de honra ganho ali. O lado com menos gente ganha até 1,5 vez por ponto.
+- **À meia-noite** (relógio do servidor) cada terra fica com quem juntou mais nela. Quem tem mais terras reparte **25% do cofre do leilão** entre os seus que lutaram naquele dia, em partes iguais, até 150 de ouro vezes o nível de cada um. O soldo espera na janela.
+- **Experiência**: 5% a mais em terra de guerra pra quem tem lado, 10% se a terra é do lado dele.
 
 ## O que vale contra jogador
 
