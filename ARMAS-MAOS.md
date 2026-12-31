@@ -39,3 +39,28 @@ Cada peça tem 3 ou 4 atributos fixos, além dos bônus sorteados pela raridade.
 - Cura e reforço são o mesmo atributo no jogo (`buffPow`): o Clérigo e o Paladino leem como cura, o Bardo como reforço.
 - Habilidade usa o ataque da arma. Os números saem das medições de luta.
 - Desde o nível 1 (dono, 31/12/2026: "precisa ser desde o nível mais baixo"): toda arma e todo acessório da lista existem na primeira faixa (nível 1) e em todas as outras, na primeira loja de Tresvias, no saque dos primeiros monstros e na fabricação. O personagem novo segue com a arma inicial de hoje e pode trocar já na primeira loja.
+
+## Segunda leva (ideia, esperando o ok do dono)
+
+Pedido do dono, 31/12/2026: "duas opções de 2handed para cada classe igual ao guerreiro, e além disso uma opção com one hand/off hand ou até mesmo dual wielding (espada/espada)"; e "mais itens de
+offhands, por exemplo mago: tomo ou alguma outra coisa". Resultado: toda classe com **duas armas de duas mãos** e **duas escolhas de mão esquerda**.
+
+| Classe | Duas mãos | Uma mão | Mão esquerda |
+|---|---|---|---|
+| Guerreiro | Montante, Daikatana | Espada Longa | Broquel ou **segunda Espada Longa** |
+| Paladino | Martelo de Guerra, **Alabarda** | Espada, Maça | Escudo ou **Lanterna Sagrada** |
+| Caçador | Arco, Besta | Besta de Mão | Aljava ou **segunda Besta de Mão** |
+| Bárbaro | Machado, Machados Gêmeos | Machado de Mão | Machadinha ou **segundo Machado de Mão** |
+| Mago | Cajado, **Foice Arcana** | Varinha | Orbe ou **Tomo** |
+| Clérigo | Báculo, **Estandarte** | Sineta | Livro ou **Relicário** |
+| Bardo | Alaúde, Flauta | Trompa | Tamboril ou **Livro de Canções** |
+| Ladino | Adagas, Garras | Espada Curta | Adaga de Aparar ou **segunda Espada Curta** |
+
+- Alabarda: ataque alto, precisão, regeneração de mana. Mais rápida que o Martelo.
+- Foice Arcana: ataque mágico médio, crítico e dano crítico, rápida. O Cajado continua o de dano de habilidade e mana.
+- Estandarte: força de cura e reforço alta, velocidade de andar, pouco ataque.
+- Lanterna Sagrada: força de cura e regeneração de mana, sem defesa: Paladino que cura em vez de segurar.
+- Tomo: dano de habilidade e mana. O Orbe continua crítico e regeneração.
+- Relicário: a maior força de cura da mão esquerda, sem resistência mágica.
+- Livro de Canções: força de reforço e mana. O Tamboril continua velocidade e andar.
+- Segunda arma igual: soma metade do ataque dela e os bônus sorteados inteiros, e o golpe automático alterna as mãos. Sem defesa nem bloqueio. Reforço e encaixe próprios.
