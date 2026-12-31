@@ -209,7 +209,7 @@ export class Shots {
   line(id: string, tiles: THREE.Vector3[], pace: number) {
     if (!tiles.length) return;
     const s = SKILL[id], end = tiles[tiles.length - 1].clone().setY(0.85), from = this.hand().setY(0.85);
-    this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: id === "orbe" ? 3 : 2.4, sai: id });
+    this.fire(id === "orbe" ? "orb" : "arrow", s.color, from, () => end, Math.max(0.12, pace * tiles.length), 0.16, { size: id === "orbe" ? 3.8 : 2.4, sai: id });
   }
   // o rastro diz do que é feito o tiro: fogo deixa língua e fumaça, gelo deixa névoa fria, o resto deixa um véu de luz e riscos
   private cauda(s: Shot, p: THREE.Vector3, to: THREE.Vector3, dt: number) {

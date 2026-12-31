@@ -162,6 +162,9 @@ export interface Mob extends Walker {
   under?: boolean; // debaixo da terra: não leva golpe
   sneak?: boolean; // o próximo golpe sai do escondido
   flee?: number;
+  fugaDe?: [number, number]; // de onde a ladra saiu correndo
+  recuoT?: number; // antes desta hora ele não recua pra dar o bote
+  fugiuT?: number; // antes desta hora ela não corre de novo
   stole?: number;
   guardT?: number;
   trailT?: number;
@@ -298,13 +301,14 @@ const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
 const LEASH = 15;
-// Bicho bravo segue até 26 quadrados da casa, e ninguém desiste antes disso: juntar bando pode, mas sai caro. Ele corre mais que o passo de sempre (`CORRE`, sempre um
-// pouco menos que uma pessoa a pé), e com `BANDO` em cima de alguém todos batem mais depressa
-const CORRE = 1.1, CORRE_MAX = 3.8, BANDO = 4, AFOITO = 0.72;
+// Bicho bravo segue até 26 quadrados da casa, e ninguém desiste antes disso: juntar bando pode, mas sai caro. Persegue um pouco mais devagar que o passo dele (`CORRE`, sempre bem
+// menos que uma pessoa a pé), e com `BANDO` em cima de alguém todos batem mais depressa
+const CORRE = 0.9, CORRE_MAX = 3.8, BANDO = 4, AFOITO = 0.82;
+const RECUA_ATIRADOR = 6; // segundos entre um recuo e outro de quem atira
 export const JUNTOS = 8; // deste nível em diante, todo bicho chama o próprio bando
 // ARRANCADA: ficou esse tanto de segundos atrás de alguém sem alcançar? Dispara, mais depressa que uma pessoa a pé, até morder (ou perder o fôlego).
 // Sem isso, quem bate de longe e recua matava bicho de qualquer nível sem levar um arranhão. Lentidão, raiz e atordoamento continuam segurando.
-export const ARRANCA = { espera: 6, acima: 3, vel: 5.2, dura: 3, bote: 0.25, passo: 2.5, pesado: 2 };
+export const ARRANCA = { espera: 6, acima: 3, vel: 5.2, dura: 3, bote: 0.35, passo: 2.2, pesado: 1.8 };
 // ódio: quem segura irrita bem mais; cura irrita metade; e o monstro só troca de alvo se o outro passar com folga
 export const DOI_EM_GRUPO = 1.07; // masmorra de grupo: o bicho bate mais, pela Postura Defensiva do tanque e pela Luz Viva do Clérigo (medido em npm run triade)
 export const ODIO_TANQUE = 5, ODIO_CURA = 0.5, ODIO_TROCA = 1.2;
@@ -1004,6 +1008,12 @@ export class TileWorld {
   }
   // ---------------------------------------------------------------- mira livre (REGRAS.md, "Mira livre")
   // onde a habilidade cairia se fosse solta em (x, z): o lugar preso ao alcance e à vista, e o inimigo que ela pegaria numa corrida
+  // golpe em linha reta tem três quadrados de largura: a fileira do meio e uma de cada lado. Devolve as de lado, com o passo da linha em que cada uma está
+  private lados(tiles: [number, number][], dx: number, dz: number): [number, number, number][] {
+    const [a, b] = Math.abs(dx) >= Math.abs(dz) ? [0, 1] : [1, 0], vistos = new Set(tiles.map(([x, z]) => key(x, z))), l: [number, number, number][] = [];
+    tiles.forEach(([x, z], i) => { for (const k of [-1, 1]) { const p = x + a * k, q = z + b * k; if (vistos.has(key(p, q)) || (p === this.me.x && q === this.me.z) || this.map.blocked(p, q) || !this.sees(this.me.x, this.me.z, p, q)) continue; vistos.add(key(p, q)), l.push([p, q, i]); } });
+    return l;
+  }
   mira(id: string, x: number, z: number): Mira | null {
     const s = SKILL[id], me = this.me, tipo = s && tipoMira(s);
     if (!tipo) return null;
@@ -1338,6 +1348,7 @@ export class TileWorld {
       // reta até o alvo, em qualquer ângulo: nas oito direções certinhas, quem estava um pouco de lado nunca era pego
       const a = Math.round(me.facing / (Math.PI / 4)) * (Math.PI / 4), mira = !!t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= VIEW, L = mira ? cheb(me.x, me.z, t!.x, t!.z) || 1 : 1, dx = mira ? (t!.x - me.x) / L : Math.round(Math.sin(a)), dz = mira ? (t!.z - me.z) / L : Math.round(Math.cos(a));
       for (let i = 1; i <= s.range!; i++) { const x = me.x + Math.round(dx * i), z = me.z + Math.round(dz * i); if (this.map.blocked(x, z)) break; tiles.push([x, z]); }
+      const lados = this.lados(tiles, dx, dz), pegos = new Set<Mob>();
       // Sol a Pino: o raio sai pra todos os lados
       const pino = id === "raio-sol" ? this.buff("sol-a-pino") : undefined;
       if (pino) {
@@ -1346,9 +1357,10 @@ export class TileWorld {
         this.events.push({ k: "pulso", id: "sol-a-pino", x: me.x, z: me.z, r: 4 });
       }
       if ((s.pace ?? 0) >= 0.1) this.esferas.push({ tiles, i: 0, t: 0.18, pace: s.pace!, power: pw, o: { skill: true, act }, vistos: new Set() });
-      else tiles.forEach(([x, z], i) => {
+      else [...tiles.map(([x, z], i): [number, number, number] => [x, z, i]), ...lados].forEach(([x, z, i]) => {
         const m = this.mobAt(x, z);
-        if (!m || (pino && cheb(m.x, m.z, me.x, me.z) <= 4)) return;
+        if (!m || pegos.has(m) || (pino && cheb(m.x, m.z, me.x, me.z) <= 4)) return;
+        pegos.add(m);
         this.pendingHit.push({ mob: m, t: 0.18 + i * (s.pace ?? 0.05), power: pw, skill: true, act });
         if (s.hits === 2) this.pendingHit.push({ mob: m, t: 0.18 + (tiles.length * 2 - i) * 0.07 + 0.1, power: pw, act }); // e na volta
       });
@@ -1656,6 +1668,8 @@ export class TileWorld {
     }
     // alvo fora das oito direções certinhas: passou raspando nele, pegou
     if (t && t.sim.state !== "dead" && !load.includes(t) && !hit.includes(t) && tiles.some(([a, b]) => cheb(a, b, t.x, t.z) <= 1)) hit.push(t);
+    // e quem estava de um lado ou do outro do caminho também apanha, sem ser levado junto
+    for (const [a, b] of this.lados(tiles.slice(1), dx, dz)) { const m = this.mobAt(a, b); if (m && !load.includes(m) && !hit.includes(m)) hit.push(m); }
     if (!n && !load.length && !hit.length) return null;
     const dur = 0.05 * n + 0.12;
     // o da ponta primeiro, pra ninguém pisar no quadrado do outro
@@ -2612,7 +2626,7 @@ export class TileWorld {
       if ((b.t -= dt) > 0) continue;
       const [x, z] = b.tiles[b.i] ?? [1e9, 1e9]; b.t += b.pace;
       // toca quem está no quadrado, ou passando rente a ele
-      for (const m of [...this.alvos]) if (m.sim.state !== "dead" && !b.vistos.has(m) && (cheb(m.x, m.z, x, z) === 0 || Math.hypot(m.pos.x - x, m.pos.z - z) < 1.2)) b.vistos.add(m), this.hitMob(m, b.power, { ...b.o, n: b.vistos.size });
+      for (const m of [...this.alvos]) if (m.sim.state !== "dead" && !b.vistos.has(m) && (cheb(m.x, m.z, x, z) === 0 || Math.hypot(m.pos.x - x, m.pos.z - z) < 1.35)) b.vistos.add(m), this.hitMob(m, b.power, { ...b.o, n: b.vistos.size });
       if (++b.i >= b.tiles.length) this.esferas.splice(this.esferas.indexOf(b), 1);
     }
     for (const b of [...this.blasts]) {
@@ -3013,6 +3027,7 @@ export class TileWorld {
     const pace = (m.slowT > 0 ? SLOW : 1) * B.pace(m);
     m.cd -= dt * pace;
     m.slowT -= dt;
+    if (m.away > 0 || (s.tpl.t?.kite && m.angry)) m.away -= dt; // o relógio do recuo anda sempre: contado só entre um passo e outro, meio segundo virava dez passos
     if ((m.arranca ?? 0) > 0) m.arranca! -= dt;
     else if (m.angry && !s.tpl.boss && !s.tpl.phases && !this.A.isolada && !me.dead && (m.longe = (m.longe ?? 0) + dt) >= (acima((m.dono ?? this).ch.d.level, s.level).tira < 1 ? ARRANCA.acima : ARRANCA.espera)) (m.longe = 0), (m.arranca = ARRANCA.dura), (m.repath = 0), (m.away = 0);
     if (m.brecha && (m.brechaT! -= dt) <= 0) m.brecha = 0;
@@ -3057,7 +3072,7 @@ export class TileWorld {
       this.events.push({ k: "bite", id: m.id });
       B.strike(this, m);
       if (m.bote) (m.bote = false), (s.prep = undefined);
-      if (s.tpl.retreat && this.rng.chance(0.2)) m.away = 0.5; // de vez em quando, e pouco: fugindo a cada mordida, quem luta de perto só corria atrás
+      if (s.tpl.retreat && this.time >= (m.recuoT ?? 0) && this.rng.chance(0.2)) (m.away = 0.5), (m.recuoT = this.time + 7); // de vez em quando, e pouco: fugindo a cada mordida, quem luta de perto só corria atrás
       return;
     }
     if (s.state === "strike" && s.t < 0.22) return;
@@ -3132,9 +3147,8 @@ export class TileWorld {
     if (m.t < 1) return void this.setState(m, m.angry ? "chase" : "wander");
 
     if (m.tauntT > 0) m.away = 0;
-    else if (T?.kite && m.angry && dist <= 2 && m.away <= -2.5) m.away = 1.3; // atirador: se você encosta, ele recua
-    else if (T?.kite && m.away <= 0) m.away -= dt;
-    if (m.away > 0 && (m.away -= dt) > 0 && m.angry && m.rootT <= 0) {
+    else if (T?.kite && m.angry && dist <= 2 && m.away <= -RECUA_ATIRADOR) m.away = 1.1; // atirador: se você encosta, ele recua, e depois fica um bom tempo lutando de perto
+    if (m.away > 0 && m.angry && m.rootT <= 0) {
       // morcego: morde e abre distância, dando uma volta
       const dx = Math.sign(m.x - me.x), dz = Math.sign(m.z - me.z), side = m.id % 2 ? 1 : -1;
       const foge = s.tpl.speed * (s.tpl.retreat ? 0.8 : 1);
@@ -3163,7 +3177,7 @@ export class TileWorld {
         m.repath = 0.4;
       }
       const n = m.path.shift();
-      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, (s.tpl.boss || this.A.isolada ? s.tpl.speed * 0.95 : (m.arranca ?? 0) > 0 ? ARRANCA.vel : Math.max(s.tpl.speed < 2.2 ? ARRANCA.pesado : ARRANCA.passo, Math.min(Math.max(s.tpl.speed, CORRE_MAX), s.tpl.speed * CORRE))) * pace)) return void this.setState(m, "chase");
+      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, (s.tpl.boss || this.A.isolada ? s.tpl.speed * 0.95 : (m.arranca ?? 0) > 0 ? ARRANCA.vel : Math.max(s.tpl.speed < 2.2 ? ARRANCA.pesado : ARRANCA.passo, Math.min(CORRE_MAX, s.tpl.speed * CORRE))) * pace)) return void this.setState(m, "chase");
       m.t = 1;
       m.path = [];
       this.setState(m, "recover");

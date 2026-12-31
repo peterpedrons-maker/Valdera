@@ -394,6 +394,20 @@ ok("o que sai pra frente vai no alvo marcado, de perto ou de longe, e o desenho 
     const e = W.events.find((q) => q.k === "spell") as { tiles: [number, number][] } | undefined; assert.ok(e, id + " não saiu"); const quer = Math.atan2(dx, dz), dif = (a: number) => Math.abs(Math.atan2(Math.sin(a - quer), Math.cos(a - quer))), l = ladoDe(id, e.tiles, W.me, null, m);
     assert.ok(dif(W.me.facing) < 0.1, `${id}: o corpo não virou`); assert.ok(l !== null && dif(l) < 0.45, `${id}: desenho torto`); }
 });
+ok("linha reta tem três fileiras: a do meio e uma de cada lado, em qualquer direção", () => {
+  for (const [c, id] of [["guerreiro", "linha"], ["paladino", "lanca-luz"], ["cacador", "perfurante"], ["barbaro", "machado-voa"], ["mago", "orbe"], ["clerigo", "raio-sol"]] as [ClassId, string][]) for (const [dx, dz] of [[1, 0], [1, 1], [2, 1]]) {
+    const ch = new Character(fighter(c, 35, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(3), [], [0, 0], V(), V, () => false, A), L = Math.max(dx, dz), l: [Mob, number][] = []; W.moveTo(200, 200); W.follow = false; W.manso = true;
+    for (let i = 1; i <= 4; i++) for (const k of [-2, -1, 0, 1, 2]) W.place("bandido", 35, Math.round((dx * i) / L), Math.round((dz * i) / L) + k, 1), l.push([A.mobs.at(-1)!, k]);
+    for (const [m] of l) (m.sim.hp = m.sim.stats.hpMax = 1e8), (m.sim.stats.eva = 0), (m.stun = 99);
+    W.moveTo(0, 0); W.target = l[7][0]; ch.d.skills[id] ??= 1; ch.d.mp = ch.impeto ? 100 : 1e4; W.cast(id); for (let i = 0; i < 4 / DT; i++) A.passa(DT);
+    for (const k of [-2, -1, 0, 1, 2]) assert.equal(l.filter(([m, q]) => q === k && m.sim.hp < 1e8).length, Math.abs(k) < 2 ? 4 : 0, `${id} (${dx},${dz}): fileira ${k}`); }
+});
+ok("nenhum bicho comum foge sem parar: indo atrás dele por 20 segundos, a luta não sai do lugar", () => {
+  for (const [id, t] of Object.entries(MONSTERS)) { if (t.boss || t.rare || t.phases || id === "boneco-treino") continue; const lv = t.levels?.[0] ?? 10, ch = new Character(fighter("guerreiro", lv, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(7), [], [0, 0], V(), V, () => false, A); ch.d.gold = 1e6; W.moveTo(0, 0); W.follow = false; W.place(id, lv, 3, 0, 1); const m = A.mobs[0]; if (!m) continue;
+    m.sim.hp = m.sim.stats.hpMax = 1e7; m.angry = true; m.dono = W; const x = m.x, z = m.z; let longe = 0;
+    for (let i = 0; i < 20 / DT && A.mobs.includes(m); i++) { ch.d.hp = ch.stats.hpMax; const d = Math.max(Math.abs(W.me.x - m.x), Math.abs(W.me.z - m.z)); W.me.dir = d > 1 ? [Math.sign(m.x - W.me.x), Math.sign(m.z - W.me.z)] : [0, 0]; A.passa(DT); longe = Math.max(longe, Math.abs(m.x - x), Math.abs(m.z - z)); }
+    assert.ok(A.mobs.includes(m), id + ": sumiu no meio da luta"); assert.ok(longe <= 14, `${id}: arrastou a luta por ${longe} quadrados`); }
+});
 ok("dano contínuo: toda classe tem, até o nível 5, uma área que fere várias vezes; o ciclone gira andando e para com outro ataque", () => {
   const usa: Record<string, string> = { guerreiro: "giro", paladino: "queda-luz", barbaro: "pisao", ladino: "danca-laminas", cacador: "chuva", mago: "bola", clerigo: "badalada", bardo: "todos-juntos" }, minimo: Record<string, number> = { giro: 5, "queda-luz": 5, pisao: 5, "danca-laminas": 4, chuva: 8, badalada: 3, "todos-juntos": 4 };
   for (const c of CLS) { const id = usa[c]; if (c === "mago") continue; // o Mago já tem gelo, geada e tempestade

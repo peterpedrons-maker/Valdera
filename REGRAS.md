@@ -439,7 +439,7 @@ Sobem com o uso, de 1 a 100, no mesmo ritmo do treino de arma.
 |---|---|---|---|---|---|
 | 1 | 5 | **Golpe Triplo** | 3 cortes de 87% → 158% no alvo | 25 | 6 s |
 | 2 | 15 | **Fio da Lâmina** | +8% → +16% de dano por 3 min | — | 10 s |
-| 3 | 20 | **Corte em Linha** | 170% → 310% em 5 quadrados em linha reta | 25 | 8 s |
+| 3 | 20 | **Corte em Linha** | 170% → 310% em 5 quadrados em linha reta, com 3 de largura | 25 | 8 s |
 | 4 | 30 | **Sangria** | 100% → 180%, e sangra mais 150% → 275% em 5 s | 20 | 12 s |
 | 5 | 50 | **Redemoinho de Aço** | Gira por 4 segundos, andando: **65% → 118%** de dano duas vezes por segundo em tudo que estiver em volta. Usar outro ataque interrompe. | 35 | 24 s |
 | 6 | 50 | **Sede de Sangue** | Por 15 segundos, você bate **15% → 30%** mais rápido e 6% do dano que causa vira vida. | 20 | 45 s |
@@ -527,7 +527,7 @@ O dano contra morto-vivo é da classe, nunca da arma.
 | 1 | 5 | **Julgamento** | Coluna de luz a até 5 quadrados: 190% → 345% | 14 | 7 s |
 | 2 | 15 | **Lâmina Acesa** | O golpe automático causa +25% → +50% por 3 min | 30 | 10 s |
 | 3 | 20 | **Aurora** | Leque de 3 quadrados à frente: 160% → 290% | 18 | 8 s |
-| 4 | 30 | **Lança de Luz** | 200% → 365% em 6 quadrados em linha reta | 20 | 11 s |
+| 4 | 30 | **Lança de Luz** | 200% → 365% em 6 quadrados em linha reta, com 3 de largura | 20 | 11 s |
 | 5 | 50 | **Fervor** | Por 15 segundos, você bate **14% → 28%** mais rápido e ganha metade disso em chance de crítico. | 26 | 45 s |
 | 6 | 50 | **Solo em Brasa** | O chão se acende onde você pisa: por 8 segundos, **45% → 82%** de dano por segundo em tudo a até 2 quadrados. Anda com você. | 34 | 22 s |
 | 7 | 70 | **Martelo de Luz** | 200% → 365% em 3 × 3, a até 6 quadrados, e atordoa por 1 s | 26 | 22 s |
@@ -1274,6 +1274,7 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 - **Dano contínuo** (`pulsa`, em `skills.ts`): até o nível 5 toda classe tem uma área que fere várias vezes. Guerreiro, Giro de Aço (o ciclone: 3 segundos girando, dá pra andar, outro ataque interrompe). Paladino, Queda de Luz (a luz queima no chão) e Consagração. Bárbaro, Pisão (o chão treme e atrasa). Ladino, Dança das Lâminas (golpe que gasta as brechas e mais 4 cortes). Caçador, Chuva de Flechas (atrasa quem está dentro). Clérigo, Badalada (três toques). Bardo, Todo Mundo Junto (a batida segue no ritmo). O Redemoinho do Guerreiro, no 50, é o ciclone de 5 × 5.
 - **Força por nível da habilidade** (`cresce`, em `skills.ts`): quanto a habilidade ganha do nível 1 ao 19 dela; sem o campo, 82%. A Chuva de Flechas usa 173%: começa mais fraca (no nível 1 matava uma ratazana sozinha) e chega ao fim com a mesma força de antes.
 - **Mão esquerda na janela do personagem:** só o Paladino usa escudo. Nas outras classes a casa mostra a própria arma, apagada e sem inverter, porque ela ocupa as duas mãos.
+- **Runa diz quanto dá** (`RunaDa`, em `Windows.tsx`): o bônus em verde na loja e na ficha, a tabela por nível da runa e da peça, e em que peças entra. Os números saem de `engraveValue`, nunca escritos à mão.
 - **Toda área no chão que fere** bate duas vezes por segundo, cada uma com metade.
 - **Pra onde sai:** com alvo marcado, tudo que sai pra frente (linha, leque, arco) vai na direção dele, na regra e no desenho (`ladoDe`, em `arremessos.ts`). Sem alvo, pra onde o corpo olha.
 - **Conjuração** (`conj` e `skillConj`): as habilidades fortes de longe pedem um tempo parado, cada uma o seu, e cada ponto nela encurta (35% a menos no nível 19). Andar cancela, sem gastar mana nem recarga. Apanhar não atrasa nem interrompe. A próxima da fila sai em seguida; as instantâneas saem na hora, largando a conjuração. O tempo parado já conta como intervalo entre habilidades.
@@ -1314,10 +1315,12 @@ Até 4 níveis acima de você, nada muda. Dali em diante, a cada nível você ti
 **Bicho comum luta assim** (`ARRANCA` e `JUNTOS`, em `tiles.ts`; tudo cobrado por `npm run bandos`):
 
 - **Vem o bando inteiro:** do nível 8 em diante, mexer com um chama todos os que nasceram com ele. Antes disso, só alcateia.
-- **Não trava atrás de você:** acabou o caminho, procura outro na hora. Persegue a pelo menos 2,5 quadrados por segundo (os pesados, 2) e no máximo 3,8, e a pessoa a pé anda 4,5. Já foi mais rápido (3,5 a 4,2): com a conjuração do Mago, não precisava.
+- **Não trava atrás de você:** acabou o caminho, procura outro na hora. Persegue a pelo menos 2,2 quadrados por segundo (os pesados, 1,8) e no máximo 3,8; o lobo, a raposa e a vespa vêm a 3,2, e a pessoa a pé anda 4,5. Já foi mais rápido, duas vezes.
+- **Não foge sem parar:** pra dar o bote ele recua um passo, uma vez a cada 9 segundos; atirador recua a cada 6 e morcego a cada 7. A ladra (raposa, gaivota, doninha) rouba, corre até 6 quadrados, para e volta a lutar com o ouro no bolso: derrubou, ele volta. Nunca some com o que levou.
+- **Linha reta tem 3 quadrados de largura** (`lados`, em `tiles.ts`): a fileira do meio e uma de cada lado. Vale pro Corte em Linha, Lança de Luz, Flecha Perfurante, Machado Arremessado, Arranque, Orbe Arcano e Raio de Sol.
 - **Você fugiu, ninguém te leva de volta** (`deixa` e `porVontade`, em `tiles.ts`): andou pra longe do alvo marcado, parar não faz correr de volta pra ele. O alvo continua marcado; clicar nele de novo, usar habilidade de ataque ou voltar pra perto retoma a briga.
 - **Disparou, contou:** ataque básico, de perto ou de longe, vai atrás de quem saiu andando. O que ainda erra é a sorte, acerto contra esquiva. Só não alcança quem sumiu pra mais de seis quadrados do alcance dele (habilidade de fuga, passagem). Desviar no pé é pros golpes marcados no chão, que são os fortes. Do lado do jogador é igual: flecha e magia com alvo seguem o alvo.
-- **Arranca:** 6 segundos atrás de alguém sem alcançar (3 se for muito acima do seu nível), dispara mais depressa que uma pessoa e chega mordendo. Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo.
+- **Arranca:** 6 segundos atrás de alguém sem alcançar (3 se for muito acima do seu nível), dispara um pouco mais depressa que uma pessoa e chega mordendo. Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo.
 - **Quatro ou mais em cima** batem mais depressa.
 
 Medido: rodando no meio de seis bichos, a pessoa levava 0,1 barra de vida por minuto; agora leva perto de 2,5 (parada, de 5 a 9). Recuar e atirar continua bom no próprio nível, e contra bando 10 níveis acima não funciona mais.

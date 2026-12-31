@@ -26,7 +26,7 @@ export const SUPORTE: Skill[] = [
   L.l("luz", 90, "maos-limpas", "Mãos Limpas", "Tira todos os males do grupo de uma vez."),
   L.l("luz", 100, "milagre", "Milagre", "Levanta todos os que caíram por perto. A habilidade máxima do caminho."),
   // ---- Juízo: o dano
-  L.p("juizo", 5, { id: "raio-sol", name: "Raio de Sol", kind: "line", mp: 14, cd: 7, power: 1.7, range: 6, pace: 0.02, conj: 0.5, color: "#ffdf70", desc: "Um feixe de sol atravessa 6 quadrados em linha reta: {p} de dano em todos no caminho." }),
+  L.p("juizo", 5, { id: "raio-sol", name: "Raio de Sol", kind: "line", mp: 14, cd: 7, power: 1.7, range: 6, pace: 0.02, conj: 0.5, color: "#ffdf70", desc: "Um feixe de sol atravessa 6 quadrados em linha reta, numa faixa de 3 de largura: {p} de dano em todos no caminho." }),
   L.p("juizo", 15, { id: "zelo", name: "Zelo", kind: "buff", mp: 30, cd: 10, val: [8, 16], valName: "Dano a mais", dur: 180, color: "#ffb84a", desc: "Você causa {v} a mais de dano por 3 minutos." }),
   L.p("juizo", 20, { id: "colunas", name: "Colunas do Juízo", kind: "blast", mp: 24, cd: 13, power: 2.5, range: 6, delay: 0.95, conj: 1, color: "#ffc850", desc: "O chão avisa e, um instante depois, a luz desce em colunas: {p} de dano numa área de 3 × 3." }),
   L.p("juizo", 30, { id: "expiacao", name: "Expiação", kind: "buff", mp: 20, cd: 26, dur: 10, val: [8, 16], valName: "Dano que vira vida", color: "#ffa070", desc: "Por 10 segundos, {v} do dano que você causa volta como vida." }),

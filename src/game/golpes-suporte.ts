@@ -92,11 +92,11 @@ export function cenasSuporte({ fx, V, ponta, mao, abala, objeto, acerta, treme, 
       const n = q.length, boca = alto(p, 1.0).addScaledVector(f, 0.6);
       fx.junta(ponta, c, 0.15, 20, 0.8, 4);
       fx.em(0.18, () => {
-        fx.lanca(boca, f, c, n + 0.9, 0.86, 0.46), fx.lanca(boca, f, "#ffffff", n + 0.6, 0.3, 0.4), V.light(boca, c, 5, 0.4, 9), V.impact(boca, false, c), treme(0.32);
+        fx.lanca(boca, f, c, n + 0.9, 2.3, 0.46), fx.lanca(boca, f, "#ffffff", n + 0.6, 0.6, 0.4), V.light(boca, c, 5, 0.4, 9), V.impact(boca, false, c), treme(0.32);
         // o rastro quente fica no chão
-        q.forEach((t, i) => fx.em(i * 0.02, () => (V.ring(t, 0.62, 0.35, i % 2 ? "#ffffff" : c, 0.08, 0.9), fx.jorro(alto(t, 0.7), c, 6, 3, f), fx.sobe(t, OURO, 5, 0.7, 1.5, { life: 0.8 }))));
+        q.forEach((t, i) => fx.em(i * 0.02, () => (V.ring(t, 1.4, 0.35, i % 2 ? "#ffffff" : c, 0.08, 0.9), fx.jorro(alto(t, 0.7), c, 6, 3, f), fx.sobe(t, OURO, 5, 0.7, 1.5, { life: 0.8 }))));
       });
-      fx.em(0.32, () => fx.lanca(boca, f, "#ffc040", n + 0.7, 0.4, 0.34));
+      fx.em(0.32, () => fx.lanca(boca, f, "#ffc040", n + 0.7, 1, 0.34));
     },
     zelo: ({ me, p, c }) => {
       fx.em(0.6, () => (V.impact(ponta(), true, c), V.light(ponta(), c, 5, 0.7, 8), fx.brasao(me, "@zelo", c, 1, 0.72), V.ring(p, 1.8, 0.5, c, 0.2)));

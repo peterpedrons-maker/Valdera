@@ -251,11 +251,11 @@ export class GolpesHeroi {
     },
     linha: ({ p, q, f, c }) => {
       const { fx, V } = this;
-      fx.em(0.15, () => fx.lua(p.clone().addScaledVector(f, 0.35), Math.atan2(f.x, f.z), c, { r: 1.8, de: -100, ate: 62, tilt: 88, y: 1.0, larg: 0.85, dur: 0.34 }));
-      fx.em(0.18, () => (this.treme(0.45), V.wave(alto(p, 0.6), f, c, 0.7).dur = 0.36));
+      fx.em(0.15, () => fx.lua(p.clone().addScaledVector(f, 0.35), Math.atan2(f.x, f.z), c, { r: 2.3, de: -100, ate: 62, tilt: 88, y: 1.0, larg: 1, dur: 0.34 }));
+      fx.em(0.18, () => (this.treme(0.45), V.wave(alto(p, 0.6), f, c, 1.25).dur = 0.36));
       // o piso racha da ponta da lâmina até o fim do alcance, e as placas vão levantando atrás do corte
-      fx.em(0.18, () => this.G.rompe(faixa(p.x, p.z, Math.atan2(f.x, f.z), q.length + 0.5, 0.62), { jeito: "placa", alto: 1.3, luz: c, vel: 19, dur: 1.35, pedras: 12 }));
-      q.forEach((t, i) => fx.em(0.18 + i * 0.05, () => (fx.jorro(alto(t, 0.3), c, 8, 5, v(0, 1, 0)), this.G.poeira(t, 0.7))));
+      fx.em(0.18, () => this.G.rompe(faixa(p.x, p.z, Math.atan2(f.x, f.z), q.length + 0.5, 1.4), { jeito: "placa", alto: 1.3, luz: c, vel: 19, dur: 1.35, pedras: 18 }));
+      q.forEach((t, i) => fx.em(0.18 + i * 0.05, () => (fx.jorro(alto(t, 0.3), c, 8, 5, v(0, 1, 0)), this.G.poeira(t, 1.4))));
     },
     ombro: ({ p, yaw, f, a, c, me }) => {
       const { fx, V } = this;
@@ -384,7 +384,8 @@ export class GolpesHeroi {
     perfurante: ({ p, q, f, c }) => {
       const { fx, V } = this;
       fx.em(0.17, () => (fx.lanca(alto(p, 1.1).addScaledVector(f, 0.6), f, c, q.length + 1.2, 0.8, 0.42), V.impact(alto(p, 1.1).addScaledVector(f, 0.8), true, c), fx.fumaca(alto(p, 0.3), "#e0d4b4", 10, 1.4, 5), this.treme(0.25)));
-      q.forEach((t, i) => fx.em(0.18 + i * 0.05, () => (V.ring(t, 0.75, 0.26, c, 0.1, 0.85), fx.jorro(alto(t, 0.85), c, 6, 4, f), V.dustBurst(t, 3, 1.2))));
+      for (const s of [1, -1]) fx.em(0.2, () => fx.lanca(alto(p, 0.75).add(v(f.z * s, 0, -f.x * s)), f, c, q.length + 0.6, 0.5, 0.36));
+      q.forEach((t, i) => fx.em(0.18 + i * 0.05, () => (V.ring(t, 1.45, 0.3, c, 0.1, 0.85), fx.jorro(alto(t, 0.85), c, 6, 4, f), V.dustBurst(t, 6, 2.2))));
     },
     recuo: ({ p, f, me }) => {
       const { fx, V } = this;
@@ -455,9 +456,12 @@ export class GolpesHeroi {
       fx.em(0.18, () => (fx.onda(alto(me, 1.3).addScaledVector(f, 0.3), yaw, c, 4.6, 52, 1.3, 5), fx.fumaca(alto(p, 0.15).addScaledVector(f, 0.8), "#d8c49a", 26, 1.4, 6, { dir: f.clone().multiplyScalar(5), r: 0.8 }), this.treme(0.45)));
       for (const t of [0.3, 0.42]) fx.em(t, () => V.ring(me, 3.6, 0.5, c, 0.5));
     },
-    "machado-voa": ({ p, yaw, c, me, f }) => {
+    "machado-voa": ({ p, q, yaw, c, me, f }) => {
       const { fx, V } = this;
       fx.em(0.12, () => fx.lua(p, yaw, c, { r: 1.5, de: -90, ate: 45, tilt: 82, y: 1.1, larg: 0.6, dur: 0.28 }));
+      // o vento do machado varre três quadrados, na ida e na volta
+      const vento = (t: V3, em: number) => fx.em(em, () => (V.ring(t, 1.45, 0.28, c, 0.25, 0.8), V.dustBurst(t, 6, 2.4)));
+      q.forEach((t, i) => (vento(t, 0.18 + i * 0.05), vento(t, 0.28 + (q.length * 2 - i) * 0.07)));
       fx.em(0.16, () => (V.dustBurst(p, 8, 1.8), fx.fumaca(alto(me, 1).addScaledVector(f, 0.7), "#f0e2c8", 8, 0.8, 5)));
     },
     salto: ({ p }) => {
@@ -657,11 +661,11 @@ export class GolpesHeroi {
       const { fx, V } = this, boca = alto(p, 1.05).addScaledVector(f, 0.5), n = q.length;
       fx.junta(this.ponta, c, 0.16, 26, 0.9, 4);
       fx.em(0.18, () => {
-        fx.lanca(boca, f, "#ffb93a", n + 1, 0.62, 0.5), fx.lanca(boca, f, "#ffffff", n + 0.6, 0.16, 0.36);
-        for (const s of [0.24, -0.24]) fx.lanca(boca.clone().add(v(f.z * s, 0, -f.x * s)), f, "#ff9f2a", n * 0.8, 0.14, 0.42);
+        fx.lanca(boca, f, "#ffb93a", n + 1, 1.05, 0.5), fx.lanca(boca, f, "#ffffff", n + 0.6, 0.16, 0.36);
+        for (const s of [1, -1]) fx.lanca(boca.clone().add(v(f.z * s, -0.25, -f.x * s)), f, "#ff9f2a", n * 0.95, 0.42, 0.42);
         V.impact(boca, false, "#ffb93a"), V.light(alto(p, 1.2), c, 2.4, 0.4, 7), V.dustBurst(p, 10, 2.2), this.treme(0.4);
       });
-      q.forEach((t, i) => fx.em(0.18 + i * 0.035, () => (V.ring(t, 0.8, 0.32, c, 0.15, 0.95), fx.jorro(alto(t, 0.9), c, 7, 3.4, f), fx.sobe(t, c, 5, 0.4, 1.8))));
+      q.forEach((t, i) => fx.em(0.18 + i * 0.035, () => (V.ring(t, 1.45, 0.32, c, 0.15, 0.95), fx.jorro(alto(t, 0.9), c, 7, 3.4, f), fx.sobe(t, c, 5, 0.4, 1.8))));
     },
     manto: ({ me, p, c }) => {
       const { fx, V } = this;

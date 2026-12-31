@@ -5,7 +5,8 @@ import { ITEM_TPL, tpl } from "./data/items";
 import { gasta, quanto } from "./coleta";
 import { MOD_POOL } from "./loot";
 import type { Rng } from "./rng";
-import type { ItemInstance, StatKey } from "./types";
+import { engraveValue } from "./stats";
+import type { EquipSlot, ItemInstance, StatKey, Tier } from "./types";
 
 // Ferreiro e Gravador (REGRAS.md, seção 12). O item nunca quebra: no refino ele pode voltar de
 // nível; na runa só se perde o material.
@@ -95,6 +96,10 @@ export function engravable(it: ItemInstance): StatKey[] {
   const s = tpl(it.tpl).slot;
   return s ? ([...new Set([...(MOD_POOL[s] ?? []), ...(ONLY_ENGRAVED[s] ?? [])])] as StatKey[]).filter((k) => ENGRAVE[k]) : [];
 }
+// o que uma runa dá, dito antes de gravar: em que peças entra, e quanto dá em item deste nível, do nível 1 ao 4 da runa
+export const ondeEntra = (k: StatKey): EquipSlot[] => (["weapon", "offhand", "head", "shoulders", "chest", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => (MOD_POOL[s] ?? []).includes(k) || (ONLY_ENGRAVED[s] ?? []).includes(k));
+export const NIVEIS_RUNA: Partial<Record<Tier, [number, number]>> = { baixo: [1, 20], medio: [21, 40], alto: [41, 50] };
+export const daRuna = (k: StatKey, nivel: number) => [1, 2, 3, 4].map((lv) => engraveValue(k, lv, nivel));
 export const ESS_MAX = 10;
 export const engraveChance = (ess: number) => 35 + 6 * ess; // 1 → 41%, 10 → 95%
 // chance de cada nível quando dá certo

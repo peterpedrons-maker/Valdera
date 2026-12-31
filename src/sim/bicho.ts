@@ -134,7 +134,9 @@ export function tryMove(W: TileWorld, m: Mob, dist: number): boolean {
     if (q.go && m.rootT > 0) continue;
     // quem salta ou corre precisa de distância: encostado, pula pra trás antes
     if ((q.go === "pula" || q.go === "corre") && dist < 2 && !t.still && !m.echo && !m.pulou) {
-      if (hop(W, m)) return (m.pulou = !!tpl.phases), true;
+      // bicho comum recua uma vez e espera pra recuar de novo. Sem isso, quem ia atrás via ele fugir sem parar até sair do mapa dele
+      if (!tpl.phases && W.time < (m.recuoT ?? 0)) continue;
+      if (hop(W, m)) return (m.pulou = !!tpl.phases), (m.recuoT = W.time + RECUO), true;
       continue;
     }
     const l2 = quedas(W, m, q, dist);
@@ -373,8 +375,12 @@ function steal(W: TileWorld, m: Mob, what: NonNullable<Fx["steal"]>) {
   } else if (W.buffs.length) got = `a sua ${W.buffs.splice(W.rng.int(0, W.buffs.length - 1), 1)[0].name}`;
   if (!got) return;
   W.events.push({ k: "status", id: "roubo" }, { k: "log", text: `${m.sim.tpl.name} levou ${got}.`, color: "#ffb060" });
-  if (traits(m).flee) m.flee = 12;
+  // roubou, corre um pouco e volta pra briga com o ouro no bolso. Uma corrida por vez: ficar correndo atrás dela não é luta
+  if (traits(m).flee && W.time >= (m.fugiuT ?? 0)) (m.flee = FUGA.dura), (m.fugaDe = [m.x, m.z]), (m.fugiuT = W.time + FUGA.descansa);
 }
+const RECUO = 9; // segundos entre um passo pra trás e outro, no bicho comum
+// quem rouba: quanto tempo corre, a que distância para, quanto se afasta de casa, e quanto espera até poder correr de novo
+const FUGA = { dura: 2.6, longe: 6, casa: 14, descansa: 14 };
 const art = (m: Mob) => `quem levou (${m.sim.tpl.name})`;
 
 // chão perigoso
@@ -517,8 +523,10 @@ export function habits(W: TileWorld, m: Mob, dt: number, dist: number): boolean 
   if (t.trail && m.t < 1 && (m.trailT = (m.trailT ?? 0) - dt) <= 0) (m.trailT = 0.25), m.angry && (m.fx !== m.x || m.fz !== m.z) && pool(W, m, [t.trail, 3.5], m.fx, m.fz);
   if (m.flee) {
     m.flee -= dt;
-    if (dist > 11 || m.flee <= 0) return vanish(W, m), true;
-    if (m.t < 1) return true;
+    if (m.t < 1 && m.flee > 0) return true;
+    const de = m.fugaDe ?? m.home;
+    // chegou no fim da corrida, abriu distância ou ia sair do pedaço dela: para, se vira e luta
+    if (m.flee <= 0 || dist > FUGA.longe || Math.max(Math.abs(m.x - de[0]), Math.abs(m.z - de[1])) >= FUGA.longe || Math.max(Math.abs(m.x - m.home[0]), Math.abs(m.z - m.home[1])) >= FUGA.casa) return (m.flee = 0), (m.repath = 0), false;
     const best = DIRS.map(([a, b]): T => [a, b]).filter(([a, b]) => W.free(m.x + a, m.z + b)).sort((p, q) => Math.hypot(m.x + q[0] - me.x, m.z + q[1] - me.z) - Math.hypot(m.x + p[0] - me.x, m.z + p[1] - me.z))[0];
     W.setState(m, best && m.rootT <= 0 && W.step(m, ...best, s.tpl.speed * 1.05 * (m.slowT > 0 ? 0.6 : 1)) ? "chase" : "recover");
     return true;
@@ -563,10 +571,6 @@ export function held(W: TileWorld, m: Mob) {
   if (t.still) return true;
   if (t.gaze === "anda") return me.t >= 1 && W.stillT > 0.15;
   return t.gaze === "costas" && looks(W, m);
-}
-function vanish(W: TileWorld, m: Mob) {
-  if (m.stole) W.events.push({ k: "log", text: `${m.sim.tpl.name} fugiu com o seu ouro.`, color: "#ff8a6a" });
-  W.remove(m);
 }
 function turn(W: TileWorld, m: Mob, id: string) {
   const b = MONSTERS[id], s = m.sim, tpl: MonsterTpl = s.tpl.rare ? { ...b, name: s.tpl.name, rare: true, hp: b.hp * 5, scale: b.scale * 1.2, xp: s.tpl.xp, drops: s.tpl.drops, moves: [...(b.moves ?? []), ...(s.tpl.moves ?? [])] } : b;

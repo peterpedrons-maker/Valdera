@@ -3,7 +3,7 @@ import { descDe } from "@/sim/character";
 import { forcaDoNivel } from "@/sim/progression";
 import { teclaDe, trocaTeclas } from "./atalhos";
 import { linkaItem } from "./citar";
-import { lendaDe, refinable, socketed } from "@/sim/craft";
+import { NIVEIS_RUNA, daRuna, lendaDe, ondeEntra, refinable, socketed } from "@/sim/craft";
 import { MARTELO, cuidado, desmonta } from "@/sim/desmanche";
 import { scrollId, tierOf } from "@/sim/data/extras";
 import { Desmanche } from "./Desmanche";
@@ -60,6 +60,21 @@ export function Comparada(p: P & { it: ItemInstance; from: From | "loja"; price?
   const w = emUso(p.game, p.it, p.from);
   return w ? <div className="par"><ItemInfo {...p} /><aside><p className="usa">Você está usando</p><ItemInfo game={p.game} hud={p.hud} it={w} from="obra" /></aside></div> : <ItemInfo {...p} />;
 }
+// quanto a runa dá: o bônus em cima, e embaixo o número certo pra cada nível de runa, na peça mais fraca e na mais forte em que ela entra
+const pct = (k: StatKey, v: number) => `+${v.toLocaleString("pt-BR")}${PCT_STATS.has(k) ? "%" : ""}`;
+export const bonusRuna = (id: string, eu: Parameters<typeof statDe>[0]): string => { const t = tpl(id), k = t.engrave!, [de, ate] = NIVEIS_RUNA[t.tier!]!; return `${pct(k, daRuna(k, de)[0])} a ${pct(k, daRuna(k, ate)[3])} de ${STAT_NAMES[statDe(eu, k)].replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase())}`; };
+function RunaDa({ id, eu }: { id: string; eu: Parameters<typeof statDe>[0] }) {
+  const t = tpl(id), k = t.engrave!, [de, ate] = NIVEIS_RUNA[t.tier!]!, meio = Math.round((de + ate) / 20) * 10;
+  return (
+    <div className="runa-da">
+      <p className="good"><b>{bonusRuna(id, eu)}</b></p>
+      <table><thead><tr><th>Nível da runa</th>{[1, 2, 3, 4].map((n) => <th key={n}>{n}</th>)}</tr></thead>
+        <tbody>{[...new Set([de, meio, ate])].map((L) => <tr key={L}><td>Peça de nível {L}</td>{daRuna(k, L).map((v, i) => <td key={i}>{pct(k, v)}</td>)}</tr>)}</tbody></table>
+      <p className="dim">Mais essência ao gravar, melhor o nível da runa. O 4 só sai com Essência Pura.</p>
+      <p><b>Entra em:</b> {ondeEntra(k).map((s) => SLOT_NAME[s].toLowerCase()).join(", ")}.</p>
+    </div>
+  );
+}
 // os encaixes, um quadrado do lado do outro, com o que cada um dá escrito embaixo: vazio, com a runa dentro, ou tracejado, que é o que o Cinzel ainda abre
 function Encaixes({ it, eu }: { it: ItemInstance; eu: ClassId }) {
   const L = tpl(it.tpl).level;
@@ -84,6 +99,7 @@ export function ItemInfo({ game, hud, it, from, price, botao }: P & { it: ItemIn
       <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
       {it.por && <p className="obra-de">Obra de <b>{it.por}</b></p>}
       <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.banquete ? "Banquete" : t.petisco ? "Petisco" : t.comida ? "Prato" : t.tonico ? "Tônico" : t.kind === "potion" ? "Poção" : "Material"}</p>
+      {t.engrave && <RunaDa id={t.id} eu={eu} />}
       {t.desc && <p>{descDe(t, game.ch.d.level)}</p>}
       {t.arm && <p className="arm">{TRAIN_NAME[t.arm.train]}: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}{cmp && tpl(worn!.tpl).arm!.time !== t.arm.time && <em className={t.arm.time < tpl(worn!.tpl).arm!.time ? "good" : "bad"}> {t.arm.time < tpl(worn!.tpl).arm!.time ? "▲ mais rápida" : "▼ mais lenta"}</em>}</p>}
       {keys.length > 0 && (

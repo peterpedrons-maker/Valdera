@@ -12,7 +12,7 @@ import { Despertar, Engrave, Forge, Passa, VaultWin, naBigorna } from "./Craft";
 import type { P } from "./Hud";
 import { Leilao } from "./Leilao";
 import { Bancada } from "./Oficios";
-import { Comparada, type Start } from "./Windows";
+import { bonusRuna, Comparada, type Start } from "./Windows";
 import { Btn, Coins, Face, Icon, Slot, tipFor, type Drag, type Sheet } from "./kit";
 
 // O BALCÃO: a janela de todo morador que vende, compra, reforça, grava ou fabrica (REGRAS.md, "Balcão"). Em cima, quem é e o que diz; do lado, o que ele faz; no meio,
@@ -74,7 +74,7 @@ function Comprar({ game, hud }: P) {
             {tudo.length > 1 && <h5>{t}</h5>}
             <ul>{l.map((k) => { const it = vitrine(k), preco = game.buyPrice(k) * (ITEM_TPL[k].lote ?? 1); return (
               <li key={k}><button className={k === id ? "on" : ""} aria-pressed={k === id} onClick={() => (sfx.click(), setSel(k), setN(1))} onDoubleClick={() => hud.gold >= preco && leva(k, 1)} {...tipFor(() => <Comparada game={game} hud={hud} it={it} from="loja" price={preco} />)}>
-                <Icon of="itens" id={iconOf(k)} /><span><b>{ITEM_TPL[k].name}</b><small className={hud.gold < preco ? "bad" : ""}><Coins n={preco} /></small></span>
+                <Icon of="itens" id={iconOf(k)} /><span><b>{ITEM_TPL[k].name}</b>{ITEM_TPL[k].engrave && <small className="good">{bonusRuna(k, game.ch.d.cls)}</small>}<small className={hud.gold < preco ? "bad" : ""}><Coins n={preco} /></small></span>
               </button></li>); })}</ul>
           </section>
         ))}

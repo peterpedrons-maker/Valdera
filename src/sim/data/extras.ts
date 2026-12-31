@@ -77,7 +77,7 @@ export const EXTRAS: ItemTpl[] = [
       ...(Object.keys(ENGRAVE) as StatKey[]).map((s): ItemTpl => ({
         id: scrollId(s, T), name: `Runa ${RUNA[s]} ${tag}`, kind: "material", level, tier: T, stack: 50, engrave: s, ...one,
         price: { facil: 45, media: 90, dificil: 260, muito: 800, rarissima: 2600 }[ENGRAVE[s]!.r] * K,
-        desc: `${SCROLL_NAME[s]} num encaixe de item ${ate}. ${RARITY_NAME[ENGRAVE[s]!.r][0].toUpperCase() + RARITY_NAME[ENGRAVE[s]!.r].slice(1)}. Quem encaixa é o Vasco, em Tresvias.`,
+        desc: `Entra num encaixe de item ${ate}. ${RARITY_NAME[ENGRAVE[s]!.r][0].toUpperCase() + RARITY_NAME[ENGRAVE[s]!.r].slice(1)}. Quem encaixa é o Vasco, em Tresvias.`,
       })),
       { id: `essencia-${T}`, name: `Essência Rúnica ${tag}`, kind: "material", level, tier: T, stack: 200, price: 10 * K, desc: "Prende a runa no encaixe: de 1 a 10 de cada vez. Quanto mais, maior a chance e melhor o resultado. Também entra na receita de toda runa.", ...one },
       { id: `essencia-pura-${T}`, name: `Essência Pura ${tag}`, kind: "material", level, tier: T, stack: 50, price: 900 * K, desc: "Só cai de chefe. Sem ela, uma runa nunca chega ao nível 4.", ...one },
