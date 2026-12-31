@@ -1,7 +1,7 @@
 # Habilidades novas: o que o dono já respondeu
 
 Ritmo: o do jogo hoje (um clique, 1 s entre habilidades). Só somar habilidades, nenhuma das atuais sai. Moldes: RuneScape, Priston Tale. Uma classe por vez.
-Não gostou de: passivas novas, e de habilidade grande de proteção (Última Muralha).
+Não gostou de: passivas novas; habilidade grande de proteção (Última Muralha); dano extra por tipo de inimigo (morto-vivo etc.); habilidade que depende de bloquear, aparar ou qualquer sorte pra funcionar.
 
 ## Guerreiro (aprovadas)
 - Postura de Ataque (6), Postura de Guarda (6), Postura de Domínio (25): uma por vez, ficam ligadas. Ataque: bate mais, recebe um pouco mais. Guarda: recebe menos, irrita mais, bate menos. Domínio: ataque automático mais lento, pega quem está ao lado do alvo
@@ -10,6 +10,15 @@ Não gostou de: passivas novas, e de habilidade grande de proteção (Última Mu
 - Racha-Elmo (24): mais dano quanto mais defesa o alvo tem
 - Golpe de Cabo (28): corta o golpe que o inimigo preparava
 - Recusadas: Pulso Firme, Veterano, Última Muralha
+
+## Paladino (as cinco sem reclamação; as duas trocadas esperando resposta)
+- Aura de Vigor (6), Aura de Espinhos (16), Aura de Coragem (26): uma por vez, valem pro grupo por perto. Vida aos poucos; quem bate leva luz de volta; mais dano
+- Punição (14): bem mais forte se o alvo está atacando outra pessoa, e puxa ele
+- Selo de Luz (28): 2 s depois explode, fere inimigo e cura aliado
+- Trocas: Peso do Escudo (18, no lugar do Escudo Carregado): dano cresce com a defesa do Paladino. Grilhões de Luz (22, no lugar do Exorcismo): fere de longe e prende 2,5 s
+
+## Bárbaro (mandadas, esperando resposta)
+- Espírito do Lobo (6), do Touro (16), do Javali (26); Quebra-Osso (14), Agarrão (18), Grito de Sangue (22), Avalanche (28)
 
 ## Primeira leva, uma por classe no 14 (esperando resposta)
 Lâmina Cravada, Martelo Orbital, Machado Bumerangue, Falcão, Tornado de Fogo, Bomba de Veneno, Sino da Vigília, Acorde Explosivo
