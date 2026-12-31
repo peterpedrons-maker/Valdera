@@ -1,3 +1,4 @@
+import { ehGM } from "@/sim/social/regras";
 import { EscudoPvp } from "./sinais";
 import { REGRA_TEXTO } from "@/sim/pvp";
 import { junta, rascunho } from "./citar";
@@ -433,7 +434,7 @@ export function Chat({ game, hud, big }: P & { big?: boolean }) {
       <div className="lines" ref={box}>
         {lines.map((l) => (
           <p key={l.id} style={{ color: l.color }}>
-            <s>{l.time}</s> {l.de && l.text.includes(`${l.de}`) ? <><button onClick={() => (setText(`/s ${l.de} `), campo.current?.focus())} title={`Sussurrar pra ${l.de}`}>{l.text.slice(0, l.text.indexOf(l.de) + l.de.length)}</button><Fala l={{ ...l, text: l.text.slice(l.text.indexOf(l.de) + l.de.length) }} abre={setVendo} /></> : <Fala l={l} abre={setVendo} />}
+            <s>{l.time}</s> {l.de && l.text.includes(`${l.de}`) ? <><button onClick={() => (setText(`/s ${l.de} `), campo.current?.focus())} title={`Sussurrar pra ${l.de}`}>{ehGM(l.de) ? <>{l.text.slice(0, l.text.indexOf(l.de))}<span className="gm"><kbd className="gm-selo">GM</kbd>{l.de.slice(2)}</span></> : l.text.slice(0, l.text.indexOf(l.de) + l.de.length)}</button><Fala l={{ ...l, text: l.text.slice(l.text.indexOf(l.de) + l.de.length) }} abre={setVendo} /></> : <Fala l={l} abre={setVendo} />}
           </p>
         ))}
       </div>

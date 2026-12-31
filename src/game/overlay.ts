@@ -1,3 +1,4 @@
+import { ehGM } from "../sim/social/regras";
 import { COR_ELEMENTO, DESENHO, type Elemento } from "../sim/data/mecanicas";
 import type { Brasao } from "@/sim/social/tipos";
 import { brasaoUrl } from "./brasao";
@@ -37,7 +38,10 @@ function poeGuilda(el: HTMLElement, g: PlacaGuilda) {
 // o que a classe junta na luta, mostrado no próprio personagem: uma barra (`k`, de 0 a 1) ou pontos (`n`, até 5; `luz`: gastos que ainda valem)
 export type Junto = { cls: string; cheia: boolean } & ({ k: number } | { n: number; luz?: number });
 // o nome, e o título de conquista na mesma linha, em dourado
-const poeNome = (el: Element, nome: string, titulo: string | null) => { el.textContent = nome; if (titulo) { const t = document.createElement("small"); (t.textContent = titulo), el.append(" ", t); } };
+const poeNome = (el: Element, nome: string, titulo: string | null) => {
+  const gm = ehGM(nome); el.classList.toggle("gm", gm), (el.textContent = gm ? nome.slice(2) : nome);
+  if (gm) { const s = document.createElement("kbd"); (s.className = "gm-selo"), (s.textContent = "GM"), el.prepend(s); }
+  if (titulo) { const t = document.createElement("small"); (t.textContent = titulo), el.append(" ", t); } };
 export class Overlay {
   root: HTMLDivElement;
   private nums: Num[] = [];

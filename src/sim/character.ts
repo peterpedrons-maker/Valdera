@@ -44,6 +44,7 @@ export interface CharacterData {
   vendidos?: { it: ItemInstance; preco: number }[]; // o que vendeu por último, do mais novo pro mais velho: dá pra recomprar pelo que recebeu (acoes.ts)
   cofre?: Vault; // armazém, só no online (fora dele é da conta deste navegador: vault.ts)
   prova?: boolean; // personagem do Campo de Prova: não vai pro save
+  gm?: true; // personagem do dono, só pra testar: não entra no ranking
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
   montarias?: string[]; // as que comprou (data/montarias.ts)
   montaria?: string; // a escolhida: é ela que vem quando chama

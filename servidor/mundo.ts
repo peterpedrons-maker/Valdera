@@ -93,6 +93,7 @@ export class Mundo {
   cria(conta: string, nome: string, cls: ClassId, ap?: Aparencia): string | null {
     nome = nome.trim().normalize("NFC");
     if (!NOME.test(nome)) return "O nome tem de 3 a 14 letras, sem espaço nem número.";
+    if (/^gm/i.test(nome)) return "Nome que começa com GM é reservado.";
     nome = nome[0].toUpperCase() + nome.slice(1).toLowerCase();
     if (this.b.bonecos(conta).length >= BONECOS_MAX) return `Cada conta tem até ${BONECOS_MAX} personagens.`;
     // Jose e José são o mesmo nome: ninguém se passa por outro com um acento
@@ -241,6 +242,7 @@ export class Mundo {
     if (!this.rank || agora - this.rank.em > 30e3 || agora < this.rank.em) {
       const l = this.b.todos().flatMap((q): LinhaRank[] => {
         const e = this.dentro.get(q.id); let d: CharacterData; try { d = e?.ch.d ?? (JSON.parse(q.dados) as CharacterData); } catch { return []; }
+        if (d.gm) return []; // personagem de teste do dono
         const need = xpToNext(d.level); return [{ id: q.id, nome: d.name, cls: d.cls, ap: d.ap, nv: d.level, pct: Number.isFinite(need) ? Math.min(99.9, Math.round((1000 * d.xp) / need) / 10) : 0, sigla: this.C.guildaDe(q.id)?.sigla ?? null, a: d.feitos?.a ?? 0, c: d.feitos?.c ?? 0, on: !!e }];
       }).sort((p, q) => q.nv - p.nv || q.pct - p.pct || p.nome.localeCompare(q.nome));
       // os 100 primeiros de cada lista (e de cada classe), numa só

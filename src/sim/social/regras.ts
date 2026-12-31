@@ -48,3 +48,5 @@ export const taxaLeilao = (preco: number, qtd: number) => Math.max(LEILAO.taxaMi
 export const liquido = (total: number) => Math.max(1, Math.round(total * (1 - LEILAO.imposto)));
 // quanto a pessoa receberia pela mesma venda na barraca dela
 export const naBarraca = (total: number) => Math.max(1, Math.round(total * (1 - BANCA_IMPOSTO)));
+// personagem do dono do servidor. Ninguém cria um nome assim: a criação deixa só a primeira letra maiúscula, e o servidor recusa o que começa com "gm"
+export const ehGM = (nome: string) => /^GM[A-ZÀ-ÖØ-Þ]/.test(nome);
