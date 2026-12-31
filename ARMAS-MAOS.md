@@ -93,3 +93,7 @@ Kurt: o Bardo usa sempre as duas mãos pra tocar, e o Ladino é sempre duas arma
 Kurt: só instrumento musical; alaúde, flauta e trompa de longe; percussão de longe fica sem graça; maracas em par, de perto (brincando). Não conhecia tamboril.
 Proposta no lugar de Espada e Adaga: a percussão É o Bardo de perto. **Pratos** (par de metal, um item só, ataque físico, chance de atordoar). Alternativa: Tambor de Guerra (onda em volta dele).
 Maracas não são do tempo do jogo; podem virar aparência ou lendária de brincadeira.
+
+### Bardo de perto: maracas (dono, 31/12/2026; ainda SÓ IDEIA)
+O dono escolheu a ideia do Kurt: uma em cada mão, "independente de combinar ou não", mas com nome melhor que maracas. Par num item só, ataque físico. Substitui Pratos e Espada e Adaga.
+Nome sugerido: **Chocalhos** (Chocalhos de Bronze, Chocalhos do Corvo). Outros: Guizos, Maracás, Sistros. Enfeite por faixa: cabaça, bronze, ferro cravejado, aço. Efeito: chance de atordoar.
