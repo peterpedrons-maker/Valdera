@@ -1,6 +1,6 @@
 import { POSTURA, POSTURAS, COR_ELEMENTO, DESENHO, MECANICAS, NOME_ELEMENTO, type Elemento } from "@/sim/data/mecanicas";
 import type { Game, Hud } from "@/game/Game";
-import { Bar, hideTip, tipFor } from "./kit";
+import { Bar, Icon, hideTip, tipFor } from "./kit";
 
 // O medidor da mecânica da classe, discreto: barra fina ou losangos embaixo da vida, no quadro do personagem. O que mora no inimigo (brechas do
 // Ladino, elementos do Mago) aparece embaixo da vida dele. Nada solto no meio da tela.
@@ -20,7 +20,7 @@ export const Posturas = ({ game, hud }: { game: Game; hud: Hud }) => (
   <div className="posturas" role="radiogroup" aria-label="Postura de luta">
     {POSTURAS.map((p) => { const q = POSTURA[p], on = hud.mec?.postura === p; return (
       <button key={p} role="radio" aria-checked={on} aria-label={q.nome} className={on ? "on" : ""} style={{ "--c": q.cor } as React.CSSProperties} onClick={() => (hideTip(), game.postura(p))} {...tipFor(() => <><h5>{q.nome}</h5><p>{q.desc}</p><p className="dim">{on ? "É a sua postura agora." : "Clique pra lutar assim."} A tecla X passa pra próxima.</p></>)}>
-        <svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: q.desenho }} />
+        <Icon of="menu" id={`postura-${p}`} />
       </button>); })}
     <span>{hud.mec?.postura && POSTURA[hud.mec.postura].nome.replace("Postura ", "")}</span>
   </div>

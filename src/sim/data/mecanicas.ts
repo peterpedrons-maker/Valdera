@@ -47,10 +47,10 @@ export const MIRA = { crit: 25, dura: 30 }; // crit: dano crítico a mais, em po
 export const LUZ_VIVA = { cura: 0.15, longe: 10, raio: 2, queima: { alento: 0.4, clamor: 0.6, "chuva-mansa": 0.6, "mao-estendida": 0.6 } as Record<string, number> };
 export type Postura = "ofensiva" | "defensiva" | "oportunista";
 // da: dano que causa; leva: dano que recebe; odio: quanto irrita; aberto: dano em quem está lento, preso ou atordoado, e `suga` a parte dele que volta em vida
-export const POSTURA: Record<Postura, { nome: string; cor: string; desc: string; da: number; leva: number; odio: number; aberto?: number; suga?: number; desenho: string }> = {
-  ofensiva: { nome: "Postura Ofensiva", cor: "#ff7a3a", da: 1.15, leva: 1.1, odio: 1, desc: "Você causa 15% a mais de dano, e recebe 10% a mais.", desenho: '<path fill="currentColor" d="M12 1.5l2.6 4v9.2h3.6v2.4h-4.7v3.2a1.6 1.6 0 1 1-3 0v-3.2H5.8v-2.4h3.6V5.5z"/>' },
-  defensiva: { nome: "Postura Defensiva", cor: "#7ab4ff", da: 0.9, leva: 0.85, odio: 1.6, desc: "Você recebe 15% menos dano e irrita mais os inimigos. Causa 10% menos.", desenho: '<path fill="currentColor" d="M12 1.8l8.4 2.9v6.6c0 5-3.3 8.7-8.4 10.9-5.1-2.2-8.4-5.9-8.4-10.9V4.7z"/>' },
-  oportunista: { nome: "Postura Oportunista", cor: "#ff5a6a", da: 0.9, leva: 1, odio: 1, aberto: 1.25, suga: 0.08, desc: "Em inimigo lento, preso ou atordoado, você causa 25% a mais, e 8% desse dano volta em vida. Nos outros, causa 10% menos.", desenho: '<path fill="currentColor" fill-rule="evenodd" d="M12 5C6.6 5 2.9 9 1.2 12c1.700 3 5.400 7 10.800 7s9.100-4 10.800-7C21.100 9 17.400 5 12 5zm0 2.600a4.400 4.400 0 1 1 0 8.800 4.400 4.400 0 0 1 0-8.800zm0-1.200l1.500 5.600-1.500 5.600-1.500-5.600z"/>' },
+export const POSTURA: Record<Postura, { nome: string; cor: string; desc: string; da: number; leva: number; odio: number; aberto?: number; suga?: number }> = {
+  ofensiva: { nome: "Postura Ofensiva", cor: "#ff7a3a", da: 1.15, leva: 1.1, odio: 1, desc: "Você causa 15% a mais de dano, e recebe 10% a mais." },
+  defensiva: { nome: "Postura Defensiva", cor: "#7ab4ff", da: 0.9, leva: 0.85, odio: 1.6, desc: "Você recebe 15% menos dano e irrita mais os inimigos. Causa 10% menos." },
+  oportunista: { nome: "Postura Oportunista", cor: "#ff5a6a", da: 0.9, leva: 1, odio: 1, aberto: 1.25, suga: 0.08, desc: "Em inimigo lento, preso ou atordoado, você causa 25% a mais, e 8% desse dano volta em vida. Nos outros, causa 10% menos." },
 };
 export const POSTURAS = Object.keys(POSTURA) as Postura[], TROCA_POSTURA = 3; // segundos entre uma troca e outra
 

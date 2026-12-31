@@ -108,7 +108,29 @@ def intel(id):
         for sz in (-1,1): placa([(sx*.70,sz*.90),(sx*.36,sz*.90),(sx*.44,sz*.74),(sx*.55,sz*.60),(sx*.70,sz*.50)][::1 if sx*sz>0 else -1],[s.mat(LATAO,'metal')]*2,[(.02,.03,0)],lambda q:(q[0],-.215-q[1],q[2]),.004)
     s.tubo(circulo(.30,50,-.225),.032,LATAO,'metal',fecha=True); placa(estrela(8,.27,.12),[s.mat(cla(LATAO,.3),'metal')]*2,[(.02,.03,0)],lambda q:(q[0],-.22-q[1],q[2]),.004); s.gema((0,-.27,0),.115); [s.cinta([(-.705,-.21+.42*i/8,z) for i in range(9)],[(-1,0,0)]*9,.05,LATAO,False,'metal') for z in (-.5,0,.5)]; s.prims2([B((.62,-.05,.0),(.07,.19,.09),LATAO,.02)],'metal',.014,2)
     return dict(giro=26,incl=8,rot=-8,folga=1.04)
-ICONES=dict(personagem=personagem,batalha=batalha,mochila=mochila,oficios=oficios,montarias=montarias,social=social,faccao=faccao,missoes=missoes,mapa=mapa,conversa=conversa,opcoes=opcoes,vit=vit,des=destreza,int=intel); ICONES['for']=forca
+# as três posturas do Guerreiro. Cada uma tem silhueta e cor próprias: a espada no meio do corte, o escudo de frente, a adaga e a gota
+def p_ofensiva(id):
+    s=armas.Peca('ferro'); s.foco=[]; q=O(id,LATAO)
+    # o rastro do corte: três luas em brasa, uma dentro da outra
+    def lua(R,r,dx,a0,a1,h,y,e):
+        f=[(R*math.cos(math.radians(a0+(a1-a0)*i/40)),R*math.sin(math.radians(a0+(a1-a0)*i/40))) for i in range(41)]; d=[(dx+r*math.cos(math.radians(a1-(a1-a0)*i/40)),dx*.35+r*math.sin(math.radians(a1-(a1-a0)*i/40))) for i in range(1,40)]
+        placa(f+d,[q.mat(h,'pano'),q.mat(cla(h,.22),'pano')],[(.03,.05,0)],lambda p:(p[0],y-p[1],p[2]),.01)
+    lua(1.06,.84,-.20,-74,164,'#c4201a',.30,.05); lua(.97,.83,-.13,-58,148,'#f2701c',.22,.05); lua(.89,.82,-.065,-36,126,'#ffcf5a',.15,.05)
+    grupo(novos(lambda:armas.espadao(s,'sw')),T_((-.02,-.12,-.04))@Rx(42,'Y')@Matrix.Diagonal((2.9,2.4,2.45,1))@T_((0,0,-.36))); return dict(giro=-6,incl=4,folga=1.02)
+def p_defensiva(id):
+    s=O(id,LATAO); az='#2c6cc0'; lado=suave([(0,.92),(.36,.84),(.74,.86),(.80,.40),(.70,-.14),(.44,-.62),(0,-1.0)],30); P=[(x,z) for x,z in [tuple(p)[:2] for p in lado]]; P=P+[(-x,z) for x,z in reversed(P[1:-1])]
+    placa(P[::-1],[s.mat(az,'metal'),s.mat(cla(az,.14),'metal')],[(.05,.12,0),(.16,.20,1),(.40,.26,1)],G,.02); s.tubo([(x,-.06,z) for x,z in P],.085,ACO,'metal',fecha=True); s.tubo([(x*.80,-.185,z*.80-.01) for x,z in P],.022,LATAO,'metal',fecha=True)
+    # nervura em cruz e o umbo de latão no meio
+    s.cinta(suave([(0,-.15,.86),(0,-.29,.42),(0,-.32,.0),(0,-.28,-.46),(0,-.15,-.92)],24),[(0,-1,0)]*24,.15,ACO,True,'metal'); s.cinta(suave([(-.74,-.13,.24),(-.38,-.27,.22),(0,-.32,.21),(.38,-.27,.22),(.74,-.13,.24)],24),[(0,-1,0)]*24,.15,ACO,True,'metal')
+    torno([(0,.24),(.11,.225),(.20,.16),(.255,.07),(.29,.03),(.30,0)],s.mat(LATAO,'metal'),n=44).matrix_world=T_((0,-.32,.21))@Rx(90,'X'); [s.ponto((x,-.15,z),.052,LATAO) for x,z in ((-.62,.66),(.62,.66),(-.58,-.20),(.58,-.20),(0,-.80))]
+    return dict(giro=-16,incl=5,folga=1.03)
+def p_oportunista(id):
+    s=armas.Peca('ferro'); s.foco=[]; q=O(id,LATAO,'#ff9aa0'); grupo(novos(lambda:armas.adaga(s)),T_((-.06,-.30,-.08))@Rx(-138,'Y')@Matrix.Diagonal((4.7,3.3,4.2,1))@T_((0,0,-.25)))
+    m=mat('#d01226',0,.10,.2,3,.05,coat=1,brilho=('#e0182c',.26))
+    def gota(c,k):
+        f=lambda u,v:(lambda t,a:(c[0]+k*.40*math.sin(t)*(math.sin(t/2)**1.5)*math.cos(a),c[1]+k*.34*math.sin(t)*(math.sin(t/2)**1.5)*math.sin(a),c[2]+k*(.62*math.cos(t)+.0)))(pi*v,2*pi*u); pele(f,48,34,m,fecha=True); bola((c[0]-.14*k,c[1]-.27*k,c[2]-.22*k),.055*k,mat('#ffffff',0,.1,0,brilho=('#ffffff',.8)))
+    gota((.02,.62,-.10),1.62); return dict(giro=-8,incl=4,folga=1.03)
+ICONES=dict(personagem=personagem,batalha=batalha,mochila=mochila,oficios=oficios,montarias=montarias,social=social,faccao=faccao,missoes=missoes,mapa=mapa,conversa=conversa,opcoes=opcoes,vit=vit,des=destreza,int=intel); ICONES['for']=forca; ICONES.update({'postura-ofensiva':p_ofensiva,'postura-defensiva':p_defensiva,'postura-oportunista':p_oportunista})
 if __name__=='__main__':
     for id in _av2[2].split(',') if (_av2:=sys.argv) else []:
         t0=time.time(); novo()
