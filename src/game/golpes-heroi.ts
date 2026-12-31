@@ -38,7 +38,7 @@ const TRAMA: Record<string, [number, number, number, number]> = {
 // cor da faísca do golpe automático: uma por arma. Habilidade usa a cor dela
 const COR_ARMA: Record<string, string> = {
   greatsword: "#9cc4ff", katana: "#7fe0ff", sword: "#ffd35a", mace: "#ffb638", bow: "#a8e05a", crossbow: "#d8c06a", axe: "#ff7a3a", axes: "#ff5436",
-  staff: "#b78aff", wand: "#7ab8ff", crozier: "#fff0a0", bell: "#ffdf8a", lute: "#5ae0c0", flute: "#8affa8", daggers: "#c58aff", claws: "#ff6ab0",
+  staff: "#b78aff", wand: "#7ab8ff", crozier: "#fff0a0", bell: "#ffdf8a", lute: "#5ae0c0", flute: "#8affa8", daggers: "#c58aff", claws: "#ff6ab0", longsword: "#8ab8ff", warhammer: "#ffc84a", handaxe: "#ff6a3a", shortsword: "#b07aff", handbow: "#c8c85a", horn: "#e8b85a",
 };
 const alto = (p: V3, y: number) => p.clone().setY(y);
 
@@ -683,7 +683,7 @@ export class GolpesHeroi {
       fx.em(0.66, () => (V.ring(la, 1.5, 0.5, c, 0.2), V.ring(la, 1, 0.6, "#ffffff", 0.2), fx.lascas(alto(la, 0.2), ["#8ab86a", "#c8d89a", "#6a8a4a"], 12, 2, { life: 0.8 })));
     },
     ervas: ({ me, c, dur, f }) => {
-      const { fx, V } = this, w = this.hero.weapon === "crossbow" ? "L" : "R", f2 = ["#8ac84a", "#5a9a3a", "#b8e07a"];
+      const { fx, V } = this, w = this.hero.weapon === "crossbow" || this.hero.weapon === "handbow" ? "L" : "R", f2 = ["#8ac84a", "#5a9a3a", "#b8e07a"];
       fx.em(0.16, () => fx.lascas(this.mao(w), f2, 5, 1, { grav: 3, life: 0.6 }));
       for (const t of [0.4, 0.5, 0.6]) fx.em(t, () => fx.lascas(alto(me, 1.38).addScaledVector(f, 0.3), f2, 4, 1, { grav: 5, life: 0.5, size: 2.6 }));
       fx.em(0.78, () => (fx.brasao(me, "folha", c, 1, 0.6), V.ring(me, 1.5, 0.45, c, 0.3)));
@@ -697,7 +697,7 @@ export class GolpesHeroi {
       fx.em(0.68, () => (fx.brasao(me, "@folego-arq", c, 1, 0.7), V.impact(this.ponta(), false, c), V.ring(me, 0.9, 0.3, "#ffffff", 0.2)));
     },
     rede: ({ me, a, c, f }) => {
-      const { fx, V } = this, w = this.hero.weapon === "crossbow" ? "L" : "R";
+      const { fx, V } = this, w = this.hero.weapon === "crossbow" || this.hero.weapon === "handbow" ? "L" : "R";
       fx.em(0.12, () => (fx.rede(this.mao(w), a, 0.2, 3), fx.fumaca(alto(me, 1.1).addScaledVector(f, 0.5), "#e8dcc0", 5, 0.6, 4)));
       void c, V;
     },

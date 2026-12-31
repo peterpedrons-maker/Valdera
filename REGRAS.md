@@ -107,34 +107,59 @@ Fórmulas: montante `10 + 1,05 × nível`; daikatana `8 + 0,7 × nível` e `6 + 
 `5 + 0,7 × nível`. No 100, a arma e a armadura consomem uns 70% dos pontos do Guerreiro de montante e
 60% do de daikatana. O resto é escolha.
 
-### As duas armas de cada classe
+### As armas de cada classe: duas mãos, ou uma mão e a esquerda
 
-Uma é **pesada** e a outra é **precisa**. Nenhuma tem efeito especial: a diferença está nos números e em como os
-pontos são divididos. Os pontos que cada par pede são quase os mesmos.
+Pedido do dono, 31/12/2026. Toda classe escolhe, **desde o nível 1**: uma arma de **duas mãos**, que bate mais, ou uma de **uma mão** com uma peça na
+**esquerda**, que troca parte do dano por outra coisa. Nenhuma tem efeito especial: a diferença está só nos atributos, e cada classe puxa pra um lado (Guerreiro
+técnica, Paladino luz, Caçadora pontaria, Bárbaro fúria, Mago poder, Clérigo fé, Bardo ritmo, Ladino precisão). Penetração é só da Caçadora. Arma não dá vida.
 
-| Classe | Arma | Ataque (nível 20) | Acerto | Golpe | Pede no nível 20 |
+Números do nível 20, sem raridade nem reforço:
+
+| Classe | Peça | Mãos | Golpe | Atributos | Pede |
 |---|---|---|---|---|---|
-| Guerreiro | Montante (pesada) | 100 | 18 | 1,7 s | FOR 31 |
-| | Daikatana (precisa) | 89 | 30 | 1,45 s | FOR 22, DES 16 |
-| Paladino | Espada e escudo (precisa) | 91 | 28 | 1,5 s | FOR 22, DES 12 |
-| | Maça e escudo (pesada) | 100 | 18 | 1,7 s | FOR 29 |
-| Caçadora | Arco (precisa) | 86 | 28 | 1,7 s | DES 25, FOR 10 |
-| | Besta (pesada) | 95 | 18 | 2 s | DES 32 |
-| Bárbaro | Machado (pesada) | 110 | 15 | 1,9 s | FOR 33 |
-| | Machados gêmeos (precisa) | 98 | 27 | 1,55 s | FOR 23, DES 13 |
-| Mago | Cajado (pesada) | 106 mágico | 42 | 1,7 s | INT 33 |
-| | Varinha e orbe (precisa) | 98 mágico | 54 | 1,45 s | INT 24, DES 12 |
-| Clérigo | Báculo (pesada) | 94 mágico | 39 | 1,7 s | INT 25, VIT 10 |
-| | Livro e Sineta (precisa) | 86 mágico | 51 | 1,45 s | INT 20, VIT 15 |
-| Bardo | Alaúde (pesada) | 100 mágico | 39 | 1,7 s | INT 22, DES 13 |
-| | Flauta (precisa) | 91 mágico | 51 | 1,45 s | INT 18, DES 19 |
-| Ladino | Adagas (precisa) | 75 | 31 | 1,2 s | DES 25, FOR 10 |
-| | Garras (pesada) | 85 | 18 | 1,4 s | DES 32 |
+| Guerreiro | Montante | duas | 1,75 s | +105 Ataque, +18 Precisão, +3% Dano de habilidade, +3% Bloqueio | FOR 31 |
+|  | Daikatana | duas | 1,45 s | +90 Ataque, +30 Precisão, +2% Taxa crítica, +3% Dano de habilidade | FOR 22, DES 16 |
+|  | Espada Longa | uma | 1,3 s | +81 Ataque, +27 Precisão, +3% Velocidade de ataque, +3% Bloqueio | FOR 28 |
+|  | Broquel | esquerda |  | +30 Defesa, +8.5% Bloqueio, +2% Velocidade de ataque | FOR 18 |
+| Paladino | Martelo de Guerra | duas | 1,95 s | +122 Ataque, +18 Precisão, +6% Força de buff e cura, +4% Dano de habilidade | FOR 30 |
+|  | Espada | uma | 1,45 s | +91 Ataque, +28 Precisão, +2% Velocidade de ataque, +2 Regeneração de MP | FOR 22, DES 12 |
+|  | Maça | uma | 1,7 s | +100 Ataque, +18 Precisão, +3.5% Força de buff e cura, +25 MP máx. | FOR 29 |
+|  | Escudo | esquerda |  | +42 Defesa, +14% Bloqueio, +2.5% Resistência mágica | FOR 18 |
+| Caçadora | Arco Longo | duas | 1,7 s | +88 Ataque, +40 Precisão, +2% Taxa crítica | DES 25, FOR 10 |
+|  | Besta | duas | 2,05 s | +99 Ataque, +27 Precisão, +3.5% Penetração | DES 32 |
+|  | Besta de Mão | uma | 1,4 s | +69 Ataque, +27 Precisão, +3% Velocidade de ataque, +2.5% Penetração | DES 28 |
+|  | Aljava | esquerda |  | +12 Ataque, +13 Precisão, +2% Velocidade de ataque | DES 18 |
+| Bárbaro | Machado | duas | 1,95 s | +116 Ataque, +15 Precisão, +13% Dano crítico | FOR 33 |
+|  | Machados Gêmeos | duas | 1,55 s | +99 Ataque, +27 Precisão, +3% Velocidade de ataque, +2% Taxa crítica | FOR 23, DES 13 |
+|  | Machado de Mão | uma | 1,4 s | +84 Ataque, +21 Precisão, +3% Velocidade de ataque, +7% Dano crítico | FOR 28 |
+|  | Machadinha | esquerda |  | +16 Ataque, +3.5% Velocidade de ataque | FOR 18 |
+| Mago | Cajado de Cristal | duas | 1,7 s | +108 Ataque mágico, +42 Precisão, +2.5% Dano de habilidade, +36 MP máx. | INT 33 |
+|  | Varinha de Cristal | uma | 1,4 s | +83 Ataque mágico, +54 Precisão, +3% Velocidade de ataque, +1.5% Taxa crítica | INT 24, DES 12 |
+|  | Orbe de Cristal | esquerda |  | +15 Ataque mágico, +1.5% Taxa crítica, +3 Regeneração de MP | INT 18 |
+| Clérigo | Báculo | duas | 1,7 s | +96 Ataque mágico, +39 Precisão, +3.5% Força de buff e cura, +36 MP máx. | INT 25, VIT 10 |
+|  | Sineta | uma | 1,4 s | +80 Ataque mágico, +51 Precisão, +3% Velocidade de ataque, +2.5% Força de buff e cura | INT 20, VIT 15 |
+|  | Livro | esquerda |  | +3.5% Força de buff e cura, +3 Regeneração de MP, +3.5% Resistência mágica | INT 15 |
+| Bardo | Alaúde | duas | 1,7 s | +102 Ataque mágico, +39 Precisão, +5% Força de buff e cura | INT 22, DES 13 |
+|  | Flauta | duas | 1,45 s | +92 Ataque mágico, +51 Precisão, +4% Velocidade de ataque, +1.5% Velocidade de movimento | INT 18, DES 19 |
+|  | Trompa | uma | 1,5 s | +83 Ataque mágico, +42 Precisão, +3.5% Força de buff e cura, +29 MP máx. | INT 20, DES 13 |
+|  | Tamboril | esquerda |  | +7 Ataque mágico, +3% Força de buff e cura, +2.5% Velocidade de ataque, +1.5% Velocidade de movimento | INT 15 |
+| Ladino | Adagas | duas | 1,2 s | +75 Ataque, +31 Precisão, +3% Velocidade de ataque, +2% Taxa crítica, +1.5% Velocidade de movimento | DES 25, FOR 10 |
+|  | Garras | duas | 1,4 s | +86 Ataque, +18 Precisão, +10% Dano crítico, +1.5% Velocidade de movimento | DES 32 |
+|  | Espada Curta | uma | 1,5 s | +83 Ataque, +27 Precisão, +1.5% Taxa crítica, +7% Dano crítico | DES 27 |
+|  | Adaga de Aparar | esquerda |  | +10 Ataque, +10 Esquiva, +1.5% Taxa crítica | DES 18 |
 
-- **Todas as habilidades da classe funcionam com as duas armas.** O gesto muda junto: os machados gêmeos batem um
+- **Trocar:** pôr uma arma de duas mãos manda a peça da esquerda pra bolsa. Pôr uma peça na esquerda com arma de duas mãos na mão puxa da bolsa a melhor arma de
+  uma mão da classe. Sem espaço, ou sem arma de uma mão, não troca, e avisa por quê.
+- **A peça da esquerda é uma peça como as outras:** cai, se compra (Nilo, enferrujada e de bronze), se fabrica, tem raridade, encaixe, bônus sorteado, reforço e desmanche.
+- **O orbe e o livro saíram da varinha e da sineta.** Quem já tinha varinha ou sineta ganhou o par uma vez só, da mesma raridade, reforço e encaixes: na mão se a
+  arma estava equipada, na bolsa ou no armazém se estava guardada. Sem espaço, espera até abrir (`src/sim/pares.ts`).
+- **Treino:** a arma nova divide o da irmã (Espada Longa com Montante, Martelo de Guerra com Maça, Machado de Mão com Machado, Espada Curta com Adagas, Besta de
+  Mão com Besta, Trompa com Alaúde).
+- **No corpo:** a aljava fica nas costas e o tamboril no cinto, sempre à vista (com a trompa, o Bardo sopra com uma mão e bate com a outra). Orbe e livro boiam.
+- **Todas as habilidades da classe funcionam com todas as armas dela.** O gesto muda junto: os machados gêmeos batem um
   braço de cada vez, a besta dá coice, a varinha risca o ar.
-- **A pesada rende mais nas habilidades**, porque o dano delas sai do ataque. **A precisa rende mais no golpe
-  automático** e contra quem desvia.
+- **Mais ataque rende mais nas habilidades**, porque o dano delas sai do ataque. **Mais velocidade e precisão rendem no golpe
+  automático** e contra quem desvia. Medido com o robô nos níveis 10, 20 e 35: cada arma fica a uns 15% da primeira da classe.
 - **Trocar no meio do caminho:** o treino é separado e o requisito é outro, então a troca custa tempo, não ouro.
 - A besta tem o mesmo alcance do arco (6), e a varinha o mesmo do cajado (5). O báculo, a sineta, o alaúde e a flauta também alcançam 5.
 
@@ -812,7 +837,7 @@ Os dois tanques provocam desde o nível 10, e puxam o bando inteiro no 12 e no 1
 | Reforço | Defesa e resistência | O maior do jogo: ataque, crítico e velocidade do grupo |
 | Cura | A maior do jogo, num alvo e em área | Uma ou outra, pequena |
 | Levantar quem caiu | **Só ele** | Não |
-| Armas | Báculo (pesada) e Livro e Sineta (precisa), de longe | Alaúde (pesada) e Flauta (precisa), de longe |
+| Armas | Báculo, ou Sineta e Livro, de longe | Alaúde, Flauta, ou Trompa e Tamboril, de longe |
 | Roupa | Tecido, com corte próprio | Couro, com corte próprio |
 | Atributos | Inteligência e Vitalidade | Inteligência e Destreza |
 | Caminhos | **Luz** (cura) e **Juízo** (dano sagrado) | **Guerra** (canções de ataque) e **Estrada** (dano e truque) |
@@ -1273,7 +1298,7 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 
 - **Dano contínuo** (`pulsa`, em `skills.ts`): até o nível 5 toda classe tem uma área que fere várias vezes. Guerreiro, Giro de Aço (o ciclone: 3 segundos girando, dá pra andar, outro ataque interrompe). Paladino, Queda de Luz (a luz queima no chão) e Consagração. Bárbaro, Pisão (o chão treme e atrasa). Ladino, Dança das Lâminas (golpe que gasta as brechas e mais 4 cortes). Caçador, Chuva de Flechas (atrasa quem está dentro). Clérigo, Badalada (três toques). Bardo, Todo Mundo Junto (a batida segue no ritmo). O Redemoinho do Guerreiro, no 50, é o ciclone de 5 × 5.
 - **Força por nível da habilidade** (`cresce`, em `skills.ts`): quanto a habilidade ganha do nível 1 ao 19 dela; sem o campo, 82%. A Chuva de Flechas usa 173%: começa mais fraca (no nível 1 matava uma ratazana sozinha) e chega ao fim com a mesma força de antes.
-- **Mão esquerda na janela do personagem:** só o Paladino usa escudo. Nas outras classes a casa mostra a própria arma, apagada e sem inverter, porque ela ocupa as duas mãos.
+- **Mão esquerda na janela do personagem:** com arma de duas mãos, a casa mostra a própria arma, apagada e sem inverter. Com arma de uma mão, ela fica livre pra peça da esquerda da classe.
 - **Runa diz quanto dá** (`RunaDa`, em `Windows.tsx`): o bônus em verde na loja e na ficha, a tabela por nível da runa e da peça, e em que peças entra. Os números saem de `engraveValue`, nunca escritos à mão.
 - **Toda área no chão que fere** bate duas vezes por segundo, cada uma com metade.
 - **Pra onde sai:** com alvo marcado, tudo que sai pra frente (linha, leque, arco) vai na direção dele, na regra e no desenho (`ladoDe`, em `arremessos.ts`). Sem alvo, pra onde o corpo olha.

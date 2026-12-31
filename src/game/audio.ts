@@ -117,7 +117,7 @@ export function som(id: string, vol = 1) {
   if (SONS[id]) toca((deOutro ? deOutro.flauta : sopro) ? SONS[id].map(([k, o]) => [k.replace(/^al-/, "fl-"), o] as [string, Toque]) : SONS[id], undefined, vol);
 }
 export function daClasse(ids: string[], arma?: WeaponId) {
-  sopro = arma === "flute";
+  sopro = arma === "flute" || arma === "horn";
   deixaPronto(ids, sopro);
 }
 // os sons de uma classe, abertos antes da hora: a sua, ou a de quem chegou perto
@@ -145,7 +145,7 @@ export const aqueceChefe = (t: MonsterTpl) => prepara(sonsDeChefe(t.id));
 export type Material = "carne" | "osso" | "pedra" | "metal" | "madeira" | "palha" | "gelo" | "gosma" | "cristal" | "nada";
 export type Golpe = "corte" | "pancada" | "flecha" | "magia"; // com o que se bate
 // com o que cada arma bate. Arma nova só compila com a linha dela aqui; a que atira precisa também de "auto-<arma>" em sons.ts
-export const GOLPE: Record<WeaponId, Golpe> = { greatsword: "corte", katana: "corte", sword: "corte", axe: "corte", axes: "corte", mace: "pancada", bow: "flecha", crossbow: "flecha", staff: "magia", wand: "magia", crozier: "magia", bell: "magia", lute: "magia", flute: "magia", daggers: "corte", claws: "corte" };
+export const GOLPE: Record<WeaponId, Golpe> = { greatsword: "corte", katana: "corte", sword: "corte", axe: "corte", axes: "corte", mace: "pancada", bow: "flecha", crossbow: "flecha", staff: "magia", wand: "magia", crozier: "magia", bell: "magia", lute: "magia", flute: "magia", daggers: "corte", claws: "corte", longsword: "corte", warhammer: "pancada", handaxe: "corte", shortsword: "corte", handbow: "flecha", horn: "magia" };
 const BATE: Record<Material, string> = { carne: "", osso: "osso", pedra: "pedra", metal: "metal", madeira: "madeira", palha: "palha", gelo: "gelo", gosma: "gosma", cristal: "vidro", nada: "sopro*.6" };
 const NA_CARNE: Record<Golpe, [string, string]> = { corte: ["corte", "corte-forte"], pancada: ["pancada", "pancada-forte"], flecha: ["flechada", "flechada^.85"], magia: ["pancada*.6^1.1", "pancada*.9"] };
 export type Piso = "capim" | "terra" | "pedra" | "madeira" | "agua" | "folhas" | "palha";

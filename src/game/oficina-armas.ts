@@ -3,7 +3,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildAdaga, buildGarra } from "./armas-ladino";
 import { buildAlaude, buildFlauta } from "./armas-bardo";
 import { buildBaculo, buildLivro, buildLivroFechado, buildSineta, temaS } from "./armas-suporte";
-import { alongZ, blade, carved, ext, paintGeo, type Geo, type V3, type WeaponId } from "./rig";
+import { bainhaSimples, buildAljava, buildAparo, buildBroquel, buildCurta, buildLonga, buildMarreta, buildTamboril, buildTrompa } from "./armas-maos";
+import { alongZ, blade, carved, ext, offhandGeometry, paintGeo, weaponGeometry, type Geo, type V3, type WeaponId } from "./rig";
 import { box, cone, ell, markShiny, ring, type Prim } from "./sculpt";
 
 // Oficina de armas: cada TEMA (o material da faixa, a masmorra ou o covil de onde a arma vem) define a sua
@@ -478,6 +479,19 @@ const T: Record<number, Tema> = {
   },
 };
 for (const t of Object.values(T)) markShiny(0.8, t.g, t.gd, ...t.fio, ...(t.lam ?? [])), markShiny(0.6, t.escudo.borda);
+// as três faixas de baixo não têm tema próprio: 48, 49 e 50 são o enferrujado, o bronze e o ferro das armas antigas
+const FAIXA: Record<number, number> = { 48: 0, 49: 3, 50: 1 };
+// o que vai na mão esquerda, fora o escudo de verdade. `m` é a ordem de OFFS (sim/types.ts)
+export function buildEsquerda(m: number, v: number): Geo {
+  const s = suporte(v);
+  if (m === 1) return buildBroquel(s, v, T[v]);
+  if (m === 2) return buildTema("handaxe", v).scale(0.84, 0.92, 0.82) as Geo;
+  if (m === 3) return buildAparo(s, v, T[v]);
+  if (m === 4) return buildAljava(s, v);
+  if (m === 5) return T[v] ? buildOrbTema(v) : (offhandGeometry("wand", FAIXA[v] ?? 0)!.clone() as Geo);
+  if (m === 6) return livroTema(v);
+  return buildTamboril(s, v);
+}
 const suporte = (v: number) => temaS(v, temaDe(v));
 export const livroTema = (v: number, fechado = false): Geo => (fechado ? buildLivroFechado : buildLivro)(suporte(v));
 const temaDe = (v: number) => T[v] ?? T[34];
@@ -520,6 +534,12 @@ export function buildTema(id: WeaponId, v: number): Geo {
   if (id === "flute") return buildFlauta(suporte(v), v);
   if (id === "daggers") return buildAdaga(suporte(v), v, T[v]);
   if (id === "claws") return buildGarra(suporte(v), v, T[v]);
+  if (id === "longsword") return buildLonga(suporte(v), v, T[v]);
+  if (id === "shortsword") return buildCurta(suporte(v), v, T[v]);
+  if (id === "warhammer") return buildMarreta(suporte(v), v, T[v]);
+  if (id === "horn") return buildTrompa(suporte(v), v);
+  if (id === "handaxe") return T[v] ? buildTema("axes", v) : weaponGeometry("axes", FAIXA[v]).clone();
+  if (id === "handbow") return (T[v] ? buildTema("crossbow", v) : weaponGeometry("crossbow", FAIXA[v]).clone()).scale(0.7, 0.7, 0.66) as Geo;
   const t = temaDe(v), out: Geo[] = [];
   if (id === "greatsword") out.push(...lamina(t, 1.1, 0.16, 0.084, 0.021), carved(t.guarda(0.2, 0.13, 1.1), 0.0105), carved([...cabo(t, 0.1, -0.29, 0.029, 4), ...t.pomo(-0.33, 1.1)], 0.0105));
   else if (id === "sword") out.push(...lamina(t, 0.78, 0.12, 0.055, 0.016), carved(t.guarda(0.125, 0.1, 0.78), 0.0088), carved([...cabo(t, 0.07, -0.09, 0.025, 2), ...t.pomo(-0.125, 0.9)], 0.0095));
@@ -569,7 +589,8 @@ export function buildEscudoTema(v: number): Geo {
 }
 // bainhas: pano do cabo, ponteiras do metal e uma cinta da cor do tema
 export function bainhaTema(id: WeaponId, v: number): Geo {
-  const t = temaDe(v), kat = id === "katana", len = kat ? 1.06 : 0.82, w0 = kat ? 0.043 : 0.055, w = Math.max(...Array.from({ length: 40 }, (_, i) => t.meia(i / 40))) * w0 + 0.006, z = (q: number) => 0.11 + len * q;
+  if (!T[v] && (id === "longsword" || id === "shortsword")) return bainhaSimples(suporte(v), id === "longsword" ? 0.88 : 0.52, 0.053);
+  const t = temaDe(v), kat = id === "katana", len = kat ? 1.06 : id === "longsword" ? 0.88 : id === "shortsword" ? 0.52 : 0.82, w0 = kat ? 0.043 : 0.055, w = Math.max(...Array.from({ length: 40 }, (_, i) => t.meia(i / 40))) * w0 + 0.006, z = (q: number) => 0.11 + len * q;
   const g = carved([
     box([0, 0, z(0.5)], [w, kat ? 0.021 : 0.0175, len / 2], t.r === "#e6e0ee" ? t.gd : t.r, 0.014), box([0, 0, z(0.03)], [w + 0.005, 0.0235, 0.03], t.g, 0.012, [0, 0, 0], 0.002), box([0, 0, z(0.26)], [w + 0.004, 0.0225, 0.014], t.g, 0.008, [0, 0, 0], 0.002),
     box([0, 0, z(0.6)], [w + 0.003, 0.0215, 0.01], t.r2, 0.006, [0, 0, 0], 0.002), cone([0, 0, z(0.98)], [0, 0, z(1.07)], w * 0.85, 0.012, t.g, 0.004, { sz: kat ? 0.6 : 0.5 }), ell([0, 0, z(0.03)], [0.016, 0.03, 0.016], t.x, 0),

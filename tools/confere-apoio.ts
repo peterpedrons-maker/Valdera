@@ -17,6 +17,8 @@ import type { ClassId } from "../src/sim/types";
 let sorte = new Rng(1); Math.random = () => sorte.next();
 let falhas = 0, provas = 0;
 const ok = (nome: string, v: unknown) => { provas++; if (!v) falhas++, console.log("FALHOU:", nome); };
+// o golpe médio: acerta sempre que a chance passa da metade, sem crítico e sem variação. Com sorteio, seis golpes de cada lado diziam pouco
+class SemSorte extends Rng { chance(p: number) { return p >= 0.5; } range(a: number, b: number) { return (a + b) / 2; } }
 class V { constructor(public x = 0, public y = 0, public z = 0) {} set(x: number, y: number, z: number) { return Object.assign(this, { x, y, z }); } copy(o: V) { return this.set(o.x, o.y, o.z); } }
 const mundo = (cls: ClassId, via = 0, nv = 50) => {
   const ch = new Character(fighter(cls, nv, false, { via })), W = new TileWorld(ch, { blocked: () => false } as never, new Rng(7), [], [0, 0], new V() as never, () => new V() as never, () => false);
@@ -45,7 +47,7 @@ for (const cls of CLS) for (const via of [0, 1]) {
 for (const cls of CLS) ok(`${cls} ajuda o grupo`, tem[cls] >= 1), [0, 1].forEach((via) => { const { ch } = mundo(cls, via, 20); ok(`${cls}, caminho ${via + 1}, ajuda até o nível 20`, Object.keys(APOIO).some((id) => SKILL[id].cls === cls && ch.skillLv(id))); });
 ok("Clérigo e Bardo são os que mais ajudam", Math.min(...["clerigo", "bardo"].map((c) => Object.keys(APOIO).filter((id) => SKILL[id].cls === c).length)) > Math.max(...CLS.filter((c) => c !== "clerigo" && c !== "bardo").map((c) => Object.keys(APOIO).filter((id) => SKILL[id].cls === c).length)));
 { // quem recebe
-  const { ch, W } = mundo("guerreiro"), so = ch.stats.hpMax, dano = (n: number) => { W.recebe; let s = 0; W.rng = new Rng(3); for (let i = 0; i < n; i++) { W.place("lobo", 50, 1, 0, 1); const m = W.mobs[W.mobs.length - 1]; m.sim.hp = m.sim.stats.hpMax = 1e9; W.attack(m); for (let k = 0; k < 60; k++) W.update(0.05); s += 1e9 - m.sim.hp; W.remove(m); } return s; };
+  const { ch, W } = mundo("guerreiro"), so = ch.stats.hpMax, dano = (n: number) => { W.recebe; let s = 0, golpes = 0; W.rng = new SemSorte(3); for (let i = 0; i < n; i++) { W.place("lobo", 50, 1, 0, 1); const m = W.mobs[W.mobs.length - 1]; m.sim.hp = m.sim.stats.hpMax = 1e9; W.attack(m); for (let k = 0; k < 60; k++) { const antes = m.sim.hp; W.update(0.05); if (m.sim.hp < antes) golpes++; } s += 1e9 - m.sim.hp; W.remove(m); } return s / golpes; /* por golpe: quantos cabem no tempo muda com a arma */ };
   const base = dano(6);
   W.recebe(monta("grito", 30, 999, "Valter")), W.recebe(monta("voto", 20, 999, "Ravena"));
   const forte = dano(6) / base;

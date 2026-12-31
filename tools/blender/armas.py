@@ -241,13 +241,13 @@ def travessa(s,k,z):
 def cajado(s):
     t=s.t; haste(s,-.3,.62,.032,(.30,.34)); s.prims(t['topo']+travessa(s,1,.6),k=1.12,centro=(0,0,.6),foco=True); s.prims(t['joia'],k=1.12,centro=(0,0,.6),foco=True,papel='gema'); cabo(s,.02,.28,.035,4)
     s.fio([(.036*math.cos(i*.5),.036*math.sin(i*.5),.36+i/60*.22) for i in range(61)],.008,t['g'],'metal'); torno([(.03,.565),(.046,.575),(.05,.595),(.044,.615),(.03,.625)],s.mat(t['g'],'metal')); return dict(rot=45,giro=10,folga=1.42,desvio=(-.13,-.13))
-def orbe(s,c,r):
+def esfera(s,c,r):
     t=s.t; o=t['orbe']; b=s.bola(c,r,o['core'],'gema'); T=s.mat(o['core'],'gema').node_tree
     for a,k in o['aros']: s.fio([(c[0]+r*k*math.cos(i*pi/24),c[1]+r*k*math.sin(i*pi/24)*math.sin(a+.35),c[2]+r*k*math.sin(i*pi/24)*math.cos(a+.35)*.5) for i in range(48)],r*.10,t['g'],'metal',fecha=True)
     for i in range(3): s.fio([(c[0]+r*.97*math.cos(q)*math.cos(p),c[1]+r*.99*math.cos(q)*abs(math.sin(p))+.002,c[2]+r*.97*math.sin(q)) for q,p in [((-.6+i*.5)+.35*math.sin(j*.35+i),.5+j*.09) for j in range(24)]],r*.022,o['lit'],'luz',R=lambda u:1.3*math.sin(u*pi)+.1)
 def varinha(s):
     t=s.t; z=.32; haste(s,-.02,z+.02,.026,(.06,.30)); s.prims(t['topo2']+travessa(s,.56,z),k=1.35,centro=(0,0,z),vx=.002,foco=True); s.prims(t['joia2'],k=1.35,centro=(0,0,z),foco=True,papel='gema'); cabo(s,-.10,.05,.029,3); s.prims(t['pomo']['va'],k=1.35,centro=(0,0,-.12),vx=.002,foco=True)
-    L=novos(lambda:0); g=grupo([o for o in bpy.context.scene.objects if o.parent is None],Matrix.Rotation(math.radians(38),4,'Y')); orbe(s,(.33,.06,-.05),.105); s.prims(t['orbe']['mais'],lambda p:(.33+p[0]*1.12,-.06-p[2]*1.12,-.05+p[1]*1.12),vx=.002); s.foco=[]; return dict(folga=1.04)
+    s.foco=[]; return dict(rot=42,giro=10,folga=1.05)
 def deslo(p,d):
     p=dict(p)
     for k in 'abc':
@@ -302,9 +302,9 @@ def garras(s):
         for sg in (-1,1): s.bola((sg*w*.72,.046-.006*i-.9*(w*.72)**2,z),.008,t['r2'],'metal')
     s.bola((0,.055,.02),.024,t['x'],'gema'); s.fio([(.031*math.cos(i*pi/12),.050,.02+.031*math.sin(i*pi/12)) for i in range(24)],.008,t['g'],'metal',fecha=True)
     s.prims([dict(kind='box',c=[0,0,-.2],h=[.082,.03,.022],round=.01,color=t['r']),dict(kind='box',c=[0,.03,-.2],h=[.024,.01,.028],round=.006,color=t['g'])],foco=True); return dict(rot=32,incl=8,giro=-8,folga=1.05)
-def sineta(s):
-    t=s.t; k=1.0
-    def livro():
+def livro(s):
+    t=s.t
+    def capa():
         c=s.mat(t['r'],'pano'); s.foco+=placa([(-.17,.23),(.17,.23),(.17,-.23),(-.17,-.23)],[c]*2,[(.008,.050,0)],G,.042); s.prims([dict(kind='box',c=[.006,0,0],h=[.166,.038,.222],round=.006,color='#efe2c0')],liso=2); s.prims([dict(kind='cone',a=[-.166,.0,-.226],b=[-.166,.0,.226],ra=.05,rb=.05,reto=1,color=t['r'])],liso=2)
         for z in (-.15,0,.15): s.fio([(-.166+.054*math.cos(a),.054*math.sin(a),z) for a in [pi*.05+i*pi/14 for i in range(14)]],.012,t['g'],'metal')
         for sx in (-1,1):
@@ -313,12 +313,14 @@ def sineta(s):
         s.fio([(.075*math.cos(i*pi/20),.054,.10*math.sin(i*pi/20)) for i in range(40)],.0085,t['g'],'metal',fecha=True); s.bola((0,.056,0),.036,t['x'],'gema',e=(1,1,1.25))
         for i in range(8): a=i*pi/4; s.fio([(.045*math.cos(a),.056,.058*math.sin(a)),(.07*math.cos(a),.056,.094*math.sin(a))],.006,t['g'],'metal')
         s.prims([dict(kind='box',c=[.172,0,0],h=[.012,.054,.03],round=.006,color=t['g'])])
-    grupo(novos(livro),Matrix.Translation((-.055,.0,.05))@Matrix.Rotation(math.radians(-9),4,'Y')@Matrix.Rotation(math.radians(-16),4,'Z'))
+    grupo(novos(capa),Matrix.Rotation(math.radians(-9),4,'Y')@Matrix.Rotation(math.radians(-24),4,'Z')); s.foco=[]; return dict(incl=8,folga=1.06)
+def sineta(s):
+    t=s.t
     def sino():
         P=t['sino']; h=P[-1][1]; pr=[(r,-z) for r,z in suave([tuple(p) for p in P],26)]; torno(pr+[(pr[-1][0]*.94,pr[-1][1]-.004),(pr[-1][0]*.8,pr[-1][1]+.02)],s.mat(t['g'],'metal'),n=64)
         for d,w,c in ((1,.012,t['gd']),(.42,.007,t['r2']),(.74,.008,t['x'])): r=min(pr,key=lambda q:abs(q[1]+h*d))[0]; s.fio([(r*1.03*math.cos(i*pi/24),r*1.03*math.sin(i*pi/24),-h*d) for i in range(48)],w,c,'metal',fecha=True)
         s.bola((0,0,-h-.012),.026,t['gd'],'metal'); cabo(s,.02,.15,.024,3); s.prims([dict(kind='ell',c=[0,0,.175],r=[.036,.036,.032],color=t['g'])]); s.bola((0,0,.212),.019,t['x'],'gema')
-    grupo(novos(sino),Matrix.Translation((.13,-.17,-.115))@Matrix.Rotation(math.radians(24),4,'Y')@Matrix.Rotation(math.radians(14),4,'X')@Matrix.Scale(1.45,4)); s.foco=[]; return dict(incl=6,folga=1.05)
+    grupo(novos(sino),Matrix.Rotation(math.radians(26),4,'Y')@Matrix.Rotation(math.radians(16),4,'X')); s.foco=[]; return dict(folga=1.08)
 CX=[[(0,.31),(.045,.24),(.09,.13),(.135,.02),(.152,-.07),(.125,-.16),(.06,-.205),(0,-.215)],[(0,.19),(.09,.17),(.155,.09),(.175,0),(.155,-.09),(.09,-.155),(0,-.18)],[(0,.21),(.07,.20),(.115,.14),(.10,.055),(.085,.02),(.12,-.03),(.155,-.10),(.13,-.175),(.06,-.21),(0,-.212)],[(0,.28),(.03,.2),(.075,.10),(.14,0),(.165,-.09),(.12,-.165),(.045,-.18),(0,-.165)],[(0,.13),(.07,.125),(.12,.06),(.145,-.04),(.125,-.14),(.06,-.19),(0,-.2)]]
 def alaude(s):
     t=s.t; f=t['bardo'][0]; M=suave(CX[f],34); P=[(x,z) for x,z in M]+[(-x,z) for x,z in M[-2:0:-1]]; tp=t['tampo']; H,S,V=hsv(tp); mt=mat(cor(H,min(1,S*1.35+.05),V*.92),0,.4,.4,26,.5,(1,1,.07),escuro=.2,coat=.5)
@@ -389,7 +391,96 @@ def escudo(s):
         d=C[-1]*(i+.5)/n; j=max(k for k in range(len(C)) if C[k]<=d); a,b=F[j%len(F)],F[(j+1)%len(F)]; u=(d-C[j])/max(1e-6,math.dist(a,b)); s.bola(((a[0]+(b[0]-a[0])*u)*.955,.050,(a[1]+(b[1]-a[1])*u)*.955),.0125,t['g'] if t['g']!=bo else t['r2'],'metal',mapa)
     # emblema do conjunto, em relevo, seguindo a curva do campo
     s.prims(q['p'],lambda p:mapa((p[2],(p[0]-.03)*1.5+.018,p[1])),vx=.0028); return dict(incl=6,giro=16,folga=1.06)
-TIPOS=dict(montante=montante,espada=espada,daikatana=daikatana,machado=t_machado,machados=machados,maca=maca,cajado=cajado,varinha=varinha,baculo=baculo,arco=arco,besta=besta,adagas=adagas,garras=garras,sineta=sineta,alaude=alaude,flauta=flauta,escudo=escudo)
+# ---------------------------------------------------------------- uma mão, martelo de guerra e mão esquerda
+def longa(s):
+    t=s.t; lamina(s,.80,.115,.080,.026); s.prims(t['guarda']['sw'],k=1.5,centro=(0,0,.1),foco=True); cabo(s,.07,-.17,.032,4); s.prims([deslo(p,(0,0,-.07)) for p in t['pomo']['sw']],k=1.35,centro=(0,0,-.20),foco=True); s.joia_guarda(.1,1.5); return dict(rot=45,giro=12,folga=1.04)
+def curta(s):
+    t=s.t; lamina(s,.46,.1,.092,.026,0,True,lambda q:(.86+.3*math.sin(min(1,q*1.3)*pi*.7))*(1 if q<.72 else max(0,(1-q)/.28))); s.prims(t['guarda']['ad'],k=1.95,centro=(0,0,.085),vx=.0024,foco=True); cabo(s,.06,-.11,.032,3); s.prims([deslo(p,(0,0,-.045)) for p in t['pomo']['ad']],k=1.6,centro=(0,0,-.135),vx=.0024,foco=True); s.joia_guarda(.085,1.05); return dict(rot=45,giro=12,folga=1.05)
+def aparo(s):
+    t=s.t; lamina(s,.42,.085,.040,.019,0,GRAVA[s.n] in('runa','linha','onda'),lambda q:(1-.35*q)*(1 if q<.8 else (1-q)/.2)); cabo(s,.055,-.09,.024,3); s.prims([deslo(p,(0,0,-.012)) for p in t['pomo']['ad']],k=1.35,centro=(0,0,-.104),vx=.002,foco=True)
+    for sg in (-1,1): s.foco.append(s.fio(suave([(0,0,.07),(sg*.06,0,.068),(sg*.112,0,.10),(sg*.122,0,.17),(sg*.10,0,.245),(sg*.118,0,.30)],36),.0165,t['g'],'metal',R=lambda u:1.15-.85*u**2)); s.bola((sg*.122,0,.17),.019,t['r2'],'metal',e=(1,1,.7))
+    s.foco.append(s.fio([(.044*math.cos(i*pi/16),.030,.03+.050*math.sin(i*pi/16)) for i in range(32)],.009,t['gd'],'metal',fecha=True)); s.joia_guarda(.075,.85); return dict(rot=-45,giro=-12,folga=1.05)
+def demao(s): haste(s,-.16,.54,.028,(-.03,.24)); machado(s,.96,.45,.028,s.t['costas2'],0); cabo(s,-.03,.15,.031,4); s.prims(s.t['pomo']['ax2'],k=1.35,centro=(0,0,-.18),foco=True); s.foco=[]; return dict(rot=40,giro=10,folga=1.05)
+def machadinha(s):
+    t=s.t; haste(s,-.12,.36,.027,(-.0,)); machado(s,.88,.29,.027,s.t['costas2'],0); cabo(s,.0,.13,.030,3); s.prims(t['pomo']['ax2'],k=1.35,centro=(0,0,-.14),foco=True)
+    s.fio(suave([(.0,.03,-.13),(.05,.035,-.17),(.10,.03,-.16),(.13,.03,-.22)],24),.0085,t['r2'],None); s.foco+=placa([(0,.02),(.022,-.03),(.016,-.13),(0,-.17),(-.016,-.13),(-.022,-.03)],[s.mat(t['r'],'pano')]*2,[(.004,.006,0)],lambda p:(p[0]+.13,-p[1]-.03,p[2]-.22),.002); s.foco=[]; return dict(rot=-42,giro=-10,folga=1.05)
+def marreta(s):
+    t=s.t; z=.74; k={48:0,49:1,50:2}.get(t['v'],(t['v']-30)%3); haste(s,-.24,.70,.031,(.44,.52)); cabo(s,.0,.30,.034,5); f=t['fio'][0]; gd,g=t['gd'],t['g']; L=[dict(kind='box',c=[0,0,z],h=[.085,.082,.09],round=.018,color=g)]
+    if k==0:
+        for q in (1,-1): L+=[dict(kind='box',c=[q*.14,0,z],h=[.055,.10,.105],round=.018,color=g),dict(kind='box',c=[q*.205,0,z],h=[.018,.106,.111],round=.010,color=f)]
+    for q in ((1,-1) if k else ()):
+        if k==1 and q<0: s.foco+=[s.fio([(q*(.07+.24*i/20),0,z-.075*(i/20)**2) for i in range(21)],.078,f,'lamina',R=lambda u:max(.03,1-u)**.8),s.fio([(q*.105,.078*math.cos(i*pi/16),z+.078*math.sin(i*pi/16)) for i in range(32)],.013,t['r2'],'metal',fecha=True)]
+        else:
+            def boca(): torno([(.070,.05),(.082,.09),(.098,.16),(.108,.165),(.112,.18),(.108,.205),(.098,.212),(.05,.216),(.0,.218)],s.mat(f,'metal'))
+            grupo(novos(boca),Matrix.Translation((0,0,z))@Matrix.Rotation(q*pi/2,4,'Y'))
+    s.prims(L+[dict(kind='ell',c=[0,0,z+.105],r=[.045,.045,.034],color=gd),dict(kind='cone',a=[0,0,z+.11],b=[0,0,z+.19],ra=.030,rb=.004,color=f),dict(kind='box',c=[0,0,z-.13],h=[.042,.042,.05],round=.010,color=gd)],foco=True)
+    s.bola((0,.088,z),.034,t['x'],'gema'); s.fio([(.045*math.cos(i*pi/14),.086,z+.045*math.sin(i*pi/14)) for i in range(28)],.011,t['r2'],'metal',fecha=True)
+    for q in (-1,1):
+        for w in (-1,1): s.bola((q*.062,.080,z+w*.066),.012,gd,'metal')
+    return dict(rot=42,giro=16,incl=6,folga=1.62,desvio=(-.10,-.13))
+def bestinha(s):
+    t=s.t; B=t['besta']; w,zf,nut=.27,.24,.02; at=lambda u:(u*w,.022,zf-B['sweep']*.75*abs(u)**1.6+.04*abs(u)**6)
+    f=lambda u,v:G((lambda uu,p:(p[0],p[1]+.025*(1-.4*abs(uu))*math.cos(2*pi*u),p[2]+.032*(1-.5*abs(uu))*math.sin(2*pi*u)))(v*2-1,at(v*2-1))); c=t['arco']['c']; s.foco.append(pele(f,14,50,s.mat(c,'madeira' if .02<hsv(c)[0]<.13 and hsv(c)[1]>.25 else 'osso' if hsv(c)[2]>.7 else 'metal'),fecha=True))
+    for u in (-.97,-.6,-.28,.28,.6,.97):
+        p=at(u); r=.032*(1-.5*abs(u))*1.14; s.fio([(p[0],p[1]+r*.82*math.cos(i*pi/12),p[2]+r*math.sin(i*pi/12)) for i in range(24)],.0085,t['g'],'metal',fecha=True)
+    for sg in (1,-1): s.fio([at(sg*.96),(sg*.026,.05,nut)],.0055,'#f0e6cc','osso')
+    s.foco+=placa([(-.036,.30),(.036,.30),(.042,.05),(.040,-.10),(-.040,-.10),(-.042,.05)],[s.mat(t['w'],'madeira')]*2,[(.014,.045,0)],G,.02)
+    # cabo de pistola, dobrado pra direita
+    s.foco.append(s.fio(suave([(0,-.0,-.07),(.02,0,-.15),(.075,0,-.235),(.14,0,-.29)],30),.040,t['w'],'madeira',R=lambda u:1.0+.12*u))
+    for f_ in (0,pi): s.fio([(lambda P,a:(P[0]+.043*math.cos(a)*.86,.043*math.sin(a),P[2]-.043*math.cos(a)*.4))(suave([(.022,0,-.155),(.075,0,-.235),(.12,0,-.275)],41)[i],i*.62+f_) for i in range(41)],.0075,t['r2'] if f_ else t['r'],None)
+    s.prims([dict(kind='ell',c=[.148,0,-.297],r=[.050,.046,.040],color=t['g']),dict(kind='box',c=[0,.047,-.02],h=[.030,.014,.07],round=.008,color=t['gd']),dict(kind='ell',c=[0,.062,nut],r=[.028,.02,.028],color=t['g']),dict(kind='box',c=[0,.046,.13],h=[.043,.012,.016],round=.006,color=t['g'])],vx=.0024); s.bola((0,.060,-.06),.018,t['x'],'gema')
+    s.prims([dict(kind='cone',a=[0,.066,nut+.02],b=[0,.066,zf+.06],ra=.011,rb=.011,color='#c79a5e'),dict(kind='cone',a=[0,.066,zf+.05],b=[0,.066,zf+.16],ra=.027,rb=.003,color=t['fio'][0])],liso=1); s.foco=[]; return dict(rot=40,incl=12,folga=1.05)
+def trompa(s):
+    t=s.t; osso=t['w'] if t['v']%2 else '#e2cfa8'; C=suave([(-.28,0,-.20),(-.17,0,-.245),(-.03,0,-.235),(.10,0,-.15),(.18,0,.0),(.20,0,.15)],70); R0=lambda u:.017+.062*u**1.25; at=lambda u:Vector(C[min(69,int(u*69))]); di=lambda u:(at(min(1,u+.03))-at(max(0,u-.03))).normalized()
+    s.fio(C,.01,osso,'osso' if t['v']%2==0 else 'madeira',R=lambda u:R0(u)/.01)
+    for u,w,c in ((.02,.012,'g'),(.20,.013,'g'),(.225,.007,'r2'),(.46,.016,'g'),(.49,.008,'r2'),(.72,.018,'g'),(.755,.009,'r2'),(.94,.020,'g')): p,d=at(u),di(u); s.fio([p-d*w,p+d*w],R0(u)*1.13,t[c],'metal')
+    if GRAVA[s.n]:
+        for u0 in (.30,.57,.82): s.fio([(lambda p,d,a:(p[0]-d[2]*R0(u0+.0)*.72*math.sin(a),R0(u0)*.98-.012*abs(math.sin(a)),p[2]+d[0]*R0(u0)*.72*math.sin(a)))(at(u0+.10*i/30),di(u0+.10*i/30),i*.62) for i in range(31)],.0055,t['x'] if GRAVA[s.n]=='runa' else t['r'],'luz' if GRAVA[s.n]=='runa' else None)
+    def boca(): torno([(.078,-.012),(.082,.02),(.098,.055),(.122,.085),(.130,.092),(.124,.098),(.10,.07),(.066,.03),(.03,.0),(0,-.01)],s.mat(t['g'],'metal'),n=64)
+    d=di(.99); grupo(novos(boca),Matrix.Translation(G(C[-1]))@(Vector(G(d))+Vector((0,-.30,0))).to_track_quat('Z','Y').to_matrix().to_4x4())
+    p=at(.61); s.bola((p[0]-.0,R0(.61)*1.02,p[2]),.022,t['x'],'gema'); s.fio([(p[0]+.029*math.cos(i*pi/12),R0(.61)*1.0,p[2]+.029*math.sin(i*pi/12)) for i in range(24)],.0075,t['g'],'metal',fecha=True)
+    a,b=at(.21),at(.95); s.fio(suave([(a[0],.02,a[2]+.03),(-.13,.05,-.05),(-.04,.06,.10),(.08,.05,.17),(b[0]-.07,.03,b[2]+.0)],50),.0115,t['r'],'pano'); s.fio(suave([(-.13,.05,-.05),(-.17,.05,-.10),(-.165,.05,-.13)],12),.008,t['r2'],None); s.prims([dict(kind='ell',c=[-.165,.05,-.14],r=[.017,.017,.017],color=t['g']),dict(kind='cone',a=[-.165,.05,-.15],b=[-.165,.05,-.20],ra=.013,rb=.026,color=t['r2'])],vx=.002); s.foco=[]; return dict(rot=-8,incl=4,folga=1.05)
+def tamboril(s):
+    t=s.t; r,A,n=.20,.17,9
+    def corpo():
+        torno([(r*.985,-A),(r*.95,-A*.5),(r*.94,0),(r*.95,A*.5),(r*.985,A)],s.mat(t['w'],'madeira'),n=64); pele_=mat('#ecdcb6',0,.5,.35,24,.35,escuro=.14)
+        for q in (-1,1): torno([(0,q*(A+.012)),(r*.7,q*(A+.013)),(r*.98,q*(A+.012)),(r*1.0,q*A)],pele_,n=64); torno([(r*1.0,q*A-.026),(r*1.085,q*A-.022),(r*1.10,q*A),(r*1.085,q*A+.020),(r*1.01,q*A+.022)],s.mat(t['g'],'metal'),n=64); s.fio([(r*1.0*math.cos(i*pi/32),r*1.0*math.sin(i*pi/32),q*(A-.052)) for i in range(64)],.010,t['r2'],None,fecha=True)
+        p=lambda k,z:(r*1.045*math.cos(k/n*2*pi),r*1.045*math.sin(k/n*2*pi),z)
+        for i in range(n):
+            s.fio([p(i,A-.03),p(i+.25,0),p(i+.5,-A+.03)],.0085,'#efe4c8','osso'); s.fio([p(i+.5,-A+.03),p(i+.75,0),p(i+1,A-.03)],.0085,'#efe4c8','osso'); s.prims([dict(kind='ell',c=[*p(i,A*.38)[:2],A*.38],r=[.018,.018,.028],color=t['r'])],vx=.0024)
+        s.fio([(r*.52*math.cos(i*pi/24),r*.52*math.sin(i*pi/24),A+.0165) for i in range(48)],.0065,t['r'],None,fecha=True)
+        for i in range(8): a=i*pi/4; s.fio([(r*.12*math.cos(a),r*.12*math.sin(a),A+.0165),(r*.36*math.cos(a),r*.36*math.sin(a),A+.0165)],.0075,t['r'],None,R=lambda u:1.2-.7*u)
+        s.bola((.0,r*.99,0),.042,t['g'],'metal',e=(1,1,1)); s.bola((.0,r*1.13,0),.026,t['x'],'gema')
+    grupo(novos(corpo),Matrix.Rotation(math.radians(-16),4,'Y')@Matrix.Rotation(math.radians(38),4,'X')@Matrix.Rotation(math.radians(6),4,'Z'))
+    def vara(): torno([(.013,-.24),(.015,-.1),(.012,.14),(.011,.20)],s.mat(t['w'],'madeira')); torno([(0,.185),(.026,.195),(.036,.225),(.026,.257),(0,.267)],s.mat(t['r2'],'pano')); torno([(.0135,-.24),(.019,-.235),(.019,-.17),(.0145,-.165)],s.mat(t['r'],'pano'))
+    grupo(novos(vara),Matrix.Translation((.10,-.36,.10))@Matrix.Rotation(math.radians(58),4,'Y')); s.foco=[]; return dict(folga=1.05)
+def broquel(s):
+    t=s.t; q=t['escudo']; r=.30; k=t['v']%3; ca=q['campo']; H,S,V=hsv(ca)
+    def corpo():
+        campo=mat(cor(H,min(1,S*1.12),max(.2,V*.95)),.35,.36,.4,22,.12,escuro=.2,coat=.4,martelo=.12); al=lambda a:-.055*(1-(a/r)**2); torno([(0,-.055),*[(r*i/14,al(r*i/14)) for i in range(1,15)]],campo,n=72); torno([(r*.93,.012),(r*.93,-.018),(r*.97,-.032),(r*1.03,-.026),(r*1.05,0),(r*1.02,.018)],s.mat(q['borda'],'metal'),n=72)
+        torno([(r*.40,al(r*.4)-.004),(r*.40,al(r*.4)-.022),(r*.35,al(r*.4)-.030),(r*.27,-.075),(r*.22,-.115),(r*.12,-.145),(0,-.152)],s.mat(t['g'],'metal'),n=64); s.bola((0,0,-.150),.034,t['x'],'gema',lambda p:p); s.fio([(.043*math.cos(i*pi/14),.043*math.sin(i*pi/14),-.142) for i in range(28)],.010,t['gd'],'metal',lambda p:p,fecha=True)
+        n={0:10,1:4,2:8}[k]
+        for i in range(n):
+            a=i/n*2*pi+(pi/4 if k==1 else 0); P=lambda d,h=.0:(d*math.cos(a),d*math.sin(a),al(d)-h)
+            if k==0: s.bola(P(r*.70,.004),.024,t['g'],'metal',lambda p:p)
+            elif k==1: s.fio([P(r*(.38+.55*j/12),.006) for j in range(13)],.026,t['g'],'metal',lambda p:p,R=lambda u:1.15-.5*u); s.bola(P(r*.68,.026),.016,t['r2'],'metal',lambda p:p)
+            else: s.fio([P(r*(.42+.46*j/12),.006) for j in range(13)],.020,t['g'],'metal',lambda p:p,R=lambda u:1.2-.95*u)
+        s.fio([(r*.84*math.cos(i*pi/36),r*.84*math.sin(i*pi/36),al(r*.84)-.004) for i in range(72)],.0085,t['g'],'metal',lambda p:p,fecha=True)
+        for i in range(12): a=i/12*2*pi; s.bola((r*.985*math.cos(a),r*.985*math.sin(a),-.030),.014,t['g'] if t['g']!=q['borda'] else t['r2'],'metal',lambda p:p)
+    grupo(novos(corpo),Matrix.Rotation(math.radians(-90),4,'X')); s.foco=[]; return dict(incl=10,giro=20,folga=1.07)
+def aljava(s):
+    t=s.t; torno([(0,-.30),(.075,-.298),(.088,-.28),(.092,-.24),(.100,0),(.118,.17),(.120,.19)],s.mat(t['r'],'pano'),n=56); torno([(.112,.150),(.130,.156),(.136,.18),(.134,.205),(.120,.212),(.108,.205),(.104,.12),(0,.08)],s.mat(t['g'],'metal'),n=56); torno([(.0,-.318),(.080,-.312),(.100,-.295),(.102,-.262),(.094,-.255)],s.mat(t['gd'],'metal'),n=56)
+    for z,r in ((-.14,.100),(.045,.110)): torno([(r*.96,z-.022),(r*1.10,z-.018),(r*1.12,z),(r*1.10,z+.018),(r*.96,z+.022)],s.mat(t['r2'],'pano'),n=56); s.prims([dict(kind='box',c=[.03,r*1.08,z],h=[.026,.012,.028],round=.005,color=t['g'])],vx=.002)
+    for sg in (-1,1): s.fio([(sg*(.062+.004*math.sin(i*.9)),math.sqrt(max(0,.108**2-.062**2))+.004,-.11+.13*i/24) for i in range(25)],.005,t['g'],None)
+    s.bola((0,.112,-.05),.030,t['x'],'gema'); s.fio([(.039*math.cos(i*pi/14),.107,-.05+.039*math.sin(i*pi/14)) for i in range(28)],.009,t['g'],'metal',fecha=True)
+    s.fio(suave([(-.115,0,.13),(-.20,.0,.06),(-.225,.0,-.07),(-.175,.0,-.20),(-.088,0,-.24)],40),.014,t['w'],'pano')
+    pena=[t['r2'],'#efe6d0',t['r'],'#efe6d0',t['r2'],'#e6d8ba',t['r']]
+    for i in range(7):
+        a=i/7*2*pi+.4; x,y=.058*math.cos(a),.058*math.sin(a); z=.40+(i%3)*.035; tx,ty=x*1.35,y*1.2; s.fio([(x*.6,y*.6,.1),(tx,ty,z)],.0095,'#c79a5e','madeira'); s.bola((tx,ty,z+.006),.0125,t['gd'],'metal')
+        for b in (0,pi/2): s.foco+=placa([(.006,.0),(.034,-.03),(.036,-.115),(.006,-.15)],[s.mat(pena[i],'pano')]*2,[(.003,.0045,0)],lambda p,b=b:(tx+p[0]*math.cos(b+.3)-p[1]*math.sin(b+.3),-(ty+p[0]*math.sin(b+.3)+p[1]*math.cos(b+.3)),z-.005+p[2]),.001); s.foco+=placa([(-.006,.0),(-.034,-.03),(-.036,-.115),(-.006,-.15)],[s.mat(pena[i],'pano')]*2,[(.003,.0045,0)],lambda p,b=b:(tx+p[0]*math.cos(b+.3)-p[1]*math.sin(b+.3),-(ty+p[0]*math.sin(b+.3)+p[1]*math.cos(b+.3)),z-.005+p[2]),.001)
+    s.foco=[]; return dict(rot=28,incl=10,giro=-14,folga=1.05)
+def orbe(s): t=s.t; esfera(s,(0,0,0),.105); s.prims(t['orbe']['mais'],lambda p:(p[0]*1.12,-p[2]*1.12,p[1]*1.12),vx=.0016); s.foco=[]; return dict(incl=8,folga=1.10)
+TIPOS=dict(montante=montante,espada=espada,daikatana=daikatana,machado=t_machado,machados=machados,maca=maca,cajado=cajado,varinha=varinha,baculo=baculo,arco=arco,besta=besta,adagas=adagas,garras=garras,sineta=sineta,alaude=alaude,flauta=flauta,escudo=escudo,longa=longa,curta=curta,aparo=aparo,demao=demao,machadinha=machadinha,marreta=marreta,bestinha=bestinha,trompa=trompa,tamboril=tamboril,broquel=broquel,aljava=aljava,orbe=orbe,livro=livro)
 if __name__=='__main__':
     for par_ in sys.argv[2].split(','):
         tp,cj=par_.split(':'); t0=time.time(); novo(); s=Peca(cj)

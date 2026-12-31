@@ -8,7 +8,7 @@ import { faceLook, type Appearance, type Equipment } from "./gear";
 import { AUTOS, correr, coreo, DESCANSOS, guarda, vida } from "./coreos";
 import { CapeWind } from "./jiggle";
 import { LEAN, turnTo } from "./stance";
-import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, PARES, type WeaponId } from "./rig";
+import { ARM_LOWER, ARM_UPPER, EMPTY_PARTS, MAIN_OF, Rig, WEAPON_INFO, canStow, PARES, tipoEsq, type WeaponId } from "./rig";
 
 // Personagem no mundo de quadrados: só a aparência. A regra diz onde ele está, pra onde olha e
 // quando bate; aqui a passada, os golpes, a arma guardada fora de combate e a capa.
@@ -21,8 +21,8 @@ export function stocky(B: Record<string, THREE.Bone>) {
 }
 // andando com a arma na mão
 // espada, montante e as parecidas têm corrida própria; as outras levam a guarda e as pernas da corrida
-const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh };
-const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws"]); // guardadas na cintura
+const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GAIT.jogSh, katana: GAIT.jogGs, mace: GAIT.jogSh, longsword: GAIT.jogSh, warhammer: GAIT.jogGs };
+const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws", "longsword", "handaxe", "shortsword", "handbow", "horn"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), UP = new THREE.Vector3(0, 1, 0);
@@ -84,7 +84,7 @@ export class Hero {
       done?.();
     });
     this.rig.setWeapon(id, variant);
-    this.rig.setShield(MAIN_OF[id] === "sword" ? shield : null);
+    this.rig.setShield(shield);
     this.rig.stow(!this.armed && canStow(id), eq.back ? 0.075 : 0);
   }
 
@@ -93,6 +93,8 @@ export class Hero {
     this.stowT = -1;
     this.rig.stow(false);
   }
+  // a esquerda está ocupada: escudo no braço, ou machadinha e adaga na mão (a aljava fica nas costas, e o tamboril no cinto)
+  private get segura() { const k = tipoEsq(this.rig.shieldVariant); return !!this.rig.shield && k !== 4 && k !== 7; }
   // comprimento da arma até a ponta, e a velocidade dela agora (m/s; 0 fora de golpe)
   get tip() {
     return WEAPON_INFO[this.weapon].tip[2] || 0.5;
@@ -216,7 +218,7 @@ export class Hero {
     const sit = chan === "descansar";
     const speed = this.last.distanceTo(pos) / Math.max(dt, 1e-3);
     this.bareT = Math.max(0, this.bareT - dt);
-    const thrown = MAIN_OF[this.weapon] === "axe" ? this.rig.weapon : this.rig.shield;
+    const thrown = MAIN_OF[this.weapon] === "axe" ? this.rig.weapon : this.rig.shield ?? (MAIN_OF[this.weapon] === "sword" ? this.rig.weapon : null);
     if (thrown) thrown.visible = this.bareT <= 0;
     this.last.copy(pos);
     // vira pra direção exata do passo (diagonal também), num giro macio: travar em 4 lados fazia
@@ -306,7 +308,7 @@ export class Hero {
     if (exact) {
       // mão livre: aberta na magia, apontando na marca… no arco, a que puxa segura a corda. Só vale sem nada na mão
       const c = this.anim.clip!;
-      if (c.mL && !twoHand && !bow && !lute && !PARES.has(this.weapon) && !(MAIN_OF[this.weapon] === "sword")) this.art.handL = c.mL;
+      if (c.mL && !twoHand && !bow && !lute && !PARES.has(this.weapon) && !this.segura) this.art.handL = c.mL;
       if (c.mR && (bow || lute || !this.armed)) this.art.handR = c.mR;
       if (c.mL && !this.armed) this.art.handL = c.mL;
     }

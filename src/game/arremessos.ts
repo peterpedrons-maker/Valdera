@@ -68,7 +68,7 @@ export class Arremessos {
   // o escudo voa girando por cada alvo e volta pro braço
   private disc: { m: THREE.Mesh; at: THREE.Vector3[]; t: number; color: string } | null = null;
   escudo(at: THREE.Vector3[], color: string) {
-    const src = this.hero.rig.shield;
+    const src = this.hero.rig.shield ?? this.hero.rig.weapon; // sem escudo, voa o próprio martelo
     if (!src) return;
     if (this.disc) this.scene.remove(this.disc.m);
     const m = new THREE.Mesh(src.geometry, src.material);

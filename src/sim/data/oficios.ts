@@ -244,7 +244,7 @@ const ESQ_F: [string, ClassId, OficioId, Mat, string][] = [
   ["escudo", "paladino", "mineracao", [["lingote", 2], ["haste", 2]], "cristal-raro"], ["broquel", "guerreiro", "mineracao", [["lingote", 2], ["curtido", 1]], "cristal-raro"],
   ["machadinha", "barbaro", "mineracao", [["lingote", 2], ["haste", 1]], "cristal-raro"], ["aparo", "ladino", "mineracao", [["lingote", 2], ["curtido", 1]], "cristal-raro"],
   ["aljava", "cacador", "couro", [["curtido", 2], ["tendao", 1]], "tendao-raro"], ["orbe", "mago", "ervas", [["cristal", 3], ["tinta", 1]], "flor-rara"],
-  ["livro", "clerigo", "ervas", [["tecido", 1], ["curtido", 1], ["tinta", 2]], "flor-rara"], ["pandeiro", "bardo", "couro", [["curtido", 2], ["haste", 1]], "tendao-raro"],
+  ["livro", "clerigo", "ervas", [["tecido", 1], ["curtido", 1], ["tinta", 2]], "flor-rara"], ["tamboril", "bardo", "couro", [["curtido", 2], ["haste", 1]], "tendao-raro"],
 ];
 const ROUPA_F: [string, ClassId[], OficioId, string, (w: number) => Mat, string][] = [
   ["placas", ["guerreiro", "paladino"], "mineracao", "Placas", (w) => [["lingote", w], ["curtido", Math.ceil(w / 2)]], "cristal-raro"],

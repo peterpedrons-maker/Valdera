@@ -157,7 +157,7 @@ export const JEITO: Partial<Record<WeaponId, Coreo>> = {
 
 // ================================================================= de arma na mão, esperando a luta: um floreio por arma
 const F = (dur: number, passos: Passo[], o: Partial<Coreo> = {}): Coreo => ({ dur, passos, ...o });
-export const FLOREIO: Record<WeaponId, Coreo> = {
+export const FLOREIO: Partial<Record<WeaponId, Coreo>> = {
   // finca a ponta e descansa o peso no cabo
   greatsword: F(2.8, [P(0.5, { h: -0.03, q: [0, -6, 0], c: [6, 0, 0], o: [0, 6], R: [-0.02, 1.18, 0.4], b: [0.02, -1, 0.06], g: 1, e: [0.17, 0.08, 14], d: [-0.17, -0.06, -24] }), P(0.62, { h: -0.05, R: [-0.02, 1.12, 0.4], w: "seco" }), P(1.3, { o: [28, 0], c: [8, 4, 0] }), P(1.9, { o: [-24, 0], c: [8, -4, 0] }), P(2.3, { R: [-0.1, 1.08, 0.36], b: [0.3, 0.2, 0.9] })]),
   // sacode a lâmina pro lado, olha o fio, volta
@@ -210,7 +210,7 @@ const APARA_ESCUDO = F(0.42, [P(0.06, { h: -0.14, z: 0.02, q: [6, -26, 0], c: [1
 const APARA_DOIS = F(0.42, [P(0.06, { h: -0.13, c: [2, -10, 0], o: [2, 2], R: [-0.24, 1.26, 0.42], b: [0.95, 0.28, 0.12], g: 1 }), P(0.13, { h: -0.18, z: -0.06, c: [-4, -12, 0], R: [-0.24, 1.2, 0.34], b: [0.95, 0.22, 0.06], g: 1, w: "seco" })]);
 const APARA_PAR = F(0.42, [P(0.06, { h: -0.15, c: [6, 0, 0], R: [-0.12, 1.2, 0.42], b: [0.62, 0.76, 0.2], L: [0.12, 1.2, 0.44], bL: [-0.62, 0.76, 0.2] }), P(0.13, { h: -0.19, z: -0.06, c: [-2, 0, 0], R: [-0.13, 1.16, 0.34], b: [0.6, 0.78, 0.1], L: [0.13, 1.16, 0.36], bL: [-0.6, 0.78, 0.1], w: "seco" })]);
 const APARA_UM = F(0.42, [P(0.06, { h: -0.13, q: [2, -30, 0], c: [2, -14, 0], R: [-0.1, 1.24, 0.42], b: [0.5, 0.85, 0.2] }), P(0.13, { h: -0.17, z: -0.07, c: [-5, -18, 0], R: [-0.12, 1.2, 0.33], b: [0.4, 0.9, 0.0], w: "seco" })]);
-export const APARA: Record<WeaponId, Coreo> = { greatsword: APARA_DOIS, katana: APARA_DOIS, axe: APARA_DOIS, axes: APARA_PAR, sword: APARA_ESCUDO, mace: APARA_ESCUDO, bow: APARA_UM, crossbow: APARA_UM, staff: APARA_UM, wand: APARA_UM, crozier: APARA_UM, bell: APARA_UM, lute: APARA_UM, flute: APARA_UM, daggers: APARA_PAR, claws: APARA_PAR };
+export const APARA: Record<WeaponId, Coreo> = { greatsword: APARA_DOIS, katana: APARA_DOIS, axe: APARA_DOIS, axes: APARA_PAR, sword: APARA_ESCUDO, mace: APARA_ESCUDO, bow: APARA_UM, crossbow: APARA_UM, staff: APARA_UM, wand: APARA_UM, crozier: APARA_UM, bell: APARA_UM, lute: APARA_UM, flute: APARA_UM, daggers: APARA_PAR, claws: APARA_PAR, longsword: APARA_ESCUDO, warhammer: APARA_DOIS, handaxe: APARA_PAR, shortsword: APARA_PAR, handbow: APARA_UM, horn: APARA_UM };
 
 // ================================================================= gestos do dia a dia (a mão esquerda faz: a direita pode estar com a arma)
 export const GESTO: Record<string, Coreo> = {

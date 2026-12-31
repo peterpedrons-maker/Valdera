@@ -120,6 +120,7 @@ const RECEITAS: Record<string, string> = {
   // golpe automático: de perto não faz som nenhum ao armar; quem soa é a pancada no alvo (ou o ar, se errar). De longe, o disparo
   "auto-bow": "arco@.15*.7",
   "auto-crossbow": "besta@.15*.8",
+  "auto-handbow": "besta@.13*.7^1.18",
   "auto-staff": "magia-leve@.14*.6^.9",
   "auto-wand": "magia-leve@.12*.55^1.02",
   "auto-lute": "al-leve@.15*.7",
@@ -186,6 +187,7 @@ const RECEITAS: Record<string, string> = {
   "hino-tempestade": "al-tempestade@.19 trovao@1.04*.45",
   "cantiga-eco": "al-eco@.19",
   "cantiga~": "al-leve*.45^1.5",
+  "auto-horn": "fl-leve@.14*.75^.55",
   "auto-crozier": "sagrado@.14*.4",
   "auto-bell": "sino@.13*.45^1.12",
 

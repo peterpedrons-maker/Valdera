@@ -9,8 +9,8 @@ export type WeaponModel = "greatsword" | "sword" | "axe" | "bow" | "staff"
   // a de uma mão (ou a de duas, no Paladino) que veio depois: espada longa, martelo de guerra, machado de mão, espada curta, besta de mão, trompa
   | "longsword" | "warhammer" | "handaxe" | "shortsword" | "handbow" | "horn";
 // o que vai na mão esquerda de quem luta com arma de uma mão
-export type OffModel = "escudo" | "broquel" | "machadinha" | "aparo" | "aljava" | "orbe" | "livro" | "pandeiro";
-export const OFFS: OffModel[] = ["escudo", "broquel", "machadinha", "aparo", "aljava", "orbe", "livro", "pandeiro"];
+export type OffModel = "escudo" | "broquel" | "machadinha" | "aparo" | "aljava" | "orbe" | "livro" | "tamboril";
+export const OFFS: OffModel[] = ["escudo", "broquel", "machadinha", "aparo", "aljava", "orbe", "livro", "tamboril"];
 // o desenho da mão esquerda num número só: o tipo vezes dez mil, mais a variante do tema (o escudo é o zero, como sempre foi)
 export const offDe = (m: OffModel, v: number) => OFFS.indexOf(m) * 10000 + v;
 export type Primary = "vit" | "int" | "for" | "des";

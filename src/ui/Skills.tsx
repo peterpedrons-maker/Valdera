@@ -113,7 +113,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
   const [sure, setSure] = useState<PathId | null>(null), [refaz, setRefaz] = useState(false), [tudo, setTudo] = useState(false);
   const list = (f: (s: Skill) => boolean) => all.filter(f).sort((a, b) => a.lv - b.lv).map((s) => <Row key={s.id} game={game} hud={hud} s={s} sel={sel === s.id} pick={() => setSel(s.id)} start={start} tira={refaz} />);
   const chosen = SKILL[sel], show = tab === "treino" ? chosen.kind === "passive" : tab === "caminhos" ? isPath(chosen.group) : chosen.group === "basica" || chosen.group === "geral";
-  const weapon = [...CLASS_ARMS[d.cls], ...(d.cls === "paladino" ? ["escudo"] : [])];
+  const weapon = [...CLASS_ARMS[d.cls], ...(d.cls === "paladino" || d.cls === "guerreiro" ? ["escudo"] : [])];
   return (
     <div className="skills">
       <nav className="tabs">
@@ -176,7 +176,7 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
                   );
                 })}
               </ul>
-              <p className="dim">Cada arma tem o seu treino. Sobe a cada golpe que acerta, e as habilidades também contam. Monstro fraco só ensina até certo ponto: o nível dele mais 25.</p>
+              <p className="dim">Cada arma tem o seu treino, e as parecidas dividem o mesmo. Sobe a cada golpe que acerta, e as habilidades também contam. Monstro fraco só ensina até certo ponto: o nível dele mais 25.</p>
             </section>
             <section>
               <h4>Passivas</h4>

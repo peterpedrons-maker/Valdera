@@ -1,5 +1,5 @@
 # Duas mãos, ou uma mão e acessório: toda classe escolhe
-Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos, ou armas de uma mão/acessório". Esperando o ok do dono ("Antes de criar, me passe a ideia", 31/12/2026).
+Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos, ou armas de uma mão/acessório". Aceito pelo dono em 31/12/2026 e feito. O pandeiro virou **tamboril**, preso no cinto (Kurt: o pandeiro não ficava legal; tampava o rosto).
 
 | Classe | Duas mãos | Uma mão | Mão esquerda |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos,
 | Caçador | Arco, Besta (já tem) | Besta de Mão (nova) | Aljava (nova) |
 | Mago | Cajado (já tem) | Varinha (hoje vem junto com o orbe) | Orbe (separado) |
 | Clérigo | Báculo (já tem) | Sineta (hoje vem junto com o livro) | Livro (separado) |
-| Bardo | Alaúde, Flauta (já tem) | Trompa (nova) | Pandeiro (novo) |
+| Bardo | Alaúde, Flauta (já tem) | Trompa (nova) | Tamboril (novo) |
 
 ## Regras
 - Duas mãos: mais dano. Uma mão e acessório: menos dano, e o acessório devolve em defesa, vida, precisão, mana ou velocidade.
@@ -35,7 +35,7 @@ Cada peça tem 3 ou 4 atributos fixos, além dos bônus sorteados pela raridade.
 - Caçador, pontaria: precisão e penetração. Arco (ataque alto, precisão, crítico; médio). Besta (ataque muito alto, penetração, precisão; lenta). Besta de Mão (ataque médio, velocidade, penetração; rápida). Aljava (ataque, precisão, velocidade).
 - Mago, poder: dano de habilidade, mana e crítico. Cajado (ataque mágico muito alto, dano de habilidade, mana; lento). Varinha (ataque mágico médio, velocidade, crítico; rápida). Orbe (ataque mágico, crítico, recuperação de mana).
 - Clérigo, cura: força de cura e mana. Báculo (ataque mágico alto, cura, mana; lento). Sineta (ataque mágico médio, velocidade, cura; rápida). Livro (cura, recuperação de mana, defesa mágica).
-- Bardo, ritmo: reforços e velocidade. Alaúde (ataque mágico alto, reforços; lento). Flauta (ataque mágico médio, velocidade, andar; rápida). Trompa (ataque mágico médio, reforços, mana; média). Pandeiro (reforços, velocidade, andar).
+- Bardo, ritmo: reforços e velocidade. Alaúde (ataque mágico alto, reforços; lento). Flauta (ataque mágico médio, velocidade, andar; rápida). Trompa (ataque mágico médio, reforços, mana; média). Tamboril (reforços, velocidade, andar).
 - Cura e reforço são o mesmo atributo no jogo (`buffPow`): o Clérigo e o Paladino leem como cura, o Bardo como reforço.
 - Habilidade usa o ataque da arma. Os números saem das medições de luta.
 - Desde o nível 1 (dono, 31/12/2026: "precisa ser desde o nível mais baixo"): toda arma e todo acessório da lista existem na primeira faixa (nível 1) e em todas as outras, na primeira loja de Tresvias, no saque dos primeiros monstros e na fabricação. O personagem novo segue com a arma inicial de hoje e pode trocar já na primeira loja.
