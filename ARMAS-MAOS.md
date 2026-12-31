@@ -25,10 +25,15 @@ Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos,
 ## O que diferencia cada arma: só os atributos do item
 Dono, 31/12/2026: "pode ser apenas coisa de stats mesmo, nos itens". Nada de efeito especial. Os números estão em src/sim/data/items.ts.
 
-### Atributos, do jeito simples que o dono pediu (31/12/2026)
-"Uma montante ter um ataque mais alto, e uma espada ter dano menor e mais velocidade de ataque, por exemplo, e escudo dar defesa."
-- Duas mãos: ataque alto, golpe lento. A segunda arma de duas mãos da classe (Daikatana, Machados Gêmeos, Garras ou Adagas, Arco, Flauta) fica no meio: um pouco menos ataque, um pouco mais rápida.
-- Uma mão: ataque menor, golpe rápido. A Maça é a de uma mão mais pesada e lenta.
-- Mão esquerda, um papel por peça: Escudo, defesa e bloqueio. Broquel, defesa. Machadinha, ataque. Adaga de Aparar, esquiva. Aljava, precisão. Orbe, mana. Livro, cura. Pandeiro, força dos reforços.
-- Exemplo no nível 20: Montante 110 a cada 1,7 s; Espada Longa 80 a cada 1,35 s; Broquel com defesa. Habilidade usa o ataque da arma, então a de duas mãos bate mais forte nelas.
+### Atributos: várias coisas em cada peça (dono, 31/12/2026: "não precisa ser só uma coisa")
+Cada peça tem 3 ou 4 atributos fixos, além dos bônus sorteados pela raridade. Exemplos dados por ele: machadinha e machado de mão com velocidade; espada curta do Ladino com mais ataque e mais lenta; adaga de aparar com dano, esquiva e crítico; orbe com crítico.
+- Guerreiro: Montante (ataque muito alto, dano crítico, vida; lento). Daikatana (ataque alto, crítico, penetração, precisão; médio). Espada Longa (ataque médio, velocidade, precisão, crítico; rápida). Broquel (defesa, bloqueio menor, vida, contra magia).
+- Paladino: Martelo de Guerra (ataque muito alto, penetração, vida; lento). Espada (ataque médio, velocidade, precisão, crítico; rápida). Maça (ataque alto, vida, defesa; média). Escudo (defesa, bloqueio, vida, defesa mágica).
+- Bárbaro: Machado (ataque mais alto do jogo, dano crítico, penetração; muito lento). Machados Gêmeos (ataque alto, velocidade, crítico; médio). Machado de Mão (ataque médio, velocidade, crítico; rápido). Machadinha (ataque, velocidade, dano crítico).
+- Ladino, ao contrário: Adagas (ataque menor, velocidade, crítico, esquiva; as mais rápidas). Garras (ataque médio, penetração, dano crítico; rápidas). Espada Curta (ataque mais alto, dano crítico, precisão; mais lenta). Adaga de Aparar (um pouco de ataque, esquiva, crítico, bloqueio pequeno).
+- Caçador: Arco (ataque alto, crítico, precisão; médio). Besta (ataque muito alto, penetração, dano crítico; lenta). Besta de Mão (ataque médio, velocidade, esquiva; rápida). Aljava (ataque, velocidade, crítico, precisão).
+- Mago: Cajado (ataque mágico muito alto, dano de habilidade, mana; lento). Varinha (ataque mágico médio, velocidade, precisão; rápida). Orbe (ataque mágico, crítico, mana, recuperação de mana).
+- Clérigo: Báculo (ataque mágico alto, dano de habilidade, mana; lento). Sineta (ataque mágico médio, velocidade, cura; rápida). Livro (cura, mana, recuperação de mana, defesa mágica).
+- Bardo: Alaúde (ataque mágico alto, reforços, vida; lento). Flauta (ataque mágico médio, velocidade, crítico, esquiva; rápida). Trompa (ataque mágico médio, vida, precisão; média). Pandeiro (reforços, velocidade, recuperação de mana, crítico).
+- Habilidade usa o ataque da arma. Os números saem das medições de luta.
 - Desde o nível 1 (dono, 31/12/2026: "precisa ser desde o nível mais baixo"): toda arma e todo acessório da lista existem na primeira faixa (nível 1) e em todas as outras, na primeira loja de Tresvias, no saque dos primeiros monstros e na fabricação. O personagem novo segue com a arma inicial de hoje e pode trocar já na primeira loja.
