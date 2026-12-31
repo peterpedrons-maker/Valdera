@@ -24,3 +24,9 @@ Não gostou de: passivas novas; habilidade grande de proteção (Última Muralha
 
 ## Primeira leva, uma por classe no 14 (esperando resposta)
 Lâmina Cravada, Martelo Orbital, Machado Bumerangue, Falcão, Tornado de Fogo, Bomba de Veneno, Sino da Vigília, Acorde Explosivo
+
+# Ajustes nas classes atuais (31/12/2026)
+- **Paladino, Juramento: aprovado.** Todo golpe que acerta conta, o quinto explode em luz e pega quem está em volta.
+- **Paladino, Luz Purificadora: ideia do dono.** Deixa de ser passiva: vira habilidade de dano baixo pra médio que dá, por alguns segundos, dano extra nas outras habilidades.
+- **Guerreiro, posturas: ideia do dono**, porque a passiva estava parecida com a do Bárbaro. Passiva da classe, mostrada na tela, troca a hora que quiser. Defensiva: mais defesa, puxa mais o inimigo. Ofensiva: mais dano, recebe um pouco mais. Terceira: sustento (vida de volta) ou "Oportunista" (mais crítico ou dano crítico, menos dano base). Sem quebrar o equilíbrio.
+- **Clérigo, Graça: reformular do zero**, bem diferente, sem se prender a juntar 5 pontos. Proposta mandada: Luz Viva (o dano dele vira cura em quem mais precisa; com todo mundo inteiro, bate mais forte).
