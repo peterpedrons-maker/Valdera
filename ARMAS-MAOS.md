@@ -88,3 +88,8 @@ Kurt: o Bardo usa sempre as duas mãos pra tocar, e o Ladino é sempre duas arma
 ### Já decidido no grupo (31/12/2026)
 - **Par é um item só** (Kurt, Petry e o dono): adagas, garras, bestas leves. Cai junto, reforça junto; ninguém precisa achar duas peças boas.
 - **Ladino sem arma de longe:** a shuriken (ideia do Petry) não combina (dono).
+
+### Bardo só com instrumento (SÓ IDEIA; Kurt, 31/12/2026)
+Kurt: só instrumento musical; alaúde, flauta e trompa de longe; percussão de longe fica sem graça; maracas em par, de perto (brincando). Não conhecia tamboril.
+Proposta no lugar de Espada e Adaga: a percussão É o Bardo de perto. **Pratos** (par de metal, um item só, ataque físico, chance de atordoar). Alternativa: Tambor de Guerra (onda em volta dele).
+Maracas não são do tempo do jogo; podem virar aparência ou lendária de brincadeira.
