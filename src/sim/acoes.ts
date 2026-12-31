@@ -10,7 +10,7 @@ import { addItem } from "./inventory";
 import { OFICIOS, RECEITAS, RECURSO, type OficioId } from "./data/oficios";
 import type { Mapa } from "./data/passagens";
 import { PEDRAS } from "./data/pedras";
-import { PEOPLE, QUESTS, missaoDe, type Quest } from "./data/people";
+import { PEOPLE, QUESTS, comeca, missaoDe, pagaDe } from "./data/people";
 import { poleiroDe } from "./data/voo";
 import type { Rng } from "./rng";
 import type { TileWorld } from "./tiles";
@@ -30,7 +30,7 @@ export const precoCompra = (id: string, npc: string) => Math.ceil(ITEM_TPL[id].p
 // peça vende por pouco: cai muito, e o ouro tem que vir da caça (`ouroDe`, em loot.ts), não da loja. Poção, material e joia (sem raridade) valem o preço cheio
 export const RECOMPRA = 12;
 export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.18, encantado: 0.38, raro: 1.1, heroico: 2.25, lendario: 4.5 }[it.grade])));
-export const premioDe = (q: Quest, cls: string) => (q.item?.[0].endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(q.item![0].slice(0, -1)) && e.classes?.includes(cls as never))!.id : q.item?.[0]); // "*": a versão da classe
+export const premioDe = (item: string, cls: string): string => (item.endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(item.slice(0, -1)) && e.classes?.includes(cls as never))!.id : item); // "*": a versão da classe
 export const vendeMontaria = (npc: string) => npc === "rui" || !!PEOPLE[npc]?.viagem?.some((v) => v.voo);
 const txt = (v: unknown): v is string => typeof v === "string" && v.length < 80, num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v), int = (v: unknown, a: number, b: number): v is number => num(v) && Number.isInteger(v) && v >= a && v <= b;
 const servico = (q: Quem, npc: unknown, s: string) => txt(npc) && PEOPLE[npc]?.service === s && q.perto(npc);
@@ -136,13 +136,13 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     if (!q || !txt(npc)) return nao("");
     if (!perto(npc)) return LONGE;
     const s = ch.d.quests![q.id];
-    if (!s || (q.dia && s.done)) return (ch.d.quests![q.id] = { n: ch.d.dia?.[q.monster] === hoje() ? 1 : 0, done: false }), sim({ aceita: q.id }); // chefe de desafio que já caiu hoje conta: ele só volta amanhã
+    if (!s || (q.dia && s.done)) return (ch.d.quests![q.id] = comeca(q, ch.d.quests!, (m) => ch.d.dia?.[m] === hoje())), sim({ aceita: q.id }); // chefe de desafio que já caiu hoje conta: ele só volta amanhã
     if (s.done || s.n < q.n) return nao("");
     s.done = true;
     if (q.dia) s.em = hoje();
-    ch.gainXp(q.xp), ch.addGold(q.gold);
-    const p = premioDe(q, ch.d.cls);
-    if (q.item && p) ch.pickUp({ uid: ch.uid(), tpl: p, qty: q.item[1], ...(ITEM_TPL[p].slot && ITEM_TPL[p].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) });
+    const paga = pagaDe(q, ch.d.quests!);
+    ch.gainXp(paga.xp), ch.addGold(paga.gold);
+    for (const [i, qty] of paga.itens) { const p = premioDe(i, ch.d.cls); ch.pickUp({ uid: ch.uid(), tpl: p, qty, ...(ITEM_TPL[p].slot && ITEM_TPL[p].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) }); }
     return sim({ pronta: q.id });
   },
   // larga a missão, de onde estiver. O que já se contou nela se perde; quem pediu volta a oferecer. Concluída não se larga: o prêmio já saiu

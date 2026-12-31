@@ -25,10 +25,12 @@ export interface Quest {
   xp: number;
   gold: number;
   item?: [string, number];
+  partes?: Parte[]; // masmorra inteira numa missão só: um chefe por parte, cada um com o prêmio dele. `n`, `xp` e `gold` são a soma
   ask: string;
   wait: string;
   thanks: string;
 }
+export interface Parte { id: string; monster: string; nv: number; xp: number; gold: number; item?: [string, number] }
 export type Service = "refino" | "gravacao" | "armazem" | "leilao";
 export interface Viagem {
   to: "vale" | "estrada" | "morro" | "baixada" | "breu" | "brejo" | "altamonte" | "ferrovale" | "floresta" | "salinas" | "passo" | "garganta";
@@ -1027,6 +1029,36 @@ export const PEOPLE: Record<string, Person> = {
   nico: { hello: "O Seu Januário não é mau. Ele me ensinou a mergulhar. Não conta pra minha mãe." },
   eloi: { hello: "Mestre Abílio disse que se eu acertar cem blocos no esquadro eu viro oficial. Acertei quatro. Um era pequeno." },
 };
+// UMA MISSÃO POR MASMORRA. Era uma por chefe, e cada uma mandava a pessoa de volta à cidade. Agora quem pede (o `de`) pede todos os chefes de uma vez, e o
+// prêmio é a soma. As missões antigas viram as `partes`: o id delas continua na ficha de quem já entregou, e o que já foi pago não se paga de novo.
+// `mais`: chefe da masmorra que não tinha missão nenhuma [quem, nível, XP, ouro]
+const MASMORRA: { id: string; de: string; title: string; partes: string[]; mais?: [string, number, number, number]; ask: string; wait: string; thanks: string }[] = [
+  { id: "m-mina", de: "nuno", title: "Quatorze desceram", partes: ["pavio", "brandao", "cala-bico"], ask: "Uma quadrilha estourou o lacre da mina, e um tal de Pavio-Curto faz a guarda lá em cima. Embaixo eu ouço o apito do Mestre Brandão, que morreu mandando cavar e ainda manda. E no fim do veio de âmbar está o corvo que devia ter avisado. Era meu, o corvo. Desça até onde acabam os trilhos e dê descanso aos três. Faz isso por mim?", wait: "Pavio-Curto fica na triagem, Brandão na casa da bomba, e o corvo depois de onde os trilhos acabam.", thanks: "Você trouxe as plaquinhas? As quatorze… Vou pôr uma em cada cruz. Agora sim, eles subiram." },
+  { id: "m-celeiro", de: "rosa", title: "A última ordem", partes: ["joao-palha", "barriguda", "rangel"], ask: "A milícia pediu o celeiro por uma semana. Na terceira noite trancaram a porta por dentro. Meu irmão João ficou, e eu ouço ele cantando, só que não é música. No porão, alguma coisa comeu o centeio podre e cresceu. E embaixo de tudo está o Sargento Rangel, que acha que ainda está cercado. Entre, desça até o fim, e diga a todos que acabou. Do jeito que der.", wait: "João fica na eira, a Barriguda na tulha do porão, e Rangel atrás da parede de pedra do império.", thanks: "A capitã veio aqui hoje. Tirou o elmo e ficou parada na porta, sem entrar. Depois pediu treze cruzes ao Nuno. E o João… obrigada por não deixar ele lá assim." },
+  { id: "m-esconderijo", de: "zulmira", title: "A porta quarenta", partes: ["trinco", "cunha", "brites"], mais: ["nalva", 24, 15300, 4500], ask: "Meu pai é Anselmo, o chaveiro de Tresvias. A quadrilha levou ele pra abrir uma porta, e nenhuma fechadura leva três anos. O cofre velho aqui da casa não tem fundo, e embaixo tem escada. São quatro que mandam: Trinco no portão, Cunha derretendo moeda falsa, Nalva com o contrabando, e a Brites, que assina tudo. Tire os quatro da frente e me diga que porta é essa.", wait: "Vão ficando mais espertos conforme você desce. A Brites está no fim, no quarto ao lado do do meu pai.", thanks: "Estava aberta? Desde o primeiro dia… Três anos fingindo que não sabia o ofício. Ele me disse agora: “Fechadura fácil, filha. Difícil era ela continuar precisando de mim.”" },
+  { id: "m-cripta", de: "damiao", title: "Três toques", partes: ["elias", "celestino", "honorio"], mais: ["mortalha", 21, 7035, 3500], ask: "O Vigário Honório desceu com os Irmãos da Vela pra rezar até a febre passar, e trancou por dentro. O combinado era com o meu pai: três toques quando acabasse. Ele fugiu com a gente e não tocou. Lá embaixo Elias ainda acende as velas, Dom Celestino ainda toca a mesma página, e um pano que ninguém costurou anda sozinho entre as covas. O vigário está no altar, contando. Faça os quatro descansarem. Depois eu toco. Pode ser assim?", wait: "Desça até o altar. E não ouça o que ele fala por último, que aquilo não é pra você.", thanks: "Então agora é comigo. Chegue pra lá, que o bronze é grande… Um. Dois. Três. Pronto, pai." },
+  { id: "m-fortim", de: "iva", title: "Dois palmos de terra", partes: ["boldo", "sarnai", "baio", "arslan"], ask: "O Fortim está fechado por fora desde antes da minha avó, e toda manhã sai fumaça de pão. São os forasteiros, os cavaleiros que o império pagava pra vigiar os ogros. Trezentos anos presos, e ninguém contou pra eles que acabou. Entre pela torre caída, do lado sul. Boldo escora o portão, Sarnai guarda a conta das famílias, um cavalo cego corre no escuro, e Arslan, que manda em todos, não vai abrir. Abra você.", wait: "Vá descansado. Cada um deles só luta uma vez por dia, mas luta pelo dia inteiro.", thanks: "Saíram ontem de noite. Dezenove famílias, com uma cabra branca e um tear nas costas. A menorzinha parou no meio do capim e perguntou onde ficava o muro. Falei que não tinha. Ela sentou no chão e segurou na grama com as duas mãos." },
+  { id: "m-serraria", de: "caetano", title: "Falta a tampa do último", partes: ["tiburcio", "barroso", "dorvalina", "olegario"], ask: "Encoste o ouvido naquela parede: a serra está andando. Sessenta anos fechada, e andando. Meu avô contava quem ficou lá dentro. O Tibúrcio, que serrava com o irmão. O Barroso, o oitavo boi da roda. A Dorvalina, que ouviu chamarem a noite toda e não respondeu. E o Mestre Olegário, que não fecha o último caixão porque é o dele. Entre pela bica, do lado direito da porta, e termine o serviço dos quatro.", wait: "A bica fica embaixo do lampião. Desça sempre: o Olegário está no fim.", thanks: "“Se eu respondesse, ele entrava.” Isso eu conto pra Otília. E o Olegário… meu avô dizia que ele fazia berço também. Fazia mais berço do que caixão. É assim que eu vou contar." },
+  { id: "m-casulos", de: "nestor", title: "A bota no ferro", partes: ["gaspar", "quirino", "rendeira", "leocadia"], ask: "O Valente entrou no rasgo atrás do lampião e só voltou a bota. Aquilo era a cordoaria da Caçada, fechada há sessenta anos, e ainda tem gente lá: um cordoeiro que anda de costas, contando; um homem que arma boca de ferro virada pra dentro de casa; a Rendeira, cega, que acha que todo passo é comida. E embaixo de tudo a Mestra Leocádia, que apagou os lampiões da estrada e nunca disse por quê. Passe pelos quatro e me diga se tem rastro dele. Eu seguro a luz deste lado.", wait: "Olhe onde pisa. E quando escurecer de repente, não fique na linha em que ela viu você.", thanks: "Alguém abriu o ferro com a mão, por fora, e tirou ele de lá. Então foi ela… E apagou pra salvar, porque as aranhas vinham pela luz. Sessenta anos com medo de que alguém perguntasse. Vou contar pro Irineu. O avô dele era um dos quarenta." },
+  { id: "m-moinho", de: "belmiro", title: "Pedra não anda", partes: ["casal", "balbina", "cevado", "damasia"], ask: "O moinho está debaixo d'água há sessenta anos, e de noite a mó roda. Um catador me vendeu a cinta dela gasta por fora, e cinta só gasta assim se a pedra andar. A Rosalva recebeu farinha seca de lá, peneirada fina como só a Balbina peneirava. O Genésio tem três anzóis num peixe que entrou por baixo do dique. E o Januário diz que quem fecha a comporta por dentro é a mulher dele, a Damásia. Vá ver os quatro, e faça parar.", wait: "A porta fica debaixo d'água. Prenda o ar, conte até vinte e suba a escada. Cada um deles só aparece uma vez por dia.", thanks: "Andava mesmo? ...E a Damásia fechava pra salvar os oito, e o Januário abria por fora sem saber. Ele foi lá hoje. Bateu na verga, três vezes. Ela sabe quem bate assim." },
+  { id: "m-castelo", de: "custodia", title: "Meia fatia", partes: ["fabricio-custodia", "quadrado-estevao", "voz-portao"], mais: ["anselma", 39, 257890, 36000], ask: "Tem oitocentos homens naquele castelo, e ninguém contou pra eles que a guerra acabou. O Fabrício, que foi meu ajudante, dá meia fatia por dia e guarda o resto. No pátio, seis ainda seguram a formação que o Estêvão mandou. A Anselma não perde uma batida do tambor há um ano. E lá em cima está o Tomás, o menino da Leocádia, que manda o próprio pai embora toda manhã. Entre pela brecha, suba até o alto, e faça os quatro pararem. Diga que a chefe mandou servir.", wait: "O Fabrício fica depois da cozinha, a formação e o tambor no andar de cima, e o Tomás no alto.", thanks: "O Fabrício chegou com duas rodas de queijo nas costas, chorando. Os seis perguntaram se podiam sentar. E o Tomás está em casa, na cama do irmão, sem dizer nada. Já é muito. Hoje aqui se come fatia inteira." },
+  { id: "m-pedreira", de: "conceicao", title: "Pode baixar os braços", partes: ["sereno-ubaldo", "lustre-iracema", "cinzel-leopoldina", "esteio-conceicao"], ask: "Debaixo desta areia tem uma pedreira de sal que ficou trabalhando sozinha, meu filho. O cabrestante roda sem o cavalo do avô do Ubaldo. O lustre da capela, onde a mãe da Iracema casou, desceu do teto pra ver por que ninguém acende. Uma estátua sem rosto esculpe a si mesma com os cinzéis da Leopoldina. E no fundo, um homem de sal do tamanho de uma igreja segura o teto há duzentos anos, e ninguém disse a ele que podia parar. Diga aos quatro.", wait: "A boca fica do lado da Fenda de Salmoura. Quando o grande baixar os braços, continue andando.", thanks: "(o anel na água do poço vai sumindo) ...Parou. Ouviu como ficou quieto? Duzentos anos, e a gente nunca tinha ouvido o silêncio." },
+  { id: "m-pocos", de: "fagulha", title: "Quantos dentes ele tem", partes: ["turnos-parafuso", "carvao-onofre", "veio-zuleica", "dentes-fagulha"], ask: "Chegue perto, que esta eu falo baixo. Lá embaixo dos Poços os ovos da Dona Cinza estavam esfriando, e fomos nós que tiramos de lá, um por mês. Ela não sabe, e conta de noite. Só que pra chegar nela você passa por três: o troll de duas cabeças que nunca dorme inteiro, o bicho que tomou conta da fornalha, e a lacraia que está comendo o ferro da Zuleica. Passe pelos três. E quando ela perguntar dos dentes, responda: quatro em cima e três embaixo.", wait: "Se os ovos escurecerem no meio da briga, largue a briga. Leve o fogo até eles.", thanks: "Ela riu? Riu mesmo? Amanhã eu desço com o pequeno. E as duas cabeças do troll dormiram juntas, o Parafuso vai pagar as férias em dobro." },
+  { id: "m-forte", de: "hassan", title: "Quem abriu fui eu", partes: ["portao-hassan", "mae-nadir", "farda-hassan", "sede-omar"], ask: "Vou contar o que eu nunca contei. O comandante gritou “ninguém abre!”, e quem tirou a tranca fui eu, o cozinheiro. Agora o portão se soltou e fecha em cima de quem entra. No depósito, a jarra grande que a avó da Nadir fez defende as pequenas com uma colher de forno. No quarto do comandante, a farda dele ainda passa revista. E embaixo de tudo está a água que ele escondeu, e a sede de vinte e sete homens, de pé no meio dela. Faça os quatro dormirem. E diga à farda que eu tenho uma reclamação.", wait: "Passe pelo pátio devagar. Se ouvir corrente, não era o vento. A cisterna é no fundo.", thanks: "Anotou? Ela ANOTOU? Dia quatro mil cento e treze, reclamações: uma. Hassan, cozinheiro. …Vou emoldurar. E o Omar jura que a balsa dele balançou hoje." },
+];
+for (const m of MASMORRA) {
+  const partes: Parte[] = [], tira = new Set(m.partes);
+  for (const id of m.partes) { const q = Object.values(PEOPLE).flatMap((p) => [p.quest, ...(p.depois ?? [])]).find((k) => k?.id === id)!; partes.push({ id, monster: q.monster, nv: q.nv, xp: q.xp, gold: q.gold, item: q.item }); }
+  if (m.mais) partes.push({ id: "x-" + m.mais[0], monster: m.mais[0], nv: m.mais[1], xp: m.mais[2], gold: m.mais[3] });
+  partes.sort((a, b) => a.nv - b.nv);
+  const s = (k: "xp" | "gold") => partes.reduce((t, p) => t + p[k], 0), nova: Quest = { id: m.id, title: m.title, nv: partes[partes.length - 1].nv, monster: partes[0].monster, n: partes.length, xp: s("xp"), gold: s("gold"), partes, ask: m.ask, wait: m.wait, thanks: m.thanks };
+  for (const [k, p] of Object.entries(PEOPLE)) {
+    const l = [p.quest, ...(p.depois ?? [])].filter((q): q is Quest => !!q), i = l.findIndex((q) => tira.has(q.id));
+    if (i < 0) continue;
+    const r = l.filter((q) => !tira.has(q.id)); if (k === m.de) r.splice(i, 0, nova);
+    (p.quest = r[0]), (p.depois = r.slice(1));
+  }
+}
 // TRABALHO DO DIA: quem já fez tudo que o morador tinha de único pode repetir a caçada dele, uma vez por dia, por menos. Só vale pra caçada (chefe não).
 const DE_NOVO = [
   ["O serviço de sempre voltou a encher. Hoje eu pago de novo, se você quiser.", "Ainda falta um pouco pro combinado de hoje.", "Por hoje está feito. Amanhã, se quiser, tem mais."],
@@ -1036,17 +1068,49 @@ const DE_NOVO = [
 const redondo = (n: number) => { const e = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(1, Math.round(n / e) * e); };
 const cadeia = (p: Person) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []);
 export const DIARIAS: Record<string, Quest> = Object.fromEntries(Object.entries(PEOPLE).flatMap(([id, p], i) => {
-  const q = cadeia(p).filter((k) => k.n > 1).pop();
+  const q = cadeia(p).filter((k) => k.n > 1 && !k.partes).pop(); // masmorra não vira trabalho do dia
   if (!q) return [];
   const [ask, wait, thanks] = DE_NOVO[i % DE_NOVO.length];
   return [[id, { id: "dia-" + id, title: q.title, monster: q.monster, n: q.n, nv: q.nv, xp: redondo(q.xp * 0.5), gold: redondo(q.gold * 0.4), dia: true, ask, wait, thanks } as Quest]];
 }));
 export const QUESTS: Quest[] = [...Object.values(PEOPLE).flatMap(cadeia), ...Object.values(DIARIAS)];
 export const donoDe = (q: Quest) => (q.dia ? q.id.slice(4) : Object.keys(PEOPLE).find((k) => cadeia(PEOPLE[k]).includes(q))!);
-export type Feitas = Record<string, { n: number; done: boolean; em?: string }>;
+export type Feitas = Record<string, { n: number; done: boolean; em?: string; por?: string[] }>; // `por`: na de masmorra, os chefes que já caíram
+export const alvosDe = (q: Quest): string[] => q.partes?.map((p) => p.monster) ?? [q.monster];
+// caiu um monstro: conta nesta missão? Devolve se a conta mudou
+export function contaNa(q: Quest, s: Feitas[string] | undefined, monstro: string): boolean {
+  if (!s || s.done || s.n >= q.n || !alvosDe(q).includes(monstro)) return false;
+  if (q.partes) { if (s.por?.includes(monstro)) return false; s.n = (s.por = [...(s.por ?? []), monstro]).length; return true; }
+  return s.n++, true;
+}
+// como ela começa: o que já foi entregue na forma antiga, e o chefe de desafio que já caiu hoje (só volta amanhã), contam
+export function comeca(q: Quest, feitas: Feitas, caiuHoje: (monstro: string) => boolean): Feitas[string] {
+  if (!q.partes) return { n: caiuHoje(q.monster) ? 1 : 0, done: false };
+  const por = q.partes.filter((p) => feitas[p.id]?.done || caiuHoje(p.monster)).map((p) => p.monster);
+  return { n: por.length, done: false, por };
+}
+// o que ainda se recebe: parte paga na forma antiga não paga duas vezes
+export function pagaDe(q: Quest, feitas: Feitas): { xp: number; gold: number; itens: [string, number][] } {
+  const l = q.partes ? q.partes.filter((p) => !feitas[p.id]?.done) : [q];
+  return { xp: l.reduce((t, p) => t + p.xp, 0), gold: l.reduce((t, p) => t + p.gold, 0), itens: l.flatMap((p) => (p.item ? [p.item] : [])) };
+}
+// ficha de antes das missões de masmorra: quem estava com uma parte na mão, ou já tinha entregue alguma, fica com a missão nova e tudo que já fez nela
+export function juntaMissoes(d: { quests?: Feitas; missoesV?: number }) {
+  if (d.missoesV) return;
+  d.missoesV = 1;
+  const f = (d.quests ??= {});
+  for (const q of QUESTS) {
+    if (!q.partes || f[q.id]) continue;
+    const l = q.partes.filter((p) => f[p.id]);
+    if (!l.length) continue;
+    const velhas = q.partes.filter((p) => !p.id.startsWith("x-")), por = l.filter((p) => f[p.id].done || f[p.id].n >= 1).map((p) => p.monster), tudo = velhas.every((p) => f[p.id]?.done);
+    f[q.id] = tudo ? { n: q.n, done: true, por: alvosDe(q) } : { n: por.length, done: false, por };
+    for (const p of l) if (!f[p.id].done) delete f[p.id];
+  }
+}
 // a missão que este morador tem agora: a primeira única que ainda não foi concluída; depois delas, o trabalho do dia, se o de hoje ainda não foi entregue
 export const missaoDe = (id: string, feitas: Feitas, hoje: string): Quest | undefined => {
-  const p = PEOPLE[id], q = p && cadeia(p).find((k) => !feitas[k.id]?.done), d = DIARIAS[id], f = d && feitas[d.id];
+  const p = PEOPLE[id], l = p && cadeia(p).filter((k) => !feitas[k.id]?.done), q = l?.find((k) => feitas[k.id]?.n >= k.n) ?? l?.[0], d = DIARIAS[id], f = d && feitas[d.id];
   return q ?? (d && !(f?.done && f.em === hoje) ? d : undefined);
 };
 // como ela está: por aceitar, andando, pronta. A do dia entregue ontem está por aceitar de novo

@@ -1102,7 +1102,7 @@ pra caçar vários de uma vez, e contra um alvo só os golpes principais batem m
 | Guerreiro | **Meia-Lua**: 125% em leque de 3 | **Abrir a Guarda**: recebem 8% → 16% mais dano, 8 s |
 | Paladino | **Queda de Luz**: 130% em 5 × 5 | **Peso da Lei**: causam 10% → 20% menos, 8 s |
 | Bárbaro | **Pisão**: 125% em 5 × 5 | Grito Feroz (nível 10) |
-| Ladino | **Dança das Lâminas**: 145% em 5 × 5 e 1 brecha em cada | **Pó de Vidro**: 3 brechas e lentidão de 2 → 4 s |
+| Ladino | **Dança das Lâminas**: 145% em 5 × 5, +20% por brecha que o alvo já tinha (gasta todas; até o dobro com 5), e abre 1 nova em cada | **Pó de Vidro**: 3 brechas e lentidão de 2 → 4 s |
 | Caçador | **Tiro em Leque**: 155% em leque de 3 | **Rede de Cipó**: presos por 1,5 → 3 s |
 | Mago | Nova Gélida (nível 1) | **Peso do Ar**: lentos por 3,5 → 7 s |
 | Clérigo | **Badalada**: 135% em 5 × 5 | **Quietude**: sem golpe especial por 3 → 6 s |
@@ -1461,6 +1461,8 @@ Dados em `src/sim/data/montarias.ts`; regras em `monta`, `apeia` e `naSela` (`sr
 - **Da mesma faixa, só muda a cara.** Quem quer a mais bonita não paga com velocidade.
 
 ### Missões
+
+**Masmorra tem uma missão só.** Quem pede (um morador por masmorra) pede todos os chefes dela de uma vez, e o prêmio é a soma de XP, ouro e itens (`MASMORRA`, em `people.ts`). Cada chefe conta uma vez, em qualquer ordem. Na ficha de quem já tinha entregue parte dela na forma antiga (uma missão por chefe), o que já foi feito vem junto e o que já foi pago não se paga de novo (`juntaMissoes`, `pagaDe`). Missão de masmorra não vira trabalho do dia.
 
 - **Caçar é o que sobe de nível.** Cada missão única dá uma fatia do nível dela: 10 a 14% até o 5, 8 a 10% até o 15, 5 a 7,5% até o 30 e 5 a 5,5% dali em diante, onde há até nove por nível; a do dia, metade. Todas as únicas juntas dão perto de **35%** da XP do 1 ao 50, e nenhuma faixa de cinco níveis passa da metade; `npm run janelas` barra a que sair da fatia dela
   (22% de um nível até o 4, 12% até o 9, 6% do 10 em diante). Cada missão tem o seu nível (`nv`), que é o do lugar onde o alvo mora.

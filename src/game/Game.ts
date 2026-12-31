@@ -12,7 +12,7 @@ import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/
 import { iconOf, ITEM_TPL, tpl } from "../sim/data/items";
 import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
-import { type Service, type Viagem, PEOPLE, QUESTS, donoDe, estadoDe, missaoDe } from "../sim/data/people";
+import { type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { PATHS, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
@@ -164,7 +164,7 @@ export interface Hud {
   lista: { x: number; y: number; itens: Opcao[] } | null; // várias coisas no mesmo lugar: escolha uma
   perto: (Opcao & { n: number }) | null; // o que o botão de agir faz agora (celular)
   talk: Talk | null;
-  quests: { id: string; title: string; name: string; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
+  quests: { id: string; title: string; name: string; alvos?: { nome: string; ok: boolean }[]; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number; tom?: Tom; regra?: RegraPvp } | null;
   regra: RegraPvp | null; // a regra de PvP daqui (null: masmorra, onde só há duelo de regra própria)
@@ -1037,7 +1037,7 @@ export class Game {
       if (t.text !== q.ask) return void ((t.text = q.ask), (t.pediu = true));
       this.age("missao", [t.id], (r) => {
         if (!r.ok) return;
-        this.say(`Missão aceita: ${q.title} (0/${q.n}).`, "#ffd84a");
+        this.say(`Missão aceita: ${q.title} (${this.ch.d.quests![q.id]?.n ?? 0}/${q.n}).`, "#ffd84a");
         vinheta("aceita");
       });
       this.talk = null;
@@ -1045,7 +1045,7 @@ export class Game {
       this.age("missao", [t.id], (r) => {
         if (!r.ok) return;
         this.show("Missão concluída", q.title);
-        if (q.id === "honorio") this.tresToques();
+        if (q.id === "m-cripta") this.tresToques();
         else vinheta("missao");
       });
       this.talk = null;
@@ -1422,8 +1422,7 @@ export class Game {
       if (e.mob.sim.tpl.boss && e.mob.sim.tpl.desafio) this.say(`${e.mob.sim.tpl.name} só volta amanhã.`, "#cfc4a8");
       for (const q of QUESTS) {
         const s = this.ch.d.quests![q.id];
-        if (this.espelho || !s || s.done || q.monster !== e.mob.sim.tpl.id || s.n >= q.n) continue; // no online o servidor conta (contaMissoes)
-        s.n++;
+        if (this.espelho || !contaNa(q, s, e.mob.sim.tpl.id)) continue; // no online o servidor conta (contaMissoes)
         this.contou(q, s.n);
       }
       if (!this.espelho) { const f = (this.ch.d.feitos ??= { a: 0, c: 0 }); f.a++; if (e.mob.sim.tpl.boss) f.c++; abateu(this.ch.d, e.mob.sim.tpl.id, true, (e.mob.porte?.hp ?? 1) > 1); }
@@ -2541,7 +2540,7 @@ export class Game {
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id] && !(q.dia && d.quests![q.id].done)).map((q) => {
         const s = d.quests![q.id], giverId = donoDe(q), g = this.npcs.spots().find((n) => n.id === giverId);
-        return { id: q.id, title: q.title, name: MONSTERS[q.monster].name, n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
+        return { id: q.id, title: q.title, name: q.partes ? "Chefes" : MONSTERS[q.monster].name, alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
       }),
       log: this.log.slice(-60),
       luta: this.luta(),

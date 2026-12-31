@@ -1,3 +1,4 @@
+import { juntaMissoes, type Feitas } from "./data/people";
 import type { Vault } from "./vault";
 import { aparenciaVale, nomeClasse, type Aparencia } from "./data/aparencia";
 import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
@@ -48,7 +49,8 @@ export interface CharacterData {
   dia?: Record<string, string>; // chefe de desafio → dia em que caiu (só volta no seguinte)
   montarias?: string[]; // as que comprou (data/montarias.ts)
   montaria?: string; // a escolhida: é ela que vem quando chama
-  quests?: Record<string, { n: number; done: boolean; em?: string }>; // missões aceitas (abates contados)
+  quests?: Feitas; // missões aceitas (abates contados)
+  missoesV?: number; // as de masmorra já viraram uma só nesta ficha (people.ts, juntaMissoes)
   of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)
   ferr?: Record<string, number>; // ferramenta de cada ofício, de 1 a 6
   ferrV?: number; // 2: já está na conta de seis
@@ -120,6 +122,7 @@ export class Character {
 
   constructor(d: CharacterData) {
     this.d = d;
+    juntaMissoes(d);
     d.quests ??= {}; // todo personagem tem o caderno de missões, no jogo de um só e no servidor
     this.recompute();
   }

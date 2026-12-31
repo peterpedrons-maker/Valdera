@@ -7,7 +7,7 @@ import type { PontoVisto } from "../src/sim/coleta";
 import { PVP, rivalDe } from "../src/sim/pvp";
 import { SKILL } from "../src/sim/data/skills";
 import { FLOORS, floorAt, PORTALS } from "../src/sim/data/caves";
-import { QUESTS } from "../src/sim/data/people";
+import { QUESTS, contaNa } from "../src/sim/data/people";
 import { ZONAS, acorda } from "../src/sim/data/lugares";
 import { mapaDe, type Mapa } from "../src/sim/data/passagens";
 import { Rng } from "../src/sim/rng";
@@ -282,7 +282,7 @@ export class Luta {
       if (!o || o.W.A !== J.W.A || cheb(o.W.me.x, o.W.me.z, m.x, m.z) > VISTA) continue;
       (o.ch.d.feitos ??= { a: 0, c: 0 }).a++;
       if (!m.sim.tpl.boss) abateu(o.ch.d, m.sim.tpl.id, so, false);
-      for (const q of QUESTS) { const s = o.ch.d.quests?.[q.id]; if (s && !s.done && q.monster === m.sim.tpl.id && s.n < q.n) s.n++; }
+      for (const q of QUESTS) { contaNa(q, o.ch.d.quests?.[q.id], m.sim.tpl.id); }
     }
   }
   // ------------------------------------------------------------------ o que cada um fica sabendo

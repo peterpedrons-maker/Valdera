@@ -226,6 +226,7 @@ export function Tracker({ hud, open }: { hud: Hud; open: () => void }) {
         <button key={q.id} className={`q${q.ready ? " ready" : ""}${q.dia ? " dia" : ""}`} onClick={open}>
           <b>{q.title}{q.dia && <small>do dia</small>}</b>
           {q.ready ? <span>Volte e fale com {q.giver}</span> : <span>{q.name} <em>{q.n} / {q.need}</em></span>}
+          {!q.ready && q.alvos?.map((a) => <span key={a.nome} className={`alvo${a.ok ? " ok" : ""}`}>{a.nome}</span>)}
           {!q.ready && q.need > 1 && <i><u style={{ transform: `scaleX(${q.n / q.need})` }} /></i>}
         </button>
       ))}

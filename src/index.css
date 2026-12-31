@@ -1767,3 +1767,11 @@ input[type="range"] { accent-color: #d9a94a; }
 /* o dono do servidor: selo de ouro e nome em brasa, iguais em cima da cabeça e na conversa. Nenhum jogador tem essa cor */
 .gm-selo { display: inline-block; margin-right: 5px; padding: 1.5px 6px 1px; font: 800 .82em/1.15 var(--sans); letter-spacing: .06em; color: #3a0d08; text-shadow: 0 1px 0 #fff6; background: linear-gradient(#fff0b4, #f0b63a 55%, #c47a18); border: 1.5px solid #6a1410; border-radius: 4px; box-shadow: 0 0 0 1.5px #ffdf7c, 0 0 9px #ff7a2ac0; vertical-align: 1px; }
 .me-tag > span.gm, .outro-tag > span.gm, .chat .gm { color: #ffb14a !important; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 9px #ff4a1ae0, 0 1px 2px #000; }
+
+/* missão de masmorra: a lista dos chefes, e quais já caíram */
+.quests .alvos { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
+.quests .alvos li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.quests .alvos li b { margin-left: auto; font-size: 12px; color: #3f7a2e; } .quests .alvos li.ok { opacity: 0.72; }
+.tracker .q .alvo { font-size: 13px; opacity: 0.85; } .tracker .q .alvo.ok { text-decoration: line-through; opacity: 0.5; }
+.quests .alvos .icon { width: 30px; height: 30px; flex: none; box-shadow: 0 0 0 2px #7d4a1c; }
+.port .tracker .q .alvo, .land .tracker .q .alvo { display: none; } /* no celular a lista fica só na janela */

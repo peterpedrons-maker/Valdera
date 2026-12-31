@@ -117,6 +117,11 @@ ok("Nova Gélida: fere e atrasa toda a área do desenho, e o gelo que fica fere 
   passa(1.2); assert.ok(tomou(colado) > 0 && tomou(beira) > 0, "quem ficou em cima toma o pisão"); assert.equal(tomou(sai) + tomou(fora), 0); poe(fora, x + 4, z); passa(0.3); poe(fora, x + 2, z); passa(1.5); assert.equal(l.reduce((s, m) => s + tomou(m), 0), 0, "ninguém toma duas vezes");
   passa(2); poe(longe, x - 1, z); passa(1); assert.equal(tomou(longe), 0, "depois de 5 segundos o gelo acabou");
 });
+ok("Dança das Lâminas: cada brecha do alvo vale 20% a mais, gasta as que tinha e abre uma nova", () => {
+  const { A, l: [a] } = monta("mina-1", 25, ["ladino"]), W = a.W, m = A.mobs.find((q) => !q.sim.tpl.boss)!; a.ch.stats.critRate = 0; m.sim.stats.eva = 0; perto(W, m);
+  const media = (n: number) => { let t = 0; for (let i = 0; i < 40; i++) { m.sim.hp = m.sim.stats.hpMax = 1e6; m.brecha = n; m.brechaT = 99; m.x = W.me.x + 1; m.z = W.me.z; m.dots = []; m.angry = true; m.facing = Math.atan2(W.me.x - m.x, 0); W.cds = {}; W.gcd = 0; a.ch.d.mp = 999; a.ch.d.hp = a.ch.stats.hpMax; a.ch.stats.critRate = 0; W.pendingHit.length = 0; W.auto = false as never; W.cast("danca-laminas"); const h = W.pendingHit.find((q) => q.mob === m)!; assert.ok(h, "acerta quem está do lado"); W.pendingHit.length = 0; (W as unknown as { hitMob(m: Mob, p: number, o: object): void }).hitMob(m, h.power, { ...h, sure: true }); t += 1e6 - m.sim.hp; assert.equal(m.brecha, 1, "sobra só a nova"); } return t / 40; };
+  const b0 = media(0), b3 = media(3) / b0, b5 = media(5) / b0; assert.ok(Math.abs(b3 - 1.6) < 0.08 && Math.abs(b5 - 2) < 0.1, `3 brechas ${b3.toFixed(2)}×, 5 brechas ${b5.toFixed(2)}×`);
+});
 for (const cls of ["guerreiro", "barbaro", "paladino", "ladino"] as ClassId[]) ok(`${cls}: de costas, sem alvo ou com o alvo longe, a habilidade acerta quem está colado`, () => {
   for (const via of [0, 1]) for (const s of classSkills(cls).filter((q) => q.power && ATACA.has(q.kind))) for (const modo of ["marcado", "sem alvo", "alvo longe"]) for (let lado = 0; lado < 8; lado++) for (const vira of [0, 3, 4, 6]) {
     const ch = new Character(fighter(cls, 48, false, { via })); if (!ch.skillLv(s.id)) continue;

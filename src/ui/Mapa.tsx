@@ -31,7 +31,7 @@ import { REGIOES_M, SAIDAS, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, re
 import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
 import type { Mapa } from "@/sim/data/passagens";
 import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
-import { QUESTS } from "@/sim/data/people";
+import { QUESTS, alvosDe } from "@/sim/data/people";
 import { LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
 import { AREAS, SPAWN_ZONES, type Area } from "@/sim/data/vale";
 import { threat, type P } from "./Hud";
@@ -176,7 +176,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
   const pct = (x: number, z: number): [number, number] => [((x - vista[0]) / L) * 100, ((z - vista[1]) / L) * 100];
   const coletas = (ve.coleta ? regioesDe(m) : []).map((r) => ({ r, p: spots.some((s) => Math.hypot(s.x - r.x, s.z - r.z) < L * 0.05) ? L * 0.045 : 0 })), entradas = ENTRADAS.filter((e) => e[0] === m); // `p`: sai de baixo do número do lugar de caça
   // do seu nível (ou da sua missão): a marca com o número. Os outros ficam num pontinho da cor do perigo
-  const alvos = new Set(hud.quests.filter((e) => !e.done && !e.ready).map((q) => QUESTS.find((d) => d.id === q.id)!.monster));
+  const alvos = new Set(hud.quests.filter((e) => !e.done && !e.ready).flatMap((q) => alvosDe(QUESTS.find((d) => d.id === q.id)!)));
   const meu = (z: SpawnZone) => { const k = (z.levels[0] + z.levels[1]) / 2; return (k >= hud.level - 1.5 && k <= hud.level + 1.5) || quem(z).some(([n]) => alvos.has(n)); };
   const escolhido = spots.find((z) => z.spot!.id === sel), ficha = (z: SpawnZone) => {
     const s = z.spot!, vivo = game.world.spots.find((q) => q.id === s.id);
@@ -208,7 +208,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
       {(pos, vb) => (
         <>
           <svg viewBox={vb} className="so">
-            {hud.quests.filter((e) => !e.done && !e.ready).flatMap((q) => spots.filter((z) => quem(z).some(([n]) => n === QUESTS.find((d) => d.id === q.id)!.monster)).map((z) => <circle key={q.id + z.spot!.id} cx={z.x} cy={z.z - c} r={z.radius} className="caca" />))}
+            {hud.quests.filter((e) => !e.done && !e.ready).flatMap((q) => spots.filter((z) => quem(z).some(([n]) => alvosDe(QUESTS.find((d) => d.id === q.id)!).includes(n))).map((z) => <circle key={q.id + z.spot!.id} cx={z.x} cy={z.z - c} r={z.radius} className="caca" />))}
           </svg>
           {nomes.map((n, i) => <span key={n.t} className={`area ${n.c}${cheio ? " cheia" : ""}`} style={{ left: `${lugar[i][0]}%`, top: `${lugar[i][1]}%` }}>{n.t}</span>)}
           {entradas.map(([, n, [x, z], t]) => <button key={n} className="cave" aria-label={`${n}. Ir até lá`} style={pos(x, z - c)} onClick={() => anda(x, z)} {...tipFor(() => <><h5>{n}</h5><p>{t}</p></>)}><i /></button>)}

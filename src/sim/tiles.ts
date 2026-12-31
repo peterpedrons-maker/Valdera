@@ -59,7 +59,7 @@ export const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -
 
 // uma ação do jogador (golpe automático ou habilidade) treina a arma uma vez só, mesmo acertando vários
 type Act = { done: boolean };
-type HitOpts = { area?: boolean; largo?: number; isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; elem?: Elemento; abre?: number; final?: boolean; punhal?: boolean; exec?: string };
+type HitOpts = { area?: boolean; largo?: number; isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; elem?: Elemento; abre?: number; gasta?: boolean; final?: boolean; punhal?: boolean; exec?: string };
 
 // andarilho: o quadrado de destino é ocupado na hora; `pos` desliza até ele
 export type Presa = Walker & { dead?: boolean };
@@ -279,6 +279,7 @@ const VOLTA_MORTO = 10; // saiu carregado: dá tempo de voltar andando e seguir 
 // masmorra comum a todos: nunca esvazia, então cada bando volta por conta própria, e só onde ninguém está vendo
 const VOLTA_BANDO = 480, VOLTA_CHEFE = 900, LONGE_DA_VISTA = 14;
 const REVIVE_SO = 600; // o Clérigo se levanta sozinho a cada tantos segundos
+export const POR_BRECHA = 0.2; // Dança das Lâminas: dano a mais por brecha que o alvo já tinha
 const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
@@ -1329,7 +1330,7 @@ export class TileWorld {
     } else if (s.kind === "ring") {
       const R = s.range ?? 1;
       for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (i || j) tiles.push([me.x + i, me.z + j]);
-      for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.delay ?? (s.slow ? 0.32 : 0.2), power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, act });
+      for (const m of this.alvos) if (m.sim.state !== "dead" && cheb(m.x, m.z, me.x, me.z) <= R) this.pendingHit.push({ mob: m, t: s.delay ?? (s.slow ? 0.32 : 0.2), power: pw, skill: true, stun: s.stun, slow: s.slow, dull: id === "clarao" || id === "rugido" || id === "rufo" ? [s.dur!, v] : undefined, push: s.push, final: s.final, gasta: s.gasta, act });
       // o gelo fica: cada um toma o pisão uma vez só. Quem já levou o golpe tem um segundo pra sair de cima (`pisa`: a partir de quando vale)
       if (id === "nova") this.zoneFx.push({ id, x: me.x, z: me.z, t: s.dur!, tick: 0.35, power: pw * 0.5, r: R, slow: 1.5, pisa: new Map(this.pendingHit.filter((h) => h.act === act).map((h) => [h.mob, s.dur! - 1.3])) });
     } else if (s.kind === "ground") {
@@ -2017,6 +2018,7 @@ export class TileWorld {
     }
     const lad = this.ch.d.cls === "ladino", tras = lad && !o.sure && this.desprevenido(m);
     if (tras) power *= (1.15 + (this.ch.passive("pelas-costas") ? skillVal(SKILL["pelas-costas"], this.ch.trainLv("pelas-costas")) / 100 : 0)) * (o.punhal ? 1.6 : 1);
+    if (o.gasta && m.brecha) power *= 1 + POR_BRECHA * m.brecha; // Dança das Lâminas: quem está mais exposto sofre mais
     power *= B.taken(this, m) * (this.st.weak ? 0.75 : 1);
     const base = CLASSES[this.ch.d.cls].magic ? s.matk : s.atk;
     // Compasso: cada quarto golpe. Ponto Vital: golpe final em quem está desprevenido
@@ -2059,6 +2061,7 @@ export class TileWorld {
     if (o.elem === "fogo" && this.buff("brasa-viva")) m.dots = [...m.dots.filter((q) => !q.brasa), { t: 4.2, tick: 1, power: this.val("brasa-viva") / 4, tint: SKILL["brasa-viva"].color, brasa: true }];
     if (lad && o.act && !o.act.done) {
       if (tras) this.events.push({ k: "costas", mob: m }), this.ch.passive("pelas-costas") && this.teach("pelas-costas", m);
+      if (o.gasta) m.brecha = 0; // gastou as que tinha; o golpe ainda abre a dele
       if (!o.final) this.abre(m, (o.abre ?? 1) + (o.punhal && tras ? 2 : 0) + (o.auto && this.ch.passive("mao-ligeira") && this.rng.chance(skillVal(SKILL["mao-ligeira"], this.ch.trainLv("mao-ligeira")) / 100) ? 1 : 0) + (r.crit && this.buff("sangue-frio") ? 1 : 0));
       // Lâmina Verde: mais uma dose, até 5
       const verde = this.val("lamina-verde"), q = m.dots.find((k) => k.fio);

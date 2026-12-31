@@ -59,7 +59,8 @@ L.push({ id: "m-10", nome: "Já conhece o cheiro", desc: "Termine 10 masmorras."
 conta("masmorras", "m-grupo", "Ombro a ombro", "Vença o último chefe de uma masmorra na versão de grupo.", 1, "ouro", undefined, "Ombro a Ombro");
 // ---- caminho
 for (const [nv, nome, bolsa, titulo] of [[5, "Botas gastas", "bronze", ""], [10, "Já dá pra montar", "bronze", "Sangue Novo"], [20, "Escolheu um caminho", "prata", "Passo Firme"], [30, "Longe de casa", "prata", "Lâmina Afiada"], [40, "Nome conhecido", "ouro", "Nome de Peso"], [50, "Herança de Aurem", "ouro", "Herança de Aurem"]] as [number, string, Bolsinha, string][]) conta("caminho", "nv-" + nv, nome, `Chegue ao nível ${nv}.`, nv, bolsa, (d) => d.level, titulo || undefined);
-const feitas = (d: CharacterData) => Object.values(d.quests ?? {}).filter((q) => q.done).length;
+// a de masmorra vale uma por chefe, como antes de juntarem (e a parte já entregue na forma antiga não conta de novo)
+const feitas = (d: CharacterData) => { const f = d.quests ?? {}; return Object.keys(f).filter((k) => f[k].done).length + QUESTS.reduce((t, q) => t + (q.partes && f[q.id]?.done ? q.partes.filter((p) => !f[p.id]?.done).length - 1 : 0), 0); };
 conta("caminho", "missoes-10", "Pode confiar", "Entregue 10 missões.", 10, "bronze", feitas);
 conta("caminho", "missoes-60", "Palavra dada", "Entregue 60 missões.", 60, "prata", feitas, "Palavra Dada");
 conta("caminho", "mapas-6", "Pó de estrada", "Pise em 6 regiões do mundo.", 6, "prata", (d) => d.viu?.length ?? 1);
@@ -107,7 +108,7 @@ export function abateu(d: CharacterData, monstro: string, sozinho: boolean, grup
 export function semeia(d: CharacterData) {
   if (d.cont) return;
   d.cont = {};
-  for (const q of QUESTS) { const s = d.quests?.[q.id]; if (s) for (const c of DE_QUEM.get(q.monster) ?? []) if (!c.so) soma(d, c.id, s.done ? q.n : s.n); }
+  for (const q of QUESTS) { const s = d.quests?.[q.id]; if (q.partes) { for (const p of q.partes) if (d.quests?.[p.id]?.done || s?.por?.includes(p.monster)) for (const c of DE_QUEM.get(p.monster) ?? []) if (!c.so) soma(d, c.id, 1); } else if (s) for (const c of DE_QUEM.get(q.monster) ?? []) if (!c.so) soma(d, c.id, s.done ? q.n : s.n); }
 }
 const livres = (ch: Character) => INV_W * INV_H - ch.d.inv.length;
 export type Premio = { ok: false; reason: string } | { ok: true; ouro: number; bolsa: Bolsinha };

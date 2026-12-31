@@ -18,7 +18,7 @@ import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
 import { RECOMPRA, premioDe } from "@/sim/acoes";
 import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
-import { QUESTS } from "@/sim/data/people";
+import { QUESTS, pagaDe } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
 import { corItem, GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey } from "@/sim/types";
@@ -253,7 +253,7 @@ export function Quests({ game, hud }: P) {
         <p>Quem tem trabalho aparece com <b>!</b> em cima da cabeça e no minimapa. Comece pelo Tobias, o padeiro da feira de Tresvias; depois, o Guarda Henrique, no portão.</p>
       </div>
     );
-  const q = list.find((e) => e.id === sel) ?? list[0], d = QUESTS.find((e) => e.id === q.id)!, premio = premioDe(d, game.ch.d.cls); // "*": a peça da classe de quem lê
+  const q = list.find((e) => e.id === sel) ?? list[0], d = QUESTS.find((e) => e.id === q.id)!, paga = pagaDe(d, q.done ? {} : game.ch.d.quests ?? {}); // "*": a peça da classe de quem lê
   return (
     <div className="quests">
       <ul>
@@ -273,13 +273,14 @@ export function Quests({ game, hud }: P) {
         <h4>{q.title}</h4>
         <p className={`tipo${q.dia ? " dia" : ""}`}>{q.dia ? "Trabalho do dia: repete amanhã" : "Missão única"} · nível {q.nv}</p>
         <p>{q.done ? d.thanks : q.ready ? `Trabalho feito. Volte e fale com ${q.giver}.` : d.ask}</p>
-        {!q.done && <p className="goal"><Face id={rostoDe(MONSTERS[d.monster])} /> {q.name} <b>{q.n} / {q.need}</b></p>}
+        {q.alvos && <ul className="alvos">{q.alvos.map((a, i) => <li key={a.nome} className={a.ok ? "ok" : ""}><Face id={rostoDe(MONSTERS[d.partes![i].monster])} />{a.nome}<b>{a.ok ? "vencido" : ""}</b></li>)}</ul>}
+        {!q.done && !q.alvos && <p className="goal"><Face id={rostoDe(MONSTERS[d.monster])} /> {q.name} <b>{q.n} / {q.need}</b></p>}
         <hr />
         <p className="reward">
           <span>{q.done ? "Recebido" : "Recompensa"}</span>
-          <Coins n={d.gold} />
-          <span>{d.xp.toLocaleString("pt-BR")} XP</span>
-          {d.item && premio && ITEM_TPL[premio] && <span className="gift" {...tipFor(() => <h5>{ITEM_TPL[premio].name}</h5>)}><Icon of="itens" id={iconOf(premio)} label={ITEM_TPL[premio].name} />{d.item[1] > 1 && `×${d.item[1]}`}</span>}
+          <Coins n={paga.gold} />
+          <span>{paga.xp.toLocaleString("pt-BR")} XP</span>
+          {paga.itens.map(([i, n]) => { const id = premioDe(i, game.ch.d.cls), t = ITEM_TPL[id]; return t && <span key={i} className="gift" {...tipFor(() => <h5>{t.name}</h5>)}><Icon of="itens" id={iconOf(id)} label={t.name} />{n > 1 && `×${n}`}</span>; })}
         </p>
         <p className="dim">Pedido de {q.giver}</p>
         {!q.done && (larga === q.id ? (

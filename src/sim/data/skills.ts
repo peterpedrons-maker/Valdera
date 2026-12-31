@@ -48,6 +48,7 @@ export interface Skill {
   calm?: boolean; // só fora de luta
   unit?: "s"; // `val` em segundos, não em %
   abre?: number; // Ladino: brechas que o golpe abre (sem ele, 1)
+  gasta?: boolean; // Ladino: golpe em área que gasta as brechas de cada um, com 20% a mais de dano por brecha
   final?: boolean; // Ladino: golpe final, gasta todas as brechas do alvo; `power` e `dot` são por brecha
   so?: boolean; // de um alvo só, por escolha: não pega quem está colado
   exec?: number; // só em alvo com menos que esta parte da vida
@@ -148,7 +149,7 @@ export const DE_AREA: Skill[] = [
   { id: "meia-lua", name: "Meia-Lua", cls: "guerreiro", group: "basica", lv: 4, kind: "cone", mp: 14, cd: 8, power: 1.25, range: 3, color: "#dfe8f4", desc: "A lâmina corre de um lado ao outro: {p} de dano em todos num leque à frente, a até 3 quadrados." },
   { id: "queda-luz", name: "Queda de Luz", cls: "paladino", group: "basica", lv: 4, kind: "ring", mp: 15, cd: 7, power: 1.3, range: 2, delay: 0.36, color: "#ffe28a", desc: "Bate a arma no chão, e a luz se abre em volta: {p} de dano numa área de 5 × 5." },
   { id: "pisao", name: "Pisão", cls: "barbaro", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 7, power: 1.25, range: 2, delay: 0.36, color: "#e8a05a", desc: "Um pé, com tudo, no chão: {p} de dano em volta, numa área de 5 × 5." },
-  { id: "danca-laminas", name: "Dança das Lâminas", cls: "ladino", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 6, power: 1.45, range: 2, delay: 0.3, color: "#b8c8ff", desc: "Uma volta, as duas lâminas soltas: {p} de dano em volta, numa área de 5 × 5, e uma brecha em cada um." },
+  { id: "danca-laminas", name: "Dança das Lâminas", cls: "ladino", group: "basica", lv: 4, kind: "ring", mp: 14, cd: 6, power: 1.45, range: 2, delay: 0.3, gasta: true, color: "#b8c8ff", desc: "Uma volta, as duas lâminas soltas: {p} de dano em volta, numa área de 5 × 5. Gasta as brechas de cada inimigo e bate 20% mais forte por brecha gasta, até o dobro com 5. Depois abre uma nova em cada um." },
   { id: "tiro-leque", name: "Tiro em Leque", cls: "cacador", group: "basica", lv: 4, kind: "cone", mp: 14, cd: 6, power: 1.55, range: 3, color: "#d8e88a", desc: "Cinco flechas numa corda só: {p} de dano em todos num leque à frente, a até 3 quadrados." },
   { id: "badalada", name: "Badalada", cls: "clerigo", group: "basica", lv: 4, kind: "ring", mp: 16, cd: 7, power: 1.35, range: 2, delay: 0.36, color: "#fff0b0", desc: "Um sino que ninguém vê toca uma vez: {p} de dano em volta, numa área de 5 × 5." },
   { id: "todos-juntos", name: "Todo Mundo Junto", cls: "bardo", group: "basica", lv: 4, kind: "ring", mp: 15, cd: 7, power: 1.4, range: 2, delay: 0.36, color: "#ffa8c8", desc: "A parte que todo mundo conhece, bem alto: {p} de dano em volta, numa área de 5 × 5." },

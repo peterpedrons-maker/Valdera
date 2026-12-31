@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { attrCost } from "../src/sim/data/classes";
 import { ITEM_TPL } from "../src/sim/data/items";
 import { MONSTERS } from "../src/sim/data/monsters";
-import { DIARIAS, QUESTS, donoDe, estadoDe, missaoDe, type Feitas } from "../src/sim/data/people";
+import { FLOORS } from "../src/sim/data/caves";
+import { DIARIAS, PEOPLE, QUESTS, alvosDe, comeca, contaNa, donoDe, estadoDe, juntaMissoes, missaoDe, pagaDe, type Feitas } from "../src/sim/data/people";
 import { xpToNext } from "../src/sim/progression";
 import { premioDe } from "../src/sim/acoes";
 import { Character } from "../src/sim/character";
@@ -27,17 +28,30 @@ import { CONQUISTAS } from "../src/sim/conquistas";
 const CLS: ClassId[] = ["guerreiro", "paladino", "cacador", "barbaro", "mago", "clerigo", "bardo", "ladino"];
 let n = 0;
 // XP de missão cabe na curva: nenhuma vale mais que uma fatia do nível dela, e todas juntas são só um apoio: caçar é que sobe (perto de 10% da subida)
-{ let soma = 0, tudo = 0; for (let i = 1; i < 50; i++) tudo += xpToNext(i); for (const q of QUESTS) { const n = Math.min(49, q.nv), k = q.xp / xpToNext(n), [piso, teto] = q.dia ? [0.024, 0.075] : n <= 5 ? [0.09, 0.15] : n < 16 ? [0.075, 0.105] : [0.048, 0.085]; assert.ok(k >= piso && k <= teto, `"${q.title}" dá ${(k * 100).toFixed(0)}% do nível ${n}`); if (!q.dia) soma += q.xp; } for (let a = 1; a < 50; a += 5) { const l = QUESTS.filter((q) => !q.dia && Math.min(49, q.nv) >= a && Math.min(49, q.nv) < a + 5).reduce((x, q) => x + q.xp, 0), t = [0, 1, 2, 3, 4].reduce((x, i) => x + (a + i < 50 ? xpToNext(a + i) : 0), 0); assert.ok(l / t < 0.5, `do ${a} ao ${a + 4} as missões dão ${((l / t) * 100).toFixed(0)}%: caçar tem que ser o principal`); } assert.ok(soma / tudo < 0.38, `missões somam ${(100 * soma / tudo).toFixed(0)}% da subida`); }
+{ let soma = 0, tudo = 0; for (let i = 1; i < 50; i++) tudo += xpToNext(i); const UMA = QUESTS.flatMap((q) => (q.partes ? q.partes.map((e) => ({ ...e, dia: false, title: `${q.title}: ${e.monster}` })) : [q])); // a de masmorra se mede chefe a chefe
+  for (const q of UMA) { const n = Math.min(49, q.nv), k = q.xp / xpToNext(n), [piso, teto] = q.dia ? [0.024, 0.075] : n <= 5 ? [0.09, 0.15] : n < 16 ? [0.075, 0.105] : [0.048, 0.085]; assert.ok(k >= piso && k <= teto, `"${q.title}" dá ${(k * 100).toFixed(0)}% do nível ${n}`); if (!q.dia) soma += q.xp; } for (let a = 1; a < 50; a += 5) { const l = UMA.filter((q) => !q.dia && Math.min(49, q.nv) >= a && Math.min(49, q.nv) < a + 5).reduce((x, q) => x + q.xp, 0), t = [0, 1, 2, 3, 4].reduce((x, i) => x + (a + i < 50 ? xpToNext(a + i) : 0), 0); assert.ok(l / t < 0.5, `do ${a} ao ${a + 4} as missões dão ${((l / t) * 100).toFixed(0)}%: caçar tem que ser o principal`); } assert.ok(soma / tudo < 0.38, `missões somam ${(100 * soma / tudo).toFixed(0)}% da subida`); }
+// missão de masmorra: uma por masmorra, com todos os chefes; o prêmio é a soma, e nada se paga duas vezes nem se perde
+{ const l = QUESTS.filter((q) => q.partes); assert.equal(l.length, 12); assert.equal(new Set(l.flatMap(alvosDe)).size, l.flatMap(alvosDe).length); assert.equal(new Set(QUESTS.map((q) => q.id)).size, QUESTS.length);
+  for (const f of FLOORS) for (const z of f.zones as { boss?: boolean; mix?: [string, number][] }[]) if (z.boss && z.mix && /^(mina|celeiro|esconderijo|cripta|fortim|serraria|casulos|moinho|castelo|pedreira|pocos|forte)-/.test(f.id)) assert.ok(l.some((q) => alvosDe(q).includes(z.mix![0][0])), `${f.id}: ${z.mix[0][0]} sem missão`);
+  for (const q of l) {
+    assert.ok(PEOPLE[donoDe(q)], q.id); assert.equal(q.xp, q.partes!.reduce((t, e) => t + e.xp, 0)); assert.equal(q.n, q.partes!.length);
+    const f: Feitas = { [q.id]: comeca(q, {}, () => false) }; for (const m of alvosDe(q)) assert.ok(contaNa(q, f[q.id], m)), assert.ok(!contaNa(q, f[q.id], m), "o mesmo chefe não conta duas vezes"); assert.equal(estadoDe(q, f), "ready"); assert.equal(missaoDe(donoDe(q), f, "hoje"), q, "pronta se entrega mesmo com outra na frente"); assert.equal(pagaDe(q, f).xp, q.xp);
+    // quem entregou a primeira na forma antiga e estava com a segunda na mão, já feita
+    const [a, b] = q.partes!, d = { quests: { [a.id]: { n: 1, done: true }, [b.id]: { n: 1, done: false } } as Feitas } as { quests: Feitas; missoesV?: number }; juntaMissoes(d); assert.deepEqual(d.quests[q.id].por, [a.monster, b.monster]); assert.equal(pagaDe(q, d.quests).xp, q.xp - a.xp); assert.ok(d.quests[a.id].done && !d.quests[b.id]);
+    // quem já tinha feito tudo continua com tudo feito
+    const e = { quests: Object.fromEntries(q.partes!.filter((k) => !k.id.startsWith("x-")).map((k) => [k.id, { n: 1, done: true }])) as Feitas }; juntaMissoes(e); assert.ok(e.quests[q.id].done);
+  }
+  const limpa = { quests: {} as Feitas }; juntaMissoes(limpa); assert.deepEqual(limpa.quests, {}); }
 // trabalho do dia: só depois das únicas, uma vez por dia, e no seguinte volta
 for (const [npc, d] of Object.entries(DIARIAS)) { const f: Feitas = {}, unicas = QUESTS.filter((q) => !q.dia && donoDe(q) === npc); for (const q of unicas) { assert.equal(missaoDe(npc, f, "hoje"), q); f[q.id] = { n: q.n, done: true }; } assert.equal(missaoDe(npc, f, "hoje"), d); assert.equal(estadoDe(d, f), "offer"); f[d.id] = { n: d.n, done: true, em: "hoje" }; assert.equal(missaoDe(npc, f, "hoje"), undefined); assert.equal(missaoDe(npc, f, "amanhã"), d); assert.equal(estadoDe(d, f), "offer"); }
 for (const q of QUESTS) { const id = rostoDe(MONSTERS[q.monster]); assert.ok(id in ATLAS.retratos.map || id in ATLAS.bichos.map, `"${q.title}": ${q.monster} sem retrato`); }
 for (const cls of CLS) {
   const ch = new Character(fighter(cls, 40, false)), game = { ch } as never;
   for (const q of QUESTS) {
-    const p = premioDe(q, cls);
-    assert.ok(!q.item || (p && ITEM_TPL[p]), `prêmio de "${q.title}" pra ${cls}: ${q.item?.[0]}`);
+    const premios = pagaDe(q, {}).itens.map(([k]) => premioDe(k, cls));
+    for (const p of premios) assert.ok(ITEM_TPL[p], `prêmio de "${q.title}" pra ${cls}: ${p}`);
     for (const [done, ready] of [[false, false], [false, true], [true, false]]) {
-      const hud = { quests: [{ id: q.id, title: q.title, name: MONSTERS[q.monster].name, giver: "Alguém", n: 0, need: q.n, done, ready, dia: !!q.dia, nv: q.nv }] } as never;
+      const hud = { quests: [{ id: q.id, title: q.title, name: MONSTERS[q.monster].name, alvos: q.partes?.map((e) => ({ nome: MONSTERS[e.monster].name, ok: done })), giver: "Alguém", n: 0, need: q.n, done, ready, dia: !!q.dia, nv: q.nv }] } as never;
       const t = renderToStaticMarkup(<Quests game={game} hud={hud} />); assert.ok(t.includes(q.title.replace(/&/g, "&amp;")) && !t.includes("undefined"), q.id), assert.equal(t.includes("Cancelar missão"), !done, "só se cancela o que não foi concluído"), n++;
     }
   }
