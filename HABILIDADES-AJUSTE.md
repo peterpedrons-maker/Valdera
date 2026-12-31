@@ -1,6 +1,8 @@
 # Ajuste das habilidades atuais: todas conversando com a passiva da classe
 Pedido do dono, 31/12/2026: "podemos ter só essas aí, e daí ajustar todas que temos agora". Proposta, esperando resposta. A leva 3 (24 novas) fica guardada em HABILIDADES-LEVA-3.md.
 
+Ideias do Dragon Nest: descartadas pelo dono em 31/12/2026 ("muito diferente do jogo"). Não trazer onda de corte, puxão, cargas nem relíquias.
+
 Regras: nenhuma habilidade sai, muda de nome ou perde o que já faz; nada depende de sorte, de bloquear, de estar com pouca vida ou do tipo de inimigo.
 O ajuste não pode virar aumento geral de força: mede em bandos, arena e tríade antes e depois, e desconta no dano base se passar.
 Reforço de 3 minutos, cura de emergência e fuga ficam como estão.
