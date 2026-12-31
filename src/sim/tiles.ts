@@ -2,7 +2,7 @@ import type { Tonico, TonicoId } from "./data/cozinha";
 import { PVP, forcaPvp, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
 import { CAVERNA_X } from "./data/faixas";
 import { passaSalas, type SalaViva } from "./salas";
-import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO, type OndeBebe } from "./data/grupo";
+import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
@@ -1643,8 +1643,6 @@ export class TileWorld {
     }
   }
 
-  // saiu da masmorra, a recarga que faltava encolhe pra da rua
-  get ondeBebe(): OndeBebe { return this.A.isolada ? "grupo" : this.me.x >= CAVERNA_X ? "masmorra" : "rua"; }
   potion(tplId: string) {
     if (this.me.dead || this.potCd > 0) return;
     const it = ITEM_TPL[tplId], warn = (text: string) => void this.events.push({ k: "warn", text });
@@ -1660,8 +1658,8 @@ export class TileWorld {
     const hp = this.ch.d.hp;
     if (this.st.noheal && tplId.includes("vida")) return void this.events.push({ k: "warn", text: "O sal na ferida não deixa curar." });
     if (this.ch.impeto && ITEM_TPL[tplId]?.heal?.mp && !ITEM_TPL[tplId].heal!.hp) return void this.events.push({ k: "warn", text: "Guerreiro não usa mana. Dá pra vender essa poção." });
-    const gole = goleDe(ITEM_TPL[tplId]?.heal), cheia = gole ? esperaPocao(gole, this.ondeBebe) : 0, falta = gole ? Math.ceil(Math.min(cheia, this.cds[gole] ?? 0)) : 0;
-    if (falta > 0 && this.ondeBebe === "rua") return; // na rua é um piscar: nem avisa
+    const gole = goleDe(ITEM_TPL[tplId]?.heal), cheia = gole ? esperaPocao(gole, this.A.isolada) : 0, falta = gole ? Math.ceil(this.cds[gole] ?? 0) : 0;
+    if (falta > 0 && !this.A.isolada) return; // fora da masmorra de grupo é um piscar: nem avisa
     if (falta > 0) return void this.events.push({ k: "warn", text: `Outra poção de ${gole === "pocao-vida" ? "vida" : "mana"}, só daqui a ${falta} s.` });
     if (!this.ch.count(tplId)) return void this.events.push({ k: "warn", text: "Acabou essa poção." });
     if (this.ch.usePotion(tplId)) {
@@ -2645,6 +2643,7 @@ export class TileWorld {
     this.slowT = Math.max(0, this.slowT - dt);
     this.gcd = Math.max(0, this.gcd - dt), (this.finca = Math.max(0, this.finca - dt));
     const anda = dt * (1 + this.val("hino-tempestade") + this.ap("velocidade")); // o Hino da Tempestade apressa as recargas
+    for (const k of ["pocao-vida", "pocao-mana"] as const) if (this.cds[k]) this.cds[k] = Math.min(this.cds[k], esperaPocao(k, this.A.isolada)); // saiu da masmorra de grupo: a recarga encolhe na hora
     for (const k of Object.keys(this.cds)) if ((this.cds[k] -= k.startsWith("pocao-") ? dt : anda) <= 0) delete this.cds[k];
     for (const b of this.buffs) if (b.max < SEMPRE) b.t -= dt;
     // canção em luta gasta fôlego: 1% da mana por segundo
