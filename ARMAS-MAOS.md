@@ -40,27 +40,23 @@ Cada peça tem 3 ou 4 atributos fixos, além dos bônus sorteados pela raridade.
 - Habilidade usa o ataque da arma. Os números saem das medições de luta.
 - Desde o nível 1 (dono, 31/12/2026: "precisa ser desde o nível mais baixo"): toda arma e todo acessório da lista existem na primeira faixa (nível 1) e em todas as outras, na primeira loja de Tresvias, no saque dos primeiros monstros e na fabricação. O personagem novo segue com a arma inicial de hoje e pode trocar já na primeira loja.
 
-## Segunda leva (ideia, esperando o ok do dono)
+## Segunda leva: SÓ IDEIA, não criar até o dono mandar
 
-Pedido do dono, 31/12/2026: "duas opções de 2handed para cada classe igual ao guerreiro, e além disso uma opção com one hand/off hand ou até mesmo dual wielding (espada/espada)"; e "mais itens de
-offhands, por exemplo mago: tomo ou alguma outra coisa". Resultado: toda classe com **duas armas de duas mãos** e **duas escolhas de mão esquerda**.
+Dono, 31/12/2026: "Não cria ainda, apenas melhorar a ideia e depois te digo pra criar." Junta: duas armas de duas mãos por classe e uma mão com esquerda ou duas armas (dono); mais peças de mão
+esquerda, como tomo (dono); Caçador e Bárbaro sem mão esquerda, com par (Kurt).
 
-| Classe | Duas mãos | Uma mão | Mão esquerda |
+| Classe | Forte e lenta | Rápida | Par, ou uma mão e esquerda |
 |---|---|---|---|
-| Guerreiro | Montante, Daikatana | Espada Longa | Broquel ou **segunda Espada Longa** |
-| Paladino | Martelo de Guerra, **Alabarda** | Espada, Maça | Escudo ou **Lanterna Sagrada** |
-| Caçador | Arco, Besta | Besta de Mão | Aljava ou **segunda Besta de Mão** |
-| Bárbaro | Machado, Machados Gêmeos | Machado de Mão | Machadinha ou **segundo Machado de Mão** |
-| Mago | Cajado, **Foice Arcana** | Varinha | Orbe ou **Tomo** |
-| Clérigo | Báculo, **Estandarte** | Sineta | Livro ou **Relicário** |
-| Bardo | Alaúde, Flauta | Trompa | Tamboril ou **Livro de Canções** |
-| Ladino | Adagas, Garras | Espada Curta | Adaga de Aparar ou **segunda Espada Curta** |
+| Guerreiro | Montante: ataque, dano de habilidade, bloqueio | Daikatana: precisão, crítico | Espada Longa e Broquel: defesa, bloqueio · **Espadas Gêmeas**: velocidade, dano crítico |
+| Paladino | Martelo de Guerra: ataque, força de cura | **Alabarda**: precisão, velocidade, regeneração de mana | Espada ou Maça, com Escudo (defesa, bloqueio, resistência mágica) ou **Lanterna Sagrada** (cura, mana) |
+| Caçador | Besta Pesada: ataque, penetração | Arco Longo: precisão, crítico | **Bestas Leves**: velocidade, andar |
+| Bárbaro | **Clava de Guerra**: o maior ataque de todos | Machado: dano crítico | Machados Gêmeos: velocidade, crítico |
+| Mago | Cajado: dano de habilidade, mana | **Foice Arcana**: precisão, dano crítico | Varinha, com Orbe (crítico, regeneração) ou **Tomo** (dano de habilidade, mana) |
+| Clérigo | Báculo: ataque, cura, mana | **Estandarte**: a maior força de reforço, andar, pouco ataque | Sineta, com Livro (regeneração, resistência mágica) ou **Relicário** (cura) |
+| Bardo | Alaúde: ataque, reforço | Flauta: velocidade, andar | Trompa, com Tamboril (velocidade, andar) ou **Livro de Canções** (reforço, mana) |
+| Ladino | Garras: ataque, dano crítico | Adagas: velocidade, crítico | Espada Curta e Adaga de Aparar: esquiva, crítico |
 
-- Alabarda: ataque alto, precisão, regeneração de mana. Mais rápida que o Martelo.
-- Foice Arcana: ataque mágico médio, crítico e dano crítico, rápida. O Cajado continua o de dano de habilidade e mana.
-- Estandarte: força de cura e reforço alta, velocidade de andar, pouco ataque.
-- Lanterna Sagrada: força de cura e regeneração de mana, sem defesa: Paladino que cura em vez de segurar.
-- Tomo: dano de habilidade e mana. O Orbe continua crítico e regeneração.
-- Relicário: a maior força de cura da mão esquerda, sem resistência mágica.
-- Livro de Canções: força de reforço e mana. O Tamboril continua velocidade e andar.
-- Segunda arma igual: soma metade do ataque dela e os bônus sorteados inteiros, e o golpe automático alterna as mãos. Sem defesa nem bloqueio. Reforço e encaixe próprios.
+- Par é sempre UM item só (como os Machados Gêmeos), nunca duas armas soltas.
+- Duas mãos e par ocupam as duas casas: ganham um encaixe e um bônus a mais, pra não perder pra quem veste duas peças. Medir com o robô antes de fechar.
+- Sai o que foi feito e não publicado: Aljava (fica só de visual nas costas), Besta de Mão avulsa (vira o par), Machado de Mão e Machadinha.
+- Ladino fica sem segunda Espada Curta: as Adagas já fazem isso.

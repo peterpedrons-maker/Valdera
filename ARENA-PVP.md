@@ -1,4 +1,4 @@
-# Arena de PvP (ideia, esperando o ok do dono)
+# Arena de PvP (SÓ IDEIA: não criar até o dono mandar)
 
 Pedidos do dono, 31/12/2026: "E a arena de pvp? Cria até mesmo com sistema de ranking e tals."; "PvP 1v1 e 2v2 com menu próprio e fila de onde o jogador estiver, tudo instanciado".
 
