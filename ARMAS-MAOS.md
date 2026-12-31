@@ -145,3 +145,11 @@ Toda arma tem ataque; abaixo, só o que vem a mais. Alabarda aprovada. (*) = arm
 Dono: por ora só decidir QUAIS são as armas; atributos ficam pra depois, e não curtiu os efeitos. Gosta do Paladino com martelão. Kurt: no Paladino, só a maça ("porrete") de uma mão, as outras de duas; "o geral tá massa".
 - Paladino: Martelo de Guerra (2 mãos) · Mangual (2 mãos, *) · Maça com Escudo ou Lanterna Sagrada (*). A Espada de uma mão sai; espada fica com o Guerreiro.
 - Quem tem Espada de Paladino recebe a Maça no lugar, com a mesma raridade, reforço, bônus, encaixes e treino. A arma inicial do Paladino passa a ser a Maça.
+
+### Tudo num item só, e Maracas (dono, 31/12/2026; o grupo ainda está vendo)
+- Receio do dono: achar e reforçar duas peças em algumas classes. Proposta em discussão: toda arma é UM item (duas mãos, par ou conjunto com a mão esquerda). A casa da mão esquerda some.
+- Paladino que já tem espada e escudo separados: viram uma peça só com a melhor raridade e o melhor reforço das duas; runas e material do outro reforço voltam.
+- Nome decidido pelo dono: **Maracas** (não Chocalhos).
+- Lista: Guerreiro Montante, Alabarda, Espadas Gêmeas (par), Espada e Broquel (conjunto) · Paladino Martelo de Guerra, Mangual, Maça e Escudo (conjunto), Maça e Lanterna Sagrada (conjunto) · Caçador Arco Longo,
+  Besta Pesada, Bestas Leves (par) · Bárbaro Clava de Guerra, Machado, Machados Gêmeos (par) · Mago Cajado, Foice Arcana, Varinha e Orbe (conjunto), Varinha e Tomo (conjunto) · Clérigo Báculo, Estandarte, Sineta e Livro
+  (conjunto), Sineta e Relicário (conjunto) · Bardo Alaúde, Flauta, Trompa, Maracas (par) · Ladino Garras (par), Adagas (par), Espada e Adaga (par).
