@@ -16,7 +16,7 @@ import { FLOORS, FS, floorAt } from "../src/sim/data/caves";
 import { PEDRAS } from "../src/sim/data/pedras";
 import { VOLTA, ZONAS } from "../src/sim/data/lugares";
 import { classSkills } from "../src/sim/data/skills";
-import { type Resposta, precoCompra } from "../src/sim/acoes";
+import { RECOMPRA, type Resposta, precoCompra } from "../src/sim/acoes";
 import type { CharacterData } from "../src/sim/character";
 import type { Pedido, Visao } from "../src/sim/social/tipos";
 import type { ClassId } from "../src/sim/types";
@@ -219,13 +219,16 @@ try {
     const custo = precoCompra(item, vende[0]); assert.equal((await faz2(G, "compra", vende[0], item, 2)).ok, true); assert.equal(J(G).ch.d.gold, 500 - custo * 2); assert.equal(ouro(G), 500 - custo * 2, "o jogo ficou sabendo antes da resposta");
     for (const q of [200, -1, 0.5, 1e9]) assert.equal((await faz2(G, "compra", vende[0], item, q)).ok, false); assert.equal((await faz2(G, "compra", vende[0], "espada-inventada", 1)).ok, false); assert.equal((await faz2(G, "constructor")).ok, false); assert.equal(J(G).ch.d.gold, 500 - custo * 2);
   });
-  await ok("recompra: o que vendeu volta pelo mesmo preço, uma vez só, e só as doze últimas", async () => {
+  await ok("recompra: o que vendeu volta pelo mesmo preço, uma vez só, e só as últimas", async () => {
     const ch = J(G).ch, npc = vende[0]; assert.ok(PEOPLE[npc].buys); await poe(G, vende[1] + 1, vende[2] + 1); const era = structuredClone(ch.d.inv); ch.d.inv = [], ch.d.vendidos = []; ch.d.gold = 100;
     const bota = { uid: "bt1", tpl: "feet-couro10", qty: 1, grade: "heroico" as const, mods: [{ stat: "def" as const, value: 4 }], sockets: 0, refine: 3 }; ch.pickUp(structuredClone(bota)); assert.equal((await faz2(G, "vende", npc, "bt1")).ok, true); const recebeu = ch.d.gold - 100; assert.ok(recebeu > 0 && !ch.d.inv.length);
     ch.d.gold = recebeu - 1; assert.match((await faz2(G, "recompra", npc, "bt1")).reason!, /Ouro/); ch.d.gold = recebeu; await poe(G, vende[1] + 12, vende[2]); assert.equal((await faz2(G, "recompra", npc, "bt1")).ok, false); await poe(G, vende[1] + 1, vende[2] + 1);
     while (ch.pickUp({ uid: ch.uid(), tpl: "adagas-bronze", qty: 1, grade: "comum", mods: [], sockets: 0, refine: 0 }) === 0); assert.match((await faz2(G, "recompra", npc, "bt1")).reason!, /cheia/); assert.equal(ch.d.gold, recebeu); ch.d.inv = [];
     assert.equal((await faz2(G, "recompra", npc, "bt1")).ok, true); assert.equal(ch.d.gold, 0); assert.deepEqual(ch.d.inv[0].item, bota); assert.equal((await faz2(G, "recompra", npc, "bt1")).ok, false); assert.equal(ch.d.inv.length, 1);
-    ch.d.inv = []; for (let k = 0; k < 14; k++) ch.pickUp({ ...structuredClone(bota), uid: "v" + k }), await faz2(G, "vende", npc, "v" + k); assert.deepEqual(ch.d.vendidos!.map((q) => q.it.uid), Array.from({ length: 12 }, (_, k) => "v" + (13 - k))); await dorme(700); assert.equal(dq(G).filter((d) => d.vendidos).pop()!.vendidos!.length, 12); ch.d.inv = era, (ch.d.vendidos = []), (ch.d.gold = 500), L().refaz(G.eu);
+    ch.d.inv = []; ch.d.vendidos = Array.from({ length: RECOMPRA }, (_, k) => ({ it: { ...structuredClone(bota), uid: "a" + k }, preco: 5 })); for (let k = 0; k < 2; k++) ch.pickUp({ ...structuredClone(bota), uid: "v" + k }), await faz2(G, "vende", npc, "v" + k); assert.deepEqual(ch.d.vendidos!.slice(0, 3).map((q) => q.it.uid), ["v1", "v0", "a0"]); await dorme(700); assert.equal(dq(G).filter((d) => d.vendidos).pop()!.vendidos!.length, RECOMPRA);
+    // em lote: paga a soma, ignora repetido e inventado, e longe não vende
+    ch.d.inv = [], (ch.d.vendidos = []), (ch.d.gold = 0); for (let k = 0; k < 5; k++) ch.pickUp({ ...structuredClone(bota), uid: "l" + k }); await poe(G, vende[1] + 12, vende[2]); assert.equal((await faz2(G, "vendeLote", npc, "l0,l1")).ok, false); assert.equal(ch.d.inv.length, 5); await poe(G, vende[1] + 1, vende[2] + 1);
+    const lote = (await faz2(G, "vendeLote", npc, "l0,l1,l1,nada,l3")) as Resposta & { n?: number }; assert.equal(lote.n, 3); assert.equal(ch.d.gold, recebeu * 3); assert.deepEqual(ch.d.inv.map((q) => q.item.uid).sort(), ["l2", "l4"]); assert.equal((await faz2(G, "vendeLote", npc, "l0")).ok, false); assert.equal((await faz2(G, "vendeLote", npc, 5)).ok, false); assert.equal((await faz2(G, "recompra", npc, "l3")).ok, true); assert.equal(ch.d.gold, recebeu * 2); ch.d.inv = era, (ch.d.vendidos = []), (ch.d.gold = 500), L().refaz(G.eu);
   });
   await ok("ficha: ponto que não tem não se gasta, mochila igual dos dois lados", async () => {
     const ch = J(G).ch, tinha = ch.d.points, era = ch.d.alloc.for; for (let k = 0; k < tinha + 3; k++) await faz2(G, "atributo", "for"); assert.ok(ch.d.points >= 0 && ch.d.alloc.for - era <= tinha, "ganhou ponto de graça");

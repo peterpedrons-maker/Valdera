@@ -103,7 +103,7 @@ export function Recursos({ game, hud }: P) {
 const CHAVE_FIXA = "aurem-receita", ouvem = new Set<() => void>();
 let fixa: string | null = (() => { try { return localStorage.getItem(CHAVE_FIXA); } catch { return null; } })();
 const poeFixa = (id: string | null) => { fixa = id; try { id ? localStorage.setItem(CHAVE_FIXA, id) : localStorage.removeItem(CHAVE_FIXA); } catch { /* sem armazenamento: vale só até fechar */ } ouvem.forEach((f) => f()); };
-const useFixa = () => useSyncExternalStore((f) => (ouvem.add(f), () => void ouvem.delete(f)), () => fixa);
+const useFixa = () => useSyncExternalStore((f) => (ouvem.add(f), () => void ouvem.delete(f)), () => fixa, () => fixa);
 export function ReceitaFixa({ game, abre }: { game: P["game"]; abre: () => void }) {
   const id = useFixa(), r = id ? RECEITAS.find((q) => q.id === id) : null;
   if (!r) return null;

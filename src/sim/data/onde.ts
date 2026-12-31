@@ -20,7 +20,7 @@ export const SERV: Record<Serv, { nome: string; diz: string; aba?: string; faz: 
   cozinha: { nome: "Cozinhar", diz: "Prato dá força por um tempo. O peixe você pesca.", aba: "Cozinha", faz: oficina("cozinha") },
   desmancha: { nome: "Desmanchar item", diz: "Vira material pro seu ofício. Com o Martelo de Desmanche na mochila, dá pra fazer em qualquer lugar.", aba: "Desmanchar", faz: refino },
   lendaria: { nome: "Despertar item lendário", diz: "Em cinco passos ele fica mais forte e solta o poder dele.", aba: "Lendárias", faz: refino },
-  vende: { nome: "Vender o que sobrou", diz: "Botão direito no item, com a loja aberta.", aba: "Loja", faz: (p) => !!p.buys },
+  vende: { nome: "Vender o que sobrou", diz: "Qualquer comerciante compra. Marque o que não quer mais e venda tudo de uma vez.", aba: "Vender", faz: (p) => !!p.buys },
   leilao: { nome: "Leilão", diz: "Venda pra outros jogadores, mesmo com você fora do jogo.", faz: (p) => p.service === "leilao" },
   armazem: { nome: "Guardar no armazém", diz: "É o mesmo cofre em toda cidade.", faz: (p) => p.service === "armazem" },
   voo: { nome: "Voar de grifo e comprar montaria", diz: "Montaria a partir do nível 10.", faz: (p) => !!p.viagem?.some((v) => v.voo) },

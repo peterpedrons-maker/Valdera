@@ -926,7 +926,6 @@ export class Game {
     const t = tpl(e.item.tpl);
     if (this.social.visao.troca && !to) return this.pedeSocial({ t: "troca.poe", uid }); // com a mesa de troca aberta, botão direito põe na mesa
     if (this.talk?.service === "armazem") return this.deposit(uid);
-    if (this.talk?.buys && !to) return this.sell(uid);
     if (t.kind === "potion") this.world.potion(t.id);
     else if (t.bolsa) this.abreBolsa(uid);
     else if (t.slot) this.age("equipa", to ? [uid, to] : [uid], (r) => { if (r.ok) this.applyLook(), sfx.veste(!!t.weaponVisual || t.shieldVisual !== undefined || /ferro|bronze|aco|placas|malha/.test(t.id)); });
@@ -949,6 +948,9 @@ export class Game {
       const it = r.item as ItemInstance | undefined;
       if (r.ok && it) this.say(`Vendeu ${nomeItem(it)}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${this.sellPrice(it) * it.qty} de ouro. Se foi sem querer, está em Recomprar.`, "#ffd84a");
     });
+  }
+  sellMany(uids: string[], fim: () => void) {
+    this.age("vendeLote", [this.talk?.id, uids.join(",")], (r) => { if (r.ok) sfx.coin(), this.say(`Vendeu ${r.n} ${r.n === 1 ? "coisa" : "coisas"} por ${(r.ouro as number).toLocaleString("pt-BR")} de ouro. Se foi sem querer, dá pra recomprar ali mesmo.`, "#ffd84a"); fim(); });
   }
   buyBack(uid: string) {
     this.age("recompra", [this.talk?.id, uid], (r) => { const it = r.item as ItemInstance | undefined; if (r.ok && it) sfx.coin(), this.say(`Recomprou ${nomeItem(it)}${it.qty > 1 ? ` ×${it.qty}` : ""} por ${r.preco} de ouro.`, "#ffd84a"); });

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { COR_REFORCO } from "@/game/reforco-cor";
-import { SERV, type Serv } from "@/sim/data/onde";
-import { Leilao } from "./Leilao";
 import { OndeAchar } from "./Onde";
 import { sfx } from "@/game/audio";
 import { quanto, nomeDe } from "@/sim/coleta";
@@ -10,32 +8,31 @@ import { RECURSO } from "@/sim/data/oficios";
 import { ESS_MAX, PASSA_PERDE, REFINE_MAX, bencaosPra, chanceRefino, custoPassa, reliquiaDe, impedeDespertar, impedePassar, lendaDe, engravable, engraveChance, engraveGold, fallTo, levelOdds, refinable, refineCost, socketed, stoneOf, type CraftResult } from "@/sim/craft";
 import { SCROLL_NAME, scrollId, tierOf } from "@/sim/data/extras";
 import { ITEM_TPL, iconOf, tpl } from "@/sim/data/items";
-import { PCT_STATS, STAT_NAMES, engraveValue, itemStats } from "@/sim/stats";
+import { PCT_STATS, STAT_NAMES, corItem, engraveValue, itemStats } from "@/sim/stats";
 import type { ItemInstance, StatKey } from "@/sim/types";
 import { VAULT_H, VAULT_W } from "@/sim/vault";
 import { Btn, Check, Coins, Icon, Slot, tipFor, type Drag, type From } from "./kit";
 import type { P } from "./Hud";
-import { Bancada } from "./Oficios";
-import { Desmanche } from "./Desmanche";
-import { Bag, ItemInfo, Shop, itemName, type Start } from "./Windows";
+import { Bag, ItemInfo, itemName, type Start } from "./Windows";
 
 // Balcão de quem trabalha com itens: Ferreiro (refino), Gravador (encaixes) e armazém.
 
 const pct = (v: number) => `${Math.round(v)}%`;
 const list = (game: P["game"], ok: (it: ItemInstance) => boolean) => [...Object.values(game.ch.d.equip).filter((i): i is ItemInstance => !!i && ok(i)), ...game.ch.d.inv.map((e) => e.item).filter(ok)];
 
-// peças que dá pra trabalhar: primeiro o que está no corpo, depois a mochila
+// peças que dá pra trabalhar, uma por linha: primeiro o que está no corpo, depois a mochila
+const Pinos = ({ it }: { it: ItemInstance }) => { const n = it.sockets ?? 0; return n ? <span className="pinos" aria-label={`${n} encaixe${n > 1 ? "s" : ""}, ${it.engr?.filter(Boolean).length ?? 0} com runa`}>{Array.from({ length: n }, (_, k) => <i key={k} className={it.engr?.[k] ? "on" : ""} />)}</span> : null; };
 function Picker({ game, hud, items, sel, pick, none }: P & { items: ItemInstance[]; sel: ItemInstance | null; pick: (uid: string) => void; none: string }) {
   const worn = new Set(Object.values(game.ch.d.equip).map((i) => i?.uid));
   if (!items.length) return <p className="none">{none}</p>;
   return (
-    <div className="picker">
+    <ul className="lista-p">
       {items.map((it) => (
-        <Slot key={it.uid} it={it} sel={sel?.uid === it.uid} onDown={() => (sfx.click(), pick(it.uid))} onUse={() => pick(it.uid)} tipNode={() => <ItemInfo game={game} hud={hud} it={it} from="obra" />}>
-          {worn.has(it.uid) && <i className="worn" aria-label="vestido" />}
-        </Slot>
+        <li key={it.uid}><button className={sel?.uid === it.uid ? "on" : ""} aria-pressed={sel?.uid === it.uid} onClick={() => (sfx.click(), pick(it.uid))} {...tipFor(() => <ItemInfo game={game} hud={hud} it={it} from="obra" />)}>
+          <Icon of="itens" id={iconOf(it.tpl)} /><span><b style={{ color: it.grade && it.grade !== "comum" ? corItem(it) : undefined }}>{tpl(it.tpl).name}{it.refine ? ` +${it.refine}` : ""}</b><small>{worn.has(it.uid) ? <em>Vestido</em> : "Mochila"} · nível {tpl(it.tpl).level}<Pinos it={it} /></small></span>
+        </button></li>
       ))}
-    </div>
+    </ul>
   );
 }
 const Have = ({ game, hud, id, need }: { game: P["game"]; hud?: P["hud"]; id: string; need: number }) => {
@@ -75,7 +72,7 @@ function Casa({ id, nome, tem, pede, on, pega, obriga }: { id: string; nome: str
   );
 }
 export function Forge({ game, hud }: P) {
-  const [uid, setUid] = useState<string | null>(null), [bless, setBless] = useState(false), [precise, setPrecise] = useState(false), [oil, setOil] = useState(false), [bate, setBate] = useState(false), [fim, setFim] = useState<{ ok: boolean; text: string; k: number } | null>(null), relogio = useRef(0);
+  const [uid, setUid] = useState<string | null>(game.ch.d.equip.weapon?.uid ?? null), [bless, setBless] = useState(false), [precise, setPrecise] = useState(false), [oil, setOil] = useState(false), [bate, setBate] = useState(false), [fim, setFim] = useState<{ ok: boolean; text: string; k: number } | null>(null), relogio = useRef(0);
   const items = list(game, refinable), it = items.find((q) => q.uid === uid) ?? null;
   const escolhe = (u: string) => { if (bate) return; if (list(game, refinable).some((q) => q.uid === u)) sfx.click(), setUid(u), setFim(null); else sfx.crack(); };
   useEffect(() => { naBigorna.poe = escolhe; return () => { naBigorna.poe = null; }; });
@@ -89,6 +86,8 @@ export function Forge({ game, hud }: P) {
   const martela = () => { if (!pode) return; setBate(true), setFim(null), sfx.forge(), (relogio.current = window.setTimeout(() => game.refine(it!.uid, useB, useX, useO, (q) => (setBate(false), setFim({ ok: q.ok && q.done, text: q.ok ? q.text : q.reason, k: Math.random() }))), 1050)); };
   useEffect(() => { if (!bate) return; const t = setTimeout(() => setBate(false), 5000); return () => clearTimeout(t); }, [bate]);
   return (
+    <div className="forja-2">
+    <div className="forja-l"><h5>O que dá pra reforçar</h5><Picker game={game} hud={hud} items={items} sel={it} pick={escolhe} none="Você não tem arma, escudo nem roupa que dê pra reforçar." /></div>
     <div className="bigorna-j">
       <div className="escada-r" role="img" aria-label={`Reforço +${r} de ${REFINE_MAX}`}>{NIVEIS.map((n) => <i key={n} className={`${n <= r ? "on" : ""}${n === r + 1 ? " prox" : ""}${n === 7 || n === 10 || n === 13 ? " marco" : ""}`} style={{ "--c": COR_REFORCO[n] } as CSSProperties}><span>{n}</span></i>)}</div>
       <div className={`bigorna${bate ? " bate" : ""}${fim ? (fim.ok ? " deu" : " quebrou") : ""}`}>
@@ -98,17 +97,17 @@ export function Forge({ game, hud }: P) {
         {it && !max && <><svg className="seta" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 7h22V1l14 9-14 9v-6H2z" /></svg><div className="peca-r vai" style={{ "--c": COR_REFORCO[r + 1] } as CSSProperties}><Slot it={{ ...it, refine: r + 1 }} tipNode={() => <ItemInfo game={game} hud={hud} it={{ ...it, refine: r + 1 }} from="obra" />} /></div></>}
         <svg className="martelo" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14h30l8 6v8l-8 6H10z" fill="#8f9aa8" stroke="#2a2420" strokeWidth="2" /><path d="M22 34h7v26h-7z" fill="#a06a3a" stroke="#2a2420" strokeWidth="2" /></svg>
       </div>
-      {it ? <h4>{itemName(it)}</h4> : <p className="convite">Arraste uma arma, escudo ou roupa pra cá, ou escolha embaixo.</p>}
+      {it ? <h4>{itemName(it)}</h4> : <p className="convite">Escolha uma arma, um escudo ou uma roupa da lista.</p>}
       {max && <p className="good">Chegou ao +{REFINE_MAX}. Não há ferreiro no mundo que faça melhor.</p>}
       {c && it && (
         <>
-          <ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now![k]!)} <em>▸ {Math.round(next![k]!)}</em></span></li>)}</ul>
+          <div className="meio-r"><ul className="ganho">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><b>{Math.round(now![k]!)}</b><i>▸</i><b className="vai">{Math.round(next![k]!)}</b><em>+{Math.round(next![k]! - now![k]!)}</em></li>)}</ul>
           <div className="casas">
             <Casa id={stoneOf(it)} nome="Pedra de Refino" tem={quanto(game.ch, stoneOf(it))} pede={c.stones} on obriga />
             {cada > 0 && <Casa id={B} nome="Bênção" tem={nb} pede={cada} on={useB} pega={() => (sfx.click(), setBless(!useB))} />}
             <Casa id={X} nome="Precisão" tem={nx} pede={1} on={useX} pega={() => (sfx.click(), setPrecise(!useX))} />
             <Casa id={O} nome="Óleo" tem={no} pede={1} on={useO} pega={() => (sfx.click(), setOil(!useO))} />
-          </div>
+          </div></div>
         </>
       )}
       {(c && it || fim) && (
@@ -116,13 +115,12 @@ export function Forge({ game, hud }: P) {
           {c && it && <>
             <div className="veredito"><b className={risco[2]}>{risco[1]}</b><span>{chanceRefino(r, { precise: useX, oil: useO }) >= 100 ? "" : useB ? `Se falhar, continua +${r}.` : !cada ? "Se falhar, só o material se perde." : `Se falhar, volta pra +${to}.`} {r + 1 === 7 ? "No +7 a arma ganha aura." : r < 7 ? "" : "A peça nunca quebra."}</span></div>
             <div className="paga"><span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span><Btn main disabled={!pode} onClick={martela}>{bate ? "Martelando…" : `Reforçar pra +${r + 1}`}</Btn></div>
-            {!pode && !bate && <p className="dim">{hud.gold < c.gold ? "Falta ouro." : "Faltam Pedras de Refino: compre na aba Loja, ou faça com o Nilo."}</p>}
+            {!pode && !bate && <p className="dim">{hud.gold < c.gold ? "Falta ouro." : "Faltam Pedras de Refino: compre aqui mesmo, em Comprar, ou faça com o Nilo."}</p>}
           </>}
           {fim && <p key={fim.k} className={`result ${fim.ok ? "good" : "bad"}`} role="status">{fim.text}</p>}
         </div>
       )}
-      <h5>O que dá pra reforçar</h5>
-      <Picker game={game} hud={hud} items={items} sel={it} pick={escolhe} none="Você não tem arma, escudo nem roupa que dê pra reforçar." />
+    </div>
     </div>
   );
 }
@@ -136,7 +134,7 @@ export function Passa({ game, hud }: P) {
   const c = de && para && custoPassa(de, para), nao = de && para && impedePassar(game.ch, de, para), now = para && itemStats(para), next = c && itemStats({ ...para!, refine: c.r }), up = next ? (Object.keys(tpl(para!.tpl).base ?? {}) as StatKey[]).filter((k) => next[k] !== now![k]) : [];
   const feito = (r: CraftResult) => { put(r); if (r.ok) setA(null), setB(null); };
   return (
-    <div className="craft">
+    <div className="craft passa-j">
       <div className="duas-pecas">
         <h5>Tirar o reforço desta</h5>
         <Picker game={game} hud={hud} items={des} sel={de} pick={(u) => (setA(u), setB(null))} none={`Você não tem peça de +${PASSA_PERDE + 1} pra cima.`} />
@@ -145,6 +143,7 @@ export function Passa({ game, hud }: P) {
       <div className="bench">
         {de && para && c ? (
           <>
+            <div className="bigorna"><div className="peca-r" style={{ "--c": COR_REFORCO[de.refine ?? 0] ?? "#7d5a26" } as CSSProperties}><Slot it={de} tipNode={() => <ItemInfo game={game} hud={hud} it={de} from="obra" />} /></div><svg className="seta" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 7h22V1l14 9-14 9v-6H2z" /></svg><div className="peca-r" style={{ "--c": COR_REFORCO[c.r] ?? "#7d5a26" } as CSSProperties}><Slot it={{ ...para, refine: Math.max(c.r, para.refine ?? 0) }} tipNode={() => <ItemInfo game={game} hud={hud} it={para} from="obra" />} /></div></div>
             <h4>{itemName(para)}</h4>
             {c.r > (para.refine ?? 0) && <><p className="good">Vai pra +{c.r}</p><ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now![k]!)} <em>▸ {Math.round(next![k]!)}</em></span></li>)}</ul></>}
             <p className="risk">{itemName(de)} volta pra +0.</p>
@@ -204,7 +203,7 @@ export function Despertar({ game, hud }: P) {
 
 // ------------------------------------------------------------------ encaixes e gravação
 export function Engrave({ game, hud }: P) {
-  const [uid, setUid] = useState<string | null>(null), [slot, setSlot] = useState(0), [scroll, setScroll] = useState<string | null>(null), [ess, setEss] = useState(5), [pure, setPure] = useState(false), [sure, setSure] = useState(""), [res, put] = useResult();
+  const [todasV, setTodasV] = useState(false), [uid, setUid] = useState<string | null>(null), [slot, setSlot] = useState(0), [scroll, setScroll] = useState<string | null>(null), [ess, setEss] = useState(5), [pure, setPure] = useState(false), [sure, setSure] = useState(""), [res, put] = useResult();
   const items = list(game, (i) => socketed(i) && ((i.sockets ?? 0) > 0 || !i.chis)), it = items.find((q) => q.uid === uid) ?? items.find((q) => q.sockets) ?? items[0] ?? null;
   if (!it) return <Picker game={game} hud={hud} items={items} sel={null} pick={setUid} none="Você não tem nenhum item com encaixe." />;
   const t = tierOf(tpl(it.tpl).level), L = tpl(it.tpl).level, n = it.sockets ?? 0, i = Math.min(slot, Math.max(0, n - 1)), cur = it.engr?.[i] ?? null;
@@ -214,45 +213,59 @@ export function Engrave({ game, hud }: P) {
   const cz = quanto(game.ch, `cinzel-${t}`), sv = quanto(game.ch, `solvente-${t}`), val = (k: StatKey, lv: number) => `+${engraveValue(k, lv, L).toLocaleString("pt-BR")}${PCT_STATS.has(k) ? "%" : ""}`;
   // gasto que não volta: pede um segundo toque
   const twice = (key: string, f: () => void) => () => (sure === key ? (setSure(""), f()) : setSure(key));
+  const todas = fits.map((k) => ({ k, id: scrollId(k, t), tem: quanto(game.ch, scrollId(k, t)), usada: taken.has(k) })).sort((a, b) => +a.usada - +b.usada || +!!b.tem - +!!a.tem), abre = !it.chis;
   return (
-    <div className="craft">
+    <div className="craft runas-j">
       <Picker game={game} hud={hud} items={items} sel={it} pick={(u) => (setUid(u), setSlot(0), setSure(""))} none="" />
       <div className="bench">
-        <h4>{itemName(it)}</h4>
-        <div className="sockets" role="radiogroup" aria-label="Encaixe">
-          {Array.from({ length: n }, (_, k) => {
-            const g = it.engr?.[k];
-            return (
-              <button key={k} role="radio" aria-checked={k === i} className={`${k === i ? "on" : ""}${g ? " full" : ""}`} onClick={() => (sfx.click(), setSlot(k), setSure(""))}>
-                <i />{g ? <span>{SCROLL_NAME[g.stat]} {val(g.stat, g.lv)}<small>nível {g.lv}</small></span> : <span>vazio</span>}
+        <div className="mesa-r">
+          <div className="peca-g" style={{ "--c": corItem(it) } as CSSProperties}><Slot it={it} tipNode={() => <ItemInfo game={game} hud={hud} it={it} from="obra" />} /><h4 style={{ color: it.grade && it.grade !== "comum" ? corItem(it) : undefined }}>{tpl(it.tpl).name}{it.refine ? ` +${it.refine}` : ""}</h4></div>
+          <div className="soquetes" role="radiogroup" aria-label="Encaixe">
+            {Array.from({ length: n }, (_, k) => {
+              const g = it.engr?.[k];
+              return (
+                <button key={k} role="radio" aria-checked={k === i} aria-label={g ? `${SCROLL_NAME[g.stat]}, nível ${g.lv}` : `Encaixe ${k + 1}, vazio`} className={`${k === i ? "on" : ""}${g ? " cheio" : ""}`} onClick={() => (sfx.click(), setSlot(k), setSure(""))}>
+                  <span className="furo">{g ? <Icon of="itens" id={iconOf(scrollId(g.stat, t))} /> : <i>+</i>}</span>
+                  {g ? <><b>{val(g.stat, g.lv)}</b><small>{STAT_NAMES[g.stat]}, nível {g.lv}</small></> : <><b>Vazio</b><small>{k === i ? "escolha a runa" : "clique pra usar"}</small></>}
+                </button>
+              );
+            })}
+            {abre && (
+              <button className={`abrir${sure === "cinzel" ? " on" : ""}`} disabled={!cz} onClick={twice("cinzel", () => game.chisel(it.uid, put))} {...tipFor(() => <><h5>{tpl(`cinzel-${t}`).name}</h5><p>{tpl(`cinzel-${t}`).desc}</p><OndeAchar game={game} hud={hud} id={`cinzel-${t}`} /></>)}>
+                <span className="furo"><Icon of="itens" id={iconOf(`cinzel-${t}`)} /></span><b>{sure === "cinzel" ? "Abrir mesmo?" : "Mais um encaixe"}</b><small>{cz ? `Cinzel: tem ${cz}` : "Precisa de Cinzel"}</small>
               </button>
-            );
-          })}
-          {!n && <p className="dim">Este item não tem encaixe.</p>}
-        </div>
-        {!it.chis && cz > 0 && <div className="row"><Btn small main={sure === "cinzel"} onClick={twice("cinzel", () => game.chisel(it.uid, put))}>{sure === "cinzel" ? "Usar o Cinzel mesmo?" : "Abrir mais um encaixe"}</Btn><small className="dim">Cinzel: tem {cz}. Só um por item.</small></div>}
-        {n > 0 && cur && (
-          <div className="row">
-            <Btn small main={sure === "solv"} disabled={!sv} onClick={twice("solv", () => game.dissolve(it.uid, i, put))}>{sure === "solv" ? "Apagar mesmo?" : "Limpar este encaixe"}</Btn>
-            <small className="dim">{sv ? `Solvente: tem ${sv}.` : "Precisa de um Solvente."}</small>
+            )}
           </div>
-        )}
-        {n > 0 && !cur && (!owned.length ? (
-          <p className="dim">Você não tem runa que sirva aqui. Este item aceita: {fits.map((k) => SCROLL_NAME[k]!.toLowerCase()).join(", ")}.</p>
+        </div>
+        {!n ? <p className="dim">Este item não tem encaixe. Um Cinzel abre um, e só um por item.</p> : cur ? (
+          <div className="cheia">
+            <p><b>{SCROLL_NAME[cur.stat]}</b> dá <b className="good">{val(cur.stat, cur.lv)}</b> de {STAT_NAMES[cur.stat].toLowerCase()}. {cur.lv < 4 ? `No nível 4 daria ${val(cur.stat, 4)}.` : "É o nível mais alto."}</p>
+            <div className="row"><Btn main={sure === "solv"} disabled={!sv} onClick={twice("solv", () => game.dissolve(it.uid, i, put))}>{sure === "solv" ? "Apagar a runa mesmo?" : "Limpar o encaixe"}</Btn><small className="dim">{sv ? `Gasta 1 Solvente (tem ${sv}). A runa se perde.` : "Precisa de um Solvente."}</small></div>
+          </div>
         ) : (
           <>
-            <div className="scrolls" role="radiogroup" aria-label="Runa">
-              {owned.map((id) => <button key={id} role="radio" aria-checked={id === s} aria-label={tpl(id).name} className={`slot${id === s ? " sel" : ""}`} onClick={() => (sfx.click(), setScroll(id))} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p></>)}><Icon of="itens" id={iconOf(id)} /><b>{quanto(game.ch, id)}</b></button>)}
+            <div className="runas-t"><h5>{owned.length || todasV ? "Runas que servem neste item" : "Nenhuma das suas runas serve neste item"}</h5>{todas.some((q) => !q.tem && !q.usada) && <button aria-pressed={todasV} onClick={() => (sfx.click(), setTodasV(!todasV))}>{todasV ? "Só as que eu tenho" : `Ver as que faltam (${todas.filter((q) => !q.tem && !q.usada).length})`}</button>}</div>
+            <div className="runas-l" role="radiogroup" aria-label="Runa">
+              {todas.filter((q) => todasV || (q.tem > 0 && !q.usada)).map((q) => (
+                <button key={q.id} role="radio" aria-checked={q.id === s} disabled={q.usada} className={`${q.id === s ? "on" : ""}${q.tem ? "" : " sem"}`} onClick={() => (q.tem ? (sfx.click(), setScroll(q.id)) : sfx.crack())} {...tipFor(() => <><h5>{tpl(q.id).name}</h5><p>{tpl(q.id).desc}</p>{!q.tem && <OndeAchar game={game} hud={hud} id={q.id} />}</>)}>
+                  <Icon of="itens" id={iconOf(q.id)} /><span><b>{SCROLL_NAME[q.k]}</b><small>{val(q.k, 1)} a {val(q.k, 4)}</small></span><em>{q.usada ? "já tem" : q.tem ? `×${q.tem}` : "não tem"}</em>
+                </button>
+              ))}
             </div>
-            <p><b>{SCROLL_NAME[st!]}</b> <span className="dim">nível 1 a 4: {[1, 2, 3, 4].map((k) => val(st!, k)).join(" · ")}</span></p>
-            <label className="ess">Essência Rúnica <b>{e}</b> <small className="dim">de {ne}</small><input type="range" min={1} max={ESS_MAX} value={e} onChange={(q) => setEss(+q.target.value)} /></label>
-            {np > 0 && <Check on={useP} onChange={() => setPure(!useP)}>Usar Essência Pura <small>tem {np}</small></Check>}
-            <div className="meter" role="img" aria-label={`${engraveChance(e)}% de chance`}><i style={{ transform: `scaleX(${engraveChance(e) / 100})` }} /><span>{engraveChance(e)}% de chance</span></div>
-            <p className="lv">{odds.map((o, k) => o > 0 && <span key={k}>nível {k + 1}: <b>{pct(o)}</b></span>)}</p>
-            <div className="cost"><Have game={game} hud={hud} id={E} need={e} /><span className={hud.gold < gold ? "bad" : ""}><Coins n={gold} /></span></div>
-            <Btn main disabled={!ne || hud.gold < gold} onClick={() => game.engrave(it.uid, i, s!, e, useP, put)}>Gravar</Btn>
+            {s ? (
+              <div className="grava-r">
+                <label className="ess"><span>Essência Rúnica <b>{e}</b> <small className="dim">de {ne}</small></span><input type="range" min={1} max={ESS_MAX} value={e} disabled={!ne} onChange={(q) => setEss(+q.target.value)} /><small className="dim">Mais essência, mais chance de dar certo e de sair num nível alto.</small></label>
+                {np > 0 && <Check on={useP} onChange={() => setPure(!useP)}>Usar Essência Pura <small>tem {np}</small></Check>}
+                <div className="niveis-r">{odds.map((o, k) => <div key={k} className={o > 0 ? "" : "zero"}><b>{val(st!, k + 1)}</b><span className="barra-n"><i style={{ height: `${Math.max(3, o)}%` }} /></span><small>nível {k + 1}</small><em>{pct(o)}</em></div>)}</div>
+                <div className="fecha">
+                  <div className="cost"><b className={engraveChance(e) >= 75 ? "good" : engraveChance(e) >= 40 ? "" : "bad"}>{engraveChance(e)}% de dar certo</b><Have game={game} hud={hud} id={E} need={e} /></div>
+                  <Btn main disabled={!ne || hud.gold < gold} onClick={() => game.engrave(it.uid, i, s!, e, useP, put)}>Gravar {SCROLL_NAME[st!]}<Coins n={gold} /></Btn>
+                  {(!ne || hud.gold < gold) && <p className="bad">{!ne ? "Falta Essência Rúnica: tem em Comprar." : "Falta ouro."}</p>}
+                </div>
+              </div>
+            ) : <p className="dim">Veja as que faltam: a ficha de cada uma diz onde conseguir. Algumas estão em Comprar, e outras se fazem em Fazer runas.</p>}
           </>
-        ))}
+        )}
         {res}
       </div>
     </div>
@@ -278,28 +291,5 @@ export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start
       <p className="dim">{v.inv.length} de {VAULT_W * VAULT_H}. O armazém é seu, não do personagem: outro herói encontra tudo aqui.</p>
       {withBag && <><h4>Mochila</h4><Bag game={game} hud={hud} start={start} drag={drag} /></>}
     </div>
-  );
-}
-
-// ------------------------------------------------------------------ balcão: loja e serviço em abas
-const DIZ = { ...Object.fromEntries(Object.entries(SERV).map(([k, v]) => [k, v.diz])), vende: "" } as Record<Serv, string>;
-export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
-  const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar" | "passa" | "desmanchar">(p.hud.talk!.service === "refino" ? "servico" : p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
-  if (t.service === "leilao") return <Leilao {...p} />;
-  if (t.service === "armazem") return <VaultWin {...p} />;
-  if (!t.service && !t.oficina) return <Shop game={p.game} hud={p.hud} />;
-  return (
-    <>
-      <nav className="tabs">
-        {t.service && <button className={tab === "servico" ? "on" : ""} aria-pressed={tab === "servico"} onClick={() => (sfx.click(), setTab("servico"))}>{t.service === "refino" ? "Reforçar" : "Gravar"}</button>}
-        {(t.sells.length > 0 || t.buys) && <button className={tab === "loja" ? "on" : ""} aria-pressed={tab === "loja"} onClick={() => (sfx.click(), setTab("loja"))}>Loja</button>}
-        {t.oficina && <button className={tab === "oficina" ? "on" : ""} aria-pressed={tab === "oficina"} onClick={() => (sfx.click(), setTab("oficina"))}>{{ forja: "Oficina", costura: "Costurar", runas: "Fazer runas", ervas: "Fazer poções", cozinha: "Cozinha" }[t.oficina]}</button>}
-        {t.service === "refino" && <button className={tab === "passa" ? "on" : ""} aria-pressed={tab === "passa"} onClick={() => (sfx.click(), setTab("passa"))}>Passar reforço</button>}
-        {t.service === "refino" && <button className={tab === "desmanchar" ? "on" : ""} aria-pressed={tab === "desmanchar"} onClick={() => (sfx.click(), setTab("desmanchar"))}>Desmanchar</button>}
-        {t.service === "refino" && <button className={tab === "despertar" ? "on" : ""} aria-pressed={tab === "despertar"} onClick={() => (sfx.click(), setTab("despertar"))}>Lendárias</button>}
-      </nav>
-      <p className="balcao-diz">{DIZ[tab === "oficina" ? t.oficina! : tab === "servico" ? (t.service === "refino" ? "reforco" : "runa") : tab === "despertar" ? "lendaria" : tab === "passa" ? "passa" : tab === "desmanchar" ? "desmancha" : "vende"]}</p>
-      {tab === "desmanchar" ? <Desmanche game={p.game} hud={p.hud} /> : tab === "passa" ? <Passa game={p.game} hud={p.hud} /> : tab === "despertar" ? <Despertar game={p.game} hud={p.hud} /> : tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
-    </>
   );
 }

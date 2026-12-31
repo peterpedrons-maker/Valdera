@@ -1162,7 +1162,15 @@ Chefe sofre a metade do tempo de prisão, silêncio e sono. Sete lobos do mesmo 
 
 ### Vida de chefe
 
-**Recomprar.** Quem compra coisas tem a aba **Recomprar**: as últimas 12 coisas que a pessoa vendeu (`RECOMPRA`, em `src/sim/acoes.ts`), pelo mesmo preço que recebeu, em qualquer comerciante e mesmo depois de sair do jogo. Vendeu mais de 12, a mais velha some.
+### Balcão: a janela de todo comerciante
+Pedido do dono, 31/12/2026: "todos os comerciantes precisam ter opções de vender", e janela melhor pra vender, aprimorar e gravar runa. A tela é `src/ui/Balcao.tsx`, igual pra todos: em cima o retrato, a fala e o ouro da pessoa; do lado, o que aquele morador faz, com ícone; no meio, a tela de cada coisa. Leilão e armazém têm janela própria.
+
+- **Todo mundo que vende, reforça, grava ou fabrica também compra** (`buys`, posto no fim de `people.ts`).
+- **Vender:** marca na mochila (uma a uma, "Peças comuns", "Até encantadas"), vê a conta e vende tudo de uma vez (`vendeLote`). Peça rara, reforçada, com runa ou feita à mão pede confirmação, e não entra nos botões de marcar.
+- **Botão direito num item da mochila só marca:** nada se vende sem apertar Vender.
+- **Pegar de volta:** as últimas 42 coisas vendidas (`RECOMPRA`, uma mochila cheia), pelo mesmo preço que recebeu, em qualquer comerciante e mesmo depois de sair do jogo.
+- **Comprar:** prateleiras por tipo, comparação com o que está no corpo e quantidade.
+- **Reforçar** já abre com a arma na bigorna. **Runas:** o item no meio, os encaixes como soquetes, as runas que servem nele (e as que faltam, com onde conseguir) e a chance de cada nível.
 
 **Morreu no chefe (ou no bicho comum)?** Ele guarda a vida em que está, junto com o dano que cada um já deu, que vale pro saque: **25 minutos** no chefe de masmorra do mapa (`LEMBRA_CHEFE`, em `src/sim/tiles.ts`: dá pra voltar da cidade e descer os três andares), 5 minutos nos outros (`LEMBRA`). Um recado na conversa diz por quanto tempo. Nesse prazo, voltar e recuar vivo não faz ele esquecer: ele só se cura até a vida que tinha quando derrubou o último. Passou disso, se cura aos poucos. Recomeça na hora se quem lutava fugiu vivo sem ninguém ter caído, se um bicho de campo foi levado a mais de 12 quadrados de casa, e na cópia de um grupo só (masmorra de portal).
 

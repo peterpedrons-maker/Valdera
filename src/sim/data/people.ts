@@ -1142,3 +1142,5 @@ export const missaoDe = (id: string, feitas: Feitas, hoje: string): Quest | unde
 };
 // como ela está: por aceitar, andando, pronta. A do dia entregue ontem está por aceitar de novo
 export const estadoDe = (q: Quest, feitas: Feitas): "offer" | "wait" | "ready" => { const s = feitas[q.id]; return !s || s.done ? "offer" : s.n >= q.n ? "ready" : "wait"; };
+// todo mundo que vende, reforça, grava ou fabrica também compra o que a pessoa não quer mais (pedido do dono, 31/12/2026). Leilão e armazém têm a janela deles
+for (const p of Object.values(PEOPLE)) if (p.sells?.length || p.oficina || p.service === "refino" || p.service === "gravacao") p.buys = true;

@@ -28,7 +28,7 @@ const nao = (reason: string): Resposta => ({ ok: false, reason }), sim = (o: obj
 const LOJA = (id: string) => { const { kind, level: n } = ITEM_TPL[id]; return kind === "potion" ? 2 * (1 + (n - 1) / 14) : kind === "material" ? 4 * (n > 40 ? 5 : n > 20 ? 3 : 1) : n > 1 ? 6 : 4; };
 export const precoCompra = (id: string, npc: string) => Math.ceil(ITEM_TPL[id].price * LOJA(id) * (PEOPLE[npc]?.preco ?? 1));
 // peça vende por pouco: cai muito, e o ouro tem que vir da caça (`ouroDe`, em loot.ts), não da loja. Poção, material e joia (sem raridade) valem o preço cheio
-export const RECOMPRA = 12;
+export const RECOMPRA = 42; // uma mochila cheia: quem vendeu tudo de uma vez pode voltar atrás em tudo
 export const precoVenda = (it: ItemInstance) => Math.max(1, Math.round(tpl(it.tpl).price * (!it.grade ? 1 : { comum: 0.18, encantado: 0.38, raro: 1.1, heroico: 2.25, lendario: 4.5 }[it.grade])));
 export const premioDe = (item: string, cls: string): string => (item.endsWith("*") ? Object.values(ITEM_TPL).find((e) => e.id.startsWith(item.slice(0, -1)) && e.classes?.includes(cls as never))!.id : item); // "*": a versão da classe
 export const vendeMontaria = (npc: string) => npc === "rui" || !!PEOPLE[npc]?.viagem?.some((v) => v.voo);
@@ -114,6 +114,16 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     const preco = precoVenda(it) * it.qty;
     ch.d.gold += preco, (ch.d.vendidos = [{ it, preco }, ...(ch.d.vendidos ?? [])].slice(0, RECOMPRA));
     return sim({ item: it });
+  },
+  // várias de uma vez, da aba Vender. O que já saiu da mochila é pulado, e a conta é do que saiu mesmo
+  vendeLote: ({ ch, perto }, npc, lista) => {
+    if (!txt(npc) || typeof lista !== "string" || !lista || lista.length > 6000 || !PEOPLE[npc]?.buys) return nao("");
+    if (!perto(npc)) return LONGE;
+    const foi = [...new Set(lista.split(","))].slice(0, RECOMPRA).flatMap((uid) => { const it = ch.dropItem(uid); return it ? [{ it, preco: precoVenda(it) * it.qty }] : []; });
+    if (!foi.length) return nao("");
+    const ouro = foi.reduce((s, q) => s + q.preco, 0);
+    ch.d.gold += ouro, (ch.d.vendidos = [...foi.reverse(), ...(ch.d.vendidos ?? [])].slice(0, RECOMPRA));
+    return sim({ n: foi.length, ouro });
   },
   guarda: (q, npc, uid) => { if (!servico(q, npc, "armazem") || !txt(uid)) return LONGE; const e = deposit(q.cofre, q.ch, uid); return e ? nao(e) : sim(); },
   retira: (q, npc, uid) => { if (!servico(q, npc, "armazem") || !txt(uid)) return LONGE; const e = withdraw(q.cofre, q.ch, uid); return e ? nao(e) : sim(); },

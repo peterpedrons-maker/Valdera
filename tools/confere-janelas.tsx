@@ -34,6 +34,8 @@ import { PAPEL_DE } from "../src/sim/social/regras";
 import { Guerra } from "../src/sim/social/guerra";
 import { REPUTACAO } from "../src/sim/faccoes";
 import { Desmanche } from "../src/ui/Desmanche";
+import { Counter, abasDe } from "../src/ui/Balcao";
+import { precoCompra } from "../src/sim/acoes";
 import { ItemInfo } from "../src/ui/Windows";
 import { EQUIP_TPLS } from "../src/sim/data/items";
 import { makeEquip } from "../src/sim/loot";
@@ -93,6 +95,10 @@ for (const cls of CLS) {
   // conquistas e desmanche: ficha nova, no meio e cheia; e a ficha de item com os encaixes
   for (const parte of [0, 0.5, 1]) { const c = new Character(fighter(cls, 40, false)); c.d.cont = Object.fromEntries(CONQUISTAS.map((q) => [q.id, Math.floor(q.meta * parte)])); if (parte === 1) c.d.titulo = "lobos"; const g = { ch: c, sellPrice: () => 1 } as never, h = { name: "Prova", level: 40, talk: null, social: {} } as never, t = renderToStaticMarkup(<Conquistas game={g} hud={h} />); assert.ok(t.includes("Títulos") && !/undefined|NaN/.test(t), t.match(/.{60}(undefined|NaN).{20}/)?.[0] ?? t.slice(0, 300)), n++; if (parte === 1) assert.ok(t.includes("Pele de Lobo") && t.includes("Pegar prêmio"));
     const r = new Rng(4), pecas = EQUIP_TPLS.filter((q) => q.level <= 40).slice(0, 30).map((q, i) => ({ ...makeEquip(q.id, q.slot!, q.level, r, "p" + i), ...(i % 3 ? {} : { por: "Zoio", sockets: 2 }) })); c.d.inv = pecas.map((item, i) => ({ item, x: i % 6, y: Math.floor(i / 6) })); assert.ok(renderToStaticMarkup(<Desmanche game={g} hud={h} />).includes("Até raros")), n++;
+    // o balcão de cada comerciante, em todas as abas: todo mundo que vende, reforça, grava ou fabrica também compra
+    c.d.vendidos = pecas.slice(0, 3).map((it) => ({ it, preco: 5 })); for (const [id, p] of Object.entries(PEOPLE)) { if (p.service === "leilao" || p.service === "armazem" || !(p.sells?.length || p.oficina || p.service || p.buys)) continue; assert.ok(p.buys, `${id} não compra`);
+      const talk = { id, name: id, role: "x", text: "", sells: p.sells ?? [], buys: true, service: p.service ?? null, oficina: p.oficina ?? null, quest: null, viagem: [], montarias: false }, gg = { ...(g as object), ch: c, buyPrice: (k: string) => precoCompra(k, id), moradores: [] } as never, hh = { ...(h as object), level: 40, gold: 9999, talk, mapa: "vale", social: { eu: { id: "eu" } } } as never;
+      for (const em of abasDe(talk)) { const t = renderToStaticMarkup(<Counter game={gg} hud={hh} start={(() => () => {}) as never} drag={null} withBag={false} em={em} />); assert.ok(t.includes("Vender") && !/undefined|NaN/.test(t), `${id}, ${em}: ${t.match(/.{60}(undefined|NaN).{40}/)?.[0]}`), n++; } }
     for (const it of pecas) { const f = renderToStaticMarkup(<ItemInfo game={g} hud={h} it={it} from="obra" />); assert.ok(!/undefined|NaN/.test(f), it.tpl); assert.equal((f.match(/<li class=""><i><\/i><span>Vazio/g) ?? []).length, it.sockets ?? 0), n++; if (it.por) assert.ok(f.includes("Obra de")); } }
   // atributos: devolver um a um e tudo dá o que se gastou, sem ponto nascer nem sumir, passando pelas faixas de 2 e 3 pontos
   const c = new Character(fighter(cls, 50, false)), soma = () => { const b = new Character(fighter(cls, 1, false)); let t = c.d.points; for (const k of ["vit", "int", "for", "des"] as const) { const base = c.prim[k] - c.d.alloc[k]; for (let v = base; v < c.prim[k]; v++) t += attrCost(v); } void b; return t; };

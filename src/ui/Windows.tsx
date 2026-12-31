@@ -8,6 +8,7 @@ import { MARTELO, cuidado, desmonta } from "@/sim/desmanche";
 import { scrollId, tierOf } from "@/sim/data/extras";
 import { Desmanche } from "./Desmanche";
 import { naBigorna } from "./Craft";
+import { praVender } from "./Balcao";
 import { noBalcao } from "./Leilao";
 import { Ritmo } from "@/game/doll";
 import { DESPERTAR_MAX } from "@/sim/data/fabrico";
@@ -19,12 +20,12 @@ import { Graficos } from "./Graficos";
 import { Controls } from "@/Start";
 import { TRAIN_NAME } from "@/sim/data/skills";
 import { CLASSES, PRIMARY_NAMES, attrCost } from "@/sim/data/classes";
-import { RECOMPRA, premioDe } from "@/sim/acoes";
+import { premioDe } from "@/sim/acoes";
 import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { donoDe, QUESTS, pagaDe } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
-import { corItem, GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe, umPonto } from "@/sim/stats";
+import { GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe, umPonto } from "@/sim/stats";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { MONSTERS } from "@/sim/data/monsters";
 import { Btn, Check, Coins, Face, Icon, Slot, rostoDe, tipFor, type Drag, type From } from "./kit";
@@ -118,7 +119,7 @@ const HINT: Record<string, string> = { bag: "Botão direito: usar ou vestir", lo
 const itemTip = (p: P, it: ItemInstance, from: From) => () => (
   <>
     <Comparada {...p} it={it} from={from} />
-    <p className="hint">{from === "bag" && p.hud.social.troca ? "Botão direito: pôr na troca" : from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.service === "refino" && refinable(it) ? "Botão direito: pôr na bigorna" : from === "bag" && p.hud.talk?.service === "leilao" ? "Botão direito: pôr à venda" : from === "bag" && p.hud.talk?.buys ? "Botão direito: vender" : tpl(it.tpl).bolsa && from === "bag" ? "Botão direito: abrir" : from === "bag" && tpl(it.tpl).kind === "material" ? "Clique: ir até quem usa" : from === "bag" && tpl(it.tpl).slot ? "Botão direito: vestir. Clique: ver onde melhorar" : HINT[from] ?? HINT.eq}</p>
+    <p className="hint">{from === "bag" && p.hud.social.troca ? "Botão direito: pôr na troca" : from === "bag" && p.hud.talk?.service === "armazem" ? "Botão direito: guardar" : from === "bag" && p.hud.talk?.service === "refino" && refinable(it) ? "Botão direito: pôr na bigorna" : from === "bag" && p.hud.talk?.service === "leilao" ? "Botão direito: pôr à venda" : from === "bag" && p.hud.talk?.buys ? "Botão direito: marcar pra vender" : tpl(it.tpl).bolsa && from === "bag" ? "Botão direito: abrir" : from === "bag" && tpl(it.tpl).kind === "material" ? "Clique: ir até quem usa" : from === "bag" && tpl(it.tpl).slot ? "Botão direito: vestir. Clique: ver onde melhorar" : HINT[from] ?? HINT.eq}</p>
   </>
 );
 
@@ -130,7 +131,7 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
     for (let x = 0; x < INV_W; x++) {
       const it = inv.find((e) => e.x === x && e.y === y)?.item;
       const off = !!it && !!tpl(it.tpl).slot && !meetsReq(it, game.ch.prim, hud.level, game.ch.d.cls);
-      cells.push(<Slot key={`${x},${y}`} it={it} drop={`bag:${x},${y}`} off={off || drag?.it.uid === it?.uid} onDown={it && start(it, "bag")} onUse={it && (() => (hud.talk?.service === "refino" && naBigorna.poe && refinable(it) ? naBigorna.poe(it.uid) : hud.talk?.service === "leilao" ? noBalcao.poe?.(it.uid) : game.use(it.uid)))} tipNode={it && itemTip({ game, hud }, it, "bag")} />);
+      cells.push(<Slot key={`${x},${y}`} it={it} drop={`bag:${x},${y}`} off={off || drag?.it.uid === it?.uid} onDown={it && start(it, "bag")} onUse={it && (() => (hud.talk?.service === "refino" && naBigorna.poe && refinable(it) ? naBigorna.poe(it.uid) : hud.talk?.service === "leilao" ? noBalcao.poe?.(it.uid) : hud.talk?.buys && praVender.poe && !hud.social.troca ? praVender.poe(it.uid) : game.use(it.uid)))} tipNode={it && itemTip({ game, hud }, it, "bag")} />);
     }
   return (
     <>
@@ -417,44 +418,6 @@ export function Montarias({ game, hud, start, place }: P & { start: StartRef; pl
         {sabe && <Btn small onClick={() => place("s:montar")}>{tecla ? "Trocar de tecla" : "Pôr no atalho"}</Btn>}
       </footer>
     </div>
-  );
-}
-
-export function Shop({ game, hud }: P) {
-  const t = hud.talk!, [aba, setAba] = useState<"comprar" | "recomprar">("comprar"), velhos = game.ch.d.vendidos ?? [];
-  return (
-    <>
-      {t.buys && <nav className="tabs">{([["comprar", "Comprar"], ["recomprar", velhos.length ? `Recomprar (${velhos.length})` : "Recomprar"]] as const).map(([k, n]) => <button key={k} className={aba === k ? "on" : ""} aria-pressed={aba === k} onClick={() => (sfx.click(), setAba(k))}>{n}</button>)}</nav>}
-      {aba === "recomprar" && t.buys ? (
-        <ul className="shop" data-drop="loja">
-          {!velhos.length && <li className="dim">Aqui ficam as últimas {RECOMPRA} coisas que você vendeu, pelo mesmo preço que recebeu.</li>}
-          {velhos.map(({ it, preco }) => (
-            <li key={it.uid} {...tipFor(() => <Comparada game={game} hud={hud} it={it} from="loja" price={preco} />)}>
-              <Slot it={it} />
-              <span><i style={{ fontStyle: "normal", color: it.grade && it.grade !== "comum" ? corItem(it) : undefined }}>{nomeItem(it)}{it.qty > 1 ? ` ×${it.qty}` : ""}</i><Coins n={preco} /></span>
-              <Btn small disabled={hud.gold < preco} onClick={() => game.buyBack(it.uid)}>Recomprar</Btn>
-            </li>
-          ))}
-        </ul>
-      ) : <ul className="shop" data-drop="loja">
-        {t.sells.filter((id) => !ITEM_TPL[id].classes || ITEM_TPL[id].classes!.includes(game.ch.d.cls)).map((id) => {
-          const i = ITEM_TPL[id], lote = i.lote ?? 1, cost = game.buyPrice(id), it = { uid: "loja-" + id, tpl: id, qty: 1, ...(i.slot && i.kind !== "acc" ? { grade: "comum" as const, mods: [], sockets: 0, refine: 0 } : {}) } as ItemInstance;
-          const buy = (n: number) => () => (sfx.coin(), game.buy(id, n));
-          return (
-            <li key={id} {...tipFor(() => <Comparada game={game} hud={hud} it={it} from="loja" price={cost * lote} />)}>
-              <Slot it={it} />
-              <span>{i.name}{lote > 1 && <small className="dim">{lote} usos</small>}<Coins n={cost * lote} /></span>
-              <Btn small disabled={hud.gold < cost * lote} onClick={buy(1)}>Comprar</Btn>
-              {i.stack && lote === 1 && <Btn small disabled={hud.gold < cost * 10} onClick={buy(10)}>×10</Btn>}
-            </li>
-          );
-        })}
-      </ul>}
-      <footer className="foot">
-        <Coins n={hud.gold} />
-        {t.buys && <span className="dim">Pra vender, arraste um item da mochila pra cá.</span>}
-      </footer>
-    </>
   );
 }
 
