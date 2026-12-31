@@ -57,6 +57,7 @@ export interface Floor {
   pisos?: AndarMina["pisos"];
   agua?: [number, number, number, number][]; // canal, tanque, poço: água em que não se entra
   claro?: number; // luz que entra de fora, de 0 (breu) a 1
+  trancas?: AndarMina["trancas"];
   salas?: Sala[]; // masmorra de grupo: só existe em cópia (servidor/luta.ts), e no mundo comum ninguém nasce aqui
   povo?: SpawnZone[]; // quem mora nela
 }
@@ -305,7 +306,7 @@ function deGrupo(id0: string, name: string, col: number, andares: (() => AndarMi
   andares.forEach((mk, fi) => {
     const a = mk(), id = FLOORS.length, ox = CAVE_X + col, oz = -100 + fi * 70, W = (q: [number, number]): [number, number] => [ox + q[0], oz + q[1]];
     const props: Prop[] = a.props.map((p, i) => ({ k: p.k, x: ox + p.x, z: oz + p.z, s: (i * 0.37 + 0.21) % 1 }));
-    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: [], povo: zonaDaMina(a, ox, oz), salas: a.salas, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, agua: a.agua, fosso: a.fosso, pisos: a.pisos, claro: claro[fi] });
+    FLOORS.push({ id: `${id0}-${fi + 1}`, name, sub: a.sub, depth: -(fi + 1), levels: a.levels, style: styles[fi], ox, oz, open: a.open, up: W(a.up), down: a.down && W(a.down), props, zones: [], povo: zonaDaMina(a, ox, oz), salas: a.salas, trancas: a.trancas, obras: a.obras, trilhos: a.trilhos, notas: a.notas, degraus: a.degraus, agua: a.agua, fosso: a.fosso, pisos: a.pisos, claro: claro[fi] });
     if (!fi) return;
     const me = FLOORS[id], cima = FLOORS[id - 1], lado = (q: [number, number], f: Floor): [number, number] => { for (const [i, j] of [[0, 1], [0, 2], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1]]) if (f.open[at(q[0] + i - f.ox, q[1] + j - f.oz)] === 1) return [q[0] + i, q[1] + j]; return q; };
     PORTALS.push({ x: cima.down![0], z: cima.down![1], to: lado(me.up, me), dir: "down", floor: id }, { x: me.up[0], z: me.up[1], to: lado(cima.down!, cima), dir: "up", floor: id - 1 });

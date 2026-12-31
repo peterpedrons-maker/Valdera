@@ -12,7 +12,7 @@ import { QUESTS, contaNa } from "../src/sim/data/people";
 import { ZONAS, acorda } from "../src/sim/data/lugares";
 import { mapaDe, type Mapa } from "../src/sim/data/passagens";
 import { Rng } from "../src/sim/rng";
-import { comecaSalas, chaveSala, type Masmorra } from "../src/sim/salas";
+import { abertas, comecaSalas, type Masmorra } from "../src/sim/salas";
 import { pedraDe } from "../src/sim/data/pedras";
 import { Arena, TileWorld, cheb, key as chaveDe, type Aliado, type Ev, type EstadoOutro, type Mob } from "../src/sim/tiles";
 import { bicho, corpo, jeito, passoBicho, soDados, vaiEv, type Jeito, type Quadro, type Quer } from "../src/sim/rede/foto";
@@ -375,6 +375,6 @@ export class Luta {
     };
   }
   // o que a tela precisa pra fechar os mesmos portões e acender o portal
-  private masmorra(J: Jog): Masmorra | null { const c = this.copiaDe(J.id); return c && { nome: c.nome, limpas: c.A.salas.filter((v) => v.limpa).map((v) => chaveSala(v.f, v.s)), saida: c.A.saida }; }
+  private masmorra(J: Jog): Masmorra | null { const c = this.copiaDe(J.id); return c && { nome: c.nome, limpas: abertas(c.A), saida: c.A.saida }; }
   get hora() { return this.A.time; }
 }

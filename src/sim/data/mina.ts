@@ -90,9 +90,12 @@ export type ObraK =
 export interface Obra { k: ObraK; x: number; z: number; ry?: number; n?: number; v?: string }
 export interface Nota { x: number; z: number; titulo: string; texto: string; andar?: 0 | 1 } // coisa que se lê ao chegar perto (`andar`: em casa de dois andares)
 // masmorra de grupo (sim/salas.ts): a sala, quem mora nela (a área diz) e o portão que sobe quando ela fica limpa. `fim`: onde o portal de volta se acende
-export interface Sala { id: string; nome: string; area: [number, number, number, number]; portao?: [number, number, number, number]; fim?: [number, number] }
+export interface Sala { id: string; nome: string; area: [number, number, number, number]; portao?: [number, number, number, number]; fim?: [number, number]; livre?: true } // `livre`: já se chega nela sem limpar a anterior (alas em qualquer ordem, chefe fora do caminho)
+// passagem que só abre com várias salas limpas: aqui, o corpo do rei, que só esfria quando as duas alas correram. `demora`: segundos entre a última sala e abrir
+export interface Tranca { id: string; precisa: string[]; area: [number, number, number, number]; demora: number }
 export interface AndarMina {
   salas?: Sala[];
+  trancas?: Tranca[];
   sub: string;
   levels: [number, number];
   open: Uint8Array;

@@ -3,7 +3,8 @@ import { GUERRA, PVP, emDuelo, forcaPvp, hostil, limpa, naMira, passaVulto, riva
 import { regraDoMapa } from "./regra-mapa";
 import { quedaDe, repDe } from "./faccoes";
 import { CAVERNA_X } from "./data/faixas";
-import { passaSalas, type SalaViva } from "./salas";
+import { passaSalas, type SalaViva, type TrancaViva } from "./salas";
+import type { ParVivo } from "./metades";
 import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, POCAO_S, VERMELHO } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
@@ -351,6 +352,8 @@ export class Arena {
   time = 0;
   // masmorra de grupo (salas.ts)
   salas: SalaViva[] = [];
+  trancas: TrancaViva[] = [];
+  par: ParVivo | null = null; // chefe em duas partes (metades.ts)
   fechado = new Set<number>();
   saida: [number, number] | null = null;
   tSala = 0;
@@ -1972,6 +1975,8 @@ export class TileWorld {
     }
   }
   // põe monstros onde se quiser (Campo de Prova)
+  // um só, neste quadrado, sem olhar quem está perto (chefe que nasce no meio da luta)
+  poe(id: string, level: number, x: number, z: number) { const pos = this.mkPos(); this.enlist(this.mk(spawnMonster(id, level, x, z, -2, pos, this.mkPos(), this.rng), x, z, pos, -2, ++this.A.groupId)); }
   place(id: string, level: number, x: number, z: number, n = 1) {
     const g = ++this.A.groupId;
     for (let r = 0, c = 0; r < 9 && c < n; r++)

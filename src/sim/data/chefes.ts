@@ -44,6 +44,57 @@ const L: Row[] = [
     g("tentaculos", "O que mora no cano", "estrela", 1.2, 1.05, "sobe:tentaculo onda", "#6ab8c8", { r: 6, wave: [2, 0.95], fx: { root: 1 } }),
     g("nevoa", "Troca de turno", "volta", 1.2, 0.8, "nevoa onda", "#a8e0d0", { r: 3, call: ["aguadeiro", 2], every: [20, 26], f: FASE2 }),
   ], ph: [{ at: 0.65, say: "Vinte homens. Eu avisei. Eu avisei, não avisei?", rage: 8 }, { at: 0.3, say: "Então desce a água. Desce tudo.", rage: 24 }], t: { pulso: { cada: 9, k: 0.105, nome: "A água sobe até o peito", c: "#7ad8d8" } }, o: { body: "capitao-afogado", undead: true, tint: "#d0e8d8", scale: 1.08, tesouro: ["-", "-"] } },
+  // ================================================================= Masmorra de grupo: Fundição do Rei Morto (data/fundicao.ts)
+  // Etapas de verdade: cada virada traz golpe novo (`f`), mais força e, nos dois maiores, outro corpo
+  // As Duas Metades: uma vida só em dois corpos (sim/metades.ts). As duas batem no tanque ao mesmo tempo, por isso cada uma bate menos
+  { id: "metade-esquerda", name: "As Duas Metades", title: "O molde do rosto. Uma não aceita ficar sem a outra", map: "Fundição do Rei Morto", lv: 23, a: "bruto", mv: [
+    g("cabecada", "Cabeçada", "arco", 0.95, 1.2, "terra", "#ffb888", { r: 2, every: D1 }),
+    g("caco", "Chuva de caco", "chuva", 1.15, 1.05, "joga:bloco-sal terra", "#e8a878", { wave: [5, 0.42], every: D2 }),
+    g("tombo", "Tomba", "corredor", 1.05, 1.3, "terra", "#ffc090", { r: 6, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.7, say: "Fecha.", rage: 6 }], t: { par: "rosto-inteiro", pulso: { cada: 10, k: 0.045, nome: "O barro estala, e a sala inteira treme", c: "#ffb080" } }, o: { body: "metade-molde", hp: 9.5, atk: 0.82, xp: 0, speed: 2.2, tesouro: ["-", "-"], drops: { gold: 0, potHp: 0, potMp: 0, equip: 0, refine: 0 } } },
+  { id: "metade-direita", name: "As Duas Metades", title: "O molde do rosto. Uma não aceita ficar sem a outra", map: "Fundição do Rei Morto", lv: 23, a: "bruto", mv: [
+    g("cabecada", "Cabeçada", "arco", 0.95, 1.2, "terra", "#ffb888", { r: 2, every: D1 }),
+    g("racha", "Racha o chão", "estrela", 1.2, 1.1, "sobe:lapide terra", "#e8a878", { r: 6, wave: [2, 0.8], every: D2 }),
+    g("tombo", "Tomba", "corredor", 1.05, 1.3, "terra", "#ffc090", { r: 6, every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.7, say: "Fecha.", rage: 6 }], t: { par: "rosto-inteiro", pulso: { cada: 10, k: 0.045, nome: "O barro estala, e a sala inteira treme", c: "#ffb080" } }, o: { body: "metade-molde", scale: 1.001, hp: 9.5, atk: 0.82, xp: 0, speed: 2.2, tesouro: ["-", "-"], drops: { gold: 0, potHp: 0, potMp: 0, equip: 0, refine: 0 } } },
+  { id: "rosto-inteiro", name: "O Rosto Inteiro", title: "Fechou, e o que tinha dentro acendeu", map: "Fundição do Rei Morto", lv: 23, a: "bruto", mv: [
+    g("rola", "Rola por cima", "linha", 0.95, 1.35, "terra chama", "#ffa860", { r: 8, go: "corre", again: 2, every: D1 }),
+    g("bocada", "Boca do forno", "meia", 1.15, 1.35, "chama", "#ff9a40", { r: 5, pool: ["fogo", 4], every: D2 }),
+    g("gira", "Gira", "anel", 1.2, 1.15, "vortice terra", "#ffb070", { r: 6, wave: [3, 0.5], every: D2 }),
+  ], ph: [{ at: 0.35, say: "INTEIRO!", rage: 18 }], t: { pulso: { cada: 8, k: 0.1, nome: "O calor sai pela boca", c: "#ff9a50", f: [[7, 0.12]] } }, o: { body: "rosto-molde", hp: 12, tesouro: ["-", "-"] } },
+  { id: "dona-malho", name: "Dona Malho", title: "Cansou de esperar o ferreiro", map: "Fundição do Rei Morto", lv: 23, a: "forte", mv: [
+    g("malhada", "Marteladas", "arco", 0.85, 1.25, "terra corte", "#ffd8a0", { r: 2, again: 2, every: D1 }),
+    g("bigorna", "Bate na bigorna", "volta", 1.15, 1.25, "sino terra", "#ffe0a8", { r: 4, wave: [3, 0.45], every: D2 }),
+    g("canaleta", "Abre a canaleta", "cruz", 1.25, 1.2, "chama", "#ff9a40", { r: 8, wave: [2, 1], pool: ["fogo", 4], every: D2, f: FASE2 }),
+    g("fagulha", "Fagulha", "chuva", 1.1, 1.05, "chama", "#ffb050", { wave: [6, 0.36], every: D2, f: FASE2 }),
+    g("salto-malho", "Desce o malho", "area", 1.05, 1.5, "terra chama", "#ff8a30", { r: 8, go: "pula", again: 2, fx: { stun: 0.6 }, every: D1, f: [2, 9] }),
+  ], ph: [{ at: 0.66, say: "Tá mole ainda. Mais fogo!", rage: 10 }, { at: 0.33, say: "Agora sim. Agora tá no ponto!", rage: 24, corpo: "dona-malho-brasa" }], t: { pulso: { cada: 10, k: 0.09, nome: "A forja respira, e o ar queima", c: "#ff9a50", f: [null, [8, 0.105]] } }, o: { hp: 21, tesouro: ["-", "-"] } },
+  { id: "primeira-prova", name: "A Primeira Prova", title: "Saiu com a cara da cozinheira, e ninguém teve coragem de derreter", map: "Fundição do Rei Morto", lv: 24, a: "agil", mv: [
+    g("panelada", "Panelada", "meia", 0.95, 1.35, "sino corte", "#f4d080", { r: 4, again: 1, fx: { push: 2 }, every: D1 }),
+    g("tampa", "A tampa", "corredor", 1.0, 1.3, "corte vento", "#ffe0a0", { r: 9, wave: [2, 0.7], every: D2 }),
+    g("mesa", "Tá na mesa!", "volta", 1.25, 1.3, "vortice sino", "#ffd070", { r: 5, wave: [3, 0.4], fx: { pull: true }, every: D2 }),
+    g("fervura", "Ferveu", "tabuleiro", 1.25, 1.25, "chama", "#ff9a50", { r: 6, wave: [2, 0.9], every: D2, f: FASE2 }),
+  ], ph: [{ at: 0.6, say: "Quem mexeu no meu fogão?", rage: 14 }, { at: 0.25, say: "Ninguém sai da mesa!", rage: 30 }], t: { pulso: { cada: 8, k: 0.105, nome: "A panela ferve por cima", c: "#ffc070" } }, o: { hp: 21, tesouro: ["-", "-"] } },
+  { id: "rei-de-bronze", name: "O Rei de Bronze", title: "Saiu do molde andando", map: "Fundição do Rei Morto", lv: 25, a: "bruto", mv: [
+    // 1 O Rei: a espada, em golpe largo
+    g("corte-real", "Corte real", "meia", 1.1, 1.35, "corte terra", "#ffd890", { r: 5, again: 1, every: D1 }),
+    g("passo-real", "O passo", "anel", 1.15, 1.15, "terra", "#f0c880", { r: 7, wave: [3, 0.5], fx: { slow: 1.5 }, every: D2 }),
+    g("sentenca", "Sentença", "corredor", 1.1, 1.4, "corte luz", "#ffe8b0", { r: 9, every: D2 }),
+    // 2 Em brasa: a espada pega fogo, e ele não deixa ninguém longe
+    g("lamina-brasa", "Lâmina em brasa", "leque", 0.95, 1.3, "chama corte", "#ff9a30", { r: 5, again: 2, pool: ["fogo", 4], every: D1, f: FASE2 }),
+    g("queda-real", "A queda do rei", "area", 1.2, 1.55, "terra chama", "#ff8a28", { r: 9, go: "pula", again: 1, fx: { stun: 0.6 }, every: D2, f: FASE2 }),
+    g("a-oficina", "A oficina responde", "volta", 1.2, 0.9, "sino chama", "#ffc070", { r: 3, call: ["concheiro", 2], every: [22, 28], f: [1, 2] }),
+    // 3 A fúria: sem armadura, duas mãos, um golpe atrás do outro
+    g("duas-maos", "Duas mãos", "arco", 0.9, 1.35, "corte chama", "#ff7a20", { r: 5, again: 3, every: D1, f: [2, 9] }),
+    g("carga-real", "Carga", "linha", 0.95, 1.4, "terra chama", "#ff8a30", { r: 9, go: "corre", again: 2, every: D2, f: [2, 9] }),
+    g("coroa-fogo", "Coroa de fogo", "estrela", 1.2, 1.3, "sobe:lapide chama", "#ff9a40", { r: 9, wave: [3, 0.6], every: D2, f: [2, 9] }),
+    // 4 Último fôlego: quase a sala inteira
+    g("ultimo-folego", "Último fôlego", "tabuleiro", 1.9, 1.9, "chama terra luz", "#ffd060", { r: 9, wave: [4, 0.95], every: [11, 14], f: [3, 9] }),
+  ], ph: [
+    { at: 0.7, say: "ESTÁ FRIO AQUI. EU ACENDO.", rage: 10, corpo: "rei-bronze-brasa" },
+    { at: 0.4, say: "TIREM ISSO DE MIM!", rage: 22, corpo: "rei-bronze-nu" },
+    { at: 0.15, say: "DE JOELHOS. TODOS!", rage: 36 },
+  ], t: { pulso: { cada: 10, k: 0.09, nome: "O bronze ressoa no peito de todos", c: "#ffc860", f: [[9, 0.105], [8, 0.115], [5, 0.12]] } }, o: { body: "rei-bronze", scale: 1.75, hp: 30, radius: 1.3, speed: 2.7, tesouro: ["-", "-"], xp: 26 } },
   // ================================================================= Continente
   { id: "varro", name: "Varro, o Rei dos Bandidos", title: "Cobra pedágio até de defunto", map: "Estrada Velha", lv: 20, a: "agil", mv: [
     g("triplo", "Três talhos", "arco", 0.6, 1.05, "corte", "#ffe0b0", { r: 2, again: 2, every: D1 }),

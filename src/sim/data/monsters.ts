@@ -84,7 +84,9 @@ export interface Traits {
   back?: number; // pelas costas, multiplica por isto
   hungry?: number; // com você ferido, multiplica por isto
   scent?: boolean; // percebe de longe quem está com pouca vida, e não perde o rastro
-  pulso?: { cada: number; k: number; nome: string; c: string }; // chefe de masmorra de grupo: a cada tantos segundos, esta parte da vida de todo o grupo (sim/salas.ts)
+  pulso?: { cada: number; k: number; nome: string; c: string; f?: ([number, number] | null)[] }; // `f`: [cada, k] de cada fase, a partir da primeira virada (nulo = igual à anterior)
+  par?: string; // chefe em duas partes, com uma vida só; o texto é quem as duas viram no fim (sim/metades.ts)
+  // `pulso`: // chefe de masmorra de grupo: a cada tantos segundos, esta parte da vida de todo o grupo (sim/salas.ts)
   seq?: boolean; // usa os golpes sempre na mesma ordem
 }
 export type Behavior = "pack" | "charger" | "brute";
@@ -96,6 +98,7 @@ export interface Phase {
   rage?: number; // bate e corre este tanto mais dali em diante
   call?: [string, number];
   shut?: number; // segundos fechado: não leva dano
+  corpo?: string; // daqui em diante o corpo é outro (mais quente, sem a armadura): os movimentos são os mesmos
 }
 export interface MonsterTpl {
   id: string;
