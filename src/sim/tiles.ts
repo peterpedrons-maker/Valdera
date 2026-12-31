@@ -297,11 +297,11 @@ const SLOW = 0.6;
 const LEASH = 15;
 // Bicho bravo segue até 26 quadrados da casa, e ninguém desiste antes disso: juntar bando pode, mas sai caro. Ele corre mais que o passo de sempre (`CORRE`, sempre um
 // pouco menos que uma pessoa a pé), e com `BANDO` em cima de alguém todos batem mais depressa
-const CORRE = 1.2, CORRE_MAX = 4.2, BANDO = 3, AFOITO = 0.72;
+const CORRE = 1.1, CORRE_MAX = 3.8, BANDO = 4, AFOITO = 0.72;
 export const JUNTOS = 8; // deste nível em diante, todo bicho chama o próprio bando
 // ARRANCADA: ficou esse tanto de segundos atrás de alguém sem alcançar? Dispara, mais depressa que uma pessoa a pé, até morder (ou perder o fôlego).
 // Sem isso, quem bate de longe e recua matava bicho de qualquer nível sem levar um arranhão. Lentidão, raiz e atordoamento continuam segurando.
-export const ARRANCA = { espera: 3.5, acima: 2.5, vel: 6.4, dura: 3, bote: 0.25, passo: 3.5, pesado: 2.9 };
+export const ARRANCA = { espera: 6, acima: 3, vel: 5.2, dura: 3, bote: 0.25, passo: 2.5, pesado: 2 };
 // ódio: quem segura irrita bem mais; cura irrita metade; e o monstro só troca de alvo se o outro passar com folga
 export const DOI_EM_GRUPO = 1.07; // masmorra de grupo: o bicho bate mais, pela Postura Defensiva do tanque e pela Luz Viva do Clérigo (medido em npm run triade)
 export const ODIO_TANQUE = 5, ODIO_CURA = 0.5, ODIO_TROCA = 1.2;
@@ -2071,7 +2071,7 @@ export class TileWorld {
     if (t?.scent && this.ch.d.hp < this.ch.stats.hpMax * 0.6) return 10;
     if (m.sim.tpl.boss || m.sim.tpl.rare) return 6;
     if (m.sim.level <= this.ch.d.level - 10) return 0;
-    return m.sim.level < 5 ? 3 : m.sim.level < 10 ? 6 : m.sim.tpl.feroz ? 7 : 8;
+    return m.sim.level < 5 ? 3 : m.sim.level < 10 ? 5 : m.sim.tpl.feroz ? 6 : 7;
   }
   // quantos já estão atrás deste jogador (conta uma vez por instante: quem pergunta é cada bicho parado do mapa)
   private cercoT = -1; private cercoN = 0;
@@ -2086,7 +2086,7 @@ export class TileWorld {
     m.lembra = undefined;
     m.angry = true;
     m.repath = 0;
-    if (!m.sim.tpl.phases) m.cd = Math.min(m.cd, 0.1); // quem passou encostado já leva a primeira
+    if (!m.sim.tpl.phases) m.cd = Math.min(m.cd, 0.5); // quem passou encostado não sai de graça
     if (this.A.varios) this.A.vira(m, this), (m.odio ??= new Map()).set(this.eu, m.odio.get(this.eu) ?? 0);
     B.onAnger(this, m);
     // mexeu com um, vem o bando dele inteiro (só o bando: senão um chama o outro e vem a campina toda). Nos primeiros níveis, só alcateia

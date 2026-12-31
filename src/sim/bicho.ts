@@ -453,7 +453,7 @@ export function strike(W: TileWorld, m: Mob) {
   if (d > R + SUMIU) return;
   if (R === 1 && d > 1 && m.rootT <= 0 && !t.still && W.sees(m.x, m.z, me.x, me.z)) { // e vai junto, pra mordida não sair no ar
     const to = DIRS.map(([a, b]): T => [me.x + a, me.z + b]).filter(([x, z]) => W.free(x, z) && W.sees(m.x, m.z, x, z)).sort((a, b) => Math.hypot(a[0] - m.x, a[1] - m.z) - Math.hypot(b[0] - m.x, b[1] - m.z))[0];
-    if (to) W.slide(m, ...to, 0.06 * cheb(m.x, m.z, ...to) + 0.08), (d = 1);
+    if (to) W.slide(m, ...to, 0.09 * cheb(m.x, m.z, ...to) + 0.1), (d = 1);
   }
   const b = m.sim.tpl.bite, n = t.combo ?? 1;
   if (m.sim.hide) (m.sim.hide = false), (m.sneak = true);

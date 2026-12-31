@@ -1279,12 +1279,12 @@ Até 4 níveis acima de você, nada muda. Dali em diante, a cada nível você ti
 **Bicho comum luta assim** (`ARRANCA` e `JUNTOS`, em `tiles.ts`; tudo cobrado por `npm run bandos`):
 
 - **Vem o bando inteiro:** do nível 8 em diante, mexer com um chama todos os que nasceram com ele. Antes disso, só alcateia.
-- **Não trava atrás de você:** acabou o caminho, procura outro na hora. Persegue a 3,5 quadrados por segundo (os pesados, 2,9), e a pessoa a pé anda 4,5.
+- **Não trava atrás de você:** acabou o caminho, procura outro na hora. Persegue a pelo menos 2,5 quadrados por segundo (os pesados, 2) e no máximo 3,8, e a pessoa a pé anda 4,5. Já foi mais rápido (3,5 a 4,2): com a conjuração do Mago, não precisava.
 - **Disparou, contou:** ataque básico, de perto ou de longe, vai atrás de quem saiu andando. O que ainda erra é a sorte, acerto contra esquiva. Só não alcança quem sumiu pra mais de seis quadrados do alcance dele (habilidade de fuga, passagem). Desviar no pé é pros golpes marcados no chão, que são os fortes. Do lado do jogador é igual: flecha e magia com alvo seguem o alvo.
-- **Arranca:** 3,5 segundos atrás de alguém sem alcançar (2,5 se for muito acima do seu nível), dispara mais depressa que uma pessoa e chega mordendo. Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo.
-- **Três ou mais em cima** batem mais depressa.
+- **Arranca:** 6 segundos atrás de alguém sem alcançar (3 se for muito acima do seu nível), dispara mais depressa que uma pessoa e chega mordendo. Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo.
+- **Quatro ou mais em cima** batem mais depressa.
 
-Medido: rodando no meio de seis bichos, a pessoa levava 0,1 barra de vida por minuto; agora leva perto de 3 (parada, de 6 a 10). Recuar e atirar continua bom no próprio nível, e contra bando 10 níveis acima não funciona mais.
+Medido: rodando no meio de seis bichos, a pessoa levava 0,1 barra de vida por minuto; agora leva perto de 2,5 (parada, de 5 a 9). Recuar e atirar continua bom no próprio nível, e contra bando 10 níveis acima não funciona mais.
 
 **Bicho gordo paga o que custa:** a XP segue o tempo que ele leva pra cair, pela vida e pela defesa (`xpJusta`, em `monsters.ts`). O urso levava 2,4 vezes o tempo de um comum e pagava 1,65.
 
