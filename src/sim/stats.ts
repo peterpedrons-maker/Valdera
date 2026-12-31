@@ -4,6 +4,7 @@ import { bonus } from "./data/conjuntos";
 import { DESPERTAR_BASE } from "./data/fabrico";
 import { ENGRAVE } from "./data/extras";
 import { TRAIN_ACC, TRAIN_DMG, trainSpeed } from "./data/skills";
+import { forcaDoNivel } from "./progression";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey, Stats } from "./types";
 
 // ------------------------------------------------------------------ nomes e formatação
@@ -109,6 +110,13 @@ export function statsDe(cls: ClassId, st: Partial<Stats>): Partial<Stats> {
   return o;
 }
 
+// o que mais um ponto dá agora, nesta classe e neste nível
+export function umPonto(cls: ClassId, level: number, prim: Record<Primary, number>, k: Primary): Partial<Stats> {
+  const a = computeStats(cls, level, prim, {}).stats, b = computeStats(cls, level, { ...prim, [k]: prim[k] + 1 }, {}).stats, o: Partial<Stats> = {};
+  for (const q of ["hpMax", "atk", "matk", "def", "mpMax", "acc", "eva"] as StatKey[]) if (b[q] - a[q] > 0.04) o[q] = b[q] - a[q];
+  return o;
+}
+
 // ------------------------------------------------------------------ cálculo completo
 // Ordem fixa: base da classe + primários → secundários base → equipamento → modificadores →
 // buffs → limites. Os primários nunca entram direto no dano.
@@ -126,8 +134,8 @@ export function computeStats(
   s.hpMax = c.hpBase + level * c.hpPerLevel + vit * c.hpPerVit;
   s.mpMax = c.mpBase + level * c.mpPerLevel + int * c.mpPerInt;
   // no arco e nas lâminas curtas, quem manda é a Destreza
-  s.atk = c.weapon === "bow" || c.weapon === "daggers" ? des * 1.7 + fr * 0.8 + level * 1.5 : fr * 2 + des * 0.5 + level * 1.5;
-  s.matk = int * 2.4 + level;
+  s.atk = des * c.ponto.des + fr * c.ponto.for + level * 1.5;
+  s.matk = int * c.ponto.int + level;
   s.def = vit * 0.5 + level * 0.8;
   s.mres = int * 0.2;
   s.acc = 50 + des * 1.2 + level * 2 + train.weapon * TRAIN_ACC;
@@ -167,5 +175,8 @@ export function computeStats(
   if (cls === "guerreiro") (s.hpMax += s.mpMax - mana), (s.hpRegen += s.mpRegen - volta), (s.mpMax = 100), (s.mpRegen = 0);
   s.hpMax = Math.round(s.hpMax * (1 + (train.hp ?? 0) / 100));
   s.mpMax = Math.round(s.mpMax);
+  s.corte = forcaDoNivel(level);
+  const gv = forcaDoNivel(level, c.cresce.vida), ga = forcaDoNivel(level, c.cresce.ataque);
+  (s.hpMax = Math.round(s.hpMax * gv)), (s.hpRegen *= gv), (s.atk *= ga), (s.matk *= ga), (s.def *= forcaDoNivel(level, c.cresce.defesa));
   return { stats: s, inactive, sets };
 }

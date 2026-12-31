@@ -1,6 +1,6 @@
 import { BESTIARIO, RAROS, rarify } from "./bestiario";
 import { CHEFES } from "./chefes";
-import { alivio } from "../progression";
+import { alivio, forcaDoNivel } from "../progression";
 
 // Monstros: atributos saem do nível × multiplicadores da espécie. Cada espécie tem uma
 // esquiva diferente (lobo ágil, urso lento) — é isso que faz a precisão importar.
@@ -212,6 +212,7 @@ export interface MonsterStats {
   acc: number;
   eva: number;
   xp: number;
+  corte?: number;
 }
 
 // Vida a mais, por cima da régua do nível. Comum: nada no nível 1, 20% do 10 em diante. Chefe: de 30 a 60%, mais nos altos, porque lá se chega de
@@ -224,10 +225,12 @@ export const vidaDeComum = (L: number) => 1 + 0.2 * Math.min(1, (L - 1) / 9);
 // bicho gordo paga o que custa: o tempo pra derrubar segue a vida e a defesa (medido nas 91 espécies), e a XP nunca fica abaixo disso. O urso levava 2,4 vezes o tempo e pagava 1,65
 export const xpJusta = (t: MonsterTpl) => (t.boss || t.rare || t.phases || t.feroz ? t.xp : Math.max(t.xp, 1.2 * t.hp ** 0.72 * t.def ** 0.52));
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
+  const g = forcaDoNivel(L);
   return {
-    hpMax: Math.round((120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t)) : vidaDeComum(L))),
-    atk: Math.round((10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
-    def: Math.round((4 + L * 3) * t.def),
+    corte: g,
+    hpMax: Math.round(g * (120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t)) : vidaDeComum(L))),
+    atk: Math.round(g * (10 + L * 3.6 + L * L * 0.1 + 0.2 * Math.max(0, L - 20) ** 2) * t.atk), // depois do 20 o equipamento refinado pesa mais: o monstro acompanha
+    def: Math.round(g * (4 + L * 3) * t.def),
     acc: Math.round((18 + L) * t.acc),
     eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
     xp: Math.round((8 + L * 9 + L * L * 0.8) * xpJusta(t) * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível

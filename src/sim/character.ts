@@ -8,7 +8,7 @@ import { DESPERTAR_MAX } from "./data/fabrico";
 import { ITEM_TPL, slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
-import { CURVA, MAX_LEVEL, acertaCurva, deathXpLossPct, xpToNext } from "./progression";
+import { CURVA, MAX_LEVEL, acertaCurva, deathXpLossPct, forcaDoNivel, xpToNext } from "./progression";
 import { CAPS, computeStats, emptyStats, nomeItem } from "./stats";
 import type { ClassId, EquipSlot, Grade, InvEntry, ItemInstance, Primary, Stats } from "./types";
 
@@ -67,8 +67,11 @@ export interface CharacterData {
   petisco?: { id: string; t: number }; // e o petisco, que soma com ele
 }
 
+// poção acompanha a força do nível de quem bebe: a barra cresceu, o gole cresce junto
+export const pocaoVida = (hp: number, nivel: number): number => Math.round(hp * forcaDoNivel(nivel));
+export const descDe = (t: { desc?: string; heal?: { hp?: number } }, nivel: number): string => (t.heal?.hp ? (t.desc ?? "").replace(/[\d.]+(?= de HP)/, pocaoVida(t.heal.hp, nivel).toLocaleString("pt-BR")) : t.desc ?? "");
 export type CharEvent =
-  | { type: "levelUp"; level: number }
+  | { type: "levelUp"; level: number; mais?: { vida: number; atk: number; def: number } }
   | { type: "skill"; id: string }
   | { type: "xp"; amount: number }
   | { type: "gold"; amount: number }
@@ -182,6 +185,7 @@ export class Character {
     this.d.xp += Math.round(n);
     this.events.push({ type: "xp", amount: Math.round(n) });
     while (this.d.level < MAX_LEVEL && this.d.xp >= this.xpNeed) {
+      const era = this.stats;
       this.d.xp -= this.xpNeed;
       this.d.level++;
       this.d.points += POINTS_PER_LEVEL;
@@ -189,7 +193,7 @@ export class Character {
       this.recompute();
       this.d.hp = this.stats.hpMax;
       this.ganhaMp(this.stats.mpMax);
-      this.events.push({ type: "levelUp", level: this.d.level });
+      const s = this.stats, arma = CLASSES[this.d.cls].magic ? "matk" : "atk"; this.events.push({ type: "levelUp", level: this.d.level, mais: { vida: s.hpMax - era.hpMax, atk: Math.round(s[arma] - era[arma]), def: Math.round(s.def - era.def) } });
       this.learn();
     }
   }
@@ -452,7 +456,7 @@ export class Character {
     const needMp = !this.impeto && (t.heal.mp ?? 0) > 0 && this.d.mp < this.stats.mpMax;
     if (!needHp && !needMp) return false;
     if (!consume(this.d.inv, tplId, 1)) return false;
-    this.d.hp = Math.min(this.stats.hpMax, this.d.hp + (t.heal.hp ?? 0));
+    this.d.hp = Math.min(this.stats.hpMax, this.d.hp + pocaoVida(t.heal.hp ?? 0, this.d.level));
     this.ganhaMp(t.heal.mp ?? 0);
     return true;
   }

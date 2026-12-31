@@ -2110,8 +2110,8 @@ export class Game {
       if (ev.type === "levelUp") {
         setTimeout(() => this.hero.gesto("nivel", 0.1), 250);
         if (ev.level === MONTARIAS[0].nv) this.marco(`Nível ${ev.level}: montarias`, "Você já pode ter um cavalo. O Rui, na praça de Tresvias, vende.");
-        else this.show(`Nível ${ev.level}!`, ev.level === 5 && this.ch.canChoose ? "Escolha o seu caminho na janela de habilidades (K)" : "+3 pontos de atributo e +1 de habilidade");
-        this.say(`Você avançou para o nível ${ev.level}.`, "#ffd84a");
+        else this.show(`Nível ${ev.level}!`, ev.level === 5 && this.ch.canChoose ? "Escolha o seu caminho na janela de habilidades (K)" : ev.mais ? `+${ev.mais.vida} de vida, +${ev.mais.atk} de ataque, +${ev.mais.def} de defesa` : "+3 pontos de atributo e +1 de habilidade");
+        this.say(`Você avançou para o nível ${ev.level}.${ev.mais ? ` Ganhou ${ev.mais.vida} de vida, ${ev.mais.atk} de ataque e ${ev.mais.def} de defesa` : " Ganhou"}, 3 pontos de atributo e 1 de habilidade.`.replace(" Ganhou,", " Ganhou"), "#ffd84a");
         this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9);
         this.vfx.ring(this.pos, 2.4, 0.6, "#ffd84a");
         vinheta("nivel");

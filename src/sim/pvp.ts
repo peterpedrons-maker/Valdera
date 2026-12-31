@@ -70,7 +70,7 @@ export function vultoDe(W: TileWorld): Mob {
   le(sim, "state", () => (me.dead ? "dead" : "chase"));
   le(sim, "hide", () => (W.escondido ? 1 : undefined));
   le(sim, "facing", () => me.facing), le(sim, "pos", () => me.pos);
-  le(sim, "stats", () => { const s = W.ch.stats; return { hpMax: s.hpMax, atk: Math.max(s.atk, s.matk), def: s.def, eva: s.eva, acc: s.acc, xp: 0, block: W.bloqueio }; }); // `block`: escudo segura golpe de gente também
+  le(sim, "stats", () => { const s = W.ch.stats; return { hpMax: s.hpMax, atk: Math.max(s.atk, s.matk), def: s.def, eva: s.eva, acc: s.acc, corte: s.corte, xp: 0, block: W.bloqueio }; }); // `block`: escudo segura golpe de gente também
   le(sim, "tpl", () => ({ id: "jogador", name: W.ch.d.name, cls: W.ch.d.cls, levels: [1, 1], scale: 1, power: 1, speed: 0, behavior: "calm", drops: {} }));
   sim.t = 0, sim.deadT = 0;
   return m;

@@ -583,7 +583,7 @@ export class TileWorld {
   stMax: Partial<Record<Status, number>> = {};
   imm: Partial<Record<Status, number>> = {}; // resistência depois de preso ou atordoado
   bleed: { name: string; t: number; max: number; tick: number; n: number; by: string }[] = [];
-  pools: { id: number; kind: Pool; x: number; z: number; t: number; tick: number; atk: number; by: string }[] = [];
+  pools: { id: number; kind: Pool; x: number; z: number; t: number; tick: number; atk: number; corte?: number; by: string }[] = [];
   hurts: { mob: Mob; em?: Aliado; t: number; power: number; fx?: Fx; magic?: boolean }[] = []; // golpes normais a caminho do jogador
   // golpes de área a caminho, e o que está fincado no chão
   private blasts: { id: string; x: number; z: number; t: number; power: number; o: HitOpts; mob?: Mob }[] = []; // `mob`: mirada nele, ela vai atrás
@@ -2049,7 +2049,7 @@ export class TileWorld {
     if (t?.scent && this.ch.d.hp < this.ch.stats.hpMax * 0.6) return 10;
     if (m.sim.tpl.boss || m.sim.tpl.rare) return 6;
     if (m.sim.level <= this.ch.d.level - 10) return 0;
-    return m.sim.level < 5 ? 3 : m.sim.level < 10 ? 5 : m.sim.tpl.feroz ? 6 : 7;
+    return m.sim.level < 5 ? 3 : m.sim.level < 10 ? 6 : m.sim.tpl.feroz ? 7 : 8;
   }
   // quantos já estão atrás deste jogador (conta uma vez por instante: quem pergunta é cada bicho parado do mapa)
   private cercoT = -1; private cercoN = 0;
@@ -2064,6 +2064,7 @@ export class TileWorld {
     m.lembra = undefined;
     m.angry = true;
     m.repath = 0;
+    if (!m.sim.tpl.phases) m.cd = Math.min(m.cd, 0.1); // quem passou encostado já leva a primeira
     if (this.A.varios) this.A.vira(m, this), (m.odio ??= new Map()).set(this.eu, m.odio.get(this.eu) ?? 0);
     B.onAnger(this, m);
     // mexeu com um, vem o bando dele inteiro (só o bando: senão um chama o outro e vem a campina toda). Nos primeiros níveis, só alcateia
@@ -2103,11 +2104,11 @@ export class TileWorld {
     // Compasso: cada quarto golpe. Ponto Vital: golpe final em quem está desprevenido
     if (o.act && !o.act.done && o.crit === undefined && this.buff("compasso") && ++this.passos4 >= 4) (this.passos4 = 0), (o = { ...o, crit: this.buff("compasso")!.v }), this.events.push({ k: "pulso", id: "compasso", x: m.x, z: m.z, mob: m });
     if (o.final && tras && this.buff("ponto-vital")) (o = { ...o, crit: this.buff("ponto-vital")!.v }), this.events.push({ k: "pulso", id: "ponto-vital", x: m.x, z: m.z, mob: m });
-    const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("marca") + this.val("foco") + this.val("voto") + this.val("zelo") + this.val("marcha") + this.val("avancar") + this.val("hora-certa") + this.val("bencao-coragem") + this.val("sangue-ferve") + this.war + this.ap("dano")), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (eles ? PVP.mira : 1) * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate + (this.val("hino-lamina") + this.val("sangue-frio") + (this.val("bencao-coragem") + this.val("fervor")) / 2 + this.ap("critico")) * 100, critDmg: s.critDmg + (o.crit ?? 0) + (this.buff("hino-lamina") ? 20 : 0) + this.ap("critdano") * 100, pen: s.pen }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva, block: eles?.bloqueio }, power, this.rng);
+    const r = rollHit({ atk: base * (1 + this.val("grito") + this.val("fio") + this.val("aguia") + this.val("marca") + this.val("foco") + this.val("voto") + this.val("zelo") + this.val("marcha") + this.val("avancar") + this.val("hora-certa") + this.val("bencao-coragem") + this.val("sangue-ferve") + this.war + this.ap("dano")), acc: o.sure || o.crit !== undefined ? Infinity : s.acc * (eles ? PVP.mira : 1) * (this.st.blind ? 0.45 : 1), critRate: o.sure ? 0 : o.crit !== undefined ? 100 : s.critRate + (this.val("hino-lamina") + this.val("sangue-frio") + (this.val("bencao-coragem") + this.val("fervor")) / 2 + this.ap("critico")) * 100, critDmg: s.critDmg + (o.crit ?? 0) + (this.buff("hino-lamina") ? 20 : 0) + this.ap("critdano") * 100, pen: s.pen, corte: s.corte }, { def: st.def * (m.weakT > 0 ? 1 - m.weakV / 100 : 1), eva: st.eva, block: eles?.bloqueio }, power, this.rng);
     // em área ninguém escapa inteiro: quem desviaria leva um raspão, sem crítico e sem o efeito que vem junto (prender, atordoar, empurrar)
     const raspa = r.miss && !!o.area;
     if (raspa) {
-      Object.assign(r, { miss: false, crit: false, dmg: Math.max(1, Math.round(rollHit({ atk: base, acc: Infinity, critRate: 0, critDmg: 0, pen: s.pen }, st, power * RASPAO, this.rng).dmg)) });
+      Object.assign(r, { miss: false, crit: false, dmg: Math.max(1, Math.round(rollHit({ atk: base, acc: Infinity, critRate: 0, critDmg: 0, pen: s.pen, corte: s.corte }, st, power * RASPAO, this.rng).dmg)) });
       o = { area: true, skill: o.skill, act: o.act, elem: o.elem, isca: o.isca, sure: o.sure };
     }
     if (eles) r.dmg = eles.apanhaDe(this, r);
@@ -2261,8 +2262,8 @@ export class TileWorld {
   }
 
   // dano que passa pela defesa (veneno, fogo no chão)
-  soak(n: number, magic = false) {
-    return ((n * 100) / (100 + this.ch.stats.def)) * (magic ? 1 - this.ch.stats.mres / 100 : 1);
+  soak(n: number, magic = false, corte = 1) {
+    return ((n * 100) / (100 + this.ch.stats.def / corte)) * (magic ? 1 - this.ch.stats.mres / 100 : 1);
   }
   // vida que some aos poucos: não erra nem bloqueia
   burn(n: number, by: string) {
@@ -2308,10 +2309,10 @@ export class TileWorld {
     this.ultimo = m;
     const k0 = k;
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
-    if (this.A.isolada && !mark && !m.gente) k *= esmaga(m.sim.level, s.def);
+    if (this.A.isolada && !mark && !m.gente) k *= esmaga(m.sim.level, s.def / (s.corte ?? 1));
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1) * (this.A.isolada || m.gente ? 1 : acima(this.ch.d.level, m.sim.level).leva);
     const vermelho = mark && this.A.isolada && m.sim.tpl.boss ? s.hpMax * VERMELHO * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
-    const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
+    const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0, corte: m.sim.stats.corte }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
     if (vermelho && (r.miss || r.dmg < vermelho)) (r.miss = false), (r.dmg = Math.round(vermelho)); // chefe de masmorra de grupo: ficou no aviso, sente, com qualquer armadura
     return this.golpeado(m, r, magic);
   }
@@ -3019,7 +3020,7 @@ export class TileWorld {
         this.face(m, me.x, me.z);
         if ((m.arranca ?? 0) > 0) (m.bote = true), (m.cd = 0), (s.prep = Math.min(s.tpl.windup, ARRANCA.bote)); // chegou correndo: morde na hora, no embalo
         m.longe = m.arranca = 0;
-        if (m.cd <= 0 && (me.t >= 0.4 || !s.tpl.phases)) {
+        if (m.cd <= 0) {
           if (s.tpl.phases) B.bate(this, m);
           else m.cd = this.rng.range(...s.tpl.attackCd) * (!this.A.isolada && (m.dono ?? this).atras >= BANDO ? AFOITO : 1);
           this.setState(m, "windup");

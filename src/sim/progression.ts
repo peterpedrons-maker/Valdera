@@ -3,6 +3,12 @@
 // O jogo está completo até aqui. O resto (mapas, habilidades e equipamentos do 60 ao 100) entra por levas, e só então isto sobe.
 export const MAX_LEVEL = 50;
 
+// FORÇA DO NÍVEL (pedido do dono, 31/12): a cada nível, gente e bicho ficam 8% da força do nível 1 mais fortes em vida, ataque e defesa, pela mesma curva.
+// Do mesmo nível a luta não muda (o que um ganha o outro também ganha); de níveis diferentes, a distância pesa nas duas pontas: quem bate de baixo quase não
+// fura a armadura de cima (`corte`, em combat.ts). Multiplica o total, equipamento e atributos incluídos.
+// Cada classe cresce mais no que é boa (`cresce`, em data/classes.ts); 8 é a média, e é a dos bichos.
+export const forcaDoNivel = (L: number, porNivel = 8): number => 1 + (porNivel / 100) * (Math.max(1, L) - 1);
+
 // monstros comuns do mesmo nível pra sair do nível n (REGRAS.md, seção 8)
 export const killsFor = (n: number) => 8 + 0.35 * n * n + 6 * Math.pow(1.09, n);
 // do 6 em diante aperta cada vez mais, no passo dos MMOs antigos: 10% a mais por nível (o dobro no 15, 3,5 vezes no 30, 5,4 no 49)

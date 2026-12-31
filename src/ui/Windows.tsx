@@ -1,4 +1,6 @@
 import { Guia, OndeMelhorar, OndeUsar, abreGuia } from "./Onde";
+import { descDe } from "@/sim/character";
+import { forcaDoNivel } from "@/sim/progression";
 import { teclaDe, trocaTeclas } from "./atalhos";
 import { linkaItem } from "./citar";
 import { lendaDe, refinable, socketed } from "@/sim/craft";
@@ -22,7 +24,7 @@ import { ITEM_TPL, iconOf, slotsOf, tpl } from "@/sim/data/items";
 import { MONTARIAS } from "@/sim/data/montarias";
 import { donoDe, QUESTS, pagaDe } from "@/sim/data/people";
 import { INV_H, INV_W } from "@/sim/inventory";
-import { corItem, GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe } from "@/sim/stats";
+import { corItem, GRADE_COLOR, GRADE_NAME, nomeItem, PCT_STATS, STAT_NAMES, engraveValue, fmtStat, itemStats, meetsReq, statDe, statsDe, umPonto } from "@/sim/stats";
 import type { ClassId, EquipSlot, Grade, ItemInstance, Primary, StatKey } from "@/sim/types";
 import { MONSTERS } from "@/sim/data/monsters";
 import { Btn, Check, Coins, Face, Icon, Slot, rostoDe, tipFor, type Drag, type From } from "./kit";
@@ -81,7 +83,7 @@ export function ItemInfo({ game, hud, it, from, price, botao }: P & { it: ItemIn
       <h5 style={{ color: GRADE_COLOR[it.grade ?? "comum"] }}>{itemName(it)}</h5>
       {it.por && <p className="obra-de">Obra de <b>{it.por}</b></p>}
       <p className="dim">{t.kind === "acc" ? `${SLOT_NAME[t.slot!]} · acessório · nível ${t.level}` : t.slot ? `${SLOT_NAME[t.slot]} · ${GRADE_NAME[it.grade ?? "comum"]} · nível ${t.level}` : t.banquete ? "Banquete" : t.petisco ? "Petisco" : t.comida ? "Prato" : t.tonico ? "Tônico" : t.kind === "potion" ? "Poção" : "Material"}</p>
-      {t.desc && <p>{t.desc}</p>}
+      {t.desc && <p>{descDe(t, game.ch.d.level)}</p>}
       {t.arm && <p className="arm">{TRAIN_NAME[t.arm.train]}: um golpe a cada {t.arm.time.toLocaleString("pt-BR")} s{t.arm.range > 1 ? `, alcance ${t.arm.range}` : ""}{cmp && tpl(worn!.tpl).arm!.time !== t.arm.time && <em className={t.arm.time < tpl(worn!.tpl).arm!.time ? "good" : "bad"}> {t.arm.time < tpl(worn!.tpl).arm!.time ? "▲ mais rápida" : "▼ mais lenta"}</em>}</p>}
       {keys.length > 0 && (
         <ul>
@@ -146,30 +148,18 @@ export function Bag({ game, hud, start, drag }: P & { start: Start; drag: Drag |
 
 // ------------------------------------------------------------------ personagem
 const LEFT: EquipSlot[] = ["head", "shoulders", "chest", "hands"], RIGHT: EquipSlot[] = ["weapon", "offhand", "legs", "feet"], ACCS_ROW: EquipSlot[] = ["back", "neck", "ear1", "ear2", "wrist1", "ring1", "ring2", "ring3", "ring4", "wrist2"];
-const WHAT: Record<Primary, string> = {
-  for: "+2 de ataque. Armas e escudos pesados pedem Força.",
-  vit: "+14 de vida, defesa e recuperação de vida. Armaduras pedem Vitalidade.",
-  des: "Precisão, esquiva, velocidade de ataque e um pouco de crítico e de ataque.",
-  int: "+8 de mana, recuperação de mana, resistência mágica e força dos buffs e das curas.",
+// o que cada atributo faz pra cada classe; os números de verdade (quanto dá o próximo ponto, neste nível) saem de `umPonto`
+const BOM: Record<ClassId, Primary[]> = { guerreiro: ["for", "vit"], paladino: ["vit", "for"], barbaro: ["for", "vit"], cacador: ["des"], ladino: ["des"], mago: ["int"], clerigo: ["int", "vit"], bardo: ["int", "des"] };
+const PEDE: Record<Primary, string> = {
+  for: "Armas e escudos pesados pedem Força.", vit: "Também recupera vida mais depressa. Armaduras pedem Vitalidade.",
+  des: "Também dá velocidade de ataque e um pouco de crítico. Arcos, adagas e roupas de couro pedem Destreza.", int: "Também dá recuperação de mana, resistência mágica e força dos reforços e das curas. Cajados, báculos, instrumentos e tecido pedem Inteligência.",
 };
-// a Caçadora puxa o arco com a Destreza e o Mago bate com a Inteligência
-const what = (cls: ClassId, k: Primary) =>
-  cls === "cacador" && k === "des" ? "+1,7 de ataque com o arco, precisão, esquiva, crítico e velocidade de ataque. Arcos e roupas de couro pedem Destreza."
-  : cls === "cacador" && k === "for" ? "+0,8 de ataque com o arco, que também pede um pouco de Força."
-  : cls === "guerreiro" && k === "int" ? "Resistência mágica e força dos gritos e reforços. O Guerreiro não usa mana."
-  : cls === "mago" && k === "int" ? "+2,4 de ataque mágico, +8 de mana, recuperação de mana e força dos buffs. Cajados e roupas de tecido pedem Inteligência."
-  : cls === "mago" && k === "for" ? "Quase não ajuda o Mago."
-  : cls === "mago" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico."
-  : cls === "ladino" && k === "des" ? "+1,7 de ataque, precisão, esquiva, crítico e velocidade de ataque. Adagas, garras e roupas de couro pedem Destreza."
-  : cls === "ladino" && k === "for" ? "+0,8 de ataque. As adagas também pedem um pouco de Força."
-  : cls === "bardo" && k === "int" ? "Ataque mágico, +8 de mana, recuperação de mana e força das canções. Alaúdes e flautas pedem Inteligência."
-  : cls === "bardo" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico. Os instrumentos e as roupas de couro pedem Destreza."
-  : cls === "bardo" && k === "for" ? "Quase não ajuda o Bardo."
-  : cls === "clerigo" && k === "int" ? "Ataque mágico, +8 de mana, recuperação de mana e força das curas e bênçãos. Báculos, sinetas e roupas de tecido pedem Inteligência."
-  : cls === "clerigo" && k === "vit" ? "+13 de vida, defesa e recuperação de vida. Quem cura precisa ficar de pé."
-  : cls === "clerigo" && k === "for" ? "Quase não ajuda o Clérigo."
-  : cls === "clerigo" && k === "des" ? "Precisão, esquiva, velocidade de ataque e um pouco de crítico."
-  : WHAT[k];
+const NOME_PT: [StatKey, string][] = [["hpMax", "de vida"], ["atk", "de ataque"], ["matk", "de ataque mágico"], ["def", "de defesa"], ["mpMax", "de mana"], ["acc", "de precisão"], ["eva", "de esquiva"]];
+function what(cls: ClassId, k: Primary, nivel: number, prim: Record<Primary, number>) {
+  const g = umPonto(cls, nivel, prim, k), fora = CLASSES[cls].magic ? "atk" : "matk", n = (v: number) => (v < 10 ? (Math.round(v * 10) / 10).toLocaleString("pt-BR") : Math.round(v).toLocaleString("pt-BR"));
+  const l = NOME_PT.filter(([q]) => g[q] && q !== fora && !(q === "mpMax" && cls === "guerreiro")).map(([q, t]) => `+${n(g[q]!)} ${t}`);
+  return <><p>{l.length ? `Um ponto agora: ${l.join(", ")}. Vale mais a cada nível.` : "Quase não ajuda esta classe."}</p><p>{PEDE[k]}</p>{BOM[cls].includes(k) && <p className="bom">É onde {CLASSES[cls].name} rende mais.</p>}</>;
+}
 export function Character({ game, hud, start, drag }: P & { start: Start; drag: Drag | null }) {
   const [refaz, setRefaz] = useState(false), [sure, setSure] = useState(false);
   const c = useRef<HTMLCanvasElement>(null), yaw = useRef(0.35), s = game.ch.stats, p = game.ch.prim;
@@ -220,7 +210,7 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
       )}
       <div className={`prims${refaz ? " tirando" : ""}`}>
         {(["for", "vit", "des", "int"] as Primary[]).map((k) => (
-          <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5><p>{what(game.ch.d.cls, k)}</p><p className="dim">O próximo custa {attrCost(p[k]) === 1 ? "1 ponto" : `${attrCost(p[k])} pontos`}.</p></>)}>
+          <div key={k} {...tipFor(() => <><h5>{PRIMARY_NAMES[k]}</h5>{what(game.ch.d.cls, k, hud.level, p)}<p className="dim">O próximo custa {attrCost(p[k]) === 1 ? "1 ponto" : `${attrCost(p[k])} pontos`}.</p></>)}>
             <Icon of="menu" id={k} />
             <span>{PRIMARY_NAMES[k]}</span>
             <b>{p[k]}</b>
@@ -235,6 +225,8 @@ export function Character({ game, hud, start, drag }: P & { start: Start; drag: 
       <div className="sums">
         {CLASSES[game.ch.d.cls].magic ? row("Ataque mágico", String(Math.round(s.matk))) : row("Ataque", String(Math.round(s.atk)))}
         {row("Defesa", String(Math.round(s.def)))}
+        {row("Vida", s.hpMax.toLocaleString("pt-BR"))}
+        {row("Poder do nível", `× ${forcaDoNivel(hud.level).toFixed(1).replace(".", ",")}`)}
         {row("Precisão", String(Math.round(s.acc)))}
         {row("Esquiva", String(Math.round(s.eva)))}
         {row("Crítico", `${Math.round(s.critRate)}%`)}

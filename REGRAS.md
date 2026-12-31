@@ -1242,6 +1242,29 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 |---|---|---|---|---|---|---|---|---|---|
 | Experiência | inteira | 85% | 70% | 55% | 40% | 28% | 18% | 10% | 5% |
 
+#### Força do nível
+
+A cada nível, gente e bicho ficam mais fortes em **vida, ataque e defesa** pela mesma curva: o total (atributo, equipamento, reforço, tudo) é multiplicado por `1 + 0,08 × (nível − 1)` (`forcaDoNivel`, em `progression.ts`). Nível 5 é 1,3; 20 é 2,5; 40 é 4,1; 50 é 4,9.
+
+- **Cada classe cresce mais no que é boa** (`cresce` e `ponto`, em `data/classes.ts`). Os 8% são a média, e a dos bichos. Um ponto de atributo também rende mais em quem usa aquilo, e vale mais a cada nível, porque o total é multiplicado. A dica de cada atributo na janela do personagem diz quanto dá o próximo ponto.
+
+| Classe | Vida por nível | Ataque por nível | Defesa por nível | Vida por Vitalidade | Ataque por Força | Ataque por Destreza | Mágico por Inteligência |
+|---|---|---|---|---|---|---|---|
+| Guerreiro | 8,5% | 7,6% | 8,5% | 15 | 2 | 0,5 | 0,8 |
+| Paladino | 8,6% | 7,6% | 9,0% | 17 | 2 | 0,5 | 1,2 |
+| Bárbaro | 9,0% | 8,3% | 7,2% | 17 | 2,1 | 0,4 | 0,6 |
+| Ladino | 7,6% | 8,7% | 7,6% | 12 | 0,8 | 1,7 | 0,8 |
+| Caçador | 7,5% | 8,7% | 7,5% | 11 | 0,8 | 1,7 | 1 |
+| Mago | 8,0% | 8,3% | 7,7% | 11 | 0,8 | 0,4 | 2,45 |
+| Clérigo | 8,4% | 8,1% | 8,2% | 14 | 1 | 0,4 | 2,4 |
+| Bardo | 8,0% | 8,1% | 7,8% | 13 | 1 | 0,6 | 2,4 |
+
+- **Do mesmo nível nada muda:** o que um ganha, o outro ganha. Chefe, tríade, duelo e guerra continuam com o mesmo equilíbrio.
+- **De níveis diferentes, vira abismo:** a defesa conta contra a força do nível de quem bate (`corte`, em `combat.ts`), então quem vem de baixo quase não fura. Nível 20 contra 40, sozinho: mais de três minutos e de 70 a 110 barras de vida.
+- **Guerreiro do 5 ao 20:** a vida passa de umas 700 pra mais de 3.000, o ataque e a defesa crescem perto de 7 e 10 vezes.
+- **Cura em porcentagem** acompanha sozinha; a poção de vida cresce com a força do nível de quem bebe, e a ficha já mostra o número certo.
+- **A pessoa vê:** subir de nível diz quanto ganhou, e a janela do personagem mostra Vida e Força do nível.
+
 #### Bicho muito acima é duro de verdade
 
 Até 4 níveis acima de você, nada muda. Dali em diante, a cada nível você tira 10% a menos dele e apanha 12% a mais (`acima`, em `progression.ts`): com 10 níveis de diferença, tira 40% e apanha 1,7 vez. Vale no mundo todo, menos na masmorra de grupo. A ficha do lugar no mapa avisa.
@@ -1250,7 +1273,7 @@ Até 4 níveis acima de você, nada muda. Dali em diante, a cada nível você ti
 
 - **Vem o bando inteiro:** do nível 8 em diante, mexer com um chama todos os que nasceram com ele. Antes disso, só alcateia.
 - **Não trava atrás de você:** acabou o caminho, procura outro na hora. Persegue a 3,5 quadrados por segundo (os pesados, 2,9), e a pessoa a pé anda 4,5.
-- **Morde no embalo:** quem dá um passo ou dois enquanto ele arma a mordida leva do mesmo jeito. Desviar andando é pros golpes marcados no chão.
+- **Disparou, contou:** ataque básico, de perto ou de longe, vai atrás de quem saiu andando. O que ainda erra é a sorte, acerto contra esquiva. Só não alcança quem sumiu pra mais de seis quadrados do alcance dele (habilidade de fuga, passagem). Desviar no pé é pros golpes marcados no chão, que são os fortes. Do lado do jogador é igual: flecha e magia com alvo seguem o alvo.
 - **Arranca:** 3,5 segundos atrás de alguém sem alcançar (2,5 se for muito acima do seu nível), dispara mais depressa que uma pessoa e chega mordendo. Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo.
 - **Três ou mais em cima** batem mais depressa.
 

@@ -31,7 +31,7 @@ export type StatKey =
   | "skillDmg" // dano de habilidade
   | "buffPow"; // força de buff e cura
 
-export type Stats = Record<StatKey, number>;
+export type Stats = Record<StatKey, number> & { corte?: number }; // `corte`: força do nível (progression.ts)
 
 export type Grade = "comum" | "encantado" | "raro" | "heroico" | "lendario";
 export type Tier = "baixo" | "medio" | "alto" | "altissimo" | "supremo";

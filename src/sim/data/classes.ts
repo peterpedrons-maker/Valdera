@@ -12,6 +12,10 @@ export interface ClassDef {
   hpBase: number;
   hpPerLevel: number;
   hpPerVit: number;
+  // CADA UM CRESCE NO QUE É BOM (pedido do dono, 31/12). `cresce`: quanto a força do nível soma por nível em vida, ataque e defesa (a média do jogo, e a dos bichos, é 8).
+  // `ponto`: quanto um ponto de Força, de Destreza e de Inteligência dá de ataque e de ataque mágico nesta classe
+  cresce: { vida: number; ataque: number; defesa: number };
+  ponto: { for: number; des: number; int: number };
   mpBase: number;
   mpPerLevel: number;
   mpPerInt: number;
@@ -30,7 +34,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { vit: 10, int: 3, for: 12, des: 7 },
     hpBase: 140,
     hpPerLevel: 20,
-    hpPerVit: 14,
+    hpPerVit: 15,
+    cresce: { vida: 8.5, ataque: 7.6, defesa: 8.5 },
+    ponto: { for: 2, des: 0.5, int: 0.8 },
     mpBase: 40,
     mpPerLevel: 5,
     mpPerInt: 8,
@@ -47,7 +53,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { vit: 11, int: 6, for: 10, des: 5 },
     hpBase: 150,
     hpPerLevel: 21,
-    hpPerVit: 15,
+    hpPerVit: 17,
+    cresce: { vida: 8.6, ataque: 7.6, defesa: 9.0 },
+    ponto: { for: 2, des: 0.5, int: 1.2 },
     mpBase: 55,
     mpPerLevel: 5,
     mpPerInt: 9,
@@ -64,7 +72,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { vit: 7, int: 5, for: 7, des: 13 },
     hpBase: 125,
     hpPerLevel: 17,
-    hpPerVit: 12,
+    hpPerVit: 11,
+    cresce: { vida: 7.5, ataque: 8.7, defesa: 7.5 },
+    ponto: { for: 0.8, des: 1.7, int: 1 },
     mpBase: 45,
     mpPerLevel: 5,
     mpPerInt: 8,
@@ -81,7 +91,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { vit: 12, int: 2, for: 13, des: 5 },
     hpBase: 160,
     hpPerLevel: 23,
-    hpPerVit: 15,
+    hpPerVit: 17,
+    cresce: { vida: 9.0, ataque: 8.3, defesa: 7.2 },
+    ponto: { for: 2.1, des: 0.4, int: 0.6 },
     mpBase: 40,
     mpPerLevel: 4,
     mpPerInt: 8,
@@ -100,6 +112,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     hpBase: 110,
     hpPerLevel: 14,
     hpPerVit: 11,
+    cresce: { vida: 8.0, ataque: 8.3, defesa: 7.7 },
+    ponto: { for: 0.8, des: 0.4, int: 2.45 },
     mpBase: 60,
     mpPerLevel: 6,
     mpPerInt: 8,
@@ -117,7 +131,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { vit: 10, int: 13, for: 3, des: 6 },
     hpBase: 130,
     hpPerLevel: 17,
-    hpPerVit: 13,
+    hpPerVit: 14,
+    cresce: { vida: 8.4, ataque: 8.1, defesa: 8.2 },
+    ponto: { for: 1, des: 0.4, int: 2.4 },
     mpBase: 65,
     mpPerLevel: 6,
     mpPerInt: 8,
@@ -136,6 +152,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     hpBase: 132,
     hpPerLevel: 15,
     hpPerVit: 13,
+    cresce: { vida: 8.0, ataque: 8.1, defesa: 7.8 },
+    ponto: { for: 1, des: 0.6, int: 2.4 },
     mpBase: 60,
     mpPerLevel: 5,
     mpPerInt: 8,
@@ -152,7 +170,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { vit: 8, int: 4, for: 7, des: 13 },
     hpBase: 135,
     hpPerLevel: 18,
-    hpPerVit: 13,
+    hpPerVit: 12,
+    cresce: { vida: 7.6, ataque: 8.7, defesa: 7.6 },
+    ponto: { for: 0.8, des: 1.7, int: 0.8 },
     mpBase: 50,
     mpPerLevel: 5,
     mpPerInt: 8,

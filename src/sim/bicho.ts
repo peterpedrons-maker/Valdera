@@ -343,7 +343,7 @@ export function apply(W: TileWorld, m: Mob, fx: Fx, dmg: number) {
     const [name, p, s] = fx.dot, same = W.bleed.filter((q) => q.name === name);
     if (same.length >= 4) W.bleed.splice(W.bleed.indexOf(same[0]), 1);
     if (!same.length) W.events.push({ k: "status", id: name });
-    W.bleed.push({ name, t: s + 0.05, max: s, tick: 1, n: Math.max(1, Math.round(W.soak(m.sim.stats.atk * (p / s), MAGIA.has(name)))), by: m.sim.tpl.name });
+    W.bleed.push({ name, t: s + 0.05, max: s, tick: 1, n: Math.max(1, Math.round(W.soak(m.sim.stats.atk * (p / s), MAGIA.has(name), m.sim.stats.corte))), by: m.sim.tpl.name });
   }
   if (fx.leech && dmg > 0) {
     m.sim.hp = Math.min(m.sim.stats.hpMax, m.sim.hp + dmg * fx.leech);
@@ -383,7 +383,7 @@ export function pool(W: TileWorld, m: Mob, [kind, t]: [Pool, number], x: number,
   if (W.map.blocked(x, z)) return;
   const p = W.pools.find((q) => q.x === x && q.z === z);
   if (p) W.pools.splice(W.pools.indexOf(p), 1);
-  W.pools.push({ id: poolId++, kind, x, z, t, tick: 0.5, atk: m.sim.stats.atk, by: m.sim.tpl.name });
+  W.pools.push({ id: poolId++, kind, x, z, t, tick: 0.5, atk: m.sim.stats.atk, corte: m.sim.stats.corte, by: m.sim.tpl.name });
   // cada jogador tem a sua cópia: o chão queima quem pisar, cada um no seu ritmo
   for (const o of W.outros) if (cheb(o.me.x, o.me.z, x, z) <= 26) (o.pools = o.pools.filter((q) => q.x !== x || q.z !== z)), o.pools.push({ ...W.pools[W.pools.length - 1] });
 }
@@ -406,7 +406,7 @@ export function status(W: TileWorld, dt: number) {
     p.tick = 1;
     if (p.kind === "gelo") W.slowT = Math.max(W.slowT, 1.6);
     else if (p.kind === "sombra") (W.st.blind = Math.max(W.st.blind ?? 0, 1.6)), (W.stMax.blind = Math.max(W.stMax.blind ?? 0, 1.6));
-    else W.burn(Math.max(1, Math.round(W.soak(p.atk * POOL_HURT, true))), p.kind === "fogo" ? "o fogo no chão" : "o veneno no chão");
+    else W.burn(Math.max(1, Math.round(W.soak(p.atk * POOL_HURT, true, p.corte))), p.kind === "fogo" ? "o fogo no chão" : "o veneno no chão");
     if (W.me.dead) return;
   }
   W.pools = W.pools.filter((p) => p.t > 0);
@@ -444,15 +444,17 @@ const MAGIA = new Set(["veneno", "fogo", "febre", "ácido"]);
 const arcane = (m: Mob, q?: Move) => !!q?.pool || MAGIA.has(q?.fx?.dot?.[0] ?? "") || (!!traits(m).shot && !traits(m).seta);
 
 // golpe normal: de perto na hora; de longe, algo voa
+const SUMIU = 6;
 export function strike(W: TileWorld, m: Mob) {
   const t = traits(m), R = reach(m), me = W.presa(m);
   let d = cheb(m.x, m.z, me.x, me.z);
-  // bicho comum morde no embalo: quem deu um passo ou dois enquanto ele armava a mordida leva do mesmo jeito (o que se desvia andando é o golpe marcado no chão)
-  if (R === 1 && !m.sim.tpl.phases && d > R && d <= R + 2 && m.rootT <= 0 && !t.still && W.sees(m.x, m.z, me.x, me.z)) {
+  // DISPAROU, CONTOU (pedido do dono, 31/12): sair andando enquanto ele arma o golpe não anula. O que ainda erra é a sorte, acerto contra esquiva (rollHit). Só escapa quem
+  // sumiu pra longe de verdade (habilidade de fuga, passagem). Desviar no pé é pros golpes marcados no chão
+  if (d > R + SUMIU) return;
+  if (R === 1 && d > 1 && m.rootT <= 0 && !t.still && W.sees(m.x, m.z, me.x, me.z)) { // e vai junto, pra mordida não sair no ar
     const to = DIRS.map(([a, b]): T => [me.x + a, me.z + b]).filter(([x, z]) => W.free(x, z) && W.sees(m.x, m.z, x, z)).sort((a, b) => Math.hypot(a[0] - m.x, a[1] - m.z) - Math.hypot(b[0] - m.x, b[1] - m.z))[0];
-    if (to) W.slide(m, ...to, 0.18), (d = 1);
+    if (to) W.slide(m, ...to, 0.06 * cheb(m.x, m.z, ...to) + 0.08), (d = 1);
   }
-  if (d > R || (R > 1 && !W.sees(m.x, m.z, me.x, me.z))) return;
   const b = m.sim.tpl.bite, n = t.combo ?? 1;
   if (m.sim.hide) (m.sim.hide = false), (m.sneak = true);
   for (let i = 0; i < n; i++) W.hurts.push({ mob: m, em: W.foco(m) ?? undefined, t: (d > 1 && t.shot ? 0.2 + d * 0.05 : 0) + i * 0.22, power: (n > 1 ? 0.62 : 1) * (m.sim.tpl.phases ? m.forca ?? 1 : 1), fx: b && W.rng.chance(b.p) ? b : undefined, magic: d > 1 && arcane(m) });

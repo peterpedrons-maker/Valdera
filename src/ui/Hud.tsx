@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
 import { SKILL, describe } from "@/sim/data/skills";
-import { BAR, FILEIRAS } from "@/sim/character";
+import { BAR, FILEIRAS, descDe } from "@/sim/character";
 import { ferozVale } from "@/sim/data/spots";
 import { atalhoDe, deFabrica, doMouse, mudaBarras, poeTecla, teclaDe, trocaTeclas, useBarras, usadas, useTeclas, useTroca, voltaTeclas, teclaLivre } from "./atalhos";
 import { Btn, Bar, Icon, hideTip, tipFor, Face } from "./kit";
@@ -330,7 +330,7 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
         aria-label={s ? q.name : `${q.name}: ${q.n}`}
         onPointerDown={start(q.ref, `bar:${i}`)}
         onKeyDown={(e) => e.key === "Enter" && tap()}
-        {...tipFor(() => (s ? <SkillInfo game={game} s={s} /> : <><h5>{t!.name}</h5><p>{t!.desc}</p><p className="dim">{q.n ? `Você tem ${q.n}.` : "Você não tem. A Berta vende na entrada da cidade."}</p></>))}
+        {...tipFor(() => (s ? <SkillInfo game={game} s={s} /> : <><h5>{t!.name}</h5><p>{descDe(t!, game.ch.d.level)}</p><p className="dim">{q.n ? `Você tem ${q.n}.` : "Você não tem. A Berta vende na entrada da cidade."}</p></>))}
       >
         <Icon of={s ? "golpes" : "itens"} id={s ? q.id : iconOf(q.id)} />
         {(s || q.max > 1) && (q.cd > 0 ? <u style={{ background: `conic-gradient(#0000 ${(1 - Math.min(1, q.cd / q.max)) * 360}deg, #0a0604d0 0)` }} /> : <i className="pop" />)}

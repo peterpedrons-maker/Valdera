@@ -189,7 +189,7 @@ export class Ensaio {
   private leva(b: Boneco, m: Mob, power: number) {
     if (b.caido || !this.C.grupoDe(this.eu)?.membros.includes(b.p.id)) return;
     const st = m.sim.stats, s = b.ch.stats;
-    let n = Math.max(1, ((st.atk * power * 100) / (100 + s.def)) * (1 - Math.min(0.5, b.ap.v("defesa"))));
+    let n = Math.max(1, ((st.atk * power * 100) / (100 + s.def / (st.corte ?? 1))) * (1 - Math.min(0.5, b.ap.v("defesa"))));
     const k = Math.min(b.veu, n);
     (b.veu -= k), (n -= k), (b.d.hp -= n);
     if (b.anjo && b.d.hp > 0 && b.d.hp < s.hpMax * 0.3) this.entra(b, b.anjo), (b.anjo = 0);

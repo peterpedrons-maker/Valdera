@@ -8,6 +8,7 @@ export interface Attacker {
   critRate: number; // %
   critDmg: number; // % extra
   pen: number; // % da defesa ignorada
+  corte?: number; // força do nível de quem bate: contra ela é que a defesa conta
 }
 export interface Defender {
   def: number;
@@ -29,7 +30,7 @@ export function rollHit(a: Attacker, d: Defender, power: number, rng: Rng): HitR
   if (a.acc !== Infinity && !rng.chance(hitChance(a.acc, d.eva))) return { dmg: 0, miss: true, crit: false, blocked: false };
   const raw = a.atk * power * rng.range(0.92, 1.08);
   const defEff = d.def * (1 - a.pen / 100);
-  let dmg = raw * (100 / (100 + defEff));
+  let dmg = raw * (100 / (100 + defEff / (a.corte ?? 1)));
   const crit = rng.chance(a.critRate / 100);
   if (crit) dmg *= 1 + a.critDmg / 100;
   const blocked = !!d.block && rng.chance(d.block / 100);
