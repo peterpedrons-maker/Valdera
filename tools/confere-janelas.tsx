@@ -12,6 +12,7 @@ import { PATHS, SKILL, classSkills } from "../src/sim/data/skills";
 import { fighter } from "../src/sim/prova";
 import type { ClassId } from "../src/sim/types";
 import ATLAS from "../src/atlas.json";
+import { atalhoDe, deFabrica, doMouse, poeTecla, teclaDe, teclaLivre, voltaTeclas } from "../src/ui/atalhos";
 import { rostoDe } from "../src/ui/kit";
 import { Quests } from "../src/ui/Windows";
 import { Skills } from "../src/ui/Skills";
@@ -95,6 +96,16 @@ for (const cls of CLS) {
   h.refazHabilidades(); const total = h.d.sp; h.d.path = null; const livre = h.canChoose; if (livre) { h.choosePath(PATHS[cls]![0].id); }
   for (let i = 0; i < 300; i++) { const ids = Object.keys(h.d.skills), outros = classSkills(cls).map((s) => s.id), id = i % 5 ? ids[(i * 13) % ids.length] : outros[(i * 11) % outros.length]; if (i % 2) h.raise(id); else h.desce(id); assert.equal(conta(), total, `${cls}: ${id}`); for (const r of h.d.bar) if (r?.startsWith("s:")) assert.ok(h.skillLv(r.slice(2)) > 0, r); }
   assert.equal(h.desce("constructor"), false);
+}
+// teclas da barra: trocar, trocar entre si, recusar as que não dá, voltar ao padrão. Nunca duas iguais
+{
+  const T = (code: string, o: object = {}) => ({ code, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...o }), unicas = () => new Set(Array.from({ length: 40 }, (_, i) => teclaDe(i))).size === 40;
+  assert.ok(deFabrica() && unicas()); assert.deepEqual([atalhoDe(T("Digit1")), atalhoDe(T("Digit0", { shiftKey: true })), atalhoDe(T("Digit3", { altKey: true })), atalhoDe(T("F10")), atalhoDe(T("Digit1", { ctrlKey: true })), atalhoDe(T("KeyC"))], [0, 19, 22, 39, -1, -1]);
+  assert.ok(teclaLivre("KeyR") && poeTecla(2, T("KeyR", { key: "r" }))!.ok); assert.equal(atalhoDe(T("KeyR")), 2); assert.equal(atalhoDe(T("Digit3")), -1); assert.equal(teclaDe(2), "R"); assert.ok(!teclaLivre("KeyR"));
+  assert.ok(poeTecla(5, T("KeyR"))!.ok); assert.equal(atalhoDe(T("KeyR")), 5); assert.equal(atalhoDe(T("Digit6")), 2, "os dois trocam"); assert.ok(unicas());
+  for (const c of ["KeyW", "ArrowUp", "Escape", "Enter", "F12"]) assert.equal(poeTecla(0, T(c))!.ok, false, c); assert.equal(poeTecla(0, T("KeyR", { ctrlKey: true }))!.ok, false); assert.equal(poeTecla(0, T("ShiftLeft", { shiftKey: true })), null); assert.equal(atalhoDe(T("Digit1")), 0);
+  const M = doMouse({ button: 3, shiftKey: true, altKey: false, ctrlKey: false, metaKey: false } as MouseEvent)!; assert.ok(poeTecla(0, M)!.ok); assert.equal(atalhoDe(M), 0); assert.equal(teclaDe(0), "⇧M4"); assert.equal(doMouse({ button: 0 } as MouseEvent), null);
+  voltaTeclas(); assert.ok(deFabrica() && atalhoDe(T("Digit1")) === 0 && atalhoDe(T("KeyR")) === -1);
 }
 console.log(`Missões únicas: ${(100 * QUESTS.filter((q) => !q.dia).reduce((a, q) => a + q.xp, 0) / Array.from({ length: 49 }, (_, i) => xpToNext(i + 1)).reduce((a, b) => a + b, 0)).toFixed(1)}% da XP do 1 ao 50.`);
 console.log(`Janelas conferidas: ${n} telas em 8 classes, ${QUESTS.length} missões. Devolver pontos fecha a conta.`);

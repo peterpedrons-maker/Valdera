@@ -235,7 +235,7 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 - A habilidade chega no **nível 1** dela. Cada ponto sobe 1, até o **19**.
 - **Área do Mago se reparte:** até 3 inimigos, cada um leva o golpe inteiro; com 5, 70%; com 10, 43%; com 20, 26% (`REPARTE`, em `skills.ts`). Chefe e jogador levam sempre inteiro. As outras classes não mudam. Medido em `npm run bandos`: antes, com 10 em cima, o Mago Elemental derrubava de duas a três vezes mais que as outras; agora fica na frente por pouco.
-- **Juntar bando dá trabalho pra quem está sozinho:** com 5 inimigos em cima, os outros só vêm se apanharem (`CERCO`), e bicho comum que ninguém bateu larga depois de 12 quadrados da casa (`SEGUE`). Levou um golpe, segue até 26, como sempre: ninguém volta curado no meio da luta. **Em grupo nada disso vale:** puxar é papel do tanque. Nem pra chefe, raro e masmorra de grupo.
+- **Bicho bravo segue, e juntar bando custa caro:** quem se irritou vai atrás até 26 quadrados da casa, sozinho ou em grupo, e ninguém desiste antes disso nem volta curado no meio da luta. Em troca, eles são mais agressivos no mapa: reparam de mais longe (3 quadrados até o nível 4, 5 até o 9, 7 dali em diante), correm 20% mais que antes (sempre um pouco menos que uma pessoa a pé) e, com quatro ou mais em cima de alguém, cada um bate uns 40% mais vezes (`CORRE`, `BANDO` e `AFOITO`, em `tiles.ts`). Chefe e masmorra de grupo não mudam.
 - **Alvo único é do Ladino:** num alvo que não cai, ele tira mais que qualquer outra classe em todos os níveis (de 8 a 30% mais que a segunda). A área dele não mudou, e contra gente a força foi compensada (`PVP.classe`).
 - **Golpe em área não erra de todo:** quem escaparia leva um raspão, 35% do dano, sem crítico e sem prender, atordoar ou empurrar (`RASPAO` em `tiles.ts`). Num alvo só, errar continua sendo errar.
 - **Refazer pontos** (janela de Habilidades) devolve pontos e caminho, de graça, enquanto o jogo está em teste. Treino e atributos ficam.
@@ -276,6 +276,7 @@ corrida apontada pra trás de um inimigo pega nele (`aoAlcance` e `mira`, em `ti
 - **No celular**: tocar usa no alvo; segurar o botão e arrastar mira com o dedo.
 - **Botão direito num inimigo**: só marca. As habilidades vão nele, mas não há golpe automático nem corrida atrás, e isso vale pros próximos alvos (Tab, revide) até você atacar um com o botão esquerdo. No celular, a chave fica em Opções.
 - **Barras**: até quatro fileiras de dez, com o + e o − do lado. Teclas: 1 a 0, Shift + 1 a 0, Alt + 1 a 0 e F1 a F10. Fileira com alguma coisa dentro aparece sempre. Quantas mostrar fica guardado no aparelho (`src/ui/atalhos.ts`); o que está nelas, na ficha.
+- **Trocar teclas**: botão Teclas, em cima da barra, ou nas Opções. Clica no atalho e aperta a tecla nova: letra, número, F1 a F10, com Shift ou Alt, ou os dois botões do lado do mouse. Tecla que já era de outro atalho: os dois trocam. Letra que abria janela para de abrir enquanto estiver na barra. WASD, setas, Enter, Esc e Ctrl não dá. Tem voltar ao padrão, e fica guardado no aparelho (`aurem-teclas`).
 - **Clicando na barra**: o próximo clique no chão escolhe. Tocar de novo na habilidade usa no alvo marcado. Esc ou botão direito desiste.
 - Passou do alcance, vale o ponto mais longe naquela direção. Parede segura. A mira nunca é vermelha: vermelho é do inimigo.
 - **Investida e Avanço de Escudo**: apontados pra um inimigo, batem nele. Apontados pro chão vazio, só correm, pra qualquer lado: não causam dano e não prendem você na luta.
@@ -1223,6 +1224,18 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `n
 | Líder | A cada 30 abates no spot, o bando seguinte traz o líder: 4 vezes a vida, 6 vezes a experiência, equipamento e pedra garantidos |
 | Dificuldade | Três marcas no mapa: dá pra ir sozinho, sozinho com cuidado, e difícil (puxe um bando por vez) |
 | Na tela | Caixa com nome, nível, bônus e contagem pro líder; no mapa (M), marca com número só no que é do seu nível (ou da sua missão), pontinho da cor do perigo no resto; tudo na dica (no toque, uma ficha com botão de andar até lá). Caça, coleta e missões ligam e desligam embaixo do mapa |
+
+#### Ferozes: pra quem prefere um contra um
+
+Cada mapa tem 5 ou 6 **territórios de ferozes** (61 ao todo): seis inimigos por território, cada um sozinho no seu canto, a pelo menos 13 passos do vizinho. Parado no meio, ninguém vem; lutando com um, nenhum outro entra.
+
+- **O feroz** é um bicho comum da região, maior, com 3 vezes a vida, 1,5 vez a força e **5,5 vezes a experiência** (mais os 15% do lugar), e 4 vezes a chance de equipamento, pedra e relíquia (`FEROZ`, em `spots.ts`). A luta dura de 12 a 30 segundos.
+- **Rende mais que limpar bando** de cinco em toda classe, e dói bem menos (`npm run bandos` prova nos níveis 4, 20 e 40).
+- **Juntar vários não adianta:** a área se divide inteira entre eles, em qualquer classe.
+- Não tem líder. Volta em uns 45 segundos, um por um.
+- **No mapa (M):** anel vermelho; no seu nível, moldura vermelha com dois dentes. `npm run spots` confere cada canto: chão livre em volta, caminho a pé desde a cidade, longe de spot, gente, gruta e passagem.
+
+Dados em `src/sim/data/isolados.ts`, fora das listas de spot de cada mapa: o cenário se monta por aquelas, e um território novo não muda nada de lugar.
 
 **Quanto rende** (robô com equipamento do nível, pagando as poções, uma hora sem parar): 200 a 550 abates por hora na Estrada
 Velha e 160 a 520 no Morro dos Ogros, conforme a classe e o spot (de 1 a 4 níveis por hora no Morro, contra 2 a 6 na Estrada). É o mesmo ritmo por nível que o Vale já tinha: o spot organiza a caça, não acelera a subida.

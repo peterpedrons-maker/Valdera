@@ -129,7 +129,7 @@ ok("Sangue por Sangue: volta de 25% do dano em vida, mais 5% por brecha, sem gas
   assert.ok(Math.abs(cura(0) - base) < 0.01, `sem brecha ${cura(0)}`); assert.ok(Math.abs(cura(4) - base - 0.2) < 0.01, `com quatro ${cura(4)}`);
 });
 ok("só marcado (botão direito): o alvo fica, as habilidades vão nele, e ninguém dá golpe automático nem corre atrás; clicar pra atacar volta ao normal", () => {
-  const { A, l: [a] } = monta("mina-1", 20, ["mago"]), W = a.W, m = A.mobs.find((q) => !q.sim.tpl.boss)!; m.sim.hp = m.sim.stats.hpMax = 1e6; perto(W, m); const passa = (s: number) => { for (let i = 0; i < s / DT; i++) (a.ch.d.hp = a.ch.stats.hpMax), (m.stun = 9), A.passa(DT); };
+  const { A, l: [a] } = monta("mina-1", 20, ["mago"]), W = a.W, m = A.mobs.find((q) => !q.sim.tpl.boss)!; m.sim.hp = m.sim.stats.hpMax = 1e6; m.sim.stats.eva = 0 /* um dardo só: não pode ser esquiva */; perto(W, m); const passa = (s: number) => { for (let i = 0; i < s / DT; i++) (a.ch.d.hp = a.ch.stats.hpMax), (m.stun = 9), A.passa(DT); };
   W.marca(m); const de = [W.me.x, W.me.z]; passa(4); assert.equal(W.target, m); assert.equal(m.sim.hp, 1e6, "não bateu"); assert.deepEqual([W.me.x, W.me.z], de, "não andou");
   a.ch.d.mp = 999; W.cast("dardo"); passa(2); assert.ok(m.sim.hp < 1e6, "a habilidade vai nele"); const h = m.sim.hp; m.dots = []; m.elem = undefined; passa(4); assert.ok(m.sim.hp > h - 1e4 && W.target === m && W.manso, "continua só marcado depois da habilidade"); const h2 = m.sim.hp; passa(3); assert.equal(m.sim.hp, h2);
   W.attack(m); assert.equal(W.target, m, "o clique de atacar não solta o que estava só marcado"); assert.ok(!W.manso); passa(3); assert.ok(m.sim.hp < h2, "agora bate");
@@ -253,7 +253,7 @@ ok("duelo: as oito classes, todas contra todas, no nível 20 e no 40", () => {
 });
 ok("duelo: só entre os dois, sai do círculo perde, monstro que se mete encerra, e golpe no ar não passa do fim", () => {
   const { A, l: [a, b, c] } = monta("mina-1", 20, ["guerreiro", "mago", "ladino"], false); for (const j of [b, c]) j.W.moveTo(a.W.me.x + 1, a.W.me.z); assert.equal(a.W.rivais.length, 0); const d = { a: a.W, b: b.W, x: a.W.me.x, z: a.W.me.z, conta: 0, t: 99 }; a.W.duelo = b.W.duelo = d;
-  assert.equal(a.W.rivais.length, 1); assert.equal(c.W.rivais.length, 0); assert.ok(!c.W.alvos.some((m) => m.gente)); const m = a.W.rivais[0]; a.W.attack(m); a.W.pendingHit.push({ mob: m, t: 1, power: 9 }); d.x += 60; A.passa(DT); assert.ok(!a.W.duelo); const hp = b.ch.d.hp; for (let i = 0; i < 40; i++) A.passa(DT); assert.ok(b.ch.d.hp >= hp, "golpe depois do fim");
+  assert.equal(a.W.rivais.length, 1); assert.equal(c.W.rivais.length, 0); assert.ok(!c.W.alvos.some((m) => m.gente)); const m = a.W.rivais[0]; a.W.attack(m); a.W.pendingHit.push({ mob: m, t: 1, power: 9 }); d.x += 60; A.passa(DT); assert.ok(!a.W.duelo); const hp = b.ch.d.hp; for (let i = 0; i < 40; i++) { for (const q of A.mobs) q.stun = 9; /* os da mina reparam de longe: aqui só interessa o golpe do duelo */ A.passa(DT); } for (const q of A.mobs) q.stun = 0; assert.ok(b.ch.d.hp >= hp, "golpe depois do fim");
   const e = { a: a.W, b: b.W, x: a.W.me.x, z: a.W.me.z, conta: 0, t: 99 }; a.W.duelo = b.W.duelo = e; A.sai(b.W); assert.ok(!a.W.duelo, "quem sai do jogo perde"); assert.equal(a.ch.d.feitos?.v ?? 0, 1);
 });
 ok("quem ele perseguia saiu do jogo: acha outro, ou volta pra casa", () => {

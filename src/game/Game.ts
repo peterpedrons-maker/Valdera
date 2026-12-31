@@ -8,17 +8,18 @@ import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
 import { pingo } from "../sim/formas";
 import * as THREE from "three";
-import { BAR, Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
+import { Character, hoje, saveCharacter, type CharacterData } from "../sim/character";
 import { iconOf, ITEM_TPL, tpl } from "../sim/data/items";
 import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
 import { type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { PATHS, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp, type PathId } from "../sim/data/skills";
-import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
+import { MAP_HALF, SHALLOW, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
 import { esperaPocao, goleDe } from "../sim/data/grupo";
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
+import { ZONAS } from "../sim/data/lugares";
 import { ANDAR, TEMPLE, TERRAS, VILAS, VOLTA, type Montada } from "./terras";
 import { type Floor, FLOORS, FS, PORTALS, PROVA, PROVA_AT, caveBlocked, caveMovel, floorAt, inCave, solidify } from "../sim/data/caves";
 import { Rng } from "../sim/rng";
@@ -59,7 +60,7 @@ import { acende, tinge } from "./reforco-fx";
 import { REGRA_MAPA, REGRA_TEXTO, regraAqui, type RegraPvp } from "../sim/pvp";
 import { LADOS, NV_FACCAO, PATENTES, REPUTACAO, patenteDe, repDe, type Lado } from "../sim/faccoes";
 import { PLACAS, SAIDAS, regiaoDe } from "../sim/data/mundo";
-import { atalhoDe } from "../ui/atalhos";
+import { atalhoDe, doMouse } from "../ui/atalhos";
 import { Shots } from "./shots";
 import { GRADES, GRADE_NAME, GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
@@ -426,7 +427,7 @@ export class Game {
         else if (m.t === "feito") { const f = this.esperam.get(m.n); this.esperam.delete(m.n), f?.(m.r); }
         else if (m.t === "dentro") this.esperam.clear(), this.mundoNovo(); // caiu e voltou: o que estava no ar se perdeu, e o mundo vem todo de novo
       }));
-    } else this.world = new TileWorld(this.ch, chao, sorte, data.prova ? [] : [...SPAWN_ZONES, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, V3, morador);
+    } else this.world = new TileWorld(this.ch, chao, sorte, data.prova ? [] : [...ZONAS.vale, ...FLOORS.flatMap((f) => f.zones)], TEMPLE, this.pos, V3, morador);
     this.shots = new Shots(this.scene, this.vfx, this.world, this.pos);
     this.shots.origem = (id) => this.cena.saida(id);
     this.golpes = new GolpesFx(this.scene, this.vfx), (this.mecFx = new MecFx(this.scene, this.vfx, this.golpes)), (this.miraFx = new MiraFx(this.scene));
@@ -453,7 +454,7 @@ export class Game {
     if (!data.prova && !this.espelho) this.abreColeta((r) => r.mapa === "vale");
     if (data.prova) this.world.moveTo(...PROVA_AT), this.setFloor(PROVA);
     else if (data.mapa && data.mapa !== "vale") this.world.moveTo(...VOLTA[data.mapa]), this.viaja(data.mapa);
-    if (!data.prova && (data.mapa ?? "vale") === "vale") this.adianta(SPAWN_ZONES);
+    if (!data.prova && (data.mapa ?? "vale") === "vale") this.adianta(ZONAS.vale);
     this.camAt.copy(this.pos);
     this.applyLook();
 
@@ -490,12 +491,12 @@ export class Game {
     on(window, "keydown", (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT") return;
       unlockAudio();
-      if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab" || atalhoDe(e) >= 2 * BAR) e.preventDefault(); // Alt + número e F1 a F10 são atalhos: o navegador não faz nada com eles
-      this.keys.add(e.code);
+      if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab" || atalhoDe(e) >= 0) e.preventDefault(); // tecla de atalho é do jogo: o navegador não faz nada com ela
+      const n = atalhoDe(e);
+      if (n < 0) this.keys.add(e.code);
       if (e.repeat) return;
       if (this.voo.ativo) return;
-      const n = atalhoDe(e);
-      if (n >= 0) this.hotkey(n, e.code);
+      if (n >= 0) return this.hotkey(n, e.code); // a barra vem primeiro: a tecla posta nela não faz mais nada
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
       if (e.code === "KeyR") this.montaria();
       if (e.code === "KeyX") this.postura();
@@ -503,6 +504,9 @@ export class Game {
       if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
     });
     on(window, "keyup", (e: KeyboardEvent) => (this.keys.delete(e.code), this.mirando?.tecla === e.code && this.solta()));
+    // botões do lado do mouse: só mexem no jogo se estiverem na barra, e aí não fazem o navegador voltar de página
+    on(window, "mousedown", (e: MouseEvent) => { const t = doMouse(e), n = t ? atalhoDe(t) : -1; if (n >= 0) e.preventDefault(), !this.voo.ativo && this.hotkey(n, t!.code); });
+    on(window, "mouseup", (e: MouseEvent) => { const t = doMouse(e); if (t && atalhoDe(t) >= 0) e.preventDefault(); if (t && this.mirando?.tecla === t.code) this.solta(); });
     on(window, "blur", () => (this.keys.clear(), (this.mirando = null), this.ptr && (this.ptr.down = false)));
     const at = (e: PointerEvent) => {
       const r = this.canvas.getBoundingClientRect();
@@ -1843,8 +1847,8 @@ export class Game {
     yield;
     T.povoa(this.critters);
     this.ambient.junta(land.smokes);
-    if (!this.espelho) this.world.addZones(T.zones), this.abreColeta((r) => r.mapa === to);
-    this.adianta(T.zones);
+    if (!this.espelho) this.world.addZones(ZONAS[to]), this.abreColeta((r) => r.mapa === to);
+    this.adianta(ZONAS[to]);
   }
   private chega(to: Exclude<Mapa, "vale">) {
     this.viagem = null;
@@ -1896,7 +1900,7 @@ export class Game {
   }
   private setFloor(i: number) {
     const fora = mapaDe(this.world.me.z);
-    this.adianta(FLOORS[i]?.povo ?? FLOORS[i]?.zones ?? (fora === "vale" ? SPAWN_ZONES : TERRAS[fora].zones));
+    this.adianta(FLOORS[i]?.povo ?? FLOORS[i]?.zones ?? ZONAS[fora]);
     if (this.cave) this.scene.remove(this.cave.group);
     this.cave = i >= 0 ? caveScene(i) : null;
     if (this.cave && !this.sealed.has(i)) this.sealed.add(i), solidify(i, solidTiles(this.cave.group)), this.world.desatola(), this.prova || this.espelho || this.abreColeta((r) => r.andar === FLOORS[i].id, FLOORS[i]);
@@ -2306,7 +2310,7 @@ export class Game {
       const alive = m.sim.state !== "dead";
       if (alive && v.group.visible) this.sinais(m, v.topY, dt);
       const f = m.sim.hp / m.sim.stats.hpMax;
-      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && !fora && !voa && d < 13, m.sim.tpl.boss || m.sim.tpl.rare ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
+      this.overlay.bar(m.id, new THREE.Vector3(m.pos.x, headAt(m.pos.z, v.topY, v.lean)[0] + 0.16, headAt(m.pos.z, v.topY, v.lean)[1]), f, alive && !m.sim.hide && !fora && !voa && d < 13, m.sim.tpl.boss || m.sim.tpl.rare || m.sim.tpl.feroz ? m.sim.tpl.name : shortName(m.sim.tpl.name), f > 0.6 ? "#3fdc4a" : f > 0.3 ? "#f0c832" : "#ff4a2e");
       this.marcas(m, alive);
     }
     // gente contra gente: o corpo do rival quem desenha é a parte social; as marcas da classe e o que pegou nele saem daqui, iguais às de um monstro

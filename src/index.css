@@ -1597,6 +1597,12 @@ input[type="range"] { accent-color: #d9a94a; }
 .chart .spot i { width: 7px; height: 7px; border-radius: 50%; opacity: 0.85; background: var(--c); box-shadow: 0 0 0 1.5px #1c0f07, 0 0 0 2.5px #f6e6bf90; }
 .chart .spot.longe:hover i, .chart .spot.longe:focus-visible i { scale: 1.5; }
 .chart .spot.on b { background: #7a2418; box-shadow: 0 0 0 2px #ffe7a8; }
+/* território de ferozes: a mesma marca, com anel vermelho; no nível de quem joga, moldura vermelha e dois dentes */
+.chart .spot.feroz b { position: relative; border-radius: 3px; background: #4a100ae0; box-shadow: 0 0 0 1px #ff9a6a, 0 1px 3px #0008; }
+.chart .spot.feroz b::before, .chart .spot.feroz b::after { content: ""; position: absolute; top: 100%; width: 6px; height: 7px; background: #ffdcb8; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.chart .spot.feroz b::before { left: 4px; } .chart .spot.feroz b::after { right: 4px; }
+.chart .spot.feroz i { width: 9px; height: 9px; opacity: 1; box-shadow: 0 0 0 2px #c22713, 0 0 0 3.2px #ffe3b4, 0 1px 3px #000; }
+.port .chart .spot.feroz i { width: 6px; height: 6px; box-shadow: 0 0 0 1.5px #c22713, 0 0 0 2.2px #ffe3b4; }
 .port .chart .spot { transform: translate(-50%, -50%); }
 .port .chart .spot b { min-width: 26px; height: 15px; padding: 0 3px; font-size: 10.5px; }
 .port .chart .spot i { width: 6px; height: 6px; box-shadow: 0 0 0 1px #1c0f07, 0 0 0 1.5px #f6e6bf90; }
@@ -1832,6 +1838,13 @@ input[type="range"] { accent-color: #d9a94a; }
 /* o + e o − das barras de atalhos, e o aviso de alvo só marcado */
 .mais-barra { position: absolute; right: 14px; bottom: 100%; margin-bottom: -1px; display: flex; gap: 5px; pointer-events: auto; }
 .mais-barra button { width: 30px; height: 22px; padding: 0; display: grid; place-items: center; font: 800 19px/1 var(--sans); color: #ffe9b8; background: #2a1a10e8; border: 0; border-radius: 7px 7px 0 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; }
+.mais-barra button.teclas { width: auto; padding: 0 10px; font-size: 13px; }
+.slot.sp.muda { cursor: pointer; } .slot.sp.muda > :not(kbd) { opacity: 0.5; }
+.slot.sp.muda kbd { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 800 16px/1.05 var(--sans); text-align: center; color: #fff3cf; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; background: none; border: 0; }
+.slot.sp.muda:hover, .slot.sp.muda:focus-visible { box-shadow: 0 0 0 2px #ffe7a8; } .slot.sp.muda.on { box-shadow: 0 0 0 3px #ffd76a, 0 0 14px #ffb84a; }
+.troca-teclas { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 8px; width: max-content; max-width: min(640px, 94vw); display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 9px; color: #ffeec4; background: #1f120af2; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26, 0 8px 18px #000a; pointer-events: auto; }
+.troca-teclas p { margin: 0; display: grid; gap: 3px; width: 330px; text-align: left; font: 700 16px/1.25 var(--sans); } .troca-teclas small { font: 500 14px/1.3 var(--sans); color: #e2cda0; }
+.troca-teclas kbd { padding: 1px 7px; border-radius: 5px; background: #4a2c17; font: inherit; }
 .mais-barra button:hover:not(:disabled) { background: #5a3418; } .mais-barra button:disabled { opacity: 0.4; cursor: default; }
 .target .manso { justify-self: start; margin-top: 3px; padding: 3px 9px; font: 700 13px/1 var(--sans); color: #ffe9b8; background: #2f4a66; border: 0; border-radius: 9px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #6a90b8; pointer-events: auto; }
 

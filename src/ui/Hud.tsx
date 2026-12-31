@@ -15,8 +15,9 @@ import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
 import { SKILL, describe } from "@/sim/data/skills";
 import { BAR, FILEIRAS } from "@/sim/character";
-import { atalhoDe, mudaBarras, teclaDe, useBarras, usadas } from "./atalhos";
-import { Bar, Icon, hideTip, tipFor, Face } from "./kit";
+import { FEROZ_DIZ } from "@/sim/data/spots";
+import { atalhoDe, deFabrica, doMouse, mudaBarras, poeTecla, teclaDe, trocaTeclas, useBarras, usadas, useTeclas, useTroca, voltaTeclas, teclaLivre } from "./atalhos";
+import { Btn, Bar, Icon, hideTip, tipFor, Face } from "./kit";
 import { SkillInfo, type StartRef } from "./Skills";
 import { ILLS } from "@/game/perigo";
 import { COR_CANAL } from "@/game/social";
@@ -205,11 +206,11 @@ export function SpotBox({ hud }: { hud: Hud }) {
   const s = hud.spot;
   if (!s) return null;
   return (
-    <div className={`spotbox${s.vivo ? " vivo" : ""}`} {...tipFor(() => <><h5>{s.name}</h5><p>{s.dica}</p><p className="good">Aqui: {s.renda}</p><p>A cada {s.need} abates o líder do lugar, {s.lider}, aparece no próximo bando.</p></>)}>
+    <div className={`spotbox${s.vivo ? " vivo" : ""}`} {...tipFor(() => <><h5>{s.name}</h5><p>{s.dica}</p>{s.lider && <p className="good">Aqui: {s.renda}</p>}{s.lider ? <p>A cada {s.need} abates o líder do lugar, {s.lider}, aparece no próximo bando.</p> : <p>Lugar de ferozes: seis inimigos, cada um sozinho no seu canto. Mais fortes, e {FEROZ_DIZ}.</p>}</>)}>
       <b>{s.name} <em style={{ color: threat(s.lv[1], hud.level) }}>{s.lv[0]}–{s.lv[1]}</em></b>
-      <small>{s.renda}</small>
-      <span>{s.vivo ? `${s.lider} está aqui!` : s.kills >= s.need ? "O líder vem no próximo bando" : <>Líder <em>{s.kills} / {s.need}</em></>}</span>
-      {!s.vivo && <i><u style={{ transform: `scaleX(${s.kills / s.need})` }} /></i>}
+      <small>{s.lider ? s.renda : FEROZ_DIZ}</small>
+      <span>{!s.lider ? "Ferozes, um de cada vez" : s.vivo ? `${s.lider} está aqui!` : s.kills >= s.need ? "O líder vem no próximo bando" : <>Líder <em>{s.kills} / {s.need}</em></>}</span>
+      {!s.vivo && !!s.lider && <i><u style={{ transform: `scaleX(${s.kills / s.need})` }} /></i>}
     </div>
   );
 }
@@ -280,7 +281,33 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
     window.addEventListener("keyup", k);
     return () => (window.removeEventListener("keydown", k), window.removeEventListener("keyup", k));
   }, []);
+  useTeclas();
+  const troca = useTroca(), [diz, setDiz] = useState("");
+  // trocando teclas: a próxima que se aperta vai pro atalho escolhido, e o jogo não a escuta
+  useEffect(() => {
+    if (troca === null) return;
+    setDiz("");
+    const ouve = (e: KeyboardEvent | MouseEvent) => {
+      const t = e instanceof KeyboardEvent ? e : doMouse(e); if (!t || (e.target as HTMLElement)?.tagName === "INPUT") return;
+      e.preventDefault(); if (e.type === "mouseup") return;
+      e.stopImmediatePropagation();
+      if (t.code === "Escape") return trocaTeclas(troca < 0 ? null : -1);
+      if (troca < 0) return setDiz("Clique primeiro no atalho que quer mudar.");
+      const r = poeTecla(troca, t); if (!r) return;
+      setDiz(r.diz); if (r.ok) sfx.click(), (feito.current = r.diz), trocaTeclas(-1);
+    };
+    const L = ["keydown", "mousedown", "mouseup"] as const;
+    L.forEach((k) => window.addEventListener(k, ouve, true));
+    return () => L.forEach((k) => window.removeEventListener(k, ouve, true));
+  }, [troca]);
+  const feito = useRef("");
+  useEffect(() => { if (troca === -1 && feito.current) setDiz(feito.current), (feito.current = ""); }, [troca]);
+  useEffect(() => () => trocaTeclas(null), []);
   const cell = (i: number) => {
+    if (troca !== null && wide) {
+      const q = hud.bar[i], s = q?.kind === "s";
+      return <button key={i} className={`slot sp muda${troca === i ? " on" : ""}`} aria-pressed={troca === i} aria-label={`Trocar a tecla ${teclaDe(i)}${q ? `, ${q.name}` : ""}`} onClick={() => (sfx.click(), setDiz(""), trocaTeclas(troca === i ? -1 : i))}>{q && <Icon of={s ? "golpes" : "itens"} id={s ? q.id : iconOf(q.id)} />}<kbd>{troca === i ? "?" : teclaDe(i)}</kbd></button>;
+    }
     const q = hud.bar[i], key = teclaDe(i), on = placing ? " put" : "";
     const tap = () => (hideTip(), placing ? place(i) : game.hotkey(i));
     if (!q) return <button key={i} className={`slot sp free${on}`} data-drop={`bar:${i}`} aria-label={`Atalho ${key}, vazio`} onClick={placing ? tap : undefined}><em>{key}</em></button>;
@@ -311,10 +338,18 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
       {wide ? (
         <>
           {Array.from({ length: Math.max(n, placing ? 2 : 1) }, (_, k) => k).reverse().map((k) => <div key={k} className="line">{row(k)}</div>)}
-          <div className="mais-barra">
-            <button disabled={n >= FILEIRAS} aria-label="Pôr mais uma barra de atalhos" onClick={() => (hideTip(), mudaBarras(n + 1))} {...tipFor(() => <><h5>Mais uma barra</h5><p>{n >= FILEIRAS ? "Já são quatro, o máximo." : `Teclas ${["", "Shift + 1 a 0", "Alt + 1 a 0", "F1 a F10"][n]}.`}</p></>)}>+</button>
+          {troca !== null && (
+            <div className="troca-teclas" role="status">
+              <p><b>{troca < 0 ? "Clique no atalho que quer mudar" : <>Aperte a tecla nova pro lugar de <kbd>{teclaDe(troca)}</kbd></>}</b><small>{diz || "Vale com Shift, com Alt e com os botões do lado do mouse."}</small></p>
+              <Btn small disabled={deFabrica()} onClick={() => (voltaTeclas(), trocaTeclas(-1), setDiz("Todas voltaram ao padrão."))}>Voltar ao padrão</Btn>
+              <Btn small main onClick={() => trocaTeclas(null)}>Pronto</Btn>
+            </div>
+          )}
+          {troca === null && <div className="mais-barra">
+            <button className="teclas" onClick={() => (hideTip(), sfx.click(), trocaTeclas(-1))} {...tipFor(() => <><h5>Trocar teclas</h5><p>Escolha que tecla usa cada atalho da barra.</p></>)}>Teclas</button>
+            <button disabled={n >= FILEIRAS} aria-label="Pôr mais uma barra de atalhos" onClick={() => (hideTip(), mudaBarras(n + 1))} {...tipFor(() => <><h5>Mais uma barra</h5><p>{n >= FILEIRAS ? "Já são quatro, o máximo." : `Teclas ${teclaDe(n * BAR)} a ${teclaDe(n * BAR + BAR - 1)}.`}</p></>)}>+</button>
             <button disabled={n <= 1 || n === cheias} aria-label="Tirar a barra de cima" onClick={() => (hideTip(), mudaBarras(n - 1))} {...tipFor(() => <><h5>Tirar a barra de cima</h5><p>{n > 1 && n === cheias ? "Esvazie a barra de cima primeiro." : "Some da tela. Nada se perde."}</p></>)}>−</button>
-          </div>
+          </div>}
           <FaixaXp hud={hud} />
         </>
       ) : (
@@ -370,7 +405,7 @@ export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (
   return (
     <nav className="micro" aria-label="Janelas">
       {MENU.map(([id, icon, name, key]) => (
-        <button key={id} className={`m-${id}${open.includes(id) ? " on" : ""}`} aria-label={name} aria-pressed={open.includes(id)} onClick={() => (hideTip(), toggle(id))} {...tipFor(() => <><h5>{name}</h5>{key && <p>Tecla {key}</p>}{!!left[id] && <p className="good">{left[id] === 1 ? "1 ponto" : `${left[id]} pontos`} pra gastar</p>}{id === "habilidades" && hud.choose && <p className="good">Você já pode escolher o seu caminho</p>}</>)}>
+        <button key={id} className={`m-${id}${open.includes(id) ? " on" : ""}`} aria-label={name} aria-pressed={open.includes(id)} onClick={() => (hideTip(), toggle(id))} {...tipFor(() => <><h5>{name}</h5>{key && teclaLivre("Key" + key) && <p>Tecla {key}</p>}{!!left[id] && <p className="good">{left[id] === 1 ? "1 ponto" : `${left[id]} pontos`} pra gastar</p>}{id === "habilidades" && hud.choose && <p className="good">Você já pode escolher o seu caminho</p>}</>)}>
           <Icon of="menu" id={icon} />
           {(!!left[id] || (id === "habilidades" && hud.choose)) && <b>{id === "habilidades" && hud.choose ? "!" : left[id]}</b>}
           {id === "missoes" && ready && <b>!</b>}
@@ -387,7 +422,7 @@ export function Sela({ game, hud }: P) {
   const q = hud.montaria, usa = q.usa ?? q.tem[0];
   if (!usa) return null;
   const nome = q.montado ? "Descer da montaria" : "Montar";
-  return <button className={`sela${q.montado ? " on" : ""}`} aria-label={nome} onClick={() => (hideTip(), game.montaria())} {...tipFor(() => <><h5>{nome}</h5><p>Tecla R. Dá pra chamar andando; em luta, ela vem quando a luta acabar.</p></>)}><Icon of="montarias" id={usa} /><kbd>R</kbd></button>;
+  return <button className={`sela${q.montado ? " on" : ""}`} aria-label={nome} onClick={() => (hideTip(), game.montaria())} {...tipFor(() => <><h5>{nome}</h5><p>{teclaLivre("KeyR") && "Tecla R. "}Dá pra chamar andando; em luta, ela vem quando a luta acabar.</p></>)}><Icon of="montarias" id={usa} />{teclaLivre("KeyR") && <kbd>R</kbd>}</button>;
 }
 
 export function Toasts({ hud }: { hud: Hud }) {

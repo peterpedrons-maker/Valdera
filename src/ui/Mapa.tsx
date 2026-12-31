@@ -35,8 +35,9 @@ import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
 import type { Mapa } from "@/sim/data/passagens";
 import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
 import { QUESTS, alvosDe } from "@/sim/data/people";
-import { LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
-import { AREAS, SPAWN_ZONES, type Area } from "@/sim/data/vale";
+import { FEROZ_DIZ, LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
+import { ZONAS } from "@/sim/data/lugares";
+import { AREAS, type Area } from "@/sim/data/vale";
 import { threat, type P } from "./Hud";
 import { Btn, Icon, hideTip, tipFor } from "./kit";
 import { regioesDe } from "./Oficios";
@@ -50,7 +51,7 @@ type Vista = { k: "mundo" } | { k: "terra"; id: TerraId } | { k: "regiao"; m: Ma
 
 const cz = (m: Mapa) => (m === "vale" ? 0 : TERRAS[m].cz);
 const LUG: Record<Mapa, Area[]> = { vale: AREAS, estrada: LUGARES, morro: LUGARES_M, baixada: LUGARES_B, breu: LUGARES_D, brejo: LUGARES_F, altamonte: LUGARES_A, ferrovale: LUGARES_G, floresta: LUGARES_H, salinas: LUGARES_S, passo: LUGARES_N, garganta: LUGARES_K };
-const zonas = (m: Mapa): SpawnZone[] => (m === "vale" ? SPAWN_ZONES : TERRAS[m].zones);
+const zonas = (m: Mapa): SpawnZone[] => ZONAS[m];
 const quem = (z: SpawnZone) => z.mix ?? [[z.monster, z.groupSize[1]] as [string, number]];
 // masmorras e cavernas: onde se entra e o que tem lá
 const ENTRADAS: [Mapa, string, [number, number], string][] = [
@@ -175,7 +176,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
   const [ve, setVe] = useState(leFiltros), [sel, setSel] = useState<string | null>(null), liga = (k: Filtro) => { const n = { ...ve, [k]: !ve[k] }; setVe(n), setSel(null); try { localStorage.setItem(GUARDA, JSON.stringify(n)); } catch { /* sem guardar, vale até fechar */ } };
   const c = cz(m), aqui = hud.mapa === m && floorAt(hud.x, hud.z) < 0, vista = quadro(m), L = vista[2];
   const spots = zonas(m).filter((z) => z.spot).sort((a, b) => a.levels[0] - b.levels[0] || a.levels[1] - b.levels[1]);
-  const cheio = spots.length > 16; // região grande: o nome do lugar de caça fica na dica, e na folha só cidade, marco e gruta
+  const cheio = spots.filter((z) => !z.ferozes).length > 16; // região grande: o nome do lugar de caça fica na dica, e na folha só cidade, marco e gruta
   const areas = LUG[m].filter((a) => !spots.some((s) => s.spot!.name === a.name) && !ENTRADAS.some((e) => e[1] === a.name));
   const pct = (x: number, z: number): [number, number] => [((x - vista[0]) / L) * 100, ((z - vista[1]) / L) * 100];
   const coletas = (ve.coleta ? regioesDe(m) : []).map((r) => ({ r, p: spots.some((s) => Math.hypot(s.x - r.x, s.z - r.z) < L * 0.05) ? L * 0.045 : 0 })), entradas = ENTRADAS.filter((e) => e[0] === m); // `p`: sai de baixo do número do lugar de caça
@@ -187,12 +188,12 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
     return (
       <>
         <h5>{s.name}</h5>
-        <p>Níveis {z.levels[0]} a {z.levels[1]} · {z.groups} bandos</p>
-        <p>{quem(z).map(([n, k]) => `${k > 1 ? `${k} × ` : ""}${MONSTERS[n].name}`).join(", ")}</p>
-        <p className="good">{RENDA[s.renda].nome}</p>
+        <p>Níveis {z.levels[0]} a {z.levels[1]} · {z.ferozes ? `${z.groups} ferozes, cada um sozinho` : `${z.groups} bandos`}</p>
+        <p>{z.ferozes ? `${MONSTERS[z.monster].name} Feroz` : quem(z).map(([n, k]) => `${k > 1 ? `${k} × ` : ""}${MONSTERS[n].name}`).join(", ")}</p>
+        <p className="good">{z.ferozes ? `Mais fortes, e ${FEROZ_DIZ}` : RENDA[s.renda].nome}</p>
         <p>O que mais cai aqui: <b>{[...new Set([conjuntoDe(z.levels[0]), conjuntoDe(z.levels[1])])].map((k) => (k ? `Conjunto ${CONJUNTO[k].de}` : `equipamento de nível ${LISO}`)).join(" e ")}</b></p>
         <p>{MODO[s.modo]}. {s.dica}</p>
-        <p className="dim">Líder: {s.lider}{vivo?.boss ? ", está lá agora!" : ` (${vivo ? (vivo.due ? LIDER_A_CADA : vivo.kills) : 0}/${LIDER_A_CADA} abates)`}</p>
+        {!z.ferozes && <p className="dim">Líder: {s.lider}{vivo?.boss ? ", está lá agora!" : ` (${vivo ? (vivo.due ? LIDER_A_CADA : vivo.kills) : 0}/${LIDER_A_CADA} abates)`}</p>}
       </>
     );
   };
@@ -200,7 +201,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
   const cidades = PEDRAS.filter((p) => p.mapa === m).map((p) => ({ p, gente: game.moradores.filter((n) => sinalDe(n.id) && Math.hypot(n.x - p.x, n.z - p.z) < 75).sort((a, b) => ORDEM.indexOf(sinalDe(a.id)!) - ORDEM.indexOf(sinalDe(b.id)!)) }));
   const cidade = cidades.find((q) => q.p.id === sel);
   const saidas = SAIDAS[m].map(([x, z, to]) => ({ to, x: Math.max(vista[0] + L * 0.16, Math.min(vista[0] + L * 0.84, x)), z, seta: Math.abs(x) > Math.abs(z) ? (x > 0 ? "→" : "←") : z > 0 ? "↓" : "↑" }));
-  const nomes = [...entradas.map((e) => ({ t: e[1], c: "mas", p: pct(e[2][0], e[2][1] - c), d: 1.7 })), ...(cheio || !ve.caca ? [] : spots.map((z) => ({ t: z.spot!.name, c: "", p: pct(z.x, z.z - c), d: 2.1 }))), ...areas.filter((a) => !saidas.some((q) => Math.hypot(q.x - a.x, q.z - a.z + c) < L * 0.07)).map((a) => ({ t: a.name, c: "", p: pct(a.x, a.z - c), d: 0 }))];
+  const nomes = [...entradas.map((e) => ({ t: e[1], c: "mas", p: pct(e[2][0], e[2][1] - c), d: 1.7 })), ...(cheio || !ve.caca ? [] : spots.filter((z) => !z.ferozes).map((z) => ({ t: z.spot!.name, c: "", p: pct(z.x, z.z - c), d: 2.1 }))), ...areas.filter((a) => !saidas.some((q) => Math.hypot(q.x - a.x, q.z - a.z + c) < L * 0.07)).map((a) => ({ t: a.name, c: "", p: pct(a.x, a.z - c), d: 0 }))];
   const lugar = arruma(
     [...(ve.caca ? spots : []).map((z): Caixa => [...pct(z.x, z.z - c), meu(z) || !cheio ? 3.1 : 1, meu(z) || !cheio ? 1.6 : 1]), ...entradas.map((e): Caixa => [...pct(e[2][0], e[2][1] - c), 1.4, 1.4]), ...coletas.map(({ r, p }): Caixa => [...pct(r.x + p, r.z - c + p * 0.8), cheio ? 1.2 : 1.7, cheio ? 1.2 : 1.7]), ...saidas.map((q): Caixa => [...pct(q.x, q.z), (regiaoDe(q.to).nome.length + 2) * 0.6, 2])],
     nomes.map((n) => ({ t: n.t, x: n.p[0], y: n.p[1], d: n.d })),
@@ -226,7 +227,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
           {ve.caca && spots.map((z) => {
             const s = z.spot!, grande = meu(z) || !cheio || sel === s.id;
             return (
-              <button key={s.id} className={`spot${grande ? "" : " longe"}${sel === s.id ? " on" : ""}`} style={{ ...pos(z.x, z.z - c), "--c": threat(z.levels[1], hud.level) } as React.CSSProperties} aria-label={`${s.name}, níveis ${z.levels.join(" a ")}. ${toque() ? "Ver" : "Ir até lá"}`} onClick={() => (toque() ? setSel(sel === s.id ? null : s.id) : anda(z.x, z.z))} {...(toque() ? {} : tipFor(() => ficha(z)))}>
+              <button key={s.id} className={`spot${z.ferozes ? " feroz" : ""}${grande ? "" : " longe"}${sel === s.id ? " on" : ""}`} style={{ ...pos(z.x, z.z - c), "--c": threat(z.levels[1], hud.level) } as React.CSSProperties} aria-label={`${s.name}${z.ferozes ? ", ferozes" : ""}, níveis ${z.levels.join(" a ")}. ${toque() ? "Ver" : "Ir até lá"}`} onClick={() => (toque() ? setSel(sel === s.id ? null : s.id) : anda(z.x, z.z))} {...(toque() ? {} : tipFor(() => ficha(z)))}>
                 {grande ? <b>{z.levels[0]}–{z.levels[1]}</b> : <i />}
               </button>
             );

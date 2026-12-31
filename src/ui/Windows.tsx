@@ -1,4 +1,4 @@
-import { teclaDe } from "./atalhos";
+import { teclaDe, trocaTeclas } from "./atalhos";
 import { linkaItem } from "./citar";
 import { lendaDe, refinable, socketed } from "@/sim/craft";
 import { MARTELO, cuidado, desmonta } from "@/sim/desmanche";
@@ -308,6 +308,7 @@ export function Options({ game, hud, near, setNear, help, exit, close }: P & { n
       <Check on={hud.manso} onChange={() => game.alternaManso()}>Só marcar o alvo, sem golpe automático <small>botão direito no inimigo</small></Check>
       <Check on={near} onChange={() => setNear(!near)}>Lista de monstros por perto</Check>
       <hr />
+      {!game.toque && <Btn onClick={() => (close(), trocaTeclas(-1))}>Trocar as teclas da barra</Btn>}
       <Btn onClick={help}>Como jogar</Btn>
       <Btn onClick={exit}>Salvar e sair</Btn>
       <Btn main onClick={close}>Voltar ao jogo</Btn>

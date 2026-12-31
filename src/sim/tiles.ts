@@ -30,7 +30,7 @@ import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
 import type { Rng } from "./rng";
-import { LIDER_A_CADA, RENDA, alcance, desgarrados, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
+import { feroz, LIDER_A_CADA, RENDA, alcance, desgarrados, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
 import type { ItemInstance, Stats } from "./types";
 
 // =============================================================================
@@ -89,7 +89,6 @@ export interface Mob extends Walker {
   sim: MonsterSim;
   volta?: boolean; // foi levado longe demais: desistiu e está voltando pra casa
   ferida?: { ate: number; hp: number }; // com que vida ficou quando derrubou alguém, e até quando ela vale: fugir depois disso não faz ele esquecer
-  briga?: number; // a última vez que alguém bateu nele nesta briga (hora do mundo)
   lembra?: number; // matou quem lutava com ele: até esta hora do mundo fica com a vida que está, sem se curar
   folga?: number; // chefe de masmorra que voltou pra sala: segundos até esquecer a luta e começar a se curar
   born?: number; // recém-nascido: até esta hora ainda não reparou em ninguém
@@ -291,10 +290,9 @@ const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
 const LEASH = 15;
-// Sozinho, passar correndo não junta o campo: bicho comum em quem ninguém bateu desde que se irritou larga depois de `SEGUE` quadrados da casa, e quem já tem `CERCO` em
-// cima não chama mais ninguém só por passar perto. Levou um golpe, segue como sempre seguiu: ninguém volta curado no meio da luta. Em grupo nada disso vale: puxar é papel do tanque
-const SEGUE = 12;
-const CERCO = 5;
+// Bicho bravo segue até 26 quadrados da casa, e ninguém desiste antes disso: juntar bando pode, mas sai caro. Ele corre mais que o passo de sempre (`CORRE`, sempre um
+// pouco menos que uma pessoa a pé), e com `BANDO` em cima de alguém todos batem mais depressa
+const CORRE = 1.2, CORRE_MAX = 4.2, BANDO = 4, AFOITO = 0.72;
 // ódio: quem segura irrita bem mais; cura irrita metade; e o monstro só troca de alvo se o outro passar com folga
 export const DOI_EM_GRUPO = 1.07; // masmorra de grupo: o bicho bate mais, pela Postura Defensiva do tanque e pela Luz Viva do Clérigo (medido em npm run triade)
 export const ODIO_TANQUE = 5, ODIO_CURA = 0.5, ODIO_TROCA = 1.2;
@@ -1851,6 +1849,10 @@ export class TileWorld {
           sim.stats = monsterStats(sim.tpl, sim.level);
           sim.hp = sim.stats.hpMax;
         }
+        if (z.ferozes) {
+          sim.tpl = feroz(sim.tpl);
+          sim.stats = monsterStats(sim.tpl, sim.level), (sim.hp = sim.stats.hpMax);
+        }
         const m = this.enlist(this.mk(sim, x, y, pos, zone, gid));
         if (boss && s) (s.boss = m), (s.due = false), (s.kills = 0), this.events.push({ k: "lider", id: m.id, name: s.lider });
         if (!first) (m.born = this.time + 1.5), this.events.push({ k: "nasce", id: m.id });
@@ -1868,7 +1870,7 @@ export class TileWorld {
     if (!s && !z.mix && !(this.A.comum && z.dentro)) return void this.respawns.push({ zone: m.zone, at: this.time + z.respawn * (killed ? (m.sim.tpl.boss ? 1 : 1.8) * this.rng.range(0.9, 1.5) : 1) });
     if (!s) void 0;
     else if (s.boss === m) (s.boss = null), (s.due ||= !killed);
-    else if (killed && !s.boss && !s.due && ++s.kills >= LIDER_A_CADA) s.due = true;
+    else if (killed && !s.boss && !s.due && s.lider && ++s.kills >= LIDER_A_CADA) s.due = true;
     if (!this.mobs.some((q) => q.zone === m.zone)) this.respawns.push({ zone: m.zone, at: this.time + (this.A.comum && z.dentro ? (m.sim.tpl.boss ? VOLTA_CHEFE : VOLTA_BANDO) : z.respawn) * this.rng.range(0.9, 1.2) });
   }
   private cheia(d?: string) {
@@ -2036,17 +2038,13 @@ export class TileWorld {
     if (t?.calm) return t.calm;
     if (t?.scent && this.ch.d.hp < this.ch.stats.hpMax * 0.6) return 10;
     if (m.sim.tpl.boss || m.sim.tpl.rare) return 6;
-    if (!this.A.isolada && this.atras >= CERCO) return 0;
     if (m.sim.level <= this.ch.d.level - 10) return 0;
-    return m.sim.level < 8 ? 3 : m.sim.level < 14 ? 4 : 5;
+    return m.sim.level < 5 ? 3 : m.sim.level < 10 ? 5 : m.sim.tpl.feroz ? 6 : 7;
   }
-  // só no mapa de todos: na masmorra de grupo o tanque leva o bando aonde quiser, e chefe, raro e fúria têm regra própria
-  private cansou(m: Mob) { return m.briga === undefined && !this.A.isolada && !m.sim.tpl.boss && !m.sim.tpl.rare && m.zone >= 0 && cheb(m.x, m.z, ...m.home) > SEGUE && !this.comGrupo; }
-  private get comGrupo() { return this.aliados.some((a) => a.grupo() && cheb(a.w.x, a.w.z, this.me.x, this.me.z) <= 40); }
   // quantos já estão atrás deste jogador (conta uma vez por instante: quem pergunta é cada bicho parado do mapa)
   private cercoT = -1; private cercoN = 0;
   private get atras() {
-    if (this.cercoT !== this.time) (this.cercoT = this.time), (this.cercoN = this.comGrupo ? 0 : this.mobs.filter((m) => m.angry && m.sim.state !== "dead" && (!this.A.varios || m.dono === this) && cheb(m.x, m.z, this.me.x, this.me.z) <= LEASH).length);
+    if (this.cercoT !== this.time) (this.cercoT = this.time), (this.cercoN = this.mobs.filter((m) => m.angry && m.sim.state !== "dead" && (!this.A.varios || m.dono === this) && cheb(m.x, m.z, this.me.x, this.me.z) <= LEASH).length);
     return this.cercoN;
   }
   // `so`: puxado com jeito, sem o bando dar por falta
@@ -2055,7 +2053,6 @@ export class TileWorld {
     m.volta = false;
     m.lembra = undefined;
     m.angry = true;
-    m.briga = undefined;
     m.repath = 0;
     if (this.A.varios) this.A.vira(m, this), (m.odio ??= new Map()).set(this.eu, m.odio.get(this.eu) ?? 0);
     B.onAnger(this, m);
@@ -2069,7 +2066,7 @@ export class TileWorld {
     if (eles && !hostil(this, eles)) return; // o duelo acabou, ou ele correu pra cidade, com o golpe no ar
     if (eles && !emDuelo(this, eles)) this.briga(eles);
     const cru = power; // antes das contas: é o que ecoa
-    if (o.n && !eles && !m.sim.tpl.boss) power *= reparte(this.ch.d.cls, o.n);
+    if (o.n && !eles && !m.sim.tpl.boss) power *= m.sim.tpl.feroz ? 1 / o.n : reparte(this.ch.d.cls, o.n); // feroz é bicho pra se pegar sozinho: juntar vários não adianta, a área se divide inteira entre eles
     const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
     // luz: arma acesa no golpe automático e a passiva contra mortos-vivos
     const undead = !!m.sim.tpl.undead && this.ch.passive("purificar");
@@ -2113,7 +2110,7 @@ export class TileWorld {
     else if (!eles) m.sim.hp -= r.dmg;
     if (this.A.varios && !eles) (m.deu ??= new Map()).set(this.eu, (m.deu.get(this.eu) ?? 0) + r.dmg);
     if (!eles) this.odeia(m, "", r.dmg * (this.tanque ? ODIO_TANQUE : o.odio ?? 1) * this.mec.odio);
-    (m.hurtT = 0.28), (m.briga = this.time);
+    m.hurtT = 0.28;
     // O Último Turno: o quinto golpe automático bate de novo
     if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
     if (m.lureT > 0) (m.lureT = 0), (m.repath = 0); // doeu: lembrou de você
@@ -2928,7 +2925,7 @@ export class TileWorld {
 
     if (!m.angry) {
       if (!me.dead && !m.volta && this.time > (m.born ?? 0) && dist <= this.notice(m) && this.sees(m.x, m.z, me.x, me.z)) this.anger(m);
-    } else if (me.dead || this.cansou(m) || (this.mecBoss?.m !== m /* em fúria ele não larga a briga */ && !(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26 || (s.tpl.boss && this.zones[m.zone]?.mix && cheb(me.x, me.z, ...m.home) > 21)))) { // chefe de masmorra não sai da sala dele
+    } else if (me.dead || (this.mecBoss?.m !== m /* em fúria ele não larga a briga */ && !(T?.scent && dist < 24) && ((dist > LEASH && cheb(m.x, m.z, ...m.home) > 6) || cheb(m.x, m.z, ...m.home) > 26 || (s.tpl.boss && this.zones[m.zone]?.mix && cheb(me.x, me.z, ...m.home) > 21)))) { // chefe de masmorra não sai da sala dele
       m.angry = false;
       m.volta = cheb(m.x, m.z, ...m.home) > 5;
       if (m.volta && this.target === m) this.target = null; // desistiu: o jogador também larga
@@ -3005,7 +3002,7 @@ export class TileWorld {
         this.face(m, me.x, me.z);
         if (m.cd <= 0 && me.t >= 0.4) {
           if (s.tpl.phases) B.bate(this, m);
-          else m.cd = this.rng.range(...s.tpl.attackCd);
+          else m.cd = this.rng.range(...s.tpl.attackCd) * (!this.A.isolada && (m.dono ?? this).atras >= BANDO ? AFOITO : 1);
           this.setState(m, "windup");
         } else if (s.tpl.phases && B.rodeia(this, m)) return void this.setState(m, "chase");
         else this.setState(m, m.hurtT > 0 && !s.tpl.phases ? "hit" : "recover");
@@ -3018,7 +3015,7 @@ export class TileWorld {
         m.repath = 0.4;
       }
       const n = m.path.shift();
-      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, s.tpl.speed * 0.95 * pace)) return void this.setState(m, "chase");
+      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, (s.tpl.boss || this.A.isolada ? s.tpl.speed * 0.95 : Math.min(Math.max(s.tpl.speed, CORRE_MAX), s.tpl.speed * CORRE)) * pace)) return void this.setState(m, "chase");
       m.t = 1;
       m.path = [];
       this.setState(m, "recover");

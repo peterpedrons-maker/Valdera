@@ -10,6 +10,7 @@ import * as H from "./floresta";
 import * as F from "./brejo";
 import * as E from "./estrada";
 import * as M from "./morro";
+import { ISOLADOS } from "./isolados";
 import type { Mapa } from "./passagens";
 import type { SpawnZone } from "./spots";
 
@@ -32,6 +33,8 @@ export const VILAS: Partial<Record<Mapa, { la: (x: number, z: number) => boolean
 };
 export const ANDAR: Record<Mapa, number> = { vale: -1, estrada: -2, morro: -3, baixada: -4, breu: -5, brejo: -6, altamonte: -7, ferrovale: -8, floresta: -9, salinas: -10, passo: -11, garganta: -12 }; // "andar" de cada mapa, pras passagens
 export const VOLTA: Record<Mapa, [number, number]> = { vale: TEMPLE, estrada: E.POSTO_VOLTA, morro: M.POUSO_VOLTA, baixada: B.PORTEIRA_VOLTA, breu: D.POUSO_D_VOLTA, brejo: F.PORTO_VOLTA, altamonte: A.PENHORA_VOLTA, ferrovale: G.BOCAFERRO_VOLTA, floresta: H.MARCO_VOLTA, salinas: S.MARE_VOLTA, passo: P0.TRINTA_VOLTA, garganta: K0.SOMBRA_VOLTA }; // onde se acorda
-export const ZONAS: Record<Mapa, SpawnZone[]> = { vale: SPAWN_ZONES, estrada: E.ESTRADA_ZONES, morro: M.MORRO_ZONES, baixada: B.BAIXADA_ZONES, breu: D.BREU_ZONES, brejo: F.BREJO_ZONES, altamonte: A.ALTAMONTE_ZONES, ferrovale: G.FERROVALE_ZONES, floresta: H.FLORESTA_ZONES, salinas: S.SALINAS_ZONES, passo: P0.PASSO_ZONES, garganta: K0.GARGANTA_ZONES };
+const SPOTS: Record<Mapa, SpawnZone[]> = { vale: SPAWN_ZONES, estrada: E.ESTRADA_ZONES, morro: M.MORRO_ZONES, baixada: B.BAIXADA_ZONES, breu: D.BREU_ZONES, brejo: F.BREJO_ZONES, altamonte: A.ALTAMONTE_ZONES, ferrovale: G.FERROVALE_ZONES, floresta: H.FLORESTA_ZONES, salinas: S.SALINAS_ZONES, passo: P0.PASSO_ZONES, garganta: K0.GARGANTA_ZONES };
+// tudo que nasce em cada mapa: os spots, e os territórios de ferozes
+export const ZONAS = Object.fromEntries((Object.keys(SPOTS) as Mapa[]).map((m) => [m, [...SPOTS[m], ...ISOLADOS[m]]])) as Record<Mapa, SpawnZone[]>;
 // onde acorda quem caiu em (x, z) deste mapa: na cidade, ou no vilarejo do outro lado
 export const acorda = (m: Mapa, x: number, z: number): [number, number] => { const v = VILAS[m]; return v?.la(x, z) ? v.em : VOLTA[m]; };
