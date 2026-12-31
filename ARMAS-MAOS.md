@@ -31,3 +31,4 @@ Dono, 31/12/2026: "pode ser apenas coisa de stats mesmo, nos itens". Nada de efe
 - Uma mão: ataque menor, golpe rápido. A Maça é a de uma mão mais pesada e lenta.
 - Mão esquerda, um papel por peça: Escudo, defesa e bloqueio. Broquel, defesa. Machadinha, ataque. Adaga de Aparar, esquiva. Aljava, precisão. Orbe, mana. Livro, cura. Pandeiro, força dos reforços.
 - Exemplo no nível 20: Montante 110 a cada 1,7 s; Espada Longa 80 a cada 1,35 s; Broquel com defesa. Habilidade usa o ataque da arma, então a de duas mãos bate mais forte nelas.
+- Desde o nível 1 (dono, 31/12/2026: "precisa ser desde o nível mais baixo"): toda arma e todo acessório da lista existem na primeira faixa (nível 1) e em todas as outras, na primeira loja de Tresvias, no saque dos primeiros monstros e na fabricação. O personagem novo segue com a arma inicial de hoje e pode trocar já na primeira loja.
