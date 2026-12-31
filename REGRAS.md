@@ -1246,7 +1246,17 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 
 Até 4 níveis acima de você, nada muda. Dali em diante, a cada nível você tira 10% a menos dele e apanha 12% a mais (`acima`, em `progression.ts`): com 10 níveis de diferença, tira 40% e apanha 1,7 vez. Vale no mundo todo, menos na masmorra de grupo. A ficha do lugar no mapa avisa.
 
-**Arrancada:** recuar batendo de longe não é passe livre. Bicho comum que apanha 5 segundos sem alcançar ninguém (2,5 se for muito acima do seu nível) dispara por até 3 segundos, mais depressa que uma pessoa a pé, e chega mordendo (`ARRANCA`, em `tiles.ts`). Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo. Antes disso o robô matava bando 10 níveis acima sem levar um arranhão; `npm run bandos` cobra.
+**Bicho comum luta assim** (`ARRANCA` e `JUNTOS`, em `tiles.ts`; tudo cobrado por `npm run bandos`):
+
+- **Vem o bando inteiro:** do nível 8 em diante, mexer com um chama todos os que nasceram com ele. Antes disso, só alcateia.
+- **Não trava atrás de você:** acabou o caminho, procura outro na hora. Persegue a 3,5 quadrados por segundo (os pesados, 2,9), e a pessoa a pé anda 4,5.
+- **Morde no embalo:** quem dá um passo ou dois enquanto ele arma a mordida leva do mesmo jeito. Desviar andando é pros golpes marcados no chão.
+- **Arranca:** 3,5 segundos atrás de alguém sem alcançar (2,5 se for muito acima do seu nível), dispara mais depressa que uma pessoa e chega mordendo. Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo.
+- **Três ou mais em cima** batem mais depressa.
+
+Medido: rodando no meio de seis bichos, a pessoa levava 0,1 barra de vida por minuto; agora leva perto de 3 (parada, de 6 a 10). Recuar e atirar continua bom no próprio nível, e contra bando 10 níveis acima não funciona mais.
+
+**Bicho gordo paga o que custa:** a XP segue o tempo que ele leva pra cair, pela vida e pela defesa (`xpJusta`, em `monsters.ts`). O urso levava 2,4 vezes o tempo de um comum e pagava 1,65.
 
 **Missão tem nível mínimo:** três abaixo do dela; na de masmorra, três abaixo do primeiro chefe (`nvMin`, em `people.ts`). Antes disso o morador diz em que nível voltar. Quem já estava com ela na mão segue e entrega.
 

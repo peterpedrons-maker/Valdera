@@ -108,8 +108,8 @@ export interface Mob extends Walker {
   busy: number; // preparando um golpe marcado no chão: não anda nem morde
   rush: boolean; // no meio da arrancada ou do bote
   away: number; // se afastando depois de morder
-  apanhou?: number; // hora do mundo do último dano que levou
-  longe?: number; // segundos apanhando de longe sem alcançar ninguém
+  longe?: number; // segundos atrás de alguém sem alcançar
+  achou?: boolean; // o último caminho procurado existia: se acabou, procura outro na hora
   arranca?: number; // segundos de arrancada que ainda tem
   bote?: boolean; // a mordida que fecha a arrancada: sai depressa e ainda pega quem deu dois passos
   called: boolean; // chefe já chamou ajuda
@@ -297,10 +297,11 @@ const SLOW = 0.6;
 const LEASH = 15;
 // Bicho bravo segue até 26 quadrados da casa, e ninguém desiste antes disso: juntar bando pode, mas sai caro. Ele corre mais que o passo de sempre (`CORRE`, sempre um
 // pouco menos que uma pessoa a pé), e com `BANDO` em cima de alguém todos batem mais depressa
-const CORRE = 1.2, CORRE_MAX = 4.2, BANDO = 4, AFOITO = 0.72;
-// ARRANCADA: apanhou de longe esse tanto de segundos sem alcançar ninguém? Dispara, mais depressa que uma pessoa a pé, até morder (ou perder o fôlego).
+const CORRE = 1.2, CORRE_MAX = 4.2, BANDO = 3, AFOITO = 0.72;
+export const JUNTOS = 8; // deste nível em diante, todo bicho chama o próprio bando
+// ARRANCADA: ficou esse tanto de segundos atrás de alguém sem alcançar? Dispara, mais depressa que uma pessoa a pé, até morder (ou perder o fôlego).
 // Sem isso, quem bate de longe e recua matava bicho de qualquer nível sem levar um arranhão. Lentidão, raiz e atordoamento continuam segurando.
-export const ARRANCA = { espera: 5, acima: 2.5, vel: 6.4, dura: 3, bote: 0.25 };
+export const ARRANCA = { espera: 3.5, acima: 2.5, vel: 6.4, dura: 3, bote: 0.25, passo: 3.5, pesado: 2.9 };
 // ódio: quem segura irrita bem mais; cura irrita metade; e o monstro só troca de alvo se o outro passar com folga
 export const DOI_EM_GRUPO = 1.07; // masmorra de grupo: o bicho bate mais, pela Postura Defensiva do tanque e pela Luz Viva do Clérigo (medido em npm run triade)
 export const ODIO_TANQUE = 5, ODIO_CURA = 0.5, ODIO_TROCA = 1.2;
@@ -898,7 +899,6 @@ export class TileWorld {
     else m.sim.hp -= r.dmg;
     this.odeia(m, quem, r.dmg * odio);
     m.hurtT = 0.28;
-    m.apanhou = this.time;
     if (m.sim.hp <= 0 && !B.onFall(this, m, false)) this.bury(m);
     return r.dmg;
   }
@@ -2066,8 +2066,8 @@ export class TileWorld {
     m.repath = 0;
     if (this.A.varios) this.A.vira(m, this), (m.odio ??= new Map()).set(this.eu, m.odio.get(this.eu) ?? 0);
     B.onAnger(this, m);
-    // alcateia: o bando dele vem junto (só o bando: senão um chama o outro e vem a campina inteira)
-    if (!so && (m.sim.tpl.behavior === "pack" || this.zones[m.zone]?.mix)) for (const q of this.mobs) if (q.group === m.group && !q.angry && cheb(q.x, q.z, m.x, m.z) <= 7) this.anger(q);
+    // mexeu com um, vem o bando dele inteiro (só o bando: senão um chama o outro e vem a campina toda). Nos primeiros níveis, só alcateia
+    if (!so && (m.sim.tpl.behavior === "pack" || this.zones[m.zone]?.mix || (!this.A.isolada && m.sim.level >= JUNTOS))) for (const q of this.mobs) if (q.group === m.group && !q.angry && cheb(q.x, q.z, m.x, m.z) <= 7) this.anger(q);
   }
 
   private hitMob(m: Mob, power: number, o: HitOpts = {}) {
@@ -2122,7 +2122,6 @@ export class TileWorld {
     if (this.A.varios && !eles) (m.deu ??= new Map()).set(this.eu, (m.deu.get(this.eu) ?? 0) + r.dmg);
     if (!eles) this.odeia(m, "", r.dmg * (this.tanque ? ODIO_TANQUE : o.odio ?? 1) * this.mec.odio);
     m.hurtT = 0.28;
-    m.apanhou = this.time;
     // O Último Turno: o quinto golpe automático bate de novo
     if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
     if (m.lureT > 0) (m.lureT = 0), (m.repath = 0); // doeu: lembrou de você
@@ -2888,7 +2887,7 @@ export class TileWorld {
     m.cd -= dt * pace;
     m.slowT -= dt;
     if ((m.arranca ?? 0) > 0) m.arranca! -= dt;
-    else if (m.angry && !s.tpl.boss && !s.tpl.phases && !this.A.isolada && this.time - (m.apanhou ?? -9) < 4 && (m.longe = (m.longe ?? 0) + dt) >= (acima((m.dono ?? this).ch.d.level, s.level).tira < 1 ? ARRANCA.acima : ARRANCA.espera)) (m.longe = 0), (m.arranca = ARRANCA.dura), (m.repath = 0), (m.away = 0);
+    else if (m.angry && !s.tpl.boss && !s.tpl.phases && !this.A.isolada && !me.dead && (m.longe = (m.longe ?? 0) + dt) >= (acima((m.dono ?? this).ch.d.level, s.level).tira < 1 ? ARRANCA.acima : ARRANCA.espera)) (m.longe = 0), (m.arranca = ARRANCA.dura), (m.repath = 0), (m.away = 0);
     if (m.brecha && (m.brechaT! -= dt) <= 0) m.brecha = 0;
     if (m.elem && (m.elemT! -= dt) <= 0) m.elem = undefined;
     if (m.reageT) m.reageT = Math.max(0, m.reageT - dt);
@@ -3012,6 +3011,7 @@ export class TileWorld {
       const dx = Math.sign(m.x - me.x), dz = Math.sign(m.z - me.z), side = m.id % 2 ? 1 : -1;
       const foge = s.tpl.speed * (s.tpl.retreat ? 0.8 : 1);
       if (dist < 3 && (this.step(m, dx, dz, foge) || this.step(m, dz * side || dx, -dx * side || dz, foge) || this.step(m, dx || side, 0, foge))) return void this.setState(m, "chase");
+      if (s.tpl.retreat && dist === 3) return void ((m.t = 1), this.setState(m, "recover")); // já abriu distância: respira, e não fica num vaivém
     }
     if (m.angry) {
       const R = B.reach(m);
@@ -3019,7 +3019,7 @@ export class TileWorld {
         this.face(m, me.x, me.z);
         if ((m.arranca ?? 0) > 0) (m.bote = true), (m.cd = 0), (s.prep = Math.min(s.tpl.windup, ARRANCA.bote)); // chegou correndo: morde na hora, no embalo
         m.longe = m.arranca = 0;
-        if (m.cd <= 0 && (me.t >= 0.4 || m.bote)) {
+        if (m.cd <= 0 && (me.t >= 0.4 || !s.tpl.phases)) {
           if (s.tpl.phases) B.bate(this, m);
           else m.cd = this.rng.range(...s.tpl.attackCd) * (!this.A.isolada && (m.dono ?? this).atras >= BANDO ? AFOITO : 1);
           this.setState(m, "windup");
@@ -3029,12 +3029,13 @@ export class TileWorld {
         return;
       }
       if (m.rootT > 0 || B.held(this, m)) return void this.setState(m, "recover"); // preso: só bate em quem encostar
-      if ((m.repath -= dt) <= 0 || ((m.arranca ?? 0) > 0 && !m.path.length)) {
+      if ((m.repath -= dt) <= 0 || (m.achou && !m.path.length)) {
         m.path = this.path(m.x, m.z, me.x, me.z, 1, 260);
+        m.achou = m.path.length > 0;
         m.repath = 0.4;
       }
       const n = m.path.shift();
-      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, (s.tpl.boss || this.A.isolada ? s.tpl.speed * 0.95 : (m.arranca ?? 0) > 0 ? ARRANCA.vel : Math.min(Math.max(s.tpl.speed, CORRE_MAX), s.tpl.speed * CORRE)) * pace)) return void this.setState(m, "chase");
+      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, (s.tpl.boss || this.A.isolada ? s.tpl.speed * 0.95 : (m.arranca ?? 0) > 0 ? ARRANCA.vel : Math.max(s.tpl.speed < 2.2 ? ARRANCA.pesado : ARRANCA.passo, Math.min(Math.max(s.tpl.speed, CORRE_MAX), s.tpl.speed * CORRE))) * pace)) return void this.setState(m, "chase");
       m.t = 1;
       m.path = [];
       this.setState(m, "recover");

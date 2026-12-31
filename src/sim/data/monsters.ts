@@ -221,6 +221,8 @@ const DUROS = new Set(["honorio", "brites", "olegario", "leocadia", "tomas", "es
 export const chefeDuro = (t: { id: string; desafio?: boolean }) => !!t.desafio || DUROS.has(t.id);
 export const vidaDeChefe = (L: number, duro = true) => (duro ? 1.3 + 0.3 * Math.max(0, Math.min(1, (L - 10) / 30)) : 0.7);
 export const vidaDeComum = (L: number) => 1 + 0.2 * Math.min(1, (L - 1) / 9);
+// bicho gordo paga o que custa: o tempo pra derrubar segue a vida e a defesa (medido nas 91 espécies), e a XP nunca fica abaixo disso. O urso levava 2,4 vezes o tempo e pagava 1,65
+export const xpJusta = (t: MonsterTpl) => (t.boss || t.rare || t.phases || t.feroz ? t.xp : Math.max(t.xp, 1.2 * t.hp ** 0.72 * t.def ** 0.52));
 export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
   return {
     hpMax: Math.round((120 + L * 112) * t.hp * (t.boss ? vidaDeChefe(L, chefeDuro(t)) : vidaDeComum(L))),
@@ -228,6 +230,6 @@ export function monsterStats(t: MonsterTpl, L: number): MonsterStats {
     def: Math.round((4 + L * 3) * t.def),
     acc: Math.round((18 + L) * t.acc),
     eva: Math.round((70 + L * 3.4) * (1 + 0.4 * (t.eva - 1))),
-    xp: Math.round((8 + L * 9 + L * L * 0.8) * t.xp * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível
+    xp: Math.round((8 + L * 9 + L * L * 0.8) * xpJusta(t) * (t.boss || t.rare ? alivio(L) : 1)), // chefe e raro acompanham o alívio da curva: valem sempre a mesma parte do nível
   };
 }

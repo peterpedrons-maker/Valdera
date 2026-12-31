@@ -447,7 +447,8 @@ const arcane = (m: Mob, q?: Move) => !!q?.pool || MAGIA.has(q?.fx?.dot?.[0] ?? "
 export function strike(W: TileWorld, m: Mob) {
   const t = traits(m), R = reach(m), me = W.presa(m);
   let d = cheb(m.x, m.z, me.x, me.z);
-  if (m.bote && d > R && d <= R + 2 && m.rootT <= 0 && !t.still && W.sees(m.x, m.z, me.x, me.z)) {
+  // bicho comum morde no embalo: quem deu um passo ou dois enquanto ele armava a mordida leva do mesmo jeito (o que se desvia andando é o golpe marcado no chão)
+  if (R === 1 && !m.sim.tpl.phases && d > R && d <= R + 2 && m.rootT <= 0 && !t.still && W.sees(m.x, m.z, me.x, me.z)) {
     const to = DIRS.map(([a, b]): T => [me.x + a, me.z + b]).filter(([x, z]) => W.free(x, z) && W.sees(m.x, m.z, x, z)).sort((a, b) => Math.hypot(a[0] - m.x, a[1] - m.z) - Math.hypot(b[0] - m.x, b[1] - m.z))[0];
     if (to) W.slide(m, ...to, 0.18), (d = 1);
   }
