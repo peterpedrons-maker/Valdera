@@ -97,3 +97,9 @@ Maracas não são do tempo do jogo; podem virar aparência ou lendária de brinc
 ### Bardo de perto: maracas (dono, 31/12/2026; ainda SÓ IDEIA)
 O dono escolheu a ideia do Kurt: uma em cada mão, "independente de combinar ou não", mas com nome melhor que maracas. Par num item só, ataque físico. Substitui Pratos e Espada e Adaga.
 Nome sugerido: **Chocalhos** (Chocalhos de Bronze, Chocalhos do Corvo). Outros: Guizos, Maracás, Sistros. Enfeite por faixa: cabaça, bronze, ferro cravejado, aço. Efeito: chance de atordoar.
+
+### Daikatana sai do Guerreiro e fica guardada pro Samurai (dono, 31/12/2026; troca ainda SÓ IDEIA)
+Dono: guardar a Daikatana pra futura classe Samurai e achar outra arma de duas mãos pro Guerreiro. Não apagar nada dela: modelos, bainha, poses (KATANA), ícones, sons e treino ficam.
+Sugestão: **Alabarda** no Guerreiro (alcança dois quadrados; mesma velocidade e mesmos requisitos da Daikatana, FOR e DES). Outras: Lança, Espada Bastarda, Mangual.
+Se a Alabarda for do Guerreiro, a segunda de duas mãos do Paladino vira o **Mangual** (corrente e bola de ferro).
+Quem já tem Daikatana recebe a arma nova no lugar, com a mesma raridade, reforço, bônus, encaixes e treino. Ninguém perde nada.
