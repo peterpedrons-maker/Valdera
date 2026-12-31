@@ -86,7 +86,7 @@ export function MapaJogo({ game, hud }: P) {
   const r0 = regiaoDe(aqui), eu: [number, number] = andar ? [r0.x, r0.z] : [r0.x + hud.x / (r0.e ?? 1), r0.z + (hud.z - cz(aqui)) / (r0.e ?? 1)];
   const terra: TerraId | null = v.k === "terra" ? v.id : v.k === "regiao" ? regiaoDe(v.m).terra : v.k === "andar" ? r0.terra : null;
   const volta = () => (v.k === "andar" ? vai({ k: "regiao", m: aqui }) : v.k === "regiao" ? vai({ k: "terra", id: terra! }) : v.k === "terra" ? vai({ k: "mundo" }) : undefined);
-  const abre = (r: RegiaoM) => (viu(r.mapa) ? vai({ k: "regiao", m: r.mapa! }) : setAviso(r.mapa ? `Você ainda não esteve em ${r.nome}.` : `${r.nome}: o caminho até lá ainda está fechado. ${TERRAS_M[r.terra].chega}`));
+  const abre = (r: RegiaoM) => (viu(r.mapa) ? vai({ k: "regiao", m: r.mapa! }) : setAviso(r.mapa ? `Você ainda não esteve em ${r.nome}.` : `${r.nome}: ainda não abriu.${REGIOES_M.some((q) => q.terra === r.terra && q.mapa) ? "" : ` Quando abrir: ${TERRAS_M[r.terra].chega[0].toLowerCase()}${TERRAS_M[r.terra].chega.slice(1)}`}`));
   const mr = v.k === "regiao" ? regiaoDe(v.m) : null, prontas = hud.quests.filter((q) => q.ready && q.gmapa);
   return (
     <div onContextMenu={(e) => (e.preventDefault(), volta())}>
@@ -106,13 +106,13 @@ export function MapaJogo({ game, hud }: P) {
               <svg viewBox={vb}>
                 {v.k === "mundo"
                   ? (Object.keys(TERRAS_M) as TerraId[]).map((id) => (
-                      <g key={id} className="reg" role="button" tabIndex={0} aria-label={`Abrir ${TERRAS_M[id].nome}`} onClick={() => vai({ k: "terra", id })} onKeyDown={(e) => e.key === "Enter" && vai({ k: "terra", id })} {...tipFor(() => <><h5>{TERRAS_M[id].nome}</h5><p>Níveis {TERRAS_M[id].niveis.join(" a ")}</p><p>{TERRAS_M[id].chega}</p></>)}>
+                      <g key={id} className="reg" role="button" tabIndex={0} aria-label={`Abrir ${TERRAS_M[id].nome}`} onClick={() => vai({ k: "terra", id })} onKeyDown={(e) => e.key === "Enter" && vai({ k: "terra", id })} {...tipFor(() => <><h5>{TERRAS_M[id].nome}</h5><p>Níveis {TERRAS_M[id].niveis.join(" a ")}</p>{REGIOES_M.some((r) => r.terra === id && r.mapa) ? <p>{TERRAS_M[id].chega}</p> : <p className="dim">Ainda não abriu. Quando abrir: {TERRAS_M[id].chega[0].toLowerCase() + TERRAS_M[id].chega.slice(1)}</p>}</>)}>
                         {REGIOES_M.filter((r) => r.terra === id).map((r) => <path key={r.id} d={traco(r)} />)}
                       </g>
                     ))
                   : REGIOES_M.filter((r) => r.terra === v.id).map((r) => (
                       <path key={r.id} className={`reg ${viu(r.mapa) ? "" : "veu"} ${r.mapa === aqui ? "sua" : ""}`} d={traco(r)} role="button" tabIndex={0} aria-label={`Abrir ${r.nome}`} onClick={() => abre(r)} onKeyDown={(e) => e.key === "Enter" && abre(r)}
-                        {...tipFor(() => <><h5>{r.nome}</h5><p>{r.niveis.startsWith("guerra") ? "Terra de guerra entre as nações" : `Níveis ${r.niveis.replace("–", " a ")}`}</p>{viu(r.mapa) ? <><p>{zonas(r.mapa!).filter((z) => z.spot).length} lugares de caça</p>{ENTRADAS.filter((e) => e[0] === r.mapa).map((e) => <p key={e[1]} className="good">{e[1]}</p>)}</> : <p className="dim">{r.mapa ? "Você ainda não esteve aqui" : "O caminho ainda está fechado"}</p>}</>)} />
+                        {...tipFor(() => <><h5>{r.nome}</h5><p>{r.niveis.startsWith("guerra") ? "Terra de guerra entre as nações" : `Níveis ${r.niveis.replace("–", " a ")}`}</p>{viu(r.mapa) ? <><p>{zonas(r.mapa!).filter((z) => z.spot).length} lugares de caça</p>{ENTRADAS.filter((e) => e[0] === r.mapa).map((e) => <p key={e[1]} className="good">{e[1]}</p>)}</> : <p className="dim">{r.mapa ? "Você ainda não esteve aqui" : "Ainda não abriu"}</p>}</>)} />
                     ))}
               </svg>
               {v.k === "mundo"
