@@ -48,20 +48,22 @@ export function caca(cls: ClassId, lv: number, n: number, via = 0, semente = 5, 
   return { seg, porMin: (Math.max(caiu, n - A.mobs.filter(vivo).length) / seg) * 60, vidas: dor / ch.stats.hpMax, limpou: !A.mobs.some(vivo), uso };
 }
 // JUNTAR: dá duas voltas correndo por todos os ninhos de um spot, a pé, sem bater em ninguém, e leva pra fora. Quantos chegaram atrás?
-export function junta(z: SpawnZone, longe = 0, conta?: (l: { casa: number; briga: number }[]) => void): { tem: number; auge: number; veio: number } {
+export function junta(z: SpawnZone, longe = 0, jeito: "corre" | "bate" | "grupo" = "corre", conta?: (l: { casa: number; briga: number }[]) => void): { tem: number; auge: number; veio: number } {
   const lv = z.levels[1], ch = new Character(fighter("mago", lv, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(3), [z], [z.x + 40, z.z], V(), V, () => false, A);
+  if (jeito === "grupo") W.aliados = [{ id: "amigo", w: W.me, grupo: () => true, leva() {}, vida: () => ({ hp: 1, max: 1, caido: true }), cura: () => 0, recebe() {}, anjo() {}, levanta() {} }] as never;
   W.moveTo(z.x + 40, z.z); for (const m of A.mobs) m.born = 0; const tem = A.mobs.length, me = W.me, n = ninhos(z), volta: [number, number][] = [];
   for (let k = 0, x = me.x, zz = me.z; k < 2; k++) for (const r = [...n]; r.length; ) { const q = r.sort((a, b) => cheb(x, zz, ...a) - cheb(x, zz, ...b)).shift()!; volta.push(q), ([x, zz] = q); }
   const atras = () => A.mobs.filter((m) => vivo(m) && m.angry && cheb(m.x, m.z, me.x, me.z) <= 8); let auge = 0, para = 0;
   if (longe) for (let k = 4; k <= longe + z.radius; k += 4) volta.push([z.x + k, z.z]); // leva aos poucos, esperando
   for (let t = 0, fim = 0; t < 200 && fim < 0.6; t += DT) {
     if (me.t >= 1 && !me.path.length) { if (longe && A.mobs.some((m) => m.angry && vivo(m) && cheb(m.x, m.z, me.x, me.z) > 5 && cheb(m.x, m.z, me.x, me.z) < 12) && (para += DT) < 1.5) { /* espera o bando chegar */ } else { para = 0; const q = volta.shift(); q ? W.moveTo(...q) : (fim += DT); } }
+    if (jeito === "bate") for (const m of A.mobs) if (m.angry) m.briga ??= A.time; // um golpe em cada, e mais nada
     A.passa(DT), (ch.d.hp = ch.stats.hpMax), (me.dead = false), (W.events.length = 0), ch.takeEvents(); auge = Math.max(auge, atras().length);
   }
   conta?.(atras().map((m) => ({ casa: cheb(m.x, m.z, ...m.home), briga: A.time - (m.briga ?? -99) }))); return { tem, auge, veio: atras().length };
 }
 if (process.env.JUNTA) for (const [mapa, l] of Object.entries({ vale: SPAWN_ZONES, estrada: ESTRADA_ZONES, morro: MORRO_ZONES, breu: BREU_ZONES, salinas: SALINAS_ZONES })) {
-  const r = l.filter((z) => z.spot && z.groups > 1).map((z) => junta(z, +(process.env.LONGE ?? 0), process.env.VE && z.spot!.id === process.env.VE ? (q) => console.log(JSON.stringify(q.map((k) => [k.casa, +k.briga.toFixed(1)]))) : undefined)), v = r.map((q) => q.veio).sort((a, b) => a - b);
+  const r = l.filter((z) => z.spot && z.groups > 1).map((z) => junta(z, +(process.env.LONGE ?? 0), (process.env.JEITO ?? "corre") as "corre", process.env.VE && z.spot!.id === process.env.VE ? (q) => console.log(JSON.stringify(q.map((k) => [k.casa, +k.briga.toFixed(1)]))) : undefined)), v = r.map((q) => q.veio).sort((a, b) => a - b);
   console.log(`${mapa.padEnd(8)} ${r.length} spots · inimigos por spot ${(r.reduce((s, q) => s + q.tem, 0) / r.length).toFixed(1)} · juntou em média ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}, o maior ${v.at(-1)} · auge ${(r.reduce((s, q) => s + q.auge, 0) / r.length).toFixed(1)}/${Math.max(...r.map((q) => q.auge))}`);
 }
 if (process.env.MEDE) {
@@ -78,6 +80,10 @@ else if (!process.env.JUNTA) {
   }
   const z = [...ESTRADA_ZONES, ...BREU_ZONES].filter((q) => q.spot && q.groups > 1), perto = z.map((q) => junta(q)), leva = z.map((q) => junta(q, 14)), media = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
   ok("passar correndo não junta o campo", media(perto.map((q) => q.auge)) < 6.5 && Math.max(...perto.map((q) => q.auge)) <= 12, `no auge ${media(perto.map((q) => q.auge)).toFixed(1)} em média, ${Math.max(...perto.map((q) => q.auge))} no pior`);
-  ok("sem bater, ninguém é levado pra longe", media(leva.map((q) => q.veio)) < 1, `${media(leva.map((q) => q.veio)).toFixed(1)} em média`);
+  ok("sem bater, ninguém é levado pra longe", media(leva.map((q) => q.veio)) < 2, `${media(leva.map((q) => q.veio)).toFixed(1)} em média`);
+  // o que o Petry viu (31/12): bicho ferido voltando curado, e grupo que não conseguia mais puxar
+  const bate = z.map((q) => junta(q, 14, "bate")), grupo = z.map((q) => junta(q, 14, "grupo"));
+  ok("quem apanhou não larga nem volta curado", media(bate.map((q) => q.veio)) > 2, `${media(bate.map((q) => q.veio)).toFixed(1)} em média`);
+  ok("em grupo, dá pra puxar e levar o bando", media(grupo.map((q) => q.veio)) > 4 && Math.max(...grupo.map((q) => q.auge)) >= 14, `${media(grupo.map((q) => q.veio)).toFixed(1)} em média, ${Math.max(...grupo.map((q) => q.auge))} no auge`);
   if (ruim) throw new Error(`${ruim} provas falharam`);
 }

@@ -89,7 +89,7 @@ export interface Mob extends Walker {
   sim: MonsterSim;
   volta?: boolean; // foi levado longe demais: desistiu e está voltando pra casa
   ferida?: { ate: number; hp: number }; // com que vida ficou quando derrubou alguém, e até quando ela vale: fugir depois disso não faz ele esquecer
-  briga?: number; // a última vez que alguém bateu nele (hora do mundo)
+  briga?: number; // a última vez que alguém bateu nele nesta briga (hora do mundo)
   lembra?: number; // matou quem lutava com ele: até esta hora do mundo fica com a vida que está, sem se curar
   folga?: number; // chefe de masmorra que voltou pra sala: segundos até esquecer a luta e começar a se curar
   born?: number; // recém-nascido: até esta hora ainda não reparou em ninguém
@@ -291,10 +291,9 @@ const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
 const LEASH = 15;
-// Bicho comum só corre atrás de quem briga com ele: passou de `SEGUE` quadrados da casa sem ninguém bater nele há `SEM_BRIGA` segundos (a mordida dele não conta), ele larga e volta. Quem está
-// lutando segue sendo perseguido como antes. Passar correndo pelo campo não junta mais o campo inteiro
-const SEGUE = 8, SEM_BRIGA = 2.5;
-// e quem já tem `CERCO` em cima não chama mais ninguém só por passar perto: os outros vêm se apanharem
+// Sozinho, passar correndo não junta o campo: bicho comum em quem ninguém bateu desde que se irritou larga depois de `SEGUE` quadrados da casa, e quem já tem `CERCO` em
+// cima não chama mais ninguém só por passar perto. Levou um golpe, segue como sempre seguiu: ninguém volta curado no meio da luta. Em grupo nada disso vale: puxar é papel do tanque
+const SEGUE = 12;
 const CERCO = 5;
 // ódio: quem segura irrita bem mais; cura irrita metade; e o monstro só troca de alvo se o outro passar com folga
 export const DOI_EM_GRUPO = 1.07; // masmorra de grupo: o bicho bate mais, pela Postura Defensiva do tanque e pela Luz Viva do Clérigo (medido em npm run triade)
@@ -2042,11 +2041,12 @@ export class TileWorld {
     return m.sim.level < 8 ? 3 : m.sim.level < 14 ? 4 : 5;
   }
   // só no mapa de todos: na masmorra de grupo o tanque leva o bando aonde quiser, e chefe, raro e fúria têm regra própria
-  private cansou(m: Mob) { return !this.A.isolada && !m.sim.tpl.boss && !m.sim.tpl.rare && m.zone >= 0 && cheb(m.x, m.z, ...m.home) > SEGUE && this.time - (m.briga ?? -99) > SEM_BRIGA; }
+  private cansou(m: Mob) { return m.briga === undefined && !this.A.isolada && !m.sim.tpl.boss && !m.sim.tpl.rare && m.zone >= 0 && cheb(m.x, m.z, ...m.home) > SEGUE && !this.comGrupo; }
+  private get comGrupo() { return this.aliados.some((a) => a.grupo() && cheb(a.w.x, a.w.z, this.me.x, this.me.z) <= 40); }
   // quantos já estão atrás deste jogador (conta uma vez por instante: quem pergunta é cada bicho parado do mapa)
   private cercoT = -1; private cercoN = 0;
   private get atras() {
-    if (this.cercoT !== this.time) (this.cercoT = this.time), (this.cercoN = this.mobs.filter((m) => m.angry && m.sim.state !== "dead" && (!this.A.varios || m.dono === this) && cheb(m.x, m.z, this.me.x, this.me.z) <= LEASH).length);
+    if (this.cercoT !== this.time) (this.cercoT = this.time), (this.cercoN = this.comGrupo ? 0 : this.mobs.filter((m) => m.angry && m.sim.state !== "dead" && (!this.A.varios || m.dono === this) && cheb(m.x, m.z, this.me.x, this.me.z) <= LEASH).length);
     return this.cercoN;
   }
   // `so`: puxado com jeito, sem o bando dar por falta
@@ -2055,6 +2055,7 @@ export class TileWorld {
     m.volta = false;
     m.lembra = undefined;
     m.angry = true;
+    m.briga = undefined;
     m.repath = 0;
     if (this.A.varios) this.A.vira(m, this), (m.odio ??= new Map()).set(this.eu, m.odio.get(this.eu) ?? 0);
     B.onAnger(this, m);

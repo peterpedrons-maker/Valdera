@@ -235,7 +235,8 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 
 - A habilidade chega no **nível 1** dela. Cada ponto sobe 1, até o **19**.
 - **Área do Mago se reparte:** até 3 inimigos, cada um leva o golpe inteiro; com 5, 70%; com 10, 43%; com 20, 26% (`REPARTE`, em `skills.ts`). Chefe e jogador levam sempre inteiro. As outras classes não mudam. Medido em `npm run bandos`: antes, com 10 em cima, o Mago Elemental derrubava de duas a três vezes mais que as outras; agora fica na frente por pouco.
-- **Juntar bando dá trabalho:** com 5 inimigos em cima, os outros só vêm se apanharem (`CERCO`). E bicho comum que passa de 8 quadrados da casa sem apanhar há 2,5 segundos larga e volta (`SEGUE`); quem está apanhando segue até 26. Não vale na masmorra de grupo, onde o tanque leva o bando aonde quiser, nem pra chefe e raro.
+- **Juntar bando dá trabalho pra quem está sozinho:** com 5 inimigos em cima, os outros só vêm se apanharem (`CERCO`), e bicho comum que ninguém bateu larga depois de 12 quadrados da casa (`SEGUE`). Levou um golpe, segue até 26, como sempre: ninguém volta curado no meio da luta. **Em grupo nada disso vale:** puxar é papel do tanque. Nem pra chefe, raro e masmorra de grupo.
+- **Alvo único é do Ladino:** num alvo que não cai, ele tira mais que qualquer outra classe em todos os níveis (de 8 a 30% mais que a segunda). A área dele não mudou, e contra gente a força foi compensada (`PVP.classe`).
 - **Golpe em área não erra de todo:** quem escaparia leva um raspão, 35% do dano, sem crítico e sem prender, atordoar ou empurrar (`RASPAO` em `tiles.ts`). Num alvo só, errar continua sendo errar.
 - **Refazer pontos** (janela de Habilidades) devolve pontos e caminho, de graça, enquanto o jogo está em teste. Treino e atributos ficam.
 - **Cada nível da habilidade também encurta a recarga em 1%** (18% no nível 19). Canção e as sem nível (Retorno, Primeiros Socorros…) não mudam.
@@ -1019,8 +1020,8 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 1 | **Talho Duplo** | Uma lâmina e logo a outra: 2 golpes, cada um com **95% → 173%** de dano. Abre 2 brechas. | 11 | 4 s |
-| 1 | **Arremate** | Golpe final. Entra por todas as brechas de uma vez: **70% → 127%** de dano por brecha aberta no alvo, até 5. | 13 | 5 s |
+| 1 | **Talho Duplo** | Uma lâmina e logo a outra: 2 golpes, cada um com **125% → 227%** de dano. Abre 2 brechas. | 11 | 4 s |
+| 1 | **Arremate** | Golpe final. Entra por todas as brechas de uma vez: **110% → 200%** de dano por brecha aberta no alvo, até 5. | 13 | 5 s |
 | 6 | **Sangue por Sangue** | As duas lâminas cruzam a frente inteira: **135% → 245%** de dano nos 3 quadrados à frente. **25% → 45%** do dano volta em vida, e mais 5% por brecha aberta em quem apanhou. Não gasta as brechas. | 16 | 9 s |
 | 10 | **Adaga Arremessada** | A adaga voa reta, de ponta, e crava, a até **8 quadrados**: **130% → 236%** de dano e 2 brechas. Fora de luta é **isca**: só o alvo vem, o bando dele não percebe, e você espera ele chegar. | 12 | 6 s |
 | 20 | **Areia nos Olhos** | Ninguém disse que era pra ser justo: **90% → 164%** de dano, e o alvo fica atordoado por 1,8 segundo. Atordoado, está desprevenido. | 14 | 14 s |
@@ -1050,7 +1051,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 5 | **Rasgo** | Golpe final. Por brecha: **22% → 40%** de dano na hora e **60% → 109%** de sangramento ao longo de 6 segundos. | 15 | 7 s |
+| 5 | **Rasgo** | Golpe final. Por brecha: **35% → 64%** de dano na hora e **100% → 182%** de sangramento ao longo de 6 segundos. | 15 | 7 s |
 | 20 | **Lâmina Verde** | Por 3 minutos, cada golpe seu envenena: **1,8% → 3,6%** do ataque por segundo, durante 5 segundos. Soma até 5 vezes no mesmo alvo. | 30 | 10 s |
 | 15 | **Frasco Verde** | O frasco quebra, e o que tinha dentro sobe: uma nuvem de 3 × 3 causa **42% → 76%** de dano por segundo, por 5 segundos, e deixa lento quem está nela. | 24 | 12 s |
 | 30 | **Colheita Amarga** | Causa **100% → 182%** de dano, e todo sangramento e veneno que ainda ia doer no alvo dói agora, **25% → 50%** mais forte. | 22 | 14 s |
@@ -1065,7 +1066,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 5 | **Punhalada** | Um golpe só, no lugar certo: **175% → 318%** de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais. | 15 | 6 s |
+| 5 | **Punhalada** | Um golpe só, no lugar certo: **220% → 400%** de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais. | 15 | 6 s |
 | 20 | **Sangue-Frio** | Por 3 minutos, **7% → 14%** a mais de chance de crítico, e cada crítico abre uma brecha a mais. | 30 | 10 s |
 | 15 | **Leque de Facas** | Golpe final. Uma faca pra cada brecha, todas de uma vez, num leque de 3 quadrados à frente: **54% → 98%** de dano por brecha do alvo em todos no caminho. | 26 | 10 s |
 | 30 | **Hora Certa** | Por 7 segundos, todo inimigo conta como desprevenido, e você causa **10% → 22%** a mais de dano. | 18 | 30 s |
