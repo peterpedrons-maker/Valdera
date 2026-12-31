@@ -27,7 +27,7 @@ import { SERRARIA_ENTRADA } from "@/sim/data/serraria";
 import { MOINHO_ENTRADA } from "@/sim/data/moinho";
 import { MONSTERS } from "@/sim/data/monsters";
 import { LUGARES_M } from "@/sim/data/morro";
-import { REGIOES_M, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type RegiaoM, type TerraId } from "@/sim/data/mundo";
+import { REGIOES_M, SAIDAS, TERRAS_M, VISTA_MUNDO, contornoM, meioDe, quadro, regiaoDe, type RegiaoM, type TerraId } from "@/sim/data/mundo";
 import { NIVEL_T, OFICIOS } from "@/sim/data/oficios";
 import type { Mapa } from "@/sim/data/passagens";
 import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
@@ -66,21 +66,6 @@ const ENTRADAS: [Mapa, string, [number, number], string][] = [
   ["breu", "Casulos do Breu", CASULOS_ENTRADA, "Masmorra, níveis 33 a 35, três andares e quatro chefes. Arcos e bestas da Cordoaria, e o conjunto da Caçada"],
   ["brejo", "Moinho Submerso", MOINHO_ENTRADA, "Masmorra de desafio, níveis 34 a 37, três andares e quatro chefes. Cada chefe aparece uma vez por dia, com Cinzel e pergaminho raro"],
 ];
-// passagens: de onde se sai e pra onde se vai (z local)
-const SAIDAS: Record<Mapa, [number, number, Mapa][]> = {
-  vale: [[2, -462, "estrada"]],
-  estrada: [[-3, 372, "vale"], [4, -372, "morro"], [372, 24, "baixada"]],
-  morro: [[-6, 372, "estrada"]],
-  baixada: [[-372, 186, "estrada"], [372, 12, "breu"], [262, -372, "altamonte"]],
-  breu: [[-372, 120, "baixada"], [-3, 372, "brejo"], [112, -372, "floresta"]],
-  brejo: [[-5, -372, "breu"]],
-  altamonte: [[219, 372, "baixada"], [-372, -238, "ferrovale"]],
-  ferrovale: [[214, 372, "altamonte"], [-372, 270, "salinas"]],
-  floresta: [[-40, 372, "breu"], [184, -372, "passo"]],
-  passo: [[60, 372, "floresta"]],
-  garganta: [[30, -372, "salinas"]],
-  salinas: [[372, 200, "ferrovale"], [-26, 372, "garganta"]],
-};
 const CONTORNO = new Map(REGIOES_M.map((r) => [r.id, contornoM(r)])), MEIO = new Map(REGIOES_M.map((r) => [r.id, meioDe(r)]));
 const traco = (r: RegiaoM) => `M${CONTORNO.get(r.id)!.map((q) => q.join(" ")).join("L")}Z`;
 

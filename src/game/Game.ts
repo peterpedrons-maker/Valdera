@@ -57,7 +57,7 @@ import { PEDRAS, pedraDe, temPedra } from "../sim/data/pedras";
 import { PARES, WEAPON_INFO } from "./rig";
 import { acende, tinge } from "./reforco-fx";
 import { REGRA_MAPA, REGRA_TEXTO, type RegraPvp } from "../sim/pvp";
-import { regiaoDe } from "../sim/data/mundo";
+import { PLACAS, SAIDAS, regiaoDe } from "../sim/data/mundo";
 import { Shots } from "./shots";
 import { GRADES, GRADE_NAME, GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
@@ -2149,6 +2149,16 @@ export class Game {
       if (!s || Math.hypot(s.x - p.x, s.z - p.z) > 4) continue;
       const id = "saco-" + c.id, [y, z] = headAt(s.z, 0.7);
       vivos.add(id), this.overlay.tag(id, new THREE.Vector3(s.x, y, z), `De ${c.dono}`, "#cfc4a8", true, "nota-tag");
+    }
+    // passagem entre mapas: o nome do outro lado, escrito em cima. As contas do mapa ficam 10 quadrados antes dela
+    if (!this.cave && !this.casas.dentro && !this.voo.ativo) {
+      const m = this.onde, cz = MEIO[m], poe = (id: string, x: number, lz: number, r: number, t: string, alto: number) => {
+        if (Math.hypot(x - p.x, lz + cz - p.z) > r) return;
+        const [y, z] = headAt(lz + cz, alto);
+        vivos.add(id), this.overlay.tag(id, new THREE.Vector3(x, y, z), t, "#ffe6a8", true, "nota-tag");
+      };
+      for (const [x, z, to] of SAIDAS[m]) { const o = Math.abs(x) >= 372; poe("saida-" + to, o ? x + Math.sign(x) * 14 : x, o ? z : z + Math.sign(z) * 14, 26, `${NOME_MAPA[to]}, níveis ${regiaoDe(to).niveis.replace("–", " a ")}`, 2.6); }
+      for (const q of PLACAS) if (q.m === m) poe("placa-" + q.x, q.x, q.z, 16, q.t, 2.7);
     }
     const pg = this.salas.perto;
     if (pg && Math.hypot(pg.x - p.x, pg.z - p.z) < 13) { const [y, z] = headAt(pg.z, 3.2); vivos.add("portal-grupo"), this.overlay.tag("portal-grupo", new THREE.Vector3(pg.x, y, z), "Portal das masmorras", "#a8ecff", true, "nota-tag"); }

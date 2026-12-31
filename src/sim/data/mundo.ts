@@ -73,3 +73,23 @@ export function meioDe(r: RegiaoM): [number, number] {
 export const regiaoDe = (m: Mapa) => REGIOES_M.find((r) => r.mapa === m)!;
 // quadro do mapa de uma região pronta: canto e lado, em coordenadas locais (igual pro desenho e pra janela)
 export const quadro = (m: Mapa): [number, number, number] => { const h = METADE[m] * 1.09; return [-h, -h, h * 2]; };
+
+// passagens: de onde se sai e pra onde se vai (z local)
+export const SAIDAS: Record<Mapa, [number, number, Mapa][]> = {
+  vale: [[2, -462, "estrada"]],
+  estrada: [[-3, 372, "vale"], [4, -372, "morro"], [372, 24, "baixada"]],
+  morro: [[-6, 372, "estrada"]],
+  baixada: [[-372, 186, "estrada"], [372, 12, "breu"], [262, -372, "altamonte"]],
+  breu: [[-372, 120, "baixada"], [-3, 372, "brejo"], [112, -372, "floresta"]],
+  brejo: [[-5, -372, "breu"]],
+  altamonte: [[219, 372, "baixada"], [-372, -238, "ferrovale"]],
+  ferrovale: [[214, 372, "altamonte"], [-372, 270, "salinas"]],
+  floresta: [[-40, 372, "breu"], [184, -372, "passo"]],
+  passo: [[60, 372, "floresta"]],
+  garganta: [[30, -372, "salinas"]],
+  salinas: [[372, 200, "ferrovale"], [-26, 372, "garganta"]],
+};
+// placas com letreiro, onde a estrada engana (z local)
+export const PLACAS: { m: Mapa; x: number; z: number; t: string }[] = [
+  { m: "breu", x: 6, z: -297, t: "Floresta Funda: pela estrada do leste" },
+];

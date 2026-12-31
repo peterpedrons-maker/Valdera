@@ -182,6 +182,9 @@ function volta(S: Site) {
 function picada(S: Site) {
   const p: Geo[] = [];
   for (const [i, z] of [-318, -330, -342, -354, -366].entries()) p.push(...estaca((i ? 112 : 106) + (i % 2 ? 3.4 : -3.6), z, 1.5, i, (i - 2) * 0.1));
+  // da torre até aqui: a placa na virada da estrada, e uma estaca a cada tantos passos
+  placa(S, 6, -297, [0]);
+  for (const [i, x] of [16, 32, 48, 64, 80, 94].entries()) p.push(...estaca(x, -307.5 - x * 0.05, 1.5, i, (i % 3 - 1) * 0.1));
   p.push(...marco(116.6, -337, 1, { ry: -0.4, olho: 1 })), S.block(116.6, -337 + DZ, 0.5), add(S, p), placa(S, 103, -314, [Math.PI / 2]), sombra(S, 116.6, -337, 0.9);
 }
 function beira(S: Site) {

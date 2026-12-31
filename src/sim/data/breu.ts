@@ -70,7 +70,8 @@ export const VOLTAS: Volta[] = amarra([
   { kind: "path", w: 1.05, p: [R(-194), N.capela, [-96, -212], [-132, -220], [-150, -236]] }, // capela
   { kind: "path", w: 1.05, p: [R(-172), [60, -190], [104, -203], [118, -208], [126, -222], [130, -240]] }, // poça de âmbar
   { kind: "path", w: 1, p: [[196, -214], [222, -250], N.fiacao, [176, -314], [100, -310], [36, -298]] }, // fiação
-  { kind: "lane", w: 1.5, p: [[100, -310], [108, -334], [112, -362], [112, -388], [112, -430]] }, // → Floresta Funda
+  { kind: "lane", w: 1.9, p: [R(-298), [18, -302], [44, -305], [72, -307], [100, -310]] }, // a estrada vira antes da torre: quem segue por ela chega na Floresta Funda sem procurar
+  { kind: "lane", w: 1.9, p: [[100, -310], [108, -334], [112, -362], [112, -388], [112, -430]] }, // → Floresta Funda
   { kind: "path", w: 1, p: [[-170, -238], [-208, -272], N.muda, [-300, -250], [-314, -180], [-280, -110], [-254, -60]] }, // muda do pinheiro
   { kind: "path", w: 1.1, p: [[274, -130], [230, -122], [190, -117], [130, -116], [76, -106], [52, -84], R(-72)] }, // Boa Volta
 ], DHALF, 47, breuX, FIM_D);
