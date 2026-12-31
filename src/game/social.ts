@@ -58,7 +58,7 @@ class Outro {
     if (b.cara !== this.cara) this.veste(b);
     if (b.caido !== this.caido) (this.caido = b.caido) ? this.h.die() : this.h.revive();
     if (this.h.ready && !this.palco) (this.palco = this.faz(this.h, b.d.cls, this.pos)), this.palco.estado(this.estado);
-    if (b.golpe > this.golpes) this.h.swing(), this.palco?.bate();
+    if (b.golpe > this.golpes) this.h.swing(undefined, 1, b.facing), this.palco?.bate();
     this.golpes = b.golpe;
     this.pos.set(b.pos.x, b.pos.y, b.pos.z);
     if (b.montaria !== this.monta) {

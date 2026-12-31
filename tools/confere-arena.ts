@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { ladoDe } from "../src/sim/lado";
 import { Character } from "../src/sim/character";
 import { FLOORS, FS } from "../src/sim/data/caves";
 import { ACOES } from "../src/sim/acoes";
-import { DE_AREA, SKILL, classSkills, largo, saltos } from "../src/sim/data/skills";
+import { DE_AREA, SKILL, classSkills, largo, saltos, skillConj } from "../src/sim/data/skills";
 import { acertaCurva, dureza, folga, killsFor, xpToNext } from "../src/sim/progression";
 import { fighter } from "../src/sim/prova";
 import { Rng } from "../src/sim/rng";
@@ -333,8 +334,24 @@ ok("saque: abre junto o que é seu e está perto; o dos outros e o de longe fica
 ok("Mago conjura parado: andar cancela sem gastar nada, apanhar não atrapalha, a próxima entra na fila, e o gelo prende na hora", () => {
   const cena = () => { const ch = new Character(fighter("mago", 20, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); W.follow = false; W.place("bandido", 20, 4, 0, 1); const m = A.mobs[0]; (m.sim.hp = m.sim.stats.hpMax = 1e8), (m.sim.stats.eva = 0), (m.stun = 99); W.target = m; ch.d.mp = ch.stats.mpMax; return { ch, A, W, m, passa: (s: number) => { for (let i = 0; i < s / DT; i++) A.passa(DT), (ch.d.hp = ch.stats.hpMax), (W.me.dead = false); } }; };
   { const c = cena(), mp = c.ch.d.mp; c.W.cast("bola"); assert.equal(c.W.chan?.id, "bola"); c.passa(0.6); assert.equal(c.m.sim.hp, 1e8, "saiu antes da hora"); assert.ok(c.ch.d.mp >= mp, "gastou mana antes de sair"); c.W.walkTo(-3, 0); c.passa(1.5); assert.ok(!c.W.chan && c.m.sim.hp === 1e8 && !(c.W.cds.bola > 0), "andou e a magia saiu mesmo assim"); }
-  { const c = cena(); c.W.cast("bola"); c.passa(0.3); c.m.angry = true; c.W.hitMe(c.m, 1); assert.equal(c.W.chan?.id, "bola", "apanhar cancelou"); c.W.cast("dardo"); c.passa(1.3); assert.ok(c.W.cds.bola > 0 && c.m.sim.hp < 1e8, "a bola não saiu"); c.passa(1.6); assert.ok(c.W.cds.dardo > 0, "a que estava na fila não saiu"); }
+  { const c = cena(); c.W.cast("bola"); c.passa(0.3); c.m.angry = true; c.W.hitMe(c.m, 1); assert.equal(c.W.chan?.id, "bola", "apanhar cancelou"); c.ch.d.skills.raios ??= 1; c.W.cast("raios"); c.passa(1.6); assert.ok(c.W.cds.bola > 0 && c.m.sim.hp < 1e8, "a bola não saiu"); c.passa(1.6); assert.ok(c.W.cds.raios > 0, "a que estava na fila não saiu"); }
+  { const at = Object.values(SKILL).filter((s) => s.cls === "mago" && !s.soon && s.power && s.kind !== "ring" && s.kind !== "buff"); assert.ok(at.length >= 9 && at.every((s) => s.conj), "ataque do Mago sem conjuração: " + at.filter((s) => !s.conj).map((s) => s.name)); const v = at.map((s) => s.conj!); assert.ok(Math.min(...v) >= 0.5 && Math.max(...v) <= Math.min(...v) * 3, "tempos muito diferentes"); }
+  { const t = [1, 10, 19].map((n) => skillConj(SKILL.meteoro, n)); assert.ok(t[0] === 1.6 && t[1] < t[0] && t[2] < t[1] && t[2] > 1, "cada ponto encurta a conjuração"); const tem = (c: string) => Math.max(0, ...Object.values(SKILL).filter((s) => s.cls === c && s.conj).map((s) => s.conj!)); for (const c of CLS) if (c !== "mago") assert.ok(tem(c) < tem("mago"), c + " conjura tanto quanto o Mago"); for (const c of ["paladino", "cacador", "clerigo"]) assert.ok(tem(c) > 0, c); assert.ok(!Object.values(SKILL).some((s) => s.conj && s.kind === "heal"), "cura não conjura"); }
   { const c = cena(); c.W.cast("bola"); c.passa(0.3); c.W.moveTo(c.m.x - 1, c.m.z); c.W.follow = false; c.m.stun = 0; c.W.cast("nova"); assert.ok(!c.W.chan && c.W.cds.nova > 0, "o gelo devia sair na hora"); c.passa(0.5); assert.ok(c.m.rootT > 0.5 && c.m.slowT > 2, "o gelo devia prender e deixar lento"); }
+});
+ok("fugiu do alvo marcado e parou: ninguém corre de volta sozinho; atacar de novo retoma, e quem não fugiu segue correndo até ele", () => {
+  const cena = () => { const ch = new Character(fighter("guerreiro", 20, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); const m = (W.place("bandido", 20, 6, 0, 1), A.mobs[0]); m.stun = 1e9; m.sim.hp = m.sim.stats.hpMax = 1e8;
+    const passa = (t: number) => { for (let i = 0; i < t * 20; i++) W.update(0.05); }, d = () => Math.max(Math.abs(W.me.x - m.x), Math.abs(W.me.z - m.z)); return { W, m, passa, d }; };
+  { const c = cena(); c.W.attack(c.m); c.passa(4); assert.equal(c.d(), 1, "sem fugir, vai até o alvo"); }
+  for (const foge of ["tecla", "clique"]) { const c = cena(); c.W.attack(c.m); c.passa(4); if (foge === "tecla") { c.W.me.dir = [-1, 0]; c.passa(1.2); c.W.me.dir = [0, 0]; } else c.W.walkTo(c.W.me.x - 5, c.W.me.z), c.passa(2.5);
+    const longe = c.d(); assert.ok(longe > 3, foge + ": não se afastou"); c.passa(3); assert.ok(c.d() >= longe, foge + ": correu de volta sozinho"); assert.equal(c.W.target, c.m, foge + ": o alvo devia continuar marcado");
+    c.W.attack(c.m); assert.equal(c.W.target, c.m, foge + ": atacar de novo desmarcou"); c.passa(4); assert.equal(c.d(), 1, foge + ": atacar de novo não retomou"); }
+});
+ok("o que sai pra frente vai no alvo marcado, de perto ou de longe, e o desenho aponta pro mesmo lado", () => {
+  for (const [c, id] of [["mago", "orbe"], ["guerreiro", "linha"], ["guerreiro", "meia-lua"], ["paladino", "aurora"], ["cacador", "tiro-leque"], ["cacador", "perfurante"], ["barbaro", "ceifada"], ["clerigo", "raio-sol"]] as [ClassId, string][]) for (const [dx, dz] of [[3, 0], [-3, 0], [0, -3], [-2, 2], [8, 0], [0, -9]]) {
+    const ch = new Character(fighter(c, 20, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(4), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0); W.follow = false; W.place("bandido", 20, dx, dz, 1); const m = A.mobs[0]; m.stun = 99; W.moveTo(m.x - dx, m.z - dz); W.follow = false; W.target = m; ch.d.skills[id] ??= 1; ch.d.mp = ch.impeto ? 100 : 1e4; W.me.facing = Math.atan2(-dx, -dz); W.events = []; W.cast(id);
+    const e = W.events.find((q) => q.k === "spell") as { tiles: [number, number][] } | undefined; assert.ok(e, id + " não saiu"); const quer = Math.atan2(dx, dz), dif = (a: number) => Math.abs(Math.atan2(Math.sin(a - quer), Math.cos(a - quer))), l = ladoDe(id, e.tiles, W.me, null, m);
+    assert.ok(dif(W.me.facing) < 0.1, `${id}: o corpo não virou`); assert.ok(l !== null && dif(l) < 0.45, `${id}: desenho torto`); }
 });
 ok("dano contínuo: toda classe tem, até o nível 5, uma área que fere várias vezes; o ciclone gira andando e para com outro ataque", () => {
   const usa: Record<string, string> = { guerreiro: "giro", paladino: "queda-luz", barbaro: "pisao", ladino: "danca-laminas", cacador: "chuva", mago: "bola", clerigo: "badalada", bardo: "todos-juntos" }, minimo: Record<string, number> = { giro: 5, "queda-luz": 5, pisao: 5, "danca-laminas": 4, chuva: 8, badalada: 3, "todos-juntos": 4 };

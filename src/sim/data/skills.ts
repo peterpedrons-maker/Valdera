@@ -38,7 +38,7 @@ export interface Skill {
   bounceMax?: number; // e no nível 19 salta pra tantos
   dot?: number; // × ataque, somado, ao longo de `dur` (veneno, sangramento)
   root?: number; // segundos preso no lugar
-  conj?: number; // segundos de conjuração: parado, e andar cancela. Levar golpe não atrasa nem interrompe
+  conj?: number; // segundos de conjuração no nível 1 (`skillConj`): parado, e andar cancela. Levar golpe não atrasa nem interrompe. Só as fortes; o Mago tem as mais longas
   delay?: number; // segundos até cair (dá pra ver no chão)
   pace?: number; // linha lenta: segundos por quadrado
   shield?: boolean; // só com escudo na mão
@@ -71,6 +71,9 @@ export const saltos = (s: Skill, n: number) => Math.min(s.bounceMax ?? s.bounce 
 // a recarga encolhe 1% por nível da habilidade (18% no máximo). As sem nível e as canções ficam como são
 export const skillCd = (s: Skill, n: number) => (s.fixed || s.kind === "song" || s.kind === "passive" ? s.cd : Math.round(s.cd * (1 - 0.01 * (Math.max(1, n) - 1)) * 10) / 10);
 export const skillVal = (s: Skill, n: number) => (s.val ? s.val[0] + ((s.val[1] - s.val[0]) * (n - 1)) / (s.kind === "passive" ? 99 : 18) : 0);
+// conjurar também se aprende: do nível 1 ao 19 da habilidade, o tempo cai 35%
+export const skillConj = (s: Skill, n: number) => (s.conj ? Math.round(s.conj * (1 - 0.35 * ((Math.min(SKILL_MAX, Math.max(1, n)) - 1) / 18)) * 100) / 100 : 0);
+const segs = (v: number) => `${v.toLocaleString("pt-BR")} segundo${v >= 2 ? "s" : ""}`;
 const pct = (v: number) => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
 // segundos com duas casas, pra o ganho de cada nível aparecer
 export const valTxt = (s: Skill, n: number, short = false) => {
@@ -87,7 +90,7 @@ export const largo = (s: Skill) => (!s.so && !s.exec && !s.soon && !!s.power && 
 export const REPARTE: Partial<Record<ClassId, { cheio: number; p: number }>> = { mago: { cheio: 3, p: 0.7 } };
 export const reparte = (cls: ClassId, n: number) => { const q = REPARTE[cls]; return q && n > q.cheio ? (q.cheio / n) ** q.p : 1; };
 const REPARTIDA = new Set<SkillKind>(["blast", "ring", "ground", "line"]);
-export const describe = (s: Skill, n: number) => (s.desc + (s.conj ? ` Conjura parado por ${s.conj.toLocaleString("pt-BR")} segundo${s.conj >= 2 ? "s" : ""}: andar cancela, apanhar não.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
+export const describe = (s: Skill, n: number) => (s.desc + (s.conj ? ` ${s.cls === "cacador" ? "Mira" : "Conjura"} parado por ${segs(skillConj(s, n))}: andar cancela, apanhar não.` : "") + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{x}", `${Math.round((s.pulsa ? skillPower(s, n) * (s.pulsa.power / s.power!) : 0) * 100)}%`).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];
@@ -97,6 +100,7 @@ export function nextLevel(s: Skill, n: number): [string, string, string][] {
   if (s.val) out.push([s.valName ?? "Efeito", valTxt(s, n, true), valTxt(s, n + 1, true)]);
   if (saltos(s, n) !== saltos(s, n + 1)) out.push(["Saltos", String(saltos(s, n)), String(saltos(s, n + 1))]);
   if (skillCd(s, n) !== skillCd(s, n + 1)) out.push(["Recarga", `${skillCd(s, n).toLocaleString("pt-BR")} s`, `${skillCd(s, n + 1).toLocaleString("pt-BR")} s`]);
+  if (skillConj(s, n) !== skillConj(s, n + 1)) out.push([s.cls === "cacador" ? "Mira" : "Conjuração", `${skillConj(s, n).toLocaleString("pt-BR")} s`, `${skillConj(s, n + 1).toLocaleString("pt-BR")} s`]);
   if (s.mp && skillMp(s, n) !== skillMp(s, n + 1)) out.push(["Mana", String(skillMp(s, n)), String(skillMp(s, n + 1))]);
   return out;
 }
@@ -223,10 +227,10 @@ export const SKILLS: Skill[] = [...DE_GRUPO, ...DE_AREA,
   { id: "avanco", name: "Avanço de Escudo", cls: P, group: "geral", lv: 10, kind: "rush", mp: 14, cd: 14, power: 1.3, range: 5, stun: 1, shield: true, color: "#cfe0ff", desc: "Corre 5 quadrados atrás do escudo, pra onde você apontar. Num inimigo: {p} de dano, e ele fica atordoado por 1 segundo. No chão vazio, só corre: serve pra chegar e serve pra sair." },
   { id: "voto", name: "Voto de Coragem", cls: P, group: "geral", lv: 40, kind: "buff", mp: 24, cd: 30, dur: 12, val: [12, 24], valName: "Dano a mais", color: "#ffd86a", desc: "Um juramento de espada erguida: você causa {v} a mais de dano por 12 segundos." },
   // ---------------------------------------------------------------- Cruzado
-  { id: "julgamento", name: "Julgamento", cls: P, group: "cruzado", lv: 5, altLv: 15, kind: "bolt", mp: 14, cd: 7, power: 1.9, range: 5, color: "#fff0a0", desc: "Uma coluna de luz desce no alvo, a até 5 quadrados: {p} de dano. Se faltarem até dois golpes pro Juramento, ele completa." },
+  { id: "julgamento", name: "Julgamento", cls: P, group: "cruzado", lv: 5, altLv: 15, kind: "bolt", mp: 14, cd: 7, power: 1.9, range: 5, conj: 0.4, color: "#fff0a0", desc: "Uma coluna de luz desce no alvo, a até 5 quadrados: {p} de dano. Se faltarem até dois golpes pro Juramento, ele completa." },
   { id: "fulgor", name: "Lâmina Acesa", cls: P, group: "cruzado", lv: 15, altLv: 25, kind: "buff", mp: 30, cd: 10, val: [25, 50], valName: "Dano do golpe automático", dur: 180, color: "#ffc24a", desc: "Sua arma queima com luz: o golpe automático causa {v} a mais de dano por 3 minutos." },
   { id: "aurora", name: "Aurora", cls: P, group: "cruzado", lv: 20, altLv: 30, kind: "cone", mp: 18, cd: 8, power: 1.6, range: 3, color: "#ffd98a", desc: "Uma onda de luz se abre em leque: {p} de dano em até 3 quadrados à frente." },
-  { id: "lanca-luz", name: "Lança de Luz", cls: P, group: "cruzado", lv: 30, altLv: 40, kind: "line", mp: 20, cd: 11, power: 2, range: 6, pace: 0.035, color: "#fff0a0", desc: "Uma lança de luz atravessa 6 quadrados em linha reta: {p} de dano em todos no caminho." },
+  { id: "lanca-luz", name: "Lança de Luz", cls: P, group: "cruzado", lv: 30, altLv: 40, kind: "line", mp: 20, cd: 11, power: 2, range: 6, pace: 0.035, conj: 0.7, color: "#fff0a0", desc: "Uma lança de luz atravessa 6 quadrados em linha reta: {p} de dano em todos no caminho." },
   { cls: P, group: "cruzado", lv: 50, altLv: 60, id: "fervor", name: "Fervor", kind: "buff", mp: 26, cd: 45, dur: 15, val: [14, 28], valName: "Velocidade e crítico", color: "#ffb870", desc: "Por 15 segundos, você bate {v} mais rápido e ganha metade disso em chance de crítico." },
   { cls: P, group: "cruzado", lv: 50, id: "brasa", name: "Solo em Brasa", kind: "buff", mp: 34, cd: 22, dur: 8, power: 0.45, color: "#ff9d4a", desc: "O chão se acende onde você pisa: por 8 segundos, {p} de dano por segundo em tudo a até 2 quadrados. Anda com você." },
   laterP("martelo-luz", "Martelo de Luz", "cruzado", 70, "Um martelo de luz cai numa área de 3 × 3 e atordoa."),

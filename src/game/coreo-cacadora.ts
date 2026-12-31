@@ -14,6 +14,11 @@ const mira = (up: number, puxa = 1, cant = 0.16): Partial<Passo> => {
 const solta = (up: number, k = 1, cant = 0.16): Partial<Passo> => ({ ...mira(up, 1, cant), R: [-0.24 * k, 1.28 - up * 0.004, -0.2 * k], cR: [-0.8, 0.1, -1], corda: 0 });
 
 export const ARCO: Record<string, Coreo> = {
+  // Conjuração: a mira parada: corda puxada, o corpo parado, esperando a hora
+  conjura: { dur: 0.9, loop: true, passos: [
+    { t: 0, h: -0.17, z: -0.02, ...mira(0, 0.8), q: [-2, -60, 0], c: [3, -18, 0], o: [4, 2], corda: 1, e: [0.14, 0.24, 4], d: [-0.17, -0.22, -60] },
+    { t: 0.45, h: -0.2, z: -0.03, ...mira(0, 0.95), q: [-2, -61, 0], c: [2, -18, 0], o: [4, 0], corda: 1 },
+  ] },
   // ---- nível 30 e 40
   // Assobio: dois dedos na boca, o peito enche e solta; depois a mão aponta pra lá
   assobio: { dur: 1.06, mR: "point", passos: [
@@ -170,6 +175,10 @@ const tiro = (up: number, h: number, dur: number, e: Pe = E0, d: Pe = [-0.16, -0
 ] });
 export const BESTA: Record<string, Coreo> = {
   ...ARCO,
+  conjura: { dur: 0.9, loop: true, passos: [
+    { t: 0, h: -0.19, z: 0, ...alvo(0), q: [6, -36, 0], e: [0.14, 0.32, 4], d: [-0.17, -0.28, -50] },
+    { t: 0.45, h: -0.22, z: 0.02, ...alvo(0), q: [6, -38, 0] },
+  ] },
   auto1: tiro(0, -0.1, 0.66),
   certeiro: { dur: 0.94, passos: [
     { t: 0.07, h: -0.16, ...alvo(0), e: [0.14, 0.32, 4], d: [-0.17, -0.28, -50] },

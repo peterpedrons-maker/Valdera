@@ -33,7 +33,7 @@ A luta é ágil. A evolução é lenta.
 4. **Recargas em três faixas:** curtas (4 a 12 s), médias (15 a 45 s) e fortes (1 a 3 min).
 5. **Desviar é andar:** golpe forte de monstro pinta a sua forma no chão antes de cair, e leva quem está com o **centro do quadrado** dentro dela.
    Círculo, cone, faixa ou anel: o miolo enche de dentro pra fora, e a pancada vem quando chega na borda. Canto de círculo é lugar seguro.
-6. **Arco e cajado só atiram parados.** Chegar perto e recuar é a graça de quem luta de longe.
+6. **O cajado só atira parado; o Caçador atira correndo**, uma flecha a cada uma vez e meia o tempo (`CORRENDO`, em `tiles.ts`). O corpo olha pro alvo enquanto dura o golpe e as pernas seguem na direção da corrida, de costas se for pra trás (`olha` e `rumo`, em `hero.ts`; vale pra toda classe e pra quem vê de fora). Chegar perto e recuar é a graça de quem luta de longe.
 7. **Sem mira livre:** tudo sai no alvo marcado, em volta do personagem ou na direção dele.
 
 ### Metas de duração (monstro do mesmo nível)
@@ -951,7 +951,7 @@ Alaúde, ou flauta. O golpe automático alcança 5 quadrados, também **só para
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 1 | **Refrão** | Um verso que todo mundo conhece: recupera **9% → 16%** da vida máxima ao longo de 8 segundos. | 22 | 24 s |
+| 1 | **Refrão** | Um verso que todo mundo conhece: recupera **11% → 19%** da vida máxima ao longo de 8 segundos. | 22 | 24 s |
 | 1 | **Passo de Dança** | Gira e sai até 3 quadrados pra trás. Quem estava colado tropeça e fica lento por 2 segundos. | 10 | 12 s |
 | 30 | **Bis!** | O povo pede de novo: tira **30% → 60%** do que falta na recarga de todas as outras habilidades. | 16 | 60 s |
 | 40 | **Pausa** | Silêncio de um compasso: por **1,5 → 3 s**, nenhum golpe acerta você. Atacar com uma habilidade quebra a pausa. | 18 | 45 s |
@@ -1246,7 +1246,13 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 
 - **Dano contínuo** (`pulsa`, em `skills.ts`): até o nível 5 toda classe tem uma área que fere várias vezes. Guerreiro, Giro de Aço (o ciclone: 3 segundos girando, dá pra andar, outro ataque interrompe). Paladino, Queda de Luz (a luz queima no chão) e Consagração. Bárbaro, Pisão (o chão treme e atrasa). Ladino, Dança das Lâminas (golpe que gasta as brechas e mais 4 cortes). Caçador, Chuva de Flechas (atrasa quem está dentro). Clérigo, Badalada (três toques). Bardo, Todo Mundo Junto (a batida segue no ritmo). O Redemoinho do Guerreiro, no 50, é o ciclone de 5 × 5.
 - **Toda área no chão que fere** bate duas vezes por segundo, cada uma com metade.
-- **Conjuração** (`conj`): as magias de ataque do Mago pedem de 0,7 a 1,5 segundo parado. Andar cancela, sem gastar mana nem recarga. Apanhar não atrasa nem interrompe. A próxima magia entra na fila; Nova Gélida, Passo Arcano e escudo saem na hora, largando a conjuração. O tempo parado já conta como intervalo entre habilidades. Em troca, essas magias batem 20% mais forte, e custam 30% mais mana.
+- **Pra onde sai:** com alvo marcado, tudo que sai pra frente (linha, leque, arco) vai na direção dele, na regra e no desenho (`ladoDe`, em `arremessos.ts`). Sem alvo, pra onde o corpo olha.
+- **Conjuração** (`conj` e `skillConj`): as habilidades fortes de longe pedem um tempo parado, cada uma o seu, e cada ponto nela encurta (35% a menos no nível 19). Andar cancela, sem gastar mana nem recarga. Apanhar não atrasa nem interrompe. A próxima da fila sai em seguida; as instantâneas saem na hora, largando a conjuração. O tempo parado já conta como intervalo entre habilidades.
+  - **Mago, todo ataque, os mais longos:** Meteoro e Tempestade de Raios 1,6 s; Virar Cinzas 1,3; Bola de Fogo 1,1; Orbe 1; Chão de Geada 0,9; Corrente de Raios e Prisão 0,8; Estaca de Gelo 0,7; Dardo de Fogo 0,6. Batem 20% mais forte e custam 30% mais mana. Na hora só o que é defesa ou controle: Nova Gélida, Passo Arcano, Silêncio, Contramagia e os reforços.
+  - **Clérigo:** Colunas do Juízo 1; Última Palavra 0,9; Confissão 0,7; Raio de Sol 0,5. Cura nunca conjura.
+  - **Caçador (mira parado):** Tiro de Abate 1; Chuva de Flechas 0,8; Flecha Explosiva e Perfurante 0,6.
+  - **Bardo:** Última Nota 0,8; Ciranda 0,6.
+  - **Paladino:** Lança de Luz 0,7; Julgamento 0,4.
 - **Nova Gélida prende** os pés por 1,5 segundo, e depois deixa lento.
 
 #### Força do nível
@@ -1257,14 +1263,14 @@ A cada nível, gente e bicho ficam mais fortes em **vida, ataque e defesa** pela
 
 | Classe | Vida por nível | Ataque por nível | Defesa por nível | Vida por Vitalidade | Ataque por Força | Ataque por Destreza | Mágico por Inteligência |
 |---|---|---|---|---|---|---|---|
-| Guerreiro | 8,5% | 7,6% | 8,5% | 15 | 2 | 0,5 | 0,8 |
+| Guerreiro | 8,8% | 7,8% | 9,0% | 16 | 2 | 0,5 | 0,8 |
 | Paladino | 8,6% | 7,6% | 9,0% | 17 | 2 | 0,5 | 1,2 |
 | Bárbaro | 9,0% | 8,3% | 7,2% | 17 | 2,1 | 0,4 | 0,6 |
 | Ladino | 7,6% | 8,7% | 7,6% | 12 | 0,8 | 1,7 | 0,8 |
-| Caçador | 7,5% | 8,7% | 7,5% | 11 | 0,8 | 1,7 | 1 |
-| Mago | 8,0% | 8,3% | 7,7% | 11 | 0,8 | 0,4 | 2,45 |
-| Clérigo | 8,4% | 8,1% | 8,2% | 14 | 1 | 0,4 | 2,4 |
-| Bardo | 8,0% | 8,1% | 7,8% | 13 | 1 | 0,6 | 2,4 |
+| Caçador | 8,4% | 8,8% | 8,3% | 13 | 0,8 | 1,7 | 1 |
+| Mago | 8,8% | 8,4% | 8,5% | 13 | 0,8 | 0,4 | 2,45 |
+| Clérigo | 8,0% | 7,9% | 7,8% | 13 | 1 | 0,4 | 2,4 |
+| Bardo | 8,1% | 8,1% | 8,0% | 13 | 1 | 0,6 | 2,4 |
 
 - **Do mesmo nível nada muda:** o que um ganha, o outro ganha. Chefe, tríade, duelo e guerra continuam com o mesmo equilíbrio.
 - **De níveis diferentes, vira abismo:** a defesa conta contra a força do nível de quem bate (`corte`, em `combat.ts`), então quem vem de baixo quase não fura. Nível 20 contra 40, sozinho: mais de três minutos e de 70 a 110 barras de vida.
@@ -1280,6 +1286,7 @@ Até 4 níveis acima de você, nada muda. Dali em diante, a cada nível você ti
 
 - **Vem o bando inteiro:** do nível 8 em diante, mexer com um chama todos os que nasceram com ele. Antes disso, só alcateia.
 - **Não trava atrás de você:** acabou o caminho, procura outro na hora. Persegue a pelo menos 2,5 quadrados por segundo (os pesados, 2) e no máximo 3,8, e a pessoa a pé anda 4,5. Já foi mais rápido (3,5 a 4,2): com a conjuração do Mago, não precisava.
+- **Você fugiu, ninguém te leva de volta** (`deixa` e `porVontade`, em `tiles.ts`): andou pra longe do alvo marcado, parar não faz correr de volta pra ele. O alvo continua marcado; clicar nele de novo, usar habilidade de ataque ou voltar pra perto retoma a briga.
 - **Disparou, contou:** ataque básico, de perto ou de longe, vai atrás de quem saiu andando. O que ainda erra é a sorte, acerto contra esquiva. Só não alcança quem sumiu pra mais de seis quadrados do alcance dele (habilidade de fuga, passagem). Desviar no pé é pros golpes marcados no chão, que são os fortes. Do lado do jogador é igual: flecha e magia com alvo seguem o alvo.
 - **Arranca:** 6 segundos atrás de alguém sem alcançar (3 se for muito acima do seu nível), dispara mais depressa que uma pessoa e chega mordendo. Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo.
 - **Quatro ou mais em cima** batem mais depressa.

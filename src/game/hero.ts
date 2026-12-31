@@ -25,7 +25,7 @@ const RUN: Partial<Record<WeaponId, Clip>> = { greatsword: GAIT.jogGs, sword: GA
 const HIP = new Set<WeaponId>(["sword", "katana", "mace", "wand", "bell", "flute", "daggers", "claws"]); // guardadas na cintura
 
 const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"] as const;
-const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1), AXX = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0);
+const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), UP = new THREE.Vector3(0, 1, 0);
 
 const TAMPO_Q = new THREE.Quaternion(), TAMPO_N = new THREE.Vector3();
 export class Hero {
@@ -40,6 +40,9 @@ export class Hero {
   ready = false; // a malha já chegou
   private look = 0;
   facing = Math.PI;
+  // atacar correndo pra outro lado: o corpo olha pro alvo enquanto dura o golpe, e as pernas seguem na direção da corrida (de costas, se for pra trás)
+  private olha: number | null = null;
+  private rumo = 0; // quanto a corrida está virada em relação ao corpo
   private action: { t: number; dur: number; leve?: boolean } | null = null; // leve: descanso ou gesto, larga na hora se precisar
   private swingN = 0;
   private bareT = 0; // escudo ou machado voando: some da mão até voltar
@@ -110,7 +113,8 @@ export class Hero {
   get busy() {
     return !!this.action;
   }
-  swing(spell?: string, speed = 1) {
+  swing(spell?: string, speed = 1, lado: number | null = null) {
+    this.olha = lado;
     this.golpe = spell;
     this.sat = 0;
     this.rig.face?.flash("angry", 0.7);
@@ -216,8 +220,11 @@ export class Hero {
     this.last.copy(pos);
     // vira pra direção exata do passo (diagonal também), num giro macio: travar em 4 lados fazia
     // o corpo andar de lado e dar tranco a cada curva do caminho
-    const falta = Math.abs(turnTo(this.facing, facing, 1)), turn = turnTo(this.facing, facing, dt * 15);
+    if (!this.action || this.action.leve || this.dead) this.olha = null;
+    const corre = facing; if (this.olha !== null) facing = this.olha;
+    const falta = Math.abs(turnTo(this.facing, facing, 1)), turn = turnTo(this.facing, facing, dt * (this.olha !== null ? 26 : 15));
     this.facing += turn;
+    this.rumo = moving && this.olha !== null ? turnTo(this.facing, corre, 1) : 0;
     if (!this.dead) {
       if (combat && !this.armed) {
         this.draw();
@@ -304,7 +311,7 @@ export class Hero {
     }
     this.live += ((!moving && !this.action && !this.dead && !this.sat ? (combat ? 1.25 : 0.85) : 0) - this.live) * Math.min(1, dt * 6);
     // correndo em curva, o corpo deita pra dentro dela
-    this.bank += ((moving ? THREE.MathUtils.clamp(-turn / Math.max(dt, 1e-3), -7, 7) * 0.035 : 0) - this.bank) * Math.min(1, dt * 7);
+    this.bank += ((moving && this.olha === null ? THREE.MathUtils.clamp(-turn / Math.max(dt, 1e-3), -7, 7) * 0.035 : 0) - this.bank) * Math.min(1, dt * 7);
     if (Math.abs(this.bank) > 0.003) this.rig.bones.spine.quaternion.multiply(BANK.setFromAxisAngle(AXZ, this.bank));
     this.art.tight += ((exact && this.action ? 1 : 0) - this.art.tight) * Math.min(1, dt * 20);
     this.art.preUpdate(dt, this.live);
@@ -352,12 +359,15 @@ export class Hero {
     if (run) this.legW = 1;
     else this.legW += ((on ? 1 : 0) - this.legW) * Math.min(1, dt * 14);
     if (this.legW < 0.02) return;
-    this.legs.play(RUN[this.weapon] ?? GAIT.jog, 0, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15), false);
+    // correndo pra um lado e batendo pro outro: até uns 100 graus as pernas vão de frente, viradas; dali em diante, passada de costas
+    const costas = Math.abs(this.rumo) > 1.75, gira = THREE.MathUtils.clamp(costas ? this.rumo - Math.sign(this.rumo) * Math.PI : this.rumo, -1.35, 1.35);
+    this.legs.play(RUN[this.weapon] ?? GAIT.jog, 0, THREE.MathUtils.clamp(speed / 5.4, 0.62, 1.15) * (costas ? -1 : 1), false);
     if (run) this.legs.time = this.anim.time;
     this.legs.update(run ? 0 : dt);
     const B = this.rig.bones, w = this.legW, was = B.hips.quaternion.clone();
     // o quadril mira pra frente; o que o golpe pedia dele passa pra cintura
-    B.hips.quaternion.slerp(this.legs.out[BONE_IDX.hips], run ? 1 : w * 0.7);
+    const quadril = this.legs.out[BONE_IDX.hips]; if (gira) quadril.premultiply(BANK.setFromAxisAngle(AXY, gira));
+    B.hips.quaternion.slerp(quadril, run ? 1 : gira ? w : w * 0.7);
     if (!run) B.spine.quaternion.premultiply(was.premultiply(B.hips.quaternion.clone().invert()));
     B.hips.position.set(B.hips.position.x * (1 - w), THREE.MathUtils.lerp(B.hips.position.y, 0.752 + this.legs.outH, w), B.hips.position.z * (1 - w));
     for (const b of LEGS) B[b].quaternion.slerp(this.legs.out[BONE_IDX[b]], w);

@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { SKILL, classSkills } from "../sim/data/skills";
 import type { EstadoOutro, Ev, TileWorld } from "../sim/tiles";
+import { ladoDe } from "../sim/lado";
 import { Arremessos, encena } from "./arremessos";
 import { abafa, deixaPronto, som } from "./audio";
 import type { GolpesFx } from "./golpes-fx";
@@ -40,7 +41,8 @@ export class PalcoOutro {
       if (e.k === "spell") {
         if (!SKILL[e.id]) return;
         const mob = e.al === undefined ? null : this.W.mobs.find((m) => m.id === e.al) ?? null;
-        this.hero.swing(e.id);
+        const l = ladoDe(e.id, e.tiles, this.pos, e.at ?? null, mob); if (l !== null) this.me.facing = l;
+        this.hero.swing(e.id, 1, l);
         encena({ cena: this.cena, shots: this.shots, voa: this.voa, hero: this.hero, vfx: this.vfx }, e.id, e.tiles.map(([x, z]) => new Vector3(x, 0, z)), this.pos, { x: this.pos.x, z: this.pos.z, facing: this.me.facing }, e.at ?? null, mob, SKILL[e.id].dur);
       } else if (e.k === "shot") this.shots.shot(e);
       else if (e.k === "burst") this.cena.estoura(e.id, new Vector3(e.x, 0, e.z), e.r);

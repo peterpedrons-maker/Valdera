@@ -25,7 +25,7 @@ import { type Fx, type Move, type Pool, type Special, type Status } from "./data
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
 import { SORTE_GRUPO } from "./social/regras";
-import { DE_GRUPO, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
+import { DE_GRUPO, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
@@ -313,6 +313,7 @@ const EM_AREA = new Set<SkillKind>(["blast", "leap", "ring", "cone", "arc", "lin
 // poucos. Levado pra longe de casa (mais que LONGE_DE_CASA) recomeça na hora, e na cópia de um grupo só (masmorra de portal) também.
 // Chefe de masmorra do mapa lembra por bem mais tempo, e esteja onde estiver: quem caiu volta da cidade, desce três andares e abre caminho de novo
 const LEMBRA = 300, LEMBRA_CHEFE = 1500, LONGE_DE_CASA = 12;
+const CORRENDO = 1.5; // o Caçador atirando enquanto corre: uma flecha a cada uma vez e meia o tempo de quem está parado
 const VIEW = 26; // monstros mais longe que isso dormem
 const NINGUEM: TileWorld[] = [], NENHUM: Mob[] = [];
 
@@ -533,7 +534,7 @@ export class TileWorld {
   me: Walker & { path: [number, number][]; dir: [number, number]; atk: number; swing: number; dead: boolean; goal: (() => void) | null; reach: { x: number; z: number; r: number } | null };
   target: Mob | null = null;
   follow = true;
-  deixa: Mob | null = null; // o alvo de quem você acabou de escapar: continua marcado, mas ninguém volta andando sozinho pra ele até você atacar de novo
+  deixa: Mob | null = null; // o alvo de quem você se afastou (andando ou com uma habilidade de fuga): continua marcado, mas ninguém volta andando sozinho pra ele até você atacar de novo ou voltar pra perto por conta própria
   guiado: ((dt: number) => void) | null = null; // no servidor quem escolhe o caminho é o jogo da pessoa; aqui só se confere cada passo
   private finca = 0; // batendo em volta: ele só volta a ir sozinho até o alvo depois que o golpe cai (andar por conta própria continua livre)
   private isca: { m: Mob; t: number } | null = null; // quem vem vindo pela adaga: até chegar, o Ladino não corre atrás
@@ -592,7 +593,7 @@ export class TileWorld {
   private esferas: { tiles: [number, number][]; i: number; t: number; pace: number; power: number; o: HitOpts; vistos: Set<Mob> }[] = [];
   props: { id: number; kind: "espinhos" | "totem-brasa" | "totem-guerra" | "totem-pedra" | "historia-pescador"; x: number; z: number; t: number; age: number; tick: number; power: number; root: number }[] = [];
   private propId = 1;
-  stillT = 0; // parado há quanto tempo (o arco e o cajado só atiram parados)
+  stillT = 0; // parado há quanto tempo (o cajado só atira parado; o Caçador atira correndo, mais devagar)
   private presoT = 0; // há quanto tempo o alvo está fora de alcance e sem caminho
   private famT = 0;
   private pulsoT = 0; // giro, rajada e brasa: o próximo golpe
@@ -947,11 +948,11 @@ export class TileWorld {
     this.pendingHit = this.pendingHit.filter((h) => !h.auto);
   }
   poePostura(p: Postura) { return this.mec.troca(p); }
-  mudaManso(v: boolean) { this.manso = v; if (v) this.pendingHit = this.pendingHit.filter((h) => !h.auto); }
+  mudaManso(v: boolean) { this.manso = v; if (!v) this.deixa = null; if (v) this.pendingHit = this.pendingHit.filter((h) => !h.auto); }
   attack(m: Mob | null) {
     if (m && (m.sim.state === "dead" || m.sim.hide)) return;
-    const eraManso = this.manso; if (m) this.manso = false;
-    this.target = this.target === m && !eraManso ? null : m;
+    const retoma = this.manso || (!!m && this.deixa === m); if (m) this.manso = false; // de quem você tinha se afastado, clicar de novo é voltar pra briga, não desmarcar
+    this.target = this.target === m && !retoma ? null : m;
     this.largou = !this.target;
     this.deixa = null;
     this.stop();
@@ -1158,7 +1159,7 @@ export class TileWorld {
       if (q && q.sim.state !== "dead" && q.sim.hp > q.sim.stats.hpMax * s.exec) return warn("Ele ainda aguenta. Só com menos de um quarto da vida.");
     }
     if (s.shield && !this.ch.stats.block) return warn("Precisa de um escudo na mão.");
-    // CONJURAÇÃO do Mago: confere tudo antes, fica parado, e só então a magia sai (e só então gasta mana e recarga)
+    // CONJURAÇÃO (as magias e os tiros fortes): confere tudo antes, fica parado, e só então a magia sai (e só então gasta mana e recarga)
     if (s.conj && !this.solta) {
       const semAlvo = s.kind === "line" || livre;
       if (!semAlvo) {
@@ -1169,7 +1170,7 @@ export class TileWorld {
       }
       this.stop();
       const q = lugar ?? t; if (q && (q.x !== me.x || q.z !== me.z)) this.face(me, q.x, q.z);
-      this.chan = { id, t: 0, max: s.conj, conj: { at, alvo: semAlvo ? undefined : t! } };
+      this.chan = { id, t: 0, max: skillConj(s, n), conj: { at, alvo: semAlvo ? undefined : t! } };
       return;
     }
     const tiles: [number, number][] = [], act: Act = { done: false, id }, nota = id === "nota" ? NOTA[this.cancao ?? ""] : undefined;
@@ -1315,10 +1316,10 @@ export class TileWorld {
       [...hit].slice(1).forEach((q, i) => this.pendingHit.push({ mob: q, t: 0.2 + (i + 1) * (hit.size > 3 ? 0.1 : 0.16), power: pw, skill: true, act }));
       me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "line") {
-      // na direção do alvo; sem alvo, pra onde está olhando
-      if (t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= s.range! + 1) this.face(me, t.x, t.z);
+      // na direção do alvo, mesmo que ele esteja longe demais; sem alvo, pra onde está olhando
+      if (t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= VIEW) this.face(me, t.x, t.z);
       // reta até o alvo, em qualquer ângulo: nas oito direções certinhas, quem estava um pouco de lado nunca era pego
-      const a = Math.round(me.facing / (Math.PI / 4)) * (Math.PI / 4), mira = !!t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= s.range! + 1, L = mira ? cheb(me.x, me.z, t!.x, t!.z) || 1 : 1, dx = mira ? (t!.x - me.x) / L : Math.round(Math.sin(a)), dz = mira ? (t!.z - me.z) / L : Math.round(Math.cos(a));
+      const a = Math.round(me.facing / (Math.PI / 4)) * (Math.PI / 4), mira = !!t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= VIEW, L = mira ? cheb(me.x, me.z, t!.x, t!.z) || 1 : 1, dx = mira ? (t!.x - me.x) / L : Math.round(Math.sin(a)), dz = mira ? (t!.z - me.z) / L : Math.round(Math.cos(a));
       for (let i = 1; i <= s.range!; i++) { const x = me.x + Math.round(dx * i), z = me.z + Math.round(dz * i); if (this.map.blocked(x, z)) break; tiles.push([x, z]); }
       // Sol a Pino: o raio sai pra todos os lados
       const pino = id === "raio-sol" ? this.buff("sol-a-pino") : undefined;
@@ -1336,7 +1337,7 @@ export class TileWorld {
       });
       me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "cone") {
-      if (t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= s.range! + 1) this.face(me, t.x, t.z);
+      if (t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= VIEW) this.face(me, t.x, t.z);
       const a = Math.round(me.facing / (Math.PI / 4)) * (Math.PI / 4), dx = Math.round(Math.sin(a)), dz = Math.round(Math.cos(a));
       for (const [i, j] of fan(dx, dz)) {
         const x = me.x + i, z = me.z + j;
@@ -1353,7 +1354,7 @@ export class TileWorld {
       for (const m of go.hit) this.pendingHit.push({ mob: m, t: go.dur, power: pw, skill: true, stun: s.stun, act });
       me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "arc") {
-      if (t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= 2) this.face(me, t.x, t.z);
+      if (t && t.sim.state !== "dead" && cheb(me.x, me.z, t.x, t.z) <= VIEW) this.face(me, t.x, t.z);
       for (const k of [-1, 0, 1]) {
         const a = Math.round(me.facing / (Math.PI / 4) + k) * (Math.PI / 4), x = me.x + Math.round(Math.sin(a)), z = me.z + Math.round(Math.cos(a)), m = this.mobAt(x, z);
         tiles.push([x, z]);
@@ -2745,9 +2746,20 @@ export class TileWorld {
     return 4.5 * (1 + this.ch.stats.moveSpd / 100) * Math.max(this.buff("corrida") || this.buff("vento") ? 1.3 : 1, this.ton?.id === "vento" ? 1.25 : 1, 1 + (this.montado?.vel ?? 0) / 100) * (this.slowT > 0 && this.ton?.id !== "vento" ? SLOW : 1);
   }
   // o passo: pra onde a tecla manda, pelo caminho marcado, ou atrás do alvo
+  // um passo que VOCÊ mandou dar: pra longe do alvo é fuga, e parar não faz correr de volta pro meio do bando; chegando perto dele de novo, a briga segue
+  private porVontade(x: number, z: number) {
+    const m = this.me, a = this.target; if (!a || (m.x === x && m.z === z)) return;
+    const antes = cheb(a.x, a.z, x, z), agora = cheb(a.x, a.z, m.x, m.z);
+    if (agora > antes) this.deixa = a; else if (this.deixa === a && agora < antes && agora <= this.range) this.deixa = null;
+  }
   protected anda(dt: number) {
     const m = this.me;
     if (this.guiado) return void this.guiado(dt);
+    const x0 = m.x, z0 = m.z, manda = !!(m.dir[0] || m.dir[1] || m.path.length);
+    this.passa(dt); if (manda) this.porVontade(x0, z0);
+  }
+  private passa(dt: number) {
+    const m = this.me;
     if (m.t >= 1 && this.st.root) {
       if (m.path.length || m.goal) this.stop();
       if (m.dir[0] || m.dir[1]) m.facing = Math.atan2(m.dir[0], m.dir[1]);
@@ -2894,10 +2906,10 @@ export class TileWorld {
         for (const o of this.alvos) if (o.sim.state !== "dead" && cheb(o.x, o.z, m.x, m.z) <= R) this.pendingHit.push({ mob: o, t: 0.1, power: cont.pw!, skill: true, act: { done: true } });
       }
     }
-    if (q && !this.manso && m.atk <= 0 && !giro && !raj && !this.chan?.conj && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {
+    if (q && !this.manso && m.atk <= 0 && !giro && !raj && !this.chan?.conj && d <= R && (R === 1 ? m.t >= 0.55 : (this.stillT > 0.12 || ch.d.cls === "cacador") && this.sees(m.x, m.z, q.x, q.z))) {
       this.apeia();
       this.face(m, q.x, q.z);
-      m.atk = ch.arm.time / (1 + ch.stats.atkSpd / 100 + this.val("furia") + this.val("sede") + this.val("fervor") + this.val("hino-tempestade") + this.ap("velocidade") + this.mec.pressa);
+      m.atk = ch.arm.time / (1 + ch.stats.atkSpd / 100 + this.val("furia") + this.val("sede") + this.val("fervor") + this.val("hino-tempestade") + this.ap("velocidade") + this.mec.pressa) * (R > 1 && this.stillT <= 0.12 ? CORRENDO : 1);
       m.swing = 0.5;
       this.events.push({ k: "swing" });
       const fly = R > 1 ? 0.26 + d * 0.05 : 0.24;

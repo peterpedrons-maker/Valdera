@@ -50,6 +50,7 @@ import { Critters } from "./critters";
 import { trajeDe } from "./aparencia";
 import { nomeClasse } from "../sim/data/aparencia";
 import { HERO_SCALE, Hero } from "./hero";
+import { ladoDe } from "../sim/lado";
 import { Arremessos, encena } from "./arremessos";
 import { Sacolinhas } from "./sacolinhas";
 import { SalasFx } from "./salas-fx";
@@ -1364,7 +1365,8 @@ export class Game {
       sfx.montaria(e.fase, p);
       if (e.fase === "cai") this.warn("Derrubaram você da sela.");
     } else if (e.k === "swing") {
-      this.hero.swing(), this.cena.automatico();
+      { const q = W.target, viva = q && q.sim.state !== "dead"; if (viva) W.face(W.me, q.x, q.z); this.hero.swing(undefined, 1, viva ? Math.atan2(q.x - W.me.x, q.z - W.me.z) : null); }
+      this.cena.automatico();
       som("auto-" + this.hero.weapon);
     } else if (e.k === "spell") this.castFx(e.id, e.tiles, e.at, e.al);
     else if (e.k === "deoutro") this.social.deOutro(e);
@@ -1749,8 +1751,10 @@ export class Game {
   // a cena de cada habilidade (luz, poeira, símbolo e som) está em golpes-heroi.ts; o gesto, nos coreo-*.ts
   private castFx(id: string, tiles: [number, number][], at?: [number, number], al?: number) {
     const s = SKILL[id], m = this.world.me, t = this.world.target, q = tiles.map(([x, z]) => new THREE.Vector3(x, 0, z));
+    const marcado = al === undefined ? (at ? null : t) : this.world.mobs.find((o) => o.id === al) ?? null, lado = ladoDe(id, tiles, m, at ?? null, marcado);
+    if (lado !== null) m.facing = lado;
     // investida: o corpo chega junto com a pancada, longa ou curta
-    this.hero.swing(id, s.kind === "rush" ? THREE.MathUtils.clamp(0.21 / Math.max(0.1, m.dur), 0.65, 1.4) : s.kind === "plow" ? THREE.MathUtils.clamp(0.38 / Math.max(0.12, m.dur), 0.9, 1.6) : 1);
+    this.hero.swing(id, s.kind === "rush" ? THREE.MathUtils.clamp(0.21 / Math.max(0.1, m.dur), 0.65, 1.4) : s.kind === "plow" ? THREE.MathUtils.clamp(0.38 / Math.max(0.12, m.dur), 0.9, 1.6) : 1, lado);
     this.say(`Você usou ${s.name}.`, s.color);
     this.bubble = { text: s.name + "!", t: 1.4 };
     const vivo = al === undefined ? null : this.world.mobs.find((o) => o.id === al) ?? null, copia = this.world.props.find((x) => x.kind === id);
@@ -2292,6 +2296,7 @@ export class Game {
       this.hero.ferramenta(null);
       this.colheita.linha(null, null, dt);
       if (W.chan) this.cena.canal(this.chanId, p, dt);
+      if (W.chan && SKILL[W.chan.id]?.conj && W.target && W.target.sim.state !== "dead" && !this.mirando) W.face(W.me, W.target.x, W.target.z); // conjura olhando pro alvo
     }
     this.colheita.update(dt, this.casas.dentro ? [] : W.jaz.pontos, ex0, ez0, (x, z) => this.naVista(x, z, 1.5));
     this.nomeColeta();
