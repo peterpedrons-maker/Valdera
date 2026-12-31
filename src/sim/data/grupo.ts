@@ -18,12 +18,14 @@ export function porte(n: number, chefe: boolean) {
 // quanto o inimigo cresce na masmorra por portal. A vida acompanha quantos entraram; a pancada não, porque o tanque é um só. Medido em tools/triade.ts: no nível dela,
 // tanque, cura e dano passam sem cair ninguém; sem tanque não se passa, e sem quem cure o chefe derruba
 // Quem o chefe chama no meio da luta (`chamado`) vem mais fraco: o tanque já está com o chefe em cima.
-export const porteEspecial = (n: number, chefe: boolean, chamado = false) => { const g = Math.max(GRUPO_MIN, Math.min(6, n)); return chefe ? { hp: 1.2 * g, atk: 2.2, xp: 0.75 * g } : chamado ? { hp: 0.4 * g, atk: 1.8, xp: 0.3 * g } : { hp: 0.7 * g, atk: 3.6, xp: 0.62 * g }; };
+export const porteEspecial = (n: number, chefe: boolean, chamado = false) => { const g = Math.max(GRUPO_MIN, Math.min(6, n)); return chefe ? { hp: 1.2 * g, atk: 1.5, xp: 0.75 * g } : chamado ? { hp: 0.4 * g, atk: 1.8, xp: 0.3 * g } : { hp: 0.7 * g, atk: 3.6, xp: 0.62 * g }; };
 // MASMORRA DE GRUPO POR PORTAL: a pancada comum é peso puro. Quem tem a armadura de um tanque do nível do inimigo leva o normal; quem tem menos leva mais, e quem tem de
 // sobra (nível bem acima) leva menos. Não olha classe nem papel, só a defesa: por isso no nível certo só o tanque segura, e com vinte níveis a mais qualquer um segura.
 // As duas armaduras de tanque (Guerreiro e Paladino) seguram igual; o escudo do Paladino já rende no bloqueio.
 export const defesaDeTanque = (nv: number) => 9.4 * nv ** 1.126;
-export const esmaga = (nv: number, def: number) => { const q = defesaDeTanque(nv) / Math.max(1, def); return q > 1 ? Math.min(4.5, q ** 4) : q > 0.75 ? 1 : Math.max(0.35, (q / 0.75) ** 1.35); };
+export const esmaga = (nv: number, def: number) => { const q = defesaDeTanque(nv) / Math.max(1, def); return q > 1 ? Math.min(6, q ** 6) : q > 0.75 ? 1 : Math.max(0.35, (q / 0.75) ** 1.35); };
+// golpe avisado de chefe na masmorra de grupo: parte da vida de quem ficou no vermelho, vezes a força do golpe. Não olha armadura: senão o tanque ignorava a luta
+export const VERMELHO = 0.24;
 // recarga das poções, em segundos: vida e mana, cada uma com a sua. Era um segundo, e bebia-se cem numa luta: ninguém precisava de quem curasse
 export const POCAO_S = 12, POCAO_GRUPO_S = 30;
 export const esperaPocao = (qual: "pocao-vida" | "pocao-mana", grupo: boolean) => (grupo && qual === "pocao-vida" ? POCAO_GRUPO_S : POCAO_S);

@@ -8,7 +8,7 @@ export interface Apoio { da: Partial<Record<TipoApoio, number>>; limpa?: true }
 export const APOIO_LONGE = 10; // quadrados até onde chega
 export const CURA_LONGE = 8; // idem, pra cura num amigo
 // cura em companheiro é o ofício do suporte: rende mais nele do que em si mesmo. Assim o Clérigo salva o grupo sem ficar imortal sozinho nem no duelo
-export const CURA_ALIADO: Partial<Record<ClassId, number>> = { clerigo: 2, bardo: 1.5 };
+export const CURA_ALIADO: Partial<Record<ClassId, number>> = { clerigo: 2 };
 export const APOIO: Record<string, Apoio> = {
   // o de cada classe no nível 8 (DE_GRUPO em skills.ts): vale igual pra quem usa e pra quem recebe
   "linha-frente": { da: { defesa: 1 } },
@@ -47,7 +47,7 @@ export const APOIO: Record<string, Apoio> = {
   zelo: { da: { dano: 0.5 } },
   lavar: { da: {}, limpa: true },
   // Bardo: tudo que toca é pra todo mundo
-  refrao: { da: { vida: 2.5 } },
+  refrao: { da: { vida: 5, veu: 2 } },
   avancar: { da: { dano: 1 } },
   "hino-lamina": { da: { critico: 1, critdano: 1.5 } },
   "hino-tempestade": { da: { velocidade: 1 } },

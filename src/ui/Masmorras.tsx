@@ -52,6 +52,7 @@ export function MasmorrasAba({ game, hud }: P) {
         </div>
       )}
       <p className="dim">Com 5 pessoas, tanque e suporte entre elas, o grupo fecha na hora. Depois de 1 minuto bastam 3, com tanque e suporte; depois de 3 minutos, quaisquer 3. Dá pra continuar jogando enquanto espera: quando terminar, você volta pra onde estava. A primeira vitória do dia dá a cada um uma peça da própria classe, rara ou melhor.</p>
+      <p className="dim">Os chefes cobram equipamento do nível e atenção ao vermelho no chão. Lá dentro, a poção de vida demora mais pra voltar.</p>
     </section>
   );
 }

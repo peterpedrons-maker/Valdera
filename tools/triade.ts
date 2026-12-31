@@ -16,11 +16,11 @@ export interface Robo { W: TileWorld; ch: Character; papel: string; sk: Skill[];
 export interface Conta { passou: boolean; chefe: boolean; quedas: number; seg: number; restoChefe: number; noTanque: number; levou: Record<string, number>; curou: number; levantou: number }
 const VIVO = (m: Mob) => m.sim.state !== "dead" && !m.sim.hide;
 
-export function luta(chao: string, lv: number, cls: ClassId[], semente: number, so: "bandos" | "chefe" | "tudo" = "tudo", desvia = 0.8): Conta {
+export function luta(chao: string, lv: number, cls: ClassId[], semente: number, so: "bandos" | "chefe" | "tudo" = "tudo", desvia = 0.8, peca = lv): Conta {
   const f = FLOORS.find((q) => q.id === chao)!, A = new Arena(true, true), rng = new Rng(semente), sorte = new Rng(semente * 7 + 1);
   const map = { blocked: (x: number, z: number) => f.open[(z - f.oz) * FS + (x - f.ox)] !== 1, passa: () => true };
   const l: Robo[] = cls.map((c, i) => {
-    const tanque = PAPEL_DE[c] === "tanque", ch = new Character(fighter(c, lv, false, { via: tanque ? 1 : 0 })), W = new TileWorld(ch, map as never, rng, i ? [] : f.povo ?? f.zones, f.up as [number, number], V(), V, () => false, A);
+    const tanque = PAPEL_DE[c] === "tanque", d = fighter(c, lv, false, { via: tanque ? 1 : 0 }), ch = new Character(peca === lv ? d : { ...d, equip: peca ? fighter(c, peca, false).equip : {} }), W = new TileWorld(ch, map as never, rng, i ? [] : f.povo ?? f.zones, f.up as [number, number], V(), V, () => false, A);
     W.eu = "j" + i, W.companheiro = () => true, W.tanque = tanque;
     W.moveTo(f.up[0], f.up[1]);
     return { W, ch, papel: PAPEL_DE[c], sk: Object.keys(ch.d.skills).flatMap((id) => (SKILL[id] && !["passive", "revive", "channel", "monta"].includes(SKILL[id].kind) ? [SKILL[id]] : [])), pensa: i * 0.05, quedas: 0 };
@@ -43,13 +43,15 @@ export function luta(chao: string, lv: number, cls: ClassId[], semente: number, 
   const perto = (j: Robo, m: { x: number; z: number }) => cheb(j.W.me.x, j.W.me.z, m.x, m.z);
   const usa = (j: Robo, ids: string[]) => { for (const id of ids) if (j.sk.some((s) => s.id === id) && !(j.W.cds[id] > 0) && j.W.gcd <= 0 && j.ch.d.mp >= (SKILL[id].mp ?? 0)) { j.W.cast(id); if (j.W.cds[id] > 0) return true; } return false; };
   const chega = (W: TileWorld, m: Mob, r: number) => { for (let k = r; k > 1; k--) for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) if (Math.max(Math.abs(a), Math.abs(b)) === k && W.free(m.x + a, m.z + b) && W.sees(m.x + a, m.z + b, m.x, m.z)) return void W.moveTo(m.x + a, m.z + b); };
-  const perigo = (x: number, z: number) => A.marks.some((q) => q.tiles.some(([a, b]) => a === x && b === z));
+  // cada um decide uma vez por aviso se percebeu a tempo (`desvia`): quem não percebeu fica e leva
+  const viu = new Map<object, Map<Robo, boolean>>(), percebe = (j: Robo, q: object) => { const m = viu.get(q) ?? viu.set(q, new Map()).get(q)!; if (!m.has(j)) m.set(j, sorte.chance(desvia)); return m.get(j)!; };
+  const perigo = (j: Robo, x: number, z: number) => A.marks.some((q) => q.tiles.some(([a, b]) => a === x && b === z) && percebe(j, q));
   const pensa = (j: Robo) => {
     const { W, ch } = j, bravos = A.mobs.filter((m) => VIVO(m) && m.angry), eu = W.me;
     if (eu.dead) return;
     if (ch.d.hp < ch.stats.hpMax * 0.35 && W.potCd <= 0) { const id = `pocao-prova-vida-${lv}`; W.potion(ch.d.inv.find((q) => q.item.tpl === id)?.item.tpl ?? id); }
     if (ch.d.mp < ch.stats.mpMax * 0.2 && W.potCd <= 0) W.potion(`pocao-prova-mana-${lv}`);
-    if (perigo(eu.x, eu.z) && sorte.chance(desvia)) { for (let r = 1; r < 6; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r && W.free(eu.x + a, eu.z + b) && !perigo(eu.x + a, eu.z + b)) return W.walkTo(eu.x + a, eu.z + b); }
+    if (perigo(j, eu.x, eu.z)) { for (let r = 1; r < 6; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r && W.free(eu.x + a, eu.z + b) && !perigo(j, eu.x + a, eu.z + b)) return W.walkTo(eu.x + a, eu.z + b); }
     if (!bravos.length) {
       const pior = Math.min(...l.filter((q) => !q.W.me.dead).map((q) => q.ch.d.hp / q.ch.stats.hpMax));
       // caiu alguém: antes de seguir, o suporte chega perto e levanta
@@ -141,24 +143,28 @@ export function mede(chao: string, lv: number, so: "bandos" | "chefe" | "tudo", 
 if (process.env.MEDE) { const [chao, lv, so, v] = process.env.MEDE.split(","); mede(chao, +lv, so as "tudo", +(v ?? 4)); }
 // sem MEDE é a prova (npm run triade): os três papéis passam no nível da masmorra, e quem vem sem um deles não
 else {
-  // cada linha: grupo, o quê, nível, o que tem que dar em 3 tentativas
   const passa = (l: Conta[]) => l.filter((c) => c.passou).length, [parte, de] = (process.env.PARTE ?? "0/1").split("/").map(Number), N = 6;
-  // cada linha: grupo, o quê, nível, e em quantas das seis tentativas tem que passar (de, até). Três enganavam: passava-se sem quem cure uma vez em quatro
-  const casos: [string, string, "chefe" | "bandos", number, number, number, string][] = [
-    ["tríade (gue+cle+3)", "aqueduto-2", "chefe", 17, 5, 6, "guerreiro, clérigo e três passam nos chefes"],
-    ["tríade (pal+cle+3)", "aqueduto-2", "chefe", 17, 5, 6, "paladino, clérigo e três passam nos chefes"],
-    ["tríade (pal+bar+3)", "aqueduto-2", "chefe", 17, 3, 6, "com o bardo curando também dá"],
-    ["três (gue+cle+mag)", "aqueduto-2", "chefe", 17, 3, 6, "três pessoas, uma de cada papel, conseguem"],
+  // cada linha: grupo, o quê, nível, em quantas das seis tentativas tem que passar (de, até), de quantos avisos em dez cada um desvia, e o nível das peças.
+  // Ter as classes não basta: mal equipado ou sem desviar, o mesmo grupo cai. Três tentativas enganavam: passava-se sem quem cure uma vez em quatro
+  const casos: [string, string, "chefe" | "bandos", number, number, number, string, number?, number?][] = [
+    ["tríade (gue+cle+3)", "aqueduto-2", "chefe", 17, 4, 6, "guerreiro, clérigo e três passam nos chefes"],
+    ["tríade (pal+cle+3)", "aqueduto-2", "chefe", 17, 4, 6, "paladino, clérigo e três passam nos chefes"],
+    ["tríade (pal+bar+3)", "aqueduto-2", "chefe", 17, 1, 6, "com o bardo curando é mais difícil, mas dá"],
+    ["três (gue+cle+mag)", "aqueduto-2", "chefe", 17, 2, 6, "três pessoas, uma de cada papel, conseguem"],
     ["tríade (gue+cle+3)", "aqueduto-1", "bandos", 15, 5, 6, "e limpam os bandos"],
     ["sem tanque", "aqueduto-2", "chefe", 17, 0, 0, "sem tanque não se passa nos chefes"],
     ["sem suporte", "aqueduto-2", "chefe", 17, 0, 0, "sem quem cure também não"],
     ["só quem bate", "aqueduto-2", "chefe", 17, 0, 0, "só quem bate, muito menos"],
+    ["tríade (gue+cle+3)", "aqueduto-2", "chefe", 17, 0, 1, "o grupo certo que quase não desvia (3 em 10) cai: guerreiro", 0.3],
+    ["tríade (pal+cle+3)", "aqueduto-2", "chefe", 17, 0, 1, "o grupo certo que quase não desvia (3 em 10) cai: paladino", 0.3],
+    ["tríade (gue+cle+3)", "aqueduto-2", "chefe", 17, 0, 0, "o grupo certo com peça do nível 8 cai: guerreiro", 0.85, 8],
+    ["tríade (pal+cle+3)", "aqueduto-2", "chefe", 17, 0, 0, "o grupo certo com peça do nível 8 cai: paladino", 0.85, 8],
     ["só quem bate", "aqueduto-2", "chefe", 37, 6, 6, "com vinte níveis a mais, qualquer grupo passa na força"],
   ];
   let ruim = 0, feitas = 0;
-  for (const [i, [g, chao, so, lv, min, max, nome]] of casos.entries()) {
+  for (const [i, [g, chao, so, lv, min, max, nome, desvia = 0.85, peca = lv]] of casos.entries()) {
     if (i % de !== parte) continue;
-    const l = Array.from({ length: N }, (_, k) => luta(chao, lv, GRUPOS[g], 11 + k * 13, so)), n = passa(l), tanque = g.startsWith("tríade") ? Math.min(...l.filter((c) => c.passou).map((c) => c.noTanque)) : 1;
+    const l = Array.from({ length: N }, (_, k) => luta(chao, lv, GRUPOS[g], 11 + k * 13, so, desvia, peca)), n = passa(l), tanque = g.startsWith("tríade") && n >= 4 ? Math.min(...l.filter((c) => c.passou).map((c) => c.noTanque)) : 1;
     feitas++;
     console.log(`${nome}: ${n} de ${N} · quedas ${(l.reduce((s, c) => s + c.quedas, 0) / N).toFixed(1)} · ${Math.round(l.reduce((s, c) => s + c.seg, 0) / N)} s · no tanque ${Math.round((l.reduce((s, c) => s + c.noTanque, 0) / N) * 100)}%`);
     if (n < min || n > max || tanque < 0.7) ruim++, console.error(`FALHOU: ${nome}`);

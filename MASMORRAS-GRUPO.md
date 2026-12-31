@@ -14,7 +14,8 @@ Pronto: cópias por grupo (`servidor/luta.ts`, `npm run copias`), fila própria 
 - **Provocar vem cedo.** Guerreiro: Provocar (10), Abrir a Guarda (12, colado), Chamado à Luta (15, o bando inteiro a 6 quadrados). Paladino: Palavra Dura (10) e Peso da Lei (12, colado). Provocar e Palavra Dura dão 15% menos dano enquanto duram, e Abrir a Guarda 25%; contra jogador vale um terço disso.
 - **Poção não substitui o suporte:** a de vida leva 30 s pra voltar lá dentro. O dano que pega o grupo todo é o que um Clérigo do nível repõe (uns 60 de vida por segundo no 17), nem mais nem menos.
 - **Quem o chefe chama vem mais fraco** que o bando da sala (`porteEspecial(..., chamado)`): o tanque já está com o chefe em cima.
-- **Medir com seis tentativas por caso, não três** (`npm run triade`, em partes: `PARTE=0/9` a `8/9`). Hoje: com os três papéis, 5 ou 6 em 6; sem tanque ou sem cura, 0 em 6; vinte níveis acima, sempre.
+- **Ter as classes não basta (pedido do dono).** Equipamento: com peça do nível 8 num grupo de nível 17, ninguém passa. Mecânica: golpe avisado de chefe tira 24% da vida, vezes a força dele, com qualquer armadura (`VERMELHO`); quem veio muito acima do nível sente menos.
+- **Medir com seis tentativas por caso, não três** (`npm run triade`, em partes: `PARTE=0/13` a `12/13`). Robô de nível 17, peças do nível, encantadas, +1. Desviando de 85% dos avisos: com guerreiro 6 em 6, com paladino 5, em trio 3, com bardo curando 2. Desviando de 30%, ou sem tanque, ou sem cura: 0.
 - **O suporte tem que fazer falta:** todo chefe tem dano que pega o grupo inteiro e não dá pra desviar, no ritmo que um Clérigo repõe.
 - **Quem bate** bate no alvo do tanque e sai do vermelho; golpe avisado no chão não usa `esmaga`.
 

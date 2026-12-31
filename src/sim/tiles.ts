@@ -2,7 +2,7 @@ import type { Tonico, TonicoId } from "./data/cozinha";
 import { PVP, forcaPvp, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
 import { CAVERNA_X } from "./data/faixas";
 import { passaSalas, type SalaViva } from "./salas";
-import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe } from "./data/grupo";
+import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe, VERMELHO } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
 import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
@@ -756,9 +756,12 @@ export class TileWorld {
     if (this.me.dead) return;
     if (r.da.veu) {
       const pool = Math.round(this.ch.stats.hpMax * r.da.veu), b = this.buff("veu");
-      if (b && (b.pool ?? 0) >= pool) return;
-      this.buffs = [...this.buffs.filter((q) => q !== b), { id: "veu", name: SKILL.veu.name, t: r.max, max: r.max, v: 0, pool }];
-    } else if (!this.apoios.recebe(r)) return;
+      if (!b || (b.pool ?? 0) < pool) this.buffs = [...this.buffs.filter((q) => q !== b), { id: "veu", name: SKILL.veu.name, t: r.max, max: r.max, v: 0, pool }];
+      else if (Object.keys(r.da).length === 1) return;
+    }
+    // véu com cura junto (Refrão): a cura entra na conta dos apoios, o véu já está posto
+    const { veu, ...da } = r.da;
+    if ((!veu || Object.keys(da).length) && !this.apoios.recebe({ ...r, da })) return;
     if (r.limpa) (this.st = {}), (this.bleed = []), (this.slowT = 0);
     if (!r.quieto) this.events.push({ k: "apoio", id: r.id, em: null, de: r.de });
   }
@@ -2216,10 +2219,13 @@ export class TileWorld {
     const s = this.ch.stats, me = this.me;
     if (me.dead) return -1;
     this.ultimo = m;
+    const k0 = k;
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
     if (this.A.isolada && !mark && !m.gente) k *= esmaga(m.sim.level, s.def);
     k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1);
+    const vermelho = mark && this.A.isolada && m.sim.tpl.boss ? s.hpMax * VERMELHO * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
+    if (vermelho && (r.miss || r.dmg < vermelho)) (r.miss = false), (r.dmg = Math.round(vermelho)); // chefe de masmorra de grupo: ficou no aviso, sente, com qualquer armadura
     return this.golpeado(m, r, magic);
   }
   // chance de segurar no escudo (0 sem escudo)
