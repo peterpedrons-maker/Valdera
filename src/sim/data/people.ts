@@ -1,7 +1,8 @@
 // O que cada morador diz, vende e pede (ids iguais aos de game/npcs.ts)
 import { type Poleiro, poleiroDe, PRECO_VOO } from "./voo";
 import { MEIO } from "./faixas";
-import type { Oficina } from "./oficios";
+import { xpToNext } from "../progression";
+import type { OficioId, Oficina } from "./oficios";
 // onde a carroça do Vale para (números à mão: gravados em vale.ts, que o jogo inteiro importa)
 const POUSO_V: [number, number] = [29, 52], PORTAO_V: [number, number] = [1, 466];
 const LEGUA_V: [number, number] = [14, -200 + MEIO.estrada], POSTO_V: [number, number] = [4, 359 + MEIO.estrada];
@@ -25,11 +26,15 @@ export interface Quest {
   xp: number;
   gold: number;
   item?: [string, number];
+  faz?: Licao; // missão que ensina: o objetivo é fazer uma coisa, e não caçar (`monster` fica vazio)
   partes?: Parte[]; // masmorra inteira numa missão só: um chefe por parte, cada um com o prêmio dele. `n`, `xp` e `gold` são a soma
   ask: string;
   wait: string;
   thanks: string;
 }
+// LIÇÃO (REGRAS.md, "Missões que ensinam"): o que se faz, como se diz isso na tela, e o que o morador entrega pra dar pra fazer na hora (uma vez só por personagem)
+export type Oque = "reforca" | "grava" | "colhe" | "receita" | "leilao";
+export interface Licao { oque: Oque; txt: string; of?: OficioId; da?: [string, number][]; ouro?: number; ferr?: OficioId }
 export interface Parte { id: string; monster: string; nv: number; xp: number; gold: number; item?: [string, number] }
 export type Service = "refino" | "gravacao" | "armazem" | "leilao";
 export interface Viagem {
@@ -57,8 +62,12 @@ export interface Person {
 // cidades em que o grifo desce sem você nunca ter ido: basta o nível
 const DIRETO: Partial<Record<Poleiro["mapa"], number>> = { estrada: 12 };
 const voa = (...l: Poleiro["mapa"][]): Viagem[] => l.map((to) => ({ to, nome: poleiroDe(to)!.nome, cost: PRECO_VOO[to]!, visto: to === "vale" || DIRETO[to] ? undefined : to, nv: DIRETO[to], voo: true }));
+const XPL = (n: number) => Math.round(xpToNext(n) * 0.1); // lição: um décimo do nível
 export const PEOPLE: Record<string, Person> = {
-  berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Traga erva fresca, que eu cozinho pra você.", oficina: "ervas", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-r", "pocao-mana-r", "pocao-vida-m", "pocao-mana-m"] },
+  berta: { hello: "Bom dia, freguês! Vermelha fecha a ferida, azul limpa a cabeça. Traga erva fresca, que eu cozinho pra você.",
+    quest: { id: "aprende-ervas", title: "Mão na terra", monster: "", n: 4, nv: 2, xp: XPL(2), gold: 20, faz: { oque: "colhe", of: "ervas", txt: "Colher ervas", ferr: "ervas" }, item: ["pocao-vida-p", 5], ask: "Poção não nasce em frasco. Leve esta foice, é sua: fica no cinto e não gasta. Saindo pelo norte, no campo, tem erva-mansa de folha clara. Clique nela e espere. Traga quatro colheitas, que eu ensino o resto.", wait: "A erva fica no campo ao norte do portão. No mapa, ligue Coleta que aparece onde.", thanks: "Está vendo? O que você colhe vai pra aba Recursos da mochila e não ocupa espaço. Agora vem a parte boa." },
+    depois: [{ id: "aprende-pocao", title: "O primeiro frasco", monster: "", n: 1, nv: 3, xp: XPL(3), gold: 25, faz: { oque: "receita", of: "ervas", txt: "Fazer uma poção com a Berta" }, item: ["pocao-mana-p", 5], ask: "Com duas ervas eu faço três poções de vida. Aceite, fale comigo de novo e abra a aba Fazer poções. O livro mostra o que falta e onde achar.", wait: "Fale comigo, aba Fazer poções. Poção de Vida Pequena pede só duas ervas.", thanks: "Saiu cheirando bem. É assim em todo balcão: o Nilo faz arma e ferramenta, o Gaspar costura, a Zilda cozinha e o Vasco faz runa. O livro inteiro está em Ofícios, na tecla O." }],
+    oficina: "ervas", sells: ["pocao-vida-p", "pocao-mana-p", "pocao-vida-r", "pocao-mana-r", "pocao-vida-m", "pocao-mana-m"] },
   tobias: {
     hello: "Pão quente! Hoje a fornada acabou, mas volte amanhã cedo.",
     fim: "A farinha amanheceu inteira! Se sobrar pão, o primeiro é seu. Nunca sobra.",
@@ -73,16 +82,21 @@ export const PEOPLE: Record<string, Person> = {
   // só reforça: quem faz peça e ferramenta é o Nilo
   bras: {
     hello: "Ponha a peça na bigorna. Até o cinco é martelo; do dez pra cima é reza. Quando ela acende, a cidade inteira vê.",
+    fim: "Ponha a peça na bigorna. Até o cinco é martelo; do dez pra cima é reza. Quando ela acende, a cidade inteira vê.",
+    quest: { id: "aprende-reforco", title: "A primeira martelada", monster: "", n: 1, nv: 2, xp: XPL(2), gold: 40, faz: { oque: "reforca", txt: "Reforçar uma peça com o Brás", da: [["pedra-refino-baixo", 4]], ouro: 60 }, item: ["pedra-refino-baixo", 4], ask: "Essa arma aí nunca viu bigorna. Tome quatro Pedras de Refino e o ouro da primeira. Aceite, fale comigo de novo, escolha a arma e bata. Cada + deixa a peça mais forte.", wait: "Fale comigo, aba Reforçar. Escolha a arma na lista de baixo e bata.", thanks: "Sentiu o peso? Até o +5 é tranquilo; depois ela pode falhar e voltar um pouco. Pedra cai de monstro, e eu vendo também. Trocou de arma? Eu passo o reforço pra nova." },
     service: "refino",
     sells: ["martelo-desmanche", "pedra-refino-baixo", "pedra-refino-medio", "pedra-refino-alto"],
   },
-  valeria: { hello: "Deixe comigo e vá viver a sua vida: eu vendo mesmo com você fora. Quem quer comprar olha, paga e leva.", service: "leilao" },
+  valeria: { hello: "Deixe comigo e vá viver a sua vida: eu vendo mesmo com você fora. Quem quer comprar olha, paga e leva.", service: "leilao",
+    quest: { id: "aprende-leilao", title: "Quem dá mais", monster: "", n: 1, nv: 4, xp: XPL(4), gold: 60, faz: { oque: "leilao", txt: "Abrir o leilão com a Valéria" }, item: ["pocao-vida-p", 8], ask: "O que não serve pra você serve pra alguém. No meu livro, todo mundo da cidade vende pra todo mundo, mesmo fora do jogo. Aceite e fale comigo de novo pra dar uma olhada.", wait: "Fale comigo e abra o livro do leilão.", thanks: "Pra vender: aba Vender, escolha o item e diga o preço. O ouro fica comigo até você voltar." } },
   iolanda: {
     hello: "Pode olhar de perto. Anel bom muda uma luta inteira.",
     sells: ["anel-combatente", "anel-arcano", "anel-muralha", "anel-critico", "anel-mira", "colar-vida", "colar-fonte", "brinco-sabio", "brinco-raposa", "bracelete-furia", "bracelete-pedra", "capa-guardiao", "capa-andarilho", "capa-arcanista"],
   },
   vasco: {
     hello: "Runa se risca em pedra lisa, com tinta de erva. Traga o material, que do encaixe cuido eu.",
+    fim: "Runa se risca em pedra lisa, com tinta de erva. Traga o material, que do encaixe cuido eu.",
+    quest: { id: "aprende-runa", title: "Risco na pedra", monster: "", n: 1, nv: 3, xp: XPL(3), gold: 40, faz: { oque: "grava", txt: "Pôr uma runa num encaixe", da: [["hands-enferrujado", 1], ["gravacao-acc-baixo", 2], ["essencia-baixo", 20]], ouro: 220 }, item: ["essencia-baixo", 5], ask: "Está vendo o quadradinho vazio nesta luva? É um encaixe. Runa entra ali e dá um atributo a mais. Leve a luva, a runa e a essência que prende uma na outra. Aceite, fale comigo de novo, escolha a luva e grave com dez essências: quanto mais, menor a chance de trincar.", wait: "Fale comigo, aba Gravar. Escolha a luva, o encaixe e a runa.", thanks: "Runa é assim: cai de monstro ou se faz aqui. As mais fortes pedem Relíquia, aquele pedaço de disco quebrado que chefe guarda. Não jogue fora." },
     service: "gravacao",
     oficina: "runas",
     sells: ["essencia-baixo", "gravacao-atk-baixo", "gravacao-hpMax-baixo", "gravacao-def-baixo", "essencia-medio", "gravacao-atk-medio", "gravacao-hpMax-medio", "gravacao-def-medio", "essencia-alto", "gravacao-atk-alto", "gravacao-hpMax-alto", "gravacao-def-alto"],
@@ -1068,15 +1082,19 @@ const DE_NOVO = [
 const redondo = (n: number) => { const e = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(1, Math.round(n / e) * e); };
 const cadeia = (p: Person) => (p.quest ? [p.quest, ...(p.depois ?? [])] : []);
 export const DIARIAS: Record<string, Quest> = Object.fromEntries(Object.entries(PEOPLE).flatMap(([id, p], i) => {
-  const q = cadeia(p).filter((k) => k.n > 1 && !k.partes).pop(); // masmorra não vira trabalho do dia
+  const q = cadeia(p).filter((k) => k.n > 1 && !k.partes && !k.faz).pop(); // masmorra não vira trabalho do dia
   if (!q) return [];
   const [ask, wait, thanks] = DE_NOVO[i % DE_NOVO.length];
   return [[id, { id: "dia-" + id, title: q.title, monster: q.monster, n: q.n, nv: q.nv, xp: redondo(q.xp * 0.5), gold: redondo(q.gold * 0.4), dia: true, ask, wait, thanks } as Quest]];
 }));
 export const QUESTS: Quest[] = [...Object.values(PEOPLE).flatMap(cadeia), ...Object.values(DIARIAS)];
+// na ordem em que vale a pena aprender: é a que o quadro de missões sugere a quem está começando
+export const LICOES: Quest[] = ["aprende-reforco", "aprende-runa", "aprende-ervas", "aprende-pocao", "aprende-leilao"].map((id) => QUESTS.find((q) => q.id === id)!);
+export const NV_LICAO = 15; // até que nível o quadro sugere
+export const licaoAgora = (nivel: number, feitas: Feitas): Quest | null => (nivel > NV_LICAO || LICOES.some((q) => feitas[q.id] && !feitas[q.id].done) ? null : LICOES.find((q) => !feitas[q.id]?.done) ?? null);
 export const donoDe = (q: Quest) => (q.dia ? q.id.slice(4) : Object.keys(PEOPLE).find((k) => cadeia(PEOPLE[k]).includes(q))!);
 export type Feitas = Record<string, { n: number; done: boolean; em?: string; por?: string[] }>; // `por`: na de masmorra, os chefes que já caíram
-export const alvosDe = (q: Quest): string[] => q.partes?.map((p) => p.monster) ?? [q.monster];
+export const alvosDe = (q: Quest): string[] => q.partes?.map((p) => p.monster) ?? (q.faz ? [] : [q.monster]);
 // caiu um monstro: conta nesta missão? Devolve se a conta mudou
 export function contaNa(q: Quest, s: Feitas[string] | undefined, monstro: string): boolean {
   if (!s || s.done || s.n >= q.n || !alvosDe(q).includes(monstro)) return false;
@@ -1085,6 +1103,7 @@ export function contaNa(q: Quest, s: Feitas[string] | undefined, monstro: string
 }
 // como ela começa: o que já foi entregue na forma antiga, e o chefe de desafio que já caiu hoje (só volta amanhã), contam
 export function comeca(q: Quest, feitas: Feitas, caiuHoje: (monstro: string) => boolean): Feitas[string] {
+  if (q.faz) return { n: 0, done: false };
   if (!q.partes) return { n: caiuHoje(q.monster) ? 1 : 0, done: false };
   const por = q.partes.filter((p) => feitas[p.id]?.done || caiuHoje(p.monster)).map((p) => p.monster);
   return { n: por.length, done: false, por };
@@ -1093,6 +1112,14 @@ export function comeca(q: Quest, feitas: Feitas, caiuHoje: (monstro: string) => 
 export function pagaDe(q: Quest, feitas: Feitas): { xp: number; gold: number; itens: [string, number][] } {
   const l = q.partes ? q.partes.filter((p) => !feitas[p.id]?.done) : [q];
   return { xp: l.reduce((t, p) => t + p.xp, 0), gold: l.reduce((t, p) => t + p.gold, 0), itens: l.flatMap((p) => (p.item ? [p.item] : [])) };
+}
+// de que nível em diante se aceita: três abaixo do dela (na de masmorra, três abaixo do primeiro chefe). Quem já está com ela na mão segue e entrega
+export const nvMin = (q: Quest): number => Math.max(1, (q.partes ? Math.min(...q.partes.map((p) => p.nv)) : q.nv) - 3);
+// fez uma coisa que alguma lição pede: conta nela. Devolve se mudou
+export function aprendeu(d: { quests?: Feitas }, oque: Oque, of?: OficioId): boolean {
+  let mudou = false;
+  for (const q of LICOES) { const s = d.quests?.[q.id]; if (!s || s.done || s.n >= q.n || q.faz!.oque !== oque || (q.faz!.of && q.faz!.of !== of)) continue; s.n++, (mudou = true); }
+  return mudou;
 }
 // ficha de antes das missões de masmorra: quem estava com uma parte na mão, ou já tinha entregue alguma, fica com a missão nova e tudo que já fez nela
 export function juntaMissoes(d: { quests?: Feitas; missoesV?: number }) {

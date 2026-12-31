@@ -37,10 +37,11 @@ import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
 import { QUESTS, alvosDe } from "@/sim/data/people";
 import { ferozVale, LIDER_A_CADA, MODO, RENDA, type SpawnZone } from "@/sim/data/spots";
 import { ZONAS } from "@/sim/data/lugares";
-import { FEROZ_CONTA, xpPorNivel } from "@/sim/progression";
+import { ACIMA_LIVRE, FEROZ_CONTA, xpPorNivel } from "@/sim/progression";
 import { AREAS, type Area } from "@/sim/data/vale";
 import { threat, type P } from "./Hud";
 import { Btn, Icon, hideTip, tipFor } from "./kit";
+import { poePino, usePino } from "./Onde";
 import { regioesDe } from "./Oficios";
 import { EscudoPvp, Marca, ORDEM, sinalDe } from "./sinais";
 
@@ -77,11 +78,15 @@ const traco = (r: RegiaoM) => `M${CONTORNO.get(r.id)!.map((q) => q.join(" ")).jo
 export function MapaJogo({ game, hud }: P) {
   const guerra = useGuerra(game);
   const andar = FLOORS[floorAt(hud.x, hud.z)], aqui = hud.mapa, casa: Vista = andar ? { k: "andar" } : { k: "regiao", m: aqui };
-  const [v, setV] = useState<Vista>(casa), [aviso, setAviso] = useState("");
+  const pino = usePino(), [v, setV] = useState<Vista>(() => (pino ? { k: "regiao", m: pino.mapa } : casa)), [aviso, setAviso] = useState("");
   const vai = (n: Vista) => (hideTip(), setAviso(""), setV(n));
   // mudou de lugar com o mapa aberto: acompanha
   const onde = andar ? andar.id : aqui;
-  useEffect(() => vai(casa), [onde]); // eslint-disable-line react-hooks/exhaustive-deps
+  const primeira = useRef(true);
+  useEffect(() => { if (primeira.current) primeira.current = false; else vai(casa); }, [onde]); // eslint-disable-line react-hooks/exhaustive-deps
+  // procurando alguém (Onde.tsx): o mapa abre na região dessa pessoa, com um pino nela. Fechou o mapa, o pino some
+  useEffect(() => { if (pino) vai({ k: "regiao", m: pino.mapa }); }, [pino]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => poePino(null), []);
   const viu = (m?: Mapa) => !!m && (m === "vale" || m === aqui || !!game.ch.d.viu?.includes(m));
   const r0 = regiaoDe(aqui), eu: [number, number] = andar ? [r0.x, r0.z] : [r0.x + hud.x / (r0.e ?? 1), r0.z + (hud.z - cz(aqui)) / (r0.e ?? 1)];
   const terra: TerraId | null = v.k === "terra" ? v.id : v.k === "regiao" ? regiaoDe(v.m).terra : v.k === "andar" ? r0.terra : null;
@@ -132,7 +137,7 @@ export function MapaJogo({ game, hud }: P) {
           <ul>{prontas.map((q) => <li key={q.id}><button className={q.dia ? "dia" : ""} aria-pressed={v.k === "regiao" && v.m === q.gmapa} onClick={() => vai({ k: "regiao", m: q.gmapa! })}><i>?</i><span><b>{q.title}</b><small>{q.giver}, {regiaoDe(q.gmapa!).nome}</small></span></button></li>)}</ul>
         </div>
       )}
-      <p className="legend" role="status">{aviso || (v.k === "mundo" ? "Clique numa terra pra ver as regiões dela." : v.k === "terra" ? "Clique numa região pra abrir o mapa dela. Pra voltar: os nomes em cima ou o botão direito." : v.k === "andar" ? `${andar?.name}, ${-(andar?.depth ?? 0)}º andar. ▲ sobe${andar?.down ? ", ▼ desce" : ""}.` : v.m === aqui && !andar ? (toque() ? "Toque num lugar de caça pra ver quem mora lá." : "Clique num lugar pra andar até lá. Com número: caça do seu nível.") : "Você não está nesta região. As setas abrem o mapa vizinho.")}</p>
+      <p className="legend" role="status">{aviso || (pino && v.k === "regiao" && v.m === pino.mapa ? `${pino.nome} fica em ${pino.lugar}, ${regiaoDe(pino.mapa).nome}: siga o pino. ${pino.mapa === aqui ? "" : "Vá a pé, de carroça ou de grifo, ou use o Retorno."}` : v.k === "mundo" ? "Clique numa terra pra ver as regiões dela." : v.k === "terra" ? "Clique numa região pra abrir o mapa dela. Pra voltar: os nomes em cima ou o botão direito." : v.k === "andar" ? `${andar?.name}, ${-(andar?.depth ?? 0)}º andar. ▲ sobe${andar?.down ? ", ▼ desce" : ""}.` : v.m === aqui && !andar ? (toque() ? "Toque num lugar de caça pra ver quem mora lá." : "Clique num lugar pra andar até lá. Com número: caça do seu nível.") : "Você não está nesta região. As setas abrem o mapa vizinho.")}</p>
     </div>
   );
 }
@@ -174,6 +179,7 @@ const toque = () => matchMedia("(hover: none), (max-width: 979px), (max-height: 
 
 // uma região: tudo que ela tem. Só dá pra mandar andar na que se está
 function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa) => boolean; vai: (m: Mapa) => void; avisa: (t: string) => void }) {
+  const pino = usePino();
   const [ve, setVe] = useState(leFiltros), [sel, setSel] = useState<string | null>(null), liga = (k: Filtro) => { const n = { ...ve, [k]: !ve[k] }; setVe(n), setSel(null); try { localStorage.setItem(GUARDA, JSON.stringify(n)); } catch { /* sem guardar, vale até fechar */ } };
   const c = cz(m), aqui = hud.mapa === m && floorAt(hud.x, hud.z) < 0, vista = quadro(m), L = vista[2];
   const spots = zonas(m).filter((z) => z.spot).sort((a, b) => a.levels[0] - b.levels[0] || a.levels[1] - b.levels[1]);
@@ -192,7 +198,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
         <p>Níveis {z.levels[0]} a {z.levels[1]} · {z.feroz ? "um só, que volta depois de cair" : `${z.groups} bandos`}</p>
         {!z.feroz && <p>{quem(z).map(([n, k]) => `${k > 1 ? `${k} × ` : ""}${MONSTERS[n].name}`).join(", ")}</p>}
         <p className="good">{z.feroz ? `Muito mais forte, e vale ${Math.round(ferozVale(z.levels[0]))} vezes a experiência do comum` : RENDA[s.renda].nome}</p>
-        {(() => { const k = xpPorNivel(hud.level, z.levels[1] - (z.feroz ? FEROZ_CONTA : 0)); return k < 1 && <p className="dim">Abaixo do seu nível: rende só {Math.round(k * 100)}% da experiência</p>; })()}
+        {(() => { const k = xpPorNivel(hud.level, z.levels[1] - (z.feroz ? FEROZ_CONTA : 0)); const alto = z.levels[1] - hud.level > ACIMA_LIVRE; return alto ? <p className="bad">Muito acima do seu nível: você tira menos dano deles e apanha mais</p> : k < 1 && <p className="dim">Abaixo do seu nível: rende só {Math.round(k * 100)}% da experiência</p>; })()}
         <p>O que mais cai aqui: <b>{[...new Set([conjuntoDe(z.levels[0]), conjuntoDe(z.levels[1])])].map((k) => (k ? `Conjunto ${CONJUNTO[k].de}` : `equipamento de nível ${LISO}`)).join(" e ")}</b></p>
         <p>{MODO[s.modo]}. {s.dica}</p>
         {!z.feroz && <p className="dim">Líder: {s.lider}{vivo?.boss ? ", está lá agora!" : ` (${vivo ? (vivo.due ? LIDER_A_CADA : vivo.kills) : 0}/${LIDER_A_CADA} abates)`}</p>}
@@ -246,6 +252,7 @@ function Regiao({ game, hud, m, viu, vai, avisa }: P & { m: Mapa; viu: (m: Mapa)
           {aqui && ve.gente && [false, true].flatMap((dia) => junta(hud.dots.filter((d) => d.k === "offer" && !!d.dia === dia), L * 0.045).map((d, i) => <span key={"o" + dia + i} className={`qm${dia ? " dia" : ""}`} style={pos(d.x, d.z - c)}>!{d.n > 1 && <b>{d.n}</b>}</span>))}
           {hud.quests.filter((q) => q.ready && q.gmapa === m).map((q) => <button key={"e" + q.id} className={`qm entrega${q.dia ? " dia" : ""}`} aria-label={`Entregar ${q.title} a ${q.giver}. Ir até lá`} style={pos(q.gx, q.gz - c)} onClick={() => anda(q.gx, q.gz)} {...tipFor(() => <><h5>{q.giver}</h5><p>Entregar: {q.title}</p></>)}>?</button>)}
           {hud.grupo.filter((q) => q.mapa === m).map((q) => <span key={q.id} className="amigo" style={pos(q.x, q.z - c)}><b>{q.nome}</b></span>)}
+          {pino?.mapa === m && <span className="pino" style={pos(pino.x, pino.z - c)}><b>{pino.nome}</b></span>}
           {aqui && <span className="you" style={{ ...pos(hud.x, hud.z - c), rotate: `${Math.PI - hud.facing}rad` }} />}
         </>
       )}

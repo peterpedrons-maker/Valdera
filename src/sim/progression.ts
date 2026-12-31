@@ -30,6 +30,10 @@ export function acertaCurva(d: { level: number; xp: number; curva?: number }) {
 // nível, até 5% com 11 ou mais. Vale pra todo inimigo, chefe também, e em grupo cada um pelo próprio nível. Missão não muda
 const QUEDA = [0.85, 0.7, 0.55, 0.4, 0.28, 0.18, 0.1];
 export const xpPorNivel = (eu: number, dele: number): number => { const d = eu - dele; return d <= 3 ? 1 : QUEDA[d - 4] ?? 0.05; };
+// Bicho muito acima não é só questão de paciência (Petry e Stall, 31/12: "só muda o tempo de matar"). Até 4 níveis acima, nada muda; dali, a cada nível, quem bate nele tira 10%
+// a menos e apanha 12% a mais. Vale no mundo todo, menos na masmorra de grupo, que tem a conta dela
+export const ACIMA_LIVRE = 4;
+export const acima = (eu: number, dele: number): { tira: number; leva: number } => { const d = Math.max(0, dele - eu - ACIMA_LIVRE); return { tira: Math.max(0.2, 1 - 0.1 * d), leva: Math.min(2.5, 1 + 0.12 * d) }; };
 export const FEROZ_CONTA = 2; // o feroz conta como dois níveis abaixo do que é: enfrentar os do próprio nível é que rende
 
 // nos mapas abertos, monstro muito abaixo do jogador não derruba nada de valor

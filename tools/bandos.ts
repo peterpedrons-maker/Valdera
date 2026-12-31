@@ -2,7 +2,7 @@ import { Character } from "../src/sim/character";
 import { PATHS, SKILL, saltos, skillPower, type Skill } from "../src/sim/data/skills";
 import { fighter } from "../src/sim/prova";
 import { MONSTERS, monsterStats } from "../src/sim/data/monsters";
-import { FEROZ_CONTA, xpPorNivel, xpToNext } from "../src/sim/progression";
+import { FEROZ_CONTA, acima, xpPorNivel, xpToNext } from "../src/sim/progression";
 import { Rng } from "../src/sim/rng";
 import { Arena, TileWorld, cheb, type Mob } from "../src/sim/tiles";
 import type { ClassId } from "../src/sim/types";
@@ -51,6 +51,17 @@ export function caca(cls: ClassId, lv: number, n: number, via = 0, semente = 5, 
   const caiu = A.mobs.filter((m) => !vivo(m)).length + (n - A.mobs.length);
   return { seg, porMin: (Math.max(caiu, n - A.mobs.filter(vivo).length) / seg) * 60, vidas: dor / ch.stats.hpMax, limpou: !A.mobs.some(vivo), uso, golpes };
 }
+// RECUAR E BATER: fica longe e dá a volta quando chegam perto. Sem a arrancada (tiles.ts) isso matava bando de qualquer nível sem levar um arranhão.
+export function foge(cls: ClassId, lv: number, mlv: number, bicho: string, n = 5) {
+  const ch = new Character(fighter(cls, lv, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(5), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0);
+  for (let k = 0; k < n; k++) W.place(bicho, mlv, k - 2, 6, 1); for (const m of A.mobs) (m.angry = true), (m.dono = W);
+  const sk = Object.keys(ch.d.skills).map((i) => SKILL[i]).filter((s) => s && (s.power || s.dot) && (s.range ?? 0) >= 4 && ["bolt", "blast", "ground", "line", "cone"].includes(s.kind));
+  let t = 0, dor = 0, p = 0; for (; t < 90 && A.mobs.some(vivo); t += 0.05) {
+    if ((p -= 0.05) <= 0) { p = 0.15; const L = A.mobs.filter((m) => vivo(m) && !m.sim.hide).sort((a, b) => cheb(W.me.x, W.me.z, a.x, a.z) - cheb(W.me.x, W.me.z, b.x, b.z)); if (L.length) { const d = cheb(W.me.x, W.me.z, L[0].x, L[0].z); if (ch.d.mp < 40) ch.d.mp = ch.stats.mpMax * 0.6;
+      if (d <= 2 && W.me.t >= 1 && !W.me.path.length) { let m = -1, q: [number, number] = [W.me.x, W.me.z]; for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, x = Math.round(W.me.x + Math.sin(a) * 6), z = Math.round(W.me.z + Math.cos(a) * 6); if (Math.hypot(x, z - 6) > 13) continue; let v = 99; for (const b of L) for (let u = 0.2; u <= 1; u += 0.2) v = Math.min(v, Math.hypot(W.me.x + (x - W.me.x) * u - b.x, W.me.z + (z - W.me.z) * u - b.z) + u * 1.5); if (v > m) (m = v), (q = [x, z]); } W.target = null; W.walkTo(...q); }
+      else if (!W.me.path.length && W.me.t >= 1) { if (W.target !== L[0]) W.attack(L[0]); const s = W.gcd <= 0 && sk.find((s) => !(W.cds[s.id] > 0) && ch.d.mp >= s.mp && d <= (s.range ?? 1)); if (s) W.cast(s.id); } } }
+    const h = ch.d.hp; A.passa(0.05); if (ch.d.hp < h) dor += h - ch.d.hp; ch.d.hp = ch.stats.hpMax; W.me.dead = false; W.events.length = 0; ch.takeEvents(); ch.d.level = lv; }
+  return { vidas: dor / ch.stats.hpMax, resta: A.mobs.filter((m) => vivo(m)).length }; }
 // JUNTAR: dá duas voltas correndo por todos os ninhos de um spot, a pé, sem bater em ninguém, e leva pra fora. Quantos chegaram atrás?
 export function junta(z: SpawnZone, longe = 0, jeito: "corre" | "grupo" = "corre"): { tem: number; auge: number; veio: number } {
   const lv = z.levels[1], ch = new Character(fighter("mago", lv, false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(3), [z], [z.x + 40, z.z], V(), V, () => false, A);
@@ -60,7 +71,7 @@ export function junta(z: SpawnZone, longe = 0, jeito: "corre" | "grupo" = "corre
   const atras = () => A.mobs.filter((m) => vivo(m) && m.angry && cheb(m.x, m.z, me.x, me.z) <= 8); let auge = 0, para = 0;
   if (longe) for (let k = 4; k <= longe + z.radius; k += 4) volta.push([z.x + k, z.z]); // leva aos poucos, esperando
   for (let t = 0, fim = 0; t < 200 && fim < 0.6; t += DT) {
-    if (me.t >= 1 && !me.path.length) { if (longe && A.mobs.some((m) => m.angry && vivo(m) && cheb(m.x, m.z, me.x, me.z) > 5 && cheb(m.x, m.z, me.x, me.z) < 12) && (para += DT) < 1.5) { /* espera o bando chegar */ } else { para = 0; const q = volta.shift(); q ? W.moveTo(...q) : (fim += DT); } }
+    if (me.t >= 1 && !me.path.length) { if (longe && A.mobs.some((m) => m.angry && vivo(m) && cheb(m.x, m.z, me.x, me.z) > 5 && cheb(m.x, m.z, me.x, me.z) < 12) && (para += DT) < 1.5) { /* espera o bando chegar */ } else { para = 0; const q = volta.shift(); q ? W.walkTo(...q) : (fim += DT); } }
     A.passa(DT), (ch.d.hp = ch.stats.hpMax), (me.dead = false), (W.events.length = 0), ch.takeEvents(); auge = Math.max(auge, atras().length);
   }
   return { tem, auge, veio: atras().length };
@@ -106,6 +117,11 @@ else if (!process.env.JUNTA) {
     a.sim.hp = 1, a.sim.stats.eva = 0; W.attack(a); const ouve = () => { for (const e of W.events) if (e.k === "log" && /abaixo do seu nível/.test(e.text)) diz = e.text; else if (e.k === "kill") xp = e.xp; W.events.length = 0; }; for (let t = 0; t < 8 && !xp; t += DT) A.passa(DT), ouve();
     const cheia = monsterStats(a.sim.tpl, a.sim.level).xp, k = xpPorNivel(14, a.sim.level - FEROZ_CONTA); ok("bicho fraco: a XP cai e a pessoa é avisada", !!diz && xp === Math.round(cheia * k) && k < 0.2, `${xp} de ${cheia}: "${diz}"`);
     W.moveTo(q.x + 9, q.z); let volta = 0; for (let t = 0; t < 40 && !volta; t += DT) { A.passa(DT), ouve(); if (A.mobs.some((m) => m !== a && vivo(m))) volta = t; } ok("o feroz volta sozinho no mesmo lugar", volta > 6 && volta < 30 && A.mobs.filter(vivo).length === 1, `${volta.toFixed(0)} segundos`); }
+  // bicho muito acima: não é só questão de paciência
+  { const f = (dele: number) => caca("guerreiro", 21, 1, 0, 5, "lobo", false, false, dele), p = f(23), q = f(25), g = f(32); ok("até 4 níveis acima, luta normal; 11 acima, demora bem mais e dói bem mais", acima(21, 25).tira === 1 && g.seg > p.seg * 4 && g.vidas > q.vidas * 4, `23: ${p.seg.toFixed(0)}s ${p.vidas.toFixed(2)}v · 25: ${q.seg.toFixed(0)}s ${q.vidas.toFixed(2)}v · 32: ${g.seg.toFixed(0)}s ${g.vidas.toFixed(2)}v`); }
+  // e recuar batendo de longe também não é passe livre: ele dispara e alcança
+  { const L = ["aldeao-corrompido", "urso-negro", "morcego-tronco"], a = L.map((b, i) => foge(i % 2 ? "mago" : "cacador", 21, 31, b)), i = L.map((b, i) => foge(i % 2 ? "mago" : "cacador", 21, 21, b)), soma = (l: { vidas: number }[]) => l.reduce((s, q) => s + q.vidas, 0);
+    ok("recuar batendo de longe: bando 10 acima cobra caro e não cai, e no próprio nível continua valendo a pena", soma(a) > 2 && a.every((q) => q.resta >= 3) && soma(i) < 2 && i.every((q) => q.vidas < 1.2), `10 acima ${a.map((q) => `${q.vidas.toFixed(1)}v, sobram ${q.resta}`).join(" · ")} | igual ${i.map((q) => q.vidas.toFixed(1) + "v").join(" · ")}`); }
   ok("bicho fraco rende pouco", xpPorNivel(20, 17) === 1 && xpPorNivel(20, 14) === 0.55 && xpPorNivel(40, 5) === 0.05 && xpPorNivel(5, 9) === 1, "3 abaixo inteira, 6 abaixo 55%, 11 ou mais 5%");
   if (ruim) throw new Error(`${ruim} provas falharam`);
 }

@@ -1,3 +1,4 @@
+import { funcaoDe } from "../sim/data/onde";
 import { MEIO } from "../sim/data/faixas";
 import { ILHAS } from "../sim/data/ilhas";
 import { mapaDe } from "../sim/data/passagens";
@@ -360,6 +361,7 @@ interface Npc {
   wait: number;
   sayT: number;
   sayI: number;
+  faz?: string; // que serviço presta (sim/data/onde.ts), escrito embaixo do nome
 }
 
 export class Npcs {
@@ -459,9 +461,12 @@ export class Npcs {
       const show = n.pronto && !voando && dist < 15 && (n.casa ? aqui && mesmo : !dentro);
       const top0 = n.bicho ? n.bicho.v.topY + 0.1 + em : 1.9 * HERO_SCALE * (n.d.scale ?? 1) * (n.d.clip === CLIPS.sit ? 0.68 : 1) + (n.d.y ?? 0) + em;
       const [top, tz] = headAt(n.z, top0);
-      this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top, tz), n.d.name, "#8fe0ff", show, "npc-tag");
+      // quem presta serviço tem o que faz escrito embaixo do nome
+      const faz = (n.faz ??= funcaoDe(n.d.id)), alto = faz ? 0.22 : 0;
+      this.overlay.tag("npc-" + n.d.id, new THREE.Vector3(n.x, top + alto, tz), n.d.name, "#8fe0ff", show, "npc-tag");
+      if (faz) this.overlay.tag("faz-" + n.d.id, new THREE.Vector3(n.x, top, tz), faz, "#ffe2a0", show, "npc-faz");
       const mk = this.mark(n.d.id);
-      this.overlay.tag("mark-" + n.d.id, new THREE.Vector3(n.x, top + 0.42, tz), mk.replace("~", "") || " ", mk.endsWith("~") ? "#7cc4ff" : "#ffd84a", show && !!mk, "quest-mark");
+      this.overlay.tag("mark-" + n.d.id, new THREE.Vector3(n.x, top + alto + 0.42, tz), mk.replace("~", "") || " ", mk.endsWith("~") ? "#7cc4ff" : "#ffd84a", show && !!mk, "quest-mark");
       this.overlay.setText("mark-" + n.d.id, mk.replace("~", ""), mk.endsWith("~") ? "#7cc4ff" : "#ffd84a");
       if (!vis) continue;
       // passeio: anda de ponto em ponto; para e olha se o jogador chegar bem perto
@@ -515,7 +520,7 @@ export class Npcs {
           this.overlay.removeTag("say-" + n.d.id);
         }
         if (n.sayT < 0 && n.sayT > -0.1 && dist >= 9) n.sayT = 1;
-        if (on || n.sayT < 0) this.overlay.tag("say-" + n.d.id, new THREE.Vector3(n.x, top + (mk ? 0.95 : 0.36), tz), n.d.say[n.sayI], "#ffe04a", on, "say-tag");
+        if (on || n.sayT < 0) this.overlay.tag("say-" + n.d.id, new THREE.Vector3(n.x, top + alto + (mk ? 0.95 : 0.36), tz), n.d.say[n.sayI], "#ffe04a", on, "say-tag");
       }
     }
   }

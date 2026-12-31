@@ -1,3 +1,4 @@
+import { aprendeu } from "./data/people";
 import { chanceMao, comMao } from "./data/cozinha";
 import { soma } from "./conquistas";
 import type { Character } from "./character";
@@ -223,6 +224,7 @@ export class Jazidas {
     }
     const xp = pos ? xpColeta(ch.d.level, p.tier, achado) : 0;
     ch.gainXp(xp);
+    if (pos) aprendeu(ch.d, "colhe", p.of);
     if (pos) soma(ch.d, "colhe-300"), soma(ch.d, "colhe-3000");
     return { id, xp, n: pos, achado, subiu: aprende(ch, p.of, XP_T[p.tier] * (achado ? 4 : 1) * (p.of === "couro" ? 2 : 1)), cheio: !pos, fim, bau };
   }

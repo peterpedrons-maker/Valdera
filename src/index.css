@@ -443,6 +443,9 @@ button.q:hover { filter: brightness(1.25); }
 .toasts { position: absolute; right: 12px; bottom: 74px; display: grid; gap: 4px; justify-items: end; pointer-events: none !important; }
 .toasts > div { display: flex; align-items: center; gap: 7px; padding: 2px 12px 2px 4px; font-weight: 700; background: linear-gradient(90deg, #140d0900, #140d09c8 24%); text-shadow: 0 1px 2px #000; animation: slide 0.22s ease-out; }
 .toasts .icon { width: 30px; height: 30px; }
+/* com o cartão da primeira vez aberto, o "pegou item" sai do lado, e não por cima */
+.play.desk:has(.primeira) .toasts { right: 296px; bottom: 124px; }
+.port:has(.primeira) .toasts { left: 8px; translate: none; justify-items: start; bottom: 226px; }
 @keyframes slide { from { transform: translateX(40px); } }
 
 /* ---------------- janelas */
@@ -1597,6 +1600,40 @@ input[type="range"] { accent-color: #d9a94a; }
 .chart .spot i { width: 7px; height: 7px; border-radius: 50%; opacity: 0.85; background: var(--c); box-shadow: 0 0 0 1.5px #1c0f07, 0 0 0 2.5px #f6e6bf90; }
 .chart .spot.longe:hover i, .chart .spot.longe:focus-visible i { scale: 1.5; }
 .chart .spot.on b { background: #7a2418; box-shadow: 0 0 0 2px #ffe7a8; }
+/* na primeira vez (ui/Dicas.tsx) e as lições no quadro de missões */
+.primeira { display: grid; gap: 7px; padding: 11px 13px; color: #ffeec4; background: #1f120af0; border-radius: 9px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #c1903e, 0 8px 18px #0009; pointer-events: auto; animation: primeira 0.35s ease-out; }
+/* no computador fica encostado no menu, sempre inteiro na tela */
+.play.desk .primeira { position: fixed; right: 12px; bottom: 108px; width: 266px; z-index: 3; }
+.play.desk.busy .primeira { visibility: hidden; }
+.lado:has(.primeira) { z-index: 6; }
+/* deitado: no alto, longe do controle de andar e sempre inteiro */
+.land .primeira { position: fixed; left: calc(208px + var(--e, 0px)); top: 6px; width: 276px; gap: 4px; padding: 7px 10px; } .land .primeira p { font-size: 13px; line-height: 1.25; }
+.land .primeira header > :first-child { width: 26px; height: 26px; } .land .primeira small { display: none; } .land .primeira b { font-size: 15px; } .land .primeira .quem, .land .primeira .nunca { display: none; }
+@keyframes primeira { from { opacity: 0; translate: 24px 0; } }
+.primeira header { display: flex; align-items: center; gap: 10px; } .primeira header > :first-child { width: 42px; height: 42px; flex: none; } .primeira header div { display: grid; }
+.primeira small { font: 600 12.5px/1.2 var(--sans); color: #ffc85a; } .primeira b { font: 700 17px/1.2 var(--serif); } .primeira p { margin: 0; font: 500 14.5px/1.35 var(--sans); } .primeira .quem { color: #d9c69c; font-weight: 600; font-size: 13.5px; }
+.primeira .row { display: flex; flex-wrap: wrap; gap: 7px; } .primeira .nunca { justify-self: start; padding: 2px 0; font: 500 12.5px/1.2 var(--sans); color: #b9a47a; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.tracker .q.licao { cursor: pointer; border-color: #7fd0ff; } .tracker .q.licao b { color: #a8e2ff; } .tracker .q.licao small { margin-left: 6px; }
+.says .row { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .primeira { animation: none; } }
+/* onde usar, onde conseguir, onde melhorar (ui/Onde.tsx) */
+.npc-faz { font: 700 12px/1 var(--sans); text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+.onde-j { margin-top: 8px; padding-top: 7px; border-top: 1px solid #5a4020; }
+.onde-j h6, .onde-j summary { margin: 0 0 5px; font: 700 14px/1.2 var(--sans); color: #ffd98a; } .onde-j summary { cursor: pointer; padding: 3px 0; }
+.info .onde-j ul, .onde-j ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.info .onde-j li, .onde-j li { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; justify-content: normal; gap: 7px; font-weight: 500; text-align: left; }
+.onde-j li .sinal { width: 18px; height: 18px; } .onde-j li span { display: grid; gap: 1px; min-width: 0; } .onde-j li b { font: 600 14.5px/1.25 var(--sans); color: #f3e6c8; } .onde-j li small { font: 500 13px/1.25 var(--sans); color: #c9b48a; } .onde-j li small span { display: inline; } .onde-j li .btn { white-space: nowrap; }
+.oficina-j .onde .onde-j, .paper .onde-j { border-top-color: #0003; }
+.aonde { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.balcao-diz { margin: 0 0 10px; font: 500 14.5px/1.35 var(--sans); color: #d9c69c; } .balcao-diz:empty { display: none; }
+.w-ajuda .tabs { margin-bottom: 12px; }
+.guia { display: grid; gap: 14px; max-height: min(58vh, 560px); overflow-y: auto; padding-right: 6px; margin-bottom: 12px; }
+.guia h5 { margin: 0 0 6px; font: 700 17px/1.2 var(--serif); color: var(--gold); } .guia ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.guia li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #0002; } .guia li .sinal { width: 24px; height: 24px; padding: 3px; border-radius: 50%; background: #2a1408; box-sizing: border-box; }
+.guia b { font: 700 16px/1.2 var(--sans); } .guia p { margin: 2px 0; font: 500 14.5px/1.3 var(--sans); } .guia small { font: 600 13.5px/1.3 var(--sans); opacity: 0.78; } .guia .btn { white-space: nowrap; }
+.chart .pino { position: absolute; z-index: 6; transform: translate(-50%, -100%); display: grid; justify-items: center; pointer-events: none; }
+.chart .pino::after { content: ""; width: 22px; height: 28px; background: #e0301c; clip-path: path("M11 28C4 18 0 15 0 10.500A11 10.500 0 0 1 22 10.500C22 15 18 18 11 28zM11 6a4.500 4.500 0 1 0 .01 0z"); animation: bob 0.9s ease-in-out infinite alternate; }
+.chart .pino b { padding: 2px 8px 3px; font: 800 13.5px/1.1 var(--sans); color: #fff; background: #2a0f08e8; border-radius: 7px; box-shadow: 0 0 0 1.5px #ffd9a0; }
 /* território de ferozes: a mesma marca, com anel vermelho; no nível de quem joga, moldura vermelha e dois dentes */
 .chart .spot.feroz b { position: relative; border-radius: 3px; background: #4a100ae0; box-shadow: 0 0 0 1px #ff9a6a, 0 1px 3px #0008; }
 .chart .spot.feroz b::before, .chart .spot.feroz b::after { content: ""; position: absolute; top: 100%; width: 6px; height: 7px; background: #ffdcb8; clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -1873,3 +1910,4 @@ input[type="range"] { accent-color: #d9a94a; }
 .port .faccao, .land .faccao { width: 100%; } .port .faccao .muda, .port .faccao .lados { grid-template-columns: 1fr; } .port .faccao .honra { grid-template-columns: 1fr auto; } .port .faccao .honra .tira { grid-column: 1 / -1; order: 3; } .port .faccao header { padding: 10px; gap: 10px; } .port .faccao .placar { gap: 6px; } .port .faccao .placar p { font-size: 15px; } .port .faccao .placar .brasao { display: none; } .port .faccao .terras li { grid-template-columns: 22px 1fr auto; } .port .faccao .terras .cabo { grid-column: 1 / -1; } .port .faccao .nome { grid-template-columns: 1fr; }
 .chart .guerra-m { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 1px; } .chart .guerra-m .escudo-pvp { width: 17px; height: 17px; filter: drop-shadow(0 1px 1px #000); }
 .desk .w-faccao { max-height: calc(100% - 40px); transform: translateY(-50%); } .faccao .soldo .coins { display: inline-flex; vertical-align: -3px; }
+.says .cedo { color: #a8e2ff; font-weight: 600; }

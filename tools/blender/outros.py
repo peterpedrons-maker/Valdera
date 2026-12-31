@@ -181,11 +181,17 @@ def outro(s,id):
     if k=='essencia-pura':
         h=M('#ffc83a','#ffc83a','#38c8f0'); s.ouro(M(OURO_,OURO_,PRATA)); [cristal(s,(0,0,-.02*sg),(0,0,sg),.72,.30,h,6,.62) for sg in (1,-1)]; s.tubo([(.31*math.cos(q),.31*math.sin(q),0) for q in [2*pi*i/40 for i in range(40)]],.032,s.c,'metal',fecha=True)
         L=novos(lambda:(s.tubo([(.62*math.cos(q),.62*math.sin(q),0) for q in [2*pi*i/70 for i in range(70)]],.022,s.c,'metal',fecha=True),[bola((.62*math.cos(q),.62*math.sin(q),0),.055,mat(cla(h,.5),0,.2,0,brilho=(cla(h,.4),1.6))) for q in [i*2*pi/5+.3 for i in range(5)]])); grupo(L,Matrix.Rotation(math.radians(24),4,'Y')@Matrix.Rotation(math.radians(-8),4,'X')); return dict(incl=14,folga=1.10)
-    if k=='reliquia':
-        w,m,g=M(('#7a4a28',OURO_,'#3ab8f0'),('#7a4a28',OURO_,'#3ab8f0'),('#1f6a6a',PRATA,'#ff5a6a')); s.ouro(m); s.g=g; mw=s.mat(w,'madeira'); s.prims2([B((0,0,-.18),(.62,.38,.26),w,.02)],'madeira',.02,2); pele(lambda u,v:((u*2-1)*.63,-.39*math.cos(pi*v),.10+.36*math.sin(pi*v)),10,24,mw,esp=.05)
-        [pele(lambda u,v,sg=sg:(sg*.62,-.38*math.cos(pi*u)*(1-v),.10+.35*math.sin(pi*u)*(1-v)),24,4,mw) for sg in (-1,1)]
-        for x in (-.58,-.24,.24,.58): s.cinta([(x,-.40,-.43+.5*i/6) for i in range(7)]+[(x,-.40*math.cos(q),.10+.37*math.sin(q)) for q in [pi*i/16 for i in range(17)]],[(0,-1,0)]*7+[(0,-math.cos(q),math.sin(q)) for q in [pi*i/16 for i in range(17)]],.055,m,False,'metal'); [s.ponto((x,-.435,z),.026,cla(m,.2)) for z in (-.36,-.10,.06)]
-        s.tubo([(-.64,-.40,.08),(.64,-.40,.08)],.030,m,'metal'); s.tubo([(-.64,-.40,-.42),(.64,-.40,-.42)],.036,m,'metal'); s.gema((0,-.45,.05),.13); [s.barba(lambda u,v,h:(sg*u,-.40-h,v),.41,-.18,.09,1,.014) for sg in (-1,1)]; return dict(incl=20,giro=-22,folga=1.08)
+    if k=='reliquia': # um pedaço de disco antigo, quebrado: a lasca solta ao lado diz que é resto de coisa maior. Já foi um baú, e quem jogava achava que era pra abrir
+        c,e,g=M(('#c07a3e','#7a4424','#3ae0c8'),('#ecb83c','#a06a1c','#4ab8ff'),('#d4dce8','#7484a0','#ff5068')); s.ouro(c); s.g=g; md,mc,mf=s.mat(c,'metal'),s.mat(cla(c,.25),'metal'),mpedra(s,e); gr=math.radians
+        arc=lambda r,a,b,n:[(r*math.cos(gr(a+(b-a)*t/n)),r*math.sin(gr(a+(b-a)*t/n))) for t in range(n+1)]; racha=[(.56,-.50),(.44,-.24),(.52,-.06),(.30,.02),(.42,.18),(.66,.20)]
+        corpo=arc(.86,18,312,60)+racha; lasca=[(x+.0,z) for x,z in arc(.86,-44,14,14)]+[(.70,.14),(.48,.12),(.40,.0),(.62,-.08),(.54,-.26),(.62,-.46)]
+        def peca(P,arcos,riscos):
+            placa(P,[mc,md,mf],[(.045,.10,0),(.012,.075,1)],lambda p:(p[0],-p[1],p[2]),.006)
+            for r,a,b,w in arcos: s.tubo([(x,-.105,z) for x,z in arc(r,a,b,40)],w,e if r<.7 else cla(c,.3),'metal')
+            for a in riscos: q=gr(a); s.tubo([(.54*math.cos(q),-.108,.54*math.sin(q)),(.66*math.cos(q+.05),-.108,.66*math.sin(q+.05)),(.60*math.cos(q+.13),-.108,.60*math.sin(q+.13))],.026,g,'luz')
+        peca(corpo,[(.77,22,308,.030),(.46,34,300,.030)],[40,68,96,124,152,180,208,236,264,290]); s.tubo([(.29*math.cos(q),-.11,.29*math.sin(q)) for q in [2*pi*i/40 for i in range(40)]],.045,cla(c,.2),'metal',fecha=True); lapidada(s,(0,-.12,0),.25,g)
+        L=novos(lambda:peca(lasca,[(.77,-40,8,.030)],[-32,-14])); grupo(L,Matrix.Translation((.20,-.05,-.12))@Matrix.Rotation(math.radians(16),4,'Y')); [rocha(s,(x,-.06,z),r,e,'pedra',9) for x,z,r in ((.70,.34,.055),(.40,-.72,.045),(.86,-.66,.04))]
+        return dict(incl=10,giro=-20,folga=1.08)
     if k=='cinzel':
         w,f=M(('#8a5a34','#b8c4d0'),('#8a5a34','#dfe8f0'),('#1f7a70','#f0d080')); s.ouro(OURO_); torno([(0,.98),(.13,.97),(.15,.90),(.115,.82),(.10,.60),(.125,.35),(.10,.14),(.09,.10)],s.mat(w,'madeira')); torno([(.09,.02),(.13,.03),(.14,.08),(.13,.13),(.10,.14)],s.mat(OURO_,'metal')); torno([(.14,.91),(.17,.93),(.17,.98),(.13,1.0),(0,1.0)],s.mat(OURO_,'metal'))
         placa([(-.055,.06),(.055,.06),(.055,-.35),(.13,-.62),(.13,-.92),(.0,-.96),(-.13,-.92),(-.13,-.62),(-.055,-.35)],[s.mat(cla(f,.2),'lamina'),s.mat(f,'lamina')],[(.05,.055,0)],G,.006); [s.tubo([(.102*math.cos(q),.102*math.sin(q),z) for q in [2*pi*i/20 for i in range(20)]],.012,cla(w,.2),'pano',fecha=True) for z in (.62,.55,.48)]; s.tubo([(0,-.058,-.05-.2*i/6) for i in range(7)],.012,OURO_,'metal'); return dict(rot=42,giro=18,folga=1.06)

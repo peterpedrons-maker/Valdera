@@ -12,7 +12,7 @@ import { Character, hoje, saveCharacter, type CharacterData } from "../sim/chara
 import { iconOf, ITEM_TPL, tpl } from "../sim/data/items";
 import { MEC_CHEFE } from "../sim/data/mec-chefes";
 import { MONSTERS, type MonsterTpl } from "../sim/data/monsters";
-import { type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe } from "../sim/data/people";
+import { nvMin, type Service, type Viagem, PEOPLE, QUESTS, contaNa, donoDe, estadoDe, missaoDe } from "../sim/data/people";
 import { NOTAS } from "../sim/data/notas";
 import { PATHS, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
@@ -204,6 +204,7 @@ export interface Talk {
   quest: "offer" | "wait" | "ready" | null;
   dia?: boolean; // a missão que ele tem é trabalho do dia
   nv?: number; // e de que nível ela é
+  cedo?: number; // tem missão, mas só a partir deste nível
   pediu?: boolean; // já ouviu o pedido: agora é aceitar ou não
   viagem: Viagem[]; // carroceiro
   montarias: boolean; // vende cavalo (data/montarias.ts)
@@ -1004,7 +1005,9 @@ export class Game {
   }
   private questState(id: string): Talk["quest"] {
     const q = missaoDe(id, this.ch.d.quests!, hoje());
-    return q ? estadoDe(q, this.ch.d.quests!) : null;
+    if (!q) return null;
+    const e = estadoDe(q, this.ch.d.quests!);
+    return e === "offer" && this.ch.d.level < nvMin(q) ? null : e; // ainda não é do nível dele: o morador diz quando voltar
   }
   private doDia(id: string) { return !!missaoDe(id, this.ch.d.quests!, hoje())?.dia; }
   private questMark(id: string) {
@@ -1015,7 +1018,9 @@ export class Game {
     const p = PEOPLE[id], n = this.npcs.spots().find((q) => q.id === id);
     if (!p || !n) return;
     const q = this.questState(id);
-    this.talk = { id, name: n.name, role: n.role, dia: this.doDia(id), nv: missaoDe(id, this.ch.d.quests!, hoje())?.nv, text: q === "wait" ? missaoDe(id, this.ch.d.quests!, hoje())!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!, hoje())!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
+    const pro = missaoDe(id, this.ch.d.quests!, hoje());
+    this.talk = { id, name: n.name, cedo: pro && estadoDe(pro, this.ch.d.quests!) === "offer" && this.ch.d.level < nvMin(pro) ? nvMin(pro) : undefined, role: n.role, dia: this.doDia(id), nv: missaoDe(id, this.ch.d.quests!, hoje())?.nv, text: q === "wait" ? missaoDe(id, this.ch.d.quests!, hoje())!.wait : q === "ready" ? missaoDe(id, this.ch.d.quests!, hoje())!.thanks : p.fim && [p.quest, ...(p.depois ?? [])].every((k) => !k || this.ch.d.quests?.[k.id]?.done) ? p.fim : p.hello, sells: p.sells ?? [], buys: !!p.buys, service: p.service ?? null, oficina: p.oficina ?? null, quest: q, viagem: (p.viagem ?? []).filter((v) => !v.visto || this.ch.d.viu?.includes(v.visto)), montarias: id === "rui" || !!p.viagem?.some((v) => v.voo) };
+    if (p.service === "leilao" && this.ch.d.quests?.["aprende-leilao"]?.done === false) this.age("visita", [id]);
     this.say(`${n.name}: ${this.talk.text}`, "#8fd8ff", "local");
     if (this.talk.viagem.some((v) => v.voo)) PINCEL.rumo = this.voo.rumo(this.region); // já vai pintando o que se vai ver lá de cima
     this.npcs.lookAt(id, this.pos);
@@ -1059,6 +1064,8 @@ export class Game {
       this.fade = 1;
     });
   }
+  // quem tem missão e balcão: um botão leva pro balcão
+  soBalcao() { if (this.talk) this.talk = { ...this.talk, quest: null }; }
   questAnswer() {
     const t = this.talk, q = t && missaoDe(t.id, this.ch.d.quests!, hoje());
     if (!t || !q) return;
@@ -2604,7 +2611,7 @@ export class Game {
       talk: this.talk && { ...this.talk },
       quests: QUESTS.filter((q) => d.quests![q.id] && !(q.dia && d.quests![q.id].done)).map((q) => {
         const s = d.quests![q.id], giverId = donoDe(q), g = this.npcs.spots().find((n) => n.id === giverId);
-        return { id: q.id, title: q.title, name: q.partes ? "Chefes" : MONSTERS[q.monster].name, alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
+        return { id: q.id, title: q.title, name: q.faz ? q.faz.txt : q.partes ? "Chefes" : MONSTERS[q.monster].name, alvos: q.partes?.map((p) => ({ nome: MONSTERS[p.monster].name, ok: s.done || !!s.por?.includes(p.monster) })), n: s.n, need: q.n, ready: !s.done && s.n >= q.n, done: s.done, dia: !!q.dia, nv: q.nv, giverId, giver: g?.name ?? "", gx: g?.x ?? 0, gz: g?.z ?? 0, gmapa: g ? mapaDe(g.z) : null };
       }),
       log: this.log.slice(-60),
       luta: this.luta(),

@@ -56,6 +56,7 @@ export interface CharacterData {
   rep?: number;
   montarias?: string[]; // as que comprou (data/montarias.ts)
   montaria?: string; // a escolhida: é ela que vem quando chama
+  licoes?: string[]; // lições que já entregaram o material (acoes.ts)
   quests?: Feitas; // missões aceitas (abates contados)
   missoesV?: number; // as de masmorra já viraram uma só nesta ficha (people.ts, juntaMissoes)
   of?: Record<string, [number, number]>; // ofícios: [nível, experiência] (sim/coleta.ts)

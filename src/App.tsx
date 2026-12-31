@@ -20,6 +20,7 @@ import { Counter, naBigorna } from "@/ui/Craft";
 import { noBalcao } from "@/ui/Leilao";
 import { Oficios, ReceitaFixa } from "@/ui/Oficios";
 import { Prova } from "@/ui/Prova";
+import { PrimeiraVez } from "@/ui/Dicas";
 import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo, Social, TrocaJanela, type Monta } from "@/ui/Social";
 import { Chamada, Masmorras, NaFila } from "@/ui/Masmorras";
 import { BANCA_VAGAS } from "@/sim/social/regras";
@@ -136,6 +137,13 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   // item citado na conversa: no celular a janela dela abre, já com o item na linha
   // do portal, ou da plaquinha de quem está na fila: a janela das masmorras
   const masmorras = useCallback(() => setOpen((o) => [...(mode() === "desk" ? o.filter((q) => q !== "masmorras") : []), "masmorras"]), []);
+  // o guia de onde fazer cada coisa, e o mapa com o pino de quem se procura (ui/Onde.tsx)
+  const [guia, setGuia] = useState(false);
+  useEffect(() => {
+    const abre = (w: WinId) => (setSel(null), setOpen((o) => (mode() === "desk" ? [...o.filter((q) => q !== w), w] : [w]))), g = () => (setGuia(true), abre("ajuda")), k = () => abre("mapa"), vai = () => (setSel(null), setOpen((o) => (mode() === "desk" ? o.filter((q) => q !== "ajuda" && q !== "mapa") : [])));
+    window.addEventListener("aurem-indo", vai), window.addEventListener("aurem-guia", g), window.addEventListener("aurem-mapa", k);
+    return () => (window.removeEventListener("aurem-indo", vai), window.removeEventListener("aurem-guia", g), window.removeEventListener("aurem-mapa", k));
+  }, []);
   const naMasmorra = !!hud?.social.dentro;
   useEffect(() => { if (naMasmorra) setOpen((o) => o.filter((q) => q === "conversa")); }, [naMasmorra]); // o portal abriu: nada na frente da sala
   useEffect(() => { window.addEventListener("aurem-masmorras", masmorras); return () => window.removeEventListener("aurem-masmorras", masmorras); }, [masmorras]);
@@ -210,8 +218,8 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "mapa") return <MapaJogo {...p} />;
     if (w === "conversa") return <Chat {...p} big />;
     if (w === "prova") return <Prova {...p} />;
-    if (w === "ajuda") return <Help touch={m !== "desk"} close={() => close(w)} />;
-    return <Options {...p} near={near} setNear={setNear} help={() => (close(w), toggle("ajuda"))} exit={onExit} close={() => close(w)} />;
+    if (w === "ajuda") return <Help {...p} guia={guia} touch={m !== "desk"} close={() => close(w)} />;
+    return <Options {...p} near={near} setNear={setNear} help={() => (setGuia(false), close(w), toggle("ajuda"))} exit={onExit} close={() => close(w)} />;
   };
 
   return (
@@ -233,7 +241,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           <NaFila hud={hud!} abre={masmorras} />
           <div className="right">
             <MiniMap {...ui} size={m === "desk" ? 158 : 84} onMap={() => toggle("mapa")} />
-            {!data.prova && m === "desk" && <><SpotBox hud={hud!} /><Tracker hud={hud!} open={() => toggle("missoes")} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
+            {!data.prova && m === "desk" && <><SpotBox hud={hud!} /><Tracker {...ui} open={() => toggle("missoes")} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></>}
             {near && <Nearby {...ui} />}
           </div>
           {(hud!.luta || hud!.emote) && (
@@ -252,7 +260,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
             </div>
           )}
           {m === "desk" ? <Chat {...ui} /> : <FalasToque hud={hud!} abre={() => toggle("conversa")} />}
-          {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker hud={hud!} open={() => toggle("missoes")} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
+          {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker {...ui} open={() => toggle("missoes")} /><PrimeiraVez {...ui} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
           <Escolhe {...ui} />
           {hud!.duelo && <div className="emduelo"><span>Duelo com <b>{hud!.duelo}</b></span><Btn small onClick={() => game!.pedeSocial({ t: "duelo.desiste" })}>Desistir</Btn></div>}
           {(hud!.faccao.prot > 0 || hud!.faccao.briga > 0) && !hud!.duelo && <div className={`emduelo guerra${hud!.faccao.briga ? " briga" : ""}`} role="status">{hud!.faccao.briga ? <span>Em briga com jogador <b>{hud!.faccao.briga}</b></span> : <span>Protegido por <b>{hud!.faccao.prot} s</b>. Atacar tira a proteção</span>}</div>}

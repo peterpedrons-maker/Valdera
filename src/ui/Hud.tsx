@@ -1,3 +1,5 @@
+import { donoDe, licaoAgora } from "@/sim/data/people";
+import { acha, vai } from "./Onde";
 import { ehGM } from "@/sim/social/regras";
 import { EscudoPvp } from "./sinais";
 import { REGRA_TEXTO } from "@/sim/pvp";
@@ -215,9 +217,9 @@ export function SpotBox({ hud }: { hud: Hud }) {
   );
 }
 
-export function Tracker({ hud, open }: { hud: Hud; open: () => void }) {
+export function Tracker({ game, hud, open }: P & { open: () => void }) {
   const list = hud.quests.filter((q) => !q.done);
-  const fresh = !hud.quests.length;
+  const fresh = !hud.quests.length, licao = !fresh && !hud.social.dentro ? licaoAgora(hud.level, game.ch.d.quests ?? {}) : null, mestre = licao && acha({ game, hud }, [donoDe(licao)]);
   return (
     <div className="tracker">
       {fresh && (
@@ -225,6 +227,12 @@ export function Tracker({ hud, open }: { hud: Hud; open: () => void }) {
           <b>Primeiros passos</b>
           <span>Fale com o Tobias, o padeiro da feira. Ele tem trabalho pra quem começa.</span>
         </div>
+      )}
+      {licao && mestre && (
+        <button className="q licao" onClick={() => vai({ game, hud }, mestre)}>
+          <b>{licao.title}<small>lição</small></b>
+          <span>{mestre.nome}, em {mestre.lugar}, ensina a {licao.faz!.txt.replace(/ com [oa] \S+$/, "").toLowerCase()}. Clique pra ir.</span>
+        </button>
       )}
       {list.map((q) => (
         <button key={q.id} className={`q${q.ready ? " ready" : ""}${q.dia ? " dia" : ""}`} onClick={open}>

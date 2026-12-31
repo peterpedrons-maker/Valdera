@@ -240,7 +240,7 @@ try {
     assert.ok(H.vis!.troca!.espera > 0); await dorme(2200); for (const c of [G, H]) c.soc({ t: "troca.trava" } as Pedido); await G.ate(() => G.vis?.troca?.dele.travou, "travar"); for (const c of [G, H]) c.soc({ t: "troca.confirma" } as Pedido); await G.ate(() => !S.m.C.trocando(G.eu), "fechar"); assert.equal(J(H).ch.count(dá.tpl), tinha + n);
   });
   await ok("morador que passeia atende onde estiver: o Anselmo aceita a missão longe do posto dele", async () => {
-    const [, x, z] = L()["chao"].gente.find(([id]) => id === "anselmo")!; J(G).ch.d.quests = {}; await poe(G, x + 13, z - 6); const r = await faz2(G, "missao", "anselmo"); assert.ok(r.ok, r.reason); await poe(G, x + 30, z); assert.equal((await faz2(G, "missao", "anselmo")).ok, false); await poe(G, vende[1] + 1, vende[2] + 1);
+    const [, x, z] = L()["chao"].gente.find(([id]) => id === "anselmo")!; J(G).ch.d.quests = {}; await poe(G, x + 13, z - 6); const cedo = await faz2(G, "missao", "anselmo"); assert.equal(cedo.ok, false); assert.match(cedo.reason ?? "", /nível 2/); J(G).ch.d.level = 2; const r = await faz2(G, "missao", "anselmo"); assert.ok(r.ok, r.reason); await poe(G, x + 30, z); assert.equal((await faz2(G, "missao", "anselmo")).ok, false); await poe(G, vende[1] + 1, vende[2] + 1);
   });
   await ok("Pedra de Retorno: só marca de perto, e o Retorno leva pra lá com a espera guardada", async () => {
     const p = PEDRAS.find((q) => q.id === "estrada")!; assert.equal((await faz2(G, "marca", "estrada")).ok, false); assert.equal((await faz2(G, "marca", "inventada")).ok, false); const [x0, z0] = [J(G).W.me.x, J(G).W.me.z]; await poe(G, ...p.volta); assert.ok((await faz2(G, "marca", "estrada")).ok); await poe(G, x0, z0);
@@ -336,7 +336,7 @@ try {
     assert.equal((await faz2(G, "titulo", null)).ok, true); await H.ate(() => !H.gente.get(G.eu)?.titulo, "o título sair"); ch.d.inv = era, (ch.d.gold = 500), L().refaz(G.eu);
   });
   await ok("missão inteira com personagem recém-criado: pede, aceita, derruba, entrega e recebe", async () => {
-    const M = await (await new Cli(S.porta).abre()).joga("missionario", "Novato"), dono = S.m.L!["chao"].gente.filter(([id]) => PEOPLE[id]?.quest).sort((a, b) => PEOPLE[a[0]].quest!.xp - PEOPLE[b[0]].quest!.xp)[0], q = PEOPLE[dono[0]].quest!; await poe(M, dono[1] + 1, dono[2]); J(M).andar = dono[3] as never; await dorme(2100);
+    const M = await (await new Cli(S.porta).abre()).joga("missionario", "Novato"), dono = S.m.L!["chao"].gente.filter(([id]) => PEOPLE[id]?.quest?.monster).sort((a, b) => PEOPLE[a[0]].quest!.xp - PEOPLE[b[0]].quest!.xp)[0], q = PEOPLE[dono[0]].quest!; await poe(M, dono[1] + 1, dono[2]); J(M).andar = dono[3] as never; await dorme(2100);
     assert.equal((await faz2(M, "missao", dono[0])).ok, true, "não aceitou"); assert.deepEqual(J(M).ch.d.quests![q.id], { n: 0, done: false }); await M.ate(() => dq(M).some((d) => d.quests?.[q.id]), "o jogo saber da missão"); assert.equal((await faz2(M, "missao", dono[0])).ok, false, "entregou sem fazer");
     // larga de longe e pega de novo: a conta recomeça; a que não se tem, não se larga
     J(M).ch.d.quests![q.id].n = 1; await poe(M, dono[1] + 40, dono[2]); assert.equal((await faz2(M, "largaMissao", q.id)).ok, true, "não largou"); assert.ok(!J(M).ch.d.quests![q.id]); await M.ate(() => dq(M).some((d) => d.quests && !d.quests[q.id]), "o jogo saber que largou"); assert.equal((await faz2(M, "largaMissao", q.id)).ok, false);

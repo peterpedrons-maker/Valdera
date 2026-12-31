@@ -29,7 +29,7 @@ import { DE_GRUPO, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkill
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
-import { FEROZ_CONTA, MAX_LEVEL, xpPorNivel } from "./progression";
+import { FEROZ_CONTA, MAX_LEVEL, acima, xpPorNivel } from "./progression";
 import type { Rng } from "./rng";
 import { feroz, LIDER_A_CADA, RENDA, alcance, desgarrados, ninhos, type Renda, type SpawnZone, type Spot } from "./data/spots";
 import type { ItemInstance, Stats } from "./types";
@@ -108,6 +108,10 @@ export interface Mob extends Walker {
   busy: number; // preparando um golpe marcado no chão: não anda nem morde
   rush: boolean; // no meio da arrancada ou do bote
   away: number; // se afastando depois de morder
+  apanhou?: number; // hora do mundo do último dano que levou
+  longe?: number; // segundos apanhando de longe sem alcançar ninguém
+  arranca?: number; // segundos de arrancada que ainda tem
+  bote?: boolean; // a mordida que fecha a arrancada: sai depressa e ainda pega quem deu dois passos
   called: boolean; // chefe já chamou ajuda
   slowT: number; // segundos 40% mais lento (passo e golpes)
   weakT: number; // segundos com menos defesa
@@ -294,6 +298,9 @@ const LEASH = 15;
 // Bicho bravo segue até 26 quadrados da casa, e ninguém desiste antes disso: juntar bando pode, mas sai caro. Ele corre mais que o passo de sempre (`CORRE`, sempre um
 // pouco menos que uma pessoa a pé), e com `BANDO` em cima de alguém todos batem mais depressa
 const CORRE = 1.2, CORRE_MAX = 4.2, BANDO = 4, AFOITO = 0.72;
+// ARRANCADA: apanhou de longe esse tanto de segundos sem alcançar ninguém? Dispara, mais depressa que uma pessoa a pé, até morder (ou perder o fôlego).
+// Sem isso, quem bate de longe e recua matava bicho de qualquer nível sem levar um arranhão. Lentidão, raiz e atordoamento continuam segurando.
+export const ARRANCA = { espera: 5, acima: 2.5, vel: 6.4, dura: 3, bote: 0.25 };
 // ódio: quem segura irrita bem mais; cura irrita metade; e o monstro só troca de alvo se o outro passar com folga
 export const DOI_EM_GRUPO = 1.07; // masmorra de grupo: o bicho bate mais, pela Postura Defensiva do tanque e pela Luz Viva do Clérigo (medido em npm run triade)
 export const ODIO_TANQUE = 5, ODIO_CURA = 0.5, ODIO_TROCA = 1.2;
@@ -891,6 +898,7 @@ export class TileWorld {
     else m.sim.hp -= r.dmg;
     this.odeia(m, quem, r.dmg * odio);
     m.hurtT = 0.28;
+    m.apanhou = this.time;
     if (m.sim.hp <= 0 && !B.onFall(this, m, false)) this.bury(m);
     return r.dmg;
   }
@@ -2088,6 +2096,7 @@ export class TileWorld {
     if (tras) power *= (1.15 + (this.ch.passive("pelas-costas") ? skillVal(SKILL["pelas-costas"], this.ch.trainLv("pelas-costas")) / 100 : 0)) * (o.punhal ? 1.6 : 1);
     if (o.gasta && m.brecha) power *= 1 + POR_BRECHA * m.brecha; // Dança das Lâminas: quem está mais exposto sofre mais
     power *= B.taken(this, m) * (this.st.weak ? 0.75 : 1);
+    if (!eles && !this.A.isolada) power *= acima(this.ch.d.level, m.sim.level).tira; // bicho muito acima do nível
     const base = CLASSES[this.ch.d.cls].magic ? s.matk : s.atk;
     const firme = o.act && !o.sure && o.crit === undefined ? this.mec.firme(m, o.act) : undefined;
     if (firme !== undefined) o = { ...o, crit: firme };
@@ -2113,6 +2122,7 @@ export class TileWorld {
     if (this.A.varios && !eles) (m.deu ??= new Map()).set(this.eu, (m.deu.get(this.eu) ?? 0) + r.dmg);
     if (!eles) this.odeia(m, "", r.dmg * (this.tanque ? ODIO_TANQUE : o.odio ?? 1) * this.mec.odio);
     m.hurtT = 0.28;
+    m.apanhou = this.time;
     // O Último Turno: o quinto golpe automático bate de novo
     if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
     if (m.lureT > 0) (m.lureT = 0), (m.repath = 0); // doeu: lembrou de você
@@ -2300,7 +2310,7 @@ export class TileWorld {
     const k0 = k;
     if (mark && (m.porte?.atk ?? 1) > 1) k *= AVISADO;
     if (this.A.isolada && !mark && !m.gente) k *= esmaga(m.sim.level, s.def);
-    k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1);
+    k *= B.dealt(this, m) * (this.st.expose ? 1.25 : 1) * (this.A.isolada || m.gente ? 1 : acima(this.ch.d.level, m.sim.level).leva);
     const vermelho = mark && this.A.isolada && m.sim.tpl.boss ? s.hpMax * VERMELHO * k0 * Math.min(1, (m.sim.level + 1) / this.ch.d.level) ** 2 : 0;
     const r = rollHit({ atk: m.sim.stats.atk, acc: mark && m.sim.tpl.moves ? m.sim.stats.acc * 1.5 : m.sim.stats.acc, critRate: 5, critDmg: 50, pen: 0 }, { def: s.def, eva: s.eva, block: this.bloqueio }, m.sim.tpl.power * k, this.rng);
     if (vermelho && (r.miss || r.dmg < vermelho)) (r.miss = false), (r.dmg = Math.round(vermelho)); // chefe de masmorra de grupo: ficou no aviso, sente, com qualquer armadura
@@ -2877,6 +2887,8 @@ export class TileWorld {
     const pace = (m.slowT > 0 ? SLOW : 1) * B.pace(m);
     m.cd -= dt * pace;
     m.slowT -= dt;
+    if ((m.arranca ?? 0) > 0) m.arranca! -= dt;
+    else if (m.angry && !s.tpl.boss && !s.tpl.phases && !this.A.isolada && this.time - (m.apanhou ?? -9) < 4 && (m.longe = (m.longe ?? 0) + dt) >= (acima((m.dono ?? this).ch.d.level, s.level).tira < 1 ? ARRANCA.acima : ARRANCA.espera)) (m.longe = 0), (m.arranca = ARRANCA.dura), (m.repath = 0), (m.away = 0);
     if (m.brecha && (m.brechaT! -= dt) <= 0) m.brecha = 0;
     if (m.elem && (m.elemT! -= dt) <= 0) m.elem = undefined;
     if (m.reageT) m.reageT = Math.max(0, m.reageT - dt);
@@ -2917,6 +2929,7 @@ export class TileWorld {
       this.setState(m, "strike");
       this.events.push({ k: "bite", id: m.id });
       B.strike(this, m);
+      if (m.bote) (m.bote = false), (s.prep = undefined);
       if (s.tpl.retreat && this.rng.chance(0.2)) m.away = 0.5; // de vez em quando, e pouco: fugindo a cada mordida, quem luta de perto só corria atrás
       return;
     }
@@ -3004,7 +3017,9 @@ export class TileWorld {
       const R = B.reach(m);
       if (dist <= R && (R === 1 || this.sees(m.x, m.z, me.x, me.z))) {
         this.face(m, me.x, me.z);
-        if (m.cd <= 0 && me.t >= 0.4) {
+        if ((m.arranca ?? 0) > 0) (m.bote = true), (m.cd = 0), (s.prep = Math.min(s.tpl.windup, ARRANCA.bote)); // chegou correndo: morde na hora, no embalo
+        m.longe = m.arranca = 0;
+        if (m.cd <= 0 && (me.t >= 0.4 || m.bote)) {
           if (s.tpl.phases) B.bate(this, m);
           else m.cd = this.rng.range(...s.tpl.attackCd) * (!this.A.isolada && (m.dono ?? this).atras >= BANDO ? AFOITO : 1);
           this.setState(m, "windup");
@@ -3014,12 +3029,12 @@ export class TileWorld {
         return;
       }
       if (m.rootT > 0 || B.held(this, m)) return void this.setState(m, "recover"); // preso: só bate em quem encostar
-      if ((m.repath -= dt) <= 0) {
+      if ((m.repath -= dt) <= 0 || ((m.arranca ?? 0) > 0 && !m.path.length)) {
         m.path = this.path(m.x, m.z, me.x, me.z, 1, 260);
         m.repath = 0.4;
       }
       const n = m.path.shift();
-      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, (s.tpl.boss || this.A.isolada ? s.tpl.speed * 0.95 : Math.min(Math.max(s.tpl.speed, CORRE_MAX), s.tpl.speed * CORRE)) * pace)) return void this.setState(m, "chase");
+      if (n && Math.abs(n[0] - m.x) <= 1 && Math.abs(n[1] - m.z) <= 1 && this.step(m, n[0] - m.x, n[1] - m.z, (s.tpl.boss || this.A.isolada ? s.tpl.speed * 0.95 : (m.arranca ?? 0) > 0 ? ARRANCA.vel : Math.min(Math.max(s.tpl.speed, CORRE_MAX), s.tpl.speed * CORRE)) * pace)) return void this.setState(m, "chase");
       m.t = 1;
       m.path = [];
       this.setState(m, "recover");

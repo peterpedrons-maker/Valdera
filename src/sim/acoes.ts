@@ -10,7 +10,7 @@ import { addItem } from "./inventory";
 import { OFICIOS, RECEITAS, RECURSO, type OficioId } from "./data/oficios";
 import type { Mapa } from "./data/passagens";
 import { PEDRAS } from "./data/pedras";
-import { PEOPLE, QUESTS, comeca, missaoDe, pagaDe } from "./data/people";
+import { aprendeu, nvMin, PEOPLE, QUESTS, comeca, missaoDe, pagaDe } from "./data/people";
 import { poleiroDe } from "./data/voo";
 import type { Rng } from "./rng";
 import type { TileWorld } from "./tiles";
@@ -136,6 +136,17 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     if (!q || !txt(npc)) return nao("");
     if (!perto(npc)) return LONGE;
     const s = ch.d.quests![q.id];
+    if ((!s || (q.dia && s.done)) && ch.d.level < nvMin(q)) return nao(`Volte no nível ${nvMin(q)}.`);
+    if (!s && q.faz) {
+      // lição: o que ela dá sai uma vez só por personagem, mesmo largando e pegando de novo
+      const lic = q.faz, ja = (ch.d.licoes ??= []);
+      if (!ja.includes(q.id)) {
+        const prova = structuredClone(ch.d.inv), peca = (i: string, qty: number) => { const p = premioDe(i, ch.d.cls); return { uid: ch.uid(), tpl: p, qty, ...(ITEM_TPL[p].slot ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) }; }, l = (lic.da ?? []).map(([i, n]) => peca(i, n));
+        if (l.some((it) => addItem(prova, { ...it }) > 0)) return nao("Abra espaço na mochila primeiro.");
+        l.forEach((it) => ch.pickUp(it)); if (lic.ouro) ch.addGold(lic.ouro); if (lic.ferr && !ferrLv(ch, lic.ferr)) (ch.d.ferr ??= {})[lic.ferr] = 1;
+        ja.push(q.id);
+      }
+    }
     if (!s || (q.dia && s.done)) return (ch.d.quests![q.id] = comeca(q, ch.d.quests!, (m) => ch.d.dia?.[m] === hoje())), sim({ aceita: q.id }); // chefe de desafio que já caiu hoje conta: ele só volta amanhã
     if (s.done || s.n < q.n) return nao("");
     s.done = true;
@@ -145,6 +156,8 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     for (const [i, qty] of paga.itens) { const p = premioDe(i, ch.d.cls); ch.pickUp({ uid: ch.uid(), tpl: p, qty, ...(ITEM_TPL[p].slot && ITEM_TPL[p].kind !== "acc" ? { grade: "encantado" as const, mods: [], sockets: 1, refine: 0 } : {}) }); }
     return sim({ pronta: q.id });
   },
+  // abriu um balcão que alguma lição manda conhecer
+  visita: (q, npc) => (servico(q, npc, "leilao") ? (aprendeu(q.ch.d, "leilao"), sim()) : nao("")),
   // larga a missão, de onde estiver. O que já se contou nela se perde; quem pediu volta a oferecer. Concluída não se larga: o prêmio já saiu
   largaMissao: ({ ch }, id) => {
     const s = txt(id) && QUESTS.some((q) => q.id === id) ? ch.d.quests![id] : undefined;
@@ -186,4 +199,6 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
   // conheceu um lugar: a carroça passa a ir pra lá. Só vale pra onde se está
   viu: ({ ch, W, onde }, chave) => { const m = onde(), v = VILAS[m]; if ((chave === m && m !== "vale") || (v && chave === v.chave && Math.hypot(v.em[0] - W.me.x, v.em[1] - W.me.z) < 140)) { const l = (ch.d.viu ??= []); if (!l.includes(chave as string)) l.push(chave as string); } return sim(); },
 };
-export const fazAcao = (q: Quem, a: string, args: unknown[]): Resposta => (Object.prototype.hasOwnProperty.call(ACOES, a) && args.length <= 6 ? ACOES[a](q, ...args) : nao("O servidor ainda está na versão anterior. Espere a atualização terminar."));
+// o que se fez conta na lição que pede isso (people.ts, LICOES). Runa que trincou também conta: a lição é gravar, não ter sorte
+const ensina = (q: Quem, a: string, args: unknown[], r: Resposta): Resposta => { if (r.ok) { if (a === "refina") aprendeu(q.ch.d, "reforca"); else if (a === "grava") aprendeu(q.ch.d, "grava"); else if (a === "receita") aprendeu(q.ch.d, "receita", RECEITAS.find((k) => k.id === args[1])?.of); } return r; };
+export const fazAcao = (q: Quem, a: string, args: unknown[]): Resposta => (Object.prototype.hasOwnProperty.call(ACOES, a) && args.length <= 6 ? ensina(q, a, args, ACOES[a](q, ...args)) : nao("O servidor ainda está na versão anterior. Espere a atualização terminar."));

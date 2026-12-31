@@ -1242,6 +1242,22 @@ Vale pra todo inimigo, chefe também (`xpPorNivel`, em `progression.ts`). Em gru
 |---|---|---|---|---|---|---|---|---|---|
 | Experiência | inteira | 85% | 70% | 55% | 40% | 28% | 18% | 10% | 5% |
 
+#### Bicho muito acima é duro de verdade
+
+Até 4 níveis acima de você, nada muda. Dali em diante, a cada nível você tira 10% a menos dele e apanha 12% a mais (`acima`, em `progression.ts`): com 10 níveis de diferença, tira 40% e apanha 1,7 vez. Vale no mundo todo, menos na masmorra de grupo. A ficha do lugar no mapa avisa.
+
+**Arrancada:** recuar batendo de longe não é passe livre. Bicho comum que apanha 5 segundos sem alcançar ninguém (2,5 se for muito acima do seu nível) dispara por até 3 segundos, mais depressa que uma pessoa a pé, e chega mordendo (`ARRANCA`, em `tiles.ts`). Lentidão, raiz, atordoamento e habilidade de escape seguram. Não vale pra chefe nem na masmorra de grupo. Antes disso o robô matava bando 10 níveis acima sem levar um arranhão; `npm run bandos` cobra.
+
+**Missão tem nível mínimo:** três abaixo do dela; na de masmorra, três abaixo do primeiro chefe (`nvMin`, em `people.ts`). Antes disso o morador diz em que nível voltar. Quem já estava com ela na mão segue e entrega.
+
+#### Missões que ensinam, e o cartão da primeira vez
+
+- **Lições** (`LICOES`, em `people.ts`): cinco missões em Tresvias em que o objetivo é fazer, e não caçar. O Brás ensina a reforçar, o Vasco a pôr runa no encaixe, a Berta a colher e a fazer poção, a Valéria a usar o leilão. Quem ensina dá o material e o ouro na hora (uma vez só por personagem) e paga um décimo do nível. Tentar conta: runa que trincou também vale.
+- **O quadro de missões** sugere a próxima lição até o nível 15; clicar leva até a pessoa.
+- **Primeira vez** (`src/ui/Dicas.tsx`): pegou uma coisa que nunca tinha pegado, aparece um cartão com o que é, pra que serve e quem usa, com o botão de ir. Um por vez, nunca em luta. Dá pra desligar. Item novo no jogo precisa de cartão: `npm run janelas` barra se faltar.
+- **Onde usar e onde conseguir** (`src/sim/data/onde.ts`, janela em `src/ui/Onde.tsx`): toda ficha de material diz. Sai sozinho das receitas, lojas, balcões e regiões de coleta. O guia completo fica em Como jogar, aba Onde fazer cada coisa, e no botão "Onde melhorar" da mochila.
+- **Embaixo do nome de quem presta serviço** está escrito o que faz. Quem tem missão e balcão tem um botão pra cada um.
+
 **Quanto rende** (robô com equipamento do nível, pagando as poções, uma hora sem parar): 200 a 550 abates por hora na Estrada
 Velha e 160 a 520 no Morro dos Ogros, conforme a classe e o spot (de 1 a 4 níveis por hora no Morro, contra 2 a 6 na Estrada). É o mesmo ritmo por nível que o Vale já tinha: o spot organiza a caça, não acelera a subida.
 

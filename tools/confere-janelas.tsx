@@ -13,6 +13,13 @@ import { fighter } from "../src/sim/prova";
 import type { ClassId } from "../src/sim/types";
 import ATLAS from "../src/atlas.json";
 import { atalhoDe, deFabrica, doMouse, poeTecla, teclaDe, teclaLivre, voltaTeclas } from "../src/ui/atalhos";
+import { cartaoDe, cartaoRec } from "../src/ui/Dicas";
+import { fazAcao } from "../src/sim/acoes";
+import { newCharacter } from "../src/sim/character";
+import { Rng } from "../src/sim/rng";
+import { LICOES, aprendeu, licaoAgora, nvMin } from "../src/sim/data/people";
+import { SERV, fontesDe, quemFaz, usosDe } from "../src/sim/data/onde";
+import { RECURSO } from "../src/sim/data/oficios";
 import { rostoDe } from "../src/ui/kit";
 import { Quests } from "../src/ui/Windows";
 import { Skills } from "../src/ui/Skills";
@@ -54,14 +61,14 @@ let n = 0;
   const limpa = { quests: {} as Feitas }; juntaMissoes(limpa); assert.deepEqual(limpa.quests, {}); }
 // trabalho do dia: só depois das únicas, uma vez por dia, e no seguinte volta
 for (const [npc, d] of Object.entries(DIARIAS)) { const f: Feitas = {}, unicas = QUESTS.filter((q) => !q.dia && donoDe(q) === npc); for (const q of unicas) { assert.equal(missaoDe(npc, f, "hoje"), q); f[q.id] = { n: q.n, done: true }; } assert.equal(missaoDe(npc, f, "hoje"), d); assert.equal(estadoDe(d, f), "offer"); f[d.id] = { n: d.n, done: true, em: "hoje" }; assert.equal(missaoDe(npc, f, "hoje"), undefined); assert.equal(missaoDe(npc, f, "amanhã"), d); assert.equal(estadoDe(d, f), "offer"); }
-for (const q of QUESTS) { const id = rostoDe(MONSTERS[q.monster]); assert.ok(id in ATLAS.retratos.map || id in ATLAS.bichos.map, `"${q.title}": ${q.monster} sem retrato`); }
+for (const q of QUESTS) { if (q.faz) continue; const id = rostoDe(MONSTERS[q.monster]); assert.ok(id in ATLAS.retratos.map || id in ATLAS.bichos.map, `"${q.title}": ${q.monster} sem retrato`); }
 for (const cls of CLS) {
   const ch = new Character(fighter(cls, 40, false)), game = { ch } as never;
   for (const q of QUESTS) {
     const premios = pagaDe(q, {}).itens.map(([k]) => premioDe(k, cls));
     for (const p of premios) assert.ok(ITEM_TPL[p], `prêmio de "${q.title}" pra ${cls}: ${p}`);
     for (const [done, ready] of [[false, false], [false, true], [true, false]]) {
-      const hud = { quests: [{ id: q.id, title: q.title, name: MONSTERS[q.monster].name, alvos: q.partes?.map((e) => ({ nome: MONSTERS[e.monster].name, ok: done })), giver: "Alguém", n: 0, need: q.n, done, ready, dia: !!q.dia, nv: q.nv }] } as never;
+      const hud = { quests: [{ id: q.id, title: q.title, name: q.faz ? q.faz.txt : MONSTERS[q.monster].name, alvos: q.partes?.map((e) => ({ nome: MONSTERS[e.monster].name, ok: done })), giver: "Alguém", n: 0, need: q.n, done, ready, dia: !!q.dia, nv: q.nv }] } as never;
       const t = renderToStaticMarkup(<Quests game={game} hud={hud} />); assert.ok(t.includes(q.title.replace(/&/g, "&amp;")) && !t.includes("undefined"), q.id), assert.equal(t.includes("Cancelar missão"), !done, "só se cancela o que não foi concluído"), n++;
     }
   }
@@ -96,6 +103,36 @@ for (const cls of CLS) {
   h.refazHabilidades(); const total = h.d.sp; h.d.path = null; const livre = h.canChoose; if (livre) { h.choosePath(PATHS[cls]![0].id); }
   for (let i = 0; i < 300; i++) { const ids = Object.keys(h.d.skills), outros = classSkills(cls).map((s) => s.id), id = i % 5 ? ids[(i * 13) % ids.length] : outros[(i * 11) % outros.length]; if (i % 2) h.raise(id); else h.desce(id); assert.equal(conta(), total, `${cls}: ${id}`); for (const r of h.d.bar) if (r?.startsWith("s:")) assert.ok(h.skillLv(r.slice(2)) > 0, r); }
   assert.equal(h.desce("constructor"), false);
+}
+// lições: cada classe aceita, recebe o material uma vez só, faz de verdade o que se pede, e entrega
+for (const cls of CLS) {
+  const ch = new Character(newCharacter("Aprendiz", cls)), W = { me: { dead: false } } as never, q = { ch, W, cofre: null as never, rng: new Rng(3), perto: () => true, onde: () => null } as never, faz = (a: string, ...x: unknown[]) => fazAcao(q, a, x) as { ok: boolean; reason?: string; done?: boolean }, tem = (t: string) => ch.count(t), F = ch.d.quests ??= {};
+  for (const l of LICOES) {
+    const dono = donoDe(l); assert.equal(missaoDe(dono, F, "hoje"), l, l.id); const ouro = ch.d.gold; let r = faz("missao", dono); assert.ok(r.ok, `${cls} ${l.id}: ${r.reason}`); assert.equal(estadoDe(l, F), "wait");
+    // largar e pegar de novo não dá o material outra vez
+    const antes = JSON.stringify([ch.d.gold, ch.d.inv.length, ch.d.ferr]); assert.ok(faz("largaMissao", l.id).ok); assert.ok(faz("missao", dono).ok); assert.equal(JSON.stringify([ch.d.gold, ch.d.inv.length, ch.d.ferr]), antes, "material de lição sai uma vez só");
+    if (l.id === "aprende-reforco") { assert.ok(ch.d.gold > ouro); const arma = ch.d.equip.weapon!; r = faz("refina", dono, arma.uid, false, false, false); }
+    else if (l.id === "aprende-runa") { const luva = ch.d.inv.find((e) => ITEM_TPL[e.item.tpl].slot === "hands")!.item; assert.ok(luva.sockets, "luva com encaixe"); r = faz("grava", dono, luva.uid, 0, "gravacao-acc-baixo", 10, false); }
+    else if (l.id === "aprende-ervas") { assert.ok(ch.d.ferr?.ervas, "ganhou a foice"); for (let i = 0; i < l.n; i++) aprendeu(ch.d, "colhe", "mineracao"); assert.equal(F[l.id].n, 0, "minério não é erva"); for (let i = 0; i < l.n; i++) aprendeu(ch.d, "colhe", "ervas"); (ch.d.rec ??= {})["folha-cru"] = 4; r = { ok: true }; }
+    else if (l.id === "aprende-pocao") r = faz("receita", dono, "pocao-vida-p", 1);
+    else r = faz("visita", dono);
+    assert.ok(r.ok, `${cls} ${l.id}: ${r.reason}`); assert.equal(estadoDe(l, F), "ready", `${cls} ${l.id}`); const xp = ch.d.xp + ch.d.level * 1e6; assert.ok(faz("missao", dono).ok); assert.ok(F[l.id].done && ch.d.xp + ch.d.level * 1e6 > xp);
+  }
+  // missão muito acima do nível não se aceita; a do nível, sim
+  { const alta = QUESTS.find((k) => k.nv === 48 && !k.partes && !k.dia)!, d0 = donoDe(alta), G: Feitas = {}; for (const k of QUESTS) if (k !== alta && donoDe(k) === d0) G[k.id] = { n: k.n, done: true }; ch.d.quests = G; const lv = ch.d.level; ch.d.level = 38; assert.ok(!faz("missao", d0).ok && !G[alta.id], "nível 38 não pega missão do 48"); ch.d.level = nvMin(alta); assert.ok(faz("missao", d0).ok && !!G[alta.id]); ch.d.level = lv; ch.d.quests = F; }
+  assert.equal(licaoAgora(5, F), null, "acabaram as lições"); assert.equal(licaoAgora(5, {}), LICOES[0]); assert.equal(licaoAgora(40, {}), null); void tem;
+}
+// cartão da primeira vez: toda coisa que cai tem o seu, e o serviço dele existe
+for (const t of Object.values(ITEM_TPL)) { if (t.kind === "potion" && !t.comida && !t.petisco && !t.tonico) continue; const c = cartaoDe({ uid: "x", tpl: t.id, qty: 1 } as never); assert.ok(c, `${t.id} sem cartão de primeira vez`); if (c.serv) assert.ok(quemFaz(c.serv).length); }
+for (const id of Object.keys(RECURSO)) if (!RECURSO[id].feito) assert.ok(cartaoRec(id), id);
+// onde usar e onde conseguir: todo material diz pra que serve, com alguém de Tresvias que faça; todo recurso diz de onde vem; todo serviço do guia tem quem faça
+{
+  const vasco = usosDe("reliquia-baixo"); assert.ok(vasco.some((u) => u.serv === "runas" && u.of === "mineracao" && u.nivel === 16), JSON.stringify(vasco));
+  const TRES = new Set(["berta", "nilo", "vasco", "gaspar", "zilda", "valeria", "olivia"]);
+  for (const s of Object.keys(SERV) as (keyof typeof SERV)[]) { const l = quemFaz(s); assert.ok(l.length, `ninguém faz ${s}`); if (s !== "voo" && s !== "reforco" && s !== "passa" && s !== "desmancha" && s !== "lendaria" && s !== "vende") assert.ok(l.some((q) => TRES.has(q)), `${s}: ninguém em Tresvias (${l})`); }
+  const mats = Object.values(ITEM_TPL).filter((t) => t.kind === "material" && !t.bolsa && t.id !== "martelo-desmanche"), sem = [...mats.map((t) => t.id), ...Object.keys(RECURSO)].filter((id) => !usosDe(id).length); assert.deepEqual(sem, [], "sem uso escrito");
+  const semFonte = Object.keys(RECURSO).filter((id) => !fontesDe(id).length); assert.deepEqual(semFonte, [], "sem origem escrita"); const soltos = mats.filter((t) => !fontesDe(t.id).length).map((t) => t.id); assert.deepEqual(soltos, [], "material sem origem escrita");
+  if (process.env.VE) for (const id of process.env.VE.split(",")) console.log(id, "\n  usar:", usosDe(id).map((u) => `${u.faz} [${u.serv}${u.of ? ` ${u.of} ${u.nivel}` : ""}]`).join("\n        "), "\n  achar:", fontesDe(id).map((f) => `${f.txt}${f.gente ? " " + f.gente : f.serv ? " " + f.serv : ""}${f.nivel ? ` (${f.of} ${f.nivel})` : ""}`).join("\n         "));
 }
 // teclas da barra: trocar, trocar entre si, recusar as que não dá, voltar ao padrão. Nunca duas iguais
 {

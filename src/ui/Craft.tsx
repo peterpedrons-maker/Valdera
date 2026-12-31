@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { COR_REFORCO } from "@/game/reforco-cor";
+import { SERV, type Serv } from "@/sim/data/onde";
 import { Leilao } from "./Leilao";
+import { OndeAchar } from "./Onde";
 import { sfx } from "@/game/audio";
 import { quanto, nomeDe } from "@/sim/coleta";
 import { DESPERTAR, DESPERTAR_BASE, DESPERTAR_MAX, LENDAS } from "@/sim/data/fabrico";
@@ -36,10 +38,10 @@ function Picker({ game, hud, items, sel, pick, none }: P & { items: ItemInstance
     </div>
   );
 }
-const Have = ({ game, id, need }: { game: P["game"]; id: string; need: number }) => {
+const Have = ({ game, hud, id, need }: { game: P["game"]; hud?: P["hud"]; id: string; need: number }) => {
   const n = quanto(game.ch, id);
   return (
-    <span className={`have${n < need ? " bad" : ""}`} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p></>)}>
+    <span className={`have${n < need ? " bad" : ""}`} {...tipFor(() => <><h5>{tpl(id).name}</h5><p>{tpl(id).desc}</p>{hud && <OndeAchar game={game} hud={hud} id={id} />}</>)}>
       <Icon of="itens" id={iconOf(id)} label={tpl(id).name} />
       {need} <small>de {n}</small>
     </span>
@@ -146,7 +148,7 @@ export function Passa({ game, hud }: P) {
             <h4>{itemName(para)}</h4>
             {c.r > (para.refine ?? 0) && <><p className="good">Vai pra +{c.r}</p><ul className="gain">{up.map((k) => <li key={k}><span>{STAT_NAMES[k]}</span><span>{Math.round(now![k]!)} <em>▸ {Math.round(next![k]!)}</em></span></li>)}</ul></>}
             <p className="risk">{itemName(de)} volta pra +0.</p>
-            <div className="cost"><Have game={game} id={stoneOf(para)} need={c.stones} />{c.reliquias > 0 && <Have game={game} id={reliquiaDe(para)} need={c.reliquias} />}<span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
+            <div className="cost"><Have game={game} hud={hud} id={stoneOf(para)} need={c.stones} />{c.reliquias > 0 && <Have game={game} hud={hud} id={reliquiaDe(para)} need={c.reliquias} />}<span className={hud.gold < c.gold ? "bad" : ""}><Coins n={c.gold} /></span></div>
             {nao && <p className="dim">{nao}</p>}
             <Btn main disabled={!!nao} onClick={() => game.passaReforco(de.uid, para.uid, feito)}>Passar o reforço</Btn>
             <p className="dim">Não falha.</p>
@@ -247,7 +249,7 @@ export function Engrave({ game, hud }: P) {
             {np > 0 && <Check on={useP} onChange={() => setPure(!useP)}>Usar Essência Pura <small>tem {np}</small></Check>}
             <div className="meter" role="img" aria-label={`${engraveChance(e)}% de chance`}><i style={{ transform: `scaleX(${engraveChance(e) / 100})` }} /><span>{engraveChance(e)}% de chance</span></div>
             <p className="lv">{odds.map((o, k) => o > 0 && <span key={k}>nível {k + 1}: <b>{pct(o)}</b></span>)}</p>
-            <div className="cost"><Have game={game} id={E} need={e} /><span className={hud.gold < gold ? "bad" : ""}><Coins n={gold} /></span></div>
+            <div className="cost"><Have game={game} hud={hud} id={E} need={e} /><span className={hud.gold < gold ? "bad" : ""}><Coins n={gold} /></span></div>
             <Btn main disabled={!ne || hud.gold < gold} onClick={() => game.engrave(it.uid, i, s!, e, useP, put)}>Gravar</Btn>
           </>
         ))}
@@ -280,6 +282,7 @@ export function VaultWin({ game, hud, start, drag, withBag }: P & { start: Start
 }
 
 // ------------------------------------------------------------------ balcão: loja e serviço em abas
+const DIZ = { ...Object.fromEntries(Object.entries(SERV).map(([k, v]) => [k, v.diz])), vende: "" } as Record<Serv, string>;
 export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boolean }) {
   const t = p.hud.talk!, [tab, setTab] = useState<"servico" | "loja" | "oficina" | "despertar" | "passa" | "desmanchar">(p.hud.talk!.service === "refino" ? "servico" : p.hud.talk!.sells.length || p.hud.talk!.buys ? "loja" : "oficina");
   if (t.service === "leilao") return <Leilao {...p} />;
@@ -295,6 +298,7 @@ export function Counter(p: P & { start: Start; drag: Drag | null; withBag: boole
         {t.service === "refino" && <button className={tab === "desmanchar" ? "on" : ""} aria-pressed={tab === "desmanchar"} onClick={() => (sfx.click(), setTab("desmanchar"))}>Desmanchar</button>}
         {t.service === "refino" && <button className={tab === "despertar" ? "on" : ""} aria-pressed={tab === "despertar"} onClick={() => (sfx.click(), setTab("despertar"))}>Lendárias</button>}
       </nav>
+      <p className="balcao-diz">{DIZ[tab === "oficina" ? t.oficina! : tab === "servico" ? (t.service === "refino" ? "reforco" : "runa") : tab === "despertar" ? "lendaria" : tab === "passa" ? "passa" : tab === "desmanchar" ? "desmancha" : "vende"]}</p>
       {tab === "desmanchar" ? <Desmanche game={p.game} hud={p.hud} /> : tab === "passa" ? <Passa game={p.game} hud={p.hud} /> : tab === "despertar" ? <Despertar game={p.game} hud={p.hud} /> : tab === "oficina" ? <Bancada game={p.game} hud={p.hud} em={t.oficina!} /> : tab === "loja" ? <Shop game={p.game} hud={p.hud} /> : t.service === "refino" ? <Forge game={p.game} hud={p.hud} /> : <Engrave game={p.game} hud={p.hud} />}
     </>
   );
