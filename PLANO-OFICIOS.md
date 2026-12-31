@@ -1,0 +1,104 @@
+# Plano dos ofícios: fabricação, poções, comida, pesca e fazenda
+
+*31/12/2026. Proposta pra escolher e mexer. Nada disto está no jogo ainda.*
+
+## A ideia em uma frase
+O começo se aprende em um minuto; a variedade vai aparecendo com o nível, e ninguém precisa fazer tudo.
+
+| Nível do ofício | O que a receita pede | O que a pessoa vê |
+|---|---|---|
+| 1 a 9 | 1 material (no máximo 2), tudo do mesmo ofício | De 3 a 5 receitas por ofício |
+| 10 a 29 | 2 a 3 materiais, de até 2 ofícios | Receitas novas a cada poucos níveis |
+| 30 a 49 | 3 a 4 materiais, de 3 ofícios, e um achado raro | Peças que valem a pena vender |
+| 50 em diante | 4 a 5 materiais, de 4 ofícios | O melhor que a mão faz |
+
+**Regras que não mudam:** receita de hoje continua valendo, ninguém perde item nem nível, nada depende de sorte pra funcionar, nada dá mais dano por tipo de inimigo, e o comerciante não compra caro (senão nasce ouro de graça).
+
+---
+
+## 1. A janela de fabricar (o que mais simplifica)
+- **"Dá pra fazer agora"** abre primeiro: só o que você tem material e nível pra fazer.
+- **O que falta** aparece em vermelho, com o botão de onde conseguir.
+- Fazer **1, 5 ou tudo** de uma vez.
+- **Acompanhar receita:** ela fica na tela, contando o material enquanto você coleta.
+- Receita de nível alto fica guardada em "Mais tarde", sem encher a lista de quem começou.
+
+## 2. Equipamento: quatro ofícios
+Hoje são 205 peças, mas quase todas pedem só um ou dois ofícios.
+
+| Linha | Nível | Ofícios | Exemplo: espada |
+|---|---|---|---|
+| Aprendiz | 10 | 1 a 2 | Lingote e haste |
+| Oficial | 20 | 2 | mais Punho de couro |
+| Mestre | 30 | 3 | mais Rebites |
+| Obra-Prima | 40 | 3 e um achado | mais um cristal raro |
+| Grão-Mestre | 50 | 4 e um achado | mais Tinta de gravação |
+
+- **Três peças de oficina novas:** Punho (couro), Rebites (metal e madeira) e Verniz (madeira e ervas). Entram do 20 em diante.
+- **Escolher o jeito da peça** (do Mestre em diante): Afiada, Resistente ou Leve. A pessoa escolhe, não é sorteio.
+- A pesca não entra em equipamento.
+
+## 3. Poções, tônicos, óleos e frascos (Ervas)
+- **Poções de vida e mana:** continuam a primeira receita, com 1 erva só.
+- **Tônicos novos:** Mente (mana aos poucos), Foco (recargas um pouco mais rápidas) e do Grupo (metade do efeito, pra quem está perto). Dividem a espera com os seis de hoje.
+- **Óleos de arma**, 30 minutos, um por vez: Fio (fura mais armadura), Brasa (queima aos poucos), Geada (deixa lento).
+- **Frascos de arremesso**, na mesma espera dos tônicos: Fogo, Fumaça e Teia.
+
+## 4. Pesca
+De 6 peixes pra 30. Cada faixa tem três comuns e um raro, e há seis lendários.
+
+| Nível | Comuns | Raro |
+|---|---|---|
+| 1 | Piaba, Barrigudinho, Cascudo | Piaba Dourada |
+| 10 | Lambari, Traíra, Mandi | Traíra Negra |
+| 20 | Dourado, Piau, Corvina | Dourado Real |
+| 30 | Surubim, Tucunaré, Pacu | Tucunaré Azul |
+| 40 | Pirarucu, Tambaqui, Pirarara | Pirarucu Vermelho |
+| 50 | Jaú, Piraíba, Enguia | Jaú Branco |
+
+- **Lendários:** um por lugar, com nome próprio (Bigode de Ferro, A Velha do Poço…). Vão pro álbum e pra conquista, e o tamanho aparece no ranking.
+- **Cada água tem os seus:** rio, lago, brejo e água de caverna. Mais mapas ganham lugar de pescar.
+- **Isca** (feita na cozinha): escolhe que tipo de peixe vem mais. Sem isca também funciona.
+- **Álbum do pescador:** mostra o que já pegou, o maior, e onde falta procurar.
+
+## 5. Cozinha
+Hoje são 42 pratos, mas todos usam um peixe só. A cozinha passa a ter peixe, carne e, depois, colheita.
+
+| Tipo | Pede | Pra que serve |
+|---|---|---|
+| Simples (1+) | 1 peixe ou 1 carne | Um bônus pequeno, barato |
+| De casa (10+) | 2 ingredientes | O prato de todo dia |
+| De festa (20+) | 2 peixes diferentes e um tempero | Dois bônus menores juntos |
+| De rei (40+) | 3 peixes, um deles raro | Dois bônus cheios |
+| Banquete (30+) | Muito de tudo | Serve o grupo |
+
+- **Carne:** sai do corpo da fera, junto do couro.
+- **Pratos novos:** Assado de Caça (vida e ataque), Guisado de Caça (defesa e recuperação), Sopa de Cura (cura que você faz fica mais forte), Caldeirada (três peixes), Carne Seca (petisco de 30 minutos), Geleia de Flor (petisco de mana).
+
+## 6. Fazenda (sem animais)
+- **Um canteiro por pessoa**, num campo perto de Tresvias. Começa com 4 covas e vai até 12.
+- **Três gestos:** plantar, regar, colher. Cresce com você fora do jogo. Não morre: sem regar, só rende menos.
+- **Colheitas:** trigo, milho, batata, cenoura, repolho e abóbora, uma por faixa. Mais erva de poção.
+- **Moinho:** trigo vira farinha, e farinha abre pão, torta e massa.
+- **Canteiro da guilda**, depois: todo mundo planta, o banquete sai pra todos.
+
+## 7. Encomendas (motivo pra fazer tudo isso)
+- Um quadro na cidade com **três pedidos por dia**, do seu nível: "8 Caldos de Piaba", "2 Lâminas de Oficial".
+- Paga experiência de ofício e **Selo de Artesão**, quase nenhum ouro.
+- O selo compra receita de enfeite, aparência de ferramenta, semente rara e mais covas. Nada que deixe mais forte.
+
+---
+
+## Ordem
+| Leva | O que entra | Por que nessa ordem |
+|---|---|---|
+| 1 | Janela nova, pesca com 30 peixes, carne e cozinha | É o que todo mundo usa desde o nível 1 |
+| 2 | Equipamento em até quatro ofícios, peças de oficina, jeito da peça | Faz um jogador precisar do outro |
+| 3 | Tônicos, óleos, frascos e encomendas | Variedade em cima de base pronta |
+| 4 | Fazenda e moinho | É a maior; entra com a cozinha já madura |
+
+Cada leva passa por duelo, bando e masmorra antes de ir pro ar.
+
+## Duas escolhas suas
+1. **Cozinha vira ofício próprio?** Hoje quem cozinha usa o nível de Pesca. Sugestão: sim, e todo mundo começa na Cozinha com o nível que já tem na Pesca.
+2. **Fazenda por último mesmo?** Sugestão: sim. Se quiser antes, ela troca de lugar com a leva 3.
