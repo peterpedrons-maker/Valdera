@@ -259,7 +259,7 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 ### Os dois caminhos
 
 - No **nível 5** você escolhe o **principal**, que vai até o fim.
-- Do **outro caminho** dá pra pegar só as 5 primeiras, nos níveis **15, 25, 30, 40 e 60**.
+- Do **outro caminho** dá pra pegar só as 5 primeiras, nos níveis **15, 25, 30, 40 e 60**. A janela diz isso antes e depois da escolha.
 - Cada uma do outro caminho **custa 1 ponto pra abrir** e evolui só até o 19, sem livros nem cristais.
 - Trocar o principal só com o Pergaminho do Esquecimento, raro.
 
@@ -1311,6 +1311,8 @@ A cada nível, gente e bicho ficam mais fortes em **vida, ataque e defesa** pela
 #### Bicho muito acima é duro de verdade
 
 Até 4 níveis acima de você, nada muda. Dali em diante, a cada nível você tira 10% a menos dele e apanha 12% a mais (`acima`, em `progression.ts`): com 10 níveis de diferença, tira 40% e apanha 1,7 vez. Vale no mundo todo, menos na masmorra de grupo. A ficha do lugar no mapa avisa.
+
+**Ciclone andando** (`GIRA`, em `hero.ts`): Giro de Aço e Redemoinho de Aço giram o corpo inteiro até o fim, parado ou andando. Os outros golpes continuam largando o gesto quando a pessoa sai andando.
 
 **Bicho comum luta assim** (`ARRANCA` e `JUNTOS`, em `tiles.ts`; tudo cobrado por `npm run bandos`):
 

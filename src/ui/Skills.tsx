@@ -141,10 +141,12 @@ export function Skills({ game, hud, start, place }: P & { start: StartRef; place
           <div className="two caminhos">
             {paths.map((p) => (
               <section key={p.id} className={d.path === p.id ? "main" : d.path ? "outro" : ""}>
-                <h4>{p.short}{d.path === p.id && <small>principal</small>}{d.path && d.path !== p.id && <small>até a metade</small>}</h4>
+                <h4>{p.short}{d.path === p.id && <small>principal</small>}{d.path && d.path !== p.id && <small>segundo caminho</small>}</h4>
+                {d.path && d.path !== p.id && <p className="aviso-2">Você segue {paths.find((q) => q.id === d.path)!.art} {paths.find((q) => q.id === d.path)!.short}. As cinco primeiras daqui abrem no nível 15, 25, 30, 40 e 60, por 1 ponto cada. Quer este como principal? Use Refazer pontos, que é de graça.</p>}
                 {!d.path && (
                   <div className="choice">
                     <p>{p.text}</p>
+                    <p className="aviso-2">As habilidades do caminho escolhido chegam no nível 5. As do outro, só do 15 em diante.</p>
                     <Btn small main={sure !== p.id} disabled={!hud.choose} onClick={() => (sure === p.id ? game.choosePath(p.id) : setSure(p.id))}>{!hud.choose ? "Escolha no nível 5" : sure === p.id ? "Confirmar: é pra valer" : `Seguir ${p.art} ${p.short}`}</Btn>
                   </div>
                 )}

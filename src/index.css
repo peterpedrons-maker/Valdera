@@ -1997,3 +1997,4 @@ input[type="range"] { accent-color: #d9a94a; }
 /* runa: quanto dá, em número */
 .runa-da { margin: 4px 0 6px; } .runa-da > p { margin: 3px 0; } .runa-da > p.good { font-size: 1.12em; } .runa-da table { width: 100%; border-collapse: collapse; margin: 5px 0; font-size: .92em; } .runa-da th, .runa-da td { padding: 3px 5px; text-align: right; white-space: nowrap; border-bottom: 1px solid #a8782e40; } .runa-da th:first-child, .runa-da td:first-child { text-align: left; } .runa-da th { font-weight: 400; opacity: .75; } .runa-da td + td { font-weight: 700; color: #a8e07a; }
 .prateleira li button small.good { color: #a8e07a; }
+.caminhos .aviso-2 { margin: 2px 4px 8px; font-size: 14.5px; line-height: 1.35; color: #e8c88a; }

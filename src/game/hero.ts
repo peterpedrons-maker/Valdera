@@ -28,6 +28,7 @@ const LEGS = ["thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "t
 const BANK = new THREE.Quaternion(), AXZ = new THREE.Vector3(0, 0, 1), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), UP = new THREE.Vector3(0, 1, 0);
 
 const TAMPO_Q = new THREE.Quaternion(), TAMPO_N = new THREE.Vector3();
+const GIRA = new Set(["giro", "redemoinho"]);
 export class Hero {
   rig = new Rig({ parts: EMPTY_PARTS, weapon: "greatsword", face: true });
   private anim = new Animator(this.rig.bones);
@@ -43,7 +44,7 @@ export class Hero {
   // atacar correndo pra outro lado: o corpo olha pro alvo enquanto dura o golpe, e as pernas seguem na direção da corrida (de costas, se for pra trás)
   private olha: number | null = null;
   private rumo = 0; // quanto a corrida está virada em relação ao corpo
-  private action: { t: number; dur: number; leve?: boolean } | null = null; // leve: descanso ou gesto, larga na hora se precisar
+  private action: { t: number; dur: number; leve?: boolean; gira?: boolean } | null = null; // leve: descanso ou gesto, larga na hora se precisar · gira: ciclone, que segue inteiro mesmo andando
   private swingN = 0;
   private bareT = 0; // escudo ou machado voando: some da mão até voltar
   private sat = 0; // 0 em pé · 1 sentando · 2 sentado
@@ -106,7 +107,7 @@ export class Hero {
     this.draw();
     this.idleT = 0;
     this.anim.play(c, 0.05, speed);
-    this.action = { t: 0, dur: c.dur / speed };
+    this.action = { t: 0, dur: c.dur / speed, gira: GIRA.has(id) };
     return true;
   }
   golpe: string | undefined; // habilidade em curso (cor do rastro)
@@ -237,7 +238,7 @@ export class Hero {
       if (this.action) {
         const a = this.action;
         a.t += dt;
-        if (a.t >= a.dur || (moving && (a.leve || a.t > 0.42))) this.action = null;
+        if (a.t >= a.dur || (moving && !a.gira && (a.leve || a.t > 0.42))) this.action = null;
       }
       const parado = chan === "montaria" || chan === "sela" || (chan && chan.startsWith("colher")) ? CLIPS[chan] : chan && !sit && !moving ? coreo(chan, this.weapon) : null;
       if (parado) {
@@ -355,7 +356,7 @@ export class Hero {
   // golpeando enquanto anda: as pernas seguem na passada e só o tronco faz o golpe
   private legW = 0;
   private stride(dt: number, moving: boolean, speed: number) {
-    const run = !this.action && !RUN[this.weapon] && this.anim.clip === correr(this.weapon), on = moving && !!this.anim.clip?.exact && (!!this.action || run);
+    const run = !this.action && !RUN[this.weapon] && this.anim.clip === correr(this.weapon), on = moving && !!this.anim.clip?.exact && !this.action?.gira /* no ciclone o corpo inteiro roda, e os pés vão junto */ && (!!this.action || run);
     if (run) this.legW = 1;
     else this.legW += ((on ? 1 : 0) - this.legW) * Math.min(1, dt * 14);
     if (this.legW < 0.02) return;
