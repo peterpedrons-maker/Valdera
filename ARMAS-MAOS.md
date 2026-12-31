@@ -25,12 +25,9 @@ Pedido do dono, 31/12/2026: "todas classes terem opções de arma de duas mãos,
 ## O que diferencia cada arma: só os atributos do item
 Dono, 31/12/2026: "pode ser apenas coisa de stats mesmo, nos itens". Nada de efeito especial. Os números estão em src/sim/data/items.ts.
 
-### Números de partida, no nível 20 (entre parênteses, o ataque de hoje)
-- Guerreiro: Montante 110 (100) e dano crítico; Daikatana 95 (89), velocidade e penetração; Espada Longa 82 e precisão + Broquel: defesa, vida e 8% de bloqueio.
-- Paladino: Martelo de Guerra 112 e penetração; Espada 91 (91) e velocidade; Maça 100 (100) e vida; Escudo: defesa e 14% de bloqueio (como hoje).
-- Bárbaro: Machado 118 (110) e dano crítico; Machados Gêmeos 98 (98) e velocidade; Machado de Mão 86 e precisão + Machadinha: ataque e chance de crítico.
-- Ladino: Adagas 75 (75) e velocidade; Garras 88 (85) e penetração; Espada Curta 72 e dano crítico + Adaga de Aparar: esquiva e chance de crítico.
-- Caçador: Arco 88 (86) e chance de crítico; Besta 104 (95) e penetração; Besta de Mão 76 e velocidade + Aljava: precisão e dano crítico.
-- Mago: Cajado 114 (106) e dano de habilidade; Varinha 88 (98 com o orbe) e velocidade + Orbe: mana, recuperação de mana e chance de crítico.
-- Clérigo: Báculo 100 (94) e dano de habilidade; Sineta 80 (86 com o livro) e precisão + Livro: força de cura e mana.
-- Bardo: Alaúde 106 (100) e dano de habilidade; Flauta 91 (91) e velocidade; Trompa 82 e vida + Pandeiro: força dos reforços e mana.
+### Atributos, do jeito simples que o dono pediu (31/12/2026)
+"Uma montante ter um ataque mais alto, e uma espada ter dano menor e mais velocidade de ataque, por exemplo, e escudo dar defesa."
+- Duas mãos: ataque alto, golpe lento. A segunda arma de duas mãos da classe (Daikatana, Machados Gêmeos, Garras ou Adagas, Arco, Flauta) fica no meio: um pouco menos ataque, um pouco mais rápida.
+- Uma mão: ataque menor, golpe rápido. A Maça é a de uma mão mais pesada e lenta.
+- Mão esquerda, um papel por peça: Escudo, defesa e bloqueio. Broquel, defesa. Machadinha, ataque. Adaga de Aparar, esquiva. Aljava, precisão. Orbe, mana. Livro, cura. Pandeiro, força dos reforços.
+- Exemplo no nível 20: Montante 110 a cada 1,7 s; Espada Longa 80 a cada 1,35 s; Broquel com defesa. Habilidade usa o ataque da arma, então a de duas mãos bate mais forte nelas.
