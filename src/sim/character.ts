@@ -7,9 +7,10 @@ import { CLASSES, POINTS_PER_LEVEL, attrCost } from "./data/classes";
 import { DESPERTAR_MAX } from "./data/fabrico";
 import { ITEM_TPL, slotsOf, tpl } from "./data/items";
 import { PATHS, SKILL, SKILL_MAX, classSkills, isPath, skillVal, trainNeed, type PathId, type Skill } from "./data/skills";
+import { separaPares } from "./pares";
 import { INV_H, INV_W, addItem, canPlace, consume, countItem, findSpot, removeEntry, sortInv } from "./inventory";
 import { CURVA, MAX_LEVEL, acertaCurva, deathXpLossPct, forcaDoNivel, xpToNext } from "./progression";
-import { CAPS, computeStats, emptyStats, nomeItem } from "./stats";
+import { CAPS, computeStats, emptyStats, meetsReq, nomeItem } from "./stats";
 import type { ClassId, EquipSlot, Grade, InvEntry, ItemInstance, Primary, Stats } from "./types";
 
 // Estado persistente do personagem (o que vai pro save — e, no online, pro banco de dados).
@@ -27,6 +28,8 @@ export interface CharacterData {
   mp: number;
   inv: InvEntry[];
   equip: Partial<Record<EquipSlot, ItemInstance>>;
+  pares?: boolean; // já recebeu o orbe e o livro que viraram peça própria (pares.ts)
+  espera?: ItemInstance[]; // peça que é sua e não coube na mochila: entra quando houver lugar
   sp: number; // pontos de habilidade livres
   skills: Record<string, number>; // nível de cada habilidade aprendida
   path: PathId | null; // caminho principal
@@ -104,6 +107,7 @@ export function newCharacter(name: string, cls: ClassId, ap?: Aparencia): Charac
     train: {},
     bar: emptyBar(cls),
     uidSeq: 1,
+    pares: true,
   };
   const ch = new Character(d);
   for (const id of c.start.equip) {
@@ -366,6 +370,15 @@ export class Character {
     }
     // anel, brinco e bracelete: no espaço pedido, no primeiro vago ou no lugar do primeiro
     const opts = slotsOf(t.slot), slot = to && opts.includes(to) ? to : opts.find((k) => !this.d.equip[k]) ?? opts[0];
+    // duas mãos ou uma mão e acessório (REGRAS.md, "Armas")
+    if (slot === "offhand" && this.duasMaos) {
+      const uma = this.d.inv.map((e) => e.item).filter((i) => { const a = tpl(i.tpl); return a.slot === "weapon" && !a.duas && meetsReq(i, prim, this.d.level, this.d.cls); }).sort((a, b) => tpl(b.tpl).level - tpl(a.tpl).level)[0];
+      if (!uma) return { ok: false, reason: `${tpl(this.d.equip.weapon!.tpl).name} ocupa as duas mãos. Vista antes uma arma de uma mão.` };
+      const r = this.equip(uma.uid);
+      return r.ok ? this.equip(uid) : r;
+    }
+    const solta = t.duas ? this.d.equip.offhand : undefined;
+    if (solta && this.d.inv.length + 1 > INV_W * INV_H) return { ok: false, reason: `Esta ocupa as duas mãos, e falta lugar na mochila pra guardar ${tpl(solta.tpl).name}.` };
     const old = this.d.equip[slot];
     removeEntry(this.d.inv, uid);
     if (old) {
@@ -381,9 +394,11 @@ export class Character {
       }
     }
     this.d.equip[slot] = entry.item;
+    if (solta) { const s = findSpot(this.d.inv, solta)!; this.d.inv.push({ item: solta, x: s[0], y: s[1] }), delete this.d.equip.offhand; }
     this.recompute();
     return { ok: true };
   }
+  get duasMaos() { const w = this.d.equip.weapon; return !!w && !!tpl(w.tpl).duas; }
 
   unequip(slot: EquipSlot): { ok: boolean; reason?: string } {
     const it = this.d.equip[slot];
@@ -520,7 +535,7 @@ function facas({ skills: s, bar }: CharacterData) {
 // personagem salvo antes das regras novas: ganha pontos, treino e atalhos de acordo com o nível
 function upgrade(d: CharacterData): CharacterData {
   if (d.skills) {
-    acertaCurva(d), facas(d);
+    acertaCurva(d), facas(d), separaPares(d);
     new Character(d).learn(); // habilidade que entrou no jogo depois do último save
     return d;
   }

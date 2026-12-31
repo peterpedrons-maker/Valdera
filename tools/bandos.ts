@@ -20,8 +20,8 @@ const G: Record<string, string> = {}; (globalThis as { localStorage?: unknown })
 const DT = 0.05, V = () => ({ x: 0, y: 0, z: 0, set() { return this; } }) as never, vivo = (m: Mob) => m.sim.state !== "dead" && !m.sim.hide;
 export const CLS: ClassId[] = ["guerreiro", "paladino", "barbaro", "ladino", "cacador", "mago", "clerigo", "bardo"];
 export interface Bando { seg: number; porMin: number; vidas: number; limpou: boolean; uso: Record<string, number>; golpes: number }
-export function caca(cls: ClassId, lv: number, n: number, via = 0, semente = 5, bicho = "lobo", fera = false, saco = false, mlv = lv): Bando { // `mlv`: nível do bicho; `saco`: ele só apanha, dez segundos
-  const ch = new Character(fighter(cls, lv, false, { via })), A = new Arena(true), map = { blocked: () => false, passa: () => true };
+export function caca(cls: ClassId, lv: number, n: number, via = 0, semente = 5, bicho = "lobo", fera = false, saco = false, mlv = lv, arma = 0): Bando { // `mlv`: nível do bicho; `saco`: ele só apanha, dez segundos
+  const ch = new Character(fighter(cls, lv, arma, { via })), A = new Arena(true), map = { blocked: () => false, passa: () => true };
   const W = new TileWorld(ch, map as never, new Rng(semente), [], [0, 0], V(), V, () => false, A); W.moveTo(0, 0);
   let k = 0; for (let r = 0; k < n; r++) for (let a = -r; a <= r && k < n; a++) for (let b = -r; b <= r && k < n; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) W.place(bicho, mlv, a, 6 + b, 1), k++;
   for (const m of A.mobs) { if (fera) (m.sim.tpl = feroz(m.sim.tpl, mlv)), (m.sim.stats = monsterStats(m.sim.tpl, mlv)), (m.sim.hp = m.sim.stats.hpMax); (m.angry = true), (m.dono = W); }
@@ -76,7 +76,7 @@ export function junta(z: SpawnZone, longe = 0, jeito: "corre" | "grupo" = "corre
   }
   return { tem, auge, veio: atras().length };
 }
-if (process.env.JUNTA) for (const [mapa, l] of Object.entries({ vale: SPAWN_ZONES, estrada: ESTRADA_ZONES, morro: MORRO_ZONES, breu: BREU_ZONES, salinas: SALINAS_ZONES })) {
+if (process.env.JUNTA && process.env.JUNTA !== "nada") for (const [mapa, l] of Object.entries({ vale: SPAWN_ZONES, estrada: ESTRADA_ZONES, morro: MORRO_ZONES, breu: BREU_ZONES, salinas: SALINAS_ZONES })) {
   const r = l.filter((z) => z.spot && z.groups > 1).map((z) => junta(z, +(process.env.LONGE ?? 0), (process.env.JEITO ?? "corre") as "corre")), v = r.map((q) => q.veio).sort((a, b) => a - b);
   console.log(`${mapa.padEnd(8)} ${r.length} spots · inimigos por spot ${(r.reduce((s, q) => s + q.tem, 0) / r.length).toFixed(1)} · juntou em média ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}, o maior ${v.at(-1)} · auge ${(r.reduce((s, q) => s + q.auge, 0) / r.length).toFixed(1)}/${Math.max(...r.map((q) => q.auge))}`);
 }

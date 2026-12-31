@@ -57,9 +57,11 @@ export function makeEquip(tplId: string, slot: EquipSlot, itemLevel: number, rng
   const sockets = Number(rng.weighted({ 0: 50, 1: 35, 2: 15 }));
   return { uid, tpl: tplId, qty: 1, grade, mods, sockets, refine: 0 };
 }
+// bloqueio só em quem bloqueia: escudo e broquel. Nas outras peças da mão esquerda ele não faria nada
+export const bonusDe = (slot: EquipSlot, tplId: string): StatKey[] => (MOD_POOL[slot] ?? []).filter((k) => k !== "block" || !!tpl(tplId).base?.block);
 function sorteia(slot: EquipSlot, tplId: string, grade: Grade, itemLevel: number, n: number, rng: Rng, ja: Mod[] = []): Mod[] {
   // cajado sorteia ataque mágico no lugar do físico
-  const pool = [...(MOD_POOL[slot] ?? []), ...(MAIS[slot] ?? [])].map((k) => (k === "atk" && tpl(tplId).base?.matk ? "matk" : k)).filter((k) => !ja.some((m) => m.stat === k));
+  const pool = [...bonusDe(slot, tplId), ...(MAIS[slot] ?? [])].map((k) => (k === "atk" && tpl(tplId).base?.matk ? "matk" : k)).filter((k) => !ja.some((m) => m.stat === k));
   const mods: Mod[] = [];
   for (let i = 0; i < n && pool.length; i++) {
     const k = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
@@ -120,11 +122,13 @@ export function lendaria(l: Lenda, cls: ClassId, rng: Rng, uid: string): ItemIns
 // As peças que ficaram pra trás: espaço vazio, ou com coisa de uns cinco níveis abaixo do dono e do bicho. O sorteio puxa pra elas, pra ninguém chegar no 20 vestido de 10 por azar
 export function atrasadas(equip: Partial<Record<EquipSlot, ItemInstance | null>>, nivel: number, mLevel: number, cls: ClassId): EquipSlot[] {
   const alvo = Math.min(nivel, mLevel) - 4;
-  return (["weapon", "offhand", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => (equip[s] ? tpl(equip[s]!.tpl).level : 0) < alvo && EQUIP_TPLS.some((t) => t.slot === s && (!t.classes || t.classes.includes(cls))));
+  const duas = !!equip.weapon && !!tpl(equip.weapon.tpl).duas; // com a arma de duas mãos, a esquerda vazia não é falta
+  return (["weapon", "offhand", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => !(s === "offhand" && duas) && (equip[s] ? tpl(equip[s]!.tpl).level : 0) < alvo && EQUIP_TPLS.some((t) => t.slot === s && (!t.classes || t.classes.includes(cls))));
 }
 // quantas vezes o sorteio fica só na classe (`cls`). Contando o que já viria dela por acaso, dá umas 6 em 10 sozinho e 5 em 10 em grupo (com peça atrasada, 7 em 10):
 // ajuda, mas sempre cai coisa dos outros, pra trocar e vender. Foi pedido do dono que não passasse disso
 export const DA_CLASSE = { so: 0.5, grupo: 0.4 };
+const ARMA_CAI = 0.56; // eram 17 armas e escudos por nível, e agora são 30: cada uma cai menos, e a parte das armaduras continua a mesma
 const PUXA = 0.3; // quantas vezes o sorteio vai pra uma peça atrasada, quando há
 // Drop de um monstro. O nível do equipamento acompanha a fonte (N−5 a N+3; às vezes N+5).
 export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: ClassId, rng: Rng, uid: () => string, ess = 1, falta: EquipSlot[] = [], daClasse = DA_CLASSE.grupo): Drop[] {
@@ -177,7 +181,7 @@ export function rollDrops(m: MonsterTpl, mLevel: number, pLevel: number, cls: Cl
     if (mine.length && rng.chance(daClasse)) cands = mine;
     if (!cands.length) cands = EQUIP_TPLS.filter((t) => t.level <= hi).slice(-6);
     // peça de conjunto e arma de masmorra ou covil caem bem menos que o comum da faixa; no chefe, mais
-    const t = pesado(cands, (q) => (m.tesouro && (q.set === m.tesouro[1] || (q.fonte && q.id.endsWith(`-${m.tesouro[0]}`))) ? (m.boss ? 5 : 1.6) * ((m.tesouro[0] === "cordoaria" && /bow/.test(q.weaponVisual?.type ?? "")) || (m.tesouro[0] === "castelo" && q.slot === "offhand") || (m.tesouro[0] === "ferrovale" && /greatsword|axe|mace|bell/.test(q.weaponVisual?.type ?? "")) ? 2.5 : 1) : q.set && q.level > 1 ? (m.boss ? 0.6 : 0.16) : q.fonte === "covil" ? (m.boss ? 0.4 : 0.05) : q.fonte ? (m.boss ? 0.6 : 0.12) : 1), rng);
+    const t = pesado(cands, (q) => (q.slot === "weapon" || q.slot === "offhand" ? ARMA_CAI : 1) * (m.tesouro && (q.set === m.tesouro[1] || (q.fonte && q.id.endsWith(`-${m.tesouro[0]}`))) ? (m.boss ? 5 : 1.6) * ((m.tesouro[0] === "cordoaria" && /bow/.test(q.weaponVisual?.type ?? "")) || (m.tesouro[0] === "castelo" && q.slot === "offhand") || (m.tesouro[0] === "ferrovale" && /greatsword|axe|mace|bell/.test(q.weaponVisual?.type ?? "")) ? 2.5 : 1) : q.set && q.level > 1 ? (m.boss ? 0.6 : 0.16) : q.fonte === "covil" ? (m.boss ? 0.4 : 0.05) : q.fonte ? (m.boss ? 0.6 : 0.12) : 1), rng);
     out.push({ kind: "item", item: makeEquip(t.id, t.slot!, t.level, rng, uid(), !!m.boss) });
   }
   return out;

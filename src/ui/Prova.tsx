@@ -4,7 +4,8 @@ import { CLASSES } from "@/sim/data/classes";
 import { MAPAS, MASMORRAS, RAROS } from "@/sim/data/bestiario";
 import { MONSTERS } from "@/sim/data/monsters";
 import type { ClassId } from "@/sim/types";
-import { PATHS, TRAIN_NAME } from "@/sim/data/skills";
+import { PATHS } from "@/sim/data/skills";
+import { ITEM_TPL } from "@/sim/data/items";
 import { armasDe, laminasDe, roupasDe, type Opcao } from "@/sim/prova";
 import { Btn, Check, Face } from "./kit";
 
@@ -95,7 +96,7 @@ export function Prova({ game, hud }: { game: Game; hud: Hud }) {
         </label>
       </div>
       <div className="who" role="radiogroup" aria-label="Tipo de arma">
-        {armasDe(cls).map((k, i) => <button key={k} role="radio" aria-checked={outra === !!i} className={outra === !!i ? "on" : ""} onClick={() => veste(cls, hud.level, roupa, arma, !!i)}>{TRAIN_NAME[k]}</button>)}
+        {armasDe(cls).map((k, i) => <button key={k} role="radio" aria-checked={Number(outra) === i} className={Number(outra) === i ? "on" : ""} onClick={() => veste(cls, hud.level, roupa, arma, i)}>{ITEM_TPL[`${k}-ferro`].name.replace(/ de .*$/, "")}</button>)}
       </div>
       {hud.level >= 5 && (
         <div className="who" role="radiogroup" aria-label="Caminho">

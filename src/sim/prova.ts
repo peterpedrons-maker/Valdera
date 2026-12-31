@@ -1,7 +1,7 @@
 import type { TileWorld } from "./tiles";
 import { Character, newCharacter, type CharacterData } from "./character";
 import { CONJUNTO } from "./data/conjuntos";
-import { ITEM_TPL, type ItemTpl } from "./data/items";
+import { ITEM_TPL, MAO_ESQUERDA, type ItemTpl } from "./data/items";
 import { LEVA_2 } from "./data/skills-leva2";
 import { PATHS, SKILL_MAX, classSkills } from "./data/skills";
 import type { ClassId, EquipSlot, Primary, Stats } from "./types";
@@ -27,22 +27,22 @@ export const armasDe = (cls: ClassId) => daClasse(cls).filter((t) => t.arm && t.
 export interface Opcao { id: string; nome: string; nivel: number }
 // o que dá pra vestir no Campo de Prova: cada faixa e cada conjunto; cada arma do tipo escolhido
 export const roupasDe = (cls: ClassId): Opcao[] => daClasse(cls).filter((t) => t.slot === "chest").map((t) => ({ id: t.id.replace("chest-", ""), nome: t.set ? `Conjunto ${CONJUNTO[t.set].de}` : t.faixa!, nivel: t.level })).sort((a, b) => a.nivel - b.nivel);
-export const laminasDe = (cls: ClassId, second = false): Opcao[] => daClasse(cls).filter((t) => t.arm && tipo(t.id) === armasDe(cls)[second ? 1 : 0]).map((t) => ({ id: t.id.replace(/^[^-]+-/, ""), nome: t.name, nivel: t.level })).sort((a, b) => a.nivel - b.nivel);
+export const laminasDe = (cls: ClassId, second: boolean | number = false): Opcao[] => daClasse(cls).filter((t) => t.arm && tipo(t.id) === armasDe(cls)[Number(second)]).map((t) => ({ id: t.id.replace(/^[^-]+-/, ""), nome: t.name, nivel: t.level })).sort((a, b) => a.nivel - b.nivel);
 
 // `o` escolhe a roupa e a arma (sem ele, as do nível mais alto que o personagem alcança) e o caminho (0 ou 1)
-export function fighter(cls: ClassId, L: number, second = false, o: { roupa?: string; arma?: string; via?: number } = {}): CharacterData {
+export function fighter(cls: ClassId, L: number, second: boolean | number = false, o: { roupa?: string; arma?: string; via?: number } = {}): CharacterData {
   const d = newCharacter("Aprendiz", cls), ch = new Character(d);
   d.prova = true;
   for (let i = 1; i < L; i++) ch.gainXp(ch.xpNeed);
   if (ch.canChoose) ch.choosePath(PATHS[cls]![o.via ?? 0].id);
   // equipamento da classe: o de verdade até o 40, projetado daí pra frente
-  const arm = armasDe(cls)[second ? 1 : 0], tudo = daClasse(cls);
+  const arm = armasDe(cls)[Number(second)] ?? armasDe(cls)[0], tudo = daClasse(cls);
   const need: Partial<Record<Primary, number>> = {};
   for (const slot of ["weapon", "offhand", "head", "chest", "shoulders", "hands", "legs", "feet"] as EquipSlot[]) {
     const l = tudo.filter((t) => t.slot === slot && t.level <= L && (slot !== "weapon" || tipo(t.id) === arm)).sort((a, b) => a.level - b.level);
-    if (!l.length) continue;
+    if (!l.length || (slot === "offhand" && ch.duasMaos)) continue;
     let t = l[l.length - 1];
-    const quer = slot === "weapon" || slot === "offhand" ? o.arma : o.roupa, sua = quer && l.find((q) => q.id === `${slot === "weapon" ? arm : slot === "offhand" ? "escudo" : slot}-${quer}`);
+    const quer = slot === "weapon" || slot === "offhand" ? o.arma : o.roupa, sua = quer && l.find((q) => q.id === `${slot === "weapon" ? arm : slot === "offhand" ? MAO_ESQUERDA[cls] : slot}-${quer}`);
     if (sua) t = sua;
     else if (L > 40) t = ahead(l.find((q) => q.level === 10) ?? l[0], t, L);
     for (const [k, v] of Object.entries(t.req ?? {}) as [Primary, number][]) need[k] = Math.max(need[k] ?? 0, v);

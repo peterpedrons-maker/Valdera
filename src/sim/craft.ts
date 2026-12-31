@@ -3,7 +3,7 @@ import { ENGRAVE, ONLY_ENGRAVED, tierOf } from "./data/extras";
 import { DESPERTAR, LENDA, type Lenda } from "./data/fabrico";
 import { ITEM_TPL, tpl } from "./data/items";
 import { gasta, quanto } from "./coleta";
-import { MOD_POOL } from "./loot";
+import { MOD_POOL, bonusDe } from "./loot";
 import type { Rng } from "./rng";
 import { engraveValue } from "./stats";
 import type { EquipSlot, ItemInstance, StatKey, Tier } from "./types";
@@ -94,7 +94,7 @@ export const socketed = (it: ItemInstance) => refinable(it);
 // quais atributos este item aceita gravar ("atk" vira ataque mágico no cajado)
 export function engravable(it: ItemInstance): StatKey[] {
   const s = tpl(it.tpl).slot;
-  return s ? ([...new Set([...(MOD_POOL[s] ?? []), ...(ONLY_ENGRAVED[s] ?? [])])] as StatKey[]).filter((k) => ENGRAVE[k]) : [];
+  return s ? ([...new Set([...bonusDe(s, it.tpl), ...(ONLY_ENGRAVED[s] ?? [])])] as StatKey[]).filter((k) => ENGRAVE[k]) : [];
 }
 // o que uma runa dá, dito antes de gravar: em que peças entra, e quanto dá em item deste nível, do nível 1 ao 4 da runa
 export const ondeEntra = (k: StatKey): EquipSlot[] => (["weapon", "offhand", "head", "shoulders", "chest", "hands", "legs", "feet"] as EquipSlot[]).filter((s) => (MOD_POOL[s] ?? []).includes(k) || (ONLY_ENGRAVED[s] ?? []).includes(k));

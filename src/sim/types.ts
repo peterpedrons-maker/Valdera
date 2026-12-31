@@ -5,7 +5,14 @@ export type ClassId = "guerreiro" | "paladino" | "cacador" | "barbaro" | "mago" 
 // modelo de arma (game/rig.ts) de cada classe
 // (a segunda linha é a outra arma de cada classe: daikatana, maça, dois machados, besta, varinha com orbe)
 export type WeaponModel = "greatsword" | "sword" | "axe" | "bow" | "staff"
-  | "katana" | "mace" | "axes" | "crossbow" | "wand" | "crozier" | "bell" | "lute" | "flute" | "daggers" | "claws";
+  | "katana" | "mace" | "axes" | "crossbow" | "wand" | "crozier" | "bell" | "lute" | "flute" | "daggers" | "claws"
+  // a de uma mão (ou a de duas, no Paladino) que veio depois: espada longa, martelo de guerra, machado de mão, espada curta, besta de mão, trompa
+  | "longsword" | "warhammer" | "handaxe" | "shortsword" | "handbow" | "horn";
+// o que vai na mão esquerda de quem luta com arma de uma mão
+export type OffModel = "escudo" | "broquel" | "machadinha" | "aparo" | "aljava" | "orbe" | "livro" | "pandeiro";
+export const OFFS: OffModel[] = ["escudo", "broquel", "machadinha", "aparo", "aljava", "orbe", "livro", "pandeiro"];
+// o desenho da mão esquerda num número só: o tipo vezes dez mil, mais a variante do tema (o escudo é o zero, como sempre foi)
+export const offDe = (m: OffModel, v: number) => OFFS.indexOf(m) * 10000 + v;
 export type Primary = "vit" | "int" | "for" | "des";
 
 // atributos secundários (os únicos que itens, modificadores e buffs alteram)
