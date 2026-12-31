@@ -1,5 +1,8 @@
 // as regras de MASMORRAS-GRUPO.md aplicadas à planta: dá pra chegar em tudo, na ordem certa, com os bandos no lugar
 import { ANDARES, FS } from "./planta.mjs";
+import { execFileSync } from "node:child_process"; import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+// o chão que vale é o do jogo (src/sim/data/fundicao.ts), com os móveis que tapam; as salas e os bandos vêm do desenho
+const raiz = join(import.meta.dirname, "../.."), sai = join(mkdtempSync(join(tmpdir(), "fund-")), "f.mjs"); execFileSync(join(raiz, "node_modules/.bin/esbuild"), [join(raiz, "src/sim/data/fundicao.ts"), "--bundle", "--format=esm", "--platform=node", "--log-level=error", "--outfile=" + sai]); { const { FUNDICAO_ANDARES } = await import(sai); FUNDICAO_ANDARES.forEach((f, i) => (ANDARES[i].open = f().open)); }
 const D = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]; let erros = 0; const erro = (t) => { erros++; console.log("ERRO  " + t); };
 const quadros = ([a, b, c, d]) => { const l = []; for (let z = b; z <= d; z++) for (let x = a; x <= c; x++) l.push(z * FS + x); return l; };
 const anda = (A, fech, de) => { const d = new Int16Array(FS * FS).fill(-1), i0 = de[1] * FS + de[0], q = [i0], livre = (x, z) => x >= 0 && z >= 0 && x < FS && z < FS && A.open[z * FS + x] === 1 && !fech.has(z * FS + x); d[i0] = 0; for (let k = 0; k < q.length; k++) { const x = q[k] % FS, z = (q[k] / FS) | 0; for (const [a, b] of D) if (livre(x + a, z + b) && (!a || !b || (livre(x + a, z) && livre(x, z + b)))) { const j = (z + b) * FS + x + a; if (d[j] < 0) (d[j] = d[q[k]] + 1), q.push(j); } } return d; };

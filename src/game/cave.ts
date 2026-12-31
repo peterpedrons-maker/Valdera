@@ -151,7 +151,7 @@ export function caveScene(i: number): CaveScene {
   if (hit) return hit;
   const f = FLOORS[i], group = new THREE.Group(), r = rng(i * 91 + 7);
   const open = (x: number, z: number) => x >= 0 && z >= 0 && x < FS && z < FS && f.open[z * FS + x] > 0;
-  const fria = f.style === "capela", quente = f.style === "carcere", cord = f.style === "cordoaria", dorme = f.style === "dormitorio", tabuado = f.style === "moinho" || f.style === "solar" || cord, mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, seco = f.style === "forte", jar = f.style === "jarras", aq = f.style === "aqueduto", cist = f.style === "cisterna" || aq, salg = f.style === "sal-corte", scap = f.style === "sal-capela", sfun = f.style === "sal-fundo", sal = salg || scap || sfun, patio = f.style === "patio" || f.style === "armas" || seco, solar = f.style === "solar", desp = f.style === "despensa", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev || dorme || desp || jar || cist || sal, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "rua-goblin" || f.style === "fornalha" || f.style === "cava" || f.style === "viveiro" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
+  const fria = f.style === "capela", quente = f.style === "carcere", cord = f.style === "cordoaria", dorme = f.style === "dormitorio", tabuado = f.style === "moinho" || f.style === "solar" || cord, mos = f.style === "mos", lev = f.style === "levada", serra = f.style === "serraria" || f.style === "sob-medida", mad = f.style === "celeiro" || serra, seco = f.style === "forte", jar = f.style === "jarras", aq = f.style === "aqueduto", cist = f.style === "cisterna" || aq, fund = f.style === "fundicao", salg = f.style === "sal-corte", scap = f.style === "sal-capela", sfun = f.style === "sal-fundo", sal = salg || scap || sfun, patio = f.style === "patio" || f.style === "armas" || seco, solar = f.style === "solar", desp = f.style === "despensa", crypt = f.style === "cripta" || f.style === "capela" || quente || mad || patio || tabuado || mos || lev || dorme || desp || jar || cist || sal || fund, porao = f.style === "porao" || f.style === "casa-roda", mina = f.style === "mina" || f.style === "rua-goblin" || f.style === "fornalha" || f.style === "cava" || f.style === "viveiro" || porao, ambar = f.id === "mina-3", rocky = f.style === "rocha";
   const mao = !!f.obras; // planta feita à mão: a passagem costuma ser um objeto dela
   const mat = animeMaterial({ vertexColors: true }), giros: Giro[] = [];
   const solo: Andar[] = [];
@@ -252,20 +252,31 @@ export function caveScene(i: number): CaveScene {
     const ao = (x: number, z: number) => 0.45 + 0.55 * ss(0.45, 1, sample(occ, x, z));
     const edge = (x: number, z: number) => (sample((q, w) => (dp(q, w) <= 1 ? 1 : 0), x, z) > 0.6 ? 1 : 0.45);
     const face = (a: [number, number], b: [number, number], u0: number, u1: number, k: number) =>
-      quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]]], mad ? [[0, u0], [0, u1], [-H, u1], [-H, u0]] : [[u0, 0], [u1, 0], [u1, -H], [u0, -H]], mad ? SURF.madeira : SURF.cantaria, [0.5 * k, 0.5 * k, k, k], sal ? (sfun ? "#9ab0ae" : scap ? "#c4b4b0" : "#b4a8ac") : seco ? "#b08c6c" : jar ? "#a07a5e" : aq ? "#90a08c" : cist ? "#6e8a8c" : mad ? "#8a6a4a" : desp ? "#a09684" : solar ? "#8e97a8" : cord ? "#988c78" : dorme ? "#8a8886" : fria ? "#808898" : quente ? "#94826a" : "#8d867e");
-    const corPiso = sal ? (sfun ? "#8ea4a2" : scap ? "#b4a49e" : "#a4989a") : seco ? "#a08468" : jar ? "#8e6e56" : aq ? "#76897c" : cist ? "#64807f" : serra ? (f.style === "serraria" ? "#9a7c56" : "#8a6242") : mad ? "#8f6f4c" : desp ? "#8c8272" : solar ? "#7d7062" : cord ? "#84735c" : dorme ? "#76726e" : tabuado ? "#8c7a62" : mos ? "#958d7e" : lev ? "#5f6e68" : fria ? "#737b8a" : quente ? "#82745f" : "#7f7972", texPiso = mad || tabuado ? SURF.madeira : SURF.lajota;
+      quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]]], mad ? [[0, u0], [0, u1], [-H, u1], [-H, u0]] : [[u0, 0], [u1, 0], [u1, -H], [u0, -H]], mad ? SURF.madeira : SURF.cantaria, [0.5 * k, 0.5 * k, k, k], sal ? (sfun ? "#9ab0ae" : scap ? "#c4b4b0" : "#b4a8ac") : fund ? "#94705c" : seco ? "#b08c6c" : jar ? "#a07a5e" : aq ? "#90a08c" : cist ? "#6e8a8c" : mad ? "#8a6a4a" : desp ? "#a09684" : solar ? "#8e97a8" : cord ? "#988c78" : dorme ? "#8a8886" : fria ? "#808898" : quente ? "#94826a" : "#8d867e");
+    const noFosso = (x: number, z: number) => !!f.fosso?.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d), corDe = (x: number, z: number) => f.pisos?.find(({ area: [a, b, c, d] }) => x >= a && x <= c && z >= b && z <= d)?.cor;
+    const corPiso = sal ? (sfun ? "#8ea4a2" : scap ? "#b4a49e" : "#a4989a") : fund ? "#84705f" : seco ? "#a08468" : jar ? "#8e6e56" : aq ? "#76897c" : cist ? "#64807f" : serra ? (f.style === "serraria" ? "#9a7c56" : "#8a6242") : mad ? "#8f6f4c" : desp ? "#8c8272" : solar ? "#7d7062" : cord ? "#84735c" : dorme ? "#76726e" : tabuado ? "#8c7a62" : mos ? "#958d7e" : lev ? "#5f6e68" : fria ? "#737b8a" : quente ? "#82745f" : "#7f7972", texPiso = mad || tabuado ? SURF.madeira : SURF.lajota;
     solo.push({ mat, tex: texPiso, cor: corPiso, m: SURF_M[texPiso - 1], troca: tabuado, y: 0 });
     for (let z = 0; z < FS; z++)
       for (let x = 0; x < FS; x++) {
         const x0 = x - 0.5, x1 = x + 0.5, z0 = z - 0.5, z1 = z + 0.5;
         const uv: [number, number][] = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
         if (open(x, z) && fora(x, z)) continue;
-        if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], tabuado ? uv.map(([a, b]) => [b, a] as [number, number]) : uv, mad || tabuado ? SURF.madeira : SURF.lajota, uv.map((q) => ao(...q)), corPiso);
+        if (noFosso(x, z)) {
+          // o fundo lá embaixo, e as paredes do buraco de tijolo queimado
+          const F = -2.5, lado = (a: [number, number], b: [number, number], k: number) => quad([[a[0], F, a[1]], [b[0], F, b[1]], [b[0], 0, b[1]], [a[0], 0, a[1]]], [[a[0] + a[1], 0], [b[0] + b[1], 0], [b[0] + b[1], F], [a[0] + a[1], F]], SURF.tijolo, [0.3 * k, 0.3 * k, k, k], "#8a5a44");
+          quad([[x0, F, z0], [x0, F, z1], [x1, F, z1], [x1, F, z0]], uv, SURF.lajota, [0.42, 0.42, 0.42, 0.42], "#6a4636");
+          if (!noFosso(x, z - 1)) lado([x0, z0], [x1, z0], 1);
+          if (!noFosso(x - 1, z)) lado([x0, z1], [x0, z0], 0.85);
+          if (!noFosso(x + 1, z)) lado([x1, z0], [x1, z1], 0.85);
+          if (f.open[z * FS + x] === 2) for (const [i, j] of [[1, 0], [-1, 0], [0, 1]]) if (open(x + i, z + j) && !noFosso(x + i, z + j)) trims.push(slab(i ? 0.26 : 1.02, 0.2, i ? 1.02 : 0.26, SURF.pedra, "#6a5a50", "#a08a78", [x + i * 0.56, 0.08, z + j * 0.56], 0.04));
+          continue;
+        }
+        if (open(x, z)) quad([[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], tabuado ? uv.map(([a, b]) => [b, a] as [number, number]) : uv, mad || tabuado ? SURF.madeira : SURF.lajota, uv.map((q) => ao(...q)), corDe(x, z) ?? corPiso);
         else if (dp(x, z) <= (patio ? 1 : 2) && !f.vao?.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)) {
           // no pátio o muro tem um quadrado de grossura e se vê também por fora
           if (patio) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) if (dp(x + a, z + b) > 1) face(...(b > 0 ? [[x0, z1], [x1, z1], x0, x1, 0.9] : b < 0 ? [[x1, z0], [x0, z0], x1, x0, 0.7] : a > 0 ? [[x1, z1], [x1, z0], z1, z0, 0.78] : [[x0, z0], [x0, z1], z0, z1, 0.78]) as Parameters<typeof face>);
           const t = dp(x, z) === 1 ? (patio ? 0.95 : 0.62) : 0.2;
-          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * (patio ? 1 : edge(...q))), sal ? (sfun ? "#6e8684" : scap ? "#948480" : "#847a80") : seco ? "#9a7a5e" : jar ? "#7a5c46" : aq ? "#5e6e5c" : cist ? "#4c6668" : mad ? "#5e4632" : dorme ? "#6a6c7c" : solar ? "#687084" : fria ? "#636a78" : lev ? "#4c5852" : tabuado || mos ? "#8a8274" : quente ? "#6c5f4e" : "#6f6963");
+          quad([[x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0]], uv, mad ? SURF.madeira : SURF.cantaria, uv.map((q) => t * (patio ? 1 : edge(...q))), sal ? (sfun ? "#6e8684" : scap ? "#948480" : "#847a80") : fund ? "#6e5344" : seco ? "#9a7a5e" : jar ? "#7a5c46" : aq ? "#5e6e5c" : cist ? "#4c6668" : mad ? "#5e4632" : dorme ? "#6a6c7c" : solar ? "#687084" : fria ? "#636a78" : lev ? "#4c5852" : tabuado || mos ? "#8a8274" : quente ? "#6c5f4e" : "#6f6963");
           const cap = (w: number, d: number, px: number, pz: number) => trims.push(mad ? slab(w, 0.2, d, SURF.madeira, "#5e4632", "#8a6a48", [px, H, pz], 0.02) : slab(w, 0.18, d, SURF.pedra, C.cut, C.cutT, [px, H, pz], 0.03));
           if (open(x, z + 1)) {
             face([x0, z1], [x1, z1], x0, x1, 1);
@@ -448,7 +459,7 @@ export function caveScene(i: number): CaveScene {
       m.renderOrder = -4, m.frustumCulled = false, m.receiveShadow = true, m.userData.soft = true;
       group.add(m);
     }
-    if (brilho.length) add(merge(brilho.map((g) => (g.index ? g.toNonIndexed() : g))), new THREE.MeshLambertMaterial({ color: "#ffa02a", emissive: "#6a2c02", flatShading: true }), false);
+    if (brilho.length) add(merge(brilho.map((g) => (g.index ? g.toNonIndexed() : g))), new THREE.MeshLambertMaterial(fund ? { color: "#ff7414", emissive: "#a03a04", flatShading: false } : { color: "#ffa02a", emissive: "#6a2c02", flatShading: true }), false);
     if (escuro.length) add(merge(escuro), new THREE.MeshLambertMaterial({ color: "#6a4a9a", emissive: "#2e1650", flatShading: true }), false);
   }
   if (f.down && f.degraus?.includes("acima")) {

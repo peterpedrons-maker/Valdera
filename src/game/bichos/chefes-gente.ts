@@ -711,6 +711,7 @@ export const CHEFES_GENTE: Record<string, () => Def> = {
     },
   }),
   // ------------------------------------------------------------ Rei Sepulto: refeito, com armadura de tumba, lápide nas costas e espada de duas mãos
+  "rei-bronze": () => CHEFES_GENTE["rei-sepulto"](), // os movimentos são de rei; a roupa e a cara, de estátua (figurinos.ts)
   "rei-sepulto": () => {
     const O = "#dcc99a", M = "#5d6a7c", Rd = "#6a1f2c";
     return figura({

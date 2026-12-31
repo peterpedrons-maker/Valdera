@@ -76,7 +76,11 @@ export type ObraPedreira =
 // as do Aqueduto Afogado (aqueduto.ts, desenhadas em game/aqueduto.ts)
 export type ObraAqueduto =
   | "piso-roda" | "lume-dagua" | "balde-fila" | "placa-canal" | "jarro-canal" | "pilar-limo" | "cano-bronze" | "nenufar" | "mesa-planta" | "corrente-teto" | "registro-roda" | "estatua-agua" | "barco-canal" | "cama-turno" | "comporta-mor";
+// as da Fundição do Rei Morto (fundicao.ts, desenhadas em game/fundicao.ts)
+export type ObraFundicao =
+  | "rei-molde" | "molde-vazio" | "canal-fogo" | "forno-tijolo" | "estante-cabeca" | "sucata" | "fole-parede" | "cabeca-refugo" | "mesa-barro" | "mesa-cinzel" | "grade-poco" | "poca-metal" | "lume-forja" | "decreto" | "pilar-forja" | "panela-corrente" | "corrente-metal" | "beira-aldonca" | "monte-barro" | "piso-forja" | "meia-forma";
 export type ObraK =
+  | ObraFundicao
   | ObraAqueduto
   | ObraPedreira
   | ObraForte
@@ -101,6 +105,8 @@ export interface AndarMina {
   // // onde a passagem é a escada de pedra comum, e não um objeto da planta
   ceu?: [number, number, number, number][]; // partes a céu aberto: chão de terra e capim (x0, z0, x1, z1)
   agua?: [number, number, number, number][]; // onde há água (x0, z0, x1, z1). Não se entra nela: os quadrados vão fechados na planta
+  fosso?: [number, number, number, number][]; // buraco fundo: não se desenha chão, e sim o fundo lá embaixo (quem anda por cima pisa numa obra)
+  pisos?: { area: [number, number, number, number]; cor: string }[]; // sala com chão de outra cor
   vao?: [number, number, number, number][]; // muro caído: aqui não se desenha parede
   props: { k: "poca" | "estalagmite" | "cogumelo" | "teia" | "osso"; x: number; z: number }[];
   zones: { mix: [string, number][]; x: number; z: number; levels?: [number, number]; boss?: boolean }[];

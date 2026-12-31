@@ -7,10 +7,10 @@
 main{max-width:1040px;margin:0 auto;padding:0 20px 80px}
 h1,h2,h3{font-family:T,Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
 h1{font-size:clamp(40px,8vw,76px);color:#ffd9a6}h2{font-size:clamp(30px,5vw,42px);color:#ffd9a6;margin-top:72px}h3{font-size:27px;color:#ffc98a}
-p{margin:12px 0;max-width:66ch}.ab{position:relative;margin:0 -20px}.ab img{display:block;width:100%;height:clamp(260px,50vw,560px);object-fit:cover}.ab div{padding:22px 20px 0}
+p{margin:12px 0;max-width:66ch}.ab{position:relative;margin:0 -20px}.ab img{display:block;width:100%;height:auto}.tira{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin:26px 0}.tira figure{margin:0}.tira img{display:block;width:100%;height:auto;border-radius:6px}.tira figcaption{color:var(--s);font-size:16px;margin-top:6px}.ab div{padding:22px 20px 0}
 .ab p{font-size:21px}.dados{display:flex;flex-wrap:wrap;gap:6px 26px;color:var(--s);margin:14px 0 0;padding:0;list-style:none}.dados b{color:var(--p)}
-.mapa{position:relative;margin:22px 0 8px}.mapa img{display:block;width:100%;height:auto;border-radius:6px}.mapa svg{position:absolute;inset:0;width:100%;height:100%}
-.mapa polyline{fill:none;stroke:#fff3dc;stroke-width:2.5;stroke-dasharray:2 7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.85}.mapa .extra{stroke:#8fd6c4}
+.mapa{position:relative;margin:22px 0 8px}.mapa img{display:block;width:100%;height:auto;border-radius:6px}
+
 .mapa b{position:absolute;translate:-50% -50%;width:clamp(21px,3.4vw,34px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#fff3dc;color:#2a160c;font-size:clamp(13px,2vw,19px);line-height:1;box-shadow:0 0 0 2px #2a160c}.mapa b.extra{background:#8fd6c4}
 .mapa i{display:none;position:absolute;translate:-50% -50%;width:clamp(13px,2vw,20px);aspect-ratio:1;rotate:45deg;background:#ffd24a;box-shadow:0 0 0 2px #2a160c}#seg:checked~.mapa i{display:block}
 .leg{color:var(--s);font-size:16px}label{display:inline-flex;gap:8px;align-items:center;cursor:pointer;padding:8px 0;font-weight:700}#seg{accent-color:#ffb04a;width:20px;height:20px;vertical-align:middle}
@@ -19,7 +19,7 @@ ol.salas{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-co
 .papel{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--l)}.papel dt{font-weight:700;color:var(--b)}.papel dd{margin:0}
 @media(max-width:760px){.chefe{grid-template-columns:1fr}}
 </style></head><body><main>
-<header class="ab">{{c-rei}}<div><h1>Fundição do Rei Morto</h1><p>Uma masmorra de grupo em que vocês montam o último chefe com as próprias mãos, e só percebem no segundo andar.</p>
+<header class="ab">{{ponte}}<div><h1>Fundição do Rei Morto</h1><p>Uma masmorra de grupo em que vocês montam o último chefe com as próprias mãos, e só percebem no segundo andar.</p>
 <ul class="dados"><li><b>Nível</b> 22</li><li><b>Grupo</b> 3 a 6 pessoas, com tanque e suporte</li><li><b>Andares</b> 2</li><li><b>Chefes</b> 3, mais 1 opcional</li></ul></div></header>
 
 <h2>A história</h2>
@@ -32,12 +32,14 @@ ol.salas{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-co
 <p>Vencer a ala do barro faz o metal correr até as pernas. Vencer a do fogo enche o peito e o rosto. Quando as duas correm, o bronze esfria, e a ponte é o próprio rei: <b>vocês atravessam andando em cima dele.</b></p>
 <p>No andar de baixo o caminho dá a volta no poço, com grades na parede. Na primeira, ele está deitado. Na segunda, sentado. Na terceira, o molde está vazio. A última luta é ali dentro, no fundo do poço que vocês olharam de cima no primeiro minuto.</p>
 
+<div class="tira"><figure>{{brasa}}<figcaption>As pernas já esfriaram. O peito e o rosto ainda estão em brasa.</figcaption></figure><figure>{{formas}}<figcaption>Sala das formas: as estantes tapam a vista.</figcaption></figure><figure>{{corredor}}<figcaption>Corredor do rescaldo.</figcaption></figure><figure>{{cabecas}}<figcaption>Sala das cabeças, com dois Refugos.</figcaption></figure></div>
+
 <h2>Os mapas</h2>
 <input type="checkbox" id="seg"><label for="seg">&nbsp;Mostrar os cinco objetos escondidos</label>
 {{MAPA0}}
-<p class="leg">1º andar, a oficina. Tracejado: o caminho. Bonecos vermelhos batem de perto, amarelos atacam de longe, e os coloridos embaixo são o grupo.</p>
+<p class="leg">1º andar, a oficina. O trilho no chão leva o grupo da entrada até as duas alas.</p>
 {{MAPA1}}
-<p class="leg">2º andar, o fundo do poço. Em verde, o desvio pro chefe opcional.</p>
+<p class="leg">2º andar, o fundo do poço. Em verde, o chefe opcional.</p>
 
 <h3 style="margin-top:34px">1º andar: a oficina</h3>
 <ol class="salas">
@@ -61,24 +63,24 @@ ol.salas{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-co
 </ol>
 
 <h2>Os chefes</h2>
-<p>Cada chefe das alas ensina uma coisa, e o rei cobra as duas juntas. A tela nunca diz o que fazer: tudo se entende pelo que o chefe faz.</p>
-<section class="chefe"><div>{{c-metades}}</div><div><h3>As Duas Metades</h3><p class="q">O molde do rosto do rei, partido em dois. Uma parte não aceita ficar sem a outra.</p>
+<p>Cada chefe das alas ensina uma coisa, e o rei cobra as duas juntas. A tela nunca diz o que fazer: tudo se entende pelo que o chefe faz. Só o Rei já tem corpo: nos outros três, a foto é da sala deles.</p>
+<section class="chefe"><div>{{barro}}</div><div><h3>As Duas Metades</h3><p class="q">O molde do rosto do rei, partido em dois. Uma parte não aceita ficar sem a outra.</p>
 <ul><li><b>Fecha.</b> Cada uma vai pra uma parede, a linha entre as duas acende no chão, e elas se batem no meio. Quem ficou na linha apanha muito. A batida deixa as duas tontas por 3 segundos: é a hora de bater.</li>
 <li><b>Chuva de caco.</b> Pedaços de barro caem onde o grupo está.</li>
 <li><b>Junta os cacos.</b> Caiu uma, a outra corre pra remontar. O grupo tem 12 segundos pra derrubar a segunda, senão a primeira volta com parte da vida.</li></ul>
 <dl class="papel"><dt>Tanque</dt><dd>segura as duas juntas, longe do grupo.</dd><dt>Suporte</dt><dd>o barro estala e fere todos de tempos em tempos.</dd><dt>Dano</dt><dd>baixa as duas por igual.</dd></dl></div></section>
-<section class="chefe"><div>{{c-malho}}</div><div><h3>Dona Malho</h3><p class="q">O malho da forja. Cansou de esperar o ferreiro e trabalha sozinha.</p>
+<section class="chefe"><div>{{fogo}}</div><div><h3>Dona Malho</h3><p class="q">O malho da forja. Cansou de esperar o ferreiro e trabalha sozinha.</p>
 <ul><li><b>Três marteladas.</b> Sempre em quem está na frente, e a terceira é enorme. Provocar na hora certa reduz o dano.</li>
 <li><b>Abre a canaleta.</b> O metal corre pelos riscos do chão, um lado de cada vez. O tanque precisa levar ela pra parte seca.</li>
 <li><b>Fagulha.</b> Gruda em duas pessoas, que têm de se afastar do grupo antes que estoure.</li>
 <li><b>Malha sem parar.</b> Com pouca vida, sai saltando atrás de cada um.</li></ul>
 <dl class="papel"><dt>Tanque</dt><dd>anda com ela o tempo todo, de costas pro grupo.</dd><dt>Suporte</dt><dd>guarda a cura grande pra terceira martelada.</dd><dt>Dano</dt><dd>segue o tanque sem pisar no metal.</dd></dl></div></section>
-<section class="chefe"><div>{{c-prova}}</div><div><h3>A Primeira Prova <span style="color:#8fd6c4">(opcional)</span></h3><p class="q">A primeira estátua saiu com a cara da cozinheira, e ninguém teve coragem de derreter.</p>
+<section class="chefe"><div>{{prova}}</div><div><h3>A Primeira Prova <span style="color:#8fd6c4">(opcional)</span></h3><p class="q">A primeira estátua saiu com a cara da cozinheira, e ninguém teve coragem de derreter.</p>
 <ul><li><b>Panelada.</b> Meia volta na frente dela, que joga longe.</li>
 <li><b>A tampa.</b> Atira em linha, e a tampa volta pelo mesmo caminho.</li>
 <li><b>Tá na mesa!</b> Puxa todo mundo pra perto e bate em volta.</li></ul>
 <dl class="papel"><dt>Pra quem</dt><dd>grupo que já passa fácil e quer mais. Luta curta, rápida, sem ajudantes.</dd></dl></div></section>
-<section class="chefe"><div>{{c-luta}}</div><div><h3>O Rei de Bronze</h3><p class="q">Chegou andando. O rosto muda a cada fase, e nenhum é o de Teodorico.</p>
+<section class="chefe"><div>{{rei}}</div><div><h3>O Rei de Bronze</h3><p class="q">Chegou andando. O rosto muda a cada fase, e nenhum é o de Teodorico.</p>
 <ul><li><b>1. Ainda quente.</b> Cada passo dele deixa uma poça de metal, e Aldonça despeja mais em linha, lá de cima. O tanque dá a volta no molde com ele, gastando o chão devagar.</li>
 <li><b>2. O reparo.</b> Os fundidores entram pela porta com conchas cheias pra fechar as rachaduras. Cada um que chega nele cura um pouco: derrubem no caminho.</li>
 <li><b>3. Rachado.</b> As poças esfriam e o chão volta, mas pedaços dele caem, e ele fica mais rápido. Agora fala com a voz dos donos do metal: “Esse braço era uma porteira.” “Devolve a minha panela.”</li></ul>
@@ -92,7 +94,8 @@ ol.salas{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-co
 <h2>Prêmio</h2>
 <p>Igual ao Aqueduto: chefe larga em dobro, e a primeira vitória do dia dá uma peça da própria classe, rara ou melhor. A novidade são as armas com visual próprio, de bronze com rachaduras em brasa. Nada de ouro extra.</p>
 
-<h2>Conferido e por fazer</h2>
-<p><b>Conferido na planta, quadrado por quadrado:</b> dá pra chegar em tudo na ordem certa, começando por qualquer ala. Nenhum bando puxa o outro, o tanque tem 7 quadrados livres antes de cada bando, e toda sala de chefe tem no mínimo 13 por 13.</p>
-<p><b>Ainda não existe no jogo:</b> as salas, os inimigos, os quatro chefes, os sons e a música. As imagens são de uma maquete, e no jogo tudo ganha modelo próprio. A dificuldade só se confirma depois, com os grupos de teste no nível 22 e com equipamento do nível, como foi no Aqueduto.</p>
+<h2>O que já está pronto</h2>
+<p><b>Pronto:</b> os dois andares, montados dentro do jogo, com todas as peças do cenário, e o corpo do Rei de Bronze. Todas as fotos daqui foram tiradas no jogo.</p>
+<p><b>Conferido no chão do jogo, quadrado por quadrado:</b> dá pra chegar em tudo na ordem certa, começando por qualquer ala. Nenhum bando puxa o outro, o tanque tem 7 quadrados livres antes de cada bando, e toda sala de chefe tem no mínimo 13 por 13.</p>
+<p><b>Falta:</b> as lutas, o metal que corre aos poucos, os portões, os corpos dos outros três chefes e dos inimigos (os das fotos são emprestados de outros lugares do jogo), a música e o segredo. A dificuldade só se confirma depois, com os grupos de teste no nível 22 e com equipamento do nível, como foi no Aqueduto.</p>
 </main></body></html>

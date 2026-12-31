@@ -103,6 +103,7 @@ export const CAVERNA: Record<Style, Gruta> = {
   solar: { musica: "castelo", cama: 0.15, vento: 0.45, eco: 0.5, vez: [["range", 7], ["tambor", 5], ["corrente", 2.4], ["pomba", 1.2]] },
   "rua-goblin": { musica: "pocos", cama: 0.3, eco: 0.7, vez: [["goblin", 5], ["talheres", 4], ["malho", 3], ["range", 3], ["sino", 0.5]] },
   fornalha: { musica: "pocos", cama: 0.2, eco: 0.9, vez: [["fornalha", 6], ["vapor", 5], ["malho", 4], ["corrente", 2]] },
+  fundicao: { musica: "pocos", cama: 0.2, eco: 0.9, vez: [["fornalha", 6], ["vapor", 5], ["malho", 4], ["corrente", 2]] },
   cinzas: { musica: "pocos", cama: 0.45, vento: 0.35, eco: 1.35, vez: [["respira", 6], ["cabra", 1.6], ["pedrinha", 3], ["fogo-arde", 4]] },
   "sal-corte": { musica: "pedreira", cama: 0.35, eco: 1, vez: [["picareta", 5], ["pedrinha", 5], ["corda", 4], ["range", 4]] },
   "sal-capela": { musica: "pedreira", cama: 0.25, eco: 1.6, vez: [["picareta", 2.4], ["pedrinha", 4], ["goteira", 3], ["respira", 1]] },

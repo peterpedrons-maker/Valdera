@@ -889,6 +889,23 @@ const F: Record<string, Figurino> = {
     },
   },
   // ------------------------------------------------------------ Rei Sepulto: armadura de outro tempo, barba de geada, coroa sobre a caveira
+  // O Rei de Bronze: a estátua que saiu do molde. Armadura, barba, pele e manto são o mesmo metal, e as rachaduras ainda estão acesas
+  "rei-bronze": {
+    app: A({ skin: "#c08a44", hair: "medio", hair1: "#8a5a28", hair2: "#e0ac5a", beard: "long", shirt: "#8a5826", pants: "#6e4420" }), porte: 1.3, cabeca: 1.2,
+    veste: (c) => {
+      const M = "#a8702e", D = "#5e3a1c", L = "#e8b860", R = "#7e4e24", RD = "#54331a", O = "#c08a44", OS = "#f4d088", W = "#e2b464", WD = "#b07c38", F = "#ff8a20", FF = "#ffd070";
+      markShiny(0.85, M, L, R), markShiny(0.6, D, O, W, WD);
+      calca(c, { m: D, coxa: M, canela: M, joelho: L, e: OS }), escarcela(c, [M, D, M], 3), bota(c, { m: D, peito: M, ponta: L, e: OS });
+      placa(c, M, D, L, "laminas"), golaAlta(c, M, OS, 0.03), manga(c, D, OS);
+      peito(c, 0, 0.0, [0.05, 0.062, 0.012], OS, 0.01, "chest2"), peito(c, 0, 0.0, [0.03, 0.038, 0.012], F, 0.019, "chest2"), correnteNo(c, [["chest2", -0.14, 0.05], ["chest", 0, 0.04], ["chest2", 0.14, 0.05]], 0.0145, OS);
+      saiote(c, D, OS, 0.22, 0.158, 7, 0.09), saiote(c, R, OS, 0.62, 0.158, 1, 0.1, [[-0.4, 0.4]]), saiote(c, RD, OS, 0.48, 0.156, 1, 0.12, [[0.9, 5.38]]), cinto(c, D, OS, 0.166, null);
+      laminas(c, [M, D, M], 1.24, OS, 0.05), luva(c, { m: M, e: OS, boca: 0.086, mao: O, dorso: L, aneis: [D, 2] });
+      capa(c, R, OS, 1.08, { hem: 0.07, flare: 0.55 }), golaPele(c, W, WD, 0.11, 17, 0.6), golaPele(c, WD, W, 0.055, 11, 0.3);
+      // rachaduras: um risco que quebra de lado, com o miolo mais claro
+      for (const [b, l] of [["chest", [[-0.07, 0.07], [-0.03, 0.03], [-0.05, -0.02], [0.0, -0.06]]], ["chest", [[0.09, 0.05], [0.06, 0.0], [0.1, -0.04]]], ["chest2", [[-0.12, 0.02], [-0.08, -0.02], [-0.1, -0.06]]]] as [string, [number, number][]][]) for (const [x, y] of l) peito(c, x, y, [0.015, 0.03, 0.01], F, 0.012, b, 0.004), peito(c, x, y, [0.006, 0.02, 0.008], FF, 0.018, b, 0.002);
+      olhos(c, FF, 0.021), coroa(c, 0.222, 0.13, OS, F, 10, 0.12);
+    },
+  },
   "rei-sepulto": {
     app: A({ skin: "#d8caa6", shirt: "#4c5870", pants: "#3a4356" }), rosto: false, porte: 1.16, cabeca: 1.26,
     veste: (c) => {
