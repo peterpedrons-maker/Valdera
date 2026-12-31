@@ -283,9 +283,9 @@ try {
     quer(K, { k: "apeia" }); await dorme(150); assert.ok(!w.montado); w.combatT = 1.2; quer(K, { k: "monta" }); await dorme(300); assert.ok(!w.montando); await dorme(3200); assert.ok(w.montado, "não veio depois da luta"); J(K).ch.d.level = 1; K.fecha();
   });
   await ok("postura do Guerreiro pela rede: troca, conta pra quem joga, espera 3 segundos, recusa besteira, e volta ao entrar de novo", async () => {
-    let K = await new Cli(S.porta).abre(); await K.joga("luta.pos", "Posturado"); const M = () => J(K).W.mec, de = K.l.length; assert.equal(M().postura, "ofensiva"); quer(K, { k: "tudo" }); quer(K, { k: "postura", p: "defensiva" }); await K.ate(() => M().postura === "defensiva", "a troca"); await K.ate(() => K.l.slice(de).some((m) => JSON.stringify(m).includes('"postura":"defensiva"')), "o jogo saber da postura");
+    let K = await new Cli(S.porta).abre(); await K.entra("luta.k"); const M = () => J(K).W.mec, de = K.l.length; assert.equal(M().postura, "ofensiva"); quer(K, { k: "tudo" }); quer(K, { k: "postura", p: "defensiva" }); await K.ate(() => M().postura === "defensiva", "a troca"); await K.ate(() => K.l.slice(de).some((m) => JSON.stringify(m).includes('"postura":"defensiva"')), "o jogo saber da postura");
     quer(K, { k: "postura", p: "oportunista" }); await dorme(250); assert.equal(M().postura, "defensiva", "trocou antes da hora"); M().trocaT = 0; quer(K, { k: "postura", p: "voadora" as never }); await dorme(250); assert.equal(M().postura, "defensiva"); K.fecha(); await dorme(400);
-    K = await new Cli(S.porta).abre(); await K.entra("luta.pos"); assert.equal(J(K).W.mec.postura, "defensiva", "esqueceu a postura"); K.fecha();
+    K = await new Cli(S.porta).abre(); await K.entra("luta.k"); assert.equal(J(K).W.mec.postura, "defensiva", "esqueceu a postura"); K.fecha();
   });
   await ok("duelo pela rede: convite, contagem, golpe, fim, e ninguém perde nada", async () => {
     const em = PEDRAS.find((q) => q.id === "estrada")!.volta, a = J(G), b = J(H); await poe(G, em[0], em[1]); await poe(H, em[0] + 2, em[1]); for (const q of [a, b]) (q.W.combatT = 0), (q.ch.d.hp = q.ch.stats.hpMax), q.W.stopChan(); const xp = [a.ch.d.xp, b.ch.d.xp]; G.l.length = H.l.length = 0;

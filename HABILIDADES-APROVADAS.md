@@ -30,3 +30,5 @@ Lâmina Cravada, Martelo Orbital, Machado Bumerangue, Falcão, Tornado de Fogo, 
 - **Paladino, Luz Purificadora: ideia do dono.** Deixa de ser passiva: vira habilidade de dano baixo pra médio que dá, por alguns segundos, dano extra nas outras habilidades.
 - **Guerreiro, posturas: ideia do dono**, porque a passiva estava parecida com a do Bárbaro. Passiva da classe, mostrada na tela, troca a hora que quiser. Defensiva: mais defesa, puxa mais o inimigo. Ofensiva: mais dano, recebe um pouco mais. Terceira: sustento (vida de volta) ou "Oportunista" (mais crítico ou dano crítico, menos dano base). Sem quebrar o equilíbrio.
 - **Clérigo, Graça: reformular do zero**, bem diferente, sem se prender a juntar 5 pontos. Proposta mandada: Luz Viva (o dano dele vira cura em quem mais precisa; com todo mundo inteiro, bate mais forte).
+
+**Feito em 31/12/2026 (ramo passivas-2), depois de "mudar só as passivas seria o ideal":** posturas do Guerreiro (Ofensiva, Defensiva, Oportunista), Luz Viva do Clérigo e Juramento em área. Luz Purificadora, Aparar e Contragolpe ficaram como estavam.
