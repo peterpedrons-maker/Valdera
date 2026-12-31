@@ -16,6 +16,7 @@ import { type Service, type Viagem, PEOPLE, QUESTS, donoDe, estadoDe, missaoDe }
 import { NOTAS } from "../sim/data/notas";
 import { PATHS, SKILL, classSkills, TRAIN_NAME, skillCd, skillMp, type PathId } from "../sim/data/skills";
 import { MAP_HALF, SHALLOW, SPAWN_ZONES, WALL_Z, areaAt, deepWater, onBridge, onPier, waterAt } from "../sim/data/vale";
+import { esperaPocao, goleDe } from "../sim/data/grupo";
 import { NOME_MAPA, mapaDe, passagem, type Mapa } from "../sim/data/passagens";
 import { LIDER_A_CADA, RENDA } from "../sim/data/spots";
 import { ANDAR, TEMPLE, TERRAS, VILAS, VOLTA, type Montada } from "./terras";
@@ -204,7 +205,11 @@ export interface Talk {
 
 const viewOf = (m: Mob, scene: THREE.Scene) => {
   const id = m.sim.tpl.body ?? m.sim.tpl.id;
-  return isPessoa(id) ? new PersonView(m.sim, scene) : new CreatureView(m.sim, scene);
+  try { return isPessoa(id) ? new PersonView(m.sim, scene) : new CreatureView(m.sim, scene); }
+  catch (e) { // corpo com defeito não para o jogo: entra um lobo no lugar, e o erro vai pro registro
+    console.error("corpo", m.sim.tpl.id, e);
+    return new CreatureView(Object.create(m.sim, { tpl: { value: { ...m.sim.tpl, body: "lobo" } } }), scene);
+  }
 };
 const CONTA = new Set(["bomba", "escudo", "persegue"]); // fúrias com hora marcada: os três últimos segundos batem
 const faceOf = (t: MonsterTpl) => (t.id === "jogador" ? `classe:${(t as unknown as { cls: string }).cls}` : t.body?.startsWith("eco-") ? "eco-imperio" : t.rare && !t.lider ? t.id : t.body ?? t.id);
@@ -808,6 +813,12 @@ export class Game {
     this.vaiPara(...tile, andar);
   }
   // a janela da fila das masmorras de grupo. Do portal da cidade, chega-se perto antes
+  // quanto falta pra beber de novo, e o total, pro relógio do ícone
+  private recarga(id: string): { cd: number; max: number } {
+    const W = this.world, t = tpl(id), g = goleDe(t.heal), falta = g ? W.cds[g] ?? 0 : 0;
+    if (t.tonico) return { cd: Math.max(W.potCd, W.tonCd), max: W.tonCd > 0 ? t.tonico.espera : 1 };
+    return falta > W.potCd ? { cd: falta, max: esperaPocao(g!, !!this.espelho?.masm) } : { cd: W.potCd, max: 1 };
+  }
   abreMasmorras() { const p = this.salas.perto, abre = () => window.dispatchEvent(new CustomEvent("aurem-masmorras")); p ? this.vaiPara(p.x, p.z, 0, 3, abre) : abre(); }
   // Pedra de Retorno: chega perto e marca
   private vaiMarcar(id: string) {
@@ -2496,7 +2507,7 @@ export class Game {
       bar: d.bar.map((ref) => {
         if (!ref) return null;
         const id = ref.slice(2);
-        if (ref[0] === "i") return { ref, kind: "i", id, name: tpl(id).name, mp: 0, cd: tpl(id).tonico ? Math.max(W.potCd, W.tonCd) : W.potCd, max: tpl(id).tonico && W.tonCd > 0 ? tpl(id).tonico!.espera : 1, n: c.count(id) };
+        if (ref[0] === "i") return { ref, kind: "i", id, name: tpl(id).name, mp: 0, ...this.recarga(id), n: c.count(id) };
         const s = SKILL[id], own = W.cds[id] ?? 0;
         return { ref, kind: "s", id, name: s.name, mp: skillMp(s, Math.max(1, c.skillLv(id))), cd: W.wait(id), max: own > W.gcd ? skillCd(s, c.skillLv(id)) : GCD, n: c.skillLv(id) };
       }),

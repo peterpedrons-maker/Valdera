@@ -15,7 +15,7 @@ const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 const useSegundo = (liga: boolean) => { const [, bate] = useState(0); useEffect(() => { if (!liga) return; const t = setInterval(() => bate((n) => n + 1), 1000); return () => clearInterval(t); }, [liga]); };
 
 export function MasmorrasAba({ game, hud }: P) {
-  const { fila, dentro, grupo, eu } = hud.social, lidero = !grupo || grupo.lider === eu.id, [quais, setQuais] = useState<string[]>(() => ESPECIAIS.filter((q) => q.nv <= hud.level).slice(-1).map((q) => q.id));
+  const { fila, dentro, chamada, grupo, eu } = hud.social, lidero = !grupo || grupo.lider === eu.id, [quais, setQuais] = useState<string[]>(() => ESPECIAIS.filter((q) => q.nv <= hud.level).slice(-1).map((q) => q.id));
   useSegundo(!!fila);
   if (!game.social.rede || fila === undefined) return <section className="aba masmorras"><p className="vazio">{game.social.rede ? "O servidor ainda está na versão anterior. Espere a atualização terminar." : "As masmorras de grupo só existem no mundo online."}</p></section>;
   if (dentro) return (
@@ -32,13 +32,13 @@ export function MasmorrasAba({ game, hud }: P) {
       <ul className="lugares">
         {ESPECIAIS.map((e) => { const pode = hud.level >= e.nv, on = fila ? fila.quais.includes(e.id) : quais.includes(e.id); return (
           <li key={e.id}>
-            <button type="button" aria-pressed={on} className={on ? "on" : ""} disabled={!pode || !!fila || !lidero} onClick={() => (sfx.click(), setQuais(on ? quais.filter((q) => q !== e.id) : [...quais, e.id]))}>
+            <button type="button" aria-pressed={on} className={on ? "on" : ""} disabled={!pode || !!fila || !!chamada || !lidero} onClick={() => (sfx.click(), setQuais(on ? quais.filter((q) => q !== e.id) : [...quais, e.id]))}>
               <b>{e.nome}</b><small>{pode ? `Nível ${e.nv}, de ${GRUPO_MIN} a 6 pessoas` : `Abre no nível ${e.nv}`}</small><span>{e.frase}</span>
             </button>
           </li>
         ); })}
       </ul>
-      {fila ? (
+      {chamada ? <div className="espera"><p>O grupo fechou. Responda à chamada.</p></div> : fila ? (
         <div className="espera">
           <p><b>{relogio(espera)}</b> na fila{fila.junto > 1 && `, com o seu grupo de ${fila.junto}`}</p>
           <span className="tem">{(Object.keys(PAPEL) as Papel[]).map((p) => <i key={p} className={fila.tem[p] ? "" : "nada"}><PapelIcone p={p} />{fila.tem[p]} {PAPEL[p].toLowerCase()}{fila.tem[p] !== 1 && "s"}</i>)}</span>

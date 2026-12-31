@@ -53,7 +53,7 @@ ok("Clérigo e Bardo são os que mais ajudam", Math.min(...["clerigo", "bardo"].
   W.recebe(monta("grito", 10, 999, "Outro")), ok("o mais fraco não apaga o mais forte", W.apoios.v("dano") > 0.29);
   W.recebe(monta("pele-urso", 20, 2, "Rurik")), W.update(0.05), ok("mais corpo", Math.abs(ch.stats.hpMax / so - 1.1) < 0.02);
   for (let i = 0; i < 60; i++) W.update(0.05); ok("acabou, volta ao normal", ch.stats.hpMax === so);
-  W.recebe(monta("veu", 20, 10, "Baltasar")), ok("véu do amigo segura dano", W.buff("veu")?.pool === Math.round(so * 0.12));
+  W.recebe(monta("veu", 20, 10, "Baltasar")), ok("véu do amigo segura dano", W.buff("veu")?.pool === Math.round(so * 0.24));
   ch.d.hp = so * 0.4, W.recebe(monta("clamor", 30, 8, "Baltasar")); for (let i = 0; i < 190; i++) W.update(0.05); ok("a vida volta", ch.d.hp > so * 0.68);
 }
 { // cura e reviver
@@ -62,6 +62,7 @@ ok("Clérigo e Bardo são os que mais ajudam", Math.min(...["clerigo", "bardo"].
   usa(W, "alento"), ok("cura quem está pior", b.q.hp > 300 && a.q.hp === 500);
   (W.amigo = a.a.id), usa(W, "alento"), ok("cura o amigo escolhido", a.q.hp > 500);
   (W.amigo = null), (ch.d.hp = ch.stats.hpMax * 0.1), usa(W, "alento"), ok("você também conta", ch.d.hp > ch.stats.hpMax * 0.2);
+  { const um = () => { (ch.d.hp = ch.stats.hpMax * 0.1), (W.amigo = null), (a.q.hp = a.q.max), (b.q.hp = b.q.max); const h = ch.d.hp; usa(W, "alento"); return (ch.d.hp - h) / ch.stats.hpMax; }, dois = () => { (ch.d.hp = ch.stats.hpMax), (a.q.hp = 1), (W.amigo = a.a.id); usa(W, "alento"); return (a.q.hp - 1) / a.q.max; }, x = um(), y = dois(); ok(`no amigo o Clérigo cura o dobro (${x.toFixed(2)} e ${y.toFixed(2)})`, y > x * 1.6); }
   if (ch.skillLv("reviver")) { (b.q.hp = 0), (b.q.caido = true), (W.cds = {}), usa(W, "reviver"), ok("levanta o amigo caído", !b.q.caido && b.q.hp > 0); (b.q.caido = true), (b.q.hp = 0), (W.gcd = 0), (ch.d.mp = ch.stats.mpMax), W.cast("reviver"); for (let i = 0; i < 24; i++) W.update(0.05); ok("a recarga vale", b.q.caido && W.cds.reviver > 60); }
   else ok("Clérigo de nível 50 sabe Reviver", false);
 }

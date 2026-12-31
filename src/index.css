@@ -1346,7 +1346,7 @@ input[type="range"] { accent-color: #d9a94a; }
 .falta { color: #ffb08a; }
 .batendo { font: 700 13px/1.2 var(--sans); color: #a8d0ff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 .batendo.voce { color: #ff9a8a; }
-.luta .batendo { margin-left: 10px; }
+.luta .batendo { margin-left: 10px; margin-right: 18px; }
 
 /* ------------------------------------------------------------------ celular (VISUAL.md, "Celular"): polegar esquerdo anda, direito luta */
 .port, .land { --e: env(safe-area-inset-left, 0px); --d: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); }

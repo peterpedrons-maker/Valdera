@@ -2,9 +2,9 @@ import type { Tonico, TonicoId } from "./data/cozinha";
 import { PVP, forcaPvp, hostil, limpa, passaVulto, rivalDe, vultoDe, type Duelo } from "./pvp";
 import { CAVERNA_X } from "./data/faixas";
 import { passaSalas, type SalaViva } from "./salas";
-import { AVISADO, esmaga, porte, porteEspecial } from "./data/grupo";
+import { AVISADO, esmaga, porte, porteEspecial, esperaPocao, goleDe } from "./data/grupo";
 import { Apoios, monta, type Recebido } from "./apoio";
-import { APOIO, APOIO_LONGE, CURA_LONGE, type TipoApoio } from "./data/apoio";
+import { APOIO, APOIO_LONGE, CURA_ALIADO, CURA_LONGE, type TipoApoio } from "./data/apoio";
 import type { MecDef } from "./data/mec-chefes";
 import { pulsa, zeraMec, type MecViva } from "./mec-chefe";
 import { FLOORS, floorAt } from "./data/caves";
@@ -803,6 +803,7 @@ export class TileWorld {
     return p && k(p) < 0.98 && k(p) < this.ch.d.hp / this.ch.stats.hpMax - 0.02 ? p : null;
   }
   private curaAmigo(a: Aliado, k: number, id: string) {
+    k *= CURA_ALIADO[this.ch.d.cls] ?? 1;
     if (this.ch.passive("devocao")) {
       k *= 1 + skillVal(SKILL.devocao, this.ch.trainLv("devocao")) / 100;
       if (this.combatT > 0 && this.ultimo) for (let i = 0; i < 3; i++) this.teach("devocao", this.ultimo);
@@ -1350,7 +1351,7 @@ export class TileWorld {
       if (id === "espiritos") this.famT = 0.6;
       if (id === "vela") this.velaT = 3;
       if (id === "pausa") { const b = this.buff("pausa")!; b.t = b.max = v; }
-      if (id === "bis") for (const k of Object.keys(this.cds)) if (k !== "bis") this.cds[k] *= 1 - Math.min(90, v) / 100;
+      if (id === "bis") for (const k of Object.keys(this.cds)) if (k !== "bis" && !k.startsWith("pocao-")) this.cds[k] *= 1 - Math.min(90, v) / 100;
       if (id === "pele-urso") this.bear(v);
       if (SOME.has(id)) {
         if (this.A.varios) this.A.esquece(this);
@@ -1654,9 +1655,12 @@ export class TileWorld {
     const hp = this.ch.d.hp;
     if (this.st.noheal && tplId.includes("vida")) return void this.events.push({ k: "warn", text: "O sal na ferida não deixa curar." });
     if (this.ch.impeto && ITEM_TPL[tplId]?.heal?.mp && !ITEM_TPL[tplId].heal!.hp) return void this.events.push({ k: "warn", text: "Guerreiro não usa mana. Dá pra vender essa poção." });
+    const gole = goleDe(ITEM_TPL[tplId]?.heal), falta = gole ? Math.ceil(this.cds[gole] ?? 0) : 0;
+    if (falta > 0) return void this.events.push({ k: "warn", text: `Outra poção de ${gole === "pocao-vida" ? "vida" : "mana"}, só daqui a ${falta} s.` });
     if (!this.ch.count(tplId)) return void this.events.push({ k: "warn", text: "Acabou essa poção." });
     if (this.ch.usePotion(tplId)) {
       this.potCd = 1;
+      if (gole) this.cds[gole] = esperaPocao(gole, this.A.isolada);
       this.events.push({ k: "heal", n: Math.round(this.ch.d.hp - hp), pot: true });
     }
   }
@@ -1890,7 +1894,7 @@ export class TileWorld {
     for (const m of this.mobs) if (!m.angry && m.sim.state !== "dead") this.cresce(m);
   }
   private cresce(m: Mob) {
-    const era = m.porte ?? { hp: 1, atk: 1, xp: 1 }, p = this.A.isolada && this.nGrupo ? porteEspecial(this.nGrupo, !!m.sim.tpl.boss) : m.home[0] >= CAVERNA_X || m.zone === -2 ? porte(this.nGrupo, !!m.sim.tpl.boss) : porte(0, false), s = m.sim.stats, k = m.sim.hp / s.hpMax;
+    const era = m.porte ?? { hp: 1, atk: 1, xp: 1 }, p = this.A.isolada && this.nGrupo ? porteEspecial(this.nGrupo, !!m.sim.tpl.boss, m.called && m.zone === -1) : m.home[0] >= CAVERNA_X || m.zone === -2 ? porte(this.nGrupo, !!m.sim.tpl.boss) : porte(0, false), s = m.sim.stats, k = m.sim.hp / s.hpMax;
     if (p.hp === era.hp && p.atk === era.atk) return;
     m.sim.stats = { ...s, hpMax: Math.round((s.hpMax / era.hp) * p.hp), atk: (s.atk / era.atk) * p.atk, xp: (s.xp / era.xp) * p.xp };
     m.sim.hp = m.sim.stats.hpMax * k, (m.porte = p);
@@ -2063,7 +2067,7 @@ export class TileWorld {
       if (undead) this.teach("purificar", m);
       if (soft) this.teach("ponto-fraco", m);
       if (o.skill && this.ch.passive("concentracao")) this.teach("concentracao", m);
-      if (o.heal) this.heal(o.heal / 100);
+      if (o.heal) { this.heal(o.heal / 100); const a = this.quemCura(); if (a) this.curaAmigo(a, o.heal / 100, "agua-benta"); }
     }
     if (o.stun) {
       m.stun = Math.max(m.stun, o.stun * (boss ? 0.5 : 1)); // chefe se recupera na metade do tempo
@@ -2428,7 +2432,7 @@ export class TileWorld {
       }
       z.tick = 1;
       if (z.cura && !this.me.dead && cheb(this.me.x, this.me.z, z.x, z.z) <= z.r) this.heal(z.cura / 100, true);
-      if (z.cura) for (const a of this.aliados) if (a.grupo() && !a.vida().caido && cheb(a.w.x, a.w.z, z.x, z.z) <= z.r) a.cura(z.cura / 100);
+      if (z.cura) for (const a of this.aliados) if (a.grupo() && !a.vida().caido && cheb(a.w.x, a.w.z, z.x, z.z) <= z.r) a.cura((z.cura / 100) * (CURA_ALIADO[this.ch.d.cls] ?? 1));
       for (const m of [...this.alvos]) if (m.sim.state !== "dead" && cheb(m.x, m.z, z.x, z.z) <= z.r) {
         if (z.slow && !m.under) m.slowT = Math.max(m.slowT, z.slow);
         if (z.power) this.hitMob(m, z.power, { area: true, elem: z.elem });
@@ -2632,7 +2636,7 @@ export class TileWorld {
     this.slowT = Math.max(0, this.slowT - dt);
     this.gcd = Math.max(0, this.gcd - dt), (this.finca = Math.max(0, this.finca - dt));
     const anda = dt * (1 + this.val("hino-tempestade") + this.ap("velocidade")); // o Hino da Tempestade apressa as recargas
-    for (const k of Object.keys(this.cds)) if ((this.cds[k] -= anda) <= 0) delete this.cds[k];
+    for (const k of Object.keys(this.cds)) if ((this.cds[k] -= k.startsWith("pocao-") ? dt : anda) <= 0) delete this.cds[k];
     for (const b of this.buffs) if (b.max < SEMPRE) b.t -= dt;
     // canção em luta gasta fôlego: 1% da mana por segundo
     if (this.combatT > 0 && this.cancao && (this.songT -= dt) <= 0) {

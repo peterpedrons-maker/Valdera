@@ -70,7 +70,8 @@ export class CorpoHeroi {
   private base = 1;
   private turn = 0;
   private f;
-  constructor(root: THREE.Object3D, private def: Def, id: string, mat: THREE.Material) {
+  constructor(root: THREE.Object3D, private def: Def, id: string, mat: THREE.Material, body?: string) {
+    if (!(id in FIGURINOS) && body) id = body; // corpo emprestado, sem figurino seu: veste o do dono do corpo
     const f = (this.f = FIGURINOS[id]), eq = chefeEq(id), rig = (this.rig = new Rig({ parts: EMPTY_PARTS, face: f.rosto !== false, material: mat, weaponMaterial: mat }));
     this.k = (def.top / HEAD_TOP_Y) * 0.97;
     rig.group.scale.setScalar(this.k);

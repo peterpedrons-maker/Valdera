@@ -1,3 +1,4 @@
+import { POCAO_GRUPO_S, POCAO_S } from "./grupo";
 import { PRATOS, type Comida, type Petisco, type Tonico } from "./cozinha";
 import { CONJUNTOS } from "./conjuntos";
 import { EXTRAS } from "./extras";
@@ -282,6 +283,8 @@ add({ id: "pocao-vida-g", name: "Poção de Vida Grande", kind: "potion", level:
 add({ id: "pocao-mana-g", name: "Poção de Mana Grande", kind: "potion", level: 28, size: [1, 1], stack: 200, price: 28, heal: { mp: 320 }, desc: "Recupera 320 de MP." });
 add({ id: "pocao-vida-f", name: "Poção de Vida Forte", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 62, heal: { hp: 1050 }, desc: "Recupera 1.050 de HP." });
 add({ id: "pocao-mana-f", name: "Poção de Mana Forte", kind: "potion", level: 42, size: [1, 1], stack: 200, price: 62, heal: { mp: 480 }, desc: "Recupera 480 de MP." });
+// a recarga (data/grupo.ts) vem escrita na própria poção
+for (const t of T) if (t.kind === "potion" && t.heal) t.desc += t.heal.hp ? ` Recarga de ${POCAO_S} segundos, ou ${POCAO_GRUPO_S} dentro da masmorra de grupo.` : ` Recarga de ${POCAO_S} segundos.`;
 // pratos, petiscos, banquetes e tônicos (data/cozinha.ts)
 for (const { price, ...q } of PRATOS) add({ ...q, price, kind: "potion", level: 1, size: [1, 1], stack: 50 });
 add({ id: "elixir-p", name: "Elixir de Campo", kind: "potion", level: 6, size: [1, 1], stack: 200, price: 9, heal: { hp: 170, mp: 75 }, desc: "Recupera 170 de HP e 75 de MP de um gole só. Não se vende: só quem mexe com erva faz." });

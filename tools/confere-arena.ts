@@ -341,6 +341,14 @@ ok("gente contra gente: toda passiva e toda mecânica de classe vale contra joga
   { const mana = (tira: boolean) => { const o = dupla("mago", "guerreiro"); if (tira) sem(o.p, "concentracao"); o.p.ch.d.mp = 0; for (let i = 0; i < 40; i++) (o.p.W.combatT = 5), (o.q.W.target = null), (o.q.W.largou = true), (o.p.ch.d.hp = o.p.ch.stats.hpMax), o.A.passa(DT); return o.p.ch.d.mp; }; assert.ok(mana(false) > mana(true) * 1.05, `Concentração: ${mana(false)} contra ${mana(true)}`); }
   { const o = dupla("barbaro", "mago"); o.p.ch.d.hp = 50 + Math.round(o.p.ch.stats.hpMax * 0.5); const h = o.p.ch.d.hp; o.p.W.fimDoDuelo(o.p.W); assert.ok(o.p.ch.d.hp > h, "Sangue Quente não cura ao vencer"); }
 });
+ok("poção tem recarga: vida e mana cada uma com a sua, e a de vida demora mais na masmorra de grupo", () => {
+  for (const [grupo, s] of [[false, 12], [true, 30]] as const) {
+    const { A, l } = monta("mina-1", 22, ["mago"]), W = l[0].W; (A as { isolada: boolean }).isolada = grupo; for (const m of [...A.mobs]) W.remove(m); W.ch.d.inv = []; W.ch.stats.hpRegen = W.ch.stats.mpRegen = 0;
+    for (const t of ["pocao-vida-m", "pocao-mana-m"]) W.ch.pickUp({ uid: t, tpl: t, qty: 9 });
+    const roda = (q: number) => { for (let i = 0; i < q / DT; i++) A.passa(DT); }, bebe = (t: string) => { const n = W.ch.count(t); W.ch.d.hp = W.ch.d.mp = 1; W.potion(t); return W.ch.count(t) < n; };
+    assert.ok(bebe("pocao-vida-m")); roda(1.2); assert.ok(bebe("pocao-mana-m"), "a de mana esperou a de vida"); assert.ok(!bebe("pocao-vida-m"), "bebeu na recarga"); roda(s - 2.5); assert.ok(!bebe("pocao-vida-m"), `voltou antes de ${s} s`); roda(1.6); assert.ok(bebe("pocao-vida-m"), `não voltou em ${s} s`);
+  }
+});
 ok("tônicos: cada um faz o que diz, a espera é de todos, e a sombra larga quem perseguia", () => {
   const novo = () => { const { A, l } = monta("mina-1", 22, ["guerreiro", "mago"]), m = A.mobs.find((q) => !q.sim.tpl.boss)!; m.sim.hp = m.sim.stats.hpMax = 1e7; perto(l[0].W, m); const W = l[0].W; W.ch.d.inv = []; for (const t of ["limpeza", "regen", "pele", "vento", "furia", "sombra"]) W.ch.pickUp({ uid: t, tpl: "tonico-" + t, qty: 5 }); return { A, W, m, b: l[1].W }; };
   const roda = (A: Arena, s: number, f = () => {}) => { for (let i = 0; i < s / DT; i++) A.passa(DT), f(); };

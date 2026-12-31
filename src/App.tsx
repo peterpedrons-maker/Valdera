@@ -126,6 +126,8 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
   // do portal, ou da plaquinha de quem está na fila: Social já aberta nas Masmorras
   const [abaSocial, setAbaSocial] = useState<Aba>("grupo");
   const masmorras = useCallback(() => (setAbaSocial("masmorras"), setOpen((o) => [...(mode() === "desk" ? o.filter((q) => q !== "social") : []), "social"])), []);
+  const naMasmorra = !!hud?.social.dentro;
+  useEffect(() => { if (naMasmorra) setOpen((o) => o.filter((q) => q === "conversa")); }, [naMasmorra]); // o portal abriu: nada na frente da sala
   useEffect(() => { window.addEventListener("aurem-masmorras", masmorras); return () => window.removeEventListener("aurem-masmorras", masmorras); }, [masmorras]);
   useEffect(() => {
     const f = () => { if (mode() !== "desk") setSel(null), setOpen((o) => [...o.filter((q) => q !== "conversa" && q !== "mochila" && q !== "personagem"), "conversa"]); };

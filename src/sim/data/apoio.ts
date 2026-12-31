@@ -1,11 +1,14 @@
 // APOIO: o que cada habilidade dá pra quem está no seu grupo (REGRAS.md, 10b). O número é a parte do valor da habilidade que chega no amigo.
 // Todo caminho de toda classe tem o que dar até o nível 20; Clérigo e Bardo têm bem mais. De quem vem de fora vale a regra: do mesmo tipo, só o mais forte (a vida que volta soma).
+import type { ClassId } from "../types";
 import { SKILL, skillVal, type Skill } from "./skills";
 
 export type TipoApoio = "dano" | "critico" | "critdano" | "velocidade" | "defesa" | "vidamax" | "mana" | "vida" | "veu";
 export interface Apoio { da: Partial<Record<TipoApoio, number>>; limpa?: true }
 export const APOIO_LONGE = 10; // quadrados até onde chega
 export const CURA_LONGE = 8; // idem, pra cura num amigo
+// cura em companheiro é o ofício do suporte: rende mais nele do que em si mesmo. Assim o Clérigo salva o grupo sem ficar imortal sozinho nem no duelo
+export const CURA_ALIADO: Partial<Record<ClassId, number>> = { clerigo: 2, bardo: 1.5 };
 export const APOIO: Record<string, Apoio> = {
   // o de cada classe no nível 8 (DE_GRUPO em skills.ts): vale igual pra quem usa e pra quem recebe
   "linha-frente": { da: { defesa: 1 } },
@@ -38,13 +41,13 @@ export const APOIO: Record<string, Apoio> = {
   "lamina-verde": { da: { dano: 2 } },
   "sangue-frio": { da: { critdano: 1.5 } },
   // Clérigo: de pé
-  veu: { da: { veu: 0.6 } },
-  vela: { da: { vida: 1 } },
-  clamor: { da: { vida: 1 } },
+  veu: { da: { veu: 1.2 } },
+  vela: { da: { vida: 2 } },
+  clamor: { da: { vida: 2 } },
   zelo: { da: { dano: 0.5 } },
   lavar: { da: {}, limpa: true },
   // Bardo: tudo que toca é pra todo mundo
-  refrao: { da: { vida: 1 } },
+  refrao: { da: { vida: 2.5 } },
   avancar: { da: { dano: 1 } },
   "hino-lamina": { da: { critico: 1, critdano: 1.5 } },
   "hino-tempestade": { da: { velocidade: 1 } },
@@ -72,6 +75,9 @@ export const falaRecebido = (id: string, da: Apoio["da"]) => (Object.entries(da)
 export function falaApoio(id: string, lv: number): string | null {
   const s = SKILL[id];
   if (id === "reviver") return "Em grupo: usada de pé, levanta um amigo caído a até 6 quadrados.";
+  if (id === "alento") return "Em grupo: vai pra quem estiver pior por perto, ou pro amigo que você escolher, e nele cura o dobro.";
+  if (id === "agua-benta") return "Em grupo: cura também quem estiver pior por perto, e nele o dobro.";
+  if (id === "poco" || id === "chuva-mansa") return "Em grupo: cura todos que estiverem dentro, e neles o dobro.";
   if (NUM_AMIGO.has(id)) return "Em grupo: vai pra quem estiver pior por perto, ou pro amigo que você escolher.";
   const a = APOIO[id];
   if (!s || !a) return null;

@@ -118,7 +118,7 @@ export class CreatureView {
       m.updateMatrixWorld(true);
       m.bind(new THREE.Skeleton(this.B));
       this.malha = m;
-    } else this.corpo = new CorpoHeroi(this.root, g.def, sim.tpl.id, this.mat);
+    } else this.corpo = new CorpoHeroi(this.root, g.def, sim.tpl.id, this.mat, sim.tpl.body);
     for (const s of g.sheets) {
       const q = new THREE.Mesh(s.geo, this.mat);
       q.castShadow = true;
