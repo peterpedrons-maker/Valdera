@@ -27,9 +27,9 @@ export interface SpawnZone {
   dentro?: string; // masmorra ou gruta: com o jogador lá dentro (em qualquer andar) ninguém volta; ele saiu, em 3 minutos tudo se enche (tiles.ts)
 }
 
-// FEROZ: inimigo isolado, pra quem prefere caçar um por um. Quantas vezes o comum do mesmo nível (medido em tools/bandos.ts: rende como caçar bando)
-export const FEROZ = { hp: 3, atk: 1.5, xp: 5.5, saque: 4 };
-export const FEROZ_DIZ = `cada um vale ${Math.round(FEROZ.xp * 1.15)} vezes a experiência do comum`;
+// FEROZ: inimigo isolado, pra quem prefere caçar um por um. Quantas vezes o comum do mesmo nível (medido em tools/bandos.ts: rende o mesmo que limpar bando de cinco, doendo menos)
+export const FEROZ = { hp: 3, atk: 1.5, xp: 4, saque: 4 }; // xp era 5,5: rendia 40% mais que bando de cinco (dono, 31/12: "muito agressivo")
+export const FEROZ_DIZ = `cada um vale quase ${Math.ceil(FEROZ.xp * 1.15)} vezes a experiência do comum`;
 export const feroz = (t: MonsterTpl): MonsterTpl => ({ ...t, name: `${t.name} Feroz`, feroz: true, hp: t.hp * FEROZ.hp, atk: t.atk * FEROZ.atk, xp: t.xp * FEROZ.xp, scale: t.scale * 1.35, how: `Caça sozinho, e é muito mais forte que os outros. ${t.how ?? ""}`, drops: { gold: Math.min(1, t.drops.gold * 2), potHp: t.drops.potHp * 2, potMp: t.drops.potMp * 2, equip: Math.min(1, t.drops.equip * FEROZ.saque), refine: Math.min(1, t.drops.refine * FEROZ.saque) }, relics: t.relics?.map((q) => ({ ...q, p: Math.min(1, q.p * FEROZ.saque) })) });
 export const LIDER_A_CADA = 30; // abates no spot até o líder aparecer
 export const RENDA: Record<Renda, { nome: string; k: number }> = {

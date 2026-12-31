@@ -91,7 +91,7 @@ else if (!process.env.JUNTA) {
   const um = ritmo(2), cinco = ritmo(6); ok("com quatro ou mais em cima, cada um bate mais depressa", cinco > um * 1.15, `${um.toFixed(2)} golpes por segundo com dois, ${cinco.toFixed(2)} com seis`);
   // ferozes: pra quem prefere um contra um
   for (const lv of [4, 20, 40]) { const l = CLS.map((c) => rende(c, lv)), k = l.map((q) => q.feroz / q.bando), o = [...k].sort((a, b) => a - b);
-    ok(`nível ${lv}: caçar feroz rende mais que limpar bando, em toda classe`, o[0] >= 0.95 && o[4] >= 1.12 && o[7] <= 2, `de ${o[0].toFixed(2)} a ${o[7].toFixed(2)} vezes`);
+    ok(`nível ${lv}: caçar feroz rende parecido com limpar bando de cinco, sem passar muito em classe nenhuma`, o[0] >= 0.7 && o[4] >= 0.88 && o[4] <= 1.2 && o[7] <= 1.45, `de ${o[0].toFixed(2)} a ${o[7].toFixed(2)} vezes, no meio ${o[4].toFixed(2)}`);
     ok(`nível ${lv}: um feroz dói menos que um bando de cinco`, l.every((q) => q.dor < q.dorBando), `${media(l.map((q) => q.dor)).toFixed(1)} contra ${media(l.map((q) => q.dorBando)).toFixed(1)} vidas`); }
   let juntos = 0, longe = 0, casa = 0, tot = 0;
   for (const q of Object.values(ISOLADOS).flat()) { const ch = new Character(fighter("guerreiro", q.levels[1], false)), A = new Arena(true), W = new TileWorld(ch, { blocked: () => false, passa: () => true } as never, new Rng(3), [q], [q.x, q.z], V(), V, () => false, A); tot++;

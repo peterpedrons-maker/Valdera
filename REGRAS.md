@@ -1229,8 +1229,8 @@ Todo mapa ao ar livre é feito de spots. É a regra pra qualquer mapa novo, e `n
 
 Cada mapa tem 5 ou 6 **territórios de ferozes** (61 ao todo): seis inimigos por território, cada um sozinho no seu canto, a pelo menos 13 passos do vizinho. Parado no meio, ninguém vem; lutando com um, nenhum outro entra.
 
-- **O feroz** é um bicho comum da região, maior, com 3 vezes a vida, 1,5 vez a força e **5,5 vezes a experiência** (mais os 15% do lugar), e 4 vezes a chance de equipamento, pedra e relíquia (`FEROZ`, em `spots.ts`). A luta dura de 12 a 30 segundos.
-- **Rende mais que limpar bando** de cinco em toda classe, e dói bem menos (`npm run bandos` prova nos níveis 4, 20 e 40).
+- **O feroz** é um bicho comum da região, maior, com 3 vezes a vida, 1,5 vez a força e **4 vezes a experiência** (mais os 15% do lugar), e 4 vezes a chance de equipamento, pedra e relíquia (`FEROZ`, em `spots.ts`). A luta dura de 12 a 30 segundos.
+- **Rende o mesmo por minuto que limpar bando** de cinco, no meio das classes, e dói bem menos. As de alvo único (Ladino e Caçador) ganham um pouco mais aqui, as de área ganham mais no bando (`npm run bandos` prova nos níveis 4, 20 e 40). Com 5,5 rendia 40% a mais, e virava o único jeito de subir.
 - **Juntar vários não adianta:** a área se divide inteira entre eles, em qualquer classe.
 - Não tem líder. Volta em uns 45 segundos, um por um.
 - **No mapa (M):** anel vermelho; no seu nível, moldura vermelha com dois dentes. `npm run spots` confere cada canto: chão livre em volta, caminho a pé desde a cidade, longe de spot, gente, gruta e passagem.
