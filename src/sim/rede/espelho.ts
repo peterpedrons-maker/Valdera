@@ -1,3 +1,4 @@
+import type { Postura } from "../data/mecanicas";
 import type { TonicoId } from "../data/cozinha";
 import { Apoios } from "../apoio";
 import type { Character } from "../character";
@@ -234,6 +235,7 @@ export class Espelho extends TileWorld {
   // ------------------------------------------------------------------ vontades
   private avisaAlvo() { if (this.manso && !this.target) this.fio.quer({ k: "manso", v: true }); if (this.target) this.fio.quer({ k: "alvo", id: this.target.id, so: this.manso }); }
   override marca(m: Mob) { super.marca(m), this.avisaAlvo(); }
+  override poePostura(p: Postura) { if (this.mec.postura === p || this.mec.trocaT > 0) return false; this.fio.quer({ k: "postura", p }); return true; } // quem troca é o servidor: a resposta traz a postura e o aviso
   override mudaManso(v: boolean) { super.mudaManso(v), this.fio.quer({ k: "manso", v }); }
   override attack(m: Mob | null) { const era = this.target, manso = this.manso; super.attack(m); if (this.target !== era || this.manso !== manso) this.fio.quer({ k: "alvo", id: this.target?.id ?? null, so: this.manso }); }
   override soltaAlvo() { super.soltaAlvo(), this.fio.quer({ k: "alvo", id: null }); }

@@ -301,12 +301,13 @@ de depender de aparar, bloquear ou estar com pouca vida. E enche por acerto, **n
 
 | Classe | Nome | Como enche | O que faz |
 |---|---|---|---|
-| Guerreiro | **Ímpeto** | 12 por golpe automático, 9 por habilidade que acerta e mais 1 por inimigo ou corte a mais, 15 na Investida, até 100. Some 5 por segundo fora de luta | **Fica no lugar da mana**: é com ele que se paga habilidade. Cheio, a próxima habilidade de dano sai 40% mais forte, e a onda dela pega quem está em volta (25% do golpe) |
-| Paladino | **Juramento** | 1 por golpe automático que acerta | O quinto sai com luz: 80% de dano a mais e 1,2% da vida de volta |
+| Guerreiro | **Posturas** | Uma de cada vez, desde o nível 1. Troca nos três botões embaixo da vida ou na tecla X, com 3 s entre trocas; fica guardada | **Ofensiva**: causa 15% a mais e recebe 10% a mais. **Defensiva**: recebe 15% menos, irrita 60% mais, causa 10% menos. **Oportunista**: em inimigo lento, preso ou atordoado causa 25% a mais, e 8% desse dano volta em vida; nos outros causa 10% menos |
+| Guerreiro | **Ímpeto** (energia) | 12 por golpe automático, 9 por habilidade que acerta e mais 1 por inimigo ou corte a mais, 15 na Investida, até 100. Some 5 por segundo fora de luta | **Fica no lugar da mana**: é com ele que se paga habilidade. A barra cheia não dá mais bônus de dano (era parecido demais com a Fúria); só o Abalo ainda aproveita |
+| Paladino | **Juramento** | 1 por ataque ou habilidade que acerta (área conta 1; Golpe Sagrado e Pancada de Escudo contam 2) | O quinto explode em luz: 65% de dano a mais no alvo, metade disso em quem estiver colado nele, e 1,2% da vida de volta |
 | Caçadora | **Mira** | 1 por ataque ou habilidade que acerta, em qualquer inimigo, até 5. Área conta 1. Fica na Caçadora, não no alvo, e só afrouxa depois de 30 s parada fora de luta | Com 5, o próximo ataque ou habilidade é crítico certo em todos que pegar, com 25 pontos a mais de dano crítico. Gasta quando acerta, não quando sai: flecha em bicho já caído não leva a mira |
 | Bárbaro | **Fúria** | 7 por acerto, 6 por golpe que leva, até 100 | Até 25% mais velocidade de ataque. Não se gasta: esfria 4 s depois que a luta para |
 | Mago | **Elementos** | Cada magia marca o alvo com o elemento dela, por 8 s. O ataque do cajado deixa a marca arcana em quem não tem marca, então uma magia só já reage, desde o nível 1 | Acertar com outro elemento reage (tabela abaixo), e a magia nova deixa a marca dela pra próxima. O mesmo alvo só reage de novo depois de 2 s |
-| Clérigo | **Graça** | 1 ponto por golpe que acerta, até 5 | A próxima cura gasta todos: 10% a mais de cura por ponto. E a próxima habilidade de dano sai 14% mais forte por ponto gasto |
+| Clérigo | **Luz Viva** | Não junta nada: vale sempre | **O dano cura**: 15% do que ele causa com ataque ou habilidade vira vida de quem estiver pior, ele ou alguém do grupo a até 10 quadrados, uma vez por segundo. **A cura queima**: Alento fere 40%, e Clamor, Chuva Mansa e Mão Estendida 60%, em quem já está na briga a até 2 quadrados de quem foi curado |
 
 | Reação | Elementos | Efeito |
 |---|---|---|
@@ -317,6 +318,8 @@ de depender de aparar, bloquear ou estar com pouca vida. E enche por acerto, **n
 
 Toda reação também deixa quem a sofreu batendo 10% mais fraco por 4 s (Vapor, 20%), e irrita o inimigo só 30% do que o dano dela irritaria: o Mago bate mais forte sem tomar o chefe do tanque.
 
+**Masmorra de grupo:** com a Postura Defensiva e a Luz Viva o grupo aguenta mais, então ali o inimigo bate 7% mais forte (`DOI_EM_GRUPO`, medido com `npm run triade`). No resto do mundo nada mudou.
+
 ### Habilidades com a cara da classe
 
 Além da passiva, algumas habilidades mexem com a mecânica da classe (números em `data/mecanicas.ts`). As do Ladino já são assim: abrem e gastam brechas.
@@ -325,25 +328,23 @@ Além da passiva, algumas habilidades mexem com a mecânica da classe (números 
 |---|---|---|
 | Guerreiro | Golpe Triplo | Cada corte depois do primeiro enche 4 de Ímpeto |
 | Guerreiro | Abalo | Com a barra cheia, atordoa por 1 s |
-| Paladino | Golpe Sagrado, Pancada de Escudo | Contam como golpe do Juramento |
-| Paladino | Julgamento | Completa o Juramento se faltar só um golpe |
+| Paladino | Golpe Sagrado, Pancada de Escudo | Contam dois golpes do Juramento |
+| Paladino | Julgamento | Completa o Juramento se faltarem até dois golpes |
 | Bárbaro | Machadada, Ceifada | Até 30% mais fortes, conforme a Fúria |
 | Bárbaro | Pisão | 14 de Fúria por inimigo, em vez de 7 |
 | Caçadora | Tiro Triplo | Cada flecha conta pra Mira |
 | Caçadora | Armadilha de Espinhos, Rede | Acertar inimigo preso conta 2 pra Mira |
 | Mago | Foco Elemental | Reações 25% mais fortes |
 | Mago | Bola de Fogo | Com alguém marcado por outro elemento na área, explode em 5 × 5 |
-| Clérigo | Centelha | Junta 2 de Graça |
-| Clérigo | Poço de Luz | Junta 1 de Graça por segundo com inimigo em cima |
 | Bardo | Nota Cortante | Muda com a canção no ar: Marcha, 25% mais forte; Hino da Lâmina, sangra 60% em 5 s; Cantiga do Eco, acerta de novo com 35%; Hino da Tempestade, metade da recarga; Hino da Muralha, inimigo 12% mais fraco por 4 s |
 | Bardo | Rufo | A canção que saiu ecoa por mais 5 s |
 
-**Onde aparece:** barra ou cinco losangos **embaixo da vida**, no quadro do personagem (Ímpeto no lugar da mana, Fúria numa barra fina, Juramento, Graça e Mira em
+**Onde aparece:** barra ou cinco losangos **embaixo da vida**, no quadro do personagem (Ímpeto no lugar da mana, Fúria numa barra fina, Juramento e Mira em
 losangos). O que mora no inimigo aparece embaixo da vida **dele**: brechas e elementos. Nada desenhado solto no meio da tela nem em cima dos atalhos.
 
 **Guerreiro sem mana:** ataque gasta Ímpeto; o que defende, provoca, salva ou dura minutos é de graça, pra nunca faltar na hora do aperto. O preço não sobe com o
 nível da habilidade. Mana e recuperação de mana no equipamento dele viram vida e recuperação de vida (`statsDe`, em `stats.ts`), e poção de mana não faz nada.
-Medido contra o de antes, que nunca ficava sem mana no teste: de 8% a menos a 9% a mais de dano, nos níveis 1, 10, 20, 35 e 50, contra um e contra três.
+Medido quando a barra nasceu, contra o de antes, que nunca ficava sem mana no teste: de 8% a menos a 9% a mais de dano, nos níveis 1, 10, 20, 35 e 50, contra um e contra três.
 
 **Quanto soma** (robô contra boneco que não morre, 90 s, níveis 1, 10, 20 e 35, os dois caminhos): contra um alvo, de 2% a 11% de dano a mais (o
 Clérigo de nível 1 ganha 19%, e ainda assim fica entre os que menos batem); contra três, de 2% a 18%, com o Mago e o Guerreiro na frente. É de propósito

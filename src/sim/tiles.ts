@@ -15,7 +15,7 @@ import { Jazidas, type Ponto } from "./coleta";
 import { rota } from "./rota";
 import { pelesDe, temCouro, tierCouro } from "./data/oficios";
 import { ITEM_TPL, tpl as itemTpl } from "./data/items";
-import { BOLA_LARGA, ELEMENTO, NA_FURIA, NOTA, RUFO_ECO, type Aviso, type Elemento } from "./data/mecanicas";
+import { BOLA_LARGA, ELEMENTO, NA_FURIA, NOTA, RUFO_ECO, type Aviso, type Postura, type Elemento } from "./data/mecanicas";
 import { Mec } from "./mecanica";
 import * as B from "./bicho";
 import { ROUPA, hoje, type Character } from "./character";
@@ -217,7 +217,7 @@ export type Ev =
   | { k: "pulso"; id: string; x: number; z: number; mob?: Mob; r?: number } // uma habilidade que continua (giro, brasa, totem, névoa) fez efeito agora
   | { k: "triz"; mob: Mob } // o Por um Triz agiu
   | { k: "silencio" } // a canção parou
-  | { k: "mec"; id: Aviso | "cheia"; mob?: Mob } // a mecânica da classe agiu, ou encheu
+  | { k: "mec"; id: Aviso | "cheia"; mob?: Mob; x?: number; z?: number } // a mecânica da classe agiu, ou encheu
   | { k: "eco"; mob: Mob } // a Cantiga do Eco repetiu o golpe
   | { k: "anjo" } // o Anjo da Guarda agiu
   | { k: "poder"; id: string; mob: Mob } // arma lendária desperta
@@ -291,6 +291,7 @@ export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
 const LEASH = 15;
 // ódio: quem segura irrita bem mais; cura irrita metade; e o monstro só troca de alvo se o outro passar com folga
+export const DOI_EM_GRUPO = 1.07; // masmorra de grupo: o bicho bate mais, pela Postura Defensiva do tanque e pela Luz Viva do Clérigo (medido em npm run triade)
 export const ODIO_TANQUE = 5, ODIO_CURA = 0.5, ODIO_TROCA = 1.2;
 // que tipo de habilidade precisa de inimigo, e qual serve pra sair de perto dele
 export const ATACA = new Set<SkillKind>(["melee", "rush", "bolt", "line", "cone", "arc", "blast", "leap", "curse", "flank", "hook", "plow", "ring"]);
@@ -597,6 +598,7 @@ export class TileWorld {
   constructor(public ch: Character, public map: TileMap, public rng: Rng, zones: SpawnZone[], start: [number, number], pos: Vec3, private mkPos: () => Vec3, private npcAt: (x: number, z: number) => boolean, arena?: Arena) {
     const A = (this.A = arena ?? new Arena());
     this.me = { ...walker(start[0], start[1], pos), path: [], dir: [0, 0], atk: 0, swing: 0, dead: false, goal: null, reach: null };
+    this.mec.lembra();
     const falta = SKILL.retorno.cd - (Date.now() - (ch.d.retornou ?? 0)) / 1000;
     if (falta > 0 && falta <= SKILL.retorno.cd) this.cds.retorno = falta;
     this.poePe(this.me);
@@ -780,7 +782,7 @@ export class TileWorld {
   aliados: Aliado[] = [];
   amigo: string | null = null; // quem se escolheu no quadro do grupo: cura e guarda vão pra ele
   apoios = new Apoios(); // o que os amigos estão dando pra você
-  private doGrupo(R: number) { return this.aliados.filter((a) => a.grupo() && cheb(a.w.x, a.w.z, this.me.x, this.me.z) <= R); }
+  doGrupo(R: number) { return this.aliados.filter((a) => a.grupo() && cheb(a.w.x, a.w.z, this.me.x, this.me.z) <= R); }
   // a habilidade também vale pro grupo em volta (sim/data/apoio.ts)
   private apoia(id: string, v: number, dur: number, quieto = false) {
     if (!APOIO[id] || !this.aliados.length) return;
@@ -931,6 +933,7 @@ export class TileWorld {
     this.manso = true, this.target = m, this.largou = false, this.deixa = null;
     this.pendingHit = this.pendingHit.filter((h) => !h.auto);
   }
+  poePostura(p: Postura) { return this.mec.troca(p); }
   mudaManso(v: boolean) { this.manso = v; if (v) this.pendingHit = this.pendingHit.filter((h) => !h.auto); }
   attack(m: Mob | null) {
     if (m && (m.sim.state === "dead" || m.sim.hide)) return;
@@ -1128,7 +1131,7 @@ export class TileWorld {
       return;
     }
     if (s.calm && this.combatT > 0) return warn("Só fora de luta.");
-    const cheia = this.mec.vale(s), mp = skillMp(s, n), v = skillVal(s, n) * (cheia ? this.mec.forcaCura(s) : 1) * (s.unit !== "s" && !s.power && !SEM_VONTADE.has(id) && (s.kind === "heal" || s.kind === "buff" || CURAM.has(id)) ? this.will : 1);
+    const cheia = id === "abalo" && this.mec.cheia, mp = skillMp(s, n), v = skillVal(s, n) * (s.unit !== "s" && !s.power && !SEM_VONTADE.has(id) && (s.kind === "heal" || s.kind === "buff" || CURAM.has(id)) ? this.will : 1);
     const solta = id !== "corda-solta" ? this.buff("corda-solta") : undefined, gumes = s.power && !fuga ? this.buff("dois-gumes") : undefined;
     const paga = gumes ? 0 : Math.round(mp * (solta ? 1 - Math.min(0.9, solta.v / 100) : 1));
     if (this.ch.d.mp < paga) return warn(this.ch.impeto ? "Falta Ímpeto. Bata mais." : "Mana insuficiente.");
@@ -1138,7 +1141,7 @@ export class TileWorld {
     }
     if (s.shield && !this.ch.stats.block) return warn("Precisa de um escudo na mão.");
     const tiles: [number, number][] = [], act: Act = { done: false, id }, nota = id === "nota" ? NOTA[this.cancao ?? ""] : undefined;
-    let pw = skillPower(s, n) * (cheia && s.power ? this.mec.forca() : 1) * (gumes ? 1 + gumes.v / 100 : 1) * (nota?.pw ?? 1) * (1 + ((NA_FURIA[id] ?? 0) * this.mec.n) / 100);
+    let pw = skillPower(s, n) * (gumes ? 1 + gumes.v / 100 : 1) * (nota?.pw ?? 1) * (1 + ((NA_FURIA[id] ?? 0) * this.mec.n) / 100);
     if (s.exec && (!t || t.sim.state === "dead")) return warn("Marque um alvo primeiro.");
     // Confissão: quanto mais ele bateu, mais ele apanha
     if (id === "confissao" && t) pw *= 1 + Math.min(v / 100, ((t.bateu ?? 0) / this.ch.stats.hpMax) * 1.6);
@@ -1425,7 +1428,8 @@ export class TileWorld {
       for (const z of this.zoneFx.slice(had[2])) z.elem = elem;
     }
     if (this.ch.d.cls === "cacador") for (const z of this.zoneFx.slice(had[2])) z.act = act; // a chuva também firma a mira, e a gasta
-    if (cheia) this.mec.gasta(s, pw, t, new Set(meus.map((h) => h.mob)));
+    if (cheia) this.events.push({ k: "mec", id: "impeto" });
+    this.mec.queima(id, ...(s.kind === "heal" && tiles[0] ? tiles[0] : ([me.x, me.z] as [number, number])));
     // Eco: tudo de novo, um instante depois
     const eco = s.power && id !== "eco" ? this.buff("eco") : undefined, novas = this.blasts.slice(had[1]), bolas = this.esferas.slice(had[3]);
     if (eco && (meus.length || novas.length || bolas.length)) {
@@ -2053,6 +2057,7 @@ export class TileWorld {
     const undead = !!m.sim.tpl.undead && this.ch.passive("purificar");
     power *= (1 + (o.auto ? this.val("fulgor") : 0)) * (undead ? 1 + skillVal(SKILL.purificar, this.ch.trainLv("purificar")) / 100 : 1);
     const held = m.slowT > 0 || m.rootT > 0 || m.stun > 0, soft = held && this.ch.passive("ponto-fraco");
+    power *= this.mec.causa(held);
     if (soft) power *= 1 + skillVal(SKILL["ponto-fraco"], this.ch.trainLv("ponto-fraco")) / 100;
     if (o.skill) power *= 1 + s.skillDmg / 100;
     if (this.ch.poder === "trono" && m.sim.hp < m.sim.stats.hpMax * 0.3) power *= 1.18;
@@ -2089,7 +2094,7 @@ export class TileWorld {
     if (fechado) fechado.esc -= r.dmg;
     else if (!eles) m.sim.hp -= r.dmg;
     if (this.A.varios && !eles) (m.deu ??= new Map()).set(this.eu, (m.deu.get(this.eu) ?? 0) + r.dmg);
-    if (!eles) this.odeia(m, "", r.dmg * (this.tanque ? ODIO_TANQUE : o.odio ?? 1));
+    if (!eles) this.odeia(m, "", r.dmg * (this.tanque ? ODIO_TANQUE : o.odio ?? 1) * this.mec.odio);
     m.hurtT = 0.28;
     // O Último Turno: o quinto golpe automático bate de novo
     if (o.auto && this.ch.poder === "turno" && ++this.turno >= 5) (this.turno = 0), this.events.push({ k: "poder", id: "turno", mob: m }), this.pendingHit.push({ mob: m, t: 0.14, power: 1, act: { done: true } });
@@ -2101,7 +2106,8 @@ export class TileWorld {
     if (o.suga) this.leech += r.dmg * (o.suga + SUGA_BRECHA * (m.brecha ?? 0)); // Sangue por Sangue: quanto mais aberto, mais ele devolve
     if (this.buff("expiacao")) this.leech += r.dmg * this.val("expiacao");
     this.ultimo = m;
-    this.mec.acertou(m, o, !!o.act && !o.act.done);
+    this.mec.acertou(m, o, !!o.act && !o.act.done, r.dmg);
+    this.leech += r.dmg * this.mec.suga(held);
     // Cantiga do Eco: o golpe volta mais fraco (o eco não ecoa)
     if (o.act && !o.eco && this.buff("cantiga-eco") && this.rng.chance(this.val("cantiga-eco"))) this.pendingHit.push({ mob: m, t: 0.24, power: cru * 0.6, act: { done: true }, eco: true }), this.events.push({ k: "eco", mob: m });
     // Sombra Dupla: a sombra repete o golpe (e não repete a si mesma)
@@ -2312,7 +2318,7 @@ export class TileWorld {
     if (this.buff("furia")) r.dmg = Math.round(r.dmg * 1.1);
     // aparar: chance de cortar o golpe pela metade
     const parry = !r.miss && !r.blocked && this.ch.passive("aparar") && this.rng.chance(skillVal(SKILL.aparar, this.ch.trainLv("aparar")) / 100);
-    r.dmg = Math.round(r.dmg * this.couraca * this.firmeza(m) * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("muralha"))) * (1 - Math.min(0.5, this.val("hino-muralha"))) * (1 - Math.min(0.5, this.ap("defesa"))) * (1 - this.cercado()) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1) * (magic ? 1 - s.mres / 100 : 1));
+    r.dmg = Math.round(r.dmg * this.mec.leva * (this.A.isolada && !m.gente ? DOI_EM_GRUPO : 1) * this.couraca * this.firmeza(m) * (parry ? 0.5 : 1) * (1 - this.val("pele")) * (1 - Math.min(0.75, this.val("muralha"))) * (1 - Math.min(0.5, this.val("hino-muralha"))) * (1 - Math.min(0.5, this.ap("defesa"))) * (1 - this.cercado()) * (1 - Math.min(0.75, this.val("escudo"))) * (m.dullT > 0 ? 1 - m.dullV / 100 : 1) * (magic ? 1 - s.mres / 100 : 1));
     // escudo de mana: parte do dano sai da mana
     if (this.buff("escudo-magico") && r.dmg > 0) {
       const take = Math.min(r.dmg * Math.min(0.8, this.val("escudo-magico")), this.ch.d.mp * 2);
@@ -2517,12 +2523,10 @@ export class TileWorld {
       z.tick = 1;
       if (z.cura && !this.me.dead && cheb(this.me.x, this.me.z, z.x, z.z) <= z.r) this.heal(z.cura / 100, true);
       if (z.cura) for (const a of this.aliados) if (a.grupo() && !a.vida().caido && cheb(a.w.x, a.w.z, z.x, z.z) <= z.r) a.cura((z.cura / 100) * (CURA_ALIADO[this.ch.d.cls] ?? 1));
-      let pisou = false;
       for (const m of [...this.alvos]) if (m.sim.state !== "dead" && cheb(m.x, m.z, z.x, z.z) <= z.r) {
         if (z.slow && !m.under) m.slowT = Math.max(m.slowT, z.slow);
-        if (z.power) (pisou = true), this.hitMob(m, z.power, { area: true, elem: z.elem, act: z.act });
+        if (z.power) this.hitMob(m, z.power, { area: true, elem: z.elem, act: z.act });
       }
-      if (pisou && z.id === "poco") this.mec.reza();
       if (z.act?.done) z.act = undefined; // só a primeira leva que pega alguém
     }
     this.zoneFx = this.zoneFx.filter((z) => z.t > 0);

@@ -9,7 +9,7 @@ import type { ItemInstance } from "@/sim/types";
 import { Comparada } from "./Windows";
 import { PEDRAS, PORTAL_GRUPO } from "@/sim/data/pedras";
 import { pintaSinal, sinalDe } from "./sinais";
-import { Elem, Impeto, Losangos, Medidor } from "./Mecanica";
+import { Elem, Impeto, Losangos, Medidor, Posturas } from "./Mecanica";
 import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
@@ -42,6 +42,7 @@ export function Me({ game, hud }: P) {
         <Bar kind="hp" now={hud.hp} max={hud.hpMax}>{hud.hp} / {hud.hpMax}</Bar>
         {hud.classe === "guerreiro" ? <Impeto hud={hud} /> : <Bar kind="mp" now={hud.mp} max={hud.mpMax}>{hud.mp} / {hud.mpMax}</Bar>}
         <Medidor hud={hud} />
+        {hud.classe === "guerreiro" && <Posturas game={game} hud={hud} />}
         <Bar kind="xp" now={xp} max={1}>{topo ? "nível máximo" : `${(xp * 100).toFixed(1)}%`}</Bar>
       </div>
       <div className="buffs">

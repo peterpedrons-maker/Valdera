@@ -21,7 +21,7 @@ export function luta(chao: string, lv: number, cls: ClassId[], semente: number, 
   const map = { blocked: (x: number, z: number) => f.open[(z - f.oz) * FS + (x - f.ox)] !== 1, passa: () => true };
   const l: Robo[] = cls.map((c, i) => {
     const tanque = PAPEL_DE[c] === "tanque", d = fighter(c, lv, false, { via: tanque ? 1 : 0 }), ch = new Character(peca === lv ? d : { ...d, equip: peca ? fighter(c, peca, false).equip : {} }), W = new TileWorld(ch, map as never, rng, i ? [] : f.povo ?? f.zones, f.up as [number, number], V(), V, () => false, A);
-    W.eu = "j" + i, W.companheiro = () => true, W.tanque = tanque;
+    W.eu = "j" + i, W.companheiro = () => true, W.tanque = tanque; if (tanque) W.poePostura("defensiva");
     W.moveTo(f.up[0], f.up[1]);
     return { W, ch, papel: PAPEL_DE[c], sk: Object.keys(ch.d.skills).flatMap((id) => (SKILL[id] && !["passive", "revive", "channel", "monta"].includes(SKILL[id].kind) ? [SKILL[id]] : [])), pensa: i * 0.05, quedas: 0 };
   });

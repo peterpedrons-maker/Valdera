@@ -86,7 +86,7 @@ const magico = (v: unknown) => typeof v === "string" && v in Object.prototype;
 const MUNDO = 60000, longe = (v: unknown) => num(v, -MUNDO, MUNDO);
 const cel = (v: unknown) => longe(v) && Number.isInteger(v);
 const QUER: Record<Quer["k"], (q: Record<string, unknown>) => boolean> = {
-  manso: (q) => typeof q.v === "boolean", alvo: (q) => (q.id === null || num(q.id, -1e12, 1e12)) && (q.so === undefined || typeof q.so === "boolean"), cast: (q) => txt(q.id, 40) && ((q.x === undefined && q.z === undefined) || (longe(q.x) && longe(q.z))), para: () => true, pocao: (q) => txt(q.id, 40), monta: () => true, apeia: () => true,
+  manso: (q) => typeof q.v === "boolean", postura: (q) => txt(q.p, 20), alvo: (q) => (q.id === null || num(q.id, -1e12, 1e12)) && (q.so === undefined || typeof q.so === "boolean"), cast: (q) => txt(q.id, 40) && ((q.x === undefined && q.z === undefined) || (longe(q.x) && longe(q.z))), para: () => true, pocao: (q) => txt(q.id, 40), monta: () => true, apeia: () => true,
   pega: (q) => num(q.c, 0, 1e12) && txt(q.q, 64), colhe: (q) => num(q.p, 0, 1e12) && talvez(bool)(q.corpo), tudo: () => true, acorda: () => true, levanta: () => true, amigo: (q) => q.id === null || id(q.id),
 };
 const CAMPOS: Record<DoJogo["t"], (m: Record<string, unknown>) => boolean> = {

@@ -4,7 +4,7 @@ import type { ClassId } from "../types";
 // inimigo, desde o nível 1 e com qualquer equipamento. Nada de depender de aparar, bloquear ou estar com pouca vida.
 export type Elemento = "fogo" | "gelo" | "raio" | "arcano";
 export type Reacao = "vapor" | "estouro" | "conducao" | "ruptura";
-export type Aviso = "impeto" | "juramento" | "mira" | "graca" | "bencao" | Reacao;
+export type Aviso = "impeto" | "juramento" | "mira" | "graca" | "bencao" | "postura" | Reacao;
 export interface Mecanica {
   nome: string;
   desc: string;
@@ -12,23 +12,23 @@ export interface Mecanica {
   cor: string;
 }
 export const MECANICAS: Record<ClassId, Mecanica> = {
-  guerreiro: { nome: "Ímpeto", max: 100, cor: "#ff9a3a", desc: "O Guerreiro não usa mana. Cada inimigo que você acerta enche a barra, e os golpes fortes gastam dela. Com a barra cheia, a próxima habilidade de dano sai 40% mais forte, e a onda dela pega todos em volta." },
-  paladino: { nome: "Juramento", max: 5, cor: "#ffe08a", desc: "A cada 5 golpes automáticos que acertam, o quinto sai com luz: dano sagrado a mais e um pouquinho de vida de volta." },
+  guerreiro: { nome: "Posturas", max: 100, cor: "#ff9a3a", desc: "Três jeitos de lutar, um de cada vez, e você troca quando quiser (tecla X). Ofensiva: bate mais forte e apanha um pouco mais. Defensiva: apanha menos, puxa os inimigos pra você e bate mais fraco. Oportunista: bate mais forte em quem está lento, preso ou atordoado, e parte desse dano volta em vida; nos outros, bate mais fraco." },
+  paladino: { nome: "Juramento", max: 5, cor: "#ffe08a", desc: "Cada ataque ou habilidade que acerta conta um golpe. O quinto explode em luz: dano a mais no alvo, metade em quem estiver colado nele, e um pouquinho de vida de volta." },
   cacador: { nome: "Mira", max: 5, cor: "#c8f06a", desc: "Cada ataque ou habilidade que acerta firma a sua mira, em qualquer inimigo. Com 5, o próximo ataque ou habilidade é crítico certo, e mais forte que um crítico comum. Trocar de alvo não desfaz nada." },
   barbaro: { nome: "Fúria", max: 100, cor: "#ff3a2a", desc: "Bater e apanhar aumentam a fúria. Quanto maior, mais rápido você ataca, até 25%. Não se gasta: só baixa quando a luta para." },
   mago: { nome: "Elementos", max: 1, cor: "#c8a0ff", desc: "Cada magia deixa a marca do elemento dela no alvo, e o ataque do cajado deixa a marca arcana. Magia de outro elemento reage com a marca e deixa a dela pra próxima: fogo e gelo, Vapor; fogo e raio, Estouro; gelo e raio, Condução; arcano com qualquer um, Ruptura. Quem sofre uma reação bate mais fraco por 4 segundos." },
-  clerigo: { nome: "Graça", max: 5, cor: "#fff0b0", desc: "Cada golpe seu que acerta junta um ponto de Graça, até 5. A próxima cura gasta todos e cura 10% a mais por ponto; e a próxima habilidade de dano depois dela sai 14% mais forte por ponto gasto." },
+  clerigo: { nome: "Luz Viva", max: 0, cor: "#fff0b0", desc: "A mesma luz fere e cura. Parte do dano que você causa cura quem estiver mais ferido por perto, você ou alguém do grupo. E as suas curas queimam os inimigos em volta de quem foi curado." },
   bardo: { nome: "Canções", max: 0, cor: "#ffb0d8", desc: "Uma canção de cada vez, que não acaba. A que sai ainda ecoa por 5 segundos: quem troca na hora certa soma as duas." },
   ladino: { nome: "Brechas", max: 5, cor: "#ff5a4a", desc: "Cada golpe que acerta abre uma brecha no alvo, até 5. O golpe final gasta todas, e o dano é por brecha." },
 };
 
 // `skill`: o primeiro inimigo que a habilidade acerta; `outro`: cada acerto a mais dela, senão bando devolveria mais do que o golpe gasta. `custo` por habilidade: ataque gasta, e o que defende, provoca, salva ou dura minutos é de graça (dá pra usar com a barra vazia)
 export const IMPETO = {
-  auto: 12, skill: 9, outro: 1, corte: 4, chega: 15, forte: 1.4, onda: 0.25, raio: 2, some: 5,
+  auto: 12, skill: 9, outro: 1, corte: 4, chega: 15, some: 5,
   custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, "linha-frente": 0, "meia-lua": 20, "abrir-guarda": 10, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
 };
 // SKILLS QUE USAM A MECÂNICA da classe (REGRAS.md, "Habilidades com a cara da classe"). As do Ladino moram nas brechas, em tiles.ts
-export const JURA = new Set(["sagrado", "pancada"]); // contam como golpe do Juramento; o Julgamento só completa o que falta
+export const JURA = new Set(["sagrado", "pancada"]); // contam dois golpes do Juramento; o Julgamento completa, se faltarem até dois
 export const NA_FURIA: Record<string, number> = { machadada: 0.3, ceifada: 0.3 }; // quanto sai mais forte com a Fúria cheia (na metade, metade)
 export const FOCO_REAGE = 1.25; // Foco Elemental: as reações
 export const BOLA_LARGA = 2; // Bola de Fogo em alvo marcado por outro elemento: raio da explosão
@@ -40,10 +40,19 @@ export const NOTA: Record<string, { ganha: string; pw?: number; eco?: number; cd
   "hino-muralha": { ganha: "enfraquece o inimigo", dull: 12 },
 };
 export const RUFO_ECO = 5; // segundos a mais no eco da canção que saiu
-export const JURAMENTO = { golpes: 5, power: 0.8, cura: 0.012 }; // cura: parte da vida máxima
+export const JURAMENTO = { golpes: 5, power: 0.65, cura: 0.012, volta: 0.5 }; // cura: parte da vida máxima; volta: quanto disso leva quem está colado no alvo
 export const SANGUE = { bate: 7, apanha: 6, vel: 0.25, espera: 4, esfria: 14 };
 export const MIRA = { crit: 25, dura: 30 }; // crit: dano crítico a mais, em pontos; dura: segundos parado até a mira afrouxar
-export const GRACA = { cura: 0.1, dano: 0.14 }; // por ponto
+// Luz Viva. cura: parte do dano que vira vida; longe: alcance; queima: força do fogo em volta de quem a cura alcançou, por habilidade
+export const LUZ_VIVA = { cura: 0.15, longe: 10, raio: 2, queima: { alento: 0.4, clamor: 0.6, "chuva-mansa": 0.6, "mao-estendida": 0.6 } as Record<string, number> };
+export type Postura = "ofensiva" | "defensiva" | "oportunista";
+// da: dano que causa; leva: dano que recebe; odio: quanto irrita; aberto: dano em quem está lento, preso ou atordoado, e `suga` a parte dele que volta em vida
+export const POSTURA: Record<Postura, { nome: string; cor: string; desc: string; da: number; leva: number; odio: number; aberto?: number; suga?: number; desenho: string }> = {
+  ofensiva: { nome: "Postura Ofensiva", cor: "#ff7a3a", da: 1.15, leva: 1.1, odio: 1, desc: "Você causa 15% a mais de dano, e recebe 10% a mais.", desenho: '<path fill="currentColor" d="M12 1.5l2.6 4v9.2h3.6v2.4h-4.7v3.2a1.6 1.6 0 1 1-3 0v-3.2H5.8v-2.4h3.6V5.5z"/>' },
+  defensiva: { nome: "Postura Defensiva", cor: "#7ab4ff", da: 0.9, leva: 0.85, odio: 1.6, desc: "Você recebe 15% menos dano e irrita mais os inimigos. Causa 10% menos.", desenho: '<path fill="currentColor" d="M12 1.8l8.4 2.9v6.6c0 5-3.3 8.7-8.4 10.9-5.1-2.2-8.4-5.9-8.4-10.9V4.7z"/>' },
+  oportunista: { nome: "Postura Oportunista", cor: "#ff5a6a", da: 0.9, leva: 1, odio: 1, aberto: 1.25, suga: 0.08, desc: "Em inimigo lento, preso ou atordoado, você causa 25% a mais, e 8% desse dano volta em vida. Nos outros, causa 10% menos.", desenho: '<path fill="currentColor" fill-rule="evenodd" d="M12 5C6.6 5 2.9 9 1.2 12c1.700 3 5.400 7 10.800 7s9.100-4 10.800-7C21.100 9 17.400 5 12 5zm0 2.600a4.400 4.400 0 1 1 0 8.800 4.400 4.400 0 0 1 0-8.800zm0-1.200l1.500 5.600-1.500 5.600-1.500-5.600z"/>' },
+};
+export const POSTURAS = Object.keys(POSTURA) as Postura[], TROCA_POSTURA = 3; // segundos entre uma troca e outra
 
 export const ELEMENTO: Record<string, Elemento> = {
   dardo: "fogo", bola: "fogo", meteoro: "fogo", cinzas: "fogo",

@@ -2,7 +2,7 @@ import type { TonicoId } from "../sim/data/cozinha";
 import { type Bolsinha, CONQUISTAS, NOME_B, abateu, cumpriu, pegou, semeia, tituloDe } from "../sim/conquistas";
 import { frase } from "@/sim/desmanche";
 import { poeAndar } from "./solo";
-import { REACAO, type Elemento, type Reacao } from "../sim/data/mecanicas";
+import { POSTURA, POSTURAS, type Postura, REACAO, type Elemento, type Reacao } from "../sim/data/mecanicas";
 import { noMapa } from "../sim/data/contornos";
 import { MEIO } from "../sim/data/faixas";
 import { Avisos } from "./avisos";
@@ -160,7 +160,7 @@ export interface Hud {
   grupo: { id: string; nome: string; x: number; z: number; mapa: string; aqui: boolean }[]; // os companheiros, estejam onde estiverem (aqui: no mesmo mapa ou andar que você)
   dots: { x: number; z: number; dia?: boolean; k: "mob" | "angry" | "npc" | "offer" | "ready" | "outro" | "grupo" | OficioId }[];
   target: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; boss: boolean; rare: boolean; how: string; brechas: number | null; elem: Elemento | null } | null;
-  mec: { cls: ClassId; n: number; bencao: number; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
+  mec: { cls: ClassId; n: number; postura?: Postura; cheia: boolean } | null; // a mecânica da classe, quando ela mora em quem luta
   toasts: { id: number; icon: string; sheet: "itens" | "golpes"; text: string; color: string; t: number }[];
   corpse: { id: number; name: string; n: number; gold: number; items: ItemInstance[] } | null;
   duelo: string | null; // com quem você está duelando
@@ -498,6 +498,7 @@ export class Game {
       if (n >= 0) this.hotkey(n, e.code);
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
       if (e.code === "KeyR") this.montaria();
+      if (e.code === "KeyX") this.postura();
       if (e.code === "KeyF") this.world.follow = !this.world.follow;
       if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
     });
@@ -772,6 +773,13 @@ export class Game {
   /** Botão de atacar do celular: bate no mais perto; com alvo, troca pro seguinte. */
   ataca() { this.world.nextTarget(); }
   // só marcar, ou voltar a atacar (o quadro do alvo e as opções têm o botão)
+  // Guerreiro: esta postura, ou a próxima
+  postura(p?: Postura) {
+    const W = this.world, m = W.mec;
+    if (this.ch.d.cls !== "guerreiro" || W.me.dead) return;
+    if (m.trocaT > 0 && p !== m.postura) return void this.say("Espere um instante pra trocar de postura.");
+    W.poePostura(p ?? POSTURAS[(POSTURAS.indexOf(m.postura) + 1) % POSTURAS.length]);
+  }
   alternaManso() { this.world.mudaManso(!this.world.manso); }
   // ---- o direcional do celular, e a habilidade mirada com o dedo: segurar e arrastar escolhe o lugar, soltar dispara
   private ana: [number, number] = [0, 0];
@@ -1391,8 +1399,9 @@ export class Game {
       else if (e.fase === "estoura") (this.shake = 0.9), sfx.mec("estoura");
     }
     else if (e.k === "mec") {
-      const p = e.mob ? new THREE.Vector3(e.mob.x, 0, e.mob.z) : me.clone().setY(0), q = e.id === "conducao" ? W.mobs.filter((m) => m !== e.mob && m.angry && m.sim.state !== "dead" && cheb(m.x, m.z, p.x, p.z) <= 3).sort((a, b) => cheb(a.x, a.z, p.x, p.z) - cheb(b.x, b.z, p.x, p.z)).slice(0, 3).map((m) => new THREE.Vector3(m.x, 0, m.z)) : [];
-      this.cena.mec(e.id, this.ch.d.cls, me.clone().setY(0), p, q);
+      const p = e.mob ? new THREE.Vector3(e.mob.x, 0, e.mob.z) : e.x !== undefined ? new THREE.Vector3(e.x, 0, e.z) : me.clone().setY(0), q = e.id === "conducao" ? W.mobs.filter((m) => m !== e.mob && m.angry && m.sim.state !== "dead" && cheb(m.x, m.z, p.x, p.z) <= 3).sort((a, b) => cheb(a.x, a.z, p.x, p.z) - cheb(b.x, b.z, p.x, p.z)).slice(0, 3).map((m) => new THREE.Vector3(m.x, 0, m.z)) : [];
+      this.cena.mec(e.id, this.ch.d.cls, me.clone().setY(0), p, q, POSTURA[W.mec.postura].cor);
+      if (e.id === "postura") this.say(POSTURA[W.mec.postura].nome, POSTURA[W.mec.postura].cor);
       if (e.id in REACAO) this.overlay.damage(this.head(p, 2), REACAO[e.id as Reacao].nome, "reage");
     }
     else if (e.k === "anjo") {
@@ -1651,12 +1660,12 @@ export class Game {
     this.refresh();
     this.applyLook();
   }
-  // o que a classe junta: Fúria, Ímpeto cheio, Juramento, Graça, Mira; e as brechas, que moram no alvo, contadas aqui também pra ninguém tirar o olho do personagem
+  // o que a classe junta: Fúria, Ímpeto cheio, Juramento, Mira; e as brechas, que moram no alvo, contadas aqui também pra ninguém tirar o olho do personagem
   private junto(): Junto | null {
     const c = this.ch.d.cls, W = this.world, q = W.mec.hud(), t = W.target && W.target.sim.state !== "dead" ? W.target : null;
     if (c === "barbaro") return { cls: c, k: W.mec.n / 100, cheia: W.mec.n >= 90 };
     if (c === "guerreiro") return W.mec.cheia ? { cls: "impeto", k: 1, cheia: true } : null; // a barra dele é a do lugar da mana: aqui só o aviso de cheia
-    if (c === "paladino" || c === "clerigo") return { cls: c, n: q?.n ?? 0, luz: q?.bencao, cheia: (q?.n ?? 0) >= (c === "paladino" ? 4 : 5) };
+    if (c === "paladino") return { cls: c, n: q?.n ?? 0, cheia: (q?.n ?? 0) >= 4 };
     if (c === "cacador") return { cls: c, n: q?.n ?? 0, cheia: (q?.n ?? 0) >= 5 };
     if (c === "ladino") { const n = t ? this.noAlvo(t) ?? 0 : 0; return { cls: c, n, cheia: n >= 5 }; }
     return null;

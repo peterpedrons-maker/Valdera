@@ -716,11 +716,20 @@ table.next { width: 100%; border-collapse: collapse; font-size: 14.5px; font-var
 .brechas i.on { background: linear-gradient(135deg, #ffe9e0, #ff5a4a); }
 .brechas.de-cacador i.on { background: linear-gradient(135deg, #f6ffe0, #9fd83a); }
 .brechas.de-paladino i.on { background: linear-gradient(135deg, #fff8dc, #f0b428); }
-.brechas.de-clerigo i.on { background: linear-gradient(135deg, #ffffff, #bcd8ff); }
-.brechas.de-clerigo i.luz { background: #1c1413; box-shadow: 0 0 0 1px #000, 0 0 0 2px #d8e8ff, 0 0 6px 2px #bcd8ff90; }
 .vitals .brechas { justify-self: start; margin: 5px 0 5px 25px; gap: 10px; pointer-events: auto; }
 .vitals .brechas i { width: 10px; height: 10px; }
 .vitals .tanque { pointer-events: auto; }
+.posturas { display: flex; align-items: center; gap: 6px; justify-self: start; margin: 3px 0 2px 24px; pointer-events: auto; }
+.posturas button { width: 27px; height: 27px; padding: 4px; color: #a8957c; background: linear-gradient(#2a1d16, #150e0a); border: 0; border-radius: 6px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #5c4326; cursor: pointer; }
+.posturas button:hover { color: #ffe9b8; }
+.posturas button.on { color: #fff; background: linear-gradient(color-mix(in srgb, var(--c) 78%, #000), color-mix(in srgb, var(--c) 34%, #000)); box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--c), 0 0 9px 1px var(--c); }
+.posturas svg { display: block; width: 100%; height: 100%; }
+.posturas span { margin-left: 3px; font: 700 13px/1 var(--sans); color: #ffe9b8; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+/* no toque: fora do quadro do personagem, com tamanho de dedo */
+:is(.land, .port) .posturas { position: fixed; z-index: 6; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); translate: -50% 0; margin: 0; gap: 9px; }
+.port .posturas { left: 16px; bottom: calc(158px + env(safe-area-inset-bottom)); translate: none; }
+:is(.land, .port) .posturas button { width: 40px; height: 40px; padding: 7px; border-radius: 9px; }
+:is(.land, .port) .posturas span { display: none; }
 .vitals .bar.imp { height: 24px; }
 .vitals .bar.furia { height: 24px; }
 .vitals :is(.furia, .imp) em { margin-right: 5px; font-style: normal; color: #ffe2b0; }
@@ -736,7 +745,6 @@ p.mecanica { grid-column: 1 / -1; }
 p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .brechas.cheia i { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ffd98a, 0 0 7px 3px var(--brilho, #ff5a4a90); }
 .brechas.de-paladino { --brilho: #ffc84a90; }
-.brechas.de-clerigo { --brilho: #a8ccff90; }
 .brechas.de-cacador { --brilho: #a8e04a90; }
 .mlabel { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); font-size: 14px; }
 .outro-tag { display: grid; justify-items: center; font-size: 15px; line-height: 1.12; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
@@ -773,8 +781,6 @@ p.mecanica b { margin-right: 0.6em; color: var(--gold); }
 .me-tag .brechas s.on { background: linear-gradient(135deg, #ffe9e0, #ff5a4a); }
 .me-tag .de-cacador s.on { background: linear-gradient(135deg, #f6ffe0, #9fd83a); }
 .me-tag .de-paladino s.on { background: linear-gradient(135deg, #fff8dc, #f0b428); }
-.me-tag .de-clerigo s.on { background: linear-gradient(135deg, #ffffff, #bcd8ff); }
-.me-tag .de-clerigo s.luz { box-shadow: 0 0 0 1px #000, 0 0 0 2px #d8e8ff, 0 0 6px 2px #bcd8ff90; }
 .me-tag .brechas.cheia s { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ffd98a, 0 0 8px 3px var(--brilho, #ff5a4a90); }
 .me-tag .m { background: #4a78f0; }
 .me-tag.imp .m, .painel-grupo .b.mp.imp u { background: #f0822a; }

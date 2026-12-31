@@ -169,9 +169,9 @@ export class GolpesHeroi {
     ecoa(p, this.mesa);
   }
   // a mecânica da classe agiu, ou acabou de encher
-  mec(id: Aviso | "cheia", cls: ClassId, me: V3, alvo: V3, vizinhos: V3[]) {
+  mec(id: Aviso | "cheia", cls: ClassId, me: V3, alvo: V3, vizinhos: V3[], cor?: string) {
     som(id === "cheia" ? `mec-cheia-${cls}` : `mec-${id}`);
-    id === "cheia" ? encheu(cls, me, this.mesa) : mecanica(id, me, alvo, vizinhos, this.mesa);
+    id === "cheia" ? encheu(cls, me, this.mesa) : mecanica(id, me, alvo, vizinhos, this.mesa, cor);
   }
   fervendo(me: V3, k: number, dt: number) {
     fervendo(me, k, dt, this.mesa);

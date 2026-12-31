@@ -48,8 +48,8 @@ function poeGuilda(el: HTMLElement, g: PlacaGuilda) {
   el.replaceChildren(im, t);
 }
 
-// o que a classe junta na luta, mostrado no próprio personagem: uma barra (`k`, de 0 a 1) ou pontos (`n`, até 5; `luz`: gastos que ainda valem)
-export type Junto = { cls: string; cheia: boolean } & ({ k: number } | { n: number; luz?: number });
+// o que a classe junta na luta, mostrado no próprio personagem: uma barra (`k`, de 0 a 1) ou pontos (`n`, até 5)
+export type Junto = { cls: string; cheia: boolean } & ({ k: number } | { n: number; });
 // o nome, e o título de conquista na mesma linha, em dourado
 const poeNome = (el: Element, nome: string, titulo: string | null) => {
   const gm = ehGM(nome); el.classList.toggle("gm", gm), (el.textContent = gm ? nome.slice(2) : nome);
@@ -226,12 +226,12 @@ export class Overlay {
     m.mp.style.width = `${mp * 100}%`;
     m.el.classList.toggle("imp", imp);
     // a mecânica da classe, logo abaixo da vida e da mana: barra (Fúria) ou cinco losangos (o que se junta pra gastar de uma vez)
-    const t = classe?.cls === "impeto" ? "" : classe && "k" in classe ? "barra" : classe ? "losangos" : "", chave = classe ? `${t}|${classe.cls}|${"n" in classe ? `${classe.n}/${classe.luz ?? 0}` : ""}|${classe.cheia}|${imp}` : `|${imp}`;
+    const t = classe?.cls === "impeto" ? "" : classe && "k" in classe ? "barra" : classe ? "losangos" : "", chave = classe ? `${t}|${classe.cls}|${"n" in classe ? `${classe.n}` : ""}|${classe.cheia}|${imp}` : `|${imp}`;
     if (classe && "k" in classe) m.cl.style.width = `${Math.min(1, classe.k) * 100}%`;
     if (this.junto === chave) return;
     this.junto = chave, m.el.classList.toggle("com-barra", t === "barra"), m.el.classList.toggle("cheio", !!classe?.cheia);
     m.pips.className = `brechas${t === "losangos" ? ` de-${classe!.cls}${classe!.cheia ? " cheia" : ""}` : " fora"}`;
-    if (classe && "n" in classe) [...m.pips.children].forEach((e, i) => (e.className = i < classe.n ? "on" : i < (classe.luz ?? 0) ? "luz" : ""));
+    if (classe && "n" in classe) [...m.pips.children].forEach((e, i) => (e.className = i < classe.n ? "on" : ""));
   }
 
   removeTag(id: string) {

@@ -1,14 +1,18 @@
 // A mecânica de cada classe em ação (dados e números em data/mecanicas.ts). O mundo avisa o que aconteceu: habilidade usada, golpe que
 // acertou, golpe que levou, tempo que passou. Ladino e Bardo têm as deles em tiles.ts (brechas e canções).
-import { FOCO_REAGE, GRACA, IMPETO, JURA, JURAMENTO, MARCA_DURA, MECANICAS, MIRA, REACAO, REACAO_ODIO, ABALA, REAGE_DE_NOVO, SANGUE, reacao, type Elemento } from "./data/mecanicas";
-import type { Skill } from "./data/skills";
+import { FOCO_REAGE, IMPETO, JURA, JURAMENTO, LUZ_VIVA, MARCA_DURA, MECANICAS, MIRA, REACAO, REACAO_ODIO, ABALA, REAGE_DE_NOVO, POSTURA, SANGUE, TROCA_POSTURA, reacao, type Elemento, type Postura } from "./data/mecanicas";
 import { cheb, type Act, type Mob, type TileWorld } from "./tiles";
 
 export class Mec {
   n = 0; // quanto juntou. O Ímpeto do Guerreiro mora no lugar da mana (`d.mp`): é com ele que se paga habilidade
-  bencao = 0; // Clérigo: velas que a cura apagou, esperando o próximo golpe
+  postura: Postura = "ofensiva"; // Guerreiro
+  trocaT = 0; // até poder trocar de postura outra vez
+  private luz = 0; // Clérigo: dano que ainda vai virar vida
+  private luzT = 0;
   private parado = 0; // segundos sem bater nem apanhar
   constructor(private W: TileWorld) {}
+  // a postura em que saiu do jogo
+  lembra() { const p = this.W.ch.d.postura; if (p && POSTURA[p]) this.postura = p; }
   private get cls() {
     return this.W.ch.d.cls;
   }
@@ -18,46 +22,45 @@ export class Mec {
     return this.cls !== "barbaro" && this.cls !== "mago" && m > 0 && this.n >= m;
   }
   hud() {
-    return this.cls === "ladino" || this.cls === "bardo" || this.cls === "mago" ? null : { cls: this.cls, n: this.cls === "guerreiro" ? this.W.ch.d.mp : this.n, bencao: this.bencao, cheia: this.cheia || (this.cls === "barbaro" && this.n >= 90) };
+    return this.cls === "ladino" || this.cls === "bardo" || this.cls === "mago" || this.cls === "clerigo" ? null : { cls: this.cls, n: this.cls === "guerreiro" ? this.W.ch.d.mp : this.n, postura: this.cls === "guerreiro" ? this.postura : undefined, cheia: this.cheia || (this.cls === "barbaro" && this.n >= 90) };
   }
   zera() {
-    (this.n = this.bencao = 0), (this.parado = 0);
+    (this.n = this.luz = 0), (this.parado = 0);
     if (this.cls === "guerreiro") this.W.ch.d.mp = 0;
   }
   // o mais rápido que o sangue deixa atacar
   get pressa() {
     return this.cls === "barbaro" ? (SANGUE.vel * this.n) / 100 : 0;
   }
-  // o que juntou vale pra esta habilidade?
-  vale(s: Skill): boolean {
-    if (this.cls === "clerigo") return s.power ? this.bencao > 0 : this.cura(s) && this.n > 0;
-    return this.cheia && this.cls === "guerreiro" && !!s.power;
+  // ---- Guerreiro: as posturas
+  troca(p: Postura): boolean {
+    if (this.cls !== "guerreiro" || !POSTURA[p] || p === this.postura || this.trocaT > 0) return false;
+    (this.postura = this.W.ch.d.postura = p), (this.trocaT = TROCA_POSTURA);
+    this.W.events.push({ k: "mec", id: "postura" });
+    return true;
   }
-  private cura(s: Skill) {
-    return s.kind === "heal" || s.id === "poco" || s.id === "chuva-mansa" || s.id === "mao-estendida";
+  private get jeito() { return this.cls === "guerreiro" ? POSTURA[this.postura] : null; }
+  // o dano que causa: `aberto` = lento, preso ou atordoado
+  causa(aberto: boolean) { const p = this.jeito; return p ? (aberto && p.aberto) || p.da : 1; }
+  suga(aberto: boolean) { return (aberto && this.jeito?.suga) || 0; }
+  get leva() { return this.jeito?.leva ?? 1; }
+  get odio() { return this.jeito?.odio ?? 1; }
+  // ---- Clérigo: a cura queima quem está em volta de quem foi curado. Só quem já está na briga: curar não chama ninguém
+  queima(id: string, x: number, z: number) {
+    const W = this.W, power = this.cls === "clerigo" && LUZ_VIVA.queima[id];
+    if (!power) return;
+    W.events.push({ k: "mec", id: "graca", x, z });
+    const l = W.alvos.filter((m) => m.sim.state !== "dead" && !m.under && (m.angry || m.gente) && cheb(m.x, m.z, x, z) <= LUZ_VIVA.raio);
+    l.forEach((m, i) => { W.pendingHit.push({ mob: m, t: 0.24, power, skill: true, area: true, odio: 0.5 }); if (!i) W.events.push({ k: "mec", id: "bencao", mob: m }); });
   }
-  // quanto o golpe ou a cura sai mais forte
-  forca() {
-    return this.cls === "guerreiro" ? IMPETO.forte : this.cls === "clerigo" ? 1 + this.bencao * GRACA.dano : 1;
-  }
-  forcaCura(s: Skill) {
-    return this.cls === "clerigo" && this.cura(s) ? 1 + this.n * GRACA.cura : 1;
-  }
-  // a habilidade saiu: gasta o que juntou
-  gasta(s: Skill, pw: number, alvo: Mob | null, pegos: Set<Mob>) {
-    const W = this.W;
-    if (this.cls === "clerigo") {
-      if (s.power) this.bencao = 0;
-      else (this.bencao = this.n), (this.n = 0);
-      return void W.events.push({ k: "mec", id: s.power ? "bencao" : "graca", mob: s.power ? alvo ?? undefined : undefined });
-    }
-    this.n = 0;
-    { // Guerreiro: o preço já saiu da barra, e só ele: quem encheu não volta pro zero
-      // a onda leva quem está em volta e não foi pego pelo golpe
-      const R = (s.range && s.kind === "ring" ? s.range : 1) + 1;
-      for (const m of W.alvos) if (!pegos.has(m) && m.sim.state !== "dead" && m.angry && cheb(m.x, m.z, W.me.x, W.me.z) <= R) W.pendingHit.push({ mob: m, t: 0.34, power: (pw / IMPETO.forte) * IMPETO.onda, skill: true });
-      W.events.push({ k: "mec", id: "impeto" });
-    }
+  // e o dano dela cura quem está pior, uma vez por segundo
+  private cuida(dt: number) {
+    if ((this.luzT -= dt) > 0 || this.luz < 1) return;
+    this.luzT = 1;
+    const W = this.W, n = this.luz, eu = W.ch.d.hp / W.ch.stats.hpMax, amigo = W.doGrupo(LUZ_VIVA.longe).filter((a) => !a.vida().caido).sort((a, b) => a.vida().hp / a.vida().max - b.vida().hp / b.vida().max)[0];
+    this.luz = 0;
+    if (amigo && amigo.vida().hp / amigo.vida().max < eu) W.odeiaCura("", amigo.cura(n / amigo.vida().max));
+    else if (eu < 1) W.heal(n / W.ch.stats.hpMax, true);
   }
   // Caçadora: com a mira firme, o próximo tiro que chega em alguém, automático ou habilidade, é crítico certo, e em todos que ele pegar.
   // Gasta na chegada e não na saída: flecha que voou em bicho já caído não leva a mira embora.
@@ -76,7 +79,7 @@ export class Mec {
     if (id === "investida" && !fuga) (this.parado = 0), this.junta(IMPETO.chega);
   }
   // acertou: `novo` = primeira vez que este golpe ou habilidade acerta alguém
-  acertou(m: Mob, o: { auto?: boolean; act?: Act; elem?: Elemento }, novo: boolean) {
+  acertou(m: Mob, o: { auto?: boolean; act?: Act; elem?: Elemento }, novo: boolean, dano = 0) {
     const W = this.W;
     if (o.elem) this.marca(m, o.elem);
     else if (o.auto && this.cls === "mago" && !((m.elemT ?? 0) > 0 && m.elem)) (m.elem = "arcano"), (m.elemT = MARCA_DURA); // o cajado deixa a marca dele, e nunca apaga outra
@@ -85,19 +88,16 @@ export class Mec {
     const id = o.act.id ?? "";
     if (this.cls === "guerreiro") this.junta(o.auto ? IMPETO.auto : novo ? IMPETO.skill : id === "triplo" ? IMPETO.corte : IMPETO.outro);
     else if (this.cls === "barbaro") this.junta(SANGUE.bate * (id === "pisao" ? 2 : 1));
-    else if (this.cls === "clerigo") novo && this.junta(id === "centelha" ? 2 : 1);
+    else if (this.cls === "clerigo") this.luz += dano * LUZ_VIVA.cura;
     else if (this.cls === "cacador") {
       if ((novo || id === "trio") && o.act.crit === undefined) this.junta(m.rootT > 0 ? 2 : 1); // o tiro da mira não conta pro próximo; bicho preso é alvo fácil
-    } else if (this.cls === "paladino" && (o.auto || (novo && (JURA.has(id) || (id === "julgamento" && this.n === JURAMENTO.golpes - 1)))) && ++this.n >= JURAMENTO.golpes) {
+    } else if (this.cls === "paladino" && novo && (this.n += JURA.has(id) || (id === "julgamento" && this.n >= JURAMENTO.golpes - 2) ? 2 : 1) >= JURAMENTO.golpes) {
       this.n = 0;
       W.pendingHit.push({ mob: m, t: 0.05, power: JURAMENTO.power, sure: true });
+      for (const q of W.alvos) if (q !== m && (q.angry || q.gente) && q.sim.state !== "dead" && !q.under && cheb(q.x, q.z, m.x, m.z) <= 1) W.pendingHit.push({ mob: q, t: 0.1, power: JURAMENTO.power * JURAMENTO.volta, sure: true });
       W.heal(JURAMENTO.cura, true);
       W.events.push({ k: "mec", id: "juramento", mob: m });
     }
-  }
-  // Poço de Luz: cada segundo com inimigo em cima
-  reza() {
-    if (this.cls === "clerigo") (this.parado = 0), this.junta(1);
   }
   apanhou() {
     if (this.cls === "barbaro") (this.parado = 0), this.junta(SANGUE.apanha);
@@ -118,8 +118,10 @@ export class Mec {
   }
   update(dt: number) {
     this.parado += dt;
+    if (this.trocaT > 0) this.trocaT = Math.max(0, this.trocaT - dt);
+    if (this.cls === "clerigo") return this.cuida(dt);
     if (this.cls === "guerreiro") { const d = this.W.ch.d; if (d.mp > 0 && this.W.combatT <= 0 && this.parado > 4) d.mp = Math.max(0, d.mp - IMPETO.some * dt); return; }
-    if (!this.n && !this.bencao) return;
+    if (!this.n) return;
     if (this.cls === "barbaro") this.parado > SANGUE.espera && (this.n = Math.max(0, this.n - SANGUE.esfria * dt));
     else if (this.W.combatT <= 0 && this.parado > (this.cls === "cacador" ? MIRA.dura : 12)) this.zera();
   }

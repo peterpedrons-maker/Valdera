@@ -1,3 +1,4 @@
+import type { Postura } from "./data/mecanicas";
 import type { Lado } from "./faccoes";
 import { juntaMissoes, type Feitas } from "./data/people";
 import type { Vault } from "./vault";
@@ -38,6 +39,7 @@ export interface CharacterData {
   onde?: [x: number, z: number, andar: number]; // online: onde estava ao sair. Entra de novo no mesmo lugar
   lar?: string; // Pedra de Retorno marcada (data/pedras.ts); sem isto, Tresvias
   retornou?: number; // quando usou o Retorno pela última vez: sair e entrar não zera a espera
+  postura?: Postura; // Guerreiro: como estava lutando (data/mecanicas.ts)
   viu?: string[]; // mapas que já visitou (a carroça só leva pra onde se conhece)
   ap?: Aparencia; // corpo, rosto e cabelo escolhidos; sem isto, a cara de sempre da classe
   cont?: Record<string, number>; // conquistas: quanto já andou em cada uma (sim/conquistas.ts)

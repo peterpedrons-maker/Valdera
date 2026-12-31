@@ -222,6 +222,7 @@ const RECEITAS: Record<string, string> = {
   "mec-impeto": "chao@.24^.85 fogo-sopra@.26*.7 tronco@.27*.5",
   "mec-juramento": "sagrado*.8 pega-ferro@.02*.4",
   "mec-mira": "flecha-passa@.2*.8 flechada@.24*.4^.85",
+  "mec-postura": "lamina@.02*.45^.8 pano*.6 chao@.1*.3",
   "mec-graca": "sagrado*.8^.9 harpa@.06*.6 coro@.1*.4",
   "mec-bencao": "fogo-sopra@.05*.4 sagrado@.2*.7^1.06",
   "mec-vapor": "vapor*.9 fogo-arde@.02*.5^1.4",
