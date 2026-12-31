@@ -25,7 +25,7 @@ import { type Fx, type Move, type Pool, type Special, type Status } from "./data
 import { ESPERA_SELA, GOLPES_CAIR, JANELA_CAIR, TEMPO_MONTAR, montariaDe, type Montaria } from "./data/montarias";
 import { CLASSES } from "./data/classes";
 import { SORTE_GRUPO } from "./social/regras";
-import { DE_GRUPO, LIMPA, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
+import { DE_GRUPO, FIRME, LIMPA, forteEm, LARGO_MAX, largo, reparte, ECO, TREINO_HAB, SKILL, classSkills, skillDot, saltos, skillCd, skillConj, skillMp, skillPower, skillVal, trainCap, type Skill, type SkillKind } from "./data/skills";
 import { DA_CLASSE, atrasadas, rollDrops, type Drop } from "./loot";
 import { spawnMonster, type MState, type MonsterSim, type Vec3 } from "./monsterAI";
 import { MONSTERS, monsterStats } from "./data/monsters";
@@ -2155,7 +2155,7 @@ export class TileWorld {
     if (eles && !emDuelo(this, eles)) this.briga(eles);
     const cru = power; // antes das contas: é o que ecoa
     if (o.n && !eles && !m.sim.tpl.boss) power *= reparte(this.ch.d.cls, o.n);
-    if (o.area && !eles && !m.sim.tpl.boss) power *= LIMPA[this.ch.d.cls] ?? 1;
+    if (!eles && !m.sim.tpl.boss && !m.sim.tpl.feroz) power *= forteEm(o.area ? LIMPA : FIRME, this.ch.d.cls, this.ch.d.level);
     const s = this.ch.stats, st = m.sim.stats, boss = m.sim.tpl.boss;
     // luz: arma acesa no golpe automático e a passiva contra mortos-vivos
     const undead = !!m.sim.tpl.undead && this.ch.passive("purificar");

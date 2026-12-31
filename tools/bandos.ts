@@ -95,7 +95,7 @@ else if (!process.env.JUNTA) {
   let ruim = 0; const ok = (nome: string, v: boolean, q: string) => { console.log(`${v ? "ok" : "FALHOU"}: ${nome} (${q})`); if (!v) ruim++; };
   for (const lv of [8, 20]) for (const n of [5, 10]) {
     const l = CLS.map((c) => [c, caca(c, lv, n).porMin] as const), o = l.filter(([c]) => c !== "mago").map(([, v]) => v).sort((a, b) => a - b), m = l.find(([c]) => c === "mago")![1], meio = o[Math.floor(o.length / 2)];
-    ok(`nível ${lv}, ${n} inimigos: o Mago fica na frente por pouco`, m <= meio * 1.45 && m >= meio * 0.9, `Mago ${m.toFixed(1)} por minuto, os outros ${meio.toFixed(1)}`);
+    ok(`nível ${lv}, ${n} inimigos: o Mago e as outras limpam parecido`, m <= meio * 1.4 && m >= meio * 0.8, `Mago ${m.toFixed(1)} por minuto, os outros ${meio.toFixed(1)}`);
   }
   // 31/12: "não tem problema ter os mobs seguindo, deixa eles apenas mais agressivos"
   const z = [...ESTRADA_ZONES, ...BREU_ZONES].filter((q) => q.spot && q.groups > 1), leva = z.map((q) => junta(q, 14)), media = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
