@@ -1,3 +1,16 @@
+# Habilidades novas dos caminhos: proposta 3, de AÇÃO (31/12/2026, esperando o ok do tom)
+
+A proposta 2 (abaixo) foi achada fraca: "Quero algo mais ação e legal, estilo Albion mesmo". O que muda é COMO SE JOGA:
+mira no chão e dá pra errar ou desviar · você se move junto (avanço, salto, volta) · aperta de novo pra uma segunda parte · segura pra carregar · acertou ou matou, a recarga volta · uma GRANDE por caminho, de recarga longa, que vira a luta.
+Amostra de duas classes; aprovado o tom, as outras seis seguem o mesmo molde, aproveitando as cenas da proposta 2.
+
+- **Ladino, Veneno**: Bomba de Veneno (de novo: detona no ar, maior) · Rastro Tóxico (3 s correndo, rastro envenena quem persegue) · Gancho Envenenado (linha; acertou, de novo: puxa ou chuta) · Detonar (todo envenenado estoura, por dose; se matar, recarrega) · GRANDE Praga Verde (salto e três frascos; quem cai espalha)
+- **Ladino, Emboscada**: Corte Fantasma (avanço que corta; de novo: volta cortando) · Bomba de Fumaça (invisível dentro; sair batendo é crítico e atordoa) · Adaga Marcada (linha; acertou, de novo: surge nas costas) · Contragolpe (1 s; apanhou nele, esquiva e surge atrás com 5 brechas) · GRANDE Execução (salta em quem está com pouca vida; matou, usa de novo, até 5)
+- **Mago, Elementos**: Tornado de Fogo (anda pra onde mira, carrega; de novo: explode) · Lança de Gelo (segura pra carregar; cheia, atravessa e congela) · Salto do Raio (vira raio e atravessa; duas cargas) · Muralha de Fogo (desenha a linha; magia sua que passa por ela sai mais forte) · GRANDE Fúria dos Céus (4 s no ar mirando meteoros e raios)
+- **Mago, Arcano**: Esfera do Vazio (de novo: para onde quiser e suga) · Troca (troca de lugar com quem acertar) · Raio Contínuo (varre a tela, cresce com o tempo) · Escudo Refletor (1,5 s devolvendo projétil) · GRANDE Prisão do Tempo (cúpula para tudo, até flecha; depois o dano cai junto)
+
+---
+
 # Habilidades novas dos caminhos (proposta 2, 31/12/2026)
 
 Pedido: "bastante skill" pra cada caminho, e com personalidade ("Ladino ter bomba de veneno, mago com tornado de fogo"). Cada uma nasce de uma CENA que se
