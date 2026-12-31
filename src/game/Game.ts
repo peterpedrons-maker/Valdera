@@ -1544,7 +1544,7 @@ export class Game {
       sfx.slam();
     }
     else if (e.k === "shot") this.shots.shot(e);
-    else if (e.k === "burst") this.cena.estoura(e.id, new THREE.Vector3(e.x, 0, e.z));
+    else if (e.k === "burst") this.cena.estoura(e.id, new THREE.Vector3(e.x, 0, e.z), e.r);
     else if (e.k === "trap") {
       this.cena.estoura("espinhos", new THREE.Vector3(e.x, 0, e.z));
       sfx.slam();

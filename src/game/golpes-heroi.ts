@@ -803,7 +803,7 @@ export class GolpesHeroi {
   }
 
   // explosão que cai num quadrado
-  estoura(id: string, p: V3) {
+  estoura(id: string, p: V3, raio = 1) {
     const { fx, V, G } = this, c = SKILL[id].color;
     this.atual = id;
     som(id + "!");
@@ -815,11 +815,12 @@ export class GolpesHeroi {
       for (let i = 0; i < 20; i++) { const a = (i / 20) * 2 * PI; V.puff({ pos: v(p.x + cos(a) * 0.5, 0.35, p.z + sin(a) * 0.5), vel: v(cos(a) * 3.2, 0.5, sin(a) * 3.2), color: "#6a625c", color2: "#a89c90", life: 0.7, size: 6, drag: 2.6 }); }
       fx.lascas(alto(p, 0.5), ["#c8d0dc", "#8a94a6", "#d8b080"], 20, 4.6, { size: 3 });
     } else if (id === "bola") {
-      // o fogo não quebra nada: abre, enrola e lambe em volta
-      this.acerta(p, c, 0.7), V.light(alto(p, 1), "#ff8a2a", 6, 0.6, 9), V.ring(p, 2.2, 0.45, "#ffb04a", 0.3), this.treme(0.4);
-      V.fogo(p, 1.75, 0.6, 1.1);
-      for (let i = 0; i < 3; i++) fx.em(i * 0.07, () => fx.lua(p, i * 2.1, i % 2 ? "#ffd070" : "#ff7a1a", { r: 1.1 + i * 0.3, de: -150, ate: 130, y: 0.35 + i * 0.3, larg: 0.5, dur: 0.42 }));
-      for (let i = 0; i < 46; i++) fx.em((i / 46) * 0.3, () => { const a = i * 0.55, r = 0.3 + (i / 46) * 1.1; V.spark({ pos: v(p.x + cos(a) * r, 0.15, p.z + sin(a) * r), vel: v(-sin(a) * 3, 2.2 + rnd() * 2, cos(a) * 3), color: "#fff2b0", color2: i % 3 ? "#ff6a1a" : "#ffb03a", life: 0.6, size: 7, drag: 1.4 }); });
+      // o fogo não quebra nada: abre, enrola e lambe em volta. Em alvo marcado por outro elemento, abre o dobro
+      const g = raio > 1 ? 1.7 : 1;
+      this.acerta(p, c, 0.7), V.light(alto(p, 1), "#ff8a2a", 6, 0.6, 9), V.ring(p, 2.2 * g, 0.45, "#ffb04a", 0.3), this.treme(0.4);
+      V.fogo(p, 1.75 * g, 0.6, 1.1);
+      for (let i = 0; i < 3; i++) fx.em(i * 0.07, () => fx.lua(p, i * 2.1, i % 2 ? "#ffd070" : "#ff7a1a", { r: (1.1 + i * 0.3) * g, de: -150, ate: 130, y: 0.35 + i * 0.3, larg: 0.5, dur: 0.42 }));
+      for (let i = 0; i < 46 * g; i++) fx.em((i / 46) * 0.3, () => { const a = i * 0.55, r = 0.3 + (i / 46) * 1.1; V.spark({ pos: v(p.x + cos(a) * r, 0.15, p.z + sin(a) * r), vel: v(-sin(a) * 3, 2.2 + rnd() * 2, cos(a) * 3), color: "#fff2b0", color2: i % 3 ? "#ff6a1a" : "#ffb03a", life: 0.6, size: 7, drag: 1.4 }); });
     } else if (id === "meteoro") {
       // cratera: a pedra enterrada no meio, rocha derretida em volta, labareda e chuva de brasa
       G.rompe(disco(p.x, p.z, 2.7), { jeito: "brasa", alto: 1.25, luz: "#ff6a1a", vel: 14, dur: 1.9, pedras: 22 }), G.poeira(p, 2.4, "#8a7868", "#4a3e38"), this.acerta(p, c, 0.6), G.put("brasa", "sobe", p, c, 0, { s: 2.9, dur: 1.7 });

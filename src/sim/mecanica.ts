@@ -1,6 +1,6 @@
 // A mecânica de cada classe em ação (dados e números em data/mecanicas.ts). O mundo avisa o que aconteceu: habilidade usada, golpe que
 // acertou, golpe que levou, tempo que passou. Ladino e Bardo têm as deles em tiles.ts (brechas e canções).
-import { GRACA, IMPETO, JURAMENTO, MARCA_DURA, MECANICAS, MIRA, REACAO, REACAO_ODIO, ABALA, REAGE_DE_NOVO, SANGUE, reacao, type Elemento } from "./data/mecanicas";
+import { FOCO_REAGE, GRACA, IMPETO, JURA, JURAMENTO, MARCA_DURA, MECANICAS, MIRA, REACAO, REACAO_ODIO, ABALA, REAGE_DE_NOVO, SANGUE, reacao, type Elemento } from "./data/mecanicas";
 import type { Skill } from "./data/skills";
 import { cheb, type Act, type Mob, type TileWorld } from "./tiles";
 
@@ -76,23 +76,28 @@ export class Mec {
     if (id === "investida" && !fuga) (this.parado = 0), this.junta(IMPETO.chega);
   }
   // acertou: `novo` = primeira vez que este golpe ou habilidade acerta alguém
-  acertou(m: Mob, o: { auto?: boolean; act?: object; elem?: Elemento }, novo: boolean) {
+  acertou(m: Mob, o: { auto?: boolean; act?: Act; elem?: Elemento }, novo: boolean) {
     const W = this.W;
     if (o.elem) this.marca(m, o.elem);
     else if (o.auto && this.cls === "mago" && !((m.elemT ?? 0) > 0 && m.elem)) (m.elem = "arcano"), (m.elemT = MARCA_DURA); // o cajado deixa a marca dele, e nunca apaga outra
     if (!o.act) return;
     this.parado = 0;
-    if (this.cls === "guerreiro") this.junta(o.auto ? IMPETO.auto : novo ? IMPETO.skill : IMPETO.outro);
-    else if (this.cls === "barbaro") this.junta(SANGUE.bate);
-    else if (this.cls === "clerigo") novo && this.junta(1);
+    const id = o.act.id ?? "";
+    if (this.cls === "guerreiro") this.junta(o.auto ? IMPETO.auto : novo ? IMPETO.skill : id === "triplo" ? IMPETO.corte : IMPETO.outro);
+    else if (this.cls === "barbaro") this.junta(SANGUE.bate * (id === "pisao" ? 2 : 1));
+    else if (this.cls === "clerigo") novo && this.junta(id === "centelha" ? 2 : 1);
     else if (this.cls === "cacador") {
-      if (novo && (o.act as Act).crit === undefined) this.junta(1); // o tiro da mira não conta pro próximo
-    } else if (this.cls === "paladino" && o.auto && ++this.n >= JURAMENTO.golpes) {
+      if ((novo || id === "trio") && o.act.crit === undefined) this.junta(m.rootT > 0 ? 2 : 1); // o tiro da mira não conta pro próximo; bicho preso é alvo fácil
+    } else if (this.cls === "paladino" && (o.auto || (novo && (JURA.has(id) || (id === "julgamento" && this.n === JURAMENTO.golpes - 1)))) && ++this.n >= JURAMENTO.golpes) {
       this.n = 0;
       W.pendingHit.push({ mob: m, t: 0.05, power: JURAMENTO.power, sure: true });
       W.heal(JURAMENTO.cura, true);
       W.events.push({ k: "mec", id: "juramento", mob: m });
     }
+  }
+  // Poço de Luz: cada segundo com inimigo em cima
+  reza() {
+    if (this.cls === "clerigo") (this.parado = 0), this.junta(1);
   }
   apanhou() {
     if (this.cls === "barbaro") (this.parado = 0), this.junta(SANGUE.apanha);
@@ -103,7 +108,7 @@ export class Mec {
     (m.elem = e), (m.elemT = MARCA_DURA);
     if (!r || (m.reageT ?? 0) > 0) return;
     m.reageT = REAGE_DE_NOVO;
-    const p = REACAO[r].power, V = 0.35, perto = (R: number) => W.alvos.filter((q) => q !== m && q.angry && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= R);
+    const p = REACAO[r].power * (W.buff("foco") ? FOCO_REAGE : 1), V = 0.35, perto = (R: number) => W.alvos.filter((q) => q !== m && q.angry && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= R);
     const bate = (q: Mob, k: number, t: number, x: object = {}) => W.pendingHit.push({ mob: q, t, power: p * k, skill: true, sure: true, odio: REACAO_ODIO, dull: [4, ABALA], ...x });
     if (r === "vapor") for (const q of [m, ...perto(1)]) bate(q, q === m ? 1 : V, 0.1, { dull: [4, ABALA * 2] });
     else if (r === "conducao") [m, ...perto(3).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z)).slice(0, 3)].forEach((q, i) => bate(q, i ? V : 1, 0.08 + i * 0.1, { stun: 0.7 }));

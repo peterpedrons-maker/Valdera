@@ -43,7 +43,7 @@ export class PalcoOutro {
         this.hero.swing(e.id);
         encena({ cena: this.cena, shots: this.shots, voa: this.voa, hero: this.hero, vfx: this.vfx }, e.id, e.tiles.map(([x, z]) => new Vector3(x, 0, z)), this.pos, { x: this.pos.x, z: this.pos.z, facing: this.me.facing }, e.at ?? null, mob, SKILL[e.id].dur);
       } else if (e.k === "shot") this.shots.shot(e);
-      else if (e.k === "burst") this.cena.estoura(e.id, new Vector3(e.x, 0, e.z));
+      else if (e.k === "burst") this.cena.estoura(e.id, new Vector3(e.x, 0, e.z), e.r);
       else if (e.k === "pulso") this.cena.pulso(e.id, this.pos, new Vector3(e.x, 0, e.z), e.mob ? (e.mob.pos as THREE.Vector3) : null, this.me.facing);
       else if (e.k === "anjo") this.cena.anjo(this.pos);
       else if (e.k === "apoio" && e.em) { const p = this.amigo(e.em); if (p) this.cena.apoio(e.id, p, false); }

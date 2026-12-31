@@ -24,9 +24,22 @@ export const MECANICAS: Record<ClassId, Mecanica> = {
 
 // `skill`: o primeiro inimigo que a habilidade acerta; `outro`: cada acerto a mais dela, senão bando devolveria mais do que o golpe gasta. `custo` por habilidade: ataque gasta, e o que defende, provoca, salva ou dura minutos é de graça (dá pra usar com a barra vazia)
 export const IMPETO = {
-  auto: 12, skill: 9, outro: 1, chega: 15, forte: 1.4, onda: 0.25, raio: 2, some: 5,
+  auto: 12, skill: 9, outro: 1, corte: 4, chega: 15, forte: 1.4, onda: 0.25, raio: 2, some: 5,
   custo: { brutal: 20, giro: 25, rasteira: 10, quebra: 20, "golpe-misericordia": 35, triplo: 25, linha: 25, sangria: 20, redemoinho: 35, sede: 20, ombro: 15, abalo: 25, contra: 15, chamado: 10, investida: 0, grito: 0, "linha-frente": 0, "meia-lua": 20, "abrir-guarda": 10, provocar: 0, folego: 0, fio: 0, pele: 0, muralha: 0 } as Record<string, number>,
 };
+// SKILLS QUE USAM A MECÂNICA da classe (REGRAS.md, "Habilidades com a cara da classe"). As do Ladino moram nas brechas, em tiles.ts
+export const JURA = new Set(["sagrado", "pancada"]); // contam como golpe do Juramento; o Julgamento só completa o que falta
+export const NA_FURIA: Record<string, number> = { machadada: 0.3, ceifada: 0.3 }; // quanto sai mais forte com a Fúria cheia (na metade, metade)
+export const FOCO_REAGE = 1.25; // Foco Elemental: as reações
+export const BOLA_LARGA = 2; // Bola de Fogo em alvo marcado por outro elemento: raio da explosão
+export const NOTA: Record<string, { ganha: string; pw?: number; eco?: number; cd?: number; dull?: number; sangra?: number }> = { // Nota Cortante, conforme a canção no ar
+  marcha: { ganha: "25% mais forte", pw: 1.25 },
+  "hino-lamina": { ganha: "abre um corte que sangra", sangra: 0.6 },
+  "cantiga-eco": { ganha: "acerta de novo", eco: 0.35 },
+  "hino-tempestade": { ganha: "volta em metade do tempo", cd: 0.5 },
+  "hino-muralha": { ganha: "enfraquece o inimigo", dull: 12 },
+};
+export const RUFO_ECO = 5; // segundos a mais no eco da canção que saiu
 export const JURAMENTO = { golpes: 5, power: 0.8, cura: 0.012 }; // cura: parte da vida máxima
 export const SANGUE = { bate: 7, apanha: 6, vel: 0.25, espera: 4, esfria: 14 };
 export const MIRA = { crit: 25, dura: 30 }; // crit: dano crítico a mais, em pontos; dura: segundos parado até a mira afrouxar
