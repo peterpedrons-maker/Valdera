@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2a1a14" />
+    <title>Seu convite pra Aurem</title>
+    <meta name="description" content="RPG de mundo aberto com masmorras em grupo, facções e ofícios. Joga no navegador, no computador ou no celular, sem instalar nada." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aurem: O Mundo Partido" />
+    <meta property="og:title" content="Seu convite pra Aurem" />
+    <meta property="og:description" content="RPG de mundo aberto com masmorras em grupo, facções e ofícios. Joga no navegador, no computador ou no celular, sem instalar nada." />
+    <meta property="og:url" content="https://jogaraurem.github.io/convite/" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:image" content="https://jogaraurem.github.io/convite/cartao.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Um arco de pedra partido, com um castelo aceso ao fundo, e o nome Aurem em ouro" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../icone-32.png" />
+    <style>
+      @font-face { font-family: Alegreya; font-weight: 700; font-display: swap; src: url(serifa.woff2) format("woff2"); }
+      @font-face { font-family: "Alegreya Sans"; font-weight: 500; font-display: swap; src: url(sans.woff2) format("woff2"); }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { height: 100%; }
+      body { display: grid; align-items: center; min-height: 100dvh; padding: max(24px, env(safe-area-inset-top)) clamp(20px, 7vw, 110px) max(24px, env(safe-area-inset-bottom)); font: 500 19px/1.45 "Alegreya Sans", "Trebuchet MS", sans-serif; color: #f4e8cd; background: #2a1a14 url(fundo.webp) 62% 50% / cover fixed; }
+      body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(90deg, #160c08e8, #160c0890 38%, #160c0800 66%); }
+      main { position: relative; width: min(430px, 100%); }
+      img { display: block; width: 100%; height: auto; margin-bottom: 20px; }
+      h1 { font: 700 34px/1.1 Alegreya, Georgia, serif; color: #ffe2a0; text-wrap: balance; text-shadow: 0 2px 6px #000; }
+      p { margin-top: 10px; text-shadow: 0 1px 4px #000; }
+      a { display: block; margin-top: 24px; padding: 17px 24px 15px; font: 700 23px/1 Alegreya, Georgia, serif; text-align: center; text-decoration: none; color: #fff3d0; background: linear-gradient(#a83224, #6d1a12); border-radius: 4px; box-shadow: 0 0 0 1px #1a0c05, 0 0 0 3px #e0b04a, 0 0 0 4px #1a0c05, 0 8px 22px #0009; }
+      a:hover { background: linear-gradient(#c23c2b, #7f2016); } a:active { transform: translateY(1px); } a:focus-visible { outline: 3px solid #ffe9b0; outline-offset: 7px; }
+      .cod { margin-top: 20px; font-size: 17px; color: #dcc9a0; } .cod b { font: 700 20px/1 Alegreya, Georgia, serif; letter-spacing: 0.06em; color: #ffe2a0; user-select: all; }
+      @media (orientation: portrait) { body { align-items: end; background-position: 58% 0; background-attachment: scroll; } body::before { background: linear-gradient(#160c0830, #160c0800 24%, #160c08d8 58%, #160c08f5); } main { margin: 0 auto; } img { width: 84%; margin-inline: auto; } h1, main > p { text-align: center; } }
+      @media (max-height: 520px) { img { width: 62%; margin-bottom: 10px; } h1 { font-size: 26px; } body { font-size: 17px; } a { margin-top: 14px; } .cod { margin-top: 12px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="logo.webp" width="1120" height="539" alt="Aurem, o mundo partido" />
+      <h1 id="t">Você tem um lugar em Aurem</h1>
+      <p id="d">RPG de mundo aberto, com masmorras em grupo, facções e ofícios. Joga no navegador, no computador ou no celular, sem instalar nada.</p>
+      <a id="v" href="../">Aceitar o convite</a>
+      <p class="cod" id="c" hidden>Seu código é <b></b>. O jogo já preenche pra você.</p>
+    </main>
+    <script>
+      // o código vem depois do #, e assim nunca vai pro servidor do site: https://jogaraurem.github.io/convite/#XXXX-XXXX
+      function mostra() {
+        var m = /^#(?:convite=)?([\w-]{4,20})$/.exec(location.hash), v = document.getElementById("v"), c = document.getElementById("c");
+        v.href = m ? "../#convite=" + m[1] : "../"; v.textContent = m ? "Aceitar o convite" : "Entrar no jogo";
+        c.hidden = !m; if (m) c.querySelector("b").textContent = m[1].toUpperCase();
+      }
+      addEventListener("hashchange", mostra); mostra();
+    </script>
+  </body>
+</html>

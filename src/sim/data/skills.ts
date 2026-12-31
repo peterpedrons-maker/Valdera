@@ -80,7 +80,12 @@ export const valTxt = (s: Skill, n: number, short = false) => {
 export const LARGO: Partial<Record<ClassId, number>> = { guerreiro: 0.6, barbaro: 0.8, paladino: 0.5, ladino: 0.45 };
 export const LARGO_MAX = 3;
 export const largo = (s: Skill) => (!s.so && !s.exec && !s.soon && !!s.power && (s.kind === "melee" || s.kind === "rush") ? LARGO[s.cls!] ?? 0 : 0);
-export const describe = (s: Skill, n: number) => (s.desc + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
+// Área do Mago: até `cheio` inimigos cada um leva o golpe inteiro; daí em diante a força se reparte, e quanto mais gente, menos em cada um. Chefe e jogador levam
+// sempre inteiro, e não contam. Sem isso, com vinte em cima, o Mago matava o triplo de qualquer outra classe (tools/bandos.ts mede)
+export const REPARTE: Partial<Record<ClassId, { cheio: number; p: number }>> = { mago: { cheio: 3, p: 0.7 } };
+export const reparte = (cls: ClassId, n: number) => { const q = REPARTE[cls]; return q && n > q.cheio ? (q.cheio / n) ** q.p : 1; };
+const REPARTIDA = new Set<SkillKind>(["blast", "ring", "ground", "line"]);
+export const describe = (s: Skill, n: number) => (s.desc + (s.power && REPARTE[s.cls!] && (REPARTIDA.has(s.kind) || s.bounce) ? ` Com mais de ${REPARTE[s.cls!]!.cheio} inimigos, a força se reparte entre eles.` : "") + (largo(s) ? ` Quem estiver colado no alvo leva ${Math.round(largo(s) * 100)}% disso.` : "")).replace("{s}", String(saltos(s, n))).replace("{p}", `${Math.round(skillPower(s, n) * 100)}%`).replace("{v}", valTxt(s, n)).replace("{d}", `${Math.round(skillDot(s, n) * 100)}%`);
 // o que muda no próximo nível: [nome, agora, depois]
 export function nextLevel(s: Skill, n: number): [string, string, string][] {
   const out: [string, string, string][] = [];

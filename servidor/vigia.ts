@@ -187,12 +187,12 @@ const junto = () => !!COM_WINDOWS && existsSync(COM_WINDOWS);
 function poeJunto(liga: boolean) { if (!COM_WINDOWS) return; liga ? writeFileSync(COM_WINDOWS, `@echo off\r\nchcp 65001 >nul\r\ncd /d "${RAIZ.replace(/%/g, "%%")}"\r\nstart "Aurem Servidor" /min cmd /c "Aurem Servidor.cmd" --quieto\r\n`) : rmSync(COM_WINDOWS, { force: true }); }
 
 // ------------------------------------------------------------------ painel: só nesta máquina, e só com a chave que o vigia pôs no endereço
-const CHAVE = E.AUREM_CHAVE ?? randomBytes(18).toString("base64url"), link = (c: string) => `${A.site}#servidor=${encodeURIComponent(A.endereco)}&convite=${c}`;
+const CHAVE = E.AUREM_CHAVE ?? randomBytes(18).toString("base64url"), link = (c: string) => (A.site === "https://jogaraurem.github.io/" ? `${A.site}convite/#${c}` : `${A.site}#servidor=${encodeURIComponent(A.endereco)}&convite=${c}`);
 const comBanco = <T,>(f: (b: Banco, c: Contas) => T) => { const b = new Banco(BANCO); try { return f(b, new Contas(b)); } finally { b.fecha(); } };
 const estado = () => ({ aberto: !!filho && desde > 0, quer, ocupado, desde, jogando, versao: A.versao, nova: nova?.versao ?? null, sozinho: A.sozinho, procurou, tunel, endereco: A.endereco, site: A.site, junto: junto(), windows: WIN, copias: copias().slice(0, 40), velhas: A.velhas ?? [], convites: existsSync(BANCO) ? comBanco((b) => b.convites().map((q) => ({ ...q, link: A.endereco ? link(q.codigo) : null }))) : [], contas: existsSync(BANCO) ? comBanco((b) => b.contas()) : [], alertas: existsSync(BANCO) ? comBanco((b) => b.alertas().map((q) => ({ ...q, texto: frase(q), certeza: REGRAS[q.tipo]?.certeza ?? false }))) : [], diario: linhas.slice(-60) });
 type Pede = Record<string, unknown>; const T = (v: unknown, n = 80) => (typeof v === "string" ? v.slice(0, n) : "");
 const FAZ: Record<string, (p: Pede) => unknown> = {
-  convite: (p) => { const codigo = novoConvite(), usos = Math.max(1, Math.min(50, Math.floor(Number(p.usos)) || 1)); comBanco((b) => b.poeConvite({ codigo, usos, ate: Date.now() + DIAS * 864e5, nota: T(p.nota, 60) })); return { codigo, link: A.endereco ? link(codigo) : null }; },
+  convite: (p) => { const codigo = novoConvite(), usos = Math.max(1, Math.min(200, Math.floor(Number(p.usos)) || 1)); comBanco((b) => b.poeConvite({ codigo, usos, ate: Date.now() + DIAS * 864e5, nota: T(p.nota, 60) })); return { codigo, link: A.endereco ? link(codigo) : null }; },
   cancela: (p) => comBanco((b) => b.tiraConvite(limpaCodigo(T(p.codigo)).replace(/(.{4})(?=.)/g, "$1-"))),
   libera: (p) => ({ codigo: comBanco((_, c) => c.libera(T(p.login))) }),
   bloqueia: (p) => comBanco((b) => { const q = b.conta(T(p.login)); if (q) b.bloqueia(q.id, p.sim ? T(p.motivo, 120) : null); return !!q; }),

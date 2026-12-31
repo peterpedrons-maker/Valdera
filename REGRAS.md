@@ -234,6 +234,8 @@ As datas são as mesmas pra toda classe; os nomes abaixo são os do Guerreiro.
 ### Níveis da habilidade
 
 - A habilidade chega no **nível 1** dela. Cada ponto sobe 1, até o **19**.
+- **Área do Mago se reparte:** até 3 inimigos, cada um leva o golpe inteiro; com 5, 70%; com 10, 43%; com 20, 26% (`REPARTE`, em `skills.ts`). Chefe e jogador levam sempre inteiro. As outras classes não mudam. Medido em `npm run bandos`: antes, com 10 em cima, o Mago Elemental derrubava de duas a três vezes mais que as outras; agora fica na frente por pouco.
+- **Juntar bando dá trabalho:** com 5 inimigos em cima, os outros só vêm se apanharem (`CERCO`). E bicho comum que passa de 8 quadrados da casa sem apanhar há 2,5 segundos larga e volta (`SEGUE`); quem está apanhando segue até 26. Não vale na masmorra de grupo, onde o tanque leva o bando aonde quiser, nem pra chefe e raro.
 - **Golpe em área não erra de todo:** quem escaparia leva um raspão, 35% do dano, sem crítico e sem prender, atordoar ou empurrar (`RASPAO` em `tiles.ts`). Num alvo só, errar continua sendo errar.
 - **Refazer pontos** (janela de Habilidades) devolve pontos e caminho, de graça, enquanto o jogo está em teste. Treino e atributos ficam.
 - **Cada nível da habilidade também encurta a recarga em 1%** (18% no nível 19). Canção e as sem nível (Retorno, Primeiros Socorros…) não mudam.

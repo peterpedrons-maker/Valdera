@@ -127,3 +127,11 @@ O navegador é de quem joga, e com F12 dá pra mexer em tudo o que está nele. N
 - **Morador que passeia** tem no `chao.gz` até onde se afasta do lugar dele; sem isso o servidor dizia "chegue mais perto".
 - **Grupo no mapa.** Mensagem `grupo`, de segundo em segundo, com lugar e vida dos companheiros, estejam onde estiverem.
 - **Quantos cabem** (medido, um núcleo de uma máquina mais fraca que a do dono): 200 espalhados gastam 7% do tempo do servidor; 50 lutando no mesmo lugar, 33%.
+
+## Aba escondida
+
+O navegador para de pedir quadros quando a aba some (alt-tab, outra janela por cima). No mundo online, um relógio à parte (`semTela`, em `src/game/Game.ts`) continua dando os passos sem desenhar: quem mandou andar longe chega. No celular o sistema congela a página inteira, e isso não dá pra contornar. Sozinho (fora do online), sair da aba continua sendo pausa.
+
+## Convite
+
+Link: `https://jogaraurem.github.io/convite/#CÓDIGO`. A página é `public/convite/` (cartão do WhatsApp em `cartao.jpg`, 1200 × 630). O painel do servidor já dá o link assim, e um convite vale pra até 200 pessoas.

@@ -503,7 +503,7 @@ export class Game {
       if (e.code === "KeyG" || e.code === "KeyZ") this.world.takeNear();
     });
     on(window, "keyup", (e: KeyboardEvent) => (this.keys.delete(e.code), this.mirando?.tecla === e.code && this.solta()));
-    on(window, "blur", () => (this.keys.clear(), (this.mirando = null)));
+    on(window, "blur", () => (this.keys.clear(), (this.mirando = null), this.ptr && (this.ptr.down = false)));
     const at = (e: PointerEvent) => {
       const r = this.canvas.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top] as const;
@@ -1949,6 +1949,26 @@ export class Game {
       this.frame(t);
     };
     this.raf = requestAnimationFrame(loop);
+    if (this.linha) this.semTela();
+  }
+  // Aba escondida (alt-tab, outra janela por cima): o navegador para de pedir quadros, e quem mandou andar longe voltava parado no mesmo lugar. Um relógio à parte, que o
+  // navegador não segura, dá os mesmos passos sem desenhar nada. Só no mundo online, que não para nunca; sozinho, sair da aba continua sendo pausa
+  private semTela() {
+    const passa = () => {
+      if (!document.hidden || this.fim) return;
+      const a = performance.now();
+      for (let n = 0; a - this.last >= 48 && n < 40; n++) this.frame(Math.min(a, this.last + 50));
+      if (a - this.last > 2000) this.last = a; // o aparelho dormiu: não tenta recuperar o tempo todo
+    };
+    let w: Worker | null = null, i = 0;
+    const troca = () => {
+      w?.terminate(), (w = null), clearInterval(i);
+      if (!document.hidden) return;
+      try { const u = URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),50)"], { type: "text/javascript" })); (w = new Worker(u)), (w.onmessage = passa), URL.revokeObjectURL(u); }
+      catch { i = window.setInterval(passa, 250); }
+    };
+    document.addEventListener("visibilitychange", troca);
+    this.off.push(() => (document.removeEventListener("visibilitychange", troca), w?.terminate(), clearInterval(i)));
   }
   dispose() {
     this.fim = true;
@@ -2443,7 +2463,7 @@ export class Game {
     this.pr.flash = 0;
     this.pr.impact = 0;
     this.ossos?.update(this.camera);
-    this.pr.render(this.scene, this.camera);
+    if (!document.hidden) this.pr.render(this.scene, this.camera);
 
     this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto, this.social.visao.guilda, this.junto(), tituloDe(this.ch.d), this.ch.d.fac || repDe(this.ch.d.rep) ? { lado: this.ch.d.fac ?? null, pat: patenteDe(this.ch.d.honra), rep: repDe(this.ch.d.rep) } : null);
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);

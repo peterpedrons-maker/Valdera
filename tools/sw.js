@@ -27,6 +27,7 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
 self.addEventListener("fetch", (e) => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET" || u.origin !== location.origin || !u.href.startsWith(self.registration.scope) || r.headers.has("range")) return;
+  if (r.mode === "navigate" && u.pathname.includes("/convite")) return; // a página de convite não é o jogo: não pode ficar guardada no lugar dele
   if (r.mode === "navigate") {
     return e.respondWith((async () => {
       const c = await caches.open(CASA);

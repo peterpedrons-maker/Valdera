@@ -79,9 +79,9 @@ export class Mec {
     if (id === "investida" && !fuga) (this.parado = 0), this.junta(IMPETO.chega);
   }
   // acertou: `novo` = primeira vez que este golpe ou habilidade acerta alguém
-  acertou(m: Mob, o: { auto?: boolean; act?: Act; elem?: Elemento }, novo: boolean, dano = 0) {
+  acertou(m: Mob, o: { auto?: boolean; act?: Act; elem?: Elemento; n?: number }, novo: boolean, dano = 0) {
     const W = this.W;
-    if (o.elem) this.marca(m, o.elem);
+    if (o.elem) this.marca(m, o.elem, o.n);
     else if (o.auto && this.cls === "mago" && !((m.elemT ?? 0) > 0 && m.elem)) (m.elem = "arcano"), (m.elemT = MARCA_DURA); // o cajado deixa a marca dele, e nunca apaga outra
     if (!o.act) return;
     this.parado = 0;
@@ -102,14 +102,14 @@ export class Mec {
   apanhou() {
     if (this.cls === "barbaro") (this.parado = 0), this.junta(SANGUE.apanha);
   }
-  private marca(m: Mob, e: Elemento) {
+  private marca(m: Mob, e: Elemento, n?: number) {
     const W = this.W, r = m.elem && (m.elemT ?? 0) > 0 ? reacao(m.elem, e) : null;
     // a magia nova sempre fica no alvo, reagindo ou não: a seguinte, de outro elemento, já reage com ela
     (m.elem = e), (m.elemT = MARCA_DURA);
     if (!r || (m.reageT ?? 0) > 0) return;
     m.reageT = REAGE_DE_NOVO;
     const p = REACAO[r].power * (W.buff("foco") ? FOCO_REAGE : 1), V = 0.35, perto = (R: number) => W.alvos.filter((q) => q !== m && q.angry && q.sim.state !== "dead" && cheb(q.x, q.z, m.x, m.z) <= R);
-    const bate = (q: Mob, k: number, t: number, x: object = {}) => W.pendingHit.push({ mob: q, t, power: p * k, skill: true, sure: true, odio: REACAO_ODIO, dull: [4, ABALA], ...x });
+    const bate = (q: Mob, k: number, t: number, x: object = {}) => W.pendingHit.push({ mob: q, t, power: p * k, skill: true, sure: true, odio: REACAO_ODIO, dull: [4, ABALA], n, ...x });
     if (r === "vapor") for (const q of [m, ...perto(1)]) bate(q, q === m ? 1 : V, 0.1, { dull: [4, ABALA * 2] });
     else if (r === "conducao") [m, ...perto(3).sort((a, b) => cheb(a.x, a.z, m.x, m.z) - cheb(b.x, b.z, m.x, m.z)).slice(0, 3)].forEach((q, i) => bate(q, i ? V : 1, 0.08 + i * 0.1, { stun: 0.7 }));
     else bate(m, 1, 0.1);
