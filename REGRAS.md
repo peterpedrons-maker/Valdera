@@ -750,8 +750,8 @@ O jogo em grupo se apoia em três papéis, e toda masmorra de grupo é pensada p
 Toda classe continua podendo jogar sozinha.
 
 **Cura em companheiro rende mais** (`CURA_ALIADO` em `data/apoio.ts`): o Clérigo cura o dobro nele, o Refrão do Bardo rende cinco vezes mais no grupo e dá um véu curto. Em si mesmo, no jogo
-solo e no duelo, nada muda. **Poção tem recarga** (`esperaPocao` em `data/grupo.ts`): 12 segundos, vida e mana cada uma com a sua; dentro da
-masmorra de grupo, a de vida leva 30. Era 1 segundo, e um tanque bebia 96 numa luta e dispensava quem curasse. Medido com robô sozinho em cinco
+solo e no duelo, nada muda. **Poção tem recarga só em masmorra** (`esperaPocao` em `data/grupo.ts`): 12 segundos, vida e mana cada uma com a sua; na
+masmorra de grupo, a de vida leva 30. Na rua, 1,5 segundo. Era 1 segundo, e um tanque bebia 96 numa luta e dispensava quem curasse. Medido com robô sozinho em cinco
 masmorras e oito classes: com 12 segundos, o tempo, as mortes e as poções gastas ficam iguais aos de antes.
 
 Os dois tanques provocam desde o nível 10, e puxam o bando inteiro no 12 e no 15. Ver MASMORRAS-GRUPO.md.

@@ -342,11 +342,13 @@ ok("gente contra gente: toda passiva e toda mecânica de classe vale contra joga
   { const o = dupla("barbaro", "mago"); o.p.ch.d.hp = 50 + Math.round(o.p.ch.stats.hpMax * 0.5); const h = o.p.ch.d.hp; o.p.W.fimDoDuelo(o.p.W); assert.ok(o.p.ch.d.hp > h, "Sangue Quente não cura ao vencer"); }
 });
 ok("poção tem recarga: vida e mana cada uma com a sua, e a de vida demora mais na masmorra de grupo", () => {
-  for (const [grupo, s] of [[false, 12], [true, 30]] as const) {
+  for (const [grupo, s] of [[false, 12], [true, 30]] as const) { // na mina
     const { A, l } = monta("mina-1", 22, ["mago"]), W = l[0].W; (A as { isolada: boolean }).isolada = grupo; for (const m of [...A.mobs]) W.remove(m); W.ch.d.inv = []; W.ch.stats.hpRegen = W.ch.stats.mpRegen = 0;
     for (const t of ["pocao-vida-m", "pocao-mana-m"]) W.ch.pickUp({ uid: t, tpl: t, qty: 9 });
     const roda = (q: number) => { for (let i = 0; i < q / DT; i++) A.passa(DT); }, bebe = (t: string) => { const n = W.ch.count(t); W.ch.d.hp = W.ch.d.mp = 1; W.potion(t); return W.ch.count(t) < n; };
     assert.ok(bebe("pocao-vida-m")); roda(1.2); assert.ok(bebe("pocao-mana-m"), "a de mana esperou a de vida"); assert.ok(!bebe("pocao-vida-m"), "bebeu na recarga"); roda(s - 2.5); assert.ok(!bebe("pocao-vida-m"), `voltou antes de ${s} s`); roda(1.6); assert.ok(bebe("pocao-vida-m"), `não voltou em ${s} s`);
+    // saiu pra rua com a recarga cheia: lá vale a da rua, um segundo e meio
+    (A as { isolada: boolean }).isolada = false; Object.defineProperty(W, "ondeBebe", { value: "rua" }); roda(1.6); W.cds["pocao-vida"] = 0; assert.ok(bebe("pocao-vida-m")); roda(1.2); assert.ok(!bebe("pocao-vida-m"), "na rua, antes da hora"); roda(0.4); assert.ok(bebe("pocao-vida-m"), "na rua demorou mais de 1,5 s");
   }
 });
 ok("tônicos: cada um faz o que diz, a espera é de todos, e a sombra larga quem perseguia", () => {

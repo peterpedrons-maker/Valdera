@@ -26,7 +26,9 @@ export const defesaDeTanque = (nv: number) => 9.4 * nv ** 1.126;
 export const esmaga = (nv: number, def: number) => { const q = defesaDeTanque(nv) / Math.max(1, def); return q > 1 ? Math.min(6, q ** 6) : q > 0.75 ? 1 : Math.max(0.35, (q / 0.75) ** 1.35); };
 // golpe avisado de chefe na masmorra de grupo: parte da vida de quem ficou no vermelho, vezes a força do golpe. Não olha armadura: senão o tanque ignorava a luta
 export const VERMELHO = 0.24;
-// recarga das poções, em segundos: vida e mana, cada uma com a sua. Era um segundo, e bebia-se cem numa luta: ninguém precisava de quem curasse
-export const POCAO_S = 12, POCAO_GRUPO_S = 30;
-export const esperaPocao = (qual: "pocao-vida" | "pocao-mana", grupo: boolean) => (grupo && qual === "pocao-vida" ? POCAO_GRUPO_S : POCAO_S);
+// recarga das poções, em segundos; vida e mana, cada uma com a sua. Na rua é quase na hora (pedido do dono). Dentro de masmorra ela pesa, e na de grupo a de
+// vida demora de verdade: com um segundo, um tanque bebia cem numa luta e ninguém precisava de quem curasse
+export const POCAO_RUA_S = 1.5, POCAO_S = 12, POCAO_GRUPO_S = 30;
+export type OndeBebe = "rua" | "masmorra" | "grupo";
+export const esperaPocao = (qual: "pocao-vida" | "pocao-mana", onde: OndeBebe) => (onde === "rua" ? POCAO_RUA_S : onde === "grupo" && qual === "pocao-vida" ? POCAO_GRUPO_S : POCAO_S);
 export const goleDe = (heal?: { hp?: number; mp?: number }) => (heal?.hp ? "pocao-vida" as const : heal?.mp ? "pocao-mana" as const : null);

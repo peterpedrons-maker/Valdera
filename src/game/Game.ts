@@ -815,9 +815,9 @@ export class Game {
   // a janela da fila das masmorras de grupo. Do portal da cidade, chega-se perto antes
   // quanto falta pra beber de novo, e o total, pro relógio do ícone
   private recarga(id: string): { cd: number; max: number } {
-    const W = this.world, t = tpl(id), g = goleDe(t.heal), falta = g ? W.cds[g] ?? 0 : 0;
+    const W = this.world, t = tpl(id), g = goleDe(t.heal), cheia = g ? esperaPocao(g, this.espelho?.masm ? "grupo" : W.ondeBebe) : 0, falta = g ? Math.min(cheia, W.cds[g] ?? 0) : 0;
     if (t.tonico) return { cd: Math.max(W.potCd, W.tonCd), max: W.tonCd > 0 ? t.tonico.espera : 1 };
-    return falta > W.potCd ? { cd: falta, max: esperaPocao(g!, !!this.espelho?.masm) } : { cd: W.potCd, max: 1 };
+    return falta > W.potCd ? { cd: falta, max: cheia } : { cd: W.potCd, max: 1 };
   }
   abreMasmorras() { const p = this.salas.perto, abre = () => window.dispatchEvent(new CustomEvent("aurem-masmorras")); p ? this.vaiPara(p.x, p.z, 0, 3, abre) : abre(); }
   // Pedra de Retorno: chega perto e marca
