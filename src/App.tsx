@@ -23,6 +23,7 @@ import { AlvoJogador, BarracaDele, Chamados, Inspecao, MinhaBarraca, PainelGrupo
 import { Chamada, NaFila } from "@/ui/Masmorras";
 import { BANCA_VAGAS } from "@/sim/social/regras";
 import { Conquistas } from "@/ui/Conquistas";
+import { Faccao } from "@/ui/Faccao";
 import { Bag, Character, Help, ItemCard, Loot, Montarias, Options, Quests, Talk, type WinId } from "@/ui/Windows";
 
 export default function App() {
@@ -32,8 +33,8 @@ export default function App() {
 
 type Mode = "desk" | "port" | "land";
 const mode = (): Mode => (innerWidth >= 980 && innerHeight >= 560 ? "desk" : innerWidth > innerHeight ? "land" : "port");
-const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyU: "conquistas", KeyP: "social", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
-const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", conquistas: "Conquistas", social: "Social", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
+const KEY: Record<string, WinId> = { KeyC: "personagem", KeyK: "habilidades", KeyB: "mochila", KeyI: "mochila", KeyO: "oficios", KeyJ: "montarias", KeyU: "conquistas", KeyP: "social", KeyY: "faccao", KeyL: "missoes", KeyM: "mapa", KeyH: "ajuda" };
+const TITLE: Record<WinId, string> = { personagem: "Personagem", habilidades: "Habilidades", mochila: "Mochila", oficios: "Ofícios", montarias: "Montarias", conquistas: "Conquistas", faccao: "Facção", social: "Social", missoes: "Missões", mapa: "Mapa", opcoes: "Opções", conversa: "Conversa", ajuda: "Como jogar", prova: "Campo de Prova" };
 
 // a ligação com o servidor, por cima do jogo: caiu e está voltando, ou acabou de vez
 function Ligacao({ l, sai }: { l: Linha; sai: () => void }) {
@@ -122,6 +123,15 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     return () => window.removeEventListener("keydown", k);
   }, [close, toggle]);
 
+  // chegou no nível da escolha: a janela da facção abre sozinha uma vez por dia, em hora calma, até a pessoa escolher
+  const chamaFaccao = !!hud?.faccao.chama && !hud.luta && !hud.dead && !hud.social.dentro && !hud.talk && !hud.target && !open.length;
+  useEffect(() => {
+    if (!chamaFaccao) return;
+    const hoje = new Date().toDateString(), k = "valdera-faccao-viu"; let viu: string | null = hoje; try { viu = localStorage.getItem(k); } catch { /* sem armazenamento: fica só o aviso no menu */ }
+    if (viu === hoje) return;
+    const t = setTimeout(() => { try { localStorage.setItem(k, hoje); } catch { /* segue */ } sfx.open(), setOpen((o) => (o.includes("faccao") ? o : mode() === "desk" ? [...o, "faccao"] : ["faccao"])); }, 2500);
+    return () => clearTimeout(t);
+  }, [chamaFaccao]);
   // item citado na conversa: no celular a janela dela abre, já com o item na linha
   // do portal, ou da plaquinha de quem está na fila: Social já aberta nas Masmorras
   const [abaSocial, setAbaSocial] = useState<Aba>("grupo");
@@ -194,6 +204,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
     if (w === "social") return <Social {...p} comeca={abaSocial} />;
     if (w === "montarias") return <Montarias {...p} start={startRef} place={place} />;
     if (w === "conquistas") return <Conquistas {...p} />;
+    if (w === "faccao") return <Faccao {...p} />;
     if (w === "missoes") return <Quests {...p} />;
     if (w === "mapa") return <MapaJogo {...p} />;
     if (w === "conversa") return <Chat {...p} big />;
@@ -243,6 +254,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           {!data.prova && m !== "desk" && <div className={`lado${hud!.target || hud!.luta ? " luta" : ""}`}><SpotBox hud={hud!} /><Tracker hud={hud!} open={() => toggle("missoes")} /><div className="tracker"><ReceitaFixa game={ui.game} abre={() => toggle("oficios")} /></div></div>}
           <Escolhe {...ui} />
           {hud!.duelo && <div className="emduelo"><span>Duelo com <b>{hud!.duelo}</b></span><Btn small onClick={() => game!.pedeSocial({ t: "duelo.desiste" })}>Desistir</Btn></div>}
+          {(hud!.faccao.prot > 0 || hud!.faccao.briga > 0) && !hud!.duelo && <div className={`emduelo guerra${hud!.faccao.briga ? " briga" : ""}`} role="status">{hud!.faccao.briga ? <span>Em briga com jogador <b>{hud!.faccao.briga}</b></span> : <span>Protegido por <b>{hud!.faccao.prot} s</b>. Atacar tira a proteção</span>}</div>}
           {m !== "desk" && !hud!.voando && <Direcional game={ui.game} />}
           <Toasts hud={hud!} />
           <div className="dock">
@@ -273,7 +285,7 @@ function Play({ data, rede, onExit }: { data: CharacterData; rede?: Rede; onExit
           {hud!.dead && (
             <div className="modal">
               <Win id="morte" title="Você caiu" paper>
-                <p>{hud!.dead.by} foi forte demais. {data.prova ? "Aqui não se perde nada: tente de novo." : `Você perdeu ${hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.`}</p>
+                <p>{hud!.dead.by} {hud!.dead.gente ? "derrubou você." : "foi forte demais."} {hud!.dead.gente ? `Pra outro jogador não se perde experiência.${hud!.dead.itens ? ` Pelo nome sujo, ${hud!.dead.itens === 1 ? "caiu 1 coisa sua" : `caíram ${hud!.dead.itens} coisas suas`} no chão.` : " Você continua com tudo que carregava."}` : data.prova ? "Aqui não se perde nada: tente de novo." : `Você perdeu ${hud!.dead.loss.toLocaleString("pt-BR")} de experiência, mas continua com tudo que carregava.`}</p>
                 {hud!.dead.reviver >= 0 && <Btn main disabled={hud!.dead.reviver > 0} onClick={() => game!.reviver()}>{hud!.dead.reviver > 0 ? `Reviver em ${Math.floor(hud!.dead.reviver / 60)}:${String(Math.floor(hud!.dead.reviver % 60)).padStart(2, "0")}` : "Reviver aqui, sem perder experiência"}</Btn>}
                 {hud!.social.dentro && <p>O Clérigo do grupo pode levantar você. Se todos caírem, vocês voltam juntos pra onde estavam.</p>}
                 <Btn main={hud!.dead.reviver !== 0} onClick={() => game!.respawn()}>{data.prova ? "Levantar" : hud!.social.dentro ? "Desistir e sair da masmorra" : hud!.vila ?? { vale: "Acordar no portão", estrada: "Acordar no Posto", morro: "Acordar no Pouso", baixada: "Acordar na Porteira", breu: "Acordar na Lanterna", brejo: "Acordar no Porto", altamonte: "Acordar na Penhora", ferrovale: "Acordar em Bocaferro", floresta: "Acordar em Marco Zero", salinas: "Acordar em Maré Baixa", passo: "Acordar em Trinta e Uma", garganta: "Acordar em Sombra Grande" }[hud!.mapa]}</Btn>

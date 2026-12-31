@@ -8,6 +8,7 @@ import { mapaDe } from "../sim/data/passagens";
 import { Central, type Guardado } from "../sim/social/central";
 import { Ensaio, type Boneco } from "../sim/social/ensaio";
 import { PAPEL_DE } from "../sim/social/regras";
+import type { GuerraVista } from "../sim/social/guerra";
 import type { Aviso, Brasao, Canal, Ficha, Pedido, Pregao, Visao } from "../sim/social/tipos";
 import type { Character } from "../sim/character";
 import type { TileWorld } from "../sim/tiles";
@@ -26,7 +27,7 @@ import type { EstadoOutro, Ev } from "../sim/tiles";
 // O LADO DO JOGO no social: leva os pedidos à Central, traz a visão de volta pras janelas e desenha os outros jogadores. Aqui a Central é local.
 // No online quem responde é `Rede` (rede.ts), com as mesmas perguntas e respostas: janela, painel e desenho não sabem onde a Central mora.
 const CHAVE = "valdera-classico:social:v1", EU = "eu";
-export const COR_CANAL: Record<Canal, string> = { geral: "#fff4dc", local: "#ffe04a", grupo: "#8fc4ff", guilda: "#7fe08a", sussurro: "#f3a0e0", comercio: "#ffc58a", sistema: "#cfc4a8" };
+export const COR_CANAL: Record<Canal, string> = { geral: "#fff4dc", local: "#ffe04a", grupo: "#8fc4ff", guilda: "#7fe08a", faccao: "#ffb48a", sussurro: "#f3a0e0", comercio: "#ffc58a", sistema: "#cfc4a8" };
 interface Casa { vfx: VFX; golpes: GolpesFx; linha?: { l: Linha; rev: number }; me: () => { x: number; z: number; facing: number; t: number; montaria: string | null; bate: boolean }; poe: (x: number, z: number) => void; livre: (x: number, z: number) => boolean; ch: Character; W: TileWorld; cena: THREE.Object3D; overlay: Overlay; prova: () => boolean; onde: () => { mapa: string; lugar: string; cidade: boolean }; diz: (text: string, color: string, canal: Canal, de?: string, itens?: ItemInstance[]) => void; warn: (t: string) => void; anuncia: (t: string) => void; bolsa: () => void; bolha: (t: string) => void }
 // o que se pergunta à Central, more ela aqui ou no servidor
 type Olhar = Pick<Rede, "contas" | "bancas" | "guildas" | "guildaDe" | "comBanca" | "versao">;
@@ -81,6 +82,7 @@ class Outro {
 export class Social {
   C: Olhar;
   pregao: Pregao | null = null; // o que o leiloeiro mostrou da última vez
+  guerra: GuerraVista | null = null; // a guerra das facções, como o servidor contou da última vez
   ensaio: Ensaio;
   rede: Rede | null = null;
   private casa: Central; // a Central daqui: é a de verdade fora do online, e fica vazia dentro dele
@@ -133,8 +135,9 @@ export class Social {
     if (a.t === "erro") return this.g.warn(a.texto);
     if (a.t === "bolsa") return this.g.bolsa();
     if (a.t === "leilao") return void (this.pregao = a.p);
+    if (a.t === "guerra") return void (this.guerra = a.g);
     if (a.t === "toque") return sfx.social(a.som);
-    const pre = a.canal === "grupo" ? "[Grupo] " : a.canal === "guilda" ? "[Guilda] " : a.canal === "comercio" ? "[Comércio] " : a.canal === "local" ? "[Perto] " : "";
+    const pre = a.canal === "grupo" ? "[Grupo] " : a.canal === "guilda" ? "[Guilda] " : a.canal === "faccao" ? "[Facção] " : a.canal === "comercio" ? "[Comércio] " : a.canal === "local" ? "[Perto] " : "";
     if (a.grande) this.g.anuncia(a.texto);
     if (a.canal === "sussurro" && !a.meu) this.ultimo = a.nome ?? null;
     this.g.diz(a.canal === "sussurro" ? (a.meu ? `Pra ${a.para}: ${a.texto}` : `${a.nome} sussurra: ${a.texto}`) : pre + (a.nome ? `${a.nome}: ` : "") + a.texto, COR_CANAL[a.canal], a.canal, a.meu ? undefined : a.nome, a.itens);
@@ -142,15 +145,15 @@ export class Social {
   // barra: /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responde a quem falou por último
   ultimo: string | null = null;
   fala(texto: string, canal: Canal, itens?: string[]) {
-    const m = /^\/(gu?|c|s|r|l|t)\s+(.*)$/i.exec(texto);
+    const m = /^\/(gu?|f|c|s|r|l|t)\s+(.*)$/i.exec(texto);
     let para: string | undefined;
     if (m) {
       const k = m[1].toLowerCase();
-      canal = k === "g" ? "grupo" : k === "gu" ? "guilda" : k === "c" ? "comercio" : k === "l" ? "local" : k === "t" ? "geral" : "sussurro", texto = m[2];
+      canal = k === "g" ? "grupo" : k === "gu" ? "guilda" : k === "f" ? "faccao" : k === "c" ? "comercio" : k === "l" ? "local" : k === "t" ? "geral" : "sussurro", texto = m[2];
       if (k === "s") { const q = /^(\S+)\s+(.*)$/.exec(texto); if (!q) return this.g.warn("Escreva /s Nome mensagem."); (para = q[1]), (texto = q[2]); }
       if (k === "r") { if (!this.ultimo) return this.g.warn("Ninguém sussurrou pra você ainda."); para = this.ultimo; }
     } else if (this.rede && /^\/(avisos|an[uú]ncio|expulsar|bloquear|desbloquear)(\s|$)/i.test(texto)) return this.pede({ t: "fala", canal: "local", texto }); // do dono do servidor (servidor/mundo.ts)
-    else if (texto.startsWith("/")) return this.g.warn("Comandos: /t todo mundo, /l só quem está perto, /g grupo, /gu guilda, /c comércio, /s Nome mensagem, /r responder.");
+    else if (texto.startsWith("/")) return this.g.warn("Comandos: /t todo mundo, /l só quem está perto, /g grupo, /gu guilda, /f facção, /c comércio, /s Nome mensagem, /r responder.");
     if (canal === "sussurro") para ??= this.ultimo ?? undefined;
     if (canal === "local" || canal === "geral") this.g.bolha(texto);
     this.pede({ t: "fala", canal, texto, para, ...(itens?.length ? { itens } : {}) });
@@ -195,11 +198,13 @@ export class Social {
       if (!o) continue;
       o.h.rig.group.visible = ve && o.h.ready;
       if (ve) o.update(dt, b);
-      this.g.overlay.pessoa(b.id, o.pos, 1.86 * HERO_SCALE + o.alto, ve && o.h.ready, { nome: b.nome, titulo: b.titulo ?? null, guilda: this.C.guildaDe(b.id) ?? null, fala: b.fala, banca: this.C.bancas.has(b.id) ? this.placa(b.id) : "", hp: b.vida, tom: grupo?.some((m) => m.id === b.id) ? "grupo" : this.alvo === b.id ? "alvo" : "" });
+      this.g.overlay.pessoa(b.id, o.pos, 1.86 * HERO_SCALE + o.alto, ve && o.h.ready, { nome: b.nome, titulo: b.titulo ?? null, faccao: b.fac || b.rep ? { lado: b.fac ?? null, pat: b.pat ?? 0, rep: b.rep ?? 0 } : null, guilda: this.C.guildaDe(b.id) ?? null, fala: b.fala, banca: this.C.bancas.has(b.id) ? this.placa(b.id) : "", hp: b.vida, tom: grupo?.some((m) => m.id === b.id) ? "grupo" : this.alvo === b.id ? "alvo" : this.relacao(b) });
     }
     // saiu do mundo ou da vista do servidor: o corpo vai embora junto
     for (const [id, o] of this.vistos) if (!ha.has(id)) o.dispose(), this.vistos.delete(id), this.g.overlay.tiraPessoa(id), this.alvo === id && this.escolhe(null);
   }
+  // de que cor é o nome: o seu lado em azul, o outro em vermelho. Sem lado, ou se você não tem, fica branco
+  relacao(b: Pick<Corpo, "fac">): "aliado" | "inimigo" | "" { const eu = this.g.ch.d.fac; return !eu || !b.fac ? "" : b.fac === eu ? "aliado" : "inimigo"; }
   private estados = new Map<string, EstadoOutro>(); // chega antes de o corpo existir: fica guardado
   private nasce(b: Corpo) {
     const o = new Outro(b, this.g.cena, this.g.livre, (h, cls, pos) => new PalcoOutro(this.g.cena as THREE.Scene, this.g.vfx, this.g.golpes, this.g.W, h, cls, pos, (id) => (id === this.eu ? null : this.corpo(id))), this.g.vfx);

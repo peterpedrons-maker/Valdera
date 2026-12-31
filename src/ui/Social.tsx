@@ -1,3 +1,5 @@
+import { LADOS, PATENTES, REPUTACAO, patenteDe } from "@/sim/faccoes";
+import { BrasaoFaccao } from "./Faccao";
 import { corItem, nomeItem } from "@/sim/stats";
 import { nomeClasse } from "@/sim/data/aparencia";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
@@ -63,10 +65,11 @@ export function Social({ game, hud, comeca = "grupo" }: P & { comeca?: Aba }) {
 }
 
 // ------------------------------------------------------------------ ranking
-type Lista = "nivel" | "chefes" | "abates" | "guildas";
+type Lista = "nivel" | "honra" | "chefes" | "abates" | "guildas";
 // cada lista com o desenho dela: estrela, caveira, espadas e bandeira
 const LISTAS: [Lista, string, string][] = [
   ["nivel", "Nível", "M12 2l3 6.500 7 .900-5.100 4.900 1.300 7L12 17.900 5.800 21.300l1.300-7L2 9.400l7-.900z"],
+  ["honra", "Honra", "M12 1.500l8 3v7c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11v-7zM12 6l-1.500 3.700-4 .300 3 2.600-1 3.900 3.500-2.100 3.500 2.100-1-3.900 3-2.600-4-.300z"],
   ["chefes", "Chefes", "M12 2c5 0 9 3.600 9 8.400 0 2.800-1.300 4.700-3 6V20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-3.600c-1.700-1.300-3-3.200-3-6C3 5.600 7 2 12 2zM8.500 9.500a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zm7 0a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zM12 14.500l-1.500 2.500h3z"],
   ["abates", "Inimigos", "M3 3l3 .500L17 14.500l2-1 1 1-2.500 2.500 3 3-1.500 1.500-3-3L13.500 21l-1-1 1-2L3.500 6zM21 3l-3 .500-4.800 4.800 2.500 2.500L20.500 6zM8.800 12.700L6 15.500l-2-1-1 1L5.500 18l-3 3L4 22.500l3-3L9.500 22l1-1-1-2 1.800-1.800z"],
   ["guildas", "Guildas", "M5 2h2v20H5zM8 3h12l-3 4.500 3 4.500H8z"],
@@ -76,14 +79,14 @@ interface Posto { id: string; nome: string; sigla: string | null; rosto: ReactNo
 const Coroa = () => <svg className="coroa-r" viewBox="0 0 48 30" aria-hidden="true"><path d="M4 26L1 7l12 8L24 1l11 14 12-8-3 19z" /><circle cx="24" cy="20" r="3" /><circle cx="12" cy="21" r="2" /><circle cx="36" cy="21" r="2" /></svg>;
 function RankingAba({ game, hud }: P) {
   const r = game.social.rede?.veRanking(), [de, setDe] = useState<Lista>("nivel"), [cls, setCls] = useState<ClassId | "">(""), eu = hud.social.eu.id;
-  const conta = (q: NonNullable<typeof r>["gente"][number]) => (de === "nivel" ? q.nv + q.pct / 100 : de === "chefes" ? q.c : q.a);
+  const conta = (q: NonNullable<typeof r>["gente"][number]) => (de === "nivel" ? q.nv + q.pct / 100 : de === "honra" ? q.h ?? 0 : de === "chefes" ? q.c : q.a);
   const l: Posto[] = !r ? [] : de === "guildas"
     ? r.guildas.map((g) => ({ id: g.sigla, nome: g.nome, sigla: g.sigla, rosto: <Brasao b={g.brasao} size={36} />, grande: <Brasao b={g.brasao} size={74} />, sub: g.membros === 1 ? "1 pessoa" : `${g.membros} pessoas`, valor: `Nível ${g.nv}`, quanto: g.xp, eu: hud.social.guilda?.sigla === g.sigla }))
     : r.gente.filter((q) => (!cls || q.cls === cls) && (de === "nivel" || conta(q) > 0)).sort((a, b) => conta(b) - conta(a)).map((q) => ({
-      id: q.id, nome: q.nome, sigla: q.sigla, rosto: <Rosto f={q} />, grande: <Icon of="classes" id={q.cls} label={nomeClasse(q.cls, q.ap)} />, sub: `${nomeClasse(q.cls, q.ap)}${de === "nivel" ? "" : `, nível ${q.nv}`}`,
+      id: q.id, nome: q.nome, sigla: q.sigla, rosto: <Rosto f={q} />, grande: <Icon of="classes" id={q.cls} label={nomeClasse(q.cls, q.ap)} />, sub: de === "honra" && q.fac ? `${PATENTES[patenteDe(q.h)][1]} de ${LADOS[q.fac].nome}` : `${nomeClasse(q.cls, q.ap)}${de === "nivel" ? "" : `, nível ${q.nv}`}`,
       valor: de === "nivel" ? `Nível ${q.nv}` : inteiro(conta(q)), quanto: conta(q), eu: q.id === eu, on: q.on,
     }));
-  const meu = l.findIndex((q) => q.eu), topo = l[0]?.quanto || 1, unidade = de === "chefes" ? "chefes" : "inimigos", acimaDe = meu > 0 ? l[meu - 1] : null, falta = acimaDe ? acimaDe.quanto - l[meu].quanto : 0;
+  const meu = l.findIndex((q) => q.eu), topo = l[0]?.quanto || 1, unidade = de === "honra" ? "de honra" : de === "chefes" ? "chefes" : "inimigos", acimaDe = meu > 0 ? l[meu - 1] : null, falta = acimaDe ? acimaDe.quanto - l[meu].quanto : 0;
   const nome = (q: Posto) => <h4>{q.on && <i title="Jogando agora" aria-label="jogando agora" />}{q.nome}{q.sigla && de !== "guildas" && <small>[{q.sigla}]</small>}</h4>;
   return (
     <section className="aba ranking">
@@ -94,7 +97,7 @@ function RankingAba({ game, hud }: P) {
           {(Object.keys(CLASSES) as ClassId[]).map((k) => <button key={k} type="button" role="radio" aria-checked={cls === k} aria-label={CLASSES[k].name} className={`c${cls === k ? " on" : ""}`} onClick={() => (sfx.click(), setCls(k))} {...tipFor(() => <h5>{CLASSES[k].name}</h5>)}><Icon of="classes" id={k} /></button>)}
         </div>
       )}
-      {!r ? <p className="vazio">Buscando o ranking…</p> : !l.length ? <p className="vazio">{de === "guildas" ? "Ninguém fundou guilda ainda. A primeira fica com o topo." : de === "nivel" ? "Ninguém desta classe ainda." : "Ninguém nesta lista ainda. O próximo que cair já conta."}</p> : (
+      {!r ? <p className="vazio">Buscando o ranking…</p> : !l.length ? <p className="vazio">{de === "guildas" ? "Ninguém fundou guilda ainda. A primeira fica com o topo." : de === "nivel" ? "Ninguém desta classe ainda." : de === "honra" ? "Ninguém ganhou honra ainda. Ela vem de derrubar gente da outra facção." : "Ninguém nesta lista ainda. O próximo que cair já conta."}</p> : (
         <>
           <ol className="podio">
             {[1, 0, 2].map((i) => { const q = l[i]; return (
@@ -341,10 +344,11 @@ export function AlvoJogador({ game, hud, inspeciona, barraca }: P & { inspeciona
   return (
     <div className="alvo-jog">
       {gu ? <Brasao b={gu.brasao} size={46} label={gu.nome} /> : <Rosto f={f} />}
-      <div><strong>{f.nome} <em>nível {f.nv}</em></strong><small>{nomeClasse(f.cls, f.ap)}{gu && <> · &lt;{gu.nome}&gt;</>}</small></div>
+      <div><strong>{f.nome} <em>nível {f.nv}</em></strong><small>{nomeClasse(f.cls, f.ap)}{gu && <> · &lt;{gu.nome}&gt;</>}</small>{(f.fac || !!f.rep) && <small className="lado-f">{f.fac && <><BrasaoFaccao l={f.fac} size={17} /><b style={{ color: LADOS[f.fac].claro }}>{LADOS[f.fac].nome}</b> {PATENTES[f.pat ?? 0][1]}</>}{!!f.rep && <strong style={{ color: REPUTACAO[f.rep].cor }}>{REPUTACAO[f.rep].nome}</strong>}</small>}</div>
       <button className="x" aria-label="Fechar" onClick={() => game.social.escolhe(null)} />
       <nav>
-        {podeG && <Btn small main onClick={() => game.pedeSocial({ t: "grupo.convida", nome: f.nome })}>Chamar pro grupo</Btn>}
+        {game.podeAtacar(id) && <Btn small onClick={() => game.atacaGente(id)}>Atacar</Btn>}
+        {podeG && !(f.fac && hud.faccao.lado && f.fac !== hud.faccao.lado) && <Btn small main onClick={() => game.pedeSocial({ t: "grupo.convida", nome: f.nome })}>Chamar pro grupo</Btn>}
         {game.social.C.bancas.has(id) && <Btn small main onClick={() => game.pertoDe(id, () => barraca(id))}>Ver a barraca</Btn>}
         <Btn small onClick={() => game.pertoDe(id, () => game.pedeSocial({ t: "troca.pede", id }))}>Trocar</Btn>
         {!hud.duelo && <Btn small onClick={() => game.pertoDe(id, () => game.pedeSocial({ t: "duelo.pede", id }))}>Duelo</Btn>}

@@ -1,6 +1,7 @@
 import type { Character, CharacterData } from "../sim/character";
 import { type Ranking, type DoServidor, type Passo, type Perto } from "../sim/rede/protocolo";
 import type { Linha } from "../rede/linha";
+import type { Lado } from "../sim/faccoes";
 import { PAPEL_DE } from "../sim/social/regras";
 import type { Aviso, Banca, Brasao, Ficha, Pedido, Visao } from "../sim/social/tipos";
 
@@ -11,11 +12,11 @@ const ATRASO = 0.17, ANDO_S = 0.1, PARADO_S = 1, GUARDA_S = 5, SALTO = 9;
 // o que o jogo precisa saber de um corpo pra desenhar, venha ele do ensaio ou do servidor
 export interface Corpo {
   id: string; nome: string; titulo?: string | null; cara: string; d: Pick<CharacterData, "cls" | "equip" | "ap">;
-  pos: { x: number; y: number; z: number }; facing: number; anda: boolean; luta: boolean; golpe: number; caido: boolean; vida: number; fala: string; montaria: string | null;
+  pos: { x: number; y: number; z: number }; facing: number; anda: boolean; luta: boolean; golpe: number; caido: boolean; vida: number; fala: string; montaria: string | null; fac?: Lado | null; pat?: number; rep?: number;
 }
 export class Vizinho implements Corpo {
   id: string; nome: string; titulo: string | null = null; cara = ""; d: Corpo["d"]; nv: number; guilda: Perto["guilda"]; banca: string | null;
-  pos = { x: 0, y: 0, z: 0 }; facing = 0; anda = false; golpe = 0; vida = 1; fala = ""; montaria: string | null;
+  pos = { x: 0, y: 0, z: 0 }; facing = 0; anda = false; golpe = 0; vida = 1; fala = ""; montaria: string | null; fac: Lado | null = null; pat = 0; rep = 0;
   private falaT = 0;
   private brigaT = 0;
   private pts: { t: number; x: number; z: number; lado: number; anda: boolean }[] = [];
@@ -23,6 +24,7 @@ export class Vizinho implements Corpo {
   // mudou de roupa, de nível ou de guilda
   troca(p: Perto) {
     (this.nome = p.nome), (this.titulo = p.titulo ?? null), (this.nv = p.nv), (this.guilda = p.guilda), (this.banca = p.banca), (this.montaria = p.montaria), (this.d = { cls: p.cls, equip: p.equip, ap: p.ap });
+    (this.fac = p.fac ?? null), (this.pat = p.pat ?? 0), (this.rep = p.rep ?? 0);
     this.cara = JSON.stringify([p.cls, p.ap, Object.entries(p.equip).map(([k, i]) => k + i.tpl)]);
   }
   get caido() { return this.vida <= 0; }
@@ -108,7 +110,7 @@ export class Rede {
     const q = this.gente.get(id), v = this.v, f = v?.grupo?.membros.find((m) => m.id === id) ?? v?.amigos.find((m) => m.id === id) ?? v?.guilda?.membros.find((m) => m.id === id)?.f ?? (v?.eu.id === id ? v.eu : undefined);
     if (!q) return f && { f };
     const o = this.g.onde(), base: Ficha = f ?? { id, nome: q.nome, cls: q.d.cls, nv: q.nv, papel: PAPEL_DE[q.d.cls], online: true, visto: 0, ...o, x: 0, z: 0, hp: q.vida * 100, hpMax: 100, mp: 0, mpMax: 1, equip: {} };
-    return { f: { ...base, ap: q.d.ap, equip: q.d.equip, nv: q.nv, x: Math.round(q.pos.x), z: Math.round(q.pos.z) } };
+    return { f: { ...base, fac: q.fac, pat: q.pat, rep: q.rep, ap: q.d.ap, equip: q.d.equip, nv: q.nv, x: Math.round(q.pos.x), z: Math.round(q.pos.z) } };
   } };
   bancas = {
     has: (id: string) => (id === "eu" || id === this.linha.eu ? !!this.v?.banca : !!this.gente.get(id)?.banca),

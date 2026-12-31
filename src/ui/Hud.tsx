@@ -362,7 +362,7 @@ export function CastBar({ hud }: { hud: Hud }) {
 }
 
 export const MENU: [WinId, string, string, string][] = [
-  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["conquistas", "conquistas", "Conquistas", "U"], ["social", "social", "Social", "P"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["opcoes", "opcoes", "Opções", "Esc"],
+  ["personagem", "personagem", "Personagem", "C"], ["habilidades", "batalha", "Habilidades", "K"], ["mochila", "mochila", "Mochila", "B"], ["oficios", "oficios", "Ofícios", "O"], ["montarias", "montarias", "Montarias", "J"], ["conquistas", "conquistas", "Conquistas", "U"], ["faccao", "faccao", "Facção", "Y"], ["social", "social", "Social", "P"], ["missoes", "missoes", "Missões", "L"], ["mapa", "mapa", "Mapa", "M"], ["opcoes", "opcoes", "Opções", "Esc"],
 ];
 export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (w: WinId) => void }) {
   const ready = hud.quests.some((q) => q.ready), left: Partial<Record<WinId, number>> = { personagem: hud.points, habilidades: hud.sp };
@@ -373,6 +373,7 @@ export function Menu({ hud, open, toggle }: { hud: Hud; open: WinId[]; toggle: (
           <Icon of="menu" id={icon} />
           {(!!left[id] || (id === "habilidades" && hud.choose)) && <b>{id === "habilidades" && hud.choose ? "!" : left[id]}</b>}
           {id === "missoes" && ready && <b>!</b>}
+          {id === "faccao" && hud.faccao.chama && <b>!</b>}
           {id === "conquistas" && hud.conquistas > 0 && <b>{hud.conquistas}</b>}
         </button>
       ))}
@@ -401,8 +402,8 @@ export function Toasts({ hud }: { hud: Hud }) {
   );
 }
 
-type Aba = "tudo" | "geral" | "local" | "grupo" | "guilda" | "sussurro" | "comercio" | "combate";
-const ABAS: [Aba, string][] = [["tudo", "Tudo"], ["geral", "Geral"], ["local", "Perto"], ["grupo", "Grupo"], ["guilda", "Guilda"], ["sussurro", "Sussurros"], ["comercio", "Comércio"], ["combate", "Combate"]];
+type Aba = "tudo" | "geral" | "local" | "grupo" | "guilda" | "faccao" | "sussurro" | "comercio" | "combate";
+const ABAS: [Aba, string][] = [["tudo", "Tudo"], ["geral", "Geral"], ["local", "Perto"], ["grupo", "Grupo"], ["guilda", "Guilda"], ["faccao", "Facção"], ["sussurro", "Sussurros"], ["comercio", "Comércio"], ["combate", "Combate"]];
 // a fala com os itens citados virando botão, na cor da raridade
 function Fala({ l, abre }: { l: LogLine; abre: (it: ItemInstance) => void }) {
   if (!l.itens?.length) return <>{l.text}</>;
@@ -427,7 +428,7 @@ export function Chat({ game, hud, big }: P & { big?: boolean }) {
     return () => (window.removeEventListener("valdera-fala", f), window.removeEventListener("aurem-link", g));
   }, []);
   // sem grupo não há aba de grupo; sussurro só aparece depois do primeiro
-  const abas = ABAS.filter(([k]) => tab === k || k === "tudo" || k === "geral" || k === "local" || k === "combate" || k === "comercio" || (k === "grupo" && hud.social.grupo) || (k === "guilda" && hud.social.guilda) || (k === "sussurro" && ultima(k) >= 0));
+  const abas = ABAS.filter(([k]) => tab === k || k === "tudo" || k === "geral" || k === "local" || k === "combate" || k === "comercio" || (k === "grupo" && hud.social.grupo) || (k === "guilda" && hud.social.guilda) || (k === "faccao" && hud.faccao.lado) || (k === "sussurro" && ultima(k) >= 0));
   const canal: Canal = tab === "tudo" || tab === "combate" ? "geral" : tab;
   return (
     <div className={`chat${big ? " big" : ""}${text.includes("‹") ? " citando" : ""}`}>
@@ -448,8 +449,8 @@ export function Chat({ game, hud, big }: P & { big?: boolean }) {
         ref={campo}
         value={text}
         maxLength={200}
-        style={{ color: COR_CANAL[/^\/gu\s/i.test(text) ? "guilda" : /^\/g\s/i.test(text) ? "grupo" : /^\/c\s/i.test(text) ? "comercio" : /^\/[sr]\s/i.test(text) ? "sussurro" : canal] }}
-        placeholder={canal === "grupo" ? "Falar com o grupo" : canal === "guilda" ? "Falar com a guilda" : canal === "comercio" ? "Anunciar no comércio" : canal === "sussurro" ? "Responder ao último sussurro" : canal === "local" ? "Falar com quem está perto" : big ? "Falar com todo mundo" : "Enter: falar com todo mundo"}
+        style={{ color: COR_CANAL[/^\/gu\s/i.test(text) ? "guilda" : /^\/g\s/i.test(text) ? "grupo" : /^\/f\s/i.test(text) ? "faccao" : /^\/c\s/i.test(text) ? "comercio" : /^\/[sr]\s/i.test(text) ? "sussurro" : canal] }}
+        placeholder={canal === "grupo" ? "Falar com o grupo" : canal === "guilda" ? "Falar com a guilda" : canal === "faccao" ? "Falar com a sua facção" : canal === "comercio" ? "Anunciar no comércio" : canal === "sussurro" ? "Responder ao último sussurro" : canal === "local" ? "Falar com quem está perto" : big ? "Falar com todo mundo" : "Enter: falar com todo mundo"}
         aria-label="Mensagem"
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {

@@ -1,3 +1,6 @@
+import { LADOS } from "@/sim/faccoes";
+import { REGRA_MAPA } from "@/sim/regra-mapa";
+import { BrasaoFaccao, useGuerra } from "./Faccao";
 import { useEffect, useRef, useState } from "react";
 import { CONJUNTO, LISO, conjuntoDe } from "@/sim/data/conjuntos";
 import { TERRAS } from "@/game/terras";
@@ -37,7 +40,7 @@ import { AREAS, SPAWN_ZONES, type Area } from "@/sim/data/vale";
 import { threat, type P } from "./Hud";
 import { Btn, Icon, hideTip, tipFor } from "./kit";
 import { regioesDe } from "./Oficios";
-import { Marca, ORDEM, sinalDe } from "./sinais";
+import { EscudoPvp, Marca, ORDEM, sinalDe } from "./sinais";
 
 // O MAPA (tecla M), em andares: Mundo → terra → região. Clicar entra, o botão direito volta, e o caminho em cima leva a qualquer um.
 // O que se vê sai da mesma planta em que se anda (sim/data/mundo.ts e contornos.ts). Os desenhos são gravados por tools/mundo.mjs.
@@ -70,6 +73,7 @@ const CONTORNO = new Map(REGIOES_M.map((r) => [r.id, contornoM(r)])), MEIO = new
 const traco = (r: RegiaoM) => `M${CONTORNO.get(r.id)!.map((q) => q.join(" ")).join("L")}Z`;
 
 export function MapaJogo({ game, hud }: P) {
+  const guerra = useGuerra(game);
   const andar = FLOORS[floorAt(hud.x, hud.z)], aqui = hud.mapa, casa: Vista = andar ? { k: "andar" } : { k: "regiao", m: aqui };
   const [v, setV] = useState<Vista>(casa), [aviso, setAviso] = useState("");
   const vai = (n: Vista) => (hideTip(), setAviso(""), setV(n));
@@ -111,7 +115,7 @@ export function MapaJogo({ game, hud }: P) {
               </svg>
               {v.k === "mundo"
                 ? (Object.keys(TERRAS_M) as TerraId[]).map((id) => <span key={id} className="nome t" style={pos(...TERRAS_M[id].rotulo)}>{TERRAS_M[id].nome}<b>{TERRAS_M[id].niveis.join("–")}</b></span>)
-                : REGIOES_M.filter((r) => r.terra === v.id).map((r) => <span key={r.id} className={`nome ${viu(r.mapa) ? "" : "off"}`} style={pos(...MEIO.get(r.id)!)}>{r.nome}<b>{r.niveis}</b></span>)}
+                : REGIOES_M.filter((r) => r.terra === v.id).map((r) => <span key={r.id} className={`nome ${viu(r.mapa) ? "" : "off"}`} style={pos(...MEIO.get(r.id)!)}>{r.nome}<b>{r.niveis}</b>{r.mapa && REGRA_MAPA[r.mapa] !== "seguro" && <span className="guerra-m"><EscudoPvp r={REGRA_MAPA[r.mapa]} />{guerra?.dono[r.mapa] && <BrasaoFaccao l={guerra.dono[r.mapa]!} size={19} label={`Terra de ${LADOS[guerra.dono[r.mapa]!].nome}`} />}</span>}</span>)}
               {v.k === "mundo" && <><span className="nome titulo" style={pos(-930, -1830)}>Valdera</span><span className="nome mar" style={pos(150, 480)}>Mar Partido</span></>}
               {hud.grupo.flatMap((q) => { const r = q.mapa === "masmorra" ? null : regiaoDe(q.mapa as Mapa); return r && (v.k === "mundo" || v.id === r.terra) ? [<span key={q.id} className="amigo" style={pos(r.x + q.x / (r.e ?? 1), r.z + (q.z - cz(q.mapa as Mapa)) / (r.e ?? 1))}><b>{q.nome}</b></span>] : []; })}
               {REGIOES_M.filter((r) => r.mapa && (v.k === "mundo" || v.id === r.terra)).flatMap((r) => { const l = prontas.filter((q) => q.gmapa === r.mapa); return l.length ? [<span key={"e" + r.id} className={`qm entrega${l.every((q) => q.dia) ? " dia" : ""}`} style={pos(r.x + l[0].gx / (r.e ?? 1), r.z + (l[0].gz - cz(r.mapa!)) / (r.e ?? 1))}>?{l.length > 1 && <b>{l.length}</b>}</span>] : []; })}

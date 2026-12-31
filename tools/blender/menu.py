@@ -83,6 +83,17 @@ def opcoes(id):
     placa(P,[s.mat(cla(ACO,.15),'metal'),s.mat('#94a2b4','metal'),s.mat('#7a889a','metal')],[(.045,.135,0),(.13,.150,1),(.02,.105,2)],G,.10)
     torno([(.30,-.17),(.42,-.17),(.445,-.14),(.42,-.11),(.30,-.11)],s.mat(LATAO,'metal'),n=60).matrix_world=Rx(-90,'X') if 0 else Rx(90,'X')@T_((0,0,.28)); torno([(.27,.10),(.40,.15),(.43,.19),(.38,.24),(.24,.23)],s.mat(LATAO,'metal'),n=60).matrix_world=Rx(90,'X'); torno([(0,.20),(.12,.20),(.24,.15),(.25,.0)],s.mat('#3a2418','madeira'),n=40).matrix_world=Rx(90,'X'); s.gema((0,-.24,0),.13); [s.ponto((.54*math.cos(q),-.125,.54*math.sin(q)),.055,LATAO) for q in [pi/8+i*pi/4 for i in range(8)]]
     return dict(giro=-22,incl=14,rot=10,folga=1.04)
+def faccao(id):
+    # o escudo partido: metade em brasa, metade em mar, com a rachadura no meio e duas lanças cruzadas atrás
+    s=O(id,LATAO); racha=[(.0,.86),(.10,.60),(-.07,.36),(.09,.10),(-.08,-.18),(.07,-.46),(-.02,-.70),(0,-.98)]; lado=suave([(.42,.80),(.74,.74),(.76,.30),(.70,-.16),(.46,-.60),(.12,-.94)],26)
+    lanca=lambda:(torno([(0,-1.05),(.05,-1.04),(.05,.80),(0,.80)],s.mat('#7a4a28','madeira')),s.ponta((0,0,.76),(0,0,1),.42,.13,ACO,.0,None,'metal') if 0 else None,placa([(0,1.22),(.13,.90),(.07,.78),(-.07,.78),(-.13,.90)],[s.mat(cla(ACO,.2),'metal'),s.mat(ACO,'metal')],[(.02,.05,0)],G,.006))
+    [no(lanca,T_((0,.22,-.02))@Rx(sg*38,'Y')) for sg in (1,-1)]
+    for sg,h,k in ((-1,'#c4281c','#e8573a'),(1,'#1f6fa8','#49a6dc')):
+        d=.055; P=[(x+sg*d,z) for x,z in racha]+[(sg*x+sg*d*.4,z) for x,z in reversed([tuple(q)[:2] for q in lado])]; P=P[::-1] if sg>0 else P
+        placa(P,[s.mat(h,'metal'),s.mat(k,'metal')],[(.05,.10,0),(.10,.17,1)],G,.02); s.tubo([(x,-.05,z) for x,z in P],.058,LATAO,'metal',fecha=True)
+    o=lambda P,h,y=-.20:placa(P,[s.mat(cla(h,.3),'metal')]*2,[(.02,.03,0)],lambda q:(q[0],y-q[1],q[2]),.004)
+    chama=[(-.36,.44),(-.27,.24),(-.17,.12),(-.20,-.06),(-.36,-.16),(-.52,-.04),(-.52,.14),(-.44,.24)]; o(chama[::-1],'#ffc04a'); o([(x+.38,z+.10) for x,z in estrela(4,.27,.09)],'#f2f8ff')
+    return dict(giro=-12,incl=6,folga=1.03)
 def forca(id):
     s=armaduras.Arm('hands-ferro'); s.b='#8e1f27'; s.c=LATAO; s.t['g']=s.t['r2']=LATAO; s.t['brilho'][LATAO]=1; return armaduras.mao(s)
 def destreza(id):
@@ -97,7 +108,7 @@ def intel(id):
         for sz in (-1,1): placa([(sx*.70,sz*.90),(sx*.36,sz*.90),(sx*.44,sz*.74),(sx*.55,sz*.60),(sx*.70,sz*.50)][::1 if sx*sz>0 else -1],[s.mat(LATAO,'metal')]*2,[(.02,.03,0)],lambda q:(q[0],-.215-q[1],q[2]),.004)
     s.tubo(circulo(.30,50,-.225),.032,LATAO,'metal',fecha=True); placa(estrela(8,.27,.12),[s.mat(cla(LATAO,.3),'metal')]*2,[(.02,.03,0)],lambda q:(q[0],-.22-q[1],q[2]),.004); s.gema((0,-.27,0),.115); [s.cinta([(-.705,-.21+.42*i/8,z) for i in range(9)],[(-1,0,0)]*9,.05,LATAO,False,'metal') for z in (-.5,0,.5)]; s.prims2([B((.62,-.05,.0),(.07,.19,.09),LATAO,.02)],'metal',.014,2)
     return dict(giro=26,incl=8,rot=-8,folga=1.04)
-ICONES=dict(personagem=personagem,batalha=batalha,mochila=mochila,oficios=oficios,montarias=montarias,social=social,missoes=missoes,mapa=mapa,conversa=conversa,opcoes=opcoes,vit=vit,des=destreza,int=intel); ICONES['for']=forca
+ICONES=dict(personagem=personagem,batalha=batalha,mochila=mochila,oficios=oficios,montarias=montarias,social=social,faccao=faccao,missoes=missoes,mapa=mapa,conversa=conversa,opcoes=opcoes,vit=vit,des=destreza,int=intel); ICONES['for']=forca
 if __name__=='__main__':
     for id in _av2[2].split(',') if (_av2:=sys.argv) else []:
         t0=time.time(); novo()

@@ -2,6 +2,8 @@ import { ehGM } from "../sim/social/regras";
 import { COR_ELEMENTO, DESENHO, type Elemento } from "../sim/data/mecanicas";
 import type { Brasao } from "@/sim/social/tipos";
 import { brasaoUrl } from "./brasao";
+import { faccaoUrl } from "./brasao-faccao";
+import { LADOS, PATENTES, REPUTACAO, type Lado } from "@/sim/faccoes";
 import * as THREE from "three";
 import { terrainH } from "../sim/terrain";
 import { headAt } from "./stance";
@@ -26,6 +28,17 @@ interface Tag {
 // Textos em DOM por cima do canvas: números de dano, barras de vida com nome e nível dos
 // monstros e etiquetas dos itens no chão.
 // a guilda em cima da cabeça: o brasão e o nome dela, em letra e cor próprias
+// a facção, acima de tudo: o brasão, o nome dela e a patente; e o nome sujo, na cor dele
+export type PlacaFaccao = { lado: Lado | null; pat: number; rep: number } | null;
+const chaveF = (f: PlacaFaccao) => (f ? `${f.lado}${f.pat},${f.rep}` : "");
+function poeFaccao(el: HTMLElement, f: PlacaFaccao) {
+  el.replaceChildren();
+  if (f?.lado) {
+    const im = new Image(), t = document.createElement("span"), p = document.createElement("small");
+    (im.src = faccaoUrl(f.lado)), (im.alt = ""), (t.textContent = LADOS[f.lado].nome), (t.style.color = LADOS[f.lado].claro), (p.textContent = PATENTES[f.pat]?.[1] ?? ""), el.append(im, t, p);
+  }
+  if (f && f.rep > 0) { const r = document.createElement("strong"), q = REPUTACAO[f.rep]; (r.textContent = q.nome), (r.style.color = q.cor), el.append(r); }
+}
 export type PlacaGuilda = { nome: string; brasao: Brasao } | null;
 const chaveG = (g: PlacaGuilda) => (g ? g.nome + brasaoUrl(g.brasao).length + Object.values(g.brasao).join() : "");
 function poeGuilda(el: HTMLElement, g: PlacaGuilda) {
@@ -167,20 +180,20 @@ export class Overlay {
 
   // outro jogador: nome, guilda, vida, o que ele diz e a placa da barraca
   private gente = new Map<string, { el: HTMLDivElement; pos: THREE.Vector3; chave: string; hp: HTMLElement; vis: boolean }>();
-  pessoa(id: string, p: THREE.Vector3, top: number, vis: boolean, q: { nome: string; titulo: string | null; guilda: PlacaGuilda; fala: string; banca: string; hp: number; tom: string }) {
+  pessoa(id: string, p: THREE.Vector3, top: number, vis: boolean, q: { nome: string; titulo: string | null; faccao: PlacaFaccao; guilda: PlacaGuilda; fala: string; banca: string; hp: number; tom: string }) {
     let g = this.gente.get(id);
     if (!g) {
       const el = document.createElement("div");
-      el.innerHTML = '<p></p><b></b><em></em><span></span><i><u></u></i>';
+      el.innerHTML = '<p></p><b></b><h6></h6><em></em><span></span><i><u></u></i>';
       this.root.appendChild(el);
       this.gente.set(id, (g = { el, pos: new THREE.Vector3(), chave: "", hp: el.querySelector("u")!, vis: true }));
     }
     const [hy, hz] = headAt(p.z, top);
     g.pos.set(p.x, hy + p.y, hz);
-    const k = [q.nome, q.titulo, chaveG(q.guilda), q.fala, q.banca, q.tom].join("|");
+    const k = [q.nome, q.titulo, chaveF(q.faccao), chaveG(q.guilda), q.fala, q.banca, q.tom].join("|");
     if (g.chave !== k) {
       const f = (s: string, t: string) => (g!.el.querySelector(":scope > " + s)!.textContent = t);
-      (g.chave = k), (g.el.className = `outro-tag ${q.tom}`), f("p", q.fala), f("b", q.banca), poeNome(g.el.querySelector(":scope > span")!, q.nome, q.titulo), poeGuilda(g.el.querySelector("em")!, q.guilda);
+      (g.chave = k), (g.el.className = `outro-tag ${q.tom}`), f("p", q.fala), f("b", q.banca), poeNome(g.el.querySelector(":scope > span")!, q.nome, q.titulo), poeGuilda(g.el.querySelector("em")!, q.guilda), poeFaccao(g.el.querySelector("h6")!, q.faccao);
     }
     g.hp.style.width = `${q.hp * 100}%`;
     if (g.vis !== vis) (g.vis = vis), (g.el.style.display = vis ? "" : "none");
@@ -192,14 +205,15 @@ export class Overlay {
 
   // nome, vida e mana do jogador, com a fala por cima
   private minha = "";
+  private meuLado = "";
   private meuNome = "";
   private junto = "";
   private me: { el: HTMLDivElement; hp: HTMLElement; mp: HTMLElement; cl: HTMLElement; pips: HTMLElement; say: HTMLElement; name: HTMLElement; pos: THREE.Vector3 } | null = null;
-  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false, guilda: PlacaGuilda = null, classe: Junto | null = null, titulo: string | null = null) {
+  hero(p: THREE.Vector3, name: string, hp: number, mp: number, top: number, say: string, some = false, imp = false, guilda: PlacaGuilda = null, classe: Junto | null = null, titulo: string | null = null, faccao: PlacaFaccao = null) {
     if (!this.me) {
       const el = document.createElement("div");
       el.className = "me-tag";
-      el.innerHTML = '<p></p><em></em><span></span><div class="placa"><i class="vida"><u class="h"></u></i><i class="fonte"><u class="m"></u></i><i class="classe"><u class="c"></u></i></div><div class="brechas">' + "<s></s>".repeat(5) + "</div>";
+      el.innerHTML = '<p></p><h6></h6><em></em><span></span><div class="placa"><i class="vida"><u class="h"></u></i><i class="fonte"><u class="m"></u></i><i class="classe"><u class="c"></u></i></div><div class="brechas">' + "<s></s>".repeat(5) + "</div>";
       this.root.appendChild(el);
       this.me = { el, say: el.querySelector("p")!, name: el.querySelector(":scope > span")!, hp: el.querySelector(".h")!, mp: el.querySelector(".m")!, cl: el.querySelector(".c")!, pips: el.querySelector(".brechas")!, pos: new THREE.Vector3() };
     }
@@ -208,6 +222,7 @@ export class Overlay {
     const [hy, hz] = headAt(p.z, top);
     m.pos.set(p.x, hy + p.y, hz);
     if (this.meuNome !== `${name}|${titulo}`) (this.meuNome = `${name}|${titulo}`), poeNome(m.name, name, titulo);
+    if (this.meuLado !== chaveF(faccao)) (this.meuLado = chaveF(faccao)), poeFaccao(m.el.querySelector("h6")!, faccao);
     if (this.minha !== chaveG(guilda)) (this.minha = chaveG(guilda)), poeGuilda(m.el.querySelector("em")!, guilda);
     if (m.say.textContent !== say) m.say.textContent = say;
     m.hp.style.width = `${hp * 100}%`;

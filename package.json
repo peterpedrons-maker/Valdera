@@ -17,6 +17,7 @@
     "chao": "node tools/confere-chao.mjs",
     "espelho": "node tools/confere-espelho.mjs",
     "arena": "node tools/confere-arena.mjs",
+    "guerra": "node tools/confere-guerra.mjs",
     "copias": "node tools/confere-copias.mjs",
     "especiais": "node tools/confere-especiais.mjs",
     "triade": "node tools/triade.mjs",

@@ -56,7 +56,8 @@ import { PedraRetorno } from "./pedra-retorno";
 import { PEDRAS, pedraDe, temPedra } from "../sim/data/pedras";
 import { PARES, WEAPON_INFO } from "./rig";
 import { acende, tinge } from "./reforco-fx";
-import { REGRA_MAPA, REGRA_TEXTO, type RegraPvp } from "../sim/pvp";
+import { REGRA_MAPA, REGRA_TEXTO, regraAqui, type RegraPvp } from "../sim/pvp";
+import { LADOS, NV_FACCAO, PATENTES, REPUTACAO, patenteDe, repDe, type Lado } from "../sim/faccoes";
 import { PLACAS, SAIDAS, regiaoDe } from "../sim/data/mundo";
 import { atalhoDe } from "../ui/atalhos";
 import { Shots } from "./shots";
@@ -147,7 +148,7 @@ export interface Hud {
   combat: boolean;
   follow: boolean;
   manso: boolean; // o alvo está só marcado: sem golpe automático
-  dead: { by: string; loss: number; reviver: number } | null; // reviver: segundos até poder; −1 se não sabe
+  dead: { by: string; loss: number; reviver: number; gente?: boolean; itens?: number } | null; // reviver: segundos até poder; −1 se não sabe
   sp: number; // pontos de habilidade livres
   choose: boolean; // já pode escolher o caminho?
   bar: ({ ref: string; kind: "s" | "i"; id: string; name: string; mp: number; cd: number; max: number; n: number } | null)[];
@@ -169,6 +170,8 @@ export interface Hud {
   quests: { id: string; title: string; name: string; alvos?: { nome: string; ok: boolean }[]; n: number; need: number; ready: boolean; done: boolean; dia: boolean; nv: number; giver: string; gx: number; gz: number; gmapa: Mapa | null; giverId: string }[];
   log: LogLine[];
   banner: { text: string; sub: string; k: number; tom?: Tom; regra?: RegraPvp } | null;
+  paz: boolean; // o mapa tem PvP, mesmo que aqui, na cidade, não
+  faccao: { lado: Lado | null; honra: number; rep: number; chama: boolean; prot: number; briga: number }; // chama: já pode escolher um lado e não escolheu
   regra: RegraPvp | null; // a regra de PvP daqui (null: masmorra, onde só há duelo de regra própria)
   anuncio: { text: string; k: number } | null;
   luta: { em: string | null; id: number; kind: string; name: string; level: number; hp: number; hpMax: number; fases: number[]; fechado: boolean; furia: boolean; alvo: boolean; brechas: number | null; elem: Elemento | null; golpe: { nome: string; k: number } | null; esc: number | null } | null; // barra de vida do chefe, no topo
@@ -306,7 +309,7 @@ export class Game {
   private emote = { text: "", t: 99 };
   private area = "";
   private areaKey = "";
-  private dead: { by: string; loss: number } | null = null;
+  private dead: { by: string; loss: number; gente?: boolean; itens?: number } | null = null;
   private corpse: Corpse | null = null; // a sacola aberta: a primeira clicada; as outras por perto entram junto
   private saqueEm: [number, number] = [0, 0];
   private talk: Talk | null = null;
@@ -710,19 +713,26 @@ export class Game {
       const c = w.corpses.find((k) => k.id === q.id), l: (Opcao & { faz: () => void })[] = [];
       if (!c) return l;
       const n = c.items.length;
-      if (c.gold || n) l.push({ of: "menu", icone: "mochila", nome: c.chao ? "Largado no chão" : `Sacolinha: ${c.name}`, sub: [n && (n === 1 ? nomeItem(c.items[0]) : `${n} itens`), c.gold && `${c.gold.toLocaleString("pt-BR")} de ouro`].filter(Boolean).join(", "), faz: () => w.openCorpse(c) });
+      if (c.gold || n) l.push({ of: "menu", icone: "mochila", nome: c.chao ? c.name : `Sacolinha: ${c.name}`, sub: [n && (n === 1 ? nomeItem(c.items[0]) : `${n} itens`), c.gold && `${c.gold.toLocaleString("pt-BR")} de ouro`].filter(Boolean).join(", "), faz: () => w.openCorpse(c) });
       if (c.couro && !c.dono && w.daCouro(c)) l.push({ of: "itens", icone: "ferr-couro-1", nome: `Esfolar: ${c.name}`, sub: "Tirar o couro", faz: () => w.coleta(c.couro!) });
       return l;
     }
     if (q.kind === "npc") { const n = this.npcs.spots().find((k) => k.id === q.id); return n ? [{ of: "retratos", icone: n.id, nome: n.name, sub: n.role, faz: () => this.approach(n.id) }] : []; }
     if (q.kind === "pedra") { const p = PEDRAS.find((k) => k.id === q.id)!; return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Pedra de Retorno", sub: `Marcar ${p.nome}`, faz: () => this.vaiMarcar(p.id) }]; }
     if (q.kind === "portal") return [{ of: "itens", icone: "ferr-mineracao-1", nome: "Portal das masmorras", sub: "Achar grupo e entrar", faz: () => this.abreMasmorras() }];
-    if (q.kind === "outro") { const o = this.social.quem(q.id as string); const r = this.rival(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: r ? "Seu rival no duelo" : "Jogador", faz: () => (r ? w.attack(r) : this.social.escolhe(o.id)) }] : []; }
+    if (q.kind === "outro") { const o = this.social.quem(q.id as string); const r = this.rival(q.id as string); return o ? [{ of: "classes", icone: o.d.cls, nome: o.nome, sub: r ? (this.duelo ? "Seu rival no duelo" : "Inimigo") : "Jogador", faz: () => (r ? w.attack(r) : this.social.escolhe(o.id)) }] : []; }
     if (q.kind === "ponto") { const p = w.jaz.pontos.find((k) => k.id === q.id)!, o = OFICIOS[p.of]; return [{ of: "itens", icone: `ferr-${p.of}-1`, nome: o.ponto[p.tier], sub: o.nome, faz: () => w.coleta(p) }]; }
     return [];
   }
   // no duelo, tocar no rival é mirar nele (não abrir as opções de conversa)
-  private rival(id: string) { const o = this.duelo && this.social.quem(id); return o && o.nome === this.duelo ? this.world.mobs.find((m) => m.sim.tpl.id === "jogador") ?? null : null; }
+  // e fora dele, tocar em alguém do outro lado, ou procurado, é atacar. Quem é neutro (mapa aberto) só se ataca de propósito, pelo botão
+  private vultoDe(id: string) { return this.world.mobs.find((m) => m.quem === id) ?? null; }
+  private rival(id: string) {
+    const o = this.social.quem(id), m = o && this.vultoDe(id);
+    return m && (o.nome === this.duelo || this.social.relacao(o) === "inimigo" || (o.rep ?? 0) >= 2 || this.world.target === m) ? m : null;
+  }
+  podeAtacar(id: string) { return !!this.vultoDe(id); }
+  atacaGente(id: string) { const m = this.vultoDe(id); if (m) this.world.attack(m), this.social.escolhe(null); }
   private abreLista(x: number, y: number, l: (Opcao & { faz: () => void })[]) {
     const w = this.world;
     this.lista = { x, y, de: [w.me.x, w.me.z], l };
@@ -820,7 +830,7 @@ export class Game {
   // a janela da fila das masmorras de grupo. Do portal da cidade, chega-se perto antes
   // quanto falta pra beber de novo, e o total, pro relógio do ícone
   private recarga(id: string): { cd: number; max: number } {
-    const W = this.world, t = tpl(id), g = goleDe(t.heal), cheia = g ? esperaPocao(g, !!this.espelho?.masm) : 0, falta = g ? Math.min(cheia, W.cds[g] ?? 0) : 0;
+    const W = this.world, t = tpl(id), g = goleDe(t.heal), cheia = g ? esperaPocao(g, !!this.espelho?.masm || W.pvpT > 0 || !!this.duelo) : 0, falta = g ? Math.min(cheia, W.cds[g] ?? 0) : 0;
     if (t.tonico) return { cd: Math.max(W.potCd, W.tonCd), max: W.tonCd > 0 ? t.tonico.espera : 1 };
     return falta > W.potCd ? { cd: falta, max: cheia } : { cd: W.potCd, max: 1 };
   }
@@ -1393,6 +1403,16 @@ export class Game {
       else if (e.fase === "venceu") this.show("Você venceu!", `Duelo com ${e.com}. É a sua ${e.n}ª vitória`), vinheta("nivel"), this.vfx.pillar(this.pos.clone(), "#ffe28a", 1.2, 0.9), this.hero.gesto("nivel", 0.1);
       else if (e.fase === "perdeu") this.show("Você perdeu", `${e.com} venceu o duelo`), sfx.errou();
       else this.show("Empate", `O duelo com ${e.com} passou do tempo`);
+    } else if (e.k === "guerra") {
+      const rep = e.rep ?? 0, pat = patenteDe(this.ch.d.honra);
+      if (e.ajuda) this.say(`O grupo derrubou ${e.com}: ${e.honra} de honra.`, "#ffd84a");
+      else {
+        this.show(`Você derrubou ${e.com}`, [e.honra ? `${e.honra} de honra` : "", rep ? `${rep > 0 ? "+" : "−"}${Math.abs(rep)} de reputação` : ""].filter(Boolean).join(" · "));
+        this.say(`Você derrubou ${e.com}.${e.honra ? ` Ganhou ${e.honra} de honra.` : ""}${rep < 0 ? ` Perdeu ${-rep} de reputação: ${REPUTACAO[repDe(this.ch.d.rep)].nome.toLowerCase()}.` : rep > 0 ? ` A sua reputação subiu ${rep}.` : ""}`, rep < 0 ? "#ff9a6a" : "#ffd84a");
+        e.honra ? toca("trompa*.8 tambor@.12*.7") : sfx.baque(1, 0.5);
+      }
+      if (this.pat !== null && pat > this.pat) this.marco(`Patente nova: ${PATENTES[pat][1]}`, `A sua honra subiu você em ${this.ch.d.fac ? LADOS[this.ch.d.fac].nome : "batalha"}`);
+      this.pat = pat;
     } else if (e.k === "poder") {
       // arma lendária desperta: o quinto golpe que dobra, ou o silêncio que cura
       const p = e.mob.pos as THREE.Vector3, cor = LENDA[e.id].luz;
@@ -1557,10 +1577,10 @@ export class Game {
     else if (e.k === "warn") this.warn(e.text);
     else if (e.k === "conta") this.say(e.text, "#cfc4a8");
     else if (e.k === "die") {
-      this.dead = { by: e.by, loss: e.loss };
+      this.dead = { by: e.by, loss: e.loss, gente: e.gente, itens: e.itens };
       this.hero.die();
       this.corpse = this.talk = null;
-      this.say(`Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
+      this.say(e.gente ? `${e.by} derrubou você. Pra outro jogador não se perde experiência.${e.itens ? ` Pelo nome sujo, ${e.itens === 1 ? "caiu 1 coisa sua" : `caíram ${e.itens} coisas suas`} no chão.` : ""}` : `Você foi morto por ${e.by}. Perdeu ${e.loss} de experiência.`, "#ff6a5a");
       sfx.baque(1.2, 0.6), falaHeroi(this.ch.d.cls, "morte", this.ch.d.ap?.fem), vinheta("morte");
     }
   }
@@ -1638,7 +1658,8 @@ export class Game {
     if (c === "ladino" || c === "cacador") { const n = t ? this.noAlvo(t) ?? 0 : 0; return { cls: c, n, cheia: n >= 5 }; }
     return null;
   }
-  private vultoId: number | null = null; // o rival do duelo, enquanto há um
+  private vultos = new Set<number>(); // os rivais à vista
+  private pat: number | null = null; // patente da última vez, pra festejar quando sobe
   private marcas(m: Mob, vivo: boolean) {
     const c = this.ch.d.cls;
     if (c === "ladino") this.overlay.brechas(m.id, vivo ? m.brecha ?? 0 : 0);
@@ -2257,10 +2278,12 @@ export class Game {
       this.marcas(m, alive);
     }
     // gente contra gente: o corpo do rival quem desenha é a parte social; as marcas da classe e o que pegou nele saem daqui, iguais às de um monstro
-    { const m = W.mobs.find((q) => q.sim.tpl.id === "jogador") ?? null, ve = !!m && m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, ex, ez) < 13, era = this.vultoId;
-      if (era !== null && era !== m?.id) this.overlay.removeBar(era);
-      this.vultoId = m?.id ?? null;
-      if (m) { const topo = 1.86 * HERO_SCALE; if (ve) this.sinais(m, topo, dt); this.overlay.ancora(m.id, this.v.set(m.pos.x, headAt(m.pos.z, topo)[0] + m.pos.y, headAt(m.pos.z, topo)[1]), ve), this.marcas(m, ve); }
+    for (const id of [...this.vultos]) if (!W.mobs.some((q) => q.id === id)) this.overlay.removeBar(id), this.vultos.delete(id);
+    for (const m of W.mobs) {
+      if (m.sim.tpl.id !== "jogador") continue;
+      const ve = m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, ex, ez) < 13;
+      this.vultos.add(m.id);
+      { const topo = 1.86 * HERO_SCALE; if (ve) this.sinais(m, topo, dt); this.overlay.ancora(m.id, this.v.set(m.pos.x, headAt(m.pos.z, topo)[0] + m.pos.y, headAt(m.pos.z, topo)[1]), ve), this.marcas(m, ve); }
     }
     for (const id of [...this.views.keys()]) if (!seen.some((m) => m.id === id)) this.dropView(id);
     // brilho no corpo com saque
@@ -2410,7 +2433,7 @@ export class Game {
     this.ossos?.update(this.camera);
     this.pr.render(this.scene, this.camera);
 
-    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto, this.social.visao.guilda, this.junto(), tituloDe(this.ch.d));
+    this.overlay.hero(p, this.ch.d.name, this.ch.d.hp / this.ch.stats.hpMax, this.ch.d.mp / this.ch.stats.mpMax, HERO_SCALE * 1.86 + this.montada.altura, this.bubble?.text ?? "", !!this.voo.ativo, this.ch.impeto, this.social.visao.guilda, this.junto(), tituloDe(this.ch.d), this.ch.d.fac || repDe(this.ch.d.rep) ? { lado: this.ch.d.fac ?? null, pat: patenteDe(this.ch.d.honra), rep: repDe(this.ch.d.rep) } : null);
     this.overlay.update(dt, this.camera, this.cssW, this.cssH);
   }
   // Ultra: diz ao cinema que horas são, onde há fogo e se há água na tela
@@ -2552,7 +2575,9 @@ export class Game {
       anuncio: performance.now() - this.anuncio.de < ANUNCIO * 1000 ? { text: this.anuncio.text, k: (performance.now() - this.anuncio.de) / 1000 } : null,
       emote: this.emote.t < 4 ? { text: this.emote.text, k: this.emote.t } : null,
       banner: this.banner.t < BANNER[this.banner.tom ?? ""] ? { text: this.banner.text, sub: this.banner.sub, k: this.banner.t, tom: this.banner.tom, regra: this.banner.regra } : null,
-      regra: this.prova || this.cave ? null : REGRA_MAPA[this.region],
+      regra: this.prova || this.cave ? null : regraAqui(W.me.x, W.me.z),
+      paz: !this.prova && !this.cave && REGRA_MAPA[this.region] !== "seguro",
+      faccao: { lado: d.fac ?? null, honra: Math.round(d.honra ?? 0), rep: Math.round(d.rep ?? 0), chama: !this.prova && d.level >= NV_FACCAO && !d.fac, prot: Math.ceil(W.protT), briga: Math.ceil(W.pvpT) },
       warn: this.warnT > 0 ? this.warnText : "",
       version: this.version,
       fade: this.fade,

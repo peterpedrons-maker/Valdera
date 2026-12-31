@@ -84,7 +84,7 @@ const NO_BOLSO: [WinId, string][] = [["mochila", "Mochila"], ["conversa", "Conve
 export function MenuToque({ game, hud, abre }: P & { abre: (w: WinId) => void }) {
   const [on, setOn] = useState(false), [cheia, setCheia] = useState(!!document.fullscreenElement);
   useEffect(() => { const f = () => setCheia(!!document.fullscreenElement); document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
-  const falta: Partial<Record<WinId, number | string>> = { personagem: hud.points, habilidades: hud.choose ? "!" : hud.sp, missoes: hud.quests.some((q) => q.ready) ? "!" : 0, conquistas: hud.conquistas }, avisa = Object.values(falta).some(Boolean);
+  const falta: Partial<Record<WinId, number | string>> = { personagem: hud.points, habilidades: hud.choose ? "!" : hud.sp, missoes: hud.quests.some((q) => q.ready) ? "!" : 0, conquistas: hud.conquistas, faccao: hud.faccao.chama ? "!" : 0 }, avisa = Object.values(falta).some(Boolean);
   const vai = (w: WinId) => (sfx.click(), setOn(false), abre(w));
   const tela = () => {
     setOn(false);
