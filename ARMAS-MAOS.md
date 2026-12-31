@@ -104,37 +104,39 @@ Sugestão: **Alabarda** no Guerreiro (alcança dois quadrados; mesma velocidade 
 Se a Alabarda for do Guerreiro, a segunda de duas mãos do Paladino vira o **Mangual** (corrente e bola de ferro).
 Quem já tem Daikatana recebe a arma nova no lugar, com a mesma raridade, reforço, bônus, encaixes e treino. Ninguém perde nada.
 
-## LISTA ATUAL (31/12/2026, substitui as anteriores; ainda não criar)
-Alabarda aprovada pelo dono pro Guerreiro. (*) = ainda não confirmado por ele.
+## LISTA ATUAL (31/12/2026, substitui todas as anteriores; ainda não criar)
+Dono: a lista está boa, mas SEM efeito especial nas armas ("exagerou de novo", "senão acaba com a diversificação que cada classe tem"). Só atributo de base, pouco e pequeno: ex. Arco Longo vem com precisão e
+chance de crítico. Quem dá o jeito de lutar é a passiva e as habilidades da classe. A seção "Um efeito por arma" está descartada; separar armadura mágica dos inimigos não é mais preciso por causa das armas.
+Toda arma tem ataque; abaixo, só o que vem a mais. Alabarda aprovada. (*) = arma ainda não confirmada.
 
-| Classe | Arma | Mãos | Atributos | Efeito (*) |
-|---|---|---|---|---|
-| Guerreiro | Montante | duas | ataque alto, bloqueio, lenta | cada 4º ataque bem mais forte |
-| | Alabarda | duas | ataque, precisão, crítico | alcança dois quadrados |
-| | Espadas Gêmeas | par | velocidade, dano crítico | chance de golpe duplo |
-| | Espada Longa + Broquel | uma + esquerda | velocidade; defesa, bloqueio | quem bate às vezes fica lento |
-| Paladino | Martelo de Guerra | duas | ataque alto, força de cura, lento | às vezes deixa lento em volta |
-| | Mangual (*) | duas | ataque, precisão, mana | ignora parte do bloqueio e da armadura |
-| | Espada ou Maça + Escudo | uma + esquerda | defesa, bloqueio, resistência mágica | devolve parte do dano bloqueado |
-| | Espada ou Maça + Lanterna Sagrada (*) | uma + esquerda | cura, regeneração de mana | cura devagar quem está perto |
-| Caçador | Arco Longo | duas | precisão, crítico | mais dano de longe |
-| | Besta Pesada | duas | ataque alto, penetração, lenta | o virote atravessa |
-| | Bestas Leves | par | velocidade, andar | chance de tiro duplo |
-| Bárbaro | Clava de Guerra | duas | o maior ataque, a mais lenta | reduz a armadura |
-| | Machado | duas | ataque alto, dano crítico | mais dano em quem está com pouca vida |
-| | Machados Gêmeos | par | velocidade, crítico | crítico devolve vida |
-| Mago | Cajado | duas | ataque mágico alto, dano de habilidade, mana | reações mais fortes |
-| | Foice Arcana (*) | duas | precisão, dano crítico | derrubar inimigo devolve mana |
-| | Varinha + Orbe | uma + esquerda | velocidade; crítico, regeneração | às vezes solta uma esfera a mais |
-| | Varinha + Tomo | uma + esquerda | velocidade; dano de habilidade, mana | conjura mais rápido |
-| Clérigo | Báculo | duas | ataque mágico, cura, mana | cura que sobra vira proteção |
-| | Estandarte (*) | duas | força de reforço, andar | reforços duram mais |
-| | Sineta + Livro | uma + esquerda | velocidade; regeneração, resistência mágica | o dano cura mais o grupo |
-| | Sineta + Relicário (*) | uma + esquerda | velocidade; cura | socorre quem fica com pouca vida |
-| Bardo | Alaúde | duas | ataque mágico alto, reforço | reduz a armadura |
-| | Flauta | duas | velocidade, andar | aumenta a esquiva |
-| | Trompa | duas | ataque mágico, mana | reduz a resistência mágica |
-| | Chocalhos (nome *) | par | ataque FÍSICO, velocidade, de perto | chance de atordoar |
-| Ladino | Garras | par | ataque, dano crítico | sangramento que acumula |
-| | Adagas | par | velocidade, crítico | chance de abrir duas brechas |
-| | Espada e Adaga (*) | par | esquiva, crítico | depois de esquivar, o próximo ataque é crítico |
+| Classe | Arma | Ataque e ritmo | Vem com |
+|---|---|---|---|
+| Guerreiro | Montante | alto, lenta | bloqueio |
+| | Alabarda | médio | precisão, chance de crítico |
+| | Espadas Gêmeas (par) | médio, rápida | dano crítico |
+| | Espada Longa · Broquel | baixo, rápida | velocidade · defesa, bloqueio |
+| Paladino | Martelo de Guerra | alto, lento | força de cura |
+| | Mangual (*) | médio | precisão, mana |
+| | Espada ou Maça · Escudo | baixo | regeneração de mana ou força de cura · defesa, bloqueio |
+| | · Lanterna Sagrada (*) | | força de cura, regeneração de mana |
+| Caçador | Arco Longo | médio | precisão, chance de crítico |
+| | Besta Pesada | alto, lenta | penetração |
+| | Bestas Leves (par) | baixo, rápida | velocidade, andar |
+| Bárbaro | Clava de Guerra | o maior, a mais lenta | dano de habilidade |
+| | Machado | alto, lento | dano crítico |
+| | Machados Gêmeos (par) | médio, rápida | velocidade, chance de crítico |
+| Mago | Cajado | alto | dano de habilidade, mana |
+| | Foice Arcana (*) | médio | precisão, dano crítico |
+| | Varinha · Orbe | baixo, rápida | velocidade · chance de crítico, regeneração de mana |
+| | · Tomo | | dano de habilidade, mana |
+| Clérigo | Báculo | médio | força de cura, mana |
+| | Estandarte (*) | baixo | força de cura e reforço (a maior), andar |
+| | Sineta · Livro | baixo, rápida | velocidade · regeneração de mana, resistência mágica |
+| | · Relicário (*) | | força de cura |
+| Bardo | Alaúde | alto | força de reforço |
+| | Flauta | médio, rápida | velocidade, andar |
+| | Trompa | médio | precisão, mana |
+| | Chocalhos (par, nome *) | médio, rápido, físico e de perto | velocidade, chance de crítico (atordoar: perguntar) |
+| Ladino | Garras (par) | alto | dano crítico |
+| | Adagas (par) | baixo, rápida | velocidade, chance de crítico |
+| | Espada e Adaga (par, *) | médio | esquiva, chance de crítico |
