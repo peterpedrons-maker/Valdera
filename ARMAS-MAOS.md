@@ -103,3 +103,38 @@ Dono: guardar a Daikatana pra futura classe Samurai e achar outra arma de duas m
 Sugestão: **Alabarda** no Guerreiro (alcança dois quadrados; mesma velocidade e mesmos requisitos da Daikatana, FOR e DES). Outras: Lança, Espada Bastarda, Mangual.
 Se a Alabarda for do Guerreiro, a segunda de duas mãos do Paladino vira o **Mangual** (corrente e bola de ferro).
 Quem já tem Daikatana recebe a arma nova no lugar, com a mesma raridade, reforço, bônus, encaixes e treino. Ninguém perde nada.
+
+## LISTA ATUAL (31/12/2026, substitui as anteriores; ainda não criar)
+Alabarda aprovada pelo dono pro Guerreiro. (*) = ainda não confirmado por ele.
+
+| Classe | Arma | Mãos | Atributos | Efeito (*) |
+|---|---|---|---|---|
+| Guerreiro | Montante | duas | ataque alto, bloqueio, lenta | cada 4º ataque bem mais forte |
+| | Alabarda | duas | ataque, precisão, crítico | alcança dois quadrados |
+| | Espadas Gêmeas | par | velocidade, dano crítico | chance de golpe duplo |
+| | Espada Longa + Broquel | uma + esquerda | velocidade; defesa, bloqueio | quem bate às vezes fica lento |
+| Paladino | Martelo de Guerra | duas | ataque alto, força de cura, lento | às vezes deixa lento em volta |
+| | Mangual (*) | duas | ataque, precisão, mana | ignora parte do bloqueio e da armadura |
+| | Espada ou Maça + Escudo | uma + esquerda | defesa, bloqueio, resistência mágica | devolve parte do dano bloqueado |
+| | Espada ou Maça + Lanterna Sagrada (*) | uma + esquerda | cura, regeneração de mana | cura devagar quem está perto |
+| Caçador | Arco Longo | duas | precisão, crítico | mais dano de longe |
+| | Besta Pesada | duas | ataque alto, penetração, lenta | o virote atravessa |
+| | Bestas Leves | par | velocidade, andar | chance de tiro duplo |
+| Bárbaro | Clava de Guerra | duas | o maior ataque, a mais lenta | reduz a armadura |
+| | Machado | duas | ataque alto, dano crítico | mais dano em quem está com pouca vida |
+| | Machados Gêmeos | par | velocidade, crítico | crítico devolve vida |
+| Mago | Cajado | duas | ataque mágico alto, dano de habilidade, mana | reações mais fortes |
+| | Foice Arcana (*) | duas | precisão, dano crítico | derrubar inimigo devolve mana |
+| | Varinha + Orbe | uma + esquerda | velocidade; crítico, regeneração | às vezes solta uma esfera a mais |
+| | Varinha + Tomo | uma + esquerda | velocidade; dano de habilidade, mana | conjura mais rápido |
+| Clérigo | Báculo | duas | ataque mágico, cura, mana | cura que sobra vira proteção |
+| | Estandarte (*) | duas | força de reforço, andar | reforços duram mais |
+| | Sineta + Livro | uma + esquerda | velocidade; regeneração, resistência mágica | o dano cura mais o grupo |
+| | Sineta + Relicário (*) | uma + esquerda | velocidade; cura | socorre quem fica com pouca vida |
+| Bardo | Alaúde | duas | ataque mágico alto, reforço | reduz a armadura |
+| | Flauta | duas | velocidade, andar | aumenta a esquiva |
+| | Trompa | duas | ataque mágico, mana | reduz a resistência mágica |
+| | Chocalhos (nome *) | par | ataque FÍSICO, velocidade, de perto | chance de atordoar |
+| Ladino | Garras | par | ataque, dano crítico | sangramento que acumula |
+| | Adagas | par | velocidade, crítico | chance de abrir duas brechas |
+| | Espada e Adaga (*) | par | esquiva, crítico | depois de esquivar, o próximo ataque é crítico |
