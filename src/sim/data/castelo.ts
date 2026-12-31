@@ -62,8 +62,8 @@ function despensas(): AndarMina {
     vao: [[33, 40, 39, 43]],
     obras: [
       { k: "pedra-catapulta", x: 33, z: 35.5 }, { k: "muro-caido", x: 36.5, z: 41 }, { k: "sacos-areia", x: 40.6, z: 37.6, ry: -0.5 }, { k: "sacos-areia", x: 31, z: 38.6, ry: 0.4 }, { k: "tapume", x: 41, z: 34 }, { k: "tapume", x: 37.4, z: 34, n: 1 }, { k: "cama-vigia-tropa", x: 41.4, z: 35.8, ry: W },
-      // a cozinha: dez fogos, um aceso. A corda da fila, os oitocentos ganchos de caneca
-      { k: "fogao-castelo", x: 32.5, z: 20 }, { k: "mesa-comprida", x: 42.5, z: 25.5, n: 6, ry: W }, { k: "mesa-comprida", x: 40.5, z: 30.5, n: 6 }, { k: "ganchos-caneca", x: 26, z: 20 }, { k: "ganchos-caneca", x: 39, z: 20 }, { k: "corda-fila", x: 25, z: 29 }, { k: "tina-prato", x: 42, z: 21.6 }, { k: "bancada-pao", x: 34.6, z: 30.6 }, { k: "lenha-contada", x: 23, z: 21.4 }, { k: "tocha-azul", x: 22.6, z: 20 }, { k: "tocha-azul", x: 42.4, z: 20 },
+      // a cozinha: dez fogos, um aceso, ao lado da boca do corredor (na frente dela, fechava o castelo inteiro). A corda da fila, os oitocentos ganchos de caneca
+      { k: "fogao-castelo", x: 38, z: 20 }, { k: "mesa-comprida", x: 42.5, z: 25.5, n: 6, ry: W }, { k: "mesa-comprida", x: 40.5, z: 30.5, n: 6 }, { k: "ganchos-caneca", x: 25.4, z: 20 }, { k: "ganchos-caneca", x: 28.8, z: 20 }, { k: "corda-fila", x: 25, z: 29 }, { k: "tina-prato", x: 42, z: 21.6 }, { k: "bancada-pao", x: 34.6, z: 30.6 }, { k: "lenha-contada", x: 23, z: 21.4 }, { k: "tocha-azul", x: 22.6, z: 20 }, { k: "tocha-azul", x: 42.4, z: 20 },
       // a adega: vinho não tem mais. Dorme-se entre os tonéis
       ...varios("tonel-tropa", [[8.5, 24], [8.5, 29], [14.5, 24], [14.5, 29]]), ...varios("cama-palha", [[5.8, 21, 0, W], [5.8, 27, 1, W], [5.8, 31.4, 2, W], [17.6, 21.4, 1, W], [17.6, 30.6, 0, W], [11.6, 32.4, 2]]), { k: "portinha", x: 11, z: 19 }, { k: "varal-tropa", x: 11.6, z: 26.5 }, { k: "tocha-azul", x: 7.4, z: 19 }, { k: "tocha-azul", x: 15, z: 19 }, { k: "rol-soldo", x: 17, z: 19 },
       // a despensa: cheia até o teto, e a balança no meio
@@ -74,7 +74,7 @@ function despensas(): AndarMina {
       { x: 34, z: 38, titulo: "A pedra", texto: "Tem um brasão gravado: Altamonte. Quem acertou o castelo foi a máquina do próprio castelo." },
       { x: 40, z: 35, titulo: "Risco de giz", texto: "“Dia 61. Ninguém à vista. É truque.” Embaixo, com a mesma letra: “Dia 340. Ninguém à vista. É truque.”" },
       { x: 26, z: 28, titulo: "Corda da fila", texto: "Está lustrosa de mão. A fila dá três voltas na cozinha, e na ponta entregam meia fatia." },
-      { x: 34, z: 22, titulo: "Dez fogos", texto: "Nove apagados pra fumaça não mostrar quantos são. Quem está de fora contaria um. De fora não tem ninguém." },
+      { x: 38, z: 22, titulo: "Dez fogos", texto: "Nove apagados pra fumaça não mostrar quantos são. Quem está de fora contaria um. De fora não tem ninguém." },
       { x: 11, z: 21, titulo: "A portinha", texto: "Dá pro mato. Serve pra menino que chegou tarde. A tranca abre com um grampo, e o arranhão do grampo é antigo." },
       { x: 16, z: 21, titulo: "Rol do soldo", texto: "Oitocentos nomes e uma coluna em branco. No alto, riscado: “pago em pedra”." },
       { x: 32, z: 8, titulo: "A balança", texto: "Num prato, o pão. No outro, os dias que faltam. Ele nunca soube quantos faltam, então o prato do pão está sempre no ar." },
