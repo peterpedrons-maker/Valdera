@@ -53,7 +53,7 @@ function despensas(): AndarMina {
     .sala(17, 9, 19, 11)
     .sala(6, 5, 16, 14); // o pé da escada
   P.fecha(32, 35, 34, 36); // a pedra
-  P.fecha(26, 25, 31, 26).fecha(35, 25, 40, 26); // as mesas compridas
+  P.fecha(42, 23, 43, 28).fecha(38, 30, 43, 31); // as mesas compridas, encostadas na parede: no meio, tapavam o caminho e a magia
   P.fecha(8, 23, 9, 25).fecha(8, 28, 9, 30).fecha(14, 23, 15, 25).fecha(14, 28, 15, 30); // tonéis
   P.fecha(24, 8, 25, 13).fecha(38, 8, 39, 13); // estantes no meio da despensa
   for (let z = 40; z <= 42; z++) for (let x = 34; x <= 39; x++) P.open[z * FS + x] = 2;
@@ -63,7 +63,7 @@ function despensas(): AndarMina {
     obras: [
       { k: "pedra-catapulta", x: 33, z: 35.5 }, { k: "muro-caido", x: 36.5, z: 41 }, { k: "sacos-areia", x: 40.6, z: 37.6, ry: -0.5 }, { k: "sacos-areia", x: 31, z: 38.6, ry: 0.4 }, { k: "tapume", x: 41, z: 34 }, { k: "tapume", x: 37.4, z: 34, n: 1 }, { k: "cama-vigia-tropa", x: 41.4, z: 35.8, ry: W },
       // a cozinha: dez fogos, um aceso. A corda da fila, os oitocentos ganchos de caneca
-      { k: "fogao-castelo", x: 32.5, z: 20 }, { k: "mesa-comprida", x: 28.5, z: 25.5, n: 6 }, { k: "mesa-comprida", x: 37.5, z: 25.5, n: 6 }, { k: "ganchos-caneca", x: 26, z: 20 }, { k: "ganchos-caneca", x: 39, z: 20 }, { k: "corda-fila", x: 25, z: 29 }, { k: "tina-prato", x: 42, z: 21.6 }, { k: "bancada-pao", x: 34.6, z: 30.6 }, { k: "lenha-contada", x: 23, z: 21.4 }, { k: "tocha-azul", x: 22.6, z: 20 }, { k: "tocha-azul", x: 42.4, z: 20 },
+      { k: "fogao-castelo", x: 32.5, z: 20 }, { k: "mesa-comprida", x: 42.5, z: 25.5, n: 6, ry: W }, { k: "mesa-comprida", x: 40.5, z: 30.5, n: 6 }, { k: "ganchos-caneca", x: 26, z: 20 }, { k: "ganchos-caneca", x: 39, z: 20 }, { k: "corda-fila", x: 25, z: 29 }, { k: "tina-prato", x: 42, z: 21.6 }, { k: "bancada-pao", x: 34.6, z: 30.6 }, { k: "lenha-contada", x: 23, z: 21.4 }, { k: "tocha-azul", x: 22.6, z: 20 }, { k: "tocha-azul", x: 42.4, z: 20 },
       // a adega: vinho não tem mais. Dorme-se entre os tonéis
       ...varios("tonel-tropa", [[8.5, 24], [8.5, 29], [14.5, 24], [14.5, 29]]), ...varios("cama-palha", [[5.8, 21, 0, W], [5.8, 27, 1, W], [5.8, 31.4, 2, W], [17.6, 21.4, 1, W], [17.6, 30.6, 0, W], [11.6, 32.4, 2]]), { k: "portinha", x: 11, z: 19 }, { k: "varal-tropa", x: 11.6, z: 26.5 }, { k: "tocha-azul", x: 7.4, z: 19 }, { k: "tocha-azul", x: 15, z: 19 }, { k: "rol-soldo", x: 17, z: 19 },
       // a despensa: cheia até o teto, e a balança no meio
