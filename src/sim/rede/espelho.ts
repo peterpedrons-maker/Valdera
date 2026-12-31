@@ -228,10 +228,12 @@ export class Espelho extends TileWorld {
   }
 
   // ------------------------------------------------------------------ vontades
-  private avisaAlvo() { if (this.target) this.fio.quer({ k: "alvo", id: this.target.id }); }
-  override attack(m: Mob | null) { const era = this.target; super.attack(m); if (this.target !== era) this.fio.quer({ k: "alvo", id: this.target?.id ?? null }); }
+  private avisaAlvo() { if (this.manso && !this.target) this.fio.quer({ k: "manso", v: true }); if (this.target) this.fio.quer({ k: "alvo", id: this.target.id, so: this.manso }); }
+  override marca(m: Mob) { super.marca(m), this.avisaAlvo(); }
+  override mudaManso(v: boolean) { super.mudaManso(v), this.fio.quer({ k: "manso", v }); }
+  override attack(m: Mob | null) { const era = this.target, manso = this.manso; super.attack(m); if (this.target !== era || this.manso !== manso) this.fio.quer({ k: "alvo", id: this.target?.id ?? null, so: this.manso }); }
   override soltaAlvo() { super.soltaAlvo(), this.fio.quer({ k: "alvo", id: null }); }
-  override nextTarget() { const era = this.target; super.nextTarget(); if (this.target !== era) this.fio.quer({ k: "alvo", id: this.target?.id ?? null }); }
+  override nextTarget() { const era = this.target; super.nextTarget(); if (this.target !== era) this.fio.quer({ k: "alvo", id: this.target?.id ?? null, so: this.manso }); }
   override cast(id: string, at?: [number, number]) {
     // só o que bate procura inimigo sozinho. Descansar, Retorno, reforço e fuga não: senão o boneco saía andando pra cima do mais perto
     const s = SKILL[id];

@@ -59,7 +59,7 @@ export const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -
 
 // uma ação do jogador (golpe automático ou habilidade) treina a arma uma vez só, mesmo acertando vários
 type Act = { done: boolean };
-type HitOpts = { area?: boolean; largo?: number; isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; elem?: Elemento; abre?: number; gasta?: boolean; final?: boolean; punhal?: boolean; exec?: string };
+type HitOpts = { area?: boolean; largo?: number; isca?: boolean; tint?: string; dot?: [number, number]; root?: number; sure?: boolean; skill?: boolean; stun?: number; slow?: number; weak?: [number, number]; push?: number; dull?: [number, number]; heal?: number; auto?: boolean; act?: Act; crit?: number; eco?: boolean; elem?: Elemento; abre?: number; suga?: number; gasta?: boolean; final?: boolean; punhal?: boolean; exec?: string };
 
 // andarilho: o quadrado de destino é ocupado na hora; `pos` desliza até ele
 export type Presa = Walker & { dead?: boolean };
@@ -279,7 +279,8 @@ const VOLTA_MORTO = 10; // saiu carregado: dá tempo de voltar andando e seguir 
 // masmorra comum a todos: nunca esvazia, então cada bando volta por conta própria, e só onde ninguém está vendo
 const VOLTA_BANDO = 480, VOLTA_CHEFE = 900, LONGE_DA_VISTA = 14;
 const REVIVE_SO = 600; // o Clérigo se levanta sozinho a cada tantos segundos
-export const POR_BRECHA = 0.2; // Dança das Lâminas: dano a mais por brecha que o alvo já tinha
+export const SUGA_BRECHA = 0.05; // Sangue por Sangue: parte do dano que volta a mais, por brecha
+export const POR_BRECHA = 0.25; // Dança das Lâminas: dano a mais por brecha que o alvo já tinha
 const FECHA = 12; // segundos sem apanhar até as brechas fecharem
 export const SEMPRE = 1e6; // buff que não acaba sozinho (canção)
 const SLOW = 0.6;
@@ -890,9 +891,18 @@ export class TileWorld {
     this.me.path = [];
     this.me.goal = this.me.reach = null;
   }
+  // SÓ MARCADO: o alvo fica escolhido pras habilidades, sem golpe automático e sem correr atrás. Liga com o botão direito e desliga clicando pra atacar
+  manso = false;
+  marca(m: Mob) {
+    if (m.sim.state === "dead" || m.sim.hide) return;
+    this.manso = true, this.target = m, this.largou = false, this.deixa = null;
+    this.pendingHit = this.pendingHit.filter((h) => !h.auto);
+  }
+  mudaManso(v: boolean) { this.manso = v; if (v) this.pendingHit = this.pendingHit.filter((h) => !h.auto); }
   attack(m: Mob | null) {
     if (m && (m.sim.state === "dead" || m.sim.hide)) return;
-    this.target = this.target === m ? null : m;
+    const eraManso = this.manso; if (m) this.manso = false;
+    this.target = this.target === m && !eraManso ? null : m;
     this.largou = !this.target;
     this.deixa = null;
     this.stop();
@@ -1278,7 +1288,7 @@ export class TileWorld {
       for (const k of [-1, 0, 1]) {
         const a = Math.round(me.facing / (Math.PI / 4) + k) * (Math.PI / 4), x = me.x + Math.round(Math.sin(a)), z = me.z + Math.round(Math.cos(a)), m = this.mobAt(x, z);
         tiles.push([x, z]);
-        if (m) this.pendingHit.push({ mob: m, t: 0.22 + k * 0.04, power: pw, skill: true, act });
+        if (m) this.pendingHit.push({ mob: m, t: 0.22 + k * 0.04, power: pw, skill: true, suga: s.suga ? v / 100 : undefined, act });
       }
       me.atk = Math.max(me.atk, 0.6);
     } else if (s.kind === "back" || s.kind === "blink") {
@@ -2050,6 +2060,7 @@ export class TileWorld {
     if (r.crit && this.ch.passive("olho")) this.teach("olho", m);
     if (this.buff("sede-guerra")) this.leech += r.dmg * this.val("sede-guerra");
     if (this.buff("sede")) this.leech += r.dmg * 0.06;
+    if (o.suga) this.leech += r.dmg * (o.suga + SUGA_BRECHA * (m.brecha ?? 0)); // Sangue por Sangue: quanto mais aberto, mais ele devolve
     if (this.buff("expiacao")) this.leech += r.dmg * this.val("expiacao");
     this.ultimo = m;
     this.mec.acertou(m, o, !!o.act && !o.act.done);
@@ -2624,7 +2635,7 @@ export class TileWorld {
       } else {
         m.t = 1;
         if (m.goal) this.arrive();
-        else if (this.target && this.follow && this.target !== this.deixa && !this.finca && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
+        else if (this.target && this.follow && !this.manso && this.target !== this.deixa && !this.finca && (!this.mecBoss || (this.mecBoss.d.k !== "bomba" && this.mecBoss.d.k !== "redemoinho")) /* fugindo, ele não volta andando sozinho pra cima do chefe */ && this.isca?.m !== this.target && (cheb(this.target.x, this.target.z, m.x, m.z) > this.range || !this.sees(m.x, m.z, this.target.x, this.target.z))) {
           const p = this.path(m.x, m.z, this.target.x, this.target.z, 1, 500);
           if (p.length && this.step(m, p[0][0] - m.x, p[0][1] - m.z, speed)) this.presoT = 0;
           else if ((this.presoT += dt) > 0.8) {
@@ -2740,7 +2751,7 @@ export class TileWorld {
         for (const o of this.alvos) if (o.sim.state !== "dead" && cheb(o.x, o.z, m.x, m.z) <= R) this.pendingHit.push({ mob: o, t: 0.1, power: cont.pw!, skill: true, act: { done: true } });
       }
     }
-    if (q && m.atk <= 0 && !giro && !raj && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {
+    if (q && !this.manso && m.atk <= 0 && !giro && !raj && d <= R && (R === 1 ? m.t >= 0.55 : this.stillT > 0.12 && this.sees(m.x, m.z, q.x, q.z))) {
       this.apeia();
       this.face(m, q.x, q.z);
       m.atk = ch.arm.time / (1 + ch.stats.atkSpd / 100 + this.val("furia") + this.val("sede") + this.val("fervor") + this.val("hino-tempestade") + this.ap("velocidade") + this.mec.pressa);

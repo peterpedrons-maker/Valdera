@@ -29,6 +29,17 @@ export function cenasLadino({ fx, V, ponta, mao, acerta, treme }: Mesa): Record<
       fx.em(0.17, () => (fx.lua(me, yaw, c, { r: 1.35, de: -80, ate: 60, tilt: -34, y: 0.95, larg: 0.22, dur: 0.2 }), risco(a, f, c, -0.7), pega(a, c)));
       fx.em(0.37, () => (fx.lua(me, yaw, c, { r: 1.4, de: 80, ate: -60, tilt: 34, y: 0.95, larg: 0.22, dur: 0.2 }), risco(a, f, c, 0.7), pega(a, c), sangra(a, 5, f)));
     },
+    // as lâminas cruzam na frente, e o sangue de cada um volta em fio pro peito de quem cortou
+    "sangue-por-sangue": ({ me, yaw, q, c }) => {
+      fx.junta(ponta, c, 0.14, 12, 0.7);
+      fx.em(0.16, () => (fx.lua(me, yaw, "#ffe0e0", { r: 1.7, de: -105, ate: 95, tilt: -22, y: 0.95, larg: 0.3, dur: 0.22 }), fx.lua(me, yaw, c, { r: 1.85, de: -105, ate: 95, tilt: -22, y: 0.95, larg: 0.8, dur: 0.34 })));
+      fx.em(0.24, () => (fx.lua(me, yaw, "#ffe0e0", { r: 1.7, de: 105, ate: -95, tilt: 22, y: 0.95, larg: 0.3, dur: 0.22 }), fx.lua(me, yaw, c, { r: 1.85, de: 105, ate: -95, tilt: 22, y: 0.95, larg: 0.8, dur: 0.34 }), treme(0.34), V.light(alto(me, 1.1), c, 3.4, 0.3, 6)));
+      q.forEach((t, k) => {
+        fx.em(0.22 + k * 0.04, () => (pega(t, c), sangra(t, 9, v(sin(yaw), 0.3, cos(yaw)), 3.6)));
+        for (let i = 0; i < 16; i++) fx.em(0.34 + i * 0.022, () => { const u = i / 16, o = v(t.x + sorte(0.2), 0.9 + sin(u * PI) * 0.7, t.z + sorte(0.2)); V.spark({ pos: o, vel: v(me.x, 1.15, me.z).sub(o).multiplyScalar(3.4), color: "#ffd0d0", color2: SANGUE, life: 0.3, size: 7, drag: 0 }); });
+      });
+      fx.em(0.66, () => (V.ring(alto(me, 0), 1.25, 0.36, c, 0.3), fx.brasao(me, "@sangue-por-sangue", c, 0.8, 0.62), fx.sobe(me, "#ff9aa4", 14, 0.45, 1.7)));
+    },
     // as brechas se juntam no alvo, e as duas lâminas entram por elas
     arremate: ({ a, f, c }) => {
       for (let i = 0; i < 5; i++) { const g = (i / 5) * 2 * PI, d = lado(f).multiplyScalar(cos(g)).addScaledVector(CIMA, sin(g)); fx.em(0.015 * i, () => fx.lanca(alto(a, 0.95).addScaledVector(d, 1.15), d.clone().negate(), i % 2 ? c : "#ffb8a0", 0.95, 0.1, 0.2)); }

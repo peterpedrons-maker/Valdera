@@ -1775,3 +1775,9 @@ input[type="range"] { accent-color: #d9a94a; }
 .tracker .q .alvo { font-size: 13px; opacity: 0.85; } .tracker .q .alvo.ok { text-decoration: line-through; opacity: 0.5; }
 .quests .alvos .icon { width: 30px; height: 30px; flex: none; box-shadow: 0 0 0 2px #7d4a1c; }
 .port .tracker .q .alvo, .land .tracker .q .alvo { display: none; } /* no celular a lista fica só na janela */
+
+/* o + e o − das barras de atalhos, e o aviso de alvo só marcado */
+.mais-barra { position: absolute; right: 14px; bottom: 100%; margin-bottom: -1px; display: flex; gap: 5px; pointer-events: auto; }
+.mais-barra button { width: 30px; height: 22px; padding: 0; display: grid; place-items: center; font: 800 19px/1 var(--sans); color: #ffe9b8; background: #2a1a10e8; border: 0; border-radius: 7px 7px 0 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d5a26; }
+.mais-barra button:hover:not(:disabled) { background: #5a3418; } .mais-barra button:disabled { opacity: 0.4; cursor: default; }
+.target .manso { justify-self: start; margin-top: 3px; padding: 3px 9px; font: 700 13px/1 var(--sans); color: #ffe9b8; background: #2f4a66; border: 0; border-radius: 9px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #6a90b8; pointer-events: auto; }

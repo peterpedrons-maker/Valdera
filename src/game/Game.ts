@@ -58,6 +58,7 @@ import { PARES, WEAPON_INFO } from "./rig";
 import { acende, tinge } from "./reforco-fx";
 import { REGRA_MAPA, REGRA_TEXTO, type RegraPvp } from "../sim/pvp";
 import { PLACAS, SAIDAS, regiaoDe } from "../sim/data/mundo";
+import { atalhoDe } from "../ui/atalhos";
 import { Shots } from "./shots";
 import { GRADES, GRADE_NAME, GRADE_COLOR, corItem, nomeItem } from "@/sim/stats";
 import { DESPERTAR_MAX, LENDA } from "@/sim/data/fabrico";
@@ -145,6 +146,7 @@ export interface Hud {
   night: number;
   combat: boolean;
   follow: boolean;
+  manso: boolean; // o alvo está só marcado: sem golpe automático
   dead: { by: string; loss: number; reviver: number } | null; // reviver: segundos até poder; −1 se não sabe
   sp: number; // pontos de habilidade livres
   choose: boolean; // já pode escolher o caminho?
@@ -485,12 +487,12 @@ export class Game {
     on(window, "keydown", (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT") return;
       unlockAudio();
-      if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab") e.preventDefault();
+      if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab" || atalhoDe(e) >= 2 * BAR) e.preventDefault(); // Alt + número e F1 a F10 são atalhos: o navegador não faz nada com eles
       this.keys.add(e.code);
       if (e.repeat) return;
       if (this.voo.ativo) return;
-      const n = /^Digit(\d)$/.exec(e.code);
-      if (n && !e.ctrlKey && !e.metaKey && !e.altKey) this.hotkey(((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0), e.code);
+      const n = atalhoDe(e);
+      if (n >= 0) this.hotkey(n, e.code);
       if (e.code === "Space" || e.code === "Tab") this.world.nextTarget();
       if (e.code === "KeyR") this.montaria();
       if (e.code === "KeyF") this.world.follow = !this.world.follow;
@@ -522,7 +524,7 @@ export class Game {
       }
       this.ptr = { x, y, down: true, t: 0, moved: false };
       (document.activeElement as HTMLElement)?.blur?.();
-      this.click(x, y, e.pointerType === "touch");
+      this.click(x, y, e.pointerType === "touch", e.button === 2);
     });
     on(this.canvas, "pointermove", (e: PointerEvent) => {
       const [x, y] = at(e);
@@ -757,6 +759,8 @@ export class Game {
   }
   /** Botão de atacar do celular: bate no mais perto; com alvo, troca pro seguinte. */
   ataca() { this.world.nextTarget(); }
+  // só marcar, ou voltar a atacar (o quadro do alvo e as opções têm o botão)
+  alternaManso() { this.world.mudaManso(!this.world.manso); }
   // ---- o direcional do celular, e a habilidade mirada com o dedo: segurar e arrastar escolhe o lugar, soltar dispara
   private ana: [number, number] = [0, 0];
   direcional(x: number, z: number) {
@@ -782,7 +786,8 @@ export class Game {
     else (this.mirando = null), this.world.cast(q.id, this.semCursor(q.id));
     this.dedo = null;
   }
-  private click(px: number, py: number, toque = false) {
+  // `so`: botão direito em cima de um inimigo só marca, sem atacar
+  private click(px: number, py: number, toque = false, so = false) {
     if (this.voo.ativo) return;
     if (this.world.me.dead) return;
     if (this.lista) return void (this.lista = null);
@@ -792,7 +797,7 @@ export class Game {
       if (l.length > 1) return this.abreLista(px, py, l);
       if (l.length === 1 && l[0].icone === "mochila") return l[0].faz();
     }
-    if (hit?.kind === "mob") return w.attack(w.mobs.find((m) => m.id === hit.id) ?? null);
+    if (hit?.kind === "mob") { const m = w.mobs.find((q) => q.id === hit.id) ?? null; return so && m ? w.marca(m) : w.attack(m); }
     if (hit?.kind === "corpse") {
       const c = w.corpses.find((c) => c.id === hit.id)!;
       if (!c.gold && !c.items.length && c.dono) return this.warn(`Esta sacolinha é de ${c.dono}, que causou mais dano.`);
@@ -803,7 +808,7 @@ export class Game {
     this.talk = null;
     if (hit?.kind === "outro") {
       const rival = this.rival(hit.id as string);
-      return rival ? w.attack(rival) : this.social.escolhe(hit.id as string);
+      return rival ? (so ? w.marca(rival) : w.attack(rival)) : this.social.escolhe(hit.id as string);
     }
     this.social.escolhe(null);
     if (hit?.kind === "ponto") return w.coleta(w.jaz.pontos.find((q) => q.id === hit.id)!);
@@ -2511,7 +2516,7 @@ export class Game {
     const hr = this.clock * 24;
     return {
       name: d.name, cls: nomeClasse(d.cls, d.ap), classe: d.cls, level: d.level, xp: d.xp, xpNeed: c.xpNeed, hp: Math.ceil(d.hp), hpMax: c.stats.hpMax, mp: Math.floor(d.mp), mpMax: c.stats.mpMax, gold: d.gold, points: d.points,
-      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, ping: this.linha ? Math.round(this.linha.l.ping) : null, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
+      x: this.pos.x, z: this.pos.z, facing: this.hero.facing, area: this.area, ping: this.linha ? Math.round(this.linha.l.ping) : null, fps: graficos.fps ? Math.round(this.medidor.fps) : 0, clock: `${String(Math.floor(hr)).padStart(2, "0")}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, "0")}`, night: this.night, combat: W.combatT > 0, follow: W.follow, manso: W.manso, dead: this.dead && { ...this.dead, reviver: this.prova ? -1 : W.reviverEm() },
       sp: d.sp, choose: c.canChoose,
       bar: d.bar.map((ref) => {
         if (!ref) return null;

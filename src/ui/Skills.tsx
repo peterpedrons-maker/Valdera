@@ -1,3 +1,4 @@
+import { teclaDe } from "./atalhos";
 import { nomeClasse } from "@/sim/data/aparencia";
 import { tipoMira } from "@/sim/tiles";
 import { MECANICAS } from "@/sim/data/mecanicas";
@@ -45,7 +46,7 @@ const TIPO: Record<SkillKind, string> = {
 const FORMA = (s: Skill) => (!s.power && !s.dot) || s.soon || s.kind === "buff" ? [] : [largo(s) ? "Pega quem está colado" : s.kind === "melee" || s.kind === "flank" || s.kind === "hook" || s.kind === "rush" || (s.kind === "bolt" && !s.bounce) ? "Um alvo só" : "Vários alvos"];
 const selos = (s: Skill) => [TIPO[s.kind], ...FORMA(s), ...(s.range && s.range > 1 ? [`Alcance ${s.range}`] : []), ...(s.kind === "blast" ? ["3 × 3"] : s.kind === "ground" && s.r ? [`${s.r * 2 + 1} × ${s.r * 2 + 1}`] : []), ...(s.dur && s.kind !== "channel" ? [`Dura ${s.dur} s`] : []), ...(s.shield ? ["Pede escudo"] : []), ...(s.calm ? ["Fora de luta"] : [])];
 // em que atalho ela está: o mesmo sinal que aparece na barra
-const tecla = (hud: P["hud"], id: string) => { const i = hud.bar.findIndex((q) => q?.ref === "s:" + id); return i < 0 ? null : `${i > 9 ? "⇧" : ""}${(i + 1) % 10}`; };
+const tecla = (hud: P["hud"], id: string) => { const i = hud.bar.findIndex((q) => q?.ref === "s:" + id); return i < 0 ? null : teclaDe(i); };
 const teto = (c: P["game"]["ch"]) => Math.min(SKILL_MAX, c.skillCap);
 
 // ------------------------------------------------------------------ uma habilidade na lista: a coluna da esquerda é o nível em que ela chega

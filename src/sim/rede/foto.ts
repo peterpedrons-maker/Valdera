@@ -30,7 +30,7 @@ export interface Quadro {
 }
 // o que o jogador quer fazer. O passo vai separado (`pisa`)
 export type Quer =
-  | { k: "alvo"; id: number | null } | { k: "cast"; id: string; x?: number; z?: number } | { k: "para" } | { k: "pocao"; id: string } | { k: "monta" } | { k: "apeia" }
+  | { k: "alvo"; id: number | null; so?: boolean } | { k: "manso"; v: boolean } | { k: "cast"; id: string; x?: number; z?: number } | { k: "para" } | { k: "pocao"; id: string } | { k: "monta" } | { k: "apeia" }
   | { k: "pega"; c: number; q: string } | { k: "colhe"; p: number; corpo?: boolean } | { k: "acorda" } | { k: "levanta" } | { k: "amigo"; id: string | null }
   | { k: "tudo" }; // o lugar está montado na minha tela: conta tudo de novo, e daqui pra frente o mundo me vê
 

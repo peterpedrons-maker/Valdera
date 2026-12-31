@@ -123,6 +123,7 @@ export class Character {
   constructor(d: CharacterData) {
     this.d = d;
     juntaMissoes(d);
+    while (d.bar.length < BAR * FILEIRAS) d.bar.push(null); // ficha de quando eram duas fileiras
     d.quests ??= {}; // todo personagem tem o caderno de missões, no jogo de um só e no servidor
     this.recompute();
   }
@@ -230,8 +231,8 @@ export class Character {
   }
   private gain(s: Skill) {
     this.d.skills[s.id] = 1;
-    const i = this.d.bar.indexOf(null);
-    if (i >= 0 && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
+    const i = this.d.bar.indexOf(null); // só nas duas primeiras: a terceira e a quarta são de quem quis abrir
+    if (i >= 0 && i < 2 * BAR && !this.d.bar.includes("s:" + s.id)) this.d.bar[i] = "s:" + s.id;
     this.events.push({ type: "skill", id: s.id });
   }
   get canChoose() {
@@ -487,9 +488,9 @@ export class Character {
   }
 }
 
-export const BAR = 10;
+export const BAR = 10, FILEIRAS = 4; // atalhos por fileira, e quantas fileiras cabem
 const emptyBar = (cls: ClassId): (string | null)[] => {
-  const b: (string | null)[] = Array(BAR * 2).fill(null);
+  const b: (string | null)[] = Array(BAR * FILEIRAS).fill(null);
   (cls === "guerreiro" ? ["pocao-vida-p", "pocao-vida-m"] : ["pocao-vida-p", "pocao-mana-p", "pocao-vida-m", "pocao-mana-m"]).forEach((id, i) => (b[4 + i] = "i:" + id));
   return b;
 };

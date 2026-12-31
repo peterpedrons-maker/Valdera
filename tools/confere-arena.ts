@@ -117,10 +117,26 @@ ok("Nova Gélida: fere e atrasa toda a área do desenho, e o gelo que fica fere 
   passa(1.2); assert.ok(tomou(colado) > 0 && tomou(beira) > 0, "quem ficou em cima toma o pisão"); assert.equal(tomou(sai) + tomou(fora), 0); poe(fora, x + 4, z); passa(0.3); poe(fora, x + 2, z); passa(1.5); assert.equal(l.reduce((s, m) => s + tomou(m), 0), 0, "ninguém toma duas vezes");
   passa(2); poe(longe, x - 1, z); passa(1); assert.equal(tomou(longe), 0, "depois de 5 segundos o gelo acabou");
 });
-ok("Dança das Lâminas: cada brecha do alvo vale 20% a mais, gasta as que tinha e abre uma nova", () => {
+ok("Dança das Lâminas: cada brecha do alvo vale 25% a mais, gasta as que tinha e abre uma nova", () => {
   const { A, l: [a] } = monta("mina-1", 25, ["ladino"]), W = a.W, m = A.mobs.find((q) => !q.sim.tpl.boss)!; a.ch.stats.critRate = 0; m.sim.stats.eva = 0; perto(W, m);
   const media = (n: number) => { let t = 0; for (let i = 0; i < 40; i++) { m.sim.hp = m.sim.stats.hpMax = 1e6; m.brecha = n; m.brechaT = 99; m.x = W.me.x + 1; m.z = W.me.z; m.dots = []; m.angry = true; m.facing = Math.atan2(W.me.x - m.x, 0); W.cds = {}; W.gcd = 0; a.ch.d.mp = 999; a.ch.d.hp = a.ch.stats.hpMax; a.ch.stats.critRate = 0; W.pendingHit.length = 0; W.auto = false as never; W.cast("danca-laminas"); const h = W.pendingHit.find((q) => q.mob === m)!; assert.ok(h, "acerta quem está do lado"); W.pendingHit.length = 0; (W as unknown as { hitMob(m: Mob, p: number, o: object): void }).hitMob(m, h.power, { ...h, sure: true }); t += 1e6 - m.sim.hp; assert.equal(m.brecha, 1, "sobra só a nova"); } return t / 40; };
-  const b0 = media(0), b3 = media(3) / b0, b5 = media(5) / b0; assert.ok(Math.abs(b3 - 1.6) < 0.08 && Math.abs(b5 - 2) < 0.1, `3 brechas ${b3.toFixed(2)}×, 5 brechas ${b5.toFixed(2)}×`);
+  const b0 = media(0), b3 = media(3) / b0, b5 = media(5) / b0; assert.ok(Math.abs(b3 - 1.75) < 0.08 && Math.abs(b5 - 2.25) < 0.1, `3 brechas ${b3.toFixed(2)}×, 5 brechas ${b5.toFixed(2)}×`);
+});
+ok("Sangue por Sangue: volta de 25% do dano em vida, mais 5% por brecha, sem gastar as brechas, e pega os três da frente", () => {
+  const { A, l: [a] } = monta("mina-1", 25, ["ladino"]), W = a.W, ch = a.ch, m = A.mobs.find((q) => !q.sim.tpl.boss)!; m.sim.stats.eva = 0; perto(W, m); const n = Math.max(1, ch.skillLv("sangue-por-sangue")), base = (25 + (20 * (n - 1)) / 18) / 100;
+  assert.ok(ch.skillLv("sangue-por-sangue") >= 1, "aprende sozinho");
+  const cura = (b: number) => { let dano = 0, vida = 0; for (let i = 0; i < 30; i++) { m.sim.hp = m.sim.stats.hpMax = 1e6; m.brecha = b; m.brechaT = 99; m.x = W.me.x + 1; m.z = W.me.z; m.dots = []; m.dullT = m.weakT = m.markT = 0; ch.stats.critRate = 0; W.cds = {}; W.gcd = 0; ch.d.mp = 999; W.auto = false as never; W.target = m; W.pendingHit.length = 0; W.cast("sangue-por-sangue"); const h = W.pendingHit.find((q) => q.mob === m)!; assert.ok(h?.suga, "acerta e suga"); (W as unknown as { leech: number }).leech = 0; W.pendingHit.length = 0; (W as unknown as { hitMob(m: Mob, p: number, o: object): void }).hitMob(m, h.power, { ...h, sure: true }); dano += 1e6 - m.sim.hp; vida += (W as unknown as { leech: number }).leech; assert.equal(m.brecha, Math.min(5, b + 1), "não gasta: abre a dele"); } return vida / dano; };
+  assert.ok(Math.abs(cura(0) - base) < 0.01, `sem brecha ${cura(0)}`); assert.ok(Math.abs(cura(4) - base - 0.2) < 0.01, `com quatro ${cura(4)}`);
+});
+ok("só marcado (botão direito): o alvo fica, as habilidades vão nele, e ninguém dá golpe automático nem corre atrás; clicar pra atacar volta ao normal", () => {
+  const { A, l: [a] } = monta("mina-1", 20, ["mago"]), W = a.W, m = A.mobs.find((q) => !q.sim.tpl.boss)!; m.sim.hp = m.sim.stats.hpMax = 1e6; perto(W, m); const passa = (s: number) => { for (let i = 0; i < s / DT; i++) (a.ch.d.hp = a.ch.stats.hpMax), (m.stun = 9), A.passa(DT); };
+  W.marca(m); const de = [W.me.x, W.me.z]; passa(4); assert.equal(W.target, m); assert.equal(m.sim.hp, 1e6, "não bateu"); assert.deepEqual([W.me.x, W.me.z], de, "não andou");
+  a.ch.d.mp = 999; W.cast("dardo"); passa(2); assert.ok(m.sim.hp < 1e6, "a habilidade vai nele"); const h = m.sim.hp; m.dots = []; m.elem = undefined; passa(4); assert.ok(m.sim.hp > h - 1e4 && W.target === m && W.manso, "continua só marcado depois da habilidade"); const h2 = m.sim.hp; passa(3); assert.equal(m.sim.hp, h2);
+  W.attack(m); assert.equal(W.target, m, "o clique de atacar não solta o que estava só marcado"); assert.ok(!W.manso); passa(3); assert.ok(m.sim.hp < h2, "agora bate");
+  W.attack(m); assert.equal(W.target, null, "e atacar de novo o mesmo larga, como sempre");
+});
+ok("barras de atalhos: quarenta lugares, a ficha antiga cresce sem perder nada, e o que se põe lá em cima fica", () => {
+  const d = fighter("mago", 20, false); d.bar = d.bar.slice(0, 20); const velha = [...d.bar], c = new Character(d); assert.equal(c.d.bar.length, 40); assert.deepEqual(c.d.bar.slice(0, 20), velha); c.setBar(39, "s:dardo"); assert.equal(c.d.bar[39], "s:dardo"); assert.equal(c.d.bar.filter((q) => q === "s:dardo").length, 1); c.swapBar(39, 25); assert.equal(c.d.bar[25], "s:dardo"); assert.ok(c.d.bar.every((q) => q === null || typeof q === "string"));
 });
 for (const cls of ["guerreiro", "barbaro", "paladino", "ladino"] as ClassId[]) ok(`${cls}: de costas, sem alvo ou com o alvo longe, a habilidade acerta quem está colado`, () => {
   for (const via of [0, 1]) for (const s of classSkills(cls).filter((q) => q.power && ATACA.has(q.kind))) for (const modo of ["marcado", "sem alvo", "alvo longe"]) for (let lado = 0; lado < 8; lado++) for (const vira of [0, 3, 4, 6]) {

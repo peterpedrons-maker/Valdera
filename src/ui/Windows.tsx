@@ -1,3 +1,4 @@
+import { teclaDe } from "./atalhos";
 import { linkaItem } from "./citar";
 import { lendaDe, refinable, socketed } from "@/sim/craft";
 import { MARTELO, cuidado, desmonta } from "@/sim/desmanche";
@@ -304,6 +305,7 @@ export function Options({ game, hud, near, setNear, help, exit, close }: P & { n
       <Graficos game={game} />
       <hr />
       <Check on={hud.follow} onChange={() => game.toggleFollow()}>Seguir o alvo sozinho <small>tecla F</small></Check>
+      <Check on={hud.manso} onChange={() => game.alternaManso()}>Só marcar o alvo, sem golpe automático <small>botão direito no inimigo</small></Check>
       <Check on={near} onChange={() => setNear(!near)}>Lista de monstros por perto</Check>
       <hr />
       <Btn onClick={help}>Como jogar</Btn>
@@ -365,7 +367,7 @@ export function Montarias({ game, hud, start, place }: P & { start: StartRef; pl
   const q = hud.montaria, vende = q.vende, usa = q.usa ?? q.tem[0];
   const [ver, setVer] = useState(usa ?? MONTARIAS[0].id), m = MONTARIAS.find((k) => k.id === ver) ?? MONTARIAS[0];
   const tem = q.tem.includes(m.id), falta = hud.level < m.nv ? `Falta chegar no nível ${m.nv}.` : hud.gold < m.ouro ? "Falta ouro." : null;
-  const i = hud.bar.findIndex((r) => r?.ref === "s:montar"), tecla = i < 0 ? null : `${i > 9 ? "⇧" : ""}${(i + 1) % 10}`, sabe = game.ch.skillLv("montar") > 0;
+  const i = hud.bar.findIndex((r) => r?.ref === "s:montar"), tecla = i < 0 ? null : teclaDe(i), sabe = game.ch.skillLv("montar") > 0;
   return (
     <div className="montarias">
       <nav aria-label="Montarias">

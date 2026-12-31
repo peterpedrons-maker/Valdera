@@ -1,5 +1,5 @@
 import { CONQ, abre, cumpriu, premia } from "./conquistas";
-import { hoje, type Character } from "./character";
+import { BAR, FILEIRAS, hoje, type Character } from "./character";
 import { faz, ferrLv, pegaFerr, tem } from "./coleta";
 import { chisel, desperta, dissolve, engrave, passaReforco, refine } from "./craft";
 import { ITEM_TPL, tpl } from "./data/items";
@@ -61,8 +61,8 @@ export const ACOES: Record<string, (q: Quem, ...a: unknown[]) => Resposta> = {
     return sim();
   },
   caminho: ({ ch }, p) => (txt(p) && ch.choosePath(p as never) ? sim() : nao("")),
-  barra: ({ ch }, i, ref) => { if (int(i, 0, 40) && (ref === null || (txt(ref) && Object.prototype.hasOwnProperty.call(ref[0] === "i" ? ITEM_TPL : SKILL, ref.slice(2))))) ch.setBar(i, ref); return sim(); },
-  trocaBarra: ({ ch }, a, b) => { if (int(a, 0, 40) && int(b, 0, 40)) ch.swapBar(a, b); return sim(); },
+  barra: ({ ch }, i, ref) => { if (int(i, 0, BAR * FILEIRAS - 1) && (ref === null || (txt(ref) && Object.prototype.hasOwnProperty.call(ref[0] === "i" ? ITEM_TPL : SKILL, ref.slice(2))))) ch.setBar(i, ref); return sim(); },
+  trocaBarra: ({ ch }, a, b) => { if (int(a, 0, BAR * FILEIRAS - 1) && int(b, 0, BAR * FILEIRAS - 1)) ch.swapBar(a, b); return sim(); },
   // larga no chão: o item sai da mochila e fica no mundo, pra quem passar
   joga: ({ ch, W }, uid) => { if (W.me.dead) return nao(""); const it = txt(uid) && ch.dropItem(uid); if (it) W.larga(it); return it ? sim() : nao(""); },
   // recurso e ferramenta não são item de mochila: jogar fora é de vez

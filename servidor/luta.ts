@@ -203,7 +203,8 @@ export class Luta {
   private faz(J: Jog, q: Quer): boolean {
     const W = J.W, chegando = J.fila.length > 0 || W.me.t < 1; // pegar, colher e subir esperam os pés chegarem
     switch (q.k) {
-      case "alvo": { const m = q.id === null ? null : this.mob(W.A, q.id); if (q.id !== null && (!m || (m.gente && !W.rivais.includes(m)))) return true; if (!m) return W.soltaAlvo(), true; W.largou = false; if (W.target !== m) W.target = m && m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, W.me.x, W.me.z) <= VISTA ? m : null; return true; }
+      case "manso": W.mudaManso(q.v); return true;
+      case "alvo": { const m = q.id === null ? null : this.mob(W.A, q.id); if (q.id !== null && (!m || (m.gente && !W.rivais.includes(m)))) return true; if (!m) return W.soltaAlvo(), true; W.largou = false; W.mudaManso(q.so === true); if (W.target !== m) W.target = m && m.sim.state !== "dead" && !m.sim.hide && cheb(m.x, m.z, W.me.x, W.me.z) <= VISTA ? m : null; return true; }
       case "cast": if (chegando && SKILL[q.id]?.kind === "channel") return false; W.cast(q.id, q.x === undefined || q.z === undefined ? undefined : [Math.round(q.x), Math.round(q.z)]); return true;
       case "para": W.stopChan(); return true;
       case "pocao": W.potion(q.id); return true;

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { sfx } from "@/game/audio";
-import { BAR } from "@/sim/character";
+import { BAR, FILEIRAS } from "@/sim/character";
+import { useBarras } from "./atalhos";
 import { iconOf } from "@/sim/data/items";
 import { SKILL } from "@/sim/data/skills";
 import { Icon, hideTip } from "./kit";
@@ -38,7 +39,7 @@ export function Direcional({ game }: { game: Game }) {
 // onde fica cada um, contado do botão de atacar: 4 perto e 6 no arco de fora
 const LUGAR = [...[180, 150, 120, 90].map((a) => [a, 87]), ...[183, 164, 145, 125, 106, 87].map((a) => [a, 143])].map(([a, r]) => [Math.cos((a * Math.PI) / 180) * r, Math.sin((a * Math.PI) / 180) * r]);
 export function Acoes({ game, hud, placing, place }: P & { placing: string | null; place: (i: number) => void }) {
-  const [fila, setFila] = useState(0), mira = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [fila, setFila] = useState(0), n = useBarras(hud.bar), mira = useRef<{ id: number; x: number; y: number } | null>(null);
   const botao = (k: number) => {
     const i = fila * BAR + k, q = hud.bar[i], st = { "--x": `${LUGAR[k][0]}px`, "--y": `${-LUGAR[k][1]}px` } as CSSProperties, cls = `tq${k < 4 ? " perto" : ""}${placing ? " put" : ""}`;
     if (!q) return <button key={k} style={st} className={`${cls} vazio`} aria-label={`Atalho ${k + 1}, vazio`} onClick={placing ? () => place(i) : undefined} />;
@@ -68,7 +69,7 @@ export function Acoes({ game, hud, placing, place }: P & { placing: string | nul
         <em>{hud.target ? "Trocar" : "Atacar"}</em>
       </button>
       {Array.from({ length: BAR }, (_, k) => botao(k))}
-      <button className="tq fila" aria-label={`Trocar os atalhos, mostrando a fileira ${fila + 1}`} onClick={() => (sfx.click(), setFila(1 - fila))}><b>{fila + 1}</b><i /></button>
+      <button className="tq fila" aria-label={`Trocar os atalhos, mostrando a fileira ${fila + 1}`} onClick={() => (sfx.click(), setFila((fila + 1) % (placing ? FILEIRAS : Math.max(2, n))))}><b>{fila + 1}</b><i /></button>
       {p && !placing && (
         <button className="tq agir" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); game.agir(r.left, r.top); }}>
           <Icon of={p.of} id={p.icone} /><span>{p.nome}</span>{p.n > 1 && <b>{p.n}</b>}

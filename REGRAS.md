@@ -271,6 +271,8 @@ corrida apontada pra trás de um inimigo pega nele (`aoAlcance` e `mira`, em `ti
 
 - **Na tecla**: segurar mostra no chão o alcance e o lugar exato, na cor da habilidade; soltar usa ali. Um toque rápido já sai no cursor.
 - **No celular**: tocar usa no alvo; segurar o botão e arrastar mira com o dedo.
+- **Botão direito num inimigo**: só marca. As habilidades vão nele, mas não há golpe automático nem corrida atrás, e isso vale pros próximos alvos (Tab, revide) até você atacar um com o botão esquerdo. No celular, a chave fica em Opções.
+- **Barras**: até quatro fileiras de dez, com o + e o − do lado. Teclas: 1 a 0, Shift + 1 a 0, Alt + 1 a 0 e F1 a F10. Fileira com alguma coisa dentro aparece sempre. Quantas mostrar fica guardado no aparelho (`src/ui/atalhos.ts`); o que está nelas, na ficha.
 - **Clicando na barra**: o próximo clique no chão escolhe. Tocar de novo na habilidade usa no alvo marcado. Esc ou botão direito desiste.
 - Passou do alcance, vale o ponto mais longe naquela direção. Parede segura. A mira nunca é vermelha: vermelho é do inimigo.
 - **Investida e Avanço de Escudo**: apontados pra um inimigo, batem nele. Apontados pro chão vazio, só correm, pra qualquer lado: não causam dano e não prendem você na luta.
@@ -992,7 +994,8 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
 | 1 | **Talho Duplo** | Uma lâmina e logo a outra: 2 golpes, cada um com **95% → 173%** de dano. Abre 2 brechas. | 11 | 4 s |
-| 1 | **Arremate** | Golpe final. Entra por todas as brechas de uma vez: **62% → 113%** de dano por brecha aberta no alvo, até 5. | 13 | 5 s |
+| 1 | **Arremate** | Golpe final. Entra por todas as brechas de uma vez: **70% → 127%** de dano por brecha aberta no alvo, até 5. | 13 | 5 s |
+| 6 | **Sangue por Sangue** | As duas lâminas cruzam a frente inteira: **135% → 245%** de dano nos 3 quadrados à frente. **25% → 45%** do dano volta em vida, e mais 5% por brecha aberta em quem apanhou. Não gasta as brechas. | 16 | 9 s |
 | 10 | **Adaga Arremessada** | A adaga voa reta, de ponta, e crava, a até **8 quadrados**: **130% → 236%** de dano e 2 brechas. Fora de luta é **isca**: só o alvo vem, o bando dele não percebe, e você espera ele chegar. | 12 | 6 s |
 | 20 | **Areia nos Olhos** | Ninguém disse que era pra ser justo: **90% → 164%** de dano, e o alvo fica atordoado por 1,8 segundo. Atordoado, está desprevenido. | 14 | 14 s |
 | 50 | **Misericórdia** | Uma lâmina fina, entre duas costelas: **420% → 764%** de dano. Só pega em alvo com menos de 25% da vida, e, se ele cair, metade da recarga volta. | 20 | 14 s |
@@ -1021,7 +1024,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 
 | Nv | Habilidade | Efeito | Mana | Recarga |
 |---|---|---|---|---|
-| 5 | **Rasgo** | Golpe final. Por brecha: **20% → 36,4%** de dano na hora e **52% → 95%** de sangramento ao longo de 6 segundos. | 15 | 7 s |
+| 5 | **Rasgo** | Golpe final. Por brecha: **22% → 40%** de dano na hora e **60% → 109%** de sangramento ao longo de 6 segundos. | 15 | 7 s |
 | 20 | **Lâmina Verde** | Por 3 minutos, cada golpe seu envenena: **1,8% → 3,6%** do ataque por segundo, durante 5 segundos. Soma até 5 vezes no mesmo alvo. | 30 | 10 s |
 | 15 | **Frasco Verde** | O frasco quebra, e o que tinha dentro sobe: uma nuvem de 3 × 3 causa **42% → 76%** de dano por segundo, por 5 segundos, e deixa lento quem está nela. | 24 | 12 s |
 | 30 | **Colheita Amarga** | Causa **100% → 182%** de dano, e todo sangramento e veneno que ainda ia doer no alvo dói agora, **25% → 50%** mais forte. | 22 | 14 s |
@@ -1038,7 +1041,7 @@ Duas adagas, ou garras de punho. O golpe mais rápido do jogo e o mais fraco soz
 |---|---|---|---|---|
 | 5 | **Punhalada** | Um golpe só, no lugar certo: **175% → 318%** de dano. Em alvo desprevenido, 60% mais forte e abre 2 brechas a mais. | 15 | 6 s |
 | 20 | **Sangue-Frio** | Por 3 minutos, **7% → 14%** a mais de chance de crítico, e cada crítico abre uma brecha a mais. | 30 | 10 s |
-| 15 | **Leque de Facas** | Golpe final. Uma faca pra cada brecha, todas de uma vez, num leque de 3 quadrados à frente: **48% → 87%** de dano por brecha do alvo em todos no caminho. | 26 | 10 s |
+| 15 | **Leque de Facas** | Golpe final. Uma faca pra cada brecha, todas de uma vez, num leque de 3 quadrados à frente: **54% → 98%** de dano por brecha do alvo em todos no caminho. | 26 | 10 s |
 | 30 | **Hora Certa** | Por 7 segundos, todo inimigo conta como desprevenido, e você causa **10% → 22%** a mais de dano. | 18 | 30 s |
 | 50 | **Sombra Dupla** | Por 8 segundos, a sua sombra repete cada golpe um instante depois, com **25% → 45%** da força. | 26 | 45 s |
 | 50 | **Ponto Vital** | Por 12 segundos, golpe final em quem está desprevenido é crítico certo, com **20% → 50%** a mais de dano crítico. | 20 | 35 s |
@@ -1102,7 +1105,7 @@ pra caçar vários de uma vez, e contra um alvo só os golpes principais batem m
 | Guerreiro | **Meia-Lua**: 125% em leque de 3 | **Abrir a Guarda**: recebem 8% → 16% mais dano, 8 s |
 | Paladino | **Queda de Luz**: 130% em 5 × 5 | **Peso da Lei**: causam 10% → 20% menos, 8 s |
 | Bárbaro | **Pisão**: 125% em 5 × 5 | Grito Feroz (nível 10) |
-| Ladino | **Dança das Lâminas**: 145% em 5 × 5, +20% por brecha que o alvo já tinha (gasta todas; até o dobro com 5), e abre 1 nova em cada | **Pó de Vidro**: 3 brechas e lentidão de 2 → 4 s |
+| Ladino | **Dança das Lâminas**: 145% em 5 × 5, +25% por brecha que o alvo já tinha (gasta todas; 2,25 vezes com 5), e abre 1 nova em cada | **Pó de Vidro**: 3 brechas e lentidão de 2 → 4 s |
 | Caçador | **Tiro em Leque**: 155% em leque de 3 | **Rede de Cipó**: presos por 1,5 → 3 s |
 | Mago | Nova Gélida (nível 1) | **Peso do Ar**: lentos por 3,5 → 7 s |
 | Clérigo | **Badalada**: 135% em 5 × 5 | **Quietude**: sem golpe especial por 3 → 6 s |

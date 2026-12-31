@@ -230,6 +230,7 @@ const RECEITAS: Record<string, string> = {
   "mec-ruptura": "magia-grave*.8 vidro-quebra@.1*.35^.9",
   // ---- Ladino: lâmina fina, pano e vidro. Tudo curto e baixo
   talho: "corte@.18*.8^1.18 corte@.38*.85^1.1",
+  "sangue-por-sangue": "lamina@.04*.5^1.1 corte-forte@.17^1.02 corte@.25*.9^1.15 gosma@.34*.5^1.2 coracao@.62*.8",
   arremate: "lamina@.06*.5^1.2 corte-forte@.2^1.08 corte@.24*.7^1.2",
   "leque-facas": "pano@.05*.6 flecha-passa@.17*.8^1.2 flecha-passa@.2*.7^1.35 flecha-passa@.23*.7^1.1 lamina@.18*.4^1.4",
   areia: "passo-terra@.07*1.5^.8 sopro@.17*.8^1.2 pedrinha@.22*.7",

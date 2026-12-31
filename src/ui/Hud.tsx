@@ -14,7 +14,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Game, Hud } from "@/game/Game";
 import { ITEM_TPL, iconOf } from "@/sim/data/items";
 import { SKILL, describe } from "@/sim/data/skills";
-import { BAR } from "@/sim/character";
+import { BAR, FILEIRAS } from "@/sim/character";
+import { atalhoDe, mudaBarras, teclaDe, useBarras, usadas } from "./atalhos";
 import { Bar, Icon, hideTip, tipFor, Face } from "./kit";
 import { SkillInfo, type StartRef } from "./Skills";
 import { ILLS } from "@/game/perigo";
@@ -83,6 +84,7 @@ export function Target({ game, hud }: P) {
         {t.brechas !== null && <Losangos cls={hud.classe} n={t.brechas} />}
         {t.elem && <Elem e={t.elem} />}
         {t.em && <small className={`batendo${t.em === "você" ? " voce" : ""}`}>batendo em {t.em}</small>}
+        {hud.manso && <button className="manso" onClick={() => game.alternaManso()} {...tipFor(() => <><h5>Só marcado</h5><p>Suas habilidades vão nele, sem golpe automático e sem correr atrás. Clique aqui, ou nele com o botão esquerdo, pra atacar.</p></>)}>só marcado</button>}
       </div>
       <button className="x" aria-label="Largar o alvo" onClick={() => game.dropTarget()} />
     </div>
@@ -262,23 +264,23 @@ function FaixaXp({ hud }: { hud: Hud }) {
   );
 }
 
-// duas fileiras de 10 atalhos: teclas 1 a 0 e Shift + 1 a 0. No celular, uma por vez.
+// de uma a quatro fileiras de 10 atalhos (atalhos.ts); o + e o − do lado põem e tiram. No celular, uma por vez.
 export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: boolean; start: StartRef; placing: string | null; place: (i: number) => void }) {
   const [hit, setHit] = useState(-1);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(0), cheias = usadas(hud.bar), n = useBarras(hud.bar);
   // tecla apertada afunda o botão, igual ao clique
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      const n = /^Digit(\d)$/.exec(e.code);
-      if (!n || (e.target as HTMLElement).tagName === "INPUT") return;
-      setHit(e.type === "keydown" ? ((+n[1] + 9) % 10) + (e.shiftKey ? BAR : 0) : -1);
+      const n = atalhoDe(e);
+      if (e.type === "keyup") return setHit(-1);
+      if (n >= 0 && (e.target as HTMLElement).tagName !== "INPUT") setHit(n);
     };
     window.addEventListener("keydown", k);
     window.addEventListener("keyup", k);
     return () => (window.removeEventListener("keydown", k), window.removeEventListener("keyup", k));
   }, []);
   const cell = (i: number) => {
-    const q = hud.bar[i], key = `${i >= BAR ? "⇧" : ""}${(i + 1) % 10}`, on = placing ? " put" : "";
+    const q = hud.bar[i], key = teclaDe(i), on = placing ? " put" : "";
     const tap = () => (hideTip(), placing ? place(i) : game.hotkey(i));
     if (!q) return <button key={i} className={`slot sp free${on}`} data-drop={`bar:${i}`} aria-label={`Atalho ${key}, vazio`} onClick={placing ? tap : undefined}><em>{key}</em></button>;
     const s = q.kind === "s" ? SKILL[q.id] : null, t = s ? null : ITEM_TPL[q.id];
@@ -307,14 +309,17 @@ export function Hotbar({ game, hud, wide, start, placing, place }: P & { wide: b
     <div className="hotbar">
       {wide ? (
         <>
-          {(placing || hud.bar.slice(BAR).some(Boolean)) && <div className="line">{row(1)}</div>}
-          <div className="line">{row(0)}</div>
+          {Array.from({ length: Math.max(n, placing ? 2 : 1) }, (_, k) => k).reverse().map((k) => <div key={k} className="line">{row(k)}</div>)}
+          <div className="mais-barra">
+            <button disabled={n >= FILEIRAS} aria-label="Pôr mais uma barra de atalhos" onClick={() => (hideTip(), mudaBarras(n + 1))} {...tipFor(() => <><h5>Mais uma barra</h5><p>{n >= FILEIRAS ? "Já são quatro, o máximo." : `Teclas ${["", "Shift + 1 a 0", "Alt + 1 a 0", "F1 a F10"][n]}.`}</p></>)}>+</button>
+            <button disabled={n <= 1 || n === cheias} aria-label="Tirar a barra de cima" onClick={() => (hideTip(), mudaBarras(n - 1))} {...tipFor(() => <><h5>Tirar a barra de cima</h5><p>{n > 1 && n === cheias ? "Esvazie a barra de cima primeiro." : "Some da tela. Nada se perde."}</p></>)}>−</button>
+          </div>
           <FaixaXp hud={hud} />
         </>
       ) : (
         <>
           <div className="line">{row(page)}</div>
-          <button className="page" aria-label={`Trocar de fileira, mostrando a ${page + 1}`} onClick={() => setPage(1 - page)}>{page + 1}</button>
+          <button className="page" aria-label={`Trocar de fileira, mostrando a ${page + 1}`} onClick={() => setPage((page + 1) % (placing ? FILEIRAS : Math.max(2, n)))}>{page + 1}</button>
         </>
       )}
     </div>
